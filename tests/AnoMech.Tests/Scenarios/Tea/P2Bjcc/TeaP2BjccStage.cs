@@ -94,7 +94,6 @@ internal sealed class TeaP2BjccStage
             },
         });
 
-    // The catalog may not hold it: the run's own instance.
     public static TeaP2BjccScenario Scenario(ScenarioProbe p) => (TeaP2BjccScenario)p.Game.ActiveScenario!;
 
     public static TeaP2BruteJusticeAndCruiseChaser Fight(ScenarioProbe p) => Scenario(p).Fight!;

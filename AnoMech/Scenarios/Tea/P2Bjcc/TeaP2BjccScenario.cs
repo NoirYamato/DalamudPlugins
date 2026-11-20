@@ -29,7 +29,7 @@ public sealed class TeaP2BjccScenario : IScenario
     public IReadOnlyList<string> SettingsConflicts => settingsWindow.Overrides.Validate().Problems;
     private readonly TeaP2BjccSettingsWindow settingsWindow = new();
 
-    public IReadOnlyList<IScenarioAi> AiStrats => [];
+    public IReadOnlyList<IScenarioAi> AiStrats => [new TeaP2BjccLpduAi()];
 
     private SimWorld world = null!;
     private TeaP2BjccState state = null!;

@@ -466,9 +466,10 @@ public class TeaP2BjccScenarioTests
     }
 
     [Test]
-    public void ItIsAPartyOnlyScenarioInTheP2Phase()
+    public void ItIsAPartyOnlyScenarioInTheP2PhaseAfterLimitCut()
     {
         IScenario scenario = new TeaP2BjccScenario();
+        var catalog = ScenarioCatalog.Create().Scenarios.Select(s => s.FullName()).ToList();
 
         Assert.Multiple(() =>
         {
@@ -479,7 +480,9 @@ public class TeaP2BjccScenarioTests
             Assert.That(scenario.SupportsSolo, Is.False);
             Assert.That(scenario.SupportsMultiplayer, Is.False);
             Assert.That(scenario.HasPerPlayerSettings, Is.False);
+            Assert.That(scenario.AiStrats.Select(strat => (strat.Name, strat.Group)), Is.EqualTo(new[] { ("[LPDU] Light PF", "EU") }));
             Assert.That(scenario.SettingsConflicts, Is.Empty);
+            Assert.That(catalog.IndexOf("The Epic of Alexander — P2 Brute Justice and Cruise Chaser"), Is.EqualTo(catalog.IndexOf("The Epic of Alexander — P1 Limit Cut") + 1));
         });
     }
 
