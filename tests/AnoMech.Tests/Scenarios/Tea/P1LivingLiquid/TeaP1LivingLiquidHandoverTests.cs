@@ -230,11 +230,60 @@ public class TeaP1LivingLiquidHandoverTests
         Assert.That((nextAtTheFall, jitterAtTheFall, standAtTheFall), Is.EqualTo((theStreamsNextDraw, theJitterStreamsNextDrawAtTheFall, fourSeatsStandAtTheFall)));
     }
 
+    // A run from the pull plays what it played before its two bosses were handled by the family's shared boss. Each row
+    // was taken from that build, in real runs of the seed, read twice: at MidPull, with both tanks leading their bosses
+    // across the middle and the bosses walking, and 0.2 s after the Living Liquid's fall. A change meant to alter the
+    // pull has to retake them.
+    //
+    // The pull is where both bosses are dragged farthest and the only start that spawns the Liquid Hand from an event.
+    // Where both bosses and both tanks stand mid-pull shows a change to how a boss sets off, walks or stops; the jitter
+    // stream's next draw at the fall and where both bosses and four seats stand then show one anywhere in the fight. The
+    // run's own stream, by its next draw, reads the same both times: nothing in the run draws from it once the State is
+    // rolled.
+    [TestCase(1, 701796, "-8.563 1.793; -0.809 -0.651; -2.588 0.526; 3.386 -0.987", 354436, "-0.041 0.036; 0.180 -0.590; 5.964 -0.322; -2.295 2.684; -1.209 1.769; -0.006 1.051")]
+    [TestCase(2, 89001, "7.681 4.304; 0.263 1.282; 2.170 1.671; -2.897 -1.497", 150410, "0.063 0.030; 0.196 0.245; -3.869 4.569; -0.134 -3.586; -0.212 -2.320; -0.563 -1.209")]
+    [TestCase(3, 476206, "-7.254 -4.783; -0.091 -1.053; -2.196 -1.358; 3.067 1.728", 304799, "-0.066 -0.089; -0.413 -0.209; -0.520 -6.072; 2.635 2.364; 1.888 1.147; 1.362 0.404")]
+    [TestCase(7, 25025, "-2.014 -8.428; 0.710 -1.049; -0.428 -2.418; 1.009 3.149", 131992, "-0.102 -0.106; 0.375 -0.135; 4.459 3.793; -3.913 0.508; -2.333 0.255; -1.095 0.584")]
+    [TestCase(1234567, 684645, "7.664 4.353; 0.382 1.267; 2.121 1.788; -2.825 -1.458", 368043, "-0.058 -0.077; -0.142 0.478; -6.046 0.297; 2.304 -2.933; 1.228 -1.901; 0.132 -1.046")]
+    public void ARunFromThePullPlaysASeedAsItDidBeforeItsBossesWereShared(int seed, int theStreamsNextDraw, string bothBossesAndBothTanksStandMidPull,
+        int theJitterStreamsNextDrawAtTheFall, string bothBossesAndFourSeatsStandAtTheFall)
+    {
+        const float midPull = 45.0f;
+        var (next, midway) = (-1, "");
+        var run = Start(null, seed, p =>
+        {
+            if (!p.Crossed(midPull)) return;
+            midway = string.Join("; ", BothBossesStand(p).Concat(new[] { MainTank, OffTank }.Select(seat => Stands(p, seat))));
+            next = p.World.Rng.Next(1_000_000);
+        }, stopAt: midPull + 0.1f);
+
+        var atTheFall = TeaP1LivingLiquidParts.FightClock(Cascade2) + 39.7f + 0.2f;
+        var (jitterAtTheFall, nextAtTheFall, standAtTheFall) = (-1, -1, "");
+        var toTheFall = Start(null, seed, p =>
+        {
+            if (!p.Crossed(atTheFall)) return;
+            standAtTheFall = string.Join("; ", BothBossesStand(p).Concat(new[] { MainTank, MeleeDpsA, RegenHealer, CasterDps }.Select(seat => Stands(p, seat))));
+            jitterAtTheFall = p.World.Stream("ai-jitter").Next(1_000_000);
+            nextAtTheFall = p.World.Rng.Next(1_000_000);
+        }, stopAt: atTheFall + 0.1f);
+
+        var asPlayed = $"[TestCase({seed}, {next}, \"{midway}\", {jitterAtTheFall}, \"{standAtTheFall}\")] (the stream at the fall: {nextAtTheFall})";
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.That(toTheFall.Passed, toTheFall.ToString);
+        Assert.That((next, midway), Is.EqualTo((theStreamsNextDraw, bothBossesAndBothTanksStandMidPull)), asPlayed);
+        Assert.That((nextAtTheFall, jitterAtTheFall, standAtTheFall), Is.EqualTo((theStreamsNextDraw, theJitterStreamsNextDrawAtTheFall, bothBossesAndFourSeatsStandAtTheFall)), asPlayed);
+    }
+
+    private static IEnumerable<string> BothBossesStand(ScenarioProbe p)
+        => Enum.GetValues<TeaP1Boss>().Select(boss => Flat(Stage.Fight(p).Position(boss))).Select(at => Three(at.X, at.Y));
+
     private static string Stands(ScenarioProbe p, PartyRole seat)
     {
         var at = p.Member(seat)!.Position;
-        return string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{at.X:F3} {at.Z:F3}");
+        return Three(at.X, at.Z);
     }
+
+    private static string Three(float x, float z) => string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{x:F3} {z:F3}");
 
     [Test]
     public void EachStartClearsTheFightFromThereOn([Values(null, Protean1, Cascade2)] TeaP1LivingLiquidPart? from)
