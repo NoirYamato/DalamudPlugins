@@ -122,8 +122,6 @@ public static class TeaP1Actions
         DeathExplanation = "Stood in a Sluice as it went off: one drops under each of the four players farthest from the Living Liquid and goes off 3 s later",
     };
 
-    internal static bool Invulnerable(SimCharacter member) => TeaParty.Invulnerable(member);
-
     // -- The raidwides, harmless here --
     public static readonly EnemyAction Cascade = new(P1ActionId.Cascade) { Effects = [Damage()] };
 
@@ -185,8 +183,6 @@ public static class TeaP1Actions
         Timing = new() { DamageDelay = P1Duration.LivingLiquidDamageDelay },
         DeathExplanation = "Caught in Fluid Strike: the Liquid Hand cleaves a quarter circle at its target, 11.6 y deep",
     };
-
-    internal static bool OnATankJob(SimCharacter member) => TeaParty.OnATankJob(member);
 
     // Each hit leaves both vulnerabilities, and the next one inside the longer of them kills. The push starts with
     // the hit: the client slides its own player the moment the effect arrives. It goes its full length, past the rim

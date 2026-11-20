@@ -185,8 +185,8 @@ public partial class TeaP1LivingLiquidLpduAi
         => doll.Holder is ISimPartyMember { Role: var taker } ? TheDollOfItsQuarter(taker) : null;
 
     private bool InReachWithNoBossBy(PartyRole seat, SimCharacter member, TeaP1JagdDoll doll)
-        => TeaP1LivingLiquid.Apart(member.Position, doll.Enemy.Position) <= (Melee.Contains(seat) ? AMeleeReaches : ARangedReaches)
-           && TheBosses().All(boss => TeaP1LivingLiquid.Apart(boss.Position, doll.Enemy.Position) >= NoBossThisCloseToADollBeingHit)
+        => TeaParty.Apart(member.Position, doll.Enemy.Position) <= (Melee.Contains(seat) ? AMeleeReaches : ARangedReaches)
+           && TheBosses().All(boss => TeaParty.Apart(boss.Position, doll.Enemy.Position) >= NoBossThisCloseToADollBeingHit)
            && !TheTanksAreAboutToLeadTheBossesPast(doll);
 
     private bool TheTanksAreAboutToLeadTheBossesPast(TeaP1JagdDoll doll)
@@ -246,7 +246,7 @@ public partial class TeaP1LivingLiquidLpduAi
     private Vector2? WhereToDrawItThroughABossAtRest(PartyRole seat, SimCharacter member, TeaP1JagdDoll doll)
     {
         if (doll.Health(world.Events.Elapsed) >= P1Rules.DollIsReadyUnder) return null;
-        var nearest = TheBosses().MinBy(boss => TeaP1LivingLiquid.Apart(boss.Position, member.Position));
+        var nearest = TheBosses().MinBy(boss => TeaParty.Apart(boss.Position, member.Position));
         if (nearest is not { MoveDestination: null }) return null;
         var (boss, from) = (state.Tornadoes1.ToRelative(nearest.Position), state.Tornadoes1.ToRelative(doll.Enemy.Position));
         if (drawsItsDollThroughABossAt.TryGetValue(seat, out var before) && Vector2.Distance(before, boss) < ABossHasMovedBeyond) return null;

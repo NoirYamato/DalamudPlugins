@@ -458,7 +458,7 @@ public class TeaP1LivingLiquidPullLpduHumanTests
             var (fromTheTornado, aimedAt) = (float.NaN, new List<PartyRole>());
             var (run, human, _) = Play(roll, play, seed, mayLose: true, probe: p =>
             {
-                if (p.Crossed(32.35f)) fromTheTornado = TeaP1LivingLiquid.Apart(p.Member(MainTank)!.Position, roll.Frame1.Centre(TeaP1Tornado.Middle));
+                if (p.Crossed(32.35f)) fromTheTornado = TeaParty.Apart(p.Member(MainTank)!.Position, roll.Frame1.Centre(TeaP1Tornado.Middle));
                 if (p.Crossed(35.45f))
                     aimedAt.AddRange(new[] { ShieldHealer, MeleeDpsA, MeleeDpsB, CasterDps }.Where(seat => p.Member(seat)!.HasStatus(P1StatusId.WaterResistanceDown)));
             });
@@ -575,7 +575,7 @@ public class TeaP1LivingLiquidPullLpduHumanTests
             var (run, human, saw) = Play(roll, play, 442, probe: p =>
             {
                 if (p.Time < 34f || Stage.Fight(p).Dolls.In(roll.Frame1, TeaP1Quarter.Southwest) is not { } doll) return;
-                if (p.Crossed(34.2f)) liquidFromTheDoll = TeaP1LivingLiquid.Apart(Stage.Fight(p).Position(TeaP1Boss.LivingLiquid), doll.Spot);
+                if (p.Crossed(34.2f)) liquidFromTheDoll = TeaParty.Apart(Stage.Fight(p).Position(TeaP1Boss.LivingLiquid), doll.Spot);
                 hitAt = doll.HitAt;
             });
             nearest = MathF.Min(nearest, liquidFromTheDoll);
@@ -711,7 +711,7 @@ public class TeaP1LivingLiquidPullLpduHumanTests
             var (run, human, saw) = Play(roll, play, 578, mayLose: !inReach, probe: p =>
             {
                 if (!p.Crossed(29.95f)) return;
-                apart = TeaP1LivingLiquid.Apart(p.Member(MainTank)!.Position, Stage.Fight(p).Position(TeaP1Boss.LiquidHand));
+                apart = TeaParty.Apart(p.Member(MainTank)!.Position, Stage.Fight(p).Position(TeaP1Boss.LiquidHand));
                 theHandOut = Flat(Stage.Fight(p).Position(TeaP1Boss.LiquidHand)).Length();
             });
             var faults = Faults(roll, human, run).ToList();
@@ -752,7 +752,7 @@ public class TeaP1LivingLiquidPullLpduHumanTests
             var apart = float.NaN;
             var (run, human, saw) = Play(roll, play, 629, mayLose: !inTime, probe: p =>
             {
-                if (p.Crossed(29.95f)) apart = TeaP1LivingLiquid.Apart(p.Member(MainTank)!.Position, Stage.Fight(p).Position(TeaP1Boss.LiquidHand));
+                if (p.Crossed(29.95f)) apart = TeaParty.Apart(p.Member(MainTank)!.Position, Stage.Fight(p).Position(TeaP1Boss.LiquidHand));
             });
             var faults = Faults(roll, human, run).ToList();
             if (human.SawAPalmAtThePull != true) faults.Add("the human saw no palm");
@@ -785,7 +785,7 @@ public class TeaP1LivingLiquidPullLpduHumanTests
             var apart = float.NaN;
             var (run, human, saw) = Play(roll, play, 646, probe: p =>
             {
-                if (p.Crossed(37.95f)) apart = TeaP1LivingLiquid.Apart(p.Member(OffTank)!.Position, Stage.Fight(p).Position(TeaP1Boss.LiquidHand));
+                if (p.Crossed(37.95f)) apart = TeaParty.Apart(p.Member(OffTank)!.Position, Stage.Fight(p).Position(TeaP1Boss.LiquidHand));
             });
             var faults = Faults(roll, human, run).Concat(LeftUndone(run, human, saw)).ToList();
             if (apart < 27.3f) faults.Add($"the Hand stood {Secs(apart)} y from the off tank at the first look");
@@ -905,7 +905,7 @@ public class TeaP1LivingLiquidPullLpduHumanTests
             var apart = float.NaN;
             var (run, human, saw) = Play(roll, play, 238, mayLose: true, probe: p =>
             {
-                if (p.Crossed(29.25f)) apart = TeaP1LivingLiquid.Apart(Stage.Fight(p).Position(TeaP1Boss.LivingLiquid), Stage.Fight(p).Position(TeaP1Boss.LiquidHand));
+                if (p.Crossed(29.25f)) apart = TeaParty.Apart(Stage.Fight(p).Position(TeaP1Boss.LivingLiquid), Stage.Fight(p).Position(TeaP1Boss.LiquidHand));
             });
             var faults = Faults(roll, human, run).ToList();
             if (human.SawAPalmAtThePull != false) faults.Add($"the human saw no fist, the bosses {Secs(apart)} y apart");

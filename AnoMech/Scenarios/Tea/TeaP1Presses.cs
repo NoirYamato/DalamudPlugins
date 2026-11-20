@@ -21,7 +21,7 @@ public sealed record TeaP1Provoke(SimCharacter By, ulong TargetId, float At, boo
 // ability with one target other than its user. No auto-attack is heard.
 public sealed record TeaP1Strike(SimCharacter By, ulong TargetId, float At, bool ByHuman);
 
-// The human's own presses a TEA P1 run reads, heard through IUserActions.Acted whether or not the player's actions
+// The human's own presses a TEA run reads, heard through IUserActions.Acted whether or not the player's actions
 // are resolved in the sim. Construct one per run, as the run starts; a scenario has no hook for its run's end, so the
 // next run disposes of the last one's. Acted is raised for every scenario's runs, so one that outlives its run to hear
 // a press of another's, told by the world's Rng, which each run replaces, lets go by itself.
@@ -116,7 +116,7 @@ public sealed class TeaP1Presses : IDisposable
     // Whether `by` stands within Provoke's reach of `boss`, past their two hitboxes: the client holds a human's press
     // to it.
     public bool ProvokeReaches(SimCharacter by, SimEnemy boss)
-        => TeaP1LivingLiquid.Apart(by.Position, boss.Position) <= P1Rules.ProvokeReach + by.HitboxRadius + boss.HitboxRadius;
+        => TeaParty.Apart(by.Position, boss.Position) <= P1Rules.ProvokeReach + by.HitboxRadius + boss.HitboxRadius;
 
     // The run's own Provoke, invulnerability and hit on a Jagd Doll, for a seat nobody presses for. A Provoke or a
     // hit settles after whatever the human pressed before it, and a Provoke out of reach is none: false.

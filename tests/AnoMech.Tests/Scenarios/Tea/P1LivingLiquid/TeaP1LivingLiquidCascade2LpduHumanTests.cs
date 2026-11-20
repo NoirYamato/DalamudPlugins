@@ -105,7 +105,7 @@ public class TeaP1LivingLiquidCascade2LpduHumanTests
             {
                 if (!p.Crossed(26.28f)) return;
                 var liquid = Stage.Fight(p).Position(TeaP1Boss.LivingLiquid);
-                behindTheMainTankBy = TeaP1LivingLiquid.Apart(p.Member(seat)!.Position, liquid) - TeaP1LivingLiquid.Apart(p.Member(MainTank)!.Position, liquid);
+                behindTheMainTankBy = TeaParty.Apart(p.Member(seat)!.Position, liquid) - TeaParty.Apart(p.Member(MainTank)!.Position, liquid);
             });
             (nearest, farthest) = (MathF.Min(nearest, behindTheMainTankBy), MathF.Max(farthest, behindTheMainTankBy));
             problems.AddRange(Faults(roll, human, run).Select(fault => $"seed {seed}, {roll}: {fault}"));
@@ -309,7 +309,7 @@ public class TeaP1LivingLiquidCascade2LpduHumanTests
             var apart = float.NaN;
             var (run, human) = Human.Play(roll, play, 238, probe: p =>
             {
-                if (p.Crossed(38.2f)) apart = TeaP1LivingLiquid.Apart(Stage.Fight(p).Position(TeaP1Boss.LivingLiquid), Stage.Fight(p).Position(TeaP1Boss.LiquidHand));
+                if (p.Crossed(38.2f)) apart = TeaParty.Apart(Stage.Fight(p).Position(TeaP1Boss.LivingLiquid), Stage.Fight(p).Position(TeaP1Boss.LiquidHand));
             });
             widest = MathF.Max(widest, apart);
             runs.Add($"{roll}, {Secs(late)}s late, the bosses {Secs(apart)} y apart", run, Faults(roll, human, run));
@@ -331,7 +331,7 @@ public class TeaP1LivingLiquidCascade2LpduHumanTests
         var apart = float.NaN;
         var (run, _) = Human.Play(roll, play, 238, mayLose: true, probe: p =>
         {
-            if (p.Crossed(38.2f)) apart = TeaP1LivingLiquid.Apart(Stage.Fight(p).Position(TeaP1Boss.LivingLiquid), Stage.Fight(p).Position(TeaP1Boss.LiquidHand));
+            if (p.Crossed(38.2f)) apart = TeaParty.Apart(Stage.Fight(p).Position(TeaP1Boss.LivingLiquid), Stage.Fight(p).Position(TeaP1Boss.LiquidHand));
         });
 
         TestContext.Out.WriteLine($"The bosses stood {Secs(apart)} y apart as the palm landed");
@@ -351,7 +351,7 @@ public class TeaP1LivingLiquidCascade2LpduHumanTests
         var apart = float.NaN;
         var (run, _) = Human.Play(roll, play, 255, mayLose: true, probe: p =>
         {
-            if (p.Crossed(38.2f)) apart = TeaP1LivingLiquid.Apart(Stage.Fight(p).Position(TeaP1Boss.LivingLiquid), Stage.Fight(p).Position(TeaP1Boss.LiquidHand));
+            if (p.Crossed(38.2f)) apart = TeaParty.Apart(Stage.Fight(p).Position(TeaP1Boss.LivingLiquid), Stage.Fight(p).Position(TeaP1Boss.LiquidHand));
         });
 
         TestContext.Out.WriteLine($"The bosses stood {Secs(apart)} y apart as the palm landed");
@@ -369,7 +369,7 @@ public class TeaP1LivingLiquidCascade2LpduHumanTests
         var apart = float.NaN;
         var (run, human) = Human.Play(roll, play, 272, probe: p =>
         {
-            if (p.Crossed(38.2f)) apart = TeaP1LivingLiquid.Apart(Stage.Fight(p).Position(TeaP1Boss.LivingLiquid), Stage.Fight(p).Position(TeaP1Boss.LiquidHand));
+            if (p.Crossed(38.2f)) apart = TeaParty.Apart(Stage.Fight(p).Position(TeaP1Boss.LivingLiquid), Stage.Fight(p).Position(TeaP1Boss.LiquidHand));
         });
 
         TestContext.Out.WriteLine($"The bosses stood {Secs(apart)} y apart as the fist landed");
@@ -409,8 +409,8 @@ public class TeaP1LivingLiquidCascade2LpduHumanTests
                 var fight = Stage.Fight(p);
                 if (p.Crossed(33.2f)) liquidAtTheGlow = fight.Position(TeaP1Boss.LivingLiquid);
                 if (!p.Crossed(38.2f)) return;
-                apart = TeaP1LivingLiquid.Apart(fight.Position(TeaP1Boss.LivingLiquid), fight.Position(TeaP1Boss.LiquidHand));
-                liquidMoved = MathF.Max(liquidMoved, TeaP1LivingLiquid.Apart(fight.Position(TeaP1Boss.LivingLiquid), liquidAtTheGlow));
+                apart = TeaParty.Apart(fight.Position(TeaP1Boss.LivingLiquid), fight.Position(TeaP1Boss.LiquidHand));
+                liquidMoved = MathF.Max(liquidMoved, TeaParty.Apart(fight.Position(TeaP1Boss.LivingLiquid), liquidAtTheGlow));
             });
             nearest = MathF.Min(nearest, apart);
             runs.Add($"{roll}, {Secs(late)}s late, the bosses {Secs(apart)} y apart", run, Faults(roll, human, run, palm: false));
@@ -549,7 +549,7 @@ public class TeaP1LivingLiquidCascade2LpduHumanTests
             {
                 if (!p.Crossed(7.35f)) return;
                 var at = p.Member(seat)!.Position;
-                if (Enum.GetValues<TeaP1Tornado>().Any(tornado => TeaP1LivingLiquid.Apart(at, roll.Frame2.Centre(tornado)) < P1Geometry.PuddleRadius)) wet++;
+                if (Enum.GetValues<TeaP1Tornado>().Any(tornado => TeaParty.Apart(at, roll.Frame2.Centre(tornado)) < P1Geometry.PuddleRadius)) wet++;
             });
             runs.Add($"{roll}, {Secs(late)}s late", run, Faults(roll, human, run));
         }

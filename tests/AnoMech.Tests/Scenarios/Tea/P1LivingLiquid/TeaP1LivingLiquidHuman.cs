@@ -789,7 +789,7 @@ internal sealed class TeaP1LivingLiquidHuman
     {
         var job = (JobId)Natives.BattleCharas.LocalPlayer.ClassJob;
         var aimed = play.PressesWithADollTargeted
-                    && fight.Dolls.All.Where(doll => doll.IsUp).MinBy(doll => TeaP1LivingLiquid.Apart(doll.Enemy.Position, me.Position)) is { } targeted
+                    && fight.Dolls.All.Where(doll => doll.IsUp).MinBy(doll => TeaParty.Apart(doll.Enemy.Position, me.Position)) is { } targeted
             ? (ulong)targeted.Enemy.GameObjectId
             : (ulong)me.GameObjectId;
         if (seat == MainTank && play.Telegraph == TeaP1HumanTelegraph.HoldsItsGround && seen.TryGetValue(TornadoAim, out var aimedAt)
@@ -873,8 +873,8 @@ internal sealed class TeaP1LivingLiquidHuman
             : HitsAfterTheDollsTurnTargetable;
         if (p.Time < targetable + after + late + play.HitsLate) return;
         if (fight.Dolls.In(Frame1, Stage.DollOf[WhoseDollItHits]) is not { IsUp: true, HasBeenHit: false } doll) return;
-        if (TeaP1LivingLiquid.Apart(me.Position, doll.Enemy.Position) > (Melee.Contains(seat) ? AMeleeReaches : ARangedReaches)) return;
-        if (Bosses(fight).Any(boss => TeaP1LivingLiquid.Apart(boss.Position, doll.Enemy.Position) < NoBossThisCloseToADollBeingHit)) return;
+        if (TeaParty.Apart(me.Position, doll.Enemy.Position) > (Melee.Contains(seat) ? AMeleeReaches : ARangedReaches)) return;
+        if (Bosses(fight).Any(boss => TeaParty.Apart(boss.Position, doll.Enemy.Position) < NoBossThisCloseToADollBeingHit)) return;
         var target = (ulong)doll.Enemy.GameObjectId;
         if (casts <= 0f)
         {
@@ -907,7 +907,7 @@ internal sealed class TeaP1LivingLiquidHuman
         }
         hadADoll = true;
         if (!ItIsTimeToFeed(p, doll)) return;
-        if (Bosses(fight).MinBy(boss => TeaP1LivingLiquid.Apart(boss.Position, me.Position)) is not { MoveDestination: null } nearest) return;
+        if (Bosses(fight).MinBy(boss => TeaParty.Apart(boss.Position, me.Position)) is not { MoveDestination: null } nearest) return;
         var stands = Frame1.ToRelative(nearest.Position);
         if (play.Feeds == TeaP1HumanFeeds.OnceABossRestsOnTheMiddle && stands.Length() > ABossRestsOnTheMiddleWithin) return;
         if (drewItsDollThroughABossAt is { } before && Vector2.Distance(before, stands) < 0.25f) return;

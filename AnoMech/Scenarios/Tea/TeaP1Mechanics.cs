@@ -198,8 +198,6 @@ public sealed class TeaP1LivingLiquid
     // The most helpers this run has kept busy at once; never more than P1Rules.LivingLiquidHelpers.
     public int BusyHelperPeak => helpers.PeakBusy;
 
-    internal static float Apart(Vector3 a, Vector3 b) => TeaParty.Apart(a, b);
-
     private TeaBoss Boss(TeaP1Boss boss) => boss == TeaP1Boss.LivingLiquid ? theLiquid : theHand;
 
     // Where `boss` stands; once it has left, where it last stood.
@@ -434,7 +432,7 @@ public sealed class TeaP1LivingLiquid
             var verdicts = new Verdicts();
             foreach (var member in world.Party.ActiveMembers().ToList())
             {
-                var circles = holders.Count(holder => Apart(holder.Holder.Position, member.Position) <= P1Geometry.DrainageRadius);
+                var circles = holders.Count(holder => TeaParty.Apart(holder.Holder.Position, member.Position) <= P1Geometry.DrainageRadius);
                 var holds = holders.Any(holder => ReferenceEquals(holder.Holder, member));
                 var why = TeaParty.OnATankSeat(member)
                     ? circles >= 2 ? TwoDrainages
@@ -444,7 +442,7 @@ public sealed class TeaP1LivingLiquid
                     : holds ? NonTankHoldsATether
                     : circles >= 1 ? InSomeoneElsesDrainage
                     : null;
-                if (why is not null && !Actions.Invulnerable(member)) verdicts.Kill(member, P1ActionId.Drainage, why);
+                if (why is not null && !TeaParty.Invulnerable(member)) verdicts.Kill(member, P1ActionId.Drainage, why);
             }
             foreach (var (from, holder) in holders)
                 Tornadoes[from]?.Cast(Actions.Drainage, holder);
@@ -457,7 +455,7 @@ public sealed class TeaP1LivingLiquid
     // As an EnemyAction's MinMit checks it: the human's alone, only while Mitigation.Required, and the shields it
     // counts are spent. A tank seat's human on another job has none of a tank's cooldowns and passes, as a bot does.
     private bool ShortOfMitigation(SimCharacter tank)
-        => Actions.OnATankJob(tank) && DamageCheck.LethalCause(tank, VulnSpec.None, Severity.TankBuster.MinMit(P1Rules.DrainageMitigation),
+        => TeaParty.OnATankJob(tank) && DamageCheck.LethalCause(tank, VulnSpec.None, Severity.TankBuster.MinMit(P1Rules.DrainageMitigation),
             DamageKinds.FromAttackType(Natives.Data.Action(P1ActionId.Drainage)?.AttackType ?? 0), world.Party) is not null;
 
     // -- Throttle --
@@ -513,7 +511,7 @@ public sealed class TeaP1LivingLiquid
             HandShowsAPalm = null;
         }, file, line);
 
-    private float BossesApart() => Apart(Position(TeaP1Boss.LivingLiquid), Position(TeaP1Boss.LiquidHand));
+    private float BossesApart() => TeaParty.Apart(Position(TeaP1Boss.LivingLiquid), Position(TeaP1Boss.LiquidHand));
 
     // -- Emboli --
     // Pressurize from each roll's tornado. An Embolus shows on it P1Duration.EmbolusAfterPressurize later, waits there
@@ -574,7 +572,7 @@ public sealed class TeaP1LivingLiquid
         foreach (var embolus in emboli.Where(embolus => embolus.IsActive && !emboliLeaving.Contains(embolus)))
         {
             var at = embolus.Position;
-            if (Apart(at, Vector3.Zero) >= P1Geometry.EmbolusLeavesBeyond - StopsWithin)
+            if (TeaParty.Apart(at, Vector3.Zero) >= P1Geometry.EmbolusLeavesBeyond - StopsWithin)
             {
                 FadeOut(embolus);
                 continue;
@@ -589,7 +587,7 @@ public sealed class TeaP1LivingLiquid
         }
     }
 
-    private static bool Touches(SimCharacter who, Vector3 embolus) => Apart(who.Position, embolus) <= who.HitboxRadius + P1Geometry.EmbolusRadius;
+    private static bool Touches(SimCharacter who, Vector3 embolus) => TeaParty.Apart(who.Position, embolus) <= who.HitboxRadius + P1Geometry.EmbolusRadius;
 
     // Once: a fading Embolus is still active until its fade has played.
     private void FadeOut(SimEnemy embolus)

@@ -655,7 +655,7 @@ public class TeaP1LivingLiquidPullTests
         var run = stage.Run(OffTank, stopAt: 30.3f, takeovers: takeovers, probe: p =>
         {
             var fight = Stage.Fight(p);
-            if (p.Crossed(29.95f)) apart = TeaP1LivingLiquid.Apart(p.Member(MainTank)!.Position, fight.Position(TeaP1Boss.LiquidHand));
+            if (p.Crossed(29.95f)) apart = TeaParty.Apart(p.Member(MainTank)!.Position, fight.Position(TeaP1Boss.LiquidHand));
             provokes = Stage.Scenario(p).Presses!.Provokes.Count;
         });
 

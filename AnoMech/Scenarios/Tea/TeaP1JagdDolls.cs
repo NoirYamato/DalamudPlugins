@@ -177,7 +177,7 @@ public sealed class TeaP1JagdDolls
         var up = dolls.Where(doll => doll.IsUp).ToList();
         var reach = Natives.Data.Action(P1ActionId.Exhaust)?.EffectRange ?? 0;
         var exploding = world.Party.ActiveMembers()
-            .Where(member => up.Count(doll => TeaP1LivingLiquid.Apart(doll.Enemy.Position, member.Position) <= reach + doll.Enemy.HitboxRadius) >= 2)
+            .Where(member => up.Count(doll => TeaParty.Apart(doll.Enemy.Position, member.Position) <= reach + doll.Enemy.HitboxRadius) >= 2)
             .ToList();
         foreach (var doll in up) doll.Enemy.Cast(Actions.Exhaust);
 
@@ -185,8 +185,8 @@ public sealed class TeaP1JagdDolls
         var verdicts = new Verdicts();
         foreach (var member in exploding)
         {
-            foreach (var caught in world.Party.ActiveMembers().Where(other => TeaP1LivingLiquid.Apart(other.Position, member.Position) <= blast + member.HitboxRadius))
-                if (!Actions.Invulnerable(caught)) verdicts.Kill(caught, P1ActionId.ExhaustFromAPlayer, LuminousAetheroplasmBurst);
+            foreach (var caught in world.Party.ActiveMembers().Where(other => TeaParty.Apart(other.Position, member.Position) <= blast + member.HitboxRadius))
+                if (!TeaParty.Invulnerable(caught)) verdicts.Kill(caught, P1ActionId.ExhaustFromAPlayer, LuminousAetheroplasmBurst);
             fight.CastFromHelper(Actions.ExhaustFromAPlayer, at: member.Placement());
         }
         verdicts.Deal();
@@ -231,7 +231,7 @@ public sealed class TeaP1JagdDolls
             doll.Tether = null;
             return;
         }
-        var apart = TeaP1LivingLiquid.Apart(enemy.Position, holder.Position);
+        var apart = TeaParty.Apart(enemy.Position, holder.Position);
         var hitboxes = enemy.HitboxRadius + holder.HitboxRadius;
         if (!doll.WalksAfterItsHolder && apart <= hitboxes + P1Rules.DollSetsOffPastTheHitboxes) return;
         var stop = hitboxes + P1Rules.DollStopsPastTheHitboxes;
@@ -276,7 +276,7 @@ public sealed class TeaP1JagdDolls
         {
             var enemy = boss == TeaP1Boss.LivingLiquid ? fight.Liquid : fight.Hand;
             if (enemy is null || !enemy.IsAlive() || enemy.PacketSpawnPending) continue;
-            if (TeaP1LivingLiquid.Apart(doll.Enemy.Position, enemy.Position) > P1Geometry.DollIsFedWithin) continue;
+            if (TeaParty.Apart(doll.Enemy.Position, enemy.Position) > P1Geometry.DollIsFedWithin) continue;
             Feed(doll, boss, enemy);
             return;
         }
