@@ -1,0 +1,130 @@
+using System.Numerics;
+using AnoMech.Core.EnemyActions;
+using AnoMech.Core.Game;
+using AnoMech.Core.Game.Party;
+using AnoMech.Core.Native.Interfaces;
+using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
+using AnoMech.Scenarios;
+using AnoMech.Scenarios.Tea;
+using static AnoMech.Core.EnemyActions.EnemyActionEffects;
+using static AnoMech.Core.EnemyActions.Severity;
+using static AnoMech.Core.Game.Party.PartyRole;
+using static AnoMech.Scenarios.Tea.TeaP1Constants;
+
+namespace AnoMech.Tests;
+
+// What every TEA rule reads of the party, read off a party seated as a run seats it, the human in the seat a test
+// names, on the job its client has.
+public class TeaPartyTests
+{
+    private const string Explanation = "Caught in the test's hit";
+
+    [Test]
+    public void TwoSpotsAreApartOnTheFloorWhateverTheirHeights()
+        => Assert.That(TeaParty.Apart(new Vector3(0f, 5f, 0f), new Vector3(3f, -2f, 4f)), Is.EqualTo(5f).Within(1e-5f));
+
+    [TestCase(MainTank, JobId.Warrior)]
+    [TestCase(OffTank, JobId.WhiteMage)]
+    [TestCase(RegenHealer, JobId.Paladin)]
+    [TestCase(MeleeDpsA, JobId.Dragoon)]
+    public void ATankSeatIsTheSeatWhateverItsJob(PartyRole seat, JobId job)
+    {
+        var onATankSeat = new Dictionary<PartyRole, bool>();
+        var run = Seated(seat, job, world => world.Events.Add(1f, () =>
+        {
+            foreach (var role in PerRole.All) onATankSeat[role] = TeaParty.OnATankSeat(world.Party.Get(role)!);
+        }));
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(onATankSeat, Is.EqualTo(PerRole.All.ToDictionary(role => role, role => role.IsTank())));
+    }
+
+    // A bot's job is its own, which fits its seat; the human's is its client's, which the Role setting need not fit.
+    [TestCase(MainTank, JobId.Warrior, true)]
+    [TestCase(OffTank, JobId.Gunbreaker, true)]
+    [TestCase(MainTank, JobId.WhiteMage, false)]
+    [TestCase(OffTank, JobId.Dragoon, false)]
+    [TestCase(RegenHealer, JobId.DarkKnight, true)]
+    public void ATanksJobIsABotsOwnAndTheHumansClients(PartyRole seat, JobId job, bool onATankJob)
+    {
+        var jobs = new Dictionary<PartyRole, bool>();
+        var run = Seated(seat, job, world => world.Events.Add(1f, () =>
+        {
+            foreach (var role in PerRole.All) jobs[role] = TeaParty.OnATankJob(world.Party.Get(role)!);
+        }));
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(jobs[seat], Is.EqualTo(onATankJob), "the human");
+        var bots = PerRole.All.Where(role => role != seat).ToList();
+        Assert.That(bots.Select(role => jobs[role]), Is.EqualTo(bots.Select(role => role.IsTank())), "the bots");
+    }
+
+    // The main tank gets `status` for 10 s at 1.0.
+    [TestCase(P1StatusId.HallowedGround, true)]
+    [TestCase(P1StatusId.Holmgang, true)]
+    [TestCase(P1StatusId.LivingDead, true)]
+    [TestCase(P1StatusId.Superbolide, true)]
+    [TestCase(1191, false)]
+    public void AnInvulnerabilityIsOneOfATanksFour(int status, bool invulnerable)
+    {
+        var seen = new List<bool>();
+        var run = Seated(MainTank, JobId.Warrior, world =>
+        {
+            world.Events.Add(0.9f, () => seen.Add(TeaParty.Invulnerable(world.Party.Get(MainTank)!)));
+            world.Events.Add(1f, () => world.Party.Get(MainTank)!.AddStatus((ushort)status, 10f));
+            world.Events.Add(1.1f, () => seen.Add(TeaParty.Invulnerable(world.Party.Get(MainTank)!)));
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(seen, Is.EqualTo(new[] { false, invulnerable }));
+    }
+
+    // A 5 y circle that kills on its own, cast at 1.5 on the main tank, under `status` from 1.0, and on M1 a yalm from it.
+    [TestCase(P1StatusId.HallowedGround)]
+    [TestCase(P1StatusId.Holmgang)]
+    [TestCase(P1StatusId.LivingDead)]
+    [TestCase(P1StatusId.Superbolide)]
+    public void AHitThatSparesTheInvulnerableLandsAsAPlainOneOnATankUnderOne(int status)
+    {
+        var lethal = new EnemyAction(P1ActionId.Sluice)
+        {
+            Effects = [Damage(Lethal, split: new TeaParty.SparesTheInvulnerable())],
+            DeathExplanation = Explanation,
+        };
+        Dictionary<string, PartyRole> seats = [];
+        var run = Seated(MainTank, JobId.Warrior, world =>
+        {
+            var helper = world.SpawnEnemy(new EnemySpawnConfig(
+                BNpcBaseId: P1BNpcBaseId.Helper,
+                NameId: P1BNpcNameId.LivingLiquid,
+                Level: Level,
+                EnemyList: EnemyListMode.Never,
+                Visibility: SpawnVisibility.InvisibleHelper,
+                Placement: new Placement(Vector3.Zero, 0f)));
+            world.Events.Add(1f, () =>
+            {
+                seats = TimelineRun.Seats(world);
+                TimelineRun.Place(world, PerRole.All.ToDictionary(role => role, _ => new Vector2(0f, -18f)));
+                TimelineRun.Place(world, MainTank, 0f, 0f);
+                TimelineRun.Place(world, MeleeDpsA, 1f, 0f);
+                world.Party.Get(MainTank)!.AddStatus((ushort)status, 10f);
+            });
+            world.Events.Add(1.5f, () => helper!.Cast(lethal, Vector3.Zero));
+            world.Events.Add(7f, () => { });
+        });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.That(run.Deaths.Select(death => death.Role), Is.EqualTo(new[] { MeleeDpsA }), run.ToString);
+        Assert.That(run.Deaths[0].Cause, Does.Contain(Explanation));
+        Assert.That(run.Sent("ability", P1ActionId.Sluice).Single().Hits.Select(id => seats[id]), Is.EquivalentTo(new[] { MainTank, MeleeDpsA }),
+            "it lands on both");
+    }
+
+    private static TimelineRunResult Seated(PartyRole seat, JobId job, Action<SimWorld> schedule)
+        => TimelineRun.Execute(world =>
+        {
+            ((FakeBattleCharas)Natives.BattleCharas).Player.ClassJob = (byte)job;
+            schedule(world);
+        }, new TimelineRunOptions { Phase = TeaZone.P1, PlayerRole = seat });
+}
