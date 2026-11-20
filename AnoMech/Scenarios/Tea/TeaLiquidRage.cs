@@ -25,6 +25,7 @@ public sealed class TeaLiquidRage
     private readonly CircleObstacle obstacle;
     private readonly float appearedAt;
     private HashSet<SimCharacter> inside = [];
+    private bool left;
 
     public TeaLiquidRage(SimWorld world, Vector3 centre, TeaLiquidRageWater water)
     {
@@ -52,9 +53,11 @@ public sealed class TeaLiquidRage
 
     public SimEnemy? Enemy { get; }
 
-    // The tornado and its water fade, and bots no longer walk round it.
+    // The tornado and its water fade, the water kills nobody from then on, and bots no longer walk round it.
     public void Leave()
     {
+        if (left) return;
+        left = true;
         Enemy?.FadeOut();
         if (puddle is not null)
         {
@@ -68,7 +71,7 @@ public sealed class TeaLiquidRage
     // once however long it lasts.
     public void KillWhoeverEntersItsWater()
     {
-        if (world.Events.Elapsed < appearedAt + water.KillsAfter) return;
+        if (left || world.Events.Elapsed < appearedAt + water.KillsAfter) return;
         var now = world.Party.ActiveMembers()
             .Where(member => TeaParty.Apart(member.Position, Centre) <= water.Radius)
             .ToHashSet();

@@ -19,7 +19,8 @@ public class TeaLiquidRageTests
     private const string Died = " died: ";
     private static readonly Vector3 Centre = new(0f, 0f, 8f);
 
-    // It leaves at 3.0.
+    // It leaves at 3.0, and is told to again at 3.5, as M1 steps onto its centre; its water is still looked at every
+    // frame.
     [Test]
     public void ItsTornadoItsWaterAndTheBotsWayRoundStandFromItsAppearingUntilItLeaves()
     {
@@ -32,6 +33,11 @@ public class TeaLiquidRageTests
                     ? (1, circle.Radius, circle.Center)
                     : (world.Obstacles.All.Count, 0f, default(Vector2))));
             world.Events.Add(3f, () => rage()!.Leave());
+            world.Events.Add(3.5f, () =>
+            {
+                rage()!.Leave();
+                TimelineRun.Place(world, MeleeDpsA, Centre.X, Centre.Z);
+            });
             world.Events.Add(5f, () => { });
         });
 
