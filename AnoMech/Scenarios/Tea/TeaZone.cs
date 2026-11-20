@@ -12,6 +12,7 @@ public sealed class TeaZone : IZone
 
     public static readonly TeaZone Instance = new();
     public static readonly Phase P1 = new(Instance, "P1", TeaP1Constants.Weather, TeaP1Constants.Bgm);
+    public static readonly Phase P2 = new(Instance, "P2", TeaP2Constants.Weather, TeaP2Constants.Bgm);
 
     public string Name => "The Epic of Alexander";
     public uint TerritoryId => 887;
