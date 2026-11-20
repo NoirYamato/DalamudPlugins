@@ -342,12 +342,12 @@ internal sealed class TeaP1ProteanPullLogs : ITeaPullLogMeasures
 
         var drift = new Spread(facingDrift);
         yield return new LogFinding(Section, "The Liquid keeps its facing from the telegraphed cast through both unseen sets: each straight-ahead cone off the cast's facing",
-            SimSource.Line(TeaSource.Mechanics, "private void LockTheFacing()"), "0 degrees", drift.Describe(" degrees", "0.0"),
+            SimSource.Line(TeaSource.Boss, "public void KeepItsFacing()"), "0 degrees", drift.Describe(" degrees", "0.0"),
             drift.Count == 0 ? Verdict.NotInTheseLogs : drift.Max < 1 ? Verdict.Matches : Verdict.Differs);
 
         var moved = new Spread(liquidMoved);
         yield return new LogFinding(Section, "The Liquid stands still through the sequence: its spot at each unseen set off its spot at the cast",
-            SimSource.Line(TeaSource.Mechanics, "Liquid?.StopMoving();"), "0 y", moved.Describe(" y"),
+            SimSource.Line(TeaSource.Boss, "Enemy?.StopMoving();"), "0 y", moved.Describe(" y"),
             moved.Count == 0 ? Verdict.NotInTheseLogs : moved.Max < 0.1 ? Verdict.Matches : Verdict.Differs);
 
         var turned = new Spread(turnsAfter);

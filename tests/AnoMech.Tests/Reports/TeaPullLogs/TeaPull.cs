@@ -165,7 +165,7 @@ internal sealed class TeaPull : PullLog
     // NaN while the pull still runs as the log is read.
     public double Length => End is { } end ? Seconds(Start, end) : double.NaN;
 
-    public string Lasted => End is null ? "still running as the log was read" : $"{Spread.F(Length, "0.0")} s";
+    public string Lasted => End is null ? "still running as the log was read" : $"{Spread.F(Length, "0.0")} s";
 
     // What a hit at the time did has had time to show: the pull ended, or the log runs on for a hit's damage to land.
     public bool Settled(DateTimeOffset at) => End is not null || Seconds(at, lastLine) >= DeathAfterHit;
@@ -261,6 +261,7 @@ internal static class TeaSource
     public const string Constants = "AnoMech/Scenarios/Tea/TeaP1Constants.cs";
     public const string Actions = "AnoMech/Scenarios/Tea/TeaP1Actions.cs";
     public const string Mechanics = "AnoMech/Scenarios/Tea/TeaP1Mechanics.cs";
+    public const string Boss = "AnoMech/Scenarios/Tea/TeaBoss.cs";
     public const string Scenario = "AnoMech/Scenarios/Tea/P1LivingLiquid/TeaP1LivingLiquidScenario.cs";
     public const string State = "AnoMech/Scenarios/Tea/P1LivingLiquid/TeaP1LivingLiquidState.cs";
     public const string LimitCut = "AnoMech/Scenarios/Tea/P1LimitCut/TeaP1LimitCutScenario.cs";

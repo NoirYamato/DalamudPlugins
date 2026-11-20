@@ -5,7 +5,6 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game;
-using AnoMech.Core.Game.Geometry;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
@@ -78,80 +77,35 @@ public sealed class TeaP1Tornadoes(SimWorld world)
 {
     internal const string StoodInThePuddle = "Stood in a Liquid Rage's water: each of the three tornadoes keeps a puddle round it";
 
-    // Bots walk round a puddle this much wider than it.
-    private const float BotsKeepClearBy = 0.2f;
-    private const float PuddleFadeSeconds = 1.3f;
+    private static readonly TeaLiquidRageWater Puddle = new(P1Geometry.PuddleRadius, P1Duration.PuddleKillsAfter, StoodInThePuddle);
 
-    private sealed record Tornado(TeaP1Tornado Which, Vector3 Centre, SimEnemy? Enemy, SimEventObject? Puddle, CircleObstacle Obstacle)
-    {
-        public HashSet<SimCharacter> Inside { get; set; } = [];
-    }
-
-    private readonly List<Tornado> tornadoes = [];
-    private float appearedAt;
+    private readonly List<(TeaP1Tornado Which, TeaLiquidRage Rage)> tornadoes = [];
 
     public TeaP1TornadoLayout? Standing { get; private set; }
 
-    public SimEnemy? this[TeaP1Tornado which] => tornadoes.FirstOrDefault(tornado => tornado.Which == which)?.Enemy;
+    public SimEnemy? this[TeaP1Tornado which] => tornadoes.FirstOrDefault(tornado => tornado.Which == which).Rage?.Enemy;
 
     public Vector3? Centre(TeaP1Tornado which) => Standing?.Centre(which);
 
+    // West, Middle and East, each tornado with its water.
     public void Appear(TeaP1TornadoLayout layout)
     {
         Leave();
         Standing = layout;
-        appearedAt = world.Events.Elapsed;
         foreach (var which in Enum.GetValues<TeaP1Tornado>())
-        {
-            var centre = layout.Centre(which);
-            var enemy = world.SpawnEnemy(new EnemySpawnConfig(
-                BNpcBaseId: P1BNpcBaseId.LiquidRage,
-                NameId: P1BNpcNameId.LiquidRage,
-                Level: Level,
-                Targetable: false,
-                EnemyList: EnemyListMode.Never,
-                Visibility: SpawnVisibility.Visible,
-                Placement: new Placement(centre, 0f)));
-            var puddle = world.SpawnEventObject(new EventObjectSpawnConfig
-            {
-                EObjId = P1EObjId.LiquidRagePuddle,
-                Placement = new Placement(centre, 0f),
-            });
-            var obstacle = world.Obstacles.Add(new CircleObstacle(new Vector2(centre.X, centre.Z), P1Geometry.PuddleRadius + BotsKeepClearBy));
-            tornadoes.Add(new Tornado(which, centre, enemy, puddle, obstacle));
-        }
+            tornadoes.Add((which, new TeaLiquidRage(world, layout.Centre(which), Puddle)));
     }
 
     public void Leave()
     {
-        foreach (var tornado in tornadoes)
-        {
-            tornado.Enemy?.FadeOut();
-            if (tornado.Puddle is { } puddle)
-            {
-                puddle.FadeOut();
-                world.Events.Add(PuddleFadeSeconds, puddle.Despawn);
-            }
-            world.Obstacles.Remove(tornado.Obstacle);
-        }
+        foreach (var (_, rage) in tornadoes) rage.Leave();
         tornadoes.Clear();
         Standing = null;
     }
 
-    // Whoever a puddle already holds as it starts to kill counts as entering it then, and godmode hears of an entry
-    // once however long it lasts.
     internal void KillWhoeverEntersAPuddle()
     {
-        if (world.Events.Elapsed < appearedAt + P1Duration.PuddleKillsAfter) return;
-        foreach (var tornado in tornadoes)
-        {
-            var inside = world.Party.ActiveMembers()
-                .Where(member => TeaP1LivingLiquid.Apart(member.Position, tornado.Centre) <= P1Geometry.PuddleRadius)
-                .ToHashSet();
-            foreach (var entered in inside.Where(member => !tornado.Inside.Contains(member)).ToList())
-                entered.Die(SimCharacterDeathExtensions.Environment, StoodInThePuddle);
-            tornado.Inside = inside;
-        }
+        foreach (var (_, rage) in tornadoes) rage.KillWhoeverEntersItsWater();
     }
 }
 
@@ -196,11 +150,9 @@ public sealed class TeaP1LivingLiquid
     private readonly EnemyAction waveAtAPlayer;
     private readonly EnemyAction tornadoWave;
 
-    private readonly SimEnemy?[] bosses = new SimEnemy?[2];
-    private readonly Vector3[] lastSeenAt = new Vector3[2];
-    private readonly SimCharacter?[] targets = new SimCharacter?[2];
-    private readonly bool[] walksAfterItsTarget = new bool[2];
-    private readonly bool[] hasYetToBeShownItsTarget = new bool[2];
+    // Not `liquid` and `hand`: the attacks hold the two enemies in locals of those names.
+    private readonly TeaBoss theLiquid;
+    private readonly TeaBoss theHand;
 
     private readonly List<(TeaP1Tornado From, SimTether Tether)> drainageTethers = [];
     private readonly List<SimEnemy> emboli = [];
@@ -211,6 +163,9 @@ public sealed class TeaP1LivingLiquid
 
     public TeaP1LivingLiquid(SimWorld world, TeaP1Presses presses)
     {
+        var walk = new TeaBossWalk(P1Rules.BossWalkSpeed, P1Rules.BossStopsPastTheHitboxes, P1Rules.BossSetsOffPastTheHitboxes);
+        theLiquid = new TeaBoss(world, walk);
+        theHand = new TeaBoss(world, walk);
         this.world = world;
         this.presses = presses;
         presses.Provoked += Hear;
@@ -230,8 +185,8 @@ public sealed class TeaP1LivingLiquid
             Placement: new Placement(Vector3.Zero, 0f)), P1Rules.LivingLiquidHelpers);
     }
 
-    public SimEnemy? Liquid => bosses[(int)TeaP1Boss.LivingLiquid];
-    public SimEnemy? Hand => bosses[(int)TeaP1Boss.LiquidHand];
+    public SimEnemy? Liquid => theLiquid.Enemy;
+    public SimEnemy? Hand => theHand.Enemy;
 
     public TeaP1Tornadoes Tornadoes { get; }
 
@@ -243,14 +198,12 @@ public sealed class TeaP1LivingLiquid
     // The most helpers this run has kept busy at once; never more than P1Rules.LivingLiquidHelpers.
     public int BusyHelperPeak => helpers.PeakBusy;
 
-    internal static float Apart(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.X, a.Z), new Vector2(b.X, b.Z));
+    internal static float Apart(Vector3 a, Vector3 b) => TeaParty.Apart(a, b);
+
+    private TeaBoss Boss(TeaP1Boss boss) => boss == TeaP1Boss.LivingLiquid ? theLiquid : theHand;
 
     // Where `boss` stands; once it has left, where it last stood.
-    public Vector3 Position(TeaP1Boss boss)
-    {
-        if (bosses[(int)boss] is { IsActive: true } enemy) lastSeenAt[(int)boss] = enemy.Position;
-        return lastSeenAt[(int)boss];
-    }
+    public Vector3 Position(TeaP1Boss boss) => Boss(boss).Position();
 
     // Called as the run starts, never from an event: a strat's first move may read where a boss stands, and a cast on
     // an actor spawned in its own frame plays no animation.
@@ -273,7 +226,7 @@ public sealed class TeaP1LivingLiquid
         var (bnpcBaseId, nameId) = boss == TeaP1Boss.LivingLiquid
             ? (P1BNpcBaseId.LivingLiquid, P1BNpcNameId.LivingLiquid)
             : (P1BNpcBaseId.LiquidHand, P1BNpcNameId.LiquidHand);
-        bosses[(int)boss] = world.SpawnEnemy(new EnemySpawnConfig(
+        Boss(boss).Spawn(new EnemySpawnConfig(
             BNpcBaseId: bnpcBaseId,
             NameId: nameId,
             Level: Level,
@@ -281,39 +234,26 @@ public sealed class TeaP1LivingLiquid
             EnemyList: EnemyListMode.Always,
             Visibility: SpawnVisibility.Visible,
             Placement: placement));
-        lastSeenAt[(int)boss] = placement.Position;
     }
 
     // The split, from an event; the Hand's first cast comes long after. UNVERIFIED: that it starts on the off tank's
     // seat; the fight's goes to whoever holds its enmity.
-    private void TheHandAppears()
-    {
-        Spawn(TeaP1Boss.LiquidHand, new Placement(P1Geometry.HandAppearsOn, 0f));
-        TurnTo(TeaP1Boss.LiquidHand);
-    }
+    private void TheHandAppears() => Spawn(TeaP1Boss.LiquidHand, new Placement(P1Geometry.HandAppearsOn, 0f));
 
     public void CastFromHelper(EnemyAction action, CastTarget target = default, Placement? at = null, byte animationVariation = 0)
         => helpers.Cast(action, target, at ?? Liquid?.Placement() ?? default, animationVariation);
 
     // -- Targets --
-    // No enmity is played: each boss has the one target it was last given and faces it. It stands still while that
-    // target is in reach of its auto-attack, walks after it once it is not until it is well inside that reach again
-    // (P1Rules.BossSetsOffPastTheHitboxes, BossStopsPastTheHitboxes), and holds still while it casts.
-    public SimCharacter? Target(TeaP1Boss boss) => targets[(int)boss];
+    // No enmity is played: each boss has the one target it was last given and faces it, and walks after it once it is
+    // out of reach (TeaBoss, at P1Rules.BossWalkSpeed, P1Rules.BossStopsPastTheHitboxes and BossSetsOffPastTheHitboxes).
+    public SimCharacter? Target(TeaP1Boss boss) => Boss(boss).Target;
 
-    public void SetTarget(TeaP1Boss boss, SimCharacter target)
-    {
-        targets[(int)boss] = target;
-        if (boss == TeaP1Boss.LivingLiquid && FacingLocked) return;
-        TurnTo(boss);
-    }
+    public void SetTarget(TeaP1Boss boss, SimCharacter target) => Boss(boss).SetTarget(target);
 
     // How far from its target's centre `boss` comes to rest after a walk, and how far it lets it stand before one.
-    public float StopsFromItsTarget(TeaP1Boss boss) => Reach(boss) + P1Rules.BossStopsPastTheHitboxes;
+    public float StopsFromItsTarget(TeaP1Boss boss) => Boss(boss).StopsFromItsTarget;
 
-    public float SetsOffBeyond(TeaP1Boss boss) => Reach(boss) + P1Rules.BossSetsOffPastTheHitboxes;
-
-    private float Reach(TeaP1Boss boss) => (bosses[(int)boss]?.HitboxRadius ?? 0f) + (targets[(int)boss]?.HitboxRadius ?? 0f);
+    public float SetsOffBeyond(TeaP1Boss boss) => Boss(boss).SetsOffBeyond;
 
 
     // The Living Liquid on the main tank's seat and the Liquid Hand on the off tank's.
@@ -323,63 +263,17 @@ public sealed class TeaP1LivingLiquid
         if (world.Party.Get(PartyRole.OffTank) is { } offTank) SetTarget(TeaP1Boss.LiquidHand, offTank);
     }
 
-    // The client has a spawned actor only some frames after its spawn and drops what is written to it before: a boss
-    // turned to its target that early is shown it again once it is there.
-    private void TurnTo(TeaP1Boss boss)
-    {
-        if (bosses[(int)boss] is not { } enemy || !enemy.IsAlive() || targets[(int)boss] is not { } target || !target.IsAlive()) return;
-        hasYetToBeShownItsTarget[(int)boss] = enemy.PacketSpawnPending;
-        enemy.SetTarget(target, follow: false);
-        enemy.KeepFacing(target);
-    }
-
-    private void ShowEachBossItsTargetOnceItIsThere()
-    {
-        foreach (var boss in Enum.GetValues<TeaP1Boss>())
-            if (hasYetToBeShownItsTarget[(int)boss] && bosses[(int)boss] is { PacketSpawnPending: false })
-                TurnTo(boss);
-    }
-
     // A Provoke on either boss gives it to whoever pressed it, P1Duration.ProvokeTakesHold after the press.
     private void Hear(TeaP1Provoke provoke)
     {
-        if (fallen) return;
+        if (!Played) return;
         foreach (var boss in Enum.GetValues<TeaP1Boss>())
         {
-            if (bosses[(int)boss] is not { } enemy || !enemy.IsAlive() || (ulong)enemy.GameObjectId != provoke.TargetId) continue;
+            if (Boss(boss).Enemy is not { } enemy || !enemy.IsAlive() || (ulong)enemy.GameObjectId != provoke.TargetId) continue;
             world.Events.Add(MathF.Max(0f, provoke.At + P1Duration.ProvokeTakesHold - world.Events.Elapsed), () =>
             {
-                if (!fallen && provoke.By.IsAlive()) SetTarget(boss, provoke.By);
+                if (Played && provoke.By.IsAlive()) SetTarget(boss, provoke.By);
             });
-        }
-    }
-
-    // A boss the client does not have yet reads no hitbox, so its reach is not known.
-    private void EachBossWalksAfterATargetOutOfReach()
-    {
-        foreach (var boss in Enum.GetValues<TeaP1Boss>())
-        {
-            var index = (int)boss;
-            if (bosses[index] is not { } enemy || !enemy.IsAlive() || enemy.PacketSpawnPending) continue;
-            var held = boss == TeaP1Boss.LivingLiquid && FacingLocked;
-            if (held || targets[index] is not { } target || !target.IsAlive())
-            {
-                if (walksAfterItsTarget[index]) enemy.StopMoving();
-                walksAfterItsTarget[index] = false;
-                continue;
-            }
-            var apart = Apart(enemy.Position, target.Position);
-            if (!walksAfterItsTarget[index] && apart <= SetsOffBeyond(boss)) continue;
-            var stop = StopsFromItsTarget(boss);
-            if (apart <= stop + StopsWithin)
-            {
-                if (walksAfterItsTarget[index]) enemy.StopMoving();
-                walksAfterItsTarget[index] = false;
-                continue;
-            }
-            walksAfterItsTarget[index] = true;
-            var from = Vector3.Normalize(new Vector3(enemy.Position.X - target.Position.X, 0f, enemy.Position.Z - target.Position.Z));
-            enemy.MoveTo(target.Position + from * stop, P1Rules.BossWalkSpeed);
         }
     }
 
@@ -387,24 +281,9 @@ public sealed class TeaP1LivingLiquid
     // -- The Living Liquid's facing through a Protean sequence --
     // From its telegraphed cast's start until P1Duration.LiquidHoldsItsFacingAfterTheLastWave after its second
     // untelegraphed set it keeps the facing and the spot it had, whatever its target does.
-    public bool FacingLocked { get; private set; }
+    public bool FacingLocked => theLiquid.KeepsItsFacing;
 
     public float? LockedFacing => FacingLocked ? Liquid?.Rotation : null;
-
-    private void LockTheFacing()
-    {
-        Liquid?.KeepFacing(null);
-        Liquid?.StopMoving();
-        walksAfterItsTarget[(int)TeaP1Boss.LivingLiquid] = false;
-        FacingLocked = true;
-    }
-
-    private void ReleaseTheFacing()
-    {
-        FacingLocked = false;
-        TurnTo(TeaP1Boss.LivingLiquid);
-    }
-
 
     // -- Protean Wave --
     // The telegraphed cast: as many cones as players, each aimed as the cast starts. The Living Liquid's own goes
@@ -413,7 +292,7 @@ public sealed class TeaP1LivingLiquid
         => At(castAt, () =>
         {
             if (Liquid is not { } liquid || !liquid.IsAlive()) return;
-            LockTheFacing();
+            theLiquid.KeepItsFacing();
             liquid.Cast(waveFromTheLiquid);
             var itsOwn = Target(TeaP1Boss.LivingLiquid);
             foreach (var member in world.Party.ActiveMembers().Where(member => !ReferenceEquals(member, itsOwn)).ToList())
@@ -436,7 +315,7 @@ public sealed class TeaP1LivingLiquid
     public void LastUntelegraphedWaves(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         At(at, FireAnUntelegraphedSet, file, line);
-        At(at + P1Duration.LiquidHoldsItsFacingAfterTheLastWave, ReleaseTheFacing, file, line);
+        At(at + P1Duration.LiquidHoldsItsFacingAfterTheLastWave, theLiquid.TurnBackToItsTarget, file, line);
     }
 
     private void FireAnUntelegraphedSet()
@@ -502,7 +381,7 @@ public sealed class TeaP1LivingLiquid
 
     private void Cleave(TeaP1Boss boss, EnemyAction cleave)
     {
-        if (bosses[(int)boss] is { } enemy && enemy.IsAlive() && targets[(int)boss] is { } target && target.IsAlive())
+        if (Boss(boss) is { Enemy: { } enemy, Target: { } target } && enemy.IsAlive() && target.IsAlive())
             enemy.Cast(cleave, target);
     }
 
@@ -557,7 +436,7 @@ public sealed class TeaP1LivingLiquid
             {
                 var circles = holders.Count(holder => Apart(holder.Holder.Position, member.Position) <= P1Geometry.DrainageRadius);
                 var holds = holders.Any(holder => ReferenceEquals(holder.Holder, member));
-                var why = OnATankSeat(member)
+                var why = TeaParty.OnATankSeat(member)
                     ? circles >= 2 ? TwoDrainages
                     : circles == 1 && !holds ? InSomeoneElsesDrainage
                     : circles == 1 && ShortOfMitigation(member) ? DrainageWithoutMitigation
@@ -574,8 +453,6 @@ public sealed class TeaP1LivingLiquid
             drainageTethers.Clear();
             Tornadoes.Leave();
         }, file, line);
-
-    private static bool OnATankSeat(SimCharacter member) => member is ISimPartyMember { Role: var role } && role.IsTank();
 
     // As an EnemyAction's MinMit checks it: the human's alone, only while Mitigation.Required, and the shields it
     // counts are spent. A tank seat's human on another job has none of a tank's cooldowns and passes, as a bot does.
@@ -671,7 +548,7 @@ public sealed class TeaP1LivingLiquid
                 var leavesAt = WhereItLeavesTheArena(from, to);
                 At(at + P1Duration.EmbolusSetsOffAfterPressurize, () =>
                 {
-                    if (embolus.IsActive && !fallen) embolus.MoveTo(leavesAt, EmbolusSpeed);
+                    if (embolus.IsActive && Played) embolus.MoveTo(leavesAt, EmbolusSpeed);
                 }, file, line);
             }
         }, file, line);
@@ -703,7 +580,7 @@ public sealed class TeaP1LivingLiquid
                 continue;
             }
             var touched = world.Party.ActiveMembers().Any(member => Touches(member, at))
-                          || bosses.Any(boss => boss.IsAlive() && Touches(boss!, at));
+                          || new[] { Liquid, Hand }.Any(boss => boss.IsAlive() && Touches(boss!, at));
             if (!touched) continue;
             embolusBurst = true;
             embolus.Cast(Actions.Outburst);
@@ -739,7 +616,7 @@ public sealed class TeaP1LivingLiquid
     private void Exhaust(float firstAt, int nth, string file, int line)
         => OnTheRunsClock(firstAt + nth * P1Duration.ExhaustEvery, () =>
         {
-            if (fallen) return;
+            if (!Played) return;
             Dolls.Exhaust();
             if (Dolls.AnyLeft && firstAt + (nth + 1) * P1Duration.ExhaustEvery <= timelineEndsAt) Exhaust(firstAt, nth + 1, file, line);
         }, file, line);
@@ -767,15 +644,18 @@ public sealed class TeaP1LivingLiquid
         }, file, line);
     }
 
+    // Whether the fight still plays: nothing decides, walks or kills once the Living Liquid has fallen.
+    private bool Played => !fallen;
+
     // From the scenario's Tick.
     public void Tick()
     {
         presses.Tick();
         Position(TeaP1Boss.LivingLiquid);
         Position(TeaP1Boss.LiquidHand);
-        if (fallen) return;
-        ShowEachBossItsTargetOnceItIsThere();
-        EachBossWalksAfterATargetOutOfReach();
+        if (!Played) return;
+        theLiquid.Tick();
+        theHand.Tick();
         Tornadoes.KillWhoeverEntersAPuddle();
         Dolls.Tick();
         BurstATouchedEmbolus();

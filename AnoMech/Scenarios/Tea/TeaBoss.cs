@@ -1,0 +1,131 @@
+using System.Numerics;
+using AnoMech.Core.Game;
+using AnoMech.Core.SimObjects;
+
+namespace AnoMech.Scenarios.Tea;
+
+// How a boss walks after its target: at Speed, once the target stands more than SetsOffPastTheHitboxes past their two
+// hitboxes, until it is within StopsPastTheHitboxes.
+public sealed record TeaBossWalk(float Speed, float StopsPastTheHitboxes, float SetsOffPastTheHitboxes);
+
+// One boss of the fight. No enmity is played: it has the one target it was last given and faces it. It stands still
+// while that target is in reach of its auto-attack, walks after it once it is not until it is well inside that reach
+// again, and holds still while it casts. Whoever owns it ticks it while the fight plays, and reads where it stood after.
+public sealed class TeaBoss(SimWorld world, TeaBossWalk walk)
+{
+    private const float StopsWithin = 0.05f;
+
+    private Vector3 lastSeenAt;
+    private bool walksAfterItsTarget;
+    private bool hasYetToBeShownItsTarget;
+
+    public SimEnemy? Enemy { get; private set; }
+
+    public SimCharacter? Target { get; private set; }
+
+    // From KeepItsFacing until TurnBackToItsTarget.
+    public bool KeepsItsFacing { get; private set; }
+
+    // How far from its target's centre it comes to rest after a walk, and how far it lets it stand before one.
+    public float StopsFromItsTarget => Reach + walk.StopsPastTheHitboxes;
+
+    public float SetsOffBeyond => Reach + walk.SetsOffPastTheHitboxes;
+
+    private float Reach => (Enemy?.HitboxRadius ?? 0f) + (Target?.HitboxRadius ?? 0f);
+
+    // As `config` has it, turned to a target it already has. Listed by hand (EnemyListMode.Manual), it is on the enemy
+    // list while it can be targeted: one spawned unseen and untargetable joins the list as it turns targetable.
+    public void Spawn(EnemySpawnConfig config)
+    {
+        Enemy = world.SpawnEnemy(config);
+        lastSeenAt = config.Placement.Position;
+        if (config.EnemyList == EnemyListMode.Manual) Enemy?.SetVisibleInEnemyList(config.Targetable);
+        TurnToItsTarget();
+    }
+
+    public void TurnTargetable()
+    {
+        if (Enemy is not { } enemy) return;
+        enemy.SetTargetable(true);
+        if (enemy.EnemyListMode == EnemyListMode.Manual) enemy.SetVisibleInEnemyList(true);
+    }
+
+    // Where it stands; once it has left, where it last stood.
+    public Vector3 Position()
+    {
+        if (Enemy is { IsActive: true } enemy) lastSeenAt = enemy.Position;
+        return lastSeenAt;
+    }
+
+    // Stops it and puts it there: where it lands, or where a later start has it.
+    public void Stand(Placement at)
+    {
+        walksAfterItsTarget = false;
+        if (Enemy is not { } enemy) return;
+        enemy.StopMoving();
+        enemy.SetPosition(at);
+        Position();
+    }
+
+    public void SetTarget(SimCharacter target)
+    {
+        Target = target;
+        if (KeepsItsFacing) return;
+        TurnToItsTarget();
+    }
+
+    // It keeps the facing and the spot it has, whatever its target does, until TurnBackToItsTarget.
+    public void KeepItsFacing()
+    {
+        Enemy?.KeepFacing(null);
+        Enemy?.StopMoving();
+        walksAfterItsTarget = false;
+        KeepsItsFacing = true;
+    }
+
+    public void TurnBackToItsTarget()
+    {
+        KeepsItsFacing = false;
+        TurnToItsTarget();
+    }
+
+    public void Tick()
+    {
+        if (hasYetToBeShownItsTarget && Enemy is { PacketSpawnPending: false }) TurnToItsTarget();
+        WalkAfterATargetOutOfReach();
+    }
+
+    // The client has a spawned actor only some frames after its spawn and drops what is written to it before: a boss
+    // turned to its target that early is shown it again once it is there.
+    private void TurnToItsTarget()
+    {
+        if (Enemy is not { } enemy || !enemy.IsAlive() || Target is not { } target || !target.IsAlive()) return;
+        hasYetToBeShownItsTarget = enemy.PacketSpawnPending;
+        enemy.SetTarget(target, follow: false);
+        enemy.KeepFacing(target);
+    }
+
+    // A boss the client does not have yet reads no hitbox, so its reach is not known.
+    private void WalkAfterATargetOutOfReach()
+    {
+        if (Enemy is not { } enemy || !enemy.IsAlive() || enemy.PacketSpawnPending) return;
+        if (KeepsItsFacing || Target is not { } target || !target.IsAlive())
+        {
+            if (walksAfterItsTarget) enemy.StopMoving();
+            walksAfterItsTarget = false;
+            return;
+        }
+        var apart = TeaParty.Apart(enemy.Position, target.Position);
+        if (!walksAfterItsTarget && apart <= SetsOffBeyond) return;
+        var stop = StopsFromItsTarget;
+        if (apart <= stop + StopsWithin)
+        {
+            if (walksAfterItsTarget) enemy.StopMoving();
+            walksAfterItsTarget = false;
+            return;
+        }
+        walksAfterItsTarget = true;
+        var from = Vector3.Normalize(new Vector3(enemy.Position.X - target.Position.X, 0f, enemy.Position.Z - target.Position.Z));
+        enemy.MoveTo(target.Position + from * stop, walk.Speed);
+    }
+}

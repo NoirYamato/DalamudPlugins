@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AnoMech.Core.EnemyActions;
-using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
@@ -73,7 +72,7 @@ public static class TeaP1Actions
     public static readonly EnemyAction ProteanWaveStraightAhead = new(P1ActionId.ProteanWaveStraightAhead)
     {
         Area = new() { Size = P1Geometry.ProteanWaveHalfAngle },
-        Effects = [Damage(Lethal, split: new SparesTheInvulnerable()), ApplyStatus(P1StatusId.WaterResistanceDown, P1Duration.WaterResistanceDown)],
+        Effects = [Damage(Lethal, split: new TeaParty.SparesTheInvulnerable()), ApplyStatus(P1StatusId.WaterResistanceDown, P1Duration.WaterResistanceDown)],
         Timing = new() { DamageDelay = P1Duration.LivingLiquidDamageDelay },
         DeathExplanation = StoodAheadOfTheLiquid,
     };
@@ -118,19 +117,12 @@ public static class TeaP1Actions
     // -- Sluice --
     public static readonly EnemyAction Sluice = new(P1ActionId.Sluice)
     {
-        Effects = [Damage(Lethal, split: new SparesTheInvulnerable())],
+        Effects = [Damage(Lethal, split: new TeaParty.SparesTheInvulnerable())],
         Timing = new() { DamageDelay = P1Duration.LivingLiquidDamageDelay },
         DeathExplanation = "Stood in a Sluice as it went off: one drops under each of the four players farthest from the Living Liquid and goes off 3 s later",
     };
 
-    // A tank's invulnerability takes it through a hit that kills on its own, as through a wave.
-    internal static bool Invulnerable(SimCharacter member) => P1StatusId.Invulnerabilities.Any(member.HasStatus);
-
-    private sealed record SparesTheInvulnerable : Distribution
-    {
-        internal override (Hit? Hit, string? Reason) Assign(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits, int index, SimCharacter target)
-            => (Invulnerable(target) ? (Hit)Normal : null, null);
-    }
+    internal static bool Invulnerable(SimCharacter member) => TeaParty.Invulnerable(member);
 
     // -- The raidwides, harmless here --
     public static readonly EnemyAction Cascade = new(P1ActionId.Cascade) { Effects = [Damage()] };
@@ -194,14 +186,7 @@ public static class TeaP1Actions
         DeathExplanation = "Caught in Fluid Strike: the Liquid Hand cleaves a quarter circle at its target, 11.6 y deep",
     };
 
-    // Only a tank's job has a tank's cooldowns, and the Role setting can seat a human on any job in a tank seat. The
-    // human's job is its client's.
-    internal static bool OnATankJob(SimCharacter member) => PartyPresets.SkipRoleForJob(member switch
-    {
-        SimPlayer => Natives.BattleCharas.LocalPlayer.ClassJob,
-        SimPartyNpc bot => bot.ClassJob,
-        _ => 0,
-    }).IsTank();
+    internal static bool OnATankJob(SimCharacter member) => TeaParty.OnATankJob(member);
 
     // Each hit leaves both vulnerabilities, and the next one inside the longer of them kills. The push starts with
     // the hit: the client slides its own player the moment the effect arrives. It goes its full length, past the rim
