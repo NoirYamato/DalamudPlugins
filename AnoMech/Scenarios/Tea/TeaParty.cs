@@ -26,7 +26,8 @@ public static class TeaParty
         _ => 0,
     }).IsTank();
 
-    // A tank's invulnerability takes it through a hit that kills on its own, as through a wave.
+    // A tank's invulnerability takes it through a hit that kills on its own. Its four statuses, one per tank job, are the
+    // same in every phase and stay where the first phase declared them.
     public static bool Invulnerable(SimCharacter member) => P1StatusId.Invulnerabilities.Any(member.HasStatus);
 
     // A hit that kills lands as a plain one on a tank under its invulnerability.

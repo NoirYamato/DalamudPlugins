@@ -59,7 +59,9 @@ NoirMech change:
 - TEA P1 (below), the first family NoirMech adds: `Scenarios/Tea/` with `TeaZone` and its `P1` phase,
   `TeaP1Constants.cs`, `TeaP1Actions.cs`, `TeaP1Presses.cs` (the human's own anti-knockback presses, cleanses,
   Provokes, invulnerability and hits on an enemy), `TeaP1Mechanics.cs` (the Living Liquid, the Liquid Hand, the
-  tornadoes and the attacks they play), `TeaP1JagdDolls.cs` (the pull's four dolls), and two scenarios, each with an
+  tornadoes and the attacks they play), `TeaP1JagdDolls.cs` (the pull's four dolls), the pieces later phases share
+  with it (`TeaBoss.cs`, a boss on its one target that walks after it out of reach; `TeaLiquidRage.cs`, a tornado and
+  its water; `TeaParty.cs`, what every TEA rule reads of the party), and two scenarios, each with an
   `[LPDU] Light PF` strat: `P1LivingLiquid/`, the fight from the pull to the kill (the strat's pull is in
   `TeaP1LivingLiquidLpduAi.Pull.cs`), and `P1LimitCut/`, the intermission; in upstream's `ScenarioCatalog.cs`, a
   `using` and one entry for each;
@@ -294,6 +296,8 @@ anywhere, since they hold other players' names.
   `--filter Name=TeaUnverifiedValues`, writing `pull-logs/tea-unverified.txt`). Its measure classes
   (`TeaPullLogReport.Measures`) cover P1: the timeline, the actors, the Protean Waves, the Liquid Hand and the cleaves,
   the dolls and Emboli, Drainage and Throttle, Limit Cut and the deaths. `TeaPullLogReportTests` is its companion.
+  `TeaSource` names the files its findings look in; the two on the Liquid's facing lock (it keeps its facing and stands
+  still through a Protean sequence) look in `TeaBoss.cs`, where the lock is played (`KeepItsFacing`).
   - What both reports share is in `Reports/PullLogs/`: `PullLog` (a pull as typed events; `TopPull` and `TeaPull`
     derive from it), `LogFinding`, `SimSource`, `LethalHits` and the report's text.
   - A fifth verdict, "measured, not in the sim", is for what the fight does that no scenario plays: the bosses' and
@@ -978,7 +982,9 @@ share.
   the enrage isn't played. Positions are played for real and the human's own presses are heard. A mistake kills by
   the fight's own rule, with the reason, never a strat spot.
 - `TeaP1LivingLiquid` (`TeaP1Mechanics.cs`) is the one piece that plays both bosses and every attack, as
-  `TopP6AlphaOmega` does for P6; the scenario's three methods read as the timeline (the pull's is below):
+  `TopP6AlphaOmega` does for P6, each boss a `TeaBoss` and each tornado a `TeaLiquidRage`; it ticks them, as it decides
+  everything else, only while its `Played` holds (until the Liquid falls). The scenario's three methods read as the
+  timeline (the pull's is below):
   - Protean 1: the telegraphed Protean Wave's cast 4.8 (lands 7.8), Hand of Pain 5.0, the first unseen set and the
     Sluices 9.9 (the Sluices land 12.9), the second set 13.0, the Drainage tethers 17.5, six Splashes from 19.1,
     1.12 s apart, Drainage 24.7, with which the first tornadoes leave;
@@ -1005,10 +1011,10 @@ share.
 - Targets: the Living Liquid on the main tank's seat and the Liquid Hand on the off tank's, from 0.5. A boss stands
   still, turned to its target, while that target is within 3 y past their two hitboxes (7.0 y from the Liquid's
   centre, 5.1 y from the Hand's), and beyond that walks after it at 9 y/s until it is within 2 y past them (6.0 y,
-  4.1 y): `EachBossWalksAfterATargetOutOfReach`, from the scenario's `Tick`, since the engine's `Follow` walks up
-  to the hitboxes whatever the distance. The Hand's stop and the walk speed were measured; the Liquid's stop was seen
-  twice and both set-off distances are taken for an auto-attack's reach (UNVERIFIED). A Provoke on either boss gives
-  it to whoever pressed it (the pull, below); nothing else changes a target.
+  4.1 y): `TeaBoss`, on a `TeaBossWalk` of `P1Rules`' three values, from the scenario's `Tick`, since the engine's
+  `Follow` walks up to the hitboxes whatever the distance. The Hand's stop and the walk speed were measured; the
+  Liquid's stop was seen twice and both set-off distances are taken for an auto-attack's reach (UNVERIFIED). A
+  Provoke on either boss gives it to whoever pressed it (the pull, below); nothing else changes a target.
   - A main tank that steps more than 7 y from the Liquid drags it, and its tether fetch does: the bot's by up to
     2.7 y, most where its own tether is the second to come free (the west one starts on the main tank itself, or its
     own starts on the off tank). Protean 2's spots, round the Liquid and beside the tornadoes, are spaced for a
@@ -1045,7 +1051,7 @@ share.
   shows from the player to the tornado. At 24.7 a non-tank seat that holds one dies, so does anyone but the holder
   within 6 y of a holder (a tank seat that holds none too, where the fight's one buster would likely leave a tank
   alive), and a tank seat in two circles, none of which kills a seat under a tank's invulnerability
-  (`TeaP1Actions.Invulnerable`); a human tank on a tank's job needs a cooldown under its own
+  (`TeaParty.Invulnerable`); a human tank on a tank's job needs a cooldown under its own
   (`P1Rules.DrainageMitigation`, asked through `DamageCheck.LethalCause` only with "Require tank mitigation" and
   "Resolve your own actions" on, as the Gauntlet asks Cosmo Dive's). In the stack a tether that starts on one of the
   six passes at once to whoever of them stands in its line.
@@ -1221,7 +1227,9 @@ share.
   cleanses), `TeaP1LivingLiquidStateTests` (the rolls and the settings), `TeaP1LivingLiquidActionsTests` (each attack
   alone), `TeaP1PressesTests`, `TeaP1LivingLiquidSecondRunTests` (one scenario instance plays every run of a session,
   and `Run` replaces the listener and the piece) and `TeaP1LivingLiquidHelperBudgetTests`;
-  `TeaP1LivingLiquidPlanTests` for the plan and its chat lines.
+  `TeaP1LivingLiquidPlanTests` for the plan and its chat lines. A change to a shared piece also needs its own tests
+  green (`TeaBossTests`, `TeaLiquidRageTests`, `TeaPartyTests`), and, P1 being meant to play on as it did, the seed
+  pins of `TeaP1LivingLiquidHandoverTests`.
 - The gate's buckets are `tea-p1-pull-human`, `tea-p1-protean-human`, `tea-p1-cascade-human` and `tea-p1-liquid`
   (the rest of the scenario's tests). The soak filter is
   `FullyQualifiedName~ScenarioCatalogTests&Name~Alexander&Name~Living&Name~Liquid`; it plays the whole fight from
@@ -1407,6 +1415,10 @@ in the scenario, whose lines take no `start` since nothing comes before it, `Tea
     fall (nothing in a later start draws from it), and for the bots' moves the jitter stream's next draw at the fall
     with where four seats stand then, since each jittered move draws from that stream and from no other. Its rows
     come from a build of that commit: a change meant to alter a later start has to retake them.
+    `ARunFromThePullPlaysASeedAsItDidBeforeItsBossesWereShared` holds a run from the pull, on five seeds, to the build
+    before its bosses and tornadoes became `TeaBoss` and `TeaLiquidRage`: both bosses and both tanks at 45.0, as the
+    tanks lead the bosses across the middle, and the jitter stream with both bosses and four seats 0.2 s after the
+    fall. A change meant to alter the pull has to retake its rows (its failure message prints the row as played).
   - The human suite seats a human from the first frame, which is all that tells the strat to press nothing for it
     (no internal override), on every layout, walking or sprinting, 0 to 0.5 s late, pressing its own Provokes,
     invulnerability and doll hit, and feeding once the chat says its doll is ready. No scripted tank presses a

@@ -10,7 +10,8 @@ public sealed record TeaBossWalk(float Speed, float StopsPastTheHitboxes, float 
 
 // One boss of the fight. No enmity is played: it has the one target it was last given and faces it. It stands still
 // while that target is in reach of its auto-attack, walks after it once it is not until it is well inside that reach
-// again, and holds still while it casts. Whoever owns it ticks it while the fight plays, and reads where it stood after.
+// again, and holds still while it casts. Its owner ticks it only while the fight plays, and asks where it stands every
+// frame, so where it stood is known once it has gone.
 public sealed class TeaBoss(SimWorld world, TeaBossWalk walk)
 {
     private const float StopsWithin = 0.05f;
