@@ -1,0 +1,307 @@
+using System.Numerics;
+using AnoMech.Core.Game;
+using AnoMech.Core.Game.Party;
+using AnoMech.Core.Native.Interfaces;
+using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
+using AnoMech.Scenarios;
+using AnoMech.Scenarios.Tea;
+using FFXIVClientStructs.FFXIV.Client.Game;
+using static AnoMech.Core.Game.Party.PartyRole;
+using static AnoMech.Scenarios.Tea.TeaP2Constants;
+using Fight = AnoMech.Scenarios.Tea.TeaP2BruteJusticeAndCruiseChaser;
+using Scenario = AnoMech.Tests.TeaP2BjccScenarioTests;
+using Stage = AnoMech.Tests.TeaP2BjccStage;
+
+namespace AnoMech.Tests;
+
+// What the tanks play: each boss on its tank's seat, walking after it once it is out of reach and holding still
+// through its own bar, Brute Justice held from Super Jump on, and Double Rocket Punch asking a human tank's own
+// cooldown.
+public class TeaP2BjccTankTests
+{
+    private const string Died = " died: ";
+
+    private static readonly JobId[] TankJobs = [JobId.Warrior, JobId.DarkKnight, JobId.Paladin, JobId.Gunbreaker];
+
+    private static readonly Stage HumanTankThroughThePunch = new() { HumanUntil = 60f, UserActionsEnabled = true };
+
+    // -- The bosses --
+
+    [Test]
+    public void EachBossTakesItsTanksSeatAtHalfASecondAndWalksAfterIt()
+    {
+        var targets = new List<(PartyRole? BruteJustice, PartyRole? CruiseChaser)>();
+        float bruteJusticeRests = 0f, cruiseChaserRests = 0f, bruteJusticeLooks = 0f, cruiseChaserLooks = 0f;
+        var run = new Stage().Run(MainTank, stopAt: 9.2f, probe: p =>
+        {
+            var fight = Stage.Fight(p);
+            foreach (var at in new[] { 0.4f, 0.6f })
+                if (p.Crossed(at)) targets.Add((Scenario.Seat(fight.BruteJustice.Target), Scenario.Seat(fight.CruiseChaser.Target)));
+            if (!p.Crossed(9f)) return;
+            var (mainTank, offTank) = (p.Member(MainTank)!, p.Member(OffTank)!);
+            var (bruteJustice, cruiseChaser) = (fight.BruteJustice.Enemy!, fight.CruiseChaser.Enemy!);
+            bruteJusticeRests = TeaParty.Apart(bruteJustice.Position, mainTank.Position);
+            cruiseChaserRests = TeaParty.Apart(cruiseChaser.Position, offTank.Position);
+            bruteJusticeLooks = Scenario.Turn(bruteJustice.Rotation, bruteJustice.Placement().Face(mainTank.Position).Rotation);
+            cruiseChaserLooks = Scenario.Turn(cruiseChaser.Rotation, cruiseChaser.Placement().Face(offTank.Position).Rotation);
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(targets, Is.EqualTo(new (PartyRole?, PartyRole?)[] { (null, null), (MainTank, OffTank) }));
+            Assert.That(bruteJusticeRests, Is.InRange(7.85f, 8.0f), "Brute Justice, hitbox 5.4, stops 2 y past the hitboxes");
+            Assert.That(cruiseChaserRests, Is.InRange(7.45f, 7.6f), "Cruise Chaser, hitbox 5.0, the same");
+            Assert.That(bruteJusticeLooks, Is.Zero.Within(0.02f), "each faces its tank");
+            Assert.That(cruiseChaserLooks, Is.Zero.Within(0.02f));
+        });
+    }
+
+    // Each tank is put straight south of its boss at 1.0: a boss lets it stand within 3 y past their hitboxes, and
+    // beyond that walks to 2 y past them.
+    [TestCase(TeaP2Boss.BruteJustice, 8.8f, 0f)]
+    [TestCase(TeaP2Boss.BruteJustice, 9.0f, 1.1f)]
+    [TestCase(TeaP2Boss.CruiseChaser, 8.4f, 0f)]
+    [TestCase(TeaP2Boss.CruiseChaser, 8.6f, 1.1f)]
+    public void ABossStandsStillWhileItsTankIsInReach(TeaP2Boss boss, float tankAt, float walks)
+    {
+        float walked = -1f, looks = 0f;
+        var run = Bosses((world, fight) =>
+        {
+            var tank = boss == TeaP2Boss.BruteJustice ? MainTank : OffTank;
+            var from = Vector3.Zero;
+            world.Events.Add(0.5f, () =>
+            {
+                fight.TakeTargets();
+                from = fight[boss].Position();
+            });
+            world.Events.Add(1f, () => TimelineRun.Place(world, tank, from.X, from.Z + tankAt));
+            world.Events.Add(4f, () =>
+            {
+                walked = TeaParty.Apart(fight[boss].Position(), from);
+                looks = Scenario.Turn(fight[boss].Enemy!.Rotation, 0f);
+            });
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(walked, Is.EqualTo(walks).Within(0.06f));
+        Assert.That(looks, Is.Zero.Within(0.02f), "it faces its tank either way");
+    }
+
+    // Photon's bar holds Cruise Chaser from 2.0 to 5.6, and Double Rocket Punch's Brute Justice from 2.0 to 6.6; both
+    // tanks walk 21 y off together at 2.5.
+    [Test]
+    public void NeitherBossWalksThroughItsOwnBar()
+    {
+        var bruteJustice = new List<Vector3>();
+        var cruiseChaser = new List<Vector3>();
+        float bruteJusticeRests = 0f, cruiseChaserRests = 0f;
+        var run = Bosses((world, fight) =>
+        {
+            world.Events.Add(0.5f, fight.TakeTargets);
+            fight.Photon(2f, [MainTank, OffTank]);
+            fight.DoubleRocketPunch(2f);
+            world.Events.Add(2.5f, () =>
+            {
+                TimelineRun.Place(world, MainTank, 0f, 14f);
+                TimelineRun.Place(world, OffTank, 0.6f, 14.2f);
+            });
+            foreach (var at in new[] { 1.9f, 5.5f, 6.5f })
+                world.Events.Add(at, () =>
+                {
+                    bruteJustice.Add(fight.BruteJustice.Position());
+                    cruiseChaser.Add(fight.CruiseChaser.Position());
+                });
+            world.Events.Add(9.5f, () =>
+            {
+                bruteJusticeRests = TeaParty.Apart(fight.BruteJustice.Position(), world.Party.Get(MainTank)!.Position);
+                cruiseChaserRests = TeaParty.Apart(fight.CruiseChaser.Position(), world.Party.Get(OffTank)!.Position);
+            });
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(cruiseChaser[1], Is.EqualTo(cruiseChaser[0]), "Cruise Chaser, 3.5 s into Photon");
+            Assert.That(cruiseChaser[2], Is.Not.EqualTo(cruiseChaser[0]), "Cruise Chaser, once it has cast");
+            Assert.That(bruteJustice[1], Is.EqualTo(bruteJustice[0]), "Brute Justice, 3.5 s into the punch");
+            Assert.That(bruteJustice[2], Is.EqualTo(bruteJustice[0]), "Brute Justice, 4.5 s into it");
+            Assert.That(bruteJusticeRests, Is.InRange(7.85f, 8.0f), "once it has cast, Brute Justice walks after his tank");
+            Assert.That(cruiseChaserRests, Is.InRange(7.45f, 7.6f));
+        });
+    }
+
+    // The main tank walks off north-west at 17.0, past Brute Justice's reach, while Super Jump's bar runs.
+    [Test]
+    public void BruteJusticeKeepsHisSpotAndFacingFromSuperJumpsBar()
+    {
+        var seen = new List<(bool Held, Vector3 Position, float Rotation)>();
+        var run = new Stage().Run(MainTank, takeovers: new Takeover(17f, new Vector2(-10f, -15f)), probe: p =>
+        {
+            var boss = Stage.Fight(p).BruteJustice;
+            foreach (var at in new[] { 15.9f, 16.1f, 19.5f })
+                if (p.Crossed(at)) seen.Add((boss.KeepsItsFacing, boss.Position(), boss.Enemy!.Rotation));
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(seen.Select(s => s.Held), Is.EqualTo(new[] { false, true, true }));
+            Assert.That(seen[2].Position, Is.EqualTo(seen[1].Position), "he stays where he was");
+            Assert.That(Scenario.Turn(seen[2].Rotation, seen[1].Rotation), Is.Zero.Within(0.001f), "and keeps his facing");
+        });
+    }
+
+    [Test]
+    public void ABossSpawnedUnseenIsSpawnedHiddenAndIsTargetableAndListedOnlyOnceItTurnsTargetable()
+    {
+        var seen = new List<(bool SpawnedHidden, bool Targetable, bool Listed)>();
+        var run = TimelineRun.Execute(world =>
+        {
+            var presses = new TeaP1Presses(world);
+            var fight = new Fight(world, presses);
+            fight.Spawn(P2Geometry.BruteJusticeAtJKick, P2Geometry.CruiseChaserAtJKick, unseen: true);
+            void See() => seen.AddRange(new[] { fight.BruteJustice.Enemy!, fight.CruiseChaser.Enemy! }
+                .Select(boss => (boss.SpawnConfig.Visibility == SpawnVisibility.HiddenUntilShown, boss.Targetable, boss.InEnemyList)));
+            world.Events.Add(0.5f, See);
+            world.Events.Add(1f, () =>
+            {
+                fight.BruteJustice.TurnTargetable();
+                fight.CruiseChaser.TurnTargetable();
+            });
+            world.Events.Add(1.5f, See);
+            world.Events.Add(2f, presses.Dispose);
+        }, new TimelineRunOptions { Phase = TeaZone.P2 });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(seen, Is.EqualTo(new[] { (true, false, false), (true, false, false), (true, true, true), (true, true, true) }));
+    }
+
+    // -- A human tank's own mitigation under Double Rocket Punch --
+    // The human stays on its stage spot, stacked with the other tank, with "Resolve your own actions" on.
+
+    [Test]
+    public void ThePunchKillsAHumanTankOnATanksJobWithoutACooldown([Values(MainTank, OffTank)] PartyRole seat, [ValueSource(nameof(TankJobs))] JobId job)
+    {
+        var run = ThroughThePunch(HumanTankThroughThePunch, seat, job);
+
+        TeaP1LimitCutScenarioTests.AssertFirstDeath(run, seat, P2ActionId.DoubleRocketPunch, 12.7f, Fight.PunchWithoutMitigation);
+        Assert.That(run.Deaths, Has.Count.EqualTo(1), run.ToString);
+    }
+
+    // The bar ends at 12.7: Rampart pressed at 9.5 is up then, one pressed at 12.9 comes too late.
+    [TestCase(MainTank, 9.5f, false)]
+    [TestCase(OffTank, 9.5f, false)]
+    [TestCase(MainTank, 12.9f, true)]
+    [TestCase(OffTank, 12.9f, true)]
+    public void RampartTakesAHumanTankThroughThePunchWhenItIsUpAsTheBarEnds(PartyRole seat, float pressedAt, bool dies)
+    {
+        var run = ThroughThePunch(HumanTankThroughThePunch, seat, (JobId)PartyPresets.Standard[(int)seat].ClassJob, TopP6HumanMitigation.Rampart, pressedAt);
+
+        if (dies) TeaP1LimitCutScenarioTests.AssertFirstDeath(run, seat, P2ActionId.DoubleRocketPunch, 12.7f, Fight.PunchWithoutMitigation);
+        else Assert.That(run.Passed, run.ToString);
+    }
+
+    [Test]
+    public void ThePunchAsksNoCooldownOfAHumanOnAnotherJobInATankSeat([Values(MainTank, OffTank)] PartyRole seat,
+        [Values(JobId.WhiteMage, JobId.Monk, JobId.Machinist, JobId.Summoner)] JobId job)
+    {
+        var run = ThroughThePunch(HumanTankThroughThePunch, seat, job);
+
+        Assert.That(run.Passed, run.ToString);
+    }
+
+    [Test]
+    public void ThePunchAsksNoCooldownWithTheSettingOrTheModuleOffOfABotOrOfADebugDrivenPlayer([Values(MainTank, OffTank)] PartyRole seat)
+    {
+        var settingOff = ThroughThePunch(new Stage { HumanUntil = 60f, UserActionsEnabled = true, Configure = config => config.EnableTankMitigation = false }, seat, JobId.Warrior);
+        var moduleOff = ThroughThePunch(new Stage { HumanUntil = 60f }, seat, JobId.Warrior);
+        var bots = new Stage { HumanUntil = 60f, UserActionsEnabled = true }.Run(RegenHealer, stopAt: 14f);
+        var debugDriven = ThroughThePunch(new Stage { UserActionsEnabled = true }, seat, JobId.Warrior);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(settingOff.Passed, settingOff.ToString);
+            Assert.That(moduleOff.Passed, moduleOff.ToString);
+            Assert.That(bots.Passed, bots.ToString);
+            Assert.That(debugDriven.Passed, debugDriven.ToString);
+        });
+    }
+
+    // The off tank leaves the main tank alone at 9.5; the human main tank, a warrior, presses Holmgang at 10.0.
+    [Test]
+    public void AHumanTanksInvulnerabilityTakesItThroughThePunchAlone([Values] bool userActions)
+    {
+        var run = new Stage { HumanUntil = 60f, UserActionsEnabled = userActions }.Run(MainTank, stopAt: 14f, probe: p =>
+        {
+            if (p.Crossed(9.5f)) Scenario.Put(p, OffTank, -10f, -12f);
+            if (p.Crossed(10f)) Press(p, TopP6HumanMitigation.Holmgang);
+        });
+
+        Assert.That(run.Passed, run.ToString);
+    }
+
+    // The human main tank presses Holmgang at 19.0 and steps in 8 y west of the landing at 19.8, after the pick: it is
+    // in the landing, and the ray goes through it, aimed at it, all five times.
+    [Test]
+    public void AHumanTanksInvulnerabilityTakesItThroughTheLandingAndTheRay()
+    {
+        var run = new Stage { HumanUntil = 60f }.Run(MainTank, takeovers: new Takeover(19.8f, new Vector2(10f, 0f)), probe: p =>
+        {
+            if (p.Crossed(19f)) Press(p, TopP6HumanMitigation.Holmgang);
+        });
+
+        Assert.That(run.Passed, run.ToString);
+    }
+
+    [Test]
+    public void GodmodeReportsAHumanTankShortOfMitigationOnce()
+    {
+        IReadOnlyList<string> chat = [];
+        var run = ThroughThePunch(new Stage { HumanUntil = 60f, UserActionsEnabled = true, GodMode = true }, MainTank, JobId.Warrior, probe: p => chat = p.Chat.ToList());
+
+        Assert.That(run.Deaths, Is.Empty, run.ToString);
+        Assert.That(chat.Where(line => line.Contains(Died)).ToList(),
+                    Has.Count.EqualTo(1).And.All.EndsWith($"{Died}Double Rocket Punch ({Fight.PunchWithoutMitigation})"), () => string.Join(Environment.NewLine, chat));
+    }
+
+    // The part on the stage to just past the punch, the human in `seat` on `job`, as its client has it; `press` is
+    // pressed at `pressedAt`.
+    private static ScenarioRun ThroughThePunch(Stage stage, PartyRole seat, JobId job, uint? press = null, float pressedAt = 9.5f,
+        Action<ScenarioProbe>? probe = null)
+        => stage.Run(seat, stopAt: 14f, probe: p =>
+        {
+            if (p.Crossed(0.1f)) ((FakeBattleCharas)Natives.BattleCharas).Player.ClassJob = (byte)job;
+            if (press is { } pressed && p.Crossed(pressedAt)) TopP6HumanMitigation.PressNow(p.World, [pressed]);
+            probe?.Invoke(p);
+        });
+
+    // The human's own press, as its client reports it.
+    private static void Press(ScenarioProbe p, uint actionId)
+        => p.Fake.UserActions.Act(new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, actionId, (ulong)p.World.Party.Player!.GameObjectId));
+
+    // Brute Justice spawned seen on the centre and Cruise Chaser 10 y east of him, both facing south, with the main
+    // tank 7 y north of Brute Justice, the off tank 7 y north of Cruise Chaser and everyone else far north; the piece
+    // ticks as a scenario ticks it.
+    internal static TimelineRunResult Bosses(Action<SimWorld, Fight> schedule, bool human = false)
+    {
+        Fight? piece = null;
+        TeaP1Presses? presses = null;
+        var run = TimelineRun.Execute(world =>
+        {
+            presses = new TeaP1Presses(world);
+            var fight = piece = new Fight(world, presses);
+            fight.Spawn(new Placement(Vector3.Zero, 0f), new Placement(new Vector3(10f, 0f, 0f), 0f));
+            world.Events.Add(0.1f, () =>
+            {
+                TimelineRun.Place(world, PerRole.All.ToDictionary(role => role, _ => new Vector2(0f, -18f)));
+                TimelineRun.Place(world, MainTank, 0f, -7f);
+                TimelineRun.Place(world, OffTank, 10f, -7f);
+            });
+            schedule(world, fight);
+        }, new TimelineRunOptions { Phase = TeaZone.P2, HumanPlayer = human, Tick = () => piece?.Tick() });
+        presses?.Dispose();
+        return run;
+    }
+}
