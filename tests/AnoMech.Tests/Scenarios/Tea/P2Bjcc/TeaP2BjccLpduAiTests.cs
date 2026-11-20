@@ -1,0 +1,264 @@
+using System.Globalization;
+using System.Numerics;
+using System.Text.RegularExpressions;
+using AnoMech.Core.Game.Party;
+using AnoMech.Core.SimObjects;
+using AnoMech.Scenarios;
+using AnoMech.Scenarios.Tea.P2Bjcc;
+using static AnoMech.Core.Game.Party.PartyRole;
+using static AnoMech.Tests.TeaP2BjccScenarioTests;
+using Stage = AnoMech.Tests.TeaP2BjccStage;
+
+namespace AnoMech.Tests;
+
+// The strat's spots are the ones TeaP2BjccStage puts every seat on (its header has the timeline), written from LPDU's
+// split strat rather than from the strat's code (x east, z south; bearings clockwise from north). A start at Super Jump
+// opens on the Gavel line-up with both bosses where it left them. At 0.5 both tanks walk to their stack at the west
+// wall, the five south of the bosses and R1 alone to the east wall; at 16.5, as Super Jump's bar shows, the five walk
+// west beyond the ray's reach; at 20.4 R1, once he has landed on it, steps 6.6 y from him, 75 degrees clockwise of the
+// bearing from him to his target, or counter-clockwise when that spot lies past r 19. Where the strat differs from the
+// stage: from 9.25 to 12.5 the off tank looks every 0.25 s for a main tank that stands more than 0.5 y from where the
+// stack was last taken, and sprints to 0.65 y inside it, toward the middle; with bots alone it never has to.
+public class TeaP2BjccLpduAiTests
+{
+    internal const int LpduStrat = 0;
+
+    // A bot's 0.3 y jitter, or its 0.15 y on a bait, and the frame's step the debug-driven player's seat can stop short by.
+    private const float Tolerance = 0.45f;
+    private const float BaitTolerance = 0.3f;
+
+    private static readonly PartyRole[] OnABait = [MainTank, OffTank, PhysRangedDps];
+    internal static readonly PartyRole[] TheFive = [RegenHealer, ShieldHealer, MeleeDpsA, MeleeDpsB, CasterDps];
+
+    private static readonly Stage TheStage = new();
+
+    internal static ScenarioRun Play(PartyRole player, int seed, Action<ScenarioProbe>? probe = null, float? stopAt = null, params Takeover[] takeovers)
+        => ScenarioRun.Execute(typeof(TeaP2BjccScenario), LpduStrat, seed, new ScenarioRunOptions
+        {
+            PlayerRole = player,
+            StopAt = stopAt,
+            Takeovers = takeovers,
+            Overrides = o => TheStage.Pin((TeaP2BjccStateOverrides)o),
+            Probe = probe,
+        });
+
+    internal static string F(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    // The strat's rule for R1's step, written out: 6.6 y from where he landed, 75 degrees clockwise of the bearing from
+    // there to his target, or counter-clockwise when that spot lies past r 19.
+    internal static (Vector2 Spot, bool Clockwise) SideSpot(Vector2 landed, Vector2 hisTarget)
+    {
+        var towardHisTarget = Bearing(landed, hisTarget);
+        var clockwise = Off(landed, 6.6f, towardHisTarget + 75f);
+        return clockwise.Length() <= 19f ? (clockwise, true) : (Off(landed, 6.6f, towardHisTarget - 75f), false);
+    }
+
+    internal static float Bearing(Vector2 from, Vector2 to) => MathF.Atan2(to.X - from.X, from.Y - to.Y) * 180f / MathF.PI;
+
+    internal static Vector2 Off(Vector2 from, float distance, float bearingDegrees)
+    {
+        var radians = bearingDegrees * MathF.PI / 180f;
+        return from + distance * new Vector2(MathF.Sin(radians), -MathF.Cos(radians));
+    }
+
+    // The signed turn from `from` to `to`, in degrees, clockwise positive.
+    internal static float Degrees(float to, float from)
+    {
+        var turn = (to - from) % 360f;
+        return turn > 180f ? turn - 360f : turn < -180f ? turn + 360f : turn;
+    }
+
+    // -- The start --
+
+    [Test]
+    public void AStartAtSuperJumpOpensOnTheGavelLineUpWithBothBossesWhereItLeftThem()
+    {
+        var problems = new List<string>();
+        Vector3 bruteJustice = default, cruiseChaser = default;
+        float bruteJusticeFaces = 0f, cruiseChaserFaces = 0f;
+        var run = Play(MeleeDpsA, Random.Shared.Next(), stopAt: 0.2f, probe: p =>
+        {
+            if (!p.Crossed(0.1f)) return;
+            foreach (var (seat, spot) in Stage.LineUp)
+                if (Vector2.Distance(Flat(p.Member(seat)!.Position), spot) > 0.01f) problems.Add($"{seat} at {p.Member(seat)!.Position}, not on {spot}");
+            var fight = Stage.Fight(p);
+            (bruteJustice, bruteJusticeFaces) = (fight.BruteJustice.Enemy!.Position, fight.BruteJustice.Enemy!.Rotation);
+            (cruiseChaser, cruiseChaserFaces) = (fight.CruiseChaser.Enemy!.Position, fight.CruiseChaser.Enemy!.Rotation);
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(problems, Is.Empty);
+            Assert.That(Vector3.Distance(bruteJustice, Stage.BruteJusticeAtTheLineUp), Is.LessThan(0.01f), $"Brute Justice at {bruteJustice}");
+            Assert.That(Turn(bruteJusticeFaces, Facing(Flat(Stage.BruteJusticeAtTheLineUp), Stage.LineUp[MainTank])), Is.Zero.Within(0.01f), "facing the main tank's spot");
+            Assert.That(Vector3.Distance(cruiseChaser, Stage.CruiseChaserAtTheLineUp), Is.LessThan(0.01f), $"Cruise Chaser at {cruiseChaser}");
+            Assert.That(Turn(cruiseChaserFaces, MathF.PI / 2f), Is.Zero.Within(0.01f), "facing east");
+        });
+    }
+
+    // -- The spots --
+
+    // Each read once the bots have arrived: R1's walk to the east wall, the longest (24.4 y), by 4.3; the five's walk
+    // west, 6.7 y at the most, by 17.7; R1's step along the rim by 21.5.
+    [Test]
+    public void StandsOnItsSpotsAsEachCueIsRead([Values] PartyRole player)
+    {
+        var seed = Random.Shared.Next();
+        var context = $"player {player}, seed {seed}";
+        var problems = new List<string>();
+        var read = 0;
+        var run = Play(player, seed, p =>
+        {
+            void Expect(PartyRole seat, Vector2 spot, string cue)
+            {
+                read++;
+                var stands = Flat(p.Member(seat)!.Position);
+                var off = Vector2.Distance(stands, spot);
+                if (off >= (OnABait.Contains(seat) ? BaitTolerance : Tolerance)) problems.Add($"{seat} at {stands} at {cue}, {F(off)} y from its spot {spot}");
+            }
+
+            if (p.Crossed(4.5f))
+                foreach (var (seat, spot) in Stage.ForThePunch) Expect(seat, spot, "4.5");
+            foreach (var at in new[] { 18.5f, 22.0f })
+            {
+                if (!p.Crossed(at)) continue;
+                foreach (var seat in PerRole.All)
+                {
+                    if (seat == PhysRangedDps && at > 20f) continue;
+                    Expect(seat, Stage.PastTheRay.TryGetValue(seat, out var west) ? west : Stage.ForThePunch[seat], F(at));
+                }
+            }
+            if (!p.Crossed(22.0f)) return;
+            var fight = Stage.Fight(p);
+            var (side, clockwise) = SideSpot(Flat(fight.BruteJusticeLandedOn!.Value), Flat(p.Member(MainTank)!.Position));
+            if (!clockwise) problems.Add($"R1's step went counter-clockwise from {fight.BruteJusticeLandedOn}");
+            Expect(PhysRangedDps, side, "22.0, beside where he landed");
+        });
+
+        Assert.That(run.Passed, () => $"{run}{Environment.NewLine}{context}");
+        Assert.That(problems, Is.Empty, context);
+        Assert.That(read, Is.EqualTo(24), "every cue was read");
+    }
+
+    // With bots alone the main tank stands on the stack from 1.8, so the off tank's looks find nothing to follow and
+    // draw no jitter: the moves are the three at 0.5, the five's at 16.5 and R1's at 20.4, nothing else.
+    [Test]
+    public void WithBotsAloneTheOffTankNeverLeavesTheStack([Values] PartyRole player)
+    {
+        var seed = Random.Shared.Next();
+        TraceLog? trace = null;
+        var run = Play(player, seed, _ => trace ??= (TraceLog)(object)Plugin.Log);
+
+        Assert.That(run.Passed, () => $"{run}{Environment.NewLine}player {player}, seed {seed}");
+        var movesAt = trace!.Lines
+            .Select(line => Regex.Match(line, @"\[AiManager\] Move@([\d.]+): (\w+)"))
+            .Where(match => match.Success)
+            .Select(match => (At: float.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture), Seat: match.Groups[2].Value))
+            .ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(movesAt.Where(move => move.At > 1f && move.At < 16f), Is.Empty, $"player {player}, seed {seed}");
+            Assert.That(movesAt.Count(move => MathF.Abs(move.At - 0.5f) < 0.06f), Is.EqualTo(8));
+            Assert.That(movesAt.Where(move => MathF.Abs(move.At - 16.5f) < 0.06f).Select(move => move.Seat), Is.EquivalentTo(TheFive.Select(seat => seat.ToString())));
+            Assert.That(movesAt.Where(move => move.At > 17f).Select(move => (move.At, move.Seat)), Is.EqualTo(new[] { (20.4f, nameof(PhysRangedDps)) }));
+        });
+    }
+
+    // -- A human main tank --
+
+    // The main tank holds Brute Justice 6 y north along the wall from 0.5, on the arc its spot stands on: the off tank
+    // sprints to it once the punch's bar shows.
+    [Test]
+    public void TheOffTankComesToAHumanMainTankThatHoldsBruteJusticeElsewhereAlongTheWall()
+    {
+        var wall = Stage.ForThePunch[MainTank];
+        var northAlongTheWall = Off(Vector2.Zero, wall.Length(), Bearing(Vector2.Zero, wall) + 6f / wall.Length() * 180f / MathF.PI);
+        var apart = float.NaN;
+        var run = Play(MainTank, Random.Shared.Next(), takeovers: new Takeover(0.5f, northAlongTheWall), probe: p =>
+        {
+            if (p.Crossed(12.7f)) apart = Vector2.Distance(Flat(p.Member(OffTank)!.Position), Flat(p.Member(MainTank)!.Position));
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(apart, Is.LessThan(1.5f), $"the off tank from the main tank on {northAlongTheWall} as the punch is decided");
+    }
+
+    // The main tank holds Brute Justice against the rim, 19.6 y out, from 0.5: the off tank's bot comes to its inward side,
+    // never past it toward the rim, and both take the punch.
+    [TestCase(285f)]
+    [TestCase(270f)]
+    public void TheOffTankStandsInsideAHumanMainTankAgainstTheRim(float bearing)
+    {
+        var againstTheRim = Off(Vector2.Zero, 19.6f, bearing);
+        var offTankAlive = false;
+        float apart = float.NaN, offTankOut = float.NaN, mainTankOut = float.NaN;
+        var run = Play(MainTank, Random.Shared.Next(), takeovers: new Takeover(0.5f, againstTheRim), probe: p =>
+        {
+            if (!p.Crossed(12.7f)) return;
+            var (offTank, mainTank) = (p.Member(OffTank)!, Flat(p.Member(MainTank)!.Position));
+            offTankAlive = offTank.IsAlive();
+            apart = Vector2.Distance(Flat(offTank.Position), mainTank);
+            (offTankOut, mainTankOut) = (Flat(offTank.Position).Length(), mainTank.Length());
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(offTankAlive, Is.True);
+            Assert.That(apart, Is.LessThan(1f), "the off tank from the main tank as the punch is decided");
+            Assert.That(offTankOut, Is.LessThan(mainTankOut), "nearer the middle than the main tank");
+            Assert.That(offTankOut, Is.LessThanOrEqualTo(19.2f), "and well inside the rim");
+        });
+    }
+
+    // -- R1's step --
+
+    // H1, a human, stands farther from Brute Justice than R1 from 19.0, 15.7 y from R1: he lands on H1, and R1 stays.
+    [Test]
+    public void ThePhysicalRangedStaysPutWhenHeLandsOnAnotherSeat()
+    {
+        var fartherThanR1 = new Vector2(12.5f, 14.7f);
+        PartyRole? landedOn = null;
+        Vector2 asHeLanded = default, after = default;
+        var run = Play(RegenHealer, Random.Shared.Next(), stopAt: 21.5f, takeovers: new Takeover(19f, fartherThanR1), probe: p =>
+        {
+            if (p.Crossed(20.35f)) (landedOn, asHeLanded) = (Seat(Stage.Fight(p).SuperJumpsTarget), Flat(p.Member(PhysRangedDps)!.Position));
+            if (p.Crossed(21.4f)) after = Flat(p.Member(PhysRangedDps)!.Position);
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(landedOn, Is.EqualTo(RegenHealer));
+            Assert.That(Vector2.Distance(after, asHeLanded), Is.LessThan(0.01f), $"R1 from {asHeLanded} to {after}");
+        });
+    }
+
+    // With the main tank at the west wall R1 steps clockwise, north along the rim. A human main tank that walks to the
+    // north wall, (0, -19), as Super Jump's bar shows turns the ray north-west: the clockwise spot would lie 22 y out, so
+    // R1 steps the other way, back toward the middle.
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    public void ThePhysicalRangedStepsCounterClockwiseOnlyWhenTheClockwiseSpotLiesPastTheRim(bool mainTankAtTheNorthWall, bool clockwise)
+    {
+        var northWall = new Vector2(0f, -19f);
+        Vector2 landed = default, mainTank = default, stands = default;
+        var run = Play(mainTankAtTheNorthWall ? MainTank : OffTank, Random.Shared.Next(), stopAt: 22.1f,
+            takeovers: mainTankAtTheNorthWall ? [new Takeover(16.1f, northWall)] : [], probe: p =>
+        {
+            if (!p.Crossed(22.0f)) return;
+            landed = Flat(Stage.Fight(p).BruteJusticeLandedOn!.Value);
+            (mainTank, stands) = (Flat(p.Member(MainTank)!.Position), Flat(p.Member(PhysRangedDps)!.Position));
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        var (side, sideIsClockwise) = SideSpot(landed, mainTank);
+        Assert.Multiple(() =>
+        {
+            Assert.That(sideIsClockwise, Is.EqualTo(clockwise), "the rule");
+            Assert.That(Degrees(Bearing(landed, stands), Bearing(landed, mainTank)), Is.EqualTo(clockwise ? 75f : -75f).Within(3f), "off the ray's line");
+            Assert.That(Vector2.Distance(stands, side), Is.LessThan(BaitTolerance), $"R1 on {stands}, its spot {side}");
+        });
+    }
+}
