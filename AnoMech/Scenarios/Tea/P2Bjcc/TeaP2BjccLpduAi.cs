@@ -23,6 +23,10 @@ public partial class TeaP2BjccLpduAi : IScenarioAi<TeaP2BjccState>
     private const float TheMainTankHasLeftTheStackBeyond = 0.5f;
     private const float TheOffTankStandsInsideTheMainTankBy = 0.65f;
 
+    private const float TheLandingIsFirstLookedForAt = 20.4f;
+    private const float TheLandingIsLastLookedForAt = 21.4f;
+    private const float TheLandingIsLookedForEvery = 0.25f;
+
     private const float ThePhysicalRangedStepsAlongTheRimBy = 6.6f;
     private const float ThePhysicalRangedStepsOffTheRaysLineByDegrees = 75f;
     private const float ThePhysicalRangedStepsNoFurtherOutThan = 19.0f;
@@ -37,6 +41,7 @@ public partial class TeaP2BjccLpduAi : IScenarioAi<TeaP2BjccState>
     private static readonly Vector2 ThePhysicalRangedsBaitAtTheEastWall = new(18.0f, 0f);
 
     private Vector2 theStackWasLastTakenOn;
+    private bool thePhysicalRangedHasStepped;
 
     private TeaP2BjccState state = null!;
     private SimWorld world = null!;
@@ -50,6 +55,7 @@ public partial class TeaP2BjccLpduAi : IScenarioAi<TeaP2BjccState>
         fight = s.Fight!;
         ai = new AiManager(world);
         theStackWasLastTakenOn = TheMainTanksSpotAtTheWestWall;
+        thePhysicalRangedHasStepped = false;
         var parts = state.Parts;
         if (parts.First == SuperJump) StartOnTheGavelLineUpWithBothBossesWhereItLeftThem();
         if (parts.Plays(SuperJump)) SuperJumpIntoTheKill(parts.Start(SuperJump));
@@ -67,10 +73,17 @@ public partial class TeaP2BjccLpduAi : IScenarioAi<TeaP2BjccState>
         ai.Move(start + 0.5f, BothTanksStackAtTheWestWall, BaitJitter);
         ai.Move(start + 0.5f, TheFiveStandSouthOfTheBossesClearOfThePunch);
         ai.Move(start + 0.5f, ThePhysicalRangedCrossesAloneToTheEastWall, BaitJitter);
-        for (var look = 0; TheOffTankFirstLooksForTheMainTankAt + look * TheOffTankLooksEvery <= TheOffTankLastLooksForTheMainTankAt + 0.001f; look++)
-            ai.Move(start + TheOffTankFirstLooksForTheMainTankAt + look * TheOffTankLooksEvery, TheOffTankStepsInsideTheMainTankIfItStandsElsewhere, BaitJitter, sprint: true);
+        EveryLook(TheOffTankLooksEvery, start + TheOffTankFirstLooksForTheMainTankAt, start + TheOffTankLastLooksForTheMainTankAt,
+            at => ai.Move(at, TheOffTankStepsInsideTheMainTankIfItStandsElsewhere, BaitJitter, sprint: true));
         ai.Move(start + 16.5f, TheFiveWalkWestBeyondTheRaysReachAsSuperJumpsBarShows);
-        ai.Move(start + 20.4f, ThePhysicalRangedStepsAlongTheRimOutOfTheRayOnceHeHasLandedOnIt, BaitJitter);
+        EveryLook(TheLandingIsLookedForEvery, start + TheLandingIsFirstLookedForAt, start + TheLandingIsLastLookedForAt,
+            at => ai.Move(at, ThePhysicalRangedStepsAlongTheRimOutOfTheRayOnceHeHasLandedOnIt, BaitJitter));
+    }
+
+    private static void EveryLook(float every, float from, float until, Action<float> schedule)
+    {
+        for (var look = 0; from + look * every <= until + 0.001f; look++)
+            schedule(from + look * every);
     }
 
     private static IAiMove EveryoneOnTheGavelLineUp()
@@ -107,8 +120,10 @@ public partial class TeaP2BjccLpduAi : IScenarioAi<TeaP2BjccState>
 
     private IAiMove ThePhysicalRangedStepsAlongTheRimOutOfTheRayOnceHeHasLandedOnIt()
     {
-        if (fight.BruteJusticeLandedOn is not { } landedOn || world.Party.Get(PhysRangedDps) is not { } baiter || !ReferenceEquals(fight.SuperJumpsTarget, baiter))
+        if (thePhysicalRangedHasStepped || fight.BruteJusticeLandedOn is not { } landedOn || world.Party.Get(PhysRangedDps) is not { } baiter
+            || !ReferenceEquals(fight.SuperJumpsTarget, baiter))
             return Nobody();
+        thePhysicalRangedHasStepped = true;
         var landed = Flat(landedOn);
         var towardTheRay = TheRaysBearingFrom(landed);
         var clockwise = Off(landed, ThePhysicalRangedStepsAlongTheRimBy, towardTheRay + ThePhysicalRangedStepsOffTheRaysLineByDegrees);

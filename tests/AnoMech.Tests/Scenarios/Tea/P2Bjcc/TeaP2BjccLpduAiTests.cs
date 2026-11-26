@@ -18,10 +18,10 @@ namespace AnoMech.Tests;
 // opens on the Gavel line-up with both bosses where it left them. At 0.5 both tanks walk to their stack at the west
 // wall, the five south of the bosses and R1 alone to the east wall; at 16.5, as Super Jump's bar shows, the five walk
 // west beyond the ray's reach; at 20.4 R1, once he has landed on it, steps 6.6 y from him, 75 degrees clockwise of the
-// ray's line, or counter-clockwise when that spot lies past r 19, or toward the middle when both do. Where the strat
-// differs from the stage: from 9.25 to 12.5 the off tank looks every 0.25 s for a main tank that stands more than 0.5 y
-// from where the stack was last taken, and sprints to 0.65 y inside it, toward the middle; with bots alone it never has
-// to.
+// ray's line, or counter-clockwise when that spot lies past r 19, or toward the middle when both do, looking for the
+// landing every 0.25 s until 21.4. Where the strat differs from the stage: from 9.25 to 12.5 the off tank looks every
+// 0.25 s for a main tank that stands more than 0.5 y from where the stack was last taken, and sprints to 0.65 y inside
+// it, toward the middle; with bots alone it never has to.
 public class TeaP2BjccLpduAiTests
 {
     internal const int LpduStrat = 0;
@@ -152,7 +152,8 @@ public class TeaP2BjccLpduAiTests
     }
 
     // With bots alone the main tank stands on the stack from 1.8, so the off tank's looks find nothing to follow and
-    // draw no jitter: the moves are the three at 0.5, the five's at 16.5 and R1's at 20.4, nothing else.
+    // draw no jitter: the moves are the three at 0.5, the five's at 16.5 and R1's at 20.4, nothing else. R1 steps on the
+    // first look for the landing, and the later ones move nobody.
     [Test]
     public void WithBotsAloneTheOffTankNeverLeavesTheStack([Values] PartyRole player)
     {
@@ -276,6 +277,32 @@ public class TeaP2BjccLpduAiTests
         {
             Assert.That(landedOn, Is.EqualTo(RegenHealer));
             Assert.That(Vector2.Distance(after, asHeLanded), Is.LessThan(0.01f), $"R1 from {asHeLanded} to {after}");
+        });
+    }
+
+    // One frame carries the run's clock 0.2 s, from about 15.98 to 16.18, as a hitch does. Super Jump's bar goes out with
+    // the clock at 16.18, and the landing it schedules comes 4.3 s on, at about 20.48, after the strat's first look for it
+    // at 20.4: R1 steps on the next look, and the ray misses it.
+    [Test]
+    public void ThePhysicalRangedStepsOnceHeHasLandedThoughALongFrameBringsTheLandingAfterTheFirstLook()
+    {
+        var seed = Random.Shared.Next();
+        TraceLog? trace = null;
+        var landedAt = float.NaN;
+        var run = Play(MeleeDpsA, seed, probe: p =>
+        {
+            trace ??= (TraceLog)(object)Plugin.Log;
+            if (p.Crossed(15.98f)) p.Fake.Frame(0.2f, p.Game.Tick);
+            if (float.IsNaN(landedAt) && Stage.Fight(p).BruteJusticeLandedOn is not null) landedAt = p.Time;
+        });
+
+        Assert.That(run.Passed, () => $"{run}{Environment.NewLine}seed {seed}");
+        var r1sSteps = Moves(trace!).Where(move => move.Seat == nameof(PhysRangedDps) && move.At > 17f).Select(move => move.At).ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(landedAt, Is.GreaterThan(20.45f), "he landed after the first look");
+            Assert.That(r1sSteps, Has.Count.EqualTo(1), $"seed {seed}: R1's moves after the five's");
+            Assert.That(r1sSteps, Is.All.InRange(20.6f, 20.7f), $"seed {seed}: on the next look");
         });
     }
 
