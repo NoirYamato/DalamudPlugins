@@ -74,7 +74,7 @@ $Buckets = @(
     @{ Name = 'tea-p1-pull-human'; Terms = @('FullyQualifiedName~TeaP1LivingLiquidPullLpduHumanTests'); Seconds = 109; Human = $true }
     @{ Name = 'tea-p1-cascade-human'; Terms = @('FullyQualifiedName~TeaP1LivingLiquidCascade2LpduHumanTests'); Seconds = 97; Human = $true }
     @{ Name = 'tea-p1-liquid'; Terms = @('FullyQualifiedName~TeaP1LivingLiquid&FullyQualifiedName!~HumanTests'); Seconds = 69 }
-    @{ Name = 'tea-p2-jump-human'; Terms = @('FullyQualifiedName~TeaP2BjccSuperJumpLpduHumanTests'); Seconds = 14; Human = $true }
+    @{ Name = 'tea-p2-jump-human'; Terms = @('FullyQualifiedName~TeaP2BjccSuperJumpLpduHumanTests'); Seconds = 18; Human = $true }
     @{ Name = 'tea-p2-bjcc'; Terms = @('FullyQualifiedName~TeaP2&FullyQualifiedName!~HumanTests'); Seconds = 3 }
     @{ Name = 'link-interruption'; Terms = @('FullyQualifiedName~LinkInterruptionTests'); Seconds = 89 }
     @{ Name = 'debug-bot-replay'; Terms = @('FullyQualifiedName~DebugBotReplayTests'); Seconds = 58 }
