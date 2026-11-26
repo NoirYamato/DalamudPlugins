@@ -1,8 +1,6 @@
 using System.Numerics;
-using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
-using AnoMech.Scenarios.Tea;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Tea.TeaP2Constants;
 using static AnoMech.Tests.TeaP2BjccScenarioTests;
@@ -20,8 +18,8 @@ public enum TeaP2HumanSteps { AsTheStratDoes, CounterClockwise, FiveYalms, Stays
 // When one of the five walks west, out of the ray's reach.
 public enum TeaP2HumanWalksWest { AsSuperJumpsBarShows, OnceHeHasLanded, Never }
 
-// A tank's cooldown for Double Rocket Punch: half a second after the bar shows, 0.4 s after it has ended, or never.
-public enum TeaP2HumanPresses { OnTime, AfterTheBarHasEnded, Never }
+// A tank's cooldown for Double Rocket Punch: half a second after the bar shows, or never.
+public enum TeaP2HumanPresses { OnTime, Never }
 
 internal sealed partial record TeaP2BjccHumanPlay
 {
@@ -69,7 +67,7 @@ internal sealed partial record TeaP2BjccHumanPlay
 internal sealed partial class TeaP2BjccHuman
 {
     private const string PunchBar = "punch bar", PunchLands = "punch lands", JumpBar = "jump bar", Landing = "landing", RayHit = "ray hit";
-    private const float PressesAfterTheBarHasEnded = 0.4f;
+    private const float PressesAfterTheBarShows = 0.5f;
     private const float StepsAlongTheRimBy = 6.6f, StepsShortBy = 5f, StepsOffTheRaysLineBy = 75f, StepsNoFurtherOutThan = 19f;
     private const float LandedOnItWithin = 1f;
 
@@ -190,8 +188,7 @@ internal sealed partial class TeaP2BjccHuman
     {
         if (pressedForThePunch || !seat.IsTank() || play.Presses == TeaP2HumanPresses.Never || !seen.TryGetValue(PunchBar, out var shown)) return;
         if (!Stage.Scenario(p).State!.Plan.HumanTanks) return;
-        var after = play.Presses == TeaP2HumanPresses.OnTime ? 0.5f : TeaP2Actions.DoubleRocketPunch.ResolvesAfter() + PressesAfterTheBarHasEnded;
-        if (p.Time < shown + after + late) return;
+        if (p.Time < shown + PressesAfterTheBarShows + late) return;
         pressedForThePunch = true;
         TopP6HumanMitigation.PressNow(p.World, [TopP6HumanMitigation.Rampart]);
     }

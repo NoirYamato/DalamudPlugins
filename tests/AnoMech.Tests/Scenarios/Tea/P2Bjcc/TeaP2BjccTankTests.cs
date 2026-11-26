@@ -22,6 +22,7 @@ public class TeaP2BjccTankTests
 {
     private const string Died = " died: ";
 
+    private const ushort RampartsStatus = 1191;
     private const ushort HeartOfCorundum = 2683;
     private const ushort ClarityOfCorundum = 2684;
 
@@ -193,17 +194,36 @@ public class TeaP2BjccTankTests
         Assert.That(run.Deaths, Has.Count.EqualTo(1), run.ToString);
     }
 
-    // The bar ends at 12.7: Rampart pressed at 9.5 is up then, one pressed at 12.9 comes too late.
-    [TestCase(MainTank, 9.5f, false)]
-    [TestCase(OffTank, 9.5f, false)]
-    [TestCase(MainTank, 12.9f, true)]
-    [TestCase(OffTank, 12.9f, true)]
-    public void RampartTakesAHumanTankThroughThePunchWhenItIsUpAsTheBarEnds(PartyRole seat, float pressedAt, bool dies)
+    // The bar ends at 12.7: Rampart pressed at 9.5 is up then.
+    [Test]
+    public void RampartTakesAHumanTankThroughThePunchWhenItIsUpAsTheBarEnds([Values(MainTank, OffTank)] PartyRole seat)
     {
-        var run = ThroughThePunch(HumanTankThroughThePunch, seat, (JobId)PartyPresets.Standard[(int)seat].ClassJob, TopP6HumanMitigation.Rampart, pressedAt);
+        var run = ThroughThePunch(HumanTankThroughThePunch, seat, (JobId)PartyPresets.Standard[(int)seat].ClassJob, TopP6HumanMitigation.Rampart, 9.5f);
 
-        if (dies) TeaP1LimitCutScenarioTests.AssertFirstDeath(run, seat, P2ActionId.DoubleRocketPunch, 12.7f, Fight.PunchWithoutMitigation);
-        else Assert.That(run.Passed, run.ToString);
+        Assert.That(run.Passed, run.ToString);
+    }
+
+    // In godmode, so the human lives on past the bar's end at 12.7 and presses Rampart at 12.9, before the punch goes out
+    // at 13.0: Rampart is up as it goes out, but the punch was decided as the bar ended, and godmode reports it once, then.
+    [Test]
+    public void RampartPressedAfterThePunchsBarHasEndedComesTooLate([Values(MainTank, OffTank)] PartyRole seat)
+    {
+        var reportedAt = new List<float>();
+        var upAsItGoesOut = false;
+        var run = ThroughThePunch(new Stage { HumanUntil = 60f, UserActionsEnabled = true, GodMode = true }, seat, (JobId)PartyPresets.Standard[(int)seat].ClassJob,
+            TopP6HumanMitigation.Rampart, 12.9f, probe: p =>
+            {
+                var reports = p.Chat.Count(line => line.Contains(Fight.PunchWithoutMitigation));
+                while (reportedAt.Count < reports) reportedAt.Add(p.Time);
+                if (p.Crossed(13f)) upAsItGoesOut = p.Member(seat)!.HasStatus(RampartsStatus);
+            });
+
+        Assert.That(run.Deaths, Is.Empty, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(upAsItGoesOut, "Rampart up as the punch goes out");
+            Assert.That(reportedAt, Is.EqualTo(new[] { 12.7f }).Within(0.05f), "godmode's reports of the punch, as the bar ends");
+        });
     }
 
     // Camouflage and Oblation, pressed at 9.5, each take a tenth off, half of what the punch asks.

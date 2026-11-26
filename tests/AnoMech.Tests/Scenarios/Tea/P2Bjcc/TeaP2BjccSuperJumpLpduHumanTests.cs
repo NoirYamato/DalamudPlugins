@@ -230,16 +230,16 @@ public class TeaP2BjccSuperJumpLpduHumanTests
         runs.AssertNoneLostBut();
     }
 
-    // On its seat's own job with "Resolve your own actions" on: the punch is decided as its bar ends, so a cooldown
-    // pressed 0.4 s after that comes too late. The other tank's bot lives: two share it.
+    // On its seat's own job with "Resolve your own actions" on, pressing nothing: it dies of the punch as its bar ends, at
+    // 12.7, not as it goes out at 13.0. The other tank's bot lives: two share it. Dead from the bar's end, it could press
+    // nothing after it; TeaP2BjccTankTests plays such a press in godmode.
     [Test]
-    public void AHumanTankWithoutACooldownUpAsThePunchsBarEndsDiesOfItAlone([Values(MainTank, OffTank)] PartyRole seat,
-        [Values(TeaP2HumanPresses.AfterTheBarHasEnded, TeaP2HumanPresses.Never)] TeaP2HumanPresses presses)
+    public void AHumanTankWithoutACooldownUpAsThePunchsBarEndsDiesOfItAlone([Values(MainTank, OffTank)] PartyRole seat)
     {
         var problems = new List<string>();
         foreach (var seed in Seeds)
         {
-            var (run, _) = Human.Play(new TeaP2BjccHumanPlay(seat, TeaP2HumanPace.Walking, 0f) { Presses = presses }, seed, mayLose: true);
+            var (run, _) = Human.Play(new TeaP2BjccHumanPlay(seat, TeaP2HumanPace.Walking, 0f) { Presses = TeaP2HumanPresses.Never }, seed, mayLose: true);
             problems.AddRange(Lost(run, (seat, Fight.PunchWithoutMitigation, PunchDecidedAt)).Select(problem => $"seed {seed}: {problem}"));
         }
 
