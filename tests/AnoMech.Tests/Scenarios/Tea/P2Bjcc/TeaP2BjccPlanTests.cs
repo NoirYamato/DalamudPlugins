@@ -20,7 +20,7 @@ public class TeaP2BjccPlanTests
         var line = Plan(MainTank, JobId.Warrior).ChatLines(SuperJumpOnly).Single();
 
         Assert.That(line, Is.EqualTo("Your Brute Justice: he stays put while you are within 9 y of him, and beyond that walks after you until he is 8 y from you. "
-                                     + "After Gavel take him to the west wall; the off tank stacks on you there, within a yalm. "
+                                     + "After Gavel take him to the west wall; the off tank stacks on you there. "
                                      + "Double Rocket Punch is a tank buster on you, shared with whoever stands within 3 y: the off tank and nobody else, "
                                      + "and it needs a cooldown up as its bar ends. Stay at the wall after it: Apocalyptic Ray reaches 25.5 y from where he lands"));
     }

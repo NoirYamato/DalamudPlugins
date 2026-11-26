@@ -26,7 +26,7 @@ public sealed class TeaP2BjccSettingsWindow
         if (ImGui.Combo("##teabjccstart", ref row, labels, labels.Length))
             Overrides.StartFrom = StartFromOfRow(row);
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("A later start puts both bosses and the party where the fight has them at that second.");
+            ImGui.SetTooltip("A later start puts both bosses and the party where that part begins (Super Jump: the Gavel line-up).");
     }
 
     // The row's index into the parts built: no pick, and a part not built, are the first.
