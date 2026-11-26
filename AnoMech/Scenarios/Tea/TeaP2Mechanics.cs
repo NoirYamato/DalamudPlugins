@@ -123,7 +123,8 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
     // Brute Justice's tank buster at his target, shared by everyone within the sheet's 3 y of where that target stands
     // as the bar ends. Each there dies of the first rule it breaks: a non-tank seat; fewer than
     // P2Rules.DoubleRocketPunchNeeds in it; a human tank on a tank's job short of P2Rules.DoubleRocketPunchMitigation. A
-    // tank's invulnerability takes it through all three. UNVERIFIED: that a non-tank in it dies.
+    // tank's invulnerability takes it through all three. With its target dead by then it decides nothing. UNVERIFIED:
+    // that a non-tank in it dies, and that it hits nobody once its target has died.
     public void DoubleRocketPunch(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(castAt, () =>
         {

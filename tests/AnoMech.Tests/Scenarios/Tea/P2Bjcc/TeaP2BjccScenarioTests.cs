@@ -135,6 +135,17 @@ public class TeaP2BjccScenarioTests
         Assert.That(run.Deaths, Has.Count.EqualTo(1), run.ToString);
     }
 
+    // The main tank steps back past the rim at 11.0, inside the bar, and dies there; the off tank stays on its spot,
+    // 2.2 y from it. Decided round where the main tank fell, the punch would find the off tank alone in it.
+    [Test]
+    public void ThePunchDecidesNothingOnceItsTargetHasDied()
+    {
+        var run = TheStage.Run(MainTank, stopAt: 14f, takeovers: new Takeover(11f, new Vector2(-19.5f, -5.2f)));
+
+        TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MainTank, SimCharacterDeathExtensions.Environment, 11f, TeaZone.WentPastTheRim);
+        Assert.That(run.Deaths, Has.Count.EqualTo(1), run.ToString);
+    }
+
     // -- Super Jump --
 
     // With H1 put farther from him than R1 at 19.0, he lands on H1.
