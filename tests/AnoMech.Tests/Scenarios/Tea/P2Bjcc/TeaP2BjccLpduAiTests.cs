@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
+using AnoMech.Scenarios.Tea;
 using AnoMech.Scenarios.Tea.P2Bjcc;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Tea.TeaP2Constants;
@@ -21,7 +22,8 @@ namespace AnoMech.Tests;
 // ray's line, or counter-clockwise when that spot lies past r 19, or toward the middle when both do, looking for the
 // landing every 0.25 s until 21.4. Where the strat differs from the stage: from 9.25 to 12.5 the off tank looks every
 // 0.25 s for a main tank that stands more than 0.5 y from where the stack was last taken, and sprints to 0.65 y inside
-// it, toward the middle; with bots alone it never has to.
+// it, toward the middle; once he has landed, an off tank that did so walks back to its spot at the west wall, unless he
+// landed within 26.5 y of that spot, where the ray could reach it. With bots alone it never has to do either.
 public class TeaP2BjccLpduAiTests
 {
     internal const int LpduStrat = 0;
@@ -153,7 +155,7 @@ public class TeaP2BjccLpduAiTests
 
     // With bots alone the main tank stands on the stack from 1.8, so the off tank's looks find nothing to follow and
     // draw no jitter: the moves are the three at 0.5, the five's at 16.5 and R1's at 20.4, nothing else. R1 steps on the
-    // first look for the landing, and the later ones move nobody.
+    // first look for the landing, and the later ones move nobody; nor does the off tank's way back.
     [Test]
     public void WithBotsAloneTheOffTankNeverLeavesTheStack([Values] PartyRole player)
     {
@@ -254,6 +256,65 @@ public class TeaP2BjccLpduAiTests
             Assert.That(apart, Is.LessThan(1f), "the off tank from the main tank as the punch is decided");
             Assert.That(offTankOut, Is.LessThan(mainTankOut), "nearer the middle than the main tank");
             Assert.That(offTankOut, Is.LessThanOrEqualTo(19.2f), "and well inside the rim");
+        });
+    }
+
+    // The main tank holds Brute Justice at the north wall, 19.6 y out on bearing 3, from 0.5, and stays there: 25.9 y
+    // from where he lands on R1, just past the ray's reach, which the off tank's bot, 0.65 y inside it, would not be. The
+    // bot comes to it for the punch, and walks back to its spot at the west wall once he has landed, out of the ray.
+    [Test]
+    public void TheOffTankGoesBackToTheWestWallOnceHeHasLandedFromAHumanMainTankItFollowedAway()
+    {
+        var northWall = Off(Vector2.Zero, 19.6f, 3f);
+        var seed = Random.Shared.Next();
+        TraceLog? trace = null;
+        float apart = float.NaN, offItsSpot = float.NaN;
+        var run = Play(MainTank, seed, takeovers: new Takeover(0.5f, northWall), probe: p =>
+        {
+            trace ??= (TraceLog)(object)Plugin.Log;
+            if (p.Crossed(12.7f)) apart = Vector2.Distance(Flat(p.Member(OffTank)!.Position), Flat(p.Member(MainTank)!.Position));
+            if (p.Crossed(26f)) offItsSpot = Vector2.Distance(Flat(p.Member(OffTank)!.Position), Stage.ForThePunch[OffTank]);
+        });
+
+        Assert.That(run.Passed, () => $"{run}{Environment.NewLine}seed {seed}");
+        var offTanksMoves = Moves(trace!).Where(move => move.Seat == nameof(OffTank) && move.At > 13f).Select(move => (move.At, move.Sprints)).ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(apart, Is.LessThan(1f), "the off tank from the main tank as the punch is decided");
+            Assert.That(offTanksMoves, Is.EqualTo(new[] { (20.4f, false) }), $"seed {seed}: the off tank's moves after the punch, walking");
+            Assert.That(offItsSpot, Is.LessThan(BaitTolerance), "back on its spot at the west wall by 26.0");
+        });
+    }
+
+    // The main tank holds Brute Justice at the north-east wall, on (12, -15), from 0.5, and stays there: the off tank's bot
+    // comes to it, and H1 on its west spot is the farthest from him as he picks. He lands among the five, 8.6 y from the
+    // off tank's spot at the west wall, which the ray from there could reach: the bot stays with the main tank, 34 y down
+    // the ray. The landing kills the four beside H1, and the ray H1, on his centre.
+    [Test]
+    public void TheOffTankStaysWithAHumanMainTankItFollowedWhenTheRayFromWhereHeLandedCouldReachTheWestWall()
+    {
+        var seed = Random.Shared.Next();
+        TraceLog? trace = null;
+        PartyRole? landedOn = null;
+        var run = Play(MainTank, seed, takeovers: new Takeover(0.5f, new Vector2(12f, -15f)), probe: p =>
+        {
+            trace ??= (TraceLog)(object)Plugin.Log;
+            if (p.Crossed(20.35f)) landedOn = Seat(Stage.Fight(p).SuperJumpsTarget);
+        });
+
+        var context = $"{run}{Environment.NewLine}seed {seed}";
+        Assert.That(run.Failure, Is.Null, context);
+        var landing = run.Deaths.Where(death => death.Cause.Contains(Fight.StoodWhereHeLanded)).ToList();
+        var ray = run.Deaths.Where(death => death.Cause.Contains(TeaP2Actions.CaughtInTheRay)).ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(landedOn, Is.EqualTo(RegenHealer), context);
+            Assert.That(Moves(trace!).Where(move => move.Seat == nameof(OffTank) && move.At > 13f), Is.Empty, $"seed {seed}: the off tank's moves after the punch");
+            Assert.That(run.Deaths, Has.Count.EqualTo(5), context);
+            Assert.That(landing.Select(death => death.Role), Is.EquivalentTo(new[] { ShieldHealer, MeleeDpsA, MeleeDpsB, CasterDps }), context);
+            Assert.That(landing.Select(death => death.Time), Is.All.EqualTo(20.3f).Within(0.05f), context);
+            Assert.That(ray.Select(death => death.Role), Is.EqualTo(new[] { RegenHealer }), context);
+            Assert.That(ray.Select(death => death.Time), Is.All.EqualTo(24.2f).Within(0.05f), context);
         });
     }
 

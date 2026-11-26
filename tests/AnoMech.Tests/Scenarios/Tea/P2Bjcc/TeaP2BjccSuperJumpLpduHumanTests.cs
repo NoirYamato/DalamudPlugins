@@ -117,6 +117,35 @@ public class TeaP2BjccSuperJumpLpduHumanTests
         runs.AssertNoneLostBut();
     }
 
+    // It takes Brute Justice to the north wall instead, 19.6 y out on bearing 3, or to the south wall on bearing 177, and
+    // stays there, 25.9 y from where he lands: just past the ray's reach, which the off tank's bot, 0.65 y inside it, would
+    // not be. The bot comes to it for the punch, and once he has landed walks back to its own spot at the west wall, out
+    // of the ray.
+    [Test]
+    public void AHumanMainTankThatHoldsThePunchAtTheNorthOrSouthWallHasTheOffTanksBotComeAndGoBackToTheWestWall([Values(3f, 177f)] float bearing,
+        [ValueSource(nameof(Paces))] TeaP2HumanPace pace)
+    {
+        const float backBy = 26.5f;
+        var spot = Off(Vector2.Zero, 19.6f, bearing);
+        var runs = new TeaP1HumanRuns();
+        foreach (var late in ReactionTimes)
+        foreach (var seed in Seeds)
+        {
+            var (apart, offItsSpot) = (float.NaN, float.NaN);
+            var (run, human) = Human.Play(new TeaP2BjccHumanPlay(MainTank, pace, late) { HoldsBruteJusticeAt = spot }, seed, probe: p =>
+            {
+                if (p.Crossed(PunchDecidedAt)) apart = TanksApart(p);
+                if (p.Crossed(backBy)) offItsSpot = Vector2.Distance(Flat(p.Member(OffTank)!.Position), Stage.ForThePunch[OffTank]);
+            });
+            var faults = Faults(run, human, baits: false).ToList();
+            if (!(apart < PunchReach)) faults.Add($"the off tank stood {apart} y from the main tank on {spot} as the punch was decided");
+            if (!(offItsSpot < 0.3f)) faults.Add($"the off tank stood {offItsSpot} y from its spot at the west wall at {Secs(backBy)}");
+            runs.Add($"seed {seed}, {Secs(late)}s late", run, faults);
+        }
+
+        runs.AssertNoneLostBut();
+    }
+
     private static IEnumerable<TestCaseData> WallSpotsEitherPace()
     {
         var wall = Stage.ForThePunch[MainTank];
