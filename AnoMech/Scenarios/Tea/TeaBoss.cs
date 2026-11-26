@@ -52,6 +52,16 @@ public sealed class TeaBoss(SimWorld world, TeaBossWalk walk)
         if (enemy.EnemyListMode == EnemyListMode.Manual) enemy.SetVisibleInEnemyList(true);
     }
 
+    // Brought down without dying: it keeps its spot and facing, turns untargetable, leaves the enemy list and fades out.
+    public void Leave()
+    {
+        KeepItsFacing();
+        if (Enemy is not { IsActive: true } enemy) return;
+        enemy.SetTargetable(false);
+        if (enemy.EnemyListMode == EnemyListMode.Manual) enemy.SetVisibleInEnemyList(false);
+        enemy.FadeOut();
+    }
+
     // Where it stands; once it has left, where it last stood.
     public Vector3 Position()
     {

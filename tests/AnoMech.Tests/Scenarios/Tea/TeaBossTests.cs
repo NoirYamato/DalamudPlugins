@@ -285,6 +285,44 @@ public class TeaBossTests
         Assert.That(gone, Is.EqualTo(atRest));
     }
 
+    // Listed by hand, it stands with the main tank 4 y east, in reach, until the main tank goes 16 y east at 3.0; it
+    // leaves at 3.3, walking after it.
+    [Test]
+    public void LeavingItStopsTurnsUntargetableAndLeavesTheEnemyListWithoutDyingAndFadesOut()
+    {
+        var seen = new List<(Vector3 Position, bool Dead, bool Targetable, bool Listed, bool There)>();
+        var run = OneBoss(Slow, (world, boss) =>
+        {
+            boss.Spawn(TheHand(new Placement(Vector3.Zero, 0f), listed: EnemyListMode.Manual));
+            world.Events.Add(0.5f, () =>
+            {
+                TimelineRun.Place(world, MainTank, 4f, 0f);
+                boss.SetTarget(world.Party.Get(MainTank)!);
+            });
+            world.Events.Add(3f, () => TimelineRun.Place(world, MainTank, 16f, 0f));
+            world.Events.Add(3.3f, boss.Leave);
+            foreach (var at in new[] { 3.25f, 3.35f, 4.5f, 4.7f })
+                world.Events.Add(at, () =>
+                {
+                    var enemy = boss.Enemy!;
+                    seen.Add((boss.Position(), enemy.Dead, enemy.Targetable, enemy.InEnemyList, enemy.IsActive));
+                });
+        }, spawned: false);
+
+        Assert.That(run.Passed, run.ToString);
+        var actor = run.Spawned(P1BNpcBaseId.LiquidHand).Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(seen[0].Position.X, Is.GreaterThan(0.5f), "walking after the main tank");
+            Assert.That(seen.Select(s => (s.Dead, s.Targetable, s.Listed, s.There)),
+                Is.EqualTo(new[] { (false, true, true, true), (false, false, false, true), (false, false, false, true), (false, false, false, false) }));
+            Assert.That(seen.Skip(2).Select(s => s.Position), Is.All.EqualTo(seen[1].Position), "it stays where it stopped, and that is known once it has gone");
+            Assert.That(At(run, "ac", actor, "0x25F"), Is.EqualTo(new[] { 3.3f }).Within(TimelineRun.FrameLate), "it fades out as it leaves");
+            Assert.That(At(run, "ac", actor, "0xE"), Is.Empty, "no death");
+            Assert.That(At(run, "despawn", actor), Is.EqualTo(new[] { 4.6f }).Within(TimelineRun.FrameLate), "gone once faded");
+        });
+    }
+
     // Its target 4 y east, in reach. It starts a 4 s bar at 1.0, which shows and does nothing else, and its target goes
     // 14 y south at 1.5.
     [Test]
@@ -408,6 +446,11 @@ public class TeaBossTests
             .Select(row => (float.Parse(row["t"], CultureInfo.InvariantCulture), seats[row["target"]]))
             .ToList();
     }
+
+    // When each row of `kind` (and `id`) the actor's client was sent went out.
+    private static IReadOnlyList<float> At(TimelineRunResult run, string kind, string actor, string? id = null)
+        => run.Rows.Where(row => row["kind"] == kind && row["actor"] == actor && (id is null || row["id"] == id))
+            .Select(row => float.Parse(row["t"], CultureInfo.InvariantCulture)).ToList();
 
     private static float OffItsTarget(TeaBoss boss) => Turn(boss.Enemy!.Rotation, boss.Enemy.Placement().Face(boss.Target!.Position).Rotation);
 

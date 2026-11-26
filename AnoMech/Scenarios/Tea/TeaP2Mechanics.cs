@@ -246,8 +246,10 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
     }
 
     // -- The end --
-    // Both fall on the timeline, which ends the run: no hit goes out and nothing is decided from here on. A death a hit
-    // dealt before the fall still comes, its damage delay after the hit.
+    // Both are brought down on the timeline, which ends the run: no hit goes out and nothing is decided from here on. A
+    // death a hit dealt before the fall still comes, its damage delay after the hit. Neither dies in the fight: each
+    // turns untargetable and they leap away before the next phase, played as both leaving at once (UNVERIFIED when they
+    // leave).
     public void BothFall(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(at, () =>
         {
@@ -255,7 +257,7 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
             foreach (var boss in new[] { BruteJustice, CruiseChaser })
             {
                 boss.Position();
-                boss.Enemy?.Defeat(P2Duration.CorpseFade);
+                boss.Leave();
             }
         }, file, line);
 

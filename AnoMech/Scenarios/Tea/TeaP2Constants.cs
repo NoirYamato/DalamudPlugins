@@ -117,7 +117,6 @@ public static class TeaP2Constants
         public const float BruteJusticeDamageDelay = 1f;
         // UNVERIFIED: how long after a ray hit goes out its damage shows and whoever it caught falls.
         public const float ApocalypticRayDamageDelay = 1f;
-        public const float CorpseFade = 3f;                         // UNVERIFIED
     }
 
     public static class P2Rules

@@ -28,7 +28,7 @@ public class TeaP2BjccScenarioTests
         var run = TheStage.Run(MainTank);
 
         Assert.That(run.Passed, run.ToString);
-        Assert.That(run.Elapsed, Is.InRange(33.5f, 34.5f), "the run ends by itself, a second after the corpses have gone");
+        Assert.That(run.Elapsed, Is.InRange(30.1f, 31.1f), "the run ends by itself, a second after both have faded out");
     }
 
     // -- Photon --
@@ -413,21 +413,29 @@ public class TeaP2BjccScenarioTests
 
     // -- The end --
 
+    // Neither dies in the fight: brought down, each turns untargetable, leaves the enemy list and fades out, gone 1.3 s
+    // later.
     [Test]
-    public void BothFallAtTwentyEightPointThreeAndAreGoneByTheRunsEnd()
+    public void BothFallAtTwentyEightPointThreeAndLeaveWithoutDying()
     {
-        var seen = new List<(bool Fallen, bool BruteJusticeUp, bool CruiseChaserUp, bool BothThere)>();
+        var seen = new List<(bool Fallen, Boss BruteJustice, Boss CruiseChaser)>();
         var run = TheStage.Run(MainTank, probe: p =>
         {
             var fight = Stage.Fight(p);
-            foreach (var at in new[] { 28.2f, 28.4f, 33.4f })
-                if (p.Crossed(at))
-                    seen.Add((fight.Fallen, fight.BruteJustice.Enemy.IsAlive(), fight.CruiseChaser.Enemy.IsAlive(),
-                        fight.BruteJustice.Enemy!.IsActive && fight.CruiseChaser.Enemy!.IsActive));
+            foreach (var at in new[] { 28.2f, 28.4f, 29.7f })
+                if (p.Crossed(at)) seen.Add((fight.Fallen, Boss.Of(fight.BruteJustice.Enemy!), Boss.Of(fight.CruiseChaser.Enemy!)));
         });
 
         Assert.That(run.Passed, run.ToString);
-        Assert.That(seen, Is.EqualTo(new[] { (false, true, true, true), (true, false, false, true), (true, false, false, false) }));
+        var standing = new Boss(Dead: false, Targetable: true, Listed: true, There: true);
+        var leaving = standing with { Targetable = false, Listed = false };
+        var gone = leaving with { There = false };
+        Assert.That(seen, Is.EqualTo(new[] { (false, standing, standing), (true, leaving, leaving), (true, gone, gone) }));
+    }
+
+    private sealed record Boss(bool Dead, bool Targetable, bool Listed, bool There)
+    {
+        public static Boss Of(SimEnemy enemy) => new(enemy.Dead, enemy.Targetable, enemy.InEnemyList, enemy.IsActive);
     }
 
     // M1 steps into the ray at 27.5, for its fifth hit alone: that hit landed before the fall, so its death still comes,
