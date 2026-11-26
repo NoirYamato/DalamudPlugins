@@ -10,7 +10,7 @@ public static class TeaP2Constants
 {
     public const byte Level = TeaP1Constants.Level;
     public static readonly byte? Weather = null;                    // UNVERIFIED: the zone's own until the phase's is known
-    public const ushort Bgm = 723;                                  // UNVERIFIED: that it takes over from P1's with J Kick
+    public const ushort Bgm = 723;                                  // takes over from P1's with J Kick
 
     public static class P2BNpcBaseId
     {
@@ -112,16 +112,19 @@ public static class TeaP2Constants
         // His model is turned this long before the landing and the ray, and again as each goes out: a cast's release
         // plays along the model's facing, which a turn reaches a flush late.
         public const float BruteJusticeTurnsAhead = 0.1f;
-        // UNVERIFIED, both: how long after a hit lands its damage shows and whoever it killed falls.
+        // UNVERIFIED: how long after the punch and the landing go out their damage shows. Whom they kill falls at once,
+        // decided in the piece.
         public const float BruteJusticeDamageDelay = 1f;
+        // UNVERIFIED: how long after a ray hit goes out its damage shows and whoever it caught falls.
         public const float ApocalypticRayDamageDelay = 1f;
         public const float CorpseFade = 3f;                         // UNVERIFIED
     }
 
     public static class P2Rules
     {
-        public const int ApocalypticRayHits = 5;
-        // UNVERIFIED for these two: P1's bosses' walk, measured on the Liquid Hand (TeaBossWalk).
+        public const int ApocalypticRayHits = 5;                    // UNVERIFIED
+        // UNVERIFIED for P2, all three: P1's walk (TeaBossWalk). P1 measured the speed and the Liquid Hand's stop, and
+        // took both set-offs for an auto-attack's reach, UNVERIFIED there too.
         public const float BossWalkSpeed = 9f;
         public const float BossStopsPastTheHitboxes = 2f;
         public const float BossSetsOffPastTheHitboxes = 3f;
