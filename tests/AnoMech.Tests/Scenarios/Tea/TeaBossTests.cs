@@ -168,6 +168,42 @@ public class TeaBossTests
         });
     }
 
+    // The client has the actor 8 frames after its spawn at 1.0 and drops what is written to it before. Its target, given
+    // at 0.6, stands 12 y east, and it is spawned facing it. It is held at 0.7, before it is spawned, or at 1.05, before
+    // the client has it; its target goes 12 y north at 1.5, and it is let go at 2.0.
+    [Test]
+    public void HeldBeforeTheClientHasItItKeepsItsFacingAndIsShownItsTargetOnlyOnceLetGo([Values(0.7f, 1.05f)] float heldAt)
+    {
+        Dictionary<string, PartyRole> seats = [];
+        var facing = new List<float>();
+        var run = OneBoss(Slow, (world, boss) =>
+        {
+            world.Events.Add(0.4f, () => seats = TimelineRun.Seats(world));
+            world.Events.Add(0.5f, () => ((FakeBattleCharas)Natives.BattleCharas).PacketSpawnFrames = (8, 8));
+            world.Events.Add(0.6f, () =>
+            {
+                TimelineRun.Place(world, MainTank, 12f, 0f);
+                boss.SetTarget(world.Party.Get(MainTank)!);
+            });
+            world.Events.Add(heldAt, boss.KeepItsFacing);
+            world.Events.Add(1f, () => boss.Spawn(TheHand(new Placement(Vector3.Zero, East))));
+            world.Events.Add(1.5f, () => TimelineRun.Place(world, MainTank, 0f, -12f));
+            world.Events.Add(2f, boss.TurnBackToItsTarget);
+            foreach (var at in new[] { 1.9f, 2.5f })
+                world.Events.Add(at, () => facing.Add(boss.Enemy!.Rotation));
+        }, spawned: false);
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(Turn(facing[0], East), Is.Zero.Within(0.01f), "held, it keeps its facing whatever its target does");
+            Assert.That(Turn(facing[1], North), Is.Zero.Within(0.02f), "let go, it turns to its target");
+            var shown = Shown(run, seats);
+            Assert.That(shown.Select(s => s.Target), Is.EqualTo(new[] { MainTank }), "shown its target once");
+            Assert.That(shown[0].At, Is.EqualTo(2f).Within(TimelineRun.FrameLate), "as it is let go");
+        });
+    }
+
     // Held at 1.0 and stood on (5, 5) facing west at 2.0, with its target 14 y east.
     [Test]
     public void StoodWhileHeldItStaysThereAsItWasPut()

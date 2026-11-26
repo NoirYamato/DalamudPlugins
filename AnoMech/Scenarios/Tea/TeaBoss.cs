@@ -34,14 +34,15 @@ public sealed class TeaBoss(SimWorld world, TeaBossWalk walk)
 
     private float Reach => (Enemy?.HitboxRadius ?? 0f) + (Target?.HitboxRadius ?? 0f);
 
-    // As `config` has it, turned to a target it already has. Listed by hand (EnemyListMode.Manual), it is on the enemy
-    // list while it can be targeted: one spawned unseen and untargetable joins the list as it turns targetable.
+    // As `config` has it, turned to a target it already has unless it is held. Listed by hand (EnemyListMode.Manual), it
+    // is on the enemy list while it can be targeted: one spawned unseen and untargetable joins the list as it turns
+    // targetable.
     public void Spawn(EnemySpawnConfig config)
     {
         Enemy = world.SpawnEnemy(config);
         lastSeenAt = config.Placement.Position;
         if (config.EnemyList == EnemyListMode.Manual) Enemy?.SetVisibleInEnemyList(config.Targetable);
-        TurnToItsTarget();
+        if (!KeepsItsFacing) TurnToItsTarget();
     }
 
     public void TurnTargetable()
@@ -92,7 +93,7 @@ public sealed class TeaBoss(SimWorld world, TeaBossWalk walk)
 
     public void Tick()
     {
-        if (hasYetToBeShownItsTarget && Enemy is { PacketSpawnPending: false }) TurnToItsTarget();
+        if (hasYetToBeShownItsTarget && !KeepsItsFacing && Enemy is { PacketSpawnPending: false }) TurnToItsTarget();
         WalkAfterATargetOutOfReach();
     }
 
