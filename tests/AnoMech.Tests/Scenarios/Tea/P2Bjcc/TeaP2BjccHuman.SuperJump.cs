@@ -30,8 +30,8 @@ internal sealed partial record TeaP2BjccHumanPlay
     // The main tank holds Brute Justice here for the punch, and stays; null: the strat's spot at the west wall.
     public Vector2? HoldsBruteJusticeAt { get; init; }
 
-    // The off tank waits on the line-up until the punch's bar shows.
-    public bool ComesToTheMainTankAsThePunchsBarShows { get; init; }
+    // A tank waits on the line-up until the punch's bar shows, and only then walks to its spot for it.
+    public bool LeavesTheLineUpAsThePunchsBarShows { get; init; }
 
     // The off tank stands this far from the main tank's spot, toward the middle; null: on its own spot.
     public float? StandsOffTheMainTankBy { get; init; }
@@ -90,9 +90,9 @@ internal sealed partial class TeaP2BjccHuman
     private IEnumerable<Leg> ThroughSuperJump()
     {
         if (!seat.IsTank()) return ItsBait is { } bait ? ToItsBaitAndAside(bait) : WithTheFive();
-        Leg toTheWall = seat == MainTank ? new(Start, 0.5f, _ => play.HoldsBruteJusticeAt ?? Stage.ForThePunch[MainTank], TowardBruteJustice)
-            : play.ComesToTheMainTankAsThePunchsBarShows ? new(PunchBar, 0f, _ => OffTanksSpot, AwayFromTheMainTank)
-            : new(Start, 0.5f, _ => OffTanksSpot, AwayFromTheMainTank);
+        var (cue, beat) = play.LeavesTheLineUpAsThePunchsBarShows ? (PunchBar, 0f) : (Start, 0.5f);
+        Leg toTheWall = seat == MainTank ? new(cue, beat, _ => play.HoldsBruteJusticeAt ?? Stage.ForThePunch[MainTank], TowardBruteJustice)
+            : new(cue, beat, _ => OffTanksSpot, AwayFromTheMainTank);
         return play.LeavesTheWallAfterThePunchFor is { } leavesFor ? [toTheWall, new(PunchLands, 0f, _ => leavesFor)] : [toTheWall];
     }
 

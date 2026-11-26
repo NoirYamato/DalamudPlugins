@@ -117,6 +117,50 @@ public class TeaP2BjccSuperJumpLpduHumanTests
         runs.AssertNoneLostBut();
     }
 
+    private static IEnumerable<TestCaseData> WallSpotsEitherPace()
+    {
+        var wall = Stage.ForThePunch[MainTank];
+        (string Name, Vector2 Spot)[] spots =
+        [
+            ("its spot", wall), ("4 y north along the wall", AlongTheRim(wall, 4f)), ("4 y south along the wall", AlongTheRim(wall, -4f)),
+            ("the rim at 285", Off(Vector2.Zero, 19.6f, 285f)), ("the rim at 270", Off(Vector2.Zero, 19.6f, 270f)),
+        ];
+        return from spot in spots
+               from pace in Paces
+               select new TestCaseData(spot.Spot, pace).SetName($"{{m}}({spot.Name}, {pace})");
+    }
+
+    // It waits with Brute Justice on the line-up until the punch's bar shows, and only then takes him to the west wall: to
+    // its spot, 4 y along the wall either way, or against the rim. The off tank's bot follows it look by look and stands
+    // on its inward side as the punch is decided, within 1.5 y: 0.65 y inside where the last look found it, which can be
+    // up to 0.5 y short of where it stops, and the bot's jitter.
+    [TestCaseSource(nameof(WallSpotsEitherPace))]
+    public void AHumanMainTankThatLeavesTheLineUpOnlyAsThePunchsBarShowsHasTheOffTanksBotFollowIt(Vector2 spot, TeaP2HumanPace pace)
+    {
+        var runs = new TeaP1HumanRuns();
+        var farthestApart = 0f;
+        foreach (var late in ReactionTimes)
+        foreach (var seed in Seeds)
+        {
+            var (apart, offTankOut, mainTankOut) = (float.NaN, float.NaN, float.NaN);
+            var play = new TeaP2BjccHumanPlay(MainTank, pace, late) { HoldsBruteJusticeAt = spot, LeavesTheLineUpAsThePunchsBarShows = true };
+            var (run, human) = Human.Play(play, seed, probe: p =>
+            {
+                if (!p.Crossed(PunchDecidedAt)) return;
+                apart = TanksApart(p);
+                (offTankOut, mainTankOut) = (Flat(p.Member(OffTank)!.Position).Length(), Flat(p.Member(MainTank)!.Position).Length());
+            });
+            var faults = Faults(run, human, baits: false).ToList();
+            if (!(apart < 1.5f) || !(offTankOut < mainTankOut))
+                faults.Add($"the off tank stood {apart} y from the main tank, {offTankOut} y out against its {mainTankOut}, as the punch was decided");
+            runs.Add($"seed {seed}, {Secs(late)}s late", run, faults);
+            farthestApart = MathF.Max(farthestApart, apart);
+        }
+
+        TestContext.Out.WriteLine($"the tanks stood {F(farthestApart)} y apart at the most as the punch was decided");
+        runs.AssertNoneLostBut();
+    }
+
     // It waits on the line-up until the punch's bar shows and only then sets off for the main tank, 17.3 y away: it is
     // there before the bar ends.
     [Test]
@@ -126,7 +170,7 @@ public class TeaP2BjccSuperJumpLpduHumanTests
         foreach (var late in ReactionTimes)
         foreach (var seed in Seeds)
         {
-            var (run, human) = Human.Play(new TeaP2BjccHumanPlay(OffTank, pace, late) { ComesToTheMainTankAsThePunchsBarShows = true }, seed);
+            var (run, human) = Human.Play(new TeaP2BjccHumanPlay(OffTank, pace, late) { LeavesTheLineUpAsThePunchsBarShows = true }, seed);
             runs.Add($"seed {seed}, {Secs(late)}s late", run, Faults(run, human, baits: false));
         }
 

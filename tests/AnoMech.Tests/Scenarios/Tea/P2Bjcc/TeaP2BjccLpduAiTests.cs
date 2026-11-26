@@ -161,11 +161,7 @@ public class TeaP2BjccLpduAiTests
         var run = Play(player, seed, _ => trace ??= (TraceLog)(object)Plugin.Log);
 
         Assert.That(run.Passed, () => $"{run}{Environment.NewLine}player {player}, seed {seed}");
-        var movesAt = trace!.Lines
-            .Select(line => Regex.Match(line, @"\[AiManager\] Move@([\d.]+): (\w+)"))
-            .Where(match => match.Success)
-            .Select(match => (At: float.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture), Seat: match.Groups[2].Value))
-            .ToList();
+        var movesAt = Moves(trace!);
         Assert.Multiple(() =>
         {
             Assert.That(movesAt.Where(move => move.At > 1f && move.At < 16f), Is.Empty, $"player {player}, seed {seed}");
@@ -174,6 +170,14 @@ public class TeaP2BjccLpduAiTests
             Assert.That(movesAt.Where(move => move.At > 17f).Select(move => (move.At, move.Seat)), Is.EqualTo(new[] { (20.4f, nameof(PhysRangedDps)) }));
         });
     }
+
+    // The AI's moves a run logged, in order: when (to a tenth), for which seat, and whether it sprints there.
+    private static List<(float At, string Seat, bool Sprints)> Moves(TraceLog trace)
+        => trace.Lines
+            .Select(line => (Line: line, Match: Regex.Match(line, @"\[AiManager\] Move@([\d.]+): (\w+)")))
+            .Where(move => move.Match.Success)
+            .Select(move => (float.Parse(move.Match.Groups[1].Value, CultureInfo.InvariantCulture), move.Match.Groups[2].Value, move.Line.Contains("y sprinting")))
+            .ToList();
 
     // -- A human main tank --
 
@@ -192,6 +196,36 @@ public class TeaP2BjccLpduAiTests
 
         Assert.That(run.Passed, run.ToString);
         Assert.That(apart, Is.LessThan(1.5f), $"the off tank from the main tank on {northAlongTheWall} as the punch is decided");
+    }
+
+    // The main tank stands on its spot at the wall until 11.1, inside the punch's bar, then 4 y north along the wall: the
+    // look at 11.25 finds it there, and the off tank sprints the 4.2 y to its inward side before the bar ends.
+    [Test]
+    public void TheOffTankSprintsToAHumanMainTankThatStepsAlongTheWallDuringThePunchsBar()
+    {
+        var wall = Stage.ForThePunch[MainTank];
+        var northAlongTheWall = Off(Vector2.Zero, wall.Length(), Bearing(Vector2.Zero, wall) + 4f / wall.Length() * 180f / MathF.PI);
+        var seed = Random.Shared.Next();
+        TraceLog? trace = null;
+        float apart = float.NaN, offTankOut = float.NaN, mainTankOut = float.NaN;
+        var run = Play(MainTank, seed, stopAt: 13f, takeovers: new Takeover(11.1f, northAlongTheWall), probe: p =>
+        {
+            trace ??= (TraceLog)(object)Plugin.Log;
+            if (!p.Crossed(12.7f)) return;
+            var (offTank, mainTank) = (Flat(p.Member(OffTank)!.Position), Flat(p.Member(MainTank)!.Position));
+            (apart, offTankOut, mainTankOut) = (Vector2.Distance(offTank, mainTank), offTank.Length(), mainTank.Length());
+        });
+
+        Assert.That(run.Passed, () => $"{run}{Environment.NewLine}seed {seed}");
+        var offTanksMoves = Moves(trace!).Where(move => move.Seat == nameof(OffTank) && move.At > 1f).ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(offTanksMoves, Has.Count.EqualTo(1), $"seed {seed}");
+            Assert.That(offTanksMoves.Select(move => move.At), Is.All.InRange(11.15f, 11.35f), "the look after the step");
+            Assert.That(offTanksMoves.Select(move => move.Sprints), Is.All.True, "sprinting");
+            Assert.That(apart, Is.LessThan(1f), $"the off tank from the main tank on {northAlongTheWall} as the punch is decided");
+            Assert.That(offTankOut, Is.LessThan(mainTankOut), "nearer the middle than the main tank");
+        });
     }
 
     // The main tank holds Brute Justice against the rim, 19.6 y out, from 0.5: the off tank's bot comes to its inward side,
