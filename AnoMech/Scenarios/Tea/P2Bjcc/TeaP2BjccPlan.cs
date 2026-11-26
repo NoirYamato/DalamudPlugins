@@ -47,7 +47,7 @@ public sealed class TeaP2BjccPlan
     {
         if (HumanSeat == MainTank)
             return "Your Brute Justice: he stays put while you are within 9 y of him, and beyond that walks after you until he is 8 y from you. "
-                   + "After Gavel take him to the west wall; the off tank stacks on you there, on your inward side. "
+                   + "After Gavel take him to the west wall; the off tank stacks on you there, within a yalm. "
                    + "Double Rocket Punch is a tank buster on you, shared with whoever stands within 3 y: the off tank and nobody else"
                    + (HumanTanks ? ", and it needs a cooldown up as its bar ends" : "")
                    + ". Stay at the wall after it: Apocalyptic Ray reaches 25.5 y from where he lands";
