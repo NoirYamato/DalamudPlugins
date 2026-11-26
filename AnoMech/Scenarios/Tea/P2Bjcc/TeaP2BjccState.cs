@@ -3,8 +3,9 @@ using AnoMech.Core.SimObjects;
 namespace AnoMech.Scenarios.Tea.P2Bjcc;
 
 // One run's setup. The parts built so far roll nothing: Photon goes to the tank seats, the punch to Brute Justice's
-// target, Super Jump to the farthest player and the ray at his target, all read as the fight plays. A part that rolls
-// draws its rolls here in the fight's order, each whether or not it is forced.
+// target, Super Jump to the farthest player and the ray at his target, all read as the fight plays (UNVERIFIED: Photon's
+// two tanks as seats, the ray's aim). A part that rolls draws its rolls here in the fight's order, each whether or not
+// it is forced.
 public sealed class TeaP2BjccState
 {
     public TeaP2BjccParts Parts { get; }

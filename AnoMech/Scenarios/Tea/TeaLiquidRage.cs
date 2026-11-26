@@ -11,8 +11,9 @@ namespace AnoMech.Scenarios.Tea;
 // What a Liquid Rage's water does to whoever enters it: it kills, from KillsAfter after it appeared, with Reason.
 public sealed record TeaLiquidRageWater(float Radius, float KillsAfter, string Reason);
 
-// One Liquid Rage, a tornado, and the water round it, from its appearing until it leaves. Its ids are read where the
-// actor first appears, in TeaP1Constants: they are the same in every phase.
+// One Liquid Rage, a tornado, and the water round it, from its appearing until it leaves. Its ids are read where it
+// first appears, in TeaP1Constants: the tornado's are the same in every phase. UNVERIFIED: that a later phase's tornado
+// stands on the same water object.
 public sealed class TeaLiquidRage
 {
     // Bots walk round the water this much wider than it.

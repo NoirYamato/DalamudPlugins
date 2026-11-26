@@ -63,7 +63,7 @@ public class TeaP2BjccLpduMarginTests
         // 31.01 y with both jitters and a frame.
         (OffTheLanding, 21.0f),
         (PastTheRay, 5.5f),
-        // 75 degrees off the ray's line, 45 degrees outside its edge; R1's jitter and a frame, 0.3 y at 6.6 y, take 2.6.
+        // 75 degrees off the ray's line, 30 outside its 45-degree edge; R1's jitter and a frame, 0.3 y at 6.6 y, take 2.6.
         (R1OutsideTheRay, 27.0f),
         // R1's side spot reaches r 18.50 over both jitters, 18.64 on its own.
         (InsideTheRim, 1.3f),
