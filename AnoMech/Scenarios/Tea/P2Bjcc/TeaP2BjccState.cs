@@ -12,10 +12,8 @@ public sealed class TeaP2BjccState
     // What the strat asks of the human's seat, from the seats' jobs.
     public TeaP2BjccPlan Plan { get; }
 
-    // The run's bosses and presses, which the strat reads and puts a later start's state in place through; the
-    // scenario sets them.
+    // The run's bosses, which the strat reads and puts a later start's state in place through; the scenario sets them.
     internal TeaP2BruteJusticeAndCruiseChaser? Fight { get; init; }
-    internal TeaP1Presses? Presses { get; init; }
 
     public TeaP2BjccState(Rng rng, SimParty party, TeaP2BjccStateOverrides overrides)
     {

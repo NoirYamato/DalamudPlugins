@@ -48,7 +48,7 @@ public sealed class TeaP2BjccScenario : IScenario
         presses?.Dispose();
         presses = new TeaP1Presses(world);
         fight = new TeaP2BruteJusticeAndCruiseChaser(world, presses);
-        state = new TeaP2BjccState(world.Rng, world.Party, settingsWindow.Overrides) { Fight = fight, Presses = presses };
+        state = new TeaP2BjccState(world.Rng, world.Party, settingsWindow.Overrides) { Fight = fight };
         var parts = state.Parts;
         DiagnosticLog.Info($"[TeaP2Bjcc] Parts {parts.First} to {parts.Last}.");
 
