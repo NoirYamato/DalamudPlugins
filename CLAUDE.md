@@ -65,6 +65,9 @@ NoirMech change:
   `[LPDU] Light PF` strat: `P1LivingLiquid/`, the fight from the pull to the kill (the strat's pull is in
   `TeaP1LivingLiquidLpduAi.Pull.cs`), and `P1LimitCut/`, the intermission; in upstream's `ScenarioCatalog.cs`, a
   `using` and one entry for each;
+- TEA P2 (below), in `TeaZone`'s `P2` phase: `TeaP2Constants.cs`, `TeaP2Actions.cs`, `TeaP2Mechanics.cs` (Brute
+  Justice, Cruise Chaser and the attacks they play) and one scenario, `P2Bjcc/`, with an `[LPDU] Light PF` strat, of
+  whose four parts only Super Jump is built so far; in upstream's `ScenarioCatalog.cs`, a `using` and one entry;
 - the core of upstream's unreleased `30e27cc`, the player's own presses as events, backported line for line so the
   release that carries it merges clean: `Core/Native/Interfaces/PlayerAction.cs`, `IUserActions.Acted`, its four
   `Acted` lines in `UserActions.cs` and `FakeUserActions.Act`. Its multiplayer half and its `ActionRow`/`GameData`
@@ -188,7 +191,7 @@ P2, P3, P4, P5, P6 and pause tests pass. At the merge:
   - P6: `TopP6AlphaOmega` spawns its own 36 (`SpawnedHelperPool`), so a Gauntlet run would hold 72. Make its
     `CastFromHelper` body `Enemy?.CastFromHelper(...)` (`HelperCast`'s signature), drop the pool field,
     `helpers.Spawn()` and `BusyHelperPeak`, and rebuild `TopP6HelperBudgetTests` on master's `HelperPoolExhausted`,
-    which master's `ScenarioRun` already fails a run on. `SpawnedHelperPool` and its tests stay: TEA's two
+    which master's `ScenarioRun` already fails a run on. `SpawnedHelperPool` and its tests stay: TEA's three
     scenarios each spawn one (below). `HelperCast` stays for `ExaflareLane` and `BaitedPuddles`.
   - P3 and P4 spawn their own 9020 helpers beside the pool (Intermission 10, Hello World 12, Monitors 14, Blue
     Screen 19) and play the same with it. Casting through `omega.CastFromHelper(action, target, at: ...)` instead
@@ -199,10 +202,11 @@ P2, P3, P4, P5, P6 and pause tests pass. At the merge:
     `TeaZone` won't build until it has one. `tools\upstream-check.ps1` doesn't report that (a changed member, not
     a deleted name), and no trial merge has been built with TEA in it. Upstream generates each zone's from a replay
     (`tools/replay_export_duty_init.py`); with none of 887 at hand TEA's is written by hand: the barrier as now,
-    `HelperPool(9020, 17)` (Living Liquid keeps 11 busy at once, Limit Cut 2) and the rest empty (UNVERIFIED).
-    Limit Cut can then cast its Hawk Blasters through Cruise Chaser's `CastFromHelper(action, target, at: ...)` and
-    `TeaP1LivingLiquid.CastFromHelper` become `Liquid?.CastFromHelper(...)`, each dropping its `SpawnedHelperPool`,
-    which then has no user left; that is optional.
+    `HelperPool(9020, 17)` (Living Liquid keeps 11 busy at once, Limit Cut 2, Brute Justice and Cruise Chaser 2 so
+    far) and the rest empty (UNVERIFIED). Limit Cut can then cast its Hawk Blasters through Cruise Chaser's
+    `CastFromHelper(action, target, at: ...)`, `TeaP1LivingLiquid.CastFromHelper` become `Liquid?.CastFromHelper(...)`
+    and `TeaP2BruteJusticeAndCruiseChaser.CastFromHelper` `BruteJustice.Enemy?.CastFromHelper(...)`, each dropping its
+    `SpawnedHelperPool`, which then has no user left; that is optional.
 - Master's `SimTether` ends itself when an end dies (`TetherEnded`), without the scenario asking: Hello World's
   ghost tethers then go with a death, as its regressions already do.
 
@@ -1485,3 +1489,208 @@ in the scenario, whose lines take no `start` since nothing comes before it, `Tea
   moment after it appears; a weaponskill and a hard cast on a doll are heard and tether it, and a cooldown pressed
   with one targeted does not; the doll's bar falling and the chat line; Provoke moving the Hand two thirds of a
   second after the press, and the invulnerability with the module on and off.
+
+## TEA P2
+`Scenarios/Tea/P2Bjcc/`, "Brute Justice and Cruise Chaser", listed after Limit Cut, in `TeaZone`'s `P2` phase: the
+phase's fight from J Kick to both bosses' fall, in four parts on the fight's clock K, which runs from J Kick
+(`TeaP2BjccParts`: Chakrams, Missile Command, Verdict and Super Jump, kept as 10, 20, 30 and 40 so that a part can
+come before or between). Only Super Jump is built; Chakrams, Missile Command and Verdict come next, in that order, and
+P2 is released once all four are. Ids and tunables are in `TeaP2Constants.cs`, the attacks in `TeaP2Actions.cs`, and
+`TeaP2BruteJusticeAndCruiseChaser` (`TeaP2Mechanics.cs`) plays both bosses and every attack, as `TeaP1LivingLiquid`
+does in P1. Nothing of P2 was measured: every time, distance and rule the Action sheet doesn't give is UNVERIFIED
+there, to be tuned in that one place. One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or
+multiplayer.
+- What TEA's phases share, in `Scenarios/Tea/`. P1 plays through it as it played before it was shared, which the seed
+  pins of `TeaP1LivingLiquidHandoverTests` hold.
+  - `TeaBoss`: a boss on the one target it was last given, facing it (no enmity is played). It stands still while the
+    target is within its `TeaBossWalk`'s set-off distance past their two hitboxes, and beyond that walks after it at
+    the walk's speed until it is within the stop distance; it holds still through its casts and stops for a dead
+    target. `KeepItsFacing` holds its spot and facing, whatever its target does, until `TurnBackToItsTarget`; `Stand`
+    stops it and puts it on a spot; `Leave` brings it down without a death: untargetable, off the enemy list when
+    listed by hand, and faded out 1.3 s later. Listed by hand (`EnemyListMode.Manual`), it is on the enemy list while
+    it can be targeted, so one spawned unseen joins the list at `TurnTargetable`. Turned to its target before the
+    client has its actor, it is shown the target again once the actor is there, unless it is held.
+  - `TeaLiquidRage`: one tornado, its water and the bots' way round the water, from its appearing until it leaves. The
+    water kills whoever enters it from `TeaLiquidRageWater.KillsAfter` on, with the record's reason, and leaving ends
+    it, once. P1's tornadoes are three of them; P2 has none yet.
+  - `TeaParty`: `Apart` (on the floor), `OnATankSeat`, `OnATankJob` (a bot's own job, the human's client's),
+    `Invulnerable` (a tank's four invulnerability statuses) and the distribution `SparesTheInvulnerable`.
+  - Their owner ticks them only while its fight plays, through one `Played` (until P1's Liquid falls, until P2's
+    bosses do), and asks each boss's `Position()` every frame, so where one stood is known once it has gone.
+- `TeaZone.P2`: its weather is left to the territory (UNVERIFIED) and its BGM is 723, which takes over from P1's 706
+  with J Kick; a run's track starts where the fight's clock stands as its first part starts (`BgmSecondsAtStart`,
+  135.7 s for Super Jump). The rim kills as in P1.
+- Script and check, as P1: no enmity and no health are played. Photon hurts nobody, both bosses fall on the timeline
+  at K 164.0, and neither enrage nor either boss's auto-attacks are played. Positions are played for real and the
+  human's own presses are heard. A mistake kills on the spot by the fight's own rule, with the reason, never a strat
+  spot.
+- The parts. `TeaP2BjccParts.Built` is what Start from offers, in the fight's order (Super Jump alone), a part once
+  its strat clears the catalog's sunny day. A run starts at Start from's part when that is built, else at
+  `DefaultFirst`, the first built, and plays on through every part built after it until one is not, so it never
+  waits out a part with no timeline. A headless run's pin (the internal `Parts`) is taken as it is, built or not, and
+  `Plays` is a plain range test, so a part's rules can be tested before its strat offers it. `FightClock` answers the
+  built parts only (Super Jump: K 135.7, 2 s before Photon 2's bar). Start from's first row is stored as no pick, so
+  that no pick still plays the whole fight once an earlier part is built.
+- A later start's state, both bosses' spots and the party's among it, is put in place by the strat's own `Run`
+  through the piece's public methods (`Stand`); the scenario and the State never read the strat. The scenario reads
+  its plan (`TeaP2BjccPlan`) for the start's chat lines alone.
+- The piece's bosses are two `TeaBoss`es on `P2Rules`' walk, P1's values (UNVERIFIED for P2): Brute Justice (hitbox
+  5.4) stands still while his tank is within 8.9 y of his centre and walks at 9 y/s to 7.9 y from it; Cruise Chaser
+  (5.0) lets it go 8.5 y and stops at 7.5 y. Neither walks through its own bar. The scenario's `Run` spawns them ahead
+  of the strat's `Run`, seen, targetable and listed, Brute Justice before Cruise Chaser before the 17 invisible 9020
+  helpers of one `SpawnedHelperPool` named for Brute Justice, through which every helper cast goes; `Spawn`'s
+  `unseen` is for the Chakrams part's arrival. On a start after J Kick, Brute Justice takes the main tank's seat and
+  Cruise Chaser the off tank's at 0.5 (`TakeTargets`). No Provoke moves a boss yet. Each attack method takes a time on
+  the run's clock, and what follows a cast is scheduled from that cast's own event.
+- The Super Jump part, on its own clock (t = K - 135.7; UNVERIFIED, every time of it):
+  - 0.0 a start here opens on the Gavel line-up, the bosses where it leaves them; 0.5 the targets;
+  - 2.0 Photon: Cruise Chaser's 3 s bar, cast at nobody so that its end turns him nowhere; he stands still until 5.6;
+    at 5.3 a helper's hit on each living tank seat, harmless;
+  - 9.0 Double Rocket Punch at Brute Justice's target: its bar ends and it is decided at 12.7, and it lands at 13.0;
+  - 16.0 Super Jump's 3.9 s bar, from which Brute Justice keeps his spot and facing to the end, whatever his tank
+    does; 19.6 its bar ends and he picks the player farthest from his centre; 20.2 he is turned to the one he lands
+    on; 20.3 he lands where that player stands then, or on the farthest living one if it has died, and stays there;
+  - 22.5 he is turned to his target; 22.6 Apocalyptic Ray starts, its direction set, and hits at 23.2, 24.3, 25.4,
+    26.5 and 27.6;
+  - 28.3 (K 164.0) both fall. No hit goes out and nothing is decided from then on, but a death a hit dealt before
+    still comes: a seat the fifth hit caught dies at 28.6. Both have faded out by 29.6, and the run ends a second
+    later. Whirlwind 3 and the enrages come after the fall and aren't played.
+- Double Rocket Punch is decided as its bar ends, round where the target it was cast at stands then: each player
+  within the sheet's 3 y of that dies of the first rule it breaks, a non-tank seat, fewer than two in it, or a human
+  tank on a tank's job without 0.2 of mitigation up (`P2Rules.DoubleRocketPunchMitigation`, in
+  `Mitigation.Effective`'s terms). The mitigation is asked through `DamageCheck.LethalCause` only with "Require tank
+  mitigation" and "Resolve your own actions" on, as the Gauntlet asks Cosmo Dive's and P1 Drainage's: a tank seat's
+  human on another job, a bot and a debug-driven player pass. Rampart up as the bar ends is enough, Camouflage or
+  Oblation alone is not, and Heart of Corundum is while its Clarity is up. A tank under its invulnerability is spared
+  all three and still counts as one of the two. With its target dead by then it decides nothing. The deaths are dealt
+  through `Verdicts`, so godmode hears of each once.
+- Super Jump's landing kills everyone else within the sheet's 10 y of it at once, a tank under its invulnerability
+  too: the death stands in for the fight's throw, by a distance nobody gives, which an invulnerability doesn't stop,
+  and an anti-knockback saves nobody here either. The player landed on isn't hurt. A cast at a location never turns
+  its caster, so he is turned toward the landing 0.1 s ahead, for his model, which shows a turn a flush late, and
+  again as it is cast; it is cast from where he stands, so that the client's action carries both ends of the leap,
+  and he is then stood on the spot.
+- Apocalyptic Ray goes toward where his living target stands as it starts, or the way he faces with none alive, which
+  is down his leap. Its five hits come from a helper on his spot, so each reaches the sheet's 25 y and the helper's
+  half yalm, 25.5 y (cast by him from his own spot it would reach 30.4 y), 45 degrees either side of its line. Each
+  kills whoever stands in it as it goes out, but for a tank under its invulnerability, the death showing a second
+  later; a seat on his centre is in it, and godmode hears of a seat once for each hit.
+- Both bosses fall without dying (`TeaBoss.Leave`): each turns untargetable, leaves the enemy list and fades out.
+- Each death's reason states its rule: `NonTankInThePunch`, `PunchTakenAlone` and `PunchWithoutMitigation` (the
+  punch), `StoodWhereHeLanded` (the landing), `TeaP2Actions.CaughtInTheRay` (which names neither the ray's aim nor its
+  angle, the two the sources dispute) and `TeaZone.WentPastTheRim`.
+- The human's own presses decide a tank's cooldowns under the punch, and its invulnerability under the punch and the
+  ray: read off its status, which `TeaP1Presses` adds itself as it hears the press, so it counts with "Resolve your
+  own actions" off too, as in P1. The strat presses nothing for anyone in this part.
+- Rolls and settings: the part rolls nothing. Photon goes to the tank seats, the punch to his target, Super Jump to
+  the farthest player and the ray at his target, each read as the fight plays, and the State draws nothing from the
+  run's stream (`TeaP2BjccStateTests.TheStateDrawsNothingFromTheRunsStream`). A part that rolls adds its rolls there,
+  in the fight's order, each drawn whether or not it is forced. The one setting is Start from; no per-seat rows and
+  no Automarkers yet.
+- One scenario instance plays every run of a session, and `Run` replaces the press listener and the piece
+  (`TeaP2BjccSecondRunTests`). The part keeps two helpers busy at most, for Photon's hits
+  (`TeaP2BjccHelperBudgetTests`).
+- UNVERIFIED in `TeaP2Constants`: the weather; Cruise Chaser's facing at J Kick; the ray's 45 degrees; every time of
+  the part's timeline, Photon's hits 0.3 s after its bar, the landing 0.4 s after Super Jump's, the ray's first hit
+  0.6 s after its start and the 1.1 s between its hits; its five hits; the second after which the punch's, the
+  landing's and each ray hit's damage shows; the walk's three values for P2; that two in the punch always live and one
+  alone dies, and its 0.2. In the actions and the piece: Photon's 1 HP (not played) and that its "tanks" are the tank
+  seats, not whoever holds the bosses; that a non-tank in the punch dies, and that it hits nobody once its target has
+  died; when Super Jump's pick is read, that he lands where the player stands as he lands, and that the others near
+  it die; whom the ray is aimed at (the sources say his target or the farthest player, the same way as the strat is
+  played); and when both leave (at once here). In `TeaLiquidRage`: that a later phase's tornado stands on P1's water
+  object.
+- The strat (`TeaP2BjccLpduAi`, `partial`, each part's moves in a file of its own as they come) has no `arrivalTime`
+  anywhere, so it defers no move:
+  - A start at Super Jump only: both bosses stood where the line-up leaves them, Brute Justice on (-5.1, -4.3) turned
+    to the main tank's spot and Cruise Chaser on (-8.1, -0.4) turned east, and at 0 s every seat, the player's
+    included, teleported onto the line-up.
+  - 0.5: both tanks to their stack at the west wall, the main tank on (-16.8, -4.5) and the off tank 0.63 y outward
+    of it; H1, H2, M1, M2 and R2 south of the bosses, 9.7 y and more from the main tank; R1 alone to the east wall,
+    (18, 0). Brute Justice comes to rest 7.9 y east of the main tank, and R1 is the farthest from him by 15 y and
+    more.
+  - From 9.25 to 12.5, every 0.25 s, the off tank looks for a main tank more than 0.5 y from where the stack was last
+    taken and sprints to 0.65 y inside it, toward the middle, so never between it and the rim.
+  - 16.5, as Super Jump's bar shows: the five walk west, past the ray's reach from the east wall.
+  - From 20.4 to 21.4, every 0.25 s, the landing is looked for, since a long frame can bring it after a single look:
+    once he has landed on R1, R1 steps 6.6 y from him, 75 degrees clockwise of the ray's line (to his target, or his
+    facing with none alive), or counter-clockwise when that spot lies past r 19, or toward the middle when both do.
+    An off tank a look moved walks back to its spot at the west wall once he has landed, unless he landed within
+    26.5 y of that spot, which the ray from there could reach.
+  - With bots alone none of the off tank's looks fires, R1 steps on the first look for the landing, and no other look
+    moves anyone or draws jitter.
+- `TeaP2BjccPlan`'s chat lines tell the main tank where to take Brute Justice and how he walks, that the off tank
+  stacks on it, that the punch is a tank buster shared with whoever stands within 3 y (and, on a tank's job, wants a
+  cooldown up as its bar ends) and to stay at the wall; the off tank to stand on the main tank for it (with a cooldown
+  on a tank's job) and how Cruise Chaser walks; R1 to bait Super Jump alone at the east wall and step 6 to 7 y along
+  it once he has landed; the five to keep off the tanks, leave the east wall to R1 and walk west past D as Super
+  Jump's bar shows. No line says whom the ray is aimed at or how wide it is.
+- The line-up, the stack, the five's spots and R1's bait are the split strat's board (its line-up is the board's own
+  example roll: which seats pair is the Verdict's roll, not played yet), and R1's side spot is the board's, put as a
+  rule. No source fixes these, so they are UNVERIFIED picks: the bosses' start spots (Brute Justice on the board's
+  token, Cruise Chaser where the walk would leave him from the off tank's line-up spot), to be retaken from a run of
+  the Verdict part; the off tank's looks, their 0.5 y and its 0.65 y toward the middle, where the board has it outward
+  of the main tank, and its way back with its 26.5 y; R1's counter-clockwise step and its step toward the middle; the
+  0.15 y jitter, against the default 0.3, of the tanks' stack, R1's bait and step and the off tank's follow and way
+  back; every move's time.
+- Change bot movement only with `TeaP2BjccSuperJumpLpduHumanTests`, `TeaP2BjccLpduMarginTests` and
+  `TeaP2BjccLpduAiTests` green.
+  - `TeaP2BjccLpduAiTests` reads the strat's spots against the stage's at each cue for every player seat, R1's side
+    spot against the run's own landing, the bots-alone moves (those at 0.5, the five's at 16.5 and R1's at 20.4,
+    nothing else), the off tank beside a human main tank along the wall, against the rim, at the north wall and on
+    (12, -15), each way R1 steps, and R1's step after a long frame.
+  - The margin suite measures, with each seat in turn the player's driven as a bot, against floors from the spots with
+    every bot anywhere in its jitter, less a frame's walk (`MarginSeeds` asks for more runs): the tanks 1.9 y inside
+    the punch and everyone else 6 y outside it; R1 14 y farther from Brute Justice than the next as he picks (the one
+    floor a retune of the walk moves: a stop a yalm longer costs about 1.5 y); everyone else 21 y past the landing's
+    10 y and 5.5 y past the ray's reach; R1 27 degrees outside the ray's edge and within 0.3 y of its side spot; both
+    bosses at rest within 0.1 y past their stops; everyone 1.3 y inside the rim; two helpers at most.
+  - The human suite (on `TeaP2BjccHuman`) seats a human from the first frame who sets off from what a player sees (the
+    start, the punch's bar, Super Jump's bar, the landing) at the strat's beat and 0, 0.25 or 0.5 s later, walking at
+    6 y/s or sprinting walks of 10 y and more at 7.8, on its spots or a yalm off them toward the edge of the rule each
+    spot is for. A tank on a tank's job presses Rampart half a second after the punch's bar shows. It looks before it
+    crosses: no step of its own ends within 2.5 y of where the client draws a walking seat it must keep clear of
+    (0.2 s of that seat's walk behind its sim spot), and it waits instead. It is one record that each part extends
+    (`TeaP2BjccHumanPlay`: the seat, its pace, its reaction and its stance), and it reads its cues off the casts and
+    hits the client is sent. Nobody may die playing the strat in any seat, nor where a tank or R1 plays it another way
+    the rules allow: a main tank 4 y along the wall, against the rim at r 19.6 on 285 or 270, at the north or south
+    wall (r 19.6 on 3 or 177: the off tank's bot comes to it and goes back to the west wall once he has landed), or
+    leaving the line-up only as the punch's bar shows; an off tank that sets off only then; a tank that never presses,
+    on another job or with "Require tank mitigation" or the module off; one of the five that walks west only once he
+    has landed, and H1 never (28.5 y from the landing); R1 that crosses after the punch or as Super Jump's bar shows,
+    baits 2 y short of the wall or 3 y along it, or steps the other way or only 5 y. Each loss is its own test and says
+    who dies of what:
+    - a tank on a tank's job that presses nothing: it alone, of the punch at 12.7;
+    - an off tank 4 y from the main tank's spot toward the middle: the main tank's bot, alone in the punch;
+    - a tank that leaves the wall for (-4, 0) once the punch has landed: it alone, of the ray's first hit;
+    - a main tank that waits on (10, 0) after the punch: it alone, of the landing; R1's bot, both side spots past
+      r 19, steps toward the middle and lives;
+    - a main tank that takes the punch beside the five on (-11.4, 6.2): H1, the one of them in it;
+    - one of the five 1.5 y east of the main tank's spot for the punch: it alone;
+    - M1 that never walks west from a yalm east of its spot: it alone, of the ray's first hit;
+    - H1 that walks into the middle after the ray's second hit: it alone, of the fourth;
+    - R1 that stays where he landed: it alone, of the first hit; R1 that never leaves the line-up: he lands on H1, and
+      everyone but R1 dies, six of the landing and H1 of the ray's first hit on his centre (his target dead, the ray
+      goes the way he faces); R1 that crosses only half-way, to (4, 1): the seven others, of the first hit;
+    - one of the five that baits 3 y from R1's spot, farther from him: R1's bot, of the landing, and the human too, of
+      the first hit, unless it steps aside as R1 would.
+- Change a rule, a roll or a press only with the strat-free tests green: `TeaP2BjccScenarioTests` (each rule, one
+  mistake at a time, on `TeaP2BjccStage`, which puts every seat where the fight asks and whose header has the
+  timeline), `TeaP2BjccTankTests` (each boss's walk and hold, and a human tank's cooldowns and invulnerability under
+  the punch, the landing and the ray), `TeaP2ActionsTests` (each attack alone), `TeaP2BjccStateTests` (the parts,
+  Start from and the State drawing nothing), `TeaP2BjccPlanTests`, `TeaP2BjccSecondRunTests` and
+  `TeaP2BjccHelperBudgetTests`. A change to a shared piece also needs `TeaBossTests`, `TeaLiquidRageTests`,
+  `TeaPartyTests` and P1's (above).
+- The gate's buckets are `tea-p2-jump-human` (the human suite) and `tea-p2-bjcc` (every other `TeaP2` class); the
+  shared pieces' tests run in `rest`. The soak filter is
+  `FullyQualifiedName~ScenarioCatalogTests&Name~Alexander&Name~Brute&Name~Justice`; no `-Phase` for TEA.
+- In-game checks still owed, in this order: the arena (no map effect is applied, so its floor may differ from the
+  fight's), BGM 723 and where in it a start at Super Jump begins; both bosses drawn on the line-up, named,
+  targetable, on the enemy list and each showing its tank as its target; each walking after its tank at 9 y/s,
+  letting it go to 8.9 or 8.5 y and stopping at 7.9 or 7.5; Photon's bar on Cruise Chaser and its two hits, which
+  read Brute Justice's name; the punch's bar, its ring and its hit on both tanks, and a death's line in chat; the leap,
+  a jump or a blink, and that he leaps facing where he lands (a blink would want `Stand` a frame after the cast, an
+  action timeline for the leap or a carry, tried in that order; a snap of a turn before it would want the early turn
+  dropped); the ray's start on Brute Justice and its five cones from the unseen helper, in his direction and a quarter
+  circle; both bosses leaving together at 28.3 without dying; Rampart taking a tank through the punch with the module
+  on, and an invulnerability with it off; the start's chat lines for each seat.
