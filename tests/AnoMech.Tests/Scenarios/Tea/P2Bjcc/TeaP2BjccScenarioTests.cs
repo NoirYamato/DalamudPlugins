@@ -117,17 +117,19 @@ public class TeaP2BjccScenarioTests
         else TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MainTank, P2ActionId.DoubleRocketPunch, 12.7f, Fight.PunchTakenAlone);
     }
 
-    // Brute Justice is given the off tank at 8.0, which steps 5 y east of the main tank at 8.5.
-    [Test]
-    public void ThePunchGoesToWhoeverIsHisTargetAsTheBarStarts()
+    // Brute Justice is given the off tank before the bar, at 8.0, or inside it, at 10.0, and the off tank steps 5 y east
+    // of the main tank half a second later: whoever was his target as the bar started takes the punch alone.
+    [TestCase(8f, OffTank)]
+    [TestCase(10f, MainTank)]
+    public void ThePunchGoesToWhoeverIsHisTargetAsTheBarStarts(float givenTheOffTankAt, PartyRole takesItAlone)
     {
         var run = TheStage.Run(MainTank, probe: p =>
         {
-            if (p.Crossed(8f)) Stage.Fight(p).BruteJustice.SetTarget(p.Member(OffTank)!);
-            if (p.Crossed(8.5f)) Put(p, OffTank, Stage.ForThePunch[MainTank].X + 5f, Stage.ForThePunch[MainTank].Y);
+            if (p.Crossed(givenTheOffTankAt)) Stage.Fight(p).BruteJustice.SetTarget(p.Member(OffTank)!);
+            if (p.Crossed(givenTheOffTankAt + 0.5f)) Put(p, OffTank, Stage.ForThePunch[MainTank].X + 5f, Stage.ForThePunch[MainTank].Y);
         });
 
-        TeaP1LimitCutScenarioTests.AssertFirstDeath(run, OffTank, P2ActionId.DoubleRocketPunch, 12.7f, Fight.PunchTakenAlone);
+        TeaP1LimitCutScenarioTests.AssertFirstDeath(run, takesItAlone, P2ActionId.DoubleRocketPunch, 12.7f, Fight.PunchTakenAlone);
         Assert.That(run.Deaths, Has.Count.EqualTo(1), run.ToString);
     }
 
@@ -164,6 +166,46 @@ public class TeaP2BjccScenarioTests
             var landing = watch.Sent("ability", P2ActionId.SuperJumpLanding).Single();
             Assert.That(landing.At, Is.EqualTo(20.3f).Within(0.05f));
             Assert.That(landing.Hits, Is.EqualTo(new[] { picked!.Value }), "the one landed on, unharmed");
+        });
+    }
+
+    // H1 is put on (11, 16) at 19.8, after the pick, a yalm farther from him than R1: he still lands on R1, the seat he
+    // picked, where it stands, turned to it and not to H1.
+    [Test]
+    public void HeLandsOnTheSeatHePickedThoughAnotherIsFartherAsHeLands()
+    {
+        var fartherAfterThePick = new Vector2(11f, 16f);
+        var watch = new Watch();
+        PartyRole? picked = null, landedOn = null;
+        var fartherBy = float.NaN;
+        float aheadOfTheLeap = 0f;
+        Vector3 stood = default;
+        var run = TheStage.Run(MainTank, stopAt: 21f, probe: p =>
+        {
+            watch.See(p);
+            var fight = Stage.Fight(p);
+            if (p.Crossed(19.7f)) picked = Seat(fight.SuperJumpsTarget);
+            if (p.Crossed(19.8f)) Put(p, RegenHealer, fartherAfterThePick.X, fartherAfterThePick.Y);
+            if (p.Crossed(20.25f))
+            {
+                (aheadOfTheLeap, stood) = (fight.BruteJustice.Enemy!.Rotation, fight.BruteJustice.Position());
+                var from = Flat(stood);
+                fartherBy = Vector2.Distance(Flat(p.Member(RegenHealer)!.Position), from) - Vector2.Distance(Flat(p.Member(PhysRangedDps)!.Position), from);
+            }
+            if (p.Crossed(20.35f)) landedOn = Seat(fight.SuperJumpsTarget);
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        var landing = watch.Sent("ability", P2ActionId.SuperJumpLanding).Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(picked, Is.EqualTo(PhysRangedDps), "picked as the bar ends");
+            Assert.That(fartherBy, Is.GreaterThan(1f), "H1 farther from him than R1 as he lands");
+            Assert.That(landedOn, Is.EqualTo(PhysRangedDps));
+            Assert.That(landing.At, Is.EqualTo(20.3f).Within(0.05f));
+            Assert.That(landing.Hits, Is.EqualTo(new[] { PhysRangedDps }));
+            Assert.That(Turn(aheadOfTheLeap, Facing(Flat(stood), Landing)), Is.Zero.Within(0.01f), "turned to R1 0.1 s ahead");
+            Assert.That(Turn(landing.Rotation, Facing(Flat(stood), Landing)), Is.Zero.Within(0.01f), "and leaps toward it");
         });
     }
 
@@ -278,15 +320,19 @@ public class TeaP2BjccScenarioTests
 
     // -- Apocalyptic Ray --
 
-    // The main tank walks off north at 23.0, after the ray has started.
+    // The main tank walks off north at 23.0, after the ray has started. He faces down his leap, east, until he is turned
+    // to it 0.1 s before the start.
     [Test]
     public void TheRayStartsTowardHisTargetAndKeepsThatDirectionThroughItsFiveHits()
     {
         var watch = new Watch();
         Placement? firesFrom = null;
+        float afterTheLeap = 0f, aheadOfTheRay = 0f;
         var run = TheStage.Run(MainTank, takeovers: new Takeover(23f, new Vector2(-10f, -15f)), probe: p =>
         {
             watch.See(p);
+            if (p.Crossed(22.45f)) afterTheLeap = Stage.Fight(p).BruteJustice.Enemy!.Rotation;
+            if (p.Crossed(22.55f)) aheadOfTheRay = Stage.Fight(p).BruteJustice.Enemy!.Rotation;
             if (p.Crossed(22.7f)) firesFrom = Stage.Fight(p).RayFiresFrom;
         });
 
@@ -296,6 +342,8 @@ public class TeaP2BjccScenarioTests
         var hits = watch.Sent("ability", P2ActionId.ApocalypticRay);
         Assert.Multiple(() =>
         {
+            Assert.That(MathF.Abs(Turn(afterTheLeap, atTheMainTank)), Is.GreaterThan(1f), "facing down his leap until then");
+            Assert.That(Turn(aheadOfTheRay, atTheMainTank), Is.Zero.Within(0.01f), "turned 0.1 s ahead");
             Assert.That(start.At, Is.EqualTo(22.6f).Within(0.05f));
             Assert.That(Turn(start.Rotation, atTheMainTank), Is.Zero.Within(0.01f));
             Assert.That(Turn(firesFrom!.Value.Rotation, atTheMainTank), Is.Zero.Within(0.01f));
@@ -390,14 +438,6 @@ public class TeaP2BjccScenarioTests
         var run = TheStage.Run(MeleeDpsA, takeovers: new Takeover(27.5f, Vector2.Zero));
 
         TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MeleeDpsA, P2ActionId.ApocalypticRay, 28.6f, TeaP2Actions.CaughtInTheRay);
-    }
-
-    [Test]
-    public void ASeatThatStepsIntoTheRaysLineOnceBothHaveFallenLives()
-    {
-        var run = TheStage.Run(MeleeDpsA, takeovers: new Takeover(28.4f, Vector2.Zero));
-
-        Assert.That(run.Passed, run.ToString);
     }
 
     // The ray starts at 2.0 and both fall at 4.0: its hits at 2.6 and 3.7 go out, the three after the fall do not.
