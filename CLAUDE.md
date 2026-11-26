@@ -1497,9 +1497,8 @@ phase's fight from J Kick to both bosses' fall, in four parts on the fight's clo
 come before or between). Only Super Jump is built; Chakrams, Missile Command and Verdict come next, in that order, and
 P2 is released once all four are. Ids and tunables are in `TeaP2Constants.cs`, the attacks in `TeaP2Actions.cs`, and
 `TeaP2BruteJusticeAndCruiseChaser` (`TeaP2Mechanics.cs`) plays both bosses and every attack, as `TeaP1LivingLiquid`
-does in P1. Nothing of P2 was measured: every time, distance and rule the Action sheet doesn't give is UNVERIFIED
-there, to be tuned in that one place. One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or
-multiplayer.
+does in P1. Every time, distance and rule of the part that the Action sheet doesn't give is UNVERIFIED there, to be
+tuned in that one place. One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
 - What TEA's phases share, in `Scenarios/Tea/`. P1 plays through it as it played before it was shared, which the seed
   pins of `TeaP1LivingLiquidHandoverTests` hold.
   - `TeaBoss`: a boss on the one target it was last given, facing it (no enmity is played). It stands still while the
