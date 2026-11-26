@@ -242,6 +242,22 @@ public class TeaP2BjccTankTests
         Assert.That(run.Passed, run.ToString);
     }
 
+    // The human, stacked with the other tank's bot, presses its job's invulnerability at 10.0 and nothing else, with
+    // "Require tank mitigation" and "Resolve your own actions" on: it still counts as one of the punch's two, so the bot
+    // shares the punch with it and lives.
+    [Test]
+    public void AHumanTankUnderItsInvulnerabilityStillSharesThePunch([Values(MainTank, OffTank)] PartyRole seat, [ValueSource(nameof(TankJobs))] JobId job)
+    {
+        var invulnerable = false;
+        var run = ThroughThePunch(HumanTankThroughThePunch, seat, job, Invulnerability(job), pressedAt: 10f, probe: p =>
+        {
+            if (p.Crossed(12.6f)) invulnerable = TeaParty.Invulnerable(p.Member(seat)!);
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(invulnerable, Is.True, "under its invulnerability as the bar ends");
+    }
+
     // The human main tank presses Holmgang at 19.0 and steps in 12 y west of the landing at 19.8, after the pick: past the
     // landing's 10 y, and the ray goes through it, aimed at it, all five times.
     [Test]
@@ -300,6 +316,15 @@ public class TeaP2BjccTankTests
     // The human's own press, as its client reports it.
     private static void Press(ScenarioProbe p, uint actionId)
         => p.Fake.UserActions.Act(new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, actionId, (ulong)p.World.Party.Player!.GameObjectId));
+
+    private static uint Invulnerability(JobId job) => job switch
+    {
+        JobId.Warrior => TopP6HumanMitigation.Holmgang,
+        JobId.DarkKnight => TopP6HumanMitigation.LivingDead,
+        JobId.Paladin => TopP6HumanMitigation.HallowedGround,
+        JobId.Gunbreaker => TopP6HumanMitigation.Superbolide,
+        _ => throw new ArgumentOutOfRangeException(nameof(job), job, "not a tank job"),
+    };
 
     // Brute Justice spawned seen on the centre and Cruise Chaser 10 y east of him, both facing south, with the main
     // tank 7 y north of Brute Justice, the off tank 7 y north of Cruise Chaser and everyone else far north; the piece
