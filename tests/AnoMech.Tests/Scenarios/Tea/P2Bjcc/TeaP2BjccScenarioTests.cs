@@ -2,10 +2,12 @@ using System.Globalization;
 using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Tea;
 using AnoMech.Scenarios.Tea.P2Bjcc;
+using FFXIVClientStructs.FFXIV.Client.Game;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Tea.TeaP2Constants;
 using Fight = AnoMech.Scenarios.Tea.TeaP2BruteJusticeAndCruiseChaser;
@@ -236,6 +238,26 @@ public class TeaP2BjccScenarioTests
             Assert.That(run.Deaths, Has.Count.EqualTo(1), "the one landed on is unharmed");
         }
         else Assert.That(run.Passed, run.ToString);
+    }
+
+    // H2, a human, presses Arm's Length at 18.3 and steps in 8 y west of R1 at 19.8, after the pick: its anti-knockback is
+    // up as he lands, but the landing stands in for the fight's throw by a distance nobody gives, and kills it all the
+    // same.
+    [Test]
+    public void AnAntiKnockbackDoesNotTakeAHumanThroughTheLanding()
+    {
+        var antiKnockbackUp = false;
+        var run = new Stage { HumanUntil = 60f }.Run(ShieldHealer, takeovers: new Takeover(19.8f, Landing - new Vector2(8f, 0f)), probe: p =>
+        {
+            if (p.Crossed(18.3f))
+                p.Fake.UserActions.Act(new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, TeaP1Constants.P1PlayerActionId.ArmsLength,
+                    (ulong)p.World.Party.Player!.GameObjectId));
+            if (p.Crossed(20.2f)) antiKnockbackUp = Stage.Scenario(p).Presses!.AntiKnockbackUp(p.Member(ShieldHealer)!);
+        });
+
+        Assert.That(antiKnockbackUp, Is.True, "Arm's Length up as he lands");
+        TeaP1LimitCutScenarioTests.AssertFirstDeath(run, ShieldHealer, P2ActionId.SuperJumpLanding, 20.3f, Fight.StoodWhereHeLanded);
+        Assert.That(run.Deaths, Has.Count.EqualTo(1), run.ToString);
     }
 
     // R1 walks past the rim at 19.8, after the pick. H1 is the farthest of the living as he lands, and everyone else

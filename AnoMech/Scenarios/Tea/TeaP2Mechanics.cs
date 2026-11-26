@@ -162,12 +162,12 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
 
     public Vector3? BruteJusticeLandedOn { get; private set; }
 
-    // From its bar on he keeps his spot and facing whatever his tank does, until the kill. As the bar ends he picks the
+    // From its bar on he keeps his spot and facing whatever his tank does, until both fall. As the bar ends he picks the
     // player farthest from him, and P2Duration.SuperJumpLandsAfterItsBar after it goes out he lands where that player
     // stands then, or where the farthest living one does: everyone else within the sheet's 10 y of it dies, a tank under
-    // its invulnerability too. The death stands in for the fight's throw, by a distance nobody gives, and an
-    // invulnerability stops no throw. UNVERIFIED: when the pick is read, that he lands where the player stands as he
-    // lands, and that the others near it die.
+    // its invulnerability too. The death stands in for the fight's throw, by a distance nobody gives: an invulnerability
+    // stops no throw, and an anti-knockback, which does stop it, saves nobody here either. UNVERIFIED: when the pick is
+    // read, that he lands where the player stands as he lands, and that the others near it die.
     public void SuperJump(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(castAt, () =>
         {
