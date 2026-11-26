@@ -25,7 +25,7 @@ public partial class TeaP2BjccLpduAi : IScenarioAi<TeaP2BjccState>
 
     private const float ThePhysicalRangedStepsAlongTheRimBy = 6.6f;
     private const float ThePhysicalRangedStepsOffTheRaysLineByDegrees = 75f;
-    private const float ThePhysicalRangedStepsTheOtherWayPast = 19.0f;
+    private const float ThePhysicalRangedStepsNoFurtherOutThan = 19.0f;
 
     private static readonly Vector3 BruteJusticeWhereTheLineUpLeftHim = new(-5.1f, 0f, -4.3f);
     private static readonly Vector3 CruiseChaserWhereTheLineUpLeftHim = new(-8.1f, 0f, -0.4f);
@@ -113,8 +113,11 @@ public partial class TeaP2BjccLpduAi : IScenarioAi<TeaP2BjccState>
         var towardTheRay = TheRaysBearingFrom(landed);
         var clockwise = Off(landed, ThePhysicalRangedStepsAlongTheRimBy, towardTheRay + ThePhysicalRangedStepsOffTheRaysLineByDegrees);
         var counterClockwise = Off(landed, ThePhysicalRangedStepsAlongTheRimBy, towardTheRay - ThePhysicalRangedStepsOffTheRaysLineByDegrees);
-        return Spots((PhysRangedDps, clockwise.Length() <= ThePhysicalRangedStepsTheOtherWayPast ? clockwise : counterClockwise));
+        var towardTheMiddle = Off(landed, ThePhysicalRangedStepsAlongTheRimBy, BearingFrom(landed, Vector2.Zero));
+        return Spots((PhysRangedDps, WellInsideTheRim(clockwise) ? clockwise : WellInsideTheRim(counterClockwise) ? counterClockwise : towardTheMiddle));
     }
+
+    private static bool WellInsideTheRim(Vector2 spot) => spot.Length() <= ThePhysicalRangedStepsNoFurtherOutThan;
 
     private float TheRaysBearingFrom(Vector2 landed)
         => fight.BruteJustice.Target is { } target && target.IsAlive()

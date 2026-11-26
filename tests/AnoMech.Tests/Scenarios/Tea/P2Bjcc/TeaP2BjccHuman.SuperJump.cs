@@ -60,8 +60,8 @@ internal sealed partial record TeaP2BjccHumanPlay
 // Jump's bar, Brute Justice land, the ray's hits, and where everyone and both bosses stand. Half a second after the
 // start the tanks walk to the west wall, the five to their spots south of the bosses, R1 to the east wall; half a second
 // after Super Jump's bar shows the five walk west; a tenth after he lands on it R1 steps along the rim, 6.6 y from him,
-// 75 degrees clockwise of the line from him to his target, or the other way when that spot lies past r 19. A tank on a
-// tank's job presses Rampart half a second after the punch's bar shows.
+// 75 degrees clockwise of the line from him to his target, or the other way when that spot lies past r 19, or toward the
+// middle when that one does too. A tank on a tank's job presses Rampart half a second after the punch's bar shows.
 //
 // A yalm toward a rule's edge: the main tank toward Brute Justice and the off tank away from the main tank, for the
 // punch; the five toward the main tank's spot for the punch, and toward the east wall once west; R1 toward Brute
@@ -70,7 +70,7 @@ internal sealed partial class TeaP2BjccHuman
 {
     private const string PunchBar = "punch bar", PunchLands = "punch lands", JumpBar = "jump bar", Landing = "landing", RayHit = "ray hit";
     private const float PressesAfterTheBarHasEnded = 0.4f;
-    private const float StepsAlongTheRimBy = 6.6f, StepsShortBy = 5f, StepsOffTheRaysLineBy = 75f, StepsTheOtherWayPast = 19f;
+    private const float StepsAlongTheRimBy = 6.6f, StepsShortBy = 5f, StepsOffTheRaysLineBy = 75f, StepsNoFurtherOutThan = 19f;
     private const float LandedOnItWithin = 1f;
 
     private bool pressedForThePunch;
@@ -134,7 +134,7 @@ internal sealed partial class TeaP2BjccHuman
         if (play.WalksIntoTheRayAfterItsSecondHit) yield return new($"{RayHit} 2", 0f, _ => Vector2.Zero);
     }
 
-    // Once he has landed on it.
+    // Once he has landed on it: the strat's rule, unless it steps the other way round whatever the rim.
     private Vector2? Aside(ScenarioProbe p)
     {
         if (HeLandedOnIt != true || play.Steps == TeaP2HumanSteps.Stays) return null;
@@ -143,7 +143,9 @@ internal sealed partial class TeaP2BjccHuman
         var by = play.Steps == TeaP2HumanSteps.FiveYalms ? StepsShortBy : StepsAlongTheRimBy;
         var clockwise = TeaP2BjccLpduAiTests.Off(landed, by, towardTheRay + StepsOffTheRaysLineBy);
         var counterClockwise = TeaP2BjccLpduAiTests.Off(landed, by, towardTheRay - StepsOffTheRaysLineBy);
-        return play.Steps != TeaP2HumanSteps.CounterClockwise && clockwise.Length() <= StepsTheOtherWayPast ? clockwise : counterClockwise;
+        if (play.Steps == TeaP2HumanSteps.CounterClockwise) return counterClockwise;
+        var towardTheMiddle = TeaP2BjccLpduAiTests.Off(landed, by, TeaP2BjccLpduAiTests.Bearing(landed, Vector2.Zero));
+        return clockwise.Length() <= StepsNoFurtherOutThan ? clockwise : counterClockwise.Length() <= StepsNoFurtherOutThan ? counterClockwise : towardTheMiddle;
     }
 
     // A point the ray's line runs through from where he landed: his target, or with none alive the way he faces.

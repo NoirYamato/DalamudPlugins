@@ -6,7 +6,9 @@ using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Tea.P2Bjcc;
 using static AnoMech.Core.Game.Party.PartyRole;
+using static AnoMech.Scenarios.Tea.TeaP2Constants;
 using static AnoMech.Tests.TeaP2BjccScenarioTests;
+using Fight = AnoMech.Scenarios.Tea.TeaP2BruteJusticeAndCruiseChaser;
 using Stage = AnoMech.Tests.TeaP2BjccStage;
 
 namespace AnoMech.Tests;
@@ -16,9 +18,10 @@ namespace AnoMech.Tests;
 // opens on the Gavel line-up with both bosses where it left them. At 0.5 both tanks walk to their stack at the west
 // wall, the five south of the bosses and R1 alone to the east wall; at 16.5, as Super Jump's bar shows, the five walk
 // west beyond the ray's reach; at 20.4 R1, once he has landed on it, steps 6.6 y from him, 75 degrees clockwise of the
-// bearing from him to his target, or counter-clockwise when that spot lies past r 19. Where the strat differs from the
-// stage: from 9.25 to 12.5 the off tank looks every 0.25 s for a main tank that stands more than 0.5 y from where the
-// stack was last taken, and sprints to 0.65 y inside it, toward the middle; with bots alone it never has to.
+// ray's line, or counter-clockwise when that spot lies past r 19, or toward the middle when both do. Where the strat
+// differs from the stage: from 9.25 to 12.5 the off tank looks every 0.25 s for a main tank that stands more than 0.5 y
+// from where the stack was last taken, and sprints to 0.65 y inside it, toward the middle; with bots alone it never has
+// to.
 public class TeaP2BjccLpduAiTests
 {
     internal const int LpduStrat = 0;
@@ -44,14 +47,21 @@ public class TeaP2BjccLpduAiTests
 
     internal static string F(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
-    // The strat's rule for R1's step, written out: 6.6 y from where he landed, 75 degrees clockwise of the bearing from
-    // there to his target, or counter-clockwise when that spot lies past r 19.
-    internal static (Vector2 Spot, bool Clockwise) SideSpot(Vector2 landed, Vector2 hisTarget)
+    internal enum R1Steps { Clockwise, CounterClockwise, TowardTheMiddle }
+
+    // The strat's rule for R1's step, written out: 6.6 y from where he landed, 75 degrees clockwise of the ray's line, or
+    // counter-clockwise when that spot lies past r 19, or toward the middle when both do. The ray's line runs to his
+    // target, or with none alive the way he faces.
+    internal static (Vector2 Spot, R1Steps Way) SideSpot(Vector2 landed, float theRaysBearing)
     {
-        var towardHisTarget = Bearing(landed, hisTarget);
-        var clockwise = Off(landed, 6.6f, towardHisTarget + 75f);
-        return clockwise.Length() <= 19f ? (clockwise, true) : (Off(landed, 6.6f, towardHisTarget - 75f), false);
+        var clockwise = Off(landed, 6.6f, theRaysBearing + 75f);
+        if (clockwise.Length() <= 19f) return (clockwise, R1Steps.Clockwise);
+        var counterClockwise = Off(landed, 6.6f, theRaysBearing - 75f);
+        return counterClockwise.Length() <= 19f ? (counterClockwise, R1Steps.CounterClockwise) : (Off(landed, 6.6f, Bearing(landed, Vector2.Zero)), R1Steps.TowardTheMiddle);
     }
+
+    // The bearing a rotation in Placement's convention faces.
+    internal static float BearingOf(float rotation) => Bearing(Vector2.Zero, new Vector2(MathF.Sin(rotation), MathF.Cos(rotation)));
 
     internal static float Bearing(Vector2 from, Vector2 to) => MathF.Atan2(to.X - from.X, from.Y - to.Y) * 180f / MathF.PI;
 
@@ -130,9 +140,9 @@ public class TeaP2BjccLpduAiTests
                 }
             }
             if (!p.Crossed(22.0f)) return;
-            var fight = Stage.Fight(p);
-            var (side, clockwise) = SideSpot(Flat(fight.BruteJusticeLandedOn!.Value), Flat(p.Member(MainTank)!.Position));
-            if (!clockwise) problems.Add($"R1's step went counter-clockwise from {fight.BruteJusticeLandedOn}");
+            var landed = Flat(Stage.Fight(p).BruteJusticeLandedOn!.Value);
+            var (side, way) = SideSpot(landed, Bearing(landed, Flat(p.Member(MainTank)!.Position)));
+            if (way != R1Steps.Clockwise) problems.Add($"R1's step went {way} from {landed}");
             Expect(PhysRangedDps, side, "22.0, beside where he landed");
         });
 
@@ -253,11 +263,38 @@ public class TeaP2BjccLpduAiTests
         });
 
         Assert.That(run.Passed, run.ToString);
-        var (side, sideIsClockwise) = SideSpot(landed, mainTank);
+        var (side, way) = SideSpot(landed, Bearing(landed, mainTank));
         Assert.Multiple(() =>
         {
-            Assert.That(sideIsClockwise, Is.EqualTo(clockwise), "the rule");
+            Assert.That(way, Is.EqualTo(clockwise ? R1Steps.Clockwise : R1Steps.CounterClockwise), "the rule");
             Assert.That(Degrees(Bearing(landed, stands), Bearing(landed, mainTank)), Is.EqualTo(clockwise ? 75f : -75f).Within(3f), "off the ray's line");
+            Assert.That(Vector2.Distance(stands, side), Is.LessThan(BaitTolerance), $"R1 on {stands}, its spot {side}");
+        });
+    }
+
+    // A human main tank waits on (10, 0) from 16.1, Brute Justice held near the west wall since Super Jump's bar: he lands
+    // on R1, the farthest, 8 y from it, and the landing kills it. His target dead, the ray goes the way he faces, down his
+    // leap and east of the landing, and both side spots lie past r 19, at r 19.8 and r 21.5: R1 steps 6.6 y toward the
+    // middle instead, 171 degrees off the ray's line, and lives.
+    [Test]
+    public void ThePhysicalRangedStepsTowardTheMiddleWhenBothSideSpotsLiePastTheRim()
+    {
+        Vector2 landed = default, stands = default;
+        var faces = 0f;
+        var run = Play(MainTank, Random.Shared.Next(), stopAt: 25f, takeovers: new Takeover(16.1f, new Vector2(10f, 0f)), probe: p =>
+        {
+            if (!p.Crossed(22.0f)) return;
+            var fight = Stage.Fight(p);
+            (landed, faces) = (Flat(fight.BruteJusticeLandedOn!.Value), BearingOf(fight.BruteJustice.Enemy!.Rotation));
+            stands = Flat(p.Member(PhysRangedDps)!.Position);
+        });
+
+        TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MainTank, P2ActionId.SuperJumpLanding, 20.3f, Fight.StoodWhereHeLanded);
+        var (side, way) = SideSpot(landed, faces);
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Deaths.Select(death => death.Role), Is.EqualTo(new[] { MainTank }), run.ToString);
+            Assert.That(way, Is.EqualTo(R1Steps.TowardTheMiddle), "the rule");
             Assert.That(Vector2.Distance(stands, side), Is.LessThan(BaitTolerance), $"R1 on {stands}, its spot {side}");
         });
     }

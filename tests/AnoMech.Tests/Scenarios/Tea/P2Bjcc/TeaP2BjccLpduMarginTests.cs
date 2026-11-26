@@ -194,8 +194,9 @@ public class TeaP2BjccLpduMarginTests
         private void Step(ScenarioProbe p, TeaP2BruteJusticeAndCruiseChaser fight)
         {
             if (fight.BruteJusticeLandedOn is not { } landedOn || p.Member(PhysRangedDps) is not { } r1 || p.Member(MainTank) is not { } mainTank) return;
-            var (side, clockwise) = SideSpot(Flat(landedOn), Flat(mainTank.Position));
-            if (!clockwise) margins.Problems.Add($"{R1OffItsSideSpot}: its clockwise spot lies past r 19 ({where})");
+            var landed = Flat(landedOn);
+            var (side, way) = SideSpot(landed, Bearing(landed, Flat(mainTank.Position)));
+            if (way != R1Steps.Clockwise) margins.Problems.Add($"{R1OffItsSideSpot}: its clockwise spot lies past r 19 ({where})");
             if (r1.MoveDestination is not null) margins.Problems.Add($"{R1OffItsSideSpot}: R1 still walking ({where})");
             margins.Measured(R1OffItsSideSpot, Vector2.Distance(Flat(r1.Position), side), where);
         }

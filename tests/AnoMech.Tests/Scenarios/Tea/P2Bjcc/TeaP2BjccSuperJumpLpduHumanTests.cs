@@ -204,6 +204,33 @@ public class TeaP2BjccSuperJumpLpduHumanTests
         Assert.That(problems, Is.Empty, () => string.Join(Environment.NewLine, problems.Take(12)));
     }
 
+    // Once the punch has landed it walks east to (10, 0) and waits there. Brute Justice, held near the west wall from
+    // Super Jump's bar, lands on R1, the farthest, 8 y from it: the landing kills it alone. His target dead, the ray goes
+    // the way he faces, down his leap, and both of R1's side spots lie past r 19: R1's bot steps toward the middle,
+    // out of the ray, and lives.
+    [Test]
+    public void AHumanMainTankThatWaitsNearTheLandingDiesOfItAloneAndR1StepsTowardTheMiddle()
+    {
+        var problems = new List<string>();
+        foreach (var seed in Seeds)
+        {
+            var aside = float.NaN;
+            var (run, _) = Human.Play(new TeaP2BjccHumanPlay(MainTank, TeaP2HumanPace.Walking, 0f) { LeavesTheWallAfterThePunchFor = new Vector2(10f, 0f) }, seed,
+                mayLose: true, probe: p =>
+                {
+                    if (!p.Crossed(22.0f)) return;
+                    var fight = Stage.Fight(p);
+                    var landed = Flat(fight.BruteJusticeLandedOn!.Value);
+                    var (side, way) = SideSpot(landed, BearingOf(fight.BruteJustice.Enemy!.Rotation));
+                    aside = way == R1Steps.TowardTheMiddle ? Vector2.Distance(Flat(p.Member(PhysRangedDps)!.Position), side) : float.PositiveInfinity;
+                });
+            if (!(aside < 0.3f)) problems.Add($"seed {seed}: R1 stood {aside} y from its spot toward the middle");
+            problems.AddRange(Lost(run, (MainTank, Fight.StoodWhereHeLanded, LandsAt)).Select(problem => $"seed {seed}: {problem}"));
+        }
+
+        Assert.That(problems, Is.Empty, () => string.Join(Environment.NewLine, problems.Take(12)));
+    }
+
     // It takes Brute Justice beside the five instead of to the west wall, on (-11.4, 6.2), 1.8 y from H1's spot and
     // 4.1 y and more from the others': the off tank's bot comes to it, both tanks take the punch, and so does H1, the one
     // of the five within its 3 y.
