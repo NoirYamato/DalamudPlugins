@@ -242,17 +242,37 @@ public class TeaP2BjccTankTests
         Assert.That(run.Passed, run.ToString);
     }
 
-    // The human main tank presses Holmgang at 19.0 and steps in 8 y west of the landing at 19.8, after the pick: it is
-    // in the landing, and the ray goes through it, aimed at it, all five times.
+    // The human main tank presses Holmgang at 19.0 and steps in 12 y west of the landing at 19.8, after the pick: past the
+    // landing's 10 y, and the ray goes through it, aimed at it, all five times.
     [Test]
-    public void AHumanTanksInvulnerabilityTakesItThroughTheLandingAndTheRay()
+    public void AHumanTanksInvulnerabilityTakesItThroughTheRay()
     {
-        var run = new Stage { HumanUntil = 60f }.Run(MainTank, takeovers: new Takeover(19.8f, new Vector2(10f, 0f)), probe: p =>
+        var watch = new Scenario.Watch();
+        var run = new Stage { HumanUntil = 60f }.Run(MainTank, takeovers: new Takeover(19.8f, new Vector2(6f, 0f)), probe: p =>
         {
+            watch.See(p);
             if (p.Crossed(19f)) Press(p, TopP6HumanMitigation.Holmgang);
         });
 
         Assert.That(run.Passed, run.ToString);
+        Assert.That(watch.Sent("ability", P2ActionId.ApocalypticRay).Select(hit => hit.Hits.Contains(MainTank)), Is.EqualTo(Enumerable.Repeat(true, 5)), "in all five hits");
+    }
+
+    // The same, 8 y west of the landing: Holmgang is up as he lands, but the landing stands in for the fight's throw,
+    // which an invulnerability does not stop.
+    [Test]
+    public void AHumanTanksInvulnerabilityDoesNotTakeItThroughTheLanding()
+    {
+        var invulnerable = false;
+        var run = new Stage { HumanUntil = 60f }.Run(MainTank, takeovers: new Takeover(19.8f, new Vector2(10f, 0f)), probe: p =>
+        {
+            if (p.Crossed(19f)) Press(p, TopP6HumanMitigation.Holmgang);
+            if (p.Crossed(20.2f)) invulnerable = TeaParty.Invulnerable(p.Member(MainTank)!);
+        });
+
+        Assert.That(invulnerable, Is.True, "under Holmgang as he lands");
+        TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MainTank, P2ActionId.SuperJumpLanding, 20.3f, Fight.StoodWhereHeLanded);
+        Assert.That(run.Deaths, Has.Count.EqualTo(1), run.ToString);
     }
 
     [Test]

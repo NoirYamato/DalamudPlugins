@@ -33,7 +33,7 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
     internal const string PunchWithoutMitigation =
         "Took Double Rocket Punch without enough mitigation: each tank's share needs a tank's cooldown";
     internal const string StoodWhereHeLanded =
-        "Stood within 10 y of where Brute Justice landed: Super Jump lands on the player farthest from him and hits everyone else near it";
+        "Stood within 10 y of where Brute Justice landed: Super Jump lands on the player farthest from him and throws everyone else near it";
 
     private readonly SimWorld world;
     private readonly TeaP1Presses presses;
@@ -164,9 +164,10 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
 
     // From its bar on he keeps his spot and facing whatever his tank does, until the kill. As the bar ends he picks the
     // player farthest from him, and P2Duration.SuperJumpLandsAfterItsBar after it goes out he lands where that player
-    // stands then, or where the farthest living one does: everyone else within the sheet's 10 y of it dies, short of a
-    // tank's invulnerability. UNVERIFIED: when the pick is read, that he lands where the player stands as he lands, and
-    // that the others near it die; the fight throws them.
+    // stands then, or where the farthest living one does: everyone else within the sheet's 10 y of it dies, a tank under
+    // its invulnerability too. The death stands in for the fight's throw, by a distance nobody gives, and an
+    // invulnerability stops no throw. UNVERIFIED: when the pick is read, that he lands where the player stands as he
+    // lands, and that the others near it die.
     public void SuperJump(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(castAt, () =>
         {
@@ -199,7 +200,7 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
         var reach = SheetRange(P2ActionId.SuperJumpLanding);
         var verdicts = new Verdicts();
         foreach (var member in world.Party.ActiveMembers().Where(member => !ReferenceEquals(member, target)).ToList())
-            if (TeaParty.Apart(member.Position, spot) <= reach && !TeaParty.Invulnerable(member))
+            if (TeaParty.Apart(member.Position, spot) <= reach)
                 verdicts.Kill(member, P2ActionId.SuperJumpLanding, StoodWhereHeLanded);
         verdicts.Deal();
         BruteJustice.Stand(new Placement(spot, bruteJustice.Rotation));
