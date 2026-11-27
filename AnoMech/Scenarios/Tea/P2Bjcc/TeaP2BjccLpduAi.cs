@@ -59,7 +59,10 @@ public partial class TeaP2BjccLpduAi : IScenarioAi<TeaP2BjccState>
         ai = new AiManager(world);
         theStackWasLastTakenOn = TheMainTanksSpotAtTheWestWall;
         theOffTankFollowedTheMainTankAway = theOffTankHasSeenHimLand = thePhysicalRangedHasStepped = false;
+        ForgetTheChakramsPart();
         var parts = state.Parts;
+        if (parts.First == Chakrams) StartInTheMiddleAsLimitCutLeftThem();
+        if (parts.Plays(Chakrams)) ChakramsIntoTheFirstWater(parts.Start(Chakrams));
         if (parts.First == SuperJump) StartOnTheGavelLineUpWithBothBossesWhereItLeftThem();
         if (parts.Plays(SuperJump)) SuperJumpIntoTheKill(parts.Start(SuperJump));
     }

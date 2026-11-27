@@ -67,6 +67,9 @@ public sealed class TeaLiquidRage
 
     public SimEnemy? Enemy { get; }
 
+    // How far from its centre the bots walk round it.
+    public float BotsWalkRound => obstacle.Radius;
+
     // The tornado and its water fade, the water kills nobody from then on, and bots no longer walk round it.
     public void Leave()
     {
