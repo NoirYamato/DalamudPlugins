@@ -41,7 +41,7 @@ public class TeaP2BjccChakramsLpduHumanTests
 
     private const float LaneHalfWidth = 3f, BlastRadius = 10f, ConeReach = 10f, ConeHalfAngle = 45f, StackRadius = 8f, TornadoReach = 7.6f;
     private const float LanesDecidedAt = 31.9f, LanesKillAt = 33.05f, BlastsDecidedAt = 36.2f, BlastsKillAt = 37.2f, ConeDecidedAt = 48.3f, ConeKillsAt = 49.3f;
-    private const float StacksGoOffAt = 53.2f, FirstNisiRunOutAt = 54f, ThePartEndsAt = 55.5f;
+    private const float PhotonsHitsAt = 38.76f, StacksGoOffAt = 53.2f, FirstNisiRunOutAt = 54f, ThePartEndsAt = 55.5f;
 
     private static string Secs(float seconds) => seconds.ToString("0.##", CultureInfo.InvariantCulture);
 
@@ -279,6 +279,32 @@ public class TeaP2BjccChakramsLpduHumanTests
             o.FirstLightning = MeleeDpsA;
         });
 
+    // R1 or R2 leaves the water for 1.5 y short of the other healer's exit instead of along its own bearing, and stands
+    // there, beside the healer's bot as it gets there: nobody dies, and the run ends with the part, nothing of the
+    // planner's left to keep it going.
+    [Test]
+    public void AWaterMemberThatStopsBesideTheOtherHealersExitLetsTheRunEnd([Values(PhysRangedDps, CasterDps)] PartyRole seat)
+        => NobodyDies(new TeaP2BjccHumanPlay(seat, TeaP2HumanPace.Walking, 0f) { LeavesTheWater = TeaP2HumanLeavesTheWater.BesideTheOtherHealersExit }, pin: o =>
+        {
+            o.FirstWater = ShieldHealer;
+            o.FirstLightning = MeleeDpsA;
+        });
+
+    // A human melee that stands where its line names its spot, by compass point at the edge of Brute Justice's target
+    // circle where he will rest, in place of the strat's spot 5.3 y out on his 135, 225, 150 or 90.
+    [Test]
+    public void AHumanMeleeThatStandsWhereItsLineNamesItsSpotIsNeverCaught([Values(MeleeDpsA, MeleeDpsB)] PartyRole seat)
+        => NobodyDies(new TeaP2BjccHumanPlay(seat, TeaP2HumanPace.Walking, 0f) { StandsWhereItsLineNamesIt = true }, pin: o => o.CompressedDebuff[seat] = false);
+
+    // A human M1 due east of Brute Justice, half a yalm outside his target circle, after north-south or south-east /
+    // north-west chakrams, where he rests just east of the main tank's walk north and M2's bot stands due east of him too,
+    // the lightning on a ranged: M2's bot keeps clear of it, and goes back for the stacks only as near as a human standing
+    // still is owed.
+    [Test]
+    public void AHumanM1DueEastOfBruteJusticeHasM2sBotKeepClearOfIt([Values(PhysRangedDps, CasterDps)] PartyRole lightning)
+        => NobodyDies(new TeaP2BjccHumanPlay(MeleeDpsA, TeaP2HumanPace.Walking, 0f) { StandsOnBruteJusticesBearing = 90f }, pin: o => o.FirstLightning = lightning,
+            axes: [TeaP2ChakramAxis.NorthSouth, TeaP2ChakramAxis.SoutheastNorthwest]);
+
     // It passes at 49.0, a second after its partner gave up waiting and went for its spot, coming at where the partner
     // stands, or is walking to, from the side away from the lightning, and walks straight back off to its own spot. M1 is
     // out of the lightning's 8 y a second before it goes off; a second later it would still be in it. A ranged's water
@@ -292,6 +318,7 @@ public class TeaP2BjccChakramsLpduHumanTests
         });
 
     // -- A mistake whose cost the fight plays later costs nobody here --
+    // Nor is anything said of it in chat, from the mistake to the part's end.
 
     // It never walks onto its partner and goes to its spot for the split as every pair goes at the latest: its pair's
     // colour is held by its first holder alone, and by nobody from 54.0. Gavel is where that costs.
@@ -303,9 +330,11 @@ public class TeaP2BjccChakramsLpduHumanTests
         {
             var (aloneBefore, heldAfter) = ((PartyRole?[])[], (PartyRole?[])[]);
             TeaP2NisiColour? colour = null;
+            var said = new SaidFrom(PhotonsHitsAt);
             var (run, human) = Play(new TeaP2BjccHumanPlay(seat, TeaP2HumanPace.Walking, 0f) { NeverPasses = true }, seed, axis,
                 pin: o => o.CompressedDebuff[seat] = false, probe: p =>
                 {
+                    said.See(p);
                     var nisi = Stage.Fight(p).Nisi;
                     if (p.Crossed(20f)) colour = nisi.Held(p.Member(seat)!) ?? nisi.Held(p.Member(TeaP2BjccPlan.PassPartner(seat))!);
                     if (p.Crossed(FirstNisiRunOutAt - 0.1f) && colour is { } c) aloneBefore = [.. nisi.Holders(c).Select(Seat)];
@@ -315,6 +344,7 @@ public class TeaP2BjccChakramsLpduHumanTests
             if (!run.Passed) problems.Add($"{where}: {run}");
             if (aloneBefore.Length != 1) problems.Add($"{where}: its pair's colour held by {string.Join(", ", aloneBefore)} at 53.9");
             if (heldAfter.Length != 0) problems.Add($"{where}: its pair's colour still held by {string.Join(", ", heldAfter)} at 55.4");
+            if (said.Lines.Count > 0) problems.Add($"{where}: {said}");
         }
         Assert.That(problems, Is.Empty, () => string.Join(Environment.NewLine, problems.Take(12)));
     }
@@ -331,6 +361,7 @@ public class TeaP2BjccChakramsLpduHumanTests
         {
             TeaP2NisiColour? itsOwn = null, took = null, wrongs = null;
             PartyRole?[] heldAfter = [];
+            var said = new SaidFrom(PhotonsHitsAt);
             var (run, _) = Play(new TeaP2BjccHumanPlay(seat, TeaP2HumanPace.Walking, 0f) { PassesOnto = wrong, PassesFromItsSplitSpot = true, PassesAt = AsEveryBotHoldsForTheStacks },
                 seed, axis,
                 pin: o =>
@@ -342,6 +373,7 @@ public class TeaP2BjccChakramsLpduHumanTests
                 },
                 probe: p =>
                 {
+                    said.See(p);
                     var nisi = Stage.Fight(p).Nisi;
                     if (p.Crossed(20f)) (itsOwn, wrongs) = (nisi.Held(p.Member(TeaP2BjccPlan.PassPartner(seat))!), nisi.Held(p.Member(wrong)!));
                     if (p.Crossed(FirstNisiRunOutAt - 0.1f)) took = nisi.Held(p.Member(seat)!);
@@ -351,6 +383,7 @@ public class TeaP2BjccChakramsLpduHumanTests
             if (!run.Passed) problems.Add($"{where}: {run}");
             if (took is null || took != wrongs) problems.Add($"{where}: it carried {took}, not {wrong}'s {wrongs}, at 53.9");
             if (heldAfter.Length != 0) problems.Add($"{where}: its partner's colour still held by {string.Join(", ", heldAfter)} at 55.4");
+            if (said.Lines.Count > 0) problems.Add($"{where}: {said}");
         }
         Assert.That(problems, Is.Empty, () => string.Join(Environment.NewLine, problems.Take(12)));
     }
@@ -368,8 +401,10 @@ public class TeaP2BjccChakramsLpduHumanTests
         foreach (var (seed, axis) in Runs())
         {
             var left = float.NaN;
+            var said = new SaidFrom(22f);
             var (run, _) = Play(new TeaP2BjccHumanPlay(seat, TeaP2HumanPace.Walking, 0f) { PassesAt = 22f }, seed, axis, probe: p =>
             {
+                said.See(p);
                 if (!p.Crossed(ThePartEndsAt - 0.1f)) return;
                 var nisi = Stage.Fight(p).Nisi;
                 var (mine, partners) = (p.Member(seat)!, p.Member(TeaP2BjccPlan.PassPartner(seat))!);
@@ -378,6 +413,7 @@ public class TeaP2BjccChakramsLpduHumanTests
             var where = $"seed {seed}, {axis}";
             if (!run.Passed) problems.Add($"{where}: {run}");
             if (!(left is > 2.0f and < 3.6f)) problems.Add($"{where}: its pair's copy has {F(left)} s left at 55.4");
+            if (said.Lines.Count > 0) problems.Add($"{where}: {said}");
         }
         Assert.That(problems, Is.Empty, () => string.Join(Environment.NewLine, problems.Take(12)));
     }
@@ -391,9 +427,11 @@ public class TeaP2BjccChakramsLpduHumanTests
         foreach (var (seed, axis) in Runs())
         {
             var (carries, resisted, left) = (false, false, float.NaN);
+            var said = new SaidFrom(PhotonsHitsAt);
             var (run, _) = Play(new TeaP2BjccHumanPlay(PhysRangedDps, TeaP2HumanPace.Walking, 0f) { StandsFromTheMainTankWithTheLightningBy = 10f }, seed, axis,
                 pin: o => o.FirstLightning = PhysRangedDps, probe: p =>
                 {
+                    said.See(p);
                     if (!p.Crossed(ThePartEndsAt - 0.1f)) return;
                     var (compressed, r1) = (Stage.Fight(p).Compressed, p.Member(PhysRangedDps)!);
                     carries = ReferenceEquals(compressed.Carrier(TeaP2Element.Lightning), r1);
@@ -403,6 +441,7 @@ public class TeaP2BjccChakramsLpduHumanTests
             var where = $"seed {seed}, {axis}";
             if (!run.Passed) problems.Add($"{where}: {run}");
             if (!carries || !resisted || !(left > 27f)) problems.Add($"{where}: R1 carries the lightning {carries}, its Resistance Down {resisted}, {F(left)} s left at 55.4");
+            if (said.Lines.Count > 0) problems.Add($"{where}: {said}");
         }
         Assert.That(problems, Is.Empty, () => string.Join(Environment.NewLine, problems.Take(12)));
     }
@@ -416,6 +455,7 @@ public class TeaP2BjccChakramsLpduHumanTests
         foreach (var (seed, axis) in Runs())
         {
             var (fromIt, tethered) = (float.NaN, false);
+            var said = new SaidFrom(StacksGoOffAt);
             var (run, _) = Play(new TeaP2BjccHumanPlay(PhysRangedDps, TeaP2HumanPace.Walking, 0f) { LeavesTheWater = TeaP2HumanLeavesTheWater.Never }, seed, axis,
                 pin: o =>
                 {
@@ -423,6 +463,7 @@ public class TeaP2BjccChakramsLpduHumanTests
                     o.FirstWaterMovesTo = Stage.Order(CasterDps);
                 }, probe: p =>
                 {
+                    said.See(p);
                     var fight = Stage.Fight(p);
                     tethered |= fight.Tornadoes.Any(tornado => tornado.Tethered is not null);
                     if (p.Crossed(ThePartEndsAt - 0.1f) && fight.Tornadoes.Count == 1)
@@ -431,6 +472,7 @@ public class TeaP2BjccChakramsLpduHumanTests
             var where = $"seed {seed}, {axis}";
             if (!run.Passed) problems.Add($"{where}: {run}");
             if (!(fromIt < TornadoReach) || tethered) problems.Add($"{where}: R1 {F(fromIt)} y from the tornado at 55.4, tethered {tethered}");
+            if (said.Lines.Count > 0) problems.Add($"{where}: {said}");
         }
         Assert.That(problems, Is.Empty, () => string.Join(Environment.NewLine, problems.Take(12)));
     }
@@ -643,8 +685,8 @@ public class TeaP2BjccChakramsLpduHumanTests
     // -- Support --
 
     // Every run of a case: nobody dies, the human set off on every walk it lived to see, every pair carries one colour as
-    // the first Nisi run out, and the lightning moved on from its first carrier. Returns how often the human was thrown in
-    // each run.
+    // the first Nisi run out, the lightning moved on from its first carrier, and the Nisi went only where the split strat
+    // sends them (TheCopiesOfThePairs). Returns how often the human was thrown in each run.
     private static List<int> NobodyDies(TeaP2BjccHumanPlay play, Action<TeaP2BjccStateOverrides>? pin = null, Action<ScenarioProbe>? probe = null,
         IReadOnlyList<TeaP2ChakramAxis>? axes = null)
     {
@@ -654,17 +696,22 @@ public class TeaP2BjccChakramsLpduHumanTests
         foreach (var (seed, axis) in Runs(axes))
         {
             var unshared = new List<string>();
+            var strayCopies = new List<string>();
             var lightningStayed = false;
+            var pairs = new PairsColours();
             var (run, human) = Play(play, seed, axis, pin, probe: p =>
             {
                 tightest.Measure(p, play.Seat);
+                pairs.See(p);
                 if (p.Crossed(FirstNisiRunOutAt - 0.1f)) unshared.AddRange(PairsNotSharing(p));
                 if (p.Crossed(StacksGoOffAt + 0.1f) && Stage.Fight(p).Compressed is var compressed && compressed.Next(TeaP2Element.Lightning) is { } next)
                     lightningStayed = ReferenceEquals(next, TheFirstLightningsCarrier(p));
+                if (p.Crossed(ThePartEndsAt - 0.1f)) strayCopies.AddRange(TheCopiesOfThePairs(p, pairs));
                 probe?.Invoke(p);
             });
             var faults = Faults(run, human).ToList();
             faults.AddRange(unshared.Select(pair => $"{pair} carried no one colour at 53.9"));
+            faults.AddRange(strayCopies);
             if (lightningStayed) faults.Add("the lightning stayed on its first carrier");
             runs.Add($"seed {seed}, {axis}", run, faults);
             slides.Add(human.Slides);
@@ -672,6 +719,62 @@ public class TeaP2BjccChakramsLpduHumanTests
         TestContext.Out.WriteLine($"the tightest clearances: {tightest}");
         runs.AssertNoneLostBut();
         return slides;
+    }
+
+    // Each pair's colour, as the first Nisi land on one of its two.
+    private sealed class PairsColours
+    {
+        private readonly Dictionary<PartyRole, TeaP2NisiColour> colours = [];
+
+        public TeaP2NisiColour? Of(PartyRole seat) => colours.TryGetValue(seat, out var colour) ? colour : null;
+
+        public void See(ScenarioProbe p)
+        {
+            if (!p.Crossed(20f)) return;
+            var nisi = Stage.Fight(p).Nisi;
+            foreach (var dealer in DamageDealers)
+            {
+                var partner = TeaP2BjccPlan.PassPartner(dealer);
+                if (((p.Member(dealer) is { } a ? nisi.Held(a) : null) ?? (p.Member(partner) is { } b ? nisi.Held(b) : null)) is not { } colour) continue;
+                colours[dealer] = colours[partner] = colour;
+            }
+        }
+    }
+
+    // What the pass left, at the part's end: before the first Nisi ran out, four copies, each between a damage dealer and
+    // its partner and none before Photon's hits; after it only a partner's again; and every seat that holds a colour holds
+    // its own pair's. A copy anywhere else costs only at Gavel.
+    private static IEnumerable<string> TheCopiesOfThePairs(ScenarioProbe p, PairsColours pairs)
+    {
+        var nisi = Stage.Fight(p).Nisi;
+        bool OfAPair(TeaP2NisiPass pass) => Seat(pass.From) is { } from && Seat(pass.To) is { } to && TeaP2BjccPlan.PassPartner(from) == to;
+        string Named(TeaP2NisiPass pass) => $"{Seat(pass.From)} copied {pass.Colour} to {Seat(pass.To)} at {F(pass.At)}";
+        var theFirstPass = nisi.Passes.Where(pass => pass.At < FirstNisiRunOutAt).ToList();
+        if (theFirstPass.Count != 4) yield return $"{theFirstPass.Count} copies before the first Nisi ran out: {string.Join("; ", theFirstPass.Select(Named))}";
+        foreach (var pass in theFirstPass.Where(pass => !OfAPair(pass) || pass.At < PhotonsHitsAt)) yield return $"{Named(pass)}, not its pair's pass";
+        foreach (var pass in nisi.Passes.Where(pass => pass.At >= FirstNisiRunOutAt && !OfAPair(pass))) yield return $"{Named(pass)}, after the first Nisi ran out";
+        foreach (var seat in PerRole.All)
+            if (p.Member(seat) is { } member && member.IsAlive() && nisi.Held(member) is { } colour && colour != pairs.Of(seat))
+                yield return $"{seat} held {colour}, not its pair's {pairs.Of(seat)}, at 55.4";
+    }
+
+    // What was said in chat from `from` to the part's end but the part's own line naming the human's spot at the edge.
+    private sealed class SaidFrom(float from)
+    {
+        private int before = -1;
+
+        public List<string> Lines { get; } = [];
+
+        public void See(ScenarioProbe p)
+        {
+            if (p.Crossed(from)) before = p.Chat.Count;
+            if (before < 0 || !p.Crossed(ThePartEndsAt - 0.1f)) return;
+            var state = Stage.Scenario(p).State!;
+            var itsSpotAtTheEdge = state.Plan.WallSpotLine(state.Chakrams);
+            Lines.AddRange(p.Chat.Skip(before).Where(line => !line.EndsWith(itsSpotAtTheEdge)));
+        }
+
+        public override string ToString() => $"said from {F(from)}: {string.Join(" | ", Lines)}";
     }
 
     // The pairs whose two seats don't carry one colour.

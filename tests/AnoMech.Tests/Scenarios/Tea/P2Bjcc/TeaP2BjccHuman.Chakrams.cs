@@ -26,8 +26,9 @@ public enum TeaP2HumanM2Crosses { AsTheStratDoes, StraightOut, StraightBackIn }
 public enum TeaP2HumanStepsOut { AsTheBarShows, ASecondAndAHalfLate, Never, ToHisWestSide }
 
 // How it leaves the water as it goes off: along its own bearing, as the strat does (the carrier once the tornado has
-// risen under it), toward the middle, never, or, its carrier, at once along its exit or toward the middle.
-public enum TeaP2HumanLeavesTheWater { AlongItsBearing, TowardTheMiddle, Never, AtOnceAlongItsExit, AtOnceTowardTheMiddle }
+// risen under it), toward the middle, never, or, its carrier, at once along its exit or toward the middle; or, one of
+// its members but the other healer, to stand 1.5 y short of the other healer's exit, on that healer's way there.
+public enum TeaP2HumanLeavesTheWater { AlongItsBearing, TowardTheMiddle, Never, AtOnceAlongItsExit, AtOnceTowardTheMiddle, BesideTheOtherHealersExit }
 
 internal sealed partial record TeaP2BjccHumanPlay
 {
@@ -82,6 +83,13 @@ internal sealed partial record TeaP2BjccHumanPlay
 
     // A melee without the lightning stands 2 y inward of the main tank at the north wall, in the lightning.
     public bool StandsWithTheMainTankAndTheLightning { get; init; }
+
+    // A melee without the lightning stands at the edge of Brute Justice's target circle where he will rest, by the compass
+    // point its line names (M1 south-east of him and M2 south-west, or, where he rests just east of the main tank's walk
+    // north, M1 south-south-east and M2 due east), in place of the strat's spot 5.3 y out; or on this bearing from him,
+    // half a yalm outside that edge.
+    public bool StandsWhereItsLineNamesIt { get; init; }
+    public float? StandsOnBruteJusticesBearing { get; init; }
 
     // The other healer leaves the water a second before it goes off; the water's carrier takes it here instead of D.
     public bool LeavesTheWaterBeforeItGoesOff { get; init; }
@@ -271,7 +279,12 @@ internal sealed partial class TeaP2BjccHuman
         if (theLightningIsOnIt) return TheLightningsSpot(p);
         if (seat is PhysRangedDps or CasterDps) return Off(Stage.D, TheWaterIsStackedOutBy, seat == PhysRangedDps ? 180f : 130f);
         if (play.StandsWithTheMainTankAndTheLightning) return Stage.NorthWall + new Vector2(0f, WithTheMainTankInwardBy);
-        var (m1, m2) = TheMelee(WhereBruteJusticeWillRest(fight));
+        var rest = WhereBruteJusticeWillRest(fight);
+        var hisCircle = fight.BruteJustice.Enemy!.HitboxRadius;
+        if (play.StandsOnBruteJusticesBearing is { } hisBearing) return Off(rest, hisCircle + 0.5f, hisBearing);
+        if (play.StandsWhereItsLineNamesIt)
+            return Off(rest, hisCircle, HeRestsJustEastOfTheMainTanksWalk(rest) ? seat == MeleeDpsA ? 157.5f : 90f : seat == MeleeDpsA ? 135f : 225f);
+        var (m1, m2) = TheMelee(rest);
         return seat == MeleeDpsA ? m1 : m2;
     }
 
@@ -337,11 +350,16 @@ internal sealed partial class TeaP2BjccHuman
     // The melee 5.3 y from him, at his 135 and 225, or at his 150 and 90 where M2's spot would lie within 3.5 y of the
     // main tank's walk north.
     private static (Vector2 M1, Vector2 M2) TheMelee(Vector2 bruteJustice)
+        => HeRestsJustEastOfTheMainTanksWalk(bruteJustice)
+            ? (Off(bruteJustice, 5.3f, 150f), Off(bruteJustice, 5.3f, 90f))
+            : (Off(bruteJustice, 5.3f, 135f), Off(bruteJustice, 5.3f, 225f));
+
+    private static bool HeRestsJustEastOfTheMainTanksWalk(Vector2 bruteJustice)
     {
-        var (m1, m2) = (Off(bruteJustice, 5.3f, 135f), Off(bruteJustice, 5.3f, 225f));
+        var m2 = Off(bruteJustice, 5.3f, 225f);
         var (from, to) = (Stage.Clock[MainTank], Stage.NorthWall);
         var along = Math.Clamp(Vector2.Dot(m2 - from, to - from) / (to - from).LengthSquared(), 0f, 1f);
-        return Vector2.Distance(m2, from + along * (to - from)) < 3.5f ? (Off(bruteJustice, 5.3f, 150f), Off(bruteJustice, 5.3f, 90f)) : (m1, m2);
+        return Vector2.Distance(m2, from + along * (to - from)) < 3.5f;
     }
 
     // 4 y from Cruise Chaser, 80 degrees counter-clockwise of his facing, or clockwise to his west side; one that baited
@@ -391,13 +409,20 @@ internal sealed partial class TeaP2BjccHuman
 
     private const float TheStacksGoOffAt = 53.2f;
     private const float LeavesTheWaterTo = 9f;
+    private const float BesideTheOtherHealersExitBy = 1.5f;
 
     private static Vector2 WhereTheWaterWentOff(ScenarioProbe p) => Stage.Fight(p).Compressed.WaterLastWentOffAt is { } at ? Flat(at) : Stage.D;
 
-    // 9 y from where it went off, along its own stack spot's bearing from D, or toward the middle.
+    // 9 y from where it went off, along its own stack spot's bearing from D, or toward the middle, or 1.5 y short of the
+    // other healer's, back toward where it went off.
     private Vector2 ItsExit(ScenarioProbe p, Vector2 from)
     {
         if (play.LeavesTheWater == TeaP2HumanLeavesTheWater.TowardTheMiddle) return from + Toward(from, Vector2.Zero) * LeavesTheWaterTo;
+        if (play.LeavesTheWater == TeaP2HumanLeavesTheWater.BesideTheOtherHealersExit)
+        {
+            var theOtherHealers = Off(from, LeavesTheWaterTo, 0f);
+            return theOtherHealers + Toward(theOtherHealers, from) * BesideTheOtherHealersExitBy;
+        }
         var bearing = seat switch { PhysRangedDps => 180f, CasterDps => 130f, _ => 0f };
         return Off(from, LeavesTheWaterTo, bearing);
     }
