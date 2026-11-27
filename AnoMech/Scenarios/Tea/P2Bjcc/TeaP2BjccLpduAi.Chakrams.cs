@@ -36,6 +36,7 @@ public partial class TeaP2BjccLpduAi
     private const float EveryPairGoesAtTheLatest = 48.0f;
     private const float TheLightningIsFirstLookedForAt = 42.0f;
     private const float TheLightningIsLastLookedForAt = 53.0f;
+    private const float TheLightningKeepsItsSideFrom = 49.2f;
     private const float TheOffTankStepsOutAt = 45.7f;
     private const float SpinCrusherIsDecidedAt = 48.3f;
     private const float TheStacksGoOffAt = 53.2f;
@@ -310,10 +311,24 @@ public partial class TeaP2BjccLpduAi
         foreach (var seat in going)
         {
             sentToTheirSplitSpots.Add(seat);
-            orders[seat] = spots[seat];
+            orders[seat] = ThePassItStillOwes(seat) is { } partner ? spots[seat] with { PassesWith = partner } : spots[seat];
+        }
+        if (theFirstLightningsCarrier is { } carrier && going.Contains(carrier) && TeaP2BjccPlan.DamageDealers.Contains(carrier))
+        {
+            theLightningSpotWasTakenBesideTheMainTankOn = TheMainTanksSpotForTheLightning();
+            theLightningCarriersSpot = spots[carrier].Destination;
         }
         if (going.Contains(world.Party.PlayerRole)) ExpectTheHumanAt(spots[world.Party.PlayerRole].Destination);
-        traffic!.Send(orders, deadline: chakramsStart + TheOffTankStepsOutAt);
+        traffic!.Send(orders, deadline: chakramsStart + (orders.ContainsKey(OffTank) ? TheOffTankStepsOutAt : TheStacksGoOffAt - AHazardIsKeptOutOfFromBeforeItIsDecided));
+    }
+
+    private PartyRole? ThePassItStillOwes(PartyRole seat)
+    {
+        var partner = TeaP2BjccPlan.DamageDealers.Contains(seat)
+            ? eachDamageDealerWalksOnto.GetValueOrDefault(seat, TeaP2BjccPlan.PassPartner(seat))
+            : eachDamageDealerWalksOnto.Where(pair => pair.Value == seat).Select(pair => pair.Key).DefaultIfEmpty(TeaP2BjccPlan.PassPartner(seat)).First();
+        if (world.Party.Get(seat) is not { } member || world.Party.Get(partner) is not { } other || !member.IsAlive() || !other.IsAlive()) return null;
+        return (fight.Nisi.Held(member) is null) != (fight.Nisi.Held(other) is null) ? partner : null;
     }
 
     private bool TheyCarryOneColour(PartyRole a, PartyRole b)
@@ -343,8 +358,6 @@ public partial class TeaP2BjccLpduAi
             var mainTank = TheMainTanksSpotForTheLightning();
             var spot = TheLightningCarriersSpotBeside(mainTank, spots.Where(pair => pair.Key != carrier && pair.Key != MainTank).Select(pair => pair.Value.Destination),
                 tiesGoEast: carrier is MeleeDpsA or CasterDps);
-            theLightningSpotWasTakenBesideTheMainTankOn = mainTank;
-            theLightningCarriersSpot = spot;
             spots[carrier] = carrier is PhysRangedDps or CasterDps
                 ? new(spot, ClockJitter, Lane: [bruteJustice + new Vector2(MathF.Sign(spot.X) * TheRangedCarriersLaneIsOutBy, TheRangedCarriersLaneIsSouthBy)],
                     KeepsToItsLane: true)
@@ -405,7 +418,9 @@ public partial class TeaP2BjccLpduAi
         var mainTank = TheMainTanksSpotForTheLightning();
         var everyoneElse = PerRole.All.Where(seat => seat != carrier && seat != MainTank && world.Party.Get(seat).IsAlive())
                                       .Select(seat => traffic!.IsOnItsWay(seat) && traffic.Destination(seat) is { } going ? going : Flat(world.Party.Get(seat)!.Position));
-        var spot = TheLightningCarriersSpotBeside(mainTank, everyoneElse, tiesGoEast: theLightningCarriersSpot.X >= 0f);
+        var spot = world.Events.Elapsed >= chakramsStart + TheLightningKeepsItsSideFrom - 0.001f
+            ? TheEdgeBeside(mainTank).MinBy(side => Vector2.Distance(side, theLightningCarriersSpot))
+            : TheLightningCarriersSpotBeside(mainTank, everyoneElse, tiesGoEast: theLightningCarriersSpot.X >= 0f);
         if (Vector2.Distance(mainTank, theLightningSpotWasTakenBesideTheMainTankOn) <= TheMainTankHasMovedBeyond
             && Vector2.Distance(spot, theLightningCarriersSpot) <= TheMainTankHasMovedBeyond)
             return;
