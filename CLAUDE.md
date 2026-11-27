@@ -256,7 +256,8 @@ so also build and test a trial merge in a throwaway detached worktree.
     it. The catalog's sunny days are split by family (`catalog-top`, `catalog-dancing`, `catalog-black-hole`,
     `catalog-fru`, `catalog-tea`, `catalog-other`), and the Wormhole human suite has a bucket of its own
     (`tea-p3-wormhole-human`). Every bucket's time is from a full run with `-Shards 2` after the bd24935 merge, but
-    `tea-p2-chakrams-human`'s, from a run of that suite in a process of its own.
+    `tea-p1-human`'s and the three TEA P2 buckets' (`tea-p2-jump-human`, `tea-p2-chakrams-human`, `tea-p2-bjcc`), each
+    the sum of its tests' times in a run of TEA's tests in one process; retime them from the next full gate.
     Upstream's ignored `LinkInterruptionTests` (Merging) have no bucket: they fall to the rest, skipped.
   - `-Preset full` (the default) runs everything at the run settings' seeds: about 32 minutes with `-Shards 2`, the
     tests' own times summing to about 64, and the PC's CPU load staying under a quarter. `-Preset quick` drops the
@@ -1039,10 +1040,11 @@ pulls leave it.
     - a #1 or a #2 that walks the leg onto its hit spot (`ANumberOneOrTwoThatWalksOntoItsHitSpot...`): #2 loses
       nobody at any reaction time, nor does a #1 that sets off the moment the blast goes off; a walking #1 a quarter
       second late is short of its spot as he lands, and its cleave catches its group's waiting odd bot in 12 of the
-      40 runs on the usual rolls, half a second late in all 40, and the case may lose no more, and only bots to a
+      40 runs on the usual rolls, half a second late in all 40, and the case loses exactly those, and only bots to a
       second hit of his.
     Both counts hang on where he lands against a number still walking (the 2 y, and that he takes its facing),
-    neither of which is measured: count them again when either changes.
+    neither of which is measured: the test holds them exactly, so a change to either fails it until they are counted
+    again.
   - The margin suite measures the bots' clearance from every blast, cleave and charge on every axis, with him
     landing 1.5, 2, 3 and 4.5 y behind and the odd number turned 5 degrees either way. Its `Usual` rows hold at
     `P1Geometry.CruiseChaserLandsBehind` and were measured at 2 y: retune them with it. At that distance it also
@@ -1587,12 +1589,14 @@ in the scenario, whose lines take no `start` since nothing comes before it, `Tea
 `P2` phase: the phase's fight from J Kick to both bosses' fall, in four parts on the fight's clock K, which runs from J
 Kick (`TeaP2BjccParts`: Chakrams, Missile Command, Verdict and Super Jump, kept as 10, 20, 30 and 40 so that a part can
 come before or between). The Chakrams part and Super Jump are built and offered; Missile Command and Verdict come next,
-and P2 is released once all four are. Ids and
-tunables are in `TeaP2Constants.cs`, the attacks in `TeaP2Actions.cs`, and `TeaP2BruteJusticeAndCruiseChaser`
-(`TeaP2Mechanics.cs`) plays both bosses and every attack, as `TeaP1LivingLiquid` does in P1, with the Nisi, the
-compressed debuffs and the tornadoes as pieces of their own. What the Action sheet doesn't give and the fight hasn't been seen to settle is UNVERIFIED there, with the bounds
-seen, to be tuned in that one place; the Super Jump part has never been seen, so every value of its own is. One strat,
-EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
+and P2 is released once all four are. Ids and tunables are in `TeaP2Constants.cs`, which takes an id upstream's
+`TeaConstants` already names from there, the ray's two under upstream's names (`P2ActionId.ApocalypticRay` is the ray's
+start, 18507, and `ApocalypticRayHit` each of its hits, 18508), the attacks in `TeaP2Actions.cs`, and
+`TeaP2BruteJusticeAndCruiseChaser` (`TeaP2Mechanics.cs`) plays both bosses and every attack, as `TeaP1LivingLiquid` does
+in P1, with the Nisi, the compressed debuffs and the tornadoes as pieces of their own. What the Action sheet doesn't give
+and the fight hasn't been seen to settle is UNVERIFIED there, with the bounds seen, to be tuned in that one place; the
+Super Jump part has never been seen, so every value of its own is. One strat, EU `[LPDU] Light PF`, LPDU's split strat;
+party-only, no solo or multiplayer.
 - What TEA's phases share, in `Scenarios/Tea/`. P1 plays through it as it played before it was shared, which the seed
   pins of `TeaP1LivingLiquidHandoverTests` hold.
   - `TeaPresses`: the human's own presses a TEA run reads (anti-knockback, cleanses, Provokes, invulnerability and hits
@@ -1618,8 +1622,8 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
     three with water; P2's are `TeaP2Tornado`s on none (the Chakrams part, below).
   - `TeaParty`: `Apart` (on the floor), `OnATankSeat`, `OnATankJob` (a bot's own job, the human's client's),
     `Invulnerable` (a tank's four invulnerability statuses), the distribution `SparesTheInvulnerable`, and `Thrown`,
-    a `Push`'s distance: the whole distance for a human, none for one whose own anti-knockback is up
-    (`TeaPresses.AntiKnockbackUp`) and none for a bot, which is taken to have pressed its own.
+    a `Push`'s distance, or a throw's a piece deals itself: the whole distance for a human, none for one whose own
+    anti-knockback is up (`TeaPresses.AntiKnockbackUp`) and none for a bot, which is taken to have pressed its own.
   - Their owner ticks them only while its fight plays, through one `Played` (until P1's Liquid falls; until P2's
     bosses fall or, sooner, the run's timeline ends, `Over`), which it also hands each boss's `Hear`, and asks each
     boss's `Position()` every frame, so where one stood is known once it has gone.
@@ -1635,11 +1639,12 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
   Jump), a part once its strat clears the catalog's sunny day. A run starts at Start from's part when that is built,
   else at `DefaultFirst`, the first built, and plays on through every part built after it until one is not, so it never
   waits out a part with no timeline: while Missile Command isn't built, the default run is the Chakrams part alone,
-  which the catalog's sunny day plays, and `TeaP2BjccHandoverTests` plays a start at Super Jump with bots alone. A headless run's pin (the internal `Parts`) is taken as it is, built or not, and
-  `Plays` is a plain range test, so a part's rules can be tested before its strat offers it. `FightClock` answers the
-  parts with a timeline (Chakrams: K -2.0, 2 s before J Kick; Super Jump: K 136.5, 2 s before Photon 2's bar,
-  UNVERIFIED: 5.3 s after Gavel goes out at K 131.2). Start from's first row is stored as no pick, so that no pick still
-  plays the whole fight once an earlier part is built.
+  which the catalog's sunny day and its pause sweep play, and `TeaP2BjccHandoverTests` plays a start at Super Jump with
+  bots alone, on ten seeds and through pauses as the sweep makes them on five. A headless run's pin (the internal
+  `Parts`) is taken as it is, built or not, and `Plays` is a plain range test, so a part's rules can be tested before
+  its strat offers it. `FightClock` answers the parts with a timeline (Chakrams: K -2.0, 2 s before J Kick; Super Jump:
+  K 136.5, 2 s before Photon 2's bar, UNVERIFIED: 5.3 s after Gavel goes out at K 131.2). Start from's first row is
+  stored as no pick, so that no pick still plays the whole fight once an earlier part is built.
 - A later start's state, both bosses' spots and the party's among it, is put in place by the strat's own `Run`
   through the piece's public methods (`Stand`); the scenario and the State never read the strat. The scenario reads
   its plan (`TeaP2BjccPlan`) for chat lines alone: each part's, announced as that part begins, and the player's spot at
@@ -1662,7 +1667,9 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
   Provoke on either boss gives it to whoever pressed it 0.38 s after the press (`P2Duration.ProvokeTakesHold`,
   UNVERIFIED: between 0.08 and 0.87 s), through `TeaBoss.Hear` with the piece's `Played`; nothing else changes a
   target, and no bot presses one. Each attack method takes a time on the run's clock, and what follows a cast is
-  scheduled from that cast's own event.
+  scheduled from that cast's own event, on the run's clock where a later line or a strat's look reads what it leaves
+  (Optical Sight's spots for the blasters, the tornado's spot and rise), so that a long frame can't bring that line
+  first.
 - The Super Jump part, on its own clock (t = K - 136.5; UNVERIFIED, every time of it):
   - 0.0 a start here opens on the Gavel line-up, the bosses where it leaves them; 0.5 the targets;
   - 2.0 Photon: Cruise Chaser's 3 s bar, cast at nobody so that its end turns him nowhere; it goes out at 5.0 and he
@@ -1712,9 +1719,11 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
   the run's stream (`TeaP2BjccStateTests.TheStateDrawsNothingFromTheRunsStream`): each part that rolls draws from a fork
   of its own, in the fight's order, each roll whether or not it is forced (the Chakrams part's, below). No Automarkers,
   which TEA has none of.
-- One scenario instance plays every run of a session, and `Run` replaces the press listener and the piece
-  (`TeaP2BjccSecondRunTests`). The Super Jump part keeps two of the zone's helpers busy at most, for Photon's hits, and
-  the Chakrams part eight, for the Hawk Blasters; a run fails on a cast the pool drops (`TeaP2BjccHelperBudgetTests`).
+- One scenario instance plays every run of a session, and `Run` replaces the press listener and the piece, and the
+  strat instance it keeps forgets the last run's part as it starts (`TeaP2BjccSecondRunTests`: the strat plays a second
+  run of the Chakrams part as a first). The Super Jump part keeps two of the zone's helpers busy at most, for Photon's
+  hits, and the Chakrams part eight, for the Hawk Blasters; a run fails on a cast the pool drops
+  (`TeaP2BjccHelperBudgetTests`).
 - The Chakrams part, on its own clock (t = K + 2), from J Kick to the first water: its rules, its rolls and its settings
   are tested on the stage, whose header has its timeline, and its strat's spots and margins on every roll. Each time
   below is the fight's but where it is marked:
@@ -1728,8 +1737,9 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
     lays its lane there and then, and the player is told its spot at the edge for the axis
     (`TeaP2BjccPlan.WallSpotLine`); 25.1 they pop in and join the enemy list, which shows their bars;
   - 26.2 Eye of the Chakram, decided at 31.9: 3 y either side of each lane's centre line, 73 y long (the sheet's 70 and
-    the chakram's 3 y hitbox), kills but a tank under its invulnerability, which, a human short of its anti-knockback,
-    it throws 30 y away from the chakram; the chakrams fade a second after their hit;
+    the chakram's 3 y hitbox), kills but a tank under its invulnerability (UNVERIFIED: nobody under one was seen in a
+    lane), which, a human short of its anti-knockback, it throws 30 y away from the chakram; the chakrams fade a second
+    after their hit, at 33.2, their lanes and axis gone with the fade;
   - 29.3 Optical Sight (Cruise Chaser held to 41.5, on into Photon's bar): at 31.3 each living seat's spot is read
     (UNVERIFIED: not at the blasters' casts, 0.2 s later), and at 31.5 a Hawk Blaster goes under each, 10 y, decided at
     36.2 (UNVERIFIED that it kills); 35.4 Photon on all eight, harmless;
@@ -1750,20 +1760,25 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
   start's and Gavel's.
 - `TeaP2Compressed`: each element's carrier from its landing until it goes off, its next carrier until it lands again,
   and each Resistance Down until it runs out. As both go off, the water first, each takes in everyone within the
-  sheet's 8 y of its carrier: a carrier of that element's Resistance Down in it dies, as does everyone in a water of
-  fewer than three (UNVERIFIED that two die) or a thunder of three or more (UNVERIFIED), short of a tank's
-  invulnerability. The water moves to the first seat of the run's order it took in, other than its carrier, the
-  lightning to the other player in it, nearest its carrier first, or back to a carrier alone in it, which dies only at
-  its next go-off; one with nobody alive to take it, or one seat due both, kills everyone. Resistance Down (2144, 2145)
-  lands on each old carrier 0.625 s after the go-off for 31 s, the debuff on its next carrier 0.67 s after for 29 s.
-  A carrier or next carrier that dies sets off its element's Punishing 0.09 s on, which kills everyone.
+  sheet's 8 y of its carrier: a carrier of that element's Resistance Down in it dies (UNVERIFIED: never seen), as does
+  everyone in a water of fewer than three (UNVERIFIED that two die) or a thunder of three or more (UNVERIFIED), short of
+  a tank's invulnerability (UNVERIFIED: nobody under one was seen in a stack). The water moves to the first seat of the
+  run's order it took in, other than its carrier, the lightning to the other player in it, nearest its carrier first
+  (UNVERIFIED with three or more: it was only seen to take two), or back to a carrier alone in it, which dies only at
+  its next go-off; one with nobody alive to take it kills everyone at once, and one seat due both kills everyone as both
+  land on it (UNVERIFIED: one source, never seen). Resistance Down (2144, 2145) lands on each old carrier 0.625 s after
+  the go-off for 31 s, the debuff on its next carrier 0.67 s after for 29 s. A carrier or next carrier that dies sets
+  off its element's Punishing 0.09 s on, which kills everyone.
 - `TeaP2Tornado`: a `TeaLiquidRage` on no water, the bots walking round 7.8 y of it, which kills nobody who enters it.
   From its wave + 4.69 (3.69 s after its rise; `TornadoRises`' `stoodFor` puts one in place as it stood earlier), every
   0.76 s while it stands unfrozen, it tethers the nearest living player within 7.6 y (UNVERIFIED: between 7.35 and
   7.8), and 0.3 s later (UNVERIFIED) its Drainage kills that player and everyone within 6.5 y of it, short of a tank's
-  invulnerability; one that died first takes nobody. It schedules nothing, so its checks keep no run going. `Freeze`
-  stops its checks and leaves it standing (UNVERIFIED: that a Drainage already tethered is stopped too), `Leave` takes it
-  away. The Chakrams part's tornado checks first 2.39 s after the part's end.
+  invulnerability (UNVERIFIED: everyone it was seen to hit died); one that died first takes nobody. Whom it spares it
+  throws 10 y straight away from the tornado at 20 y/s, the Knockback sheet's row its hit names (66), a human short of
+  its own anti-knockback and no bot (`TeaParty.Thrown`), so a spared human tank leaves its reach. It schedules nothing,
+  so its checks keep no run going. `Freeze` stops its checks and leaves it standing (UNVERIFIED: that a Drainage already
+  tethered is stopped too), `Leave` takes it away; either drops a tether already out. The Chakrams part's tornado
+  checks first 2.39 s after the part's end.
 - Each death's reason states its rule: `TeaP2Actions.CaughtInAChakramsLane`, `CaughtInAHawkBlaster` and
   `CaughtInSpinCrusher`; `TeaP2Nisi.TookASecondNisi`; `TeaP2Compressed`'s `WaterSharedByTooFew`, `SecondCrashingWave`,
   `NobodyToTakeTheWater`, `ThunderCaughtTooMany`, `SecondCrashingThunder`, `NobodyToTakeTheLightning`,
@@ -1771,8 +1786,9 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
   `InATornadosDrainage`.
 - The Chakrams part's rolls, from a fork of their own (`"tea-p2-chakrams"`), in the fight's order: the Nisi's group and
   its four colours, dealt in seat order; the first water's healer; the first lightning's order of the damage dealers,
-  then the main tank and the off tank, who take it only with no damage dealer alive; the chakrams' axis and each
-  chakram's order of seats; whom the first water moves to (UNVERIFIED: that the game draws each evenly). Settings:
+  then the main tank and the off tank, who take it only with no damage dealer alive (UNVERIFIED as a rule: the main
+  tank was seen to take it once so, the off tank never); the chakrams' axis and each chakram's order of seats; whom the
+  first water moves to (UNVERIFIED: that the game draws each evenly). Settings:
   Nisi start on, Chakrams, and per seat Your Nisi (a colour puts the Nisi on that seat's group) and Your compressed
   debuff (a healer's the water, a damage dealer's the lightning; a refusal puts it last), which a local run shows as
   its own and a host's session per seat. `Validate` refuses a combination no seating can honour, and in a local run
@@ -1791,7 +1807,8 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
   the bosses' holds (Brute Justice 2.1 s after his bars and 3.1 s after J Kick, Cruise Chaser 3.1 s and 4.2 s after
   Optical Sight), the Nisi's 36 s, 1.0 y contact and copy rule, the compressed debuffs' 29 s and the Resistance Downs'
   31 s with their 0.625 s and 0.67 s, the chakrams' ring, aim and lanes, the stacks' 8 y, the tornado's rise, its first
-  check and Drainage's 6.5 y, and the Punishing's 0.09 s; the rest of its values carry their UNVERIFIED marks there.
+  check, Drainage's 6.5 y and its throw (the row its hit names), and the Punishing's 0.09 s; the rest of its values carry
+  their UNVERIFIED marks there.
 - The strat (`TeaP2BjccLpduAi`, `partial`, each part's moves in a file of its own as they come) has no `arrivalTime`
   anywhere, so AiManager defers no move; the planner defers its own, which a seat's next order cancels.
 - The Chakrams part's moves (`TeaP2BjccLpduAi.Chakrams.cs`), on t, LPDU's split strat board's spots:
@@ -1803,9 +1820,11 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
     human every 0.1 s from 18.0. 26.2, as the chakrams' bars show: each seat to the edge, 17.5 y out on its bearing for
     the axis (`TeaP2BjccPlan.WallBearing`: 50 degrees or more off the axis and 12 or more from its neighbours in clock
     order, the melee either side of the main tank; north and south: MT 50, M1 62, M2 74, H2 90, R2 130, OT 230, R1 243,
-    H1 270), jitter 0.3, the north-south M2 by way of (1, 1), never cutting it. A spot within 4.5 y of a lane's centre
-    line moves round the wall 12 degrees at a time until clear, a neighbour it would crowd on with it: only a player far
-    off its clock spot as the chakrams spawn lays a lane there.
+    H1 270), jitter 0.3, the north-south M2 by way of (1, 1), never cutting it. A bot's spot within 4.5 y of a lane's
+    centre line moves round the wall 12 degrees at a time, pushing on with it every bot within 12 degrees ahead, until
+    every bot's spot is clear, so that no spot passes another; the human's spot, posted to it as the chakrams appear,
+    never moves, and a push that would reach it turns the move the other way: only a player far off its clock spot as
+    the chakrams spawn lays a lane there.
   - 31.6, once Optical Sight has read the blasters' spots: back to the clock, jitter 0.15, but the north-south M2, which
     waits at the edge until the main tank and M1 stand within a yalm of their clock spots, at the latest 34.4, and then
     sprints round the north by way of (-3.5, -7.5).
@@ -1833,8 +1852,8 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
   - 53.3: the water's members but its carrier 9 y from where it went off, each along its stack spot's bearing from D (the
     other healer 0, R1 180, R2 130), 0.3; 54.25, once the tornado has risen under it, its carrier along 80, sprinting,
     and a water bot still within 8.5 y of the tornado's centre on along its own bearing from it to 9 y.
-  - With bots alone the planner defers no departure by more than a fifth of a second, no look of the lightning's moves
-    anyone and nobody steps aside.
+  - With bots alone the planner defers no departure by more than 0.4 s (two of its 0.2 s waits), no look of the
+    lightning's moves anyone and nobody steps aside.
 - The planner, `ContactTraffic` (`Core/Game/Ai/`), is handed `ContactRules`: whom a touch would hand something on
   between (two of different Nisi colours, and everyone from the exits at 53.3), the clearances, 2 y between bots and 3 y
   from a guess of the human, the touch, 1 y, the arena, and the hazards, read as each walk is planned (each lane 3.5 y
@@ -1857,15 +1876,18 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
   it (`ExpectTheHumanToVisit`, to which a later part's strat adds its own first spots, `ThenExpectTheHumanToVisit`, for a
   human that sets off before that part begins). A bot whose route comes within 2 y of a guess goes round or steps aside,
   2.6 y and more from it, and back once it can, or, finding no clear way back, anyway, early enough to sprint the rest of
-  its way before a decision that holds it; with neither a clear way on nor a clear spot aside, a walking bot keeps its
-  walk, takes the best way on or, unless a decision holds it, stops where it is as a step aside: first whichever keeps
-  out of the touch and half a yalm of every bot, then of the guess of the human (a human sees a walk coming and may wait
-  for it, a bot keeps to its plan), then the least short. A human whose guessed walks have all ended is in a bot's way
-  only while it stands, but from the first moment it does, and one that stops within 3 y of its spot has taken its own
-  there, where the watch looks at once for whoever is in its way; no step aside starts from 1.5 s before a decision
-  that reads where it
-  stands (`Hold`: the lanes, the blasts, the stacks, the cone for the off tank, the tornado's rise for the water's
-  carrier). The debug-driven player's seat is planned as a bot. `StandDown` drops every pending move and ends the watch.
+  its way before a decision that holds it, and short of the human standing on its spot by the touch and a yalm; with no
+  decision ahead to hold it, it stops trying once its order is overdue (past its due time and the 1.5 s a route may
+  arrive late) and stays where it stepped, so no step back keeps a run going; with neither a clear way on nor a clear
+  spot aside, a walking bot keeps its walk, takes the best way on or, unless a decision holds it, stops where it is as
+  a step aside: first whichever keeps out of the touch and half a yalm of every bot, then of the guess of the human (a
+  human sees a walk coming and may wait for it, a bot keeps to its plan), then the least short. A human whose guessed
+  walks have all ended is in a bot's way only while it stands, but from the first moment it does, and one that stops
+  within 3 y of its spot has taken its own there, where the watch looks at once for whoever is in its way; no step aside
+  starts from 1.5 s before a decision that reads where it stands (`Hold`: the lanes, the blasts, the stacks, the cone
+  for the off tank, the tornado's rise for the water's carrier). The debug-driven player's seat is planned as a bot.
+  `StandDown` drops every pending move and ends the watch; the Chakrams part's strat stands it down as the part ends
+  when Missile Command isn't played.
 - The Super Jump part's moves:
   - A start at Super Jump only: both bosses stood where the line-up leaves them, Brute Justice on (-5.1, -4.3) turned
     to the main tank's spot and Cruise Chaser on (-8.1, -0.4) turned east, and at 0 s every seat, the player's
@@ -1896,9 +1918,11 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
   cross the middle as he lands, where to take him for the chakrams and the split, the off tank to bait Spin Crusher due
   south of Cruise Chaser and step to his east side as its bar shows; a healer to stand for the pass, where the water
   goes and how to leave it as it goes off, the carrier once the tornado has risen under it; a damage dealer its pass
-  onto its partner after Photon, where the lightning goes, and otherwise its spot in the water or on Brute Justice's
-  flank. As the chakrams appear the player's spot at the edge is posted by waymark (`WallSpotLine`), the north-south M2
-  told its two routes. Nothing is said at a mistake.
+  onto its partner after Photon, where the lightning goes, and otherwise its spot in the water or, a melee, its own side
+  of Brute Justice at the edge of his target circle where he rests (M1 south-east of him and M2 south-west, or, where he
+  rests just east of the main tank's walk north, M1 south-south-east and M2 due east, as the bots stand). As the
+  chakrams appear the player's spot at the edge is posted by waymark (`WallSpotLine`), the north-south M2 told its two
+  routes. Nothing is said at a mistake.
 - The line-up, the stack, the five's spots and R1's bait are the split strat's board (its line-up is the board's own
   example roll: which seats pair is the Verdict's roll, not played yet), and R1's side spot is the board's, put as a
   rule. No source fixes these, so they are UNVERIFIED picks: the bosses' start spots (Brute Justice on the board's
@@ -1926,8 +1950,10 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
     centre, the edge at 30.5, the clock at 37.5, each pair's colour by 39.5 and the four copies of the pairs, the split at
     50.0, the exits at 55.4 round the tornado on where the water went off; no step aside, no look of the lightning's
     moving anyone and no sign. A wall spot a lane was laid over (R2's bot 12 y out on its bearing, the chakram aimed at
-    it) moves 4.5 y off the lane; a human main tank 5 y east along the north wall or on A has the lightning's bot beside
-    it, 9 y from every third seat.
+    it) moves 4.5 y off the lane; with every seat in turn a human 2 to 6 y out on its way to the edge as the chakrams
+    spawn, either chakram aimed at it, every bot's spot is clear of both lanes and 12 degrees from every other, the
+    human's own among them; a human main tank 5 y east along the north wall or on A has the lightning's bot beside it,
+    9 y from every third seat.
   - The margin suite plays every roll with the player's seat by turns, driven as a bot, against floors from the spots
     with every bot anywhere in its jitter and each boss anywhere its tank's jitter rests it, less a frame's walk
     (`MarginSeeds` asks for more runs): two who must not meet 1.5 y apart (the touch and half a yalm, below the
@@ -1936,20 +1962,23 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
     lanes' edges at the edge and 2 y as they are decided; the
     blasts laid 16.9 y out and everyone 2 y past them as they are decided; both bosses within 0.5 y of the centre at
     10.2 and 13.2, never walking as a bar of their own starts nor moving or turning in a hold; the copies between 39.0 and
-    39.5; every seat within 10.5 y of Cruise Chaser 25 degrees outside Spin Crusher's edge; the water 3 or 4 in it, its
-    farthest under 5.5 y and its nearest outsider outside its 8 y (M2 on Brute Justice's flank after north-east /
+    39.5; every seat within 10.5 y of Cruise Chaser 25 degrees outside Spin Crusher's edge; the water 3 or 4 in it, each
+    of its members by the roll (its carrier, the other healer and each ranged without the lightning) under 5.5 y from its
+    carrier and every other seat 8.05 y or more from it, in it or not (M2 on Brute Justice's flank after north-east /
     south-west chakrams, 8.16 y at the jitters' worst); the lightning's main tank under 5.5 y and its nearest third seat
     over 9; the tornado within 0.35 y of where the water went off and everyone 0.4 y past its reach at the part's end
     (that M2 again, a part before the tornado's first check); everyone 1.5 y inside the rim; no deferred departure over 1.5 s but the north-south M2's way back, no order
     given to a seat still due from the one before, no order short, no planner warning, no tornado tether, no sign, and
     eight helpers at most.
   - `ContactTrafficTests` plays the planner on a bare timeline with a rule of its own: two walks that cross, a human
-    standing on a straight line, a human let go first, the follow order onto a partner that walks, a departure a newer
-    order or `StandDown` cancels, a lane kept, a hazard at its decision, a seat in a live hazard, no clear route, a pass's
-    seats kept from whom the other must not meet, the watch's step aside and back and a hold, a follow sent again after
-    a step aside, two clock neighbours beside a human, a still human owed the touch and a yalm, a bot with no clear way
-    back from a step aside on its spot before the hold, a bot on its way making way for a seat sent later onto its
-    line, and one whose walk passes where a human stops short of its spot, taking it as its own.
+    standing on a straight line, a human let go first, and one a full second late that only the guess covers, the
+    follow order onto a partner that walks, a departure a newer order or `StandDown` cancels, a lane kept, a hazard at
+    its decision, a seat in a live hazard, no clear route, a pass's seats kept from whom the other must not meet, the
+    watch's step aside and back and a hold, a follow sent again after a step aside, two clock neighbours beside a human,
+    a still human owed the touch and a yalm (2.5 y clear, 1.5 y short), a bot with no clear way back from a step aside
+    on its spot before the hold, a bot whose spot a human stands on (back for a hold short of it, else staying aside
+    once its order is overdue, the run ending), a bot on its way making way for a seat sent later onto its line, and
+    one whose walk passes where a human stops short of its spot, taking it as its own.
   - `TeaP2BjccChakramsLpduHumanTests` seats a human from the part's start on the scripted human the Super Jump suite
     plays (below), which sees what a player sees: J Kick, its boss on the centre, the chakrams appearing with the
     debuffs as its spot at the edge is posted, their bars, Optical Sight's bar, their hit, Photon's hits, the colours
@@ -1963,28 +1992,33 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
     waits for a walking seat a touch would hand a Nisi on to or from and goes round a standing one 2.5 y off, but the
     seat it passes with; a knockback has it until the slide lets go. Each run plays the next axis by turns, its other
     rolls the seed's, each case its own seeds (4; `HumanSeeds` asks for more). Nobody may die, every pair must carry one
-    colour at 53.9 and the lightning must move on from its first carrier: in every seat at either pace and 0 to 0.5 s
-    late, on its spots or a yalm toward each one's edge (on the clock toward its clockwise neighbour, coming back a
-    support toward its other one; at the edge a yalm in and a yalm toward the nearer lane; the main tank toward Brute
-    Justice, the lightning's carrier away from the main tank, a melee toward the lightning, the water's members away from
-    its carrier, the off tank's step toward his facing, out of the water 0.4 y short); coming back as Optical Sight's bar
-    ends; leaving for the edge as the chakrams appear; a damage dealer passing late (M1, M2 and R2 at 47.0, R1 at 43.0),
-    onto a partner walking off (M1 at 48.2) or where its partner stands or is walking to (49.0, from the side away from
-    the lightning, walking straight back off); a support leaving for its split spot as the pass begins, or standing 2 y
-    in from its clock spot; a tank staying beside its boss at the start, who then stays off the centre; a main tank 3 y
-    either way
-    along the north wall or on A; an off tank stepping out 1.5 s late, never (thrown 3.5 y, or held by its Arm's Length),
-    to his west side off north-south, or on another job; and the planner's watch: the north-south M2 straight through
-    the main tank's and M1's clock spots out or back, a ranged lightning carrier straight to the main tank, a water
-    member leaving toward the middle, and the water's carrier leaving D as it goes off (the water's bots 8.4 y or more
-    from the tornado at the part's end). A mistake whose cost the fight plays later costs nobody in the part, each its
-    own test reading what it left: a damage dealer that never passes (its pair's colour held by its first holder alone,
-    and by nobody from 54.0), passes onto the wrong support with the Nisi on the supports (R1 onto H1, the water's
-    carrier, from its spot in the water: the off tank's colour held by nobody from 54.0) or passes early on the clock
-    (its copy about 3 s from running out at the end); R1 that takes the lightning 10 y from the main tank (alone in it,
-    it takes it back, with its Resistance Down); R1 staying on its stack spot (the tornado checks only in the next
-    part). Each loss is its own test and says who dies of what; a touch a case needs is scripted for when every bot
-    holds its spot for the stacks (a walk that reaches it from 51.4), so that no step aside can spare it:
+    colour at 53.9, the lightning must move on from its first carrier, and the Nisi must go only where the split strat
+    sends them: before the first Nisi run out, four copies, each between a damage dealer and its partner after Photon's
+    hits; after it only a partner's again; and at the part's end every colour on its own pair: in every seat at either
+    pace and 0 to 0.5 s late, on its spots or a yalm toward each one's edge (on the clock toward its clockwise neighbour,
+    coming back a support toward its other one; at the edge a yalm in and a yalm toward the nearer lane; the main tank
+    toward Brute Justice, the lightning's carrier away from the main tank, a melee toward the lightning, the water's
+    members away from its carrier, the off tank's step toward his facing, out of the water 0.4 y short); coming back as
+    Optical Sight's bar ends; leaving for the edge as the chakrams appear; a damage dealer passing late (M1, M2 and R2 at
+    47.0, R1 at 43.0), onto a partner walking off (M1 at 48.2) or where its partner stands or is walking to (49.0, from
+    the side away from the lightning, walking straight back off); a support leaving for its split spot as the pass
+    begins, or standing 2 y in from its clock spot; a tank staying beside its boss at the start, who then stays off the
+    centre; a main tank 3 y either way along the north wall or on A; an off tank stepping out 1.5 s late, never (thrown
+    3.5 y, or held by its Arm's Length), to his west side off north-south, or on another job; a melee standing where its
+    line names its spot, by compass point at the edge of his target circle; and the planner's watch: the north-south M2
+    straight through the main tank's and M1's clock spots out or back, a ranged lightning carrier straight to the main
+    tank, a water member leaving toward the middle, or for 1.5 y short of the other healer's exit, the water's carrier
+    leaving D as it goes off (the water's bots 8.4 y or more from the tornado at the part's end), and M1 due east of
+    Brute Justice after north-south or south-east / north-west chakrams, beside M2's spot (M2's bot keeps clear of it,
+    and goes back for the stacks only as near as a human standing there is owed). A mistake whose cost the fight plays
+    later costs nobody in the part, and nothing is said of it in chat from the mistake to the part's end, each its own
+    test reading what it left: a damage dealer that never passes (its pair's colour held by its first holder alone, and
+    by nobody from 54.0), passes onto the wrong support with the Nisi on the supports (R1 onto H1, the water's carrier,
+    from its spot in the water: the off tank's colour held by nobody from 54.0) or passes early on the clock (its copy
+    about 3 s from running out at the end); R1 that takes the lightning 10 y from the main tank (alone in it, it takes it
+    back, with its Resistance Down); R1 staying on its stack spot (the tornado checks only in the next part). Each loss
+    is its own test and says who dies of what; a touch a case needs is scripted for when every bot holds its spot for
+    the stacks (a walk that reaches it from 51.4), so that no step aside can spare it:
     - M2 never passing onto H1, with the Nisi on the damage dealers, and walking onto the main tank, which carries M1's
       colour: the two, of a second colour, as they touch;
     - the main tank walking into M2 after its pass, with the Nisi on the supports: the two, of a second colour;
