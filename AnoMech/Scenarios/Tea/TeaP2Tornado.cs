@@ -8,12 +8,12 @@ using Actions = AnoMech.Scenarios.Tea.TeaP2Actions;
 namespace AnoMech.Scenarios.Tea;
 
 // One of the phase's Liquid Rages: a tornado on no water, which kills nobody who enters it, and the bots' way round it.
-// From its check time on, every P2Duration.TornadoChecksEvery while it stands unfrozen, it tethers the nearest living
-// player within P2Geometry.TornadoReach of its centre, and P2Duration.DrainageAfterItsTether later its Drainage kills
-// that player and everyone within P2Geometry.DrainageReach of it, short of a tank's invulnerability; one who died first
-// takes nobody with it. It schedules nothing and compares the run's clock with its next check: its owner ticks it while
-// the fight plays, so a run whose timeline has ended isn't kept going by it. UNVERIFIED: that a freeze stops a Drainage
-// already tethered.
+// From its first check, P2Duration.TornadoFirstChecksAfterTheWave after the wave that raised it, and every
+// P2Duration.TornadoChecksEvery while it stands unfrozen, it tethers the nearest living player within
+// P2Geometry.TornadoReach of its centre, and P2Duration.DrainageAfterItsTether later its Drainage kills that player and
+// everyone within P2Geometry.DrainageReach of it, short of a tank's invulnerability; one who died first takes nobody with
+// it. It schedules nothing and compares the run's clock with its next check: its owner ticks it while the fight plays,
+// so a run whose timeline has ended isn't kept going by it. UNVERIFIED: that a freeze stops a Drainage already tethered.
 public sealed class TeaP2Tornado
 {
     internal const string DrainedByATornado =
