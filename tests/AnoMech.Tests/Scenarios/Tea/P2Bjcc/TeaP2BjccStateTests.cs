@@ -12,6 +12,19 @@ namespace AnoMech.Tests;
 // fork of the run's stream of their own, each whether or not it is forced. The Super Jump part rolls nothing.
 public class TeaP2BjccStateTests
 {
+    // Multiplayer fixtures leave their hosting session installed, which would make every seat real here too.
+    private AnoMech.Multiplayer.MultiplayerManager? leftInstalled;
+
+    [SetUp]
+    public void Solo()
+    {
+        leftInstalled = Plugin.Multiplayer;
+        DalamudServices.Install(nameof(Plugin.Multiplayer), null!);
+    }
+
+    [TearDown]
+    public void PutBackWhatWasInstalled() => DalamudServices.Install(nameof(Plugin.Multiplayer), leftInstalled!);
+
     // A kept setup holds a part as its number.
     [Test]
     public void ThePartsKeepTheirNumbers()
