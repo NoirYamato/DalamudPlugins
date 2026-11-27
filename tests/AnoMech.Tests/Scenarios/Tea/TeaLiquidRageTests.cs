@@ -105,13 +105,50 @@ public class TeaLiquidRageTests
             () => string.Join(Environment.NewLine, run.Chat));
     }
 
+    // -- With no water --
+    // Raised with bots kept 7.6 y out. M1 stands on its centre from before it appears, as its owner looks at its water
+    // every frame all the same, and it leaves at 3.0.
+    [Test]
+    public void WithNoWaterItKillsNobodyAndKeepsTheBotsOutOfTheCircleGivenUntilItLeaves()
+    {
+        const float keepOutOf = 7.6f;
+        var obstacles = new List<(int Count, float Radius, Vector2 Centre)>();
+        var run = Raised(world => new TeaLiquidRage(world, Centre, keepOutOf), (world, rage) =>
+        {
+            world.Events.Add(0.5f, () => TimelineRun.Place(world, MeleeDpsA, Centre.X, Centre.Z));
+            foreach (var at in new[] { 0.9f, 1.5f, 3.1f })
+                world.Events.Add(at, () => obstacles.Add(world.Obstacles.All is [CircleObstacle circle]
+                    ? (1, circle.Radius, circle.Center)
+                    : (world.Obstacles.All.Count, 0f, default(Vector2))));
+            world.Events.Add(3f, () => rage()!.Leave());
+            world.Events.Add(5f, () => { });
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(obstacles, Is.EqualTo(new (int, float, Vector2)[] { (0, 0f, default), (1, keepOutOf + 0.2f, new Vector2(Centre.X, Centre.Z)), (0, 0f, default) }),
+            "bots walk round the circle 0.2 y wider than it while it stands, as round a water");
+        Assert.That(run.Rows.Where(row => row["kind"] == "eobj_spawn" && row["id"] == P1EObjId.LiquidRagePuddle.ToString()), Is.Empty, "no water object");
+        var tornado = run.Spawned(P1BNpcBaseId.LiquidRage).Single();
+        var spawned = run.Rows.Single(row => row["kind"] == "spawn" && row["actor"] == tornado);
+        Assert.Multiple(() =>
+        {
+            Assert.That(Float(spawned["t"]), Is.EqualTo(1f).Within(TimelineRun.FrameLate), "the tornado as it appears");
+            Assert.That((Float(spawned["x"]), Float(spawned["z"])), Is.EqualTo((100f + Centre.X, 100f + Centre.Z)), "on its spot");
+            Assert.That(At(run, "ac", tornado, "0x25F"), Is.EqualTo(new[] { 3f }).Within(TimelineRun.FrameLate), "it fades as it leaves");
+            Assert.That(At(run, "despawn", tornado), Is.EqualTo(new[] { 4.3f }).Within(TimelineRun.FrameLate), "and is gone once faded");
+        });
+    }
+
     private static TimelineRunResult Raised(TeaLiquidRageWater water, Action<SimWorld, Func<TeaLiquidRage?>> schedule, bool godMode = false)
+        => Raised(world => new TeaLiquidRage(world, Centre, water), schedule, godMode);
+
+    private static TimelineRunResult Raised(Func<SimWorld, TeaLiquidRage> raise, Action<SimWorld, Func<TeaLiquidRage?>> schedule, bool godMode = false)
     {
         TeaLiquidRage? rage = null;
         return TimelineRun.Execute(world =>
         {
             world.Events.Add(0.1f, () => TimelineRun.Place(world, PerRole.All.ToDictionary(role => role, _ => new Vector2(0f, -18f))));
-            world.Events.Add(1f, () => rage = new TeaLiquidRage(world, Centre, water));
+            world.Events.Add(1f, () => rage = raise(world));
             schedule(world, () => rage);
         }, new TimelineRunOptions { Phase = TeaZone.P1, GodMode = godMode, Tick = () => rage?.KillWhoeverEntersItsWater() });
     }
