@@ -62,13 +62,13 @@ public sealed partial class ContactTraffic
         foreach (var spot in spots) humansNextSpots.Enqueue(spot);
     }
 
-    // Polled by the strat while the human may walk into a bot: a human off its guess is guessed again, and every bot whose
-    // route now comes within the clearance of it steps aside.
+    // Polled by the strat while the human may walk into a bot: a human off its guess, or one that has just taken its own
+    // spot, is guessed again, and every bot whose route now comes within the clearance of it steps aside.
     public void KeepWatchingTheHuman()
     {
         if (stoodDown || Human is not { } human) return;
-        NoteWhereTheHumanIs(human);
-        if (KeepsToItsGuess(human, Position(human), world.Events.Elapsed)) return;
+        var tookItsOwnSpot = NoteWhereTheHumanIs(human);
+        if (!tookItsOwnSpot && KeepsToItsGuess(human, Position(human), world.Events.Elapsed)) return;
         Observe();
         foreach (var role in InTheHumansWay(except: []))
             GetOutOfTheHumansWay(role);
@@ -91,24 +91,27 @@ public sealed partial class ContactTraffic
         plans[human] = LikelyWalks(from, destination);
     }
 
-    // A human that stops near its spot, having walked there, has taken its own spot instead.
-    private void NoteWhereTheHumanIs(int human)
+    // A human that stops near its spot, having walked there, has taken its own spot instead: true as it does.
+    private bool NoteWhereTheHumanIs(int human)
     {
         var t = world.Events.Elapsed;
         var at = Position(human);
         if (humanSeen is { } seen && t > seen.Time) humanVelocity = (at - seen.At) / (t - seen.Time);
         humanSeen = (t, at);
         humanStillSince = humanVelocity.Length() < HumanMoving ? humanStillSince ?? t : null;
-        if (humanDestination is not { } destination || humanReachedIt) return;
+        if (humanDestination is not { } destination || humanReachedIt) return false;
         if (Vector2.Distance(at, destination) <= OffPlanDrift)
-            humanReachedIt = true;
-        else if (humanVelocity.Length() < HumanMoving && Vector2.Distance(at, destination) <= HumanSettlesWithin
-                 && Vector2.Distance(at, humanSetOffFrom) > OffPlanDrift)
         {
-            humanDestination = at;
             humanReachedIt = true;
-            StandsAt(human, at, t);
+            return false;
         }
+        if (humanVelocity.Length() >= HumanMoving || Vector2.Distance(at, destination) > HumanSettlesWithin
+            || Vector2.Distance(at, humanSetOffFrom) <= OffPlanDrift)
+            return false;
+        humanDestination = at;
+        humanReachedIt = true;
+        StandsAt(human, at, t);
+        return true;
     }
 
     // Off its guess, or changing pace: setting off, stopping, breaking into a sprint.
@@ -161,9 +164,10 @@ public sealed partial class ContactTraffic
                .ToArray();
     }
 
+    // A human whose walks have all ended is in nobody's way unless it stands, from the first moment it does.
     private List<int> InTheHumansWay(IEnumerable<int> except)
     {
-        if (Human is not { } human || plans[human] is not { } guess || guess.Max(p => p.Arrival) <= now && !TheHumanStandsStill) return [];
+        if (Human is not { } human || plans[human] is not { } guess || guess.Max(p => p.Arrival) <= now && humanStillSince is null) return [];
         var skip = except.ToHashSet();
         return Enumerable.Range(0, Seats)
                          .Where(r => r != human && !skip.Contains(r) && Alive(r) && apart[r, human] && plans[r] is not null)
@@ -172,7 +176,8 @@ public sealed partial class ContactTraffic
     }
 
     // A bot on its way goes on round the human if it can, else stops and steps aside like one at rest, round where it
-    // is, and carries on once it can. A bot holding its spot for a decision doesn't step aside.
+    // is, and carries on once it can; with neither clear it takes the less short of its walk and the best way on, since a
+    // way round the human that runs into a bot is no better. A bot holding its spot for a decision doesn't step aside.
     private void GetOutOfTheHumansWay(int role)
     {
         if (Human is not { } humanSeat) return;
@@ -194,7 +199,7 @@ public sealed partial class ContactTraffic
                                    .FirstOrDefault(route => route is not null);
         if (aside is null)
         {
-            if (walking) Go(role, onward.Route, TrafficMoveKind.Order, onward.Shortfall);
+            if (walking && onward.Shortfall < Shortfall(role, plan)) Go(role, onward.Route, TrafficMoveKind.Order, onward.Shortfall);
             if (!holds) WarnOncePerOrder(role, "has nowhere to step aside from the human");
             return;
         }
@@ -206,7 +211,8 @@ public sealed partial class ContactTraffic
     }
 
     // Until a new order comes, it keeps trying to get back to its spot, or onto the seat it follows, and goes back anyway
-    // in time for a decision that holds it.
+    // in time for a decision that holds it: early enough to sprint the rest of its way there, which a bot that stepped
+    // aside mid-walk may still have most of.
     private void StepBack(int role, int version)
     {
         if (versions[role] != version || stoodDown || !Alive(role) || ordered[role] is not { } order) return;
@@ -222,9 +228,11 @@ public sealed partial class ContactTraffic
             else world.Events.Add(StepBackRetry, () => StepBack(role, version));
             return;
         }
-        var deadline = MathF.Min(MathF.Max(deadlines[role], now + Waits[^1] + 1f), HoldsItsSpotFrom(role));
+        var holdsFrom = HoldsItsSpotFrom(role);
+        var deadline = MathF.Min(MathF.Max(deadlines[role], now + Waits[^1] + 1f), holdsFrom);
         var route = ClearRoute(role, order, deadline);
-        if (route is null && now + StepBackRetry >= HoldsItsSpotFrom(role)) route = BestRoute(role, order, HoldsItsSpotFrom(role), out _);
+        var sprintingThere = Length(Position(role), order.KeepsToItsLane ? [.. order.Lane ?? [], order.Destination] : [order.Destination]) / SprintSpeed;
+        if (route is null && now + StepBackRetry + sprintingThere >= holdsFrom) route = BestRoute(role, order, holdsFrom, out _);
         if (route is not null)
         {
             steppedAsideRound[role] = null;

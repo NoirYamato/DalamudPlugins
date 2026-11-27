@@ -409,6 +409,60 @@ public class ContactTrafficTests
         });
     }
 
+    // The off tank walks 25 y from (12, 0) to (-12, 6), keeping to its lane through the middle; the human main tank walks
+    // across it and stops 2.5 y from the lane's point, short of the 3 y owed it, so no way back is clear. With a decision
+    // at 16.0 holding the off tank from 14.5, it gives up waiting in time to sprint the rest of its way and is on its spot
+    // by then.
+    [Test]
+    public void ABotWithNoClearWayBackFromAStepAsideSetsOffInTimeToSprintThereBeforeTheHold()
+    {
+        var play = new Case { Human = true, Colours = { [MainTank] = 1, [OffTank] = 2 }, Ends = 18f };
+        var spot = new Vector2(-12f, 6f);
+        var fromItsSpotAtTheHold = float.NaN;
+        var humanWalks = Walks(MainTank, new Vector2(0f, 2.5f), from: 1.5f);
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [MainTank] = new(0f, -8f), [OffTank] = new(12f, 0f) }, (world, traffic) =>
+        {
+            traffic.Hold(16f, [OffTank]);
+            Watch(world, traffic, 1f, 16f);
+            world.Events.Add(1f, () => traffic.Send(Orders((OffTank, new ContactTraffic.Order(spot, Jitter: 0f, Lane: [Vector2.Zero], KeepsToItsLane: true))), deadline: 6f));
+            world.Events.Add(1.2f, () => traffic.Send(Orders((MainTank, To(0f, 2.5f))), deadline: 4f));
+        }, (world, now) =>
+        {
+            humanWalks(world, now);
+            if (MathF.Abs(now - 14.5f) < 0.01f || (float.IsNaN(fromItsSpotAtTheHold) && now > 14.5f)) fromItsSpotAtTheHold = Vector2.Distance(At(world, OffTank), spot);
+        });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(play.Moves(OffTank).Select(move => move.Kind), Has.Member(TrafficMoveKind.StepAside), "it stepped aside from the human");
+            Assert.That(play.Least(MainTank, OffTank), Is.GreaterThan(1f), "and never touched it");
+            Assert.That(fromItsSpotAtTheHold, Is.LessThan(0.1f), "from its spot as the hold begins");
+        });
+    }
+
+    // The human main tank is sent from the middle to (0, -10) and stops at (-2, -8) instead, 2.8 y short of it, at 2.6,
+    // taking that spot as its own. The off tank walks down x = -3.5 from 1.0, clear of every guess of the human's walk,
+    // and would pass 1.5 y from that spot at 3.15: it goes round the human once it has stopped.
+    [Test]
+    public void ABotWhoseWalkPassesWhereAHumanTakesItsOwnSpotGoesRoundIt()
+    {
+        var play = new Case { Human = true, Colours = { [MainTank] = 1, [OffTank] = 2 } };
+        var humanWalks = Walks(MainTank, new Vector2(-2f, -8f), from: 1.2f);
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [MainTank] = Vector2.Zero, [OffTank] = new(-3.5f, 6f) }, (world, traffic) =>
+        {
+            Watch(world, traffic, 1f, 6f);
+            world.Events.Add(1f, () => traffic.Send(Orders((MainTank, To(0f, -10f)), (OffTank, To(-3.5f, -16f))), deadline: 8f));
+        }, humanWalks);
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(play.Moves(OffTank), Has.Count.GreaterThan(1), "the off tank's walk, planned again");
+            Assert.That(play.Least(MainTank, OffTank), Is.GreaterThanOrEqualTo(2.5f), "the nearest it came to the human");
+        });
+    }
+
     // M1 comes back in from the wall to its clock spot, 2.98 y from the human main tank's, which has stood there all along.
     [Test]
     public void TwoClockNeighboursOneOfThemAHumanOweEachOtherOnlyTheirGap()
