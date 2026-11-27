@@ -69,9 +69,11 @@ change:
   `TeaLiquidRage.cs`, a tornado, in its water or on none; `TeaParty.cs`, what every TEA rule reads of the party and
   whom a hit throws), and two scenarios, each with an `[LPDU] Light PF` strat: `P1LivingLiquid/`, the fight from the
   pull to the kill (the strat's pull is in `TeaP1LivingLiquidLpduAi.Pull.cs`, and the scenario's `OnStatusLost` hears
-  a Throttle the engine takes off), and `P1LimitCut/`, the intermission. In upstream's `ScenarioCatalog.cs` TEA comes
-  last: these two, then P2's, then upstream's P3 Wormhole; upstream's I1 Limit Cut is left off the menu, its files and
-  tests kept (they run through the catalog-less `ScenarioRun`);
+  a Throttle the engine takes off), and `P1LimitCut/`, the intermission, on the rules upstream's I1 Limit Cut plays
+  for where Cruise Chaser lands, whom his charge throws (the engine's `OnNotFacingCaster`) and when his
+  vulnerabilities go, on its own clock. In upstream's `ScenarioCatalog.cs` TEA comes last: these two, then P2's, then
+  upstream's P3 Wormhole; upstream's I1 Limit Cut is left off the menu, its files and tests kept (they run through the
+  catalog-less `ScenarioRun`);
 - TEA P2 (below), in a `P2` phase of NoirMech's in upstream's `TeaZone.cs`, between `P1` and `I1`, on upstream's
   `TeaConstants.Weather.FairSkiesP2` and `TeaConstants.Bgm.P2`: `TeaP2Constants.cs`, `TeaP2Actions.cs`,
   `TeaP2Mechanics.cs` (Brute Justice, Cruise Chaser and the attacks they play) and one scenario, `P2Bjcc/`, with an
@@ -366,6 +368,13 @@ anywhere, since they hold other players' names.
     sheet's row it threw by. A debuff is tied to the hit that left it and timed from that line, and a throw is read
     as its row's distance, with the measured slides beside it. `ActMusic` is the duty's change of BGM row, kept in a
     pull's `Standing` when it comes between pulls.
+  - Limit Cut's findings hold the charge's facing rule and the vulnerabilities' clear. The first takes the charge's
+    hits on players who lived and held nothing, and sets whether each was thrown against how far off its facing he
+    stood, read on the hit's line and again on its effect result half a second on, since the facing a log gives
+    another player trails a turn: it matches while each one not thrown faced within 55 degrees of him on one reading
+    and each one thrown 35 or more off on one. The second times the stamp after the last charge at which a living
+    player loses a vulnerability of his before it runs out, and counts those that outlast it. Both are tested on
+    made-up pulls only.
   - What the sim plays on its own terms is measured as the sim asks it: a boss's stand-off from its target as the
     distance past their two hitboxes while the target stood still, an Embolus's contact as the distance past the
     toucher's hitbox, the rim by who was seen past it and who came back.
@@ -933,8 +942,8 @@ pulls leave it.
     is still hit. A dead number's hit goes to a random living player. Dead means fallen: a blast's death shows 1 s
     after it (`P1Duration.HawkBlasterDamageDelay`), so a number a blast killed inside the second before he lands or
     aims still draws its own hit.
-  - How far behind he lands (3 y) is UNVERIFIED: the logs place him against a running player only as the logging
-    client shows that player, a yalm or two behind the server's.
+  - He lands 2 y behind (UNVERIFIED: the logs place him against a running player only as the logging client shows
+    that player, a yalm or two behind the server's, which leaves 2 to 4 y).
   - J Kick at 34.05 hurts nobody. Brute Justice casts it himself in the fight, landing at (-6, 0); he isn't drawn
     here, so an unseen helper under his name casts it from there.
 - Rolls: the numbers (a permutation of the party) and the first pair's axis, one of four. The settings pin the
@@ -945,18 +954,24 @@ pulls leave it.
   day and are reached only by tests (`PerRole.ForceSeats`).
 - A Hawk Blaster kills. A hit from Cruise Chaser leaves Magic Vulnerability Up (1138, 9.96 s) and Physical
   Vulnerability Up (695, 16.96 s), and a second hit on a carrier of the physical one kills, so each cleave and charge
-  may catch only its own number. Each death's reason states the fight's rule.
+  may catch only its own number. Both go from everyone as Limit Cut ends, at 32.85, 2.0 s after the last charge. Each
+  death's reason states the fight's rule.
 - Both of his hits knock back straight away from him, the cleave 5 y at 10 y/s and the charge 20 y at 40 y/s (the
-  Knockback sheet's rows 2 and 3), the whole distance: a throw that ends past the rim kills there. From the strat's
-  spots a charge throws its even number out of the arena, so an even number has to hold it off. Bots are taken to be
-  immune and hold their spots, a headless run's debug-driven player among them. A human is thrown unless its own
-  Arm's Length or Surecast was pressed in the 6 s before, or a warrior's Inner Release, whose Inner Strength holds
-  15 s: `TeaPresses` hears the press through `IUserActions.Acted`, with "Resolve your own actions" on or off, and
+  Knockback sheet's rows 2 and 3), the whole distance: a throw that ends past the rim kills there. The charge throws
+  only whoever does not face him as it goes off: one with his centre within 45 degrees of its own facing is not
+  thrown, whatever it holds (the engine's `OnNotFacingCaster` round the charge's push; UNVERIFIED where the edge lies,
+  between about 43 and 45 degrees). The cleave pushes its odd number whichever way it faces. From the strat's spots a
+  charge throws an even number that faces away from him out of the arena, so an even number faces him or holds the
+  charge off; one that walked straight onto its spot already faces him. Bots are taken to be immune and hold their
+  spots, a headless run's debug-driven player among them. A human is thrown unless it faces him (the charge alone),
+  its own Arm's Length or Surecast was pressed in the 6 s before, or a warrior's Inner Release, whose Inner Strength
+  holds 15 s: `TeaPresses` hears the press through `IUserActions.Acted`, with "Resolve your own actions" on or off, and
   times it on the run's clock, so the rule holds the same either way: upstream's `JobActions` shows Arm's Length's and
   Surecast's statuses (1209, 160) with the module on or off, but Inner Strength (2663) only with it on, and the rule
-  never reads them. It doesn't ask the job: only a warrior's client can report Inner Release. Since the merge,
-  upstream's `283e864` reports a press as the id its button is adjusted to, so Inner Release comes as 7389 alone:
-  the arm for 38, the Berserk a button may have been placed as, does nothing now, and is left for P2 to drop.
+  never reads them (the push keeps `ignoresKbi`). It doesn't ask the job: only a warrior's client can report Inner
+  Release. Since the merge, upstream's `283e864` reports a press as the id its button is adjusted to, so Inner Release
+  comes as 7389 alone: the arm for 38, the Berserk a button may have been placed as, does nothing now, and is left for
+  P2 to drop.
 - In godmode a player past the rim isn't killed, and the engine's boundary reports it again on every tick it stays
   there (upstream's behaviour, left as it is).
 - One scenario instance plays every run of a session. `Run` clears what the last run left on it and replaces the
@@ -965,8 +980,9 @@ pulls leave it.
   west-to-north-east half and 3, 4, 7, 8 the opposite one, and each group follows the blasts round clockwise, its
   spot k 45k degrees on from its first. On a spot at bearing b the pair hit next stands 14 y out, the odd at b - 2
   turned clockwise along the rim and the even at b - 30, and the group's other pair waits 19.3 y out at b - 4 and
-  b - 8. #1 and #2 are hit on their group's spot 2, #5 and #6 on its spot 5, #3 and #4 on their group's spot 3 and
-  #7 and #8 on its spot 6. A cleaved odd walks on at once, onto the outer lane.
+  b - 7 (a charge aimed at an even 1.5 y outward of its spot reaches b - 8 now and then). #1 and #2 are hit on their
+  group's spot 2, #5 and #6 on its spot 5, #3 and #4 on their group's spot 3 and #7 and #8 on its spot 6. A cleaved
+  odd walks on at once, onto the outer lane.
   - He lands 14.23 into the run for #1, 1.8 s after the blast that frees its spot, so #1 and #2 sprint that walk
     (12.5, arriving about 13.8); every other number has a round or more. A human rolled number 1 is told so as the
     numbers show (`TeaP1LimitCutScenario.NumberOneHasTheLeastTime`, the fight's own rule: he lands 1.8 s after the
@@ -974,28 +990,30 @@ pulls leave it.
     seat is told; #2, not charged until 16.9, needs no sprint.
 - The strat turns its odd bots along the rim, but nothing turns a human or puts it exactly on a spot, and both of
   Cruise Chaser's hits pass close to the group's other pair, waiting at the rim:
-  - Landing 3 y behind, an odd number's cleave reaches its group's waiting odd bot from about 20 degrees outward of
-    the rim, and #5's reaches #4, crossing ahead of it, from about 17 degrees inward (the other odds have 35 or
-    more). A step sideways after he lands turns the cleave the same way, 1.1 y for 20 degrees. The waiting odd's
+  - Landing 2 y behind, an odd number's cleave reaches its group's waiting odd bot from about 30 degrees outward of
+    the rim, and #5's reaches #4, crossing ahead of it, from about 20 degrees inward (the other odds have 35 or
+    more). A step sideways after he lands turns the cleave the same way, 0.75 y for 20 degrees. The waiting odd's
     b - 4 sets the outward limit.
   - A human that stops facing the way it walked in, along the chord from its last spot, faces 22.5 degrees
-    outward: on its spot exactly, its cleave still clears the waiting odd bot, by 0.2 y.
+    outward: on its spot exactly, its cleave still clears the waiting odd bot, by about 0.95 y.
   - A #1 still walking in as he lands has him land behind its walk, short of its spot, and its cleave follows the
-    chord from further back: the waiting odd bot is caught in about half the runs (below).
+    chord from further back: sprinting half a second late it still clears the waiting odd bot, by 0.44 y; walking
+    a quarter second late or more it doesn't always (below).
   - A bot caught carries the vulnerability and dies at its own cleave, or at once if it had been hit already.
   - An even number's room is a wedge round its spot, and the other group sets its near and inner edges. He lands
-    at about b - 14 on the lane and turns to the even for the charge, so an even within about a yalm of where he
+    at about b - 10 on the lane and turns to the even for the charge, so an even within about a yalm of where he
     lands, or inside the lane near it, turns the charge across the arena into the other group (group A, leaving
-    its spot 4, for #4's). On the lane it is clear from 18 degrees behind the spot's bearing; on its spot's own
-    bearing from 12 y out to about 16, where the charge reaches the group's waiting even bot; 13 y out at b - 20
-    is not clear and 13.5 is. Landing further behind closes the wedge from the odd's side (at 4.5 y, b - 22 on
-    the lane is caught in most runs). The human suite holds the lane at b - 20, where the guides draw the even,
-    and 12.5 y out on the spot's bearing; the other edges come from replaying the strat's geometry before the
-    retune, not from a test.
-- UNVERIFIED in `TeaP1Constants`: the 3 y landing, that an anti-knockback holds from the press and that Inner
+    its spot 4, for #4's). On the lane it is clear from about 11 degrees behind the spot's bearing; on its spot's
+    own bearing from 11 y out to about 15.5, where the charge reaches the group's waiting even bot; at b - 20 it is
+    clear from about 12.25 y out. Landing further behind closes the wedge from the odd's side (at 4.5 y, b - 22 on
+    the lane is caught in most runs). The human suite holds the lane at b - 20, where the guides draw the even, and
+    12.5 and 15.5 y out on the spot's bearing, where its charge clears the waiting even bot by 0.3 y; the other
+    edges come from replaying the strat's geometry, not from a test.
+- UNVERIFIED in `TeaP1Constants`: the 2 y landing, that an anti-knockback holds from the press and that Inner
   Strength holds his throws off, the 1 s after which each hit's damage shows and the 0.6 s a blast keeps its helper
-  (the engine's placeholders). In the State and the scenario: how often each axis comes up, that he turns to his
-  number again before the cleave, and that a dead number's hit goes to anyone living.
+  (the engine's placeholders). In `TeaP1Actions`: where the charge's facing edge lies. In the State and the scenario:
+  how often each axis comes up, that he turns to his number again before the cleave, and that a dead number's hit
+  goes to anyone living.
 - No source fixes these strat values, so they are UNVERIFIED picks: the run-out from the middle 12 degrees behind
   the first spot for the odds and 16 for the waiting even, the 1 y ring everyone waits on in the middle and the
   2.5 y one for J Kick, when each odd turns along the rim (13.95, 18.6, 23.25, 27.9) and every move's time. The
@@ -1003,33 +1021,32 @@ pulls leave it.
   without moving the turns and #1's walk (`EachOddFacesClockwiseAlongTheRimAsCruiseChaserLandsBehindIt` fails).
 - Change bot movement only with `TeaP1LimitCutLpduHumanTests` and `TeaP1LimitCutLpduMarginTests` green.
   - The human suite plays every number as a human from the first frame, walking or sprinting (#1 and #2 sprint the
-    walk onto their hit spot at either pace), reacting 0, 0.25 or 0.5 s late, pressing its anti-knockback or thrown,
+    walk onto their hit spot at either pace), reacting 0, 0.25 or 0.5 s late, pressing its anti-knockback or not,
     over every seat. On the spot it is hit on, an odd number faces along the rim, 10 degrees inward or outward of
     it, or the way it walked in, and an even number stands on its spot, 1.5 y outward or inward of it, or on the
-    lane at b - 20. Nobody may die, but in these cases, each its own test:
-    - an even number that doesn't press: thrown out of the arena, it dies past the rim, and nobody else may. Thrown
-      from 1.5 y inside its spot it goes across the arena and lands on the floor; the suite plays no way back from
-      there, so it may die of what comes next (#2 of a Hawk Blaster, #4 in some runs of #8's charge), and nobody
-      else may;
-    - a #1 that reacts 0.5 s late, still short of its spot as he lands: its cleave catches its group's waiting odd
-      bot in 21 of the 40 runs on the usual rolls, and the case may lose no more, and only bots to a second hit of
-      his;
+    lane at b - 20; one that does not press faces the way it walked in, which faces him from its spot, from inside
+    it and from the lane but not from outward of it, or turns to face the rim. Nobody may die, but in these cases,
+    each its own test:
+    - an even number that neither faces him nor presses: thrown out of the arena, it dies past the rim, and nobody
+      else may, nor may its charge catch anyone else, whom a later hit of his would kill after the run has ended;
     - a #1 or a #2 that walks the leg onto its hit spot (`ANumberOneOrTwoThatWalksOntoItsHitSpot...`): #2 loses
       nobody at any reaction time, nor does a #1 that sets off the moment the blast goes off; a walking #1 a quarter
-      second late or more is short of its spot in all 40 runs, and loses a bot in each.
-    Both of #1's counts hang on where he lands against a number still walking (the 3 y, and that he takes its
-    facing), neither of which is measured: count them again when either changes. No waiting spot for #5 and #6 was
-    found that clears both a chord-aimed cleave and #2's charge; hitting #1 and #2 a spot earlier would end the
-    squeeze and is the user's pick.
+      second late is short of its spot as he lands, and its cleave catches its group's waiting odd bot in 12 of the
+      40 runs on the usual rolls, half a second late in all 40, and the case may lose no more, and only bots to a
+      second hit of his.
+    Both counts hang on where he lands against a number still walking (the 2 y, and that he takes its facing),
+    neither of which is measured: count them again when either changes.
   - The margin suite measures the bots' clearance from every blast, cleave and charge on every axis, with him
-    landing 1.5, 3 and 4.5 y behind and the odd number turned 5 degrees either way. Its `Usual` rows hold at
-    `P1Geometry.CruiseChaserLandsBehind` and were measured at 3 y: retune them with it. At that distance it also
+    landing 1.5, 2, 3 and 4.5 y behind and the odd number turned 5 degrees either way. Its `Usual` rows hold at
+    `P1Geometry.CruiseChaserLandsBehind` and were measured at 2 y: retune them with it. At that distance it also
     turns the odd 15 degrees either way, held only to catching nobody. A turned case fails unless he cleaves
     along the turn it gave the odd, so one the strat's own turn overrode can't pass as measured.
   - The rule tests play no strat (`TeaP1LimitCutStage` puts every seat where the fight asks) and pin the landing
     at 3 y, whatever the constant says.
 - The gate has no `-Phase` for TEA; its human suite is the `tea-p1-human` bucket. The soak filter is
   `FullyQualifiedName~ScenarioCatalogTests&Name~Alexander&Name~Limit&Name~Cut`.
+- In-game checks owed: he lands 2 y behind each odd number; an even number that faces him stays put under the
+  charge, and one turned away is thrown; both vulnerabilities leave the party list about a second before J Kick.
 
 ## TEA P1 Living Liquid
 `Scenarios/Tea/P1LivingLiquid/`, "Living Liquid", listed ahead of Limit Cut: the fight from the pull to the Living
