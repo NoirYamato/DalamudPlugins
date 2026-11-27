@@ -6,15 +6,16 @@ using AnoMech.Scenarios.Tea;
 using AnoMech.Scenarios.Tea.I1LimitCut;
 using AnoMech.Scenarios.Tea.P1LimitCut;
 using AnoMech.Scenarios.Tea.P1LivingLiquid;
+using AnoMech.Scenarios.Tea.P2Bjcc;
 using AnoMech.Scenarios.Tea.P3Wormhole;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Tests.NegativeRun;
 
 namespace AnoMech.Tests;
 
-// TEA's zone: upstream's file with NoirMech's P1 phase, its EU waymarks and its reason for a death past the rim, beside
-// upstream's I1 and P3 phases and its duty data. The weather each phase sets as a run starts: retail's settled weather
-// on the first run after the zone-in, a change on every later one.
+// TEA's zone: upstream's file with NoirMech's P1 and P2 phases, its EU waymarks and its reason for a death past the
+// rim, beside upstream's I1 and P3 phases and its duty data. The weather each phase sets as a run starts: retail's
+// settled weather on the first run after the zone-in, a change on every later one.
 public class TeaZoneTests
 {
     // In one stay a run of P3 (Wormhole's Beyond Time) and then one of P1: the P1 run brings back its Fair Skies, which a
@@ -22,18 +23,21 @@ public class TeaZoneTests
     [Test]
     public void P1BringsBackFairSkiesAfterAP3RunInTheSameStay()
     {
-        using var run = new PracticeRun(PracticeRun.Clean, phase: TeaZone.P3);
-        run.StartInZone(run.Params());
-        run.Until(() => run.Game.Status == SessionStatus.Succeeded);
-
-        run.Game.StartScenario(new RunScenarioParams(new TimelineScenario(TeaZone.P1, PracticeRun.Clean), new LocalPartyProvider(), null, 0, null));
-        run.Until(() => run.Started.Count == 2 && run.Game.Status == SessionStatus.Succeeded);
-
-        var weathers = run.Fake.Timeline.Rows.Where(row => row["kind"] == "weather").Select(row => (row["id"], row["detail"])).ToList();
-        Assert.That(weathers, Is.EqualTo(new[]
+        Assert.That(WeathersOfAP3RunThenOneOf(TeaZone.P1), Is.EqualTo(new[]
         {
             ($"{TeaConstants.Weather.BeyondTime}", "apply"),
             ($"{TeaConstants.Weather.FairSkies}", "transition=0.5"),
+        }));
+    }
+
+    // And P2 its own, the weather from J Kick on.
+    [Test]
+    public void P2BringsBackItsFairSkiesAfterAP3RunInTheSameStay()
+    {
+        Assert.That(WeathersOfAP3RunThenOneOf(TeaZone.P2), Is.EqualTo(new[]
+        {
+            ($"{TeaConstants.Weather.BeyondTime}", "apply"),
+            ($"{TeaConstants.Weather.FairSkiesP2}", "transition=0.5"),
         }));
     }
 
@@ -77,10 +81,11 @@ public class TeaZoneTests
 
     // Upstream's own TEA tests read the environment's action alone; NoirMech's read the reason too.
     [TestCase("P1")]
+    [TestCase("P2")]
     [TestCase("P3")]
     public void GoingPastTheRimKillsWithItsReasonInEveryPhase(string phaseName)
     {
-        var phase = phaseName == "P1" ? TeaZone.P1 : TeaZone.P3;
+        var phase = phaseName switch { "P1" => TeaZone.P1, "P2" => TeaZone.P2, _ => TeaZone.P3 };
         var run = TimelineRun.Execute(world => world.Events.Add(1f, () => TimelineRun.Place(world, MeleeDpsA, 0f, 20.5f)),
             new TimelineRunOptions { Phase = phase });
 
@@ -89,9 +94,9 @@ public class TeaZoneTests
     }
 
     // Upstream's I1 Limit Cut stays off the menu beside NoirMech's own, which plays the same intermission on its own clock;
-    // its files and tests stay, the tests running it outside the catalog. The phases read P1, then P3.
+    // its files and tests stay, the tests running it outside the catalog. The phases read P1, P2, then P3.
     [Test]
-    public void TheMenuListsTheLivingLiquidAndLimitCutThenWormholeAndNotUpstreamsI1LimitCut()
+    public void TheMenuListsTheLivingLiquidLimitCutAndBruteJusticeAndCruiseChaserThenWormholeAndNotUpstreamsI1LimitCut()
     {
         var tea = ScenarioCatalog.Create().Scenarios.Where(scenario => scenario.Phase.Zone == TeaZone.Instance).ToList();
 
@@ -99,9 +104,23 @@ public class TeaZoneTests
         {
             (typeof(TeaP1LivingLiquidScenario), TeaZone.P1),
             (typeof(TeaP1LimitCutScenario), TeaZone.P1),
+            (typeof(TeaP2BjccScenario), TeaZone.P2),
             (typeof(TeaP3WormholeScenario), TeaZone.P3),
         }));
         Assert.That(ScenarioCatalog.Create().Scenarios, Has.None.TypeOf<TeaI1LimitCutScenario>());
+    }
+
+    // The weathers a stay sends for a run of P3 and then one of `phase`, each on a stand-in timeline.
+    private static List<(string, string)> WeathersOfAP3RunThenOneOf(Phase phase)
+    {
+        using var run = new PracticeRun(PracticeRun.Clean, phase: TeaZone.P3);
+        run.StartInZone(run.Params());
+        run.Until(() => run.Game.Status == SessionStatus.Succeeded);
+
+        run.Game.StartScenario(new RunScenarioParams(new TimelineScenario(phase, PracticeRun.Clean), new LocalPartyProvider(), null, 0, null));
+        run.Until(() => run.Started.Count == 2 && run.Game.Status == SessionStatus.Succeeded);
+
+        return run.Fake.Timeline.Rows.Where(row => row["kind"] == "weather").Select(row => (row["id"], row["detail"])).ToList();
     }
 
     private static float Float(string value) => float.Parse(value, CultureInfo.InvariantCulture);

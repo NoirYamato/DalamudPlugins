@@ -556,7 +556,7 @@ public class TeaP2BjccScenarioTests
         {
             Assert.That(scenario.FullName(), Is.EqualTo("The Epic of Alexander — P2 Brute Justice and Cruise Chaser"));
             Assert.That(scenario.Phase, Is.SameAs(TeaZone.P2));
-            Assert.That((scenario.Phase.Bgm, scenario.Phase.Weather), Is.EqualTo(((ushort)723, (byte?)null)));
+            Assert.That((scenario.Phase.Bgm, scenario.Phase.Weather), Is.EqualTo(((ushort)723, (byte?)105)));
             Assert.That(scenario.Phase.Zone, Is.SameAs(TeaZone.Instance));
             Assert.That(scenario.SupportsSolo, Is.False);
             Assert.That(scenario.SupportsMultiplayer, Is.False);
