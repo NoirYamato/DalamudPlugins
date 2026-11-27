@@ -1,0 +1,467 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using AnoMech.Core.Game.Party;
+using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
+
+namespace AnoMech.Core.Game.Ai;
+
+// What a fight asks of the bots' walks. MustNotMeet: a touch between the two now would hand something on, so a walk keeps
+// them Clearance apart, a bot from a bot, and HumanClearance from a guess of the human, more since the human can set off
+// at any moment; Contact is the touch itself. Hazards, read as each walk is planned, are where nobody may stand when.
+public sealed record ContactRules(
+    string Name,
+    Func<SimCharacter, SimCharacter, bool> MustNotMeet,
+    float Clearance,
+    float HumanClearance,
+    float Contact,
+    float ArenaRadius,
+    Func<IReadOnlyList<TrafficHazard>> Hazards);
+
+// Where a bot must not stand from From to Until on the run's clock, but the seat it Spares. Depth is how far inside it a
+// point lies, zero or less outside.
+public sealed record TrafficHazard(float From, float Until, Func<Vector2, float> Depth, PartyRole? Spares = null)
+{
+    public static TrafficHazard Circle(Vector2 centre, float radius, float from, float until, PartyRole? spares = null)
+        => new(from, until, point => radius - Vector2.Distance(point, centre), spares);
+
+    // Within `halfWidth` of the line from `start` through `through`, ahead of `start`.
+    public static TrafficHazard Strip(Vector2 start, Vector2 through, float halfWidth, float from, float until, PartyRole? spares = null)
+    {
+        var along = through - start;
+        var heading = along.LengthSquared() < 1e-6f ? Vector2.UnitY : Vector2.Normalize(along);
+        return new(from, until, point =>
+        {
+            var offset = point - start;
+            var ahead = Vector2.Dot(offset, heading);
+            return halfWidth - (ahead <= 0f ? offset.Length() : (offset - ahead * heading).Length());
+        }, spares);
+    }
+
+    // Within `reach` of `apex` and `halfAngle` radians either side of `heading`.
+    public static TrafficHazard Cone(Vector2 apex, Vector2 heading, float halfAngle, float reach, float from, float until, PartyRole? spares = null)
+    {
+        var facing = heading.LengthSquared() < 1e-6f ? Vector2.UnitY : Vector2.Normalize(heading);
+        return new(from, until, point =>
+        {
+            var offset = point - apex;
+            var distance = offset.Length();
+            if (distance < 1e-4f) return 0f;
+            var angle = MathF.Acos(Math.Clamp(Vector2.Dot(offset / distance, facing), -1f, 1f));
+            var sideways = angle - halfAngle >= MathF.PI / 2f ? -distance : distance * MathF.Sin(halfAngle - angle);
+            return MathF.Min(reach - distance, sideways);
+        }, spares);
+    }
+}
+
+public enum TrafficMoveKind { Order, Follow, StepAside, StepBack }
+
+// One walk the planner gave a seat: when, when it leaves and arrives, by way of what, and how far short of the room it
+// owes everyone it fell.
+public sealed record TrafficMove(PartyRole Seat, float At, float Departs, float Arrives, IReadOnlyList<Vector2> Via, bool Sprint, TrafficMoveKind Kind,
+    float Shortfall);
+
+// Walks the bots between their spots without letting two that must not meet come near each other. Each order is planned
+// when it is given, from where all eight stand, against what everyone else is about to do: the other bots' routes and the
+// human's likely walks (the .Human part). A bot takes the straight walk when it keeps clear of everyone it must not meet
+// and out of every live hazard, else the earliest clear wait, lane or corner, walking or sprinting. A departure it defers
+// carries its seat's order version and does nothing once a newer order has been sent to that seat, which AiManager's
+// deferred MoveTo can't. The player's seat under the debug driver is planned as a bot.
+public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
+{
+    // Lane: points the walk may go by before its destination; KeepsToItsLane: it always does, so its last leg is the
+    // lane's, reached straight or by one corner. Follows: it walks onto that seat, re-aimed every tick at a point half the
+    // contact short of its centre, until its next order. Either seat of a pass (PassesWith, or Follows) may meet the other,
+    // and from the order on each keeps clear of whoever the other must not meet.
+    public readonly record struct Order(Vector2 Destination, float Jitter = 0.3f, IReadOnlyList<Vector2>? Lane = null, bool KeepsToItsLane = false,
+        bool Sprint = false, PartyRole? Follows = null, PartyRole? PassesWith = null);
+
+    private const int Seats = 8;
+    private const float RunSpeed = 6.5f, SprintSpeed = AiManager.SprintSpeed;
+    private const float SampleSeconds = 0.05f;
+    private const float OffPlanDrift = 1f;
+    private const float HoldsItsSpotAhead = 1.5f;
+    private const float FollowLooksAhead = 0.1f;
+    private const float FollowSettles = 0.05f;
+
+    // Seconds a route may arrive later and still be preferred: walking over sprinting, a straight walk or the order's
+    // lane over a corner of the planner's own, and an order's lane over any other corner.
+    private const float SprintPenalty = 1.5f, CornerPenalty = 1f, OffLanePenalty = 4f;
+    private const int MostRoutesTried = 400;
+    private const float MayArriveLateBy = 1.5f;
+    private static readonly float[] CornerRadii = [3f, 6f, 9f, 11.5f, 14f, 16.5f, 18.5f];
+    private const float CornersWithinTheRimBy = 1.5f;
+    private const float CornerStepDegrees = 15f;
+    private static readonly float[] Waits = [0f, 0.2f, 0.4f, 0.6f, 0.8f, 1f, 1.3f, 1.6f, 2f, 2.5f, 3f, 4f];
+
+    private readonly Path[]?[] plans = new Path[]?[Seats];
+    private readonly Order?[] ordered = new Order?[Seats];
+    private readonly Vector2?[] homes = new Vector2?[Seats];
+    private readonly float[] deadlines = new float[Seats];
+    private readonly int[] versions = new int[Seats];
+    private readonly int[] ordersGiven = new int[Seats], warnedOnOrder = new int[Seats];
+    private readonly int?[] follows = new int?[Seats];
+    private readonly int?[] passesWith = new int?[Seats];
+    private readonly bool[,] apart = new bool[Seats, Seats];
+    private readonly HashSet<int> pending = [];
+    private readonly List<(float Decision, HashSet<PartyRole> Seats)> holds = [];
+    private readonly List<TrafficMove> moves = [];
+    private IReadOnlyList<TrafficHazard> hazards = [];
+    private bool stoodDown;
+    private float now;
+
+    // Every walk given so far, in order.
+    internal IReadOnlyList<TrafficMove> Moves => moves;
+
+    // Still due to leave, or walking its order.
+    public bool IsOnItsWay(PartyRole seat)
+        => follows[(int)seat] is not null || plans[(int)seat] is { } plan && plan.Max(path => path.Arrival) > world.Events.Elapsed;
+
+    // Where its order in hand takes it, as jittered.
+    public Vector2? Destination(PartyRole seat) => homes[(int)seat];
+
+    // From HoldsItsSpotAhead before `decision` until then the seats named keep their spots: no step aside starts. A walk
+    // under way and every order the strat sends still go.
+    public void Hold(float decision, IEnumerable<PartyRole> seats) => holds.Add((decision, seats.ToHashSet()));
+
+    // Every pending departure, lane leg, step back and follow does nothing from now on, and the watch ends until the next
+    // order.
+    public void StandDown()
+    {
+        stoodDown = true;
+        for (var r = 0; r < Seats; r++)
+        {
+            versions[r]++;
+            follows[r] = null;
+            passesWith[r] = null;
+        }
+    }
+
+    public void Send(IReadOnlyDictionary<PartyRole, Order> orders, float deadline)
+    {
+        stoodDown = false;
+        Observe();
+        var batch = new List<int>();
+        for (var r = 0; r < Seats; r++)
+        {
+            if (!orders.TryGetValue((PartyRole)r, out var order) || !Alive(r)) continue;
+            if (IsHuman(r))
+            {
+                passesWith[r] = (int?)(order.Follows ?? order.PassesWith);
+                TheHumanIsSentTo(order.Destination);
+                continue;
+            }
+            var follow = (int?)order.Follows;
+            ordered[r] = order with { Destination = follow is null ? Jittered(order.Destination, order.Jitter) : order.Destination };
+            homes[r] = ordered[r]!.Value.Destination;
+            deadlines[r] = deadline;
+            follows[r] = null;
+            passesWith[r] = follow ?? (int?)order.PassesWith;
+            steppedAsideRound[r] = null;
+            ordersGiven[r]++;
+            batch.Add(r);
+        }
+        KeepApartWhomTheyMustNotMeet();
+        foreach (var role in InTheHumansWay(except: batch))
+            GetOutOfTheHumansWay(role);
+
+        // Farthest first, each against the routes planned before it: a seat of the batch not planned yet is left out, and
+        // plans its own way round them.
+        pending.UnionWith(batch);
+        foreach (var role in batch.OrderByDescending(r => Vector2.Distance(Position(r), ordered[r]!.Value.Destination)))
+        {
+            pending.Remove(role);
+            if (ordered[role]!.Value.Follows is { } partner) Follow(role, (int)partner);
+            else
+            {
+                var (route, shortfall) = SearchRoutes(role, ordered[role]!.Value, deadline);
+                Go(role, route, TrafficMoveKind.Order, shortfall);
+            }
+        }
+        // A route planned ahead of a seat of its own batch that seat could not plan clear of is planned once more against
+        // the batch as planned. The clearance between two routes is the same from either, so whoever is clear of it stays so.
+        foreach (var role in batch.Where(r => ordered[r]!.Value.Follows is null))
+        {
+            var planned = plans[role]![0];
+            var shortfall = Shortfall(role, planned);
+            if (shortfall <= 0f) continue;
+            var again = BestRoute(role, ordered[role]!.Value, deadline, out var againShort);
+            if (againShort < shortfall) Go(role, again, TrafficMoveKind.Order, againShort);
+        }
+    }
+
+    // Re-aims every follow at its seat, and holds a follower whose next step would bring it within the clearance of a seat
+    // it must not meet, until that seat has gone by. From the strat's Tick.
+    public void Tick()
+    {
+        if (stoodDown || follows.All(partner => partner is null)) return;
+        now = world.Events.Elapsed;
+        KeepApartWhomTheyMustNotMeet();
+        for (var r = 0; r < Seats; r++)
+        {
+            if (follows[r] is not { } partner) continue;
+            var member = world.Party.Get(r);
+            if (!Alive(r) || !Alive(partner))
+            {
+                follows[r] = null;
+                member?.StopMoving();
+                continue;
+            }
+            var at = Position(r);
+            var aim = FollowAim(at, Position(partner));
+            if (Vector2.Distance(at, aim) <= FollowSettles)
+            {
+                if (member!.MoveDestination is not null) member.StopMoving();
+                plans[r] = [Path.Standing(at, now)];
+                continue;
+            }
+            var next = at + Vector2.Normalize(aim - at) * MathF.Min(RunSpeed * FollowLooksAhead, Vector2.Distance(at, aim));
+            if (Enumerable.Range(0, Seats).Any(q => q != r && q != partner && Alive(q) && apart[r, q] && Vector2.Distance(next, Position(q)) < rules.Clearance
+                                                && Vector2.Distance(next, Position(q)) < Vector2.Distance(at, Position(q))))
+            {
+                member!.StopMoving();
+                plans[r] = [Path.Standing(at, now)];
+                continue;
+            }
+            member!.MoveTo(new Vector3(aim.X, 0f, aim.Y), RunSpeed);
+            plans[r] = [Path.Walk(at, now, now, [aim], RunSpeed)];
+        }
+    }
+
+    private void Follow(int role, int partner)
+    {
+        var at = Position(role);
+        var aim = FollowAim(at, PlannedEnd(partner));
+        Go(role, Path.Walk(at, now, now, [aim], RunSpeed), TrafficMoveKind.Follow, 0f);
+        follows[role] = partner;
+    }
+
+    private Vector2 FollowAim(Vector2 from, Vector2 partner)
+    {
+        var shortBy = rules.Contact / 2f;
+        var away = from - partner;
+        return away.Length() <= shortBy ? from : partner + Vector2.Normalize(away) * shortBy;
+    }
+
+    private Vector2 PlannedEnd(int role) => plans[role] is { } plan && !IsHuman(role) ? plan[0].Destination : Position(role);
+
+    private Path BestRoute(int role, Order order, float deadline, out float shortfall)
+    {
+        (var route, shortfall) = SearchRoutes(role, order, deadline);
+        if (shortfall > 0f) WarnOncePerOrder(role, $"has no clear way to ({order.Destination.X:F1},{order.Destination.Y:F1}); {shortfall:F2} y short");
+        return route;
+    }
+
+    private Path? ClearRoute(int role, Order order, float deadline)
+        => SearchRoutes(role, order, deadline) is ({ } route, <= 0f) ? route : null;
+
+    // The earliest clear route by the deadline, else the earliest clear one a little after it, else the one that falls
+    // least short.
+    private (Path Route, float Shortfall) SearchRoutes(int role, Order order, float deadline)
+    {
+        var from = Position(role);
+        var to = order.Destination;
+        float[] speeds = order.Sprint ? [SprintSpeed] : [RunSpeed, SprintSpeed];
+        if (!order.KeepsToItsLane)
+        {
+            var straight = Path.Walk(from, now, now, [to], speeds[0]);
+            if (straight.Arrival <= deadline && Shortfall(role, straight, giveUpAbove: 0f) <= 0f) return (straight, 0f);
+        }
+
+        var candidates = Shapes(from, order)
+            .SelectMany(shape => Waits.SelectMany(wait => speeds.Select(speed =>
+            {
+                var arrival = now + wait + Length(from, shape.Via) / speed;
+                return (shape.Via, Wait: wait, Speed: speed, Arrival: arrival,
+                        Score: arrival + shape.Penalty + (speed > RunSpeed && !order.Sprint ? SprintPenalty : 0f));
+            })))
+            .OrderBy(c => c.Score)
+            .ToList();
+        Path? least = null;
+        var leastShortfall = float.MaxValue;
+        foreach (var c in candidates.Where(c => c.Arrival <= deadline).Take(MostRoutesTried))
+        {
+            var route = Path.Walk(from, now, now + c.Wait, c.Via, c.Speed);
+            var shortfall = Shortfall(role, route, giveUpAbove: leastShortfall);
+            if (shortfall <= 0f) return (route, 0f);
+            if (shortfall < leastShortfall) (least, leastShortfall) = (route, shortfall);
+        }
+        foreach (var c in candidates.Where(c => c.Arrival > deadline && c.Arrival <= deadline + MayArriveLateBy).Take(MostRoutesTried))
+        {
+            var route = Path.Walk(from, now, now + c.Wait, c.Via, c.Speed);
+            if (Shortfall(role, route, giveUpAbove: 0f) <= 0f) return (route, 0f);
+        }
+        if (least is null)
+        {
+            var fastest = candidates.MinBy(c => c.Arrival);
+            least = Path.Walk(from, now, now + fastest.Wait, fastest.Via, fastest.Speed);
+            leastShortfall = Shortfall(role, least);
+        }
+        return (least, leastShortfall);
+    }
+
+    private readonly record struct Shape(Vector2[] Via, float Penalty);
+
+    private IEnumerable<Shape> Shapes(Vector2 from, Order order)
+    {
+        var to = order.Destination;
+        var lane = order.Lane ?? [];
+        if (!order.KeepsToItsLane) yield return new Shape([to], 0f);
+        if (lane.Count > 0) yield return new Shape([.. lane, to], 0f);
+        var penalty = lane.Count > 0 && !order.KeepsToItsLane ? OffLanePenalty : CornerPenalty;
+        foreach (var radius in CornerRadii.Where(radius => radius < rules.ArenaRadius - CornersWithinTheRimBy))
+        for (var bearing = 0f; bearing < 360f; bearing += CornerStepDegrees)
+            yield return new Shape(order.KeepsToItsLane ? [OnRing(bearing, radius), .. lane, to] : [OnRing(bearing, radius), to], penalty);
+    }
+
+    // How far a route falls short of the room it owes, summed over everyone it passes and every hazard: the clearance from
+    // whoever it must not meet, and how deep it goes into a hazard while that is live. Two spots the strat puts closer
+    // than the clearance only owe that gap, unless strict, and a pair already closer only owes not closing in; a seat
+    // already in a live hazard only owes going no deeper. Stops counting once past giveUpAbove.
+    private float Shortfall(int role, Path route, float giveUpAbove = float.MaxValue, bool strict = false)
+    {
+        var others = Enumerable.Range(0, Seats).Where(q => q != role && Alive(q) && !pending.Contains(q) && plans[q] is not null).ToList();
+        var mustNotMeet = others.Where(q => apart[role, q] && !PassTheirs(role, q))
+                                .Select(q => (Who: q, Required: ClearanceOwed(route, q, strict)))
+                                .ToList();
+        var end = others.Select(q => plans[q]!.Max(p => p.Arrival)).Append(route.Arrival).Max() + SampleSeconds;
+
+        var shortfall = new float[Seats];
+        var total = 0f;
+        void Owe(int q, float missing)
+        {
+            if (missing <= shortfall[q]) return;
+            total += missing - shortfall[q];
+            shortfall[q] = missing;
+        }
+        for (var t = now; t <= end && total <= giveUpAbove; t += SampleSeconds)
+        {
+            var at = route.At(t);
+            foreach (var (q, required) in mustNotMeet)
+                Owe(q, required - DistanceTo(at, plans[q]!, t));
+        }
+        foreach (var hazard in hazards.Where(hazard => hazard.Spares != (PartyRole)role && hazard.Until >= now))
+        {
+            if (total > giveUpAbove) break;
+            total += HazardShortfall(route, hazard);
+        }
+        return total;
+    }
+
+    private float HazardShortfall(Path route, TrafficHazard hazard)
+    {
+        var allowed = hazard.From <= now ? MathF.Max(0f, hazard.Depth(route.At(now))) : 0f;
+        var until = MathF.Min(hazard.Until, MathF.Max(hazard.From, route.Arrival) + SampleSeconds);
+        var deepest = 0f;
+        for (var t = MathF.Max(now, hazard.From); t <= until; t += SampleSeconds)
+            deepest = MathF.Max(deepest, hazard.Depth(route.At(t)) - allowed);
+        return deepest;
+    }
+
+    private float ClearanceOwed(Path route, int other, bool strict)
+    {
+        var human = IsHuman(other);
+        var wanted = human ? rules.HumanClearance : rules.Clearance;
+        var designed = strict ? wanted : Vector2.Distance(route.Destination, plans[other]![^1].Destination) - 0.05f;
+        if (human && TheHumanStandsStill) designed = MathF.Max(designed, MathF.Min(wanted, rules.Contact + 1f));
+        var already = DistanceTo(route.At(now), plans[other]!, now) - 0.05f;
+        return MathF.Min(wanted, MathF.Min(designed, already));
+    }
+
+    private void Go(int role, Path route, TrafficMoveKind kind, float shortfall)
+    {
+        plans[role] = [route];
+        var version = ++versions[role];
+        if (kind != TrafficMoveKind.Follow) follows[role] = null;
+        var member = world.Party.Get(role)!;
+        var sprint = route.Legs.Length > 0 && route.Legs[0].Speed > RunSpeed;
+        moves.Add(new TrafficMove((PartyRole)role, now, route.Legs.Length > 0 ? route.Legs[0].Depart : now, route.Arrival,
+            route.Legs.Select(leg => leg.To).ToList(), sprint, kind, shortfall));
+        DiagnosticLog.Info($"[{rules.Name}] {(PartyRole)role} {kind} at {now:F2}: leaves at {(route.Legs.Length > 0 ? route.Legs[0].Depart : now):F2} via "
+                           + string.Join(" ", route.Legs.Select(l => $"({l.To.X:F1},{l.To.Y:F1})"))
+                           + $"{(sprint ? " sprinting" : "")}, arriving {route.Arrival:F2}{(shortfall > 0f ? $", {shortfall:F2} y short" : "")}.");
+        if (route.Legs.Length == 0 || route.Legs[0].Depart > now) member.StopMoving();
+        for (var i = 0; i < route.Legs.Length; i++)
+        {
+            var (depart, to, speed) = route.Legs[i];
+            var first = i == 0;
+            void Walk()
+            {
+                if (versions[role] != version || !member.IsAlive()) return;
+                if (first && speed > RunSpeed) (member as ISimPartyMember)?.UseAction(JobActions.Sprint);
+                member.MoveTo(new Vector3(to.X, 0f, to.Y), speed);
+            }
+            if (depart <= now) Walk();
+            else world.Events.Add(depart - now, Walk);
+        }
+    }
+
+    // A bot that has strayed from its plan (a death, a knockback, a takeover) is replaced by where it stands; the human is
+    // guessed again.
+    private void Observe()
+    {
+        now = world.Events.Elapsed;
+        hazards = rules.Hazards();
+        for (var r = 0; r < Seats; r++)
+        {
+            if (!Alive(r)) continue;
+            var at = Position(r);
+            if (IsHuman(r)) GuessAgainIfTheHumanStrayed(at);
+            else if (plans[r] is not { } fan || follows[r] is null && DistanceTo(at, fan, now) > OffPlanDrift)
+                plans[r] = [Path.Standing(at, now)];
+        }
+        KeepApartWhomTheyMustNotMeet();
+    }
+
+    // The fight's rule, and for a pass each of its two keeps clear of whoever the other must not meet: what one hands on,
+    // the other will hold.
+    private void KeepApartWhomTheyMustNotMeet()
+    {
+        for (var a = 0; a < Seats; a++)
+        for (var b = 0; b < Seats; b++)
+            apart[a, b] = a != b && Alive(a) && Alive(b) && rules.MustNotMeet(world.Party.Get(a)!, world.Party.Get(b)!);
+        for (var a = 0; a < Seats; a++)
+        {
+            if (passesWith[a] is not { } b || !Alive(a) || !Alive(b)) continue;
+            for (var q = 0; q < Seats; q++)
+            {
+                if (q == a || q == b || !(apart[a, q] || apart[b, q])) continue;
+                apart[a, q] = apart[q, a] = apart[b, q] = apart[q, b] = true;
+            }
+        }
+    }
+
+    private bool PassTheirs(int role, int with) => passesWith[role] == with || passesWith[with] == role;
+
+    private void WarnOncePerOrder(int role, string problem)
+    {
+        if (warnedOnOrder[role] == ordersGiven[role]) return;
+        warnedOnOrder[role] = ordersGiven[role];
+        DiagnosticLog.Warn($"[{rules.Name}] {(PartyRole)role} {problem}.");
+    }
+
+    private float HoldsItsSpotFrom(int role)
+        => holds.Where(hold => hold.Decision >= now && hold.Seats.Contains((PartyRole)role))
+                .Select(hold => hold.Decision)
+                .DefaultIfEmpty(float.PositiveInfinity)
+                .Min() - HoldsItsSpotAhead;
+
+    // AiManager's jitter, from the same stream.
+    private Vector2 Jittered(Vector2 spot, float radius)
+    {
+        var rng = world.Stream("ai-jitter");
+        var theta = rng.NextDouble() * 2.0 * Math.PI;
+        var r = radius * MathF.Sqrt((float)rng.NextDouble());
+        return spot + new Vector2(r * MathF.Cos((float)theta), r * MathF.Sin((float)theta));
+    }
+
+    private bool Alive(int role) => world.Party.Get(role).IsAlive();
+
+    private Vector2 Position(int role)
+    {
+        var p = world.Party.Get(role)!.Position;
+        return new Vector2(p.X, p.Z);
+    }
+}

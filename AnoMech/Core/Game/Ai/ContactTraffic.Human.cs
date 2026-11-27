@@ -1,0 +1,245 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using AnoMech.Core.Game.Party;
+using AnoMech.Core.SimObjects;
+
+namespace AnoMech.Core.Game.Ai;
+
+// The human is guessed, not planned. From a standstill it walks straight to its spot at run speed, up to a second late,
+// or sprints there; once it has stood still a second, it may also stay. Once it is seen off that walk, it is guessed
+// again from where it is, keeping its heading a while before it turns for its spot, which covers a curving walk. A human
+// that leaves a spot it reached is heading for the next spot the strat gives it, whether or not its cue has come. A bot
+// in the human's way steps aside to the nearest clear spot round its own spot, so repeated step-asides never walk it
+// further off, and back once it can.
+public sealed partial class ContactTraffic
+{
+    private const float HumanLatestStart = 1f;
+    private const int HumanStarts = 6;
+    private static readonly float[] HumanKeepsItsHeadingFor = [0f, 0.3f, 0.6f, 0.9f, 1.2f];
+    private const float HumanTurnsWithin = 0.6f;
+    private const float HumanMoving = 1f, HumanSprinting = RunSpeed + 0.25f;
+    private const float HumanOffItsWalk = 0.5f;
+    private const float HumanSettlesWithin = 3f;
+    private const float HumanStaysOnceStillFor = 1f;
+    private const float SameSpot = 2f;
+    private const float StepAsideClearance = 2.6f;
+    private static readonly float[] StepAsideDistances = [1f, 1.5f, 2f, 2.6f, 3.2f, 4f, 5f];
+    private const int StepAsideDirections = 16;
+    private const float StepAsideWithinTheRimBy = 1f;
+    private const float StepBackAfter = 0.3f, StepBackRetry = 0.5f;
+
+    private Vector2? humanDestination;
+    private Vector2 humanSetOffFrom;
+    private bool humanReachedIt;
+    private readonly Queue<Vector2> humansNextSpots = new();
+    private (float Time, Vector2 At)? humanSeen;
+    private Vector2 humanVelocity;
+    private float? humanStillSince;
+    private float guessedPace;
+    private readonly Vector2?[] steppedAsideRound = new Vector2?[Seats];
+
+    // The player's seat while a human plays it; under the debug driver it is planned as a bot.
+    private int? Human
+        => world.Party.Player is { } player && player.IsAlive() && !world.Party.IsBotDriven(player) ? (int)world.Party.PlayerRole : null;
+
+    private bool IsHuman(int role) => Human == role;
+
+    private bool TheHumanStandsStill => humanStillSince is { } since && now - since >= HumanStaysOnceStillFor;
+
+    // The spots the strat gives the human from here, in order, so a human who goes before its cue is still guessed right.
+    public void ExpectTheHumanToVisit(IEnumerable<Vector2> spots)
+    {
+        humansNextSpots.Clear();
+        foreach (var spot in spots) humansNextSpots.Enqueue(spot);
+    }
+
+    // Polled by the strat while the human may walk into a bot: a human off its guess is guessed again, and every bot whose
+    // route now comes within the clearance of it steps aside.
+    public void KeepWatchingTheHuman()
+    {
+        if (stoodDown || Human is not { } human) return;
+        NoteWhereTheHumanIs(human);
+        if (KeepsToItsGuess(human, Position(human), world.Events.Elapsed)) return;
+        Observe();
+        foreach (var role in InTheHumansWay(except: []))
+            GetOutOfTheHumansWay(role);
+    }
+
+    private void TheHumanIsSentTo(Vector2 destination)
+    {
+        var reached = humansNextSpots.ToList().FindIndex(spot => Vector2.Distance(spot, destination) < SameSpot);
+        for (var i = 0; i <= reached; i++) humansNextSpots.Dequeue();
+        HeadFor(destination);
+    }
+
+    private void HeadFor(Vector2 destination)
+    {
+        if (Human is not { } human) return;
+        var from = Position(human);
+        humanDestination = destination;
+        humanSetOffFrom = from;
+        humanReachedIt = Vector2.Distance(from, destination) <= OffPlanDrift;
+        plans[human] = LikelyWalks(from, destination);
+    }
+
+    // A human that stops near its spot, having walked there, has taken its own spot instead.
+    private void NoteWhereTheHumanIs(int human)
+    {
+        var t = world.Events.Elapsed;
+        var at = Position(human);
+        if (humanSeen is { } seen && t > seen.Time) humanVelocity = (at - seen.At) / (t - seen.Time);
+        humanSeen = (t, at);
+        humanStillSince = humanVelocity.Length() < HumanMoving ? humanStillSince ?? t : null;
+        if (humanDestination is not { } destination || humanReachedIt) return;
+        if (Vector2.Distance(at, destination) <= OffPlanDrift)
+            humanReachedIt = true;
+        else if (humanVelocity.Length() < HumanMoving && Vector2.Distance(at, destination) <= HumanSettlesWithin
+                 && Vector2.Distance(at, humanSetOffFrom) > OffPlanDrift)
+        {
+            humanDestination = at;
+            humanReachedIt = true;
+            StandsAt(human, at, t);
+        }
+    }
+
+    // Off its guess, or changing pace: setting off, stopping, breaking into a sprint.
+    private bool KeepsToItsGuess(int human, Vector2 at, float t)
+        => plans[human] is { } guess && DistanceTo(at, guess, t) <= HumanOffItsWalk && PaceOf(humanVelocity) == guessedPace;
+
+    private static float PaceOf(Vector2 velocity)
+        => velocity.Length() < HumanMoving ? 0f : velocity.Length() > HumanSprinting ? SprintSpeed : RunSpeed;
+
+    private void StandsAt(int human, Vector2 at, float since)
+    {
+        plans[human] = [Path.Standing(at, since)];
+        guessedPace = 0f;
+    }
+
+    private void GuessAgainIfTheHumanStrayed(Vector2 at)
+    {
+        if (Human is not { } human || KeepsToItsGuess(human, at, now)) return;
+        if (humanDestination is not { } destination)
+        {
+            StandsAt(human, at, now);
+            return;
+        }
+        if (humanReachedIt && Vector2.Distance(at, destination) > OffPlanDrift && humansNextSpots.TryDequeue(out var next))
+        {
+            DiagnosticLog.Info($"[{rules.Name}] The human left for ({next.X:F1},{next.Y:F1}) before its cue.");
+            HeadFor(next);
+            return;
+        }
+        if (Vector2.Distance(at, destination) <= OffPlanDrift) StandsAt(human, at, now);
+        else plans[human] = LikelyWalks(at, destination);
+    }
+
+    // Standing, it may set off now or up to a second late, or sprint, and once it has stood a second it may stay. Walking,
+    // it may keep its heading a while before turning for its spot.
+    private Path[] LikelyWalks(Vector2 from, Vector2 to)
+    {
+        guessedPace = PaceOf(humanVelocity);
+        if (guessedPace == 0f)
+        {
+            var leaving = Enumerable.Range(0, HumanStarts).Select(i => Path.Walk(from, now, now + HumanLatestStart * i / (HumanStarts - 1), [to], RunSpeed));
+            return TheHumanStandsStill
+                ? [Path.Walk(from, now, now, [to], SprintSpeed), .. leaving, Path.Standing(from, now)]
+                : [Path.Walk(from, now, now, [to], SprintSpeed), .. leaving];
+        }
+        var heading = Vector2.Normalize(humanVelocity);
+        var farthest = HumanTurnsWithin * Vector2.Distance(from, to);
+        return HumanKeepsItsHeadingFor
+               .Select(k => Path.Walk(from, now, now, k == 0f ? [to] : [from + heading * Math.Min(guessedPace * k, farthest), to], guessedPace))
+               .ToArray();
+    }
+
+    private List<int> InTheHumansWay(IEnumerable<int> except)
+    {
+        if (Human is not { } human || plans[human] is not { } guess || guess.Max(p => p.Arrival) <= now && !TheHumanStandsStill) return [];
+        var skip = except.ToHashSet();
+        return Enumerable.Range(0, Seats)
+                         .Where(r => r != human && !skip.Contains(r) && Alive(r) && apart[r, human] && plans[r] is not null)
+                         .Where(r => !PassTheirs(r, human) && ClosestApproach(plans[r]!, guess) < rules.Clearance)
+                         .ToList();
+    }
+
+    // A bot on its way goes on round the human if it can, else stops and steps aside like one at rest, round where it
+    // is, and carries on once it can. A bot holding its spot for a decision doesn't step aside.
+    private void GetOutOfTheHumansWay(int role)
+    {
+        if (Human is not { } humanSeat) return;
+        var plan = plans[role]![0];
+        var following = follows[role] is not null;
+        var walking = !following && steppedAsideRound[role] is null && plan.Arrival > now && ordered[role] is not null;
+        var onward = walking ? SearchRoutes(role, ordered[role]!.Value, MathF.Max(deadlines[role], plan.Arrival)) : default;
+        if (walking && onward.Shortfall <= 0f)
+        {
+            Go(role, onward.Route, TrafficMoveKind.Order, 0f);
+            return;
+        }
+        var round = steppedAsideRound[role] ?? (walking || following ? Position(role) : homes[role] ?? Position(role));
+        var human = plans[humanSeat]!;
+        var passed = MathF.Max(human.Max(p => p.Arrival), now);
+        var holds = passed + StepBackAfter >= HoldsItsSpotFrom(role);
+        var aside = holds ? null : StepAsideSpots(role, round, human, passed)
+                                   .Select(spot => ClearWalk(role, spot))
+                                   .FirstOrDefault(route => route is not null);
+        if (aside is null)
+        {
+            if (walking) Go(role, onward.Route, TrafficMoveKind.Order, onward.Shortfall);
+            if (!holds) WarnOncePerOrder(role, "has nowhere to step aside from the human");
+            return;
+        }
+        DiagnosticLog.Info($"[{rules.Name}] {(PartyRole)role} steps aside from the human to ({aside.Destination.X:F1},{aside.Destination.Y:F1}).");
+        steppedAsideRound[role] = round;
+        Go(role, aside, TrafficMoveKind.StepAside, 0f);
+        var version = versions[role];
+        world.Events.Add(MathF.Min(passed + StepBackAfter, aside.Arrival + StepBackRetry) - now, () => StepBack(role, version));
+    }
+
+    // Until a new order comes, it keeps trying to get back to its spot, or onto the seat it follows, and goes back anyway
+    // in time for a decision that holds it.
+    private void StepBack(int role, int version)
+    {
+        if (versions[role] != version || stoodDown || !Alive(role) || ordered[role] is not { } order) return;
+        Observe();
+        if (order.Follows is { } partner)
+        {
+            if (Alive((int)partner) && (Human is not { } human || ClosestApproach(Position(role), plans[human]!, now + 1f) >= StepAsideClearance
+                                        || now + StepBackRetry >= HoldsItsSpotFrom(role)))
+            {
+                steppedAsideRound[role] = null;
+                Follow(role, (int)partner);
+            }
+            else world.Events.Add(StepBackRetry, () => StepBack(role, version));
+            return;
+        }
+        var deadline = MathF.Min(MathF.Max(deadlines[role], now + Waits[^1] + 1f), HoldsItsSpotFrom(role));
+        var route = ClearRoute(role, order, deadline);
+        if (route is null && now + StepBackRetry >= HoldsItsSpotFrom(role)) route = BestRoute(role, order, HoldsItsSpotFrom(role), out _);
+        if (route is not null)
+        {
+            steppedAsideRound[role] = null;
+            Go(role, route, TrafficMoveKind.StepBack, 0f);
+        }
+        else world.Events.Add(StepBackRetry, () => StepBack(role, version));
+    }
+
+    // The nearest spots round it, inside the rim and out of every live hazard, that the human's walks pass far enough from.
+    private IEnumerable<Vector2> StepAsideSpots(int role, Vector2 round, Path[] human, float passed)
+    {
+        var at = Position(role);
+        return StepAsideDistances
+               .SelectMany(k => Enumerable.Range(0, StepAsideDirections).Select(i => round + k * Heading(360f * i / StepAsideDirections)))
+               .Prepend(round)
+               .Where(spot => spot.Length() < rules.ArenaRadius - StepAsideWithinTheRimBy)
+               .Where(spot => hazards.All(hazard => hazard.Spares == (PartyRole)role || hazard.Until < now || hazard.Depth(spot) <= 0f))
+               .OrderBy(spot => Vector2.Distance(spot, at))
+               .Where(spot => ClosestApproach(spot, human, passed) >= StepAsideClearance);
+    }
+
+    private Path? ClearWalk(int role, Vector2 to)
+        => new[] { RunSpeed, SprintSpeed }.Select(speed => Path.Walk(Position(role), now, now, [to], speed))
+                                          .FirstOrDefault(route => Shortfall(role, route, giveUpAbove: 0f, strict: true) <= 0f);
+}

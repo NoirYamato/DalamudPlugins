@@ -1,0 +1,449 @@
+using System.Numerics;
+using AnoMech.Core.Game.Ai;
+using AnoMech.Core.Game.Party;
+using AnoMech.Core.SimObjects;
+using AnoMech.Scenarios.Tea;
+using static AnoMech.Core.Game.Party.PartyRole;
+
+namespace AnoMech.Tests;
+
+// The planner on a bare timeline (TimelineRun), on a rule of the test's own: each seat holds a colour or none, and two
+// that hold different ones must not meet; the clearances are 2 y between bots and 3 y from a guess of the human, the
+// touch 1 y. Seats a case leaves alone wait in a row at the south wall, holding nothing. Spots are the arena's (x east, z
+// south).
+public class ContactTrafficTests
+{
+    private const float Clearance = 2f;
+    private const float HumanClearance = 3f;
+
+    // The planner samples routes every 0.05 s: two walks that pass between two samples can come a little nearer.
+    private const float Sampling = 0.05f;
+
+    private sealed class Case
+    {
+        public PartyRole Player { get; init; } = MainTank;
+        public bool Human { get; init; }
+        public float Ends { get; init; } = 8f;
+        public Dictionary<PartyRole, int> Colours { get; init; } = [];
+        public List<TrafficHazard> Hazards { get; } = [];
+        public ContactTraffic Traffic { get; private set; } = null!;
+        public IReadOnlyList<TrafficMove> Moves(PartyRole seat) => Traffic.Moves.Where(move => move.Seat == seat).ToList();
+
+        private readonly Dictionary<(PartyRole, PartyRole), float> least = [];
+
+        public float Least(PartyRole a, PartyRole b) => least.GetValueOrDefault((a, b), float.MaxValue);
+
+        // Every seat in `spots` is put there at 0.5, the rest at the south wall.
+        public TimelineRunResult Run(IReadOnlyDictionary<PartyRole, Vector2> spots, Action<SimWorld, ContactTraffic> timeline, Action<SimWorld, float>? everyFrame = null,
+            float measureFrom = 1f)
+        {
+            SimWorld? world = null;
+            var seats = Enum.GetValues<PartyRole>();
+            return TimelineRun.Execute(w =>
+            {
+                world = w;
+                Traffic = new ContactTraffic(w, new ContactRules("Test traffic", (a, b) => Colour(a) != Colour(b), Clearance, HumanClearance, 1f, 20f,
+                    () => Hazards));
+                w.Events.Add(0.5f, () =>
+                {
+                    var parked = 0;
+                    foreach (var seat in seats)
+                    {
+                        var spot = spots.TryGetValue(seat, out var given) ? given : new Vector2(-10.5f + 3f * parked++, 17f);
+                        TimelineRun.Place(w, seat, spot.X, spot.Y);
+                    }
+                });
+                timeline(w, Traffic);
+                w.Events.Add(Ends, () => { });
+            }, new TimelineRunOptions
+            {
+                Phase = TeaZone.P2,
+                PlayerRole = Player,
+                HumanPlayer = Human,
+                Tick = () =>
+                {
+                    Traffic.Tick();
+                    var now = world!.Events.Elapsed;
+                    everyFrame?.Invoke(world, now);
+                    if (now < measureFrom) return;
+                    foreach (var a in seats)
+                    foreach (var b in seats.Where(b => b > a))
+                    {
+                        if (!world.Party.Get(a).IsAlive() || !world.Party.Get(b).IsAlive()) continue;
+                        var apart = Vector2.Distance(At(world, a), At(world, b));
+                        least[(a, b)] = least[(b, a)] = MathF.Min(Least(a, b), apart);
+                    }
+                },
+            });
+        }
+
+        private int? Colour(SimCharacter member) => Colours.TryGetValue(((ISimPartyMember)member).Role, out var colour) ? colour : null;
+    }
+
+    private static Vector2 At(SimWorld world, PartyRole seat) => new(world.Party.Get(seat)!.Position.X, world.Party.Get(seat)!.Position.Z);
+
+    private static ContactTraffic.Order To(float x, float z) => new(new Vector2(x, z), Jitter: 0f);
+
+    private static Dictionary<PartyRole, ContactTraffic.Order> Orders(params (PartyRole Seat, ContactTraffic.Order Order)[] orders)
+        => orders.ToDictionary(order => order.Seat, order => order.Order);
+
+    // The player's seat walks toward `to` from `from` on at `speed`, as a human does, moved by the test.
+    private static Action<SimWorld, float> Walks(PartyRole seat, Vector2 to, float from, float speed = 6f)
+    {
+        var last = 0f;
+        return (world, now) =>
+        {
+            var step = (now - MathF.Max(last, from)) * speed;
+            last = now;
+            if (now <= from || step <= 0f) return;
+            var at = At(world, seat);
+            var left = Vector2.Distance(at, to);
+            var next = left <= step ? to : at + (to - at) / left * step;
+            world.Party.Get(seat)!.SetPosition(new Vector3(next.X, 0f, next.Y));
+        };
+    }
+
+    private static void Watch(SimWorld world, ContactTraffic traffic, float from, float until)
+    {
+        for (var t = from; t < until; t += 0.1f)
+            world.Events.Add(t, traffic.KeepWatchingTheHuman);
+    }
+
+    private static IEnumerable<string> PlannerWarnings(TimelineRunResult run) => run.Warnings.Where(warning => warning.Contains("[Test traffic]"));
+
+    // -- Walks between bots --
+
+    // The main tank and the off tank cross the middle at once; H1 and H2 walk side by side far apart.
+    [Test]
+    public void TwoWalksThatCrossKeepTheClearanceAndWalksThatDoNotLeaveAtOnce()
+    {
+        var play = new Case { Colours = { [MainTank] = 1, [OffTank] = 2, [RegenHealer] = 3, [ShieldHealer] = 4 } };
+        var run = play.Run(new Dictionary<PartyRole, Vector2>
+        {
+            [MainTank] = new(-6f, 0f), [OffTank] = new(0f, -6f), [RegenHealer] = new(-12f, 8f), [ShieldHealer] = new(12f, 8f),
+        }, (world, traffic) => world.Events.Add(1f, () => traffic.Send(Orders(
+            (MainTank, To(6f, 0f)), (OffTank, To(0f, 6f)), (RegenHealer, To(-12f, 2f)), (ShieldHealer, To(12f, 2f))), deadline: 6f)));
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        var crossers = new[] { play.Moves(MainTank).Single(), play.Moves(OffTank).Single() };
+        Assert.Multiple(() =>
+        {
+            Assert.That(play.Least(MainTank, OffTank), Is.GreaterThanOrEqualTo(Clearance - Sampling), "the two that cross");
+            Assert.That(crossers.Any(move => move.Departs > move.At + 0.01f || move.Via.Count > 1), "one of them waits or goes round");
+            foreach (var seat in new[] { RegenHealer, ShieldHealer })
+            {
+                var move = play.Moves(seat).Single();
+                Assert.That((move.Departs - move.At, move.Via.Count), Is.EqualTo((0f, 1)), $"{seat} leaves at once, straight");
+            }
+            Assert.That(PlannerWarnings(run), Is.Empty);
+        });
+    }
+
+    // The off tank's straight walk east runs over the human main tank, which stands still in the middle.
+    [Test]
+    public void ABotGoesRoundAHumanStandingOnItsStraightLine()
+    {
+        var play = new Case { Human = true, Colours = { [MainTank] = 1, [OffTank] = 2 } };
+        Vector2 offTank = default;
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [MainTank] = Vector2.Zero, [OffTank] = new(-8f, 0f) },
+            (world, traffic) => world.Events.Add(1f, () => traffic.Send(Orders((OffTank, To(8f, 0f))), deadline: 8f)),
+            (world, now) => offTank = At(world, OffTank));
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(play.Least(MainTank, OffTank), Is.GreaterThanOrEqualTo(HumanClearance - Sampling));
+            Assert.That(Vector2.Distance(offTank, new Vector2(8f, 0f)), Is.LessThan(0.1f), "it arrives");
+            Assert.That(PlannerWarnings(run), Is.Empty);
+        });
+    }
+
+    // The human main tank is sent across the off tank's walk and sets off half a second late, at a player's 6 y/s: the
+    // off tank keeps 3 y from it.
+    [Test]
+    public void AHumanGuessedToSetOffUpToASecondLateIsLetGoFirst()
+    {
+        var play = new Case { Human = true, Colours = { [MainTank] = 1, [OffTank] = 2 } };
+        var humanWalks = Walks(MainTank, new Vector2(0f, 7f), from: 1.5f);
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [MainTank] = new(0f, -7f), [OffTank] = new(-7f, 0f) }, (world, traffic) =>
+        {
+            Watch(world, traffic, 1f, 6f);
+            world.Events.Add(1f, () => traffic.Send(Orders((MainTank, To(0f, 7f)), (OffTank, To(7f, 0f))), deadline: 8f));
+        }, humanWalks);
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.That(play.Least(MainTank, OffTank), Is.GreaterThanOrEqualTo(HumanClearance - Sampling));
+    }
+
+    // -- The follow order --
+
+    // M1 follows the main tank, which walks 8 y east at the same time.
+    [Test]
+    public void AFollowerWalksOntoItsPartnerWhereverItGoesAndStopsHalfTheContactShortOfIt()
+    {
+        var play = new Case { Colours = { [MainTank] = 1 } };
+        float? touched = null;
+        var ends = 0f;
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [MainTank] = Vector2.Zero, [MeleeDpsA] = new(-6f, 4f) },
+            (world, traffic) => world.Events.Add(1f, () => traffic.Send(Orders(
+                (MainTank, To(8f, 0f)), (MeleeDpsA, new ContactTraffic.Order(default, Follows: MainTank))), deadline: 6f)),
+            (world, now) =>
+            {
+                var apart = Vector2.Distance(At(world, MeleeDpsA), At(world, MainTank));
+                if (apart <= 1f) touched ??= now;
+                ends = apart;
+            });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        var walkedOnTo = play.Moves(MeleeDpsA).Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(walkedOnTo.Kind, Is.EqualTo(TrafficMoveKind.Follow));
+            Assert.That(touched, Is.Not.Null, "it comes within the touch");
+            Assert.That(ends, Is.EqualTo(0.5f).Within(0.06f), "and stands half the touch from it");
+        });
+    }
+
+    // R1 is sent 2 y south at 1.0, onto a spot a hazard covers until 3.0, so it is to leave at 3.0: at 2.0 a newer order
+    // leaves it where it stands, or sends it north onto the main tank, or the planner stands down.
+    [TestCase("stay")]
+    [TestCase("follow")]
+    [TestCase("stand down")]
+    public void ADepartureStillDueDoesNothingOnceANewerOrderIsSentOrThePlannerStandsDown(string newer)
+    {
+        var play = new Case { Colours = { [PhysRangedDps] = 1, [MainTank] = 1 } };
+        var start = new Vector2(-10f, 0f);
+        play.Hazards.Add(TrafficHazard.Circle(new Vector2(-10f, 2f), 1.5f, 0f, 3f));
+        var farthestSouth = float.MinValue;
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [PhysRangedDps] = start, [MainTank] = new(-10f, -6f) }, (world, traffic) =>
+        {
+            world.Events.Add(1f, () => traffic.Send(Orders((PhysRangedDps, To(-10f, 2f))), deadline: 20f));
+            world.Events.Add(2f, () =>
+            {
+                if (newer == "stay") traffic.Send(Orders((PhysRangedDps, To(start.X, start.Y))), deadline: 20f);
+                else if (newer == "follow") traffic.Send(Orders((PhysRangedDps, new ContactTraffic.Order(default, Follows: MainTank))), deadline: 20f);
+                else traffic.StandDown();
+            });
+        }, (world, now) => farthestSouth = MathF.Max(farthestSouth, At(world, PhysRangedDps).Y));
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        var first = play.Moves(PhysRangedDps)[0];
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Departs - first.At, Is.EqualTo(2f).Within(0.001f), "the first walk was to leave 2 s on, at the hazard's end");
+            Assert.That(farthestSouth, Is.LessThan(start.Y + 0.3f), "it never set off south");
+        });
+    }
+
+    // -- Lanes and hazards --
+
+    [Test]
+    public void AnOrderThatKeepsToItsLaneGoesByWayOfItsPoint()
+    {
+        var play = new Case { Colours = { [MeleeDpsB] = 1 } };
+        var lane = new Vector2(1f, 1f);
+        var nearest = float.MaxValue;
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [MeleeDpsB] = new(-2.76f, -2.76f) },
+            (world, traffic) => world.Events.Add(1f, () => traffic.Send(Orders((MeleeDpsB, new ContactTraffic.Order(new Vector2(16.8f, -4.8f), Jitter: 0f,
+                Lane: [lane], KeepsToItsLane: true))), deadline: 8f)),
+            (world, now) => nearest = MathF.Min(nearest, Vector2.Distance(At(world, MeleeDpsB), lane)));
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(play.Moves(MeleeDpsB).Single().Via[0], Is.EqualTo(lane));
+            Assert.That(nearest, Is.LessThan(0.15f), "it walks over the lane's point");
+        });
+    }
+
+    // A circle of 3 y on the middle is decided from 2.3 to 2.8; the off tank's straight walk east would be on it at 2.54.
+    [Test]
+    public void AHazardIsNeverStoodInWhileItIsDecided()
+    {
+        var play = new Case { Colours = { [OffTank] = 1 } };
+        play.Hazards.Add(TrafficHazard.Circle(Vector2.Zero, 3f, 2.3f, 2.8f));
+        var nearest = float.MaxValue;
+        Vector2 ends = default;
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [OffTank] = new(-10f, 0f) },
+            (world, traffic) => world.Events.Add(1f, () => traffic.Send(Orders((OffTank, To(10f, 0f))), deadline: 10f)),
+            (world, now) =>
+            {
+                ends = At(world, OffTank);
+                if (now >= 2.3f && now <= 2.8f) nearest = MathF.Min(nearest, ends.Length());
+            });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(nearest, Is.GreaterThanOrEqualTo(3f - Sampling));
+            Assert.That(Vector2.Distance(ends, new Vector2(10f, 0f)), Is.LessThan(0.1f), "it arrives");
+        });
+    }
+
+    // H2 stands on the centre of a hazard of 8 y that stands from 0 on, and is sent 9 y out of it.
+    [Test]
+    public void ABotStandingInALiveHazardOnlyOwesGoingNoDeeperAndLeavesAtOnce()
+    {
+        var play = new Case { Colours = { [ShieldHealer] = 1 } };
+        play.Hazards.Add(TrafficHazard.Circle(new Vector2(-13.8f, 0f), 8f, 0f, float.PositiveInfinity));
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [ShieldHealer] = new(-13.8f, 0f) },
+            (world, traffic) => world.Events.Add(1f, () => traffic.Send(Orders((ShieldHealer, To(-4.9f, -1.6f))), deadline: 5f)));
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        var move = play.Moves(ShieldHealer).Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That((move.Departs - move.At, move.Via.Count, move.Shortfall), Is.EqualTo((0f, 1, 0f)));
+            Assert.That(PlannerWarnings(run), Is.Empty);
+        });
+    }
+
+    // The off tank's only spot lies in a hazard that stands to the end.
+    [Test]
+    public void WithNoClearRouteTheLeastShortIsTakenAndOneWarningLogged()
+    {
+        var play = new Case { Colours = { [OffTank] = 1 } };
+        play.Hazards.Add(TrafficHazard.Circle(new Vector2(10f, 0f), 2f, 0f, float.PositiveInfinity));
+        Vector2 ends = default;
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [OffTank] = new(-10f, 0f) },
+            (world, traffic) => world.Events.Add(1f, () => traffic.Send(Orders((OffTank, To(10f, 0f))), deadline: 6f)),
+            (world, now) => ends = At(world, OffTank));
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(PlannerWarnings(run).Count(warning => warning.Contains("OffTank has no clear way")), Is.EqualTo(1));
+            Assert.That(Vector2.Distance(ends, new Vector2(10f, 0f)), Is.LessThan(0.1f), "it walks there anyway");
+        });
+    }
+
+    // -- A pass --
+
+    // M1 follows the main tank, past R2: neither M1 nor R2 holds anything, but M1 will hold the main tank's colour. R2
+    // walks off east at 2.0.
+    [Test]
+    public void EachSeatOfAPassKeepsClearOfWhoeverTheOtherMustNotMeet()
+    {
+        var play = new Case { Colours = { [MainTank] = 1 } };
+        float ends = 0f;
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [MainTank] = new(0f, -6f), [MeleeDpsA] = new(0f, 6f), [CasterDps] = Vector2.Zero },
+            (world, traffic) =>
+            {
+                world.Events.Add(1f, () => traffic.Send(Orders((MeleeDpsA, new ContactTraffic.Order(default, Follows: MainTank))), deadline: 8f));
+                world.Events.Add(2f, () => traffic.Send(Orders((CasterDps, To(8f, 0f))), deadline: 8f));
+            },
+            (world, now) => ends = Vector2.Distance(At(world, MeleeDpsA), At(world, MainTank)));
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(play.Least(MeleeDpsA, CasterDps), Is.GreaterThanOrEqualTo(1.7f), "M1 held back from R2");
+            Assert.That(ends, Is.EqualTo(0.5f).Within(0.06f), "and reached the main tank once R2 had gone");
+        });
+    }
+
+    // -- The human --
+
+    // The off tank stands on its spot in the middle; the human main tank is sent through it to the south and walks from
+    // 2.0, at a player's 6 y/s. With a hold, the off tank keeps its spot for a decision at 6.0.
+    [TestCase(false)]
+    [TestCase(true)]
+    public void TheWatchStepsABotAsideFromAHumanWalkingAtItAndBackOnceItHasPassed(bool holdsItsSpot)
+    {
+        var play = new Case { Human = true, Colours = { [MainTank] = 1, [OffTank] = 2 }, Ends = 9f };
+        Vector2 offTank = default;
+        var humanWalks = Walks(MainTank, new Vector2(0f, 10f), from: 2f);
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [MainTank] = new(0f, -10f), [OffTank] = Vector2.Zero }, (world, traffic) =>
+        {
+            if (holdsItsSpot) traffic.Hold(6f, [OffTank]);
+            Watch(world, traffic, 1f, 9f);
+            world.Events.Add(1f, () => traffic.Send(Orders((OffTank, To(0f, 0f))), deadline: 2f));
+            world.Events.Add(1.2f, () => traffic.Send(Orders((MainTank, To(0f, 10f))), deadline: 5f));
+        }, (world, now) =>
+        {
+            humanWalks(world, now);
+            offTank = At(world, OffTank);
+        });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        var kinds = play.Moves(OffTank).Select(move => move.Kind).ToList();
+        if (holdsItsSpot)
+            Assert.That(kinds, Has.No.Member(TrafficMoveKind.StepAside));
+        else
+            Assert.Multiple(() =>
+            {
+                Assert.That(kinds, Is.SupersetOf(new[] { TrafficMoveKind.StepAside, TrafficMoveKind.StepBack }));
+                Assert.That(play.Least(MainTank, OffTank), Is.GreaterThanOrEqualTo(2.6f - Sampling), "stepped aside 2.6 y from the human's walk");
+                Assert.That(offTank.Length(), Is.LessThan(0.1f), "and back on its spot");
+            });
+    }
+
+    // H2 follows H1 onto its spot in the middle; the human main tank walks through them both from 2.0.
+    [Test]
+    public void AFollowIsSentAgainAfterAStepAside()
+    {
+        var play = new Case { Human = true, Colours = { [MainTank] = 1, [RegenHealer] = 2 }, Ends = 9f };
+        float ends = 0f;
+        var humanWalks = Walks(MainTank, new Vector2(0f, 10f), from: 2f);
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [MainTank] = new(0f, -10f), [RegenHealer] = Vector2.Zero, [ShieldHealer] = new(1.5f, 0f) },
+            (world, traffic) =>
+            {
+                Watch(world, traffic, 1f, 9f);
+                world.Events.Add(1f, () => traffic.Send(Orders((RegenHealer, To(0f, 0f)), (ShieldHealer, new ContactTraffic.Order(default, Follows: RegenHealer))),
+                    deadline: 2f));
+                world.Events.Add(1.2f, () => traffic.Send(Orders((MainTank, To(0f, 10f))), deadline: 5f));
+            },
+            (world, now) =>
+            {
+                humanWalks(world, now);
+                ends = Vector2.Distance(At(world, ShieldHealer), At(world, RegenHealer));
+            });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        var kinds = play.Moves(ShieldHealer).Select(move => move.Kind).ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(kinds.SkipWhile(kind => kind != TrafficMoveKind.StepAside).Skip(1), Has.Member(TrafficMoveKind.Follow), $"{string.Join(", ", kinds)}");
+            Assert.That(play.Least(MainTank, ShieldHealer), Is.GreaterThanOrEqualTo(2f), "clear of the human");
+            Assert.That(ends, Is.EqualTo(0.5f).Within(0.06f), "back on H1");
+        });
+    }
+
+    // M1 comes back in from the wall to its clock spot, 2.98 y from the human main tank's, which has stood there all along.
+    [Test]
+    public void TwoClockNeighboursOneOfThemAHumanOweEachOtherOnlyTheirGap()
+    {
+        var play = new Case { Human = true, Colours = { [MainTank] = 1, [MeleeDpsA] = 2 } };
+        Vector2 ends = default;
+        var clockSpot = new Vector2(2.76f, -2.76f);
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [MainTank] = new(0f, -3.9f), [MeleeDpsA] = new(15.45f, -8.22f) }, (world, traffic) =>
+        {
+            Watch(world, traffic, 0.6f, 6f);
+            world.Events.Add(2f, () => traffic.Send(Orders((MeleeDpsA, To(clockSpot.X, clockSpot.Y))), deadline: 6f));
+        }, (world, now) => ends = At(world, MeleeDpsA));
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(play.Moves(MeleeDpsA).Single().Shortfall, Is.Zero);
+            Assert.That(PlannerWarnings(run), Is.Empty);
+            Assert.That(Vector2.Distance(ends, clockSpot), Is.LessThan(0.1f));
+        });
+    }
+
+    // The off tank is sent 1.5 y from where the human main tank has stood for a second and more: it is owed the touch and
+    // a yalm.
+    [Test]
+    public void AHumanThatHasStoodStillIsGuessedStayingAndOwedTheTouchAndAYalm()
+    {
+        var play = new Case { Human = true, Colours = { [MainTank] = 1, [OffTank] = 2 } };
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [MainTank] = Vector2.Zero, [OffTank] = new(10f, 0f) }, (world, traffic) =>
+        {
+            Watch(world, traffic, 0.6f, 6f);
+            world.Events.Add(2f, () => traffic.Send(Orders((OffTank, To(1.5f, 0f))), deadline: 6f));
+        });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.That(PlannerWarnings(run).Count(warning => warning.Contains("OffTank has no clear way")), Is.EqualTo(1));
+    }
+}
