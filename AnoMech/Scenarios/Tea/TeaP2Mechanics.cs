@@ -38,10 +38,11 @@ public sealed record TeaP2ChakramLane(Vector3 From, Vector3 Through)
 //     fight.Photon(start + 2.0f, Tanks);
 //     fight.DoubleRocketPunch(start + 9.0f);
 //
-// and what follows a cast is scheduled from that cast's own event. No health is played: Photon is harmless and both
-// bosses fall on the timeline. Each boss faces the one target the scenario gives it and walks after it once it is out
-// of reach. A mistake kills by the fight's own rule, with the reason; one whose cost the fight plays later costs
-// nothing at the mistake. Every helper cast goes through CastFromHelper, onto the zone's helper pool.
+// and what follows a cast is scheduled from that cast's own event, at a time on the run's clock where a later line or a
+// strat's look reads what it leaves, so that a long frame can't bring that line first. No health is played: Photon is
+// harmless and both bosses fall on the timeline. Each boss faces the one target the scenario gives it and walks after it
+// once it is out of reach. A mistake kills by the fight's own rule, with the reason; one whose cost the fight plays
+// later costs nothing at the mistake. Every helper cast goes through CastFromHelper, onto the zone's helper pool.
 public sealed class TeaP2BruteJusticeAndCruiseChaser
 {
     internal const string NonTankInThePunch =
@@ -262,14 +263,15 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
     // Where everyone living stood as Optical Sight went out: a blaster each.
     public IReadOnlyList<Vector3> HawkBlasterSpots => hawkBlasterSpots;
 
-    // Cruise Chaser's bar; as it goes out every living player's spot is read for a Hawk Blaster. UNVERIFIED: that the
-    // spots are read as it goes out and not as the blasters' casts start, 0.2 s later.
+    // Cruise Chaser's bar; as it goes out every living player's spot is read for a Hawk Blaster, on the run's clock, so
+    // that a long frame round the bar's start can't bring the blasters first. UNVERIFIED: that the spots are read as it
+    // goes out and not as the blasters' casts start, 0.2 s later.
     public void OpticalSight(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(castAt, () =>
         {
             if (CruiseChaser.Enemy is not { } cruiseChaser || !cruiseChaser.IsAlive()) return;
             cruiseChaser.Cast(Actions.OpticalSight);
-            world.Events.Add(Actions.OpticalSight.ReleasesAfter(), () =>
+            At(castAt + Actions.OpticalSight.ReleasesAfter(), () =>
             {
                 if (!Played) return;
                 hawkBlasterSpots.Clear();
@@ -301,14 +303,15 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
 
     // -- The water and the lightning --
     // Both go off at once (TeaP2Compressed), and a tornado rises P2Duration.TornadoRisesAfterTheWater after the water,
-    // where its old carrier stands P2Duration.TornadoTakesItsSpotAfterTheWater after it, dead or alive.
+    // where its old carrier stands P2Duration.TornadoTakesItsSpotAfterTheWater after it, dead or alive; both on the run's
+    // clock, which a strat's look at the tornado is on too.
     public void WaterAndLightningGoOff(float at, IReadOnlyList<PartyRole> waterMovesTo, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(at, () =>
         {
             if (!Played || Compressed.GoOff(waterMovesTo) is not { } wentOffOn) return;
             var risesOn = wentOffOn.Position;
-            world.Events.Add(P2Duration.TornadoTakesItsSpotAfterTheWater, () => risesOn = wentOffOn.Position, file, line);
-            world.Events.Add(P2Duration.TornadoRisesAfterTheWater, () =>
+            At(at + P2Duration.TornadoTakesItsSpotAfterTheWater, () => risesOn = wentOffOn.Position, file, line);
+            At(at + P2Duration.TornadoRisesAfterTheWater, () =>
             {
                 if (Played) TornadoRises(risesOn);
             }, file, line);
