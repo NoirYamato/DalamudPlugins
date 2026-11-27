@@ -35,7 +35,7 @@ public class TeaP2BjccStateTests
     {
         Assert.That(TeaP2BjccParts.Built, Is.Ordered.And.Unique.And.Not.Empty);
         Assert.That(TeaP2BjccParts.DefaultFirst, Is.EqualTo(TeaP2BjccParts.Built[0]));
-        Assert.That(TeaP2BjccParts.Built, Is.EqualTo(new[] { SuperJump }));
+        Assert.That(TeaP2BjccParts.Built, Is.EqualTo(new[] { Chakrams, SuperJump }));
     }
 
     [Test]
@@ -46,9 +46,10 @@ public class TeaP2BjccStateTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(whole, Is.EqualTo(new TeaP2BjccParts(SuperJump, SuperJump)));
+            Assert.That(whole, Is.EqualTo(new TeaP2BjccParts(Chakrams, Chakrams)), "Missile Command is not built");
             Assert.That(asked, Is.EqualTo(new TeaP2BjccParts(SuperJump, SuperJump)));
-            Assert.That(whole.Start(SuperJump), Is.Zero);
+            Assert.That(whole.Start(Chakrams), Is.Zero);
+            Assert.That(asked.Start(SuperJump), Is.Zero);
             Assert.That(TeaP2BjccParts.FightClock(SuperJump), Is.EqualTo(136.5f));
             Assert.That(TeaP2BjccParts.FightClock(Chakrams), Is.EqualTo(-2f), "2 s before J Kick");
         });
@@ -56,8 +57,8 @@ public class TeaP2BjccStateTests
 
     // A setup kept by a build that offered more parts.
     [Test]
-    public void APickOfAPartNotBuiltPlaysFromTheFirstBuilt([Values(Chakrams, MissileCommand, TeaP2BjccPart.Verdict)] TeaP2BjccPart notBuilt)
-        => Assert.That(Parts(new TeaP2BjccStateOverrides { StartFrom = notBuilt }), Is.EqualTo(new TeaP2BjccParts(SuperJump, SuperJump)));
+    public void APickOfAPartNotBuiltPlaysFromTheFirstBuilt([Values(MissileCommand, TeaP2BjccPart.Verdict)] TeaP2BjccPart notBuilt)
+        => Assert.That(Parts(new TeaP2BjccStateOverrides { StartFrom = notBuilt }), Is.EqualTo(new TeaP2BjccParts(Chakrams, Chakrams)));
 
     // A run goes on through the parts built after its first until one is not, so it never waits out a part with no
     // timeline.
@@ -99,9 +100,9 @@ public class TeaP2BjccStateTests
     {
         Assert.Multiple(() =>
         {
-            Assert.That(new[] { (TeaP2BjccPart?)null, SuperJump, Chakrams }.Select(TeaP2BjccSettingsWindow.StartFromIndex), Is.EqualTo(new[] { 0, 0, 0 }));
-            Assert.That(TeaP2BjccSettingsWindow.StartFromOfRow(0), Is.Null);
-            Assert.That(TeaP2BjccParts.Built.Select(TeaP2BjccSettingsWindow.Label), Is.EqualTo(new[] { "Super Jump" }));
+            Assert.That(new[] { (TeaP2BjccPart?)null, Chakrams, SuperJump }.Select(TeaP2BjccSettingsWindow.StartFromIndex), Is.EqualTo(new[] { 0, 0, 1 }));
+            Assert.That((TeaP2BjccSettingsWindow.StartFromOfRow(0), TeaP2BjccSettingsWindow.StartFromOfRow(1)), Is.EqualTo(((TeaP2BjccPart?)null, (TeaP2BjccPart?)SuperJump)));
+            Assert.That(TeaP2BjccParts.Built.Select(TeaP2BjccSettingsWindow.Label), Is.EqualTo(new[] { "Chakrams", "Super Jump" }));
             Assert.That(new[] { Chakrams, MissileCommand, TeaP2BjccPart.Verdict, SuperJump }.Select(TeaP2BjccSettingsWindow.Label),
                         Is.EqualTo(new[] { "Chakrams", "Missile Command", "Verdict", "Super Jump" }));
         });
@@ -111,11 +112,11 @@ public class TeaP2BjccStateTests
     public void TheTrackStartsWhereTheFightsClockStandsAsThePartStarts()
     {
         IScenario scenario = new TeaP2BjccScenario();
-        var chakrams = new TeaP2BjccScenario();
-        ((TeaP2BjccStateOverrides)chakrams.SettingsOverrides).Parts = (Chakrams, Chakrams);
+        var superJump = new TeaP2BjccScenario();
+        ((TeaP2BjccStateOverrides)superJump.SettingsOverrides).StartFrom = SuperJump;
 
-        Assert.That(scenario.BgmSecondsAtStart, Is.EqualTo(136.5f));
-        Assert.That(((IScenario)chakrams).BgmSecondsAtStart, Is.Zero, "a start at the Chakrams part plays the phase's track from the run's start");
+        Assert.That(scenario.BgmSecondsAtStart, Is.Zero, "a start at the Chakrams part, the default, plays the phase's track from the run's start");
+        Assert.That(((IScenario)superJump).BgmSecondsAtStart, Is.EqualTo(136.5f));
     }
 
     // Two streams of one seed, one of them handed to a State: their next draws agree.
