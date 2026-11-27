@@ -22,9 +22,10 @@ namespace AnoMech.Tests;
 //
 // The floors come from the strat's spots, not from what these runs measure: each is the least the spots give with every
 // bot anywhere in its jitter (0.15 y on the clock, the main tank's and the off tank's spots and the lightning's, 0.3 y at
-// the wall, in the water and on Brute Justice's flanks), less a frame's walk (0.11 y) and a little room. Two who must not
-// meet are held to the touch and half a yalm, below the planner's 2 y. A run that falls under one has a bot off its spot,
-// late to it, or a walk the planner let through.
+// the wall, in the water and on Brute Justice's flanks) and each boss anywhere its tank's jitter rests it (a spot read
+// off a boss, the melee's and the off tank's, carries his spread), less a frame's walk (0.11 y) and a little room. Two who
+// must not meet are held to the touch and half a yalm, below the planner's 2 y. A run that falls under one has a bot off
+// its spot, late to it, or a walk the planner let through.
 public class TeaP2BjccChakramsLpduMarginTests
 {
     private static int Seeds => Math.Max(1, TestContext.Parameters.Get("MarginSeeds", 1));
@@ -61,7 +62,7 @@ public class TeaP2BjccChakramsLpduMarginTests
     private static readonly (string Check, float AtLeast)[] Floors =
     [
         (NoTwoWhoMustNotMeet, 1.5f),
-        (ApartAsTheFirstNisiRunOut, 3.0f),
+        (ApartAsTheFirstNisiRunOut, 2.1f),
         (OffTheLanesAtTheWall, 2.5f),
         (OffTheLanesAsDecided, 2.0f),
         (BlastsLaidOut, 16.9f),
@@ -69,9 +70,9 @@ public class TeaP2BjccChakramsLpduMarginTests
         (PassedFrom, 39.0f),
         (OutsideTheCone, 25f),
         (WaterMembers, 3f),
-        (WaterNearestOutsider, 8.3f),
+        (WaterNearestOutsider, 8.0f),
         (LightningNearestThird, 9.0f),
-        (PastTheTornado, 0.7f),
+        (PastTheTornado, 0.4f),
         (InsideTheRim, 1.5f),
     ];
 
