@@ -1845,7 +1845,9 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
   and held while its next step would bring it within the clearance of a seat it must not meet, and each keeps clear of
   whoever the other must not meet. The human is guessed, never ordered: walking straight to the strat's next spot for it
   from now to a second late, or sprinting, keeping its heading a while once off its guess, and once it has stood a second
-  staying too, owed the touch and a yalm then. A bot whose route comes within 2 y of a guess goes round or steps aside,
+  staying too, owed the touch and a yalm then; one that leaves a spot it reached heads for the next the strat expects of
+  it (`ExpectTheHumanToVisit`, to which a later part's strat adds its own first spots, `ThenExpectTheHumanToVisit`, for a
+  human that sets off before that part begins). A bot whose route comes within 2 y of a guess goes round or steps aside,
   2.6 y and more from it, and back once it can, but no step aside starts from 1.5 s before a decision that reads where it
   stands (`Hold`: the lanes, the blasts, the stacks, the cone for the off tank, the tornado's rise for the water's
   carrier). The debug-driven player's seat is planned as a bot. `StandDown` drops every pending move and ends the watch.

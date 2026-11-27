@@ -52,6 +52,13 @@ public sealed partial class ContactTraffic
     public void ExpectTheHumanToVisit(IEnumerable<Vector2> spots)
     {
         humansNextSpots.Clear();
+        ThenExpectTheHumanToVisit(spots);
+    }
+
+    // More spots after those already expected: a later part's first, for a human that leaves this part's last before that
+    // part begins.
+    public void ThenExpectTheHumanToVisit(IEnumerable<Vector2> spots)
+    {
         foreach (var spot in spots) humansNextSpots.Enqueue(spot);
     }
 

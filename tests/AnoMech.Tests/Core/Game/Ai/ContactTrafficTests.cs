@@ -446,4 +446,30 @@ public class ContactTrafficTests
         Assert.That(run.Failure, Is.Null, run.ToString);
         Assert.That(PlannerWarnings(run).Count(warning => warning.Contains("OffTank has no clear way")), Is.EqualTo(1));
     }
+
+    // The human main tank, sent to its spot at the north wall and standing there, is next expected at the south wall, a
+    // later part's first spot, given after its own. It walks off south at 2.0 before any order sends it: with that spot it
+    // is guessed heading there at once.
+    [TestCase(true)]
+    [TestCase(false)]
+    public void AHumanThatLeavesItsLastSpotIsGuessedHeadingForTheSpotGivenAfterIt(bool given)
+    {
+        TraceLog? trace = null;
+        var play = new Case { Human = true, Colours = { [MainTank] = 1, [OffTank] = 2 } };
+        var humanWalks = Walks(MainTank, new Vector2(0f, 10f), from: 2f);
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [MainTank] = new(0f, -10f), [OffTank] = new(12f, 0f) }, (world, traffic) =>
+        {
+            trace = (TraceLog)(object)Plugin.Log;
+            Watch(world, traffic, 1f, 6f);
+            world.Events.Add(1f, () =>
+            {
+                traffic.ExpectTheHumanToVisit([new Vector2(0f, -10f)]);
+                traffic.Send(Orders((MainTank, To(0f, -10f))), deadline: 2f);
+                if (given) traffic.ThenExpectTheHumanToVisit([new Vector2(0f, 10f)]);
+            });
+        }, humanWalks);
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.That(trace!.Lines.Count(line => line.Contains("The human left for (0.0,10.0) before its cue")), Is.EqualTo(given ? 1 : 0));
+    }
 }

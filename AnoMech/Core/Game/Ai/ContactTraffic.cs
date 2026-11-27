@@ -168,27 +168,27 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
             GetOutOfTheHumansWay(role);
 
         // Farthest first, each against the routes planned before it: a seat of the batch not planned yet is left out, and
-        // plans its own way round them.
+        // plans its own way round them. A route that falls short against the batch as planned, which a seat planned after
+        // it could not plan clear of, is planned once more; the clearance between two routes is the same from either, so
+        // whoever is clear of it stays so. Each seat is then sent its route, once.
+        var inOrder = batch.OrderByDescending(r => Vector2.Distance(Position(r), ordered[r]!.Value.Destination)).ToList();
         pending.UnionWith(batch);
-        foreach (var role in batch.OrderByDescending(r => Vector2.Distance(Position(r), ordered[r]!.Value.Destination)))
+        foreach (var role in inOrder)
         {
             pending.Remove(role);
             if (ordered[role]!.Value.Follows is { } partner) Follow(role, (int)partner);
-            else
-            {
-                var (route, shortfall) = SearchRoutes(role, ordered[role]!.Value, deadline);
-                Go(role, route, TrafficMoveKind.Order, shortfall);
-            }
+            else plans[role] = [SearchRoutes(role, ordered[role]!.Value, deadline).Route];
         }
-        // A route planned ahead of a seat of its own batch that seat could not plan clear of is planned once more against
-        // the batch as planned. The clearance between two routes is the same from either, so whoever is clear of it stays so.
-        foreach (var role in batch.Where(r => ordered[r]!.Value.Follows is null))
+        foreach (var role in inOrder.Where(r => ordered[r]!.Value.Follows is null))
         {
-            var planned = plans[role]![0];
-            var shortfall = Shortfall(role, planned);
-            if (shortfall <= 0f) continue;
-            var again = BestRoute(role, ordered[role]!.Value, deadline, out var againShort);
-            if (againShort < shortfall) Go(role, again, TrafficMoveKind.Order, againShort);
+            var route = plans[role]![0];
+            var shortfall = Shortfall(role, route);
+            if (shortfall > 0f)
+            {
+                var again = BestRoute(role, ordered[role]!.Value, deadline, out var againShort);
+                if (againShort < shortfall) (route, shortfall) = (again, againShort);
+            }
+            Go(role, route, TrafficMoveKind.Order, shortfall);
         }
     }
 
