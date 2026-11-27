@@ -450,11 +450,11 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
             TurnBruteJusticeTo(LivingTarget(BruteJustice)?.Position);
             var from = bruteJustice.Placement();
             RayFiresFrom = from;
-            bruteJustice.Cast(Actions.ApocalypticRayStart);
+            bruteJustice.Cast(Actions.ApocalypticRay);
             for (var hit = 0; hit < P2Rules.ApocalypticRayHits; hit++)
                 world.Events.Add(P2Duration.ApocalypticRayFirstHitAfterItStarts + hit * P2Duration.ApocalypticRayHitEvery, () =>
                 {
-                    if (Played) CastFromHelper(TeaP2Boss.BruteJustice, Actions.ApocalypticRay, at: from);
+                    if (Played) CastFromHelper(TeaP2Boss.BruteJustice, Actions.ApocalypticRayHit, at: from);
                 }, file, line);
         }, file, line);
     }

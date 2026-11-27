@@ -122,13 +122,13 @@ public class TeaP2ActionsTests
                     (MeleeDpsA, apex + OffItsFacing(15f, -44f)), (MeleeDpsB, apex + new Vector2(-2f, 0f)), (PhysRangedDps, apex));
                 world.Party.Get(MainTank)!.AddStatus(TeaP1Constants.P1StatusId.HallowedGround, 10f);
             });
-            world.Events.Add(1f, () => helper.Cast(TeaP2Actions.ApocalypticRay));
+            world.Events.Add(1f, () => helper.Cast(TeaP2Actions.ApocalypticRayHit));
         }, out var hit);
 
         Assert.That(run.Failure, Is.Null, run.ToString);
         Assert.Multiple(() =>
         {
-            Assert.That(hit(P2ActionId.ApocalypticRay), Is.EquivalentTo(new[] { MainTank, RegenHealer, MeleeDpsA, PhysRangedDps }));
+            Assert.That(hit(P2ActionId.ApocalypticRayHit), Is.EquivalentTo(new[] { MainTank, RegenHealer, MeleeDpsA, PhysRangedDps }));
             Assert.That(run.Deaths.Select(d => d.Role), Is.EquivalentTo(new[] { RegenHealer, MeleeDpsA, PhysRangedDps }), run.ToString);
             Assert.That(run.Deaths.Select(d => d.Time), Is.All.EqualTo(1.18f).Within(0.05f));
             Assert.That(run.Deaths.Select(d => d.Cause), Is.All.Contain(TeaP2Actions.CaughtInTheRay));
@@ -144,11 +144,11 @@ public class TeaP2ActionsTests
         {
             var bruteJustice = Spawn(world, P2BNpcBaseId.BruteJustice, P2BNpcNameId.BruteJustice, new Placement(new Vector3(-15f, 0f, 0f), MathF.PI / 2f));
             world.Events.Add(0.5f, () => Everyone(world, (MainTank, new Vector2(-15f + fromHim, 0f))));
-            world.Events.Add(1f, () => bruteJustice.Cast(TeaP2Actions.ApocalypticRay));
+            world.Events.Add(1f, () => bruteJustice.Cast(TeaP2Actions.ApocalypticRayHit));
         }, out var hit);
 
         Assert.That(run.Failure, Is.Null, run.ToString);
-        Assert.That(hit(P2ActionId.ApocalypticRay), hits ? Is.EqualTo(new[] { MainTank }) : Is.Empty);
+        Assert.That(hit(P2ActionId.ApocalypticRayHit), hits ? Is.EqualTo(new[] { MainTank }) : Is.Empty);
     }
 
     // -- The Chakrams part --

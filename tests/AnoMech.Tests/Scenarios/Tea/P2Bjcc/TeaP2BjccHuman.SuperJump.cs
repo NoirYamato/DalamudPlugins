@@ -82,7 +82,7 @@ internal sealed partial class TeaP2BjccHuman
         (("ability", P2ActionId.DoubleRocketPunch), PunchLands),
         (("cast", P2ActionId.SuperJump), JumpBar),
         (("ability", P2ActionId.SuperJumpLanding), Landing),
-        (("ability", P2ActionId.ApocalypticRay), RayHit),
+        (("ability", P2ActionId.ApocalypticRayHit), RayHit),
     ];
 
     private IEnumerable<Leg> ThroughSuperJump()

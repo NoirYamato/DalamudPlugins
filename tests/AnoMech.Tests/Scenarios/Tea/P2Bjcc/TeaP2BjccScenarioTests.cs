@@ -379,8 +379,8 @@ public class TeaP2BjccScenarioTests
 
         Assert.That(run.Passed, run.ToString);
         var atTheMainTank = Facing(Landing, Stage.ForThePunch[MainTank]);
-        var start = watch.Sent("ability", P2ActionId.ApocalypticRayStart).Single();
-        var hits = watch.Sent("ability", P2ActionId.ApocalypticRay);
+        var start = watch.Sent("ability", P2ActionId.ApocalypticRay).Single();
+        var hits = watch.Sent("ability", P2ActionId.ApocalypticRayHit);
         Assert.Multiple(() =>
         {
             Assert.That(MathF.Abs(Turn(afterTheLeap, atTheMainTank)), Is.GreaterThan(1f), "facing down his leap until then");
@@ -406,7 +406,7 @@ public class TeaP2BjccScenarioTests
         var spot = Landing + fromHim * new Vector2(-MathF.Cos(radians), MathF.Sin(radians));
         var run = TheStage.Run(MeleeDpsA, takeovers: new Takeover(22f, spot), probe: TanksDueWestOfTheLanding);
 
-        if (kills) TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MeleeDpsA, P2ActionId.ApocalypticRay, 23.38f, TeaP2Actions.CaughtInTheRay);
+        if (kills) TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MeleeDpsA, P2ActionId.ApocalypticRayHit, 23.38f, TeaP2Actions.CaughtInTheRay);
         else Assert.That(run.Passed, run.ToString);
     }
 
@@ -416,7 +416,7 @@ public class TeaP2BjccScenarioTests
     {
         var run = TheStage.Run(MeleeDpsA, takeovers: new Takeover(24.5f, Vector2.Zero));
 
-        TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MeleeDpsA, P2ActionId.ApocalypticRay, 25.58f, TeaP2Actions.CaughtInTheRay);
+        TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MeleeDpsA, P2ActionId.ApocalypticRayHit, 25.58f, TeaP2Actions.CaughtInTheRay);
     }
 
     [Test]
@@ -424,7 +424,7 @@ public class TeaP2BjccScenarioTests
     {
         var run = TheStage.Run(MeleeDpsA, takeovers: new Takeover(22f, Landing));
 
-        TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MeleeDpsA, P2ActionId.ApocalypticRay, 23.38f, TeaP2Actions.CaughtInTheRay);
+        TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MeleeDpsA, P2ActionId.ApocalypticRayHit, 23.38f, TeaP2Actions.CaughtInTheRay);
     }
 
     // The main tank walks past the rim at 21.0: with no living target he fires the way he faces, down his leap.
@@ -436,7 +436,7 @@ public class TeaP2BjccScenarioTests
 
         Assert.That(run.Deaths.Select(d => d.Role), Is.EqualTo(new[] { MainTank }), run.ToString);
         var leap = watch.Sent("ability", P2ActionId.SuperJumpLanding).Single();
-        var hits = watch.Sent("ability", P2ActionId.ApocalypticRay);
+        var hits = watch.Sent("ability", P2ActionId.ApocalypticRayHit);
         Assert.That(hits, Is.Not.Empty);
         Assert.That(hits.Select(h => Turn(h.Rotation, leap.Rotation)), Is.All.EqualTo(0f).Within(0.01f));
     }
@@ -485,7 +485,7 @@ public class TeaP2BjccScenarioTests
     {
         var run = TheStage.Run(MeleeDpsA, takeovers: new Takeover(27.5f, Vector2.Zero));
 
-        TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MeleeDpsA, P2ActionId.ApocalypticRay, 27.78f, TeaP2Actions.CaughtInTheRay);
+        TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MeleeDpsA, P2ActionId.ApocalypticRayHit, 27.78f, TeaP2Actions.CaughtInTheRay);
     }
 
     // With no target Brute Justice fires the ray the way he faces, south, where M1 stands 10 y off. Its first hit goes out
@@ -501,8 +501,8 @@ public class TeaP2BjccScenarioTests
         });
 
         Assert.That(run.Failure, Is.Null, run.ToString);
-        Assert.That(run.Sent("ability", P2ActionId.ApocalypticRay).Select(hit => hit.Time), Is.EqualTo(new[] { 2.6f }).Within(TimelineRun.FrameLate));
-        Assert.That(run.Deaths.Select(death => (death.Role, death.ActionId)), Is.EqualTo(new[] { (MeleeDpsA, (uint?)P2ActionId.ApocalypticRay) }), run.ToString);
+        Assert.That(run.Sent("ability", P2ActionId.ApocalypticRayHit).Select(hit => hit.Time), Is.EqualTo(new[] { 2.6f }).Within(TimelineRun.FrameLate));
+        Assert.That(run.Deaths.Select(death => (death.Role, death.ActionId)), Is.EqualTo(new[] { (MeleeDpsA, (uint?)P2ActionId.ApocalypticRayHit) }), run.ToString);
         Assert.That(run.Deaths[0].Time, Is.EqualTo(2.78f).Within(0.05f), run.ToString);
     }
 
@@ -517,7 +517,7 @@ public class TeaP2BjccScenarioTests
         });
 
         Assert.That(run.Passed, run.ToString);
-        Assert.That(run.Sent("ability", P2ActionId.ApocalypticRay).Select(hit => hit.Time), Is.EqualTo(new[] { 2.6f, 3.7f }).Within(TimelineRun.FrameLate));
+        Assert.That(run.Sent("ability", P2ActionId.ApocalypticRayHit).Select(hit => hit.Time), Is.EqualTo(new[] { 2.6f, 3.7f }).Within(TimelineRun.FrameLate));
     }
 
     // -- The rim, the start, the scenario --

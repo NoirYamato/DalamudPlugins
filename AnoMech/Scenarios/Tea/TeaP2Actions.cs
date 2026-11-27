@@ -119,12 +119,12 @@ public static class TeaP2Actions
         Timing = new() { DamageDelay = TeaActions.SuperJumpHit.Timing.DamageDelay },
     };
 
-    public static readonly EnemyAction ApocalypticRayStart = new(P2ActionId.ApocalypticRayStart);
+    public static readonly EnemyAction ApocalypticRay = new(P2ActionId.ApocalypticRay);
 
     // Each hit from a helper standing on Brute Justice, so it reaches the sheet's 25 y and the helper's hitbox: cast by
     // him from his own spot it would reach 30.4 y. Each kills whoever it catches then, short of a tank's invulnerability,
     // its damage showing as P3's Wormhole shows the same hit's.
-    public static readonly EnemyAction ApocalypticRay = new(P2ActionId.ApocalypticRay)
+    public static readonly EnemyAction ApocalypticRayHit = new(P2ActionId.ApocalypticRayHit)
     {
         Area = new() { Size = P2Geometry.ApocalypticRayHalfAngle },
         Effects = [Damage(Lethal, split: new TeaParty.SparesTheInvulnerable())],

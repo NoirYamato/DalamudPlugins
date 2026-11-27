@@ -513,7 +513,7 @@ public class TeaP2BjccTankTests
         });
 
         Assert.That(run.Passed, run.ToString);
-        Assert.That(watch.Sent("ability", P2ActionId.ApocalypticRay).Select(hit => hit.Hits.Contains(MainTank)), Is.EqualTo(Enumerable.Repeat(true, 5)), "in all five hits");
+        Assert.That(watch.Sent("ability", P2ActionId.ApocalypticRayHit).Select(hit => hit.Hits.Contains(MainTank)), Is.EqualTo(Enumerable.Repeat(true, 5)), "in all five hits");
     }
 
     // The same, 8 y west of the landing: Holmgang is up as he lands, but the landing stands in for the fight's throw,

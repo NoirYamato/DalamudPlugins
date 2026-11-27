@@ -6,16 +6,17 @@ namespace AnoMech.Scenarios.Tea;
 
 // Ids and tunables of TEA's second phase, Brute Justice and Cruise Chaser. A time, a distance or a rule the Action sheet
 // does not give and the fight has not been seen to settle is UNVERIFIED here, with the bounds seen where there are any,
-// to be tuned in this one place. The Super Jump part has never been seen: every value of its own is UNVERIFIED.
+// to be tuned in this one place. The Super Jump part has never been seen: every value of its own is UNVERIFIED. An id
+// upstream's TeaConstants already names is taken from there, and the ray's two go by upstream's names.
 public static class TeaP2Constants
 {
     public const byte Level = TeaP1Constants.Level;
 
     public static class P2BNpcBaseId
     {
-        public const uint BruteJustice = 11340;
-        public const uint SteamChakram = 11341;
-        public const uint CruiseChaser = 11342;                     // the same actor as Limit Cut's
+        public const uint BruteJustice = TeaConstants.BNpcBaseId.BruteJustice;
+        public const uint SteamChakram = TeaConstants.BNpcBaseId.SteamChakram;
+        public const uint CruiseChaser = TeaConstants.BNpcBaseId.CruiseChaser;     // the same actor as Limit Cut's
         public const uint PlasmaShield = 11343;
         public const uint GelidGaol = 11393;
         public const uint Helper = 9020;
@@ -23,9 +24,9 @@ public static class TeaP2Constants
 
     public static class P2BNpcNameId
     {
-        public const uint BruteJustice = 9216;
-        public const uint SteamChakram = 9217;
-        public const uint CruiseChaser = 9218;
+        public const uint BruteJustice = TeaConstants.BNpcNameId.BruteJustice;
+        public const uint SteamChakram = TeaConstants.BNpcNameId.SteamChakram;
+        public const uint CruiseChaser = TeaConstants.BNpcNameId.CruiseChaser;
         public const uint GelidGaol = 9219;
     }
 
@@ -38,11 +39,11 @@ public static class TeaP2Constants
 
     public static class P2ActionId
     {
-        public const uint JKick = 18516;                            // Brute Justice, instant raidwide
+        public const uint JKick = TeaConstants.ActionId.JKick;                          // Brute Justice, instant raidwide
         public const uint Whirlwind = 18882;                        // Cruise Chaser, 4 s, raidwide
         public const uint JudgmentNisi = 18494;                     // Brute Justice, 4 s
-        public const uint LinkUp = 18495;                           // Brute Justice, 3 s
-        public const uint EyeOfTheChakram = 18517;                  // a chakram->self, 6 s, line 70 x 6
+        public const uint LinkUp = TeaConstants.ActionId.LinkUp;                        // Brute Justice, 3 s
+        public const uint EyeOfTheChakram = TeaConstants.ActionId.EyeOfTheChakram;      // a chakram->self, 6 s, line 70 x 6
         public const uint OpticalSight = 18479;                     // Cruise Chaser, 2 s
         public const uint HawkBlaster = 18481;                      // helper at a location, 5 s, r10
         public const uint Photon = 18486;                           // Cruise Chaser->self, 3 s
@@ -53,10 +54,10 @@ public static class TeaP2Constants
         public const uint PunishingWave = 18498;                    // instant, raidwide
         public const uint PunishingThunder = 18499;                 // instant, raidwide
         public const uint Drainage = 18500;                         // a tornado at a player, instant, r6
-        public const uint MissileCommand = 18509;                   // Brute Justice, 3 s
+        public const uint MissileCommand = TeaConstants.ActionId.MissileCommand;        // Brute Justice, 3 s
         public const uint EarthMissile = 18510;                     // 3 s, r5
         public const uint EarthMissileIce = 18511;                  // at a player, instant, r6
-        public const uint Enumeration = 18512;                      // instant, r5
+        public const uint Enumeration = TeaConstants.ActionId.Enumeration;              // instant, r5
         public const uint HiddenMinefield = 18513;                  // 3 s, r5
         public const uint HiddenMine = 18514;                       // instant, r8
         public const uint Shrapnel = 18515;                         // instant, raidwide
@@ -68,10 +69,10 @@ public static class TeaP2Constants
         public const uint Gavel = 18492;                            // Brute Justice, 5 s, raidwide
         public const uint FinalSentenceInstant = 18493;             // Brute Justice, instant
         public const uint DoubleRocketPunch = 18503;                // Brute Justice at a player, 4 s, r3 round it
-        public const uint SuperJump = 18505;                        // Brute Justice->self, 3.9 s
-        public const uint SuperJumpLanding = 18506;                 // Brute Justice at a location, instant, r10
-        public const uint ApocalypticRayStart = 18507;              // Brute Justice->self, instant
-        public const uint ApocalypticRay = 18508;                   // helper->self, instant, cone 25 + hitbox
+        public const uint SuperJump = TeaConstants.ActionId.SuperJump;                  // Brute Justice->self, 3.9 s
+        public const uint SuperJumpLanding = TeaConstants.ActionId.SuperJumpHit;        // Brute Justice at a location, instant, r10
+        public const uint ApocalypticRay = TeaConstants.ActionId.ApocalypticRay;        // Brute Justice->self, instant: the ray's start
+        public const uint ApocalypticRayHit = TeaConstants.ActionId.ApocalypticRayHit;  // helper->self, instant, cone 25 + hitbox
     }
 
     public static class P2StatusId
