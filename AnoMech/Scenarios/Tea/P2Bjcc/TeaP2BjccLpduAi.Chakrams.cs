@@ -54,6 +54,7 @@ public partial class TeaP2BjccLpduAi
 
     private const float AWallSpotIsClearOfALaneBy = 4.5f;
     private const float AWallSpotMovesRoundTheWallByDegrees = 12f;
+    private const int AWallSpotMovesAtMostTimes = 48;
     private const float ASeatIsBackOnTheClockWithin = 1f;
     private const float AMeleeStandsFromBruteJusticeBy = 5.3f;
     private const float AMeleeKeepsOffTheMainTanksWalkBy = 3.5f;
@@ -136,6 +137,7 @@ public partial class TeaP2BjccLpduAi
         world.Events.Add(start + TheOffTankStepsOutAt, TheOffTankStepsToCruiseChasersEastSide);
         world.Events.Add(start + EveryoneInTheWaterLeavesItAt, EveryoneInTheWaterButItsCarrierLeavesItAlongItsOwnBearing);
         world.Events.Add(start + TheWatersCarrierLeavesAt, TheWatersCarrierLeavesOnceTheTornadoHasRisen);
+        if (!state.Parts.Plays(TeaP2BjccPart.MissileCommand)) world.Events.Add(start + ThePartEndsAt, traffic.StandDown);
     }
 
     private bool NoTwoWhoseTouchWouldHandOnANisiMeet(SimCharacter a, SimCharacter b)
@@ -187,21 +189,44 @@ public partial class TeaP2BjccLpduAi
     private Dictionary<PartyRole, Vector2> WallSpotsOffBothLanes(TeaP2ChakramAxis axis)
     {
         var bearings = PerRole.All.ToDictionary(seat => seat, seat => TeaP2BjccPlan.WallBearing(seat, axis));
-        foreach (var seat in PerRole.All.OrderBy(seat => bearings[seat]))
+        var roundTheWall = PerRole.All.OrderBy(seat => bearings[seat]).ToList();
+        var ways = new Dictionary<PartyRole, float>();
+        for (var step = 0; step < AWallSpotMovesAtMostTimes; step++)
         {
-            if (Clearance(bearings[seat]) >= AWallSpotIsClearOfALaneBy) continue;
-            var way = Clearance(bearings[seat] + AWallSpotMovesRoundTheWallByDegrees) >= Clearance(bearings[seat] - AWallSpotMovesRoundTheWallByDegrees) ? 1f : -1f;
-            for (var steps = 0; steps < 30 && Clearance(bearings[seat]) < AWallSpotIsClearOfALaneBy; steps++)
-                bearings[seat] += way * AWallSpotMovesRoundTheWallByDegrees;
-            var crowding = seat;
-            foreach (var next in PerRole.All.Where(other => other != seat).OrderBy(other => Wrap(way * (bearings[other] - bearings[seat]))))
-            {
-                if (Wrap(way * (bearings[next] - bearings[crowding])) >= AWallSpotMovesRoundTheWallByDegrees) break;
-                bearings[next] = bearings[crowding] + way * AWallSpotMovesRoundTheWallByDegrees;
-                crowding = next;
-            }
+            if (roundTheWall.Where(seat => IsABot(seat) && Clearance(bearings[seat]) < AWallSpotIsClearOfALaneBy).Select(seat => (PartyRole?)seat).FirstOrDefault()
+                is not { } inALane)
+                break;
+            var way = ways.TryGetValue(inALane, out var kept) ? kept
+                : Clearance(bearings[inALane] + AWallSpotMovesRoundTheWallByDegrees) >= Clearance(bearings[inALane] - AWallSpotMovesRoundTheWallByDegrees) ? 1f : -1f;
+            if (!MovesRoundTheWallPushingWhomItCrowds(inALane, way, bearings, roundTheWall, ways)
+                && !MovesRoundTheWallPushingWhomItCrowds(inALane, -way, bearings, roundTheWall, ways))
+                break;
         }
         return bearings.ToDictionary(pair => pair.Key, pair => Off(Vector2.Zero, TheWallRadius, pair.Value));
+    }
+
+    private bool MovesRoundTheWallPushingWhomItCrowds(PartyRole seat, float way, Dictionary<PartyRole, float> bearings, List<PartyRole> roundTheWall,
+        Dictionary<PartyRole, float> ways)
+    {
+        var moved = new Dictionary<PartyRole, float> { [seat] = bearings[seat] + way * AWallSpotMovesRoundTheWallByDegrees };
+        var behind = seat;
+        var at = roundTheWall.IndexOf(seat);
+        for (var i = 1; i < roundTheWall.Count; i++)
+        {
+            var next = roundTheWall[((at + (int)way * i) % roundTheWall.Count + roundTheWall.Count) % roundTheWall.Count];
+            var gap = Wrap(way * (bearings[next] - moved[behind]));
+            if (gap >= 360f - 0.01f) gap = 0f;
+            if (gap >= AWallSpotMovesRoundTheWallByDegrees - 0.01f) break;
+            if (!IsABot(next)) return false;
+            moved[next] = moved[behind] + way * AWallSpotMovesRoundTheWallByDegrees;
+            behind = next;
+        }
+        foreach (var (each, bearing) in moved)
+        {
+            bearings[each] = bearing;
+            ways[each] = way;
+        }
+        return true;
     }
 
     private float Clearance(float wallBearing)

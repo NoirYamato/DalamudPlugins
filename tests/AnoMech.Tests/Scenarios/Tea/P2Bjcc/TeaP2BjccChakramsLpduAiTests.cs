@@ -205,6 +205,61 @@ public class TeaP2BjccChakramsLpduAiTests
         });
     }
 
+    private static IEnumerable<TestCaseData> EverySeatOutOnItsWayToTheEdge()
+        => from axis in Enum.GetValues<TeaP2ChakramAxis>()
+           from seat in PerRole.All
+           from chakram in new[] { 1, 2 }
+           select new TestCaseData(axis, seat, chakram).SetName($"{{m}}({axis}, {seat}, chakram {chakram} at it)");
+
+    // The player's seat, a human from 23.9, stands 2 to 6 y out along its straight walk from its clock spot to its spot at
+    // the edge as the chakrams spawn, one chakram aimed at it and the other at the next seat's clock spot, so its lane can
+    // run over other seats' spots at the edge. Its own spot stays the one posted to it, and as everyone runs to the edge
+    // every bot's spot lies 4.5 y or more from both lanes' centre lines and no two spots, the human's among them, lie
+    // nearer than 12 degrees round the wall, each less the bots' jitter.
+    [TestCaseSource(nameof(EverySeatOutOnItsWayToTheEdge))]
+    public void NoSpotAtTheEdgeIsLeftInALaneOrBesideAnotherWhereverAHumanLaysALane(TeaP2ChakramAxis axis, PartyRole human, int aimedBy)
+    {
+        const float jitter = 0.3f;
+        var apart = 2f * Stage.WallRadius * MathF.Sin(6f * MathF.PI / 180f) - 2f * jitter;
+        var problems = new List<string>();
+        foreach (var out_ in new[] { 2f, 3f, 4f, 5f, 6f })
+        {
+            var other = PerRole.All[((int)human + 1) % 8];
+            var roll = new Roll(axis, true, ShieldHealer, PhysRangedDps, aimedBy == 1 ? human : other, aimedBy == 1 ? other : human);
+            var itsOwn = Wall(axis, human);
+            var standsAt = Stage.Clock[human] + Vector2.Normalize(itsOwn - Stage.Clock[human]) * out_;
+            var spots = new Dictionary<PartyRole, Vector2>();
+            IReadOnlyList<TeaP2ChakramLane> lanes = [];
+            var run = ScenarioRun.Execute(typeof(TeaP2BjccScenario), LpduStrat, Random.Shared.Next(), new ScenarioRunOptions
+            {
+                PlayerRole = human,
+                StopAt = 26.4f,
+                Takeovers = [new Takeover(23.9f, standsAt)],
+                Overrides = o => roll.Stage.Pin((TeaP2BjccStateOverrides)o),
+                Probe = p =>
+                {
+                    if (!p.Crossed(26.3f)) return;
+                    lanes = Stage.Fight(p).ChakramLanes.ToList();
+                    foreach (var seat in PerRole.All.Where(seat => seat != human))
+                        if (Traffic(p).Destination(seat) is { } spot) spots[seat] = spot;
+                },
+            });
+            var where = $"{F(out_)} y out";
+            if (run.Failure is not null) problems.Add($"{where}: {run}");
+            if (spots.Count != 7 || lanes.Count != 2) problems.Add($"{where}: {spots.Count} bots' spots and {lanes.Count} lanes read");
+            foreach (var (seat, spot) in spots)
+            {
+                var clear = lanes.Min(lane => lane.Distance(new Vector3(spot.X, 0f, spot.Y)));
+                if (clear < 4.5f - jitter - 0.01f) problems.Add($"{where}: {seat}'s spot {spot} {F(clear)} y from a lane's centre line");
+            }
+            var atTheEdge = spots.Append(new KeyValuePair<PartyRole, Vector2>(human, itsOwn)).ToList();
+            foreach (var (a, first) in atTheEdge)
+            foreach (var (b, second) in atTheEdge.Where(each => each.Key > a))
+                if (Vector2.Distance(first, second) < apart - 0.01f) problems.Add($"{where}: {a} and {b} {F(Vector2.Distance(first, second))} y apart at the edge");
+        }
+        Assert.That(problems, Is.Empty, () => string.Join(Environment.NewLine, problems.Take(12)));
+    }
+
     // A human main tank stands 5 y east along the north wall, or on A, from 45.0: the lightning's bot finds its side
     // beside it, alone with it in the lightning.
     [TestCase(18f, 15.9f, MeleeDpsA)]
