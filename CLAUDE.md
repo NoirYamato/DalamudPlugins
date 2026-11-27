@@ -1645,24 +1645,23 @@ that one place. One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only,
 - The human's own presses decide a tank's cooldowns under the punch, and its invulnerability under the punch and the
   ray: read off its status, which `TeaP1Presses` adds itself as it hears the press, so it counts with "Resolve your
   own actions" off too, as in P1. The strat presses nothing for anyone in this part.
-- Rolls and settings: the part rolls nothing. Photon goes to the tank seats, the punch to his target, Super Jump to
-  the farthest player and the ray at his target, each read as the fight plays, and the State draws nothing from the
-  run's stream (`TeaP2BjccStateTests.TheStateDrawsNothingFromTheRunsStream`). A part that rolls adds its rolls there,
-  in the fight's order, each drawn whether or not it is forced. The one setting is Start from; no per-seat rows and
-  no Automarkers yet.
+- Rolls and settings: the part rolls nothing. Photon goes to the tank seats, the punch to his target, Super Jump to the
+  farthest player and the ray at his target, each read as the fight plays, and the State draws nothing from the run's
+  stream (`TeaP2BjccStateTests.TheStateDrawsNothingFromTheRunsStream`). A part that rolls adds its rolls there, in the
+  fight's order, each drawn whether or not it is forced. The one setting is Start from; no per-seat rows yet, and no
+  Automarkers, which TEA has none of.
 - One scenario instance plays every run of a session, and `Run` replaces the press listener and the piece
   (`TeaP2BjccSecondRunTests`). The part keeps two of the zone's helpers busy at most, for Photon's hits, and a run fails
   on a cast the pool drops (`TeaP2BjccHelperBudgetTests`).
-- UNVERIFIED in `TeaP2Constants`: Cruise Chaser's facing at J Kick; the ray's 45 degrees; every time of
-  the part's timeline, Photon's hits 0.3 s after its bar, the landing 0.4 s after Super Jump's, the ray's first hit
-  0.6 s after its start and the 1.1 s between its hits; its five hits; the second after which the punch's, the
-  landing's and each ray hit's damage shows; the walk's three values for P2; that two in the punch always live and one
-  alone dies, and its 0.2. In the actions and the piece: Photon's 1 HP (not played) and that its "tanks" are the tank
-  seats, not whoever holds the bosses; that a non-tank in the punch dies, and that it hits nobody once its target has
-  died; when Super Jump's pick is read, that he lands where the player stands as he lands, and that the others near
-  it die; whom the ray is aimed at (the sources say his target or the farthest player, the same way as the strat is
-  played); and when both leave (at once here). In `TeaLiquidRage`: that a later phase's tornado stands on P1's water
-  object.
+- UNVERIFIED in `TeaP2Constants`: Cruise Chaser's facing at J Kick; the ray's 45 degrees; every time of the part's
+  timeline, Photon's hits 0.3 s after its bar, the landing 0.4 s after Super Jump's, the ray's first hit 0.6 s after its
+  start and the 1.1 s between its hits; its five hits; the second after which the punch's, the landing's and each ray
+  hit's damage shows; the walk's three values for P2; that two in the punch always live and one alone dies, and its 0.2.
+  In the actions and the piece: Photon's 1 HP (not played) and that its "tanks" are the tank seats, not whoever holds
+  the bosses; that a non-tank in the punch dies, and that it hits nobody once its target has died; when Super Jump's
+  pick is read, that he lands where the player stands as he lands, and that the others near it die; whom the ray is
+  aimed at (the sources say his target or the farthest player, the same way as the strat is played); and when both leave
+  (at once here). In `TeaLiquidRage`: that a later phase's tornado stands on P1's water object.
 - The strat (`TeaP2BjccLpduAi`, `partial`, each part's moves in a file of its own as they come) has no `arrivalTime`
   anywhere, so it defers no move:
   - A start at Super Jump only: both bosses stood where the line-up leaves them, Brute Justice on (-5.1, -4.3) turned
