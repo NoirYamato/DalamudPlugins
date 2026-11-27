@@ -4,8 +4,9 @@ using AnoMech.Core.Game;
 
 namespace AnoMech.Scenarios.Tea;
 
-// Ids and tunables of TEA's second phase, Brute Justice and Cruise Chaser. Nothing past J Kick was measured: every time,
-// distance and rule the Action sheet does not give is UNVERIFIED here, to be tuned in this one place.
+// Ids and tunables of TEA's second phase, Brute Justice and Cruise Chaser. A time, a distance or a rule the Action sheet
+// does not give and the fight has not been seen to settle is UNVERIFIED here, with the bounds seen where there are any,
+// to be tuned in this one place. The Super Jump part has never been seen: every value of its own is UNVERIFIED.
 public static class TeaP2Constants
 {
     public const byte Level = TeaP1Constants.Level;
@@ -96,7 +97,7 @@ public static class TeaP2Constants
 
     public static class P2Geometry
     {
-        // Where each stands at J Kick, Brute Justice landing facing south. UNVERIFIED: Cruise Chaser's facing.
+        // Where each stands at J Kick, both facing south.
         public static readonly Placement BruteJusticeAtJKick = new(new Vector3(-6f, 0f, 0f), 0f);
         public static readonly Placement CruiseChaserAtJKick = new(new Vector3(4f, 0f, 0f), 0f);
         // UNVERIFIED: not on the sheet, and the sources disagree; a quarter circle here.
@@ -105,9 +106,9 @@ public static class TeaP2Constants
 
     public static class P2Duration
     {
-        // The fight's clock, from J Kick, as the Super Jump part starts: 2 s before Photon's bar. UNVERIFIED, as every
-        // time of the part's timeline.
-        public const float SuperJumpPartStartsAt = 135.7f;
+        // The fight's clock, from J Kick, as the Super Jump part starts: 2 s before Photon 2's bar. UNVERIFIED, as every
+        // time of the part's timeline: set 5.3 s after Gavel goes out, at K 131.2.
+        public const float SuperJumpPartStartsAt = 136.5f;
         // After each release a boss keeps its spot and facing this long: each action's Cast.AnimationLock. Brute
         // Justice's is his other bars', UNVERIFIED for Double Rocket Punch.
         public const float CruiseChaserHolds = 3.1f;
@@ -130,8 +131,8 @@ public static class TeaP2Constants
     public static class P2Rules
     {
         public const int ApocalypticRayHits = 5;                    // UNVERIFIED
-        // UNVERIFIED for P2, all three: P1's walk (TeaBossWalk). P1 measured the speed and the Liquid Hand's stop, and
-        // took both set-offs for an auto-attack's reach, UNVERIFIED there too.
+        // Both bosses' walk after a target out of reach (TeaBossWalk): at 9 y/s, until 2 y past the two hitboxes. The
+        // set-off, 3 y past them, is UNVERIFIED: a boss free to walk lets a still target stand 2.48 y past them.
         public const float BossWalkSpeed = 9f;
         public const float BossStopsPastTheHitboxes = 2f;
         public const float BossSetsOffPastTheHitboxes = 3f;

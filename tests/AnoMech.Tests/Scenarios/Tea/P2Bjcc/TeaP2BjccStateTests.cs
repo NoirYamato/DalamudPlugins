@@ -32,7 +32,7 @@ public class TeaP2BjccStateTests
             Assert.That(whole, Is.EqualTo(new TeaP2BjccParts(SuperJump, SuperJump)));
             Assert.That(asked, Is.EqualTo(new TeaP2BjccParts(SuperJump, SuperJump)));
             Assert.That(whole.Start(SuperJump), Is.Zero);
-            Assert.That(TeaP2BjccParts.FightClock(SuperJump), Is.EqualTo(135.7f));
+            Assert.That(TeaP2BjccParts.FightClock(SuperJump), Is.EqualTo(136.5f));
         });
     }
 
@@ -94,7 +94,7 @@ public class TeaP2BjccStateTests
     {
         IScenario scenario = new TeaP2BjccScenario();
 
-        Assert.That(scenario.BgmSecondsAtStart, Is.EqualTo(135.7f));
+        Assert.That(scenario.BgmSecondsAtStart, Is.EqualTo(136.5f));
     }
 
     // Two streams of one seed, one of them handed to a State: their next draws agree.

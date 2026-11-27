@@ -70,7 +70,7 @@ public sealed class TeaP2BjccScenario : IScenario
 
     public void Tick(float delta, float elapsed) => fight?.Tick();
 
-    // From the fight's clock at 135.7. UNVERIFIED, every time here: none was measured.
+    // From the fight's clock at P2Duration.SuperJumpPartStartsAt. UNVERIFIED, every time here: the part was never seen.
     private void SuperJumpIntoTheKill(float start)
     {
         fight.Photon(start + 2.0f, Tanks);

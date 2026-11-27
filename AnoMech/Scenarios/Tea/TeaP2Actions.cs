@@ -16,7 +16,7 @@ public static class TeaP2Actions
     // The bar only, cast at nobody so that its end turns him nowhere.
     public static readonly EnemyAction Photon = new(P2ActionId.Photon) { Cast = new() { AnimationLock = P2Duration.CruiseChaserHolds } };
 
-    // UNVERIFIED: in the fight it leaves its target at 1 HP, which is health and not played.
+    // In the fight it leaves its target at exactly 1 HP, which is health and not played.
     public static readonly EnemyAction PhotonHit = new(P2ActionId.PhotonHit) { Effects = [Damage()] };
 
     public static readonly EnemyAction DoubleRocketPunch = new(P2ActionId.DoubleRocketPunch)
