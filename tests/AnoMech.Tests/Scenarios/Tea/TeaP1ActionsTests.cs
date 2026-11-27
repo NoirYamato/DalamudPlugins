@@ -190,7 +190,7 @@ public class TeaP1ActionsTests
         Assert.That(run.Deaths[0].Cause, Does.Contain("Hawk Blasters go off unmarked"));
     }
 
-    private static EnemyAction Attack(bool cleave, TeaP1Presses presses)
+    private static EnemyAction Attack(bool cleave, TeaPresses presses)
         => cleave ? TeaP1Actions.AlphaSword(presses) : TeaP1Actions.SuperBlasstyCharge(presses);
 
     private static void EveryoneOutOfReachBut(SimWorld world, PartyRole role, Vector2 spot)
@@ -207,13 +207,13 @@ public class TeaP1ActionsTests
     }
 
     // Cruise Chaser spawned shown in the middle, facing south; `hit` gives the seats an action's one ActionEffect hit.
-    internal static TimelineRunResult Cast(Action<SimWorld, SimEnemy, TeaP1Presses> schedule, out Func<uint, IEnumerable<PartyRole>> hit, bool human = false)
+    internal static TimelineRunResult Cast(Action<SimWorld, SimEnemy, TeaPresses> schedule, out Func<uint, IEnumerable<PartyRole>> hit, bool human = false)
     {
         Dictionary<string, PartyRole> seats = [];
-        TeaP1Presses? presses = null;
+        TeaPresses? presses = null;
         var run = TimelineRun.Execute(world =>
         {
-            presses = new TeaP1Presses(world);
+            presses = new TeaPresses(world);
             var cruiseChaser = world.SpawnEnemy(new EnemySpawnConfig(
                 BNpcBaseId: P1BNpcBaseId.CruiseChaser,
                 NameId: P1BNpcNameId.CruiseChaser,

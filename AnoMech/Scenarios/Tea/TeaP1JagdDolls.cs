@@ -89,12 +89,12 @@ public sealed class TeaP1JagdDolls
     private const float StopsWithin = 0.05f;
 
     private readonly SimWorld world;
-    private readonly TeaP1Presses presses;
+    private readonly TeaPresses presses;
     private readonly TeaP1LivingLiquid fight;
     private readonly List<TeaP1JagdDoll> dolls = [];
     private bool left;
 
-    internal TeaP1JagdDolls(SimWorld world, TeaP1Presses presses, TeaP1LivingLiquid fight)
+    internal TeaP1JagdDolls(SimWorld world, TeaPresses presses, TeaP1LivingLiquid fight)
     {
         this.world = world;
         this.presses = presses;
@@ -153,7 +153,7 @@ public sealed class TeaP1JagdDolls
         doll.Targetable = true;
     }
 
-    private void Hear(TeaP1Strike strike)
+    private void Hear(TeaStrike strike)
     {
         if (left || dolls.FirstOrDefault(doll => doll.IsUp && (ulong)doll.Enemy.GameObjectId == strike.TargetId) is not { HasBeenHit: false } doll) return;
         doll.HitAt = strike.At;

@@ -278,13 +278,13 @@ public class TeaP1JagdDollsTests
         Assert.That(Natives.Data.BNpcName(P1BNpcNameId.JagdDoll), Is.EqualTo("jagd doll").IgnoreCase);
     }
 
-    private static TimelineRunResult Dolls(Action<SimWorld, TeaP1LivingLiquid, TeaP1Presses> schedule)
+    private static TimelineRunResult Dolls(Action<SimWorld, TeaP1LivingLiquid, TeaPresses> schedule)
     {
         TeaP1LivingLiquid? piece = null;
-        TeaP1Presses? presses = null;
+        TeaPresses? presses = null;
         var run = TimelineRun.Execute(world =>
         {
-            presses = new TeaP1Presses(world);
+            presses = new TeaPresses(world);
             var fight = piece = new TeaP1LivingLiquid(world, presses);
             fight.Spawn(new Placement(new Vector3(0f, 0f, -18f), 0f), new Placement(new Vector3(0f, 0f, 18f), 0f));
             world.Events.Add(0.1f, () => TimelineRun.Place(world, PerRole.All.ToDictionary(role => role, _ => new Vector2(18f, 0f))));

@@ -62,7 +62,7 @@ change:
     `tests/AnoMech.Tests/Scenarios/Fakes/TimelineScenario.cs`;
 - TEA P1 (below): in upstream's `TeaZone.cs`, NoirMech's `P1` phase (Fair Skies, BGM 706) beside upstream's `I1`
   and `P3`, its EU waymark preset ahead of upstream's PF Trines, and its reason for a death past the rim
-  (`WentPastTheRim`); `TeaP1Constants.cs`, `TeaP1Actions.cs`, `TeaP1Presses.cs` (the human's own anti-knockback
+  (`WentPastTheRim`); `TeaP1Constants.cs`, `TeaP1Actions.cs`, `TeaPresses.cs` (the human's own anti-knockback
   presses, cleanses, Provokes, invulnerability and hits on an enemy), `TeaP1Mechanics.cs` (the Living Liquid, the
   Liquid Hand, the tornadoes and the attacks they play), `TeaP1JagdDolls.cs` (the pull's four dolls), the pieces
   later phases share with it (`TeaBoss.cs`, a boss on its one target that walks after it out of reach;
@@ -951,7 +951,7 @@ pulls leave it.
   spots a charge throws its even number out of the arena, so an even number has to hold it off. Bots are taken to be
   immune and hold their spots, a headless run's debug-driven player among them. A human is thrown unless its own
   Arm's Length or Surecast was pressed in the 6 s before, or a warrior's Inner Release, whose Inner Strength holds
-  15 s: `TeaP1Presses` hears the press through `IUserActions.Acted`, with "Resolve your own actions" on or off, and
+  15 s: `TeaPresses` hears the press through `IUserActions.Acted`, with "Resolve your own actions" on or off, and
   times it on the run's clock, so the rule holds the same either way: upstream's `JobActions` shows Arm's Length's and
   Surecast's statuses (1209, 160) with the module on or off, but Inner Strength (2663) only with it on, and the rule
   never reads them. It doesn't ask the job: only a warrior's client can report Inner Release. Since the merge,
@@ -1120,7 +1120,7 @@ share.
   "Resolve your own actions" on, as the Gauntlet asks Cosmo Dive's). In the stack a tether that starts on one of the
   six passes at once to whoever of them stands in its line.
 - Throttle: Liquid Gaol, which all three tornadoes cast, puts it on six 0.45 s later for 10 s, and whoever still
-  carries it then dies. An Esuna or a Warden's Paean heard on a carrier as it resolves takes it off (`TeaP1Presses`
+  carries it then dies. An Esuna or a Warden's Paean heard on a carrier as it resolves takes it off (`TeaPresses`
   reports the cleanse, with "Resolve your own actions" on or off; one aimed at no party member counts for the
   player). The piece keeps its own list of carriers: a status that runs out is gone before anything scheduled at its
   end can see it, a frame early on a long frame. It drops a carrier whose Throttle the sim took off
@@ -1128,10 +1128,10 @@ share.
   `JobActions` gives Esuna and the Warden's Paean their own `DispelEffect`, which lifts the recipient's first
   dispellable status 1.11 s after the press, Throttle being the only one in P1, and reads the recipient off the press
   itself, so a press aimed at the client's current-target stand-in goes to its caster there and to the player's target
-  in `TeaP1Presses`. Either cleanse counts, so a healer's own icon never goes while the run still counts it. The order
+  in `TeaPresses`. Either cleanse counts, so a healer's own icon never goes while the run still counts it. The order
   of the cleanses is nobody's rule. A cleanse on a seat that
   carries none takes nothing off, an Esuna pressed before Throttle lands included; the Warden's Paean then leaves its
-  30 s barrier on that seat instead, and Throttle doesn't land on a seat one covers (`TeaP1Cleanse.ActionId` tells
+  30 s barrier on that seat instead, and Throttle doesn't land on a seat one covers (`TeaCleanse.ActionId` tells
   the two apart; UNVERIFIED that the barrier stops Throttle).
 - The Hand's last slam: as it glows it takes one of two forms by how far apart the bosses' centres are, the far one
   beyond 15.6 y (it showed the close one up to 15.15 y and the far one from 16.13 y). The far form, the sim's palm,
@@ -1295,7 +1295,7 @@ share.
   one mistake at a time, and each part on its own), `TeaP1LivingLiquidTankTests` (when a boss stands and when it
   walks, the facing lock, the cleaves, a tank's cooldown under Drainage), `TeaP1LivingLiquidThrottleTests` (a human's
   cleanses), `TeaP1LivingLiquidStateTests` (the rolls and the settings), `TeaP1LivingLiquidActionsTests` (each attack
-  alone), `TeaP1PressesTests`, `TeaP1LivingLiquidSecondRunTests` (one scenario instance plays every run of a session,
+  alone), `TeaPressesTests`, `TeaP1LivingLiquidSecondRunTests` (one scenario instance plays every run of a session,
   and `Run` replaces the listener and the piece) and `TeaP1LivingLiquidHelperBudgetTests`;
   `TeaP1LivingLiquidPlanTests` for the plan and its chat lines. A change to a shared piece also needs its own tests
   green (`TeaBossTests`, `TeaLiquidRageTests`, `TeaPartyTests`), and, P1 being meant to play on as it did, the seed
@@ -1327,7 +1327,7 @@ in the scenario, whose lines take no `start` since nothing comes before it, `Tea
   drops what is written to it before: a boss turned to its target that early is shown it again once it is there, a
   boss still on its way reads no hitbox and does not walk, and a doll turns targetable on the first frame it is
   there (`FakeBattleCharas.PacketSpawnFrames` delays an actor in tests).
-- Provoke: `TeaP1Presses` hears the human's (7533, with "Resolve your own actions" on or off) and the piece gives
+- Provoke: `TeaPresses` hears the human's (7533, with "Resolve your own actions" on or off) and the piece gives
   the boss it was aimed at to whoever pressed it 0.67 s after the press (`P1Duration.ProvokeTakesHold`; measured for
   the Hand, UNVERIFIED for the Liquid), counted from when it was heard. The target changes then; the turn and the
   walk wait out a cast. The main tank Provokes the Hand once it shows its palm and the off tank Provokes it back
@@ -1336,11 +1336,11 @@ in the scenario, whose lines take no `start` since nothing comes before it, `Tea
   way: everyone dies either way. An off tank that never Provokes back loses nobody in the pull; the Hand then stays
   with the main tank and the last hand shows a fist.
   - The run's own Provoke, for a seat nobody presses for, is held to Provoke's reach as the client holds a human's:
-    the sheet's 25 y past the two hitboxes (`P1Rules.ProvokeReach`; `TeaP1Presses.ProvokeReaches`), 27.1 y between
+    the sheet's 25 y past the two hitboxes (`P1Rules.ProvokeReach`; `TeaPresses.ProvokeReaches`), 27.1 y between
     a tank's centre and the Hand's. Out of reach it is none. From the main tank's bot at the rim that is a Hand up to
     about 8.5 y from the middle on the off tank's bearing, its tank, 4.1 y farther out, up to about 12.6 y.
   - A human's press heard in the gap before a frame settles ahead of the run's own hit or Provoke of that frame:
-    `TeaP1Presses.Strike` and `Provoke` catch up first, so a doll goes to whoever pressed first.
+    `TeaPresses.Strike` and `Provoke` catch up first, so a doll goes to whoever pressed first.
 - The cleaves ask for no cooldown. A tank at full health lived through a bare Fluid Swing in the fight (it took three
   fifths of its health), so each is a plain tank buster: a non-tank seat in one dies, a tank seat lives, whatever its
   job. UNVERIFIED, both halves: no non-tank was hit by either cleave, and no Fluid Strike was taken with nothing up.
@@ -1349,7 +1349,7 @@ in the scenario, whose lines take no `start` since nothing comes before it, `Tea
   at 37.5 finds it carrying the cleaves' debuff. That is what its invulnerability is for; pressed from 27.5 to 37.5
   it takes it through, and a main tank that leaves the tornado after the cleaves needs none.
 - The invulnerability is read as its four statuses (82, 409, 810, 1836), as every TEA rule reads it. With "Resolve
-  your own actions" off, `TeaP1Presses` adds the status itself as it hears the press (30, 43, 3638, 16152), for
+  your own actions" off, `TeaPresses` adds the status itself as it hears the press (30, 43, 3638, 16152), for
   10 s, in the call the sim's own resolving would add it from, so a press in the gap before a frame counts in that
   frame with the setting on or off. That holds in the two later parts too: a human tank's invulnerability now counts
   under their waves, Sluices and Drainage with that setting off. A listener outlives its run (a scenario has no hook
@@ -1538,7 +1538,7 @@ in the scenario, whose lines take no `start` since nothing comes before it, `Tea
       feeds once the bosses rest on the middle; and the whole fight from the pull.
 - Change a rule or a press of the pull only with the strat-free tests green: `TeaP1LivingLiquidPullTests` (each
   rule, one mistake at a time, on the stage's pull cues), `TeaP1JagdDollsTests` (the piece alone),
-  `TeaP1PressesTests`, `TeaP1LivingLiquidActionsTests`, `TeaP1LivingLiquidStateTests` (the fork, and that every
+  `TeaPressesTests`, `TeaP1LivingLiquidActionsTests`, `TeaP1LivingLiquidStateTests` (the fork, and that every
   later roll of a seed is unchanged), `TeaP1LivingLiquidSecondRunTests` and `TeaP1LivingLiquidHelperBudgetTests`.
 - UNVERIFIED for the pull, in `TeaP1Constants` unless said: the doll's appearance; where the feed line lies; a
   doll's set-off distance, its scripted health (4 s to a quarter, the floor) and that the bar follows; that a Provoke
@@ -1660,7 +1660,7 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
   punch), `StoodWhereHeLanded` (the landing), `TeaP2Actions.CaughtInTheRay` (which names neither the ray's aim nor its
   angle, the two the sources dispute) and `TeaZone.WentPastTheRim`.
 - The human's own presses decide a tank's cooldowns under the punch, and its invulnerability under the punch and the
-  ray: read off its status, which `TeaP1Presses` adds itself as it hears the press, so it counts with "Resolve your
+  ray: read off its status, which `TeaPresses` adds itself as it hears the press, so it counts with "Resolve your
   own actions" off too, as in P1. The strat presses nothing for anyone in this part.
 - Rolls and settings: the part rolls nothing. Photon goes to the tank seats, the punch to his target, Super Jump to the
   farthest player and the ray at his target, each read as the fight plays, and the State draws nothing from the run's

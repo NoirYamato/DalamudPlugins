@@ -452,10 +452,10 @@ public class TeaP1LivingLiquidTankTests
     private static TimelineRunResult Bosses(Action<SimWorld, TeaP1LivingLiquid> schedule, bool human = false)
     {
         TeaP1LivingLiquid? piece = null;
-        TeaP1Presses? presses = null;
+        TeaPresses? presses = null;
         var run = TimelineRun.Execute(world =>
         {
-            presses = new TeaP1Presses(world);
+            presses = new TeaPresses(world);
             var fight = piece = new TeaP1LivingLiquid(world, presses);
             fight.Spawn(new Placement(Vector3.Zero, 0f), new Placement(new Vector3(-2f, 0f, 2f), 0f));
             world.Events.Add(0.1f, () =>

@@ -944,7 +944,7 @@ public class TeaP1LivingLiquidScenarioTests
         Vector3? liquid = null, hand = null;
         var run = TimelineRun.Execute(world =>
         {
-            var presses = new TeaP1Presses(world);
+            var presses = new TeaPresses(world);
             var fight = new TeaP1LivingLiquid(world, presses);
             liquid = fight.Position(TeaP1Boss.LivingLiquid);
             hand = fight.Position(TeaP1Boss.LiquidHand);

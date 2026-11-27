@@ -15,7 +15,7 @@ namespace AnoMech.Tests;
 
 // The human's own Arm's Length, Surecast or Inner Release, its Esuna or Warden's Paean, its Provoke, its invulnerability
 // and its hits on an enemy, as the client reports the press. The player sits in the main tank's seat.
-public class TeaP1PressesTests
+public class TeaPressesTests
 {
     private const uint Provoke = 7533;
     private const ulong CurrentTargetStandIn = 0xE0000000;
@@ -27,7 +27,7 @@ public class TeaP1PressesTests
     public void AProvokeOnAnEnemyIsReportedWithItsTargetOnceTheRunLooks()
     {
         var insideThePress = -1;
-        List<TeaP1Provoke> raised = [];
+        List<TeaProvoke> raised = [];
         ulong enemyId = 0;
         Presses((world, presses, enemy) =>
         {
@@ -50,7 +50,7 @@ public class TeaP1PressesTests
     [TestCase(false, TestName = "{m}(at nothing)")]
     public void AProvokeAimedAtNoEnemyIsNone(bool atAPartyMember)
     {
-        List<TeaP1Provoke> provokes = [];
+        List<TeaProvoke> provokes = [];
         var strikes = 0;
         Presses((world, presses, _) =>
         {
@@ -170,7 +170,7 @@ public class TeaP1PressesTests
     [TestCase(16152u, "Superbolide", false)]
     public void OnlyAnActionAimedAtOneTargetOtherThanItsUserIsAHitOnTheEnemyItIsPressedAt(uint press, string name, bool hits)
     {
-        List<TeaP1Strike> strikes = [];
+        List<TeaStrike> strikes = [];
         ulong enemyId = 0;
         string? pressed = null;
         Presses((world, presses, enemy) =>
@@ -390,12 +390,12 @@ public class TeaP1PressesTests
     }
 
     // One enemy in the arena and the listener ticked as a scenario ticks it; the run ends once its events run dry.
-    private static TimelineRunResult Presses(Action<SimWorld, TeaP1Presses, SimEnemy> schedule, bool resolved = false, int expectDeaths = 0)
+    private static TimelineRunResult Presses(Action<SimWorld, TeaPresses, SimEnemy> schedule, bool resolved = false, int expectDeaths = 0)
     {
-        TeaP1Presses? listener = null;
+        TeaPresses? listener = null;
         var run = TimelineRun.Execute(world =>
         {
-            var presses = listener = new TeaP1Presses(world);
+            var presses = listener = new TeaPresses(world);
             var enemy = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: P1BNpcBaseId.CruiseChaser, NameId: P1BNpcNameId.CruiseChaser, Level: Level))!;
             schedule(world, presses, enemy);
         }, new TimelineRunOptions { Phase = TeaZone.P1, HumanPlayer = true, UserActionsEnabled = resolved, Tick = () => listener?.Tick() });
@@ -499,7 +499,7 @@ public class TeaP1PressesTests
         var run = TimelineRun.Execute(world =>
         {
             Press(P1PlayerActionId.ArmsLength);
-            var presses = new TeaP1Presses(world);
+            var presses = new TeaPresses(world);
             world.Events.Add(1f, () => covered = presses.AntiKnockbackUp(world.Party.Player!));
             world.Events.Add(1.1f, presses.Dispose);
         }, new TimelineRunOptions { Phase = TeaZone.P1, HumanPlayer = true });
@@ -561,7 +561,7 @@ public class TeaP1PressesTests
     public void ACleanseOnASeatIsReportedOnceTheRunLooks(uint press)
     {
         var raisedInsideThePress = -1;
-        List<TeaP1Cleanse> reported = [];
+        List<TeaCleanse> reported = [];
         var (cleanses, raised) = Cleanses((world, presses, heard) => world.Events.Add(1f, () =>
         {
             reported = heard;
@@ -673,7 +673,7 @@ public class TeaP1PressesTests
     [Test]
     public void ACleanseTheRunMakesForASeatIsReportedAtOnce()
     {
-        List<TeaP1Cleanse> reported = [];
+        List<TeaCleanse> reported = [];
         var (cleanses, raised) = Cleanses((world, presses, heard) => world.Events.Add(1f, () =>
         {
             reported = heard;
@@ -716,15 +716,15 @@ public class TeaP1PressesTests
     // The cleanses the listener holds at 2.0, the run's own tick having looked, as seats, and how often Cleansed was
     // raised by then.
     private static (IReadOnlyList<(PartyRole By, PartyRole Target, float At, bool ByHuman)> Cleanses, int Raised) Cleanses(
-        Action<SimWorld, TeaP1Presses, List<TeaP1Cleanse>> schedule, int expectDeaths = 0)
+        Action<SimWorld, TeaPresses, List<TeaCleanse>> schedule, int expectDeaths = 0)
     {
-        var heard = new List<TeaP1Cleanse>();
-        TeaP1Presses? listener = null;
+        var heard = new List<TeaCleanse>();
+        TeaPresses? listener = null;
         List<(PartyRole, PartyRole, float, bool)> cleanses = [];
         var raised = 0;
         var run = TimelineRun.Execute(world =>
         {
-            var presses = listener = new TeaP1Presses(world);
+            var presses = listener = new TeaPresses(world);
             presses.Cleansed += heard.Add;
             world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: P1BNpcBaseId.CruiseChaser, NameId: P1BNpcNameId.CruiseChaser, Level: Level));
             schedule(world, presses, heard);
@@ -742,7 +742,7 @@ public class TeaP1PressesTests
     }
 
     // Whether the press covers the player at each of `times`.
-    private static bool[] Covered(float[] times, Action<SimWorld, TeaP1Presses> schedule)
+    private static bool[] Covered(float[] times, Action<SimWorld, TeaPresses> schedule)
     {
         var covered = new bool[times.Length];
         var run = TeaP1ActionsTests.Cast((world, _, presses) =>

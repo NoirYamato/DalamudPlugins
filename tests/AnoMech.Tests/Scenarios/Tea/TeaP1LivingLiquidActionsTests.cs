@@ -118,7 +118,7 @@ public class TeaP1LivingLiquidActionsTests
         yield return new TestCaseData(P1ActionId.TornadoWaveUnseen).SetName("{m}(a tornado's, unseen)");
     }
 
-    private static EnemyAction Wave(uint actionId, SimWorld world, TeaP1Presses presses) => actionId switch
+    private static EnemyAction Wave(uint actionId, SimWorld world, TeaPresses presses) => actionId switch
     {
         P1ActionId.ProteanWaveFromTheLiquid => TeaP1Actions.ProteanWaveFromTheLiquid(world, presses),
         P1ActionId.ProteanWaveAtAPlayer => TeaP1Actions.ProteanWaveAtAPlayer(world, presses),
@@ -460,19 +460,19 @@ public class TeaP1LivingLiquidActionsTests
         return new Vector2(distance * MathF.Sin(radians), distance * MathF.Cos(radians));
     }
 
-    private static TimelineRunResult Cast(Action<SimWorld, SimEnemy, TeaP1Presses> schedule, out Func<uint, IReadOnlyList<IEnumerable<PartyRole>>> hit,
+    private static TimelineRunResult Cast(Action<SimWorld, SimEnemy, TeaPresses> schedule, out Func<uint, IReadOnlyList<IEnumerable<PartyRole>>> hit,
         TimelineRunOptions? options = null)
         => Cast(new Placement(Vector3.Zero, 0f), schedule, out hit, options);
 
     // A boss spawned at `at`; `hit` gives the seats each ActionEffect of an action hit, in the order they went out.
-    private static TimelineRunResult Cast(Placement at, Action<SimWorld, SimEnemy, TeaP1Presses> schedule,
+    private static TimelineRunResult Cast(Placement at, Action<SimWorld, SimEnemy, TeaPresses> schedule,
         out Func<uint, IReadOnlyList<IEnumerable<PartyRole>>> hit, TimelineRunOptions? options = null, uint bnpcBaseId = P1BNpcBaseId.LivingLiquid)
     {
         Dictionary<string, PartyRole> seats = [];
-        TeaP1Presses? presses = null;
+        TeaPresses? presses = null;
         var run = TimelineRun.Execute(world =>
         {
-            presses = new TeaP1Presses(world);
+            presses = new TeaPresses(world);
             var boss = world.SpawnEnemy(new EnemySpawnConfig(
                 BNpcBaseId: bnpcBaseId,
                 NameId: bnpcBaseId == P1BNpcBaseId.LivingLiquid ? P1BNpcNameId.LivingLiquid : P1BNpcNameId.LiquidHand,

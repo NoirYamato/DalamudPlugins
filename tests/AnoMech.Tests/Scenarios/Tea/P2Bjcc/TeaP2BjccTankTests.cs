@@ -165,7 +165,7 @@ public class TeaP2BjccTankTests
         var seen = new List<(bool SpawnedHidden, bool Targetable, bool Listed)>();
         var run = TimelineRun.Execute(world =>
         {
-            var presses = new TeaP1Presses(world);
+            var presses = new TeaPresses(world);
             var fight = new Fight(world, presses);
             fight.Spawn(P2Geometry.BruteJusticeAtJKick, P2Geometry.CruiseChaserAtJKick, unseen: true);
             void See() => seen.AddRange(new[] { fight.BruteJustice.Enemy!, fight.CruiseChaser.Enemy! }
@@ -390,10 +390,10 @@ public class TeaP2BjccTankTests
     internal static TimelineRunResult Bosses(Action<SimWorld, Fight> schedule, bool human = false)
     {
         Fight? piece = null;
-        TeaP1Presses? presses = null;
+        TeaPresses? presses = null;
         var run = TimelineRun.Execute(world =>
         {
-            presses = new TeaP1Presses(world);
+            presses = new TeaPresses(world);
             var fight = piece = new Fight(world, presses);
             fight.Spawn(new Placement(Vector3.Zero, 0f), new Placement(new Vector3(10f, 0f, 0f), 0f));
             world.Events.Add(0.1f, () =>

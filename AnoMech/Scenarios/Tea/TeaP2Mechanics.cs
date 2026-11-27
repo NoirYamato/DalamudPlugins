@@ -37,9 +37,9 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
         "Stood within 10 y of where Brute Justice landed: Super Jump lands on the player farthest from him and throws everyone else near it";
 
     private readonly SimWorld world;
-    private readonly TeaP1Presses presses;
+    private readonly TeaPresses presses;
 
-    public TeaP2BruteJusticeAndCruiseChaser(SimWorld world, TeaP1Presses presses)
+    public TeaP2BruteJusticeAndCruiseChaser(SimWorld world, TeaPresses presses)
     {
         var walk = new TeaBossWalk(P2Rules.BossWalkSpeed, P2Rules.BossStopsPastTheHitboxes, P2Rules.BossSetsOffPastTheHitboxes);
         BruteJustice = new TeaBoss(world, walk);

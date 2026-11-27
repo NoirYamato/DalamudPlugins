@@ -48,7 +48,7 @@ public sealed class TeaP1LivingLiquidState
 
     // The run's bosses and presses, which the strat reads and cleanses through; the scenario sets them.
     internal TeaP1LivingLiquid? Fight { get; init; }
-    internal TeaP1Presses? Presses { get; init; }
+    internal TeaPresses? Presses { get; init; }
 
     public TeaP1LivingLiquidState(Rng rng, SimParty party, TeaP1LivingLiquidStateOverrides overrides)
     {

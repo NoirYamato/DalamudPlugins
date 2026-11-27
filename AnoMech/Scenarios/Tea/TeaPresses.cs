@@ -12,14 +12,14 @@ namespace AnoMech.Scenarios.Tea;
 
 // One Esuna or Warden's Paean that reached `Target`: the human's own, or one the run made for a seat. `ActionId` says
 // which of the two it was.
-public sealed record TeaP1Cleanse(SimCharacter By, SimCharacter Target, float At, bool ByHuman, uint ActionId);
+public sealed record TeaCleanse(SimCharacter By, SimCharacter Target, float At, bool ByHuman, uint ActionId);
 
 // One Provoke, aimed at whatever carries `TargetId`.
-public sealed record TeaP1Provoke(SimCharacter By, ulong TargetId, float At, bool ByHuman);
+public sealed record TeaProvoke(SimCharacter By, ulong TargetId, float At, bool ByHuman);
 
 // One action aimed at an enemy, the one that carries `TargetId`, and at nothing else: a weaponskill, a spell or an
 // ability with one target other than its user, or an auto-attack, heard only while the player's actions are resolved.
-public sealed record TeaP1Strike(SimCharacter By, ulong TargetId, float At, bool ByHuman);
+public sealed record TeaStrike(SimCharacter By, ulong TargetId, float At, bool ByHuman);
 
 // The human's own presses a TEA run reads, heard through IUserActions.Acted whether or not the player's actions
 // are resolved in the sim. Construct one per run, as the run starts; a scenario has no hook for its run's end, so the
@@ -29,7 +29,7 @@ public sealed record TeaP1Strike(SimCharacter By, ulong TargetId, float At, bool
 // It only reports a press; what the press does is its listener's to say. A tank's invulnerability is the one thing it
 // applies itself, there and then: its status is what every rule reads, and the sim's own resolving of the player's
 // actions, when that is on, adds it from the same call.
-public sealed class TeaP1Presses : IDisposable
+public sealed class TeaPresses : IDisposable
 {
     // What the client reports a press aimed at when it went to "the current target". UNVERIFIED that one arrives so.
     private const uint CurrentTarget = 0xE0000000;
@@ -40,12 +40,12 @@ public sealed class TeaP1Presses : IDisposable
     private readonly Rng itsRuns;
     private readonly IUserActions userActions;
     private readonly List<(Kind Kind, ulong TargetId, float At, uint ActionId)> heard = [];
-    private readonly List<TeaP1Cleanse> cleanses = [];
-    private readonly List<TeaP1Provoke> provokes = [];
+    private readonly List<TeaCleanse> cleanses = [];
+    private readonly List<TeaProvoke> provokes = [];
     private float antiKnockbackUntil = float.NegativeInfinity;
     private bool disposed;
 
-    public TeaP1Presses(SimWorld world)
+    public TeaPresses(SimWorld world)
     {
         this.world = world;
         itsRuns = world.Rng;
@@ -66,13 +66,13 @@ public sealed class TeaP1Presses : IDisposable
         => ReferenceEquals(member, world.Party.Player) && world.Events.Elapsed < antiKnockbackUntil;
 
     // Every cleanse so far, the human's and the run's, in the order they settled.
-    public IReadOnlyList<TeaP1Cleanse> Cleanses => cleanses;
+    public IReadOnlyList<TeaCleanse> Cleanses => cleanses;
 
-    public IReadOnlyList<TeaP1Provoke> Provokes => provokes;
+    public IReadOnlyList<TeaProvoke> Provokes => provokes;
 
-    public event Action<TeaP1Cleanse>? Cleansed;
-    public event Action<TeaP1Provoke>? Provoked;
-    public event Action<TeaP1Strike>? Struck;
+    public event Action<TeaCleanse>? Cleansed;
+    public event Action<TeaProvoke>? Provoked;
+    public event Action<TeaStrike>? Struck;
 
     public void Tick() => CatchUp();
 
@@ -91,13 +91,13 @@ public sealed class TeaP1Presses : IDisposable
             {
                 // UNVERIFIED: the client turns a cleanse aimed at an enemy, or at nothing, onto its caster.
                 case Kind.Cleanse:
-                    Settle(new TeaP1Cleanse(player, member ?? player, at, ByHuman: true, actionId));
+                    Settle(new TeaCleanse(player, member ?? player, at, ByHuman: true, actionId));
                     break;
                 case Kind.Provoke when member is null && targetId != 0:
-                    Settle(new TeaP1Provoke(player, targetId, at, ByHuman: true));
+                    Settle(new TeaProvoke(player, targetId, at, ByHuman: true));
                     break;
                 case Kind.Strike when member is null && targetId != 0:
-                    Settle(new TeaP1Strike(player, targetId, at, ByHuman: true));
+                    Settle(new TeaStrike(player, targetId, at, ByHuman: true));
                     break;
             }
         }
@@ -110,8 +110,8 @@ public sealed class TeaP1Presses : IDisposable
         if (disposed) return;
         (by as SimNpc)?.PlayAction(P1PlayerActionId.Esuna);
         var cast = Natives.Data.Action(P1PlayerActionId.Esuna)?.CastSeconds ?? 0f;
-        if (cast <= 0f) Settle(new TeaP1Cleanse(by, target, world.Events.Elapsed, ByHuman: false, P1PlayerActionId.Esuna));
-        else world.Events.Add(cast, () => Settle(new TeaP1Cleanse(by, target, world.Events.Elapsed, ByHuman: false, P1PlayerActionId.Esuna)));
+        if (cast <= 0f) Settle(new TeaCleanse(by, target, world.Events.Elapsed, ByHuman: false, P1PlayerActionId.Esuna));
+        else world.Events.Add(cast, () => Settle(new TeaCleanse(by, target, world.Events.Elapsed, ByHuman: false, P1PlayerActionId.Esuna)));
     }
 
     // Whether `by` stands within Provoke's reach of `boss`, past their two hitboxes: the client holds a human's press
@@ -126,7 +126,7 @@ public sealed class TeaP1Presses : IDisposable
         if (disposed || !by.IsAlive() || !boss.IsActive || !ProvokeReaches(by, boss)) return false;
         CatchUp();
         (by as SimNpc)?.PlayAction(P1PlayerActionId.Provoke);
-        Settle(new TeaP1Provoke(by, (ulong)boss.GameObjectId, world.Events.Elapsed, ByHuman: false));
+        Settle(new TeaProvoke(by, (ulong)boss.GameObjectId, world.Events.Elapsed, ByHuman: false));
         return true;
     }
 
@@ -155,24 +155,24 @@ public sealed class TeaP1Presses : IDisposable
     {
         if (disposed || !by.IsAlive() || !doll.IsActive) return;
         CatchUp();
-        Settle(new TeaP1Strike(by, (ulong)doll.GameObjectId, world.Events.Elapsed, ByHuman: false));
+        Settle(new TeaStrike(by, (ulong)doll.GameObjectId, world.Events.Elapsed, ByHuman: false));
     }
 
-    private void Settle(TeaP1Cleanse cleanse)
+    private void Settle(TeaCleanse cleanse)
     {
         if (disposed || !cleanse.Target.IsAlive()) return;
         cleanses.Add(cleanse);
         Cleansed?.Invoke(cleanse);
     }
 
-    private void Settle(TeaP1Provoke provoke)
+    private void Settle(TeaProvoke provoke)
     {
         if (disposed) return;
         provokes.Add(provoke);
         Provoked?.Invoke(provoke);
     }
 
-    private void Settle(TeaP1Strike strike)
+    private void Settle(TeaStrike strike)
     {
         if (disposed) return;
         Struck?.Invoke(strike);

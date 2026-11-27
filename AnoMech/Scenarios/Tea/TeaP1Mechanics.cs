@@ -143,7 +143,7 @@ public sealed class TeaP1LivingLiquid
 
 
     private readonly SimWorld world;
-    private readonly TeaP1Presses presses;
+    private readonly TeaPresses presses;
     private readonly SpawnedHelperPool helpers;
     private readonly ThrottleCarriers throttle;
     private readonly EnemyAction waveFromTheLiquid;
@@ -161,7 +161,7 @@ public sealed class TeaP1LivingLiquid
     private bool fallen;
     private float timelineEndsAt;
 
-    public TeaP1LivingLiquid(SimWorld world, TeaP1Presses presses)
+    public TeaP1LivingLiquid(SimWorld world, TeaPresses presses)
     {
         var walk = new TeaBossWalk(P1Rules.BossWalkSpeed, P1Rules.BossStopsPastTheHitboxes, P1Rules.BossSetsOffPastTheHitboxes);
         theLiquid = new TeaBoss(world, walk);
@@ -262,7 +262,7 @@ public sealed class TeaP1LivingLiquid
     }
 
     // A Provoke on either boss gives it to whoever pressed it, P1Duration.ProvokeTakesHold after the press.
-    private void Hear(TeaP1Provoke provoke)
+    private void Hear(TeaProvoke provoke)
     {
         if (!Played) return;
         foreach (var boss in Enum.GetValues<TeaP1Boss>())
@@ -667,11 +667,11 @@ public sealed class TeaP1LivingLiquid
     private sealed class ThrottleCarriers
     {
         private readonly SimWorld world;
-        private readonly TeaP1Presses presses;
+        private readonly TeaPresses presses;
         private readonly List<SimCharacter> carriers = [];
         private readonly Dictionary<SimCharacter, float> barrierUntil = [];
 
-        public ThrottleCarriers(SimWorld world, TeaP1Presses presses)
+        public ThrottleCarriers(SimWorld world, TeaPresses presses)
         {
             this.world = world;
             this.presses = presses;
@@ -696,7 +696,7 @@ public sealed class TeaP1LivingLiquid
         // A cleanse on a seat that carries no Throttle takes nothing off, one pressed before it lands included. The
         // Warden's Paean then leaves its barrier on that seat instead, which stops the next debuff a cleanse could
         // take off. UNVERIFIED: that the barrier stops Throttle.
-        private void Hear(TeaP1Cleanse cleanse)
+        private void Hear(TeaCleanse cleanse)
         {
             if (carriers.Remove(cleanse.Target)) cleanse.Target.RemoveStatus(P1StatusId.Throttle);
             else if (cleanse.ActionId == P1PlayerActionId.WardensPaean) barrierUntil[cleanse.Target] = cleanse.At + P1Duration.WardensPaeanBarrier;

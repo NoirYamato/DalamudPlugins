@@ -32,7 +32,7 @@ public sealed class TeaP1LimitCutScenario : IScenario
     private SimWorld world = null!;
     private SimParty party = null!;
     private TeaP1LimitCutState state = null!;
-    private TeaP1Presses? presses;
+    private TeaPresses? presses;
     private SpawnedHelperPool helpers = null!;
     private EnemyAction alphaSword = null!;
     private EnemyAction superBlasstyCharge = null!;
@@ -57,7 +57,7 @@ public sealed class TeaP1LimitCutScenario : IScenario
         party = worldParam.Party;
         state = new TeaP1LimitCutState(world.Rng, party, settingsWindow.Overrides);
         presses?.Dispose();
-        presses = new TeaP1Presses(world);
+        presses = new TeaPresses(world);
         alphaSword = TeaP1Actions.AlphaSword(presses);
         superBlasstyCharge = TeaP1Actions.SuperBlasstyCharge(presses);
         landedBehind = aimedAt = null;

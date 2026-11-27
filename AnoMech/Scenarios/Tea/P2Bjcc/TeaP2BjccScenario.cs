@@ -34,11 +34,11 @@ public sealed class TeaP2BjccScenario : IScenario
     private SimWorld world = null!;
     private TeaP2BjccState state = null!;
     private TeaP2BruteJusticeAndCruiseChaser fight = null!;
-    private TeaP1Presses? presses;
+    private TeaPresses? presses;
 
     internal TeaP2BjccState? State => state;
     internal TeaP2BruteJusticeAndCruiseChaser? Fight => fight;
-    internal TeaP1Presses? Presses => presses;
+    internal TeaPresses? Presses => presses;
 
     private static readonly PartyRole[] Tanks = [PartyRole.MainTank, PartyRole.OffTank];
 
@@ -46,7 +46,7 @@ public sealed class TeaP2BjccScenario : IScenario
     {
         world = worldParam;
         presses?.Dispose();
-        presses = new TeaP1Presses(world);
+        presses = new TeaPresses(world);
         fight = new TeaP2BruteJusticeAndCruiseChaser(world, presses);
         state = new TeaP2BjccState(world.Rng, world.Party, settingsWindow.Overrides) { Fight = fight };
         var parts = state.Parts;

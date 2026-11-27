@@ -196,7 +196,7 @@ public class TeaP1LivingLiquidPullTests
     {
         var targets = new List<PartyRole?>();
         Vector3 handAtThePress = default, handLater = default;
-        IReadOnlyList<TeaP1Provoke> provokes = [];
+        IReadOnlyList<TeaProvoke> provokes = [];
         var run = Human(ThePull).Run(MainTank, stopAt: 34.6f, probe: p =>
         {
             var fight = Stage.Fight(p);
@@ -625,7 +625,7 @@ public class TeaP1LivingLiquidPullTests
     [Test]
     public void AHumansProvokeHeardJustBeforeTheRunsOwnOfTheSameFrameSettlesFirst()
     {
-        IReadOnlyList<TeaP1Provoke> provokes = [];
+        IReadOnlyList<TeaProvoke> provokes = [];
         var run = Human(new Stage { First = Pull, Last = Pull, NoProvoke = true }).Run(OffTank, stopAt: 30.3f, probe: p =>
         {
             var scenario = Stage.Scenario(p);

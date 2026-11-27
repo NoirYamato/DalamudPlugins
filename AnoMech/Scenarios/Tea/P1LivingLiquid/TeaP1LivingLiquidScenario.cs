@@ -38,17 +38,17 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
     private SimWorld world = null!;
     private TeaP1LivingLiquidState state = null!;
     private TeaP1LivingLiquid fight = null!;
-    private TeaP1Presses? presses;
+    private TeaPresses? presses;
 
     internal TeaP1LivingLiquidState? State => state;
     internal TeaP1LivingLiquid? Fight => fight;
-    internal TeaP1Presses? Presses => presses;
+    internal TeaPresses? Presses => presses;
 
     public void Run(SimWorld worldParam, int? selectedAi)
     {
         world = worldParam;
         presses?.Dispose();
-        presses = new TeaP1Presses(world);
+        presses = new TeaPresses(world);
         fight = new TeaP1LivingLiquid(world, presses);
         state = new TeaP1LivingLiquidState(world.Rng, world.Party, settingsWindow.Overrides) { Fight = fight, Presses = presses };
         fight.EmbolusSpeed = state.EmbolusSpeed;

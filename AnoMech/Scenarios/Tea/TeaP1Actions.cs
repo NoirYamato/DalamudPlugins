@@ -43,7 +43,7 @@ public static class TeaP1Actions
         Timing = new() { DamageDelay = P1Duration.JKickDamageDelay },
     };
 
-    public static EnemyAction AlphaSword(TeaP1Presses presses) => new(P1ActionId.AlphaSword)
+    public static EnemyAction AlphaSword(TeaPresses presses) => new(P1ActionId.AlphaSword)
     {
         Area = new() { Size = P1Geometry.AlphaSwordHalfAngle },
         Effects = CruiseChaserHit(presses, P1Rules.AlphaSwordKnockback, P1Rules.AlphaSwordKnockbackSpeed),
@@ -51,7 +51,7 @@ public static class TeaP1Actions
         DeathExplanation = SecondCruiseChaserHit,
     };
 
-    public static EnemyAction SuperBlasstyCharge(TeaP1Presses presses) => new(P1ActionId.SuperBlasstyCharge)
+    public static EnemyAction SuperBlasstyCharge(TeaPresses presses) => new(P1ActionId.SuperBlasstyCharge)
     {
         Effects = CruiseChaserHit(presses, P1Rules.SuperBlasstyChargeKnockback, P1Rules.SuperBlasstyChargeKnockbackSpeed),
         Timing = new() { DamageDelay = P1Duration.CruiseChaserDamageDelay },
@@ -63,9 +63,9 @@ public static class TeaP1Actions
     // wave on someone who carries the last one's Water Resistance Down kills, bots included; a first one never does.
     // UNVERIFIED: that the telegraphed rows leave the debuff and kill no more than that, since none was seen to hit
     // anyone.
-    public static EnemyAction ProteanWaveFromTheLiquid(SimWorld world, TeaP1Presses presses) => KnockingWave(P1ActionId.ProteanWaveFromTheLiquid, world, presses);
+    public static EnemyAction ProteanWaveFromTheLiquid(SimWorld world, TeaPresses presses) => KnockingWave(P1ActionId.ProteanWaveFromTheLiquid, world, presses);
 
-    public static EnemyAction ProteanWaveAtAPlayer(SimWorld world, TeaP1Presses presses) => KnockingWave(P1ActionId.ProteanWaveAtAPlayer, world, presses);
+    public static EnemyAction ProteanWaveAtAPlayer(SimWorld world, TeaPresses presses) => KnockingWave(P1ActionId.ProteanWaveAtAPlayer, world, presses);
 
     // The Living Liquid's own cone of an untelegraphed set kills whoever it hits, carrier or not. UNVERIFIED: that a
     // tank's cooldowns do not take one through it.
@@ -79,7 +79,7 @@ public static class TeaP1Actions
 
     public static readonly EnemyAction ProteanWaveAtTheClosest = Wave(P1ActionId.ProteanWaveAtTheClosest) with { Area = UnseenWaveCone };
 
-    public static EnemyAction TornadoWave(SimWorld world, TeaP1Presses presses) => KnockingWave(P1ActionId.TornadoWave, world, presses);
+    public static EnemyAction TornadoWave(SimWorld world, TeaPresses presses) => KnockingWave(P1ActionId.TornadoWave, world, presses);
 
     public static readonly EnemyAction TornadoWaveUnseen = Wave(P1ActionId.TornadoWaveUnseen) with { Area = UnseenWaveCone };
 
@@ -93,12 +93,12 @@ public static class TeaP1Actions
         DeathExplanation = SecondWave,
     };
 
-    private static EnemyAction KnockingWave(uint actionId, SimWorld world, TeaP1Presses presses)
+    private static EnemyAction KnockingWave(uint actionId, SimWorld world, TeaPresses presses)
         => Wave(actionId, new ThrownAsTheWaveGoesOut(world, presses));
 
     // The telegraphed rows throw whoever they hit, past the rim if it is near. Whom is decided with the hit, as the
     // bar ends; the client slides its player once the effect arrives, CastSpec.ActionEffectOffset later.
-    private sealed class ThrownAsTheWaveGoesOut(SimWorld world, TeaP1Presses presses) : IEnemyActionEffect
+    private sealed class ThrownAsTheWaveGoesOut(SimWorld world, TeaPresses presses) : IEnemyActionEffect
     {
         public void Apply(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
         {
@@ -187,7 +187,7 @@ public static class TeaP1Actions
     // Each hit leaves both vulnerabilities, and the next one inside the longer of them kills. The push starts with
     // the hit: the client slides its own player the moment the effect arrives. It goes its full length, past the rim
     // if that is nearer.
-    private static IEnemyActionEffect[] CruiseChaserHit(TeaP1Presses presses, float knockback, float knockbackSpeed) =>
+    private static IEnemyActionEffect[] CruiseChaserHit(TeaPresses presses, float knockback, float knockbackSpeed) =>
     [
         Damage(VulnerableTo(P1StatusId.PhysicalVulnerabilityUp)),
         ApplyStatus(P1StatusId.MagicVulnerabilityUp, P1Duration.MagicVulnerabilityUp),
@@ -196,6 +196,6 @@ public static class TeaP1Actions
     ];
 
     // Bots are taken to have pressed their own anti-knockback: they hold their spots.
-    internal static Func<EnemyActionContext, SimCharacter, float?> Thrown(TeaP1Presses presses, float distance)
+    internal static Func<EnemyActionContext, SimCharacter, float?> Thrown(TeaPresses presses, float distance)
         => (ctx, target) => ctx.Party.IsBotDriven(target) || presses.AntiKnockbackUp(target) ? null : distance;
 }
