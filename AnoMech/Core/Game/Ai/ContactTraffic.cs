@@ -408,7 +408,7 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
         var human = IsHuman(other);
         var wanted = human ? rules.HumanClearance : rules.Clearance;
         var designed = strict ? wanted : Vector2.Distance(route.Destination, plans[other]![^1].Destination) - 0.05f;
-        if (human && TheHumanStandsStill) designed = MathF.Max(designed, MathF.Min(wanted, rules.Contact + 1f));
+        if (human && TheHumanStandsStill) designed = MathF.Max(designed, StillHumanIsOwed);
         var already = DistanceTo(route.At(now), plans[other]!, now) - 0.05f;
         return MathF.Min(wanted, MathF.Min(designed, already));
     }

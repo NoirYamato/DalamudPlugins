@@ -252,7 +252,8 @@ public sealed partial class ContactTraffic
 
     // Until a new order comes, it keeps trying to get back to its spot, or onto the seat it follows, and goes back anyway
     // in time for a decision that holds it: early enough to sprint the rest of its way there, which a bot that stepped
-    // aside mid-walk may still have most of.
+    // aside mid-walk may still have most of, and short of the human standing on its spot, by what a still human is owed.
+    // With no decision ahead to hold it, it stops trying once its order is overdue and stays where it stepped.
     private void StepBack(int role, int version)
     {
         if (versions[role] != version || stoodDown || !Alive(role) || ordered[role] is not { } order) return;
@@ -272,13 +273,31 @@ public sealed partial class ContactTraffic
         var deadline = MathF.Min(MathF.Max(deadlines[role], now + Waits[^1] + 1f), holdsFrom);
         var route = ClearRoute(role, order, deadline);
         var sprintingThere = Length(Position(role), order.KeepsToItsLane ? [.. order.Lane ?? [], order.Destination] : [order.Destination]) / SprintSpeed;
-        if (route is null && now + StepBackRetry + sprintingThere >= holdsFrom) route = BestRoute(role, order, holdsFrom, out _);
+        if (route is null && now + StepBackRetry + sprintingThere >= holdsFrom) route = BestRoute(role, ShortOfAStandingHuman(role, order), holdsFrom, out _);
         if (route is not null)
         {
             steppedAsideRound[role] = null;
             Go(role, route, TrafficMoveKind.StepBack, 0f);
         }
+        else if (float.IsPositiveInfinity(holdsFrom) && now > deadlines[role] + MayArriveLateBy)
+            DiagnosticLog.Info($"[{rules.Name}] {(PartyRole)role} stays where it stepped aside: its order is overdue and no decision holds it.");
         else world.Events.Add(StepBackRetry, () => StepBack(role, version));
+    }
+
+    // What a human that has stood still is owed: the touch and a yalm, within the human's own clearance.
+    private float StillHumanIsOwed => MathF.Min(rules.HumanClearance, rules.Contact + 1f);
+
+    // `order`, or, with the human standing nearer its spot than a still human is owed, the nearest point that keeps that
+    // room: toward the spot from the human, or toward where the bot stands when that point would lie at the rim.
+    private Order ShortOfAStandingHuman(int role, Order order)
+    {
+        if (Human is not { } human || humanStillSince is null) return order;
+        var at = Position(human);
+        if (Vector2.Distance(order.Destination, at) >= StillHumanIsOwed) return order;
+        Vector2 Away(Vector2 toward) => (toward - at).LengthSquared() < 1e-6f ? Vector2.UnitX : Vector2.Normalize(toward - at);
+        var spot = at + Away(order.Destination) * StillHumanIsOwed;
+        if (spot.Length() > rules.ArenaRadius - StepAsideWithinTheRimBy) spot = at + Away(Position(role)) * StillHumanIsOwed;
+        return order with { Destination = spot };
     }
 
     // The nearest spots round it, inside the rim and out of every live hazard, that the human's walks pass far enough from.

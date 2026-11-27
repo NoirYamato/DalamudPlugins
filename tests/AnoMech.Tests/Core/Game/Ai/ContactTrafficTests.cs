@@ -175,6 +175,20 @@ public class ContactTrafficTests
         Assert.That(play.Least(MainTank, OffTank), Is.GreaterThanOrEqualTo(HumanClearance - Sampling));
     }
 
+    // The same, the human setting off a full second late at the guess's own 6.5 y/s, with no watch to see it go late: the
+    // plan alone keeps the off tank 3 y from it.
+    [Test]
+    public void AHumanSettingOffAFullSecondLateIsInsideTheGuessTheBotsArePlannedAgainst()
+    {
+        var play = new Case { Human = true, Colours = { [MainTank] = 1, [OffTank] = 2 } };
+        var humanWalks = Walks(MainTank, new Vector2(0f, 7f), from: 2f, speed: 6.5f);
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [MainTank] = new(0f, -7f), [OffTank] = new(-7f, 0f) }, (world, traffic) =>
+            world.Events.Add(1f, () => traffic.Send(Orders((MainTank, To(0f, 7f)), (OffTank, To(7f, 0f))), deadline: 8f)), humanWalks);
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.That(play.Least(MainTank, OffTank), Is.GreaterThanOrEqualTo(HumanClearance - Sampling));
+    }
+
     // -- The follow order --
 
     // M1 follows the main tank, which walks 8 y east at the same time.
@@ -508,20 +522,69 @@ public class ContactTrafficTests
         });
     }
 
-    // The off tank is sent 1.5 y from where the human main tank has stood for a second and more: it is owed the touch and
-    // a yalm.
-    [Test]
-    public void AHumanThatHasStoodStillIsGuessedStayingAndOwedTheTouchAndAYalm()
+    // The off tank is sent the given distance from where the human main tank has stood for a second and more: it is owed
+    // the touch and a yalm, not the 3 y of a human that may set off, so 2.5 y is clear and 1.5 y is not.
+    [TestCase(1.5f, 1)]
+    [TestCase(2.5f, 0)]
+    public void AHumanThatHasStoodStillIsGuessedStayingAndOwedTheTouchAndAYalm(float fromIt, int warnings)
     {
         var play = new Case { Human = true, Colours = { [MainTank] = 1, [OffTank] = 2 } };
         var run = play.Run(new Dictionary<PartyRole, Vector2> { [MainTank] = Vector2.Zero, [OffTank] = new(10f, 0f) }, (world, traffic) =>
         {
             Watch(world, traffic, 0.6f, 6f);
-            world.Events.Add(2f, () => traffic.Send(Orders((OffTank, To(1.5f, 0f))), deadline: 6f));
+            world.Events.Add(2f, () => traffic.Send(Orders((OffTank, To(fromIt, 0f))), deadline: 6f));
         });
 
         Assert.That(run.Failure, Is.Null, run.ToString);
-        Assert.That(PlannerWarnings(run).Count(warning => warning.Contains("OffTank has no clear way")), Is.EqualTo(1));
+        Assert.That(PlannerWarnings(run).Count(warning => warning.Contains("OffTank has no clear way")), Is.EqualTo(warnings));
+    }
+
+    // The off tank stands on its spot in the middle; the human main tank, sent through it to the south, walks from 2.0 and
+    // stops 0.5 y short of that spot at 3.6, where it stands to the end. The off tank steps aside and finds no clear way
+    // back while the human stands there. With a decision at 12.0 holding it, it goes back anyway in time for it, but short
+    // of the human by the touch and a yalm, toward its spot; with none, it stays where it stepped once its order is
+    // overdue, and the run ends.
+    [TestCase(true)]
+    [TestCase(false)]
+    public void ABotWhoseSpotAHumanStandsOnGoesBackShortOfItForAHoldAndOtherwiseStaysAside(bool holdsItsSpot)
+    {
+        TraceLog? trace = null;
+        var play = new Case { Human = true, Colours = { [MainTank] = 1, [OffTank] = 2 }, Ends = 13f };
+        var stops = new Vector2(0f, -0.5f);
+        Vector2 offTank = default;
+        var humanWalks = Walks(MainTank, stops, from: 2f);
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [MainTank] = new(0f, -10f), [OffTank] = Vector2.Zero }, (world, traffic) =>
+        {
+            trace = (TraceLog)(object)Plugin.Log;
+            if (holdsItsSpot) traffic.Hold(12f, [OffTank]);
+            Watch(world, traffic, 1f, 13f);
+            world.Events.Add(1f, () => traffic.Send(Orders((OffTank, To(0f, 0f))), deadline: 2f));
+            world.Events.Add(1.2f, () => traffic.Send(Orders((MainTank, To(0f, 10f))), deadline: 5f));
+        }, (world, now) =>
+        {
+            humanWalks(world, now);
+            offTank = At(world, OffTank);
+        });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        var kinds = play.Moves(OffTank).Select(move => move.Kind).ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(kinds, Has.Member(TrafficMoveKind.StepAside), "it stepped aside from the human");
+            Assert.That(play.Least(MainTank, OffTank), Is.GreaterThan(1.5f), "and never came near it");
+            if (holdsItsSpot)
+            {
+                Assert.That(kinds.Last(), Is.EqualTo(TrafficMoveKind.StepBack), $"it went back for the hold: {string.Join(", ", kinds)}");
+                Assert.That(Vector2.Distance(offTank, stops), Is.EqualTo(2f).Within(0.1f), "to the touch and a yalm from the human");
+                Assert.That(offTank.Length(), Is.LessThan(2.6f), "toward its spot");
+            }
+            else
+            {
+                Assert.That(kinds.Last(), Is.EqualTo(TrafficMoveKind.StepAside), $"it ends aside: {string.Join(", ", kinds)}");
+                Assert.That(trace!.Lines.Count(line => line.Contains("OffTank stays where it stepped aside")), Is.EqualTo(1));
+                Assert.That(run.Elapsed, Is.LessThan(play.Ends + 3f), "the run ended");
+            }
+        });
     }
 
     // The human main tank, sent to its spot at the north wall and standing there, is next expected at the south wall, a
