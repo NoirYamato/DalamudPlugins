@@ -17,9 +17,10 @@ namespace AnoMech.Scenarios.Tea.P2Bjcc;
 // counter-clockwise of it (M1 the main tank, M2 H1, R1 the off tank, R2 H2) until the two carry one colour, and the pair
 // goes to its spots: the main tank to the north wall, with whoever has Compressed Lightning at the edge 5 y beside it;
 // the water on D, the other healer north of it and each ranged without the lightning south or south-east of it; each
-// melee without it on Brute Justice's flank; the off tank 5.5 y due south of Cruise Chaser, stepping to his east side as
-// Spin Crusher's bar shows. As the water goes off its members leave it along their own bearings, its carrier once the
-// tornado has risen.
+// melee without it on Brute Justice's flank, M1 south-east of him and M2 south-west, or, where he rests just east of the
+// main tank's walk north, M1 south-south-east and M2 due east; the off tank 5.5 y due south of Cruise Chaser, stepping
+// to his east side as Spin Crusher's bar shows. As the water goes off its members leave it along their own bearings, its
+// carrier once the tornado has risen.
 //
 // After Gavel both tanks take the bosses to the west wall and stack there for Double Rocket Punch; the physical ranged
 // crosses to the east wall alone to bait Super Jump and steps along it once Brute Justice has landed; the other five
@@ -144,13 +145,16 @@ public sealed class TeaP2BjccPlan
                    + "If not, leave the moment it goes off, straight north, away from D: a tornado rises on D a second later. "
                    + "A few seconds after it rises it starts to drain the nearest player near it: keep well away";
         var ranged = HumanSeat is PhysRangedDps or CasterDps;
+        var itsSideOfBruteJustice = HumanSeat == MeleeDpsA
+            ? "south-east of him, or, where he rests just east of the main tank's walk north, south-south-east of him"
+            : "south-west of him, or, where he rests just east of the main tank's walk north, due east of him, clear of that walk";
         return $"Your first pass: after Photon walk onto {Name(PassPartner(HumanSeat))}, the support counter-clockwise of you, until you both carry the colour; "
                + "then go to your split spot. If Compressed Lightning is on you, take it to the main tank at the north wall: stand at the edge 4 to 5 y "
                + "beside it, on the side away from Brute Justice's melee, alone with it" + (ranged ? "; go up that side outside the melee" : "")
                + ". Otherwise "
                + (ranged
                    ? $"stack in the water, 4 y {(HumanSeat == PhysRangedDps ? "south" : "south-east")} of D, and as it goes off leave straight away from D on that side"
-                   : "stand on Brute Justice's flank, clear of the main tank's walk north (where he rests east of it, on his east side), more than 8 y from the lightning");
+                   : $"stand at the edge of Brute Justice's target circle where he rests: {itsSideOfBruteJustice}; more than 8 y from the lightning");
     }
 
     private string SuperJumpsLine()

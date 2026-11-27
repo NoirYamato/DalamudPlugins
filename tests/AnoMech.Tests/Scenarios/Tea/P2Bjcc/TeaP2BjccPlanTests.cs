@@ -181,18 +181,20 @@ public class TeaP2BjccPlanTests
         Assert.That(line, Does.Contain("stay on D as it goes off until the tornado rises under you").And.Contain("leave the moment it goes off, straight north"));
     }
 
-    [TestCase(MeleeDpsA, "the main tank", false, "")]
-    [TestCase(MeleeDpsB, "H1", false, "")]
+    // Each melee is told its own side of Brute Justice, as the bots stand: M1 at his 135, or 150 where he rests just east
+    // of the main tank's walk north, and M2 at his 225, or 90 there.
+    [TestCase(MeleeDpsA, "the main tank", false, "south-east of him, or, where he rests just east of the main tank's walk north, south-south-east of him")]
+    [TestCase(MeleeDpsB, "H1", false, "south-west of him, or, where he rests just east of the main tank's walk north, due east of him, clear of that walk")]
     [TestCase(PhysRangedDps, "the off tank", true, "south")]
     [TestCase(CasterDps, "H2", true, "south-east")]
-    public void ADamageDealerIsToldItsPassAndWhereTheLightningOrItsSplitSpotIs(PartyRole seat, string partner, bool ranged, string ofD)
+    public void ADamageDealerIsToldItsPassAndWhereTheLightningOrItsSplitSpotIs(PartyRole seat, string partner, bool ranged, string where)
     {
         var line = Plan(seat, JobId.Dragoon).ChatLines(ChakramsOnly)[1];
 
         Assert.That(line, Does.StartWith($"Your first pass: after Photon walk onto {partner}, the support counter-clockwise of you, until you both carry the colour"));
         Assert.That(line, Does.Contain("If Compressed Lightning is on you, take it to the main tank at the north wall"));
-        if (ranged) Assert.That(line, Does.Contain("go up that side outside the melee").And.EndWith($"stack in the water, 4 y {ofD} of D, and as it goes off leave straight away from D on that side"));
-        else Assert.That(line, Does.EndWith("stand on Brute Justice's flank, clear of the main tank's walk north (where he rests east of it, on his east side), more than 8 y from the lightning"));
+        if (ranged) Assert.That(line, Does.Contain("go up that side outside the melee").And.EndWith($"stack in the water, 4 y {where} of D, and as it goes off leave straight away from D on that side"));
+        else Assert.That(line, Does.EndWith($"stand at the edge of Brute Justice's target circle where he rests: {where}; more than 8 y from the lightning"));
     }
 
     [Test]
