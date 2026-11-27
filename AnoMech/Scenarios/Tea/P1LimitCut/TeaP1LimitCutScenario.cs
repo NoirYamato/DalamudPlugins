@@ -107,6 +107,7 @@ public sealed class TeaP1LimitCutScenario : IScenario
         world.Events.Add(29.35f, AlphaSword);
         world.Events.Add(30.75f, () => AimAt(8));
         world.Events.Add(30.85f, SuperBlasstyCharge);
+        world.Events.Add(32.85f, HisVulnerabilitiesGoAsLimitCutEnds);
         world.Events.Add(34.05f, () => bruteJustice?.Cast(TeaP1Actions.JKick));
     }
 
@@ -203,6 +204,15 @@ public sealed class TeaP1LimitCutScenario : IScenario
         if (aimedAt is null) return;
         Face(aimedAt);
         cruiseChaser?.Cast(superBlasstyCharge);
+    }
+
+    private void HisVulnerabilitiesGoAsLimitCutEnds()
+    {
+        foreach (var member in party.ActiveMembers())
+        {
+            member.RemoveStatus(P1StatusId.MagicVulnerabilityUp);
+            member.RemoveStatus(P1StatusId.PhysicalVulnerabilityUp);
+        }
     }
 
     private void Face(SimCharacter? target)

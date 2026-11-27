@@ -26,6 +26,7 @@ namespace AnoMech.Tests;
 //   15.4 #1 cleaved on the north spot, 16.9 #2 charged there; 20.05 #3 and 21.55 #4 south-west;
 //   24.7 #5 and 26.2 #6 south-east; 29.35 #7 and 30.85 #8 north. Cruise Chaser lands 1.17 s before each cleave and
 //   turns to its number again 0.1 s before it and as it goes off.
+//   32.85  his vulnerabilities go from everyone.
 //   34.05  J Kick. The run ends a second after its hit shows.
 public class TeaP1LimitCutScenarioTests
 {
@@ -233,7 +234,30 @@ public class TeaP1LimitCutScenarioTests
         Assert.That(kicks, Has.Count.EqualTo(1));
         Assert.That(kicks[0].At, Is.EqualTo(34.05f).Within(0.03f));
         Assert.That(kicks[0].Targets, Has.Length.EqualTo(8));
-        Assert.That(vulnerable, Is.EquivalentTo(Stage.Numbers.Skip(2)), "the six hit in the 17 s before still carry Cruise Chaser's vulnerability");
+        Assert.That(vulnerable, Is.Empty, "nobody carries Cruise Chaser's vulnerability as J Kick lands");
+    }
+
+    // #1's physical vulnerability has run out by then, and only #5 to #8 still carry the magic one. The player is a
+    // human #7, so the human's go as well.
+    [Test]
+    public void HisVulnerabilitiesGoFromEveryoneTwoSecondsAfterTheLastCharge()
+    {
+        List<PartyRole> physicalBefore = [], magicBefore = [], physicalAfter = [], magicAfter = [];
+        var run = new Stage { HumanUntil = 60f }.Run(ShieldHealer, probe: p =>
+        {
+            List<PartyRole> Carrying(ushort status) => PerRole.All.Where(role => p.Member(role)!.HasStatus(status)).ToList();
+            if (p.Crossed(32.8f)) (physicalBefore, magicBefore) = (Carrying(P1StatusId.PhysicalVulnerabilityUp), Carrying(P1StatusId.MagicVulnerabilityUp));
+            if (p.Crossed(32.9f)) (physicalAfter, magicAfter) = (Carrying(P1StatusId.PhysicalVulnerabilityUp), Carrying(P1StatusId.MagicVulnerabilityUp));
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(physicalBefore, Is.EquivalentTo(Stage.Numbers.Skip(1)), "Physical Vulnerability Up just before");
+            Assert.That(magicBefore, Is.EquivalentTo(Stage.Numbers.Skip(4)), "Magic Vulnerability Up just before");
+            Assert.That(physicalAfter, Is.Empty, "Physical Vulnerability Up just after");
+            Assert.That(magicAfter, Is.Empty, "Magic Vulnerability Up just after");
+        });
     }
 
     [TestCase(1.5f)]
