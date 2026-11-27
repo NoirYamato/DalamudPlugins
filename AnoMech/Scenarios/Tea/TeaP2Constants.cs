@@ -203,9 +203,11 @@ public static class TeaP2Constants
         // wave die (two at full health lived one), and that three in a thunder die (never seen crowded).
         public const int CrashingWaveNeeds = 3;
         public const int CrashingThunderTakes = 2;
-        // Eye of the Chakram's throw, the Knockback sheet's row.
+        // Eye of the Chakram's throw and Drainage's, each the Knockback sheet's row its hit names.
         public const float ChakramKnockback = 30f;
         public const float ChakramKnockbackSpeed = 30f;
+        public const float DrainageKnockback = 10f;
+        public const float DrainageKnockbackSpeed = 20f;
         // UNVERIFIED: how far Spin Crusher throws a tank, which nobody was seen hit by: short, so that a tank baiting it
         // from within the arena lands inside the rim.
         public const float SpinCrusherKnockback = 3.5f;

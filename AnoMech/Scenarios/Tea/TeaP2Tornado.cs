@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game;
@@ -11,9 +12,11 @@ namespace AnoMech.Scenarios.Tea;
 // From its first check, P2Duration.TornadoFirstChecksAfterTheWave after the wave that raised it, and every
 // P2Duration.TornadoChecksEvery while it stands unfrozen, it tethers the nearest living player within
 // P2Geometry.TornadoReach of its centre, and P2Duration.DrainageAfterItsTether later its Drainage kills that player and
-// everyone within P2Geometry.DrainageReach of it, short of a tank's invulnerability; one who died first takes nobody with
-// it. It schedules nothing and compares the run's clock with its next check: its owner ticks it while the fight plays,
-// so a run whose timeline has ended isn't kept going by it. UNVERIFIED: that a freeze stops a Drainage already tethered.
+// everyone within P2Geometry.DrainageReach of it, short of a tank's invulnerability (UNVERIFIED: everyone it was seen to
+// hit died); one who died first takes nobody with it. Whom it spares it throws P2Rules.DrainageKnockback straight away
+// from the tornado, a human short of its own anti-knockback and no bot (TeaParty.Thrown). It schedules nothing and
+// compares the run's clock with its next check: its owner ticks it while the fight plays, so a run whose timeline has
+// ended isn't kept going by it. UNVERIFIED: that a freeze stops a Drainage already tethered.
 public sealed class TeaP2Tornado
 {
     internal const string DrainedByATornado =
@@ -22,14 +25,16 @@ public sealed class TeaP2Tornado
         "Stood near a player a Liquid Rage drained: Drainage hits everyone within 6 y of the player its tornado tethered";
 
     private readonly SimWorld world;
+    private readonly TeaPresses presses;
     private readonly float firstCheckAt;
     private float nextCheckAt;
     private (SimCharacter Seat, SimTether Tether, float At)? pending;
 
     // `firstCheckAt` on the run's clock.
-    public TeaP2Tornado(SimWorld world, Vector3 centre, float firstCheckAt)
+    public TeaP2Tornado(SimWorld world, TeaPresses presses, Vector3 centre, float firstCheckAt)
     {
         this.world = world;
+        this.presses = presses;
         this.firstCheckAt = nextCheckAt = firstCheckAt;
         Rage = new TeaLiquidRage(world, centre, P2Geometry.TornadoReach);
     }
@@ -90,12 +95,16 @@ public sealed class TeaP2Tornado
         if (!seat.IsAlive() || Rage.Enemy is not { } tornado) return;
         tornado.Cast(Actions.Drainage, seat);
         var verdicts = new Verdicts();
-        foreach (var member in world.Party.ActiveMembers().Where(member => !TeaParty.Invulnerable(member)).OrderBy(member => ReferenceEquals(member, seat) ? 0 : 1))
+        var thrown = new List<(SimCharacter Member, float Distance)>();
+        foreach (var member in world.Party.ActiveMembers().OrderBy(member => ReferenceEquals(member, seat) ? 0 : 1).ToList())
         {
-            if (ReferenceEquals(member, seat)) verdicts.Kill(member, P2ActionId.Drainage, DrainedByATornado);
-            else if (TeaParty.Apart(member.Position, seat.Position) <= P2Geometry.DrainageReach) verdicts.Kill(member, P2ActionId.Drainage, InATornadosDrainage);
+            var itsOwn = ReferenceEquals(member, seat);
+            if (!itsOwn && TeaParty.Apart(member.Position, seat.Position) > P2Geometry.DrainageReach) continue;
+            if (!TeaParty.Invulnerable(member)) verdicts.Kill(member, P2ActionId.Drainage, itsOwn ? DrainedByATornado : InATornadosDrainage);
+            else if (TeaParty.Thrown(world.Party, presses, member, P2Rules.DrainageKnockback) is { } distance) thrown.Add((member, distance));
         }
         verdicts.Deal();
+        foreach (var (member, distance) in thrown) member.Push(tornado.Position, distance, distance / P2Rules.DrainageKnockbackSpeed);
     }
 
     private void DropTheTether()

@@ -2,8 +2,10 @@ using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Geometry;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
+using FFXIVClientStructs.FFXIV.Client.Game;
 using AnoMech.Scenarios.Tea;
 using AnoMech.Scenarios.Tea.P2Bjcc;
 using static AnoMech.Core.Game.Party.PartyRole;
@@ -137,6 +139,45 @@ public class TeaP2BjccTornadoTests
         Assert.That(run.Deaths[0].Cause, Does.Contain(TeaP2Tornado.InATornadosDrainage));
     }
 
+    // The human main tank, under Holmgang from 1.0, stands 5 y east of it and is tethered at 4.19: Drainage at 4.49
+    // spares it and throws it 10 y straight away from the tornado, out of its reach, unless its Arm's Length was pressed
+    // at 3.0. Held, it is tethered again at the next check, 4.95.
+    [TestCase(false)]
+    [TestCase(true)]
+    public void AHumanTankItSparesIsThrownStraightAwayUnlessItsAntiKnockbackIsUp(bool armsLength)
+    {
+        var east = new Vector2(5f, 0f);
+        Vector2? at5p5 = null;
+        var tetheredAgain = false;
+        var run = Tornado((world, _, tornado) =>
+        {
+            world.Events.Add(1f, () =>
+            {
+                TimelineRun.Place(world, MainTank, east.X, east.Y);
+                world.Party.Get(MainTank)!.AddStatus(TeaP1Constants.P1StatusId.Holmgang, 10f);
+            });
+            if (armsLength) world.Events.Add(3f, () => Press(TeaP1Constants.P1PlayerActionId.ArmsLength));
+            world.Events.Add(FirstCheck + 0.76f + 0.05f, () => tetheredAgain = Scenario.Seat(tornado().Tethered) == MainTank);
+            world.Events.Add(5.5f, () => at5p5 = Stage.Flat(world.Party.Get(MainTank)!.Position));
+        }, human: MainTank);
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            if (armsLength)
+            {
+                Assert.That(at5p5, Is.EqualTo(east).Using<Vector2>((a, b) => Vector2.Distance(a, b) < 0.05f), "it holds its spot");
+                Assert.That(tetheredAgain, Is.True, "and is tethered again");
+                return;
+            }
+            Assert.That(at5p5, Is.EqualTo(new Vector2(15f, 0f)).Using<Vector2>((a, b) => Vector2.Distance(a, b) < 0.1f), "thrown 10 y east");
+            Assert.That(tetheredAgain, Is.False, "out of its reach");
+        });
+    }
+
+    private static void Press(uint actionId)
+        => ((FakeUserActions)Natives.UserActions).Act(new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, actionId, 0));
+
     // M1 stands 5 y from it and M2 6 y.
     [Test]
     public void OfTwoWithinItsReachTheNearerIsTethered()
@@ -216,6 +257,35 @@ public class TeaP2BjccTornadoTests
         Assert.That(after, Is.EqualTo(leaves ? (false, 0) : (true, 1)), leaves ? "gone, and the bots no longer walk round it" : "it stands");
     }
 
+    // M1 stands 5 y from it and is tethered at 4.19; at 4.3, before its Drainage at 4.49, the tornado is frozen, or
+    // leaves: the tether goes with it, and no Drainage follows.
+    [TestCase(false)]
+    [TestCase(true)]
+    public void FrozenOrGoneAfterItsTetherItDrainsNobody(bool leaves)
+    {
+        var tetherSpawned = 0;
+        (PartyRole? Before, PartyRole? After, int TethersStanding) seen = default;
+        var run = Tornado((world, _, tornado) =>
+        {
+            world.Events.Add(1f, () => TimelineRun.Place(world, MeleeDpsA, 5f, 0f));
+            world.Events.Add(4.25f, () => (seen.Before, tetherSpawned) = (Scenario.Seat(tornado().Tethered), world.Children.OfType<SimTether>().Count(tether => tether.IsActive)));
+            world.Events.Add(4.3f, () =>
+            {
+                if (leaves) tornado().Leave();
+                else tornado().Freeze();
+            });
+            world.Events.Add(4.35f, () => seen = seen with { After = Scenario.Seat(tornado().Tethered), TethersStanding = world.Children.OfType<SimTether>().Count(tether => tether.IsActive) });
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That((seen.Before, tetherSpawned), Is.EqualTo(((PartyRole?)MeleeDpsA, 1)), "tethered at 4.19");
+            Assert.That((seen.After, seen.TethersStanding), Is.EqualTo(((PartyRole?)null, 0)), "the tether gone with it");
+            Assert.That(run.Sent("ability", P2ActionId.Drainage), Is.Empty);
+        });
+    }
+
     // Raised at 0.5 as one that rose 1.3 s ago, as a start at Missile Command has it: M1 stands 5 y from it.
     [Test]
     public void OneRaisedAsThoughItRoseEarlierChecksFirstItsWavesFourPointSixNineSecondsOn()
@@ -242,9 +312,10 @@ public class TeaP2BjccTornadoTests
     }
 
     // The bosses spawned, everyone in a row 15 y north but whom the timeline puts, a tornado raised on the middle at 0.5; the piece
-    // ticks as the scenario ticks it. Its checks keep no run going, so the run is kept going to `keepGoingUntil`.
+    // ticks as the scenario ticks it. Its checks keep no run going, so the run is kept going to `keepGoingUntil`. With
+    // `human`, that seat is the player's, a human pressing its own buttons.
     private static TimelineRunResult Tornado(Action<SimWorld, Fight, Func<TeaP2Tornado>> schedule, bool godMode = false, float stoodFor = 0f,
-        Action<SimWorld, Fight>? everyFrame = null, float? keepGoingUntil = 7f)
+        Action<SimWorld, Fight>? everyFrame = null, float? keepGoingUntil = 7f, PartyRole? human = null)
     {
         Fight? piece = null;
         SimWorld? played = null;
@@ -264,6 +335,8 @@ public class TeaP2BjccTornadoTests
         {
             Phase = TeaZone.P2,
             GodMode = godMode,
+            PlayerRole = human ?? MainTank,
+            HumanPlayer = human is not null,
             Tick = () =>
             {
                 piece?.Tick();

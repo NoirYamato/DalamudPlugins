@@ -318,7 +318,7 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
     // P2Duration.TornadoFirstChecksAfterTheWave after the wave that raised it.
     public TeaP2Tornado TornadoRises(Vector3 at, float stoodFor = 0f)
     {
-        var tornado = new TeaP2Tornado(world, new Vector3(at.X, 0f, at.Z),
+        var tornado = new TeaP2Tornado(world, presses, new Vector3(at.X, 0f, at.Z),
             world.Events.Elapsed - stoodFor - P2Duration.TornadoRisesAfterTheWater + P2Duration.TornadoFirstChecksAfterTheWave);
         tornadoes.Add(tornado);
         return tornado;

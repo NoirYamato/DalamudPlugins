@@ -41,5 +41,9 @@ public static class TeaParty
     // How far a hit throws whom it reaches, for a Push: `distance` for a human, none for one whose own anti-knockback is
     // up. Bots are taken to have pressed theirs and hold their spots.
     public static Func<EnemyActionContext, SimCharacter, float?> Thrown(TeaPresses presses, float distance)
-        => (ctx, target) => ctx.Party.IsBotDriven(target) || presses.AntiKnockbackUp(target) ? null : distance;
+        => (ctx, target) => Thrown(ctx.Party, presses, target, distance);
+
+    // The same, for a throw a piece deals itself.
+    public static float? Thrown(SimParty party, TeaPresses presses, SimCharacter target, float distance)
+        => party.IsBotDriven(target) || presses.AntiKnockbackUp(target) ? null : distance;
 }
