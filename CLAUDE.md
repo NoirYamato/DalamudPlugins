@@ -62,16 +62,16 @@ change:
     `tests/AnoMech.Tests/Scenarios/Fakes/TimelineScenario.cs`;
 - TEA P1 (below): in upstream's `TeaZone.cs`, NoirMech's `P1` phase (Fair Skies, BGM 706) beside upstream's `I1`
   and `P3`, its EU waymark preset ahead of upstream's PF Trines, and its reason for a death past the rim
-  (`WentPastTheRim`); `TeaP1Constants.cs`, `TeaP1Actions.cs`, `TeaPresses.cs` (the human's own anti-knockback
-  presses, cleanses, Provokes, invulnerability and hits on an enemy), `TeaP1Mechanics.cs` (the Living Liquid, the
-  Liquid Hand, the tornadoes and the attacks they play), `TeaP1JagdDolls.cs` (the pull's four dolls), the pieces
-  later phases share with it (`TeaBoss.cs`, a boss on its one target that walks after it out of reach;
-  `TeaLiquidRage.cs`, a tornado and its water; `TeaParty.cs`, what every TEA rule reads of the party), and two
-  scenarios, each with an `[LPDU] Light PF` strat: `P1LivingLiquid/`, the fight from the pull to the kill (the
-  strat's pull is in `TeaP1LivingLiquidLpduAi.Pull.cs`, and the scenario's `OnStatusLost` hears a Throttle the
-  engine takes off), and `P1LimitCut/`, the intermission. In upstream's `ScenarioCatalog.cs` TEA comes last: these
-  two, then P2's, then upstream's P3 Wormhole; upstream's I1 Limit Cut is left off the menu, its files and tests kept
-  (they run through the catalog-less `ScenarioRun`);
+  (`WentPastTheRim`); `TeaP1Constants.cs`, `TeaP1Actions.cs`, `TeaP1Mechanics.cs` (the Living Liquid, the Liquid
+  Hand, the tornadoes and the attacks they play), `TeaP1JagdDolls.cs` (the pull's four dolls), the pieces later phases
+  share with it (`TeaPresses.cs`, the human's own anti-knockback presses, cleanses, Provokes, invulnerability and hits
+  on an enemy; `TeaBoss.cs`, a boss on its one target that walks after it out of reach and goes to whoever Provokes it;
+  `TeaLiquidRage.cs`, a tornado, in its water or on none; `TeaParty.cs`, what every TEA rule reads of the party and
+  whom a hit throws), and two scenarios, each with an `[LPDU] Light PF` strat: `P1LivingLiquid/`, the fight from the
+  pull to the kill (the strat's pull is in `TeaP1LivingLiquidLpduAi.Pull.cs`, and the scenario's `OnStatusLost` hears
+  a Throttle the engine takes off), and `P1LimitCut/`, the intermission. In upstream's `ScenarioCatalog.cs` TEA comes
+  last: these two, then P2's, then upstream's P3 Wormhole; upstream's I1 Limit Cut is left off the menu, its files and
+  tests kept (they run through the catalog-less `ScenarioRun`);
 - TEA P2 (below), in a `P2` phase of NoirMech's in upstream's `TeaZone.cs`, between `P1` and `I1`, on upstream's
   `TeaConstants.Weather.FairSkiesP2` and `TeaConstants.Bgm.P2`: `TeaP2Constants.cs`, `TeaP2Actions.cs`,
   `TeaP2Mechanics.cs` (Brute Justice, Cruise Chaser and the attacks they play) and one scenario, `P2Bjcc/`, with an
@@ -1298,8 +1298,8 @@ share.
   alone), `TeaPressesTests`, `TeaP1LivingLiquidSecondRunTests` (one scenario instance plays every run of a session,
   and `Run` replaces the listener and the piece) and `TeaP1LivingLiquidHelperBudgetTests`;
   `TeaP1LivingLiquidPlanTests` for the plan and its chat lines. A change to a shared piece also needs its own tests
-  green (`TeaBossTests`, `TeaLiquidRageTests`, `TeaPartyTests`), and, P1 being meant to play on as it did, the seed
-  pins of `TeaP1LivingLiquidHandoverTests`.
+  green (`TeaPressesTests`, `TeaBossTests`, `TeaLiquidRageTests`, `TeaPartyTests`), and, P1 being meant to play on as
+  it did, the seed pins of `TeaP1LivingLiquidHandoverTests`.
 - The gate's buckets are `tea-p1-pull-human`, `tea-p1-protean-human`, `tea-p1-cascade-human` and `tea-p1-liquid`
   (the rest of the scenario's tests). The soak filter is
   `FullyQualifiedName~ScenarioCatalogTests&Name~Alexander&Name~Living&Name~Liquid`; it plays the whole fight from
@@ -1570,6 +1570,10 @@ seen, to be tuned in that one place; the Super Jump part has never been seen, so
 EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
 - What TEA's phases share, in `Scenarios/Tea/`. P1 plays through it as it played before it was shared, which the seed
   pins of `TeaP1LivingLiquidHandoverTests` hold.
+  - `TeaPresses`: the human's own presses a TEA run reads (anti-knockback, cleanses, Provokes, invulnerability and hits
+    on an enemy), heard through `IUserActions.Acted` with "Resolve your own actions" on or off, and the run's own
+    presses for a seat nobody presses for; P1's sections tell what each does there. One per run, made by the
+    scenario's `Run`.
   - `TeaBoss`: a boss on the one target it was last given, facing it (no enmity is played). It stands still while the
     target is within its `TeaBossWalk`'s set-off distance past their two hitboxes, and beyond that walks after it at
     the walk's speed until it is within the stop distance; it holds still through its casts and stops for a dead
@@ -1577,14 +1581,23 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
     stops it and puts it on a spot; `Leave` brings it down without a death: untargetable, off the enemy list when
     listed by hand, and faded out 1.3 s later. Listed by hand (`EnemyListMode.Manual`), it is on the enemy list while
     it can be targeted, so one spawned unseen joins the list at `TurnTargetable`. Turned to its target before the
-    client has its actor, it is shown the target again once the actor is there, unless it is held.
-  - `TeaLiquidRage`: one tornado, its water and the bots' way round the water, from its appearing until it leaves. The
-    water kills whoever enters it from `TeaLiquidRageWater.KillsAfter` on, with the record's reason, and leaving ends
-    it, once. P1's tornadoes are three of them; P2 has none yet.
+    client has its actor, it is shown the target again once the actor is there, unless it is held. `Hear` takes a
+    Provoke aimed at it, from its owner's listener: it goes to whoever pressed it the owner's `takesHold` after the
+    press, counted from the press, unless the presser has died or the fight no longer plays by then; a boss that
+    can't be targeted, or has died, hears none. One that takes hold inside a cast changes the target at once and turns
+    and walks the boss only once the cast lets it.
+  - `TeaLiquidRage`: one tornado and the bots' way round it, from its appearing until it leaves. With its water (P1's,
+    `TeaLiquidRageWater`), the water kills whoever enters it from `KillsAfter` on, with the record's reason, the bots
+    walk round it 0.2 y wider, and leaving ends it, once. With none (P2's, which stands on no water object), it spawns
+    no water and kills nobody, and the bots walk round the circle its owner gives, 0.2 y wider. P1's tornadoes are
+    three with water; P2 raises none yet.
   - `TeaParty`: `Apart` (on the floor), `OnATankSeat`, `OnATankJob` (a bot's own job, the human's client's),
-    `Invulnerable` (a tank's four invulnerability statuses) and the distribution `SparesTheInvulnerable`.
+    `Invulnerable` (a tank's four invulnerability statuses), the distribution `SparesTheInvulnerable`, and `Thrown`,
+    a `Push`'s distance: the whole distance for a human, none for one whose own anti-knockback is up
+    (`TeaPresses.AntiKnockbackUp`) and none for a bot, which is taken to have pressed its own.
   - Their owner ticks them only while its fight plays, through one `Played` (until P1's Liquid falls, until P2's
-    bosses do), and asks each boss's `Position()` every frame, so where one stood is known once it has gone.
+    bosses do), which it also hands each boss's `Hear`, and asks each boss's `Position()` every frame, so where one
+    stood is known once it has gone.
 - `TeaZone.P2` plays upstream's Fair Skies from J Kick on (`TeaConstants.Weather.FairSkiesP2`, 105) and BGM 723
   (`TeaConstants.Bgm.P2`), which takes over from P1's 706 with J Kick; a run's track starts where the fight's clock
   stands as its first part starts (`BgmSecondsAtStart`, 136.5 s for Super Jump). The rim kills as in P1.
@@ -1615,9 +1628,11 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
   every TEA run spawns at its start: Photon's hits are Cruise Chaser's and the ray's Brute Justice's, each under its
   boss's name. `Spawn`'s `unseen` is for the Chakrams part's arrival. A start after J Kick finds the arena's slot 7 as
   J Kick leaves it (`P2MapEffect.JKick`, 0x00020004; what it shows is UNVERIFIED), set in the scenario's `Run` over the
-  zone's own, and at 0.5 Brute Justice takes the main tank's seat and Cruise Chaser the off tank's (`TakeTargets`). No
-  Provoke moves a boss yet. Each attack method takes a time on the run's clock, and what follows a cast is scheduled
-  from that cast's own event.
+  zone's own, and at 0.5 Brute Justice takes the main tank's seat and Cruise Chaser the off tank's (`TakeTargets`). A
+  Provoke on either boss gives it to whoever pressed it 0.38 s after the press (`P2Duration.ProvokeTakesHold`,
+  UNVERIFIED: between 0.08 and 0.87 s), through `TeaBoss.Hear` with the piece's `Played`; nothing else changes a
+  target, and no bot presses one. Each attack method takes a time on the run's clock, and what follows a cast is
+  scheduled from that cast's own event.
 - The Super Jump part, on its own clock (t = K - 136.5; UNVERIFIED, every time of it):
   - 0.0 a start here opens on the Gavel line-up, the bosses where it leaves them; 0.5 the targets;
   - 2.0 Photon: Cruise Chaser's 3 s bar, cast at nobody so that its end turns him nowhere; it goes out at 5.0 and he
@@ -1680,8 +1695,7 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
   tank seats, not whoever holds the bosses; that a non-tank in the punch dies, and that it kills nobody once its target
   has died; when Super Jump's pick is read, that he lands where the player stands as he lands, and that the others
   near it die; whom the ray is aimed at (the sources say his target or the farthest player, the same way as the strat
-  is played); and when both leave (at once here). In `TeaLiquidRage`: that a later phase's tornado stands on P1's
-  water object.
+  is played); and when both leave (at once here).
 - The strat (`TeaP2BjccLpduAi`, `partial`, each part's moves in a file of its own as they come) has no `arrivalTime`
   anywhere, so it defers no move:
   - A start at Super Jump only: both bosses stood where the line-up leaves them, Brute Justice on (-5.1, -4.3) turned
@@ -1758,11 +1772,11 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
       the first hit, unless it steps aside as R1 would.
 - Change a rule, a roll or a press only with the strat-free tests green: `TeaP2BjccScenarioTests` (each rule, one
   mistake at a time, on `TeaP2BjccStage`, which puts every seat where the fight asks and whose header has the
-  timeline), `TeaP2BjccTankTests` (each boss's walk and hold, and a human tank's cooldowns and invulnerability under
-  the punch, the landing and the ray), `TeaP2ActionsTests` (each attack alone), `TeaP2BjccStateTests` (the parts,
-  Start from and the State drawing nothing), `TeaP2BjccPlanTests`, `TeaP2BjccSecondRunTests` and
-  `TeaP2BjccHelperBudgetTests`. A change to a shared piece also needs `TeaBossTests`, `TeaLiquidRageTests`,
-  `TeaPartyTests` and P1's (above).
+  timeline), `TeaP2BjccTankTests` (each boss's walk and hold, a Provoke, and a human tank's cooldowns and
+  invulnerability under the punch, the landing and the ray), `TeaP2ActionsTests` (each attack alone),
+  `TeaP2BjccStateTests` (the parts, Start from and the State drawing nothing), `TeaP2BjccPlanTests`,
+  `TeaP2BjccSecondRunTests` and `TeaP2BjccHelperBudgetTests`. A change to a shared piece also needs `TeaPressesTests`,
+  `TeaBossTests`, `TeaLiquidRageTests`, `TeaPartyTests` and P1's (above).
 - The gate's buckets are `tea-p2-jump-human` (the human suite) and `tea-p2-bjcc` (every other `TeaP2` class); the
   shared pieces' tests run in `rest`. The soak filter is
   `FullyQualifiedName~ScenarioCatalogTests&Name~Alexander&Name~Brute&Name~Justice`; no `-Phase` for TEA.
