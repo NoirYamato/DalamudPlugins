@@ -95,17 +95,20 @@ public class TeaP2BjccNisiTests
         });
     }
 
-    // R1 is never brought to the off tank, so the off tank alone carries orange, and it walks past the rim at 45.0.
+    // R1 is never brought to the off tank, so the off tank alone carries orange, and it walks past the rim at 45.0: from then
+    // on nothing is said of the Nisi.
     [Test]
     public void ALostColourKillsNobodyHereAndNothingIsSaidOfIt()
     {
         IReadOnlyList<SimCharacter> holders = [];
         IReadOnlyList<string> chat = [];
+        var saidBefore = 0;
         var run = new Stage { First = TeaP2BjccPart.Chakrams, Last = TeaP2BjccPart.Chakrams, NoPassBy = [PhysRangedDps] }.Run(OffTank, stopAt: 55f,
             takeovers: new Takeover(45f, new Vector2(0f, 21f)), probe: p =>
             {
+                if (p.Crossed(44.9f)) saidBefore = p.Chat.Count;
                 if (p.Crossed(45.5f)) holders = Stage.Fight(p).Nisi.Holders(TeaP2NisiColour.Beta);
-                chat = p.Chat.ToList();
+                chat = p.Chat.Skip(saidBefore).ToList();
             });
 
         Assert.That(run.Deaths.Select(death => (death.Role, death.Cause.Contains(TeaZone.WentPastTheRim))), Is.EqualTo(new[] { (OffTank, true) }), run.ToString);

@@ -93,6 +93,7 @@ public sealed class TeaP2BjccScenario : IScenario
         fight.Whirlwind(start + 10.2f);
         fight.JudgmentNisi(start + 13.2f, state.FirstNisi);
         fight.LinkUp(start + 20.3f, state.FirstWater, state.FirstLightning, state.Chakrams, state.ChakramAims);
+        world.Events.Add(start + 24.1f, () => world.Announce(state.Plan.WallSpotLine(state.Chakrams)));
         fight.EyeOfTheChakram(start + 26.2f);
         fight.OpticalSight(start + 29.3f);
         fight.HawkBlasters(start + 31.5f);

@@ -27,6 +27,22 @@ public class TeaP2BjccChakramsScenarioTests
         Assert.That(run.Elapsed, Is.InRange(56.4f, 56.7f), "the timeline ends at 55.5, and the run reports a second after");
     }
 
+    // With the chakrams north and south, H2's spot at the edge is posted as they appear, at 24.1, and not before.
+    [Test]
+    public void ThePlayersSpotAtTheEdgeIsPostedAsTheChakramsAppear()
+    {
+        IReadOnlyList<string> before = [], after = [];
+        var run = TheStage.Run(ShieldHealer, stopAt: 24.4f, probe: p =>
+        {
+            if (p.Crossed(24.05f)) before = p.Chat.ToList();
+            if (p.Crossed(24.2f)) after = p.Chat.ToList();
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(before, Has.None.Contains("Chakrams north and south"));
+        Assert.That(after.Except(before), Has.One.Contains("Chakrams north and south: your spot is at the edge, east, past 2."));
+    }
+
     [Test]
     public void EachCastComesAtItsTimeFromItsCasterWithItsBar()
     {
