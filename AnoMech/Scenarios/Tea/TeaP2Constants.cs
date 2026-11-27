@@ -9,8 +9,6 @@ namespace AnoMech.Scenarios.Tea;
 public static class TeaP2Constants
 {
     public const byte Level = TeaP1Constants.Level;
-    public static readonly byte? Weather = null;                    // UNVERIFIED: the zone's own until the phase's is known
-    public const ushort Bgm = 723;                                  // takes over from P1's with J Kick
 
     public static class P2BNpcBaseId
     {

@@ -18,7 +18,7 @@ public sealed record TeaP1Cleanse(SimCharacter By, SimCharacter Target, float At
 public sealed record TeaP1Provoke(SimCharacter By, ulong TargetId, float At, bool ByHuman);
 
 // One action aimed at an enemy, the one that carries `TargetId`, and at nothing else: a weaponskill, a spell or an
-// ability with one target other than its user. No auto-attack is heard.
+// ability with one target other than its user, or an auto-attack, heard only while the player's actions are resolved.
 public sealed record TeaP1Strike(SimCharacter By, ulong TargetId, float At, bool ByHuman);
 
 // The human's own presses a TEA run reads, heard through IUserActions.Acted whether or not the player's actions
@@ -60,7 +60,8 @@ public sealed class TeaP1Presses : IDisposable
         heard.Clear();
     }
 
-    // The sim shows none of the statuses, so each press is timed on the run's clock.
+    // Timed from the press on the run's clock, so the rule holds the same with the player's actions resolved or not: the
+    // engine shows Arm's Length's and Surecast's statuses either way, but Inner Strength only while they are resolved.
     public bool AntiKnockbackUp(SimCharacter member)
         => ReferenceEquals(member, world.Party.Player) && world.Events.Elapsed < antiKnockbackUntil;
 
@@ -177,10 +178,11 @@ public sealed class TeaP1Presses : IDisposable
         Struck?.Invoke(strike);
     }
 
-    // A press comes with its button's own id, so a warrior's Inner Release can come as Berserk. Only a healer's
-    // client can report Esuna, only a bard's the Warden's Paean and only a tank's Provoke or its invulnerability, so
-    // neither the job nor the seat is asked. A press comes aimed at the client's target whatever the button is, so a
-    // cooldown pressed with an enemy targeted is told from a hit on it by what its action can be aimed at.
+    // A press comes as the id its button is adjusted to, so a button placed as Berserk reports Inner Release from level
+    // 70, and the arm for Berserk is left over; P2 drops it. Only a healer's client can report Esuna, only a bard's the
+    // Warden's Paean and only a tank's Provoke or its invulnerability, so neither the job nor the seat is asked. A press
+    // comes aimed at the client's target whatever the button is, so a cooldown pressed with an enemy targeted is told
+    // from a hit on it by what its action can be aimed at.
     private void Hear(PlayerAction action)
     {
         if (!ReferenceEquals(world.Rng, itsRuns))
@@ -225,11 +227,13 @@ public sealed class TeaP1Presses : IDisposable
     // member or on an enemy (a monk's Thunderclap), and the sheet's columns here do not say which can land on an
     // enemy. UNVERIFIED: that the client refuses one that cannot before it is heard, that every such action aimed at
     // an enemy counts as a hit on it, and that one which only clips it, laid on the ground or round its user, does
-    // not. The fight's enemies also count an auto-attack; none is heard here.
+    // not. The fight's enemies also count an auto-attack, and the client's swings come as Attack and Shot, whose rows
+    // pass here.
     //
-    // A button that turns into another action comes with its own id, and its own row is aimed at its user (Ninjutsu
-    // for Raiton, Iaijutsu for Higanbana): those are let through by id, so one that became something laid round its
-    // user, pressed with a doll targeted, counts as a hit too.
+    // A button that turns into another action comes as the action it became, so Raiton and Higanbana pass on their
+    // own rows, and one that became something laid round its user (Doton, Elixir Field) is no hit, a doll targeted or
+    // not. BecomeAHitOnTheTarget lets through the buttons' own ids, whose rows are aimed at their user (Ninjutsu,
+    // Iaijutsu); no press comes with them, and P2 drops the set.
     private static bool IsAimedAtOneTarget(uint actionId)
         => P1PlayerActionId.BecomeAHitOnTheTarget.Contains(actionId) || Natives.Data.Action(actionId) is { CanTargetSelf: false, TargetArea: false };
 

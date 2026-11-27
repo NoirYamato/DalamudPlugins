@@ -11,7 +11,9 @@ namespace AnoMech.Scenarios.Tea;
 public static class TeaP1Constants
 {
     public const byte Level = 80;
-    public static readonly byte? Weather = null;                    // UNVERIFIED: the zone's own until the phase's is known
+    // The fight's weather until J Kick. Set, since a phase that sets none keeps the stay's last run's (Wormhole's Beyond
+    // Time).
+    public static readonly byte? Weather = TeaConstants.Weather.FairSkies;
     public const ushort Bgm = 706;                                  // the next phase's track, 723, takes over with J Kick
 
     public static IReadOnlyList<Waymark> EuWaymarks =>
@@ -148,7 +150,8 @@ public static class TeaP1Constants
 
     public static class P1Geometry
     {
-        public const float ArenaRadius = 20f;                       // no wall: whoever goes past it dies
+        // The zone's own, which TeaZone enforces: no wall, whoever goes past it dies.
+        public const float ArenaRadius = TeaConstants.Geometry.ArenaRadius;
         public const float HawkBlasterRadius = 14f;                 // on the cardinals and the diagonals alike
         public const float CruiseChaserLandsBehind = 3f;            // UNVERIFIED; between about 2 and 4 y
         public const float AlphaSwordHalfAngle = MathF.PI / 4f;     // not on the sheet
