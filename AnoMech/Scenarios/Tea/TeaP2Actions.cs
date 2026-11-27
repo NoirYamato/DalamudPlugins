@@ -5,13 +5,96 @@ using static AnoMech.Scenarios.Tea.TeaP2Constants;
 
 namespace AnoMech.Scenarios.Tea;
 
-// Death reasons describe the fight, never a strat's spots. No health is played: Photon is harmless, and
-// TeaP2BruteJusticeAndCruiseChaser decides whom Double Rocket Punch and Super Jump's landing kill; their actions only
-// show the hits.
+// Death reasons describe the fight, never a strat's spots. No health is played: J Kick, Whirlwind and Photon are
+// harmless, and TeaP2BruteJusticeAndCruiseChaser decides whom the stacks, Drainage, Double Rocket Punch and Super Jump's
+// landing kill; their actions only show the hits. Each boss's bar holds him for its Cast.AnimationLock after it goes
+// out, and one cast at nobody turns him nowhere as it ends.
 public static class TeaP2Actions
 {
+    public const string CaughtInAChakramsLane =
+        "Caught in a chakram's lane: each Steam Chakram cuts a line 6 y wide across the arena, laid through one player's spot as the chakram appears";
+
+    public const string CaughtInAHawkBlaster =
+        "Caught in a Hawk Blaster: one is left under every player as Optical Sight ends, 10 y round, and goes off 5 s later";
+
+    public const string CaughtInSpinCrusher =
+        "Caught in Spin Crusher: Cruise Chaser cleaves a wide cone 10 y deep where he faced as its bar began";
+
     public const string CaughtInTheRay =
         "Caught in Apocalyptic Ray: Brute Justice fires it five times from where he landed, a wide cone 25.5 y deep whose direction is set as it starts";
+
+    public static readonly EnemyAction JKick = new(P2ActionId.JKick)
+    {
+        Cast = new() { AnimationLock = P2Duration.JKickHolds },
+        Effects = [Damage()],
+        Timing = new() { DamageDelay = TeaActions.JKick.Timing.DamageDelay },
+    };
+
+    public static readonly EnemyAction Whirlwind = new(P2ActionId.Whirlwind)
+    {
+        Cast = new() { AnimationLock = P2Duration.CruiseChaserHolds },
+        Effects = [Damage()],
+    };
+
+    public static readonly EnemyAction JudgmentNisi = new(P2ActionId.JudgmentNisi) { Cast = new() { AnimationLock = P2Duration.BruteJusticeHolds } };
+
+    public static readonly EnemyAction LinkUp = new(P2ActionId.LinkUp) { Cast = new() { AnimationLock = P2Duration.BruteJusticeHolds } };
+
+    // Each chakram casts it on itself, so it runs along the chakram's facing, 3 y either side of its centre line and the
+    // sheet's 70 y past the chakram's own hitbox: across the arena from the ring. A hit kills, short of a tank's
+    // invulnerability, and throws a human it leaves alive straight away from the chakram, short of its anti-knockback.
+    public static EnemyAction EyeOfTheChakram(TeaPresses presses) => new(P2ActionId.EyeOfTheChakram)
+    {
+        Effects =
+        [
+            Damage(Lethal, split: new TeaParty.SparesTheInvulnerable()),
+            Push(TeaParty.Thrown(presses, P2Rules.ChakramKnockback), P2Rules.ChakramKnockbackSpeed, pushDelay: CastSpec.ActionEffectOffset),
+        ],
+        Timing = new() { DamageDelay = P2Duration.ChakramDamageDelay },
+        DeathExplanation = CaughtInAChakramsLane,
+    };
+
+    public static readonly EnemyAction OpticalSight = new(P2ActionId.OpticalSight)
+    {
+        Cast = new() { AnimationLock = P2Duration.CruiseChaserHoldsThroughOpticalSight },
+    };
+
+    // At a location, from a helper. UNVERIFIED: that it kills, short of a tank's invulnerability, as P1's do.
+    public static readonly EnemyAction HawkBlaster = new(P2ActionId.HawkBlaster)
+    {
+        Cast = new() { AnimationLock = P2Duration.HawkBlasterAnimationLock },
+        Effects = [Damage(Lethal, split: new TeaParty.SparesTheInvulnerable())],
+        Timing = new() { DamageDelay = P2Duration.HawkBlasterDamageDelay },
+        DeathExplanation = CaughtInAHawkBlaster,
+    };
+
+    // Cruise Chaser casts it on himself, so the cone reaches the sheet's 5 y past his own hitbox along the facing he has
+    // as its bar begins. A tank buster: a non-tank seat in it dies and a tank seat lives, asked for no cooldown, thrown
+    // straight away from him short of its own anti-knockback. UNVERIFIED: that a non-tank in it dies.
+    public static EnemyAction SpinCrusher(TeaPresses presses) => new(P2ActionId.SpinCrusher)
+    {
+        Cast = new() { AnimationLock = P2Duration.CruiseChaserHolds },
+        Area = new() { Size = P2Geometry.SpinCrusherHalfAngle },
+        Effects =
+        [
+            Damage(TankBuster),
+            Push(TeaParty.Thrown(presses, P2Rules.SpinCrusherKnockback), P2Rules.SpinCrusherKnockbackSpeed, pushDelay: CastSpec.ActionEffectOffset),
+        ],
+        Timing = new() { DamageDelay = P2Duration.CruiseChaserDamageDelay },
+        DeathExplanation = CaughtInSpinCrusher,
+    };
+
+    // The stacks and the Punishings round their carriers, from helpers, and a tornado's Drainage at the player it
+    // tethered.
+    public static readonly EnemyAction CrashingWave = new(P2ActionId.CrashingWave) { Effects = [Damage()] };
+
+    public static readonly EnemyAction CrashingThunder = new(P2ActionId.CrashingThunder) { Effects = [Damage()] };
+
+    public static readonly EnemyAction PunishingWave = new(P2ActionId.PunishingWave) { Effects = [Damage()] };
+
+    public static readonly EnemyAction PunishingThunder = new(P2ActionId.PunishingThunder) { Effects = [Damage()] };
+
+    public static readonly EnemyAction Drainage = new(P2ActionId.Drainage) { Effects = [Damage()] };
 
     // The bar only, cast at nobody so that its end turns him nowhere.
     public static readonly EnemyAction Photon = new(P2ActionId.Photon) { Cast = new() { AnimationLock = P2Duration.CruiseChaserHolds } };

@@ -86,6 +86,14 @@ public static class TeaP2Constants
         public const ushort FinalJudgmentDecreeNisiDelta = 2140;
         public const ushort CompressedWater = 2142;
         public const ushort CompressedLightning = 2143;
+        public const ushort WaterResistanceDown = 2144;
+        public const ushort LightningResistanceDown = 2145;
+    }
+
+    public static class P2LockonId
+    {
+        public const uint CompressedWater = 68;
+        public const uint CompressedLightning = 69;
     }
 
     // J Kick's change to the arena, which stands from J Kick on. UNVERIFIED: what it shows.
@@ -100,19 +108,71 @@ public static class TeaP2Constants
         // Where each stands at J Kick, both facing south.
         public static readonly Placement BruteJusticeAtJKick = new(new Vector3(-6f, 0f, 0f), 0f);
         public static readonly Placement CruiseChaserAtJKick = new(new Vector3(4f, 0f, 0f), 0f);
+        // A Final Decree Nisi passes on a touch: two centres this close, their two half-yalm hitboxes meeting.
+        public const float NisiContact = 1f;
+        // The two Steam Chakrams stand this far out, past the rim.
+        public const float ChakramRing = 21.5f;
+        // UNVERIFIED: not on the sheet, and one source; under 71 degrees if its reach is 5.75 y or more.
+        public const float SpinCrusherHalfAngle = MathF.PI / 4f;
+        // A tornado tethers the nearest player within this of its centre. UNVERIFIED: between 7.35 and 7.8 y.
+        public const float TornadoReach = 7.6f;
+        // Drainage hits everyone within this of the player its tornado tethered, centre to centre: the sheet's 6 and a
+        // player's hitbox.
+        public const float DrainageReach = 6.5f;
         // UNVERIFIED: not on the sheet, and the sources disagree; a quarter circle here.
         public const float ApocalypticRayHalfAngle = MathF.PI / 4f;
     }
 
     public static class P2Duration
     {
+        // The fight's clock, from J Kick, as the Chakrams part starts: 2 s before J Kick.
+        public const float ChakramsPartStartsAt = -2f;
         // The fight's clock, from J Kick, as the Super Jump part starts: 2 s before Photon 2's bar. UNVERIFIED, as every
         // time of the part's timeline: set 5.3 s after Gavel goes out, at K 131.2.
         public const float SuperJumpPartStartsAt = 136.5f;
         // After each release a boss keeps its spot and facing this long: each action's Cast.AnimationLock. Brute
-        // Justice's is his other bars', UNVERIFIED for Double Rocket Punch.
+        // Justice's is his other bars', UNVERIFIED for Double Rocket Punch. Optical Sight's holds Cruise Chaser on into
+        // Photon's bar, and J Kick's holds Brute Justice until both take their targets.
         public const float CruiseChaserHolds = 3.1f;
         public const float BruteJusticeHolds = 2.1f;
+        public const float CruiseChaserHoldsThroughOpticalSight = 4.2f;
+        public const float JKickHolds = 3.1f;
+        public const float CruiseChaserShowsBeforeJKick = 0.05f;
+        // The Final Decree Nisi land this long after Judgment Nisi goes out, and each one, a copy included, runs this
+        // long from its own gain.
+        public const float NisiLandAfterItsBar = 0.8f;
+        public const float Nisi = 36f;
+        // Compressed Water and Lightning land this long after Link-up goes out, each to run out a moment before its
+        // element goes off; as one goes off its carrier takes its Resistance Down, and the debuff moves on to its
+        // next carrier.
+        public const float CompressedLandAfterLinkUp = 0.8f;
+        public const float FirstCompressed = 29f;
+        public const float CompressedAfterItMoves = 29f;
+        public const float ResistanceDownAfterItGoesOff = 0.625f;
+        public const float ResistanceDown = 31f;
+        public const float CompressedMovesAfterItGoesOff = 0.67f;
+        // A dead carrier's Punishing goes out this long after its death.
+        public const float PunishingAfterItsCarrierDies = 0.09f;
+        // A tornado rises this long after the Crashing Wave that raises it, where the wave's old carrier stood
+        // TornadoTakesItsSpotAfterTheWater after it (UNVERIFIED: between 0.3 and 1.0 s). It first checks for a player
+        // to tether TornadoFirstChecksAfterTheWave after the wave, then every TornadoChecksEvery (UNVERIFIED after the
+        // second), and its Drainage goes out DrainageAfterItsTether after each tether (UNVERIFIED: between 0.09 and
+        // 0.67 s).
+        public const float TornadoTakesItsSpotAfterTheWater = 0.5f;
+        public const float TornadoRisesAfterTheWater = 1f;
+        public const float TornadoFirstChecksAfterTheWave = 4.69f;
+        public const float TornadoChecksEvery = 0.76f;
+        public const float DrainageAfterItsTether = 0.3f;
+        // The chakrams pop in this long after they spawn, and fade this long after their hit goes out.
+        public const float ChakramPopsInAfterItSpawns = 1f;
+        public const float ChakramsLeaveAfterTheirHit = 1f;
+        // UNVERIFIED: how long after each is decided, as its bar ends, its damage shows. Nobody was seen hit by a Hawk
+        // Blaster or by Spin Crusher, so theirs are placeholders.
+        public const float ChakramDamageDelay = 1.15f;
+        public const float HawkBlasterDamageDelay = 1f;
+        public const float CruiseChaserDamageDelay = 1f;
+        // A Hawk Blaster's helper is busy this long after it goes out.
+        public const float HawkBlasterAnimationLock = 0.6f;
         // A boss takes whoever Provoked it for its target this long after the press. UNVERIFIED: between 0.08 and 0.87 s.
         public const float ProvokeTakesHold = 0.38f;
         // Photon's hits go out this long after its release.
@@ -138,6 +198,17 @@ public static class TeaP2Constants
         public const float BossWalkSpeed = 9f;
         public const float BossStopsPastTheHitboxes = 2f;
         public const float BossSetsOffPastTheHitboxes = 3f;
+        // Crashing Wave needs this many or more in it, and Crashing Thunder exactly this many. UNVERIFIED: that two in a
+        // wave die (two at full health lived one), and that three in a thunder die (never seen crowded).
+        public const int CrashingWaveNeeds = 3;
+        public const int CrashingThunderTakes = 2;
+        // Eye of the Chakram's throw, the Knockback sheet's row.
+        public const float ChakramKnockback = 30f;
+        public const float ChakramKnockbackSpeed = 30f;
+        // UNVERIFIED: how far Spin Crusher throws a tank, which nobody was seen hit by: short, so that a tank baiting it
+        // from within the arena lands inside the rim.
+        public const float SpinCrusherKnockback = 3.5f;
+        public const float SpinCrusherKnockbackSpeed = 30f;
         // Double Rocket Punch is shared: with fewer in it, whoever took it dies. UNVERIFIED: that two always live.
         public const int DoubleRocketPunchNeeds = 2;
         // UNVERIFIED: one cooldown, in the engine's own terms.
