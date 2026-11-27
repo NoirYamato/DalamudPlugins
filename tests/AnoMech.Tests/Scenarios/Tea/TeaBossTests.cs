@@ -408,6 +408,163 @@ public class TeaBossTests
             Is.EqualTo(new[] { true, false, false }), "drawn only once shown");
     }
 
+    // -- Provoke --
+    // The main tank holds it from 0.5, 4 y east, and the off tank stands 4 y west, both in its reach. A Provoke is the
+    // record the run's listener reports, handed to it as its owner hands one.
+
+    // The off tank's, heard at 1.0 `heardLate` after its press.
+    [Test]
+    public void AProvokeGivesItToWhoeverPressedItTakesHoldAfterThePressAndNotSooner([Values(0.38f, 0.67f)] float takesHold, [Values(0f, 0.2f)] float heardLate)
+    {
+        Dictionary<string, PartyRole> seats = [];
+        var targets = new List<PartyRole?>();
+        var takesHoldAt = 1f - heardLate + takesHold;
+        var run = OneBoss(Slow, (world, boss) =>
+        {
+            world.Events.Add(0.4f, () => seats = TimelineRun.Seats(world));
+            world.Events.Add(0.5f, () => TheTanksBeside(world, boss));
+            world.Events.Add(1f, () => boss.Hear(Provoke(world, boss, OffTank, pressedAt: 1f - heardLate), takesHold, () => true));
+            foreach (var at in new[] { takesHoldAt - 0.05f, takesHoldAt + 0.05f })
+                world.Events.Add(at, () => targets.Add(Seat(boss.Target)));
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(targets, Is.EqualTo(new PartyRole?[] { MainTank, OffTank }), "counted from the press");
+        var shown = Shown(run, seats);
+        Assert.That(shown.Select(s => s.Target), Is.EqualTo(new[] { MainTank, OffTank }));
+        Assert.That(shown[1].At, Is.EqualTo(takesHoldAt).Within(TimelineRun.FrameLate), "shown its new target as it takes hold");
+    }
+
+    // A second boss 5 y south, also on the main tank; the off tank's Provoke at 1.0 is aimed at it, and both hear it.
+    [Test]
+    public void AProvokeGoesToTheBossItWasAimedAtAndToNoOther()
+    {
+        var targets = new List<(PartyRole? It, PartyRole? TheOther)>();
+        var run = OneBoss(Slow, (world, boss) =>
+        {
+            var other = new TeaBoss(world, Slow);
+            other.Spawn(TheHand(new Placement(new Vector3(0f, 0f, 5f), 0f)));
+            world.Events.Add(0.5f, () =>
+            {
+                TheTanksBeside(world, boss);
+                other.SetTarget(world.Party.Get(MainTank)!);
+            });
+            world.Events.Add(1f, () =>
+            {
+                var provoke = Provoke(world, other, OffTank);
+                boss.Hear(provoke, 0.5f, () => true);
+                other.Hear(provoke, 0.5f, () => true);
+            });
+            world.Events.Add(2f, () => targets.Add((Seat(boss.Target), Seat(other.Target))));
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(targets, Is.EqualTo(new[] { ((PartyRole?)MainTank, (PartyRole?)OffTank) }));
+    }
+
+    // Its target 4 y east, in reach, and the off tank 14 y south. It starts a 4 s bar at 1.0, and the off tank's Provoke
+    // at 1.5 takes hold at 2.0, inside it.
+    [Test]
+    public void AProvokeThatTakesHoldInsideACastChangesItsTargetAtOnceAndMovesItOnlyAfter()
+    {
+        var seen = new List<(PartyRole? Target, Vector3 Position, float Rotation)>();
+        var (off, rests) = (float.NaN, float.NaN);
+        var run = OneBoss(Slow, (world, boss) =>
+        {
+            world.Events.Add(0.5f, () =>
+            {
+                TimelineRun.Place(world, MainTank, 4f, 0f);
+                TimelineRun.Place(world, OffTank, 0f, 14f);
+                boss.SetTarget(world.Party.Get(MainTank)!);
+            });
+            world.Events.Add(1f, () => boss.Enemy!.Cast(P1ActionId.Cascade));
+            world.Events.Add(1.5f, () => boss.Hear(Provoke(world, boss, OffTank), 0.5f, () => true));
+            foreach (var at in new[] { 1.9f, 2.1f, 4.5f })
+                world.Events.Add(at, () => seen.Add((Seat(boss.Target), boss.Position(), boss.Enemy!.Rotation)));
+            world.Events.Add(12f, () => (off, rests) = (OffItsTarget(boss), TeaParty.Apart(boss.Position(), world.Party.Get(OffTank)!.Position)));
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(seen.Select(s => s.Target), Is.EqualTo(new PartyRole?[] { MainTank, OffTank, OffTank }), "its target changes as the Provoke takes hold");
+            Assert.That(seen.Select(s => s.Position), Is.All.EqualTo(Vector3.Zero), "it stands through the bar");
+            Assert.That(seen.Select(s => Turn(s.Rotation, East)), Is.All.Zero.Within(0.02f), "still facing where its old target stood");
+            Assert.That(off, Is.Zero.Within(0.02f), "after the bar it turns to its new target");
+            Assert.That(rests, RestsWithinItsStop(Slow), "and walks after it");
+        });
+    }
+
+    // The off tank presses at 1.0; the fight stops playing at `stopsAt`, before the press or between it and its taking
+    // hold at 1.5.
+    [TestCase(0.9f)]
+    [TestCase(1.2f)]
+    public void NoProvokeTakesHoldOnceTheFightNoLongerPlays(float stopsAt)
+    {
+        var played = true;
+        var targets = new List<PartyRole?>();
+        var run = OneBoss(Slow, (world, boss) =>
+        {
+            world.Events.Add(0.5f, () => TheTanksBeside(world, boss));
+            world.Events.Add(stopsAt, () => played = false);
+            world.Events.Add(1f, () => boss.Hear(Provoke(world, boss, OffTank), 0.5f, () => played));
+            world.Events.Add(2f, () => targets.Add(Seat(boss.Target)));
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(targets, Is.EqualTo(new PartyRole?[] { MainTank }));
+    }
+
+    // Spawned untargetable: the off tank's Provoke at 1.0 is none; it turns targetable at 2.0, and the off tank's
+    // Provoke at 2.5 takes hold.
+    [Test]
+    public void ABossThatCannotBeTargetedHearsNoProvoke()
+    {
+        var targets = new List<PartyRole?>();
+        var run = OneBoss(Slow, (world, boss) =>
+        {
+            boss.Spawn(TheHand(new Placement(Vector3.Zero, 0f), targetable: false));
+            world.Events.Add(0.5f, () => TheTanksBeside(world, boss));
+            world.Events.Add(1f, () => boss.Hear(Provoke(world, boss, OffTank), 0.5f, () => true));
+            world.Events.Add(2f, boss.TurnTargetable);
+            world.Events.Add(2.5f, () => boss.Hear(Provoke(world, boss, OffTank), 0.5f, () => true));
+            foreach (var at in new[] { 1.9f, 3.1f })
+                world.Events.Add(at, () => targets.Add(Seat(boss.Target)));
+        }, spawned: false);
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(targets, Is.EqualTo(new PartyRole?[] { MainTank, OffTank }));
+    }
+
+    // The off tank presses at 1.0 and dies at 1.2, before its Provoke would take hold at 1.5.
+    [Test]
+    public void AProvokeWhosePresserHasDiedTakesNoHold()
+    {
+        var targets = new List<PartyRole?>();
+        var run = OneBoss(Slow, (world, boss) =>
+        {
+            world.Events.Add(0.5f, () => TheTanksBeside(world, boss));
+            world.Events.Add(1f, () => boss.Hear(Provoke(world, boss, OffTank), 0.5f, () => true));
+            world.Events.Add(1.2f, () => world.Party.Get(OffTank)!.Die(P1ActionId.Splash));
+            world.Events.Add(2f, () => targets.Add(Seat(boss.Target)));
+        });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.That(run.Deaths.Select(death => death.Role), Is.EqualTo(new[] { OffTank }), run.ToString);
+        Assert.That(targets, Is.EqualTo(new PartyRole?[] { MainTank }));
+    }
+
+    private static void TheTanksBeside(SimWorld world, TeaBoss boss)
+    {
+        TimelineRun.Place(world, MainTank, 4f, 0f);
+        TimelineRun.Place(world, OffTank, -4f, 0f);
+        boss.SetTarget(world.Party.Get(MainTank)!);
+    }
+
+    // `by`'s Provoke aimed at `boss`, pressed at `pressedAt`, now unless given.
+    private static TeaProvoke Provoke(SimWorld world, TeaBoss boss, PartyRole by, float? pressedAt = null)
+        => new(world.Party.Get(by)!, (ulong)boss.Enemy!.GameObjectId, pressedAt ?? world.Events.Elapsed, ByHuman: true);
+
     // It stops on the first frame its target is within its stop and 0.05 y more, so a slow walk can end up to that much
     // short of its stop.
     private static NUnit.Framework.Constraints.IResolveConstraint RestsWithinItsStop(TeaBossWalk walk)

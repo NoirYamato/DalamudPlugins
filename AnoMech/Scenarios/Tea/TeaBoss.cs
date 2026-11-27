@@ -1,3 +1,4 @@
+using System;
 using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.SimObjects;
@@ -84,6 +85,17 @@ public sealed class TeaBoss(SimWorld world, TeaBossWalk walk)
         Target = target;
         if (KeepsItsFacing) return;
         TurnToItsTarget();
+    }
+
+    // A Provoke aimed at it gives it to whoever pressed it, `takesHold` after the press, while `stillPlayed` holds. One
+    // that can't be targeted hears none: the client lets nobody aim at it.
+    public void Hear(TeaProvoke provoke, float takesHold, Func<bool> stillPlayed)
+    {
+        if (!stillPlayed() || Enemy is not { Targetable: true } enemy || !enemy.IsAlive() || (ulong)enemy.GameObjectId != provoke.TargetId) return;
+        world.Events.Add(MathF.Max(0f, provoke.At + takesHold - world.Events.Elapsed), () =>
+        {
+            if (stillPlayed() && provoke.By.IsAlive()) SetTarget(provoke.By);
+        });
     }
 
     // It keeps the facing and the spot it has, whatever its target does, until TurnBackToItsTarget.

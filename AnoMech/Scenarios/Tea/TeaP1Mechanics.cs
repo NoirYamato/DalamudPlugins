@@ -264,15 +264,7 @@ public sealed class TeaP1LivingLiquid
     // A Provoke on either boss gives it to whoever pressed it, P1Duration.ProvokeTakesHold after the press.
     private void Hear(TeaProvoke provoke)
     {
-        if (!Played) return;
-        foreach (var boss in Enum.GetValues<TeaP1Boss>())
-        {
-            if (Boss(boss).Enemy is not { } enemy || !enemy.IsAlive() || (ulong)enemy.GameObjectId != provoke.TargetId) continue;
-            world.Events.Add(MathF.Max(0f, provoke.At + P1Duration.ProvokeTakesHold - world.Events.Elapsed), () =>
-            {
-                if (Played && provoke.By.IsAlive()) SetTarget(boss, provoke.By);
-            });
-        }
+        foreach (var boss in Enum.GetValues<TeaP1Boss>()) Boss(boss).Hear(provoke, P1Duration.ProvokeTakesHold, () => Played);
     }
 
 
