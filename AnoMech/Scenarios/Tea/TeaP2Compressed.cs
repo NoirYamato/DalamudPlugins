@@ -19,11 +19,13 @@ public enum TeaP2Element { Water, Lightning }
 // that runs out is gone before anything can see it go: each debuff runs out a moment before its element goes off.
 //
 // As they go off each stack takes in everyone within the sheet's 8 y of its carrier, and the piece decides it: a
-// member that carries that element's Resistance Down dies, and so does everyone in a wave of fewer than
-// P2Rules.CrashingWaveNeeds or a thunder of more than P2Rules.CrashingThunderTakes, short of a tank's invulnerability.
-// The water moves to the first seat of the run's order it took in, other than its carrier, the lightning to another
-// player it took in, nearest its carrier first, or back to its carrier alone in it; one nobody alive in it can take
-// kills everyone. A carrier that dies before passing its element on sets off a Punishing, which kills everyone.
+// member that carries that element's Resistance Down dies (UNVERIFIED: never seen), and so does everyone in a wave of
+// fewer than P2Rules.CrashingWaveNeeds or a thunder of more than P2Rules.CrashingThunderTakes, short of a tank's
+// invulnerability (UNVERIFIED: nobody under one was seen in a stack). The water moves to the first seat of the run's
+// order it took in, other than its carrier, the lightning to another player it took in, nearest its carrier first
+// (UNVERIFIED: it was only seen to take two), or back to its carrier alone in it; one nobody alive in it can take kills
+// everyone. Both landing on one seat kill everyone as they land (UNVERIFIED: one source, never seen). A carrier that
+// dies before passing its element on sets off a Punishing, which kills everyone.
 public sealed class TeaP2Compressed
 {
     internal const string WaterSharedByTooFew =
@@ -103,13 +105,18 @@ public sealed class TeaP2Compressed
         resistanceDownUntil.Clear();
     }
 
-    // Both elements go off, the water first. Returns the carrier the water went off on, if it did.
+    // Both elements go off, the water first. Returns the carrier the water went off on, if it did. One seat due both
+    // dies with everyone once both have landed on it, after their own landings, which are scheduled first.
     internal SimCharacter? GoOff(IReadOnlyList<PartyRole> waterMovesTo)
     {
         var water = TheWaterGoesOff(waterMovesTo);
         TheLightningGoesOff();
         if (Next(TeaP2Element.Water) is { } next && ReferenceEquals(next, Next(TeaP2Element.Lightning)))
-            world.Party.WipeAllPlayers(P2ActionId.CrashingThunder, TookBothCompressed);
+            world.Events.Add(P2Duration.CompressedMovesAfterItGoesOff, () =>
+            {
+                if (played() && ReferenceEquals(Carrier(TeaP2Element.Water), next) && ReferenceEquals(Carrier(TeaP2Element.Lightning), next))
+                    world.Party.WipeAllPlayers(P2ActionId.CrashingThunder, TookBothCompressed);
+            });
         return water;
     }
 

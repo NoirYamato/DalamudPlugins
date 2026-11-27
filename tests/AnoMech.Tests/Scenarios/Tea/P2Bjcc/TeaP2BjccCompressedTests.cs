@@ -228,22 +228,30 @@ public class TeaP2BjccCompressedTests
         });
     }
 
-    // The main tank steps 10 y from R1 at 52.0: R1 is alone in its lightning.
+    // The main tank steps 10 y from R1 at 52.0: R1 is alone in its lightning. Nothing is said of it.
     [Test]
     public void ALightningCarrierAloneTakesItBackAndNobodyDiesHere()
     {
         var watch = new Scenario.Watch();
         PartyRole? carrier = null;
+        var saidBefore = 0;
+        IReadOnlyList<string> said = [];
         var run = TheStage.Run(MainTank, stopAt: 55f, probe: p =>
         {
             watch.See(p);
-            if (p.Crossed(52f)) Scenario.Put(p, MainTank, 0f, -8f);
+            if (p.Crossed(52f))
+            {
+                Scenario.Put(p, MainTank, 0f, -8f);
+                saidBefore = p.Chat.Count;
+            }
             if (p.Crossed(53.95f)) carrier = Scenario.Seat(Stage.Fight(p).Compressed.Carrier(TeaP2Element.Lightning));
+            if (p.Crossed(54.9f)) said = p.Chat.Skip(saidBefore).ToList();
         });
 
         Assert.That(run.Passed, run.ToString);
         Assert.Multiple(() =>
         {
+            Assert.That(said, Is.Empty, "what was said from the mistake on");
             Assert.That(carrier, Is.EqualTo(PhysRangedDps));
             Assert.That(watch.Gained(PhysRangedDps, P2StatusId.LightningResistanceDown), Is.EqualTo(new[] { (53.825f, 31f) }).Using<(float, float)>(Near));
             Assert.That(watch.Gained(PhysRangedDps, P2StatusId.CompressedLightning), Is.EqualTo(new[] { (24.1f, 29f), (53.87f, 29f) }).Using<(float, float)>(Near));
@@ -276,7 +284,8 @@ public class TeaP2BjccCompressedTests
     // Everyone stands in a row 15 y north but whom the test puts; each element lands at 0.5 for 1.5 s and goes off at 2.0.
 
     // H2 carries Water Resistance Down from an earlier water, and stands in the next one with H1 and M1; R1 stands in the
-    // lightning with the main tank, carrying Lightning Resistance Down.
+    // lightning with the main tank, carrying Lightning Resistance Down. H1 and M1 walk out of the tornado that rises on H1
+    // at 3.0 before its first check, which comes before the run freezes for the deaths.
     [Test]
     public void ACarrierOfTheResistanceDownInTheNextStackOfItsElementDies()
     {
@@ -291,6 +300,7 @@ public class TeaP2BjccCompressedTests
                 fight.Compressed.GiveResistanceDown(world.Party.Get(MainTank)!, TeaP2Element.Lightning, 10f);
             });
             fight.WaterAndLightningGoOff(2f, [MeleeDpsA, ShieldHealer]);
+            world.Events.Add(4f, () => Put(world, (RegenHealer, -12f, 10f), (MeleeDpsA, 12f, 10f)));
         });
 
         Assert.That(run.Failure, Is.Null, run.ToString);
@@ -324,10 +334,13 @@ public class TeaP2BjccCompressedTests
         });
     }
 
-    // M1 stands 4.25 y from both carriers, which stand 8.5 y apart, and H1 3 y from the water's: M1 is due both.
+    // M1 stands 4.25 y from both carriers, which stand 8.5 y apart, and H1 3 y from the water's: M1 is due both. Nobody
+    // dies as they go off at 2.0; both land on M1 at 2.67, and everyone dies then.
     [Test]
-    public void OneSeatDueBothKillsEveryone()
+    public void OneSeatBothLandOnKillsEveryoneAsTheyLand()
     {
+        (int Living, PartyRole? Water, PartyRole? Lightning) dueAt2p6 = default;
+        (PartyRole? Water, PartyRole? Lightning) carriersAt2p7 = default;
         var run = Piece((world, fight) =>
         {
             world.Events.Add(0.5f, () =>
@@ -337,11 +350,20 @@ public class TeaP2BjccCompressedTests
                 fight.Compressed.Land(TeaP2Element.Lightning, world.Party.Get(PhysRangedDps)!, 1.5f);
             });
             fight.WaterAndLightningGoOff(2f, [MeleeDpsA, RegenHealer]);
+            world.Events.Add(2.6f, () => dueAt2p6 = (world.Party.ActiveMembers().Count(), Scenario.Seat(fight.Compressed.Next(TeaP2Element.Water)),
+                Scenario.Seat(fight.Compressed.Next(TeaP2Element.Lightning))));
+            world.Events.Add(2.7f, () => carriersAt2p7 = (Scenario.Seat(fight.Compressed.Carrier(TeaP2Element.Water)), Scenario.Seat(fight.Compressed.Carrier(TeaP2Element.Lightning))));
         });
 
         Assert.That(run.Failure, Is.Null, run.ToString);
-        Assert.That(run.Deaths.Select(death => death.Role), Is.EquivalentTo(PerRole.All), run.ToString);
-        Assert.That(run.Deaths.Select(death => death.Cause), Is.All.Contain(TeaP2Compressed.TookBothCompressed));
+        Assert.Multiple(() =>
+        {
+            Assert.That(dueAt2p6, Is.EqualTo((8, (PartyRole?)MeleeDpsA, (PartyRole?)MeleeDpsA)), "everyone alive at 2.6, M1 due both");
+            Assert.That(carriersAt2p7, Is.EqualTo(((PartyRole?)MeleeDpsA, (PartyRole?)MeleeDpsA)), "both landed on M1");
+            Assert.That(run.Deaths.Select(death => death.Role), Is.EquivalentTo(PerRole.All), run.ToString);
+            Assert.That(run.Deaths.Select(death => death.Time), Is.All.EqualTo(2.67f).Within(0.05f), "as both land");
+            Assert.That(run.Deaths.Select(death => death.Cause), Is.All.Contain(TeaP2Compressed.TookBothCompressed));
+        });
     }
 
     // H2 carries the water with only the main tank, under Holmgang, in it: H2 dies and the main tank takes the water.

@@ -42,7 +42,8 @@ public static class TeaP2Actions
 
     // Each chakram casts it on itself, so it runs along the chakram's facing, 3 y either side of its centre line and the
     // sheet's 70 y past the chakram's own hitbox: across the arena from the ring. A hit kills, short of a tank's
-    // invulnerability, and throws a human it leaves alive straight away from the chakram, short of its anti-knockback.
+    // invulnerability (UNVERIFIED: nobody under one was seen in a lane), and throws a human it leaves alive straight away
+    // from the chakram, short of its anti-knockback.
     public static EnemyAction EyeOfTheChakram(TeaPresses presses) => new(P2ActionId.EyeOfTheChakram)
     {
         Effects =

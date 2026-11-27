@@ -31,7 +31,8 @@ public sealed class TeaP2BjccState
     public IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)> FirstNisi { get; }
 
     // Who takes the first Compressed Water and Lightning: the first seat of each that lives as they land. The
-    // lightning's ends with the main tank, then the off tank, which take it only with no damage dealer alive.
+    // lightning's ends with the main tank, then the off tank, which take it only with no damage dealer alive
+    // (UNVERIFIED as a rule: the main tank was seen to take it once so, the off tank never).
     public IReadOnlyList<PartyRole> FirstWater { get; }
     public IReadOnlyList<PartyRole> FirstLightning { get; }
 
