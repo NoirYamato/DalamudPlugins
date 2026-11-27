@@ -78,8 +78,13 @@ change:
   `TeaConstants.Weather.FairSkiesP2` and `TeaConstants.Bgm.P2`: `TeaP2Constants.cs`, `TeaP2Actions.cs`,
   `TeaP2Mechanics.cs` (Brute Justice, Cruise Chaser and the attacks they play), `TeaP2Nisi.cs`, `TeaP2Compressed.cs` and
   `TeaP2Tornado.cs` (the Final Decree Nisi, the compressed debuffs and the phase's tornadoes) and one scenario,
-  `P2Bjcc/`, with an `[LPDU] Light PF` strat, of whose four parts Super Jump is built and the Chakrams part's rules so
-  far; in upstream's `ScenarioCatalog.cs`, a `using` and one entry;
+  `P2Bjcc/`, with an `[LPDU] Light PF` strat, of whose four parts the Chakrams part and Super Jump are built; in
+  upstream's `ScenarioCatalog.cs`, a `using` and one entry;
+- the bots' contact planner (below, in TEA P2), `Core/Game/Ai/ContactTraffic.cs` with `.Human.cs` and `.Path.cs`: it
+  walks the bots between their spots so that no two that a touch would hand something on between come near each other,
+  beside a human it guesses. It is in Core because more than one scenario needs one, and is written generic: its user
+  hands it the rule of who must not meet whom, the clearances, the hazards and each order's lane. TEA P2's strat is its
+  first user; TOP P3 Hello World's own planner, of the same shape, is to move onto it in a job of its own;
 - TEA P3 Wormhole (below): the EU `[LPDU] Light PF` strat (`TeaP3WormholeLpduAi`), listed first in upstream's
   `AiStrats` so EU and it are the default pick; upstream's NAUR strat is index 1 and gains `Group => "NA"`, and
   upstream's `TeaP3WormholeScenarioTests` pass `NaStrat = 1`;
@@ -1580,8 +1585,8 @@ in the scenario, whose lines take no `start` since nothing comes before it, `Tea
 `Scenarios/Tea/P2Bjcc/`, "Brute Justice and Cruise Chaser", listed after Limit Cut and before Wormhole, in `TeaZone`'s
 `P2` phase: the phase's fight from J Kick to both bosses' fall, in four parts on the fight's clock K, which runs from J
 Kick (`TeaP2BjccParts`: Chakrams, Missile Command, Verdict and Super Jump, kept as 10, 20, 30 and 40 so that a part can
-come before or between). Super Jump is built; the Chakrams part's rules, rolls and settings are, its strat comes next
-and with it the part is offered; then Missile Command and Verdict, and P2 is released once all four are. Ids and
+come before or between). The Chakrams part and Super Jump are built and offered; Missile Command and Verdict come next,
+and P2 is released once all four are. Ids and
 tunables are in `TeaP2Constants.cs`, the attacks in `TeaP2Actions.cs`, and `TeaP2BruteJusticeAndCruiseChaser`
 (`TeaP2Mechanics.cs`) plays both bosses and every attack, as `TeaP1LivingLiquid` does in P1, with the Nisi, the
 compressed debuffs and the tornadoes as pieces of their own. What the Action sheet doesn't give and the fight hasn't been seen to settle is UNVERIFIED there, with the bounds
@@ -1625,17 +1630,19 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
   exactly 1 HP in the fight), both bosses fall on the timeline at K 164.8, and neither enrage nor either boss's
   auto-attacks are played. Positions are played for real and the human's own presses are heard. A mistake kills on the
   spot by the fight's own rule, with the reason, never a strat spot.
-- The parts. `TeaP2BjccParts.Built` is what Start from offers, in the fight's order (Super Jump alone), a part once
-  its strat clears the catalog's sunny day. A run starts at Start from's part when that is built, else at
-  `DefaultFirst`, the first built, and plays on through every part built after it until one is not, so it never
-  waits out a part with no timeline. A headless run's pin (the internal `Parts`) is taken as it is, built or not, and
+- The parts. `TeaP2BjccParts.Built` is what Start from offers, in the fight's order (the Chakrams part and Super
+  Jump), a part once its strat clears the catalog's sunny day. A run starts at Start from's part when that is built,
+  else at `DefaultFirst`, the first built, and plays on through every part built after it until one is not, so it never
+  waits out a part with no timeline: while Missile Command isn't built, the default run is the Chakrams part alone,
+  which the catalog's sunny day plays, and `TeaP2BjccHandoverTests` plays a start at Super Jump with bots alone. A headless run's pin (the internal `Parts`) is taken as it is, built or not, and
   `Plays` is a plain range test, so a part's rules can be tested before its strat offers it. `FightClock` answers the
   parts with a timeline (Chakrams: K -2.0, 2 s before J Kick; Super Jump: K 136.5, 2 s before Photon 2's bar,
   UNVERIFIED: 5.3 s after Gavel goes out at K 131.2). Start from's first row is stored as no pick, so that no pick still
   plays the whole fight once an earlier part is built.
 - A later start's state, both bosses' spots and the party's among it, is put in place by the strat's own `Run`
   through the piece's public methods (`Stand`); the scenario and the State never read the strat. The scenario reads
-  its plan (`TeaP2BjccPlan`) for each part's chat lines alone, announced as that part begins. It keeps one strat
+  its plan (`TeaP2BjccPlan`) for chat lines alone: each part's, announced as that part begins, and the player's spot at
+  the edge, as the chakrams appear. It keeps one strat
   instance, which plays every run, and ticks it with itself.
 - The piece's bosses are two `TeaBoss`es on `P2Rules`' walk, the fight's 9 y/s and its stop 2 y past the two hitboxes,
   with a set-off 3 y past them, UNVERIFIED past the 2.48 y a boss free to walk lets a still target stand: Brute Justice
@@ -1708,8 +1715,8 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
   (`TeaP2BjccSecondRunTests`). The Super Jump part keeps two of the zone's helpers busy at most, for Photon's hits, and
   the Chakrams part eight, for the Hawk Blasters; a run fails on a cast the pool drops (`TeaP2BjccHelperBudgetTests`).
 - The Chakrams part, on its own clock (t = K + 2), from J Kick to the first water: its rules, its rolls and its settings
-  are built and tested on the stage, whose header has its timeline, and tests pin the part; it is offered in Start from
-  once its strat clears it. Each time below is the fight's but where it is marked:
+  are tested on the stage, whose header has its timeline, and its strat's spots and margins on every roll. Each time
+  below is the fight's but where it is marked:
   - 0.0 both bosses stand unseen, untargetable and off the enemy list on their J Kick spots; 1.95 Cruise Chaser warps
     in; 2.0 Brute Justice's own J Kick, a raidwide that hurts nobody, shows him and sets the arena's slot 7, and holds
     him to 5.1; 5.0 both turn targetable, join the enemy list and take their tanks;
@@ -1717,7 +1724,8 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
     Final Decree Nisi landing on the rolled group at 18.0 for 36 s; 20.3 Link-up (held to 25.4): at 24.1 Compressed
     Water on a healer and Compressed Lightning on a damage dealer, 29 s each with their head markers, and the two Steam
     Chakrams spawning 21.5 y out on the rolled axis, untargetable, each facing the first living seat of its order, which
-    lays its lane there and then; 25.1 they pop in and join the enemy list, which shows their bars;
+    lays its lane there and then, and the player is told its spot at the edge for the axis
+    (`TeaP2BjccPlan.WallSpotLine`); 25.1 they pop in and join the enemy list, which shows their bars;
   - 26.2 Eye of the Chakram, decided at 31.9: 3 y either side of each lane's centre line, 73 y long (the sheet's 70 and
     the chakram's 3 y hitbox), kills but a tank under its invulnerability, which, a human short of its anti-knockback,
     it throws 30 y away from the chakram; the chakrams fade a second after their hit;
@@ -1784,7 +1792,64 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
   31 s with their 0.625 s and 0.67 s, the chakrams' ring, aim and lanes, the stacks' 8 y, the tornado's rise, its first
   check and Drainage's 6.5 y, and the Punishing's 0.09 s; the rest of its values carry their UNVERIFIED marks there.
 - The strat (`TeaP2BjccLpduAi`, `partial`, each part's moves in a file of its own as they come) has no `arrivalTime`
-  anywhere, so it defers no move:
+  anywhere, so AiManager defers no move; the planner defers its own, which a seat's next order cancels.
+- The Chakrams part's moves (`TeaP2BjccLpduAi.Chakrams.cs`), on t, LPDU's split strat board's spots:
+  - 0.0 everyone teleported into the middle as Limit Cut leaves them; 0.5 the main tank to (7.9, 0) and the off tank to
+    (-7.5, 0), across the middle from their bosses, which walk onto the centre once they take them (5.0); 6.0 everyone to
+    the clock, 3.9 y out (MT 0, M1 45, H2 90, R2 135, OT 180, R1 225, H1 270, M2 315; `TeaP2BjccPlan.ClockBearing`):
+    plain AiManager moves, before the Nisi land, jitter 0.15.
+  - From the Nisi's landing every move goes through the planner (below), a single seat's too, and the watch looks at the
+    human every 0.1 s from 18.0. 26.2, as the chakrams' bars show: each seat to the edge, 17.5 y out on its bearing for
+    the axis (`TeaP2BjccPlan.WallBearing`: 50 degrees or more off the axis and 12 or more from its neighbours in clock
+    order, the melee either side of the main tank; north and south: MT 50, M1 62, M2 74, H2 90, R2 130, OT 230, R1 243,
+    H1 270), jitter 0.3, the north-south M2 by way of (1, 1), never cutting it. A spot within 4.5 y of a lane's centre
+    line moves round the wall 12 degrees at a time until clear, a neighbour it would crowd on with it: only a player far
+    off its clock spot as the chakrams spawn lays a lane there.
+  - 31.6, once Optical Sight has read the blasters' spots: back to the clock, jitter 0.15, but the north-south M2, which
+    waits at the edge until the main tank and M1 stand within a yalm of their clock spots, at the latest 34.4, and then
+    sprints round the north by way of (-3.5, -7.5).
+  - From 39.0, every 0.25 s to 48.0: each bot damage dealer walks onto the support counter-clockwise of it (M1 the main
+    tank, M2 H1, R1 the off tank, R2 H2; `TeaP2BjccPlan.PassPartner`), the planner's follow order, until a support
+    carries its colour; one whose partner can't give or take a colour goes, of the supports no other bot goes to, to the
+    one that would otherwise go without. Supports stand. A pair goes to its spots once it carries one colour, the off tank
+    alone by 43.5 and every pair by 48.0, in one batch per look: the main tank to (0, -15.9), jitter 0.15; the off tank
+    5.5 y due south of Cruise Chaser, 0.15; the water's healer on D (-13.8, 0), the other healer 4.3 y north of it, R1
+    4.3 y south and R2 4.3 y south-east of it, those not carrying the lightning, 0.3; each melee 5.3 y from where Brute
+    Justice will rest once the main tank stands at the north wall (where he stands if within his set-off of it, else his
+    stop short of it), at his 135 and 225, or at his 150 and 90 where M2's spot would lie within 3.5 y of the main tank's
+    walk north, 0.3; the lightning's carrier on the 18 y circle 5 y from the main tank's spot (a human main tank's: where
+    it stands), on the side whose nearest other seat is farther, within a yalm its own start's side (east for M1 and
+    R2), 0.15, a ranged one by way of Brute Justice's rest + (9, 3.7) on that side, or (-9, 3.7). From 42.0 to 53.0, every
+    0.25 s, a bot carrier moves when the main tank stands a yalm from where its spot was taken or the side has changed,
+    the side kept within a yalm of a tie.
+  - 45.7, as Spin Crusher's bar shows: the off tank to 4 y from Cruise Chaser, 80 degrees counter-clockwise of his
+    facing (his east side, the bar's cone pointing south).
+  - 53.3: the water's members but its carrier 9 y from where it went off, each along its stack spot's bearing from D (the
+    other healer 0, R1 180, R2 130), 0.3; 54.25, once the tornado has risen under it, its carrier along 80, sprinting,
+    and a water bot still within 8.5 y of the tornado's centre on along its own bearing from it to 9 y.
+  - With bots alone the planner defers no departure by more than a fifth of a second, no look of the lightning's moves
+    anyone and nobody steps aside.
+- The planner, `ContactTraffic` (`Core/Game/Ai/`), is handed `ContactRules`: whom a touch would hand something on
+  between (two of different Nisi colours, and everyone from the exits at 53.3), the clearances, 2 y between bots and 3 y
+  from a guess of the human, the touch, 1 y, the arena, and the hazards, read as each walk is planned (each lane 3.5 y
+  either side of its centre line and each blast 10.5 y round, from 0.5 s before it is decided until then, Spin Crusher's
+  cone likewise, and each tornado from its rise at the bots' 7.8 y and 0.35 more, as the navigator steers). A look's
+  orders go as one batch, planned farthest first, each against the routes planned before it and the human's likely
+  walks, sampled every 0.05 s to the last arrival among them: the straight walk when it keeps the clearance from
+  everyone it must not meet and stays out of every live hazard, else the earliest clear wait (up to 4 s), lane or corner
+  (rings of 3 to 16.5 y, every 15 degrees), walking or sprinting, and with none the least short, with a warning; a route a
+  later seat of the batch could not plan clear of is planned once more against the batch as planned. Two spots closer
+  than the clearance owe each other only their gap, a pair already closer only not closing in, and a seat in a live
+  hazard only going no deeper. A deferred departure carries its seat's order version, so a newer order cancels it. A
+  pass's two (`Follows`, `PassesWith`) may meet, the follower re-aimed every frame half the touch short of its partner
+  and held while its next step would bring it within the clearance of a seat it must not meet, and each keeps clear of
+  whoever the other must not meet. The human is guessed, never ordered: walking straight to the strat's next spot for it
+  from now to a second late, or sprinting, keeping its heading a while once off its guess, and once it has stood a second
+  staying too, owed the touch and a yalm then. A bot whose route comes within 2 y of a guess goes round or steps aside,
+  2.6 y and more from it, and back once it can, but no step aside starts from 1.5 s before a decision that reads where it
+  stands (`Hold`: the lanes, the blasts, the stacks, the cone for the off tank, the tornado's rise for the water's
+  carrier). The debug-driven player's seat is planned as a bot. `StandDown` drops every pending move and ends the watch.
+- The Super Jump part's moves:
   - A start at Super Jump only: both bosses stood where the line-up leaves them, Brute Justice on (-5.1, -4.3) turned
     to the main tank's spot and Cruise Chaser on (-8.1, -0.4) turned east, and at 0 s every seat, the player's
     included, teleported onto the line-up.
@@ -1807,7 +1872,16 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
   cooldown up as its bar ends) and to stay at the wall; the off tank to stand on the main tank for it (with a cooldown
   on a tank's job) and how Cruise Chaser walks; R1 to bait Super Jump alone at the east wall and step 6 to 7 y along
   it once he has landed; the five to keep off the tanks, leave the east wall to R1 and walk west past D as Super
-  Jump's bar shows. No line says whom the ray is aimed at or how wide it is.
+  Jump's bar shows. No line says whom the ray is aimed at or how wide it is. As the Chakrams part begins, every seat is
+  told its clock spot, the touch (keep 2 y from everyone but its partner, and clear in front of a walking player, which
+  the game draws a little behind where it is) and to go to the edge as the chakrams' bars show and come back once they
+  have gone off, the cue with no lane left to cross; the main tank and the off tank how their boss walks and holds, to
+  cross the middle as he lands, where to take him for the chakrams and the split, the off tank to bait Spin Crusher due
+  south of Cruise Chaser and step to his east side as its bar shows; a healer to stand for the pass, where the water
+  goes and how to leave it as it goes off, the carrier once the tornado has risen under it; a damage dealer its pass
+  onto its partner after Photon, where the lightning goes, and otherwise its spot in the water or on Brute Justice's
+  flank. As the chakrams appear the player's spot at the edge is posted by waymark (`WallSpotLine`), the north-south M2
+  told its two routes. Nothing is said at a mistake.
 - The line-up, the stack, the five's spots and R1's bait are the split strat's board (its line-up is the board's own
   example roll: which seats pair is the Verdict's roll, not played yet), and R1's side spot is the board's, put as a
   rule. No source fixes these, so they are UNVERIFIED picks: the bosses' start spots (Brute Justice on the board's
@@ -1816,8 +1890,49 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
   of the main tank, and its way back with its 26.5 y; R1's counter-clockwise step and its step toward the middle; the
   0.15 y jitter, against the default 0.3, of the tanks' stack, R1's bait and step and the off tank's follow and way
   back; every move's time.
-- Change bot movement only with `TeaP2BjccSuperJumpLpduHumanTests`, `TeaP2BjccLpduMarginTests` and
-  `TeaP2BjccLpduAiTests` green.
+- The Chakrams part's clock, wall, split and water spots are the board's, the north-south wall order the strat's own
+  rule, and no measured rule moved one (the measured touch only widens their room). No source fixes these, UNVERIFIED
+  picks: the tanks' crossing spots, the stops of the walk rule; the wall bearings on the other three axes (one reading of
+  the north-south rule: in clock order, 50 degrees off the axis, 12 between neighbours) and the 4.5 y and 12 degrees a
+  spot a lane was laid over moves by; the north-south M2's two routes and its wait for the main tank and M1; the split
+  by pairs, the off tank by 43.5 and everyone by 48.0, where the board draws one picture; the melee's 150 and 90 and
+  their 3.5 y; the lightning's side rule, its yalm of a tie and the ranged's lane; R2's water spot south-east of D; the
+  off tank's step, 4 y and 80 degrees, to his east side where the board draws it; the exits' bearings and 9 y, and the
+  water's carrier holding its spot through the tornado's rise, which keeps the tornado on D; the jitters; every move's
+  time; and the planner's clearances (2 and 3 y), waits, corners, sprint and corner penalties, hazard margins (0.5 y and
+  0.5 s ahead) and the watch's 2.6 y.
+- Change the Chakrams part's bot movement, or the planner, only with `TeaP2BjccChakramsLpduAiTests`,
+  `TeaP2BjccChakramsLpduMarginTests` and `ContactTrafficTests` green (the part's human suite comes next).
+  - `TeaP2BjccChakramsLpduAiTests` reads every seat's spot on every roll (the four axes, the Nisi on either group, the
+    water on either healer, the lightning on any damage dealer: 64, the chakrams aimed at two seats the roll picks) at
+    each cue, against the stage's spots and the strat's rules written out: the clock at 22.0 with both bosses on the
+    centre, the edge at 30.5, the clock at 37.5, each pair's colour by 39.5 and the four copies of the pairs, the split at
+    50.0, the exits at 55.4 round the tornado on where the water went off; no step aside, no look of the lightning's
+    moving anyone and no sign. A wall spot a lane was laid over (R2's bot 12 y out on its bearing, the chakram aimed at
+    it) moves 4.5 y off the lane; a human main tank 5 y east along the north wall or on A has the lightning's bot beside
+    it, 9 y from every third seat.
+  - The margin suite plays every roll with the player's seat by turns, driven as a bot, against floors from the spots
+    with every bot anywhere in its jitter and each boss anywhere its tank's jitter rests it, less a frame's walk
+    (`MarginSeeds` asks for more runs): two who must not meet 1.5 y apart (the touch and half a yalm, below the
+    planner's 2 y), pass partners aside while they pass; any two 2.1 y apart as the first Nisi run out (the off tank on
+    Cruise Chaser's side and R2 out of the water, after north-south chakrams, come nearest); everyone 2.5 y past the
+    lanes' edges at the edge and 2 y as they are decided; the
+    blasts laid 16.9 y out and everyone 2 y past them as they are decided; both bosses within 0.5 y of the centre at
+    10.2 and 13.2, never walking as a bar of their own starts nor moving or turning in a hold; the copies between 39.0 and
+    39.5; every seat within 10.5 y of Cruise Chaser 25 degrees outside Spin Crusher's edge; the water 3 or 4 in it, its
+    farthest under 5.5 y and its nearest outsider outside its 8 y (M2 on Brute Justice's flank after north-east /
+    south-west chakrams, 8.16 y at the jitters' worst); the lightning's main tank under 5.5 y and its nearest third seat
+    over 9; the tornado within 0.35 y of where the water went off and everyone 0.4 y past its reach at the part's end
+    (that M2 again, a part before the tornado's first check); everyone 1.5 y inside the rim; no deferred departure over 1.5 s but the north-south M2's way back, no order
+    given to a seat still due from the one before, no order short, no planner warning, no tornado tether, no sign, and
+    eight helpers at most.
+  - `ContactTrafficTests` plays the planner on a bare timeline with a rule of its own: two walks that cross, a human
+    standing on a straight line, a human let go first, the follow order onto a partner that walks, a departure a newer
+    order or `StandDown` cancels, a lane kept, a hazard at its decision, a seat in a live hazard, no clear route, a pass's
+    seats kept from whom the other must not meet, the watch's step aside and back and a hold, a follow sent again after
+    a step aside, two clock neighbours beside a human, and a still human owed the touch and a yalm.
+- Change the Super Jump part's bot movement only with `TeaP2BjccSuperJumpLpduHumanTests`, `TeaP2BjccLpduMarginTests`
+  and `TeaP2BjccLpduAiTests` green.
   - `TeaP2BjccLpduAiTests` reads the strat's spots against the stage's at each cue for every player seat, R1's side
     spot against the run's own landing, the bots-alone moves (those at 0.5, the five's at 16.5 and R1's at 20.4,
     nothing else), the off tank beside a human main tank along the wall, against the rim, at the north wall and on
@@ -1868,7 +1983,7 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
   `TeaP2BjccTornadoTests`, the pieces' rules played on the piece alone where the part reaches no further. A change to a
   shared piece also needs `TeaPressesTests`, `TeaBossTests`, `TeaLiquidRageTests`, `TeaPartyTests` and P1's (above).
 - The gate's buckets are `tea-p2-jump-human` (the human suite) and `tea-p2-bjcc` (every other `TeaP2` class); the
-  shared pieces' tests run in `rest`. The soak filter is
+  shared pieces' tests and `ContactTrafficTests` run in `rest`. The soak filter, which plays the Chakrams part, is
   `FullyQualifiedName~ScenarioCatalogTests&Name~Alexander&Name~Brute&Name~Justice`; no `-Phase` for TEA.
 - In-game checks still owed, in this order: the arena (the zone's arena slots and objects, which every TEA run sets at
   its start, and slot 7 as J Kick leaves it, which a start at Super Jump sets over them), BGM 723 and where in it a
@@ -1881,7 +1996,7 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
   order; a snap of a turn before it would want the early turn dropped); the ray's start on Brute Justice and its five
   cones from the unseen helper, in his direction and a quarter circle; both bosses leaving together at 28.3 without
   dying; Rampart taking a tank through the punch with the module on, and an invulnerability with it off; the start's
-  chat lines for each seat. Once the Chakrams part is offered: both bosses unseen for 2 s, Cruise Chaser's warp-in and
+  chat lines for each seat. For the Chakrams part: both bosses unseen for 2 s, Cruise Chaser's warp-in and
   Brute Justice shown by J Kick's own cast (whether a `HiddenUntilShown` actor takes targetable then, and its name
   plate); the Nisi's icons and timers, the coloured mark over the head from the status alone, a copy's gain text, and
   the 1.0 y touch against two models, a walking bot's drawn 0.2 s behind its sim spot; the chakrams outside the rim,
@@ -1889,7 +2004,8 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
   and what the client plays for their cast and its release; the two head markers and the Resistance Down icons; Spin
   Crusher's cone where he faced as its bar began, a human tank's 3.5 y throw and Arm's Length holding it, and the
   lane's 30 y throw on a human tank under its invulnerability; the stacks' hits and the tornado a second later, on no
-  water.
+  water; the bots' walks through the planner, whether a wait, a corner or a step aside reads as natural; the part's chat
+  lines, the spot at the edge posted as the chakrams appear among them.
 
 ## TEA P3 Wormhole
 Upstream's `Scenarios/Tea/P3Wormhole/`, "Wormhole", in upstream's `TeaZone.P3` phase (Beyond Time, BGM 725 from
