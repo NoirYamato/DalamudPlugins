@@ -83,9 +83,10 @@ public class TeaP1LimitCutLpduHumanTests
     // other case here sprint it, has its cleave catch a bot: 10.7 y in the 1.8 s between the blast that frees the spot
     // and his landing. Setting off as the blast goes off it is there in time; later it is still walking in as he lands.
     // The counts hang on where he lands against a number still walking (P1Geometry.CruiseChaserLandsBehind, and that he
-    // takes its facing), neither of which is measured: count again when either changes.
-    private const int RunsAWalkingNumberOneMayLoseAQuarterSecondLate = 12;
-    private const int RunsAWalkingNumberOneMayLoseHalfASecondLate = 40;
+    // takes its facing), neither of which is measured: count again when either changes. The test holds them exactly, so a
+    // change either way shows.
+    private const int RunsAWalkingNumberOneLosesAQuarterSecondLate = 12;
+    private const int RunsAWalkingNumberOneLosesHalfASecondLate = 40;
 
     private static IEnumerable<TestCaseData> Matrix(Case kind)
         => from number in Enumerable.Range(1, 8)
@@ -148,18 +149,18 @@ public class TeaP1LimitCutLpduHumanTests
     // lands, further short than a sprinting one half a second late, and its cleave catches its group's waiting odd bot
     // in some runs, half a second late in every run: the scenario's chat line tells a human number 1 to sprint.
     [TestCaseSource(nameof(WalkingOntoItsHitSpotCases))]
-    public void ANumberOneOrTwoThatWalksOntoItsHitSpotLosesNoMoreRunsThanItDoes(int number, float late, Stance stance)
+    public void ANumberOneOrTwoThatWalksOntoItsHitSpotLosesTheRunsItIsCountedToLose(int number, float late, Stance stance)
     {
         var tightest = new Clearances();
         var (runs, lost, lostOnTheUsualRolls) = (0, 0, 0);
         var problems = new List<string>();
-        var mayLose = number != 1 ? 0 : late switch
+        var loses = number != 1 ? 0 : late switch
         {
-            0.25f => RunsAWalkingNumberOneMayLoseAQuarterSecondLate,
-            0.5f => RunsAWalkingNumberOneMayLoseHalfASecondLate,
+            0.25f => RunsAWalkingNumberOneLosesAQuarterSecondLate,
+            0.5f => RunsAWalkingNumberOneLosesHalfASecondLate,
             _ => 0,
         };
-        var kind = mayLose > 0 ? Case.LateNumberOne : Case.HeldToNoDeath;
+        var kind = loses > 0 ? Case.LateNumberOne : Case.HeldToNoDeath;
         foreach (var seat in PerRole.All)
         foreach (var seed in Seeds)
         {
@@ -172,7 +173,7 @@ public class TeaP1LimitCutLpduHumanTests
 
         TestContext.Out.WriteLine($"{runs} runs, {lost} with a death, {lostOnTheUsualRolls} of them on the usual rolls; the human's tightest clearances: {tightest}");
         Assert.That(problems, Is.Empty, () => string.Join(Environment.NewLine, problems));
-        Assert.That(lostOnTheUsualRolls, Is.LessThanOrEqualTo(mayLose), "runs with a death on the usual rolls");
+        Assert.That(lostOnTheUsualRolls, Is.EqualTo(loses), "runs with a death on the usual rolls");
     }
 
     // The problems of one run. One whose human is thrown out is still held to all the human reads and does before
