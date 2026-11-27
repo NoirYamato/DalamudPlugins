@@ -1565,8 +1565,9 @@ Kick (`TeaP2BjccParts`: Chakrams, Missile Command, Verdict and Super Jump, kept 
 come before or between). Only Super Jump is built; Chakrams, Missile Command and Verdict come next, in that order, and
 P2 is released once all four are. Ids and tunables are in `TeaP2Constants.cs`, the attacks in `TeaP2Actions.cs`, and
 `TeaP2BruteJusticeAndCruiseChaser` (`TeaP2Mechanics.cs`) plays both bosses and every attack, as `TeaP1LivingLiquid` does
-in P1. Every time, distance and rule of the part that the Action sheet doesn't give is UNVERIFIED there, to be tuned in
-that one place. One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
+in P1. What the Action sheet doesn't give and the fight hasn't been seen to settle is UNVERIFIED there, with the bounds
+seen, to be tuned in that one place; the Super Jump part has never been seen, so every value of its own is. One strat,
+EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
 - What TEA's phases share, in `Scenarios/Tea/`. P1 plays through it as it played before it was shared, which the seed
   pins of `TeaP1LivingLiquidHandoverTests` hold.
   - `TeaBoss`: a boss on the one target it was last given, facing it (no enmity is played). It stands still while the
@@ -1586,43 +1587,51 @@ that one place. One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only,
     bosses do), and asks each boss's `Position()` every frame, so where one stood is known once it has gone.
 - `TeaZone.P2` plays upstream's Fair Skies from J Kick on (`TeaConstants.Weather.FairSkiesP2`, 105) and BGM 723
   (`TeaConstants.Bgm.P2`), which takes over from P1's 706 with J Kick; a run's track starts where the fight's clock
-  stands as its first part starts (`BgmSecondsAtStart`, 135.7 s for Super Jump). The rim kills as in P1.
-- Script and check, as P1: no enmity and no health are played. Photon hurts nobody, both bosses fall on the timeline
-  at K 164.0, and neither enrage nor either boss's auto-attacks are played. Positions are played for real and the
-  human's own presses are heard. A mistake kills on the spot by the fight's own rule, with the reason, never a strat
-  spot.
+  stands as its first part starts (`BgmSecondsAtStart`, 136.5 s for Super Jump). The rim kills as in P1.
+- Script and check, as P1: no enmity and no health are played. Photon hurts nobody (each hit leaves its player at
+  exactly 1 HP in the fight), both bosses fall on the timeline at K 164.8, and neither enrage nor either boss's
+  auto-attacks are played. Positions are played for real and the human's own presses are heard. A mistake kills on the
+  spot by the fight's own rule, with the reason, never a strat spot.
 - The parts. `TeaP2BjccParts.Built` is what Start from offers, in the fight's order (Super Jump alone), a part once
   its strat clears the catalog's sunny day. A run starts at Start from's part when that is built, else at
   `DefaultFirst`, the first built, and plays on through every part built after it until one is not, so it never
   waits out a part with no timeline. A headless run's pin (the internal `Parts`) is taken as it is, built or not, and
   `Plays` is a plain range test, so a part's rules can be tested before its strat offers it. `FightClock` answers the
-  built parts only (Super Jump: K 135.7, 2 s before Photon 2's bar). Start from's first row is stored as no pick, so
-  that no pick still plays the whole fight once an earlier part is built.
+  built parts only (Super Jump: K 136.5, 2 s before Photon 2's bar, UNVERIFIED: 5.3 s after Gavel goes out at K 131.2).
+  Start from's first row is stored as no pick, so that no pick still plays the whole fight once an earlier part is
+  built.
 - A later start's state, both bosses' spots and the party's among it, is put in place by the strat's own `Run`
   through the piece's public methods (`Stand`); the scenario and the State never read the strat. The scenario reads
   its plan (`TeaP2BjccPlan`) for the start's chat lines alone.
-- The piece's bosses are two `TeaBoss`es on `P2Rules`' walk, P1's values (UNVERIFIED for P2): Brute Justice (hitbox 5.4)
-  stands still while his tank is within 8.9 y of his centre and walks at 9 y/s to 7.9 y from it; Cruise Chaser (5.0)
-  lets it go 8.5 y and stops at 7.5 y. Neither walks through its own bar. The scenario's `Run` spawns them ahead of the
-  strat's `Run`, seen, targetable and listed, Brute Justice before Cruise Chaser. Every helper cast goes through the
-  piece's `CastFromHelper`, the acting boss's own onto the zone's 17 invisible 9020 helpers, which every TEA run spawns
-  at its start: Photon's hits are Cruise Chaser's and the ray's Brute Justice's, each under its boss's name. `Spawn`'s
-  `unseen` is for the Chakrams part's arrival. On a start after J Kick, Brute Justice takes the main tank's seat and
-  Cruise Chaser the off tank's at 0.5 (`TakeTargets`). No Provoke moves a boss yet. Each attack method takes a time on
-  the run's clock, and what follows a cast is scheduled from that cast's own event.
-- The Super Jump part, on its own clock (t = K - 135.7; UNVERIFIED, every time of it):
+- The piece's bosses are two `TeaBoss`es on `P2Rules`' walk, the fight's 9 y/s and its stop 2 y past the two hitboxes,
+  with a set-off 3 y past them, UNVERIFIED past the 2.48 y a boss free to walk lets a still target stand: Brute Justice
+  (hitbox 5.4) stands still while his tank is within 8.9 y of his centre and walks at 9 y/s to 7.9 y from it; Cruise
+  Chaser (5.0) lets it go 8.5 y and stops at 7.5 y. Neither walks nor turns through its own bar, nor after its release
+  while the action's `Cast.AnimationLock` holds it: Cruise Chaser 3.1 s (`P2Duration.CruiseChaserHolds`, Photon), Brute
+  Justice 2.1 s (`BruteJusticeHolds`, Double Rocket Punch, UNVERIFIED for the punch itself, as the fight holds him
+  after his other bars). The scenario's `Run` spawns them ahead of the strat's `Run`, seen, targetable and listed,
+  Brute Justice before Cruise Chaser, each with its layout id (upstream's `TeaConstants.BNpcLayoutId`). Every helper
+  cast goes through the piece's `CastFromHelper`, the acting boss's own onto the zone's 17 invisible 9020 helpers, which
+  every TEA run spawns at its start: Photon's hits are Cruise Chaser's and the ray's Brute Justice's, each under its
+  boss's name. `Spawn`'s `unseen` is for the Chakrams part's arrival. A start after J Kick finds the arena's slot 7 as
+  J Kick leaves it (`P2MapEffect.JKick`, 0x00020004; what it shows is UNVERIFIED), set in the scenario's `Run` over the
+  zone's own, and at 0.5 Brute Justice takes the main tank's seat and Cruise Chaser the off tank's (`TakeTargets`). No
+  Provoke moves a boss yet. Each attack method takes a time on the run's clock, and what follows a cast is scheduled
+  from that cast's own event.
+- The Super Jump part, on its own clock (t = K - 136.5; UNVERIFIED, every time of it):
   - 0.0 a start here opens on the Gavel line-up, the bosses where it leaves them; 0.5 the targets;
-  - 2.0 Photon: Cruise Chaser's 3 s bar, cast at nobody so that its end turns him nowhere; he stands still until 5.6;
-    at 5.3 a helper's hit on each living tank seat, harmless;
+  - 2.0 Photon: Cruise Chaser's 3 s bar, cast at nobody so that its end turns him nowhere; it goes out at 5.0 and he
+    stands still until 8.1; at 5.36 a helper's hit on each living tank seat, harmless;
   - 9.0 Double Rocket Punch at Brute Justice's target: its bar ends and it is decided at 12.7, and it lands at 13.0;
+    he stands still until 15.1;
   - 16.0 Super Jump's 3.9 s bar, from which Brute Justice keeps his spot and facing to the end, whatever his tank
     does; 19.6 its bar ends and he picks the player farthest from his centre; 20.2 he is turned to the one he lands
     on; 20.3 he lands where that player stands then, or on the farthest living one if it has died, and stays there;
   - 22.5 he is turned to his target; 22.6 Apocalyptic Ray starts, its direction set, and hits at 23.2, 24.3, 25.4,
-    26.5 and 27.6;
-  - 28.3 (K 164.0) both fall. No hit goes out and nothing is decided from then on, but a death a hit dealt before
-    still comes: a seat the fifth hit caught dies at 28.6. Both have faded out by 29.6, and the run ends a second
-    later. Whirlwind 3 and the enrages come after the fall and aren't played.
+    26.5 and 27.6, each killing 0.18 s later, so a seat the fifth hit caught dies at 27.78;
+  - 28.3 (K 164.8) both fall. No hit goes out and nothing is decided from then on, but a death a hit dealt before
+    still comes (`ADeathARayHitDealtBeforeTheFallStillComesAfterIt`, on the piece). Both have faded out by 29.6, and
+    the run ends a second later. Whirlwind 3 and the enrages come after the fall and aren't played.
 - Double Rocket Punch is decided as its bar ends, round where the target it was cast at stands then: each player
   within the sheet's 3 y of that dies of the first rule it breaks, a non-tank seat, fewer than two in it, or a human
   tank on a tank's job without 0.2 of mitigation up (`P2Rules.DoubleRocketPunchMitigation`, in
@@ -1630,19 +1639,22 @@ that one place. One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only,
   mitigation" and "Resolve your own actions" on, as the Gauntlet asks Cosmo Dive's and P1 Drainage's: a tank seat's
   human on another job, a bot and a debug-driven player pass. Rampart up as the bar ends is enough, Camouflage or
   Oblation alone is not, and Heart of Corundum is while its Clarity is up. A tank under its invulnerability is spared
-  all three and still counts as one of the two. With its target dead by then it decides nothing. The deaths are dealt
-  through `Verdicts`, so godmode hears of each once.
+  all three and still counts as one of the two. With its target dead by then it decides nothing: its hit still shows
+  round where that target fell, and kills nobody. The deaths are dealt through `Verdicts`, so godmode hears of each
+  once; its damage shows a second after the bar's end (UNVERIFIED).
 - Super Jump's landing kills everyone else within the sheet's 10 y of it at once, a tank under its invulnerability
   too: the death stands in for the fight's throw, by a distance nobody gives, which an invulnerability doesn't stop,
   and an anti-knockback saves nobody here either. The player landed on isn't hurt. A cast at a location never turns
   its caster, so he is turned toward the landing 0.1 s ahead, for his model, which shows a turn a flush late, and
   again as it is cast; it is cast from where he stands, so that the client's action carries both ends of the leap,
-  and he is then stood on the spot.
+  and he is then stood on the spot. Its damage shows 0.98 s after it, as upstream's `TeaActions.SuperJumpHit` shows
+  the same hit in P3's Wormhole.
 - Apocalyptic Ray goes toward where his living target stands as it starts, or the way he faces with none alive, which
   is down his leap. Its five hits come from a helper on his spot, so each reaches the sheet's 25 y and the helper's
   half yalm, 25.5 y (cast by him from his own spot it would reach 30.4 y), 45 degrees either side of its line. Each
-  kills whoever stands in it as it goes out, but for a tank under its invulnerability, the death showing a second
-  later; a seat on his centre is in it, and godmode hears of a seat once for each hit.
+  kills whoever stands in it as it goes out, but for a tank under its invulnerability, the death showing 0.18 s
+  later, as upstream's `TeaActions.ApocalypticRayHit` shows the same hit; a seat on his centre is in it, and godmode
+  hears of a seat once for each hit.
 - Both bosses fall without dying (`TeaBoss.Leave`): each turns untargetable, leaves the enemy list and fades out.
 - Each death's reason states its rule: `NonTankInThePunch`, `PunchTakenAlone` and `PunchWithoutMitigation` (the
   punch), `StoodWhereHeLanded` (the landing), `TeaP2Actions.CaughtInTheRay` (which names neither the ray's aim nor its
@@ -1658,15 +1670,18 @@ that one place. One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only,
 - One scenario instance plays every run of a session, and `Run` replaces the press listener and the piece
   (`TeaP2BjccSecondRunTests`). The part keeps two of the zone's helpers busy at most, for Photon's hits, and a run fails
   on a cast the pool drops (`TeaP2BjccHelperBudgetTests`).
-- UNVERIFIED in `TeaP2Constants`: Cruise Chaser's facing at J Kick; the ray's 45 degrees; every time of the part's
-  timeline, Photon's hits 0.3 s after its bar, the landing 0.4 s after Super Jump's, the ray's first hit 0.6 s after its
-  start and the 1.1 s between its hits; its five hits; the second after which the punch's, the landing's and each ray
-  hit's damage shows; the walk's three values for P2; that two in the punch always live and one alone dies, and its 0.2.
-  In the actions and the piece: Photon's 1 HP (not played) and that its "tanks" are the tank seats, not whoever holds
-  the bosses; that a non-tank in the punch dies, and that it hits nobody once its target has died; when Super Jump's
-  pick is read, that he lands where the player stands as he lands, and that the others near it die; whom the ray is
-  aimed at (the sources say his target or the farthest player, the same way as the strat is played); and when both leave
-  (at once here). In `TeaLiquidRage`: that a later phase's tornado stands on P1's water object.
+- What the fight settles, in `TeaP2Constants` without a mark: both bosses' J Kick spots and facings, their walk and
+  stop, Cruise Chaser's 3.1 s hold after a release, Photon's hits 0.36 s after its release; the landing's and the ray's
+  damage delays are upstream's for the same hits. UNVERIFIED there: the ray's 45 degrees; every time of the part's
+  timeline, its start at K 136.5 among them, the landing 0.4 s after Super Jump's bar, the ray's first hit 0.6 s after
+  its start and the 1.1 s between its hits; its five hits; the second after which the punch's damage shows; the
+  walk's set-off (past 2.48 y); Brute Justice's 2.1 s hold after the punch; that two in the punch always live and one
+  alone dies, and its 0.2; what J Kick's slot 7 shows. In the actions and the piece: that Photon 2's "tanks" are the
+  tank seats, not whoever holds the bosses; that a non-tank in the punch dies, and that it kills nobody once its target
+  has died; when Super Jump's pick is read, that he lands where the player stands as he lands, and that the others
+  near it die; whom the ray is aimed at (the sources say his target or the farthest player, the same way as the strat
+  is played); and when both leave (at once here). In `TeaLiquidRage`: that a later phase's tornado stands on P1's
+  water object.
 - The strat (`TeaP2BjccLpduAi`, `partial`, each part's moves in a file of its own as they come) has no `arrivalTime`
   anywhere, so it defers no move:
   - A start at Super Jump only: both bosses stood where the line-up leaves them, Brute Justice on (-5.1, -4.3) turned
@@ -1752,15 +1767,17 @@ that one place. One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only,
   shared pieces' tests run in `rest`. The soak filter is
   `FullyQualifiedName~ScenarioCatalogTests&Name~Alexander&Name~Brute&Name~Justice`; no `-Phase` for TEA.
 - In-game checks still owed, in this order: the arena (the zone's arena slots and objects, which every TEA run sets at
-  its start; J Kick's own change of slot 7 isn't played), BGM 723 and where in it a start at Super Jump begins; both
-  bosses drawn on the line-up, named, targetable, on the enemy list and each showing its tank as its target; each
-  walking after its tank at 9 y/s, letting it go to 8.9 or 8.5 y and stopping at 7.9 or 7.5; Photon's bar on Cruise
-  Chaser and its two hits, which read his name; the punch's bar, its ring and its hit on both tanks, and a death's line
-  in chat; the leap, a jump or a blink, and that he leaps facing where he lands (a blink would want `Stand` a frame
-  after the cast, an action timeline for the leap or a carry, tried in that order; a snap of a turn before it would want
-  the early turn dropped); the ray's start on Brute Justice and its five cones from the unseen helper, in his direction
-  and a quarter circle; both bosses leaving together at 28.3 without dying; Rampart taking a tank through the punch with
-  the module on, and an invulnerability with it off; the start's chat lines for each seat.
+  its start, and slot 7 as J Kick leaves it, which a start at Super Jump sets over them), BGM 723 and where in it a
+  start at Super Jump begins; both bosses drawn on the line-up with their layout ids, named, targetable, on the enemy
+  list and each showing its tank as its target; each walking after its tank at 9 y/s, letting it go to 8.9 or 8.5 y and
+  stopping at 7.9 or 7.5, and holding still after its casts (Cruise Chaser 3.1 s after Photon, Brute Justice 2.1 s
+  after the punch); Photon's bar on Cruise Chaser and its two hits, which read his name; the punch's bar, its ring and
+  its hit on both tanks, and a death's line in chat; the leap, a jump or a blink, and that he leaps facing where he
+  lands (a blink would want `Stand` a frame after the cast, an action timeline for the leap or a carry, tried in that
+  order; a snap of a turn before it would want the early turn dropped); the ray's start on Brute Justice and its five
+  cones from the unseen helper, in his direction and a quarter circle; both bosses leaving together at 28.3 without
+  dying; Rampart taking a tank through the punch with the module on, and an invulnerability with it off; the start's
+  chat lines for each seat.
 
 ## TEA P3 Wormhole
 Upstream's `Scenarios/Tea/P3Wormhole/`, "Wormhole", in upstream's `TeaZone.P3` phase (Beyond Time, BGM 725 from
