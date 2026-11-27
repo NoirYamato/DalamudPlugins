@@ -6,6 +6,7 @@ using AnoMech.Core.SimObjects;
 using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Tea;
+using AnoMech.Scenarios.Tea.P2Bjcc;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Tea.TeaP2Constants;
@@ -239,6 +240,133 @@ public class TeaP2BjccTankTests
     private static void Provoke(TeaBoss boss)
         => ((FakeUserActions)Natives.UserActions).Act(new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, TeaP1Constants.P1PlayerActionId.Provoke,
             (ulong)boss.Enemy!.GameObjectId));
+
+    // In the Chakrams part, the human main tank steps 15 y north at 11.0 and presses Provoke on Cruise Chaser at 4.0,
+    // before he can be targeted, and at 12.0, inside Whirlwind's hold: he takes the main tank 0.38 s on, and walks after
+    // it once his hold ends at 17.3.
+    [Test]
+    public void AProvokeOnCruiseChaserTakesHoldOnceHeCanBeTargetedAndHeWalksAfterItsPresserOnceHisHoldEnds()
+    {
+        var targets = new List<PartyRole?>();
+        Vector3 held = default, still = default;
+        var rests = float.NaN;
+        var stage = new Stage { First = TeaP2BjccPart.Chakrams, Last = TeaP2BjccPart.Chakrams, HumanUntil = 11f };
+        var run = stage.Run(MainTank, stopAt: 19.5f, takeovers: new Takeover(11f, new Vector2(0f, -15f)), probe: p =>
+        {
+            var chaser = Stage.Fight(p).CruiseChaser;
+            if (p.Crossed(4f) || p.Crossed(12f)) Provoke(chaser);
+            foreach (var at in new[] { 4.5f, 5.5f, 12.3f, 12.45f })
+                if (p.Crossed(at)) targets.Add(Scenario.Seat(chaser.Target));
+            if (p.Crossed(12.45f)) held = chaser.Position();
+            if (p.Crossed(17.2f)) still = chaser.Position();
+            if (p.Crossed(19.4f)) rests = TeaParty.Apart(chaser.Position(), p.Member(MainTank)!.Position);
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(targets, Is.EqualTo(new PartyRole?[] { null, OffTank, OffTank, MainTank }));
+            Assert.That(still, Is.EqualTo(held), "held through Whirlwind's hold");
+            Assert.That(rests, Is.InRange(7.45f, 7.6f), "then after the main tank");
+        });
+    }
+
+    // -- Spin Crusher --
+    // Cruise Chaser faces south, to the off tank, as its bar starts at 45.6; it is decided at 48.3 and goes out at 48.6.
+
+    private static readonly Stage TheChakramsStage = TeaP2BjccChakramsScenarioTests.TheStage;
+
+    // M1 is put the given distance from him and that many degrees off his facing at 46.0; the off tank steps round his east
+    // side at 45.7 as the stage has it.
+    [TestCase(9.9f, 0f, true)]
+    [TestCase(10.1f, 0f, false)]
+    [TestCase(8f, 44f, true)]
+    [TestCase(8f, -44f, true)]
+    [TestCase(8f, 46f, false)]
+    public void SpinCrusherIsAWideConeTenYalmsDeepWhereHeFacedAsItsBarBegan(float fromHim, float offHisFacing, bool kills)
+    {
+        float atTheBar = 0f, held = 0f;
+        var run = TheChakramsStage.Run(MainTank, stopAt: 52f, probe: p =>
+        {
+            var fight = Stage.Fight(p);
+            if (p.Crossed(45.65f)) atTheBar = fight.CruiseChaser.Enemy!.Rotation;
+            if (p.Crossed(46f)) PutOffHisFacing(p, MeleeDpsA, fromHim, offHisFacing);
+            if (p.Crossed(51.6f)) held = fight.CruiseChaser.Enemy!.Rotation;
+        });
+
+        Assert.That(Scenario.Turn(atTheBar, 0f), Is.Zero.Within(0.02f), "facing south, to the off tank");
+        Assert.That(Scenario.Turn(held, atTheBar), Is.Zero.Within(0.001f), "and not turned to it on his east side before 51.7");
+        if (kills) TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MeleeDpsA, P2ActionId.SpinCrusher, 49.3f, TeaP2Actions.CaughtInSpinCrusher);
+        else Assert.That(run.Passed, run.ToString);
+    }
+
+    // The human off tank, on the given job, stays 5.5 y south of him through the bar instead of stepping out: it lives,
+    // asked for no cooldown, and is thrown 3.5 y straight away from him from 48.6.
+    [TestCase(JobId.Paladin, false)]
+    [TestCase(JobId.Warrior, true)]
+    [TestCase(JobId.WhiteMage, true)]
+    public void ATankSeatInSpinCrusherLivesOnAnyJobAndAHumanOneIsThrown(JobId job, bool userActions)
+    {
+        Vector2 before = default, at48p55 = default, after = default;
+        var stage = new Stage { First = TeaP2BjccPart.Chakrams, Last = TeaP2BjccPart.Chakrams, HumanUntil = 45f, UserActionsEnabled = userActions };
+        var run = stage.Run(OffTank, stopAt: 52f, probe: p =>
+        {
+            if (p.Crossed(0.1f)) ((FakeBattleCharas)Natives.BattleCharas).Player.ClassJob = (byte)job;
+            if (p.Crossed(48.3f)) before = Stage.Flat(p.Member(OffTank)!.Position);
+            if (p.Crossed(48.55f)) at48p55 = Stage.Flat(p.Member(OffTank)!.Position);
+            if (p.Crossed(49.5f)) after = Stage.Flat(p.Member(OffTank)!.Position);
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(at48p55, Is.EqualTo(before).Using<Vector2>((a, b) => Vector2.Distance(a, b) < 0.01f), "nothing moves it before the hit goes out");
+            Assert.That(after - before, Is.EqualTo(new Vector2(0f, 3.5f)).Using<Vector2>((a, b) => Vector2.Distance(a, b) < 0.05f), "3.5 y south, away from him");
+        });
+    }
+
+    // The same, with its Arm's Length pressed at 44.0, inside the 6 s before; or, a bot, put back in the cone at 46.0.
+    [TestCase(true)]
+    [TestCase(false)]
+    public void ATankSeatWhoseAntiKnockbackIsUpOrABotHoldsItsSpotInSpinCrusher(bool human)
+    {
+        Vector2 before = default, after = default;
+        var stage = new Stage { First = TeaP2BjccPart.Chakrams, Last = TeaP2BjccPart.Chakrams, HumanUntil = human ? 45f : null };
+        var run = stage.Run(human ? OffTank : MainTank, stopAt: 52f, probe: p =>
+        {
+            if (human && p.Crossed(44f)) Press(p, TeaP1Constants.P1PlayerActionId.ArmsLength);
+            if (!human && p.Crossed(46f)) PutOffHisFacing(p, OffTank, 5.5f, 0f);
+            if (p.Crossed(48.3f)) before = Stage.Flat(p.Member(OffTank)!.Position);
+            if (p.Crossed(49.5f)) after = Stage.Flat(p.Member(OffTank)!.Position);
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(after, Is.EqualTo(before).Using<Vector2>((a, b) => Vector2.Distance(a, b) < 0.01f));
+    }
+
+    // The human off tank stands in the cone on the 18 y circle from 46.0: thrown 3.5 y, it goes past the rim.
+    [Test]
+    public void ATankThrownPastTheRimBySpinCrusherDiesOfTheRim()
+    {
+        var stage = new Stage { First = TeaP2BjccPart.Chakrams, Last = TeaP2BjccPart.Chakrams, HumanUntil = 45f };
+        var run = stage.Run(OffTank, stopAt: 52f, probe: p =>
+        {
+            if (!p.Crossed(46f)) return;
+            var from = Stage.Fight(p).SpinCrusherFiresFrom!.Value.Position;
+            Scenario.Put(p, OffTank, from.X, MathF.Sqrt(18f * 18f - from.X * from.X));
+        });
+
+        TeaP1LimitCutScenarioTests.AssertFirstDeath(run, OffTank, SimCharacterDeathExtensions.Environment, 48.65f, TeaZone.WentPastTheRim);
+    }
+
+    // `seat` `distance` from where Cruise Chaser stood as Spin Crusher's bar began, `degrees` clockwise of the way he faced.
+    private static void PutOffHisFacing(ScenarioProbe p, PartyRole seat, float distance, float degrees)
+    {
+        var from = Stage.Fight(p).SpinCrusherFiresFrom!.Value;
+        var facing = 180f - from.Rotation * 180f / MathF.PI;
+        var spot = Stage.Off(Stage.Flat(from.Position), distance, facing + degrees);
+        Scenario.Put(p, seat, spot.X, spot.Y);
+    }
 
     // -- A human tank's own mitigation under Double Rocket Punch --
     // The human stays on its stage spot, stacked with the other tank, with "Resolve your own actions" on.

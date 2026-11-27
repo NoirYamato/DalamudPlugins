@@ -6,9 +6,27 @@ namespace AnoMech.Tests;
 
 // Every helper cast comes from the zone's pool of invisible helpers, and a cast that finds none free is dropped: a run
 // fails on the pool's HelperPoolExhausted. The Super Jump part holds two at once, for Photon's hits on both tanks at
-// 5.36; each ray hit holds one.
+// 5.36; each ray hit holds one. The Chakrams part holds eight, for the Hawk Blasters from 31.5 to 37.1, free again before
+// Photon's eight hits at 38.76.
 public class TeaP2BjccHelperBudgetTests
 {
+    [Test]
+    public void TheChakramsPartHoldsEightAtOnce()
+    {
+        var peaks = new List<int>();
+        var busiest = 0;
+        var run = TeaP2BjccChakramsScenarioTests.TheStage.Run(MainTank, probe: p =>
+        {
+            busiest = Math.Max(busiest, Stage.HelpersBusy(p));
+            foreach (var at in new[] { 31.4f, 31.6f, 38.7f, 38.9f, 55f })
+                if (p.Crossed(at)) peaks.Add(busiest);
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(run.Warnings, Has.None.Contain("dropped"), run.ToString);
+        Assert.That(peaks, Is.EqualTo(new[] { 0, 8, 8, 8, 8 }));
+    }
+
     [Test]
     public void TheHelperPoolIsNeverShort()
     {

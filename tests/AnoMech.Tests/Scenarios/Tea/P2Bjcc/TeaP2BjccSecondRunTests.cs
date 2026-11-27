@@ -43,6 +43,46 @@ public class TeaP2BjccSecondRunTests
         });
     }
 
+    // The Chakrams part played twice, the first run left at 45.0, with the Nisi on all eight, the chakrams gone and the
+    // blasts spent; each run's start is read at 0.55, before J Kick.
+    [Test]
+    public void ASecondRunOfTheChakramsPartStartsWithNothingOfTheFirstLeft()
+    {
+        using var stay = new Stay(new Stage { First = TeaP2BjccPart.Chakrams, Last = TeaP2BjccPart.Chakrams, HumanUntil = 60f }, MainTank);
+
+        var first = stay.Play(until: 45f, Chakrams);
+        var (firstRunsPresses, firstRunsFight) = (stay.Scenario.Presses!, stay.Scenario.Fight!);
+        var second = stay.Play(until: 1f, Chakrams);
+        firstRunsPresses.CatchUp();
+
+        var nothing = new ChakramsSeen(Unseen: true, NisiHolders: 0, Carriers: 0, Chakrams: 0, Tornadoes: 0, Obstacles: 0);
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.AtTheStart, Is.EqualTo(nothing), "the first run's start");
+            Assert.That(first.AtTheEnd, Is.EqualTo(nothing with { Unseen = false, NisiHolders = 8, Carriers = 2 }), "the first run at 45.0");
+            Assert.That(second.AtTheStart, Is.EqualTo(nothing), "the second run's start");
+            Assert.That(firstRunsPresses.Provokes, Has.Count.EqualTo(1), "the first run's listener heard nothing of the second");
+            Assert.That(stay.Scenario.Presses, Is.Not.SameAs(firstRunsPresses));
+            Assert.That(stay.Scenario.Fight, Is.Not.SameAs(firstRunsFight));
+        });
+    }
+
+    // Both bosses unseen and off the enemy list; how many carry a Nisi and a compressed debuff, and how many chakrams,
+    // tornadoes and obstacles stand.
+    private sealed record ChakramsSeen(bool Unseen, int NisiHolders, int Carriers, int Chakrams, int Tornadoes, int Obstacles);
+
+    private static ChakramsSeen Chakrams(TeaP2BjccScenario scenario, Game game)
+    {
+        var fight = scenario.Fight!;
+        return new ChakramsSeen(
+            new[] { fight.BruteJustice.Enemy!, fight.CruiseChaser.Enemy! }.All(boss => !boss.Targetable && !boss.InEnemyList),
+            Enum.GetValues<TeaP2NisiColour>().Sum(colour => fight.Nisi.Holders(colour).Count),
+            Enum.GetValues<TeaP2Element>().Count(element => fight.Compressed.Carrier(element) is not null),
+            game.World.Children.OfType<SimEnemy>().Count(enemy => enemy.IsActive && enemy.BNpcBaseId == P2BNpcBaseId.SteamChakram),
+            fight.Tornadoes.Count,
+            game.World.Obstacles.All.Count);
+    }
+
     // The bosses and helpers standing in the world, Brute Justice held, landed and fallen, and the human's Provokes the
     // run's listener has reported.
     private sealed record Seen(int Bosses, int Helpers, bool Held, bool Landed, bool Fallen, int Provokes);
@@ -87,12 +127,24 @@ public class TeaP2BjccSecondRunTests
         // Starts the scenario, over the run before it if that is still going, and plays it until `until`.
         public (Seen AtTheStart, Vector2 BruteJusticeAtTheStart, Seen AtTheEnd) Play(float until)
         {
+            Vector2? bruteJustice = null;
+            var (atTheStart, atTheEnd) = Play(until, (_, _) =>
+            {
+                var at = Scenario.Fight!.BruteJustice.Position();
+                bruteJustice ??= new Vector2(at.X, at.Z);
+                return See();
+            });
+            return (atTheStart, bruteJustice ?? Vector2.Zero, atTheEnd);
+        }
+
+        // The same, read by `read` at the start and at `until`.
+        public (T AtTheStart, T AtTheEnd) Play<T>(float until, Func<TeaP2BjccScenario, Game, T> read)
+        {
             game.StartScenario(new RunScenarioParams(Scenario, new LocalPartyProvider { RoleOverride = seat }, Stage.NoStrat, 0, ++runs));
             fake.Frame(ScenarioRun.FrameSeconds, game.Tick);
             Assert.That(game.Status, Is.EqualTo(SessionStatus.Running), $"run {runs} started");
 
-            Seen? atTheStart = null;
-            var bruteJustice = Vector2.Zero;
+            T atTheStart = default!;
             var probe = new ScenarioProbe(game, fake, log, chat, () => []);
             while (probe.Time < until)
             {
@@ -102,15 +154,10 @@ public class TeaP2BjccSecondRunTests
                 if (probe.Crossed(ProvokeAt))
                     fake.UserActions.Act(new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, TeaP1Constants.P1PlayerActionId.Provoke,
                         (ulong)Scenario.Fight!.BruteJustice.Enemy!.GameObjectId));
-                if (probe.Crossed(ReadTheStartAt))
-                {
-                    atTheStart = See();
-                    var at = Scenario.Fight!.BruteJustice.Position();
-                    bruteJustice = new Vector2(at.X, at.Z);
-                }
+                if (probe.Crossed(ReadTheStartAt)) atTheStart = read(Scenario, game);
                 probe.EndFrame();
             }
-            return (atTheStart!, bruteJustice, See());
+            return (atTheStart, read(Scenario, game));
         }
 
         private Seen See()

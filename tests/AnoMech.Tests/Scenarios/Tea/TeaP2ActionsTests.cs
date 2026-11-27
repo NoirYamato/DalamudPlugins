@@ -151,6 +151,195 @@ public class TeaP2ActionsTests
         Assert.That(hit(P2ActionId.ApocalypticRay), hits ? Is.EqualTo(new[] { MainTank }) : Is.Empty);
     }
 
+    // -- The Chakrams part --
+
+    // A chakram 55 y east, turned west, so that its lane ends inside the arena: the sheet's 70 y and its own 3 y hitbox.
+    // Its bar starts at 1.0 and ends at 6.7; whoever it caught dies 1.15 s on. The main tank, a human under Holmgang,
+    // stands in it 15 y east of the middle, and is thrown 30 y west.
+    [Test]
+    public void EyeOfTheChakramRunsSeventyThreeYalmsAlongItsFacingSixWideAndThrowsAHumanItLeavesAlive()
+    {
+        TeaPresses? presses = null;
+        Vector3 thrownTo = default;
+        var run = TimelineRun.Execute(world =>
+        {
+            presses = new TeaPresses(world);
+            var chakram = Spawn(world, P2BNpcBaseId.SteamChakram, P2BNpcNameId.SteamChakram, new Placement(new Vector3(55f, 0f, 0f), -MathF.PI / 2f));
+            world.Events.Add(0.5f, () =>
+            {
+                Everyone(world,
+                    (MainTank, new Vector2(15f, 0f)), (MeleeDpsA, new Vector2(-17.9f, 0f)), (MeleeDpsB, new Vector2(-18.1f, 0f)),
+                    (PhysRangedDps, new Vector2(0f, 2.9f)), (CasterDps, new Vector2(0f, -3.1f)));
+                world.Party.Get(MainTank)!.AddStatus(TeaP1Constants.P1StatusId.Holmgang, 10f);
+            });
+            world.Events.Add(1f, () => chakram.Cast(TeaP2Actions.EyeOfTheChakram(presses)));
+            world.Events.Add(8.5f, () => thrownTo = world.Party.Get(MainTank)!.Position);
+        }, new TimelineRunOptions { Phase = TeaZone.P2, HumanPlayer = true });
+        presses?.Dispose();
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Deaths.Select(death => death.Role), Is.EquivalentTo(new[] { MeleeDpsA, PhysRangedDps }), run.ToString);
+            Assert.That(run.Deaths.Select(death => death.Time), Is.All.EqualTo(7.85f).Within(0.05f));
+            Assert.That(run.Deaths.Select(death => death.Cause), Is.All.Contain(TeaP2Actions.CaughtInAChakramsLane));
+            Assert.That(new Vector2(thrownTo.X, thrownTo.Z), Is.EqualTo(new Vector2(-15f, 0f)).Using<Vector2>((a, b) => Vector2.Distance(a, b) < 0.1f), "thrown 30 y");
+        });
+    }
+
+    // From a helper at the middle, cast at 1.0: its bar ends at 5.7, and whoever it caught then dies a second on. M2 steps
+    // out at 5.6 and R2 in at 5.8.
+    [Test]
+    public void AHawkBlasterCatchesEveryoneWithinTenYalmsOfItsSpotAsItsBarEnds()
+    {
+        var run = Run(world =>
+        {
+            var helper = Spawn(world, P2BNpcBaseId.Helper, P2BNpcNameId.CruiseChaser, new Placement(new Vector3(0f, 0f, -10f), 0f), helper: true);
+            world.Events.Add(0.5f, () => Everyone(world,
+                (MeleeDpsA, new Vector2(9.9f, 0f)), (MeleeDpsB, new Vector2(0f, 5f)), (PhysRangedDps, new Vector2(-10.1f, 0f)), (CasterDps, new Vector2(0f, 15f))));
+            world.Events.Add(1f, () => helper.Cast(TeaP2Actions.HawkBlaster, Vector3.Zero));
+            world.Events.Add(5.6f, () => TimelineRun.Place(world, MeleeDpsB, 0f, 12f));
+            world.Events.Add(5.8f, () => TimelineRun.Place(world, CasterDps, 0f, 3f));
+        });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.That(run.Deaths.Select(death => (death.Role, death.Cause.Contains(TeaP2Actions.CaughtInAHawkBlaster))), Is.EqualTo(new[] { (MeleeDpsA, true) }), run.ToString);
+        Assert.That(run.Deaths[0].Time, Is.EqualTo(6.7f).Within(0.05f));
+    }
+
+    // Cruise Chaser, hitbox 5.0, on the middle facing south; or a helper there, whose hitbox is half a yalm.
+    [TestCase(false, 9.9f, 0f, true)]
+    [TestCase(false, 10.1f, 0f, false)]
+    [TestCase(false, 8f, 44f, true)]
+    [TestCase(false, 8f, 46f, false)]
+    [TestCase(true, 5.4f, 0f, true)]
+    [TestCase(true, 5.6f, 0f, false)]
+    public void SpinCrusherFromHisOwnSpotReachesTenYalmsAQuarterCircleEitherSide(bool fromAHelper, float fromHim, float offHisFacing, bool hits)
+    {
+        TeaPresses? presses = null;
+        var radians = offHisFacing * MathF.PI / 180f;
+        var run = Run(world =>
+        {
+            presses = new TeaPresses(world);
+            var caster = fromAHelper
+                ? Spawn(world, P2BNpcBaseId.Helper, P2BNpcNameId.CruiseChaser, new Placement(Vector3.Zero, 0f), helper: true)
+                : Spawn(world, P2BNpcBaseId.CruiseChaser, P2BNpcNameId.CruiseChaser, new Placement(Vector3.Zero, 0f));
+            world.Events.Add(0.5f, () => Everyone(world, (MeleeDpsA, fromHim * new Vector2(MathF.Sin(radians), MathF.Cos(radians)))));
+            world.Events.Add(1f, () => caster.Cast(TeaP2Actions.SpinCrusher(presses)));
+        });
+        presses?.Dispose();
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        if (hits)
+        {
+            Assert.That(run.Deaths.Select(death => (death.Role, death.Cause.Contains(TeaP2Actions.CaughtInSpinCrusher))), Is.EqualTo(new[] { (MeleeDpsA, true) }), run.ToString);
+            Assert.That(run.Deaths[0].Time, Is.EqualTo(4.7f).Within(0.05f), "a second after its bar ends at 3.7");
+        }
+        else Assert.That(run.Deaths, Is.Empty, run.ToString);
+    }
+
+    // A tank seat in it, on a tank's job or not, lives; asked for no cooldown.
+    [Test]
+    public void SpinCrusherKillsNoTankSeat()
+    {
+        TeaPresses? presses = null;
+        var run = Run(world =>
+        {
+            presses = new TeaPresses(world);
+            var cruiseChaser = Spawn(world, P2BNpcBaseId.CruiseChaser, P2BNpcNameId.CruiseChaser, new Placement(Vector3.Zero, 0f));
+            world.Events.Add(0.5f, () => Everyone(world, (MainTank, new Vector2(0f, 7f)), (OffTank, new Vector2(1f, 7f))));
+            world.Events.Add(1f, () => cruiseChaser.Cast(TeaP2Actions.SpinCrusher(presses)));
+        }, out var hit);
+        presses?.Dispose();
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(hit(P2ActionId.SpinCrusher), Is.EquivalentTo(new[] { MainTank, OffTank }));
+    }
+
+    // From a helper at the middle: each hits everyone within its reach, the sheet's 8 y, or the whole arena for a
+    // Punishing; Drainage, cast at M1, everyone within 6 y of it. None kills.
+    [TestCase(P2ActionId.CrashingWave)]
+    [TestCase(P2ActionId.CrashingThunder)]
+    [TestCase(P2ActionId.PunishingWave)]
+    [TestCase(P2ActionId.PunishingThunder)]
+    [TestCase(P2ActionId.Drainage)]
+    public void TheStacksThePunishingsAndDrainageShowTheirHitsAndKillNobody(uint actionId)
+    {
+        var action = actionId switch
+        {
+            P2ActionId.CrashingWave => TeaP2Actions.CrashingWave,
+            P2ActionId.CrashingThunder => TeaP2Actions.CrashingThunder,
+            P2ActionId.PunishingWave => TeaP2Actions.PunishingWave,
+            P2ActionId.PunishingThunder => TeaP2Actions.PunishingThunder,
+            _ => TeaP2Actions.Drainage,
+        };
+        var run = Run(world =>
+        {
+            var helper = Spawn(world, P2BNpcBaseId.Helper, P2BNpcNameId.BruteJustice, new Placement(Vector3.Zero, 0f), helper: true);
+            world.Events.Add(0.5f, () => Everyone(world, (MeleeDpsA, Vector2.Zero), (MeleeDpsB, new Vector2(5.9f, 0f)), (PhysRangedDps, new Vector2(7.9f, 0f)),
+                (CasterDps, new Vector2(8.1f, 0f))));
+            world.Events.Add(1f, () =>
+            {
+                if (actionId == P2ActionId.Drainage) helper.Cast(action, world.Party.Get(MeleeDpsA));
+                else helper.Cast(action);
+            });
+        }, out var hit);
+
+        var reach = actionId switch
+        {
+            P2ActionId.PunishingWave or P2ActionId.PunishingThunder => PerRole.All,
+            P2ActionId.Drainage => new[] { MeleeDpsA, MeleeDpsB },
+            _ => new[] { MeleeDpsA, MeleeDpsB, PhysRangedDps },
+        };
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(hit(actionId), Is.EquivalentTo(reach));
+    }
+
+    // Each boss, facing south, casts at nobody at 1.0, and is given its tank, east of it, to face at 1.05: its bar, then its
+    // hold, keep it still and facing south.
+    [TestCase(P2BNpcBaseId.CruiseChaser, P2ActionId.Whirlwind, 3.1f)]
+    [TestCase(P2BNpcBaseId.CruiseChaser, P2ActionId.OpticalSight, 4.2f)]
+    [TestCase(P2BNpcBaseId.CruiseChaser, P2ActionId.SpinCrusher, 3.1f)]
+    [TestCase(P2BNpcBaseId.BruteJustice, P2ActionId.JudgmentNisi, 2.1f)]
+    [TestCase(P2BNpcBaseId.BruteJustice, P2ActionId.LinkUp, 2.1f)]
+    [TestCase(P2BNpcBaseId.BruteJustice, P2ActionId.JKick, 3.1f)]
+    public void EachBarHoldsItsCasterForItsLockAfterItGoesOutAndTurnsItNowhere(uint boss, uint actionId, float holds)
+    {
+        TeaPresses? presses = null;
+        var held = new List<(bool Busy, float Rotation)>();
+        var releases = float.NaN;
+        var run = Run(world =>
+        {
+            presses = new TeaPresses(world);
+            var action = actionId switch
+            {
+                P2ActionId.Whirlwind => TeaP2Actions.Whirlwind,
+                P2ActionId.OpticalSight => TeaP2Actions.OpticalSight,
+                P2ActionId.SpinCrusher => TeaP2Actions.SpinCrusher(presses),
+                P2ActionId.JudgmentNisi => TeaP2Actions.JudgmentNisi,
+                P2ActionId.LinkUp => TeaP2Actions.LinkUp,
+                _ => TeaP2Actions.JKick,
+            };
+            releases = 1f + action.ReleasesAfter();
+            var caster = Spawn(world, boss, boss == P2BNpcBaseId.BruteJustice ? P2BNpcNameId.BruteJustice : P2BNpcNameId.CruiseChaser,
+                new Placement(new Vector3(0f, 0f, -10f), 0f));
+            world.Events.Add(0.5f, () => Everyone(world, (MainTank, new Vector2(15f, -10f))));
+            world.Events.Add(1f, () => caster.Cast(action));
+            world.Events.Add(1.05f, () =>
+            {
+                caster.SetTarget(world.Party.Get(MainTank), follow: false);
+                caster.KeepFacing(world.Party.Get(MainTank));
+            });
+            foreach (var at in new[] { releases + holds - 0.05f, releases + holds + 0.05f })
+                world.Events.Add(at, () => held.Add((caster.AnimationLock, caster.Rotation)));
+        });
+        presses?.Dispose();
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(held.Select(each => each.Busy), Is.EqualTo(new[] { true, false }), $"held {holds} s after its release at {releases}");
+        Assert.That(held[0].Rotation, Is.Zero.Within(0.001f), "not turned to its tank while held");
+    }
+
     // When each ActionEffect of `actionId` showed its damage, as the client shows it: once, with its first target's.
     private static IReadOnlyList<float> Impacts(TimelineRunResult run, uint actionId)
         => run.Rows.Where(row => row["kind"] == "impact" && row["id"] == actionId.ToString())
