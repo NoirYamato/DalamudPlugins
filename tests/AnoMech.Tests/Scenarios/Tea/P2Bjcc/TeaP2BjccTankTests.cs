@@ -184,6 +184,62 @@ public class TeaP2BjccTankTests
         Assert.That(seen, Is.EqualTo(new[] { (true, false, false), (true, false, false), (true, true, true), (true, true, true) }));
     }
 
+    // -- Provoke --
+    // The human main tank presses Provoke on Cruise Chaser at 1.0, the off tank his target from 0.5.
+
+    [Test]
+    public void AProvokeGivesABossToWhoeverPressedItAndHeThenWalksAfterIt()
+    {
+        var takesHoldAt = 1f + P2Duration.ProvokeTakesHold;
+        var targets = new List<(PartyRole? BruteJustice, PartyRole? CruiseChaser)>();
+        var rests = float.NaN;
+        var run = Bosses((world, fight) =>
+        {
+            world.Events.Add(0.5f, fight.TakeTargets);
+            world.Events.Add(1f, () => Provoke(fight.CruiseChaser));
+            foreach (var at in new[] { takesHoldAt - 0.05f, takesHoldAt + 0.05f })
+                world.Events.Add(at, () => targets.Add((Scenario.Seat(fight.BruteJustice.Target), Scenario.Seat(fight.CruiseChaser.Target))));
+            world.Events.Add(5f, () => rests = TeaParty.Apart(fight.CruiseChaser.Position(), world.Party.Get(MainTank)!.Position));
+        }, human: true);
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(targets, Is.EqualTo(new (PartyRole?, PartyRole?)[] { (MainTank, OffTank), (MainTank, MainTank) }));
+        Assert.That(rests, Is.InRange(7.45f, 7.6f), "he walks after the main tank");
+    }
+
+    // Spawned unseen, as at J Kick, and turned targetable at 2.0: a Provoke at 1.0 is none, one at 2.5 takes hold.
+    [Test]
+    public void AProvokeOnABossThatCannotBeTargetedYetIsNone()
+    {
+        var targets = new List<PartyRole?>();
+        Fight? piece = null;
+        TeaPresses? presses = null;
+        var run = TimelineRun.Execute(world =>
+        {
+            presses = new TeaPresses(world);
+            var fight = piece = new Fight(world, presses);
+            fight.Spawn(P2Geometry.BruteJusticeAtJKick, P2Geometry.CruiseChaserAtJKick, unseen: true);
+            world.Events.Add(0.5f, fight.TakeTargets);
+            world.Events.Add(1f, () => Provoke(fight.CruiseChaser));
+            world.Events.Add(2f, () =>
+            {
+                fight.BruteJustice.TurnTargetable();
+                fight.CruiseChaser.TurnTargetable();
+            });
+            world.Events.Add(2.5f, () => Provoke(fight.CruiseChaser));
+            foreach (var at in new[] { 1.9f, 2.55f + P2Duration.ProvokeTakesHold })
+                world.Events.Add(at, () => targets.Add(Scenario.Seat(fight.CruiseChaser.Target)));
+        }, new TimelineRunOptions { Phase = TeaZone.P2, HumanPlayer = true, Tick = () => piece?.Tick() });
+        presses?.Dispose();
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(targets, Is.EqualTo(new PartyRole?[] { OffTank, MainTank }));
+    }
+
+    private static void Provoke(TeaBoss boss)
+        => ((FakeUserActions)Natives.UserActions).Act(new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, TeaP1Constants.P1PlayerActionId.Provoke,
+            (ulong)boss.Enemy!.GameObjectId));
+
     // -- A human tank's own mitigation under Double Rocket Punch --
     // The human stays on its stage spot, stacked with the other tank, with "Resolve your own actions" on.
 

@@ -113,6 +113,8 @@ public static class TeaP2Constants
         // Justice's is his other bars', UNVERIFIED for Double Rocket Punch.
         public const float CruiseChaserHolds = 3.1f;
         public const float BruteJusticeHolds = 2.1f;
+        // A boss takes whoever Provoked it for its target this long after the press. UNVERIFIED: between 0.08 and 0.87 s.
+        public const float ProvokeTakesHold = 0.38f;
         // Photon's hits go out this long after its release.
         public const float PhotonHitsAfterItsBar = 0.36f;
         // UNVERIFIED, all three, each counted from when the action named goes out: Brute Justice landing on the farthest

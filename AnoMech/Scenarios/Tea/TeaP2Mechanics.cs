@@ -46,6 +46,7 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
         CruiseChaser = new TeaBoss(world, walk);
         this.world = world;
         this.presses = presses;
+        presses.Provoked += Hear;
     }
 
     public TeaBoss BruteJustice { get; }
@@ -85,6 +86,13 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
     {
         if (world.Party.Get(PartyRole.MainTank) is { } mainTank) BruteJustice.SetTarget(mainTank);
         if (world.Party.Get(PartyRole.OffTank) is { } offTank) CruiseChaser.SetTarget(offTank);
+    }
+
+    // A Provoke on either boss gives it to whoever pressed it, P2Duration.ProvokeTakesHold after the press.
+    private void Hear(TeaProvoke provoke)
+    {
+        BruteJustice.Hear(provoke, P2Duration.ProvokeTakesHold, () => Played);
+        CruiseChaser.Hear(provoke, P2Duration.ProvokeTakesHold, () => Played);
     }
 
     // The helper takes the name of the boss whose attack it is, and stands on his spot unless `at` says otherwise.
