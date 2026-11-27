@@ -29,6 +29,7 @@ public sealed partial class ContactTraffic
     private const int StepAsideDirections = 16;
     private const float StepAsideWithinTheRimBy = 1f;
     private const float StepBackAfter = 0.3f, StepBackRetry = 0.5f;
+    private const float KeepsOutOfTheTouchBy = 0.5f;
 
     private Vector2? humanDestination;
     private Vector2 humanSetOffFrom;
@@ -176,8 +177,9 @@ public sealed partial class ContactTraffic
     }
 
     // A bot on its way goes on round the human if it can, else stops and steps aside like one at rest, round where it
-    // is, and carries on once it can; with neither clear it takes the less short of its walk and the best way on, since a
-    // way round the human that runs into a bot is no better. A bot holding its spot for a decision doesn't step aside.
+    // is, and carries on once it can. With neither clear, a walking bot keeps on its walk, takes the best way on or, unless
+    // a decision holds it, stops where it is, as a step aside, whichever risks the touch least (TheLeastRisky). A bot
+    // holding its spot for a decision doesn't step aside.
     private void GetOutOfTheHumansWay(int role)
     {
         if (Human is not { } humanSeat) return;
@@ -197,9 +199,23 @@ public sealed partial class ContactTraffic
         var aside = holds ? null : StepAsideSpots(role, round, human, passed)
                                    .Select(spot => ClearWalk(role, spot))
                                    .FirstOrDefault(route => route is not null);
+        if (aside is null && walking)
+        {
+            var stops = Path.Standing(Position(role), now);
+            var keeps = (plan, Shortfall(role, plan));
+            (Path, float)[] ways = holds ? [keeps, onward] : [keeps, onward, (stops, Shortfall(role, stops))];
+            switch (TheLeastRisky(role, ways))
+            {
+                case 1:
+                    Go(role, onward.Route, TrafficMoveKind.Order, onward.Shortfall);
+                    break;
+                case 2:
+                    aside = stops;
+                    break;
+            }
+        }
         if (aside is null)
         {
-            if (walking && onward.Shortfall < Shortfall(role, plan)) Go(role, onward.Route, TrafficMoveKind.Order, onward.Shortfall);
             if (!holds) WarnOncePerOrder(role, "has nowhere to step aside from the human");
             return;
         }
@@ -209,6 +225,30 @@ public sealed partial class ContactTraffic
         var version = versions[role];
         world.Events.Add(MathF.Min(passed + StepBackAfter, aside.Arrival + StepBackRetry) - now, () => StepBack(role, version));
     }
+
+    // Which of its routes to take, by index: first those that keep out of the touch and half a yalm of every bot it must
+    // not meet, then of those that keep so of the guess of the human, then the least short; one that doesn't keep out is
+    // ranked by how far off it keeps. A bot's walk is as planned, while the human sees a walk coming and may wait for it.
+    private int TheLeastRisky(int role, params (Path Route, float Shortfall)[] routes)
+    {
+        var risksTheTouch = rules.Contact + KeepsOutOfTheTouchBy;
+        return routes.Select((route, i) => (Index: i, Bots: NearestItComes(role, route.Route, theHuman: false),
+                         Human: NearestItComes(role, route.Route, theHuman: true), route.Shortfall))
+                     .OrderBy(route => route.Bots < risksTheTouch)
+                     .ThenBy(route => route.Bots < risksTheTouch ? -route.Bots : 0f)
+                     .ThenBy(route => route.Human < risksTheTouch)
+                     .ThenBy(route => route.Human < risksTheTouch ? -route.Human : route.Shortfall)
+                     .First()
+                     .Index;
+    }
+
+    // How near a route comes to the bots it must not meet, or to the guess of the human.
+    private float NearestItComes(int role, Path route, bool theHuman)
+        => Enumerable.Range(0, Seats)
+                     .Where(q => q != role && IsHuman(q) == theHuman && Alive(q) && plans[q] is not null && apart[role, q] && !PassTheirs(role, q))
+                     .Select(q => ClosestApproach([route], plans[q]!))
+                     .DefaultIfEmpty(float.MaxValue)
+                     .Min();
 
     // Until a new order comes, it keeps trying to get back to its spot, or onto the seat it follows, and goes back anyway
     // in time for a decision that holds it: early enough to sprint the rest of its way there, which a bot that stepped
