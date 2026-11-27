@@ -87,6 +87,13 @@ public static class TeaP2Constants
         public const ushort CompressedLightning = 2143;
     }
 
+    // J Kick's change to the arena, which stands from J Kick on. UNVERIFIED: what it shows.
+    public static class P2MapEffect
+    {
+        public const byte JKickSlot = 7;
+        public const uint JKick = 0x00020004;
+    }
+
     public static class P2Geometry
     {
         // Where each stands at J Kick, Brute Justice landing facing south. UNVERIFIED: Cruise Chaser's facing.

@@ -63,18 +63,19 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
     // off the enemy list until the fight shows it.
     public void Spawn(Placement bruteJustice, Placement cruiseChaser, bool unseen = false)
     {
-        BruteJustice.Spawn(Boss(P2BNpcBaseId.BruteJustice, P2BNpcNameId.BruteJustice, bruteJustice, unseen));
-        CruiseChaser.Spawn(Boss(P2BNpcBaseId.CruiseChaser, P2BNpcNameId.CruiseChaser, cruiseChaser, unseen));
+        BruteJustice.Spawn(Boss(P2BNpcBaseId.BruteJustice, P2BNpcNameId.BruteJustice, TeaConstants.BNpcLayoutId.BruteJustice, bruteJustice, unseen));
+        CruiseChaser.Spawn(Boss(P2BNpcBaseId.CruiseChaser, P2BNpcNameId.CruiseChaser, TeaConstants.BNpcLayoutId.CruiseChaser, cruiseChaser, unseen));
     }
 
-    private static EnemySpawnConfig Boss(uint bnpcBaseId, uint nameId, Placement placement, bool unseen) => new(
+    private static EnemySpawnConfig Boss(uint bnpcBaseId, uint nameId, uint layoutId, Placement placement, bool unseen) => new(
         BNpcBaseId: bnpcBaseId,
         NameId: nameId,
         Level: Level,
         Targetable: !unseen,
         EnemyList: EnemyListMode.Manual,
         Visibility: unseen ? SpawnVisibility.HiddenUntilShown : SpawnVisibility.Visible,
-        Placement: placement);
+        Placement: placement,
+        LayoutId: layoutId);
 
     // Where a later start has `boss`, from a strat's Run.
     public void Stand(TeaP2Boss boss, Placement at) => this[boss].Stand(at);

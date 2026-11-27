@@ -551,6 +551,21 @@ public class TeaP2BjccScenarioTests
         });
     }
 
+    // The zone sets every arena slot as a run starts, slot 7 as the pull has it; J Kick changes that one, and a start after
+    // it changes it at once, in the same frame.
+    [Test]
+    public void AStartAtSuperJumpFindsTheArenaAsJKickLeftIt()
+    {
+        var watch = new Watch();
+        var run = TheStage.Run(MainTank, stopAt: 1f, probe: watch.See);
+
+        Assert.That(run.Passed, run.ToString);
+        var zones = TeaConstants.ArenaStates.Select((state, i) => ((byte)(i + 1), ((uint)state << 16) | state));
+        Assert.That(watch.MapEffects().Select(effect => (effect.Slot, effect.Flags)),
+            Is.EqualTo(zones.Append((P2MapEffect.JKickSlot, P2MapEffect.JKick))));
+        Assert.That(watch.MapEffects().Select(effect => effect.At), Is.All.EqualTo(0f).Within(0.001f));
+    }
+
     [TestCase(MainTank, "Your Brute Justice: he stays put while you are within 9 y of him")]
     [TestCase(OffTank, "Your Double Rocket Punch: stand on the main tank at the west wall")]
     [TestCase(PhysRangedDps, "Your Super Jump: cross to the east wall, alone")]
@@ -651,6 +666,13 @@ public class TeaP2BjccScenarioTests
 
         public IReadOnlyList<string> Spawned(uint bnpcBaseId)
             => fake!.Timeline.Rows.Where(row => row["kind"] == "spawn" && row["id"] == bnpcBaseId.ToString()).Select(row => row["actor"]).ToList();
+
+        // Each arena slot set one by one, in order.
+        public IReadOnlyList<(float At, byte Slot, uint Flags)> MapEffects()
+            => fake!.Timeline.Rows.Where(row => row["kind"] == "map_effect")
+                .Select(row => (Float(row["t"]), byte.Parse(row["id"]),
+                    Convert.ToUInt32(row["detail"].Split(' ').Single(field => field.StartsWith("flags=", StringComparison.Ordinal))["flags=".Length..], 16)))
+                .ToList();
 
         // Each target the first actor of `bnpcBaseId` was shown turning to, and when.
         public IReadOnlyList<(float At, PartyRole Target)> Targets(uint bnpcBaseId)

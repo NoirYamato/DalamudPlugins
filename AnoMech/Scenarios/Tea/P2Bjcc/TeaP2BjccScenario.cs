@@ -58,8 +58,13 @@ public sealed class TeaP2BjccScenario : IScenario
             ((IScenarioAi<TeaP2BjccState>)AiStrats[idx]).Run(state, world);
 
         foreach (var duties in state.Plan.ChatLines(parts.Plays)) world.Events.Add(0f, () => world.Announce(duties));
-        // A start after J Kick finds each boss on the tank it took as both turned targetable.
-        if (parts.First != Chakrams) world.Events.Add(0.5f, fight.TakeTargets);
+        // A start after J Kick finds the arena as J Kick left it, over the zone's own, and each boss on the tank it took
+        // as both turned targetable.
+        if (parts.First != Chakrams)
+        {
+            world.Map.AddEffect(P2MapEffect.JKick, P2MapEffect.JKickSlot);
+            world.Events.Add(0.5f, fight.TakeTargets);
+        }
         if (parts.Plays(SuperJump)) SuperJumpIntoTheKill(parts.Start(SuperJump));
     }
 
