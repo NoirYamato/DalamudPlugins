@@ -14,13 +14,14 @@ public static class TeaP2Actions
         "Caught in Apocalyptic Ray: Brute Justice fires it five times from where he landed, a wide cone 25.5 y deep whose direction is set as it starts";
 
     // The bar only, cast at nobody so that its end turns him nowhere.
-    public static readonly EnemyAction Photon = new(P2ActionId.Photon);
+    public static readonly EnemyAction Photon = new(P2ActionId.Photon) { Cast = new() { AnimationLock = P2Duration.CruiseChaserHolds } };
 
     // UNVERIFIED: in the fight it leaves its target at 1 HP, which is health and not played.
     public static readonly EnemyAction PhotonHit = new(P2ActionId.PhotonHit) { Effects = [Damage()] };
 
     public static readonly EnemyAction DoubleRocketPunch = new(P2ActionId.DoubleRocketPunch)
     {
+        Cast = new() { AnimationLock = P2Duration.BruteJusticeHolds },
         Effects = [Damage()],
         Timing = new() { DamageDelay = P2Duration.BruteJusticeDamageDelay },
     };

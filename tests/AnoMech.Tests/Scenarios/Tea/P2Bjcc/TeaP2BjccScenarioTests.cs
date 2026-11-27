@@ -35,21 +35,23 @@ public class TeaP2BjccScenarioTests
 
     // -- Photon --
 
-    // The off tank steps 7.4 y north of Cruise Chaser at 3.0, inside his reach, while his bar runs.
+    // The off tank steps 7.4 y north of Cruise Chaser at 3.0, inside his reach, while his bar runs. It goes out at 5.0,
+    // and he keeps his facing 3.1 s more, to 8.1.
     [Test]
     public void PhotonIsCruiseChasersBarThenAHarmlessHitFromAHelperOnEachTank()
     {
         var watch = new Watch();
-        float before = 0f, during = 0f, after = 0f;
+        float before = 0f, during = 0f, held = 0f, after = 0f;
         Vector3 cruiseChaser = default;
-        var run = TheStage.Run(MainTank, stopAt: 8.5f, probe: p =>
+        var run = TheStage.Run(MainTank, stopAt: 8.6f, probe: p =>
         {
             watch.See(p);
             var chaser = Stage.Fight(p).CruiseChaser.Enemy!;
             if (p.Crossed(1.9f)) (before, cruiseChaser) = (chaser.Rotation, chaser.Position);
             if (p.Crossed(3f)) Put(p, OffTank, cruiseChaser.X, cruiseChaser.Z - 7.4f);
             if (p.Crossed(4.9f)) during = chaser.Rotation;
-            if (p.Crossed(8f)) after = chaser.Rotation;
+            if (p.Crossed(8f)) held = chaser.Rotation;
+            if (p.Crossed(8.4f)) after = chaser.Rotation;
         });
 
         Assert.That(run.Passed, run.ToString);
@@ -60,12 +62,13 @@ public class TeaP2BjccScenarioTests
             Assert.That(watch.Sent("cast", P2ActionId.Photon).Select(s => (s.At, s.Actor)), Is.EqualTo(new[] { (2.0f, chaserActor) }).Using<(float, string)>(TimeAndActor));
             Assert.That(watch.Sent("ability", P2ActionId.Photon).Select(s => s.At), Is.EqualTo(new[] { 5.0f }).Within(0.05f));
             var hits = watch.Sent("ability", P2ActionId.PhotonHit);
-            Assert.That(hits.Select(h => h.At), Is.EqualTo(new[] { 5.3f, 5.3f }).Within(0.05f));
+            Assert.That(hits.Select(h => h.At), Is.EqualTo(new[] { 5.36f, 5.36f }).Within(0.05f));
             Assert.That(hits.Select(h => h.Hits.Single()), Is.EquivalentTo(new[] { MainTank, OffTank }));
             Assert.That(hits.Select(h => h.Actor), Is.All.AnyOf(helpers.ToArray()), "from helpers");
             Assert.That(hits.Select(h => h.Position), Is.All.EqualTo(Flat(cruiseChaser)).Using<Vector2>((a, b) => Vector2.Distance(a, b) < 0.05f), "on Cruise Chaser");
             Assert.That(Turn(during, before), Is.Zero.Within(0.01f), "he keeps his facing through his bar");
-            Assert.That(Turn(after, MathF.PI), Is.Zero.Within(0.05f), "and turns to his tank, north of him, after it");
+            Assert.That(Turn(held, before), Is.Zero.Within(0.01f), "and through his hold after it");
+            Assert.That(Turn(after, MathF.PI), Is.Zero.Within(0.05f), "then turns to his tank, north of him");
         });
     }
 

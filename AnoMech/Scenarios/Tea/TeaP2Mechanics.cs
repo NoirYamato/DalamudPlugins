@@ -92,8 +92,8 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
 
     // -- Photon --
     // Cruise Chaser's bar, then a hit from a helper on each living seat of `seats`, P2Duration.PhotonHitsAfterItsBar
-    // after it goes out. It hurts nobody. UNVERIFIED: that Photon 2's "tanks" are the two tank seats, not whoever holds
-    // the bosses.
+    // after it goes out; he holds still for P2Duration.CruiseChaserHolds after it. It hurts nobody. UNVERIFIED: that
+    // Photon 2's "tanks" are the two tank seats, not whoever holds the bosses.
     public void Photon(float castAt, IReadOnlyList<PartyRole> seats, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(castAt, () =>
         {

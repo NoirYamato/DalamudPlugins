@@ -101,9 +101,14 @@ public static class TeaP2Constants
         // The fight's clock, from J Kick, as the Super Jump part starts: 2 s before Photon's bar. UNVERIFIED, as every
         // time of the part's timeline.
         public const float SuperJumpPartStartsAt = 135.7f;
-        // UNVERIFIED, all four, each counted from when the action named goes out: Photon's hits, Brute Justice
-        // landing on the farthest player, the ray's first hit and the time between its hits.
-        public const float PhotonHitsAfterItsBar = 0.3f;
+        // After each release a boss keeps its spot and facing this long: each action's Cast.AnimationLock. Brute
+        // Justice's is his other bars', UNVERIFIED for Double Rocket Punch.
+        public const float CruiseChaserHolds = 3.1f;
+        public const float BruteJusticeHolds = 2.1f;
+        // Photon's hits go out this long after its release.
+        public const float PhotonHitsAfterItsBar = 0.36f;
+        // UNVERIFIED, all three, each counted from when the action named goes out: Brute Justice landing on the farthest
+        // player, the ray's first hit and the time between its hits.
         public const float SuperJumpLandsAfterItsBar = 0.4f;
         public const float ApocalypticRayFirstHitAfterItStarts = 0.6f;
         public const float ApocalypticRayHitEvery = 1.1f;

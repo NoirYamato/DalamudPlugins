@@ -5,8 +5,8 @@ using Stage = AnoMech.Tests.TeaP2BjccStage;
 namespace AnoMech.Tests;
 
 // Every helper cast comes from the zone's pool of invisible helpers, and a cast that finds none free is dropped: a run
-// fails on the pool's HelperPoolExhausted. The Super Jump part holds two at once, for Photon's hits on both tanks; each
-// ray hit holds one.
+// fails on the pool's HelperPoolExhausted. The Super Jump part holds two at once, for Photon's hits on both tanks at
+// 5.36; each ray hit holds one.
 public class TeaP2BjccHelperBudgetTests
 {
     [Test]
@@ -17,7 +17,7 @@ public class TeaP2BjccHelperBudgetTests
         var run = new Stage().Run(MainTank, probe: p =>
         {
             busiest = Math.Max(busiest, Stage.HelpersBusy(p));
-            foreach (var at in new[] { 5.25f, 5.35f, 28.5f })
+            foreach (var at in new[] { 5.3f, 5.45f, 28.5f })
                 if (p.Crossed(at)) peaks.Add(busiest);
         });
 

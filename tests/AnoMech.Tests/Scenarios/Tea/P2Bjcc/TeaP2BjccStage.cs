@@ -21,8 +21,9 @@ namespace AnoMech.Tests;
 //           the main tank on (-16.8, -4.5) and the off tank 0.63 y outward of it, the other five south-east of the
 //           bosses, R1 alone at the east wall on (18, 0). Each boss walks after its tank: Brute Justice to 7.9 y from
 //           it, Cruise Chaser to 7.5 y.
-//     2.0   Photon: Cruise Chaser's bar. 5.3 its hits on both tanks.
-//     9.0   Double Rocket Punch at the main tank. 12.7 its bar ends and it is decided round the main tank.
+//     2.0   Photon: Cruise Chaser's bar, which goes out at 5.0. 5.36 its hits on both tanks. He holds still to 8.1.
+//     9.0   Double Rocket Punch at the main tank. 12.7 its bar ends and it is decided round the main tank. 13.0 it goes
+//           out; Brute Justice holds still to 15.1.
 //     16.0  Super Jump's bar: Brute Justice keeps his spot and facing from here. 16.1 the five past the ray's reach.
 //     19.6  the bar ends: R1, the farthest, is picked. 20.3 he lands on it. 20.4 R1 6.6 y north along the wall.
 //     22.6  Apocalyptic Ray toward the main tank; its hits at 23.2, 24.3, 25.4, 26.5 and 27.6.

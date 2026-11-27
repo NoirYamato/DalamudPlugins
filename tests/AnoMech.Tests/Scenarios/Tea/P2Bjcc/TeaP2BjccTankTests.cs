@@ -93,31 +93,32 @@ public class TeaP2BjccTankTests
         Assert.That(looks, Is.Zero.Within(0.02f), "it faces its tank either way");
     }
 
-    // Photon's bar holds Cruise Chaser from 2.0 to 5.6, and Double Rocket Punch's Brute Justice from 2.0 to 6.6; both
-    // tanks walk 21 y off together at 2.5.
+    // Both tanks walk 21 y off together at 3.05, once both bars have started, behind their bosses: the main tank due south
+    // of Brute Justice, the off tank south-west of Cruise Chaser, who faces north to where it stood. Photon's bar holds
+    // Cruise Chaser from 2.0 to its release at 5.0, cast at nobody, and he keeps his spot and facing 3.1 s more, to 8.1;
+    // Double Rocket Punch's holds Brute Justice from 3.0 to 7.0, and his spot 2.1 s more, to 9.1. Each then walks after
+    // its tank.
     [Test]
-    public void NeitherBossWalksThroughItsOwnBar()
+    public void NeitherBossWalksOrTurnsThroughItsOwnBarOrItsHoldAfterIt()
     {
         var bruteJustice = new List<Vector3>();
-        var cruiseChaser = new List<Vector3>();
+        var cruiseChaser = new List<(Vector3 At, float Facing)>();
         float bruteJusticeRests = 0f, cruiseChaserRests = 0f;
         var run = Bosses((world, fight) =>
         {
             world.Events.Add(0.5f, fight.TakeTargets);
             fight.Photon(2f, [MainTank, OffTank]);
-            fight.DoubleRocketPunch(2f);
-            world.Events.Add(2.5f, () =>
+            fight.DoubleRocketPunch(3f);
+            world.Events.Add(3.05f, () =>
             {
                 TimelineRun.Place(world, MainTank, 0f, 14f);
                 TimelineRun.Place(world, OffTank, 0.6f, 14.2f);
             });
-            foreach (var at in new[] { 1.9f, 5.5f, 6.5f })
-                world.Events.Add(at, () =>
-                {
-                    bruteJustice.Add(fight.BruteJustice.Position());
-                    cruiseChaser.Add(fight.CruiseChaser.Position());
-                });
-            world.Events.Add(9.5f, () =>
+            foreach (var at in new[] { 1.9f, 7.9f, 8.4f })
+                world.Events.Add(at, () => cruiseChaser.Add((fight.CruiseChaser.Position(), fight.CruiseChaser.Enemy!.Rotation)));
+            foreach (var at in new[] { 1.9f, 8.9f, 9.4f })
+                world.Events.Add(at, () => bruteJustice.Add(fight.BruteJustice.Position()));
+            world.Events.Add(11.5f, () =>
             {
                 bruteJusticeRests = TeaParty.Apart(fight.BruteJustice.Position(), world.Party.Get(MainTank)!.Position);
                 cruiseChaserRests = TeaParty.Apart(fight.CruiseChaser.Position(), world.Party.Get(OffTank)!.Position);
@@ -127,11 +128,12 @@ public class TeaP2BjccTankTests
         Assert.That(run.Passed, run.ToString);
         Assert.Multiple(() =>
         {
-            Assert.That(cruiseChaser[1], Is.EqualTo(cruiseChaser[0]), "Cruise Chaser, 3.5 s into Photon");
-            Assert.That(cruiseChaser[2], Is.Not.EqualTo(cruiseChaser[0]), "Cruise Chaser, once it has cast");
-            Assert.That(bruteJustice[1], Is.EqualTo(bruteJustice[0]), "Brute Justice, 3.5 s into the punch");
-            Assert.That(bruteJustice[2], Is.EqualTo(bruteJustice[0]), "Brute Justice, 4.5 s into it");
-            Assert.That(bruteJusticeRests, Is.InRange(7.85f, 8.0f), "once it has cast, Brute Justice walks after his tank");
+            Assert.That(cruiseChaser[1], Is.EqualTo(cruiseChaser[0]), "Cruise Chaser, 2.9 s after Photon goes out");
+            Assert.That(cruiseChaser[2].At, Is.Not.EqualTo(cruiseChaser[0].At), "Cruise Chaser walks once his hold has ended");
+            Assert.That(MathF.Abs(Scenario.Turn(cruiseChaser[2].Facing, cruiseChaser[0].Facing)), Is.GreaterThan(2f), "and turns to his tank");
+            Assert.That(bruteJustice[1], Is.EqualTo(bruteJustice[0]), "Brute Justice, 1.9 s after the punch goes out");
+            Assert.That(bruteJustice[2], Is.Not.EqualTo(bruteJustice[0]), "Brute Justice walks once his hold has ended");
+            Assert.That(bruteJusticeRests, Is.InRange(7.85f, 8.0f), "after his tank");
             Assert.That(cruiseChaserRests, Is.InRange(7.45f, 7.6f));
         });
     }
