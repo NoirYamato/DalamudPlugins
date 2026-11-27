@@ -139,14 +139,19 @@ public class TeaP2BjccScenarioTests
     }
 
     // The main tank steps back past the rim at 11.0, inside the bar, and dies there; the off tank stays on its spot,
-    // 2.2 y from it. Decided round where the main tank fell, the punch would find the off tank alone in it.
+    // 2.2 y from it. Decided round where the main tank fell, the punch would find the off tank alone in it: it goes out
+    // at 13.0 and shows its hit on the off tank, which lives.
     [Test]
     public void ThePunchDecidesNothingOnceItsTargetHasDied()
     {
-        var run = TheStage.Run(MainTank, stopAt: 14f, takeovers: new Takeover(11f, new Vector2(-19.5f, -5.2f)));
+        var watch = new Watch();
+        var run = TheStage.Run(MainTank, stopAt: 14f, takeovers: new Takeover(11f, new Vector2(-19.5f, -5.2f)), probe: watch.See);
 
         TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MainTank, SimCharacterDeathExtensions.Environment, 11f, TeaZone.WentPastTheRim);
         Assert.That(run.Deaths, Has.Count.EqualTo(1), run.ToString);
+        var punch = watch.Sent("ability", P2ActionId.DoubleRocketPunch).Single();
+        Assert.That(punch.At, Is.EqualTo(13f).Within(0.05f), "it goes out");
+        Assert.That(punch.Hits, Does.Contain(OffTank), "showing its hit on the off tank");
     }
 
     // -- Super Jump --
