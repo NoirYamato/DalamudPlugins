@@ -76,9 +76,10 @@ change:
   catalog-less `ScenarioRun`);
 - TEA P2 (below), in a `P2` phase of NoirMech's in upstream's `TeaZone.cs`, between `P1` and `I1`, on upstream's
   `TeaConstants.Weather.FairSkiesP2` and `TeaConstants.Bgm.P2`: `TeaP2Constants.cs`, `TeaP2Actions.cs`,
-  `TeaP2Mechanics.cs` (Brute Justice, Cruise Chaser and the attacks they play) and one scenario, `P2Bjcc/`, with an
-  `[LPDU] Light PF` strat, of whose four parts only Super Jump is built so far; in upstream's `ScenarioCatalog.cs`, a
-  `using` and one entry;
+  `TeaP2Mechanics.cs` (Brute Justice, Cruise Chaser and the attacks they play), `TeaP2Nisi.cs`, `TeaP2Compressed.cs` and
+  `TeaP2Tornado.cs` (the Final Decree Nisi, the compressed debuffs and the phase's tornadoes) and one scenario,
+  `P2Bjcc/`, with an `[LPDU] Light PF` strat, of whose four parts Super Jump is built and the Chakrams part's rules so
+  far; in upstream's `ScenarioCatalog.cs`, a `using` and one entry;
 - TEA P3 Wormhole (below): the EU `[LPDU] Light PF` strat (`TeaP3WormholeLpduAi`), listed first in upstream's
   `AiStrats` so EU and it are the default pick; upstream's NAUR strat is index 1 and gains `Group => "NA"`, and
   upstream's `TeaP3WormholeScenarioTests` pass `NaStrat = 1`;
@@ -1579,10 +1580,11 @@ in the scenario, whose lines take no `start` since nothing comes before it, `Tea
 `Scenarios/Tea/P2Bjcc/`, "Brute Justice and Cruise Chaser", listed after Limit Cut and before Wormhole, in `TeaZone`'s
 `P2` phase: the phase's fight from J Kick to both bosses' fall, in four parts on the fight's clock K, which runs from J
 Kick (`TeaP2BjccParts`: Chakrams, Missile Command, Verdict and Super Jump, kept as 10, 20, 30 and 40 so that a part can
-come before or between). Only Super Jump is built; Chakrams, Missile Command and Verdict come next, in that order, and
-P2 is released once all four are. Ids and tunables are in `TeaP2Constants.cs`, the attacks in `TeaP2Actions.cs`, and
-`TeaP2BruteJusticeAndCruiseChaser` (`TeaP2Mechanics.cs`) plays both bosses and every attack, as `TeaP1LivingLiquid` does
-in P1. What the Action sheet doesn't give and the fight hasn't been seen to settle is UNVERIFIED there, with the bounds
+come before or between). Super Jump is built; the Chakrams part's rules, rolls and settings are, its strat comes next
+and with it the part is offered; then Missile Command and Verdict, and P2 is released once all four are. Ids and
+tunables are in `TeaP2Constants.cs`, the attacks in `TeaP2Actions.cs`, and `TeaP2BruteJusticeAndCruiseChaser`
+(`TeaP2Mechanics.cs`) plays both bosses and every attack, as `TeaP1LivingLiquid` does in P1, with the Nisi, the
+compressed debuffs and the tornadoes as pieces of their own. What the Action sheet doesn't give and the fight hasn't been seen to settle is UNVERIFIED there, with the bounds
 seen, to be tuned in that one place; the Super Jump part has never been seen, so every value of its own is. One strat,
 EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
 - What TEA's phases share, in `Scenarios/Tea/`. P1 plays through it as it played before it was shared, which the seed
@@ -1607,17 +1609,18 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
     `TeaLiquidRageWater`), the water kills whoever enters it from `KillsAfter` on, with the record's reason, the bots
     walk round it 0.2 y wider, and leaving ends it, once. With none (P2's, which stands on no water object), it spawns
     no water and kills nobody, and the bots walk round the circle its owner gives, 0.2 y wider. P1's tornadoes are
-    three with water; P2 raises none yet.
+    three with water; P2's are `TeaP2Tornado`s on none (the Chakrams part, below).
   - `TeaParty`: `Apart` (on the floor), `OnATankSeat`, `OnATankJob` (a bot's own job, the human's client's),
     `Invulnerable` (a tank's four invulnerability statuses), the distribution `SparesTheInvulnerable`, and `Thrown`,
     a `Push`'s distance: the whole distance for a human, none for one whose own anti-knockback is up
     (`TeaPresses.AntiKnockbackUp`) and none for a bot, which is taken to have pressed its own.
-  - Their owner ticks them only while its fight plays, through one `Played` (until P1's Liquid falls, until P2's
-    bosses do), which it also hands each boss's `Hear`, and asks each boss's `Position()` every frame, so where one
-    stood is known once it has gone.
+  - Their owner ticks them only while its fight plays, through one `Played` (until P1's Liquid falls; until P2's
+    bosses fall or, sooner, the run's timeline ends, `Over`), which it also hands each boss's `Hear`, and asks each
+    boss's `Position()` every frame, so where one stood is known once it has gone.
 - `TeaZone.P2` plays upstream's Fair Skies from J Kick on (`TeaConstants.Weather.FairSkiesP2`, 105) and BGM 723
   (`TeaConstants.Bgm.P2`), which takes over from P1's 706 with J Kick; a run's track starts where the fight's clock
-  stands as its first part starts (`BgmSecondsAtStart`, 136.5 s for Super Jump). The rim kills as in P1.
+  stands as its first part starts (`BgmSecondsAtStart`, 136.5 s for Super Jump; at the Chakrams part, 2 s before J
+  Kick, from the run's start). The rim kills as in P1.
 - Script and check, as P1: no enmity and no health are played. Photon hurts nobody (each hit leaves its player at
   exactly 1 HP in the fight), both bosses fall on the timeline at K 164.8, and neither enrage nor either boss's
   auto-attacks are played. Positions are played for real and the human's own presses are heard. A mistake kills on the
@@ -1627,23 +1630,25 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
   `DefaultFirst`, the first built, and plays on through every part built after it until one is not, so it never
   waits out a part with no timeline. A headless run's pin (the internal `Parts`) is taken as it is, built or not, and
   `Plays` is a plain range test, so a part's rules can be tested before its strat offers it. `FightClock` answers the
-  built parts only (Super Jump: K 136.5, 2 s before Photon 2's bar, UNVERIFIED: 5.3 s after Gavel goes out at K 131.2).
-  Start from's first row is stored as no pick, so that no pick still plays the whole fight once an earlier part is
-  built.
+  parts with a timeline (Chakrams: K -2.0, 2 s before J Kick; Super Jump: K 136.5, 2 s before Photon 2's bar,
+  UNVERIFIED: 5.3 s after Gavel goes out at K 131.2). Start from's first row is stored as no pick, so that no pick still
+  plays the whole fight once an earlier part is built.
 - A later start's state, both bosses' spots and the party's among it, is put in place by the strat's own `Run`
   through the piece's public methods (`Stand`); the scenario and the State never read the strat. The scenario reads
-  its plan (`TeaP2BjccPlan`) for the start's chat lines alone.
+  its plan (`TeaP2BjccPlan`) for each part's chat lines alone, announced as that part begins. It keeps one strat
+  instance, which plays every run, and ticks it with itself.
 - The piece's bosses are two `TeaBoss`es on `P2Rules`' walk, the fight's 9 y/s and its stop 2 y past the two hitboxes,
   with a set-off 3 y past them, UNVERIFIED past the 2.48 y a boss free to walk lets a still target stand: Brute Justice
   (hitbox 5.4) stands still while his tank is within 8.9 y of his centre and walks at 9 y/s to 7.9 y from it; Cruise
   Chaser (5.0) lets it go 8.5 y and stops at 7.5 y. Neither walks nor turns through its own bar, nor after its release
   while the action's `Cast.AnimationLock` holds it: Cruise Chaser 3.1 s (`P2Duration.CruiseChaserHolds`, Photon), Brute
   Justice 2.1 s (`BruteJusticeHolds`, Double Rocket Punch, UNVERIFIED for the punch itself, as the fight holds him
-  after his other bars). The scenario's `Run` spawns them ahead of the strat's `Run`, seen, targetable and listed,
-  Brute Justice before Cruise Chaser, each with its layout id (upstream's `TeaConstants.BNpcLayoutId`). Every helper
+  after his other bars). The scenario's `Run` spawns them ahead of the strat's `Run`, Brute Justice before Cruise
+  Chaser, each with its layout id (upstream's `TeaConstants.BNpcLayoutId`): seen, targetable and listed for a start
+  after J Kick, and unseen (`Spawn`'s `unseen`) for a start at the Chakrams part, whose arrival shows them. Every helper
   cast goes through the piece's `CastFromHelper`, the acting boss's own onto the zone's 17 invisible 9020 helpers, which
-  every TEA run spawns at its start: Photon's hits are Cruise Chaser's and the ray's Brute Justice's, each under its
-  boss's name. `Spawn`'s `unseen` is for the Chakrams part's arrival. A start after J Kick finds the arena's slot 7 as
+  every TEA run spawns at its start: Photon's hits and the Hawk Blasters are Cruise Chaser's, the ray, the stacks and the
+  Punishings Brute Justice's, each under its boss's name. A start after J Kick finds the arena's slot 7 as
   J Kick leaves it (`P2MapEffect.JKick`, 0x00020004; what it shows is UNVERIFIED), set in the scenario's `Run` over the
   zone's own, and at 0.5 Brute Justice takes the main tank's seat and Cruise Chaser the off tank's (`TakeTargets`). A
   Provoke on either boss gives it to whoever pressed it 0.38 s after the press (`P2Duration.ProvokeTakesHold`,
@@ -1694,14 +1699,75 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
 - The human's own presses decide a tank's cooldowns under the punch, and its invulnerability under the punch and the
   ray: read off its status, which `TeaPresses` adds itself as it hears the press, so it counts with "Resolve your
   own actions" off too, as in P1. The strat presses nothing for anyone in this part.
-- Rolls and settings: the part rolls nothing. Photon goes to the tank seats, the punch to his target, Super Jump to the
-  farthest player and the ray at his target, each read as the fight plays, and the State draws nothing from the run's
-  stream (`TeaP2BjccStateTests.TheStateDrawsNothingFromTheRunsStream`). A part that rolls adds its rolls there, in the
-  fight's order, each drawn whether or not it is forced. The one setting is Start from; no per-seat rows yet, and no
-  Automarkers, which TEA has none of.
+- Rolls and settings: the Super Jump part rolls nothing. Photon goes to the tank seats, the punch to his target, Super
+  Jump to the farthest player and the ray at his target, each read as the fight plays. The State draws nothing from
+  the run's stream (`TeaP2BjccStateTests.TheStateDrawsNothingFromTheRunsStream`): each part that rolls draws from a fork
+  of its own, in the fight's order, each roll whether or not it is forced (the Chakrams part's, below). No Automarkers,
+  which TEA has none of.
 - One scenario instance plays every run of a session, and `Run` replaces the press listener and the piece
-  (`TeaP2BjccSecondRunTests`). The part keeps two of the zone's helpers busy at most, for Photon's hits, and a run fails
-  on a cast the pool drops (`TeaP2BjccHelperBudgetTests`).
+  (`TeaP2BjccSecondRunTests`). The Super Jump part keeps two of the zone's helpers busy at most, for Photon's hits, and
+  the Chakrams part eight, for the Hawk Blasters; a run fails on a cast the pool drops (`TeaP2BjccHelperBudgetTests`).
+- The Chakrams part, on its own clock (t = K + 2), from J Kick to the first water: its rules, its rolls and its settings
+  are built and tested on the stage, whose header has its timeline, and tests pin the part; it is offered in Start from
+  once its strat clears it. Each time below is the fight's but where it is marked:
+  - 0.0 both bosses stand unseen, untargetable and off the enemy list on their J Kick spots; 1.95 Cruise Chaser warps
+    in; 2.0 Brute Justice's own J Kick, a raidwide that hurts nobody, shows him and sets the arena's slot 7, and holds
+    him to 5.1; 5.0 both turn targetable, join the enemy list and take their tanks;
+  - 10.2 Whirlwind, harmless (Cruise Chaser held to 17.3); 13.2 Judgment Nisi (Brute Justice held to 19.3), the four
+    Final Decree Nisi landing on the rolled group at 18.0 for 36 s; 20.3 Link-up (held to 25.4): at 24.1 Compressed
+    Water on a healer and Compressed Lightning on a damage dealer, 29 s each with their head markers, and the two Steam
+    Chakrams spawning 21.5 y out on the rolled axis, untargetable, each facing the first living seat of its order, which
+    lays its lane there and then; 25.1 they pop in and join the enemy list, which shows their bars;
+  - 26.2 Eye of the Chakram, decided at 31.9: 3 y either side of each lane's centre line, 73 y long (the sheet's 70 and
+    the chakram's 3 y hitbox), kills but a tank under its invulnerability, which, a human short of its anti-knockback,
+    it throws 30 y away from the chakram; the chakrams fade a second after their hit;
+  - 29.3 Optical Sight (Cruise Chaser held to 41.5, on into Photon's bar): at 31.3 each living seat's spot is read
+    (UNVERIFIED: not at the blasters' casts, 0.2 s later), and at 31.5 a Hawk Blaster goes under each, 10 y, decided at
+    36.2 (UNVERIFIED that it kills); 35.4 Photon on all eight, harmless;
+  - 45.6 Spin Crusher on himself along the facing he has as its bar begins, 10 y (the sheet's 5 and his hitbox), a
+    quarter circle either side (UNVERIFIED): a tank buster, so a non-tank seat in it dies and a tank seat on any job
+    lives, asked for no cooldown, a human thrown 3.5 y away from him short of its anti-knockback (UNVERIFIED);
+  - 53.2 the water and the lightning go off, and a tornado rises 1.0 s after the water where its old carrier stood
+    0.5 s after it (UNVERIFIED: between 0.3 and 1.0 s); 55.5, with Missile Command not played, the timeline ends
+    (`EndsHere`): the piece is `Over`, nothing decides or walks from then on, and the run reports a second later.
+- `TeaP2Nisi`: who carries which colour until when, kept in the piece since a status that runs out is gone before
+  anything sees it go. Each tick a colour copies, with a fresh 36 s and a `TeaP2NisiPass`, to every living player within
+  1.0 y of a carrier, centre to centre, that lacks it, a carrier of another colour included, read off the table as the
+  tick began, so a colour received passes on at the next tick; a player that would carry two dies at once of Final
+  Sentence (`TookASecondNisi`) and keeps what it had, godmode hearing of a touch once until the two part and meet again.
+  A touch between two of one colour does nothing, never refreshing one. A colour nobody carries any more kills nobody
+  here, nor is it said: Gavel is where it costs. UNVERIFIED: that a player with none touching two carriers of
+  different colours dies alone. `MustNotMeet` says whether a touch would copy or kill; `Give` and `Clear` are a later
+  start's and Gavel's.
+- `TeaP2Compressed`: each element's carrier from its landing until it goes off, its next carrier until it lands again,
+  and each Resistance Down until it runs out. As both go off, the water first, each takes in everyone within the
+  sheet's 8 y of its carrier: a carrier of that element's Resistance Down in it dies, as does everyone in a water of
+  fewer than three (UNVERIFIED that two die) or a thunder of three or more (UNVERIFIED), short of a tank's
+  invulnerability. The water moves to the first seat of the run's order it took in, other than its carrier, the
+  lightning to the other player in it, nearest its carrier first, or back to a carrier alone in it, which dies only at
+  its next go-off; one with nobody alive to take it, or one seat due both, kills everyone. Resistance Down (2144, 2145)
+  lands on each old carrier 0.625 s after the go-off for 31 s, the debuff on its next carrier 0.67 s after for 29 s.
+  A carrier or next carrier that dies sets off its element's Punishing 0.09 s on, which kills everyone.
+- `TeaP2Tornado`: a `TeaLiquidRage` on no water, the bots walking round 7.8 y of it, which kills nobody who enters it.
+  From its wave + 4.69 (3.69 s after its rise; `TornadoRises`' `stoodFor` puts one in place as it stood earlier), every
+  0.76 s while it stands unfrozen, it tethers the nearest living player within 7.6 y (UNVERIFIED: between 7.35 and
+  7.8), and 0.3 s later (UNVERIFIED) its Drainage kills that player and everyone within 6.5 y of it, short of a tank's
+  invulnerability; one that died first takes nobody. It schedules nothing, so its checks keep no run going. `Freeze`
+  stops its checks and leaves it standing (UNVERIFIED: that a Drainage already tethered is stopped too), `Leave` takes it
+  away. The Chakrams part's tornado checks first 2.39 s after the part's end.
+- Each death's reason states its rule: `TeaP2Actions.CaughtInAChakramsLane`, `CaughtInAHawkBlaster` and
+  `CaughtInSpinCrusher`; `TeaP2Nisi.TookASecondNisi`; `TeaP2Compressed`'s `WaterSharedByTooFew`, `SecondCrashingWave`,
+  `NobodyToTakeTheWater`, `ThunderCaughtTooMany`, `SecondCrashingThunder`, `NobodyToTakeTheLightning`,
+  `WaterCarrierDied`, `LightningCarrierDied` and `TookBothCompressed`; `TeaP2Tornado.DrainedByATornado` and
+  `InATornadosDrainage`.
+- The Chakrams part's rolls, from a fork of their own (`"tea-p2-chakrams"`), in the fight's order: the Nisi's group and
+  its four colours, dealt in seat order; the first water's healer; the first lightning's order of the damage dealers,
+  then the main tank and the off tank, who take it only with no damage dealer alive; the chakrams' axis and each
+  chakram's order of seats; whom the first water moves to (UNVERIFIED: that the game draws each evenly). Settings:
+  Nisi start on, Chakrams, and per seat Your Nisi (a colour puts the Nisi on that seat's group) and Your compressed
+  debuff (a healer's the water, a damage dealer's the lightning; a refusal puts it last), which a local run shows as
+  its own and a host's session per seat. `Validate` refuses a combination no seating can honour, and in a local run
+  Nisi start on beside Your Nisi.
 - What the fight settles, in `TeaP2Constants` without a mark: both bosses' J Kick spots and facings, their walk and
   stop, Cruise Chaser's 3.1 s hold after a release, Photon's hits 0.36 s after its release; the landing's and the ray's
   damage delays are upstream's for the same hits. UNVERIFIED there: the ray's 45 degrees; every time of the part's
@@ -1712,7 +1778,11 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
   tank seats, not whoever holds the bosses; that a non-tank in the punch dies, and that it kills nobody once its target
   has died; when Super Jump's pick is read, that he lands where the player stands as he lands, and that the others
   near it die; whom the ray is aimed at (the sources say his target or the farthest player, the same way as the strat
-  is played); and when both leave (at once here).
+  is played); and when both leave (at once here). For the Chakrams part the fight settles every time of its timeline,
+  the bosses' holds (Brute Justice 2.1 s after his bars and 3.1 s after J Kick, Cruise Chaser 3.1 s and 4.2 s after
+  Optical Sight), the Nisi's 36 s, 1.0 y contact and copy rule, the compressed debuffs' 29 s and the Resistance Downs'
+  31 s with their 0.625 s and 0.67 s, the chakrams' ring, aim and lanes, the stacks' 8 y, the tornado's rise, its first
+  check and Drainage's 6.5 y, and the Punishing's 0.09 s; the rest of its values carry their UNVERIFIED marks there.
 - The strat (`TeaP2BjccLpduAi`, `partial`, each part's moves in a file of its own as they come) has no `arrivalTime`
   anywhere, so it defers no move:
   - A start at Super Jump only: both bosses stood where the line-up leaves them, Brute Justice on (-5.1, -4.3) turned
@@ -1790,10 +1860,13 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
 - Change a rule, a roll or a press only with the strat-free tests green: `TeaP2BjccScenarioTests` (each rule, one
   mistake at a time, on `TeaP2BjccStage`, which puts every seat where the fight asks and whose header has the
   timeline), `TeaP2BjccTankTests` (each boss's walk and hold, a Provoke, and a human tank's cooldowns and
-  invulnerability under the punch, the landing and the ray), `TeaP2ActionsTests` (each attack alone),
-  `TeaP2BjccStateTests` (the parts, Start from and the State drawing nothing), `TeaP2BjccPlanTests`,
-  `TeaP2BjccSecondRunTests` and `TeaP2BjccHelperBudgetTests`. A change to a shared piece also needs `TeaPressesTests`,
-  `TeaBossTests`, `TeaLiquidRageTests`, `TeaPartyTests` and P1's (above).
+  invulnerability under the punch, the landing and the ray, and Spin Crusher), `TeaP2ActionsTests` (each attack
+  alone), `TeaP2BjccStateTests` (the parts, Start from, the Chakrams part's rolls and settings, and the State drawing
+  nothing from the run's stream), `TeaP2BjccPlanTests`, `TeaP2BjccSecondRunTests` and `TeaP2BjccHelperBudgetTests`;
+  for the Chakrams part also `TeaP2BjccChakramsScenarioTests` (its arrival, casts, holds and end),
+  `TeaP2BjccNisiTests`, `TeaP2BjccChakramTests` (the lanes and the blasters), `TeaP2BjccCompressedTests` and
+  `TeaP2BjccTornadoTests`, the pieces' rules played on the piece alone where the part reaches no further. A change to a
+  shared piece also needs `TeaPressesTests`, `TeaBossTests`, `TeaLiquidRageTests`, `TeaPartyTests` and P1's (above).
 - The gate's buckets are `tea-p2-jump-human` (the human suite) and `tea-p2-bjcc` (every other `TeaP2` class); the
   shared pieces' tests run in `rest`. The soak filter is
   `FullyQualifiedName~ScenarioCatalogTests&Name~Alexander&Name~Brute&Name~Justice`; no `-Phase` for TEA.
@@ -1808,7 +1881,15 @@ EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
   order; a snap of a turn before it would want the early turn dropped); the ray's start on Brute Justice and its five
   cones from the unseen helper, in his direction and a quarter circle; both bosses leaving together at 28.3 without
   dying; Rampart taking a tank through the punch with the module on, and an invulnerability with it off; the start's
-  chat lines for each seat.
+  chat lines for each seat. Once the Chakrams part is offered: both bosses unseen for 2 s, Cruise Chaser's warp-in and
+  Brute Justice shown by J Kick's own cast (whether a `HiddenUntilShown` actor takes targetable then, and its name
+  plate); the Nisi's icons and timers, the coloured mark over the head from the status alone, a copy's gain text, and
+  the 1.0 y touch against two models, a walking bot's drawn 0.2 s behind its sim spot; the chakrams outside the rim,
+  facing their players from their spawn, popping in, listed with Eye of the Chakram's bar showing in the enemy list,
+  and what the client plays for their cast and its release; the two head markers and the Resistance Down icons; Spin
+  Crusher's cone where he faced as its bar began, a human tank's 3.5 y throw and Arm's Length holding it, and the
+  lane's 30 y throw on a human tank under its invulnerability; the stacks' hits and the tornado a second later, on no
+  water.
 
 ## TEA P3 Wormhole
 Upstream's `Scenarios/Tea/P3Wormhole/`, "Wormhole", in upstream's `TeaZone.P3` phase (Beyond Time, BGM 725 from
