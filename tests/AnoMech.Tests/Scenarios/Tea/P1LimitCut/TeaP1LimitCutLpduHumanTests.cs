@@ -31,18 +31,20 @@ namespace AnoMech.Tests;
 // spot, 1.5 y outward or inward of it, or on the lane 10 degrees nearer its odd, where the guides draw it: nearer
 // still, Cruise Chaser lands beside it and its charge turns across the arena into the other group.
 //
-// Pressing, it uses Arm's Length or Surecast 2 s before its own hit and is not moved. Not pressing, it is thrown.
-// An odd number is pushed 5 y on along the rim, onto floor that has already blown: when it finds itself somewhere
-// it did not walk to, it waits for the slide to end, then its reaction time, and walks on as usual. An even number
-// is thrown 20 y, out of the arena, which has no wall: it dies there, and nobody else may. Thrown from 1.5 y inside
+// Pressing, it uses Arm's Length or Surecast 2 s before its own hit and is not moved. Not pressing, an odd number is
+// pushed 5 y on along the rim, onto floor that has already blown: when it finds itself somewhere it did not walk to,
+// it waits for the slide to end, then its reaction time, and walks on as usual. An even number that does not press
+// either stops facing the way it walked in, which has him ahead of it from its spot, from inside it and from the
+// lane, but not from outward of it, or turns to face the rim. The charge spares it while it faces him, and otherwise
+// throws it 20 y, out of the arena, which has no wall: it dies there, and nobody else may. Thrown from 1.5 y inside
 // its spot it goes across the arena instead and lands on the floor, where this human plays no way back: it may die
 // there of what comes next, and nobody else may.
 //
 // Cruise Chaser lands 1.2 s before each cleave, behind wherever his odd number is then. #1 has 1.8 s from the blast
 // on its spot to be there, so it and #2 sprint that walk, as the bots do, whatever their pace; a #1 and a #2 that
 // walk it are their own test.
-// Whatever its seat, number, pace, reaction time and stance, nobody may die but an even number that does not hold
-// its charge off, and a bot caught by the cleave of a #1 still short of its spot as he lands.
+// Whatever its seat, number, pace, reaction time, stance and facing, nobody may die but an even number that neither
+// faces him nor holds its charge off, and a bot caught by the cleave of a #1 still short of its spot as he lands.
 public class TeaP1LimitCutLpduHumanTests
 {
     // Five fixed rolls per seat; HumanSeeds asks for more, as SunnySeeds does for the soak.
@@ -56,6 +58,10 @@ public class TeaP1LimitCutLpduHumanTests
     // How the human takes the spot it is hit on: an odd number's facing, an even number's place.
     public enum Stance { Exact, TenDegreesInward, TenDegreesOutward, AsWalked, Wide, Inside, NearerItsOdd }
 
+    // Where an even number that does not press faces on the spot it is charged on: the way it walked in, or out at
+    // the rim. One that presses faces the way it walked in.
+    public enum EvenFacing { AsWalked, TheRim }
+
     private const float TurnedOffTheRim = 10f * MathF.PI / 180f;
     private const float WideOfItsSpot = 1.5f;
     private const float DegreesNearerItsOdd = 10f;
@@ -64,13 +70,18 @@ public class TeaP1LimitCutLpduHumanTests
         => number % 2 == 1 ? [Stance.Exact, Stance.TenDegreesInward, Stance.TenDegreesOutward, Stance.AsWalked]
                            : [Stance.Exact, Stance.Wide, Stance.Inside, Stance.NearerItsOdd];
 
+    private static EvenFacing[] FacingsOf(int number, bool presses)
+        => number % 2 == 0 && !presses ? [EvenFacing.AsWalked, EvenFacing.TheRim] : [EvenFacing.AsWalked];
+
     private enum Case { HeldToNoDeath, ThrownOut, LateNumberOne }
 
-    // An even number that does not hold its charge off is thrown 20 y, out of the arena. #1 half a second late is
-    // still short of its spot as Cruise Chaser lands behind it: he cleaves along its walk in, 24 degrees outward of
-    // the rim, and the waiting odd bot of its group is 0.3 y from that cleave's edge before its own jitter.
-    private static Case KindOf(int number, float late, bool presses)
-        => number % 2 == 0 && !presses ? Case.ThrownOut
+    // An even number that neither faces him nor holds its charge off is thrown 20 y, out of the arena: one facing the
+    // rim, or the way it walked in from 1.5 y outward of its spot, where he is some 50 degrees off its facing. #1
+    // half a second late is still short of its spot as Cruise Chaser lands behind it: he cleaves along its walk in,
+    // 24 degrees outward of the rim, and the waiting odd bot of its group is 0.3 y from that cleave's edge before its
+    // own jitter.
+    private static Case KindOf(int number, float late, bool presses, Stance stance, EvenFacing facing)
+        => number % 2 == 0 && !presses && (facing == EvenFacing.TheRim || stance == Stance.Wide) ? Case.ThrownOut
             : number == 1 && late >= 0.5f ? Case.LateNumberOne
             : Case.HeldToNoDeath;
 
@@ -90,9 +101,11 @@ public class TeaP1LimitCutLpduHumanTests
            from late in ReactionTimes
            from presses in new[] { true, false }
            from stance in StancesOf(number)
-           where KindOf(number, late, presses) == kind
-           select new TestCaseData(number, pace, late, presses, stance)
-               .SetName($"{{m}}(#{number}, {pace}, {late.ToString("F2", CultureInfo.InvariantCulture)}s late, {(presses ? "pressing" : "thrown")}, {stance})");
+           from facing in FacingsOf(number, presses)
+           where KindOf(number, late, presses, stance, facing) == kind
+           select new TestCaseData(number, pace, late, presses, stance, facing)
+               .SetName($"{{m}}(#{number}, {pace}, {late.ToString("F2", CultureInfo.InvariantCulture)}s late, {(presses ? "pressing" : "not pressing")}, {stance}"
+                        + (FacingsOf(number, presses).Length > 1 ? $", facing {(facing == EvenFacing.TheRim ? "the rim" : "as walked")})" : ")"));
 
     private static IEnumerable<TestCaseData> WalkingOntoItsHitSpotCases()
         => from number in new[] { 1, 2 }
@@ -105,7 +118,7 @@ public class TeaP1LimitCutLpduHumanTests
     private static IEnumerable<TestCaseData> LateNumberOneCases() => Matrix(Case.LateNumberOne);
 
     [TestCaseSource(nameof(HeldToCases))]
-    public void AHumanPlayingTheStratIsNeverCaught(int number, Pace pace, float late, bool presses, Stance stance)
+    public void AHumanPlayingTheStratIsNeverCaught(int number, Pace pace, float late, bool presses, Stance stance, EvenFacing facing)
     {
         var tightest = new Clearances();
         var runs = 0;
@@ -114,7 +127,7 @@ public class TeaP1LimitCutLpduHumanTests
         foreach (var seed in Seeds)
         {
             runs++;
-            problems.AddRange(Play(seat, number, pace, late, presses, stance, seed, tightest, out _));
+            problems.AddRange(Play(seat, number, pace, late, presses, stance, facing, seed, tightest, out _));
         }
 
         TestContext.Out.WriteLine($"{runs} runs; the human's tightest clearances: {tightest}");
@@ -122,7 +135,8 @@ public class TeaP1LimitCutLpduHumanTests
     }
 
     [TestCaseSource(nameof(ThrownOutCases))]
-    public void AnEvenNumberThatDoesNotHoldItsChargeOffIsThrownOutOfTheArenaAndNobodyElseDies(int number, Pace pace, float late, bool presses, Stance stance)
+    public void AnEvenNumberThatNeitherFacesHimNorHoldsItsChargeOffIsThrownOutOfTheArenaAndNobodyElseDies(int number, Pace pace, float late, bool presses,
+                                                                                                         Stance stance, EvenFacing facing)
     {
         var tightest = new Clearances();
         var runs = 0;
@@ -131,7 +145,7 @@ public class TeaP1LimitCutLpduHumanTests
         foreach (var seed in Seeds)
         {
             runs++;
-            problems.AddRange(Play(seat, number, pace, late, presses, stance, seed, tightest, out _, Case.ThrownOut));
+            problems.AddRange(Play(seat, number, pace, late, presses, stance, facing, seed, tightest, out _, Case.ThrownOut));
         }
 
         TestContext.Out.WriteLine($"{runs} runs; the human's tightest clearances: {tightest}");
@@ -139,7 +153,7 @@ public class TeaP1LimitCutLpduHumanTests
     }
 
     [TestCaseSource(nameof(LateNumberOneCases))]
-    public void ANumberOneThatReachesItsSpotAfterHeLandsLosesNoMoreRunsThanItDoes(int number, Pace pace, float late, bool presses, Stance stance)
+    public void ANumberOneThatReachesItsSpotAfterHeLandsLosesNoMoreRunsThanItDoes(int number, Pace pace, float late, bool presses, Stance stance, EvenFacing facing)
     {
         var tightest = new Clearances();
         var (runs, lost, lostOnTheUsualRolls) = (0, 0, 0);
@@ -148,7 +162,7 @@ public class TeaP1LimitCutLpduHumanTests
         foreach (var seed in Seeds)
         {
             runs++;
-            problems.AddRange(Play(seat, number, pace, late, presses, stance, seed, tightest, out var run, Case.LateNumberOne));
+            problems.AddRange(Play(seat, number, pace, late, presses, stance, facing, seed, tightest, out var run, Case.LateNumberOne));
             if (run.Failure is not null || run.Passed) continue;
             lost++;
             if (seed <= 17 * UsualSeeds) lostOnTheUsualRolls++;
@@ -175,7 +189,7 @@ public class TeaP1LimitCutLpduHumanTests
         foreach (var seed in Seeds)
         {
             runs++;
-            problems.AddRange(Play(seat, number, Pace.Walking, late, presses: true, stance, seed, tightest, out var run, kind, walksOntoItsHitSpot: true));
+            problems.AddRange(Play(seat, number, Pace.Walking, late, presses: true, stance, EvenFacing.AsWalked, seed, tightest, out var run, kind, walksOntoItsHitSpot: true));
             if (run.Failure is not null || run.Passed) continue;
             lost++;
             if (seed <= 17 * UsualSeeds) lostOnTheUsualRolls++;
@@ -190,14 +204,14 @@ public class TeaP1LimitCutLpduHumanTests
     // that, and to losing nobody but the human: to the rim, or, thrown from 1.5 y inside its spot with 20 y of floor
     // ahead, to whatever finds it where it lands. A late #1's run may lose bots, and only to a second hit of Cruise
     // Chaser's.
-    private static List<string> Play(PartyRole seat, int number, Pace pace, float late, bool presses, Stance stance, int seed,
+    private static List<string> Play(PartyRole seat, int number, Pace pace, float late, bool presses, Stance stance, EvenFacing facing, int seed,
                                      Clearances tightest, out ScenarioRun run, Case kind = Case.HeldToNoDeath, bool walksOntoItsHitSpot = false)
     {
         var rng = new Random(seed * 8 + (int)seat);
         var numbers = PerRole.All.Where(role => role != seat).OrderBy(_ => rng.Next()).ToList();
         numbers.Insert(number - 1, seat);
         var axis = (TeaP1FirstBlasters)rng.Next(4);
-        var guide = new Guide(seat, pace, late, presses, stance, walksOntoItsHitSpot);
+        var guide = new Guide(seat, pace, late, presses, stance, facing, walksOntoItsHitSpot);
         var problems = new List<string>();
         run = ScenarioRun.Execute(typeof(TeaP1LimitCutScenario), LpduStrat, seed, new ScenarioRunOptions
         {
@@ -228,14 +242,16 @@ public class TeaP1LimitCutLpduHumanTests
             problems.Add($"the human read its group's first blaster at {guide.GroupBearing}, the strat puts it at {itsGroup}");
         if (!guide.InTheMiddleAsTheNumbersShow)
             problems.Add("the human had not walked in to the middle by the time the numbers showed");
+        // Not pressing, an odd number slides once, under its cleave, and an even number that faces him not at all.
+        var slides = !presses && number % 2 == 1 ? 1 : 0;
         if (presses && guide.Slides > 0)
             problems.Add("the human was thrown though it pressed");
-        if (run.Passed && !presses && guide.Slides != 1 && kind != Case.ThrownOut)
-            problems.Add($"the human was thrown {guide.Slides} times, not once");
+        if (run.Passed && kind != Case.ThrownOut && guide.Slides != slides)
+            problems.Add($"the human was thrown {guide.Slides} times, not {slides}");
         if (run.Passed && guide.LegsLeft > 0)
             problems.Add($"the human never set off on its last {guide.LegsLeft} walks");
         return problems.Select(problem => $"seed {seed}, {seat} as #{number} (first blasters {axis}, {pace}, {late:F2}s late, "
-                                          + $"{(presses ? "pressing" : "thrown")}, {stance}): {problem}").ToList();
+                                          + $"{(presses ? "pressing" : "not pressing")}, {stance}, facing {facing}): {problem}").ToList();
     }
 
     private static uint AntiKnockbackOf(PartyRole seat)
@@ -243,7 +259,7 @@ public class TeaP1LimitCutLpduHumanTests
 
     // Each cue's walk sets off a reaction time after the cue is seen, from wherever the human is then; one marked
     // to follow the walk before it waits for that to arrive as well.
-    private sealed class Guide(PartyRole seat, Pace pace, float late, bool presses, Stance stance, bool walksOntoItsHitSpot = false)
+    private sealed class Guide(PartyRole seat, Pace pace, float late, bool presses, Stance stance, EvenFacing facing, bool walksOntoItsHitSpot = false)
     {
         private const float WalkSpeed = 6f, SprintSpeed = 7.8f, SprintsLegsOver = 12f;
         private const float PressBeforeItsHit = 2f;
@@ -338,13 +354,13 @@ public class TeaP1LimitCutLpduHumanTests
             return number switch
             {
                 1 => [runOut, On("P2", inner, 1), On("P3", inner, 2, turns: true, sprints: true), On("C1", outer, 3), On("P5", outer, 4), On("P6", outer, 5), On("K6", outer, 6), middle],
-                2 => [runOut, On("P2", inner, 1), On("P3", inner, 2, sprints: true), On("K2", outer, 3), On("P5", outer, 4), On("P6", outer, 5), On("K6", outer, 6), middle],
+                2 => [runOut, On("P2", inner, 1), On("P3", inner, 2, turns: true, sprints: true), On("K2", outer, 3), On("P5", outer, 4), On("P6", outer, 5), On("K6", outer, 6), middle],
                 3 => [runOut, On("P2", inner, 1), On("P3", inner, 2), On("P4", inner, 3, turns: true), On("C3", outer, 4), On("P6", outer, 5, follows: true), On("C5", outer, 6, follows: true), middle],
-                4 => [runOut, On("P2", inner, 1), On("P3", inner, 2), On("P4", inner, 3), On("K4", inner, 4), On("P7", outer, 5), On("K6", outer, 6, follows: true), middle],
+                4 => [runOut, On("P2", inner, 1), On("P3", inner, 2), On("P4", inner, 3, turns: true), On("K4", inner, 4), On("P7", outer, 5), On("K6", outer, 6, follows: true), middle],
                 5 => [runOut, On("P2", outer, 1), On("P3", outer, 2), On("K2", inner, 3), On("P5", inner, 4), On("P6", inner, 5, turns: true), On("C5", outer, 6), middle],
-                6 => [runOut, On("P2", outer, 1), On("P3", outer, 2), On("K2", inner, 3), On("P5", inner, 4), On("P6", inner, 5), On("K6", outer, 6), middle],
+                6 => [runOut, On("P2", outer, 1), On("P3", outer, 2), On("K2", inner, 3), On("P5", inner, 4), On("P6", inner, 5, turns: true), On("K6", outer, 6), middle],
                 7 => [runOut, On("P2", outer, 1), On("P3", outer, 2), On("P4", outer, 3), On("C3", inner, 4), On("P6", inner, 5, follows: true), On("P7", inner, 6, follows: true, turns: true), On("C7", outer, 6), middle],
-                _ => [runOut, On("P2", outer, 1), On("P3", outer, 2), On("P4", outer, 3), On("C3", inner, 4), On("P6", inner, 5, follows: true), On("P7", inner, 6, follows: true), middle],
+                _ => [runOut, On("P2", outer, 1), On("P3", outer, 2), On("P4", outer, 3), On("C3", inner, 4), On("P6", inner, 5, follows: true), On("P7", inner, 6, follows: true, turns: true), middle],
             };
         }
 
@@ -414,7 +430,7 @@ public class TeaP1LimitCutLpduHumanTests
             var walked = (p.Time - w.Depart) * w.Speed;
             var arrived = walked >= length;
             var at = arrived ? w.To : Vector2.Lerp(w.From, w.To, walked / length);
-            var heading = arrived && w.Turns && OnTheSpotItIsCleavedOn(w.To) is { } turned ? turned
+            var heading = arrived && w.Turns && TurnedOnItsHitSpot(w.To) is { } turned ? turned
                 : length > 1e-3f ? MathF.Atan2(w.To.X - w.From.X, w.To.Y - w.From.Y)
                 : me.Rotation;
             me.SetPosition(new Placement(new Vector3(at.X, 0f, at.Y), heading));
@@ -424,13 +440,17 @@ public class TeaP1LimitCutLpduHumanTests
         }
 
         // Outward is toward the wall. Null: it does not turn.
-        private float? OnTheSpotItIsCleavedOn(Vector2 spot) => stance switch
+        private float? TurnedOnItsHitSpot(Vector2 spot)
         {
-            Stance.AsWalked => null,
-            Stance.TenDegreesInward => Stage.ClockwiseAlongTheRim(spot) - TurnedOffTheRim,
-            Stance.TenDegreesOutward => Stage.ClockwiseAlongTheRim(spot) + TurnedOffTheRim,
-            _ => Stage.ClockwiseAlongTheRim(spot),
-        };
+            if (Number % 2 == 0) return facing == EvenFacing.TheRim ? MathF.Atan2(spot.X, spot.Y) : null;
+            return stance switch
+            {
+                Stance.AsWalked => null,
+                Stance.TenDegreesInward => Stage.ClockwiseAlongTheRim(spot) - TurnedOffTheRim,
+                Stance.TenDegreesOutward => Stage.ClockwiseAlongTheRim(spot) + TurnedOffTheRim,
+                _ => Stage.ClockwiseAlongTheRim(spot),
+            };
+        }
     }
 
     // How close the human came to each hit that was not its own, and everyone else to the human's own, as it went

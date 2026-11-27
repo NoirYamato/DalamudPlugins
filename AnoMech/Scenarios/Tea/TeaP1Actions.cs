@@ -52,7 +52,7 @@ public static class TeaP1Actions
 
     public static EnemyAction SuperBlasstyCharge(TeaPresses presses) => new(P1ActionId.SuperBlasstyCharge)
     {
-        Effects = CruiseChaserHit(presses, P1Rules.SuperBlasstyChargeKnockback, P1Rules.SuperBlasstyChargeKnockbackSpeed),
+        Effects = CruiseChaserHit(presses, P1Rules.SuperBlasstyChargeKnockback, P1Rules.SuperBlasstyChargeKnockbackSpeed, sparesWhoeverFacesHim: true),
         Timing = new() { DamageDelay = P1Duration.CruiseChaserDamageDelay },
         DeathExplanation = SecondCruiseChaserHit,
     };
@@ -185,12 +185,17 @@ public static class TeaP1Actions
 
     // Each hit leaves both vulnerabilities, and the next one inside the longer of them kills. The push starts with
     // the hit: the client slides its own player the moment the effect arrives. It goes its full length, past the rim
-    // if that is nearer.
-    private static IEnemyActionEffect[] CruiseChaserHit(TeaPresses presses, float knockback, float knockbackSpeed) =>
-    [
-        Damage(VulnerableTo(P1StatusId.PhysicalVulnerabilityUp)),
-        ApplyStatus(P1StatusId.MagicVulnerabilityUp, P1Duration.MagicVulnerabilityUp),
-        ApplyStatus(P1StatusId.PhysicalVulnerabilityUp, P1Duration.PhysicalVulnerabilityUp),
-        Push(TeaParty.Thrown(presses, knockback), knockbackSpeed, pushDelay: 0f),
-    ];
+    // if that is nearer. The charge throws only whoever does not face him as it goes off: one with his centre within
+    // 45 degrees of its own facing is not thrown. UNVERIFIED where that edge lies, between about 43 and 45 degrees.
+    private static IEnemyActionEffect[] CruiseChaserHit(TeaPresses presses, float knockback, float knockbackSpeed, bool sparesWhoeverFacesHim = false)
+    {
+        var thrown = Push(TeaParty.Thrown(presses, knockback), knockbackSpeed, pushDelay: 0f);
+        return
+        [
+            Damage(VulnerableTo(P1StatusId.PhysicalVulnerabilityUp)),
+            ApplyStatus(P1StatusId.MagicVulnerabilityUp, P1Duration.MagicVulnerabilityUp),
+            ApplyStatus(P1StatusId.PhysicalVulnerabilityUp, P1Duration.PhysicalVulnerabilityUp),
+            sparesWhoeverFacesHim ? OnNotFacingCaster(thrown) : thrown,
+        ];
+    }
 }

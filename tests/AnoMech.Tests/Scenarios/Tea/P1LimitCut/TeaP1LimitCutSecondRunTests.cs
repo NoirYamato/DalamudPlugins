@@ -15,11 +15,12 @@ namespace AnoMech.Tests;
 
 // The plugin keeps one scenario instance for the session, so a second Start, a Retry, Auto-restart and Drill all play
 // it again, on the same world; every other test plays a fresh instance once. Here the catalog's own instance plays
-// twice in one stay, on the strat-free stage (TeaP1LimitCutStage), the player a human #2 (R1), charged on the north
-// spot at 16.9 and left where that leaves it.
+// twice in one stay, on the strat-free stage (TeaP1LimitCutStage), the player a human #2 (R1), turned from him as
+// the stage lets it go, charged on the north spot at 16.9 and left where that leaves it.
 public class TeaP1LimitCutSecondRunTests
 {
     private const float ReadAt = 17.6f;
+    private const float TurnsFromHimAt = 16.5f;
 
     [Test]
     public void ASecondRunShowsCruiseChaserAgainAndForgetsTheFirstRunsPress()
@@ -89,6 +90,7 @@ public class TeaP1LimitCutSecondRunTests
                 Assert.That(game.Status, Is.EqualTo(SessionStatus.Running), $"run {runs} at {probe.Time:F2}: {string.Join("; ", log.Warnings)}");
                 fake.Frame(ScenarioRun.FrameSeconds, game.Tick);
                 stage.Follow(probe);
+                if (probe.Crossed(TurnsFromHimAt)) probe.Member(seat)!.SetRotation(stage.FacingOffHim(stage.HitSpot(2), 1, 180f));
                 if (pressAt is { } at && probe.Crossed(at))
                     fake.UserActions.Act(new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, P1PlayerActionId.ArmsLength, 0));
                 probe.EndFrame();

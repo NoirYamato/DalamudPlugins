@@ -97,6 +97,16 @@ internal sealed class TeaP1LimitCutStage(TeaP1FirstBlasters axis = TeaP1FirstBla
 
     public static Vector2 Facing(float rotation) => new(MathF.Sin(rotation), MathF.Cos(rotation));
 
+    // Where he lands behind `odd` on its hit spot, which the stage turns along the rim.
+    public Vector2 CruiseChaserBehind(int odd) => HitSpot(odd) - landsBehind * Facing(ClockwiseAlongTheRim(HitSpot(odd)));
+
+    // The facing of someone at `at` who has him, landed behind `odd`, `degrees` off it: 0 faces him, 180 turns away.
+    public float FacingOffHim(Vector2 at, int odd, float degrees)
+    {
+        var toHim = CruiseChaserBehind(odd) - at;
+        return MathF.Atan2(toHim.X, toHim.Y) + degrees * MathF.PI / 180f;
+    }
+
     public void Pin(TeaP1LimitCutStateOverrides overrides)
     {
         overrides.Numbers = Numbers;
