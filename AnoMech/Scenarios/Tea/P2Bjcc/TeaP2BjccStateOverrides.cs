@@ -1,13 +1,73 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using AnoMech.Core.Game.Party;
+using static AnoMech.Core.Game.Party.PartyRole;
+
 namespace AnoMech.Scenarios.Tea.P2Bjcc;
 
-// User-forced setup for TeaP2BjccState, bound by the scenario's settings UI.
+// User-forced rolls and setup for TeaP2BjccState, bound by the scenario's settings UI; null leaves a roll random.
 public sealed class TeaP2BjccStateOverrides
 {
     // Where the run starts; null plays from the first part built.
     public TeaP2BjccPart? StartFrom { get; set; }
 
-    // Headless runs pin both ends, built or not. Internal, so settings sync and the summary skip it.
-    internal (TeaP2BjccPart First, TeaP2BjccPart Last)? Parts { get; set; }
+    public TeaP2NisiStartsOn? NisiStartOn { get; set; }
 
-    public SettingsConflicts Validate() => new();
+    public TeaP2ChakramAxis? Chakrams { get; set; }
+
+    // A seat's first Nisi: the Nisi land on its group, and it takes that colour.
+    public PerRoleSetting<TeaP2NisiColour> Nisi { get; set; } = new();
+
+    // Whether a healer's seat takes the first Compressed Water, a damage dealer's the first Compressed Lightning. A tank
+    // takes the lightning only with no damage dealer alive, and asks nothing.
+    public PerRoleSetting<bool> CompressedDebuff { get; set; } = new();
+
+    // Headless runs pin these, both ends of the parts built or not. Internal, so settings sync and the summary skip them.
+    internal (TeaP2BjccPart First, TeaP2BjccPart Last)? Parts { get; set; }
+    internal IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)>? FirstNisi { get; set; }
+    internal PartyRole? FirstWater { get; set; }
+    internal PartyRole? FirstLightning { get; set; }
+    internal IReadOnlyList<IReadOnlyList<PartyRole>>? ChakramAims { get; set; }
+    internal IReadOnlyList<PartyRole>? FirstWaterMovesTo { get; set; }
+    internal bool PlayerPressesItsOwnActions { get; set; }
+
+    // The first Nisi land on one group, each colour on one of its seats; one healer takes the water and one damage
+    // dealer the lightning. A local run knows no seat but the player's, which isn't known until it starts: there Your Nisi
+    // already names the group.
+    public SettingsConflicts Validate()
+    {
+        var conflicts = new SettingsConflicts();
+        if (!PerRole.SeatsActive)
+        {
+            if (NisiStartOn is not null && Nisi.Mine is not null)
+                conflicts.Add("Nisi start on and Your Nisi both pick whom the first Nisi land on, and Your Nisi already puts them on your own group: leave one of them on Auto.");
+            return conflicts;
+        }
+        var asked = PerRole.All.Where(seat => Nisi[seat] is not null).ToList();
+        var groups = asked.Select(seat => TeaP2BjccState.Supports.Contains(seat) ? TeaP2NisiStartsOn.Supports : TeaP2NisiStartsOn.DamageDealers).Distinct().ToList();
+        if (groups.Count > 1)
+            conflicts.Add($"{SettingsConflicts.Seats(asked)} ask for a Nisi colour, but the first Nisi land on one group: the supports or the damage dealers.");
+        else if (groups.Count == 1 && NisiStartOn is { } startsOn && startsOn != groups[0])
+            conflicts.Add($"Nisi start on names the {Label(startsOn)}, but {SettingsConflicts.Seats(asked)} ask for a colour of their own.");
+        foreach (var colour in Enum.GetValues<TeaP2NisiColour>())
+            conflicts.AtMost(1, asked.Where(seat => Nisi[seat] == colour).ToList(), $"the {Label(colour)} Nisi");
+        PartyRole[] healers = [RegenHealer, ShieldHealer];
+        conflicts.AtMost(1, healers.Where(seat => CompressedDebuff[seat] == true).ToList(), "Compressed Water");
+        conflicts.AtLeast(1, healers.Where(seat => CompressedDebuff[seat] == false).ToList(), healers.Length, "Compressed Water");
+        conflicts.AtMost(1, TeaP2BjccState.DamageDealers.Where(seat => CompressedDebuff[seat] == true).ToList(), "Compressed Lightning");
+        conflicts.AtLeast(1, TeaP2BjccState.DamageDealers.Where(seat => CompressedDebuff[seat] == false).ToList(), TeaP2BjccState.DamageDealers.Length,
+            "Compressed Lightning");
+        return conflicts;
+    }
+
+    internal static string Label(TeaP2NisiStartsOn group) => group == TeaP2NisiStartsOn.Supports ? "supports" : "damage dealers";
+
+    internal static string Label(TeaP2NisiColour colour) => colour switch
+    {
+        TeaP2NisiColour.Alpha => "blue",
+        TeaP2NisiColour.Beta => "orange",
+        TeaP2NisiColour.Gamma => "purple",
+        _ => "green",
+    };
 }

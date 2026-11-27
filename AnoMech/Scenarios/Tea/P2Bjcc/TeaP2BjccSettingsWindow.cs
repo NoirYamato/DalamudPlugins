@@ -1,20 +1,68 @@
 using System;
 using System.Linq;
+using AnoMech.Core.Game.Party;
 using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Tea.P2Bjcc;
 
 public sealed class TeaP2BjccSettingsWindow
 {
+    private static readonly string[] NisiStartOnLabels = ["Auto", "Supports", "Damage dealers"];
+    private static readonly string[] ChakramLabels =
+        ["Auto", "North and south", "North-east and south-west", "East and west", "South-east and north-west"];
+    private static readonly string[] NisiLabels = ["Auto", "Blue", "Orange", "Purple", "Green"];
+
     public TeaP2BjccStateOverrides Overrides { get; } = new();
+
+    // Which seat the per-player rows are showing. UI state only; never broadcast.
+    private PartyRole editingSeat = PartyRole.MainTank;
 
     public void Draw()
     {
+        var solo = !PerRole.SeatsActive;
+        if (ImGui.Button("Auto"))
+        {
+            Overrides.NisiStartOn = null;
+            Overrides.Chakrams = null;
+            if (solo)
+            {
+                Overrides.Nisi.Mine = null;
+                Overrides.CompressedDebuff.Mine = null;
+            }
+        }
         if (SettingsGrid.Begin("##teabjcc"))
         {
             DrawStartFrom();
+            SettingsGrid.Section("Chakrams");
+            DrawNisiStartOn();
+            DrawChakrams();
+            if (solo)
+            {
+                DrawNisi();
+                DrawCompressedDebuff();
+            }
             SettingsGrid.End();
         }
+        if (solo) SettingsGrid.ConflictRows(Overrides.Validate());
+    }
+
+    public void DrawPerPlayer()
+    {
+        if (ImGui.Button("Auto"))
+        {
+            Overrides.Nisi.Clear();
+            Overrides.CompressedDebuff.Clear();
+        }
+        if (SettingsGrid.Begin("##teabjccplayers"))
+        {
+            editingSeat = SettingsGrid.SeatRow("##teabjccseat", editingSeat);
+            DrawNisi();
+            DrawCompressedDebuff();
+            SettingsGrid.ForcedRecapRow("Nisi set:", Overrides.Nisi);
+            SettingsGrid.ForcedRecapRow("Compressed set:", Overrides.CompressedDebuff);
+            SettingsGrid.End();
+        }
+        SettingsGrid.ConflictRows(Overrides.Validate());
     }
 
     private void DrawStartFrom()
@@ -27,6 +75,56 @@ public sealed class TeaP2BjccSettingsWindow
             Overrides.StartFrom = StartFromOfRow(row);
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip("A later start puts both bosses and the party where that part begins (Super Jump: the Gavel line-up).");
+    }
+
+    private void DrawNisiStartOn()
+    {
+        SettingsGrid.Row("Nisi start on:");
+        var group = Overrides.NisiStartOn is { } forced ? (int)forced + 1 : 0;
+        SettingsGrid.ItemWidth(140);
+        if (ImGui.Combo("##teabjccnisigroup", ref group, NisiStartOnLabels, NisiStartOnLabels.Length))
+            Overrides.NisiStartOn = group == 0 ? null : (TeaP2NisiStartsOn)(group - 1);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Judgment Nisi puts the four colours on the four supports or on the four damage dealers.");
+    }
+
+    private void DrawChakrams()
+    {
+        SettingsGrid.Row("Chakrams:");
+        var axis = Overrides.Chakrams is { } forced ? (int)forced + 1 : 0;
+        SettingsGrid.ItemWidth(200);
+        if (ImGui.Combo("##teabjccchakrams", ref axis, ChakramLabels, ChakramLabels.Length))
+            Overrides.Chakrams = axis == 0 ? null : (TeaP2ChakramAxis)(axis - 1);
+    }
+
+    private void DrawNisi()
+    {
+        var colour = Overrides.Nisi.Effective(editingSeat) is { } forced ? (int)forced + 1 : 0;
+        SettingsGrid.Row(PerRole.SeatsActive ? "Nisi:" : "Your Nisi:");
+        SettingsGrid.ItemWidth(140);
+        if (ImGui.Combo("##teabjccnisi", ref colour, NisiLabels, NisiLabels.Length))
+            Overrides.Nisi.Set(editingSeat, colour == 0 ? null : (TeaP2NisiColour)(colour - 1));
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("A colour puts the first Nisi on this seat's group, the supports or the damage dealers, and gives the seat that colour.");
+    }
+
+    // A healer's seat is asked for the water and a damage dealer's for the lightning; a tank's has no choice.
+    private void DrawCompressedDebuff()
+    {
+        var debuff = Overrides.CompressedDebuff.Effective(editingSeat);
+        var seats = PerRole.SeatsActive;
+        var takes = !seats ? "Yes" : editingSeat.IsDps() ? "Lightning" : "Water";
+        SettingsGrid.Row(seats ? "Compressed debuff:" : "Your compressed debuff:");
+        var tank = seats && editingSeat.IsTank();
+        if (tank) ImGui.BeginDisabled();
+        if (ImGui.RadioButton("Auto##teabjcccompressed", debuff == null)) Overrides.CompressedDebuff.Set(editingSeat, null);
+        ImGui.SameLine();
+        if (ImGui.RadioButton($"{takes}##teabjcccompressed", debuff == true)) Overrides.CompressedDebuff.Set(editingSeat, true);
+        ImGui.SameLine();
+        if (ImGui.RadioButton("None##teabjcccompressed", debuff == false)) Overrides.CompressedDebuff.Set(editingSeat, false);
+        if (tank) ImGui.EndDisabled();
+        if (ImGui.IsItemHovered() && !seats)
+            ImGui.SetTooltip("Yes: Compressed Water at Link-up in a healer's seat, Compressed Lightning in a damage dealer's. A tank takes neither.");
     }
 
     // The row's index into the parts built: no pick, and a part not built, are the first.

@@ -600,7 +600,7 @@ public class TeaP2BjccScenarioTests
             Assert.That(scenario.Phase.Zone, Is.SameAs(TeaZone.Instance));
             Assert.That(scenario.SupportsSolo, Is.False);
             Assert.That(scenario.SupportsMultiplayer, Is.False);
-            Assert.That(scenario.HasPerPlayerSettings, Is.False);
+            Assert.That(scenario.HasPerPlayerSettings, Is.True);
             Assert.That(scenario.AiStrats.Select(strat => (strat.Name, strat.Group)), Is.EqualTo(new[] { ("[LPDU] Light PF", "EU") }));
             Assert.That(scenario.SettingsConflicts, Is.Empty);
             Assert.That(catalog.IndexOf("The Epic of Alexander — P2 Brute Justice and Cruise Chaser"), Is.EqualTo(catalog.IndexOf("The Epic of Alexander — P1 Limit Cut") + 1));
@@ -688,6 +688,42 @@ public class TeaP2BjccScenarioTests
                 .Select(row => (Float(row["t"]), seats[row["target"]]))
                 .ToList();
         }
+
+        // When `actor` was sent an ActorControl of `category`, with its first argument.
+        public IReadOnlyList<(float At, string Argument)> ActorControls(string actor, uint category)
+            => fake!.Timeline.Rows
+                .Where(row => row["kind"] is "ac" or "ac_self" && row["actor"] == actor && row["id"] == $"0x{category:X}")
+                .Select(row => (Float(row["t"]), row["p"].Split(',')[0]))
+                .ToList();
+
+        // When `seat` gained `statusId`, and for how long.
+        public IReadOnlyList<(float At, float Seconds)> Gained(PartyRole seat, ushort statusId)
+        {
+            var actor = seats.Single(pair => pair.Value == seat).Key;
+            return fake!.Timeline.Rows
+                .Where(row => row["kind"] == "status_gain" && row["actor"] == actor && row["id"] == statusId.ToString())
+                .Select(row => (Float(row["t"]), Float(row["detail"].Split(' ')[0]["dur=".Length..])))
+                .ToList();
+        }
+
+        // Each bar of `actionId` as it started, by which actor, and how long the client shows it.
+        public IReadOnlyList<(float At, string Actor, float Bar)> Bars(uint actionId)
+            => fake!.Timeline.Rows
+                .Where(row => row["kind"] == "cast" && row["id"] == actionId.ToString())
+                .Select(row => (Float(row["t"]), row["actor"], Float(row["detail"].Split(' ')[0]["cast=".Length..].TrimEnd('s'))))
+                .ToList();
+
+        public PartyRole SeatOf(string actor) => seats[actor];
+
+        public string ActorOf(PartyRole seat) => seats.Single(pair => pair.Value == seat).Key;
+
+        // How many event objects of `eobjId` were spawned.
+        public int EventObjects(uint eobjId) => fake!.Timeline.Rows.Count(row => row["kind"] == "eobj_spawn" && row["id"] == eobjId.ToString());
+
+        // When `actor` first joined the enemy list the client shows; NaN if never.
+        public float EnemyListed(string actor)
+            => fake!.Timeline.Rows.Where(row => row["kind"] == "enemy_list" && row["actor"] == actor && row["id"] == "1")
+                .Select(row => Float(row["t"])).DefaultIfEmpty(float.NaN).First();
 
         private static float Float(string value) => float.Parse(value, CultureInfo.InvariantCulture);
     }

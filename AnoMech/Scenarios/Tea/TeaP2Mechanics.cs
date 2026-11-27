@@ -15,6 +15,23 @@ namespace AnoMech.Scenarios.Tea;
 
 public enum TeaP2Boss { BruteJustice, CruiseChaser }
 
+// The two ends the Steam Chakrams stand on, the first chakram on the end named first.
+public enum TeaP2ChakramAxis { NorthSouth, NortheastSouthwest, EastWest, SoutheastNorthwest }
+
+// One chakram's lane: from where the chakram stands, through where it was aimed as it spawned, on across the arena.
+public sealed record TeaP2ChakramLane(Vector3 From, Vector3 Through)
+{
+    // From `point` to the lane's centre line ahead of the chakram; behind it, to the chakram itself.
+    public float Distance(Vector3 point)
+    {
+        var along = new Vector2(Through.X - From.X, Through.Z - From.Z);
+        var offset = new Vector2(point.X - From.X, point.Z - From.Z);
+        if (along.LengthSquared() < 1e-6f) return offset.Length();
+        var ahead = Vector2.Dot(offset, Vector2.Normalize(along));
+        return ahead <= 0f ? offset.Length() : (offset - ahead * Vector2.Normalize(along)).Length();
+    }
+}
+
 // Brute Justice and Cruise Chaser, and the attacks the phase plays. Each is scheduled from a time on the run's own
 // clock, so a scenario's Run reads as the fight's timeline:
 //
@@ -23,8 +40,8 @@ public enum TeaP2Boss { BruteJustice, CruiseChaser }
 //
 // and what follows a cast is scheduled from that cast's own event. No health is played: Photon is harmless and both
 // bosses fall on the timeline. Each boss faces the one target the scenario gives it and walks after it once it is out
-// of reach. A mistake kills by the fight's own rule, with the reason. Every helper cast goes through CastFromHelper,
-// onto the zone's helper pool.
+// of reach. A mistake kills by the fight's own rule, with the reason; one whose cost the fight plays later costs
+// nothing at the mistake. Every helper cast goes through CastFromHelper, onto the zone's helper pool.
 public sealed class TeaP2BruteJusticeAndCruiseChaser
 {
     internal const string NonTankInThePunch =
@@ -38,6 +55,12 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
 
     private readonly SimWorld world;
     private readonly TeaPresses presses;
+    private readonly EnemyAction eyeOfTheChakram;
+    private readonly EnemyAction spinCrusher;
+    private readonly List<SimEnemy> chakrams = [];
+    private readonly List<TeaP2ChakramLane> chakramLanes = [];
+    private readonly List<Vector3> hawkBlasterSpots = [];
+    private readonly List<TeaP2Tornado> tornadoes = [];
 
     public TeaP2BruteJusticeAndCruiseChaser(SimWorld world, TeaPresses presses)
     {
@@ -47,6 +70,10 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
         this.world = world;
         this.presses = presses;
         presses.Provoked += Hear;
+        Nisi = new TeaP2Nisi(world);
+        Compressed = new TeaP2Compressed(world, () => Played, (action, at) => CastFromHelper(TeaP2Boss.BruteJustice, action, at: at));
+        eyeOfTheChakram = Actions.EyeOfTheChakram(presses);
+        spinCrusher = Actions.SpinCrusher(presses);
     }
 
     public TeaBoss BruteJustice { get; }
@@ -54,10 +81,20 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
 
     public TeaBoss this[TeaP2Boss boss] => boss == TeaP2Boss.BruteJustice ? BruteJustice : CruiseChaser;
 
+    public TeaP2Nisi Nisi { get; }
+
+    public TeaP2Compressed Compressed { get; }
+
+    // Every tornado this run has raised, in order, standing or gone.
+    public IReadOnlyList<TeaP2Tornado> Tornadoes => tornadoes;
+
     // Both bosses have fallen: nothing decides, walks or hits from then on.
     public bool Fallen { get; private set; }
 
-    private bool Played => !Fallen;
+    // The run's timeline has ended before both fell: nothing decides from then on either.
+    public bool Over { get; private set; }
+
+    private bool Played => !Fallen && !Over;
 
     // Called as the run starts, never from an event: a strat's Run may stand them elsewhere at once, and a cast on an
     // actor spawned in its own frame plays no animation. Listed by hand: unseen, each stays hidden, untargetable and
@@ -98,6 +135,194 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
     // The helper takes the name of the boss whose attack it is, and stands on his spot unless `at` says otherwise.
     public void CastFromHelper(TeaP2Boss by, EnemyAction action, CastTarget target = default, Placement? at = null, byte animationVariation = 0)
         => this[by].Enemy?.CastFromHelper(action, target, at, animationVariation);
+
+    // -- The arrival --
+    // Cruise Chaser warps in P2Duration.CruiseChaserShowsBeforeJKick before J Kick, and Brute Justice's own J Kick, a
+    // raidwide that hurts nobody, is what shows him; with it the arena's slot 7 changes, and he holds still
+    // P2Duration.JKickHolds after it.
+    public void JKick(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    {
+        At(at - P2Duration.CruiseChaserShowsBeforeJKick, () => CruiseChaser.Enemy?.PlayActionTimeline(ActionTimelineId.WarpEnd), file, line);
+        At(at, () =>
+        {
+            BruteJustice.Enemy?.Cast(Actions.JKick);
+            world.Map.AddEffect(P2MapEffect.JKick, P2MapEffect.JKickSlot);
+        }, file, line);
+    }
+
+    // Both turn targetable and join the enemy list, and take their targets: from here each walks after its tank.
+    public void BothTurnTargetable(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            BruteJustice.TurnTargetable();
+            CruiseChaser.TurnTargetable();
+            TakeTargets();
+        }, file, line);
+
+    // Cruise Chaser's raidwide, which hurts nobody.
+    public void Whirlwind(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(castAt, () =>
+        {
+            if (CruiseChaser.Enemy is { } cruiseChaser && cruiseChaser.IsAlive()) cruiseChaser.Cast(Actions.Whirlwind);
+        }, file, line);
+
+    // -- The Nisi --
+    // Brute Justice's bar; the four Final Decree Nisi land on the seats of `first` P2Duration.NisiLandAfterItsBar after
+    // it goes out (TeaP2Nisi).
+    public void JudgmentNisi(float castAt, IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)> first,
+        [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(castAt, () =>
+        {
+            if (BruteJustice.Enemy is not { } bruteJustice || !bruteJustice.IsAlive()) return;
+            bruteJustice.Cast(Actions.JudgmentNisi);
+            world.Events.Add(Actions.JudgmentNisi.ReleasesAfter() + P2Duration.NisiLandAfterItsBar, () =>
+            {
+                if (Played) Nisi.Land(first);
+            }, file, line);
+        }, file, line);
+
+    // -- Link-up --
+    // Brute Justice's bar. P2Duration.CompressedLandAfterLinkUp after it goes out, Compressed Water lands on the first
+    // living seat of `waterOn` and Compressed Lightning on the first of `lightningOn` (TeaP2Compressed), and the two
+    // Steam Chakrams spawn on `axis`, each facing where the first living seat of its order in `aims` stands then, or the
+    // centre with nobody alive: their lanes are laid there and then, and never move.
+    public void LinkUp(float castAt, IReadOnlyList<PartyRole> waterOn, IReadOnlyList<PartyRole> lightningOn, TeaP2ChakramAxis axis,
+        IReadOnlyList<IReadOnlyList<PartyRole>> aims, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(castAt, () =>
+        {
+            if (BruteJustice.Enemy is not { } bruteJustice || !bruteJustice.IsAlive()) return;
+            bruteJustice.Cast(Actions.LinkUp);
+            world.Events.Add(Actions.LinkUp.ReleasesAfter() + P2Duration.CompressedLandAfterLinkUp, () =>
+            {
+                if (!Played) return;
+                if (FirstLiving(waterOn) is { } water) Compressed.Land(TeaP2Element.Water, water, P2Duration.FirstCompressed);
+                if (FirstLiving(lightningOn) is { } lightning) Compressed.Land(TeaP2Element.Lightning, lightning, P2Duration.FirstCompressed);
+                TheChakramsSpawn(axis, aims, file, line);
+            }, file, line);
+        }, file, line);
+
+    private SimCharacter? FirstLiving(IEnumerable<PartyRole> seats) => seats.Select(seat => world.Party.Get(seat)).FirstOrDefault(member => member.IsAlive());
+
+    // -- The chakrams --
+    // From their spawn until they leave.
+    public TeaP2ChakramAxis? ChakramAxis { get; private set; }
+
+    public IReadOnlyList<TeaP2ChakramLane> ChakramLanes => chakramLanes;
+
+    // Untargetable and hidden until they pop in P2Duration.ChakramPopsInAfterItSpawns later, then listed, so that the
+    // enemy list shows their bars: nothing else on screen does.
+    private void TheChakramsSpawn(TeaP2ChakramAxis axis, IReadOnlyList<IReadOnlyList<PartyRole>> aims, string file, int line)
+    {
+        ChakramAxis = axis;
+        for (var k = 0; k < 2; k++)
+        {
+            var from = TeaConstants.Geometry.OnCompass(45f * (int)axis + 180f * k, P2Geometry.ChakramRing);
+            var aimedAt = FirstLiving(aims[k])?.Position ?? Vector3.Zero;
+            var through = new Vector3(aimedAt.X, 0f, aimedAt.Z);
+            if (world.SpawnEnemy(new EnemySpawnConfig(
+                    BNpcBaseId: P2BNpcBaseId.SteamChakram,
+                    NameId: P2BNpcNameId.SteamChakram,
+                    Level: Level,
+                    Targetable: false,
+                    EnemyList: EnemyListMode.Manual,
+                    Visibility: SpawnVisibility.HiddenUntilPopIn,
+                    Placement: new Placement(from, 0f).Face(through),
+                    LayoutId: TeaConstants.BNpcLayoutId.SteamChakram)) is not { } chakram) continue;
+            chakrams.Add(chakram);
+            chakramLanes.Add(new TeaP2ChakramLane(from, through));
+        }
+        var spawned = chakrams.ToList();
+        world.Events.Add(P2Duration.ChakramPopsInAfterItSpawns, () =>
+        {
+            foreach (var chakram in spawned.Where(chakram => chakram.IsActive))
+            {
+                chakram.ActorControl.PopIn();
+                chakram.SetVisibleInEnemyList(true);
+            }
+        }, file, line);
+    }
+
+    // Each chakram's bar on itself, along its lane; nothing turns it. They fade P2Duration.ChakramsLeaveAfterTheirHit
+    // after their hit goes out.
+    public void EyeOfTheChakram(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(castAt, () =>
+        {
+            var casting = chakrams.Where(chakram => chakram.IsAlive()).ToList();
+            foreach (var chakram in casting) chakram.Cast(eyeOfTheChakram);
+            world.Events.Add(eyeOfTheChakram.ReleasesAfter() + P2Duration.ChakramsLeaveAfterTheirHit, () =>
+            {
+                foreach (var chakram in casting.Where(chakram => chakram.IsActive)) chakram.FadeOut();
+                chakrams.Clear();
+                chakramLanes.Clear();
+                ChakramAxis = null;
+            }, file, line);
+        }, file, line);
+
+    // -- Optical Sight and the Hawk Blasters --
+    // Where everyone living stood as Optical Sight went out: a blaster each.
+    public IReadOnlyList<Vector3> HawkBlasterSpots => hawkBlasterSpots;
+
+    // Cruise Chaser's bar; as it goes out every living player's spot is read for a Hawk Blaster. UNVERIFIED: that the
+    // spots are read as it goes out and not as the blasters' casts start, 0.2 s later.
+    public void OpticalSight(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(castAt, () =>
+        {
+            if (CruiseChaser.Enemy is not { } cruiseChaser || !cruiseChaser.IsAlive()) return;
+            cruiseChaser.Cast(Actions.OpticalSight);
+            world.Events.Add(Actions.OpticalSight.ReleasesAfter(), () =>
+            {
+                if (!Played) return;
+                hawkBlasterSpots.Clear();
+                hawkBlasterSpots.AddRange(world.Party.ActiveMembers().Select(member => new Vector3(member.Position.X, 0f, member.Position.Z)));
+            }, file, line);
+        }, file, line);
+
+    // A blaster on every spot read, a player who has died since included, each from a helper of Cruise Chaser's.
+    public void HawkBlasters(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(castAt, () =>
+        {
+            if (!Played) return;
+            foreach (var spot in hawkBlasterSpots) CastFromHelper(TeaP2Boss.CruiseChaser, Actions.HawkBlaster, spot, new Placement(spot, 0f));
+        }, file, line);
+
+    // -- Spin Crusher --
+    // Where Cruise Chaser stood, and the way he faced, as its bar began.
+    public Placement? SpinCrusherFiresFrom { get; private set; }
+
+    // Cruise Chaser's bar on himself, along the facing he has as it begins: through the bar and his hold after it nothing
+    // turns him.
+    public void SpinCrusher(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(castAt, () =>
+        {
+            if (CruiseChaser.Enemy is not { } cruiseChaser || !cruiseChaser.IsAlive()) return;
+            SpinCrusherFiresFrom = cruiseChaser.Placement();
+            cruiseChaser.Cast(spinCrusher);
+        }, file, line);
+
+    // -- The water and the lightning --
+    // Both go off at once (TeaP2Compressed), and a tornado rises P2Duration.TornadoRisesAfterTheWater after the water,
+    // where its old carrier stands P2Duration.TornadoTakesItsSpotAfterTheWater after it, dead or alive.
+    public void WaterAndLightningGoOff(float at, IReadOnlyList<PartyRole> waterMovesTo, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (!Played || Compressed.GoOff(waterMovesTo) is not { } wentOffOn) return;
+            var risesOn = wentOffOn.Position;
+            world.Events.Add(P2Duration.TornadoTakesItsSpotAfterTheWater, () => risesOn = wentOffOn.Position, file, line);
+            world.Events.Add(P2Duration.TornadoRisesAfterTheWater, () =>
+            {
+                if (Played) TornadoRises(risesOn);
+            }, file, line);
+        }, file, line);
+
+    // A tornado that rose `stoodFor` ago, which a later start puts in place: it first checks
+    // P2Duration.TornadoFirstChecksAfterTheWave after the wave that raised it.
+    public TeaP2Tornado TornadoRises(Vector3 at, float stoodFor = 0f)
+    {
+        var tornado = new TeaP2Tornado(world, new Vector3(at.X, 0f, at.Z),
+            world.Events.Elapsed - stoodFor - P2Duration.TornadoRisesAfterTheWater + P2Duration.TornadoFirstChecksAfterTheWave);
+        tornadoes.Add(tornado);
+        return tornado;
+    }
 
     // -- Photon --
     // Cruise Chaser's bar, then a hit from a helper on each living seat of `seats`, P2Duration.PhotonHitsAfterItsBar
@@ -260,6 +485,11 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
             }
         }, file, line);
 
+    // Where the run's timeline ends before both fall, with the next part not played: nothing walks or decides from then
+    // on, so a run of a part alone reports its result once its last events have gone.
+    public void EndsHere(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () => Over = true, file, line);
+
     // From the scenario's Tick.
     public void Tick()
     {
@@ -269,6 +499,9 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
         if (!Played) return;
         BruteJustice.Tick();
         CruiseChaser.Tick();
+        foreach (var tornado in tornadoes) tornado.Tick();
+        Nisi.Tick();
+        Compressed.Tick();
     }
 
     private static float SheetRange(uint actionId) => Natives.Data.Action(actionId)?.EffectRange ?? 0f;

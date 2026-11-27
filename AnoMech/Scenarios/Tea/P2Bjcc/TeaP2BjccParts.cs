@@ -30,8 +30,9 @@ public sealed record TeaP2BjccParts(TeaP2BjccPart First, TeaP2BjccPart Last)
     // Where `part` starts on the fight's clock, which runs from J Kick.
     public static float FightClock(TeaP2BjccPart part) => part switch
     {
+        TeaP2BjccPart.Chakrams => P2Duration.ChakramsPartStartsAt,
         TeaP2BjccPart.SuperJump => P2Duration.SuperJumpPartStartsAt,
-        _ => throw new ArgumentOutOfRangeException(nameof(part), part, "no timeline for a part not built"),
+        _ => throw new ArgumentOutOfRangeException(nameof(part), part, "no timeline for this part yet"),
     };
 
     public static TeaP2BjccParts From(TeaP2BjccStateOverrides overrides) => From(overrides, Built);
