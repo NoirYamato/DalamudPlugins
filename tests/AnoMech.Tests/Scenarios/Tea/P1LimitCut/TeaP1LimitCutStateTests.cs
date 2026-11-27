@@ -191,9 +191,9 @@ public class TeaP1LimitCutStateTests
     }
 
     [Test]
-    public void CruiseChaserLandsThreeYalmsBehindUnlessARunPinsIt()
+    public void CruiseChaserLandsTwoYalmsBehindUnlessARunPinsIt()
     {
-        Assert.That(Roll(1).CruiseChaserLandsBehind, Is.EqualTo(3f));
+        Assert.That(Roll(1).CruiseChaserLandsBehind, Is.EqualTo(2f));
         Assert.That(Roll(1, new TeaP1LimitCutStateOverrides { CruiseChaserLandsBehind = 4.5f }).CruiseChaserLandsBehind, Is.EqualTo(4.5f));
     }
 

@@ -33,7 +33,7 @@ public class TeaP1LimitCutScenarioTests
     private const string BlastRule = "Hawk Blasters go off unmarked";
 
     [Test]
-    public void EveryoneWhereTheFightAsksSurvives([Values] TeaP1FirstBlasters axis, [Values(1.5f, 3f, 4.5f)] float landsBehind)
+    public void EveryoneWhereTheFightAsksSurvives([Values] TeaP1FirstBlasters axis, [Values(1.5f, 2f, 3f, 4.5f)] float landsBehind)
     {
         var run = new Stage(axis, landsBehind).Run(MainTank);
 
@@ -261,6 +261,7 @@ public class TeaP1LimitCutScenarioTests
     }
 
     [TestCase(1.5f)]
+    [TestCase(2f)]
     [TestCase(3f)]
     [TestCase(4.5f)]
     public void CruiseChaserLandsBehindTheOddNumberByItsFacing(float landsBehind)

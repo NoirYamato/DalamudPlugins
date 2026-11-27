@@ -153,7 +153,7 @@ public static class TeaP1Constants
         // The zone's own, which TeaZone enforces: no wall, whoever goes past it dies.
         public const float ArenaRadius = TeaConstants.Geometry.ArenaRadius;
         public const float HawkBlasterRadius = 14f;                 // on the cardinals and the diagonals alike
-        public const float CruiseChaserLandsBehind = 3f;            // UNVERIFIED; between about 2 and 4 y
+        public const float CruiseChaserLandsBehind = 2f;            // UNVERIFIED; between about 2 and 4 y
         public const float AlphaSwordHalfAngle = MathF.PI / 4f;     // not on the sheet
         public const float TornadoRingRadius = 15f;
         public const float PuddleRadius = 7.6f;                     // UNVERIFIED; at least about 7.4 y and under 9.0

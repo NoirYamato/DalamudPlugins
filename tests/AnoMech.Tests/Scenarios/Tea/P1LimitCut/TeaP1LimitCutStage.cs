@@ -19,7 +19,7 @@ internal enum TeaLane { InnerOdd, InnerEven, OuterOdd, OuterEven }
 // odd number about to be hit faces clockwise along the rim, so Cruise Chaser lands counter-clockwise of it and
 // cleaves on along the rim, and his charge runs back counter-clockwise through the even number. On a spot at
 // bearing b the pair hit next stands 14 y out, the odd at b - 2 and the even at b - 30, and the group's other pair
-// 19.3 y out at b - 4 and b - 8.
+// 19.3 y out at b - 4 and b - 7.
 //
 //   group A   spot 2 from 12.5: #1 cleaved 15.4, #2 charged 16.9.   spot 5 from 21.7: #5 at 24.7, #6 at 26.2.
 //   group B   spot 3 from 14.7: #3 cleaved 20.05, #4 charged 21.55.   spot 6 from 24.25: #7 at 29.35, #8 at 30.85.
@@ -27,7 +27,7 @@ internal enum TeaLane { InnerOdd, InnerEven, OuterOdd, OuterEven }
 // Group A leaves its spot 4 only after #4's charge: that charge runs through group A's spot 5 when Cruise Chaser
 // lands 4.5 y behind #3, though not at 3 y.
 //
-// He lands 3 y behind unless a test says otherwise, whatever the scenario's own distance is tuned to.
+// He lands 3 y behind unless a test says otherwise, whatever distance the scenario's own landing is tuned to (2 y).
 internal sealed class TeaP1LimitCutStage(TeaP1FirstBlasters axis = TeaP1FirstBlasters.WestEast, float landsBehind = 3f)
 {
     // A strat index past the scenario's list.
@@ -76,7 +76,7 @@ internal sealed class TeaP1LimitCutStage(TeaP1FirstBlasters axis = TeaP1FirstBla
             InnerOdd => OnRing(bearing - 2f, InnerRadius),
             InnerEven => OnRing(bearing - 30f, InnerRadius),
             OuterOdd => OnRing(bearing - 4f, OuterRadius),
-            _ => OnRing(bearing - 8f, OuterRadius),
+            _ => OnRing(bearing - 7f, OuterRadius),
         };
     }
 

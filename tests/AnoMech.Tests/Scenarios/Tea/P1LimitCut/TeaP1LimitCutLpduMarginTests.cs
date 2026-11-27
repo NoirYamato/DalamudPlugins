@@ -12,7 +12,7 @@ using Stage = AnoMech.Tests.TeaP1LimitCutStage;
 
 namespace AnoMech.Tests;
 
-// The sunny-day soak only proves nobody dies where Cruise Chaser lands the scenario's own distance (3 y) behind an
+// The sunny-day soak only proves nobody dies where Cruise Chaser lands the scenario's own distance (2 y) behind an
 // odd number that faces exactly along the rim. Nobody has measured that distance, and a player's facing is never
 // exact, so these runs play every first-blaster axis with him landing 1.5, 3 and 4.5 y behind, and the scenario's
 // own distance if it has been tuned off those, and the odd number turned 5 degrees inward, not at
@@ -26,7 +26,7 @@ namespace AnoMech.Tests;
 // Nothing turns a human odd number, and the further it faces off the rim the nearer its cleave comes to the bots:
 // outward to its group's odd waiting at the rim, inward to #4 as it crosses ahead of #5's. So the scenario's own
 // landing distance is also played with the odd 15 degrees off either way, held only to catching nobody. Past about
-// 20 degrees outward, or 17 inward for #5, the cleave reaches them.
+// 30 degrees outward, or 20 inward for #5, the cleave reaches them.
 public class TeaP1LimitCutLpduMarginTests
 {
     // Two at least, so a hit aimed through the player's seat on one seed is aimed through bots on another.
@@ -53,25 +53,25 @@ public class TeaP1LimitCutLpduMarginTests
     // aimed from a few yalms away by the even, so that its jitter turns it. A bystander is read a frame after the
     // hit, which costs a walking one another 0.11 y. The cleaved odd is taken 1.4 s into its walk at 6.5 y/s
     // as its even is charged. `Usual` rows hold where he lands the scenario's own distance behind an odd facing
-    // exactly along the rim, and were measured with it at 3 y; the others hold in every case played.
+    // exactly along the rim, and were measured with it at 2 y; the others hold in every case played.
     private static readonly (string Check, bool Usual, float Exact, float AtLeast)[] Table =
     [
         (PairBlast, false, 1.16f, 0.84f),
         (MiddleBlast, false, 4.0f, 3.68f),
-        (ConeOtherOdd, true, 2.09f, 1.47f),
+        (ConeOtherOdd, true, 2.80f, 2.18f),
         (ConePartner, false, 2.43f, 1.81f),
-        (ConeOtherEven, false, 1.70f, 1.08f),
-        (ConeOtherEven, true, 2.98f, 2.36f),
+        (ConeOtherEven, false, 1.47f, 0.85f),
+        (ConeOtherEven, true, 3.47f, 2.85f),
         (FiveOnFour, false, 5.79f, 4.8f),
         (ConeOtherGroup, false, 5.79f, 4.8f),
         (ChargePartner, false, 9.99f, 8.7f),
-        (ChargePartner, true, 11.03f, 9.7f),
-        (ChargeOtherEven, true, 3.06f, 1.9f),
-        (ChargeOtherOdd, true, 4.32f, 3.2f),
-        (ChargeSeven, true, 4.32f, 3.2f),
+        (ChargePartner, true, 10.48f, 9.15f),
+        (ChargeOtherEven, true, 2.06f, 0.9f),
+        (ChargeOtherOdd, true, 3.03f, 1.91f),
+        (ChargeSeven, true, 3.03f, 1.91f),
         (FourOnEight, false, 5.03f, 4.2f),
         (ChargeOtherGroup, false, 6.83f, 2.3f),
-        (ChargeOtherGroup, true, 11.90f, 9.0f),
+        (ChargeOtherGroup, true, 12.9f, 10.0f),
     ];
 
     private sealed record Case(TeaP1FirstBlasters Axis, float LandsBehind, float DegreesOutward)

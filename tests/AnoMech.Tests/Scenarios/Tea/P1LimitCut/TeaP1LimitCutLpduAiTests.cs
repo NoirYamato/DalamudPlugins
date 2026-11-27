@@ -16,7 +16,7 @@ namespace AnoMech.Tests;
 // Numbers 1, 2, 5, 6 take the first pair's blaster in the west-to-north-east half and 3, 4, 7, 8 the opposite one;
 // a group's spot k is 45k degrees clockwise of its first. On a spot at bearing b the pair hit next stands 14 y out,
 // the odd at b - 2 facing clockwise along the rim and the even at b - 30, and the group's other pair 19.3 y out at
-// b - 4 and b - 8. The first run from the middle aims further behind the spot: b - 12 for the odds and b - 16 for
+// b - 4 and b - 7. The first run from the middle aims further behind the spot: b - 12 for the odds and b - 16 for
 // the outer even.
 //
 //   0.5   everyone a yalm from the middle, by role.           8.1  out to spot 0, then on with each pair (10.3, 12.5).

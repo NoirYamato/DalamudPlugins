@@ -20,7 +20,7 @@ public class TeaP1LimitCutLpduAi : IScenarioAi<TeaP1LimitCutState>
     private const float InnerOddDegreesBehindTheSpot = 2f;
     private const float InnerEvenDegreesBehindTheSpot = 30f;
     private const float OuterOddDegreesBehindTheSpot = 4f;
-    private const float OuterEvenDegreesBehindTheSpot = 8f;
+    private const float OuterEvenDegreesBehindTheSpot = 7f;
     private const float RunOutOddDegreesBehindTheSpot = 12f;
     private const float RunOutOuterEvenDegreesBehindTheSpot = 16f;
     private const float DegreesBetweenSpots = 45f;
