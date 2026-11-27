@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -192,10 +191,6 @@ public static class TeaP1Actions
         Damage(VulnerableTo(P1StatusId.PhysicalVulnerabilityUp)),
         ApplyStatus(P1StatusId.MagicVulnerabilityUp, P1Duration.MagicVulnerabilityUp),
         ApplyStatus(P1StatusId.PhysicalVulnerabilityUp, P1Duration.PhysicalVulnerabilityUp),
-        Push(Thrown(presses, knockback), knockbackSpeed, pushDelay: 0f),
+        Push(TeaParty.Thrown(presses, knockback), knockbackSpeed, pushDelay: 0f),
     ];
-
-    // Bots are taken to have pressed their own anti-knockback: they hold their spots.
-    internal static Func<EnemyActionContext, SimCharacter, float?> Thrown(TeaPresses presses, float distance)
-        => (ctx, target) => ctx.Party.IsBotDriven(target) || presses.AntiKnockbackUp(target) ? null : distance;
 }

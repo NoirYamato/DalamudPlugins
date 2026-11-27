@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -36,4 +37,9 @@ public static class TeaParty
         internal override (Hit? Hit, string? Reason) Assign(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits, int index, SimCharacter target)
             => (Invulnerable(target) ? (Hit)Severity.Normal : null, null);
     }
+
+    // How far a hit throws whom it reaches, for a Push: `distance` for a human, none for one whose own anti-knockback is
+    // up. Bots are taken to have pressed theirs and hold their spots.
+    public static Func<EnemyActionContext, SimCharacter, float?> Thrown(TeaPresses presses, float distance)
+        => (ctx, target) => ctx.Party.IsBotDriven(target) || presses.AntiKnockbackUp(target) ? null : distance;
 }

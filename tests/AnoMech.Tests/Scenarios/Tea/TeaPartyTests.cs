@@ -7,6 +7,7 @@ using AnoMech.Core.SimObjects;
 using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Tea;
+using FFXIVClientStructs.FFXIV.Client.Game;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
 using static AnoMech.Core.EnemyActions.Severity;
 using static AnoMech.Core.Game.Party.PartyRole;
@@ -120,6 +121,54 @@ public class TeaPartyTests
         Assert.That(run.Sent("ability", P1ActionId.Sluice).Single().Hits.Select(id => seats[id]), Is.EquivalentTo(new[] { MainTank, MeleeDpsA }),
             "it lands on both");
     }
+
+    // A 10 y circle cast at 8.0 on (0, 0) throws whom it reaches as far as TeaParty.Thrown says, 6 y at 30 y/s straight
+    // away from its centre: the main tank, the player, 3 y east of it, and the off tank, a bot, 3 y west. The player is a
+    // human, or a headless run's seat driven as a bot, and presses Arm's Length `armsLengthBefore` the hit, if at all.
+    [TestCase(true, null, 9f, TestName = "{m}(a human, no anti-knockback)")]
+    [TestCase(true, 1f, 3f, TestName = "{m}(a human, Arm's Length 1 s before)")]
+    [TestCase(true, 7f, 9f, TestName = "{m}(a human, Arm's Length 7 s before)")]
+    [TestCase(false, null, 3f, TestName = "{m}(the player's seat driven as a bot)")]
+    public void AHitThrowsAHumanWithoutItsAntiKnockbackAndNeverABot(bool human, float? armsLengthBefore, float playerEndsOn)
+    {
+        const float hitAt = 8f;
+        Vector2 player = default, bot = default;
+        TeaPresses? presses = null;
+        var run = TimelineRun.Execute(world =>
+        {
+            presses = new TeaPresses(world);
+            var throws = new EnemyAction(P1ActionId.HawkBlaster) { Effects = [Damage(), Push(TeaParty.Thrown(presses, 6f), 30f, pushDelay: 0f)] };
+            var helper = world.SpawnEnemy(new EnemySpawnConfig(
+                BNpcBaseId: P1BNpcBaseId.Helper,
+                NameId: P1BNpcNameId.LivingLiquid,
+                Level: Level,
+                EnemyList: EnemyListMode.Never,
+                Visibility: SpawnVisibility.InvisibleHelper,
+                Placement: new Placement(Vector3.Zero, 0f)));
+            world.Events.Add(0.5f, () =>
+            {
+                TimelineRun.Place(world, PerRole.All.ToDictionary(role => role, _ => new Vector2(0f, -18f)));
+                TimelineRun.Place(world, MainTank, 3f, 0f);
+                TimelineRun.Place(world, OffTank, -3f, 0f);
+            });
+            if (armsLengthBefore is { } before)
+                world.Events.Add(hitAt - before, () => ((FakeUserActions)Natives.UserActions).Act(
+                    new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, P1PlayerActionId.ArmsLength, 0)));
+            world.Events.Add(hitAt, () => helper!.Cast(throws, Vector3.Zero));
+            world.Events.Add(hitAt + 1f, () =>
+            {
+                player = Flat(world.Party.Get(MainTank)!.Position);
+                bot = Flat(world.Party.Get(OffTank)!.Position);
+            });
+        }, new TimelineRunOptions { Phase = TeaZone.P1, HumanPlayer = human });
+        presses?.Dispose();
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(Vector2.Distance(player, new Vector2(playerEndsOn, 0f)), Is.LessThan(0.05f), $"the player on {player}");
+        Assert.That(Vector2.Distance(bot, new Vector2(-3f, 0f)), Is.LessThan(0.05f), $"the bot on {bot}");
+    }
+
+    private static Vector2 Flat(Vector3 position) => new(position.X, position.Z);
 
     private static TimelineRunResult Seated(PartyRole seat, JobId job, Action<SimWorld> schedule)
         => TimelineRun.Execute(world =>
