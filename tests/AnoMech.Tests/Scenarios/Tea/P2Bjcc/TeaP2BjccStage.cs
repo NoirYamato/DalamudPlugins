@@ -98,6 +98,10 @@ internal sealed class TeaP2BjccStage
 
     public static TeaP2BruteJusticeAndCruiseChaser Fight(ScenarioProbe p) => Scenario(p).Fight!;
 
+    // The zone's pooled helpers still busy with a cast: its bar, its release or its lock.
+    public static int HelpersBusy(ScenarioProbe p) => p.World.Children.OfType<SimEnemy>()
+        .Count(enemy => enemy.IsActive && enemy.BNpcBaseId == TeaReplayData.DutyInitData.HelperPool.BNpcBaseId && enemy.AnimationLock);
+
     // Called every frame, puts every seat the stage still moves where the cues just crossed ask.
     public void Follow(ScenarioProbe p)
     {

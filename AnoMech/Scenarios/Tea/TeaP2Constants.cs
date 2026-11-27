@@ -129,6 +129,5 @@ public static class TeaP2Constants
         public const int DoubleRocketPunchNeeds = 2;
         // UNVERIFIED: one cooldown, in the engine's own terms.
         public const float DoubleRocketPunchMitigation = 0.2f;
-        public const int Helpers = 17;                              // the fight's own count
     }
 }

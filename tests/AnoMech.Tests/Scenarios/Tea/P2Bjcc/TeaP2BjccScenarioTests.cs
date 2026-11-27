@@ -527,7 +527,7 @@ public class TeaP2BjccScenarioTests
             Assert.That(states, Is.EqualTo(new[] { (true, true, (PartyRole?)null, (PartyRole?)null), (true, true, MainTank, OffTank) }));
             Assert.That(watch.Targets(P2BNpcBaseId.BruteJustice), Is.EqualTo(new[] { (0.5f, MainTank) }).Using<(float, PartyRole)>(TimeAndSeat), "Brute Justice shows whom he is on");
             Assert.That(watch.Targets(P2BNpcBaseId.CruiseChaser), Is.EqualTo(new[] { (0.5f, OffTank) }).Using<(float, PartyRole)>(TimeAndSeat), "Cruise Chaser shows whom he is on");
-            Assert.That(helpers, Is.EqualTo(P2Rules.Helpers));
+            Assert.That(helpers, Is.EqualTo(TeaReplayData.DutyInitData.HelperPool.Count), "the zone's own, and no more");
         });
     }
 

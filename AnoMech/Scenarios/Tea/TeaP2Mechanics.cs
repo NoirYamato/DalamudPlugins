@@ -23,7 +23,8 @@ public enum TeaP2Boss { BruteJustice, CruiseChaser }
 //
 // and what follows a cast is scheduled from that cast's own event. No health is played: Photon is harmless and both
 // bosses fall on the timeline. Each boss faces the one target the scenario gives it and walks after it once it is out
-// of reach. A mistake kills by the fight's own rule, with the reason. Every helper cast goes through CastFromHelper.
+// of reach. A mistake kills by the fight's own rule, with the reason. Every helper cast goes through CastFromHelper,
+// onto the zone's helper pool.
 public sealed class TeaP2BruteJusticeAndCruiseChaser
 {
     internal const string NonTankInThePunch =
@@ -37,7 +38,6 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
 
     private readonly SimWorld world;
     private readonly TeaP1Presses presses;
-    private readonly SpawnedHelperPool helpers;
 
     public TeaP2BruteJusticeAndCruiseChaser(SimWorld world, TeaP1Presses presses)
     {
@@ -46,24 +46,12 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
         CruiseChaser = new TeaBoss(world, walk);
         this.world = world;
         this.presses = presses;
-        // One pool for the phase, named for Brute Justice, whose helpers' casts are most of its lethal ones.
-        helpers = new SpawnedHelperPool(world, new EnemySpawnConfig(
-            BNpcBaseId: P2BNpcBaseId.Helper,
-            NameId: P2BNpcNameId.BruteJustice,
-            Level: Level,
-            Targetable: false,
-            EnemyList: EnemyListMode.Never,
-            Visibility: SpawnVisibility.InvisibleHelper,
-            Placement: new Placement(Vector3.Zero, 0f)), P2Rules.Helpers);
     }
 
     public TeaBoss BruteJustice { get; }
     public TeaBoss CruiseChaser { get; }
 
     public TeaBoss this[TeaP2Boss boss] => boss == TeaP2Boss.BruteJustice ? BruteJustice : CruiseChaser;
-
-    // The most helpers this run has kept busy at once; never more than P2Rules.Helpers.
-    public int BusyHelperPeak => helpers.PeakBusy;
 
     // Both bosses have fallen: nothing decides, walks or hits from then on.
     public bool Fallen { get; private set; }
@@ -77,7 +65,6 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
     {
         BruteJustice.Spawn(Boss(P2BNpcBaseId.BruteJustice, P2BNpcNameId.BruteJustice, bruteJustice, unseen));
         CruiseChaser.Spawn(Boss(P2BNpcBaseId.CruiseChaser, P2BNpcNameId.CruiseChaser, cruiseChaser, unseen));
-        helpers.Spawn();
     }
 
     private static EnemySpawnConfig Boss(uint bnpcBaseId, uint nameId, Placement placement, bool unseen) => new(
@@ -99,8 +86,9 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
         if (world.Party.Get(PartyRole.OffTank) is { } offTank) CruiseChaser.SetTarget(offTank);
     }
 
-    public void CastFromHelper(EnemyAction action, CastTarget target = default, Placement? at = null, byte animationVariation = 0)
-        => helpers.Cast(action, target, at ?? BruteJustice.Enemy?.Placement() ?? default, animationVariation);
+    // The helper takes the name of the boss whose attack it is, and stands on his spot unless `at` says otherwise.
+    public void CastFromHelper(TeaP2Boss by, EnemyAction action, CastTarget target = default, Placement? at = null, byte animationVariation = 0)
+        => this[by].Enemy?.CastFromHelper(action, target, at, animationVariation);
 
     // -- Photon --
     // Cruise Chaser's bar, then a hit from a helper on each living seat of `seats`, P2Duration.PhotonHitsAfterItsBar
@@ -115,7 +103,7 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
             {
                 if (!Played || CruiseChaser.Enemy is not { } from) return;
                 foreach (var member in seats.Select(seat => world.Party.Get(seat)).Where(member => member.IsAlive()).ToList())
-                    CastFromHelper(Actions.PhotonHit, member, from.Placement());
+                    CastFromHelper(TeaP2Boss.CruiseChaser, Actions.PhotonHit, member, from.Placement());
             }, file, line);
         }, file, line);
 
@@ -231,7 +219,7 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
             for (var hit = 0; hit < P2Rules.ApocalypticRayHits; hit++)
                 world.Events.Add(P2Duration.ApocalypticRayFirstHitAfterItStarts + hit * P2Duration.ApocalypticRayHitEvery, () =>
                 {
-                    if (Played) CastFromHelper(Actions.ApocalypticRay, at: from);
+                    if (Played) CastFromHelper(TeaP2Boss.BruteJustice, Actions.ApocalypticRay, at: from);
                 }, file, line);
         }, file, line);
     }

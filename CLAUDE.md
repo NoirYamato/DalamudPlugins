@@ -213,8 +213,8 @@ so also build and test a trial merge in a throwaway detached worktree.
   Monitors 14, Blue Screen 19) and play the same with it; casting through `omega.CastFromHelper(action, target,
   at: ...)` would drop them (Hello World would then keep its towers' placements itself, which its resolve reads off
   the tower helpers). TEA P1's own `SpawnedHelperPool`s (Living Liquid 17, Limit Cut 3) stand beside the zone's 17:
-  `TeaP1LivingLiquid.CastFromHelper` can become `Liquid?.CastFromHelper(...)` and the Hawk Blasters Cruise Chaser's.
-  P2's own (17, named for Brute Justice) is not optional: it goes onto the zone's pool before P2 is released.
+  `TeaP1LivingLiquid.CastFromHelper` can become `Liquid?.CastFromHelper(...)` and the Hawk Blasters Cruise Chaser's,
+  which leaves `SpawnedHelperPool` no user. P2 casts from the zone's pool.
 - `LinkInterruptionTests`: upstream's `d1554f5` marks the whole fixture `[Ignore("Too slow")]`. NoirMech keeps the
   skip, so no gate runs the dropped-link coverage of every multiplayer message, NoirMech's P5 Delta replay fields
   and the Wormhole strats' included; `[Explicit("Too slow")]` and a bucket of its own would bring it back.
@@ -1599,12 +1599,12 @@ that one place. One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only,
 - The piece's bosses are two `TeaBoss`es on `P2Rules`' walk, P1's values (UNVERIFIED for P2): Brute Justice (hitbox 5.4)
   stands still while his tank is within 8.9 y of his centre and walks at 9 y/s to 7.9 y from it; Cruise Chaser (5.0)
   lets it go 8.5 y and stops at 7.5 y. Neither walks through its own bar. The scenario's `Run` spawns them ahead of the
-  strat's `Run`, seen, targetable and listed, Brute Justice before Cruise Chaser before the 17 invisible 9020 helpers of
-  one `SpawnedHelperPool` named for Brute Justice, through which every helper cast goes, beside the zone's 17, which
-  every TEA run spawns at its start; `Spawn`'s `unseen` is for the Chakrams part's arrival. On a start after J Kick,
-  Brute Justice takes the main tank's seat and Cruise Chaser the off tank's at 0.5 (`TakeTargets`). No Provoke moves a
-  boss yet. Each attack method takes a time on the run's clock, and what follows a cast is scheduled from that cast's
-  own event.
+  strat's `Run`, seen, targetable and listed, Brute Justice before Cruise Chaser. Every helper cast goes through the
+  piece's `CastFromHelper`, the acting boss's own onto the zone's 17 invisible 9020 helpers, which every TEA run spawns
+  at its start: Photon's hits are Cruise Chaser's and the ray's Brute Justice's, each under its boss's name. `Spawn`'s
+  `unseen` is for the Chakrams part's arrival. On a start after J Kick, Brute Justice takes the main tank's seat and
+  Cruise Chaser the off tank's at 0.5 (`TakeTargets`). No Provoke moves a boss yet. Each attack method takes a time on
+  the run's clock, and what follows a cast is scheduled from that cast's own event.
 - The Super Jump part, on its own clock (t = K - 135.7; UNVERIFIED, every time of it):
   - 0.0 a start here opens on the Gavel line-up, the bosses where it leaves them; 0.5 the targets;
   - 2.0 Photon: Cruise Chaser's 3 s bar, cast at nobody so that its end turns him nowhere; he stands still until 5.6;
@@ -1651,8 +1651,8 @@ that one place. One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only,
   in the fight's order, each drawn whether or not it is forced. The one setting is Start from; no per-seat rows and
   no Automarkers yet.
 - One scenario instance plays every run of a session, and `Run` replaces the press listener and the piece
-  (`TeaP2BjccSecondRunTests`). The part keeps two helpers busy at most, for Photon's hits
-  (`TeaP2BjccHelperBudgetTests`).
+  (`TeaP2BjccSecondRunTests`). The part keeps two of the zone's helpers busy at most, for Photon's hits, and a run fails
+  on a cast the pool drops (`TeaP2BjccHelperBudgetTests`).
 - UNVERIFIED in `TeaP2Constants`: Cruise Chaser's facing at J Kick; the ray's 45 degrees; every time of
   the part's timeline, Photon's hits 0.3 s after its bar, the landing 0.4 s after Super Jump's, the ray's first hit
   0.6 s after its start and the 1.1 s between its hits; its five hits; the second after which the punch's, the
@@ -1751,12 +1751,12 @@ that one place. One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only,
   its start; J Kick's own change of slot 7 isn't played), BGM 723 and where in it a start at Super Jump begins; both
   bosses drawn on the line-up, named, targetable, on the enemy list and each showing its tank as its target; each
   walking after its tank at 9 y/s, letting it go to 8.9 or 8.5 y and stopping at 7.9 or 7.5; Photon's bar on Cruise
-  Chaser and its two hits, which read Brute Justice's name; the punch's bar, its ring and its hit on both tanks, and a
-  death's line in chat; the leap, a jump or a blink, and that he leaps facing where he lands (a blink would want `Stand`
-  a frame after the cast, an action timeline for the leap or a carry, tried in that order; a snap of a turn before it
-  would want the early turn dropped); the ray's start on Brute Justice and its five cones from the unseen helper, in his
-  direction and a quarter circle; both bosses leaving together at 28.3 without dying; Rampart taking a tank through the
-  punch with the module on, and an invulnerability with it off; the start's chat lines for each seat.
+  Chaser and its two hits, which read his name; the punch's bar, its ring and its hit on both tanks, and a death's line
+  in chat; the leap, a jump or a blink, and that he leaps facing where he lands (a blink would want `Stand` a frame
+  after the cast, an action timeline for the leap or a carry, tried in that order; a snap of a turn before it would want
+  the early turn dropped); the ray's start on Brute Justice and its five cones from the unseen helper, in his direction
+  and a quarter circle; both bosses leaving together at 28.3 without dying; Rampart taking a tank through the punch with
+  the module on, and an invulnerability with it off; the start's chat lines for each seat.
 
 ## TEA P3 Wormhole
 Upstream's `Scenarios/Tea/P3Wormhole/`, "Wormhole", in upstream's `TeaZone.P3` phase (Beyond Time, BGM 725 from

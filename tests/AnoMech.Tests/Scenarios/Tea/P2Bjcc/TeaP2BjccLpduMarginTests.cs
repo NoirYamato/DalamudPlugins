@@ -134,9 +134,12 @@ public class TeaP2BjccLpduMarginTests
     // One run's measuring, called every frame.
     private sealed class Measure(Margins margins, string where)
     {
+        private int helpersBusy;
+
         public void See(ScenarioProbe p)
         {
             var fight = Stage.Fight(p);
+            helpersBusy = Math.Max(helpersBusy, Stage.HelpersBusy(p));
             var living = PerRole.All.Where(seat => p.Member(seat).IsAlive()).Select(seat => (Seat: seat, At: Flat(p.Member(seat)!.Position))).ToList();
             foreach (var (seat, at) in living) margins.AtLeast(InsideTheRim, Rim - at.Length(), $"{seat} at {F(p.Time)}, {where}");
 
@@ -151,7 +154,7 @@ public class TeaP2BjccLpduMarginTests
             if (p.Crossed(StepReadAt)) Step(p, fight);
             foreach (var hit in RayHitsAt)
                 if (p.Crossed(hit + 0.05f)) Ray(fight, living, hit);
-            if (p.Crossed(28.2f)) margins.Measured(HelpersBusy, fight.BusyHelperPeak, where);
+            if (p.Crossed(28.2f)) margins.Measured(HelpersBusy, helpersBusy, where);
         }
 
         private void Rests(ScenarioProbe p, TeaBoss boss, PartyRole tank, string check)
