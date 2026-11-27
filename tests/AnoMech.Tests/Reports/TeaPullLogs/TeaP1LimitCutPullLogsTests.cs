@@ -150,6 +150,107 @@ public class TeaP1LimitCutPullLogsTests
         });
     }
 
+    // Every player in these pulls faces south, as the lines give it. He is placed on the centre for each charge: the
+    // first seat, 6 y south of him, has him behind it, and the third, 6 y north, ahead of it; each lives.
+    private static readonly string[] TwoCharges =
+    [
+        .. FirstPair, Placed(134.5, Chaser, Centre, MathF.PI / 2),
+        Hit(135.7, Chaser, P1ActionId.AlphaSword, Player(2), new Vector2(105f, 100f), Centre, Raw(Math.PI / 2), sequence: 7),
+        EffectResult(136.2, Player(2), 7, 30000, new Vector2(105f, 100f)),
+        Placed(137.1, Chaser, Centre, 0f),
+        Hit(137.2, Chaser, P1ActionId.SuperBlasstyCharge, Player(1), new Vector2(100f, 106f), Centre, Raw(0), sequence: 8, knockbackRow: 3),
+        EffectResult(137.7, Player(1), 8, 40000, new Vector2(100f, 112f)),
+        Placed(141.8, Chaser, Centre, MathF.PI),
+    ];
+
+    [Test]
+    public void TheChargeSparesWhoeverFacesHimAndThrowsWhoeverDoesNot()
+    {
+        var facing = Findings(new TeaP1LimitCutPullLogs(), Of(
+        [
+            .. TwoCharges,
+            Hit(141.9, Chaser, P1ActionId.SuperBlasstyCharge, Player(3), new Vector2(100f, 94f), Centre, Raw(Math.PI), sequence: 9),
+            EffectResult(142.4, Player(3), 9, 40000, new Vector2(100f, 94f)),
+        ], HeStandsOnTheCentre, players: 3));
+
+        Assert.Multiple(() =>
+        {
+            var finding = facing.Named("Super Blassty Charge throws only whoever does not face him");
+            Assert.That(finding.Measured, Does.StartWith("1 of the 2 players the charge hit who lived and held nothing were not thrown, each facing within 0.0 degrees"));
+            Assert.That(finding.Details, Has.Exactly(1).EndsWith("not thrown, 0.0 degrees off him on the hit's line and 0 on its effect result"));
+            Assert.That(finding.Verdict, Is.EqualTo(Verdict.Matches));
+            Assert.That(facing.Named("Super Blassty Charge's knockback").Measured, Does.Contain("no throw, under nothing and alive, facing him"));
+        });
+    }
+
+    // The third seat stands 6 y south of him as the second charge goes off: it has him behind it, and the charge names
+    // no throw.
+    [Test]
+    public void APlayerNotThrownWithHimBehindItDiffers()
+    {
+        var facing = Findings(new TeaP1LimitCutPullLogs(), Of(
+        [
+            .. TwoCharges,
+            Hit(141.9, Chaser, P1ActionId.SuperBlasstyCharge, Player(3), new Vector2(100f, 106f), Centre, Raw(0), sequence: 9),
+            EffectResult(142.4, Player(3), 9, 40000, new Vector2(100f, 106f)),
+        ], HeStandsOnTheCentre, players: 3)).Named("Super Blassty Charge throws only whoever does not face him");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(facing.Measured, Does.StartWith("1 of the 2 players the charge hit who lived and held nothing were not thrown, each facing within 180.0 degrees"));
+            Assert.That(facing.Verdict, Is.EqualTo(Verdict.Differs));
+        });
+    }
+
+    // The first pair at 128, then the sim's first cleave, its second charge and its last charge (22.85 s after the
+    // pair). The second seat's two vulnerabilities and the third seat's magic one run out on their own; the first seat's
+    // two and the third seat's physical one go 2 s after the last charge.
+    private static string[] HisVulnerabilities(params string[] more) =>
+    [
+        .. FirstPair, Placed(134.5, Chaser, Centre, MathF.PI / 2),
+        Hit(135.4, Chaser, P1ActionId.AlphaSword, Player(2), new Vector2(105f, 100f), Centre, Raw(Math.PI / 2), sequence: 7),
+        Gains(135.4, P1StatusId.MagicVulnerabilityUp, 9.96f, Chaser, Player(2)), Gains(135.4, P1StatusId.PhysicalVulnerabilityUp, 16.96f, Chaser, Player(2)),
+        Hit(141.55, Chaser, P1ActionId.SuperBlasstyCharge, Player(3), new Vector2(100f, 94f), Centre, Raw(Math.PI), sequence: 8),
+        Gains(141.55, P1StatusId.MagicVulnerabilityUp, 9.96f, Chaser, Player(3)), Gains(141.55, P1StatusId.PhysicalVulnerabilityUp, 16.96f, Chaser, Player(3)),
+        Loses(145.36, P1StatusId.MagicVulnerabilityUp, Chaser, Player(2)),
+        Hit(150.85, Chaser, P1ActionId.SuperBlasstyCharge, Player(1), new Vector2(100f, 94f), Centre, Raw(Math.PI), sequence: 9),
+        Gains(150.85, P1StatusId.MagicVulnerabilityUp, 9.96f, Chaser, Player(1)), Gains(150.85, P1StatusId.PhysicalVulnerabilityUp, 16.96f, Chaser, Player(1)),
+        Loses(151.51, P1StatusId.MagicVulnerabilityUp, Chaser, Player(3)), Loses(152.36, P1StatusId.PhysicalVulnerabilityUp, Chaser, Player(2)),
+        Loses(152.85, P1StatusId.PhysicalVulnerabilityUp, Chaser, Player(3)),
+        Loses(152.85, P1StatusId.MagicVulnerabilityUp, Chaser, Player(1)), Loses(152.85, P1StatusId.PhysicalVulnerabilityUp, Chaser, Player(1)),
+        .. more,
+    ];
+
+    [Test]
+    public void HisVulnerabilitiesGoTogetherTwoSecondsAfterTheLastCharge()
+    {
+        var clear = Findings(new TeaP1LimitCutPullLogs(), Of(HisVulnerabilities(), HeStandsOnTheCentre, players: 3))
+            .Named("His vulnerabilities go from everyone");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(clear.Sim, Is.EqualTo("24.85 s"));
+            Assert.That(clear.Measured, Is.EqualTo("24.85 s, over 1 pulls"));
+            Assert.That(clear.Details.Single(), Does.EndWith("2.00 s after the last charge: 3 of his vulnerabilities go together"));
+            Assert.That(clear.Verdict, Is.EqualTo(Verdict.Matches));
+        });
+    }
+
+    // The fourth seat gains one with the last charge and keeps it.
+    [Test]
+    public void AVulnerabilityThatOutlastsTheClearDiffers()
+    {
+        var clear = Findings(new TeaP1LimitCutPullLogs(),
+                             Of(HisVulnerabilities(Gains(150.85, P1StatusId.PhysicalVulnerabilityUp, 16.96f, Chaser, Player(4))), HeStandsOnTheCentre, players: 4))
+            .Named("His vulnerabilities go from everyone");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(clear.Measured, Does.EndWith("; vulnerabilities of living players that outlasted it: 1"));
+            Assert.That(clear.Verdict, Is.EqualTo(Verdict.Differs));
+        });
+    }
+
     // A charge that names no throw says nothing of the rim, though its target is dead a second later.
     [Test]
     public void ADeathAfterAHitThatNamesNoThrowIsNoneOfTheRims()

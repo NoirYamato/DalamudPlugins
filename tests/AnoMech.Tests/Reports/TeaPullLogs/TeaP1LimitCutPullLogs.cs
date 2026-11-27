@@ -36,6 +36,13 @@ internal sealed class TeaP1LimitCutPullLogs : ITeaPullLogMeasures
     private readonly List<string> kickSpots = [];
     private int kicksWithTheNextTrack;
 
+    // The charge's hits on players who lived and held nothing: whether it threw them, and how far off their facing he
+    // stood on the hit's line and on its effect result.
+    private const double FacesHimWithin = 45;
+    private readonly List<(bool Thrown, double OnTheHit, double? Then, string Line)> faced = [];
+    private readonly List<string> clears = [];
+    private int keptPastTheClear;
+
     public void Observe(TeaPull pull)
     {
         var all = pull.AbilitiesAt.Where(a => a.Action == P1ActionId.HawkBlaster).ToList();
@@ -49,6 +56,7 @@ internal sealed class TeaP1LimitCutPullLogs : ITeaPullLogMeasures
         ObserveBlasts(pull, all, At);
         ObserveNumbers(pull, first, At);
         ObserveCruiseChaser(pull, At);
+        ObserveTheClear(pull, At);
         ObserveTheEnds(pull, first, At);
     }
 
@@ -129,12 +137,20 @@ internal sealed class TeaP1LimitCutPullLogs : ITeaPullLogMeasures
             if (outcome is HitOutcome.AlreadyDead) continue;
             var held = pull.Statuses.Where(s => s.Gained && s.Target == hit.Target && Anchors.Contains(pull.StatusName(s.Status)) && s.Time <= hit.Time
                                                 && s.Time.AddSeconds(s.Duration) > hit.Time).Select(s => pull.StatusName(s.Status)).FirstOrDefault();
+            var him = hit.Action == P1ActionId.SuperBlasstyCharge ? placed.Where(m => m.Time <= hit.Time).Cast<ActMove?>().LastOrDefault() : null;
+            var off = him is { } charging ? OffHim(hit.TargetPosition, hit.TargetHeading, charging.Position) : null;
             // A hit that names no throw: under an anchor, or its target dead of the hit itself, or neither.
             throwsNamed[hit.Action].Add(hit.KnockbackRow is { } row ? $"row {row}" + (held is null ? "" : $" under {held}")
                 : held is not null ? $"no throw, under {held}"
                 : outcome == HitOutcome.Killed ? "no throw, the hit itself killed"
                 : outcome == HitOutcome.Invulnerable ? "no throw, under an invulnerability"
-                : "no throw, under nothing and alive");
+                : "no throw, under nothing and alive" + (off is not { } degrees ? "" : degrees <= FacesHimWithin ? ", facing him" : ", not facing him"));
+            if (outcome != HitOutcome.Survived || held is not null || him is not { } from || off is not { } onTheHit) continue;
+            var then = OnTheEffectResult(pull, hit) is { } pose ? OffHim(pose.Position, pose.Heading, from.Position) : null;
+            var thrown = hit.KnockbackRow is not null;
+            faced.Add((thrown, onTheHit, then, $"{pull.Name} at {Spread.F(pull.Clock(hit.Time))} s: {pull.Who(hit.Target)}{(hit.Target == pull.Self ? ", who logged the pull," : "")} "
+                                                + $"{(thrown ? "thrown" : "not thrown")}, {Spread.F(onTheHit, "0.0")} degrees off him on the hit's line"
+                                                + (then is { } after ? $" and {Spread.F(after, "0")} on its effect result" : "")));
         }
         for (var round = 0; round < Math.Max(swings.Count, dashes.Count); round++)
         {
@@ -199,6 +215,47 @@ internal sealed class TeaP1LimitCutPullLogs : ITeaPullLogMeasures
         return pull.Living(hit.Time).Select(p => (Player: p, At: pull.Where(p, hit.Time))).Where(p => p.At is not null && Vector2.Distance(p.At.Value, origin) > 0.5f)
                    .Select(p => ((uint Player, double Off)?)(p.Player, TeaPull.Degrees(PullLog.AngleBetween(rotation, PullLog.HeadingTo(origin, p.At!.Value)))))
                    .OrderBy(p => p!.Value.Off).FirstOrDefault();
+    }
+
+    // How far off a player's facing he stood, in degrees; null with no facing, or on top of him.
+    private static double? OffHim(Vector2? at, float? heading, Vector2 him)
+        => at is { } position && heading is { } facing && Vector2.Distance(position, him) > 0.01f
+            ? TeaPull.Degrees(PullLog.AngleBetween(facing, PullLog.HeadingTo(position, him)))
+            : null;
+
+    // The target's spot and facing on the hit's own effect result, about half a second after the hit: another client's
+    // copy of a facing that turns can read either side of an edge on the hit's line.
+    private static ActPose? OnTheEffectResult(TeaPull pull, ActHit hit)
+        => hit.Sequence is { } sequence
+           && pull.HitPoints.Where(h => h.Actor == hit.Target && h.Sequence == sequence && PullLog.Seconds(hit.Time, h.Time) is >= 0 and < PullLog.DeathAfterHit)
+                            .Select(h => (DateTimeOffset?)h.Time).FirstOrDefault() is { } time
+            ? pull.Positions.At(hit.Target, time)
+            : null;
+
+    // The stamp after the last charge at which a living player loses a vulnerability of his before it runs out, and the
+    // vulnerabilities of living players that outlast it.
+    private void ObserveTheClear(TeaPull pull, Action<string, DateTimeOffset> at)
+    {
+        var dashes = pull.Volleys(P1ActionId.SuperBlasstyCharge);
+        if (dashes.Count == 0) return;
+        var last = dashes[^1][0].Time;
+        var held = pull.Statuses
+            .Where(s => s.Gained && s.Status is P1StatusId.MagicVulnerabilityUp or P1StatusId.PhysicalVulnerabilityUp && s.Time <= last.AddSeconds(1))
+            .Select(gain => (Gain: gain, RunsOut: gain.Time.AddSeconds(gain.Duration),
+                             Lost: pull.Statuses.Where(s => !s.Gained && s.Status == gain.Status && s.Target == gain.Target && s.Time >= gain.Time)
+                                                .Select(s => (DateTimeOffset?)s.Time).FirstOrDefault()))
+            .ToList();
+        var early = held.Where(h => h.Lost is { } lost && lost > last && pull.IsAlive(h.Gain.Target, lost) && PullLog.Seconds(lost, h.RunsOut) > 0.5)
+                        .Select(h => h.Lost!.Value).ToList();
+        if (early.Count == 0) return;
+        var clear = early.Min();
+        at("clear", clear);
+        var together = held.Count(h => h.Lost is { } lost && Math.Abs(PullLog.Seconds(clear, lost)) < 0.05);
+        var kept = held.Count(h => h.Gain.Time < clear && pull.IsAlive(h.Gain.Target, clear) && h.RunsOut > clear.AddSeconds(0.1)
+                                   && (h.Lost is not { } lost || lost > clear.AddSeconds(0.1)));
+        keptPastTheClear += kept;
+        clears.Add($"{pull.Name} at {Spread.F(pull.Clock(clear))} s, {Spread.F(PullLog.Seconds(last, clear))} s after the last charge: {together} of his "
+                   + $"vulnerabilities go together" + (kept == 0 ? "" : $", and {kept} held by a living player outlast it"));
     }
 
     // Whom one of his hits caught, what it took, and how far it threw them: the farthest along the line from him a
@@ -435,6 +492,15 @@ internal sealed class TeaP1LimitCutPullLogs : ITeaPullLogMeasures
             : simLeaves.All(sim => leaves.Where(l => l.Key.Contains(sim, StringComparison.Ordinal)).Sum(l => l.Value) * 2 > leaves.Values.Sum() / 2) ? Verdict.Matches
             : Verdict.Differs);
 
+        var clear = Series("His vulnerabilities go from everyone, after the first pair",
+                           [("clear", SimSource.EventTime(TeaSource.LimitCut, "HisVulnerabilitiesGoAsLimitCutEnds);"))], firstPair.Seconds);
+        yield return clear with
+        {
+            Measured = clear.Measured + (keptPastTheClear == 0 ? "" : $"; vulnerabilities of living players that outlasted it: {keptPastTheClear}"),
+            Verdict = keptPastTheClear > 0 && clear.Verdict == Verdict.Matches ? Verdict.Differs : clear.Verdict,
+            Details = clears,
+        };
+
         yield return new LogFinding(Section, "A second hit of his kills",
             SimSource.Line(TeaSource.Actions, "public const string SecondCruiseChaserHit ="), "a hit on a player who carries the vulnerability kills",
             laterHits == 0 ? "nobody took two of his hits" : $"{laterHitsKilled} of {laterHits} players hit again died of it",
@@ -449,7 +515,29 @@ internal sealed class TeaP1LimitCutPullLogs : ITeaPullLogMeasures
             Details = thrown,
         };
         yield return Throw("Super Blassty Charge", P1ActionId.SuperBlasstyCharge, "float SuperBlasstyChargeKnockback =", P1Rules.SuperBlasstyChargeKnockback,
-                           P1Rules.SuperBlasstyChargeKnockbackSpeed, chargeThrown);
+                           P1Rules.SuperBlasstyChargeKnockbackSpeed, chargeThrown, ", or by facing him (his centre within 45 degrees of its facing)");
+
+        // A facing the log gives for another player trails one that turns, so each has two readings, on the hit's line and
+        // on its effect result half a second on: the nearer of the two counts for one not thrown and the farther for one
+        // thrown, and the verdict allows 10 degrees either side of the edge.
+        var spared = faced.Where(f => !f.Thrown).Select(f => Math.Min(f.OnTheHit, f.Then ?? f.OnTheHit)).ToList();
+        var thrownOff = faced.Where(f => f.Thrown).Select(f => Math.Max(f.OnTheHit, f.Then ?? f.OnTheHit)).ToList();
+        yield return new LogFinding(Section, "Super Blassty Charge throws only whoever does not face him",
+            SimSource.Line(TeaSource.Actions, "OnNotFacingCaster("),
+            $"a player with his centre within {FacesHimWithin} degrees of its facing as the charge goes off is not thrown; another is, unless an anti-knockback holds it",
+            faced.Count == 0 ? "no player the charge hit lived holding nothing"
+                : $"{spared.Count} of the {faced.Count} players the charge hit who lived and held nothing were not thrown"
+                  + (spared.Count == 0 ? "" : $", each facing within {Spread.F(spared.Max(), "0.0")} degrees of him on one of its two readings")
+                  + $", and {thrownOff.Count} were thrown"
+                  + (thrownOff.Count == 0 ? "" : $", each facing {Spread.F(thrownOff.Min(), "0.0")} degrees or more off him on one of them")
+                  + $". On the hit's line alone, {faced.Count(f => !f.Thrown && f.OnTheHit <= FacesHimWithin)} of those not thrown faced him within "
+                  + $"{FacesHimWithin} degrees and {faced.Count(f => f.Thrown && f.OnTheHit > FacesHimWithin)} of those thrown faced more than {FacesHimWithin} off",
+            faced.Count == 0 ? Verdict.NotInTheseLogs
+            : spared.All(off => off <= FacesHimWithin + 10) && thrownOff.All(off => off >= FacesHimWithin - 10) ? Verdict.Matches
+            : Verdict.Differs)
+        {
+            Details = faced.Select(f => f.Line).ToList(),
+        };
 
         var atTheRim = new Spread(thrownOut);
         yield return new LogFinding(Section, "The rim: a player one of his hits throws past it",
@@ -481,13 +569,13 @@ internal sealed class TeaP1LimitCutPullLogs : ITeaPullLogMeasures
     }
 
     // The Knockback sheet's row an action's hits name, against the sim's push.
-    private LogFinding Throw(string name, uint action, string constant, float distance, float speed, Spread seen)
+    private LogFinding Throw(string name, uint action, string constant, float distance, float speed, Spread seen, string orHeldOff = "")
     {
         var named = throwsNamed[action];
         var rows = named.Where(n => n.StartsWith("row ", StringComparison.Ordinal)).Select(n => uint.Parse(n.Split(' ')[1])).Distinct().ToList();
         var asTheSim = rows.Count == 1 && KnockbackRows.TryGetValue(rows[0], out var row) && row.Distance == distance && row.Speed == speed;
         return new LogFinding(Section, $"{name}'s knockback: the Knockback sheet's row its hits name",
-            SimSource.Line(TeaSource.Constants, constant), $"{distance} y at {speed} y/s straight away from him, held off by an anti-knockback",
+            SimSource.Line(TeaSource.Constants, constant), $"{distance} y at {speed} y/s straight away from him, held off by an anti-knockback{orHeldOff}",
             named.Count == 0 ? "no hit on a living player"
                 : TeaP1ActorsPullLogs.Tally(named)
                   + (rows.Count == 1 && KnockbackRows.TryGetValue(rows[0], out var sheet) ? $": row {rows[0]} is {sheet.Distance} y at {sheet.Speed} y/s" : "")
