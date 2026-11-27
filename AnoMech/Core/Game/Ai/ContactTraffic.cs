@@ -170,7 +170,9 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
         // Farthest first, each against the routes planned before it: a seat of the batch not planned yet is left out, and
         // plans its own way round them. A route that falls short against the batch as planned, which a seat planned after
         // it could not plan clear of, is planned once more; the clearance between two routes is the same from either, so
-        // whoever is clear of it stays so. Each seat is then sent its route, once.
+        // whoever is clear of it stays so. One still short has the bots on their way that it falls short of plan theirs
+        // once more round it, since they planned before its spot was known, and is planned once more itself. Each seat is
+        // then sent its route, once.
         var inOrder = batch.OrderByDescending(r => Vector2.Distance(Position(r), ordered[r]!.Value.Destination)).ToList();
         pending.UnionWith(batch);
         foreach (var role in inOrder)
@@ -181,14 +183,55 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
         }
         foreach (var role in inOrder.Where(r => ordered[r]!.Value.Follows is null))
         {
+            var order = ordered[role]!.Value;
             var route = plans[role]![0];
             var shortfall = Shortfall(role, route);
+            if (shortfall > 0f) (route, shortfall) = TheLessShort((route, shortfall), SearchRoutes(role, order, deadline));
             if (shortfall > 0f)
             {
-                var again = BestRoute(role, ordered[role]!.Value, deadline, out var againShort);
-                if (againShort < shortfall) (route, shortfall) = (again, againShort);
+                plans[role] = [route];
+                if (WalkersMakeWayFor(role, route, batch))
+                    (route, shortfall) = TheLessShort((route, Shortfall(role, route)), SearchRoutes(role, order, deadline));
             }
+            if (shortfall > 0f) WarnOncePerOrder(role, $"has no clear way to ({order.Destination.X:F1},{order.Destination.Y:F1}); {shortfall:F2} y short");
             Go(role, route, TrafficMoveKind.Order, shortfall);
+        }
+    }
+
+    private static (Path Route, float Shortfall) TheLessShort((Path Route, float Shortfall) a, (Path Route, float Shortfall) b) => b.Shortfall < a.Shortfall ? b : a;
+
+    // Each bot still on its way that `route` falls short of plans its walk once more, round the routes planned now, where it
+    // finds a clear one.
+    private bool WalkersMakeWayFor(int role, Path route, IReadOnlyCollection<int> batch)
+    {
+        var madeWay = false;
+        foreach (var q in WhomItFallsShortOf(role, route).ToList())
+        {
+            if (batch.Contains(q) || IsHuman(q) || follows[q] is not null || steppedAsideRound[q] is not null || ordered[q] is not { } order) continue;
+            var walk = plans[q]![0];
+            if (walk.Arrival <= now) continue;
+            var (way, shortfall) = SearchRoutes(q, order, MathF.Max(deadlines[q], walk.Arrival));
+            if (shortfall > 0f) continue;
+            Go(q, way, TrafficMoveKind.Order, 0f);
+            madeWay = true;
+        }
+        return madeWay;
+    }
+
+    private IEnumerable<int> WhomItFallsShortOf(int role, Path route)
+    {
+        var others = Enumerable.Range(0, Seats)
+                               .Where(q => q != role && Alive(q) && !pending.Contains(q) && plans[q] is not null && apart[role, q] && !PassTheirs(role, q));
+        foreach (var q in others)
+        {
+            var required = ClearanceOwed(route, q, strict: false);
+            var end = MathF.Max(route.Arrival, plans[q]!.Max(p => p.Arrival)) + SampleSeconds;
+            for (var t = now; t <= end; t += SampleSeconds)
+            {
+                if (DistanceTo(route.At(t), plans[q]!, t) >= required) continue;
+                yield return q;
+                break;
+            }
         }
     }
 

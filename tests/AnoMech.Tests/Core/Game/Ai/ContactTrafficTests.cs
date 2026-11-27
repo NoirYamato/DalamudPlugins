@@ -317,6 +317,29 @@ public class ContactTrafficTests
         });
     }
 
+    // The off tank walks 32 y from (16, 0) to (-16, 0) from 1.0; H1 is sent at 1.2 from (-6, 8) onto its line, at (-6, 0),
+    // due by 2.5, and would stand there as the off tank passes at 4.4: no walk of H1's can clear it, so the off tank plans
+    // its walk once more, round H1.
+    [Test]
+    public void ABotOnItsWayMakesWayForASeatSentLaterThatCannotPlanClearOfIt()
+    {
+        var play = new Case { Colours = { [OffTank] = 1, [RegenHealer] = 2 } };
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [OffTank] = new(16f, 0f), [RegenHealer] = new(-6f, 8f) }, (world, traffic) =>
+        {
+            world.Events.Add(1f, () => traffic.Send(Orders((OffTank, To(-16f, 0f))), deadline: 7f));
+            world.Events.Add(1.2f, () => traffic.Send(Orders((RegenHealer, To(-6f, 0f))), deadline: 2.5f));
+        });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(play.Moves(OffTank), Has.Count.EqualTo(2), "the off tank's walk, planned once more");
+            Assert.That(play.Moves(RegenHealer).Single().Shortfall, Is.Zero, "H1's walk");
+            Assert.That(PlannerWarnings(run), Is.Empty);
+            Assert.That(play.Least(OffTank, RegenHealer), Is.GreaterThanOrEqualTo(Clearance - Sampling));
+        });
+    }
+
     // -- A pass --
 
     // M1 follows the main tank, past R2: neither M1 nor R2 holds anything, but M1 will hold the main tank's colour. R2
