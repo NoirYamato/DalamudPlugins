@@ -57,7 +57,7 @@ public class TeaP2ActionsTests
     }
 
     // Brute Justice 10 y north of the main tank. As the bar ends, at 4.7, H2 and M1 stand in it and M2 does not; M1
-    // steps out and M2 in at 4.8, before it goes out at 5.0.
+    // steps out and M2 in at 4.8, before it goes out at 5.0. Its damage shows a second after it is decided, at 5.7.
     [Test]
     public void DoubleRocketPunchShowsItsHitOnEveryoneWithinThreeYalmsOfItsTargetAsTheBarEndsAndKillsNobody()
     {
@@ -78,10 +78,11 @@ public class TeaP2ActionsTests
         Assert.That(run.Passed, run.ToString);
         Assert.That(run.Sent("ability", P2ActionId.DoubleRocketPunch).Single().Time, Is.EqualTo(5f).Within(TimelineRun.FrameLate));
         Assert.That(hit(P2ActionId.DoubleRocketPunch), Is.EquivalentTo(new[] { MainTank, OffTank, ShieldHealer, MeleeDpsA }));
+        Assert.That(Impacts(run, P2ActionId.DoubleRocketPunch), Is.EqualTo(new[] { 5.7f }).Within(TimelineRun.FrameLate), "its damage shown");
     }
 
     // He faces south, from 17 y west of the landing or on it; the circle is the sheet's 10 y either way, and the
-    // landing turns him nowhere.
+    // landing turns him nowhere. Its damage shows 0.98 s after it goes out, at 1.98.
     [TestCase(false)]
     [TestCase(true)]
     public void SuperJumpsLandingCoversTenYalmsRoundItsSpotWhereverItIsCastFrom(bool fromThatSpot)
@@ -100,10 +101,12 @@ public class TeaP2ActionsTests
         Assert.That(run.Passed, run.ToString);
         Assert.That(hit(P2ActionId.SuperJumpLanding), Is.EquivalentTo(new[] { MainTank, RegenHealer, ShieldHealer }));
         Assert.That(run.Sent("ability", P2ActionId.SuperJumpLanding).Single().Rotation, Is.Zero.Within(0.001f), "it goes out the way he faced");
+        Assert.That(Impacts(run, P2ActionId.SuperJumpLanding), Is.EqualTo(new[] { 1.98f }).Within(TimelineRun.FrameLate), "its damage shown");
     }
 
     // From a helper 12 y west of the middle, turned east: the sheet's 25 y and the helper's own half yalm, 45 degrees
-    // either side of its facing. The main tank, at its far edge, is under Hallowed Ground.
+    // either side of its facing. The main tank, at its far edge, is under Hallowed Ground. Whoever it caught falls 0.18 s
+    // after it goes out, at 1.0.
     [Test]
     public void ApocalypticRayFromAHelperIsAQuarterCircleTwentyFivePointFiveYalmsDeepThatKillsAllButAnInvulnerableTank()
     {
@@ -127,7 +130,7 @@ public class TeaP2ActionsTests
         {
             Assert.That(hit(P2ActionId.ApocalypticRay), Is.EquivalentTo(new[] { MainTank, RegenHealer, MeleeDpsA, PhysRangedDps }));
             Assert.That(run.Deaths.Select(d => d.Role), Is.EquivalentTo(new[] { RegenHealer, MeleeDpsA, PhysRangedDps }), run.ToString);
-            Assert.That(run.Deaths.Select(d => d.Time), Is.All.EqualTo(2f).Within(0.05f));
+            Assert.That(run.Deaths.Select(d => d.Time), Is.All.EqualTo(1.18f).Within(0.05f));
             Assert.That(run.Deaths.Select(d => d.Cause), Is.All.Contain(TeaP2Actions.CaughtInTheRay));
         });
     }
@@ -147,6 +150,11 @@ public class TeaP2ActionsTests
         Assert.That(run.Failure, Is.Null, run.ToString);
         Assert.That(hit(P2ActionId.ApocalypticRay), hits ? Is.EqualTo(new[] { MainTank }) : Is.Empty);
     }
+
+    // When each ActionEffect of `actionId` showed its damage, as the client shows it: once, with its first target's.
+    private static IReadOnlyList<float> Impacts(TimelineRunResult run, uint actionId)
+        => run.Rows.Where(row => row["kind"] == "impact" && row["id"] == actionId.ToString())
+               .Select(row => float.Parse(row["t"], System.Globalization.CultureInfo.InvariantCulture)).ToList();
 
     // `degrees` off a facing east, to its right (south) when positive.
     private static Vector2 OffItsFacing(float distance, float degrees)

@@ -33,7 +33,7 @@ public class TeaP2BjccSuperJumpLpduHumanTests
     private const float PunchReach = 3f, LandingReach = 10f, RayReach = 25.5f, RayHalfAngle = 45f;
     private const float PunchDecidedAt = 12.7f, PickedAt = 19.6f, LandsAt = 20.3f;
     private static readonly float[] RayHitsAt = [23.2f, 24.3f, 25.4f, 26.5f, 27.6f];
-    private const float RayDamageShowsAfter = TeaP2Constants.P2Duration.ApocalypticRayDamageDelay;
+    private static readonly float RayDamageShowsAfter = TeaP2Actions.ApocalypticRay.Timing.DamageDelay;
 
     private static string Secs(float seconds) => seconds.ToString("0.##", CultureInfo.InvariantCulture);
 

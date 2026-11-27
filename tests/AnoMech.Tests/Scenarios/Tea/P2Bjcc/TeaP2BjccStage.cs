@@ -26,7 +26,7 @@ namespace AnoMech.Tests;
 //           out; Brute Justice holds still to 15.1.
 //     16.0  Super Jump's bar: Brute Justice keeps his spot and facing from here. 16.1 the five past the ray's reach.
 //     19.6  the bar ends: R1, the farthest, is picked. 20.3 he lands on it. 20.4 R1 6.6 y north along the wall.
-//     22.6  Apocalyptic Ray toward the main tank; its hits at 23.2, 24.3, 25.4, 26.5 and 27.6.
+//     22.6  Apocalyptic Ray toward the main tank; its hits at 23.2, 24.3, 25.4, 26.5 and 27.6, each killing 0.18 s on.
 //     28.3  both fall.
 internal sealed class TeaP2BjccStage
 {

@@ -115,11 +115,9 @@ public static class TeaP2Constants
         // His model is turned this long before the landing and the ray, and again as each goes out: a cast's release
         // plays along the model's facing, which a turn reaches a flush late.
         public const float BruteJusticeTurnsAhead = 0.1f;
-        // UNVERIFIED: how long after each is decided its damage shows, the punch as its bar ends (0.3 s before it goes
-        // out) and the landing as it goes out. Whom they kill falls at once, decided in the piece.
-        public const float BruteJusticeDamageDelay = 1f;
-        // UNVERIFIED: how long after a ray hit goes out its damage shows and whoever it caught falls.
-        public const float ApocalypticRayDamageDelay = 1f;
+        // UNVERIFIED: how long after Double Rocket Punch is decided, as its bar ends (0.3 s before it goes out), its
+        // damage shows. Whom it kills falls at once, decided in the piece.
+        public const float DoubleRocketPunchDamageDelay = 1f;
     }
 
     public static class P2Rules

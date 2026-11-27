@@ -23,27 +23,29 @@ public static class TeaP2Actions
     {
         Cast = new() { AnimationLock = P2Duration.BruteJusticeHolds },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = P2Duration.BruteJusticeDamageDelay },
+        Timing = new() { DamageDelay = P2Duration.DoubleRocketPunchDamageDelay },
     };
 
     public static readonly EnemyAction SuperJump = new(P2ActionId.SuperJump);
 
-    // A ground-target row: cast at a location, it takes no target and never adds his hitbox.
+    // A ground-target row: cast at a location, it takes no target and never adds his hitbox. Its damage shows as P3's
+    // Wormhole shows the same hit's.
     public static readonly EnemyAction SuperJumpLanding = new(P2ActionId.SuperJumpLanding)
     {
         Effects = [Damage()],
-        Timing = new() { DamageDelay = P2Duration.BruteJusticeDamageDelay },
+        Timing = new() { DamageDelay = TeaActions.SuperJumpHit.Timing.DamageDelay },
     };
 
     public static readonly EnemyAction ApocalypticRayStart = new(P2ActionId.ApocalypticRayStart);
 
     // Each hit from a helper standing on Brute Justice, so it reaches the sheet's 25 y and the helper's hitbox: cast by
-    // him from his own spot it would reach 30.4 y. Each kills whoever it catches then, short of a tank's invulnerability.
+    // him from his own spot it would reach 30.4 y. Each kills whoever it catches then, short of a tank's invulnerability,
+    // its damage showing as P3's Wormhole shows the same hit's.
     public static readonly EnemyAction ApocalypticRay = new(P2ActionId.ApocalypticRay)
     {
         Area = new() { Size = P2Geometry.ApocalypticRayHalfAngle },
         Effects = [Damage(Lethal, split: new TeaParty.SparesTheInvulnerable())],
-        Timing = new() { DamageDelay = P2Duration.ApocalypticRayDamageDelay },
+        Timing = new() { DamageDelay = TeaActions.ApocalypticRayHit.Timing.DamageDelay },
         DeathExplanation = CaughtInTheRay,
     };
 }

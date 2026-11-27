@@ -314,7 +314,7 @@ public class TeaP2BjccLpduAiTests
             Assert.That(landing.Select(death => death.Role), Is.EquivalentTo(new[] { ShieldHealer, MeleeDpsA, MeleeDpsB, CasterDps }), context);
             Assert.That(landing.Select(death => death.Time), Is.All.EqualTo(20.3f).Within(0.05f), context);
             Assert.That(ray.Select(death => death.Role), Is.EqualTo(new[] { RegenHealer }), context);
-            Assert.That(ray.Select(death => death.Time), Is.All.EqualTo(24.2f).Within(0.05f), context);
+            Assert.That(ray.Select(death => death.Time), Is.All.EqualTo(23.38f).Within(0.05f), context);
         });
     }
 
