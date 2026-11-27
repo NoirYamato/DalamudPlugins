@@ -1,5 +1,6 @@
 using System.Numerics;
 using AnoMech.Core.Game;
+using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
@@ -67,6 +68,81 @@ public class TeaP2BjccSecondRunTests
         });
     }
 
+    // The scenario keeps one strat instance too, which has to forget a run's part as the next run starts. Here the LPDU
+    // strat plays the Chakrams part twice in one stay, the player's seat driven as a bot as in the sunny day, on one seed.
+    // The first run is left at 55.0: the pairs gone to their split spots, the stacks gone off, the tornado and its obstacle
+    // up and the planner's walks given. The second starts with none of it, the members carrying no status of the first,
+    // its own planner with no walk yet, and plays to the part's end as a first run does, every pair carrying one colour
+    // at 53.9 and nobody dying.
+    [Test]
+    public void TheStratPlaysASecondRunOfTheChakramsPartAsItPlaysAFirst()
+    {
+        const int seed = 7;
+        using var stay = new Stay(new Stage { First = TeaP2BjccPart.Chakrams, Last = TeaP2BjccPart.Chakrams }, MeleeDpsA, botDriven: true);
+        var strat = (TeaP2BjccLpduAi)stay.Scenario.AiStrats[TeaP2BjccHuman.LpduStrat];
+
+        var first = stay.PlayTheStrat(seed, until: 55f, _ => { });
+        var firstRunsPlanner = strat.Traffic;
+        var firstAtItsEnd = StratSeen(stay.Scenario, stay.Game);
+        StratsSeen? secondAtItsStart = null;
+        ContactTraffic? secondRunsPlanner = null;
+        var unshared = new List<string>();
+        var second = stay.PlayTheStrat(seed, until: null, p =>
+        {
+            if (p.Crossed(0.55f))
+            {
+                secondAtItsStart = StratSeen(stay.Scenario, stay.Game);
+                secondRunsPlanner = strat.Traffic;
+            }
+            if (p.Crossed(53.9f)) unshared.AddRange(PairsNotSharing(stay.Scenario, stay.Game));
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Deaths, Is.Empty, "the first run");
+            Assert.That((firstAtItsEnd.Statuses > 0, firstAtItsEnd.Tornadoes, firstAtItsEnd.Obstacles, firstAtItsEnd.PlannersWalks), Is.EqualTo((true, 1, 1, true)),
+                $"the first run at 55.0: {firstAtItsEnd}");
+            Assert.That(secondAtItsStart, Is.EqualTo(new StratsSeen(Statuses: 0, Chakrams: 0, Tornadoes: 0, Obstacles: 0, PlannersWalks: false)), "the second run's start");
+            Assert.That(secondRunsPlanner, Is.Not.Null.And.Not.SameAs(firstRunsPlanner), "its own planner");
+            Assert.That(second.Status, Is.EqualTo(SessionStatus.Succeeded), $"the second run: {string.Join("; ", second.Deaths)}");
+            Assert.That(second.Deaths, Is.Empty, "the second run");
+            Assert.That(unshared, Is.Empty, "pairs carrying no one colour at 53.9");
+        });
+    }
+
+    // How many members carry a Final Decree Nisi, a compressed debuff or a Resistance Down; how many chakrams, tornadoes
+    // and obstacles stand; and whether the strat's planner has given a walk.
+    private sealed record StratsSeen(int Statuses, int Chakrams, int Tornadoes, int Obstacles, bool PlannersWalks);
+
+    private static readonly ushort[] TheChakramsPartsStatuses =
+    [
+        P2StatusId.FinalDecreeNisiAlpha, P2StatusId.FinalDecreeNisiBeta, P2StatusId.FinalDecreeNisiGamma, P2StatusId.FinalDecreeNisiDelta,
+        P2StatusId.CompressedWater, P2StatusId.CompressedLightning, P2StatusId.WaterResistanceDown, P2StatusId.LightningResistanceDown,
+    ];
+
+    private static StratsSeen StratSeen(TeaP2BjccScenario scenario, Game game)
+    {
+        var fight = scenario.Fight!;
+        var strat = (TeaP2BjccLpduAi)scenario.AiStrats[TeaP2BjccHuman.LpduStrat];
+        return new StratsSeen(
+            game.World.Party.ActiveMembers().Count(member => TheChakramsPartsStatuses.Any(member.HasStatus)),
+            game.World.Children.OfType<SimEnemy>().Count(enemy => enemy.IsActive && enemy.BNpcBaseId == P2BNpcBaseId.SteamChakram),
+            fight.Tornadoes.Count(tornado => !tornado.Gone),
+            game.World.Obstacles.All.Count,
+            strat.Traffic is { } traffic && traffic.Moves.Count > 0);
+    }
+
+    private static IEnumerable<string> PairsNotSharing(TeaP2BjccScenario scenario, Game game)
+    {
+        var (fight, party) = (scenario.Fight!, game.World.Party);
+        foreach (var dealer in TeaP2BjccPlan.DamageDealers)
+        {
+            var partner = TeaP2BjccPlan.PassPartner(dealer);
+            if (party.Get(dealer) is not { } a || party.Get(partner) is not { } b || fight.Nisi.Held(a) is not { } colour || fight.Nisi.Held(b) != colour)
+                yield return $"{dealer} and {partner}";
+        }
+    }
+
     // Both bosses unseen and off the enemy list; how many carry a Nisi and a compressed debuff, and how many chakrams,
     // tornadoes and obstacles stand.
     private sealed record ChakramsSeen(bool Unseen, int NisiHolders, int Carriers, int Chakrams, int Tornadoes, int Obstacles);
@@ -87,14 +163,17 @@ public class TeaP2BjccSecondRunTests
     // run's listener has reported.
     private sealed record Seen(int Bosses, int Helpers, bool Held, bool Landed, bool Fallen, int Provokes);
 
-    // One fake game and one zone-in, as ScenarioRun sets a run up, with the player a human from the first frame.
+    // One fake game and one zone-in, as ScenarioRun sets a run up, with the player a human from the first frame, or, with
+    // `botDriven`, driven as a bot as a sunny day drives it.
     private sealed class Stay : IDisposable
     {
         private const float ProvokeAt = 0.3f;
         private const float ReadTheStartAt = 0.55f;
+        private const float NoRunOfThePartLastsLongerThan = 120f;
 
         private readonly Stage stage;
         private readonly PartyRole seat;
+        private readonly bool botDriven;
         private readonly FakeGame fake;
         private readonly TraceLog log;
         private readonly ChatLog chat;
@@ -103,10 +182,14 @@ public class TeaP2BjccSecondRunTests
 
         public TeaP2BjccScenario Scenario { get; }
 
-        public Stay(Stage stage, PartyRole seat)
+        public Game Game => game;
+
+        public Stay(Stage stage, PartyRole seat, bool botDriven = false)
         {
             this.stage = stage;
             this.seat = seat;
+            this.botDriven = botDriven;
+            DebugBotControl.Enabled = botDriven;
             fake = FakeGame.Install();
             fake.BattleCharas.Player.ClassJob = PartyPresets.Standard[(int)seat].ClassJob;
             Game? starting = null;
@@ -160,6 +243,35 @@ public class TeaP2BjccSecondRunTests
             return (atTheStart, read(Scenario, game));
         }
 
+        // Starts the scenario on the LPDU strat, over the run before it if that is still going, on `seed`, and plays it
+        // until `until`, or with none until the run has ended; `see` is called every frame. The run's status at the end
+        // and its deaths.
+        public (SessionStatus Status, IReadOnlyList<string> Deaths) PlayTheStrat(int seed, float? until, Action<ScenarioProbe> see)
+        {
+            var deaths = new List<string>();
+            void Killed(PartyRole role, string cause, uint? actionId, ushort? statusId) => deaths.Add($"{role} at {game.World.Events.Elapsed:F2}: {cause}");
+            game.PartyMemberKilled += Killed;
+            try
+            {
+                runs++;
+                game.StartScenario(new RunScenarioParams(Scenario, new LocalPartyProvider { RoleOverride = seat }, TeaP2BjccHuman.LpduStrat, 0, seed));
+                fake.Frame(ScenarioRun.FrameSeconds, game.Tick);
+                Assert.That(game.Status, Is.EqualTo(SessionStatus.Running), $"run {runs} started");
+                var probe = new ScenarioProbe(game, fake, log, chat, () => []);
+                while (game.Status is SessionStatus.Running && (until is null || probe.Time < until) && probe.Time < NoRunOfThePartLastsLongerThan)
+                {
+                    fake.Frame(ScenarioRun.FrameSeconds, game.Tick);
+                    see(probe);
+                    probe.EndFrame();
+                }
+                return (game.Status, deaths);
+            }
+            finally
+            {
+                game.PartyMemberKilled -= Killed;
+            }
+        }
+
         private Seen See()
         {
             var fight = Scenario.Fight!;
@@ -171,6 +283,10 @@ public class TeaP2BjccSecondRunTests
                 Scenario.Presses!.Provokes.Count(provoke => provoke.ByHuman));
         }
 
-        public void Dispose() => game.Dispose();
+        public void Dispose()
+        {
+            if (botDriven) DebugBotControl.Enabled = false;
+            game.Dispose();
+        }
     }
 }

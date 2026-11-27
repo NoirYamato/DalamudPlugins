@@ -49,8 +49,8 @@ public class TeaP2BjccChakramsLpduMarginTests
     private const string PassedBy = "Each copy of the first pass, by (s)";
     private const string OutsideTheCone = "Every seat within 10.5 y of Cruise Chaser outside Spin Crusher's edge, 48.3 (deg)";
     private const string WaterMembers = "The water: seats in it (count)";
-    private const string WaterFarthest = "The water: its farthest member from its carrier (y)";
-    private const string WaterNearestOutsider = "The water: its nearest outsider from its carrier (y)";
+    private const string WaterFarthest = "The water: its farthest member by the roll from its carrier (y)";
+    private const string WaterNearestOutsider = "The water: its nearest other seat by the roll from its carrier, in it or not (y)";
     private const string LightningMainTank = "The lightning: the main tank from its carrier (y)";
     private const string LightningNearestThird = "The lightning: the nearest third seat from its carrier (y)";
     private const string TornadoOnTheWave = "The tornado from where the water went off (y)";
@@ -70,7 +70,7 @@ public class TeaP2BjccChakramsLpduMarginTests
         (PassedFrom, 39.0f),
         (OutsideTheCone, 25f),
         (WaterMembers, 3f),
-        (WaterNearestOutsider, 8.0f),
+        (WaterNearestOutsider, 8.05f),
         (LightningNearestThird, 9.0f),
         (PastTheTornado, 0.4f),
         (InsideTheRim, 1.5f),
@@ -269,11 +269,14 @@ public class TeaP2BjccChakramsLpduMarginTests
                 return;
             }
             var waterAt = Flat(water.Position);
-            var inTheWater = living.Where(member => Vector2.Distance(member.At, waterAt) <= StackRadius).ToList();
-            margins.Measured(WaterMembers, inTheWater.Count, where);
-            margins.AtMost(WaterFarthest, inTheWater.Max(member => Vector2.Distance(member.At, waterAt)), where);
-            foreach (var outsider in living.Except(inTheWater))
-                margins.AtLeast(WaterNearestOutsider, Vector2.Distance(outsider.At, waterAt), $"{outsider.Seat}, {where}");
+            margins.Measured(WaterMembers, living.Count(member => Vector2.Distance(member.At, waterAt) <= StackRadius), where);
+            var members = TheWatersMembers();
+            foreach (var (seat, _, at) in living)
+            {
+                var apart = Vector2.Distance(at, waterAt);
+                if (members.Contains(seat)) margins.AtMost(WaterFarthest, apart, $"{seat}, {where}");
+                else margins.AtLeast(WaterNearestOutsider, apart, $"{seat}, {where}");
+            }
             var lightningAt = Flat(lightning.Position);
             foreach (var (seat, _, at) in living.Where(member => !ReferenceEquals(member.Member, lightning)))
             {
@@ -281,6 +284,16 @@ public class TeaP2BjccChakramsLpduMarginTests
                 if (seat == MainTank) margins.AtMost(LightningMainTank, apart, where);
                 else margins.AtLeast(LightningNearestThird, apart, $"{seat}, {where}");
             }
+        }
+
+        // The water's members as the roll makes them: its carrier, the other healer, and each ranged without the lightning.
+        // Everyone else is held outside it, whether or not a seat strays in.
+        private HashSet<PartyRole> TheWatersMembers()
+        {
+            var members = new HashSet<PartyRole> { RegenHealer, ShieldHealer };
+            foreach (var ranged in new[] { PhysRangedDps, CasterDps })
+                if (ranged != roll.Lightning) members.Add(ranged);
+            return members;
         }
 
         // Neither boss walks as a bar of its own starts, nor moves or turns while its cast holds it.

@@ -114,6 +114,36 @@ public class TeaP2BjccChakramTests
         Assert.That(facings.Skip(1).SelectMany(each => each.Select((facing, k) => Scenario.Turn(facing, facings[0][k]))), Is.All.EqualTo(0f).Within(0.001f));
     }
 
+    // Their hit goes out at 32.2; a second later, at 33.2, they fade, and their lanes and axis go; they are gone from the
+    // world by 34.5.
+    [Test]
+    public void TheyFadeASecondAfterTheirHitAndTheirLanesGoWithThem()
+    {
+        var watch = new Scenario.Watch();
+        (int Lanes, TeaP2ChakramAxis? Axis, int Standing) before = default, after = default;
+        var standingAt34p6 = -1;
+        var run = TheStage.Run(MainTank, stopAt: 35f, probe: p =>
+        {
+            watch.See(p);
+            var fight = Stage.Fight(p);
+            if (p.Crossed(33.15f)) before = (fight.ChakramLanes.Count, fight.ChakramAxis, Chakrams(p).Count(chakram => chakram.IsActive));
+            if (p.Crossed(33.25f)) after = (fight.ChakramLanes.Count, fight.ChakramAxis, Chakrams(p).Count(chakram => chakram.IsActive));
+            if (p.Crossed(34.6f)) standingAt34p6 = Chakrams(p).Count(chakram => chakram.IsActive);
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        var actors = watch.Spawned(P2BNpcBaseId.SteamChakram);
+        Assert.Multiple(() =>
+        {
+            Assert.That(before, Is.EqualTo((2, (TeaP2ChakramAxis?)TeaP2ChakramAxis.NorthSouth, 2)), "until their fade");
+            Assert.That(after, Is.EqualTo((0, (TeaP2ChakramAxis?)null, 2)), "fading, their lanes gone");
+            Assert.That(standingAt34p6, Is.Zero, "gone by 34.5");
+            Assert.That(actors, Has.Count.EqualTo(2));
+            foreach (var actor in actors)
+                Assert.That(watch.ActorControls(actor, 0x25F).Select(fade => fade.At), Is.EqualTo(new[] { 33.2f }).Within(0.05f), $"{actor} fades");
+        });
+    }
+
     private static readonly Vector2 North = new(0f, -21.5f);
     private static readonly Vector2 South = new(0f, 21.5f);
 
