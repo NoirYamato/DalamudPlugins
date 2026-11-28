@@ -26,16 +26,15 @@ public sealed class TeaP2Tornado
 
     private readonly SimWorld world;
     private readonly TeaPresses presses;
-    private readonly float firstCheckAt;
     private float nextCheckAt;
     private (SimCharacter Seat, SimTether Tether, float At)? pending;
 
-    // `firstCheckAt` on the run's clock.
-    public TeaP2Tornado(SimWorld world, TeaPresses presses, Vector3 centre, float firstCheckAt)
+    // `firstChecksAt` on the run's clock.
+    public TeaP2Tornado(SimWorld world, TeaPresses presses, Vector3 centre, float firstChecksAt)
     {
         this.world = world;
         this.presses = presses;
-        this.firstCheckAt = nextCheckAt = firstCheckAt;
+        FirstChecksAt = nextCheckAt = firstChecksAt;
         Rage = new TeaLiquidRage(world, centre, P2Geometry.TornadoReach);
     }
 
@@ -47,8 +46,8 @@ public sealed class TeaP2Tornado
 
     public bool Gone { get; private set; }
 
-    // From its first check until it is frozen or gone.
-    public bool Checks => !Frozen && !Gone && world.Events.Elapsed >= firstCheckAt;
+    // When its checks begin, on the run's clock, frozen or not.
+    public float FirstChecksAt { get; }
 
     // When it next looks for a player to tether, on the run's clock: what a later start hands over.
     internal float NextCheckAt => nextCheckAt;

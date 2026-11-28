@@ -61,6 +61,28 @@ public class TeaP2BjccTornadoTests
         });
     }
 
+    // Its checks are timed from its wave at 53.2, the first 4.69 s on at 57.89, the part's end 2.39 s on; and so they are
+    // with one frame carrying the run's clock 0.3 s from 54.1, as a hitch does, over its rise at 54.2.
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ItsChecksAreTimedFromItsWaveWhateverFrameItRisesIn(bool longFrame)
+    {
+        (float First, float Next)? checks = null;
+        var risenAt = float.NaN;
+        var run = TheStage.Run(MainTank, stopAt: 55f, probe: p =>
+        {
+            if (longFrame && p.Crossed(54.1f)) p.Fake.Frame(0.3f, p.Game.Tick);
+            if (checks is null && Stage.Fight(p).Tornadoes is [var tornado]) (checks, risenAt) = ((tornado.FirstChecksAt, tornado.NextCheckAt), p.Time);
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            if (longFrame) Assert.That(risenAt, Is.GreaterThan(54.35f), "it rose in the long frame");
+            Assert.That(checks, Is.EqualTo((57.89f, 57.89f)).Using<(float, float)>((a, b) => MathF.Abs(a.Item1 - b.Item1) < 0.001f && MathF.Abs(a.Item2 - b.Item2) < 0.001f));
+        });
+    }
+
     // M1 walks onto it at 54.3, and stays there to the part's end.
     [Test]
     public void NobodyWhoWalksOntoItDiesInTheChakramsPart()
@@ -286,19 +308,34 @@ public class TeaP2BjccTornadoTests
         });
     }
 
-    // Raised at 0.5 as one that rose 1.3 s ago, as a start at Missile Command has it: M1 stands 5 y from it.
-    [Test]
-    public void OneRaisedAsThoughItRoseEarlierChecksFirstItsWavesFourPointSixNineSecondsOn()
+    // Raised at 0.5 as one that rose 1.3 s ago, as a start at Missile Command has it: M1 stands 5 y from it. Frozen at
+    // 1.0, before then, it says when its checks were to begin all the same.
+    [TestCase(false)]
+    [TestCase(true)]
+    public void OneRaisedAsThoughItRoseEarlierChecksFirstItsWavesFourPointSixNineSecondsOn(bool frozen)
     {
         var tetheredAt = float.NaN;
-        var run = Tornado((world, _, _) => world.Events.Add(1f, () => TimelineRun.Place(world, MeleeDpsA, 5f, 0f)), stoodFor: 1.3f,
-            everyFrame: (world, fight) =>
+        float? firstChecksAt = null;
+        var run = Tornado((world, _, tornado) =>
+        {
+            world.Events.Add(1f, () =>
             {
-                if (float.IsNaN(tetheredAt) && fight.Tornadoes is [{ Tethered: not null }]) tetheredAt = world.Events.Elapsed;
+                TimelineRun.Place(world, MeleeDpsA, 5f, 0f);
+                if (frozen) tornado().Freeze();
             });
+            world.Events.Add(4f, () => firstChecksAt = tornado().FirstChecksAt);
+        }, stoodFor: 1.3f, everyFrame: (world, fight) =>
+        {
+            if (float.IsNaN(tetheredAt) && fight.Tornadoes is [{ Tethered: not null }]) tetheredAt = world.Events.Elapsed;
+        });
 
         Assert.That(run.Failure, Is.Null, run.ToString);
-        Assert.That(tetheredAt, Is.EqualTo(Rises + 2.39f).Within(TimelineRun.FrameLate));
+        Assert.Multiple(() =>
+        {
+            Assert.That(firstChecksAt, Is.EqualTo(Rises + 2.39f).Within(0.001f));
+            if (frozen) Assert.That(tetheredAt, Is.NaN, "frozen, it tethers nobody");
+            else Assert.That(tetheredAt, Is.EqualTo(Rises + 2.39f).Within(TimelineRun.FrameLate));
+        });
     }
 
     // Nobody within its reach: it goes on checking, and the run ends a second after its last event, at 3.0.
@@ -328,7 +365,7 @@ public class TeaP2BjccTornadoTests
             var fight = piece = new Fight(world, presses);
             fight.Spawn(new Placement(new Vector3(0f, 0f, -30f), 0f), new Placement(new Vector3(10f, 0f, -30f), 0f));
             world.Events.Add(0.2f, () => TimelineRun.Place(world, PerRole.All.ToDictionary(seat => seat, seat => new Vector2(-7f + 2f * (int)seat, -15f))));
-            world.Events.Add(Rises, () => raised = fight.TornadoRises(Vector3.Zero, stoodFor));
+            world.Events.Add(Rises, () => raised = fight.TornadoRises(Vector3.Zero, roseAt: Rises - stoodFor));
             schedule(world, fight, () => raised!);
             if (keepGoingUntil is { } until) world.Events.Add(until, () => { });
         }, new TimelineRunOptions

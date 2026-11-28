@@ -313,16 +313,16 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
             At(at + P2Duration.TornadoTakesItsSpotAfterTheWater, () => risesOn = wentOffOn.Position, file, line);
             At(at + P2Duration.TornadoRisesAfterTheWater, () =>
             {
-                if (Played) TornadoRises(risesOn);
+                if (Played) TornadoRises(risesOn, roseAt: at + P2Duration.TornadoRisesAfterTheWater);
             }, file, line);
         }, file, line);
 
-    // A tornado that rose `stoodFor` ago, which a later start puts in place: it first checks
-    // P2Duration.TornadoFirstChecksAfterTheWave after the wave that raised it.
-    public TeaP2Tornado TornadoRises(Vector3 at, float stoodFor = 0f)
+    // A tornado that rose at `roseAt` on the run's clock, earlier than now for one a later start puts in place: it first
+    // checks P2Duration.TornadoFirstChecksAfterTheWave after the wave that raised it, whatever frame it rises in.
+    public TeaP2Tornado TornadoRises(Vector3 at, float roseAt)
     {
         var tornado = new TeaP2Tornado(world, presses, new Vector3(at.X, 0f, at.Z),
-            world.Events.Elapsed - stoodFor - P2Duration.TornadoRisesAfterTheWater + P2Duration.TornadoFirstChecksAfterTheWave);
+            roseAt - P2Duration.TornadoRisesAfterTheWater + P2Duration.TornadoFirstChecksAfterTheWave);
         tornadoes.Add(tornado);
         return tornado;
     }
