@@ -2212,6 +2212,9 @@ party-only, no solo or multiplayer.
     the third stacks, and everyone from 1.5 s before Propeller Wind's decision to Gavel's clearing. A human that stands
     on a bot's spot of its set (the line's places, the waits, the melee's spots beside Brute Justice, the third water's
     and the third lightning's) hands that bot its own (`TheSpotsGoToWhoeverStandsOnThem`, the Missile Command part's).
+    No spot of those sets lies within 2 y of a support's spot where a colour is shared, in this part or in Missile
+    Command's second pass (2.8 y at the nearest: M2's beside Brute Justice and the left stack's healer spot), so the
+    Missile Command part's guard for a human standing where it passed is not needed here.
     A human's third-pass partner is handed to the planner as the Final Judgments show (7.25, since a human may pass
     before the shield breaks; the melee's spots sent again at 9.5 keep it), and a human partner's carrier once that
     stands still on its place, so the watch never steps that seat aside from the human; a bot partner's join names its
