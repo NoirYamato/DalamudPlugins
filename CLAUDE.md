@@ -259,7 +259,8 @@ so also build and test a trial merge in a throwaway detached worktree.
     (`tea-p3-wormhole-human`). Every bucket's time is from a full run with `-Shards 2` after the bd24935 merge, but
     those of the buckets TEA P2's Chakrams part added or changed (`tea-p1-human`, `tea-p2-jump-human`,
     `tea-p2-chakrams-human`, `tea-p2-bjcc`, `catalog-tea`, `pause` and `rest`) and Missile Command's human suite
-    (`tea-p2-missile-human`), each the sum of its tests' times in a `dotnet test` process of its own, which runs them
+    (`tea-p2-missile-human`) and the Verdict part's (`tea-p2-verdict-human`), each the sum of its tests' times in a
+    `dotnet test` process of its own, which runs them
     faster than a gate's shard beside another does.
     Upstream's ignored `LinkInterruptionTests` (Merging) have no bucket: they fall to the rest, skipped.
   - `-Preset full` (the default) runs everything at the run settings' seeds: about 37 minutes with `-Shards 2`, the
@@ -1977,11 +1978,39 @@ party-only, no solo or multiplayer.
     the third stacks, and everyone from 1.5 s before Propeller Wind's decision to Gavel's clearing. A human that stands
     on a bot's spot of its set (the line's places, the waits, the melee's spots beside Brute Justice, the third water's
     and the third lightning's) hands that bot its own (`TheSpotsGoToWhoeverStandsOnThem`, the Missile Command part's).
+    A human's third-pass partner is handed to the planner as the Final Judgments show (7.25, since a human may pass
+    before the shield breaks; the melee's spots sent again at 9.5 keep it), and a human partner's carrier once that
+    stands still on its place, so the watch never steps that seat aside from the human; a bot partner's join names its
+    human carrier itself. Not sooner: a pair that met on the way would split again, and a carrier whose own copy runs out
+    before Gavel takes its colour back only from a partner still beside it. The human is expected where the strat sends a
+    bot of its role: a damage dealer onto its support by the point 2.5 y off it, a support next on its third stack, in
+    case it leaves before its partner has come; on the line-up a carrier by its lane 4 y off the line, a partner from the
+    third water 7.5 y north of its place, and every partner by its join's lane, half a yalm short of its carrier's place.
+    A pair whose third pass is still to come at 26.1 (the colour still there to pass between them) is left on its way and
+    sent to its third stacks once it has passed, looked for every 0.25 s to 29.6, when the last colour that could pass has
+    run out. A partner's join waits until its own colour, if it holds another, would run out before it walks in at a
+    bot's 6.5 y/s, and the partner waiting on the off tank's place goes to a human off tank that stands still off its
+    place, within 2.5 y of it, without its colour. A carrier leaving the tornado that rose under it exits on the tornado's
+    ring at the nearest bearing, 15 degrees at a time, whose point no seat it must not meet stands within 2 y of.
   - `TeaP2BjccVerdictLpduAiTests` reads a start at Verdict on every axis and ice tank, every seat's spot at each cue on
     thirty rolls, and the bots beside a human: a main tank baiting farther out, a second water's carrier raising its
     tornado off B, an off tank turning Cruise Chaser north or east, a support off its place in the line, a carrier off
     its place in the line-up and a human on a bot's spot of its set. `TeaP2BjccVerdictLpduMarginTests` plays 96 rolls,
     the player's seat by turns, against floors from the spots and their jitters (`MarginSeeds` asks for more runs).
+  - `TeaP2BjccVerdictLpduHumanTests` seats a human from a start at Verdict (`TeaP2BjccHuman.Verdict.cs`) who sets off at
+    the strat's beats and 0, 0.25 or 0.5 s later from what a player sees (the stacks going off and the tornadoes rising,
+    the large puddle fading, Limit Cut's and Flarethrower's bars and the cone, both bosses walking and stopping, the
+    shield breaking, its colour on its pair, its carrier on its place, Propeller Wind's bar), walking or sprinting, on
+    its spots or a yalm toward a rule's edge, over the spots Missile Command leaves Brute Justice on and both groups by
+    turns. Nobody may die in the strat's play, in the other ways the rules allow, or in the mistakes the bots' watch
+    repairs (a damage dealer walking down the line, a carrier or a partner along the line-up from the east, before the
+    holds); each loss holds who dies of what, a touch made inside a hold among them. A colour an earlier part lost (a
+    damage dealer that never passed, passed early or passed onto the wrong support in the Chakrams part, or passed late,
+    onto the wrong support or a second into Missile Command) is paid for at Gavel and nowhere before, a lone lightning
+    carrier at the lightning's next go-off; each such case plays the earlier part's mistake and this part's spots after
+    it, the scripted human walking back onto the spot Missile Command ends on as the part begins.
+- Change the Verdict part's bot movement only with `TeaP2BjccVerdictLpduAiTests`, `TeaP2BjccVerdictLpduMarginTests` and
+  `TeaP2BjccVerdictLpduHumanTests` green.
 - The planner, `ContactTraffic` (`Core/Game/Ai/`), is handed `ContactRules`: whom a touch would hand something on
   between (two of different Nisi colours, and everyone from the exits at 53.3), the clearances, 2 y between bots and 3 y
   from a guess of the human, the touch, 1 y, the arena, and the hazards, read as each walk is planned (each lane 3.5 y
@@ -1991,12 +2020,16 @@ party-only, no solo or multiplayer.
   orders go as one batch, planned farthest first, each against the routes planned before it and the human's likely
   walks, sampled every 0.05 s to the last arrival among them: the straight walk when it keeps the clearance from
   everyone it must not meet and stays out of every live hazard, else the earliest clear wait (up to 4 s), lane or corner
-  (rings of 3 to 16.5 y, every 15 degrees), walking or sprinting, and with none the least short, with a warning; a route a
+  (rings of 3 to 16.5 y, every 15 degrees), walking or sprinting, and with none the least short of those that keep out
+  of the touch of every bot it must not meet, else the least short, with a warning (a sum of shortfalls would weigh a
+  touch, which hands on or kills, like a shortfall from a clearance); a route a
   later seat of the batch could not plan clear of is planned once more against the batch as planned, and a seat still
   short has the bots on their way that it falls short of plan their walks once more round it, where each finds a clear
   one, and is planned once more itself (their walks were planned before its spot was known). Two spots closer
   than the clearance owe each other only their gap (a human's spot is where any of its guesses ends: where it is sent,
-  or where it stands if it stays), a pair already closer only not closing in, and a seat in a live hazard only going no
+  or where it stands if it stays), a pair already closer only not closing in (under rules that keep apart once apart,
+  the Verdict part's, only until the two have drawn the clearance apart: what they carry may change on the way, as a
+  third-pass giver whose copy runs out takes its colour back from its partner), and a seat in a live hazard only going no
   deeper; a human is owed at least the touch and half a yalm whatever the gap, so no route ends in its touch, and its
   stay is owed apart from its walks, so that where no route clears the stay, one clear of the walks counts for less. A
   deferred departure carries its seat's order version, so a newer order cancels it. A pass's two (`Follows`,
@@ -2016,7 +2049,8 @@ party-only, no solo or multiplayer.
   has stood a second) and kept out of only the hazards live before the human has passed, and back once it can (one the
   planner has not sent anywhere yet back to the spot it stood on,
   an order due there at once), or, finding no clear way back, anyway, early enough to sprint the rest of
-  its way before a decision that holds it, and short of the human standing on its spot by the touch and a yalm, the bots
+  its way before a decision that holds it or a hazard goes live where it stands, and short of the human standing on its
+  spot by the touch and a yalm, the bots
   on their way that this way back falls short of planning theirs once more round it, as a batch's do; with no
   decision ahead to hold it, it stops trying once its order is overdue (past its due time and the 1.5 s a route may
   arrive late) and stays where it stepped, so no step back keeps a run going; with neither a clear way on nor a clear
@@ -2034,7 +2068,8 @@ party-only, no solo or multiplayer.
   (`GoesOnUnder`), every walk, departure, follow, guess of the human and hold carrying over, so that a bot still on its
   way is planned round as it walks and a human that leaves its last spot of the Chakrams part early is guessed heading
   for its first of Missile Command (`ThenExpectTheHumanToVisit`). `TheHumanHasStoodStillFor` tells a strat whether the
-  watch has seen the human stand still for so long.
+  watch has seen the human stand still for so long, and `TheHumanPassesWith` names the seat the human passes something
+  with before the strat sends it there, so the watch never steps that seat aside from the human.
 - The Super Jump part's moves:
   - A start at Super Jump only: both bosses stood where the line-up leaves them, Brute Justice on (-4.4, -3.9) turned
     to the main tank's spot and Cruise Chaser on (-8.1, 0) turned to the off tank's, and at 0 s every seat, the player's
@@ -2224,7 +2259,8 @@ party-only, no solo or multiplayer.
     crosses: no step of its own ends within 2.5 y of where the client draws a walking seat it must keep clear of
     (0.2 s of that seat's walk behind its sim spot), and it waits instead; one standing in its way it goes round, 2.5 y
     off, or as far off as its spot lies from that seat when nearer, unless a leg walks straight through on purpose, and
-    it aims at no point of its way within the touch and half a yalm of one. It is one record that each part extends
+    it aims at no point of its way within the touch and half a yalm of one, nor steps within that of one standing where
+    its walk ends (the seat it walks onto after its way included), but waits there. It is one record that each part extends
     (`TeaP2BjccHumanPlay`: the seat, its pace, its reaction and its stance; `AHumanFrom` leaves the seat the bots' until
     then, and `LeavesTheGavelLineUpAt` sets its first Super Jump walk off then, ahead of the bots, in a run from an
     earlier part), and it reads its cues off the actors that appear and the casts and hits the client is sent. A leg may
@@ -2267,11 +2303,10 @@ party-only, no solo or multiplayer.
   Down death under its own name) and `TeaP2BjccTornadoTests` (its checks timed from its wave through a long frame over its
   rise), the pieces' rules played on the piece alone where the part reaches no further. A change to a shared piece
   also needs `TeaPressesTests`, `TeaBossTests`, `TeaLiquidRageTests`, `TeaPartyTests` and P1's (above).
-- The gate's buckets are `tea-p2-jump-human`, `tea-p2-chakrams-human` and `tea-p2-missile-human` (the three human
-  suites) and `tea-p2-bjcc` (every other `TeaP2` class); the shared pieces' tests and `ContactTrafficTests` run in
-  `rest`. The soak filter,
-  which plays the Chakrams part, is `FullyQualifiedName~ScenarioCatalogTests&Name~Alexander&Name~Brute&Name~Justice`;
-  no `-Phase` for TEA.
+- The gate's buckets are `tea-p2-jump-human`, `tea-p2-chakrams-human`, `tea-p2-missile-human` and
+  `tea-p2-verdict-human` (the four human suites) and `tea-p2-bjcc` (every other `TeaP2` class); the shared pieces' tests
+  and `ContactTrafficTests` run in `rest`. The soak filter, which plays the Chakrams part, is
+  `FullyQualifiedName~ScenarioCatalogTests&Name~Alexander&Name~Brute&Name~Justice`; no `-Phase` for TEA.
 - In-game checks still owed, in this order: the arena (the zone's arena slots and objects, which every TEA run sets at
   its start, and slot 7 as J Kick leaves it, which a start at Super Jump sets over them), BGM 723 and where in it a
   start at Super Jump begins; both bosses drawn on the line-up with their layout ids, named, targetable, on the enemy

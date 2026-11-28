@@ -29,8 +29,8 @@ internal sealed partial record TeaP2BjccHumanPlay(PartyRole Seat, TeaP2HumanPace
     // The player's job as its client has it; null leaves its seat's own.
     public JobId? Job { get; init; }
 
-    // A human only from then on, standing where the bots' moves left it (the debug driver walks it until then); null: a
-    // human from the first frame.
+    // A human only from then on, standing where the bots' moves left it (the debug driver walks it until then), playing
+    // only the parts that begin from then on; null: a human from the first frame.
     public float? AHumanFrom { get; init; }
 
     // Seats it never steps near while they walk, beside those a part's rules keep it from.
@@ -49,9 +49,10 @@ internal sealed partial record TeaP2BjccHumanPlay(PartyRole Seat, TeaP2HumanPace
 // It looks before it crosses: it does not step within 2.5 y of where the client draws someone it must not meet who is
 // walking, but waits, as a player does. The client draws a walking character a send interval of its walk behind its
 // sim spot (ModelSync.SendInterval). It goes round someone it must not meet who stands, 2.5 y off them (the touch and
-// a yalm and a half), unless the leg walks straight through on purpose. Whom it must not meet: the seats its play
-// names, and anyone a touch would hand a Final Decree Nisi on to or from, but the seat it passes its own with. A
-// knockback has it until the slide lets go, and it goes on a reaction time later.
+// a yalm and a half), on the side that keeps it as far from another who stands, and stops short of the touch and half
+// a yalm of one standing where it is going, unless the leg walks straight through on purpose. Whom it must not meet:
+// the seats its play names, and anyone a touch would hand a Final Decree Nisi on to or from, but the seat it passes its
+// own with. A knockback has it until the slide lets go, and it goes on a reaction time later.
 internal sealed partial class TeaP2BjccHuman
 {
     internal const int LpduStrat = 0;
@@ -70,12 +71,15 @@ internal sealed partial class TeaP2BjccHuman
 
     // `To` null: the cue moves it nowhere this time. `TowardItsEdge`: from the spot, the way the yalm off it goes.
     // `Via`: the points it walks by on its way, read as it sets off. `Onto`: a seat it walks onto, after `Via`, in
-    // place of `To`. `Sprints`: a walk the strat sprints, sprinted at either pace. `WalksThrough`: straight through a
+    // place of `To`; `OntoWhom` the same, read as it sets off; `StopsFrom`: how far short of that seat it stops, in place
+    // of half the touch. `Sprints`: a walk the strat sprints, sprinted at either pace. `WalksThrough`: straight through a
     // standing seat it must not meet.
     private sealed record Leg(string Cue, float Beat, Func<ScenarioProbe, Vector2?> To, Func<ScenarioProbe, Vector2, Vector2>? TowardItsEdge = null)
     {
         public Func<ScenarioProbe, IReadOnlyList<Vector2>>? Via { get; init; }
         public PartyRole? Onto { get; init; }
+        public Func<ScenarioProbe, PartyRole?>? OntoWhom { get; init; }
+        public float? StopsFrom { get; init; }
         public bool Sprints { get; init; }
         public bool WalksThrough { get; init; }
         public bool SetOff { get; set; }
@@ -83,7 +87,7 @@ internal sealed partial class TeaP2BjccHuman
 
     // What an actor appearing ("spawn"), a bar starting ("cast") or an action going off ("ability") on screen tells it.
     private static readonly Dictionary<(string Kind, uint ActionId), string> Cues =
-        SuperJumpsCues().Concat(ChakramsCues()).Concat(MissileCommandsCues()).ToDictionary(cue => cue.Row, cue => cue.Cue);
+        SuperJumpsCues().Concat(ChakramsCues()).Concat(MissileCommandsCues()).Concat(VerdictsCues()).ToDictionary(cue => cue.Row, cue => cue.Cue);
 
     private readonly TeaP2BjccParts parts;
     private readonly TeaP2BjccHumanPlay play;
@@ -104,6 +108,7 @@ internal sealed partial class TeaP2BjccHuman
     private Vector2? goal;
     private PartyRole? walksOnto, thenOnto;
     private float looksAgainAt;
+    private float walksOntoTo = WalksOntoASeatTo;
     private bool walksThrough;
     private float speed = WalkSpeed;
     private float lastTick;
@@ -127,13 +132,18 @@ internal sealed partial class TeaP2BjccHuman
         seat = play.Seat;
         late = play.Late;
         if (play.KeepsOutOf is { } circles) keepsOutOf.Add(circles);
-        if (parts.Plays(Chakrams)) legs.AddRange(ThroughTheChakrams());
-        if (parts.Plays(MissileCommand))
+        if (PlaysAsAHuman(Chakrams)) legs.AddRange(ThroughTheChakrams());
+        if (PlaysAsAHuman(MissileCommand))
         {
             goesRound.Add(TheCirclesOfMissileCommand);
             legs.AddRange(ThroughMissileCommand());
         }
-        if (parts.Plays(SuperJump)) legs.AddRange(ThroughSuperJump());
+        if (PlaysAsAHuman(TeaP2BjccPart.Verdict))
+        {
+            goesRound.Add(TheCirclesOfTheVerdict);
+            legs.AddRange(ThroughTheVerdict());
+        }
+        if (PlaysAsAHuman(SuperJump)) legs.AddRange(ThroughSuperJump());
     }
 
     // One run of the parts `stage` pins, under its godmode, the human in its seat from the first frame (or from its
@@ -160,9 +170,10 @@ internal sealed partial class TeaP2BjccHuman
             },
             Overrides = o =>
             {
-                // A start at Missile Command puts a human R1 with the first lightning on its way to its bait, as it starts:
-                // the seat is a human before the takeover at 0, which lands after the first frame.
-                if (stage.First == MissileCommand) DebugBotControl.Enabled = false;
+                // A later start puts a human where the part before left it, a human R1 with the first lightning on its
+                // way to its bait among them, as it starts: the seat is a human before the takeover at 0, which lands
+                // after the first frame.
+                if (play.AHumanFrom is null && stage.First is MissileCommand or TeaP2BjccPart.Verdict) DebugBotControl.Enabled = false;
                 var overrides = (TeaP2BjccStateOverrides)o;
                 stage.Pin(overrides);
                 pin?.Invoke(overrides);
@@ -193,9 +204,10 @@ internal sealed partial class TeaP2BjccHuman
         put ??= at;
         See(p, at);
         if (StillSliding(p, at)) return;
-        if (parts.Plays(Chakrams)) PlayChakrams(p, at);
-        if (parts.Plays(MissileCommand)) PlayMissileCommand(p, at);
-        if (parts.Plays(SuperJump)) PlaySuperJump(p);
+        if (PlaysAsAHuman(Chakrams) && PlaysNow(p, Chakrams)) PlayChakrams(p, at);
+        if (PlaysAsAHuman(MissileCommand)) PlayMissileCommand(p, at);
+        if (PlaysAsAHuman(TeaP2BjccPart.Verdict)) PlayVerdict(p, at);
+        if (PlaysAsAHuman(SuperJump)) PlaySuperJump(p);
         SetOffOnWhatItHasSeen(p, at);
         LookForTheSeatItWalksOnto(p, at);
         if (p.Time >= freeAt) Walk(p, me, at, delta);
@@ -281,7 +293,7 @@ internal sealed partial class TeaP2BjccHuman
             if (leg.SetOff || !seen.TryGetValue(leg.Cue, out var cue) || p.Time < MathF.Max(cue + leg.Beat + late, freeAt)) continue;
             leg.SetOff = true;
             var via = (leg.Via?.Invoke(p) ?? []).Where(point => leg.WalksThrough || !WithinReachOfSomeoneItMustNotMeet(p, point)).ToList();
-            if (leg.Onto is { } onto)
+            if ((leg.Onto ?? leg.OntoWhom?.Invoke(p)) is { } onto)
             {
                 WalkOnto(p, at, via, onto, leg);
                 continue;
@@ -294,12 +306,13 @@ internal sealed partial class TeaP2BjccHuman
 
     // A point of its way that someone it must not meet stands within the touch and half a yalm of: it aims at no such point.
     private bool WithinReachOfSomeoneItMustNotMeet(ScenarioProbe p, Vector2 point)
-        => PerRole.All.Any(role => role != seat && MustNotMeet(p, role) && p.Member(role).IsAlive()
+        => PerRole.All.Any(role => role != seat && MustNotMeet(p, role) && p.Member(role).IsAlive() && walks.GetValueOrDefault(role) == Vector2.Zero
                                    && Vector2.Distance(Flat(p.Member(role)!.Position), point) < TeaP2Constants.P2Geometry.NisiContact + AimsNoNearerThanTheTouchBy);
 
     private void WalkTo(Vector2 at, IReadOnlyList<Vector2> way, bool sprints, bool through)
     {
         walksOnto = thenOnto = null;
+        walksOntoTo = WalksOntoASeatTo;
         theRestOfTheWay.Clear();
         foreach (var point in way.Skip(1)) theRestOfTheWay.Enqueue(point);
         goal = way[0];
@@ -313,12 +326,25 @@ internal sealed partial class TeaP2BjccHuman
         {
             WalkTo(at, via, leg.Sprints, leg.WalksThrough);
             thenOnto = onto;
+            walksOntoTo = leg.StopsFrom ?? WalksOntoASeatTo;
             return;
         }
         WalkTo(at, [at], leg.Sprints, leg.WalksThrough);
         goal = null;
         walksOnto = onto;
+        walksOntoTo = leg.StopsFrom ?? WalksOntoASeatTo;
         looksAgainAt = p.Time;
+    }
+
+    // A human only from its play's AHumanFrom stands where the bots left it, and plays only the parts that begin from then on.
+    private bool PlaysAsAHuman(TeaP2BjccPart part) => parts.Plays(part) && (play.AHumanFrom is not { } from || from <= parts.Start(part));
+
+    // Whether `part` is the part being played now: from its start until the next part played begins.
+    private bool PlaysNow(ScenarioProbe p, TeaP2BjccPart part)
+    {
+        if (!parts.Plays(part) || p.Time < parts.Start(part)) return false;
+        var next = Enum.GetValues<TeaP2BjccPart>().Where(each => each > part).Select(each => (TeaP2BjccPart?)each).FirstOrDefault();
+        return next is not { } later || !parts.Plays(later) || p.Time < parts.Start(later);
     }
 
     // Each look aims it again at the seat it walks onto, half the touch short of it, until it is that near.
@@ -332,7 +358,7 @@ internal sealed partial class TeaP2BjccHuman
             return;
         }
         var there = Flat(them.Position);
-        if (Vector2.Distance(at, there) <= WalksOntoASeatTo + 0.01f)
+        if (Vector2.Distance(at, there) <= walksOntoTo + 0.01f)
         {
             walksOnto = null;
             goal = null;
@@ -340,7 +366,7 @@ internal sealed partial class TeaP2BjccHuman
         }
         if (p.Time < looksAgainAt) return;
         looksAgainAt = p.Time + LooksAgainForTheSeatItWalksOntoEvery;
-        goal = OutsideTheCirclesItGoesRound(p, there, there + Toward(there, at) * WalksOntoASeatTo);
+        goal = OutsideTheCirclesItGoesRound(p, there, there + Toward(there, at) * walksOntoTo);
         if (play.Pace == TeaP2HumanPace.Sprinting && Vector2.Distance(at, there) >= SprintsWalksOf) speed = SprintSpeed;
     }
 
@@ -349,8 +375,8 @@ internal sealed partial class TeaP2BjccHuman
     private Vector2 OutsideTheCirclesItGoesRound(ScenarioProbe p, Vector2 there, Vector2 aim)
     {
         foreach (var (centre, radius) in goesRound.SelectMany(circles => circles(p)))
-            if (Vector2.Distance(aim, centre) < radius && Vector2.Distance(there, centre) >= radius - WalksOntoASeatTo)
-                aim = there + Toward(centre, there) * WalksOntoASeatTo;
+            if (Vector2.Distance(aim, centre) < radius && Vector2.Distance(there, centre) >= radius - walksOntoTo)
+                aim = there + Toward(centre, there) * walksOntoTo;
         return aim;
     }
 
@@ -366,7 +392,7 @@ internal sealed partial class TeaP2BjccHuman
             return;
         }
         if (round != next) (next, arrives) = (round, false);
-        if (WaitsForSomeoneToPass(p, at, next))
+        if (WaitsForSomeoneToPass(p, at, next) || !walksThrough && StepsTowardSomeoneStandingWhereItIsGoing(p, at, next))
         {
             FramesItWaitedForSomeoneToPass++;
             return;
@@ -435,6 +461,18 @@ internal sealed partial class TeaP2BjccHuman
         return stepped;
     }
 
+    // A step within the touch and half a yalm of someone standing it must not meet who stands that near where its walk ends,
+    // the seat it walks onto after its way included.
+    private bool StepsTowardSomeoneStandingWhereItIsGoing(ScenarioProbe p, Vector2 at, Vector2 next)
+    {
+        var end = thenOnto is { } onto && p.Member(onto) is { } partner ? Flat(partner.Position) : theRestOfTheWay.Count > 0 ? theRestOfTheWay.Last() : goal ?? next;
+        return PerRole.All.Any(role => role != seat && MustNotMeet(p, role) && p.Member(role).IsAlive() && walks.GetValueOrDefault(role) == Vector2.Zero
+                                       && Flat(p.Member(role)!.Position) is var them
+                                       && Vector2.Distance(end, them) < TeaP2Constants.P2Geometry.NisiContact + AimsNoNearerThanTheTouchBy
+                                       && Vector2.Distance(next, them) < TeaP2Constants.P2Geometry.NisiContact + AimsNoNearerThanTheTouchBy
+                                       && Vector2.Distance(next, them) < Vector2.Distance(at, them));
+    }
+
     private bool StepsTowardSomeoneStandingItMustNotMeet(ScenarioProbe p, Vector2 at, Vector2 next)
         => PerRole.All.Any(role => role != seat && MustNotMeet(p, role) && p.Member(role).IsAlive() && walks.GetValueOrDefault(role) == Vector2.Zero
                                    && Flat(p.Member(role)!.Position) is var them
@@ -466,11 +504,24 @@ internal sealed partial class TeaP2BjccHuman
             var distance = toCentre.Length();
             var inward = toCentre / distance;
             var side = Cross(inward, straight) >= 0f ? 1f : -1f;
-            if (distance <= by + 0.01f)
-                return Vector2.Normalize(Turned(inward, side * MathF.PI / 2f) - 0.3f * inward);
-            return Turned(inward, side * MathF.Asin(by / distance));
+            Vector2 Round(float s) => distance <= by + 0.01f
+                ? Vector2.Normalize(Turned(inward, s * MathF.PI / 2f) - 0.3f * inward)
+                : Turned(inward, s * MathF.Asin(by / distance));
+            var round = Round(side);
+            if (IntoAnotherStandingSeat(p, at, centre, round) && !IntoAnotherStandingSeat(p, at, centre, Round(-side))) round = Round(-side);
+            return round;
         }
         return straight;
+    }
+
+    // Whether going `way` from `at` round the seat standing at `round` brings it within 2.5 y of another standing seat it
+    // must not meet: a player sees both, and goes round the other side of the first.
+    private bool IntoAnotherStandingSeat(ScenarioProbe p, Vector2 at, Vector2 round, Vector2 way)
+    {
+        var ahead = at + way * GoesRoundAStandingSeatBy;
+        return PerRole.All.Any(role => role != seat && MustNotMeet(p, role) && p.Member(role).IsAlive() && walks.GetValueOrDefault(role) == Vector2.Zero
+                                       && Flat(p.Member(role)!.Position) is var them && Vector2.Distance(them, round) > 0.05f
+                                       && Vector2.Distance(ahead, them) < GoesRoundAStandingSeatBy);
     }
 
     private static float Length(Vector2 from, IEnumerable<Vector2> way)

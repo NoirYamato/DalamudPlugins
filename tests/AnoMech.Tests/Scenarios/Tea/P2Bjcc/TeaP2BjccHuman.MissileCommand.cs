@@ -387,7 +387,7 @@ internal sealed partial class TeaP2BjccHuman
 
     private void PlayMissileCommand(ScenarioProbe p, Vector2 at)
     {
-        if (p.Time < MissileCommandStarts) return;
+        if (!PlaysNow(p, MissileCommand)) return;
         seen.TryAdd(MissileCommandBegins, MissileCommandStarts);
         stoodAsItSaw.TryAdd(MissileCommandBegins, at);
         var fight = Stage.Fight(p);
@@ -465,7 +465,7 @@ internal sealed partial class TeaP2BjccHuman
     // the off tank, and the tornado's reach while it checks but for the ice tank.
     private IEnumerable<(Vector2 Centre, float Radius)> TheCirclesOfMissileCommand(ScenarioProbe p)
     {
-        if (p.Time < MissileCommandStarts) yield break;
+        if (!PlaysNow(p, MissileCommand)) yield break;
         var fight = Stage.Fight(p);
         var now = p.Time - MissileCommandStarts;
         if (fight.Tornadoes.FirstOrDefault(each => !each.Gone) is { Frozen: false } tornado && p.Time >= tornado.FirstChecksAt && !IsTheIceTank(p) && !play.ComesWithinTheTornadosReach)
