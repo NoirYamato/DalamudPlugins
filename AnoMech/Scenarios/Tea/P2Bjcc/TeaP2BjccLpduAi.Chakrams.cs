@@ -300,7 +300,6 @@ public partial class TeaP2BjccLpduAi
         }
         if (Free(partner) && Colour(partner) is null) return partner;
         return nearest.Where(support => Colour(support) is null && ItsOwnDamageDealerHasNothingToGiveIt(support))
-                      .Concat(nearest.Where(support => Colour(support) is null))
                       .Select(support => (PartyRole?)support).FirstOrDefault();
     }
 

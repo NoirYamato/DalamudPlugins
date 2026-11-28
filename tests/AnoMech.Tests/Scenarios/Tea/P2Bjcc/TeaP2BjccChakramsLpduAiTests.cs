@@ -260,6 +260,66 @@ public class TeaP2BjccChakramsLpduAiTests
         Assert.That(problems, Is.Empty, () => string.Join(Environment.NewLine, problems.Take(12)));
     }
 
+    // With the Nisi on the damage dealers, a support's bot walks past the rim at 38.0, after the blasts: its damage dealer
+    // has nobody to give its colour to, and every other support has its own damage dealer to give it one, so it keeps its
+    // colour. Every other pair shares its own, and no bot walks onto another pair's partner.
+    [Test]
+    public void ADamageDealerWhosePartnerHasDiedTakesNoOtherPairsPartner([Values(MainTank, OffTank, RegenHealer, ShieldHealer)] PartyRole dies)
+    {
+        var roll = new Roll(TeaP2ChakramAxis.NorthSouth, false, dies == RegenHealer ? ShieldHealer : RegenHealer, CasterDps, MainTank, OffTank);
+        var orphan = TeaP2BjccPlan.PassPartner(dies);
+        IReadOnlyList<TeaP2NisiPass> passes = [];
+        TeaP2NisiColour? itsOwn = null, keeps = null;
+        var run = Play(roll, orphan, p =>
+        {
+            var nisi = Stage.Fight(p).Nisi;
+            if (p.Crossed(37f)) itsOwn = nisi.Held(p.Member(orphan)!);
+            if (p.Crossed(38f)) Put(p, dies, -21f, 0f);
+            if (!p.Crossed(42.5f)) return;
+            passes = nisi.Passes.ToList();
+            keeps = nisi.Held(p.Member(orphan)!);
+        });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Deaths.Select(death => death.Role), Is.EqualTo(new[] { dies }), run.ToString);
+            Assert.That(passes.Select(pass => (Seat(pass.From), Seat(pass.To))),
+                Is.EquivalentTo(TeaP2BjccPlan.DamageDealers.Where(damageDealer => damageDealer != orphan)
+                    .Select(damageDealer => ((PartyRole?)damageDealer, (PartyRole?)TeaP2BjccPlan.PassPartner(damageDealer)))), "the three other pairs' copies");
+            Assert.That(keeps, Is.EqualTo(itsOwn).And.Not.Null, $"{orphan} keeps its colour");
+        });
+    }
+
+    // A human main tank stands on its spot at the north wall from 45.0 and steps 3 y along the wall at 50.0, toward the
+    // side the lightning's bot took on north-east / south-west chakrams, R1 by its start's side within a yalm of a tie:
+    // the room now favours the other side, but from 49.2 the bot keeps its own, beside the main tank, alone with it.
+    [Test]
+    public void TheLightningsBotKeepsItsSideOnceAWalkRoundTheMainTankWouldNoLongerEndInTime()
+    {
+        var roll = new Roll(TeaP2ChakramAxis.NortheastSouthwest, false, RegenHealer, PhysRangedDps, MainTank, OffTank);
+        var stepsTo = Off(Vector2.Zero, 15.9f, -3f / 15.9f * 180f / MathF.PI);
+        var thirds = float.MaxValue;
+        Vector2 carrier = default, before = default;
+        var run = Play(roll, MainTank, p =>
+        {
+            if (p.Crossed(49.9f)) before = Flat(p.Member(PhysRangedDps)!.Position);
+            if (!p.Crossed(53.15f)) return;
+            carrier = Flat(p.Member(PhysRangedDps)!.Position);
+            thirds = PerRole.All.Where(seat => seat != PhysRangedDps && seat != MainTank).Min(seat => Vector2.Distance(Flat(p.Member(seat)!.Position), carrier));
+        }, new Takeover(45f, Stage.NorthWall), new Takeover(50f, stepsTo));
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(before.X, Is.LessThan(0f), $"R1 took the west side, at {before}");
+            Assert.That(carrier.X, Is.LessThan(stepsTo.X), $"and kept it, west of the main tank on {stepsTo}, at {carrier}");
+            Assert.That(Vector2.Distance(carrier, stepsTo), Is.InRange(4.5f, 5.5f), "beside it");
+            Assert.That(carrier.Length(), Is.EqualTo(18f).Within(0.3f), "at the edge");
+            Assert.That(thirds, Is.GreaterThanOrEqualTo(9f), "and 9 y from every third seat");
+        });
+    }
+
     // A human main tank stands 5 y east along the north wall, or on A, from 45.0: the lightning's bot finds its side
     // beside it, alone with it in the lightning.
     [TestCase(18f, 15.9f, MeleeDpsA)]
