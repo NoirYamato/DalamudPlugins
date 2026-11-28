@@ -559,13 +559,17 @@ public class TeaP2BjccVerdictLpduAiTests
     [TestCase(RegenHealer, ShieldHealer, 4.6f, 8.0f)]
     [TestCase(CasterDps, PhysRangedDps, 4.6f, 9.0f)]
     [TestCase(MeleeDpsA, MeleeDpsB, 4.6f, 8.0f)]
+    [TestCase(RegenHealer, MeleeDpsB, 20f, 34.0f)]
     [TestCase(OffTank, ShieldHealer, 20f, 34.0f)]
     public void ABotTakesTheHumansOwnSpotOfItsSetWhenTheHumanStandsOnItsOwn(PartyRole human, PartyRole bot, float from, float readAt)
     {
-        var roll = RollOf(false, TeaP2ChakramAxis.EastWest, MainTank, ShieldHealer, human == RegenHealer ? 1 : 0, 0, 2);
+        var theFourthInTheThirdWater = (human, bot) == (RegenHealer, MeleeDpsB);
+        var roll = RollOf(false, TeaP2ChakramAxis.EastWest, MainTank, ShieldHealer, human == RegenHealer ? 1 : 0, theFourthInTheThirdWater ? 1 : 0, 2);
+        Assert.That(!theFourthInTheThirdWater || roll.Fourth == human, $"{human} is the third water's fourth on {roll}");
         var bruteJustice = BruteJusticeAtTheStart(roll);
         var (itsOwn, theBots) = (human, bot) switch
         {
+            (RegenHealer, MeleeDpsB) => (new Vector2(12.89f, -4.58f), new Vector2(6.06f, -7.89f)),
             (RegenHealer, _) => (TheLine[RegenHealer], TheLine[ShieldHealer]),
             (CasterDps, _) => (TheWaits[CasterDps], TheWaits[PhysRangedDps]),
             (MeleeDpsA, _) => (Off(bruteJustice, 5.11f, 240.3f), Off(bruteJustice, 8.30f, 233.0f)),
