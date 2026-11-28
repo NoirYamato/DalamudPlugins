@@ -207,8 +207,8 @@ public class TeaP2BjccMissileCommandLpduHumanTests
             pin: o => o.IceTank = seat == MainTank ? OffTank : null);
 
     // M2 or R2 walks onto its healer at 9.0, in their stack before Enumeration, and stays beside it: the pass is legal from
-    // 55.5 on J Kick's clock, and its copy has 22.1 s left at the part's end. With the Enumeration on M1 and R1 the two are
-    // beside the healer, not on the stack's centre.
+    // 55.5 on J Kick's clock, and its copy, made as it reaches the healer, has about 22.5 s left at the part's end. With the
+    // Enumeration on M1 and R1 the two are beside the healer, not on the stack's centre.
     [Test]
     public void ADamageDealerThatPassesWithItsHealerInTheStackBeforeEnumerationIsNeverCaught([Values(MeleeDpsB, CasterDps)] PartyRole seat)
     {
