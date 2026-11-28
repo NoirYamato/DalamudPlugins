@@ -798,6 +798,41 @@ public class ContactTrafficTests
         });
     }
 
+    // The off tank walks from (-5, 0) onto the middle, which the human main tank's guessed walk from (0, -10) to its spot
+    // at (0, 15) crosses. The human never sets off: from 2.0 it shuffles 0.6 y east or back every second, so it is
+    // guessed again as it moves and as it stops, and the off tank planned again round each guess. With a decision at 8.0
+    // holding the off tank, it is on its spot by then.
+    [Test]
+    public void ABotPlannedAgainEachTimeTheHumanStepsIntoItsGuessIsOnItsSpotByTheDecisionThatHoldsIt()
+    {
+        var play = new Case { Human = true, Colours = { [MainTank] = 1, [OffTank] = 2 }, Ends = 9f };
+        var fromItsSpotAtTheDecision = float.NaN;
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [MainTank] = new(0f, -10f), [OffTank] = new(-5f, 0f) }, (world, traffic) =>
+        {
+            traffic.Hold(8f, [OffTank]);
+            Watch(world, traffic, 1f, 9f);
+            world.Events.Add(1f, () => traffic.Send(Orders((OffTank, To(0f, 0f))), deadline: 4f));
+            world.Events.Add(1.2f, () => traffic.Send(Orders((MainTank, To(0f, 15f))), deadline: 6f));
+        }, (world, now) =>
+        {
+            if (now >= 2f)
+            {
+                var second = (int)MathF.Floor(now - 2f);
+                var stepped = MathF.Min(0.6f, 3f * (now - 2f - second));
+                var x = second % 2 == 0 ? stepped : 0.6f - stepped;
+                world.Party.Get(MainTank)!.SetPosition(new Vector3(x, 0f, -10f));
+            }
+            if (MathF.Abs(now - 8f) < 0.01f || (float.IsNaN(fromItsSpotAtTheDecision) && now > 8f)) fromItsSpotAtTheDecision = At(world, OffTank).Length();
+        });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(play.Moves(OffTank).Count(move => move.Kind == TrafficMoveKind.Order), Is.GreaterThan(2), "planned again round the human");
+            Assert.That(fromItsSpotAtTheDecision, Is.LessThan(0.1f), "from its spot at the decision");
+        });
+    }
+
     // The human main tank is sent from the middle to (0, -10) and stops at (-2, -8) instead, 2.8 y short of it, at 2.6,
     // taking that spot as its own. The off tank walks down x = -3.5 from 1.0, clear of every guess of the human's walk,
     // and would pass 1.5 y from that spot at 3.15: it goes round the human once it has stopped.

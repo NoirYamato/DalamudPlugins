@@ -567,11 +567,13 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
         DiagnosticLog.Warn($"[{rules.Name}] {(PartyRole)role} {problem}.");
     }
 
-    private float HoldsItsSpotFrom(int role)
+    private float HoldsItsSpotFrom(int role) => TheDecisionThatHoldsItNext(role) - HoldsItsSpotAhead;
+
+    private float TheDecisionThatHoldsItNext(int role)
         => holds.Where(hold => hold.Decision >= now && hold.Seats.Contains((PartyRole)role))
                 .Select(hold => hold.Decision)
                 .DefaultIfEmpty(float.PositiveInfinity)
-                .Min() - HoldsItsSpotAhead;
+                .Min();
 
     // AiManager's jitter, from the same stream.
     private Vector2 Jittered(Vector2 spot, float radius)

@@ -201,15 +201,19 @@ public sealed partial class ContactTraffic
     // A bot on its way goes on round the human if it can, else stops and steps aside like one at rest, round where it
     // is, and carries on once it can. With neither clear, a walking bot keeps on its walk, takes the best way on or, unless
     // a decision holds it, stops where it is, as a step aside, whichever risks the touch least (TheLeastRisky). A bot
-    // holding its spot for a decision doesn't step aside.
+    // holding its spot for a decision doesn't step aside. A way on that arrives after the next decision holding the bot is
+    // none: a way on may arrive a little later than the walk it replaces, so a bot planned again each time the human
+    // steps into its guess would otherwise come later each time, past the decision its spot is for.
     private void GetOutOfTheHumansWay(int role)
     {
         if (Human is not { } humanSeat) return;
         var plan = plans[role]![0];
         var following = follows[role] is not null;
         var walking = !following && steppedAsideRound[role] is null && plan.Arrival > now && ordered[role] is not null;
-        var onward = walking ? SearchRoutes(role, ordered[role]!.Value, MathF.Max(deadlines[role], plan.Arrival)) : default;
-        if (walking && onward.Shortfall <= 0f)
+        var decision = TheDecisionThatHoldsItNext(role);
+        var onward = walking ? SearchRoutes(role, ordered[role]!.Value, MathF.Min(MathF.Max(deadlines[role], plan.Arrival), decision)) : default;
+        var goesOnInTime = walking && onward.Route.Arrival <= decision;
+        if (goesOnInTime && onward.Shortfall <= 0f)
         {
             Go(role, onward.Route, TrafficMoveKind.Order, 0f);
             return;
@@ -224,17 +228,12 @@ public sealed partial class ContactTraffic
         if (aside is null && walking)
         {
             var stops = Path.Standing(Position(role), now);
-            var keeps = (plan, Shortfall(role, plan));
-            (Path, float)[] ways = holds ? [keeps, onward] : [keeps, onward, (stops, Shortfall(role, stops))];
-            switch (TheLeastRisky(role, ways))
-            {
-                case 1:
-                    Go(role, onward.Route, TrafficMoveKind.Order, onward.Shortfall);
-                    break;
-                case 2:
-                    aside = stops;
-                    break;
-            }
+            var ways = new List<(Path Route, float Shortfall)> { (plan, Shortfall(role, plan)) };
+            if (goesOnInTime) ways.Add(onward);
+            if (!holds) ways.Add((stops, Shortfall(role, stops)));
+            var way = ways[TheLeastRisky(role, [.. ways])].Route;
+            if (ReferenceEquals(way, onward.Route)) Go(role, onward.Route, TrafficMoveKind.Order, onward.Shortfall);
+            else if (ReferenceEquals(way, stops)) aside = stops;
         }
         if (aside is null)
         {
