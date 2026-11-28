@@ -128,7 +128,8 @@ public class TeaP2BjccTornadoTests
         Assert.That(run.Deaths[0].Time, Is.EqualTo(FirstDrainage).Within(0.05f));
     }
 
-    // M1, 5 y east of it, is tethered; M2 stands the given distance beyond M1, out of the tornado's reach.
+    // M1, 5 y east of it, is tethered; M2 stands the given distance beyond M1, out of the tornado's reach, and dying, is
+    // told the reach it died within.
     [TestCase(6.4f, true)]
     [TestCase(6.6f, false)]
     public void DrainageKillsEveryoneWithinSixPointFiveYalmsOfTheSeatItTethered(float fromM1, bool kills)
@@ -143,6 +144,7 @@ public class TeaP2BjccTornadoTests
         var expected = kills ? new[] { (MeleeDpsA, TeaP2Tornado.DrainedByATornado), (MeleeDpsB, TeaP2Tornado.InATornadosDrainage) } : [(MeleeDpsA, TeaP2Tornado.DrainedByATornado)];
         Assert.That(run.Deaths.Select(death => (death.Role, death.Cause.Contains(TeaP2Tornado.InATornadosDrainage) ? TeaP2Tornado.InATornadosDrainage : TeaP2Tornado.DrainedByATornado)),
             Is.EqualTo(expected), run.ToString);
+        if (kills) Assert.That(run.Deaths.Single(death => death.Role == MeleeDpsB).Cause, Does.Contain($"within {P2Geometry.DrainageReach.ToString(System.Globalization.CultureInfo.InvariantCulture)} y of"), "its reason names the reach");
     }
 
     // The main tank, under Holmgang, stands 5 y east, and M1 2 y beyond it.
