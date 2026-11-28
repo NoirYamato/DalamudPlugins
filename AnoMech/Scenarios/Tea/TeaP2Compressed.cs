@@ -25,7 +25,10 @@ public enum TeaP2Element { Water, Lightning }
 // order it took in, other than its carrier, the lightning to another player it took in, nearest its carrier first
 // (UNVERIFIED: it was only seen to take two), or back to its carrier alone in it; one nobody alive in it can take kills
 // everyone. Both landing on one seat kill everyone as they land (UNVERIFIED: one source, never seen). A carrier that
-// dies before passing its element on sets off a Punishing, which kills everyone.
+// dies before passing its element on sets off its element's Punishing, which kills everyone here. In the fight one
+// Punishing hits everyone and kills only those already hurt, and the party falls once it kills the other element's
+// carrier, whose own Punishing then kills everyone: with no health played, the wipe stands in for that chain.
+// UNVERIFIED for a party at full health, which one Punishing alone would leave standing.
 public sealed class TeaP2Compressed
 {
     internal const string WaterSharedByTooFew =

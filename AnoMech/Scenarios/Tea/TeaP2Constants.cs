@@ -172,7 +172,7 @@ public static class TeaP2Constants
         public const float ChakramDamageDelay = 1.15f;
         public const float HawkBlasterDamageDelay = 1f;
         public const float CruiseChaserDamageDelay = 1f;
-        // A Hawk Blaster's helper is busy this long after it goes out.
+        // A Hawk Blaster's helper is busy this long after it goes out. UNVERIFIED: the engine's lock.
         public const float HawkBlasterAnimationLock = 0.6f;
         // A boss takes whoever Provoked it for its target this long after the press. UNVERIFIED: between 0.08 and 0.87 s.
         public const float ProvokeTakesHold = 0.38f;

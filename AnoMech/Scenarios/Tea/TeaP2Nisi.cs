@@ -20,7 +20,9 @@ public sealed record TeaP2NisiPass(SimCharacter From, SimCharacter To, TeaP2Nisi
 // table as it stood as the tick began: a colour received passes on at the next tick. A player that would carry two
 // colours dies at once, of Final Sentence, and keeps what it had. A touch between two of one colour does nothing: a
 // Nisi is never refreshed. A colour nobody carries any more kills nobody here.
-// UNVERIFIED: that a player with none touching carriers of two colours at once dies alone, its givers keeping theirs.
+// UNVERIFIED: that a player with none touching carriers of two colours at once dies alone, its givers keeping theirs;
+// and that a colour can be taken again the moment its own runs out, a holder still touching a carrier of it taking a
+// fresh one in that tick (any immunity after a run-out is under 3.4 s).
 public sealed class TeaP2Nisi(SimWorld world)
 {
     internal const string TookASecondNisi =
@@ -49,6 +51,7 @@ public sealed class TeaP2Nisi(SimWorld world)
     public bool MustNotMeet(SimCharacter a, SimCharacter b) => Held(a) != Held(b);
 
     // Judgment Nisi: each seat named takes its colour, but for one dead by then, whose colour is dealt to nobody.
+    // UNVERIFIED: that the living keep the colours dealt them; the fight was seen giving them alpha, then beta.
     public void Land(IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)> first)
     {
         foreach (var (seat, colour) in first)
