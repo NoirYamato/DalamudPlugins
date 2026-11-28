@@ -86,6 +86,9 @@ internal sealed class ActLine
     public uint? PairHex(string key)
         => Pair(key) is { } text && uint.TryParse(text, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var value) ? value : null;
 
+    public int? PairInt(string key)
+        => Pair(key) is { } text && int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : null;
+
     public float? PairFloat(string key)
         => Pair(key) is { } text && float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : null;
 

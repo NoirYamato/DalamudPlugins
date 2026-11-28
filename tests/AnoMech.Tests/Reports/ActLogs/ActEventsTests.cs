@@ -214,5 +214,20 @@ public class ActEventsTests
         => Assert.That((ActMusic.From(Parse(Director(10, ActMusic.ChangeMusic, 723))), ActMusic.From(Parse(Director(10, ActLog.DirectorWipe)))),
                        Is.EqualTo(((ActMusic?)new ActMusic(Origin.AddSeconds(10), 723), (ActMusic?)null)));
 
+    [Test]
+    public void AModelStatusReadsFromAMemoryLineThatCarriesIt()
+        => Assert.That((ActModelStatus.From(Parse(Memory(12, "Change", Boss, ("ModelStatus", "16384")))), ActModelStatus.From(Parse(Memory(12, "Change", Boss, ("PosX", "100.00"))))),
+                       Is.EqualTo(((ActModelStatus?)new ActModelStatus(Origin.AddSeconds(12), Boss, ActModelStatus.Hidden), (ActModelStatus?)null)));
+
+    [Test]
+    public void AStatusReadsTheCountItsLineCarries()
+        => Assert.That((ActStatus.From(Parse(Gains(4, 1796, 9999f, Helper, Player1, stacks: 40)))!.Value.Stacks, ActStatus.From(Parse(Gains(4, 1796, 9999f, Helper, Player1)))!.Value.Stacks),
+                       Is.EqualTo(((uint?)40, (uint?)null)));
+
+    [Test]
+    public void AHitThatAnInvulnerabilityTookIsNullified()
+        => Assert.That((ActHit.From(Parse(Hit(3, Player1, 0x7, Boss, nullified: true)))!.Value.Nullified, ActHit.From(Parse(Hit(3, Player1, 0x7, Boss, damage: 300)))!.Value.Nullified),
+                       Is.EqualTo((true, false)));
+
     private static ActLine Parse(string text) => ActLine.Parse(text)!;
 }

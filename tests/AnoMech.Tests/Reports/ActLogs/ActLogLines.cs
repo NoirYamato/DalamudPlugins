@@ -51,11 +51,12 @@ internal static class ActLogLines
     // its target and the Knockback row it throws it by, each when given.
     public static string Hit(double seconds, uint source, uint action, uint target, Vector2? targetAt = null, Vector2? sourceAt = null,
                              ushort rotation = 0x7FFF, int index = 0, int count = 1, uint sequence = 0, bool aoe = false, ushort damage = 0,
-                             ushort applies = 0, ushort knockbackRow = 0)
+                             ushort applies = 0, ushort knockbackRow = 0, bool nullified = false)
         => Line(aoe ? 22 : 21, seconds, 55, (2, Hex(source)), (3, Name), (4, Hex(action)), (5, "Action"), (6, Hex(target)), (7, Name),
                 (8, damage == 0 ? "" : "750003"), (9, damage == 0 ? "" : $"{damage:X4}0000"),
                 (10, applies == 0 ? "" : "E"), (11, applies == 0 ? "" : $"{applies:X}0000"),
                 (12, knockbackRow == 0 ? "" : "1F"), (13, knockbackRow == 0 ? "" : $"{knockbackRow:X}0000"),
+                (14, nullified ? "7" : ""), (15, nullified ? "10000" : ""),
                 (30, targetAt is { } t ? F(t.X) : ""), (31, targetAt is { } t2 ? F(t2.Y) : ""), (33, "0.00"),
                 (40, sourceAt is { } s ? F(s.X) : ""), (41, sourceAt is { } s2 ? F(s2.Y) : ""), (43, "0.00"),
                 (44, Sequence(sequence)), (45, index.ToString(CultureInfo.InvariantCulture)),
@@ -73,8 +74,9 @@ internal static class ActLogLines
     public static string NameToggle(double seconds, uint actor, bool shown)
         => Line(34, seconds, 8, (2, Hex(actor)), (3, Name), (4, Hex(actor)), (5, Name), (6, shown ? "01" : "00"));
 
-    public static string Gains(double seconds, uint status, float duration, uint source, uint target)
-        => Line(26, seconds, 13, (2, Hex(status)), (3, "Status"), (4, F(duration)), (5, Hex(source)), (6, Name), (7, Hex(target)), (8, Name));
+    public static string Gains(double seconds, uint status, float duration, uint source, uint target, uint stacks = 0)
+        => Line(26, seconds, 13, (2, Hex(status)), (3, "Status"), (4, F(duration)), (5, Hex(source)), (6, Name), (7, Hex(target)), (8, Name),
+                (9, stacks == 0 ? "" : Hex(stacks)));
 
     public static string Loses(double seconds, uint status, uint source, uint target)
         => Line(30, seconds, 11, (2, Hex(status)), (3, "Status"), (4, "0.00"), (5, Hex(source)), (6, Name), (7, Hex(target)), (8, Name));

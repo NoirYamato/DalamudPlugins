@@ -33,9 +33,12 @@ internal readonly record struct ActHit(
 {
     private const int FieldsWithRotation = 55;
     private const int FirstEffect = 8, Effects = 8;
-    private const uint ApplyStatusToTheTarget = 0x0E, Knockback = 0x1F;
+    private const uint Invulnerable = 0x07, ApplyStatusToTheTarget = 0x0E, Knockback = 0x1F;
 
     public bool HitSomeone => Target != ActorIds.None && Target != 0;
+
+    // The target's invulnerability took the hit: an effect of its own kind, in place of damage.
+    public bool Nullified { get; init; }
 
     public bool AppliesStatus(uint status) => Applies.Contains(status);
 
@@ -45,6 +48,9 @@ internal readonly record struct ActHit(
                          line.FieldCount >= FieldsWithRotation && line.Hex(line.FieldCount - 2) is { } raw ? Heading(raw) : null,
                          line.Int(45) ?? 0, line.Int(46) ?? 0, line.Hex(44), DamageOf(line),
                          EffectsOf(line, ApplyStatusToTheTarget).ToList(), EffectsOf(line, Knockback).Cast<uint?>().FirstOrDefault())
+            {
+                Nullified = EffectsOf(line, Invulnerable).Any(),
+            }
             : null;
 
     // The upper two bytes of the value of each of the line's effects of one kind: a status's row or a knockback's.
@@ -72,11 +78,17 @@ internal readonly record struct ActHit(
     }
 }
 
+// Stacks is the line's count: a status's stacks, or the param some statuses carry in their place.
 internal readonly record struct ActStatus(DateTimeOffset Time, bool Gained, uint Status, float Duration, uint Source, uint Target)
 {
+    public uint? Stacks { get; init; }
+
     public static ActStatus? From(ActLine line)
         => line.Type is ActLineType.GainsEffect or ActLineType.LosesEffect && line.Hex(2) is { } status && line.Hex(7) is { } target
             ? new ActStatus(line.Time, line.Type == ActLineType.GainsEffect, status, line.Float(4) ?? 0f, line.Hex(5) ?? ActorIds.None, target)
+            {
+                Stacks = line.Hex(9),
+            }
             : null;
 }
 
@@ -246,5 +258,17 @@ internal readonly record struct ActMusic(DateTimeOffset Time, uint Bgm)
     public static ActMusic? From(ActLine line)
         => line.Type == ActLineType.ActorControl && line.Hex(3) == ChangeMusic && line.Hex(4) is { } bgm
             ? new ActMusic(line.Time, bgm)
+            : null;
+}
+
+// An actor's or an object's model status as a 261 line carries it when it changes: what the client draws of it, 0 drawn
+// whole and 0x4000 hidden.
+internal readonly record struct ActModelStatus(DateTimeOffset Time, uint Actor, uint Status)
+{
+    public const uint Hidden = 0x4000;
+
+    public static ActModelStatus? From(ActLine line)
+        => line.Type == ActLineType.CombatantMemory && line.Text(2) is "Add" or "Change" && line.Hex(3) is { } actor && line.PairInt("ModelStatus") is { } status
+            ? new ActModelStatus(line.Time, actor, (uint)status)
             : null;
 }
