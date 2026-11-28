@@ -7,6 +7,7 @@ using AnoMech.Scenarios.Tea;
 using AnoMech.Scenarios.Tea.P2Bjcc;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Tests.TeaP2BjccLpduAiTests;
+using MissileCommandRoll = AnoMech.Tests.TeaP2BjccMissileCommandLpduMarginTests.Roll;
 using Roll = AnoMech.Tests.TeaP2BjccChakramsLpduMarginTests.Roll;
 using Stage = AnoMech.Tests.TeaP2BjccStage;
 
@@ -58,9 +59,15 @@ public class TeaP2BjccHandoverTests
         Assert.That(paused, Is.GreaterThanOrEqualTo(600), "frames paused");
     }
 
-    // -- A run from J Kick, as the first water goes off --
+    // -- A run from J Kick, as the first water goes off, against a start at Missile Command --
 
     private const float TheRead = 55.4f;
+
+    // Where Missile Command begins on a run from J Kick's clock; the targets are read 0.55 s into the part in both runs,
+    // since a start there gives them at 0.5.
+    private static readonly float MissileCommandBegins = new TeaP2BjccParts(TeaP2BjccPart.Chakrams, TeaP2BjccPart.MissileCommand).Start(TeaP2BjccPart.MissileCommand);
+    private const float TheTargetsAreRead = 0.55f;
+    private const float TheStartIsRead = 0.05f;
 
     // By the chakrams' axis, where the bosses rest as the first water goes off, turned to their tanks, and each melee's
     // spot off Brute Justice's rest as the split predicted it.
@@ -85,39 +92,63 @@ public class TeaP2BjccHandoverTests
         }
     }
 
-    // Read at 55.4 (K 53.4), bots alone. The fight's own state, whatever the players did: the first holders' Nisi ran out at
-    // 54.0 and each first-pass copy, made between 39.0 and 39.5, has 19.6 to 20.1 s left, on the four of the group that did
-    // not start with them; the water on the first seat of its order that it hit but its old carrier, and the lightning on
-    // the main tank, each moved at 53.87 with 29 s; each Resistance Down on its old carrier since 53.825, for 31 s; the
-    // tornado within 0.35 y of where the water went off, checking first at 57.89; Brute Justice on the main tank's seat
-    // and Cruise Chaser on the off tank's. As the strat plays it, both bosses within 0.6 y and 10 degrees, and every
-    // seat within 0.6 y of its spot, 0.9 y for one whose spot hangs off a boss: the main tank on (0, -15.9), the off tank
-    // 4 y from Cruise Chaser on his 100, the lightning's carrier on the 18 y circle 5 y from the main tank (east for M1 or
-    // R2 after north-east / south-west and east / west chakrams, west otherwise), each other melee on its spot off Brute
-    // Justice, and the water's members 9 y from the tornado: its old carrier on 80, the other healer on 0, R1 on 180 and
-    // R2 on 130.
+    // Read at 55.4 (K 53.4), bots alone, on the run from J Kick into Missile Command. The fight's own state, whatever the
+    // players did: the first holders' Nisi ran out at 54.0 and each first-pass copy, made between 39.0 and 39.5, has 19.6 to
+    // 20.1 s left, on the four of the group that did not start with them; the water on the first seat of its order that it
+    // hit but its old carrier, and the lightning on the main tank, each moved at 53.87 with 29 s; each Resistance Down on its
+    // old carrier since 53.825, for 31 s; the tornado within 0.35 y of where the water went off, checking first at 57.89;
+    // Brute Justice on the main tank's seat and Cruise Chaser on the off tank's. As the strat plays it, both bosses within
+    // 0.6 y and 10 degrees, and every seat within 0.6 y of its spot, 0.9 y for one whose spot hangs off a boss: the main tank
+    // on (0, -15.9), the off tank 4 y from Cruise Chaser on his 100, the lightning's carrier on the 18 y circle 5 y from the
+    // main tank (east for M1 or R2 after north-east / south-west and east / west chakrams, west otherwise), each other melee
+    // on its spot off Brute Justice, and the water's members 9 y from the tornado: its old carrier on 80, the other healer on
+    // 0, R1 on 180 and R2 on 130.
+    //
+    // A start at Missile Command on the same seed and roll, read at 0.05, hands over the same: both bosses within 0.6 y and
+    // 10 degrees, the tornado within 0.5 y, checking first at the part's 2.39 in both, the Nisi's holders and colours
+    // exactly, each copy's seconds within 0.35 s (the run's copies come between 39.0 and 39.5, the start's as at 39.2),
+    // both carriers and both Resistance Downs on the same seats with the same seconds, every seat within 0.6 y, 0.9 y off a
+    // boss, and the same targets 0.55 s into the part. Seconds and checks are held on the part's clock.
     [TestCaseSource(nameof(EachAxisWithEachGroup))]
-    public void ARunFromJKickStandsAtTheFirstWaterAsTheNextPartWillHaveToStartIt(Roll roll, PartyRole player)
+    public void ARunFromJKickHandsOverWhatAStartAtMissileCommandBeginsWith(Roll roll, PartyRole player)
     {
+        var seed = Random.Shared.Next();
         TeaP2BjccSnapshot? read = null;
         TeaP2BjccState? state = null;
         Vector3? wentOff = null;
-        var run = ScenarioRun.Execute(typeof(TeaP2BjccScenario), LpduStrat, Random.Shared.Next(), new ScenarioRunOptions
+        (PartyRole?, PartyRole?)? targets = null;
+        var run = ScenarioRun.Execute(typeof(TeaP2BjccScenario), LpduStrat, seed, new ScenarioRunOptions
         {
             PlayerRole = player,
-            StopAt = TheRead + 0.1f,
-            Overrides = o => roll.Stage.Pin((TeaP2BjccStateOverrides)o),
+            StopAt = MissileCommandBegins + TheTargetsAreRead + 0.1f,
+            Overrides = o => PinFor(roll, (TeaP2BjccStateOverrides)o, TeaP2BjccPart.Chakrams, TeaP2BjccPart.MissileCommand),
             Probe = p =>
             {
                 if (p.Crossed(53.25f)) wentOff = Stage.Fight(p).Compressed.WaterLastWentOffAt;
+                if (p.Crossed(MissileCommandBegins + TheTargetsAreRead)) targets = Targets(p);
                 if (!p.Crossed(TheRead)) return;
                 read = TeaP2BjccSnapshot.Of(p);
                 state = Stage.Scenario(p).State;
             },
         });
+        TeaP2BjccSnapshot? begins = null;
+        (PartyRole?, PartyRole?)? targetsAtTheStart = null;
+        var start = ScenarioRun.Execute(typeof(TeaP2BjccScenario), LpduStrat, seed, new ScenarioRunOptions
+        {
+            PlayerRole = player,
+            StopAt = TheTargetsAreRead + 0.1f,
+            Overrides = o => PinFor(roll, (TeaP2BjccStateOverrides)o, TeaP2BjccPart.MissileCommand, TeaP2BjccPart.MissileCommand),
+            Probe = p =>
+            {
+                if (p.Crossed(TheStartIsRead)) begins = TeaP2BjccSnapshot.Of(p);
+                if (p.Crossed(TheTargetsAreRead)) targetsAtTheStart = Targets(p);
+            },
+        });
 
         Assert.That(run.Passed, run.ToString);
+        Assert.That(start.Passed, start.ToString);
         Assert.That(read, Is.Not.Null, "read at 55.4");
+        Assert.That(begins, Is.Not.Null, "the start read at 0.05");
         var problems = new List<string>();
         void Near(string what, float value, float expected, float within)
         {
@@ -183,11 +214,61 @@ public class TeaP2BjccHandoverTests
         spots[roll.Lightning] = new Vector2(east ? 4.79f : -4.79f, -17.35f);
         foreach (var (seat, spot) in spots) At(seat.ToString(), s.Seats[seat], spot, OffABoss(seat, roll) ? 0.9f : 0.6f);
 
+        var b = begins!;
+        var onThePart = (Run: TheRead - MissileCommandBegins, Start: TheStartIsRead);
+        float ToThePartsStart(float secondsLeft, float readAt) => secondsLeft + readAt;
+        foreach (var (name, ran, started) in new[] { ("Brute Justice", s.BruteJustice, b.BruteJustice), ("Cruise Chaser", s.CruiseChaser, b.CruiseChaser) })
+        {
+            At($"{name} against the start's", ran.At, started.At);
+            Near($"{name}'s facing against the start's", Degrees(BearingOf(ran.Facing), BearingOf(started.Facing)), 0f, 10f);
+        }
+        if (s.Tornadoes.Count != 1 || b.Tornadoes.Count != 1) problems.Add($"{s.Tornadoes.Count} tornadoes in the run, {b.Tornadoes.Count} in the start");
+        else
+        {
+            At("the tornado against the start's", s.Tornadoes[0].Centre, b.Tornadoes[0].Centre, 0.5f);
+            Near("the tornado's first check on the part's clock, the run's against the start's", ToThePartsStart(s.Tornadoes[0].NextCheckIn, onThePart.Run),
+                ToThePartsStart(b.Tornadoes[0].NextCheckIn, onThePart.Start), 0.05f);
+        }
+        if (!s.Nisi.Keys.ToHashSet().SetEquals(b.Nisi.Keys)) problems.Add($"the Nisi on {string.Join(",", s.Nisi.Keys)} in the run, on {string.Join(",", b.Nisi.Keys)} in the start");
+        foreach (var (seat, nisi) in s.Nisi.Where(pair => b.Nisi.ContainsKey(pair.Key)))
+        {
+            if (nisi.Colour != b.Nisi[seat].Colour) problems.Add($"{seat} holds {nisi.Colour} in the run, {b.Nisi[seat].Colour} in the start");
+            Near($"{seat}'s copy's seconds at the part's start, the run's against the start's", ToThePartsStart(nisi.SecondsLeft, onThePart.Run),
+                ToThePartsStart(b.Nisi[seat].SecondsLeft, onThePart.Start), 0.35f);
+        }
+        foreach (var (what, ran, started) in new[] { ("compressed", s.Compressed, b.Compressed), ("Resistance Down", s.ResistanceDown, b.ResistanceDown) })
+        foreach (var element in Enum.GetValues<TeaP2Element>())
+        {
+            if (!ran.TryGetValue(element, out var inTheRun) || !started.TryGetValue(element, out var inTheStart))
+            {
+                problems.Add($"{element} {what}: {(ran.ContainsKey(element) ? "" : "none in the run ")}{(started.ContainsKey(element) ? "" : "none in the start")}");
+                continue;
+            }
+            if (inTheRun.Seat != inTheStart.Seat) problems.Add($"{element} {what} on {inTheRun.Seat} in the run, on {inTheStart.Seat} in the start");
+            Near($"{element} {what}'s seconds at the part's start, the run's against the start's", ToThePartsStart(inTheRun.SecondsLeft, onThePart.Run),
+                ToThePartsStart(inTheStart.SecondsLeft, onThePart.Start), 0.05f);
+        }
+        foreach (var seat in PerRole.All) At($"{seat} against the start's", s.Seats[seat], b.Seats[seat], OffABoss(seat, roll) ? 0.9f : 0.6f);
+        if (targets != targetsAtTheStart || targetsAtTheStart != (MainTank, OffTank))
+            problems.Add($"the targets 0.55 s into the part: {targets} in the run, {targetsAtTheStart} in the start");
+
         TestContext.Out.WriteLine($"from the table: Brute Justice {F(Vector2.Distance(s.BruteJustice.At, bosses.BruteJustice))}, Cruise Chaser "
                                   + $"{F(Vector2.Distance(s.CruiseChaser.At, bosses.CruiseChaser))}; "
                                   + string.Join(", ", spots.Select(pair => $"{pair.Key} {F(Vector2.Distance(s.Seats[pair.Key], pair.Value))}")));
-        Assert.That(problems, Is.Empty, () => $"{roll}, player {player}:{Environment.NewLine}{string.Join(Environment.NewLine, problems)}");
+        TestContext.Out.WriteLine("the copies at the part's start, the run's against the start's: "
+                                  + string.Join(", ", s.Nisi.Where(pair => b.Nisi.ContainsKey(pair.Key)).Select(pair
+                                      => $"{pair.Key} {F(ToThePartsStart(pair.Value.SecondsLeft, onThePart.Run))} / {F(ToThePartsStart(b.Nisi[pair.Key].SecondsLeft, onThePart.Start))}")));
+        Assert.That(problems, Is.Empty, () => $"{roll}, player {player}, seed {seed}:{Environment.NewLine}{string.Join(Environment.NewLine, problems)}");
     }
+
+    private static void PinFor(Roll roll, TeaP2BjccStateOverrides overrides, TeaP2BjccPart first, TeaP2BjccPart last)
+    {
+        roll.Stage.Pin(overrides);
+        overrides.Parts = (first, last);
+    }
+
+    private static (PartyRole?, PartyRole?) Targets(ScenarioProbe p)
+        => (TeaP2BjccScenarioTests.Seat(Stage.Fight(p).BruteJustice.Target), TeaP2BjccScenarioTests.Seat(Stage.Fight(p).CruiseChaser.Target));
 
     // The off tank's spot and each melee's without the lightning are taken off a boss, whose rest spreads by a few tenths
     // with his tank's jitter, and carry that spread beside their own jitter.
@@ -240,5 +321,211 @@ public class TeaP2BjccHandoverTests
     {
         var at = p.Member(seat)!.Position;
         return string.Create(CultureInfo.InvariantCulture, $"{at.X:F3} {at.Z:F3}");
+    }
+
+    // -- A run from Missile Command, as the part ends --
+
+    private const float TheEndIsRead = 22.85f;
+    private const float MissileCommandEnds = 22.9f;
+
+    // Where Brute Justice rests once an iced main tank is back at the north wall, by the chakrams' axis: 7.9 y short of the
+    // main tank at its drop, where his walk after it left him, within his set-off of its spot at the wall. With the off
+    // tank's ice he never leaves his rest.
+    private static readonly Dictionary<TeaP2ChakramAxis, Vector2> BruteJusticeAfterTheMainTanksIce = new()
+    {
+        [TeaP2ChakramAxis.NorthSouth] = new(-2.76f, -9.93f),
+        [TeaP2ChakramAxis.NortheastSouthwest] = new(-2.60f, -9.20f),
+        [TeaP2ChakramAxis.EastWest] = new(-2.65f, -9.36f),
+        [TeaP2ChakramAxis.SoutheastNorthwest] = new(-2.67f, -9.47f),
+    };
+
+    // Where Cruise Chaser rests 7.5 y short of the off tank on its spot for the second pass, from his walk after it east
+    // through the mines.
+    private static readonly Vector2 CruiseChaserAtTheEnd = new(0.5f, 10.5f);
+
+    // Each pair's own colour back on group A at the part's end: seconds left from its second pass, by the pair and the ice
+    // tank. The healers' pairs pass as Enumeration goes off; the main tank's waits for the main tank's ice to come back,
+    // and the off tank's for both mines, the off tank's own ice taking it through them later.
+    private static float ThePassTwoCopysSecondsAtTheEnd(PartyRole damageDealer, PartyRole iceOn) => damageDealer switch
+    {
+        MeleeDpsA => iceOn == MainTank ? 29.95f : 28.2f,
+        PhysRangedDps => iceOn == MainTank ? 29.3f : 29.55f,
+        _ => 26.75f,
+    };
+
+    private static readonly (PartyRole First, PartyRole Second)[] EnumerationPairs =
+        [(MeleeDpsA, MeleeDpsB), (MeleeDpsA, PhysRangedDps), (MeleeDpsA, CasterDps), (MeleeDpsB, PhysRangedDps), (MeleeDpsB, CasterDps), (PhysRangedDps, CasterDps)];
+
+    // Every pair of Enumeration markers with each ice tank, the axis by turns so that each axis comes with each ice tank,
+    // and the Nisi's group, the first water's healer, the lightning and whom the water moves to changing from one to the
+    // next, the player's seat by turns.
+    private static IEnumerable<TestCaseData> EachPairWithEachIceTank()
+    {
+        var axes = Enum.GetValues<TeaP2ChakramAxis>();
+        for (var i = 0; i < 12; i++)
+        {
+            var roll = new MissileCommandRoll(axes[i % 4], i % 2 == 0, i < 6 ? MainTank : OffTank, EnumerationPairs[i % 6], i % 3 == 0 ? RegenHealer : ShieldHealer,
+                TeaP2BjccPlan.DamageDealers[(i + 1) % 4], PerRole.All[(3 * i + 1) % 8]);
+            var player = PerRole.All[(i + 5) % 8];
+            yield return new TestCaseData(roll, player).SetName($"{{m}}({roll}, player {player})");
+        }
+    }
+
+    // Read at 22.85 (K 76.35), a start at Missile Command with bots alone played on with the Verdict part pinned, so that
+    // the grown ice's leaving is scheduled. What a start at Verdict will have to put in place, the fight's own state first:
+    // the tornado frozen as the small ice settled, its Gelid Gaol on its centre from 15.5 and the tornado gone from 16.5;
+    // the ice landed on the ice tank's drop, 8.8 y from the tornado on its 22 (the main tank's) or 173 (the off tank's), the
+    // small puddle gone and the grown one standing, to leave at 23.8; group A each carrying its own first colour back from
+    // the second pass, with the seconds the pass leaves it, and group B none; the second water on its carrier and the
+    // lightning on the main tank, and each Resistance Down on its last carrier, with what the fight's constants leave them;
+    // Brute Justice on the main tank's seat and Cruise Chaser on the off tank's. As the strat plays it, Brute Justice within
+    // 0.6 y of where the main tank's ice left him or on his rest, and Cruise Chaser of his rest east, each within 10 degrees
+    // of facing its tank; every seat within 0.6 y of its spot for the second water and lightning: the main tank on
+    // (0, -15.9), the off tank on (8.0, 11.1), the first water's healer on (4.3, -15.9), the second water's carrier on B, the
+    // other healer on B + (-2.9, 3.3), R1 on B + (1.6, 3.9) and R2 on whichever of the two its carrier leaves, M1 on
+    // (1.6, -4.6) and M2 on (-2.0, 1.5); each pass-two copy within 0.6 s of the seconds its pair's second pass leaves.
+    [TestCaseSource(nameof(EachPairWithEachIceTank))]
+    public void ARunFromMissileCommandStandsAsTheVerdictPartWillHaveToStartIt(MissileCommandRoll roll, PartyRole player)
+    {
+        var seed = Random.Shared.Next();
+        TeaP2BjccSnapshot? read = null;
+        float? gaolStoodAt = null, tornadoLeftAt = null, grownIceLeftAt = null;
+        Vector2? tornadoStoodOn = null;
+        var run = ScenarioRun.Execute(typeof(TeaP2BjccScenario), LpduStrat, seed, new ScenarioRunOptions
+        {
+            PlayerRole = player,
+            StopAt = 24.0f,
+            Overrides = o =>
+            {
+                var overrides = (TeaP2BjccStateOverrides)o;
+                roll.Stage.Pin(overrides);
+                overrides.Parts = (TeaP2BjccPart.MissileCommand, TeaP2BjccPart.Verdict);
+            },
+            Probe = p =>
+            {
+                var fight = Stage.Fight(p);
+                if (gaolStoodAt is null && fight.Gaol.StandsOn is not null) gaolStoodAt = p.Time;
+                if (fight.Tornadoes.FirstOrDefault() is { } tornado)
+                {
+                    tornadoStoodOn ??= Stage.Flat(tornado.Centre);
+                    if (tornadoLeftAt is null && tornado.Gone) tornadoLeftAt = p.Time;
+                }
+                if (read is not null && grownIceLeftAt is null && !fight.Ice.GrownStands) grownIceLeftAt = p.Time;
+                if (!p.Crossed(TheEndIsRead)) return;
+                read = TeaP2BjccSnapshot.Of(p);
+            },
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(read, Is.Not.Null, "read at 22.85");
+        var problems = new List<string>();
+        void Near(string what, float? value, float expected, float within)
+        {
+            if (value is not { } got || MathF.Abs(got - expected) > within) problems.Add($"{what}: {(value is { } v ? F(v) : "none")}, not {F(expected)} within {F(within)}");
+        }
+        void At(string what, Vector2? value, Vector2 expected, float within)
+        {
+            if (value is not { } got || Vector2.Distance(got, expected) > within)
+                problems.Add($"{what}: on {value}, {(value is { } v ? F(Vector2.Distance(v, expected)) : "-")} y from {expected}");
+        }
+
+        var s = read!;
+        var tornadoWasOn = tornadoStoodOn ?? Stage.D;
+        Near("the gaol standing", gaolStoodAt, 15.5f, 0.05f);
+        At("the gaol", s.Gaol, tornadoWasOn, 0.05f);
+        Near("the tornado leaving", tornadoLeftAt, 16.5f, 0.05f);
+        if (s.Tornadoes.Count != 0) problems.Add($"{s.Tornadoes.Count} tornadoes standing");
+        var drop = Off(tornadoWasOn, 8.8f, roll.IceOn == MainTank ? 22f : 173f);
+        At("where the ice landed", s.Ice?.LandedOn, drop, 0.2f);
+        if (s.Ice is not { Small: false, Grown: true }) problems.Add($"the ice: {s.Ice}, not the grown puddle alone");
+        Near("the grown ice leaving, from the read", grownIceLeftAt - TheEndIsRead, 23.8f - TheEndIsRead, 0.05f);
+
+        var group = roll.NisiOnSupports ? TeaP2BjccState.Supports : TeaP2BjccState.DamageDealers;
+        var colours = roll.Stage.Nisi.ToDictionary(nisi => nisi.Seat, nisi => nisi.Colour);
+        foreach (var seat in PerRole.All)
+        {
+            if (!group.Contains(seat))
+            {
+                if (s.Nisi.ContainsKey(seat)) problems.Add($"{seat}, of the group the first pass copied to, still holds {s.Nisi[seat].Colour}");
+                continue;
+            }
+            var damageDealer = TeaP2BjccPlan.DamageDealers.Contains(seat) ? seat : TeaP2BjccPlan.DamageDealers.Single(each => TeaP2BjccPlan.PassPartner(each) == seat);
+            if (!s.Nisi.TryGetValue(seat, out var nisi)) problems.Add($"{seat} holds no Nisi");
+            else if (nisi.Colour != colours[seat]) problems.Add($"{seat} holds {nisi.Colour}, not its own {colours[seat]}");
+            else Near($"{seat}'s copy's seconds at the part's end", nisi.SecondsLeft - (MissileCommandEnds - TheEndIsRead), ThePassTwoCopysSecondsAtTheEnd(damageDealer, roll.IceOn), 0.6f);
+        }
+
+        // On the part's clock the first water and lightning went off at -2.3: the debuffs moved 0.67 s on for 29 s, and each
+        // Resistance Down landed 0.625 s on for 31 s.
+        var firstWater = roll.Water;
+        var other = firstWater == RegenHealer ? ShieldHealer : RegenHealer;
+        var carrier = roll.Stage.SecondWater;
+        const float wentOff = -2.3f;
+        foreach (var (element, seat) in new[] { (TeaP2Element.Water, carrier), (TeaP2Element.Lightning, MainTank) })
+        {
+            if (!s.Compressed.TryGetValue(element, out var carried) || carried.Seat != seat) problems.Add($"{element} not on {seat}");
+            else Near($"{element}'s seconds left", carried.SecondsLeft, wentOff + 0.67f + 29f - TheEndIsRead, 0.05f);
+        }
+        foreach (var (element, seat) in new[] { (TeaP2Element.Water, firstWater), (TeaP2Element.Lightning, roll.Lightning) })
+        {
+            if (!s.ResistanceDown.TryGetValue(element, out var carried) || carried.Seat != seat) problems.Add($"{element} Resistance Down not on {seat}");
+            else Near($"{element} Resistance Down's seconds left", carried.SecondsLeft, wentOff + 0.625f + 31f - TheEndIsRead, 0.05f);
+        }
+        if ((s.BruteJustice.Target, s.CruiseChaser.Target) != (MainTank, OffTank)) problems.Add($"the targets: {s.BruteJustice.Target} and {s.CruiseChaser.Target}");
+
+        var bruteJustice = roll.IceOn == MainTank ? BruteJusticeAfterTheMainTanksIce[roll.Axis] : Stage.AtTheFirstWater[roll.Axis].BruteJustice;
+        At("Brute Justice", s.BruteJustice.At, bruteJustice, 0.6f);
+        At("Cruise Chaser", s.CruiseChaser.At, CruiseChaserAtTheEnd, 0.6f);
+        Near("Brute Justice's facing off the main tank", Degrees(BearingOf(s.BruteJustice.Facing), Bearing(s.BruteJustice.At, s.Seats[MainTank])), 0f, 10f);
+        Near("Cruise Chaser's facing off the off tank", Degrees(BearingOf(s.CruiseChaser.Facing), Bearing(s.CruiseChaser.At, s.Seats[OffTank])), 0f, 10f);
+
+        var spots = new Dictionary<PartyRole, Vector2>
+        {
+            [MainTank] = Stage.NorthWall, [OffTank] = Stage.OffTanksPassSpot, [firstWater] = Stage.BesideTheMainTank, [carrier] = Stage.B,
+            [MeleeDpsA] = Stage.MeleeOnesEnd, [MeleeDpsB] = Stage.MeleeTwosEnd,
+        };
+        if (other != carrier) spots[other] = Stage.WestSlot;
+        if (carrier != PhysRangedDps) spots[PhysRangedDps] = Stage.EastSlot;
+        if (carrier != CasterDps) spots[CasterDps] = carrier == other ? Stage.WestSlot : Stage.EastSlot;
+        foreach (var (seat, spot) in spots) At(seat.ToString(), s.Seats[seat], spot, 0.6f);
+
+        TestContext.Out.WriteLine($"Brute Justice on {s.BruteJustice.At} ({F(Vector2.Distance(s.BruteJustice.At, bruteJustice))} from the table), Cruise Chaser on "
+                                  + $"{s.CruiseChaser.At} ({F(Vector2.Distance(s.CruiseChaser.At, CruiseChaserAtTheEnd))}); the copies at the end: "
+                                  + string.Join(", ", s.Nisi.Select(pair => $"{pair.Key} {F(pair.Value.SecondsLeft - (MissileCommandEnds - TheEndIsRead))}"))
+                                  + "; off their spots: " + string.Join(", ", spots.Select(pair => $"{pair.Key} {F(Vector2.Distance(s.Seats[pair.Key], pair.Value))}")));
+        Assert.That(problems, Is.Empty, () => $"{roll}, player {player}, seed {seed}:{Environment.NewLine}{string.Join(Environment.NewLine, problems)}");
+    }
+
+    // A start at Missile Command plays what it played as the part was built. Each row was taken from that build, in a real
+    // run of the seed, read at 22.85 (K 76.35), before the Verdict part's first move: the part's two rolls, the run's own
+    // stream by its next draw, the jitter stream's next draw and where five seats stand. A change meant to alter the part
+    // has to retake the rows.
+    [TestCase(1, "OT M1,M2", 248668, 63734, "0.000 -15.900; 8.015 11.220; 4.316 -16.025; -1.873 1.553; 10.137 -5.276")]
+    [TestCase(2, "OT M2,R1", 771093, 702897, "0.000 -15.900; 8.135 11.163; 13.038 -8.692; -1.964 1.250; 9.724 -5.341")]
+    [TestCase(3, "OT M1,R1", 293519, 135264, "0.000 -15.900; 7.885 11.083; 4.378 -15.882; -2.099 1.224; 12.561 -8.518")]
+    [TestCase(7, "MT M1,M2", 383220, 74933, "-0.165 -15.941; 8.094 11.193; 12.835 -8.567; -1.968 1.764; 9.912 -5.172")]
+    [TestCase(1234567, "MT R1,R2", 779105, 634930, "0.073 -15.940; 7.968 11.054; 12.674 -8.619; -2.059 1.782; 9.693 -5.169")]
+    public void ARunFromMissileCommandPlaysASeedAsItDidWhenThePartWasBuilt(int seed, string theRolls, int theStreamsNextDraw, int theJitterStreamsNextDraw,
+        string fiveSeatsStand)
+    {
+        var (rolls, next, jitter, stand) = ("", -1, -1, "");
+        var run = ScenarioRun.Execute(typeof(TeaP2BjccScenario), LpduStrat, seed, new ScenarioRunOptions
+        {
+            StopAt = TheEndIsRead + 0.1f,
+            Overrides = o => ((TeaP2BjccStateOverrides)o).StartFrom = TeaP2BjccPart.MissileCommand,
+            Probe = p =>
+            {
+                if (!p.Crossed(TheEndIsRead)) return;
+                var state = Stage.Scenario(p).State!;
+                rolls = $"{Short(state.IceOn)} {string.Join(",", state.EnumerationOn.Select(Short))}";
+                stand = string.Join("; ", new[] { MainTank, OffTank, RegenHealer, MeleeDpsB, CasterDps }.Select(seat => Stands(p, seat)));
+                next = p.World.Rng.Next(1_000_000);
+                jitter = p.World.Stream("ai-jitter").Next(1_000_000);
+            },
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That((rolls, next, jitter, stand), Is.EqualTo((theRolls, theStreamsNextDraw, theJitterStreamsNextDraw, fiveSeatsStand)),
+            $"[TestCase({seed}, \"{rolls}\", {next}, {jitter}, \"{stand}\")]");
     }
 }
