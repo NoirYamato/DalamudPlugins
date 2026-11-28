@@ -11,6 +11,9 @@ namespace AnoMech.Core.Game.Ai;
 // What a fight asks of the bots' walks. MustNotMeet: a touch between the two now would hand something on, so a walk keeps
 // them Clearance apart, a bot from a bot, and HumanClearance from a guess of the human, more since the human can set off
 // at any moment; Contact is the touch itself. Hazards, read as each walk is planned, are where nobody may stand when.
+// KeepsApartOnceApart: a walk that sets off nearer such a seat than the clearance, as a pair does once it has passed,
+// owes it the clearance again once it has drawn that far apart, rather than only not coming nearer than it set off; for
+// a fight where what the two carry changes on the way, so that a touch later hands on what a touch now would not.
 public sealed record ContactRules(
     string Name,
     Func<SimCharacter, SimCharacter, bool> MustNotMeet,
@@ -18,7 +21,10 @@ public sealed record ContactRules(
     float HumanClearance,
     float Contact,
     float ArenaRadius,
-    Func<IReadOnlyList<TrafficHazard>> Hazards);
+    Func<IReadOnlyList<TrafficHazard>> Hazards)
+{
+    public bool KeepsApartOnceApart { get; init; }
+}
 
 // Where a bot must not stand from From to Until on the run's clock, but the seats it Spares. Depth is how far inside it a
 // point lies, zero or less outside.
@@ -342,7 +348,8 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
         => SearchRoutes(role, order, deadline) is ({ } route, <= 0f) ? route : null;
 
     // The earliest clear route by the deadline, else the earliest clear one a little after it, else the one that falls
-    // least short.
+    // least short of those that keep out of the touch of every bot it must not meet, else the least short: a sum of
+    // shortfalls weighs a touch, which hands on or kills, like a shortfall from a clearance.
     private (Path Route, float Shortfall) SearchRoutes(int role, Order order, float deadline)
     {
         var from = Position(role);
@@ -363,15 +370,19 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
             })))
             .OrderBy(c => c.Score)
             .ToList();
-        Path? least = null;
+        Path? least = null, leastOutOfTheBotsTouch = null;
         var leastShortfall = float.MaxValue;
+        var leastOutOfTheTouchShortfall = float.MaxValue;
         foreach (var c in candidates.Where(c => c.Arrival <= deadline).Take(MostRoutesTried))
         {
             var route = Path.Walk(from, now, now + c.Wait, c.Via, c.Speed);
-            var shortfall = Shortfall(role, route, giveUpAbove: leastShortfall);
+            var shortfall = Shortfall(role, route, giveUpAbove: leastOutOfTheBotsTouch is null ? float.MaxValue : leastOutOfTheTouchShortfall);
             if (shortfall <= 0f) return (route, 0f);
             if (shortfall < leastShortfall) (least, leastShortfall) = (route, shortfall);
+            if (shortfall < leastOutOfTheTouchShortfall && KeepsOutOfTheBotsTouch(role, route))
+                (leastOutOfTheBotsTouch, leastOutOfTheTouchShortfall) = (route, shortfall);
         }
+        if (leastOutOfTheBotsTouch is not null) (least, leastShortfall) = (leastOutOfTheBotsTouch, leastOutOfTheTouchShortfall);
         foreach (var c in candidates.Where(c => c.Arrival > deadline && c.Arrival <= deadline + MayArriveLateBy).Take(MostRoutesTried))
         {
             var route = Path.Walk(from, now, now + c.Wait, c.Via, c.Speed);
@@ -410,12 +421,13 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
     {
         var others = Enumerable.Range(0, Seats).Where(q => q != role && Alive(q) && !pending.Contains(q) && plans[q] is not null).ToList();
         var mustNotMeet = others.Where(q => apart[role, q] && !PassTheirs(role, q))
-                                .Select(q => (Who: q, Required: ClearanceOwed(route, q, strict), Walks: plans[q]!.Where(guess => !guess.StandsApart).ToArray(),
-                                              Stays: plans[q]!.Where(guess => guess.StandsApart).ToArray()))
+                                .Select(q => (Who: q, Required: ClearanceOwed(route, q, strict), OnceApart: rules.KeepsApartOnceApart ? ClearanceOwed(route, q, strict, asItSetsOff: false) : 0f,
+                                              Walks: plans[q]!.Where(guess => !guess.StandsApart).ToArray(), Stays: plans[q]!.Where(guess => guess.StandsApart).ToArray()))
                                 .ToList();
         var end = others.Select(q => plans[q]!.Max(p => p.Arrival)).Append(route.Arrival).Max() + SampleSeconds;
 
         var shortfall = new float[2 * Seats];
+        var farthest = new float[2 * Seats];
         var total = 0f;
         void Owe(int q, float missing)
         {
@@ -426,11 +438,17 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
         for (var t = now; t <= end && total <= giveUpAbove; t += SampleSeconds)
         {
             var at = route.At(t);
-            foreach (var (q, required, walks, stays) in mustNotMeet)
+            foreach (var (q, required, onceApart, walks, stays) in mustNotMeet)
             {
-                if (walks.Length > 0) Owe(q, required - DistanceTo(at, walks, t));
-                if (stays.Length > 0) Owe(Seats + q, required - DistanceTo(at, stays, t));
+                if (walks.Length > 0) Owe(q, Missing(q, required, onceApart, DistanceTo(at, walks, t)));
+                if (stays.Length > 0) Owe(Seats + q, Missing(Seats + q, required, onceApart, DistanceTo(at, stays, t)));
             }
+        }
+        float Missing(int slot, float required, float onceApart, float apartBy)
+        {
+            if (!rules.KeepsApartOnceApart) return required - apartBy;
+            farthest[slot] = MathF.Max(farthest[slot], apartBy);
+            return MathF.Max(required, MathF.Min(onceApart, farthest[slot])) - apartBy;
         }
         foreach (var hazard in hazards.Where(hazard => !hazard.Spare((PartyRole)role) && hazard.Until >= now && hazard.From <= hazardsLiveBy))
         {
@@ -439,6 +457,10 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
         }
         return total;
     }
+
+    private bool KeepsOutOfTheBotsTouch(int role, Path route)
+        => Enumerable.Range(0, Seats).All(q => q == role || IsHuman(q) || !Alive(q) || pending.Contains(q) || plans[q] is null || !apart[role, q] || PassTheirs(role, q)
+                                               || ClosestApproach([route], plans[q]!) >= rules.Contact);
 
     private float HazardShortfall(Path route, TrafficHazard hazard)
     {
@@ -455,11 +477,11 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
     // half a yalm, so no route ends in it, and once it has stood still a second, the touch and a yalm. A step aside,
     // strict, owes the human no more than that on its way: it is a way out of a human already coming within its clearance,
     // which the spot it ends on keeps.
-    private float ClearanceOwed(Path route, int other, bool strict)
+    private float ClearanceOwed(Path route, int other, bool strict, bool asItSetsOff = true)
     {
         var human = IsHuman(other);
         var wanted = human ? rules.HumanClearance : rules.Clearance;
-        var already = DistanceTo(route.At(now), plans[other]!, now) - 0.05f;
+        var already = asItSetsOff ? DistanceTo(route.At(now), plans[other]!, now) - 0.05f : float.MaxValue;
         var touch = TheHumanStandsStill ? StillHumanIsOwed : rules.Contact + KeepsOutOfTheTouchBy;
         if (strict && human) return MathF.Min(touch, already);
         var designed = strict ? wanted : plans[other]!.Min(guess => Vector2.Distance(route.Destination, guess.Destination)) - 0.05f;

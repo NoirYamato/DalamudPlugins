@@ -1042,4 +1042,84 @@ public class ContactTrafficTests
             Assert.That(play.Least(OffTank, MainTank), Is.GreaterThanOrEqualTo(Clearance), "the off tank from the human");
         });
     }
+    // The human main tank, sent nowhere, walks east from the middle at 2.0 straight at the off tank, which stands 5 y east of it,
+    // half a yalm off its line, as in the case of a human guessed keeping its heading; but the strat has named the off tank
+    // the seat the human passes something with: the watch never steps it aside, and the two meet.
+    [Test]
+    public void TheSeatTheHumanPassesWithIsNeverSteppedAsideFromIt()
+    {
+        var play = new Case { Human = true, Colours = { [MainTank] = 1, [OffTank] = 2 } };
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [MainTank] = Vector2.Zero, [OffTank] = new(5f, 0.5f) }, (world, traffic) =>
+        {
+            world.Events.Add(1f, () => traffic.TheHumanPassesWith(OffTank));
+            Watch(world, traffic, 1f, 7f);
+        }, Walks(MainTank, new Vector2(12f, 0f), from: 2f, speed: 6.5f));
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(play.Moves(OffTank).Select(move => move.Kind), Has.No.Member(TrafficMoveKind.StepAside));
+            Assert.That(play.Least(MainTank, OffTank), Is.LessThan(1f), "the two meet");
+        });
+    }
+
+    // The off tank steps aside from the human main tank walking through its spot in the middle, onto a spot a hazard covers
+    // from 6.0; the human stops 1.9 y from the off tank's spot, nearer than a still human is owed, so no way back is clear,
+    // and no decision holds the off tank. It goes back anyway before the hazard goes live where it stands, short of the
+    // human.
+    [Test]
+    public void ABotSteppedAsideIntoAHazardThatGoesLiveLaterIsBackOutOfItBeforeItDoes()
+    {
+        var play = new Case { Human = true, Colours = { [MainTank] = 1, [OffTank] = 2 }, Ends = 8f };
+        var steppedTo = (Vector2?)null;
+        var atTheHazard = float.NaN;
+        var humanWalks = Walks(MainTank, new Vector2(0f, 1.9f), from: 2f);
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [MainTank] = new(0f, -10f), [OffTank] = Vector2.Zero }, (world, traffic) =>
+        {
+            Watch(world, traffic, 1f, 8f);
+            world.Events.Add(1f, () => traffic.Send(Orders((OffTank, To(0f, 0f))), deadline: 2f));
+            world.Events.Add(1.2f, () => traffic.Send(Orders((MainTank, To(0f, 1.9f))), deadline: 5f));
+        }, (world, now) =>
+        {
+            humanWalks(world, now);
+            if (steppedTo is null && play.Traffic.Moves.FirstOrDefault(move => move.Seat == OffTank && move.Kind == TrafficMoveKind.StepAside) is { } aside)
+            {
+                steppedTo = aside.Via[^1];
+                play.Hazards.Add(TrafficHazard.Circle(aside.Via[^1], 1.5f, 6f, float.PositiveInfinity));
+            }
+            if (steppedTo is { } spot && float.IsNaN(atTheHazard) && now >= 6f) atTheHazard = Vector2.Distance(At(world, OffTank), spot);
+        });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(steppedTo, Is.Not.Null, "the off tank stepped aside from the human");
+            Assert.That(atTheHazard, Is.GreaterThan(1.5f), "and is out of the hazard as it goes live");
+            Assert.That(play.Moves(OffTank).Select(move => move.Kind), Has.Member(TrafficMoveKind.StepBack));
+        });
+    }
+
+    // The off tank's only quick way east, due by 4.0, runs through H1 standing in the middle; two hazards a hair north and
+    // south of H1 stand the whole run, each twice over, so that every way round H1 out of its touch runs deep into them and
+    // falls shorter than the straight one through H1. With no clear route, the off tank takes the least short of those
+    // that keep out of H1's touch.
+    [Test]
+    public void WithNoClearRouteTheLeastShortOutOfEveryBotsTouchIsTaken()
+    {
+        var play = new Case { Colours = { [OffTank] = 1, [RegenHealer] = 2 } };
+        foreach (var z in new[] { -5f, 5f })
+        {
+            play.Hazards.Add(TrafficHazard.Circle(new Vector2(0f, z), 4.95f, 0f, float.PositiveInfinity));
+            play.Hazards.Add(TrafficHazard.Circle(new Vector2(0f, z), 4.95f, 0f, float.PositiveInfinity));
+        }
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [OffTank] = new(-10f, 0f), [RegenHealer] = Vector2.Zero },
+            (world, traffic) => world.Events.Add(1f, () => traffic.Send(Orders((OffTank, To(10f, 0f))), deadline: 4f)));
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(PlannerWarnings(run).Count(warning => warning.Contains("OffTank has no clear way")), Is.EqualTo(1));
+            Assert.That(play.Least(OffTank, RegenHealer), Is.GreaterThanOrEqualTo(1f - Sampling), "out of H1's touch");
+        });
+    }
 }

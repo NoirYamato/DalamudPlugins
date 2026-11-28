@@ -69,6 +69,13 @@ public sealed partial class ContactTraffic
         foreach (var spot in spots) humansNextSpots.Enqueue(spot);
     }
 
+    // The seat the human passes something with, before the strat sends it anywhere for that pass: the watch never steps it
+    // aside from the human, and the two may meet.
+    public void TheHumanPassesWith(PartyRole partner)
+    {
+        if (Human is { } human) passesWith[human] = (int)partner;
+    }
+
     // Polled by the strat while the human may walk into a bot: a human off its guess, or one that has just taken its own
     // spot, is guessed again, and every bot whose route now comes within the clearance of it steps aside.
     public void KeepWatchingTheHuman()
@@ -272,7 +279,8 @@ public sealed partial class ContactTraffic
                      .Min();
 
     // Until a new order comes, it keeps trying to get back to its spot, or onto the seat it follows, and goes back anyway
-    // in time for a decision that holds it: early enough to sprint the rest of its way there, which a bot that stepped
+    // in time for a decision that holds it, or for a hazard that goes live where it stepped aside to (StepAsideSpots lets
+    // it stand in one that goes live later): early enough to sprint the rest of its way there, which a bot that stepped
     // aside mid-walk may still have most of, and short of the human standing on its spot, by what a still human is owed;
     // the bots on their way that this way back falls short of plan theirs once more round it, as a batch's do. With no
     // decision ahead to hold it, it stops trying once its order is overdue and stays where it stepped.
@@ -291,7 +299,7 @@ public sealed partial class ContactTraffic
             else world.Events.Add(StepBackRetry, () => StepBack(role, version));
             return;
         }
-        var holdsFrom = HoldsItsSpotFrom(role);
+        var holdsFrom = MathF.Min(HoldsItsSpotFrom(role), AHazardGoesLiveWhereItStands(role));
         var deadline = MathF.Min(MathF.Max(deadlines[role], now + Waits[^1] + 1f), holdsFrom);
         var route = ClearRoute(role, order, deadline);
         var sprintingThere = Length(Position(role), order.KeepsToItsLane ? [.. order.Lane ?? [], order.Destination] : [order.Destination]) / SprintSpeed;
@@ -310,6 +318,16 @@ public sealed partial class ContactTraffic
         else if (float.IsPositiveInfinity(holdsFrom) && now > deadlines[role] + MayArriveLateBy)
             DiagnosticLog.Info($"[{rules.Name}] {(PartyRole)role} stays where it stepped aside: its order is overdue and no decision holds it.");
         else world.Events.Add(StepBackRetry, () => StepBack(role, version));
+    }
+
+    // As HoldsItsSpotFrom reads a decision: the earliest hazard not live yet that holds where it stands, ahead by as much.
+    private float AHazardGoesLiveWhereItStands(int role)
+    {
+        var at = Position(role);
+        return hazards.Where(hazard => !hazard.Spare((PartyRole)role) && hazard.From > now && hazard.Depth(at) > 0f)
+                      .Select(hazard => hazard.From)
+                      .DefaultIfEmpty(float.PositiveInfinity)
+                      .Min() - HoldsItsSpotAhead;
     }
 
     // What a human that has stood still is owed: the touch and a yalm, within the human's own clearance.
