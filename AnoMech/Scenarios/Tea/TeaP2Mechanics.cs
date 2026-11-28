@@ -370,18 +370,12 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
         {
             var why = !TeaParty.OnATankSeat(member) ? NonTankInThePunch
                 : inIt.Count < P2Rules.DoubleRocketPunchNeeds ? PunchTakenAlone
-                : ShortOfMitigation(member) ? PunchWithoutMitigation
+                : TeaParty.ShortOfMitigation(member, P2Rules.DoubleRocketPunchMitigation, P2ActionId.DoubleRocketPunch, world.Party) ? PunchWithoutMitigation
                 : null;
             if (why is not null) verdicts.Kill(member, P2ActionId.DoubleRocketPunch, why);
         }
         verdicts.Deal();
     }
-
-    // As an EnemyAction's MinMit checks it: the human's alone, only while Mitigation.Required, and the shields it
-    // counts are spent. A tank seat's human on another job has none of a tank's cooldowns and passes, as a bot does.
-    private bool ShortOfMitigation(SimCharacter tank)
-        => TeaParty.OnATankJob(tank) && DamageCheck.LethalCause(tank, VulnSpec.None, Severity.TankBuster.MinMit(P2Rules.DoubleRocketPunchMitigation),
-            DamageKinds.FromAttackType(Natives.Data.Action(P2ActionId.DoubleRocketPunch)?.AttackType ?? 0), world.Party) is not null;
 
     // -- Super Jump --
     // The player Brute Justice picked as the bar ended, or the one he landed on if that one died first.

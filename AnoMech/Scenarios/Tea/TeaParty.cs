@@ -6,6 +6,7 @@ using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
 using static AnoMech.Scenarios.Tea.TeaP1Constants;
 
 namespace AnoMech.Scenarios.Tea;
@@ -30,6 +31,25 @@ public static class TeaParty
     // A tank's invulnerability takes it through a hit that kills on its own. Its four statuses, one per tank job, are the
     // same in every phase and stay where the first phase declared them.
     public static bool Invulnerable(SimCharacter member) => P1StatusId.Invulnerabilities.Any(member.HasStatus);
+
+    // Whether a human tank on a tank's job lacks `required` mitigation against `actionId`'s hit, as an EnemyAction's MinMit
+    // checks it: only a human's own statuses are read, only while Mitigation.Required, the shields counted are spent, and
+    // a float's error is let pass. No invulnerability is counted: a rule that one takes a tank through spares it before it
+    // asks, and the hidden mines are a hit one does not. A tank seat's human on another job has none of a tank's cooldowns
+    // and passes, as a bot does; who may take the hit at all is the caller's to say.
+    public static bool ShortOfMitigation(SimCharacter tank, float required, uint actionId, SimParty party)
+    {
+        if (required <= 0f || !Mitigation.Required || tank is not ISimPartyMember seat || party.IsBotDriven(tank) || !OnATankJob(tank)) return false;
+        var counted = tank.ActiveStatusSnapshot.Select(status => status.StatusId).Where(id => !P1StatusId.Invulnerabilities.Contains(id)).ToList();
+        var effective = Mitigation.Effective(counted, DamageKinds.FromAttackType(Natives.Data.Action(actionId)?.AttackType ?? 0));
+        Mitigation.SpendShields(tank);
+        var isShort = effective < required - FloatErrorLetPass;
+        Core.DiagnosticLog.Info($"[TeaParty] Mitigation check: {seat.Role} has {effective:P1}, needs {required:P1} -- {(isShort ? "short" : "enough")}.");
+        return isShort;
+    }
+
+    // As DamageCheck lets it pass: Rampart's 0.2 alone comes out a hair under 0.2.
+    private const float FloatErrorLetPass = 0.0005f;
 
     // A hit that kills lands as a plain one on a tank under its invulnerability.
     public sealed record SparesTheInvulnerable : Distribution

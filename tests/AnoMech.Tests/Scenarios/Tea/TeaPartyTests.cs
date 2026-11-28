@@ -168,6 +168,72 @@ public class TeaPartyTests
         Assert.That(Vector2.Distance(bot, new Vector2(-3f, 0f)), Is.LessThan(0.05f), $"the bot on {bot}");
     }
 
+    // -- A human tank's own mitigation, asked in code --
+    // The main tank, the player on the job its client has, carries `statuses` from 1.0; at 1.5 a rule asks it for 0.2
+    // against Hidden Mine's magic hit.
+
+    [TestCase(JobId.Warrior, new ushort[0], true, TestName = "{m}(nothing up)")]
+    [TestCase(JobId.Warrior, new ushort[] { 1191 }, false, TestName = "{m}(Rampart, a hair under 0.2 in the engine's terms)")]
+    [TestCase(JobId.DarkKnight, new ushort[] { 746 }, false, TestName = "{m}(Dark Mind against a magic hit)")]
+    [TestCase(JobId.Gunbreaker, new ushort[] { 1832 }, true, TestName = "{m}(Camouflage, a tenth)")]
+    [TestCase(JobId.Paladin, new ushort[] { P1StatusId.HallowedGround }, true, TestName = "{m}(an invulnerability, which is not counted)")]
+    [TestCase(JobId.Warrior, new ushort[] { P1StatusId.Holmgang, 1191 }, false, TestName = "{m}(Rampart beside an invulnerability)")]
+    public void AHumanTankOnATanksJobIsShortWithoutTheMitigationAsked(JobId job, ushort[] statuses, bool isShort)
+    {
+        var asked = AskedForTwoTenths(job, statuses, humanPlayer: true, userActions: true);
+
+        Assert.That(asked.Short, Is.EqualTo(isShort));
+    }
+
+    // The Blackest Night's quarter shield counts for 0.2 and is spent by the hit it was counted against.
+    [Test]
+    public void AShieldCountedIsSpent()
+    {
+        var asked = AskedForTwoTenths(JobId.DarkKnight, [1178], humanPlayer: true, userActions: true);
+
+        Assert.That((asked.Short, asked.ShieldLeft), Is.EqualTo((false, false)));
+    }
+
+    [Test]
+    public void NothingIsAskedOfABotOfAHumanOnAnotherJobOrWithTheModuleOffOrNothingRequired()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(AskedForTwoTenths(JobId.Warrior, [], humanPlayer: false, userActions: true).Short, Is.False, "the player's seat driven as a bot");
+            Assert.That(AskedForTwoTenths(JobId.WhiteMage, [], humanPlayer: true, userActions: true).Short, Is.False, "a white mage in the tank's seat");
+            Assert.That(AskedForTwoTenths(JobId.Warrior, [], humanPlayer: true, userActions: false).Short, Is.False, "the module off");
+            Assert.That(AskedForTwoTenths(JobId.Warrior, [], humanPlayer: true, userActions: true, mitigationRequired: false).Short, Is.False, "the setting off");
+            Assert.That(AskedForTwoTenths(JobId.Warrior, [], humanPlayer: true, userActions: true, asks: 0f).Short, Is.False, "nothing asked");
+            Assert.That(AskedForTwoTenths(JobId.Warrior, [], humanPlayer: true, userActions: true, of: OffTank).Short, Is.False, "the off tank, a bot");
+        });
+    }
+
+    private static (bool Short, bool ShieldLeft) AskedForTwoTenths(JobId job, ushort[] statuses, bool humanPlayer, bool userActions, bool mitigationRequired = true,
+        float asks = 0.2f, PartyRole of = MainTank)
+    {
+        (bool, bool) asked = default;
+        var run = TimelineRun.Execute(world =>
+        {
+            ((FakeBattleCharas)Natives.BattleCharas).Player.ClassJob = (byte)job;
+            world.Events.Add(1f, () =>
+            {
+                foreach (var status in statuses) world.Party.Get(of)!.AddStatus(status, 10f);
+            });
+            world.Events.Add(1.5f, () =>
+            {
+                var tank = world.Party.Get(of)!;
+                asked = (TeaParty.ShortOfMitigation(tank, asks, TeaP2Constants.P2ActionId.HiddenMine, world.Party), tank.HasStatus(1178));
+            });
+        }, new TimelineRunOptions
+        {
+            Phase = TeaZone.P2, PlayerRole = MainTank, HumanPlayer = humanPlayer, UserActionsEnabled = userActions,
+            Configure = config => config.EnableTankMitigation = mitigationRequired,
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        return asked;
+    }
+
     private static Vector2 Flat(Vector3 position) => new(position.X, position.Z);
 
     private static TimelineRunResult Seated(PartyRole seat, JobId job, Action<SimWorld> schedule)
