@@ -162,6 +162,7 @@ internal sealed class TeaP2BjccStage
     public static readonly Vector2 RightInner = Off(RightCentre, StackRadius, 237f);
     public static readonly Vector2 RightPartner = Off(RightCentre, StackRadius, 110f);
     public static readonly Vector2 PhysicalRangedsWait = new(11.0f, 4.5f);
+    public static readonly Vector2 MeleeOnesWait = new(3.9f, -10.3f);
     public static readonly Vector2 OffTanksPassSpot = new(8.0f, 11.1f);
     public const float IceDropFromTheTornado = 8.8f;
     public static readonly Vector2 B = new(12.8f, -8.6f);

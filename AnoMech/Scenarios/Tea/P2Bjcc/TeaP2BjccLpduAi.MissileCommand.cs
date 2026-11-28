@@ -106,6 +106,7 @@ public partial class TeaP2BjccLpduAi
     private const float AnIcedMainTankHasSettledOnceStillFor = 0.5f;
     private const float AnIcedMainTankHasSettledAtTheLatest = 16.0f;
     private const float AHumanMarkedPlayerIsFollowedWithin = 2.5f;
+    private const float AHumanMarkedPlayerIsReadOnceStillFor = 0.5f;
     private const float AMarkedPlayerHasMovedBeyond = 0.5f;
     private const float ABotStepsOutOfAnEnumerationTo = 5.5f;
     private const float ABotStaysInAnEnumerationRatherThanStandWithin = 2f;
@@ -136,7 +137,7 @@ public partial class TeaP2BjccLpduAi
     private Vector2? theMainTankStoodOn;
     private float theMainTankStoodStillSince;
     private Vector2? theHumansStackWasLastCentredOn;
-    private readonly Dictionary<PartyRole, Vector2> eachBotSteppedOutOfAnEnumerationFor = [];
+    private readonly Dictionary<PartyRole, (Vector2 For, Vector2 ItsSpot)> eachBotSteppedOutOfAnEnumerationFor = [];
     private readonly Dictionary<PartyRole, PartyRole> eachDamageDealerMeets = [];
     private readonly Dictionary<PartyRole, (PartyRole Support, Vector2 For, bool Follows)> eachDamageDealerWasSentToMeet = [];
     private readonly HashSet<PartyRole> sentToTheirStackSpots = [];
@@ -482,17 +483,32 @@ public partial class TeaP2BjccLpduAi
     {
         var marked = state.EnumerationOn;
         var orders = new Dictionary<PartyRole, Order>();
-        foreach (var markedOne in fight.Enumerations.Marked.Where(member => member.IsAlive()))
+        var humansMarked = fight.Enumerations.Marked.Where(member => member.IsAlive() && Seat(member) is { } markedSeat && !IsABot(markedSeat)).ToList();
+        foreach (var (seat, stepped) in eachBotSteppedOutOfAnEnumerationFor.ToList())
         {
-            if (Seat(markedOne) is not { } markedSeat || IsABot(markedSeat) || TeaP2BjccPlan.TrioOf(markedSeat, marked) is not { } stack) continue;
+            if (humansMarked.Any(markedOne => Vector2.Distance(Flat(markedOne.Position), stepped.ItsSpot) < ABotStepsOutOfAnEnumerationTo + AMarkedPlayerHasMovedBeyond)) continue;
+            eachBotSteppedOutOfAnEnumerationFor.Remove(seat);
+            if (IsABot(seat) && world.Party.Get(seat).IsAlive()) orders[seat] = new Order(stepped.ItsSpot, 0f);
+        }
+        var goingBack = orders.Keys.ToHashSet();
+        foreach (var markedOne in traffic!.TheHumanHasStoodStillFor(AHumanMarkedPlayerIsReadOnceStillFor) ? humansMarked : [])
+        {
+            if (Seat(markedOne) is not { } markedSeat || TeaP2BjccPlan.TrioOf(markedSeat, marked) is not { } stack) continue;
             var centre = Flat(markedOne.Position);
             foreach (var seat in PerRole.All)
             {
-                if (seat == markedSeat || !IsABot(seat) || TeaP2BjccPlan.TrioOf(seat, marked) == stack || world.Party.Get(seat) is not { } bot || !bot.IsAlive()) continue;
+                if (seat == markedSeat || !IsABot(seat) || goingBack.Contains(seat) || TeaP2BjccPlan.TrioOf(seat, marked) == stack || world.Party.Get(seat) is not { } bot
+                    || !bot.IsAlive())
+                    continue;
                 var at = WhereItWillStand(seat);
                 if (Vector2.Distance(at, centre) >= ABotStepsOutOfAnEnumerationTo) continue;
-                if (eachBotSteppedOutOfAnEnumerationFor.TryGetValue(seat, out var steppedFor) && Vector2.Distance(steppedFor, centre) <= AMarkedPlayerHasMovedBeyond) continue;
-                eachBotSteppedOutOfAnEnumerationFor[seat] = centre;
+                var itsSpot = at;
+                if (eachBotSteppedOutOfAnEnumerationFor.TryGetValue(seat, out var stepped))
+                {
+                    if (Vector2.Distance(stepped.For, centre) <= AMarkedPlayerHasMovedBeyond) continue;
+                    itsSpot = stepped.ItsSpot;
+                }
+                eachBotSteppedOutOfAnEnumerationFor[seat] = (centre, itsSpot);
                 var away = Vector2.Distance(at, centre) < 1e-3f ? Vector2.UnitY : Vector2.Normalize(at - centre);
                 var to = centre + away * ABotStepsOutOfAnEnumerationTo;
                 if (WouldStandBesideASeatItMustNotMeet(bot, to)) continue;
@@ -630,7 +646,7 @@ public partial class TeaP2BjccLpduAi
             deadline: MathF.Max(world.Events.Elapsed + MissileCommandLooksEvery, Elapsed(TheOffTankIsThroughTheMinesBeforeItsPassBy)));
     }
 
-    private bool ThePhysicalRangedWaitsForTheMines => fight.Mines.AnyLive || fight.Mines.Laid.Count == 0;
+    private bool TheOffTankIsStillAmongTheMines => fight.Mines.AnyLive || fight.Mines.Laid.Count == 0;
 
     private void EachDamageDealerMeetsItsSupportAgain(Dictionary<PartyRole, Order> orders)
     {
@@ -638,10 +654,10 @@ public partial class TeaP2BjccLpduAi
         {
             if (!IsABot(damageDealer) || sentToTheirStackSpots.Contains(damageDealer) || world.Party.Get(damageDealer) is not { } member || !member.IsAlive()) continue;
             if (HasPassedItsColour(damageDealer)) continue;
-            if (damageDealer == PhysRangedDps && ThePhysicalRangedWaitsForTheMines) continue;
+            if (damageDealer == PhysRangedDps && TheOffTankIsStillAmongTheMines) continue;
             if (damageDealer == MeleeDpsA && !theMainTankHasSettled) continue;
             var takenByOthers = eachDamageDealerMeets.Where(pair => pair.Key != damageDealer && IsABot(pair.Key)).Select(pair => pair.Value).ToHashSet();
-            if (WhomItWalksOnto(damageDealer, takenByOthers) is not { } support) continue;
+            if (WhomItWalksOnto(damageDealer, takenByOthers) is not { } support || support == OffTank && TheOffTankIsStillAmongTheMines) continue;
             eachDamageDealerMeets[damageDealer] = support;
             var at = Flat(member.Position);
             var supportStands = WhereItWillStand(support);
@@ -664,12 +680,16 @@ public partial class TeaP2BjccLpduAi
         foreach (var damageDealer in TeaP2BjccPlan.DamageDealers)
             if (TheSupportItSharesItsColourWith(damageDealer) is { } support) going.AddRange([damageDealer, support]);
         if (now >= Elapsed(EveryPairGoesToItsStackSpotsAtTheLatest) - 0.001f)
-            going.AddRange(TheSixOfTheStacks.Where(seat => seat != PhysRangedDps || !ThePhysicalRangedWaitsForTheMines));
-        if (now >= Elapsed(WhoeverStandsWhereTheIceWillGrowLeavesItAt) - 0.001f) going.AddRange(TheSixOfTheStacks.Where(StandsWhereTheIceWillGrow));
+            going.AddRange(TheSixOfTheStacks.Where(seat => seat != PhysRangedDps || !TheOffTankIsStillAmongTheMines));
+        if (now >= Elapsed(WhoeverStandsWhereTheIceWillGrowLeavesItAt) - 0.001f)
+            going.AddRange(TheSixOfTheStacks.Where(seat => StandsWhereTheIceWillGrow(seat) && !IsOnItsWayToItsPass(seat)));
         going = going.Where(seat => TheSixOfTheStacks.Contains(seat) && !sentToTheirStackSpots.Contains(seat) && world.Party.Get(seat).IsAlive()).Distinct().ToList();
         if (going.Count == 0) return;
 
         var spots = TheStackSpots();
+        var leaving = going.ToHashSet();
+        going = going.Where(seat => !IsABot(seat) || !ASeatStillWaitsBeside(seat, spots[seat].Destination, leaving)).ToList();
+        if (going.Count == 0) return;
         var orders = new Dictionary<PartyRole, Order>();
         foreach (var seat in going)
         {
@@ -687,6 +707,12 @@ public partial class TeaP2BjccLpduAi
         traffic!.Send(orders, deadline: TheStackSpotsAreDueBy());
     }
 
+    private bool ASeatStillWaitsBeside(PartyRole seat, Vector2 spot, IReadOnlySet<PartyRole> leaving)
+        => world.Party.Get(seat) is { } member
+           && TheSixOfTheStacks.Any(other => other != seat && !leaving.Contains(other) && !sentToTheirStackSpots.Contains(other) && world.Party.Get(other) is { } waiting
+                                            && waiting.IsAlive() && NoTwoWhoseTouchWouldHandOnANisiTooSoonMeet(member, waiting)
+                                            && Vector2.Distance(Flat(waiting.Position), spot) < BotsKeepFromEachOther);
+
     private float TheStackSpotsAreDueBy() => MathF.Min(world.Events.Elapsed + AStackSpotIsDueAfter, MathF.Max(Elapsed(EveryStackSpotIsDueBy), world.Events.Elapsed + 0.5f));
 
     private PartyRole? TheSupportItSharesItsColourWith(PartyRole damageDealer)
@@ -703,6 +729,8 @@ public partial class TeaP2BjccLpduAi
         if (world.Party.Get(seat) is not { } member || world.Party.Get(partner) is not { } other || !member.IsAlive() || !other.IsAlive()) return null;
         return (fight.Nisi.Held(member) is null) != (fight.Nisi.Held(other) is null) ? partner : null;
     }
+
+    private bool IsOnItsWayToItsPass(PartyRole seat) => IsABot(seat) && eachDamageDealerMeets.ContainsKey(seat) && !HasPassedItsColour(seat);
 
     private bool StandsWhereTheIceWillGrow(PartyRole seat)
         => fight.Ice.LandedOn is { } ice && world.Party.Get(seat) is { } member && member.IsAlive()
