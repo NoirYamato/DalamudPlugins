@@ -231,8 +231,8 @@ public static class TeaP2Constants
         // Photon's hits go out this long after its release.
         public const float PhotonHitsAfterItsBar = 0.36f;
         // UNVERIFIED, all three, each counted from when the action named goes out: Brute Justice landing on the farthest
-        // player, the ray's first hit and the time between its hits.
-        public const float SuperJumpLandsAfterItsBar = 0.4f;
+        // player, as P3's Wormhole lands the same two rows; the ray's first hit and the time between its hits.
+        public const float SuperJumpLandsAfterItsBar = 0.2f;
         public const float ApocalypticRayFirstHitAfterItStarts = 0.6f;
         public const float ApocalypticRayHitEvery = 1.1f;
         // His model is turned this long before the landing and the ray, and again as each goes out: a cast's release

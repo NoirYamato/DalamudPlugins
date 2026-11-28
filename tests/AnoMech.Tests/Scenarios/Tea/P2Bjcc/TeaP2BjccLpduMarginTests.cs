@@ -33,7 +33,7 @@ public class TeaP2BjccLpduMarginTests
     private const float PunchDecidedAt = 12.7f;
     private const float BossesReadAt = 8.9f;
     private const float PickReadAt = 19.6f;
-    private const float LandingReadAt = 20.35f;
+    private const float LandingReadAt = 20.15f;
     private const float StepReadAt = 22.0f;
     private static readonly float[] RayHitsAt = [23.2f, 24.3f, 25.4f, 26.5f, 27.6f];
 

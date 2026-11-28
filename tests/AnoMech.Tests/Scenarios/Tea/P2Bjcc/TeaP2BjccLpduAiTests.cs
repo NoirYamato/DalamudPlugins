@@ -18,9 +18,9 @@ namespace AnoMech.Tests;
 // split strat rather than from the strat's code (x east, z south; bearings clockwise from north). A start at Super Jump
 // opens on the Gavel line-up with both bosses where it left them. At 0.5 both tanks walk to their stack at the west
 // wall, the five south of the bosses and R1 alone to the east wall; at 16.5, as Super Jump's bar shows, the five walk
-// west beyond the ray's reach; at 20.4 R1, once he has landed on it, steps 6.6 y from him, 75 degrees clockwise of the
+// west beyond the ray's reach; at 20.2 R1, once he has landed on it, steps 6.6 y from him, 75 degrees clockwise of the
 // ray's line, or counter-clockwise when that spot lies past r 19, or toward the middle when both do, looking for the
-// landing every 0.25 s until 21.4. Where the strat differs from the stage: from 9.25 to 12.5 the off tank looks every
+// landing every 0.25 s until 21.2. Where the strat differs from the stage: from 9.25 to 12.5 the off tank looks every
 // 0.25 s for a main tank that stands more than 0.5 y from where the stack was last taken, and sprints to 0.65 y inside
 // it, toward the middle; once he has landed, an off tank that did so walks back to its spot at the west wall, unless he
 // landed within 26.5 y of that spot, where the ray could reach it. With bots alone it never has to do either.
@@ -112,7 +112,7 @@ public class TeaP2BjccLpduAiTests
     // -- The spots --
 
     // Each read once the bots have arrived: R1's walk to the east wall, the longest (24.4 y), by 4.3; the five's walk
-    // west, 6.7 y at the most, by 17.7; R1's step along the rim by 21.5.
+    // west, 6.7 y at the most, by 17.7; R1's step along the rim by 21.3.
     [Test]
     public void StandsOnItsSpotsAsEachCueIsRead([Values] PartyRole player)
     {
@@ -154,7 +154,7 @@ public class TeaP2BjccLpduAiTests
     }
 
     // With bots alone the main tank stands on the stack from 1.8, so the off tank's looks find nothing to follow and
-    // draw no jitter: the moves are the three at 0.5, the five's at 16.5 and R1's at 20.4, nothing else. R1 steps on the
+    // draw no jitter: the moves are the three at 0.5, the five's at 16.5 and R1's at 20.2, nothing else. R1 steps on the
     // first look for the landing, and the later ones move nobody; nor does the off tank's way back.
     [Test]
     public void WithBotsAloneTheOffTankNeverLeavesTheStack([Values] PartyRole player)
@@ -170,7 +170,7 @@ public class TeaP2BjccLpduAiTests
             Assert.That(movesAt.Where(move => move.At > 1f && move.At < 16f), Is.Empty, $"player {player}, seed {seed}");
             Assert.That(movesAt.Count(move => MathF.Abs(move.At - 0.5f) < 0.06f), Is.EqualTo(8));
             Assert.That(movesAt.Where(move => MathF.Abs(move.At - 16.5f) < 0.06f).Select(move => move.Seat), Is.EquivalentTo(TheFive.Select(seat => seat.ToString())));
-            Assert.That(movesAt.Where(move => move.At > 17f).Select(move => (move.At, move.Seat)), Is.EqualTo(new[] { (20.4f, nameof(PhysRangedDps)) }));
+            Assert.That(movesAt.Where(move => move.At > 17f).Select(move => (move.At, move.Seat)), Is.EqualTo(new[] { (20.2f, nameof(PhysRangedDps)) }));
         });
     }
 
@@ -281,7 +281,7 @@ public class TeaP2BjccLpduAiTests
         Assert.Multiple(() =>
         {
             Assert.That(apart, Is.LessThan(1f), "the off tank from the main tank as the punch is decided");
-            Assert.That(offTanksMoves, Is.EqualTo(new[] { (20.4f, false) }), $"seed {seed}: the off tank's moves after the punch, walking");
+            Assert.That(offTanksMoves, Is.EqualTo(new[] { (20.2f, false) }), $"seed {seed}: the off tank's moves after the punch, walking");
             Assert.That(offItsSpot, Is.LessThan(BaitTolerance), "back on its spot at the west wall by 26.0");
         });
     }
@@ -299,7 +299,7 @@ public class TeaP2BjccLpduAiTests
         var run = Play(MainTank, seed, takeovers: new Takeover(0.5f, new Vector2(12f, -15f)), probe: p =>
         {
             trace ??= (TraceLog)(object)Plugin.Log;
-            if (p.Crossed(20.35f)) landedOn = Seat(Stage.Fight(p).SuperJumpsTarget);
+            if (p.Crossed(20.15f)) landedOn = Seat(Stage.Fight(p).SuperJumpsTarget);
         });
 
         var context = $"{run}{Environment.NewLine}seed {seed}";
@@ -312,7 +312,7 @@ public class TeaP2BjccLpduAiTests
             Assert.That(Moves(trace!).Where(move => move.Seat == nameof(OffTank) && move.At > 13f), Is.Empty, $"seed {seed}: the off tank's moves after the punch");
             Assert.That(run.Deaths, Has.Count.EqualTo(5), context);
             Assert.That(landing.Select(death => death.Role), Is.EquivalentTo(new[] { ShieldHealer, MeleeDpsA, MeleeDpsB, CasterDps }), context);
-            Assert.That(landing.Select(death => death.Time), Is.All.EqualTo(20.3f).Within(0.05f), context);
+            Assert.That(landing.Select(death => death.Time), Is.All.EqualTo(20.1f).Within(0.05f), context);
             Assert.That(ray.Select(death => death.Role), Is.EqualTo(new[] { RegenHealer }), context);
             Assert.That(ray.Select(death => death.Time), Is.All.EqualTo(23.38f).Within(0.05f), context);
         });
@@ -329,7 +329,7 @@ public class TeaP2BjccLpduAiTests
         Vector2 asHeLanded = default, after = default;
         var run = Play(RegenHealer, Random.Shared.Next(), stopAt: 21.5f, takeovers: new Takeover(19f, fartherThanR1), probe: p =>
         {
-            if (p.Crossed(20.35f)) (landedOn, asHeLanded) = (Seat(Stage.Fight(p).SuperJumpsTarget), Flat(p.Member(PhysRangedDps)!.Position));
+            if (p.Crossed(20.15f)) (landedOn, asHeLanded) = (Seat(Stage.Fight(p).SuperJumpsTarget), Flat(p.Member(PhysRangedDps)!.Position));
             if (p.Crossed(21.4f)) after = Flat(p.Member(PhysRangedDps)!.Position);
         });
 
@@ -342,8 +342,8 @@ public class TeaP2BjccLpduAiTests
     }
 
     // One frame carries the run's clock 0.2 s, from about 15.98 to 16.18, as a hitch does. Super Jump's bar goes out with
-    // the clock at 16.18, and the landing it schedules comes 4.3 s on, at about 20.48, after the strat's first look for it
-    // at 20.4: R1 steps on the next look, and the ray misses it.
+    // the clock at 16.18, and the landing it schedules comes 4.1 s on, at about 20.28, after the strat's first look for it
+    // at 20.2: R1 steps on the next look, and the ray misses it.
     [Test]
     public void ThePhysicalRangedStepsOnceHeHasLandedThoughALongFrameBringsTheLandingAfterTheFirstLook()
     {
@@ -361,9 +361,9 @@ public class TeaP2BjccLpduAiTests
         var r1sSteps = Moves(trace!).Where(move => move.Seat == nameof(PhysRangedDps) && move.At > 17f).Select(move => move.At).ToList();
         Assert.Multiple(() =>
         {
-            Assert.That(landedAt, Is.GreaterThan(20.45f), "he landed after the first look");
+            Assert.That(landedAt, Is.GreaterThan(20.25f), "he landed after the first look");
             Assert.That(r1sSteps, Has.Count.EqualTo(1), $"seed {seed}: R1's moves after the five's");
-            Assert.That(r1sSteps, Is.All.InRange(20.6f, 20.7f), $"seed {seed}: on the next look");
+            Assert.That(r1sSteps, Is.All.InRange(20.4f, 20.5f), $"seed {seed}: on the next look");
         });
     }
 
@@ -411,7 +411,7 @@ public class TeaP2BjccLpduAiTests
             stands = Flat(p.Member(PhysRangedDps)!.Position);
         });
 
-        TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MainTank, P2ActionId.SuperJumpLanding, 20.3f, Fight.StoodWhereHeLanded);
+        TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MainTank, P2ActionId.SuperJumpLanding, 20.1f, Fight.StoodWhereHeLanded);
         var (side, way) = SideSpot(landed, faces);
         Assert.Multiple(() =>
         {

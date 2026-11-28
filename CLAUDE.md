@@ -1689,8 +1689,8 @@ party-only, no solo or multiplayer.
   - 9.0 Double Rocket Punch at Brute Justice's target: its bar ends and it is decided at 12.7, and it lands at 13.0;
     he stands still until 15.1;
   - 16.0 Super Jump's 3.9 s bar, from which Brute Justice keeps his spot and facing to the end, whatever his tank
-    does; 19.6 its bar ends and he picks the player farthest from his centre; 20.2 he is turned to the one he lands
-    on; 20.3 he lands where that player stands then, or on the farthest living one if it has died, and stays there;
+    does; 19.6 its bar ends and he picks the player farthest from his centre; 20.0 he is turned to the one he lands
+    on; 20.1 he lands where that player stands then, or on the farthest living one if it has died, and stays there;
   - 22.5 he is turned to his target; 22.6 Apocalyptic Ray starts, its direction set, and hits at 23.2, 24.3, 25.4,
     26.5 and 27.6, each killing 0.18 s later, so a seat the fifth hit caught dies at 27.78;
   - 28.3 (K 164.8) both fall. No hit goes out and nothing is decided from then on, but a death a hit dealt before
@@ -1820,14 +1820,14 @@ party-only, no solo or multiplayer.
 - What the fight settles, in `TeaP2Constants` without a mark: both bosses' J Kick spots and facings, their walk and
   stop, Cruise Chaser's 3.1 s hold after a release, Photon's hits 0.36 s after its release; the landing's and the ray's
   damage delays are upstream's for the same hits. UNVERIFIED there: the ray's 45 degrees; every time of the part's
-  timeline, its start at K 136.5 among them, the landing 0.4 s after Super Jump's bar, the ray's first hit 0.6 s after
-  its start and the 1.1 s between its hits; its five hits; the second after which the punch's damage shows; the
-  walk's set-off (past 2.48 y); Brute Justice's 2.1 s hold after the punch; that two in the punch always live and one
-  alone dies, and its 0.2; what J Kick's slot 7 shows. In the actions and the piece: that Photon 2's "tanks" are the
-  tank seats, not whoever holds the bosses; that a non-tank in the punch dies, and that it kills nobody once its target
-  has died; when Super Jump's pick is read, that he lands where the player stands as he lands, and that the others
-  near it die; whom the ray is aimed at (the sources say his target or the farthest player, the same way as the strat
-  is played); and when both leave (at once here).
+  timeline, its start at K 136.5 among them, the landing 0.2 s after Super Jump's bar (as upstream's Wormhole lands
+  the same two rows), the ray's first hit 0.6 s after its start and the 1.1 s between its hits; its five hits; the
+  second after which the punch's damage shows; the walk's set-off (past 2.48 y); Brute Justice's 2.1 s hold after the
+  punch; that two in the punch always live and one alone dies, and its 0.2; what J Kick's slot 7 shows. In the actions
+  and the piece: that Photon 2's "tanks" are the tank seats, not whoever holds the bosses; that a non-tank in the punch
+  dies, and that it kills nobody once its target has died; when Super Jump's pick is read, that he lands where the
+  player stands as he lands, and that the others near it die; whom the ray is aimed at (the sources say his target or
+  the farthest player, the same way as the strat is played); and when both leave (at once here).
 - For the Chakrams part the fight settles every time of its timeline, the bosses' holds (Brute Justice 2.1 s after his
   bars and 3.1 s after J Kick, Cruise Chaser 3.1 s, and 4.2 s after Optical Sight), Cruise Chaser's warp-in 0.05 s
   before J Kick and the slot J Kick sets, the Nisi's 0.8 s and 36 s, its 1.0 y contact and copy rule, the compressed
@@ -2030,7 +2030,7 @@ party-only, no solo or multiplayer.
   - From 9.25 to 12.5, every 0.25 s, the off tank looks for a main tank more than 0.5 y from where the stack was last
     taken and sprints to 0.65 y inside it, toward the middle, so never between it and the rim.
   - 16.5, as Super Jump's bar shows: the five walk west, past the ray's reach from the east wall.
-  - From 20.4 to 21.4, every 0.25 s, the landing is looked for, since a long frame can bring it after a single look:
+  - From 20.2 to 21.2, every 0.25 s, the landing is looked for, since a long frame can bring it after a single look:
     once he has landed on R1, R1 steps 6.6 y from him, 75 degrees clockwise of the ray's line (to his target, or his
     facing with none alive), or counter-clockwise when that spot lies past r 19, or toward the middle when both do.
     An off tank a look moved walks back to its spot at the west wall once he has landed, unless he landed within
@@ -2190,7 +2190,7 @@ party-only, no solo or multiplayer.
 - Change the Super Jump part's bot movement only with `TeaP2BjccSuperJumpLpduHumanTests`, `TeaP2BjccLpduMarginTests`
   and `TeaP2BjccLpduAiTests` green.
   - `TeaP2BjccLpduAiTests` reads the strat's spots against the stage's at each cue for every player seat, R1's side
-    spot against the run's own landing, the bots-alone moves (those at 0.5, the five's at 16.5 and R1's at 20.4,
+    spot against the run's own landing, the bots-alone moves (those at 0.5, the five's at 16.5 and R1's at 20.2,
     nothing else), the off tank beside a human main tank along the wall, against the rim, at the north wall and on
     (12, -15), each way R1 steps, and R1's step after a long frame.
   - The margin suite measures, with each seat in turn the player's driven as a bot, against floors from the spots with

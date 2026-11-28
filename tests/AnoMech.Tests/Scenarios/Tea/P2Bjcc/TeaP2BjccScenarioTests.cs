@@ -172,7 +172,7 @@ public class TeaP2BjccScenarioTests
             var fight = Stage.Fight(p);
             if (regenHealerFarther && p.Crossed(19f)) Put(p, RegenHealer, farther.X, farther.Y);
             if (p.Crossed(19.7f)) picked = Seat(fight.SuperJumpsTarget);
-            if (!p.Crossed(20.35f)) return;
+            if (!p.Crossed(20.15f)) return;
             (landedOn, landedAt, bruteJustice) = (Seat(fight.SuperJumpsTarget), fight.BruteJusticeLandedOn, fight.BruteJustice.Position());
         });
 
@@ -185,7 +185,7 @@ public class TeaP2BjccScenarioTests
             Assert.That(Vector2.Distance(Flat(landedAt!.Value), spot), Is.LessThan(0.01f), $"landed on {landedAt}");
             Assert.That(Vector2.Distance(Flat(bruteJustice), spot), Is.LessThan(0.01f), $"and stands there: {bruteJustice}");
             var landing = watch.Sent("ability", P2ActionId.SuperJumpLanding).Single();
-            Assert.That(landing.At, Is.EqualTo(20.3f).Within(0.05f));
+            Assert.That(landing.At, Is.EqualTo(20.1f).Within(0.05f));
             Assert.That(landing.Hits, Is.EqualTo(new[] { picked!.Value }), "the one landed on, unharmed");
         });
     }
@@ -207,13 +207,13 @@ public class TeaP2BjccScenarioTests
             var fight = Stage.Fight(p);
             if (p.Crossed(19.7f)) picked = Seat(fight.SuperJumpsTarget);
             if (p.Crossed(19.8f)) Put(p, RegenHealer, fartherAfterThePick.X, fartherAfterThePick.Y);
-            if (p.Crossed(20.25f))
+            if (p.Crossed(20.05f))
             {
                 (aheadOfTheLeap, stood) = (fight.BruteJustice.Enemy!.Rotation, fight.BruteJustice.Position());
                 var from = Flat(stood);
                 fartherBy = Vector2.Distance(Flat(p.Member(RegenHealer)!.Position), from) - Vector2.Distance(Flat(p.Member(PhysRangedDps)!.Position), from);
             }
-            if (p.Crossed(20.35f)) landedOn = Seat(fight.SuperJumpsTarget);
+            if (p.Crossed(20.15f)) landedOn = Seat(fight.SuperJumpsTarget);
         });
 
         Assert.That(run.Passed, run.ToString);
@@ -223,7 +223,7 @@ public class TeaP2BjccScenarioTests
             Assert.That(picked, Is.EqualTo(PhysRangedDps), "picked as the bar ends");
             Assert.That(fartherBy, Is.GreaterThan(1f), "H1 farther from him than R1 as he lands");
             Assert.That(landedOn, Is.EqualTo(PhysRangedDps));
-            Assert.That(landing.At, Is.EqualTo(20.3f).Within(0.05f));
+            Assert.That(landing.At, Is.EqualTo(20.1f).Within(0.05f));
             Assert.That(landing.Hits, Is.EqualTo(new[] { PhysRangedDps }));
             Assert.That(Turn(aheadOfTheLeap, Facing(Flat(stood), Landing)), Is.Zero.Within(0.01f), "turned to R1 0.1 s ahead");
             Assert.That(Turn(landing.Rotation, Facing(Flat(stood), Landing)), Is.Zero.Within(0.01f), "and leaps toward it");
@@ -237,7 +237,7 @@ public class TeaP2BjccScenarioTests
         Vector3? landedAt = null;
         var run = TheStage.Run(PhysRangedDps, stopAt: 21f, takeovers: new Takeover(19.8f, Landing + new Vector2(0f, -3f)), probe: p =>
         {
-            if (p.Crossed(20.35f)) landedAt = Stage.Fight(p).BruteJusticeLandedOn;
+            if (p.Crossed(20.15f)) landedAt = Stage.Fight(p).BruteJusticeLandedOn;
         });
 
         Assert.That(run.Passed, run.ToString);
@@ -253,7 +253,7 @@ public class TeaP2BjccScenarioTests
 
         if (kills)
         {
-            TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MeleeDpsB, P2ActionId.SuperJumpLanding, 20.3f, Fight.StoodWhereHeLanded);
+            TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MeleeDpsB, P2ActionId.SuperJumpLanding, 20.1f, Fight.StoodWhereHeLanded);
             Assert.That(run.Deaths, Has.Count.EqualTo(1), "the one landed on is unharmed");
         }
         else Assert.That(run.Passed, run.ToString);
@@ -271,11 +271,11 @@ public class TeaP2BjccScenarioTests
             if (p.Crossed(18.3f))
                 p.Fake.UserActions.Act(new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, TeaP1Constants.P1PlayerActionId.ArmsLength,
                     (ulong)p.World.Party.Player!.GameObjectId));
-            if (p.Crossed(20.2f)) antiKnockbackUp = Stage.Scenario(p).Presses!.AntiKnockbackUp(p.Member(ShieldHealer)!);
+            if (p.Crossed(20.0f)) antiKnockbackUp = Stage.Scenario(p).Presses!.AntiKnockbackUp(p.Member(ShieldHealer)!);
         });
 
         Assert.That(antiKnockbackUp, Is.True, "Arm's Length up as he lands");
-        TeaP1LimitCutScenarioTests.AssertFirstDeath(run, ShieldHealer, P2ActionId.SuperJumpLanding, 20.3f, Fight.StoodWhereHeLanded);
+        TeaP1LimitCutScenarioTests.AssertFirstDeath(run, ShieldHealer, P2ActionId.SuperJumpLanding, 20.1f, Fight.StoodWhereHeLanded);
         Assert.That(run.Deaths, Has.Count.EqualTo(1), run.ToString);
     }
 
@@ -288,7 +288,7 @@ public class TeaP2BjccScenarioTests
         Vector3? landedAt = null;
         var run = TheStage.Run(PhysRangedDps, stopAt: 21f, takeovers: new Takeover(19.8f, new Vector2(21f, 0f)), probe: p =>
         {
-            if (!p.Crossed(20.35f)) return;
+            if (!p.Crossed(20.15f)) return;
             landedOn = Seat(Stage.Fight(p).SuperJumpsTarget);
             landedAt = Stage.Fight(p).BruteJusticeLandedOn;
         });
@@ -302,7 +302,7 @@ public class TeaP2BjccScenarioTests
             Assert.That(run.Deaths[0].Cause, Does.Contain(TeaZone.WentPastTheRim));
             var landing = run.Deaths.Skip(1).ToList();
             Assert.That(landing.Select(d => d.Role), Is.EquivalentTo(PerRole.All.Except([PhysRangedDps, RegenHealer])), run.ToString);
-            Assert.That(landing.Select(d => d.Time), Is.All.EqualTo(20.3f).Within(0.05f));
+            Assert.That(landing.Select(d => d.Time), Is.All.EqualTo(20.1f).Within(0.05f));
             Assert.That(landing.Select(d => d.Cause), Is.All.Contain(Fight.StoodWhereHeLanded));
         });
     }
@@ -344,7 +344,7 @@ public class TeaP2BjccScenarioTests
             watch.See(p);
             var bruteJustice = Stage.Fight(p).BruteJustice.Enemy!;
             if (p.Crossed(19.9f)) (atTheBar, stood) = (bruteJustice.Rotation, bruteJustice.Position);
-            if (p.Crossed(20.25f)) aheadOfTheLeap = bruteJustice.Rotation;
+            if (p.Crossed(20.05f)) aheadOfTheLeap = bruteJustice.Rotation;
         });
 
         Assert.That(run.Passed, run.ToString);

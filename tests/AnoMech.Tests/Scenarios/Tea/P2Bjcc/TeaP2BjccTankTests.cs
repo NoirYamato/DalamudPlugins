@@ -607,11 +607,11 @@ public class TeaP2BjccTankTests
         var run = new Stage { HumanUntil = 60f }.Run(MainTank, takeovers: new Takeover(19.8f, new Vector2(10f, 0f)), probe: p =>
         {
             if (p.Crossed(19f)) Press(p, TopP6HumanMitigation.Holmgang);
-            if (p.Crossed(20.2f)) invulnerable = TeaParty.Invulnerable(p.Member(MainTank)!);
+            if (p.Crossed(20.0f)) invulnerable = TeaParty.Invulnerable(p.Member(MainTank)!);
         });
 
         Assert.That(invulnerable, Is.True, "under Holmgang as he lands");
-        TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MainTank, P2ActionId.SuperJumpLanding, 20.3f, Fight.StoodWhereHeLanded);
+        TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MainTank, P2ActionId.SuperJumpLanding, 20.1f, Fight.StoodWhereHeLanded);
         Assert.That(run.Deaths, Has.Count.EqualTo(1), run.ToString);
     }
 

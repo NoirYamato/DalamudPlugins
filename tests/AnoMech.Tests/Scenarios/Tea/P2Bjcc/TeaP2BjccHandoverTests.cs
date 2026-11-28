@@ -45,7 +45,7 @@ public class TeaP2BjccHandoverTests
         {
             TeaP2BjccPart.MissileCommand => [0.12f, 6.18f, 8.22f, 13.32f, 15.5f],
             TeaP2BjccPart.Verdict => [0.12f, 4.62f, 5.62f, 9.45f, 13.72f, 19.68f, 20.15f, 34.37f, 46.77f, 57.07f],
-            _ => [12.7f, 14f, 17f, 20.45f, 22.55f],
+            _ => [12.7f, 14f, 17f, 20.25f, 22.55f],
         };
         var pauses = Enumerable.Range(0, 7).Select(i => offset + 5f * i).Concat(itsOwn).ToList();
         var paused = 0;

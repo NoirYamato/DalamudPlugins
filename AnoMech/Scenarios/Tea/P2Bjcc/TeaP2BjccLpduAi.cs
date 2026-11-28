@@ -24,8 +24,8 @@ public partial class TeaP2BjccLpduAi : IScenarioAi<TeaP2BjccState>
     private const float TheMainTankHasLeftTheStackBeyond = 0.5f;
     private const float TheOffTankStandsInsideTheMainTankBy = 0.65f;
 
-    private const float TheLandingIsFirstLookedForAt = 20.4f;
-    private const float TheLandingIsLastLookedForAt = 21.4f;
+    private const float TheLandingIsFirstLookedForAt = 20.2f;
+    private const float TheLandingIsLastLookedForAt = 21.2f;
     private const float TheLandingIsLookedForEvery = 0.25f;
     private const float TheRayCannotReachASpotFartherFromWhereHeLandedThan = 26.5f;
 
