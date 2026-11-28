@@ -381,15 +381,15 @@ public class TeaP2BjccTankTests
     private static Stage MissileCommandOn(TeaP2ChakramAxis axis) => new() { First = TeaP2BjccPart.MissileCommand, Last = TeaP2BjccPart.MissileCommand, Axis = axis };
 
     // The main tank, the player, walks 12 y east of him at 3.0: Missile Command's bar, 2.0 to its release at 5.0, and his
-    // 2.1 s hold after it keep him on his spot until 7.1.
+    // 3.1 s hold after it keep him on his spot until 8.1.
     [Test]
     public void BruteJusticeStandsStillThroughMissileCommandAndHisHoldAfterIt()
     {
         var seen = new List<Vector3>();
         var at = Stage.AtTheFirstWater[TeaP2ChakramAxis.NorthSouth].BruteJustice;
-        var run = MissileCommandOn(TeaP2ChakramAxis.NorthSouth).Run(MainTank, stopAt: 7.5f, takeovers: new Takeover(3f, at + new Vector2(12f, 0f)), probe: p =>
+        var run = MissileCommandOn(TeaP2ChakramAxis.NorthSouth).Run(MainTank, stopAt: 8.5f, takeovers: new Takeover(3f, at + new Vector2(12f, 0f)), probe: p =>
         {
-            foreach (var time in new[] { 2.9f, 7.0f, 7.3f })
+            foreach (var time in new[] { 2.9f, 8.0f, 8.3f })
                 if (p.Crossed(time)) seen.Add(Stage.Fight(p).BruteJustice.Position());
         });
 
@@ -397,7 +397,7 @@ public class TeaP2BjccTankTests
         Assert.Multiple(() =>
         {
             Assert.That(Vector2.Distance(Stage.Flat(seen[0]), at), Is.LessThan(0.01f), "where the first water left him");
-            Assert.That(seen[1], Is.EqualTo(seen[0]), "held to 7.1");
+            Assert.That(seen[1], Is.EqualTo(seen[0]), "held to 8.1");
             Assert.That(seen[2], Is.Not.EqualTo(seen[1]), "then he walks after the main tank");
         });
     }

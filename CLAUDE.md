@@ -1692,20 +1692,21 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   (hitbox 5.4) stands still while his tank is within 8.9 y of his centre and walks at 9 y/s to 7.9 y from it; Cruise
   Chaser (5.0) lets it go 8.5 y and stops at 7.5 y. Neither walks nor turns through its own bar, nor after its release
   while the action's `Cast.AnimationLock` holds it: Cruise Chaser 3.1 s (`P2Duration.CruiseChaserHolds`, Photon), Brute
-  Justice 2.1 s (`BruteJusticeHolds`, Double Rocket Punch and Missile Command, UNVERIFIED for those two, as the fight
-  holds him after his other bars). The scenario's `Run` spawns them ahead of the strat's `Run`, Brute Justice before
-  Cruise Chaser, each with its layout id (upstream's `TeaConstants.BNpcLayoutId`): unseen (`Spawn`'s `unseen`) in a run
-  from J Kick, whose arrival shows them, and seen, targetable and listed for a later start. Every helper cast goes
-  through the piece's `CastFromHelper`, the acting boss's own onto the zone's 17 invisible 9020 helpers, which every TEA
-  run spawns at its start: Photon's hits and the Hawk Blasters are Cruise Chaser's, the ray, the stacks and the
-  Punishings Brute Justice's, each under its boss's name. A later start finds the arena's slot 7 as J Kick leaves it
-  (`P2MapEffect.JKick`, 0x00020004; what it shows is UNVERIFIED), set in the scenario's `Run` over the zone's own, and
-  at 0.5 Brute Justice takes the main tank's seat and Cruise Chaser the off tank's (`TakeTargets`). A Provoke on either
-  boss gives it to whoever pressed it 0.38 s after the press (`P2Duration.ProvokeTakesHold`, UNVERIFIED: between 0.08
-  and 0.87 s), through `TeaBoss.Hear` with the piece's `Played`; nothing else changes a target, and no bot presses one.
-  Each attack method takes a time on the run's clock, and what follows a cast is scheduled from that cast's own event,
-  on the run's clock where a later line or a strat's look reads what it leaves (Optical Sight's spots for the blasters,
-  the tornado's spot and rise), so that a long frame can't bring that line first.
+  Justice 2.1 s (`BruteJusticeHolds`, Double Rocket Punch's UNVERIFIED, as the fight holds him after his other bars) and
+  3.1 s after Missile Command (`BruteJusticeHoldsAfterMissileCommand`). The scenario's `Run` spawns them ahead of the
+  strat's `Run`, Brute Justice before Cruise Chaser, each with its layout id (upstream's `TeaConstants.BNpcLayoutId`):
+  unseen (`Spawn`'s `unseen`) in a run from J Kick, whose arrival shows them, and seen, targetable and listed for a
+  later start. Every helper cast goes through the piece's `CastFromHelper`, the acting boss's own onto the zone's 17
+  invisible 9020 helpers, which every TEA run spawns at its start: Photon's hits and the Hawk Blasters are Cruise
+  Chaser's, the ray, the stacks and the Punishings Brute Justice's, each under its boss's name. A later start finds the
+  arena's slot 7 as J Kick leaves it (`P2MapEffect.JKick`, 0x00020004; what it shows is UNVERIFIED), set in the
+  scenario's `Run` over the zone's own, and at 0.5 Brute Justice takes the main tank's seat and Cruise Chaser the off
+  tank's (`TakeTargets`). A Provoke on either boss gives it to whoever pressed it 0.38 s after the press
+  (`P2Duration.ProvokeTakesHold`, UNVERIFIED: between 0.08 and 0.87 s), through `TeaBoss.Hear` with the piece's
+  `Played`; nothing else changes a target, and no bot presses one. Each attack method takes a time on the run's clock,
+  and what follows a cast is scheduled from that cast's own event, on the run's clock where a later line or a strat's
+  look reads what it leaves (Optical Sight's spots for the blasters, the tornado's spot and rise), so that a long frame
+  can't bring that line first.
 - One scenario instance plays every run of a session, and `Run` replaces the press listener and the piece, and the strat
   instance it keeps forgets the last run's part as it starts (`TeaP2BjccSecondRunTests`: the strat plays a second run of
   the Chakrams part as a first, a second run of Missile Command starts with no mine, sludge, ice, gaol or sludge status
@@ -1804,7 +1805,7 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   the stage, whose header has its timeline, and its strat's spots and margins on every roll. Each time below is the
   fight's but where it is marked:
   - 0.0 a later start here puts what the first water left in place (below); 2.0 Missile Command, Brute Justice's 3 s
-    bar, cast at nobody, which holds him to 7.1 and starts nothing itself: each attack of the part comes at its own
+    bar, cast at nobody, which holds him to 8.1 and starts nothing itself: each attack of the part comes at its own
     time; 2.39 the first check of tornado 1, the Chakrams part's (its wave + 4.69), then every 0.76 s until the ice
     freezes it;
   - 6.16 Earth Missile: the two living players farthest from Brute Justice's centre are read 0.045 s before, as the
@@ -1877,7 +1878,7 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   run pinned to Missile Command alone shows only that its colour has no holder. A dead carrier of a compressed debuff
   still sets off its Punishing; neither goes off in this part (the next go-off is the Verdict part's, at its 4.53, 27.43
   s into this one). Brute Justice and Cruise Chaser walk after their tanks by `TeaBoss`'s rule, Brute Justice held from
-  2.0 to 7.1; Cruise Chaser casts nothing here.
+  2.0 to 8.1; Cruise Chaser casts nothing here.
 - Each death's reason states its rule: `TeaP2Actions.CaughtInAnEarthMissile`, `CaughtInHiddenMinefield` and
   `CaughtInTheIceMissile`; `TeaP2Sludge.StoodInSludge`; `TeaP2Mines`' `NonTankOnAMine`, `MineWithoutMitigation`,
   `InAMinesBlast` and `AMineWasLeft`; `TeaP2Ice.StoodInTheIce`; `TheTornadoWasNotFrozen`, the piece's; and

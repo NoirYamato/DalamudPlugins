@@ -49,7 +49,7 @@ namespace AnoMech.Tests;
 //           dealer at the north wall and the main tank on (0, -15.9). A run from the Chakrams part goes on as it left.
 //     0.6   the off tank and R1 on their baits at the south wall, (-4.5, 16.9) and (3.2, 17.3); H1, M2 and M1 west of the
 //           middle and H2 and R2 north-east of it, by the two stacks' centres, (-3.3, -4.0) and (6.9, -3.8).
-//     2.0   Missile Command (Brute Justice held to 7.1); 2.39 the tornado's first check, then every 0.76 s.
+//     2.0   Missile Command (Brute Justice held to 8.1); 2.39 the tornado's first check, then every 0.76 s.
 //     6.16  the two Earth Missiles under the two farthest from Brute Justice, the baiters; 6.25 each 6.5 y north of its
 //           own. 8.08 the markers; 8.17 the two minefields under the baiters again; 8.25 each stack round its marked
 //           player, the off tank 6.5 y west of its mine and an ice tank on its drop, 8.8 y from the tornado, north-north-

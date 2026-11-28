@@ -308,7 +308,7 @@ public class TeaP2ActionsTests
     [TestCase(P2BNpcBaseId.BruteJustice, P2ActionId.JudgmentNisi, 2.1f)]
     [TestCase(P2BNpcBaseId.BruteJustice, P2ActionId.LinkUp, 2.1f)]
     [TestCase(P2BNpcBaseId.BruteJustice, P2ActionId.JKick, 3.1f)]
-    [TestCase(P2BNpcBaseId.BruteJustice, P2ActionId.MissileCommand, 2.1f)]
+    [TestCase(P2BNpcBaseId.BruteJustice, P2ActionId.MissileCommand, 3.1f)]
     [TestCase(P2BNpcBaseId.BruteJustice, P2ActionId.Verdict, 2.1f)]
     [TestCase(P2BNpcBaseId.BruteJustice, P2ActionId.Flarethrower, 2.1f)]
     [TestCase(P2BNpcBaseId.BruteJustice, P2ActionId.Gavel, 2.1f)]

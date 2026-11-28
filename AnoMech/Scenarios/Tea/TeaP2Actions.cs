@@ -145,8 +145,8 @@ public static class TeaP2Actions
 
     // -- Missile Command --
 
-    // The bar only, cast at nobody so that its end turns him nowhere. UNVERIFIED for this bar: his other bars' hold.
-    public static readonly EnemyAction MissileCommand = new(P2ActionId.MissileCommand) { Cast = new() { AnimationLock = P2Duration.BruteJusticeHolds } };
+    // The bar only, cast at nobody so that its end turns him nowhere.
+    public static readonly EnemyAction MissileCommand = new(P2ActionId.MissileCommand) { Cast = new() { AnimationLock = P2Duration.BruteJusticeHoldsAfterMissileCommand } };
 
     // Each from a helper on the spot it was cast at, decided as its bar ends: it kills whoever stands in it then, short
     // of a tank's invulnerability.

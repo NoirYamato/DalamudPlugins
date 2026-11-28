@@ -184,10 +184,12 @@ public static class TeaP2Constants
         // time of the part's timeline: set 5.3 s after Gavel goes out, at K 131.2.
         public const float SuperJumpPartStartsAt = 136.5f;
         // After each release a boss keeps its spot and facing this long: each action's Cast.AnimationLock. Brute
-        // Justice's is his other bars', UNVERIFIED for Double Rocket Punch. Optical Sight's holds Cruise Chaser on into
-        // Photon's bar, and J Kick's holds Brute Justice until both take their targets.
+        // Justice's is his other bars', UNVERIFIED for Double Rocket Punch; Missile Command holds him as long as Cruise
+        // Chaser's bars hold Cruise Chaser. Optical Sight's holds Cruise Chaser on into Photon's bar, and J Kick's holds
+        // Brute Justice until both take their targets.
         public const float CruiseChaserHolds = 3.1f;
         public const float BruteJusticeHolds = 2.1f;
+        public const float BruteJusticeHoldsAfterMissileCommand = 3.1f;
         public const float CruiseChaserHoldsThroughOpticalSight = 4.2f;
         public const float JKickHolds = 3.1f;
         public const float CruiseChaserShowsBeforeJKick = 0.05f;
