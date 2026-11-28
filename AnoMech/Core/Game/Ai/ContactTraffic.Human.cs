@@ -12,7 +12,8 @@ namespace AnoMech.Core.Game.Ai;
 // again from where it is, keeping its heading a while before it turns for its spot, which covers a curving walk. A human
 // that leaves a spot it reached is heading for the next spot the strat gives it, whether or not its cue has come. A bot
 // in the human's way steps aside to the nearest clear spot round its own spot, so repeated step-asides never walk it
-// further off, and back once it can.
+// further off, and back once it can; one the planner has not sent anywhere yet takes the spot it stood on for its
+// order, due at once.
 public sealed partial class ContactTraffic
 {
     private const float HumanLatestStart = 1f;
@@ -155,7 +156,7 @@ public sealed partial class ContactTraffic
         {
             var leaving = Enumerable.Range(0, HumanStarts).Select(i => Path.Walk(from, now, now + HumanLatestStart * i / (HumanStarts - 1), [to], RunSpeed));
             return TheHumanStandsStill
-                ? [Path.Walk(from, now, now, [to], SprintSpeed), .. leaving, Path.Standing(from, now)]
+                ? [Path.Walk(from, now, now, [to], SprintSpeed), .. leaving, Path.Staying(from, now)]
                 : [Path.Walk(from, now, now, [to], SprintSpeed), .. leaving];
         }
         var heading = Vector2.Normalize(humanVelocity);
@@ -220,6 +221,12 @@ public sealed partial class ContactTraffic
             return;
         }
         DiagnosticLog.Info($"[{rules.Name}] {(PartyRole)role} steps aside from the human to ({aside.Destination.X:F1},{aside.Destination.Y:F1}).");
+        if (ordered[role] is null)
+        {
+            ordered[role] = new Order(round, Jitter: 0f);
+            homes[role] = round;
+            deadlines[role] = now;
+        }
         steppedAsideRound[role] = round;
         Go(role, aside, TrafficMoveKind.StepAside, 0f);
         var version = versions[role];

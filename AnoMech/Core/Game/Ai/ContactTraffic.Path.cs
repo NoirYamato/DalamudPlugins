@@ -26,17 +26,18 @@ public sealed partial class ContactTraffic
     }
 
     // A fan holds one player's guesses, each a little later or a little further round than the last, so between two of
-    // them the player is somewhere on the segment.
+    // them the player is somewhere on the segment. A guess that stands apart, a human staying where it is, is only
+    // itself: no later start joins it to the walks.
     private static float DistanceTo(Vector2 spot, Path[] fan, float t)
     {
         if (fan.Length == 1) return Vector2.Distance(spot, fan[0].At(t));
         var closest = float.MaxValue;
-        var previous = fan[0].At(t);
-        for (var i = 1; i < fan.Length; i++)
+        Vector2? previous = null;
+        foreach (var guess in fan)
         {
-            var next = fan[i].At(t);
-            closest = Math.Min(closest, SegmentDistance(spot, previous, next));
-            previous = next;
+            var at = guess.At(t);
+            closest = Math.Min(closest, previous is { } from && !guess.StandsApart ? SegmentDistance(spot, from, at) : Vector2.Distance(spot, at));
+            previous = guess.StandsApart ? null : at;
         }
         return closest;
     }
@@ -84,8 +85,12 @@ public sealed partial class ContactTraffic
         public (float Depart, Vector2 To, float Speed)[] Legs { get; }
         public float Arrival => times[^1];
         public Vector2 Destination => points[^1];
+        public bool StandsApart { get; private init; }
 
         public static Path Standing(Vector2 at, float since) => new([since], [at], []);
+
+        // A human's guess of staying where it is, beside its walks.
+        public static Path Staying(Vector2 at, float since) => new([since], [at], []) { StandsApart = true };
 
         public static Path Walk(Vector2 from, float since, float depart, IReadOnlyList<Vector2> via, float speed)
         {

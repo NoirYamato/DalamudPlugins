@@ -27,7 +27,8 @@ public sealed record TrafficHazard(float From, float Until, Func<Vector2, float>
     public static TrafficHazard Circle(Vector2 centre, float radius, float from, float until, PartyRole? spares = null)
         => new(from, until, point => radius - Vector2.Distance(point, centre), spares);
 
-    // Within `halfWidth` of the line from `start` through `through`, ahead of `start`.
+    // Within `halfWidth` of the line from `start` through `through`, ahead of `start`; behind it, within `halfWidth` of
+    // `start` itself.
     public static TrafficHazard Strip(Vector2 start, Vector2 through, float halfWidth, float from, float until, PartyRole? spares = null)
     {
         var along = through - start;
@@ -403,12 +404,15 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
         return deepest;
     }
 
+    // The gap the two are meant to end with is the nearest any guess of `other` ends to the route's end: a human that
+    // stays ends where it stands, one that goes where it is sent. A human is owed at least keeping out of its touch by
+    // half a yalm, so no route ends in it, and once it has stood still a second, the touch and a yalm.
     private float ClearanceOwed(Path route, int other, bool strict)
     {
         var human = IsHuman(other);
         var wanted = human ? rules.HumanClearance : rules.Clearance;
-        var designed = strict ? wanted : Vector2.Distance(route.Destination, plans[other]![^1].Destination) - 0.05f;
-        if (human && TheHumanStandsStill) designed = MathF.Max(designed, StillHumanIsOwed);
+        var designed = strict ? wanted : plans[other]!.Min(guess => Vector2.Distance(route.Destination, guess.Destination)) - 0.05f;
+        if (human) designed = MathF.Max(designed, TheHumanStandsStill ? StillHumanIsOwed : rules.Contact + KeepsOutOfTheTouchBy);
         var already = DistanceTo(route.At(now), plans[other]!, now) - 0.05f;
         return MathF.Min(wanted, MathF.Min(designed, already));
     }

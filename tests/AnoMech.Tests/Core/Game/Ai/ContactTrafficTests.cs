@@ -294,6 +294,61 @@ public class ContactTrafficTests
         });
     }
 
+    // A circle of 3 y on the middle stands the whole run and spares the off tank: its straight walk east goes through
+    // it, and H1's, alongside, goes round it.
+    [Test]
+    public void ASeatAHazardSparesWalksStraightThroughItWhileAnotherGoesRound()
+    {
+        var play = new Case();
+        play.Hazards.Add(TrafficHazard.Circle(Vector2.Zero, 3f, 0f, float.PositiveInfinity, spares: OffTank));
+        var (offTank, healer) = (float.MaxValue, float.MaxValue);
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [OffTank] = new(-10f, 0f), [RegenHealer] = new(-10f, 1f) },
+            (world, traffic) => world.Events.Add(1f, () => traffic.Send(Orders((OffTank, To(10f, 0f)), (RegenHealer, To(10f, 1f))), deadline: 8f)),
+            (world, now) =>
+            {
+                if (now < 1f) return;
+                offTank = MathF.Min(offTank, At(world, OffTank).Length());
+                healer = MathF.Min(healer, At(world, RegenHealer).Length());
+            });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        var spared = play.Moves(OffTank).Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That((spared.Departs - spared.At, spared.Via.Count, spared.Shortfall), Is.EqualTo((0f, 1, 0f)), "the off tank leaves at once, straight");
+            Assert.That(offTank, Is.LessThan(0.1f), "through the middle");
+            Assert.That(healer, Is.GreaterThanOrEqualTo(3f - Sampling), () => $"H1 round the circle: {string.Join("; ", play.Moves(RegenHealer).Select(move => $"{move.Kind} at {move.At:F2}, leaving {move.Departs:F2} by {string.Join(" ", move.Via)}, {move.Shortfall:F2} short"))}");
+            Assert.That(PlannerWarnings(run), Is.Empty);
+        });
+    }
+
+    // From (0, 0) toward (0, 10), 3 y either side: ahead of its start at its edge and past (0, 10), and behind its start,
+    // where it reaches only 3 y from the start itself.
+    [TestCase(2.9f, 5f, true)]
+    [TestCase(3.1f, 5f, false)]
+    [TestCase(-2.9f, 15f, true)]
+    [TestCase(-3.1f, 15f, false)]
+    [TestCase(0f, -2.9f, true)]
+    [TestCase(2.2f, -2.2f, false)]
+    public void AStripsDepthIsPositiveOnlyInsideIt(float x, float z, bool inside)
+        => Assert.That(TrafficHazard.Strip(Vector2.Zero, new Vector2(0f, 10f), 3f, 0f, 1f).Depth(new Vector2(x, z)) > 0f, Is.EqualTo(inside));
+
+    // From (0, 0) facing south, 45 degrees either side and 10 y deep: at its reach, at its edges, beside its apex and
+    // behind it.
+    [TestCase(0f, 9.9f, true)]
+    [TestCase(0f, 10.1f, false)]
+    [TestCase(44f, 8f, true)]
+    [TestCase(46f, 8f, false)]
+    [TestCase(-44f, 8f, true)]
+    [TestCase(90f, 2f, false)]
+    [TestCase(180f, 2f, false)]
+    public void AConesDepthIsPositiveOnlyInsideIt(float offItsFacing, float fromItsApex, bool inside)
+    {
+        var radians = offItsFacing * MathF.PI / 180f;
+        var cone = TrafficHazard.Cone(Vector2.Zero, Vector2.UnitY, MathF.PI / 4f, 10f, 0f, 1f);
+        Assert.That(cone.Depth(fromItsApex * new Vector2(MathF.Sin(radians), MathF.Cos(radians))) > 0f, Is.EqualTo(inside));
+    }
+
     // H2 stands on the centre of a hazard of 8 y that stands from 0 on, and is sent 9 y out of it.
     [Test]
     public void ABotStandingInALiveHazardOnlyOwesGoingNoDeeperAndLeavesAtOnce()
@@ -521,6 +576,67 @@ public class ContactTrafficTests
             Assert.That(Vector2.Distance(ends, clockSpot), Is.LessThan(0.1f));
         });
     }
+
+    // The human main tank has stood a second and more at its spot at the edge for north-south chakrams, 17.5 y out on
+    // bearing 50, as it and M1, at its own on 62, are sent back to the clock at 2.0: the main tank to (0, -3.9) and M1 to
+    // (2.76, -2.76), 2.98 y apart. The human stays where it is. M1 owes it only the gap the clock spots leave, and a human
+    // that stays is guessed staying where it stands, not anywhere along its way home, which passes 2.33 y from M1's clock
+    // spot: M1 finds a clear walk.
+    [Test]
+    public void ABotSentBesideTheSpotAStillHumanIsSentToOwesItOnlyTheirGapAndNotItsWholeWayThere()
+    {
+        var play = new Case { Human = true, Colours = { [MainTank] = 1, [MeleeDpsA] = 2 } };
+        var clockSpot = new Vector2(2.76f, -2.76f);
+        Vector2 ends = default;
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [MainTank] = OutOnBearing(50f), [MeleeDpsA] = OutOnBearing(62f) }, (world, traffic) =>
+        {
+            Watch(world, traffic, 0.6f, 8f);
+            world.Events.Add(2f, () => traffic.Send(Orders((MainTank, To(0f, -3.9f)), (MeleeDpsA, To(clockSpot.X, clockSpot.Y))), deadline: 7f));
+        }, (world, now) => ends = At(world, MeleeDpsA));
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(play.Moves(MeleeDpsA).Single().Shortfall, Is.Zero);
+            Assert.That(PlannerWarnings(run), Is.Empty);
+            Assert.That(Vector2.Distance(ends, clockSpot), Is.LessThan(0.1f));
+        });
+    }
+
+    // The off tank, which the planner has never sent anywhere, stands on (0, 0), and the human main tank 1.2 y from it as
+    // the watch first looks, at 1.0: inside its touch and half a yalm, so the bot steps aside. The human walks off north
+    // at the given time, and the bot steps back onto the spot it stood on once it has gone: with a decision at 12.0
+    // holding it, after the human has stood there 3 s; with none, while it is not yet overdue there, 1.5 s on.
+    [TestCase(true, 4f)]
+    [TestCase(false, 1.4f)]
+    public void ABotTheHumanMetBeforeItsFirstOrderStepsBackOntoTheSpotItStoodOn(bool holdsItsSpot, float leaves)
+    {
+        var play = new Case { Human = true, Colours = { [MainTank] = 1, [OffTank] = 2 } };
+        Vector2 offTank = default;
+        var humanWalks = Walks(MainTank, new Vector2(0f, -10f), from: leaves);
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [MainTank] = new(0f, -1.2f), [OffTank] = Vector2.Zero }, (world, traffic) =>
+        {
+            if (holdsItsSpot) traffic.Hold(12f, [OffTank]);
+            Watch(world, traffic, 1f, 8f);
+        }, (world, now) =>
+        {
+            humanWalks(world, now);
+            offTank = At(world, OffTank);
+        });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        var moves = play.Moves(OffTank);
+        Assert.Multiple(() =>
+        {
+            Assert.That(moves.Select(move => move.Kind), Is.EqualTo(new[] { TrafficMoveKind.StepAside, TrafficMoveKind.StepBack }),
+                string.Join(", ", moves.Select(move => $"{move.Kind} at {move.At:F2}")));
+            Assert.That(moves[^1].At, Is.GreaterThan(leaves), "once the human has gone");
+            Assert.That(offTank.Length(), Is.LessThan(0.1f), "back on the spot it stood on");
+        });
+    }
+
+    private static Vector2 OutOnBearing(float degrees, float radius = 17.5f)
+        => new(radius * MathF.Sin(degrees * MathF.PI / 180f), -radius * MathF.Cos(degrees * MathF.PI / 180f));
 
     // The off tank is sent the given distance from where the human main tank has stood for a second and more: it is owed
     // the touch and a yalm, not the 3 y of a human that may set off, so 2.5 y is clear and 1.5 y is not.
