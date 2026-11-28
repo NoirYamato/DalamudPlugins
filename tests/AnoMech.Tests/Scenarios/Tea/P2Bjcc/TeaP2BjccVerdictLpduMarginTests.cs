@@ -133,10 +133,14 @@ public class TeaP2BjccVerdictLpduMarginTests
     {
         internal IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)> Verdict => Judgments[Judgment];
 
-        internal Stage Stage => new()
+        internal Stage Stage => StageTo(TeaP2BjccPart.Verdict);
+
+        // The roll's pins for a run from Verdict on through `last`.
+        internal Stage StageTo(TeaP2BjccPart last, bool godMode = false) => new()
         {
             First = TeaP2BjccPart.Verdict,
-            Last = TeaP2BjccPart.Verdict,
+            Last = last,
+            GodMode = godMode,
             Axis = Axis,
             Nisi = NisiOnSupports
                 ? [(MainTank, TeaP2NisiColour.Alpha), (OffTank, TeaP2NisiColour.Beta), (RegenHealer, TeaP2NisiColour.Delta), (ShieldHealer, TeaP2NisiColour.Gamma)]

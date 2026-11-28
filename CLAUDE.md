@@ -1651,7 +1651,21 @@ party-only, no solo or multiplayer.
   its next check, the targets), both bosses within 0.6 y and 10 degrees of their rest by the axis, and every seat within
   0.6 y of its spot, 0.9 y for one whose spot hangs off a boss; and it pins five seeds' runs from J Kick as the Chakrams
   part was built (the fork's rolls, the run's and the jitter stream's next draws and five seats' spots at 55.4), rows a
-  change meant to alter the part has to retake. A headless run's pin (the internal
+  change meant to alter the part has to retake. `TeaP2BjccVerdictHandoverTests` holds the Verdict part's two handovers
+  on twelve rolls (both groups, both ice tanks, each second water's carrier, the axis by turns), each read 0.05 s from
+  its boundary: a run from Missile Command against a start at Verdict (both bosses within 0.6 y and 10 degrees, the gaol
+  and the grown ice within 0.5 y and its fading within 0.1 s, the Nisi's holders exact and their seconds within 0.6 s,
+  both carriers and Resistance Downs exact and their seconds within 0.1 s, every seat within 0.6 y), and a run from
+  Verdict at the Gavel line-up (nothing carried, no gaol or tornado, the planner idle since its stand-down, both bosses
+  at rest, free and on their tanks, every seat within 0.6 y of its place), played on through Super Jump with nobody
+  dead; then the board's roll against a start at Super Jump on eight seeds (every seat within 0.6 y, Cruise Chaser
+  within 1.0 y, Brute Justice within 0.6 y on half the runs and 2.7 y on all, as the main tank's walk beside the line-up
+  leaves him); a human, the bots' until 57.5, that leaves the line-up then for its spot for the punch, every bot on its
+  own by the part's 5.0, and under godmode one that never joins its carrier (Gavel's wipe only reported, nothing
+  cleared) and leaves the same way, the planner moving nobody after its stand-down; the whole fight from J Kick on ten
+  seeds; and five seeds' runs from Verdict (the part's rolls, both streams' next draws and five seats at the line-up) and
+  from Super Jump (both streams, where he landed and five seats just before the fall), pinned as the parts were built. A
+  headless run's pin (the internal
   `Parts`) is taken as it is, built or not, and `Plays` is a plain range test, so a part's rules can be tested before
   its strat offers it. `FightClock` answers the parts with a timeline (Chakrams: K -2.0, 2 s before J Kick; Missile
   Command: K 53.5, 2 s before its bar; Verdict: K 76.4, 2.3 s before its bar; Super Jump: K 136.5, 2 s before Photon 2's
@@ -2059,7 +2073,7 @@ party-only, no solo or multiplayer.
   supports; MT and R2 blue, H1 and R1 purple, H2 and M2 orange, the off tank and M1 green): each damage dealer on its
   colour's place, its support half a yalm north (H1, the off tank) or south (the main tank, H2) of it, Cruise Chaser
   7.5 y west of the off tank, and Brute Justice where the main tank's walk beside the line-up leaves him on most runs
-  (the traffic it waits for on its way can leave him up to about 2.6 y off that). No source fixes the rest, so it is
+  (the traffic it waits for on its way can leave him up to about 2.6 y off that). No source fixes what follows, all
   UNVERIFIED picks: the off tank's looks, their 0.5 y and its 0.65 y toward the middle, where the board has it outward
   of the main tank, and its way back with its 26.5 y; R1's counter-clockwise step and its step toward the middle; the
   0.15 y jitter, against the default 0.3, of the tanks' stack, R1's bait and step and the off tank's follow and way
@@ -2209,9 +2223,11 @@ party-only, no solo or multiplayer.
     (0.2 s of that seat's walk behind its sim spot), and it waits instead; one standing in its way it goes round, 2.5 y
     off, or as far off as its spot lies from that seat when nearer, unless a leg walks straight through on purpose, and
     it aims at no point of its way within the touch and half a yalm of one. It is one record that each part extends
-    (`TeaP2BjccHumanPlay`: the seat, its pace, its reaction and its stance), and it reads its cues off the actors that
-    appear and the casts and hits the client is sent. A leg may go by way of points (`Via`) or onto a seat, aimed again
-    at it every 0.25 s (`Onto`); a step into a circle its part or its play keeps it out of (`KeepsOutOf`) is not taken;
+    (`TeaP2BjccHumanPlay`: the seat, its pace, its reaction and its stance; `AHumanFrom` leaves the seat the bots' until
+    then, and `LeavesTheGavelLineUpAt` sets its first Super Jump walk off then, ahead of the bots, in a run from an
+    earlier part), and it reads its cues off the actors that appear and the casts and hits the client is sent. A leg may
+    go by way of points (`Via`) or onto a seat, aimed again at it every 0.25 s (`Onto`); a step into a circle its part
+    or its play keeps it out of (`KeepsOutOf`) is not taken;
     a knockback has it until the slide lets go. Nobody may die playing the strat in any seat, nor where a tank or R1
     plays it another way the rules allow: a main tank 4 y along the wall, against the rim at r 19.6 on 285 or 270, at
     the north or south

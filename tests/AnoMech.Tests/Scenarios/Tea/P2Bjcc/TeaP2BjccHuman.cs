@@ -29,6 +29,10 @@ internal sealed partial record TeaP2BjccHumanPlay(PartyRole Seat, TeaP2HumanPace
     // The player's job as its client has it; null leaves its seat's own.
     public JobId? Job { get; init; }
 
+    // A human only from then on, standing where the bots' moves left it (the debug driver walks it until then); null: a
+    // human from the first frame.
+    public float? AHumanFrom { get; init; }
+
     // Seats it never steps near while they walk, beside those a part's rules keep it from.
     public IReadOnlyCollection<PartyRole> KeepsClearOf { get; init; } = [];
 
@@ -123,9 +127,10 @@ internal sealed partial class TeaP2BjccHuman
         if (parts.Plays(SuperJump)) legs.AddRange(ThroughSuperJump());
     }
 
-    // One run of the parts `stage` pins, the human in its seat from the first frame, as the plugin has it: nothing but
-    // that tells the strat to press nothing for it. A tank's own cooldowns count: the sim resolves a tank's actions
-    // unless `resolved` says not. `pin` changes the stage's pins: a pin it sets to null is left to the roll.
+    // One run of the parts `stage` pins, under its godmode, the human in its seat from the first frame (or from its
+    // play's AHumanFrom), as the plugin has it: nothing but that tells the strat to press nothing for it. A tank's own
+    // cooldowns count: the sim resolves a tank's actions unless `resolved` says not. `pin` changes the stage's pins: a
+    // pin it sets to null is left to the roll.
     public static (ScenarioRun Run, TeaP2BjccHuman Human) Play(TeaP2BjccHumanPlay play, int seed, bool mayLose = false,
         Action<ScenarioProbe>? probe = null, float? stopAt = null, bool? resolved = null, Action<Configuration>? configure = null, Stage? stage = null,
         Action<TeaP2BjccStateOverrides>? pin = null)
@@ -136,6 +141,7 @@ internal sealed partial class TeaP2BjccHuman
         {
             PlayerRole = play.Seat,
             StopAt = stopAt,
+            GodMode = stage.GodMode,
             UserActionsEnabled = resolved ?? play.Seat.IsTank(),
             WriteArtifactsOnFailure = !mayLose,
             Configure = config =>
@@ -149,7 +155,7 @@ internal sealed partial class TeaP2BjccHuman
                 stage.Pin(overrides);
                 pin?.Invoke(overrides);
             },
-            Takeovers = [new Takeover(0f, null)],
+            Takeovers = [new Takeover(play.AHumanFrom ?? 0f, null)],
             Probe = p =>
             {
                 human.Tick(p);
@@ -166,6 +172,12 @@ internal sealed partial class TeaP2BjccHuman
         SeeWhoWalks(p, delta);
         if (p.Member(seat) is not { } me || !me.IsAlive()) return;
         var at = Flat(me.Position);
+        if (play.AHumanFrom is { } from && p.Time < from)
+        {
+            See(p, at);
+            put = stoodBefore = at;
+            return;
+        }
         put ??= at;
         See(p, at);
         if (StillSliding(p, at)) return;

@@ -1,6 +1,7 @@
 using System.Numerics;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
+using AnoMech.Scenarios.Tea.P2Bjcc;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Tea.TeaP2Constants;
 using static AnoMech.Tests.TeaP2BjccScenarioTests;
@@ -52,21 +53,28 @@ internal sealed partial record TeaP2BjccHumanPlay
 
     // One of the five walks to the middle once it sees the ray's second hit.
     public bool WalksIntoTheRayAfterItsSecondHit { get; init; }
+
+    // In a run from an earlier part, when it leaves the Gavel line-up for its first spot of the part, ahead of the bots;
+    // null: as the part sends the bots off it, half a second in.
+    public float? LeavesTheGavelLineUpAt { get; init; }
 }
 
 // The Super Jump part from a start there, on the Gavel line-up. It sees Double Rocket Punch's bar and its hit, Super
-// Jump's bar, Brute Justice land, the ray's hits, and where everyone and both bosses stand. Half a second after the
-// start the tanks walk to the west wall, the five to their spots south of the bosses, R1 to the east wall; half a second
-// after Super Jump's bar shows the five walk west; a tenth after he lands on it R1 steps along the rim, 6.6 y from him,
-// 75 degrees clockwise of the line from him to his target, or the other way when that spot lies past r 19, or toward the
-// middle when that one does too. A tank on a tank's job presses Rampart half a second after the punch's bar shows.
+// Jump's bar, Brute Justice land, the ray's hits, and where everyone and both bosses stand. Half a second into the
+// part, or when its play has it leave the line-up, the tanks walk to the west wall, the five to their spots south of the
+// bosses, R1 to the east wall; half a second after Super Jump's bar shows the five walk west; a tenth after he lands on
+// it R1 steps along the rim, 6.6 y from him, 75 degrees clockwise of the line from him to his target, or the other way
+// when that spot lies past r 19, or toward the middle when that one does too. A tank on a tank's job presses Rampart
+// half a second after the punch's bar shows.
 //
 // A yalm toward a rule's edge: the main tank toward Brute Justice and the off tank away from the main tank, for the
 // punch; the five toward the main tank's spot for the punch, and toward the east wall once west; R1 toward Brute
 // Justice on its bait, and toward the ray's line once beside him.
 internal sealed partial class TeaP2BjccHuman
 {
+    private const string ItsFirstMove = "its first move";
     private const string PunchBar = "punch bar", PunchLands = "punch lands", JumpBar = "jump bar", Landing = "landing", RayHit = "ray hit";
+    private const float TheBotsLeaveTheLineUpAfter = 0.5f;
     private const float PressesAfterTheBarShows = 0.5f;
     private const float StepsAlongTheRimBy = 6.6f, StepsShortBy = 5f, StepsOffTheRaysLineBy = 75f, StepsNoFurtherOutThan = 19f;
     private const float LandedOnItWithin = 1f;
@@ -87,8 +95,9 @@ internal sealed partial class TeaP2BjccHuman
 
     private IEnumerable<Leg> ThroughSuperJump()
     {
+        seen[ItsFirstMove] = play.LeavesTheGavelLineUpAt ?? parts.Start(TeaP2BjccPart.SuperJump) + TheBotsLeaveTheLineUpAfter;
         if (!seat.IsTank()) return ItsBait is { } bait ? ToItsBaitAndAside(bait) : WithTheFive();
-        var (cue, beat) = play.LeavesTheLineUpAsThePunchsBarShows ? (PunchBar, 0f) : (Start, 0.5f);
+        var (cue, beat) = play.LeavesTheLineUpAsThePunchsBarShows ? (PunchBar, 0f) : (ItsFirstMove, 0f);
         Leg toTheWall = seat == MainTank ? new(cue, beat, _ => play.HoldsBruteJusticeAt ?? Stage.ForThePunch[MainTank], TowardBruteJustice)
             : new(cue, beat, _ => OffTanksSpot, AwayFromTheMainTank);
         return play.LeavesTheWallAfterThePunchFor is { } leavesFor ? [toTheWall, new(PunchLands, 0f, _ => leavesFor)] : [toTheWall];
@@ -110,7 +119,7 @@ internal sealed partial class TeaP2BjccHuman
     {
         var leaves = play.Crosses switch
         {
-            TeaP2HumanCrosses.WithTheFirstMove => (Cue: Start, Beat: 0.5f),
+            TeaP2HumanCrosses.WithTheFirstMove => (Cue: ItsFirstMove, Beat: 0f),
             TeaP2HumanCrosses.AfterThePunch => (PunchLands, 0f),
             TeaP2HumanCrosses.AsSuperJumpsBarShows => (JumpBar, 0f),
             _ => ((string Cue, float Beat)?)null,
@@ -121,7 +130,7 @@ internal sealed partial class TeaP2BjccHuman
 
     private IEnumerable<Leg> WithTheFive()
     {
-        yield return new(Start, 0.5f, _ => play.StandsForThePunchAt ?? Stage.ForThePunch[seat], TowardTheMainTanksSpot);
+        yield return new(ItsFirstMove, 0f, _ => play.StandsForThePunchAt ?? Stage.ForThePunch[seat], TowardTheMainTanksSpot);
         var leaves = play.WalksWest switch
         {
             TeaP2HumanWalksWest.AsSuperJumpsBarShows => (Cue: JumpBar, Beat: 0.5f),
