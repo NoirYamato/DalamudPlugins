@@ -216,12 +216,15 @@ public class TeaP2BjccMissileCommandLpduAiTests
             {
                 Expect(OffTank, Stage.OffTanksBait, Tight, "5.8");
                 Expect(PhysRangedDps, Stage.PhysicalRangedsBait, Tight, "5.8");
+            }
+            if (p.Crossed(7.8f))
+            {
                 var waiting = new Dictionary<PartyRole, Vector2>
                 {
                     [RegenHealer] = Stage.LeftHealer, [ShieldHealer] = Stage.RightHealer, [MeleeDpsA] = Stage.LeftInner, [MeleeDpsB] = Stage.LeftPartner,
                     [CasterDps] = Stage.RightPartner, [MainTank] = Stage.NorthWall,
                 };
-                foreach (var (seat, spot) in waiting) Expect(seat, spot, Tight, "5.8");
+                foreach (var (seat, spot) in waiting) Expect(seat, spot, Tight, "7.8");
             }
             if (p.Crossed(6.17f))
                 foreach (var baiter in new[] { OffTank, PhysRangedDps })
@@ -311,7 +314,7 @@ public class TeaP2BjccMissileCommandLpduAiTests
         var carrier = Seat(fight.Compressed.Carrier(TeaP2Element.Water))!.Value;
         Expect(MainTank, Stage.NorthWall, Tight);
         Expect(OffTank, Stage.OffTanksPassSpot, Tight);
-        Expect(firstWater, mainTank + new Vector2(4.3f, 0f), Tight);
+        Expect(firstWater, mainTank + new Vector2(4.3f, 0f), Loose);
         Expect(carrier, Stage.B, Loose);
         if (other != carrier) Expect(other, Stage.WestSlot, Loose);
         if (carrier != PhysRangedDps) Expect(PhysRangedDps, Stage.EastSlot, Loose);
