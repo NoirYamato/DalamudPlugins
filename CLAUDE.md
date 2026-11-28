@@ -2091,37 +2091,39 @@ party-only, no solo or multiplayer.
   - With bots alone the planner defers no departure by more than 0.4 s (two of its 0.2 s waits), no look of the
     lightning's moves anyone and nobody steps aside.
 - The Missile Command part's moves (`TeaP2BjccLpduAi.MissileCommand.cs`, on t), LPDU's split strat board's steps 8 to
-  12 but where they depart from it (below), every move through the planner under the part's own rules ("P2 Missile
-  Command"), a run from J Kick keeping the Chakrams part's planner (`GoesOnUnder`), and the watch looking at the human
-  every 0.1 s to 22.9:
+  12 but where a measured rule moves a spot (below), every move through the planner under the part's own rules ("P2
+  Missile Command"), a run from J Kick keeping the Chakrams part's planner (`GoesOnUnder`), and the watch looking at the
+  human every 0.1 s to 22.9:
   - 0.1 the off tank and R1 to their baits at the south wall, (-4.5, 16.9) and (3.2, 17.3), the two farthest from Brute
     Justice as the missiles and the minefield are read, by 5.8 (a lightning R1's bot from the north wall, the farthest
-    of its batch and planned first, through the middle); the other five to their stack spots for no markers, by 7.8:
-    H1 on the left stack's healer spot, H2 on the right's, M1 on the left's inner spot, M2 and R2 on the partners'.
-    The stacks' centres are (-3.3, -4.0) and (6.9, -3.8), their spots 3.2 y round: the healer's on 218 and 42, the
-    flexer's on 86 and 237, the partner's on 150 and 110. The main tank stays on (0, -15.9). Jitter 0.15.
+    of its batch and planned first, through the middle); the other five to their waits by the stacks, by 7.8: H1 on
+    (-5.00, -0.92), H2 on (9.80, -5.85), R2 on (7.12, -1.76), M1 on (3.52, -5.29) and M2 on (-4.09, -5.22), the melee
+    in a batch ahead of the healers' and R2's, so that M1 is not planned round H2's walk from the first water, which
+    passes its wait, and sent by way of the south wall. The main tank stays on (0, -15.9). Jitter 0.15.
   - 6.2 each baiter a missile was cast under, read off the missiles' spots, to 6.5 y north of it, exact.
   - 8.2 each stack round its marked player, by 11.6 (`TeaP2BjccPlan.TrioOf`: H1, M2 and M1 left, H2, R2 and R1 right,
     M1 and R1 trading when both markers fall on one stack's damage dealers; the marked on the centre, the healer on its
     spot, the flexer on the inner spot when unmarked, and the healer's partner on the partner's spot when the flexer is
     marked, else on the centre as the marked one), jitter 0.15; the ice tank to its drop 8.8 y from the tornado's live
     centre, the main tank on its 22 and the off tank on its 173, exact; the off tank without the ice 6.5 y west of its
-    own mine, 1.5 y out of its minefield circle as it is decided and of its mine's 5 y as it lies.
+    own mine, 1.5 y out of its minefield circle as it is decided and of its mine's 5 y as it lies. The stacks' centres
+    are (-3.3, -4.0) and (6.9, -3.8), the healers' and the partners' spots 3.2 y round and the flexers' 2.89 y (left)
+    and 2.8 y (right): the healer's on 218 and 42, the flexer's on 86 and 237, the partner's on 150 and 110.
   - From 8.45 to 12.45, every 0.25 s, beside a human marked player: while it stands within 2.5 y of its stack's centre,
     its stack's bots take their spots round where it stands, each moved straight away from where the other stack's
-    marked player will stand to 5.4 y from it when nearer (its circle and 0.4 y: the flexer's inner spot is 7.0 y from
-    the right centre, so a human 2 y toward the other stack would otherwise take it into both), sent again when it
+    marked player will stand to 5.4 y from it when nearer (its circle and 0.4 y: the left flexer's inner spot is 7.3 y
+    from the right centre, so a human 2 y toward the other stack would otherwise take it into both), sent again when it
     moves over half a yalm; a bot whose own spot lies within 5.5 y of a human marked player of the other stack, once
     that player has taken its spot (moved since the markers and stood still 0.5 s), steps to 5.5 y from it on the line
     through its own spot, unless that is within 2 y of a seat it must not meet, steps out again from its own spot, not
     from where it stepped to, once that player has moved over half a yalm, and goes back to its own spot once that
     player stands 6 y from it. The looks run on 0.75 s into the stacks' hold, which stops step-asides only, so that a
     human R1 half a second late from its mine, still from about 11.3, is read in time.
-  - From 13.3, every 0.25 s (the mines and the passes until 19.55): the iced main tank back to (0, -15.9), jitter 0.15;
-    R1 to wait on (11.0, 4.5), 10 y from its mine, while a mine lives, and with the main tank's ice M1 on (3.9, -10.3)
-    until the main tank has settled, in one batch with that look's passes. The main tank has settled once it has
-    stood still 0.5 s (0.1 y over a look) outside the small ice's 6 y after the Ice Missile, or from 16.0 at the
-    latest; without the ice, from 13.3.
+  - From 13.3, every 0.25 s (the mines and the passes until 19.55): the iced main tank back to (-0.21, -14.87), a yalm
+    south of where it held Brute Justice, jitter 0.15; R1 to wait on (11.0, 4.5), 10 y from its mine, while a mine
+    lives, and with the main tank's ice M1 on (3.9, -10.3) until the main tank has settled, in one batch with that
+    look's passes. The main tank has settled once it has stood still 0.5 s (0.1 y over a look) outside the small ice's
+    6 y after the Ice Missile, or from 16.0 at the latest; without the ice, from 13.3.
   - The off tank's bot through the mines, the nearer first as the looks begin, its own first with its ice: for each live
     mine to its hold point 5.5 y from the mine's centre on its line, and in to a yalm inside its 5 y once a look finds
     nobody else within 8.5 y of the mine; regardless once its walk still ahead over the live mines, at 6.5 y/s, would end
@@ -2139,18 +2141,21 @@ party-only, no solo or multiplayer.
     16.55.
   - Each pair that carries one colour from a copy of this part goes to its spots for the second water and lightning,
     the tanks staying: the first water's healer 4.3 y east of the main tank where it stands, or west where that lies
-    within 9 y of B or past r 18 (kept within r 18), taken from (0, -15.9) until an iced main tank has settled and sent
-    again when the spot moves over a yalm, jitter 0.15; the second water's carrier on B (12.8, -8.6), the other healer on
-    its west slot B + (-2.9, 3.3), R1 on its east slot B + (1.6, 3.9) and R2 on whichever of the two its carrier leaves,
-    so that nobody crosses, or, with another seat carrying it (a human melee or off tank that stood in the first water),
-    both slots taken, back on its wait by H2, 2.6 y from the west slot; M1 on (1.6, -4.6); M2 on (-2.0, 1.5), moved
-    straight away from a live mine within 9 y of it to 9 y and back once that mine has gone off; jitter 0.3. A bot goes
-    only once no seat it must not meet still waits within 2 y of its spot; every pair goes by 19.75 at the latest, R1
-    not while a mine lives, and from 16.5 whoever of the six stands where the ice will grow, a bot on its way to its pass
-    aside. A human of the water's group that has stood still a second within 2 y of a bot's slot takes it, the bot sent
-    the human's own (`TheSpotsGoToWhoeverStandsOnThem`, which later parts' sets of spots use too), but not while it
-    stands within 2 y of where it shared its colour on its pass: the west slot is 1.2 y from the right stack's healer
-    spot, where R2 passes.
+    within 9 y of B or past r 18 (kept within r 18), taken from the main tank's spot at the wall ((-0.21, -14.87) with
+    its ice, (0, -15.9) without) until an iced main tank has settled and sent again when the spot moves over a yalm,
+    jitter 0.15; the second water's carrier on B (12.8, -8.6), the other healer on its west slot B + (-2.9, 3.3), R1 on
+    its east slot B + (1.6, 3.9) and R2 on whichever of the two its carrier leaves, so that nobody crosses, or, with
+    another seat carrying it (a human melee or off tank that stood in the first water), both slots taken, on the right
+    stack's partner spot by H2's, 2.6 y from the west slot; M1 on (-0.56, -3.95) and M2 on (-2.11, -2.04), each moved
+    straight away from where the ice landed to 10.85 y when nearer, the bots' 10.55 y round the grown ice and the 0.3 y
+    jitter (with the main tank's ice M1 by 0.05 y to (-0.51, -3.93) and M2 by 0.47 y to (-1.74, -1.77); with the off
+    tank's both stand as drawn), M2 then straight away from a live mine within 9 y of it to 9 y and back once that mine
+    has gone off; jitter 0.3. A bot goes only once no seat it must not meet still waits within 2 y of its spot; every
+    pair goes by 19.75 at the latest, R1 not while a mine lives, and from 16.5 whoever of the six stands where the ice
+    will grow, a bot on its way to its pass aside. A human of the water's group that has stood still a second within 2 y
+    of a bot's slot takes it, the bot sent the human's own (`TheSpotsGoToWhoeverStandsOnThem`, which later parts' sets
+    of spots use too), but not while it stands within 2 y of where it shared its colour on its pass: the west slot is
+    1.2 y from the right stack's healer spot, where R2 passes.
   - Two who must not meet are the Nisi's rule's and two holders of one colour whose seconds left differ by more than a
     second, so that a pair keeps apart once it has passed. The hazards, each a circle read as each walk is planned: the
     tornado at its obstacle's 7.8 y and 0.35 more from the part's start, and again from its first check less 0.3 s while
@@ -2170,8 +2175,9 @@ party-only, no solo or multiplayer.
     drop; its wait or partner after Enumeration; its spot for the second water and lightning). The Chakrams part hands it
     its first spot of this part after its last there, so that a lightning R1 leaving the north wall as its lightning goes
     off is guessed heading for its bait.
-  - With bots alone nobody steps aside and no spot moves for a mine or a human; the latest deferred departure is M2's
-    2.5 s after east-west chakrams, waiting for the lightning's R1 to cross the middle.
+  - With bots alone nobody steps aside and no spot moves for a mine or a human; the latest deferred departure is R2's
+    1.6 s as the pairs leave for the second water and lightning, waiting for H1, the second water's carrier, to cross
+    to B.
 - The Verdict part's moves (`TeaP2BjccLpduAi.Verdict.cs`, on its own clock t = K - 76.4), LPDU's split strat board's
   steps 12 to 18, every move through the planner under the part's own rules ("P2 Verdict"), a run from an earlier part
   keeping its planner (`GoesOnUnder`):
@@ -2180,7 +2186,9 @@ party-only, no solo or multiplayer.
     the grown ice on the drop to fade 0.9 s in, group A's own colours back with the seconds the second pass leaves them
     (26.75 for the healers' pairs, the main tank's 29.95 or 28.2 and the off tank's 29.3 or 29.55 by the ice tank), the
     second water on its carrier and the lightning on the main tank (4.47 s) and each Resistance Down on its last carrier
-    (6.425 s), as the fight's constants leave them, and every seat on the second stacks' spots.
+    (6.425 s), as the fight's constants leave them, and every seat on the second stacks' spots as Missile Command
+    leaves them: the main tank on its spot at the wall by the ice, the first water's healer beside it and the melee
+    off where the ice landed.
   - 0.1 (0.95 with the off tank's ice, once its puddle has faded) the off tank drags Cruise Chaser 7.5 y past the board's
     (-8.39, 7.26), so that he rests there, and once he rests turns him from 5.8 y on his 54; 4.6 the melee 5.11 and 8.30
     y from Brute Justice on 240.3 and 233.0, in a batch of their own, then the healers to the line (H2 (-0.49, -1.90), H1
@@ -2189,8 +2197,10 @@ party-only, no solo or multiplayer.
     pushes a bot inside an obstacle off the planned line; 5.6 the main tank baits Flarethrower 3 y from Brute Justice's
     centre toward the tornado, or, where he stands within 12 y of it, first drags him to 12 y from it (the farther of the
     tornado + 19.9 y and him + 9.2 y, inside r 18.5) and baits once he rests, the melee re-sent off where he will rest;
-    9.5 the off tank 4.85 y ahead of Cruise Chaser along his Limit Cut facing; 9.5 to 12.6, beside a human main tank
-    baiting farther out, the melee 1.5 y past it, M2 3.19 y beyond M1; 13.8 the main tank onto the line (-0.56, -5.57).
+    9.5 the off tank on the shield's line, 0.6 y in front of its centre (4.85 y ahead of Cruise Chaser along his Limit
+    Cut facing and 0.3 y to its right), as the board has it, exact, since the shield counts nobody within 0.5 y of its
+    centre; 9.5 to 12.6, beside a human main tank baiting farther out, the melee 1.5 y past it, M2 3.19 y beyond M1;
+    13.8 the main tank onto the line (-0.56, -5.57).
   - From 19.9, once the shield is down, every 0.25 s to 26.0, each damage dealer takes its Final Judgment's colour in
     the line from the support that holds it, or gives its own to the support judged it, by the lane 2.5 y off the support
     at its z, west for a melee and east for a ranged, then onto it; each pair splits to its third stack as it shares the
@@ -2285,7 +2295,9 @@ party-only, no solo or multiplayer.
   staying where it stands too, a guess of its own rather than a point anywhere along its way, owed the touch and a
   yalm then; one that leaves a spot it reached heads for the next the strat expects of
   it (`ExpectTheHumanToVisit`, to which a later part's strat adds its own first spots, `ThenExpectTheHumanToVisit`, for a
-  human that sets off before that part begins). A bot whose route comes within 2 y of a guess goes round or steps aside,
+  human that sets off before that part begins). A bot whose route comes within 2 y of a guess goes round, by a way that
+  arrives by the next decision that holds it (each way round may come a little later than the walk it replaces, so a
+  human that steps into its guess again and again would otherwise push the bot past that decision), or steps aside,
   2.6 y and more from it, owing the human on its way there only the touch and half a yalm (the touch and a yalm once it
   has stood a second) and kept out of only the hazards live before the human has passed, and back once it can (one the
   planner has not sent anywhere yet back to the spot it stood on,
@@ -2356,10 +2368,12 @@ party-only, no solo or multiplayer.
   north, take its stack spot, then wait about 10 y from both mines until the off tank has set both off before walking
   onto it, and take its water slot; a healer its wait by its stack, round the tornado and not near it, and then the
   second lightning beside the main tank (east of it, west where it stands more than about 3 y east of A, as the side
-  rule falls at the north wall) or its water slot; M1, M2 and R2 their waits, M2 and R2 3 to 4 y from their healers
-  and not touching before Enumeration, their pass once it has gone off (M1 waiting south-east of A for an iced main
-  tank to stand still at the wall), to step away at once, and their spots after (R2's the slot its carrier leaves, or
-  back where it waited by H2 when another seat carries it); everyone to keep out of the sludge and the ice, away from
+  rule falls at the north wall) or its water slot; M1, M2 and R2 their waits until the markers (M1 6 y north-east of
+  the middle, M2 6.5 y north-west of it, R2 about 5 y south-west of H2) and then their Enumeration spots, M2 and R2 3
+  to 4 y from their healers and not touching before Enumeration, their pass once it has gone off (M1 waiting
+  south-east of A for an iced main tank to stand still at the wall), to step away at once, and their spots after (R2's
+  the slot its carrier leaves, or 3.5 y south of where H2 stood for Enumeration when another seat carries it; the
+  melee's more than 10 y from where the ice landed); everyone to keep out of the sludge and the ice, away from
   where the second circles stood until both mines have gone off, 2 y from everyone but its partner, and with
   Compressed Water on it to take it to B. As the markers show, the player's seat is told its stack (`EnumerationLine`:
   the left stack's centre about 5 y north-west of the middle and the right one's about 4 y north of waymark 1, by the
@@ -2385,24 +2399,26 @@ party-only, no solo or multiplayer.
   bearings and 9 y, and the water's carrier holding its spot through the tornado's rise, which keeps the tornado on D;
   the jitters; every move's time; and the planner's clearances (2 and 3 y), waits, corners, sprint and corner penalties,
   hazard margins (0.5 y and 0.5 s ahead) and the watch's 2.6 y.
-- Missile Command's baits, the step north, the off tank's wait west of its mine, the stacks' centres and their healers'
-  and flexers' bearings, the off tank's spot for the second pass and B are the board's, the main tank's ice on the board's
-  bearing from the tornado, and no measured rule moved one. These depart from the board's steps 8 to 12 with no measured
-  rule behind them, the user's to keep or take back: the five who wait by the stacks take their stack spots for no
-  markers from 0.1, where steps 8 and 9 keep M1 and M2 on Brute Justice's flanks, where the first water left them, and
-  H1 on (-5.0, -0.9), H2 on (9.8, -5.8) and R2 on (7.1, -1.8), 0.6 to 4.7 y off; every stack spot 3.2 y round its
-  centre, where the board draws the flexers 2.9 y (left) and 2.8 y (right) out, which brings each 0.3 y nearer the other
-  stack's circle; the main tank back on (0, -15.9) after its ice, where steps 10 to 12 draw it on (-0.2, -14.9); M1's
-  end on (1.6, -4.6), 2.3 y off the board's (-0.6, -3.9), which no rule reaches; M2's on (-2.0, 1.5), 3.5 y off the
-  board's (-2.1, -2.0), which lies 10.4 y from the main tank's ice drop, outside the grown ice's 10 y but inside the
-  10.55 y the bots keep from it, so the least move that clears that would be to about (-2.0, -1.9). A start at Verdict
-  puts both melee on these ends. No source fixes these, so they are UNVERIFIED picks: the
-  ice drops' 8.8 y from the tornado's centre, between its reach and the small puddle's freeze, and the off tank's
-  bearing, 173; the partners' spots; R1's and M1's waits; the water's slots by side, where the board draws the other
-  healer and R1 crossing; the first water's healer 4.3 y from the main tank (the board's 3.9) and its side rule (9 y from
-  B, r 18); M2's 9 y from a live mine; the 5.4 y a stack's bots keep from the other stack's marked player as they
-  follow a human; the 2 y from where a human passed within which it takes no bot's slot; the off
-  tank's hold points 5.5 y out, its yalm in, its look's 8.5 y and its 17.5 and 19.5; the settled main tank's 0.5 s,
+- Missile Command's baits, the step north, the off tank's wait west of its mine, the five's waits by the stacks, the
+  stacks' centres, their spots' radii and their healers' and flexers' bearings, the main tank's spot at the wall after
+  its ice, the off tank's spot for the second pass, B and the melee's ends are the board's steps 8 to 12, read at
+  2.819 y a square, and the main tank's ice on the board's bearing from the tornado. The board draws M1 and M2 on Brute
+  Justice's flanks as he stands in its picture; the bots wait where it draws them, (3.52, -5.29) and (-4.09, -5.22),
+  wherever the axis left him. One rule moves a spot of the board's, as the user asked: the grown ice's 10 y (UNVERIFIED
+  for a player: nobody was seen in it), which the bots keep 10.55 y from. The melee's ends as drawn lie 10.80 y and
+  10.39 y from where the main tank's ice lands, M2's inside that 10.55 y: each is moved straight away from where the
+  ice landed to 10.85 y, so that its 0.3 y jitter keeps it outside, M1 by 0.05 y and M2 by 0.47 y, to (-1.74, -1.77),
+  0.3 y past the least move that clears the 10.55 y itself, about (-1.98, -1.94). With the off tank's ice both stand as
+  drawn. A start at Verdict puts both melee on these ends. These depart from the board with no measured rule behind
+  them, the user's to keep or take back: the first water's healer 4.3 y due east of the main tank, where the board draws
+  it 4.29 y on 76 from the main tank's spot after its ice (put back, the human suite lost everyone where the side rule
+  turned the healer's bot west across a human main tank near the wall); and the water's slots by side, where the board
+  draws the other healer east of B and R1 west of it, crossing on their way. No source fixes these, so they are
+  UNVERIFIED picks: the ice drops' 8.8 y from the tornado's centre, between its reach and the small puddle's freeze, and
+  the off tank's bearing, 173; the partners' spots; R1's wait and M1's wait for an iced main tank; the first water's
+  healer's side rule (9 y from B, r 18); M2's 9 y from a live mine; the 5.4 y a stack's bots keep from the other stack's
+  marked player as they follow a human; the 2 y from where a human passed within which it takes no bot's slot; the
+  off tank's hold points 5.5 y out, its yalm in, its look's 8.5 y and its 17.5 and 19.5; the settled main tank's 0.5 s,
   0.1 y and 16.0; the 2.5 y a human marked player is followed within, and the step out of a circle's 5.5 y, 2 y, 0.5 s
   and 6 y; the 2 y from a seat still waiting by a stack spot; the fallbacks at 19.75 and 16.5; the hazards' margins
   (0.2 y round the circles and a mine, 0.5 round its blast, 0.3 round the Ice Missile, 0.4 round an Enumeration, 0.55
@@ -2447,9 +2463,10 @@ party-only, no solo or multiplayer.
     its decision, a seat in a live hazard, no clear route, a pass's seats kept from whom the other must not meet, the
     watch's step aside and back and a hold, a follow sent again after a step aside, two clock neighbours beside a human,
     a still human owed the touch and a yalm (2.5 y clear, 1.5 y short), a bot with no clear way back from a step aside
-    on its spot before the hold, a bot whose spot a human stands on (back for a hold short of it, else staying aside
-    once its order is overdue, the run ending), a bot on its way making way for a seat sent later onto its line, and
-    one whose walk passes where a human stops short of its spot, taking it as its own; a bot sent beside the spot a
+    on its spot before the hold, a bot planned round a human again each time the human steps into its guess on its
+    spot by the decision that holds it, a bot whose spot a human stands on (back for a hold short of it, else staying
+    aside once its order is overdue, the run ending), a bot on its way making way for a seat sent later onto its line,
+    and one whose walk passes where a human stops short of its spot, taking it as its own; a bot sent beside the spot a
     still human is sent to, owing it only the two spots' gap, the human staying a point and not its whole way there; a
     bot the human met before its first order stepping back onto the spot it stood on; a seat a hazard spares walking
     through it, and two seats one hazard spares, beside a third that goes round; a strip's and a cone's depth at their
@@ -2548,9 +2565,9 @@ party-only, no solo or multiplayer.
     Ice Missile; the drop 1.1 y past the tornado's reach and 1.1 y inside the small puddle's freeze; every seat 0.35 y
     past the tornado's reach from its first check less 0.3 s until frozen; every other seat 0.65 y past a mine's blast as
     it goes off, R1 0.65 y past a live mine's 8 y and every seat but the off tank 3.3 y past a live mine's 5; the off tank
-    into a mine within 0.4 s of its hold point; every seat 0.9 y past the sludge, 1 y past the ice and 1.8 y inside the
+    into a mine within 0.4 s of its hold point; every seat 0.9 y past the sludge, 0.4 y past the ice and 1.8 y inside the
     rim; the latest copy by 17.8 and the later mine by 15.9; every seat within 0.5 y of its end spot, three in the second
-    water and its nearest other seat 10.4 y off, and the second lightning's nearest third seat 10.6 y off; no order given
+    water and its nearest other seat 10.0 y off, and the second lightning's nearest third seat 10.3 y off; no order given
     to a seat still due from the one before, no order short, no tornado tether, and four helpers at most.
   - The human suite (`TeaP2BjccMissileCommandLpduHumanTests`, on `TeaP2BjccHuman`) seats a human from the first frame of
     a start at Missile Command, who sees what a player sees (a missile or the minefield cast under it, the head
@@ -2584,9 +2601,10 @@ party-only, no solo or multiplayer.
     for the wall as the pass begins, which crosses the pairs on most rolls, each colour this part begins with ending on
     group A (a colour the crossed first pass leaves to nobody is the Chakrams part's: M1's follow onto H1 can wait for
     good where M2 stands 1.9 y off its way, inside the 2 y the planner keeps, 1 run in 24 at 12 seeds); and a melee that
-    stands in the first water and takes the second, R2 then keeping its wait and R1 its slot. A mistake whose cost
-    the fight plays later costs nobody in the part and nothing is said of it: a damage dealer passing too late or onto
-    the wrong support leaves its pair's colour to nobody, for Gavel. Each loss is its own test and says who dies of what:
+    stands in the first water and takes the second, R2 then taking the right stack's partner spot and R1 its slot. A
+    mistake whose cost the fight plays later costs nobody in the part and nothing is said of it: a damage dealer passing
+    too late or onto the wrong support leaves its pair's colour to nobody, for Gavel. Each loss is its own test and says
+    who dies of what:
     - an off tank that never sets off the mines, or misses one: everyone, of the mine left;
     - R1 walking onto its own mine: it and the off tank; an off tank on a tank's job without a cooldown: it alone, at its
       first mine; an off tank with its own ice 2 or 2.5 s late through the mines: it, of the small ice at 16.0, and
@@ -2597,7 +2615,8 @@ party-only, no solo or multiplayer.
     - a marked player far off its stack: it alone, of the count; a flexer or a healer in the wrong stack: both stacks,
       and the water's Punishing the tanks; a marked player taking a seat into both circles: everyone; the main tank
       taking the ice toward A: it, M2, H1 and M1 of the left stack's count, and the lightning's Punishing the rest;
-    - a damage dealer staying where the ice grows, or one in the Ice Missile: it alone;
+    - a damage dealer staying where the ice grows, or one in the Ice Missile (standing there from the part's start: one
+      that walks there from its wait at the markers crosses the left stack as M2's bot takes its centre): it alone;
     - the other healer straight past the tornado late: drained, with whoever stands within 6.5 y of it then.
 - Change the Super Jump part's bot movement only with `TeaP2BjccSuperJumpLpduHumanTests`, `TeaP2BjccLpduMarginTests`
   and `TeaP2BjccLpduAiTests` green.
