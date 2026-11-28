@@ -11,8 +11,9 @@ using static AnoMech.Scenarios.Tea.TeaP2Constants;
 namespace AnoMech.Scenarios.Tea.P2Bjcc;
 
 // The phase's fight from J Kick to both bosses' fall, which the timeline brings: no health is played, so Photon is
-// harmless and the kill comes on the clock. It plays in parts (TeaP2BjccParts), each on its own clock from its start,
-// so a run can start from any part built. A mistake kills by the fight's own rule, with the reason.
+// harmless and the kill comes on the clock. It plays in parts (TeaP2BjccParts), each on its own clock from its start: a
+// player's run plays them all, and a headless run can start at a later one. A mistake kills by the fight's own rule,
+// with the reason.
 //
 // Neither boss's auto-attacks are played.
 //

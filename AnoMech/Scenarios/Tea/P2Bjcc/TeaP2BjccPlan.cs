@@ -110,7 +110,7 @@ public sealed class TeaP2BjccPlan
     public IReadOnlyList<string> PartsLines(TeaP2BjccPart part, Func<TeaP2BjccPart, bool> runPlays) => part switch
     {
         TeaP2BjccPart.Chakrams => [EveryonesChakramsLine(), ChakramsLine(runPlays(TeaP2BjccPart.MissileCommand))],
-        TeaP2BjccPart.MissileCommand => [MissileCommandLine(startsHere: !runPlays(TeaP2BjccPart.Chakrams)), EveryonesMissileCommandLine],
+        TeaP2BjccPart.MissileCommand => [MissileCommandLine(), EveryonesMissileCommandLine],
         TeaP2BjccPart.Verdict => [.. VerdictLines()],
         TeaP2BjccPart.SuperJump => [SuperJumpsLine()],
         _ => [],
@@ -169,7 +169,7 @@ public sealed class TeaP2BjccPlan
                    : $"stand at the edge of Brute Justice's target circle where he rests: {itsSideOfBruteJustice}; more than 8 y from the lightning");
     }
 
-    private string MissileCommandLine(bool startsHere)
+    private string MissileCommandLine()
     {
         if (HumanSeat == MainTank)
             return "Missile Command: hold Brute Justice at the north wall. If the ice marker comes on you, take it to the tornado on D and stand on its north side, "
@@ -190,9 +190,8 @@ public sealed class TeaP2BjccPlan
                    + ". Be through both within about 4 s of the ice landing, then wait about 5 y east of where R1's mine was: R1 comes to you there for the "
                    + "second pass, and only once both have gone off. A mine nobody has set off about 7 s after the ice wipes the party";
         if (HumanSeat == PhysRangedDps)
-            return "Missile Command: as its bar shows, stand at the south wall, east of C and of the off tank"
-                   + (startsHere ? " (if the first lightning was yours, you start on your way there from the north wall)" : "")
-                   + ". When the first circle shows under you, step 6.5 y north; when the second shows, go to your Enumeration spot (posted with the markers). "
+            return "Missile Command: as its bar shows, stand at the south wall, east of C and of the off tank. When the first circle shows under you, "
+                   + "step 6.5 y north; when the second shows, go to your Enumeration spot (posted with the markers). "
                    + "Then wait east of the middle, about 10 y from where both mines lie (where you and the off tank stood as the second circles showed), "
                    + "until the off tank has set off both (each shows a blast): until then keep well away from where the second circles stood, since a mine "
                    + "goes off under whoever walks onto it; then walk onto the off tank. Once your colour is on both of you, take your place in the second "

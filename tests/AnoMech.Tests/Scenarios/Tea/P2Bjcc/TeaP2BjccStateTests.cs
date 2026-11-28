@@ -8,8 +8,8 @@ using static AnoMech.Scenarios.Tea.P2Bjcc.TeaP2BjccPart;
 
 namespace AnoMech.Tests;
 
-// The parts a run plays and the settings that pick them, and the Chakrams part's rolls, which the State draws from a
-// fork of the run's stream of their own, each whether or not it is forced. The Super Jump part rolls nothing.
+// The parts a run plays, which no setting picks, and the Chakrams part's rolls, which the State draws from a fork of the
+// run's stream of their own, each whether or not it is forced. The Super Jump part rolls nothing.
 public class TeaP2BjccStateTests
 {
     // Multiplayer fixtures leave their hosting session installed, which would make every seat real here too.
@@ -25,72 +25,54 @@ public class TeaP2BjccStateTests
     [TearDown]
     public void PutBackWhatWasInstalled() => DalamudServices.Install(nameof(Plugin.Multiplayer), leftInstalled!);
 
-    // A kept setup holds a part as its number.
+    // No setting picks where a run starts: a player's run plays the whole fight, and a headless run's pin starts one later.
     [Test]
-    public void ThePartsKeepTheirNumbers()
-        => Assert.That(((int)Chakrams, (int)MissileCommand, (int)TeaP2BjccPart.Verdict, (int)SuperJump), Is.EqualTo((10, 20, 30, 40)));
-
-    [Test]
-    public void ThePartsBuiltAreOfferedInTheFightsOrderFromTheFirst()
-    {
-        Assert.That(TeaP2BjccParts.Built, Is.Ordered.And.Unique.And.Not.Empty);
-        Assert.That(TeaP2BjccParts.DefaultFirst, Is.EqualTo(TeaP2BjccParts.Built[0]));
-        Assert.That(TeaP2BjccParts.Built, Is.EqualTo(new[] { Chakrams, MissileCommand, TeaP2BjccPart.Verdict, SuperJump }));
-    }
-
-    [Test]
-    public void ARunPlaysFromTheFirstPartBuiltUnlessAskedForAnother()
+    public void ARunPlaysTheWholeFightFromJKickUnlessAHeadlessRunPinsALaterStart()
     {
         var whole = Parts(new TeaP2BjccStateOverrides());
-        var asked = Parts(new TeaP2BjccStateOverrides { StartFrom = SuperJump });
+        var pinned = Parts(new TeaP2BjccStateOverrides { Parts = (SuperJump, SuperJump) });
 
         Assert.Multiple(() =>
         {
-            Assert.That(whole, Is.EqualTo(new TeaP2BjccParts(Chakrams, SuperJump)), "every part is built: J Kick to the fall");
-            Assert.That(asked, Is.EqualTo(new TeaP2BjccParts(SuperJump, SuperJump)));
+            Assert.That(whole, Is.EqualTo(TeaP2BjccParts.Whole).And.EqualTo(new TeaP2BjccParts(Chakrams, SuperJump)), "J Kick to the fall");
+            Assert.That(pinned, Is.EqualTo(new TeaP2BjccParts(SuperJump, SuperJump)));
             Assert.That(whole.Start(Chakrams), Is.Zero);
             Assert.That(whole.Start(MissileCommand), Is.EqualTo(55.5f).Within(0.001f), "2 s before Missile Command's bar, on the run's clock");
             Assert.That(whole.Start(TeaP2BjccPart.Verdict), Is.EqualTo(78.4f).Within(0.001f), "2.3 s before Verdict's bar");
             Assert.That(whole.Start(SuperJump), Is.EqualTo(138.5f).Within(0.001f), "2 s before Photon's bar");
-            Assert.That(asked.Start(SuperJump), Is.Zero);
+            Assert.That(pinned.Start(SuperJump), Is.Zero);
             Assert.That(TeaP2BjccParts.FightClock(SuperJump), Is.EqualTo(136.5f));
             Assert.That(TeaP2BjccParts.FightClock(Chakrams), Is.EqualTo(-2f), "2 s before J Kick");
         });
     }
 
-    // A setup kept by a build that offered more parts. Every part is built now, so a build that offered fewer stands in.
+    // The overrides hold no part a setting could pick, nor Start from: the parts pin is internal, which settings sync, the
+    // summary and a kept setup skip.
     [Test]
-    public void APickOfAPartNotBuiltPlaysFromTheFirstBuilt([Values(TeaP2BjccPart.Verdict)] TeaP2BjccPart notBuilt)
-        => Assert.That(TeaP2BjccParts.From(new TeaP2BjccStateOverrides { StartFrom = notBuilt }, [Chakrams, MissileCommand, SuperJump]),
-            Is.EqualTo(new TeaP2BjccParts(Chakrams, MissileCommand)));
-
-    // Every later part is offered: a start there plays on to the fall.
-    [TestCase(MissileCommand)]
-    [TestCase(TeaP2BjccPart.Verdict)]
-    [TestCase(SuperJump)]
-    public void APickOfALaterPartPlaysOnToTheFall(TeaP2BjccPart part)
-        => Assert.That(Parts(new TeaP2BjccStateOverrides { StartFrom = part }), Is.EqualTo(new TeaP2BjccParts(part, SuperJump)));
-
-    // A run goes on through the parts built after its first until one is not, so it never waits out a part with no
-    // timeline.
-    [TestCase(new[] { Chakrams, SuperJump }, null, Chakrams, Chakrams)]
-    [TestCase(new[] { Chakrams, SuperJump }, SuperJump, SuperJump, SuperJump)]
-    [TestCase(new[] { Chakrams, MissileCommand, SuperJump }, null, Chakrams, MissileCommand)]
-    [TestCase(new[] { Chakrams, MissileCommand, TeaP2BjccPart.Verdict, SuperJump }, null, Chakrams, SuperJump)]
-    [TestCase(new[] { Chakrams, MissileCommand, TeaP2BjccPart.Verdict, SuperJump }, TeaP2BjccPart.Verdict, TeaP2BjccPart.Verdict, SuperJump)]
-    [TestCase(new[] { Chakrams, TeaP2BjccPart.Verdict, SuperJump }, MissileCommand, Chakrams, Chakrams)]
-    public void ARunPlaysOnThroughThePartsBuiltAfterItsFirstUntilOneIsNot(TeaP2BjccPart[] built, TeaP2BjccPart? startFrom, TeaP2BjccPart first, TeaP2BjccPart last)
-        => Assert.That(TeaP2BjccParts.From(new TeaP2BjccStateOverrides { StartFrom = startFrom }, built), Is.EqualTo(new TeaP2BjccParts(first, last)));
-
-    // So a part's mechanics can be tested before its strat offers it.
-    [Test]
-    public void AHeadlessRunsPinIsTakenAsItIsBuiltOrNot()
+    public void NoSettingPicksWhereARunStarts()
     {
-        var pinned = Parts(new TeaP2BjccStateOverrides { Parts = (Chakrams, SuperJump), StartFrom = SuperJump });
+        var properties = typeof(TeaP2BjccStateOverrides).GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public);
+        var pin = typeof(TeaP2BjccStateOverrides).GetProperty(nameof(TeaP2BjccStateOverrides.Parts),
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
 
-        Assert.That(pinned, Is.EqualTo(new TeaP2BjccParts(Chakrams, SuperJump)));
-        Assert.That(new[] { Chakrams, MissileCommand, TeaP2BjccPart.Verdict, SuperJump }.Select(pinned.Plays), Is.All.True);
+        Assert.Multiple(() =>
+        {
+            Assert.That(properties.Select(property => Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType),
+                Has.None.EqualTo(typeof(TeaP2BjccPart)).And.None.EqualTo(typeof((TeaP2BjccPart, TeaP2BjccPart))));
+            Assert.That(properties.Select(property => property.Name), Has.None.EqualTo("StartFrom"));
+            Assert.That(pin, Is.Not.Null, "the headless runs' pin");
+        });
     }
+
+    // A headless run's pin is taken as it is: a later start, an earlier end, or both.
+    [TestCase(Chakrams, SuperJump)]
+    [TestCase(Chakrams, Chakrams)]
+    [TestCase(MissileCommand, SuperJump)]
+    [TestCase(MissileCommand, TeaP2BjccPart.Verdict)]
+    [TestCase(TeaP2BjccPart.Verdict, SuperJump)]
+    [TestCase(SuperJump, SuperJump)]
+    public void AHeadlessRunsPinIsTakenAsItIs(TeaP2BjccPart first, TeaP2BjccPart last)
+        => Assert.That(Parts(new TeaP2BjccStateOverrides { Parts = (first, last) }), Is.EqualTo(new TeaP2BjccParts(first, last)));
 
     [Test]
     public void APinnedLastBeforeItsFirstIsTheFirst()
@@ -104,32 +86,14 @@ public class TeaP2BjccStateTests
         Assert.That(new[] { Chakrams, MissileCommand, TeaP2BjccPart.Verdict, SuperJump }.Select(middle.Plays), Is.EqualTo(new[] { false, true, true, false }));
     }
 
-    // Start from lists the parts built, in order; its first row, the first part built, is stored as no pick, so that no
-    // pick goes on playing the whole fight as earlier parts are built.
-    [Test]
-    public void StartFromsRowsAreThePartsBuiltAndItsFirstIsStoredAsNoPick()
-    {
-        Assert.Multiple(() =>
-        {
-            Assert.That(new[] { (TeaP2BjccPart?)null, Chakrams, MissileCommand, TeaP2BjccPart.Verdict, SuperJump }.Select(TeaP2BjccSettingsWindow.StartFromIndex),
-                Is.EqualTo(new[] { 0, 0, 1, 2, 3 }));
-            Assert.That((TeaP2BjccSettingsWindow.StartFromOfRow(0), TeaP2BjccSettingsWindow.StartFromOfRow(1), TeaP2BjccSettingsWindow.StartFromOfRow(2),
-                    TeaP2BjccSettingsWindow.StartFromOfRow(3)),
-                Is.EqualTo(((TeaP2BjccPart?)null, (TeaP2BjccPart?)MissileCommand, (TeaP2BjccPart?)TeaP2BjccPart.Verdict, (TeaP2BjccPart?)SuperJump)));
-            Assert.That(TeaP2BjccParts.Built.Select(TeaP2BjccSettingsWindow.Label), Is.EqualTo(new[] { "Chakrams", "Missile Command", "Verdict", "Super Jump" }));
-            Assert.That(new[] { Chakrams, MissileCommand, TeaP2BjccPart.Verdict, SuperJump }.Select(TeaP2BjccSettingsWindow.Label),
-                        Is.EqualTo(new[] { "Chakrams", "Missile Command", "Verdict", "Super Jump" }));
-        });
-    }
-
     [Test]
     public void TheTrackStartsWhereTheFightsClockStandsAsThePartStarts()
     {
         IScenario scenario = new TeaP2BjccScenario();
         var superJump = new TeaP2BjccScenario();
-        ((TeaP2BjccStateOverrides)superJump.SettingsOverrides).StartFrom = SuperJump;
+        ((TeaP2BjccStateOverrides)superJump.SettingsOverrides).Parts = (SuperJump, SuperJump);
 
-        Assert.That(scenario.BgmSecondsAtStart, Is.Zero, "a start at the Chakrams part, the default, plays the phase's track from the run's start");
+        Assert.That(scenario.BgmSecondsAtStart, Is.Zero, "a run from J Kick plays the phase's track from the run's start");
         Assert.That(((IScenario)superJump).BgmSecondsAtStart, Is.EqualTo(136.5f));
     }
 
@@ -287,7 +251,7 @@ public class TeaP2BjccStateTests
     [Test]
     public void NothingForcedConflictsWithNothing()
     {
-        Assert.That(new TeaP2BjccStateOverrides { StartFrom = SuperJump, NisiStartOn = TeaP2NisiStartsOn.Supports, Chakrams = TeaP2ChakramAxis.EastWest }.Validate().Any,
+        Assert.That(new TeaP2BjccStateOverrides { NisiStartOn = TeaP2NisiStartsOn.Supports, Chakrams = TeaP2ChakramAxis.EastWest }.Validate().Any,
             Is.False);
         Hosting(() => Assert.That(new TeaP2BjccStateOverrides().Validate().Any, Is.False));
     }
@@ -338,16 +302,20 @@ public class TeaP2BjccStateTests
         Assert.That(members, Has.None.Contains("Automarker").And.None.Contains("Marks"));
     }
 
+    // A setup kept by a build that offered Start from comes back without it, whatever part it held, the rest of it as it was:
+    // the run plays the whole fight.
     [Test]
-    public void AKeptStartFromIsTakenForAPartAndNothingElse()
+    public void AKeptStartFromIsSkipped([Values(10, 20, 30, 40, 15, 0)] int kept)
     {
-        foreach (var (kept, taken) in new[] { (40, (TeaP2BjccPart?)SuperJump), (10, Chakrams), (15, null), (0, null) })
-        {
-            var overrides = new TeaP2BjccStateOverrides();
+        var overrides = new TeaP2BjccStateOverrides();
 
-            ScenarioSettingsSync.Apply(overrides, $"{{\"StartFrom\":{kept}}}");
-            Assert.That(overrides.StartFrom, Is.EqualTo(taken), $"{kept}");
-        }
+        Assert.Multiple(() =>
+        {
+            Assert.That(ScenarioSettingsSync.Apply(overrides, $"{{\"StartFrom\":{kept},\"Chakrams\":2}}"), Is.True);
+            Assert.That(overrides.Chakrams, Is.EqualTo(TeaP2ChakramAxis.EastWest), "the rest of the setup");
+            Assert.That(Parts(overrides), Is.EqualTo(TeaP2BjccParts.Whole));
+            Assert.That(ScenarioSettingsSync.Serialize(overrides), Does.Not.Contain("StartFrom"));
+        });
     }
 
     // ScenarioSettingsSync is also how a setup is kept across restarts.
@@ -356,7 +324,7 @@ public class TeaP2BjccStateTests
     {
         var host = new TeaP2BjccStateOverrides
         {
-            StartFrom = SuperJump, NisiStartOn = TeaP2NisiStartsOn.DamageDealers, Chakrams = TeaP2ChakramAxis.SoutheastNorthwest,
+            NisiStartOn = TeaP2NisiStartsOn.DamageDealers, Chakrams = TeaP2ChakramAxis.SoutheastNorthwest,
             Parts = (Chakrams, TeaP2BjccPart.Verdict), FirstNisi = [(MainTank, TeaP2NisiColour.Alpha)], FirstWater = RegenHealer, FirstLightning = CasterDps,
             ChakramAims = [[MainTank], [OffTank]], FirstWaterMovesTo = [CasterDps],
         };
@@ -369,30 +337,26 @@ public class TeaP2BjccStateTests
         Assert.That(ScenarioSettingsSync.Apply(peer, json), Is.True);
         Assert.Multiple(() =>
         {
-            Assert.That((peer.StartFrom, peer.NisiStartOn, peer.Chakrams), Is.EqualTo(((TeaP2BjccPart?)SuperJump, (TeaP2NisiStartsOn?)TeaP2NisiStartsOn.DamageDealers,
-                (TeaP2ChakramAxis?)TeaP2ChakramAxis.SoutheastNorthwest)));
+            Assert.That((peer.NisiStartOn, peer.Chakrams), Is.EqualTo(((TeaP2NisiStartsOn?)TeaP2NisiStartsOn.DamageDealers, (TeaP2ChakramAxis?)TeaP2ChakramAxis.SoutheastNorthwest)));
             Assert.That((peer.Nisi[MeleeDpsB], peer.Nisi.Mine, peer.CompressedDebuff[ShieldHealer]),
                 Is.EqualTo(((TeaP2NisiColour?)TeaP2NisiColour.Delta, (TeaP2NisiColour?)TeaP2NisiColour.Beta, (bool?)false)));
             Assert.That((peer.Parts, peer.FirstNisi, peer.FirstWater, peer.FirstLightning, peer.ChakramAims, peer.FirstWaterMovesTo),
                 Is.EqualTo(((ValueTuple<TeaP2BjccPart, TeaP2BjccPart>?)null, (IReadOnlyList<(PartyRole, TeaP2NisiColour)>?)null, (PartyRole?)null, (PartyRole?)null,
                     (IReadOnlyList<IReadOnlyList<PartyRole>>?)null, (IReadOnlyList<PartyRole>?)null)));
-            Assert.That(json, Does.Not.Contain("\"Parts\"").And.Not.Contain("FirstNisi").And.Not.Contain("ChakramAims"));
+            Assert.That(json, Does.Not.Contain("\"Parts\"").And.Not.Contain("StartFrom").And.Not.Contain("FirstNisi").And.Not.Contain("ChakramAims"));
         });
     }
 
     // -- Missile Command --
 
     [Test]
-    public void AStartAtMissileCommandPlaysItAloneOnItsOwnClockWhileVerdictIsNotBuilt()
+    public void AStartAtMissileCommandPlaysItOnItsOwnClock()
     {
-        var built = new[] { Chakrams, MissileCommand, SuperJump };
-        var alone = TeaP2BjccParts.From(new TeaP2BjccStateOverrides { StartFrom = MissileCommand }, built);
         var pinned = new TeaP2BjccScenario();
         ((TeaP2BjccStateOverrides)pinned.SettingsOverrides).Parts = (MissileCommand, MissileCommand);
 
         Assert.Multiple(() =>
         {
-            Assert.That(alone, Is.EqualTo(new TeaP2BjccParts(MissileCommand, MissileCommand)));
             Assert.That(TeaP2BjccParts.FightClock(MissileCommand), Is.EqualTo(53.5f), "2 s before Missile Command's bar");
             Assert.That(new TeaP2BjccParts(Chakrams, MissileCommand).Start(MissileCommand), Is.EqualTo(55.5f).Within(0.001f));
             Assert.That(((IScenario)pinned).BgmSecondsAtStart, Is.EqualTo(53.5f), "the track from where the fight's clock stands");

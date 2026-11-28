@@ -1,5 +1,3 @@
-using System;
-using System.Linq;
 using AnoMech.Core.Game.Party;
 using Dalamud.Bindings.ImGui;
 
@@ -36,7 +34,6 @@ public sealed class TeaP2BjccSettingsWindow
         }
         if (SettingsGrid.Begin("##teabjcc"))
         {
-            DrawStartFrom();
             SettingsGrid.Section("Chakrams");
             DrawNisiStartOn();
             DrawChakrams();
@@ -81,18 +78,6 @@ public sealed class TeaP2BjccSettingsWindow
             SettingsGrid.End();
         }
         SettingsGrid.ConflictRows(Overrides.Validate());
-    }
-
-    private void DrawStartFrom()
-    {
-        SettingsGrid.Row("Start from:");
-        var labels = TeaP2BjccParts.Built.Select(Label).ToArray();
-        var row = StartFromIndex(Overrides.StartFrom);
-        SettingsGrid.ItemWidth(140);
-        if (ImGui.Combo("##teabjccstart", ref row, labels, labels.Length))
-            Overrides.StartFrom = StartFromOfRow(row);
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("A later start puts both bosses and the party where that part begins (Missile Command: as the first water leaves them; Verdict: as the missiles leave them; Super Jump: the Gavel line-up).");
     }
 
     private void DrawNisiStartOn()
@@ -184,19 +169,4 @@ public sealed class TeaP2BjccSettingsWindow
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip("The colour your Final Judgment names: Gavel needs you to carry that Nisi as its cast ends.");
     }
-
-    // The row's index into the parts built: no pick, and a part not built, are the first.
-    internal static int StartFromIndex(TeaP2BjccPart? startFrom)
-        => Math.Max(0, TeaP2BjccParts.Built.ToList().IndexOf(startFrom ?? TeaP2BjccParts.DefaultFirst));
-
-    // The first row is stored as no pick, so that no pick plays the whole fight once an earlier part is built.
-    internal static TeaP2BjccPart? StartFromOfRow(int row) => row <= 0 ? null : TeaP2BjccParts.Built[row];
-
-    internal static string Label(TeaP2BjccPart part) => part switch
-    {
-        TeaP2BjccPart.Chakrams => "Chakrams",
-        TeaP2BjccPart.MissileCommand => "Missile Command",
-        TeaP2BjccPart.Verdict => "Verdict",
-        _ => "Super Jump",
-    };
 }

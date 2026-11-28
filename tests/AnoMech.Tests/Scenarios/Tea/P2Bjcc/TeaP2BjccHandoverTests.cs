@@ -13,9 +13,9 @@ using Stage = AnoMech.Tests.TeaP2BjccStage;
 
 namespace AnoMech.Tests;
 
-// The catalog's sunny day and its pause sweep play the default start, the Chakrams part, which a run from it plays on
-// to the fall: every later start Start from offers plays here with bots alone, the player's seat by the seed, and again
-// through pauses as the sweep makes them. A run from J Kick is read as the first water goes off for what a start at
+// The catalog's sunny day and its pause sweep play a player's run, from J Kick to the fall: every later start, which
+// only a headless run's pin makes, plays here with bots alone, the player's seat by the seed, and again through pauses
+// as the sweep makes them. A run from J Kick is read as the first water goes off for what a start at
 // Missile Command has to put in place, and a seed's run is pinned as the Chakrams part was built.
 public class TeaP2BjccHandoverTests
 {
@@ -25,11 +25,10 @@ public class TeaP2BjccHandoverTests
     {
         var run = ScenarioRun.Execute(typeof(TeaP2BjccScenario), LpduStrat, seed, new ScenarioRunOptions
         {
-            Overrides = o => ((TeaP2BjccStateOverrides)o).StartFrom = part,
+            Overrides = o => ((TeaP2BjccStateOverrides)o).Parts = (part, TeaP2BjccPart.SuperJump),
         });
 
         Assert.That(run.Passed, run.ToString);
-        Assert.That(TeaP2BjccParts.Built, Does.Contain(part), "a part Start from offers");
     }
 
     // As GamePauseTests' sweep pauses a catalog run: a long pause early on, then a short one every 5 s from where the seed
@@ -52,7 +51,7 @@ public class TeaP2BjccHandoverTests
         var paused = 0;
         var run = ScenarioRun.Execute(typeof(TeaP2BjccScenario), LpduStrat, seed, new ScenarioRunOptions
         {
-            Overrides = o => ((TeaP2BjccStateOverrides)o).StartFrom = part,
+            Overrides = o => ((TeaP2BjccStateOverrides)o).Parts = (part, TeaP2BjccPart.SuperJump),
             Probe = p =>
             {
                 p.PauseFor(offset / 2f, 600);
@@ -521,7 +520,7 @@ public class TeaP2BjccHandoverTests
         var run = ScenarioRun.Execute(typeof(TeaP2BjccScenario), LpduStrat, seed, new ScenarioRunOptions
         {
             StopAt = TheEndIsRead + 0.1f,
-            Overrides = o => ((TeaP2BjccStateOverrides)o).StartFrom = TeaP2BjccPart.MissileCommand,
+            Overrides = o => ((TeaP2BjccStateOverrides)o).Parts = (TeaP2BjccPart.MissileCommand, TeaP2BjccPart.SuperJump),
             Probe = p =>
             {
                 if (!p.Crossed(TheEndIsRead)) return;

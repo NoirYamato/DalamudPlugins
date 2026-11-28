@@ -256,17 +256,36 @@ public class TeaP2BjccPlanTests
         => Assert.That(Plan(CasterDps, JobId.BlackMage).ChatLines(MissileCommandOnly)[0],
             Does.EndWith("if the healer has it, 4 y from B toward waymark 1, if R1 has it, halfway from B to waymark 2, and if anyone else has it, 3.5 y south of where H2 stood for Enumeration"));
 
-    // In a start here R1 is told it starts on its way from the north wall if it had the lightning; in a run from the
-    // Chakrams part, whose line told it to leave as its lightning went off, it is not.
+    // The same line whether the run started at J Kick or, as a headless run's pin starts one, at Missile Command.
     [TestCase(true)]
     [TestCase(false)]
     public void ThePhysicalRangedIsToldToBaitAtTheSouthWallAndToWaitForBothMines(bool startsHere)
     {
         var line = Plan(PhysRangedDps, JobId.Bard).PartsLines(TeaP2BjccPart.MissileCommand, part => part == TeaP2BjccPart.MissileCommand || !startsHere)[0];
 
-        Assert.That(line, Does.StartWith("Missile Command: as its bar shows, stand at the south wall, east of C and of the off tank"));
-        Assert.That(line.Contains("you start on your way there from the north wall"), Is.EqualTo(startsHere));
+        Assert.That(line, Does.StartWith("Missile Command: as its bar shows, stand at the south wall, east of C and of the off tank. When the first circle shows under you"));
         Assert.That(line, Does.Contain("until the off tank has set off both").And.EndWith("halfway from B to waymark 2 (on B with Compressed Water)"));
+    }
+
+    // A player's run starts at J Kick: a run that starts later, a headless run's pin, is told as each part begins what a run
+    // from J Kick is told then.
+    [Test]
+    public void NoPartsLinesHangOnWhereTheRunStarted([Values] PartyRole seat)
+    {
+        var job = seat switch
+        {
+            MainTank or OffTank => JobId.Warrior,
+            RegenHealer or ShieldHealer => JobId.WhiteMage,
+            MeleeDpsA or MeleeDpsB => JobId.Dragoon,
+            PhysRangedDps => JobId.Bard,
+            _ => JobId.BlackMage,
+        };
+        Assert.Multiple(() =>
+        {
+            foreach (var part in Enum.GetValues<TeaP2BjccPart>())
+                Assert.That(Plan(seat, job).PartsLines(part, new TeaP2BjccParts(part, TeaP2BjccPart.SuperJump).Plays),
+                    Is.EqualTo(Plan(seat, job).PartsLines(part, TeaP2BjccParts.Whole.Plays)), $"{part}");
+        });
     }
 
     // In a run that goes on into Missile Command, R1's Chakrams line tells it to leave the north wall as the first lightning

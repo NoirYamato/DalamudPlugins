@@ -113,11 +113,11 @@ public class TeaP2BjccVerdictStateTests
     {
         var scenario = new TeaP2BjccScenario();
         ((TeaP2BjccStateOverrides)scenario.SettingsOverrides).Parts = (TeaP2BjccPart.Verdict, TeaP2BjccPart.Verdict);
-        var asked = new TeaP2BjccScenario();
-        ((TeaP2BjccStateOverrides)asked.SettingsOverrides).StartFrom = TeaP2BjccPart.Verdict;
+        var onToTheFall = new TeaP2BjccScenario();
+        ((TeaP2BjccStateOverrides)onToTheFall.SettingsOverrides).Parts = (TeaP2BjccPart.Verdict, TeaP2BjccPart.SuperJump);
 
         Assert.That(((IScenario)scenario).BgmSecondsAtStart, Is.EqualTo(76.4f));
-        Assert.That(((IScenario)asked).BgmSecondsAtStart, Is.EqualTo(76.4f), "Start from's Verdict");
+        Assert.That(((IScenario)onToTheFall).BgmSecondsAtStart, Is.EqualTo(76.4f), "a start at Verdict that plays on to the fall");
         Assert.That(TeaP2BjccParts.FightClock(TeaP2BjccPart.Verdict), Is.EqualTo(76.4f));
         Assert.That(new TeaP2BjccParts(TeaP2BjccPart.Verdict, TeaP2BjccPart.SuperJump).Start(TeaP2BjccPart.SuperJump), Is.EqualTo(60.1f).Within(0.001f));
     }

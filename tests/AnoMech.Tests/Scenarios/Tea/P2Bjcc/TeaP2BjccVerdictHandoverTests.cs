@@ -398,7 +398,7 @@ public class TeaP2BjccVerdictHandoverTests
         var run = ScenarioRun.Execute(typeof(TeaP2BjccScenario), LpduStrat, seed, new ScenarioRunOptions
         {
             StopAt = SuperJumpBegins + 0.05f,
-            Overrides = o => ((TeaP2BjccStateOverrides)o).StartFrom = TeaP2BjccPart.Verdict,
+            Overrides = o => ((TeaP2BjccStateOverrides)o).Parts = (TeaP2BjccPart.Verdict, TeaP2BjccPart.SuperJump),
             Probe = p =>
             {
                 if (!p.Crossed(SuperJumpBegins - ReadFromTheBoundary)) return;
@@ -431,7 +431,7 @@ public class TeaP2BjccVerdictHandoverTests
         var run = ScenarioRun.Execute(typeof(TeaP2BjccScenario), LpduStrat, seed, new ScenarioRunOptions
         {
             StopAt = read + 0.05f,
-            Overrides = o => ((TeaP2BjccStateOverrides)o).StartFrom = TeaP2BjccPart.SuperJump,
+            Overrides = o => ((TeaP2BjccStateOverrides)o).Parts = (TeaP2BjccPart.SuperJump, TeaP2BjccPart.SuperJump),
             Probe = p =>
             {
                 if (!p.Crossed(read)) return;

@@ -605,8 +605,7 @@ public class TeaP2BjccScenarioTests
             Assert.That(scenario.AiStrats.Select(strat => (strat.Name, strat.Group)), Is.EqualTo(new[] { ("[LPDU] Light PF", "EU") }));
             Assert.That(scenario.SettingsConflicts, Is.Empty);
             Assert.That(catalog.IndexOf("The Epic of Alexander — P2 BJCC"), Is.EqualTo(catalog.IndexOf("The Epic of Alexander — P1 Limit Cut") + 1));
-            Assert.That(TeaP2BjccParts.Built.Select(TeaP2BjccSettingsWindow.Label), Is.EqualTo(new[] { "Chakrams", "Missile Command", "Verdict", "Super Jump" }), "Start from's rows");
-            Assert.That(TeaP2BjccParts.DefaultFirst, Is.EqualTo(TeaP2BjccPart.Chakrams));
+            Assert.That(TeaP2BjccParts.Whole, Is.EqualTo(new TeaP2BjccParts(TeaP2BjccPart.Chakrams, TeaP2BjccPart.SuperJump)), "a run from J Kick to the fall");
         });
     }
 
