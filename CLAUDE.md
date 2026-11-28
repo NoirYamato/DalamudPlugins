@@ -1909,10 +1909,12 @@ party-only, no solo or multiplayer.
     the north wall's), on the side whose nearest other seat is farther, within a yalm its own start's side (clockwise
     of the main tank, east at the north wall, for M1 and R2), 0.15, a ranged one by way of Brute Justice's rest +
     (9, 3.7) on the clockwise side, or (-9, 3.7) on the other. From 42.0 to 53.0, every 0.25 s, a bot carrier moves when
-    the main tank stands a yalm from where its spot was taken or the side has changed, the side kept within a yalm of
-    a tie, and from 49.2, when a walk round the main tank to the other side would no longer end before the stacks'
-    hold, the one nearer its spot whatever the room; a ranged one still south of its side's lane point keeps the lane.
-    Its spot and side are remembered as the look that sends it gives them, and only then.
+    the main tank stands a yalm from where its spot was taken or the side has changed, the side kept unless the other
+    is 2 y roomier (the look reads everyone where it stands, and the bots' jitter, with the debug-driven seat a frame's
+    step short, moves the two rooms up to about 0.9 y from the split's, so with bots alone a split within a yalm of a
+    tie keeps its side), and from 49.2, when a walk round the main tank to the other side would no longer end before
+    the stacks' hold, the one nearer its spot whatever the room; a ranged one still south of its side's lane point keeps
+    the lane. Its spot and side are remembered as the look that sends it gives them, and only then.
   - 45.7, as Spin Crusher's bar shows: the off tank to 4 y from Cruise Chaser, 80 degrees counter-clockwise of his
     facing (his east side, the bar's cone pointing south).
   - 53.3: the water's members but its carrier 9 y from where it went off, each along its stack spot's bearing from D (the
@@ -2020,11 +2022,11 @@ party-only, no solo or multiplayer.
   the north-south rule: in clock order, 50 degrees off the axis, 12 between neighbours) and the 4.5 y and 12 degrees a
   spot a lane was laid over moves by; the north-south M2's two routes and its wait for the main tank and M1; the split
   by pairs, the off tank by 43.5 and everyone by 48.0, where the board draws one picture; the melee's 150 and 90 and
-  their 3.5 y; the lightning's side rule, its yalm of a tie and the ranged's lane; R2's water spot south-east of D; the
-  off tank's step, 4 y and 80 degrees, to his east side where the board draws it; the exits' bearings and 9 y, and the
-  water's carrier holding its spot through the tornado's rise, which keeps the tornado on D; the jitters; every move's
-  time; and the planner's clearances (2 and 3 y), waits, corners, sprint and corner penalties, hazard margins (0.5 y and
-  0.5 s ahead) and the watch's 2.6 y.
+  their 3.5 y; the lightning's side rule, its yalm of a tie, a look's 2 y and the ranged's lane; R2's water spot
+  south-east of D; the off tank's step, 4 y and 80 degrees, to his east side where the board draws it; the exits'
+  bearings and 9 y, and the water's carrier holding its spot through the tornado's rise, which keeps the tornado on D;
+  the jitters; every move's time; and the planner's clearances (2 and 3 y), waits, corners, sprint and corner penalties,
+  hazard margins (0.5 y and 0.5 s ahead) and the watch's 2.6 y.
 - Change the Chakrams part's bot movement, or the planner, only with `TeaP2BjccChakramsLpduAiTests`,
   `TeaP2BjccChakramsLpduMarginTests`, `TeaP2BjccChakramsLpduHumanTests` and `ContactTrafficTests` green.
   - `TeaP2BjccChakramsLpduAiTests` reads every seat's spot on every roll (the four axes, the Nisi on either group, the
