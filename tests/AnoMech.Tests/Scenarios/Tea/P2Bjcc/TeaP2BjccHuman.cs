@@ -50,7 +50,8 @@ internal sealed partial record TeaP2BjccHumanPlay(PartyRole Seat, TeaP2HumanPace
 // walking, but waits, as a player does. The client draws a walking character a send interval of its walk behind its
 // sim spot (ModelSync.SendInterval). It goes round someone it must not meet who stands, 2.5 y off them (the touch and
 // a yalm and a half), on the side that keeps it as far from another who stands, and stops short of the touch and half
-// a yalm of one standing where it is going, unless the leg walks straight through on purpose. Whom it must not meet:
+// a yalm of one standing where it is going, unless the leg walks straight through on purpose; a point of its way that one
+// stands that near, as it sets off or once it has, it drops for the next. Whom it must not meet:
 // the seats its play names, and anyone a touch would hand a Final Decree Nisi on to or from, but the seat it passes its
 // own with. A knockback has it until the slide lets go, and it goes on a reaction time later.
 internal sealed partial class TeaP2BjccHuman
@@ -382,6 +383,7 @@ internal sealed partial class TeaP2BjccHuman
 
     private void Walk(ScenarioProbe p, SimCharacter me, Vector2 at, float delta)
     {
+        DropThePointsSomeoneHasComeToStandBy(p);
         if (goal is not { } to) return;
         var step = speed * delta;
         var arrives = Vector2.Distance(at, to) <= step;
@@ -407,6 +409,14 @@ internal sealed partial class TeaP2BjccHuman
         me.SetPosition(new Placement(new Vector3(next.X, 0f, next.Y), heading));
         put = next;
         stoodBefore = next;
+    }
+
+    // A point of its way short of its end that someone it must not meet has come to stand within the touch and half a yalm
+    // of since it set off: it aims at the next instead, as it drops such a point setting off.
+    private void DropThePointsSomeoneHasComeToStandBy(ScenarioProbe p)
+    {
+        while (!walksThrough && goal is { } point && (theRestOfTheWay.Count > 0 || thenOnto is not null) && WithinReachOfSomeoneItMustNotMeet(p, point))
+            Arrived(p);
     }
 
     private void Arrived(ScenarioProbe p)
@@ -522,6 +532,30 @@ internal sealed partial class TeaP2BjccHuman
         return PerRole.All.Any(role => role != seat && MustNotMeet(p, role) && p.Member(role).IsAlive() && walks.GetValueOrDefault(role) == Vector2.Zero
                                        && Flat(p.Member(role)!.Position) is var them && Vector2.Distance(them, round) > 0.05f
                                        && Vector2.Distance(ahead, them) < GoesRoundAStandingSeatBy);
+    }
+
+    // -- Its buttons --
+
+    // A tank's cooldown for a hit that asks one, as its client lets it press: Rampart while it is back, 90 s after its last
+    // press, else its job's own long one.
+    private const float RampartRecasts = 90f;
+    private float rampartPressedAt = float.NegativeInfinity;
+
+    private void PressATanksCooldown(ScenarioProbe p)
+    {
+        if (p.Time - rampartPressedAt >= RampartRecasts)
+        {
+            rampartPressedAt = p.Time;
+            TopP6HumanMitigation.PressNow(p.World, [TopP6HumanMitigation.Rampart]);
+            return;
+        }
+        TopP6HumanMitigation.PressNow(p.World, [(play.Job ?? (JobId)PartyPresets.Standard[(int)seat].ClassJob) switch
+        {
+            JobId.Warrior => TopP6HumanMitigation.Vengeance,
+            JobId.DarkKnight => TopP6HumanMitigation.ShadowWall,
+            JobId.Gunbreaker => TopP6HumanMitigation.Nebula,
+            _ => TopP6HumanMitigation.Sentinel,
+        }]);
     }
 
     private static float Length(Vector2 from, IEnumerable<Vector2> way)

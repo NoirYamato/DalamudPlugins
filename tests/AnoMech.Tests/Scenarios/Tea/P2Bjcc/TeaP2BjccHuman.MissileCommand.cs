@@ -89,7 +89,8 @@ internal sealed partial record TeaP2BjccHumanPlay
 // seat takes its spot for the roll and an iced main tank its drop; three hundredths after the minefield is cast under it
 // R1 takes its stack spot and the off tank walks 6.5 y west of it or takes its drop. A tenth after Enumeration has gone off
 // an iced main tank walks back to the wall; the off tank walks toward its own mine and, as each goes off, toward the next,
-// then to its spot for the pass, pressing Rampart on a tank's job half a second before it comes within 5 y of the first;
+// then to its spot for the pass, pressing Rampart on a tank's job half a second before it comes within 5 y of the first
+// (which leaves it recasting at the punch, in the Super Jump part);
 // each damage dealer walks onto its support, M1 waiting by A for an iced main tank to stand still at the wall and R1 on
 // its wait for both mines to go off; a support stands. Once its colour is on both of them each goes to its spot for the
 // second water and lightning.
@@ -455,7 +456,7 @@ internal sealed partial class TeaP2BjccHuman
         var reach = P2Geometry.MineStep + PressesRampartBeforeItsFirstMineBy * speed;
         if (!fight.Mines.Laid.Any(mine => mine.WentOffAt is null && Vector2.Distance(Flat(mine.At), at) <= reach)) return;
         pressedForTheMines = true;
-        TopP6HumanMitigation.PressNow(p.World, [TopP6HumanMitigation.Rampart]);
+        PressATanksCooldown(p);
     }
 
     // The circles it walks round: the missiles' and the minefield's while they show, a live mine's and its blast's but for

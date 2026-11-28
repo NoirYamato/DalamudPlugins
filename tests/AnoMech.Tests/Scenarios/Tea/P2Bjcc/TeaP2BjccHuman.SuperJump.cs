@@ -65,7 +65,7 @@ internal sealed partial record TeaP2BjccHumanPlay
 // bosses, R1 to the east wall; half a second after Super Jump's bar shows the five walk west; a tenth after he lands on
 // it R1 steps along the rim, 6.6 y from him, 75 degrees clockwise of the line from him to his target, or the other way
 // when that spot lies past r 19, or toward the middle when that one does too. A tank on a tank's job presses Rampart
-// half a second after the punch's bar shows.
+// half a second after the punch's bar shows, or its job's own long cooldown while Rampart still recasts from the mines.
 //
 // A yalm toward a rule's edge: the main tank toward Brute Justice and the off tank away from the main tank, for the
 // punch; the five toward the main tank's spot for the punch, and toward the east wall once west; R1 toward Brute
@@ -199,6 +199,6 @@ internal sealed partial class TeaP2BjccHuman
         if (!Stage.Scenario(p).State!.Plan.HumanTanks) return;
         if (p.Time < shown + PressesAfterTheBarShows + late) return;
         pressedForThePunch = true;
-        TopP6HumanMitigation.PressNow(p.World, [TopP6HumanMitigation.Rampart]);
+        PressATanksCooldown(p);
     }
 }
