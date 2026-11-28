@@ -308,6 +308,7 @@ public class TeaP2ActionsTests
     [TestCase(P2BNpcBaseId.BruteJustice, P2ActionId.JudgmentNisi, 2.1f)]
     [TestCase(P2BNpcBaseId.BruteJustice, P2ActionId.LinkUp, 2.1f)]
     [TestCase(P2BNpcBaseId.BruteJustice, P2ActionId.JKick, 3.1f)]
+    [TestCase(P2BNpcBaseId.BruteJustice, P2ActionId.MissileCommand, 2.1f)]
     public void EachBarHoldsItsCasterForItsLockAfterItGoesOutAndTurnsItNowhere(uint boss, uint actionId, float holds)
     {
         TeaPresses? presses = null;
@@ -323,6 +324,7 @@ public class TeaP2ActionsTests
                 P2ActionId.SpinCrusher => TeaP2Actions.SpinCrusher(presses),
                 P2ActionId.JudgmentNisi => TeaP2Actions.JudgmentNisi,
                 P2ActionId.LinkUp => TeaP2Actions.LinkUp,
+                P2ActionId.MissileCommand => TeaP2Actions.MissileCommand,
                 _ => TeaP2Actions.JKick,
             };
             releases = 1f + action.ReleasesAfter();
@@ -343,6 +345,111 @@ public class TeaP2ActionsTests
         Assert.That(run.Passed, run.ToString);
         Assert.That(held.Select(each => each.Busy), Is.EqualTo(new[] { true, false }), $"held {holds} s after its release at {releases}");
         Assert.That(held[0].Rotation, Is.Zero.Within(0.001f), "not turned to its tank while held");
+    }
+
+    // -- The Missile Command part --
+
+    // From a helper at the middle, cast at its spot at 1.0: its bar ends at 3.7, where it is decided, and it goes out at
+    // 4.0; whoever it caught dies 0.93 s after the decision, at 4.63, but a tank under its invulnerability, the main tank
+    // under Holmgang a yalm from its centre. R1 steps out at 3.6 and R2 in at 3.8.
+    [TestCase(P2ActionId.EarthMissile, TeaP2Actions.CaughtInAnEarthMissile)]
+    [TestCase(P2ActionId.HiddenMinefield, TeaP2Actions.CaughtInHiddenMinefield)]
+    public void EarthMissileAndTheMinefieldKillWhoeverIsWithinFiveYalmsAsTheirBarsEnd(uint actionId, string because)
+    {
+        var action = actionId == P2ActionId.EarthMissile ? TeaP2Actions.EarthMissile : TeaP2Actions.HiddenMinefield;
+        var run = Run(world =>
+        {
+            var helper = Spawn(world, P2BNpcBaseId.Helper, P2BNpcNameId.BruteJustice, new Placement(Vector3.Zero, 0f), helper: true);
+            world.Events.Add(0.5f, () =>
+            {
+                Everyone(world, (MeleeDpsA, new Vector2(4.9f, 0f)), (MeleeDpsB, new Vector2(5.1f, 0f)), (MainTank, new Vector2(0f, 1f)),
+                    (PhysRangedDps, new Vector2(0f, -3f)), (CasterDps, new Vector2(0f, 12f)));
+                world.Party.Get(MainTank)!.AddStatus(TeaP1Constants.P1StatusId.Holmgang, 10f);
+            });
+            world.Events.Add(1f, () => helper.Cast(action, Vector3.Zero));
+            world.Events.Add(3.6f, () => TimelineRun.Place(world, PhysRangedDps, 0f, -12f));
+            world.Events.Add(3.8f, () => TimelineRun.Place(world, CasterDps, 0f, 3f));
+        }, out var hit);
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            var bar = run.Sent("cast", actionId).Single();
+            Assert.That((bar.Time, bar.Position.X, bar.Position.Z), Is.EqualTo((1f, 0f, 0f)).Using<(float, float, float)>((a, b) =>
+                MathF.Abs(a.Item1 - b.Item1) < 0.05f && MathF.Abs(a.Item2 - b.Item2) < 0.05f && MathF.Abs(a.Item3 - b.Item3) < 0.05f), "its bar at its spot");
+            Assert.That(run.Sent("ability", actionId).Single().Time, Is.EqualTo(4f).Within(TimelineRun.FrameLate));
+            Assert.That(hit(actionId), Is.EquivalentTo(new[] { MeleeDpsA, MainTank }), "who stood in it as the bar ended");
+            Assert.That(run.Deaths.Select(death => (death.Role, death.Cause.Contains(because))), Is.EqualTo(new[] { (MeleeDpsA, true) }), run.ToString);
+            Assert.That(run.Deaths[0].Time, Is.EqualTo(4.63f).Within(0.05f));
+        });
+    }
+
+    // From a helper on the main tank, cast at it at 1.0: M1 5.9 y from it dies a second on, M2 6.1 y off lives, and the off
+    // tank, 3 y off under Holmgang, lives; the main tank takes a plain hit.
+    [Test]
+    public void TheIceMissileCoversSixYalmsRoundItsTargetAndKillsTheOthersInIt()
+    {
+        var run = Run(world =>
+        {
+            var helper = Spawn(world, P2BNpcBaseId.Helper, P2BNpcNameId.BruteJustice, new Placement(Vector3.Zero, 0f), helper: true);
+            world.Events.Add(0.5f, () =>
+            {
+                Everyone(world, (MainTank, Vector2.Zero), (MeleeDpsA, new Vector2(5.9f, 0f)), (MeleeDpsB, new Vector2(-6.1f, 0f)), (OffTank, new Vector2(0f, 3f)));
+                world.Party.Get(OffTank)!.AddStatus(TeaP1Constants.P1StatusId.Holmgang, 10f);
+            });
+            world.Events.Add(1f, () => helper.Cast(TeaP2Actions.IceMissile, world.Party.Get(MainTank)));
+        }, out var hit);
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(hit(P2ActionId.EarthMissileIce), Is.EquivalentTo(new[] { MainTank, MeleeDpsA, OffTank }));
+            Assert.That(run.Deaths.Select(death => (death.Role, death.Cause.Contains(TeaP2Actions.CaughtInTheIceMissile))), Is.EqualTo(new[] { (MeleeDpsA, true) }), run.ToString);
+            Assert.That(run.Deaths[0].Time, Is.EqualTo(2f).Within(0.05f));
+        });
+    }
+
+    // From a helper at the middle, cast at its spot at 1.0, with M1 on it and M2 4 y off: it goes out, with nobody hit
+    // and no damage shown, and kills nobody.
+    [Test]
+    public void EnumerationGoesOutWithNoHitAndKillsNobody()
+    {
+        var run = Run(world =>
+        {
+            var helper = Spawn(world, P2BNpcBaseId.Helper, P2BNpcNameId.BruteJustice, new Placement(Vector3.Zero, 0f), helper: true);
+            world.Events.Add(0.5f, () => Everyone(world, (MeleeDpsA, Vector2.Zero), (MeleeDpsB, new Vector2(4f, 0f))));
+            world.Events.Add(1f, () => helper.Cast(TeaP2Actions.Enumeration, Vector3.Zero));
+            world.Events.Add(3f, () => { });
+        }, out var hit);
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(run.Sent("ability", P2ActionId.Enumeration).Single().Time, Is.EqualTo(1f).Within(TimelineRun.FrameLate));
+        Assert.That(hit(P2ActionId.Enumeration), Is.Empty);
+        Assert.That(Impacts(run, P2ActionId.Enumeration), Is.Empty, "no damage shown");
+    }
+
+    // From a helper at the middle: a hidden mine round its own spot, the sheet's 8 y, Shrapnel and Severe Contamination over
+    // the whole arena. None kills: the piece decides whom they kill.
+    [TestCase(P2ActionId.HiddenMine)]
+    [TestCase(P2ActionId.Shrapnel)]
+    [TestCase(P2ActionId.SevereContamination)]
+    public void TheMinesAndTheFloodShowTheirHitsAndKillNobody(uint actionId)
+    {
+        var action = actionId switch
+        {
+            P2ActionId.HiddenMine => TeaP2Actions.HiddenMine,
+            P2ActionId.Shrapnel => TeaP2Actions.HiddenMineShrapnel,
+            _ => TeaP2Actions.SevereContamination,
+        };
+        var run = Run(world =>
+        {
+            var helper = Spawn(world, P2BNpcBaseId.Helper, P2BNpcNameId.BruteJustice, new Placement(Vector3.Zero, 0f), helper: true);
+            world.Events.Add(0.5f, () => Everyone(world, (MeleeDpsA, new Vector2(7.9f, 0f)), (MeleeDpsB, new Vector2(8.1f, 0f))));
+            world.Events.Add(1f, () => helper.Cast(action));
+        }, out var hit);
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(hit(actionId), actionId == P2ActionId.HiddenMine ? Is.EquivalentTo(new[] { MeleeDpsA }) : Is.EquivalentTo(PerRole.All));
     }
 
     // When each ActionEffect of `actionId` showed its damage, as the client shows it: once, with its first target's.

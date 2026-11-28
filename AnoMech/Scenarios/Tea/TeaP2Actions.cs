@@ -6,9 +6,9 @@ using static AnoMech.Scenarios.Tea.TeaP2Constants;
 namespace AnoMech.Scenarios.Tea;
 
 // Death reasons describe the fight, never a strat's spots. No health is played: J Kick, Whirlwind and Photon are
-// harmless, and TeaP2BruteJusticeAndCruiseChaser decides whom the stacks, Drainage, Double Rocket Punch and Super Jump's
-// landing kill; their actions only show the hits. Each boss's bar holds him for its Cast.AnimationLock after it goes
-// out, and one cast at nobody turns him nowhere as it ends.
+// harmless, and TeaP2BruteJusticeAndCruiseChaser decides whom the stacks, Drainage, the mines, the Enumerations, the
+// sludge, the ice, the flood, Double Rocket Punch and Super Jump's landing kill; their actions only show the hits. Each
+// boss's bar holds him for its Cast.AnimationLock after it goes out, and one cast at nobody turns him nowhere as it ends.
 public static class TeaP2Actions
 {
     public const string CaughtInAChakramsLane =
@@ -22,6 +22,15 @@ public static class TeaP2Actions
 
     public const string CaughtInTheRay =
         "Caught in Apocalyptic Ray: Brute Justice fires it five times from where he landed, a wide cone 25.5 y deep whose direction is set as it starts";
+
+    public const string CaughtInAnEarthMissile =
+        "Caught in Earth Missile: Missile Command drops one on each of the two players farthest from Brute Justice as it is cast";
+
+    public const string CaughtInHiddenMinefield =
+        "Caught in Hidden Minefield: a circle on each of the two players farthest from Brute Justice as it is cast, which leaves an unseen mine where it lands";
+
+    public const string CaughtInTheIceMissile =
+        "Caught in the Ice Missile: it lands round the tank with the ice marker, and only that tank may be in it";
 
     public static readonly EnemyAction JKick = new(P2ActionId.JKick)
     {
@@ -132,4 +141,45 @@ public static class TeaP2Actions
         Timing = new() { DamageDelay = TeaActions.ApocalypticRayHit.Timing.DamageDelay },
         DeathExplanation = CaughtInTheRay,
     };
+
+    // -- Missile Command --
+
+    // The bar only, cast at nobody so that its end turns him nowhere. UNVERIFIED for this bar: his other bars' hold.
+    public static readonly EnemyAction MissileCommand = new(P2ActionId.MissileCommand) { Cast = new() { AnimationLock = P2Duration.BruteJusticeHolds } };
+
+    // Each from a helper on the spot it was cast at, decided as its bar ends: it kills whoever stands in it then, short
+    // of a tank's invulnerability.
+    public static readonly EnemyAction EarthMissile = new(P2ActionId.EarthMissile)
+    {
+        Effects = [Damage(Lethal, split: new TeaParty.SparesTheInvulnerable())],
+        Timing = new() { DamageDelay = P2Duration.EarthMissileDamageDelay },
+        DeathExplanation = CaughtInAnEarthMissile,
+    };
+
+    public static readonly EnemyAction HiddenMinefield = new(P2ActionId.HiddenMinefield)
+    {
+        Effects = [Damage(Lethal, split: new TeaParty.SparesTheInvulnerable())],
+        Timing = new() { DamageDelay = P2Duration.EarthMissileDamageDelay },
+        DeathExplanation = CaughtInHiddenMinefield,
+    };
+
+    // Cast at the tank with the ice marker, round where it stands as it lands: its tank takes a plain hit, and whoever else
+    // it catches dies, short of a tank's invulnerability. UNVERIFIED: that a second player in it dies.
+    public static readonly EnemyAction IceMissile = new(P2ActionId.EarthMissileIce)
+    {
+        Effects = [OnTarget(Damage()), OnOthers(Damage(Lethal, split: new TeaParty.SparesTheInvulnerable()))],
+        Timing = new() { DamageDelay = P2Duration.IceMissileDamageDelay },
+        DeathExplanation = CaughtInTheIceMissile,
+    };
+
+    // A right count does nothing, so no hit is shown on anyone; the piece kills a wrong one. Upstream's lock for the same
+    // row.
+    public static readonly EnemyAction Enumeration = new(P2ActionId.Enumeration) { Cast = new() { AnimationLock = TeaActions.Enumeration.Cast.AnimationLock } };
+
+    // The piece decides whom these kill: a mine set off, a mine left, and a tornado the ice did not freeze.
+    public static readonly EnemyAction HiddenMine = new(P2ActionId.HiddenMine) { Effects = [Damage()] };
+
+    public static readonly EnemyAction HiddenMineShrapnel = new(P2ActionId.Shrapnel) { Effects = [Damage()] };
+
+    public static readonly EnemyAction SevereContamination = new(P2ActionId.SevereContamination) { Effects = [Damage()] };
 }

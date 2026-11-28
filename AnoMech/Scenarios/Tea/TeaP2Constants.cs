@@ -68,6 +68,7 @@ public static class TeaP2Constants
         public const uint PropellerWind = 18482;                    // Cruise Chaser, 6 s, r50
         public const uint Gavel = 18492;                            // Brute Justice, 5 s, raidwide
         public const uint FinalSentenceInstant = 18493;             // Brute Justice, instant
+        public const uint SevereContamination = 18891;              // a tornado->self, instant, r80
         public const uint DoubleRocketPunch = 18503;                // Brute Justice at a player, 4 s, r3 round it
         public const uint SuperJump = TeaConstants.ActionId.SuperJump;                  // Brute Justice->self, 3.9 s
         public const uint SuperJumpLanding = TeaConstants.ActionId.SuperJumpHit;        // Brute Justice at a location, instant, r10
@@ -89,12 +90,16 @@ public static class TeaP2Constants
         public const ushort CompressedLightning = 2143;
         public const ushort WaterResistanceDown = 2144;
         public const ushort LightningResistanceDown = 2145;
+        public const ushort Sludge = 287;
+        public const ushort Heavy = 1796;
     }
 
     public static class P2LockonId
     {
         public const uint CompressedWater = 68;
         public const uint CompressedLightning = 69;
+        public const uint Enumeration = TeaConstants.LockonId.Enumeration;
+        public const uint IceMissile = 67;
     }
 
     // J Kick's change to the arena, which stands from J Kick on. UNVERIFIED: what it shows.
@@ -120,6 +125,24 @@ public static class TeaP2Constants
         // Drainage hits everyone within this of the player its tornado tethered, centre to centre: the sheet's 6 and a
         // player's hitbox.
         public const float DrainageReach = 6.5f;
+        // The sludge an Earth Missile leaves holds whoever stands this near its centre: the missile's own 5. UNVERIFIED:
+        // about 4 to 6 y on the one stay seen.
+        public const float SludgeRadius = 5f;
+        // A hidden mine goes off once a player's centre comes this near its own: the minefield's own circle. UNVERIFIED:
+        // between 4.9 and 5.45 y.
+        public const float MineStep = 5f;
+        // The ice's puddles for a player, the small one first and then the one it grows into: the Ice Missile's own 6, and
+        // 10. UNVERIFIED: nobody was seen in either.
+        public const float SmallIceRadius = 6f;
+        public const float GrownIceRadius = 10f;
+        // Each puddle freezes a tornado whose centre stands this near its own, as it settles and as it grows: the
+        // puddle's radius and the tornado's 4 y hitbox. UNVERIFIED: the small one froze a tornado 8.85 y off and not one
+        // 10.56 y off; the grown one froze them up to 10.98 y off.
+        public const float SmallIceFreezesWithin = 10f;
+        public const float GrownIceFreezesWithin = 14f;
+        // An Enumeration holds whoever stands this near its marked player as it goes off: the sheet's range, whose shape
+        // the sheet leaves to the fight. UNVERIFIED: between 4.86 and 6.20 y.
+        public const float EnumerationRadius = 5f;
         // UNVERIFIED: not on the sheet, and the sources disagree; a quarter circle here.
         public const float ApocalypticRayHalfAngle = MathF.PI / 4f;
     }
@@ -128,6 +151,8 @@ public static class TeaP2Constants
     {
         // The fight's clock, from J Kick, as the Chakrams part starts: 2 s before J Kick.
         public const float ChakramsPartStartsAt = -2f;
+        // The fight's clock as the Missile Command part starts: 2 s before Missile Command's bar.
+        public const float MissileCommandPartStartsAt = 53.5f;
         // The fight's clock, from J Kick, as the Super Jump part starts: 2 s before Photon 2's bar. UNVERIFIED, as every
         // time of the part's timeline: set 5.3 s after Gavel goes out, at K 131.2.
         public const float SuperJumpPartStartsAt = 136.5f;
@@ -189,6 +214,28 @@ public static class TeaP2Constants
         // UNVERIFIED: how long after Double Rocket Punch is decided, as its bar ends (0.3 s before it goes out), its
         // damage shows. Whom it kills falls at once, decided in the piece.
         public const float DoubleRocketPunchDamageDelay = 1f;
+        // UNVERIFIED: how long after Earth Missile and Hidden Minefield are decided, as their bars end, their damage shows:
+        // 0.63 s after the hit goes out, as the minefield's one kill showed; Earth Missile was never seen to kill.
+        public const float EarthMissileDamageDelay = 0.93f;
+        // UNVERIFIED: the engine's placeholder; the Ice Missile was never seen to kill.
+        public const float IceMissileDamageDelay = 1f;
+        // A sludge lies on its missile's spot this long after the missile lands, and fades this long after it appeared.
+        public const float SludgeAfterItsMissile = 0.9f;
+        public const float SludgeLasts = 11.7f;
+        // The ice's small puddle lies where the Ice Missile landed this long after it, and fades this long after it
+        // appeared; the one it grows into fades this long after it grew.
+        public const float IcePuddleAfterTheMissile = 0.8f;
+        public const float SmallIceLasts = 6.95f;
+        public const float GrownIceLasts = 5.8f;
+        // UNVERIFIED, both: whoever stays this long in a sludge or in the ice dies. The fight's hurt over time, and the
+        // one stay in a sludge seen, 1.25 s, took no tick.
+        public const float SludgeKillsAfter = 2f;
+        public const float IceKillsAfter = 2f;
+        // A tornado the ice froze leaves this long after its Gelid Gaol stands.
+        public const float FrozenTornadoLeavesAfter = 1f;
+        // UNVERIFIED: a tornado the ice did not freeze floods the arena this long after a frozen one would have left. An
+        // unfrozen tornado was never seen.
+        public const float UnfrozenTornadoFloodsAfter = 2f;
     }
 
     public static class P2Rules
@@ -216,5 +263,15 @@ public static class TeaP2Constants
         public const int DoubleRocketPunchNeeds = 2;
         // UNVERIFIED: one cooldown, in the engine's own terms.
         public const float DoubleRocketPunchMitigation = 0.2f;
+        // Whoever stands in a sludge carries Heavy with this param: 40 % slower.
+        public const int SludgeSlowsBy = 40;
+        // A hidden mine asks a human tank on a tank's job for this much mitigation, counting no invulnerability.
+        // UNVERIFIED: one cooldown, in the engine's own terms; the fight hit only whoever set a mine off, under two to
+        // four of its cooldowns.
+        public const float HiddenMineMitigation = 0.2f;
+        // Missile Command marks this many damage dealers for Enumeration, and each Enumeration must hold exactly this many,
+        // its marked player among them.
+        public const int EnumerationMarkers = 2;
+        public const int EnumerationHolds = 3;
     }
 }
