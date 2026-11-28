@@ -258,8 +258,9 @@ so also build and test a trial merge in a throwaway detached worktree.
     `catalog-fru`, `catalog-tea`, `catalog-other`), and the Wormhole human suite has a bucket of its own
     (`tea-p3-wormhole-human`). Every bucket's time is from a full run with `-Shards 2` after the bd24935 merge, but
     those of the buckets TEA P2's Chakrams part added or changed (`tea-p1-human`, `tea-p2-jump-human`,
-    `tea-p2-chakrams-human`, `tea-p2-bjcc`, `catalog-tea`, `pause` and `rest`), each the sum of its tests' times in a
-    `dotnet test` process of its own, which runs them faster than a gate's shard beside another does.
+    `tea-p2-chakrams-human`, `tea-p2-bjcc`, `catalog-tea`, `pause` and `rest`) and Missile Command's human suite
+    (`tea-p2-missile-human`), each the sum of its tests' times in a `dotnet test` process of its own, which runs them
+    faster than a gate's shard beside another does.
     Upstream's ignored `LinkInterruptionTests` (Merging) have no bucket: they fall to the rest, skipped.
   - `-Preset full` (the default) runs everything at the run settings' seeds: about 37 minutes with `-Shards 2`, the
     tests' own times summing to about 73, and the PC's CPU load staying under a quarter. `-Preset quick` drops the
@@ -2202,8 +2203,9 @@ party-only, no solo or multiplayer.
   Down death under its own name) and `TeaP2BjccTornadoTests` (its checks timed from its wave through a long frame over its
   rise), the pieces' rules played on the piece alone where the part reaches no further. A change to a shared piece
   also needs `TeaPressesTests`, `TeaBossTests`, `TeaLiquidRageTests`, `TeaPartyTests` and P1's (above).
-- The gate's buckets are `tea-p2-jump-human` and `tea-p2-chakrams-human` (the two human suites) and `tea-p2-bjcc`
-  (every other `TeaP2` class); the shared pieces' tests and `ContactTrafficTests` run in `rest`. The soak filter,
+- The gate's buckets are `tea-p2-jump-human`, `tea-p2-chakrams-human` and `tea-p2-missile-human` (the three human
+  suites) and `tea-p2-bjcc` (every other `TeaP2` class); the shared pieces' tests and `ContactTrafficTests` run in
+  `rest`. The soak filter,
   which plays the Chakrams part, is `FullyQualifiedName~ScenarioCatalogTests&Name~Alexander&Name~Brute&Name~Justice`;
   no `-Phase` for TEA.
 - In-game checks still owed, in this order: the arena (the zone's arena slots and objects, which every TEA run sets at
