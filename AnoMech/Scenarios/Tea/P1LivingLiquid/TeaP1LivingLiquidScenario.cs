@@ -12,7 +12,8 @@ namespace AnoMech.Scenarios.Tea.P1LivingLiquid;
 
 // The phase's fight from the pull to the Living Liquid's death, which the timeline brings: no health is
 // played, so the raidwides are harmless, Hand of Pain never fails and a Jagd Doll's health falls by itself. It plays
-// in parts (TeaP1LivingLiquidParts), each on its own clock from its start, so a run can start from any.
+// in parts (TeaP1LivingLiquidParts), each on its own clock from its start: a player's run plays them all, and a
+// headless run can start at a later one.
 // A mistake kills by the fight's own rule, with the reason.
 //
 // Neither boss's auto-attacks are played, nor the dolls': nothing reads them, and the animation of one every 3 s would

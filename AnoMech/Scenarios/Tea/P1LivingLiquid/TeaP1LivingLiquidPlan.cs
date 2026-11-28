@@ -97,13 +97,11 @@ public sealed class TeaP1LivingLiquidPlan
             lines.Add("Your Living Liquid in Protean 1: it faces you until its Protean Wave's bar shows, and its own wave goes the way it faces then. "
                       + "Stand on its side away from the open quarter before the bar, then step out of that line");
         }
-        if (HumanSeat == MainTank && plays(TeaP1LivingLiquidPart.Cascade2))
+        if (HumanSeat == MainTank && plays(TeaP1LivingLiquidPart.Protean1) && plays(TeaP1LivingLiquidPart.Cascade2))
         {
-            lines.Add("Your Living Liquid: it stays put while you are within 7 y of it, and beyond that walks after you until it is 6 y from you"
-                      + (plays(TeaP1LivingLiquidPart.Protean1)
-                          ? ", so fetching your tether can drag it off the middle. After Drainage lead it back: stand 6 y past the middle on the far side from it"
-                          : ". Keep it on the middle")
-                      + ", and turn it to the open quarter 2 s or more before Protean 2's bar shows: the party stacks on the line it stands on then");
+            lines.Add("Your Living Liquid: it stays put while you are within 7 y of it, and beyond that walks after you until it is 6 y from you, "
+                      + "so fetching your tether can drag it off the middle. After Drainage lead it back: stand 6 y past the middle on the far side from it, "
+                      + "and turn it to the open quarter 2 s or more before Protean 2's bar shows: the party stacks on the line it stands on then");
         }
         if (HumanSeat.IsTank() && plays(TeaP1LivingLiquidPart.Cascade2))
         {

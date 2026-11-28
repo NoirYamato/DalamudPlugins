@@ -89,7 +89,8 @@ public class TeaP1LivingLiquidPlanTests
         => Assert.That(Plan(seat, JobId.Warrior).ChatLines(ProteanOne)[0],
             Does.Contain("If each of you starts with the other's, keep it on your own spot: a tether's holder can't take the second"));
 
-    // No move of the strat's reaches a human, and the Living Liquid walks after a tank more than 7 y off.
+    // No move of the strat's reaches a human, and the Living Liquid walks after a tank more than 7 y off. The line speaks of
+    // Drainage and Protean 2, so only a run that plays both parts is told it: a player's run plays the whole fight.
     [Test]
     public void TheMainTankAloneIsToldToHaveTheLiquidOnTheMiddleForProteanTwo()
     {
@@ -99,9 +100,9 @@ public class TeaP1LivingLiquidPlanTests
         Assert.Multiple(() =>
         {
             Assert.That(whole, Has.Count.EqualTo(4));
-            Assert.That(whole[2], Does.StartWith("Your Living Liquid: it stays put while you are within 7 y of it, and beyond that walks after you until it is 6 y from you, so fetching your tether can drag it off the middle. After Drainage lead it back: stand 6 y past the middle on the far side from it, and turn it to the open quarter 2 s or more before Protean 2's bar shows"));
-            Assert.That(fromCascadeTwo, Has.Count.EqualTo(2));
-            Assert.That(fromCascadeTwo[0], Does.StartWith("Your Living Liquid: it stays put while you are within 7 y of it, and beyond that walks after you until it is 6 y from you. Keep it on the middle, and turn it to the open quarter 2 s or more before Protean 2's bar shows"));
+            Assert.That(whole[2], Is.EqualTo("Your Living Liquid: it stays put while you are within 7 y of it, and beyond that walks after you until it is 6 y from you, so fetching your tether can drag it off the middle. After Drainage lead it back: stand 6 y past the middle on the far side from it, and turn it to the open quarter 2 s or more before Protean 2's bar shows: the party stacks on the line it stands on then"));
+            Assert.That(fromCascadeTwo, Has.Count.EqualTo(1));
+            Assert.That(fromCascadeTwo[0], Does.StartWith("Your last hand:"), "a headless run's start at Cascade 2");
             Assert.That(Plan(OffTank, JobId.Paladin).ChatLines(_ => true).Where(line => line.StartsWith("Your Living Liquid")), Is.Empty);
         });
     }
@@ -127,12 +128,13 @@ public class TeaP1LivingLiquidPlanTests
     [Test]
     public void EachTankIsToldToWalkOnThroughTheMiddleForTheLastHand()
     {
-        var mainTanks = Plan(MainTank, JobId.Warrior).ChatLines(CascadeTwo);
+        var mainTanks = Plan(MainTank, JobId.Warrior).ChatLines(AfterThePull);
         var offTanks = Plan(OffTank, JobId.Paladin).ChatLines(AfterThePull);
 
         Assert.Multiple(() =>
         {
-            Assert.That(mainTanks[1], Does.StartWith("Your last hand: hold the Living Liquid more than 17 y from the Liquid Hand until the Hand shows its palm")
+            Assert.That(mainTanks, Has.Count.EqualTo(4));
+            Assert.That(mainTanks[3], Does.StartWith("Your last hand: hold the Living Liquid more than 17 y from the Liquid Hand until the Hand shows its palm")
                 .And.Contain("walk on through the middle until the Living Liquid stands on the Hand: it stops 6 y behind you"));
             Assert.That(offTanks, Has.Count.EqualTo(2));
             Assert.That(offTanks[0], Does.StartWith("Your Drainage tether:"));

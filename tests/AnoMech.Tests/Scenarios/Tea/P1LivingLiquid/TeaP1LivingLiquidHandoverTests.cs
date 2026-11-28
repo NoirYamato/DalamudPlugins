@@ -159,13 +159,13 @@ public class TeaP1LivingLiquidHandoverTests
         }
     }
 
-    // As the settings ask for it: Start from left alone plays the pull, and each later start what it played before the
+    // As a run plays it: from the pull with no pin, and from each later start, a headless run's pin, as it played before the
     // pull was built.
     private static ScenarioRun Start(TeaP1LivingLiquidPart? from, int seed, Action<ScenarioProbe>? probe = null, float? stopAt = null)
         => ScenarioRun.Execute(typeof(TeaP1LivingLiquidScenario), LpduStrat, seed, new ScenarioRunOptions
         {
             StopAt = stopAt,
-            Overrides = o => ((TeaP1LivingLiquidStateOverrides)o).StartFrom = from,
+            Overrides = o => ((TeaP1LivingLiquidStateOverrides)o).Parts = from is { } later ? (later, Cascade2) : null,
             Probe = probe,
         });
 

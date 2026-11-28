@@ -5,7 +5,6 @@ namespace AnoMech.Scenarios.Tea.P1LivingLiquid;
 
 public sealed class TeaP1LivingLiquidSettingsWindow
 {
-    private static readonly string[] PartLabels = ["The pull", "Protean 1", "Cascade 2"];
     private static readonly string[] TornadoLabels =
         ["Auto", "Open N", "Open NE", "Open E", "Open SE", "Open S", "Open SW", "Open W", "Open NW"];
     private static readonly string[] DrainageLabels = ["Auto", "The tanks", "Others"];
@@ -27,7 +26,6 @@ public sealed class TeaP1LivingLiquidSettingsWindow
         }
         if (SettingsGrid.Begin("##tealivingliquid"))
         {
-            DrawStartFrom();
             SettingsGrid.Section("The pull");
             Overrides.Tornadoes1 = Tornadoes(Overrides.Tornadoes1, "##teallltornadoes1");
             SettingsGrid.Section("Protean 1");
@@ -51,20 +49,6 @@ public sealed class TeaP1LivingLiquidSettingsWindow
         }
         SettingsGrid.ConflictRows(Overrides.Validate());
     }
-
-    private void DrawStartFrom()
-    {
-        SettingsGrid.Row("Start from:");
-        var part = StartFromIndex(Overrides.StartFrom);
-        SettingsGrid.ItemWidth(140);
-        if (ImGui.Combo("##tealllstart", ref part, PartLabels, PartLabels.Length))
-            Overrides.StartFrom = part == 0 ? null : (TeaP1LivingLiquidPart)part;
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("The pull is the whole fight. A later start puts the bosses in the middle on the two tanks and the party on its spots for that second of the fight. Cascade 2 starts with no tornado up.");
-    }
-
-    // The row's index into its labels: the parts in order, the first of them also what no pick plays.
-    internal static int StartFromIndex(TeaP1LivingLiquidPart? startFrom) => (int)(startFrom ?? TeaP1LivingLiquidParts.Whole.First);
 
     private static TeaP1OpenQuarter? Tornadoes(TeaP1OpenQuarter? current, string id)
     {

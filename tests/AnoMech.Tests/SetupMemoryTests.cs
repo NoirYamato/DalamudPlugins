@@ -3,7 +3,10 @@ using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
+using AnoMech.Scenarios.Tea;
 using AnoMech.Scenarios.Tea.P1LimitCut;
+using AnoMech.Scenarios.Tea.P1LivingLiquid;
+using AnoMech.Scenarios.Tea.P2Bjcc;
 using AnoMech.Scenarios.Top.P5Delta;
 using AnoMech.Scenarios.Top.P6Gauntlet;
 
@@ -280,6 +283,42 @@ public class SetupMemoryTests
             Assert.That(back.Number.Mine, Is.EqualTo(3));
             Assert.That(back.Number[PartyRole.PhysRangedDps], Is.EqualTo(5));
             Assert.That(ScenarioSettingsSync.Serialize(back), Does.Not.Contain("Automarkers"));
+        });
+    }
+
+    // TEA P1 Living Liquid's and P2 BJCC's settings as a build that offered Start from kept them, a later part picked: a run
+    // starts at the phase's start now, and the rest of the setup comes back.
+    [Test]
+    public void ALivingLiquidOrBjccSetupKeptWithItsStartFromComesBackWithoutIt()
+    {
+        var memory = new SetupMemory();
+        memory.Scenarios[new TeaP1LivingLiquidScenario().FullName()] = new ScenarioSetup
+        {
+            Region = "EU", Strat = "[LPDU] Light PF", Settings = "{\"StartFrom\":2,\"Tornadoes1\":2,\"DrainageStartsOn\":1}",
+        };
+        memory.Scenarios[new TeaP2BjccScenario().FullName()] = new ScenarioSetup
+        {
+            Region = "EU", Strat = "[LPDU] Light PF", Settings = "{\"StartFrom\":40,\"Chakrams\":2,\"IceOn\":1}",
+        };
+        memory.Save(path);
+
+        var liquid = new TeaP1LivingLiquidScenario();
+        var bjcc = new TeaP2BjccScenario();
+        var loaded = SetupMemory.Load(path);
+        loaded.Find(liquid)!.RestoreSettings(liquid);
+        loaded.Find(bjcc)!.RestoreSettings(bjcc);
+
+        var liquids = (TeaP1LivingLiquidStateOverrides)liquid.SettingsOverrides;
+        var bjccs = (TeaP2BjccStateOverrides)bjcc.SettingsOverrides;
+        Assert.Multiple(() =>
+        {
+            Assert.That((liquids.Tornadoes1, liquids.DrainageStartsOn),
+                Is.EqualTo(((TeaP1OpenQuarter?)TeaP1OpenQuarter.East, (TeaP1DrainageStartsOn?)TeaP1DrainageStartsOn.Others)));
+            Assert.That((bjccs.Chakrams, bjccs.IceOn), Is.EqualTo(((TeaP2ChakramAxis?)TeaP2ChakramAxis.EastWest, (TeaP2BjccIceOn?)TeaP2BjccIceOn.OffTank)));
+            Assert.That(TeaP1LivingLiquidParts.From(liquids), Is.EqualTo(TeaP1LivingLiquidParts.Whole), "from the pull");
+            Assert.That(TeaP2BjccParts.From(bjccs), Is.EqualTo(TeaP2BjccParts.Whole), "from J Kick");
+            Assert.That(((IScenario)liquid).BgmSecondsAtStart + ((IScenario)bjcc).BgmSecondsAtStart, Is.Zero, "each phase's track from its start");
+            Assert.That(ScenarioSettingsSync.Serialize(liquids) + ScenarioSettingsSync.Serialize(bjccs), Does.Not.Contain("StartFrom"));
         });
     }
 

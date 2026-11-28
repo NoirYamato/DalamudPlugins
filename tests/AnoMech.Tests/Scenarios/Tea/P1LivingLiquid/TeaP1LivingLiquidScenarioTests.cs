@@ -965,9 +965,9 @@ public class TeaP1LivingLiquidScenarioTests
         IScenario asScenario = scenario;
 
         var whole = asScenario.BgmSecondsAtStart;
-        overrides.StartFrom = Protean1;
+        overrides.Parts = (Protean1, Cascade2);
         var fromProteanOne = asScenario.BgmSecondsAtStart;
-        overrides.StartFrom = Cascade2;
+        overrides.Parts = (Cascade2, Cascade2);
         var fromCascadeTwo = asScenario.BgmSecondsAtStart;
 
         Assert.That((whole, fromProteanOne, fromCascadeTwo), Is.EqualTo((0f, 60.9f, 84.8f)));
@@ -979,7 +979,7 @@ public class TeaP1LivingLiquidScenarioTests
         "Your Living Liquid: it stays put while you are within 7 y of it, and beyond that walks after you until it is 6 y from you, so fetching your tether can drag it off the middle. After Drainage lead it back: stand 6 y past the middle on the far side from it, and turn it to the open quarter 2 s or more before Protean 2's bar shows",
         "Your last hand: hold the Living Liquid more than 17 y from the Liquid Hand until the Hand shows its palm, then walk on through the middle")]
     [TestCase(OffTank, Protean1, "Your Drainage tether: from the tornado left of the open quarter", "Your Liquid Hand: it stays put while you are within 5 y of it, and beyond that walks after you until it is 4 y from you")]
-    [TestCase(MainTank, Cascade2, "Your Living Liquid: it stays put while you are within 7 y of it, and beyond that walks after you until it is 6 y from you. Keep it on the middle, and turn it to the open quarter 2 s or more before Protean 2's bar shows", "Your last hand:")]
+    [TestCase(MainTank, Cascade2, "Your last hand:")]
     [TestCase(OffTank, Cascade2, "Your Liquid Hand: it stays put while you are within 5 y of it, and beyond that walks after you until it is 4 y from you. For the last hand hold it more than 17 y from the Living Liquid until it shows its palm, then walk on through the middle")]
     [TestCase(RegenHealer, Protean1, "Your Throttle cleanses: yourself first, then MT, OT, H2, M1, M2, R1, R2")]
     [TestCase(ShieldHealer, Cascade2, "Your Throttle cleanses: yourself first, then R2, R1, M2, M1, H1, OT, MT")]

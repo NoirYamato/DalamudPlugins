@@ -8,9 +8,6 @@ namespace AnoMech.Scenarios.Tea.P1LivingLiquid;
 // random.
 public sealed class TeaP1LivingLiquidStateOverrides
 {
-    // Where the run starts; null plays everything built.
-    public TeaP1LivingLiquidPart? StartFrom { get; set; }
-
     // The quarter each set of tornadoes leaves open: the set standing through Protean 1, and Cascade 2's.
     public TeaP1OpenQuarter? Tornadoes1 { get; set; }
     public TeaP1OpenQuarter? Tornadoes2 { get; set; }
@@ -20,7 +17,8 @@ public sealed class TeaP1LivingLiquidStateOverrides
     // Six seats get Throttle; a seat arriving at a full set keeps the roll.
     public PerRoleSetting<bool> Throttle { get; set; } = new();
 
-    // Headless runs pin these. Internal, so settings sync and the summary skip them.
+    // Headless runs pin these, a later start among them, which no setting offers: a player's run plays the whole fight.
+    // Internal, so settings sync, the summary and a kept setup skip them.
     internal (TeaP1LivingLiquidPart First, TeaP1LivingLiquidPart Last)? Parts { get; set; }
     internal IReadOnlyList<TeaP1DrainageRoll>? Drainage { get; set; }
     internal IReadOnlyList<PartyRole>? Throttled { get; set; }
