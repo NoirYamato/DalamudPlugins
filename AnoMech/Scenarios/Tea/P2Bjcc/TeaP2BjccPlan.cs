@@ -23,11 +23,12 @@ namespace AnoMech.Scenarios.Tea.P2Bjcc;
 // carrier once the tornado has risen.
 //
 // Missile Command: the off tank and R1 bait the missiles at the south wall, step north out of them and bait the
-// minefield there; the others wait by the two Enumeration stacks, H1, M2 and M1 west of the middle and H2, R2 and R1
-// north-east of it, M1 and R1 trading stacks when both markers fall on one stack's damage dealers. The ice tank takes the
-// ice beside the tornado, north of it for the main tank and south for the off tank. Once Enumeration has gone off the off
-// tank sets off both mines, its own first, and each damage dealer passes again with its support, R1 once both mines
-// have gone off; each pair parts at once for the second water and lightning.
+// minefield there; the healers, R2 and the melee wait on their spots by the two Enumeration stacks until the markers,
+// when H1, M2 and M1 take the stack west of the middle and H2, R2 and R1 the one north-east of it, M1 and R1 trading
+// stacks when both markers fall on one stack's damage dealers. The ice tank takes the ice beside the tornado, north of
+// it for the main tank and south for the off tank. Once Enumeration has gone off the off tank sets off both mines, its
+// own first, and each damage dealer passes again with its support, R1 once both mines have gone off; each pair parts at
+// once for the second water and lightning.
 //
 // After Gavel both tanks take the bosses to the west wall and stack there for Double Rocket Punch; the physical ranged
 // crosses to the east wall alone to bait Super Jump and steps along it once Brute Justice has landed; the other five
@@ -207,17 +208,19 @@ public sealed class TeaP2BjccPlan
                    + "waymark 1 (on B with Compressed Water). Keep out of the ice: it grows to about 10 y";
         }
         if (HumanSeat == MeleeDpsA)
-            return "Missile Command: wait between the two stacks; your Enumeration spot is posted with the markers. Once Enumeration has gone off, walk onto the "
+            return "Missile Command: wait 6 y north-east of the middle until the markers show, then take your Enumeration spot, posted with them. "
+                   + "Once Enumeration has gone off, walk onto the "
                    + "main tank at the north wall; if the main tank is away with the ice, wait about 5 y south-east of A until it stands still at the wall, "
                    + "then go to it wherever it stands. Step away from it at once: once your old copy runs out a touch hands you a new one too early. "
-                   + "Then stand south of Brute Justice, out of both the water and the lightning";
+                   + "Then stand south of Brute Justice, out of both the water and the lightning and more than 10 y from where the ice landed";
         var (healer, wait, end) = HumanSeat == MeleeDpsB
-            ? ("H1", "west of the middle", "stand south-west of the middle, more than 9 y from either mine until both have gone off")
-            : ("H2", "north-east of the middle",
+            ? ("H1", "wait 6.5 y north-west of the middle, just north-west of the left stack's centre, until the markers show",
+                "stand just north-west of the middle, more than 10 y from where the ice landed and 9 y from either mine until both have gone off")
+            : ("H2", "wait north-east of the middle, about 5 y south-west of H2, until the markers show",
                 "take your place in the second water: on B with Compressed Water; else, if the healer has it, 4 y from B toward waymark 1, if R1 has it, "
-                + "halfway from B to waymark 2, and if anyone else has it, back where you waited by H2");
-        return $"Missile Command: wait {wait}, 3 to 4 y from {healer}, not touching it until Enumeration has gone off: a touch now is a pass that runs out "
-               + $"before the third. Your Enumeration spot is posted with the markers. Once Enumeration has gone off, walk onto {healer}, then step away from "
+                + "halfway from B to waymark 2, and if anyone else has it, 3.5 y south of where H2 stood for Enumeration");
+        return $"Missile Command: {wait}, then take your Enumeration spot, posted with them, 3 to 4 y from {healer}, not touching it until Enumeration has gone "
+               + $"off: a touch now is a pass that runs out before the third. Once Enumeration has gone off, walk onto {healer}, then step away from "
                + $"it at once: once your old copy runs out a touch hands you a new one too early. Then {end}";
     }
 

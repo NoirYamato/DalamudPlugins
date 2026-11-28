@@ -135,7 +135,8 @@ internal sealed partial class TeaP2BjccHuman
     private const float BruteJusticeIsHeldUntil = 8.4f, BruteJusticeSetsOffBy = 9.4f, HasWalkedBeyond = 0.5f, CruiseChaserHasBeenDraggedBeyond = 1f;
     private const float EastOfABeyond = 0.5f;
     private const float TheMainTankBaitsFromHisCentreBy = 3f;
-    private const float TheOffTankOvershootsHisRestBy = 7.5f, TheOffTankTurnsHimFrom = 5.8f, TheOffTankTurnsHimOnBearing = 54f, TheOffTankStandsInFrontOfHimBy = 4.85f;
+    private const float TheOffTankOvershootsHisRestBy = 7.5f, TheOffTankTurnsHimFrom = 5.8f, TheOffTankTurnsHimOnBearing = 54f, TheOffTankStandsInFrontOfHimBy = 4.85f,
+        TheOffTankStandsRightOfHisFacingBy = 0.3f;
     private const float MeleeOneFromBruteJustice = 5.11f, MeleeOneOnBearing = 240.3f, MeleeTwoFromBruteJustice = 8.30f, MeleeTwoOnBearing = 233.0f;
     private const float APassComesInFromOffItsSupportBy = 2.5f, AJoinComesInFromOffTheLineBy = 2.5f, ACarriersLaneRunsOffTheLineBy = 4f;
     private const float AWaterPartnerWaitsNorthOfItsPlaceBy = 7.5f, TheThirdWatersPartnersLeaveItWithin = 9.5f;
@@ -234,7 +235,8 @@ internal sealed partial class TeaP2BjccHuman
     }
 
     private const float AStackReaches = 8f;
-    private static readonly Vector2 TheOffTanksPlaceInTheLineAsTheStratTurnsHim = Stage.Off(WhereTheOffTankDragsCruiseChaser, TheOffTankStandsInFrontOfHimBy, TheOffTankTurnsHimOnBearing);
+    private static readonly Vector2 TheOffTanksPlaceInTheLineAsTheStratTurnsHim = Stage.Off(Stage.Off(WhereTheOffTankDragsCruiseChaser, TheOffTankStandsInFrontOfHimBy, TheOffTankTurnsHimOnBearing),
+        TheOffTankStandsRightOfHisFacingBy, TheOffTankTurnsHimOnBearing + 90f);
 
     private static Vector2? TheVerdictsTornado(ScenarioProbe p) => Stage.Fight(p).Tornadoes.LastOrDefault(each => !each.Gone) is { } risen ? Flat(risen.Centre) : null;
 
@@ -288,7 +290,7 @@ internal sealed partial class TeaP2BjccHuman
     {
         var fight = Stage.Fight(p);
         var facing = fight.Shield.LimitCutFacing ?? fight.CruiseChaser.Enemy!.Placement();
-        return Flat(facing.MoveForward(TheOffTankStandsInFrontOfHimBy).Position);
+        return Flat(facing.MoveForward(TheOffTankStandsInFrontOfHimBy).MoveRight(TheOffTankStandsRightOfHisFacingBy).Position);
     }
 
     private Vector2? TheOffTanksSpotInTheLine(ScenarioProbe p) => TheOffTanksPlaceInTheLine(p) + play.StandsOffItsPlaceInTheLineBy;

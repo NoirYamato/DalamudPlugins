@@ -387,9 +387,11 @@ public class TeaP2BjccHandoverTests
     // Brute Justice on the main tank's seat and Cruise Chaser on the off tank's. As the strat plays it, Brute Justice within
     // 0.6 y of where the main tank's ice left him or on his rest, and Cruise Chaser of his rest east, each within 10 degrees
     // of facing its tank; every seat within 0.6 y of its spot for the second water and lightning: the main tank on
-    // (0, -15.9), the off tank on (8.0, 11.1), the first water's healer on (4.3, -15.9), the second water's carrier on B, the
-    // other healer on B + (-2.9, 3.3), R1 on B + (1.6, 3.9) and R2 on whichever of the two its carrier leaves, M1 on
-    // (1.6, -4.6) and M2 on (-2.0, 1.5); each pass-two copy within 0.6 s of the seconds its pair's second pass leaves.
+    // (-0.21, -14.87) after its ice or (0, -15.9), the off tank on (8.0, 11.1), the first water's healer 4.3 y east of
+    // the main tank, the second water's carrier on B, the other healer on B + (-2.9, 3.3), R1 on
+    // B + (1.6, 3.9) and R2 on whichever of the two its carrier leaves, M1 on (-0.56, -3.95) and M2 on (-2.11, -2.04), each
+    // moved straight away from where the ice landed to 10.85 y when nearer; each pass-two copy within 0.6 s of the seconds
+    // its pair's second pass leaves.
     [TestCaseSource(nameof(EachPairWithEachIceTank))]
     public void ARunFromMissileCommandStandsAsTheVerdictPartWillHaveToStartIt(MissileCommandRoll roll, PartyRole player)
     {
@@ -487,8 +489,9 @@ public class TeaP2BjccHandoverTests
 
         var spots = new Dictionary<PartyRole, Vector2>
         {
-            [MainTank] = Stage.NorthWall, [OffTank] = Stage.OffTanksPassSpot, [firstWater] = Stage.BesideTheMainTank, [carrier] = Stage.B,
-            [MeleeDpsA] = Stage.MeleeOnesEnd, [MeleeDpsB] = Stage.MeleeTwosEnd,
+            [MainTank] = Stage.MainTanksSpotOnceTheIceIsDown(roll.IceOn), [OffTank] = Stage.OffTanksPassSpot,
+            [firstWater] = Stage.BesideTheMainTank(Stage.MainTanksSpotOnceTheIceIsDown(roll.IceOn)), [carrier] = Stage.B,
+            [MeleeDpsA] = Stage.MeleeOnesEndClearOf(s.Ice?.LandedOn), [MeleeDpsB] = Stage.MeleeTwosEndClearOf(s.Ice?.LandedOn),
         };
         if (other != carrier) spots[other] = Stage.WestSlot;
         if (carrier != PhysRangedDps) spots[PhysRangedDps] = Stage.EastSlot;
@@ -506,11 +509,11 @@ public class TeaP2BjccHandoverTests
     // run of the seed, read at 22.85 (K 76.35), before the Verdict part's first move: the part's two rolls, the run's own
     // stream by its next draw, the jitter stream's next draw and where five seats stand. A change meant to alter the part
     // has to retake the rows.
-    [TestCase(1, "OT M1,M2", 248668, 63734, "0.000 -15.900; 8.015 11.220; 4.316 -16.025; -1.873 1.553; 10.137 -5.276")]
-    [TestCase(2, "OT M2,R1", 771093, 702897, "0.000 -15.900; 8.135 11.163; 13.038 -8.692; -1.964 1.250; 9.724 -5.341")]
-    [TestCase(3, "OT M1,R1", 293519, 135264, "0.000 -15.900; 7.885 11.083; 4.378 -15.882; -2.099 1.224; 12.561 -8.518")]
-    [TestCase(7, "MT M1,M2", 383220, 74933, "-0.165 -15.941; 8.094 11.193; 12.835 -8.567; -1.968 1.764; 9.912 -5.172")]
-    [TestCase(1234567, "MT R1,R2", 779105, 634930, "0.073 -15.940; 7.968 11.054; 12.674 -8.619; -2.059 1.782; 9.693 -5.169")]
+    [TestCase(1, "OT M1,M2", 248668, 63734, "0.000 -15.900; 8.015 11.220; 4.316 -16.025; -1.983 -1.987; 10.137 -5.276")]
+    [TestCase(2, "OT M2,R1", 771093, 702897, "0.000 -15.900; 8.135 11.163; 13.038 -8.692; -2.074 -2.290; 9.724 -5.341")]
+    [TestCase(3, "OT M1,R1", 293519, 135264, "0.000 -15.900; 7.885 11.083; 4.378 -15.882; -2.209 -2.316; 12.561 -8.518")]
+    [TestCase(7, "MT M1,M2", 383220, 74933, "-0.371 -14.920; 8.094 11.193; 12.835 -8.567; -1.693 -1.493; 9.912 -5.172")]
+    [TestCase(1234567, "MT R1,R2", 779105, 634930, "-0.137 -14.910; 7.968 11.054; 12.674 -8.619; -1.856 -1.595; 9.836 -5.020")]
     public void ARunFromMissileCommandPlaysASeedAsItDidWhenThePartWasBuilt(int seed, string theRolls, int theStreamsNextDraw, int theJitterStreamsNextDraw,
         string fiveSeatsStand)
     {

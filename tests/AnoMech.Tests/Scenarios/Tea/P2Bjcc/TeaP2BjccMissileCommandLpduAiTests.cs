@@ -21,18 +21,19 @@ namespace AnoMech.Tests;
 // those of them the first lightning missed, its damage dealer at the north wall 5 y beside the main tank (east for M1 or
 // R2 after north-east / south-west or east / west chakrams), each other melee off Brute Justice's rest; a human R1 with
 // the lightning 13.8 y on its way from there to its bait. At 0.1 the off tank and R1 bait the missiles at the south wall,
-// (-4.5, 16.9) and (3.2, 17.3); the others wait by the stacks: H1 on the left stack's healer spot, H2 on the right's, M1
-// on the left's inner spot, M2 and R2 on the partners' (TeaP2BjccStage's stack spots, 3.2 y round (-3.3, -4.0) and
-// (6.9, -3.8)). At 6.2 each baiter steps 6.5 y north of its own missile. At 8.2 each stack forms round its marked player
-// (TeaP2BjccStage.Stacks), the ice tank takes the ice 8.8 y from the tornado, the main tank on its 22 and the off tank on
-// its 173, and the off tank without it waits 6.5 y west of its own mine. From 13.3 the main tank brings its ice back to
-// the north wall, R1 waits on (11.0, 4.5) until both mines have gone off and M1 on (3.9, -10.3) for an iced main tank
-// until it has stood still; the off tank sets off both mines, its own first, from 5.5 y out of each once nobody else
-// stands within 8.5 y of it, but its own straight from its drop when it has the ice, and ends on (8.0, 11.1); each damage
-// dealer meets its support again, and each pair that carries one colour goes to its spot for the second water and
-// lightning: the first water's healer 4.3 y east of the main tank (west where that lies within 9 y of B), the water's
-// carrier on B with the other healer on its west slot, R1 on its east slot and R2 on the one left, M1 on (1.6, -4.6) and
-// M2 on (-2.0, 1.5).
+// (-4.5, 16.9) and (3.2, 17.3); the others wait by the stacks until the markers, H1 on (-5.0, -0.92), H2 on
+// (9.8, -5.85), R2 on (7.12, -1.76), M1 on (3.52, -5.29) and M2 on (-4.09, -5.22). At 6.2 each baiter steps 6.5 y north
+// of its own missile. At 8.2 each stack forms round its marked player (TeaP2BjccStage.Stacks, round (-3.3, -4.0) and
+// (6.9, -3.8), 3.2 y out but for the flexers' 2.89 and 2.8), the ice tank takes the ice 8.8 y from the tornado, the
+// main tank on its 22 and the off tank on its 173, and the off tank without it waits 6.5 y west of its own mine. From
+// 13.3 the main tank brings its ice back to (-0.21, -14.87), a yalm in from the north wall, R1 waits on (11.0, 4.5)
+// until both mines have gone off and M1 on (3.9, -10.3) for an iced main tank until it has stood still; the off tank
+// sets off both mines, its own first, from 5.5 y out of each once nobody else stands within 8.5 y of it, but its own
+// straight from its drop when it has the ice, and ends on (8.0, 11.1); each damage dealer meets its support again, and
+// each pair that carries one colour goes to its spot for the second water and lightning: the first water's healer 4.3 y
+// east of the main tank (west where that lies within 9 y of B or past r 18), the water's carrier on B with the other
+// healer on its west slot, R1 on its east slot and R2 on the one left, M1 on (-0.56, -3.95) and M2 on (-2.11, -2.04),
+// each moved straight away from where the ice landed to 10.85 y when nearer.
 public class TeaP2BjccMissileCommandLpduAiTests
 {
     // A bot's 0.15 y jitter, or its 0.3 y, and the frame's step the debug-driven player's seat can stop short by.
@@ -221,8 +222,8 @@ public class TeaP2BjccMissileCommandLpduAiTests
             {
                 var waiting = new Dictionary<PartyRole, Vector2>
                 {
-                    [RegenHealer] = Stage.LeftHealer, [ShieldHealer] = Stage.RightHealer, [MeleeDpsA] = Stage.LeftInner, [MeleeDpsB] = Stage.LeftPartner,
-                    [CasterDps] = Stage.RightPartner, [MainTank] = Stage.NorthWall,
+                    [RegenHealer] = Stage.RegenHealersWait, [ShieldHealer] = Stage.ShieldHealersWait, [CasterDps] = Stage.CastersWait, [MainTank] = Stage.NorthWall,
+                    [MeleeDpsA] = Stage.MeleeOnesWaitByTheStacks, [MeleeDpsB] = Stage.MeleeTwosWaitByTheStacks,
                 };
                 foreach (var (seat, spot) in waiting) Expect(seat, spot, Tight, "7.8");
             }
@@ -245,7 +246,7 @@ public class TeaP2BjccMissileCommandLpduAiTests
             }
             if (p.Time >= 13.3f && roll.IceOn == MainTank && p.Member(MainTank) is { } mainTank)
             {
-                if (float.IsNaN(mainTankStillSince) && Vector2.Distance(Flat(mainTank.Position), Stage.NorthWall) <= Tight) mainTankStillSince = p.Time;
+                if (float.IsNaN(mainTankStillSince) && Vector2.Distance(Flat(mainTank.Position), Stage.NorthWallAfterTheIce) <= Tight) mainTankStillSince = p.Time;
                 var onItsWait = Vector2.Distance(Flat(p.Member(MeleeDpsA)!.Position), new Vector2(3.9f, -10.3f)) <= Loose;
                 if (p.Crossed(15.0f)) Expect(MeleeDpsA, new Vector2(3.9f, -10.3f), Loose, "15.0, waiting for the iced main tank");
                 if (onItsWait && float.IsNaN(meleeOneReachedItsWaitAt)) meleeOneReachedItsWaitAt = p.Time;
@@ -312,15 +313,15 @@ public class TeaP2BjccMissileCommandLpduAiTests
         var firstWater = roll.Water;
         var other = firstWater == RegenHealer ? ShieldHealer : RegenHealer;
         var carrier = Seat(fight.Compressed.Carrier(TeaP2Element.Water))!.Value;
-        Expect(MainTank, Stage.NorthWall, Tight);
+        Expect(MainTank, Stage.MainTanksSpotOnceTheIceIsDown(roll.IceOn), Tight);
         Expect(OffTank, Stage.OffTanksPassSpot, Tight);
-        Expect(firstWater, mainTank + new Vector2(4.3f, 0f), Loose);
+        Expect(firstWater, Stage.BesideTheMainTank(mainTank), Loose);
         Expect(carrier, Stage.B, Loose);
         if (other != carrier) Expect(other, Stage.WestSlot, Loose);
         if (carrier != PhysRangedDps) Expect(PhysRangedDps, Stage.EastSlot, Loose);
         if (carrier != CasterDps) Expect(CasterDps, carrier == other ? Stage.WestSlot : Stage.EastSlot, Loose);
-        Expect(MeleeDpsA, Stage.MeleeOnesEnd, Loose);
-        Expect(MeleeDpsB, Stage.MeleeTwosEnd, Loose);
+        Expect(MeleeDpsA, Stage.MeleeOnesEndClearOf(Stage.Ice(p)), Loose);
+        Expect(MeleeDpsB, Stage.MeleeTwosEndClearOf(Stage.Ice(p)), Loose);
 
         var bruteJustice = Flat(fight.BruteJustice.Position());
         if (roll.IceOn == MainTank)
@@ -363,9 +364,9 @@ public class TeaP2BjccMissileCommandLpduAiTests
         });
     }
 
-    // The human marked R2 stands 2.2 y from the right stack's centre toward the left from 8.3, 4.8 y from M1 on the left
-    // stack's inner spot, and a yalm aside from 10.1: M1's bot steps out to 5.5 y from it on the line through its own spot
-    // both times, the second time not through where it stepped to.
+    // The human marked R2 stands 2.2 y from the right stack's centre toward the left from 8.3, 5.1 y from the left stack's
+    // inner spot, where M1 is on its way from its wait, and a yalm aside from 10.1: M1's bot steps out to 5.5 y from it on
+    // the line through its own spot both times, the second time not through where it stepped to.
     [Test]
     public void ABotSteppedOutOfAHumanMarkedPlayersCircleStepsOutAgainFromItsOwnSpotAsThatPlayerMoves()
     {
@@ -377,7 +378,7 @@ public class TeaP2BjccMissileCommandLpduAiTests
         var sent = new List<TrafficMove>();
         var run = Play(roll, CasterDps, p =>
         {
-            if (p.Crossed(8.9f)) own = Flat(p.Member(MeleeDpsA)!.Position);
+            if (p.Crossed(8.9f)) own = Traffic(p).Destination(MeleeDpsA);
             if (p.Crossed(12.9f)) sent.AddRange(Traffic(p).Moves.Where(move => move.Seat == MeleeDpsA && move.Kind == TrafficMoveKind.Order && move.At > 8.45f));
         }, takeovers: [new Takeover(8.3f, first), new Takeover(10.1f, then)]);
 
@@ -433,8 +434,7 @@ public class TeaP2BjccMissileCommandLpduAiTests
         }, takeovers: [new Takeover(13.25f, null), new Takeover(backAt, mainTank)]);
 
         Assert.That(run.Passed, run.ToString);
-        var east = mainTank + new Vector2(4.3f, 0f);
-        var beside = Vector2.Distance(east, Stage.B) < 9f ? mainTank - new Vector2(4.3f, 0f) : east;
+        var beside = Stage.BesideTheMainTank(mainTank);
         Assert.Multiple(() =>
         {
             Assert.That(reachedAt, Is.LessThan(backAt), "M1 on its wait while the main tank is still on its drop");

@@ -14,18 +14,20 @@ namespace AnoMech.Tests;
 
 // The Verdict part's spots, written from LPDU's split strat rather than from the strat's code (x east, z south; bearings
 // clockwise from north), from a start at Verdict, bots alone but where a case seats a human. A start here puts everyone
-// where Missile Command leaves them: the main tank on (0, -15.9) with the first water's healer 4.3 y east of it, the
-// second water's carrier on B (12.8, -8.6) with the other healer, R1 and R2 on its two slots, M1 on (1.6, -4.6), M2 on
-// (-2.0, 1.5), the off tank on (8.0, 11.1); Brute Justice 7.9 y short of the main tank's ice drop, or on his rest for the
-// axis with the off tank's ice, and Cruise Chaser on (0.5, 10.5); the gaol on D and the grown ice on the drop. From 0.1
-// (0.95 with the off tank's ice) the off tank drags Cruise Chaser 7.5 y past (-8.39, 7.26), so he rests there, and turns
-// him from 5.8 y on his 54. At 4.6 the melee go 5.11 and 8.30 y from Brute Justice on 240.3 and 233.0, the healers to the
-// line (H2 (-0.49, -1.90), H1 (-0.56, 1.62)) and R1 and R2 to their waits (4.09, 5.92) and (5.85, 2.40), the water's carrier
-// once its tornado has risen. At 5.6 the main tank baits Flarethrower 3 y from Brute Justice's centre toward the tornado,
-// or, where he stands within 12 y of it, first drags him to 12 y from it. At 9.5 the off tank stands 4.85 y ahead of
-// Cruise Chaser along his Limit Cut facing; at 13.8 the main tank takes the line's north end (-0.56, -5.57). Once the
-// shield is down each damage dealer passes by the Final Judgments, each pair then taking its third stack: the lightning's
-// healer (-11.77, 6.69) with the off tank (-11.77, 11.06), the water's carrier (11.70, -9.16) with M1 (7.33, -13.18), M2
+// where Missile Command leaves them: the main tank on (-0.21, -14.87) after its ice or (0, -15.9) without it, with the
+// first water's healer 4.3 y east of it, the second water's carrier on B (12.8, -8.6) with the other healer, R1 and R2
+// on its two slots, M1 on (-0.56, -3.95) and M2 on (-2.11, -2.04), each moved straight away from the ice drop to 10.85 y
+// when nearer, the off tank on (8.0, 11.1); Brute Justice 7.9 y short of the main tank's ice drop, or on his rest for
+// the axis with the off tank's ice, and Cruise Chaser on (0.5, 10.5); the gaol on D and the grown ice on the drop. From
+// 0.1 (0.95 with the off tank's ice) the off tank drags Cruise Chaser 7.5 y past (-8.39, 7.26), so he rests there, and
+// turns him from 5.8 y on his 54. At 4.6 the melee go 5.11 and 8.30 y from Brute Justice on 240.3 and 233.0, the healers
+// to the line (H2 (-0.49, -1.90), H1 (-0.56, 1.62)) and R1 and R2 to their waits (4.09, 5.92) and (5.85, 2.40), the
+// water's carrier once its tornado has risen. At 5.6 the main tank baits Flarethrower 3 y from Brute Justice's centre
+// toward the tornado, or, where he stands within 12 y of it, first drags him to 12 y from it. At 9.5 the off tank stands
+// on the shield's line, exact, 4.85 y ahead of Cruise Chaser along his Limit Cut facing and 0.3 y to his right; at 13.8
+// the main tank takes the line's north end (-0.56, -5.57). Once the shield is down each damage dealer passes by the
+// Final Judgments, each pair then taking its third stack: the lightning's healer (-11.77, 6.69) with the off tank
+// (-11.77, 11.06), the water's carrier (11.70, -9.16) with M1 (7.33, -13.18), M2
 // (6.06, -7.89) and the trio's third (12.89, -4.58), the second water's carrier alone on marker 4 (7.26, 7.12), the main
 // tank on (-3.10, -11.84). From 34.35 the line-up: each carrier on its colour's place (blue -9.5, purple -6.4, orange
 // -3.5, green -0.6, on z 0), the water's partners 7.5 y north of their places, the main tank 0.97 y east and 1.83 y south
@@ -111,8 +113,9 @@ public class TeaP2BjccVerdictLpduAiTests
     {
         var spots = new Dictionary<PartyRole, Vector2>
         {
-            [MainTank] = Stage.NorthWall, [OffTank] = Stage.OffTanksPassSpot, [MeleeDpsA] = Stage.MeleeOnesEnd, [MeleeDpsB] = Stage.MeleeTwosEnd,
-            [roll.FirstWater] = Stage.BesideTheMainTank, [roll.SecondWater] = B,
+            [MainTank] = Stage.MainTanksSpotOnceTheIceIsDown(roll.IceOn), [OffTank] = Stage.OffTanksPassSpot,
+            [MeleeDpsA] = Stage.MeleeOnesEndClearOf(Stage.IceDropOffD(roll.IceOn)), [MeleeDpsB] = Stage.MeleeTwosEndClearOf(Stage.IceDropOffD(roll.IceOn)),
+            [roll.FirstWater] = Stage.BesideTheMainTank(Stage.MainTanksSpotOnceTheIceIsDown(roll.IceOn)), [roll.SecondWater] = B,
         };
         foreach (var seat in new[] { roll.OtherHealer, PhysRangedDps, CasterDps }.Where(seat => seat != roll.SecondWater)) spots[seat] = SecondSlot(roll, seat);
         return spots;
@@ -176,7 +179,7 @@ public class TeaP2BjccVerdictLpduAiTests
             }
             Assert.That(Vector2.Distance(s.BruteJustice.At, bruteJustice), Is.LessThan(ExactBut), "Brute Justice where the ice left him");
             Assert.That(Vector2.Distance(s.CruiseChaser.At, CruiseChaserAtTheStart), Is.LessThan(ExactBut), "Cruise Chaser 7.5 y west of the off tank");
-            Assert.That(MathF.Abs(Degrees(BearingOf(s.BruteJustice.Facing), Bearing(bruteJustice, Stage.NorthWall))), Is.LessThan(1f), "Brute Justice turned to the main tank");
+            Assert.That(MathF.Abs(Degrees(BearingOf(s.BruteJustice.Facing), Bearing(bruteJustice, Stage.MainTanksSpotOnceTheIceIsDown(iceOn)))), Is.LessThan(1f), "Brute Justice turned to the main tank");
             Assert.That(MathF.Abs(Degrees(BearingOf(s.CruiseChaser.Facing), Bearing(CruiseChaserAtTheStart, Stage.OffTanksPassSpot))), Is.LessThan(1f), "Cruise Chaser turned to the off tank");
             Assert.That(s.Tornadoes, Is.Empty, "no tornado");
             Assert.That(gaol is { } g && Vector2.Distance(g, Stage.D) < 0.01f, $"the gaol on D, not {gaol}");
@@ -256,7 +259,7 @@ public class TeaP2BjccVerdictLpduAiTests
                 foreach (var (seat, spot) in TheWaits) Expect(seat, spot, Loose, "its wait");
             }
             if (p.Crossed(13.0f) && fight.Shield.LimitCutFacing is { } facing)
-                Expect(OffTank, Flat(facing.MoveForward(4.85f).Position), Tight, "the line's south end");
+                Expect(OffTank, Flat(facing.MoveForward(4.85f).MoveRight(0.3f).Position), Tight, "the line's south end, on the shield's line");
             if (p.Crossed(13.05f) && !ReferenceEquals(fight.FlarethrowerPick, p.Member(MainTank))) problems.Add($"Flarethrower picked {Seat(fight.FlarethrowerPick)}");
             if (p.Crossed(13.75f) && fight.Tornadoes.LastOrDefault() is { Frozen: false }) problems.Add("the tornado not burnt by 13.75");
             if (p.Crossed(15.0f) && fight.Tornadoes.Any(each => !each.Gone)) problems.Add("the tornado still standing at 15.0");
@@ -517,7 +520,7 @@ public class TeaP2BjccVerdictLpduAiTests
         var place = support switch
         {
             MainTank => TheMainTanksPlaceInTheLine,
-            OffTank => Off(WhereCruiseChaserIsDragged, 4.85f, 54f),
+            OffTank => Off(Off(WhereCruiseChaserIsDragged, 4.85f, 54f), 0.3f, 144f),
             _ => TheLine[support],
         };
         var damageDealer = TheThirdPass(roll).First(pass => pass.Item1 == support || pass.Item2 == support);

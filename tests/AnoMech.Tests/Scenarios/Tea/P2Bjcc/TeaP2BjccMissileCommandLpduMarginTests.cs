@@ -95,11 +95,11 @@ public class TeaP2BjccMissileCommandLpduMarginTests
         (ThePhysicalRangedPastABlast, 0.65f),
         (PastALiveMine, 3.3f),
         (PastTheSludge, 0.9f),
-        (PastTheIce, 1.0f),
+        (PastTheIce, 0.4f),
         (InsideTheRim, 1.8f),
         (WaterMembers, 3f),
-        (WaterNearestOutsider, 10.4f),
-        (LightningNearestThird, 10.6f),
+        (WaterNearestOutsider, 10.0f),
+        (LightningNearestThird, 10.3f),
     ];
 
     private static readonly (string Check, float AtMost)[] Ceilings =
@@ -303,7 +303,7 @@ public class TeaP2BjccMissileCommandLpduMarginTests
         }
 
         // As the part ends: the second water on its carrier, on B, with its two others on their slots by side; the second
-        // lightning on the main tank, at home, with the first water's healer 4.3 y beside it; the melee out of both.
+        // lightning on the main tank, at home, with the first water's healer beside it; the melee out of both and the ice.
         private void TheSecondStacks(ScenarioProbe p, TeaP2BruteJusticeAndCruiseChaser fight, List<(PartyRole Seat, SimCharacter Member, Vector2 At)> living)
         {
             if (fight.Compressed.Carrier(TeaP2Element.Water) is not { } water || fight.Compressed.Carrier(TeaP2Element.Lightning) is not { } lightning)
@@ -317,8 +317,9 @@ public class TeaP2BjccMissileCommandLpduMarginTests
             var carrier = Seat(water)!.Value;
             var spots = new Dictionary<PartyRole, Vector2>
             {
-                [MainTank] = Stage.NorthWall, [OffTank] = Stage.OffTanksPassSpot, [MeleeDpsA] = Stage.MeleeOnesEnd, [MeleeDpsB] = Stage.MeleeTwosEnd,
-                [firstWater] = BesideTheMainTank(mainTank), [carrier] = Stage.B,
+                [MainTank] = Stage.MainTanksSpotOnceTheIceIsDown(roll.IceOn), [OffTank] = Stage.OffTanksPassSpot,
+                [MeleeDpsA] = Stage.MeleeOnesEndClearOf(Stage.Ice(p)), [MeleeDpsB] = Stage.MeleeTwosEndClearOf(Stage.Ice(p)),
+                [firstWater] = Stage.BesideTheMainTank(mainTank), [carrier] = Stage.B,
             };
             if (otherHealer != carrier) spots[otherHealer] = Stage.WestSlot;
             if (carrier != PhysRangedDps) spots[PhysRangedDps] = Stage.EastSlot;
@@ -336,14 +337,6 @@ public class TeaP2BjccMissileCommandLpduMarginTests
             foreach (var (seat, _, at) in living.Where(each => !ReferenceEquals(each.Member, lightning)))
                 if (seat == firstWater) margins.AtMost(LightningBeside, Vector2.Distance(at, lightningAt), where);
                 else margins.AtLeast(LightningNearestThird, Vector2.Distance(at, lightningAt), $"{seat}, {where}");
-        }
-
-        // 4.3 y east of the main tank, or west where that lies within 9 y of B or past r 18, pulled in to r 18.
-        private static Vector2 BesideTheMainTank(Vector2 mainTank)
-        {
-            var east = mainTank + new Vector2(4.3f, 0f);
-            var spot = Vector2.Distance(east, Stage.B) < 9f || east.Length() > 18f ? mainTank - new Vector2(4.3f, 0f) : east;
-            return spot.Length() > 18f ? spot / spot.Length() * 18f : spot;
         }
 
         private static SimCharacter? Member(List<(PartyRole Seat, SimCharacter Member, Vector2 At)> living, PartyRole seat)

@@ -26,7 +26,7 @@ public enum TeaP2HumanWalksStraight
 internal sealed partial record TeaP2BjccHumanPlay
 {
     // Where the main tank holds Brute Justice at the north wall, from the part's start, and comes back to with the ice;
-    // or only comes back to with the ice; null: its spot, (0, -15.9).
+    // or only comes back to with the ice; null: its spot, (0, -15.9), and with the ice a yalm in from it, (-0.21, -14.87).
     public Vector2? MainTankHoldsBruteJusticeAt { get; init; }
     public Vector2? MainTankComesBackWithTheIceTo { get; init; }
 
@@ -117,7 +117,7 @@ internal sealed partial class TeaP2BjccHuman
     private const float AMainTankStandsStillFor = 0.5f, StandsStillWithin = 0.02f;
     private const float PressesRampartBeforeItsFirstMineBy = 0.5f;
     private const float WandersBy = 4f;
-    private const float ShortOfTheWaterBy = 9f, BesideTheMainTankBy = 4.3f, NoFurtherOutThan = 18f, MeleeTwoKeepsFromALiveMineBy = 9f;
+    private const float MeleeTwoKeepsFromALiveMineBy = 9f;
     private const float OffTankWaitsWestOfItsMineBy = 6.5f;
     private const float GoesRoundTheTornadoAt = 8.4f, RoundTheTornadoInStepsOf = 20f;
     private const float KeepsOutOfTheTornadosReachBy = 0.25f, KeepsOutOfACircleBy = 0.5f, KeepsOutOfABlastBy = 0.5f;
@@ -183,11 +183,11 @@ internal sealed partial class TeaP2BjccHuman
     {
         OffTank => Stage.OffTanksBait + new Vector2(0f, -play.BaitsShortOfTheWallBy),
         PhysRangedDps => Stage.PhysicalRangedsBait + new Vector2(0f, -play.BaitsShortOfTheWallBy),
-        RegenHealer => Stage.LeftHealer,
-        ShieldHealer => Stage.RightHealer,
-        MeleeDpsA => Stage.LeftInner,
-        MeleeDpsB => Stage.LeftPartner,
-        _ => Stage.RightPartner,
+        RegenHealer => Stage.RegenHealersWait,
+        ShieldHealer => Stage.ShieldHealersWait,
+        CasterDps => Stage.CastersWait,
+        MeleeDpsA => Stage.MeleeOnesWaitByTheStacks,
+        _ => Stage.MeleeTwosWaitByTheStacks,
     };
 
     private Vector2 TowardItsEdgeAsTheBaitsAreTaken(ScenarioProbe p, Vector2 spot) => seat is OffTank or PhysRangedDps ? new Vector2(0f, -1f) : Vector2.Zero;
@@ -277,7 +277,7 @@ internal sealed partial class TeaP2BjccHuman
     private Vector2? TowardTheMiddleUnlessItTookTheIce(ScenarioProbe p)
         => seat == MainTank && IsTheIceTank(p) || p.Member(seat) is not { } me ? null : Flat(me.Position) + Toward(Flat(me.Position), Vector2.Zero) * WandersBy;
 
-    private Vector2 MainTanksSpot => play.MainTankComesBackWithTheIceTo ?? play.MainTankHoldsBruteJusticeAt ?? Stage.NorthWall;
+    private Vector2 MainTanksSpot => play.MainTankComesBackWithTheIceTo ?? play.MainTankHoldsBruteJusticeAt ?? Stage.NorthWallAfterTheIce;
 
     // Its own mine first, the one cast under it, then whichever is still live, then its spot for the pass.
     private IEnumerable<Leg> ThroughTheMines()
@@ -328,17 +328,18 @@ internal sealed partial class TeaP2BjccHuman
     {
         if (seat.IsTank() || play.StaysWhereItPassed) yield break;
         yield return new(ItsColourIsOnBoth, play.StaysWhereItPassedFor, ItsEndSpot, TowardItsEdgeOnItsEndSpot) { WalksThrough = Straight(TeaP2HumanWalksStraight.ToItsEndSpot) };
-        if (seat == MeleeDpsB) yield return new(BothMinesHaveGoneOff, 0f, _ => itsEndSpotClearOfAMine is not null ? Stage.MeleeTwosEnd : null);
+        if (seat == MeleeDpsB) yield return new(BothMinesHaveGoneOff, 0f, p => itsEndSpotClearOfAMine is not null ? Stage.MeleeTwosEndClearOf(Stage.Ice(p)) : null);
     }
 
     private Vector2? ItsEndSpot(ScenarioProbe p)
     {
         var spot = TheEndSpots(p).GetValueOrDefault(seat);
         if (seat != MeleeDpsB || spot == Stage.B) return spot;
+        var clearOfTheIce = spot;
         foreach (var mine in Stage.Fight(p).Mines.Laid.Where(mine => mine.WentOffAt is null).Select(mine => Flat(mine.At)))
             if (Vector2.Distance(spot, mine) < MeleeTwoKeepsFromALiveMineBy)
                 spot = mine + Toward(mine, spot) * MeleeTwoKeepsFromALiveMineBy;
-        if (spot != Stage.MeleeTwosEnd) itsEndSpotClearOfAMine = spot;
+        if (spot != clearOfTheIce) itsEndSpotClearOfAMine = spot;
         return spot;
     }
 
@@ -354,25 +355,18 @@ internal sealed partial class TeaP2BjccHuman
         var mainTank = settled && p.Member(MainTank) is { } tank && tank.IsAlive() ? Flat(tank.Position) : MainTanksSpot;
         var spots = new Dictionary<PartyRole, Vector2>
         {
-            [MainTank] = mainTank, [OffTank] = Stage.OffTanksPassSpot, [MeleeDpsA] = Stage.MeleeOnesEnd, [MeleeDpsB] = Stage.MeleeTwosEnd,
+            [MainTank] = mainTank, [OffTank] = Stage.OffTanksPassSpot, [MeleeDpsA] = Stage.MeleeOnesEndClearOf(Stage.Ice(p)), [MeleeDpsB] = Stage.MeleeTwosEndClearOf(Stage.Ice(p)),
         };
         var firstWater = new[] { RegenHealer, ShieldHealer }.FirstOrDefault(healer => p.Member(healer) is { } member && fight.Compressed.HasResistanceDown(member, TeaP2Element.Water),
             Stage.Scenario(p).State!.FirstWater[0]);
         var otherHealer = firstWater == RegenHealer ? ShieldHealer : RegenHealer;
         var carrier = Seat(fight.Compressed.Carrier(TeaP2Element.Water));
-        spots[firstWater] = BesideTheMainTank(mainTank);
+        spots[firstWater] = Stage.BesideTheMainTank(mainTank);
         spots[otherHealer] = carrier == otherHealer ? Stage.B : Stage.WestSlot;
         spots[PhysRangedDps] = carrier == PhysRangedDps ? Stage.B : Stage.EastSlot;
         spots[CasterDps] = carrier == CasterDps ? Stage.B : carrier == otherHealer ? Stage.WestSlot : carrier == PhysRangedDps ? Stage.EastSlot : Stage.RightPartner;
         if (carrier is MeleeDpsA or MeleeDpsB) spots[carrier.Value] = Stage.B;
         return spots;
-    }
-
-    private static Vector2 BesideTheMainTank(Vector2 mainTank)
-    {
-        var east = mainTank + new Vector2(BesideTheMainTankBy, 0f);
-        var spot = Vector2.Distance(east, Stage.B) < ShortOfTheWaterBy || east.Length() > NoFurtherOutThan ? mainTank - new Vector2(BesideTheMainTankBy, 0f) : east;
-        return spot.Length() > NoFurtherOutThan ? spot / spot.Length() * NoFurtherOutThan : spot;
     }
 
     private Vector2 TowardItsEdgeOnItsEndSpot(ScenarioProbe p, Vector2 spot)

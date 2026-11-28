@@ -74,19 +74,27 @@ public partial class TeaP2BjccLpduAi
     private const float TheIceIsDroppedFromTheTornadoBy = 8.8f;
     private const float TheMainTankDropsTheIceOnBearing = 22f;
     private const float TheOffTankDropsTheIceOnBearing = 173f;
+    private static readonly Vector2 TheRegenHealerWaitsAsTheMissilesAreBaitedOn = new(-5.00f, -0.92f);
+    private static readonly Vector2 TheShieldHealerWaitsAsTheMissilesAreBaitedOn = new(9.80f, -5.85f);
+    private static readonly Vector2 TheCasterWaitsAsTheMissilesAreBaitedOn = new(7.12f, -1.76f);
+    private static readonly Vector2 MeleeOneWaitsAsTheMissilesAreBaitedOn = new(3.52f, -5.29f);
+    private static readonly Vector2 MeleeTwoWaitsAsTheMissilesAreBaitedOn = new(-4.09f, -5.22f);
     private static readonly Vector2 TheLeftStacksCentre = new(-3.3f, -4.0f);
     private static readonly Vector2 TheRightStacksCentre = new(6.9f, -3.8f);
     private const float AStackSpotIsOutFromItsCentreBy = 3.2f;
+    private const float TheLeftFlexerStandsOutFromItsCentreBy = 2.89f, TheRightFlexerStandsOutFromItsCentreBy = 2.8f;
     private const float TheLeftHealerStandsOnBearing = 218f, TheLeftFlexerStandsOnBearing = 86f, TheLeftPartnerStandsOnBearing = 150f;
     private const float TheRightHealerStandsOnBearing = 42f, TheRightFlexerStandsOnBearing = 237f, TheRightPartnerStandsOnBearing = 110f;
     private static readonly Vector2 ThePhysicalRangedWaitsClearOfTheMinesOn = new(11.0f, 4.5f);
     private static readonly Vector2 MeleeOneWaitsForAnIcedMainTankOn = new(3.9f, -10.3f);
+    private static readonly Vector2 TheMainTanksSpotAtTheNorthWallAfterItsIce = new(-0.21f, -14.87f);
     private static readonly Vector2 TheOffTanksSpotForTheSecondPass = new(8.0f, 11.1f);
     private static readonly Vector2 B = new(12.8f, -8.6f);
     private static readonly Vector2 TheSecondWatersWestSlot = B + new Vector2(-2.9f, 3.3f);
     private static readonly Vector2 TheSecondWatersEastSlot = B + new Vector2(1.6f, 3.9f);
-    private static readonly Vector2 MeleeOnesSpotOutOfBothStacks = new(1.6f, -4.6f);
-    private static readonly Vector2 MeleeTwosSpotOutOfBothStacks = new(-2.0f, 1.5f);
+    private static readonly Vector2 MeleeOnesSpotOutOfBothStacks = new(-0.56f, -3.95f);
+    private static readonly Vector2 MeleeTwosSpotOutOfBothStacks = new(-2.11f, -2.04f);
+    private const float TheMeleeKeepFromWhereTheIceLandedBy = P2Geometry.GrownIceRadius + APuddleIsKeptOutOfBy + WallJitter;
     private const float TheFirstWatersHealerStandsBesideTheMainTankBy = 4.3f;
     private const float TheFirstWatersHealerKeepsFromBBy = 9f;
     private const float TheFirstWatersHealerStandsNoFurtherOutThan = 18f;
@@ -256,7 +264,7 @@ public partial class TeaP2BjccLpduAi
         planner.Hold(start + MissileCommandEndsAt, PerRole.All);
 
         EveryLook(TheHumanIsWatchedEvery, start, start + MissileCommandEndsAt, at => world.Events.Add(at, planner.KeepWatchingTheHuman));
-        world.Events.Add(start + TheBaitsAreTakenAt, TheBaitersTakeTheSouthWallAndTheOthersWaitByTheStacks);
+        world.Events.Add(start + TheBaitsAreTakenAt, TheBaitersTakeTheSouthWallAndTheOthersWaitOnTheirSpotsAsDrawn);
         world.Events.Add(start + TheBaitersStepNorthAt, TheTwoBaitersStepNorthOutOfTheirMissiles);
         world.Events.Add(start + TheTriosFormAt, EachTrioFormsRoundItsMarkedPlayerAndTheIceTankTakesTheIce);
         EveryLook(MissileCommandLooksEvery, start + TheTriosAreFirstWatchedAt, start + TheTriosAreLastWatchedAt, at => world.Events.Add(at, () =>
@@ -350,40 +358,40 @@ public partial class TeaP2BjccLpduAi
 
     private Vector2 WhereTheMarkedOneStands(PartyRole seat, Stack stack) => IsABot(seat) ? TheStacksCentre(stack) : Flat(world.Party.Get(seat)!.Position);
 
-    private void TheBaitersTakeTheSouthWallAndTheOthersWaitByTheStacks()
+    private void TheBaitersTakeTheSouthWallAndTheOthersWaitOnTheirSpotsAsDrawn()
     {
         var baiters = new Dictionary<PartyRole, Order> { [OffTank] = new(TheOffTanksMissileBait, BaitJitter), [PhysRangedDps] = new(ThePhysicalRangedsMissileBait, BaitJitter) };
-        var others = TheSixOfTheStacks.Where(seat => seat != PhysRangedDps).ToDictionary(seat => seat, seat => new Order(TheSpotItWaitsOnByTheStacks(seat), BaitJitter));
+        var melee = new[] { MeleeDpsA, MeleeDpsB }.ToDictionary(seat => seat, seat => new Order(TheSpotItWaitsOnAsTheMissilesAreBaited(seat)!.Value, BaitJitter));
+        var healersAndR2 = new[] { RegenHealer, ShieldHealer, CasterDps }.ToDictionary(seat => seat, seat => new Order(TheSpotItWaitsOnAsTheMissilesAreBaited(seat)!.Value, BaitJitter));
         var human = world.Party.PlayerRole;
         ExpectTheHumanAt(TheHumansSpotsFromTheBaits(human));
         traffic!.Send(baiters, deadline: Elapsed(TheBaitersAreOnTheirBaitsBy));
-        traffic.Send(others, deadline: Elapsed(TheOthersAreByTheStacksBy));
+        traffic.Send(melee, deadline: Elapsed(TheOthersAreByTheStacksBy));
+        traffic.Send(healersAndR2, deadline: Elapsed(TheOthersAreByTheStacksBy));
     }
 
     private void ThenExpectTheHumanWhereMissileCommandFirstSendsIt()
     {
         if (!state.Parts.Plays(TeaP2BjccPart.MissileCommand) || IsABot(world.Party.PlayerRole)) return;
-        traffic!.ThenExpectTheHumanToVisit([TheSpotItTakesAsMissileCommandBegins(world.Party.PlayerRole)]);
+        if (TheSpotItTakesAsMissileCommandBegins(world.Party.PlayerRole) is { } spot) traffic!.ThenExpectTheHumanToVisit([spot]);
     }
 
-    private static Vector2 TheSpotItTakesAsMissileCommandBegins(PartyRole seat) => seat switch
+    private static Vector2? TheSpotItTakesAsMissileCommandBegins(PartyRole seat) => seat switch
     {
         OffTank => TheOffTanksMissileBait,
         PhysRangedDps => ThePhysicalRangedsMissileBait,
         MainTank => TheMainTanksSpotAtTheNorthWall,
-        _ => TheSpotItWaitsOnByTheStacks(seat),
+        _ => TheSpotItWaitsOnAsTheMissilesAreBaited(seat),
     };
 
-    private static Vector2 TheSpotItWaitsOnByTheStacks(PartyRole seat) => seat switch
+    private static Vector2? TheSpotItWaitsOnAsTheMissilesAreBaited(PartyRole seat) => seat switch
     {
-        RegenHealer => TheStacksHealersSpot(Stack.Left),
-        ShieldHealer => TheStacksHealersSpot(Stack.Right),
-        MeleeDpsA => TheStacksFlexersSpot(Stack.Left),
-        MeleeDpsB => TheStacksPartnersSpot(Stack.Left),
-        PhysRangedDps => TheStacksFlexersSpot(Stack.Right),
-        CasterDps => TheStacksPartnersSpot(Stack.Right),
-        OffTank => TheOffTanksMissileBait,
-        _ => TheMainTanksSpotAtTheNorthWall,
+        RegenHealer => TheRegenHealerWaitsAsTheMissilesAreBaitedOn,
+        ShieldHealer => TheShieldHealerWaitsAsTheMissilesAreBaitedOn,
+        CasterDps => TheCasterWaitsAsTheMissilesAreBaitedOn,
+        MeleeDpsA => MeleeOneWaitsAsTheMissilesAreBaitedOn,
+        MeleeDpsB => MeleeTwoWaitsAsTheMissilesAreBaitedOn,
+        _ => null,
     };
 
     private Vector2[] TheHumansSpotsFromTheBaits(PartyRole human) => human switch
@@ -391,7 +399,7 @@ public partial class TeaP2BjccLpduAi
         OffTank => [TheOffTanksMissileBait, Northward(TheOffTanksMissileBait), state.IceOn == OffTank ? TheOffTanksIceDrop() : Westward(Northward(TheOffTanksMissileBait))],
         PhysRangedDps => [ThePhysicalRangedsMissileBait, Northward(ThePhysicalRangedsMissileBait), TheStackSpot(PhysRangedDps, state.EnumerationOn)],
         MainTank => state.IceOn == MainTank ? [TheMainTanksSpotAtTheNorthWall, TheMainTanksIceDrop()] : [TheMainTanksSpotAtTheNorthWall],
-        _ => [TheSpotItWaitsOnByTheStacks(human), TheStackSpot(human, state.EnumerationOn)],
+        _ => [TheSpotItWaitsOnAsTheMissilesAreBaited(human)!.Value, TheStackSpot(human, state.EnumerationOn)],
     };
 
     private static Vector2 Northward(Vector2 spot) => spot - new Vector2(0f, TheBaitersStepNorthBy);
@@ -420,7 +428,9 @@ public partial class TeaP2BjccLpduAi
         => Off(TheStacksCentre(stack), AStackSpotIsOutFromItsCentreBy, stack == Stack.Left ? TheLeftHealerStandsOnBearing : TheRightHealerStandsOnBearing);
 
     private static Vector2 TheStacksFlexersSpot(Stack stack)
-        => Off(TheStacksCentre(stack), AStackSpotIsOutFromItsCentreBy, stack == Stack.Left ? TheLeftFlexerStandsOnBearing : TheRightFlexerStandsOnBearing);
+        => stack == Stack.Left
+            ? Off(TheLeftStacksCentre, TheLeftFlexerStandsOutFromItsCentreBy, TheLeftFlexerStandsOnBearing)
+            : Off(TheRightStacksCentre, TheRightFlexerStandsOutFromItsCentreBy, TheRightFlexerStandsOnBearing);
 
     private static Vector2 TheStacksPartnersSpot(Stack stack)
         => Off(TheStacksCentre(stack), AStackSpotIsOutFromItsCentreBy, stack == Stack.Left ? TheLeftPartnerStandsOnBearing : TheRightPartnerStandsOnBearing);
@@ -553,7 +563,7 @@ public partial class TeaP2BjccLpduAi
     private void TheIceTankComesBackAndTheOthersWaitForTheirPasses(Dictionary<PartyRole, Order> orders)
     {
         var iceTank = Seat(fight.IceTank);
-        if (iceTank == MainTank) orders[MainTank] = new Order(TheMainTanksSpotAtTheNorthWall, ClockJitter);
+        if (iceTank == MainTank) orders[MainTank] = new Order(TheMainTanksSpotAtTheNorthWallAfterItsIce, ClockJitter);
         if (fight.Mines.AnyLive) orders[PhysRangedDps] = new Order(ThePhysicalRangedWaitsClearOfTheMinesOn, WallJitter);
         if (iceTank == MainTank) orders[MeleeDpsA] = new Order(MeleeOneWaitsForAnIcedMainTankOn, WallJitter);
         var human = world.Party.PlayerRole;
@@ -764,13 +774,13 @@ public partial class TeaP2BjccLpduAi
     {
         var spots = new Dictionary<PartyRole, Order>
         {
-            [MeleeDpsA] = new(MeleeOnesSpotOutOfBothStacks, WallJitter),
-            [MeleeDpsB] = new(MeleeTwosSpotClearOfTheLiveMines(), WallJitter),
+            [MeleeDpsA] = new(MeleeOnesSpotClearOfTheIce(), WallJitter),
+            [MeleeDpsB] = new(MeleeTwosSpotClearOfTheIceAndTheLiveMines(), WallJitter),
         };
         if (TheFirstWatersHealer() is { } healer) spots[healer] = new Order(TheFirstWatersHealersSpotBeside(TheMainTanksSpotForTheSecondLightning()), BaitJitter);
         if (Seat(fight.Compressed.Carrier(TeaP2Element.Water)) is { } carrier) spots[carrier] = new Order(B, WallJitter);
         foreach (var (seat, slot) in TheSecondWatersSlots()) spots[seat] = new Order(slot, WallJitter);
-        foreach (var seat in TheSixOfTheStacks.Where(seat => !spots.ContainsKey(seat))) spots[seat] = new Order(TheSpotItWaitsOnByTheStacks(seat), WallJitter);
+        foreach (var seat in TheSixOfTheStacks.Where(seat => !spots.ContainsKey(seat))) spots[seat] = new Order(TheStackSpot(seat, []), WallJitter);
         return spots;
     }
 
@@ -793,7 +803,12 @@ public partial class TeaP2BjccLpduAi
     }
 
     private Vector2 TheMainTanksSpotForTheSecondLightning()
-        => theMainTankHasSettled && world.Party.Get(MainTank) is { } mainTank && mainTank.IsAlive() ? Flat(mainTank.Position) : TheMainTanksSpotAtTheNorthWall;
+        => theMainTankHasSettled && world.Party.Get(MainTank) is { } mainTank && mainTank.IsAlive()
+            ? Flat(mainTank.Position)
+            : TheMainTanksSpotAtTheNorthWallOnceTheIceIsDown(Seat(fight.IceTank));
+
+    private static Vector2 TheMainTanksSpotAtTheNorthWallOnceTheIceIsDown(PartyRole? iceTank)
+        => iceTank == MainTank ? TheMainTanksSpotAtTheNorthWallAfterItsIce : TheMainTanksSpotAtTheNorthWall;
 
     private static Vector2 TheFirstWatersHealersSpotBeside(Vector2 mainTank)
     {
@@ -804,13 +819,22 @@ public partial class TeaP2BjccLpduAi
         return spot.Length() > TheFirstWatersHealerStandsNoFurtherOutThan ? spot / spot.Length() * TheFirstWatersHealerStandsNoFurtherOutThan : spot;
     }
 
-    private Vector2 MeleeTwosSpotClearOfTheLiveMines()
+    private Vector2 MeleeOnesSpotClearOfTheIce() => ClearOfWhereTheIceLanded(MeleeOnesSpotOutOfBothStacks, fight.Ice.LandedOn is { } ice ? Flat(ice) : null);
+
+    private Vector2 MeleeTwosSpotClearOfTheIceAndTheLiveMines()
     {
-        var spot = MeleeTwosSpotOutOfBothStacks;
+        var spot = ClearOfWhereTheIceLanded(MeleeTwosSpotOutOfBothStacks, fight.Ice.LandedOn is { } ice ? Flat(ice) : null);
         foreach (var mine in TheMinesStillToGoOff().Select(Flat))
             if (Vector2.Distance(spot, mine) < MeleeTwoKeepsFromALiveMineBy)
                 spot = mine + Vector2.Normalize(spot - mine) * MeleeTwoKeepsFromALiveMineBy;
         return spot;
+    }
+
+    private static Vector2 ClearOfWhereTheIceLanded(Vector2 spot, Vector2? ice)
+    {
+        if (ice is not { } landed || Vector2.Distance(spot, landed) >= TheMeleeKeepFromWhereTheIceLandedBy) return spot;
+        var away = Vector2.Distance(spot, landed) < 1e-3f ? Vector2.UnitY : Vector2.Normalize(spot - landed);
+        return landed + away * TheMeleeKeepFromWhereTheIceLandedBy;
     }
 
     private void TheFirstWatersHealerStaysBesideTheMainTank()
@@ -830,7 +854,7 @@ public partial class TeaP2BjccLpduAi
     private void TheMeleeTwoKeepsNineYalmsFromALiveMine()
     {
         if (!IsABot(MeleeDpsB) || !sentToTheirStackSpots.Contains(MeleeDpsB) || !world.Party.Get(MeleeDpsB).IsAlive()) return;
-        var spot = MeleeTwosSpotClearOfTheLiveMines();
+        var spot = MeleeTwosSpotClearOfTheIceAndTheLiveMines();
         if (meleeTwosSpotWasSentAs is { } sent && Vector2.Distance(sent, spot) <= MeleeTwosSpotHasMovedBeyond) return;
         meleeTwosSpotWasSentAs = spot;
         traffic!.Send(new Dictionary<PartyRole, Order> { [MeleeDpsB] = new(spot, WallJitter) }, deadline: TheStackSpotsAreDueBy());

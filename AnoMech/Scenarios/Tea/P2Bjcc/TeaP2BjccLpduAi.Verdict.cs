@@ -91,7 +91,7 @@ public partial class TeaP2BjccLpduAi
     private const float TheOffTankHasReachedItsOvershootWithin = 0.6f;
     private const float TheOffTankTurnsHimFrom = 5.8f;
     private const float TheOffTankTurnsHimOnBearing = 54f;
-    private const float TheOffTankStandsAheadOfHimOnTheLineBy = 4.85f;
+    private const float TheOffTankStandsInFrontOfTheShieldsCentreBy = 0.6f;
     private const float TheMainTankBaitsFromBruteJusticesCentreBy = 3f;
     private const float BruteJusticeIsDraggedFromATornadoWithin = 12f;
     private const float TheDragLeavesBruteJusticeFromTheTornadoBy = 12f;
@@ -185,9 +185,10 @@ public partial class TeaP2BjccLpduAi
     private void StartWhereTheMissilesLeftEveryone()
     {
         var bruteJustice = state.IceOn == MainTank ? BruteJusticeWhereTheMainTanksIceLeftHim[state.Chakrams] : WhereTheFirstWaterLeftThem[state.Chakrams].BruteJustice;
-        fight.Stand(TeaP2Boss.BruteJustice, new Placement(OnTheFloor(bruteJustice), 0f).Face(OnTheFloor(TheMainTanksSpotAtTheNorthWall)));
+        var mainTank = TheMainTanksSpotAtTheNorthWallOnceTheIceIsDown(state.IceOn);
+        fight.Stand(TeaP2Boss.BruteJustice, new Placement(OnTheFloor(bruteJustice), 0f).Face(OnTheFloor(mainTank)));
         fight.Stand(TeaP2Boss.CruiseChaser, new Placement(OnTheFloor(CruiseChaserWhereTheMissilesLeftHim), 0f).Face(OnTheFloor(TheOffTanksSpotForTheSecondPass)));
-        theFirstWatersHealersSpotWasSentAs = TheFirstWatersHealersSpotBeside(TheMainTanksSpotAtTheNorthWall);
+        theFirstWatersHealersSpotWasSentAs = TheFirstWatersHealersSpotBeside(mainTank);
         world.Events.Add(0f, () =>
         {
             EveryoneStandsWhereTheMissilesLeftThem();
@@ -195,15 +196,20 @@ public partial class TeaP2BjccLpduAi
         });
     }
 
+    private Vector2 WhereTheIceLandedAsTheMissilesLeftIt()
+        => Off(D, TheIceIsDroppedFromTheTornadoBy, state.IceOn == MainTank ? TheMainTankDropsTheIceOnBearing : TheOffTankDropsTheIceOnBearing);
+
     private void EveryoneStandsWhereTheMissilesLeftThem()
     {
         var firstWater = state.FirstWater[0];
         var carrier = TheSecondWatersCarrierAsTheFirstWaterLeftIt();
+        var mainTank = TheMainTanksSpotAtTheNorthWallOnceTheIceIsDown(state.IceOn);
+        var ice = WhereTheIceLandedAsTheMissilesLeftIt();
         var spots = new Dictionary<PartyRole, Vector2>
         {
-            [MainTank] = TheMainTanksSpotAtTheNorthWall, [OffTank] = TheOffTanksSpotForTheSecondPass,
-            [MeleeDpsA] = MeleeOnesSpotOutOfBothStacks, [MeleeDpsB] = MeleeTwosSpotOutOfBothStacks,
-            [firstWater] = TheFirstWatersHealersSpotBeside(TheMainTanksSpotAtTheNorthWall), [carrier] = B,
+            [MainTank] = mainTank, [OffTank] = TheOffTanksSpotForTheSecondPass,
+            [MeleeDpsA] = ClearOfWhereTheIceLanded(MeleeOnesSpotOutOfBothStacks, ice), [MeleeDpsB] = ClearOfWhereTheIceLanded(MeleeTwosSpotOutOfBothStacks, ice),
+            [firstWater] = TheFirstWatersHealersSpotBeside(mainTank), [carrier] = B,
         };
         var otherHealer = firstWater == RegenHealer ? ShieldHealer : RegenHealer;
         if (otherHealer != carrier) spots[otherHealer] = TheSecondWatersWestSlot;
@@ -222,8 +228,7 @@ public partial class TeaP2BjccLpduAi
     private void TheFightStandsAsTheMissilesLeftIt()
     {
         fight.Gaol.Stand(OnTheFloor(D));
-        var drop = Off(D, TheIceIsDroppedFromTheTornadoBy, state.IceOn == MainTank ? TheMainTankDropsTheIceOnBearing : TheOffTankDropsTheIceOnBearing);
-        fight.Ice.LayTheGrown(OnTheFloor(drop), TheGrownIceLeavesAt - MissileCommandEndsAt);
+        fight.Ice.LayTheGrown(OnTheFloor(WhereTheIceLandedAsTheMissilesLeftIt()), TheGrownIceLeavesAt - MissileCommandEndsAt);
         foreach (var (seat, colour) in state.FirstNisi)
             if (world.Party.Get(seat) is { } member) fight.Nisi.Give(member, colour, ThePassTwoCopyHasLeftAtVerdict(seat));
         var wentOffAt = -(P2Duration.VerdictPartStartsAt - P2Duration.MissileCommandPartStartsAt + TheWaterAndLightningWentOffBeforeMissileCommandBy);
@@ -340,7 +345,7 @@ public partial class TeaP2BjccLpduAi
     {
         var healer = state.FirstWater[0];
         if (!IsABot(healer) || !world.Party.Get(healer).IsAlive() || world.Party.Get(MainTank) is not { } mainTank || !mainTank.IsAlive()) return;
-        var spot = TheFirstWatersHealersSpotBeside(IsABot(MainTank) ? TheMainTanksSpotAtTheNorthWall : Flat(mainTank.Position));
+        var spot = TheFirstWatersHealersSpotBeside(IsABot(MainTank) ? TheMainTanksSpotAtTheNorthWallOnceTheIceIsDown(state.IceOn) : Flat(mainTank.Position));
         if (Vector2.Distance(spot, theFirstWatersHealersSpotWasSentAs) <= TheMainTankHasMovedBeyond) return;
         theFirstWatersHealersSpotWasSentAs = spot;
         traffic!.Send(new Dictionary<PartyRole, Order> { [healer] = new(spot, BaitJitter) },
@@ -441,7 +446,7 @@ public partial class TeaP2BjccLpduAi
         if (IsABot(human)) return;
         var first = human switch
         {
-            MainTank => TheMainTanksSpotAtTheNorthWall,
+            MainTank => TheMainTanksSpotAtTheNorthWallOnceTheIceIsDown(state.IceOn),
             OffTank => theOffTanksOvershoot ?? Flat(world.Party.Get(OffTank)!.Position),
             MeleeDpsA or MeleeDpsB => theMeleesSpotsBesideBruteJustice![human],
             RegenHealer or ShieldHealer => theHealersPlacesInTheLine![human],
@@ -573,13 +578,13 @@ public partial class TeaP2BjccLpduAi
     {
         if (fight.CruiseChaser.Enemy is not { } cruiseChaser || !cruiseChaser.IsAlive() || !world.Party.Get(OffTank).IsAlive()) return;
         var facing = fight.Shield.LimitCutFacing ?? cruiseChaser.Placement();
-        var spot = Flat(facing.MoveForward(TheOffTankStandsAheadOfHimOnTheLineBy).Position);
+        var spot = Flat(facing.MoveForward(P2Geometry.ShieldAhead + TheOffTankStandsInFrontOfTheShieldsCentreBy).MoveRight(P2Geometry.ShieldRight).Position);
         if (!IsABot(OffTank))
         {
             if (world.Party.PlayerRole == OffTank) ExpectTheHumanAt(spot);
             return;
         }
-        traffic!.Send(new Dictionary<PartyRole, Order> { [OffTank] = new(spot, BaitJitter) }, deadline: Verdicts(TheLineStandsBy));
+        traffic!.Send(new Dictionary<PartyRole, Order> { [OffTank] = new(spot, 0f) }, deadline: Verdicts(TheLineStandsBy));
     }
 
     private void TheMeleeKeepFartherFromBruteJusticeThanTheMainTank()

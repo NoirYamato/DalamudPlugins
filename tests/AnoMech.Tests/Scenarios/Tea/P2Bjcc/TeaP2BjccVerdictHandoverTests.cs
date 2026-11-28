@@ -390,7 +390,7 @@ public class TeaP2BjccVerdictHandoverTests
     [TestCase(1, "H1,H2,MT,M2,M1,R2,R1,OT MT=Gamma,OT=Alpha,H1=Delta,H2=Beta,M1=Beta,M2=Gamma,R1=Alpha,R2=Delta R1,H2,M2,MT,M1,H1,OT,R2", 248668, 267118, "-6.340 -0.072; -9.500 0.000; -0.594 0.097; -6.400 -0.500; -0.600 -0.500")]
     [TestCase(2, "R1,OT,R2,MT,M1,H2,H1,M2 MT=Delta,OT=Gamma,H1=Beta,H2=Alpha,M1=Gamma,M2=Beta,R1=Alpha,R2=Delta OT,M1,R1,H1,M2,MT,H2,R2", 771093, 781949, "-0.600 0.500; -6.400 -0.500; -3.500 0.500; -3.545 0.105; -0.490 -0.027")]
     [TestCase(3, "OT,R1,MT,R2,H2,M2,M1,H1 MT=Alpha,OT=Gamma,H1=Beta,H2=Delta,M1=Alpha,M2=Delta,R1=Gamma,R2=Beta MT,R2,M2,M1,H1,H2,OT,R1", 293519, 289990, "-9.434 0.105; -6.400 0.000; -3.424 -0.028; -0.600 -0.500; -3.500 0.500")]
-    [TestCase(7, "MT,R1,H1,R2,H2,OT,M2,M1 MT=Alpha,OT=Beta,H1=Gamma,H2=Delta,M1=Gamma,M2=Alpha,R1=Delta,R2=Beta R1,OT,R2,M1,H2,M2,MT,H1", 383220, 983288, "-9.500 0.516; -3.500 -0.500; -6.400 0.500; -9.480 0.040; -3.484 0.132")]
+    [TestCase(7, "MT,R1,H1,R2,H2,OT,M2,M1 MT=Alpha,OT=Beta,H1=Gamma,H2=Delta,M1=Gamma,M2=Alpha,R1=Delta,R2=Beta R1,OT,R2,M1,H2,M2,MT,H1", 383220, 983288, "-9.500 0.526; -3.500 -0.500; -6.400 0.500; -9.480 0.040; -3.484 0.132")]
     [TestCase(1234567, "R1,H1,M2,H2,R2,OT,M1,MT MT=Beta,OT=Alpha,H1=Delta,H2=Gamma,M1=Beta,M2=Gamma,R1=Alpha,R2=Delta M1,R1,M2,MT,H2,R2,H1,OT", 779105, 545744, "-3.538 -0.044; -9.500 0.000; -0.608 0.139; -6.400 -0.500; -0.600 -0.548")]
     public void ARunFromVerdictPlaysASeedAsItDidWhenThePartWasBuilt(int seed, string theRolls, int theStreamsNextDraw, int theJitterStreamsNextDraw, string fiveSeatsStand)
     {

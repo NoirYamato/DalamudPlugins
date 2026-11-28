@@ -86,7 +86,7 @@ public class TeaP2BjccMissileCommandTests
     [TestCase(MainTank, "Missile Command: hold Brute Justice at the north wall", "Enumeration on M2 and R2: stay out of both")]
     [TestCase(OffTank, "Missile Command: as its bar shows, take Cruise Chaser to the south wall", "Enumeration on M2 and R2: stay out of both")]
     [TestCase(RegenHealer, "Missile Command: wait west of the middle", "Enumeration on M2 and R2: join the left stack, on its south-west side")]
-    [TestCase(MeleeDpsB, "Missile Command: wait west of the middle, 3 to 4 y from H1", "Enumeration on M2 and R2: you are marked: stand on the left stack's centre")]
+    [TestCase(MeleeDpsB, "Missile Command: wait 6.5 y north-west of the middle", "Enumeration on M2 and R2: you are marked: stand on the left stack's centre")]
     [TestCase(PhysRangedDps, "Missile Command: as its bar shows, stand at the south wall", "Enumeration on M2 and R2: join the right stack, on its south-west side")]
     public void ThePartsLinesComeAsItBeginsAndTheStacksWithTheMarkers(PartyRole seat, string duties, string stacks)
     {

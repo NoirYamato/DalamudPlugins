@@ -250,11 +250,11 @@ public class TeaP2BjccPlanTests
     }
 
     // R2 takes the water's slot its carrier leaves, and with another seat carrying it, whose two slots the other healer and
-    // R1 take, goes back where it waited by H2.
+    // R1 take, goes back to its stack spot by H2.
     [Test]
     public void R2IsToldItsPlaceInTheSecondWaterByWhoCarriesIt()
         => Assert.That(Plan(CasterDps, JobId.BlackMage).ChatLines(MissileCommandOnly)[0],
-            Does.EndWith("if the healer has it, 4 y from B toward waymark 1, if R1 has it, halfway from B to waymark 2, and if anyone else has it, back where you waited by H2"));
+            Does.EndWith("if the healer has it, 4 y from B toward waymark 1, if R1 has it, halfway from B to waymark 2, and if anyone else has it, 3.5 y south of where H2 stood for Enumeration"));
 
     // In a start here R1 is told it starts on its way from the north wall if it had the lightning; in a run from the
     // Chakrams part, whose line told it to leave as its lightning went off, it is not.
@@ -288,9 +288,9 @@ public class TeaP2BjccPlanTests
 
     [TestCase(RegenHealer, "Missile Command: wait west of the middle", "M2 comes to you there")]
     [TestCase(ShieldHealer, "Missile Command: wait north-east of the middle", "R2 comes to you there")]
-    [TestCase(MeleeDpsA, "Missile Command: wait between the two stacks", "walk onto the main tank at the north wall")]
-    [TestCase(MeleeDpsB, "Missile Command: wait west of the middle, 3 to 4 y from H1", "walk onto H1")]
-    [TestCase(CasterDps, "Missile Command: wait north-east of the middle, 3 to 4 y from H2", "walk onto H2")]
+    [TestCase(MeleeDpsA, "Missile Command: wait 6 y north-east of the middle until the markers show", "walk onto the main tank at the north wall")]
+    [TestCase(MeleeDpsB, "Missile Command: wait 6.5 y north-west of the middle, just north-west of the left stack's centre, until the markers show", "walk onto H1")]
+    [TestCase(CasterDps, "Missile Command: wait north-east of the middle, about 5 y south-west of H2, until the markers show", "walk onto H2")]
     public void TheHealersAndTheirPartnersAreToldWhereToWaitAndToPassAgainOnceEnumerationHasGoneOff(PartyRole seat, string starts, string pass)
     {
         var line = Plan(seat, JobId.WhiteMage).ChatLines(MissileCommandOnly)[0];

@@ -657,11 +657,13 @@ public class TeaP2BjccMissileCommandLpduHumanTests
         => HoldsItsLosses(new TeaP2BjccHumanPlay(MeleeDpsB, TeaP2HumanPace.Walking, 0f) { StaysWhereItPassed = true },
             [(MeleeDpsB, TeaP2Ice.StoodInTheIce, GrownIceKillsAt)], Pinned(true, MainTank));
 
-    // M1, the main tank's ice and the Nisi on the damage dealers, stands from 8.2 on a spot 4.2 y from both the left
-    // stack's centre and the ice drop, in the left circle and inside the Ice Missile's 6: it alone dies of it.
+    // M1, the main tank's ice and the Nisi on the damage dealers, stands from the part's start on a spot 4.2 y from both the
+    // left stack's centre and the ice drop, in the left circle and inside the Ice Missile's 6: it alone dies of it. Walking
+    // there only at the markers, from its wait north-east of the middle, it would cross the left stack as M2's bot takes its
+    // centre, and the bot, stepping aside, would not be back on it in time on some rests.
     [Test]
     public void AHumanInTheIceMissileDiesOfItAlone()
-        => HoldsItsLosses(new TeaP2BjccHumanPlay(MeleeDpsA, TeaP2HumanPace.Walking, 0f) { StandsForEnumerationAt = FourPointTwoFrom(Stage.LeftCentre, Stage.Off(Stage.D, Stage.IceDropFromTheTornado, 22f)) },
+        => HoldsItsLosses(new TeaP2BjccHumanPlay(MeleeDpsA, TeaP2HumanPace.Walking, 0f) { StandsForEnumerationAt = FourPointTwoFrom(Stage.LeftCentre, Stage.Off(Stage.D, Stage.IceDropFromTheTornado, 22f)), StandsThereFromTheStart = true },
             [(MeleeDpsA, TeaP2Actions.CaughtInTheIceMissile, IceMissileKillsAt)], Pinned(false, MainTank));
 
     // The point 4.2 y from both, on the south-west side of the line between them.
