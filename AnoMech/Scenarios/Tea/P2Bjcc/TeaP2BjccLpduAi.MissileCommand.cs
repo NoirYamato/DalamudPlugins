@@ -552,6 +552,7 @@ public partial class TeaP2BjccLpduAi
         if (!IsABot(OffTank) || world.Party.Get(OffTank) is not { } offTank || !offTank.IsAlive()) return;
         var at = Flat(offTank.Position);
         theOffTanksMinesInTurn ??= TheMinesTheNearerFirst(at);
+        if (theOffTankWalksInto is { } walksInto && !MineStillToGoOff(walksInto.Mine) && traffic!.IsOnItsWay(OffTank)) return;
         var live = theOffTanksMinesInTurn.Where(MineStillToGoOff).ToList();
         if (live.Count == 0)
         {
