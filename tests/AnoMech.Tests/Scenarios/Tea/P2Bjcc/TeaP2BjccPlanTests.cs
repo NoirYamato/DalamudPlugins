@@ -221,7 +221,7 @@ public class TeaP2BjccPlanTests
         Assert.That(lines, Has.Count.EqualTo(2));
         Assert.That(lines[0], Does.StartWith("Missile Command: "));
         Assert.That(lines[1], Is.EqualTo("Keep out of the sludge (it slows you) and the ice, and away from where the second circles stood until the off tank has set both mines "
-                                         + "off; keep 2 y from everyone but your partner, as in the first pass"));
+                                         + "off; keep 2 y from everyone but your partner, as in the first pass; with Compressed Water on you, take it to B"));
     }
 
     [Test]
@@ -231,7 +231,7 @@ public class TeaP2BjccPlanTests
 
         Assert.That(line, Does.StartWith("Missile Command: hold Brute Justice at the north wall. If the ice marker comes on you, take it to the tornado on D"));
         Assert.That(line, Does.Contain("8 to 10 y from its centre").And.Contain("As the ice lands, walk straight back to the north wall"));
-        Assert.That(line, Does.EndWith("(east of you; west if you stand more than 2 y east of A)"));
+        Assert.That(line, Does.EndWith("(east of you; west if you stand more than about 3 y east of A)"));
     }
 
     // A tank's job has a tank's cooldowns, which each mine asks for; another job's has none, and is asked for none.
@@ -244,8 +244,16 @@ public class TeaP2BjccPlanTests
         Assert.That(line, Does.StartWith("Missile Command: as its bar shows, take Cruise Chaser to the south wall, west of C: you and R1 must be the two farthest from Brute Justice"));
         Assert.That(line, Does.Contain("each goes off, showing its blast, as you walk onto where its circle was"));
         Assert.That(line.Contains("each needs a cooldown up, and an invulnerability does not take you through it"), Is.EqualTo(asksForACooldown));
+        Assert.That(line, Does.Contain("then wait about 5 y east of where R1's mine was: R1 comes to you there"), "where the bots' off tank waits, clear of R1's sludge");
         Assert.That(line, Does.EndWith("A mine nobody has set off about 7 s after the ice wipes the party"));
     }
+
+    // R2 takes the water's slot its carrier leaves, and with another seat carrying it, whose two slots the other healer and
+    // R1 take, goes back where it waited by H2.
+    [Test]
+    public void R2IsToldItsPlaceInTheSecondWaterByWhoCarriesIt()
+        => Assert.That(Plan(CasterDps, JobId.BlackMage).ChatLines(MissileCommandOnly)[0],
+            Does.EndWith("if the healer has it, 4 y from B toward waymark 1, if R1 has it, halfway from B to waymark 2, and if anyone else has it, back where you waited by H2"));
 
     // In a start here R1 is told it starts on its way from the north wall if it had the lightning; in a run from the
     // Chakrams part, whose line told it to leave as its lightning went off, it is not.

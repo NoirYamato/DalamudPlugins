@@ -20,8 +20,10 @@ public partial class TeaP2BjccLpduAi
     private const float AHumanPhysicalRangedHasWalkedFromItsLightningBy = 13.8f;
 
     private const float TheMissilesAreCastAt = 6.16f;
+    private const float TheMissilesAreReadAt = TheMissilesAreCastAt - P2Duration.EarthMissilesAreReadBeforeTheirCast;
     private const float TheMissilesAreDecidedAt = 8.86f;
     private const float TheMinefieldIsCastAt = 8.17f;
+    private const float TheMinefieldIsReadAt = TheMinefieldIsCastAt - P2Duration.TheMinefieldIsReadBeforeItsCast;
     private const float TheMinefieldIsDecidedAt = 10.87f;
     private const float TheMinesLieAt = 11.17f;
     private const float TheSludgeLiesAt = 10.06f;
@@ -39,10 +41,11 @@ public partial class TeaP2BjccLpduAi
     private const float TheOthersAreByTheStacksBy = 7.8f;
     private const float TheBaitersStepNorthAt = 6.2f;
     private const float TheBaitersHaveSteppedNorthBy = 7.8f;
+    private const float TheMarkersShowAt = 8.08f;
     private const float TheTriosFormAt = 8.2f;
     private const float TheTriosAreFormedBy = 11.6f;
     private const float TheTriosAreFirstWatchedAt = 8.45f;
-    private const float TheTriosAreLastWatchedAt = 11.7f;
+    private const float TheTriosAreLastWatchedAt = 12.45f;
     private const float TheLooksAfterEnumerationBeginAt = 13.3f;
     private const float TheMinesAndThePassesAreLastLookedForAt = 19.55f;
     private const float EveryPairGoesToItsStackSpotsAtTheLatest = 19.75f;
@@ -113,6 +116,7 @@ public partial class TeaP2BjccLpduAi
     private const float AHumanTakesASpotWithin = 2f;
     private const float AHumanHasTakenASpotOnceStillFor = 1f;
     private const float TwoCopiesOfOneColourRunOutApartBy = 1f;
+    private const float AHumanHasLeftWhereItPassedBeyond = 2f;
 
     private static readonly PartyRole[] TheBaiters = [OffTank, PhysRangedDps];
     private static readonly PartyRole[] TheSixOfTheStacks = [RegenHealer, ShieldHealer, MeleeDpsA, MeleeDpsB, PhysRangedDps, CasterDps];
@@ -147,6 +151,7 @@ public partial class TeaP2BjccLpduAi
     private Vector2 theFirstWatersHealersSpotWasSentAs;
     private Vector2? meleeTwosSpotWasSentAs;
     private bool theWaitsAfterEnumerationWereTaken;
+    private Vector2? theHumanPassedOn;
 
     private void ForgetTheMissileCommandPart()
     {
@@ -167,6 +172,7 @@ public partial class TeaP2BjccLpduAi
         theSecondLightningWasTakenOnceTheMainTankSettled = false;
         meleeTwosSpotWasSentAs = null;
         theWaitsAfterEnumerationWereTaken = false;
+        theHumanPassedOn = null;
     }
 
     private void StartWhereTheFirstWaterLeftEveryone()
@@ -244,8 +250,8 @@ public partial class TeaP2BjccLpduAi
         if (traffic is { } chakrams) world.Events.Add(start, () => chakrams.GoesOnUnder(rules));
         else traffic = new ContactTraffic(world, rules);
         var planner = traffic;
-        planner.Hold(start + TheMissilesAreCastAt, TheBaiters);
-        planner.Hold(start + TheMinefieldIsCastAt, TheBaiters);
+        planner.Hold(start + TheMissilesAreReadAt, TheBaiters);
+        planner.Hold(start + TheMinefieldIsReadAt, TheBaiters);
         planner.Hold(start + EnumerationGoesOffAt, PerRole.All.Where(seat => seat != (state.IceOn == MainTank ? OffTank : MainTank)));
         planner.Hold(start + MissileCommandEndsAt, PerRole.All);
 
@@ -475,9 +481,24 @@ public partial class TeaP2BjccLpduAi
         if (Vector2.Distance(theHumansStackWasLastCentredOn ?? centre, takes) <= AMarkedPlayerHasMovedBeyond) return;
         theHumansStackWasLastCentredOn = takes;
         var orders = TheSixOfTheStacks.Where(seat => seat != human && IsABot(seat) && TeaP2BjccPlan.TrioOf(seat, marked) == stack)
-                                      .ToDictionary(seat => seat, seat => new Order(TheStackSpot(seat, marked) - centre + takes, 0f));
-        if (orders.Count > 0) traffic!.Send(orders, deadline: MathF.Max(Elapsed(TheTriosAreFormedBy), world.Events.Elapsed + 1f));
+                                      .ToDictionary(seat => seat, seat => new Order(OutOfTheOtherStacksEnumeration(TheStackSpot(seat, marked) - centre + takes, human), 0f));
+        if (orders.Count > 0) traffic!.Send(orders, deadline: AStackLookIsDueBy());
     }
+
+    private Vector2 OutOfTheOtherStacksEnumeration(Vector2 spot, PartyRole human)
+    {
+        var keepsFrom = P2Geometry.EnumerationRadius + AnEnumerationIsKeptOutOfBy;
+        foreach (var other in state.EnumerationOn.Where(seat => seat != human && world.Party.Get(seat).IsAlive()))
+        {
+            var there = WhereItWillStand(other);
+            var apart = Vector2.Distance(spot, there);
+            if (apart < keepsFrom) spot = there + (apart < 1e-3f ? Vector2.UnitY : (spot - there) / apart) * keepsFrom;
+        }
+        return spot;
+    }
+
+    private float AStackLookIsDueBy()
+        => MathF.Max(Elapsed(TheTriosAreFormedBy), MathF.Min(world.Events.Elapsed + 1f, Elapsed(EnumerationGoesOffAt) - AStackIsKeptOutOfFromBeforeItGoesOff));
 
     private void EachBotStepsOutOfAnEnumerationItIsNotIn()
     {
@@ -491,7 +512,9 @@ public partial class TeaP2BjccLpduAi
             if (IsABot(seat) && world.Party.Get(seat).IsAlive()) orders[seat] = new Order(stepped.ItsSpot, 0f);
         }
         var goingBack = orders.Keys.ToHashSet();
-        foreach (var markedOne in traffic!.TheHumanHasStoodStillFor(AHumanMarkedPlayerIsReadOnceStillFor) ? humansMarked : [])
+        var itHasTakenItsSpot = traffic!.TheHumanHasStoodStillFor(AHumanMarkedPlayerIsReadOnceStillFor)
+                                && !traffic.TheHumanHasStoodStillFor(world.Events.Elapsed - Elapsed(TheMarkersShowAt));
+        foreach (var markedOne in itHasTakenItsSpot ? humansMarked : [])
         {
             if (Seat(markedOne) is not { } markedSeat || TeaP2BjccPlan.TrioOf(markedSeat, marked) is not { } stack) continue;
             var centre = Flat(markedOne.Position);
@@ -500,22 +523,18 @@ public partial class TeaP2BjccLpduAi
                 if (seat == markedSeat || !IsABot(seat) || goingBack.Contains(seat) || TeaP2BjccPlan.TrioOf(seat, marked) == stack || world.Party.Get(seat) is not { } bot
                     || !bot.IsAlive())
                     continue;
-                var at = WhereItWillStand(seat);
-                if (Vector2.Distance(at, centre) >= ABotStepsOutOfAnEnumerationTo) continue;
-                var itsSpot = at;
-                if (eachBotSteppedOutOfAnEnumerationFor.TryGetValue(seat, out var stepped))
-                {
-                    if (Vector2.Distance(stepped.For, centre) <= AMarkedPlayerHasMovedBeyond) continue;
-                    itsSpot = stepped.ItsSpot;
-                }
+                var steppedBefore = eachBotSteppedOutOfAnEnumerationFor.TryGetValue(seat, out var stepped);
+                var itsSpot = steppedBefore ? stepped.ItsSpot : WhereItWillStand(seat);
+                if (Vector2.Distance(itsSpot, centre) >= ABotStepsOutOfAnEnumerationTo) continue;
+                if (steppedBefore && Vector2.Distance(stepped.For, centre) <= AMarkedPlayerHasMovedBeyond) continue;
                 eachBotSteppedOutOfAnEnumerationFor[seat] = (centre, itsSpot);
-                var away = Vector2.Distance(at, centre) < 1e-3f ? Vector2.UnitY : Vector2.Normalize(at - centre);
+                var away = Vector2.Distance(itsSpot, centre) < 1e-3f ? Vector2.UnitY : Vector2.Normalize(itsSpot - centre);
                 var to = centre + away * ABotStepsOutOfAnEnumerationTo;
                 if (WouldStandBesideASeatItMustNotMeet(bot, to)) continue;
                 orders[seat] = new Order(to, 0f);
             }
         }
-        if (orders.Count > 0) traffic!.Send(orders, deadline: MathF.Max(Elapsed(TheTriosAreFormedBy), world.Events.Elapsed + 1f));
+        if (orders.Count > 0) traffic!.Send(orders, deadline: AStackLookIsDueBy());
     }
 
     private bool WouldStandBesideASeatItMustNotMeet(SimCharacter bot, Vector2 spot)
@@ -677,8 +696,13 @@ public partial class TeaP2BjccLpduAi
     {
         var now = world.Events.Elapsed;
         var going = new List<PartyRole>();
+        var human = world.Party.PlayerRole;
         foreach (var damageDealer in TeaP2BjccPlan.DamageDealers)
-            if (TheSupportItSharesItsColourWith(damageDealer) is { } support) going.AddRange([damageDealer, support]);
+        {
+            if (TheSupportItSharesItsColourWith(damageDealer) is not { } support) continue;
+            going.AddRange([damageDealer, support]);
+            if ((human == damageDealer || human == support) && world.Party.Get(human) is { } member) theHumanPassedOn ??= Flat(member.Position);
+        }
         if (now >= Elapsed(EveryPairGoesToItsStackSpotsAtTheLatest) - 0.001f)
             going.AddRange(TheSixOfTheStacks.Where(seat => seat != PhysRangedDps || !TheOffTankIsStillAmongTheMines));
         if (now >= Elapsed(WhoeverStandsWhereTheIceWillGrowLeavesItAt) - 0.001f)
@@ -762,7 +786,8 @@ public partial class TeaP2BjccLpduAi
         var otherHealer = TheFirstWatersHealer() == RegenHealer ? ShieldHealer : RegenHealer;
         if (otherHealer != carrier) slots[otherHealer] = TheSecondWatersWestSlot;
         if (carrier != PhysRangedDps) slots[PhysRangedDps] = TheSecondWatersEastSlot;
-        if (carrier != CasterDps) slots[CasterDps] = slots.ContainsValue(TheSecondWatersWestSlot) ? TheSecondWatersEastSlot : TheSecondWatersWestSlot;
+        var free = new[] { TheSecondWatersWestSlot, TheSecondWatersEastSlot }.Where(slot => !slots.ContainsValue(slot)).ToList();
+        if (carrier != CasterDps && free.Count > 0) slots[CasterDps] = free[0];
         theSecondWatersSlots = slots;
         return slots;
     }
@@ -811,5 +836,10 @@ public partial class TeaP2BjccLpduAi
         traffic!.Send(new Dictionary<PartyRole, Order> { [MeleeDpsB] = new(spot, WallJitter) }, deadline: TheStackSpotsAreDueBy());
     }
 
-    private void TheWaterSlotsGoToWhoeverStandsOnThem() => TheSpotsGoToWhoeverStandsOnThem(TheSecondWatersSlots(), sentToTheirStackSpots, WallJitter, TheStackSpotsAreDueBy());
+    private void TheWaterSlotsGoToWhoeverStandsOnThem()
+    {
+        if (theHumanPassedOn is { } passed && world.Party.Get(world.Party.PlayerRole) is { } human && Vector2.Distance(Flat(human.Position), passed) <= AHumanHasLeftWhereItPassedBeyond)
+            return;
+        TheSpotsGoToWhoeverStandsOnThem(TheSecondWatersSlots(), sentToTheirStackSpots, WallJitter, TheStackSpotsAreDueBy());
+    }
 }

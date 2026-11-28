@@ -100,6 +100,10 @@ internal sealed partial record TeaP2BjccHumanPlay
     public bool LeavesTheWaterBeforeItGoesOff { get; init; }
     public Vector2? TakesTheWaterTo { get; init; }
 
+    // A melee without the lightning takes its spot for the split in the first water, 4.3 y from D on 50, and leaves it 9 y
+    // out along that bearing as it goes off.
+    public bool StandsInTheFirstWater { get; init; }
+
     public TeaP2HumanLeavesTheWater LeavesTheWater { get; init; }
 }
 
@@ -283,6 +287,7 @@ internal sealed partial class TeaP2BjccHuman
                 return theWaterIsOnIt ? play.TakesTheWaterTo ?? Stage.D : Off(Stage.D, TheWaterIsStackedOutBy, 0f);
         }
         if (theLightningIsOnIt) return TheLightningsSpot(p);
+        if (play.StandsInTheFirstWater) return Off(Stage.D, TheWaterIsStackedOutBy, TheWaterIsStoodInOnBearing);
         if (seat is PhysRangedDps or CasterDps) return Off(Stage.D, TheWaterIsStackedOutBy, seat == PhysRangedDps ? 180f : 130f);
         if (play.StandsWithTheMainTankAndTheLightning) return Stage.NorthWall + new Vector2(0f, WithTheMainTankInwardBy);
         var rest = WhereBruteJusticeWillRest(fight);
@@ -296,6 +301,7 @@ internal sealed partial class TeaP2BjccHuman
 
     private const float TheOffTankStandsFromHimForSpinCrusher = 5.5f;
     private const float TheWaterIsStackedOutBy = 4.3f;
+    private const float TheWaterIsStoodInOnBearing = 50f;
 
     // A ranged lightning carrier goes up its side outside the melee.
     private IReadOnlyList<Vector2> TheLightningsLane(ScenarioProbe p)
@@ -391,6 +397,13 @@ internal sealed partial class TeaP2BjccHuman
 
     private IEnumerable<Leg> OutOfTheWater()
     {
+        if (seat == PhysRangedDps && parts.Plays(TeaP2BjccPart.MissileCommand))
+            yield return new(StacksGoOff, LeavesTheWaterAfterIt, _ => theLightningIsOnIt ? Stage.PhysicalRangedsBait : null);
+        if (play.StandsInTheFirstWater)
+        {
+            yield return new(StacksGoOff, LeavesTheWaterAfterIt, _ => Off(Stage.D, LeavesTheWaterTo, TheWaterIsStoodInOnBearing));
+            yield break;
+        }
         if (seat is not (RegenHealer or ShieldHealer or PhysRangedDps or CasterDps)) yield break;
         if (play.LeavesTheWaterBeforeItGoesOff)
         {

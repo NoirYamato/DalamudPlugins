@@ -176,7 +176,7 @@ public sealed class TeaP2BjccPlan
                    + "the ice does not freeze it as it lands, and much farther it does not as it grows either, and the tornado floods the arena. "
                    + "As the ice lands, walk straight back to the north wall: the puddle grows to about 10 y. Once you stand still there, M1 comes to you "
                    + "for the second pass, and the healer that had the first water stands 4 y beside you for the second lightning (east of you; west if you "
-                   + "stand more than 2 y east of A)";
+                   + "stand more than about 3 y east of A)";
         if (HumanSeat == OffTank)
             return "Missile Command: as its bar shows, take Cruise Chaser to the south wall, west of C: you and R1 must be the two farthest from Brute Justice. "
                    + "When the first circle shows under you, step 6.5 y north; when the second shows, walk 6.5 y west, out of it. If the ice marker comes on "
@@ -185,7 +185,7 @@ public sealed class TeaP2BjccPlan
                    + "lying where a second circle stood, yours first: each goes off, showing its blast, as you walk onto where its circle was (if none shows, "
                    + "walk on toward the middle of that circle), and hits everyone within 8 y of it"
                    + (HumanTanks ? "; each needs a cooldown up, and an invulnerability does not take you through it" : "")
-                   + ". Be through both within about 4 s of the ice landing, then wait south-east of where R1's mine was: R1 comes to you there for the "
+                   + ". Be through both within about 4 s of the ice landing, then wait about 5 y east of where R1's mine was: R1 comes to you there for the "
                    + "second pass, and only once both have gone off. A mine nobody has set off about 7 s after the ice wipes the party";
         if (HumanSeat == PhysRangedDps)
             return "Missile Command: as its bar shows, stand at the south wall, east of C and of the off tank"
@@ -201,7 +201,7 @@ public sealed class TeaP2BjccPlan
             return $"Missile Command: wait {side} of the middle, by your Enumeration spot (posted with the markers); from north of the tornado, go round it, "
                    + "not near it: from about two seconds into Missile Command it tethers whoever is nearest and close, and its Drainage kills that player "
                    + $"and those beside it. {partner} comes to you there once Enumeration has gone off. Then, if the first water was yours, stand 4 y beside the "
-                   + "main tank at the north wall for the second lightning, on its east side (on its west side if it stands more than 2 y east of A: you carry "
+                   + "main tank at the north wall for the second lightning, on its east side (on its west side if it stands more than about 3 y east of A: you carry "
                    + "the water's Resistance Down and the second water goes off on B); if not, take your place in the second water: 4 y from B toward "
                    + "waymark 1 (on B with Compressed Water). Keep out of the ice: it grows to about 10 y";
         }
@@ -213,7 +213,8 @@ public sealed class TeaP2BjccPlan
         var (healer, wait, end) = HumanSeat == MeleeDpsB
             ? ("H1", "west of the middle", "stand south-west of the middle, more than 9 y from either mine until both have gone off")
             : ("H2", "north-east of the middle",
-                "take your place in the second water: on B with Compressed Water; else, if the healer has it, 4 y from B toward waymark 1, and if R1 has it, halfway from B to waymark 2");
+                "take your place in the second water: on B with Compressed Water; else, if the healer has it, 4 y from B toward waymark 1, if R1 has it, "
+                + "halfway from B to waymark 2, and if anyone else has it, back where you waited by H2");
         return $"Missile Command: wait {wait}, 3 to 4 y from {healer}, not touching it until Enumeration has gone off: a touch now is a pass that runs out "
                + $"before the third. Your Enumeration spot is posted with the markers. Once Enumeration has gone off, walk onto {healer}, then step away from "
                + $"it at once: once your old copy runs out a touch hands you a new one too early. Then {end}";
@@ -221,7 +222,7 @@ public sealed class TeaP2BjccPlan
 
     private const string EveryonesMissileCommandLine =
         "Keep out of the sludge (it slows you) and the ice, and away from where the second circles stood until the off tank has set both mines off; "
-        + "keep 2 y from everyone but your partner, as in the first pass";
+        + "keep 2 y from everyone but your partner, as in the first pass; with Compressed Water on you, take it to B";
 
     // The Enumeration stacks: left, H1's, about 5 y north-west of the middle, and right, H2's, about 4 y north of waymark
     // 1. H1, M2 and M1 take the left one and H2, R2 and R1 the right, but for M1 and R1, who trade stacks when both

@@ -68,8 +68,9 @@ internal sealed partial record TeaP2BjccHumanPlay
     public Vector2? SecondPassTo { get; init; }
     public bool DoesNotWaitForAnIcedMainTank { get; init; }
 
-    // It stays where it passed.
+    // It stays where it passed; or there this long before it goes to its spot for the second water and lightning.
     public bool StaysWhereItPassed { get; init; }
+    public float StaysWhereItPassedFor { get; init; }
 
     // The other healer walks straight past the tornado to its spot by the stacks as the part begins, not round it; it may
     // come within the tornado's reach.
@@ -326,14 +327,14 @@ internal sealed partial class TeaP2BjccHuman
     private IEnumerable<Leg> ToTheSecondWaterAndLightning()
     {
         if (seat.IsTank() || play.StaysWhereItPassed) yield break;
-        yield return new(ItsColourIsOnBoth, 0f, ItsEndSpot, TowardItsEdgeOnItsEndSpot) { WalksThrough = Straight(TeaP2HumanWalksStraight.ToItsEndSpot) };
+        yield return new(ItsColourIsOnBoth, play.StaysWhereItPassedFor, ItsEndSpot, TowardItsEdgeOnItsEndSpot) { WalksThrough = Straight(TeaP2HumanWalksStraight.ToItsEndSpot) };
         if (seat == MeleeDpsB) yield return new(BothMinesHaveGoneOff, 0f, _ => itsEndSpotClearOfAMine is not null ? Stage.MeleeTwosEnd : null);
     }
 
     private Vector2? ItsEndSpot(ScenarioProbe p)
     {
         var spot = TheEndSpots(p).GetValueOrDefault(seat);
-        if (seat != MeleeDpsB) return spot;
+        if (seat != MeleeDpsB || spot == Stage.B) return spot;
         foreach (var mine in Stage.Fight(p).Mines.Laid.Where(mine => mine.WentOffAt is null).Select(mine => Flat(mine.At)))
             if (Vector2.Distance(spot, mine) < MeleeTwoKeepsFromALiveMineBy)
                 spot = mine + Toward(mine, spot) * MeleeTwoKeepsFromALiveMineBy;
@@ -344,7 +345,8 @@ internal sealed partial class TeaP2BjccHuman
     // Each seat's spot for the second water and lightning, as its chat line names it: the tanks where they stand (an iced
     // main tank on its spot at the wall until it has stood still there), the first water's healer 4.3 y beside the main
     // tank (east of it, but west where that lies within 9 y of B or past r 18), the water's carrier on B, the other healer
-    // on its west slot and R1 on its east slot, R2 on the one its carrier leaves, M1 and M2 on their spots out of both.
+    // on its west slot and R1 on its east slot, R2 on the one its carrier leaves, or, with neither left, back on its wait
+    // by H2, and M1 and M2 on their spots out of both.
     private Dictionary<PartyRole, Vector2> TheEndSpots(ScenarioProbe p)
     {
         var fight = Stage.Fight(p);
@@ -361,7 +363,8 @@ internal sealed partial class TeaP2BjccHuman
         spots[firstWater] = BesideTheMainTank(mainTank);
         spots[otherHealer] = carrier == otherHealer ? Stage.B : Stage.WestSlot;
         spots[PhysRangedDps] = carrier == PhysRangedDps ? Stage.B : Stage.EastSlot;
-        spots[CasterDps] = carrier == CasterDps ? Stage.B : carrier == otherHealer ? Stage.WestSlot : Stage.EastSlot;
+        spots[CasterDps] = carrier == CasterDps ? Stage.B : carrier == otherHealer ? Stage.WestSlot : carrier == PhysRangedDps ? Stage.EastSlot : Stage.RightPartner;
+        if (carrier is MeleeDpsA or MeleeDpsB) spots[carrier.Value] = Stage.B;
         return spots;
     }
 
