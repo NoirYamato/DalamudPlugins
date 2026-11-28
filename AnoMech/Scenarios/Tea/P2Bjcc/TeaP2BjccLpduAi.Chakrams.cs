@@ -403,7 +403,11 @@ public partial class TeaP2BjccLpduAi
             theLightningCarriersSpot = spots[carrier].Destination;
             theLightningCarriersSide = theLightningCarriersSideAtTheSplit;
         }
-        if (going.Contains(world.Party.PlayerRole)) ExpectTheHumanAt(spots[world.Party.PlayerRole].Destination);
+        if (going.Contains(world.Party.PlayerRole))
+        {
+            ExpectTheHumanAt(spots[world.Party.PlayerRole].Destination);
+            ThenExpectTheHumanWhereMissileCommandFirstSendsIt();
+        }
         traffic!.Send(orders, deadline: chakramsStart + (orders.ContainsKey(OffTank) ? TheOffTankStepsOutAt : TheStacksGoOffAt - AHazardIsKeptOutOfFromBeforeItIsDecided));
     }
 
@@ -541,7 +545,11 @@ public partial class TeaP2BjccLpduAi
         var facing = 180f - cruiseChaser.Rotation * 180f / MathF.PI;
         var spot = Off(Flat(cruiseChaser.Position), TheOffTankStandsFromCruiseChaserBy, facing - TheOffTankStepsOffHisFacingByDegrees);
         sentToTheirSplitSpots.Add(OffTank);
-        if (world.Party.PlayerRole == OffTank) ExpectTheHumanAt(spot);
+        if (world.Party.PlayerRole == OffTank)
+        {
+            ExpectTheHumanAt(spot);
+            ThenExpectTheHumanWhereMissileCommandFirstSendsIt();
+        }
         traffic!.Send(new Dictionary<PartyRole, Order> { [OffTank] = new(spot, ClockJitter) }, deadline: chakramsStart + SpinCrusherIsDecidedAt - 1f);
     }
 
@@ -549,7 +557,11 @@ public partial class TeaP2BjccLpduAi
     {
         var wentOff = fight.Compressed.WaterLastWentOffAt is { } at ? Flat(at) : D;
         var orders = TheWatersMembersButItsCarrier().ToDictionary(member => member.Seat, member => new Order(Off(wentOff, EveryoneLeavesTheWaterTo, member.Bearing), WallJitter));
-        if (orders.TryGetValue(world.Party.PlayerRole, out var mine)) ExpectTheHumanAt(mine.Destination);
+        if (orders.TryGetValue(world.Party.PlayerRole, out var mine))
+        {
+            ExpectTheHumanAt(mine.Destination);
+            ThenExpectTheHumanWhereMissileCommandFirstSendsIt();
+        }
         if (orders.Count > 0) traffic!.Send(orders, deadline: chakramsStart + TheTornadoRisesAt);
     }
 
@@ -578,7 +590,11 @@ public partial class TeaP2BjccLpduAi
                     orders[seat] = new Order(Off(centre, EveryoneLeavesTheWaterTo, BearingFrom(centre, stands)), 0f);
             }
         }
-        if (orders.TryGetValue(world.Party.PlayerRole, out var mine)) ExpectTheHumanAt(mine.Destination);
+        if (orders.TryGetValue(world.Party.PlayerRole, out var mine))
+        {
+            ExpectTheHumanAt(mine.Destination);
+            ThenExpectTheHumanWhereMissileCommandFirstSendsIt();
+        }
         if (orders.Count > 0) traffic!.Send(orders, deadline: chakramsStart + ThePartEndsAt);
     }
 
