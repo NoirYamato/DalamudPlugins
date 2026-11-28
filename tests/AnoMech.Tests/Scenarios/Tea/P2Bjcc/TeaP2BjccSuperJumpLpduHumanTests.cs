@@ -498,7 +498,7 @@ public class TeaP2BjccSuperJumpLpduHumanTests
     }
 
     // It stays on its spot on the line-up. H1 on its west spot is then the farthest from Brute Justice, 11 y from him
-    // against R2's 9.5: he lands on H1, and everyone within 10 y of it dies, all but R1, 11.1 y off. His target dead,
+    // against R2's 9.5: he lands on H1, and everyone within 10 y of it dies, all but R1, 10.8 y off. His target dead,
     // the ray goes the way he faces, from H1's spot away from the human: H1, on his centre, dies of its first hit.
     [Test]
     public void AHumanR1ThatNeverLeavesTheLineUpHasHimLandOnTheFarthestOfTheFiveAndLosesEveryoneElse()

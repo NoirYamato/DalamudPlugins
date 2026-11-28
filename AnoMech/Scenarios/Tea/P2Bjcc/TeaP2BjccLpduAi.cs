@@ -33,11 +33,11 @@ public partial class TeaP2BjccLpduAi : IScenarioAi<TeaP2BjccState>
     private const float ThePhysicalRangedStepsOffTheRaysLineByDegrees = 75f;
     private const float ThePhysicalRangedStepsNoFurtherOutThan = 19.0f;
 
-    private static readonly Vector3 BruteJusticeWhereTheLineUpLeftHim = new(-5.1f, 0f, -4.3f);
-    private static readonly Vector3 CruiseChaserWhereTheLineUpLeftHim = new(-8.1f, 0f, -0.4f);
-    private const float FacingEast = MathF.PI / 2f;
+    private static readonly Vector3 BruteJusticeWhereTheLineUpLeftHim = new(-4.4f, 0f, -3.9f);
+    private static readonly Vector3 CruiseChaserWhereTheLineUpLeftHim = new(-8.1f, 0f, 0f);
 
-    private static readonly Vector2 TheMainTanksSpotOnTheLineUp = new(-9.5f, -0.8f);
+    private static readonly Vector2 TheMainTanksSpotOnTheLineUp = new(-9.5f, 0.5f);
+    private static readonly Vector2 TheOffTanksSpotOnTheLineUp = new(-0.6f, -0.5f);
     private static readonly Vector2 TheMainTanksSpotAtTheWestWall = new(-16.8f, -4.5f);
     private static readonly Vector2 TheOffTanksSpotAtTheWestWall = new(-17.4f, -4.7f);
     private static readonly Vector2 ThePhysicalRangedsBaitAtTheEastWall = new(18.0f, 0f);
@@ -77,7 +77,7 @@ public partial class TeaP2BjccLpduAi : IScenarioAi<TeaP2BjccState>
     private void StartOnTheGavelLineUpWithBothBossesWhereItLeftThem()
     {
         fight.Stand(TeaP2Boss.BruteJustice, new Placement(BruteJusticeWhereTheLineUpLeftHim, 0f).Face(OnTheFloor(TheMainTanksSpotOnTheLineUp)));
-        fight.Stand(TeaP2Boss.CruiseChaser, new Placement(CruiseChaserWhereTheLineUpLeftHim, FacingEast));
+        fight.Stand(TeaP2Boss.CruiseChaser, new Placement(CruiseChaserWhereTheLineUpLeftHim, 0f).Face(OnTheFloor(TheOffTanksSpotOnTheLineUp)));
         world.Events.Add(0f, () => PutEveryoneOn(EveryoneOnTheGavelLineUp()));
     }
 
@@ -104,8 +104,8 @@ public partial class TeaP2BjccLpduAi : IScenarioAi<TeaP2BjccState>
 
     private static IAiMove EveryoneOnTheGavelLineUp()
         => Spots(
-            (MainTank, TheMainTanksSpotOnTheLineUp), (OffTank, new(-0.6f, -0.4f)), (RegenHealer, new(-6.3f, 0.3f)), (ShieldHealer, new(-3.4f, 0.6f)),
-            (MeleeDpsA, new(-0.6f, 0.7f)), (MeleeDpsB, new(-3.6f, -0.4f)), (PhysRangedDps, new(-6.4f, -0.7f)), (CasterDps, new(-9.6f, 0.5f)));
+            (MainTank, TheMainTanksSpotOnTheLineUp), (OffTank, TheOffTanksSpotOnTheLineUp), (RegenHealer, new(-6.4f, -0.5f)), (ShieldHealer, new(-3.5f, 0.5f)),
+            (MeleeDpsA, new(-0.6f, 0f)), (MeleeDpsB, new(-3.5f, 0f)), (PhysRangedDps, new(-6.4f, 0f)), (CasterDps, new(-9.5f, 0f)));
 
     private IAiMove BothTanksStackAtTheWestWall()
     {

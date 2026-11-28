@@ -96,8 +96,9 @@ namespace AnoMech.Tests;
 //     60.1  the part's timeline ends, with Super Jump not played; the run reports its result a second later.
 //
 //   Super Jump
-//     0.05  both bosses where the Gavel line-up leaves them: Brute Justice on (-5.1, -4.3) turned to the main tank's
-//           spot, Cruise Chaser on (-8.1, -0.4) turned east; every seat on the line-up.
+//     0.05  both bosses where the Gavel line-up leaves them: Brute Justice on (-4.4, -3.9) turned to the main tank's
+//           spot, Cruise Chaser on (-8.1, 0) turned to the off tank's; every seat on the line-up, as the Verdict part
+//           leaves it on the board's roll.
 //     0.5   Brute Justice takes the main tank, Cruise Chaser the off tank. 0.6 both tanks stacked at the west wall,
 //           the main tank on (-16.8, -4.5) and the off tank 0.63 y outward of it, the other five south-east of the
 //           bosses, R1 alone at the east wall on (18, 0). Each boss walks after its tank: Brute Justice to 7.9 y from
@@ -245,13 +246,16 @@ internal sealed class TeaP2BjccStage
         (MeleeDpsA, TeaP2NisiColour.Delta), (MeleeDpsB, TeaP2NisiColour.Beta), (PhysRangedDps, TeaP2NisiColour.Gamma), (CasterDps, TeaP2NisiColour.Alpha),
     ];
 
-    public static readonly Vector3 BruteJusticeAtTheLineUp = new(-5.1f, 0f, -4.3f);
-    public static readonly Vector3 CruiseChaserAtTheLineUp = new(-8.1f, 0f, -0.4f);
+    // Where a run of the Verdict part on the split strat board's roll leaves both bosses and the party for the Super Jump
+    // part: every carrier on its colour's place, each partner half a yalm north or south of it, Cruise Chaser 7.5 y west of
+    // the off tank and Brute Justice where the main tank's walk beside the line-up left him.
+    public static readonly Vector3 BruteJusticeAtTheLineUp = new(-4.4f, 0f, -3.9f);
+    public static readonly Vector3 CruiseChaserAtTheLineUp = new(-8.1f, 0f, 0f);
 
     public static readonly IReadOnlyDictionary<PartyRole, Vector2> LineUp = new Dictionary<PartyRole, Vector2>
     {
-        [MainTank] = new(-9.5f, -0.8f), [OffTank] = new(-0.6f, -0.4f), [RegenHealer] = new(-6.3f, 0.3f), [ShieldHealer] = new(-3.4f, 0.6f),
-        [MeleeDpsA] = new(-0.6f, 0.7f), [MeleeDpsB] = new(-3.6f, -0.4f), [PhysRangedDps] = new(-6.4f, -0.7f), [CasterDps] = new(-9.6f, 0.5f),
+        [MainTank] = new(-9.5f, 0.5f), [OffTank] = new(-0.6f, -0.5f), [RegenHealer] = new(-6.4f, -0.5f), [ShieldHealer] = new(-3.5f, 0.5f),
+        [MeleeDpsA] = new(-0.6f, 0f), [MeleeDpsB] = new(-3.5f, 0f), [PhysRangedDps] = new(-6.4f, 0f), [CasterDps] = new(-9.5f, 0f),
     };
 
     public static readonly IReadOnlyDictionary<PartyRole, Vector2> ForThePunch = new Dictionary<PartyRole, Vector2>
@@ -378,9 +382,8 @@ internal sealed class TeaP2BjccStage
         if (p.Crossed(C(SuperJump, 0.05f)) && new TeaP2BjccParts(First, Last).Plays(SuperJump))
         {
             var fight = Fight(p);
-            var mainTanksSpot = LineUp[MainTank];
-            fight.Stand(TeaP2Boss.BruteJustice, new Placement(BruteJusticeAtTheLineUp, 0f).Face(new Vector3(mainTanksSpot.X, 0f, mainTanksSpot.Y)));
-            fight.Stand(TeaP2Boss.CruiseChaser, new Placement(CruiseChaserAtTheLineUp, MathF.PI / 2f));
+            fight.Stand(TeaP2Boss.BruteJustice, new Placement(BruteJusticeAtTheLineUp, 0f).Face(OnTheFloor(LineUp[MainTank])));
+            fight.Stand(TeaP2Boss.CruiseChaser, new Placement(CruiseChaserAtTheLineUp, 0f).Face(OnTheFloor(LineUp[OffTank])));
         }
     }
 

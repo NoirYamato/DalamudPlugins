@@ -105,7 +105,7 @@ public class TeaP2BjccLpduAiTests
             Assert.That(Vector3.Distance(bruteJustice, Stage.BruteJusticeAtTheLineUp), Is.LessThan(0.01f), $"Brute Justice at {bruteJustice}");
             Assert.That(Turn(bruteJusticeFaces, Facing(Flat(Stage.BruteJusticeAtTheLineUp), Stage.LineUp[MainTank])), Is.Zero.Within(0.01f), "facing the main tank's spot");
             Assert.That(Vector3.Distance(cruiseChaser, Stage.CruiseChaserAtTheLineUp), Is.LessThan(0.01f), $"Cruise Chaser at {cruiseChaser}");
-            Assert.That(Turn(cruiseChaserFaces, MathF.PI / 2f), Is.Zero.Within(0.01f), "facing east");
+            Assert.That(Turn(cruiseChaserFaces, Facing(Flat(Stage.CruiseChaserAtTheLineUp), Stage.LineUp[OffTank])), Is.Zero.Within(0.01f), "facing the off tank's spot");
         });
     }
 
@@ -153,7 +153,7 @@ public class TeaP2BjccLpduAiTests
         Assert.That(read, Is.EqualTo(24), "every cue was read");
     }
 
-    // With bots alone the main tank stands on the stack from 1.8, so the off tank's looks find nothing to follow and
+    // With bots alone the main tank stands on the stack from 1.9, so the off tank's looks find nothing to follow and
     // draw no jitter: the moves are the three at 0.5, the five's at 16.5 and R1's at 20.2, nothing else. R1 steps on the
     // first look for the landing, and the later ones move nobody; nor does the off tank's way back.
     [Test]

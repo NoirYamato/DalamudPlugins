@@ -2020,8 +2020,8 @@ party-only, no solo or multiplayer.
   for its first of Missile Command (`ThenExpectTheHumanToVisit`). `TheHumanHasStoodStillFor` tells a strat whether the
   watch has seen the human stand still for so long.
 - The Super Jump part's moves:
-  - A start at Super Jump only: both bosses stood where the line-up leaves them, Brute Justice on (-5.1, -4.3) turned
-    to the main tank's spot and Cruise Chaser on (-8.1, -0.4) turned east, and at 0 s every seat, the player's
+  - A start at Super Jump only: both bosses stood where the line-up leaves them, Brute Justice on (-4.4, -3.9) turned
+    to the main tank's spot and Cruise Chaser on (-8.1, 0) turned to the off tank's, and at 0 s every seat, the player's
     included, teleported onto the line-up.
   - 0.5: both tanks to their stack at the west wall, the main tank on (-16.8, -4.5) and the off tank 0.63 y outward
     of it; H1, H2, M1, M2 and R2 south of the bosses, 9.7 y and more from the main tank; R1 alone to the east wall,
@@ -2054,11 +2054,13 @@ party-only, no solo or multiplayer.
   rests just east of the main tank's walk north, M1 south-south-east and M2 due east, as the bots stand). As the
   chakrams appear the player's spot at the edge is posted by waymark (`WallSpotLine`), the north-south M2 told its two
   routes. Nothing is said at a mistake.
-- The line-up, the stack, the five's spots and R1's bait are the split strat's board (its line-up is the board's own
-  example roll: which seats pair is the Verdict's roll, not played yet), and R1's side spot is the board's, put as a
-  rule. No source fixes these, so they are UNVERIFIED picks: the bosses' start spots (Brute Justice on the board's
-  token, Cruise Chaser where the walk would leave him from the off tank's line-up spot), to be retaken from a run of
-  the Verdict part; the off tank's looks, their 0.5 y and its 0.65 y toward the middle, where the board has it outward
+- The stack, the five's spots and R1's bait are the split strat's board, and R1's side spot is the board's, put as a
+  rule. A start here opens where a run of the Verdict part on the board's own roll leaves everyone (the Nisi on the
+  supports; MT and R2 blue, H1 and R1 purple, H2 and M2 orange, the off tank and M1 green): each damage dealer on its
+  colour's place, its support half a yalm north (H1, the off tank) or south (the main tank, H2) of it, Cruise Chaser
+  7.5 y west of the off tank, and Brute Justice where the main tank's walk beside the line-up leaves him on most runs
+  (the traffic it waits for on its way can leave him up to about 2.6 y off that). No source fixes the rest, so it is
+  UNVERIFIED picks: the off tank's looks, their 0.5 y and its 0.65 y toward the middle, where the board has it outward
   of the main tank, and its way back with its 26.5 y; R1's counter-clockwise step and its step toward the middle; the
   0.15 y jitter, against the default 0.3, of the tanks' stack, R1's bait and step and the off tank's follow and way
   back; every move's time.
