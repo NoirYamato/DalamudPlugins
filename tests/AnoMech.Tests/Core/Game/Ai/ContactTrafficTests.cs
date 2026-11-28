@@ -440,6 +440,119 @@ public class ContactTrafficTests
         });
     }
 
+    // In one batch the off tank walks 24 y east through the middle, at 6.5 y/s past it 1.85 s on, and H1 walks 5.5 y onto
+    // a spot half a yalm off its line, there 1 s before the off tank passes. Planned farthest first, the off tank's route
+    // is planned without H1's; H1's, sampled on to the off tank's arrival, sees the off tank pass its spot and waits or
+    // goes round, and the off tank's, planned once more against the batch as planned, keeps clear of H1's.
+    [Test]
+    public void ASeatOfABatchThatEndsOnTheWayOfOnePlannedBeforeItIsPlannedRoundIt()
+    {
+        var play = new Case { Colours = { [OffTank] = 1, [RegenHealer] = 2 } };
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [OffTank] = new(-12f, 0f), [RegenHealer] = new(0f, 6f) },
+            (world, traffic) => world.Events.Add(1f, () => traffic.Send(Orders((OffTank, To(12f, 0f)), (RegenHealer, To(0f, 0.5f))), deadline: 8f)));
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(play.Least(OffTank, RegenHealer), Is.GreaterThanOrEqualTo(Clearance - Sampling));
+            var moves = play.Moves(OffTank).Concat(play.Moves(RegenHealer)).ToList();
+            Assert.That(moves.Any(move => move.Departs > move.At + 0.01f || move.Via.Count > 1), "one of them waits or goes round");
+            Assert.That(moves.Select(move => move.Shortfall), Is.All.Zero);
+            Assert.That(PlannerWarnings(run), Is.Empty);
+        });
+    }
+
+    // H1 is sent at 4.6 onto a spot 6 y off, in the 1.5 s before a decision at 6.0 that holds it; H2 has been walking
+    // since 4.0 to a spot it reaches at about 6.3, past the decision, which holds it too. Neither order is held up.
+    [Test]
+    public void AHoldLetsAnOrderSentInItAndAWalkUnderWayGoOn()
+    {
+        var play = new Case { Colours = { [RegenHealer] = 1, [ShieldHealer] = 2 } };
+        var ends = new Dictionary<PartyRole, Vector2>();
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [RegenHealer] = new(-8f, -8f), [ShieldHealer] = new(8f, -8f) }, (world, traffic) =>
+        {
+            traffic.Hold(6f, [RegenHealer, ShieldHealer]);
+            world.Events.Add(4f, () => traffic.Send(Orders((ShieldHealer, To(8f, 7f))), deadline: 8f));
+            world.Events.Add(4.6f, () => traffic.Send(Orders((RegenHealer, To(-8f, -2f))), deadline: 8f));
+        }, (world, now) =>
+        {
+            ends[RegenHealer] = At(world, RegenHealer);
+            ends[ShieldHealer] = At(world, ShieldHealer);
+        });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(play.Moves(RegenHealer).Single().Departs, Is.EqualTo(4.6f).Within(0.01f), "H1 leaves at once");
+            Assert.That(Vector2.Distance(ends[RegenHealer], new Vector2(-8f, -2f)), Is.LessThan(0.1f), "and arrives");
+            Assert.That(Vector2.Distance(ends[ShieldHealer], new Vector2(8f, 7f)), Is.LessThan(0.1f), "H2 walks on through the hold");
+        });
+    }
+
+    // At 2.0 the planner stands down: R1, sent at 1.0 by way of the middle to the far side, is still on its first leg and
+    // never takes the second, and M1, following the main tank 14 y east from 1.0, stops following it.
+    [Test]
+    public void StandingDownDropsALanesNextLegAndAFollow()
+    {
+        var play = new Case { Colours = { [MainTank] = 1 } };
+        var ends = new Dictionary<PartyRole, Vector2>();
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [PhysRangedDps] = new(-12f, -12f), [MainTank] = new(0f, 8f), [MeleeDpsA] = new(-6f, 8f) },
+            (world, traffic) =>
+            {
+                world.Events.Add(1f, () => traffic.Send(Orders(
+                    (PhysRangedDps, new ContactTraffic.Order(new Vector2(10f, -12f), Jitter: 0f, Lane: [new Vector2(0f, -12f)], KeepsToItsLane: true)),
+                    (MainTank, To(14f, 8f)), (MeleeDpsA, new ContactTraffic.Order(default, Follows: MainTank))), deadline: 8f));
+                world.Events.Add(2f, traffic.StandDown);
+            }, (world, now) =>
+            {
+                ends[PhysRangedDps] = At(world, PhysRangedDps);
+                ends[MeleeDpsA] = At(world, MeleeDpsA);
+                ends[MainTank] = At(world, MainTank);
+            });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(Vector2.Distance(ends[PhysRangedDps], new Vector2(0f, -12f)), Is.LessThan(0.1f), "R1 stops on the lane's point");
+            Assert.That(Vector2.Distance(ends[MeleeDpsA], ends[MainTank]), Is.GreaterThan(2f), "M1 no longer follows the main tank");
+        });
+    }
+
+    // The off tank steps aside from the human main tank sent through its spot, as in the watch's own case, and is due to
+    // try its step back half a second after it arrives aside; the planner stands down at 1.8, before that try, and the
+    // human, which walks through from 2.0, walks back through at 5.0: the off tank neither steps back nor aside again.
+    [Test]
+    public void StandingDownDropsAStepBackAndEndsTheWatch()
+    {
+        var play = new Case { Human = true, Colours = { [MainTank] = 1, [OffTank] = 2 }, Ends = 9f };
+        var there = Walks(MainTank, new Vector2(0f, 10f), from: 2f);
+        var back = Walks(MainTank, new Vector2(0f, -10f), from: 5f);
+        Vector2 offTank = default;
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [MainTank] = new(0f, -10f), [OffTank] = Vector2.Zero }, (world, traffic) =>
+        {
+            Watch(world, traffic, 1f, 9f);
+            world.Events.Add(1f, () => traffic.Send(Orders((OffTank, To(0f, 0f))), deadline: 2f));
+            world.Events.Add(1.2f, () => traffic.Send(Orders((MainTank, To(0f, 10f))), deadline: 5f));
+            world.Events.Add(1.8f, traffic.StandDown);
+        }, (world, now) =>
+        {
+            if (now < 5f) there(world, now);
+            else back(world, now);
+            offTank = At(world, OffTank);
+        });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        var moves = play.Moves(OffTank);
+        var described = string.Join(", ", moves.Select(move => $"{move.Kind} at {move.At:F2}, leaving {move.Departs:F2}"));
+        Assert.Multiple(() =>
+        {
+            Assert.That(moves.Select(move => move.Kind).Take(2), Is.EqualTo(new[] { TrafficMoveKind.Order, TrafficMoveKind.StepAside }), described);
+            Assert.That(moves.Where(move => move.Kind == TrafficMoveKind.StepBack), Is.Empty, $"no step back: {described}");
+            Assert.That(moves.Where(move => move.At >= 1.8f), Is.Empty, $"nothing from the stand-down on: {described}");
+            Assert.That(offTank.Length(), Is.GreaterThan(1f), "it stays where it stepped");
+        });
+    }
+
     // -- A pass --
 
     // M1 follows the main tank, past R2: neither M1 nor R2 holds anything, but M1 will hold the main tank's colour. R2
