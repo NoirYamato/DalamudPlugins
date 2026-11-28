@@ -257,9 +257,9 @@ public static class TeaP2Constants
         public const float IceKillsAfter = 2f;
         // A tornado the ice froze leaves this long after its Gelid Gaol stands.
         public const float FrozenTornadoLeavesAfter = 1f;
-        // UNVERIFIED: a tornado the ice did not freeze floods the arena this long after a frozen one would have left. An
-        // unfrozen tornado was never seen.
-        public const float UnfrozenTornadoFloodsAfter = 2f;
+        // UNVERIFIED: a tornado the ice did not freeze, or Flarethrower did not burn, floods the arena this long after a
+        // frozen or burnt one would have left. Neither was ever seen.
+        public const float TornadoLeftStandingFloodsAfter = 2f;
 
         // Each counted from when the action named goes out: the Final Judgments after Verdict; Cruise Chaser's
         // Invincibility and his Plasma Shield after Limit Cut; Flarethrower's cone after its bar, and a tornado it burnt

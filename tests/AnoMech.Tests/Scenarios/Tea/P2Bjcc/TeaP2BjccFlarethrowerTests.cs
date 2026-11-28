@@ -2,6 +2,7 @@ using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
+using AnoMech.Scenarios;
 using AnoMech.Scenarios.Tea;
 using AnoMech.Scenarios.Tea.P2Bjcc;
 using static AnoMech.Core.Game.Party.PartyRole;
@@ -124,7 +125,8 @@ public class TeaP2BjccFlarethrowerTests
         });
     }
 
-    // The main tank walks past the rim at 13.5, after the pick: the cone goes at M1, the closest living then.
+    // The main tank walks past the rim at 13.5, after the pick: the cone goes at M1, the closest living then, west of him,
+    // and so misses the tornado east of him, which floods the arena at 16.94.
     [Test]
     public void APickThatHasDiedLeavesTheConeToTheClosestLiving()
     {
@@ -136,8 +138,15 @@ public class TeaP2BjccFlarethrowerTests
             if (p.Crossed(13.6f)) m1 = Stage.Flat(p.Member(MeleeDpsA)!.Position);
         });
 
-        Assert.That(run.Deaths.Select(death => death.Role), Is.EqualTo(new[] { MainTank }), run.ToString);
-        Assert.That(Scenario.Turn(watch.Sent("ability", P2ActionId.FlarethrowerCone).Single().Rotation, Scenario.Facing(BruteJustice, m1)), Is.Zero.Within(0.01f));
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Deaths.Select(death => (death.Role, death.Cause.Contains(TeaZone.WentPastTheRim))).First(), Is.EqualTo((MainTank, true)), run.ToString);
+            Assert.That(Scenario.Turn(watch.Sent("ability", P2ActionId.FlarethrowerCone).Single().Rotation, Scenario.Facing(BruteJustice, m1)), Is.Zero.Within(0.01f));
+            Assert.That(run.Deaths.Skip(1).Select(death => death.Role), Is.EquivalentTo(PerRole.All.Except([MainTank])), run.ToString);
+            Assert.That(run.Deaths.Skip(1).Select(death => (death.Time, death.Cause.Contains(TeaP2BruteJusticeAndCruiseChaser.TheTornadoWasNotBurnt))),
+                Is.All.EqualTo((16.94f, true)).Using<(float, bool)>((a, b) => MathF.Abs(a.Item1 - b.Item1) < 0.05f && a.Item2 == b.Item2));
+        });
     }
 
     // M2 is put 7 y from the tornado at 14.0: the cone burnt it, so it tethers nobody and leaves at 14.94; or, with the
@@ -166,6 +175,72 @@ public class TeaP2BjccFlarethrowerTests
             TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MeleeDpsB, P2ActionId.Drainage, 14.84f, TeaP2Tornado.DrainedByATornado);
             Assert.That((frozenAt, goneAt), Is.EqualTo((float.NaN, float.NaN)), "it stands, unfrozen");
         }
+    }
+
+    // The main tank, the pick, is put at 12.5 3 y north-north-east of him, so that the tornado's centre stands a degree
+    // inside or a degree past the cone's reach of its 4 y hitbox: 45 degrees and asin(4 / d) off the cone's axis, d its
+    // distance from him, 59.9 degrees with d 15.6 y. Burnt, it leaves at 14.94 and nobody dies; missed, it checks on,
+    // tethering nobody, and floods the arena at 16.94, 2 s after a burnt one would have left: everyone dies, with Severe
+    // Contamination from it.
+    [TestCase(-1f, true)]
+    [TestCase(1f, false)]
+    public void TheConeBurnsATornadoItsHitboxReachesAndOneItDoesNotFloodsTheArena(float pastTheReach, bool burnt)
+    {
+        var watch = new Scenario.Watch();
+        var goneAt = float.NaN;
+        var run = TheStage.Run(MainTank, stopAt: 18f, probe: p =>
+        {
+            watch.See(p);
+            if (Stage.Fight(p).Tornadoes is not [.., var tornado]) return;
+            if (p.Crossed(12.5f)) PutTheMainTankOffTheTornadosBearing(p, tornado, pastTheReach);
+            if (float.IsNaN(goneAt) && tornado.Gone) goneAt = p.Time;
+        });
+
+        if (burnt)
+        {
+            Assert.That(run.Passed, run.ToString);
+            Assert.That(goneAt, Is.EqualTo(14.94f).Within(0.05f));
+            Assert.That(watch.Sent("ability", P2ActionId.SevereContamination), Is.Empty);
+            return;
+        }
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(goneAt, Is.NaN, "it stands");
+            Assert.That(run.Deaths.Select(death => death.Role), Is.EquivalentTo(PerRole.All), run.ToString);
+            Assert.That(run.Deaths.Select(death => (death.Time, death.Cause.Contains(TeaP2BruteJusticeAndCruiseChaser.TheTornadoWasNotBurnt))), Is.All.EqualTo((16.94f, true))
+                .Using<(float, bool)>((a, b) => MathF.Abs(a.Item1 - b.Item1) < 0.05f && a.Item2 == b.Item2));
+            var flood = watch.Sent("ability", P2ActionId.SevereContamination).Single();
+            Assert.That(flood.Actor, Is.EqualTo(watch.Spawned(TeaP1Constants.P1BNpcBaseId.LiquidRage).Single()), "from the tornado");
+            Assert.That(flood.At, Is.EqualTo(16.94f).Within(0.05f));
+        });
+    }
+
+    // The same miss under godmode, played on to 22.0: the flood is heard once for each player.
+    [Test]
+    public void UnderGodmodeATornadoLeftStandingFloodsTheArenaOnce()
+    {
+        IReadOnlyList<string> chat = [];
+        var watch = new Scenario.Watch();
+        var run = new Stage { First = TeaP2BjccPart.Verdict, Last = TeaP2BjccPart.Verdict, GodMode = true }.Run(MainTank, stopAt: 22f, probe: p =>
+        {
+            watch.See(p);
+            chat = p.Chat.ToList();
+            if (p.Crossed(12.5f) && Stage.Fight(p).Tornadoes is [.., var tornado]) PutTheMainTankOffTheTornadosBearing(p, tornado, 1f);
+        });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.That(chat.Count(line => line.Contains(TeaP2BruteJusticeAndCruiseChaser.TheTornadoWasNotBurnt)), Is.EqualTo(8), () => string.Join(Environment.NewLine, chat));
+        Assert.That(watch.Sent("ability", P2ActionId.SevereContamination), Has.Count.EqualTo(1));
+    }
+
+    private static void PutTheMainTankOffTheTornadosBearing(ScenarioProbe p, TeaP2Tornado tornado, float pastTheReach)
+    {
+        var bruteJustice = Stage.Flat(Stage.Fight(p).BruteJustice.Position());
+        var centre = Stage.Flat(tornado.Centre);
+        var reach = 45f + MathF.Asin(P2Geometry.TornadoHitbox / Vector2.Distance(bruteJustice, centre)) * 180f / MathF.PI;
+        var spot = Stage.Off(bruteJustice, 3f, Bearing(bruteJustice, centre) - reach - pastTheReach);
+        Scenario.Put(p, MainTank, spot.X, spot.Y);
     }
 
     private static float Bearing(Vector2 from, Vector2 to) => MathF.Atan2(to.X - from.X, from.Y - to.Y) * 180f / MathF.PI;

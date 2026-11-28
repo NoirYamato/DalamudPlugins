@@ -176,7 +176,7 @@ public static class TeaP2Actions
     // row.
     public static readonly EnemyAction Enumeration = new(P2ActionId.Enumeration) { Cast = new() { AnimationLock = TeaActions.Enumeration.Cast.AnimationLock } };
 
-    // The piece decides whom these kill: a mine set off, a mine left, and a tornado the ice did not freeze.
+    // The piece decides whom these kill: a mine set off, a mine left, and a tornado left standing.
     public static readonly EnemyAction HiddenMine = new(P2ActionId.HiddenMine) { Effects = [Damage()] };
 
     public static readonly EnemyAction HiddenMineShrapnel = new(P2ActionId.Shrapnel) { Effects = [Damage()] };
