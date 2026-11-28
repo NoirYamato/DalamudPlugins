@@ -223,7 +223,8 @@ public static class TeaP2Constants
         public const float FlarethrowerConeAfterItsBar = 0.36f;
         public const float BurntTornadoLeavesAfter = 1.24f;
         public const float GavelClearsAfter = 2.2f;
-        // Limit Cut holds Cruise Chaser on into Whirlwind's bar, as Optical Sight holds him into Photon's.
+        // Limit Cut holds Cruise Chaser on into Whirlwind's bar, as Optical Sight holds him into Photon's. UNVERIFIED: that
+        // the hold is the bar's own.
         public const float CruiseChaserHoldsAfterLimitCut = 10.2f;
         public const float FireResistanceDown = 5.96f;
     }
