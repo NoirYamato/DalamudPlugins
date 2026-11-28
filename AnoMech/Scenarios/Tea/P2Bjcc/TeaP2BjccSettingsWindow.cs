@@ -29,6 +29,7 @@ public sealed class TeaP2BjccSettingsWindow
                 Overrides.Nisi.Mine = null;
                 Overrides.CompressedDebuff.Mine = null;
             }
+            if (solo) Overrides.Verdict.Mine = null;
         }
         if (SettingsGrid.Begin("##teabjcc"))
         {
@@ -41,6 +42,11 @@ public sealed class TeaP2BjccSettingsWindow
                 DrawNisi();
                 DrawCompressedDebuff();
             }
+            if (solo)
+            {
+                SettingsGrid.Section("Verdict");
+                DrawVerdict();
+            }
             SettingsGrid.End();
         }
         if (solo) SettingsGrid.ConflictRows(Overrides.Validate());
@@ -52,14 +58,17 @@ public sealed class TeaP2BjccSettingsWindow
         {
             Overrides.Nisi.Clear();
             Overrides.CompressedDebuff.Clear();
+            Overrides.Verdict.Clear();
         }
         if (SettingsGrid.Begin("##teabjccplayers"))
         {
             editingSeat = SettingsGrid.SeatRow("##teabjccseat", editingSeat);
             DrawNisi();
             DrawCompressedDebuff();
+            DrawVerdict();
             SettingsGrid.ForcedRecapRow("Nisi set:", Overrides.Nisi);
             SettingsGrid.ForcedRecapRow("Compressed set:", Overrides.CompressedDebuff);
+            SettingsGrid.ForcedRecapRow("Verdict set:", Overrides.Verdict);
             SettingsGrid.End();
         }
         SettingsGrid.ConflictRows(Overrides.Validate());
@@ -125,6 +134,17 @@ public sealed class TeaP2BjccSettingsWindow
         if (tank) ImGui.EndDisabled();
         if (ImGui.IsItemHovered() && !seats)
             ImGui.SetTooltip("Yes: Compressed Water at Link-up in a healer's seat, Compressed Lightning in a damage dealer's. A tank takes neither.");
+    }
+
+    private void DrawVerdict()
+    {
+        var colour = Overrides.Verdict.Effective(editingSeat) is { } forced ? (int)forced + 1 : 0;
+        SettingsGrid.Row(PerRole.SeatsActive ? "Verdict:" : "Your Verdict:");
+        SettingsGrid.ItemWidth(140);
+        if (ImGui.Combo("##teabjccverdict", ref colour, NisiLabels, NisiLabels.Length))
+            Overrides.Verdict.Set(editingSeat, colour == 0 ? null : (TeaP2NisiColour)(colour - 1));
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("The colour your Final Judgment names: Gavel needs you to carry that Nisi as its cast ends.");
     }
 
     // The row's index into the parts built: no pick, and a part not built, are the first.

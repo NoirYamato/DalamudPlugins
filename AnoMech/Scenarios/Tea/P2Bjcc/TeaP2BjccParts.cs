@@ -32,6 +32,7 @@ public sealed record TeaP2BjccParts(TeaP2BjccPart First, TeaP2BjccPart Last)
     {
         TeaP2BjccPart.Chakrams => P2Duration.ChakramsPartStartsAt,
         TeaP2BjccPart.SuperJump => P2Duration.SuperJumpPartStartsAt,
+        TeaP2BjccPart.Verdict => P2Duration.VerdictPartStartsAt,
         _ => throw new ArgumentOutOfRangeException(nameof(part), part, "no timeline for this part yet"),
     };
 

@@ -31,6 +31,14 @@ public sealed class TeaP2BjccStateOverrides
     internal IReadOnlyList<IReadOnlyList<PartyRole>>? ChakramAims { get; set; }
     internal IReadOnlyList<PartyRole>? FirstWaterMovesTo { get; set; }
 
+    // A seat's Final Judgment: Verdict gives it that colour, which it trades with whoever of its group had it.
+    public PerRoleSetting<TeaP2NisiColour> Verdict { get; set; } = new();
+
+    // Headless runs pin these too.
+    internal IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)>? VerdictColours { get; set; }
+    internal IReadOnlyList<PartyRole>? SecondWaterMovesTo { get; set; }
+    internal IReadOnlyList<PartyRole>? ThirdWaterMovesTo { get; set; }
+
     // The first Nisi land on one group, each colour on one of its seats; one healer takes the water and one damage
     // dealer the lightning. A local run knows no seat but the player's, which isn't known until it starts: there Your Nisi
     // already names the group.
@@ -57,7 +65,18 @@ public sealed class TeaP2BjccStateOverrides
         conflicts.AtMost(1, TeaP2BjccState.DamageDealers.Where(seat => CompressedDebuff[seat] == true).ToList(), "Compressed Lightning");
         conflicts.AtLeast(1, TeaP2BjccState.DamageDealers.Where(seat => CompressedDebuff[seat] == false).ToList(), TeaP2BjccState.DamageDealers.Length,
             "Compressed Lightning");
+        ValidateTheVerdict(conflicts);
         return conflicts;
+    }
+
+    // Each colour's Final Judgment lands on one support and one damage dealer.
+    private void ValidateTheVerdict(SettingsConflicts conflicts)
+    {
+        foreach (var colour in Enum.GetValues<TeaP2NisiColour>())
+        {
+            conflicts.AtMost(1, TeaP2BjccState.Supports.Where(seat => Verdict[seat] == colour).ToList(), $"a support's {Label(colour)} Final Judgment");
+            conflicts.AtMost(1, TeaP2BjccState.DamageDealers.Where(seat => Verdict[seat] == colour).ToList(), $"a damage dealer's {Label(colour)} Final Judgment");
+        }
     }
 
     internal static string Label(TeaP2NisiStartsOn group) => group == TeaP2NisiStartsOn.Supports ? "supports" : "damage dealers";

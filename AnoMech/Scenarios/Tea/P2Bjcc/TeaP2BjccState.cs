@@ -19,6 +19,7 @@ public enum TeaP2NisiStartsOn { Supports, DamageDealers }
 public sealed class TeaP2BjccState
 {
     private const string TheChakramsRolls = "tea-p2-chakrams";
+    private const string TheVerdictsRolls = "tea-p2-verdict";
 
     internal static readonly PartyRole[] Supports = [MainTank, OffTank, RegenHealer, ShieldHealer];
     internal static readonly PartyRole[] DamageDealers = [MeleeDpsA, MeleeDpsB, PhysRangedDps, CasterDps];
@@ -43,6 +44,13 @@ public sealed class TeaP2BjccState
 
     // The first water moves to the first seat of this it hit, other than its carrier.
     public IReadOnlyList<PartyRole> FirstWaterMovesTo { get; }
+
+    // The Verdict part's rolls, from a fork of their own, as the Chakrams part's are: whom the second water moves to and
+    // whom the third does, as the first's; each seat's Final Judgment, in seat order, each colour on one support and one
+    // damage dealer.
+    public IReadOnlyList<PartyRole> SecondWaterMovesTo { get; }
+    public IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)> Verdict { get; }
+    public IReadOnlyList<PartyRole> ThirdWaterMovesTo { get; }
 
     // What the strat asks of the human's seat, from the seats' jobs.
     public TeaP2BjccPlan Plan { get; }
@@ -80,6 +88,33 @@ public sealed class TeaP2BjccState
         Chakrams = overrides.Chakrams ?? axis;
         ChakramAims = overrides.ChakramAims ?? [firstAim, secondAim];
         FirstWaterMovesTo = overrides.FirstWaterMovesTo ?? waterMovesTo;
+
+        var verdict = rng.Fork(TheVerdictsRolls);
+        var secondWaterMovesTo = verdict.Shuffle(PerRole.All);
+        var supportsJudged = verdict.Shuffle(Enum.GetValues<TeaP2NisiColour>());
+        var damageDealersJudged = verdict.Shuffle(Enum.GetValues<TeaP2NisiColour>());
+        var thirdWaterMovesTo = verdict.Shuffle(PerRole.All);
+        var judgmentsAsked = overrides.Verdict.Resolve(party.PlayerRole);
+        SecondWaterMovesTo = overrides.SecondWaterMovesTo ?? secondWaterMovesTo;
+        Verdict = overrides.VerdictColours ?? [.. Judge(Supports, supportsJudged, judgmentsAsked), .. Judge(DamageDealers, damageDealersJudged, judgmentsAsked)];
+        ThirdWaterMovesTo = overrides.ThirdWaterMovesTo ?? thirdWaterMovesTo;
+    }
+
+    // The shuffled colours to `seats` in seat order, then each of them that asked for a colour takes it, trading with
+    // whoever of them had it; one asking for a colour an earlier seat of the group asked for is left out.
+    private static IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)> Judge(IReadOnlyList<PartyRole> seats, IReadOnlyList<TeaP2NisiColour> colours,
+        IReadOnlyList<(PartyRole Role, TeaP2NisiColour Value)> asked)
+    {
+        var judged = seats.Zip(colours).ToDictionary(pair => pair.First, pair => pair.Second);
+        var taken = new List<TeaP2NisiColour>();
+        foreach (var (seat, colour) in asked)
+        {
+            if (!judged.ContainsKey(seat) || taken.Contains(colour)) continue;
+            var holder = judged.First(pair => pair.Value == colour).Key;
+            (judged[holder], judged[seat]) = (judged[seat], colour);
+            taken.Add(colour);
+        }
+        return seats.Select(seat => (seat, judged[seat])).ToList();
     }
 
     private static TeaP2NisiStartsOn GroupOf(PartyRole seat)

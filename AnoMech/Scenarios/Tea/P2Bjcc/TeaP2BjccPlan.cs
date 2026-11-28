@@ -103,6 +103,7 @@ public sealed class TeaP2BjccPlan
             lines.Add(EveryonesChakramsLine());
             lines.Add(ChakramsLine());
         }
+        if (plays(TeaP2BjccPart.Verdict)) lines.AddRange(VerdictLines());
         if (plays(TeaP2BjccPart.SuperJump)) lines.Add(SuperJumpsLine());
         return lines;
     }
@@ -177,6 +178,154 @@ public sealed class TeaP2BjccPlan
                + "Brute Justice lands on whoever is farthest from him. When Super Jump's bar shows, walk west past the D marker: the ray reaches 25.5 y from where he lands";
     }
 
+    // -- The Verdict part --
+    // After the second stacks the main tank, H2, H1 and the off tank take a line north to south through the middle, the
+    // off tank in front of Cruise Chaser on its south end, and once the shield is down each damage dealer walks onto a
+    // support by its Final Judgment, straight in at the support's place: melee from the west, ranged from the east. Then
+    // the third stacks, and for Gavel the line-up east of the ice block, blue nearest it, then purple, orange and green:
+    // whoever carries a colour on its place, the other of its colour stepping onto it from the north or the south.
+
+    private IEnumerable<string> VerdictLines()
+    {
+        yield return "Verdict: as it lands your Final Judgment shows a colour. Gavel, at the end, needs every living player to carry the Final Decree Nisi "
+                     + "of that colour as its cast ends, or everyone dies. Keep 2 y from everyone but whom you pass with; a touch hands a Nisi to whoever "
+                     + "lacks it, and a second colour kills";
+        yield return VerdictLine();
+        yield return "Gavel's line-up, after the third stacks, carriers first: come to your colour's place along your side of the line, 4 y off it, and "
+                     + "step straight onto it; the others wait well clear (from the third water, 7 y north of their carrier's place) and join their carrier "
+                     + "from the north or the south. Then stand still until Gavel's debuffs are gone: a touch still hands a Nisi on";
+    }
+
+    private string VerdictLine()
+    {
+        if (HumanSeat == MainTank)
+            return "Your Flarethrower: stay at the north wall until the second lightning has gone off and the tornado has risen on B. Flarethrower goes "
+                   + "at whoever is closest to Brute Justice as its bar ends, and burns the tornado if its cone takes it: stand inside his hitbox, "
+                   + "about 3 y from his centre on the tornado's side, and never within 8 y of the tornado: from a few seconds after it rises it "
+                   + "drains whoever is nearest and close to it. If Brute Justice stands east of A, first walk to halfway between A and D and wait "
+                   + "until he has walked to you and stopped (he sets off about two seconds after Verdict's bar ends), then come back to him. "
+                   + "After the cone, the north end of the third-pass line, 5.5 y north of the middle. Keep out of the third lightning: you carry "
+                   + "its Resistance Down. After the third lightning has gone off, walk to just south-east of your colour's place in the line-up, "
+                   + "2 y from it, so that Brute Justice follows you beside the line-up; then take your place if you carry your colour, or join "
+                   + "your carrier from the south";
+        if (HumanSeat == OffTank)
+            return "Your Cruise Chaser: now, as this part begins (or, if the large ice puddle is yours, once it has faded), drag him to the "
+                   + "south-west until he stands about 11 y south-west of the middle; set off within about four seconds, or sprint. Then stand "
+                   + "6 y north-east of him: as Limit Cut's bar begins he must face the middle (anywhere between due north and due east of him), "
+                   + "so that three or more of the party stand in front of his shield. Stay in front of him on the line's south end for the third "
+                   + "pass. Take the third lightning with the healer in the south-west, 4 y south of it and never on it: you may each carry a "
+                   + "different colour. Then run the west wall clockwise to north of D: he follows and stops on the ice block's west edge. Leave "
+                   + "him only as Propeller Wind's bar shows, for the line-up: if you carry your colour, your partner waits on its own place for "
+                   + "you, so walk onto yours from the north; if not, join your carrier from the north";
+        if (HumanSeat is RegenHealer or ShieldHealer)
+            return "Your stacks: if you took the first water, take the second lightning beside the main tank at the north wall, then your "
+                   + $"place in the line, {(HumanSeat == ShieldHealer ? "north" : "south")} of the middle, and stand still for the third pass; "
+                   + "then take the third lightning to the off tank in the south-west, 4 y north of it and never on it: you may each carry a "
+                   + "different colour. If not, stack in the second water on B: if it is on you, stay on B until the tornado rises under you, a "
+                   + "second after it goes off; if not, leave B as it goes off; then your place in the line, and stand still for the third pass. "
+                   + TheThirdWater("south");
+        var ranged = HumanSeat is PhysRangedDps or CasterDps;
+        var theirWay = ranged ? "east" : "west";
+        var before = ranged
+            ? "Second water on B: if it is on you, stay on B until the tornado rises under you, a second after it goes off, then go to your wait; "
+              + $"if not, leave B as it goes off. Then wait south-east of the middle, {(HumanSeat == PhysRangedDps ? "toward marker 4" : "nearer the middle")}, "
+              + "out of the cone's way. "
+            : "Stay out of the second water and lightning. As Flarethrower's bar begins, stand west of Brute Justice, "
+              + $"{(HumanSeat == MeleeDpsA ? 5 : 8)} y from his centre and farther from him than the main tank by a yalm or more. ";
+        return before + $"In the third pass, once the shield is down, walk onto your support from the {theirWay}, straight in at its place in the line, "
+               + "not along it. " + TheThirdWater(HumanSeat switch { MeleeDpsA => "north-west", MeleeDpsB => "west", _ => "south" });
+    }
+
+    private static string TheThirdWater(string where)
+        => "Then the third water: if it is on you, stand just west of B and stay until the tornado rises under you, then leave for your place "
+           + "in the line-up; if the second water was yours, stay out of it, alone on marker 4; otherwise stand " + where + " of its carrier, 4 to 6 y "
+           + "from it and apart from the others (you may each carry a different colour), and leave the water at once as it goes off: a tornado "
+           + "rises on its carrier's spot and drains whoever is nearest and close to it";
+
+    // As the Final Judgments land: the colour the human was judged, whom it passes with in the third pass, read off the
+    // live table, and its part in the Gavel line-up. It names a holder only where the table has one.
+    public string JudgmentLine(TeaP2BjccState state, Func<PartyRole, TeaP2NisiColour?> holds, TeaP2BjccThirdStacks stacks)
+    {
+        var colour = JudgedOf(state.Verdict, HumanSeat);
+        var held = holds(HumanSeat);
+        string pass;
+        if (DamageDealers.Contains(HumanSeat))
+        {
+            var from = HumanSeat is PhysRangedDps or CasterDps ? "east" : "west";
+            pass = held is { } giving
+                ? $"give your {Label(giving)} to {Name(JudgedTheSupport(state.Verdict, giving))}, judged {Label(giving)}: walk onto it from the {from}, "
+                  + "straight in at its place in the line"
+                : $"walk onto {Holder(HolderOf(Supports, colour, holds), colour, "the support")} from the {from}, straight in at its place in the line";
+        }
+        else
+        {
+            pass = held is { } given
+                ? $"stand still: {Name(JudgedTheDamageDealer(state.Verdict, given))}, judged {Label(given)}, comes to you"
+                : $"stand still: {Holder(HolderOf(DamageDealers, colour, holds), colour, "the damage dealer")} comes to you";
+        }
+        var lineUp = LineUpRole(HumanSeat, state, stacks);
+        var place = lineUp.JoinsCarrier is not { } carrier
+            ? $"stand on {Label(colour)}'s place: come to it along your side of the line, 4 y off it, then step straight onto it; the Nisi is yours to carry"
+            : $"{Name(carrier)} carries {Label(colour)}: once it stands on or near its place, step onto it from the {(lineUp.FromTheNorth ? "north" : "south")}, "
+              + "never along the line";
+        return $"Your Final Judgment: {Label(colour)}. Third pass, once the shield is down: {pass}. Gavel's line-up, east of the ice block, blue nearest "
+               + $"it, then purple, orange and green, 3 y apart: {place}";
+    }
+
+    // Whom `seat` passes with in the third pass, read off the live table and the judgments: a damage dealer holding no
+    // colour walks onto the support that holds its own Final Judgment's colour, and one holding a colour onto the support
+    // judged that colour while it holds none; a support is walked onto by the damage dealer that walks onto it. None with
+    // nobody to pass with.
+    public static PartyRole? ThirdPassPartner(PartyRole seat, IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)> judgments,
+        Func<PartyRole, TeaP2NisiColour?> holds)
+        => DamageDealers.Contains(seat)
+            ? WhomItWalksOnto(seat, judgments, holds)
+            : DamageDealers.Where(dealer => WhomItWalksOnto(dealer, judgments, holds) == seat).Select(dealer => (PartyRole?)dealer).FirstOrDefault();
+
+    private static PartyRole? WhomItWalksOnto(PartyRole dealer, IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)> judgments,
+        Func<PartyRole, TeaP2NisiColour?> holds)
+    {
+        if (holds(dealer) is { } held)
+            return Supports.Where(support => JudgedOf(judgments, support) == held && holds(support) is null).Select(support => (PartyRole?)support).FirstOrDefault();
+        var own = JudgedOf(judgments, dealer);
+        return Supports.Where(support => holds(support) == own).Select(support => (PartyRole?)support).FirstOrDefault();
+    }
+
+    // In the Gavel line-up the group the first Nisi did not land on carries its colours, as the third pass leaves them, and
+    // each of the other group joins the carrier of its own colour, from the side of the line it waits on after the third
+    // stacks: from the south the main tank (which brings Brute Justice beside the line-up from the south-east), the
+    // lightning's healer and the second water's carrier (marker 4); from the north everyone else, the off tank coming from
+    // behind the ice block.
+    public static TeaP2BjccLineUp LineUpRole(PartyRole seat, TeaP2BjccState state, TeaP2BjccThirdStacks stacks)
+    {
+        var colour = JudgedOf(state.Verdict, seat);
+        var carriers = state.NisiStartOn == TeaP2NisiStartsOn.Supports ? DamageDealers : Supports;
+        if (carriers.Contains(seat)) return new TeaP2BjccLineUp(colour, null, FromTheNorth: false);
+        var carrier = carriers.Where(other => JudgedOf(state.Verdict, other) == colour).Select(other => (PartyRole?)other).FirstOrDefault();
+        var fromTheSouth = seat == MainTank || seat == stacks.Lightning || seat == stacks.SecondWater;
+        return new TeaP2BjccLineUp(colour, carrier, FromTheNorth: !fromTheSouth);
+    }
+
+    private static readonly IReadOnlyList<PartyRole> Supports = [MainTank, OffTank, RegenHealer, ShieldHealer];
+
+    private static PartyRole? HolderOf(IReadOnlyList<PartyRole> seats, TeaP2NisiColour colour, Func<PartyRole, TeaP2NisiColour?> holds)
+        => seats.Where(seat => holds(seat) == colour).Select(seat => (PartyRole?)seat).FirstOrDefault();
+
+    private static TeaP2NisiColour JudgedOf(IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)> judgments, PartyRole seat)
+        => judgments.First(judged => judged.Seat == seat).Colour;
+
+    private static PartyRole JudgedTheSupport(IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)> judgments, TeaP2NisiColour colour)
+        => judgments.First(judged => Supports.Contains(judged.Seat) && judged.Colour == colour).Seat;
+
+    private static PartyRole JudgedTheDamageDealer(IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)> judgments, TeaP2NisiColour colour)
+        => judgments.First(judged => DamageDealers.Contains(judged.Seat) && judged.Colour == colour).Seat;
+
+    // "H1, which holds blue", or with nobody holding it "the support that holds blue".
+    private static string Holder(PartyRole? holder, TeaP2NisiColour colour, string kind)
+        => holder is { } seat ? $"{Name(seat)}, which holds {Label(colour)}," : $"{kind} that holds {Label(colour)}";
+
+    private static string Label(TeaP2NisiColour colour) => TeaP2BjccStateOverrides.Label(colour);
+
     private static string Name(PartyRole seat) => seat switch
     {
         MainTank => "the main tank",
@@ -223,3 +372,11 @@ public sealed class TeaP2BjccPlan
         return wrapped > 180f ? wrapped - 360f : wrapped;
     }
 }
+
+// Who carries what into the third stacks, once the second water and lightning have moved on: the lightning's next
+// carrier, the second water's last carrier, under its Resistance Down, and the third water's carrier.
+public sealed record TeaP2BjccThirdStacks(PartyRole? Lightning, PartyRole? SecondWater, PartyRole? ThirdWater);
+
+// A seat's part in the Gavel line-up: its colour, the carrier it joins (none for a carrier), and the side of the line it
+// joins from.
+public sealed record TeaP2BjccLineUp(TeaP2NisiColour Colour, PartyRole? JoinsCarrier, bool FromTheNorth);

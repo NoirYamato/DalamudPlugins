@@ -76,6 +76,7 @@ public sealed class TeaP2BjccScenario : IScenario
             world.Events.Add(0.5f, fight.TakeTargets);
         }
         if (parts.Plays(Chakrams)) JKickIntoTheFirstWater(parts.Start(Chakrams));
+        if (parts.Plays(TeaP2BjccPart.Verdict)) VerdictIntoGavel(parts.Start(TeaP2BjccPart.Verdict));
         if (parts.Plays(SuperJump)) SuperJumpIntoTheKill(parts.Start(SuperJump));
     }
 
@@ -101,6 +102,38 @@ public sealed class TeaP2BjccScenario : IScenario
         fight.SpinCrusher(start + 45.6f);
         fight.WaterAndLightningGoOff(start + 53.2f, state.FirstWaterMovesTo);
         if (!state.Parts.Plays(MissileCommand)) fight.EndsHere(start + 55.5f);
+    }
+
+    // From the fight's clock at P2Duration.VerdictPartStartsAt: from the second water and lightning to Gavel's clearing.
+    // The shield's breaking, Whirlwind, the third stacks, Propeller Wind and Gavel were each seen once; the shield is
+    // judged at the moment its invincibility ended there.
+    private void VerdictIntoGavel(float start)
+    {
+        DiagnosticLog.Info($"[TeaP2Bjcc] The Verdict: {string.Join(" ", state.Verdict.Select(judged => $"{judged.Seat}={judged.Colour}"))}, "
+                           + $"the second water moves to {string.Join(">", state.SecondWaterMovesTo)}, the third to {string.Join(">", state.ThirdWaterMovesTo)}.");
+        fight.Verdict(start + 2.3f, state.Verdict);
+        fight.WaterAndLightningGoOff(start + 4.53f, state.SecondWaterMovesTo);
+        world.Events.Add(start + 7.2f, () => world.Announce(state.Plan.JudgmentLine(state, Holds, TheThirdStacks())));
+        fight.LimitCut(start + 9.42f);
+        fight.Flarethrower(start + 9.44f);
+        fight.ThePlasmaShieldIsJudged(start + 19.66f);
+        fight.Whirlwind(start + 21.54f);
+        fight.WaterAndLightningGoOff(start + 34.26f, state.ThirdWaterMovesTo);
+        fight.PropellerWind(start + 46.69f);
+        fight.Gavel(start + 49.81f);
+        if (!state.Parts.Plays(SuperJump)) fight.EndsHere(start + (P2Duration.SuperJumpPartStartsAt - P2Duration.VerdictPartStartsAt));
+    }
+
+    private TeaP2NisiColour? Holds(PartyRole seat) => world.Party.Get(seat) is { } member && member.IsAlive() ? fight.Nisi.Held(member) : null;
+
+    // As the second stacks have moved on: the lightning on the first water's healer, the second water's carrier under its
+    // Resistance Down, the water on the third's carrier.
+    private TeaP2BjccThirdStacks TheThirdStacks()
+    {
+        static PartyRole? Seat(SimCharacter? member) => (member as ISimPartyMember)?.Role;
+        var compressed = fight.Compressed;
+        var secondWater = world.Party.ActiveMembers().FirstOrDefault(member => compressed.HasResistanceDown(member, TeaP2Element.Water));
+        return new TeaP2BjccThirdStacks(Seat(compressed.Carrier(TeaP2Element.Lightning)), Seat(secondWater), Seat(compressed.Carrier(TeaP2Element.Water)));
     }
 
     // From the fight's clock at P2Duration.SuperJumpPartStartsAt. UNVERIFIED, every time here: the part was never seen.

@@ -200,7 +200,7 @@ public class TeaP2BjccPlanTests
     [Test]
     public void ARunOfBothPartsGivesEachPartsLinesInTheFightsOrder([Values] PartyRole seat)
     {
-        var lines = Plan(seat, JobId.Warrior).ChatLines(_ => true);
+        var lines = Plan(seat, JobId.Warrior).ChatLines(part => part is TeaP2BjccPart.Chakrams or TeaP2BjccPart.SuperJump);
 
         Assert.That(lines, Has.Count.EqualTo(3));
         Assert.That(lines[0], Does.StartWith("Your clock spot"));
