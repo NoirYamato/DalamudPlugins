@@ -1874,10 +1874,10 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   back to group A at the 1.0 y touch. From 19.7 group B holds none, and a touch with a carrier, its own partner
   included, would hand it a fresh copy too early for the third pass, so each pair parts once it carries one colour. A
   colour left with no holder kills nobody here and is said nowhere: Gavel, in the Verdict part, is where it costs, so a
-  run of Missile Command alone shows only that its colour has no holder. A dead carrier of a compressed debuff still
-  sets off its Punishing; neither goes off in this part (the next go-off is the Verdict part's, at 27.37). Brute
-  Justice and Cruise Chaser walk after their tanks by `TeaBoss`'s rule, Brute Justice held from 2.0 to 7.1; Cruise
-  Chaser casts nothing here.
+  run pinned to Missile Command alone shows only that its colour has no holder. A dead carrier of a compressed debuff
+  still sets off its Punishing; neither goes off in this part (the next go-off is the Verdict part's, at its 4.53, 27.43
+  s into this one). Brute Justice and Cruise Chaser walk after their tanks by `TeaBoss`'s rule, Brute Justice held from
+  2.0 to 7.1; Cruise Chaser casts nothing here.
 - Each death's reason states its rule: `TeaP2Actions.CaughtInAnEarthMissile`, `CaughtInHiddenMinefield` and
   `CaughtInTheIceMissile`; `TeaP2Sludge.StoodInSludge`; `TeaP2Mines`' `NonTankOnAMine`, `MineWithoutMitigation`,
   `InAMinesBlast` and `AMineWasLeft`; `TeaP2Ice.StoodInTheIce`; `TheTornadoWasNotFrozen`, the piece's; and
