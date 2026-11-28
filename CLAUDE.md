@@ -1936,9 +1936,12 @@ party-only, no solo or multiplayer.
   deeper; a human is owed at least the touch and half a yalm whatever the gap, so no route ends in its touch, and its
   stay is owed apart from its walks, so that where no route clears the stay, one clear of the walks counts for less. A
   deferred departure carries its seat's order version, so a newer order cancels it. A pass's two (`Follows`,
-  `PassesWith`) may meet, the follower re-aimed every frame half the touch short of its partner and held while its next
-  step would bring it within the clearance of a seat it must not meet, and each keeps clear of whoever the other must
-  not meet. The human is guessed, never ordered: walking straight to the strat's next spot for it
+  `PassesWith`) may meet, and each keeps clear of whoever the other must not meet. The follower, re-aimed every frame
+  half the touch short of its partner, walks on while its next step comes within the clearance of no seat it must not
+  meet and its walk keeps the room it owes every bot's plan; else it waits where it stands while that keeps the room it
+  owes them (a bot planned while it waited was planned round it waiting there, so it never sets off into that bot's walk,
+  nor stops in one planned round its own walk); else it takes whichever of the two risks the touch least, warning when
+  that falls short of the room. The human is guessed, never ordered: walking straight to the strat's next spot for it
   from now to a second late, or sprinting, keeping its heading a while once off its guess (and one walking before the
   strat has given it any spot keeps its heading a while, and may stop anywhere along it), and once it has stood a second
   staying where it stands too, a guess of its own rather than a point anywhere along its way, owed the touch and a
@@ -2049,7 +2052,8 @@ party-only, no solo or multiplayer.
     the one before, no order short, no planner warning, no tornado tether, no sign, and eight helpers at most.
   - `ContactTrafficTests` plays the planner on a bare timeline with a rule of its own: two walks that cross, a human
     standing on a straight line, a human let go first, and one a full second late that only the guess covers, the
-    follow order onto a partner that walks, a departure a newer order or `StandDown` cancels, a lane kept, a hazard at
+    follow order onto a partner that walks, a follower waiting for one bot to go by that waits on for a walk planned
+    round it waiting, a departure a newer order or `StandDown` cancels, a lane kept, a hazard at
     its decision, a seat in a live hazard, no clear route, a pass's seats kept from whom the other must not meet, the
     watch's step aside and back and a hold, a follow sent again after a step aside, two clock neighbours beside a human,
     a still human owed the touch and a yalm (2.5 y clear, 1.5 y short), a bot with no clear way back from a step aside

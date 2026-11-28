@@ -465,6 +465,38 @@ public class ContactTrafficTests
         });
     }
 
+    // R1 follows the main tank north up x = 0 and waits, H1 standing 1.8 y off its way. At 2.0 H1 walks off east, and H2,
+    // sent with it, crosses R1's way from the east along z = 0, planned round R1 waiting: R1 waits on until H2 has gone by,
+    // rather than setting off as H1 leaves and stopping in H2's way as H2 comes at it.
+    [Test]
+    public void AFollowerWaitingForOneBotToGoDoesNotSetOffIntoAWalkPlannedRoundItWaiting()
+    {
+        var play = new Case { Colours = { [MainTank] = 1, [RegenHealer] = 2, [ShieldHealer] = 3 } };
+        float? touched = null;
+        var run = play.Run(new Dictionary<PartyRole, Vector2>
+            {
+                [MainTank] = new(0f, -6f), [PhysRangedDps] = new(0f, 6f), [RegenHealer] = new(1.8f, 5f), [ShieldHealer] = new(7f, 0f),
+            },
+            (world, traffic) =>
+            {
+                world.Events.Add(1f, () => traffic.Send(Orders((PhysRangedDps, new ContactTraffic.Order(default, Follows: MainTank))), deadline: 8f));
+                world.Events.Add(2f, () => traffic.Send(Orders((RegenHealer, To(14f, 5f)), (ShieldHealer, To(-7f, 0f))), deadline: 8f));
+            },
+            (world, now) =>
+            {
+                if (Vector2.Distance(At(world, PhysRangedDps), At(world, MainTank)) <= 1f) touched ??= now;
+            });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(play.Least(PhysRangedDps, ShieldHealer), Is.GreaterThanOrEqualTo(Clearance - Sampling), "R1 kept clear of H2's walk");
+            Assert.That(play.Least(PhysRangedDps, RegenHealer), Is.GreaterThanOrEqualTo(Clearance - Sampling), "and of H1");
+            Assert.That(touched, Is.Not.Null, "and reached the main tank once H2 had gone by");
+            Assert.That(PlannerWarnings(run), Is.Empty);
+        });
+    }
+
     // -- The human --
 
     // The off tank stands on its spot in the middle; the human main tank is sent through it to the south and walks from
