@@ -24,12 +24,14 @@ public class TeaP2BjccVerdictStateTests
     [TearDown]
     public void PutBackWhatWasInstalled() => DalamudServices.Install(nameof(Plugin.Multiplayer), leftInstalled!);
 
-    // However much the run's stream has been drawn for, the part's rolls are the seed's.
+    // However much the run's stream and the earlier parts' forks have been drawn for, the part's rolls are the seed's.
     [Test]
     public void TheVerdictsRollsComeFromAForkOfTheirOwn([Range(1, 20)] int seed)
     {
         var drawn = new Rng(seed);
         for (var draw = 0; draw < 7; draw++) drawn.Next(100);
+        drawn.Fork("tea-p2-chakrams").Next(100);
+        drawn.Fork("tea-p2-missile-command").Next(100);
 
         Assert.That(Rolls(Roll(drawn)), Is.EqualTo(Rolls(Roll(new Rng(seed)))));
     }
