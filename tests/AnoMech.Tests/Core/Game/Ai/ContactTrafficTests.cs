@@ -300,7 +300,7 @@ public class ContactTrafficTests
     public void ASeatAHazardSparesWalksStraightThroughItWhileAnotherGoesRound()
     {
         var play = new Case();
-        play.Hazards.Add(TrafficHazard.Circle(Vector2.Zero, 3f, 0f, float.PositiveInfinity, spares: OffTank));
+        play.Hazards.Add(TrafficHazard.Circle(Vector2.Zero, 3f, 0f, float.PositiveInfinity, spares: [OffTank]));
         var (offTank, healer) = (float.MaxValue, float.MaxValue);
         var run = play.Run(new Dictionary<PartyRole, Vector2> { [OffTank] = new(-10f, 0f), [RegenHealer] = new(-10f, 1f) },
             (world, traffic) => world.Events.Add(1f, () => traffic.Send(Orders((OffTank, To(10f, 0f)), (RegenHealer, To(10f, 1f))), deadline: 8f)),
@@ -318,6 +318,37 @@ public class ContactTrafficTests
             Assert.That((spared.Departs - spared.At, spared.Via.Count, spared.Shortfall), Is.EqualTo((0f, 1, 0f)), "the off tank leaves at once, straight");
             Assert.That(offTank, Is.LessThan(0.1f), "through the middle");
             Assert.That(healer, Is.GreaterThanOrEqualTo(3f - Sampling), () => $"H1 round the circle: {string.Join("; ", play.Moves(RegenHealer).Select(move => $"{move.Kind} at {move.At:F2}, leaving {move.Departs:F2} by {string.Join(" ", move.Via)}, {move.Shortfall:F2} short"))}");
+            Assert.That(PlannerWarnings(run), Is.Empty);
+        });
+    }
+
+    // The same circle spares the off tank and H1, as a stack spares the seats that are to take it: both walk straight
+    // through it side by side, and H2, beside them, goes round it.
+    [Test]
+    public void AHazardThatSparesSeveralSeatsLetsEachOfThemThroughWhileAnotherGoesRound()
+    {
+        var play = new Case();
+        play.Hazards.Add(TrafficHazard.Circle(Vector2.Zero, 3f, 0f, float.PositiveInfinity, spares: [OffTank, RegenHealer]));
+        var nearest = new Dictionary<PartyRole, float> { [OffTank] = float.MaxValue, [RegenHealer] = float.MaxValue, [ShieldHealer] = float.MaxValue };
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [OffTank] = new(-10f, 0f), [RegenHealer] = new(-10f, -1f), [ShieldHealer] = new(-10f, 1.5f) },
+            (world, traffic) => world.Events.Add(1f, () => traffic.Send(Orders((OffTank, To(10f, 0f)), (RegenHealer, To(10f, -1f)), (ShieldHealer, To(10f, 1.5f))),
+                deadline: 8f)),
+            (world, now) =>
+            {
+                if (now < 1f) return;
+                foreach (var seat in nearest.Keys.ToList()) nearest[seat] = MathF.Min(nearest[seat], At(world, seat).Length());
+            });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            foreach (var seat in new[] { OffTank, RegenHealer })
+            {
+                var spared = play.Moves(seat).Single();
+                Assert.That((spared.Departs - spared.At, spared.Via.Count, spared.Shortfall), Is.EqualTo((0f, 1, 0f)), $"{seat} leaves at once, straight");
+                Assert.That(nearest[seat], Is.LessThan(1.1f), $"{seat} through the middle");
+            }
+            Assert.That(nearest[ShieldHealer], Is.GreaterThanOrEqualTo(3f - Sampling), "H2 round the circle");
             Assert.That(PlannerWarnings(run), Is.Empty);
         });
     }
@@ -704,28 +735,82 @@ public class ContactTrafficTests
     }
 
     // The human main tank, sent to its spot at the north wall and standing there, is next expected at the south wall, a
-    // later part's first spot, given after its own. It walks off south at 2.0 before any order sends it: with that spot it
-    // is guessed heading there at once.
+    // later part's first spot, given after its own. It walks off south at 2.0 before any order sends it, at a run, and at
+    // 2.5 the off tank is sent west across its way, 5 y south of the middle, where the two would meet: with that spot the
+    // human is guessed heading there at once, and the off tank waits or goes round, keeping the 3 y owed it. Without it the
+    // human is guessed turning back for its own spot, and the off tank sets off straight at once, into it.
     [TestCase(true)]
     [TestCase(false)]
     public void AHumanThatLeavesItsLastSpotIsGuessedHeadingForTheSpotGivenAfterIt(bool given)
     {
         TraceLog? trace = null;
         var play = new Case { Human = true, Colours = { [MainTank] = 1, [OffTank] = 2 } };
-        var humanWalks = Walks(MainTank, new Vector2(0f, 10f), from: 2f);
-        var run = play.Run(new Dictionary<PartyRole, Vector2> { [MainTank] = new(0f, -10f), [OffTank] = new(12f, 0f) }, (world, traffic) =>
+        var humanWalks = Walks(MainTank, new Vector2(0f, 10f), from: 2f, speed: 6.5f);
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [MainTank] = new(0f, -10f), [OffTank] = new(12f, 5f) }, (world, traffic) =>
         {
             trace = (TraceLog)(object)Plugin.Log;
-            Watch(world, traffic, 1f, 6f);
+            Watch(world, traffic, 1f, 7f);
             world.Events.Add(1f, () =>
             {
                 traffic.ExpectTheHumanToVisit([new Vector2(0f, -10f)]);
                 traffic.Send(Orders((MainTank, To(0f, -10f))), deadline: 2f);
                 if (given) traffic.ThenExpectTheHumanToVisit([new Vector2(0f, 10f)]);
             });
-        }, humanWalks);
+            world.Events.Add(2.5f, () => traffic.Send(Orders((OffTank, To(-12f, 5f))), deadline: 7f));
+        }, humanWalks, measureFrom: 2.5f);
 
         Assert.That(run.Failure, Is.Null, run.ToString);
-        Assert.That(trace!.Lines.Count(line => line.Contains("The human left for (0.0,10.0) before its cue")), Is.EqualTo(given ? 1 : 0));
+        var first = play.Moves(OffTank).First();
+        var straightAtOnce = first.Departs <= first.At + 0.01f && first.Via.Count == 1;
+        Assert.Multiple(() =>
+        {
+            Assert.That(trace!.Lines.Count(line => line.Contains("The human left for (0.0,10.0) before its cue")), Is.EqualTo(given ? 1 : 0));
+            Assert.That(straightAtOnce, Is.EqualTo(!given), $"the off tank's order: leaving {first.Departs:F2} by {string.Join(" ", first.Via)}");
+            if (given) Assert.That(play.Least(OffTank, MainTank), Is.GreaterThanOrEqualTo(HumanClearance - 2f * Sampling), "the off tank from the human");
+        });
+    }
+
+    // H1 stands still from 0.5, is sent north at 2.0 and sets off a full second late; the off tank is sent then to a yalm
+    // west of it, where every route ends a yalm short of what the stay is owed. Scored apart from its walks, the stay leaves
+    // the off tank the route that waits for the walks to go; scored with them, every route tied on the stay alone, and
+    // the first, at once, stood beside the human as it set off.
+    [Test]
+    public void WhereNoRouteClearsAStillHumansStayOneClearOfItsWalksIsTaken()
+    {
+        var play = new Case { Player = RegenHealer, Human = true, Colours = { [RegenHealer] = 1, [OffTank] = 2 } };
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [RegenHealer] = Vector2.Zero, [OffTank] = new(-8f, 1f) }, (world, traffic) =>
+        {
+            Watch(world, traffic, 0.6f, 7f);
+            world.Events.Add(2f, () => traffic.Send(Orders((RegenHealer, To(0f, -10f)), (OffTank, To(-1f, 0f))), deadline: 7f));
+        }, Walks(RegenHealer, new Vector2(0f, -10f), from: 3f, speed: 6.5f), measureFrom: 2f);
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        var first = play.Moves(OffTank).First();
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Departs - first.At, Is.GreaterThanOrEqualTo(0.15f), $"the off tank waits for the walks: leaving {first.Departs:F2} by {string.Join(" ", first.Via)}");
+            Assert.That(play.Least(OffTank, RegenHealer), Is.GreaterThanOrEqualTo(1.9f), "the off tank from the human");
+            Assert.That(PlannerWarnings(run).Count(warning => warning.Contains("OffTank has no clear way")), Is.EqualTo(1), "the stay, which no route clears");
+        });
+    }
+
+    // The human main tank, sent nowhere yet, walks east from the middle at 2.0, at a run, straight at the off tank, which
+    // stands 5 y east of it, half a yalm off its line: the human is guessed keeping its heading, and the off tank steps
+    // aside, and back once it has passed.
+    [Test]
+    public void AHumanWalkingBeforeItHasBeenSentAnywhereIsGuessedKeepingItsHeading()
+    {
+        var play = new Case { Human = true, Colours = { [MainTank] = 1, [OffTank] = 2 } };
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [MainTank] = Vector2.Zero, [OffTank] = new(5f, 0.5f) },
+            (world, traffic) => Watch(world, traffic, 1f, 7f), Walks(MainTank, new Vector2(12f, 0f), from: 2f, speed: 6.5f));
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        var kinds = play.Moves(OffTank).Select(move => move.Kind).ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(kinds.Take(1), Is.EqualTo(new[] { TrafficMoveKind.StepAside }), $"the off tank's moves: {string.Join(", ", kinds)}");
+            Assert.That(kinds.Last(), Is.EqualTo(TrafficMoveKind.StepBack), $"it went back once the human had passed: {string.Join(", ", kinds)}");
+            Assert.That(play.Least(OffTank, MainTank), Is.GreaterThanOrEqualTo(Clearance), "the off tank from the human");
+        });
     }
 }

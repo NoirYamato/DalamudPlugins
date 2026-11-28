@@ -20,16 +20,18 @@ public sealed record ContactRules(
     float ArenaRadius,
     Func<IReadOnlyList<TrafficHazard>> Hazards);
 
-// Where a bot must not stand from From to Until on the run's clock, but the seat it Spares. Depth is how far inside it a
+// Where a bot must not stand from From to Until on the run's clock, but the seats it Spares. Depth is how far inside it a
 // point lies, zero or less outside.
-public sealed record TrafficHazard(float From, float Until, Func<Vector2, float> Depth, PartyRole? Spares = null)
+public sealed record TrafficHazard(float From, float Until, Func<Vector2, float> Depth, IReadOnlyCollection<PartyRole>? Spares = null)
 {
-    public static TrafficHazard Circle(Vector2 centre, float radius, float from, float until, PartyRole? spares = null)
+    public bool Spare(PartyRole seat) => Spares?.Contains(seat) == true;
+
+    public static TrafficHazard Circle(Vector2 centre, float radius, float from, float until, IReadOnlyCollection<PartyRole>? spares = null)
         => new(from, until, point => radius - Vector2.Distance(point, centre), spares);
 
     // Within `halfWidth` of the line from `start` through `through`, ahead of `start`; behind it, within `halfWidth` of
     // `start` itself.
-    public static TrafficHazard Strip(Vector2 start, Vector2 through, float halfWidth, float from, float until, PartyRole? spares = null)
+    public static TrafficHazard Strip(Vector2 start, Vector2 through, float halfWidth, float from, float until, IReadOnlyCollection<PartyRole>? spares = null)
     {
         var along = through - start;
         var heading = along.LengthSquared() < 1e-6f ? Vector2.UnitY : Vector2.Normalize(along);
@@ -42,7 +44,7 @@ public sealed record TrafficHazard(float From, float Until, Func<Vector2, float>
     }
 
     // Within `reach` of `apex` and `halfAngle` radians either side of `heading`.
-    public static TrafficHazard Cone(Vector2 apex, Vector2 heading, float halfAngle, float reach, float from, float until, PartyRole? spares = null)
+    public static TrafficHazard Cone(Vector2 apex, Vector2 heading, float halfAngle, float reach, float from, float until, IReadOnlyCollection<PartyRole>? spares = null)
     {
         var facing = heading.LengthSquared() < 1e-6f ? Vector2.UnitY : Vector2.Normalize(heading);
         return new(from, until, point =>
@@ -102,7 +104,7 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
     private readonly Vector2?[] homes = new Vector2?[Seats];
     private readonly float[] deadlines = new float[Seats];
     private readonly int[] versions = new int[Seats];
-    private readonly int[] ordersGiven = new int[Seats], warnedOnOrder = new int[Seats];
+    private readonly int[] ordersGiven = new int[Seats], warnedOnOrder = Enumerable.Repeat(-1, Seats).ToArray();
     private readonly int?[] follows = new int?[Seats];
     private readonly int?[] passesWith = new int?[Seats];
     private readonly bool[,] apart = new bool[Seats, Seats];
@@ -363,16 +365,19 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
     // How far a route falls short of the room it owes, summed over everyone it passes and every hazard: the clearance from
     // whoever it must not meet, and how deep it goes into a hazard while that is live. Two spots the strat puts closer
     // than the clearance only owe that gap, unless strict, and a pair already closer only owes not closing in; a seat
-    // already in a live hazard only owes going no deeper. Stops counting once past giveUpAbove.
-    private float Shortfall(int role, Path route, float giveUpAbove = float.MaxValue, bool strict = false)
+    // already in a live hazard only owes going no deeper. A human's stay is owed apart from its walks, so that where no
+    // route clears the stay, one clear of the walks still counts for less. Hazards that go live after hazardsLiveBy are
+    // left out. Stops counting once past giveUpAbove.
+    private float Shortfall(int role, Path route, float giveUpAbove = float.MaxValue, bool strict = false, float hazardsLiveBy = float.PositiveInfinity)
     {
         var others = Enumerable.Range(0, Seats).Where(q => q != role && Alive(q) && !pending.Contains(q) && plans[q] is not null).ToList();
         var mustNotMeet = others.Where(q => apart[role, q] && !PassTheirs(role, q))
-                                .Select(q => (Who: q, Required: ClearanceOwed(route, q, strict)))
+                                .Select(q => (Who: q, Required: ClearanceOwed(route, q, strict), Walks: plans[q]!.Where(guess => !guess.StandsApart).ToArray(),
+                                              Stays: plans[q]!.Where(guess => guess.StandsApart).ToArray()))
                                 .ToList();
         var end = others.Select(q => plans[q]!.Max(p => p.Arrival)).Append(route.Arrival).Max() + SampleSeconds;
 
-        var shortfall = new float[Seats];
+        var shortfall = new float[2 * Seats];
         var total = 0f;
         void Owe(int q, float missing)
         {
@@ -383,10 +388,13 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
         for (var t = now; t <= end && total <= giveUpAbove; t += SampleSeconds)
         {
             var at = route.At(t);
-            foreach (var (q, required) in mustNotMeet)
-                Owe(q, required - DistanceTo(at, plans[q]!, t));
+            foreach (var (q, required, walks, stays) in mustNotMeet)
+            {
+                if (walks.Length > 0) Owe(q, required - DistanceTo(at, walks, t));
+                if (stays.Length > 0) Owe(Seats + q, required - DistanceTo(at, stays, t));
+            }
         }
-        foreach (var hazard in hazards.Where(hazard => hazard.Spares != (PartyRole)role && hazard.Until >= now))
+        foreach (var hazard in hazards.Where(hazard => !hazard.Spare((PartyRole)role) && hazard.Until >= now && hazard.From <= hazardsLiveBy))
         {
             if (total > giveUpAbove) break;
             total += HazardShortfall(route, hazard);
@@ -406,14 +414,18 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
 
     // The gap the two are meant to end with is the nearest any guess of `other` ends to the route's end: a human that
     // stays ends where it stands, one that goes where it is sent. A human is owed at least keeping out of its touch by
-    // half a yalm, so no route ends in it, and once it has stood still a second, the touch and a yalm.
+    // half a yalm, so no route ends in it, and once it has stood still a second, the touch and a yalm. A step aside,
+    // strict, owes the human no more than that on its way: it is a way out of a human already coming within its clearance,
+    // which the spot it ends on keeps.
     private float ClearanceOwed(Path route, int other, bool strict)
     {
         var human = IsHuman(other);
         var wanted = human ? rules.HumanClearance : rules.Clearance;
-        var designed = strict ? wanted : plans[other]!.Min(guess => Vector2.Distance(route.Destination, guess.Destination)) - 0.05f;
-        if (human) designed = MathF.Max(designed, TheHumanStandsStill ? StillHumanIsOwed : rules.Contact + KeepsOutOfTheTouchBy);
         var already = DistanceTo(route.At(now), plans[other]!, now) - 0.05f;
+        var touch = TheHumanStandsStill ? StillHumanIsOwed : rules.Contact + KeepsOutOfTheTouchBy;
+        if (strict && human) return MathF.Min(touch, already);
+        var designed = strict ? wanted : plans[other]!.Min(guess => Vector2.Distance(route.Destination, guess.Destination)) - 0.05f;
+        if (human) designed = MathF.Max(designed, touch);
         return MathF.Min(wanted, MathF.Min(designed, already));
     }
 

@@ -9,8 +9,9 @@ namespace AnoMech.Core.Game.Ai;
 
 // The human is guessed, not planned. From a standstill it walks straight to its spot at run speed, up to a second late,
 // or sprints there; once it has stood still a second, it may also stay. Once it is seen off that walk, it is guessed
-// again from where it is, keeping its heading a while before it turns for its spot, which covers a curving walk. A human
-// that leaves a spot it reached is heading for the next spot the strat gives it, whether or not its cue has come. A bot
+// again from where it is, keeping its heading a while before it turns for its spot, which covers a curving walk; one
+// walking before the strat has given it a spot keeps its heading a while. A human that leaves a spot it reached is
+// heading for the next spot the strat gives it, whether or not its cue has come. A bot
 // in the human's way steps aside to the nearest clear spot round its own spot, so repeated step-asides never walk it
 // further off, and back once it can; one the planner has not sent anywhere yet takes the spot it stood on for its
 // order, due at once.
@@ -134,7 +135,8 @@ public sealed partial class ContactTraffic
         if (Human is not { } human || KeepsToItsGuess(human, at, now)) return;
         if (humanDestination is not { } destination)
         {
-            StandsAt(human, at, now);
+            if (PaceOf(humanVelocity) == 0f) StandsAt(human, at, now);
+            else plans[human] = KeepsItsHeading(at);
             return;
         }
         if (humanReachedIt && Vector2.Distance(at, destination) > OffPlanDrift && humansNextSpots.TryDequeue(out var next))
@@ -164,6 +166,14 @@ public sealed partial class ContactTraffic
         return HumanKeepsItsHeadingFor
                .Select(k => Path.Walk(from, now, now, k == 0f ? [to] : [from + heading * Math.Min(guessedPace * k, farthest), to], guessedPace))
                .ToArray();
+    }
+
+    // Walking before the strat has given it anywhere to go: it keeps its heading a while, and may stop anywhere along it.
+    private Path[] KeepsItsHeading(Vector2 from)
+    {
+        guessedPace = PaceOf(humanVelocity);
+        var heading = Vector2.Normalize(humanVelocity);
+        return HumanKeepsItsHeadingFor.Select(k => Path.Walk(from, now, now, [from + heading * guessedPace * k], guessedPace)).ToArray();
     }
 
     // A human whose walks have all ended is in nobody's way unless it stands, from the first moment it does.
@@ -198,7 +208,7 @@ public sealed partial class ContactTraffic
         var passed = MathF.Max(human.Max(p => p.Arrival), now);
         var holds = passed + StepBackAfter >= HoldsItsSpotFrom(role);
         var aside = holds ? null : StepAsideSpots(role, round, human, passed)
-                                   .Select(spot => ClearWalk(role, spot))
+                                   .Select(spot => ClearWalk(role, spot, hazardsLiveBy: passed + StepBackAfter))
                                    .FirstOrDefault(route => route is not null);
         if (aside is null && walking)
         {
@@ -307,20 +317,23 @@ public sealed partial class ContactTraffic
         return order with { Destination = spot };
     }
 
-    // The nearest spots round it, inside the rim and out of every live hazard, that the human's walks pass far enough from.
+    // The nearest spots round it, inside the rim and out of every hazard live before the human has passed, that the human's
+    // walks pass far enough from. One that goes live later is no bar: the bot is back by then, or brought back for the
+    // decision that holds it.
     private IEnumerable<Vector2> StepAsideSpots(int role, Vector2 round, Path[] human, float passed)
     {
         var at = Position(role);
+        var liveBy = passed + StepBackAfter;
         return StepAsideDistances
                .SelectMany(k => Enumerable.Range(0, StepAsideDirections).Select(i => round + k * Heading(360f * i / StepAsideDirections)))
                .Prepend(round)
                .Where(spot => spot.Length() < rules.ArenaRadius - StepAsideWithinTheRimBy)
-               .Where(spot => hazards.All(hazard => hazard.Spares == (PartyRole)role || hazard.Until < now || hazard.Depth(spot) <= 0f))
+               .Where(spot => hazards.All(hazard => hazard.Spare((PartyRole)role) || hazard.Until < now || hazard.From > liveBy || hazard.Depth(spot) <= 0f))
                .OrderBy(spot => Vector2.Distance(spot, at))
                .Where(spot => ClosestApproach(spot, human, passed) >= StepAsideClearance);
     }
 
-    private Path? ClearWalk(int role, Vector2 to)
+    private Path? ClearWalk(int role, Vector2 to, float hazardsLiveBy)
         => new[] { RunSpeed, SprintSpeed }.Select(speed => Path.Walk(Position(role), now, now, [to], speed))
-                                          .FirstOrDefault(route => Shortfall(role, route, giveUpAbove: 0f, strict: true) <= 0f);
+                                          .FirstOrDefault(route => Shortfall(role, route, giveUpAbove: 0f, strict: true, hazardsLiveBy: hazardsLiveBy) <= 0f);
 }
