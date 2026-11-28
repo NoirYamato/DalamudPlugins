@@ -58,7 +58,8 @@ public sealed class TeaP2BjccScenario : IScenario
         DiagnosticLog.Info($"[TeaP2Bjcc] Parts {parts.First} to {parts.Last}; the Nisi on the {state.NisiStartOn}: "
                            + string.Join(" ", state.FirstNisi.Select(nisi => $"{nisi.Seat}={nisi.Colour}"))
                            + $", water {string.Join(">", state.FirstWater)}, lightning {string.Join(">", state.FirstLightning)}, chakrams {state.Chakrams} "
-                           + $"aimed {state.ChakramAims[0][0]} and {state.ChakramAims[1][0]}, the water moves to {string.Join(">", state.FirstWaterMovesTo)}.");
+                           + $"aimed {state.ChakramAims[0][0]} and {state.ChakramAims[1][0]}, the water moves to {string.Join(">", state.FirstWaterMovesTo)}; "
+                           + $"the ice on {state.IceOn}, Enumeration on {string.Join(" and ", state.EnumerationOn)}.");
 
         // Before the strat's Run, which stands them where a later start has them.
         fight.Spawn(P2Geometry.BruteJusticeAtJKick, P2Geometry.CruiseChaserAtJKick, unseen: parts.First == Chakrams);
@@ -66,7 +67,7 @@ public sealed class TeaP2BjccScenario : IScenario
         ai?.Run(state, world);
 
         foreach (var part in Enum.GetValues<TeaP2BjccPart>().Where(parts.Plays))
-            foreach (var duties in state.Plan.ChatLines(each => each == part))
+            foreach (var duties in state.Plan.PartsLines(part, parts.Plays))
                 world.Events.Add(parts.Start(part), () => world.Announce(duties));
         // A start after J Kick finds the arena as J Kick left it, over the zone's own, and each boss on the tank it took
         // as both turned targetable.
@@ -76,6 +77,7 @@ public sealed class TeaP2BjccScenario : IScenario
             world.Events.Add(0.5f, fight.TakeTargets);
         }
         if (parts.Plays(Chakrams)) JKickIntoTheFirstWater(parts.Start(Chakrams));
+        if (parts.Plays(MissileCommand)) MissileCommandIntoVerdict(parts.Start(MissileCommand));
         if (parts.Plays(SuperJump)) SuperJumpIntoTheKill(parts.Start(SuperJump));
     }
 
@@ -101,6 +103,23 @@ public sealed class TeaP2BjccScenario : IScenario
         fight.SpinCrusher(start + 45.6f);
         fight.WaterAndLightningGoOff(start + 53.2f, state.FirstWaterMovesTo);
         if (!state.Parts.Plays(MissileCommand)) fight.EndsHere(start + 55.5f);
+    }
+
+    // From the fight's clock at P2Duration.MissileCommandPartStartsAt, 2 s before Missile Command's bar. UNVERIFIED: the
+    // mines that are left going off at 20.2, never seen, and the part's end at 22.9, 2.3 s before Verdict's bar.
+    private void MissileCommandIntoVerdict(float start)
+    {
+        fight.MissileCommand(start + 2.0f);
+        fight.EarthMissiles(start + 6.16f);
+        fight.TheMarkers(start + 8.08f, state.IceOn, state.EnumerationOn);
+        world.Events.Add(start + 8.08f, () => world.Announce(state.Plan.EnumerationLine(state.EnumerationOn)));
+        fight.HiddenMinefield(start + 8.17f);
+        fight.EnumerationsAndTheIceMissile(start + 13.2f);
+        fight.TheSmallIceFreezes(start + 15.5f);
+        fight.TheIceGrows(start + 18.0f, leavesInThisRun: state.Parts.Plays(Verdict));
+        fight.TheGrownIceFreezes(start + 19.45f);
+        fight.TheMinesThatAreLeftGoOff(start + 20.2f);
+        if (!state.Parts.Plays(Verdict)) fight.EndsHere(start + 22.9f);
     }
 
     // From the fight's clock at P2Duration.SuperJumpPartStartsAt. UNVERIFIED, every time here: the part was never seen.

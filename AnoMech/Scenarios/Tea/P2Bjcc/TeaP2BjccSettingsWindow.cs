@@ -11,6 +11,7 @@ public sealed class TeaP2BjccSettingsWindow
     private static readonly string[] ChakramLabels =
         ["Auto", "North and south", "North-east and south-west", "East and west", "South-east and north-west"];
     private static readonly string[] NisiLabels = ["Auto", "Blue", "Orange", "Purple", "Green"];
+    private static readonly string[] IceOnLabels = ["Auto", "Main tank", "Off tank"];
 
     public TeaP2BjccStateOverrides Overrides { get; } = new();
 
@@ -24,10 +25,12 @@ public sealed class TeaP2BjccSettingsWindow
         {
             Overrides.NisiStartOn = null;
             Overrides.Chakrams = null;
+            Overrides.IceOn = null;
             if (solo)
             {
                 Overrides.Nisi.Mine = null;
                 Overrides.CompressedDebuff.Mine = null;
+                Overrides.Enumeration.Mine = null;
             }
         }
         if (SettingsGrid.Begin("##teabjcc"))
@@ -41,6 +44,9 @@ public sealed class TeaP2BjccSettingsWindow
                 DrawNisi();
                 DrawCompressedDebuff();
             }
+            SettingsGrid.Section("Missile Command");
+            DrawIceOn();
+            if (solo) DrawEnumeration();
             SettingsGrid.End();
         }
         if (solo) SettingsGrid.ConflictRows(Overrides.Validate());
@@ -52,14 +58,17 @@ public sealed class TeaP2BjccSettingsWindow
         {
             Overrides.Nisi.Clear();
             Overrides.CompressedDebuff.Clear();
+            Overrides.Enumeration.Clear();
         }
         if (SettingsGrid.Begin("##teabjccplayers"))
         {
             editingSeat = SettingsGrid.SeatRow("##teabjccseat", editingSeat);
             DrawNisi();
             DrawCompressedDebuff();
+            DrawEnumeration();
             SettingsGrid.ForcedRecapRow("Nisi set:", Overrides.Nisi);
             SettingsGrid.ForcedRecapRow("Compressed set:", Overrides.CompressedDebuff);
+            SettingsGrid.ForcedRecapRow("Enumeration set:", Overrides.Enumeration);
             SettingsGrid.End();
         }
         SettingsGrid.ConflictRows(Overrides.Validate());
@@ -125,6 +134,35 @@ public sealed class TeaP2BjccSettingsWindow
         if (tank) ImGui.EndDisabled();
         if (ImGui.IsItemHovered() && !seats)
             ImGui.SetTooltip("Yes: Compressed Water at Link-up in a healer's seat, Compressed Lightning in a damage dealer's. A tank takes neither.");
+    }
+
+    private void DrawIceOn()
+    {
+        SettingsGrid.Row("Ice on:");
+        var tank = Overrides.IceOn is { } forced ? (int)forced + 1 : 0;
+        SettingsGrid.ItemWidth(140);
+        if (ImGui.Combo("##teabjccice", ref tank, IceOnLabels, IceOnLabels.Length))
+            Overrides.IceOn = tank == 0 ? null : (TeaP2BjccIceOn)(tank - 1);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("The tank the ice marker goes on: it takes the Ice Missile beside the tornado, whose ice freezes it.");
+    }
+
+    // A damage dealer's seat is asked for an Enumeration marker; a tank's or a healer's has no choice.
+    private void DrawEnumeration()
+    {
+        var marked = Overrides.Enumeration.Effective(editingSeat);
+        var seats = PerRole.SeatsActive;
+        SettingsGrid.Row(seats ? "Enumeration:" : "Your Enumeration:");
+        var support = seats && !editingSeat.IsDps();
+        if (support) ImGui.BeginDisabled();
+        if (ImGui.RadioButton("Auto##teabjccenumeration", marked == null)) Overrides.Enumeration.Set(editingSeat, null);
+        ImGui.SameLine();
+        if (ImGui.RadioButton("Yes##teabjccenumeration", marked == true)) Overrides.Enumeration.Set(editingSeat, true);
+        ImGui.SameLine();
+        if (ImGui.RadioButton("No##teabjccenumeration", marked == false)) Overrides.Enumeration.Set(editingSeat, false);
+        if (support) ImGui.EndDisabled();
+        if (ImGui.IsItemHovered() && !seats)
+            ImGui.SetTooltip("Yes: an Enumeration marker on you in a damage dealer's seat; two of the four take one. A tank or a healer takes none.");
     }
 
     // The row's index into the parts built: no pick, and a part not built, are the first.

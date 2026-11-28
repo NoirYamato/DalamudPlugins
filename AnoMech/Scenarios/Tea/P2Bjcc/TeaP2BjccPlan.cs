@@ -22,6 +22,13 @@ namespace AnoMech.Scenarios.Tea.P2Bjcc;
 // to his east side as Spin Crusher's bar shows. As the water goes off its members leave it along their own bearings, its
 // carrier once the tornado has risen.
 //
+// Missile Command: the off tank and R1 bait the missiles at the south wall, step north out of them and bait the
+// minefield there; the others wait by the two Enumeration stacks, H1, M2 and M1 west of the middle and H2, R2 and R1
+// north-east of it, M1 and R1 trading stacks when both markers fall on one stack's damage dealers. The ice tank takes the
+// ice beside the tornado, north of it for the main tank and south for the off tank. Once Enumeration has gone off the off
+// tank sets off both mines, its own first, and each damage dealer passes again with its support, R1 once both mines
+// have gone off; each pair parts at once for the second water and lightning.
+//
 // After Gavel both tanks take the bosses to the west wall and stack there for Double Rocket Punch; the physical ranged
 // crosses to the east wall alone to bait Super Jump and steps along it once Brute Justice has landed; the other five
 // walk west out of Apocalyptic Ray's reach as Super Jump's bar shows.
@@ -94,18 +101,18 @@ public sealed class TeaP2BjccPlan
 
     private static readonly PartyRole[] WallOrder = [MainTank, MeleeDpsA, MeleeDpsB, ShieldHealer, CasterDps, OffTank, PhysRangedDps, RegenHealer];
 
-    // The chat lines naming the human's duties in each part the run plays.
+    // The chat lines naming the human's duties in each part the run plays, in the fight's order.
     public IReadOnlyList<string> ChatLines(Func<TeaP2BjccPart, bool> plays)
+        => Enum.GetValues<TeaP2BjccPart>().Where(plays).SelectMany(part => PartsLines(part, plays)).ToList();
+
+    // The lines that come as `part` begins, in a run that plays the parts `runPlays` names.
+    public IReadOnlyList<string> PartsLines(TeaP2BjccPart part, Func<TeaP2BjccPart, bool> runPlays) => part switch
     {
-        var lines = new List<string>();
-        if (plays(TeaP2BjccPart.Chakrams))
-        {
-            lines.Add(EveryonesChakramsLine());
-            lines.Add(ChakramsLine());
-        }
-        if (plays(TeaP2BjccPart.SuperJump)) lines.Add(SuperJumpsLine());
-        return lines;
-    }
+        TeaP2BjccPart.Chakrams => [EveryonesChakramsLine(), ChakramsLine(runPlays(TeaP2BjccPart.MissileCommand))],
+        TeaP2BjccPart.MissileCommand => [MissileCommandLine(startsHere: !runPlays(TeaP2BjccPart.Chakrams)), EveryonesMissileCommandLine],
+        TeaP2BjccPart.SuperJump => [SuperJumpsLine()],
+        _ => [],
+    };
 
     // As the chakrams appear: where the human's spot at the edge is for their axis.
     public string WallSpotLine(TeaP2ChakramAxis axis)
@@ -123,7 +130,7 @@ public sealed class TeaP2BjccPlan
            + "When the chakrams' bars show in the enemy list, go to your spot at the edge, a step inside it (it is posted as the chakrams appear), "
            + "and wait there until the chakrams have gone off; then come back to your clock spot: the circles left at the edge go off a few seconds later";
 
-    private string ChakramsLine()
+    private string ChakramsLine(bool missileCommandFollows)
     {
         if (HumanSeat == MainTank)
             return "Your Brute Justice: he stays put while you are within 9 y of him, and beyond that walks after you until he is 8 y from you, "
@@ -151,10 +158,111 @@ public sealed class TeaP2BjccPlan
         return $"Your first pass: after Photon walk onto {Name(PassPartner(HumanSeat))}, the support counter-clockwise of you, until you both carry the colour; "
                + "then go to your split spot. If Compressed Lightning is on you, take it to the main tank at the north wall: stand at the edge 4 to 5 y "
                + "beside it, on the side away from Brute Justice's melee, alone with it" + (ranged ? "; go up that side outside the melee" : "")
+               + (HumanSeat == PhysRangedDps && missileCommandFollows
+                   ? ", and once it has gone off leave the north wall at once for the south wall, east of C: you bait Missile Command there"
+                   : "")
                + ". Otherwise "
                + (ranged
                    ? $"stack in the water, 4 y {(HumanSeat == PhysRangedDps ? "south" : "south-east")} of D, and as it goes off leave straight away from D on that side"
                    : $"stand at the edge of Brute Justice's target circle where he rests: {itsSideOfBruteJustice}; more than 8 y from the lightning");
+    }
+
+    private string MissileCommandLine(bool startsHere)
+    {
+        if (HumanSeat == MainTank)
+            return "Missile Command: hold Brute Justice at the north wall. If the ice marker comes on you, take it to the tornado on D and stand on its north side, "
+                   + "a little east of due north (north-north-east of its centre, not toward A: that far round, the Ice Missile reaches the left stack), "
+                   + "8 to 10 y from its centre: nearer, the tornado draws you with its tether and its Drainage kills you and whoever stands near you; farther, "
+                   + "the ice does not freeze it as it lands, and much farther it does not as it grows either, and the tornado floods the arena. "
+                   + "As the ice lands, walk straight back to the north wall: the puddle grows to about 10 y. Once you stand still there, M1 comes to you "
+                   + "for the second pass, and the healer that had the first water stands 4 y beside you for the second lightning (east of you; west if you "
+                   + "stand more than 2 y east of A)";
+        if (HumanSeat == OffTank)
+            return "Missile Command: as its bar shows, take Cruise Chaser to the south wall, west of C: you and R1 must be the two farthest from Brute Justice. "
+                   + "When the first circle shows under you, step 6.5 y north; when the second shows, walk 6.5 y west, out of it. If the ice marker comes on "
+                   + "you, go instead to the tornado on D and stand 8 to 10 y south of its centre; then, as the ice lands, walk straight toward where your own "
+                   + "second circle stood: your mine goes off on your way out of the ice. Once the ice has landed, walk east toward both unseen mines, each "
+                   + "lying where a second circle stood, yours first: each goes off, showing its blast, as you walk onto where its circle was (if none shows, "
+                   + "walk on toward the middle of that circle), and hits everyone within 8 y of it"
+                   + (HumanTanks ? "; each needs a cooldown up, and an invulnerability does not take you through it" : "")
+                   + ". Be through both within about 4 s of the ice landing, then wait south-east of where R1's mine was: R1 comes to you there for the "
+                   + "second pass, and only once both have gone off. A mine nobody has set off about 7 s after the ice wipes the party";
+        if (HumanSeat == PhysRangedDps)
+            return "Missile Command: as its bar shows, stand at the south wall, east of C and of the off tank"
+                   + (startsHere ? " (if the first lightning was yours, you start on your way there from the north wall)" : "")
+                   + ". When the first circle shows under you, step 6.5 y north; when the second shows, go to your Enumeration spot (posted with the markers). "
+                   + "Then wait east of the middle, about 10 y from where both mines lie (where you and the off tank stood as the second circles showed), "
+                   + "until the off tank has set off both (each shows a blast): until then keep well away from where the second circles stood, since a mine "
+                   + "goes off under whoever walks onto it; then walk onto the off tank. Once your colour is on both of you, take your place in the second "
+                   + "water: halfway from B to waymark 2 (on B with Compressed Water)";
+        if (HumanSeat is RegenHealer or ShieldHealer)
+        {
+            var (side, partner) = HumanSeat == RegenHealer ? ("west", "M2") : ("north-east", "R2");
+            return $"Missile Command: wait {side} of the middle, by your Enumeration spot (posted with the markers); from north of the tornado, go round it, "
+                   + "not near it: from about two seconds into Missile Command it tethers whoever is nearest and close, and its Drainage kills that player "
+                   + $"and those beside it. {partner} comes to you there once Enumeration has gone off. Then, if the first water was yours, stand 4 y beside the "
+                   + "main tank at the north wall for the second lightning, on its east side (on its west side if it stands more than 2 y east of A: you carry "
+                   + "the water's Resistance Down and the second water goes off on B); if not, take your place in the second water: 4 y from B toward "
+                   + "waymark 1 (on B with Compressed Water). Keep out of the ice: it grows to about 10 y";
+        }
+        if (HumanSeat == MeleeDpsA)
+            return "Missile Command: wait between the two stacks; your Enumeration spot is posted with the markers. Once Enumeration has gone off, walk onto the "
+                   + "main tank at the north wall; if the main tank is away with the ice, wait about 5 y south-east of A until it stands still at the wall, "
+                   + "then go to it wherever it stands. Step away from it at once: once your old copy runs out a touch hands you a new one too early. "
+                   + "Then stand south of Brute Justice, out of both the water and the lightning";
+        var (healer, wait, end) = HumanSeat == MeleeDpsB
+            ? ("H1", "west of the middle", "stand south-west of the middle, more than 9 y from either mine until both have gone off")
+            : ("H2", "north-east of the middle",
+                "take your place in the second water: on B with Compressed Water; else, if the healer has it, 4 y from B toward waymark 1, and if R1 has it, halfway from B to waymark 2");
+        return $"Missile Command: wait {wait}, 3 to 4 y from {healer}, not touching it until Enumeration has gone off: a touch now is a pass that runs out "
+               + $"before the third. Your Enumeration spot is posted with the markers. Once Enumeration has gone off, walk onto {healer}, then step away from "
+               + $"it at once: once your old copy runs out a touch hands you a new one too early. Then {end}";
+    }
+
+    private const string EveryonesMissileCommandLine =
+        "Keep out of the sludge (it slows you) and the ice, and away from where the second circles stood until the off tank has set both mines off; "
+        + "keep 2 y from everyone but your partner, as in the first pass";
+
+    // The Enumeration stacks: left, H1's, about 5 y north-west of the middle, and right, H2's, about 4 y north of waymark
+    // 1. H1, M2 and M1 take the left one and H2, R2 and R1 the right, but for M1 and R1, who trade stacks when both
+    // markers fall on one stack's damage dealers. The tanks take neither.
+    public enum Stack { Left, Right }
+
+    public static Stack? TrioOf(PartyRole seat, IReadOnlyList<PartyRole> marked)
+    {
+        var trade = marked.All(each => each is MeleeDpsA or MeleeDpsB) || marked.All(each => each is PhysRangedDps or CasterDps);
+        return seat switch
+        {
+            RegenHealer or MeleeDpsB => Stack.Left,
+            ShieldHealer or CasterDps => Stack.Right,
+            MeleeDpsA => trade ? Stack.Right : Stack.Left,
+            PhysRangedDps => trade ? Stack.Left : Stack.Right,
+            _ => null,
+        };
+    }
+
+    // As the markers show: where the human's seat stands for the Enumerations `marked` brings.
+    public string EnumerationLine(IReadOnlyList<PartyRole> marked)
+    {
+        var line = $"Enumeration on {string.Join(" and ", marked.Select(Name))}: ";
+        if (TrioOf(HumanSeat, marked) is not { } stack) line += "stay out of both";
+        else if (marked.Contains(HumanSeat)) line += $"you are marked: stand on {StacksCentre(stack)}";
+        else line += $"join the {(stack == Stack.Left ? "left" : "right")} stack, on its {SideInTheStack(HumanSeat, stack)} side: {StacksCentre(stack)}";
+        var trade = marked.All(each => each is MeleeDpsA or MeleeDpsB) ? "melee" : marked.All(each => each is PhysRangedDps or CasterDps) ? "ranged" : null;
+        return trade is null ? line : $"{line}. Both are on {trade}: M1 and R1 trade stacks";
+    }
+
+    private static string StacksCentre(Stack stack) => stack == Stack.Left
+        ? "the left stack's centre, about 5 y north-west of the middle, where H1 (on its south-west side) and M1 (on its east side) wait round it"
+        : "the right stack's centre, about 4 y north of waymark 1, where H2 (north-east of it) and R2 (east-south-east of it) wait";
+
+    // An unmarked seat's side of its stack's centre: the healer on its outer side, the flexer, M1 or R1, on its inner
+    // side, and the healer's partner, M2 or R2, beside the healer, which it is only while the flexer is marked.
+    private static string SideInTheStack(PartyRole seat, Stack stack)
+    {
+        var left = stack == Stack.Left;
+        if (seat is RegenHealer or ShieldHealer) return left ? "south-west" : "north-east";
+        return seat is MeleeDpsA or PhysRangedDps ? left ? "east" : "south-west" : left ? "south-east" : "east";
     }
 
     private string SuperJumpsLine()

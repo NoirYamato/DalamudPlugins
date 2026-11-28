@@ -40,6 +40,30 @@ namespace AnoMech.Tests;
 //           54.2 the tornado rises where the water's carrier stood at 53.7; 54.25 the carrier 9 y out at 80.
 //     55.5  the part's timeline ends, with Missile Command not played; the run reports its result a second later.
 //
+//   Missile Command (t = K - 53.5; pinned by default, beside the Chakrams part's pins: the ice on the main tank, the
+//   Enumeration markers on M2 and R2)
+//     0.05  a start here: both bosses where the first water left them for the axis, the tornado on D as one that rose
+//           1.3 s ago, each first-pass copy with 19.7 s left, the second water on its carrier and the lightning on the
+//           main tank with 27.4 s, each Resistance Down with 29.3 s; every seat where the first water left it, its
+//           carrier 9 y from D on 80, the other healer on 0, each ranged in it on 180 or 130, the lightning's damage
+//           dealer at the north wall and the main tank on (0, -15.9). A run from the Chakrams part goes on as it left.
+//     0.6   the off tank and R1 on their baits at the south wall, (-4.5, 16.9) and (3.2, 17.3); H1, M2 and M1 west of the
+//           middle and H2 and R2 north-east of it, by the two stacks' centres, (-3.3, -4.0) and (6.9, -3.8).
+//     2.0   Missile Command (Brute Justice held to 7.1); 2.39 the tornado's first check, then every 0.76 s.
+//     6.16  the two Earth Missiles under the two farthest from Brute Justice, the baiters; 6.25 each 6.5 y north of its
+//           own. 8.08 the markers; 8.17 the two minefields under the baiters again; 8.25 each stack round its marked
+//           player, the off tank 6.5 y west of its mine and an ice tank on its drop, 8.8 y from the tornado, north-north-
+//           east of it for the main tank and south for the off tank. 8.86 the missiles decided, 9.16 they land, 10.06
+//           their sludge; 10.87 the minefields decided, 11.17 they land and leave their mines.
+//     13.2  Enumeration and the Ice Missile; 13.3 the ice tank back, each damage dealer half a yalm from its partner
+//           but M1 beside an iced main tank, at 15.4, and R1, which waits on (11.0, 4.5). 13.6 the off tank on its own
+//           mine, 14.6 on R1's, each going off; 15.6 on (8.0, 11.1); 16.0 R1 half a yalm from it. 14.0 the small ice;
+//           15.5 its gaol on the tornado, which leaves at 16.5.
+//     16.5  every seat but the tanks on its spot for the second water and lightning: the first water's healer 4.3 y
+//           east of the main tank, the second water's carrier on B (12.8, -8.6) with the other healer or R2 on B +
+//           (-2.9, 3.3) and R1 or R2 on B + (1.6, 3.9), M1 on (1.6, -4.6) and M2 on (-2.0, 1.5).
+//     18.0  the ice grows; 20.2 a mine left would go off; 22.9 the part's timeline ends, with Verdict not played.
+//
 //   Super Jump
 //     0.05  both bosses where the Gavel line-up leaves them: Brute Justice on (-5.1, -4.3) turned to the main tank's
 //           spot, Cruise Chaser on (-8.1, -0.4) turned east; every seat on the line-up.
@@ -85,6 +109,80 @@ internal sealed class TeaP2BjccStage
 
     // Seats the stage does not bring to their partner for the pass.
     public IReadOnlyList<PartyRole> NoPassBy { get; init; } = [];
+
+    // Missile Command's pins, and whether the off tank leaves the mines alone.
+    public PartyRole IceOn { get; init; } = MainTank;
+    public (PartyRole First, PartyRole Second) Enumeration { get; init; } = (MeleeDpsB, CasterDps);
+    public bool NoMines { get; init; }
+
+    // -- Missile Command's spots --
+    public static readonly Vector2 OffTanksBait = new(-4.5f, 16.9f);
+    public static readonly Vector2 PhysicalRangedsBait = new(3.2f, 17.3f);
+    public const float StepNorth = 6.5f;
+    public const float OffTanksWaitWestOfItsMine = 6.5f;
+    public static readonly Vector2 LeftCentre = new(-3.3f, -4.0f);
+    public static readonly Vector2 RightCentre = new(6.9f, -3.8f);
+    public const float StackRadius = 3.2f;
+    public static readonly Vector2 LeftHealer = Off(LeftCentre, StackRadius, 218f);
+    public static readonly Vector2 LeftInner = Off(LeftCentre, StackRadius, 86f);
+    public static readonly Vector2 LeftPartner = Off(LeftCentre, StackRadius, 150f);
+    public static readonly Vector2 RightHealer = Off(RightCentre, StackRadius, 42f);
+    public static readonly Vector2 RightInner = Off(RightCentre, StackRadius, 237f);
+    public static readonly Vector2 RightPartner = Off(RightCentre, StackRadius, 110f);
+    public static readonly Vector2 PhysicalRangedsWait = new(11.0f, 4.5f);
+    public static readonly Vector2 OffTanksPassSpot = new(8.0f, 11.1f);
+    public const float IceDropFromTheTornado = 8.8f;
+    public static readonly Vector2 B = new(12.8f, -8.6f);
+    public static readonly Vector2 WestSlot = B + new Vector2(-2.9f, 3.3f);
+    public static readonly Vector2 EastSlot = B + new Vector2(1.6f, 3.9f);
+    public static readonly Vector2 MeleeOnesEnd = new(1.6f, -4.6f);
+    public static readonly Vector2 MeleeTwosEnd = new(-2.0f, 1.5f);
+    public static readonly Vector2 BesideTheMainTank = new(4.3f, -15.9f);
+
+    // By the chakrams' axis, where both bosses rest as the first water goes off, and each melee without the lightning
+    // off Brute Justice's rest.
+    public static readonly IReadOnlyDictionary<TeaP2ChakramAxis, (Vector2 BruteJustice, Vector2 CruiseChaser, Vector2 M1, Vector2 M2)> AtTheFirstWater =
+        new Dictionary<TeaP2ChakramAxis, (Vector2, Vector2, Vector2, Vector2)>
+        {
+            [TeaP2ChakramAxis.NorthSouth] = (new(4.4f, -9.3f), new(-7.3f, 6.9f), new(7.4f, -5.0f), new(10.0f, -9.6f)),
+            [TeaP2ChakramAxis.NortheastSouthwest] = (new(-2.6f, -9.2f), new(0.8f, 10.0f), new(1.2f, -5.4f), new(-6.3f, -5.4f)),
+            [TeaP2ChakramAxis.EastWest] = (new(0f, -9.6f), new(0f, 10.0f), new(3.8f, -5.8f), new(-3.8f, -5.8f)),
+            [TeaP2ChakramAxis.SoutheastNorthwest] = (new(2.6f, -9.2f), new(-2.7f, 9.6f), new(5.3f, -4.7f), new(7.9f, -9.2f)),
+        };
+
+    // Each stack's three for the marked pair, as LPDU's split strat forms them: the marked on its centre, the healer on
+    // its outer side, the flexer (M1 or R1) on its inner side, the healer's partner beside the healer when the flexer is
+    // marked; M1 and R1 trade stacks when both markers fall on one stack's damage dealers.
+    public static IReadOnlyDictionary<PartyRole, Vector2> Stacks((PartyRole First, PartyRole Second) marked)
+    {
+        var pair = new[] { marked.First, marked.Second }.OrderBy(seat => (int)seat).ToArray();
+        var (m1, m2, r1, r2) = (pair[0], pair[1]) switch
+        {
+            (MeleeDpsA, MeleeDpsB) => (RightCentre, LeftCentre, LeftInner, RightPartner),
+            (MeleeDpsA, PhysRangedDps) => (LeftCentre, LeftPartner, RightCentre, RightPartner),
+            (MeleeDpsA, CasterDps) => (LeftCentre, LeftPartner, RightInner, RightCentre),
+            (MeleeDpsB, PhysRangedDps) => (LeftInner, LeftCentre, RightCentre, RightPartner),
+            (MeleeDpsB, CasterDps) => (LeftInner, LeftCentre, RightInner, RightCentre),
+            _ => (RightInner, LeftPartner, LeftCentre, RightCentre),
+        };
+        return new Dictionary<PartyRole, Vector2>
+        {
+            [RegenHealer] = LeftHealer, [ShieldHealer] = RightHealer, [MeleeDpsA] = m1, [MeleeDpsB] = m2, [PhysRangedDps] = r1, [CasterDps] = r2,
+        };
+    }
+
+    // The other healer, and the second water's carrier: the first seat of the order it moves by that the first water hit,
+    // but its own carrier. The first water hit both healers and each ranged without the lightning.
+    public PartyRole OtherHealer => Water == RegenHealer ? ShieldHealer : RegenHealer;
+
+    public PartyRole SecondWater => WaterMovesTo.First(seat => InTheFirstWater.Contains(seat) && seat != Water);
+
+    private IReadOnlyList<PartyRole> InTheFirstWater => new[] { RegenHealer, ShieldHealer, PhysRangedDps, CasterDps }.Where(seat => seat != Lightning).ToList();
+
+    // Where the tornado stands: where a start at Missile Command raises it, or where the Chakrams part's water left it.
+    public static Vector2 Tornado(ScenarioProbe p) => Fight(p).Tornadoes.FirstOrDefault() is { } tornado ? Flat(tornado.Centre) : D;
+
+    public static Vector2 IceDrop(ScenarioProbe p, PartyRole tank) => Off(Tornado(p), IceDropFromTheTornado, tank == MainTank ? 22f : 173f);
 
     public static readonly Vector3 BruteJusticeAtTheLineUp = new(-5.1f, 0f, -4.3f);
     public static readonly Vector3 CruiseChaserAtTheLineUp = new(-8.1f, 0f, -0.4f);
@@ -169,6 +267,8 @@ internal sealed class TeaP2BjccStage
         overrides.FirstWater = Water;
         overrides.FirstLightning = Lightning;
         overrides.FirstWaterMovesTo = WaterMovesTo;
+        overrides.IceTank = IceOn;
+        overrides.EnumerationPair = Enumeration;
     }
 
     // `seat` first, then everyone else in seat order.
@@ -208,6 +308,7 @@ internal sealed class TeaP2BjccStage
     {
         foreach (var (at, spots) in Cues())
             if (p.Crossed(at)) Put(p, at, spots(p));
+        if (First == MissileCommand && p.Crossed(C(MissileCommand, 0.05f))) WhereTheFirstWaterLeftTheFight(p);
         if (p.Crossed(C(SuperJump, 0.05f)) && new TeaP2BjccParts(First, Last).Plays(SuperJump))
         {
             var fight = Fight(p);
@@ -223,6 +324,9 @@ internal sealed class TeaP2BjccStage
         if (parts.Plays(Chakrams))
             foreach (var cue in ChakramsCues())
                 yield return (C(Chakrams, cue.At), cue.Spots);
+        if (parts.Plays(MissileCommand))
+            foreach (var cue in MissileCommandCues())
+                yield return (C(MissileCommand, cue.At), cue.Spots);
         if (parts.Plays(SuperJump))
             foreach (var cue in SuperJumpCues())
                 yield return (C(SuperJump, cue.At), _ => cue.Spots);
@@ -249,6 +353,139 @@ internal sealed class TeaP2BjccStage
         yield return (16.1f, PastTheRay);
         yield return (20.4f, new Dictionary<PartyRole, Vector2> { [PhysRangedDps] = BesideTheLanding });
     }
+
+    private IEnumerable<(float At, Func<ScenarioProbe, IReadOnlyDictionary<PartyRole, Vector2>> Spots)> MissileCommandCues()
+    {
+        if (First == MissileCommand) yield return (0.05f, _ => WhereTheFirstWaterLeftEveryone());
+        yield return (0.6f, _ => TheBaitsAndTheStacks());
+        yield return (6.25f, TheBaitersStepNorthOutOfTheirMissiles);
+        yield return (8.25f, EachStackRoundItsMarkedPlayer);
+        yield return (13.3f, AfterEnumeration);
+        if (!NoMines)
+        {
+            yield return (13.6f, p => TheOffTankOnAMine(p, itsOwn: true));
+            yield return (14.6f, p => TheOffTankOnAMine(p, itsOwn: false));
+        }
+        if (IceOn == MainTank) yield return (15.4f, _ => Beside(MeleeDpsA, NorthWall, MeleeOnesEnd));
+        if (!NoMines)
+        {
+            yield return (15.6f, _ => new Dictionary<PartyRole, Vector2> { [OffTank] = OffTanksPassSpot });
+            yield return (16.0f, _ => Beside(PhysRangedDps, OffTanksPassSpot, PhysicalRangedsWait));
+        }
+        yield return (16.5f, _ => TheSecondWaterAndLightning());
+    }
+
+    private IReadOnlyDictionary<PartyRole, Vector2> WhereTheFirstWaterLeftEveryone()
+    {
+        var at = AtTheFirstWater[Axis];
+        var spots = new Dictionary<PartyRole, Vector2>
+        {
+            [MainTank] = NorthWall, [OffTank] = OffTanksStart(Axis), [Water] = Off(D, 9f, 80f), [OtherHealer] = Off(D, 9f, 0f),
+            [PhysRangedDps] = Off(D, 9f, 180f), [CasterDps] = Off(D, 9f, 130f), [MeleeDpsA] = at.M1, [MeleeDpsB] = at.M2,
+        };
+        var east = Axis is TeaP2ChakramAxis.NortheastSouthwest or TeaP2ChakramAxis.EastWest && Lightning is MeleeDpsA or CasterDps;
+        spots[Lightning] = new Vector2(east ? 4.8f : -4.8f, -17.4f);
+        return spots;
+    }
+
+    // 4 y from Cruise Chaser on his 100, where the first water left the off tank.
+    private static Vector2 OffTanksStart(TeaP2ChakramAxis axis) => Off(AtTheFirstWater[axis].CruiseChaser, 4f, 100f);
+
+    // Both bosses as they rest, turned to their tanks, the tornado on D as one that rose 1.3 s ago, each first-pass copy
+    // with 19.7 s left, the compressed with 27.4 s and the Resistance Downs with 29.3, as a start at Missile Command finds
+    // them.
+    private void WhereTheFirstWaterLeftTheFight(ScenarioProbe p)
+    {
+        var fight = Fight(p);
+        var at = AtTheFirstWater[Axis];
+        fight.Stand(TeaP2Boss.BruteJustice, new Placement(OnTheFloor(at.BruteJustice), 0f).Face(OnTheFloor(NorthWall)));
+        fight.Stand(TeaP2Boss.CruiseChaser, new Placement(OnTheFloor(at.CruiseChaser), 0f).Face(OnTheFloor(OffTanksStart(Axis))));
+        fight.TornadoRises(OnTheFloor(D), roseAt: -1.3f);
+        foreach (var (seat, colour) in Nisi)
+            if (p.Member(TeaP2BjccPlan.PassPartner(seat)) is { } copy) fight.Nisi.Give(copy, colour, 19.7f);
+        fight.Compressed.Land(TeaP2Element.Water, p.Member(SecondWater)!, 27.4f);
+        fight.Compressed.Land(TeaP2Element.Lightning, p.Member(MainTank)!, 27.4f);
+        fight.Compressed.GiveResistanceDown(p.Member(Water)!, TeaP2Element.Water, 29.3f);
+        fight.Compressed.GiveResistanceDown(p.Member(Lightning)!, TeaP2Element.Lightning, 29.3f);
+    }
+
+    // The baiters at the south wall, everyone else by its default stack, neither of a stack's damage dealers marked yet.
+    private static IReadOnlyDictionary<PartyRole, Vector2> TheBaitsAndTheStacks() => new Dictionary<PartyRole, Vector2>
+    {
+        [OffTank] = OffTanksBait, [PhysRangedDps] = PhysicalRangedsBait, [RegenHealer] = LeftHealer, [ShieldHealer] = RightHealer,
+        [MeleeDpsA] = LeftInner, [MeleeDpsB] = LeftPartner, [CasterDps] = RightPartner,
+    };
+
+    // Each baiter on the missile cast under it, 6.5 y north of it.
+    private static IReadOnlyDictionary<PartyRole, Vector2> TheBaitersStepNorthOutOfTheirMissiles(ScenarioProbe p)
+    {
+        var spots = new Dictionary<PartyRole, Vector2>();
+        var missiles = Fight(p).EarthMissileSpots.Select(Flat).ToList();
+        if (missiles.Count == 0) return spots;
+        foreach (var baiter in new[] { OffTank, PhysRangedDps })
+        {
+            var stands = Flat(p.Member(baiter)!.Position);
+            spots[baiter] = missiles.MinBy(spot => Vector2.Distance(spot, stands)) + new Vector2(0f, -StepNorth);
+        }
+        return spots;
+    }
+
+    // Each stack round its marked player, R1 among them; the off tank 6.5 y west of its own mine, or an ice tank on its
+    // drop.
+    private IReadOnlyDictionary<PartyRole, Vector2> EachStackRoundItsMarkedPlayer(ScenarioProbe p)
+    {
+        var spots = Stacks(Enumeration).ToDictionary(pair => pair.Key, pair => pair.Value);
+        spots[OffTank] = IceOn == OffTank ? IceDrop(p, OffTank) : OffTanksMine(p) + new Vector2(-OffTanksWaitWestOfItsMine, 0f);
+        if (IceOn == MainTank) spots[MainTank] = IceDrop(p, MainTank);
+        return spots;
+    }
+
+    // The ice tank back, the main tank home or the off tank 6.5 y west of its mine; each damage dealer half a yalm from
+    // its partner, on its own side, but M1 beside an iced main tank, which waits for it, and R1, which waits clear of the
+    // mines.
+    private IReadOnlyDictionary<PartyRole, Vector2> AfterEnumeration(ScenarioProbe p)
+    {
+        var stacks = Stacks(Enumeration);
+        var spots = new Dictionary<PartyRole, Vector2>
+        {
+            [MainTank] = NorthWall, [OffTank] = OffTanksMine(p) + new Vector2(-OffTanksWaitWestOfItsMine, 0f), [PhysRangedDps] = PhysicalRangedsWait,
+        };
+        foreach (var (dealer, support) in new[] { (MeleeDpsB, RegenHealer), (CasterDps, ShieldHealer) })
+            foreach (var (seat, spot) in Beside(dealer, stacks[support], stacks[dealer])) spots[seat] = spot;
+        if (IceOn != MainTank)
+            foreach (var (seat, spot) in Beside(MeleeDpsA, NorthWall, stacks[MeleeDpsA])) spots[seat] = spot;
+        return spots;
+    }
+
+    // `dealer` half a yalm from `partner`, toward `from`, unless the stage brings it to no partner.
+    private IReadOnlyDictionary<PartyRole, Vector2> Beside(PartyRole dealer, Vector2 partner, Vector2 from)
+        => NoPassBy.Contains(dealer) ? new Dictionary<PartyRole, Vector2>() : new Dictionary<PartyRole, Vector2> { [dealer] = partner + 0.5f * Vector2.Normalize(from - partner) };
+
+    // The off tank's own mine lies where it stood as the minefield was cast, the one nearest it, which the stage keeps it
+    // beside; R1's, or whoever's was cast under the other, is the other one. Before the minefield, where each would lie.
+    public static Vector2 OffTanksMine(ScenarioProbe p)
+        => Fight(p).MinefieldSpots.Count > 0 ? Fight(p).MinefieldSpots.Select(Flat).MinBy(spot => Vector2.Distance(spot, Flat(p.Member(OffTank)!.Position)))
+            : OffTanksBait + new Vector2(0f, -StepNorth);
+
+    public static Vector2 PhysicalRangedsMine(ScenarioProbe p)
+        => Fight(p).MinefieldSpots.Count > 1 ? Fight(p).MinefieldSpots.Select(Flat).MaxBy(spot => Vector2.Distance(spot, OffTanksMine(p)))
+            : PhysicalRangedsBait + new Vector2(0f, -StepNorth);
+
+    private static IReadOnlyDictionary<PartyRole, Vector2> TheOffTankOnAMine(ScenarioProbe p, bool itsOwn)
+        => new Dictionary<PartyRole, Vector2> { [OffTank] = itsOwn ? OffTanksMine(p) : PhysicalRangedsMine(p) };
+
+    // The first water's healer 4.3 y east of the main tank for the lightning, the second water's carrier on B with the
+    // two others of it on its slots by side, the other healer west and R1 east, R2 on whichever its carrier leaves, and
+    // each melee on its end spot.
+    private IReadOnlyDictionary<PartyRole, Vector2> TheSecondWaterAndLightning() => new Dictionary<PartyRole, Vector2>
+    {
+        [Water] = BesideTheMainTank, [MeleeDpsA] = MeleeOnesEnd, [MeleeDpsB] = MeleeTwosEnd,
+        [OtherHealer != SecondWater ? OtherHealer : CasterDps] = WestSlot,
+        [PhysRangedDps != SecondWater ? PhysRangedDps : CasterDps] = EastSlot,
+        [SecondWater] = B,
+    };
+
+    private static Vector3 OnTheFloor(Vector2 spot) => new(spot.X, 0f, spot.Y);
 
     // Each damage dealer half a yalm from its partner's clock spot, toward its own.
     private IReadOnlyDictionary<PartyRole, Vector2> ThePass()

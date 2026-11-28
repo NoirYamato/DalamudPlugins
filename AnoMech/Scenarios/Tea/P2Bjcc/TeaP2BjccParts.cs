@@ -31,6 +31,7 @@ public sealed record TeaP2BjccParts(TeaP2BjccPart First, TeaP2BjccPart Last)
     public static float FightClock(TeaP2BjccPart part) => part switch
     {
         TeaP2BjccPart.Chakrams => P2Duration.ChakramsPartStartsAt,
+        TeaP2BjccPart.MissileCommand => P2Duration.MissileCommandPartStartsAt,
         TeaP2BjccPart.SuperJump => P2Duration.SuperJumpPartStartsAt,
         _ => throw new ArgumentOutOfRangeException(nameof(part), part, "no timeline for this part yet"),
     };
