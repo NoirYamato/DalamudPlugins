@@ -362,22 +362,35 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
 
     public IReadOnlyList<Vector3> MinefieldSpots => minefieldSpots;
 
-    // As they are cast, the two living players farthest from Brute Justice's centre are read, and a helper casts a circle
-    // on the spot each stands on; each leaves a sludge there P2Duration.SludgeAfterItsMissile after it lands (TeaP2Sludge),
-    // on the run's clock.
+    // P2Duration.EarthMissilesAreReadBeforeTheirCast before they are cast, the two living players farthest from Brute
+    // Justice's centre are read, and as they are cast a helper casts a circle on the spot each stood on then; each leaves
+    // a sludge there P2Duration.SludgeAfterItsMissile after it lands (TeaP2Sludge), on the run's clock.
     public void EarthMissiles(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
-        => At(castAt, () =>
-        {
-            if (!Played) return;
-            var spots = TheTwoFarthestFromBruteJustice();
-            earthMissileSpots.Clear();
-            earthMissileSpots.AddRange(spots);
-            foreach (var spot in spots) CastFromHelper(TeaP2Boss.BruteJustice, Actions.EarthMissile, spot, new Placement(spot, 0f));
-            At(castAt + Actions.EarthMissile.ReleasesAfter() + P2Duration.SludgeAfterItsMissile, () =>
+        => CastOnTheTwoFarthest(Actions.EarthMissile, castAt - P2Duration.EarthMissilesAreReadBeforeTheirCast, castAt, earthMissileSpots, file, line,
+            landed: spots => At(castAt + Actions.EarthMissile.ReleasesAfter() + P2Duration.SludgeAfterItsMissile, () =>
             {
                 if (Played) foreach (var spot in spots) Sludge.Lay(spot);
-            }, file, line);
+            }, file, line));
+
+    // The two farthest read at `readAt` into `spots`, and `action` cast from a helper on each at `castAt`; `landed` then
+    // schedules what the circles leave.
+    private void CastOnTheTwoFarthest(EnemyAction action, float readAt, float castAt, List<Vector3> spots, string file, int line, Action<IReadOnlyList<Vector3>> landed)
+    {
+        List<Vector3> read = [];
+        At(readAt, () =>
+        {
+            if (!Played) return;
+            read = TheTwoFarthestFromBruteJustice();
+            spots.Clear();
+            spots.AddRange(read);
         }, file, line);
+        At(castAt, () =>
+        {
+            if (!Played) return;
+            foreach (var spot in read) CastFromHelper(TeaP2Boss.BruteJustice, action, spot, new Placement(spot, 0f));
+            landed(read);
+        }, file, line);
+    }
 
     private List<Vector3> TheTwoFarthestFromBruteJustice()
         => world.Party.Find.FarestN(BruteJustice.Position(), 2).Select(member => new Vector3(member.Position.X, 0f, member.Position.Z)).ToList();
@@ -399,21 +412,14 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
             Enumerations.Mark(enumerationOn);
         }, file, line);
 
-    // The two farthest again, as for the missiles; each circle leaves an unseen mine on its centre as it lands
-    // (TeaP2Mines), on the run's clock.
+    // The two farthest again, read P2Duration.TheMinefieldIsReadBeforeItsCast before the cast, as for the missiles; each
+    // circle leaves an unseen mine on its centre as it lands (TeaP2Mines), on the run's clock.
     public void HiddenMinefield(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
-        => At(castAt, () =>
-        {
-            if (!Played) return;
-            var spots = TheTwoFarthestFromBruteJustice();
-            minefieldSpots.Clear();
-            minefieldSpots.AddRange(spots);
-            foreach (var spot in spots) CastFromHelper(TeaP2Boss.BruteJustice, Actions.HiddenMinefield, spot, new Placement(spot, 0f));
-            At(castAt + Actions.HiddenMinefield.ReleasesAfter(), () =>
+        => CastOnTheTwoFarthest(Actions.HiddenMinefield, castAt - P2Duration.TheMinefieldIsReadBeforeItsCast, castAt, minefieldSpots, file, line,
+            landed: spots => At(castAt + Actions.HiddenMinefield.ReleasesAfter(), () =>
             {
                 if (Played) foreach (var spot in spots) Mines.Lay(spot);
-            }, file, line);
-        }, file, line);
+            }, file, line));
 
     // The Ice Missile lands round the ice tank where it stands, if it lives, and the ice settles there (TeaP2Ice); and the
     // Enumerations resolve round their marked (TeaP2Enumerations).

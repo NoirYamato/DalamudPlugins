@@ -36,11 +36,13 @@ public class TeaP2BjccMissileCommandTests
     {
         var watch = new Scenario.Watch();
         var gone = new List<bool>();
+        bool? gaolTargetable = null;
         var run = TheStage.Run(MainTank, probe: p =>
         {
             watch.See(p);
             foreach (var at in new[] { 16.45f, 16.55f })
                 if (p.Crossed(at)) gone.Add(Stage.Fight(p).Tornadoes[0].Gone);
+            if (p.Crossed(15.6f)) gaolTargetable = Stage.Fight(p).Gaol.Enemy?.Targetable;
         });
 
         Assert.That(run.Passed, run.ToString);
@@ -70,6 +72,8 @@ public class TeaP2BjccMissileCommandTests
             Assert.That(watch.EventObjectsSpawned(P2EObjId.LargeIce).Select(spawned => spawned.At), Is.EqualTo(new[] { 18.0f }).Within(0.05f));
             Assert.That(watch.SpawnedAt(P2BNpcBaseId.GelidGaol).Select(spawned => (spawned.At, spawned.Position)), Is.EqualTo(new[] { (15.5f, Stage.D) })
                 .Using<(float, Vector2)>((a, b) => MathF.Abs(a.Item1 - b.Item1) < 0.05f && Vector2.Distance(a.Item2, b.Item2) < 0.05f), "the gaol on the tornado");
+            Assert.That(gaolTargetable, Is.False, "the gaol untargetable");
+            Assert.That(watch.EnemyListed(watch.Spawned(P2BNpcBaseId.GelidGaol).Single()), Is.NaN, "and never on the enemy list");
             Assert.That(gone, Is.EqualTo(new[] { false, true }), "the tornado leaves at 16.5");
             foreach (var actionId in new[] { P2ActionId.EarthMissile, P2ActionId.HiddenMinefield })
                 TeaP2BjccChakramsScenarioTests.AssertShownUnder(watch, watch.Sent("cast", actionId), P2BNpcNameId.BruteJustice, bruteJustice, 2, $"{actionId}");
@@ -186,6 +190,33 @@ public class TeaP2BjccMissileCommandTests
         Assert.That(spots, Is.EquivalentTo(new[] { Stage.OffTanksBait, aThird }).Using<Vector2>(Near));
     }
 
+    // The off tank, the player, walks 3 y west at 6.14, after the two farthest are read 0.045 s before the missiles' cast and
+    // before the cast: its circle goes where it stood as it was read.
+    [Test]
+    public void TheMissilesTakeTheSpotsTheTwoFarthestStoodOnAsTheyWereRead()
+    {
+        var watch = new Scenario.Watch();
+        var run = TheStage.Run(OffTank, stopAt: 6.5f, takeovers: new Takeover(6.14f, Stage.OffTanksBait + new Vector2(-3f, 0f)), probe: watch.See);
+
+        Assert.That(run.Passed, run.ToString);
+        var bars = watch.Sent("cast", P2ActionId.EarthMissile).Select(bar => bar.Position).ToList();
+        Assert.That(bars, Has.One.Matches<Vector2>(at => Vector2.Distance(at, Stage.OffTanksBait) < 0.05f), string.Join(", ", bars));
+    }
+
+    // The off tank, the player, walks 3 y west at 8.12, after the two farthest are read with the markers at 8.08 and before
+    // Hidden Minefield's cast at 8.17: its circle goes where it stood as it was read.
+    [Test]
+    public void TheMinefieldTakesTheSpotsTheTwoFarthestStoodOnAsTheMarkersShowed()
+    {
+        var watch = new Scenario.Watch();
+        var stepped = Stage.OffTanksBait + new Vector2(0f, -Stage.StepNorth);
+        var run = TheStage.Run(OffTank, stopAt: 8.5f, takeovers: new Takeover(8.12f, stepped + new Vector2(-3f, 0f)), probe: watch.See);
+
+        Assert.That(run.Passed, run.ToString);
+        var bars = watch.Sent("cast", P2ActionId.HiddenMinefield).Select(bar => bar.Position).ToList();
+        Assert.That(bars, Has.One.Matches<Vector2>(at => Vector2.Distance(at, stepped) < 0.05f), string.Join(", ", bars));
+    }
+
     // The off tank, the player, walks 3 y east at 6.5, inside the bar: the circle stays where it was cast.
     [Test]
     public void AMissileStaysOnTheSpotItWasCastAt()
@@ -288,6 +319,41 @@ public class TeaP2BjccMissileCommandTests
 
         if (diesAt is { } dies) TeaP1LimitCutScenarioTests.AssertFirstDeath(run, OffTank, P2ActionId.EarthMissile, dies, TeaP2Sludge.StoodInSludge);
         else Assert.That(run.Passed, run.ToString);
+    }
+
+    // The off tank, the player, stands the given distance from its sludge's centre, on its 300, from 11.0 to 13.1: within
+    // the sludge's 5 y it carries both statuses and dies at 13.0; past it, neither.
+    [TestCase(4.9f, true)]
+    [TestCase(5.1f, false)]
+    public void TheSludgeHoldsWhoeverStandsWithinFiveYalmsOfItsCentre(float fromIt, bool holds)
+    {
+        (bool Sludge, int? Heavy) carries = default;
+        var run = TheStage.Run(OffTank, stopAt: 13.5f,
+            takeovers: [new Takeover(11f, Stage.Off(Stage.OffTanksBait, fromIt, 300f)), new Takeover(13.1f, Stage.OffTanksBait + new Vector2(-6.5f, -6.5f))], probe: p =>
+            {
+                if (p.Crossed(11.05f)) carries = Carries(p.Member(OffTank)!);
+            });
+
+        if (holds) TeaP1LimitCutScenarioTests.AssertFirstDeath(run, OffTank, P2ActionId.EarthMissile, 13.0f, TeaP2Sludge.StoodInSludge);
+        else Assert.That(run.Passed, run.ToString);
+        Assert.That(carries, Is.EqualTo(holds ? (true, (int?)P2Rules.SludgeSlowsBy) : (false, (int?)null)));
+    }
+
+    // The off tank, the player, stands on its sludge's centre under Holmgang from 11.0 to 13.1: it carries both statuses
+    // and lives.
+    [Test]
+    public void TheSludgeSparesATankUnderItsInvulnerability()
+    {
+        (bool Sludge, int? Heavy) carries = default;
+        var run = TheStage.Run(OffTank, stopAt: 13.5f,
+            takeovers: [new Takeover(11f, Stage.OffTanksBait), new Takeover(13.1f, Stage.OffTanksBait + new Vector2(-6.5f, -6.5f))], probe: p =>
+            {
+                if (p.Crossed(10.9f)) p.Member(OffTank)!.AddStatus(TeaP1Constants.P1StatusId.Holmgang, 10f);
+                if (p.Crossed(13.05f)) carries = Carries(p.Member(OffTank)!);
+            });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(carries, Is.EqualTo((true, (int?)P2Rules.SludgeSlowsBy)));
     }
 
     // The off tank, the player, steps onto its sludge at 21.8, just after it faded at 21.76.
