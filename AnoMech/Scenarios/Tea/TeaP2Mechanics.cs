@@ -62,6 +62,8 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
     private readonly List<TeaP2ChakramLane> chakramLanes = [];
     private readonly List<Vector3> hawkBlasterSpots = [];
     private readonly List<TeaP2Tornado> tornadoes = [];
+    private readonly List<Vector3> earthMissileSpots = [];
+    private readonly List<Vector3> minefieldSpots = [];
 
     public TeaP2BruteJusticeAndCruiseChaser(SimWorld world, TeaPresses presses)
     {
@@ -73,6 +75,12 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
         presses.Provoked += Hear;
         Nisi = new TeaP2Nisi(world);
         Compressed = new TeaP2Compressed(world, () => Played, (action, at) => CastFromHelper(TeaP2Boss.BruteJustice, action, at: at));
+        HelperCast bruteJustices = (action, target, at, animationVariation) => CastFromHelper(TeaP2Boss.BruteJustice, action, target, at, animationVariation);
+        Sludge = new TeaP2Sludge(world);
+        Mines = new TeaP2Mines(world, presses, bruteJustices);
+        Ice = new TeaP2Ice(world);
+        Gaol = new TeaP2GelidGaol(world);
+        Enumerations = new TeaP2Enumerations(world, bruteJustices);
         eyeOfTheChakram = Actions.EyeOfTheChakram(presses);
         spinCrusher = Actions.SpinCrusher(presses);
     }
@@ -85,6 +93,17 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
     public TeaP2Nisi Nisi { get; }
 
     public TeaP2Compressed Compressed { get; }
+
+    // Missile Command's ground: the sludge, the mines, the ice and the Gelid Gaol; and its Enumerations.
+    public TeaP2Sludge Sludge { get; }
+
+    public TeaP2Mines Mines { get; }
+
+    public TeaP2Ice Ice { get; }
+
+    public TeaP2GelidGaol Gaol { get; }
+
+    public TeaP2Enumerations Enumerations { get; }
 
     // Every tornado this run has raised, in order, standing or gone.
     public IReadOnlyList<TeaP2Tornado> Tornadoes => tornadoes;
@@ -327,6 +346,140 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
         return tornado;
     }
 
+    // -- Missile Command --
+    internal const string TheTornadoWasNotFrozen =
+        "The ice did not freeze the tornado: a Liquid Rage the ice does not reach as it lands or as it grows is left standing, and floods the arena";
+
+    // Brute Justice's bar, cast at nobody. What follows it is the fight's own timer: each attack at its own time.
+    public void MissileCommand(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(castAt, () =>
+        {
+            if (BruteJustice.Enemy is { } bruteJustice && bruteJustice.IsAlive()) bruteJustice.Cast(Actions.MissileCommand);
+        }, file, line);
+
+    // The spots the two Earth Missiles and the two minefield circles were cast at.
+    public IReadOnlyList<Vector3> EarthMissileSpots => earthMissileSpots;
+
+    public IReadOnlyList<Vector3> MinefieldSpots => minefieldSpots;
+
+    // As they are cast, the two living players farthest from Brute Justice's centre are read, and a helper casts a circle
+    // on the spot each stands on; each leaves a sludge there P2Duration.SludgeAfterItsMissile after it lands (TeaP2Sludge),
+    // on the run's clock.
+    public void EarthMissiles(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(castAt, () =>
+        {
+            if (!Played) return;
+            var spots = TheTwoFarthestFromBruteJustice();
+            earthMissileSpots.Clear();
+            earthMissileSpots.AddRange(spots);
+            foreach (var spot in spots) CastFromHelper(TeaP2Boss.BruteJustice, Actions.EarthMissile, spot, new Placement(spot, 0f));
+            At(castAt + Actions.EarthMissile.ReleasesAfter() + P2Duration.SludgeAfterItsMissile, () =>
+            {
+                if (Played) foreach (var spot in spots) Sludge.Lay(spot);
+            }, file, line);
+        }, file, line);
+
+    private List<Vector3> TheTwoFarthestFromBruteJustice()
+        => world.Party.Find.FarestN(BruteJustice.Position(), 2).Select(member => new Vector3(member.Position.X, 0f, member.Position.Z)).ToList();
+
+    // The tank the ice marker went on.
+    public SimCharacter? IceTank { get; private set; }
+
+    // The ice marker on the seat of `iceOn` and an Enumeration marker on each seat of `enumerationOn`, those alive.
+    public void TheMarkers(float at, PartyRole iceOn, IReadOnlyList<PartyRole> enumerationOn,
+        [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (!Played) return;
+            if (world.Party.Get(iceOn) is { } tank && tank.IsAlive())
+            {
+                tank.AttachLockonVfx(P2LockonId.IceMissile);
+                IceTank = tank;
+            }
+            Enumerations.Mark(enumerationOn);
+        }, file, line);
+
+    // The two farthest again, as for the missiles; each circle leaves an unseen mine on its centre as it lands
+    // (TeaP2Mines), on the run's clock.
+    public void HiddenMinefield(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(castAt, () =>
+        {
+            if (!Played) return;
+            var spots = TheTwoFarthestFromBruteJustice();
+            minefieldSpots.Clear();
+            minefieldSpots.AddRange(spots);
+            foreach (var spot in spots) CastFromHelper(TeaP2Boss.BruteJustice, Actions.HiddenMinefield, spot, new Placement(spot, 0f));
+            At(castAt + Actions.HiddenMinefield.ReleasesAfter(), () =>
+            {
+                if (Played) foreach (var spot in spots) Mines.Lay(spot);
+            }, file, line);
+        }, file, line);
+
+    // The Ice Missile lands round the ice tank where it stands, if it lives, and the ice settles there (TeaP2Ice); and the
+    // Enumerations resolve round their marked (TeaP2Enumerations).
+    public void EnumerationsAndTheIceMissile(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (!Played) return;
+            if (IceTank is { } tank && tank.IsAlive())
+            {
+                CastFromHelper(TeaP2Boss.BruteJustice, Actions.IceMissile, tank, tank.Placement());
+                Ice.Lands(tank.Position);
+            }
+            Enumerations.Resolve();
+        }, file, line);
+
+    // The ice freezes the tornado standing if it reaches it: the small puddle once it has settled, within
+    // P2Geometry.SmallIceFreezesWithin of its centre, and the grown one once it has grown, within
+    // P2Geometry.GrownIceFreezesWithin. The Gelid Gaol stands on the tornado's centre, the tornado checks no more and
+    // leaves P2Duration.FrozenTornadoLeavesAfter later. One still unfrozen after the grown puddle's check floods the arena
+    // P2Duration.UnfrozenTornadoFloodsAfter after a frozen one would have left, and everyone dies.
+    public void TheSmallIceFreezes(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (Played && Ice.SmallStands) FreezeIfTheIceReaches(P2Geometry.SmallIceFreezesWithin, at, file, line);
+        }, file, line);
+
+    // The grown puddle on the small one's centre; it leaves on its own only with `leavesInThisRun`.
+    public void TheIceGrows(float at, bool leavesInThisRun, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (Played) Ice.Grows(leavesInThisRun);
+        }, file, line);
+
+    public void TheGrownIceFreezes(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (!Played) return;
+            if (Ice.GrownStands) FreezeIfTheIceReaches(P2Geometry.GrownIceFreezesWithin, at, file, line);
+            if (TheTornadoStanding is not { Frozen: false } unfrozen) return;
+            At(at + P2Duration.FrozenTornadoLeavesAfter + P2Duration.UnfrozenTornadoFloodsAfter, () => TheTornadoFloods(unfrozen), file, line);
+        }, file, line);
+
+    private TeaP2Tornado? TheTornadoStanding => tornadoes.FirstOrDefault(tornado => !tornado.Gone);
+
+    private void FreezeIfTheIceReaches(float within, float at, string file, int line)
+    {
+        if (TheTornadoStanding is not { Frozen: false } tornado || !Ice.Reaches(tornado.Centre, within)) return;
+        Gaol.Stand(tornado.Centre);
+        tornado.Freeze();
+        At(at + P2Duration.FrozenTornadoLeavesAfter, tornado.Leave, file, line);
+    }
+
+    private void TheTornadoFloods(TeaP2Tornado tornado)
+    {
+        if (!Played || tornado.Frozen || tornado.Gone) return;
+        tornado.Rage.Enemy?.Cast(Actions.SevereContamination);
+        world.Party.WipeAllPlayers(P2ActionId.SevereContamination, TheTornadoWasNotFrozen);
+    }
+
+    // Whatever mine is still live goes off as Shrapnel, and everyone dies (TeaP2Mines).
+    public void TheMinesThatAreLeftGoOff(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (Played) Mines.SetOffWhatIsLeft();
+        }, file, line);
+
     // -- Photon --
     // Cruise Chaser's bar, then a hit from a helper on each living seat of `seats`, P2Duration.PhotonHitsAfterItsBar
     // after it goes out; he holds still for P2Duration.CruiseChaserHolds after it. It hurts nobody. UNVERIFIED: that
@@ -497,6 +650,9 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
         BruteJustice.Tick();
         CruiseChaser.Tick();
         foreach (var tornado in tornadoes) tornado.Tick();
+        Sludge.Tick();
+        Ice.Tick();
+        Mines.Tick();
         Nisi.Tick();
         Compressed.Tick();
     }
