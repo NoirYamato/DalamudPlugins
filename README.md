@@ -99,8 +99,9 @@ All using default NA pf strats unless noted otherwise:
 - The Unending Coil of Bahamut (Ultimate) _by [RoarkGit](https://github.com/RoarkGit)_
     - Exaflares
 - The Epic of Alexander (Ultimate)
-    - P1 Living Liquid _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=898892004518371&preview=1), from the pull to the kill; start from any part
+    - P1 Living Liquid _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=898892004518371&preview=1), from the pull to the kill
     - P1 Limit Cut _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=729899133478371&preview=1)
+    - P2 BJCC _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=329896150768371&preview=1), the split strat, from J Kick to both bosses' fall
     - P3 Wormhole
       - EU (default)
         - [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=829897075478371&preview=1): NAUR's moves, with LPDU's priority for the Enumerations
