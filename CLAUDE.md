@@ -275,7 +275,7 @@ so also build and test a trial merge in a throwaway detached worktree.
     Upstream's ignored `LinkInterruptionTests` (Merging) have no bucket: they fall to the rest, skipped.
   - `-Preset full` (the default) runs everything at the run settings' seeds: about 37 minutes with `-Shards 2` (the
     buckets give each shard about 35), the tests' own times summing to about 72, and the PC's CPU load staying under a
-    quarter. `-Preset quick` drops the `*HumanTests` suites and runs 4 sunny-day seeds and 1 pause seed, about 6 minutes
+    quarter. `-Preset quick` drops the `*HumanTests` suites and runs 4 sunny-day seeds and 1 pause seed, about 7 minutes
     with `-Shards 2`; `-Phase P3` runs one TOP phase's `TopP3*` classes and the catalog-wide tests' cases for its
     scenarios, with `-Preset quick` too if wanted; `-SunnySeeds 2000` makes any of them a soak.
 - A green full run of a clean tree writes `green <HEAD> full` to `TestResults\green-stamp.txt` (gitignored), which
