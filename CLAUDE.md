@@ -83,7 +83,8 @@ change:
 - the bots' contact planner (below, in TEA P2), `Core/Game/Ai/ContactTraffic.cs` with `.Human.cs` and `.Path.cs`: it
   walks the bots between their spots so that no two that a touch would hand something on between come near each other,
   beside a human it guesses. It is in Core because more than one scenario needs one, and is written generic: its user
-  hands it the rule of who must not meet whom, the clearances, the hazards and each order's lane. TEA P2's strat is its
+  hands it the rule of who must not meet whom, the clearances, the hazards (each with the seats it spares) and each
+  order's lane. TEA P2's strat is its
   first user; TOP P3 Hello World's own planner, of the same shape, is to move onto it in a job of its own;
 - TEA P3 Wormhole (below): the EU `[LPDU] Light PF` strat (`TeaP3WormholeLpduAi`), listed first in upstream's
   `AiStrats` so EU and it are the default pick; upstream's NAUR strat is index 1 and gains `Group => "NA"`, and
@@ -1784,15 +1785,16 @@ party-only, no solo or multiplayer.
   element's carrier, whose own Punishing kills everyone (UNVERIFIED for a party at full health, which one Punishing
   alone would leave standing).
 - `TeaP2Tornado`: a `TeaLiquidRage` on no water, the bots walking round 7.8 y of it, which kills nobody who enters it.
-  From its wave + 4.69 (3.69 s after its rise; `TornadoRises`' `stoodFor` puts one in place as it stood earlier), every
-  0.76 s while it stands unfrozen, it tethers the nearest living player within 7.6 y (UNVERIFIED: between 7.35 and
-  7.8), and 0.3 s later (UNVERIFIED) its Drainage kills that player and everyone within 6.5 y of it, short of a tank's
-  invulnerability (UNVERIFIED: everyone it was seen to hit died); one that died first takes nobody. Whom it spares it
-  throws 10 y straight away from the tornado at 20 y/s, the Knockback sheet's row its hit names (66), a human short of
-  its own anti-knockback and no bot (`TeaParty.Thrown`), so a spared human tank leaves its reach. It schedules nothing,
-  so its checks keep no run going. `Freeze` stops its checks and leaves it standing (UNVERIFIED: that a Drainage already
-  tethered is stopped too), `Leave` takes it away; either drops a tether already out. The Chakrams part's tornado
-  checks first 2.39 s after the part's end.
+  From its wave + 4.69 (3.69 s after its rise, `FirstChecksAt` on the run's clock; `TornadoRises` takes the time it rose
+  on the run's clock, before the run's start for one a later start puts in place, so the frame it rises in moves none of
+  its checks), every 0.76 s while it stands unfrozen, it tethers the nearest living player within 7.6 y (UNVERIFIED:
+  between 7.35 and 7.8), and 0.3 s later (UNVERIFIED) its Drainage kills that player and everyone within 6.5 y of it,
+  short of a tank's invulnerability (UNVERIFIED: everyone it was seen to hit died); one that died first takes nobody.
+  Whom it spares it throws 10 y straight away from the tornado at 20 y/s, the Knockback sheet's row its hit names
+  (66), a human short of its own anti-knockback and no bot (`TeaParty.Thrown`), so a spared human tank leaves its
+  reach. It schedules nothing, so its checks keep no run going. `Freeze` stops its checks and leaves it standing
+  (UNVERIFIED: that a Drainage already tethered is stopped too), `Leave` takes it away; either drops a tether already
+  out. The Chakrams part's tornado checks first 2.39 s after the part's end.
 - Each death's reason states its rule: `TeaP2Actions.CaughtInAChakramsLane`, `CaughtInAHawkBlaster` and
   `CaughtInSpinCrusher`; `TeaP2Nisi.TookASecondNisi`; `TeaP2Compressed`'s `WaterSharedByTooFew`, `SecondCrashingWave`,
   `NobodyToTakeTheWater`, `ThunderCaughtTooMany`, `SecondCrashingThunder`, `NobodyToTakeTheLightning`,
@@ -1835,17 +1837,28 @@ party-only, no solo or multiplayer.
     the clock, 3.9 y out (MT 0, M1 45, H2 90, R2 135, OT 180, R1 225, H1 270, M2 315; `TeaP2BjccPlan.ClockBearing`):
     plain AiManager moves, before the Nisi land, jitter 0.15.
   - From the Nisi's landing every move goes through the planner (below), a single seat's too, and the watch looks at the
-    human every 0.1 s from 18.0. 26.2, as the chakrams' bars show: each seat to the edge, 17.5 y out on its bearing for
-    the axis (`TeaP2BjccPlan.WallBearing`: 50 degrees or more off the axis and 12 or more from its neighbours in clock
-    order, the melee either side of the main tank; north and south: MT 50, M1 62, M2 74, H2 90, R2 130, OT 230, R1 243,
-    H1 270), jitter 0.3, the north-south M2 by way of (1, 1), never cutting it. A bot's spot within 4.5 y of a lane's
-    centre line moves round the wall 12 degrees at a time, pushing on with it every bot within 12 degrees ahead, until
-    every bot's spot is clear, so that no spot passes another; the human's spot, posted to it as the chakrams appear,
-    never moves, and a push that would reach it turns the move the other way: only a player far off its clock spot as
-    the chakrams spawn lays a lane there.
+    human every 0.1 s from 18.0. From then the human's seat is expected on its clock spot, passing with its partner
+    (`PassesWith`, which its orders carry until the pass), so that its partner's bot never steps aside from it, nor makes
+    way for a pass it makes early; and next at its spot at the edge for the rolled axis, so that one leaving the clock
+    before the bars is guessed heading there. 26.2, as the chakrams' bars show: each seat to the edge, 17.5 y out on its
+    bearing for the axis (`TeaP2BjccPlan.WallBearing`: 50 degrees or more off the axis and 12 or more from its neighbours
+    in clock order, the melee either side of the main tank; north and south: MT 50, M1 62, M2 74, H2 90, R2 130, OT 230,
+    R1 243, H1 270), jitter 0.3, the north-south M2 by way of (1, 1), never cutting it, with bots alone or beside a human
+    main tank, M1 or M2, whose clock spots M2's straight line passes 0.85 and 0.58 y from; beside a human in any other
+    seat it goes straight, the main tank's and M1's bots leaving with it, since (1, 1)'s last leg runs over H2's clock
+    spot and within 2.3 and 2.8 y of R2's and H1's, and the straight line keeps 3.4 y and more off each. A bot's spot
+    within 4.5 y of a lane's centre line moves round the wall 12 degrees at a time, pushing on with it every bot
+    within 12 degrees ahead, until every bot's spot is clear, so that no spot passes another; the human's spot, posted
+    to it as the chakrams appear, never moves, and a push that would reach it turns the move the other way: only a
+    player far off its clock spot as the chakrams spawn lays a lane there.
   - 31.6, once Optical Sight has read the blasters' spots: back to the clock, jitter 0.15, but the north-south M2, which
     waits at the edge until the main tank and M1 stand within a yalm of their clock spots, at the latest 34.4, and then
-    sprints round the north by way of (-3.5, -7.5).
+    sprints round the north by way of (-3.5, -7.5). Beside a human main tank or M1 still more than 9 y from its clock
+    spot at 34.4 (one that left the edge 1.2 or 1.4 s or more after the chakrams' hit), whose walk in would cross that way
+    within about half a second of M2, as both must leave the edge then for their blasts, M2 sprints instead to (7, 1),
+    east of the clock and south of their walks, and once the two are back (at the latest 38.9) sprints round the north by
+    way of (6.5, -4.5), (2.5, -7.5), (-3.5, -7.5) and (-5.6, -4.6), the last coming at its clock spot from beyond the
+    main tank's.
   - From 39.0, every 0.25 s to 48.0: each bot damage dealer walks onto the support counter-clockwise of it (M1 the main
     tank, M2 H1, R1 the off tank, R2 H2; `TeaP2BjccPlan.PassPartner`), the planner's follow order, until a support
     carries its colour; one whose partner can't give or take a colour goes, of the supports no other bot goes to, to the
@@ -1856,16 +1869,17 @@ party-only, no solo or multiplayer.
     without carrying one colour, one of the two still holding it, may still meet (`PassesWith`): the main tank to
     (0, -15.9), jitter 0.15; the off tank 5.5 y due south of Cruise Chaser, 0.15; the water's healer on D (-13.8, 0),
     the other healer 4.3 y north of it, R1 4.3 y south and R2 4.3 y south-east of it, those not carrying the lightning,
-    0.3; each melee 5.3 y from where Brute
-    Justice will rest once the main tank stands at the north wall (where he stands if within his set-off of it, else his
-    stop short of it), at his 135 and 225, or at his 150 and 90 where M2's spot would lie within 3.5 y of the main tank's
-    walk north, 0.3; the lightning's carrier on the 18 y circle 5 y from the main tank's spot (a human main tank's: where
-    it stands), on the side whose nearest other seat is farther, within a yalm its own start's side (east for M1 and
-    R2), 0.15, a ranged one by way of Brute Justice's rest + (9, 3.7) on that side, or (-9, 3.7). From 42.0 to 53.0, every
-    0.25 s, a bot carrier moves when the main tank stands a yalm from where its spot was taken or the side has changed,
-    the side kept within a yalm of a tie, and kept whatever the room from 49.2, when a walk round the main tank to the
-    other side would no longer end before the stacks' hold. Its spot is remembered as the look that sends it gives it,
-    and only then.
+    0.3; each melee 5.3 y from where Brute Justice will rest once the main tank stands at the north wall (where he
+    stands if within his set-off of it, else his stop short of it), at his 135 and 225, or at his 150 and 90 where
+    M2's spot would lie within 3.5 y of the main tank's walk north, 0.3; the lightning's carrier on the 18 y circle
+    5 y from the main tank's spot (a human main tank's: where it stands once 13 y or more from the centre, before that
+    the north wall's), on the side whose nearest other seat is farther, within a yalm its own start's side (clockwise
+    of the main tank, east at the north wall, for M1 and R2), 0.15, a ranged one by way of Brute Justice's rest +
+    (9, 3.7) on the clockwise side, or (-9, 3.7) on the other. From 42.0 to 53.0, every 0.25 s, a bot carrier moves when
+    the main tank stands a yalm from where its spot was taken or the side has changed, the side kept within a yalm of
+    a tie, and from 49.2, when a walk round the main tank to the other side would no longer end before the stacks'
+    hold, the one nearer its spot whatever the room; a ranged one still south of its side's lane point keeps the lane.
+    Its spot and side are remembered as the look that sends it gives them, and only then.
   - 45.7, as Spin Crusher's bar shows: the off tank to 4 y from Cruise Chaser, 80 degrees counter-clockwise of his
     facing (his east side, the bar's cone pointing south).
   - 53.3: the water's members but its carrier 9 y from where it went off, each along its stack spot's bearing from D (the
@@ -1877,7 +1891,8 @@ party-only, no solo or multiplayer.
   between (two of different Nisi colours, and everyone from the exits at 53.3), the clearances, 2 y between bots and 3 y
   from a guess of the human, the touch, 1 y, the arena, and the hazards, read as each walk is planned (each lane 3.5 y
   either side of its centre line and each blast 10.5 y round, from 0.5 s before it is decided until then, Spin Crusher's
-  cone likewise, and each tornado from its rise at the bots' 7.8 y and 0.35 more, as the navigator steers). A look's
+  cone likewise, and each tornado from its rise at the bots' 7.8 y and 0.35 more, as the navigator steers; a hazard spares
+  the seats it names, `Spares`, a set). A look's
   orders go as one batch, planned farthest first, each against the routes planned before it and the human's likely
   walks, sampled every 0.05 s to the last arrival among them: the straight walk when it keeps the clearance from
   everyone it must not meet and stays out of every live hazard, else the earliest clear wait (up to 4 s), lane or corner
@@ -1887,17 +1902,21 @@ party-only, no solo or multiplayer.
   one, and is planned once more itself (their walks were planned before its spot was known). Two spots closer
   than the clearance owe each other only their gap (a human's spot is where any of its guesses ends: where it is sent,
   or where it stands if it stays), a pair already closer only not closing in, and a seat in a live hazard only going no
-  deeper; a human is owed at least the touch and half a yalm whatever the gap, so no route ends in its touch. A
+  deeper; a human is owed at least the touch and half a yalm whatever the gap, so no route ends in its touch, and its
+  stay is owed apart from its walks, so that where no route clears the stay, one clear of the walks counts for less. A
   deferred departure carries its seat's order version, so a newer order cancels it. A pass's two (`Follows`,
   `PassesWith`) may meet, the follower re-aimed every frame half the touch short of its partner and held while its next
   step would bring it within the clearance of a seat it must not meet, and each keeps clear of whoever the other must
   not meet. The human is guessed, never ordered: walking straight to the strat's next spot for it
-  from now to a second late, or sprinting, keeping its heading a while once off its guess, and once it has stood a second
+  from now to a second late, or sprinting, keeping its heading a while once off its guess (and one walking before the
+  strat has given it any spot keeps its heading a while, and may stop anywhere along it), and once it has stood a second
   staying where it stands too, a guess of its own rather than a point anywhere along its way, owed the touch and a
   yalm then; one that leaves a spot it reached heads for the next the strat expects of
   it (`ExpectTheHumanToVisit`, to which a later part's strat adds its own first spots, `ThenExpectTheHumanToVisit`, for a
   human that sets off before that part begins). A bot whose route comes within 2 y of a guess goes round or steps aside,
-  2.6 y and more from it, and back once it can (one the planner has not sent anywhere yet back to the spot it stood on,
+  2.6 y and more from it, owing the human on its way there only the touch and half a yalm (the touch and a yalm once it
+  has stood a second) and kept out of only the hazards live before the human has passed, and back once it can (one the
+  planner has not sent anywhere yet back to the spot it stood on,
   an order due there at once), or, finding no clear way back, anyway, early enough to sprint the rest of
   its way before a decision that holds it, and short of the human standing on its spot by the touch and a yalm; with no
   decision ahead to hold it, it stops trying once its order is overdue (past its due time and the 1.5 s a route may
@@ -1978,7 +1997,9 @@ party-only, no solo or multiplayer.
     human's own among them; a human main tank 5 y east along the north wall or on A has the lightning's bot beside it,
     9 y from every third seat, and one that steps 3 y along the wall toward the lightning's side at 50.0 has the bot
     keep its side, past 49.2; with a support's bot dead before the pass, its damage dealer keeps its colour and no bot
-    takes another pair's partner.
+    takes another pair's partner; and with the Nisi on the supports and M1's and the off tank's bots dead before the
+    pass, R1, its partner gone, takes the colour of the main tank, whose own damage dealer is gone too, and the two other
+    pairs their own.
   - The margin suite plays every roll with the player's seat by turns, driven as a bot, against floors from the spots
     with every bot anywhere in its jitter and each boss anywhere its tank's jitter rests it, less a frame's walk
     (`MarginSeeds` asks for more runs): two who must not meet 1.5 y apart (the touch and half a yalm, below the
@@ -2006,7 +2027,11 @@ party-only, no solo or multiplayer.
     one whose walk passes where a human stops short of its spot, taking it as its own; a bot sent beside the spot a
     still human is sent to, owing it only the two spots' gap, the human staying a point and not its whole way there; a
     bot the human met before its first order stepping back onto the spot it stood on; a seat a hazard spares walking
-    through it; and a strip's and a cone's depth at their edges.
+    through it, and two seats one hazard spares, beside a third that goes round; a strip's and a cone's depth at their
+    edges; a human that leaves its last spot guessed heading for the one given after it, so that a bot sent across its
+    way waits or goes round, keeping the 3 y owed it (with nothing given after it, the bot sets off straight into it);
+    where no route clears a still human's stay, the one clear of its walks taken; and a human walking before it has been
+    sent anywhere, guessed keeping its heading, the bot standing in its way stepping aside, and back once it has passed.
   - `TeaP2BjccChakramsLpduHumanTests` seats a human from the part's start on the scripted human the Super Jump suite
     plays (below), which sees what a player sees: J Kick, its boss on the centre, the chakrams appearing with the
     debuffs as its spot at the edge is posted, their bars, Optical Sight's bar, their hit, Photon's hits, the colours
@@ -2033,21 +2058,27 @@ party-only, no solo or multiplayer.
     begins, or standing 2 y in from its clock spot; a tank staying beside its boss at the start, who then stays off the
     centre; a main tank 3 y either way along the north wall or on A; an off tank stepping out 1.5 s late, never (thrown
     3.5 y, or held by its Arm's Length), to his west side off north-south, or on another job; a melee standing where its
-    line names its spot, by compass point at the edge of his target circle; and the planner's watch: the north-south M2
-    straight through the main tank's and M1's clock spots out or back, a ranged lightning carrier straight to the main
-    tank, a water member leaving toward the middle, or for 1.5 y short of the other healer's exit, the water's carrier
-    leaving D as it goes off (the water's bots 8.4 y or more from the tornado at the part's end, through a long frame
-    over the go-off too, the tornado rising on the run's clock), and M1 due east of
-    Brute Justice after north-south or south-east / north-west chakrams, beside M2's spot (M2's bot keeps clear of it,
-    and goes back for the stacks only as near as a human standing there is owed). A mistake whose cost the fight plays
+    line names its spot, by compass point at the edge of his target circle; the first water on each healer and the first
+    lightning on each damage dealer, on every axis, at either pace, on its spots or a yalm off, 0 or 0.5 s late; a human
+    main tank beside a ranged lightning carrier's bot, which goes up its own side by its lane point, never the other's;
+    and the planner's watch: the north-south M2 straight through the main tank's and M1's clock spots out or back, or out
+    as the chakrams appear, before any order (their bots step aside); H2 leaving for the edge 1 or 1.5 s after the bars
+    on north-south chakrams (M2's bot goes straight, 2 y and more from it); the main tank or M1 coming back 2 or 2.2 s
+    after the chakrams' hit (M2's bot waits on (7, 1), 2 y and more from it); a damage dealer walking onto its partner as
+    Photon's bar ends on screen or as its hits land (the partner's bot holds its spot); a ranged lightning carrier
+    straight to the main tank, a water member leaving toward the middle, or for 1.5 y short of the other healer's
+    exit, the water's carrier leaving D as it goes off (the water's bots 8.4 y or more from the tornado at the part's
+    end, through a long frame over the go-off too, the tornado rising on the run's clock), and M1 due east of Brute
+    Justice after north-south or south-east / north-west chakrams, beside M2's spot (M2's bot keeps clear of it, and
+    goes back for the stacks only as near as a human standing there is owed). A mistake whose cost the fight plays
     later costs nobody in the part, and nothing is said of it in chat from the mistake to the part's end, each its own
-    test reading what it left: a damage dealer that never passes (its pair's colour held by its first holder alone, and
-    by nobody from 54.0), passes onto the wrong support with the Nisi on the supports (R1 onto H1, the water's carrier,
-    from its spot in the water: the off tank's colour held by nobody from 54.0) or passes early on the clock (its copy
-    about 3 s from running out at the end); R1 that takes the lightning 10 y from the main tank (alone in it, it takes it
-    back, with its Resistance Down); R1 staying on its stack spot (the tornado checks only in the next part). Each loss
-    is its own test and says who dies of what; a touch a case needs is scripted for when every bot holds its spot for
-    the stacks (a walk that reaches it from 51.4), so that no step aside can spare it:
+    test reading what it left: a damage dealer that never passes (its pair's colour held by its first holder alone,
+    and by nobody from 54.0), passes onto the wrong support with the Nisi on the supports (R1 onto H1, the water's
+    carrier, from its spot in the water: the off tank's colour held by nobody from 54.0) or passes early on the clock
+    (its copy about 3 s from running out at the end); R1 that takes the lightning 10 y from the main tank (alone in
+    it, it takes it back, with its Resistance Down); R1 staying on its stack spot (the tornado checks only in the next
+    part). Each loss is its own test and says who dies of what; a touch a case needs is scripted for when every bot
+    holds its spot for the stacks (a walk that reaches it from 51.4), so that no step aside can spare it:
     - M2 never passing onto H1, with the Nisi on the damage dealers, and walking onto the main tank, which carries M1's
       colour: the two, of a second colour, as they touch;
     - the main tank walking into M2 after its pass, with the Nisi on the supports: the two, of a second colour;
@@ -2112,19 +2143,22 @@ party-only, no solo or multiplayer.
       the first hit, unless it steps aside as R1 would.
 - Change a rule, a roll or a press only with the strat-free tests green: `TeaP2BjccScenarioTests` (each rule, one
   mistake at a time, on `TeaP2BjccStage`, which puts every seat where the fight asks and whose header has the
-  timeline), `TeaP2BjccTankTests` (each boss's walk and hold, a Provoke, and a human tank's cooldowns and
+  timeline), `TeaP2BjccTankTests` (each boss's walk and hold, a Provoke on either, and a human tank's cooldowns and
   invulnerability under the punch, the landing and the ray, and Spin Crusher), `TeaP2ActionsTests` (each attack
-  alone), `TeaP2BjccStateTests` (the parts, Start from, the Chakrams part's rolls and settings, and the State drawing
-  nothing from the run's stream), `TeaP2BjccPlanTests`, `TeaP2BjccSecondRunTests` and `TeaP2BjccHelperBudgetTests`;
-  for the Chakrams part also `TeaP2BjccChakramsScenarioTests` (its arrival, casts, holds and end),
-  `TeaP2BjccNisiTests`, `TeaP2BjccChakramTests` (the lanes and the blasters, through a long frame over Optical Sight's
-  cast too), `TeaP2BjccCompressedTests` and `TeaP2BjccTornadoTests`, the pieces' rules played on the piece alone where
-  the part reaches no further. A change to a shared piece also needs `TeaPressesTests`, `TeaBossTests`,
-  `TeaLiquidRageTests`, `TeaPartyTests` and P1's (above).
+  alone, the blasters sparing a tank under its invulnerability too), `TeaP2BjccStateTests` (the parts, Start from, the
+  Chakrams part's rolls and settings, and the State drawing nothing from the run's stream), `TeaP2BjccPlanTests`,
+  `TeaP2BjccSecondRunTests` and `TeaP2BjccHelperBudgetTests`; for the Chakrams part also
+  `TeaP2BjccChakramsScenarioTests` (its arrival, casts, holds and end, and each part's lines as it begins),
+  `TeaP2BjccNisiTests` (a colour taken again in the tick its own runs out among them), `TeaP2BjccChakramTests` (the
+  lanes and the blasters, through a long frame over Optical Sight's cast too), `TeaP2BjccCompressedTests` (with neither
+  healer alive no water and no tornado, the lightning sparing a tank under its invulnerability, each element's Resistance
+  Down death under its own name) and `TeaP2BjccTornadoTests` (its checks timed from its wave through a long frame over its
+  rise), the pieces' rules played on the piece alone where the part reaches no further. A change to a shared piece
+  also needs `TeaPressesTests`, `TeaBossTests`, `TeaLiquidRageTests`, `TeaPartyTests` and P1's (above).
 - The gate's buckets are `tea-p2-jump-human` and `tea-p2-chakrams-human` (the two human suites) and `tea-p2-bjcc`
-  (every other `TeaP2` class); the
-  shared pieces' tests and `ContactTrafficTests` run in `rest`. The soak filter, which plays the Chakrams part, is
-  `FullyQualifiedName~ScenarioCatalogTests&Name~Alexander&Name~Brute&Name~Justice`; no `-Phase` for TEA.
+  (every other `TeaP2` class); the shared pieces' tests and `ContactTrafficTests` run in `rest`. The soak filter,
+  which plays the Chakrams part, is `FullyQualifiedName~ScenarioCatalogTests&Name~Alexander&Name~Brute&Name~Justice`;
+  no `-Phase` for TEA.
 - In-game checks still owed, in this order: the arena (the zone's arena slots and objects, which every TEA run sets at
   its start, and slot 7 as J Kick leaves it, which a start at Super Jump sets over them), BGM 723 and where in it a
   start at Super Jump begins; both bosses drawn on the line-up with their layout ids, named, targetable, on the enemy
