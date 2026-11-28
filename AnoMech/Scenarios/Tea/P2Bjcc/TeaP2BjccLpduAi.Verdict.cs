@@ -45,6 +45,7 @@ public partial class TeaP2BjccLpduAi
     private const float TheOffTankLastLooksForCruiseChaserAtRestAt = 6f;
     private const float CruiseChaserIsTurnedBy = 8.4f;
     private const float TheSecondStacksBreakUpAt = 4.6f;
+    private const float TheFinalJudgmentsAreKnownAt = 7.25f;
     private const float TheMeleeAreBesideBruteJusticeBy = 8f;
     private const float TheHealersAreOnTheLineBy = 8f;
     private const float TheRangedAreOnTheirWaitsBy = 9f;
@@ -66,6 +67,7 @@ public partial class TeaP2BjccLpduAi
     private const float AThirdPassIsDueAfter = 2.5f;
     private const float AThirdStackSpotIsDueAfter = 10f;
     private const float EveryoneLeftTakesItsThirdStackAt = 26.1f;
+    private const float ALateThirdPassIsLastLookedForAt = 29.6f;
     private const float TheLineUpBeginsAt = 34.35f;
     private const float TheThirdWatersCarrierLeavesAt = 35.3f;
     private const float TheLineUpIsReachedBy = 38.4f;
@@ -120,6 +122,7 @@ public partial class TeaP2BjccLpduAi
     private static readonly float[] TheParkRunsByBearings = [215f, 235f, 255f, 275f];
     private static readonly Vector2 TheOffTanksPark = new(-17.19f, -6.91f);
     private const float AJoinComesInFromOffTheLineBy = 2.5f;
+    private const float ACarriersLaneRunsOffTheLineBy = 4f;
     private const float APartnerFromTheWaterWaitsNorthOfItsPlaceBy = 7.5f;
     private const float TheWatersPartnersLeaveItWithin = 9.5f;
     private const float ABotCarrierStandsOnItsPlaceWithin = 0.6f;
@@ -156,6 +159,8 @@ public partial class TeaP2BjccLpduAi
     private Vector2? theMainTanksSpotBesideItsPlace;
     private bool theMainTankHasSteppedOntoItsPlace;
     private bool theMeleeHaveTradedSpots;
+    private PartyRole? theHumansThirdPassWasSentWith;
+    private PartyRole? theHumansThirdPassPartner;
 
     private void ForgetTheVerdictPart()
     {
@@ -173,6 +178,8 @@ public partial class TeaP2BjccLpduAi
         sentToJoinTheirCarrier.Clear();
         theOffTanksPartnerWaitsOnItsPlace = null;
         theMainTanksSpotBesideItsPlace = null;
+        theHumansThirdPassWasSentWith = null;
+        theHumansThirdPassPartner = null;
     }
 
     private void StartWhereTheMissilesLeftEveryone()
@@ -242,7 +249,7 @@ public partial class TeaP2BjccLpduAi
     {
         verdictStart = start;
         var rules = new ContactRules("P2 Verdict", NoTwoWhoseTouchWouldHandOnANisiTooSoonMeet, BotsKeepFromEachOther, BotsKeepFromTheHuman,
-            P2Geometry.NisiContact, TeaConstants.Geometry.ArenaRadius, WhereNobodyMayStandInTheVerdict);
+            P2Geometry.NisiContact, TeaConstants.Geometry.ArenaRadius, WhereNobodyMayStandInTheVerdict) { KeepsApartOnceApart = true };
         if (traffic is { } earlier) world.Events.Add(start, () => earlier.GoesOnUnder(rules));
         else traffic = new ContactTraffic(world, rules);
         var planner = traffic;
@@ -266,6 +273,7 @@ public partial class TeaP2BjccLpduAi
             at => world.Events.Add(at, TheOffTankTurnsCruiseChaserToTheMiddleOnceHeHasComeToRest));
         world.Events.Add(start + TheSecondStacksBreakUpAt, TheMeleeGoBesideBruteJustice);
         world.Events.Add(start + TheSecondStacksBreakUpAt, TheSecondStacksBreakUp);
+        world.Events.Add(start + TheFinalJudgmentsAreKnownAt, TheHumansThirdPassPartnerIsKnown);
         world.Events.Add(start + TheSecondWatersCarrierLeavesAt, TheSecondWatersCarrierLeavesOnceTheTornadoHasRisen);
         world.Events.Add(start + TheMainTankDragsOrBaitsAt, TheMainTankDragsOrBaitsOnceTheTornadoHasRisen);
         EveryLook(VerdictLooksEvery, start + TheMainTankFirstLooksForBruteJusticeAtRestAt, start + TheMainTankLastLooksForBruteJusticeAtRestAt,
@@ -282,6 +290,12 @@ public partial class TeaP2BjccLpduAi
             EachPairThatSharesItsJudgmentsColourSplitsToItsThirdStack();
         }));
         world.Events.Add(start + EveryoneLeftTakesItsThirdStackAt, EveryoneLeftTakesItsThirdStack);
+        EveryLook(VerdictLooksEvery, start + EveryoneLeftTakesItsThirdStackAt + VerdictLooksEvery, start + ALateThirdPassIsLastLookedForAt, at => world.Events.Add(at, () =>
+        {
+            EachDamageDealerTakesItsJudgmentInTheLine();
+            EachPairThatSharesItsJudgmentsColourSplitsToItsThirdStack();
+            EveryoneLeftTakesItsThirdStack();
+        }));
         world.Events.Add(start + TheLineUpBeginsAt, TheCarriersLineUpByColourAndTheMainTankBringsBruteJusticeBesideIt);
         world.Events.Add(start + TheLineUpBeginsAt, TheOffTankParksCruiseChaserBehindTheGaol);
         world.Events.Add(start + TheThirdWatersCarrierLeavesAt, TheThirdWatersCarrierLeavesOnceTheTornadoHasRisen);
@@ -400,7 +414,7 @@ public partial class TeaP2BjccLpduAi
         {
             if (!world.Party.Get(seat).IsAlive()) continue;
             if (IsABot(seat)) sentBesideBruteJustice.Add(seat);
-            orders[seat] = new Order(spot, BaitJitter);
+            orders[seat] = new Order(spot, BaitJitter, PassesWith: IsABot(seat) ? null : theHumansThirdPassPartner);
         }
         if (orders.Count > 0) traffic!.Send(orders, deadline);
     }
@@ -463,7 +477,7 @@ public partial class TeaP2BjccLpduAi
             planner.Send(new Dictionary<PartyRole, Order> { [carrier] = walkOn }, deadline);
             return;
         }
-        var exit = centre + Vector2.Normalize(spot - centre) * outOfIt;
+        var exit = TheExitClearOfWhomItMustNotMeet(member, centre, outOfIt, spot);
         planner.Send(new Dictionary<PartyRole, Order> { [carrier] = new(exit, 0f, Sprint: true) }, deadline);
         var leftAt = world.Events.Elapsed;
         EveryLook(VerdictLooksEvery, leftAt + VerdictLooksEvery, leftAt + ACarrierIsOutOfItsTornadoWithin, at => world.Events.Add(at - world.Events.Elapsed, () =>
@@ -474,6 +488,24 @@ public partial class TeaP2BjccLpduAi
             planner.Send(new Dictionary<PartyRole, Order> { [carrier] = walkOn }, MathF.Max(deadline, world.Events.Elapsed + VerdictLooksEvery));
         }));
     }
+
+    private static readonly float[] AnExitTurnsBy = [15f, -15f, 30f, -30f, 45f, -45f, 60f, -60f];
+
+    private Vector2 TheExitClearOfWhomItMustNotMeet(SimCharacter carrier, Vector2 centre, float outOfIt, Vector2 spot)
+    {
+        var straight = centre + Vector2.Normalize(spot - centre) * outOfIt;
+        if (!SomeoneItMustNotMeetStandsBeside(carrier, straight)) return straight;
+        foreach (var turn in AnExitTurnsBy)
+        {
+            var exit = Off(centre, outOfIt, BearingFrom(centre, spot) + turn);
+            if (!SomeoneItMustNotMeetStandsBeside(carrier, exit)) return exit;
+        }
+        return straight;
+    }
+
+    private bool SomeoneItMustNotMeetStandsBeside(SimCharacter carrier, Vector2 spot)
+        => world.Party.ActiveMembers().Any(other => !ReferenceEquals(other, carrier) && NoTwoWhoseTouchWouldHandOnANisiTooSoonMeet(carrier, other)
+                                                    && Vector2.Distance(Flat(other.Position), spot) < BotsKeepFromEachOther);
 
     private Vector2? TheSecondTornado() => fight.Tornadoes.LastOrDefault(tornado => !tornado.Gone) is { } risen ? Flat(risen.Centre) : null;
 
@@ -662,10 +694,28 @@ public partial class TeaP2BjccLpduAi
     {
         var human = world.Party.PlayerRole;
         if (IsABot(human) || orders.ContainsKey(human) || !world.Party.Get(human).IsAlive() || sentToTheirThirdStacks.Contains(human)) return;
-        if (TeaP2BjccPlan.ThirdPassPartner(human, state.Verdict, HoldsNow) is not { } partner) return;
+        if (TeaP2BjccPlan.ThirdPassPartner(human, state.Verdict, HoldsNow) is not { } partner || partner == theHumansThirdPassWasSentWith) return;
         if (TeaP2BjccPlan.DamageDealers.Contains(human) ? TheSupportItSharesItsJudgmentsColourWith(human) is not null : TheSupportsJudgmentIsShared(human)) return;
-        var goesTo = TeaP2BjccPlan.DamageDealers.Contains(human) ? Flat(world.Party.Get(partner)!.Position) : Flat(world.Party.Get(human)!.Position);
-        orders[human] = new Order(goesTo, 0f, PassesWith: partner);
+        theHumansThirdPassWasSentWith = partner;
+        if (TeaP2BjccPlan.DamageDealers.Contains(human))
+        {
+            var supportStands = Flat(world.Party.Get(partner)!.Position);
+            var lanePoint = supportStands + new Vector2((human is MeleeDpsA or MeleeDpsB ? -1f : 1f) * APassComesInFromOffItsSupportBy, 0f);
+            ExpectTheHumanAt(lanePoint, supportStands);
+            orders[human] = new Order(lanePoint, 0f, PassesWith: partner);
+            return;
+        }
+        orders[human] = new Order(Flat(world.Party.Get(human)!.Position), 0f, PassesWith: partner);
+        if (TheThirdStacksSpots().TryGetValue(human, out var itsThirdStack)) traffic!.ThenExpectTheHumanToVisit([itsThirdStack]);
+    }
+
+    private void TheHumansThirdPassPartnerIsKnown()
+    {
+        var human = world.Party.PlayerRole;
+        if (IsABot(human) || !world.Party.Get(human).IsAlive()) return;
+        if (TeaP2BjccPlan.ThirdPassPartner(human, state.Verdict, HoldsNow) is not { } partner) return;
+        theHumansThirdPassPartner = partner;
+        traffic!.TheHumanPassesWith(partner);
     }
 
     private bool TheSupportsJudgmentIsShared(PartyRole support)
@@ -679,7 +729,21 @@ public partial class TeaP2BjccLpduAi
         SendToTheirThirdStacks(going);
     }
 
-    private void EveryoneLeftTakesItsThirdStack() => SendToTheirThirdStacks(PerRole.All);
+    private void EveryoneLeftTakesItsThirdStack() => SendToTheirThirdStacks(PerRole.All.Where(seat => !ItsThirdPassIsStillToCome(seat)));
+
+    private bool ItsThirdPassIsStillToCome(PartyRole seat)
+    {
+        foreach (var damageDealer in TeaP2BjccPlan.DamageDealers)
+        {
+            var support = IsABot(damageDealer)
+                ? eachDamageDealerWasSentForItsJudgment.TryGetValue(damageDealer, out var sent) ? sent.Support : (PartyRole?)null
+                : theHumansThirdPassWasSentWith;
+            if (support is not { } with || seat != damageDealer && seat != with) continue;
+            if (!world.Party.Get(damageDealer).IsAlive() || !world.Party.Get(with).IsAlive() || TheSupportItSharesItsJudgmentsColourWith(damageDealer) is not null) continue;
+            if (TeaP2BjccPlan.ThirdPassPartner(damageDealer, state.Verdict, HoldsNow) == with) return true;
+        }
+        return false;
+    }
 
     private void SendToTheirThirdStacks(IEnumerable<PartyRole> seats)
     {
@@ -692,7 +756,7 @@ public partial class TeaP2BjccLpduAi
             orders[seat] = new Order(spot, seat is OffTank || seat == TheThirdStacks().Lightning ? BaitJitter : WallJitter);
         }
         if (orders.Count == 0) return;
-        if (orders.ContainsKey(world.Party.PlayerRole)) ExpectTheHumanAt(orders[world.Party.PlayerRole].Destination, TheHumansSpotAsTheLineUpBegins());
+        if (orders.ContainsKey(world.Party.PlayerRole)) ExpectTheHumanAt([orders[world.Party.PlayerRole].Destination, .. TheHumansWayToTheLineUp(orders[world.Party.PlayerRole].Destination)]);
         traffic!.Send(orders, deadline: world.Events.Elapsed + AThirdStackSpotIsDueAfter);
     }
 
@@ -743,13 +807,20 @@ public partial class TeaP2BjccLpduAi
     private bool InTheThirdWater(PartyRole seat)
         => world.Party.Get(seat) is { } member && Vector2.Distance(Flat(member.Position), B) < TheWatersPartnersLeaveItWithin;
 
-    private Vector2 TheHumansSpotAsTheLineUpBegins()
+    private Vector2[] TheHumansWayToTheLineUp(Vector2 from)
     {
         var human = world.Party.PlayerRole;
         var role = TheLineUpRole(human);
-        if (human == MainTank) return ThePlaceOf(MainTank) + TheMainTankWaitsBesideItsPlaceBy;
-        if (human == OffTank) return TheOffTanksPark;
-        return role.JoinsCarrier is null ? ThePlaceOf(human) : ThePlaceOf(human) - new Vector2(0f, APartnerFromTheWaterWaitsNorthOfItsPlaceBy);
+        var place = ThePlaceOf(human);
+        if (human == MainTank) return [place + TheMainTankWaitsBesideItsPlaceBy];
+        if (human == OffTank) return [TheOffTanksPark];
+        if (role.JoinsCarrier is not null)
+        {
+            var side = role.FromTheNorth ? -1f : 1f;
+            Vector2[] join = [place + new Vector2(0f, side * AJoinComesInFromOffTheLineBy), place + new Vector2(0f, side * P2Geometry.NisiContact / 2f)];
+            return Vector2.Distance(from, B) < TheWatersPartnersLeaveItWithin ? [place - new Vector2(0f, APartnerFromTheWaterWaitsNorthOfItsPlaceBy), .. join] : join;
+        }
+        return [place + new Vector2(0f, from.Y < 0f ? -ACarriersLaneRunsOffTheLineBy : ACarriersLaneRunsOffTheLineBy), place];
     }
 
     private void TheCarriersLineUpByColourAndTheMainTankBringsBruteJusticeBesideIt()
@@ -772,7 +843,7 @@ public partial class TeaP2BjccLpduAi
             sentToTheLineUp.Add(seat);
         }
         var human = world.Party.PlayerRole;
-        if (!IsABot(human) && world.Party.Get(human).IsAlive()) ExpectTheHumanAt(TheHumansSpotAsTheLineUpBegins());
+        if (!IsABot(human) && world.Party.Get(human).IsAlive()) ExpectTheHumanAt(TheHumansWayToTheLineUp(Flat(world.Party.Get(human)!.Position)));
         if (orders.Count > 0) traffic!.Send(orders, deadline: Verdicts(TheLineUpIsReachedBy));
     }
 
@@ -820,25 +891,40 @@ public partial class TeaP2BjccLpduAi
     private void EachPartnerJoinsItsCarrierFromTheNorthOrSouth()
     {
         var now = world.Events.Elapsed;
+        TheHumanMayMeetItsCarrierOnceThatStandsOnItsPlace();
         var orders = new Dictionary<PartyRole, Order>();
         foreach (var seat in PerRole.All)
         {
-            if (!IsABot(seat) || sentToJoinTheirCarrier.Contains(seat) || !world.Party.Get(seat).IsAlive()) continue;
+            var meetsTheHumanOffTankWhereItStands = seat == theOffTanksPartnerWaitsOnItsPlace && TheHumanOffTankStandsStillOffItsPlaceWithoutItsColour();
+            if (!IsABot(seat) || sentToJoinTheirCarrier.Contains(seat) && !meetsTheHumanOffTankWhereItStands || !world.Party.Get(seat).IsAlive()) continue;
             if (TheLineUpRole(seat) is not { JoinsCarrier: { } carrier } role) continue;
             if (seat == OffTank && now < Verdicts(TheOffTankLeavesCruiseChaserAt) - 0.001f) continue;
-            if (seat == theOffTanksPartnerWaitsOnItsPlace && !TheHumanOffTankStandsStillOffItsPlaceWithoutItsColour()) continue;
+            if (seat == theOffTanksPartnerWaitsOnItsPlace && !meetsTheHumanOffTankWhereItStands) continue;
             if (traffic!.IsOnItsWay(seat) || !WaitsBesideItsPlaceForItsJoin(seat) || WhereItsCarrierStandsStillOnItsPlace(carrier) is not { } stands) continue;
             if (TheyCarryOneColour(seat, carrier)) continue;
-            sentToJoinTheirCarrier.Add(seat);
             var side = role.FromTheNorth ? -1f : 1f;
-            orders[seat] = new Order(stands + new Vector2(0f, side * P2Geometry.NisiContact / 2f), 0f,
-                Lane: [stands + new Vector2(0f, side * AJoinComesInFromOffTheLineBy)], KeepsToItsLane: true, PassesWith: carrier);
+            var lanePoint = stands + new Vector2(0f, side * AJoinComesInFromOffTheLineBy);
+            var spot = stands + new Vector2(0f, side * P2Geometry.NisiContact / 2f);
+            if (ItsOwnColourOutlastsItsWalk(seat, carrier, Vector2.Distance(Flat(world.Party.Get(seat)!.Position), lanePoint) + Vector2.Distance(lanePoint, spot))) continue;
+            if (meetsTheHumanOffTankWhereItStands) theOffTanksPartnerWaitsOnItsPlace = null;
+            sentToJoinTheirCarrier.Add(seat);
+            orders[seat] = new Order(spot, 0f, Lane: [lanePoint], KeepsToItsLane: true, PassesWith: carrier);
         }
         if (orders.Count == 0) return;
         WithTheHumansJoinStillToCome(orders);
         var dueAfter = now >= Verdicts(AJoinGoesAtOnceFrom) - 0.001f ? TheWalkTheyTake(orders) : AJoinIsDueAfter;
         traffic!.Send(orders, deadline: now + dueAfter);
     }
+
+    private void TheHumanMayMeetItsCarrierOnceThatStandsOnItsPlace()
+    {
+        var human = world.Party.PlayerRole;
+        if (IsABot(human) || !world.Party.Get(human).IsAlive() || TheLineUpRole(human) is not { JoinsCarrier: { } carrier }) return;
+        if (!TheyCarryOneColour(human, carrier) && WhereItsCarrierStandsStillOnItsPlace(carrier) is not null) traffic!.TheHumanPassesWith(carrier);
+    }
+
+    private bool ItsOwnColourOutlastsItsWalk(PartyRole seat, PartyRole carrier, float walk)
+        => HoldsNow(seat) is { } own && own != HoldsNow(carrier) && fight.Nisi.SecondsLeft(world.Party.Get(seat)!) > walk / ABotWalksAt;
 
     private float TheWalkTheyTake(Dictionary<PartyRole, Order> orders)
         => orders.Where(pair => IsABot(pair.Key)).Select(pair => (world.Party.Get(pair.Key) is { } member ? Vector2.Distance(Flat(member.Position), pair.Value.Destination) : 0f)
