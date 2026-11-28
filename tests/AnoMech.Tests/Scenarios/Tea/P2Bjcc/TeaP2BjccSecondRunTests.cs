@@ -68,6 +68,47 @@ public class TeaP2BjccSecondRunTests
         });
     }
 
+    // The Missile Command part played twice, the first run left at 14.3: the off tank's mine gone off and R1's still live,
+    // the Ice Missile landed and its puddle settled, both sludges up, and M2, put in R1's sludge at 13.7, carrying its
+    // statuses. Each run's start is read at 0.55, its tornado's first check from its piece.
+    [Test]
+    public void ASecondRunOfMissileCommandStartsWithNothingOfTheFirstLeft()
+    {
+        using var stay = new Stay(new Stage { First = TeaP2BjccPart.MissileCommand, Last = TeaP2BjccPart.MissileCommand, HumanUntil = 60f }, MainTank);
+
+        var first = stay.Play(until: 14.3f, Ground, p =>
+        {
+            if (p.Crossed(13.7f)) TeaP2BjccScenarioTests.Put(p, MeleeDpsB, Stage.PhysicalRangedsBait.X, Stage.PhysicalRangedsBait.Y);
+        });
+        var (firstRunsPresses, firstRunsFight) = (stay.Scenario.Presses!, stay.Scenario.Fight!);
+        var second = stay.Play(until: 1f, Ground);
+        firstRunsPresses.CatchUp();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.AtTheEnd, Is.EqualTo(new GroundSeen(Mines: 2, MinesLive: 1, Sludge: 2, IceLanded: true, SmallIce: true, Gaol: false, Tornadoes: 1,
+                SludgeStatuses: 1, Obstacles: 4)), "the first run at 14.3");
+            Assert.That(second.AtTheStart, Is.EqualTo(new GroundSeen(Mines: 0, MinesLive: 0, Sludge: 0, IceLanded: false, SmallIce: false, Gaol: false, Tornadoes: 1,
+                SludgeStatuses: 0, Obstacles: 1)), "the second run's start: its own tornado, round which alone the bots walk");
+            Assert.That(stay.Scenario.Fight!.Tornadoes[0].FirstChecksAt, Is.EqualTo(2.39f).Within(0.001f), "its own checks, timed from its own wave");
+            Assert.That(firstRunsPresses.Provokes, Has.Count.EqualTo(1), "the first run's listener heard nothing of the second");
+            Assert.That(stay.Scenario.Fight, Is.Not.SameAs(firstRunsFight));
+            Assert.That(stay.Scenario.Fight!.Enumerations, Is.Not.SameAs(firstRunsFight.Enumerations), "new stacks");
+        });
+    }
+
+    // How many mines were laid and how many are live, how much sludge and ice stands, whether the gaol does, how many
+    // tornadoes the piece raised, how many members carry the sludge's statuses and how many obstacles stand.
+    private sealed record GroundSeen(int Mines, int MinesLive, int Sludge, bool IceLanded, bool SmallIce, bool Gaol, int Tornadoes, int SludgeStatuses, int Obstacles);
+
+    private static GroundSeen Ground(TeaP2BjccScenario scenario, Game game)
+    {
+        var fight = scenario.Fight!;
+        return new GroundSeen(fight.Mines.Laid.Count, fight.Mines.Laid.Count(mine => mine.WentOffAt is null), fight.Sludge.Standing.Count, fight.Ice.LandedOn is not null,
+            fight.Ice.SmallStands, fight.Gaol.Enemy is { IsActive: true }, fight.Tornadoes.Count,
+            game.World.Party.ActiveMembers().Count(member => member.HasStatus(P2StatusId.Sludge) || member.HasStatus(P2StatusId.Heavy)), game.World.Obstacles.All.Count);
+    }
+
     // The scenario keeps one strat instance too, which has to forget a run's part as the next run starts. Here the LPDU
     // strat plays the Chakrams part twice in one stay, the player's seat driven as a bot as in the sunny day, on one seed.
     // The first run is left at 55.0: the pairs gone to their split spots, the stacks gone off, the tornado and its obstacle
@@ -284,8 +325,8 @@ public class TeaP2BjccSecondRunTests
             return (atTheStart, bruteJustice ?? Vector2.Zero, atTheEnd);
         }
 
-        // The same, read by `read` at the start and at `until`; `see` is called every frame after the stage.
-        public (T AtTheStart, T AtTheEnd) Play<T>(float until, Func<TeaP2BjccScenario, Game, T> read, Action<ScenarioProbe>? see = null)
+        // The same, read by `read` at the start and at `until`, `everyFrame` called after the stage has moved its seats.
+        public (T AtTheStart, T AtTheEnd) Play<T>(float until, Func<TeaP2BjccScenario, Game, T> read, Action<ScenarioProbe>? everyFrame = null)
         {
             game.StartScenario(new RunScenarioParams(Scenario, new LocalPartyProvider { RoleOverride = seat }, Stage.NoStrat, 0, ++runs));
             fake.Frame(ScenarioRun.FrameSeconds, game.Tick);
@@ -299,7 +340,7 @@ public class TeaP2BjccSecondRunTests
                     $"run {runs} at {probe.Time:F2}: {string.Join("; ", log.Warnings)}");
                 fake.Frame(ScenarioRun.FrameSeconds, game.Tick);
                 stage.Follow(probe);
-                see?.Invoke(probe);
+                everyFrame?.Invoke(probe);
                 if (probe.Crossed(ProvokeAt))
                     fake.UserActions.Act(new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, TeaP1Constants.P1PlayerActionId.Provoke,
                         (ulong)Scenario.Fight!.BruteJustice.Enemy!.GameObjectId));

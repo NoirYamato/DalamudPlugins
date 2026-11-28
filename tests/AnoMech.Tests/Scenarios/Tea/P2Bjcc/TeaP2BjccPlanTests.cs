@@ -198,13 +198,141 @@ public class TeaP2BjccPlanTests
     }
 
     [Test]
-    public void ARunOfBothPartsGivesEachPartsLinesInTheFightsOrder([Values] PartyRole seat)
+    public void ARunOfEveryPartGivesEachPartsLinesInTheFightsOrder([Values] PartyRole seat)
     {
-        var lines = Plan(seat, JobId.Warrior).ChatLines(part => part is TeaP2BjccPart.Chakrams or TeaP2BjccPart.SuperJump);
+        var plan = Plan(seat, JobId.Warrior);
+        var lines = plan.ChatLines(_ => true);
 
-        Assert.That(lines, Has.Count.EqualTo(3));
+        Assert.That(lines, Has.Count.EqualTo(8));
         Assert.That(lines[0], Does.StartWith("Your clock spot"));
-        Assert.That(lines[2], Is.EqualTo(Plan(seat, JobId.Warrior).ChatLines(SuperJumpOnly).Single()));
+        Assert.That(lines.Skip(2).Take(2), Is.EqualTo(plan.PartsLines(TeaP2BjccPart.MissileCommand, _ => true)));
+        Assert.That(lines.Skip(4).Take(3), Is.EqualTo(plan.PartsLines(TeaP2BjccPart.Verdict, _ => true)));
+        Assert.That(lines[7], Is.EqualTo(plan.ChatLines(SuperJumpOnly).Single()));
+    }
+
+    // -- The Missile Command part --
+
+    private static readonly Func<TeaP2BjccPart, bool> MissileCommandOnly = part => part == TeaP2BjccPart.MissileCommand;
+
+    [Test]
+    public void EverySeatIsToldItsMissileCommandDutiesAndToKeepOutOfTheGround([Values] PartyRole seat)
+    {
+        var lines = Plan(seat, JobId.WhiteMage).ChatLines(MissileCommandOnly);
+
+        Assert.That(lines, Has.Count.EqualTo(2));
+        Assert.That(lines[0], Does.StartWith("Missile Command: "));
+        Assert.That(lines[1], Is.EqualTo("Keep out of the sludge (it slows you) and the ice, and away from where the second circles stood until the off tank has set both mines "
+                                         + "off; keep 2 y from everyone but your partner, as in the first pass"));
+    }
+
+    [Test]
+    public void TheMainTankIsToldWhereToTakeTheIceAndThatM1AndTheLightningsHealerComeToItAfter()
+    {
+        var line = Plan(MainTank, JobId.Warrior).ChatLines(MissileCommandOnly)[0];
+
+        Assert.That(line, Does.StartWith("Missile Command: hold Brute Justice at the north wall. If the ice marker comes on you, take it to the tornado on D"));
+        Assert.That(line, Does.Contain("8 to 10 y from its centre").And.Contain("As the ice lands, walk straight back to the north wall"));
+        Assert.That(line, Does.EndWith("(east of you; west if you stand more than 2 y east of A)"));
+    }
+
+    // A tank's job has a tank's cooldowns, which each mine asks for; another job's has none, and is asked for none.
+    [TestCase(JobId.Gunbreaker, true)]
+    [TestCase(JobId.Scholar, false)]
+    public void TheOffTankIsToldToSetOffBothMinesAndOnATanksJobWithACooldown(JobId job, bool asksForACooldown)
+    {
+        var line = Plan(OffTank, job).ChatLines(MissileCommandOnly)[0];
+
+        Assert.That(line, Does.StartWith("Missile Command: as its bar shows, take Cruise Chaser to the south wall, west of C: you and R1 must be the two farthest from Brute Justice"));
+        Assert.That(line, Does.Contain("each goes off, showing its blast, as you walk onto where its circle was"));
+        Assert.That(line.Contains("each needs a cooldown up, and an invulnerability does not take you through it"), Is.EqualTo(asksForACooldown));
+        Assert.That(line, Does.EndWith("A mine nobody has set off about 7 s after the ice wipes the party"));
+    }
+
+    // In a start here R1 is told it starts on its way from the north wall if it had the lightning; in a run from the
+    // Chakrams part, whose line told it to leave as its lightning went off, it is not.
+    [TestCase(true)]
+    [TestCase(false)]
+    public void ThePhysicalRangedIsToldToBaitAtTheSouthWallAndToWaitForBothMines(bool startsHere)
+    {
+        var line = Plan(PhysRangedDps, JobId.Bard).PartsLines(TeaP2BjccPart.MissileCommand, part => part == TeaP2BjccPart.MissileCommand || !startsHere)[0];
+
+        Assert.That(line, Does.StartWith("Missile Command: as its bar shows, stand at the south wall, east of C and of the off tank"));
+        Assert.That(line.Contains("you start on your way there from the north wall"), Is.EqualTo(startsHere));
+        Assert.That(line, Does.Contain("until the off tank has set off both").And.EndWith("halfway from B to waymark 2 (on B with Compressed Water)"));
+    }
+
+    // In a run that goes on into Missile Command, R1's Chakrams line tells it to leave the north wall as the first lightning
+    // goes off, if it carries it: its bait at the south wall is the farthest anyone walks there.
+    [Test]
+    public void APhysicalRangedWithTheFirstLightningIsToldToLeaveForTheSouthWallAsItGoesOffWhenMissileCommandFollows()
+    {
+        const string leave = "once it has gone off leave the north wall at once for the south wall, east of C: you bait Missile Command there";
+        var plan = Plan(PhysRangedDps, JobId.Bard);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(plan.PartsLines(TeaP2BjccPart.Chakrams, part => part <= TeaP2BjccPart.MissileCommand)[1], Does.Contain(leave));
+            Assert.That(plan.ChatLines(ChakramsOnly)[1], Does.Not.Contain(leave), "with the Chakrams part alone");
+            foreach (var seat in PerRole.All.Where(seat => seat != PhysRangedDps))
+                Assert.That(Plan(seat, JobId.Warrior).PartsLines(TeaP2BjccPart.Chakrams, _ => true)[1], Does.Not.Contain("bait Missile Command"), $"{seat}");
+        });
+    }
+
+    [TestCase(RegenHealer, "Missile Command: wait west of the middle", "M2 comes to you there")]
+    [TestCase(ShieldHealer, "Missile Command: wait north-east of the middle", "R2 comes to you there")]
+    [TestCase(MeleeDpsA, "Missile Command: wait between the two stacks", "walk onto the main tank at the north wall")]
+    [TestCase(MeleeDpsB, "Missile Command: wait west of the middle, 3 to 4 y from H1", "walk onto H1")]
+    [TestCase(CasterDps, "Missile Command: wait north-east of the middle, 3 to 4 y from H2", "walk onto H2")]
+    public void TheHealersAndTheirPartnersAreToldWhereToWaitAndToPassAgainOnceEnumerationHasGoneOff(PartyRole seat, string starts, string pass)
+    {
+        var line = Plan(seat, JobId.WhiteMage).ChatLines(MissileCommandOnly)[0];
+
+        Assert.That(line, Does.StartWith(starts));
+        Assert.That(line, Does.Contain(pass));
+    }
+
+    // Each seat's stack for each pair of 3.1: H1, M2 and M1 left and H2, R2 and R1 right, M1 and R1 trading for a pair of one
+    // stack's damage dealers; the tanks in neither.
+    [TestCase(MeleeDpsA, MeleeDpsB, true)]
+    [TestCase(MeleeDpsA, PhysRangedDps, false)]
+    [TestCase(MeleeDpsA, CasterDps, false)]
+    [TestCase(MeleeDpsB, PhysRangedDps, false)]
+    [TestCase(MeleeDpsB, CasterDps, false)]
+    [TestCase(PhysRangedDps, CasterDps, true)]
+    public void EachSeatTakesItsStackForThePair(PartyRole first, PartyRole second, bool trade)
+    {
+        IReadOnlyList<PartyRole> marked = [first, second];
+        var left = TeaP2BjccPlan.Stack.Left;
+        var right = TeaP2BjccPlan.Stack.Right;
+
+        Assert.That(PerRole.All.Select(seat => TeaP2BjccPlan.TrioOf(seat, marked)), Is.EqualTo(new TeaP2BjccPlan.Stack?[]
+        {
+            null, null, left, right, trade ? right : left, left, trade ? left : right, right,
+        }));
+        Assert.That(marked.Select(seat => TeaP2BjccPlan.TrioOf(seat, marked)).Distinct().Count(), Is.EqualTo(2), "one marked in each stack");
+    }
+
+    [TestCase(MainTank, MeleeDpsB, CasterDps, "Enumeration on M2 and R2: stay out of both")]
+    [TestCase(MeleeDpsB, MeleeDpsB, CasterDps, "Enumeration on M2 and R2: you are marked: stand on the left stack's centre, about 5 y north-west of the middle")]
+    [TestCase(CasterDps, MeleeDpsB, CasterDps, "Enumeration on M2 and R2: you are marked: stand on the right stack's centre, about 4 y north of waymark 1")]
+    [TestCase(RegenHealer, MeleeDpsB, CasterDps, "Enumeration on M2 and R2: join the left stack, on its south-west side: the left stack's centre")]
+    [TestCase(ShieldHealer, MeleeDpsA, PhysRangedDps, "Enumeration on M1 and R1: join the right stack, on its north-east side")]
+    [TestCase(MeleeDpsA, MeleeDpsB, CasterDps, "Enumeration on M2 and R2: join the left stack, on its east side")]
+    [TestCase(PhysRangedDps, MeleeDpsB, CasterDps, "Enumeration on M2 and R2: join the right stack, on its south-west side")]
+    [TestCase(MeleeDpsB, MeleeDpsA, PhysRangedDps, "Enumeration on M1 and R1: join the left stack, on its south-east side")]
+    [TestCase(CasterDps, MeleeDpsA, PhysRangedDps, "Enumeration on M1 and R1: join the right stack, on its east side")]
+    [TestCase(PhysRangedDps, MeleeDpsA, MeleeDpsB, "Enumeration on M1 and M2: join the left stack, on its east side")]
+    [TestCase(MeleeDpsA, PhysRangedDps, CasterDps, "Enumeration on R1 and R2: join the right stack, on its south-west side")]
+    public void TheMarkersLineNamesTheSeatsStackAndItsSide(PartyRole seat, PartyRole first, PartyRole second, string starts)
+        => Assert.That(Plan(seat, JobId.WhiteMage).EnumerationLine([first, second]), Does.StartWith(starts));
+
+    [TestCase(MeleeDpsA, MeleeDpsB, "melee")]
+    [TestCase(PhysRangedDps, CasterDps, "ranged")]
+    public void ATradeIsNamed(PartyRole first, PartyRole second, string on)
+    {
+        foreach (var seat in PerRole.All)
+            Assert.That(Plan(seat, JobId.WhiteMage).EnumerationLine([first, second]), Does.EndWith($". Both are on {on}: M1 and R1 trade stacks"), $"{seat}");
+        Assert.That(Plan(MeleeDpsA, JobId.Monk).EnumerationLine([MeleeDpsB, CasterDps]), Does.Not.Contain("trade"));
     }
 
     private static float Wrap(float degrees) => (degrees % 360f + 360f) % 360f;

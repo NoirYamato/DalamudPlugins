@@ -47,11 +47,11 @@ public class TeaP2BjccChakramsScenarioTests
     }
 
     // Pinned from the Chakrams part to Super Jump, Super Jump's lines come as that part begins, at 138.5 on the run's clock,
-    // and not before. Under godmode, so that nothing a part between leaves can end the run first.
+    // and not before.
     [Test]
     public void ALaterPartsLinesComeAsThatPartBegins()
     {
-        var stage = new Stage { First = TeaP2BjccPart.Chakrams, Last = TeaP2BjccPart.SuperJump, GodMode = true };
+        var stage = new Stage { First = TeaP2BjccPart.Chakrams, Last = TeaP2BjccPart.SuperJump };
         var superJumpStarts = stage.C(TeaP2BjccPart.SuperJump, 0f);
         const string itsDuties = "Your Super Jump: cross to the east wall, alone";
         var (before, after) = (-1, -1);

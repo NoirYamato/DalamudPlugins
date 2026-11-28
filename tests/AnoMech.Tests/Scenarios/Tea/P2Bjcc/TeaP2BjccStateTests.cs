@@ -366,6 +366,183 @@ public class TeaP2BjccStateTests
         });
     }
 
+    // -- Missile Command --
+
+    [Test]
+    public void AStartAtMissileCommandPlaysItAloneOnItsOwnClockWhileVerdictIsNotBuilt()
+    {
+        var built = new[] { Chakrams, MissileCommand, SuperJump };
+        var alone = TeaP2BjccParts.From(new TeaP2BjccStateOverrides { StartFrom = MissileCommand }, built);
+        var pinned = new TeaP2BjccScenario();
+        ((TeaP2BjccStateOverrides)pinned.SettingsOverrides).Parts = (MissileCommand, MissileCommand);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(alone, Is.EqualTo(new TeaP2BjccParts(MissileCommand, MissileCommand)));
+            Assert.That(TeaP2BjccParts.FightClock(MissileCommand), Is.EqualTo(53.5f), "2 s before Missile Command's bar");
+            Assert.That(new TeaP2BjccParts(Chakrams, MissileCommand).Start(MissileCommand), Is.EqualTo(55.5f).Within(0.001f));
+            Assert.That(((IScenario)pinned).BgmSecondsAtStart, Is.EqualTo(53.5f), "the track from where the fight's clock stands");
+        });
+    }
+
+    // However much the run's stream and the Chakrams part's fork have been drawn for, the part's rolls are the seed's.
+    [Test]
+    public void MissileCommandsRollsComeFromAForkOfTheirOwn([Range(1, 20)] int seed)
+    {
+        var drawn = new Rng(seed);
+        for (var draw = 0; draw < 7; draw++) drawn.Next(100);
+        drawn.Fork("tea-p2-chakrams").Next(100);
+
+        var (free, after) = (Roll(new Rng(seed)), Roll(drawn));
+        Assert.That((after.IceOn, string.Join(",", after.EnumerationOn)), Is.EqualTo((free.IceOn, string.Join(",", free.EnumerationOn))));
+    }
+
+    // The Chakrams part's rolls, as the handover test pins five seeds' runs from J Kick, the rows taken from the build
+    // before Missile Command's rolls were added: a roll added to the State shifts none of them.
+    [TestCase(1, "DamageDealers M1=Alpha,M2=Beta,R1=Gamma,R2=Delta H1,H2 R2,M2,R1,M1,MT,OT NorthSouth")]
+    [TestCase(2, "Supports MT=Delta,OT=Gamma,H1=Beta,H2=Alpha H2,H1 R1,R2,M2,M1,MT,OT EastWest")]
+    [TestCase(3, "DamageDealers M1=Beta,M2=Delta,R1=Alpha,R2=Gamma H1,H2 R1,M1,R2,M2,MT,OT SoutheastNorthwest")]
+    [TestCase(7, "Supports MT=Beta,OT=Alpha,H1=Gamma,H2=Delta H2,H1 M1,R2,M2,R1,MT,OT SoutheastNorthwest")]
+    [TestCase(1234567, "DamageDealers M1=Delta,M2=Beta,R1=Gamma,R2=Alpha H2,H1 M2,M1,R2,R1,MT,OT EastWest")]
+    public void TheChakramsPartsRollsAreAsTheyWereBeforeMissileCommandsWereAdded(int seed, string rolls)
+    {
+        var state = Roll(new Rng(seed));
+        static string Seats(IEnumerable<PartyRole> seats) => string.Join(",", seats.Select(Short));
+
+        Assert.That(string.Join(" ", state.NisiStartOn, string.Join(",", state.FirstNisi.Select(nisi => $"{Short(nisi.Seat)}={nisi.Colour}")), Seats(state.FirstWater),
+            Seats(state.FirstLightning), state.Chakrams), Is.EqualTo(rolls));
+    }
+
+    [Test]
+    public void MissileCommandsRollsSpreadOverEveryOutcome()
+    {
+        var states = Enumerable.Range(1, 400).Select(seed => Roll(new Rng(seed))).ToList();
+        var pairs = states.GroupBy(state => string.Join(",", state.EnumerationOn)).ToDictionary(group => group.Key, group => group.Count());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(states.Count(state => state.IceOn == MainTank), Is.InRange(160, 240), "the main tank about half the time");
+            Assert.That(states.Select(state => state.IceOn), Is.All.AnyOf(MainTank, OffTank));
+            Assert.That(pairs, Has.Count.EqualTo(6), "every pair of the four damage dealers");
+            Assert.That(pairs.Values, Is.All.InRange(40, 95), string.Join(", ", pairs));
+            Assert.That(states.All(state => state.EnumerationOn.SequenceEqual(state.EnumerationOn.OrderBy(seat => (int)seat))), "in seat order");
+            Assert.That(states.SelectMany(state => state.EnumerationOn), Is.All.AnyOf(TeaP2BjccState.DamageDealers.Cast<object>().ToArray()));
+        });
+    }
+
+    // Each forced in turn on seeds 1 to 20: the roll it forces changes, every other roll stays the seed's.
+    [Test]
+    public void IceOnForcesItsTankAndLeavesThePairAsTheSeedHadIt()
+    {
+        foreach (var seed in Enumerable.Range(1, 20))
+        {
+            var free = Roll(new Rng(seed));
+            var mainTank = Roll(new Rng(seed), new TeaP2BjccStateOverrides { IceOn = TeaP2BjccIceOn.MainTank });
+            var offTank = Roll(new Rng(seed), new TeaP2BjccStateOverrides { IceOn = TeaP2BjccIceOn.OffTank });
+
+            Assert.Multiple(() =>
+            {
+                Assert.That((mainTank.IceOn, offTank.IceOn), Is.EqualTo((MainTank, OffTank)), $"seed {seed}");
+                Assert.That(mainTank.EnumerationOn, Is.EqualTo(free.EnumerationOn), $"seed {seed}");
+                Assert.That(offTank.EnumerationOn, Is.EqualTo(free.EnumerationOn), $"seed {seed}");
+                Assert.That(Rolls(mainTank), Is.EqualTo(Rolls(free)), $"seed {seed}: the Chakrams part's rolls");
+            });
+        }
+    }
+
+    // The player alone, in each damage dealer's seat: Yes puts it among the two marked, No keeps it out, and neither moves
+    // the ice; a healer's or a tank's row does nothing.
+    [TestCase(MeleeDpsA)]
+    [TestCase(CasterDps)]
+    [TestCase(RegenHealer)]
+    [TestCase(MainTank)]
+    public void YourEnumerationPutsYouInOrKeepsYouOut(PartyRole seat)
+    {
+        var party = PartyWithPlayerIn(seat);
+        foreach (var seed in Enumerable.Range(1, 20))
+        {
+            var free = Roll(new Rng(seed), party: party);
+            foreach (var asks in new[] { true, false })
+            {
+                var overrides = new TeaP2BjccStateOverrides();
+                overrides.Enumeration.Mine = asks;
+                var forced = Roll(new Rng(seed), overrides, party);
+
+                Assert.Multiple(() =>
+                {
+                    if (TeaP2BjccState.DamageDealers.Contains(seat)) Assert.That(forced.EnumerationOn.Contains(seat), Is.EqualTo(asks), $"seed {seed}, {asks}");
+                    else Assert.That(forced.EnumerationOn, Is.EqualTo(free.EnumerationOn), $"seed {seed}: a support's row does nothing");
+                    Assert.That(forced.EnumerationOn, Has.Count.EqualTo(2));
+                    Assert.That(forced.IceOn, Is.EqualTo(free.IceOn), $"seed {seed}");
+                });
+            }
+        }
+    }
+
+    // With seats: M1 and R1 ask for one, M2 refuses.
+    [Test]
+    public void EachSeatsEnumerationPutsItInOrKeepsItOut()
+    {
+        Hosting(() =>
+        {
+            foreach (var seed in Enumerable.Range(1, 20))
+            {
+                var overrides = new TeaP2BjccStateOverrides();
+                overrides.Enumeration[MeleeDpsA] = true;
+                overrides.Enumeration[PhysRangedDps] = true;
+                overrides.Enumeration[MeleeDpsB] = false;
+
+                Assert.That(Roll(new Rng(seed), overrides).EnumerationOn, Is.EqualTo(new[] { MeleeDpsA, PhysRangedDps }), $"seed {seed}");
+            }
+        });
+    }
+
+    [Test]
+    public void SeatsTheEnumerationsCannotSatisfyConflict()
+    {
+        Hosting(() =>
+        {
+            var cases = new (Action<TeaP2BjccStateOverrides> Set, string Says)[]
+            {
+                (o => (o.Enumeration[MeleeDpsA], o.Enumeration[MeleeDpsB], o.Enumeration[CasterDps]) = (true, true, true), "all want an Enumeration marker"),
+                (o => (o.Enumeration[MeleeDpsA], o.Enumeration[PhysRangedDps], o.Enumeration[CasterDps]) = (false, false, false), "all refuse an Enumeration marker"),
+            };
+            foreach (var (set, says) in cases)
+            {
+                var overrides = new TeaP2BjccStateOverrides();
+                set(overrides);
+                Assert.That(overrides.Validate().Problems, Has.Count.EqualTo(1).And.One.Contains(says), says);
+            }
+            var two = new TeaP2BjccStateOverrides { IceOn = TeaP2BjccIceOn.OffTank };
+            (two.Enumeration[MeleeDpsA], two.Enumeration[CasterDps], two.Enumeration[MeleeDpsB], two.Enumeration[PhysRangedDps]) = (true, true, false, false);
+            Assert.That(two.Validate().Any, Is.False, "two in and two out");
+        });
+    }
+
+    [Test]
+    public void MissileCommandsSettingsTravelAndItsPinsDoNot()
+    {
+        var host = new TeaP2BjccStateOverrides { IceOn = TeaP2BjccIceOn.OffTank, IceTank = MainTank, EnumerationPair = (MeleeDpsA, CasterDps) };
+        host.Enumeration[PhysRangedDps] = true;
+        host.Enumeration.Mine = false;
+        var json = ScenarioSettingsSync.Serialize(host)!;
+        var peer = new TeaP2BjccStateOverrides();
+
+        Assert.That(ScenarioSettingsSync.Apply(peer, json), Is.True);
+        Assert.Multiple(() =>
+        {
+            Assert.That(peer.IceOn, Is.EqualTo((TeaP2BjccIceOn?)TeaP2BjccIceOn.OffTank));
+            Assert.That((peer.Enumeration[PhysRangedDps], peer.Enumeration.Mine), Is.EqualTo(((bool?)true, (bool?)false)));
+            Assert.That((peer.IceTank, peer.EnumerationPair), Is.EqualTo(((PartyRole?)null, ((PartyRole, PartyRole)?)null)));
+            Assert.That(json, Does.Not.Contain("IceTank").And.Not.Contain("EnumerationPair"));
+        });
+    }
+
+    private static string Short(PartyRole seat) => seat switch
+    {
+        MainTank => "MT", OffTank => "OT", RegenHealer => "H1", ShieldHealer => "H2", MeleeDpsA => "M1", MeleeDpsB => "M2", PhysRangedDps => "R1", _ => "R2",
+    };
+
     private static TeaP2BjccParts Parts(TeaP2BjccStateOverrides overrides)
         => new TeaP2BjccState(new Rng(1), new SimParty(), overrides).Parts;
 

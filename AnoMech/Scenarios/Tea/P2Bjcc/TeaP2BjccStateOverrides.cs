@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Core.Game.Party;
 using static AnoMech.Core.Game.Party.PartyRole;
+using static AnoMech.Scenarios.Tea.TeaP2Constants;
 
 namespace AnoMech.Scenarios.Tea.P2Bjcc;
 
@@ -23,6 +24,11 @@ public sealed class TeaP2BjccStateOverrides
     // takes the lightning only with no damage dealer alive, and asks nothing.
     public PerRoleSetting<bool> CompressedDebuff { get; set; } = new();
 
+    // Missile Command's: the tank the ice marker goes on, and whether a damage dealer's seat takes an Enumeration marker.
+    // A tank's or a healer's row asks nothing.
+    public TeaP2BjccIceOn? IceOn { get; set; }
+    public PerRoleSetting<bool> Enumeration { get; set; } = new();
+
     // Headless runs pin these, both ends of the parts built or not. Internal, so settings sync and the summary skip them.
     internal (TeaP2BjccPart First, TeaP2BjccPart Last)? Parts { get; set; }
     internal IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)>? FirstNisi { get; set; }
@@ -30,6 +36,8 @@ public sealed class TeaP2BjccStateOverrides
     internal PartyRole? FirstLightning { get; set; }
     internal IReadOnlyList<IReadOnlyList<PartyRole>>? ChakramAims { get; set; }
     internal IReadOnlyList<PartyRole>? FirstWaterMovesTo { get; set; }
+    internal PartyRole? IceTank { get; set; }
+    internal (PartyRole First, PartyRole Second)? EnumerationPair { get; set; }
 
     // A seat's Final Judgment: Verdict gives it that colour, which it trades with whoever of its group had it.
     public PerRoleSetting<TeaP2NisiColour> Verdict { get; set; } = new();
@@ -40,8 +48,8 @@ public sealed class TeaP2BjccStateOverrides
     internal IReadOnlyList<PartyRole>? ThirdWaterMovesTo { get; set; }
 
     // The first Nisi land on one group, each colour on one of its seats; one healer takes the water and one damage
-    // dealer the lightning. A local run knows no seat but the player's, which isn't known until it starts: there Your Nisi
-    // already names the group.
+    // dealer the lightning; two damage dealers take the Enumeration markers. A local run knows no seat but the player's,
+    // which isn't known until it starts: there Your Nisi already names the group.
     public SettingsConflicts Validate()
     {
         var conflicts = new SettingsConflicts();
@@ -65,6 +73,9 @@ public sealed class TeaP2BjccStateOverrides
         conflicts.AtMost(1, TeaP2BjccState.DamageDealers.Where(seat => CompressedDebuff[seat] == true).ToList(), "Compressed Lightning");
         conflicts.AtLeast(1, TeaP2BjccState.DamageDealers.Where(seat => CompressedDebuff[seat] == false).ToList(), TeaP2BjccState.DamageDealers.Length,
             "Compressed Lightning");
+        conflicts.AtMost(P2Rules.EnumerationMarkers, TeaP2BjccState.DamageDealers.Where(seat => Enumeration[seat] == true).ToList(), "an Enumeration marker");
+        conflicts.AtLeast(P2Rules.EnumerationMarkers, TeaP2BjccState.DamageDealers.Where(seat => Enumeration[seat] == false).ToList(),
+            TeaP2BjccState.DamageDealers.Length, "an Enumeration marker");
         ValidateTheVerdict(conflicts);
         return conflicts;
     }

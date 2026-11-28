@@ -10,15 +10,19 @@ namespace AnoMech.Scenarios.Tea.P2Bjcc;
 // Which group the first Nisi land on, forced.
 public enum TeaP2NisiStartsOn { Supports, DamageDealers }
 
-// One run's setup. The Chakrams part's rolls are drawn here in the fight's order, each whether or not it is forced, so
-// forcing one leaves the others as the seed had them, and from a fork of the run's stream of their own: a draw added
-// to the run's stream would shift every later draw of a seed. The Super Jump part rolls nothing: Photon goes to the
-// tank seats, the punch to Brute Justice's target, Super Jump to the farthest player and the ray at his target, all read
-// as the fight plays (UNVERIFIED: Photon's two tanks as seats, the ray's aim). UNVERIFIED: that the game draws each roll
-// evenly.
+// Which tank the ice marker goes on, forced.
+public enum TeaP2BjccIceOn { MainTank, OffTank }
+
+// One run's setup. Each part's rolls are drawn here in the fight's order, each whether or not it is forced, so forcing
+// one leaves the others as the seed had them, and from a fork of the run's stream of the part's own: a draw added to the
+// run's stream, or to another part's fork, would shift every later draw of a seed. The Super Jump part rolls nothing:
+// Photon goes to the tank seats, the punch to Brute Justice's target, Super Jump to the farthest player and the ray at
+// his target, all read as the fight plays (UNVERIFIED: Photon's two tanks as seats, the ray's aim). UNVERIFIED: that the
+// game draws each roll evenly.
 public sealed class TeaP2BjccState
 {
     private const string TheChakramsRolls = "tea-p2-chakrams";
+    private const string TheMissileCommandRolls = "tea-p2-missile-command";
     private const string TheVerdictsRolls = "tea-p2-verdict";
 
     internal static readonly PartyRole[] Supports = [MainTank, OffTank, RegenHealer, ShieldHealer];
@@ -44,6 +48,11 @@ public sealed class TeaP2BjccState
 
     // The first water moves to the first seat of this it hit, other than its carrier.
     public IReadOnlyList<PartyRole> FirstWaterMovesTo { get; }
+
+    // Missile Command's: the tank seat the ice marker goes on, and the two damage dealers the Enumeration markers go on, in
+    // seat order.
+    public PartyRole IceOn { get; }
+    public IReadOnlyList<PartyRole> EnumerationOn { get; }
 
     // The Verdict part's rolls, from a fork of their own, as the Chakrams part's are: whom the second water moves to and
     // whom the third does, as the first's; each seat's Final Judgment, in seat order, each colour on one support and one
@@ -88,6 +97,22 @@ public sealed class TeaP2BjccState
         Chakrams = overrides.Chakrams ?? axis;
         ChakramAims = overrides.ChakramAims ?? [firstAim, secondAim];
         FirstWaterMovesTo = overrides.FirstWaterMovesTo ?? waterMovesTo;
+
+        var missileCommand = rng.Fork(TheMissileCommandRolls);
+        var iceOnTheMainTank = missileCommand.NextBool();
+        var enumeration = missileCommand.Shuffle(DamageDealers);
+
+        IceOn = overrides.IceTank ?? overrides.IceOn switch
+        {
+            TeaP2BjccIceOn.MainTank => MainTank,
+            TeaP2BjccIceOn.OffTank => OffTank,
+            _ => iceOnTheMainTank ? MainTank : OffTank,
+        };
+        var marks = overrides.Enumeration.Resolve(party.PlayerRole).ToDictionary(choice => choice.Role, choice => choice.Value);
+        IReadOnlyList<PartyRole> marked = overrides.EnumerationPair is { } pinnedPair
+            ? [pinnedPair.First, pinnedPair.Second]
+            : Asked(enumeration, marks).Take(TeaP2Constants.P2Rules.EnumerationMarkers).ToList();
+        EnumerationOn = marked.OrderBy(seat => Array.IndexOf(PerRole.All, seat)).ToList();
 
         var verdict = rng.Fork(TheVerdictsRolls);
         var secondWaterMovesTo = verdict.Shuffle(PerRole.All);
@@ -138,7 +163,7 @@ public sealed class TeaP2BjccState
         return seats.Select(seat => (seat, dealt[seat])).ToList();
     }
 
-    // The rolled order with a seat that asked for its debuff first and one that refused it last.
+    // The rolled order with a seat that asked for it first and one that refused it last.
     private static IReadOnlyList<PartyRole> Asked(IReadOnlyList<PartyRole> rolled, IReadOnlyDictionary<PartyRole, bool> debuffs)
         => rolled.OrderBy(seat => debuffs.TryGetValue(seat, out var asks) ? asks ? 0 : 2 : 1).ToList();
 }

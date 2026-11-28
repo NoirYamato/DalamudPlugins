@@ -116,6 +116,204 @@ public class TeaP2BjccNisiTests
         Assert.That(chat.Where(line => line.Contains("Nisi", StringComparison.OrdinalIgnoreCase)), Is.Empty, () => string.Join(Environment.NewLine, chat));
     }
 
+    // -- From a start at Missile Command, on the stage --
+    // With the Nisi on the supports, the damage dealers carry their partners' first-pass copies, with 19.7 s left, and the
+    // supports none; the stage brings each damage dealer half a yalm from its partner after Enumeration, at 13.3 (R1 at
+    // 16.0), and parts each pair at 16.5.
+
+    private static readonly Stage TheMissileCommandPart = TeaP2BjccMissileCommandTests.TheStage;
+
+    private static readonly IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)> OnTheDamageDealers =
+        [(MeleeDpsA, TeaP2NisiColour.Alpha), (MeleeDpsB, TeaP2NisiColour.Beta), (PhysRangedDps, TeaP2NisiColour.Gamma), (CasterDps, TeaP2NisiColour.Delta)];
+
+    [Test]
+    public void AStartAtMissileCommandFindsTheFirstPassCopiesOnTheGroupTheNisiDidNotLandOn([Values] bool onTheSupports)
+    {
+        var stage = new Stage
+        {
+            First = TeaP2BjccPart.MissileCommand, Last = TeaP2BjccPart.MissileCommand, Nisi = onTheSupports ? TheMissileCommandPart.Nisi : OnTheDamageDealers,
+        };
+        var held = new Dictionary<PartyRole, (TeaP2NisiColour? Colour, float SecondsLeft)>();
+        var run = stage.Run(MainTank, stopAt: 0.2f, probe: p =>
+        {
+            if (p.Crossed(0.1f))
+                foreach (var seat in PerRole.All) held[seat] = (Stage.Fight(p).Nisi.Held(p.Member(seat)!), Stage.Fight(p).Nisi.SecondsLeft(p.Member(seat)!));
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            foreach (var (seat, colour) in stage.Nisi)
+            {
+                Assert.That(held[seat].Colour, Is.Null, $"{seat}, whose own has run out");
+                var copy = TeaP2BjccPlan.PassPartner(seat);
+                Assert.That(held[copy].Colour, Is.EqualTo(colour), $"{copy}");
+                Assert.That(held[copy].SecondsLeft, Is.EqualTo(19.65f).Within(0.06f), $"{copy}");
+            }
+        });
+    }
+
+    // M2, the player, carrying H1's green alone, falls past the rim at 1.0: green has nobody, which kills nobody else.
+    [Test]
+    public void ACarrierThatDiesLeavesItsColourWithNobodyAndNobodyElseDiesOfIt()
+    {
+        IReadOnlyList<SimCharacter> holders = [];
+        var run = TheMissileCommandPart.Run(MeleeDpsB, takeovers: new Takeover(1f, new Vector2(0f, 21f)), probe: p =>
+        {
+            if (p.Crossed(2f)) holders = Stage.Fight(p).Nisi.Holders(TeaP2NisiColour.Delta);
+        });
+
+        Assert.That(run.Deaths.Select(death => (death.Role, death.Cause.Contains(TeaZone.WentPastTheRim))), Is.EqualTo(new[] { (MeleeDpsB, true) }), run.ToString);
+        Assert.That(holders, Is.Empty);
+    }
+
+    // M2 is left out of the stage's passes and put the given distance from H1 at 14.0.
+    [TestCase(0.9f, true)]
+    [TestCase(1.1f, false)]
+    public void TheSecondPassCopiesAColourBackOnATouchWithAFresh36Seconds(float apart, bool copies)
+    {
+        (TeaP2NisiColour? Colour, float SecondsLeft) healer = default;
+        var run = new Stage { First = TeaP2BjccPart.MissileCommand, Last = TeaP2BjccPart.MissileCommand, NoPassBy = [MeleeDpsB] }.Run(MainTank, stopAt: 14.5f, probe: p =>
+        {
+            var h1 = Stage.Flat(p.Member(RegenHealer)!.Position);
+            if (p.Crossed(14f)) Scenario.Put(p, MeleeDpsB, h1.X + apart, h1.Y);
+            if (p.Crossed(14.1f)) healer = (Stage.Fight(p).Nisi.Held(p.Member(RegenHealer)!), Stage.Fight(p).Nisi.SecondsLeft(p.Member(RegenHealer)!));
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        if (copies) Assert.That(healer, Is.EqualTo(((TeaP2NisiColour?)TeaP2NisiColour.Delta, 35.9f)).Using<(TeaP2NisiColour?, float)>((a, b) => a.Item1 == b.Item1 && MathF.Abs(a.Item2 - b.Item2) < 0.06f));
+        else Assert.That(healer.Colour, Is.Null);
+    }
+
+    // The stage's passes make each pair share its colour again; the damage dealers' copies run out at 19.7, and nobody
+    // dies of it. With M2 left out of them, green, which H1 never took back, has nobody from 19.7 on, to the part's end
+    // and past it, and nobody dies of it either.
+    [TestCase(false)]
+    [TestCase(true)]
+    public void TheFirstPassCopiesRunOutAtNineteenPointSevenAndAColourNotPassedBackIsLostWithoutADeath(bool m2NeverPasses)
+    {
+        var stage = new Stage { First = TeaP2BjccPart.MissileCommand, Last = TeaP2BjccPart.MissileCommand, NoPassBy = m2NeverPasses ? [MeleeDpsB] : [] };
+        var before = new List<TeaP2NisiColour?>();
+        var after = new List<TeaP2NisiColour?>();
+        var green = -1;
+        var run = stage.Run(MainTank, stopAt: 30f, runOn: true, probe: p =>
+        {
+            var nisi = Stage.Fight(p).Nisi;
+            if (p.Crossed(19.6f)) before.AddRange(PerRole.All.Select(seat => nisi.Held(p.Member(seat)!)));
+            if (p.Crossed(19.8f))
+            {
+                after.AddRange(PerRole.All.Select(seat => nisi.Held(p.Member(seat)!)));
+                green = nisi.Holders(TeaP2NisiColour.Delta).Count;
+            }
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(before.Skip(4), Is.All.Not.Null, "the damage dealers' copies until 19.7");
+            Assert.That(after.Skip(4), Is.All.Null, "and none after");
+            Assert.That(after.Take(4), m2NeverPasses ? Is.EqualTo(new TeaP2NisiColour?[] { TeaP2NisiColour.Alpha, TeaP2NisiColour.Beta, null, TeaP2NisiColour.Gamma })
+                : Is.EqualTo(new TeaP2NisiColour?[] { TeaP2NisiColour.Alpha, TeaP2NisiColour.Beta, TeaP2NisiColour.Delta, TeaP2NisiColour.Gamma }), "each support's own back but H1's");
+            Assert.That(green, Is.EqualTo(m2NeverPasses ? 0 : 1));
+        });
+    }
+
+    // M2 is put half a yalm from H1, on its water slot, at 16.6, and stays: as M2's first-pass copy runs out, 19.7 s after
+    // the start gave it at 0.05, it takes green again from H1 at once, for 36 s more, which is why each pair parts once it
+    // shares its colour.
+    [Test]
+    public void APairStillTogetherAsTheOlderCopyRunsOutTakesItAgainAtOnce()
+    {
+        (TeaP2NisiColour? Colour, float SecondsLeft) m2 = default;
+        IReadOnlyList<TeaP2NisiPass> passes = [];
+        var run = TheMissileCommandPart.Run(MainTank, stopAt: 20f, probe: p =>
+        {
+            if (p.Crossed(16.6f)) Scenario.Put(p, MeleeDpsB, Stage.WestSlot.X + 0.5f, Stage.WestSlot.Y);
+            if (!p.Crossed(19.85f)) return;
+            m2 = (Stage.Fight(p).Nisi.Held(p.Member(MeleeDpsB)!), Stage.Fight(p).Nisi.SecondsLeft(p.Member(MeleeDpsB)!));
+            passes = Stage.Fight(p).Nisi.Passes.Where(pass => pass.At > 19f).ToList();
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(m2.Colour, Is.EqualTo(TeaP2NisiColour.Delta));
+        Assert.That(m2.SecondsLeft, Is.EqualTo(36f - 0.1f).Within(0.06f), "a fresh copy, taken as the old one ran out at 19.75");
+        Assert.That(passes.Select(pass => (Scenario.Seat(pass.From), Scenario.Seat(pass.To))), Is.EqualTo(new[] { ((PartyRole?)RegenHealer, (PartyRole?)MeleeDpsB) }));
+    }
+
+    // In the left stack M1, the flexer, is put 0.9 y from M2, marked on its centre, at 10.0: with the Nisi on the
+    // supports both carry a copy, of two colours, and both die; with them on the damage dealers neither carries one, and
+    // M1 put 0.9 y from H1, which carries M2's, takes it.
+    [Test]
+    public void InAStackTwoCarriersOfDifferentColoursThatTouchBothDie()
+    {
+        var run = TheMissileCommandPart.Run(MainTank, stopAt: 11f, probe: p =>
+        {
+            if (p.Crossed(10f)) Scenario.Put(p, MeleeDpsA, Stage.LeftCentre.X + 0.9f, Stage.LeftCentre.Y);
+        });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.That(run.Deaths.Select(death => death.Role), Is.EquivalentTo(new[] { MeleeDpsA, MeleeDpsB }), run.ToString);
+        Assert.That(run.Deaths.Select(death => death.Cause), Is.All.Contain(TeaP2Nisi.TookASecondNisi));
+    }
+
+    [Test]
+    public void InAStackOneWithNoneTouchingACarrierTakesItsColour()
+    {
+        TeaP2NisiColour? m1 = null;
+        var stage = new Stage { First = TeaP2BjccPart.MissileCommand, Last = TeaP2BjccPart.MissileCommand, Nisi = OnTheDamageDealers };
+        var run = stage.Run(MainTank, stopAt: 11f, probe: p =>
+        {
+            if (p.Crossed(10f)) Scenario.Put(p, MeleeDpsA, Stage.LeftHealer.X + 0.9f, Stage.LeftHealer.Y);
+            if (p.Crossed(10.1f)) m1 = Stage.Fight(p).Nisi.Held(p.Member(MeleeDpsA)!);
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(m1, Is.EqualTo(TeaP2NisiColour.Beta), "H1 carries M2's orange");
+    }
+
+    // With the Nisi on the damage dealers the main tank carries M1's blue and H1 M2's orange: M1, carrying none, is put
+    // 0.9 y from both at 10.0, the two 1.8 y apart, and dies alone.
+    [Test]
+    public void OneWithNoneTouchingCarriersOfTwoColoursDiesAlone()
+    {
+        var stage = new Stage { First = TeaP2BjccPart.MissileCommand, Last = TeaP2BjccPart.MissileCommand, Nisi = OnTheDamageDealers };
+        var run = stage.Run(MainTank, stopAt: 11f, probe: p =>
+        {
+            if (!p.Crossed(10f)) return;
+            Scenario.Put(p, RegenHealer, 0f, -12f);
+            Scenario.Put(p, MeleeDpsA, 0.9f, -12f);
+            Scenario.Put(p, MainTank, 1.8f, -12f);
+        });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.That(run.Deaths.Select(death => (death.Role, death.Cause.Contains(TeaP2Nisi.TookASecondNisi))), Is.EqualTo(new[] { (MeleeDpsA, true) }), run.ToString);
+    }
+
+    // The main tank, the lightning's carrier and, with the Nisi on the damage dealers, the only holder of M1's blue, falls
+    // past the rim at 1.0: everyone else dies at once of the lightning's Punishing, and of nothing else. M2, carrying H1's
+    // green alone with the Nisi on the supports, kills nobody else as it falls.
+    [TestCase(MainTank, true)]
+    [TestCase(MainTank, false)]
+    [TestCase(MeleeDpsB, true)]
+    public void ADeathThatLeavesAColourWithNobodyKillsOnlyByItsOwnRule(PartyRole falls, bool onTheSupports)
+    {
+        var stage = new Stage
+        {
+            First = TeaP2BjccPart.MissileCommand, Last = TeaP2BjccPart.MissileCommand, Nisi = onTheSupports ? TheMissileCommandPart.Nisi : OnTheDamageDealers,
+        };
+        var run = stage.Run(falls, takeovers: new Takeover(1f, new Vector2(0f, 21f)));
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.That(run.Deaths[0].Role, Is.EqualTo(falls), run.ToString);
+        var others = run.Deaths.Skip(1).ToList();
+        if (falls == MainTank)
+        {
+            Assert.That(others.Select(death => death.Role), Is.EquivalentTo(PerRole.All.Except([MainTank])), run.ToString);
+            Assert.That(others.Select(death => death.Cause), Is.All.Contain(TeaP2Compressed.LightningCarrierDied));
+        }
+        else Assert.That(others, Is.Empty, run.ToString);
+    }
+
     // -- The touch rule, on the piece alone --
     // The main tank carries blue and the off tank orange from 0.5; a seat is put where the test says at 1.0.
 
