@@ -470,7 +470,7 @@ public partial class TeaP2BjccLpduAi
         {
             if (!world.Party.Get(carrier).IsAlive() || planner.Destination(carrier) is not { } going || Vector2.Distance(going, exit) > 0.01f) return;
             var lastLook = world.Events.Elapsed >= leftAt + ACarrierIsOutOfItsTornadoWithin - 0.001f;
-            if (!lastLook && Vector2.Distance(Flat(member.Position), centre) < outOfIt - TheOffTankHasReachedItsOvershootWithin) return;
+            if (!lastLook && (planner.IsOnItsWay(carrier) || Vector2.Distance(Flat(member.Position), centre) < outOfIt - TheOffTankHasReachedItsOvershootWithin)) return;
             planner.Send(new Dictionary<PartyRole, Order> { [carrier] = walkOn }, MathF.Max(deadline, world.Events.Elapsed + VerdictLooksEvery));
         }));
     }
@@ -827,7 +827,7 @@ public partial class TeaP2BjccLpduAi
             if (TheLineUpRole(seat) is not { JoinsCarrier: { } carrier } role) continue;
             if (seat == OffTank && now < Verdicts(TheOffTankLeavesCruiseChaserAt) - 0.001f) continue;
             if (seat == theOffTanksPartnerWaitsOnItsPlace && !TheHumanOffTankStandsStillOffItsPlaceWithoutItsColour()) continue;
-            if (!WaitsBesideItsPlaceForItsJoin(seat) || WhereItsCarrierStandsStillOnItsPlace(carrier) is not { } stands) continue;
+            if (traffic!.IsOnItsWay(seat) || !WaitsBesideItsPlaceForItsJoin(seat) || WhereItsCarrierStandsStillOnItsPlace(carrier) is not { } stands) continue;
             if (TheyCarryOneColour(seat, carrier)) continue;
             sentToJoinTheirCarrier.Add(seat);
             var side = role.FromTheNorth ? -1f : 1f;
