@@ -78,7 +78,7 @@ change:
   `TeaConstants.Weather.FairSkiesP2` and `TeaConstants.Bgm.P2`: `TeaP2Constants.cs`, `TeaP2Actions.cs`,
   `TeaP2Mechanics.cs` (Brute Justice, Cruise Chaser and the attacks they play), `TeaP2Nisi.cs`, `TeaP2Compressed.cs` and
   `TeaP2Tornado.cs` (the Final Decree Nisi, the compressed debuffs and the phase's tornadoes) and one scenario,
-  `P2Bjcc/`, with an `[LPDU] Light PF` strat, of whose four parts the Chakrams part, Missile Command and Super Jump are built; in
+  `P2Bjcc/`, with an `[LPDU] Light PF` strat, all four of its parts built; in
   upstream's `ScenarioCatalog.cs`, a `using` and one entry;
 - the bots' contact planner (below, in TEA P2), `Core/Game/Ai/ContactTraffic.cs` with `.Human.cs` and `.Path.cs`: it
   walks the bots between their spots so that no two that a touch would hand something on between come near each other,
@@ -1920,6 +1920,53 @@ party-only, no solo or multiplayer.
     and a water bot still within 8.5 y of the tornado's centre on along its own bearing from it to 9 y.
   - With bots alone the planner defers no departure by more than 0.4 s (two of its 0.2 s waits), no look of the
     lightning's moves anyone and nobody steps aside.
+- The Verdict part's moves (`TeaP2BjccLpduAi.Verdict.cs`, on its own clock t = K - 76.4), LPDU's split strat board's
+  steps 12 to 18, every move through the planner under the part's own rules ("P2 Verdict"), a run from an earlier part
+  keeping its planner (`GoesOnUnder`):
+  - A start here (its `Run`) stands Brute Justice 7.9 y short of the main tank's ice drop (by the axis, as Missile
+    Command's bots leave him) or on his rest with the off tank's ice, Cruise Chaser on (0.5, 10.5), the gaol on D and
+    the grown ice on the drop to fade 0.9 s in, group A's own colours back with the seconds the second pass leaves them
+    (26.75 for the healers' pairs, the main tank's 29.95 or 28.2 and the off tank's 29.3 or 29.55 by the ice tank), the
+    second water on its carrier and the lightning on the main tank (4.47 s) and each Resistance Down on its last carrier
+    (6.425 s), as the fight's constants leave them, and every seat on the second stacks' spots.
+  - 0.1 (0.95 with the off tank's ice, once its puddle has faded) the off tank drags Cruise Chaser 7.5 y past the board's
+    (-8.39, 7.26), so that he rests there, and once he rests turns him from 5.8 y on his 54; 4.6 the melee 5.11 and 8.30
+    y from Brute Justice on 240.3 and 233.0, in a batch of their own, then the healers to the line (H2 (-0.49, -1.90), H1
+    (-0.56, 1.62)) and R1 and R2 to their waits (4.09, 5.92) and (5.85, 2.40); 5.55 the second water's carrier, once its
+    tornado has risen under it, first out of that tornado toward its spot and only then on, since the bots' steering
+    pushes a bot inside an obstacle off the planned line; 5.6 the main tank baits Flarethrower 3 y from Brute Justice's
+    centre toward the tornado, or, where he stands within 12 y of it, first drags him to 12 y from it (the farther of the
+    tornado + 19.9 y and him + 9.2 y, inside r 18.5) and baits once he rests, the melee re-sent off where he will rest;
+    9.5 the off tank 4.85 y ahead of Cruise Chaser along his Limit Cut facing; 9.5 to 12.6, beside a human main tank
+    baiting farther out, the melee 1.5 y past it, M2 3.19 y beyond M1; 13.8 the main tank onto the line (-0.56, -5.57).
+  - From 19.9, once the shield is down, every 0.25 s to 26.0, each damage dealer takes its Final Judgment's colour in
+    the line from the support that holds it, or gives its own to the support judged it, by the lane 2.5 y off the support
+    at its z, west for a melee and east for a ranged, then onto it; each pair splits to its third stack as it shares the
+    colour: the lightning's healer (-11.77, 6.69) and the off tank (-11.77, 11.06), the third water's carrier (11.70,
+    -9.16) with M1 (7.33, -13.18), M2 (6.06, -7.89) and the trio's third (12.89, -4.58), the second water's carrier
+    alone on marker 4 (7.26, 7.12), the main tank on (-3.10, -11.84); 26.1 whoever is left.
+  - 34.35 the line-up: each carrier onto its colour's place (blue -9.5, purple -6.4, orange -3.5, green -0.6, on z 0),
+    the third water's carrier once its tornado has risen, out of it first; the water's partners 7.5 y north of their
+    places; the main tank 0.97 y east and 1.83 y south of its colour's place, so that Brute Justice rests beside the
+    line-up, then onto its place or its carrier; the off tank along the west wall (r 18.8 from 215 through 275 to
+    (-17.19, -6.91)), so that Cruise Chaser rests inside the gaol's radius. From 35.6 to 54.0 each partner joins its
+    carrier once that stands still on its place (a human carrier still 0.5 s within 2.5 y of it, where it stands), by the
+    lane 2.5 y north or south of it (from the south the main tank, the lightning's healer and the second water's
+    carrier), onto half a yalm short. 46.75, as Propeller Wind's bar shows, the off tank leaves him: a carrier sprints
+    onto its place by (x, -2.5), its partner coming in at once by its lane to half a yalm short of that place, and a
+    partner sprints to (x, -2.5) for its join. 57.05 the planner stands down.
+  - The hazards: each tornado from its rise and again from its first check less 0.3 s, and from the go-off where the
+    next one will rise under the water's last carrier, sparing that carrier, so that nobody stands inside its obstacle as
+    it rises; the grown ice until it fades. The holds: the second stacks' five at 4.53, the off tank at Limit Cut's
+    facing, the main tank and the melee at Flarethrower's pick, everyone at the shield's count, all but the main tank at
+    the third stacks, and everyone from 1.5 s before Propeller Wind's decision to Gavel's clearing. A human that stands
+    on a bot's spot of its set (the line's places, the waits, the melee's spots beside Brute Justice, the third water's
+    and the third lightning's) hands that bot its own (`TheSpotsGoToWhoeverStandsOnThem`, the Missile Command part's).
+  - `TeaP2BjccVerdictLpduAiTests` reads a start at Verdict on every axis and ice tank, every seat's spot at each cue on
+    thirty rolls, and the bots beside a human: a main tank baiting farther out, a second water's carrier raising its
+    tornado off B, an off tank turning Cruise Chaser north or east, a support off its place in the line, a carrier off
+    its place in the line-up and a human on a bot's spot of its set. `TeaP2BjccVerdictLpduMarginTests` plays 96 rolls,
+    the player's seat by turns, against floors from the spots and their jitters (`MarginSeeds` asks for more runs).
 - The planner, `ContactTraffic` (`Core/Game/Ai/`), is handed `ContactRules`: whom a touch would hand something on
   between (two of different Nisi colours, and everyone from the exits at 53.3), the clearances, 2 y between bots and 3 y
   from a guess of the human, the touch, 1 y, the arena, and the hazards, read as each walk is planned (each lane 3.5 y
