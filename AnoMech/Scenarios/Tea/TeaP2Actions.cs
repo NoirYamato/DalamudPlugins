@@ -7,8 +7,9 @@ namespace AnoMech.Scenarios.Tea;
 
 // Death reasons describe the fight, never a strat's spots. No health is played: J Kick, Whirlwind and Photon are
 // harmless, and TeaP2BruteJusticeAndCruiseChaser decides whom the stacks, Drainage, the mines, the Enumerations, the
-// sludge, the ice, the flood, Double Rocket Punch and Super Jump's landing kill; their actions only show the hits. Each
-// boss's bar holds him for its Cast.AnimationLock after it goes out, and one cast at nobody turns him nowhere as it ends.
+// sludge, the ice, the floods, a Plasma Shield left standing, Propeller Wind, Gavel, Double Rocket Punch and Super
+// Jump's landing kill; their actions only show the hits. Each boss's bar holds him for its Cast.AnimationLock after it
+// goes out, and one cast at nobody turns him nowhere as it ends.
 public static class TeaP2Actions
 {
     public const string CaughtInAChakramsLane =
@@ -184,7 +185,7 @@ public static class TeaP2Actions
     public static readonly EnemyAction SevereContamination = new(P2ActionId.SevereContamination) { Effects = [Damage()] };
 
     // -- The Verdict part --
-    // The piece decides the Final Judgments, the shield and Gavel; the actions show the bars and the hits.
+    // The piece decides the Final Judgments, the shield, Propeller Wind and Gavel; the actions show the bars and the hits.
 
     // Brute Justice's bars, each cast at nobody so that its end turns him nowhere. UNVERIFIED for Flarethrower's and
     // Gavel's: his other bars' hold.
@@ -212,6 +213,6 @@ public static class TeaP2Actions
     // Cruise Chaser's bars, cast at nobody.
     public static readonly EnemyAction LimitCut = new(P2ActionId.LimitCut) { Cast = new() { AnimationLock = P2Duration.CruiseChaserHoldsAfterLimitCut } };
 
-    // With no effect: it shows no hit on anyone.
+    // With no effect, so that it shows no hit on anyone: the piece kills whom he sees.
     public static readonly EnemyAction PropellerWind = new(P2ActionId.PropellerWind) { Cast = new() { AnimationLock = P2Duration.CruiseChaserHolds } };
 }

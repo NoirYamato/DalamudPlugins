@@ -167,6 +167,9 @@ public static class TeaP2Constants
         public const float FlarethrowerHalfAngle = MathF.PI / 4f;
         // A tornado's hitbox. UNVERIFIED: that a cone burns a tornado anywhere on it, as the engine hits an NPC.
         public const float TornadoHitbox = 4f;
+        // The Gelid Gaol's hitbox, which hides players from Cruise Chaser as Propeller Wind goes off. UNVERIFIED: how the
+        // game tests his sight past it (TeaP2GelidGaol.HiddenFrom).
+        public const float GelidGaolShadow = 2.88f;
     }
 
     public static class P2Duration

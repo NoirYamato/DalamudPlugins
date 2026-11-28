@@ -80,6 +80,34 @@ public class TeaP2BjccVerdictTests
         });
     }
 
+    // -- A start here --
+
+    // With the main tank's ice or the off tank's: the Gelid Gaol on D, and the grown ice 8.8 y from D on the ice tank's
+    // side, with the bots' way round it, until it fades at 0.92; no tornado stands.
+    [TestCase(MainTank, 22f)]
+    [TestCase(OffTank, 173f)]
+    public void AStartHereFindsTheGaolOnDAndTheGrownIceUntilItFades(PartyRole iceOn, float fromD)
+    {
+        (Vector3? Gaol, Vector3? Ice, int Tornadoes) atTheStart = default;
+        var grown = new List<(bool Stands, int Obstacles)>();
+        var run = new Stage { First = TeaP2BjccPart.Verdict, Last = TeaP2BjccPart.Verdict, IceOn = iceOn }.Run(MainTank, stopAt: 1.2f, probe: p =>
+        {
+            var fight = Stage.Fight(p);
+            if (p.Crossed(0.1f)) atTheStart = (fight.Gaol.StandsOn, fight.Ice.LandedOn, fight.Tornadoes.Count);
+            foreach (var at in new[] { 0.85f, 1.0f })
+                if (p.Crossed(at)) grown.Add((fight.Ice.GrownStands, p.World.Obstacles.All.Count));
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(Vector2.Distance(Scenario.Flat(atTheStart.Gaol!.Value), Stage.D), Is.LessThan(0.01f), "the gaol on D");
+            Assert.That(Vector2.Distance(Scenario.Flat(atTheStart.Ice!.Value), Stage.Off(Stage.D, 8.8f, fromD)), Is.LessThan(0.01f), "the grown ice");
+            Assert.That(atTheStart.Tornadoes, Is.Zero);
+            Assert.That(grown, Is.EqualTo(new[] { (true, 1), (false, 0) }), "the grown ice and its way round it, then neither");
+        });
+    }
+
     // -- The Final Judgments --
 
     [Test]

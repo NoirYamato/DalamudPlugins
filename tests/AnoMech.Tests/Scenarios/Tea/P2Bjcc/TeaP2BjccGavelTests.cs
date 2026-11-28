@@ -27,20 +27,23 @@ public class TeaP2BjccGavelTests
     ];
 
     // The carriers' copies from the third pass run out at 55.9, as their partners touch them: each takes its colour back.
+    // The gaol fades with the clearing and is gone 1.3 s later.
     [Test]
-    public void WithEveryLivingPlayerOnItsColourNobodyDiesAndTheClearingTakesEveryDebuffAndTheTornado()
+    public void WithEveryLivingPlayerOnItsColourNobodyDiesAndTheClearingTakesEveryDebuffTheTornadoAndTheGaol()
     {
         var before = new Dictionary<PartyRole, TeaP2NisiColour?>();
         var after = new Dictionary<PartyRole, (TeaP2NisiColour? Held, TeaP2NisiColour? Judged, int Statuses)>();
         var (carriedAt56, tornadoStands, tornadoGone) = (0, false, false);
+        var (gaolStands, gaolLeft, gaolGone) = (false, false, false);
         var run = TheStage.Run(MainTank, probe: p =>
         {
             var fight = Stage.Fight(p);
             if (p.Crossed(54.4f)) foreach (var seat in PerRole.All) before[seat] = fight.Nisi.Held(p.Member(seat)!);
             if (p.Crossed(56f)) carriedAt56 = PerRole.All.Count(seat => fight.Nisi.Held(p.Member(seat)!) == TheStage.JudgedOf(seat));
-            if (p.Crossed(56.9f)) tornadoStands = !fight.Tornadoes[^1].Gone;
+            if (p.Crossed(56.9f)) (tornadoStands, gaolStands) = (!fight.Tornadoes[^1].Gone, fight.Gaol.Stands && fight.Gaol.Enemy is { IsActive: true });
+            if (p.Crossed(58.5f)) gaolGone = fight.Gaol.Enemy is { IsActive: false };
             if (!p.Crossed(57.1f)) return;
-            tornadoGone = fight.Tornadoes.All(tornado => tornado.Gone);
+            (tornadoGone, gaolLeft) = (fight.Tornadoes.All(tornado => tornado.Gone), !fight.Gaol.Stands);
             foreach (var seat in PerRole.All)
                 after[seat] = (fight.Nisi.Held(p.Member(seat)!), fight.Nisi.Judgment(p.Member(seat)!), TheStatusesItClears.Count(p.Member(seat)!.HasStatus));
         });
@@ -50,9 +53,9 @@ public class TeaP2BjccGavelTests
         {
             foreach (var seat in PerRole.All) Assert.That(before[seat], Is.EqualTo(TheStage.JudgedOf(seat)), $"{seat} carries its colour");
             Assert.That(carriedAt56, Is.EqualTo(8), "every colour carried on past the copies' run-out");
-            Assert.That(tornadoStands, Is.True, "the tornado stands until the clearing");
+            Assert.That((tornadoStands, gaolStands), Is.EqualTo((true, true)), "the tornado and the gaol stand until the clearing");
             Assert.That(after.Values, Is.All.EqualTo(((TeaP2NisiColour?)null, (TeaP2NisiColour?)null, 0)), "nothing carried, judged or shown from the clearing on");
-            Assert.That(tornadoGone, Is.True);
+            Assert.That((tornadoGone, gaolLeft, gaolGone), Is.EqualTo((true, true, true)));
         });
     }
 

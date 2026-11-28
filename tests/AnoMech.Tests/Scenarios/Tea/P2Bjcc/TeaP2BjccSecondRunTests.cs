@@ -184,7 +184,9 @@ public class TeaP2BjccSecondRunTests
                 $"the first run at {leftAt}");
             if (shieldLeftStanding) Assert.That(whirlwindsWipe, Is.EqualTo(8), "Whirlwind's wipe reported once for each");
             Assert.That(second.AtTheStart, Is.EqualTo(first.AtTheStart), "the second run's start");
-            Assert.That(second.AtTheStart with { Carriers = 0 }, Is.EqualTo(new VerdictsSeen(0, 0, false, 0, false, false, false, 0)), "nothing judged, burnt or standing");
+            Assert.That(second.AtTheStart with { Carriers = 0, Gaols = 0 }, Is.EqualTo(new VerdictsSeen(0, 0, false, 0, false, false, false, 0, 0)),
+                "nothing judged, burnt or standing");
+            Assert.That(second.AtTheStart.Gaols, Is.EqualTo(1), "its own gaol, and none of the first run's");
             Assert.That(stay.Scenario.Fight, Is.Not.SameAs(firstRunsFight));
             Assert.That(stay.Scenario.Fight!.BruteJusticesCone, Is.Not.SameAs(firstRunsFight.BruteJusticesCone), "a cone of its own");
             Assert.That(stay.Scenario.Presses, Is.Not.SameAs(firstRunsPresses));
@@ -193,9 +195,9 @@ public class TeaP2BjccSecondRunTests
 
     // How many members carry a Final Judgment with its Penalty III, and Fire Resistance Down II; whether a burnt tornado
     // still stands, and how many stand; whether a Plasma Shield stands; Damage Up on Cruise Chaser; Brute Justice held;
-    // and how many carry a compressed debuff.
+    // how many carry a compressed debuff; and how many Gelid Gaols stand in the world.
     private sealed record VerdictsSeen(int Judged, int FireResistanceDown, bool Burnt, int TornadoesStanding, bool Shield, bool DamageUp, bool BruteJusticeHeld,
-        int Carriers);
+        int Carriers, int Gaols);
 
     private static VerdictsSeen VerdictSeen(TeaP2BjccScenario scenario, Game game)
     {
@@ -210,7 +212,8 @@ public class TeaP2BjccSecondRunTests
             game.World.Children.OfType<SimEnemy>().Any(enemy => enemy.IsActive && enemy.IsAlive() && enemy.BNpcBaseId == P2BNpcBaseId.PlasmaShield),
             fight.CruiseChaser.Enemy!.HasStatus(P2StatusId.DamageUp),
             fight.BruteJustice.Enemy!.AnimationLock,
-            members.Count(member => member.HasStatus(P2StatusId.CompressedWater) || member.HasStatus(P2StatusId.CompressedLightning)));
+            members.Count(member => member.HasStatus(P2StatusId.CompressedWater) || member.HasStatus(P2StatusId.CompressedLightning)),
+            game.World.Children.OfType<SimEnemy>().Count(enemy => enemy.IsActive && enemy.BNpcBaseId == P2BNpcBaseId.GelidGaol));
     }
 
     // How many members carry a Final Decree Nisi, a compressed debuff or a Resistance Down; how many chakrams, tornadoes

@@ -732,19 +732,34 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
 
     // -- Propeller Wind --
     // Cruise Chaser's bar, cast at nobody from where he stands; he holds still through it and P2Duration.CruiseChaserHolds
-    // after it.
+    // after it. As it ends, every living player he can see from there dies, short of a tank's invulnerability: only the
+    // Gelid Gaol hides anyone (TeaP2GelidGaol.HiddenFrom). It shows no hit on anyone.
     public void PropellerWind(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(castAt, () =>
         {
-            if (CruiseChaser.Enemy is { } cruiseChaser && cruiseChaser.IsAlive()) cruiseChaser.Cast(Actions.PropellerWind);
+            if (CruiseChaser.Enemy is not { } cruiseChaser || !cruiseChaser.IsAlive()) return;
+            cruiseChaser.Cast(Actions.PropellerWind);
+            world.Events.Add(Actions.PropellerWind.ResolvesAfter(), () => TheWindFindsWhomHeSees(cruiseChaser), file, line);
         }, file, line);
+
+    private void TheWindFindsWhomHeSees(SimEnemy cruiseChaser)
+    {
+        presses.CatchUp();
+        if (!Played || !cruiseChaser.IsAlive()) return;
+        var verdicts = new Verdicts();
+        foreach (var member in world.Party.ActiveMembers().Where(member => !TeaParty.Invulnerable(member)).ToList())
+            if (!Gaol.HiddenFrom(cruiseChaser.Position, member.Position))
+                verdicts.Kill(member, P2ActionId.PropellerWind, TeaP2GelidGaol.SeenByCruiseChaser);
+        verdicts.Deal();
+    }
 
     // -- Gavel --
     // Brute Justice's bar, a raidwide that hurts nobody. As it ends, a living player that does not carry the Nisi its
     // Final Judgment names kills everyone, each death dealt as Final Sentence, whatever covers them: so every colour lost
     // earlier in the fight is paid for here, unless every seat judged that colour has died too. Otherwise, on the run's
     // clock P2Duration.GavelClearsAfter after it goes out, every Nisi, Final Judgment, Penalty III, compressed debuff and
-    // Resistance Down is taken off and every tornado still standing leaves; until then the Nisi still pass and clash.
+    // Resistance Down is taken off, and the Gelid Gaol and every tornado still standing leave; until then the Nisi still
+    // pass and clash.
     public void Gavel(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(castAt, () =>
         {
@@ -768,6 +783,7 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
         if (!Played) return;
         Nisi.Clear();
         Compressed.Clear();
+        Gaol.Leave();
         foreach (var tornado in tornadoes.Where(tornado => !tornado.Gone)) tornado.Leave();
     }
 

@@ -64,15 +64,15 @@ namespace AnoMech.Tests;
 //           (-2.9, 3.3) and R1 or R2 on B + (1.6, 3.9), M1 on (1.6, -4.6) and M2 on (-2.0, 1.5).
 //     18.0  the ice grows; 20.2 a mine left would go off; 22.9 the part's timeline ends, with Verdict not played.
 //
-//   Verdict (t = K - 76.4; pinned by default: Brute Justice where the main tank's ice leaves him, (-2.75, -9.65); the
-//   first Nisi as the Chakrams part's, on the supports; the second water on R2 and the lightning on the main tank; the
-//   Final Judgments the split strat board's, MT blue, OT green, H1 purple, H2 orange, M1 green, M2 orange, R1 purple, R2
-//   blue; the second water moves to H1, the third to R1)
-//     0.05  a start here: both bosses on their spots, Cruise Chaser on (0.5, 10.5) facing the off tank; each support its own
-//           first colour back from the second pass; the water on R2 and the lightning on the main tank to run out at
-//           4.52, the first water's Resistance Down on H2 and the first lightning's on R1 to 6.42; everyone where Missile
-//           Command leaves them: MT (0, -15.9), OT (8.0, 11.1), H2 beside the main tank, R2 on B (12.8, -8.6) with H1 and
-//           R1 beside it, M1 (1.6, -4.6), M2 (-2.0, 1.5).
+//   Verdict (t = K - 76.4; pinned by default, beside the earlier parts' pins: the first Nisi on the supports; the second
+//   water on R2 and the lightning on the main tank; the Final Judgments the split strat board's, MT blue, OT green, H1
+//   purple, H2 orange, M1 green, M2 orange, R1 purple, R2 blue; the second water moves to H1, the third to R1)
+//     0.05  a start here: Brute Justice where the ice leaves him, on (-2.75, -9.65) with the main tank's, and Cruise Chaser
+//           on (0.5, 10.5) facing the off tank; the Gelid Gaol on D and the grown ice 8.8 y from D on the ice tank's side,
+//           to fade at 0.92; each support its own first colour back from the second pass; the water on R2 and the
+//           lightning on the main tank to run out at 4.52, the first water's Resistance Down on H2 and the first
+//           lightning's on R1 to 6.42; everyone where Missile Command leaves them: MT (0, -15.9), OT (8.0, 11.1), H2 beside
+//           the main tank, R2 on B (12.8, -8.6) with H1 and R1 beside it, M1 (1.6, -4.6), M2 (-2.0, 1.5).
 //     1.5   Cruise Chaser stood on (-8.3, 7.1) facing 54, the off tank 5.8 y from him that way.
 //     2.3   Verdict (Brute Justice held to 8.4). 4.53 the second water and lightning go off: the water moves to H1, the
 //           lightning to H2. 4.65 H2 on its line spot (-0.49, -1.90) and H1 on its (-0.56, 1.62), R1 waiting on (4.09,
@@ -91,7 +91,8 @@ namespace AnoMech.Tests;
 //           of their carriers' places, the main tank 0.97 y east and 1.83 y south of its colour's place, and Cruise
 //           Chaser stood on (-16, 0) facing the off tank on (-17.19, -6.91); the water's carrier from 35.3. 36.0 each
 //           partner half a yalm north or south of its carrier; the off tank, or its partner when it carries, at 46.8.
-//     46.69 Propeller Wind. 49.81 Gavel: its bar ends at 54.51 and every Nisi goes at 57.01.
+//     46.69 Propeller Wind: as its bar ends at 52.39 Cruise Chaser stands 2.2 y from the gaol's centre, inside it, and
+//           sees nobody. 49.81 Gavel: its bar ends at 54.51, and at 57.01 every Nisi goes, with the gaol and the tornado.
 //     60.1  the part's timeline ends, with Super Jump not played; the run reports its result a second later.
 //
 //   Super Jump
@@ -229,6 +230,9 @@ internal sealed class TeaP2BjccStage
 
     // Seats a start at Verdict gives no colour back, as if an earlier part had lost it.
     public IReadOnlyList<PartyRole> NoColourAtTheStartFor { get; init; } = [];
+
+    // A start at Verdict with no Gelid Gaol standing.
+    public bool NoGaolAtTheStart { get; init; }
 
     // The stage stands Cruise Chaser where the off tank's drag leaves him (1.5) and where its park does (34.4); a test
     // that plays either walk itself turns that stand off.
@@ -717,12 +721,14 @@ internal sealed class TeaP2BjccStage
         var now = p.Time;
         fight.Stand(TeaP2Boss.BruteJustice, new Placement(OnTheFloor(BruteJusticeAsTheVerdictStarts), 0f).Face(OnTheFloor(AsMissileCommandLeavesThem[MainTank])));
         fight.Stand(TeaP2Boss.CruiseChaser, new Placement(OnTheFloor(CruiseChaserAtVerdict), 0f).Face(OnTheFloor(AsMissileCommandLeavesThem[OffTank])));
+        if (!NoGaolAtTheStart) fight.Gaol.Stand(OnTheFloor(D));
+        fight.Ice.LayTheGrown(OnTheFloor(IceDrop(p, IceOn)), 0.92f - now);
         var partners = PassPartner.SelectMany(pair => new[] { (pair.Key, pair.Value), (pair.Value, pair.Key) }).ToDictionary(pair => pair.Item1, pair => pair.Item2);
         foreach (var (seat, colour) in Nisi.Where(nisi => !NoColourAtTheStartFor.Contains(nisi.Seat)))
         {
             var secondsLeft = (seat, partners[seat]) switch
             {
-                (MainTank, _) or (_, MainTank) => 29.9f,
+                (MainTank, _) or (_, MainTank) => IceOn == MainTank ? 29.9f : 28.25f,
                 (OffTank, _) or (_, OffTank) => 29.45f,
                 _ => 26.75f,
             };
