@@ -269,15 +269,15 @@ so also build and test a trial merge in a throwaway detached worktree.
     (`tea-p3-wormhole-human`). Every bucket's time is from a full run with `-Shards 2` after the bd24935 merge, but
     TEA P2's own (`tea-p2-jump-human`, `tea-p2-chakrams-human`, `tea-p2-missile-human`, `tea-p2-verdict-human`,
     `tea-p2-whole-human` and `tea-p2-bjcc`) and those its parts changed (`tea-p1-human`, `catalog-tea`, `pause` and
-    `rest`), each the sum of its tests' times in a `dotnet test` run apart from the gate, which runs them faster than a
-    gate's shard beside another does: TEA P2's own from one run of every `TeaP2` test, the whole-run suite's in a
-    process of its own.
+    `rest`), each the sum of its tests' times in a `dotnet test` process of its own, apart from the gate, which runs
+    them faster than a gate's shard beside another does (`rest` timed at the full run's seeds only: its quick time is
+    the one before).
     Upstream's ignored `LinkInterruptionTests` (Merging) have no bucket: they fall to the rest, skipped.
-  - `-Preset full` (the default) runs everything at the run settings' seeds: about 37 minutes with `-Shards 2`, the
-    tests' own times summing to about 73, and the PC's CPU load staying under a quarter. `-Preset quick` drops the
-    `*HumanTests` suites and runs 4 sunny-day seeds and 1 pause seed, about 6 minutes with `-Shards 2`; `-Phase P3`
-    runs one TOP phase's `TopP3*` classes and the catalog-wide tests' cases for its scenarios, with `-Preset quick`
-    too if wanted; `-SunnySeeds 2000` makes any of them a soak.
+  - `-Preset full` (the default) runs everything at the run settings' seeds: about 37 minutes with `-Shards 2` (the
+    buckets give each shard about 35), the tests' own times summing to about 72, and the PC's CPU load staying under a
+    quarter. `-Preset quick` drops the `*HumanTests` suites and runs 4 sunny-day seeds and 1 pause seed, about 6 minutes
+    with `-Shards 2`; `-Phase P3` runs one TOP phase's `TopP3*` classes and the catalog-wide tests' cases for its
+    scenarios, with `-Preset quick` too if wanted; `-SunnySeeds 2000` makes any of them a soak.
 - A green full run of a clean tree writes `green <HEAD> full` to `TestResults\green-stamp.txt` (gitignored), which
   `publish.ps1` requires. A full run deletes it first, and one with uncommitted changes, `-NoBuild` or
   `-SunnySeeds`, or one HEAD moved under, writes none.
@@ -2896,12 +2896,12 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   `TeaP2BjccVerdictTankTests` (both bosses' holds, the drags and the park), `TeaP2BjccVerdictStateTests` (the fork and
   Your Verdict) and `TeaP2BjccVerdictPlanTests`. A change to a shared piece also needs `TeaPressesTests`,
   `TeaBossTests`, `TeaBossConeTests`, `TeaLiquidRageTests`, `TeaPartyTests` (`ShortOfMitigation`'s contract among them)
-  and P1's (above); a change to the parts, `SetupMemoryTests` (a setup kept with a Start from) too.
+ and P1's (above); a change to the parts, `SetupMemoryTests` (a setup kept with a Start from) too.
 - The gate's buckets are `tea-p2-jump-human`, `tea-p2-chakrams-human`, `tea-p2-missile-human`, `tea-p2-verdict-human`
   and `tea-p2-whole-human` (the five human suites) and `tea-p2-bjcc` (every other `TeaP2` class), each timed as the sum
-  of its tests' times in one run of every `TeaP2` test but `tea-p2-whole-human`, timed in a process of its own; the
-  shared pieces' tests and `ContactTrafficTests` run in `rest`. The soak filter, which plays the whole fight from J
-  Kick, is `FullyQualifiedName~ScenarioCatalogTests&Name~BJCC`; no `-Phase` for TEA.
+  of its tests' times in a process of its own; the shared pieces' tests and `ContactTrafficTests` run in `rest`. The
+  soak filter, which plays the whole fight from J Kick, is `FullyQualifiedName~ScenarioCatalogTests&Name~BJCC`; no
+  `-Phase` for TEA.
 - In-game checks still owed, in the fight's order. For the whole run: the arena (the zone's arena slots and objects,
   which every TEA run sets at its start, and slot 7 as J Kick sets it), BGM 723 from the run's start; both bosses with
   their layout ids, named, targetable, on the enemy list and each showing its tank as its target; each walking after its

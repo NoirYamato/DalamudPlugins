@@ -74,12 +74,12 @@ $Buckets = @(
     @{ Name = 'tea-p1-pull-human'; Terms = @('FullyQualifiedName~TeaP1LivingLiquidPullLpduHumanTests'); Seconds = 179; Human = $true }
     @{ Name = 'tea-p1-cascade-human'; Terms = @('FullyQualifiedName~TeaP1LivingLiquidCascade2LpduHumanTests'); Seconds = 163; Human = $true }
     @{ Name = 'tea-p1-liquid'; Terms = @('FullyQualifiedName~TeaP1LivingLiquid&FullyQualifiedName!~HumanTests'); Seconds = 95 }
-    @{ Name = 'tea-p2-jump-human'; Terms = @('FullyQualifiedName~TeaP2BjccSuperJumpLpduHumanTests'); Seconds = 18; Human = $true }
-    @{ Name = 'tea-p2-chakrams-human'; Terms = @('FullyQualifiedName~TeaP2BjccChakramsLpduHumanTests'); Seconds = 74; Human = $true }
-    @{ Name = 'tea-p2-missile-human'; Terms = @('FullyQualifiedName~TeaP2BjccMissileCommandLpduHumanTests'); Seconds = 55; Human = $true }
-    @{ Name = 'tea-p2-verdict-human'; Terms = @('FullyQualifiedName~TeaP2BjccVerdictLpduHumanTests'); Seconds = 130; Human = $true }
+    @{ Name = 'tea-p2-jump-human'; Terms = @('FullyQualifiedName~TeaP2BjccSuperJumpLpduHumanTests'); Seconds = 19; Human = $true }
+    @{ Name = 'tea-p2-chakrams-human'; Terms = @('FullyQualifiedName~TeaP2BjccChakramsLpduHumanTests'); Seconds = 76; Human = $true }
+    @{ Name = 'tea-p2-missile-human'; Terms = @('FullyQualifiedName~TeaP2BjccMissileCommandLpduHumanTests'); Seconds = 56; Human = $true }
+    @{ Name = 'tea-p2-verdict-human'; Terms = @('FullyQualifiedName~TeaP2BjccVerdictLpduHumanTests'); Seconds = 131; Human = $true }
     @{ Name = 'tea-p2-whole-human'; Terms = @('FullyQualifiedName~TeaP2BjccWholeRunLpduHumanTests'); Seconds = 40; Human = $true }
-    @{ Name = 'tea-p2-bjcc'; Terms = @('FullyQualifiedName~TeaP2&FullyQualifiedName!~HumanTests'); Seconds = 60 }
+    @{ Name = 'tea-p2-bjcc'; Terms = @('FullyQualifiedName~TeaP2&FullyQualifiedName!~HumanTests'); Seconds = 61 }
     @{ Name = 'tea-p3-wormhole-human'; Terms = @('FullyQualifiedName~TeaP3WormholeLpduHumanTests'); Seconds = 12; Human = $true }
     @{ Name = 'debug-bot-replay'; Terms = @('FullyQualifiedName~DebugBotReplayTests'); Seconds = 67 }
     @{ Name = 'peer-parity'; Terms = @('FullyQualifiedName~PeerParityTests'); Seconds = 35 }
@@ -87,10 +87,10 @@ $Buckets = @(
     @{ Name = 'catalog-dancing'; Terms = @("$Catalog&Name~Dancing&Name!~Black"); Seconds = 50; Seeds = 'SunnySeeds' }
     @{ Name = 'catalog-top'; Terms = @("$Catalog&Name~Protocol"); Seconds = 53; Seeds = 'SunnySeeds' }
     @{ Name = 'catalog-fru'; Terms = @("$Catalog&Name~Futures&Name!~Replay"); Seconds = 35; Seeds = 'SunnySeeds' }
-    @{ Name = 'catalog-tea'; Terms = @("$Catalog&Name~Alexander&Name!~Replay"); Seconds = 11; Seeds = 'SunnySeeds' }
+    @{ Name = 'catalog-tea'; Terms = @("$Catalog&Name~Alexander&Name!~Replay"); Seconds = 16; Seeds = 'SunnySeeds' }
     @{ Name = 'catalog-other'; Terms = @("$Catalog&Name!~Dancing&Name!~Protocol&Name!~Futures&Name!~Alexander&Name!~Replay"); Seconds = 8; Seeds = 'SunnySeeds' }
-    @{ Name = 'pause'; Terms = @('FullyQualifiedName~GamePauseTests'); Seconds = 27; Seeds = 'PauseSeeds' }
-    @{ Name = 'rest'; Terms = @(); Seconds = 207; QuickSeconds = 193 }
+    @{ Name = 'pause'; Terms = @('FullyQualifiedName~GamePauseTests'); Seconds = 26; Seeds = 'PauseSeeds' }
+    @{ Name = 'rest'; Terms = @(); Seconds = 208; QuickSeconds = 193 }
 )
 
 # Heavy human suites: every seat scripted through every roll.
