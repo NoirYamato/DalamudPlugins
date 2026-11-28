@@ -733,6 +733,20 @@ public class TeaP2BjccScenarioTests
         // How many event objects of `eobjId` were spawned.
         public int EventObjects(uint eobjId) => fake!.Timeline.Rows.Count(row => row["kind"] == "eobj_spawn" && row["id"] == eobjId.ToString());
 
+        // When and where each event object of `eobjId` was spawned, in order.
+        public IReadOnlyList<(float At, Vector2 Position)> EventObjectsSpawned(uint eobjId) => Placed("eobj_spawn", eobjId);
+
+        // When and where each actor of `bnpcBaseId` was spawned, in order.
+        public IReadOnlyList<(float At, Vector2 Position)> SpawnedAt(uint bnpcBaseId) => Placed("spawn", bnpcBaseId);
+
+        private IReadOnlyList<(float At, Vector2 Position)> Placed(string kind, uint id)
+        {
+            var origin = TeaZone.Instance.Origin;
+            return fake!.Timeline.Rows.Where(row => row["kind"] == kind && row["id"] == id.ToString())
+                .Select(row => (Float(row["t"]), new Vector2(Float(row["x"]) - origin.X, Float(row["z"]) - origin.Z)))
+                .ToList();
+        }
+
         // When `actor` first joined the enemy list the client shows; NaN if never.
         public float EnemyListed(string actor)
             => fake!.Timeline.Rows.Where(row => row["kind"] == "enemy_list" && row["actor"] == actor && row["id"] == "1")

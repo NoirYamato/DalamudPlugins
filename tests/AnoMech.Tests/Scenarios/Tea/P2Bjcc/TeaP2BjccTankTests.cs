@@ -374,6 +374,82 @@ public class TeaP2BjccTankTests
         Scenario.Put(p, seat, spot.X, spot.Y);
     }
 
+    // -- Missile Command --
+    // From a start here, on the stage (TeaP2BjccStage): Brute Justice resting where the first water left him for the axis,
+    // Cruise Chaser 4 y from the off tank.
+
+    private static Stage MissileCommandOn(TeaP2ChakramAxis axis) => new() { First = TeaP2BjccPart.MissileCommand, Last = TeaP2BjccPart.MissileCommand, Axis = axis };
+
+    // The main tank, the player, walks 12 y east of him at 3.0: Missile Command's bar, 2.0 to its release at 5.0, and his
+    // 2.1 s hold after it keep him on his spot until 7.1.
+    [Test]
+    public void BruteJusticeStandsStillThroughMissileCommandAndHisHoldAfterIt()
+    {
+        var seen = new List<Vector3>();
+        var at = Stage.AtTheFirstWater[TeaP2ChakramAxis.NorthSouth].BruteJustice;
+        var run = MissileCommandOn(TeaP2ChakramAxis.NorthSouth).Run(MainTank, stopAt: 7.5f, takeovers: new Takeover(3f, at + new Vector2(12f, 0f)), probe: p =>
+        {
+            foreach (var time in new[] { 2.9f, 7.0f, 7.3f })
+                if (p.Crossed(time)) seen.Add(Stage.Fight(p).BruteJustice.Position());
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(Vector2.Distance(Stage.Flat(seen[0]), at), Is.LessThan(0.01f), "where the first water left him");
+            Assert.That(seen[1], Is.EqualTo(seen[0]), "held to 7.1");
+            Assert.That(seen[2], Is.Not.EqualTo(seen[1]), "then he walks after the main tank");
+        });
+    }
+
+    // The main tank takes the ice to its drop at 8.25 and comes back to the north wall at 13.3.
+    [Test]
+    public void BruteJusticeFollowsAMainTankWithTheIceToItsDropAndStaysWhereItLeavesHim()
+    {
+        var seen = new Dictionary<float, (Vector3 BruteJustice, Vector3 MainTank)>();
+        var run = MissileCommandOn(TeaP2ChakramAxis.NorthSouth).Run(MainTank, stopAt: 17f, probe: p =>
+        {
+            foreach (var time in new[] { 8.2f, 13.1f, 16.9f })
+                if (p.Crossed(time)) seen[time] = (Stage.Fight(p).BruteJustice.Position(), p.Member(MainTank)!.Position);
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(TeaParty.Apart(seen[13.1f].BruteJustice, seen[8.2f].BruteJustice), Is.GreaterThan(3f), "he walked after it");
+            Assert.That(TeaParty.Apart(seen[13.1f].BruteJustice, seen[13.1f].MainTank), Is.EqualTo(7.9f).Within(0.1f), "to his stop from it");
+            Assert.That(TeaParty.Apart(seen[16.9f].BruteJustice, seen[13.1f].BruteJustice), Is.LessThan(0.01f), "and stays there");
+            Assert.That(TeaParty.Apart(seen[16.9f].BruteJustice, seen[16.9f].MainTank), Is.LessThan(8.9f), "the main tank back within his reach");
+        });
+    }
+
+    // Cruise Chaser walks after the off tank only once it is more than 8.5 y from him: to its bait at 0.6, its wait west
+    // of its mine at 8.25, and through the mines to its pass spot from 13.6, by the axis; on every axis he stays through its
+    // 6.5 y step north at 6.25 and comes to rest 7.5 y short of its pass spot.
+    [TestCase(TeaP2ChakramAxis.NorthSouth, true, false)]
+    [TestCase(TeaP2ChakramAxis.EastWest, false, true)]
+    [TestCase(TeaP2ChakramAxis.NortheastSouthwest, true, true)]
+    [TestCase(TeaP2ChakramAxis.SoutheastNorthwest, false, false)]
+    public void CruiseChaserFollowsTheOffTankOnlyOutOfHisReach(TeaP2ChakramAxis axis, bool southWithTheBait, bool westWithTheWait)
+    {
+        var seen = new Dictionary<float, Vector3>();
+        var run = MissileCommandOn(axis).Run(MainTank, stopAt: 18f, probe: p =>
+        {
+            foreach (var time in new[] { 0.55f, 6.2f, 8.2f, 13.25f, 17.9f })
+                if (p.Crossed(time)) seen[time] = Stage.Fight(p).CruiseChaser.Position();
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(TeaParty.Apart(seen[6.2f], seen[0.55f]) > 0.1f, Is.EqualTo(southWithTheBait), "after the off tank to its bait");
+            Assert.That(TeaParty.Apart(seen[8.2f], seen[6.2f]), Is.LessThan(0.01f), "through its step north");
+            Assert.That(TeaParty.Apart(seen[13.25f], seen[8.2f]) > 0.1f, Is.EqualTo(westWithTheWait), "after it to its wait");
+            Assert.That(TeaParty.Apart(seen[17.9f], new Vector3(Stage.OffTanksPassSpot.X, 0f, Stage.OffTanksPassSpot.Y)), Is.EqualTo(7.5f).Within(0.1f),
+                "at rest short of its pass spot");
+        });
+    }
+
     // -- A human tank's own mitigation under Double Rocket Punch --
     // The human stays on its stage spot, stacked with the other tank, with "Resolve your own actions" on.
 

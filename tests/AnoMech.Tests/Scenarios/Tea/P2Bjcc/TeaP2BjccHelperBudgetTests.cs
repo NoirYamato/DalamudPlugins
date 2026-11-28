@@ -27,6 +27,25 @@ public class TeaP2BjccHelperBudgetTests
         Assert.That(peaks, Is.EqualTo(new[] { 0, 8, 8, 8, 8 }));
     }
 
+    // Missile Command's holds four at once, the two missiles' and the two minefield circles' from 8.17 until the missiles'
+    // helpers free at 9.76; the mines, the Enumerations and the Ice Missile fewer.
+    [Test]
+    public void TheMissileCommandPartHoldsFourAtOnce()
+    {
+        var peaks = new List<int>();
+        var busiest = 0;
+        var run = TeaP2BjccMissileCommandTests.TheStage.Run(MainTank, probe: p =>
+        {
+            busiest = Math.Max(busiest, Stage.HelpersBusy(p));
+            foreach (var at in new[] { 6.1f, 6.3f, 8.1f, 8.3f, 23f })
+                if (p.Crossed(at)) peaks.Add(busiest);
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(run.Warnings, Has.None.Contain("dropped"), run.ToString);
+        Assert.That(peaks, Is.EqualTo(new[] { 0, 2, 2, 4, 4 }));
+    }
+
     [Test]
     public void TheHelperPoolIsNeverShort()
     {
