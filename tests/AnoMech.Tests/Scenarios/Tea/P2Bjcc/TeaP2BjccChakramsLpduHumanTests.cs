@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Numerics;
+using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Core.UserActions;
@@ -41,7 +42,7 @@ public class TeaP2BjccChakramsLpduHumanTests
 
     private const float LaneHalfWidth = 3f, BlastRadius = 10f, ConeReach = 10f, ConeHalfAngle = 45f, StackRadius = 8f, TornadoReach = 7.6f;
     private const float LanesDecidedAt = 31.9f, LanesKillAt = 33.05f, BlastsDecidedAt = 36.2f, BlastsKillAt = 37.2f, ConeDecidedAt = 48.3f, ConeKillsAt = 49.3f;
-    private const float PhotonsHitsAt = 38.76f, StacksGoOffAt = 53.2f, FirstNisiRunOutAt = 54f, ThePartEndsAt = 55.5f;
+    private const float PhotonsBarEndsOnScreenAt = 38.1f, PhotonsHitsAt = 38.76f, StacksGoOffAt = 53.2f, FirstNisiRunOutAt = 54f, ThePartEndsAt = 55.5f;
 
     private static string Secs(float seconds) => seconds.ToString("0.##", CultureInfo.InvariantCulture);
 
@@ -119,6 +120,24 @@ public class TeaP2BjccChakramsLpduHumanTests
     [TestCaseSource(nameof(EverySeatAnyReaction))]
     public void AHumanThatLeavesForTheEdgeAsTheChakramsAppearIsNeverCaught(PartyRole seat, float late)
         => NobodyDies(new TeaP2BjccHumanPlay(seat, TeaP2HumanPace.Walking, late) { LeavesForTheEdgeAsTheChakramsAppear = true });
+
+    private static IEnumerable<TestCaseData> EveryCarrierEitherPaceAndStance()
+        => from seat in DamageDealers.Concat([RegenHealer, ShieldHealer])
+           from pace in Paces
+           from stance in Enum.GetValues<TeaP2HumanStance>()
+           where stance == TeaP2HumanStance.OnItsSpot || pace == TeaP2HumanPace.Walking
+           from late in new[] { 0f, 0.5f }
+           select new TestCaseData(seat, pace, late, stance).SetName($"{{m}}({seat}, {pace}, {Secs(late)}s late, {stance})");
+
+    // The first lightning on the damage dealer in the seat, or the first water on the healer, on every axis: what the
+    // strat expects of a carrier, and the planner's guesses of its walks, whichever seat the roll gives it.
+    [TestCaseSource(nameof(EveryCarrierEitherPaceAndStance))]
+    public void AHumanCarryingTheFirstWaterOrLightningIsNeverCaught(PartyRole seat, TeaP2HumanPace pace, float late, TeaP2HumanStance stance)
+        => NobodyDies(new TeaP2BjccHumanPlay(seat, pace, late) { Stance = stance }, pin: o =>
+        {
+            if (seat is RegenHealer or ShieldHealer) o.FirstWater = seat;
+            else o.FirstLightning = seat;
+        });
 
     // M1, M2 and R2 pass at 47.0 and R1 at 43.0, their partners waiting for them: a healer or the main tank until 48.0,
     // the off tank until 43.5.
@@ -263,6 +282,112 @@ public class TeaP2BjccChakramsLpduHumanTests
     public void ANorthSouthM2ThatWalksStraightAcrossTheMainTankAndM1HasThemStepAside(
         [Values(TeaP2HumanM2Crosses.StraightOut, TeaP2HumanM2Crosses.StraightBackIn)] TeaP2HumanM2Crosses crosses, [ValueSource(nameof(Paces))] TeaP2HumanPace pace)
         => NobodyDies(new TeaP2BjccHumanPlay(MeleeDpsB, pace, 0f) { M2Crosses = crosses }, axes: [TeaP2ChakramAxis.NorthSouth]);
+
+    // With the chakrams north and south, M2 leaves straight for its spot at the edge as the chakrams appear, before any
+    // order has been given, through the main tank's and M1's clock spots, where their bots stand until the bars: the
+    // planner guesses it keeping its heading, and they step aside.
+    [Test]
+    public void ANorthSouthM2ThatLeavesStraightOutAsTheChakramsAppearHasTheMainTankAndM1StepAside([Values] bool nisiOnTheSupports)
+        => NobodyDies(new TeaP2BjccHumanPlay(MeleeDpsB, TeaP2HumanPace.Walking, 0f)
+            {
+                M2Crosses = TeaP2HumanM2Crosses.StraightOut,
+                LeavesForTheEdgeAsTheChakramsAppear = true,
+            }, pin: o => o.NisiStartOn = nisiOnTheSupports ? TeaP2NisiStartsOn.Supports : TeaP2NisiStartsOn.DamageDealers,
+            axes: [TeaP2ChakramAxis.NorthSouth]);
+
+    // With the chakrams north and south, H2 leaves its clock spot for the edge a second or a second and a half after their
+    // bars show, as a player finishing a cast does: M2's bot, which would go out by the middle over H2's clock spot, goes
+    // straight past the main tank's and M1's, whose bots leave with it, and keeps 2 y and more from the human.
+    [Test]
+    public void ANorthSouthH2ThatLeavesForTheEdgeLateHasM2sBotGoStraightClearOfIt([Values(1f, 1.5f)] float late)
+    {
+        var nearest = new List<float>();
+        var thisRun = float.MaxValue;
+        NobodyDies(new TeaP2BjccHumanPlay(ShieldHealer, TeaP2HumanPace.Walking, 0f) { LeavesForTheEdgeAfterTheBarsBy = late }, axes: [TeaP2ChakramAxis.NorthSouth],
+            probe: p =>
+            {
+                if (p.Time is > 26f and < 31.6f && p.Member(MeleeDpsB) is { } m2 && p.Member(ShieldHealer) is { } human)
+                    thisRun = MathF.Min(thisRun, Vector2.Distance(Flat(m2.Position), Flat(human.Position)));
+                if (!p.Crossed(31.6f)) return;
+                nearest.Add(thisRun);
+                thisRun = float.MaxValue;
+            });
+        Assert.That(nearest, Is.Not.Empty.And.All.GreaterThanOrEqualTo(2f), "M2's bot from the human on its way out");
+    }
+
+    // With the chakrams north and south, the main tank or M1 comes back two seconds or more after the chakrams' hit, about
+    // the last that clears its own blast: M2's bot, which has to leave the edge by 34.4 for its own and whose way round the
+    // north would cross the human's, waits east of the clock on (7, 1) until the human is back, and keeps 2 y and more from
+    // it.
+    [Test]
+    public void ANorthSouthMainTankOrM1ThatComesBackLateHasM2sBotWaitEastOfTheClockClearOfIt([Values(MainTank, MeleeDpsA)] PartyRole seat,
+        [Values(2f, 2.2f)] float late)
+    {
+        var (nearest, byTheEast) = (new List<float>(), new List<float>());
+        var (thisRun, eastThisRun) = (float.MaxValue, float.MaxValue);
+        NobodyDies(new TeaP2BjccHumanPlay(seat, TeaP2HumanPace.Walking, 0f) { ComesBackAfterTheChakramsHitBy = late }, axes: [TeaP2ChakramAxis.NorthSouth],
+            probe: p =>
+            {
+                if (p.Time is > 31.6f and < 39f && p.Member(MeleeDpsB) is { } m2 && p.Member(seat) is { } human)
+                {
+                    thisRun = MathF.Min(thisRun, Vector2.Distance(Flat(m2.Position), Flat(human.Position)));
+                    eastThisRun = MathF.Min(eastThisRun, Vector2.Distance(Flat(m2.Position), new Vector2(7f, 1f)));
+                }
+                if (!p.Crossed(39f)) return;
+                nearest.Add(thisRun);
+                byTheEast.Add(eastThisRun);
+                (thisRun, eastThisRun) = (float.MaxValue, float.MaxValue);
+            });
+        Assert.Multiple(() =>
+        {
+            Assert.That(nearest, Is.Not.Empty.And.All.GreaterThanOrEqualTo(2f), "M2's bot from the human on its way back");
+            Assert.That(byTheEast, Is.All.LessThan(0.5f), "M2's bot by (7, 1)");
+        });
+    }
+
+    // A damage dealer walks onto its partner as Photon's bar ends on screen or as its hits land, ahead of the strat's look
+    // at 39.0: the planner has known the pair from the Nisi's landing, and the partner's bot holds its spot for it. A copy
+    // from the bar's end on is the pass's.
+    [Test]
+    public void ADamageDealerThatPassesAheadOfTheStratsLookHasItsPartnersBotHoldItsSpot([ValueSource(nameof(DamageDealers))] PartyRole seat,
+        [Values(PhotonsBarEndsOnScreenAt, PhotonsHitsAt)] float at)
+    {
+        var partner = TeaP2BjccPlan.PassPartner(seat);
+        var asides = new List<string>();
+        NobodyDies(new TeaP2BjccHumanPlay(seat, TeaP2HumanPace.Walking, 0f) { PassesAt = at }, passesFrom: PhotonsBarEndsOnScreenAt, probe: p =>
+        {
+            if (!p.Crossed(40f)) return;
+            asides.AddRange(Traffic(p).Moves.Where(move => move.Seat == partner && move.Kind == TrafficMoveKind.StepAside && move.At is > 37.5f and < 40f)
+                .Select(move => $"{partner}'s bot stepped aside at {F(move.At)}"));
+        });
+        Assert.That(asides, Is.Empty);
+    }
+
+    // A human main tank goes to the north wall once it and M1 carry one colour, after the ranged lightning carrier's pair
+    // has gone to its spots: the carrier's bot goes up its own side outside the melee, by Brute Justice's rest + 9 y out
+    // on that side and 3.7 y south, never by the other side's.
+    [Test]
+    public void AHumanMainTankHasTheRangedLightningsBotGoUpItsOwnSideOutsideTheMelee([Values(PhysRangedDps, CasterDps)] PartyRole lightning)
+    {
+        var (own, other) = (new List<float>(), new List<float>());
+        var walked = new List<Vector2>();
+        NobodyDies(new TeaP2BjccHumanPlay(MainTank, TeaP2HumanPace.Walking, 0f), pin: o => o.FirstLightning = lightning, probe: p =>
+        {
+            if (p.Time is > 39f and < 50f && p.Member(lightning) is { } carrier) walked.Add(Flat(carrier.Position));
+            if (!p.Crossed(50f) || p.Member(lightning) is not { } at) return;
+            var rest = Flat(Stage.Fight(p).BruteJustice.Position());
+            var itsSide = Flat(at.Position).X >= Flat(p.Member(MainTank)!.Position).X ? 1f : -1f;
+            float Nearest(float side) => walked.Min(spot => Vector2.Distance(spot, rest + new Vector2(side * 9f, 3.7f)));
+            own.Add(Nearest(itsSide));
+            other.Add(Nearest(-itsSide));
+            walked.Clear();
+        });
+        Assert.Multiple(() =>
+        {
+            Assert.That(own, Is.Not.Empty.And.All.LessThan(1f), "the nearest it came to its own side's point");
+            Assert.That(other, Is.All.GreaterThan(4f), "and to the other side's");
+        });
+    }
 
     // A ranged lightning carrier walks straight from its pass to its spot beside the main tank, through the melee's side.
     [Test]
@@ -746,9 +871,10 @@ public class TeaP2BjccChakramsLpduHumanTests
 
     // Every run of a case: nobody dies, the human set off on every walk it lived to see, every pair carries one colour as
     // the first Nisi run out, the lightning moved on from its first carrier, and the Nisi went only where the split strat
-    // sends them (TheCopiesOfThePairs). Returns how often the human was thrown in each run.
+    // sends them (TheCopiesOfThePairs), the pass's copies from `passesFrom` on. Returns how often the human was thrown in
+    // each run.
     private static List<int> NobodyDies(TeaP2BjccHumanPlay play, Action<TeaP2BjccStateOverrides>? pin = null, Action<ScenarioProbe>? probe = null,
-        IReadOnlyList<TeaP2ChakramAxis>? axes = null)
+        IReadOnlyList<TeaP2ChakramAxis>? axes = null, float passesFrom = PhotonsHitsAt)
     {
         var runs = new TeaP1HumanRuns();
         var tightest = new Clearances();
@@ -766,7 +892,7 @@ public class TeaP2BjccChakramsLpduHumanTests
                 if (p.Crossed(FirstNisiRunOutAt - 0.1f)) unshared.AddRange(PairsNotSharing(p));
                 if (p.Crossed(StacksGoOffAt + 0.1f) && Stage.Fight(p).Compressed is var compressed && compressed.Next(TeaP2Element.Lightning) is { } next)
                     lightningStayed = ReferenceEquals(next, TheFirstLightningsCarrier(p));
-                if (p.Crossed(ThePartEndsAt - 0.1f)) strayCopies.AddRange(TheCopiesOfThePairs(p, pairs));
+                if (p.Crossed(ThePartEndsAt - 0.1f)) strayCopies.AddRange(TheCopiesOfThePairs(p, pairs, passesFrom));
                 probe?.Invoke(p);
             });
             var faults = Faults(run, human).ToList();
@@ -802,16 +928,16 @@ public class TeaP2BjccChakramsLpduHumanTests
     }
 
     // What the pass left, at the part's end: before the first Nisi ran out, four copies, each between a damage dealer and
-    // its partner and none before Photon's hits; after it only a partner's again; and every seat that holds a colour holds
-    // its own pair's. A copy anywhere else costs only at Gavel.
-    private static IEnumerable<string> TheCopiesOfThePairs(ScenarioProbe p, PairsColours pairs)
+    // its partner and none before `passesFrom`, Photon's hits but where a case says; after it only a partner's again; and
+    // every seat that holds a colour holds its own pair's. A copy anywhere else costs only at Gavel.
+    private static IEnumerable<string> TheCopiesOfThePairs(ScenarioProbe p, PairsColours pairs, float passesFrom)
     {
         var nisi = Stage.Fight(p).Nisi;
         bool OfAPair(TeaP2NisiPass pass) => Seat(pass.From) is { } from && Seat(pass.To) is { } to && TeaP2BjccPlan.PassPartner(from) == to;
         string Named(TeaP2NisiPass pass) => $"{Seat(pass.From)} copied {pass.Colour} to {Seat(pass.To)} at {F(pass.At)}";
         var theFirstPass = nisi.Passes.Where(pass => pass.At < FirstNisiRunOutAt).ToList();
         if (theFirstPass.Count != 4) yield return $"{theFirstPass.Count} copies before the first Nisi ran out: {string.Join("; ", theFirstPass.Select(Named))}";
-        foreach (var pass in theFirstPass.Where(pass => !OfAPair(pass) || pass.At < PhotonsHitsAt)) yield return $"{Named(pass)}, not its pair's pass";
+        foreach (var pass in theFirstPass.Where(pass => !OfAPair(pass) || pass.At < passesFrom)) yield return $"{Named(pass)}, not its pair's pass";
         foreach (var pass in nisi.Passes.Where(pass => pass.At >= FirstNisiRunOutAt && !OfAPair(pass))) yield return $"{Named(pass)}, after the first Nisi ran out";
         foreach (var seat in PerRole.All)
             if (p.Member(seat) is { } member && member.IsAlive() && nisi.Held(member) is { } colour && colour != pairs.Of(seat))
@@ -851,6 +977,8 @@ public class TeaP2BjccChakramsLpduHumanTests
 
     private static SimCharacter? TheFirstLightningsCarrier(ScenarioProbe p)
         => Stage.Scenario(p).State!.FirstLightning.Select(seat => p.Member(seat)).FirstOrDefault(member => member is not null);
+
+    private static ContactTraffic Traffic(ScenarioProbe p) => ((TeaP2BjccLpduAi)Stage.Scenario(p).AiStrats[Human.LpduStrat]).Traffic!;
 
     // The Nisi on the other group from `seat`'s, so its death leaves every colour held; no compressed debuff on it, and
     // the water moving off it; both chakrams aimed at `aimedAt` if given.

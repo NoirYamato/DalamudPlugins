@@ -29,6 +29,8 @@ public partial class TeaP2BjccLpduAi
     private const float EveryoneRunsBackInAt = 31.6f;
     private const float TheNorthSouthM2LooksEvery = 0.1f;
     private const float TheNorthSouthM2ComesBackAtTheLatest = 34.4f;
+    private const float TheNorthSouthM2ComesInFromTheEastAtTheLatest = 38.9f;
+    private const float TheNorthSouthM2WaitsEastForAHumanFartherFromItsClockSpotThan = 9f;
     private const float TheBlastsAreDecidedAt = 36.2f;
     private const float ThePassIsFirstLookedForAt = 39.0f;
     private const float ThePassIsLookedForEvery = 0.25f;
@@ -60,7 +62,9 @@ public partial class TeaP2BjccLpduAi
     private const float AMeleeKeepsOffTheMainTanksWalkBy = 3.5f;
     private const float TheLightningCarrierStandsOutTo = 18f;
     private const float TheLightningCarrierStandsFromTheMainTankBy = 5f;
+    private const float AHumanMainTankStandsAtTheEdgeFrom = TheLightningCarrierStandsOutTo - TheLightningCarrierStandsFromTheMainTankBy;
     private const float TheLightningCarriersSidesTieWithin = 1f;
+    private const float Clockwise = 1f, CounterClockwise = -1f;
     private const float TheMainTankHasMovedBeyond = 1f;
     private const float TheRangedCarriersLaneIsOutBy = 9f;
     private const float TheRangedCarriersLaneIsSouthBy = 3.7f;
@@ -76,19 +80,25 @@ public partial class TeaP2BjccLpduAi
     private static readonly Vector2 TheMainTanksSpotAtTheNorthWall = new(0f, -15.9f);
     private static readonly Vector2 TheNorthSouthM2GoesOutBy = new(1f, 1f);
     private static readonly Vector2 TheNorthSouthM2ComesBackBy = new(-3.5f, -7.5f);
+    private static readonly Vector2 TheNorthSouthM2WaitsEastOfTheClockOn = new(7f, 1f);
+    private static readonly Vector2[] TheNorthSouthM2ComesInFromTheEastBy = [new(6.5f, -4.5f), new(2.5f, -7.5f), new(-3.5f, -7.5f), new(-5.6f, -4.6f)];
 
     private static readonly PartyRole[] Supports = [MainTank, OffTank, RegenHealer, ShieldHealer];
     private static readonly PartyRole[] Healers = [RegenHealer, ShieldHealer];
+    private static readonly PartyRole[] TheNorthSouthM2CrossesInFrontOf = [MainTank, MeleeDpsA];
 
     private ContactTraffic? traffic;
     private float chakramsStart;
     private PartyRole? theFirstWatersHealer;
     private PartyRole? theFirstLightningsCarrier;
     private bool theNorthSouthM2IsBack;
+    private bool theNorthSouthM2WaitsEast;
     private readonly Dictionary<PartyRole, PartyRole> eachDamageDealerWalksOnto = [];
     private readonly HashSet<PartyRole> sentToTheirSplitSpots = [];
     private Vector2 theLightningSpotWasTakenBesideTheMainTankOn;
     private Vector2 theLightningCarriersSpot;
+    private float theLightningCarriersSide;
+    private float theLightningCarriersSideAtTheSplit;
 
     public void Tick(TeaP2BjccState s, SimWorld w, float delta) => traffic?.Tick();
 
@@ -98,7 +108,7 @@ public partial class TeaP2BjccLpduAi
     {
         traffic = null;
         theFirstWatersHealer = theFirstLightningsCarrier = null;
-        theNorthSouthM2IsBack = false;
+        theNorthSouthM2IsBack = theNorthSouthM2WaitsEast = false;
         eachDamageDealerWalksOnto.Clear();
         sentToTheirSplitSpots.Clear();
     }
@@ -122,6 +132,7 @@ public partial class TeaP2BjccLpduAi
 
         ai.Move(start + TheTanksCross, EachTankCrossesTheMiddleToWhereItsBossWillStopOnIt, ClockJitter);
         ai.Move(start + EveryoneTakesTheClockAt, EveryoneTakesTheClock, ClockJitter);
+        world.Events.Add(start + TheHumanIsFirstWatchedAt, TheHumanIsExpectedOnItsClockSpotPassingWithItsPartnerThenAtTheEdge);
         EveryLook(TheHumanIsWatchedEvery, start + TheHumanIsFirstWatchedAt, start + ThePartEndsAt, at => world.Events.Add(at, traffic.KeepWatchingTheHuman));
         world.Events.Add(start + EveryoneRunsToTheWallAt, EveryoneRunsToTheWallOffBothLanes);
         world.Events.Add(start + EveryoneRunsBackInAt, EveryoneRunsBackInToTheClock);
@@ -179,12 +190,31 @@ public partial class TeaP2BjccLpduAi
         var spots = WallSpotsOffBothLanes(axis);
         var orders = new Dictionary<PartyRole, Order>();
         foreach (var (seat, spot) in spots)
-            orders[seat] = seat == MeleeDpsB && axis == TeaP2ChakramAxis.NorthSouth
+            orders[seat] = seat == MeleeDpsB && axis == TeaP2ChakramAxis.NorthSouth && TheNorthSouthM2GoesOutByTheMiddle()
                 ? new Order(spot, WallJitter, Lane: [TheNorthSouthM2GoesOutBy], KeepsToItsLane: true)
                 : new Order(spot, WallJitter);
         ExpectTheHumanAt(spots[world.Party.PlayerRole], ClockSpot(world.Party.PlayerRole));
-        traffic!.Send(orders, deadline: chakramsStart + TheLanesAreDecidedAt - AHazardIsKeptOutOfFromBeforeItIsDecided);
+        traffic!.Send(WithTheHumansPassStillToCome(orders), deadline: chakramsStart + TheLanesAreDecidedAt - AHazardIsKeptOutOfFromBeforeItIsDecided);
     }
+
+    private void TheHumanIsExpectedOnItsClockSpotPassingWithItsPartnerThenAtTheEdge()
+    {
+        var human = world.Party.PlayerRole;
+        if (IsABot(human)) return;
+        ExpectTheHumanAt(ClockSpot(human));
+        traffic!.Send(WithTheHumansPassStillToCome(new Dictionary<PartyRole, Order> { [human] = new(ClockSpot(human), ClockJitter) }), deadline: world.Events.Elapsed);
+        traffic.ThenExpectTheHumanToVisit([Off(Vector2.Zero, TheWallRadius, TeaP2BjccPlan.WallBearing(human, state.Chakrams)), ClockSpot(human)]);
+    }
+
+    private Dictionary<PartyRole, Order> WithTheHumansPassStillToCome(Dictionary<PartyRole, Order> orders)
+    {
+        var human = world.Party.PlayerRole;
+        if (!IsABot(human) && orders.TryGetValue(human, out var its)) orders[human] = its with { PassesWith = TeaP2BjccPlan.PassPartner(human) };
+        return orders;
+    }
+
+    private bool TheNorthSouthM2GoesOutByTheMiddle()
+        => IsABot(world.Party.PlayerRole) || world.Party.PlayerRole is MeleeDpsB || TheNorthSouthM2CrossesInFrontOf.Contains(world.Party.PlayerRole);
 
     private Dictionary<PartyRole, Vector2> WallSpotsOffBothLanes(TeaP2ChakramAxis axis)
     {
@@ -244,19 +274,49 @@ public partial class TeaP2BjccLpduAi
         var human = world.Party.PlayerRole;
         if (human == MeleeDpsB && !theNorthSouthM2IsBack) ExpectTheHumanAt(TheNorthSouthM2ComesBackBy, ClockSpot(human));
         else ExpectTheHumanAt(ClockSpot(human));
-        traffic!.Send(orders, deadline: chakramsStart + TheBlastsAreDecidedAt - AHazardIsKeptOutOfFromBeforeItIsDecided);
+        traffic!.Send(WithTheHumansPassStillToCome(orders), deadline: chakramsStart + TheBlastsAreDecidedAt - AHazardIsKeptOutOfFromBeforeItIsDecided);
     }
 
     private void TheNorthSouthM2ComesBackRoundTheNorthOnceTheMainTankAndM1AreBack()
     {
-        if (theNorthSouthM2IsBack) return;
+        if (theNorthSouthM2IsBack || theNorthSouthM2WaitsEast) return;
         var late = world.Events.Elapsed >= chakramsStart + TheNorthSouthM2ComesBackAtTheLatest - 0.001f;
-        if (!late && !new[] { MainTank, MeleeDpsA }.All(BackOnItsClockSpot)) return;
+        if (!late && !TheNorthSouthM2CrossesInFrontOf.All(BackOnItsClockSpot)) return;
+        if (TheNorthSouthM2CrossesInFrontOf.Any(AHumanStillFarOutOnItsWayIn))
+        {
+            TheNorthSouthM2WaitsEastOfTheClockUntilTheMainTankAndM1AreBack();
+            return;
+        }
+        theNorthSouthM2IsBack = true;
+        traffic!.Send(WithTheHumansPassStillToCome(new Dictionary<PartyRole, Order>
+        {
+            [MeleeDpsB] = new(ClockSpot(MeleeDpsB), ClockJitter, Lane: [TheNorthSouthM2ComesBackBy], KeepsToItsLane: true, Sprint: true),
+        }), deadline: chakramsStart + ThePassIsFirstLookedForAt - 1.5f);
+    }
+
+    private bool AHumanStillFarOutOnItsWayIn(PartyRole seat)
+        => !IsABot(seat) && world.Party.Get(seat) is { } member && member.IsAlive()
+           && Vector2.Distance(Flat(member.Position), ClockSpot(seat)) > TheNorthSouthM2WaitsEastForAHumanFartherFromItsClockSpotThan;
+
+    private void TheNorthSouthM2WaitsEastOfTheClockUntilTheMainTankAndM1AreBack()
+    {
+        theNorthSouthM2WaitsEast = true;
+        traffic!.Send(new Dictionary<PartyRole, Order> { [MeleeDpsB] = new(TheNorthSouthM2WaitsEastOfTheClockOn, ClockJitter, Sprint: true) },
+            deadline: chakramsStart + TheBlastsAreDecidedAt);
+        EveryLook(TheNorthSouthM2LooksEvery, world.Events.Elapsed + TheNorthSouthM2LooksEvery, chakramsStart + TheNorthSouthM2ComesInFromTheEastAtTheLatest,
+            at => world.Events.Add(at - world.Events.Elapsed, TheNorthSouthM2ComesInFromTheEastRoundTheNorthOnceTheMainTankAndM1AreBack));
+    }
+
+    private void TheNorthSouthM2ComesInFromTheEastRoundTheNorthOnceTheMainTankAndM1AreBack()
+    {
+        if (theNorthSouthM2IsBack) return;
+        var late = world.Events.Elapsed >= chakramsStart + TheNorthSouthM2ComesInFromTheEastAtTheLatest - 0.001f;
+        if (!late && !TheNorthSouthM2CrossesInFrontOf.All(BackOnItsClockSpot)) return;
         theNorthSouthM2IsBack = true;
         traffic!.Send(new Dictionary<PartyRole, Order>
         {
-            [MeleeDpsB] = new(ClockSpot(MeleeDpsB), ClockJitter, Lane: [TheNorthSouthM2ComesBackBy], KeepsToItsLane: true, Sprint: true),
-        }, deadline: chakramsStart + ThePassIsFirstLookedForAt - 1.5f);
+            [MeleeDpsB] = new(ClockSpot(MeleeDpsB), ClockJitter, Lane: TheNorthSouthM2ComesInFromTheEastBy, KeepsToItsLane: true, Sprint: true),
+        }, deadline: chakramsStart + ThePassIsFirstLookedForAt);
     }
 
     private bool BackOnItsClockSpot(PartyRole seat)
@@ -341,6 +401,7 @@ public partial class TeaP2BjccLpduAi
         {
             theLightningSpotWasTakenBesideTheMainTankOn = TheMainTanksSpotForTheLightning();
             theLightningCarriersSpot = spots[carrier].Destination;
+            theLightningCarriersSide = theLightningCarriersSideAtTheSplit;
         }
         if (going.Contains(world.Party.PlayerRole)) ExpectTheHumanAt(spots[world.Party.PlayerRole].Destination);
         traffic!.Send(orders, deadline: chakramsStart + (orders.ContainsKey(OffTank) ? TheOffTankStepsOutAt : TheStacksGoOffAt - AHazardIsKeptOutOfFromBeforeItIsDecided));
@@ -380,15 +441,21 @@ public partial class TeaP2BjccLpduAi
         if (theFirstLightningsCarrier is { } carrier && TeaP2BjccPlan.DamageDealers.Contains(carrier))
         {
             var mainTank = TheMainTanksSpotForTheLightning();
-            var spot = TheLightningCarriersSpotBeside(mainTank, spots.Where(pair => pair.Key != carrier && pair.Key != MainTank).Select(pair => pair.Value.Destination),
-                tiesGoEast: carrier is MeleeDpsA or CasterDps);
-            spots[carrier] = carrier is PhysRangedDps or CasterDps
-                ? new(spot, ClockJitter, Lane: [bruteJustice + new Vector2(MathF.Sign(spot.X) * TheRangedCarriersLaneIsOutBy, TheRangedCarriersLaneIsSouthBy)],
-                    KeepsToItsLane: true)
-                : new(spot, ClockJitter);
+            var (spot, side) = TheLightningCarriersSpotBeside(mainTank, spots.Where(pair => pair.Key != carrier && pair.Key != MainTank).Select(pair => pair.Value.Destination),
+                tiesGo: carrier is MeleeDpsA or CasterDps ? Clockwise : CounterClockwise);
+            theLightningCarriersSideAtTheSplit = side;
+            spots[carrier] = TheLightningCarriersOrder(carrier, spot, side, bruteJustice);
         }
         return spots;
     }
+
+    private static Order TheLightningCarriersOrder(PartyRole carrier, Vector2 spot, float side, Vector2 bruteJustice)
+        => carrier is PhysRangedDps or CasterDps
+            ? new(spot, ClockJitter, Lane: [TheRangedCarriersLanePoint(side, bruteJustice)], KeepsToItsLane: true)
+            : new(spot, ClockJitter);
+
+    private static Vector2 TheRangedCarriersLanePoint(float side, Vector2 bruteJustice)
+        => bruteJustice + new Vector2(side * TheRangedCarriersLaneIsOutBy, TheRangedCarriersLaneIsSouthBy);
 
     private Vector2 WhereBruteJusticeWillRest()
     {
@@ -407,18 +474,20 @@ public partial class TeaP2BjccLpduAi
     }
 
     private Vector2 TheMainTanksSpotForTheLightning()
-        => IsABot(MainTank) || world.Party.Get(MainTank) is not { } mainTank || !mainTank.IsAlive() ? TheMainTanksSpotAtTheNorthWall : Flat(mainTank.Position);
+        => IsABot(MainTank) || world.Party.Get(MainTank) is not { } mainTank || !mainTank.IsAlive() || Flat(mainTank.Position).Length() < AHumanMainTankStandsAtTheEdgeFrom
+            ? TheMainTanksSpotAtTheNorthWall
+            : Flat(mainTank.Position);
 
-    private static Vector2 TheLightningCarriersSpotBeside(Vector2 mainTank, IEnumerable<Vector2> everyoneElse, bool tiesGoEast)
+    private static (Vector2 Spot, float Side) TheLightningCarriersSpotBeside(Vector2 mainTank, IEnumerable<Vector2> everyoneElse, float tiesGo)
     {
         var candidates = TheEdgeBeside(mainTank);
-        if (candidates.Count == 1) return candidates[0];
+        if (candidates.Count == 1) return (candidates[0], tiesGo);
         var others = everyoneElse.ToList();
         float Room(Vector2 spot) => others.Select(other => Vector2.Distance(spot, other)).DefaultIfEmpty(float.MaxValue).Min();
-        var (east, west) = candidates[0].X >= candidates[1].X ? (candidates[0], candidates[1]) : (candidates[1], candidates[0]);
-        if (MathF.Abs(Room(east) - Room(west)) <= TheLightningCarriersSidesTieWithin)
-            return tiesGoEast ? east : west;
-        return Room(east) > Room(west) ? east : west;
+        var (clockwise, counterClockwise) = (candidates[0], candidates[1]);
+        if (MathF.Abs(Room(clockwise) - Room(counterClockwise)) <= TheLightningCarriersSidesTieWithin)
+            return tiesGo == Clockwise ? (clockwise, Clockwise) : (counterClockwise, CounterClockwise);
+        return Room(clockwise) > Room(counterClockwise) ? (clockwise, Clockwise) : (counterClockwise, CounterClockwise);
     }
 
     private static List<Vector2> TheEdgeBeside(Vector2 mainTank)
@@ -442,16 +511,29 @@ public partial class TeaP2BjccLpduAi
         var mainTank = TheMainTanksSpotForTheLightning();
         var everyoneElse = PerRole.All.Where(seat => seat != carrier && seat != MainTank && world.Party.Get(seat).IsAlive())
                                       .Select(seat => traffic!.IsOnItsWay(seat) && traffic.Destination(seat) is { } going ? going : Flat(world.Party.Get(seat)!.Position));
-        var spot = world.Events.Elapsed >= chakramsStart + TheLightningKeepsItsSideFrom - 0.001f
-            ? TheEdgeBeside(mainTank).MinBy(side => Vector2.Distance(side, theLightningCarriersSpot))
-            : TheLightningCarriersSpotBeside(mainTank, everyoneElse, tiesGoEast: theLightningCarriersSpot.X >= 0f);
+        var (spot, side) = world.Events.Elapsed >= chakramsStart + TheLightningKeepsItsSideFrom - 0.001f
+            ? TheLightningCarriersSpotNearestItsOwn(mainTank)
+            : TheLightningCarriersSpotBeside(mainTank, everyoneElse, tiesGo: theLightningCarriersSide);
         if (Vector2.Distance(mainTank, theLightningSpotWasTakenBesideTheMainTankOn) <= TheMainTankHasMovedBeyond
             && Vector2.Distance(spot, theLightningCarriersSpot) <= TheMainTankHasMovedBeyond)
             return;
         theLightningSpotWasTakenBesideTheMainTankOn = mainTank;
         theLightningCarriersSpot = spot;
-        traffic!.Send(new Dictionary<PartyRole, Order> { [carrier] = new(spot, ClockJitter) }, deadline: chakramsStart + TheStacksGoOffAt - 0.5f);
+        theLightningCarriersSide = side;
+        var order = StillShortOfItsLane(member, side) ? TheLightningCarriersOrder(carrier, spot, side, WhereBruteJusticeWillRest()) : new Order(spot, ClockJitter);
+        traffic!.Send(new Dictionary<PartyRole, Order> { [carrier] = order }, deadline: chakramsStart + TheStacksGoOffAt - 0.5f);
     }
+
+    private (Vector2 Spot, float Side) TheLightningCarriersSpotNearestItsOwn(Vector2 mainTank)
+    {
+        var candidates = TheEdgeBeside(mainTank);
+        if (candidates.Count == 1) return (candidates[0], theLightningCarriersSide);
+        return Vector2.Distance(candidates[0], theLightningCarriersSpot) <= Vector2.Distance(candidates[1], theLightningCarriersSpot)
+            ? (candidates[0], Clockwise)
+            : (candidates[1], CounterClockwise);
+    }
+
+    private bool StillShortOfItsLane(SimCharacter carrier, float side) => Flat(carrier.Position).Y > TheRangedCarriersLanePoint(side, WhereBruteJusticeWillRest()).Y;
 
     private void TheOffTankStepsToCruiseChasersEastSide()
     {

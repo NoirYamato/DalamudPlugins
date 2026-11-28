@@ -291,6 +291,41 @@ public class TeaP2BjccChakramsLpduAiTests
         });
     }
 
+    // With the Nisi on the supports, M1's bot and the off tank's walk past the rim at 38.0, after the blasts: R1, whose
+    // partner is gone, goes to the support whose colour no damage dealer holds and whose own damage dealer can't take it,
+    // the main tank, M1's, and takes its colour. H1 and H2 go to their own damage dealers.
+    [Test]
+    public void ADamageDealerWhosePartnerHasDiedWalksOntoTheSupportThatWouldOtherwiseGoWithout()
+    {
+        var roll = new Roll(TeaP2ChakramAxis.NorthSouth, true, RegenHealer, CasterDps, MainTank, OffTank);
+        IReadOnlyList<TeaP2NisiPass> passes = [];
+        TeaP2NisiColour? theMainTanks = null, r1Holds = null;
+        var run = Play(roll, ShieldHealer, p =>
+        {
+            var nisi = Stage.Fight(p).Nisi;
+            if (p.Crossed(37f)) theMainTanks = nisi.Held(p.Member(MainTank)!);
+            if (p.Crossed(38f))
+            {
+                Put(p, MeleeDpsA, -21f, 0f);
+                Put(p, OffTank, 0f, 21f);
+            }
+            if (!p.Crossed(42.5f)) return;
+            passes = nisi.Passes.ToList();
+            r1Holds = nisi.Held(p.Member(PhysRangedDps)!);
+        });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Deaths.Select(death => death.Role), Is.EquivalentTo(new[] { MeleeDpsA, OffTank }), run.ToString);
+            Assert.That(passes.Select(pass => (Seat(pass.From), Seat(pass.To))), Is.EquivalentTo(new (PartyRole?, PartyRole?)[]
+            {
+                (MainTank, PhysRangedDps), (RegenHealer, MeleeDpsB), (ShieldHealer, CasterDps),
+            }), "R1's copy of the main tank's, and the two other pairs' own");
+            Assert.That(r1Holds, Is.EqualTo(theMainTanks).And.Not.Null, "R1 holds the main tank's colour");
+        });
+    }
+
     // A human main tank stands on its spot at the north wall from 45.0 and steps 3 y along the wall at 50.0, toward the
     // side the lightning's bot took on north-east / south-west chakrams, R1 by its start's side within a yalm of a tie:
     // the room now favours the other side, but from 49.2 the bot keeps its own, beside the main tank, alone with it.

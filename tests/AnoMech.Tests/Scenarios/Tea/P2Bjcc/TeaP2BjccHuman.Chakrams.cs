@@ -35,8 +35,13 @@ internal sealed partial record TeaP2BjccHumanPlay
     // A tank that stays beside its boss as he lands and takes the clock with the others, so its boss stays off the centre.
     public bool StaysBesideItsBoss { get; init; }
 
-    // It leaves the clock for its spot at the edge as the chakrams appear, 2 s before their bars.
+    // It leaves the clock for its spot at the edge as the chakrams appear, 2 s before their bars; or this long after their
+    // bars show, as a player finishing a cast does.
     public bool LeavesForTheEdgeAsTheChakramsAppear { get; init; }
+    public float LeavesForTheEdgeAfterTheBarsBy { get; init; }
+
+    // Once the chakrams have gone off, it comes back this long after their hit.
+    public float ComesBackAfterTheChakramsHitBy { get; init; }
 
     // It goes out on its own clock bearing instead of to its spot at the edge.
     public bool GoesOutOnItsClockBearing { get; init; }
@@ -187,7 +192,8 @@ internal sealed partial class TeaP2BjccHuman
     private IEnumerable<Leg> ToTheEdgeAndBack()
     {
         var straightOut = seat == MeleeDpsB && play.M2Crosses == TeaP2HumanM2Crosses.StraightOut;
-        yield return new(play.LeavesForTheEdgeAsTheChakramsAppear ? ChakramsAppear : ChakramBars, 0f, ItsSpotAtTheEdge, TowardItsEdgeAtTheEdge)
+        yield return new(play.LeavesForTheEdgeAsTheChakramsAppear ? ChakramsAppear : ChakramBars, play.LeavesForTheEdgeAfterTheBarsBy, ItsSpotAtTheEdge,
+            TowardItsEdgeAtTheEdge)
         {
             Via = p => !straightOut && IsTheNorthSouthM2(p) ? [TheNorthSouthM2GoesOutBy] : [],
             WalksThrough = straightOut,
@@ -197,7 +203,7 @@ internal sealed partial class TeaP2BjccHuman
         switch (play.ComesBack)
         {
             case TeaP2HumanComesBack.OnceTheChakramsHaveGoneOff:
-                yield return new(ChakramsHit, 0f, backIn, TowardItsNeighbourComingBack) { WalksThrough = straightBack };
+                yield return new(ChakramsHit, play.ComesBackAfterTheChakramsHitBy, backIn, TowardItsNeighbourComingBack) { WalksThrough = straightBack };
                 break;
             case TeaP2HumanComesBack.AsOpticalSightsBarEnds:
                 yield return new(OpticalSightBar, OpticalSightsBarShows, backIn, TowardItsNeighbourComingBack);
