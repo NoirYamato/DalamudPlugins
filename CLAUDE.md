@@ -79,9 +79,10 @@ change:
   `TeaP2Mechanics.cs` (Brute Justice, Cruise Chaser and the attacks they play), `TeaP2Nisi.cs`, `TeaP2Compressed.cs` and
   `TeaP2Tornado.cs` (the Final Decree Nisi, the compressed debuffs and the phase's tornadoes), `TeaP2Sludge.cs`,
   `TeaP2Mines.cs`, `TeaP2Ice.cs`, `TeaP2GelidGaol.cs` and `TeaP2Enumerations.cs` (Missile Command's sludge, unseen
-  mines, ice, Gelid Gaol and Enumerations) and one scenario,
-  `P2Bjcc/`, with an `[LPDU] Light PF` strat, all four of its parts built; in
-  upstream's `ScenarioCatalog.cs`, a `using` and one entry;
+  mines, ice, Gelid Gaol and Enumerations), `TeaP2PlasmaShield.cs` (the Verdict part's Plasma Shield), `TeaBossCone.cs`
+  (a boss's cone fired at a player, the Verdict part's Flarethrower, a piece TEA's later phases are to share) and one
+  scenario, `P2Bjcc/`, with an `[LPDU] Light PF` strat, all four of its parts built; in upstream's `ScenarioCatalog.cs`,
+  a `using` and one entry;
 - the bots' contact planner (below, in TEA P2), `Core/Game/Ai/ContactTraffic.cs` with `.Human.cs` and `.Path.cs`: it
   walks the bots between their spots so that no two that a touch would hand something on between come near each other,
   beside a human it guesses. It is in Core because more than one scenario needs one, and is written generic: its user
@@ -259,10 +260,11 @@ so also build and test a trial merge in a throwaway detached worktree.
     it. The catalog's sunny days are split by family (`catalog-top`, `catalog-dancing`, `catalog-black-hole`,
     `catalog-fru`, `catalog-tea`, `catalog-other`), and the Wormhole human suite has a bucket of its own
     (`tea-p3-wormhole-human`). Every bucket's time is from a full run with `-Shards 2` after the bd24935 merge, but
-    those of the buckets TEA P2's Chakrams part and Missile Command added or changed (`tea-p1-human`,
-    `tea-p2-jump-human`, `tea-p2-chakrams-human`, `tea-p2-missile-human`, `tea-p2-bjcc`, `catalog-tea`, `pause` and
-    `rest`) and the Verdict part's human suite (`tea-p2-verdict-human`), each the sum of its tests' times in a
-    `dotnet test` process of its own, which runs them faster than a gate's shard beside another does.
+    TEA P2's own (`tea-p2-jump-human`, `tea-p2-chakrams-human`, `tea-p2-missile-human`, `tea-p2-verdict-human`,
+    `tea-p2-whole-human` and `tea-p2-bjcc`) and those its parts changed (`tea-p1-human`, `catalog-tea`, `pause` and
+    `rest`), each the sum of its tests' times in a `dotnet test` run apart from the gate, which runs them faster than a
+    gate's shard beside another does: TEA P2's own from one run of every `TeaP2` test, the whole-run suite's in a
+    process of its own.
     Upstream's ignored `LinkInterruptionTests` (Merging) have no bucket: they fall to the rest, skipped.
   - `-Preset full` (the default) runs everything at the run settings' seeds: about 37 minutes with `-Shards 2`, the
     tests' own times summing to about 73, and the PC's CPU load staying under a quarter. `-Preset quick` drops the
@@ -1636,6 +1638,18 @@ party-only, no solo or multiplayer.
     bot, a debug-driven player or a human on another job, in `Mitigation.Effective`'s terms against the action's damage
     kind with `DamageCheck.Survives`' tolerance for float error (Rampart's 0.20 reads as 0.19999999), counting no
     invulnerability, and spending the shields it counted. Who may take the hit at all is the caller's to say.
+  - `TeaBossCone`: a boss's cone fired at a player, from the boss's own spot. `Closest()` and `ClosestN(count)` take the
+    living by centre, nearest first, ties in seat order, fewer when fewer live; `Fire(cone, at)` turns the boss to the
+    point and casts the cone on itself along that facing, so the engine lays it from his spot, and returns the shot (its
+    half-angle the action's `Area.Size`, its reach the sheet's, the caster's hitbox added where the cast type adds it),
+    or none with the boss dead or gone; a boss with no target that can't be targeted and is listed by hand fires the
+    same. The shot's `Covers` is the engine's test of a player's centre and `Reaches` its reading of an actor's hitbox
+    (within the half-angle and asin of the radius over the distance). Whom it goes at and when are the phase's, the
+    caller turning the boss ahead of it for his model; what the cone does is its action's own. Each shot's ActionEffect
+    sets the boss's animation lock to the cone's own `Cast.AnimationLock`, whatever he had left, so the hold after a
+    shot is the cone's to give: P3's instant cones, fired at two players at once or three times in a row, each set it
+    anew to their action's own, and an action left at the engine's default 0.6 s would free him 0.6 s after every shot.
+    P2 fires Brute Justice's Flarethrower with it (the Verdict part, below).
   - Their owner ticks them only while its fight plays, through one `Played` (until P1's Liquid falls; until P2's
     bosses fall or, sooner, the run's timeline ends, `Over`), which it also hands each boss's `Hear`, and asks each
     boss's `Position()` every frame, so where one stood is known once it has gone.
@@ -1967,6 +1981,110 @@ party-only, no solo or multiplayer.
   ice drop, on (-2.76, -9.93), (-2.60, -9.20), (-2.65, -9.36) or (-2.67, -9.47) by the axis, or on his rest after the
   off tank's ice, turned to the main tank, and Cruise Chaser about (0.5, 10.5), turned to the off tank; and every seat
   on its spot for the second water and lightning (the strat's moves, below).
+- The Verdict part, on its own clock (t = K - 76.4), from 2.3 s before Verdict's bar to 2 s before Photon 2's; a run
+  from Missile Command goes on into it at its own 22.9. Its rules, rolls and settings are tested on the stage, whose
+  header has its timeline, and its strat's spots and margins on every roll. Each time below is the fight's:
+  - 0.0 a start here puts what Missile Command left in place (below); 0.9 the grown ice fades, as it does in a run from
+    Missile Command;
+  - 2.3 Verdict, Brute Justice's 4 s bar, cast at nobody, which holds him to 8.4; 0.8 s after it goes out (7.1) each
+    living seat takes its Final Judgment and Penalty III, both with no timer (`TeaP2Nisi.Judge`): each colour on one
+    support and one damage dealer, the State's roll; the piece keeps each seat's colour, a seat dead by then taking
+    neither status. Penalty III only shows (UNVERIFIED what it does). At 7.2 the player's Final Judgment line names its
+    colour, whom it passes with in the third pass and its part in the line-up, read off the live table
+    (`TeaP2BjccPlan.JudgmentLine`);
+  - 4.53 the second water (on its carrier on B, three in it) and lightning (on the main tank, with the first water's
+    healer) go off by the Chakrams part's rule, the water to the first seat of the State's order in it and the
+    lightning to the other of its two; tornado 2 rises at 5.53 where the water's carrier stood at 5.03 and checks from
+    9.22 every 0.76 s by the Chakrams part's tornado rule;
+  - 9.42 Limit Cut, Cruise Chaser's 2 s bar at nobody: the placement he has as it begins (facing his tank) is kept for
+    the shield, and the bar's hold, 10.2 s from its release (UNVERIFIED that the hold is the bar's own), keeps his spot
+    and facing on into Whirlwind's bar and its hold, to 28.64, whatever his tank does; Invincibility (775) 0.62 s after
+    it goes out, the Plasma Shield 3.2 s after it (14.62);
+  - 9.44 Flarethrower, Brute Justice's 3.9 s bar at nobody: as it ends (13.04) he picks the closest living player, and
+    0.36 s after it goes out (13.70) fires the cone toward where that player stands then (below); he is held to 15.8;
+  - 19.66 the shield is judged, at the moment the fight's invincibility ended as it broke (below);
+  - 21.54 Whirlwind, Cruise Chaser's raidwide, harmless, unless the shield stood: then everyone dies as its bar ends
+    (25.24), no invulnerability sparing them;
+  - 34.26 the third water (on its carrier just west of B, four in it) and lightning (on the first water's healer, with
+    the off tank) go off; neither debuff they move on goes off again before Gavel's clearing; tornado 3 rises at 35.26
+    and checks from 38.95 until the clearing;
+  - 46.69 Propeller Wind, Cruise Chaser's 6 s bar from where he stands, cast at nobody (held to 55.79): as it ends
+    (52.39) everyone he sees dies (below);
+  - 49.81 Gavel, Brute Justice's 5 s bar, a raidwide that hurts nobody: as it ends (54.51) the Final Judgments are read
+    (below), and 2.2 s after it goes out (57.01) the clearing;
+  - 60.1 (K 136.5) the Super Jump part begins, or with it not played the timeline ends (`EndsHere`).
+- `TeaP2PlasmaShield`: 3.2 s after Limit Cut goes out the shield (BNpc 11343, named 8658) stands 4.25 y ahead of Cruise
+  Chaser's centre along his Limit Cut facing and 0.3 y to its right, turned as he was, targetable, listed and carrying
+  Directional Invincibility (1125). No damage is played, so it is judged at 19.66: with three or more living players in
+  front of it (within 45 degrees of its facing, seen from its own centre, and half a yalm or more from it: one on its
+  centre faces no side of it) it breaks (`Defeat`) and he loses his Invincibility; with fewer it stands, he gains Damage
+  Up, and Whirlwind kills everyone. Nothing is said either way. UNVERIFIED: the count of three, which stands in for the
+  party's damage, the moment, what a shield left standing does (Damage Up's id among it), and the front's 45 degrees
+  (between 44.6 and 54.2).
+- Flarethrower, through `TeaBossCone` (`BruteJusticesCone` on the piece): the pick is the closest living player as the
+  bar ends (UNVERIFIED: not his target; the one cone seen went at the main tank, both), or the closest living one if it
+  has died by the cone; he is turned to it 0.1 s ahead for his model. The cone (18502) is the sheet's 100 y from his own
+  spot with no hitbox added, 45 degrees either side (UNVERIFIED: between 44.5 and 53.4), hurts nobody and leaves Fire
+  Resistance Down II (2098, 5.96 s) on whom it covers; its own hold, 2.1 s (UNVERIFIED, his other bars'), replaces what
+  the bar left. Every tornado still checking whose 4 y hitbox it reaches is burnt: it checks no more and leaves 1.24 s
+  after the cone (UNVERIFIED that the hitbox is what counts, the engine's reading of an NPC). One it does not reach
+  checks on and floods the arena 2.0 s after a burnt one would have left (16.94, `TheTornadoWasNotBurnt`; UNVERIFIED,
+  never seen), once, if it still stands unfrozen and the fight still plays. With nobody alive no cone goes out.
+- Propeller Wind, cast with no effect, so it shows no hit on anyone: as its bar ends every living player Cruise Chaser
+  can see from where he stands dies (`TeaP2GelidGaol.SeenByCruiseChaser`, through one `Verdicts`), short of a tank's
+  invulnerability, the presses heard just before caught up first. Only the Gelid Gaol hides anyone
+  (`TeaP2GelidGaol.HiddenFrom`): everyone while his centre stands within its 2.88 y hitbox of its centre, since every
+  sight line from there starts inside it; beyond that, whoever stands farther from him than its centre and within
+  asin(2.88 / d) of its bearing, d his distance from it; nobody once it has left. UNVERIFIED: the model of his sight
+  past the gaol and that the wind kills whom he sees (the guides'; the one pull seen had its one living player hidden).
+- Gavel: as its bar ends, a living player that does not carry the Final Decree Nisi its Final Judgment names kills
+  everyone (`TeaP2Nisi.NotHeldAsJudged`, each death as Final Sentence, 18493, through `WipeAllPlayers`, so no
+  invulnerability spares it), unless every seat judged that colour has died too: Gavel reads the living. Nothing is cast
+  for it (18493 is a single-target row, and cast at nobody would show nothing). So every colour lost anywhere in the
+  fight is paid for here, and nowhere before. Otherwise, 2.2 s after it goes out, the clearing takes off every Nisi,
+  Final Judgment, Penalty III, compressed debuff and Resistance Down, and the gaol and every tornado still standing
+  leave; until then the Nisi still pass and clash. From the clearing nothing is carried, so a death sets nothing off.
+  UNVERIFIED: that a miss wipes (the guides', never seen) and that the statuses go with the clearing (the one player
+  seen died 1.92 s after the ability, still carrying them).
+- The third pass and the line-up are the Nisi's own rule (above), nothing added: each of group A holds its own colour
+  from the second pass until that copy runs out (26.75 s into the part with the bots' timing, and later for the tanks'
+  pairs); in the third pass each of group B takes its Final Judgment's colour from the seat of A that holds it (the Nisi
+  on the supports), or each of A gives the colour it holds to the seat of B judged it (on the damage dealers), so that
+  every seat of B then holds its own judgment's colour past Gavel; a giver whose copy runs out while its partner still
+  touches it takes the colour back with a fresh 36 s. In the line-up each of A takes its judgment's colour from the
+  carrier of B judged it, and one that touches another carrier first takes that colour and dies with its own at their
+  touch.
+- Each death's reason states its rule: `TeaP2PlasmaShield.ThePlasmaShieldStood`, the piece's `TheTornadoWasNotBurnt`,
+  `TeaP2GelidGaol.SeenByCruiseChaser` and `TeaP2Nisi.NotHeldAsJudged`, besides the Nisi's, the compressed debuffs' and
+  the tornadoes' (the Chakrams part's).
+- The Verdict part's rolls, from a fork of their own (`"tea-p2-verdict"`), each drawn whether forced or not, in the
+  fight's order: whom the second water moves to (an order of every seat), the Final Judgments (the four colours shuffled
+  onto the supports in seat order and again onto the damage dealers, so each colour falls on one of each), and whom the
+  third water moves to (UNVERIFIED: each roll's odds; which support shares a colour with which damage dealer looks
+  random). Settings: per seat Your Verdict (Auto or a colour), which gives the seat that colour, traded with whoever of
+  its group had it, `Validate` refusing two seats of one group asking for one colour; the per-seat rows are for a host's
+  session, as the other parts' are. Tests pin the three through the internal `VerdictColours`, `SecondWaterMovesTo` and
+  `ThirdWaterMovesTo`.
+- A start at Verdict (the strat's `Run`, through the pieces' public methods; the spots are in the part's moves, below)
+  stands both bosses, the gaol on D and the grown ice on the ice drop to fade 0.9 s in, gives group A its own colours
+  back with the seconds the bots' second pass leaves them, lands the second water on its carrier and the lightning on
+  the main tank with 4.47 s and each Resistance Down on its last carrier with 6.425 s, as the fight's constants leave
+  them, and stands every seat where Missile Command leaves it; at 0.5 each boss takes its tank (`TakeTargets`).
+- What stands at K 136.5 (60.1), which a start at Super Jump puts in place: nothing carried, no gaol and no tornado, the
+  planner idle since its stand-down at 57.05, both bosses free and on their tanks, Brute Justice where the main tank's
+  walk beside the line-up left him, Cruise Chaser west of the off tank, and every seat on the line-up, each carrier on
+  its colour's place and its partner half a yalm north or south of it. A run that plays Super Jump goes on from there at
+  the part's 0.5; one that does not ends at 60.1 and reports a second later.
+- For the Verdict part the fight settles every time of its timeline (the shield's breaking, Whirlwind, the third stacks,
+  Propeller Wind and Gavel each seen once), Brute Justice's hold after Verdict and Cruise Chaser's after Propeller Wind,
+  the Final Judgments 0.8 s after Verdict, one colour on one support and one damage dealer, shown with Penalty III and
+  no timer, the second and third stacks' carriers, counts and moves, Limit Cut's facing on his tank, the invincibility
+  0.62 s after it and the shield 3.2 s after it on his centre + 4.25 y ahead + 0.3 y right, only the shield's front
+  taking damage, seen from its centre, the cone 0.36 s after its bar along the pick, Fire Resistance Down II's 5.96 s,
+  the tornado's 4 y hitbox and its leaving 1.24 s after the cone, the gaol's 2.88 y hitbox, Propeller Wind hitting
+  nobody hidden, Gavel's clearing 2.2 s after it, that Gavel reads the living and that no cone goes out with nobody
+  alive. UNVERIFIED, besides those above: Brute Justice's hold after Flarethrower's and Gavel's bars (2.1 s, his other
+  bars').
 - For Missile Command the fight settles every time of its timeline but the mines' 20.2, the flood and the part's end
   (the bar at 2.0, the missiles at 6.16, the markers at 8.08, the minefield at 8.17, Enumeration and the Ice Missile at
   13.2, the freezes 2.3 and 6.27 s after it and the growth 4.8 s after it), the two farthest from Brute Justice's centre
@@ -2377,7 +2495,23 @@ party-only, no solo or multiplayer.
   where the second circles stood until both mines have gone off, 2 y from everyone but its partner, and with
   Compressed Water on it to take it to B. As the markers show, the player's seat is told its stack (`EnumerationLine`:
   the left stack's centre about 5 y north-west of the middle and the right one's about 4 y north of waymark 1, by the
-  bots waiting round each, its side of it, and a trade named). Nothing is said at a mistake.
+  bots waiting round each, its side of it, and a trade named). As the Verdict part begins (`VerdictLines`, which read no
+  roll) every seat is told that Gavel needs every living player to carry the Nisi its Final Judgment names, and the
+  touch; the main tank to wait at the north wall until the tornado has risen on B, then bait Flarethrower inside his
+  hitbox about 3 y from his centre on the tornado's side and never within 8 y of the tornado (first walking to halfway
+  between A and D, until he has followed and stopped, when he stands east of A), to take the line's north end after the
+  cone, to keep out of the third lightning, and to walk just south-east of its colour's place, 2 y from it, so that he
+  follows it beside the line-up; the off tank to drag Cruise Chaser south-west at once (once the large ice has faded if
+  it was its own), within about four seconds or sprinting, to stand 6 y north-east of him so that he faces the middle
+  as Limit Cut's bar begins, to hold the line's south end, to take the third lightning with the healer, to run the west
+  wall clockwise to north of D and to leave him only as Propeller Wind's bar shows; a healer its place in the line or
+  the second water on B (its carrier staying until the tornado rises under it), and then the third lightning or water;
+  a ranged its wait out of the cone's way or the second water; a melee to stand west of Brute Justice as Flarethrower's
+  bar begins, 5 or 8 y from his centre and a yalm farther than the main tank; a damage dealer its side for the third
+  pass, straight in at its support's place, not along the line; every seat its spot in the third water if it is in it;
+  and everyone the line-up: carriers first, along their side 4 y off the line and then onto their place, the others well
+  clear (7 y north from the third water) and joining from the north or the south, then standing still until Gavel's
+  debuffs are gone. At 7.2 the Final Judgment line follows (above). Nothing is said at a mistake.
 - The stack, the five's spots and R1's bait are the split strat's board, and R1's side spot is the board's, put as a
   rule. A start here opens where a run of the Verdict part on the board's own roll leaves everyone (the Nisi on the
   supports; MT and R2 blue, H1 and R1 purple, H2 and M2 orange, the off tank and M1 green): each damage dealer on its
@@ -2424,6 +2558,25 @@ party-only, no solo or multiplayer.
   (0.2 y round the circles and a mine, 0.5 round its blast, 0.3 round the Ice Missile, 0.4 round an Enumeration, 0.55
   round the puddles, 0.5 s before a decision and 0.3 s before a tornado's first check); the jitters; and every move's
   time.
+- The Verdict part's spots are the board's steps 12 to 18, read at 2.819 y a square, every one within 0.05 y of the
+  board but where said here: where the off tank's drag rests Cruise Chaser, (-8.39, 7.26), and its spot on the shield's
+  line, 0.6 y in front of the shield's centre, exact since the shield counts nobody within half a yalm of its centre;
+  the melee 5.11 and 8.30 y from Brute Justice on 240.3 and 233.0; the line's places, the ranged waits, the third
+  stacks' spots and marker 4; the line-up's places, 2.9 to 3.1 y apart on z 0; the main tank's spot beside its place
+  (its step 17, which brings Brute Justice beside the line-up); and the park, (-17.19, -6.91). These depart from the
+  board, the user's to keep or take back: the main tank's bait 3 y from Brute Justice's centre toward the tornado, where
+  step 14 draws it 4.52 y on 85.5 (the closest is the one Flarethrower picks); the line-up's partners half a yalm north
+  or south of their carriers' places, where the board draws each pair 1.0 to 1.3 y apart (the measured 1.0 y touch
+  passes the colour); and step 13's nudges of the melee (0.36 and 0.81 y), which no move plays: the melee hold Missile
+  Command's ends until 4.6. The off tank's run along the west wall and the main tank's drag of Brute Justice off tornado
+  2 are the measured walk rule's and the tornado's reach's, which the board does not draw. No source fixes these, so
+  they are UNVERIFIED picks: the drag's 12 y from the tornado, the 1.3 y it takes him past where he stood and its r
+  18.5; the off tank's 7.5 y past the rest, its turn from 5.8 y on 54 and its looks from 1.6 to 6; the melee 1.5 y past
+  a human main tank baiting farther out; the passes' and the joins' 2.5 y lanes, the carriers' 4 y and the water's
+  partners' 7.5 y north; the third pass's 3 y follow and its looks every 0.25 s from 19.9 to 26.0, a late one's to 29.6;
+  the joins from 35.6 to 54.0 and at once from 50.9; the park's r 18.8 by 215 to 275; the carriers' tornado exits, 0.65
+  y past the edge and turned 15 degrees at a time; a human carrier joined once still 0.5 s within 2.5 y of its place;
+  the tornado hazards' 0.2 y and 0.35 y; the holds' 1.4 s reach back; the jitters; and every move's time.
 - Change the Chakrams part's bot movement, or the planner, only with `TeaP2BjccChakramsLpduAiTests`,
   `TeaP2BjccChakramsLpduMarginTests`, `TeaP2BjccChakramsLpduHumanTests` and `ContactTrafficTests` green.
   - `TeaP2BjccChakramsLpduAiTests` reads every seat's spot on every roll (the four axes, the Nisi on either group, the
@@ -2578,8 +2731,9 @@ party-only, no solo or multiplayer.
     the off tank before the mines) and the tornado at 7.85 y from its first check until frozen, aims a walk onto a seat
     outside them, and stops where going round one would bring it beside someone standing it must not meet; the other
     healer goes round the tornado by points 8.4 y out; a human off tank on a tank's job presses Rampart half a second
-    before its first mine. Each run plays the next axis by turns and a tank seat the ice on itself and on the other tank
-    by turns, its other rolls the seed's (4; `HumanSeeds` asks for more). Nobody may die and the four colours must end on
+    before its first mine (still recasting at the punch, in a run on into Super Jump). Each run plays the next axis by
+    turns and a tank seat the ice on itself and on the other tank by turns, its other rolls the seed's (4; `HumanSeeds`
+    asks for more). Nobody may die and the four colours must end on
     group A, one each: in every seat at either pace and 0 to 0.5 s late, on its spots or a yalm off them; where a seat
     plays the part another way the rules allow (an off tank pressing nothing on another job or with the setting or the
     module off, pressing Rampart before its first mine, up to 2.5 s late through the mines with the main tank's ice or a
@@ -2633,11 +2787,13 @@ party-only, no solo or multiplayer.
   - The human suite (on `TeaP2BjccHuman`) seats a human from the first frame who sets off from what a player sees (the
     start, the punch's bar, Super Jump's bar, the landing) at the strat's beat and 0, 0.25 or 0.5 s later, walking at
     6 y/s or sprinting walks of 10 y and more at 7.8, on its spots or a yalm off them toward the edge of the rule each
-    spot is for. A tank on a tank's job presses Rampart half a second after the punch's bar shows. It looks before it
+    spot is for. A tank on a tank's job presses Rampart half a second after the punch's bar shows, or, in a run from J
+    Kick with Rampart still recasting from the mines (90 s), its job's own long cooldown. It looks before it
     crosses: no step of its own ends within 2.5 y of where the client draws a walking seat it must keep clear of
     (0.2 s of that seat's walk behind its sim spot), and it waits instead; one standing in its way it goes round, 2.5 y
     off, or as far off as its spot lies from that seat when nearer, unless a leg walks straight through on purpose, and
-    it aims at no point of its way within the touch and half a yalm of one, nor steps within that of one standing where
+    it aims at no point of its way within the touch and half a yalm of one, dropping such a point for the next whether
+    the seat stood there as the leg set off or came to stand there later, nor steps within that of one standing where
     its walk ends (the seat it walks onto after its way included), but waits there. It is one record that each part extends
     (`TeaP2BjccHumanPlay`: the seat, its pace, its reaction and its stance; `AHumanFrom` leaves the seat the bots' until
     then, and `LeavesTheGavelLineUpAt` sets its first Super Jump walk off then, ahead of the bots, in a run from an
@@ -2667,6 +2823,33 @@ party-only, no solo or multiplayer.
       goes the way he faces); R1 that crosses only half-way, to (4, 1): the seven others, of the first hit;
     - one of the five that baits 3 y from R1's spot, farther from him: R1's bot, of the landing, and the human too, of
       the first hit, unless it steps aside as R1 would.
+- The whole fight beside a human: `TeaP2BjccWholeRunLpduHumanTests` seats a human from the first frame of a run from J
+  Kick and plays it on through the four parts to both bosses' fall, the scripted human playing each part's script on
+  from where the part before left it, as a player meets the later parts, beside bots that went on through every part
+  with it: every seat, walking or sprinting, on time or half a second late, on its spots. A case's runs take the
+  chakrams on the next axis by turns from a first of its own, the first Nisi on the supports and the damage dealers by
+  turns and the ice on the main tank for two runs and the off tank for the next two, so its four runs meet every axis,
+  both groups and both ice tanks, each group with each; the rest of each roll is the seed's (`HumanSeeds` asks for
+  more). Nobody may die from J Kick to the fall, which the run must reach, and the human sets off on every walk it lives
+  to see: a colour lost in any part is paid for at Gavel and a lone lightning carrier at the lightning's next go-off, so
+  a run with nobody dead lost neither. A tank on its seat's job presses Rampart for the mines and the punch, but its
+  job's own long cooldown for the punch where Rampart went on the mines, 90 s to recast. Change any part's bot
+  movement, or the scripted human, only with it green too.
+- Known gaps, left for later: the planner's rare touches beside a human. Every human suite is green at its usual seeds;
+  at `HumanSeeds` 40 the Verdict suite loses a run in 17 of its 158 cases (16 losing runs in 6,320: bots touching in the
+  third pass and the line-up, where a bot that finds no clear way takes its least short route through a bot standing
+  where it stepped aside from the human; a human on another bot's spot of its set; three colours missing at Gavel); a
+  human main tank 2 y outward of its clock spot for the first pass loses a colour in about 1 run in 24 (its crossed
+  pairs: a follow has no detour); the planner's fallback when no route is clear can cut through the human; and a human
+  main tank holding Brute Justice along the north wall from Missile Command's start is in no suite. The whole-run suite
+  at `HumanSeeds` 40 loses 9 runs in 1,280 (6 of its 32 cases): 6 of those kinds (bots touching in the third pass once
+  and in the line-up three times, M2's bot taking its least short way through a human M1 that stands on its spot beside
+  Brute Justice on a drag roll, and a colour missing at Gavel beside a human R1), and 3 that only a run from J Kick
+  meets, all of a human H1 walking half a second late: as Missile Command's stacks form, the planner routes M2's bot
+  through the human standing at its wait (the human's orders pass with M2 from the markers, so the two may meet), the
+  second pass comes about 8.8 s into the part instead of after Enumeration, and its copy runs out about 21.9 s into the
+  Verdict part, inside the third pass, where the colour then comes back to its giver or is lost: everyone dies at Gavel,
+  or H1 and M2 of a second colour in the line-up.
 - Change a rule, a roll or a press only with the strat-free tests green: `TeaP2BjccScenarioTests` (each rule, one
   mistake at a time, on `TeaP2BjccStage`, which puts every seat where the fight asks and whose header has the
   timeline), `TeaP2BjccTankTests` (each boss's walk and hold, a Provoke on either, and a human tank's cooldowns and
@@ -2690,13 +2873,20 @@ party-only, no solo or multiplayer.
   pair's stacks), and the part's additions to the classes above (the copies, the pass and the split in
   `TeaP2BjccNisiTests`, Brute Justice's hold and both bosses' drags in `TeaP2BjccTankTests`, the fork, read apart from
   the State, in `TeaP2BjccStateTests`, and R1's line to leave the north wall only in a run that plays on into Missile
-  Command in `TeaP2BjccChakramsScenarioTests`). A change to a shared piece
-  also needs `TeaPressesTests`, `TeaBossTests`, `TeaLiquidRageTests`, `TeaPartyTests` (`ShortOfMitigation`'s contract
-  among them) and P1's (above).
-- The gate's buckets are `tea-p2-jump-human`, `tea-p2-chakrams-human`, `tea-p2-missile-human` and
-  `tea-p2-verdict-human` (the four human suites) and `tea-p2-bjcc` (every other `TeaP2` class); the shared pieces' tests
-  and `ContactTrafficTests` run in `rest`. The soak filter, which plays the whole fight from J Kick, is
-  `FullyQualifiedName~ScenarioCatalogTests&Name~Alexander&Name~Brute&Name~Justice`; no `-Phase` for TEA.
+  Command in `TeaP2BjccChakramsScenarioTests`); for the Verdict part also `TeaP2BjccVerdictTests` (its casts, a start
+  here with the gaol and the grown ice, the Final Judgments, the second and third stacks and their tornadoes, a lone
+  lightning carrier paid at the next go-off), `TeaP2BjccShieldTests`, `TeaP2BjccFlarethrowerTests` (the pick, the
+  cone's hold, the burn by the hitbox and the flood), `TeaP2BjccPropellerWindTests`, `TeaP2BjccGavelTests` (the living
+  read, the clearing, a colour lost earlier paid here), `TeaP2BjccThirdPassTests`, `TeaP2BjccVerdictTankTests` (both
+  bosses' holds, the drags and the park), `TeaP2BjccVerdictStateTests` (the fork and Your Verdict) and
+  `TeaP2BjccVerdictPlanTests`. A change to a shared piece also needs `TeaPressesTests`, `TeaBossTests`,
+  `TeaBossConeTests`, `TeaLiquidRageTests`, `TeaPartyTests` (`ShortOfMitigation`'s contract among them) and P1's
+  (above).
+- The gate's buckets are `tea-p2-jump-human`, `tea-p2-chakrams-human`, `tea-p2-missile-human`, `tea-p2-verdict-human`
+  and `tea-p2-whole-human` (the five human suites) and `tea-p2-bjcc` (every other `TeaP2` class), each timed as the sum
+  of its tests' times in one run of every `TeaP2` test but `tea-p2-whole-human`, timed in a process of its own; the
+  shared pieces' tests and `ContactTrafficTests` run in `rest`. The soak filter, which plays the whole fight from J
+  Kick, is `FullyQualifiedName~ScenarioCatalogTests&Name~Alexander&Name~Brute&Name~Justice`; no `-Phase` for TEA.
 - In-game checks still owed, in this order: the arena (the zone's arena slots and objects, which every TEA run sets at
   its start, and slot 7 as J Kick leaves it, which a start at Super Jump sets over them), BGM 723 and where in it a
   start at Super Jump begins; both bosses drawn on the line-up with their layout ids, named, targetable, on the enemy
@@ -2728,7 +2918,22 @@ party-only, no solo or multiplayer.
   tornado leaving a second later, and with a drop 10 to 14 y off the gaol only after the growth; Severe Contamination's
   look; Enumeration's release round each marked player, with no hit shown; the part's chat lines and the Enumeration
   line as the markers show; the settings rows; the bots' baits, trades, passes and splits through the planner, whether
-  its waits and step-asides read as natural at its 2 y.
+  its waits and step-asides read as natural at its 2 y. For the Verdict part: Verdict's bar, and the Final Judgment
+  icons (2224, 2225, 2139, 2140) and Penalty III (1035) on the party list with no timer; Limit Cut's bar, Invincibility
+  on Cruise Chaser and the Plasma Shield 4.25 y ahead of him (its model, name and enemy list entry, with Directional
+  Invincibility), its death as it breaks and Damage Up on him when it stands; Flarethrower's bar, Brute Justice's turn
+  and the cone from his own spot toward the main tank, his stillness after it, Fire Resistance Down II on whom it
+  covers and tornado 2 leaving 1.24 s after it; tornadoes 2 and 3 tethering and draining a seat too near; Cruise
+  Chaser's walk behind the gaol and how his model overlapping it looks; Propeller Wind's bar and its release with
+  nobody hit; Gavel's bar and hit, and the clearing (every status gone, the gaol and tornado 3 fading); the part's chat
+  lines as it begins in a run from J Kick, the Final Judgment line at 7.2 and the Your Verdict row; the bots' break-up
+  after the second stacks, the main tank's drag on the rolls that need it, the third pass in the line, the splits, the
+  main tank leading Brute Justice beside the line-up and the line-up from both sides, and beside a player: a partner bot
+  joining a player carrier only once its own old colour has run out, the bot waiting on the off tank's place going to a
+  player off tank a yalm off it, a bot stepped aside in the third water gone from where the next tornado rises before
+  its first check, and a third pass a player delayed past 26.1 still made; whether the planner's waits and step-asides
+  read as natural. For a run from J Kick: the fight played on from part to part with a player, and a tank's second
+  cooldown for the punch where Rampart went on the mines.
 
 ## TEA P3 Wormhole
 Upstream's `Scenarios/Tea/P3Wormhole/`, "Wormhole", in upstream's `TeaZone.P3` phase (Beyond Time, BGM 725 from

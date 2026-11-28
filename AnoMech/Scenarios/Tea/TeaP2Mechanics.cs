@@ -739,7 +739,8 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
     // -- Propeller Wind --
     // Cruise Chaser's bar, cast at nobody from where he stands; he holds still through it and P2Duration.CruiseChaserHolds
     // after it. As it ends, every living player he can see from there dies, short of a tank's invulnerability: only the
-    // Gelid Gaol hides anyone (TeaP2GelidGaol.HiddenFrom). It shows no hit on anyone.
+    // Gelid Gaol hides anyone (TeaP2GelidGaol.HiddenFrom). It shows no hit on anyone. UNVERIFIED: that it kills whom he
+    // sees; nobody he could see was ever caught by it.
     public void PropellerWind(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(castAt, () =>
         {
@@ -765,7 +766,7 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
     // earlier in the fight is paid for here, unless every seat judged that colour has died too. Otherwise, on the run's
     // clock P2Duration.GavelClearsAfter after it goes out, every Nisi, Final Judgment, Penalty III, compressed debuff and
     // Resistance Down is taken off, and the Gelid Gaol and every tornado still standing leave; until then the Nisi still
-    // pass and clash.
+    // pass and clash. UNVERIFIED: that a player without its colour wipes the party, never seen.
     public void Gavel(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(castAt, () =>
         {
