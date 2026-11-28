@@ -78,7 +78,8 @@ internal sealed partial class TeaP2BjccHuman
     }
 
     // What an actor appearing ("spawn"), a bar starting ("cast") or an action going off ("ability") on screen tells it.
-    private static readonly Dictionary<(string Kind, uint ActionId), string> Cues = SuperJumpsCues().Concat(ChakramsCues()).ToDictionary(cue => cue.Row, cue => cue.Cue);
+    private static readonly Dictionary<(string Kind, uint ActionId), string> Cues =
+        SuperJumpsCues().Concat(ChakramsCues()).Concat(MissileCommandsCues()).ToDictionary(cue => cue.Row, cue => cue.Cue);
 
     private readonly TeaP2BjccParts parts;
     private readonly TeaP2BjccHumanPlay play;
@@ -91,6 +92,8 @@ internal sealed partial class TeaP2BjccHuman
     private readonly Dictionary<PartyRole, Vector2> stoodLastFrame = [];
     private readonly Dictionary<PartyRole, Vector2> walks = [];
     private readonly List<Func<ScenarioProbe, IEnumerable<(Vector2 Centre, float Radius)>>> keepsOutOf = [];
+    // Circles it walks round rather than waits at, beside those it keeps out of: a part adds its own.
+    private readonly List<Func<ScenarioProbe, IEnumerable<(Vector2 Centre, float Radius)>>> goesRound = [];
 
     private int rowsRead;
     private readonly Queue<Vector2> theRestOfTheWay = new();
@@ -109,6 +112,7 @@ internal sealed partial class TeaP2BjccHuman
     public int FramesItWaitedForSomeoneToPass { get; private set; }
     public int FramesItWentRoundSomeone { get; private set; }
     public int FramesItWaitedOutsideACircle { get; private set; }
+    public int FramesItWentRoundACircle { get; private set; }
     public int Slides { get; private set; }
     public IEnumerable<string> WalksNeverSetOffOn => legs.Where(leg => !leg.SetOff).Select(leg => $"{leg.Cue} + {leg.Beat}");
 
@@ -120,6 +124,11 @@ internal sealed partial class TeaP2BjccHuman
         late = play.Late;
         if (play.KeepsOutOf is { } circles) keepsOutOf.Add(circles);
         if (parts.Plays(Chakrams)) legs.AddRange(ThroughTheChakrams());
+        if (parts.Plays(MissileCommand))
+        {
+            goesRound.Add(TheCirclesOfMissileCommand);
+            legs.AddRange(ThroughMissileCommand());
+        }
         if (parts.Plays(SuperJump)) legs.AddRange(ThroughSuperJump());
     }
 
@@ -145,6 +154,9 @@ internal sealed partial class TeaP2BjccHuman
             },
             Overrides = o =>
             {
+                // A start at Missile Command puts a human R1 with the first lightning on its way to its bait, as it starts:
+                // the seat is a human before the takeover at 0, which lands after the first frame.
+                if (stage.First == MissileCommand) DebugBotControl.Enabled = false;
                 var overrides = (TeaP2BjccStateOverrides)o;
                 stage.Pin(overrides);
                 pin?.Invoke(overrides);
@@ -170,6 +182,7 @@ internal sealed partial class TeaP2BjccHuman
         See(p, at);
         if (StillSliding(p, at)) return;
         if (parts.Plays(Chakrams)) PlayChakrams(p, at);
+        if (parts.Plays(MissileCommand)) PlayMissileCommand(p, at);
         if (parts.Plays(SuperJump)) PlaySuperJump(p);
         SetOffOnWhatItHasSeen(p, at);
         LookForTheSeatItWalksOnto(p, at);
@@ -315,8 +328,18 @@ internal sealed partial class TeaP2BjccHuman
         }
         if (p.Time < looksAgainAt) return;
         looksAgainAt = p.Time + LooksAgainForTheSeatItWalksOntoEvery;
-        goal = there + Toward(there, at) * WalksOntoASeatTo;
+        goal = OutsideTheCirclesItGoesRound(p, there, there + Toward(there, at) * WalksOntoASeatTo);
         if (play.Pace == TeaP2HumanPace.Sprinting && Vector2.Distance(at, there) >= SprintsWalksOf) speed = SprintSpeed;
+    }
+
+    // Where `aim`, half the touch short of a seat at `there`, lies in a circle it walks round that the seat stands at the
+    // edge of, half the touch from the seat on the circle's far side instead.
+    private Vector2 OutsideTheCirclesItGoesRound(ScenarioProbe p, Vector2 there, Vector2 aim)
+    {
+        foreach (var (centre, radius) in goesRound.SelectMany(circles => circles(p)))
+            if (Vector2.Distance(aim, centre) < radius && Vector2.Distance(there, centre) >= radius - WalksOntoASeatTo)
+                aim = there + Toward(centre, there) * WalksOntoASeatTo;
+        return aim;
     }
 
     private void Walk(ScenarioProbe p, SimCharacter me, Vector2 at, float delta)
@@ -325,6 +348,12 @@ internal sealed partial class TeaP2BjccHuman
         var step = speed * delta;
         var arrives = Vector2.Distance(at, to) <= step;
         var next = arrives ? to : at + RoundWhoStands(p, at, to) * step;
+        if (RoundTheCirclesItGoesRound(p, at, to, next, step) is not { } round)
+        {
+            FramesItWaitedOutsideACircle++;
+            return;
+        }
+        if (round != next) (next, arrives) = (round, false);
         if (WaitsForSomeoneToPass(p, at, next))
         {
             FramesItWaitedForSomeoneToPass++;
@@ -371,8 +400,37 @@ internal sealed partial class TeaP2BjccHuman
 
     // A step that would take it deeper into a circle it keeps out of.
     private bool StepsIntoACircleItKeepsOutOf(ScenarioProbe p, Vector2 at, Vector2 next)
-        => keepsOutOf.SelectMany(circles => circles(p))
-                     .Any(circle => Vector2.Distance(next, circle.Centre) < circle.Radius && Vector2.Distance(next, circle.Centre) < Vector2.Distance(at, circle.Centre));
+        => keepsOutOf.SelectMany(circles => circles(p)).Any(circle => Deeper(circle, at, next));
+
+    // A step that would take it deeper into a circle it walks round goes along the circle instead, on the side its way lies,
+    // as a player walks round a puddle; null, to wait at the edge, where it is going lies inside it, where going along one
+    // circle takes it deeper into another, or where it takes it toward someone standing it must not meet, within the touch
+    // and half a yalm.
+    private Vector2? RoundTheCirclesItGoesRound(ScenarioProbe p, Vector2 at, Vector2 to, Vector2 next, float step)
+    {
+        var circles = goesRound.SelectMany(each => each(p)).ToList();
+        if (circles.Where(circle => Deeper(circle, at, next)).OrderBy(circle => Vector2.Distance(at, circle.Centre) - circle.Radius).FirstOrDefault() is not
+            { Radius: > 0f } entered)
+            return next;
+        var (centre, radius) = entered;
+        if (Vector2.Distance(to, centre) < radius) return null;
+        var inward = Toward(at, centre);
+        var side = Cross(inward, Toward(at, to)) >= 0f ? 1f : -1f;
+        var along = at + Turned(inward, side * MathF.PI / 2f) * step;
+        var stepped = centre + Toward(centre, along) * MathF.Max(Vector2.Distance(along, centre), MathF.Min(radius, Vector2.Distance(at, centre)));
+        if (circles.Any(circle => Deeper(circle, at, stepped)) || !walksThrough && StepsTowardSomeoneStandingItMustNotMeet(p, at, stepped)) return null;
+        FramesItWentRoundACircle++;
+        return stepped;
+    }
+
+    private bool StepsTowardSomeoneStandingItMustNotMeet(ScenarioProbe p, Vector2 at, Vector2 next)
+        => PerRole.All.Any(role => role != seat && MustNotMeet(p, role) && p.Member(role).IsAlive() && walks.GetValueOrDefault(role) == Vector2.Zero
+                                   && Flat(p.Member(role)!.Position) is var them
+                                   && Vector2.Distance(next, them) < TeaP2Constants.P2Geometry.NisiContact + AimsNoNearerThanTheTouchBy
+                                   && Vector2.Distance(next, them) < Vector2.Distance(at, them));
+
+    private static bool Deeper((Vector2 Centre, float Radius) circle, Vector2 at, Vector2 next)
+        => Vector2.Distance(next, circle.Centre) < circle.Radius && Vector2.Distance(next, circle.Centre) < Vector2.Distance(at, circle.Centre) - 1e-5f;
 
     // Straight on, unless someone it must not meet stands within 2.5 y of the way: then round them, on the shorter side.
     // One whose 2.5 y holds where it is going is gone round as far off as that spot lies from them.
