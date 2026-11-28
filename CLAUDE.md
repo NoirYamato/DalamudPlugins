@@ -345,9 +345,10 @@ anywhere, since they hold other players' names.
 - TEA's report is `Reports/TeaPullLogs/TeaPullLogReport.cs` (`TeaUnverifiedValues`, run the same way with
   `--filter Name=TeaUnverifiedValues`, writing `pull-logs/tea-unverified.txt`). Its measure classes
   (`TeaPullLogReport.Measures`) cover P1: the timeline, the actors, the Protean Waves, the Liquid Hand and the cleaves,
-  the dolls and Emboli, Drainage and Throttle, Limit Cut and the deaths. `TeaPullLogReportTests` is its companion.
-  `TeaSource` names the files its findings look in; the two on the Liquid's facing lock (it keeps its facing and stands
-  still through a Protean sequence) look in `TeaBoss.cs`, where the lock is played (`KeepItsFacing`).
+  the dolls and Emboli, Drainage and Throttle, Limit Cut and the deaths; and P2 (its bullets close this list).
+  `TeaPullLogReportTests` is its companion. `TeaSource` names the files its findings look in; the two on the Liquid's
+  facing lock (it keeps its facing and stands still through a Protean sequence) look in `TeaBoss.cs`, where the lock is
+  played (`KeepItsFacing`).
   - What both reports share is in `Reports/PullLogs/`: `PullLog` (a pull as typed events; `TopPull` and `TeaPull`
     derive from it), `LogFinding`, `SimSource`, `LethalHits` and the report's text.
   - A fifth verdict, "measured, not in the sim", is for what the fight does that no scenario plays: the bosses' and
@@ -409,14 +410,58 @@ anywhere, since they hold other players' names.
     literal the scenario no longer holds shows as `:?` and "not found in the scenario", and `TeaPullLogReportTests`
     fails on it. That test also feeds every measure pulls that show little (a wipe in the first seconds, one boss
     alone, an Embolus on two move lines) and fails on a NaN in any measured or detail line.
-  - The retune of both TEA scenarios took its values from this report; `tea-unverified.txt` now reads matches for
-    them, "inconclusive" for what one or two pulls showed (those keep an UNVERIFIED mark with the bounds seen) and
-    "measured, not in the sim" for health and the auto-attacks. The pull was built from the same report; nobody has
-    run it on the logs since, so the pull's findings are tested on made-up pulls only. Three of the pull's unmarked
-    constants were read off that report's rows by hand and have no "matches" yet: `ProvokeTakesHold` (0.67),
-    `DollStopsPastTheHitboxes` (a median 3.3 y) and `DollTethersAfterItsFirstHit` (0.6). Run `TeaUnverifiedValues`
-    on the logs before the next release and settle what it says of them; the six Provokes seen on the Living Liquid
-    are not measured, since the finding reads the Hand's set-off only.
+  - The retune of both TEA scenarios took its values from this report, which then read matches for them,
+    "inconclusive" for what one or two pulls showed (those keep an UNVERIFIED mark with the bounds seen) and "measured,
+    not in the sim" for health and the auto-attacks. The pull was built from the same report, and three of its unmarked
+    constants were read off its rows by hand; on the logs P2 was measured from they read matches: `ProvokeTakesHold`
+    (0.67, the Hand's median set-off), `DollStopsPastTheHitboxes` (a median 3.3 y; 3.28) and
+    `DollTethersAfterItsFirstHit` (0.6, a median 0.63). The Provokes seen on the Living Liquid are not measured, since
+    the finding reads the Hand's set-off only. Those logs read eleven of P1's findings DIFFERS, most a few pulls against
+    many, which nobody has settled, so P1 plays as it did: the unseen set's four closest and a wave on a carrier of the
+    debuff, the Hand's form against the bosses' distance and the slam of state 20, the feed's line (dolls fed from up
+    to 4.85 y), the Embolus's walk and Outburst killing everyone, two tornadoes tethering and Throttle's count, and
+    Limit Cut's Hawk Blasters killing and their reach.
+  - P2's measures (`TeaP2*PullLogs`, after P1's in `Measures`, with `TeaP2Source` naming P2's files): the timeline, the
+    bosses, the Nisi, the water and the lightning, the chakrams with the Hawk Blasters, Photon and Spin Crusher, the
+    tornadoes, Missile Command, the Verdict part (the shield, Flarethrower, Propeller Wind), Super Jump and the ray, and
+    the deaths. Each reads a pull from J Kick's first hit (`TeaP2Fight`, whose `BruteJustice` is that hit's source) on
+    the fight's clock K, seconds from that line, and leaves out what comes after the party's wipe (`Wiped`), where the
+    bosses cast on over nobody. P1's measures read only what comes before J Kick, since P2 raises tornadoes, tethers
+    and kills of its own, and a pull's track and map effects as it opens are each the last set before it: a pull after
+    one that reached P2 opens on what the duty reset them to.
+  - A part's literal is read from its `fight.X(start + 4.8f)` line and put on K by where its part starts
+    (`TeaP2Source.Part`, through `TeaP2BjccParts.FightClock`), so each timeline row is held against K itself. A row
+    timed from another event says so (Gavel's clearing, from Gavel's own release), and one whose time is the party's
+    doing (the shield's break, the bosses' leaving) is a pick and reads inconclusive. An actor appears on the client's
+    add line 0.1 to 0.45 s after the server made it, so an appearing matches from 0.15 s before the sim's time to
+    0.55 s after it.
+  - A rule's distances are read off players standing still around the moment (`StillAround`: still half a second
+    either side, since another player's drawn track trails the server's), or off the logging player walking in on one
+    standing still while their distance falls: its own spot runs ahead of the server's, so its reading bounds a touch
+    from below, and only while it closes in, since a touch's status line can come after the touch. A kill rule the sim
+    plays without health (a stack's count, Drainage, Flarethrower's harmless cone) counts only players whole as the hit
+    landed (`TeaP2Fight.Whole`: not just raised, with neither Weakness nor Brink of Death, and at four fifths of their
+    hit points or more). A boss's hold after a bar runs from the bar's release to its first own line that moves or
+    turns it, and times the hold only where its target needed it before the hold ran out (more than 20 degrees off its
+    facing or 3 y past the two hitboxes) and no bar of its own came first; otherwise the release bounds the hold from
+    below.
+  - The parser reads three more things for P2: a 261 line's model status (`ActModelStatus`, the chakrams' fade), the
+    count a status line carries (`ActStatus.Stacks`, Heavy's 40) and a hit the game nullified (`ActHit.Nullified`, one
+    on the shield's back).
+  - On the same logs P2's 179 values read 132 matches, 6 DIFFERS, 17 inconclusive, 2 measured but not in the sim and
+    22 not in these logs: no pull reached Photon 2, so nothing of the Super Jump part is measured, and nobody was hit by
+    an Earth Missile, a Shrapnel or a non-tank's Spin Crusher. The six DIFFERS are rules the sim keeps on purpose, left
+    as they are: a dead member of the group takes no colour and nobody takes it (in two of five such landings it went
+    to a player of the other group); a water stack of fewer than three kills everyone in it (six of eight two-player
+    waves killed nobody); a Punishing wipes the party (one alone did in three of seven); every tether falls on the
+    0.76 s beat (four of thirteen fell 0.1 to 0.34 s off it); Drainage kills a whole player (a tank lived through one
+    of eleven); an Enumeration must hold three (circles of one or two by the client's positions killed nobody in seven
+    of eight). The inconclusives are bounds the sim's value sits inside (the set-off, J Kick's hold, the grown ice's
+    reach, Drainage after its tether, when a Hawk Blaster reads its spot, where a walking carrier's tornado rises),
+    rules seen once or never put to the test (the sludge, a crowded thunder, a mine's blast on others or set off by a
+    non-tank, anyone in Cruise Chaser's sight at Propeller Wind), the party's doing (whom each boss takes, the
+    shield's break) and the deaths' two listings. Two shields never broke: their Invincibility ended near K 96.8, with
+    Damage Up on Cruise Chaser, where the sim judges the shield at 96.06.
 - ACT's folder may hold only recent logs: older ones have been moved out of it into an archive folder and renamed,
   and the reports read `Network_*.log` in the one folder they are given. TOP's logs went that way, so
   `TopUnverifiedValues` finds no TOP pull in ACT's folder now; point `PullLogs` at a folder that holds them.

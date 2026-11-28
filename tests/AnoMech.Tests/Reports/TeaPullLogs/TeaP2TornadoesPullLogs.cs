@@ -1,0 +1,287 @@
+using System.Numerics;
+using static AnoMech.Scenarios.Tea.TeaP2Constants;
+
+namespace AnoMech.Tests;
+
+// P2's tornadoes, each a Liquid Rage the water raises: where it rises, its checks for a player to tether, Drainage, and
+// how it goes: frozen in the Gelid Gaol, burnt by Flarethrower or cleared by Gavel.
+internal sealed class TeaP2TornadoesPullLogs : ITeaPullLogMeasures
+{
+    private const string Section = "P2 tornadoes";
+
+    // A carrier who moved less than this over the second after the wave stood still for it.
+    private const float CarrierStill = 0.3f;
+
+    // A tether line is a packet line, good to about this; within it of a check's time it is that check's.
+    private const double OnTheBeat = 0.06;
+
+    private readonly List<double> onTheCarrier = [], movedCarrierFits = [], firstChecks = [], secondChecks = [], drainages = [], offTheBeat = [];
+    private readonly List<double> tetheredAt = [], untetheredAt = [], drainedFrom = [], sparedFrom = [], smallFroze = [], smallDidNot = [], grownFroze = [];
+    private readonly List<double> frozenLeave = [], burntLeave = [], gaolOff = [];
+    private readonly List<string> rises = [], tethered = [], untethered = [], freezes = [], rows = [], beats = [];
+    private int tornadoes, withWater, tethers, tethersOnTheNearest;
+    private readonly LethalHits drainageHits = new();
+
+    public void Observe(TeaPull pull)
+    {
+        if (TeaP2Fight.Of(pull) is not { } fight) return;
+        var gaols = fight.Appearing(P2BNpcBaseId.GelidGaol).Where(g => g.Position is not null).ToList();
+        var cone = fight.Hits(P2ActionId.FlarethrowerCone).Select(h => (DateTimeOffset?)h.Time).FirstOrDefault();
+        var gavel = fight.Hits(P2ActionId.Gavel).Select(h => (DateTimeOffset?)h.Time).FirstOrDefault();
+        foreach (var tornado in fight.Tornadoes)
+        {
+            tornadoes++;
+            if (pull.Objects.Any(o => o.Added && o.BaseId == TeaP2LogIds.TornadoWater && Math.Abs(PullLog.Seconds(tornado.Appeared, o.Time)) < 1.5
+                                      && pull.Where(o.Actor, o.Time) is { } at && Vector2.Distance(at, tornado.Position) < 0.5f))
+                withWater++;
+            if (tornado.Wave is not { } wave) continue;
+            ObserveTheRise(fight, tornado, wave);
+            var gaol = gaols.Where(g => Vector2.Distance(g.Position!.Value, tornado.Position) < 1).Cast<ActCombatant?>().FirstOrDefault();
+            DateTimeOffset? burntAt = null;
+            if (gaol is { Position: { } gaolAt } frozen)
+            {
+                gaolOff.Add(Vector2.Distance(gaolAt, tornado.Position));
+                if (tornado.Left is { } left) frozenLeave.Add(PullLog.Seconds(frozen.Time, left));
+            }
+            else if (cone is { } burnt && tornado.Left is { } gone && PullLog.Seconds(burnt, gone) is > 0 and < 3 && tornado.Appeared < burnt)
+            {
+                burntLeave.Add(PullLog.Seconds(burnt, gone));
+                burntAt = burnt;
+            }
+            // Its checks run from the wave + 4.69 while it stands: until its gaol, a cone that burnt it, Gavel or its leaving.
+            var ends = new[] { gaol?.Time, burntAt, gavel, tornado.Left, fight.Wiped, pull.End }.OfType<DateTimeOffset>()
+                                                                                             .DefaultIfEmpty(DateTimeOffset.MaxValue).Min();
+            ObserveTheChecks(fight, tornado, wave, ends);
+        }
+        foreach (var hit in fight.Hits(P2ActionId.Drainage).Where(h => h.HitSomeone && ActorIds.IsPlayer(h.Target) && pull.Outcome(h) is HitOutcome.Survived or HitOutcome.Killed))
+            rows.Add(hit.KnockbackRow is { } row ? $"row {row}" : pull.Outcome(hit) == HitOutcome.Killed ? "no throw, the hit itself killed" : "no throw");
+        drainageHits.Observe(pull, fight.Hits(P2ActionId.Drainage).Where(h => h.HitSomeone && ActorIds.IsPlayer(h.Target) && fight.Whole(h.Target, h.Time)),
+            h => $"Drainage at K {Spread.F(fight.K(h.Time))}");
+        ObserveTheFreeze(fight, gaols);
+    }
+
+    // Where the tornado stands against its old carrier's track over the second after the wave: on its spot if it stood
+    // still, else on the moment of its walk the spot fits.
+    private void ObserveTheRise(TeaP2Fight fight, TeaP2LoggedTornado tornado, DateTimeOffset wave)
+    {
+        var pull = fight.Pull;
+        if (pull.Statuses.Where(s => !s.Gained && s.Status == P2StatusId.CompressedWater && PullLog.Seconds(s.Time, wave) is >= 0 and < 0.3)
+                .Select(s => (uint?)s.Target).LastOrDefault() is not { } carrier)
+            return;
+        var track = Enumerable.Range(0, 25).Select(k => wave.AddSeconds(k * 0.05))
+                              .Select(t => (Time: t, Pose: pull.Positions.At(carrier, t))).Where(s => s.Pose is { Gap.TotalSeconds: < 0.5 }).ToList();
+        if (track.Count < 10) return;
+        var moved = Vector2.Distance(track[0].Pose!.Value.Position, track[^1].Pose!.Value.Position);
+        var nearest = track.MinBy(s => Vector2.Distance(s.Pose!.Value.Position, tornado.Position));
+        var apart = Vector2.Distance(nearest.Pose!.Value.Position, tornado.Position);
+        if (moved < CarrierStill) onTheCarrier.Add(apart);
+        else if (apart < 0.75) movedCarrierFits.Add(PullLog.Seconds(wave, nearest.Time));
+        rises.Add($"{fight.Name}: the tornado of K {Spread.F(fight.K(wave))} on {pull.Who(carrier)}'s "
+                  + (moved < CarrierStill ? $"spot, {Spread.F(apart)} y off it"
+                      : $"track, nearest ({Spread.F(apart)} y) {Spread.F(PullLog.Seconds(wave, nearest.Time))} s after the wave, which it walked {Spread.F(moved)} y in the 1.2 s after"));
+    }
+
+    // How far a tether's time lies from the nearest check of the sim's beat, the wave + 4.69 and every 0.76 s on.
+    private static double FromTheBeat(double afterTheWave)
+    {
+        var beats = Math.Max(0, Math.Round((afterTheWave - P2Duration.TornadoFirstChecksAfterTheWave) / P2Duration.TornadoChecksEvery));
+        return afterTheWave - (P2Duration.TornadoFirstChecksAfterTheWave + beats * P2Duration.TornadoChecksEvery);
+    }
+
+    // Each tether from the tornado and its Drainage, and each check of the sim's beat that tethered nobody: the nearest
+    // living player then, standing still and not just thrown.
+    private void ObserveTheChecks(TeaP2Fight fight, TeaP2LoggedTornado tornado, DateTimeOffset wave, DateTimeOffset ends)
+    {
+        var pull = fight.Pull;
+        var own = pull.Tethers.Where(t => t.Source == tornado.Actor && t.Id == TeaP2LogIds.DrainageTether).OrderBy(t => t.Time).ToList();
+        if (own.Count > 0 && Math.Abs(PullLog.Seconds(wave, own[0].Time) - P2Duration.TornadoFirstChecksAfterTheWave) < 0.3) firstChecks.Add(PullLog.Seconds(wave, own[0].Time));
+        if (own.Count > 1) secondChecks.Add(PullLog.Seconds(own[0].Time, own[1].Time));
+        var drainage = fight.Volleys(P2ActionId.Drainage, 0.3).Where(v => v[0].Source == tornado.Actor).ToList();
+        for (var i = 0; i < own.Count; i++)
+        {
+            var tether = own[i];
+            tethers++;
+            var afterTheWave = PullLog.Seconds(wave, tether.Time);
+            var beat = FromTheBeat(afterTheWave);
+            offTheBeat.Add(beat);
+            if (Math.Abs(beat) > OnTheBeat)
+                beats.Add($"{fight.Name}: the tornado of K {Spread.F(fight.K(wave))} tethers {pull.Who(tether.Target)} at the wave + {Spread.F(afterTheWave)} s, "
+                          + $"{Spread.F(beat)} s off the beat");
+            var distances = pull.Living(tether.Time).Select(p => (Player: p, Apart: pull.Positions.At(p, tether.Time) is { Gap.TotalSeconds: < 0.5 } pose
+                                                                      ? Vector2.Distance(pose.Position, tornado.Position) : float.MaxValue))
+                                .OrderBy(p => p.Apart).ToList();
+            var mine = distances.Any(d => d.Player == tether.Target) ? distances.First(d => d.Player == tether.Target) : (Player: tether.Target, Apart: float.MaxValue);
+            if (mine.Apart < float.MaxValue && (distances[0].Player == tether.Target || mine.Apart - distances[0].Apart < 0.5)) tethersOnTheNearest++;
+            if (fight.StillAround(tether.Target, tether.Time, 0.3, 0.3f) is { } still) tetheredAt.Add(Vector2.Distance(still, tornado.Position));
+            var next = i + 1 < own.Count ? own[i + 1].Time : DateTimeOffset.MaxValue;
+            var drained = drainage.FirstOrDefault(v => v[0].Time > tether.Time && v[0].Time < next && PullLog.Seconds(tether.Time, v[0].Time) < 1.5);
+            if (drained is not null)
+            {
+                drainages.Add(PullLog.Seconds(tether.Time, drained[0].Time));
+                if (pull.Positions.At(tether.Target, drained[0].Time) is { } holder)
+                    foreach (var player in pull.Living(drained[0].Time).Where(p => p != tether.Target))
+                        if (fight.StillAround(player, drained[0].Time, 0.3, 0.3f) is { } other)
+                            (drained.Any(h => h.Target == player) ? drainedFrom : sparedFrom).Add(Vector2.Distance(other, holder.Position));
+            }
+            tethered.Add($"{fight.Name}: the tornado of K {Spread.F(fight.K(wave))} tethers {pull.Who(tether.Target)} at the wave + {Spread.F(afterTheWave)} s, "
+                         + (mine.Apart < float.MaxValue ? $"{Spread.F(mine.Apart)} y from it" : "where the log does not say")
+                         + (distances.Count > 0 && distances[0].Apart < float.MaxValue ? $", the nearest at {Spread.F(distances[0].Apart)} y" : "")
+                         + (drained is null ? "; no Drainage" : $"; Drainage {Spread.F(PullLog.Seconds(tether.Time, drained[0].Time))} s later on {drained.Count(h => h.HitSomeone)}"));
+        }
+        // A player a Drainage hit is thrown 10 y, which the client draws late: it is left out for a second and a half.
+        var thrown = drainage.SelectMany(v => v.Where(h => h.HitSomeone).Select(h => (h.Target, h.Time))).ToList();
+        for (var check = wave.AddSeconds(P2Duration.TornadoFirstChecksAfterTheWave); check < ends; check = check.AddSeconds(P2Duration.TornadoChecksEvery))
+        {
+            var at = check;
+            if (own.Any(t => Math.Abs(PullLog.Seconds(t.Time, at)) < 0.25)) continue;
+            var nearest = pull.Living(check)
+                              .Where(p => !pull.IsDying(p, at) && pull.IsAlive(p, at.AddSeconds(1)) && !thrown.Any(h => h.Target == p && PullLog.Seconds(h.Time, at) is >= 0 and < 1.5))
+                              .Select(p => (Player: p, Spot: fight.StillAround(p, at, 0.3, 0.3f))).Where(p => p.Spot is not null)
+                              .Select(p => (p.Player, Apart: (double)Vector2.Distance(p.Spot!.Value, tornado.Position))).OrderBy(p => p.Apart)
+                              .Cast<(uint Player, double Apart)?>().FirstOrDefault();
+            if (nearest is not { } near) continue;
+            untetheredAt.Add(near.Apart);
+            if (near.Apart < P2Geometry.TornadoReach + 0.5)
+                untethered.Add($"{fight.Name}: the tornado of K {Spread.F(fight.K(wave))}, at the check at the wave + {Spread.F(PullLog.Seconds(wave, check))} s: "
+                               + $"{pull.Who(near.Player)} standing still {Spread.F(near.Apart)} y from it, and no tether");
+        }
+    }
+
+    // Which puddle froze the tornado, and how far the ice's centre stood from the tornado's: the small one's check at the
+    // hit + 2.3 s, the grown one's at the hit + 6.27 s.
+    private void ObserveTheFreeze(TeaP2Fight fight, List<ActCombatant> gaols)
+    {
+        var pull = fight.Pull;
+        if (fight.Hits(P2ActionId.EarthMissileIce).Cast<ActHit?>().FirstOrDefault() is not { } ice || gaols.Count == 0) return;
+        var centre = pull.Objects.Where(o => o.Added && o.BaseId == P2EObjId.SmallIce && o.Time > ice.Time).Select(o => pull.Where(o.Actor, o.Time)).OfType<Vector2>()
+                         .Cast<Vector2?>().FirstOrDefault()
+                     ?? ice.TargetPosition;
+        if (centre is not { } middle || gaols[0].Position is not { } gaol) return;
+        var apart = Vector2.Distance(middle, gaol);
+        var after = PullLog.Seconds(ice.Time, gaols[0].Time);
+        var small = after < 4.3;
+        (small ? smallFroze : grownFroze).Add(apart);
+        if (!small) smallDidNot.Add(apart);
+        freezes.Add($"{fight.Name}: the ice {Spread.F(apart)} y from the tornado; its gaol {Spread.F(after)} s after the Ice Missile: the {(small ? "small" : "grown")} puddle froze it");
+    }
+
+    public IEnumerable<LogFinding> Findings()
+    {
+        yield return new LogFinding(Section, "No water under a P2 tornado",
+            SimSource.Line(TeaP2Source.Tornado, "a tornado on no water"), "the tornado alone, on no water object",
+            tornadoes == 0 ? "no P2 tornado" : $"{withWater} of {tornadoes} tornadoes had object {TeaP2LogIds.TornadoWater} added on their spot",
+            tornadoes == 0 ? Verdict.NotInTheseLogs : withWater == 0 ? Verdict.Matches : Verdict.Differs);
+
+        var (still, fits) = (new Spread(onTheCarrier), new Spread(movedCarrierFits));
+        yield return new LogFinding(Section, "A tornado rises on its old carrier's spot, where it stood half a second after the wave",
+            TeaP2Source.Constant("float TornadoTakesItsSpotAfterTheWater ="), $"its carrier's spot {P2Duration.TornadoTakesItsSpotAfterTheWater} s after the wave",
+            still.Count + fits.Count == 0 ? "no tornado with its carrier's track"
+                : $"{still.Count} on a carrier that stood still, {still.Describe(" y")} off its drawn spot; {fits.Count} on a carrier that walked, its drawn track "
+                  + $"nearest the tornado {fits.Describe(" s")} after the wave. Another player's drawn track trails the server's by a tenth or two",
+            still.Count + fits.Count == 0 ? Verdict.NotInTheseLogs
+            : still.Count > 0 && still.Max > 0.75 ? Verdict.Differs
+            : fits.Count >= 5 && fits.StdDev <= 0.2 ? Math.Abs(fits.Median - 0.15 - P2Duration.TornadoTakesItsSpotAfterTheWater) <= 0.3 ? Verdict.Matches : Verdict.Differs
+            : Verdict.Inconclusive)
+        {
+            Details = rises,
+        };
+
+        var first = new Spread(firstChecks);
+        yield return new LogFinding(Section, "A tornado's first check: its tether at the first chance, after the wave that raised it",
+            TeaP2Source.Constant("float TornadoFirstChecksAfterTheWave ="), $"{P2Duration.TornadoFirstChecksAfterTheWave} s after the wave",
+            $"{first.Describe(" s", "0.000")}: the first tethers that came within 0.3 s of it", LogFinding.Compare(first, P2Duration.TornadoFirstChecksAfterTheWave, 0.05));
+
+        var second = new Spread(secondChecks);
+        yield return new LogFinding(Section, "A tornado's second tether after its first",
+            TeaP2Source.Constant("float TornadoChecksEvery ="), $"every {P2Duration.TornadoChecksEvery} s",
+            second.Describe(" s", "0.000"), LogFinding.Compare(second, P2Duration.TornadoChecksEvery, 0.06));
+
+        var off = new Spread(offTheBeat.Select(Math.Abs));
+        yield return new LogFinding(Section, "Every tether falls on a check of the beat: the wave + 4.69 s, and every 0.76 s on while the tornado stands",
+            TeaP2Source.Constant("float TornadoChecksEvery ="),
+            $"checks at the wave + {P2Duration.TornadoFirstChecksAfterTheWave} s and every {P2Duration.TornadoChecksEvery} s on, the tethers on them alone",
+            off.Count == 0 ? "no tether"
+                : $"{offTheBeat.Count(o => Math.Abs(o) <= OnTheBeat)} of {off.Count} tethers within {OnTheBeat} s of a check; the others {off.Describe(" s")} off one",
+            off.Count == 0 ? Verdict.NotInTheseLogs : off.Max <= OnTheBeat ? Verdict.Matches : Verdict.Differs)
+        {
+            Details = beats,
+        };
+
+        var (taken, passed) = (new Spread(tetheredAt), new Spread(untetheredAt));
+        var within = untetheredAt.Count(d => d < P2Geometry.TornadoReach - 0.3);
+        yield return new LogFinding(Section, "Whom a check tethers: the nearest living player within the tornado's reach",
+            TeaP2Source.Constant("float TornadoReach ="), $"the nearest within {P2Geometry.TornadoReach} y of its centre, at every check while it stands",
+            tethers + passed.Count == 0 ? "no tornado checked"
+                : $"{tethersOnTheNearest} of {tethers} tethers on the nearest; a player standing still tethered as far as "
+                  + $"{(taken.Count == 0 ? "none" : $"{Spread.F(taken.Max)} y")}; at the checks that tethered nobody, the nearest player standing still stood from "
+                  + $"{(passed.Count == 0 ? "none" : $"{Spread.F(passed.Min)} y")}, {within} of them inside {Spread.F(P2Geometry.TornadoReach - 0.3)} y. Client positions",
+            tethers + passed.Count == 0 ? Verdict.NotInTheseLogs
+            : tethersOnTheNearest < tethers || taken.Count > 0 && taken.Max > P2Geometry.TornadoReach + 0.3 || within > 0 ? Verdict.Differs
+            : taken.Count > 0 && passed.Count > 0 ? Verdict.Matches
+            : Verdict.Inconclusive)
+        {
+            Details = [.. tethered, .. untethered],
+        };
+
+        var drain = new Spread(drainages);
+        yield return new LogFinding(Section, "Drainage after its tether",
+            TeaP2Source.Constant("float DrainageAfterItsTether ="), $"{P2Duration.DrainageAfterItsTether} s after it",
+            drain.Describe(" s"), drain.Count == 0 ? Verdict.NotInTheseLogs
+            : P2Duration.DrainageAfterItsTether >= drain.Min - 0.05 && P2Duration.DrainageAfterItsTether <= drain.Max + 0.05 ? Verdict.Inconclusive : Verdict.Differs);
+
+        var (inIt, outOfIt) = (new Spread(drainedFrom), new Spread(sparedFrom));
+        yield return new LogFinding(Section, "Drainage hits everyone near the tethered player: how far from it those it hit and spared stood",
+            TeaP2Source.Constant("float DrainageReach ="), $"{P2Geometry.DrainageReach} y, centre to centre",
+            inIt.Count + outOfIt.Count == 0 ? "no Drainage with anyone standing still near it"
+                : $"hit up to {(inIt.Count == 0 ? "nobody" : $"{Spread.F(inIt.Max)} y")}; spared from {(outOfIt.Count == 0 ? "nobody" : $"{Spread.F(outOfIt.Min)} y")}. Players "
+                  + "standing still, client positions",
+            inIt.Count + outOfIt.Count == 0 ? Verdict.NotInTheseLogs
+            : inIt.Count > 0 && inIt.Max > P2Geometry.DrainageReach + 0.5 || outOfIt.Count > 0 && outOfIt.Min < P2Geometry.DrainageReach - 0.5 ? Verdict.Differs
+            : inIt.Count > 0 && outOfIt.Count > 0 ? Verdict.Matches
+            : Verdict.Inconclusive);
+
+        yield return drainageHits.Finding(Section, "Drainage kills whoever it hits, a player at full health too",
+            SimSource.Line(TeaP2Source.Tornado, "UNVERIFIED: everyone it was seen to"), "it kills, a tank's invulnerability aside");
+
+        yield return new LogFinding(Section, "Drainage's throw: the Knockback row its hit names",
+            TeaP2Source.Constant("float DrainageKnockback ="),
+            $"{P2Rules.DrainageKnockback} y at {P2Rules.DrainageKnockbackSpeed} y/s, the row the hit names (66: 10 y at 20 y/s)",
+            rows.Count == 0 ? "Drainage hit no living player" : TeaP1ActorsPullLogs.Tally(rows),
+            rows.Count == 0 ? Verdict.NotInTheseLogs : rows.Any(r => r.StartsWith("row ", StringComparison.Ordinal) && r != "row 66") ? Verdict.Differs
+            : rows.Contains("row 66") ? Verdict.Matches : Verdict.Inconclusive);
+
+        var smallest = smallDidNot.Count == 0 ? (double?)null : smallDidNot.Min();
+        yield return new LogFinding(Section, "The ice's small puddle freezes a tornado it reaches as it settles: how far from the tornado the ice landed",
+            TeaP2Source.Constant("float SmallIceFreezesWithin ="), $"within {P2Geometry.SmallIceFreezesWithin} y of the tornado's centre, at the hit + 2.3 s",
+            smallFroze.Count + smallDidNot.Count == 0 ? "no ice froze a tornado"
+                : $"froze from {(smallFroze.Count == 0 ? "none" : $"up to {Spread.F(smallFroze.Max())} y")}; did not from {(smallest is { } s ? $"{Spread.F(s)} y" : "none")}. "
+                  + "The ice's and the tornado's own spots",
+            smallFroze.Count + smallDidNot.Count == 0 ? Verdict.NotInTheseLogs
+            : smallFroze.Count > 0 && smallFroze.Max() > P2Geometry.SmallIceFreezesWithin || smallest < P2Geometry.SmallIceFreezesWithin ? Verdict.Differs
+            : smallFroze.Count > 0 && smallest is not null ? Verdict.Matches
+            : Verdict.Inconclusive)
+        {
+            Details = freezes,
+        };
+
+        yield return new LogFinding(Section, "The grown puddle freezes a tornado the small one did not reach",
+            TeaP2Source.Constant("float GrownIceFreezesWithin ="), $"within {P2Geometry.GrownIceFreezesWithin} y of the tornado's centre, at the hit + 6.25 s",
+            grownFroze.Count == 0 ? "no grown puddle froze a tornado" : $"froze up to {Spread.F(grownFroze.Max())} y; a tornado left unfrozen was never seen. A bound from below",
+            grownFroze.Count == 0 ? Verdict.NotInTheseLogs : grownFroze.Max() > P2Geometry.GrownIceFreezesWithin ? Verdict.Differs : Verdict.Inconclusive);
+
+        var gaols = new Spread(gaolOff);
+        yield return new LogFinding(Section, "The Gelid Gaol stands on the frozen tornado's spot", SimSource.Line(TeaP2Source.Mechanics, "Gaol.Stand(tornado.Centre);"),
+            "on its centre", gaols.Count == 0 ? "no gaol" : $"{gaols.Describe(" y")} off it",
+            gaols.Count == 0 ? Verdict.NotInTheseLogs : gaols.Max <= 0.1 ? Verdict.Matches : Verdict.Differs);
+
+        var frozen = new Spread(frozenLeave);
+        yield return new LogFinding(Section, "A frozen tornado leaves after its gaol stands",
+            TeaP2Source.Constant("float FrozenTornadoLeavesAfter ="), $"{P2Duration.FrozenTornadoLeavesAfter} s after it",
+            $"{frozen.Describe(" s")}: the client drops it", LogFinding.Compare(frozen, P2Duration.FrozenTornadoLeavesAfter, 0.25));
+
+        var burnt = new Spread(burntLeave);
+        yield return new LogFinding(Section, "A tornado Flarethrower's cone burnt leaves after the cone",
+            TeaP2Source.Constant("float BurntTornadoLeavesAfter ="), $"{P2Duration.BurntTornadoLeavesAfter} s after it",
+            $"{burnt.Describe(" s")}: the client drops it", LogFinding.Compare(burnt, P2Duration.BurntTornadoLeavesAfter, 0.25));
+    }
+}

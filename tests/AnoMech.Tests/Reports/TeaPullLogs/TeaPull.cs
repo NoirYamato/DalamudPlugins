@@ -1,6 +1,7 @@
 using System.Numerics;
 using AnoMech.Scenarios.Tea;
 using static AnoMech.Scenarios.Tea.TeaP1Constants;
+using P2ActionId = AnoMech.Scenarios.Tea.TeaP2Constants.P2ActionId;
 
 namespace AnoMech.Tests;
 
@@ -53,7 +54,7 @@ internal sealed class TeaPull : PullLog
 
     protected override IReadOnlyDictionary<ushort, string> Invulnerabilities => Unharmed;
 
-    private static readonly uint[] AutoAttacks = [TeaLogIds.LiquidAutoAttack, TeaLogIds.HandAutoAttack, TeaLogIds.DollAutoAttack];
+    private static readonly uint[] AutoAttacks = [TeaLogIds.LiquidAutoAttack, TeaLogIds.HandAutoAttack, TeaLogIds.DollAutoAttack, .. TeaP2LogIds.AutoAttacks];
 
     private static readonly uint[] FightBases =
     [
@@ -76,6 +77,20 @@ internal sealed class TeaPull : PullLog
         ("Protean 2", p => p.CastsOf(P1ActionId.ProteanWaveFromTheLiquid).Count >= 2),
         ("the Hand's second slam", p => p.Slams.Count >= 2),
         ("Limit Cut", p => p.Hits.Any(h => h.Action == P1ActionId.HawkBlaster)),
+        ("J Kick", p => p.JKick is not null),
+        ("Judgment Nisi", p => p.CastsOf(P2ActionId.JudgmentNisi).Count >= 1),
+        ("the chakrams", p => p.CastsOf(P2ActionId.EyeOfTheChakram).Count >= 1),
+        ("Photon", p => p.CastsOf(P2ActionId.Photon).Count >= 1),
+        ("the first water and lightning", p => p.Hits.Any(h => h.Action is P2ActionId.CrashingWave or P2ActionId.CrashingThunder)),
+        ("Missile Command", p => p.CastsOf(P2ActionId.MissileCommand).Count >= 1),
+        ("Enumeration", p => p.Hits.Any(h => h.Action is P2ActionId.Enumeration or P2ActionId.EarthMissileIce)),
+        ("Verdict", p => p.CastsOf(P2ActionId.Verdict).Count >= 1),
+        ("Flarethrower", p => p.CastsOf(P2ActionId.Flarethrower).Count >= 1),
+        ("Whirlwind 2", p => p.CastsOf(P2ActionId.Whirlwind).Count >= 2),
+        ("Gavel", p => p.CastsOf(P2ActionId.Gavel).Count >= 1),
+        ("Photon 2", p => p.CastsOf(P2ActionId.Photon).Count >= 2),
+        ("Super Jump", p => p.CastsOf(P2ActionId.SuperJump).Count >= 1),
+        ("Apocalyptic Ray", p => p.Hits.Any(h => h.Action == P2ActionId.ApocalypticRay)),
     ];
 
     // The combatants, objects and map effects the pull found standing as it opened.
@@ -90,6 +105,8 @@ internal sealed class TeaPull : PullLog
 
     // P1's Liquid Rages, in their sets of three: those that rise before J Kick.
     public IReadOnlyList<TeaTornadoSet> TornadoSets { get; }
+
+    public IReadOnlyList<ActModelStatus> ModelStatuses { get; }
 
     // J Kick's ability line, which ends Limit Cut and starts P2's clock.
     public DateTimeOffset? JKick { get; }
@@ -128,6 +145,7 @@ internal sealed class TeaPull : PullLog
             if (!serverTracks.TryGetValue(sample.Actor, out var track)) serverTracks[sample.Actor] = track = [];
             track.Add((sample.Time, sample.Position, sample.Walked));
         }
+        ModelStatuses = Read(Lines, ActModelStatus.From);
         JKick = Hits.Where(h => h.Action == P1ActionId.JKick).Select(h => (DateTimeOffset?)h.Time).FirstOrDefault();
         // P2's tornadoes rise one at a time after J Kick, and are P2's measures' to read.
         TornadoSets = Clusters(Combatants.Where(c => c.Added && c.BNpcBase == P1BNpcBaseId.LiquidRage && c.Position is not null && !(c.Time >= JKick)),

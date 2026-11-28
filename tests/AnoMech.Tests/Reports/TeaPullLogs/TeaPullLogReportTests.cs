@@ -1,5 +1,6 @@
 using System.Numerics;
 using static AnoMech.Scenarios.Tea.TeaP1Constants;
+using static AnoMech.Scenarios.Tea.TeaP2Constants;
 using static AnoMech.Tests.ActLogLines;
 using static AnoMech.Tests.TeaTestPull;
 
@@ -45,6 +46,27 @@ public class TeaPullLogReportTests
             AbilityAt(128, Helper, P1ActionId.HawkBlaster, new Vector2(100f, 86f), 0f),
             Hit(154, BruteJustice, P1ActionId.JKick, Player(1), aoe: true),
         ], [LiquidStands(x: 100f, y: 100f)], players: 1),
+        // J Kick over a dead party, and one where every P2 attack comes once with nobody placed: a tornado with no wave, a
+        // chakram with no cast, a stack with no carrier, a mine with no minefield, a shield with no Limit Cut and a landing
+        // with no bar.
+        TeaP2TestPull.Of([UpdateHp(100, Player(1), 0, Centre), Hit(TeaP2TestPull.JKick, TeaP2TestPull.BruteJustice, P1ActionId.JKick, ActorIds.None, aoe: true)],
+                         players: 1),
+        TeaP2TestPull.Of(
+        [
+            Gains(TeaP2TestPull.K(16), P2StatusId.FinalDecreeNisiAlpha, 36f, TeaP2TestPull.BruteJustice, Player(5)),
+            Enemy(TeaP2TestPull.K(22.4), 0x40000060, P2BNpcBaseId.SteamChakram, Centre, 0f),
+            Hit(TeaP2TestPull.K(36.8), TeaP2TestPull.HelperA, P2ActionId.PhotonHit, Player(2)),
+            Hit(TeaP2TestPull.K(51.2), TeaP2TestPull.HelperA, P2ActionId.CrashingWave, Player(3), aoe: true),
+            Enemy(TeaP2TestPull.K(52.2), RageNorth, TeaP2LogIds.Tornado, Centre, 0f, 3103771, 3103771),
+            Tether(TeaP2TestPull.K(56.9), RageNorth, Player(4), TeaP2LogIds.DrainageTether),
+            Hit(TeaP2TestPull.K(57.2), RageNorth, P2ActionId.Drainage, Player(4), aoe: true),
+            Hit(TeaP2TestPull.K(66), TeaP2TestPull.HelperB, P2ActionId.HiddenMine, Player(2), aoe: true),
+            Hit(TeaP2TestPull.K(66.7), TeaP2TestPull.HelperA, P2ActionId.Enumeration, Player(6), aoe: true),
+            Enemy(TeaP2TestPull.K(91), 0x40000090, P2BNpcBaseId.PlasmaShield, Centre, 0f),
+            Hit(TeaP2TestPull.K(131), TeaP2TestPull.BruteJustice, P2ActionId.Gavel, Player(1), aoe: true),
+            Hit(TeaP2TestPull.K(156.6), TeaP2TestPull.BruteJustice, P2ActionId.SuperJumpLanding, Player(7), aoe: true),
+            Hit(TeaP2TestPull.K(160), TeaP2TestPull.BruteJustice, P2ActionId.ApocalypticRay, ActorIds.None),
+        ]),
     ];
 
     [Test]

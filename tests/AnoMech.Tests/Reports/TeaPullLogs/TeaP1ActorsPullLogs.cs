@@ -224,7 +224,7 @@ internal sealed class TeaP1ActorsPullLogs : ITeaPullLogMeasures
 
     // A boss's speed over its full steps, how far from its target it comes to rest, and how far its target
     // stands as each auto-attack goes off.
-    private static void ObserveWalking(TeaPull pull, uint? boss, uint autoAttack, List<double> speeds, List<double> stops, List<double> autos)
+    internal static void ObserveWalking(TeaPull pull, uint? boss, uint autoAttack, List<double> speeds, List<double> stops, List<double> autos)
     {
         if (boss is not { } actor) return;
         var moves = pull.Moves.Where(m => m.Actor == actor && !m.Placed).ToList();

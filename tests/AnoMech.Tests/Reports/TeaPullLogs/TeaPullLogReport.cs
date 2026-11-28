@@ -53,6 +53,16 @@ public class TeaPullLogReport
         new TeaP1DrainagePullLogs(),
         new TeaP1LimitCutPullLogs(),
         new TeaP1DeathsPullLogs(),
+        new TeaP2TimelinePullLogs(),
+        new TeaP2BossesPullLogs(),
+        new TeaP2NisiPullLogs(),
+        new TeaP2CompressedPullLogs(),
+        new TeaP2ChakramsPullLogs(),
+        new TeaP2TornadoesPullLogs(),
+        new TeaP2MissileCommandPullLogs(),
+        new TeaP2VerdictPullLogs(),
+        new TeaP2SuperJumpPullLogs(),
+        new TeaP2DeathsPullLogs(),
     ];
 
     private static readonly string[] Notes =
@@ -66,6 +76,11 @@ public class TeaPullLogReport
         "server placement (271 line). Positions of the players are the logging client's: a distance between players, or a",
         "player's bearing from a boss a few yalms away, is good to about a yalm, and worse for a player on the run. Hit",
         "points are read from the last line that carries them, up to a second old.",
+        "P2's times are on the fight's own clock, K: seconds from J Kick's ability line, as the scenario lays its parts out",
+        "from it (a part's line \"start + t\" is the part's place on that clock plus t). P1's measures read what came before",
+        "J Kick. An actor or an object \"appears\" on the client's add line, which a spawn reaches 0.1 to 0.45 s after the",
+        "server made it. A player the logging client draws is drawn late: a walker passes a spot about a tenth of a second",
+        "after the server has it there.",
     ];
 
     private static IEnumerable<string> PullsFound(List<TeaPull> pulls, List<string> quiet)
