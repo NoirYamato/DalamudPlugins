@@ -308,6 +308,11 @@ public class TeaP2ActionsTests
     [TestCase(P2BNpcBaseId.BruteJustice, P2ActionId.JudgmentNisi, 2.1f)]
     [TestCase(P2BNpcBaseId.BruteJustice, P2ActionId.LinkUp, 2.1f)]
     [TestCase(P2BNpcBaseId.BruteJustice, P2ActionId.JKick, 3.1f)]
+    [TestCase(P2BNpcBaseId.BruteJustice, P2ActionId.Verdict, 2.1f)]
+    [TestCase(P2BNpcBaseId.BruteJustice, P2ActionId.Flarethrower, 2.1f)]
+    [TestCase(P2BNpcBaseId.BruteJustice, P2ActionId.Gavel, 2.1f)]
+    [TestCase(P2BNpcBaseId.CruiseChaser, P2ActionId.LimitCut, 10.2f)]
+    [TestCase(P2BNpcBaseId.CruiseChaser, P2ActionId.PropellerWind, 3.1f)]
     public void EachBarHoldsItsCasterForItsLockAfterItGoesOutAndTurnsItNowhere(uint boss, uint actionId, float holds)
     {
         TeaPresses? presses = null;
@@ -323,6 +328,11 @@ public class TeaP2ActionsTests
                 P2ActionId.SpinCrusher => TeaP2Actions.SpinCrusher(presses),
                 P2ActionId.JudgmentNisi => TeaP2Actions.JudgmentNisi,
                 P2ActionId.LinkUp => TeaP2Actions.LinkUp,
+                P2ActionId.Verdict => TeaP2Actions.Verdict,
+                P2ActionId.Flarethrower => TeaP2Actions.Flarethrower,
+                P2ActionId.Gavel => TeaP2Actions.Gavel,
+                P2ActionId.LimitCut => TeaP2Actions.LimitCut,
+                P2ActionId.PropellerWind => TeaP2Actions.PropellerWind,
                 _ => TeaP2Actions.JKick,
             };
             releases = 1f + action.ReleasesAfter();
@@ -343,6 +353,103 @@ public class TeaP2ActionsTests
         Assert.That(run.Passed, run.ToString);
         Assert.That(held.Select(each => each.Busy), Is.EqualTo(new[] { true, false }), $"held {holds} s after its release at {releases}");
         Assert.That(held[0].Rotation, Is.Zero.Within(0.001f), "not turned to its tank while held");
+    }
+
+    // -- The Verdict part --
+
+    // Brute Justice, hitbox 5.4, on the middle turned east, casts the cone on himself at 1.0: it takes H1 15 y out 44
+    // degrees off his facing and M1 44 degrees the other way, not H2 at 46 nor anyone behind him, leaves Fire Resistance
+    // Down II on whom it takes, kills nobody, and holds him 2.1 s from its ActionEffect.
+    [Test]
+    public void FlarethrowersConeCoversFortyFiveDegreesEitherSideOfHisFacingAndLeavesFireResistanceDownOnWhomItTakes()
+    {
+        var held = new List<bool>();
+        var run = Run(world =>
+        {
+            var bruteJustice = Spawn(world, P2BNpcBaseId.BruteJustice, P2BNpcNameId.BruteJustice, new Placement(Vector3.Zero, MathF.PI / 2f));
+            world.Events.Add(0.5f, () => Everyone(world,
+                (RegenHealer, OffAFacingEast(15f, 44f)), (ShieldHealer, OffAFacingEast(15f, 46f)), (MeleeDpsA, OffAFacingEast(15f, -44f)), (MeleeDpsB, new Vector2(-3f, 0f))));
+            world.Events.Add(1f, () => bruteJustice.Cast(TeaP2Actions.FlarethrowerCone));
+            foreach (var at in new[] { 3.05f, 3.15f }) world.Events.Add(at, () => held.Add(bruteJustice.AnimationLock));
+        }, out var hit);
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(hit(P2ActionId.FlarethrowerCone), Is.EquivalentTo(new[] { RegenHealer, MeleeDpsA }));
+            Assert.That(run.Sent("ability", P2ActionId.FlarethrowerCone).Single().Time, Is.EqualTo(1f).Within(TimelineRun.FrameLate), "instant");
+            Assert.That(held, Is.EqualTo(new[] { true, false }), "held 2.1 s from it");
+        });
+    }
+
+    // He faces south; the main tank and M1 stand in front of him, the off tank behind. Read at 1.5, half a second on.
+    [Test]
+    public void FlarethrowersConeLeavesFireResistanceDownForItsSecondsAndHarmsNobody()
+    {
+        var watched = new List<(PartyRole Seat, float Seconds)>();
+        var run = Run(world =>
+        {
+            var bruteJustice = Spawn(world, P2BNpcBaseId.BruteJustice, P2BNpcNameId.BruteJustice, new Placement(Vector3.Zero, 0f));
+            world.Events.Add(0.5f, () => Everyone(world, (MainTank, new Vector2(0f, 6f)), (MeleeDpsA, new Vector2(1f, 10f)), (OffTank, new Vector2(0f, -6f))));
+            world.Events.Add(1f, () => bruteJustice.Cast(TeaP2Actions.FlarethrowerCone));
+            world.Events.Add(1.5f, () =>
+            {
+                foreach (var seat in new[] { MainTank, MeleeDpsA, OffTank })
+                    if (world.Party.Get(seat)!.FindStatus(P2StatusId.FireResistanceDownII) is { } status) watched.Add((seat, status.RemainingTime));
+            });
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(watched.Select(each => each.Seat), Is.EqualTo(new[] { MainTank, MeleeDpsA }), "the tank and the non-tank it took, alive");
+        Assert.That(watched.Select(each => each.Seconds), Is.All.EqualTo(5.96f - 0.5f).Within(0.05f));
+    }
+
+    // Read as the engine reads it: from his own spot, a cone's reach is the sheet's 100 y with no hitbox added.
+    [TestCase(99.5f, true)]
+    [TestCase(100.5f, false)]
+    public void FlarethrowersConeReachesTheSheetsHundredYalmsWithNoHitboxAdded(float out_, bool inIt)
+    {
+        _ = FakeGame.Install();
+        var query = new AoeQuery(P2ActionId.FlarethrowerCone, new Placement(Vector3.Zero, 0f), size: P2Geometry.FlarethrowerHalfAngle, casterHitboxRadius: 5.4f);
+
+        Assert.That(query.SignedDistance(new Vector3(0f, 0f, out_)) <= 0f, Is.EqualTo(inIt));
+    }
+
+    // Cruise Chaser on the middle; everyone within 50 y.
+    [Test]
+    public void PropellerWindShowsNoHitOnAnyoneAndKillsNobody()
+    {
+        var run = Run(world =>
+        {
+            var cruiseChaser = Spawn(world, P2BNpcBaseId.CruiseChaser, P2BNpcNameId.CruiseChaser, new Placement(Vector3.Zero, 0f));
+            world.Events.Add(0.5f, () => Everyone(world, (MainTank, new Vector2(3f, 0f)), (MeleeDpsA, new Vector2(-10f, 4f))));
+            world.Events.Add(1f, () => cruiseChaser.Cast(TeaP2Actions.PropellerWind));
+        }, out var hit);
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(run.Sent("ability", P2ActionId.PropellerWind).Single().Time, Is.EqualTo(7f).Within(TimelineRun.FrameLate));
+        Assert.That(hit(P2ActionId.PropellerWind), Is.Empty);
+    }
+
+    [Test]
+    public void GavelShowsItsHitOnEveryoneAndKillsNobody()
+    {
+        var run = Run(world =>
+        {
+            var bruteJustice = Spawn(world, P2BNpcBaseId.BruteJustice, P2BNpcNameId.BruteJustice, new Placement(Vector3.Zero, 0f));
+            world.Events.Add(0.5f, () => Everyone(world));
+            world.Events.Add(1f, () => bruteJustice.Cast(TeaP2Actions.Gavel));
+        }, out var hit);
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(hit(P2ActionId.Gavel), Is.EquivalentTo(PerRole.All));
+    }
+
+    // `degrees` off a facing east, toward the south when positive.
+    private static Vector2 OffAFacingEast(float distance, float degrees)
+    {
+        var radians = degrees * MathF.PI / 180f;
+        return distance * new Vector2(MathF.Cos(radians), MathF.Sin(radians));
     }
 
     // When each ActionEffect of `actionId` showed its damage, as the client shows it: once, with its first target's.

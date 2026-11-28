@@ -132,4 +132,36 @@ public static class TeaP2Actions
         Timing = new() { DamageDelay = TeaActions.ApocalypticRayHit.Timing.DamageDelay },
         DeathExplanation = CaughtInTheRay,
     };
+
+    // -- The Verdict part --
+    // The piece decides the Final Judgments, the shield and Gavel; the actions show the bars and the hits.
+
+    // Brute Justice's bars, each cast at nobody so that its end turns him nowhere. UNVERIFIED for Flarethrower's and
+    // Gavel's: his other bars' hold.
+    public static readonly EnemyAction Verdict = new(P2ActionId.Verdict) { Cast = new() { AnimationLock = P2Duration.BruteJusticeHolds } };
+
+    public static readonly EnemyAction Flarethrower = new(P2ActionId.Flarethrower) { Cast = new() { AnimationLock = P2Duration.BruteJusticeHolds } };
+
+    // Cast on himself, so it is laid from his spot along the facing TeaBossCone turns him to, the sheet's 100 y with no
+    // hitbox added. It hurts nobody and leaves Fire Resistance Down II on whoever it covers. Its ActionEffect sets his
+    // hold anew, whatever the bar before it left. UNVERIFIED: his hold after it.
+    public static readonly EnemyAction FlarethrowerCone = new(P2ActionId.FlarethrowerCone)
+    {
+        Cast = new() { AnimationLock = P2Duration.BruteJusticeHolds },
+        Area = new() { Size = P2Geometry.FlarethrowerHalfAngle },
+        Effects = [Damage(), ApplyStatus(P2StatusId.FireResistanceDownII, P2Duration.FireResistanceDown)],
+    };
+
+    // A raidwide that hurts nobody.
+    public static readonly EnemyAction Gavel = new(P2ActionId.Gavel)
+    {
+        Cast = new() { AnimationLock = P2Duration.BruteJusticeHolds },
+        Effects = [Damage()],
+    };
+
+    // Cruise Chaser's bars, cast at nobody.
+    public static readonly EnemyAction LimitCut = new(P2ActionId.LimitCut) { Cast = new() { AnimationLock = P2Duration.CruiseChaserHoldsAfterLimitCut } };
+
+    // With no effect: it shows no hit on anyone.
+    public static readonly EnemyAction PropellerWind = new(P2ActionId.PropellerWind) { Cast = new() { AnimationLock = P2Duration.CruiseChaserHolds } };
 }

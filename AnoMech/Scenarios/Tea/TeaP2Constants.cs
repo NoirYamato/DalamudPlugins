@@ -28,6 +28,8 @@ public static class TeaP2Constants
         public const uint SteamChakram = TeaConstants.BNpcNameId.SteamChakram;
         public const uint CruiseChaser = TeaConstants.BNpcNameId.CruiseChaser;
         public const uint GelidGaol = 9219;
+
+        public const uint PlasmaShield = 8658;
     }
 
     public static class P2EObjId
@@ -89,6 +91,14 @@ public static class TeaP2Constants
         public const ushort CompressedLightning = 2143;
         public const ushort WaterResistanceDown = 2144;
         public const ushort LightningResistanceDown = 2145;
+
+        // Each lands with every Final Judgment, with no timer. UNVERIFIED: what Penalty III does.
+        public const ushort FinalJudgmentPenaltyIII = 1035;
+        public const ushort Invincibility = 775;
+        public const ushort DirectionalInvincibility = 1125;
+        // UNVERIFIED: what Cruise Chaser gains with his shield left standing, never seen.
+        public const ushort DamageUp = 290;
+        public const ushort FireResistanceDownII = 2098;
     }
 
     public static class P2LockonId
@@ -122,6 +132,18 @@ public static class TeaP2Constants
         public const float DrainageReach = 6.5f;
         // UNVERIFIED: not on the sheet, and the sources disagree; a quarter circle here.
         public const float ApocalypticRayHalfAngle = MathF.PI / 4f;
+
+        // The Plasma Shield stands this far ahead of Cruise Chaser's centre along the facing he had as Limit Cut's cast
+        // began, and this far to its right. Only its front takes damage, seen from its own centre: UNVERIFIED between
+        // 44.6 and 54.2 degrees either side. A player on its centre faces no side of it.
+        public const float ShieldAhead = 4.25f;
+        public const float ShieldRight = 0.3f;
+        public const float ShieldFrontHalfAngle = MathF.PI / 4f;
+        public const float ShieldCountsFrom = 0.5f;
+        // UNVERIFIED: between 44.5 and 53.4 degrees either side.
+        public const float FlarethrowerHalfAngle = MathF.PI / 4f;
+        // A tornado's hitbox. UNVERIFIED: that a cone burns a tornado anywhere on it, as the engine hits an NPC.
+        public const float TornadoHitbox = 4f;
     }
 
     public static class P2Duration
@@ -131,6 +153,8 @@ public static class TeaP2Constants
         // The fight's clock, from J Kick, as the Super Jump part starts: 2 s before Photon 2's bar. UNVERIFIED, as every
         // time of the part's timeline: set 5.3 s after Gavel goes out, at K 131.2.
         public const float SuperJumpPartStartsAt = 136.5f;
+        // The fight's clock, from J Kick, as the Verdict part starts: 2.3 s before Verdict's bar.
+        public const float VerdictPartStartsAt = 76.4f;
         // After each release a boss keeps its spot and facing this long: each action's Cast.AnimationLock. Brute
         // Justice's is his other bars', UNVERIFIED for Double Rocket Punch. Optical Sight's holds Cruise Chaser on into
         // Photon's bar, and J Kick's holds Brute Justice until both take their targets.
@@ -189,6 +213,19 @@ public static class TeaP2Constants
         // UNVERIFIED: how long after Double Rocket Punch is decided, as its bar ends (0.3 s before it goes out), its
         // damage shows. Whom it kills falls at once, decided in the piece.
         public const float DoubleRocketPunchDamageDelay = 1f;
+
+        // Each counted from when the action named goes out: the Final Judgments after Verdict; Cruise Chaser's
+        // Invincibility and his Plasma Shield after Limit Cut; Flarethrower's cone after its bar, and a tornado it burnt
+        // leaving after the cone; Gavel's clearing. UNVERIFIED: that the clearing takes the statuses with it.
+        public const float FinalJudgmentAfterVerdict = 0.8f;
+        public const float InvincibleAfterLimitCut = 0.62f;
+        public const float PlasmaShieldAfterLimitCut = 3.2f;
+        public const float FlarethrowerConeAfterItsBar = 0.36f;
+        public const float BurntTornadoLeavesAfter = 1.24f;
+        public const float GavelClearsAfter = 2.2f;
+        // Limit Cut holds Cruise Chaser on into Whirlwind's bar, as Optical Sight holds him into Photon's.
+        public const float CruiseChaserHoldsAfterLimitCut = 10.2f;
+        public const float FireResistanceDown = 5.96f;
     }
 
     public static class P2Rules
@@ -216,5 +253,9 @@ public static class TeaP2Constants
         public const int DoubleRocketPunchNeeds = 2;
         // UNVERIFIED: one cooldown, in the engine's own terms.
         public const float DoubleRocketPunchMitigation = 0.2f;
+
+        // The Plasma Shield breaks with this many or more living players in front of it as Cruise Chaser's invincibility
+        // ends. UNVERIFIED: no damage is played, so this stands in for the party breaking it.
+        public const int ShieldBreaksWith = 3;
     }
 }
