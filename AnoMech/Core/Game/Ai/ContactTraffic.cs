@@ -112,11 +112,17 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
     private readonly List<(float Decision, HashSet<PartyRole> Seats)> holds = [];
     private readonly List<TrafficMove> moves = [];
     private IReadOnlyList<TrafficHazard> hazards = [];
+    private ContactRules rules = rules;
     private bool stoodDown;
     private float now;
 
     // Every walk given so far, in order.
     internal IReadOnlyList<TrafficMove> Moves => moves;
+
+    // A fight in parts goes on under the next part's rules with the same walks: the bots' routes, departures and
+    // follows, the guesses of the human and the holds carry over, and whatever is planned or checked from now on keeps
+    // to `next`.
+    public void GoesOnUnder(ContactRules next) => rules = next;
 
     // Still due to leave, or walking its order.
     public bool IsOnItsWay(PartyRole seat)
