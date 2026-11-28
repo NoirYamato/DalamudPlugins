@@ -75,6 +75,8 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
         Compressed = new TeaP2Compressed(world, () => Played, (action, at) => CastFromHelper(TeaP2Boss.BruteJustice, action, at: at));
         eyeOfTheChakram = Actions.EyeOfTheChakram(presses);
         spinCrusher = Actions.SpinCrusher(presses);
+        BruteJusticesCone = new TeaBossCone(world, BruteJustice);
+        Shield = new TeaP2PlasmaShield(world);
     }
 
     public TeaBoss BruteJustice { get; }
@@ -88,6 +90,12 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
 
     // Every tornado this run has raised, in order, standing or gone.
     public IReadOnlyList<TeaP2Tornado> Tornadoes => tornadoes;
+
+    // Brute Justice's Flarethrower, fired through it.
+    public TeaBossCone BruteJusticesCone { get; }
+
+    // Cruise Chaser's, from Limit Cut.
+    public TeaP2PlasmaShield Shield { get; }
 
     // Both bosses have fallen: nothing decides, walks or hits from then on.
     public bool Fallen { get; private set; }
@@ -160,11 +168,17 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
             TakeTargets();
         }, file, line);
 
-    // Cruise Chaser's raidwide, which hurts nobody.
+    // Cruise Chaser's raidwide, which hurts nobody, unless his Plasma Shield stood at its judgment: then everyone dies as
+    // its bar ends, whatever covers them.
     public void Whirlwind(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(castAt, () =>
         {
-            if (CruiseChaser.Enemy is { } cruiseChaser && cruiseChaser.IsAlive()) cruiseChaser.Cast(Actions.Whirlwind);
+            if (CruiseChaser.Enemy is not { } cruiseChaser || !cruiseChaser.IsAlive()) return;
+            cruiseChaser.Cast(Actions.Whirlwind);
+            world.Events.Add(Actions.Whirlwind.ResolvesAfter(), () =>
+            {
+                if (Played && Shield.Stood) world.Party.WipeAllPlayers(P2ActionId.Whirlwind, TeaP2PlasmaShield.ThePlasmaShieldStood);
+            }, file, line);
         }, file, line);
 
     // -- The Nisi --
@@ -470,6 +484,134 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
         if (at is not { } spot || BruteJustice.Enemy is not { } bruteJustice || !bruteJustice.IsAlive()) return;
         if (TeaParty.Apart(bruteJustice.Position, spot) < 0.01f) return;
         bruteJustice.SetPosition(bruteJustice.Placement().Face(spot));
+    }
+
+    // -- Verdict --
+    // Brute Justice's bar, cast at nobody; P2Duration.FinalJudgmentAfterVerdict after it goes out each living seat
+    // takes its Final Judgment (TeaP2Nisi.Judge), on the run's clock, which the strat's look and the player's line read.
+    public void Verdict(float castAt, IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)> judgments,
+        [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(castAt, () =>
+        {
+            if (BruteJustice.Enemy is not { } bruteJustice || !bruteJustice.IsAlive()) return;
+            bruteJustice.Cast(Actions.Verdict);
+            At(castAt + Actions.Verdict.ReleasesAfter() + P2Duration.FinalJudgmentAfterVerdict, () =>
+            {
+                if (Played) Nisi.Judge(judgments);
+            }, file, line);
+        }, file, line);
+
+    // -- Limit Cut and the Plasma Shield --
+    // Cruise Chaser's bar, cast at nobody: the facing he has as it begins is the shield's. He holds still through it and
+    // on into Whirlwind's bar, gains Invincibility P2Duration.InvincibleAfterLimitCut after it goes out, and his shield
+    // stands P2Duration.PlasmaShieldAfterLimitCut after it (TeaP2PlasmaShield).
+    public void LimitCut(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(castAt, () =>
+        {
+            if (CruiseChaser.Enemy is not { } cruiseChaser || !cruiseChaser.IsAlive()) return;
+            Shield.KeepTheFacing(cruiseChaser.Placement());
+            cruiseChaser.Cast(Actions.LimitCut);
+            var releasedAt = castAt + Actions.LimitCut.ReleasesAfter();
+            At(releasedAt + P2Duration.InvincibleAfterLimitCut, () =>
+            {
+                if (Played && cruiseChaser.IsAlive()) cruiseChaser.AddStatus(P2StatusId.Invincibility);
+            }, file, line);
+            At(releasedAt + P2Duration.PlasmaShieldAfterLimitCut, () =>
+            {
+                if (Played) Shield.Raise();
+            }, file, line);
+        }, file, line);
+
+    // The moment the fight's invincibility ends, when the party breaks the shield: no damage is played, so the shield is
+    // judged by who stands in front of it then.
+    public void ThePlasmaShieldIsJudged(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (Played) Shield.Judge(CruiseChaser.Enemy);
+        }, file, line);
+
+    // -- Flarethrower --
+    // The living player closest to Brute Justice as its bar ended, or the closest living one if that one has died since.
+    public SimCharacter? FlarethrowerPick { get; private set; }
+
+    // The cone as it went out.
+    public TeaBossConeShot? FlarethrowerShot { get; private set; }
+
+    // Brute Justice's bar, cast at nobody. As it ends he picks the closest living player, and
+    // P2Duration.FlarethrowerConeAfterItsBar after it goes out he fires the cone toward where that player stands then,
+    // turned to it P2Duration.BruteJusticeTurnsAhead before for his model. Every tornado still checking whose hitbox the
+    // cone reaches is burnt: it checks no more, and leaves P2Duration.BurntTornadoLeavesAfter later. With nobody alive
+    // no cone goes out. UNVERIFIED: that the pick is the closest as the bar ends, not his target, and that a tornado is
+    // burnt by its hitbox.
+    public void Flarethrower(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(castAt, () =>
+        {
+            if (BruteJustice.Enemy is not { } bruteJustice || !bruteJustice.IsAlive()) return;
+            bruteJustice.Cast(Actions.Flarethrower);
+            At(castAt + Actions.Flarethrower.ResolvesAfter(), () =>
+            {
+                if (Played) FlarethrowerPick = BruteJusticesCone.Closest();
+            }, file, line);
+            var goesOutAt = castAt + Actions.Flarethrower.ReleasesAfter() + P2Duration.FlarethrowerConeAfterItsBar;
+            At(goesOutAt - P2Duration.BruteJusticeTurnsAhead, () =>
+            {
+                if (Played) TurnBruteJusticeTo(WhomTheConeGoesAt()?.Position);
+            }, file, line);
+            At(goesOutAt, TheConeGoesOut, file, line);
+        }, file, line);
+
+    private SimCharacter? WhomTheConeGoesAt() => FlarethrowerPick is { } pick && pick.IsAlive() ? pick : BruteJusticesCone.Closest();
+
+    private void TheConeGoesOut()
+    {
+        if (!Played || WhomTheConeGoesAt() is not { } target || BruteJusticesCone.Fire(Actions.FlarethrowerCone, target.Position) is not { } shot) return;
+        FlarethrowerShot = shot;
+        foreach (var tornado in tornadoes.Where(tornado => !tornado.Gone && !tornado.Frozen && shot.Reaches(tornado.Centre, P2Geometry.TornadoHitbox)).ToList())
+        {
+            tornado.Freeze();
+            world.Events.Add(P2Duration.BurntTornadoLeavesAfter, tornado.Leave);
+        }
+    }
+
+    // -- Propeller Wind --
+    // Cruise Chaser's bar, cast at nobody from where he stands; he holds still through it and P2Duration.CruiseChaserHolds
+    // after it.
+    public void PropellerWind(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(castAt, () =>
+        {
+            if (CruiseChaser.Enemy is { } cruiseChaser && cruiseChaser.IsAlive()) cruiseChaser.Cast(Actions.PropellerWind);
+        }, file, line);
+
+    // -- Gavel --
+    // Brute Justice's bar, a raidwide that hurts nobody. As it ends, a living player that does not carry the Nisi its
+    // Final Judgment names kills everyone, each death dealt as Final Sentence, whatever covers them: so every colour lost
+    // earlier in the fight is paid for here, unless every seat judged that colour has died too. Otherwise, on the run's
+    // clock P2Duration.GavelClearsAfter after it goes out, every Nisi, Final Judgment, Penalty III, compressed debuff and
+    // Resistance Down is taken off and every tornado still standing leaves; until then the Nisi still pass and clash.
+    public void Gavel(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(castAt, () =>
+        {
+            if (BruteJustice.Enemy is not { } bruteJustice || !bruteJustice.IsAlive()) return;
+            bruteJustice.Cast(Actions.Gavel);
+            world.Events.Add(Actions.Gavel.ResolvesAfter(), () =>
+            {
+                if (!Played) return;
+                if (world.Party.ActiveMembers().Any(Nisi.MissesItsJudgment))
+                {
+                    world.Party.WipeAllPlayers(P2ActionId.FinalSentenceInstant, TeaP2Nisi.NotHeldAsJudged);
+                    return;
+                }
+                At(castAt + Actions.Gavel.ReleasesAfter() + P2Duration.GavelClearsAfter, TheClearing, file, line);
+            }, file, line);
+        }, file, line);
+
+    // Nothing is carried from here on, so a death sets off nothing.
+    private void TheClearing()
+    {
+        if (!Played) return;
+        Nisi.Clear();
+        Compressed.Clear();
+        foreach (var tornado in tornadoes.Where(tornado => !tornado.Gone)) tornado.Leave();
     }
 
     // -- The end --
