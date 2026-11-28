@@ -87,7 +87,12 @@ internal sealed class TeaPull : PullLog
     // The changes of music the duty sent since the last pull closed, and those within the pull.
     public IReadOnlyList<ActMusic> MusicAtReset { get; }
     public IReadOnlyList<ActMusic> Music { get; }
+
+    // P1's Liquid Rages, in their sets of three: those that rise before J Kick.
     public IReadOnlyList<TeaTornadoSet> TornadoSets { get; }
+
+    // J Kick's ability line, which ends Limit Cut and starts P2's clock.
+    public DateTimeOffset? JKick { get; }
 
     private readonly Dictionary<uint, uint> bases = [];
     private readonly Dictionary<uint, List<(DateTimeOffset Time, int Hp)>> hitPoints = [];
@@ -123,7 +128,10 @@ internal sealed class TeaPull : PullLog
             if (!serverTracks.TryGetValue(sample.Actor, out var track)) serverTracks[sample.Actor] = track = [];
             track.Add((sample.Time, sample.Position, sample.Walked));
         }
-        TornadoSets = Clusters(Combatants.Where(c => c.Added && c.BNpcBase == P1BNpcBaseId.LiquidRage && c.Position is not null), c => c.Time, 1)
+        JKick = Hits.Where(h => h.Action == P1ActionId.JKick).Select(h => (DateTimeOffset?)h.Time).FirstOrDefault();
+        // P2's tornadoes rise one at a time after J Kick, and are P2's measures' to read.
+        TornadoSets = Clusters(Combatants.Where(c => c.Added && c.BNpcBase == P1BNpcBaseId.LiquidRage && c.Position is not null && !(c.Time >= JKick)),
+                               c => c.Time, 1)
             .Select(set => new TeaTornadoSet(set[0].Time, set.Select(c => (c.Actor, c.Position!.Value)).ToList(),
                                              OpenQuarter(set.Select(c => c.Position!.Value))))
             .ToList();

@@ -36,6 +36,7 @@ internal sealed class TeaP1ActorsPullLogs : ITeaPullLogMeasures
     private readonly List<(double Distance, string Detail)> closest = [];
     private readonly List<double> farthest = [], outsideDied = [], outsideAt = [], halfShare = [];
     private readonly List<string> outside = [], music = [];
+    private readonly List<uint> trackAsAPullOpens = [];
     private int outsideLived, musicAtAPullsStart;
     private int tornadoes, tornadoesWithWater, sets, setsWithAnOpenQuarter, repeats, barrierPulls, pulls;
     private readonly List<string> mapEffectsInAPull = [];
@@ -94,6 +95,8 @@ internal sealed class TeaP1ActorsPullLogs : ITeaPullLogMeasures
     private void ObserveMusic(TeaPull pull)
     {
         if (pull.MusicAtReset.Any(m => PullLog.Seconds(m.Time, pull.Start) < 1)) musicAtAPullsStart++;
+        // A pull that ended before J Kick can leave the next phase's track to its tail, before the reset sets the first's again.
+        if (pull.MusicAtReset.Count > 0) trackAsAPullOpens.Add(pull.MusicAtReset[^1].Bgm);
         foreach (var change in pull.MusicAtReset)
             music.Add($"{pull.Name}: track {change.Bgm} set {Spread.F(PullLog.Seconds(change.Time, pull.Start), "0.0")} s before the pull");
         foreach (var change in pull.Music)
@@ -120,7 +123,7 @@ internal sealed class TeaP1ActorsPullLogs : ITeaPullLogMeasures
                 barrierPulls++;
             }
         if (pull.MapEffectsAtReset.Count > 0)
-            mapEffects.Add(string.Join(", ", pull.MapEffectsAtReset.OrderBy(m => m.Slot).Select(m => $"slot {m.Slot} {m.Flags:X8}").Distinct()));
+            mapEffects.Add(string.Join(", ", pull.MapEffectsAtReset.GroupBy(m => m.Slot).Select(g => g.Last()).OrderBy(m => m.Slot).Select(m => $"slot {m.Slot} {m.Flags:X8}")));
         mapEffectsInAPull.AddRange(pull.MapEffects.Select(m => $"{pull.Name} at {Spread.F(pull.Clock(m.Time))} s: slot {m.Slot} {m.Flags:X8}"));
     }
 
@@ -371,9 +374,9 @@ internal sealed class TeaP1ActorsPullLogs : ITeaPullLogMeasures
             SimSource.Line(TeaSource.Constants, "ushort Bgm ="), $"{Bgm} from a run's start, at the fight's own clock into the track",
             music.Count == 0 ? $"no change of music before or during the {pulls} pulls: the territory's own track plays on through every pull"
                 : $"{music.Count} changes over {pulls} pulls, {musicAtAPullsStart} of them as a pull opens: {Tally(tracks.Select(t => $"track {t}"))}. A pull "
-                  + $"starts no track: track {Bgm} is only set again after a pull that changed it",
-            music.Count == 0 ? Verdict.NotInTheseLogs
-            : tracks.Where((_, i) => music[i].Contains("before the pull", StringComparison.Ordinal)).All(t => t == $"{Bgm}") ? Verdict.Matches : Verdict.Differs)
+                  + $"starts no track: track {Bgm} is only set again after a pull that changed it; the track set last before a pull, "
+                  + $"{(trackAsAPullOpens.Count == 0 ? "none" : Tally(trackAsAPullOpens.Select(t => $"track {t}")))}",
+            music.Count == 0 ? Verdict.NotInTheseLogs : trackAsAPullOpens.All(t => t == Bgm) ? Verdict.Matches : Verdict.Differs)
         {
             Details = music,
         };

@@ -17,7 +17,8 @@ internal sealed class TeaP1DeathsPullLogs : ITeaPullLogMeasures
     public void Observe(TeaPull pull)
     {
         var inThisPull = new Dictionary<string, int>();
-        foreach (var death in pull.Deaths)
+        // P2's deaths, from J Kick on, are P2's measures'.
+        foreach (var death in pull.Deaths.Where(d => !(d.Died >= pull.JKick)))
         {
             var recent = pull.Hits.Where(h => h.Target == death.Player && pull.IsOfTheFight(h.Source) && PullLog.Seconds(h.Time, death.Died) is >= -0.05 and < Before)
                              .ToList();

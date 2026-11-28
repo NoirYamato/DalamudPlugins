@@ -25,6 +25,15 @@ public class TeaP1DeathsPullLogsTests
     }
 
     [Test]
+    public void ADeathFromJKickOnIsLeftToP2sMeasures()
+    {
+        var killed = Findings(new TeaP1DeathsPullLogs(), Of([Hit(150, Chaser, P1ActionId.JKick, Player(1), aoe: true), UpdateHp(160, Player(1), 0, Centre)]))
+            .Named("What killed");
+
+        Assert.That(killed.Verdict, Is.EqualTo(Verdict.NotInTheseLogs), killed.Measured);
+    }
+
+    [Test]
     public void ADeathWithNoHitOfTheFightsBeforeItSaysSo()
     {
         var killed = Findings(new TeaP1DeathsPullLogs(), Of([UpdateHp(138.1, Player(1), 0, Centre)])).Named("What killed");

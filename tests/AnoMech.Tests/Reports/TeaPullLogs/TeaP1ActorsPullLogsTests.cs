@@ -84,6 +84,21 @@ public class TeaP1ActorsPullLogsTests
         });
     }
 
+    // A pull that reached J Kick leaves slot 7 as J Kick set it to the tail after its close, and the reset sets the slot
+    // again: each slot is held at the state it was set to last.
+    [Test]
+    public void EachSlotIsHeldAtTheStateItWasSetToLastBeforeAPull()
+    {
+        var reset = Findings(new TeaP1ActorsPullLogs(), Of([],
+        [
+            LiquidStands(), MapEffect(-30, 0x00020004, 7),
+            .. new uint[] { 0x00010001, 0x00040004, 0x00010001, 0x00040004, 0x00040004, 0x00040004, 0x00040004 }
+                .Select((flags, i) => MapEffect(-10, flags, (uint)(i + 1))),
+        ])).Named("The arena's map effects");
+
+        Assert.That(reset.Verdict, Is.EqualTo(Verdict.Matches), reset.Measured);
+    }
+
     // The barrier's object standing on the replay's spot as a pull opens, 15 y south of the centre, or a yalm off it.
     [TestCase("115.0000", true)]
     [TestCase("116.0000", false)]
@@ -114,6 +129,21 @@ public class TeaP1ActorsPullLogsTests
         {
             Assert.That(track.Measured, Does.StartWith("2 changes over 1 pulls, 0 of them as a pull opens: track 706, track 723"));
             Assert.That(track.Details, Has.Some.EndsWith("track 723, with J Kick"));
+            Assert.That(track.Verdict, Is.EqualTo(Verdict.Matches));
+        });
+    }
+
+    // A pull that wiped as J Kick went out leaves the next track to the tail after its close; the reset sets the first's
+    // again, and the pull opens on that.
+    [Test]
+    public void APullOpensOnTheTrackSetLastBeforeIt()
+    {
+        var track = Findings(new TeaP1ActorsPullLogs(), Of([],
+            [LiquidStands(), Director(-30, ActMusic.ChangeMusic, 723), Director(-20, ActMusic.ChangeMusic, 706)])).Named("The phase's track");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(track.Measured, Does.EndWith("the track set last before a pull, track 706"));
             Assert.That(track.Verdict, Is.EqualTo(Verdict.Matches));
         });
     }

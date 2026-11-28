@@ -28,6 +28,21 @@ public class TeaP1DrainagePullLogsTests
         });
     }
 
+    // P2's tornadoes tether by P1's id, their Drainage 0.3 s on: a tether from J Kick on is none of P1's.
+    [Test]
+    public void ATetherFromJKickOnIsNoneOfP1s()
+    {
+        const uint p2Tornado = 0x40000044;
+        var findings = Findings(new TeaP1DrainagePullLogs(), Of(
+        [
+            .. Tornadoes(19.6), Hit(150, Chaser, P1ActionId.JKick, Player(1), aoe: true),
+            Enemy(160, p2Tornado, P1BNpcBaseId.LiquidRage, new Vector2(100f, 86f), 0f, 3103771, 3103771),
+            Tether(165, p2Tornado, Player(3), P1TetherId.Drainage), Hit(165.3, p2Tornado, P1ActionId.Drainage, Player(3), aoe: true),
+        ]));
+
+        Assert.That(findings.Named("The Drainage tethers show").Verdict, Is.EqualTo(Verdict.NotInTheseLogs));
+    }
+
     // The first seat is cleansed 4 s in; the second keeps Throttle its whole 10 s and dies.
     [Test]
     public void ThrottleIsTimedCleansedAndRunsOut()

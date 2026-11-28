@@ -96,6 +96,23 @@ public class TeaPullTests
                     Is.EqualTo(new uint?[] { null, Player(1), Player(2), Player(1), null }));
     }
 
+    // P2's tornadoes rise one at a time after J Kick: P1's sets are those that rose before it.
+    [Test]
+    public void ATornadoThatRisesAfterJKickIsInNoneOfP1sSets()
+    {
+        var pull = Of(
+        [
+            .. Tornadoes(20), Hit(150, Chaser, P1ActionId.JKick, Player(1), aoe: true),
+            Enemy(160, 0x40000044, P1BNpcBaseId.LiquidRage, new Vector2(100f, 86f), 0f, 3103771, 3103771),
+        ]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(pull.JKick, Is.EqualTo(Origin.AddSeconds(150)));
+            Assert.That(pull.TornadoSets.Select(s => s.Appeared), Is.EqualTo(new[] { Origin.AddSeconds(20) }));
+        });
+    }
+
     [Test]
     public void ThreeTornadoesNameTheQuarterTheyLeaveOpen()
     {

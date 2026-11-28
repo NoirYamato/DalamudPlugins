@@ -26,7 +26,8 @@ internal sealed class TeaP1DrainagePullLogs : ITeaPullLogMeasures
 
     private void ObserveDrainage(TeaPull pull)
     {
-        var lines = pull.Tethers.Where(t => t.Id == P1TetherId.Drainage).ToList();
+        // P2's tornadoes tether with the same id, from J Kick on.
+        var lines = pull.Tethers.Where(t => t.Id == P1TetherId.Drainage && !(t.Time >= pull.JKick)).ToList();
         if (lines.Count == 0) return;
         var set = pull.TornadoesAt(lines[0].Time);
         var sources = lines.Select(t => t.Source).Distinct().ToList();
