@@ -273,8 +273,9 @@ public sealed partial class ContactTraffic
 
     // Until a new order comes, it keeps trying to get back to its spot, or onto the seat it follows, and goes back anyway
     // in time for a decision that holds it: early enough to sprint the rest of its way there, which a bot that stepped
-    // aside mid-walk may still have most of, and short of the human standing on its spot, by what a still human is owed.
-    // With no decision ahead to hold it, it stops trying once its order is overdue and stays where it stepped.
+    // aside mid-walk may still have most of, and short of the human standing on its spot, by what a still human is owed;
+    // the bots on their way that this way back falls short of plan theirs once more round it, as a batch's do. With no
+    // decision ahead to hold it, it stops trying once its order is overdue and stays where it stepped.
     private void StepBack(int role, int version)
     {
         if (versions[role] != version || stoodDown || !Alive(role) || ordered[role] is not { } order) return;
@@ -294,7 +295,13 @@ public sealed partial class ContactTraffic
         var deadline = MathF.Min(MathF.Max(deadlines[role], now + Waits[^1] + 1f), holdsFrom);
         var route = ClearRoute(role, order, deadline);
         var sprintingThere = Length(Position(role), order.KeepsToItsLane ? [.. order.Lane ?? [], order.Destination] : [order.Destination]) / SprintSpeed;
-        if (route is null && now + StepBackRetry + sprintingThere >= holdsFrom) route = BestRoute(role, ShortOfAStandingHuman(role, order), holdsFrom, out _);
+        if (route is null && now + StepBackRetry + sprintingThere >= holdsFrom)
+        {
+            var shortOfTheHuman = ShortOfAStandingHuman(role, order);
+            route = BestRoute(role, shortOfTheHuman, holdsFrom, out var shortfall);
+            plans[role] = [route];
+            if (shortfall > 0f && WalkersMakeWayFor(role, route, [])) route = TheLessShort((route, Shortfall(role, route)), SearchRoutes(role, shortOfTheHuman, holdsFrom)).Route;
+        }
         if (route is not null)
         {
             steppedAsideRound[role] = null;

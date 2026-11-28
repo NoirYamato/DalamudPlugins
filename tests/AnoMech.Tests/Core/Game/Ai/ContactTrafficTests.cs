@@ -628,6 +628,39 @@ public class ContactTrafficTests
         });
     }
 
+    // As above, with H1 sent from (-6, -15.5) to (-6, 12) at 10.6, before the off tank gives up waiting: its walk south crosses
+    // the off tank's sprint back, planned short of the human. H1 plans its walk once more round that way back, as a batch's
+    // walkers do, and the two keep the clearance.
+    [Test]
+    public void ABotOnItsWayMakesWayForAStepBackThatCannotPlanClearOfTheHuman()
+    {
+        var play = new Case { Human = true, Colours = { [MainTank] = 1, [OffTank] = 2, [RegenHealer] = 3 }, Ends = 18f };
+        var spot = new Vector2(-12f, 6f);
+        var fromItsSpotAtTheHold = float.NaN;
+        var humanWalks = Walks(MainTank, new Vector2(0f, 2.5f), from: 1.5f);
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [MainTank] = new(0f, -8f), [OffTank] = new(12f, 0f), [RegenHealer] = new(-6f, -15.5f) }, (world, traffic) =>
+        {
+            traffic.Hold(16f, [OffTank]);
+            Watch(world, traffic, 1f, 16f);
+            world.Events.Add(1f, () => traffic.Send(Orders((OffTank, new ContactTraffic.Order(spot, Jitter: 0f, Lane: [Vector2.Zero], KeepsToItsLane: true))), deadline: 6f));
+            world.Events.Add(1.2f, () => traffic.Send(Orders((MainTank, To(0f, 2.5f))), deadline: 4f));
+            world.Events.Add(10.6f, () => traffic.Send(Orders((RegenHealer, To(-6f, 12f))), deadline: 16f));
+        }, (world, now) =>
+        {
+            humanWalks(world, now);
+            if (MathF.Abs(now - 14.5f) < 0.01f || (float.IsNaN(fromItsSpotAtTheHold) && now > 14.5f)) fromItsSpotAtTheHold = Vector2.Distance(At(world, OffTank), spot);
+        });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(play.Moves(OffTank).Select(move => move.Kind), Has.Member(TrafficMoveKind.StepBack), "it stepped back");
+            Assert.That(play.Moves(RegenHealer).Count(move => move.Kind == TrafficMoveKind.Order), Is.GreaterThan(1), "H1 planned its walk once more");
+            Assert.That(play.Least(OffTank, RegenHealer), Is.GreaterThan(Clearance - Sampling), "H1 from the off tank");
+            Assert.That(fromItsSpotAtTheHold, Is.LessThan(0.1f), "the off tank from its spot as the hold begins");
+        });
+    }
+
     // The human main tank is sent from the middle to (0, -10) and stops at (-2, -8) instead, 2.8 y short of it, at 2.6,
     // taking that spot as its own. The off tank walks down x = -3.5 from 1.0, clear of every guess of the human's walk,
     // and would pass 1.5 y from that spot at 3.15: it goes round the human once it has stopped.

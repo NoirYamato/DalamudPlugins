@@ -1956,7 +1956,8 @@ party-only, no solo or multiplayer.
   has stood a second) and kept out of only the hazards live before the human has passed, and back once it can (one the
   planner has not sent anywhere yet back to the spot it stood on,
   an order due there at once), or, finding no clear way back, anyway, early enough to sprint the rest of
-  its way before a decision that holds it, and short of the human standing on its spot by the touch and a yalm; with no
+  its way before a decision that holds it, and short of the human standing on its spot by the touch and a yalm, the bots
+  on their way that this way back falls short of planning theirs once more round it, as a batch's do; with no
   decision ahead to hold it, it stops trying once its order is overdue (past its due time and the 1.5 s a route may
   arrive late) and stays where it stepped, so no step back keeps a run going; with neither a clear way on nor a clear
   spot aside, a walking bot keeps its walk, takes the best way on or, unless a decision holds it, stops where it is as
