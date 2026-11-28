@@ -50,6 +50,9 @@ public sealed class TeaP2Tornado
     // From its first check until it is frozen or gone.
     public bool Checks => !Frozen && !Gone && world.Events.Elapsed >= firstCheckAt;
 
+    // When it next looks for a player to tether, on the run's clock: what a later start hands over.
+    internal float NextCheckAt => nextCheckAt;
+
     // From a check's tether to its Drainage.
     public SimCharacter? Tethered => pending?.Seat;
 
