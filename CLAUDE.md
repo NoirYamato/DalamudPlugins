@@ -257,11 +257,12 @@ so also build and test a trial merge in a throwaway detached worktree.
     it. The catalog's sunny days are split by family (`catalog-top`, `catalog-dancing`, `catalog-black-hole`,
     `catalog-fru`, `catalog-tea`, `catalog-other`), and the Wormhole human suite has a bucket of its own
     (`tea-p3-wormhole-human`). Every bucket's time is from a full run with `-Shards 2` after the bd24935 merge, but
-    `tea-p1-human`'s and the three TEA P2 buckets' (`tea-p2-jump-human`, `tea-p2-chakrams-human`, `tea-p2-bjcc`), each
-    the sum of its tests' times in a run of TEA's tests in one process; retime them from the next full gate.
+    those of the buckets TEA P2's Chakrams part added or changed (`tea-p1-human`, `tea-p2-jump-human`,
+    `tea-p2-chakrams-human`, `tea-p2-bjcc`, `catalog-tea`, `pause` and `rest`), each the sum of its tests' times in a
+    `dotnet test` process of its own, which runs them faster than a gate's shard beside another does.
     Upstream's ignored `LinkInterruptionTests` (Merging) have no bucket: they fall to the rest, skipped.
-  - `-Preset full` (the default) runs everything at the run settings' seeds: about 32 minutes with `-Shards 2`, the
-    tests' own times summing to about 64, and the PC's CPU load staying under a quarter. `-Preset quick` drops the
+  - `-Preset full` (the default) runs everything at the run settings' seeds: about 37 minutes with `-Shards 2`, the
+    tests' own times summing to about 73, and the PC's CPU load staying under a quarter. `-Preset quick` drops the
     `*HumanTests` suites and runs 4 sunny-day seeds and 1 pause seed, about 6 minutes with `-Shards 2`; `-Phase P3`
     runs one TOP phase's `TopP3*` classes and the catalog-wide tests' cases for its scenarios, with `-Preset quick`
     too if wanted; `-SunnySeeds 2000` makes any of them a soak.
