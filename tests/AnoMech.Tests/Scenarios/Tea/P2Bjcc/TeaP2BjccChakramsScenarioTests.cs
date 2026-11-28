@@ -73,7 +73,17 @@ public class TeaP2BjccChakramsScenarioTests
             foreach (var harmless in new[] { P2ActionId.JKick, P2ActionId.Whirlwind })
                 Assert.That(watch.Sent("ability", harmless).Single().Hits, Is.EquivalentTo(PerRole.All), $"{harmless} hits everyone, and kills nobody");
             Assert.That(watch.Sent("ability", P2ActionId.PhotonHit).Select(hit => hit.Hits.Single()), Is.EquivalentTo(PerRole.All), "a Photon hit on each, harmless");
+            AssertShownUnder(watch, watch.Sent("cast", P2ActionId.HawkBlaster), P2BNpcNameId.CruiseChaser, cruiseChaser, 8, "the blasters");
+            AssertShownUnder(watch, watch.Sent("ability", P2ActionId.PhotonHit), P2BNpcNameId.CruiseChaser, cruiseChaser, 8, "Photon's hits");
+            AssertShownUnder(watch, watch.Sent("ability", P2ActionId.CrashingWave, P2ActionId.CrashingThunder), P2BNpcNameId.BruteJustice, bruteJustice, 2, "the stacks");
         });
+    }
+
+    // Each of `casts` from a pooled helper shown under `nameId` and linked to `boss`, as the client names whose it is.
+    internal static void AssertShownUnder(Scenario.Watch watch, IReadOnlyList<Scenario.Sent> casts, uint nameId, string boss, int count, string what)
+    {
+        Assert.That(casts, Has.Count.EqualTo(count), what);
+        Assert.That(casts.Select(cast => watch.ShownFor(cast.Actor, cast.At)), Is.All.EqualTo((nameId, Scenario.Watch.EntityId(boss))), $"{what}, under {boss}'s name");
     }
 
     private static void AssertBars(IReadOnlyList<(float At, string Actor, float Bar)> bars, (float At, string Actor, float Bar)[] expected)
@@ -189,11 +199,11 @@ public class TeaP2BjccChakramsScenarioTests
 
     // Played on past its end, the stage's seats left where they are: M1 is put on the tornado at 56.0, and R2, which
     // carries the water from 53.87, past the rim at 60.0. A death freezes the run's clock 5 s on, so the run is stopped
-    // 6 s after it.
+    // 6 s after it. Its first check would have come at 57.89 and every 0.76 s after: a tether is looked for every frame.
     [Test]
     public void NothingDecidesOnceTheTimelineHasEnded()
     {
-        SimCharacter? tethered = null;
+        var tethered = false;
         var framesOn = 0;
         var watch = new Scenario.Watch();
         var run = TheStage.Run(MainTank, stopAt: 80f, runOn: true, probe: p =>
@@ -201,7 +211,7 @@ public class TeaP2BjccChakramsScenarioTests
             watch.See(p);
             var fight = Stage.Fight(p);
             if (p.Crossed(56f)) Scenario.Put(p, MeleeDpsA, fight.Tornadoes[0].Centre.X, fight.Tornadoes[0].Centre.Z);
-            if (p.Crossed(58.3f)) tethered = fight.Tornadoes[0].Tethered;
+            tethered |= fight.Tornadoes.Any(tornado => tornado.Tethered is not null);
             if (p.Crossed(60f)) Scenario.Put(p, CasterDps, -21f, 0f);
             if (p.Time >= 60f && ++framesOn >= 360) p.Stop();
         });
@@ -213,7 +223,7 @@ public class TeaP2BjccChakramsScenarioTests
             Assert.That(run.Deaths.Select(death => (death.Role, death.Time)), Is.EqualTo(new[] { (CasterDps, 60f) })
                 .Using<(PartyRole, float)>((a, b) => a.Item1 == b.Item1 && MathF.Abs(a.Item2 - b.Item2) < 0.1f), run.ToString);
             Assert.That(run.Deaths[0].Cause, Does.Contain(TeaZone.WentPastTheRim));
-            Assert.That(tethered, Is.Null, "the tornado tethers nobody");
+            Assert.That(tethered, Is.False, "the tornado tethers nobody");
             Assert.That(punishings, Is.Zero, "the water's carrier sets off nothing");
         });
     }

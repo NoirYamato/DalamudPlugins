@@ -289,6 +289,33 @@ public class TeaP2BjccChakramTests
         });
     }
 
+    // One frame carries the run's clock 0.3 s from 29.25, as a hitch does, so Optical Sight's cast goes out with the clock
+    // at about 29.55: the spots are still read at 31.3 on the run's clock, and the eight blasters are cast at 31.5 on them.
+    [Test]
+    public void ALongFrameOverOpticalSightsCastStillHasTheSpotsReadBeforeTheBlastersAreCast()
+    {
+        var watch = new Scenario.Watch();
+        IReadOnlyList<Vector3> read = [];
+        var readAt = float.NaN;
+        var run = TheStage.Run(MainTank, stopAt: 32f, probe: p =>
+        {
+            watch.See(p);
+            if (p.Crossed(29.25f)) p.Fake.Frame(0.3f, p.Game.Tick);
+            if (float.IsNaN(readAt) && Stage.Fight(p).HawkBlasterSpots.Count > 0) (readAt, read) = (p.Time, Stage.Fight(p).HawkBlasterSpots.ToList());
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        var blasters = watch.Sent("cast", P2ActionId.HawkBlaster);
+        Assert.Multiple(() =>
+        {
+            Assert.That(watch.Bars(P2ActionId.OpticalSight).Single().At, Is.GreaterThan(29.5f), "Optical Sight's cast went out late");
+            Assert.That(readAt, Is.EqualTo(31.3f).Within(0.05f), "the spots read on the run's clock");
+            Assert.That(blasters.Select(blaster => blaster.At), Is.EqualTo(Enumerable.Repeat(31.5f, 8)).Within(0.05f));
+            Assert.That(blasters.Select(blaster => blaster.Position), Is.EquivalentTo(read.Select(Stage.Flat)).Using<Vector2>((a, b) => Vector2.Distance(a, b) < 0.01f),
+                "on the spots read");
+        });
+    }
+
     // M1 stands the given distance from where R1's blaster lies from 33.0.
     [TestCase(9.9f, true)]
     [TestCase(10.1f, false)]

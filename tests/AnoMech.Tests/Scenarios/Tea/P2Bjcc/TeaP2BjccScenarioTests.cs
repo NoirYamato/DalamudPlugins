@@ -698,6 +698,17 @@ public class TeaP2BjccScenarioTests
                 .Select(row => (Float(row["t"]), row["p"].Split(',')[0]))
                 .ToList();
 
+        // The name a pooled helper was last shown under and the actor it was last linked to, as of `at`: what the
+        // client shows for a cast of its then.
+        public (uint Name, uint Owner) ShownFor(string actor, float at)
+        {
+            uint Last(uint category) => ActorControls(actor, category).Where(row => row.At <= at + 0.001f).Select(row => Convert.ToUInt32(row.Argument, 16)).LastOrDefault();
+            return (Last(0x62), Last(0x1A1));
+        }
+
+        // An actor's entity id, as the timeline names it.
+        public static uint EntityId(string actor) => Convert.ToUInt32(actor, 16);
+
         // When `seat` gained `statusId`, and for how long.
         public IReadOnlyList<(float At, float Seconds)> Gained(PartyRole seat, ushort statusId)
         {

@@ -208,6 +208,8 @@ public class TeaP2BjccCompressedTests
             Assert.That(rest.Select(death => (death.ActionId, death.Time)), Is.All.EqualTo(((uint?)punishing, cast.At))
                 .Using<(uint?, float)>((a, b) => a.Item1 == b.Item1 && MathF.Abs(a.Item2 - b.Item2) < 0.05f));
             Assert.That(rest.Select(death => death.Cause), Is.All.Contain(because));
+            TeaP2BjccChakramsScenarioTests.AssertShownUnder(watch, [cast], P2BNpcNameId.BruteJustice, watch.Spawned(P2BNpcBaseId.BruteJustice).Single(), 1,
+                "the Punishing");
         });
     }
 
@@ -283,9 +285,9 @@ public class TeaP2BjccCompressedTests
     // -- The second go-off and the rest, on the piece alone --
     // Everyone stands in a row 15 y north but whom the test puts; each element lands at 0.5 for 1.5 s and goes off at 2.0.
 
-    // H2 carries Water Resistance Down from an earlier water, and stands in the next one with H1 and M1; R1 stands in the
-    // lightning with the main tank, carrying Lightning Resistance Down. H1 and M1 walk out of the tornado that rises on H1
-    // at 3.0 before its first check, which comes before the run freezes for the deaths.
+    // H2 carries Water Resistance Down from an earlier water, and stands in the next one with H1 and M1; M2 carries the
+    // lightning with the main tank, which carries Lightning Resistance Down, in it. H1 and M1 walk out of the tornado that
+    // rises on H1 at 3.0 before its first check, which comes before the run freezes for the deaths.
     [Test]
     public void ACarrierOfTheResistanceDownInTheNextStackOfItsElementDies()
     {

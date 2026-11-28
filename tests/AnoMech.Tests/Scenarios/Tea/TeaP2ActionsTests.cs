@@ -214,7 +214,7 @@ public class TeaP2ActionsTests
     [TestCase(false, 8f, 46f, false)]
     [TestCase(true, 5.4f, 0f, true)]
     [TestCase(true, 5.6f, 0f, false)]
-    public void SpinCrusherFromHisOwnSpotReachesTenYalmsAQuarterCircleEitherSide(bool fromAHelper, float fromHim, float offHisFacing, bool hits)
+    public void SpinCrusherFromHisOwnSpotReachesTenYalmsFortyFiveDegreesEitherSide(bool fromAHelper, float fromHim, float offHisFacing, bool hits)
     {
         TeaPresses? presses = null;
         var radians = offHisFacing * MathF.PI / 180f;
