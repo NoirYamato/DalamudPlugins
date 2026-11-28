@@ -1635,8 +1635,12 @@ party-only, no solo or multiplayer.
   Kick, from the run's start). The rim kills as in P1.
 - Script and check, as P1: no enmity and no health are played. Photon hurts nobody (each hit leaves its player at
   exactly 1 HP in the fight), both bosses fall on the timeline at K 164.8, and neither enrage nor either boss's
-  auto-attacks are played. Positions are played for real and the human's own presses are heard. A mistake kills on the
-  spot by the fight's own rule, with the reason, never a strat spot.
+  auto-attacks are played. Positions are played for real and the human's own presses are heard. A mistake kills by the
+  fight's own rule as the fight decides it, with the reason, never a strat spot. One whose cost the fight plays later
+  costs nothing at the mistake, not even a chat line: a Nisi colour nobody carries any more is paid for at Gavel, and a
+  Compressed Lightning carrier left alone in its stack takes the lightning back and dies at its next go-off, both in the
+  Verdict part. Until that part is built a run of the Chakrams part alone ends before either and reports Succeeded
+  after one.
 - The parts. `TeaP2BjccParts.Built` is what Start from offers, in the fight's order (the Chakrams part and Super
   Jump), a part once its strat clears the catalog's sunny day. A run starts at Start from's part when that is built,
   else at `DefaultFirst`, the first built, and plays on through every part built after it until one is not, so it never
@@ -1823,13 +1827,29 @@ party-only, no solo or multiplayer.
   tank seats, not whoever holds the bosses; that a non-tank in the punch dies, and that it kills nobody once its target
   has died; when Super Jump's pick is read, that he lands where the player stands as he lands, and that the others
   near it die; whom the ray is aimed at (the sources say his target or the farthest player, the same way as the strat
-  is played); and when both leave (at once here). For the Chakrams part the fight settles every time of its timeline,
-  the bosses' holds (Brute Justice 2.1 s after his bars and 3.1 s after J Kick, Cruise Chaser 3.1 s and 4.2 s after
-  Optical Sight), the Nisi's 36 s, 1.0 y contact and copy rule (but for a colour taken again as it runs out and a
-  partial landing's colours, above), the compressed debuffs' 29 s and the Resistance Downs'
-  31 s with their 0.625 s and 0.67 s, the chakrams' ring, aim and lanes, the stacks' 8 y, the tornado's rise, its first
-  check, Drainage's 6.5 y and its throw (the row its hit names), and the Punishing's 0.09 s; the rest of its values carry
-  their UNVERIFIED marks there.
+  is played); and when both leave (at once here).
+- For the Chakrams part the fight settles every time of its timeline, the bosses' holds (Brute Justice 2.1 s after his
+  bars and 3.1 s after J Kick, Cruise Chaser 3.1 s, and 4.2 s after Optical Sight), Cruise Chaser's warp-in 0.05 s
+  before J Kick and the slot J Kick sets, the Nisi's 0.8 s and 36 s, its 1.0 y contact and copy rule, the compressed
+  debuffs' 0.8 s and 29 s and the Resistance Downs' 31 s with their 0.625 s and 0.67 s, whom each debuff lands on and
+  moves to, the chakrams' ring, aim, lanes, pop-in and fade and the lane's 30 y throw, the stacks' 8 y, the tornado's
+  rise 1.0 s after the wave, its first check and its second 0.76 s on, Drainage's 6.5 y and its throw, and the
+  Punishing's 0.09 s. UNVERIFIED, with the bounds the fight leaves, beside the walk's set-off and what J Kick's slot
+  shows, above: in `TeaP2Constants`, Spin Crusher's 45 degrees (under 71 if it reaches 5.75 y or more) and its 3.5 y
+  throw, a hit nobody was seen to take; the damage delays of the lane (1.15 s), the Hawk Blasters and Spin Crusher
+  (1 s, the engine's placeholder); the blaster helper's 0.6 s lock; the tornado's reach, 7.6 y (between 7.35 and 7.8),
+  the moment its spot is read, 0.5 s after the wave (between 0.3 and 1.0 s), its checks after the second, and its
+  Drainage 0.3 s after its tether (between 0.09 and 0.67 s); Provoke taking hold 0.38 s after the press (between 0.08
+  and 0.87 s); and that two in the water die (two at full health lived one) and three in the lightning (it was never
+  seen crowded). In the actions and the pieces: that a blast kills and a non-tank in Spin Crusher dies; that the
+  blasters' spots are read as Optical Sight goes out, not 0.2 s later as their casts start; that a lane, a blast, a
+  stack or Drainage spares a tank under its invulnerability; that a carrier of a Resistance Down dies in its element's
+  next stack; the lightning's pick among three or more; both debuffs on one seat killing everyone; a lone Punishing's
+  wipe; the lightning on the main tank, then the off tank, with no damage dealer alive, and no water with neither
+  healer alive; that a player with no colour touching two dies alone; that a colour can be taken again the moment its
+  own runs out (any immunity after a run-out is under 3.4 s); that the living keep the colours dealt them when a seat
+  of the group has died (the fight was seen giving them alpha, then beta); that a freeze stops a Drainage already
+  tethered; and every roll's odds.
 - The strat (`TeaP2BjccLpduAi`, `partial`, each part's moves in a file of its own as they come) has no `arrivalTime`
   anywhere, so AiManager defers no move; the planner defers its own, which a seat's next order cancels.
 - The Chakrams part's moves (`TeaP2BjccLpduAi.Chakrams.cs`), on t, LPDU's split strat board's spots:
@@ -1843,15 +1863,25 @@ party-only, no solo or multiplayer.
     way for a pass it makes early; and next at its spot at the edge for the rolled axis, so that one leaving the clock
     before the bars is guessed heading there. 26.2, as the chakrams' bars show: each seat to the edge, 17.5 y out on its
     bearing for the axis (`TeaP2BjccPlan.WallBearing`: 50 degrees or more off the axis and 12 or more from its neighbours
-    in clock order, the melee either side of the main tank; north and south: MT 50, M1 62, M2 74, H2 90, R2 130, OT 230,
-    R1 243, H1 270), jitter 0.3, the north-south M2 by way of (1, 1), never cutting it, with bots alone or beside a human
-    main tank, M1 or M2, whose clock spots M2's straight line passes 0.85 and 0.58 y from; beside a human in any other
-    seat it goes straight, the main tank's and M1's bots leaving with it, since (1, 1)'s last leg runs over H2's clock
-    spot and within 2.3 and 2.8 y of R2's and H1's, and the straight line keeps 3.4 y and more off each. A bot's spot
-    within 4.5 y of a lane's centre line moves round the wall 12 degrees at a time, pushing on with it every bot
+    in clock order, the melee either side of the main tank). North and south is the strat's own rule: MT 50, M1 62, M2
+    74, H2 90, R2 130, OT 230, R1 243, H1 270. On the other three axes each seat keeps its clock bearing unless it lies
+    within 50 degrees of an end, where it moves round to 50 away from that end (from an end itself, clockwise); of two
+    then within 12 degrees, the one whose clock bearing lies further that way moves on 12 more; and the melee stand 12
+    degrees either side of the main tank, M2 counter-clockwise and M1 clockwise, the three moved together until all are
+    50 off: north-east and south-west MT 343, M1 355, M2 331, H2 95, R2 135, OT 175, R1 275, H1 287; east and west MT 0,
+    M1 12, M2 348, H2 140, R2 152, OT 180, R1 220, H1 320; south-east and north-west MT 17, M1 29, M2 5, H2 85, R2 185,
+    OT 197, R1 225, H1 265. Jitter 0.3, the north-south M2 by way of (1, 1), never cutting it, with bots alone or beside
+    a human main tank, M1 or M2, whose clock spots M2's straight line passes 0.85 and 0.58 y from; beside a human in any
+    other seat it goes straight, the main tank's and M1's bots leaving with it, since (1, 1)'s last leg runs over H2's
+    clock spot and within 2.3 and 2.8 y of R2's and H1's, and the straight line keeps 3.4 y and more off each. A bot's
+    spot within 4.5 y of a lane's centre line moves round the wall 12 degrees at a time, pushing on with it every bot
     within 12 degrees ahead, until every bot's spot is clear, so that no spot passes another; the human's spot, posted
     to it as the chakrams appear, never moves, and a push that would reach it turns the move the other way: only a
-    player far off its clock spot as the chakrams spawn lays a lane there.
+    player far off its clock spot as the chakrams spawn lays a lane there. Each boss walks out after its tank and rests
+    its stop short of it, Cruise Chaser before Optical Sight's bar holds him, and no move leads either back to the
+    centre: Brute Justice stays about 9.5 y north of it (after north-south chakrams, which leave him north-east, he
+    walks again as the main tank takes the north wall, to about 10 y north-north-east), and Cruise Chaser about 10 y
+    out between south and south-west, where the off tank keeps him.
   - 31.6, once Optical Sight has read the blasters' spots: back to the clock, jitter 0.15, but the north-south M2, which
     waits at the edge until the main tank and M1 stand within a yalm of their clock spots, at the latest 34.4, and then
     sprints round the north by way of (-3.5, -7.5). Beside a human main tank or M1 still more than 9 y from its clock
@@ -2180,7 +2210,8 @@ party-only, no solo or multiplayer.
   Crusher's cone where he faced as its bar began, a human tank's 3.5 y throw and Arm's Length holding it, and the
   lane's 30 y throw on a human tank under its invulnerability; the stacks' hits and the tornado a second later, on no
   water; the bots' walks through the planner, whether a wait, a corner or a step aside reads as natural; the part's chat
-  lines, the spot at the edge posted as the chakrams appear among them.
+  lines, the spot at the edge posted as the chakrams appear among them; the settings rows, and a conflict greying Start
+  with its reason.
 
 ## TEA P3 Wormhole
 Upstream's `Scenarios/Tea/P3Wormhole/`, "Wormhole", in upstream's `TeaZone.P3` phase (Beyond Time, BGM 725 from
