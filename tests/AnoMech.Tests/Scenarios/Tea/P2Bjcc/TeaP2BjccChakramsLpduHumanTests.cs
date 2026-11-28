@@ -280,10 +280,10 @@ public class TeaP2BjccChakramsLpduHumanTests
         });
 
     // R1 or R2 leaves the water for 1.5 y short of the other healer's exit instead of along its own bearing, and stands
-    // there, beside the healer's bot as it gets there: nobody dies, and the run ends with the part, nothing of the
-    // planner's left to keep it going.
+    // there, beside the healer's bot as it gets there: nobody dies. The bot is home before the human has stood a
+    // second, so no step back is reached here; ContactTrafficTests' bot whose spot a human stands on holds the run's end.
     [Test]
-    public void AWaterMemberThatStopsBesideTheOtherHealersExitLetsTheRunEnd([Values(PhysRangedDps, CasterDps)] PartyRole seat)
+    public void AWaterMemberThatStopsBesideTheOtherHealersExitIsNeverCaught([Values(PhysRangedDps, CasterDps)] PartyRole seat)
         => NobodyDies(new TeaP2BjccHumanPlay(seat, TeaP2HumanPace.Walking, 0f) { LeavesTheWater = TeaP2HumanLeavesTheWater.BesideTheOtherHealersExit }, pin: o =>
         {
             o.FirstWater = ShieldHealer;
@@ -502,6 +502,41 @@ public class TeaP2BjccChakramsLpduHumanTests
         Assert.That(bots, Is.All.GreaterThanOrEqualTo(8.4f), "the water's bots from the tornado at the part's end");
     }
 
+    // The same along its exit, both ranged in the water, with one frame carrying the run's clock 0.1 s from 53.15 over the
+    // go-off, as a hitch does: the tornado still takes its spot and rises on the run's clock, before the strat's look at
+    // 54.25, which walks the water's bots on.
+    [Test]
+    public void AWaterCarrierThatLeavesDAsItsWaterGoesOffThroughALongFrameHasTheWatersBotsLeaveTheTornadosReach([Values(RegenHealer, ShieldHealer)] PartyRole seat)
+    {
+        var (rose, bots) = (new List<float>(), new List<float>());
+        var risenAt = float.NaN;
+        NobodyDies(new TeaP2BjccHumanPlay(seat, TeaP2HumanPace.Walking, 0f) { LeavesTheWater = TeaP2HumanLeavesTheWater.AtOnceAlongItsExit }, pin: o =>
+        {
+            o.FirstWater = seat;
+            o.FirstLightning = MeleeDpsA;
+        }, probe: p =>
+        {
+            if (p.Crossed(53.15f))
+            {
+                risenAt = float.NaN;
+                p.Fake.Frame(0.1f, p.Game.Tick);
+            }
+            var fight = Stage.Fight(p);
+            if (float.IsNaN(risenAt) && fight.Tornadoes.Count > 0) risenAt = p.Time;
+            if (!p.Crossed(ThePartEndsAt - 0.1f) || fight.Tornadoes.Count != 1 || fight.Compressed.WaterLastWentOffAt is not { } wentOff) return;
+            rose.Add(risenAt);
+            var tornado = Flat(fight.Tornadoes[0].Centre);
+            foreach (var member in new[] { RegenHealer, ShieldHealer, PhysRangedDps, CasterDps }.Where(member => member != seat))
+                if (p.Member(member) is { } bot && bot.IsAlive() && Vector2.Distance(Flat(bot.Position), Flat(wentOff)) < 10f)
+                    bots.Add(Vector2.Distance(Flat(bot.Position), tornado));
+        });
+        Assert.Multiple(() =>
+        {
+            Assert.That(rose, Is.Not.Empty.And.All.InRange(54.19f, 54.24f), "when the tornado rose");
+            Assert.That(bots, Is.Not.Empty.And.All.GreaterThanOrEqualTo(8.4f), "the water's bots from the tornado at the part's end");
+        });
+    }
+
     // -- Each known loss --
 
     // With the Nisi on the damage dealers, M2 never walks onto H1: it goes to its spot by Brute Justice as every pair goes,
@@ -550,6 +585,31 @@ public class TeaP2BjccChakramsLpduHumanTests
     public void AHumanThatNeverComesBackInDiesOfItsOwnBlastAlone([ValueSource(typeof(PerRole), nameof(PerRole.All))] PartyRole seat)
         => HoldsItsLosses(new TeaP2BjccHumanPlay(seat, TeaP2HumanPace.Walking, 0f) { ComesBack = TeaP2HumanComesBack.Never },
             [(seat, TeaP2Actions.CaughtInAHawkBlaster, BlastsKillAt)], pin: o => OnlyItself(o, seat));
+
+    // A support that never comes back in dies of its own blast at 37.2, with the Nisi on the damage dealers: its damage
+    // dealer's bot has nobody to give its colour to, and every other support has its own damage dealer to give it one, so
+    // it keeps its colour, and no bot walks onto another pair's partner. Read at 42.0, the run freezing at 42.2.
+    [Test]
+    public void ASupportThatNeverComesBackInLeavesItsDamageDealerItsColourAndNoBotTakesAnotherPairsPartner([ValueSource(nameof(Supports))] PartyRole seat)
+    {
+        var problems = new List<string>();
+        foreach (var (seed, axis) in Runs())
+        {
+            IReadOnlyList<TeaP2NisiPass> passes = [];
+            var (run, _) = Play(new TeaP2BjccHumanPlay(seat, TeaP2HumanPace.Walking, 0f) { ComesBack = TeaP2HumanComesBack.Never }, seed, axis,
+                pin: o => OnlyItself(o, seat), mayLose: true, probe: p =>
+                {
+                    if (p.Crossed(42f)) passes = Stage.Fight(p).Nisi.Passes.ToList();
+                });
+            var where = $"seed {seed}, {axis}";
+            problems.AddRange(Lost(run, (seat, TeaP2Actions.CaughtInAHawkBlaster, BlastsKillAt)).Select(problem => $"{where}: {problem}"));
+            var copies = passes.Select(pass => (From: Seat(pass.From), To: Seat(pass.To))).ToList();
+            var expected = DamageDealers.Where(dealer => TeaP2BjccPlan.PassPartner(dealer) != seat).Select(dealer => ((PartyRole?)dealer, (PartyRole?)TeaP2BjccPlan.PassPartner(dealer)));
+            if (!copies.OrderBy(copy => copy.From).SequenceEqual(expected.OrderBy(copy => copy.Item1)))
+                problems.Add($"{where}: the copies {string.Join(", ", copies.Select(copy => $"{copy.From} to {copy.To}"))}");
+        }
+        Assert.That(problems, Is.Empty, () => string.Join(Environment.NewLine, problems.Take(12)));
+    }
 
     // H2 with the water comes back in from the edge to 6 y out by 28.5, before Optical Sight goes out, with the chakrams
     // north and south both aimed down the axis: the blast laid under it reaches every clock spot, 9.9 y from it at the

@@ -56,7 +56,7 @@ public class TeaP2BjccChakramsLpduMarginTests
     private const string TornadoOnTheWave = "The tornado from where the water went off (y)";
     private const string PastTheTornado = "Every seat past the tornado's reach at the part's end, 55.4 (y)";
     private const string InsideTheRim = "Every seat inside the rim, every frame (y)";
-    private const string LatestDeparture = "The planner's latest deferred departure, bar the north-south M2's way back and the water carrier's (s)";
+    private const string LatestDeparture = "The planner's latest deferred departure, bar the north-south M2's way back (s)";
     private const string HelpersBusy = "Helpers busy at once (count)";
 
     private static readonly (string Check, float AtLeast)[] Floors =
@@ -84,7 +84,7 @@ public class TeaP2BjccChakramsLpduMarginTests
         (WaterFarthest, 5.5f),
         (LightningMainTank, 5.5f),
         (TornadoOnTheWave, 0.35f),
-        (LatestDeparture, 1.5f),
+        (LatestDeparture, 0.45f),
         (HelpersBusy, 8f),
     ];
 
