@@ -245,7 +245,8 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
     }
 
     // Re-aims every follow at its seat, walking on or waiting where it stands as WalksOnOrWaits picks. From the strat's
-    // Tick.
+    // Tick. A follower whose seat has died stops where it is, planned standing there, and the bots on their way that this
+    // falls short of plan theirs once more round it, since they were planned round its walk.
     public void Tick()
     {
         if (stoodDown || follows.All(partner => partner is null)) return;
@@ -259,6 +260,11 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
             {
                 follows[r] = null;
                 member?.StopMoving();
+                if (!Alive(r)) continue;
+                Observe();
+                var stands = Path.Standing(Position(r), now);
+                plans[r] = [stands];
+                WalkersMakeWayFor(r, stands, []);
                 continue;
             }
             var at = Position(r);
