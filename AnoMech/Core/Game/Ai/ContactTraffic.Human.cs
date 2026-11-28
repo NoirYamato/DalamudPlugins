@@ -51,6 +51,10 @@ public sealed partial class ContactTraffic
 
     private bool TheHumanStandsStill => humanStillSince is { } since && now - since >= HumanStaysOnceStillFor;
 
+    // As the watch last saw it: a strat that hands a human the spot it stands on asks this.
+    public bool TheHumanHasStoodStillFor(float seconds)
+        => Human is not null && humanStillSince is { } since && world.Events.Elapsed - since >= seconds;
+
     // The spots the strat gives the human from here, in order, so a human who goes before its cue is still guessed right.
     public void ExpectTheHumanToVisit(IEnumerable<Vector2> spots)
     {

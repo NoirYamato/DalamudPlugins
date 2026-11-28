@@ -112,11 +112,17 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
     private readonly List<(float Decision, HashSet<PartyRole> Seats)> holds = [];
     private readonly List<TrafficMove> moves = [];
     private IReadOnlyList<TrafficHazard> hazards = [];
+    private ContactRules rules = rules;
     private bool stoodDown;
     private float now;
 
     // Every walk given so far, in order.
     internal IReadOnlyList<TrafficMove> Moves => moves;
+
+    // A fight in parts goes on under the next part's rules with the same walks: the bots' routes, departures and
+    // follows, the guesses of the human and the holds carry over, and whatever is planned or checked from now on keeps
+    // to `next`.
+    public void GoesOnUnder(ContactRules next) => rules = next;
 
     // Still due to leave, or walking its order.
     public bool IsOnItsWay(PartyRole seat)
@@ -238,8 +244,8 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
         }
     }
 
-    // Re-aims every follow at its seat, and holds a follower whose next step would bring it within the clearance of a seat
-    // it must not meet, until that seat has gone by. From the strat's Tick.
+    // Re-aims every follow at its seat, walking on or waiting where it stands as WalksOnOrWaits picks. From the strat's
+    // Tick.
     public void Tick()
     {
         if (stoodDown || follows.All(partner => partner is null)) return;
@@ -263,25 +269,57 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
                 plans[r] = [Path.Standing(at, now)];
                 continue;
             }
-            var next = at + Vector2.Normalize(aim - at) * MathF.Min(RunSpeed * FollowLooksAhead, Vector2.Distance(at, aim));
-            if (Enumerable.Range(0, Seats).Any(q => q != r && q != partner && Alive(q) && apart[r, q] && Vector2.Distance(next, Position(q)) < rules.Clearance
-                                                && Vector2.Distance(next, Position(q)) < Vector2.Distance(at, Position(q))))
-            {
-                member!.StopMoving();
-                plans[r] = [Path.Standing(at, now)];
-                continue;
-            }
-            member!.MoveTo(new Vector3(aim.X, 0f, aim.Y), RunSpeed);
-            plans[r] = [Path.Walk(at, now, now, [aim], RunSpeed)];
+            var way = WalksOnOrWaits(r, partner, aim);
+            if (way.Legs.Length == 0) member!.StopMoving();
+            else member!.MoveTo(new Vector3(aim.X, 0f, aim.Y), RunSpeed);
+            plans[r] = [way];
         }
     }
 
     private void Follow(int role, int partner)
     {
-        var at = Position(role);
-        var aim = FollowAim(at, PlannedEnd(partner));
-        Go(role, Path.Walk(at, now, now, [aim], RunSpeed), TrafficMoveKind.Follow, 0f);
+        var aim = FollowAim(Position(role), PlannedEnd(partner));
+        Go(role, WalksOnOrWaits(role, partner, aim), TrafficMoveKind.Follow, 0f);
         follows[role] = partner;
+    }
+
+    // A follower walks on toward `aim` while its next step comes within the clearance of no seat it must not meet and the
+    // walk keeps the room it owes every bot's plan. Else it waits where it stands while that keeps the room it owes them:
+    // a bot planned while it waited was planned round it waiting there, and one planned round its walk round it walking,
+    // so setting off or stopping against their plans would put it in their way. Else it takes whichever of the two risks
+    // the touch least (TheLeastRisky), warning when that falls short of the room. The human, whose walks nobody plans, is
+    // the watch's.
+    private Path WalksOnOrWaits(int role, int partner, Vector2 aim)
+    {
+        var at = Position(role);
+        var walk = Path.Walk(at, now, now, [aim], RunSpeed);
+        var waits = Path.Standing(at, now);
+        var next = at + Vector2.Normalize(aim - at) * MathF.Min(RunSpeed * FollowLooksAhead, Vector2.Distance(at, aim));
+        var closesIn = Enumerable.Range(0, Seats).Any(q => q != role && q != partner && Alive(q) && apart[role, q] && Vector2.Distance(next, Position(q)) < rules.Clearance
+                                                           && Vector2.Distance(next, Position(q)) < Vector2.Distance(at, Position(q)));
+        var walkFallsShort = ShortOfTheBotsPlans(role, walk);
+        if (!closesIn && walkFallsShort <= 0f) return walk;
+        var waitFallsShort = ShortOfTheBotsPlans(role, waits);
+        if (waitFallsShort <= 0f) return waits;
+        var (way, shortfall) = TheLeastRisky(role, (walk, walkFallsShort), (waits, waitFallsShort)) == 0 ? (walk, walkFallsShort) : (waits, waitFallsShort);
+        if (shortfall > 0f) WarnOncePerOrder(role, $"can neither walk on nor wait clear of the bots it must not meet; {shortfall:F2} y short");
+        return way;
+    }
+
+    // How far `way` falls short, at its worst, of the room the planner owes each bot it must not meet by that bot's plan,
+    // sampled until both have arrived; zero when it keeps it.
+    private float ShortOfTheBotsPlans(int role, Path way)
+    {
+        var worst = 0f;
+        for (var q = 0; q < Seats; q++)
+        {
+            if (q == role || IsHuman(q) || !Alive(q) || pending.Contains(q) || plans[q] is not { } plan || !apart[role, q] || PassTheirs(role, q)) continue;
+            var required = ClearanceOwed(way, q, strict: false);
+            var end = MathF.Max(way.Arrival, plan.Max(p => p.Arrival)) + SampleSeconds;
+            for (var t = now; t <= end; t += SampleSeconds)
+                worst = MathF.Max(worst, required - DistanceTo(way.At(t), plan, t));
+        }
+        return worst;
     }
 
     private Vector2 FollowAim(Vector2 from, Vector2 partner)

@@ -64,6 +64,7 @@ public partial class TeaP2BjccLpduAi
     private const float TheLightningCarrierStandsFromTheMainTankBy = 5f;
     private const float AHumanMainTankStandsAtTheEdgeFrom = TheLightningCarrierStandsOutTo - TheLightningCarrierStandsFromTheMainTankBy;
     private const float TheLightningCarriersSidesTieWithin = 1f;
+    private const float ALookKeepsTheLightningCarriersSideUnlessTheOtherIsRoomierBy = 2f;
     private const float Clockwise = 1f, CounterClockwise = -1f;
     private const float TheMainTankHasMovedBeyond = 1f;
     private const float TheRangedCarriersLaneIsOutBy = 9f;
@@ -403,7 +404,11 @@ public partial class TeaP2BjccLpduAi
             theLightningCarriersSpot = spots[carrier].Destination;
             theLightningCarriersSide = theLightningCarriersSideAtTheSplit;
         }
-        if (going.Contains(world.Party.PlayerRole)) ExpectTheHumanAt(spots[world.Party.PlayerRole].Destination);
+        if (going.Contains(world.Party.PlayerRole))
+        {
+            ExpectTheHumanAt(spots[world.Party.PlayerRole].Destination);
+            ThenExpectTheHumanWhereMissileCommandFirstSendsIt();
+        }
         traffic!.Send(orders, deadline: chakramsStart + (orders.ContainsKey(OffTank) ? TheOffTankStepsOutAt : TheStacksGoOffAt - AHazardIsKeptOutOfFromBeforeItIsDecided));
     }
 
@@ -442,7 +447,7 @@ public partial class TeaP2BjccLpduAi
         {
             var mainTank = TheMainTanksSpotForTheLightning();
             var (spot, side) = TheLightningCarriersSpotBeside(mainTank, spots.Where(pair => pair.Key != carrier && pair.Key != MainTank).Select(pair => pair.Value.Destination),
-                tiesGo: carrier is MeleeDpsA or CasterDps ? Clockwise : CounterClockwise);
+                tiesGo: carrier is MeleeDpsA or CasterDps ? Clockwise : CounterClockwise, TheLightningCarriersSidesTieWithin);
             theLightningCarriersSideAtTheSplit = side;
             spots[carrier] = TheLightningCarriersOrder(carrier, spot, side, bruteJustice);
         }
@@ -478,14 +483,14 @@ public partial class TeaP2BjccLpduAi
             ? TheMainTanksSpotAtTheNorthWall
             : Flat(mainTank.Position);
 
-    private static (Vector2 Spot, float Side) TheLightningCarriersSpotBeside(Vector2 mainTank, IEnumerable<Vector2> everyoneElse, float tiesGo)
+    private static (Vector2 Spot, float Side) TheLightningCarriersSpotBeside(Vector2 mainTank, IEnumerable<Vector2> everyoneElse, float tiesGo, float sidesTieWithin)
     {
         var candidates = TheEdgeBeside(mainTank);
         if (candidates.Count == 1) return (candidates[0], tiesGo);
         var others = everyoneElse.ToList();
         float Room(Vector2 spot) => others.Select(other => Vector2.Distance(spot, other)).DefaultIfEmpty(float.MaxValue).Min();
         var (clockwise, counterClockwise) = (candidates[0], candidates[1]);
-        if (MathF.Abs(Room(clockwise) - Room(counterClockwise)) <= TheLightningCarriersSidesTieWithin)
+        if (MathF.Abs(Room(clockwise) - Room(counterClockwise)) <= sidesTieWithin)
             return tiesGo == Clockwise ? (clockwise, Clockwise) : (counterClockwise, CounterClockwise);
         return Room(clockwise) > Room(counterClockwise) ? (clockwise, Clockwise) : (counterClockwise, CounterClockwise);
     }
@@ -513,7 +518,7 @@ public partial class TeaP2BjccLpduAi
                                       .Select(seat => traffic!.IsOnItsWay(seat) && traffic.Destination(seat) is { } going ? going : Flat(world.Party.Get(seat)!.Position));
         var (spot, side) = world.Events.Elapsed >= chakramsStart + TheLightningKeepsItsSideFrom - 0.001f
             ? TheLightningCarriersSpotNearestItsOwn(mainTank)
-            : TheLightningCarriersSpotBeside(mainTank, everyoneElse, tiesGo: theLightningCarriersSide);
+            : TheLightningCarriersSpotBeside(mainTank, everyoneElse, tiesGo: theLightningCarriersSide, ALookKeepsTheLightningCarriersSideUnlessTheOtherIsRoomierBy);
         if (Vector2.Distance(mainTank, theLightningSpotWasTakenBesideTheMainTankOn) <= TheMainTankHasMovedBeyond
             && Vector2.Distance(spot, theLightningCarriersSpot) <= TheMainTankHasMovedBeyond)
             return;
@@ -541,7 +546,11 @@ public partial class TeaP2BjccLpduAi
         var facing = 180f - cruiseChaser.Rotation * 180f / MathF.PI;
         var spot = Off(Flat(cruiseChaser.Position), TheOffTankStandsFromCruiseChaserBy, facing - TheOffTankStepsOffHisFacingByDegrees);
         sentToTheirSplitSpots.Add(OffTank);
-        if (world.Party.PlayerRole == OffTank) ExpectTheHumanAt(spot);
+        if (world.Party.PlayerRole == OffTank)
+        {
+            ExpectTheHumanAt(spot);
+            ThenExpectTheHumanWhereMissileCommandFirstSendsIt();
+        }
         traffic!.Send(new Dictionary<PartyRole, Order> { [OffTank] = new(spot, ClockJitter) }, deadline: chakramsStart + SpinCrusherIsDecidedAt - 1f);
     }
 
@@ -549,7 +558,11 @@ public partial class TeaP2BjccLpduAi
     {
         var wentOff = fight.Compressed.WaterLastWentOffAt is { } at ? Flat(at) : D;
         var orders = TheWatersMembersButItsCarrier().ToDictionary(member => member.Seat, member => new Order(Off(wentOff, EveryoneLeavesTheWaterTo, member.Bearing), WallJitter));
-        if (orders.TryGetValue(world.Party.PlayerRole, out var mine)) ExpectTheHumanAt(mine.Destination);
+        if (orders.TryGetValue(world.Party.PlayerRole, out var mine))
+        {
+            ExpectTheHumanAt(mine.Destination);
+            ThenExpectTheHumanWhereMissileCommandFirstSendsIt();
+        }
         if (orders.Count > 0) traffic!.Send(orders, deadline: chakramsStart + TheTornadoRisesAt);
     }
 
@@ -578,7 +591,11 @@ public partial class TeaP2BjccLpduAi
                     orders[seat] = new Order(Off(centre, EveryoneLeavesTheWaterTo, BearingFrom(centre, stands)), 0f);
             }
         }
-        if (orders.TryGetValue(world.Party.PlayerRole, out var mine)) ExpectTheHumanAt(mine.Destination);
+        if (orders.TryGetValue(world.Party.PlayerRole, out var mine))
+        {
+            ExpectTheHumanAt(mine.Destination);
+            ThenExpectTheHumanWhereMissileCommandFirstSendsIt();
+        }
         if (orders.Count > 0) traffic!.Send(orders, deadline: chakramsStart + ThePartEndsAt);
     }
 

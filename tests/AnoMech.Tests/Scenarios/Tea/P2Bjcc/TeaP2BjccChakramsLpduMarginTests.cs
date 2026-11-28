@@ -152,17 +152,19 @@ public class TeaP2BjccChakramsLpduMarginTests
             foreach (var problem in Problems.Distinct().Take(40)) TestContext.Out.WriteLine($"  problem: {problem}");
         }
 
-        public void AssertHeld()
+        public void AssertHeld() => AssertHeld(Floors, Ceilings);
+
+        public void AssertHeld(IEnumerable<(string Check, float AtLeast)> floors, IEnumerable<(string Check, float AtMost)> ceilings)
         {
             Assert.Multiple(() =>
             {
                 Assert.That(Problems.Distinct().Take(15), Is.Empty);
-                foreach (var (check, atLeast) in Floors)
+                foreach (var (check, atLeast) in floors)
                 {
                     Assert.That(Least.TryGetValue(check, out var least), $"{check} was measured");
                     Assert.That(least.Value, Is.GreaterThanOrEqualTo(atLeast), $"{check} [{least.Where}]");
                 }
-                foreach (var (check, atMost) in Ceilings)
+                foreach (var (check, atMost) in ceilings)
                 {
                     Assert.That(Most.TryGetValue(check, out var most), $"{check} was measured");
                     Assert.That(most.Value, Is.LessThanOrEqualTo(atMost), $"{check} [{most.Where}]");

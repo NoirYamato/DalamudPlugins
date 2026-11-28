@@ -12,14 +12,15 @@ using Stage = AnoMech.Tests.TeaP2BjccStage;
 
 namespace AnoMech.Tests;
 
-// The catalog's sunny day and its pause sweep play the default start, the Chakrams part, which a run from it plays alone
-// while Missile Command isn't built: every later start Start from offers plays here with bots alone, the player's seat by
-// the seed, and again through pauses as the sweep makes them. A run from J Kick is read as the first water goes off for
-// what a start at Missile Command has to put in place, and a seed's run is pinned as the Chakrams part was built.
+// The catalog's sunny day and its pause sweep play the default start, the Chakrams part, which a run from it plays on
+// into Missile Command while Verdict isn't built: every later start Start from offers plays here with bots alone, the
+// player's seat by the seed, and again through pauses as the sweep makes them. A run from J Kick is read as the first
+// water goes off for what a start at Missile Command has to put in place, and a seed's run is pinned as the Chakrams part
+// was built.
 public class TeaP2BjccHandoverTests
 {
     [Test]
-    public void EveryLaterStartClearsWithBotsAlone([Values(TeaP2BjccPart.SuperJump)] TeaP2BjccPart part, [Range(1, 10)] int seed)
+    public void EveryLaterStartClearsWithBotsAlone([Values(TeaP2BjccPart.MissileCommand, TeaP2BjccPart.SuperJump)] TeaP2BjccPart part, [Range(1, 10)] int seed)
     {
         var run = ScenarioRun.Execute(typeof(TeaP2BjccScenario), LpduStrat, seed, new ScenarioRunOptions
         {
@@ -31,13 +32,16 @@ public class TeaP2BjccHandoverTests
     }
 
     // As GamePauseTests' sweep pauses a catalog run: a long pause early on, then a short one every 5 s from where the seed
-    // picks; and a short one in each of the Super Jump part's holds and looks: the punch's decision and hold, Super Jump's
-    // bar, the landing's looks and the ray's turn.
+    // picks; and a short one in each of the part's holds and looks: for Missile Command the baits, the step north, the
+    // markers' moves, the looks after Enumeration and the freeze; for Super Jump the punch's decision and hold, Super
+    // Jump's bar, the landing's looks and the ray's turn.
     [Test]
-    public void EveryLaterStartClearsWithBotsAloneThroughPauses([Values(TeaP2BjccPart.SuperJump)] TeaP2BjccPart part, [Range(1, 5)] int seed)
+    public void EveryLaterStartClearsWithBotsAloneThroughPauses([Values(TeaP2BjccPart.MissileCommand, TeaP2BjccPart.SuperJump)] TeaP2BjccPart part,
+        [Range(1, 5)] int seed)
     {
         var offset = 0.5f + 4.5f * (float)new Random(seed).NextDouble();
-        var pauses = Enumerable.Range(0, 7).Select(i => offset + 5f * i).Concat([12.7f, 14f, 17f, 20.45f, 22.55f]).ToList();
+        float[] itsOwn = part == TeaP2BjccPart.MissileCommand ? [0.12f, 6.18f, 8.22f, 13.32f, 15.5f] : [12.7f, 14f, 17f, 20.45f, 22.55f];
+        var pauses = Enumerable.Range(0, 7).Select(i => offset + 5f * i).Concat(itsOwn).ToList();
         var paused = 0;
         var run = ScenarioRun.Execute(typeof(TeaP2BjccScenario), LpduStrat, seed, new ScenarioRunOptions
         {

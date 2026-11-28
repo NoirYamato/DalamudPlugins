@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game;
@@ -60,9 +61,12 @@ public partial class TeaP2BjccLpduAi : IScenarioAi<TeaP2BjccState>
         theStackWasLastTakenOn = TheMainTanksSpotAtTheWestWall;
         theOffTankFollowedTheMainTankAway = theOffTankHasSeenHimLand = thePhysicalRangedHasStepped = false;
         ForgetTheChakramsPart();
+        ForgetTheMissileCommandPart();
         var parts = state.Parts;
         if (parts.First == Chakrams) StartInTheMiddleAsLimitCutLeftThem();
         if (parts.Plays(Chakrams)) ChakramsIntoTheFirstWater(parts.Start(Chakrams));
+        if (parts.First == MissileCommand) StartWhereTheFirstWaterLeftEveryone();
+        if (parts.Plays(MissileCommand)) MissileCommandIntoVerdict(parts.Start(MissileCommand));
         if (parts.First == SuperJump) StartOnTheGavelLineUpWithBothBossesWhereItLeftThem();
         if (parts.Plays(SuperJump)) SuperJumpIntoTheKill(parts.Start(SuperJump));
     }
@@ -157,6 +161,22 @@ public partial class TeaP2BjccLpduAi : IScenarioAi<TeaP2BjccState>
         => fight.BruteJustice.Target is { } target && target.IsAlive()
             ? BearingFrom(landed, Flat(target.Position))
             : 180f - (fight.BruteJustice.Enemy?.Rotation ?? 0f) * 180f / MathF.PI;
+
+    private void TheSpotsGoToWhoeverStandsOnThem(Dictionary<PartyRole, Vector2> spots, IReadOnlyCollection<PartyRole> sentThere, float jitter, float deadline)
+    {
+        var human = world.Party.PlayerRole;
+        if (IsABot(human) || !spots.TryGetValue(human, out var itsOwn) || world.Party.Get(human) is not { } member || !member.IsAlive()
+            || traffic is not { } planner || !planner.TheHumanHasStoodStillFor(AHumanHasTakenASpotOnceStillFor))
+            return;
+        var stands = Flat(member.Position);
+        foreach (var (bot, spot) in spots.ToList())
+        {
+            if (bot == human || !IsABot(bot) || !world.Party.Get(bot).IsAlive() || Vector2.Distance(stands, spot) > AHumanTakesASpotWithin) continue;
+            (spots[bot], spots[human]) = (itsOwn, spot);
+            if (sentThere.Contains(bot)) planner.Send(new Dictionary<PartyRole, ContactTraffic.Order> { [bot] = new(itsOwn, jitter) }, deadline);
+            return;
+        }
+    }
 
     private void PutEveryoneOn(IAiMove spots)
     {
