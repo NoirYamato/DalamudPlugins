@@ -78,7 +78,7 @@ change:
   `TeaConstants.Weather.FairSkiesP2` and `TeaConstants.Bgm.P2`: `TeaP2Constants.cs`, `TeaP2Actions.cs`,
   `TeaP2Mechanics.cs` (Brute Justice, Cruise Chaser and the attacks they play), `TeaP2Nisi.cs`, `TeaP2Compressed.cs` and
   `TeaP2Tornado.cs` (the Final Decree Nisi, the compressed debuffs and the phase's tornadoes) and one scenario,
-  `P2Bjcc/`, with an `[LPDU] Light PF` strat, of whose four parts the Chakrams part and Super Jump are built; in
+  `P2Bjcc/`, with an `[LPDU] Light PF` strat, of whose four parts the Chakrams part, Missile Command and Super Jump are built; in
   upstream's `ScenarioCatalog.cs`, a `using` and one entry;
 - the bots' contact planner (below, in TEA P2), `Core/Game/Ai/ContactTraffic.cs` with `.Human.cs` and `.Path.cs`: it
   walks the bots between their spots so that no two that a touch would hand something on between come near each other,
@@ -1590,7 +1590,7 @@ in the scenario, whose lines take no `start` since nothing comes before it, `Tea
 `Scenarios/Tea/P2Bjcc/`, "Brute Justice and Cruise Chaser", listed after Limit Cut and before Wormhole, in `TeaZone`'s
 `P2` phase: the phase's fight from J Kick to both bosses' fall, in four parts on the fight's clock K, which runs from J
 Kick (`TeaP2BjccParts`: Chakrams, Missile Command, Verdict and Super Jump, kept as 10, 20, 30 and 40 so that a part can
-come before or between). The Chakrams part and Super Jump are built and offered; Missile Command and Verdict come next,
+come before or between). The Chakrams part, Missile Command and Super Jump are built and offered; Verdict comes next,
 and P2 is released once all four are. Ids and tunables are in `TeaP2Constants.cs`, which takes an id upstream's
 `TeaConstants` already names from there, the ray's two under upstream's names (`P2ActionId.ApocalypticRay` is the ray's
 start, 18507, and `ApocalypticRayHit` each of its hits, 18508), the attacks in `TeaP2Actions.cs`, and
@@ -1639,14 +1639,15 @@ party-only, no solo or multiplayer.
   fight's own rule as the fight decides it, with the reason, never a strat spot. One whose cost the fight plays later
   costs nothing at the mistake, not even a chat line: a Nisi colour nobody carries any more is paid for at Gavel, and a
   Compressed Lightning carrier left alone in its stack takes the lightning back and dies at its next go-off, both in the
-  Verdict part. Until that part is built a run of the Chakrams part alone ends before either and reports Succeeded
-  after one.
-- The parts. `TeaP2BjccParts.Built` is what Start from offers, in the fight's order (the Chakrams part and Super
-  Jump), a part once its strat clears the catalog's sunny day. A run starts at Start from's part when that is built,
-  else at `DefaultFirst`, the first built, and plays on through every part built after it until one is not, so it never
-  waits out a part with no timeline: while Missile Command isn't built, the default run is the Chakrams part alone,
-  which the catalog's sunny day and its pause sweep play, and `TeaP2BjccHandoverTests` plays a start at Super Jump with
-  bots alone, on ten seeds and through pauses as the sweep makes them on five. It also reads a run from J Kick at 55.4,
+  Verdict part. Until that part is built a run from the Chakrams part, which plays on through Missile Command, ends
+  before either and reports Succeeded after one.
+- The parts. `TeaP2BjccParts.Built` is what Start from offers, in the fight's order (the Chakrams part, Missile Command
+  and Super Jump), a part once its strat clears the catalog's sunny day. A run starts at Start from's part when that is
+  built, else at `DefaultFirst`, the first built, and plays on through every part built after it until one is not, so it
+  never waits out a part with no timeline: while Verdict isn't built, the default run is the Chakrams part into Missile
+  Command, which the catalog's sunny day and its pause sweep play, and `TeaP2BjccHandoverTests` plays a start at Missile
+  Command and one at Super Jump with bots alone, on ten seeds and through pauses as the sweep makes them on five, each
+  with a short pause in its own part's holds and looks. It also reads a run from J Kick at 55.4,
   bots alone on eight rolls, against what a start at Missile Command will put in place (`TeaP2BjccSnapshot`): the fight's
   state exactly (the Nisi's holders and seconds, both carriers and Resistance Downs and their seconds, the tornado and
   its next check, the targets), both bosses within 0.6 y and 10 degrees of their rest by the axis, and every seat within
@@ -1654,8 +1655,9 @@ party-only, no solo or multiplayer.
   part was built (the fork's rolls, the run's and the jitter stream's next draws and five seats' spots at 55.4), rows a
   change meant to alter the part has to retake. A headless run's pin (the internal
   `Parts`) is taken as it is, built or not, and `Plays` is a plain range test, so a part's rules can be tested before
-  its strat offers it. `FightClock` answers the parts with a timeline (Chakrams: K -2.0, 2 s before J Kick; Super Jump:
-  K 136.5, 2 s before Photon 2's bar, UNVERIFIED: 5.3 s after Gavel goes out at K 131.2). Start from's first row is
+  its strat offers it. `FightClock` answers the parts with a timeline (Chakrams: K -2.0, 2 s before J Kick; Missile
+  Command: K 53.5, 2 s before its bar; Super Jump: K 136.5, 2 s before Photon 2's bar, UNVERIFIED: 5.3 s after Gavel goes
+  out at K 131.2). Start from's first row is
   stored as no pick, so that no pick still plays the whole fight once an earlier part is built.
 - A later start's state, both bosses' spots and the party's among it, is put in place by the strat's own `Run`
   through the piece's public methods (`Stand`); the scenario and the State never read the strat. The scenario reads
@@ -1963,7 +1965,12 @@ party-only, no solo or multiplayer.
   starts from 1.5 s before a decision that reads where it stands (`Hold`: the lanes, the blasts, the stacks, the cone
   for the off tank, the tornado's rise for the water's carrier). The debug-driven player's seat is planned as a bot.
   `StandDown` drops every pending move and ends the watch; the Chakrams part's strat stands it down as the part ends
-  when Missile Command isn't played.
+  when Missile Command isn't played, and the Missile Command part's as it ends when Verdict isn't. A run that plays
+  both parts keeps one planner: as Missile Command begins, the Chakrams part's goes on under that part's rules
+  (`GoesOnUnder`), every walk, departure, follow, guess of the human and hold carrying over, so that a bot still on its
+  way is planned round as it walks and a human that leaves its last spot of the Chakrams part early is guessed heading
+  for its first of Missile Command (`ThenExpectTheHumanToVisit`). `TheHumanHasStoodStillFor` tells a strat whether the
+  watch has seen the human stand still for so long.
 - The Super Jump part's moves:
   - A start at Super Jump only: both bosses stood where the line-up leaves them, Brute Justice on (-5.1, -4.3) turned
     to the main tank's spot and Cruise Chaser on (-8.1, -0.4) turned east, and at 0 s every seat, the player's
@@ -2065,8 +2072,10 @@ party-only, no solo or multiplayer.
     through it, and two seats one hazard spares, beside a third that goes round; a strip's and a cone's depth at their
     edges; a human that leaves its last spot guessed heading for the one given after it, so that a bot sent across its
     way waits or goes round, keeping the 3 y owed it (with nothing given after it, the bot sets off straight into it);
-    where no route clears a still human's stay, the one clear of its walks taken; and a human walking before it has been
-    sent anywhere, guessed keeping its heading, the bot standing in its way stepping aside, and back once it has passed.
+    where no route clears a still human's stay, the one clear of its walks taken; a human walking before it has been
+    sent anywhere, guessed keeping its heading, the bot standing in its way stepping aside, and back once it has passed;
+    a next part's rules going on with a walk already planned, which keeps its route, and keeping apart two the new rule
+    names; and the watch telling whether the human has stood still a second.
   - `TeaP2BjccChakramsLpduHumanTests` seats a human from the part's start on the scripted human the Super Jump suite
     plays (below), which sees what a player sees: J Kick, its boss on the centre, the chakrams appearing with the
     debuffs as its spot at the edge is posted, their bars, Optical Sight's bar, their hit, Photon's hits, the colours

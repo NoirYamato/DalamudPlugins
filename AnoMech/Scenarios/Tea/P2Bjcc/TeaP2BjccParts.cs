@@ -18,7 +18,7 @@ public enum TeaP2BjccPart
 public sealed record TeaP2BjccParts(TeaP2BjccPart First, TeaP2BjccPart Last)
 {
     // What Start from offers, in the fight's order: a part is offered once its strat clears it.
-    public static readonly IReadOnlyList<TeaP2BjccPart> Built = [TeaP2BjccPart.Chakrams, TeaP2BjccPart.SuperJump];
+    public static readonly IReadOnlyList<TeaP2BjccPart> Built = [TeaP2BjccPart.Chakrams, TeaP2BjccPart.MissileCommand, TeaP2BjccPart.SuperJump];
 
     // Where a run starts unless it is asked to start later.
     public static TeaP2BjccPart DefaultFirst => Built[0];
