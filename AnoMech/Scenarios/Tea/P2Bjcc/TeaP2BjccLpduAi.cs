@@ -62,11 +62,14 @@ public partial class TeaP2BjccLpduAi : IScenarioAi<TeaP2BjccState>
         theOffTankFollowedTheMainTankAway = theOffTankHasSeenHimLand = thePhysicalRangedHasStepped = false;
         ForgetTheChakramsPart();
         ForgetTheMissileCommandPart();
+        ForgetTheVerdictPart();
         var parts = state.Parts;
         if (parts.First == Chakrams) StartInTheMiddleAsLimitCutLeftThem();
         if (parts.Plays(Chakrams)) ChakramsIntoTheFirstWater(parts.Start(Chakrams));
         if (parts.First == MissileCommand) StartWhereTheFirstWaterLeftEveryone();
         if (parts.Plays(MissileCommand)) MissileCommandIntoVerdict(parts.Start(MissileCommand));
+        if (parts.First == TeaP2BjccPart.Verdict) StartWhereTheMissilesLeftEveryone();
+        if (parts.Plays(TeaP2BjccPart.Verdict)) VerdictIntoGavel(parts.Start(TeaP2BjccPart.Verdict));
         if (parts.First == SuperJump) StartOnTheGavelLineUpWithBothBossesWhereItLeftThem();
         if (parts.Plays(SuperJump)) SuperJumpIntoTheKill(parts.Start(SuperJump));
     }
