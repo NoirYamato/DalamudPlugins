@@ -40,7 +40,7 @@ public class TeaP1LimitCutLpduMarginTests
 
     private const float BlastRadius = 10f, ConeHalfAngle = MathF.PI / 4f, ConeRange = 25f, ChargeLength = 50f, ChargeHalfWidth = 5f;
 
-    private const string PairBlast = "a pair's blast", MiddleBlast = "a middle blast";
+    private const string PairBlast = "a pair's blast", MiddleBlast = "a middle blast", MiddleBlastSixWalksOut = "a middle blast: #6, walking out";
     private const string ConePartner = "cone: the hit pair's even", ConeOtherOdd = "cone: the group's other odd",
                          ConeOtherEven = "cone: the group's other even", ConeOtherGroup = "cone: the other group",
                          FiveOnFour = "cone: #4 outside #5's";
@@ -52,12 +52,15 @@ public class TeaP1LimitCutLpduMarginTests
     // blast, two bots' from a cleave (it moves with the odd), and the worst of three from a charge, whose line is
     // aimed from a few yalms away by the even, so that its jitter turns it. A bystander is read a frame after the
     // hit, which costs a walking one another 0.11 y. The cleaved odd is taken 1.4 s into its walk at 6.5 y/s
-    // as its even is charged. `Usual` rows hold where he lands the scenario's own distance behind an odd facing
-    // exactly along the rim, and were measured with it at 2 y; the others hold in every case played.
+    // as its even is charged. #6, charged on its spot 5, walks out to the outer lane from 26.3 and is 1.5 s into that
+    // walk, just inside the inner lane, as the second middle blast goes off: both ends of its walk off their spots take
+    // up to 0.32 y of that, and a frame's walk 0.04 more. `Usual` rows hold where he lands the scenario's own distance
+    // behind an odd facing exactly along the rim, and were measured with it at 2 y; the others hold in every case played.
     private static readonly (string Check, bool Usual, float Exact, float AtLeast)[] Table =
     [
         (PairBlast, false, 1.16f, 0.84f),
         (MiddleBlast, false, 4.0f, 3.68f),
+        (MiddleBlastSixWalksOut, false, 3.94f, 3.56f),
         (ConeOtherOdd, true, 2.80f, 2.18f),
         (ConePartner, false, 2.43f, 1.81f),
         (ConeOtherEven, false, 1.47f, 0.85f),
@@ -198,9 +201,12 @@ public class TeaP1LimitCutLpduMarginTests
             foreach (var bot in bots)
                 note(PairBlast, MathF.Min(Vector2.Distance(bot.At, BlastCentre(bearing)), Vector2.Distance(bot.At, BlastCentre(bearing + 180f))) - BlastRadius);
         }
-        if (HawkBlasterMiddlesAt.Any(p.Crossed))
+        for (var middle = 0; middle < HawkBlasterMiddlesAt.Length; middle++)
+        {
+            if (!p.Crossed(HawkBlasterMiddlesAt[middle])) continue;
             foreach (var bot in bots)
-                note(MiddleBlast, bot.At.Length() - BlastRadius);
+                note(middle == 1 && bot.Number == 6 ? MiddleBlastSixWalksOut : MiddleBlast, bot.At.Length() - BlastRadius);
+        }
 
         for (var hit = 0; hit < AlphaSwordsAt.Length; hit++)
         {

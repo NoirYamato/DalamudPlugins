@@ -1052,7 +1052,9 @@ pulls leave it.
     again.
   - The margin suite measures the bots' clearance from every blast, cleave and charge on every axis, with him
     landing 1.5, 2, 3 and 4.5 y behind and the odd number turned 5 degrees either way. Its `Usual` rows hold at
-    `P1Geometry.CruiseChaserLandsBehind` and were measured at 2 y: retune them with it. At that distance it also
+    `P1Geometry.CruiseChaserLandsBehind` and were measured at 2 y: retune them with it. A middle blast is held apart
+    for #6, which walks out from its spot 5 to the outer lane through the inner lane's inside as the second one goes
+    off (3.94 y outside it on its line, against 4.0 for a bot on the lane). At that distance it also
     turns the odd 15 degrees either way, held only to catching nobody. A turned case fails unless he cleaves
     along the turn it gave the odd, so one the strat's own turn overrode can't pass as measured.
   - The rule tests play no strat (`TeaP1LimitCutStage` puts every seat where the fight asks) and pin the landing
