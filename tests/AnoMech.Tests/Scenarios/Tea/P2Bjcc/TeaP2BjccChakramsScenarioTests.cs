@@ -27,6 +27,48 @@ public class TeaP2BjccChakramsScenarioTests
         Assert.That(run.Elapsed, Is.InRange(56.4f, 56.7f), "the timeline ends at 55.5, and the run reports a second after");
     }
 
+    // As the part begins each seat is told its clock spot and its duties in it, once each, and nothing of a later part.
+    [TestCase(MainTank, "Your clock spot: north, 4 y from the centre", "Your Brute Justice:")]
+    [TestCase(OffTank, "Your clock spot: south, 4 y from the centre", "Your Cruise Chaser:")]
+    [TestCase(ShieldHealer, "Your clock spot: east, 4 y from the centre", "Stand still for the pass: R2 comes to you")]
+    [TestCase(PhysRangedDps, "Your clock spot: south-west, 4 y from the centre", "Your first pass: after Photon walk onto the off tank")]
+    public void ThePartsLinesComeAsItBegins(PartyRole seat, string clockSpot, string duties)
+    {
+        IReadOnlyList<string> chat = [];
+        var run = TheStage.Run(seat, stopAt: 0.6f, probe: p => chat = p.Chat.ToList());
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(chat.Count(line => line.Contains(clockSpot)), Is.EqualTo(1), () => string.Join(Environment.NewLine, chat));
+            Assert.That(chat.Count(line => line.Contains(duties)), Is.EqualTo(1), () => string.Join(Environment.NewLine, chat));
+            Assert.That(chat.Where(line => line.Contains("Super Jump")), Is.Empty, "no later part's line");
+        });
+    }
+
+    // Pinned from the Chakrams part to Super Jump, Super Jump's lines come as that part begins, at 138.5 on the run's clock,
+    // and not before.
+    [Test]
+    public void ALaterPartsLinesComeAsThatPartBegins()
+    {
+        var stage = new Stage { First = TeaP2BjccPart.Chakrams, Last = TeaP2BjccPart.SuperJump };
+        var superJumpStarts = stage.C(TeaP2BjccPart.SuperJump, 0f);
+        const string itsDuties = "Your Super Jump: cross to the east wall, alone";
+        var (before, after) = (-1, -1);
+        var run = stage.Run(PhysRangedDps, stopAt: superJumpStarts + 0.2f, probe: p =>
+        {
+            if (p.Crossed(superJumpStarts - 0.05f)) before = p.Chat.Count(line => line.Contains(itsDuties));
+            if (p.Crossed(superJumpStarts + 0.05f)) after = p.Chat.Count(line => line.Contains(itsDuties));
+        });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(superJumpStarts, Is.EqualTo(138.5f).Within(0.001f));
+            Assert.That((before, after), Is.EqualTo((0, 1)), "Super Jump's lines just before and just after it begins");
+        });
+    }
+
     // With the chakrams north and south, H2's spot at the edge is posted as they appear, at 24.1, and not before.
     [Test]
     public void ThePlayersSpotAtTheEdgeIsPostedAsTheChakramsAppear()

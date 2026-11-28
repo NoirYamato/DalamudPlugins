@@ -306,8 +306,10 @@ public class TeaP2BjccCompressedTests
         });
 
         Assert.That(run.Failure, Is.Null, run.ToString);
-        Assert.That(run.Deaths.Select(death => (death.Role, death.Cause.Contains(TeaP2Compressed.SecondCrashingWave) || death.Cause.Contains(TeaP2Compressed.SecondCrashingThunder))),
-            Is.EquivalentTo(new[] { (ShieldHealer, true), (MainTank, true) }), run.ToString);
+        Assert.That(run.Deaths.Select(death => (death.Role, death.ActionId,
+                death.Cause.Contains(TeaP2Compressed.SecondCrashingWave), death.Cause.Contains(TeaP2Compressed.SecondCrashingThunder))),
+            Is.EquivalentTo(new[] { (ShieldHealer, (uint?)P2ActionId.CrashingWave, true, false), (MainTank, (uint?)P2ActionId.CrashingThunder, false, true) }),
+            run.ToString);
     }
 
     // R1 stands alone in its lightning at 2.0, takes it back for 29 s, and stands alone in it again as it goes off once
@@ -365,6 +367,68 @@ public class TeaP2BjccCompressedTests
             Assert.That(run.Deaths.Select(death => death.Role), Is.EquivalentTo(PerRole.All), run.ToString);
             Assert.That(run.Deaths.Select(death => death.Time), Is.All.EqualTo(2.67f).Within(0.05f), "as both land");
             Assert.That(run.Deaths.Select(death => death.Cause), Is.All.Contain(TeaP2Compressed.TookBothCompressed));
+        });
+    }
+
+    // R1 carries the lightning with M1 and the main tank, under Holmgang, in it: three in a thunder that takes two. R1 and
+    // M1 die of it, and the main tank lives and takes the lightning.
+    [Test]
+    public void ATankUnderItsInvulnerabilityLivesAThunderThatCaughtTooMany()
+    {
+        PartyRole? next = null;
+        var run = Piece((world, fight) =>
+        {
+            world.Events.Add(0.5f, () =>
+            {
+                Put(world, (PhysRangedDps, 0f, 0f), (MeleeDpsA, 2f, 0f), (MainTank, -2f, 0f));
+                world.Party.Get(MainTank)!.AddStatus(TeaP1Constants.P1StatusId.Holmgang, 10f);
+                fight.Compressed.Land(TeaP2Element.Lightning, world.Party.Get(PhysRangedDps)!, 1.5f);
+            });
+            fight.WaterAndLightningGoOff(2f, []);
+            world.Events.Add(2.3f, () => next = Scenario.Seat(fight.Compressed.Next(TeaP2Element.Lightning)));
+        });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.That(run.Deaths.Select(death => (death.Role, death.Cause.Contains(TeaP2Compressed.ThunderCaughtTooMany))),
+            Is.EquivalentTo(new[] { (PhysRangedDps, true), (MeleeDpsA, true) }), run.ToString);
+        Assert.That(next, Is.EqualTo(MainTank));
+    }
+
+    // Both healers walk past the rim at 4.0. Link-up is cast at 0.6 with the State's own orders, so the debuffs land at
+    // 4.4 on the first living seat of each, and both go off at 5.0; M1 and M2 stand 2 y apart in the south-west, R1 and R2
+    // in the south-east, so whichever damage dealer the lightning lands on has one other in it. No water lands, so none
+    // goes off, no tornado rises and no Punishing comes; the lightning goes off and moves on.
+    [Test]
+    public void WithNeitherHealerAliveTheWaterIsNotPlayedAndTheLightningIs()
+    {
+        TeaP2BjccState? state = null;
+        (bool Carried, bool Due, bool Shown, bool WentOff, int Tornadoes, PartyRole? Lightning) at6 = default;
+        var run = TeaP2BjccTankTests.Bosses((world, fight) =>
+        {
+            world.Events.Add(0.2f, () =>
+            {
+                state = new TeaP2BjccState(world.Rng, world.Party, new TeaP2BjccStateOverrides());
+                Put(world, (MeleeDpsA, -10f, 10f), (MeleeDpsB, -10f, 12f), (PhysRangedDps, 10f, 10f), (CasterDps, 10f, 12f));
+            });
+            world.Events.Add(0.6f, () => fight.LinkUp(world.Events.Elapsed, state!.FirstWater, state.FirstLightning, TeaP2ChakramAxis.NorthSouth,
+                [Stage.Order(MainTank), Stage.Order(MainTank)]));
+            world.Events.Add(4f, () => Put(world, (RegenHealer, 0f, 21f), (ShieldHealer, 0f, -21f)));
+            fight.WaterAndLightningGoOff(5f, PerRole.All);
+            world.Events.Add(6f, () => at6 = (fight.Compressed.Carrier(TeaP2Element.Water) is not null, fight.Compressed.Next(TeaP2Element.Water) is not null,
+                world.Party.ActiveMembers().Any(member => member.HasStatus(P2StatusId.CompressedWater)), fight.Compressed.WaterLastWentOffAt is not null,
+                fight.Tornadoes.Count, Scenario.Seat(fight.Compressed.Carrier(TeaP2Element.Lightning))));
+        });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        var first = state!.FirstLightning[0];
+        var itsMate = first switch { MeleeDpsA => MeleeDpsB, MeleeDpsB => MeleeDpsA, PhysRangedDps => CasterDps, _ => PhysRangedDps };
+        Assert.Multiple(() =>
+        {
+            Assert.That(state.FirstWater, Is.EquivalentTo(new[] { RegenHealer, ShieldHealer }), "the State's water order holds the healers alone");
+            Assert.That(run.Deaths.Select(death => death.Role), Is.EquivalentTo(new[] { RegenHealer, ShieldHealer }), run.ToString);
+            Assert.That(at6, Is.EqualTo((false, false, false, false, 0, (PartyRole?)itsMate)), "the water, its tornado and the lightning's next carrier at 6.0");
+            Assert.That(run.Sent("ability", P2ActionId.CrashingWave, P2ActionId.PunishingWave, P2ActionId.PunishingThunder), Is.Empty);
+            Assert.That(run.Sent("ability", P2ActionId.CrashingThunder), Has.Count.EqualTo(1));
         });
     }
 

@@ -186,10 +186,13 @@ public class TeaP2BjccTankTests
     }
 
     // -- Provoke --
-    // The human main tank presses Provoke on Cruise Chaser at 1.0, the off tank his target from 0.5.
+    // The human main tank presses Provoke on Cruise Chaser at 1.0, the off tank his target from 0.5; or the human off
+    // tank presses it on Brute Justice, the main tank's. Each stops 2 y past the two hitboxes from whoever it walks after:
+    // Brute Justice 7.9 y, Cruise Chaser 7.5.
 
-    [Test]
-    public void AProvokeGivesABossToWhoeverPressedItAndHeThenWalksAfterIt()
+    [TestCase(MainTank, TeaP2Boss.CruiseChaser, 7.45f, 7.6f)]
+    [TestCase(OffTank, TeaP2Boss.BruteJustice, 7.85f, 8.0f)]
+    public void AProvokeGivesABossToWhoeverPressedItAndHeThenWalksAfterIt(PartyRole presser, TeaP2Boss provoked, float stopsFrom, float stopsBy)
     {
         var takesHoldAt = 1f + P2Duration.ProvokeTakesHold;
         var targets = new List<(PartyRole? BruteJustice, PartyRole? CruiseChaser)>();
@@ -197,15 +200,18 @@ public class TeaP2BjccTankTests
         var run = Bosses((world, fight) =>
         {
             world.Events.Add(0.5f, fight.TakeTargets);
-            world.Events.Add(1f, () => Provoke(fight.CruiseChaser));
+            world.Events.Add(1f, () => Provoke(fight[provoked]));
             foreach (var at in new[] { takesHoldAt - 0.05f, takesHoldAt + 0.05f })
                 world.Events.Add(at, () => targets.Add((Scenario.Seat(fight.BruteJustice.Target), Scenario.Seat(fight.CruiseChaser.Target))));
-            world.Events.Add(5f, () => rests = TeaParty.Apart(fight.CruiseChaser.Position(), world.Party.Get(MainTank)!.Position));
-        }, human: true);
+            world.Events.Add(5f, () => rests = TeaParty.Apart(fight[provoked].Position(), world.Party.Get(presser)!.Position));
+        }, human: true, player: presser);
 
         Assert.That(run.Passed, run.ToString);
-        Assert.That(targets, Is.EqualTo(new (PartyRole?, PartyRole?)[] { (MainTank, OffTank), (MainTank, MainTank) }));
-        Assert.That(rests, Is.InRange(7.45f, 7.6f), "he walks after the main tank");
+        Assert.That(targets, Is.EqualTo(new (PartyRole?, PartyRole?)[]
+        {
+            (MainTank, OffTank), provoked == TeaP2Boss.BruteJustice ? (presser, OffTank) : (MainTank, presser),
+        }));
+        Assert.That(rests, Is.InRange(stopsFrom, stopsBy), $"{provoked} walks after the {presser}");
     }
 
     // Spawned unseen, as at J Kick, and turned targetable at 2.0: a Provoke at 1.0 is none, one at 2.5 takes hold.
@@ -570,8 +576,8 @@ public class TeaP2BjccTankTests
 
     // Brute Justice spawned seen on the centre and Cruise Chaser 10 y east of him, both facing south, with the main
     // tank 7 y north of Brute Justice, the off tank 7 y north of Cruise Chaser and everyone else far north; the piece
-    // ticks as a scenario ticks it.
-    internal static TimelineRunResult Bosses(Action<SimWorld, Fight> schedule, bool human = false)
+    // ticks as a scenario ticks it. With `human` the player's seat, `player`, presses its own buttons.
+    internal static TimelineRunResult Bosses(Action<SimWorld, Fight> schedule, bool human = false, PartyRole player = MainTank)
     {
         Fight? piece = null;
         TeaPresses? presses = null;
@@ -587,7 +593,7 @@ public class TeaP2BjccTankTests
                 TimelineRun.Place(world, OffTank, 10f, -7f);
             });
             schedule(world, fight);
-        }, new TimelineRunOptions { Phase = TeaZone.P2, HumanPlayer = human, Tick = () => piece?.Tick() });
+        }, new TimelineRunOptions { Phase = TeaZone.P2, PlayerRole = player, HumanPlayer = human, Tick = () => piece?.Tick() });
         presses?.Dispose();
         return run;
     }

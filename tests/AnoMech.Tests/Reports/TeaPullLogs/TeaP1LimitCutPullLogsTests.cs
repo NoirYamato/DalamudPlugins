@@ -202,6 +202,26 @@ public class TeaP1LimitCutPullLogsTests
         });
     }
 
+    // The third seat stands 6 y north of him as the second charge goes off, facing him, and the charge names a throw by row
+    // 3: a player thrown though it faced him.
+    [Test]
+    public void APlayerThrownThoughItFacedHimDiffers()
+    {
+        var facing = Findings(new TeaP1LimitCutPullLogs(), Of(
+        [
+            .. TwoCharges,
+            Hit(141.9, Chaser, P1ActionId.SuperBlasstyCharge, Player(3), new Vector2(100f, 94f), Centre, Raw(Math.PI), sequence: 9, knockbackRow: 3),
+            EffectResult(142.4, Player(3), 9, 40000, new Vector2(100f, 94f)),
+        ], HeStandsOnTheCentre, players: 3)).Named("Super Blassty Charge throws only whoever does not face him");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(facing.Measured, Does.StartWith("0 of the 2 players the charge hit who lived and held nothing were not thrown, and 2 were thrown"));
+            Assert.That(facing.Details, Has.Exactly(1).EndsWith("thrown, 0.0 degrees off him on the hit's line and 0 on its effect result"));
+            Assert.That(facing.Verdict, Is.EqualTo(Verdict.Differs));
+        });
+    }
+
     // The first pair at 128, then the sim's first cleave, its second charge and its last charge (22.85 s after the
     // pair). The second seat's two vulnerabilities and the third seat's magic one run out on their own; the first seat's
     // two and the third seat's physical one go 2 s after the last charge.

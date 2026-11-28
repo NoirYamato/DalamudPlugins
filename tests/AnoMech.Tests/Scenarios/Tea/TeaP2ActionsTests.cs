@@ -187,24 +187,29 @@ public class TeaP2ActionsTests
         });
     }
 
-    // From a helper at the middle, cast at 1.0: its bar ends at 5.7, and whoever it caught then dies a second on. M2 steps
-    // out at 5.6 and R2 in at 5.8.
+    // From a helper at the middle, cast at 1.0: its bar ends at 5.7, and whoever it caught then dies a second on but a tank
+    // under its invulnerability, the main tank under Holmgang 3 y from its spot. M2 steps out at 5.6 and R2 in at 5.8.
     [Test]
-    public void AHawkBlasterCatchesEveryoneWithinTenYalmsOfItsSpotAsItsBarEnds()
+    public void AHawkBlasterCatchesEveryoneWithinTenYalmsOfItsSpotAsItsBarEndsButATankUnderItsInvulnerability()
     {
         var run = Run(world =>
         {
             var helper = Spawn(world, P2BNpcBaseId.Helper, P2BNpcNameId.CruiseChaser, new Placement(new Vector3(0f, 0f, -10f), 0f), helper: true);
-            world.Events.Add(0.5f, () => Everyone(world,
-                (MeleeDpsA, new Vector2(9.9f, 0f)), (MeleeDpsB, new Vector2(0f, 5f)), (PhysRangedDps, new Vector2(-10.1f, 0f)), (CasterDps, new Vector2(0f, 15f))));
+            world.Events.Add(0.5f, () =>
+            {
+                Everyone(world, (MeleeDpsA, new Vector2(9.9f, 0f)), (MeleeDpsB, new Vector2(0f, 5f)), (PhysRangedDps, new Vector2(-10.1f, 0f)),
+                    (CasterDps, new Vector2(0f, 15f)), (MainTank, new Vector2(3f, 0f)));
+                world.Party.Get(MainTank)!.AddStatus(TeaP1Constants.P1StatusId.Holmgang, 10f);
+            });
             world.Events.Add(1f, () => helper.Cast(TeaP2Actions.HawkBlaster, Vector3.Zero));
             world.Events.Add(5.6f, () => TimelineRun.Place(world, MeleeDpsB, 0f, 12f));
             world.Events.Add(5.8f, () => TimelineRun.Place(world, CasterDps, 0f, 3f));
-        });
+        }, out var hit);
 
         Assert.That(run.Failure, Is.Null, run.ToString);
         Assert.That(run.Deaths.Select(death => (death.Role, death.Cause.Contains(TeaP2Actions.CaughtInAHawkBlaster))), Is.EqualTo(new[] { (MeleeDpsA, true) }), run.ToString);
         Assert.That(run.Deaths[0].Time, Is.EqualTo(6.7f).Within(0.05f));
+        Assert.That(hit(P2ActionId.HawkBlaster), Is.EquivalentTo(new[] { MeleeDpsA, MainTank }), "it hits the main tank too");
     }
 
     // Cruise Chaser, hitbox 5.0, on the middle facing south; or a helper there, whose hitbox is half a yalm.

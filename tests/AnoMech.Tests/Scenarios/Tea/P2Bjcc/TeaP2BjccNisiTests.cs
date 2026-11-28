@@ -255,6 +255,42 @@ public class TeaP2BjccNisiTests
         Assert.That(passes, Is.Empty);
     }
 
+    // The main tank carries blue for 2 s from 0.5 and M1 blue for 36 s, 0.5 y from it: as the main tank's runs out at
+    // 2.5, it takes blue again from M1 in that very tick, with a fresh 36 s (UNVERIFIED in the fight: any immunity after a
+    // run-out is under 3.4 s).
+    [Test]
+    public void AHolderStillTouchingACarrierOfItsColourTakesItAgainTheMomentItsOwnRunsOut()
+    {
+        TeaP2NisiColour? held = null;
+        var left = float.NaN;
+        IReadOnlyList<TeaP2NisiPass> passes = [];
+        var run = Nisi((world, nisi) =>
+        {
+            world.Events.Add(0.5f, () =>
+            {
+                TimelineRun.Place(world, MeleeDpsA, 0.5f, 0f);
+                nisi.Give(world.Party.Get(MainTank)!, TeaP2NisiColour.Alpha, 2f);
+                nisi.Give(world.Party.Get(MeleeDpsA)!, TeaP2NisiColour.Alpha, 36f);
+            });
+            world.Events.Add(2.55f, () =>
+            {
+                held = nisi.Held(world.Party.Get(MainTank)!);
+                left = nisi.SecondsLeft(world.Party.Get(MainTank)!);
+                passes = nisi.Passes.ToList();
+            });
+        }, carriers: false);
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(held, Is.EqualTo(TeaP2NisiColour.Alpha));
+            Assert.That(left, Is.EqualTo(35.95f).Within(0.05f), "a fresh 36 s from 2.5");
+            Assert.That(passes.Select(pass => (Scenario.Seat(pass.From), Scenario.Seat(pass.To), pass.Colour)),
+                Is.EqualTo(new[] { ((PartyRole?)MeleeDpsA, (PartyRole?)MainTank, TeaP2NisiColour.Alpha) }));
+            Assert.That(passes.Select(pass => pass.At), Is.All.EqualTo(2.5f).Within(TimelineRun.FrameLate), "in the tick it ran out");
+        });
+    }
+
     [Test]
     public void TwoMustNotMeetWhenTheirColoursDiffer()
     {
