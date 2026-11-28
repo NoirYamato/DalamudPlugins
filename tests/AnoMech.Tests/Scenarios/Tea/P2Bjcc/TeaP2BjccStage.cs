@@ -129,6 +129,11 @@ internal sealed class TeaP2BjccStage
     // Seats a start at Verdict gives no colour back, as if an earlier part had lost it.
     public IReadOnlyList<PartyRole> NoColourAtTheStartFor { get; init; } = [];
 
+    // The stage stands Cruise Chaser where the off tank's drag leaves him (1.5) and where its park does (34.4); a test
+    // that plays either walk itself turns that stand off.
+    public bool StandsCruiseChaserAfterTheDrag { get; init; } = true;
+    public bool StandsCruiseChaserInThePark { get; init; } = true;
+
     public static readonly IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)> TheBoardsVerdict =
     [
         (MainTank, TeaP2NisiColour.Alpha), (OffTank, TeaP2NisiColour.Delta), (RegenHealer, TeaP2NisiColour.Gamma), (ShieldHealer, TeaP2NisiColour.Beta),
@@ -497,9 +502,9 @@ internal sealed class TeaP2BjccStage
 
     private void StandCruiseChaserForTheVerdict(ScenarioProbe p)
     {
-        if (p.Crossed(C(TeaP2BjccPart.Verdict, 1.5f)))
+        if (StandsCruiseChaserAfterTheDrag && p.Crossed(C(TeaP2BjccPart.Verdict, 1.5f)))
             Fight(p).Stand(TeaP2Boss.CruiseChaser, new Placement(OnTheFloor(CruiseChaserDraggedTo), 0f).Face(OnTheFloor(Off(CruiseChaserDraggedTo, 5.8f, CruiseChaserFacesAfterTheDrag))));
-        if (p.Crossed(C(TeaP2BjccPart.Verdict, 34.4f)))
+        if (StandsCruiseChaserInThePark && p.Crossed(C(TeaP2BjccPart.Verdict, 34.4f)))
             Fight(p).Stand(TeaP2Boss.CruiseChaser, new Placement(OnTheFloor(CruiseChaserParked), 0f).Face(OnTheFloor(TheOffTanksPark)));
     }
 

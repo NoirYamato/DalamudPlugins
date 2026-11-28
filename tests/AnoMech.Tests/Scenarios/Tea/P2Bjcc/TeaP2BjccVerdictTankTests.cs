@@ -9,7 +9,8 @@ using Stage = AnoMech.Tests.TeaP2BjccStage;
 namespace AnoMech.Tests;
 
 // What the tanks play in the Verdict part, on the stage (TeaP2BjccStage): each boss held through its bars and the holds
-// after them, walking after its tank otherwise, and where the main tank's walks bring Brute Justice.
+// after them, walking after its tank otherwise, and where the main tank's walks bring Brute Justice and the off tank's
+// bring Cruise Chaser.
 public class TeaP2BjccVerdictTankTests
 {
     // In godmode, the main tank the human from 3.0, put 12 y east of him then.
@@ -71,6 +72,80 @@ public class TeaP2BjccVerdictTankTests
             Assert.That(seen[4], Is.EqualTo(seen[3]), "held from Propeller Wind to 55.79");
             Assert.That(seen[5], Is.Not.EqualTo(seen[4]), "then he walks after it");
         });
+    }
+
+    // A start at Verdict leaves Cruise Chaser 7.5 y from the off tank's Missile Command spot. The off tank put at 0.1 on
+    // the drag's overshoot, 7.5 y past the toolbox's Cruise Chaser on the line from him through it: once he takes his
+    // target at 0.5 he walks after it and comes to rest on the toolbox's spot; put at 3.0 5.8 y from that spot at 54, it
+    // has him turn to it.
+    [Test]
+    public void TheOffTanksDragRestsCruiseChaserWhereTheToolboxDrawsHimAndTurnsHimToIt()
+    {
+        var overshoot = TheToolboxsCruiseChaser + 7.5f * Vector2.Normalize(TheToolboxsCruiseChaser - Stage.CruiseChaserAtVerdict);
+        var turnedBy = Stage.Off(TheToolboxsCruiseChaser, 5.8f, Stage.CruiseChaserFacesAfterTheDrag);
+        Vector2 rests = default;
+        var rotation = float.NaN;
+        var stage = new Stage { First = TeaP2BjccPart.Verdict, Last = TeaP2BjccPart.Verdict, StandsCruiseChaserAfterTheDrag = false };
+        var run = stage.Run(OffTank, stopAt: 5f, probe: p =>
+        {
+            var cruiseChaser = Stage.Fight(p).CruiseChaser;
+            if (p.Crossed(2.9f)) rests = Stage.Flat(cruiseChaser.Position());
+            if (p.Crossed(4.9f)) rotation = cruiseChaser.Enemy!.Rotation;
+        }, takeovers: [new Takeover(0.1f, overshoot), new Takeover(3f, turnedBy)]);
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(Vector2.Distance(rests, TheToolboxsCruiseChaser), Is.LessThan(0.3f), $"at rest on {rests}");
+            Assert.That(Scenario.Turn(rotation, Scenario.Facing(rests, turnedBy)), Is.Zero.Within(0.01f), "turned to the off tank");
+        });
+    }
+
+    // The off tank's park: as the third stacks go off it sprints from the third lightning along r 18.8 through 215, 235,
+    // 255 and 275 to the toolbox's spot, played by putting it on its way every 0.1 s at 8.3 y/s. Cruise Chaser, free since
+    // Whirlwind's hold, walks after it inside its arc and comes to rest within 0.3 y of r 15.8 to 16.0 at 269.
+    [Test]
+    public void TheOffTanksParkRestsCruiseChaserWestOfTheMiddle()
+    {
+        var route = new[] { Stage.TheOffTankInTheThirdLightning, Wall(215f), Wall(235f), Wall(255f), Wall(275f), Stage.TheOffTanksPark };
+        Vector2 rests = default, before = default;
+        var stage = new Stage { First = TeaP2BjccPart.Verdict, Last = TeaP2BjccPart.Verdict, StandsCruiseChaserInThePark = false };
+        var run = stage.Run(OffTank, stopAt: 42f, probe: p =>
+        {
+            if (p.Crossed(40.9f)) before = Stage.Flat(Stage.Fight(p).CruiseChaser.Position());
+            if (p.Crossed(41.9f)) rests = Stage.Flat(Stage.Fight(p).CruiseChaser.Position());
+        }, takeovers: [.. Sprinted(route, from: 34.35f)]);
+
+        Assert.That(run.Passed, run.ToString);
+        var (nearer, farther) = (Stage.Off(Vector2.Zero, 15.8f, 269f), Stage.Off(Vector2.Zero, 16f, 269f));
+        var along = Math.Clamp(Vector2.Dot(rests - nearer, farther - nearer) / (farther - nearer).LengthSquared(), 0f, 1f);
+        Assert.Multiple(() =>
+        {
+            Assert.That(Vector2.Distance(rests, nearer + along * (farther - nearer)), Is.LessThan(0.3f), $"at rest on {rests}, r {rests.Length():0.00}");
+            Assert.That(Vector2.Distance(rests, before), Is.LessThan(0.01f), "at rest");
+            Assert.That(Vector2.Distance(rests, Stage.TheOffTanksPark), Is.EqualTo(7.5f).Within(0.06f), "7.5 y short of it");
+        });
+    }
+
+    private static readonly Vector2 TheToolboxsCruiseChaser = new(-8.39f, 7.26f);
+
+    private static Vector2 Wall(float bearing) => Stage.Off(Vector2.Zero, 18.8f, bearing);
+
+    private static IEnumerable<Takeover> Sprinted(IReadOnlyList<Vector2> route, float from)
+    {
+        const float speed = 8.3f, step = 0.1f;
+        var (at, here) = (from, route[0]);
+        yield return new Takeover(at, here);
+        foreach (var to in route.Skip(1))
+        {
+            while (Vector2.Distance(here, to) > speed * step)
+            {
+                (at, here) = (at + step, here + speed * step * Vector2.Normalize(to - here));
+                yield return new Takeover(at, here);
+            }
+            (at, here) = (at + Vector2.Distance(here, to) / speed, to);
+            yield return new Takeover(at, here);
+        }
     }
 
     // The main tank walks to its spot beside the line-up at 34.4, 0.97 y east and 1.83 y south of its colour's place:
