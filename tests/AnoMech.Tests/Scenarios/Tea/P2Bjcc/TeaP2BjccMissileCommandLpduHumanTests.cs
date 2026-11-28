@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Numerics;
+using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Core.UserActions;
@@ -161,6 +162,12 @@ public class TeaP2BjccMissileCommandLpduHumanTests
         Assert.That(shared, Is.All.LessThan(CopiesRunOutAt), "the off tank and R1 share a colour before the copies run out");
     }
 
+    // With its own ice it sets off for the mines a second after the bot would: it is out of the small ice before it holds
+    // a player, at 16.0, and R1's bot passes with it in time.
+    [Test]
+    public void AHumanOffTankWithItsIceASecondLateThroughTheMinesIsOutOfTheSmallIceInTime()
+        => NobodyDies(new TeaP2BjccHumanPlay(OffTank, TeaP2HumanPace.Walking, 0f) { SetsOffForTheMinesLateBy = 1f }, pin: o => o.IceTank = OffTank);
+
     // With the main tank's ice it walks into both mines as soon as they lie, before Enumeration, as players often do.
     [Test]
     public void AHumanOffTankThatSetsOffBothMinesAsSoonAsTheyLieIsNeverCaught()
@@ -238,38 +245,49 @@ public class TeaP2BjccMissileCommandLpduHumanTests
         Assert.That(beside, Is.All.LessThan(0.45f), "the first water's healer from 4.3 y west of the main tank");
     }
 
-    // With the ice it comes back to the wall 4 y west of A, or 4 y east: M1's bot waits by A until it has stood still, then
-    // passes where it stands. West of A it stands just outside where the ice will grow, and M1's bot comes within that to
-    // pass before it grows.
+    // With the ice it comes back to the wall 4 y west of A, or 4 y east: M1's bot waits by A until it has stood still 0.5 s
+    // there, or until 16.0 when it is still on its way then (from the east), then passes where it stands. West of A it
+    // stands just outside where the ice will grow, and M1's bot comes within that to pass before it grows.
     [Test]
     public void AHumanMainTankBackWithTheIceBesideASpotHasM1sBotPassWhereItStands([Values(-4f, 4f)] float along)
     {
-        var (left, shared) = (new List<float>(), new List<float>());
-        var (leftAt, sharedAt) = (float.NaN, float.NaN);
-        NobodyDies(new TeaP2BjccHumanPlay(MainTank, TeaP2HumanPace.Walking, 0f) { MainTankComesBackWithTheIceTo = Stage.NorthWall + new Vector2(along, 0f) },
+        var spot = Stage.NorthWall + new Vector2(along, 0f);
+        var waits = new List<(float Reached, float Left, float Still)>();
+        var shared = new List<float>();
+        var (reachedAt, leftAt, stillAt, sharedAt) = (float.NaN, float.NaN, float.NaN, float.NaN);
+        NobodyDies(new TeaP2BjccHumanPlay(MainTank, TeaP2HumanPace.Walking, 0f) { MainTankComesBackWithTheIceTo = spot },
             pin: o => o.IceTank = MainTank, probe: p =>
             {
-                if (float.IsNaN(leftAt) && p.Time > 14.6f && Vector2.Distance(Flat(p.Member(MeleeDpsA)!.Position), Stage.MeleeOnesWait) > 0.45f) leftAt = p.Time;
+                var onItsWait = Vector2.Distance(Flat(p.Member(MeleeDpsA)!.Position), Stage.MeleeOnesWait) <= 0.45f;
+                if (float.IsNaN(reachedAt) && p.Time > EnumerationAt && onItsWait) reachedAt = p.Time;
+                if (!float.IsNaN(reachedAt) && float.IsNaN(leftAt) && !onItsWait) leftAt = p.Time;
+                if (float.IsNaN(stillAt) && p.Time > EnumerationAt && Vector2.Distance(Flat(p.Member(MainTank)!.Position), spot) < 0.05f) stillAt = p.Time;
                 if (float.IsNaN(sharedAt) && p.Time > EnumerationAt && TheyShareAColour(p, MainTank, MeleeDpsA)) sharedAt = p.Time;
                 if (!p.Crossed(ThePartEndsAt - 0.05f)) return;
-                (left, shared) = ([.. left, leftAt], [.. shared, sharedAt]);
-                (leftAt, sharedAt) = (float.NaN, float.NaN);
+                (waits, shared) = ([.. waits, (reachedAt, leftAt, stillAt)], [.. shared, sharedAt]);
+                (reachedAt, leftAt, stillAt, sharedAt) = (float.NaN, float.NaN, float.NaN, float.NaN);
             });
+        TestContext.Out.WriteLine($"M1 on its wait, off it, the main tank still: {string.Join("; ", waits.Select(wait => $"{F(wait.Reached)}, {F(wait.Left)}, {F(wait.Still)}"))}");
         Assert.Multiple(() =>
         {
-            Assert.That(left, Is.All.GreaterThan(14.6f), "M1 left its wait");
+            Assert.That(waits.Select(wait => wait.Reached), Is.All.Not.NaN, "M1 reached its wait");
+            Assert.That(waits.Select(wait => wait.Left - MathF.Min(wait.Still + MainTanksStillnessIsReadAfter, AnIcedMainTankHasSettledAtTheLatest)), Is.All.GreaterThanOrEqualTo(0f),
+                "and left it only once the main tank had stood still at the wall, or from 16.0");
             Assert.That(shared, Is.All.LessThan(CopiesRunOutAt), "and passed with the main tank");
         });
     }
+
+    // The strat reads an iced main tank as settled once it has stood still 0.5 s, at its looks every 0.25 s, or from 16.0.
+    private const float MainTanksStillnessIsReadAfter = 0.5f - 0.25f, AnIcedMainTankHasSettledAtTheLatest = 16.0f;
 
     // It takes the ice on bearing 30 from the tornado's centre, 8 degrees east of the strat's: the left stack 7.1 y from it.
     [Test]
     public void AHumanMainTankThatTakesTheIceEightDegreesEastOfTheStratsIsNeverCaught()
         => NobodyDies(new TeaP2BjccHumanPlay(MainTank, TeaP2HumanPace.Walking, 0f) { DropsTheIceOnBearing = 30f }, pin: o => o.IceTank = MainTank);
 
-    // It takes the ice 11 y from the tornado on its own bearing, the off tank's distance in some pulls: the small puddle
-    // does not reach the tornado, which checks on until the grown one freezes it at 19.45 and leaves at 20.45; the bots
-    // keep its obstacle until then, and nobody is tethered.
+    // It takes the ice 11 y from the tornado on its own bearing, past the small puddle's freeze: the small puddle does not
+    // reach the tornado, which checks on until the grown one freezes it at 19.45 and leaves at 20.45; the bots keep its
+    // obstacle until then, and nobody is tethered.
     [Test]
     public void AnIceTankElevenYalmsFromTheTornadoHasTheGrownIceFreezeIt([Values(MainTank, OffTank)] PartyRole seat)
     {
@@ -350,6 +368,23 @@ public class TeaP2BjccMissileCommandLpduHumanTests
     public void AHumanInATradeIsNeverCaught(PartyRole seat, PartyRole first, PartyRole second)
         => NobodyDies(new TeaP2BjccHumanPlay(seat, TeaP2HumanPace.Walking, 0f), pin: o => o.EnumerationPair = (first, second));
 
+    private static IEnumerable<TestCaseData> EveryMarkedSeatOfEveryPair()
+        => from pair in new[] { (MeleeDpsA, MeleeDpsB), (MeleeDpsA, PhysRangedDps), (MeleeDpsA, CasterDps), (MeleeDpsB, PhysRangedDps), (MeleeDpsB, CasterDps), (PhysRangedDps, CasterDps) }
+           from seat in new[] { pair.Item1, pair.Item2 }
+           from late in new[] { 0f, 0.5f }
+           select new TestCaseData(seat, pair.Item1, pair.Item2, late).SetName($"{{m}}({seat} of {pair.Item1} and {pair.Item2}, {Secs(late)}s late)");
+
+    // The marked human stands 2.2 y from its stack's centre toward the other stack's: its stack's bots take their spots
+    // round it, each kept 5.4 y from the other stack's marked player, and a bot of the other stack inside its circle steps
+    // out once it has stood still half a second, R1 coming from its mine half a second late among them: three in each.
+    [TestCaseSource(nameof(EveryMarkedSeatOfEveryPair))]
+    public void AMarkedHumanTwoYalmsTowardTheOtherStackHasEachStackHoldThree(PartyRole seat, PartyRole first, PartyRole second, float late)
+    {
+        var (own, other) = TeaP2BjccPlan.TrioOf(seat, [first, second]) == TeaP2BjccPlan.Stack.Left ? (Stage.LeftCentre, Stage.RightCentre) : (Stage.RightCentre, Stage.LeftCentre);
+        NobodyDies(new TeaP2BjccHumanPlay(seat, TeaP2HumanPace.Walking, late) { StandsForEnumerationAt = own + Vector2.Normalize(other - own) * 2.2f },
+            pin: o => o.EnumerationPair = (first, second));
+    }
+
     // -- Mistakes the bots' pass rule repairs --
 
     // With the Nisi on the supports and the Enumeration on M2 and R2, the flexer stands on its stack's healer from 10.0,
@@ -386,6 +421,43 @@ public class TeaP2BjccMissileCommandLpduHumanTests
             fresh.AddRange(nisi.Passes.Where(pass => pass.At >= CopiesRunOutAt).Select(pass => $"{Seat(pass.From)} copied {pass.Colour} to {Seat(pass.To)} at {F(pass.At)}"));
         });
         Assert.That(fresh, Is.Empty, "copies from 19.7");
+    }
+
+    // In the M1-M2 trade M1 waits on the left stack's inner spot, the one R1 takes for the trade, until the markers. Half a
+    // second late, it still stands there as the looks begin at 8.45, before it has taken its stack spot: R1's bot is sent
+    // out of no circle of M1's until M1 has taken its spot.
+    [Test]
+    public void AMarkedHumanStillOnItsWaitAsTheLooksBeginStepsNobodyOutOfItsCircle()
+    {
+        var early = new List<string>();
+        NobodyDies(new TeaP2BjccHumanPlay(MeleeDpsA, TeaP2HumanPace.Walking, 0.5f), pin: o => o.EnumerationPair = (MeleeDpsA, MeleeDpsB), probe: p =>
+        {
+            if (!p.Crossed(ThePartEndsAt - 0.05f)) return;
+            early.AddRange(Traffic(p).Moves.Where(move => move.Seat == PhysRangedDps && move.Kind == TrafficMoveKind.Order && move.At > 8.3f && move.At < 8.6f)
+                .Select(move => $"R1 sent to {move.Via[^1]} at {F(move.At)}"));
+        });
+        Assert.That(early, Is.Empty);
+    }
+
+    // R2 passes with H2, the first water's healer, and stays beside where it passed a second and a half, within 2 y of the
+    // other healer's slot, before it goes to its own, the east one, R1 carrying the second water: H1's bot keeps its own,
+    // never sent to R2's.
+    [Test]
+    public void ADamageDealerThatStaysBesideWhereItPassedTakesNoSlotFromTheBots()
+    {
+        var sentEast = new List<string>();
+        NobodyDies(new TeaP2BjccHumanPlay(CasterDps, TeaP2HumanPace.Walking, 0f) { StaysWhereItPassedFor = 1.5f }, pin: o =>
+        {
+            o.FirstWater = ShieldHealer;
+            o.FirstWaterMovesTo = Stage.Order(PhysRangedDps);
+            o.FirstLightning = MeleeDpsA;
+        }, probe: p =>
+        {
+            if (!p.Crossed(ThePartEndsAt - 0.05f)) return;
+            sentEast.AddRange(Traffic(p).Moves.Where(move => move.Seat == RegenHealer && move.At > EnumerationAt && Vector2.Distance(move.Via[^1], Stage.EastSlot) < 1f)
+                .Select(move => $"H1 sent to the east slot at {F(move.At)}"));
+        });
+        Assert.That(sentEast, Is.Empty);
     }
 
     // -- What the planner's watch must meet --
@@ -483,6 +555,15 @@ public class TeaP2BjccMissileCommandLpduHumanTests
     public void AHumanOffTankThatNeverSetsOffTheMinesLeavesThemToGoOffAndKillEveryone()
         => HoldsItsLosses(new TeaP2BjccHumanPlay(OffTank, TeaP2HumanPace.Walking, 0f) { NeverSetsOffTheMines = true },
             [.. PerRole.All.Select(seat => (seat, TeaP2Mines.AMineWasLeft, (float?)MinesLeftAt))], Pinned(true, MainTank));
+
+    // With its own ice it sets off for the mines 2 or 2.5 s after the bot would: it is still in the small ice as that holds
+    // a player, 2 s after it settled round it, and dies of it at 16.0; R1's mine, which it never reaches, is left, and goes
+    // off at 20.2, inside the 5 s before the run freezes, killing everyone else.
+    [Test]
+    public void AHumanOffTankWithItsIceTwoSecondsLateThroughTheMinesDiesInTheSmallIce([Values(2f, 2.5f)] float late)
+        => HoldsItsLosses(new TeaP2BjccHumanPlay(OffTank, TeaP2HumanPace.Walking, 0f) { SetsOffForTheMinesLateBy = late },
+            [(OffTank, TeaP2Ice.StoodInTheIce, SmallIceKillsAt), .. PerRole.All.Where(seat => seat != OffTank).Select(seat => (seat, TeaP2Mines.AMineWasLeft, (float?)MinesLeftAt))],
+            Pinned(false, OffTank));
 
     // R1 walks from its stack onto its own mine once Enumeration has gone off, the main tank's ice: it sets it off, a
     // non-tank, and the off tank's bot, holding 5.5 y out of it for R1, dies of its blast.
@@ -643,6 +724,135 @@ public class TeaP2BjccMissileCommandLpduHumanTests
     // Its first check at 2.39 and its Drainage 0.3 s on.
     private const float TheTornadosFirstDrainage = 2.69f;
 
+    // -- From J Kick --
+    // A run from the phase's start, the human playing the Chakrams part on into this one, as a player who starts at J Kick
+    // does; each run is read at this part's end on the run's clock.
+
+    private static readonly Stage FromJKick = new() { First = Chakrams, Last = MissileCommand };
+    private static readonly float ThePartStartsFromJKick = new TeaP2BjccParts(Chakrams, MissileCommand).Start(MissileCommand);
+
+    // Every seat walks from J Kick through both parts a quarter second late.
+    [Test]
+    public void AHumanWalkingFromJKickThroughMissileCommandIsNeverCaught([Values] PartyRole seat)
+        => NobodyDiesFromJKick(new TeaP2BjccHumanPlay(seat, TeaP2HumanPace.Walking, 0.25f));
+
+    // R1 with the first lightning leaves the north wall as it goes off, as its Chakrams line tells it, half a second late:
+    // the planner, handed its bait after its lightning spot, guesses it heading there as it leaves, and it is on its bait
+    // before the missiles are read.
+    [Test]
+    public void ALightningR1LeavingTheNorthWallAsItGoesOffIsGuessedHeadingForItsBaitAndIsOnItBeforeTheMissiles([ValueSource(nameof(Paces))] TeaP2HumanPace pace)
+    {
+        var (onItsBait, guessed) = (new List<float>(), new List<bool>());
+        var thisRun = float.NaN;
+        NobodyDiesFromJKick(new TeaP2BjccHumanPlay(PhysRangedDps, pace, 0.5f), pin: o => o.FirstLightning = PhysRangedDps, probe: p =>
+        {
+            if (float.IsNaN(thisRun) && p.Time > ThePartStartsFromJKick - 5f && Vector2.Distance(Flat(p.Member(PhysRangedDps)!.Position), Stage.PhysicalRangedsBait) < 0.05f)
+                thisRun = p.Time;
+            if (!p.Crossed(ThePartStartsFromJKick + ThePartEndsAt - 0.05f)) return;
+            onItsBait.Add(thisRun - ThePartStartsFromJKick);
+            guessed.Add(((TraceLog)(object)Plugin.Log).Lines.Any(line => line.Contains("The human left for (3.2,17.3) before its cue")));
+            thisRun = float.NaN;
+        });
+        TestContext.Out.WriteLine($"on its bait by {F(onItsBait.Max())} on the part's clock");
+        Assert.Multiple(() =>
+        {
+            Assert.That(guessed, Is.All.True, "guessed heading for its bait as it left the north wall");
+            Assert.That(onItsBait, Is.All.LessThan(TheMissilesAreReadAt), "on its bait before the missiles are read");
+        });
+    }
+
+    // Earth Missile's read, on the part's clock; on the run's clock, a time after the first pass and before the first Nisi
+    // run out, the two of a pair then holding one colour.
+    private const float TheMissilesAreReadAt = 6.16f - TeaP2Constants.P2Duration.EarthMissilesAreReadBeforeTheirCast;
+    private const float TheFirstPassHasEndedBy = 50f;
+
+    // After north-south chakrams the main tank stands 2 y outward of its clock spot for the first pass, where M2's way back
+    // round the north brings M2's bot onto it, and leaves for the north wall as the pass begins: on most rolls the pass
+    // leaves the pairs crossed, M1 with H1 and M2 with the main tank. The second pass, read off the colours as they stand,
+    // still ends each colour this part begins with on one seat of the first Nisi's group. A colour the crossed first pass
+    // left to nobody is the Chakrams part's, and is printed: M1's follow onto H1 can wait for good where M2 stands 1.9 y off
+    // its way, inside the 2 y the planner keeps between them.
+    [Test]
+    public void AHumanMainTankThatLeavesThePairsCrossedHasTheSecondPassEndOneColourOnEachSeatOfTheFirstNisisGroup([Values] bool nisiOnTheSupports)
+    {
+        var crossed = 0;
+        var lostBefore = NobodyDiesFromJKick(new TeaP2BjccHumanPlay(MainTank, TeaP2HumanPace.Walking, 0f) { StandsOffItsClockSpotForThePassBy = 2f, LeavesForItsSplitSpotBeforeItsPass = true }, pin: o =>
+        {
+            o.NisiStartOn = nisiOnTheSupports ? TeaP2NisiStartsOn.Supports : TeaP2NisiStartsOn.DamageDealers;
+            o.IceTank = OffTank;
+        }, probe: p =>
+        {
+            if (p.Crossed(TheFirstPassHasEndedBy) && TheyShareAColour(p, MainTank, MeleeDpsB)) crossed++;
+        }, axes: [TeaP2ChakramAxis.NorthSouth], handedOver: true);
+        TestContext.Out.WriteLine($"the pairs crossed in {crossed} runs; lost in the Chakrams part: {(lostBefore.Count == 0 ? "none" : string.Join("; ", lostBefore))}");
+        Assert.That(crossed, Is.GreaterThan(0), "runs with the pairs crossed");
+    }
+
+    // A melee stands in the first water for the split, and the water moves to it as it goes off: it takes Compressed Water
+    // to B in Missile Command, as everyone's line says; the other healer and R1 take their slots by it, and R2, with no slot
+    // left, waits where it waited by H2, as its line says. Nobody dies, and R1 and R2 end on their own spots.
+    [Test]
+    public void AMeleeThatTakesTheSecondWaterOutOfTheFirstHasR2KeepItsWaitAndR1ItsSlot([Values(MeleeDpsA, MeleeDpsB)] PartyRole seat)
+    {
+        var ends = new List<string>();
+        NobodyDiesFromJKick(new TeaP2BjccHumanPlay(seat, TeaP2HumanPace.Walking, 0f) { StandsInTheFirstWater = true }, pin: o =>
+        {
+            o.FirstWater = ShieldHealer;
+            o.FirstWaterMovesTo = Stage.Order(seat);
+            o.FirstLightning = seat == MeleeDpsA ? MeleeDpsB : MeleeDpsA;
+        }, probe: p =>
+        {
+            if (!p.Crossed(ThePartStartsFromJKick + ThePartEndsAt - 0.05f)) return;
+            if (Seat(Stage.Fight(p).Compressed.Carrier(TeaP2Element.Water)) != seat) ends.Add($"the water on {Seat(Stage.Fight(p).Compressed.Carrier(TeaP2Element.Water))}");
+            foreach (var (other, spot) in new[] { (PhysRangedDps, Stage.EastSlot), (CasterDps, Stage.RightPartner) })
+                if (Vector2.Distance(Flat(p.Member(other)!.Position), spot) is var off and > 0.6f) ends.Add($"{other} {F(off)} y off {spot}");
+        });
+        Assert.That(ends, Is.Empty);
+    }
+
+    // Every run of a case from J Kick: nobody dies, the human set off on every walk it lived to see, and the four colours
+    // end on the group the first Nisi landed on, one on each, as this part ends; with `handedOver`, each colour this part
+    // began with, a colour the Chakrams part left to nobody counted apart (returned, by run).
+    private static List<string> NobodyDiesFromJKick(TeaP2BjccHumanPlay play, Action<TeaP2BjccStateOverrides>? pin = null, Action<ScenarioProbe>? probe = null,
+        IReadOnlyList<TeaP2ChakramAxis>? axes = null, bool handedOver = false)
+    {
+        var runs = new TeaP1HumanRuns();
+        var lostBefore = new List<string>();
+        foreach (var (index, seed, axis) in Runs(axes))
+        {
+            var colours = new List<string>();
+            var ended = false;
+            IReadOnlyCollection<TeaP2NisiColour>? began = null;
+            var (run, human) = Human.Play(play, seed, probe: p =>
+            {
+                if (ended) return;
+                probe?.Invoke(p);
+                if (handedOver && p.Crossed(ThePartStartsFromJKick + 0.05f))
+                {
+                    began = Enum.GetValues<TeaP2NisiColour>().Where(colour => Stage.Fight(p).Nisi.Holders(colour).Count > 0).ToList();
+                    lostBefore.AddRange(Enum.GetValues<TeaP2NisiColour>().Except(began).Select(colour => $"seed {seed}: {colour} held by nobody as this part begins"));
+                }
+                if (!p.Crossed(ThePartStartsFromJKick + ThePartEndsAt - 0.05f)) return;
+                colours.AddRange(TheColoursAtThePartsEnd(p, began));
+                ended = true;
+            }, stage: FromJKick, pin: o =>
+            {
+                o.Chakrams = axis;
+                o.ChakramAims = null;
+                o.FirstNisi = null;
+                o.FirstWater = null;
+                o.FirstLightning = null;
+                o.FirstWaterMovesTo = null;
+                o.IceTank = IceFor(play.Seat, index);
+                o.EnumerationPair = null;
+                pin?.Invoke(o);
+            });
+            runs.Add($"seed {seed}, {axis}", run, Faults(run, human).Concat(colours));
+        }
+        runs.AssertNoneLostBut();
+        return lostBefore;
+    }
+
     // -- Support --
 
     // Every run of a case: nobody dies, the human set off on every walk it lived to see, and the four colours end on the
@@ -671,18 +881,21 @@ public class TeaP2BjccMissileCommandLpduHumanTests
         runs.AssertNoneLostBut();
     }
 
-    // Each colour held by one seat of the group the first Nisi landed on, and nobody of the other group holding one.
-    private static IEnumerable<string> TheColoursAtThePartsEnd(ScenarioProbe p)
+    // Each colour, or each of `only`, held by one seat of the group the first Nisi landed on, and nobody of the other group
+    // holding one.
+    private static IEnumerable<string> TheColoursAtThePartsEnd(ScenarioProbe p, IReadOnlyCollection<TeaP2NisiColour>? only = null)
     {
         var state = Stage.Scenario(p).State!;
         var theirs = state.NisiStartOn == TeaP2NisiStartsOn.Supports ? Supports : DamageDealers;
-        foreach (var colour in Enum.GetValues<TeaP2NisiColour>())
+        foreach (var colour in only ?? Enum.GetValues<TeaP2NisiColour>())
         {
             var holders = Stage.Fight(p).Nisi.Holders(colour).Select(Seat).ToList();
             if (holders.Count != 1 || !theirs.Contains(holders[0]!.Value))
                 yield return $"{colour} held by {(holders.Count == 0 ? "nobody" : string.Join(", ", holders))} at {F(p.Time)}, not by one seat of the first Nisi's group";
         }
     }
+
+    private static ContactTraffic Traffic(ScenarioProbe p) => ((TeaP2BjccLpduAi)Stage.Scenario(p).AiStrats[Human.LpduStrat]).Traffic!;
 
     private static bool TheyShareAColour(ScenarioProbe p, PartyRole a, PartyRole b)
         => p.Member(a) is { } first && p.Member(b) is { } second && Stage.Fight(p).Nisi.Held(first) is { } colour && Stage.Fight(p).Nisi.Held(second) == colour;

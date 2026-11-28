@@ -610,6 +610,30 @@ public class ContactTrafficTests
         });
     }
 
+    // R1 follows the main tank north up x = 0 from (0, 6); H2, sent at 1.2 from (7, 4) west along z = 4, is planned round
+    // R1's walk, which has crossed z = 4 by then. At 1.5 the main tank dies: R1 stops on x = 0, 1.25 y short of z = 4, planned
+    // standing there, and H2 plans its walk once more round it, rather than going on as planned round its walk.
+    [Test]
+    public void AFollowerWhoseSeatDiesStopsAndTheBotsOnTheirWayGoRoundItStanding()
+    {
+        var play = new Case { Colours = { [MainTank] = 1, [ShieldHealer] = 3 } };
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [MainTank] = new(0f, -6f), [PhysRangedDps] = new(0f, 6f), [ShieldHealer] = new(7f, 4f) },
+            (world, traffic) =>
+            {
+                world.Events.Add(1f, () => traffic.Send(Orders((PhysRangedDps, new ContactTraffic.Order(default, Follows: MainTank))), deadline: 8f));
+                world.Events.Add(1.2f, () => traffic.Send(Orders((ShieldHealer, To(-7f, 4f))), deadline: 8f));
+                world.Events.Add(1.5f, () => world.Party.Get(MainTank)!.Die(SimCharacterDeathExtensions.Environment, "test"));
+            });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Deaths.Select(death => death.Role), Is.EqualTo(new[] { MainTank }), run.ToString);
+            Assert.That(play.Least(PhysRangedDps, ShieldHealer), Is.GreaterThanOrEqualTo(Clearance - Sampling), "H2 kept clear of R1 standing");
+            Assert.That(play.Moves(ShieldHealer), Has.Count.GreaterThan(1), "H2 planned its walk once more");
+        });
+    }
+
     // -- A fight in parts --
 
     // At 1.0 the main tank walks east across the middle under the test's rule. At 1.5 the planner goes on under a next

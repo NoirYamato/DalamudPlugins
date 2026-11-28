@@ -22,7 +22,7 @@ public sealed class TeaP2Tornado
     internal const string DrainedByATornado =
         "Drained by a Liquid Rage: from a few seconds after it rises, the tornado tethers the nearest player within its reach, again and again while it stands, and Drainage kills that player";
     internal const string InATornadosDrainage =
-        "Stood near a player a Liquid Rage drained: Drainage hits everyone within 6 y of the player its tornado tethered";
+        "Stood near a player a Liquid Rage drained: Drainage hits everyone within 6.5 y of the player its tornado tethered";
 
     private readonly SimWorld world;
     private readonly TeaPresses presses;

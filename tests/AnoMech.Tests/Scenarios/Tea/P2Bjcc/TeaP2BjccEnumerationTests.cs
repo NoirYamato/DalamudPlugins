@@ -14,7 +14,7 @@ namespace AnoMech.Tests;
 // Missile Command's Enumerations, on the stage (TeaP2BjccStage), from a start here: the markers at 8.08 on the pinned
 // pair, M2 and R2 by default, and at 13.2 a circle round each marked player where it stands then, which must hold exactly
 // three: by default the left one H1, M2 and M1 and the right one H2, R2 and R1. A wrong count kills everyone in the
-// circle, and anyone in both everyone in either, at once.
+// circle, and anyone in both everyone in either, at once, a tank under its invulnerability too.
 public class TeaP2BjccEnumerationTests
 {
     private static readonly Stage TheStage = TeaP2BjccMissileCommandTests.TheStage;
@@ -69,6 +69,20 @@ public class TeaP2BjccEnumerationTests
         Assert.That(run.Failure, Is.Null, run.ToString);
         Assert.That(run.Deaths.Select(death => death.Role), Is.EquivalentTo(new[] { OffTank, RegenHealer, MeleeDpsA, MeleeDpsB }), run.ToString);
         Assert.That(run.Deaths.Select(death => death.Time), Is.All.EqualTo(13.2f).Within(0.05f));
+        Assert.That(run.Deaths.Select(death => death.Cause), Is.All.Contain(TeaP2Enumerations.AnEnumerationHeldTheWrongCount));
+    }
+
+    // As above 4.9 y out, under Holmgang from 11.9: the four die all the same, the off tank among them.
+    [Test]
+    public void AnInvulnerabilityTakesNobodyThroughAWrongCount()
+    {
+        var run = TheStage.Run(OffTank, stopAt: 14f, takeovers: new Takeover(12f, Stage.LeftCentre + new Vector2(0f, -4.9f)), probe: p =>
+        {
+            if (p.Crossed(11.9f)) p.Member(OffTank)!.AddStatus(TeaP1Constants.P1StatusId.Holmgang, 10f);
+        });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.That(run.Deaths.Select(death => death.Role), Is.EquivalentTo(new[] { OffTank, RegenHealer, MeleeDpsA, MeleeDpsB }), run.ToString);
         Assert.That(run.Deaths.Select(death => death.Cause), Is.All.Contain(TeaP2Enumerations.AnEnumerationHeldTheWrongCount));
     }
 

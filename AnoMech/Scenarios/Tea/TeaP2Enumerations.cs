@@ -11,8 +11,9 @@ namespace AnoMech.Scenarios.Tea;
 // P2's Enumerations: two damage dealers marked as Missile Command's markers show, and as they resolve a circle round each
 // marked one still alive, where it stands then, of everyone within P2Geometry.EnumerationRadius of it, the marked one
 // among them. Anyone in both kills everyone in either; else a circle that holds other than P2Rules.EnumerationHolds kills
-// everyone in it. No invulnerability takes anyone through it: a count, not a hit. UNVERIFIED: that one in both kills
-// everyone in either, which the fight was never seen to.
+// everyone in it, a tank under its invulnerability too, as upstream's Wormhole plays the same row. UNVERIFIED: that an
+// invulnerability takes nobody through it (nobody under one was seen in a circle), and that one in both kills everyone in
+// either, which the fight was never seen to.
 public sealed class TeaP2Enumerations(SimWorld world, HelperCast castFromHelper)
 {
     internal const string AnEnumerationHeldTheWrongCount =

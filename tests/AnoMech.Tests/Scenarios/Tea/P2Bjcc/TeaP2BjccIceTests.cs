@@ -121,12 +121,17 @@ public class TeaP2BjccIceTests
         });
     }
 
-    // The off tank, the player, follows the stage through both mines to 15.0 or 16.0, then steps into the ice where it
-    // landed, or 8 y from it once it has grown, at `inAt`, and out at `outAt`, if at all.
+    // The off tank, the player, follows the stage through both mines to 15.0 or 18.5, then steps into the ice where it
+    // landed, or the given distance east of that, at `inAt`, and out at `outAt`, if at all: the small puddle holds it within
+    // 6 y, before the growth, and the grown one within 10 y.
     [TestCase(15f, 0f, null, 17.0f)]
     [TestCase(15f, 0f, 16.9f, null)]
+    [TestCase(15f, 5.9f, null, 17.0f)]
+    [TestCase(15f, 6.1f, 17.5f, null)]
     [TestCase(18.5f, 8f, null, 20.5f)]
     [TestCase(18.5f, 8f, 20.4f, null)]
+    [TestCase(18.5f, 9.9f, null, 20.5f)]
+    [TestCase(18.5f, 10.1f, 20.6f, null)]
     public void WhoeverStaysInTheIceTwoSecondsDies(float inAt, float fromItsCentre, float? outAt, float? diesAt)
     {
         var stage = new Stage { First = TeaP2BjccPart.MissileCommand, Last = TeaP2BjccPart.MissileCommand, HumanUntil = inAt };
@@ -139,6 +144,23 @@ public class TeaP2BjccIceTests
 
         if (diesAt is { } dies) TeaP1LimitCutScenarioTests.AssertFirstDeath(run, OffTank, P2ActionId.EarthMissileIce, dies, TeaP2Ice.StoodInTheIce);
         else Assert.That(run.Passed, run.ToString);
+    }
+
+    // As above, under Holmgang from a tenth before it steps in: the small puddle and the grown one both spare it.
+    [TestCase(15f, 0f, 17.5f)]
+    [TestCase(18.5f, 8f, 20.6f)]
+    public void TheIceSparesATankUnderItsInvulnerability(float inAt, float fromItsCentre, float outAt)
+    {
+        var stage = new Stage { First = TeaP2BjccPart.MissileCommand, Last = TeaP2BjccPart.MissileCommand, HumanUntil = inAt };
+        var run = stage.Run(OffTank, stopAt: 21.5f, probe: p =>
+        {
+            var landed = Stage.Fight(p).Ice.LandedOn is { } at ? Stage.Flat(at) : Vector2.Zero;
+            if (p.Crossed(inAt - 0.1f)) p.Member(OffTank)!.AddStatus(TeaP1Constants.P1StatusId.Holmgang, 10f);
+            if (p.Crossed(inAt)) Scenario.Put(p, OffTank, landed.X + fromItsCentre, landed.Y);
+            if (p.Crossed(outAt)) Scenario.Put(p, OffTank, Stage.OffTanksPassSpot.X, Stage.OffTanksPassSpot.Y);
+        });
+
+        Assert.That(run.Passed, run.ToString);
     }
 
     // With the Verdict part pinned on the grown ice leaves at 23.8; with it unplayed it still stands at 24.5, and the off

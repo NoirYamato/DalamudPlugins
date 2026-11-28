@@ -399,16 +399,23 @@ public class TeaP2BjccStateTests
         });
     }
 
-    // However much the run's stream and the Chakrams part's fork have been drawn for, the part's rolls are the seed's.
+    // The part's rolls are the first draws of their own fork, read here apart from the State: the ice a coin, the pair the
+    // first two of the four damage dealers shuffled, in seat order; and however much the run's stream has been drawn for,
+    // they stay the seed's.
     [Test]
     public void MissileCommandsRollsComeFromAForkOfTheirOwn([Range(1, 20)] int seed)
     {
+        var fork = new Rng(seed).Fork("tea-p2-missile-command");
+        var ice = fork.NextBool() ? MainTank : OffTank;
+        var pair = fork.Shuffle(TeaP2BjccState.DamageDealers).Take(2).OrderBy(seat => (int)seat).ToList();
         var drawn = new Rng(seed);
         for (var draw = 0; draw < 7; draw++) drawn.Next(100);
-        drawn.Fork("tea-p2-chakrams").Next(100);
 
-        var (free, after) = (Roll(new Rng(seed)), Roll(drawn));
-        Assert.That((after.IceOn, string.Join(",", after.EnumerationOn)), Is.EqualTo((free.IceOn, string.Join(",", free.EnumerationOn))));
+        Assert.Multiple(() =>
+        {
+            foreach (var state in new[] { Roll(new Rng(seed)), Roll(drawn) })
+                Assert.That((state.IceOn, string.Join(",", state.EnumerationOn)), Is.EqualTo((ice, string.Join(",", pair))));
+        });
     }
 
     // The Chakrams part's rolls, as the handover test pins five seeds' runs from J Kick, the rows taken from the build

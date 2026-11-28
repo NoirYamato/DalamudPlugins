@@ -47,8 +47,8 @@ public class TeaP2BjccMissileCommandLpduMarginTests
 
     private const string NoTwoWhoMustNotMeet = "Two who must not meet, every frame, a pair aside while it passes (y)";
     private const string PairsApart = "Each pair apart once its first-pass copy has run out, every frame from 19.7 (y)";
-    private const string LeadAtTheMissiles = "The farthest two from Brute Justice over the third, 6.16 (y)";
-    private const string LeadAtTheMinefield = "The farthest two from Brute Justice over the third, 8.17 (y)";
+    private const string LeadAtTheMissiles = "The farthest two from Brute Justice over the third as the missiles are read, 6.115 (y)";
+    private const string LeadAtTheMinefield = "The farthest two from Brute Justice over the third as the minefield is read, 8.08 (y)";
     private const string PastAMissile = "Every seat past a missile's 5 as decided, 8.86 (y)";
     private const string PastAMinefield = "Every seat past a minefield's 5 as decided, 10.87 (y)";
     private const string EnumerationCount = "Each Enumeration's count, 13.2";
@@ -188,8 +188,8 @@ public class TeaP2BjccMissileCommandLpduMarginTests
                     margins.AtLeast(PastTheTornado, Vector2.Distance(at, Flat(tornado.Centre)) - TornadoReach, $"{seat} at {F(t)}, {where}");
             }
 
-            if (p.Crossed(6.17f)) TheFarthestTwo(fight, living, LeadAtTheMissiles);
-            if (p.Crossed(8.18f)) TheFarthestTwo(fight, living, LeadAtTheMinefield);
+            if (p.Crossed(6.12f)) TheFarthestTwo(fight, living, LeadAtTheMissiles);
+            if (p.Crossed(8.09f)) TheFarthestTwo(fight, living, LeadAtTheMinefield);
             if (p.Crossed(8.86f)) PastTheCircles(fight.EarthMissileSpots, living, PastAMissile);
             if (p.Crossed(10.87f)) PastTheCircles(fight.MinefieldSpots, living, PastAMinefield);
             if (p.Crossed(13.2f)) TheEnumerationsAndTheIceMissile(fight, living);

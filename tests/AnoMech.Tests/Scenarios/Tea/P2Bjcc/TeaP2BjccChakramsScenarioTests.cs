@@ -46,6 +46,25 @@ public class TeaP2BjccChakramsScenarioTests
         });
     }
 
+    // R1's line as the part begins tells it to leave the north wall for the south wall as its lightning goes off only in a
+    // run that plays on into Missile Command, which it baits there, and Missile Command's own lines wait for that part.
+    [TestCase(true)]
+    [TestCase(false)]
+    public void R1IsToldAsThePartBeginsToLeaveForTheSouthWallAsItsLightningGoesOffOnlyWhenMissileCommandFollows(bool missileCommandFollows)
+    {
+        var stage = missileCommandFollows ? new Stage { First = TeaP2BjccPart.Chakrams, Last = TeaP2BjccPart.MissileCommand } : TheStage;
+        IReadOnlyList<string> chat = [];
+        var run = stage.Run(PhysRangedDps, stopAt: 0.6f, probe: p => chat = p.Chat.ToList());
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(chat.Count(line => line.Contains("once it has gone off leave the north wall at once for the south wall")), Is.EqualTo(missileCommandFollows ? 1 : 0),
+                () => string.Join(Environment.NewLine, chat));
+            Assert.That(chat.Where(line => line.Contains("Missile Command:")), Is.Empty, "no line of Missile Command's yet");
+        });
+    }
+
     // Pinned from the Chakrams part to Super Jump, Super Jump's lines come as that part begins, at 138.5 on the run's clock,
     // and not before.
     [Test]

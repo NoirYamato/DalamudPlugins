@@ -241,6 +241,10 @@ public static class TeaP2Constants
         // UNVERIFIED: how long after Double Rocket Punch is decided, as its bar ends (0.3 s before it goes out), its
         // damage shows. Whom it kills falls at once, decided in the piece.
         public const float DoubleRocketPunchDamageDelay = 1f;
+        // The two farthest from Brute Justice are read as the server places a helper under each: this long before Earth
+        // Missile's cast, and before Hidden Minefield's, as the head markers show.
+        public const float EarthMissilesAreReadBeforeTheirCast = 0.045f;
+        public const float TheMinefieldIsReadBeforeItsCast = 0.09f;
         // UNVERIFIED: how long after Earth Missile and Hidden Minefield are decided, as their bars end, their damage shows:
         // 0.63 s after the hit goes out, as the minefield's one kill showed; Earth Missile was never seen to kill.
         public const float EarthMissileDamageDelay = 0.93f;

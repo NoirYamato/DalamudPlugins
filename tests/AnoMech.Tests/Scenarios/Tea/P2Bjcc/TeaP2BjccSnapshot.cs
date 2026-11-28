@@ -11,7 +11,8 @@ namespace AnoMech.Tests;
 // What stands as one part of Brute Justice and Cruise Chaser hands over to the next, which a start at that next part has
 // to put in place: both bosses' spots, facings and targets, each standing tornado's centre and how long to its next
 // check, the Nisi on every living seat with its seconds left, both compressed debuffs' carriers and each Resistance
-// Down's, with their seconds left, and every living seat's spot. Seconds are counted from the read.
+// Down's, with their seconds left, every living seat's spot, the Gelid Gaol's centre once it stands, and where the ice
+// landed with which of its two puddles stand. Seconds are counted from the read.
 internal sealed record TeaP2BjccSnapshot(
     float At,
     (Vector2 At, float Facing, PartyRole? Target) BruteJustice,
@@ -20,7 +21,9 @@ internal sealed record TeaP2BjccSnapshot(
     IReadOnlyDictionary<PartyRole, (TeaP2NisiColour Colour, float SecondsLeft)> Nisi,
     IReadOnlyDictionary<TeaP2Element, (PartyRole Seat, float SecondsLeft)> Compressed,
     IReadOnlyDictionary<TeaP2Element, (PartyRole Seat, float SecondsLeft)> ResistanceDown,
-    IReadOnlyDictionary<PartyRole, Vector2> Seats)
+    IReadOnlyDictionary<PartyRole, Vector2> Seats,
+    Vector2? Gaol,
+    (Vector2 LandedOn, bool Small, bool Grown)? Ice)
 {
     private static readonly TeaP2Element[] Elements = [TeaP2Element.Water, TeaP2Element.Lightning];
 
@@ -45,6 +48,8 @@ internal sealed record TeaP2BjccSnapshot(
         }
         return new TeaP2BjccSnapshot(now, Boss(fight.BruteJustice), Boss(fight.CruiseChaser),
             fight.Tornadoes.Where(tornado => !tornado.Gone).Select(tornado => (Flat(tornado.Centre), tornado.NextCheckAt - now)).ToList(),
-            nisi, compressed, resistanceDown, living.ToDictionary(pair => pair.Key, pair => Flat(pair.Value.Position)));
+            nisi, compressed, resistanceDown, living.ToDictionary(pair => pair.Key, pair => Flat(pair.Value.Position)),
+            fight.Gaol.StandsOn is { } gaol ? Flat(gaol) : null,
+            fight.Ice.LandedOn is { } ice ? (Flat(ice), fight.Ice.SmallStands, fight.Ice.GrownStands) : null);
     }
 }

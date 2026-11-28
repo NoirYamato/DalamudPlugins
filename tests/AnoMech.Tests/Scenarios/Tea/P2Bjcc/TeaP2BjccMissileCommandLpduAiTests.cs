@@ -16,7 +16,7 @@ namespace AnoMech.Tests;
 
 // The Missile Command part's spots, written from LPDU's split strat rather than from the strat's code (x east, z south;
 // bearings clockwise from north), from a start at Missile Command, bots alone but where a case seats a human. A start
-// here puts everyone where the first water left them (plan C 1.3): the main tank on (0, -15.9), the off tank 4 y from
+// here puts everyone where the first water left them: the main tank on (0, -15.9), the off tank 4 y from
 // Cruise Chaser on his 100, the first water's healer 9 y from D on 80, the other healer on 0, R1 on 180 and R2 on 130,
 // those of them the first lightning missed, its damage dealer at the north wall 5 y beside the main tank (east for M1 or
 // R2 after north-east / south-west or east / west chakrams), each other melee off Brute Justice's rest; a human R1 with
@@ -363,6 +363,35 @@ public class TeaP2BjccMissileCommandLpduAiTests
         });
     }
 
+    // The human marked R2 stands 2.2 y from the right stack's centre toward the left from 8.3, 4.8 y from M1 on the left
+    // stack's inner spot, and a yalm aside from 10.1: M1's bot steps out to 5.5 y from it on the line through its own spot
+    // both times, the second time not through where it stepped to.
+    [Test]
+    public void ABotSteppedOutOfAHumanMarkedPlayersCircleStepsOutAgainFromItsOwnSpotAsThatPlayerMoves()
+    {
+        var roll = new Roll(TeaP2ChakramAxis.NorthSouth, true, OffTank, (MeleeDpsB, CasterDps), ShieldHealer, MeleeDpsA, RegenHealer);
+        var toward = Vector2.Normalize(Stage.LeftCentre - Stage.RightCentre);
+        var first = Stage.RightCentre + toward * 2.2f;
+        var then = first + new Vector2(toward.Y, -toward.X);
+        Vector2? own = null;
+        var sent = new List<TrafficMove>();
+        var run = Play(roll, CasterDps, p =>
+        {
+            if (p.Crossed(8.9f)) own = Flat(p.Member(MeleeDpsA)!.Position);
+            if (p.Crossed(12.9f)) sent.AddRange(Traffic(p).Moves.Where(move => move.Seat == MeleeDpsA && move.Kind == TrafficMoveKind.Order && move.At > 8.45f));
+        }, takeovers: [new Takeover(8.3f, first), new Takeover(10.1f, then)]);
+
+        Assert.That(run.Passed, run.ToString);
+        var orders = string.Join("; ", sent.Select(move => $"{F(move.At)} to {move.Via[^1]}"));
+        var steps = new[] { (sent.LastOrDefault(move => move.At < 10.1f), first), (sent.LastOrDefault(move => move.At > 10.1f), then) };
+        Assert.Multiple(() =>
+        {
+            foreach (var (move, from) in steps)
+                Assert.That(move is { } step ? Vector2.Distance(step.Via[^1], from + Vector2.Normalize(own!.Value - from) * 5.5f) : float.NaN, Is.LessThan(0.01f),
+                    $"stepping out of {from}: {orders}");
+        });
+    }
+
     // A human main tank stands 4 y east along the north wall from 15.0, where the first water's healer's east spot lies
     // within 9 y of B: the healer's bot stands 4.3 y west of it. Standing 3 y west, east of it.
     [TestCase(4f, -4.3f)]
@@ -381,34 +410,36 @@ public class TeaP2BjccMissileCommandLpduAiTests
         Assert.That(Vector2.Distance(healer, mainTank + new Vector2(beside, 0f)), Is.LessThan(Tight), $"the healer on {healer}");
     }
 
-    // A human main tank with the ice comes back to the north wall 4 y west of A, or 4 y east: M1's bot waits on
-    // (3.9, -10.3) until it has stood still 0.5 s there, then passes with it where it stands; the first water's healer
-    // stands beside it by the rule; nobody dies.
+    // A human main tank with the ice stays on its drop until 15.0, then stands at the north wall 4 y west of A, or 4 y
+    // east: M1's bot waits on (3.9, -10.3) until it has stood still 0.5 s there, then passes with it where it stands; the
+    // first water's healer stands beside it by the rule; nobody dies.
     [TestCase(-4f)]
     [TestCase(4f)]
     public void MeleeOneWaitsForAHumanMainTankBackWithTheIceThenPassesWhereItStands(float along)
     {
         var roll = new Roll(TeaP2ChakramAxis.EastWest, true, MainTank, (MeleeDpsB, CasterDps), ShieldHealer, PhysRangedDps, RegenHealer);
         var mainTank = Stage.NorthWall + new Vector2(along, 0f);
-        var leftItsWaitAt = float.NaN;
-        var sharedAt = float.NaN;
+        const float backAt = 15f;
+        var (reachedAt, leftAt, sharedAt) = (float.NaN, float.NaN, float.NaN);
         Vector2 healer = default;
         var run = Play(roll, MainTank, p =>
         {
             var fight = Stage.Fight(p);
-            var meleeOne = Flat(p.Member(MeleeDpsA)!.Position);
-            if (float.IsNaN(leftItsWaitAt) && p.Time > 14.6f && Vector2.Distance(meleeOne, new Vector2(3.9f, -10.3f)) > Loose) leftItsWaitAt = p.Time;
+            var onItsWait = Vector2.Distance(Flat(p.Member(MeleeDpsA)!.Position), Stage.MeleeOnesWait) <= Loose;
+            if (float.IsNaN(reachedAt) && p.Time > 13.3f && onItsWait) reachedAt = p.Time;
+            if (!float.IsNaN(reachedAt) && float.IsNaN(leftAt) && !onItsWait) leftAt = p.Time;
             if (float.IsNaN(sharedAt) && fight.Nisi.Held(p.Member(MeleeDpsA)!) is { } colour && fight.Nisi.Held(p.Member(MainTank)!) == colour) sharedAt = p.Time;
             if (p.Crossed(22.8f)) healer = Flat(p.Member(ShieldHealer)!.Position);
-        }, takeovers: new Takeover(13.4f, mainTank));
+        }, takeovers: [new Takeover(13.25f, null), new Takeover(backAt, mainTank)]);
 
         Assert.That(run.Passed, run.ToString);
         var east = mainTank + new Vector2(4.3f, 0f);
         var beside = Vector2.Distance(east, Stage.B) < 9f ? mainTank - new Vector2(4.3f, 0f) : east;
         Assert.Multiple(() =>
         {
-            Assert.That(leftItsWaitAt, Is.GreaterThanOrEqualTo(13.9f), "M1 waits until the main tank has stood still 0.5 s");
-            Assert.That(sharedAt, Is.LessThan(17.3f), "and passes with it");
+            Assert.That(reachedAt, Is.LessThan(backAt), "M1 on its wait while the main tank is still on its drop");
+            Assert.That(leftAt, Is.GreaterThanOrEqualTo(backAt + 0.5f - 0.25f), "and off it only once the main tank has stood still 0.5 s at the wall, read at a look");
+            Assert.That(sharedAt, Is.LessThan(17.8f), "and passes with it");
             Assert.That(Vector2.Distance(healer, beside), Is.LessThan(Tight), $"the healer on {healer}");
         });
     }
