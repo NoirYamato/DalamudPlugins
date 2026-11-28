@@ -40,6 +40,36 @@ namespace AnoMech.Tests;
 //           54.2 the tornado rises where the water's carrier stood at 53.7; 54.25 the carrier 9 y out at 80.
 //     55.5  the part's timeline ends, with Missile Command not played; the run reports its result a second later.
 //
+//   Verdict (t = K - 76.4; pinned by default: Brute Justice where the main tank's ice leaves him, (-2.75, -9.65); the
+//   first Nisi as the Chakrams part's, on the supports; the second water on R2 and the lightning on the main tank; the
+//   Final Judgments the split strat board's, MT blue, OT green, H1 purple, H2 orange, M1 green, M2 orange, R1 purple, R2
+//   blue; the second water moves to H1, the third to R1)
+//     0.05  a start here: both bosses on their spots, Cruise Chaser on (0.5, 10.5) facing the off tank; each support its own
+//           first colour back from the second pass; the water on R2 and the lightning on the main tank to run out at
+//           4.52, the first water's Resistance Down on H2 and the first lightning's on R1 to 6.42; everyone where Missile
+//           Command leaves them: MT (0, -15.9), OT (8.0, 11.1), H2 beside the main tank, R2 on B (12.8, -8.6) with H1 and
+//           R1 beside it, M1 (1.6, -4.6), M2 (-2.0, 1.5).
+//     1.5   Cruise Chaser stood on (-8.3, 7.1) facing 54, the off tank 5.8 y from him that way.
+//     2.3   Verdict (Brute Justice held to 8.4). 4.53 the second water and lightning go off: the water moves to H1, the
+//           lightning to H2. 4.65 H2 on its line spot (-0.49, -1.90) and H1 on its (-0.56, 1.62), R1 waiting on (4.09,
+//           5.92), M1 and M2 west of Brute Justice; 5.53 the tornado rises on B; 5.6 R2 waiting on (5.85, 2.40); 5.65 the
+//           main tank 3 y from Brute Justice toward the tornado. 7.1 the Final Judgments.
+//     9.42  Limit Cut along his facing then, 54; 9.44 Flarethrower. 9.5 the off tank 4.85 y in front of Cruise Chaser.
+//           13.04 Flarethrower's pick, the main tank; 13.7 its cone, which burns the tornado. 13.8 the main tank on the
+//           line's north end (-0.56, -5.57). 14.62 the shield.
+//     19.66 the shield breaks. 19.9 each damage dealer half a yalm from its support by the judgments, melee west of it and
+//           ranged east, at its z: the third pass. 20.5 the third stacks: the lightning's healer (-11.77, 6.69) and the
+//           off tank (-11.77, 11.06); the water's carrier (11.70, -9.16) with M1 (7.33, -13.18), M2 (6.06, -7.89) and the
+//           second water's last member (12.89, -4.58); the second water's carrier alone on marker 4 (7.26, 7.12); the
+//           main tank (-3.10, -11.84).
+//     21.54 Whirlwind. 34.26 the third water and lightning go off. 34.4 the line-up: each carrier on its colour's place
+//           (blue (-9.5, 0), purple (-6.4, 0), orange (-3.5, 0), green (-0.6, 0)), the third water's partners 7.5 y north
+//           of their carriers' places, the main tank 0.97 y east and 1.83 y south of its colour's place, and Cruise
+//           Chaser stood on (-16, 0) facing the off tank on (-17.19, -6.91); the water's carrier from 35.3. 36.0 each
+//           partner half a yalm north or south of its carrier; the off tank, or its partner when it carries, at 46.8.
+//     46.69 Propeller Wind. 49.81 Gavel: its bar ends at 54.51 and every Nisi goes at 57.01.
+//     60.1  the part's timeline ends, with Super Jump not played; the run reports its result a second later.
+//
 //   Super Jump
 //     0.05  both bosses where the Gavel line-up leaves them: Brute Justice on (-5.1, -4.3) turned to the main tank's
 //           spot, Cruise Chaser on (-8.1, -0.4) turned east; every seat on the line-up.
@@ -85,6 +115,25 @@ internal sealed class TeaP2BjccStage
 
     // Seats the stage does not bring to their partner for the pass.
     public IReadOnlyList<PartyRole> NoPassBy { get; init; } = [];
+
+    // The Verdict part's pins, and the seats the stage does not bring to their partner for the third pass or the line-up.
+    public IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)> Verdict { get; init; } = TheBoardsVerdict;
+    public IReadOnlyList<PartyRole> SecondWaterMovesTo { get; init; } = Order(RegenHealer);
+    public IReadOnlyList<PartyRole> ThirdWaterMovesTo { get; init; } = Order(PhysRangedDps);
+    public IReadOnlyList<PartyRole> NoThirdPassBy { get; init; } = [];
+    public IReadOnlyList<PartyRole> NoJoinBy { get; init; } = [];
+
+    // Where a start at Verdict stands Brute Justice: where the main tank's ice leaves him unless a test says otherwise.
+    public Vector2 BruteJusticeAtTheStart { get; init; } = BruteJusticeAtVerdict;
+
+    // Seats a start at Verdict gives no colour back, as if an earlier part had lost it.
+    public IReadOnlyList<PartyRole> NoColourAtTheStartFor { get; init; } = [];
+
+    public static readonly IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)> TheBoardsVerdict =
+    [
+        (MainTank, TeaP2NisiColour.Alpha), (OffTank, TeaP2NisiColour.Delta), (RegenHealer, TeaP2NisiColour.Gamma), (ShieldHealer, TeaP2NisiColour.Beta),
+        (MeleeDpsA, TeaP2NisiColour.Delta), (MeleeDpsB, TeaP2NisiColour.Beta), (PhysRangedDps, TeaP2NisiColour.Gamma), (CasterDps, TeaP2NisiColour.Alpha),
+    ];
 
     public static readonly Vector3 BruteJusticeAtTheLineUp = new(-5.1f, 0f, -4.3f);
     public static readonly Vector3 CruiseChaserAtTheLineUp = new(-8.1f, 0f, -0.4f);
@@ -169,6 +218,9 @@ internal sealed class TeaP2BjccStage
         overrides.FirstWater = Water;
         overrides.FirstLightning = Lightning;
         overrides.FirstWaterMovesTo = WaterMovesTo;
+        overrides.VerdictColours = Verdict;
+        overrides.SecondWaterMovesTo = SecondWaterMovesTo;
+        overrides.ThirdWaterMovesTo = ThirdWaterMovesTo;
     }
 
     // `seat` first, then everyone else in seat order.
@@ -206,6 +258,8 @@ internal sealed class TeaP2BjccStage
     // Called every frame, puts every seat the stage still moves where the cues just crossed ask.
     public void Follow(ScenarioProbe p)
     {
+        if (p.Crossed(C(TeaP2BjccPart.Verdict, 0.05f)) && First == TeaP2BjccPart.Verdict) PutTheVerdictsStartInPlace(p);
+        if (new TeaP2BjccParts(First, Last).Plays(TeaP2BjccPart.Verdict)) StandCruiseChaserForTheVerdict(p);
         foreach (var (at, spots) in Cues())
             if (p.Crossed(at)) Put(p, at, spots(p));
         if (p.Crossed(C(SuperJump, 0.05f)) && new TeaP2BjccParts(First, Last).Plays(SuperJump))
@@ -223,6 +277,9 @@ internal sealed class TeaP2BjccStage
         if (parts.Plays(Chakrams))
             foreach (var cue in ChakramsCues())
                 yield return (C(Chakrams, cue.At), cue.Spots);
+        if (parts.Plays(TeaP2BjccPart.Verdict))
+            foreach (var cue in VerdictCues())
+                yield return (C(TeaP2BjccPart.Verdict, cue.At), cue.Spots);
         if (parts.Plays(SuperJump))
             foreach (var cue in SuperJumpCues())
                 yield return (C(SuperJump, cue.At), _ => cue.Spots);
@@ -320,6 +377,260 @@ internal sealed class TeaP2BjccStage
         var wentOff = Fight(p).Compressed.WaterLastWentOffAt is { } at ? Flat(at) : D;
         return new Dictionary<PartyRole, Vector2> { [Water] = Off(wentOff, 9f, 80f) };
     }
+
+    // -- The Verdict part --
+
+    public static readonly Vector2 B = new(12.8f, -8.6f);
+    public static readonly Vector2 BruteJusticeAtVerdict = new(-2.75f, -9.65f);
+    public static readonly Vector2 CruiseChaserAtVerdict = new(0.5f, 10.5f);
+    public static readonly Vector2 CruiseChaserDraggedTo = new(-8.3f, 7.1f);
+    public const float CruiseChaserFacesAfterTheDrag = 54f;
+    public static readonly Vector2 CruiseChaserParked = new(-16f, 0f);
+    public static readonly Vector2 TheOffTanksPark = new(-17.19f, -6.91f);
+
+    public static readonly IReadOnlyDictionary<PartyRole, Vector2> AsMissileCommandLeavesThem = new Dictionary<PartyRole, Vector2>
+    {
+        [MainTank] = new(0f, -15.9f), [OffTank] = new(8.0f, 11.1f), [MeleeDpsA] = new(1.6f, -4.6f), [MeleeDpsB] = new(-2.0f, 1.5f),
+    };
+
+    public static readonly IReadOnlyDictionary<PartyRole, Vector2> TheLine = new Dictionary<PartyRole, Vector2>
+    {
+        [MainTank] = new(-0.56f, -5.57f), [ShieldHealer] = new(-0.49f, -1.90f), [RegenHealer] = new(-0.56f, 1.62f),
+    };
+
+    public static readonly IReadOnlyDictionary<PartyRole, Vector2> TheRangedWaits = new Dictionary<PartyRole, Vector2>
+    {
+        [PhysRangedDps] = new(4.09f, 5.92f), [CasterDps] = new(5.85f, 2.40f),
+    };
+
+    public static readonly Vector2 TheThirdLightningsHealer = new(-11.77f, 6.69f);
+    public static readonly Vector2 TheOffTankInTheThirdLightning = new(-11.77f, 11.06f);
+    public static readonly Vector2 TheThirdWatersCarrier = new(11.70f, -9.16f);
+    public static readonly IReadOnlyDictionary<PartyRole, Vector2> TheMeleeInTheThirdWater = new Dictionary<PartyRole, Vector2>
+    {
+        [MeleeDpsA] = new(7.33f, -13.18f), [MeleeDpsB] = new(6.06f, -7.89f),
+    };
+    public static readonly Vector2 TheFourthInTheThirdWater = new(12.89f, -4.58f);
+    public static readonly Vector2 MarkerFour = new(7.26f, 7.12f);
+    public static readonly Vector2 TheMainTankInTheThirdStacks = new(-3.10f, -11.84f);
+    public static readonly Vector2 TheMainTankBesideItsPlace = new(0.97f, 1.83f);
+
+    // Each colour's place in the Gavel line-up.
+    public static Vector2 PlaceOf(TeaP2NisiColour colour) => colour switch
+    {
+        TeaP2NisiColour.Alpha => new(-9.5f, 0f),
+        TeaP2NisiColour.Gamma => new(-6.4f, 0f),
+        TeaP2NisiColour.Beta => new(-3.5f, 0f),
+        _ => new(-0.6f, 0f),
+    };
+
+    // The healer that took the first water stays out of the second; the other two of the trio stack with its carrier.
+    public PartyRole OtherHealer => Water == RegenHealer ? ShieldHealer : RegenHealer;
+
+    public IReadOnlyList<PartyRole> TheSecondWatersTrio => [OtherHealer, PhysRangedDps, CasterDps];
+
+    // Who the first water moved to, of the trio, as the Missile Command part hands it on.
+    public PartyRole SecondWatersCarrier => WaterMovesTo.First(seat => TheSecondWatersTrio.Contains(seat));
+
+    // The seats the first Nisi landed on, which hold their own colours back from the second pass.
+    public IReadOnlyList<PartyRole> GroupA => Nisi.Select(nisi => nisi.Seat).ToList();
+
+    public TeaP2NisiColour JudgedOf(PartyRole seat) => Verdict.First(judged => judged.Seat == seat).Colour;
+
+    private IEnumerable<(float At, Func<ScenarioProbe, IReadOnlyDictionary<PartyRole, Vector2>> Spots)> VerdictCues()
+    {
+        yield return (0.05f, _ => TheVerdictsStart());
+        yield return (1.5f, _ => new Dictionary<PartyRole, Vector2>
+        {
+            [OffTank] = Off(CruiseChaserDraggedTo, 5.8f, CruiseChaserFacesAfterTheDrag),
+        });
+        yield return (4.65f, TheSecondStacksBreakUp);
+        yield return (5.6f, _ => TheSecondWatersCarrierLeaves());
+        yield return (5.65f, TheMainTankBaitsFlarethrower);
+        yield return (9.5f, TheOffTankStepsOntoTheLine);
+        yield return (13.8f, _ => new Dictionary<PartyRole, Vector2> { [MainTank] = TheLine[MainTank] });
+        yield return (19.9f, TheThirdPass);
+        yield return (20.5f, TheThirdStacks);
+        yield return (34.4f, TheCarriersLineUp);
+        yield return (35.3f, TheThirdWatersCarrierLeaves);
+        yield return (36.0f, p => ThePartnersJoin(p, offTank: false));
+        yield return (46.8f, p => ThePartnersJoin(p, offTank: true));
+    }
+
+    // The water's carrier on B, the other healer and R1 each on its own slot beside it unless it carries, R2 on the slot
+    // left.
+    private IReadOnlyDictionary<PartyRole, Vector2> TheVerdictsStart()
+    {
+        var spots = AsMissileCommandLeavesThem.ToDictionary(pair => pair.Key, pair => pair.Value);
+        spots[Water] = AsMissileCommandLeavesThem[MainTank] + new Vector2(4.3f, 0f);
+        var slots = new Dictionary<PartyRole, Vector2> { [OtherHealer] = B + new Vector2(-2.9f, 3.3f), [PhysRangedDps] = B + new Vector2(1.6f, 3.9f) };
+        var carrier = SecondWatersCarrier;
+        spots[carrier] = B;
+        foreach (var (seat, slot) in slots.Where(pair => pair.Key != carrier)) spots[seat] = slot;
+        if (carrier != CasterDps) spots[CasterDps] = slots[carrier];
+        return spots;
+    }
+
+    // A start at Verdict, through the piece's public methods, as the strat's start puts it in place.
+    private void PutTheVerdictsStartInPlace(ScenarioProbe p)
+    {
+        var fight = Fight(p);
+        var now = p.Time;
+        fight.Stand(TeaP2Boss.BruteJustice, new Placement(OnTheFloor(BruteJusticeAtTheStart), 0f).Face(OnTheFloor(AsMissileCommandLeavesThem[MainTank])));
+        fight.Stand(TeaP2Boss.CruiseChaser, new Placement(OnTheFloor(CruiseChaserAtVerdict), 0f).Face(OnTheFloor(AsMissileCommandLeavesThem[OffTank])));
+        var partners = PassPartner.SelectMany(pair => new[] { (pair.Key, pair.Value), (pair.Value, pair.Key) }).ToDictionary(pair => pair.Item1, pair => pair.Item2);
+        foreach (var (seat, colour) in Nisi.Where(nisi => !NoColourAtTheStartFor.Contains(nisi.Seat)))
+        {
+            var secondsLeft = (seat, partners[seat]) switch
+            {
+                (MainTank, _) or (_, MainTank) => 29.9f,
+                (OffTank, _) or (_, OffTank) => 29.45f,
+                _ => 26.75f,
+            };
+            fight.Nisi.Give(p.Member(seat)!, colour, secondsLeft - now);
+        }
+        fight.Compressed.Land(TeaP2Element.Water, p.Member(SecondWatersCarrier)!, 4.52f - now);
+        fight.Compressed.Land(TeaP2Element.Lightning, p.Member(MainTank)!, 4.52f - now);
+        fight.Compressed.GiveResistanceDown(p.Member(Water)!, TeaP2Element.Water, 6.42f - now);
+        fight.Compressed.GiveResistanceDown(p.Member(Lightning)!, TeaP2Element.Lightning, 6.42f - now);
+    }
+
+    private void StandCruiseChaserForTheVerdict(ScenarioProbe p)
+    {
+        if (p.Crossed(C(TeaP2BjccPart.Verdict, 1.5f)))
+            Fight(p).Stand(TeaP2Boss.CruiseChaser, new Placement(OnTheFloor(CruiseChaserDraggedTo), 0f).Face(OnTheFloor(Off(CruiseChaserDraggedTo, 5.8f, CruiseChaserFacesAfterTheDrag))));
+        if (p.Crossed(C(TeaP2BjccPart.Verdict, 34.4f)))
+            Fight(p).Stand(TeaP2Boss.CruiseChaser, new Placement(OnTheFloor(CruiseChaserParked), 0f).Face(OnTheFloor(TheOffTanksPark)));
+    }
+
+    // After the second stacks: the healers to the line, the ranged to their waits, the melee west of Brute Justice; the
+    // second water's carrier waits for the tornado.
+    private IReadOnlyDictionary<PartyRole, Vector2> TheSecondStacksBreakUp(ScenarioProbe p)
+    {
+        var bruteJustice = Flat(Fight(p).BruteJustice.Position());
+        var spots = new Dictionary<PartyRole, Vector2>
+        {
+            [RegenHealer] = TheLine[RegenHealer], [ShieldHealer] = TheLine[ShieldHealer],
+            [PhysRangedDps] = TheRangedWaits[PhysRangedDps], [CasterDps] = TheRangedWaits[CasterDps],
+            [MeleeDpsA] = Off(bruteJustice, 5.11f, 240.3f), [MeleeDpsB] = Off(bruteJustice, 8.30f, 233.0f),
+        };
+        spots.Remove(SecondWatersCarrier);
+        return spots;
+    }
+
+    private IReadOnlyDictionary<PartyRole, Vector2> TheSecondWatersCarrierLeaves()
+    {
+        var carrier = SecondWatersCarrier;
+        return new Dictionary<PartyRole, Vector2> { [carrier] = TheLine.TryGetValue(carrier, out var line) ? line : TheRangedWaits[carrier] };
+    }
+
+    // 3 y from Brute Justice's centre toward the tornado.
+    private static IReadOnlyDictionary<PartyRole, Vector2> TheMainTankBaitsFlarethrower(ScenarioProbe p)
+    {
+        var fight = Fight(p);
+        var bruteJustice = Flat(fight.BruteJustice.Position());
+        var tornado = fight.Tornadoes.LastOrDefault(tornado => !tornado.Gone) is { } risen ? Flat(risen.Centre) : B;
+        return new Dictionary<PartyRole, Vector2> { [MainTank] = bruteJustice + 3f * Vector2.Normalize(tornado - bruteJustice) };
+    }
+
+    // 4.85 y in front of Cruise Chaser, along the facing he had as Limit Cut began.
+    private static IReadOnlyDictionary<PartyRole, Vector2> TheOffTankStepsOntoTheLine(ScenarioProbe p)
+    {
+        var cruiseChaser = Fight(p).CruiseChaser.Enemy!.Placement();
+        return new Dictionary<PartyRole, Vector2> { [OffTank] = Flat(cruiseChaser.MoveForward(4.85f).Position) };
+    }
+
+    // Each damage dealer half a yalm from the support it passes with, melee west of it and ranged east, at its z.
+    private IReadOnlyDictionary<PartyRole, Vector2> TheThirdPass(ScenarioProbe p)
+    {
+        var fight = Fight(p);
+        TeaP2NisiColour? Holds(PartyRole seat) => p.Member(seat) is { } member && member.IsAlive() ? fight.Nisi.Held(member) : null;
+        var spots = new Dictionary<PartyRole, Vector2>();
+        foreach (var dealer in TeaP2BjccPlan.DamageDealers.Where(dealer => !NoThirdPassBy.Contains(dealer)))
+        {
+            if (TeaP2BjccPlan.ThirdPassPartner(dealer, Verdict, Holds) is not { } support || p.Member(support) is not { } partner) continue;
+            var west = dealer is MeleeDpsA or MeleeDpsB;
+            spots[dealer] = Flat(partner.Position) + new Vector2(west ? -0.5f : 0.5f, 0f);
+        }
+        return spots;
+    }
+
+    // The second water moves to the first of its trio its order names, other than its carrier.
+    public PartyRole ThirdWatersCarrier => SecondWaterMovesTo.First(seat => TheSecondWatersTrio.Contains(seat) && seat != SecondWatersCarrier);
+
+    // Who carries what into the third stacks, by the pins, as the fight plays them with everyone where it asks.
+    public TeaP2BjccThirdStacks ThirdStacks => new(Water, SecondWatersCarrier, ThirdWatersCarrier);
+
+    private IReadOnlyDictionary<PartyRole, Vector2> TheThirdStacks(ScenarioProbe p)
+    {
+        var stacks = ThirdStacks;
+        var spots = new Dictionary<PartyRole, Vector2>
+        {
+            [MainTank] = TheMainTankInTheThirdStacks, [OffTank] = TheOffTankInTheThirdLightning,
+            [MeleeDpsA] = TheMeleeInTheThirdWater[MeleeDpsA], [MeleeDpsB] = TheMeleeInTheThirdWater[MeleeDpsB],
+        };
+        foreach (var seat in new[] { RegenHealer, ShieldHealer, PhysRangedDps, CasterDps })
+            spots[seat] = seat == stacks.Lightning ? TheThirdLightningsHealer
+                : seat == stacks.SecondWater ? MarkerFour
+                : seat == stacks.ThirdWater ? TheThirdWatersCarrier
+                : TheFourthInTheThirdWater;
+        return spots;
+    }
+
+    // Each carrier on its colour's place, the third water's carrier once the tornado has risen; the third water's partners
+    // 7.5 y north of their carriers' places; the main tank beside its own colour's place.
+    private IReadOnlyDictionary<PartyRole, Vector2> TheCarriersLineUp(ScenarioProbe p)
+    {
+        var (state, stacks) = (Scenario(p).State!, ThirdStacks);
+        var spots = new Dictionary<PartyRole, Vector2>
+        {
+            [MainTank] = PlaceOf(JudgedOf(MainTank)) + TheMainTankBesideItsPlace, [OffTank] = TheOffTanksPark,
+        };
+        foreach (var seat in PerRole.All.Where(seat => seat is not (MainTank or OffTank) && seat != stacks.ThirdWater))
+        {
+            var role = TeaP2BjccPlan.LineUpRole(seat, state, stacks);
+            if (role.JoinsCarrier is null) spots[seat] = PlaceOf(role.Colour);
+            else if (InTheThirdWater(seat, stacks)) spots[seat] = PlaceOf(role.Colour) + new Vector2(0f, -7.5f);
+        }
+        return spots;
+    }
+
+    private static bool InTheThirdWater(PartyRole seat, TeaP2BjccThirdStacks stacks)
+        => seat is MeleeDpsA or MeleeDpsB || seat != stacks.Lightning && seat != stacks.SecondWater && seat is RegenHealer or ShieldHealer or PhysRangedDps or CasterDps;
+
+    private IReadOnlyDictionary<PartyRole, Vector2> TheThirdWatersCarrierLeaves(ScenarioProbe p)
+    {
+        var (state, stacks) = (Scenario(p).State!, ThirdStacks);
+        if (stacks.ThirdWater is not { } carrier) return new Dictionary<PartyRole, Vector2>();
+        var role = TeaP2BjccPlan.LineUpRole(carrier, state, stacks);
+        return new Dictionary<PartyRole, Vector2> { [carrier] = PlaceOf(role.Colour) + (role.JoinsCarrier is null ? Vector2.Zero : new Vector2(0f, -7.5f)) };
+    }
+
+    // Each partner half a yalm north or south of its carrier, from its own side; the off tank's pair as the off tank
+    // comes from behind the ice block, the off tank onto its own place when it carries.
+    private IReadOnlyDictionary<PartyRole, Vector2> ThePartnersJoin(ScenarioProbe p, bool offTank)
+    {
+        var (state, stacks) = (Scenario(p).State!, ThirdStacks);
+        var offTanksPair = TeaP2BjccPlan.LineUpRole(OffTank, state, stacks).JoinsCarrier
+                           ?? PerRole.All.Where(seat => TeaP2BjccPlan.LineUpRole(seat, state, stacks).JoinsCarrier == OffTank).Select(seat => (PartyRole?)seat).FirstOrDefault();
+        var spots = new Dictionary<PartyRole, Vector2>();
+        foreach (var seat in PerRole.All)
+        {
+            var role = TeaP2BjccPlan.LineUpRole(seat, state, stacks);
+            var withTheOffTank = seat == OffTank || seat == offTanksPair;
+            if (withTheOffTank != offTank) continue;
+            if (role.JoinsCarrier is null)
+            {
+                if (seat == OffTank || seat == MainTank) spots[seat] = PlaceOf(role.Colour);
+                continue;
+            }
+            if (NoJoinBy.Contains(seat)) continue;
+            spots[seat] = PlaceOf(role.Colour) + new Vector2(0f, role.FromTheNorth ? -0.5f : 0.5f);
+        }
+        return spots;
+    }
+
+    private static Vector3 OnTheFloor(Vector2 spot) => new(spot.X, 0f, spot.Y);
 
     // `distance` from `from` on compass bearing `degrees`.
     public static Vector2 Off(Vector2 from, float distance, float degrees)

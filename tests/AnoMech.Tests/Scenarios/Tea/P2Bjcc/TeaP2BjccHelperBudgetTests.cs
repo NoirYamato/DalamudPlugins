@@ -44,4 +44,22 @@ public class TeaP2BjccHelperBudgetTests
         Assert.That(peaks, Is.EqualTo(new[] { 0, 2, 2 }));
         Assert.That(peaks.Max(), Is.LessThan(TeaReplayData.DutyInitData.HelperPool.Count));
     }
+
+    // Only the stacks cast from helpers in the Verdict part, two at each go-off, at 4.53 and 34.26.
+    [Test]
+    public void TheVerdictPartHoldsTwoAtOnce()
+    {
+        var peaks = new List<int>();
+        var busiest = 0;
+        var run = TeaP2BjccVerdictTests.TheStage.Run(MainTank, probe: p =>
+        {
+            busiest = Math.Max(busiest, Stage.HelpersBusy(p));
+            foreach (var at in new[] { 4.4f, 4.7f, 34.4f, 59f })
+                if (p.Crossed(at)) peaks.Add(busiest);
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(run.Warnings, Has.None.Contain("dropped"), run.ToString);
+        Assert.That(peaks, Is.EqualTo(new[] { 0, 2, 2, 2 }));
+    }
 }

@@ -110,6 +110,68 @@ public class TeaP2BjccSecondRunTests
         });
     }
 
+    // The Verdict part played twice in one stay, under godmode, so that what the first run leaves kills nobody. It is left
+    // at 14.9, Brute Justice held after the cone, which left Fire Resistance Down II on the main tank and burnt the
+    // tornado, still standing; or at 40.0 with the shield left standing, Cruise Chaser stood facing south at 1.6 with the
+    // off tank south of him, so that he gained Damage Up and Whirlwind's wipe was reported, the third tornado checking,
+    // and the third water and lightning on their next carriers. The second run's start, read at 0.55, is the first's.
+    [TestCase(14.9f, false)]
+    [TestCase(40f, true)]
+    public void ASecondRunOfTheVerdictPartStartsWithNothingOfTheFirstLeft(float leftAt, bool shieldLeftStanding)
+    {
+        using var stay = new Stay(new Stage { First = TeaP2BjccPart.Verdict, Last = TeaP2BjccPart.Verdict, HumanUntil = 80f }, MainTank, godMode: true);
+        Action<ScenarioProbe>? noDrag = shieldLeftStanding
+            ? p =>
+            {
+                if (!p.Crossed(1.6f)) return;
+                Stage.Fight(p).Stand(TeaP2Boss.CruiseChaser, new Placement(new Vector3(Stage.CruiseChaserDraggedTo.X, 0f, Stage.CruiseChaserDraggedTo.Y), 0f));
+                TeaP2BjccScenarioTests.Put(p, OffTank, Stage.CruiseChaserDraggedTo.X, Stage.CruiseChaserDraggedTo.Y + 5.8f);
+            }
+            : null;
+
+        var first = stay.Play(until: leftAt, VerdictSeen, noDrag);
+        var (firstRunsPresses, firstRunsFight) = (stay.Scenario.Presses!, stay.Scenario.Fight!);
+        var whirlwindsWipe = stay.Chat.Count(line => line.Contains(TeaP2PlasmaShield.ThePlasmaShieldStood));
+        var second = stay.Play(until: 1f, VerdictSeen);
+        firstRunsPresses.CatchUp();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.AtTheEnd, shieldLeftStanding
+                ? Is.EqualTo(first.AtTheStart with { Judged = 8, TornadoesStanding = 1, Shield = true, DamageUp = true })
+                : Is.EqualTo(first.AtTheStart with { Judged = 8, FireResistanceDown = 1, Burnt = true, TornadoesStanding = 1, Shield = true, BruteJusticeHeld = true }),
+                $"the first run at {leftAt}");
+            if (shieldLeftStanding) Assert.That(whirlwindsWipe, Is.EqualTo(8), "Whirlwind's wipe reported once for each");
+            Assert.That(second.AtTheStart, Is.EqualTo(first.AtTheStart), "the second run's start");
+            Assert.That(second.AtTheStart with { Carriers = 0 }, Is.EqualTo(new VerdictsSeen(0, 0, false, 0, false, false, false, 0)), "nothing judged, burnt or standing");
+            Assert.That(stay.Scenario.Fight, Is.Not.SameAs(firstRunsFight));
+            Assert.That(stay.Scenario.Fight!.BruteJusticesCone, Is.Not.SameAs(firstRunsFight.BruteJusticesCone), "a cone of its own");
+            Assert.That(stay.Scenario.Presses, Is.Not.SameAs(firstRunsPresses));
+        });
+    }
+
+    // How many members carry a Final Judgment with its Penalty III, and Fire Resistance Down II; whether a burnt tornado
+    // still stands, and how many stand; whether a Plasma Shield stands; Damage Up on Cruise Chaser; Brute Justice held;
+    // and how many carry a compressed debuff.
+    private sealed record VerdictsSeen(int Judged, int FireResistanceDown, bool Burnt, int TornadoesStanding, bool Shield, bool DamageUp, bool BruteJusticeHeld,
+        int Carriers);
+
+    private static VerdictsSeen VerdictSeen(TeaP2BjccScenario scenario, Game game)
+    {
+        var fight = scenario.Fight!;
+        var members = game.World.Party.ActiveMembers().ToList();
+        return new VerdictsSeen(
+            members.Count(member => Enum.GetValues<TeaP2NisiColour>().Any(colour => member.HasStatus(TeaP2Nisi.JudgmentStatusOf(colour)))
+                                    && member.HasStatus(P2StatusId.FinalJudgmentPenaltyIII)),
+            members.Count(member => member.HasStatus(P2StatusId.FireResistanceDownII)),
+            fight.Tornadoes.Any(tornado => tornado.Frozen && !tornado.Gone),
+            fight.Tornadoes.Count(tornado => !tornado.Gone),
+            game.World.Children.OfType<SimEnemy>().Any(enemy => enemy.IsActive && enemy.IsAlive() && enemy.BNpcBaseId == P2BNpcBaseId.PlasmaShield),
+            fight.CruiseChaser.Enemy!.HasStatus(P2StatusId.DamageUp),
+            fight.BruteJustice.Enemy!.AnimationLock,
+            members.Count(member => member.HasStatus(P2StatusId.CompressedWater) || member.HasStatus(P2StatusId.CompressedLightning)));
+    }
+
     // How many members carry a Final Decree Nisi, a compressed debuff or a Resistance Down; how many chakrams, tornadoes
     // and obstacles stand; and whether the strat's planner has given a walk.
     private sealed record StratsSeen(int Statuses, int Chakrams, int Tornadoes, int Obstacles, bool PlannersWalks);
@@ -184,7 +246,9 @@ public class TeaP2BjccSecondRunTests
 
         public Game Game => game;
 
-        public Stay(Stage stage, PartyRole seat, bool botDriven = false)
+        public IReadOnlyList<string> Chat => chat.Lines;
+
+        public Stay(Stage stage, PartyRole seat, bool botDriven = false, bool godMode = false)
         {
             this.stage = stage;
             this.seat = seat;
@@ -200,7 +264,7 @@ public class TeaP2BjccSecondRunTests
             DalamudServices.Install(nameof(Plugin.Config), new Configuration());
             chat = ChatLog.Create();
             DalamudServices.Install(nameof(Plugin.ChatGui), chat);
-            game = starting = new Game();
+            game = starting = new Game { GodMode = godMode };
             DalamudServices.Install(nameof(Plugin.Game), game);
             Scenario = game.Catalog.Scenarios.OfType<TeaP2BjccScenario>().SingleOrDefault() ?? new TeaP2BjccScenario();
             stage.Pin((TeaP2BjccStateOverrides)Scenario.SettingsOverrides);
@@ -220,8 +284,8 @@ public class TeaP2BjccSecondRunTests
             return (atTheStart, bruteJustice ?? Vector2.Zero, atTheEnd);
         }
 
-        // The same, read by `read` at the start and at `until`.
-        public (T AtTheStart, T AtTheEnd) Play<T>(float until, Func<TeaP2BjccScenario, Game, T> read)
+        // The same, read by `read` at the start and at `until`; `see` is called every frame after the stage.
+        public (T AtTheStart, T AtTheEnd) Play<T>(float until, Func<TeaP2BjccScenario, Game, T> read, Action<ScenarioProbe>? see = null)
         {
             game.StartScenario(new RunScenarioParams(Scenario, new LocalPartyProvider { RoleOverride = seat }, Stage.NoStrat, 0, ++runs));
             fake.Frame(ScenarioRun.FrameSeconds, game.Tick);
@@ -231,9 +295,11 @@ public class TeaP2BjccSecondRunTests
             var probe = new ScenarioProbe(game, fake, log, chat, () => []);
             while (probe.Time < until)
             {
-                Assert.That(game.Status, Is.EqualTo(SessionStatus.Running), $"run {runs} at {probe.Time:F2}: {string.Join("; ", log.Warnings)}");
+                Assert.That(game.Status, game.GodMode ? Is.AnyOf(SessionStatus.Running, SessionStatus.RunningWithMistake) : Is.EqualTo(SessionStatus.Running),
+                    $"run {runs} at {probe.Time:F2}: {string.Join("; ", log.Warnings)}");
                 fake.Frame(ScenarioRun.FrameSeconds, game.Tick);
                 stage.Follow(probe);
+                see?.Invoke(probe);
                 if (probe.Crossed(ProvokeAt))
                     fake.UserActions.Act(new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, TeaP1Constants.P1PlayerActionId.Provoke,
                         (ulong)Scenario.Fight!.BruteJustice.Enemy!.GameObjectId));
