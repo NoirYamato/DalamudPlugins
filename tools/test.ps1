@@ -74,11 +74,12 @@ $Buckets = @(
     @{ Name = 'tea-p1-pull-human'; Terms = @('FullyQualifiedName~TeaP1LivingLiquidPullLpduHumanTests'); Seconds = 179; Human = $true }
     @{ Name = 'tea-p1-cascade-human'; Terms = @('FullyQualifiedName~TeaP1LivingLiquidCascade2LpduHumanTests'); Seconds = 163; Human = $true }
     @{ Name = 'tea-p1-liquid'; Terms = @('FullyQualifiedName~TeaP1LivingLiquid&FullyQualifiedName!~HumanTests'); Seconds = 95 }
-    @{ Name = 'tea-p2-jump-human'; Terms = @('FullyQualifiedName~TeaP2BjccSuperJumpLpduHumanTests'); Seconds = 19; Human = $true }
-    @{ Name = 'tea-p2-chakrams-human'; Terms = @('FullyQualifiedName~TeaP2BjccChakramsLpduHumanTests'); Seconds = 71; Human = $true }
-    @{ Name = 'tea-p2-missile-human'; Terms = @('FullyQualifiedName~TeaP2BjccMissileCommandLpduHumanTests'); Seconds = 53; Human = $true }
-    @{ Name = 'tea-p2-verdict-human'; Terms = @('FullyQualifiedName~TeaP2BjccVerdictLpduHumanTests'); Seconds = 165; Human = $true }
-    @{ Name = 'tea-p2-bjcc'; Terms = @('FullyQualifiedName~TeaP2&FullyQualifiedName!~HumanTests'); Seconds = 76 }
+    @{ Name = 'tea-p2-jump-human'; Terms = @('FullyQualifiedName~TeaP2BjccSuperJumpLpduHumanTests'); Seconds = 18; Human = $true }
+    @{ Name = 'tea-p2-chakrams-human'; Terms = @('FullyQualifiedName~TeaP2BjccChakramsLpduHumanTests'); Seconds = 74; Human = $true }
+    @{ Name = 'tea-p2-missile-human'; Terms = @('FullyQualifiedName~TeaP2BjccMissileCommandLpduHumanTests'); Seconds = 55; Human = $true }
+    @{ Name = 'tea-p2-verdict-human'; Terms = @('FullyQualifiedName~TeaP2BjccVerdictLpduHumanTests'); Seconds = 130; Human = $true }
+    @{ Name = 'tea-p2-whole-human'; Terms = @('FullyQualifiedName~TeaP2BjccWholeRunLpduHumanTests'); Seconds = 40; Human = $true }
+    @{ Name = 'tea-p2-bjcc'; Terms = @('FullyQualifiedName~TeaP2&FullyQualifiedName!~HumanTests'); Seconds = 60 }
     @{ Name = 'tea-p3-wormhole-human'; Terms = @('FullyQualifiedName~TeaP3WormholeLpduHumanTests'); Seconds = 12; Human = $true }
     @{ Name = 'debug-bot-replay'; Terms = @('FullyQualifiedName~DebugBotReplayTests'); Seconds = 67 }
     @{ Name = 'peer-parity'; Terms = @('FullyQualifiedName~PeerParityTests'); Seconds = 35 }
