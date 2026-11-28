@@ -363,6 +363,35 @@ public class TeaP2BjccMissileCommandLpduAiTests
         });
     }
 
+    // The human marked R2 stands 2.2 y from the right stack's centre toward the left from 8.3, 4.8 y from M1 on the left
+    // stack's inner spot, and a yalm aside from 10.1: M1's bot steps out to 5.5 y from it on the line through its own spot
+    // both times, the second time not through where it stepped to.
+    [Test]
+    public void ABotSteppedOutOfAHumanMarkedPlayersCircleStepsOutAgainFromItsOwnSpotAsThatPlayerMoves()
+    {
+        var roll = new Roll(TeaP2ChakramAxis.NorthSouth, true, OffTank, (MeleeDpsB, CasterDps), ShieldHealer, MeleeDpsA, RegenHealer);
+        var toward = Vector2.Normalize(Stage.LeftCentre - Stage.RightCentre);
+        var first = Stage.RightCentre + toward * 2.2f;
+        var then = first + new Vector2(toward.Y, -toward.X);
+        Vector2? own = null;
+        var sent = new List<TrafficMove>();
+        var run = Play(roll, CasterDps, p =>
+        {
+            if (p.Crossed(8.9f)) own = Flat(p.Member(MeleeDpsA)!.Position);
+            if (p.Crossed(12.9f)) sent.AddRange(Traffic(p).Moves.Where(move => move.Seat == MeleeDpsA && move.Kind == TrafficMoveKind.Order && move.At > 8.45f));
+        }, takeovers: [new Takeover(8.3f, first), new Takeover(10.1f, then)]);
+
+        Assert.That(run.Passed, run.ToString);
+        var orders = string.Join("; ", sent.Select(move => $"{F(move.At)} to {move.Via[^1]}"));
+        var steps = new[] { (sent.LastOrDefault(move => move.At < 10.1f), first), (sent.LastOrDefault(move => move.At > 10.1f), then) };
+        Assert.Multiple(() =>
+        {
+            foreach (var (move, from) in steps)
+                Assert.That(move is { } step ? Vector2.Distance(step.Via[^1], from + Vector2.Normalize(own!.Value - from) * 5.5f) : float.NaN, Is.LessThan(0.01f),
+                    $"stepping out of {from}: {orders}");
+        });
+    }
+
     // A human main tank stands 4 y east along the north wall from 15.0, where the first water's healer's east spot lies
     // within 9 y of B: the healer's bot stands 4.3 y west of it. Standing 3 y west, east of it.
     [TestCase(4f, -4.3f)]

@@ -1852,9 +1852,9 @@ party-only, no solo or multiplayer.
     it;
   - 6.16 Earth Missile: the two living players farthest from Brute Justice's centre are read 0.045 s before, as the
     server places a helper under each, and a helper casts the sheet's 5 y circle on the spot each stood on then
-    (`P2Duration.EarthMissilesAreReadBeforeTheirCast`); decided as its bar ends, at 8.86, it kills whoever stands in it then
-    but a tank under its invulnerability, its damage shown 0.93 s later (UNVERIFIED: 0.63 s after the hit goes out);
-    it lands at 9.16, and 0.9 s later a sludge lies on each spot, until 21.76;
+    (`P2Duration.EarthMissilesAreReadBeforeTheirCast`); decided as its bar ends, at 8.86, it kills whoever stands in it
+    then but a tank under its invulnerability, its damage shown 0.93 s later (UNVERIFIED: 0.63 s after the hit goes
+    out); it lands at 9.16, and 0.9 s later a sludge lies on each spot, until 21.76;
   - 8.08 the head markers, the ice (67) on the State's tank and Enumeration (65) on its two damage dealers, those
     alive, and the player's Enumeration line, with which the two farthest are read again; 8.17 Hidden Minefield on the
     spots they stood on then (`P2Duration.TheMinefieldIsReadBeforeItsCast`, 0.09 s), decided at 10.87 as the missiles
@@ -2097,11 +2097,12 @@ party-only, no solo or multiplayer.
     its stack's bots take their spots round where it stands, each moved straight away from where the other stack's
     marked player will stand to 5.4 y from it when nearer (its circle and 0.4 y: the flexer's inner spot is 7.0 y from
     the right centre, so a human 2 y toward the other stack would otherwise take it into both), sent again when it
-    moves over half a yalm; a bot within 5.5 y of a human marked player of the other stack, once that player has stood
-    still 0.5 s, steps to 5.5 y from it on the line through the bot, unless that is within 2 y of a seat it must not
-    meet, and goes back to its own spot once that player stands 6 y from it. The looks run on 0.75 s into the stacks'
-    hold, which stops step-asides only, so that a human R1 half a second late from its mine, still from about 11.3, is
-    read in time.
+    moves over half a yalm; a bot whose own spot lies within 5.5 y of a human marked player of the other stack, once
+    that player has taken its spot (moved since the markers and stood still 0.5 s), steps to 5.5 y from it on the line
+    through its own spot, unless that is within 2 y of a seat it must not meet, steps out again from its own spot, not
+    from where it stepped to, once that player has moved over half a yalm, and goes back to its own spot once that
+    player stands 6 y from it. The looks run on 0.75 s into the stacks' hold, which stops step-asides only, so that a
+    human R1 half a second late from its mine, still from about 11.3, is read in time.
   - From 13.3, every 0.25 s (the mines and the passes until 19.55): the iced main tank back to (0, -15.9), jitter 0.15;
     R1 to wait on (11.0, 4.5), 10 y from its mine, while a mine lives, and with the main tank's ice M1 on (3.9, -10.3)
     until the main tank has settled, in one batch with that look's passes. The main tank has settled once it has
@@ -2261,9 +2262,9 @@ party-only, no solo or multiplayer.
   tank to stand still at the wall), to step away at once, and their spots after (R2's the slot its carrier leaves, or
   back where it waited by H2 when another seat carries it); everyone to keep out of the sludge and the ice, away from
   where the second circles stood until both mines have gone off, 2 y from everyone but its partner, and with
-  Compressed Water on it to take it to B. As the markers show, the player's seat is told its stack (`EnumerationLine`: the left stack's centre about
-  5 y north-west of the middle and the right one's about 4 y north of waymark 1, by the bots waiting round each, its
-  side of it, and a trade named). Nothing is said at a mistake.
+  Compressed Water on it to take it to B. As the markers show, the player's seat is told its stack (`EnumerationLine`:
+  the left stack's centre about 5 y north-west of the middle and the right one's about 4 y north of waymark 1, by the
+  bots waiting round each, its side of it, and a trade named). Nothing is said at a mistake.
 - The line-up, the stack, the five's spots and R1's bait are the split strat's board (its line-up is the board's own
   example roll: which seats pair is the Verdict's roll, not played yet), and R1's side spot is the board's, put as a
   rule. No source fixes these, so they are UNVERIFIED picks: the bosses' start spots (Brute Justice on the board's
@@ -2292,9 +2293,9 @@ party-only, no solo or multiplayer.
   centre, where the board draws the flexers 2.9 y (left) and 2.8 y (right) out, which brings each 0.3 y nearer the other
   stack's circle; the main tank back on (0, -15.9) after its ice, where steps 10 to 12 draw it on (-0.2, -14.9); M1's
   end on (1.6, -4.6), 2.3 y off the board's (-0.6, -3.9), which no rule reaches; M2's on (-2.0, 1.5), 3.5 y off the
-  board's (-2.1, -2.0), which lies 10.4 y from the main tank's ice drop, outside the grown ice's 10 y but inside the 10.55 y
-  the bots keep from it, so the least move that clears that would be to about (-2.0, -1.9). A start at Verdict puts
-  both melee on these ends. No source fixes these, so they are UNVERIFIED picks: the
+  board's (-2.1, -2.0), which lies 10.4 y from the main tank's ice drop, outside the grown ice's 10 y but inside the
+  10.55 y the bots keep from it, so the least move that clears that would be to about (-2.0, -1.9). A start at Verdict
+  puts both melee on these ends. No source fixes these, so they are UNVERIFIED picks: the
   ice drops' 8.8 y from the tornado's centre, between its reach and the small puddle's freeze, and the off tank's
   bearing, 173; the partners' spots; R1's and M1's waits; the water's slots by side, where the board draws the other
   healer and R1 crossing; the first water's healer 4.3 y from the main tank (the board's 3.9) and its side rule (9 y from
@@ -2431,10 +2432,11 @@ party-only, no solo or multiplayer.
     tank, the off tank into each mine within a look of its hold point and each going off with it 5 y out, its own
     straight from its drop with its ice, every pair's colour by 17.3 and the four copies of the pairs, the tornado frozen
     at 15.5 and gone at 16.5 with nobody tethered, the end spots and both bosses at 22.8, and no step aside; and the bots
-    beside a human: a marked player 2 y and 3 y off its centre, a main tank 4 y east or 3 y west at the wall, an iced
-    main tank kept on its drop to 15.0 and then at the wall 4 y west or east of A (M1 on its wait by then, and off it
-    only once the main tank has stood still there), R1 6 y north of the off tank's mine, or 8.2 y north of it with the
-    off tank's ice, an off tank 2 s late through the mines or staying on its wait (the mines left wipe the party at
+    beside a human: a marked player 2 y and 3 y off its centre, one 2.2 y toward the other stack and then a yalm aside
+    (M1 stepping out along the line through its own spot both times), a main tank 4 y east or 3 y west at the wall, an
+    iced main tank kept on its drop to 15.0 and then at the wall 4 y west or east of A (M1 on its wait by then, and off
+    it only once the main tank has stood still there), R1 6 y north of the off tank's mine, or 8.2 y north of it with
+    the off tank's ice, an off tank 2 s late through the mines or staying on its wait (the mines left wipe the party at
     20.2, R1 never leaving its wait), and R1 on the other healer's water slot.
   - The margin suite plays every roll (the four axes, either group, either ice tank, every pair: 96) with the player's
     seat by turns, driven as a bot, against floors from the spots with every bot anywhere in its jitter, less a frame's
