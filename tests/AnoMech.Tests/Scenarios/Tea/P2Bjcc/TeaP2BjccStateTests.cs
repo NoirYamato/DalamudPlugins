@@ -213,6 +213,40 @@ public class TeaP2BjccStateTests
         }
     }
 
+    // The player alone, its own row: a healer's Yes puts it first for the water and its No after the other healer, a
+    // damage dealer's Yes first for the lightning and its No last of the damage dealers; a tank's does nothing.
+    [TestCase(ShieldHealer, true)]
+    [TestCase(RegenHealer, false)]
+    [TestCase(CasterDps, true)]
+    [TestCase(MeleeDpsB, false)]
+    [TestCase(MainTank, true)]
+    public void YourCompressedDebuffMovesYouToTheFrontOrTheBackOfItsOrder(PartyRole seat, bool asks)
+    {
+        var party = PartyWithPlayerIn(seat);
+        foreach (var seed in Enumerable.Range(1, 20))
+        {
+            var overrides = new TeaP2BjccStateOverrides();
+            overrides.CompressedDebuff.Mine = asks;
+            var (forced, free) = (Roll(new Rng(seed), overrides, party), Roll(new Rng(seed), party: party));
+
+            Assert.Multiple(() =>
+            {
+                if (seat is RegenHealer or ShieldHealer)
+                {
+                    Assert.That(forced.FirstWater[asks ? 0 : 1], Is.EqualTo(seat), $"seed {seed}");
+                    Assert.That(Rolls(forced) with { Water = Rolls(free).Water }, Is.EqualTo(Rolls(free)), $"seed {seed}");
+                }
+                else if (TeaP2BjccState.DamageDealers.Contains(seat))
+                {
+                    Assert.That(forced.FirstLightning[asks ? 0 : 3], Is.EqualTo(seat), $"seed {seed}");
+                    Assert.That(forced.FirstLightning.Skip(4), Is.EqualTo(new[] { MainTank, OffTank }));
+                    Assert.That(Rolls(forced) with { Lightning = Rolls(free).Lightning }, Is.EqualTo(Rolls(free)), $"seed {seed}");
+                }
+                else Assert.That(Rolls(forced), Is.EqualTo(Rolls(free)), $"seed {seed}: a tank's row does nothing");
+            });
+        }
+    }
+
     // With seats: H2 asks for the water, M2 refuses the lightning, R1 asks for it.
     [Test]
     public void EachSeatsCompressedDebuffMovesItToTheFrontOrTheBackOfItsOrder()
@@ -310,7 +344,7 @@ public class TeaP2BjccStateTests
         {
             StartFrom = SuperJump, NisiStartOn = TeaP2NisiStartsOn.DamageDealers, Chakrams = TeaP2ChakramAxis.SoutheastNorthwest,
             Parts = (Chakrams, TeaP2BjccPart.Verdict), FirstNisi = [(MainTank, TeaP2NisiColour.Alpha)], FirstWater = RegenHealer, FirstLightning = CasterDps,
-            ChakramAims = [[MainTank], [OffTank]], FirstWaterMovesTo = [CasterDps], PlayerPressesItsOwnActions = true,
+            ChakramAims = [[MainTank], [OffTank]], FirstWaterMovesTo = [CasterDps],
         };
         host.Nisi[MeleeDpsB] = TeaP2NisiColour.Delta;
         host.Nisi.Mine = TeaP2NisiColour.Beta;
@@ -325,10 +359,10 @@ public class TeaP2BjccStateTests
                 (TeaP2ChakramAxis?)TeaP2ChakramAxis.SoutheastNorthwest)));
             Assert.That((peer.Nisi[MeleeDpsB], peer.Nisi.Mine, peer.CompressedDebuff[ShieldHealer]),
                 Is.EqualTo(((TeaP2NisiColour?)TeaP2NisiColour.Delta, (TeaP2NisiColour?)TeaP2NisiColour.Beta, (bool?)false)));
-            Assert.That((peer.Parts, peer.FirstNisi, peer.FirstWater, peer.FirstLightning, peer.ChakramAims, peer.FirstWaterMovesTo, peer.PlayerPressesItsOwnActions),
+            Assert.That((peer.Parts, peer.FirstNisi, peer.FirstWater, peer.FirstLightning, peer.ChakramAims, peer.FirstWaterMovesTo),
                 Is.EqualTo(((ValueTuple<TeaP2BjccPart, TeaP2BjccPart>?)null, (IReadOnlyList<(PartyRole, TeaP2NisiColour)>?)null, (PartyRole?)null, (PartyRole?)null,
-                    (IReadOnlyList<IReadOnlyList<PartyRole>>?)null, (IReadOnlyList<PartyRole>?)null, false)));
-            Assert.That(json, Does.Not.Contain("\"Parts\"").And.Not.Contain("FirstNisi").And.Not.Contain("ChakramAims").And.Not.Contain("PlayerPresses"));
+                    (IReadOnlyList<IReadOnlyList<PartyRole>>?)null, (IReadOnlyList<PartyRole>?)null)));
+            Assert.That(json, Does.Not.Contain("\"Parts\"").And.Not.Contain("FirstNisi").And.Not.Contain("ChakramAims"));
         });
     }
 

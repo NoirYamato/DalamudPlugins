@@ -32,7 +32,8 @@ public sealed class TeaP2BjccState
 
     // Who takes the first Compressed Water and Lightning: the first seat of each that lives as they land. The
     // lightning's ends with the main tank, then the off tank, which take it only with no damage dealer alive
-    // (UNVERIFIED as a rule: the main tank was seen to take it once so, the off tank never).
+    // (UNVERIFIED as a rule: the main tank was seen to take it once so, the off tank never). The water's holds the two
+    // healers alone: with neither alive it is not played, no stack and no tornado (UNVERIFIED).
     public IReadOnlyList<PartyRole> FirstWater { get; }
     public IReadOnlyList<PartyRole> FirstLightning { get; }
 
@@ -46,9 +47,6 @@ public sealed class TeaP2BjccState
     // What the strat asks of the human's seat, from the seats' jobs.
     public TeaP2BjccPlan Plan { get; }
 
-    // Headless runs that press the player's own actions themselves, while the debug driver still walks it.
-    internal bool PlayerPressesItsOwnActions { get; }
-
     // The run's bosses, which the strat reads and puts a later start's state in place through; the scenario sets them.
     internal TeaP2BruteJusticeAndCruiseChaser? Fight { get; init; }
 
@@ -56,7 +54,6 @@ public sealed class TeaP2BjccState
     {
         Parts = TeaP2BjccParts.From(overrides);
         Plan = TeaP2BjccPlan.For(party);
-        PlayerPressesItsOwnActions = overrides.PlayerPressesItsOwnActions;
 
         var rolls = rng.Fork(TheChakramsRolls);
         var onTheSupports = rolls.NextBool();

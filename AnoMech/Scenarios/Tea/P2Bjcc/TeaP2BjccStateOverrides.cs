@@ -30,7 +30,6 @@ public sealed class TeaP2BjccStateOverrides
     internal PartyRole? FirstLightning { get; set; }
     internal IReadOnlyList<IReadOnlyList<PartyRole>>? ChakramAims { get; set; }
     internal IReadOnlyList<PartyRole>? FirstWaterMovesTo { get; set; }
-    internal bool PlayerPressesItsOwnActions { get; set; }
 
     // The first Nisi land on one group, each colour on one of its seats; one healer takes the water and one damage
     // dealer the lightning. A local run knows no seat but the player's, which isn't known until it starts: there Your Nisi
