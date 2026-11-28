@@ -1594,7 +1594,7 @@ in the scenario, whose lines take no `start` since nothing comes before it, `Tea
   second after the press, and the invulnerability with the module on and off.
 
 ## TEA P2
-`Scenarios/Tea/P2Bjcc/`, "Brute Justice and Cruise Chaser", listed after Limit Cut and before Wormhole, in `TeaZone`'s
+`Scenarios/Tea/P2Bjcc/`, "P2 BJCC" (its `Name` "BJCC"), listed after Limit Cut and before Wormhole, in `TeaZone`'s
 `P2` phase: the phase's fight from J Kick to both bosses' fall, in four parts on the fight's clock K, which runs from J
 Kick (`TeaP2BjccParts`: Chakrams, Missile Command, Verdict and Super Jump, kept as 10, 20, 30 and 40 so that a part can
 come before or between). All four are built and offered, and a run from J Kick plays the whole fight. Ids and tunables are in `TeaP2Constants.cs`, which takes an id upstream's
@@ -2886,7 +2886,7 @@ party-only, no solo or multiplayer.
   and `tea-p2-whole-human` (the five human suites) and `tea-p2-bjcc` (every other `TeaP2` class), each timed as the sum
   of its tests' times in one run of every `TeaP2` test but `tea-p2-whole-human`, timed in a process of its own; the
   shared pieces' tests and `ContactTrafficTests` run in `rest`. The soak filter, which plays the whole fight from J
-  Kick, is `FullyQualifiedName~ScenarioCatalogTests&Name~Alexander&Name~Brute&Name~Justice`; no `-Phase` for TEA.
+  Kick, is `FullyQualifiedName~ScenarioCatalogTests&Name~BJCC`; no `-Phase` for TEA.
 - In-game checks still owed, in this order: the arena (the zone's arena slots and objects, which every TEA run sets at
   its start, and slot 7 as J Kick leaves it, which a start at Super Jump sets over them), BGM 723 and where in it a
   start at Super Jump begins; both bosses drawn on the line-up with their layout ids, named, targetable, on the enemy

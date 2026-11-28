@@ -8,11 +8,11 @@ using Stage = AnoMech.Tests.TeaP2BjccStage;
 
 namespace AnoMech.Tests;
 
-// What stands as one part of Brute Justice and Cruise Chaser hands over to the next, which a start at that next part has
-// to put in place: both bosses' spots, facings and targets, each standing tornado's centre and how long to its next
-// check, the Nisi on every living seat with its seconds left, both compressed debuffs' carriers and each Resistance
-// Down's, with their seconds left, every living seat's spot, the Gelid Gaol's centre once it stands, and where the ice
-// landed with which of its two puddles stand. Seconds are counted from the read.
+// What stands as one part of P2 BJCC hands over to the next, which a start at that next part has to put in place: both
+// bosses' spots, facings and targets, each standing tornado's centre and how long to its next check, the Nisi on every
+// living seat with its seconds left, both compressed debuffs' carriers and each Resistance Down's, with their seconds
+// left, every living seat's spot, the Gelid Gaol's centre once it stands, and where the ice landed with which of its
+// two puddles stand. Seconds are counted from the read.
 internal sealed record TeaP2BjccSnapshot(
     float At,
     (Vector2 At, float Facing, PartyRole? Target) BruteJustice,

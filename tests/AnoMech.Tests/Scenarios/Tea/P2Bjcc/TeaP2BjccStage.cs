@@ -10,7 +10,7 @@ using static AnoMech.Scenarios.Tea.P2Bjcc.TeaP2BjccPart;
 
 namespace AnoMech.Tests;
 
-// Brute Justice and Cruise Chaser played with no strat, so its rules can be tested apart from one: the scenario runs
+// P2 BJCC played with no strat, so its rules can be tested apart from one: the scenario runs
 // with a strat index past its list, which seats all eight and moves nobody, and this puts every seat, by teleport,
 // where the fight asks, a frame after each cue. A test then moves one seat into a mistake. Spots are the arena's (x
 // east, z south), bearings clockwise from north. Times are each part's own; C puts one on the run's clock.

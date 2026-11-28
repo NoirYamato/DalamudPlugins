@@ -21,7 +21,7 @@ namespace AnoMech.Scenarios.Tea.P2Bjcc;
 // Run puts there through the piece. One strat instance plays every run, ticked with the scenario.
 public sealed class TeaP2BjccScenario : IScenario
 {
-    public string Name => "Brute Justice and Cruise Chaser";
+    public string Name => "BJCC";
     public IPhase Phase => TeaZone.P2;
     public float BgmSecondsAtStart => MathF.Max(0f, TeaP2BjccParts.FightClock(TeaP2BjccParts.From(settingsWindow.Overrides).First));
 

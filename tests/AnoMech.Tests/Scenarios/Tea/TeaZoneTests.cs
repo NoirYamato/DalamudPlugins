@@ -96,7 +96,7 @@ public class TeaZoneTests
     // Upstream's I1 Limit Cut stays off the menu beside NoirMech's own, which plays the same intermission on its own clock;
     // its files and tests stay, the tests running it outside the catalog. The phases read P1, P2, then P3.
     [Test]
-    public void TheMenuListsTheLivingLiquidLimitCutAndBruteJusticeAndCruiseChaserThenWormholeAndNotUpstreamsI1LimitCut()
+    public void TheMenuListsTheLivingLiquidLimitCutAndBjccThenWormholeAndNotUpstreamsI1LimitCut()
     {
         var tea = ScenarioCatalog.Create().Scenarios.Where(scenario => scenario.Phase.Zone == TeaZone.Instance).ToList();
 
