@@ -92,7 +92,7 @@ public sealed class TeaP2BjccSettingsWindow
         if (ImGui.Combo("##teabjccstart", ref row, labels, labels.Length))
             Overrides.StartFrom = StartFromOfRow(row);
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("A later start puts both bosses and the party where that part begins (Missile Command: as the first water leaves them; Super Jump: the Gavel line-up).");
+            ImGui.SetTooltip("A later start puts both bosses and the party where that part begins (Missile Command: as the first water leaves them; Verdict: as the missiles leave them; Super Jump: the Gavel line-up).");
     }
 
     private void DrawNisiStartOn()

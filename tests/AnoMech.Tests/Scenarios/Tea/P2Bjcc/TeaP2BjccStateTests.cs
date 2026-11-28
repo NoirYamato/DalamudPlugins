@@ -35,7 +35,7 @@ public class TeaP2BjccStateTests
     {
         Assert.That(TeaP2BjccParts.Built, Is.Ordered.And.Unique.And.Not.Empty);
         Assert.That(TeaP2BjccParts.DefaultFirst, Is.EqualTo(TeaP2BjccParts.Built[0]));
-        Assert.That(TeaP2BjccParts.Built, Is.EqualTo(new[] { Chakrams, MissileCommand, SuperJump }));
+        Assert.That(TeaP2BjccParts.Built, Is.EqualTo(new[] { Chakrams, MissileCommand, TeaP2BjccPart.Verdict, SuperJump }));
     }
 
     [Test]
@@ -46,25 +46,30 @@ public class TeaP2BjccStateTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(whole, Is.EqualTo(new TeaP2BjccParts(Chakrams, MissileCommand)), "Verdict is not built");
+            Assert.That(whole, Is.EqualTo(new TeaP2BjccParts(Chakrams, SuperJump)), "every part is built: J Kick to the fall");
             Assert.That(asked, Is.EqualTo(new TeaP2BjccParts(SuperJump, SuperJump)));
             Assert.That(whole.Start(Chakrams), Is.Zero);
             Assert.That(whole.Start(MissileCommand), Is.EqualTo(55.5f).Within(0.001f), "2 s before Missile Command's bar, on the run's clock");
+            Assert.That(whole.Start(TeaP2BjccPart.Verdict), Is.EqualTo(78.4f).Within(0.001f), "2.3 s before Verdict's bar");
+            Assert.That(whole.Start(SuperJump), Is.EqualTo(138.5f).Within(0.001f), "2 s before Photon's bar");
             Assert.That(asked.Start(SuperJump), Is.Zero);
             Assert.That(TeaP2BjccParts.FightClock(SuperJump), Is.EqualTo(136.5f));
             Assert.That(TeaP2BjccParts.FightClock(Chakrams), Is.EqualTo(-2f), "2 s before J Kick");
         });
     }
 
-    // A setup kept by a build that offered more parts.
+    // A setup kept by a build that offered more parts. Every part is built now, so a build that offered fewer stands in.
     [Test]
     public void APickOfAPartNotBuiltPlaysFromTheFirstBuilt([Values(TeaP2BjccPart.Verdict)] TeaP2BjccPart notBuilt)
-        => Assert.That(Parts(new TeaP2BjccStateOverrides { StartFrom = notBuilt }), Is.EqualTo(new TeaP2BjccParts(Chakrams, MissileCommand)));
+        => Assert.That(TeaP2BjccParts.From(new TeaP2BjccStateOverrides { StartFrom = notBuilt }, [Chakrams, MissileCommand, SuperJump]),
+            Is.EqualTo(new TeaP2BjccParts(Chakrams, MissileCommand)));
 
-    // Missile Command is offered: a start there plays it alone while Verdict isn't built.
-    [Test]
-    public void APickOfMissileCommandPlaysItAlone()
-        => Assert.That(Parts(new TeaP2BjccStateOverrides { StartFrom = MissileCommand }), Is.EqualTo(new TeaP2BjccParts(MissileCommand, MissileCommand)));
+    // Every later part is offered: a start there plays on to the fall.
+    [TestCase(MissileCommand)]
+    [TestCase(TeaP2BjccPart.Verdict)]
+    [TestCase(SuperJump)]
+    public void APickOfALaterPartPlaysOnToTheFall(TeaP2BjccPart part)
+        => Assert.That(Parts(new TeaP2BjccStateOverrides { StartFrom = part }), Is.EqualTo(new TeaP2BjccParts(part, SuperJump)));
 
     // A run goes on through the parts built after its first until one is not, so it never waits out a part with no
     // timeline.
@@ -106,10 +111,12 @@ public class TeaP2BjccStateTests
     {
         Assert.Multiple(() =>
         {
-            Assert.That(new[] { (TeaP2BjccPart?)null, Chakrams, MissileCommand, SuperJump }.Select(TeaP2BjccSettingsWindow.StartFromIndex), Is.EqualTo(new[] { 0, 0, 1, 2 }));
-            Assert.That((TeaP2BjccSettingsWindow.StartFromOfRow(0), TeaP2BjccSettingsWindow.StartFromOfRow(1), TeaP2BjccSettingsWindow.StartFromOfRow(2)),
-                Is.EqualTo(((TeaP2BjccPart?)null, (TeaP2BjccPart?)MissileCommand, (TeaP2BjccPart?)SuperJump)));
-            Assert.That(TeaP2BjccParts.Built.Select(TeaP2BjccSettingsWindow.Label), Is.EqualTo(new[] { "Chakrams", "Missile Command", "Super Jump" }));
+            Assert.That(new[] { (TeaP2BjccPart?)null, Chakrams, MissileCommand, TeaP2BjccPart.Verdict, SuperJump }.Select(TeaP2BjccSettingsWindow.StartFromIndex),
+                Is.EqualTo(new[] { 0, 0, 1, 2, 3 }));
+            Assert.That((TeaP2BjccSettingsWindow.StartFromOfRow(0), TeaP2BjccSettingsWindow.StartFromOfRow(1), TeaP2BjccSettingsWindow.StartFromOfRow(2),
+                    TeaP2BjccSettingsWindow.StartFromOfRow(3)),
+                Is.EqualTo(((TeaP2BjccPart?)null, (TeaP2BjccPart?)MissileCommand, (TeaP2BjccPart?)TeaP2BjccPart.Verdict, (TeaP2BjccPart?)SuperJump)));
+            Assert.That(TeaP2BjccParts.Built.Select(TeaP2BjccSettingsWindow.Label), Is.EqualTo(new[] { "Chakrams", "Missile Command", "Verdict", "Super Jump" }));
             Assert.That(new[] { Chakrams, MissileCommand, TeaP2BjccPart.Verdict, SuperJump }.Select(TeaP2BjccSettingsWindow.Label),
                         Is.EqualTo(new[] { "Chakrams", "Missile Command", "Verdict", "Super Jump" }));
         });

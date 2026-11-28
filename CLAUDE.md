@@ -1590,8 +1590,7 @@ in the scenario, whose lines take no `start` since nothing comes before it, `Tea
 `Scenarios/Tea/P2Bjcc/`, "Brute Justice and Cruise Chaser", listed after Limit Cut and before Wormhole, in `TeaZone`'s
 `P2` phase: the phase's fight from J Kick to both bosses' fall, in four parts on the fight's clock K, which runs from J
 Kick (`TeaP2BjccParts`: Chakrams, Missile Command, Verdict and Super Jump, kept as 10, 20, 30 and 40 so that a part can
-come before or between). The Chakrams part, Missile Command and Super Jump are built and offered; Verdict comes next,
-and P2 is released once all four are. Ids and tunables are in `TeaP2Constants.cs`, which takes an id upstream's
+come before or between). All four are built and offered, and a run from J Kick plays the whole fight. Ids and tunables are in `TeaP2Constants.cs`, which takes an id upstream's
 `TeaConstants` already names from there, the ray's two under upstream's names (`P2ActionId.ApocalypticRay` is the ray's
 start, 18507, and `ApocalypticRayHit` each of its hits, 18508), the attacks in `TeaP2Actions.cs`, and
 `TeaP2BruteJusticeAndCruiseChaser` (`TeaP2Mechanics.cs`) plays both bosses and every attack, as `TeaP1LivingLiquid` does
@@ -1631,23 +1630,22 @@ party-only, no solo or multiplayer.
     boss's `Position()` every frame, so where one stood is known once it has gone.
 - `TeaZone.P2` plays upstream's Fair Skies from J Kick on (`TeaConstants.Weather.FairSkiesP2`, 105) and BGM 723
   (`TeaConstants.Bgm.P2`), which takes over from P1's 706 with J Kick; a run's track starts where the fight's clock
-  stands as its first part starts (`BgmSecondsAtStart`, 136.5 s for Super Jump; at the Chakrams part, 2 s before J
-  Kick, from the run's start). The rim kills as in P1.
+  stands as its first part starts (`BgmSecondsAtStart`, 53.5 s for Missile Command, 76.4 s for Verdict, 136.5 s for
+  Super Jump; at the Chakrams part, 2 s before J Kick, from the run's start). The rim kills as in P1.
 - Script and check, as P1: no enmity and no health are played. Photon hurts nobody (each hit leaves its player at
   exactly 1 HP in the fight), both bosses fall on the timeline at K 164.8, and neither enrage nor either boss's
   auto-attacks are played. Positions are played for real and the human's own presses are heard. A mistake kills by the
   fight's own rule as the fight decides it, with the reason, never a strat spot. One whose cost the fight plays later
   costs nothing at the mistake, not even a chat line: a Nisi colour nobody carries any more is paid for at Gavel, and a
   Compressed Lightning carrier left alone in its stack takes the lightning back and dies at its next go-off, both in the
-  Verdict part. Until that part is built a run from the Chakrams part, which plays on through Missile Command, ends
-  before either and reports Succeeded after one.
-- The parts. `TeaP2BjccParts.Built` is what Start from offers, in the fight's order (the Chakrams part, Missile Command
-  and Super Jump), a part once its strat clears the catalog's sunny day. A run starts at Start from's part when that is
-  built, else at `DefaultFirst`, the first built, and plays on through every part built after it until one is not, so it
-  never waits out a part with no timeline: while Verdict isn't built, the default run is the Chakrams part into Missile
-  Command, which the catalog's sunny day and its pause sweep play, and `TeaP2BjccHandoverTests` plays a start at Missile
-  Command and one at Super Jump with bots alone, on ten seeds and through pauses as the sweep makes them on five, each
-  with a short pause in its own part's holds and looks. It also reads a run from J Kick at 55.4,
+  Verdict part.
+- The parts. `TeaP2BjccParts.Built` is what Start from offers, in the fight's order (the Chakrams part, Missile Command,
+  Verdict and Super Jump), a part once its strat clears the catalog's sunny day. A run starts at Start from's part when
+  that is built, else at `DefaultFirst`, the first built, and plays on through every part built after it until one is
+  not, so it never waits out a part with no timeline: the default run is the whole fight, J Kick to the fall, which the
+  catalog's sunny day and its pause sweep play, and `TeaP2BjccHandoverTests` plays a start at Missile Command, one at
+  Verdict and one at Super Jump with bots alone, each on to the fall, on ten seeds and through pauses as the sweep makes
+  them on five, each with a short pause in its own part's holds and looks. It also reads a run from J Kick at 55.4,
   bots alone on eight rolls, against what a start at Missile Command will put in place (`TeaP2BjccSnapshot`): the fight's
   state exactly (the Nisi's holders and seconds, both carriers and Resistance Downs and their seconds, the tornado and
   its next check, the targets), both bosses within 0.6 y and 10 degrees of their rest by the axis, and every seat within
@@ -1656,8 +1654,8 @@ party-only, no solo or multiplayer.
   change meant to alter the part has to retake. A headless run's pin (the internal
   `Parts`) is taken as it is, built or not, and `Plays` is a plain range test, so a part's rules can be tested before
   its strat offers it. `FightClock` answers the parts with a timeline (Chakrams: K -2.0, 2 s before J Kick; Missile
-  Command: K 53.5, 2 s before its bar; Super Jump: K 136.5, 2 s before Photon 2's bar, UNVERIFIED: 5.3 s after Gavel goes
-  out at K 131.2). Start from's first row is
+  Command: K 53.5, 2 s before its bar; Verdict: K 76.4, 2.3 s before its bar; Super Jump: K 136.5, 2 s before Photon 2's
+  bar, UNVERIFIED: 5.3 s after Gavel goes out at K 131.2). Start from's first row is
   stored as no pick, so that no pick still plays the whole fight once an earlier part is built.
 - A later start's state, both bosses' spots and the party's among it, is put in place by the strat's own `Run`
   through the piece's public methods (`Stand`); the scenario and the State never read the strat. The scenario reads
@@ -1967,8 +1965,9 @@ party-only, no solo or multiplayer.
   starts from 1.5 s before a decision that reads where it stands (`Hold`: the lanes, the blasts, the stacks, the cone
   for the off tank, the tornado's rise for the water's carrier). The debug-driven player's seat is planned as a bot.
   `StandDown` drops every pending move and ends the watch; the Chakrams part's strat stands it down as the part ends
-  when Missile Command isn't played, and the Missile Command part's as it ends when Verdict isn't. A run that plays
-  both parts keeps one planner: as Missile Command begins, the Chakrams part's goes on under that part's rules
+  when Missile Command isn't played, the Missile Command part's as it ends when Verdict isn't, and the Verdict part's
+  just after Gavel's clearing, whatever follows. A run that plays several parts keeps one planner: as Missile Command
+  begins, the Chakrams part's goes on under that part's rules, and as Verdict begins under Verdict's
   (`GoesOnUnder`), every walk, departure, follow, guess of the human and hold carrying over, so that a bot still on its
   way is planned round as it walks and a human that leaves its last spot of the Chakrams part early is guessed heading
   for its first of Missile Command (`ThenExpectTheHumanToVisit`). `TheHumanHasStoodStillFor` tells a strat whether the
