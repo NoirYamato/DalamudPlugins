@@ -1308,11 +1308,10 @@ multiplayer. The pull has its own section below; this one is about the two later
   (`TetherOf`), each healer's cleanse order (`CleanseOrder`), the doll each damage dealer takes (`DollOf`), and
   whether the human tanks or cleanses on its job (`HumanTanks`, `HumanCleanses`). The scenario reads none of it. A
   healer's seat on a job without Esuna is held to no cleanse: the run cleanses for it. The strat presses nothing for a
-  human in its seat that its job can press. In
-  headless runs the debug driver walks the player's seat and presses nothing, so the strat presses for it too (its
-  cleanses, and in the pull its Provokes, invulnerability and doll), unless a test sets the internal
-  `PlayerPressesItsOwnActions`. The human suites leave that off: the seat a human from the first frame is all that
-  tells the strat, as in the plugin.
+  human in its seat that its job can press. In headless runs the debug driver walks the player's seat and presses
+  nothing, so the strat presses for it too (its cleanses, and in the pull its Provokes, invulnerability and doll),
+  unless a test sets the internal `PlayerPressesItsOwnActions`. The human suites leave that off: the seat a human from
+  the first frame is all that tells the strat, as in the plugin.
 - UNVERIFIED in `TeaP1Constants`: the puddle's 7.6 y and that its object takes no spawn arguments, the waves' and
   cleaves' half-angles, the telegraphed wave's knockback (10 y, its speed, straight away from its source), the puddle's
   first harmless second, the Liquid's 6.0 y stop and both set-off distances, where between 15.15 and 16.13 y the
@@ -1859,9 +1858,9 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
     then but a tank under its invulnerability, its damage shown 0.93 s later (UNVERIFIED: 0.63 s after the hit goes
     out); it lands at 9.16, and 0.9 s later a sludge lies on each spot, until 21.76;
   - 8.08 the head markers, the ice (67) on the State's tank and Enumeration (65) on its two damage dealers, those alive,
-    with which the two farthest are read again; 8.17 Hidden Minefield on the spots
-    they stood on then (`P2Duration.TheMinefieldIsReadBeforeItsCast`, 0.09 s), decided at 10.87 as the missiles are,
-    which lands at 11.17 and leaves an unseen mine on each circle's centre;
+    with which the two farthest are read again; 8.17 Hidden Minefield on the spots they stood on then
+    (`P2Duration.TheMinefieldIsReadBeforeItsCast`, 0.09 s), decided at 10.87 as the missiles are, which lands at 11.17
+    and leaves an unseen mine on each circle's centre;
   - 13.2 the Ice Missile from a helper round the living ice tank where it stands then, the sheet's 6 y: its tank takes a
     plain hit and whoever else it catches dies a second later, but a tank under its invulnerability (UNVERIFIED: that a
     second player dies, and the engine's 1 s); and the Enumerations resolve. 14.0 the small ice settles where the Ice
@@ -2638,11 +2637,11 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
     names; and the watch telling whether the human has stood still a second.
   - `TeaP2BjccChakramsLpduHumanTests` seats a human from the part's start on the scripted human the Super Jump suite
     plays (below), which sees what a player sees: J Kick, its boss on the centre, the chakrams appearing with the
-    debuffs, their bars, Optical Sight's bar, their hit, Photon's hits, the colours
-    in the party list, Spin Crusher's bar, the stacks going off and the tornado rising. A tank crosses the middle as J
-    Kick lands and takes the clock once its boss stands on the centre, the others 4 s after J Kick; out to its spot at
-    the edge as the bars show and back once the chakrams have gone off (the north-south M2 by (1, 1) out, and back round
-    the north by (-3.5, -7.5) once the main tank and M1 are back, sprinting); a damage dealer walks onto its partner a
+    debuffs, their bars, Optical Sight's bar, their hit, Photon's hits, the colours in the party list, Spin Crusher's
+    bar, the stacks going off and the tornado rising. A tank crosses the middle as J Kick lands and takes the clock
+    once its boss stands on the centre, the others 4 s after J Kick; out to its spot at the edge as the bars
+    show and back once the chakrams have gone off (the north-south M2 by (1, 1) out, and back round the north
+    by (-3.5, -7.5) once the main tank and M1 are back, sprinting); a damage dealer walks onto its partner a
     quarter second after Photon's hits, aimed again every 0.25 s; each goes to its spot for the split once its pair
     carries one colour, a ranged lightning carrier by its lane; the off tank steps out a tenth after the bar; the water's
     members leave along their bearings a tenth after it goes off, its carrier once the tornado has risen, sprinting. It
@@ -2930,23 +2929,24 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   Crusher's cone where he faced as its bar began, a human tank's 3.5 y throw and Arm's Length holding it, and the lane's
   30 y throw on a human tank under its invulnerability; the stacks' hits and the tornado a second later, on no water;
   the bots' walks through the planner, whether a wait, a corner or a step aside reads as natural. For Missile Command:
-  its bar on Brute Justice; each Earth Missile's omen under the two
-  farthest; the sludge's look and size against its 5 y, drawn with an id and a placement only (if it draws nothing, or
-  in the wrong state, upstream's voidzone arguments above), Sludge's and Heavy's icons on a player in it, and whether
-  the client slows that player for the sim's Heavy; Hidden Minefield's omen, nothing drawn for a mine, Hidden Mine's hit
-  as the off tank comes within 5 y of one (and where a human off tank sets one off, against the fight's 4.9 to 5.45 y),
-  and Shrapnel's; the two head markers; the Ice Missile's hit round its tank, and the small and the grown ice against 6
-  and 10 y, standing together for about three seconds; the Gelid Gaol on the tornado 2.3 s after the Ice Missile and the
+  its bar on Brute Justice; each Earth Missile's omen under the two farthest; the sludge's look and size against its
+  5 y, drawn with an id and a placement only (if it draws nothing, or in the wrong state, upstream's voidzone
+  arguments above), Sludge's and Heavy's icons on a player in it, and whether the client slows that player for the
+  sim's Heavy; Hidden Minefield's omen, nothing drawn for a mine, Hidden Mine's hit as the off tank comes within
+  5 y of one (and where a human off tank sets one off, against the fight's 4.9 to 5.45 y), and Shrapnel's; the
+  two head markers; the Ice Missile's hit round its tank, and the small and the grown ice against 6 and 10 y,
+  standing together for about three seconds; the Gelid Gaol on the tornado 2.3 s after the Ice Missile and the
   tornado leaving a second later, and with a drop 10 to 14 y off the gaol only after the growth; Severe Contamination's
-  look; Enumeration's release round each marked player, with no hit shown; the bots' baits, trades, passes and splits
-  through the planner, whether its waits and step-asides read as natural at its 2 y. For the Verdict part: Verdict's bar, and the Final Judgment icons (2224, 2225, 2139, 2140) and Penalty III (1035)
-  on the party list with no timer; Limit Cut's bar, Invincibility on Cruise Chaser and the Plasma Shield 4.25 y ahead of
-  him (its model, name and enemy list entry, with Directional Invincibility), its death as it breaks and Damage Up on
-  him when it stands; Flarethrower's bar, Brute Justice's turn and the cone from his own spot toward the main tank, his
-  stillness after it, Fire Resistance Down II on whom it covers and tornado 2 leaving 1.24 s after it; tornadoes 2 and 3
-  tethering and draining a seat too near; Cruise Chaser's walk behind the gaol and how his model overlapping it looks;
-  Propeller Wind's bar and its release with nobody hit; Gavel's bar and hit, and the clearing (every status gone, the
-  gaol and tornado 3 fading); the Your Verdict row; the bots' break-up after the
+  look; Enumeration's release round each marked player, with no hit shown; the bots' baits, trades, passes and
+  splits through the planner, whether its waits and step-asides read as natural at its 2 y. For the Verdict part:
+  Verdict's bar, and the Final Judgment icons (2224, 2225, 2139, 2140) and Penalty III (1035) on the party list
+  with no timer; Limit Cut's bar, Invincibility on Cruise Chaser and the Plasma Shield 4.25 y ahead of him (its
+  model, name and enemy list entry, with Directional Invincibility), its death as it breaks and Damage Up on
+  him when it stands; Flarethrower's bar, Brute Justice's turn and the cone from his own spot toward the main
+  tank, his stillness after it, Fire Resistance Down II on whom it covers and tornado 2 leaving 1.24 s after it;
+  tornadoes 2 and 3 tethering and draining a seat too near; Cruise Chaser's walk behind the gaol and how his
+  model overlapping it looks; Propeller Wind's bar and its release with nobody hit; Gavel's bar and hit, and the
+  clearing (every status gone, the gaol and tornado 3 fading); the Your Verdict row; the bots' break-up after the
   second stacks, the main tank's drag on the rolls that need it, the third pass in the line, the splits, the main tank
   leading Brute Justice beside the line-up and the line-up from both sides, and beside a player: a partner bot joining a
   player carrier only once its own old colour has run out, the bot waiting on the off tank's place going to a player off
