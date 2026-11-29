@@ -102,6 +102,17 @@ public partial class TeaP2BjccLpduAi : IScenarioAi<TeaP2BjccState>
             schedule(from + look * every);
     }
 
+    private void WhereTheTornadoesStandAndCheck(List<TrafficHazard> hazards)
+    {
+        foreach (var tornado in fight.Tornadoes.Where(tornado => !tornado.Gone))
+        {
+            var round = tornado.Rage.BotsWalkRound + TheBotsKeepOutOfATornadoBy;
+            hazards.Add(TrafficHazard.Circle(Flat(tornado.Centre), round, 0f, float.PositiveInfinity));
+            if (!tornado.Frozen)
+                hazards.Add(TrafficHazard.Circle(Flat(tornado.Centre), round, tornado.FirstChecksAt - ABotIsOutOfATornadoBeforeItsFirstCheckBy, float.PositiveInfinity));
+        }
+    }
+
     private static IAiMove EveryoneOnTheGavelLineUp()
         => Spots(
             (MainTank, TheMainTanksSpotOnTheLineUp), (OffTank, TheOffTanksSpotOnTheLineUp), (RegenHealer, new(-6.4f, -0.5f)), (ShieldHealer, new(-3.5f, 0.5f)),

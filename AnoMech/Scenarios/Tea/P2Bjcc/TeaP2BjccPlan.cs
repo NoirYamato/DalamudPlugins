@@ -57,7 +57,7 @@ public sealed class TeaP2BjccPlan
 
     public PartyRole BaitsSuperJump => PhysRangedDps;
 
-    public static readonly IReadOnlyList<PartyRole> DamageDealers = [MeleeDpsA, MeleeDpsB, PhysRangedDps, CasterDps];
+    public static IReadOnlyList<PartyRole> DamageDealers => TeaP2BjccState.DamageDealers;
 
     // Each damage dealer's partner for the first pass, the support counter-clockwise of it on the clock, and back.
     public static PartyRole PassPartner(PartyRole seat) => seat switch
@@ -329,26 +329,27 @@ public sealed class TeaP2BjccPlan
                    + "him only as Propeller Wind's bar shows, for the line-up: if you carry your colour, your partner waits on its own place for "
                    + "you, so walk onto yours from the north; if not, join your carrier from the north";
         if (HumanSeat is RegenHealer or ShieldHealer)
-            return "Your stacks: if you took the first water, take the second lightning beside the main tank at the north wall, then your "
+            return "Your stacks. If you took the first water: take the second lightning beside the main tank at the north wall, then your "
                    + $"place in the line, {(HumanSeat == ShieldHealer ? "north" : "south")} of the middle, and stand still for the third pass; "
-                   + "then take the third lightning to the off tank in the south-west, 4 y north of it and never on it: you may each carry a "
-                   + "different colour. If not, stack in the second water on B: if it is on you, stay on B until the tornado rises under you, a "
-                   + "second after it goes off; if not, leave B as it goes off; then your place in the line, and stand still for the third pass. "
-                   + TheThirdWater("south");
+                   + "then take the third lightning to the off tank in the south-west, 4 y north of it and never on it (you may each carry a "
+                   + "different colour), and keep out of the third water. If you did not: stack in the second water on B (if it is on you, stay "
+                   + "on B until the tornado rises under you, a second after it goes off; if not, leave B as it goes off), then take your place "
+                   + "in the line and stand still for the third pass; then " + TheThirdWater("south");
         var ranged = HumanSeat is PhysRangedDps or CasterDps;
         var theirWay = ranged ? "east" : "west";
         var before = ranged
             ? "Second water on B: if it is on you, stay on B until the tornado rises under you, a second after it goes off, then go to your wait; "
               + $"if not, leave B as it goes off. Then wait south-east of the middle, {(HumanSeat == PhysRangedDps ? "toward marker 4" : "nearer the middle")}, "
               + "out of the cone's way. "
-            : "Stay out of the second water and lightning. As Flarethrower's bar begins, stand west of Brute Justice, "
+            : "Second water: if it is on you (you took it from the first), stay on B until the tornado rises under you, a second after it "
+              + "goes off; if not, stay out of the second water and lightning. As Flarethrower's bar begins, stand west of Brute Justice, "
               + $"{(HumanSeat == MeleeDpsA ? 5 : 8)} y from his centre and farther from him than the main tank by a yalm or more. ";
         return before + $"In the third pass, once the shield is down, walk onto your support from the {theirWay}, straight in at its place in the line, "
-               + "not along it. " + TheThirdWater(HumanSeat switch { MeleeDpsA => "north-west", MeleeDpsB => "west", _ => "south" });
+               + "not along it. Then " + TheThirdWater(HumanSeat switch { MeleeDpsA => "north-west", MeleeDpsB => "west", _ => "south" });
     }
 
     private static string TheThirdWater(string where)
-        => "Then the third water: if it is on you, stand just west of B and stay until the tornado rises under you, then leave for your place "
+        => "the third water: if it is on you, stand just west of B and stay until the tornado rises under you, then leave for your place "
            + "in the line-up; if the second water was yours, stay out of it, alone on marker 4; otherwise stand " + where + " of its carrier, 4 to 6 y "
            + "from it and apart from the others (you may each carry a different colour), and leave the water at once as it goes off: a tornado "
            + "rises on its carrier's spot and drains whoever is nearest and close to it";
@@ -383,23 +384,29 @@ public sealed class TeaP2BjccPlan
                + $"it, then purple, orange and green, 3 y apart: {place}";
     }
 
-    // Whom `seat` passes with in the third pass, read off the live table and the judgments: a damage dealer holding no
-    // colour walks onto the support that holds its own Final Judgment's colour, and one holding a colour onto the support
-    // judged that colour while it holds none; a support is walked onto by the damage dealer that walks onto it. None with
-    // nobody to pass with.
+    // Whom `seat` passes with in the third pass, read off the live table and the judgments, among the seats `lives` names
+    // (every seat, by default): a damage dealer walks onto a support as WhomItWalksOnto has it, and a support is walked onto
+    // by the damage dealer that walks onto it. None with nobody to pass with.
     public static PartyRole? ThirdPassPartner(PartyRole seat, IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)> judgments,
-        Func<PartyRole, TeaP2NisiColour?> holds)
-        => DamageDealers.Contains(seat)
-            ? WhomItWalksOnto(seat, judgments, holds)
-            : DamageDealers.Where(dealer => WhomItWalksOnto(dealer, judgments, holds) == seat).Select(dealer => (PartyRole?)dealer).FirstOrDefault();
+        Func<PartyRole, TeaP2NisiColour?> holds, Func<PartyRole, bool>? lives = null)
+    {
+        lives ??= _ => true;
+        if (!lives(seat)) return null;
+        return DamageDealers.Contains(seat)
+            ? WhomItWalksOnto(seat, judgments, holds, lives)
+            : DamageDealers.Where(dealer => lives(dealer) && WhomItWalksOnto(dealer, judgments, holds, lives) == seat).Select(dealer => (PartyRole?)dealer).FirstOrDefault();
+    }
 
-    private static PartyRole? WhomItWalksOnto(PartyRole dealer, IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)> judgments,
-        Func<PartyRole, TeaP2NisiColour?> holds)
+    // The support `dealer` walks onto in the third pass, of those `mayTake` lets it take: holding no colour, the one that
+    // holds its own Final Judgment's colour; holding a colour, the one judged that colour while it holds none.
+    public static PartyRole? WhomItWalksOnto(PartyRole dealer, IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)> judgments,
+        Func<PartyRole, TeaP2NisiColour?> holds, Func<PartyRole, bool> mayTake)
     {
         if (holds(dealer) is { } held)
-            return Supports.Where(support => JudgedOf(judgments, support) == held && holds(support) is null).Select(support => (PartyRole?)support).FirstOrDefault();
+            return Supports.Where(support => mayTake(support) && JudgedOf(judgments, support) == held && holds(support) is null)
+                           .Select(support => (PartyRole?)support).FirstOrDefault();
         var own = JudgedOf(judgments, dealer);
-        return Supports.Where(support => holds(support) == own).Select(support => (PartyRole?)support).FirstOrDefault();
+        return Supports.Where(support => mayTake(support) && holds(support) == own).Select(support => (PartyRole?)support).FirstOrDefault();
     }
 
     // In the Gavel line-up the group the first Nisi did not land on carries its colours, as the third pass leaves them, and
@@ -417,7 +424,7 @@ public sealed class TeaP2BjccPlan
         return new TeaP2BjccLineUp(colour, carrier, FromTheNorth: !fromTheSouth);
     }
 
-    private static readonly IReadOnlyList<PartyRole> Supports = [MainTank, OffTank, RegenHealer, ShieldHealer];
+    private static IReadOnlyList<PartyRole> Supports => TeaP2BjccState.Supports;
 
     private static PartyRole? HolderOf(IReadOnlyList<PartyRole> seats, TeaP2NisiColour colour, Func<PartyRole, TeaP2NisiColour?> holds)
         => seats.Where(seat => holds(seat) == colour).Select(seat => (PartyRole?)seat).FirstOrDefault();

@@ -299,13 +299,7 @@ public partial class TeaP2BjccLpduAi
     private IReadOnlyList<TrafficHazard> WhereNobodyMayStandInMissileCommand()
     {
         var hazards = new List<TrafficHazard>();
-        foreach (var tornado in fight.Tornadoes.Where(tornado => !tornado.Gone))
-        {
-            var round = tornado.Rage.BotsWalkRound + TheBotsKeepOutOfATornadoBy;
-            hazards.Add(TrafficHazard.Circle(Flat(tornado.Centre), round, 0f, float.PositiveInfinity));
-            if (!tornado.Frozen)
-                hazards.Add(TrafficHazard.Circle(Flat(tornado.Centre), round, tornado.FirstChecksAt - ABotIsOutOfATornadoBeforeItsFirstCheckBy, float.PositiveInfinity));
-        }
+        WhereTheTornadoesStandAndCheck(hazards);
         TheCirclesCastUnderTheTwoFarthest(hazards, fight.EarthMissileSpots, Elapsed(TheMissilesAreCastAt), Elapsed(TheMissilesAreDecidedAt));
         foreach (var spot in fight.EarthMissileSpots)
             hazards.Add(TrafficHazard.Circle(Flat(spot), P2Geometry.SludgeRadius + APuddleIsKeptOutOfBy, Elapsed(TheSludgeLiesAt), Elapsed(TheSludgeLeavesAt)));

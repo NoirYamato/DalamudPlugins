@@ -65,12 +65,35 @@ public class TeaP2BjccVerdictPlanTests
 
     [TestCase(MainTank, "Your Flarethrower: stay at the north wall until the second lightning has gone off")]
     [TestCase(OffTank, "Your Cruise Chaser: now, as this part begins")]
-    [TestCase(RegenHealer, "Your stacks: if you took the first water")]
-    [TestCase(MeleeDpsA, "Stay out of the second water and lightning. As Flarethrower's bar begins, stand west of Brute Justice, 5 y")]
-    [TestCase(MeleeDpsB, "Stay out of the second water and lightning. As Flarethrower's bar begins, stand west of Brute Justice, 8 y")]
+    [TestCase(RegenHealer, "Your stacks. If you took the first water: take the second lightning beside the main tank")]
+    [TestCase(MeleeDpsA, "Second water: if it is on you (you took it from the first), stay on B until the tornado rises under you")]
+    [TestCase(MeleeDpsB, "Second water: if it is on you (you took it from the first), stay on B until the tornado rises under you")]
     [TestCase(PhysRangedDps, "Second water on B")]
     public void EachSeatIsToldItsOwnDutiesAsThePartBegins(PartyRole seat, string starts)
         => Assert.That(Plan(seat).ChatLines(VerdictOnly)[1], Does.StartWith(starts));
+
+    [TestCase(MeleeDpsA, 5)]
+    [TestCase(MeleeDpsB, 8)]
+    public void AMeleeWithoutTheSecondWaterIsToldToStayOutOfItAndWhereItStandsForFlarethrower(PartyRole seat, int fromHisCentre)
+        => Assert.That(Plan(seat).ChatLines(VerdictOnly)[1],
+            Does.Contain($"if not, stay out of the second water and lightning. As Flarethrower's bar begins, stand west of Brute Justice, {fromHisCentre} y"));
+
+    // The first water's healer takes the third lightning and keeps out of the third water; only the healer that did not
+    // take the first water is told where it stands in the third water.
+    [TestCase(RegenHealer)]
+    [TestCase(ShieldHealer)]
+    public void OnlyTheHealerThatDidNotTakeTheFirstWaterIsToldItsSpotInTheThird(PartyRole seat)
+    {
+        var line = Plan(seat).ChatLines(VerdictOnly)[1];
+        var split = line.IndexOf("If you did not:", StringComparison.Ordinal);
+
+        Assert.That(split, Is.GreaterThan(0), line);
+        Assert.Multiple(() =>
+        {
+            Assert.That(line[..split], Does.Contain("keep out of the third water").And.Not.Contain("otherwise stand"));
+            Assert.That(line[split..], Does.Contain("then the third water: if it is on you").And.Contain("otherwise stand south of its carrier"));
+        });
+    }
 
     [Test]
     public void TheMainTankIsToldToBaitTheConeTowardTheTornadoAndBringBruteJusticeBesideTheLineUp()

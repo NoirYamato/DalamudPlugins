@@ -84,7 +84,7 @@ public partial class TeaP2BjccLpduAi
     private static readonly Vector2 TheNorthSouthM2WaitsEastOfTheClockOn = new(7f, 1f);
     private static readonly Vector2[] TheNorthSouthM2ComesInFromTheEastBy = [new(6.5f, -4.5f), new(2.5f, -7.5f), new(-3.5f, -7.5f), new(-5.6f, -4.6f)];
 
-    private static readonly PartyRole[] Supports = [MainTank, OffTank, RegenHealer, ShieldHealer];
+    private static IReadOnlyList<PartyRole> Supports => TeaP2BjccState.Supports;
     private static readonly PartyRole[] Healers = [RegenHealer, ShieldHealer];
     private static readonly PartyRole[] TheNorthSouthM2CrossesInFrontOf = [MainTank, MeleeDpsA];
 

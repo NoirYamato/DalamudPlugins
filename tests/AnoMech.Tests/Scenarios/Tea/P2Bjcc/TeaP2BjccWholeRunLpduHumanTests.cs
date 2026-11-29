@@ -87,6 +87,43 @@ public class TeaP2BjccWholeRunLpduHumanTests
         runs.AssertNoneLostBut();
     }
 
+    // A melee walking on time stands in the first water for the split, as Missile Command's suite plays it, and the water
+    // moves to it as it goes off: it takes the second water to B in Missile Command, waits there in the Verdict part for
+    // its tornado to rise under it, as its line says, and then stands alone on marker 4 for the third stacks, under the
+    // water's Resistance Down; the bots take the third water without it. Nobody dies from J Kick to the fall.
+    [Test]
+    public void AMeleeThatTakesTheSecondWaterOutOfTheFirstIsNeverCaught([Values(PartyRole.MeleeDpsA, PartyRole.MeleeDpsB)] PartyRole seat)
+    {
+        var runs = new TeaP1HumanRuns();
+        var verdictStart = new TeaP2BjccParts(Chakrams, SuperJump).Start(TeaP2BjccPart.Verdict);
+        foreach (var (seed, axis, group, iceOn) in Runs())
+        {
+            PartyRole? carried = null;
+            var (run, human) = Human.Play(new TeaP2BjccHumanPlay(seat, TeaP2HumanPace.Walking, 0f) { StandsInTheFirstWater = true }, seed, stage: TheWholeFight, pin: o =>
+            {
+                o.Chakrams = axis;
+                o.ChakramAims = null;
+                o.NisiStartOn = group;
+                o.FirstNisi = null;
+                o.FirstWater = PartyRole.ShieldHealer;
+                o.FirstLightning = seat == PartyRole.MeleeDpsA ? PartyRole.MeleeDpsB : PartyRole.MeleeDpsA;
+                o.FirstWaterMovesTo = Stage.Order(seat);
+                o.IceTank = iceOn;
+                o.EnumerationPair = null;
+                o.VerdictColours = null;
+                o.SecondWaterMovesTo = null;
+                o.ThirdWaterMovesTo = null;
+            }, probe: p =>
+            {
+                if (p.Crossed(verdictStart + 4f)) carried = TeaP2BjccScenarioTests.Seat(Stage.Fight(p).Compressed.Carrier(TeaP2Element.Water));
+            });
+            var faults = Faults(run, human).ToList();
+            if (carried != seat && run.Deaths.Count == 0) faults.Add($"the second water on {carried}, not on {seat}");
+            runs.Add($"seed {seed}, {axis}, the Nisi on the {group}, the ice on {iceOn}", run, faults);
+        }
+        runs.AssertNoneLostBut();
+    }
+
     // What every run is held to beside its deaths: it played on to the fall, and the human set off on every walk it lived
     // to see.
     private static IEnumerable<string> Faults(ScenarioRun run, Human human)

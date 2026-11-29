@@ -243,7 +243,7 @@ public class TeaP2BjccVerdictLpduAiTests
             }
             if (p.Crossed(9.3f) && roll.Drags && tornado is { } dragged)
             {
-                var off = MathF.Abs(Vector2.Distance(Flat(fight.BruteJustice.Position()), dragged) - 12f);
+                var off = MathF.Abs(Vector2.Distance(Flat(fight.BruteJustice.Position()), dragged) - 12.15f);
                 if (off > 0.4f) problems.Add($"Brute Justice {F(Vector2.Distance(Flat(fight.BruteJustice.Position()), dragged))} y from the tornado after the drag");
             }
             if (p.Crossed(roll.Drags ? 11.0f : 9.3f) && tornado is { } t2 && whereBruteJusticeRests is { } rest)
@@ -320,14 +320,14 @@ public class TeaP2BjccVerdictLpduAiTests
         return MathF.Min(FromTheLeg(at, beside, place), MathF.Min(FromTheLeg(at, beside, lane), FromTheLeg(at, lane, place + new Vector2(0f, 0.5f))));
     }
 
-    // Where a main tank's drag leaves Brute Justice: within 12 y of the tornado he is walked to 12 y from it, or 1.3 y farther
-    // than he stood, inside r 18.5; else where he stands.
+    // Where a main tank's drag leaves Brute Justice: within 12 y of the tornado he is walked to 12 y from it and the main
+    // tank's 0.15 y jitter past that, or 1.3 y farther than he stood, inside r 18.5; else where he stands.
     private static Vector2 TheRestADragLeavesBruteJusticeOn(Vector2 bruteJustice, Vector2 tornado)
     {
         var apart = Vector2.Distance(bruteJustice, tornado);
         if (apart >= 12f) return bruteJustice;
         var away = Vector2.Normalize(bruteJustice - tornado);
-        var dragPoint = tornado + away * MathF.Max(apart + 9.2f, 19.9f);
+        var dragPoint = tornado + away * MathF.Max(apart + 9.2f, 20.05f);
         if (dragPoint.Length() > 18.5f) dragPoint *= 18.5f / dragPoint.Length();
         return dragPoint + Vector2.Normalize(bruteJustice - dragPoint) * 7.9f;
     }

@@ -121,6 +121,7 @@ public partial class TeaP2BjccLpduAi
     private const float TheParkRunsAlongTheWallAt = 18.8f;
     private static readonly float[] TheParkRunsByBearings = [215f, 235f, 255f, 275f];
     private static readonly Vector2 TheOffTanksPark = new(-17.19f, -6.91f);
+    private const float TheParkStaysWithin = 19f;
     private const float AJoinComesInFromOffTheLineBy = 2.5f;
     private const float ACarriersLaneRunsOffTheLineBy = 4f;
     private const float APartnerFromTheWaterWaitsNorthOfItsPlaceBy = 7.5f;
@@ -318,13 +319,7 @@ public partial class TeaP2BjccLpduAi
     private IReadOnlyList<TrafficHazard> WhereNobodyMayStandInTheVerdict()
     {
         var hazards = new List<TrafficHazard>();
-        foreach (var tornado in fight.Tornadoes.Where(tornado => !tornado.Gone))
-        {
-            var round = tornado.Rage.BotsWalkRound + TheBotsKeepOutOfATornadoBy;
-            hazards.Add(TrafficHazard.Circle(Flat(tornado.Centre), round, 0f, float.PositiveInfinity));
-            if (!tornado.Frozen)
-                hazards.Add(TrafficHazard.Circle(Flat(tornado.Centre), round, tornado.FirstChecksAt - ABotIsOutOfATornadoBeforeItsFirstCheckBy, float.PositiveInfinity));
-        }
+        WhereTheTornadoesStandAndCheck(hazards);
         if (fight.Ice.GrownStands && fight.Ice.LandedOn is { } ice)
             hazards.Add(TrafficHazard.Circle(Flat(ice), P2Geometry.GrownIceRadius + APuddleIsKeptOutOfBy, 0f, Verdicts(TheGrownIceLeavesAt - MissileCommandEndsAt)));
         WhereATornadoWillRiseUnderTheWatersLastCarrier(hazards, TheSecondStacksGoOffAt, theSecondWatersCarrier);
@@ -538,7 +533,7 @@ public partial class TeaP2BjccLpduAi
         }
         var away = apart < 1e-3f ? -Vector2.UnitY : Vector2.Normalize(bruteJustice - tornado);
         var stops = fight.BruteJustice.StopsFromItsTarget;
-        var dragPoint = tornado + away * MathF.Max(apart + stops + TheDragTakesBruteJusticeFartherThanHeStoodBy, TheDragLeavesBruteJusticeFromTheTornadoBy + stops);
+        var dragPoint = tornado + away * MathF.Max(apart + stops + TheDragTakesBruteJusticeFartherThanHeStoodBy, TheDragLeavesBruteJusticeFromTheTornadoBy + BaitJitter + stops);
         if (dragPoint.Length() > TheDragPointStandsNoFurtherOutThan) dragPoint *= TheDragPointStandsNoFurtherOutThan / dragPoint.Length();
         theMainTankDraggedBruteJustice = true;
         var fromTheDragPoint = Vector2.Distance(dragPoint, bruteJustice);
@@ -648,13 +643,11 @@ public partial class TeaP2BjccLpduAi
     private bool TheShieldIsDown => fight.Shield.Broke;
 
     private PartyRole? WhomItTakesItsJudgmentFrom(PartyRole damageDealer, IReadOnlyCollection<PartyRole> takenByOthers)
-    {
-        if (HoldsNow(damageDealer) is { } held)
-            return Supports.Where(support => !takenByOthers.Contains(support) && world.Party.Get(support).IsAlive() && JudgedOf(support) == held && HoldsNow(support) is null)
-                           .Select(support => (PartyRole?)support).FirstOrDefault();
-        var own = JudgedOf(damageDealer);
-        return Supports.Where(support => !takenByOthers.Contains(support) && HoldsNow(support) == own).Select(support => (PartyRole?)support).FirstOrDefault();
-    }
+        => TeaP2BjccPlan.WhomItWalksOnto(damageDealer, state.Verdict, HoldsNow, support => !takenByOthers.Contains(support) && Lives(support));
+
+    private PartyRole? ThirdPassPartner(PartyRole seat) => TeaP2BjccPlan.ThirdPassPartner(seat, state.Verdict, HoldsNow, Lives);
+
+    private bool Lives(PartyRole seat) => world.Party.Get(seat).IsAlive();
 
     private PartyRole? TheSupportItSharesItsJudgmentsColourWith(PartyRole damageDealer)
     {
@@ -699,7 +692,7 @@ public partial class TeaP2BjccLpduAi
     {
         var human = world.Party.PlayerRole;
         if (IsABot(human) || orders.ContainsKey(human) || !world.Party.Get(human).IsAlive() || sentToTheirThirdStacks.Contains(human)) return;
-        if (TeaP2BjccPlan.ThirdPassPartner(human, state.Verdict, HoldsNow) is not { } partner || partner == theHumansThirdPassWasSentWith) return;
+        if (ThirdPassPartner(human) is not { } partner || partner == theHumansThirdPassWasSentWith) return;
         if (TeaP2BjccPlan.DamageDealers.Contains(human) ? TheSupportItSharesItsJudgmentsColourWith(human) is not null : TheSupportsJudgmentIsShared(human)) return;
         theHumansThirdPassWasSentWith = partner;
         if (TeaP2BjccPlan.DamageDealers.Contains(human))
@@ -718,7 +711,7 @@ public partial class TeaP2BjccLpduAi
     {
         var human = world.Party.PlayerRole;
         if (IsABot(human) || !world.Party.Get(human).IsAlive()) return;
-        if (TeaP2BjccPlan.ThirdPassPartner(human, state.Verdict, HoldsNow) is not { } partner) return;
+        if (ThirdPassPartner(human) is not { } partner) return;
         theHumansThirdPassPartner = partner;
         traffic!.TheHumanPassesWith(partner);
     }
@@ -745,7 +738,7 @@ public partial class TeaP2BjccLpduAi
                 : theHumansThirdPassWasSentWith;
             if (support is not { } with || seat != damageDealer && seat != with) continue;
             if (!world.Party.Get(damageDealer).IsAlive() || !world.Party.Get(with).IsAlive() || TheSupportItSharesItsJudgmentsColourWith(damageDealer) is not null) continue;
-            if (TeaP2BjccPlan.ThirdPassPartner(damageDealer, state.Verdict, HoldsNow) == with) return true;
+            if (ThirdPassPartner(damageDealer) == with) return true;
         }
         return false;
     }
@@ -756,7 +749,12 @@ public partial class TeaP2BjccLpduAi
         var orders = new Dictionary<PartyRole, Order>();
         foreach (var seat in seats.Distinct())
         {
-            if (sentToTheirThirdStacks.Contains(seat) || !world.Party.Get(seat).IsAlive() || !spots.TryGetValue(seat, out var spot)) continue;
+            if (sentToTheirThirdStacks.Contains(seat) || !world.Party.Get(seat).IsAlive()) continue;
+            if (!spots.TryGetValue(seat, out var spot) || ATornadoLeftStandingReaches(spot))
+            {
+                if (IsABot(seat)) sentToTheirThirdStacks.Add(seat);
+                continue;
+            }
             sentToTheirThirdStacks.Add(seat);
             orders[seat] = new Order(spot, seat is OffTank || seat == TheThirdStacks().Lightning ? BaitJitter : WallJitter);
         }
@@ -764,6 +762,10 @@ public partial class TeaP2BjccLpduAi
         if (orders.ContainsKey(world.Party.PlayerRole)) ExpectTheHumanAt([orders[world.Party.PlayerRole].Destination, .. TheHumansWayToTheLineUp(orders[world.Party.PlayerRole].Destination)]);
         traffic!.Send(orders, deadline: world.Events.Elapsed + AThirdStackSpotIsDueAfter);
     }
+
+    private bool ATornadoLeftStandingReaches(Vector2 spot)
+        => fight.Tornadoes.Any(tornado => !tornado.Gone && !tornado.Frozen
+                                          && Vector2.Distance(Flat(tornado.Centre), spot) < tornado.Rage.BotsWalkRound + TheBotsKeepOutOfATornadoBy);
 
     private Dictionary<PartyRole, Vector2> TheThirdStacksSpots()
     {
@@ -785,7 +787,7 @@ public partial class TeaP2BjccLpduAi
         var spots = new Dictionary<PartyRole, Vector2>();
         var left = new List<Vector2>();
         foreach (var (melee, spot) in new[] { (MeleeDpsA, MeleeOnesSpotInTheThirdWater), (MeleeDpsB, MeleeTwosSpotInTheThirdWater) })
-            if (melee != stacks.ThirdWater) spots[melee] = spot;
+            if (melee != stacks.ThirdWater && melee != stacks.SecondWater) spots[melee] = spot;
             else left.Add(spot);
         left.Insert(0, TheFourthsSpotInTheThirdWater);
         foreach (var seat in TheSecondWatersTrio().Where(seat => seat != stacks.SecondWater && seat != stacks.ThirdWater && seat != stacks.Lightning))
@@ -818,7 +820,7 @@ public partial class TeaP2BjccLpduAi
         var role = TheLineUpRole(human);
         var place = ThePlaceOf(human);
         if (human == MainTank) return [place + TheMainTankWaitsBesideItsPlaceBy];
-        if (human == OffTank) return [TheOffTanksPark];
+        if (human == OffTank) return [TheParkBehindTheGaol()];
         if (role.JoinsCarrier is not null)
         {
             var side = role.FromTheNorth ? -1f : 1f;
@@ -865,9 +867,16 @@ public partial class TeaP2BjccLpduAi
     {
         if (!IsABot(OffTank) || !world.Party.Get(OffTank).IsAlive()) return;
         var lane = TheParkRunsByBearings.Select(bearing => Off(Vector2.Zero, TheParkRunsAlongTheWallAt, bearing)).ToList();
-        traffic!.Send(new Dictionary<PartyRole, Order> { [OffTank] = new(TheOffTanksPark, 0f, Lane: lane, KeepsToItsLane: true, Sprint: true) },
+        lane[^1] = InsideTheRim(lane[^1] + TheGaolStandsOffDBy(), TheParkRunsAlongTheWallAt);
+        traffic!.Send(new Dictionary<PartyRole, Order> { [OffTank] = new(TheParkBehindTheGaol(), 0f, Lane: lane, KeepsToItsLane: true, Sprint: true) },
             deadline: Verdicts(CruiseChaserIsParkedBy));
     }
+
+    private Vector2 TheParkBehindTheGaol() => InsideTheRim(TheOffTanksPark + TheGaolStandsOffDBy(), TheParkStaysWithin);
+
+    private Vector2 TheGaolStandsOffDBy() => fight.Gaol.StandsOn is { } gaol ? Flat(gaol) - D : Vector2.Zero;
+
+    private static Vector2 InsideTheRim(Vector2 spot, float within) => spot.Length() <= within ? spot : spot * (within / spot.Length());
 
     private void TheMainTankTakesItsPlaceOnceItStandsBesideIt()
     {

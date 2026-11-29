@@ -204,7 +204,15 @@ internal sealed partial class TeaP2BjccHuman
                 break;
             case MeleeDpsA or MeleeDpsB:
                 if (!play.GoesBesideBruteJusticeOnlyAsFlarethrowersBarBegins)
-                    yield return new(TheSecondStacksGoOff, BreaksUpAfterTheSecondStacks, ItsSpotBesideBruteJustice, TowardBruteJusticesCentre);
+                {
+                    yield return new(TheSecondStacksGoOff, BreaksUpAfterTheSecondStacks, p => WaitsForItsTornado ? null : ItsSpotBesideBruteJustice(p),
+                        TowardBruteJusticesCentre);
+                    yield return new(TheSecondTornadoRises, LeavesAfterItsTornadoRises, p => WaitsForItsTornado ? ItsSpotBesideBruteJustice(p) : null,
+                        TowardBruteJusticesCentre)
+                    {
+                        Sprints = true,
+                    };
+                }
                 yield return new(FlarethrowerBar, TakesItsSpotAfterFlarethrower, ItsSpotBesideBruteJustice, TowardBruteJusticesCentre);
                 break;
             default:
@@ -372,7 +380,7 @@ internal sealed partial class TeaP2BjccHuman
         if (stacks.ThirdWater is { } thirdWater) spots[thirdWater] = Stage.TheThirdWatersCarrier;
         var left = new List<Vector2> { Stage.TheFourthInTheThirdWater };
         foreach (var melee in new[] { MeleeDpsA, MeleeDpsB })
-            if (melee != stacks.ThirdWater) spots[melee] = Stage.TheMeleeInTheThirdWater[melee];
+            if (melee != stacks.ThirdWater && melee != stacks.SecondWater) spots[melee] = Stage.TheMeleeInTheThirdWater[melee];
             else left.Add(Stage.TheMeleeInTheThirdWater[melee]);
         var firstWater = Stage.Scenario(p).State!.FirstWater[0];
         foreach (var other in new[] { firstWater == RegenHealer ? ShieldHealer : RegenHealer, PhysRangedDps, CasterDps }

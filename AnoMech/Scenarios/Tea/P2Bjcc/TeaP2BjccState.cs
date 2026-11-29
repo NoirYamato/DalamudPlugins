@@ -86,7 +86,7 @@ public sealed class TeaP2BjccState
         NisiStartOn = overrides.FirstNisi is { Count: > 0 } pinnedNisi ? GroupOf(pinnedNisi[0].Seat)
             : asked.Count > 0 ? GroupOf(asked[0].Role)
             : overrides.NisiStartOn ?? (onTheSupports ? TeaP2NisiStartsOn.Supports : TeaP2NisiStartsOn.DamageDealers);
-        FirstNisi = overrides.FirstNisi ?? Deal(NisiStartOn, colours, asked);
+        FirstNisi = overrides.FirstNisi ?? Deal(NisiStartOn == TeaP2NisiStartsOn.Supports ? Supports : DamageDealers, colours, asked);
 
         var debuffs = overrides.CompressedDebuff.Resolve(party.PlayerRole).ToDictionary(choice => choice.Role, choice => choice.Value);
         FirstWater = overrides.FirstWater is { } pinnedWater ? Healers.OrderBy(seat => seat != pinnedWater).ToList() : Asked(water, debuffs);
@@ -121,36 +121,19 @@ public sealed class TeaP2BjccState
         var thirdWaterMovesTo = verdict.Shuffle(PerRole.All);
         var judgmentsAsked = overrides.Verdict.Resolve(party.PlayerRole);
         SecondWaterMovesTo = overrides.SecondWaterMovesTo ?? secondWaterMovesTo;
-        Verdict = overrides.VerdictColours ?? [.. Judge(Supports, supportsJudged, judgmentsAsked), .. Judge(DamageDealers, damageDealersJudged, judgmentsAsked)];
+        Verdict = overrides.VerdictColours ?? [.. Deal(Supports, supportsJudged, judgmentsAsked), .. Deal(DamageDealers, damageDealersJudged, judgmentsAsked)];
         ThirdWaterMovesTo = overrides.ThirdWaterMovesTo ?? thirdWaterMovesTo;
-    }
-
-    // The shuffled colours to `seats` in seat order, then each of them that asked for a colour takes it, trading with
-    // whoever of them had it; one asking for a colour an earlier seat of the group asked for is left out.
-    private static IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)> Judge(IReadOnlyList<PartyRole> seats, IReadOnlyList<TeaP2NisiColour> colours,
-        IReadOnlyList<(PartyRole Role, TeaP2NisiColour Value)> asked)
-    {
-        var judged = seats.Zip(colours).ToDictionary(pair => pair.First, pair => pair.Second);
-        var taken = new List<TeaP2NisiColour>();
-        foreach (var (seat, colour) in asked)
-        {
-            if (!judged.ContainsKey(seat) || taken.Contains(colour)) continue;
-            var holder = judged.First(pair => pair.Value == colour).Key;
-            (judged[holder], judged[seat]) = (judged[seat], colour);
-            taken.Add(colour);
-        }
-        return seats.Select(seat => (seat, judged[seat])).ToList();
     }
 
     private static TeaP2NisiStartsOn GroupOf(PartyRole seat)
         => Supports.Contains(seat) ? TeaP2NisiStartsOn.Supports : TeaP2NisiStartsOn.DamageDealers;
 
-    // The shuffled colours to the group's seats in seat order, then each seat that asked for a colour takes it, trading
-    // with whoever had it; a seat of the other group, or one asking for a colour an earlier seat asked for, is left out.
-    private static IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)> Deal(TeaP2NisiStartsOn group, IReadOnlyList<TeaP2NisiColour> colours,
+    // The shuffled colours to `seats` in seat order, then each of them that asked for a colour takes it, trading with
+    // whoever of them had it; a seat not among them, or one asking for a colour an earlier one of them asked for, is left
+    // out.
+    private static IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)> Deal(IReadOnlyList<PartyRole> seats, IReadOnlyList<TeaP2NisiColour> colours,
         IReadOnlyList<(PartyRole Role, TeaP2NisiColour Value)> asked)
     {
-        var seats = group == TeaP2NisiStartsOn.Supports ? Supports : DamageDealers;
         var dealt = seats.Zip(colours).ToDictionary(pair => pair.First, pair => pair.Second);
         var taken = new List<TeaP2NisiColour>();
         foreach (var (seat, colour) in asked)
