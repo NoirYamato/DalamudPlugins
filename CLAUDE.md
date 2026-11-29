@@ -619,7 +619,7 @@ start to it, and its end while Drill is on. `MainWindow.RunControls.cs` draws bo
 - The P6 Gauntlet builds its limit break plan each run from the seats and the human's client job, so a rotated tank
   or melee gets its duties by job priority against the bot beside it (a PLD: Cosmo Memory and Magic Number 1 in MT
   beside the OT PLD bot, Magic Number 2 in OT beside the MT WAR bot). Every seat Rotate gives fits the job, so the
-  chat line names the duties (`TopP6GauntletLimitBreakPlanTests`).
+  human presses its seat's duties itself (`TopP6GauntletLimitBreakPlanTests`).
 - `SetupMemoryTests` (every catalog scenario's settings, off their defaults, survive a save and a load; what a
   session keeps; Rotate's seat across a restart) and `SeatRotationTests`.
 
@@ -837,11 +837,12 @@ multiplayer.
     takes the rest; every split keeps the two dive melees, the two Magic Number tanks and the two Magic Number
     healers on different players, since each player's Brilliant Dynamis gives the gauge back once;
   - a seat whose job can't press its limit break (through the Role setting) counts as its bot's job: the run presses
-    its duties at the bot's times and holds the human to none of them;
-  - the start's chat line names the human's duties in the parts the run plays.
-- The plan is the one piece of strat the scenario reads, for three things: the human's melee windows, the chat line
-  and, on a later start, which seats already carry Spark of Dynamis (`SparkedBefore`). The strat reads it for its
-  presses and the second melee's walk to the middle. Nothing else in the scenario or the State branches on the strat.
+    its duties at the bot's times and holds the human to none of them.
+- The plan is the one piece of strat the scenario reads, for two things: the human's melee windows and, on a later
+  start, which seats already carry Spark of Dynamis (`SparkedBefore`). The strat reads it for its presses and the
+  second melee's walk to the middle. Nothing else in the scenario or the State branches on the strat. No run names the
+  human's duties in chat: a run with nobody dead prints nothing but the session's start line, as
+  `TopP6GauntletChatTests` holds with bots alone and with a human from the first frame.
 - `TopP6LimitBreaks` holds one run's limit breaks: every press, bot or human, and the gauge, which it owns and sends
   to the HUD (`LimitBreakGauge.Spend` empties it whatever the level).
   - The gauge holds 3 bars at Cosmo Memory's cast, rebuilds evenly from Cosmo Memory's bar end to full by Cosmo Dive
@@ -1069,10 +1070,10 @@ pulls leave it.
   group's spot 2, #5 and #6 on its spot 5, #3 and #4 on their group's spot 3 and #7 and #8 on its spot 6. A cleaved
   odd walks on at once, onto the outer lane.
   - He lands 14.23 into the run for #1, 1.8 s after the blast that frees its spot, so #1 and #2 sprint that walk
-    (12.5, arriving about 13.8); every other number has a round or more. A human rolled number 1 is told so as the
-    numbers show (`TeaP1LimitCutScenario.NumberOneHasTheLeastTime`, the fight's own rule: he lands 1.8 s after the
-    third pair, behind wherever number 1 is then, and cleaves through it from there). Only a human in the player's
-    seat is told; #2, not charged until 16.9, needs no sprint.
+    (12.5, arriving about 13.8); every other number has a round or more. Nothing tells a human number 1 so: no run
+    talks the player through the fight, and a run with nobody dead prints nothing in chat but the session's start
+    line, as `TeaP1LimitCutChatTests` holds with bots alone and with a human number 1 from the first frame. #2, not
+    charged until 16.9, needs no sprint.
 - The strat turns its odd bots along the rim, but nothing turns a human or puts it exactly on a spot, and both of
   Cruise Chaser's hits pass close to the group's other pair, waiting at the rim:
   - Landing 2 y behind, an odd number's cleave reaches its group's waiting odd bot from about 30 degrees outward of
@@ -1149,9 +1150,9 @@ multiplayer. The pull has its own section below; this one is about the two later
   Hand of Pain never fails, and the Living Liquid falls on the timeline, 39.7 s into Cascade 2, which ends the run;
   the enrage isn't played. Positions are played for real and the human's own presses are heard. A mistake kills by
   the fight's own rule, with the reason, never a strat spot. No run talks the player through the fight: nothing in
-  chat names a seat's duties, and a run with nobody dead prints nothing but the session's start line and, to a human
-  that holds a Jagd Doll, its doll's line (the pull, below), as `TeaP1LivingLiquidChatTests` holds with bots alone and
-  with a human from the first frame.
+  chat names a seat's duties, and a run with nobody dead prints nothing but the session's start line, as
+  `TeaP1LivingLiquidChatTests` holds with bots alone and with a human from the first frame, a damage dealer that feeds
+  its Jagd Doll by the doll's bar among them (the pull, below).
 - `TeaP1LivingLiquid` (`TeaP1Mechanics.cs`) is the one piece that plays both bosses and every attack, as
   `TopP6AlphaOmega` does for P6, each boss a `TeaBoss` and each tornado a `TeaLiquidRage`; it ticks them, as it decides
   everything else, only while its `Played` holds (until the Liquid falls). The scenario's three methods read as the
@@ -1487,9 +1488,8 @@ in the scenario, whose lines take no `start` since nothing comes before it, `Tea
     doll waits for the first action.
   - No damage is played, so a doll's health is scripted: whole until its tether shows, a quarter 4 s later
     (`DollUnderAQuarterAfter`, UNVERIFIED: the party's doing), then down to a tenth, where it stays; no doll dies.
-    The bar is sent in twentieths through the status list (UNVERIFIED that the client's follows), and a human's own
-    doll says in chat, once, when it is under a quarter: the stand-in for that bar, and the one line the scenario
-    prints beside its deaths' reasons.
+    The bar is sent in twentieths through the status list, rounded up, so it shows a quarter as the doll passes one
+    (UNVERIFIED that the client's bar follows). Nothing is said in chat: the bar is the one cue that a doll is ready.
   - Exhaust from every doll that is up, each reaching the sheet's 8 y past its hitbox (8.8 y). One harms nobody and
     leaves Luminous Aetheroplasm for 4.96 s; a player two reach at once explodes and kills everyone within 8.5 y,
     itself included, short of a tank's invulnerability, as every other kill of the phase that falls on one player
@@ -1568,7 +1568,7 @@ in the scenario, whose lines take no `start` since nothing comes before it, `Tea
     fall. A change meant to alter the pull has to retake its rows (its failure message prints the row as played).
   - The human suite seats a human from the first frame, which is all that tells the strat to press nothing for it
     (no internal override), on every layout, walking or sprinting, 0 to 0.5 s late, pressing its own Provokes,
-    invulnerability and doll hit, and feeding once the chat says its doll is ready. No scripted tank presses a
+    invulnerability and doll hit, and feeding once its doll's bar shows a quarter. No scripted tank presses a
     cooldown for a cleave. Nobody may die, every doll goes to its damage dealer and is fed, and each boss ends on
     its tank. The seeds alone would give two of the six Emboli rolls, so the sweep and the whole fight pin them:
     every seat meets all six. Nobody may die but in these cases, each its own test:
@@ -1630,8 +1630,8 @@ in the scenario, whose lines take no `start` since nothing comes before it, `Tea
   either way.
 - In-game checks still owed, in this order: the four dolls are drawn; the Hand shows the off tank as its target a
   moment after it appears; a weaponskill and a hard cast on a doll are heard and tether it, and a cooldown pressed
-  with one targeted does not; the doll's bar falling and the chat line; Provoke moving the Hand two thirds of a
-  second after the press, and the invulnerability with the module on and off.
+  with one targeted does not; the doll's bar falling, the only cue that a doll is ready, since nothing says so in chat;
+  Provoke moving the Hand two thirds of a second after the press, and the invulnerability with the module on and off.
 
 ## TEA P2
 `Scenarios/Tea/P2Bjcc/`, "P2 BJCC" (its `Name` "BJCC"), listed after Limit Cut and before Wormhole, in `TeaZone`'s `P2`
