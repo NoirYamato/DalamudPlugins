@@ -10,8 +10,8 @@ namespace AnoMech.Tests;
 
 // A run talks the player through nothing: from the pull to the Living Liquid's fall with nobody dead, it prints nothing
 // in chat but the session's own start line, with bots alone or with the player's seat a human from the first frame. A
-// human damage dealer is also told, once, that its own Jagd Doll is under a quarter of its health, the stand-in for a
-// bar the client may not draw.
+// human that holds a Jagd Doll, as a damage dealer does under the strat, is also told, once, that it is under a quarter
+// of its health, the stand-in for a bar the client may not draw.
 public class TeaP1LivingLiquidChatTests
 {
     private const int Seed = 17;

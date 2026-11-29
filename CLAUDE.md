@@ -1150,7 +1150,7 @@ multiplayer. The pull has its own section below; this one is about the two later
   the enrage isn't played. Positions are played for real and the human's own presses are heard. A mistake kills by
   the fight's own rule, with the reason, never a strat spot. No run talks the player through the fight: nothing in
   chat names a seat's duties, and a run with nobody dead prints nothing but the session's start line and, to a human
-  damage dealer, its own doll's line (the pull, below), as `TeaP1LivingLiquidChatTests` holds with bots alone and
+  that holds a Jagd Doll, its doll's line (the pull, below), as `TeaP1LivingLiquidChatTests` holds with bots alone and
   with a human from the first frame.
 - `TeaP1LivingLiquid` (`TeaP1Mechanics.cs`) is the one piece that plays both bosses and every attack, as
   `TopP6AlphaOmega` does for P6, each boss a `TeaBoss` and each tornado a `TeaLiquidRage`; it ticks them, as it decides
