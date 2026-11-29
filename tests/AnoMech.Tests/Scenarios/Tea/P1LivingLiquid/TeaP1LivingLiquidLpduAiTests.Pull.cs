@@ -160,10 +160,8 @@ public partial class TeaP1LivingLiquidLpduAiTests
         var roll = ThePull() with { PlayerPressesItsOwnActions = true, PlayersJob = job };
         List<Provoked> provokes = [];
         var invulnerable = false;
-        IReadOnlyList<string> chat = [];
         var run = Play(roll, seat, Random.Shared.Next(), p =>
         {
-            if (p.Crossed(1f)) chat = p.Chat.ToList();
             if (p.Crossed(34.05f)) invulnerable = Invulnerable(p.Member(MainTank)!);
             if (p.Crossed(39f)) provokes = ProvokesOf(p);
         });
@@ -173,9 +171,6 @@ public partial class TeaP1LivingLiquidLpduAiTests
         {
             Assert.That(provokes.Select(provoke => (provoke.By, provoke.ByHuman)), Is.EqualTo(new[] { (MainTank, false), (OffTank, false) }));
             Assert.That(invulnerable, Is.True);
-            Assert.That(chat.Where(said => said.Contains(seat == MainTank
-                            ? "Your Provoke and invulnerability: none, since your job has none: the run presses them for your seat"
-                            : "the run Provokes it back for your seat at 38 s, since your job has no Provoke")), Has.Exactly(1).Items);
         });
     }
 

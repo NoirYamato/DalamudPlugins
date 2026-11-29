@@ -682,8 +682,8 @@ internal sealed class TeaP1LivingLiquidHuman
 
     private static bool TheLiquidLooksOffTheMiddle(ScenarioProbe p) => TheLiquid(p).Length() > TheLiquidLooksOffTheMiddleBeyond;
 
-    // Where the start's chat line sends a main tank to lead the Living Liquid back: 6 y past the middle on the far
-    // side from it, or far enough from it to set it off.
+    // Where a main tank leads the Living Liquid back to: 6 y past the middle on the far side from it, or far enough from
+    // it to set it off.
     private static Vector2 PastTheMiddleFromTheLiquid(ScenarioProbe p)
     {
         var liquid = TheLiquid(p);

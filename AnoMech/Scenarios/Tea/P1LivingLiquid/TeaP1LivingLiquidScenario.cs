@@ -18,9 +18,6 @@ namespace AnoMech.Scenarios.Tea.P1LivingLiquid;
 //
 // Neither boss's auto-attacks are played, nor the dolls': nothing reads them, and the animation of one every 3 s would
 // stall a boss's walk.
-//
-// The scenario reads the strat's plan (TeaP1LivingLiquidPlan), its only read of the strat, for the start's chat lines
-// naming the human's duties.
 public sealed class TeaP1LivingLiquidScenario : IScenario
 {
     public string Name => "Living Liquid";
@@ -68,7 +65,6 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<TeaP1LivingLiquidState>)AiStrats[idx]).Run(state, world);
 
-        foreach (var duties in state.Plan.ChatLines(parts.Plays)) world.Events.Add(0f, () => world.Announce(duties));
         world.Events.Add(0.5f, fight.TakeTargets);
         if (parts.Plays(Pull)) ThePullIntoTheCentre();
         if (parts.Plays(Protean1)) ProteanOneIntoDrainage(parts.Start(Protean1));

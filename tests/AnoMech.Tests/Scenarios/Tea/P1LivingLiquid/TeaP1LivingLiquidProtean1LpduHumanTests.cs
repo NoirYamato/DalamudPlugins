@@ -106,7 +106,7 @@ public class TeaP1LivingLiquidProtean1LpduHumanTests
     // It waits for the bar where the start put it, south-east of the Living Liquid, which faces it there: the
     // Liquid's own wave goes down that line, and its first-set bait, 3 degrees off the line, is inside it. Thrown
     // 10 y on along the Liquid's facing, it is in front of it as the first unseen set goes off, and that set's cone
-    // straight ahead kills it. The start's chat line asks the main tank to stand opposite the open quarter.
+    // straight ahead kills it.
     //
     // Thrown out of its bait, it is one of the four farthest as that set goes off, not of the four closest: a Sluice
     // drops under it, where M2 walks next, and its cone goes to a healer or a ranged, whose next wave is then the

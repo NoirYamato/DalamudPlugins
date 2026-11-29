@@ -320,8 +320,7 @@ public class TeaP1LivingLiquidCascade2LpduHumanTests
     }
 
     // A main tank that stops on the middle leaves the Living Liquid 6 y short of it, and of the Hand the off tank's
-    // bot has there. The start's chat line tells it to walk on through until the Liquid stands on the Hand. Everyone
-    // dies by the sim's 5.1 y: the fight's own line is only known to lie between 2.9 and 7.1 y.
+    // bot has there. Everyone dies by the sim's 5.1 y: the fight's own line is only known to lie between 2.9 and 7.1 y.
     [Test]
     public void AHumanMainTankWhoStopsOnTheMiddleLeavesTheLiquidShortAndLosesEveryoneToThePalm(
         [Values(TeaP1OpenQuarter.North, TeaP1OpenQuarter.Southeast, TeaP1OpenQuarter.West)] TeaP1OpenQuarter open, [Values] TeaP1HumanPace pace)
@@ -341,7 +340,7 @@ public class TeaP1LivingLiquidCascade2LpduHumanTests
 
     // The other tank's bot stands its boss's stopping distance past the middle, on the side this tank comes in from.
     // A tank that stops a yalm beside it is short of the middle, and its boss stops behind it, out of the other's
-    // reach. The start's chat line tells each tank to walk on through.
+    // reach.
     [Test]
     public void AHumanTankWhoStopsBesideTheOtherTankLosesEveryoneToThePalm([Values(MainTank, OffTank)] PartyRole seat,
         [Values(TeaP1OpenQuarter.North, TeaP1OpenQuarter.Southeast, TeaP1OpenQuarter.West)] TeaP1OpenQuarter open)
@@ -659,7 +658,7 @@ public class TeaP1LivingLiquidCascade2LpduHumanTests
     // fetches its tether where its line is nearest, takes it to its spot and later turns the Liquid north where it
     // stands, never leading it back: it is left up to a yalm and a half off the middle for Protean 2, whose spots
     // round it and beside the tornadoes are spaced for a Liquid on the middle. That close to the middle nobody dies,
-    // however its tether comes to it. The start's chat line still asks the main tank to lead it back.
+    // however its tether comes to it.
     [Test]
     public void AHumanMainTankWhoLeavesTheLiquidWhereItsFetchPutItLosesNobody([Values] TheMainTanksTether comes)
     {

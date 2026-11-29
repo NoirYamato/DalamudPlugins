@@ -442,8 +442,8 @@ public class TeaP1LivingLiquidPullLpduHumanTests
     // M2, on its split spot, or H2, on its own, is nearer as the telegraph is aimed. Aimed at H2 it hits H2 alone and
     // nobody dies. Aimed at M2's spot it runs on over M1 by its doll and over R2 where that has stepped out of its own
     // tornado's telegraph: R2 then takes its own tornado's unseen wave carrying this one's debuff, and M1, on the
-    // layouts where its doll stands beside the middle tornado, takes that one's. The start's chat line asks the main
-    // tank to be the middle tornado's closest player. No more of the 24 runs may lose than do today.
+    // layouts where its doll stands beside the middle tornado, takes that one's. No more of the 24 runs may lose than
+    // do today.
     [Test]
     public void AHumanMainTankThreeYalmsAlongTheRimLeavesItsTornadosWavesToWhoeverIsNearer()
     {
@@ -488,8 +488,7 @@ public class TeaP1LivingLiquidPullLpduHumanTests
     // only once the tank is 7 y past it. Setting off up to 2 s after the bots' beat, the main tank has it away in time
     // on every roll; the feeders go to the bosses where they stand, and the tanks' holds hang off them. 4 s late, an
     // orb from the middle tornado bursts on it at about 47.5 s. The Liquid Hand sets off as its tank does, 5 y behind
-    // it: the off tank has until 5.5 s after the beat, and 6.5 s late an orb bursts on the Hand at about 48.6 s. The
-    // start's chat lines have the main tank set off between 42 and 44 s and the off tank between 42 and 47 s.
+    // it: the off tank has until 5.5 s after the beat, and 6.5 s late an orb bursts on the Hand at about 48.6 s.
     [TestCase(MainTank, 1.5f, new[] { 0f, 0.25f, 0.5f }, false, 0f)]
     [TestCase(MainTank, 2f, new[] { 0f }, false, 0f)]
     [TestCase(MainTank, 4f, new[] { 0f, 0.5f }, true, 47.55f)]
@@ -526,7 +525,7 @@ public class TeaP1LivingLiquidPullLpduHumanTests
     // The Living Liquid lets its tank stand up to 7 y from it. The Embolus that heads for where the Liquid stood at the
     // rim, when it comes from the tornado right of the open quarter, crosses 7 y from the middle on the tank's side at
     // about 51 s: 6.5 y from the Liquid the tank is on its line, and touching it kills everyone. The one from that
-    // tornado for the Hand's spot passes clear. The start's chat line says to stand within 4 y.
+    // tornado for the Hand's spot passes clear.
     [TestCase(TeaP1Boss.LivingLiquid, true)]
     [TestCase(TeaP1Boss.LiquidHand, false)]
     public void AHumanMainTankSixAndAHalfYalmsFromTheLiquidOnTheMiddleIsOnTheLineOfTheEmbolusThatHeadsForIt(TeaP1Boss theEastTornadosOrbHeadsFor, bool touches)
@@ -596,7 +595,7 @@ public class TeaP1LivingLiquidPullLpduHumanTests
     // within 8.5 y of it, die, and at a walk the off tank on the Liquid's flank with them; where a sprint has by then
     // drawn the Living Liquid on past M1's doll, the rest die of that doll a moment later. Where the dolls do not both
     // reach it, the Living Liquid follows it past M1's doll, which is fed with more than a quarter of its health left:
-    // everyone dies. The start's chat line has it lead the Liquid in only from 42 s.
+    // everyone dies.
     [Test]
     public void AHumanMainTankWhoLeadsTheLiquidInAsSoonAsTheBustersHaveLandedExplodesOrFeedsADollTooSoon([Values] TeaP1HumanPace pace)
     {
@@ -666,8 +665,7 @@ public class TeaP1LivingLiquidPullLpduHumanTests
     }
 
     // It waits where the start put it, 2 y south of the middle, and the Living Liquid comes to 6 y north of it and
-    // cleaves south, over the knot behind the tank: every non-tank in it dies. The start's chat line asks the main tank
-    // to turn the Liquid away from the party.
+    // cleaves south, over the knot behind the tank: every non-tank in it dies.
     [Test]
     public void AHumanMainTankWhoNeverTurnsTheLiquidAtThePullLosesTheSixBehindItToTheFirstFluidSwing([Values] TeaP1HumanPace pace)
     {
@@ -799,8 +797,7 @@ public class TeaP1LivingLiquidPullLpduHumanTests
     }
 
     // From the main tank's Provoke until it leads the Hand in, it has no boss. On the middle it stands inside both
-    // melee dolls' reach as they first Exhaust: it explodes and takes both melee along. The start's chat line has it
-    // wait beside the Living Liquid.
+    // melee dolls' reach as they first Exhaust: it explodes and takes both melee along.
     [Test]
     public void AHumanOffTankWhoWaitsOnTheMiddleOnceTheHandHasLeftExplodesWithBothMeleeAtTheFirstExhaust()
     {
@@ -824,7 +821,7 @@ public class TeaP1LivingLiquidPullLpduHumanTests
     // first Exhaust: it explodes, and whoever stands within 8.5 y dies with it. Where they do not, the Hand follows it
     // past M1's doll, which is fed with more than a quarter of its health left: everyone dies. Setting off a quarter
     // second later it loses nobody: Hand of Pain's cast, from 38.6, holds the Hand where it is until the melee have
-    // fed. The start's chat line has it lead the Hand in from 42 s, once the melee have fed their dolls.
+    // fed.
     [Test]
     public void AHumanOffTankWhoLeadsTheHandInBeforeTheMeleeHaveFedExplodesOrFeedsADollTooSoon()
     {
@@ -936,8 +933,7 @@ public class TeaP1LivingLiquidPullLpduHumanTests
     }
 
     // A doll tethers whoever hits it first, whatever the seat, and walks after it; nothing in a tank's or a healer's
-    // part feeds one. Each hits one 0.2 s after the dolls turn targetable, ahead of the bots' first look. The start's
-    // chat lines tell the tanks and the healers to leave the dolls' first hits to the damage dealers.
+    // part feeds one. Each hits one 0.2 s after the dolls turn targetable, ahead of the bots' first look.
     //
     // H2 waits 8.2 to 8.7 y from the south-east doll's spot, inside its reach. With any other doll come to stand
     // beside it, two Exhausts reach it at 38.5: it explodes, and M2, by its own doll, dies with it.
@@ -1332,7 +1328,7 @@ public class TeaP1LivingLiquidPullLpduHumanTests
     // run out of the arena. This one baits from its tornado's inner side, 8.4 y from it toward the open quarter's far
     // rim, steps out of the telegraph and back, and goes out to the rim once the unseen wave has gone off. Both waves
     // cross the arena over H1 on its spot far out in the open quarter: the telegraphed one leaves Water Resistance
-    // Down and the unseen one, 2.4 s later, kills it. The start's chat line names the side to bait from.
+    // Down and the unseen one, 2.4 s later, kills it.
     [Test]
     public void ARangedWhoBaitsItsTornadoFromItsInnerSideSendsBothWavesAcrossTheArenaOverAHealer([Values(PhysRangedDps, CasterDps)] PartyRole seat)
     {
@@ -1357,8 +1353,7 @@ public class TeaP1LivingLiquidPullLpduHumanTests
     // -- A healer --
 
     // Once the dolls have Exhausted it comes in on the tanks' side of the middle, 3 y toward the middle tornado, and
-    // stays: the bosses are led onto the middle and cleave toward their tanks at 55 s. The start's chat line has it
-    // come in on the open quarter's side.
+    // stays: the bosses are led onto the middle and cleave toward their tanks at 55 s.
     [Test]
     public void AHealerWhoComesInOnTheTanksSideOfTheMiddleDiesAloneOfTheSecondBusters([Values(RegenHealer, ShieldHealer)] PartyRole seat)
     {

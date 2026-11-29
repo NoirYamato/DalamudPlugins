@@ -973,33 +973,7 @@ public class TeaP1LivingLiquidScenarioTests
         Assert.That((whole, fromProteanOne, fromCascadeTwo), Is.EqualTo((0f, 60.9f, 84.8f)));
     }
 
-    // -- The chat line, the settings, the catalog --
-
-    [TestCase(MainTank, Protean1, "Your Drainage tether: from the tornado right of the open quarter", "Your Living Liquid in Protean 1: it faces you until its Protean Wave's bar shows",
-        "Your Living Liquid: it stays put while you are within 7 y of it, and beyond that walks after you until it is 6 y from you, so fetching your tether can drag it off the middle. After Drainage lead it back: stand 6 y past the middle on the far side from it, and turn it to the open quarter 2 s or more before Protean 2's bar shows",
-        "Your last hand: hold the Living Liquid more than 17 y from the Liquid Hand until the Hand shows its palm, then walk on through the middle")]
-    [TestCase(OffTank, Protean1, "Your Drainage tether: from the tornado left of the open quarter", "Your Liquid Hand: it stays put while you are within 5 y of it, and beyond that walks after you until it is 4 y from you")]
-    [TestCase(MainTank, Cascade2, "Your last hand:")]
-    [TestCase(OffTank, Cascade2, "Your Liquid Hand: it stays put while you are within 5 y of it, and beyond that walks after you until it is 4 y from you. For the last hand hold it more than 17 y from the Living Liquid until it shows its palm, then walk on through the middle")]
-    [TestCase(RegenHealer, Protean1, "Your Throttle cleanses: yourself first, then MT, OT, H2, M1, M2, R1, R2")]
-    [TestCase(ShieldHealer, Cascade2, "Your Throttle cleanses: yourself first, then R2, R1, M2, M1, H1, OT, MT")]
-    [TestCase(MeleeDpsA, Protean1)]
-    [TestCase(CasterDps, Cascade2)]
-    [TestCase(OffTank, Pull, "Your Liquid Hand at the pull: as it splits off, take it out on the right-hand side of the open quarter until it shows its palm. Stand 9 to 12 y from the middle yourself",
-        "Your Liquid Hand from 42 s: Provoke it back after the busters at 36 s and before the next at 55 s", "Your Drainage tether: from the tornado left of the open quarter",
-        "Your Liquid Hand: it stays put while you are within 5 y of it")]
-    [TestCase(MeleeDpsA, Pull, "Your Jagd Doll: the one south-west of the middle with the open quarter north", "Your spot beside it: on your doll or a step away from the tornado beside it")]
-    [TestCase(RegenHealer, Pull, "Your wait for the Jagd Dolls: stay far out, in the open quarter", "Your Throttle cleanses: yourself first, then MT, OT, H2, M1, M2, R1, R2")]
-    public void TheStartNamesTheHumansDutiesInThePartsItPlays(PartyRole seat, TeaP1LivingLiquidPart first, params string[] lines)
-    {
-        IReadOnlyList<string> chat = [];
-        var run = new Stage { First = first }.Run(seat, stopAt: 1f, probe: p => chat = p.Chat.ToList());
-
-        Assert.That(run.Passed, run.ToString);
-        var duties = chat.Where(said => said.Contains("Your ")).ToList();
-        Assert.That(duties, Has.Count.EqualTo(lines.Length), () => string.Join(Environment.NewLine, chat));
-        for (var i = 0; i < lines.Length; i++) Assert.That(duties[i], Does.Contain(lines[i]));
-    }
+    // -- The settings, the catalog --
 
     [Test]
     public void SevenSeatsAskingForThrottleRefuseTheStart()
