@@ -1,5 +1,4 @@
 using AnoMech.Core.Game.Party;
-using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Tea;
 using AnoMech.Scenarios.Tea.P2Bjcc;
@@ -8,24 +7,9 @@ using static AnoMech.Core.Game.Party.PartyRole;
 namespace AnoMech.Tests;
 
 // What LPDU's split strat asks of each seat, written from the strat's rule: each damage dealer's partner for the first
-// pass, the clock and the spots at the edge for the chakrams, the Enumeration stacks, and whether a human tanks.
+// pass, the clock and the spots at the edge for the chakrams, and the Enumeration stacks.
 public class TeaP2BjccPlanTests
 {
-    private static TeaP2BjccPlan Plan(PartyRole seat, JobId job) => new(seat, (uint)job);
-
-    // A human on another job in a tank's seat has none of a tank's cooldowns.
-    [Test]
-    public void ATankSeatOnAnotherJobDoesNotTank([Values(MainTank, OffTank)] PartyRole seat, [Values(JobId.WhiteMage, JobId.Monk, JobId.Machinist)] JobId job)
-        => Assert.That(Plan(seat, job).HumanTanks, Is.False);
-
-    [Test]
-    public void ATankSeatOnATanksJobTanks([Values(MainTank, OffTank)] PartyRole seat, [Values(JobId.Warrior, JobId.DarkKnight, JobId.Paladin, JobId.Gunbreaker)] JobId job)
-        => Assert.That(Plan(seat, job).HumanTanks, Is.True);
-
-    [Test]
-    public void ATanksJobOutsideATankSeatDoesNotTank([Values(RegenHealer, MeleeDpsA, PhysRangedDps)] PartyRole seat)
-        => Assert.That(Plan(seat, JobId.Warrior).HumanTanks, Is.False);
-
     // -- The Chakrams part --
 
     [Test]

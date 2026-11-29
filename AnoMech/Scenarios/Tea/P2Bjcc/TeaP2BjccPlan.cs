@@ -2,8 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Core.Game.Party;
-using AnoMech.Core.Native.Interfaces;
-using AnoMech.Core.SimObjects;
 using static AnoMech.Core.Game.Party.PartyRole;
 
 namespace AnoMech.Scenarios.Tea.P2Bjcc;
@@ -33,24 +31,8 @@ namespace AnoMech.Scenarios.Tea.P2Bjcc;
 // After Gavel both tanks take the bosses to the west wall and stack there for Double Rocket Punch; the physical ranged
 // crosses to the east wall alone to bait Super Jump and steps along it once Brute Justice has landed; the other five
 // walk west out of Apocalyptic Ray's reach as Super Jump's bar shows.
-public sealed class TeaP2BjccPlan
+public static class TeaP2BjccPlan
 {
-    public PartyRole HumanSeat { get; }
-    public uint HumanJob { get; }
-
-    public TeaP2BjccPlan(PartyRole humanSeat, uint humanJob)
-    {
-        HumanSeat = humanSeat;
-        HumanJob = humanJob;
-    }
-
-    // The human's job as their client has it.
-    public static TeaP2BjccPlan For(SimParty party)
-        => new(party.PlayerRole, party.Player is null ? 0u : Natives.BattleCharas.LocalPlayer.ClassJob);
-
-    // The human sits in a tank's seat on a tank's job.
-    public bool HumanTanks => HumanSeat.IsTank() && PartyPresets.SkipRoleForJob(HumanJob).IsTank();
-
     public static IReadOnlyList<PartyRole> DamageDealers => TeaP2BjccState.DamageDealers;
 
     // Each damage dealer's partner for the first pass, the support counter-clockwise of it on the clock, and back.

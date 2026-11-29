@@ -196,7 +196,7 @@ internal sealed partial class TeaP2BjccHuman
     private void PressForThePunch(ScenarioProbe p)
     {
         if (pressedForThePunch || !seat.IsTank() || play.Presses == TeaP2HumanPresses.Never || !seen.TryGetValue(PunchBar, out var shown)) return;
-        if (!Stage.Scenario(p).State!.Plan.HumanTanks) return;
+        if (!HasATanksCooldowns(p)) return;
         if (p.Time < shown + PressesAfterTheBarShows + late) return;
         pressedForThePunch = true;
         PressATanksCooldown(p);

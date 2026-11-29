@@ -1718,9 +1718,8 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   s after Gavel goes out at K 131.2), and `Start` where it begins on the run's clock: in a run from J Kick, Missile
   Command at 55.5, Verdict at 78.4 and Super Jump at 138.5.
 - A later start's state, both bosses' spots and the party's among it, is put in place by the strat's own `Run` through
-  the piece's public methods (`Stand`); the scenario and the State never read the strat, and the scenario reads
-  nothing of its plan (`TeaP2BjccPlan`, below), which the State only builds from the seats' jobs. It keeps one strat
-  instance, which plays every run, and ticks it with itself.
+  the piece's public methods (`Stand`); the scenario and the State never read the strat or its plan (`TeaP2BjccPlan`,
+  below). It keeps one strat instance, which plays every run, and ticks it with itself.
 - The piece's bosses are two `TeaBoss`es on `P2Rules`' walk, the fight's 9 y/s and its stop 2 y past the two hitboxes,
   with a set-off 3 y past them, UNVERIFIED past the 2.48 y a boss free to walk lets a still target stand: Brute Justice
   (hitbox 5.4) stands still while his tank is within 8.9 y of his centre and walks at 9 y/s to 7.9 y from it; Cruise
@@ -2482,8 +2481,8 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
 - `TeaP2BjccPlan` holds what the split strat asks of each seat where the fight leaves a choice, which the strat and the
   scripted humans read: each seat's bearing on the clock and at the edge for the chakrams (`ClockBearing`,
   `WallBearing`), each damage dealer's partner for the first and second passes (`PassPartner`), each seat's
-  Enumeration stack (`TrioOf`), whom each passes with in the third pass (`ThirdPassPartner`, `WhomItWalksOnto`), each
-  seat's part in the Gavel line-up (`LineUpRole`), and whether the human tanks on its job (`HumanTanks`).
+  Enumeration stack (`TrioOf`), whom each passes with in the third pass (`ThirdPassPartner`, `WhomItWalksOnto`) and
+  each seat's part in the Gavel line-up (`LineUpRole`).
 - The Chakrams part's clock, wall, split and water spots are the board's, the north-south wall order the strat's own
   rule, and no measured rule moved one (the measured touch only widens their room). No source fixes these, UNVERIFIED
   picks: the tanks' crossing spots, the stops of the walk rule; the wall bearings on the other three axes (one reading

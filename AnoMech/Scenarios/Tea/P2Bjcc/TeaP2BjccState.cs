@@ -61,16 +61,12 @@ public sealed class TeaP2BjccState
     public IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)> Verdict { get; }
     public IReadOnlyList<PartyRole> ThirdWaterMovesTo { get; }
 
-    // What the strat asks of the human's seat, from the seats' jobs.
-    public TeaP2BjccPlan Plan { get; }
-
     // The run's bosses, which the strat reads and puts a later start's state in place through; the scenario sets them.
     internal TeaP2BruteJusticeAndCruiseChaser? Fight { get; init; }
 
     public TeaP2BjccState(Rng rng, SimParty party, TeaP2BjccStateOverrides overrides)
     {
         Parts = TeaP2BjccParts.From(overrides);
-        Plan = TeaP2BjccPlan.For(party);
 
         var rolls = rng.Fork(TheChakramsRolls);
         var onTheSupports = rolls.NextBool();

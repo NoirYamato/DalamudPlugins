@@ -452,7 +452,7 @@ internal sealed partial class TeaP2BjccHuman
 
     private void PressForTheMines(ScenarioProbe p, TeaP2BruteJusticeAndCruiseChaser fight, Vector2 at)
     {
-        if (pressedForTheMines || toTheMines is not { SetOff: true } || play.Presses == TeaP2HumanPresses.Never || !Stage.Scenario(p).State!.Plan.HumanTanks) return;
+        if (pressedForTheMines || toTheMines is not { SetOff: true } || play.Presses == TeaP2HumanPresses.Never || !HasATanksCooldowns(p)) return;
         var reach = P2Geometry.MineStep + PressesRampartBeforeItsFirstMineBy * speed;
         if (!fight.Mines.Laid.Any(mine => mine.WentOffAt is null && Vector2.Distance(Flat(mine.At), at) <= reach)) return;
         pressedForTheMines = true;

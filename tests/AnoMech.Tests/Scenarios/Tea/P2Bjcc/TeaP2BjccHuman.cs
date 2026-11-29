@@ -536,6 +536,9 @@ internal sealed partial class TeaP2BjccHuman
 
     // -- Its buttons --
 
+    // Only a tank's seat on a tank's job, its client's, has a tank's cooldowns to press.
+    private bool HasATanksCooldowns(ScenarioProbe p) => seat.IsTank() && p.Member(seat) is { } me && TeaParty.OnATankJob(me);
+
     // A tank's cooldown for a hit that asks one, as its client lets it press: Rampart while it is back, 90 s after its last
     // press, else its job's own long one.
     private const float RampartRecasts = 90f;
