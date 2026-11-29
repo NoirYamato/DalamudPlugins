@@ -47,8 +47,9 @@ namespace AnoMech.Tests;
 //           main tank with 27.4 s, each Resistance Down with 29.3 s; every seat where the first water left it, its
 //           carrier 9 y from D on 80, the other healer on 0, each ranged in it on 180 or 130, the lightning's damage
 //           dealer at the north wall and the main tank on (0, -15.9). A run from the Chakrams part goes on as it left.
-//     0.6   the off tank and R1 on their baits at the south wall, (-4.5, 16.9) and (3.2, 17.3); H1, M2 and M1 west of the
-//           middle and H2 and R2 north-east of it, by the two stacks' centres, (-3.3, -4.0) and (6.9, -3.8).
+//     0.6   the off tank and R1 on their baits at the south wall, (-4.5, 16.9) and (3.2, 17.3); the other five on their
+//           waits by the two stacks' centres, (-3.3, -4.0) and (6.9, -3.8): H1 on (-5.00, -0.92) and M2 on (-4.09, -5.22) by
+//           the left one, H2 on (9.80, -5.85), R2 on (7.12, -1.76) and M1 on (3.52, -5.29) by the right one.
 //     2.0   Missile Command (Brute Justice held to 8.1); 2.39 the tornado's first check, then every 0.76 s.
 //     6.16  the two Earth Missiles under the two farthest from Brute Justice, the baiters; 6.25 each 6.5 y north of its
 //           own. 8.08 the markers; 8.17 the two minefields under the baiters again; 8.25 each stack round its marked
@@ -61,7 +62,8 @@ namespace AnoMech.Tests;
 //           15.5 its gaol on the tornado, which leaves at 16.5.
 //     16.5  every seat but the tanks on its spot for the second water and lightning: the first water's healer 4.3 y
 //           east of the main tank, the second water's carrier on B (12.8, -8.6) with the other healer or R2 on B +
-//           (-2.9, 3.3) and R1 or R2 on B + (1.6, 3.9), M1 on (1.6, -4.6) and M2 on (-2.0, 1.5).
+//           (-2.9, 3.3) and R1 or R2 on B + (1.6, 3.9), M1 on (-0.56, -3.95) and M2 on (-2.11, -2.04), each moved straight
+//           away from where the ice landed to 10.85 y when nearer.
 //     18.0  the ice grows; 20.2 a mine left would go off; 22.9 the part's timeline ends, with Verdict not played.
 //
 //   Verdict (t = K - 76.4; pinned by default, beside the earlier parts' pins: the first Nisi on the supports; the second
@@ -71,8 +73,9 @@ namespace AnoMech.Tests;
 //           on (0.5, 10.5) facing the off tank; the Gelid Gaol on D and the grown ice 8.8 y from D on the ice tank's side,
 //           to fade at 0.92; each support its own first colour back from the second pass; the water on R2 and the
 //           lightning on the main tank to run out at 4.52, the first water's Resistance Down on H2 and the first
-//           lightning's on R1 to 6.42; everyone where Missile Command leaves them: MT (0, -15.9), OT (8.0, 11.1), H2 beside
-//           the main tank, R2 on B (12.8, -8.6) with H1 and R1 beside it, M1 (1.6, -4.6), M2 (-2.0, 1.5).
+//           lightning's on R1 to 6.42; everyone where Missile Command leaves them: MT a yalm in from where it held Brute
+//           Justice, on (-0.21, -14.87), OT (8.0, 11.1), H2 beside the main tank, R2 on B (12.8, -8.6) with H1 and R1
+//           beside it, M1 (-0.51, -3.93) and M2 (-1.74, -1.77), their ends moved clear of the ice.
 //     1.5   Cruise Chaser stood on (-8.3, 7.1) facing 54, the off tank 5.8 y from him that way.
 //     2.3   Verdict (Brute Justice held to 8.4). 4.53 the second water and lightning go off: the water moves to H1, the
 //           lightning to H2. 4.65 H2 on its line spot (-0.49, -1.90) and H1 on its (-0.56, 1.62), R1 waiting on (4.09,

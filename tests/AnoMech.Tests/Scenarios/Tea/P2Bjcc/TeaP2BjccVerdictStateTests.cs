@@ -24,16 +24,30 @@ public class TeaP2BjccVerdictStateTests
     [TearDown]
     public void PutBackWhatWasInstalled() => DalamudServices.Install(nameof(Plugin.Multiplayer), leftInstalled!);
 
-    // However much the run's stream and the earlier parts' forks have been drawn for, the part's rolls are the seed's.
+    // The part's rolls, read here apart from the State off the fork of their own, in the fight's order: whom the second
+    // water moves to, the four colours over the supports and again over the damage dealers, and whom the third water moves
+    // to; the State's are those, however much the run's stream has been drawn for.
     [Test]
     public void TheVerdictsRollsComeFromAForkOfTheirOwn([Range(1, 20)] int seed)
     {
+        var fork = new Rng(seed).Fork("tea-p2-verdict");
+        var second = fork.Shuffle(PerRole.All);
+        var supports = fork.Shuffle(Enum.GetValues<TeaP2NisiColour>());
+        var damageDealers = fork.Shuffle(Enum.GetValues<TeaP2NisiColour>());
+        var third = fork.Shuffle(PerRole.All);
+        var judged = TeaP2BjccState.Supports.Zip(supports).Concat(TeaP2BjccState.DamageDealers.Zip(damageDealers)).ToList();
         var drawn = new Rng(seed);
         for (var draw = 0; draw < 7; draw++) drawn.Next(100);
-        drawn.Fork("tea-p2-chakrams").Next(100);
-        drawn.Fork("tea-p2-missile-command").Next(100);
 
-        Assert.That(Rolls(Roll(drawn)), Is.EqualTo(Rolls(Roll(new Rng(seed)))));
+        Assert.Multiple(() =>
+        {
+            foreach (var state in new[] { Roll(new Rng(seed)), Roll(drawn) })
+            {
+                Assert.That(state.SecondWaterMovesTo, Is.EqualTo(second), $"seed {seed}: the second water");
+                Assert.That(state.Verdict, Is.EqualTo(judged), $"seed {seed}: the Final Judgments");
+                Assert.That(state.ThirdWaterMovesTo, Is.EqualTo(third), $"seed {seed}: the third water");
+            }
+        });
     }
 
     [Test]
@@ -147,11 +161,6 @@ public class TeaP2BjccVerdictStateTests
 
     private static TeaP2BjccState Roll(Rng rng, TeaP2BjccStateOverrides? overrides = null, SimParty? party = null)
         => new(rng, party ?? new SimParty(), overrides ?? new TeaP2BjccStateOverrides());
-
-    private sealed record RollsOf(string SecondWaterMovesTo, string Verdict, string ThirdWaterMovesTo);
-
-    private static RollsOf Rolls(TeaP2BjccState state)
-        => new(string.Join(",", state.SecondWaterMovesTo), string.Join(",", state.Verdict), string.Join(",", state.ThirdWaterMovesTo));
 
     private static SimParty PartyWithPlayerIn(PartyRole seat)
     {

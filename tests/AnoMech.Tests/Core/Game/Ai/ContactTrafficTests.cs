@@ -23,6 +23,7 @@ public class ContactTrafficTests
     {
         public PartyRole Player { get; init; } = MainTank;
         public bool Human { get; init; }
+        public bool KeepsApartOnceApart { get; init; }
         public float Ends { get; init; } = 8f;
         public Dictionary<PartyRole, int> Colours { get; init; } = [];
         public List<TrafficHazard> Hazards { get; } = [];
@@ -43,7 +44,7 @@ public class ContactTrafficTests
             {
                 world = w;
                 Traffic = new ContactTraffic(w, new ContactRules("Test traffic", (a, b) => Colour(a) != Colour(b), Clearance, HumanClearance, 1f, 20f,
-                    () => Hazards));
+                    () => Hazards) { KeepsApartOnceApart = KeepsApartOnceApart });
                 w.Events.Add(0.5f, () =>
                 {
                     var parked = 0;
@@ -631,6 +632,41 @@ public class ContactTrafficTests
             Assert.That(run.Deaths.Select(death => death.Role), Is.EqualTo(new[] { MainTank }), run.ToString);
             Assert.That(play.Least(PhysRangedDps, ShieldHealer), Is.GreaterThanOrEqualTo(Clearance - Sampling), "H2 kept clear of R1 standing");
             Assert.That(play.Moves(ShieldHealer), Has.Count.GreaterThan(1), "H2 planned its walk once more");
+        });
+    }
+
+    // -- Keeping apart once apart --
+
+    // The off tank stands 1 y west of H1, which must not meet it, as a pair does once it has passed, and H1 is sent past it
+    // to the west by way of a lane point 2.06 y from it, from which the lane's walk on comes back within 1.5 y of it. Under
+    // rules that keep apart once apart, H1 owes the off tank the clearance from the moment the two have drawn it apart, and
+    // goes round farther; under rules that do not, it owes only the gap it set off with, and takes the lane.
+    [TestCase(true)]
+    [TestCase(false)]
+    public void APairThatHasDrawnTheClearanceApartKeepsItOnlyUnderRulesThatKeepApartOnceApart(bool keepsApart)
+    {
+        var play = new Case { KeepsApartOnceApart = keepsApart, Colours = { [OffTank] = 1, [RegenHealer] = 2 } };
+        var (drawnApart, nearest, nearestOnceApart) = (false, float.MaxValue, float.MaxValue);
+        var past = new ContactTraffic.Order(new Vector2(2f, 0f), Jitter: 0f, Lane: [new Vector2(5.5f, 2f)]);
+        var run = play.Run(new Dictionary<PartyRole, Vector2> { [OffTank] = new(5f, 0f), [RegenHealer] = new(6f, 0f) },
+            (world, traffic) => world.Events.Add(1f, () => traffic.Send(Orders((RegenHealer, past)), deadline: 8f)),
+            (world, now) =>
+            {
+                if (now < 1f) return;
+                var apart = Vector2.Distance(At(world, OffTank), At(world, RegenHealer));
+                nearest = MathF.Min(nearest, apart);
+                if (apart >= Clearance) drawnApart = true;
+                else if (drawnApart) nearestOnceApart = MathF.Min(nearestOnceApart, apart);
+            });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(drawnApart, "the two drew the clearance apart");
+            Assert.That(nearest, Is.GreaterThanOrEqualTo(1f - Sampling), "never nearer than they set off");
+            if (keepsApart) Assert.That(nearestOnceApart, Is.GreaterThanOrEqualTo(Clearance - Sampling), "kept the clearance once apart");
+            else Assert.That(nearestOnceApart, Is.LessThan(Clearance - 0.25f), "back within the clearance on the lane's walk on");
+            Assert.That(PlannerWarnings(run), Is.Empty);
         });
     }
 
