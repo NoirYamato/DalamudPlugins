@@ -17,9 +17,8 @@ namespace AnoMech.Scenarios.Tea.P2Bjcc;
 //
 // Neither boss's auto-attacks are played.
 //
-// The scenario reads the strat's plan (TeaP2BjccPlan), its only read of the strat, for each part's chat lines naming
-// the human's duties. What a later start finds in place, the party's and both bosses' spots among it, the strat's own
-// Run puts there through the piece. One strat instance plays every run, ticked with the scenario.
+// What a later start finds in place, the party's and both bosses' spots among it, the strat's own Run puts there
+// through the piece. One strat instance plays every run, ticked with the scenario.
 public sealed class TeaP2BjccScenario : IScenario
 {
     public string Name => "BJCC";
@@ -67,9 +66,6 @@ public sealed class TeaP2BjccScenario : IScenario
         ai = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<TeaP2BjccState>)AiStrats[idx] : null;
         ai?.Run(state, world);
 
-        foreach (var part in Enum.GetValues<TeaP2BjccPart>().Where(parts.Plays))
-            foreach (var duties in state.Plan.PartsLines(part, parts.Plays))
-                world.Events.Add(parts.Start(part), () => world.Announce(duties));
         // A start after J Kick finds the arena as J Kick left it, over the zone's own, and each boss on the tank it took
         // as both turned targetable.
         if (parts.First != Chakrams)
@@ -97,7 +93,6 @@ public sealed class TeaP2BjccScenario : IScenario
         fight.Whirlwind(start + 10.2f);
         fight.JudgmentNisi(start + 13.2f, state.FirstNisi);
         fight.LinkUp(start + 20.3f, state.FirstWater, state.FirstLightning, state.Chakrams, state.ChakramAims);
-        world.Events.Add(start + 24.1f, () => world.Announce(state.Plan.WallSpotLine(state.Chakrams)));
         fight.EyeOfTheChakram(start + 26.2f);
         fight.OpticalSight(start + 29.3f);
         fight.HawkBlasters(start + 31.5f);
@@ -114,7 +109,6 @@ public sealed class TeaP2BjccScenario : IScenario
         fight.MissileCommand(start + 2.0f);
         fight.EarthMissiles(start + 6.16f);
         fight.TheMarkers(start + 8.08f, state.IceOn, state.EnumerationOn);
-        world.Events.Add(start + 8.08f, () => world.Announce(state.Plan.EnumerationLine(state.EnumerationOn)));
         fight.HiddenMinefield(start + 8.17f);
         fight.EnumerationsAndTheIceMissile(start + 13.2f);
         fight.TheSmallIceFreezes(start + 15.5f);
@@ -133,7 +127,6 @@ public sealed class TeaP2BjccScenario : IScenario
                            + $"the second water moves to {string.Join(">", state.SecondWaterMovesTo)}, the third to {string.Join(">", state.ThirdWaterMovesTo)}.");
         fight.Verdict(start + 2.3f, state.Verdict);
         fight.WaterAndLightningGoOff(start + 4.53f, state.SecondWaterMovesTo);
-        world.Events.Add(start + 7.2f, () => world.Announce(state.Plan.JudgmentLine(state, Holds, TheThirdStacks())));
         fight.LimitCut(start + 9.42f);
         fight.Flarethrower(start + 9.44f);
         fight.ThePlasmaShieldIsJudged(start + 19.66f);
@@ -142,18 +135,6 @@ public sealed class TeaP2BjccScenario : IScenario
         fight.PropellerWind(start + 46.69f);
         fight.Gavel(start + 49.81f);
         if (!state.Parts.Plays(SuperJump)) fight.EndsHere(start + (P2Duration.SuperJumpPartStartsAt - P2Duration.VerdictPartStartsAt));
-    }
-
-    private TeaP2NisiColour? Holds(PartyRole seat) => world.Party.Get(seat) is { } member && member.IsAlive() ? fight.Nisi.Held(member) : null;
-
-    // As the second stacks have moved on: the lightning on the first water's healer, the second water's carrier under its
-    // Resistance Down, the water on the third's carrier.
-    private TeaP2BjccThirdStacks TheThirdStacks()
-    {
-        static PartyRole? Seat(SimCharacter? member) => (member as ISimPartyMember)?.Role;
-        var compressed = fight.Compressed;
-        var secondWater = world.Party.ActiveMembers().FirstOrDefault(member => compressed.HasResistanceDown(member, TeaP2Element.Water));
-        return new TeaP2BjccThirdStacks(Seat(compressed.Carrier(TeaP2Element.Lightning)), Seat(secondWater), Seat(compressed.Carrier(TeaP2Element.Water)));
     }
 
     // From the fight's clock at P2Duration.SuperJumpPartStartsAt. UNVERIFIED, every time here: the part was never seen.

@@ -743,7 +743,7 @@ public class TeaP2BjccMissileCommandLpduHumanTests
     public void AHumanWalkingFromJKickThroughMissileCommandIsNeverCaught([Values] PartyRole seat)
         => NobodyDiesFromJKick(new TeaP2BjccHumanPlay(seat, TeaP2HumanPace.Walking, 0.25f));
 
-    // R1 with the first lightning leaves the north wall as it goes off, as its Chakrams line tells it, half a second late:
+    // R1 with the first lightning leaves the north wall as it goes off, half a second late:
     // the planner, handed its bait after its lightning spot, guesses it heading there as it leaves, and it is on its bait
     // before the missiles are read.
     [Test]
@@ -796,8 +796,8 @@ public class TeaP2BjccMissileCommandLpduHumanTests
     }
 
     // A melee stands in the first water for the split, and the water moves to it as it goes off: it takes Compressed Water
-    // to B in Missile Command, as everyone's line says; the other healer and R1 take their slots by it, and R2, with no slot
-    // left, waits where it waited by H2, as its line says. Nobody dies, and R1 and R2 end on their own spots.
+    // to B in Missile Command; the other healer and R1 take their slots by it, and R2, with no slot left, waits where it
+    // waited by H2. Nobody dies, and R1 and R2 end on their own spots.
     [Test]
     public void AMeleeThatTakesTheSecondWaterOutOfTheFirstHasR2KeepItsWaitAndR1ItsSlot([Values(MeleeDpsA, MeleeDpsB)] PartyRole seat)
     {

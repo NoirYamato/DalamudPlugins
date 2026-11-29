@@ -213,7 +213,7 @@ public class TeaP2BjccChakramsLpduAiTests
 
     // The player's seat, a human from 23.9, stands 2 to 6 y out along its straight walk from its clock spot to its spot at
     // the edge as the chakrams spawn, one chakram aimed at it and the other at the next seat's clock spot, so its lane can
-    // run over other seats' spots at the edge. Its own spot stays the one posted to it, and as everyone runs to the edge
+    // run over other seats' spots at the edge. Its own spot stays its seat's, and as everyone runs to the edge
     // every bot's spot lies 4.5 y or more from both lanes' centre lines and no two spots, the human's among them, lie
     // nearer than 12 degrees round the wall, each less the bots' jitter.
     [TestCaseSource(nameof(EverySeatOutOnItsWayToTheEdge))]

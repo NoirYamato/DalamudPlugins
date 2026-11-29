@@ -415,11 +415,11 @@ public class TeaP2BjccChakramsLpduHumanTests
             o.FirstLightning = MeleeDpsA;
         });
 
-    // A human melee that stands where its line names its spot, by compass point at the edge of Brute Justice's target
-    // circle where he will rest, in place of the strat's spot 5.3 y out on his 135, 225, 150 or 90.
+    // A human melee that stands by compass point at the edge of Brute Justice's target circle where he will rest, in
+    // place of the strat's spot 5.3 y out on his 135, 225, 150 or 90.
     [Test]
-    public void AHumanMeleeThatStandsWhereItsLineNamesItsSpotIsNeverCaught([Values(MeleeDpsA, MeleeDpsB)] PartyRole seat)
-        => NobodyDies(new TeaP2BjccHumanPlay(seat, TeaP2HumanPace.Walking, 0f) { StandsWhereItsLineNamesIt = true }, pin: o => o.CompressedDebuff[seat] = false);
+    public void AHumanMeleeThatStandsByCompassPointAtTheEdgeOfHisCircleIsNeverCaught([Values(MeleeDpsA, MeleeDpsB)] PartyRole seat)
+        => NobodyDies(new TeaP2BjccHumanPlay(seat, TeaP2HumanPace.Walking, 0f) { StandsByCompassPointAtTheEdgeOfHisCircle = true }, pin: o => o.CompressedDebuff[seat] = false);
 
     // A human M1 due east of Brute Justice, half a yalm outside his target circle, after north-south or south-east /
     // north-west chakrams, where he rests just east of the main tank's walk north and M2's bot stands due east of him too,
@@ -944,7 +944,7 @@ public class TeaP2BjccChakramsLpduHumanTests
                 yield return $"{seat} held {colour}, not its pair's {pairs.Of(seat)}, at 55.4";
     }
 
-    // What was said in chat from `from` to the part's end but the part's own line naming the human's spot at the edge.
+    // What was said in chat from `from` to the part's end.
     private sealed class SaidFrom(float from)
     {
         private int before = -1;
@@ -954,10 +954,7 @@ public class TeaP2BjccChakramsLpduHumanTests
         public void See(ScenarioProbe p)
         {
             if (p.Crossed(from)) before = p.Chat.Count;
-            if (before < 0 || !p.Crossed(ThePartEndsAt - 0.1f)) return;
-            var state = Stage.Scenario(p).State!;
-            var itsSpotAtTheEdge = state.Plan.WallSpotLine(state.Chakrams);
-            Lines.AddRange(p.Chat.Skip(before).Where(line => !line.EndsWith(itsSpotAtTheEdge)));
+            if (before >= 0 && p.Crossed(ThePartEndsAt - 0.1f)) Lines.AddRange(p.Chat.Skip(before));
         }
 
         public override string ToString() => $"said from {F(from)}: {string.Join(" | ", Lines)}";

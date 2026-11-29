@@ -13,8 +13,9 @@ using Stage = AnoMech.Tests.TeaP2BjccStage;
 
 namespace AnoMech.Tests;
 
-// When it comes back in from the edge: once the chakrams have gone off, as its chat line tells it; as Optical Sight's bar
-// ends on screen, the guides' cue; to 6 y from the centre on its clock bearing by 28.5, ahead of Optical Sight; never.
+// When it comes back in from the edge: once the chakrams have gone off, the cue with no lane left to cross; as Optical
+// Sight's bar ends on screen, the guides' cue; to 6 y from the centre on its clock bearing by 28.5, ahead of Optical
+// Sight; never.
 public enum TeaP2HumanComesBack { OnceTheChakramsHaveGoneOff, AsOpticalSightsBarEnds, SixYalmsOutBeforeOpticalSightEnds, Never }
 
 // How the north-south M2 crosses the main tank and M1: by the middle and round the north, as the strat does, or straight
@@ -89,11 +90,11 @@ internal sealed partial record TeaP2BjccHumanPlay
     // A melee without the lightning stands 2 y inward of the main tank at the north wall, in the lightning.
     public bool StandsWithTheMainTankAndTheLightning { get; init; }
 
-    // A melee without the lightning stands at the edge of Brute Justice's target circle where he will rest, by the compass
-    // point its line names (M1 south-east of him and M2 south-west, or, where he rests just east of the main tank's walk
-    // north, M1 south-south-east and M2 due east), in place of the strat's spot 5.3 y out; or on this bearing from him,
-    // half a yalm outside that edge.
-    public bool StandsWhereItsLineNamesIt { get; init; }
+    // A melee without the lightning stands at the edge of Brute Justice's target circle where he will rest, by compass
+    // point (M1 south-east of him and M2 south-west, or, where he rests just east of the main tank's walk north, M1
+    // south-south-east and M2 due east), in place of the strat's spot 5.3 y out; or on this bearing from him, half a yalm
+    // outside that edge.
+    public bool StandsByCompassPointAtTheEdgeOfHisCircle { get; init; }
     public float? StandsOnBruteJusticesBearing { get; init; }
 
     // The other healer leaves the water a second before it goes off; the water's carrier takes it here instead of D.
@@ -108,9 +109,9 @@ internal sealed partial record TeaP2BjccHumanPlay
 }
 
 // The Chakrams part from its start, the human in the middle as Limit Cut leaves it. What it sees: J Kick land, its boss
-// on the centre, the chakrams appear with the debuffs and the line naming its spot at the edge, their bars in the enemy
-// list, Optical Sight's bar, the chakrams go off, Photon's hits, the colours in the party list, Spin Crusher's bar, the
-// stacks go off and the tornado rise, and where everyone and both bosses stand. As J Kick lands a tank crosses the middle
+// on the centre, the chakrams appear with the debuffs, their bars in the enemy list, Optical Sight's bar, the chakrams go
+// off, Photon's hits, the colours in the party list, Spin Crusher's bar, the stacks go off and the tornado rise, and
+// where everyone and both bosses stand. As J Kick lands a tank crosses the middle
 // and takes the clock once its boss stands on the centre; the others take the clock 4 s after J Kick. As the bars show
 // each goes to its spot at the edge (the north-south M2 by the middle), and once the chakrams have gone off back to the
 // clock (that M2 round the north once the main tank and M1 stand on their clock spots, sprinting). A quarter second after
@@ -293,7 +294,7 @@ internal sealed partial class TeaP2BjccHuman
         var rest = WhereBruteJusticeWillRest(fight);
         var hisCircle = fight.BruteJustice.Enemy!.HitboxRadius;
         if (play.StandsOnBruteJusticesBearing is { } hisBearing) return Off(rest, hisCircle + 0.5f, hisBearing);
-        if (play.StandsWhereItsLineNamesIt)
+        if (play.StandsByCompassPointAtTheEdgeOfHisCircle)
             return Off(rest, hisCircle, HeRestsJustEastOfTheMainTanksWalk(rest) ? seat == MeleeDpsA ? 157.5f : 90f : seat == MeleeDpsA ? 135f : 225f);
         var (m1, m2) = TheMelee(rest);
         return seat == MeleeDpsA ? m1 : m2;

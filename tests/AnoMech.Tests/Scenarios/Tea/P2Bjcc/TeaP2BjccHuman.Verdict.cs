@@ -248,8 +248,8 @@ internal sealed partial class TeaP2BjccHuman
 
     private static Vector2? TheVerdictsTornado(ScenarioProbe p) => Stage.Fight(p).Tornadoes.LastOrDefault(each => !each.Gone) is { } risen ? Flat(risen.Centre) : null;
 
-    // With Brute Justice east of A, as its line says, it walks to halfway between A and D, or stops on its way there this
-    // far from him; he follows it once his hold ends.
+    // With Brute Justice east of A it walks to halfway between A and D, or stops on its way there this far from him; he
+    // follows it once his hold ends.
     private Vector2? TheMainTanksWalkTowardD(ScenarioProbe p)
     {
         var bruteJustice = Flat(Stage.Fight(p).BruteJustice.Position());

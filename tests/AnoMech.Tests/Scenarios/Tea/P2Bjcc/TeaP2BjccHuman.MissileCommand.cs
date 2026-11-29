@@ -344,7 +344,7 @@ internal sealed partial class TeaP2BjccHuman
         return spot;
     }
 
-    // Each seat's spot for the second water and lightning, as its chat line names it: the tanks where they stand (an iced
+    // Each seat's spot for the second water and lightning: the tanks where they stand (an iced
     // main tank on its spot at the wall until it has stood still there), the first water's healer 4.3 y beside the main
     // tank (east of it, but west where that lies within 9 y of B or past r 18), the water's carrier on B, the other healer
     // on its west slot and R1 on its east slot, R2 on the one its carrier leaves, or, with neither left, back on its wait

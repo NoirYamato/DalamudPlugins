@@ -89,8 +89,8 @@ public class TeaP2BjccWholeRunLpduHumanTests
 
     // A melee walking on time stands in the first water for the split, as Missile Command's suite plays it, and the water
     // moves to it as it goes off: it takes the second water to B in Missile Command, waits there in the Verdict part for
-    // its tornado to rise under it, as its line says, and then stands alone on marker 4 for the third stacks, under the
-    // water's Resistance Down; the bots take the third water without it. Nobody dies from J Kick to the fall.
+    // its tornado to rise under it, and then stands alone on marker 4 for the third stacks, under the water's Resistance
+    // Down; the bots take the third water without it. Nobody dies from J Kick to the fall.
     [Test]
     public void AMeleeThatTakesTheSecondWaterOutOfTheFirstIsNeverCaught([Values(PartyRole.MeleeDpsA, PartyRole.MeleeDpsB)] PartyRole seat)
     {

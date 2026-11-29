@@ -571,21 +571,6 @@ public class TeaP2BjccScenarioTests
         Assert.That(watch.MapEffects().Select(effect => effect.At), Is.All.EqualTo(0f).Within(0.001f));
     }
 
-    [TestCase(MainTank, "Your Brute Justice: he stays put while you are within 9 y of him")]
-    [TestCase(OffTank, "Your Double Rocket Punch: stand on the main tank at the west wall")]
-    [TestCase(PhysRangedDps, "Your Super Jump: cross to the east wall, alone")]
-    [TestCase(ShieldHealer, "Your Super Jump and Apocalyptic Ray: stay more than 3 y from the tanks")]
-    public void TheStartNamesTheHumansDuties(PartyRole seat, string line)
-    {
-        IReadOnlyList<string> chat = [];
-        var run = TheStage.Run(seat, stopAt: 1f, probe: p => chat = p.Chat.ToList());
-
-        Assert.That(run.Passed, run.ToString);
-        var duties = chat.Where(said => said.Contains("Your ")).ToList();
-        Assert.That(duties, Has.Count.EqualTo(1), () => string.Join(Environment.NewLine, chat));
-        Assert.That(duties[0], Does.Contain(line));
-    }
-
     [Test]
     public void ItIsAPartyOnlyScenarioInTheP2PhaseAfterLimitCut()
     {

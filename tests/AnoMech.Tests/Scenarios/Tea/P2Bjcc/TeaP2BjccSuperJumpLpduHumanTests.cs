@@ -91,8 +91,8 @@ public class TeaP2BjccSuperJumpLpduHumanTests
         runs.AssertNoneLostBut();
     }
 
-    // It takes Brute Justice to the west wall and stands against the rim, 19.6 y out, as its chat line allows: the off
-    // tank's bot comes to its inward side, never between it and the rim.
+    // It takes Brute Justice to the west wall and stands against the rim, 19.6 y out: the off tank's bot comes to its
+    // inward side, never between it and the rim.
     [Test]
     public void AHumanMainTankAgainstTheRimHasTheOffTanksBotOnItsInwardSide([Values(285f, 270f)] float bearing, [ValueSource(nameof(Paces))] TeaP2HumanPace pace)
     {
@@ -263,7 +263,7 @@ public class TeaP2BjccSuperJumpLpduHumanTests
 
     // Once the punch has landed it leaves the wall for the middle, (-4, 0): 22 y from where he lands, 8 degrees or less
     // off the ray's line whether the ray is aimed at it or at the other tank, still at the wall. It alone dies of the
-    // ray's first hit; its chat line asks it to stay at the wall.
+    // ray's first hit.
     [Test]
     public void AHumanTankThatLeavesTheWallForTheMiddleAfterThePunchDiesOfTheRayAlone([Values(MainTank, OffTank)] PartyRole seat)
     {

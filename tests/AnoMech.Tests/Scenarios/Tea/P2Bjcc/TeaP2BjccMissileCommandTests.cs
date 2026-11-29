@@ -13,8 +13,8 @@ using Stage = AnoMech.Tests.TeaP2BjccStage;
 namespace AnoMech.Tests;
 
 // The Missile Command part as a whole, from a start here, played with no strat (TeaP2BjccStage, whose header has the
-// timeline): each cast at its time, the Earth Missiles and their sludge, the minefield, the part's lines and the end
-// of a run of the part alone, after which nothing decides.
+// timeline): each cast at its time, the Earth Missiles and their sludge, the minefield and the end of a run of the part
+// alone, after which nothing decides.
 public class TeaP2BjccMissileCommandTests
 {
     internal static readonly Stage TheStage = new() { First = TeaP2BjccPart.MissileCommand, Last = TeaP2BjccPart.MissileCommand };
@@ -79,33 +79,6 @@ public class TeaP2BjccMissileCommandTests
                 TeaP2BjccChakramsScenarioTests.AssertShownUnder(watch, watch.Sent("cast", actionId), P2BNpcNameId.BruteJustice, bruteJustice, 2, $"{actionId}");
             TeaP2BjccChakramsScenarioTests.AssertShownUnder(watch, watch.Sent("ability", P2ActionId.Enumeration, P2ActionId.EarthMissileIce, P2ActionId.HiddenMine),
                 P2BNpcNameId.BruteJustice, bruteJustice, 5, "the Enumerations, the Ice Missile and the mines");
-        });
-    }
-
-    // As the part begins each seat is told its duties in it, and the markers' line comes with the markers.
-    [TestCase(MainTank, "Missile Command: hold Brute Justice at the north wall", "Enumeration on M2 and R2: stay out of both")]
-    [TestCase(OffTank, "Missile Command: as its bar shows, take Cruise Chaser to the south wall", "Enumeration on M2 and R2: stay out of both")]
-    [TestCase(RegenHealer, "Missile Command: wait west of the middle", "Enumeration on M2 and R2: join the left stack, on its south-west side")]
-    [TestCase(MeleeDpsB, "Missile Command: wait 6.5 y north-west of the middle", "Enumeration on M2 and R2: you are marked: stand on the left stack's centre")]
-    [TestCase(PhysRangedDps, "Missile Command: as its bar shows, stand at the south wall", "Enumeration on M2 and R2: join the right stack, on its south-west side")]
-    public void ThePartsLinesComeAsItBeginsAndTheStacksWithTheMarkers(PartyRole seat, string duties, string stacks)
-    {
-        IReadOnlyList<string> atTheStart = [], beforeTheMarkers = [], chat = [];
-        var run = TheStage.Run(seat, stopAt: 8.5f, probe: p =>
-        {
-            if (p.Crossed(0.1f)) atTheStart = p.Chat.ToList();
-            if (p.Crossed(8.05f)) beforeTheMarkers = p.Chat.ToList();
-            chat = p.Chat.ToList();
-        });
-
-        Assert.That(run.Passed, run.ToString);
-        Assert.Multiple(() =>
-        {
-            Assert.That(atTheStart.Count(line => line.Contains(duties)), Is.EqualTo(1), () => string.Join(Environment.NewLine, atTheStart));
-            Assert.That(atTheStart.Count(line => line.Contains("Keep out of the sludge")), Is.EqualTo(1), "everyone's line");
-            Assert.That(beforeTheMarkers, Has.None.Contains("Enumeration on"));
-            Assert.That(chat.Count(line => line.Contains(stacks)), Is.EqualTo(1), () => string.Join(Environment.NewLine, chat));
-            Assert.That(chat, Has.None.Contains("Your clock spot"), "nothing of the Chakrams part");
         });
     }
 
