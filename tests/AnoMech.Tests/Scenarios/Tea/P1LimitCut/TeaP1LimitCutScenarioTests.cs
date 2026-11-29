@@ -130,33 +130,6 @@ public class TeaP1LimitCutScenarioTests
         Assert.That(markers.Select(m => m.At), Is.EqualTo(Enumerable.Range(0, 8).Select(k => 5.95f + 0.045f * Math.Max(0, k - 1))).Within(0.02f));
     }
 
-    // He first lands 1.8 s after the third pair, the least any number is given: a human number 1 is told so as the
-    // numbers show, and nobody else is told anything.
-    [Test]
-    public void OnlyAHumanNumberOneIsToldHowLittleTimeItHas()
-    {
-        List<string> Told(PartyRole player, bool human)
-        {
-            List<string> chat = [];
-            var run = new Stage { HumanUntil = human ? 60f : null }.Run(player, stopAt: 7f, probe: p =>
-            {
-                if (p.Crossed(6.9f)) chat = p.Chat.Where(line => !line.Contains("Starting: ")).ToList();
-            });
-            Assert.That(run.Passed, run.ToString);
-            return chat;
-        }
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(Told(MeleeDpsA, human: true), Is.EqualTo(new[] { $"[{Plugin.DisplayName}] {TeaP1LimitCutScenario.NumberOneHasTheLeastTime}" }));
-            Assert.That(Told(MeleeDpsA, human: false), Is.Empty);
-            Assert.That(Told(PhysRangedDps, human: true), Is.Empty);
-            Assert.That(Told(MainTank, human: true), Is.Empty);
-            Assert.That(TeaP1LimitCutScenario.NumberOneHasTheLeastTime, Does.Contain("1.8 s after the third pair"));
-            Assert.That(15.4f - P1Duration.CruiseChaserLandsBeforeAlphaSword - 12.4f, Is.EqualTo(1.8f).Within(0.05f));
-        });
-    }
-
     // Each cleave catches its odd number alone and each charge its even number alone, so nobody is hit twice.
     [Test]
     public void EachHitGoesToItsOwnNumber([Values] TeaP1FirstBlasters axis)

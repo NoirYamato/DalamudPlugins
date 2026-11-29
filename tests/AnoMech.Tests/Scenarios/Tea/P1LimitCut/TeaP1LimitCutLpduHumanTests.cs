@@ -147,7 +147,7 @@ public class TeaP1LimitCutLpduHumanTests
     // #2 is not charged until 4.4 s after the blast that frees its spot, and walking there loses nobody. Nor does a #1
     // that walks off the moment the blast goes off. A quarter second later a walking #1 is short of its spot as he
     // lands, further short than a sprinting one half a second late, and its cleave catches its group's waiting odd bot
-    // in some runs, half a second late in every run: the scenario's chat line tells a human number 1 to sprint.
+    // in some runs, half a second late in every run.
     [TestCaseSource(nameof(WalkingOntoItsHitSpotCases))]
     public void ANumberOneOrTwoThatWalksOntoItsHitSpotLosesTheRunsItIsCountedToLose(int number, float late, Stance stance)
     {
@@ -176,11 +176,17 @@ public class TeaP1LimitCutLpduHumanTests
         Assert.That(lostOnTheUsualRolls, Is.EqualTo(loses), "runs with a death on the usual rolls");
     }
 
+    // One run of a human `number` in `seat` playing the strat on its spots, on time, sprinting and pressing, with `probe`
+    // called after each frame, for a test elsewhere; its problems are what this suite holds such a run to.
+    internal static List<string> PlayTheStrat(PartyRole seat, int number, int seed, Action<ScenarioProbe> probe, out ScenarioRun run)
+        => Play(seat, number, Pace.Sprinting, 0f, presses: true, Stance.Exact, EvenFacing.AsWalked, seed, new Clearances(), out run, probe: probe);
+
     // The problems of one run. One whose human is thrown out is still held to all the human reads and does before
     // that, to dying past the rim, and to losing nobody else. A late #1's run may lose bots, and only to a second hit
     // of Cruise Chaser's.
     private static List<string> Play(PartyRole seat, int number, Pace pace, float late, bool presses, Stance stance, EvenFacing facing, int seed,
-                                     Clearances tightest, out ScenarioRun run, Case kind = Case.HeldToNoDeath, bool walksOntoItsHitSpot = false)
+                                     Clearances tightest, out ScenarioRun run, Case kind = Case.HeldToNoDeath, bool walksOntoItsHitSpot = false,
+                                     Action<ScenarioProbe>? probe = null)
     {
         var rng = new Random(seed * 8 + (int)seat);
         var numbers = PerRole.All.Where(role => role != seat).OrderBy(_ => rng.Next()).ToList();
@@ -198,6 +204,7 @@ public class TeaP1LimitCutLpduHumanTests
             {
                 tightest.Measure(p, seat, number, axis);
                 guide.Tick(p);
+                probe?.Invoke(p);
             },
         });
 
