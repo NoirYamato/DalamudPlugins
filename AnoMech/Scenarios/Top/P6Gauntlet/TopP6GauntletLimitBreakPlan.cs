@@ -61,8 +61,8 @@ public enum TopP6HealerLimitBreaks
 // A human whose job can't press their seat's limit break is held to none of it: the seat counts as its bot's job, and
 // the run presses for it.
 //
-// The one piece of strat the Gauntlet's scenario reads: for the human's melee windows, the start-of-run chat line and, on
-// a later start, which seats already carry Spark of Dynamis (SparkedBefore).
+// The one piece of strat the Gauntlet's scenario reads: for the human's melee windows and, on a later start, which seats
+// already carry Spark of Dynamis (SparkedBefore).
 public sealed class TopP6GauntletLimitBreakPlan
 {
     private static readonly JobId[] TankPriority = [JobId.Warrior, JobId.DarkKnight, JobId.Paladin, JobId.Gunbreaker];
@@ -146,17 +146,6 @@ public sealed class TopP6GauntletLimitBreakPlan
     public IReadOnlyList<PartyRole> SparkedBefore(TopP6LimitBreakDuty duty)
         => Enum.GetValues<TopP6LimitBreakDuty>().Where(d => d < duty && d != CosmoMemory).Select(d => seats[d]).Distinct().ToList();
 
-    // The start-of-run chat line naming the human's duties among those the run plays (all of them by default).
-    public string ChatLine(Func<TopP6LimitBreakDuty, bool>? played = null)
-    {
-        var mine = DutiesOf(HumanSeat).Where(played ?? (_ => true)).ToList();
-        if (mine.Count == 0) return "Your limit breaks: none in this run";
-        var duties = Describe(mine);
-        return HumanFits
-            ? $"Your limit breaks: {duties}"
-            : $"Your limit breaks: none, since your job can't press your seat's: the Gauntlet presses its {duties} for you";
-    }
-
     private static uint BotJob(PartyRole seat) => PartyPresets.Standard[(int)seat].ClassJob;
 
     private static bool Fits(PartyRole seat, uint job)
@@ -185,38 +174,4 @@ public sealed class TopP6GauntletLimitBreakPlan
     {
         foreach (var duty in duties) seats[duty] = seat;
     }
-
-    private static string Describe(IReadOnlyList<TopP6LimitBreakDuty> duties)
-    {
-        var occasions = string.Join(" and ", duties.Select(Occasion));
-        return KindOf(duties[0]) switch
-        {
-            TopP6LimitBreakKind.Tank => $"tank LB3 on {occasions}",
-            TopP6LimitBreakKind.Healer => $"healer LB3 on {occasions}",
-            TopP6LimitBreakKind.Melee => $"melee LB3 on Alpha Omega {occasions}",
-            TopP6LimitBreakKind.PhysicalRanged => $"physical ranged LB3 {occasions}",
-            _ => $"caster LB3 {occasions}",
-        };
-    }
-
-    private static TopP6LimitBreakKind KindOf(TopP6LimitBreakDuty duty) => duty switch
-    {
-        CosmoMemory or MagicNumber1Tank or MagicNumber2Tank => TopP6LimitBreakKind.Tank,
-        MagicNumber1Healer or MagicNumber2Healer => TopP6LimitBreakKind.Healer,
-        FirstDiveMelee or SecondDiveMelee or Enrage => TopP6LimitBreakKind.Melee,
-        Meteors => TopP6LimitBreakKind.PhysicalRanged,
-        _ => TopP6LimitBreakKind.Caster,
-    };
-
-    private static string Occasion(TopP6LimitBreakDuty duty) => duty switch
-    {
-        CosmoMemory => "Cosmo Memory",
-        MagicNumber1Tank or MagicNumber1Healer => "Magic Number 1",
-        MagicNumber2Tank or MagicNumber2Healer => "Magic Number 2",
-        FirstDiveMelee => "right after Cosmo Dive 2's cast bar",
-        SecondDiveMelee => "from the middle once the first one's refill fills the gauge",
-        Enrage => "during Run: ****mi*'s cast",
-        Meteors => "through both Cosmo Meteors",
-        _ => "centred on Alpha Omega to catch all six Cosmo Comets",
-    };
 }

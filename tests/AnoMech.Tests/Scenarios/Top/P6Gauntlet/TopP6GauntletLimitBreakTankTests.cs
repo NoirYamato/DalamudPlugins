@@ -152,8 +152,7 @@ public class TopP6GauntletLimitBreakTankTests
             Assert.That(run.Plan.HumanFits, Is.False);
             Assert.That(run.Presses.Where(p => p.Seat == OffTank).Select(p => (p.ByHuman, p.Job, p.ActionId)),
                         Is.EqualTo(new[] { (false, (uint)JobId.Paladin, LimitBreakHandler.ActionId((uint)JobId.Paladin, 3)) }));
-            Assert.That(run.Chat.Select(c => c.Line), Has.Some.EndsWith(
-                "Your limit breaks: none, since your job can't press your seat's: the Gauntlet presses its tank LB3 on Magic Number 2 for you"));
+            Assert.That(run.Plan.DutiesOf(OffTank), Is.EqualTo(new[] { MagicNumber2Tank }), "the seat's duty, the paladin bot's");
         });
     }
 

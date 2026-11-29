@@ -16,9 +16,9 @@ namespace AnoMech.Scenarios.Top.P6Gauntlet;
 //
 // Every limit break goes through the run's TopP6LimitBreaks: the human presses its own, the strat the other seats', and
 // the fight's checks count whoever pressed, so a missing or wasted one plays out as in the game. The scenario reads the
-// strat's plan (TopP6GauntletLimitBreakPlan), its only read of the strat, for three things: the windows the Gauntlet
-// holds the human's own melee limit breaks to, the start's chat line naming the human's duties, and, on a later start,
-// which seats already carry Spark of Dynamis (SparkedBefore).
+// strat's plan (TopP6GauntletLimitBreakPlan), its only read of the strat, for two things: the windows the Gauntlet holds
+// the human's own melee limit breaks to and, on a later start, which seats already carry Spark of Dynamis
+// (SparkedBefore).
 public sealed class TopP6GauntletScenario : IScenario
 {
     public string Name => "Gauntlet";
@@ -72,7 +72,6 @@ public sealed class TopP6GauntletScenario : IScenario
 
         var parts = state.Parts;
         world.Events.Add(0f, alphaOmega.Spawn);
-        world.Events.Add(0f, () => world.Announce(state.LimitBreakPlan.ChatLine(duty => parts.Plays(PartOf(duty)))));
         if (parts.First != CosmoMemory) PickUpAfterCosmoMemory(parts.First);
         if (parts.Plays(CosmoMemory)) CosmoMemoryIntoCosmoDive(parts.Start(CosmoMemory));
         if (parts.Plays(Exaflares1)) ExaflaresIntoWaveCannon(parts.Start(Exaflares1));
@@ -149,14 +148,6 @@ public sealed class TopP6GauntletScenario : IScenario
         Exaflares1 or CosmoArrow2 or Exaflares2 => TopP6LimitBreakDuty.FirstDiveMelee,
         CosmoMeteor => TopP6LimitBreakDuty.Comets,
         _ => TopP6LimitBreakDuty.MagicNumber1Tank,
-    };
-
-    private static TopP6GauntletPart PartOf(TopP6LimitBreakDuty duty) => duty switch
-    {
-        TopP6LimitBreakDuty.CosmoMemory => CosmoMemory,
-        TopP6LimitBreakDuty.FirstDiveMelee or TopP6LimitBreakDuty.SecondDiveMelee => Exaflares2,
-        TopP6LimitBreakDuty.Comets or TopP6LimitBreakDuty.Meteors => CosmoMeteor,
-        _ => MagicNumber,
     };
 
     private void HoldTheHumanTo(TopP6LimitBreakDuty duty, float opensAt, float latestPress, string rule, bool afterAnotherMeleeLimitBreak3 = false,

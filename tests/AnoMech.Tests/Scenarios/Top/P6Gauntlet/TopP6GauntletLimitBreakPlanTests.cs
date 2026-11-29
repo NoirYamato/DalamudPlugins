@@ -231,20 +231,8 @@ public class TopP6GauntletLimitBreakPlanTests
         Assert.That(plan.JobOf(MeleeDpsA), Is.EqualTo((uint)JobId.Dragoon));
     }
 
-    [TestCase(MainTank, JobId.Warrior, "Your limit breaks: tank LB3 on Cosmo Memory and Magic Number 1")]
-    [TestCase(OffTank, JobId.Paladin, "Your limit breaks: tank LB3 on Magic Number 2")]
-    [TestCase(ShieldHealer, JobId.Sage, "Your limit breaks: healer LB3 on Magic Number 2")]
-    [TestCase(MeleeDpsB, JobId.Dragoon, "Your limit breaks: melee LB3 on Alpha Omega right after Cosmo Dive 2's cast bar and during Run: ****mi*'s cast")]
-    [TestCase(MeleeDpsB, JobId.Reaper, "Your limit breaks: melee LB3 on Alpha Omega from the middle once the first one's refill fills the gauge")]
-    [TestCase(PhysRangedDps, JobId.Dancer, "Your limit breaks: physical ranged LB3 through both Cosmo Meteors")]
-    [TestCase(CasterDps, JobId.Pictomancer, "Your limit breaks: caster LB3 centred on Alpha Omega to catch all six Cosmo Comets")]
-    [TestCase(MainTank, JobId.BlackMage,
-        "Your limit breaks: none, since your job can't press your seat's: the Gauntlet presses its tank LB3 on Cosmo Memory and Magic Number 1 for you")]
-    public void TheChatLineNamesTheHumansDuties(PartyRole seat, JobId job, string line)
-        => Assert.That(Plan(seat, job).ChatLine(), Is.EqualTo(line));
-
-    // The Role pick Rotate seats a tank or melee player in either seat of their pair by turns: both fit the job, the
-    // duties follow the jobs against the bot beside them, and the chat line names them.
+    // The Role pick Rotate seats a tank or melee player in either seat of their pair by turns: both fit the job, and the
+    // duties follow the jobs against the bot beside them, each the human's to press.
     [TestCase(JobId.Warrior)]
     [TestCase(JobId.DarkKnight)]
     [TestCase(JobId.Paladin)]
@@ -255,7 +243,7 @@ public class TopP6GauntletLimitBreakPlanTests
     [TestCase(JobId.Samurai)]
     [TestCase(JobId.Reaper)]
     [TestCase(JobId.Viper)]
-    public void EachSeatRotateGivesKeepsThePlanAndTheChatLine(JobId job)
+    public void EachSeatRotateGivesKeepsThePlan(JobId job)
     {
         var rotation = new SeatRotation();
         var seats = new List<PartyRole>();
@@ -267,16 +255,10 @@ public class TopP6GauntletLimitBreakPlanTests
             var plan = Plan(seat, job);
             Assert.That(plan.HumanFits, Is.True, $"{seat}");
             Assert.That(plan.DutiesOf(seat), Is.Not.Empty, $"{seat}");
-            Assert.That(plan.ChatLine(), Does.StartWith("Your limit breaks: ").And.Not.Contain("none"), $"{seat}");
+            Assert.That(plan.DutiesOf(seat).All(plan.HumanPresses), Is.True, $"{seat}");
         }
         Assert.That(seats.Select(Other), Is.EqualTo(seats.AsEnumerable().Reverse()));
     }
-
-    // Only the duties a run plays: from Magic Number on, a warrior main tank has only Magic Number 1 left, a caster none.
-    [TestCase(MainTank, JobId.Warrior, "Your limit breaks: tank LB3 on Magic Number 1")]
-    [TestCase(CasterDps, JobId.BlackMage, "Your limit breaks: none in this run")]
-    public void TheChatLineNamesOnlyTheDutiesTheRunPlays(PartyRole seat, JobId job, string line)
-        => Assert.That(Plan(seat, job).ChatLine(duty => duty >= MagicNumber1Tank), Is.EqualTo(line));
 
     // A run starting later begins with Spark of Dynamis on whoever already pressed with Brilliant Dynamis.
     [TestCase(FirstDiveMelee, new PartyRole[0])]

@@ -71,25 +71,10 @@ public class TopP6GauntletMagicNumberLpduHumanTests
         var guide = new Guide(setup.Seat, delay);
         IReadOnlyList<TopP6LimitBreakPress> presses = [];
         var alphaOmegaFell = float.NaN;
-        var run = ScenarioRun.Execute(typeof(TopP6GauntletScenario), 0, 1000 + (int)setup.Seat, new ScenarioRunOptions
+        var run = Run(setup, guide, p =>
         {
-            PlayerRole = setup.Seat,
-            UserActionsEnabled = true,
-            Overrides = o =>
-            {
-                var overrides = (TopP6GauntletStateOverrides)o;
-                overrides.StartFrom = TopP6GauntletPart.MagicNumber;
-                overrides.TankLimitBreaks = setup.Tank;
-                overrides.HealerLimitBreaks = setup.Healer;
-                overrides.MeleeLimitBreaks = setup.Melee;
-            },
-            Takeovers = [new Takeover(0f, TopP6LpduAi.AutoSpot(setup.Seat))],
-            Probe = p =>
-            {
-                guide.Tick(p);
-                presses = TopP6GauntletRun.LimitBreaks(p).Presses;
-                if (float.IsNaN(alphaOmegaFell) && TopP6GauntletRun.Scenario(p).AlphaOmega?.Enemy is { Dead: true }) alphaOmegaFell = p.Time;
-            },
+            presses = TopP6GauntletRun.LimitBreaks(p).Presses;
+            if (float.IsNaN(alphaOmegaFell) && TopP6GauntletRun.Scenario(p).AlphaOmega?.Enemy is { Dead: true }) alphaOmegaFell = p.Time;
         });
 
         var described = TopP6GauntletHumanSeatRun.Describe(presses);
@@ -107,6 +92,32 @@ public class TopP6GauntletMagicNumberLpduHumanTests
         });
     }
 
+    // One run of a human in `seat` playing the part by LPDU on its own rows, on time, with `probe` called after each
+    // frame, for a test elsewhere.
+    internal static ScenarioRun PlayTheStrat(PartyRole seat, Action<ScenarioProbe> probe) => Run(new Setup(seat), new Guide(seat, 0f), probe);
+
+    // The human from the first frame on its spot for the autos the part opens on.
+    private static ScenarioRun Run(Setup setup, Guide guide, Action<ScenarioProbe> probe)
+        => ScenarioRun.Execute(typeof(TopP6GauntletScenario), 0, 1000 + (int)setup.Seat, new ScenarioRunOptions
+        {
+            PlayerRole = setup.Seat,
+            UserActionsEnabled = true,
+            Overrides = o =>
+            {
+                var overrides = (TopP6GauntletStateOverrides)o;
+                overrides.StartFrom = TopP6GauntletPart.MagicNumber;
+                overrides.TankLimitBreaks = setup.Tank;
+                overrides.HealerLimitBreaks = setup.Healer;
+                overrides.MeleeLimitBreaks = setup.Melee;
+            },
+            Takeovers = [new Takeover(0f, TopP6LpduAi.AutoSpot(setup.Seat))],
+            Probe = p =>
+            {
+                guide.Tick(p);
+                probe(p);
+            },
+        });
+
     private static TopP6LimitBreakKind KindOf(TopP6LimitBreakDuty duty) => duty switch
     {
         MagicNumber1Tank or MagicNumber2Tank => TopP6LimitBreakKind.Tank,
@@ -114,8 +125,8 @@ public class TopP6GauntletMagicNumberLpduHumanTests
         _ => TopP6LimitBreakKind.Melee,
     };
 
-    // Reads its duties off the plan, as the start's chat line names them, and each cue off the casts the client is sent
-    // and its own status bar; each press goes out a reaction time after its cue.
+    // Reads its duties off the plan, as LPDU's sheets give them, and each cue off the casts the client is sent and its
+    // own status bar; each press goes out a reaction time after its cue.
     private sealed class Guide(PartyRole seat, float late)
     {
         public IReadOnlyList<TopP6LimitBreakDuty> Duties { get; private set; } = [];

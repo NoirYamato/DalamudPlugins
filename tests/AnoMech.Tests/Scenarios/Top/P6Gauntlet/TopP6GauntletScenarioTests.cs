@@ -241,38 +241,12 @@ public class TopP6GauntletScenarioTests
 
     // ---- The run's start
 
-    // The human's limit breaks in the parts the run plays: each duty goes with the part it falls in.
-    [TestCase(MainTank, CosmoMemory, "Your limit breaks: tank LB3 on Cosmo Memory and Magic Number 1")]
-    [TestCase(RegenHealer, CosmoMemory, "Your limit breaks: healer LB3 on Magic Number 1")]
-    [TestCase(MeleeDpsA, CosmoMemory, "Your limit breaks: melee LB3 on Alpha Omega right after Cosmo Dive 2's cast bar and during Run: ****mi*'s cast")]
-    [TestCase(CasterDps, CosmoMemory, "Your limit breaks: caster LB3 centred on Alpha Omega to catch all six Cosmo Comets")]
-    [TestCase(MeleeDpsB, Exaflares2, "Your limit breaks: melee LB3 on Alpha Omega from the middle once the first one's refill fills the gauge")]
-    [TestCase(MeleeDpsA, CosmoMeteor, "Your limit breaks: melee LB3 on Alpha Omega during Run: ****mi*'s cast")]
-    [TestCase(CasterDps, CosmoMeteor, "Your limit breaks: caster LB3 centred on Alpha Omega to catch all six Cosmo Comets")]
-    [TestCase(PhysRangedDps, CosmoMeteor, "Your limit breaks: physical ranged LB3 through both Cosmo Meteors")]
-    [TestCase(MainTank, MagicNumber, "Your limit breaks: tank LB3 on Magic Number 1")]
-    [TestCase(CasterDps, MagicNumber, "Your limit breaks: none in this run")]
-    public void TheStartsChatLineNamesTheHumansLimitBreaks(PartyRole seat, TopP6GauntletPart from, string line)
-    {
-        IReadOnlyList<string> chat = [];
-        var run = ScenarioRun.Execute(typeof(TopP6GauntletScenario), LpduStrat, Random.Shared.Next(), new ScenarioRunOptions
-        {
-            PlayerRole = seat,
-            StopAt = 0.5f,
-            Overrides = o => ((TopP6GauntletStateOverrides)o).StartFrom = from,
-            Probe = p => chat = p.Chat,
-        });
-
-        Assert.That(run.Failure, Is.Null, run.ToString);
-        Assert.That(chat, Has.Some.EndsWith(line), () => string.Join(Environment.NewLine, chat));
-    }
-
     // A black mage in the main tank's seat can't press its limit break: the Gauntlet presses the seat's for it and holds the
     // human to none of them, so the run clears though the human presses nothing.
     [Test]
     public void AHumanWhoseJobCantPressItsSeatsLimitBreakIsHeldToNone()
     {
-        IReadOnlyList<string> chat = [];
+        TopP6GauntletLimitBreakPlan? plan = null;
         var run = ScenarioRun.Execute(typeof(TopP6GauntletScenario), LpduStrat, Random.Shared.Next(), new ScenarioRunOptions
         {
             PlayerRole = MainTank,
@@ -283,11 +257,12 @@ public class TopP6GauntletScenarioTests
                 TopP6GauntletRun.Only(overrides, CosmoMemory);
                 overrides.PlayerPressesItsOwnLimitBreaks = true;
             },
-            Probe = p => chat = p.Chat,
+            Probe = p => plan ??= TopP6GauntletRun.State(p).LimitBreakPlan,
         });
 
         Assert.That(run.Passed, run.ToString);
-        Assert.That(chat, Has.Some.Contains("Your limit breaks: none, since your job can't press your seat's"), () => string.Join(Environment.NewLine, chat));
+        Assert.That(plan!.HumanFits, Is.False);
+        Assert.That(Enum.GetValues<TopP6LimitBreakDuty>().Any(plan.HumanPresses), Is.False, "the human is held to none");
     }
 
     // "Resolve your own actions" carries the human's limit breaks; without it a start is refused, unless a debug driver
