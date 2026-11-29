@@ -238,7 +238,7 @@ internal sealed class TeaP2ChakramsPullLogs : ITeaPullLogMeasures
             Details = blasterFits,
         };
 
-        yield return blasterHits.Finding(Section, "A Hawk Blaster kills whoever it hits", SimSource.Line(TeaP2Source.Actions, "UNVERIFIED: that it kills, short of a tank's"),
+        yield return blasterHits.Finding(Section, "A Hawk Blaster kills whoever it hits", SimSource.Line(TeaP2Source.Actions, "public static readonly EnemyAction HawkBlaster ="),
             "it kills, a tank's invulnerability aside");
 
         var from = new Spread(photonFromCruiseChaser);

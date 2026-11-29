@@ -125,8 +125,8 @@ public sealed class TeaP2BjccScenario : IScenario
     }
 
     // From the fight's clock at P2Duration.VerdictPartStartsAt: from the second water and lightning to Gavel's clearing.
-    // The shield's breaking, Whirlwind, the third stacks, Propeller Wind and Gavel were each seen once; the shield is
-    // judged at the moment its invincibility ended there.
+    // The shield is judged as the fight's invincibility ended where the party broke it, 0.8 s before an unbroken shield's
+    // ends, at Limit Cut's cast + 11.05 s.
     private void VerdictIntoGavel(float start)
     {
         DiagnosticLog.Info($"[TeaP2Bjcc] The Verdict: {string.Join(" ", state.Verdict.Select(judged => $"{judged.Seat}={judged.Colour}"))}, "

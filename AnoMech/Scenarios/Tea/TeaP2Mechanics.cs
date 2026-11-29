@@ -350,12 +350,11 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
             }, file, line);
         }, file, line);
 
-    // A tornado that rose at `roseAt` on the run's clock, earlier than now for one a later start puts in place: it first
-    // checks P2Duration.TornadoFirstChecksAfterTheWave after the wave that raised it, whatever frame it rises in.
+    // A tornado that rose at `roseAt` on the run's clock, earlier than now for one a later start puts in place: its checks
+    // and its flood are timed from the wave that raised it, whatever frame it rises in.
     public TeaP2Tornado TornadoRises(Vector3 at, float roseAt)
     {
-        var tornado = new TeaP2Tornado(world, presses, new Vector3(at.X, 0f, at.Z),
-            roseAt - P2Duration.TornadoRisesAfterTheWater + P2Duration.TornadoFirstChecksAfterTheWave);
+        var tornado = new TeaP2Tornado(world, presses, new Vector3(at.X, 0f, at.Z), roseAt - P2Duration.TornadoRisesAfterTheWater);
         tornadoes.Add(tornado);
         return tornado;
     }
@@ -452,8 +451,8 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
     // The ice freezes the tornado standing if it reaches it: the small puddle once it has settled, within
     // P2Geometry.SmallIceFreezesWithin of its centre, and the grown one once it has grown, within
     // P2Geometry.GrownIceFreezesWithin. The Gelid Gaol stands on the tornado's centre, the tornado checks no more and
-    // leaves P2Duration.FrozenTornadoLeavesAfter later. One still unfrozen after the grown puddle's check floods the arena
-    // P2Duration.TornadoLeftStandingFloodsAfter after a frozen one would have left, and everyone dies.
+    // leaves P2Duration.FrozenTornadoLeavesAfter later. One still unfrozen after the grown puddle's check is left standing:
+    // it checks on, and floods the arena P2Duration.TornadoFloodsAfterItsWave after its wave (TeaP2Tornado).
     public void TheSmallIceFreezes(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(at, () =>
         {
@@ -472,8 +471,7 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
         {
             if (!Played) return;
             if (Ice.GrownStands) FreezeIfTheIceReaches(P2Geometry.GrownIceFreezesWithin, at, file, line);
-            if (TheTornadoStanding is not { Frozen: false } unfrozen) return;
-            At(at + P2Duration.FrozenTornadoLeavesAfter + P2Duration.TornadoLeftStandingFloodsAfter, () => TheTornadoFloods(unfrozen, TheTornadoWasNotFrozen), file, line);
+            if (TheTornadoStanding is { Frozen: false } unfrozen) unfrozen.LeftStanding(TheTornadoWasNotFrozen);
         }, file, line);
 
     private TeaP2Tornado? TheTornadoStanding => tornadoes.FirstOrDefault(tornado => !tornado.Gone);
@@ -484,13 +482,6 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
         Gaol.Stand(tornado.Centre);
         tornado.Freeze();
         At(at + P2Duration.FrozenTornadoLeavesAfter, tornado.Leave, file, line);
-    }
-
-    private void TheTornadoFloods(TeaP2Tornado tornado, string because)
-    {
-        if (!Played || tornado.Frozen || tornado.Gone) return;
-        tornado.Rage.Enemy?.Cast(Actions.SevereContamination);
-        world.Party.WipeAllPlayers(P2ActionId.SevereContamination, because);
     }
 
     // Whatever mine is still live goes off as Shrapnel, and everyone dies (TeaP2Mines).
@@ -693,13 +684,12 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
     // The cone as it went out.
     public TeaBossConeShot? FlarethrowerShot { get; private set; }
 
-    // Brute Justice's bar, cast at nobody. As it ends he picks the closest living player, and
+    // Brute Justice's bar, cast at nobody. As it ends he picks the closest living player, his target or not, and
     // P2Duration.FlarethrowerConeAfterItsBar after it goes out he fires the cone toward where that player stands then,
     // turned to it P2Duration.BruteJusticeTurnsAhead before for his model. Every tornado still checking whose hitbox the
     // cone reaches is burnt: it checks no more, and leaves P2Duration.BurntTornadoLeavesAfter later. One it does not
-    // reach checks on, and floods the arena P2Duration.TornadoLeftStandingFloodsAfter after a burnt one would have left:
-    // everyone dies. With nobody alive no cone goes out. UNVERIFIED: that the pick is the closest as the bar ends, not his
-    // target, and that a tornado is burnt by its hitbox.
+    // reach is left standing: it checks on, and floods the arena P2Duration.TornadoFloodsAfterItsWave after its wave
+    // (TeaP2Tornado). With nobody alive no cone goes out. UNVERIFIED: that a tornado is burnt by its hitbox.
     public void Flarethrower(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(castAt, () =>
         {
@@ -723,16 +713,15 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
     {
         if (!Played || WhomTheConeGoesAt() is not { } target || BruteJusticesCone.Fire(Actions.FlarethrowerCone, target.Position) is not { } shot) return;
         FlarethrowerShot = shot;
-        var leaveAt = at + P2Duration.BurntTornadoLeavesAfter;
         foreach (var tornado in tornadoes.Where(tornado => !tornado.Gone && !tornado.Frozen).ToList())
         {
             if (!shot.Reaches(tornado.Centre, P2Geometry.TornadoHitbox))
             {
-                At(leaveAt + P2Duration.TornadoLeftStandingFloodsAfter, () => TheTornadoFloods(tornado, TheTornadoWasNotBurnt), file, line);
+                tornado.LeftStanding(TheTornadoWasNotBurnt);
                 continue;
             }
             tornado.Freeze();
-            At(leaveAt, tornado.Leave, file, line);
+            At(at + P2Duration.BurntTornadoLeavesAfter, tornado.Leave, file, line);
         }
     }
 

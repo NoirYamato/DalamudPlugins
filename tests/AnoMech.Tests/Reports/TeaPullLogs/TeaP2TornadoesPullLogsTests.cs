@@ -46,6 +46,18 @@ public class TeaP2TornadoesPullLogsTests
         Assert.That(finding.Verdict, Is.EqualTo(Verdict.Differs), finding.Measured);
     }
 
+    // Severe Contamination from the tornado, as the sim floods one left standing, or as a burnt one would have left.
+    [TestCase(25.73, "Matches")]
+    [TestCase(16.94, "Differs")]
+    public void ATornadoLeftStandingFloodsTheArenaAfterItsWave(double afterTheWave, string verdict)
+    {
+        var pull = TeaP2TestPull.Of([.. TheTornadoRises(), Hit(K(Wave + afterTheWave), Tornado, P2ActionId.SevereContamination, Player(5), aoe: true)]);
+
+        var finding = Findings(new TeaP2TornadoesPullLogs(), pull).Named("A tornado left standing floods the arena");
+
+        Assert.That(finding.Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)), finding.Measured);
+    }
+
     [Test]
     public void ATornadoRisesOnTheSpotItsCarrierStoodStillOn()
     {

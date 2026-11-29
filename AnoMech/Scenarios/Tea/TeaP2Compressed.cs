@@ -19,9 +19,9 @@ public enum TeaP2Element { Water, Lightning }
 // that runs out is gone before anything can see it go: each debuff runs out a moment before its element goes off.
 //
 // As they go off each stack takes in everyone within the sheet's 8 y of its carrier, and the piece decides it: a
-// member that carries that element's Resistance Down dies (UNVERIFIED: never seen), and so does everyone in a wave of
-// fewer than P2Rules.CrashingWaveNeeds or a thunder of more than P2Rules.CrashingThunderTakes, short of a tank's
-// invulnerability (UNVERIFIED: nobody under one was seen in a stack). The water moves to the first seat of the run's
+// member that carries that element's Resistance Down dies, and so does everyone in a wave of fewer than
+// P2Rules.CrashingWaveNeeds or a thunder of more than P2Rules.CrashingThunderTakes, short of a tank's invulnerability
+// (UNVERIFIED: nobody under one was seen in a stack). The water moves to the first seat of the run's
 // order it took in, other than its carrier, the lightning to another player it took in, nearest its carrier first
 // (UNVERIFIED: it was only seen to take two), or back to its carrier alone in it; one nobody alive in it can take kills
 // everyone. Both landing on one seat kill everyone as they land (UNVERIFIED: one source, never seen). A carrier that

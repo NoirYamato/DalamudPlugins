@@ -10,10 +10,11 @@ namespace AnoMech.Scenarios.Tea;
 
 // Cruise Chaser's Plasma Shield from Limit Cut: it stands P2Geometry.ShieldAhead ahead of his centre along the facing he
 // had as Limit Cut's cast began and P2Geometry.ShieldRight to its right, turned as he was, and only its front takes
-// damage, seen from its own centre. No damage is played, so it is judged as his invincibility ends: with
-// P2Rules.ShieldBreaksWith or more living players in front of it it breaks and he loses his Invincibility; with fewer
-// it stands, he gains Damage Up, and Whirlwind then kills everyone. UNVERIFIED: the count, the moment, and what a shield
-// left standing does.
+// damage, seen from its own centre. No damage is played, so it is judged at one moment: with P2Rules.ShieldBreaksWith or
+// more living players in front of it it breaks and he loses his Invincibility; with fewer it stands, and he loses his
+// Invincibility and gains Damage Up, as the fight leaves him once an unbroken shield's time is up, and Whirlwind then kills
+// everyone. UNVERIFIED: the count, which stands in for the party's damage, and what Whirlwind does with the shield
+// standing.
 public sealed class TeaP2PlasmaShield(SimWorld world)
 {
     internal const string ThePlasmaShieldStood =
@@ -74,6 +75,8 @@ public sealed class TeaP2PlasmaShield(SimWorld world)
             return;
         }
         Stood = true;
-        if (cruiseChaser is { } chaser && chaser.IsAlive()) chaser.AddStatus(P2StatusId.DamageUp);
+        if (cruiseChaser is not { } chaser || !chaser.IsAlive()) return;
+        chaser.RemoveStatus(P2StatusId.Invincibility);
+        chaser.AddStatus(P2StatusId.DamageUp);
     }
 }

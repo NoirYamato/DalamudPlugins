@@ -42,10 +42,13 @@ public class TeaP2BjccMissileCommandLpduHumanTests
 
     private static readonly Stage ThePart = new() { First = MissileCommand, Last = MissileCommand };
 
+    // A tornado left standing floods the arena only after the part's end, in the Verdict part's first second.
+    private static readonly Stage OnIntoTheVerdict = new() { First = MissileCommand, Last = TeaP2BjccPart.Verdict };
+
     private const float TornadoReach = 7.6f, AMissileReaches = 5f, AnEnumerationReaches = 5f, TheIceMissileReaches = 6f, AMinesTriggerReaches = 5f, AMinesBlastReaches = 8f,
         TheSludgeHolds = 5f, Rim = 20f;
     private const float MissilesDecidedAt = 8.86f, MinefieldDecidedAt = 10.87f, EnumerationAt = 13.2f, IceMissileKillsAt = 14.2f, SmallIceKillsAt = 16.0f,
-        GrownIceKillsAt = 20.0f, CopiesRunOutAt = 19.7f, MinesLeftAt = 20.2f, FloodAt = 22.45f, ThePartEndsAt = 22.9f;
+        GrownIceKillsAt = 20.0f, CopiesRunOutAt = 19.7f, MinesLeftAt = 20.2f, FloodAt = 23.43f, ThePartEndsAt = 22.9f;
     // The tornado's check of 10.75 and its Drainage 0.3 s on; a dead carrier's Punishing, a few frames after its death.
     private const float TheMainTankIsDrainedAt = 11.05f, APunishingFollowsItsCarrierBy = 0.1f;
 
@@ -70,10 +73,11 @@ public class TeaP2BjccMissileCommandLpduHumanTests
     // A tank seat's ice: on itself, then on the other tank, by turns; any other seat's the seed's.
     private static PartyRole? IceFor(PartyRole seat, int run) => seat.IsTank() ? run % 2 == 0 ? seat : seat == MainTank ? OffTank : MainTank : null;
 
-    // One run of the part on `axis` with the ice on `iceOn`, its other rolls the seed's but for what `pin` sets.
+    // One run of the part, or of `stage`, on `axis` with the ice on `iceOn`, its other rolls the seed's but for what `pin`
+    // sets.
     private static (ScenarioRun Run, Human Human) Play(TeaP2BjccHumanPlay play, int seed, TeaP2ChakramAxis axis, PartyRole? iceOn, Action<TeaP2BjccStateOverrides>? pin = null,
-        bool mayLose = false, Action<ScenarioProbe>? probe = null, bool? resolved = null, Action<Configuration>? configure = null)
-        => Human.Play(play, seed, mayLose, probe, resolved: resolved, configure: configure, stage: ThePart, pin: o =>
+        bool mayLose = false, Action<ScenarioProbe>? probe = null, bool? resolved = null, Action<Configuration>? configure = null, Stage? stage = null)
+        => Human.Play(play, seed, mayLose, probe, resolved: resolved, configure: configure, stage: stage ?? ThePart, pin: o =>
         {
             o.Chakrams = axis;
             o.ChakramAims = null;
@@ -579,11 +583,11 @@ public class TeaP2BjccMissileCommandLpduHumanTests
             [(OffTank, TeaP2Mines.MineWithoutMitigation, null)], Pinned(false, MainTank), resolved: true);
 
     // The main tank takes the ice 15 y north of the tornado, on its 10: neither puddle reaches the tornado, which floods the
-    // arena at 22.45.
+    // arena at 23.43, in a run on into the Verdict part.
     [Test]
     public void AHumanMainTankThatTakesTheIceFifteenYalmsOutLeavesTheTornadoToFloodTheArena()
         => HoldsItsLosses(new TeaP2BjccHumanPlay(MainTank, TeaP2HumanPace.Walking, 0f) { DropsTheIceFromTheTornadoBy = 15f, DropsTheIceOnBearing = 10f },
-            [.. PerRole.All.Select(seat => (seat, Fight.TheTornadoWasNotFrozen, (float?)FloodAt))], Pinned(true, MainTank));
+            [.. PerRole.All.Select(seat => (seat, Fight.TheTornadoWasNotFrozen, (float?)FloodAt))], Pinned(true, MainTank), stage: OnIntoTheVerdict);
 
     // The main tank takes the ice 6.6 y from the tornado: it is the nearest within its reach at a check, and dies of its
     // Drainage, alone of it; with the lightning's carrier dead, everyone else at once.
@@ -594,11 +598,11 @@ public class TeaP2BjccMissileCommandLpduHumanTests
             Pinned(nisiOnTheSupports, MainTank));
 
     // The off tank takes the ice 15 y south of the tornado, setting its own mine off on its way out as the strat does: the
-    // tornado floods the arena at 22.45.
+    // tornado floods the arena at 23.43, in a run on into the Verdict part.
     [Test]
     public void AHumanOffTankThatTakesTheIceFifteenYalmsOutLeavesTheTornadoToFloodTheArena()
         => HoldsItsLosses(new TeaP2BjccHumanPlay(OffTank, TeaP2HumanPace.Walking, 0f) { DropsTheIceFromTheTornadoBy = 15f },
-            [.. PerRole.All.Select(seat => (seat, Fight.TheTornadoWasNotFrozen, (float?)FloodAt))], Pinned(true, OffTank));
+            [.. PerRole.All.Select(seat => (seat, Fight.TheTornadoWasNotFrozen, (float?)FloodAt))], Pinned(true, OffTank), stage: OnIntoTheVerdict);
 
     // The off tank takes the ice 6.6 y from the tornado, the Nisi on the damage dealers: it is drained, alone; the run
     // freezes before what its death leaves undone would kill.
@@ -953,12 +957,12 @@ public class TeaP2BjccMissileCommandLpduHumanTests
     // Every run of a loss case lost `deaths` and nobody else, each of its reason, at its time when given; with `together`,
     // those with no time given die together.
     private static void HoldsItsLosses(TeaP2BjccHumanPlay play, (PartyRole Seat, string Because, float? At)[] deaths, Action<TeaP2BjccStateOverrides> pin,
-        IReadOnlyList<TeaP2ChakramAxis>? axes = null, bool together = false, bool? resolved = null, Action<ScenarioProbe>? probe = null)
+        IReadOnlyList<TeaP2ChakramAxis>? axes = null, bool together = false, bool? resolved = null, Action<ScenarioProbe>? probe = null, Stage? stage = null)
     {
         var problems = new List<string>();
         foreach (var (_, seed, axis) in Runs(axes))
         {
-            var (run, _) = Play(play, seed, axis, null, pin, mayLose: true, probe: probe, resolved: resolved);
+            var (run, _) = Play(play, seed, axis, null, pin, mayLose: true, probe: probe, resolved: resolved, stage: stage);
             problems.AddRange(Lost(run, deaths).Select(problem => $"{play.Seat}, seed {seed}, {axis}: {problem}"));
             var untimed = run.Deaths.Where(death => deaths.Any(d => d.Seat == death.Role && d.At is null)).Select(death => death.Time).ToList();
             if (together && untimed.Count > 0 && untimed.Max() - untimed.Min() > 0.02f)

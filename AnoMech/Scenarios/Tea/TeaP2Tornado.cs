@@ -12,10 +12,13 @@ namespace AnoMech.Scenarios.Tea;
 // From its first check, P2Duration.TornadoFirstChecksAfterTheWave after the wave that raised it, and every
 // P2Duration.TornadoChecksEvery while it stands unfrozen, it tethers the nearest living player within
 // P2Geometry.TornadoReach of its centre, and P2Duration.DrainageAfterItsTether later its Drainage kills that player and
-// everyone within P2Geometry.DrainageReach of it, short of a tank's invulnerability (UNVERIFIED: everyone it was seen to
-// hit died); one who died first takes nobody with it. Whom it spares it throws P2Rules.DrainageKnockback straight away
-// from the tornado, a human short of its own anti-knockback and no bot (TeaParty.Thrown). It schedules nothing and
-// compares the run's clock with its next check: its owner ticks it while the fight plays, so a run whose timeline has
+// everyone within P2Geometry.DrainageReach of it, short of a tank's invulnerability (UNVERIFIED for a tank: one was seen
+// to live through it); one who died first takes nobody with it. Whom it spares it throws
+// P2Rules.DrainageKnockback straight away from the tornado, a human short of its own anti-knockback and no bot
+// (TeaParty.Thrown). One its owner has left standing, which the ice did not freeze or Flarethrower did not burn, floods
+// the arena P2Duration.TornadoFloodsAfterItsWave after its wave unless it is frozen or gone by then: Severe Contamination,
+// which kills everyone, once, the sim's stand-in for the party falling to it. It schedules nothing and compares the
+// run's clock with its next check and its flood: its owner ticks it while the fight plays, so a run whose timeline has
 // ended isn't kept going by it. UNVERIFIED: that a freeze stops a Drainage already tethered.
 public sealed class TeaP2Tornado
 {
@@ -28,13 +31,15 @@ public sealed class TeaP2Tornado
     private readonly TeaPresses presses;
     private float nextCheckAt;
     private (SimCharacter Seat, SimTether Tether, float At)? pending;
+    private string? floodsBecause;
 
-    // `firstChecksAt` on the run's clock.
-    public TeaP2Tornado(SimWorld world, TeaPresses presses, Vector3 centre, float firstChecksAt)
+    // `wentOffAt`, the wave that raised it, on the run's clock.
+    public TeaP2Tornado(SimWorld world, TeaPresses presses, Vector3 centre, float wentOffAt)
     {
         this.world = world;
         this.presses = presses;
-        FirstChecksAt = nextCheckAt = firstChecksAt;
+        FirstChecksAt = nextCheckAt = wentOffAt + P2Duration.TornadoFirstChecksAfterTheWave;
+        FloodsAt = wentOffAt + P2Duration.TornadoFloodsAfterItsWave;
         Rage = new TeaLiquidRage(world, centre, P2Geometry.TornadoReach);
     }
 
@@ -49,6 +54,11 @@ public sealed class TeaP2Tornado
     // When its checks begin, on the run's clock, frozen or not.
     public float FirstChecksAt { get; }
 
+    // When it floods the arena, on the run's clock, if it has been left standing.
+    public float FloodsAt { get; }
+
+    public bool Flooded { get; private set; }
+
     // When it next looks for a player to tether, on the run's clock: what a later start hands over.
     internal float NextCheckAt => nextCheckAt;
 
@@ -61,6 +71,10 @@ public sealed class TeaP2Tornado
         Frozen = true;
         DropTheTether();
     }
+
+    // What should have stopped it has gone by: unless it is frozen or gone by FloodsAt, it floods the arena then, its
+    // deaths given `because`, the first one it was left with.
+    public void LeftStanding(string because) => floodsBecause ??= because;
 
     // It checks no more and goes, and the bots no longer walk round it.
     public void Leave()
@@ -75,10 +89,18 @@ public sealed class TeaP2Tornado
     {
         if (Frozen || Gone) return;
         var now = world.Events.Elapsed;
+        if (floodsBecause is { } because && !Flooded && now >= FloodsAt) Flood(because);
         if (pending is { } due && now >= due.At) Drain(due.Seat);
         if (now < nextCheckAt) return;
         TetherTheNearest(nextCheckAt);
         nextCheckAt += P2Duration.TornadoChecksEvery;
+    }
+
+    private void Flood(string because)
+    {
+        Flooded = true;
+        Rage.Enemy?.Cast(Actions.SevereContamination);
+        world.Party.WipeAllPlayers(P2ActionId.SevereContamination, because);
     }
 
     private void TetherTheNearest(float checkedAt)

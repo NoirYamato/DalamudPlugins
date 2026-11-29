@@ -17,8 +17,8 @@ namespace AnoMech.Tests;
 // stands on D: the ice marker at 8.08, the Ice Missile at 13.2 round its tank, the small puddle from 14.0 and the grown
 // one from 18.0, each holding whoever stays in it 2 s; the small one freezing a tornado whose centre stands within 10 y
 // of where the ice landed, checked at 15.5, the grown one one within 14 y, at 19.45, the tornado leaving 1.0 s after its
-// gaol, and one left standing flooding the arena at 22.45. The tornado checks for a player to tether from 2.39, every
-// 0.76 s, until frozen.
+// gaol, and one left standing flooding the arena at 23.43, 25.73 s after the wave that raised it, in a run that plays on
+// into the Verdict part. The tornado checks for a player to tether from 2.39, every 0.76 s, until frozen.
 public class TeaP2BjccIceTests
 {
     private static readonly Stage TheStage = TeaP2BjccMissileCommandTests.TheStage;
@@ -232,11 +232,13 @@ public class TeaP2BjccIceTests
         });
     }
 
+    // A run on into the Verdict part, the tornado on D having risen 1.3 s before the part, a second after its wave.
     [Test]
-    public void ATornadoTheIceDoesNotReachFloodsTheArenaAtTwentyTwoPointFourFive()
+    public void ATornadoTheIceDoesNotReachFloodsTheArenaTwentyFiveSecondsAfterItsWave()
     {
         var watch = new Scenario.Watch();
-        var freeze = Freeze(14.1f, probe: watch.See);
+        var freeze = Freeze(14.1f, probe: watch.See, stage: OnIntoTheVerdict);
+        const float floodAt = -2.3f + P2Duration.TornadoFloodsAfterItsWave;
 
         var run = freeze.Run;
         Assert.That(run.Failure, Is.Null, run.ToString);
@@ -244,13 +246,31 @@ public class TeaP2BjccIceTests
         {
             Assert.That(freeze.GaolAt, Is.NaN, "no gaol");
             Assert.That(run.Deaths.Select(death => death.Role), Is.EquivalentTo(PerRole.All), run.ToString);
-            Assert.That(run.Deaths.Select(death => death.Time), Is.All.EqualTo(22.45f).Within(0.05f));
+            Assert.That(run.Deaths.Select(death => death.Time), Is.All.EqualTo(floodAt).Within(0.05f));
             Assert.That(run.Deaths.Select(death => death.Cause), Is.All.Contain(Fight.TheTornadoWasNotFrozen));
             var flood = watch.Sent("ability", P2ActionId.SevereContamination).Single();
             Assert.That(flood.Actor, Is.EqualTo(watch.Spawned(TeaP1Constants.P1BNpcBaseId.LiquidRage).Single()), "from the tornado");
-            Assert.That(flood.At, Is.EqualTo(22.45f).Within(0.05f));
+            Assert.That(flood.At, Is.EqualTo(floodAt).Within(0.05f));
         });
     }
+
+    // The same pinned to end with the part, which it does before the flood: nothing kills, and the tornado still stands.
+    [Test]
+    public void ARunPinnedToMissileCommandEndsBeforeATornadoLeftStandingFloods()
+    {
+        var watch = new Scenario.Watch();
+        var freeze = Freeze(14.1f, probe: watch.See);
+
+        Assert.That(freeze.Run.Passed, freeze.Run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(freeze.GaolAt, Is.NaN, "no gaol");
+            Assert.That(freeze.GoneAt, Is.NaN, "it stands");
+            Assert.That(watch.Sent("ability", P2ActionId.SevereContamination), Is.Empty);
+        });
+    }
+
+    private static readonly Stage OnIntoTheVerdict = new() { First = TeaP2BjccPart.MissileCommand, Last = TeaP2BjccPart.Verdict };
 
     // The off tank, the ice tank, falls past the rim at 12.0; nothing of the ice comes, and the run freezes at 17.0 with
     // nobody else dead.
@@ -343,12 +363,12 @@ public class TeaP2BjccIceTests
 
     // The main tank, the player, on its drop `fromTheTornado` from it from 8.25, on the strat's bearing, walking to (8, -14)
     // at 13.3, clear of either puddle; the gaol's standing, the tornado's freeze and leaving, and whom it tethers from 15.0.
-    private static Frozen Freeze(float fromTheTornado, Action<ScenarioProbe>? probe = null)
+    private static Frozen Freeze(float fromTheTornado, Action<ScenarioProbe>? probe = null, Stage? stage = null)
     {
         float gaolAt = float.NaN, frozenAt = float.NaN, goneAt = float.NaN;
         var gaolOn = Vector2.Zero;
         var tethered = new List<(float, PartyRole)>();
-        var run = TheStage.Run(MainTank, probe: p =>
+        var run = (stage ?? TheStage).Run(MainTank, probe: p =>
         {
             var fight = Stage.Fight(p);
             probe?.Invoke(p);

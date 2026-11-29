@@ -53,7 +53,7 @@ public class TeaP2BjccVerdictLpduHumanTests
     // The part's clock: the second stacks, tornado 2's first Drainage, the flood from an unburnt tornado, Whirlwind's end
     // with the shield standing, the third stacks, tornado 3's first two Drainages, Propeller Wind's and Gavel's bars ending,
     // the part's end.
-    private const float SecondStacksAt = 4.53f, TornadoTwoDrainsAt = 9.52f, TheFloodAt = 16.94f, TheShieldWipesAt = 25.24f, ThirdStacksAt = 34.26f,
+    private const float SecondStacksAt = 4.53f, TornadoTwoDrainsAt = 9.52f, TheFloodAt = 30.26f, TheShieldWipesAt = 25.24f, ThirdStacksAt = 34.26f,
         TornadoThreeDrainsAt = 39.25f, PropellerWindAt = 52.39f, GavelAt = 54.51f, ThePartEndsAt = 60.1f;
     private const float APunishingFollowsItsCarrierBy = 0.1f;
 
@@ -349,7 +349,7 @@ public class TeaP2BjccVerdictLpduHumanTests
     // -- Each known loss --
 
     // The main tank stays at the north wall: Flarethrower's cone goes at it, the closest once the melee bots have stepped
-    // out past it, away from the tornado, which floods the arena.
+    // out past it, away from the tornado, which floods the arena 25.73 s after the wave that raised it.
     [Test]
     public void AMainTankThatNeverBaitsFlarethrowerLeavesTheTornadoToFloodTheArena()
         => HoldsItsLosses(new TeaP2BjccHumanPlay(MainTank, TeaP2HumanPace.Walking, 0f) { NeverBaitsFlarethrower = true },

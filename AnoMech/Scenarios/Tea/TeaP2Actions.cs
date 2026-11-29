@@ -70,7 +70,8 @@ public static class TeaP2Actions
         Cast = new() { AnimationLock = P2Duration.CruiseChaserHoldsThroughOpticalSight },
     };
 
-    // At a location, from a helper. UNVERIFIED: that it kills, short of a tank's invulnerability, as P1's do.
+    // At a location, from a helper: it kills whoever it hits, short of a tank's invulnerability (UNVERIFIED: nobody under
+    // one was seen in a blast).
     public static readonly EnemyAction HawkBlaster = new(P2ActionId.HawkBlaster)
     {
         Cast = new() { AnimationLock = P2Duration.HawkBlasterAnimationLock },

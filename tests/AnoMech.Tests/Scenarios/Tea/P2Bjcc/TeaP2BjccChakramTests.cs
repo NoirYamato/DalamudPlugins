@@ -328,7 +328,7 @@ public class TeaP2BjccChakramTests
             if (p.Crossed(33f)) Scenario.Put(p, MeleeDpsA, spot.X, spot.Y);
         });
 
-        if (kills) TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MeleeDpsA, P2ActionId.HawkBlaster, 37.2f, TeaP2Actions.CaughtInAHawkBlaster);
+        if (kills) TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MeleeDpsA, P2ActionId.HawkBlaster, 37.17f, TeaP2Actions.CaughtInAHawkBlaster);
         else Assert.That(run.Passed, run.ToString);
     }
 

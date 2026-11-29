@@ -213,7 +213,7 @@ internal sealed class TeaP2VerdictPullLogs : ITeaPullLogMeasures
 
         yield return new LogFinding(Section, "The shield breaks under the party's damage: who stood in front of it as it broke, and what one left standing did",
             TeaP2Source.Constant("int ShieldBreaksWith ="),
-            $"no damage is played: at K 96.06 it breaks with {P2Rules.ShieldBreaksWith} or more living in front of it, else it stands, he gains Damage Up and Whirlwind kills everyone",
+            $"no damage is played: at K 96.06 it breaks with {P2Rules.ShieldBreaksWith} or more living in front of it, else it stands, he loses his Invincibility and gains Damage Up, and Whirlwind kills everyone",
             shieldsJudged + shieldsStood == 0 ? "no shield stood with anyone alive"
                 : $"{shieldsBrokeWithThree} of {shieldsJudged} broken had {P2Rules.ShieldBreaksWith} or more living in front of it then; {shieldsStood} never broke, below",
             shieldsJudged + shieldsStood == 0 ? Verdict.NotInTheseLogs : shieldsBrokeWithThree < shieldsJudged ? Verdict.Differs : Verdict.Inconclusive)
@@ -235,7 +235,7 @@ internal sealed class TeaP2VerdictPullLogs : ITeaPullLogMeasures
 
         var (closest, target) = (new Spread(coneOffClosest), new Spread(coneOffTarget));
         yield return new LogFinding(Section, "Flarethrower's cone goes at the closest player as its bar ends",
-            SimSource.Line(TeaP2Source.Mechanics, "UNVERIFIED: that the pick is the closest as the bar ends, not his"),
+            SimSource.Line(TeaP2Source.Mechanics, "if (Played) FlarethrowerPick = BruteJusticesCone.Closest();"),
             "toward the living player closest to Brute Justice as the bar ended",
             closest.Count == 0 ? "no cone went out"
                 : $"{closest.Describe(" degrees", "0.0")} off the bearing to the closest as the bar ended; {target.Describe(" degrees", "0.0")} off his target's; "

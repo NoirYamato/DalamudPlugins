@@ -99,7 +99,7 @@ public static class TeaP2Constants
         public const ushort FinalJudgmentPenaltyIII = 1035;
         public const ushort Invincibility = 775;
         public const ushort DirectionalInvincibility = 1125;
-        // UNVERIFIED: what Cruise Chaser gains with his shield left standing, never seen.
+        // What Cruise Chaser gains as his Invincibility ends with his shield left standing.
         public const ushort DamageUp = 290;
         public const ushort FireResistanceDownII = 2098;
     }
@@ -146,8 +146,8 @@ public static class TeaP2Constants
         public const float SmallIceRadius = 6f;
         public const float GrownIceRadius = 10f;
         // Each puddle freezes a tornado whose centre stands this near its own, as it settles and as it grows: the
-        // puddle's radius and the tornado's 4 y hitbox. UNVERIFIED: the small one froze a tornado 8.85 y off and not one
-        // 10.56 y off; the grown one froze them up to 10.98 y off.
+        // puddle's radius and the tornado's 4 y hitbox. UNVERIFIED: the small one froze tornadoes up to 9.19 y off and none
+        // from 10.37 y; the grown one froze them up to 11.87 y off.
         public const float SmallIceFreezesWithin = 10f;
         public const float GrownIceFreezesWithin = 14f;
         // An Enumeration holds whoever stands this near its marked player as it goes off: the sheet's range, whose shape
@@ -211,8 +211,9 @@ public static class TeaP2Constants
         // A tornado rises this long after the Crashing Wave that raises it, where the wave's old carrier stood
         // TornadoTakesItsSpotAfterTheWater after it (UNVERIFIED: between 0.3 and 1.0 s). It first checks for a player
         // to tether TornadoFirstChecksAfterTheWave after the wave, then every TornadoChecksEvery (UNVERIFIED after the
-        // second), and its Drainage goes out DrainageAfterItsTether after each tether (UNVERIFIED: between 0.09 and
-        // 0.67 s).
+        // second: four first tethers of thirteen fell 0.1 to 0.34 s off this beat, as if a tornado tethered whoever came
+        // into its reach at once and then waited this long), and its Drainage goes out DrainageAfterItsTether after each
+        // tether (UNVERIFIED: between 0.09 and 0.67 s).
         public const float TornadoTakesItsSpotAfterTheWater = 0.5f;
         public const float TornadoRisesAfterTheWater = 1f;
         public const float TornadoFirstChecksAfterTheWave = 4.69f;
@@ -221,10 +222,10 @@ public static class TeaP2Constants
         // The chakrams pop in this long after they spawn, and fade this long after their hit goes out.
         public const float ChakramPopsInAfterItSpawns = 1f;
         public const float ChakramsLeaveAfterTheirHit = 1f;
-        // UNVERIFIED: how long after each is decided, as its bar ends, its damage shows. Nobody was seen hit by a Hawk
-        // Blaster or by Spin Crusher, so theirs are placeholders.
+        // How long after each is decided, as its bar ends, its damage shows: a Hawk Blaster's as the fight shows it.
+        // UNVERIFIED for the lane, and for Spin Crusher, which nobody was seen hit by: the engine's placeholder.
         public const float ChakramDamageDelay = 1.15f;
-        public const float HawkBlasterDamageDelay = 1f;
+        public const float HawkBlasterDamageDelay = 0.97f;
         public const float CruiseChaserDamageDelay = 1f;
         // A Hawk Blaster's helper is busy this long after it goes out. UNVERIFIED: the engine's lock.
         public const float HawkBlasterAnimationLock = 0.6f;
@@ -266,9 +267,10 @@ public static class TeaP2Constants
         public const float IceKillsAfter = 2f;
         // A tornado the ice froze leaves this long after its Gelid Gaol stands.
         public const float FrozenTornadoLeavesAfter = 1f;
-        // UNVERIFIED: a tornado the ice did not freeze, or Flarethrower did not burn, floods the arena this long after a
-        // frozen or burnt one would have left. Neither was ever seen.
-        public const float TornadoLeftStandingFloodsAfter = 2f;
+        // A tornado the ice did not freeze, or Flarethrower did not burn, floods the arena this long after the wave that
+        // raised it, so the second one floods well after the cone missed it. UNVERIFIED for the first, which was never
+        // seen left standing; the third leaves with Gavel's clearing before it would.
+        public const float TornadoFloodsAfterItsWave = 25.73f;
 
         // Each counted from when the action named goes out: the Final Judgments after Verdict; Cruise Chaser's
         // Invincibility and his Plasma Shield after Limit Cut; Flarethrower's cone after its bar, and a tornado it burnt
@@ -294,7 +296,8 @@ public static class TeaP2Constants
         public const float BossStopsPastTheHitboxes = 2f;
         public const float BossSetsOffPastTheHitboxes = 3f;
         // Crashing Wave needs this many or more in it, and Crashing Thunder exactly this many. UNVERIFIED: that two in a
-        // wave die (two at full health lived one), and that three in a thunder die (never seen crowded).
+        // wave die (six waves of two of eight killed nobody, five of them with both at full health, and two killed both),
+        // and that three in a thunder die (never seen crowded).
         public const int CrashingWaveNeeds = 3;
         public const int CrashingThunderTakes = 2;
         // Eye of the Chakram's throw and Drainage's, each the Knockback sheet's row its hit names.
@@ -317,7 +320,8 @@ public static class TeaP2Constants
         // four of its cooldowns.
         public const float HiddenMineMitigation = 0.2f;
         // Missile Command marks this many damage dealers for Enumeration, and each Enumeration must hold exactly this many,
-        // its marked player among them.
+        // its marked player among them. UNVERIFIED that fewer die: of eight circles seen holding one or two by the
+        // client's positions, one, a pair, was hit; four in one were all killed.
         public const int EnumerationMarkers = 2;
         public const int EnumerationHolds = 3;
 

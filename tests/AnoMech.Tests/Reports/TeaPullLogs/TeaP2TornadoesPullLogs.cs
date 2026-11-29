@@ -4,7 +4,7 @@ using static AnoMech.Scenarios.Tea.TeaP2Constants;
 namespace AnoMech.Tests;
 
 // P2's tornadoes, each a Liquid Rage the water raises: where it rises, its checks for a player to tether, Drainage, and
-// how it goes: frozen in the Gelid Gaol, burnt by Flarethrower or cleared by Gavel.
+// how it goes: frozen in the Gelid Gaol, burnt by Flarethrower or cleared by Gavel, or left standing to flood the arena.
 internal sealed class TeaP2TornadoesPullLogs : ITeaPullLogMeasures
 {
     private const string Section = "P2 tornadoes";
@@ -17,8 +17,8 @@ internal sealed class TeaP2TornadoesPullLogs : ITeaPullLogMeasures
 
     private readonly List<double> onTheCarrier = [], movedCarrierFits = [], firstChecks = [], secondChecks = [], drainages = [], offTheBeat = [];
     private readonly List<double> tetheredAt = [], untetheredAt = [], drainedFrom = [], sparedFrom = [], smallFroze = [], smallDidNot = [], grownFroze = [];
-    private readonly List<double> frozenLeave = [], burntLeave = [], gaolOff = [];
-    private readonly List<string> rises = [], tethered = [], untethered = [], freezes = [], rows = [], beats = [];
+    private readonly List<double> frozenLeave = [], burntLeave = [], gaolOff = [], floods = [];
+    private readonly List<string> rises = [], tethered = [], untethered = [], freezes = [], rows = [], beats = [], floodRows = [];
     private int tornadoes, withWater, tethers, tethersOnTheNearest;
     private readonly LethalHits drainageHits = new();
 
@@ -36,6 +36,12 @@ internal sealed class TeaP2TornadoesPullLogs : ITeaPullLogMeasures
                 withWater++;
             if (tornado.Wave is not { } wave) continue;
             ObserveTheRise(fight, tornado, wave);
+            if (fight.Hits(P2ActionId.SevereContamination).Where(h => h.Source == tornado.Actor).Cast<ActHit?>().FirstOrDefault() is { } flood)
+            {
+                floods.Add(PullLog.Seconds(wave, flood.Time));
+                floodRows.Add($"{fight.Name}: the tornado of K {Spread.F(fight.K(wave))} floods the arena at K {Spread.F(fight.K(flood.Time))}, "
+                              + $"{Spread.F(PullLog.Seconds(wave, flood.Time))} s after its wave");
+            }
             var gaol = gaols.Where(g => Vector2.Distance(g.Position!.Value, tornado.Position) < 1).Cast<ActCombatant?>().FirstOrDefault();
             DateTimeOffset? burntAt = null;
             if (gaol is { Position: { } gaolAt } frozen)
@@ -241,7 +247,7 @@ internal sealed class TeaP2TornadoesPullLogs : ITeaPullLogMeasures
             : Verdict.Inconclusive);
 
         yield return drainageHits.Finding(Section, "Drainage kills whoever it hits, a player at full health too",
-            SimSource.Line(TeaP2Source.Tornado, "UNVERIFIED: everyone it was seen to"), "it kills, a tank's invulnerability aside");
+            SimSource.Line(TeaP2Source.Tornado, "UNVERIFIED for a tank: one was seen"), "it kills, a tank's invulnerability aside");
 
         yield return new LogFinding(Section, "Drainage's throw: the Knockback row its hit names",
             TeaP2Source.Constant("float DrainageKnockback ="),
@@ -283,5 +289,13 @@ internal sealed class TeaP2TornadoesPullLogs : ITeaPullLogMeasures
         yield return new LogFinding(Section, "A tornado Flarethrower's cone burnt leaves after the cone",
             TeaP2Source.Constant("float BurntTornadoLeavesAfter ="), $"{P2Duration.BurntTornadoLeavesAfter} s after it",
             $"{burnt.Describe(" s")}: the client drops it", LogFinding.Compare(burnt, P2Duration.BurntTornadoLeavesAfter, 0.25));
+
+        var flooded = new Spread(floods);
+        yield return new LogFinding(Section, "A tornado left standing floods the arena: Severe Contamination after the wave that raised it",
+            TeaP2Source.Constant("float TornadoFloodsAfterItsWave ="), $"{P2Duration.TornadoFloodsAfterItsWave} s after its wave, unless frozen or burnt by then",
+            flooded.Count == 0 ? "no tornado flooded" : flooded.Describe(" s"), LogFinding.Compare(flooded, P2Duration.TornadoFloodsAfterItsWave, 0.1))
+        {
+            Details = floodRows,
+        };
     }
 }

@@ -102,8 +102,8 @@ public class TeaP2BjccShieldTests
         Assert.That(judged, Is.EqualTo((true, true, false, false, 6)));
     }
 
-    // Everyone but the main tank and H2 is put west of the shield at 19.6: it stands, he gains Damage Up, and as Whirlwind's
-    // bar ends at 25.24 everyone dies of it.
+    // Everyone but the main tank and H2 is put west of the shield at 19.6: it stands, he loses his Invincibility and gains
+    // Damage Up, as an unbroken shield leaves him in the fight, and as Whirlwind's bar ends at 25.24 everyone dies of it.
     [Test]
     public void WithFewerThanThreeInFrontItStandsAndWhirlwindKillsEveryone()
     {
@@ -124,7 +124,7 @@ public class TeaP2BjccShieldTests
         Assert.That(run.Failure, Is.Null, run.ToString);
         Assert.Multiple(() =>
         {
-            Assert.That(judged, Is.EqualTo((true, true, true)), "it stands, and he gains Damage Up");
+            Assert.That(judged, Is.EqualTo((true, false, true)), "it stands, and he loses his Invincibility and gains Damage Up");
             Assert.That(run.Deaths.Select(death => death.Role), Is.EquivalentTo(PerRole.All), run.ToString);
             Assert.That(run.Deaths.Select(death => death.Time), Is.All.EqualTo(25.24f).Within(0.05f));
             Assert.That(run.Deaths.Select(death => (death.ActionId, death.Cause.Contains(TeaP2PlasmaShield.ThePlasmaShieldStood))),

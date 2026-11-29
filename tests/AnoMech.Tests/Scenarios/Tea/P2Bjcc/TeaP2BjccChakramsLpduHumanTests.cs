@@ -41,7 +41,7 @@ public class TeaP2BjccChakramsLpduHumanTests
     private static readonly Stage ThePart = new() { First = Chakrams, Last = Chakrams };
 
     private const float LaneHalfWidth = 3f, BlastRadius = 10f, ConeReach = 10f, ConeHalfAngle = 45f, StackRadius = 8f, TornadoReach = 7.6f;
-    private const float LanesDecidedAt = 31.9f, LanesKillAt = 33.05f, BlastsDecidedAt = 36.2f, BlastsKillAt = 37.2f, ConeDecidedAt = 48.3f, ConeKillsAt = 49.3f;
+    private const float LanesDecidedAt = 31.9f, LanesKillAt = 33.05f, BlastsDecidedAt = 36.2f, BlastsKillAt = 37.17f, ConeDecidedAt = 48.3f, ConeKillsAt = 49.3f;
     private const float PhotonsBarEndsOnScreenAt = 38.1f, PhotonsHitsAt = 38.76f, StacksGoOffAt = 53.2f, FirstNisiRunOutAt = 54f, ThePartEndsAt = 55.5f;
 
     private static string Secs(float seconds) => seconds.ToString("0.##", CultureInfo.InvariantCulture);
@@ -691,8 +691,8 @@ public class TeaP2BjccChakramsLpduHumanTests
             }, touchBefore: StacksGoOffAt);
 
     private static readonly string OfItsBlastOrAPunishing = string.Join("|", TeaP2Actions.CaughtInAHawkBlaster, TeaP2Compressed.WaterCarrierDied, TeaP2Compressed.LightningCarrierDied);
-    // The blast's deaths at 37.2 and a Punishing's 0.09 s after a carrier's.
-    private const float BlastsOrPunishingsKillAt = 37.3f;
+    // The blast's deaths at 37.17 and a Punishing's 0.09 s after a carrier's.
+    private const float BlastsOrPunishingsKillAt = 37.26f;
 
     // It goes out on its own clock bearing, which lies on the chakrams' axis, both chakrams aimed at it: it stands in the
     // lane laid through its clock spot, and dies of it alone. One that stays on its clock spot instead dies of the lane too,
