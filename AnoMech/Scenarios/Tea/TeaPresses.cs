@@ -179,10 +179,10 @@ public sealed class TeaPresses : IDisposable
     }
 
     // A press comes as the id its button is adjusted to, so a button placed as Berserk reports Inner Release from level
-    // 70, and the arm for Berserk is left over; P2 drops it. Only a healer's client can report Esuna, only a bard's the
-    // Warden's Paean and only a tank's Provoke or its invulnerability, so neither the job nor the seat is asked. A press
-    // comes aimed at the client's target whatever the button is, so a cooldown pressed with an enemy targeted is told
-    // from a hit on it by what its action can be aimed at.
+    // 70, and the arm for Berserk is left over, to drop with the next change to P1's presses. Only a healer's client can
+    // report Esuna, only a bard's the Warden's Paean and only a tank's Provoke or its invulnerability, so neither the job
+    // nor the seat is asked. A press comes aimed at the client's target whatever the button is, so a cooldown pressed
+    // with an enemy targeted is told from a hit on it by what its action can be aimed at.
     private void Hear(PlayerAction action)
     {
         if (!ReferenceEquals(world.Rng, itsRuns))
@@ -233,7 +233,7 @@ public sealed class TeaPresses : IDisposable
     // A button that turns into another action comes as the action it became, so Raiton and Higanbana pass on their
     // own rows, and one that became something laid round its user (Doton, Elixir Field) is no hit, a doll targeted or
     // not. BecomeAHitOnTheTarget lets through the buttons' own ids, whose rows are aimed at their user (Ninjutsu,
-    // Iaijutsu); no press comes with them, and P2 drops the set.
+    // Iaijutsu); no press comes with them, and the set is left to drop with the next change to P1's presses.
     private static bool IsAimedAtOneTarget(uint actionId)
         => P1PlayerActionId.BecomeAHitOnTheTarget.Contains(actionId) || Natives.Data.Action(actionId) is { CanTargetSelf: false, TargetArea: false };
 

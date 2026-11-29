@@ -196,6 +196,9 @@ internal sealed class TeaPull : PullLog
     // What a hit at the time did has had time to show: the pull ended, or the log runs on for a hit's damage to land.
     public bool Settled(DateTimeOffset at) => End is not null || Seconds(at, lastLine) >= DeathAfterHit;
 
+    // The pull's last line, where one still being written stops for now.
+    public DateTimeOffset LastLine => lastLine;
+
     public uint? BaseOf(uint actor) => bases.TryGetValue(actor, out var found) ? found : null;
 
     public bool IsOfTheFight(uint actor) => BaseOf(actor) is { } found && FightBases.Contains(found);

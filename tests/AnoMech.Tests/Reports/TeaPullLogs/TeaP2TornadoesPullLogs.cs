@@ -18,11 +18,15 @@ internal sealed class TeaP2TornadoesPullLogs : ITeaPullLogMeasures
     // Another player's drawn spot is good to about a yalm: one drawn this far inside the reach stood in it.
     private const float SurelyInItsReach = 1f;
 
-    private readonly List<double> onTheCarrier = [], movedCarrierFits = [], firstChecks = [], secondChecks = [], drainages = [], cameInFrom = [];
+    // A late tether is held to where its player stood this long before it, as well as at the moment the tornado might
+    // first have tethered it: one already in its reach then was not tethered at once.
+    private const double LookedAtBeforeItsTether = 0.5;
+
+    private readonly List<double> onTheCarrier = [], movedCarrierFits = [], firstChecks = [], secondChecks = [], drainages = [], cameInFrom = [], inBefore = [];
     private readonly List<double> tetheredAt = [], untetheredAt = [], drainedFrom = [], sparedFrom = [], smallFroze = [], smallDidNot = [], grownFroze = [];
     private readonly List<double> frozenLeave = [], burntLeave = [], gaolOff = [], floods = [];
     private readonly List<string> rises = [], tethered = [], untethered = [], freezes = [], rows = [], early = [], late = [], floodRows = [];
-    private int tornadoes, withWater, tethers, tethersOnTheNearest, onTime;
+    private int tornadoes, withWater, tethers, tethersOnTheNearest, onTime, lateOnTheStrictBeat, lateOffItWithASpot;
     private readonly LethalHits drainageHits = new();
 
     public void Observe(TeaPull pull)
@@ -57,9 +61,9 @@ internal sealed class TeaP2TornadoesPullLogs : ITeaPullLogMeasures
                 burntLeave.Add(PullLog.Seconds(burnt, gone));
                 burntAt = burnt;
             }
-            // Its checks run from the wave + 4.69 while it stands: until its gaol, a cone that burnt it, Gavel or its leaving.
-            var ends = new[] { gaol?.Time, burntAt, gavel, tornado.Left, fight.Wiped, pull.End }.OfType<DateTimeOffset>()
-                                                                                             .DefaultIfEmpty(DateTimeOffset.MaxValue).Min();
+            // Its checks run from the wave + 4.69 while it stands: until its gaol, a cone that burnt it, Gavel or its leaving,
+            // and no further than the log goes, a pull still being written included.
+            var ends = new[] { gaol?.Time, burntAt, gavel, tornado.Left, fight.Wiped, pull.End ?? pull.LastLine }.OfType<DateTimeOffset>().Min();
             ObserveTheChecks(fight, tornado, wave, ends);
         }
         foreach (var hit in fight.Hits(P2ActionId.Drainage).Where(h => h.HitSomeone && ActorIds.IsPlayer(h.Target) && pull.Outcome(h) is HitOutcome.Survived or HitOutcome.Killed))
@@ -92,18 +96,24 @@ internal sealed class TeaP2TornadoesPullLogs : ITeaPullLogMeasures
 
     // Each tether from the tornado and its Drainage, held against the moment the tornado may tether: its first check at
     // the wave + 4.69, then 0.76 s after each tether. One later than that is on a player who came into its reach then,
-    // so the player's spot at that moment is kept; and every 0.76 s while it may tether and tethers nobody, the nearest
-    // living player then, standing still and not just thrown.
+    // so the player's spot at that moment and half a second before the tether is kept, and whether the tether also falls
+    // on a strict beat from the first check, which it would whoever came in; and every 0.76 s while it may tether and
+    // tethers nobody, the nearest living player then, standing still and not just thrown.
     private void ObserveTheChecks(TeaP2Fight fight, TeaP2LoggedTornado tornado, DateTimeOffset wave, DateTimeOffset ends)
     {
         var pull = fight.Pull;
         var own = pull.Tethers.Where(t => t.Source == tornado.Actor && t.Id == TeaP2LogIds.DrainageTether).OrderBy(t => t.Time).ToList();
-        if (own.Count > 0 && Math.Abs(PullLog.Seconds(wave, own[0].Time) - P2Duration.TornadoFirstChecksAfterTheWave) < 0.3) firstChecks.Add(PullLog.Seconds(wave, own[0].Time));
-        if (own.Count > 1) secondChecks.Add(PullLog.Seconds(own[0].Time, own[1].Time));
         var drainage = fight.Volleys(P2ActionId.Drainage, 0.3).Where(v => v[0].Source == tornado.Actor).ToList();
         // A player a Drainage hit is thrown 10 y, which the client draws late: it is left out for a second and a half.
         var thrown = drainage.SelectMany(v => v.Where(h => h.HitSomeone).Select(h => (h.Target, h.Time))).ToList();
-        var mayTether = wave.AddSeconds(P2Duration.TornadoFirstChecksAfterTheWave);
+        var firstCheck = wave.AddSeconds(P2Duration.TornadoFirstChecksAfterTheWave);
+        // The first check is timed only by a first tether on a player already in its reach as it fell due: one who came
+        // in after is tethered as it comes.
+        if (own.Count > 0 && Math.Abs(PullLog.Seconds(firstCheck, own[0].Time)) < 0.3
+            && DrawnApart(pull, own[0].Target, firstCheck, tornado.Position, thrown) < P2Geometry.TornadoReach)
+            firstChecks.Add(PullLog.Seconds(wave, own[0].Time));
+        if (own.Count > 1) secondChecks.Add(PullLog.Seconds(own[0].Time, own[1].Time));
+        var mayTether = firstCheck;
         for (var i = 0; i < own.Count; i++)
         {
             var tether = own[i];
@@ -115,9 +125,15 @@ internal sealed class TeaP2TornadoesPullLogs : ITeaPullLogMeasures
             else if (after <= OnTheBeat) onTime++;
             else
             {
-                var then = pull.Positions.At(tether.Target, mayTether) is { Gap.TotalSeconds: < 0.5 } pose ? Vector2.Distance(pose.Position, tornado.Position) : (float?)null;
+                var then = DrawnApart(pull, tether.Target, mayTether, tornado.Position, thrown);
+                var before = after > LookedAtBeforeItsTether ? DrawnApart(pull, tether.Target, tether.Time.AddSeconds(-LookedAtBeforeItsTether), tornado.Position, thrown) : null;
+                var onTheStrictBeat = Math.Abs(FromTheStrictBeat(afterTheWave)) <= OnTheBeat;
                 if (then is { } stood) cameInFrom.Add(stood);
-                late.Add(row + $"{Spread.F(after)} s after it may, " + (then is { } d ? $"{Spread.F(d)} y from it then" : "where the log does not say then"));
+                if (before is { } was) inBefore.Add(was);
+                if (onTheStrictBeat) lateOnTheStrictBeat++;
+                else if (then is not null) lateOffItWithASpot++;
+                late.Add(row + $"{Spread.F(after)} s after it may, " + (then is { } d ? $"{Spread.F(d)} y from it then" : "where the log does not say then")
+                         + (before is { } b ? $", {Spread.F(b)} y half a second before its tether" : "") + (onTheStrictBeat ? "; on the strict beat too" : ""));
             }
             NobodyTethered(fight, tornado, wave, mayTether, tether.Time.AddSeconds(-0.25), thrown);
             mayTether = tether.Time.AddSeconds(P2Duration.TornadoChecksEvery);
@@ -143,6 +159,22 @@ internal sealed class TeaP2TornadoesPullLogs : ITeaPullLogMeasures
                          + (drained is null ? "; no Drainage" : $"; Drainage {Spread.F(PullLog.Seconds(tether.Time, drained[0].Time))} s later on {drained.Count(h => h.HitSomeone)}"));
         }
         NobodyTethered(fight, tornado, wave, mayTether, ends, thrown);
+    }
+
+    // A player's drawn distance from the tornado at a moment, unless the player was dead or dying then, or a Drainage had
+    // thrown it in the second and a half before, which the client draws late.
+    private static float? DrawnApart(TeaPull pull, uint player, DateTimeOffset at, Vector2 centre, List<(uint Target, DateTimeOffset Time)> thrown)
+        => pull.IsAlive(player, at) && !pull.IsDying(player, at) && !thrown.Any(h => h.Target == player && PullLog.Seconds(h.Time, at) is >= 0 and < 1.5)
+           && pull.Positions.At(player, at) is { Gap.TotalSeconds: < 0.5 } pose
+            ? Vector2.Distance(pose.Position, centre)
+            : null;
+
+    // How far a time after the wave lies from the nearest check of a strict beat, the first check and every 0.76 s on,
+    // which a tornado that tethers only on its checks would keep: a late tether on it fits that rule too.
+    private static double FromTheStrictBeat(double afterTheWave)
+    {
+        var beats = Math.Max(0, Math.Round((afterTheWave - P2Duration.TornadoFirstChecksAfterTheWave) / P2Duration.TornadoChecksEvery));
+        return afterTheWave - (P2Duration.TornadoFirstChecksAfterTheWave + beats * P2Duration.TornadoChecksEvery);
     }
 
     // Every 0.76 s from `from` until `until`, while the tornado may tether and tethered nobody: the nearest living player
@@ -209,7 +241,8 @@ internal sealed class TeaP2TornadoesPullLogs : ITeaPullLogMeasures
         var first = new Spread(firstChecks);
         yield return new LogFinding(Section, "A tornado's first check: its tether at the first chance, after the wave that raised it",
             TeaP2Source.Constant("float TornadoFirstChecksAfterTheWave ="), $"{P2Duration.TornadoFirstChecksAfterTheWave} s after the wave",
-            $"{first.Describe(" s", "0.000")}: the first tethers that came within 0.3 s of it", LogFinding.Compare(first, P2Duration.TornadoFirstChecksAfterTheWave, 0.05));
+            $"{first.Describe(" s", "0.000")}: the first tethers within 0.3 s of it on a player drawn in its reach as it fell due",
+            LogFinding.Compare(first, P2Duration.TornadoFirstChecksAfterTheWave, 0.05));
 
         var second = new Spread(secondChecks);
         yield return new LogFinding(Section, "A tornado's second tether after its first: 0.76 s on, or later with nobody in its reach then",
@@ -220,18 +253,26 @@ internal sealed class TeaP2TornadoesPullLogs : ITeaPullLogMeasures
             : second.Min <= P2Duration.TornadoChecksEvery + OnTheBeat ? Verdict.Matches
             : Verdict.Inconclusive);
 
-        var cameIn = new Spread(cameInFrom);
-        var inside = cameInFrom.Count(d => d < P2Geometry.TornadoReach - SurelyInItsReach);
+        // A tether on time fits a strict beat as well, and so does a late one on it; only a late tether off the beat, on a
+        // player drawn outside the reach as the tornado might have tethered, tells the two rules apart.
+        var (cameIn, wasIn) = (new Spread(cameInFrom), new Spread(inBefore));
+        var surely = P2Geometry.TornadoReach - SurelyInItsReach;
+        var (insideThen, insideBefore) = (cameInFrom.Count(d => d < surely), inBefore.Count(d => d < surely));
         yield return new LogFinding(Section,
             "A tornado tethers as soon as it may: at its first check, the wave + 4.69 s, and 0.76 s after each tether, or, with nobody in its reach then, as a player comes in",
             TeaP2Source.Constant("float TornadoChecksEvery ="),
             $"its first check at the wave + {P2Duration.TornadoFirstChecksAfterTheWave} s and each next {P2Duration.TornadoChecksEvery} s after a tether; "
             + "with nobody in its reach then, whoever comes in first, at once",
             tethers == 0 ? "no tether"
-                : $"{onTime} of {tethers} tethers within {OnTheBeat} s of the moment it may; {late.Count} later, "
-                  + (cameIn.Count == 0 ? "none with the player's spot then" : $"the player {cameIn.Describe(" y")} from it at that moment, {inside} of them inside {Spread.F(P2Geometry.TornadoReach - SurelyInItsReach)} y")
+                : $"{onTime} of {tethers} tethers within {OnTheBeat} s of the moment it may; {late.Count} later, {lateOnTheStrictBeat} of them on a strict "
+                  + $"{P2Duration.TornadoChecksEvery} s beat from the first check too; "
+                  + (cameIn.Count == 0 ? "none with the player's drawn spot then" : $"the player {cameIn.Describe(" y")} from it at that moment, {insideThen} inside {Spread.F(surely)} y")
+                  + (wasIn.Count == 0 ? "" : $", and {wasIn.Describe(" y")} half a second before its tether, {insideBefore} inside {Spread.F(surely)} y")
                   + (early.Count > 0 ? $"; {early.Count} before it may" : "") + ". Client positions",
-            tethers == 0 ? Verdict.NotInTheseLogs : early.Count > 0 || inside > 0 ? Verdict.Differs : Verdict.Matches)
+            tethers == 0 ? Verdict.NotInTheseLogs
+            : early.Count > 0 || insideThen > 0 || insideBefore > 0 ? Verdict.Differs
+            : lateOffItWithASpot > 0 ? Verdict.Matches
+            : Verdict.Inconclusive)
         {
             Details = [.. early, .. late],
         };

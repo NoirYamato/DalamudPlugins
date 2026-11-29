@@ -450,9 +450,10 @@ anywhere, since they hold other players' names.
     on the shield's back).
   - P2 was built on three of the user's logs, 127 TEA pulls (51 past J Kick, 5 at Gavel); the oldest has since been
     archived, so a run on ACT's folder now reads two, 99 pulls (41 past J Kick, 4 at Gavel). On those two P2's 180
-    values read 130 matches, 6 DIFFERS, 15 inconclusive, 2 measured but not in the sim and 27 not in these logs, and
-    P1's 173 read as they did on three: no pull reached Photon 2, so nothing of the Super Jump part is measured, and
-    nobody was hit by an Earth Missile, a Shrapnel or a non-tank's Spin Crusher. The six DIFFERS are rules the sim plays
+    values read 130 matches, 6 DIFFERS, 15 inconclusive, 2 measured but not in the sim and 27 not in these logs (no pull
+    reached Photon 2, so nothing of the Super Jump part is measured, and nobody was hit by an Earth Missile, a Shrapnel
+    or a non-tank's Spin Crusher), and P1's 173 read 132 matches, 11 DIFFERS, 18 inconclusive, 9 measured but not in
+    the sim and 3 not in these logs, as on three. The six DIFFERS are rules the sim plays
     as they are, each marked UNVERIFIED where it is played with the counts against it, and the user kept every one
     (2026-11-29). Two change nothing a run plays, since a death freezes the run 5 s later and godmode keeps everyone
     up: a dead member of the group takes no colour and nobody takes it (in two of four such landings it went to a
@@ -464,8 +465,12 @@ anywhere, since they hold other players' names.
     circles of one or two by the client's positions only one, a pair, was hit, and lone marked players never were).
     The tornado's tether, the user's rule as it was, read DIFFERS on the strict beat (four of thirteen tethers fell 0.1
     to 0.34 s off it, each a tornado's first) and the user took it as it is now: a tornado with nobody in its reach as
-    a check falls due tethers whoever comes in first, at once, and checks again 0.76 s after each tether; on two logs
-    five of eight tethers came after the tornado could tether, each on a player 6.9 to 9.6 y from it at that moment.
+    a check falls due tethers whoever comes in first, at once, and checks again 0.76 s after each tether. On two logs
+    five of eight tethers came after the tornado could tether, four of them off a strict 0.76 s beat from the first
+    check, which that beat cannot give, and none on a player drawn more than a yalm inside its reach at that moment or
+    half a second before its tether (8.2 to 9.6 y and 8.6 to 9.5 y): the finding reads matches only on such a late
+    tether off the beat, and inconclusive where every tether fits the strict beat too. A tornado's first check is timed
+    only by a first tether on a player drawn in its reach as it falls due (4.68 to 4.70 s after the wave).
     The inconclusives are bounds the sim's value sits inside (the set-off, J Kick's hold, the grown ice's reach, when a
     Hawk Blaster reads its spot, where a walking carrier's tornado rises), rules seen once or never put to the test (the
     sludge, a crowded thunder, a mine's blast on others or set off by a non-tank, anyone in Cruise Chaser's sight at
@@ -1761,9 +1766,9 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   arena's slot 7 as J Kick leaves it (`P2MapEffect.JKick`, 0x00020004; what it shows is UNVERIFIED), set in the
   scenario's `Run` over the zone's own, and at 0.5 Brute Justice takes the main tank's seat and Cruise Chaser the off
   tank's (`TakeTargets`). A Provoke on either boss gives it to whoever pressed it 0.38 s after the press
-  (`P2Duration.ProvokeTakesHold`, UNVERIFIED: between 0.08 and 0.87 s), through `TeaBoss.Hear` with the piece's
-  `Played`; nothing else changes a target, and no bot presses one. Each attack method takes a time on the run's clock,
-  and what follows a cast is scheduled from that cast's own event, on the run's clock where a later line or a strat's
+  (`P2Duration.ProvokeTakesHold`, UNVERIFIED: between 0.03 and 1.28 s, a median 0.45), through `TeaBoss.Hear` with the
+  piece's `Played`; nothing else changes a target, and no bot presses one. Each attack method takes a time on the run's
+  clock, and what follows a cast is scheduled from that cast's own event, on the run's clock where a later line or a strat's
   look reads what it leaves (Optical Sight's spots for the blasters, the tornado's spot and rise), so that a long frame
   can't bring that line first.
 - One scenario instance plays every run of a session, and `Run` replaces the press listener and the piece, and the strat
@@ -1839,10 +1844,11 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   and 7.8): one in its reach as a check falls due at that moment, and with nobody there whoever comes in first, at
   once, the tornado looking every frame until one does (`NextCheckAt` is then the moment it reads); after each tether it
   checks again 0.76 s later (UNVERIFIED, the user's pick of 2026-11-29: four first tethers of thirteen fell 0.1 to
-  0.34 s off a strict beat from the wave + 4.69, and on two logs every tether later than the tornado could tether was on
-  a player outside its reach at that moment). 0.3 s after a tether (UNVERIFIED) its Drainage kills that player and
-  everyone within 6.5 y of it, short of a tank's invulnerability
-  (UNVERIFIED for a tank: one was seen to live through it); one that died first takes nobody. Whom it spares it throws
+  0.34 s off a strict beat from the wave + 4.69, and on two logs four tethers came later than the tornado could tether
+  and off that beat, none on a player drawn more than a yalm inside its reach then or half a second before its tether,
+  by the client's positions). 0.3 s after a tether (UNVERIFIED) its Drainage kills that player and everyone within
+  6.5 y of it, short of a tank's invulnerability (UNVERIFIED for a tank: one was seen to live through it); one that
+  died first takes nobody. Whom it spares it throws
   10 y straight away from the tornado at 20 y/s, the Knockback sheet's row its hit names (66), a human short of its own
   anti-knockback and no bot (`TeaParty.Thrown`), so a spared human tank leaves its reach. `Freeze` stops its checks and
   leaves it standing (UNVERIFIED: that a Drainage already tethered is stopped too), `Leave` takes it away; either drops
@@ -2027,7 +2033,7 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   with Damage Up at Limit Cut's cast + 11.05 s (K 96.8, the part's 20.47) where it never breaks; the sim judges at K
   96.06, where one party broke it (plan D 8.4 item 1 A, a default), 0.8 s before that deadline, and the deadline is the
   user's to take. UNVERIFIED: the count of three, which stands in for the party's damage, what Whirlwind does with the
-  shield standing, and the front's 45 degrees (between 44.6 and 54.2).
+  shield standing, and the front's 45 degrees (between 34.7 and 52.6).
 - Flarethrower, through `TeaBossCone` (`BruteJusticesCone` on the piece): the pick is the closest living player as the
   bar ends, his target or not, or the closest living one if it has died by the cone; he is turned to it 0.1 s ahead for
   his model. The cone (18502) is the sheet's 100 y from his own spot with no hitbox added, 45 degrees either side

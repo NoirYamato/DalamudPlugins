@@ -18,7 +18,8 @@ namespace AnoMech.Tests;
 // one from 18.0, each holding whoever stays in it 2 s; the small one freezing a tornado whose centre stands within 10 y
 // of where the ice landed, checked at 15.5, the grown one one within 14 y, at 19.45, the tornado leaving 1.0 s after its
 // gaol, and one left standing flooding the arena at 23.43, 25.73 s after the wave that raised it, in a run that plays on
-// into the Verdict part. The tornado checks for a player to tether from 2.39, every 0.76 s, until frozen.
+// into the Verdict part. The tornado checks for a player to tether from 2.39 until frozen, 0.76 s after each tether and,
+// with nobody in its reach, as a seat comes in.
 public class TeaP2BjccIceTests
 {
     private static readonly Stage TheStage = TeaP2BjccMissileCommandTests.TheStage;

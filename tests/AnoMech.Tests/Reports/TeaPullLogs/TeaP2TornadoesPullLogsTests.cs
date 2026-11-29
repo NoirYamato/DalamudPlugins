@@ -20,11 +20,12 @@ public class TeaP2TornadoesPullLogsTests
         .. Stands(3, new Vector2(0f, -14f), Wave - 1, Wave + 2),
     ];
 
-    // A player stands still 5.5 y from the tornado from before its first check at the wave + 4.69, and is tethered then, or
-    // 0.41 s later, which the player standing in its reach all along does not explain.
-    [TestCase(4.69, "Matches")]
+    // A player stands still 5.5 y from the tornado from before its first check at the wave + 4.69, and is tethered then,
+    // which a strict beat would do as well, or 0.41 s later, which the player standing in its reach all along does not
+    // explain.
+    [TestCase(4.69, "Inconclusive")]
     [TestCase(5.10, "Differs")]
-    public void ATetherLaterThanItsCheckOnAPlayerInItsReachAllAlongDiffers(double tetheredAfterTheWave, string verdict)
+    public void ATetherOnItsCheckFitsEitherRuleAndOneLaterOnAPlayerInItsReachAllAlongDiffers(double tetheredAfterTheWave, string verdict)
     {
         var pull = TeaP2TestPull.Of(
         [
@@ -38,7 +39,7 @@ public class TeaP2TornadoesPullLogsTests
     }
 
     // A player stands 13 y from the tornado until after its first check at the wave + 4.69 finds nobody, then comes in to
-    // 5.5 y, and is tethered there at the wave + 5.10.
+    // 5.5 y, and is tethered there at the wave + 5.10, off a strict beat from the check.
     [Test]
     public void ATetherLaterThanItsCheckOnAPlayerWhoCameInSinceMatches()
     {
@@ -53,11 +54,44 @@ public class TeaP2TornadoesPullLogsTests
         Assert.That(finding.Verdict, Is.EqualTo(Verdict.Matches), finding.Measured);
     }
 
-    // Two tethers on a player standing still 5.5 y from the tornado: at its first check, then 0.76 s on, or 0.5 s on, before
-    // the tornado may tether again.
-    [TestCase(0.76, "Matches")]
-    [TestCase(0.5, "Differs")]
-    public void ASecondTetherBeforePointSevenSixSecondsAfterTheFirstDiffers(double secondAfterTheFirst, string verdict)
+    // A player stands 13 y from the tornado until 0.2 s after its first check, then comes in to 5.5 y: tethered at the wave
+    // + 5.45, a strict beat's next check, 0.4 s after it came in, which fits that beat, and this rule only if it came in
+    // later than the log draws it, so the finding cannot tell them apart.
+    [Test]
+    public void ALateTetherOnAStrictBeatFitsEitherRule()
+    {
+        var pull = TeaP2TestPull.Of(
+        [
+            .. TheTornadoRises(), .. Stands(5, new Vector2(0f, -1f), 54, Wave + 4.9), .. Stands(5, new Vector2(0f, -8.5f), Wave + 5.05, 58),
+            Tether(K(Wave + 5.45), Tornado, Player(5), TeaP2LogIds.DrainageTether),
+        ]);
+
+        var finding = Findings(new TeaP2TornadoesPullLogs(), pull).Named("A tornado tethers as soon as it may");
+
+        Assert.That(finding.Verdict, Is.EqualTo(Verdict.Inconclusive), finding.Measured);
+    }
+
+    // A player stands 13 y from the tornado through its first check, comes in to 5.5 y at the wave + 5.0, and is tethered
+    // only at the wave + 6.0, off a strict beat: half a second before its tether it already stood in the reach.
+    [Test]
+    public void ALateTetherOnAPlayerInItsReachHalfASecondBeforeDiffers()
+    {
+        var pull = TeaP2TestPull.Of(
+        [
+            .. TheTornadoRises(), .. Stands(5, new Vector2(0f, -1f), 54, Wave + 4.9), .. Stands(5, new Vector2(0f, -8.5f), Wave + 5.0, 58),
+            Tether(K(Wave + 6.0), Tornado, Player(5), TeaP2LogIds.DrainageTether),
+        ]);
+
+        var finding = Findings(new TeaP2TornadoesPullLogs(), pull).Named("A tornado tethers as soon as it may");
+
+        Assert.That(finding.Verdict, Is.EqualTo(Verdict.Differs), finding.Measured);
+    }
+
+    // Two tethers on a player standing still 5.5 y from the tornado: at its first check, then 0.76 s on, which a strict
+    // beat would do too, or 0.5 s on, before the tornado may tether again.
+    [TestCase(0.76, "Inconclusive", "Matches")]
+    [TestCase(0.5, "Differs", "Differs")]
+    public void ASecondTetherBeforePointSevenSixSecondsAfterTheFirstDiffers(double secondAfterTheFirst, string asSoonAsItMay, string secondAfterTheFirstOne)
     {
         var pull = TeaP2TestPull.Of(
         [
@@ -71,9 +105,25 @@ public class TeaP2TornadoesPullLogsTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(asSoon.Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)), asSoon.Measured);
-            Assert.That(second.Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)), second.Measured);
+            Assert.That(asSoon.Verdict, Is.EqualTo(Enum.Parse<Verdict>(asSoonAsItMay)), asSoon.Measured);
+            Assert.That(second.Verdict, Is.EqualTo(Enum.Parse<Verdict>(secondAfterTheFirstOne)), second.Measured);
         });
+    }
+
+    // A first tether 4.69 s after the wave on a player standing in the reach times the first check; one 0.2 s after it on
+    // a player who stood 13 y out as it fell due and came in since says nothing of when it falls due.
+    [TestCase(true, "Matches")]
+    [TestCase(false, "NotInTheseLogs")]
+    public void OnlyAFirstTetherOnAPlayerInTheReachAsItFallsDueTimesTheFirstCheck(bool inTheReach, string verdict)
+    {
+        string[] stands = inTheReach
+            ? [.. Stands(5, new Vector2(0f, -8.5f), 54, 58)]
+            : [.. Stands(5, new Vector2(0f, -1f), 54, Wave + 4.75), .. Stands(5, new Vector2(0f, -8.5f), Wave + 4.85, 58)];
+        var pull = TeaP2TestPull.Of([.. TheTornadoRises(), .. stands, Tether(K(Wave + (inTheReach ? 4.69 : 4.89)), Tornado, Player(5), TeaP2LogIds.DrainageTether)]);
+
+        var finding = Findings(new TeaP2TornadoesPullLogs(), pull).Named("A tornado's first check");
+
+        Assert.That(finding.Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)), finding.Measured);
     }
 
     // At the tornado's first check a player stands still 6 y from it, well within its reach, and is not tethered.

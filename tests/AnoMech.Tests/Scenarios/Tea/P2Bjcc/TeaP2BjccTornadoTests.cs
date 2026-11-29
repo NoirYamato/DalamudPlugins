@@ -243,22 +243,24 @@ public class TeaP2BjccTornadoTests
     }
 
     // Under godmode nobody is in its reach at its first check, 4.19; M1 comes in to 5 y from it the given time after, and
-    // is tethered at once, its Drainage 0.3 s on.
+    // is tethered at once, its Drainage 0.3 s on; staying there, it is tethered again 0.76 s after that tether, at 5.25 or
+    // 6.15, off the 0.76 s beat from the first check (4.95, 5.71, 6.47).
     [TestCase(0.3f)]
     [TestCase(1.2f)]
-    public void ASeatThatComesIntoItsReachAfterACheckFoundNobodyIsTetheredAtOnce(float after)
+    public void ASeatThatComesIntoItsReachAfterACheckFoundNobodyIsTetheredAtOnceAndAgainPointSevenSixSecondsOn(float after)
     {
-        var tetheredAt = float.NaN;
+        var tetheredAt = new List<float>();
         var run = Tornado((world, _, _) => world.Events.Add(FirstCheck + after, () => TimelineRun.Place(world, MeleeDpsA, 5f, 0f)),
             godMode: true, everyFrame: (world, fight) =>
             {
-                if (float.IsNaN(tetheredAt) && fight.Tornadoes is [{ Tethered: not null }]) tetheredAt = world.Events.Elapsed;
+                if (fight.Tornadoes is [{ Tethered: not null }] && (tetheredAt.Count == 0 || world.Events.Elapsed - tetheredAt[^1] > 0.5f))
+                    tetheredAt.Add(world.Events.Elapsed);
             });
 
         Assert.That(run.Deaths, Is.Empty, run.ToString);
-        Assert.That(tetheredAt, Is.EqualTo(FirstCheck + after).Within(TimelineRun.FrameLate));
-        Assert.That(run.Sent("ability", P2ActionId.Drainage).Select(drainage => drainage.Time).First(),
-            Is.EqualTo(FirstCheck + after + 0.3f).Within(TimelineRun.FrameLate));
+        Assert.That(tetheredAt.Take(2), Is.EqualTo(new[] { FirstCheck + after, FirstCheck + after + 0.76f }).Within(TimelineRun.FrameLate));
+        Assert.That(run.Sent("ability", P2ActionId.Drainage).Select(drainage => drainage.Time).Take(2),
+            Is.EqualTo(new[] { FirstCheck + after + 0.3f, FirstCheck + after + 1.06f }).Within(TimelineRun.FrameLate));
     }
 
     // Under godmode M1 stands 5 y from it from 1.0 and is tethered at 4.19; at 4.59 M1 steps back into the row and M2

@@ -50,7 +50,8 @@ namespace AnoMech.Tests;
 //     0.6   the off tank and R1 on their baits at the south wall, (-4.5, 16.9) and (3.2, 17.3); the other five on their
 //           waits by the two stacks' centres, (-3.3, -4.0) and (6.9, -3.8): H1 on (-5.00, -0.92) and M2 on (-4.09, -5.22) by
 //           the left one, H2 on (9.80, -5.85), R2 on (7.12, -1.76) and M1 on (3.52, -5.29) by the right one.
-//     2.0   Missile Command (Brute Justice held to 8.1); 2.39 the tornado's first check, then every 0.76 s.
+//     2.0   Missile Command (Brute Justice held to 8.1); 2.39 the tornado's first check, then 0.76 s after each tether,
+//           and with nobody in its reach whoever comes in, at once.
 //     6.16  the two Earth Missiles under the two farthest from Brute Justice, the baiters; 6.25 each 6.5 y north of its
 //           own. 8.08 the markers; 8.17 the two minefields under the baiters again; 8.25 each stack round its marked
 //           player, the off tank 6.5 y west of its mine and an ice tank on its drop, 8.8 y from the tornado, north-north-

@@ -115,7 +115,7 @@ public class TeaP2BjccMissileCommandLpduHumanTests
 
     // A yalm toward a rule's edge leaves: the baiters 4 y or more of their lead over the third farthest from Brute Justice;
     // a short step 0.5 y past its own missile's 5 and its mine 0.5 y past the sludge's; the off tank's short wait west 0.5 y
-    // past its minefield's 5 and its own mine's; the ice tank 0.2 y past the tornado's reach at its checks, the small
+    // past its minefield's 5 and its own mine's; the ice tank 0.2 y past the tornado's reach from its first check, the small
     // puddle's freeze 2.2 y inside its reach; a stack's seat 0.8 y inside its circle, the left healer 0.34 y past the
     // tornado's reach; R1 on its wait 1.0 y past the nearer mine's 8 and 0.5 y past the off tank's look; the first water's
     // healer 3.3 y from the main tank; every end spot 2.3 y or more from a seat of another colour.
