@@ -284,11 +284,11 @@ public class TeaP2BjccHandoverTests
     // draw and where five seats stand. Nothing of the part draws from the run's own stream once the State is rolled; each
     // jittered move draws from the jitter stream, and where the five stand shows a change to any move. A change meant to
     // alter the part has to retake the rows; the Missile Command part's moves start after this read.
-    [TestCase(1, "DamageDealers M1=Alpha,M2=Beta,R1=Gamma,R2=Delta H1,H2 R2,M2,R1,M1,MT,OT NorthSouth MT,R2,M2,OT,R1,H2,M1,H1 H1,H2,OT,MT,R2,R1,M2,M1 H2,OT,M2,H1,R2,R1,MT,M1", 248668, 509272, "0.006 -15.905; -3.387 7.687; -4.934 -1.316; 10.312 -9.513; -4.665 -17.283")]
-    [TestCase(2, "Supports MT=Delta,OT=Gamma,H1=Beta,H2=Alpha H2,H1 R1,R2,M2,M1,MT,OT EastWest OT,M2,H1,R1,MT,H2,M1,R2 OT,MT,H1,R1,M2,M1,H2,R2 H2,M1,OT,R1,M2,MT,H1,R2", 771093, 792282, "-0.045 -15.795; 4.148 10.748; -13.856 -9.193; -3.835 -5.827; -6.792 5.555")]
-    [TestCase(3, "DamageDealers M1=Beta,M2=Delta,R1=Alpha,R2=Gamma H1,H2 R1,M1,R2,M2,MT,OT SoutheastNorthwest H2,H1,R2,OT,M1,MT,M2,R1 MT,R1,M2,H1,M1,OT,H2,R2 M2,M1,R2,R1,OT,H1,MT,H2", 293519, 375213, "0.048 -15.779; 1.181 10.360; -4.653 -1.409; 8.249 -9.064; -6.928 5.878")]
-    [TestCase(7, "Supports MT=Beta,OT=Alpha,H1=Gamma,H2=Delta H2,H1 M1,R2,M2,R1,MT,OT SoutheastNorthwest M2,M1,OT,H2,MT,R2,H1,R1 MT,R1,R2,M1,M2,H2,OT,H1 MT,H1,H2,R1,M1,M2,OT,R2", 383220, 824291, "0.020 -15.858; 1.246 10.075; -13.649 -8.933; 7.846 -9.049; -6.864 5.769")]
-    [TestCase(1234567, "DamageDealers M1=Delta,M2=Beta,R1=Gamma,R2=Alpha H2,H1 M2,M1,R2,R1,MT,OT EastWest M2,H2,R2,OT,R1,H1,MT,M1 OT,R2,M1,H1,R1,H2,MT,M2 M1,H2,H1,MT,R1,R2,OT,M2", 779105, 545744, "-0.029 -15.759; 3.800 10.815; -13.753 -9.353; -4.661 -17.406; -7.079 5.405")]
+    [TestCase(1, "DamageDealers M1=Alpha,M2=Beta,R1=Gamma,R2=Delta H1,H2 R2,M2,R1,M1,MT,OT NorthSouth MT,R2,M2,OT,R1,H2,M1,H1 H1,H2,OT,MT,R2,R1,M2,M1 H2,OT,M2,H1,R2,R1,MT,M1", 248668, 509272, "0.006 -15.905; -3.387 7.687; -4.946 -1.510; 10.312 -9.513; -4.665 -17.283")]
+    [TestCase(2, "Supports MT=Delta,OT=Gamma,H1=Beta,H2=Alpha H2,H1 R1,R2,M2,M1,MT,OT EastWest OT,M2,H1,R1,MT,H2,M1,R2 OT,MT,H1,R1,M2,M1,H2,R2 H2,M1,OT,R1,M2,MT,H1,R2", 771093, 792282, "-0.045 -15.795; 4.148 10.748; -13.856 -9.097; -3.835 -5.827; -6.792 5.651")]
+    [TestCase(3, "DamageDealers M1=Beta,M2=Delta,R1=Alpha,R2=Gamma H1,H2 R1,M1,R2,M2,MT,OT SoutheastNorthwest H2,H1,R2,OT,M1,MT,M2,R1 MT,R1,M2,H1,M1,OT,H2,R2 M2,M1,R2,R1,OT,H1,MT,H2", 293519, 375213, "0.048 -15.779; 1.181 10.360; -4.806 -1.352; 8.249 -9.064; -7.081 5.935")]
+    [TestCase(7, "Supports MT=Beta,OT=Alpha,H1=Gamma,H2=Delta H2,H1 M1,R2,M2,R1,MT,OT SoutheastNorthwest M2,M1,OT,H2,MT,R2,H1,R1 MT,R1,R2,M1,M2,H2,OT,H1 MT,H1,H2,R1,M1,M2,OT,R2", 383220, 824291, "0.020 -15.858; 1.246 10.075; -13.656 -8.926; 7.846 -9.049; -6.870 5.775")]
+    [TestCase(1234567, "DamageDealers M1=Delta,M2=Beta,R1=Gamma,R2=Alpha H2,H1 M2,M1,R2,R1,MT,OT EastWest M2,H2,R2,OT,R1,H1,MT,M1 OT,R2,M1,H1,R1,H2,MT,M2 M1,H2,H1,MT,R1,R2,OT,M2", 779105, 545744, "-0.029 -15.759; 3.800 10.815; -13.690 -9.261; -4.661 -17.406; -7.014 5.497")]
     public void ARunFromJKickPlaysASeedAsItDidWhenThePartWasBuilt(int seed, string theRolls, int theStreamsNextDraw, int theJitterStreamsNextDraw, string fiveSeatsStand)
     {
         var (rolls, next, jitter, stand) = ("", -1, -1, "");

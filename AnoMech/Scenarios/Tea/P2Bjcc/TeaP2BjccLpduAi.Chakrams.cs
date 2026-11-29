@@ -434,7 +434,7 @@ public partial class TeaP2BjccLpduAi
             [OffTank] = new(Flat(fight.CruiseChaser.Position()) + new Vector2(0f, TheOffTankStandsSouthOfCruiseChaserBy), ClockJitter),
         };
         var water = theFirstWatersHealer is { } healer && Healers.Contains(healer) ? healer : ShieldHealer;
-        spots[water] = new(D, WallJitter);
+        spots[water] = new(D, 0f);
         spots[water == RegenHealer ? ShieldHealer : RegenHealer] = new(Off(D, TheWaterIsStackedOutFromDBy, 0f), WallJitter);
         spots[PhysRangedDps] = new(Off(D, TheWaterIsStackedOutFromDBy, 180f), WallJitter);
         spots[CasterDps] = new(Off(D, TheWaterIsStackedOutFromDBy, 130f), WallJitter);

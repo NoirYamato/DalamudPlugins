@@ -2231,24 +2231,24 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
     carries its colour; one whose partner can't give or take a colour goes, of the supports no other bot goes to, to the
     one that would otherwise go without, and with none such keeps its colour, or goes without one. Supports stand. A
     pair goes to its spots once it carries one colour, the off tank alone by 43.5 and every pair by 48.0, in one batch
-    per look, due by 45.7 when the off tank goes in it and otherwise
-    by 52.7 (a batch past its due time would take the fastest walk, through whoever stands in it), and a pair that goes
-    without carrying one colour, one of the two still holding it, may still meet (`PassesWith`): the main tank to
-    (0, -15.9), jitter 0.15; the off tank 5.5 y due south of Cruise Chaser, 0.15; the water's healer on D (-13.8, 0),
-    the other healer 4.3 y north of it, R1 4.3 y south and R2 4.3 y south-east of it, those not carrying the lightning,
-    0.3; each melee 5.3 y from where Brute Justice will rest once the main tank stands at the north wall (where he
-    stands if within his set-off of it, else his stop short of it), at his 135 and 225, or at his 150 and 90 where
-    M2's spot would lie within 3.5 y of the main tank's walk north, 0.3; the lightning's carrier on the 18 y circle
-    5 y from the main tank's spot (a human main tank's: where it stands once 13 y or more from the centre, before that
-    the north wall's), on the side whose nearest other seat is farther, within a yalm its own start's side (clockwise
-    of the main tank, east at the north wall, for M1 and R2), 0.15, a ranged one by way of Brute Justice's rest +
-    (9, 3.7) on the clockwise side, or (-9, 3.7) on the other. From 42.0 to 53.0, every 0.25 s, a bot carrier moves when
-    the main tank stands a yalm from where its spot was taken or the side has changed, the side kept unless the other
-    is 2 y roomier (the look reads everyone where it stands, and the bots' jitter, with the debug-driven seat a frame's
-    step short, moves the two rooms up to about 0.9 y from the split's, so with bots alone a split within a yalm of a
-    tie keeps its side), and from 49.2, when a walk round the main tank to the other side would no longer end before
-    the stacks' hold, the one nearer its spot whatever the room; a ranged one still south of its side's lane point keeps
-    the lane. Its spot and side are remembered as the look that sends it gives them, and only then.
+    per look, due by 45.7 when the off tank goes in it and otherwise by 52.7 (a batch past its due time would take the
+    fastest walk, through whoever stands in it), and a pair that goes without carrying one colour, one of the two still
+    holding it, may still meet (`PassesWith`): the main tank to (0, -15.9), jitter 0.15; the off tank 5.5 y due south of
+    Cruise Chaser, 0.15; the water's healer exactly on D (-13.8, 0), unjittered, where a start at Missile Command has
+    the water go off; the other healer 4.3 y north of it, R1 4.3 y south and R2 4.3 y south-east of it, those not
+    carrying the lightning, 0.3; each melee 5.3 y from where Brute Justice will rest once the main tank stands at the
+    north wall (where he stands if within his set-off of it, else his stop short of it), at his 135 and 225, or at his
+    150 and 90 where M2's spot would lie within 3.5 y of the main tank's walk north, 0.3; the lightning's carrier on the
+    18 y circle 5 y from the main tank's spot (a human main tank's: where it stands once 13 y or more from the centre,
+    before that the north wall's), on the side whose nearest other seat is farther, within a yalm its own start's side
+    (clockwise of the main tank, east at the north wall, for M1 and R2), 0.15, a ranged one by way of Brute Justice's
+    rest + (9, 3.7) on the clockwise side, or (-9, 3.7) on the other. From 42.0 to 53.0, every 0.25 s, a bot carrier
+    moves when the main tank stands a yalm from where its spot was taken or the side has changed, the side kept unless
+    the other is 2 y roomier (the look reads everyone where it stands, and the bots' jitter, with the debug-driven seat
+    a frame's step short, moves the two rooms up to about 0.9 y from the split's, so with bots alone a split within a
+    yalm of a tie keeps its side), and from 49.2, when a walk round the main tank to the other side would no longer end
+    before the stacks' hold, the one nearer its spot whatever the room; a ranged one still south of its side's lane
+    point keeps the lane. Its spot and side are remembered as the look that sends it gives them, and only then.
   - 45.7, as Spin Crusher's bar shows: the off tank to 4 y from Cruise Chaser, 80 degrees counter-clockwise of his
     facing (his east side, the bar's cone pointing south).
   - 53.3: the water's members but its carrier 9 y from where it went off, each along its stack spot's bearing from D (the
@@ -2556,15 +2556,15 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   - Nothing is said at a mistake.
 - The Chakrams part's clock, wall, split and water spots are the board's, the north-south wall order the strat's own
   rule, and no measured rule moved one (the measured touch only widens their room). No source fixes these, UNVERIFIED
-  picks: the tanks' crossing spots, the stops of the walk rule; the wall bearings on the other three axes (one reading of
-  the north-south rule: in clock order, 50 degrees off the axis, 12 between neighbours) and the 4.5 y and 12 degrees a
-  spot a lane was laid over moves by; the north-south M2's two routes and its wait for the main tank and M1; the split
+  picks: the tanks' crossing spots, the stops of the walk rule; the wall bearings on the other three axes (one reading
+  of the north-south rule: in clock order, 50 degrees off the axis, 12 between neighbours) and the 4.5 y and 12 degrees
+  a spot a lane was laid over moves by; the north-south M2's two routes and its wait for the main tank and M1; the split
   by pairs, the off tank by 43.5 and everyone by 48.0, where the board draws one picture; the melee's 150 and 90 and
   their 3.5 y; the lightning's side rule, its yalm of a tie, a look's 2 y and the ranged's lane; R2's water spot
   south-east of D; the off tank's step, 4 y and 80 degrees, to his east side where the board draws it; the exits'
-  bearings and 9 y, and the water's carrier holding its spot through the tornado's rise, which keeps the tornado on D;
-  the jitters; every move's time; and the planner's clearances (2 and 3 y), waits, corners, sprint and corner penalties,
-  hazard margins (0.5 y and 0.5 s ahead) and the watch's 2.6 y.
+  bearings and 9 y, and the water's carrier exactly on D and holding its spot through the tornado's rise, which keeps
+  the tornado on D; the jitters; every move's time; and the planner's clearances (2 and 3 y), waits, corners, sprint and
+  corner penalties, hazard margins (0.5 y and 0.5 s ahead) and the watch's 2.6 y.
 - Missile Command's baits, the step north, the off tank's wait west of its mine, the five's waits by the stacks, the
   stacks' centres, their spots' radii and their healers' and flexers' bearings, the main tank's spot at the wall after
   its ice, the off tank's spot for the second pass, B and the melee's ends are the board's steps 8 to 12, read at
