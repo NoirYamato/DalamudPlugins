@@ -448,20 +448,26 @@ anywhere, since they hold other players' names.
   - The parser reads three more things for P2: a 261 line's model status (`ActModelStatus`, the chakrams' fade), the
     count a status line carries (`ActStatus.Stacks`, Heavy's 40) and a hit the game nullified (`ActHit.Nullified`, one
     on the shield's back).
-  - On the same logs P2's 179 values read 132 matches, 6 DIFFERS, 17 inconclusive, 2 measured but not in the sim and
-    22 not in these logs: no pull reached Photon 2, so nothing of the Super Jump part is measured, and nobody was hit by
-    an Earth Missile, a Shrapnel or a non-tank's Spin Crusher. The six DIFFERS are rules the sim keeps on purpose, left
-    as they are: a dead member of the group takes no colour and nobody takes it (in two of five such landings it went
-    to a player of the other group); a water stack of fewer than three kills everyone in it (six of eight two-player
-    waves killed nobody); a Punishing wipes the party (one alone did in three of seven); every tether falls on the
-    0.76 s beat (four of thirteen fell 0.1 to 0.34 s off it); Drainage kills a whole player (a tank lived through one
-    of eleven); an Enumeration must hold three (circles of one or two by the client's positions killed nobody in seven
-    of eight). The inconclusives are bounds the sim's value sits inside (the set-off, J Kick's hold, the grown ice's
-    reach, Drainage after its tether, when a Hawk Blaster reads its spot, where a walking carrier's tornado rises),
-    rules seen once or never put to the test (the sludge, a crowded thunder, a mine's blast on others or set off by a
-    non-tank, anyone in Cruise Chaser's sight at Propeller Wind), the party's doing (whom each boss takes, the
-    shield's break) and the deaths' two listings. Two shields never broke: their Invincibility ended near K 96.8, with
-    Damage Up on Cruise Chaser, where the sim judges the shield at 96.06.
+  - On the same logs P2's 179 values read 132 matches, 6 DIFFERS, 17 inconclusive, 2 measured but not in the sim and 22
+    not in these logs: no pull reached Photon 2, so nothing of the Super Jump part is measured, and nobody was hit by an
+    Earth Missile, a Shrapnel or a non-tank's Spin Crusher. The six DIFFERS are rules the sim plays as they are, each
+    marked UNVERIFIED where it is played with the counts against it. Two change nothing a run plays, since a death
+    freezes the run 5 s later and godmode keeps everyone up: a dead member of the group takes no colour and nobody takes
+    it (in two of five such landings it went to a player of the other group), and a Punishing wipes the party (one alone
+    did in three of seven). Four are the user's to take or leave: a water stack of fewer than three kills everyone in it
+    (the user's rule; six of eight two-player waves killed nobody); every tether falls on the 0.76 s beat (the user's
+    rule; four of thirteen fell 0.1 to 0.34 s off it, each a tornado's first, as if a tornado tethered whoever came into
+    its reach at once and then waited 0.76 s); Drainage kills a whole player (the same rule; a tank lived through one of
+    eleven); an Enumeration must hold three (upstream's Wormhole's rule; of eight circles of one or two by the client's
+    positions only one, a pair, was hit, and lone marked players never were). The inconclusives are bounds the sim's
+    value sits inside (the set-off, J Kick's hold, the grown ice's reach, Drainage after its tether, when a Hawk Blaster
+    reads its spot, where a walking carrier's tornado rises), rules seen once or never put to the test (the sludge, a
+    crowded thunder, a mine's blast on others or set off by a non-tank, anyone in Cruise Chaser's sight at Propeller
+    Wind), the party's doing (whom each boss takes, the shield's break) and the deaths' two listings. Two shields never
+    broke: their Invincibility ended at Limit Cut's cast + 11.05 s (K 96.8), with Damage Up on Cruise Chaser, which the
+    sim now plays on a shield left standing, though it judges the shield at 96.06. One tornado the cone missed flooded
+    the arena 25.73 s after its wave, which the sim plays for any tornado left standing (`TornadoFloodsAfterItsWave`,
+    with a finding of its own).
 - ACT's folder may hold only recent logs: older ones have been moved out of it into an archive folder and renamed,
   and the reports read `Network_*.log` in the one folder they are given. TOP's logs went that way, so
   `TopUnverifiedValues` finds no TOP pull in ACT's folder now; point `PullLogs` at a folder that holds them.
@@ -1783,7 +1789,8 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
     after their hit, at 33.2, their lanes and axis gone with the fade;
   - 29.3 Optical Sight (Cruise Chaser held to 41.5, on into Photon's bar): at 31.3 each living seat's spot is read
     (UNVERIFIED: not at the blasters' casts, 0.2 s later), and at 31.5 a Hawk Blaster goes under each, 10 y, decided at
-    36.2 (UNVERIFIED that it kills); 35.4 Photon on all eight, harmless;
+    36.2, which kills whoever it holds but a tank under its invulnerability (UNVERIFIED: nobody under one was seen in a
+    blast), its damage shown 0.97 s later; 35.4 Photon on all eight, harmless;
   - 45.6 Spin Crusher on himself along the facing he has as its bar begins, 10 y (the sheet's 5 and his hitbox), 45
     degrees either side, a quarter circle in all (UNVERIFIED): a tank buster, so a non-tank seat in it dies and a tank
     seat on any job lives, asked for no cooldown, a human thrown 3.5 y away from him short of its anti-knockback
@@ -1804,30 +1811,38 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   then beta). `MustNotMeet` says whether a touch would copy or kill; `Give` and `Clear` are a later start's and
   Gavel's.
 - `TeaP2Compressed`: each element's carrier from its landing until it goes off, its next carrier until it lands again,
-  and each Resistance Down until it runs out. As both go off, the water first, each takes in everyone within the
-  sheet's 8 y of its carrier: a carrier of that element's Resistance Down in it dies (UNVERIFIED: never seen), as does
-  everyone in a water of fewer than three (UNVERIFIED that two die) or a thunder of three or more (UNVERIFIED), short of
-  a tank's invulnerability (UNVERIFIED: nobody under one was seen in a stack). The water moves to the first seat of the
-  run's order it took in, other than its carrier, the lightning to the other player in it, nearest its carrier first
-  (UNVERIFIED with three or more: it was only seen to take two), or back to a carrier alone in it, which dies only at
-  its next go-off; one with nobody alive to take it kills everyone at once, and one seat due both kills everyone as both
-  land on it (UNVERIFIED: one source, never seen). Resistance Down (2144, 2145) lands on each old carrier 0.625 s after
-  the go-off for 31 s, the debuff on its next carrier 0.67 s after for 29 s. A carrier or next carrier that dies sets
-  off its element's Punishing 0.09 s on, which kills everyone: with no health played, the sim's stand-in for the chain
-  the fight plays, where one Punishing kills only those already hurt and the party falls once it kills the other
-  element's carrier, whose own Punishing kills everyone (UNVERIFIED for a party at full health, which one Punishing
-  alone would leave standing).
+  and each Resistance Down until it runs out. As both go off, the water first, each takes in everyone within the sheet's
+  8 y of its carrier: a carrier of that element's Resistance Down in it dies, as does everyone in a water of fewer than
+  three (UNVERIFIED that two die: six waves of two of eight killed nobody, the other two both in them) or a thunder of
+  three or more (UNVERIFIED), short of a tank's invulnerability (UNVERIFIED: nobody under one was seen in a stack). The
+  water moves to the first seat of the run's order it took in, other than its carrier, the lightning to the other player
+  in it, nearest its carrier first (UNVERIFIED with three or more: it was only seen to take two), or back to a carrier
+  alone in it, which dies only at its next go-off; one with nobody alive to take it kills everyone at once, and one seat
+  due both kills everyone as both land on it (UNVERIFIED: one source, never seen). Resistance Down (2144, 2145) lands on
+  each old carrier 0.625 s after the go-off for 31 s, the debuff on its next carrier 0.67 s after for 29 s. A carrier or
+  next carrier that dies sets off its element's Punishing 0.09 s on, which kills everyone: with no health played, the
+  sim's stand-in for the chain the fight plays, where one Punishing kills only those already hurt and the party falls
+  once it kills the other element's carrier, whose own Punishing kills everyone (UNVERIFIED for a party at full health,
+  which one Punishing alone would leave standing).
 - `TeaP2Tornado`: a `TeaLiquidRage` on no water, the bots walking round 7.8 y of it, which kills nobody who enters it.
   From its wave + 4.69 (3.69 s after its rise, `FirstChecksAt` on the run's clock; `TornadoRises` takes the time it rose
   on the run's clock, before the run's start for one a later start puts in place, so the frame it rises in moves none of
   its checks), every 0.76 s while it stands unfrozen, it tethers the nearest living player within 7.6 y (UNVERIFIED:
-  between 7.35 and 7.8), and 0.3 s later (UNVERIFIED) its Drainage kills that player and everyone within 6.5 y of it,
-  short of a tank's invulnerability (UNVERIFIED: everyone it was seen to hit died); one that died first takes nobody.
-  Whom it spares it throws 10 y straight away from the tornado at 20 y/s, the Knockback sheet's row its hit names
-  (66), a human short of its own anti-knockback and no bot (`TeaParty.Thrown`), so a spared human tank leaves its
-  reach. It schedules nothing, so its checks keep no run going. `Freeze` stops its checks and leaves it standing
-  (UNVERIFIED: that a Drainage already tethered is stopped too), `Leave` takes it away; either drops a tether already
-  out. The Chakrams part's tornado checks first 2.39 s after the part's end, in Missile Command, which freezes it.
+  between 7.35 and 7.8; and the checks after the second, since four first tethers of thirteen fell 0.1 to 0.34 s off the
+  beat, as if a tornado tethered whoever came into its reach at once and then waited 0.76 s), and 0.3 s later
+  (UNVERIFIED) its Drainage kills that player and everyone within 6.5 y of it, short of a tank's invulnerability
+  (UNVERIFIED for a tank: one was seen to live through it); one that died first takes nobody. Whom it spares it throws
+  10 y straight away from the tornado at 20 y/s, the Knockback sheet's row its hit names (66), a human short of its own
+  anti-knockback and no bot (`TeaParty.Thrown`), so a spared human tank leaves its reach. `Freeze` stops its checks and
+  leaves it standing (UNVERIFIED: that a Drainage already tethered is stopped too), `Leave` takes it away; either drops
+  a tether already out. One its owner has left standing (`LeftStanding`: neither puddle froze it, or Flarethrower's cone
+  did not burn it) checks on and floods the arena 25.73 s after its wave (`P2Duration.TornadoFloodsAfterItsWave`,
+  `FloodsAt`) unless it is frozen or gone by then: Severe Contamination from it, which kills everyone, once (`Flooded`),
+  the deaths given the reason it was left standing with. The second tornado so flooded the arena 16.7 s after the cone
+  missed it; UNVERIFIED for the first, never seen left standing, and the third leaves with Gavel's clearing before it
+  would. The sim's wipe stands in for the party falling, as the one flood seen took it down with the Punishings it set
+  off. It schedules nothing, so neither its checks nor its flood keep a run going. The Chakrams part's tornado checks
+  first 2.39 s after the part's end, in Missile Command, which freezes it.
 - Each death's reason states its rule: `TeaP2Actions.CaughtInAChakramsLane`, `CaughtInAHawkBlaster` and
   `CaughtInSpinCrusher`; `TeaP2Nisi.TookASecondNisi`; `TeaP2Compressed`'s `WaterSharedByTooFew`, `SecondCrashingWave`,
   `NobodyToTakeTheWater`, `ThunderCaughtTooMany`, `SecondCrashingThunder`, `NobodyToTakeTheLightning`,
@@ -1869,11 +1884,12 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
     the small one fades; 19.45 the grown ice's freeze; it fades at 23.8 in a run that plays the Verdict part and stands
     to the run's end otherwise;
   - 19.7, no event: group B's first-pass copies run out; 20.2 a mine still live goes off as Hidden Mine Shrapnel from a
-    helper and kills everyone, once (UNVERIFIED: no mine was seen left); 22.45 a tornado neither puddle froze floods the
-    arena with Severe Contamination and kills everyone (UNVERIFIED: 2.0 s after a frozen one would have left; an
-    unfrozen tornado was never seen); 22.9 (K 76.4), in a run pinned to end with the part, the timeline ends
-    (`EndsHere`): nothing decides or walks from then on, and the run reports a second after the last sludge's despawn at
-    23.06.
+    helper and kills everyone, once (UNVERIFIED: no mine was seen left); 22.9 (K 76.4), in a run pinned to end with the
+    part, the timeline ends (`EndsHere`): nothing decides or walks from then on, and the run reports a second after the
+    last sludge's despawn at 23.06. A tornado neither puddle froze is left standing and checks on; in a run that plays
+    the Verdict part it floods the arena with Severe Contamination at 23.43 (K 76.93, the Verdict part's 0.53), 25.73 s
+    after its wave, and kills everyone (UNVERIFIED for this tornado, never seen left standing: the second one's flood,
+    timed so from its own wave), and a run pinned to end with the part ends before it.
 - `TeaP2Sludge`: EObj 2004364 on its missile's spot from 0.9 s after it lands until it fades 11.7 s after it appeared,
   despawned 1.3 s on, the bots walking round it 0.2 y wider than its 5 y (UNVERIFIED: about 4 to 6 y on the one stay
   seen). Whoever living stands within 5 y of one carries Sludge (287) and Heavy (1796, its param 40: 40 % slower) from
@@ -1901,11 +1917,11 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   radii for a player, the grace and the kill; nobody was seen in either). Two checks freeze the standing tornado: as
   the small puddle has settled (15.5, the Ice Missile + 2.3), if its centre lies within 10 y of where the ice landed
   (`P2Geometry.SmallIceFreezesWithin`, the puddle's 6 and the tornado's 4 y hitbox; UNVERIFIED: the small puddle froze
-  a tornado 8.85 y off and not one 10.56 y off), and as the grown one has grown (19.45, + 6.27), within 14 y
-  (`GrownIceFreezesWithin`; UNVERIFIED past 10.98 y). A freeze stands the Gelid Gaol on the tornado's centre and has it
-  `Freeze`, checking no more, and `Leave` 1.0 s later; one still unfrozen after the grown check floods the arena 3.0 s
-  later (`TheTornadoWasNotFrozen`), if it still stands and the fight still plays. A dead ice tank leaves no ice, so no
-  freeze. `LayTheGrown(at, secondsLeft)` is a later start's.
+  tornadoes up to 9.19 y off and none from 10.37 y), and as the grown one has grown (19.45, + 6.27), within 14 y
+  (`GrownIceFreezesWithin`; UNVERIFIED past 11.87 y). A freeze stands the Gelid Gaol on the tornado's centre and has it
+  `Freeze`, checking no more, and `Leave` 1.0 s later; one still unfrozen after the grown check is left standing
+  (`TheTornadoWasNotFrozen`) and floods the arena 25.73 s after its wave, if it still stands and the fight still plays
+  (`TeaP2Tornado`). A dead ice tank leaves no ice, so no freeze. `LayTheGrown(at, secondsLeft)` is a later start's.
 - `TeaP2GelidGaol`: BNpc 11393 (name 9219) on the frozen tornado's exact centre, seen, untargetable and never on the
   enemy list, once a run (`StandsOn`, `Enemy`); it decides nothing, and stands until Gavel clears it in the Verdict part.
 - `TeaP2Enumerations`: `Mark` puts the markers on the living of the State's two damage dealers; `Resolve`, 5.1 s later,
@@ -1914,8 +1930,9 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   them (`P2Geometry.EnumerationRadius`, the sheet's range; UNVERIFIED: between 4.86 and 6.20 y). Into one `Verdicts`:
   anyone in both kills everyone in either (UNVERIFIED: never seen; upstream's TEA kills that player alone), else a
   circle holding other than three kills everyone in it, a tank under its invulnerability too, as upstream's Wormhole
-  plays the same row (UNVERIFIED: nobody under one was seen in a circle; four were seen to die of one). A marked player
-  dead by then has no circle.
+  plays the same row (UNVERIFIED: nobody under one was seen in a circle; four were seen to die of one; and that fewer
+  than three die, since of eight circles seen holding one or two by the client's positions only one, a pair, was hit:
+  lone marked players never were). A marked player dead by then has no circle.
 - The second pass is the Nisi's own rule (above): group B carries the first-pass copies to 19.7, and each colour copies
   back to group A at the 1.0 y touch. From 19.7 group B holds none, and a touch with a carrier, its own partner
   included, would hand it a fresh copy too early for the third pass, so each pair parts once it carries one colour. A
@@ -1993,19 +2010,22 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   Chaser's centre along his Limit Cut facing and 0.3 y to its right, turned as he was, targetable, listed and carrying
   Directional Invincibility (1125). No damage is played, so it is judged at 19.66: with three or more living players in
   front of it (within 45 degrees of its facing, seen from its own centre, and half a yalm or more from it: one on its
-  centre faces no side of it) it breaks (`Defeat`) and he loses his Invincibility; with fewer it stands, he gains Damage
-  Up, and Whirlwind kills everyone. Nothing is said either way. UNVERIFIED: the count of three, which stands in for the
-  party's damage, the moment, what a shield left standing does (Damage Up's id among it), and the front's 45 degrees
-  (between 44.6 and 54.2).
+  centre faces no side of it) it breaks (`Defeat`) and he loses his Invincibility; with fewer it stands, he loses his
+  Invincibility and gains Damage Up (290), as the fight leaves him once an unbroken shield's time is up, and Whirlwind
+  kills everyone. Nothing is said either way. In the fight his Invincibility ends where the party breaks the shield, or
+  with Damage Up at Limit Cut's cast + 11.05 s (K 96.8, the part's 20.47) where it never breaks; the sim judges at K
+  96.06, where one party broke it (plan D 8.4 item 1 A, a default), 0.8 s before that deadline, and the deadline is the
+  user's to take. UNVERIFIED: the count of three, which stands in for the party's damage, what Whirlwind does with the
+  shield standing, and the front's 45 degrees (between 44.6 and 54.2).
 - Flarethrower, through `TeaBossCone` (`BruteJusticesCone` on the piece): the pick is the closest living player as the
-  bar ends (UNVERIFIED: not his target; the one cone seen went at the main tank, both), or the closest living one if it
-  has died by the cone; he is turned to it 0.1 s ahead for his model. The cone (18502) is the sheet's 100 y from his own
-  spot with no hitbox added, 45 degrees either side (UNVERIFIED: between 44.5 and 53.4), hurts nobody and leaves Fire
-  Resistance Down II (2098, 5.96 s) on whom it covers; its own hold, 2.1 s (UNVERIFIED, his other bars'), replaces what
-  the bar left. Every tornado still checking whose 4 y hitbox it reaches is burnt: it checks no more and leaves 1.24 s
-  after the cone (UNVERIFIED that the hitbox is what counts, the engine's reading of an NPC). One it does not reach
-  checks on and floods the arena 2.0 s after a burnt one would have left (16.94, `TheTornadoWasNotBurnt`; UNVERIFIED,
-  never seen), once, if it still stands unfrozen and the fight still plays. With nobody alive no cone goes out.
+  bar ends, his target or not, or the closest living one if it has died by the cone; he is turned to it 0.1 s ahead for
+  his model. The cone (18502) is the sheet's 100 y from his own spot with no hitbox added, 45 degrees either side
+  (UNVERIFIED: between 44.5 and 53.4), hurts nobody and leaves Fire Resistance Down II (2098, 5.96 s) on whom it covers;
+  its own hold, 2.1 s (UNVERIFIED, his other bars'), replaces what the bar left. Every tornado still checking whose 4 y
+  hitbox it reaches is burnt: it checks no more and leaves 1.24 s after the cone (UNVERIFIED that the hitbox is what
+  counts, the engine's reading of an NPC). One it does not reach is left standing (`TheTornadoWasNotBurnt`): it checks
+  on and floods the arena 25.73 s after its wave (30.26), once, if it still stands unfrozen and the fight still plays
+  (`TeaP2Tornado`). With nobody alive no cone goes out.
 - Propeller Wind, cast with no effect, so it shows no hit on anyone: as its bar ends every living player Cruise Chaser
   can see from where he stands dies (`TeaP2GelidGaol.SeenByCruiseChaser`, through one `Verdicts`), short of a tank's
   invulnerability, the presses heard just before caught up first. Only the Gelid Gaol hides anyone
@@ -2106,45 +2126,47 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   the Nisi's 0.8 s and 36 s, its 1.0 y contact and copy rule, the compressed debuffs' 0.8 s and 29 s and the Resistance
   Downs' 31 s with their 0.625 s and 0.67 s, whom each debuff lands on and moves to, the chakrams' ring, aim, lanes,
   pop-in and fade and the lane's 30 y throw, the stacks' 8 y, the tornado's rise 1.0 s after the wave, its first check
-  and its second 0.76 s on, Drainage's 6.5 y and its throw, and the Punishing's 0.09 s. UNVERIFIED, with the bounds the
-  fight leaves: the walk's set-off (past the 2.48 y a boss free to walk lets a still target stand) and what J Kick's
-  slot 7 shows; in `TeaP2Constants`, Spin Crusher's 45 degrees (under 71 if it reaches 5.75 y or more) and its 3.5 y
-  throw, a hit nobody was seen to take; the damage delays of the lane (1.15 s), the Hawk Blasters and Spin Crusher (1 s,
-  the engine's placeholder); the blaster helper's 0.6 s lock; the tornado's reach, 7.6 y (between 7.35 and 7.8), the
-  moment its spot is read, 0.5 s after the wave (between 0.3 and 1.0 s), its checks after the second, and its Drainage
-  0.3 s after its tether (between 0.09 and 0.67 s); Provoke taking hold 0.38 s after the press (between 0.08 and 0.87
-  s); and that two in the water die (two at full health lived one) and three in the lightning (it was never seen
-  crowded). In the actions and the pieces: that a blast kills and a non-tank in Spin Crusher dies; that the blasters'
-  spots are read as Optical Sight goes out, not 0.2 s later as their casts start; that a lane, a blast, a stack or
-  Drainage spares a tank under its invulnerability; that a carrier of a Resistance Down dies in its element's next
-  stack; the lightning's pick among three or more; both debuffs on one seat killing everyone; a lone Punishing's wipe;
-  the lightning on the main tank, then the off tank, with no damage dealer alive, and no water with neither healer
-  alive; that a player with no colour touching two dies alone; that a colour can be taken again the moment its own runs
-  out (any immunity after a run-out is under 3.4 s); that the living keep the colours dealt them when a seat of the
-  group has died (the fight was seen giving them alpha, then beta); that a freeze stops a Drainage already tethered; and
-  every roll's odds.
-- For Missile Command the fight settles every time of its timeline but the mines' 20.2, the flood and the part's end
-  (the bar at 2.0, the missiles at 6.16, the markers at 8.08, the minefield at 8.17, Enumeration and the Ice Missile at
-  13.2, the freezes 2.3 and 6.27 s after it and the growth 4.8 s after it), the two farthest from Brute Justice's centre
-  read as the server places a helper under each, 0.045 s before Earth Missile's cast and 0.09 s before Hidden
-  Minefield's, with the markers, the sludge's 0.9 and 11.7 s and its two statuses with Heavy's 40, the ice's 0.8, 6.95 and
-  5.8 s and its grown puddle a second object on the same centre, the gaol on the tornado's centre and the tornado
-  leaving 1.0 s after it, the markers on a tank and on two damage dealers 5.1 s before the Enumerations, three in one
-  hitting nobody and four killing all four, and the Ice Missile on its tank alone. UNVERIFIED in `TeaP2Constants`, with
-  the bounds the fight leaves, besides the reaches above (the sludge's, the mine's, the two freezes' and Enumeration's):
-  the puddles' 6 and 10 y for a player, the sludge's and the ice's 2 s, a mine's 0.2, the missiles' and the minefield's
-  0.93 s and the Ice Missile's 1 s, the 2.0 s after which an unfrozen tornado floods, Brute Justice's 2.1 s hold after
-  Missile Command, the part's end 2.3 s before Verdict's bar, and that the three puddles draw spawned with an id and a
-  placement only (upstream's TEA spawns its voidzones with the content director's `EventId` 0x80037586, an `EntityId`,
-  `TargetableStatus` 5, a per-object `Arg2` and `TimelineState` 4, the arguments to try). In the actions and the pieces:
-  that the missiles' and the minefield's circles reach the sheet's 5 y and kill there, that the Ice Missile kills a
-  second player, that a mine's
-  blast kills those near it and a non-tank that sets it off, that the sludge and the ice kill, that one in both
-  Enumerations kills everyone in either and that an invulnerability takes nobody through a wrong count, that a mine left
-  goes off at 20.2, an unfrozen tornado's flood, that the
-  client slows a player for the sim's Heavy, and every roll's odds.
+  and its second 0.76 s on, Drainage's 6.5 y and its throw, and the Punishing's 0.09 s; a Hawk Blaster killing whoever
+  it hits, its damage 0.97 s after its bar ends, and a carrier of a Resistance Down dying in its element's next stack.
+  UNVERIFIED, with the bounds the fight leaves: the walk's set-off (past the 2.48 y a boss free to walk lets a still
+  target stand) and what J Kick's slot 7 shows; in `TeaP2Constants`, Spin Crusher's 45 degrees (under 71 if it reaches
+  5.75 y or more) and its 3.5 y throw, a hit nobody was seen to take; the damage delays of the lane (1.15 s) and Spin
+  Crusher (1 s, the engine's placeholder); the blaster helper's 0.6 s lock; the tornado's reach, 7.6 y (between 7.35 and
+  7.8), the moment its spot is read, 0.5 s after the wave (between 0.3 and 1.0 s), its checks after the second (four
+  first tethers of thirteen fell off the beat), and its Drainage 0.3 s after its tether (between 0.09 and 0.67 s);
+  Provoke taking hold 0.38 s after the press (between 0.08 and 0.87 s); and that two in the water die (six waves of two
+  of eight killed nobody) and three in the lightning (it was never seen crowded). In the actions and the pieces: that a
+  non-tank in Spin Crusher dies; that the blasters' spots are read as Optical Sight goes out, not 0.2 s later as their
+  casts start; that a lane, a blast, a stack or Drainage spares a tank under its invulnerability, and that Drainage
+  kills a tank (one was seen to live through it); the lightning's pick among three or more; both debuffs on one seat
+  killing everyone; a lone Punishing's wipe; the lightning on the main tank, then the off tank, with no damage dealer
+  alive, and no water with neither healer alive; that a player with no colour touching two dies alone; that a colour can
+  be taken again the moment its own runs out (any immunity after a run-out is under 3.4 s); that the living keep the
+  colours dealt them when a seat of the group has died (the fight was seen giving them alpha, then beta); that a freeze
+  stops a Drainage already tethered; and every roll's odds.
+- For Missile Command the fight settles every time of its timeline but the mines' 20.2 and the part's end (the bar at
+  2.0, Brute Justice's 3.1 s hold after its release, the missiles at 6.16, the markers at 8.08, the minefield at 8.17,
+  Enumeration and the Ice Missile at 13.2, the freezes 2.3 and 6.27 s after it and the growth 4.8 s after it), the two
+  farthest from Brute Justice's centre read as the server places a helper under each, 0.045 s before Earth Missile's
+  cast and 0.09 s before Hidden Minefield's, with the markers, the sludge's 0.9 and 11.7 s and its two statuses with
+  Heavy's 40, the ice's 0.8, 6.95 and 5.8 s and its grown puddle a second object on the same centre, the gaol on the
+  tornado's centre and the tornado leaving 1.0 s after it, the markers on a tank and on two damage dealers 5.1 s before
+  the Enumerations, three in one hitting nobody and four killing all four, and the Ice Missile on its tank alone.
+  UNVERIFIED in `TeaP2Constants`, with the bounds the fight leaves, besides the reaches above (the sludge's, the mine's,
+  the two freezes' and Enumeration's): the puddles' 6 and 10 y for a player, the sludge's and the ice's 2 s, a mine's
+  0.2, the missiles' and the minefield's 0.93 s and the Ice Missile's 1 s, the 25.73 s after its wave at which an
+  unfrozen tornado floods (the second tornado's, timed from its own wave), the part's end 2.3 s before Verdict's bar,
+  and that the three puddles draw spawned with an id and a placement only (upstream's TEA spawns its voidzones with the
+  content director's `EventId` 0x80037586, an `EntityId`, `TargetableStatus` 5, a per-object `Arg2` and `TimelineState`
+  4, the arguments to try). In the actions and the pieces: that the missiles' and the minefield's circles reach the
+  sheet's 5 y and kill there, that the Ice Missile kills a second player, that a mine's blast kills those near it and a
+  non-tank that sets it off, that the sludge and the ice kill, that one in both Enumerations kills everyone in either,
+  that fewer than three in one die and that an invulnerability takes nobody through a wrong count, that a mine left goes
+  off at 20.2, an unfrozen tornado's flood, that the client slows a player for the sim's Heavy, and every roll's odds.
 - For the Verdict part the fight settles every time of its timeline (the shield's breaking, Whirlwind, the third stacks,
   Propeller Wind and Gavel each seen once), Brute Justice's hold after Verdict and Cruise Chaser's after Propeller Wind,
+  the closest player as Flarethrower's pick whether his target or not, a tornado the cone missed flooding the arena
+  25.73 s after its wave, an unbroken shield's Invincibility ending at Limit Cut's cast + 11.05 s with Damage Up (290),
   the Final Judgments 0.8 s after Verdict, one colour on one support and one damage dealer, shown with Penalty III and
   no timer, the second and third stacks' carriers, counts and moves, Limit Cut's facing on his tank, the invincibility
   0.62 s after it and the shield 3.2 s after it on his centre + 4.25 y ahead + 0.3 y right, only the shield's front
@@ -2340,27 +2362,34 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
     carrier, once its tornado has risen under it, first out of that tornado toward its spot and only then on, since the
     bots' steering pushes a bot inside an obstacle off the planned line; 5.6 the main tank baits Flarethrower 3 y from
     Brute Justice's centre toward the tornado, or, where he stands within 12 y of it, first drags him to 12 y from it
-    (the farther of the tornado + 19.9 y and him + 9.2 y, inside r 18.5) and baits once he rests, the melee re-sent off
-    where he will rest; 9.5 the off tank on the shield's line, 0.6 y in front of its centre (4.85 y ahead of Cruise
-    Chaser along his Limit Cut facing and 0.3 y to its right), as the board has it, exact, since the shield counts
-    nobody within 0.5 y of its centre; 9.5 to 12.6, beside a human main tank baiting farther out, the melee 1.5 y past
-    it, M2 3.19 y beyond M1; 13.8 the main tank onto the line (-0.56, -5.57).
+    past its own 0.15 y jitter, so that its bait keeps 9 y from the tornado (the farther of the tornado + 20.05 y and
+    him + 9.2 y, inside r 18.5), and baits once he rests, the melee re-sent off where he will rest; 9.5 the off tank on
+    the shield's line, 0.6 y in front of its centre (4.85 y ahead of Cruise Chaser along his Limit Cut facing and 0.3 y
+    to its right), as the board has it, exact, since the shield counts nobody within 0.5 y of its centre; 9.5 to 12.6,
+    beside a human main tank baiting farther out, the melee 1.5 y past it, M2 3.19 y beyond M1; 13.8 the main tank onto
+    the line (-0.56, -5.57).
   - From 19.9, once the shield is down, every 0.25 s to 26.0, each damage dealer takes its Final Judgment's colour in
     the line from the support that holds it, or gives its own to the support judged it, by the lane 2.5 y off the
     support at its z, west for a melee and east for a ranged, then onto it; each pair splits to its third stack as it
     shares the colour: the lightning's healer (-11.77, 6.69) and the off tank (-11.77, 11.06), the third water's carrier
     (11.70, -9.16) with M1 (7.33, -13.18), M2 (6.06, -7.89) and the trio's third (12.89, -4.58), the second water's
-    carrier alone on marker 4 (7.26, 7.12), the main tank on (-3.10, -11.84); 26.1 whoever is left.
+    carrier alone on marker 4 (7.26, 7.12), the main tank on (-3.10, -11.84); 26.1 whoever is left. A melee that carries
+    the second water (a human that took it out of the first) stays on marker 4, its spot in the third water going to the
+    trio's other seat; a seat whose pair has shared its colour is not sent to take its judgment again, given a spot or
+    not; and a bot whose third-stack spot lies within a tornado's reach that was left standing (one the cone missed,
+    which floods the arena before the third stacks) holds where it stands.
   - 34.35 the line-up: each carrier onto its colour's place (blue -9.5, purple -6.4, orange -3.5, green -0.6, on z 0),
     the third water's carrier once its tornado has risen, out of it first; the water's partners 7.5 y north of their
     places; the main tank 0.97 y east and 1.83 y south of its colour's place, so that Brute Justice rests beside the
     line-up, then onto its place or its carrier; the off tank along the west wall (r 18.8 from 215 through 275 to
-    (-17.19, -6.91)), so that Cruise Chaser rests inside the gaol's radius. From 35.6 to 54.0 each partner joins its
-    carrier once that stands still on its place (a human carrier still 0.5 s within 2.5 y of it, where it stands), by
-    the lane 2.5 y north or south of it (from the south the main tank, the lightning's healer and the second water's
-    carrier), onto half a yalm short. 46.75, as Propeller Wind's bar shows, the off tank leaves him: a carrier sprints
-    onto its place by (x, -2.5), its partner coming in at once by its lane to half a yalm short of that place, and a
-    partner sprints to (x, -2.5) for its join. 57.05 the planner stands down.
+    (-17.19, -6.91)), so that Cruise Chaser rests inside the gaol's radius, the lane's last point and the park moved by
+    the gaol's offset from D (kept within r 18.8 and r 19), since the gaol stands where the first water's carrier stood
+    as tornado 1 rose. From 35.6 to 54.0 each partner joins its carrier once that stands still on its place (a human
+    carrier still 0.5 s within 2.5 y of it, where it stands), by the lane 2.5 y north or south of it (from the south the
+    main tank, the lightning's healer and the second water's carrier), onto half a yalm short. 46.75, as Propeller
+    Wind's bar shows, the off tank leaves him: a carrier sprints onto its place by (x, -2.5), its partner coming in at
+    once by its lane to half a yalm short of that place, and a partner sprints to (x, -2.5) for its join. 57.05 the
+    planner stands down.
   - The hazards: each tornado from its rise and again from its first check less 0.3 s, and from the go-off where the
     next one will rise under the water's last carrier, sparing that carrier, so that nobody stands inside its obstacle
     as it rises; the grown ice until it fades. The holds: the second stacks' five at 4.53, the off tank at Limit Cut's
@@ -2507,14 +2536,17 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
     Cruise Chaser south-west at once (once the large ice has faded if it was its own), within about four seconds or
     sprinting, to stand 6 y north-east of him so that he faces the middle as Limit Cut's bar begins, to hold the line's
     south end, to take the third lightning with the healer, to run the west wall clockwise to north of D and to leave
-    him only as Propeller Wind's bar shows; a healer its place in the line or the second water on B (its carrier staying
-    until the tornado rises under it), and then the third lightning or water; a ranged its wait out of the cone's way or
-    the second water; a melee to stand west of Brute Justice as Flarethrower's bar begins, 5 or 8 y from his centre and
-    a yalm farther than the main tank; a damage dealer its side for the third pass, straight in at its support's place,
-    not along the line; every seat its spot in the third water if it is in it; and everyone the line-up: carriers first,
-    along their side 4 y off the line and then onto their place, the others well clear (7 y north from the third water)
-    and joining from the north or the south, then standing still until Gavel's debuffs are gone. At 7.2 the Final
-    Judgment line follows (above).
+    him only as Propeller Wind's bar shows; a healer, in two branches, that the first water's healer takes the second
+    lightning, its place in the line and the third lightning, and keeps out of the third water, and that the other
+    stacks in the second water on B (its carrier staying until the tornado rises under it), takes its place in the line
+    and then its part in the third water; a ranged its wait out of the cone's way or the second water; a melee, with the
+    second water on it (taken out of the first), to stay on B until the tornado rises under it, and otherwise to keep
+    out of it, and to stand west of Brute Justice as Flarethrower's bar begins, 5 or 8 y from his centre and a yalm
+    farther than the main tank; a damage dealer its side for the third pass, straight in at its support's place, not
+    along the line, and then its part in the third water (its spot in it, alone on marker 4 if the second water was its,
+    or the third water's own carrier's); and everyone the line-up: carriers first, along their side 4 y off the line and
+    then onto their place, the others well clear (7 y north from the third water) and joining from the north or the
+    south, then standing still until Gavel's debuffs are gone. At 7.2 the Final Judgment line follows (above).
   - As the Super Jump part begins, the main tank is told where to take Brute Justice and how he walks, that the off tank
     stacks on it, that the punch is a tank buster shared with whoever stands within 3 y (and, on a tank's job, wants a
     cooldown up as its bar ends) and to stay at the wall; the off tank to stand on the main tank for it (with a cooldown
@@ -2567,16 +2599,20 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   board, the user's to keep or take back: the main tank's bait 3 y from Brute Justice's centre toward the tornado, where
   step 14 draws it 4.52 y on 85.5 (the closest is the one Flarethrower picks); the line-up's partners half a yalm north
   or south of their carriers' places, where the board draws each pair 1.0 to 1.3 y apart (the measured 1.0 y touch
-  passes the colour); and step 13's nudges of the melee (0.36 and 0.81 y), which no move plays: the melee hold Missile
-  Command's ends until 4.6. The off tank's run along the west wall and the main tank's drag of Brute Justice off tornado
-  2 are the measured walk rule's and the tornado's reach's, which the board does not draw. No source fixes these, so
-  they are UNVERIFIED picks: the drag's 12 y from the tornado, the 1.3 y it takes him past where he stood and its r
-  18.5; the off tank's 7.5 y past the rest, its turn from 5.8 y on 54 and its looks from 1.6 to 6; the melee 1.5 y past
-  a human main tank baiting farther out; the passes' and the joins' 2.5 y lanes, the carriers' 4 y and the water's
-  partners' 7.5 y north; the third pass's 3 y follow and its looks every 0.25 s from 19.9 to 26.0, a late one's to 29.6;
-  the joins from 35.6 to 54.0 and at once from 50.9; the park's r 18.8 by 215 to 275; the carriers' tornado exits, 0.65
-  y past the edge and turned 15 degrees at a time; a human carrier joined once still 0.5 s within 2.5 y of its place;
-  the tornado hazards' 0.2 y and 0.35 y; the holds' 1.4 s reach back; the jitters; and every move's time.
+  passes the colour); the side each partner joins from, its own side of the line as it waits (plan D 8.4 item 6's
+  default: from the south the main tank, the lightning's healer and the second water's carrier), where the board's roll
+  draws the main tank north of R2 and H1, the third water's carrier, south of R1; and step 13's nudges of the melee
+  (0.36 and 0.81 y), which no move plays: the melee hold Missile Command's ends until 4.6. The off tank's run along the
+  west wall and the main tank's drag of Brute Justice off tornado 2 are the measured walk rule's and the tornado's
+  reach's, which the board does not draw. No source fixes these, so they are UNVERIFIED picks: the drag's 12 y from the
+  tornado past the main tank's 0.15 y jitter, the 1.3 y it takes him past where he stood and its r 18.5; the off tank's
+  7.5 y past the rest, its turn from 5.8 y on 54 and its looks from 1.6 to 6; the melee 1.5 y past a human main tank
+  baiting farther out; the passes' and the joins' 2.5 y lanes, the carriers' 4 y and the water's partners' 7.5 y north;
+  the third pass's 3 y follow and its looks every 0.25 s from 19.9 to 26.0, a late one's to 29.6; the joins from 35.6 to
+  54.0 and at once from 50.9; the park's r 18.8 by 215 to 275, and the park moved with the gaol off D within r 19; the
+  carriers' tornado exits, 0.65 y past the edge and turned 15 degrees at a time; a human carrier joined once still 0.5 s
+  within 2.5 y of its place; the tornado hazards' 0.2 y and 0.35 y; the holds' 1.4 s reach back; the jitters; and every
+  move's time.
 - The stack, the five's spots and R1's bait are the split strat's board, and R1's side spot is the board's, put as a
   rule. A start here opens where a run of the Verdict part on the board's own roll leaves everyone (the Nisi on the
   supports; MT and R2 blue, H1 and R1 purple, H2 and M2 orange, the off tank and M1 green): each damage dealer on its
@@ -2894,8 +2930,12 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   more). Nobody may die from J Kick to the fall, which the run must reach, and the human sets off on every walk it lives
   to see: a colour lost in any part is paid for at Gavel and a lone lightning carrier at the lightning's next go-off, so
   a run with nobody dead lost neither. A tank on its seat's job presses Rampart for the mines and the punch, but its
-  job's own long cooldown for the punch where Rampart went on the mines, 90 s to recast. Change any part's bot
-  movement, or the scripted human, only with it green too.
+  job's own long cooldown for the punch where Rampart went on the mines, 90 s to recast. Beside it, a melee walking on
+  time that stands in the first water, as Missile Command's suite plays it, which then moves to it: it carries the
+  second water to B in Missile Command, waits there in the Verdict part until its tornado rises under it, and stands
+  alone on marker 4 for the third stacks, the bots taking the third water without it; each run is also held to the melee
+  carrying the water into the Verdict part. Change any part's bot movement, or the scripted human, only with it green
+  too.
 - Known gaps, left for later: the planner's rare touches beside a human. Every human suite is green at its usual seeds;
   at `HumanSeeds` 40 the Verdict suite loses a run in 17 of its 158 cases (16 losing runs in 6,320: bots touching in the
   third pass and the line-up, where a bot that finds no clear way takes its least short route through a bot standing
