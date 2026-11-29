@@ -425,23 +425,23 @@ anywhere, since they hold other players' names.
     bosses, the Nisi, the water and the lightning, the chakrams with the Hawk Blasters, Photon and Spin Crusher, the
     tornadoes, Missile Command, the Verdict part (the shield, Flarethrower, Propeller Wind), Super Jump and the ray, and
     the deaths. Each reads a pull from J Kick's first hit (`TeaP2Fight`, whose `BruteJustice` is that hit's source) on
-    the fight's clock K, seconds from that line, and leaves out what comes after the party's wipe (`Wiped`), where the
-    bosses cast on over nobody. P1's measures read only what comes before J Kick, since P2 raises tornadoes, tethers
-    and kills of its own, and a pull's track and map effects as it opens are each the last set before it: a pull after
-    one that reached P2 opens on what the duty reset them to.
+    the fight's clock K, seconds from that line, and, where a boss's doings over a dead party would count, leaves out
+    what follows the party's wipe (`Wiped`). P1's tornado sets, Drainage tethers and deaths end at J Kick, since P2's
+    tornadoes rise and tether by P1's ids, and a pull's track and map effects as it opens are each the last set before
+    it: the tail after a pull can carry the next phase's before the reset sets the first's again.
   - A part's literal is read from its `fight.X(start + 4.8f)` line and put on K by where its part starts
     (`TeaP2Source.Part`, through `TeaP2BjccParts.FightClock`), so each timeline row is held against K itself. A row
     timed from another event says so (Gavel's clearing, from Gavel's own release), and one whose time is the party's
     doing (the shield's break, the bosses' leaving) is a pick and reads inconclusive. An actor appears on the client's
     add line 0.1 to 0.45 s after the server made it, so an appearing matches from 0.15 s before the sim's time to
     0.55 s after it.
-  - A rule's distances are read off players standing still around the moment (`StillAround`: still half a second
-    either side, since another player's drawn track trails the server's), or off the logging player walking in on one
-    standing still while their distance falls: its own spot runs ahead of the server's, so its reading bounds a touch
-    from below, and only while it closes in, since a touch's status line can come after the touch. A kill rule the sim
-    plays without health (a stack's count, Drainage, Flarethrower's harmless cone) counts only players whole as the hit
-    landed (`TeaP2Fight.Whole`: not just raised, with neither Weakness nor Brink of Death, and at four fifths of their
-    hit points or more). A boss's hold after a bar runs from the bar's release to its first own line that moves or
+  - A rule's distances are read off players standing still around the moment (`StillAround`: still half a second either
+    side, since another player's drawn track trails the server's); the Nisi's touch also off the logging player walking
+    in on one standing still while their distance falls: its own spot runs ahead of the server's, so its reading bounds
+    the touch from below, and only while it closes in, since a touch's status line can come after it. A kill rule the
+    sim plays without health (a stack's count, Drainage, Flarethrower's harmless cone) counts only players whole as the
+    hit landed (`TeaP2Fight.Whole`: not just raised, with neither Weakness nor Brink of Death, and at four fifths of
+    their hit points or more). A boss's hold after a bar runs from the bar's release to its first own line that moves or
     turns it, and times the hold only where its target needed it before the hold ran out (more than 20 degrees off its
     facing or 3 y past the two hitboxes) and no bar of its own came first; otherwise the release bounds the hold from
     below.
