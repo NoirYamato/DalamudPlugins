@@ -7,12 +7,9 @@ using static AnoMech.Core.Game.Party.PartyRole;
 
 namespace AnoMech.Scenarios.Tea.P1LivingLiquid;
 
-// What LPDU asks of each seat where the fight leaves a choice: which tank holds which boss through the pull, which
-// damage dealer takes which Jagd Doll, which tank takes which Drainage tether, and the order the two healers cleanse
-// Throttle in.
+// What LPDU asks of each seat where the fight leaves a choice: which damage dealer takes which Jagd Doll, which tank
+// takes which Drainage tether, and the order the two healers cleanse Throttle in.
 //
-// At the pull the main tank holds both bosses but for the first hand: the off tank takes the Liquid Hand away as it
-// splits off, the main tank Provokes it once it shows its palm and the off tank Provokes it back after the busters.
 // Each damage dealer takes the doll of its own quarter, with the open quarter north: R1 north-east, M2 south-east, M1
 // south-west, R2 north-west. A human in a tank's seat on a job without Provoke is held to none of a tank's presses: the
 // run presses them for the seat.

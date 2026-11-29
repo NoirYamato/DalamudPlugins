@@ -6,31 +6,9 @@ using static AnoMech.Core.Game.Party.PartyRole;
 
 namespace AnoMech.Scenarios.Tea.P2Bjcc;
 
-// What LPDU's split strat asks of each seat where the fight leaves a choice.
-//
-// The Chakrams part: as J Kick lands each tank crosses the middle, so that its boss walks onto the centre, and everyone
-// takes the clock 4 y out (MT north, M1 north-east, H2 east, R2 south-east, OT south, R1 south-west, H1 west, M2
-// north-west). As the chakrams' bars show, each seat goes to its spot at the edge, 50 degrees or more off the chakrams'
-// axis, and comes back to the clock once they have gone off. After Photon each damage dealer walks onto the support
-// counter-clockwise of it (M1 the main tank, M2 H1, R1 the off tank, R2 H2) until the two carry one colour, and the pair
-// goes to its spots: the main tank to the north wall, with whoever has Compressed Lightning at the edge 5 y beside it;
-// the water on D, the other healer north of it and each ranged without the lightning south or south-east of it; each
-// melee without it on Brute Justice's flank, M1 south-east of him and M2 south-west, or, where he rests just east of the
-// main tank's walk north, M1 south-south-east and M2 due east; the off tank 5.5 y due south of Cruise Chaser, stepping
-// to his east side as Spin Crusher's bar shows. As the water goes off its members leave it along their own bearings, its
-// carrier once the tornado has risen.
-//
-// Missile Command: the off tank and R1 bait the missiles at the south wall, step north out of them and bait the
-// minefield there; the healers, R2 and the melee wait on their spots by the two Enumeration stacks until the markers,
-// when H1, M2 and M1 take the stack west of the middle and H2, R2 and R1 the one north-east of it, M1 and R1 trading
-// stacks when both markers fall on one stack's damage dealers. The ice tank takes the ice beside the tornado, north of
-// it for the main tank and south for the off tank. Once Enumeration has gone off the off tank sets off both mines, its
-// own first, and each damage dealer passes again with its support, R1 once both mines have gone off; each pair parts at
-// once for the second water and lightning.
-//
-// After Gavel both tanks take the bosses to the west wall and stack there for Double Rocket Punch; the physical ranged
-// crosses to the east wall alone to bait Super Jump and steps along it once Brute Justice has landed; the other five
-// walk west out of Apocalyptic Ray's reach as Super Jump's bar shows.
+// What LPDU's split strat asks of each seat where the fight leaves a choice: its bearing on the clock and at the edge
+// for the chakrams, its pass partner, its Enumeration stack, whom it passes with in the third pass and its part in the
+// Gavel line-up. Where each seat stands and when it moves are the strat's own (TeaP2BjccLpduAi).
 public static class TeaP2BjccPlan
 {
     public static IReadOnlyList<PartyRole> DamageDealers => TeaP2BjccState.DamageDealers;
@@ -97,11 +75,8 @@ public static class TeaP2BjccPlan
     }
 
     // -- The Verdict part --
-    // After the second stacks the main tank, H2, H1 and the off tank take a line north to south through the middle, the
-    // off tank in front of Cruise Chaser on its south end, and once the shield is down each damage dealer walks onto a
-    // support by its Final Judgment, straight in at the support's place: melee from the west, ranged from the east. Then
-    // the third stacks, and for Gavel the line-up east of the ice block, blue nearest it, then purple, orange and green:
-    // whoever carries a colour on its place, the other of its colour stepping onto it from the north or the south.
+    // Once the shield is down each damage dealer walks onto a support by its Final Judgment, and for Gavel whoever carries
+    // a colour stands on its place in the line-up, the other of its colour joining it from the north or the south.
 
     // Whom `seat` passes with in the third pass, read off the live table and the judgments, among the seats `lives` names
     // (every seat, by default): a damage dealer walks onto a support as WhomItWalksOnto has it, and a support is walked onto

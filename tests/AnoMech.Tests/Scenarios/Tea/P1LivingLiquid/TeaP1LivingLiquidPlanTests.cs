@@ -8,9 +8,8 @@ namespace AnoMech.Tests;
 
 // What LPDU asks of each seat where Living Liquid leaves a choice, written from the strat's rule: each tank takes the
 // Drainage tether from the tornado on its own side (the main tank the east one's, the off tank the west one's) and
-// the middle one's when its side has none; each healer cleanses itself, then H1 down the party list and H2 up it. At
-// the pull the main tank holds both bosses but for the first hand, and each damage dealer takes the Jagd Doll of its
-// own quarter: R1 north-east, M2 south-east, M1 south-west, R2 north-west.
+// the middle one's when its side has none; each healer cleanses itself, then H1 down the party list and H2 up it. Each
+// damage dealer takes the Jagd Doll of its own quarter: R1 north-east, M2 south-east, M1 south-west, R2 north-west.
 public class TeaP1LivingLiquidPlanTests
 {
     private static readonly JobId[] HealerJobs = [JobId.WhiteMage, JobId.Scholar, JobId.Astrologian, JobId.Sage];
