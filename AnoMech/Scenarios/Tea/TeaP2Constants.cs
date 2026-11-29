@@ -158,7 +158,7 @@ public static class TeaP2Constants
 
         // The Plasma Shield stands this far ahead of Cruise Chaser's centre along the facing he had as Limit Cut's cast
         // began, and this far to its right. Only its front takes damage, seen from its own centre: UNVERIFIED between
-        // 44.6 and 54.2 degrees either side. A player on its centre faces no side of it.
+        // 34.7 and 52.6 degrees either side. A player on its centre faces no side of it.
         public const float ShieldAhead = 4.25f;
         public const float ShieldRight = 0.3f;
         public const float ShieldFrontHalfAngle = MathF.PI / 4f;
@@ -210,10 +210,10 @@ public static class TeaP2Constants
         public const float PunishingAfterItsCarrierDies = 0.09f;
         // A tornado rises this long after the Crashing Wave that raises it, where the wave's old carrier stood
         // TornadoTakesItsSpotAfterTheWater after it (UNVERIFIED: between 0.3 and 1.0 s). It first checks for a player
-        // to tether TornadoFirstChecksAfterTheWave after the wave, then every TornadoChecksEvery (UNVERIFIED after the
-        // second: four first tethers of thirteen fell 0.1 to 0.34 s off this beat, as if a tornado tethered whoever came
-        // into its reach at once and then waited this long), and its Drainage goes out DrainageAfterItsTether after each
-        // tether (UNVERIFIED: between 0.09 and 0.67 s).
+        // to tether TornadoFirstChecksAfterTheWave after the wave; finding nobody in its reach, it tethers whoever comes
+        // in first, as soon as one does, and after each tether it checks again TornadoChecksEvery later (UNVERIFIED: four
+        // first tethers of thirteen fell 0.1 to 0.34 s after their check, which a player coming in then would explain).
+        // Its Drainage goes out DrainageAfterItsTether after each tether (UNVERIFIED: between 0.09 and 0.67 s).
         public const float TornadoTakesItsSpotAfterTheWater = 0.5f;
         public const float TornadoRisesAfterTheWater = 1f;
         public const float TornadoFirstChecksAfterTheWave = 4.69f;
@@ -229,7 +229,8 @@ public static class TeaP2Constants
         public const float CruiseChaserDamageDelay = 1f;
         // A Hawk Blaster's helper is busy this long after it goes out. UNVERIFIED: the engine's lock.
         public const float HawkBlasterAnimationLock = 0.6f;
-        // A boss takes whoever Provoked it for its target this long after the press. UNVERIFIED: between 0.08 and 0.87 s.
+        // A boss takes whoever Provoked it for its target this long after the press. UNVERIFIED: between 0.03 and 1.28 s,
+        // a median 0.45.
         public const float ProvokeTakesHold = 0.38f;
         // Photon's hits go out this long after its release.
         public const float PhotonHitsAfterItsBar = 0.36f;

@@ -448,26 +448,33 @@ anywhere, since they hold other players' names.
   - The parser reads three more things for P2: a 261 line's model status (`ActModelStatus`, the chakrams' fade), the
     count a status line carries (`ActStatus.Stacks`, Heavy's 40) and a hit the game nullified (`ActHit.Nullified`, one
     on the shield's back).
-  - On the same logs P2's 179 values read 132 matches, 6 DIFFERS, 17 inconclusive, 2 measured but not in the sim and 22
-    not in these logs: no pull reached Photon 2, so nothing of the Super Jump part is measured, and nobody was hit by an
-    Earth Missile, a Shrapnel or a non-tank's Spin Crusher. The six DIFFERS are rules the sim plays as they are, each
-    marked UNVERIFIED where it is played with the counts against it. Two change nothing a run plays, since a death
-    freezes the run 5 s later and godmode keeps everyone up: a dead member of the group takes no colour and nobody takes
-    it (in two of five such landings it went to a player of the other group), and a Punishing wipes the party (one alone
-    did in three of seven). Four are the user's to take or leave: a water stack of fewer than three kills everyone in it
-    (the user's rule; six of eight two-player waves killed nobody); every tether falls on the 0.76 s beat (the user's
-    rule; four of thirteen fell 0.1 to 0.34 s off it, each a tornado's first, as if a tornado tethered whoever came into
-    its reach at once and then waited 0.76 s); Drainage kills a whole player (the same rule; a tank lived through one of
-    eleven); an Enumeration must hold three (upstream's Wormhole's rule; of eight circles of one or two by the client's
-    positions only one, a pair, was hit, and lone marked players never were). The inconclusives are bounds the sim's
-    value sits inside (the set-off, J Kick's hold, the grown ice's reach, Drainage after its tether, when a Hawk Blaster
-    reads its spot, where a walking carrier's tornado rises), rules seen once or never put to the test (the sludge, a
-    crowded thunder, a mine's blast on others or set off by a non-tank, anyone in Cruise Chaser's sight at Propeller
-    Wind), the party's doing (whom each boss takes, the shield's break) and the deaths' two listings. Two shields never
-    broke: their Invincibility ended at Limit Cut's cast + 11.05 s (K 96.8), with Damage Up on Cruise Chaser, which the
-    sim now plays on a shield left standing, though it judges the shield at 96.06. One tornado the cone missed flooded
-    the arena 25.73 s after its wave, which the sim plays for any tornado left standing (`TornadoFloodsAfterItsWave`,
-    with a finding of its own).
+  - P2 was built on three of the user's logs, 127 TEA pulls (51 past J Kick, 5 at Gavel); the oldest has since been
+    archived, so a run on ACT's folder now reads two, 99 pulls (41 past J Kick, 4 at Gavel). On those two P2's 180
+    values read 130 matches, 6 DIFFERS, 15 inconclusive, 2 measured but not in the sim and 27 not in these logs, and
+    P1's 173 read as they did on three: no pull reached Photon 2, so nothing of the Super Jump part is measured, and
+    nobody was hit by an Earth Missile, a Shrapnel or a non-tank's Spin Crusher. The six DIFFERS are rules the sim plays
+    as they are, each marked UNVERIFIED where it is played with the counts against it, and the user kept every one
+    (2026-11-29). Two change nothing a run plays, since a death freezes the run 5 s later and godmode keeps everyone
+    up: a dead member of the group takes no colour and nobody takes it (in two of four such landings it went to a
+    player of the other group), and a Punishing wipes the party (three of the five seen alone did). The others: a water
+    stack of fewer than three kills everyone in it (the user's rule; four of six two-player waves killed nobody, six of
+    eight on three logs); Drainage kills a whole player (the same rule; a tank lived through one of six, one of eleven
+    on three logs); Drainage goes out 0.3 s after its tether (the eight on two logs came 0.09 to 0.22 s after theirs;
+    the three logs' 0.67 s kept it inconclusive); an Enumeration must hold three (upstream's Wormhole's rule; of eight
+    circles of one or two by the client's positions only one, a pair, was hit, and lone marked players never were).
+    The tornado's tether, the user's rule as it was, read DIFFERS on the strict beat (four of thirteen tethers fell 0.1
+    to 0.34 s off it, each a tornado's first) and the user took it as it is now: a tornado with nobody in its reach as
+    a check falls due tethers whoever comes in first, at once, and checks again 0.76 s after each tether; on two logs
+    five of eight tethers came after the tornado could tether, each on a player 6.9 to 9.6 y from it at that moment.
+    The inconclusives are bounds the sim's value sits inside (the set-off, J Kick's hold, the grown ice's reach, when a
+    Hawk Blaster reads its spot, where a walking carrier's tornado rises), rules seen once or never put to the test (the
+    sludge, a crowded thunder, a mine's blast on others or set off by a non-tank, anyone in Cruise Chaser's sight at
+    Propeller Wind), the party's doing (whom each boss takes, the shield's break) and the deaths' two listings. Two
+    shields never broke: their Invincibility ended at Limit Cut's cast + 11.05 s (K 96.8), with Damage Up on Cruise
+    Chaser, which the sim now plays on a shield left standing, though it judges the shield at 96.06 (the user left
+    moving the judgment for later: the bots hold in front of the shield until it, and the third pass waits for it). One
+    tornado the cone missed flooded the arena 25.73 s after its wave, which the sim plays for any tornado left standing
+    (`TornadoFloodsAfterItsWave`, with a finding of its own).
 - ACT's folder may hold only recent logs: older ones have been moved out of it into an archive folder and renamed,
   and the reports read `Network_*.log` in the one folder they are given. TOP's logs went that way, so
   `TopUnverifiedValues` finds no TOP pull in ACT's folder now; point `PullLogs` at a folder that holds them.
@@ -1043,8 +1050,8 @@ pulls leave it.
   Surecast's statuses (1209, 160) with the module on or off, but Inner Strength (2663) only with it on, and the rule
   never reads them (the push keeps `ignoresKbi`). It doesn't ask the job: only a warrior's client can report Inner
   Release. Since the merge, upstream's `283e864` reports a press as the id its button is adjusted to, so Inner Release
-  comes as 7389 alone: the arm for 38, the Berserk a button may have been placed as, does nothing now, and is left for
-  P2 to drop.
+  comes as 7389 alone: the arm for 38, the Berserk a button may have been placed as, does nothing now, and is left to
+  drop with the next change to P1's presses.
 - In godmode a player past the rim isn't killed, and the engine's boundary reports it again on every tick it stays
   there (upstream's behaviour, left as it is).
 - One scenario instance plays every run of a session. `Run` clears what the last run left on it and replaces the
@@ -1470,10 +1477,11 @@ in the scenario, whose lines take no `start` since nothing comes before it, `Tea
     Muse), for presses that came with the button's own id. Since the merge brought upstream's `283e864` a press comes
     as the action its button became, so those ids no longer come: Raiton (2267) and Higanbana (7489) arrive as
     themselves and pass on their own rows, but a Doton or an Elixir Field pressed with a doll targeted no longer
-    counts; the ids are left for P2 to drop. The fight's doll also tethers on an auto-attack now and then, and so
-    does the run's: with "Resolve your own actions" on, upstream's `AutoAttackHandler` reports each of the player's
-    swings through `IUserActions.Acted` (Attack 7, Shot 8, whose rows pass the filter), so a swing that lands on a
-    doll first tethers it. With the module off no swing is heard, and a doll waits for the first action.
+    counts; the ids are left to drop with the next change to P1's presses. The fight's doll also tethers on an
+    auto-attack now and then, and so does the run's: with "Resolve your own actions" on, upstream's
+    `AutoAttackHandler` reports each of the player's swings through `IUserActions.Acted` (Attack 7, Shot 8, whose rows
+    pass the filter), so a swing that lands on a doll first tethers it. With the module off no swing is heard, and a
+    doll waits for the first action.
   - No damage is played, so a doll's health is scripted: whole until its tether shows, a quarter 4 s later
     (`DollUnderAQuarterAfter`, UNVERIFIED: the party's doing), then down to a tenth, where it stays; no doll dies.
     The bar is sent in twentieths through the status list (UNVERIFIED that the client's follows), and a human's own
@@ -1827,10 +1835,13 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
 - `TeaP2Tornado`: a `TeaLiquidRage` on no water, the bots walking round 7.8 y of it, which kills nobody who enters it.
   From its wave + 4.69 (3.69 s after its rise, `FirstChecksAt` on the run's clock; `TornadoRises` takes the time it rose
   on the run's clock, before the run's start for one a later start puts in place, so the frame it rises in moves none of
-  its checks), every 0.76 s while it stands unfrozen, it tethers the nearest living player within 7.6 y (UNVERIFIED:
-  between 7.35 and 7.8; and the checks after the second, since four first tethers of thirteen fell 0.1 to 0.34 s off the
-  beat, as if a tornado tethered whoever came into its reach at once and then waited 0.76 s), and 0.3 s later
-  (UNVERIFIED) its Drainage kills that player and everyone within 6.5 y of it, short of a tank's invulnerability
+  its checks), while it stands unfrozen, it tethers the nearest living player within 7.6 y (UNVERIFIED: between 7.35
+  and 7.8): one in its reach as a check falls due at that moment, and with nobody there whoever comes in first, at
+  once, the tornado looking every frame until one does (`NextCheckAt` is then the moment it reads); after each tether it
+  checks again 0.76 s later (UNVERIFIED, the user's pick of 2026-11-29: four first tethers of thirteen fell 0.1 to
+  0.34 s off a strict beat from the wave + 4.69, and on two logs every tether later than the tornado could tether was on
+  a player outside its reach at that moment). 0.3 s after a tether (UNVERIFIED) its Drainage kills that player and
+  everyone within 6.5 y of it, short of a tank's invulnerability
   (UNVERIFIED for a tank: one was seen to live through it); one that died first takes nobody. Whom it spares it throws
   10 y straight away from the tornado at 20 y/s, the Knockback sheet's row its hit names (66), a human short of its own
   anti-knockback and no bot (`TeaParty.Thrown`), so a spared human tank leaves its reach. `Freeze` stops its checks and
@@ -1866,8 +1877,8 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   fight's but where it is marked:
   - 0.0 a later start here puts what the first water left in place (below); 2.0 Missile Command, Brute Justice's 3 s
     bar, cast at nobody, which holds him to 8.1 and starts nothing itself: each attack of the part comes at its own
-    time; 2.39 the first check of tornado 1, the Chakrams part's (its wave + 4.69), then every 0.76 s until the ice
-    freezes it;
+    time; 2.39 the first check of tornado 1, the Chakrams part's (its wave + 4.69), then by the Chakrams part's
+    tornado rule until the ice freezes it;
   - 6.16 Earth Missile: the two living players farthest from Brute Justice's centre are read 0.045 s before, as the
     server places a helper under each, and a helper casts the sheet's 5 y circle on the spot each stood on then
     (`P2Duration.EarthMissilesAreReadBeforeTheirCast`); decided as its bar ends, at 8.86, it kills whoever stands in it
@@ -1987,8 +1998,8 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
     (`TeaP2BjccPlan.JudgmentLine`);
   - 4.53 the second water (on its carrier on B, three in it) and lightning (on the main tank, with the first water's
     healer) go off by the Chakrams part's rule, the water to the first seat of the State's order in it and the lightning
-    to the other of its two; tornado 2 rises at 5.53 where the water's carrier stood at 5.03 and checks from 9.22 every
-    0.76 s by the Chakrams part's tornado rule;
+    to the other of its two; tornado 2 rises at 5.53 where the water's carrier stood at 5.03 and checks from 9.22 by
+    the Chakrams part's tornado rule;
   - 9.42 Limit Cut, Cruise Chaser's 2 s bar at nobody: the placement he has as it begins (facing his tank) is kept for
     the shield, and the bar's hold, 10.2 s from its release (UNVERIFIED that the hold is the bar's own), keeps his spot
     and facing on into Whirlwind's bar and its hold, to 28.64, whatever his tank does; Invincibility (775) 0.62 s after
@@ -2132,10 +2143,11 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   target stand) and what J Kick's slot 7 shows; in `TeaP2Constants`, Spin Crusher's 45 degrees (under 71 if it reaches
   5.75 y or more) and its 3.5 y throw, a hit nobody was seen to take; the damage delays of the lane (1.15 s) and Spin
   Crusher (1 s, the engine's placeholder); the blaster helper's 0.6 s lock; the tornado's reach, 7.6 y (between 7.35 and
-  7.8), the moment its spot is read, 0.5 s after the wave (between 0.3 and 1.0 s), its checks after the second (four
-  first tethers of thirteen fell off the beat), and its Drainage 0.3 s after its tether (between 0.09 and 0.67 s);
-  Provoke taking hold 0.38 s after the press (between 0.08 and 0.87 s); and that two in the water die (six waves of two
-  of eight killed nobody) and three in the lightning (it was never seen crowded). In the actions and the pieces: that a
+  7.8), the moment its spot is read, 0.5 s after the wave (between 0.3 and 1.0 s), what it does between its checks (a
+  player coming in tethered at once; four first tethers of thirteen fell off a strict beat), and its Drainage 0.3 s
+  after its tether (between 0.09 and 0.67 s; 0.09 to 0.22 s on two logs); Provoke taking hold 0.38 s after the press
+  (between 0.03 and 1.28 s, a median 0.45); and that two in the water die (six waves of two of eight killed nobody)
+  and three in the lightning (it was never seen crowded). In the actions and the pieces: that a
   non-tank in Spin Crusher dies; that the blasters' spots are read as Optical Sight goes out, not 0.2 s later as their
   casts start; that a lane, a blast, a stack or Drainage spares a tank under its invulnerability, and that Drainage
   kills a tank (one was seen to live through it); the lightning's pick among three or more; both debuffs on one seat

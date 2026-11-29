@@ -18,8 +18,8 @@ namespace AnoMech.Tests;
 
 // The phase's tornadoes: the first one's rise, on the stage (TeaP2BjccStage), where the water's old carrier stands
 // half a second after its wave at 53.2; and every tornado's checks, on the piece alone, which no part of the Chakrams
-// part reaches: a tornado raised at 0.5 checks first at 4.19, its wave's 4.69 s on, and every 0.76 s after, each
-// Drainage 0.3 s after its tether.
+// part reaches: a tornado raised at 0.5 checks first at 4.19, its wave's 4.69 s on, then 0.76 s after each tether and,
+// with nobody in its reach then, as a seat comes in, each Drainage 0.3 s after its tether.
 public class TeaP2BjccTornadoTests
 {
     private static readonly Stage TheStage = TeaP2BjccChakramsScenarioTests.TheStage;
@@ -240,6 +240,51 @@ public class TeaP2BjccTornadoTests
         Assert.That(run.Sent("ability", P2ActionId.Drainage).Select(drainage => drainage.Time),
             Is.EqualTo(new[] { FirstDrainage, FirstDrainage + 0.76f, FirstDrainage + 1.52f }).Within(TimelineRun.FrameLate));
         Assert.That(run.Chat.Count(line => line.Contains(TeaP2Tornado.DrainedByATornado)), Is.EqualTo(3), () => string.Join(Environment.NewLine, run.Chat));
+    }
+
+    // Under godmode nobody is in its reach at its first check, 4.19; M1 comes in to 5 y from it the given time after, and
+    // is tethered at once, its Drainage 0.3 s on.
+    [TestCase(0.3f)]
+    [TestCase(1.2f)]
+    public void ASeatThatComesIntoItsReachAfterACheckFoundNobodyIsTetheredAtOnce(float after)
+    {
+        var tetheredAt = float.NaN;
+        var run = Tornado((world, _, _) => world.Events.Add(FirstCheck + after, () => TimelineRun.Place(world, MeleeDpsA, 5f, 0f)),
+            godMode: true, everyFrame: (world, fight) =>
+            {
+                if (float.IsNaN(tetheredAt) && fight.Tornadoes is [{ Tethered: not null }]) tetheredAt = world.Events.Elapsed;
+            });
+
+        Assert.That(run.Deaths, Is.Empty, run.ToString);
+        Assert.That(tetheredAt, Is.EqualTo(FirstCheck + after).Within(TimelineRun.FrameLate));
+        Assert.That(run.Sent("ability", P2ActionId.Drainage).Select(drainage => drainage.Time).First(),
+            Is.EqualTo(FirstCheck + after + 0.3f).Within(TimelineRun.FrameLate));
+    }
+
+    // Under godmode M1 stands 5 y from it from 1.0 and is tethered at 4.19; at 4.59 M1 steps back into the row and M2
+    // comes in to 5 y: M2 is tethered only at 4.95, 0.76 s after M1 was.
+    [Test]
+    public void AfterATetherItTethersNobodyUntilPointSevenSixSecondsOn()
+    {
+        var tethers = new List<(float At, PartyRole? Seat)>();
+        var run = Tornado((world, _, _) =>
+        {
+            world.Events.Add(1f, () => TimelineRun.Place(world, MeleeDpsA, 5f, 0f));
+            world.Events.Add(FirstCheck + 0.4f, () =>
+            {
+                TimelineRun.Place(world, MeleeDpsA, -7f + 2f * (int)MeleeDpsA, -15f);
+                TimelineRun.Place(world, MeleeDpsB, 5f, 0f);
+            });
+        }, godMode: true, everyFrame: (world, fight) =>
+        {
+            if (fight.Tornadoes is not [{ Tethered: { } held }]) return;
+            var seat = Scenario.Seat(held);
+            if (tethers.Count == 0 || tethers[^1].Seat != seat || world.Events.Elapsed - tethers[^1].At > 0.5f) tethers.Add((world.Events.Elapsed, seat));
+        });
+
+        Assert.That(run.Deaths, Is.Empty, run.ToString);
+        Assert.That(tethers.Take(2).Select(tether => tether.Seat), Is.EqualTo(new PartyRole?[] { MeleeDpsA, MeleeDpsB }), run.ToString);
+        Assert.That(tethers.Take(2).Select(tether => tether.At), Is.EqualTo(new[] { FirstCheck, FirstCheck + 0.76f }).Within(TimelineRun.FrameLate));
     }
 
     // M1 is tethered at 4.19 and dies in its place at 4.3, before its Drainage; M2 stands 4 y from it, beyond the tornado's reach.

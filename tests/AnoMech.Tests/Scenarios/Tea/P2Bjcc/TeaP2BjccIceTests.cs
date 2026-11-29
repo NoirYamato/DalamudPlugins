@@ -209,8 +209,8 @@ public class TeaP2BjccIceTests
         });
     }
 
-    // Past the small puddle's reach the tornado checks on, tethering M1 7 y from it from 17.0 at 17.59, until the grown
-    // puddle freezes it at 19.45.
+    // Past the small puddle's reach the tornado checks on until the grown puddle freezes it at 19.45: with nobody in its
+    // reach, it tethers M1 the frame M1 comes in, 7 y from it at 17.0.
     [TestCase(10.1f)]
     [TestCase(13.9f)]
     public void IceThatLandsFartherFreezesItOnlyAsItGrows(float fromTheTornado)
@@ -227,7 +227,7 @@ public class TeaP2BjccIceTests
             Assert.That(freeze.GaolAt, Is.EqualTo(19.45f).Within(0.05f));
             Assert.That(freeze.FrozenAt, Is.EqualTo(19.45f).Within(0.05f));
             Assert.That(freeze.GoneAt, Is.EqualTo(20.45f).Within(0.05f));
-            Assert.That(freeze.TetheredAfter, Is.EqualTo(new[] { (17.59f, MeleeDpsA) }).Using<(float, PartyRole)>((a, b) => MathF.Abs(a.Item1 - b.Item1) < 0.05f && a.Item2 == b.Item2));
+            Assert.That(freeze.TetheredAfter, Is.EqualTo(new[] { (17.03f, MeleeDpsA) }).Using<(float, PartyRole)>((a, b) => MathF.Abs(a.Item1 - b.Item1) < 0.05f && a.Item2 == b.Item2));
             Assert.That(freeze.Run.Deaths.Select(death => (death.Role, death.Cause.Contains(TeaP2Tornado.DrainedByATornado))), Is.EqualTo(new[] { (MeleeDpsA, true) }), freeze.Run.ToString);
         });
     }

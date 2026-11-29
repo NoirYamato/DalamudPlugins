@@ -49,8 +49,9 @@ public class TeaP2BjccMissileCommandLpduHumanTests
         TheSludgeHolds = 5f, Rim = 20f;
     private const float MissilesDecidedAt = 8.86f, MinefieldDecidedAt = 10.87f, EnumerationAt = 13.2f, IceMissileKillsAt = 14.2f, SmallIceKillsAt = 16.0f,
         GrownIceKillsAt = 20.0f, CopiesRunOutAt = 19.7f, MinesLeftAt = 20.2f, FloodAt = 23.43f, ThePartEndsAt = 22.9f;
-    // The tornado's check of 10.75 and its Drainage 0.3 s on; a dead carrier's Punishing, a few frames after its death.
-    private const float TheMainTankIsDrainedAt = 11.05f, APunishingFollowsItsCarrierBy = 0.1f;
+    // The main tank walking to ice 6.6 y from the tornado comes into its reach at 10.55, is tethered at once, and its
+    // Drainage goes out 0.3 s on; a dead carrier's Punishing, a few frames after its death.
+    private const float TheMainTankIsDrainedAt = 10.85f, APunishingFollowsItsCarrierBy = 0.1f;
 
     private static string Secs(float seconds) => seconds.ToString("0.##", CultureInfo.InvariantCulture);
 
@@ -589,8 +590,8 @@ public class TeaP2BjccMissileCommandLpduHumanTests
         => HoldsItsLosses(new TeaP2BjccHumanPlay(MainTank, TeaP2HumanPace.Walking, 0f) { DropsTheIceFromTheTornadoBy = 15f, DropsTheIceOnBearing = 10f },
             [.. PerRole.All.Select(seat => (seat, Fight.TheTornadoWasNotFrozen, (float?)FloodAt))], Pinned(true, MainTank), stage: OnIntoTheVerdict);
 
-    // The main tank takes the ice 6.6 y from the tornado: it is the nearest within its reach at a check, and dies of its
-    // Drainage, alone of it; with the lightning's carrier dead, everyone else at once.
+    // The main tank takes the ice 6.6 y from the tornado: with nobody in the tornado's reach before, it is tethered as it
+    // comes in, and dies of its Drainage, alone of it; with the lightning's carrier dead, everyone else at once.
     [Test]
     public void AHumanMainTankThatTakesTheIceTooNearTheTornadoIsDrainedAndTheLightningKillsEveryoneElse([Values] bool nisiOnTheSupports)
         => HoldsItsLosses(new TeaP2BjccHumanPlay(MainTank, TeaP2HumanPace.Walking, 0f) { DropsTheIceFromTheTornadoBy = 6.6f },

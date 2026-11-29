@@ -152,8 +152,8 @@ public class TeaP2BjccFlarethrowerTests
     }
 
     // M2 is put 7 y from the tornado at 14.0: the cone burnt it, so it tethers nobody and leaves at 14.94; or, with the
-    // main tank baiting from 12.0 on his west side, the cone goes west and misses it, and it tethers M2 at its check of
-    // 14.54 and drains it 0.3 s later.
+    // main tank baiting from 12.0 on his west side, the cone goes west and misses it, and, with nobody in its reach
+    // before, it tethers M2 the frame it comes in and drains it 0.3 s later.
     [TestCase(true)]
     [TestCase(false)]
     public void TheConeBurnsATornadoItReachesAndOneItMissesChecksOn(bool reaches)
@@ -174,7 +174,7 @@ public class TeaP2BjccFlarethrowerTests
         }
         else
         {
-            TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MeleeDpsB, P2ActionId.Drainage, 14.84f, TeaP2Tornado.DrainedByATornado);
+            TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MeleeDpsB, P2ActionId.Drainage, 14.35f, TeaP2Tornado.DrainedByATornado);
             Assert.That((frozenAt, goneAt), Is.EqualTo((float.NaN, float.NaN)), "it stands, unfrozen");
         }
     }
@@ -245,18 +245,22 @@ public class TeaP2BjccFlarethrowerTests
 
     // The stage's third stacks at 20.5 send the third water's seats beside B, where a tornado left standing would tether
     // them: whoever they would put within its reach is put back where it stood just before, so nothing but the flood kills.
+    // From 20.45, every frame, puts a seat the stage has put within a yalm of the standing tornado's reach back where it
+    // last stood outside, in the frame the stage put it there, before the tornado, which tethers whoever comes in, can see
+    // it.
     private static Action<ScenarioProbe> KeepsEveryoneOutOfTheTornadosReach()
     {
-        var stood = new Dictionary<PartyRole, Vector2>();
+        var outside = new Dictionary<PartyRole, Vector2>();
         return p =>
         {
-            if (p.Crossed(20.45f))
-                foreach (var seat in PerRole.All)
-                    stood[seat] = Stage.Flat(p.Member(seat)!.Position);
-            if (!p.Crossed(20.55f) || Stage.Fight(p).Tornadoes.LastOrDefault(each => !each.Gone) is not { } tornado) return;
-            foreach (var (seat, spot) in stood)
-                if (Vector2.Distance(Stage.Flat(p.Member(seat)!.Position), Stage.Flat(tornado.Centre)) < P2Geometry.TornadoReach + 1f)
-                    Scenario.Put(p, seat, spot.X, spot.Y);
+            if (p.Time < 20.45f || Stage.Fight(p).Tornadoes.LastOrDefault(each => !each.Gone) is not { } tornado) return;
+            foreach (var seat in PerRole.All)
+            {
+                if (p.Member(seat) is not { } member || !member.IsAlive()) continue;
+                var at = Stage.Flat(member.Position);
+                if (Vector2.Distance(at, Stage.Flat(tornado.Centre)) >= P2Geometry.TornadoReach + 1f) outside[seat] = at;
+                else if (outside.TryGetValue(seat, out var spot)) Scenario.Put(p, seat, spot.X, spot.Y);
+            }
         };
     }
 
