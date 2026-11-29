@@ -962,34 +962,31 @@ public class TeaP1LivingLiquidPullTests
         Assert.That(run.Deaths.Select(d => d.Time), Is.All.EqualTo(fedAt + 1.07f).Within(0.05f), run.ToString);
     }
 
-    // The bar's stand-in until it is seen to follow in the client: the human's own doll says in chat when it is ready,
-    // once, as it passes a quarter 4 s after its tether. M1 hits at 34.3; the stage feeds its doll at 40.0.
-    [TestCase("its own doll", true)]
-    [TestCase("another seat's doll", false)]
-    [TestCase("as a bot", false)]
-    public void AHumansOwnDollSaysOnceInChatWhenItIsUnderAQuarter(string holds, bool said)
+    // Only its bar tells that a doll is ready: it shows a quarter as the doll passes one, 4 s after its tether, and
+    // nothing is said in chat, whoever holds the doll. M1 hits at 34.3; the stage feeds its doll at 40.0.
+    [TestCase("its own doll")]
+    [TestCase("another seat's doll")]
+    [TestCase("as a bot")]
+    public void OnlyItsBarTellsThatADollIsUnderAQuarter(string holds)
     {
-        const string ready = "Your Jagd Doll is under a quarter of its health";
         var asAHuman = holds != "as a bot";
         var stage = asAHuman ? Human(ThePull) : ThePull;
-        var lines = new List<(float At, string Line)>();
-        var seen = 0;
+        IReadOnlyList<string> chat = [];
+        float? tetheredAt = null, aQuarterAt = null;
         var run = stage.Run(asAHuman && holds == "its own doll" ? MeleeDpsA : asAHuman ? RegenHealer : MeleeDpsA, stopAt: 42.4f, probe: p =>
         {
-            if (p.Crossed(34.3f) && holds == "its own doll") Press(HeavySwing, Id(Doll(p, stage, MeleeDpsA).Enemy));
-            lines.AddRange(p.Chat.Skip(seen).Select(line => (p.Time, line)));
-            seen = p.Chat.Count;
+            chat = p.Chat;
+            if (p.Time < 34f) return;
+            var doll = Doll(p, stage, MeleeDpsA);
+            if (p.Crossed(34.3f) && holds == "its own doll") Press(HeavySwing, Id(doll.Enemy));
+            tetheredAt ??= doll.TetheredAt;
+            if (p.Fake.BattleCharas.Find(doll.Enemy.EntityId) is { } bar && (ulong)bar.Health * 4 <= bar.MaxHealth) aQuarterAt ??= p.Time;
         });
 
         Assert.That(run.Passed, run.ToString);
-        var readies = lines.Where(line => line.Line.Contains(ready)).ToList();
-        if (!said)
-        {
-            Assert.That(readies, Is.Empty);
-            return;
-        }
-        Assert.That(readies, Has.Count.EqualTo(1));
-        Assert.That(readies[0].At, Is.EqualTo(34.3f + 0.6f + 4f).Within(0.1f));
+        Assert.That(chat.Where(line => !line.Contains("] Starting: ")), Is.Empty, () => string.Join(Environment.NewLine, chat));
+        Assert.That(aQuarterAt - tetheredAt, Is.EqualTo(P1Duration.DollUnderAQuarterAfter).Within(0.05f), "its bar at a quarter 4 s after its tether");
+        if (holds == "its own doll") Assert.That(aQuarterAt, Is.EqualTo(34.3f + 0.6f + 4f).Within(0.1f));
     }
 
     // The south-west doll stands 3 y from the Living Liquid from 35.0, untouched: nothing feeds it. Hit at 36.0, it is

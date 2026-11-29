@@ -36,7 +36,6 @@ public sealed class TeaP1JagdDoll
     internal bool Targetable { get; set; }
     internal bool WalksAfterItsHolder { get; set; }
     internal int HealthShown { get; set; } = HealthSteps;
-    internal bool SaidItIsReady { get; set; }
     internal bool Leaving { get; set; }
     internal SimTether? Tether { get; set; }
 
@@ -250,25 +249,18 @@ public sealed class TeaP1JagdDolls
     // The status list is the one packet that carries an actor's health. Sent with no slots it clears, on the client,
     // whatever the player's own actions put on the doll, so it goes out from an event, ahead of the world's tick in the
     // same frame, which then sends the doll's own list with the health just set. UNVERIFIED that the client's bar
-    // follows; the human's own doll also says in chat when it is ready.
+    // follows.
     private void ShowItsHealth(TeaP1JagdDoll doll)
     {
-        var health = doll.Health(world.Events.Elapsed);
-        var step = (int)MathF.Ceiling(health * TeaP1JagdDoll.HealthSteps - 0.001f);
-        if (step != doll.HealthShown)
+        var step = (int)MathF.Ceiling(doll.Health(world.Events.Elapsed) * TeaP1JagdDoll.HealthSteps - 0.001f);
+        if (step == doll.HealthShown) return;
+        doll.HealthShown = step;
+        world.Events.Add(0f, () =>
         {
-            doll.HealthShown = step;
-            world.Events.Add(0f, () =>
-            {
-                if (doll.Enemy.Proxy is not { Exists: true } proxy) return;
-                proxy.ReceiveStatusList([], (uint)(proxy.MaxHealth * (float)step / TeaP1JagdDoll.HealthSteps), proxy.Mana, 0);
-                doll.Enemy.StatusListChanged();
-            });
-        }
-        if (doll.SaidItIsReady || health >= P1Rules.DollIsReadyUnder) return;
-        doll.SaidItIsReady = true;
-        if (doll.Holder is { } holder && ReferenceEquals(holder, world.Party.Player) && !world.Party.IsBotDriven(holder))
-            world.Announce("Your Jagd Doll is under a quarter of its health: feed it to a boss");
+            if (doll.Enemy.Proxy is not { Exists: true } proxy) return;
+            proxy.ReceiveStatusList([], (uint)(proxy.MaxHealth * (float)step / TeaP1JagdDoll.HealthSteps), proxy.Mana, 0);
+            doll.Enemy.StatusListChanged();
+        });
     }
 
     private void FeedItToABossItHasReached(TeaP1JagdDoll doll)

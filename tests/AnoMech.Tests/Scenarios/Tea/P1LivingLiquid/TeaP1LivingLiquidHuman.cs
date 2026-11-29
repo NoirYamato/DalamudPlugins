@@ -230,12 +230,12 @@ internal sealed record TeaP1LivingLiquidHumanPlay(PartyRole Seat, TeaP1HumanPace
 // 2.5 s on the next seat of its order that still shows Throttle. Nothing presses for it.
 //
 // At the pull it also sees Cascade's bar, the Liquid Hand leaving the off tank, the tornadoes' telegraphs going off,
-// the dolls appearing and turning targetable, the first Fluid Strike, each Exhaust, Hand of Pain landing, the chat's
-// word that its own doll is ready and whether a boss stands still. A main tank Provokes the Hand once it shows its palm, holds its
+// the dolls appearing and turning targetable, the first Fluid Strike, each Exhaust, Hand of Pain landing, its own
+// doll's health bar and whether a boss stands still. A main tank Provokes the Hand once it shows its palm, holds its
 // ground in its tornado's telegraph and turns invulnerable; an off tank Provokes the Hand back after the busters; each
 // leads its boss onto the middle after Hand of Pain and takes its hold once the boss rests there. A damage dealer hits
 // its doll once it is targetable, in reach and no boss stands by it, a caster standing still for its cast, and, once
-// the chat says the doll is under a quarter, draws it through the nearer boss at rest, to a spot clear of the water.
+// the doll's bar shows a quarter, draws it through the nearer boss at rest, to a spot clear of the water.
 // A healer waits far out until the first Exhaust. A tank or a healer hits a doll only where a test has it do so, and
 // then plays its seat on with the doll after it.
 // No buster of the pull asks a tank for a cooldown; one that presses its buttons with a doll targeted presses one ahead
@@ -273,7 +273,6 @@ internal sealed class TeaP1LivingLiquidHuman
     private const float ABossRestsOnTheMiddleWithin = 3f;
     private const uint TrueThrust = 75, Bootshine = 53, HeavyShot = 97, Fire = 141, PiercingTalon = 90, Tomahawk = 46, Stone = 119;
     private const uint Vengeance = 44, Sentinel = 17, ShadowWall = 3636, Nebula = 16148;
-    private const string ItsDollIsReady = "Your Jagd Doll is under a quarter of its health";
 
     // How often a run sees each of these in the pull, in Protean 1 and in Cascade 2.
     private static readonly Dictionary<string, int[]> SeenPerPart = new()
@@ -916,17 +915,21 @@ internal sealed class TeaP1LivingLiquidHuman
         WalkTo(at, Frame1.ToArena(past));
     }
 
-    // Its doll is ready once the chat says so: the line the run gives a human for its own doll.
+    // Its doll is ready once its bar shows it. The client is sent the doll's health in twentieths, rounded up, so a
+    // quarter is the first step a doll under a quarter shows.
     private bool ItIsTimeToFeed(ScenarioProbe p, TeaP1JagdDoll doll)
     {
         if (play.Feeds == TeaP1HumanFeeds.TwoSecondsAfterItsTether) return doll.TetheredAt is { } tethered && p.Time >= tethered + 2f;
-        if (!p.Chat.Any(said => said.Contains(ItsDollIsReady))) return false;
+        if (!ItsBarShowsAQuarter(p, doll)) return false;
         if (!seen.TryGetValue(Exhaust, out var first) || p.Time < first + 0.25f) return false;
         itsDollLookedReadyAt ??= p.Time;
         if (p.Time < itsDollLookedReadyAt + late) return false;
         return play.Feeds != TeaP1HumanFeeds.AsTheStratDoes || Melee.Contains(seat)
                || (seen.TryGetValue($"{Exhaust} 2", out var second) && p.Time >= second + 0.15f + late);
     }
+
+    private static bool ItsBarShowsAQuarter(ScenarioProbe p, TeaP1JagdDoll doll)
+        => p.Fake.BattleCharas.Find(doll.Enemy.EntityId) is { } bar && (ulong)bar.Health * 4 <= bar.MaxHealth;
 
     private void GoOnWithoutADoll(ScenarioProbe p, Vector2 at)
     {
