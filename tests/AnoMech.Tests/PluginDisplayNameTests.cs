@@ -161,7 +161,7 @@ public class PluginDisplayNameTests
 
     private static bool At(string s, int i, char c) => i < s.Length && s[i] == c;
 
-    private static string RepoRoot()
+    internal static string RepoRoot()
     {
         for (var dir = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); dir is not null; dir = dir.Parent)
             if (File.Exists(Path.Combine(dir.FullName, "AnoMech.sln")))
