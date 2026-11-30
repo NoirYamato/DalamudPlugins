@@ -3,9 +3,8 @@
 # NoirMech
 
 NoirMech is a fork of [AnoMech](https://github.com/anomek/AnoMech). `AGENTS.md` above is upstream's guide and
-stays byte-identical to upstream; this file adds only what NoirMech changes. NoirMech stands on upstream's
-unreleased `master` at `bd24935`, merged ahead of a release (see Repos), so `git diff bd24935` shows every NoirMech
-change:
+stays byte-identical to upstream; this file adds only what NoirMech changes. NoirMech stands on upstream's release
+v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
 - the rename (below);
 - TOP P2 Party Synergy: the EU `[LPDU] BPOG/GOPB` strat (`TopP2PartySynergyLpduAi`), listed first in
   `AiStrats` so EU and it are the default pick (upstream's NA strat is index 1), `Group => "NA"` on upstream's
@@ -38,7 +37,7 @@ change:
 - TOP P6 (below), in upstream's `TopZone.P6` phase:
   - the P6 Gauntlet (`Scenarios/Top/P6Gauntlet/`), all of P6 as one scenario with an `[LPDU] Light PF` strat. It
     takes the place of every P6 entry in `ScenarioCatalog`, upstream's Exasquares/WC2 included: upstream's
-    `P6WaveCannon2/` files are as bd24935 has them, off the menu, and their tests still run because
+    `P6WaveCannon2/` files are as v0.5.2.0 has them, off the menu, and their tests still run because
     `tests/AnoMech.Tests/Support/ScenarioRun.cs` constructs a scenario the catalog lacks;
   - in upstream's `TopActions.WaveCannonProtean`, `delayToEffectResult` on the lasers' Magic Vulnerability Up, so a
     laser of the next set still finds it (below);
@@ -93,13 +92,10 @@ change:
   `AiStrats` so EU and it are the default pick; upstream's NAUR strat is index 1 and gains `Group => "NA"`, and
   upstream's `TeaP3WormholeScenarioTests` pass `NaStrat = 1`;
 - edits the merge of `bd24935` made in upstream's files (Merging): `ZoneControl.cs`'s unload safety stop,
-  `ScenarioSession.cs`'s two chat lines and `MainWindow.cs`'s title name `Plugin.DisplayName`; the main window's
-  Pause, Retry and paused title re-ported onto upstream's rebuilt run controls; and in multiplayer,
-  `SpawnNpcPacket` (`GamePackets.cs`, `PacketRecorder.cs`, `PacketReplay.cs`) carries the spawn's `AnimationState`,
-  which upstream's `af36202` gave `EnemySpawnConfig` and the native spawn but not the packet, so a peer spawned
-  Dancing Mad P3 Limit Cut's Kefka and clones and the UWU primals of Ultimate Predation and Suppression in their
-  default state (21 `PeerParityTests` cases failed on bd24935 itself). In upstream's `ProtocolTests` the peer types
-  drop `peerDispelled`, whose message bd24935 deleted (`RelayWire.PeerMessageTypes` still lists it, harmlessly);
+  `ScenarioSession.cs`'s two chat lines and `MainWindow.cs`'s title name `Plugin.DisplayName`, and the main window's
+  Pause, Retry and paused title re-ported onto upstream's rebuilt run controls. Its two others are upstream's own
+  since v0.5.2.0: `SpawnNpcPacket` carries the spawn's `AnimationState`, and `ProtocolTests`' peer types drop
+  `peerDispelled` (`RelayWire.PeerMessageTypes` still lists it, harmlessly);
 - the Automarkers setting (`Scenarios/Automarkers.cs`, On/Off, default On): a party-setup option rather than a
   roll, which the P3 Intermission, P3 Monitors and both P5 Delta strats read to place signs;
 - the pull-log reports (below): two [Explicit] tests in `tests/AnoMech.Tests/Reports/`, one for TOP and one for TEA,
@@ -108,9 +104,7 @@ change:
 - Retry and Drill (below): `Core/Game/RollReplay.cs`, which upstream's `PracticeLoop` owns and reports every run to
   (it keeps a replayed roll off the streak and lets Drill make the restart); upstream's `RunController` is `partial`,
   with Retry in `RunController.Retry.cs` and a `checkSettings` flag on its `StartRefusal`; in upstream's `Plugin`,
-  `/noirmech retry` and the Drill tick in `OnFrameworkUpdate`. With them, the fix for Auto-restart replaying one roll:
-  upstream's `Game.EnterAndStart` raises `RunStarted` with the params as asked, not with the seed it draws to seat the
-  party before a zone-in;
+  `/noirmech retry` and the Drill tick in `OnFrameworkUpdate`;
 - the refusal to run while AnoMech is loaded (below): `AnoMechPresence.cs` and `AnoMechWatch.cs`; upstream's `Plugin`
   holds the presence (`Plugin.AnoMechPresence`) and the watch, which it starts and disposes with one line each; and a
   first check in `RunController.StartRefusal` and in `ZoneControl`'s `StartBlockedReason` and `HoldBlockedReason`;
@@ -167,8 +161,8 @@ alongside).
   unreleased work. Take upstream's side of engine conflicts and re-port NoirMech's changes on top (see the
   `Merge AnoMech v0.5.0.0` commit). One recorded exception: at the user's request (2026-11-26), `master` at
   `bd24935`, 74 commits past v0.5.1.0, was merged ahead of a release to ship upstream's TEA Wormhole in 0.5.1.15
-  (`Merge AnoMech master at bd24935 ahead of its release`). The next upstream tag that contains bd24935 merges as
-  usual and brings only the commits after it.
+  (`Merge AnoMech master at bd24935 ahead of its release`). Its release, v0.5.2.0 (`edfe74f`, 11 commits past
+  bd24935), then merged as usual (`Merge AnoMech v0.5.2.0`), so NoirMech stands on a release tag again.
 - `noirmech-stable` lives on `NoirYamato/DalamudPlugins` as its own branch. The private fork
   `NoirYamato/AnoMech` holds `master` and old PR branches only; never push `noirmech-stable` there.
 - Both are public through the plugin repo, so commits use the GitHub noreply address
@@ -197,11 +191,21 @@ alongside).
 `powershell -ExecutionPolicy Bypass -File tools\upstream-check.ps1 [-Ref <tag>] [-Base <commit>]` (default
 `upstream/master`) previews a merge without making one: the files that would conflict, and NoirMech's own lines
 (changed or added since the AnoMech commit last merged) that use a declaration the ref deletes. Its base defaults to
-the merge base of HEAD and the ref, `bd24935` for any ref that contains it (`-Base bd24935` says so outright); the
-newest tag HEAD contains, v0.5.1.0, would count upstream's 74 commits up to bd24935 as NoirMech's lines. It greps,
-so also build and test a trial merge in a throwaway detached worktree.
-- Conflicts come wherever upstream edits, after bd24935, the NoirMech lines in its files (the list above). The
-  bd24935 merge settled its twelve so, the record for the next:
+the merge base of HEAD and the ref, v0.5.2.0 (`edfe74f`) for any ref that contains it, which is also the newest tag
+HEAD contains (`-Base v0.5.2.0` says so outright). It greps, so also build and test a trial merge in a throwaway
+detached worktree.
+- Conflicts come wherever upstream edits, after v0.5.2.0, the NoirMech lines in its files (the list above). The
+  v0.5.2.0 merge settled its five so, the record for the next:
+  - `Game.cs`: v0.5.2.0's `EnterAndStart`, which draws no seed before a zone-in now that the party's ring is no longer
+    jittered, so `RunStarted` hands on the params as asked by itself and NoirMech's `asked` went; NoirMech's pause,
+    holds and fall check (`!UserPaused`) stay;
+  - `GamePackets.cs` and `PacketReplay.cs`: v0.5.2.0's, whose `SpawnNpcPacket` carries the spawn's `AnimationState`
+    itself, as NoirMech's did (`PacketRecorder.cs` merged clean on the same line);
+  - `ScenarioCatalog.cs`: upstream's DSR P3 Nidhogg after TOP, where upstream puts it, with TEA still last and
+    without upstream's I1 Limit Cut;
+  - `TeaZone.cs`: upstream's zone on its `CircleArena`, with NoirMech's P1 and P2 phases, EU preset first and rim
+    reason.
+- The bd24935 merge settled its twelve so:
   - `Game.cs`: upstream's `TickZoneLoad` first, then NoirMech's fall check (`!UserPaused`);
   - `ScenarioSession.cs` and `SimWorld.cs`: both sides, the pause's members and halt methods beside upstream's
     `Issues`, `Ended` and `SimEvents`;
@@ -219,11 +223,22 @@ so also build and test a trial merge in a throwaway detached worktree.
   - `README.md`: NoirMech's blocks with upstream's credits; `ScenarioRun.cs`: NoirMech's catalog-less construction,
     `RunUntilStopped` and `probe.Stopped` beside upstream's four-argument `PartyMemberKilled`, `MechanicFailed`,
     `HelperPoolExhausted` and `CompletedFailed`.
-- What merged clean but needed NoirMech's hand, each in its section: `TimelineRun.cs` (upstream's four-argument
-  `PartyMemberKilled`, and a run fails on `HelperPoolExhausted` and `MechanicFailed`), the P6 Gauntlet's limit
-  breaks on upstream's `JobActions` and its helpers on TOP's zone pool, the lasers' vulnerability, Drill on a run that
-  ends failed without a freeze, Retry ending the speed buffs, the TEA report's barrier and map-effect findings, the
-  lint's `Known`, a Throttle the engine's Esuna takes off, and the multiplayer spawn's animation state.
+- What merged clean but needed NoirMech's hand, each in its section. In v0.5.2.0: the lint's `Known`, for the finding
+  both of upstream's DSR P3 Nidhogg strats have, and its read of `AiManager.RunSpeed`, which v0.5.2.0 makes public;
+  `PracticeLoopTests`' note on a Start from the inn, which draws no seed now; and README's list, which gains DSR P3
+  Nidhogg after TOP. Checked and left as merged: Retry and Drill on upstream's `EnterAndStart` (Auto-restart rolls
+  fresh, Retry and Drill replay the roll played, a seed the player asked for repeats); upstream's Provoke
+  (`ProvokeEffect`, resolved with "Resolve your own actions" off too) turns only an enemy a scenario made provokable
+  (`SimEnemy.SetProvokable`), which no TEA boss or doll is, so TEA hears each Provoke through `TeaPresses` alone,
+  taking hold 0.67 s after the press in P1 and 0.38 s in P2; the boundary's `IArenaShape`, which TOP's and TEA's zones
+  set as circles of their radius, as before, TEA's with its rim reason; upstream's own move of Wave Cannon 2's second
+  set to 21.00 s, beside NoirMech's lasers' edit, which the P6 Gauntlet still needs (TOP P6); no new string naming
+  AnoMech; and the csproj's Version, upstream's 0.5.2.0. In bd24935: `TimelineRun.cs` (upstream's four-argument
+  `PartyMemberKilled`, and a run fails on `HelperPoolExhausted` and `MechanicFailed`), the P6 Gauntlet's limit breaks
+  on upstream's `JobActions` and its helpers on TOP's zone pool, the lasers' vulnerability, Drill on a run that ends
+  failed without a freeze, Retry ending the speed buffs, the TEA report's barrier and map-effect findings, the lint's
+  `Known`, a Throttle the engine's Esuna takes off, and the multiplayer spawn's animation state, upstream's own since
+  v0.5.2.0.
 - Still optional: P3 and P4 spawn their own 9020 helpers beside TOP's zone pool (Intermission 10, Hello World 12,
   Monitors 14, Blue Screen 19) and play the same with it; casting through `omega.CastFromHelper(action, target,
   at: ...)` would drop them (Hello World would then keep its towers' placements itself, which its resolve reads off
@@ -275,7 +290,9 @@ so also build and test a trial merge in a throwaway detached worktree.
     `rest`), each the sum of its tests' times in a `dotnet test` process of its own, apart from the gate, which runs
     them faster than a gate's shard beside another does (`rest` timed at the full run's seeds only: its quick time is
     the one before).
-    Upstream's ignored `LinkInterruptionTests` (Merging) have no bucket: they fall to the rest, skipped.
+    Upstream's ignored `LinkInterruptionTests` (Merging) have no bucket: they fall to the rest, skipped. Upstream's DSR
+    P3 Nidhogg, from v0.5.2.0, has none either: its sunny days fall to `catalog-other`, its pause sweep to `pause`,
+    its peer cases to `peer-parity` and its own tests to the rest, none of them retimed.
   - `-Preset full` (the default) runs everything at the run settings' seeds: about 37 minutes with `-Shards 2` (the
     buckets give each shard about 35), the tests' own times summing to about 72, and the PC's CPU load staying under a
     quarter. `-Preset quick` drops the `*HumanTests` suites and runs 4 sunny-day seeds and 1 pause seed, about 7 minutes
@@ -295,11 +312,15 @@ so also build and test a trial merge in a throwaway detached worktree.
   each trace. A `Move` with an `arrivalTime` measures its bots' departures from where they stand as it fires, and
   the deferred `MoveTo` can't be cancelled, so the lint fails when a bot's deferred departure lands at or after
   that bot's next move, or when a deferred move is planned while its bot still walks from the one before (the 10s
-  Party Synergy flex), naming both sites. `Known` holds two of upstream's strats, left as they are: FRU P3
+  Party Synergy flex), naming both sites. `Known` holds four of upstream's strats, left as they are: FRU P3
   Apocalypse's walk at 36.05, which two bots finish up to 0.19s after the 37.0 deadline move plans their
-  departures, inside `AiManager`'s 0.25s margin; and FRU P2 Light Rampant [JP · Mana], whose 33.85 move sends every
+  departures, inside `AiManager`'s 0.25s margin; FRU P2 Light Rampant [JP · Mana], whose 33.85 move sends every
   bot to the banish spot its 32.9 move sent some to, with the same 37.1 deadline, so a departure still deferred goes
-  to the same spot in time. An entry fails the test once it's no longer found.
+  to the same spot in time; and both DSR P3 Nidhogg strats, whose 75.6 deadline move is planned while the 73.8 walk to
+  each bot's own counter tower still goes. It sends every bot to that tower but a tank or melee that flexes to
+  another, and a flexer still on its way (0.82s at most on the lint's seeds) sets off from its own tower at most that
+  late, inside its new tower's 5y about half a second before the towers go off at 80.1. An entry fails the test once
+  it's no longer found.
 - `TimelineRun` fails a run on `HelperPoolExhausted` and on a mechanic upstream's `SimWorld.Fail` failed (its
   `MechanicFailures`), as `ScenarioRun` does, so a timeline test on a zone's pool can't drop a cast unseen and one on
   a piece that fails a mechanic without a death can't pass (`TimelineRunTests`).
@@ -528,9 +549,10 @@ line Paused.
 ## Retry and Drill
 `Core/Game/RollReplay.cs`, owned by upstream's `PracticeLoop` (`Plugin.Practice.Rolls`), which reports each run's
 start to it, and its end while Drill is on. `MainWindow.RunControls.cs` draws both.
-- Auto-restart rolls fresh. `Game.EnterAndStart` draws a seed before a zone-in to seat the party on the run's stream,
-  and `RunStarted` reports the params as asked (`StartScenarioNow`'s `asked`), so that seed no longer sticks to every
-  Auto-restart after a Start from the inn. A seed the player asked for (the debug build's Seed field) still repeats.
+- Auto-restart rolls fresh. Upstream's `Game.EnterAndStart` draws no seed before a zone-in since v0.5.2.0 (the party's
+  ring is no longer jittered), so `RunStarted` reports the params as asked and a run without a seed draws a fresh one
+  as it starts, after a Start from the inn too; NoirMech's own fix for a drawn seed sticking (`StartScenarioNow`'s
+  `asked`) went with the merge. A seed the player asked for (the debug build's Seed field) still repeats.
 - `RollReplay.Last` is the last local run as it played (`PlayedRun`): `Fresh`, what it started from; `AsPlayed`, the
   same with the seed it played (`World.Rng.Seed` at `RunStarted`) and the player's seat pinned, Solo kept; `Settings`,
   its scenario's overrides as `ScenarioSettingsSync` serialized them as it started. `Replay()` puts those settings
@@ -1000,8 +1022,9 @@ multiplayer.
 - A laser's Magic Vulnerability Up is upstream's 1.96 s, shown with the laser's damage 0.64 s after it hits
   (`delayToEffectResult` in upstream's `TopActions.WaveCannonProtean`, NoirMech's one edit there), so it runs 2.6 s from
   the hit and a laser of the next set, 2.0 s on, kills a player the first set hit. Applied at the hit, as upstream's
-  line has it, it ran out 0.04 s before the next set: `ALaserTargetInTheNextSetsLineDies` and upstream's own two Wave
-  Cannon 2 cases (`FirstProteanTargetInSecondProteanDies`, `SecondProteanTargetHitByFirstProteanDies`) hold it.
+  line has it, it ran out 0.04 s before the next set: `ALaserTargetInTheNextSetsLineDies` holds it. Upstream's own
+  Wave Cannon 2 fires its second set at 21.00 since v0.5.2.0, 1.93 s after the first, so its two cases
+  (`FirstProteanTargetInSecondProteanDies`, `SecondProteanTargetHitByFirstProteanDies`) pass with the edit or without.
 - No source fixes these strat values, so they are UNVERIFIED (the user's picks):
   - autos: MT inside north (0, -5), the party inside south (0, 6), OT outside east (14.5, 0), after Cosmo Dive 2
     (16, 0) or (-16, 0);
