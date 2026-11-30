@@ -65,7 +65,7 @@ public sealed record SpawnNpcPacket(
     uint Actor, uint BNpcBaseId, uint NameId, byte Level, bool Targetable, EnemyListMode EnemyList, SpawnVisibility Visibility,
     uint ModelCharaId, byte? InitialModeAttributeFlags, uint? DisplayFlags, bool Engaged, uint LayoutId, bool IsHostile,
     float X, float Y, float Z, float Rotation, byte ModelState, byte ModelScale, NpcAppearance? Appearance, List<SpawnStatus>? Statuses,
-    byte AnimationState = 0)
+    byte AnimationState)
     : GamePacket;
 
 public sealed record SpawnObjPacket(

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using AnoMech.Scenarios.Dsr.P3Nidhogg;
 using AnoMech.Scenarios.Fru.P2DiamondDust;
 using AnoMech.Scenarios.Fru.P2LightRampant;
 using AnoMech.Scenarios.Fru.P3Apocalypse;
@@ -107,6 +108,7 @@ public sealed class ScenarioCatalog
         new TopP5SigmaScenario(),
         new TopP5OmegaScenario(),
         new TopP6GauntletScenario(),
+        new DsrP3NidhoggScenario(),
         new UwuP3TitanGaolsScenario(),
         new UltimatePredationScenario(),
         new UltimateAnnihilationScenario(),

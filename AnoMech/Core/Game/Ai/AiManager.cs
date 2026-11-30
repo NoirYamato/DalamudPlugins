@@ -18,7 +18,7 @@ namespace AnoMech.Core.Game.Ai;
 public sealed class AiManager
 {
     // Measured in-game.
-    private const float RunSpeed = 6.5f;
+    public const float RunSpeed = 6.5f;
     public const float SprintSpeed = 8.3f;
     private const float DefaultJitter = 0.3f;
     // Move's deadline math leaves zero margin, and a move needing speed within a hair of RunSpeed
@@ -80,6 +80,17 @@ public sealed class AiManager
             foreach (var role in roles ?? Enum.GetValues<PartyRole>())
                 if (world.Party.Get(role) is ISimPartyMember member)
                     member.UseAction(Natives.Data.CanUse(member.ClassJob, JobActions.ArmsLength) ? JobActions.ArmsLength : JobActions.Surecast);
+        }, file, line);
+    }
+
+    // A human in the seat provokes for themselves. The enemy is looked up when it fires: adds
+    // spawn mid-run.
+    public void Provoke(float time, PartyRole role, Func<SimEnemy?> enemy, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    {
+        world.Events.Add(time, () =>
+        {
+            if (world.Party.Get(role) is ISimPartyMember member && enemy() is { } target)
+                member.UseAction(JobActions.Provoke, target);
         }, file, line);
     }
 

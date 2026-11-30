@@ -37,8 +37,7 @@ public sealed class Game : IDisposable
     // The current run, else the one that ended last, so its result outlives a Stop.
     public ScenarioSession? LastRun => run ?? endedRun;
     
-    // The params as the run was asked for, so a null Seed drew a fresh one. bool: a local run, not a
-    // multiplayer one.
+    // bool: a local run, not a multiplayer one.
     public event Action<RunScenarioParams, bool>? RunStarted;
     public event Action<bool>? RunFinished;
     public event Action<string>? MechanicFailed;
@@ -85,9 +84,6 @@ public sealed class Game : IDisposable
             StartScenario(p, resolved);
             return;
         }
-        // The drawn seed seats the party on the run's stream; it is not one the caller asked to keep.
-        var asked = p;
-        p = p with { Seed = p.Seed ?? Random.Shared.Next() };
         ZoneIn(zone, mode, refusal =>
         {
             if (refusal != null)
@@ -96,14 +92,12 @@ public sealed class Game : IDisposable
                 return;
             }
             PrepareRunNow(p);
-            Plugin.Framework.RunOnTick(() => Deferred(() => StartScenarioNow(p, asked), resolved), ZoneInStartDelay);
+            Plugin.Framework.RunOnTick(() => StartScenario(p, resolved), ZoneInStartDelay);
         });
     }
 
     // The stage a run starts on, set before it: the phase applied and the party seated, so the
-    // doppels are standing by the time the run talks to them. p.Seed must be set, and passed to
-    // the StartScenario that follows: the run reseeds to the stream the party was seated from, and
-    // its bots keep their ring spots.
+    // doppels are standing by the time the run talks to them.
     public void PrepareRun(RunScenarioParams p, Action<string?>? resolved = null)
         => Deferred(() =>
         {
@@ -118,7 +112,6 @@ public sealed class Game : IDisposable
         instance?.ApplyPhase(p.Scenario.Phase);
         var player = Natives.BattleCharas.LocalPlayer;
         if (!player.Exists) return;
-        World.Reseed(p.Seed!.Value);
         World.SeatParty(p.Party.Roster(player.ClassJob));
     }
 
@@ -177,7 +170,7 @@ public sealed class Game : IDisposable
     }
 
     // Null once the run is up, else why it was refused.
-    private string? StartScenarioNow(RunScenarioParams p, RunScenarioParams? asked = null)
+    private string? StartScenarioNow(RunScenarioParams p)
     {
         if (instance is null)
         {
@@ -192,7 +185,7 @@ public sealed class Game : IDisposable
         run.Finished += OnRunFinished;
         run.MechanicFailed += OnMechanicFailed;
         run.Start();
-        RunStarted?.Invoke(asked ?? p, instance.Mode == SessionMode.Local);
+        RunStarted?.Invoke(p, instance.Mode == SessionMode.Local);
         return null;
     }
     

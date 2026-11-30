@@ -39,7 +39,7 @@ public sealed class TeaZone : IZone
     // Every restart sets each arena slot on its own rather than in one snapshot.
     public void Run(SimWorld world)
     {
-        world.EnforceArenaBoundary(Geometry.ArenaRadius, WentPastTheRim);
+        world.EnforceArenaBoundary(new CircleArena(Geometry.ArenaRadius), WentPastTheRim);
         for (var i = 0; i < ArenaStates.Length; i++)
         {
             var state = ArenaStates[i];
