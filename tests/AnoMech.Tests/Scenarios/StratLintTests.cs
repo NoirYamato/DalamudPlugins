@@ -13,9 +13,6 @@ namespace AnoMech.Tests;
 // follow the scheduler line of the Move call that logged them.
 public partial class StratLintTests
 {
-    // AiManager's walking speed, which it keeps private.
-    private const float RunSpeed = 6.5f;
-
     // The trace rounds times to 0.01s and distances to 0.1y; a tenth of a second's walk fits in AiManager's 0.25s
     // deadline margin.
     private const float WalkTolerance = 0.1f;
@@ -34,6 +31,13 @@ public partial class StratLintTests
             "leaves after its next move: FruP2LightRampantJpAi.cs Move@32.9 -> FruP2LightRampantJpAi.cs Move@33.8",
             "planned while walking: FruP2LightRampantJpAi.cs Move@32.9 -> FruP2LightRampantJpAi.cs Move@33.8",
         ],
+        // The 75.6 move sends every bot to the counter tower its 73.8 walk still takes it to, but a tank or melee that
+        // flexes to another: one still on its way as the move plans (0.82 s at most on these seeds) sets off from its own
+        // tower at most that late, inside its new tower's 5 y about half a second before the tower goes off at 80.1.
+        ["Dragonsong's Reprise — P3 Nidhogg [Westhogg (NAUR): stack N; circle S, up E, down W, face west; towers H1-M1 NW, MT-R1 NE, OT-R2 SW, H2-M2 SE]"] =
+            ["planned while walking: DsrP3NidhoggAi.cs Move@73.8 -> DsrP3NidhoggAi.cs Move@75.6"],
+        ["Dragonsong's Reprise — P3 Nidhogg [Easthogg (LPDU): stack N; circle S, up W, down E, face east; towers H1-M1 NW, MT-R1 NE, OT-R2 SW, H2-M2 SE]"] =
+            ["planned while walking: DsrP3NidhoggAi.cs Move@73.8 -> DsrP3NidhoggAi.cs Move@75.6"],
     };
 
     private static IEnumerable<TestCaseData> ScenarioStrats()
@@ -113,7 +117,7 @@ public partial class StratLintTests
 
     private sealed record MoveLine(string Role, string Site, string At, float Due, float Stamp, float? LeavesAt, float Distance, bool Sprinting)
     {
-        public float ArrivesAt => (LeavesAt ?? Stamp) + Distance / (Sprinting ? AiManager.SprintSpeed : RunSpeed);
+        public float ArrivesAt => (LeavesAt ?? Stamp) + Distance / (Sprinting ? AiManager.SprintSpeed : AiManager.RunSpeed);
     }
 
     private sealed record Finding(string Rule, int Seed, MoveLine Move, MoveLine Next)
