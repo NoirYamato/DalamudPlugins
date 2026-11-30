@@ -114,14 +114,17 @@ change:
 - the refusal to run while AnoMech is loaded (below): `AnoMechPresence.cs` and `AnoMechWatch.cs`; upstream's `Plugin`
   holds the presence (`Plugin.AnoMechPresence`) and the watch, which it starts and disposes with one line each; and a
   first check in `RunController.StartRefusal` and in `ZoneControl`'s `StartBlockedReason` and `HoldBlockedReason`;
+- the refusal to run an install from anywhere but NoirMech's repository at its current address (below):
+  `InstallSource.cs`; upstream's `Plugin` holds it (`Plugin.InstallSource`) and reads it as it loads, with one line
+  each; and AnoMech's first check asks it too, after AnoMech, in the same line (`??`);
 - the setup kept across game restarts and the Role pick Rotate (below): `SetupMemory.cs`,
   `Core/Game/Party/SeatRotation.cs`, `ScenarioSelection.RotateSeats`, and `RunController.Rotate.cs`, whose `PartyFor`
   upstream's `RunController.Start` takes its party from. In upstream's `MainWindow.cs`: "Rotate" is `RoleLabels[1]`,
   which moves every seat's label up one (index 2 is MT; `RolePick` maps both ways), `DrawRoleSelector` goes through
   `RolePick`, `ReconcileSetup` clears Rotate in a session, and `SelectScenario` and `Dispose` keep the setup;
-- the main window is `partial`: what Retry, Drill, the AnoMech warning and the kept setup add sits in
-  `MainWindow.RunControls.cs` and `MainWindow.Setup.cs`, with one-line hooks in upstream's `MainWindow.cs` (the older
-  pause button sits in `MainWindow.cs` itself);
+- the main window is `partial`: what Retry, Drill, the start warnings (AnoMech's and a moved install's) and the kept
+  setup add sits in `MainWindow.RunControls.cs` and `MainWindow.Setup.cs`, with one-line hooks in upstream's
+  `MainWindow.cs` (the older pause button sits in `MainWindow.cs` itself);
 - upstream's FRU P4 Crystallize Time settings window reads its "Your debuffs" pick back from the overrides every
   frame, as every other settings window does, so a kept setup, a replay or a host's settings show there (one line and
   a `using`);
@@ -535,8 +538,9 @@ start to it, and its end while Drill is on. `MainWindow.RunControls.cs` draws bo
   reference, which makes the run a replay (`Replaying`). A fresh roll after a replay starts from its `Fresh`.
 - Retry: "Retry this roll" beside Start (or Stop and Pause during a run), `/noirmech retry` and `/noir retry`, in
   `RunController.Retry.cs`. `RetryRefusal` refuses, with a chat line from the command and as the button's tooltip:
-  first while AnoMech is loaded, then in a multiplayer session or stay, with no local run yet this session, in another
-  zone's stay, and wherever Start would, asking `StartRefusal` with the last run's selection.
+  first while AnoMech is loaded, then for an install from elsewhere than NoirMech's repository (Install source), then
+  in a multiplayer session or stay, with no local run yet this session, in another zone's stay, and wherever Start
+  would, asking `StartRefusal` with the last run's selection.
 - Retry puts the run's settings back before it starts, so a conflict in the live settings refuses it only when they
   are the run's own (`StartRefusal`'s `checkSettings`). `Retry` asks `StartRefusal` again once `Replay()` has put them
   back, so a conflict they don't fix (the P6 Gauntlet's module check) still refuses before anything zones in, and
@@ -582,6 +586,33 @@ start to it, and its end while Drill is on. `MainWindow.RunControls.cs` draws bo
   ask the host to end the run, and its own stay would stay up until the host answered. The host then ends the run it
   lost a player from, as it does for any peer that leaves mid-run.
 - `AnoMechPresenceTests`, `AnoMechWatchTests`, `RunControllerTests`.
+
+## Install source
+- NoirMech's repository is `NoirYamato/DalamudPlugins`, at the address README.md gives. Its GitHub account was renamed,
+  and an install from the repository's old address still updates through GitHub's redirect from the old name, so
+  nothing else would tell its player to move: such an install runs nothing until its player installs it again from
+  the current address. The check names only the current address, never an old one.
+- `InstallSource` decides from plain data, Dalamud's `SourceRepository` for this load: a URL on
+  raw.githubusercontent.com or github.com, http or https, whose path starts with `/NoirYamato/DalamudPlugins/` in any
+  case (any branch or file) is current, and so is a dev plugin (`SpecialPluginSource.DevPlugin`). Anything else is
+  moved: another host or owner, a near miss (`NoirYamatoX`), the main repository's `SpecialPluginSource.MainRepo`,
+  null and empty.
+- `Plugin` reads it once, as it loads (`InstallSource.ReadAtLoad`), after starting the AnoMech watch. A moved install
+  prints one chat line then, the main window shows the reason in red below AnoMech's, and every zone-in and start is
+  refused with it after AnoMech's reason, through AnoMech's gates (`RunController.StartRefusal` and `RetryRefusal`,
+  `ZoneControl.StartBlockedReason` and the debug send hold's `HoldBlockedReason`). `Refusal` names the current address
+  and the steps: remove NoirMech in /xlplugins, remove the old address from Dalamud's custom plugin repositories,
+  restart the game, add the current address and install NoirMech again. `StartBlock`, worded as the start gate's other
+  reasons, names the address and points at the main window. A dev build and an install from the current address play
+  exactly as before.
+- Until the read `Plugin` holds `InstallSource.Unread`, a dev build's, and no test loads `Plugin`, so every test plays
+  as a dev build does.
+- `InstallSourceTests` (every case of the decision, the chat line once, the harness, and the reasons against
+  README.md's address), and the refusals and their order beside AnoMech's in `RunControllerTests`,
+  `RunControllerRetryTests` and `ZoneControlStartGateTests`.
+- In-game checks owed: the chat line when NoirMech loads with the game, before login (`ChatGui.Print` queues it, and
+  whether the chat log shows a line printed at the title screen is unseen; if not, it belongs on the first login), and
+  all three on an install from the old address.
 
 ## Setup memory and Rotate
 - `SetupMemory` keeps the main window's setup in `setup.json` in the plugin's config folder
