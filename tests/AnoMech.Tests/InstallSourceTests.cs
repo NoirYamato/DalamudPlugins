@@ -129,6 +129,20 @@ public class InstallSourceTests
         Assert.That(chat.Lines, Is.Empty);
     }
 
+    // Nothing else turns the check on in the game, and no test loads Plugin: without this line Plugin keeps Unread, and
+    // an install from the old address plays.
+    [Test]
+    public void PluginReadsItsInstallSourceAsItLoads()
+    {
+        var plugin = File.ReadAllText(Path.Combine(PluginDisplayNameTests.RepoRoot(), "AnoMech", "Plugin.cs"));
+        var constructor = plugin.IndexOf("public Plugin()", StringComparison.Ordinal);
+        var constructed = plugin.IndexOf("public Task LoadAsync(", StringComparison.Ordinal);
+        Assert.That(constructor, Is.GreaterThanOrEqualTo(0).And.LessThan(constructed), "Plugin's constructor, ahead of LoadAsync");
+
+        Assert.That(plugin[constructor..constructed],
+            Does.Match(@"(?m)^\s*InstallSource = InstallSource\.ReadAtLoad\(PluginInterface\.SourceRepository\);\s*$"));
+    }
+
     // No test loads Plugin, so every test plays as a dev build does and none has to say where it was installed from.
     [Test]
     public void TheTestHarnessReadsAsAnAllowedInstall()

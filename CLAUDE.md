@@ -608,7 +608,8 @@ start to it, and its end while Drill is on. `MainWindow.RunControls.cs` draws bo
   reasons, names the address and points at the main window. A dev build and an install from the current address play
   exactly as before.
 - Until the read `Plugin` holds `InstallSource.Unread`, a dev build's, and no test loads `Plugin`, so every test plays
-  as a dev build does.
+  as a dev build does. So `InstallSourceTests` reads `Plugin.cs` for the read in its constructor: a merge that drops
+  that line would leave the game on `Unread` too, and an install from the old address would play.
 - `InstallSourceTests` (every case of the decision, the chat line once, at load or at the first login, the harness, and
   the reasons against README.md's address), and the refusals and their order beside AnoMech's in `RunControllerTests`,
   `RunControllerRetryTests` and `ZoneControlStartGateTests`.
