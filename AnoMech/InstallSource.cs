@@ -41,12 +41,30 @@ internal sealed class InstallSource
     public string? Refusal => Moved ? MovedRefusal : null;
     public string? StartBlock => Moved ? MovedStartBlock : null;
 
-    // Plugin's one read, as it loads: a moved install hears why in chat then.
+    // Plugin's one read, as it loads: a moved install hears why in chat then, or, loaded with the game, at the first
+    // login, since Dalamud prints a queued line at the title screen too and the chat log may keep nothing from then.
     public static InstallSource ReadAtLoad(string? sourceRepository)
     {
         var source = new InstallSource(sourceRepository);
-        if (source.Moved) Game.Print(MovedRefusal);
+        if (source.Moved) SayOnceLoggedIn(MovedRefusal);
         return source;
+    }
+
+    // A handler still waiting as NoirMech unloads goes with it: Dalamud clears a plugin's own Login event then.
+    private static void SayOnceLoggedIn(string line)
+    {
+        if (Plugin.ClientState.IsLoggedIn)
+        {
+            Game.Print(line);
+            return;
+        }
+        Plugin.ClientState.Login += Say;
+
+        void Say()
+        {
+            Plugin.ClientState.Login -= Say;
+            Game.Print(line);
+        }
     }
 
     private static bool IsCurrent(string? sourceRepository)

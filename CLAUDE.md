@@ -598,8 +598,10 @@ start to it, and its end while Drill is on. `MainWindow.RunControls.cs` draws bo
   moved: another host or owner, a near miss (`NoirYamatoX`), the main repository's `SpecialPluginSource.MainRepo`,
   null and empty.
 - `Plugin` reads it once, as it loads (`InstallSource.ReadAtLoad`), after starting the AnoMech watch. A moved install
-  prints one chat line then, the main window shows the reason in red below AnoMech's, and every zone-in and start is
-  refused with it after AnoMech's reason, through AnoMech's gates (`RunController.StartRefusal` and `RetryRefusal`,
+  prints one chat line then, or, when it loads with the game before anyone logs in, at the first login
+  (`IClientState.Login`), since Dalamud prints a queued line at the title screen too and the chat log may keep nothing
+  from before login. The main window shows the reason in red below AnoMech's, and every zone-in and start is refused
+  with it after AnoMech's reason, through AnoMech's gates (`RunController.StartRefusal` and `RetryRefusal`,
   `ZoneControl.StartBlockedReason` and the debug send hold's `HoldBlockedReason`). `Refusal` names the current address
   and the steps: remove NoirMech in /xlplugins, remove the old address from Dalamud's custom plugin repositories,
   restart the game, add the current address and install NoirMech again. `StartBlock`, worded as the start gate's other
@@ -607,12 +609,11 @@ start to it, and its end while Drill is on. `MainWindow.RunControls.cs` draws bo
   exactly as before.
 - Until the read `Plugin` holds `InstallSource.Unread`, a dev build's, and no test loads `Plugin`, so every test plays
   as a dev build does.
-- `InstallSourceTests` (every case of the decision, the chat line once, the harness, and the reasons against
-  README.md's address), and the refusals and their order beside AnoMech's in `RunControllerTests`,
+- `InstallSourceTests` (every case of the decision, the chat line once, at load or at the first login, the harness, and
+  the reasons against README.md's address), and the refusals and their order beside AnoMech's in `RunControllerTests`,
   `RunControllerRetryTests` and `ZoneControlStartGateTests`.
-- In-game checks owed: the chat line when NoirMech loads with the game, before login (`ChatGui.Print` queues it, and
-  whether the chat log shows a line printed at the title screen is unseen; if not, it belongs on the first login), and
-  all three on an install from the old address.
+- In-game checks owed: the chat line at the first login when NoirMech loads with the game, and at once when it loads
+  while logged in (as the update that brings the check reloads it), and all three on an install from the old address.
 
 ## Setup memory and Rotate
 - `SetupMemory` keeps the main window's setup in `setup.json` in the plugin's config folder

@@ -55,43 +55,78 @@ public class InstallSourceTests
         Assert.That(install.StartBlock, Is.EqualTo(InstallSource.MovedStartBlock));
     }
 
-    // Plugin reads it once, as it loads: a moved install hears why in chat then, and a refused Start says nothing more.
+    private static readonly string SaysWhy = $"[{Plugin.DisplayName}] {InstallSource.MovedRefusal}";
+
+    [TearDown]
+    public void Restore()
+    {
+        DalamudServices.Install(nameof(Plugin.InstallSource), InstallSource.Unread);
+        DalamudServices.Install(nameof(Plugin.ClientState), null!);
+        DalamudServices.Install(nameof(Plugin.ChatGui), DispatchProxy.Create<IChatGui, DalamudServices.NullService>());
+    }
+
+    private static ChatLog Chat()
+    {
+        var chat = ChatLog.Create();
+        DalamudServices.Install(nameof(Plugin.ChatGui), chat);
+        return chat;
+    }
+
+    // Plugin reads it once, as it loads: a moved install that a logged-in player loads hears why in chat then, and
+    // neither a refused Start nor a later login says it again.
     [Test]
     public void AnInstallOfAnotherAddressSaysWhyInChatOnceAsItLoads()
     {
-        var chat = ChatLog.Create();
-        DalamudServices.Install(nameof(Plugin.ChatGui), chat);
-        try
-        {
-            DalamudServices.Install(nameof(Plugin.InstallSource), InstallSource.ReadAtLoad("https://example.com/repo.json"));
-            var runs = new RunController(null!, null!);
-            for (var press = 0; press < 3; press++) runs.Start(null, solo: false);
+        var chat = Chat();
+        var client = ClientStateStandIn.Install(loggedIn: true);
 
-            Assert.That(Plugin.InstallSource.Moved, Is.True);
-            Assert.That(chat.Lines, Is.EqualTo(new[] { $"[{Plugin.DisplayName}] {InstallSource.MovedRefusal}" }));
-        }
-        finally
-        {
-            DalamudServices.Install(nameof(Plugin.InstallSource), InstallSource.Unread);
-            DalamudServices.Install(nameof(Plugin.ChatGui), DispatchProxy.Create<IChatGui, DalamudServices.NullService>());
-        }
+        DalamudServices.Install(nameof(Plugin.InstallSource), InstallSource.ReadAtLoad("https://example.com/repo.json"));
+        var runs = new RunController(null!, null!);
+        for (var press = 0; press < 3; press++) runs.Start(null, solo: false);
+        client.LogOut();
+        client.LogIn();
+
+        Assert.That(Plugin.InstallSource.Moved, Is.True);
+        Assert.That(chat.Lines, Is.EqualTo(new[] { SaysWhy }));
+        Assert.That(client.LoginHandlers, Is.Zero);
     }
 
+    // Loaded with the game, before anyone logs in: the line waits for the first login, while every run is refused
+    // already, and comes once.
     [Test]
-    public void TheCurrentAddressAndADevBuildSayNothingAsTheyLoad()
+    public void LoadedBeforeLoginAnInstallOfAnotherAddressSaysWhyAtTheFirstLogin()
     {
-        var chat = ChatLog.Create();
-        DalamudServices.Install(nameof(Plugin.ChatGui), chat);
-        try
-        {
-            Assert.That(InstallSource.ReadAtLoad(InstallSource.CurrentRepository).Moved, Is.False);
-            Assert.That(InstallSource.ReadAtLoad(SpecialPluginSource.DevPlugin).Moved, Is.False);
-            Assert.That(chat.Lines, Is.Empty);
-        }
-        finally
-        {
-            DalamudServices.Install(nameof(Plugin.ChatGui), DispatchProxy.Create<IChatGui, DalamudServices.NullService>());
-        }
+        var chat = Chat();
+        var client = ClientStateStandIn.Install(loggedIn: false);
+
+        DalamudServices.Install(nameof(Plugin.InstallSource), InstallSource.ReadAtLoad("https://example.com/repo.json"));
+        new RunController(null!, null!).Start(null, solo: false);
+
+        Assert.That(Plugin.InstallSource.Moved, Is.True);
+        Assert.That(chat.Lines, Is.Empty);
+
+        client.LogIn();
+        client.LogOut();
+        client.LogIn();
+
+        Assert.That(chat.Lines, Is.EqualTo(new[] { SaysWhy }));
+        Assert.That(client.LoginHandlers, Is.Zero);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void TheCurrentAddressAndADevBuildSayNothingAsTheyLoad(bool loggedIn)
+    {
+        var chat = Chat();
+        var client = ClientStateStandIn.Install(loggedIn);
+
+        Assert.That(InstallSource.ReadAtLoad(InstallSource.CurrentRepository).Moved, Is.False);
+        Assert.That(InstallSource.ReadAtLoad(SpecialPluginSource.DevPlugin).Moved, Is.False);
+        Assert.That(client.LoginHandlers, Is.Zero);
+        client.LogOut();
+        client.LogIn();
+
+        Assert.That(chat.Lines, Is.Empty);
     }
 
     // No test loads Plugin, so every test plays as a dev build does and none has to say where it was installed from.
@@ -116,5 +151,48 @@ public class InstallSourceTests
             .And.Contain("remove the old repository address from /xlsettings > Experimental > Custom Plugin Repositories")
             .And.Contain("restart the game")
             .And.Contain($"add {InstallSource.CurrentRepository} there and install {Plugin.DisplayName} again."));
+    }
+
+    // Dalamud's client state, down to whether a character is logged in and its Login event.
+    public class ClientStateStandIn : DispatchProxy
+    {
+        private Action? login;
+
+        private bool LoggedIn { get; set; }
+
+        public int LoginHandlers => login?.GetInvocationList().Length ?? 0;
+
+        public static ClientStateStandIn Install(bool loggedIn)
+        {
+            var clientState = DispatchProxy.Create<IClientState, ClientStateStandIn>();
+            DalamudServices.Install(nameof(Plugin.ClientState), clientState);
+            var standIn = (ClientStateStandIn)(object)clientState;
+            standIn.LoggedIn = loggedIn;
+            return standIn;
+        }
+
+        public void LogIn()
+        {
+            LoggedIn = true;
+            login?.Invoke();
+        }
+
+        public void LogOut() => LoggedIn = false;
+
+        protected override object? Invoke(MethodInfo? method, object?[]? args)
+        {
+            switch (method?.Name)
+            {
+                case "get_" + nameof(IClientState.IsLoggedIn):
+                    return LoggedIn;
+                case "add_" + nameof(IClientState.Login):
+                    login += (Action)args![0]!;
+                    return null;
+                case "remove_" + nameof(IClientState.Login):
+                    login -= (Action)args![0]!;
+                    return null;
+            }
+            return method is { ReturnType.IsValueType: true } && method.ReturnType != typeof(void) ? Activator.CreateInstance(method.ReturnType) : null;
+        }
     }
 }
