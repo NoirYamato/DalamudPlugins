@@ -1,5 +1,6 @@
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios.Top.P6Gauntlet;
+using Dalamud.Plugin.Internal.Types.Manifest;
 
 namespace AnoMech.Tests;
 
@@ -45,6 +46,57 @@ public class RunControllerTests
         finally
         {
             DalamudServices.Install(nameof(Plugin.AnoMechPresence), new AnoMechPresence());
+        }
+    }
+
+    // An install from elsewhere than NoirMech's repository is refused ahead of every reason but AnoMech's.
+    [Test]
+    public void StartIsRefusedFromAnInstallOfAnotherAddressAfterAnoMech()
+    {
+        var fake = FakeGame.Install();
+        fake.UserActions.Enabled = false;
+        var debugDriver = DebugBotControl.Enabled;
+        DebugBotControl.Enabled = false;
+        try
+        {
+            var selection = new ScenarioSelection(new TopP6GauntletScenario(), 0, 0, null, null);
+            string? Refusal() => new RunController(null!, null!).StartRefusal(selection, solo: false);
+
+            Assert.That(Refusal(), Is.EqualTo(TopP6GauntletScenario.ResolveYourOwnActionsIsOff));
+
+            DalamudServices.Install(nameof(Plugin.InstallSource), new InstallSource("https://example.com/repo.json"));
+
+            Assert.That(Refusal(), Is.EqualTo(InstallSource.MovedRefusal));
+            Assert.That(new RunController(null!, null!).StartRefusal(null, solo: false), Is.EqualTo(InstallSource.MovedRefusal));
+
+            var presence = new AnoMechPresence();
+            presence.Update([new InstalledPlugin("AnoMech", true)]);
+            DalamudServices.Install(nameof(Plugin.AnoMechPresence), presence);
+
+            Assert.That(Refusal(), Is.EqualTo(AnoMechPresence.LoadedRefusal));
+        }
+        finally
+        {
+            DebugBotControl.Enabled = debugDriver;
+            DalamudServices.Install(nameof(Plugin.InstallSource), InstallSource.Unread);
+            DalamudServices.Install(nameof(Plugin.AnoMechPresence), new AnoMechPresence());
+        }
+    }
+
+    // A dev build, the test harness's, or an install from the current address: Start goes on to its own reasons.
+    [TestCase(SpecialPluginSource.DevPlugin)]
+    [TestCase(InstallSource.CurrentRepository)]
+    public void StartFromTheCurrentAddressGoesOnToItsOwnReasons(string source)
+    {
+        FakeGame.Install();
+        DalamudServices.Install(nameof(Plugin.InstallSource), new InstallSource(source));
+        try
+        {
+            Assert.That(new RunController(null!, null!).StartRefusal(null, solo: false), Is.EqualTo("No scenario selected."));
+        }
+        finally
+        {
+            DalamudServices.Install(nameof(Plugin.InstallSource), InstallSource.Unread);
         }
     }
 }

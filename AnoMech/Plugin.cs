@@ -51,6 +51,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
     internal static Game Game { get; private set; } = null!;
     internal static PracticeLoop Practice { get; private set; } = null!;
     internal static AnoMechPresence AnoMechPresence { get; private set; } = new();
+    internal static InstallSource InstallSource { get; private set; } = InstallSource.Unread;
     internal static MultiplayerManager Multiplayer { get; private set; } = null!;
     internal RunController Runs { get; private set; } = null!;
 
@@ -125,6 +126,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
             DutyState.DutyWiped += OnDutyWiped;
             DutyState.DutyCompleted += OnDutyCompleted;
             anoMechWatch = AnoMechWatch.Start(Game, Multiplayer, Runs);
+            InstallSource = InstallSource.ReadAtLoad(PluginInterface.SourceRepository);
 
             // Initialize Pointers
             EventObjectManagerPointers.Initialize();

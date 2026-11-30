@@ -27,6 +27,7 @@ public class RunControllerRetryTests
     {
         DalamudServices.Install(nameof(Plugin.ClientState), null!);
         DalamudServices.Install(nameof(Plugin.AnoMechPresence), new AnoMechPresence());
+        DalamudServices.Install(nameof(Plugin.InstallSource), InstallSource.Unread);
     }
 
     private static string Chat(string line) => $"[{Plugin.DisplayName}] {line}";
@@ -78,6 +79,25 @@ public class RunControllerRetryTests
         using var run = new PracticeRun(PracticeRun.Clean);
         var runs = new RunController(run.Game, new MultiplayerManager());
         PlayOneRun(run);
+        var presence = new AnoMechPresence();
+        presence.Update([new InstalledPlugin("AnoMech", true)]);
+        DalamudServices.Install(nameof(Plugin.AnoMechPresence), presence);
+
+        Assert.That(ChatFrom(run, runs.Retry), Is.EqualTo(new[] { Chat(AnoMechPresence.LoadedRefusal) }));
+        Assert.That(run.Started, Has.Count.EqualTo(1));
+    }
+
+    // An install from elsewhere than NoirMech's repository, after AnoMech's reason.
+    [Test]
+    public void RetryFromAnInstallOfAnotherAddressIsRefused()
+    {
+        using var run = new PracticeRun(PracticeRun.Clean);
+        var runs = new RunController(run.Game, new MultiplayerManager());
+        PlayOneRun(run);
+        DalamudServices.Install(nameof(Plugin.InstallSource), new InstallSource("https://example.com/repo.json"));
+
+        Assert.That(ChatFrom(run, runs.Retry), Is.EqualTo(new[] { Chat(InstallSource.MovedRefusal) }));
+
         var presence = new AnoMechPresence();
         presence.Update([new InstalledPlugin("AnoMech", true)]);
         DalamudServices.Install(nameof(Plugin.AnoMechPresence), presence);

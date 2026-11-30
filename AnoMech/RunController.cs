@@ -29,7 +29,7 @@ internal sealed partial class RunController
 
     public string? StartRefusal(ScenarioSelection? selection, bool solo, bool checkSettings = true)
     {
-        if (Plugin.AnoMechPresence.Refusal is { } anoMech) return anoMech;
+        if ((Plugin.AnoMechPresence.Refusal ?? Plugin.InstallSource.Refusal) is { } barred) return barred;
         if (selection is not { Scenario: var scenario }) return "No scenario selected.";
         if (solo && !scenario.SupportsSolo) return $"{scenario.Name} does not support Solo mode.";
         // Starting here bypasses MultiplayerManager: a host would run the fight without a

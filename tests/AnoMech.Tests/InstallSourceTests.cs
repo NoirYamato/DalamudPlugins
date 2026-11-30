@@ -55,6 +55,28 @@ public class InstallSourceTests
         Assert.That(install.StartBlock, Is.EqualTo(InstallSource.MovedStartBlock));
     }
 
+    // Plugin reads it once, as it loads: a moved install hears why in chat then, and a refused Start says nothing more.
+    [Test]
+    public void AnInstallOfAnotherAddressSaysWhyInChatOnceAsItLoads()
+    {
+        var chat = ChatLog.Create();
+        DalamudServices.Install(nameof(Plugin.ChatGui), chat);
+        try
+        {
+            DalamudServices.Install(nameof(Plugin.InstallSource), InstallSource.ReadAtLoad("https://example.com/repo.json"));
+            var runs = new RunController(null!, null!);
+            for (var press = 0; press < 3; press++) runs.Start(null, solo: false);
+
+            Assert.That(Plugin.InstallSource.Moved, Is.True);
+            Assert.That(chat.Lines, Is.EqualTo(new[] { $"[{Plugin.DisplayName}] {InstallSource.MovedRefusal}" }));
+        }
+        finally
+        {
+            DalamudServices.Install(nameof(Plugin.InstallSource), InstallSource.Unread);
+            DalamudServices.Install(nameof(Plugin.ChatGui), DispatchProxy.Create<IChatGui, DalamudServices.NullService>());
+        }
+    }
+
     [Test]
     public void TheCurrentAddressAndADevBuildSayNothingAsTheyLoad()
     {
@@ -70,6 +92,16 @@ public class InstallSourceTests
         {
             DalamudServices.Install(nameof(Plugin.ChatGui), DispatchProxy.Create<IChatGui, DalamudServices.NullService>());
         }
+    }
+
+    // No test loads Plugin, so every test plays as a dev build does and none has to say where it was installed from.
+    [Test]
+    public void TheTestHarnessReadsAsAnAllowedInstall()
+    {
+        Assert.That(InstallSource.Unread.Moved, Is.False);
+        Assert.That(Plugin.InstallSource.Moved, Is.False);
+        Assert.That(Plugin.InstallSource.Refusal, Is.Null);
+        Assert.That(Plugin.InstallSource.StartBlock, Is.Null);
     }
 
     // Both name the address README.md gives, and the refusal names each step of the move.

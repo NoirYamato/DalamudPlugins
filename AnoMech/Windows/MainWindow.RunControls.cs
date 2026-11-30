@@ -7,16 +7,22 @@ using RollReplay = AnoMech.Core.Game.RollReplay;
 
 namespace AnoMech.Windows;
 
-// Retry and Drill, and why nothing starts while AnoMech is loaded.
+// Retry and Drill, and why nothing starts while AnoMech is loaded or NoirMech came from elsewhere than its repository.
 public unsafe partial class MainWindow
 {
     private static readonly Vector4 RetryColor = new(0.17f, 0.30f, 0.48f, 0.92f);
     private static readonly Vector4 RefusedColor = new(1f, 0.45f, 0.35f, 1f);
 
-    // Wrapped at the window's edge, or the sentence would widen the auto-sized window.
-    private static void DrawAnoMechWarning()
+    private static void DrawStartWarnings()
     {
-        if (Plugin.AnoMechPresence.Refusal is not { } refusal) return;
+        DrawStartWarning(Plugin.AnoMechPresence.Refusal);
+        DrawStartWarning(Plugin.InstallSource.Refusal);
+    }
+
+    // Wrapped at the window's edge, or the sentence would widen the auto-sized window.
+    private static void DrawStartWarning(string? refusal)
+    {
+        if (refusal is null) return;
         ImGui.PushTextWrapPos(0f);
         ImGui.TextColored(RefusedColor, refusal);
         ImGui.PopTextWrapPos();

@@ -134,7 +134,7 @@ public sealed unsafe partial class ZoneControl
     // still move it, or with no character, there is no such place.
     private static string? HoldBlockedReason()
     {
-        if (Plugin.AnoMechPresence.StartBlock is { } anoMech) return anoMech;
+        if ((Plugin.AnoMechPresence.StartBlock ?? Plugin.InstallSource.StartBlock) is { } barred) return barred;
         if (!Plugin.ClientState.IsLoggedIn || Plugin.ObjectTable.LocalPlayer is not { } player) return "no local player";
         if (!IsInInn()) return "not in an inn";
         if (Zoning()) return "zoning";
@@ -245,7 +245,7 @@ public sealed unsafe partial class ZoneControl
     public static string? StartBlockedReason(out string? settling)
     {
         settling = null;
-        if (Plugin.AnoMechPresence.StartBlock is { } anoMech) return anoMech;
+        if ((Plugin.AnoMechPresence.StartBlock ?? Plugin.InstallSource.StartBlock) is { } barred) return barred;
         if (Current is { IsActive: true } active)
             return active.tripReason is { } tripped ? $"the session guard tripped ({tripped})" : null;
         // The previous stay's delayed lift is still pending; a new stay under it would lose its

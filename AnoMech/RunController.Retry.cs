@@ -14,7 +14,7 @@ internal sealed partial class RunController
     {
         get
         {
-            if (Plugin.AnoMechPresence.Refusal is { } anoMech) return anoMech;
+            if ((Plugin.AnoMechPresence.Refusal ?? Plugin.InstallSource.Refusal) is { } barred) return barred;
             if (multiplayer.InSession) return RollReplay.MultiplayerRefusal;
             var rolls = Plugin.Practice.Rolls;
             if (rolls.RetryRefusal is { } refusal) return refusal;
