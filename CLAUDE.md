@@ -585,7 +585,8 @@ start to it, and its end while Drill is on. `MainWindow.RunControls.cs` draws bo
   host's sim is theirs. A peer leaves its session and its own stay at once, as Disconnect does: its Leave would only
   ask the host to end the run, and its own stay would stay up until the host answered. The host then ends the run it
   lost a player from, as it does for any peer that leaves mid-run.
-- `AnoMechPresenceTests`, `AnoMechWatchTests`, `RunControllerTests`.
+- `AnoMechPresenceTests`, `AnoMechWatchTests`, `RunControllerTests`, `RunControllerRetryTests` and
+  `ZoneControlStartGateTests` (the start gate's and the debug send hold's).
 
 ## Install source
 - NoirMech's repository is `NoirYamato/DalamudPlugins`, at the address README.md gives. Its GitHub account was renamed,
