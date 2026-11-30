@@ -6,8 +6,8 @@ namespace AnoMech.Tests;
 // The streak and Auto-restart, across runs on one game. Each run of PracticeRun.Clean ends clean about 2s in.
 public class PracticeLoopTests
 {
-    // A Start from the inn zones in and seats the party on a seed drawn for that, before the run starts with it: an
-    // Auto-restart rolls a fresh one all the same, as it does after a Start from inside the zone.
+    // A Start from the inn zones in and seats the party before the run starts: an Auto-restart rolls a fresh seed all
+    // the same, as it does after a Start from inside the zone.
     [Test]
     public void AutoRestartAfterAStartFromTheInnRollsFreshEveryTime()
     {
