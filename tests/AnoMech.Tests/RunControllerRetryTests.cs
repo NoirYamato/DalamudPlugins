@@ -87,23 +87,36 @@ public class RunControllerRetryTests
         Assert.That(run.Started, Has.Count.EqualTo(1));
     }
 
-    // An install from elsewhere than NoirMech's repository, after AnoMech's reason.
+    // An install from elsewhere than NoirMech's repository never plays a run, so Retry's own reasons would always come
+    // first: its reason comes ahead of them, before any run and in a session's lobby, and after AnoMech's.
     [Test]
-    public void RetryFromAnInstallOfAnotherAddressIsRefused()
+    public void RetryFromAnInstallOfAnotherAddressIsRefusedAheadOfItsOwnReasons()
     {
         using var run = new PracticeRun(PracticeRun.Clean);
         var runs = new RunController(run.Game, new MultiplayerManager());
-        PlayOneRun(run);
         DalamudServices.Install(nameof(Plugin.InstallSource), new InstallSource("https://example.com/repo.json"));
 
         Assert.That(ChatFrom(run, runs.Retry), Is.EqualTo(new[] { Chat(InstallSource.MovedRefusal) }));
+
+        var relay = new TestRelay(1, _ => TestRelay.Perfect);
+        var multiplayer = new MultiplayerManager { RelayFactory = relay.Connect, Time = relay.Time };
+        multiplayer.HostSession(TestRelay.Address);
+        try
+        {
+            Assert.That(multiplayer.InSession);
+            Assert.That(ChatFrom(run, new RunController(run.Game, multiplayer).Retry), Is.EqualTo(new[] { Chat(InstallSource.MovedRefusal) }));
+        }
+        finally
+        {
+            multiplayer.LeaveSession();
+        }
 
         var presence = new AnoMechPresence();
         presence.Update([new InstalledPlugin("AnoMech", true)]);
         DalamudServices.Install(nameof(Plugin.AnoMechPresence), presence);
 
         Assert.That(ChatFrom(run, runs.Retry), Is.EqualTo(new[] { Chat(AnoMechPresence.LoadedRefusal) }));
-        Assert.That(run.Started, Has.Count.EqualTo(1));
+        Assert.That(run.Started, Is.Empty);
     }
 
     // Back in the inn and hosting a lobby: the stand-in doesn't support multiplayer, so Start's own check for a session
