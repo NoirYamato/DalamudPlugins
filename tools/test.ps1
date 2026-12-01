@@ -97,8 +97,9 @@ $Buckets = @(
 $HumanSuites = 'FullyQualifiedName~HumanTests'
 
 # Upstream's tests every run leaves out, for a fault of upstream's own; a plain dotnet test still runs them. FRU P3
-# Ultimate Relativity's NA strat loses a bot to Sinbound Meltdown in about 1 seed in 400, and its sunny day and its
-# pause sweep draw fresh seeds on every run. Its lint ("bot moves", fixed seeds) stays in.
+# Ultimate Relativity's NA strat loses a bot to Sinbound Meltdown in about 1 seed in 1,500, and its sunny day and its
+# pause sweep draw fresh seeds on every run. Its lint ("bot moves", fixed seeds) stays in, and so do its scenario
+# tests, which meet the same death about 1 gate in 270: a gate that fails on one of them with it is run again.
 $LeftOut = @('Name~Relativity&Name~NA]&Name!~moves')
 
 # A phase's own classes, and the catalog-wide tests' cases for its scenarios ("The Omega Protocol - P3 ...").

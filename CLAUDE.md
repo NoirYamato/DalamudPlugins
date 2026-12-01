@@ -307,10 +307,16 @@ detached worktree.
 - `test.runsettings` sets the seeds: `SunnySeeds` (40) for each catalog strat's sunny day and `PauseSeeds` (5) for
   `GamePauseTests`' sweep of every catalog strat with pauses; override either as above.
 - Every run of the gate leaves out `$LeftOut`: upstream's FRU P3 Ultimate Relativity [NA] sunny day and its pause
-  sweep. The strat loses a bot to Sinbound Meltdown at 28.62 in about 1 seed in 400, on upstream's code alone too, and
-  both tests draw fresh seeds, so a full gate failed on it about 1 run in 10. A plain `dotnet test` still runs them;
-  its lint stays in. Drop the entry once upstream fixes the strat; NoirMech doesn't fix upstream's FRU strats (an FRU
-  sim of its own, if one is made, would play LPDU's).
+  sweep, 45 fresh seeds a gate. Since upstream's `18a58e5e` (in bd24935) moved a 10 s DPS's eruption rewind toward its
+  hourglass, the first laser the long DPS baits there can catch that DPS on the bots' jitter, and with its Dark Fire's
+  Fire Resistance Down it dies to Sinbound Meltdown at 28.62: 2 sunny-day seeds of 3000, the same seeds at bd24935 and
+  before and after the v0.5.2.0 merge, so the left-out runs would fail about 1 to 3 gates in 100. Ten of upstream's
+  `FruP3UltimateRelativityScenarioTests` cases draw fresh seeds too and play the strat unchanged up to that laser, so
+  a full gate still fails on one of them about 1 run in 270 (`ThirdStackHoldsWithTheIceDpsInIt` on seed 2140715920
+  at the v0.5.2.0 merge, which fails on upstream's own code too). They stay in as the scenario's rule tests: a gate
+  that fails on one with that death is run again. A plain `dotnet test` still runs the left-out tests; its lint stays
+  in. Drop the entry once upstream fixes the strat; NoirMech doesn't fix upstream's FRU strats (an FRU sim of its own,
+  if one is made, would play LPDU's).
 - `StratLintTests` runs every catalog strat on 3 fixed seeds (`LintSeeds`) and reads `AiManager`'s move lines in
   each trace. A `Move` with an `arrivalTime` measures its bots' departures from where they stand as it fires, and
   the deferred `MoveTo` can't be cancelled, so the lint fails when a bot's deferred departure lands at or after
