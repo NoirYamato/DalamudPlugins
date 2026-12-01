@@ -293,7 +293,9 @@ detached worktree.
     the one before).
     Upstream's ignored `LinkInterruptionTests` (Merging) have no bucket: they fall to the rest, skipped. Upstream's DSR
     P3 Nidhogg, from v0.5.2.0, has none either: its sunny days fall to `catalog-other`, its pause sweep to `pause`,
-    its peer cases to `peer-parity` and its own tests to the rest, none of them retimed.
+    its `PeerParityTests` cases to `peer-parity` and its `DebugBotReplayTests` cases to `debug-bot-replay`, and its
+    own tests and its `StratLintTests`, `FallingBehindTests` and `ResultMarkTests` cases to the rest, none of those
+    buckets retimed.
   - `-Preset full` (the default) runs everything at the run settings' seeds: about 37 minutes with `-Shards 2` (the
     buckets give each shard about 35), the tests' own times summing to about 72, and the PC's CPU load staying under a
     quarter. `-Preset quick` drops the `*HumanTests` suites and runs 4 sunny-day seeds and 1 pause seed, about 7 minutes
