@@ -52,8 +52,9 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   - new Core pieces: `SpawnedHelperPool`, `HelperCast`, `ExaflareLane`, `BaitedPuddles` and `Verdicts` in
     `Core/Game/`, `PartyLimitBreakCast` in `Core/Game/Party/`, and `EnemyActionTimes` in `Core/EnemyActions/`;
   - one check in upstream's `RunController.StartRefusal`: a local Start is refused, with the reason, while the
-    selected scenario reports `SettingsConflicts`, as the host's Start already is (the Gauntlet's module check is the
-    only one a local run can report);
+    selected scenario reports `SettingsConflicts`, as the host's Start already is (a local run can report only the
+    Gauntlet's module check, TEA P2's Nisi start on beside Your Nisi and upstream's DSR P3 Nidhogg's number and jump
+    picks that no Dive from Grace roll can deal: every other check reads a host's seats);
   - `IBattleCharaProxy.CastTargetLocation`, the client's `CastInfo.TargetLocation`, for where the player's own caster
     LB3 goes down: one member there, a getter in `BattleCharaProxy` like its other cast getters, and one line each in
     `PacketRecorder`, `PeerNatives`, `FakeBattleChara` and `FakeCharacter`;
