@@ -19,6 +19,7 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
     public string Name => arrowFacing == ArrowFacing.West
         ? "Westhogg (NAUR): stack N; circle S, up E, down W, face west; towers H1-M1 NW, MT-R1 NE, OT-R2 SW, H2-M2 SE"
         : "Easthogg (LPDU): stack N; circle S, up W, down E, face east; towers H1-M1 NW, MT-R1 NE, OT-R2 SW, H2-M2 SE";
+    public string? Group => arrowFacing == ArrowFacing.West ? "NA" : "EU";
 
     private const float InRadius = 4f;
     private const float OutRadius = 10.5f;

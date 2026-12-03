@@ -93,8 +93,10 @@ All using default NA pf strats unless noted otherwise:
     - P6 Gauntlet _EU_ [\[LPDU\] Light PF](https://raidplan.io/plan/mh3bX4KJ9d8rT9nk), all of P6 through the enrage with every seat's limit breaks, yours as LPDU assigns them (tanks and melee by job priority, healers and ranged by seat); start from any part; needs Resolve your own actions on, and limit breaks count whatever Require tank mitigation says
 - Dragonsong's Reprise (Ultimate)
     - P3 Nidhogg
-      - Westhogg (NAUR)
-      - Easthogg (LPDU)
+      - EU (default)
+        - Easthogg (LPDU)
+      - NA
+        - Westhogg (NAUR)
 - The Weapon's Refrain (Ultimate)
     - P3 Titan Gaols _by [Asunnya](https://github.com/Asunnya)_
     - Ultimate Predation _by [WorstAquaPlayer](https://github.com/WorstAquaPlayer)_

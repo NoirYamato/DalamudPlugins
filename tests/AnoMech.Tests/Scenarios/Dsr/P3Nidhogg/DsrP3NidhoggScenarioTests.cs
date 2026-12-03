@@ -32,6 +32,7 @@ public class DsrP3NidhoggScenarioTests
 {
     private static readonly float[] WheelAt = [36.95f, 40.00f, 58.47f, 61.48f];
     private const float FacingEast = MathF.PI / 2f;
+    private const int NaStrat = 1;
 
     internal static void Pin(DsrP3NidhoggStateOverrides o)
     {
@@ -55,7 +56,7 @@ public class DsrP3NidhoggScenarioTests
     }
 
     private static NegativeRun<DsrP3NidhoggScenario> Nidhogg(PartyRole player, Action<DsrP3NidhoggStateOverrides>? tweak = null)
-        => Negative<DsrP3NidhoggScenario>(player)
+        => Negative<DsrP3NidhoggScenario>(player, NaStrat)
             .Overrides<DsrP3NidhoggStateOverrides>(o =>
             {
                 Pin(o);

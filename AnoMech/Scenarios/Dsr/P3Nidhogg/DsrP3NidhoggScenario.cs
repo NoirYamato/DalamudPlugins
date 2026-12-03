@@ -24,7 +24,7 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable
     public bool SupportsMultiplayer => true;
 
     public IReadOnlyList<IScenarioAi> AiStrats =>
-        [new DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing.West), new DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing.East)];
+        [new DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing.East), new DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing.West)];
 
     public void DrawSettings() => settingsWindow.Draw();
     public bool HasPerPlayerSettings => true;
