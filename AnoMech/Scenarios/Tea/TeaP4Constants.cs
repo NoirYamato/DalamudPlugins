@@ -158,7 +158,10 @@ public static class TeaP4Constants
 
     public static class P4Duration
     {
-        // UNVERIFIED for him: P2's value.
+        // From the press as heard. UNVERIFIED for him: P2's value. Only upper bounds are known, each a polled target line
+        // after the Provoke's own line: at most about 0.15 s on Alexander Prime in P3, about 0.03 s on P2's bosses, and the
+        // press comes before that line by the client's round trip, which nobody measured. Nothing in the part hangs on it
+        // closer than 0.3 s.
         public const float ProvokeTakesHold = 0.38f;
         // A later start's boss takes its target this long into the part.
         public const float TakeTargetsAt = 0.5f;
@@ -177,6 +180,15 @@ public static class TeaP4Constants
         // which moves only the moment a follower crosses the rim or touches its light beacon, never who dies.
         public const float MarchStandstill = 0.7f;
         public const float MarchPush = 3.4f;
+
+        // Ordained Capital Punishment's three hits, this long after its bar ends. UNVERIFIED: one source's timing.
+        public static readonly float[] CapitalPunishmentHits = [3.1f, 4.2f, 5.3f];
+        // Ordained Punishment's Physical Vulnerability Up on its target. UNVERIFIED: the design's 10 s; the one reading of
+        // the same status in P3 ran 10.96 s.
+        public const float PunishmentVulnerability = 10f;
+        // The engine's, not the fight's: a Capital Punishment hit due within this of Ordained Punishment's line is settled
+        // before the line picks its target, so float rounding between the two times never decides which comes first.
+        public const float SameMoment = 0.001f;
     }
 
     public static class P4Rules
@@ -187,5 +199,10 @@ public static class TeaP4Constants
         // sources call fewer than four lenient without saying where it stops.
         public const int AStackNeedsAtLeast = 3;
         public const int StackMarkers = 2;
+        // Each of Ordained Capital Punishment's hits must be shared by this many, each human tank with this much of its
+        // own mitigation up, in Mitigation.Effective's terms. UNVERIFIED, both P2's punch's: nobody was seen to take one
+        // alone, and every tank's own cooldowns reach 0.28 or more, so the line sits under that.
+        public const int CapitalPunishmentNeeds = 2;
+        public const float CapitalPunishmentMitigation = 0.2f;
     }
 }
