@@ -24,6 +24,18 @@ public sealed class TeaP4PerfectAlexanderStateOverrides
     internal IReadOnlyList<TeaP4MarchRole>? FinalWordDeal { get; set; }
     internal (PartyRole First, PartyRole Second)? StackMarked { get; set; }
 
+    // Alpha's: each seat's role, the order the projections show first and the one the safe clone shows, and which clone
+    // fires no cross.
+    public PerRoleSetting<TeaP4AlphaRole> AlphaRole { get; set; } = new();
+    public TeaP4Order? AlphaFirst { get; set; }
+    public TeaP4Order? AlphaSecond { get; set; }
+    public TeaP4SafeClone? AlphaSafeClone { get; set; }
+
+    // Tests pin these: alpha's whole dealing, in its slot order, and whether the clones' crosses are drawn ahead of their
+    // fire, which a helper budget test turns off.
+    internal IReadOnlyList<PartyRole>? AlphaOrderPin { get; set; }
+    internal bool CrossOmens { get; set; } = true;
+
     // A local run knows no seat but the player's, whose own row can't conflict.
     public SettingsConflicts Validate()
     {
@@ -36,8 +48,14 @@ public sealed class TeaP4PerfectAlexanderStateOverrides
         conflicts.AtMost(TeaP4Constants.P4Rules.StackMarkers, PerRole.All.Where(seat => StackMarker[seat] == true).ToList(), "a stack marker");
         conflicts.AtLeast(TeaP4Constants.P4Rules.StackMarkers, PerRole.All.Where(seat => StackMarker[seat] == false).ToList(), PerRole.All.Length,
             "a stack marker");
+        conflicts.AtMost(3, Asking(TeaP4AlphaRole.Nothing), "nothing in alpha");
+        conflicts.AtMost(3, Asking(TeaP4AlphaRole.AggravatedAssault), "an Aggravated Assault in alpha");
+        conflicts.AtMost(1, Asking(TeaP4AlphaRole.Defamation), "alpha's defamation");
+        conflicts.AtMost(1, Asking(TeaP4AlphaRole.SharedSentence), "alpha's Shared Sentence");
         return conflicts;
     }
 
     private List<PartyRole> Asking(TeaP4FinalWordKind kind) => PerRole.All.Where(seat => FinalWord[seat] == kind).ToList();
+
+    private List<PartyRole> Asking(TeaP4AlphaRole role) => PerRole.All.Where(seat => AlphaRole[seat] == role).ToList();
 }

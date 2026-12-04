@@ -1,3 +1,4 @@
+using System.Numerics;
 using AnoMech.Core.Game.Party;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Tea.P4PerfectAlexander;
@@ -6,7 +7,7 @@ using static AnoMech.Core.Game.Party.PartyRole;
 namespace AnoMech.Tests;
 
 // What LPDU asks of each seat, written from the strat's rule: Optical Sight's stack groups, north MT, H2, M1 and R2 and
-// south-east OT, H1, M2 and R1, with one trade when both markers fall in one group.
+// south-east OT, H1, M2 and R1, with one trade when both markers fall in one group; and each set of busters' duties.
 public class TeaP4PerfectAlexanderPlanTests
 {
     private static IEnumerable<(PartyRole First, PartyRole Second)> EveryPair()
@@ -79,4 +80,67 @@ public class TeaP4PerfectAlexanderPlanTests
             }
         });
     }
+
+    // -- The busters, times on the fight's clock --
+
+    [Test]
+    public void TheFirstSetsMainTankHoldsAndTheOffTankSharesThenStepsBackAndProvokes()
+    {
+        var duty = TeaP4PerfectAlexanderPlan.BusterDuty(1);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((duty.Holds, duty.HolderSpot), Is.EqualTo((MainTank, new Vector2(-0.2f, -10.3f))));
+            Assert.That((duty.Shares, duty.SharerSpot, duty.SharerGoesAt, duty.SharerStepsBackAt, duty.BackTo),
+                Is.EqualTo(((PartyRole?)OffTank, (Vector2?)new Vector2(1.8f, -10.3f), (float?)110.3f, (float?)118.6f, (Vector2?)new Vector2(8.2f, -1.2f))));
+            Assert.That((duty.Invulnerable, duty.InvulnerableAt), Is.EqualTo(((PartyRole?)null, (float?)null)));
+            Assert.That((duty.Provokes, duty.ProvokesAt), Is.EqualTo((OffTank, 119.7f)));
+            Assert.That((duty.HolderStepsOutAt, duty.HolderStepsBackAt), Is.EqualTo(((float?)null, (float?)null)));
+        });
+    }
+
+    [Test]
+    public void TheSecondSetsOffTankStepsOutHoldsUnderItsInvulnerabilityAndStepsBack()
+    {
+        var duty = TeaP4PerfectAlexanderPlan.BusterDuty(2);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((duty.Holds, duty.HolderSpot), Is.EqualTo((OffTank, new Vector2(9.7f, -1.2f))));
+            Assert.That((duty.HolderStepsOutAt, duty.HolderStepsBackAt, duty.BackTo),
+                Is.EqualTo(((float?)209.1f, (float?)221.5f, (Vector2?)new Vector2(8.2f, -1.2f))));
+            Assert.That((duty.Shares, duty.SharerSpot, duty.SharerGoesAt, duty.SharerStepsBackAt),
+                Is.EqualTo(((PartyRole?)null, (Vector2?)null, (float?)null, (float?)null)));
+            Assert.That((duty.Invulnerable, duty.InvulnerableAt), Is.EqualTo(((PartyRole?)OffTank, (float?)212.0f)));
+            Assert.That((duty.Provokes, duty.ProvokesAt), Is.EqualTo((MainTank, 218.5f)));
+        });
+    }
+
+    [Test]
+    public void TheThirdSetsMainTankHoldsUnderItsInvulnerabilityAndTheOffTankProvokes()
+    {
+        var duty = TeaP4PerfectAlexanderPlan.BusterDuty(3);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((duty.Holds, duty.HolderSpot), Is.EqualTo((MainTank, new Vector2(-0.2f, -10.3f))));
+            Assert.That((duty.Shares, duty.HolderStepsOutAt, duty.HolderStepsBackAt, duty.BackTo),
+                Is.EqualTo(((PartyRole?)null, (float?)null, (float?)null, (Vector2?)null)));
+            Assert.That((duty.Invulnerable, duty.InvulnerableAt), Is.EqualTo(((PartyRole?)MainTank, (float?)258.0f)));
+            Assert.That((duty.Provokes, duty.ProvokesAt), Is.EqualTo((OffTank, 264.3f)));
+        });
+    }
+
+    // Each set's Provoke hands him to the other tank, which holds the next set.
+    [Test]
+    public void EachSetsProvokerHoldsTheNext()
+    {
+        Assert.That(TeaP4PerfectAlexanderPlan.BusterDuty(1).Provokes, Is.EqualTo(TeaP4PerfectAlexanderPlan.BusterDuty(2).Holds));
+        Assert.That(TeaP4PerfectAlexanderPlan.BusterDuty(2).Provokes, Is.EqualTo(TeaP4PerfectAlexanderPlan.BusterDuty(3).Holds));
+    }
+
+    [TestCase(0)]
+    [TestCase(4)]
+    public void ThereAreThreeSets(int set)
+        => Assert.That(() => TeaP4PerfectAlexanderPlan.BusterDuty(set), Throws.TypeOf<ArgumentOutOfRangeException>());
 }

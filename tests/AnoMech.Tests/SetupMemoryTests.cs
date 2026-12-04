@@ -7,6 +7,7 @@ using AnoMech.Scenarios.Tea;
 using AnoMech.Scenarios.Tea.P1LimitCut;
 using AnoMech.Scenarios.Tea.P1LivingLiquid;
 using AnoMech.Scenarios.Tea.P2Bjcc;
+using AnoMech.Scenarios.Tea.P4PerfectAlexander;
 using AnoMech.Scenarios.Top.P5Delta;
 using AnoMech.Scenarios.Top.P6Gauntlet;
 
@@ -319,6 +320,37 @@ public class SetupMemoryTests
             Assert.That(TeaP2BjccParts.From(bjccs), Is.EqualTo(TeaP2BjccParts.Whole), "from J Kick");
             Assert.That(((IScenario)liquid).BgmSecondsAtStart + ((IScenario)bjcc).BgmSecondsAtStart, Is.Zero, "each phase's track from its start");
             Assert.That(ScenarioSettingsSync.Serialize(liquids) + ScenarioSettingsSync.Serialize(bjccs), Does.Not.Contain("StartFrom"));
+        });
+    }
+
+    // TEA P4's alpha rows come back; the internal test pins, alpha's dealing and its crosses drawn ahead among them, don't.
+    [Test]
+    public void APerfectAlexanderSetupComesBackWithItsAlphaRowsAndWithoutItsPins()
+    {
+        var scenario = new TeaP4PerfectAlexanderScenario();
+        var overrides = (TeaP4PerfectAlexanderStateOverrides)scenario.SettingsOverrides;
+        overrides.AlphaRole.Mine = TeaP4AlphaRole.SharedSentence;
+        overrides.AlphaFirst = TeaP4Order.Stillness;
+        overrides.AlphaSecond = TeaP4Order.Stillness;
+        overrides.AlphaSafeClone = TeaP4SafeClone.NorthNorthEast;
+        overrides.Parts = (TeaP4PerfectAlexanderPart.Alpha, TeaP4PerfectAlexanderPart.Alpha);
+        overrides.AlphaOrderPin = PerRole.All;
+        overrides.CrossOmens = false;
+        var memory = new SetupMemory();
+        memory.Remember(SetupMemory.AutoRole, scenario, scenario.AiStrats[0].Group, scenario.AiStrats[0].Name, checkSettings: true);
+        memory.Save(path);
+
+        var restarted = new TeaP4PerfectAlexanderScenario();
+        SetupMemory.Load(path).Find(restarted)!.RestoreSettings(restarted);
+
+        var back = (TeaP4PerfectAlexanderStateOverrides)restarted.SettingsOverrides;
+        Assert.Multiple(() =>
+        {
+            Assert.That((back.AlphaRole.Mine, back.AlphaFirst, back.AlphaSecond, back.AlphaSafeClone),
+                Is.EqualTo(((TeaP4AlphaRole?)TeaP4AlphaRole.SharedSentence, (TeaP4Order?)TeaP4Order.Stillness, (TeaP4Order?)TeaP4Order.Stillness,
+                    (TeaP4SafeClone?)TeaP4SafeClone.NorthNorthEast)));
+            Assert.That((back.Parts, back.AlphaOrderPin, back.CrossOmens),
+                Is.EqualTo(((ValueTuple<TeaP4PerfectAlexanderPart, TeaP4PerfectAlexanderPart>?)null, (IReadOnlyList<PartyRole>?)null, true)));
         });
     }
 
