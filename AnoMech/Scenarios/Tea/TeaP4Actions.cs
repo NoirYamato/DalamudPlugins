@@ -1,10 +1,12 @@
 using AnoMech.Core.EnemyActions;
+using static AnoMech.Core.EnemyActions.EnemyActionEffects;
+using static AnoMech.Core.EnemyActions.Severity;
 using static AnoMech.Scenarios.Tea.TeaP4Constants;
 
 namespace AnoMech.Scenarios.Tea;
 
-// The rows P4 casts, each with its cast time and shape from the Action sheet. None has an effect yet: what each does is
-// its part's to add.
+// The rows P4 casts, each with its cast time and shape from the Action sheet. Most only show: what they bring about is
+// decided by the pieces, and a death reason states the fight's rule, never a strat's spot.
 public static class TeaP4Actions
 {
     public static readonly EnemyAction FinalWord = new(P4ActionId.FinalWord);
@@ -38,7 +40,14 @@ public static class TeaP4Actions
         Area = new() { Size = P4Geometry.RadiantSacramentSafeWithin },
     };
 
-    public static readonly EnemyAction Sacrament = new(P4ActionId.Sacrament);
+    public const string CaughtInASacrament =
+        "Caught in a Sacrament: each clone that showed a cross fires it, 8 y either side of both its lines";
+
+    public static readonly EnemyAction Sacrament = new(P4ActionId.Sacrament)
+    {
+        Effects = [Damage(Lethal, split: new TeaParty.SparesTheInvulnerable())],
+        DeathExplanation = CaughtInASacrament,
+    };
 
     public static readonly EnemyAction IndividualReprobation = new(P4ActionId.IndividualReprobation);
 
@@ -58,9 +67,17 @@ public static class TeaP4Actions
 
     public static readonly EnemyAction CloneFirstTell = new(P4ActionId.CloneFirstTell);
 
-    public static readonly EnemyAction ShownSecondMotion = new(P4ActionId.ShownSecondMotion);
+    // The safe clone shows the second order at three projections and keeps facing the middle. UNVERIFIED: that it does
+    // not turn to each.
+    public static readonly EnemyAction ShownSecondMotion = new(P4ActionId.ShownSecondMotion)
+    {
+        Cast = new() { FaceTarget = false },
+    };
 
-    public static readonly EnemyAction ShownSecondStillness = new(P4ActionId.ShownSecondStillness);
+    public static readonly EnemyAction ShownSecondStillness = new(P4ActionId.ShownSecondStillness)
+    {
+        Cast = new() { FaceTarget = false },
+    };
 
     public static readonly EnemyAction ShownCross = new(P4ActionId.ShownCross);
 
@@ -83,4 +100,10 @@ public static class TeaP4Actions
     public static readonly EnemyAction ShownFirstMotion = new(P4ActionId.ShownFirstMotion);
 
     public static readonly EnemyAction ShownFirstStillness = new(P4ActionId.ShownFirstStillness);
+
+    public static readonly EnemyAction FateProjectionAlpha = new(P4ActionId.FateProjectionAlpha);
+
+    public static readonly EnemyAction FateCalibrationAlpha = new(P4ActionId.FateCalibrationAlpha);
+
+    public static readonly EnemyAction CrossOmen = new(P4ActionId.CrossOmen);
 }

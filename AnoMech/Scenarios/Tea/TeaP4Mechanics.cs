@@ -27,6 +27,8 @@ public sealed partial class TeaP4PerfectAlexander
         Ordained = new TeaP4Ordained(this);
         March = new TeaP4March(this);
         OpticalSight = new TeaP4OpticalSight(this);
+        Projections = new TeaP4Projections(this);
+        Clones = new TeaP4Clones(this);
     }
 
     internal SimWorld World => world;
@@ -34,6 +36,10 @@ public sealed partial class TeaP4PerfectAlexander
     internal TeaPresses Presses => presses;
 
     public TeaBoss Alexander { get; }
+
+    public TeaP4Projections Projections { get; }
+
+    public TeaP4Clones Clones { get; }
 
     // He has fallen: nothing decides or hits from then on.
     public bool Fallen { get; private set; }

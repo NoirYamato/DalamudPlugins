@@ -77,6 +77,12 @@ public static class TeaP4Constants
         public const uint BetaOpticalSightStack = 18862;             // ->self, instant
         public const uint ShownFirstMotion = 19213;
         public const uint ShownFirstStillness = 19214;
+        public const uint FateProjectionAlpha = 18555;               // him, 5 s
+        public const uint FateCalibrationAlpha = 18556;              // him, 22 s
+        // Another fight's cross, 16 y wide, cast from a helper on a firing clone for its omen alone: P4's own show
+        // (18591) is instant and draws no cross. UNVERIFIED: that 18591 shows no cross of its own in the client, and
+        // that the borrowed row's name shows on no bar, the helper being unseen and off the enemy list.
+        public const uint CrossOmen = 48366;
     }
 
     public static class P4StatusId
@@ -128,6 +134,9 @@ public static class TeaP4Constants
         // UNVERIFIED: that they face the middle.
         public const float CloneRadius = 23.5f;
         public static readonly float[] AlphaCloneBearings = [292.5f, 337.5f, 22.5f, 67.5f];
+        // Each projection is stood this far east of its player, facing as its player faces. UNVERIFIED: "next to each
+        // player" is all the sources give.
+        public const float ProjectionBeside = 1.0f;
         // UNVERIFIED: one source gives the safe inner radius 8; the sheet gives only the outer 60.
         public const float RadiantSacramentSafeWithin = 8f;
 
@@ -153,6 +162,10 @@ public static class TeaP4Constants
         public const float ProvokeTakesHold = 0.38f;
         // A later start's boss takes its target this long into the part.
         public const float TakeTargetsAt = 0.5f;
+        // The engine's, not the fight's: a projection or a clone is spawned hidden this long before the first thing sent
+        // to it, since the client has a packet-spawned actor only some frames later, drops what is sent to it before and
+        // never redraws a tether drawn to it then. Past the spawn's 20-frame timeout at 10 frames a second.
+        public const float SpawnedAheadOfItsShow = 2.0f;
 
         // UNVERIFIED, every one of these: no pull of P4 has been measured.
         // The Final Word's statuses last from their landing to the Ordained statuses that replace them, the scenario's

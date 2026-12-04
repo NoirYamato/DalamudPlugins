@@ -48,6 +48,9 @@ public class TeaP4ActionsTests
     [TestCase(P4ActionId.BetaOpticalSightStack, 0f, CastType.SingleTarget, -1)]
     [TestCase(P4ActionId.ShownFirstMotion, 0f, CastType.SingleTarget, -1)]
     [TestCase(P4ActionId.ShownFirstStillness, 0f, CastType.SingleTarget, -1)]
+    [TestCase(P4ActionId.FateProjectionAlpha, 5f, CastType.SingleTarget, -1)]
+    [TestCase(P4ActionId.FateCalibrationAlpha, 22f, CastType.SingleTarget, -1)]
+    [TestCase(P4ActionId.CrossOmen, 11.5f, CastType.Cross, 60)]
     public void EachActionHasTheSheetsCastAndShape(uint actionId, float castSeconds, CastType shape, int range)
     {
         var row = Natives.Data.Action(actionId);
@@ -97,14 +100,39 @@ public class TeaP4ActionsTests
         Assert.That(TeaP4Actions.RadiantSacrament.Area.Size, Is.EqualTo(P4Geometry.RadiantSacramentSafeWithin));
     }
 
+    // Sacrament alone kills through its action; every other row only shows, its piece deciding what it brings about.
     [Test]
-    public void EveryActionIsDeclaredOnTheActionsClassWithNoEffects()
+    public void EveryActionIsDeclaredOnTheActionsClassAndOnlySacramentHasEffects()
     {
-        var actions = typeof(TeaP4Actions).GetFields().Select(field => (EnemyAction)field.GetValue(null)!).ToList();
+        var actions = typeof(TeaP4Actions).GetFields().Where(field => field.FieldType == typeof(EnemyAction))
+            .Select(field => (EnemyAction)field.GetValue(null)!).ToList();
         var ids = typeof(P4ActionId).GetFields().Select(field => (uint)field.GetValue(null)!).ToList();
 
         Assert.That(actions.Select(action => action.ActionId), Is.EquivalentTo(ids));
-        Assert.That(actions.SelectMany(action => action.Effects), Is.Empty);
+        Assert.That(actions.Where(action => action.Effects.Count > 0).Select(action => action.ActionId), Is.EqualTo(new[] { P4ActionId.Sacrament }));
+        Assert.That(TeaP4Actions.Sacrament.DeathExplanation, Is.EqualTo(TeaP4Actions.CaughtInASacrament));
+    }
+
+    // P4's own cross rows draw nothing ahead: the borrowed row's omen is the cross, as wide as Sacrament's.
+    [Test]
+    public void OnlyTheBorrowedRowDrawsACrossAsWideAsSacraments()
+    {
+        var omen = Natives.Data.Action(P4ActionId.CrossOmen)!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(omen.OmenPath, Does.Contain("general_x02f"));
+            Assert.That(omen.XAxisModifier, Is.EqualTo(Natives.Data.Action(P4ActionId.Sacrament)!.XAxisModifier));
+            Assert.That(Natives.Data.Action(P4ActionId.Sacrament)!.OmenPath, Is.Null.Or.Empty);
+            Assert.That(Natives.Data.Action(P4ActionId.ShownCross)!.OmenPath, Is.Null.Or.Empty);
+        });
+    }
+
+    [Test]
+    public void TheSafeCloneShowsTheSecondOrderWithoutTurning()
+    {
+        Assert.That(TeaP4Actions.ShownSecondMotion.Cast.FaceTarget, Is.False);
+        Assert.That(TeaP4Actions.ShownSecondStillness.Cast.FaceTarget, Is.False);
     }
 
     [TestCase(P4StatusId.ContactProhibition, false, false, false)]
