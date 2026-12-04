@@ -1,0 +1,137 @@
+using System;
+using System.Numerics;
+using AnoMech.Core.Game;
+using AnoMech.Core.SimObjects;
+
+namespace AnoMech.Scenarios.Tea;
+
+// Ids and tunables of TEA's fourth phase, Perfect Alexander. Every value nobody has measured is marked UNVERIFIED here,
+// with the bounds known, to be tuned in this one place. An id upstream's TeaConstants already names (Enigma Codex, the
+// arena's objects) is taken from there.
+public static class TeaP4Constants
+{
+    // UNVERIFIED: no source names P4's weather; the floor is P3's.
+    public static readonly byte? Weather = TeaConstants.Weather.BeyondTime;
+    // UNVERIFIED that it starts with the run: the fight starts it as the cutscene before P4 ends, which is not played.
+    public const ushort Bgm = 726;
+
+    // The arena as P3 leaves it, the floor after Temporal Stasis' thaw, then upstream's P3 director update. UNVERIFIED for
+    // P4: no pull reached it, and the cutscene between P3 and P4 may set the floor again.
+    public static void TheFloorAfterTheThaw(SimWorld world)
+    {
+        foreach (var (state, slot) in P4MapEffect.AfterTheThaw) world.Map.AddEffect(state, slot);
+        world.Map.DirectorUpdate(0x40000007, 0x0, 0x1);
+    }
+
+    public static class P4MapEffect
+    {
+        // J Kick's slot 7, and slots 1 and 2 as the thaw leaves them; nothing changes them again to the end of P3.
+        public static readonly (uint State, byte Slot)[] AfterTheThaw = [(0x00020001, 1), (0x00200001, 2), (0x00020004, 7)];
+    }
+
+    public static class P4ActorId
+    {
+        public const uint PerfectAlexanderBase = 11349;              // him and his clones
+        public const uint PerfectAlexanderName = 9042;
+        public const uint Projection = 11350;
+        public const uint ArenaObject = TeaConstants.ArenaEObjId;    // each jail is one of the arena's eight
+    }
+
+    public static class P4ActionId
+    {
+        public const uint FinalWord = 18557;                         // him, 4 s
+        // A follower the march kills, from a helper. UNVERIFIED: which of the two is a light follower's.
+        public const uint DivineRetribution = 18562;
+        public const uint DivineRetributionToo = 18563;
+        public const uint JJump = 18565;                             // a clone at a location, instant, r10
+        public const uint RadiantSacrament = 18566;                  // a clone->self, instant, donut 60
+        public const uint Sacrament = 18569;                         // a clone->self, instant, cross 100 x 16
+        public const uint IndividualReprobation = 18572;             // instant, r6
+        public const uint CollectiveReprobation = 18573;             // instant, r6
+        public const uint AlmightyJudgmentTelegraph = 18575;         // a helper->self, 1.5 s, r6
+        public const uint AlmightyJudgmentHit = 18576;               // a helper->self, instant, r6
+        public const uint Punishment = 18577;                        // him at a player, 5 s, r5
+        public const uint CapitalPunishment = 18578;                 // him, 3 s
+        public const uint CapitalPunishmentHit = 18579;              // at his target, instant, r4
+        public const uint IrresistibleGrace = 18580;                 // him at a player, 5 s, r6
+        public const uint CloneFirstTell = 18584;                    // a clone->self, 1 s
+        public const uint ShownSecondMotion = 18585;
+        public const uint ShownSecondStillness = 18586;
+        public const uint ShownCross = 18591;                        // a clone->self, instant
+        public const uint ShownDefamation = 18596;
+        public const uint ShownAssault = 18597;
+        public const uint ShownSharedSentence = 18598;
+        public const uint SafeCloneTell = 18858;                     // a clone->self, 1 s
+        public const uint AlphaMotion = 18859;                       // him->self, instant
+        public const uint AlphaStillness = 18860;                    // him->self, instant
+        public const uint BetaOpticalSightSpread = 18861;            // ->self, instant
+        public const uint BetaOpticalSightStack = 18862;             // ->self, instant
+        public const uint ShownFirstMotion = 19213;
+        public const uint ShownFirstStillness = 19214;
+    }
+
+    public static class P4StatusId
+    {
+        public const ushort ContactProhibition = 2152;               // the light follower's
+        public const ushort ContactRegulation = 2153;                // the light beacon's
+        public const ushort EscapeProhibition = 2154;                // the dark follower's
+        public const ushort EscapeDetection = 2155;                  // the dark beacon's
+        public const ushort ContactProhibitionOrdained = 3055;
+        public const ushort ContactRegulationOrdained = 3056;
+        public const ushort EscapeProhibitionOrdained = 3057;
+        public const ushort EscapeDetectionOrdained = 3058;
+        public const ushort TemporalDisplacement = 2165;             // a jailed player
+        public const ushort TemporalDisplacementOfStasis = 1119;     // P3's Temporal Stasis
+        public const ushort Stun = 4163;
+        // On a projection, with param ProjectionLight or ProjectionDark.
+        public const ushort ProjectionColour = 2195;
+        public const ushort ProjectionLight = 0x84;
+        public const ushort ProjectionDark = 0x85;
+    }
+
+    public static class P4TetherId
+    {
+        public const ushort Projection = 98;                         // a player to its own projection
+        public const ushort HouseArrest = 28;
+        public const ushort RestrainingOrder = 29;
+    }
+
+    public static class P4LockonId
+    {
+        public const uint Spread = 139;
+        public const uint Stack = 62;
+    }
+
+    // The look every projection is drawn with: BNpcCustomize row 221's bytes, which BNpcBase 11350 names, with no weapons
+    // and no equipment, as its NpcEquip 0 has it. UNVERIFIED until one is seen drawn.
+    public static class P4Appearance
+    {
+        public static readonly NpcAppearance Projection = new(
+            Customize: [2, 0, 1, 50, 3, 1, 4, 1, 10, 38, 5, 0, 0, 1, 0, 38, 130, 0, 0, 0, 0, 50, 1, 50, 0, 1]);
+    }
+
+    public static class P4Geometry
+    {
+        // In the middle, facing north. UNVERIFIED: where the cutscene before P4 leaves him.
+        public static readonly Placement AlexanderInTheMiddle = new(Vector3.Zero, MathF.PI);
+        public const float AlexandersHitbox = 10.8f;
+        // Fate Calibration alpha's four clones stand this far out, past the rim, on these bearings, facing the middle.
+        // UNVERIFIED: that they face the middle.
+        public const float CloneRadius = 23.5f;
+        public static readonly float[] AlphaCloneBearings = [292.5f, 337.5f, 22.5f, 67.5f];
+    }
+
+    public static class P4Duration
+    {
+        // UNVERIFIED for him: P2's value.
+        public const float ProvokeTakesHold = 0.38f;
+        // A later start's boss takes its target this long into the part.
+        public const float TakeTargetsAt = 0.5f;
+    }
+
+    public static class P4Rules
+    {
+        // UNVERIFIED that he never walks: no source shows him walk.
+        public static readonly TeaBossWalk NoWalk = new(0f, 0f, float.PositiveInfinity);
+    }
+}

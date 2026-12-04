@@ -24,6 +24,7 @@ public sealed class TeaZone : IZone
         world.Map.AddEffect(0x00010001, 2);
         world.Map.DirectorUpdate(0x40000007, 0x0, 0x1);
     });
+    public static readonly Phase P4 = new(Instance, "P4", TeaP4Constants.Weather, TeaP4Constants.Bgm, init: TeaP4Constants.TheFloorAfterTheThaw);
 
     public string Name => "The Epic of Alexander";
     public uint TerritoryId => 887;

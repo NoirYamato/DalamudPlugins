@@ -13,7 +13,7 @@ using static AnoMech.Tests.NegativeRun;
 
 namespace AnoMech.Tests;
 
-// TEA's zone: upstream's file with NoirMech's P1 and P2 phases, its EU waymarks and its reason for a death past the
+// TEA's zone: upstream's file with NoirMech's P1, P2 and P4 phases, its EU waymarks and its reason for a death past the
 // rim, beside upstream's I1 and P3 phases and its duty data. The weather each phase sets as a run starts: retail's
 // settled weather on the first run after the zone-in, a change on every later one.
 public class TeaZoneTests
@@ -79,13 +79,27 @@ public class TeaZoneTests
         });
     }
 
+    // P4 stands on the floor P3 leaves after its thaw: after the run's start sets every slot, slots 1, 2 and 7 as the
+    // thaw leaves them.
+    [Test]
+    public void P4SetsTheFloorAfterTheThawOnTheArenasResets()
+    {
+        var run = TimelineRun.Execute(world => world.Events.Add(1f, () => { }), new TimelineRunOptions { Phase = TeaZone.P4 });
+        var slots = run.Rows.Where(row => row["kind"] == "map_effect").Select(row => (row["id"], Field(row, "flags"))).ToList();
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(slots.Skip(TeaConstants.ArenaStates.Length), Is.EqualTo(TeaP4Constants.P4MapEffect.AfterTheThaw.Select(effect => ($"{effect.Slot}", effect.State))));
+        Assert.That((TeaZone.P4.Weather, TeaZone.P4.Bgm), Is.EqualTo(((byte?)TeaConstants.Weather.BeyondTime, (ushort)726)));
+    }
+
     // Upstream's own TEA tests read the environment's action alone; NoirMech's read the reason too.
     [TestCase("P1")]
     [TestCase("P2")]
     [TestCase("P3")]
+    [TestCase("P4")]
     public void GoingPastTheRimKillsWithItsReasonInEveryPhase(string phaseName)
     {
-        var phase = phaseName switch { "P1" => TeaZone.P1, "P2" => TeaZone.P2, _ => TeaZone.P3 };
+        var phase = phaseName switch { "P1" => TeaZone.P1, "P2" => TeaZone.P2, "P3" => TeaZone.P3, _ => TeaZone.P4 };
         var run = TimelineRun.Execute(world => world.Events.Add(1f, () => TimelineRun.Place(world, MeleeDpsA, 0f, 20.5f)),
             new TimelineRunOptions { Phase = phase });
 
