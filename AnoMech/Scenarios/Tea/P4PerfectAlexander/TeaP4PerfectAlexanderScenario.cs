@@ -51,6 +51,7 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         presses = new TeaPresses(world);
         fight = new TeaP4PerfectAlexander(world, presses);
         state = new TeaP4PerfectAlexanderState(world.Rng, world.Party, settingsWindow.Overrides) { Fight = fight };
+        fight.Clones.CrossOmens = state.CrossOmens;
         var parts = state.Parts;
         DiagnosticLog.Info($"[TeaP4PerfectAlexander] Parts {parts.First} to {parts.Last}.");
 
@@ -106,6 +107,32 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
 
     private void FateCalibrationAlphaIntoTheFirstBusters(float start)
     {
+        fight.FateProjectionAlpha(start + 2.0f);
+        // UNVERIFIED: the projections show 1.2 s after their tethers, one source's "about 1.2 s".
+        fight.Projections.Project(start + 8.2f, start + 9.4f, state.AlphaOrder);
+        fight.DealTheAlphaPlaints(start + 8.2f, state.AlphaOrder, judgedAt: start + 42.2f);
+        fight.FateCalibrationAlpha(start + 10.2f);
+        fight.Clones.Spawn(start + 10.2f, P4Geometry.AlphaCloneBearings);
+        fight.Clones.TellTheFirstOrder(start + 15.3f);
+        fight.Projections.ShowTheFirstOrder(start + 16.2f, state.AlphaFirst);
+        fight.Projections.ShowTheDefamation(start + 22.1f);
+        fight.Projections.ShowTheSharedSentence(start + 22.8f);
+        fight.Projections.ShowTheAggravatedAssaults(start + 23.3f);
+        fight.Clones.TheSafeOneTells(start + 23.3f, state.SafeClone);
+        fight.Projections.ShowTheSecondOrder(start + 25.1f, state.AlphaSecond, state.SafeClone);
+        fight.Clones.ShowTheirCrosses(start + 25.3f, start + 25.9f, start + 26.4f, state.SafeClone);
+        fight.WarpsOut(start + 35.0f);
+        fight.OrdainedAlpha(start + 39.2f, state.AlphaFirst);
+        fight.ThePlaints(start + 42.2f);
+        fight.OrdainedAlpha(start + 43.2f, state.AlphaSecond);
+        fight.Clones.FireTheirCrosses(start + 43.2f, start + 43.7f, start + 44.3f, state.SafeClone);
+        // UNVERIFIED: the sources say only that the projections and the clones leave after the last cross.
+        fight.Projections.Leave(start + 45.3f);
+        fight.Clones.Leave(start + 45.3f);
+        fight.WarpsIn(start + 48.2f);
+        fight.Busters.CapitalPunishment(start + 54.4f);
+        fight.Busters.Punishment(start + 61.6f);
+        if (!state.Parts.Plays(Beta)) fight.EndsHere(start + 74.7f);
     }
 
     private void FateCalibrationBetaIntoTheReturn(float start)

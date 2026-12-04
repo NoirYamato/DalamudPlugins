@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using AnoMech.Core.EnemyActions;
@@ -30,6 +31,7 @@ public sealed partial class TeaP4PerfectAlexander
         Projections = new TeaP4Projections(this);
         Clones = new TeaP4Clones(this);
         Busters = new TeaP4Busters(this);
+        Plaints = new TeaPlaints(world, presses, CastFromHelper, () => Played);
     }
 
     internal SimWorld World => world;
@@ -113,4 +115,71 @@ public sealed partial class TeaP4PerfectAlexander
             world.Events.Add(time, action, file, line);
             return true;
         });
+}
+
+// Fate Calibration alpha's casts on Perfect Alexander, and the Plaints it deals.
+public sealed partial class TeaP4PerfectAlexander
+{
+    // Alpha's slots in its dealt order: 0-2 nothing, 3-5 Aggravated Assault, 6 the defamation, 7 Shared Sentence.
+    private const int AlphasFirstAssault = 3, AlphasAssaults = 3, AlphasDefamation = 6, AlphasSharedSentence = 7;
+
+    public TeaPlaints Plaints { get; }
+
+    public void FateProjectionAlpha(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => CastOnHim(at, TeaP4Actions.FateProjectionAlpha, file, line);
+
+    public void FateCalibrationAlpha(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => CastOnHim(at, TeaP4Actions.FateCalibrationAlpha, file, line);
+
+    // Recorded only: nothing is put on the players, whose roles their projections show.
+    public void DealTheAlphaPlaints(float at, IReadOnlyList<PartyRole> order, float judgedAt, [CallerFilePath] string file = "",
+        [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (!Played) return;
+            void Mark(TeaPlaintKind kind, int slot)
+            {
+                if (slot < order.Count && world.Party.Get(order[slot]) is { } holder && holder.IsAlive()) Plaints.Mark(kind, holder, judgedAt);
+            }
+            for (var slot = AlphasFirstAssault; slot < AlphasFirstAssault + AlphasAssaults; slot++) Mark(TeaPlaintKind.AggravatedAssault, slot);
+            Mark(TeaPlaintKind.Defamation, AlphasDefamation);
+            Mark(TeaPlaintKind.SharedSentence, AlphasSharedSentence);
+        }, file, line);
+
+    public void WarpsOut(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (Played) Alexander.WarpOut();
+        }, file, line);
+
+    // Back in the middle on his target, with every Plaint of the Fate Calibration judged.
+    public void WarpsIn(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (!Played) return;
+            Alexander.WarpIn(P4Geometry.AlexanderInTheMiddle, targetable: true);
+            Plaints.Clear();
+        }, file, line);
+
+    // Cast on him while he is away, for show: Ordained judges the player's seat.
+    public void OrdainedAlpha(float at, TeaP4Order order, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    {
+        CastOnHim(at, order == TeaP4Order.Motion ? TeaP4Actions.AlphaMotion : TeaP4Actions.AlphaStillness, file, line);
+        Ordained.Resolve(at, order, file, line);
+    }
+
+    // Decided at the hit, from where everyone stands then; the deaths show TeaPlaintRules.DeathShowsAfter later.
+    public void ThePlaints(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            var verdicts = new Verdicts();
+            Plaints.Judge(at, verdicts);
+            world.Events.Add(TeaPlaintRules.DeathShowsAfter, verdicts.Deal, file, line);
+        }, file, line);
+
+    private void CastOnHim(float at, EnemyAction action, string file, int line)
+        => At(at, () =>
+        {
+            if (Played && Alexander.Enemy is { } alexander && alexander.IsAlive()) alexander.Cast(action);
+        }, file, line);
 }

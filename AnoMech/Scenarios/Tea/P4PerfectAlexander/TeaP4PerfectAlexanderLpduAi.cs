@@ -28,7 +28,7 @@ public partial class TeaP4PerfectAlexanderLpduAi : IScenarioAi<TeaP4PerfectAlexa
         ai = new AiManager(world);
         ForgetTheFinalWordPart();
         var parts = state.Parts;
-        if (parts.First == FinalWord) StartOnTheUptimeLayout();
+        if (parts.First is FinalWord or Alpha) StartOnTheUptimeLayout();
         if (parts.Plays(FinalWord)) TheFinalWordIntoOpticalSight(parts.Start(FinalWord));
     }
 

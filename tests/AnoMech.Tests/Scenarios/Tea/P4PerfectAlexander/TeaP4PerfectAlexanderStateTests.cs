@@ -68,18 +68,21 @@ public class TeaP4PerfectAlexanderStateTests
         Assert.That(EveryPart.Select(middle.Plays), Is.EqualTo(new[] { false, true, true, true, false }));
     }
 
-    // The Final Word part has its clock, two seconds before he turns targetable, and the later parts none yet. A whole
-    // run plays the parts built: without a pin the State plays the Final Word part alone.
+    // The Final Word part has its clock, two seconds before he turns targetable, and Alpha its own, the later parts none
+    // yet. A whole run plays the Final Word part alone until the parts after it are built.
     [Test]
-    public void OnlyTheFinalWordPartHasAClockAndAWholeRunPlaysIt()
+    public void TheFinalWordAndAlphaPartsHaveTheirClocksAndAWholeRunPlaysTheFirst()
     {
         Assert.Multiple(() =>
         {
             Assert.That(TeaP4PerfectAlexanderParts.Whole, Is.EqualTo(new TeaP4PerfectAlexanderParts(FinalWord, FinalWord)));
             Assert.That(Parts(new TeaP4PerfectAlexanderStateOverrides()), Is.EqualTo(new TeaP4PerfectAlexanderParts(FinalWord, FinalWord)));
             Assert.That(TeaP4PerfectAlexanderParts.FightClock(FinalWord), Is.EqualTo(-2.0f));
+            Assert.That(TeaP4PerfectAlexanderParts.FightClock(Alpha), Is.EqualTo(55.6f));
             Assert.That(new TeaP4PerfectAlexanderParts(FinalWord, FinalWord).Start(FinalWord), Is.Zero);
-            foreach (var part in EveryPart.Where(part => part != FinalWord))
+            Assert.That(new TeaP4PerfectAlexanderParts(FinalWord, Alpha).Start(Alpha), Is.EqualTo(57.6f).Within(1e-4f));
+            Assert.That(new TeaP4PerfectAlexanderParts(Alpha, Alpha).Start(Alpha), Is.Zero);
+            foreach (var part in EveryPart.Where(part => part != FinalWord && part != Alpha))
                 Assert.That(() => TeaP4PerfectAlexanderParts.FightClock(part), Throws.TypeOf<ArgumentOutOfRangeException>(), part.ToString());
         });
     }
