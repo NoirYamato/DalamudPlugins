@@ -4,6 +4,7 @@ Builds once, then runs the tests as parallel `dotnet test --no-build` processes 
   powershell -ExecutionPolicy Bypass -File tools\test.ps1                  # full: every test, the release gate
   powershell -ExecutionPolicy Bypass -File tools\test.ps1 -Preset quick    # no human suites, fewer seeds
   powershell -ExecutionPolicy Bypass -File tools\test.ps1 -Phase P3        # one TOP phase's tests
+  powershell -ExecutionPolicy Bypass -File tools\test.ps1 -Phase TeaP4     # TEA P4's tests
   powershell -ExecutionPolicy Bypass -File tools\test.ps1 -Phase P3 -Preset quick
   powershell -ExecutionPolicy Bypass -File tools\test.ps1 -Phase P3 -SunnySeeds 2000   # with its soak
   powershell -ExecutionPolicy Bypass -File tools\test.ps1 -Plan            # print the shards, run nothing
@@ -27,7 +28,7 @@ script requires. A full run removes it first, so one that fails or is stopped le
 [CmdletBinding()]
 param(
     [ValidateSet('full', 'quick', 'phase')][string]$Preset = 'full',
-    [ValidateSet('P2', 'P3', 'P4', 'P5', 'P6')][string]$Phase,
+    [ValidateSet('P2', 'P3', 'P4', 'P5', 'P6', 'TeaP4')][string]$Phase,
     # A hex mask, 0x optional; a number typed in a PowerShell session arrives already parsed.
     [object]$Affinity = '0xF0',
     [ValidateRange(1, 64)][int]$Shards,
@@ -69,18 +70,18 @@ $Buckets = @(
     @{ Name = 'p5-omega-margin'; Terms = @('FullyQualifiedName~TopP5OmegaLpduMarginTests'); Seconds = 59; Phase = 'P5' }
     @{ Name = 'p6-human'; Terms = @('FullyQualifiedName~TopP6Gauntlet&FullyQualifiedName~HumanTests'); Seconds = 177; Human = $true; Phase = 'P6' }
     @{ Name = 'p6-margin'; Terms = @('FullyQualifiedName~TopP6Gauntlet&FullyQualifiedName~MarginTests'); Seconds = 40; Phase = 'P6' }
-    @{ Name = 'tea-p1-human'; Terms = @('FullyQualifiedName~TeaP1LimitCutLpduHumanTests'); Seconds = 399; Human = $true }
-    @{ Name = 'tea-p1-protean-human'; Terms = @('FullyQualifiedName~TeaP1LivingLiquidProtean1LpduHumanTests'); Seconds = 89; Human = $true }
-    @{ Name = 'tea-p1-pull-human'; Terms = @('FullyQualifiedName~TeaP1LivingLiquidPullLpduHumanTests'); Seconds = 179; Human = $true }
-    @{ Name = 'tea-p1-cascade-human'; Terms = @('FullyQualifiedName~TeaP1LivingLiquidCascade2LpduHumanTests'); Seconds = 163; Human = $true }
-    @{ Name = 'tea-p1-liquid'; Terms = @('FullyQualifiedName~TeaP1LivingLiquid&FullyQualifiedName!~HumanTests'); Seconds = 95 }
-    @{ Name = 'tea-p2-jump-human'; Terms = @('FullyQualifiedName~TeaP2BjccSuperJumpLpduHumanTests'); Seconds = 19; Human = $true }
-    @{ Name = 'tea-p2-chakrams-human'; Terms = @('FullyQualifiedName~TeaP2BjccChakramsLpduHumanTests'); Seconds = 76; Human = $true }
-    @{ Name = 'tea-p2-missile-human'; Terms = @('FullyQualifiedName~TeaP2BjccMissileCommandLpduHumanTests'); Seconds = 56; Human = $true }
-    @{ Name = 'tea-p2-verdict-human'; Terms = @('FullyQualifiedName~TeaP2BjccVerdictLpduHumanTests'); Seconds = 131; Human = $true }
-    @{ Name = 'tea-p2-whole-human'; Terms = @('FullyQualifiedName~TeaP2BjccWholeRunLpduHumanTests'); Seconds = 40; Human = $true }
-    @{ Name = 'tea-p2-bjcc'; Terms = @('FullyQualifiedName~TeaP2&FullyQualifiedName!~HumanTests'); Seconds = 61 }
-    @{ Name = 'tea-p3-wormhole-human'; Terms = @('FullyQualifiedName~TeaP3WormholeLpduHumanTests'); Seconds = 12; Human = $true }
+    @{ Name = 'tea-p1-human'; Terms = @('FullyQualifiedName~TeaP1LimitCutLpduHumanTests'); Seconds = 399; Human = $true; Phase = 'TeaP1' }
+    @{ Name = 'tea-p1-protean-human'; Terms = @('FullyQualifiedName~TeaP1LivingLiquidProtean1LpduHumanTests'); Seconds = 89; Human = $true; Phase = 'TeaP1' }
+    @{ Name = 'tea-p1-pull-human'; Terms = @('FullyQualifiedName~TeaP1LivingLiquidPullLpduHumanTests'); Seconds = 179; Human = $true; Phase = 'TeaP1' }
+    @{ Name = 'tea-p1-cascade-human'; Terms = @('FullyQualifiedName~TeaP1LivingLiquidCascade2LpduHumanTests'); Seconds = 163; Human = $true; Phase = 'TeaP1' }
+    @{ Name = 'tea-p1-liquid'; Terms = @('FullyQualifiedName~TeaP1LivingLiquid&FullyQualifiedName!~HumanTests'); Seconds = 95; Phase = 'TeaP1' }
+    @{ Name = 'tea-p2-jump-human'; Terms = @('FullyQualifiedName~TeaP2BjccSuperJumpLpduHumanTests'); Seconds = 19; Human = $true; Phase = 'TeaP2' }
+    @{ Name = 'tea-p2-chakrams-human'; Terms = @('FullyQualifiedName~TeaP2BjccChakramsLpduHumanTests'); Seconds = 76; Human = $true; Phase = 'TeaP2' }
+    @{ Name = 'tea-p2-missile-human'; Terms = @('FullyQualifiedName~TeaP2BjccMissileCommandLpduHumanTests'); Seconds = 56; Human = $true; Phase = 'TeaP2' }
+    @{ Name = 'tea-p2-verdict-human'; Terms = @('FullyQualifiedName~TeaP2BjccVerdictLpduHumanTests'); Seconds = 131; Human = $true; Phase = 'TeaP2' }
+    @{ Name = 'tea-p2-whole-human'; Terms = @('FullyQualifiedName~TeaP2BjccWholeRunLpduHumanTests'); Seconds = 40; Human = $true; Phase = 'TeaP2' }
+    @{ Name = 'tea-p2-bjcc'; Terms = @('FullyQualifiedName~TeaP2&FullyQualifiedName!~HumanTests'); Seconds = 61; Phase = 'TeaP2' }
+    @{ Name = 'tea-p3-wormhole-human'; Terms = @('FullyQualifiedName~TeaP3WormholeLpduHumanTests'); Seconds = 12; Human = $true; Phase = 'TeaP3' }
     @{ Name = 'debug-bot-replay'; Terms = @('FullyQualifiedName~DebugBotReplayTests'); Seconds = 67 }
     @{ Name = 'peer-parity'; Terms = @('FullyQualifiedName~PeerParityTests'); Seconds = 35 }
     @{ Name = 'catalog-black-hole'; Terms = @("$Catalog&Name~Dancing&Name~Black"); Seconds = 24; Seeds = 'SunnySeeds' }
@@ -102,13 +103,17 @@ $HumanSuites = 'FullyQualifiedName~HumanTests'
 # tests, which meet the same death about 1 gate in 270: a gate that fails on one of them with it is run again.
 $LeftOut = @('Name~Relativity&Name~NA]&Name!~moves')
 
-# A phase's own classes, and the catalog-wide tests' cases for its scenarios ("The Omega Protocol - P3 ...").
+# A phase's own classes, and the catalog-wide tests' cases for its scenarios ("The Omega Protocol - P3 ..."). TEA's P4 is
+# the one TEA phase with its own: its classes are TeaP4*, the family pieces' (TeaPlaintsTests and the like) left out, and
+# each tea-p4-* bucket carries Phase = 'TeaP4' as TOP's buckets carry theirs. TEA's other buckets carry their phase too
+# (TeaP1, TeaP2, TeaP3), which no -Phase offers, so they drop out of every phase's run.
 $PhaseTerms = @{
     P2 = @('FullyQualifiedName~AnoMech.Tests.TopP2', 'Name~Protocol&Name~P2')
     P3 = @('FullyQualifiedName~AnoMech.Tests.TopP3', 'Name~Protocol&Name~P3')
     P4 = @('FullyQualifiedName~AnoMech.Tests.TopP4', 'Name~Protocol&Name~P4')
     P5 = @('FullyQualifiedName~AnoMech.Tests.TopP5', 'Name~Protocol&Name~P5')
     P6 = @('FullyQualifiedName~AnoMech.Tests.TopP6', 'Name~Protocol&Name~P6')
+    TeaP4 = @('FullyQualifiedName~AnoMech.Tests.TeaP4', 'Name~Perfect&Name~Alexander')
 }
 
 function Find-Tool([string]$name, [string]$fallback) {
@@ -235,7 +240,7 @@ function Get-Trouble($run, [bool]$mustRunTests) {
 
 function Format-Span([TimeSpan]$span) { '{0}:{1:00}' -f [int][Math]::Floor($span.TotalMinutes), $span.Seconds }
 
-if ($Preset -eq 'phase' -and -not $Phase) { throw '-Preset phase needs -Phase P2, P3, P4, P5 or P6.' }
+if ($Preset -eq 'phase' -and -not $Phase) { throw '-Preset phase needs -Phase P2, P3, P4, P5, P6 or TeaP4.' }
 if ($Phase -and $Preset -eq 'full') { $Preset = 'phase' }
 $quick = $Preset -eq 'quick'
 $label = "$Preset$(if ($Phase) { " $Phase" })"
