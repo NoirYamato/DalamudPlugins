@@ -12,6 +12,19 @@ namespace AnoMech.Tests;
 // them and the pins that replace them. The player's seat is the main tank's; a host's rows play through PerRole.ForceSeats.
 public class TeaP4PerfectAlexanderFinalWordStateTests
 {
+    // Multiplayer fixtures leave their hosting session installed, which would make every seat real here too.
+    private AnoMech.Multiplayer.MultiplayerManager? leftInstalled;
+
+    [SetUp]
+    public void Solo()
+    {
+        leftInstalled = Plugin.Multiplayer;
+        DalamudServices.Install(nameof(Plugin.Multiplayer), null!);
+    }
+
+    [TearDown]
+    public void PutBackWhatWasInstalled() => DalamudServices.Install(nameof(Plugin.Multiplayer), leftInstalled!);
+
     private static readonly TeaP4FinalWordKind[] SlotKinds =
     [
         TeaP4FinalWordKind.LightBeacon, TeaP4FinalWordKind.Light, TeaP4FinalWordKind.Light, TeaP4FinalWordKind.Light,
