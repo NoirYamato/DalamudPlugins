@@ -36,6 +36,23 @@ namespace AnoMech.Tests;
 //           flex; 45.6 its Reprobation. 46.6 the second's markers, 46.7 its bar, 46.9 its spots, 51.7 its Reprobation.
 //     51.9  everyone on the uptime layout; 57.6 the part's timeline ends, with Alpha not played, and the run reports a
 //           second later.
+//
+//   Alpha (t = P - 55.6; pinned by default: MT, OT and H1 nothing, H2, M1 and M2 the Aggravated Assaults, R1 the
+//   defamation, R2 the Shared Sentence; Motion both times; the north-north-west clone safe)
+//     0.05  everyone on the uptime layout; in a later start he takes the main tank at 0.5.
+//     2.0   Fate Projection alpha, 5 s; 6.2 the projections spawned hidden, 8.2 tethered and shown at 9.4; 8.2 the five
+//           Plaints marked. 10.2 Fate Calibration alpha, 22 s, and the four clones; 15.3 to 26.4 what each shows.
+//     29.4  everyone on its alpha spot opposite the safe clone: the Assaults 18 y out 8.5 degrees right of the point
+//           opposite it, the Shared Sentence and the nothings 8.5 degrees left, the defamation 17.2 y out toward it.
+//     35.0  he warps out; 39.2 the first order: under Motion each seat walks 4.2 y toward the middle from 38.9, and is back
+//           on its spot at 39.7. 42.2 the Plaints, their deaths shown 0.7 s later.
+//     43.2  the second order and the first cross, 43.7 and 44.3 the other two: under Motion the clumps trade spots from
+//           42.9 and the defamation walks 4.2 y toward the middle.
+//     44.8  everyone on the uptime layout; 45.3 the projections and clones leave; 48.2 he warps in, on the main tank.
+//     54.4  Ordained Capital Punishment, 3 s; 54.7 the off tank 2 y east of the main tank, to share its hits at 60.5, 61.6
+//           and 62.7; 61.6 Ordained Punishment, 5 s, at his target; 63.0 the off tank back on its uptime spot; 64.1 it
+//           Provokes him, taking hold at 64.48; 66.3 Punishment decided.
+//     74.7  the part's timeline ends, with Beta not played, and the run reports a second later.
 internal sealed class TeaP4PerfectAlexanderStage
 {
     // A strat index no scenario has, so a run plays no strat.
@@ -50,6 +67,10 @@ internal sealed class TeaP4PerfectAlexanderStage
 
     public bool GodMode { get; init; }
 
+    // "Resolve your own actions", and the plugin configuration as the run starts ("Require tank mitigation" among it).
+    public bool UserActionsEnabled { get; init; }
+    public Action<Configuration>? Configure { get; init; }
+
     public int? Seed { get; init; }
 
     // The Final Word part's pins.
@@ -59,6 +80,20 @@ internal sealed class TeaP4PerfectAlexanderStage
     public (PartyRole First, PartyRole Second) StackMarked { get; init; } = (MainTank, OffTank);
 
     public TeaP4Order SecondOrder => FirstOrder == TeaP4Order.Motion ? TeaP4Order.Stillness : TeaP4Order.Motion;
+
+    // Alpha's pins: the seats in the dealing's slot order (three nothings, three Assaults, the defamation, the Shared
+    // Sentence), both orders, the safe clone, and whether the crosses are drawn ahead.
+    public IReadOnlyList<PartyRole> AlphaDealing { get; init; } = AlphaRotation(0);
+    public TeaP4Order AlphaFirst { get; init; } = TeaP4Order.Motion;
+    public TeaP4Order AlphaSecond { get; init; } = TeaP4Order.Motion;
+    public TeaP4SafeClone SafeClone { get; init; } = TeaP4SafeClone.NorthNorthWest;
+    public bool CrossOmens { get; init; } = true;
+
+    public static IReadOnlyList<PartyRole> AlphaRotation(int rotation) => PerRole.All.Skip(rotation).Concat(PerRole.All.Take(rotation)).ToList();
+
+    public TeaP4AlphaRole AlphaRoleOf(PartyRole seat) => TeaP4PerfectAlexanderState.AlphaRoleOfSlot(AlphaDealing.ToList().IndexOf(seat));
+
+    public PartyRole AlphaSeat(TeaP4AlphaRole role, int nth = 0) => AlphaDealing.Where(seat => AlphaRoleOf(seat) == role).Skip(nth).First();
 
     // The light beacon, its three followers, the dark beacon and its three, dealt round the seats in order from MT
     // `rotation` seats on.
@@ -136,6 +171,46 @@ internal sealed class TeaP4PerfectAlexanderStage
 
     public static IReadOnlyDictionary<PartyRole, Vector2> OnTheUptimeLayout() => UptimeLayout;
 
+    public const float AlphaClumpRadius = 18f;
+    public const float AlphaClumpSide = 8.5f;
+    public const float DefamationRadius = 17.2f;
+    public static readonly Vector2 OffTanksShareSpot = new(1.8f, -10.3f);
+
+    public float SafeCloneBearing => SafeClone == TeaP4SafeClone.NorthNorthWest ? 337.5f : 22.5f;
+
+    // Bearings clockwise from north, x east and z south.
+    public static Vector2 OnBearing(float radius, float bearing)
+        => new(radius * MathF.Sin(bearing * MathF.PI / 180f), -radius * MathF.Cos(bearing * MathF.PI / 180f));
+
+    public Vector2 AssaultsSpot => OnBearing(AlphaClumpRadius, SafeCloneBearing + 180f - AlphaClumpSide);
+    public Vector2 SharedSentencesSpot => OnBearing(AlphaClumpRadius, SafeCloneBearing + 180f + AlphaClumpSide);
+    public Vector2 DefamationsSpot => OnBearing(DefamationRadius, SafeCloneBearing);
+
+    public Vector2 AlphaSpot(PartyRole seat) => AlphaRoleOf(seat) switch
+    {
+        TeaP4AlphaRole.AggravatedAssault => AssaultsSpot,
+        TeaP4AlphaRole.Defamation => DefamationsSpot,
+        _ => SharedSentencesSpot,
+    };
+
+    public IReadOnlyDictionary<PartyRole, Vector2> OnTheAlphaSpots() => PerRole.All.ToDictionary(seat => seat, AlphaSpot);
+
+    private static IReadOnlyDictionary<PartyRole, Vector2> InTowardTheMiddle(ScenarioProbe p, IEnumerable<PartyRole> seats)
+        => seats.Where(seat => p.Member(seat) is not null).ToDictionary(seat => seat, seat =>
+        {
+            var at = Flat(p.Member(seat)!.Position);
+            return at - MotionsStep * Vector2.Normalize(at);
+        });
+
+    // Under the second Motion: the Assaults to the other clump's spot and back, the defamation 4.2 y in.
+    private IReadOnlyDictionary<PartyRole, Vector2> TheClumpsTrade(ScenarioProbe p)
+    {
+        var spots = InTowardTheMiddle(p, [AlphaSeat(TeaP4AlphaRole.Defamation)]).ToDictionary(pair => pair.Key, pair => pair.Value);
+        foreach (var seat in PerRole.All.Where(seat => AlphaRoleOf(seat) != TeaP4AlphaRole.Defamation))
+            spots[seat] = AlphaRoleOf(seat) == TeaP4AlphaRole.AggravatedAssault ? SharedSentencesSpot : AssaultsSpot;
+        return spots;
+    }
+
     // -- The run --
 
     // A part's time on the run's clock.
@@ -148,6 +223,11 @@ internal sealed class TeaP4PerfectAlexanderStage
         overrides.FirstOrder = FirstOrder;
         overrides.FirstOpticalSight = FirstOpticalSight;
         overrides.StackMarked = StackMarked;
+        overrides.AlphaOrderPin = AlphaDealing;
+        overrides.AlphaFirst = AlphaFirst;
+        overrides.AlphaSecond = AlphaSecond;
+        overrides.AlphaSafeClone = SafeClone;
+        overrides.CrossOmens = CrossOmens;
     }
 
     // Ends as a scenario run does: once its timeline has ended, at `stopAt`, or 5 s after the first death; with `runOn`,
@@ -159,6 +239,8 @@ internal sealed class TeaP4PerfectAlexanderStage
             StopAt = stopAt,
             RunUntilStopped = runOn,
             GodMode = GodMode,
+            UserActionsEnabled = UserActionsEnabled,
+            Configure = Configure,
             WriteArtifactsOnFailure = false,
             Overrides = o => Pin((TeaP4PerfectAlexanderStateOverrides)o),
             Takeovers = HumanUntil is null ? takeovers : takeovers.Prepend(new Takeover(0f, null)).ToList(),
@@ -187,7 +269,13 @@ internal sealed class TeaP4PerfectAlexanderStage
             if (p.Crossed(from) && HumanFollows(p, from)) Key(true);
             if (p.Crossed(until) && HumanFollows(p, from)) Key(false);
         }
+        if (new TeaP4PerfectAlexanderParts(First, Last).Plays(Alpha) && p.Crossed(C(Alpha, OffTankProvokes))
+            && p.Member(OffTank) is { } offTank && FollowsTheStage(p, offTank, C(Alpha, OffTankProvokes)) && Fight(p).Alexander.Enemy is { } alexander)
+            Scenario(p).Presses!.Provoke(offTank, alexander);
     }
+
+    // Alpha's: the off tank Provokes him off the main tank after the first busters.
+    public const float OffTankProvokes = 64.1f;
 
     internal IEnumerable<(float At, Func<ScenarioProbe, IReadOnlyDictionary<PartyRole, Vector2>> Spots, bool Walk)> Cues()
     {
@@ -195,6 +283,24 @@ internal sealed class TeaP4PerfectAlexanderStage
         if (parts.Plays(FinalWord))
             foreach (var cue in FinalWordCues())
                 yield return (C(FinalWord, cue.At), cue.Spots, cue.Walk);
+        if (parts.Plays(Alpha))
+            foreach (var cue in AlphaCues())
+                yield return (C(Alpha, cue.At), cue.Spots, cue.Walk);
+    }
+
+    private IEnumerable<(float At, Func<ScenarioProbe, IReadOnlyDictionary<PartyRole, Vector2>> Spots, bool Walk)> AlphaCues()
+    {
+        yield return (0.05f, _ => OnTheUptimeLayout(), false);
+        yield return (29.4f, _ => OnTheAlphaSpots(), false);
+        if (AlphaFirst == TeaP4Order.Motion)
+        {
+            yield return (38.9f, p => InTowardTheMiddle(p, PerRole.All), true);
+            yield return (39.7f, _ => OnTheAlphaSpots(), false);
+        }
+        if (AlphaSecond == TeaP4Order.Motion) yield return (42.9f, TheClumpsTrade, true);
+        yield return (44.8f, _ => OnTheUptimeLayout(), false);
+        yield return (54.7f, _ => new Dictionary<PartyRole, Vector2> { [OffTank] = OffTanksShareSpot }, false);
+        yield return (63.0f, _ => new Dictionary<PartyRole, Vector2> { [OffTank] = UptimeLayout[OffTank] }, false);
     }
 
     private IEnumerable<(float At, Func<ScenarioProbe, IReadOnlyDictionary<PartyRole, Vector2>> Spots, bool Walk)> FinalWordCues()
@@ -216,9 +322,17 @@ internal sealed class TeaP4PerfectAlexanderStage
     // A human's movement key under each Motion, from 0.5 s before its walk until past its resolve.
     private IEnumerable<(float From, float Until)> KeysHeld()
     {
-        if (!new TeaP4PerfectAlexanderParts(First, Last).Plays(FinalWord)) yield break;
-        if (FirstOrder == TeaP4Order.Motion) yield return (C(FinalWord, 22.3f), C(FinalWord, 23.4f));
-        if (SecondOrder == TeaP4Order.Motion) yield return (C(FinalWord, 32.5f), C(FinalWord, 33.6f));
+        var parts = new TeaP4PerfectAlexanderParts(First, Last);
+        if (parts.Plays(FinalWord))
+        {
+            if (FirstOrder == TeaP4Order.Motion) yield return (C(FinalWord, 22.3f), C(FinalWord, 23.4f));
+            if (SecondOrder == TeaP4Order.Motion) yield return (C(FinalWord, 32.5f), C(FinalWord, 33.6f));
+        }
+        if (parts.Plays(Alpha))
+        {
+            if (AlphaFirst == TeaP4Order.Motion) yield return (C(Alpha, 38.4f), C(Alpha, 39.5f));
+            if (AlphaSecond == TeaP4Order.Motion) yield return (C(Alpha, 42.4f), C(Alpha, 43.5f));
+        }
     }
 
     private static IReadOnlyDictionary<PartyRole, Vector2> SouthOfWhereEachStands(ScenarioProbe p)
