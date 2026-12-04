@@ -26,6 +26,7 @@ public sealed partial class TeaP4PerfectAlexander
         presses.Provoked += provoke => Alexander.Hear(provoke, P4Duration.ProvokeTakesHold, () => Played);
         Ordained = new TeaP4Ordained(this);
         March = new TeaP4March(this);
+        OpticalSight = new TeaP4OpticalSight(this);
     }
 
     internal SimWorld World => world;

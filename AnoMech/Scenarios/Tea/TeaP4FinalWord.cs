@@ -18,6 +18,16 @@ public sealed partial class TeaP4PerfectAlexander
 
     public TeaP4March March { get; }
 
+    public TeaP4OpticalSight OpticalSight { get; }
+
+    // His bar that shows which Reprobation comes; the markers and the Reprobation are the piece's.
+    public void OpticalSightBar(float at, TeaP4OpticalSightKind kind, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (Played && Alexander.Enemy is { } alexander && alexander.IsAlive())
+                alexander.Cast(kind == TeaP4OpticalSightKind.Spread ? Actions.OpticalSightSpread : Actions.OpticalSightStack);
+        }, file, line);
+
     // His bar that shows the statuses to come; it does nothing itself.
     public void TheFinalWord(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(at, () =>
