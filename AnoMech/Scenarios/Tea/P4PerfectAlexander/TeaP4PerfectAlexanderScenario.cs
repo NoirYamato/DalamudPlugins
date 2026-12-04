@@ -85,13 +85,16 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
     {
         fight.TurnsTargetable(start + 2.0f);
         fight.TheFinalWord(start + 12.1f);
+        // UNVERIFIED: 0.8 s after the bar ends, one source's; none closer.
         fight.March.DealTheFinalWord(start + 16.9f, state.FinalWord);
         fight.OrdainedMotionOrStillness(start + 19.1f, state.FirstOrder);
         fight.Ordained.Resolve(start + 23.1f, state.FirstOrder);
+        // UNVERIFIED: the Ordained statuses 3.5 s after the first order resolves, one source's.
         fight.March.Ordain(start + 26.6f, state.FinalWord);
         fight.OrdainedMotionOrStillness(start + 29.3f, state.SecondOrder);
         fight.Ordained.Resolve(start + 33.3f, state.SecondOrder);
-        // UNVERIFIED: whether the first bar starts with its markers or 0.1 s after them, as the second does.
+        // UNVERIFIED: each Optical Sight's markers 5.1 s before its Reprobation, one source's; and whether the first bar
+        // starts with its markers or 0.1 s after them, as the second does.
         fight.OpticalSight.Mark(start + 40.5f, state.FirstOpticalSight, state.StackOrder);
         fight.OpticalSightBar(start + 40.5f, state.FirstOpticalSight);
         fight.OpticalSight.Reprobation(start + 45.6f, state.FirstOpticalSight);

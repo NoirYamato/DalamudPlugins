@@ -6,8 +6,8 @@ using AnoMech.Core.SimObjects;
 namespace AnoMech.Scenarios.Tea;
 
 // Ids and tunables of TEA's fourth phase, Perfect Alexander. Every value nobody has measured is marked UNVERIFIED here,
-// with the bounds known, to be tuned in this one place. An id upstream's TeaConstants already names (Enigma Codex, the
-// arena's objects) is taken from there.
+// with the bounds known, to be tuned in this one place; a time of the timeline is the scenario's literal, marked there.
+// An id upstream's TeaConstants already names (Enigma Codex, the arena's objects) is taken from there.
 public static class TeaP4Constants
 {
     // UNVERIFIED: no source names P4's weather; the floor is P3's.
@@ -137,7 +137,8 @@ public static class TeaP4Constants
         // A follower nearer its beacon than this has no direction from it, and is pushed backward along its own facing,
         // as the engine pushes a bot standing on a push's source. UNVERIFIED: what the game does with one there.
         public const float OnItsBeaconWithin = 0.01f;
-        // A light follower dies whose centre comes this near its beacon's: the two players' hitboxes.
+        // A light follower dies whose centre comes this near its beacon's. UNVERIFIED: the two players' hitboxes, taken
+        // for a touch; one source says only that a touch kills, and another's 22 y start is a hint, not a line.
         public const float LightFollowerTouchesWithin = 1.0f;
         // A dark follower dies that stood farther than this from its beacon as the march began. UNVERIFIED: one source's
         // hint; another says only that one too far dies.
@@ -154,18 +155,15 @@ public static class TeaP4Constants
         public const float TakeTargetsAt = 0.5f;
 
         // UNVERIFIED, every one of these: no pull of P4 has been measured.
-        // The Final Word's statuses land this long after its bar ends, and last until the Ordained ones replace them
-        // (whether the client shows a timer on them at all is unknown).
-        public const float FinalWordStatusesAfterItsBar = 0.8f;
+        // The Final Word's statuses last from their landing to the Ordained statuses that replace them, the scenario's
+        // 16.9 to 26.6 (whether the client shows a timer on them at all is unknown).
         public const float FinalWordStatusesLast = 9.7f;
-        // The Ordained statuses replace them this long after the first order resolves.
-        public const float OrdainedAfterTheFirstOrder = 3.5f;
         // The march stands still this long under the Ordained statuses, then pushes for MarchPush: from the statuses to
-        // the march's end lie 4.1 to 5.0 s, and the push may run up to 4.3 s.
+        // the march's end lie 4.1 to 5.0 s, and the push may run up to 4.3 s. The push eases out as the engine eases a
+        // bot's slide, 1 - (1 - t)^2 of the way at t of its time; the client's slide of the human may run otherwise,
+        // which moves only the moment a follower crosses the rim or touches its light beacon, never who dies.
         public const float MarchStandstill = 0.7f;
         public const float MarchPush = 3.4f;
-        // Optical Sight's head markers go out this long before its Reprobation.
-        public const float OpticalSightMarkersBeforeItsReprobation = 5.1f;
     }
 
     public static class P4Rules

@@ -189,11 +189,11 @@ public class TeaP4PerfectAlexanderFinalWordLpduHumanTests
 
     // -- The march --
 
-    // 19.9 y from its beacon: the march carries it 20 y.
+    // 19.9 y from its beacon: the march carries it 20 y, and it dies as it comes within a yalm, 2.6 s into the push.
     [Test]
     public void ALightFollowerTooNearItsBeaconTouchesIt()
         => Loses(BySeat, new TeaP4HumanStance { AtTheFinalWord = new Vector2(0f, 2f) }, (who, _, _) =>
-            [(who, P4ActionId.DivineRetributionLight, TeaP4March.TouchedItsLightBeacon, PushEnds)], TeaP4FinalWordKind.Light);
+            [(who, P4ActionId.DivineRetributionLight, TeaP4March.TouchedItsLightBeacon, PushStarts + TeaP4FinalWordTests.TouchesAfter(19.9f))], TeaP4FinalWordKind.Light);
 
     private static IEnumerable<TestCaseData> TooFarFromItsDarkBeacon()
     {
@@ -215,7 +215,7 @@ public class TeaP4PerfectAlexanderFinalWordLpduHumanTests
     [Test]
     public void ALightBeaconInTheMiddleHasItsFollowersTouchIt()
         => Loses(BySeat, new TeaP4HumanStance { AtTheFinalWord = Vector2.Zero }, (_, deal, _) =>
-            Followers(deal, TeaP4Colour.Light).Select(follower => (follower, (uint?)P4ActionId.DivineRetributionLight, TeaP4March.TouchedItsLightBeacon, PushEnds)).ToArray(),
+            Followers(deal, TeaP4Colour.Light).Select(follower => (follower, (uint?)P4ActionId.DivineRetributionLight, TeaP4March.TouchedItsLightBeacon, PushStarts + TeaP4FinalWordTests.TouchesAfter(9.6f))).ToArray(),
             TeaP4FinalWordKind.LightBeacon);
 
     [Test]

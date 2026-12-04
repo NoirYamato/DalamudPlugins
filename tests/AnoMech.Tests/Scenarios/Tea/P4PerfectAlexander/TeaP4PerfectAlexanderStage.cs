@@ -28,8 +28,8 @@ namespace AnoMech.Tests;
 //           the dark beacon inside C (0, 12.9), the six followers on (0, 9.6), 3.3 y north of it.
 //     19.1  the first order, 4 s, resolving at 23.1: under Motion each seat walks 4.2 y west (MT, H2, M1, R2) or east (OT,
 //           H1, M2, R1) from 22.8, and is back on its spot at 23.5.
-//     26.6  the hidden Ordained statuses; 27.3 the push, 20 y over 3.4 s, each follower toward (0, -10.4): the march is
-//           judged at 30.7.
+//     26.6  the hidden Ordained statuses; 27.3 the push, 20 y over 3.4 s, each follower toward (0, -10.4): a light
+//           follower that comes within a yalm of its beacon dies then, and the dark followers are judged at 30.7.
 //     29.3  the second order, resolving at 33.3: under Motion each seat walks 4.2 y south of where it stands from 33.0.
 //     33.6  everyone on the wait, (0, -7.0).
 //     40.5  the first Optical Sight's markers and bar; 40.8 everyone on its spread spot, or on its stack spot with the

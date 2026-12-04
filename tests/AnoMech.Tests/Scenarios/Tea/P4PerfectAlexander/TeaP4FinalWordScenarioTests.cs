@@ -129,14 +129,15 @@ public class TeaP4FinalWordScenarioTests
 
     // -- The march --
 
-    // OT, a light follower, is put on the north-south line at 25.0, its beacon 20.9 or 21.1 y north of it.
+    // OT, a light follower, is put on the north-south line at 25.0, its beacon 20.9 or 21.1 y north of it: within 21 y it
+    // dies as the push brings it within a yalm of its beacon.
     [TestCase(3.0f, true)]
     [TestCase(3.2f, false)]
     public void ALightFollowerStartedWithin21YalmsOfItsBeaconMarchesIntoItAndDies(float z, bool dies)
     {
         var run = TheStage.Run(MainTank, takeovers: new Takeover(25f, new Vector2(0f, z), Bot: OffTank));
 
-        if (dies) TeaP1LimitCutScenarioTests.AssertFirstDeath(run, OffTank, P4ActionId.DivineRetributionLight, PushEnds, TeaP4March.TouchedItsLightBeacon);
+        if (dies) TeaP1LimitCutScenarioTests.AssertFirstDeath(run, OffTank, P4ActionId.DivineRetributionLight, PushStarts + TeaP4FinalWordTests.TouchesAfter(17.9f + z), TeaP4March.TouchedItsLightBeacon);
         else Assert.That(run.Passed, run.ToString);
     }
 

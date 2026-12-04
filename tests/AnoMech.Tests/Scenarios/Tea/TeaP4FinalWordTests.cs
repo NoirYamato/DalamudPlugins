@@ -75,7 +75,7 @@ public class TeaP4FinalWordTests
 
     [TestCase(20.9f, true)]
     [TestCase(21.1f, false)]
-    public void ALightFollowerThatWouldComeWithinAYalmOfItsBeaconDiesAtThePushsEndWithDivineRetributionAtIt(float distance, bool dies)
+    public void ALightFollowerThatWouldComeWithinAYalmOfItsBeaconDiesAsThePushBringsItThereWithDivineRetributionAtIt(float distance, bool dies)
     {
         var march = Marched(spots: new() { [LightFollower] = new(0f, -17f + distance) });
 
@@ -86,8 +86,24 @@ public class TeaP4FinalWordTests
         }
         Assert.That(march.Run.Deaths.Select(death => (death.Role, TeaP4OrdainedTests.Reason(death.Cause))),
             Is.EqualTo(new[] { (LightFollower, TeaP4March.TouchedItsLightBeacon) }), march.Run.ToString);
-        Assert.That(march.Run.Deaths[0].Time, Is.EqualTo(PushEndsAt).Within(TimelineRun.FrameLate));
+        Assert.That(march.Run.Deaths[0].Time, Is.EqualTo(TouchesAt(distance)).Within(TimelineRun.FrameLate));
         Assert.That(march.At(P4ActionId.DivineRetributionLight), Is.EqualTo(new[] { LightFollower }));
+    }
+
+    // Pushed 20 y toward a beacon 11 y off, a light follower would pass through it and on past the rim: it dies as it
+    // comes within a yalm of the beacon, a second into the push, before the rim; its body slides on, as a body thrown does.
+    [Test]
+    public void ALightFollowerPushedThroughItsBeaconDiesAtTheTouchAndNotOfTheRim()
+    {
+        var march = Marched(spots: new() { [LightFollower] = new(0f, -6f) });
+        var death = march.Run.Deaths.Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((death.Role, TeaP4OrdainedTests.Reason(death.Cause)), Is.EqualTo((LightFollower, TeaP4March.TouchedItsLightBeacon)), march.Run.ToString);
+            Assert.That(death.Time, Is.EqualTo(TouchesAt(11f)).Within(TimelineRun.FrameLate));
+            Assert.That(death.Time, Is.LessThan(PushStartsAt + 1.5f), "before the rim, about 1.54 s into the push");
+        });
     }
 
     // The beacon is moved after the statuses and before the push: its followers go toward where it stands then.
@@ -222,6 +238,7 @@ public class TeaP4FinalWordTests
     // -- The march on the run's clock --
 
     // A second march, as β calls one, with no Final Word dealt: from 10.0, its push to 14.1, on spots put back at 9.0.
+    // Both are ordained before either plays, so the end read is the one going or next to come, not the last called.
     [Test]
     public void TheMarchIsTimedOnTheRunsClockAndASecondOneWithoutTheFinalWordPlaysTheSame()
     {
@@ -241,9 +258,17 @@ public class TeaP4FinalWordTests
         {
             Assert.That(Fight!.March.Marches, Is.EqualTo(new[] { (3f, 7.1f), (10f, 14.1f) }).Using<(float, float)>(Near));
             Assert.That(read.Select(entry => entry.Marching), Is.EqualTo(new[] { false, true, true, false, false, true, true, false }));
-            Assert.That(read[^1].PushEndsAt, Is.EqualTo(14.1f).Within(0.001f));
+            Assert.That(read.Select(entry => entry.PushEndsAt), Is.EqualTo(new[] { 7.1f, 7.1f, 7.1f, 14.1f, 14.1f, 14.1f, 14.1f, 14.1f }).Within(0.001f),
+                "the march going, else the next, else the last");
         });
     }
+
+    private static float TouchesAt(float distance) => PushStartsAt + TouchesAfter(distance);
+
+    // How far into the push a light follower that starts `distance` from its beacon comes within a yalm of it, on the
+    // push's ease-out.
+    internal static float TouchesAfter(float distance)
+        => P4Duration.MarchPush * (1f - MathF.Sqrt(1f - (distance - P4Geometry.LightFollowerTouchesWithin) / P4Geometry.MarchLength));
 
     private static bool Near((float, float) a, (float, float) b) => MathF.Abs(a.Item1 - b.Item1) < 0.001f && MathF.Abs(a.Item2 - b.Item2) < 0.001f;
 
