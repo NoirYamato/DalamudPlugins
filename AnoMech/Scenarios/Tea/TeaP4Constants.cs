@@ -175,5 +175,6 @@ public static class TeaP4Constants
         // A Collective Reprobation holding fewer kills everyone in it. UNVERIFIED pick: three were seen to live, and the
         // sources call fewer than four lenient without saying where it stops.
         public const int AStackNeedsAtLeast = 3;
+        public const int StackMarkers = 2;
     }
 }

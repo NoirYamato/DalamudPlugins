@@ -39,8 +39,8 @@ public sealed class TeaP4OpticalSight(TeaP4PerfectAlexander fight)
                 foreach (var member in fight.World.Party.ActiveMembers()) member.AttachLockonVfx(P4LockonId.Spread);
                 return;
             }
-            var marked = stackOrder.Where(seat => Living(seat) is not null).Take(2).ToList();
-            if (marked.Count < 2) return;
+            var marked = stackOrder.Where(seat => Living(seat) is not null).Take(P4Rules.StackMarkers).ToList();
+            if (marked.Count < P4Rules.StackMarkers) return;
             StackMarked = (marked[0], marked[1]);
             foreach (var seat in marked) Living(seat)!.AttachLockonVfx(P4LockonId.Stack);
         }, file, line);
