@@ -12,8 +12,9 @@ public static class TeaP4PerfectAlexanderPlan
 {
     // -- The Final Word part --
 
-    // Who takes which of Optical Sight's two stacks, and the one trade, if any, that puts a marker in each.
-    public sealed record StackGroupsOf(IReadOnlyList<PartyRole> North, IReadOnlyList<PartyRole> SouthEast, (PartyRole, PartyRole)? Trade);
+    // Who takes which of Optical Sight's two stacks, and the one trade, if any, that puts a marker in each: the
+    // seat that trades, and the flexer it trades places with.
+    public sealed record StackGroupsOf(IReadOnlyList<PartyRole> North, IReadOnlyList<PartyRole> SouthEast, (PartyRole Seat, PartyRole With)? Trade);
 
     private static readonly PartyRole[] North = [MainTank, ShieldHealer, MeleeDpsA, CasterDps];
     private static readonly PartyRole[] SouthEast = [OffTank, RegenHealer, MeleeDpsB, PhysRangedDps];
