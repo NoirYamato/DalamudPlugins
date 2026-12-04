@@ -2,6 +2,7 @@ using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
+using AnoMech.Scenarios;
 using AnoMech.Scenarios.Tea;
 using AnoMech.Scenarios.Tea.P4PerfectAlexander;
 using FFXIVClientStructs.FFXIV.Client.Game;
@@ -65,13 +66,41 @@ public class TeaP4PerfectAlexanderSecondRunTests
         });
     }
 
-    private sealed record Seen(int Alexanders, bool Targetable, int Provokes, Left Left);
+    // The first run of Fate Calibration alpha cut short at 30.0, its projections tethered, its clones up and its Plaints
+    // dealt, or at 69.0, the main tank vulnerable from Punishment; under godmode, since nobody moves here.
+    [TestCase(30f)]
+    [TestCase(69f)]
+    public void AnAlphaRunCutShortLeavesTheNextNothingOfItsOwn(float cutAt)
+    {
+        using var stay = new Stay((Alpha, Alpha), OffTank, godMode: true);
+
+        var first = stay.Play(until: cutAt);
+        var second = stay.Play(until: 1f);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.AtTheEnd.Alpha with { Target = null }, Is.Not.EqualTo(AlphaLeft.Nothing), "the first run had something of its own when cut");
+            if (cutAt > 66.3f) Assert.That(first.AtTheEnd.Alpha.Vulnerable, Is.Positive, "the first run was cut with Punishment's vulnerability on");
+            Assert.That(second.AtTheStart.Alpha, Is.EqualTo(AlphaLeft.Nothing with { Target = MainTank }),
+                "the second run starts with nothing of the first's, his target the main tank");
+            Assert.That(second.AtTheStart.Alexanders, Is.EqualTo(1), "and no clone");
+        });
+    }
+
+    private sealed record Seen(int Alexanders, bool Targetable, int Provokes, Left Left, AlphaLeft Alpha);
 
     // What a run left: its seats' Final Word and Ordained statuses, whether it marches, the markers sent since it
     // started, whether its stack marked anyone, and whether any seat is locked or still pushed.
     private sealed record Left(int Statuses, bool Marching, int Markers, bool StackMarked, bool Locked, bool Pushed)
     {
         public static readonly Left Nothing = new(0, false, 0, false, false, false);
+    }
+
+    // What a run of alpha left: projections, extra clones of him, tethers to the projections, Plaints recorded, seats
+    // carrying Physical Vulnerability Up, and whom he targets.
+    private sealed record AlphaLeft(int Projections, int Clones, int Tethers, int Plaints, int Vulnerable, PartyRole? Target)
+    {
+        public static readonly AlphaLeft Nothing = new(0, 0, 0, 0, 0, null);
     }
 
     private static readonly ushort[] FinalWordStatuses =
@@ -164,7 +193,14 @@ public class TeaP4PerfectAlexanderSecondRunTests
                 fight.OpticalSight.StackMarked is not null,
                 game.World.Party.ActiveMembers().Any(member => member.MovementLocked),
                 game.World.Party.ActiveMembers().Any(member => member.ConfusedChaseHeld));
-            return new Seen(alexanders.Count, fight.Alexander.Enemy?.Targetable ?? false, Scenario.Presses!.Provokes.Count(provoke => provoke.ByHuman), left);
+            var alpha = new AlphaLeft(
+                game.World.Children.OfType<SimEnemy>().Count(enemy => enemy.IsActive && enemy.BNpcBaseId == P4ActorId.Projection),
+                alexanders.Count - 1,
+                game.World.Children.OfType<SimTether>().Count(tether => tether.IsActive && tether.TetherId == P4TetherId.Projection),
+                fight.Plaints.Recorded.Count,
+                game.World.Party.ActiveMembers().Count(member => member.HasStatus(TeaPlaintIds.PhysicalVulnerabilityUp)),
+                PerRole.All.Cast<PartyRole?>().FirstOrDefault(role => fight.Alexander.Target is { } target && game.World.Party.Get(role!.Value) == target));
+            return new Seen(alexanders.Count, fight.Alexander.Enemy?.Targetable ?? false, Scenario.Presses!.Provokes.Count(provoke => provoke.ByHuman), left, alpha);
         }
 
         private int Markers() => fake.Timeline.Rows.Count(row => row["kind"] is "ac" or "ac_self" && row["id"] == "0x22");

@@ -1,5 +1,7 @@
 using AnoMech.Core.Game.Party;
+using AnoMech.Scenarios.Tea.P4PerfectAlexander;
 using static AnoMech.Core.Game.Party.PartyRole;
+using static AnoMech.Scenarios.Tea.P4PerfectAlexander.TeaP4PerfectAlexanderPart;
 using Stage = AnoMech.Tests.TeaP4PerfectAlexanderStage;
 
 namespace AnoMech.Tests;
@@ -24,6 +26,19 @@ public class TeaP4PerfectAlexanderChatTests
 
         Assert.That(run.Passed, run.ToString);
         Assert.That(run.Elapsed, Is.GreaterThan(TheTimelineEnds), "played on to the part's end");
+        Assert.That(chat.Where(line => !line.Contains("] Starting: ")), Is.Empty, () => string.Join(Environment.NewLine, chat));
+    }
+
+    // Fate Calibration alpha on the stage with bots alone, from its own start and on from the Final Word part.
+    [TestCase(Alpha, 74.7f)]
+    [TestCase(FinalWord, 57.6f + 74.7f)]
+    public void AnAlphaRunWithNobodyDeadPrintsNothingInChat(TeaP4PerfectAlexanderPart first, float theTimelineEnds)
+    {
+        IReadOnlyList<string> chat = [];
+        var run = new Stage { Seed = Seed, First = first, Last = Alpha }.Run(MainTank, probe: p => chat = p.Chat);
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(run.Elapsed, Is.GreaterThan(theTimelineEnds), "played on to the part's end");
         Assert.That(chat.Where(line => !line.Contains("] Starting: ")), Is.Empty, () => string.Join(Environment.NewLine, chat));
     }
 
