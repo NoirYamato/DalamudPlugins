@@ -13,9 +13,11 @@ namespace AnoMech.Scenarios.Tea;
 public enum TeaP4OpticalSightKind { Spread, Stack }
 
 // Optical Sight's markers and the Reprobations they call: a spread on every living player, or two stacks on the two
-// marked. The rows carry no effect; who dies is decided here from where everyone stands as each goes off. A tank under
-// its invulnerability is spared a spread, a stack too thin and both stacks (UNVERIFIED: no source says), but not the
-// Faithlessness a stack taken alone sets off. The Magic Vulnerability Up each Reprobation leaves is not played.
+// marked. The rows carry no effect; who dies is decided here from where everyone stands as each goes off. A spread on
+// another player and a player in both stacks die (UNVERIFIED: the sources speak only of heavy damage, and nobody was
+// seen to die of either). A tank under its invulnerability is spared a spread, a stack too thin and both stacks
+// (UNVERIFIED: no source says), but not the Faithlessness a stack taken alone sets off. The Magic Vulnerability Up each
+// Reprobation leaves is not played.
 public sealed class TeaP4OpticalSight(TeaP4PerfectAlexander fight)
 {
     internal const string InAnotherSpread =
@@ -24,11 +26,11 @@ public sealed class TeaP4OpticalSight(TeaP4PerfectAlexander fight)
     internal const string TooFewInAStack = "Shared a Collective Reprobation with only one other: each stack needs three or more";
     internal const string AStackTakenAlone = "A Collective Reprobation was taken alone, which sets off Faithlessness on everyone";
 
-    // From the stack's markers on: the two marked, the strat's read and the stacks'.
+    // From a stack's markers on: the two marked, the strat's read and the stacks'; a stack marking nobody leaves none.
     public (PartyRole First, PartyRole Second)? StackMarked { get; private set; }
 
     // A spread marks every living seat; a stack the first two living seats of the order. With fewer than two living, the
-    // stack marks nobody.
+    // stack marks nobody, and its Reprobation does nothing.
     public void Mark(float at, TeaP4OpticalSightKind kind, IReadOnlyList<PartyRole> stackOrder,
         [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => fight.At(at, () =>
@@ -39,6 +41,7 @@ public sealed class TeaP4OpticalSight(TeaP4PerfectAlexander fight)
                 foreach (var member in fight.World.Party.ActiveMembers()) member.AttachLockonVfx(P4LockonId.Spread);
                 return;
             }
+            StackMarked = null;
             var marked = stackOrder.Where(seat => Living(seat) is not null).Take(P4Rules.StackMarkers).ToList();
             if (marked.Count < P4Rules.StackMarkers) return;
             StackMarked = (marked[0], marked[1]);

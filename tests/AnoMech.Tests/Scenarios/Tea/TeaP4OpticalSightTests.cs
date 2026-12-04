@@ -63,6 +63,31 @@ public class TeaP4OpticalSightTests
         Assert.That(sight.Fight.OpticalSight.StackMarked, Is.EqualTo((MeleeDpsB, MainTank)));
     }
 
+    // A second stack's markers with one seat living mark nobody, and forget the first's: its Reprobation does nothing,
+    // where the first's pair, M1 still standing beside its fallen partner, would have set off Faithlessness.
+    [Test]
+    public void AStackMarkingNobodyLeavesNoPairOfAnEarlierStack()
+    {
+        var sight = Sighted(FourAndFour(), (world, fight) =>
+        {
+            fight.OpticalSight.Mark(MarkedAt, TeaP4OpticalSightKind.Stack, StackOrder);
+            world.Events.Add(1.5f, () =>
+            {
+                foreach (var seat in PerRole.All.Where(seat => seat != MeleeDpsA))
+                    world.Party.Get(seat)!.Die(SimCharacterDeathExtensions.Environment, "the test");
+            });
+            fight.OpticalSight.Mark(2f, TeaP4OpticalSightKind.Stack, StackOrder);
+            fight.OpticalSight.Reprobation(GoesOffAt, TeaP4OpticalSightKind.Stack);
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(sight.Fight.OpticalSight.StackMarked, Is.Null);
+            Assert.That(sight.Deaths().Select(death => death.Reason), Is.EqualTo(Enumerable.Repeat("the test", 7)), sight.Run.ToString);
+            Assert.That(sight.Run.Sent("ability", P4ActionId.CollectiveReprobation), Is.Empty);
+        });
+    }
+
     // -- The spread --
 
     [TestCase(5.9f, true)]
