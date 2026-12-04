@@ -387,4 +387,77 @@ public class TeaP4PerfectAlexanderFinalWordLpduAiTests
         Assert.That(run.Passed, () => $"{run}{Environment.NewLine}seed {seed}");
         Assert.That(Moves(trace!).Where(move => move.At > 23.6f && move.At < 33f), Is.Empty, $"seed {seed}");
     }
+    // A human dark beacon that walks after it was followed: from 24.3 it walks, a straight line at an even pace, to where
+    // the path ends, and stands there. The bots are sent off it again on the first look that sees it standing still, and
+    // stand 3.3 y from it toward the march's end by 26.1, in time for the march, whether it went back onto its spot,
+    // where they join the knot, or a yalm aside.
+    private static IEnumerable<TestCaseData> WalksAfterItWasFollowed()
+    {
+        yield return new TestCaseData(new Vector2(0f, 9.9f), 24.3f, new Vector2(0f, 12.9f), 25.0f, new[] { 24.25f, 25.25f })
+            .SetName("{m}(back onto its spot from 3 y north)");
+        yield return new TestCaseData(new Vector2(-0.4f, 16.1f), 24.3f, new Vector2(0f, 12.9f), 25.0f, new[] { 24.25f, 25.25f })
+            .SetName("{m}(back onto its spot from 3.2 y south)");
+        yield return new TestCaseData(new Vector2(3f, 12.9f), 24.4f, new Vector2(3f, 13.9f), 24.6f, new[] { 24.25f, 25.0f })
+            .SetName("{m}(a yalm on, standing again by 24.6)");
+    }
+
+    [TestCaseSource(nameof(WalksAfterItWasFollowed))]
+    public void TheBotDarkFollowersAreSentAgainOffAHumanDarkBeaconThatMovesAfterTheyWereSent(Vector2 from, float setsOff, Vector2 to, float stops,
+        float[] sentAt)
+    {
+        var spot = to + 3.3f * Vector2.Normalize(Stage.WhereTheMarchEnds - to);
+        var (run, follows, at, context) = Followed(from, (setsOff, stops, to));
+
+        Assert.That(run.Passed, () => $"{run}{Environment.NewLine}{context}");
+        Assert.Multiple(() =>
+        {
+            foreach (var seat in TheDarkFollowers)
+            {
+                Assert.That(Vector2.Distance(at[seat], spot), Is.LessThanOrEqualTo(Exactly), $"{seat} 3.3 y from the human toward the march's end, {context}");
+                Assert.That(follows.Where(move => move.Seat == seat.ToString()).Select(move => move.At), Is.EqualTo(sentAt).Within(0.06f),
+                    $"{seat}'s orders, {context}");
+            }
+        });
+    }
+
+    // One that first stands still at 24.75, off its spot, walking from 23.9: the looks at 25.0 and 25.25 see it standing,
+    // and the first sends the bots, who reach their spot by 26.1.
+    [Test]
+    public void TheBotDarkFollowersStandOffAHumanDarkBeaconThatFirstStandsStillLate()
+    {
+        var to = new Vector2(2f, 14.4f);
+        var spot = to + 3.3f * Vector2.Normalize(Stage.WhereTheMarchEnds - to);
+        var (run, follows, at, context) = Followed(new Vector2(-1.5f, 15.4f), (23.9f, 24.75f, to));
+
+        Assert.That(run.Passed, () => $"{run}{Environment.NewLine}{context}");
+        Assert.Multiple(() =>
+        {
+            foreach (var seat in TheDarkFollowers)
+                Assert.That(Vector2.Distance(at[seat], spot), Is.LessThanOrEqualTo(Exactly), $"{seat} 3.3 y from the human toward the march's end, {context}");
+            Assert.That(follows.Select(move => move.Seat), Is.EquivalentTo(TheDarkFollowers.Select(seat => seat.ToString())), $"one order each, {context}");
+            Assert.That(follows.Select(move => move.At), Is.All.EqualTo(25.0f).Within(0.06f), context);
+        });
+    }
+
+    // The human dark beacon taken over on `from` at 17.5, walking to `to` from `setsOff` until `stops`; the bots' orders
+    // from 23.6 and where each dark follower stands at 26.1.
+    private static (ScenarioRun Run, List<(float At, string Seat, bool Deferred)> Follows, Dictionary<PartyRole, Vector2> At, string Context) Followed(
+        Vector2 from, (float SetsOff, float Stops, Vector2 To) walk)
+    {
+        var seed = Random.Shared.Next();
+        var at = new Dictionary<PartyRole, Vector2>();
+        TraceLog? trace = null;
+        var run = Play(StillnessFirst, MeleeDpsA, seed, p =>
+        {
+            trace ??= (TraceLog)(object)Plugin.Log;
+            if (p.Crossed(TheFollowIsReadAt))
+                foreach (var seat in TheDarkFollowers) at[seat] = At(p, seat);
+            if (p.Time < walk.SetsOff || p.Time > walk.Stops + 0.1f) return;
+            var walked = Vector2.Lerp(from, walk.To, Math.Clamp((p.Time - walk.SetsOff) / (walk.Stops - walk.SetsOff), 0f, 1f));
+            p.World.Party.Player!.SetPosition(new Vector3(walked.X, 0f, walked.Y));
+        }, stopAt: TheRunStops, takeovers: new Takeover(TheHumanTakesItsSpotAt, from));
+
+        var context = $"the human dark beacon from ({F(from.X)}, {F(from.Y)}) to ({F(walk.To.X)}, {F(walk.To.Y)}), seed {seed}";
+        return (run, Moves(trace!).Where(move => move.At > 23.6f && move.At < 33f).ToList(), at, context);
+    }
 }

@@ -43,13 +43,6 @@ public partial class TeaP4PerfectAlexanderLpduAi : IScenarioAi<TeaP4PerfectAlexa
             (MainTank, new(-0.2f, -10.3f)), (OffTank, new(8.2f, -1.2f)), (RegenHealer, new(0.6f, 3.9f)), (ShieldHealer, new(2.1f, 7.8f)),
             (MeleeDpsA, new(-3.1f, 3.1f)), (MeleeDpsB, new(3.8f, 3.1f)), (PhysRangedDps, new(5.6f, 5.6f)), (CasterDps, new(-3.4f, 7.1f)));
 
-    private bool NobodyPressesFor(PartyRole seat)
-    {
-        if (world.Party.Get(seat) is not { } member || !ReferenceEquals(member, world.Party.Player)) return true;
-        if (world.Party.IsBotDriven(member) && !state.PlayerPressesItsOwnActions) return true;
-        return seat.IsTank() && !TeaParty.OnATankJob(member);
-    }
-
     private bool IsABot(PartyRole seat) => world.Party.Get(seat) is { } member && world.Party.IsBotDriven(member);
 
     private void PutEveryoneOn(IAiMove spots)

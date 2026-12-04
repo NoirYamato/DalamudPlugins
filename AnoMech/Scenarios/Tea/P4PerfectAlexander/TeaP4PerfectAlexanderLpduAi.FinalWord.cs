@@ -18,7 +18,7 @@ public partial class TeaP4PerfectAlexanderLpduAi
     private const float MotionsStep = 4.2f;
 
     private const float TheDarkFollowersFirstLookAtAHumanDarkBeaconAt = 24.0f;
-    private const float TheDarkFollowersLastLookAtAHumanDarkBeaconAt = 25.5f;
+    private const float TheDarkFollowersLastLookAtAHumanDarkBeaconAt = 25.25f;
     private const float TheDarkFollowersLookEvery = 0.25f;
     private const float AHumanDarkBeaconStandsStillWithin = 0.1f;
     private const float AHumanDarkBeaconIsOffItsSpotBeyond = 0.3f;
@@ -112,7 +112,8 @@ public partial class TeaP4PerfectAlexanderLpduAi
         var stoodStill = theHumanDarkBeaconStoodOnAtTheLastLook is { } before && Vector2.Distance(before, standsOn) < AHumanDarkBeaconStandsStillWithin;
         theHumanDarkBeaconStoodOnAtTheLastLook = standsOn;
         var offItsSpot = Vector2.Distance(standsOn, TheDarkBeaconsSpotInsideC);
-        if (!stoodStill || offItsSpot <= AHumanDarkBeaconIsOffItsSpotBeyond || offItsSpot > AHumanDarkBeaconIsFollowedWithin) return Nobody();
+        var nothingSentYet = theDarkFollowersWereLastSentOffAHumanDarkBeaconOn is null;
+        if (!stoodStill || (nothingSentYet && offItsSpot <= AHumanDarkBeaconIsOffItsSpotBeyond) || offItsSpot > AHumanDarkBeaconIsFollowedWithin) return Nobody();
         var spot = standsOn + TheDarkFollowersStandFromTheirBeacon * Vector2.Normalize(WhereTheMarchEnds - standsOn);
         if (theDarkFollowersWereLastSentOffAHumanDarkBeaconOn is { } sent && Vector2.Distance(sent, spot) <= TheDarkFollowersAreSentAgainBeyond) return Nobody();
         theDarkFollowersWereLastSentOffAHumanDarkBeaconOn = spot;
