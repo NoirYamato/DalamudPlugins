@@ -30,6 +30,10 @@ internal sealed record TimelineRunOptions
 
     // Runs each frame as the scenario's Tick.
     public Action? Tick { get; init; }
+
+    // Frames of their own length, as a hitch makes one: each the first frame that starts at or after its `At` on the run's
+    // clock. Every other frame is ScenarioRun.FrameSeconds.
+    public IReadOnlyList<(float At, float Seconds)> LongFrames { get; init; } = [];
 }
 
 // One cast or ActionEffect the sim sent: who sent it, from or at which scenario-local spot, facing where, at whom, and
@@ -118,6 +122,7 @@ internal static class TimelineRun
             fake.Frame(ScenarioRun.FrameSeconds, game.Tick);
             if (game.Status < SessionStatus.Running)
                 failure = "did not start";
+            var longFrames = new Queue<(float At, float Seconds)>(options.LongFrames.OrderBy(frame => frame.At));
             var elapsed = 0f;
             // From Frozen on, SessionStatus holds only runs that froze or finished.
             while (failure is null && game.Status < SessionStatus.Frozen)
@@ -127,8 +132,9 @@ internal static class TimelineRun
                     failure = $"not finished after {ScenarioRun.TimeoutSeconds} s";
                     break;
                 }
-                fake.Frame(ScenarioRun.FrameSeconds, game.Tick);
-                elapsed += ScenarioRun.FrameSeconds;
+                var frame = longFrames.TryPeek(out var next) && game.World.Events.Elapsed >= next.At ? longFrames.Dequeue().Seconds : ScenarioRun.FrameSeconds;
+                fake.Frame(frame, game.Tick);
+                elapsed += frame;
             }
         }
         catch (Exception e)

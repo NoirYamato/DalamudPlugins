@@ -24,6 +24,7 @@ public sealed partial class TeaP4PerfectAlexander
         this.presses = presses;
         Alexander = new TeaBoss(world, P4Rules.NoWalk);
         presses.Provoked += provoke => Alexander.Hear(provoke, P4Duration.ProvokeTakesHold, () => Played);
+        Ordained = new TeaP4Ordained(this);
     }
 
     internal SimWorld World => world;
