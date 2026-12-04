@@ -527,17 +527,10 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
     {
         presses.CatchUp();
         if (!Played || !target.IsAlive()) return;
-        var reach = SheetRange(P2ActionId.DoubleRocketPunch);
-        var inIt = world.Party.ActiveMembers().Where(member => TeaParty.Apart(member.Position, target.Position) <= reach).ToList();
         var verdicts = new Verdicts();
-        foreach (var member in inIt.Where(member => !TeaParty.Invulnerable(member)))
-        {
-            var why = !TeaParty.OnATankSeat(member) ? NonTankInThePunch
-                : inIt.Count < P2Rules.DoubleRocketPunchNeeds ? PunchTakenAlone
-                : TeaParty.ShortOfMitigation(member, P2Rules.DoubleRocketPunchMitigation, P2ActionId.DoubleRocketPunch, world.Party) ? PunchWithoutMitigation
-                : null;
-            if (why is not null) verdicts.Kill(member, P2ActionId.DoubleRocketPunch, why);
-        }
+        TeaTankShare.Judge(new TeaTankShareRule(P2ActionId.DoubleRocketPunch, SheetRange(P2ActionId.DoubleRocketPunch),
+            P2Rules.DoubleRocketPunchNeeds, P2Rules.DoubleRocketPunchMitigation,
+            NonTankInThePunch, PunchTakenAlone, PunchWithoutMitigation), target.Position, world.Party, verdicts);
         verdicts.Deal();
     }
 
