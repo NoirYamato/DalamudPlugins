@@ -15,9 +15,6 @@ public enum TeaP4FinalWordKind { LightBeacon, Light, DarkBeacon, Dark }
 public sealed class TeaP4PerfectAlexanderState
 {
     private const string TheFinalWordsRolls = "tea-p4-final-word";
-    private const string AlphasRolls = "tea-p4-alpha";
-    private const string BetasRolls = "tea-p4-beta";
-    private const string TheJudgmentsRolls = "tea-p4-judgment";
 
     // The Final Word's dealing, slot by slot: the light beacon, its three followers, the dark beacon, its three.
     private static readonly TeaP4FinalWordKind[] Slots =
@@ -63,10 +60,6 @@ public sealed class TeaP4PerfectAlexanderState
         StackOrder = overrides.StackMarked is { } marked
             ? [marked.First, marked.Second, .. ordered.Where(seat => seat != marked.First && seat != marked.Second)]
             : ordered;
-
-        _ = rng.Fork(AlphasRolls);
-        _ = rng.Fork(BetasRolls);
-        _ = rng.Fork(TheJudgmentsRolls);
     }
 
     public static TeaP4MarchRole RoleOf(PartyRole seat, TeaP4FinalWordKind kind)

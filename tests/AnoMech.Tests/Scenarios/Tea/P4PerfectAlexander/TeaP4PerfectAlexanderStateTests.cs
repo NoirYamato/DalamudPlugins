@@ -1,6 +1,8 @@
 using System.Reflection;
+using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
+using AnoMech.Scenarios.Tea;
 using AnoMech.Scenarios.Tea.P1LivingLiquid;
 using AnoMech.Scenarios.Tea.P2Bjcc;
 using AnoMech.Scenarios.Tea.P4PerfectAlexander;
@@ -9,7 +11,7 @@ using static AnoMech.Scenarios.Tea.P4PerfectAlexander.TeaP4PerfectAlexanderPart;
 namespace AnoMech.Tests;
 
 // The parts a run plays, which no setting picks, and the State's forks, one per part that rolls, each made whatever part
-// the run starts at. No part is built yet, so only a headless run's pin gives the State its parts.
+// the run starts at. A run without a pin plays the parts built; a headless run's pin picks others.
 public class TeaP4PerfectAlexanderStateTests
 {
     private static readonly TeaP4PerfectAlexanderPart[] EveryPart = [FinalWord, Alpha, Beta, Judgment, Prison];
@@ -38,7 +40,7 @@ public class TeaP4PerfectAlexanderStateTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(names, Is.EqualTo(new[] { "tea-p4-final-word", "tea-p4-alpha", "tea-p4-beta", "tea-p4-judgment" }));
+            Assert.That(names, Is.EqualTo(new[] { "tea-p4-final-word" }));
             Assert.That(names.Intersect(ForkNames(typeof(TeaP1LivingLiquidState)).Concat(ForkNames(typeof(TeaP2BjccState)))), Is.Empty);
             foreach (var name in names)
                 Assert.That(drawn.Fork(name).Next(1_000_000), Is.EqualTo(new Rng(seed).Fork(name).Next(1_000_000)), name);
@@ -90,6 +92,8 @@ public class TeaP4PerfectAlexanderStateTests
         var shown = typeof(TeaP4PerfectAlexanderStateOverrides).GetProperties(BindingFlags.Instance | BindingFlags.Public);
         var pinned = Pinned(Beta, Judgment);
         pinned.PlayerPressesItsOwnActions = true;
+        pinned.FinalWordDeal = [TeaP4PerfectAlexanderState.RoleOf(PartyRole.MainTank, TeaP4FinalWordKind.LightBeacon)];
+        pinned.StackMarked = (PartyRole.RegenHealer, PartyRole.ShieldHealer);
         var json = ScenarioSettingsSync.Serialize(pinned)!;
         var peer = new TeaP4PerfectAlexanderStateOverrides();
 
@@ -98,9 +102,11 @@ public class TeaP4PerfectAlexanderStateTests
             Assert.That(shown.Select(property => Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType),
                 Has.None.EqualTo(typeof(TeaP4PerfectAlexanderPart)).And.None.EqualTo(typeof((TeaP4PerfectAlexanderPart, TeaP4PerfectAlexanderPart))));
             Assert.That(shown.Select(property => property.Name), Has.None.EqualTo("StartFrom"));
-            Assert.That(json, Does.Not.Contain("Parts").And.Not.Contain("StartFrom").And.Not.Contain("PlayerPressesItsOwnActions"));
+            Assert.That(json, Does.Not.Contain("Parts").And.Not.Contain("StartFrom").And.Not.Contain("PlayerPressesItsOwnActions")
+                .And.Not.Contain("FinalWordDeal").And.Not.Contain("StackMarked"));
             Assert.That(ScenarioSettingsSync.Apply(peer, json), Is.True);
             Assert.That((peer.Parts, peer.PlayerPressesItsOwnActions), Is.EqualTo(((ValueTuple<TeaP4PerfectAlexanderPart, TeaP4PerfectAlexanderPart>?)null, false)));
+            Assert.That((peer.FinalWordDeal, peer.StackMarked), Is.EqualTo(((IReadOnlyList<TeaP4MarchRole>?)null, ((PartyRole, PartyRole)?)null)));
         });
     }
 

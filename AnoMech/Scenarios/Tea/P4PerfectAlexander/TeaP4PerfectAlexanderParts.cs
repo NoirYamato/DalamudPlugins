@@ -16,7 +16,7 @@ public enum TeaP4PerfectAlexanderPart
 public sealed record TeaP4PerfectAlexanderParts(TeaP4PerfectAlexanderPart First, TeaP4PerfectAlexanderPart Last)
 {
     // What a run plays: the fight from its start to the last part built.
-    internal static TeaP4PerfectAlexanderParts? Whole => new(TeaP4PerfectAlexanderPart.FinalWord, TeaP4PerfectAlexanderPart.FinalWord);
+    internal static TeaP4PerfectAlexanderParts Whole => new(TeaP4PerfectAlexanderPart.FinalWord, TeaP4PerfectAlexanderPart.FinalWord);
 
     public bool Plays(TeaP4PerfectAlexanderPart part) => part >= First && part <= Last;
 
@@ -33,5 +33,5 @@ public sealed record TeaP4PerfectAlexanderParts(TeaP4PerfectAlexanderPart First,
     public static TeaP4PerfectAlexanderParts From(TeaP4PerfectAlexanderStateOverrides overrides)
         => overrides.Parts is { } pinned
             ? new TeaP4PerfectAlexanderParts(pinned.First, pinned.Last < pinned.First ? pinned.First : pinned.Last)
-            : Whole ?? throw new InvalidOperationException("no part built yet");
+            : Whole;
 }

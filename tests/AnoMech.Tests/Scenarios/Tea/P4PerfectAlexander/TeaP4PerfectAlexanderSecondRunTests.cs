@@ -14,8 +14,8 @@ namespace AnoMech.Tests;
 // The plugin keeps one scenario instance for the session, so a second Start, a Retry, Auto-restart and Drill all play
 // it again, on the same world; every other test plays a fresh instance once. Here one instance plays a part twice in one
 // stay, with no strat, the player a human off tank that presses Provoke on Perfect Alexander once he can be targeted.
-// A run cut short leaves nothing of its own to the next: no Final Word or Ordained status, no march, no marker and no
-// stack marked.
+// A run cut short leaves nothing of its own to the next: no Final Word or Ordained status, no march, no marker, no
+// stack marked, and nobody locked or still pushed.
 public class TeaP4PerfectAlexanderSecondRunTests
 {
     [Test]
@@ -59,6 +59,8 @@ public class TeaP4PerfectAlexanderSecondRunTests
         Assert.Multiple(() =>
         {
             Assert.That(first.AtTheEnd.Left, Is.Not.EqualTo(Left.Nothing), "the first run had something of its own when cut");
+            if (cutAt < 30.7f)
+                Assert.That((first.AtTheEnd.Left.Locked, first.AtTheEnd.Left.Pushed), Is.EqualTo((true, true)), "the first run was cut mid-push");
             Assert.That(second.AtTheStart.Left, Is.EqualTo(Left.Nothing), "the second run starts with nothing of the first's");
         });
     }
@@ -66,10 +68,10 @@ public class TeaP4PerfectAlexanderSecondRunTests
     private sealed record Seen(int Alexanders, bool Targetable, int Provokes, Left Left);
 
     // What a run left: its seats' Final Word and Ordained statuses, whether it marches, the markers sent since it
-    // started and whether its stack marked anyone.
-    private sealed record Left(int Statuses, bool Marching, int Markers, bool StackMarked)
+    // started, whether its stack marked anyone, and whether any seat is locked or still pushed.
+    private sealed record Left(int Statuses, bool Marching, int Markers, bool StackMarked, bool Locked, bool Pushed)
     {
-        public static readonly Left Nothing = new(0, false, 0, false);
+        public static readonly Left Nothing = new(0, false, 0, false, false, false);
     }
 
     private static readonly ushort[] FinalWordStatuses =
@@ -159,7 +161,9 @@ public class TeaP4PerfectAlexanderSecondRunTests
                 game.World.Party.ActiveMembers().Sum(member => FinalWordStatuses.Count(member.HasStatus)),
                 fight.March.Marching,
                 Markers() - markersBefore,
-                fight.OpticalSight.StackMarked is not null);
+                fight.OpticalSight.StackMarked is not null,
+                game.World.Party.ActiveMembers().Any(member => member.MovementLocked),
+                game.World.Party.ActiveMembers().Any(member => member.ConfusedChaseHeld));
             return new Seen(alexanders.Count, fight.Alexander.Enemy?.Targetable ?? false, Scenario.Presses!.Provokes.Count(provoke => provoke.ByHuman), left);
         }
 
