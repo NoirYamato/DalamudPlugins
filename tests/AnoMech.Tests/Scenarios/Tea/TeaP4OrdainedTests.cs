@@ -233,7 +233,7 @@ public class TeaP4OrdainedTests
     }
 
     // A run reports a death's cause as the action's name with the reason in brackets.
-    private static string Reason(string cause)
+    internal static string Reason(string cause)
         => cause.EndsWith(')') && cause.IndexOf(" (", StringComparison.Ordinal) is var open and >= 0 ? cause[(open + 2)..^1] : cause;
 
     // What a test does with the player's input and the world, on the run's clock.
