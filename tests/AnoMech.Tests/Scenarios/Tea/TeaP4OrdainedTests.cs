@@ -1,4 +1,5 @@
 using System.Numerics;
+using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
@@ -152,6 +153,61 @@ public class TeaP4OrdainedTests
         Assert.That(result.Run.Deaths.Select(death => Reason(death.Cause)), Is.EqualTo(new[] { TeaP4Ordained.MovedUnderStillness }), result.Run.ToString);
     }
 
+    // -- A pause round the resolve --
+
+    // The player walks from 4.2 and is paused 0.2 s or two frames before the resolve, for 20 frames; ten frames in it keeps
+    // its key down or lets go. The halt holds the clock and the resolve, and the activity is sampled again as the run
+    // resumes: what the player does on resuming is what each order reads, not what it did as the pause began.
+    [TestCase(TeaP4Order.Motion, true, true, 0.2f)]
+    [TestCase(TeaP4Order.Motion, true, true, 2 * Frame)]
+    [TestCase(TeaP4Order.Motion, false, false, 0.2f)]
+    [TestCase(TeaP4Order.Motion, false, false, 2 * Frame)]
+    [TestCase(TeaP4Order.Stillness, false, true, 0.2f)]
+    [TestCase(TeaP4Order.Stillness, false, true, 2 * Frame)]
+    [TestCase(TeaP4Order.Stillness, true, false, 0.2f)]
+    [TestCase(TeaP4Order.Stillness, true, false, 2 * Frame)]
+    public void APauseJustBeforeTheResolveJudgesWhatThePlayerDoesAsItResumes(TeaP4Order order, bool heldThrough, bool kept, float pausedBefore)
+    {
+        var halted = new List<float>();
+        var result = Judged(order,
+            input => input.Hold(ResolvesAt - 0.8f, ResolvesAt + 0.3f, presses => presses.MovementInputActive = true, presses => presses.MovementInputActive = false),
+            eachFrame: PausedRoundTheResolve(pausedBefore, heldThrough, halted));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(halted, Has.Count.EqualTo(20), "halted for 20 frames");
+            Assert.That(halted, Has.All.EqualTo(halted[0]).And.All.LessThan(ResolvesAt), "the clock held short of the resolve");
+            Assert.That(result.Run.Deaths.Count, Is.EqualTo(kept ? 0 : 1), result.Run.ToString);
+            var row = (order, kept) switch
+            {
+                (TeaP4Order.Motion, true) => P4ActionId.OrdainedMotionKept,
+                (TeaP4Order.Motion, false) => P4ActionId.OrdainedMotionFailed,
+                (_, true) => P4ActionId.OrdainedStillnessKept,
+                _ => P4ActionId.OrdainedStillnessFailed,
+            };
+            Assert.That(result.At(row), Is.EqualTo(new[] { MainTank }));
+        });
+    }
+
+    private static Action<Input, Game> PausedRoundTheResolve(float pausedBefore, bool heldThrough, List<float> halted)
+    {
+        var asked = false;
+        var frames = 0;
+        return (input, game) =>
+        {
+            if (!asked && game.World.Events.Elapsed >= ResolvesAt - pausedBefore - Frame / 2f)
+            {
+                game.Pause();
+                asked = true;
+                return;
+            }
+            if (!game.UserPaused) return;
+            halted.Add(game.World.Events.Elapsed);
+            if (++frames == 10) input.Presses!.MovementInputActive = heldThrough;
+            if (frames == 20) game.Resume();
+        };
+    }
+
     // -- Who is judged --
 
     // The bots stand still under Motion and walk under Stillness, from 4.0 to past the resolve: only the player's seat is
@@ -272,7 +328,7 @@ public class TeaP4OrdainedTests
     // Spawned targetable as a later start spawns him; the order's bar at 1.0 and its resolve at 5.0, and a trailing event
     // keeps the run going to 7.0.
     private static Judgment Judged(TeaP4Order order, Action<Input> schedule, bool human = true, bool godMode = false,
-        IReadOnlyList<(float At, float Seconds)>? longFrames = null)
+        IReadOnlyList<(float At, float Seconds)>? longFrames = null, Action<Input, Game>? eachFrame = null)
     {
         TeaP4PerfectAlexander? piece = null;
         TeaPresses? presses = null;
@@ -298,6 +354,7 @@ public class TeaP4OrdainedTests
             PlayerRole = MainTank,
             GodMode = godMode,
             LongFrames = longFrames ?? [],
+            EachFrame = eachFrame is null ? null : game => eachFrame(input!, game),
             Tick = () =>
             {
                 piece?.Tick();

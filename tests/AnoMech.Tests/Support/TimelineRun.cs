@@ -34,6 +34,9 @@ internal sealed record TimelineRunOptions
     // Frames of their own length, as a hitch makes one: each the first frame that starts at or after its `At` on the run's
     // clock. Every other frame is ScenarioRun.FrameSeconds.
     public IReadOnlyList<(float At, float Seconds)> LongFrames { get; init; } = [];
+
+    // Runs after each frame, between frames, as a click or a command does: a pause asked for here takes hold on the next.
+    public Action<Game>? EachFrame { get; init; }
 }
 
 // One cast or ActionEffect the sim sent: who sent it, from or at which scenario-local spot, facing where, at whom, and
@@ -135,6 +138,7 @@ internal static class TimelineRun
                 var frame = longFrames.TryPeek(out var next) && game.World.Events.Elapsed >= next.At ? longFrames.Dequeue().Seconds : ScenarioRun.FrameSeconds;
                 fake.Frame(frame, game.Tick);
                 elapsed += frame;
+                options.EachFrame?.Invoke(game);
             }
         }
         catch (Exception e)
