@@ -5,8 +5,9 @@ using Stage = AnoMech.Tests.TeaP4PerfectAlexanderStage;
 namespace AnoMech.Tests;
 
 // A run talks the player through nothing: the Final Word part with nobody dead prints nothing in chat but the session's
-// own start line, with the player's seat driven as a bot or a human from the first frame. Played on the stage until the
-// part has its strat, which the strat's and the scripted human's cases replace.
+// own start line, with the player's seat driven as a bot or a human from the first frame. The strat plays with the
+// player's seat driven as a bot; a human from the first frame plays on the stage until the scripted human's cases
+// replace those.
 public class TeaP4PerfectAlexanderChatTests
 {
     private const int Seed = 17;
@@ -21,6 +22,17 @@ public class TeaP4PerfectAlexanderChatTests
         IReadOnlyList<string> chat = [];
         var stage = human is null ? new Stage { Seed = Seed } : new Stage { Seed = Seed, HumanUntil = 60f };
         var run = stage.Run(human ?? MainTank, probe: p => chat = p.Chat);
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(run.Elapsed, Is.GreaterThan(TheTimelineEnds), "played on to the part's end");
+        Assert.That(chat.Where(line => !line.Contains("] Starting: ")), Is.Empty, () => string.Join(Environment.NewLine, chat));
+    }
+
+    [Test]
+    public void ARunOfTheStratWithNobodyDeadPrintsNothingInChat()
+    {
+        IReadOnlyList<string> chat = [];
+        var run = TeaP4PerfectAlexanderFinalWordLpduAiTests.Play(new Stage(), MainTank, Seed, p => chat = p.Chat);
 
         Assert.That(run.Passed, run.ToString);
         Assert.That(run.Elapsed, Is.GreaterThan(TheTimelineEnds), "played on to the part's end");
