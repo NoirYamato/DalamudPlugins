@@ -66,15 +66,18 @@ public class TeaP4PerfectAlexanderStateTests
         Assert.That(EveryPart.Select(middle.Plays), Is.EqualTo(new[] { false, true, true, true, false }));
     }
 
-    // Until the Final Word part is built no run can play: without a pin the State has no parts, and no part has a clock.
+    // The Final Word part has its clock, two seconds before he turns targetable, and the later parts none yet. Until its
+    // strat and the catalog entry come, no whole run is offered: without a pin the State has no parts.
     [Test]
-    public void NoPartIsBuiltYet()
+    public void OnlyTheFinalWordPartHasAClockAndNoWholeRunIsOfferedYet()
     {
         Assert.Multiple(() =>
         {
             Assert.That(TeaP4PerfectAlexanderParts.Whole, Is.Null);
             Assert.That(() => Parts(new TeaP4PerfectAlexanderStateOverrides()), Throws.InvalidOperationException);
-            foreach (var part in EveryPart)
+            Assert.That(TeaP4PerfectAlexanderParts.FightClock(FinalWord), Is.EqualTo(-2.0f));
+            Assert.That(new TeaP4PerfectAlexanderParts(FinalWord, FinalWord).Start(FinalWord), Is.Zero);
+            foreach (var part in EveryPart.Where(part => part != FinalWord))
                 Assert.That(() => TeaP4PerfectAlexanderParts.FightClock(part), Throws.TypeOf<ArgumentOutOfRangeException>(), part.ToString());
         });
     }

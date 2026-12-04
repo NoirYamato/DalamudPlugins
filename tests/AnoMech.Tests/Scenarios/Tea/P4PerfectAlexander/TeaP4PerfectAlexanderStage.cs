@@ -1,21 +1,256 @@
 using System.Numerics;
+using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
+using AnoMech.Scenarios;
+using AnoMech.Scenarios.Tea;
+using AnoMech.Scenarios.Tea.P4PerfectAlexander;
+using static AnoMech.Core.Game.Party.PartyRole;
+using static AnoMech.Scenarios.Tea.P4PerfectAlexander.TeaP4PerfectAlexanderPart;
 
 namespace AnoMech.Tests;
 
-// The fight as the rule tests play it, with no strat: each seat put where the fight asks, cue by cue. Each part's plan
+// The fight as the rule tests play it, with no strat: the scenario runs with a strat index past its list, which seats all
+// eight and moves nobody, and this puts every seat, by teleport, where the fight asks, a frame after each cue; under
+// Ordained Motion it walks them instead, and holds a human's movement key. A test then moves one seat into a mistake.
+// Spots are the arena's (x east, z south). Times are each part's own; C puts one on the run's clock. Each part's plan
 // fills in its own cues as it is built.
 //
 // The timeline, on the run's clock r = P + 2.0, P the fight's clock from Perfect Alexander turning targetable:
 //   r 0.0   he stands in the middle facing north, untargetable and off the enemy list; Enigma Codex on every living seat
-//   (each part adds its own lines here)
-internal static class TeaP4PerfectAlexanderStage
+//
+//   The Final Word (t = P + 2.0; pinned by default: MT the light beacon, OT, H1 and H2 its followers, M1 the dark
+//   beacon, M2, R1 and R2 its followers; Motion first; the spread first; MT and OT marked for the stack)
+//     0.05  everyone on the uptime layout.
+//     2.0   he turns targetable, joins the enemy list and takes the main tank.
+//     12.1  The Final Word, 4 s; 16.9 its four statuses, 9.7 s each. 17.3 the light beacon at the north wall (0, -17.9),
+//           the dark beacon inside C (0, 12.9), the six followers on (0, 9.6), 3.3 y north of it.
+//     19.1  the first order, 4 s, resolving at 23.1: under Motion each seat walks 4.2 y west (MT, H2, M1, R2) or east (OT,
+//           H1, M2, R1) from 22.8, and is back on its spot at 23.5.
+//     26.6  the hidden Ordained statuses; 27.3 the push, 20 y over 3.4 s, each follower toward (0, -10.4): the march is
+//           judged at 30.7.
+//     29.3  the second order, resolving at 33.3: under Motion each seat walks 4.2 y south of where it stands from 33.0.
+//     33.6  everyone on the wait, (0, -7.0).
+//     40.5  the first Optical Sight's markers and bar; 40.8 everyone on its spread spot, or on its stack spot with the
+//           flex; 45.6 its Reprobation. 46.6 the second's markers, 46.7 its bar, 46.9 its spots, 51.7 its Reprobation.
+//     51.9  everyone on the uptime layout; 57.6 the part's timeline ends, with Alpha not played, and the run reports a
+//           second later.
+internal sealed class TeaP4PerfectAlexanderStage
 {
     // A strat index no scenario has, so a run plays no strat.
     public const int NoStrat = int.MaxValue;
 
-    public static void Seat(SimWorld world, PartyRole role, Vector2 spot) => TimelineRun.Place(world, role, spot.X, spot.Y);
+    public TeaP4PerfectAlexanderPart First { get; init; } = FinalWord;
+    public TeaP4PerfectAlexanderPart Last { get; init; } = FinalWord;
 
-    public static void EveryoneOn(SimWorld world, IReadOnlyDictionary<PartyRole, Vector2> spots) => TimelineRun.Place(world, spots);
+    // The player's seat stays on the stage until then though it is a human from the start, holding its own movement key
+    // under Motion. Null: it follows the stage, driven as a bot, until a test first takes it over.
+    public float? HumanUntil { get; init; }
+
+    public bool GodMode { get; init; }
+
+    public int? Seed { get; init; }
+
+    // The Final Word part's pins.
+    public IReadOnlyList<TeaP4MarchRole> Dealing { get; init; } = Rotation(0);
+    public TeaP4Order FirstOrder { get; init; } = TeaP4Order.Motion;
+    public TeaP4OpticalSightKind FirstOpticalSight { get; init; } = TeaP4OpticalSightKind.Spread;
+    public (PartyRole First, PartyRole Second) StackMarked { get; init; } = (MainTank, OffTank);
+
+    public TeaP4Order SecondOrder => FirstOrder == TeaP4Order.Motion ? TeaP4Order.Stillness : TeaP4Order.Motion;
+
+    // The light beacon, its three followers, the dark beacon and its three, dealt round the seats in order from MT
+    // `rotation` seats on.
+    public static IReadOnlyList<TeaP4MarchRole> Rotation(int rotation)
+        => PerRole.All.Skip(rotation).Concat(PerRole.All.Take(rotation))
+            .Select((seat, slot) => new TeaP4MarchRole(seat, slot < 4 ? TeaP4Colour.Light : TeaP4Colour.Dark, slot % 4 == 0))
+            .ToList();
+
+    public TeaP4MarchRole RoleOf(PartyRole seat) => Dealing.Single(role => role.Seat == seat);
+
+    public PartyRole Seat(TeaP4Colour colour, bool beacon, int nth = 0)
+        => Dealing.Where(role => role.Colour == colour && role.Beacon == beacon).Skip(nth).First().Seat;
+
+    // -- The spots --
+
+    public static readonly IReadOnlyDictionary<PartyRole, Vector2> UptimeLayout = new Dictionary<PartyRole, Vector2>
+    {
+        [MainTank] = new(-0.2f, -10.3f), [OffTank] = new(8.2f, -1.2f), [RegenHealer] = new(0.6f, 3.9f), [ShieldHealer] = new(2.1f, 7.8f),
+        [MeleeDpsA] = new(-3.1f, 3.1f), [MeleeDpsB] = new(3.8f, 3.1f), [PhysRangedDps] = new(5.6f, 5.6f), [CasterDps] = new(-3.4f, 7.1f),
+    };
+
+    public static readonly Vector2 LightBeaconsSpot = new(0f, -17.9f);
+    public static readonly Vector2 DarkBeaconsSpot = new(0f, 12.9f);
+    public static readonly Vector2 TheKnot = new(0f, 9.6f);
+    public static readonly Vector2 WhereTheMarchEnds = new(0f, -10.4f);
+    public static readonly Vector2 TheWait = new(0f, -7.0f);
+    public const float MotionsStep = 4.2f;
+    public const float WalkSpeed = 6.5f;
+
+    public static readonly IReadOnlyList<PartyRole> NorthGroup = [MainTank, ShieldHealer, MeleeDpsA, CasterDps];
+    public static readonly IReadOnlyList<PartyRole> SouthEastGroup = [OffTank, RegenHealer, MeleeDpsB, PhysRangedDps];
+
+    public static readonly IReadOnlyDictionary<PartyRole, Vector2> StackSpots = new Dictionary<PartyRole, Vector2>
+    {
+        [MainTank] = new(0.21f, -9.51f), [ShieldHealer] = new(1.27f, -8.60f), [MeleeDpsA] = new(-0.56f, -6.69f), [CasterDps] = new(1.62f, -6.13f),
+        [OffTank] = new(3.24f, 5.99f), [RegenHealer] = new(5.07f, 3.59f), [MeleeDpsB] = new(3.10f, 4.16f), [PhysRangedDps] = new(5.85f, 5.78f),
+    };
+
+    public static readonly IReadOnlyDictionary<PartyRole, Vector2> SpreadSpots = new Dictionary<PartyRole, Vector2>
+    {
+        [MainTank] = new(0.21f, -9.51f), [OffTank] = new(4.37f, 11.28f), [RegenHealer] = new(10.78f, -1.06f), [ShieldHealer] = new(1.76f, 0.07f),
+        [MeleeDpsA] = new(-8.39f, 1.69f), [MeleeDpsB] = new(-4.44f, 8.39f), [PhysRangedDps] = new(12.90f, 5.71f), [CasterDps] = new(-7.26f, -6.69f),
+    };
+
+    public Vector2 FinalWordSpot(PartyRole seat) => RoleOf(seat) switch
+    {
+        { Beacon: true, Colour: TeaP4Colour.Light } => LightBeaconsSpot,
+        { Beacon: true } => DarkBeaconsSpot,
+        _ => TheKnot,
+    };
+
+    public IReadOnlyDictionary<PartyRole, Vector2> OnTheFinalWordSpots() => PerRole.All.ToDictionary(seat => seat, FinalWordSpot);
+
+    public IReadOnlyDictionary<PartyRole, Vector2> SteppedAsideForMotion()
+        => PerRole.All.ToDictionary(seat => seat, seat => FinalWordSpot(seat) + new Vector2(NorthGroup.Contains(seat) ? -MotionsStep : MotionsStep, 0f));
+
+    public static IReadOnlyDictionary<PartyRole, Vector2> OnTheWait() => PerRole.All.ToDictionary(seat => seat, _ => TheWait);
+
+    public static IReadOnlyDictionary<PartyRole, Vector2> OnTheSpreads() => SpreadSpots;
+
+    // Each group stacks on its own spots. With both marked in one group, a marked flexer (M1 north, R1 south-east) trades
+    // with the other flexer, and with neither flexer marked, the marked seat later in seat order trades with the other
+    // group's flexer.
+    public static IReadOnlyDictionary<PartyRole, Vector2> OnTheStacks(PartyRole first, PartyRole second)
+    {
+        var spots = StackSpots.ToDictionary(pair => pair.Key, pair => pair.Value);
+        var group = NorthGroup.Contains(first) ? NorthGroup : SouthEastGroup;
+        if (!group.Contains(second)) return spots;
+        var flexer = group == NorthGroup ? MeleeDpsA : PhysRangedDps;
+        var otherFlexer = group == NorthGroup ? PhysRangedDps : MeleeDpsA;
+        var trades = first == flexer || second == flexer ? flexer : (PartyRole)Math.Max((int)first, (int)second);
+        (spots[trades], spots[otherFlexer]) = (spots[otherFlexer], spots[trades]);
+        return spots;
+    }
+
+    public static IReadOnlyDictionary<PartyRole, Vector2> OnTheUptimeLayout() => UptimeLayout;
+
+    // -- The run --
+
+    // A part's time on the run's clock.
+    public float C(TeaP4PerfectAlexanderPart part, float time) => time + new TeaP4PerfectAlexanderParts(First, Last).Start(part);
+
+    public void Pin(TeaP4PerfectAlexanderStateOverrides overrides)
+    {
+        overrides.Parts = (First, Last);
+        overrides.FinalWordDeal = Dealing;
+        overrides.FirstOrder = FirstOrder;
+        overrides.FirstOpticalSight = FirstOpticalSight;
+        overrides.StackMarked = StackMarked;
+    }
+
+    // Ends as a scenario run does: once its timeline has ended, at `stopAt`, or 5 s after the first death; with `runOn`,
+    // only at `stopAt`.
+    public ScenarioRun Run(PartyRole player, float? stopAt = null, Action<ScenarioProbe>? probe = null, bool runOn = false, params Takeover[] takeovers)
+        => ScenarioRun.Execute(typeof(TeaP4PerfectAlexanderScenario), NoStrat, Seed ?? Random.Shared.Next(), new ScenarioRunOptions
+        {
+            PlayerRole = player,
+            StopAt = stopAt,
+            RunUntilStopped = runOn,
+            GodMode = GodMode,
+            WriteArtifactsOnFailure = false,
+            Overrides = o => Pin((TeaP4PerfectAlexanderStateOverrides)o),
+            Takeovers = HumanUntil is null ? takeovers : takeovers.Prepend(new Takeover(0f, null)).ToList(),
+            Probe = p =>
+            {
+                Follow(p);
+                probe?.Invoke(p);
+            },
+        });
+
+    public static TeaP4PerfectAlexanderScenario Scenario(ScenarioProbe p) => (TeaP4PerfectAlexanderScenario)p.Game.ActiveScenario!;
+
+    public static TeaP4PerfectAlexander Fight(ScenarioProbe p) => Scenario(p).Fight!;
+
+    // The zone's pooled helpers still busy with a cast: its bar, its release or its lock.
+    public static int HelpersBusy(ScenarioProbe p) => p.World.Children.OfType<SimEnemy>()
+        .Count(enemy => enemy.IsActive && enemy.BNpcBaseId == TeaReplayData.DutyInitData.HelperPool.BNpcBaseId && enemy.AnimationLock);
+
+    // Called every frame, puts every seat the stage still moves where the cues just crossed ask.
+    public void Follow(ScenarioProbe p)
+    {
+        foreach (var (at, spots, walk) in Cues())
+            if (p.Crossed(at)) Put(p, at, spots(p), walk);
+        foreach (var (from, until) in KeysHeld())
+        {
+            if (p.Crossed(from) && HumanFollows(p, from)) Key(true);
+            if (p.Crossed(until) && HumanFollows(p, from)) Key(false);
+        }
+    }
+
+    internal IEnumerable<(float At, Func<ScenarioProbe, IReadOnlyDictionary<PartyRole, Vector2>> Spots, bool Walk)> Cues()
+    {
+        var parts = new TeaP4PerfectAlexanderParts(First, Last);
+        if (parts.Plays(FinalWord))
+            foreach (var cue in FinalWordCues())
+                yield return (C(FinalWord, cue.At), cue.Spots, cue.Walk);
+    }
+
+    private IEnumerable<(float At, Func<ScenarioProbe, IReadOnlyDictionary<PartyRole, Vector2>> Spots, bool Walk)> FinalWordCues()
+    {
+        yield return (0.05f, _ => OnTheUptimeLayout(), false);
+        yield return (17.3f, _ => OnTheFinalWordSpots(), false);
+        if (FirstOrder == TeaP4Order.Motion)
+        {
+            yield return (22.8f, _ => SteppedAsideForMotion(), true);
+            yield return (23.5f, _ => OnTheFinalWordSpots(), false);
+        }
+        if (SecondOrder == TeaP4Order.Motion) yield return (33.0f, SouthOfWhereEachStands, true);
+        yield return (33.6f, _ => OnTheWait(), false);
+        yield return (40.8f, p => OnTheOpticalSight(p, FirstOpticalSight), false);
+        yield return (46.9f, p => OnTheOpticalSight(p, FirstOpticalSight == TeaP4OpticalSightKind.Spread ? TeaP4OpticalSightKind.Stack : TeaP4OpticalSightKind.Spread), false);
+        yield return (51.9f, _ => OnTheUptimeLayout(), false);
+    }
+
+    // A human's movement key under each Motion, from 0.5 s before its walk until past its resolve.
+    private IEnumerable<(float From, float Until)> KeysHeld()
+    {
+        if (!new TeaP4PerfectAlexanderParts(First, Last).Plays(FinalWord)) yield break;
+        if (FirstOrder == TeaP4Order.Motion) yield return (C(FinalWord, 22.3f), C(FinalWord, 23.4f));
+        if (SecondOrder == TeaP4Order.Motion) yield return (C(FinalWord, 32.5f), C(FinalWord, 33.6f));
+    }
+
+    private static IReadOnlyDictionary<PartyRole, Vector2> SouthOfWhereEachStands(ScenarioProbe p)
+        => PerRole.All.Where(seat => p.Member(seat) is not null).ToDictionary(seat => seat, seat => Flat(p.Member(seat)!.Position) + new Vector2(0f, MotionsStep));
+
+    private static IReadOnlyDictionary<PartyRole, Vector2> OnTheOpticalSight(ScenarioProbe p, TeaP4OpticalSightKind kind)
+        => kind == TeaP4OpticalSightKind.Spread || Fight(p).OpticalSight.StackMarked is not { } marked
+            ? OnTheSpreads()
+            : OnTheStacks(marked.First, marked.Second);
+
+    public static Vector2 Flat(Vector3 position) => new(position.X, position.Z);
+
+    private static void Key(bool held) => ((FakeLocalPlayerInput)Natives.PlayerInput).MovementInputActive = held;
+
+    private void Put(ScenarioProbe p, float cue, IReadOnlyDictionary<PartyRole, Vector2> spots, bool walk)
+    {
+        foreach (var (role, spot) in spots)
+        {
+            if (p.Member(role) is not { } member || !member.IsAlive() || !FollowsTheStage(p, member, cue)) continue;
+            member.StopMoving();
+            var at = new Vector3(spot.X, 0f, spot.Y);
+            if (walk && (!ReferenceEquals(member, p.World.Party.Player) || p.World.Party.IsBotDriven(member))) member.MoveTo(at, WalkSpeed);
+            else if (!walk) member.SetPosition(new Placement(at, 0f).Face(Vector3.Zero));
+        }
+    }
+
+    private bool FollowsTheStage(ScenarioProbe p, SimCharacter member, float cue)
+    {
+        if (!ReferenceEquals(member, p.World.Party.Player)) return true;
+        return HumanUntil is { } until ? cue < until : p.World.Party.IsBotDriven(member);
+    }
+
+    private bool HumanFollows(ScenarioProbe p, float cue)
+        => HumanUntil is { } until && cue < until && p.World.Party.Player is { } player && !p.World.Party.IsBotDriven(player);
 }

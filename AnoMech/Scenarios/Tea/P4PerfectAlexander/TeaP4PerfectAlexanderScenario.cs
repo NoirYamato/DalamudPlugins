@@ -83,6 +83,22 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
 
     private void TheFinalWordIntoOpticalSight(float start)
     {
+        fight.TurnsTargetable(start + 2.0f);
+        fight.TheFinalWord(start + 12.1f);
+        fight.March.DealTheFinalWord(start + 16.9f, state.FinalWord);
+        fight.OrdainedMotionOrStillness(start + 19.1f, state.FirstOrder);
+        fight.Ordained.Resolve(start + 23.1f, state.FirstOrder);
+        fight.March.Ordain(start + 26.6f, state.FinalWord);
+        fight.OrdainedMotionOrStillness(start + 29.3f, state.SecondOrder);
+        fight.Ordained.Resolve(start + 33.3f, state.SecondOrder);
+        // UNVERIFIED: whether the first bar starts with its markers or 0.1 s after them, as the second does.
+        fight.OpticalSight.Mark(start + 40.5f, state.FirstOpticalSight, state.StackOrder);
+        fight.OpticalSightBar(start + 40.5f, state.FirstOpticalSight);
+        fight.OpticalSight.Reprobation(start + 45.6f, state.FirstOpticalSight);
+        fight.OpticalSight.Mark(start + 46.6f, state.SecondOpticalSight, state.StackOrder);
+        fight.OpticalSightBar(start + 46.7f, state.SecondOpticalSight);
+        fight.OpticalSight.Reprobation(start + 51.7f, state.SecondOpticalSight);
+        if (!state.Parts.Plays(Alpha)) fight.EndsHere(start + 57.6f);
     }
 
     private void FateCalibrationAlphaIntoTheFirstBusters(float start)
