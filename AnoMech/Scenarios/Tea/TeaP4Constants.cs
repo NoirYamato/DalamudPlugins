@@ -40,6 +40,15 @@ public static class TeaP4Constants
     public static class P4ActionId
     {
         public const uint FinalWord = 18557;                         // him, 4 s
+        public const uint OrdainedMotion = 18558;                    // him, 4 s
+        public const uint OrdainedStillness = 18559;                 // him, 4 s
+        public const uint OrdainedMotionFailed = 18560;              // a helper at a player who stood still
+        public const uint OrdainedStillnessFailed = 18561;           // a helper at a player who moved
+        public const uint OrdainedMotionKept = 19039;                // a helper at a player who kept it, no damage
+        public const uint OrdainedStillnessKept = 19040;
+        public const uint OpticalSightSpread = 18570;                // him, 3 s
+        public const uint OpticalSightStack = 18571;                 // him, 3 s
+        public const uint Faithlessness = 19073;                     // r100, after a stack taken alone
         // At a follower the march kills, from a helper. UNVERIFIED: which row goes with which colour.
         public const uint DivineRetributionLight = 18562;
         public const uint DivineRetributionDark = 18563;
@@ -121,6 +130,20 @@ public static class TeaP4Constants
         public static readonly float[] AlphaCloneBearings = [292.5f, 337.5f, 22.5f, 67.5f];
         // UNVERIFIED: one source gives the safe inner radius 8; the sheet gives only the outer 60.
         public const float RadiantSacramentSafeWithin = 8f;
+
+        // How far the march pushes each follower. UNVERIFIED: one source's hint; a player in the air for part of it was
+        // seen to march about 17 y.
+        public const float MarchLength = 20f;
+        // A follower nearer its beacon than this has no direction from it, and is pushed backward along its own facing,
+        // as the engine pushes a bot standing on a push's source. UNVERIFIED: what the game does with one there.
+        public const float OnItsBeaconWithin = 0.01f;
+        // A light follower dies whose centre comes this near its beacon's: the two players' hitboxes.
+        public const float LightFollowerTouchesWithin = 1.0f;
+        // A dark follower dies that stood farther than this from its beacon as the march began. UNVERIFIED: one source's
+        // hint; another says only that one too far dies.
+        public const float DarkFollowerReach = 5.0f;
+        // Individual and Collective Reprobation's circles, the sheet's.
+        public const float ReprobationRadius = 6.0f;
     }
 
     public static class P4Duration
@@ -129,11 +152,28 @@ public static class TeaP4Constants
         public const float ProvokeTakesHold = 0.38f;
         // A later start's boss takes its target this long into the part.
         public const float TakeTargetsAt = 0.5f;
+
+        // UNVERIFIED, every one of these: no pull of P4 has been measured.
+        // The Final Word's statuses land this long after its bar ends, and last until the Ordained ones replace them
+        // (whether the client shows a timer on them at all is unknown).
+        public const float FinalWordStatusesAfterItsBar = 0.8f;
+        public const float FinalWordStatusesLast = 9.7f;
+        // The Ordained statuses replace them this long after the first order resolves.
+        public const float OrdainedAfterTheFirstOrder = 3.5f;
+        // The march stands still this long under the Ordained statuses, then pushes for MarchPush: from the statuses to
+        // the march's end lie 4.1 to 5.0 s, and the push may run up to 4.3 s.
+        public const float MarchStandstill = 0.7f;
+        public const float MarchPush = 3.4f;
+        // Optical Sight's head markers go out this long before its Reprobation.
+        public const float OpticalSightMarkersBeforeItsReprobation = 5.1f;
     }
 
     public static class P4Rules
     {
         // UNVERIFIED that he never walks: no source shows him walk.
         public static readonly TeaBossWalk NoWalk = new(0f, 0f, float.PositiveInfinity);
+        // A Collective Reprobation holding fewer kills everyone in it. UNVERIFIED pick: three were seen to live, and the
+        // sources call fewer than four lenient without saying where it stops.
+        public const int AStackNeedsAtLeast = 3;
     }
 }

@@ -9,6 +9,24 @@ public static class TeaP4Actions
 {
     public static readonly EnemyAction FinalWord = new(P4ActionId.FinalWord);
 
+    public static readonly EnemyAction OrdainedMotion = new(P4ActionId.OrdainedMotion);
+
+    public static readonly EnemyAction OrdainedStillness = new(P4ActionId.OrdainedStillness);
+
+    public static readonly EnemyAction OrdainedMotionFailed = new(P4ActionId.OrdainedMotionFailed);
+
+    public static readonly EnemyAction OrdainedStillnessFailed = new(P4ActionId.OrdainedStillnessFailed);
+
+    public static readonly EnemyAction OrdainedMotionKept = new(P4ActionId.OrdainedMotionKept);
+
+    public static readonly EnemyAction OrdainedStillnessKept = new(P4ActionId.OrdainedStillnessKept);
+
+    public static readonly EnemyAction OpticalSightSpread = new(P4ActionId.OpticalSightSpread);
+
+    public static readonly EnemyAction OpticalSightStack = new(P4ActionId.OpticalSightStack);
+
+    public static readonly EnemyAction Faithlessness = new(P4ActionId.Faithlessness);
+
     public static readonly EnemyAction DivineRetributionLight = new(P4ActionId.DivineRetributionLight);
 
     public static readonly EnemyAction DivineRetributionDark = new(P4ActionId.DivineRetributionDark);

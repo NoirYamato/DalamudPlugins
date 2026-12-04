@@ -12,6 +12,15 @@ public class TeaP4ActionsTests
     public void InstallTheSheets() => FakeGame.Install();
 
     [TestCase(P4ActionId.FinalWord, 4f, CastType.SingleTarget, 0)]
+    [TestCase(P4ActionId.OrdainedMotion, 4f, CastType.SingleTarget, 0)]
+    [TestCase(P4ActionId.OrdainedStillness, 4f, CastType.SingleTarget, 0)]
+    [TestCase(P4ActionId.OrdainedMotionFailed, 0f, CastType.SingleTarget, 0)]
+    [TestCase(P4ActionId.OrdainedStillnessFailed, 0f, CastType.SingleTarget, 0)]
+    [TestCase(P4ActionId.OrdainedMotionKept, 0f, CastType.SingleTarget, 0)]
+    [TestCase(P4ActionId.OrdainedStillnessKept, 0f, CastType.SingleTarget, 0)]
+    [TestCase(P4ActionId.OpticalSightSpread, 3f, CastType.SingleTarget, 0)]
+    [TestCase(P4ActionId.OpticalSightStack, 3f, CastType.SingleTarget, 0)]
+    [TestCase(P4ActionId.Faithlessness, 0f, CastType.Circle, 100)]
     [TestCase(P4ActionId.DivineRetributionLight, 0f, CastType.SingleTarget, -1)]
     [TestCase(P4ActionId.DivineRetributionDark, 0f, CastType.SingleTarget, -1)]
     [TestCase(P4ActionId.JJump, 0f, CastType.Circle, 10)]
@@ -52,6 +61,35 @@ public class TeaP4ActionsTests
         });
     }
 
+    // The Final Word part's rows, each its own name on the sheet: a kept or failed order shows under the order's name.
+    [TestCase(P4ActionId.FinalWord, "the Final Word")]
+    [TestCase(P4ActionId.OrdainedMotion, "Ordained Motion")]
+    [TestCase(P4ActionId.OrdainedMotionFailed, "Ordained Motion")]
+    [TestCase(P4ActionId.OrdainedMotionKept, "Ordained Motion")]
+    [TestCase(P4ActionId.OrdainedStillness, "Ordained Stillness")]
+    [TestCase(P4ActionId.OrdainedStillnessFailed, "Ordained Stillness")]
+    [TestCase(P4ActionId.OrdainedStillnessKept, "Ordained Stillness")]
+    [TestCase(P4ActionId.DivineRetributionLight, "Divine Retribution")]
+    [TestCase(P4ActionId.DivineRetributionDark, "Divine Retribution")]
+    [TestCase(P4ActionId.OpticalSightSpread, "Optical Sight")]
+    [TestCase(P4ActionId.OpticalSightStack, "Optical Sight")]
+    [TestCase(P4ActionId.IndividualReprobation, "Individual Reprobation")]
+    [TestCase(P4ActionId.CollectiveReprobation, "Collective Reprobation")]
+    [TestCase(P4ActionId.Faithlessness, "Faithlessness")]
+    public void EachFinalWordRowHasItsName(uint actionId, string name)
+        => Assert.That(Natives.Data.ActionName(actionId), Is.EqualTo(name).IgnoreCase);
+
+    [TestCase(P4StatusId.ContactProhibition, "Final Word: Contact Prohibition")]
+    [TestCase(P4StatusId.ContactRegulation, "Final Word: Contact Regulation")]
+    [TestCase(P4StatusId.EscapeProhibition, "Final Word: Escape Prohibition")]
+    [TestCase(P4StatusId.EscapeDetection, "Final Word: Escape Detection")]
+    [TestCase(P4StatusId.ContactProhibitionOrdained, "Contact Prohibition Ordained")]
+    [TestCase(P4StatusId.ContactRegulationOrdained, "Contact Regulation Ordained")]
+    [TestCase(P4StatusId.EscapeProhibitionOrdained, "Escape Prohibition Ordained")]
+    [TestCase(P4StatusId.EscapeDetectionOrdained, "Escape Detection Ordained")]
+    public void EachFinalWordStatusHasItsName(ushort statusId, string name)
+        => Assert.That(Natives.Data.Status(statusId)!.Name, Is.EqualTo(name));
+
     [Test]
     public void SacramentsCrossIsSixteenYalmsWideAndRadiantSacramentsSafeCircleIsRadiantSacramentSafeWithin()
     {
@@ -69,6 +107,10 @@ public class TeaP4ActionsTests
         Assert.That(actions.SelectMany(action => action.Effects), Is.Empty);
     }
 
+    [TestCase(P4StatusId.ContactProhibition, false, false, false)]
+    [TestCase(P4StatusId.ContactRegulation, false, false, false)]
+    [TestCase(P4StatusId.EscapeProhibition, false, false, false)]
+    [TestCase(P4StatusId.EscapeDetection, false, false, false)]
     [TestCase(P4StatusId.ContactProhibitionOrdained, false, false, true)]
     [TestCase(P4StatusId.ContactRegulationOrdained, false, true, true)]
     [TestCase(P4StatusId.EscapeProhibitionOrdained, false, false, true)]
