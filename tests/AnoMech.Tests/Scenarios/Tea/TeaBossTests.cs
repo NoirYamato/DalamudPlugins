@@ -554,6 +554,296 @@ public class TeaBossTests
         Assert.That(targets, Is.EqualTo(new PartyRole?[] { MainTank }));
     }
 
+    // -- Warps --
+    // A boss warped out at 1.0 and, where a test brings it back, warped in at 2.0. Its target, the main tank, stands 4 y
+    // east from 0.5 unless a test says otherwise.
+
+    [Test]
+    public void TurnUntargetableTakesAManualBossOffTheEnemyList()
+    {
+        var seen = new List<(bool Targetable, bool Listed)>();
+        var run = OneBoss(Slow, (world, boss) =>
+        {
+            boss.Spawn(TheHand(new Placement(Vector3.Zero, 0f), listed: EnemyListMode.Manual));
+            world.Events.Add(1f, boss.TurnUntargetable);
+            foreach (var at in new[] { 0.9f, 1.1f })
+                world.Events.Add(at, () => seen.Add((boss.Enemy!.Targetable, boss.Enemy.InEnemyList)));
+        }, spawned: false);
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(seen, Is.EqualTo(new[] { (true, true), (false, false) }));
+    }
+
+    [Test]
+    public void TurnUntargetableLeavesAnAlwaysListedBossOnIt()
+    {
+        var seen = new List<(bool Targetable, bool Listed)>();
+        var run = OneBoss(Slow, (world, boss) =>
+        {
+            world.Events.Add(1f, boss.TurnUntargetable);
+            foreach (var at in new[] { 0.9f, 1.1f })
+                world.Events.Add(at, () => seen.Add((boss.Enemy!.Targetable, boss.Enemy.InEnemyList)));
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(run.Warnings, Has.None.Contains("SetInEnemyList"), "nothing asked of the list of a boss always on it");
+        Assert.That(seen, Is.EqualTo(new[] { (true, true), (false, true) }));
+    }
+
+    // The off tank, 4 y west, Provokes at 1.5, while it is away.
+    [Test]
+    public void ABossWarpedOutHearsNoProvoke()
+    {
+        var targets = new List<PartyRole?>();
+        var run = OneBoss(Slow, (world, boss) =>
+        {
+            world.Events.Add(0.5f, () => TheTanksBeside(world, boss));
+            world.Events.Add(1f, () => boss.WarpOut());
+            world.Events.Add(1.5f, () => boss.Hear(Provoke(world, boss, OffTank), 0.5f, () => true));
+            world.Events.Add(2.5f, () => targets.Add(Seat(boss.Target)));
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(targets, Is.EqualTo(new PartyRole?[] { MainTank }));
+    }
+
+    // Back in targetable at 2.0; the off tank Provokes at 2.5.
+    [Test]
+    public void ABossWarpedBackInTargetableHearsAProvoke()
+    {
+        var targets = new List<PartyRole?>();
+        var run = OneBoss(Slow, (world, boss) =>
+        {
+            world.Events.Add(0.5f, () => TheTanksBeside(world, boss));
+            world.Events.Add(1f, () => boss.WarpOut());
+            world.Events.Add(2f, () => boss.WarpIn(new Placement(Vector3.Zero, 0f), targetable: true));
+            world.Events.Add(2.5f, () => boss.Hear(Provoke(world, boss, OffTank), 0.5f, () => true));
+            world.Events.Add(3.5f, () => targets.Add(Seat(boss.Target)));
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(targets, Is.EqualTo(new PartyRole?[] { OffTank }));
+    }
+
+    // The main tank goes 14 y south at 1.5, while it is away.
+    [Test]
+    public void AWarpedOutBossKeepsItsFacingWhateverItsTargetDoes()
+    {
+        var seen = new List<(Vector3 Position, float Rotation)>();
+        var run = OneBoss(Slow, (world, boss) =>
+        {
+            world.Events.Add(0.5f, () =>
+            {
+                TimelineRun.Place(world, MainTank, 4f, 0f);
+                boss.SetTarget(world.Party.Get(MainTank)!);
+            });
+            world.Events.Add(1f, () => boss.WarpOut());
+            world.Events.Add(1.5f, () => TimelineRun.Place(world, MainTank, 0f, 14f));
+            foreach (var at in new[] { 0.95f, 1.4f, 3f })
+                world.Events.Add(at, () => seen.Add((boss.Position(), boss.Enemy!.Rotation)));
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(seen.Select(s => s.Position), Is.All.EqualTo(Vector3.Zero), "it stays where it went");
+        Assert.That(seen.Select(s => Turn(s.Rotation, East)), Is.All.Zero.Within(0.02f), "facing where its target stood");
+    }
+
+    [Test]
+    public void AWarpedOutBossKeepsItsTarget()
+    {
+        var seen = new List<(PartyRole? Target, bool Held)>();
+        var run = OneBoss(Slow, (world, boss) =>
+        {
+            world.Events.Add(0.5f, () => TheTanksBeside(world, boss));
+            world.Events.Add(1f, () => boss.WarpOut());
+            world.Events.Add(1.5f, () => seen.Add((Seat(boss.Target), boss.KeepsItsFacing)));
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(seen, Is.EqualTo(new[] { ((PartyRole?)MainTank, true) }));
+    }
+
+    // Away, the main tank goes 4 y west at 1.5; back in at 2.0 on the centre facing south.
+    [Test]
+    public void WarpInTargetableTurnsItBackToItsTarget()
+    {
+        var seen = new List<(bool Targetable, bool Held, float Off)>();
+        var run = OneBoss(Slow, (world, boss) =>
+        {
+            world.Events.Add(0.5f, () => TheTanksBeside(world, boss));
+            world.Events.Add(1f, () => boss.WarpOut());
+            world.Events.Add(1.5f, () => TimelineRun.Place(world, MainTank, -4f, 0f));
+            world.Events.Add(2f, () => boss.WarpIn(new Placement(Vector3.Zero, 0f), targetable: true));
+            world.Events.Add(3f, () => seen.Add((boss.Enemy!.Targetable, boss.KeepsItsFacing, OffItsTarget(boss))));
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(seen.Single().Targetable, Is.True);
+        Assert.That(seen.Single().Held, Is.False);
+        Assert.That(seen.Single().Off, Is.Zero.Within(0.02f));
+    }
+
+    // Back in at 2.0 on (3, 0, -3) facing north, untargetable; the main tank goes 14 y south at 2.5.
+    [Test]
+    public void WarpInUntargetableStaysHeldFacingAsStood()
+    {
+        var at = new Placement(new Vector3(3f, 0f, -3f), North);
+        var seen = new List<(Vector3 Position, float Rotation, bool Targetable, bool Held)>();
+        var run = OneBoss(Slow, (world, boss) =>
+        {
+            world.Events.Add(0.5f, () => TheTanksBeside(world, boss));
+            world.Events.Add(1f, () => boss.WarpOut());
+            world.Events.Add(2f, () => boss.WarpIn(at, targetable: false));
+            world.Events.Add(2.5f, () => TimelineRun.Place(world, MainTank, 0f, 14f));
+            foreach (var t in new[] { 2.1f, 4f })
+                world.Events.Add(t, () => seen.Add((boss.Position(), boss.Enemy!.Rotation, boss.Enemy.Targetable, boss.KeepsItsFacing)));
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(seen.Select(s => s.Position), Is.All.EqualTo(at.Position));
+        Assert.That(seen.Select(s => Turn(s.Rotation, North)), Is.All.Zero.Within(0.02f));
+        Assert.That(seen.Select(s => (s.Targetable, s.Held)), Is.All.EqualTo((false, true)));
+    }
+
+    [TestCase(ActionTimelineId.WarpStart, ActionTimelineId.WarpEnd, false)]
+    [TestCase(ActionTimelineId.WarpStart2, ActionTimelineId.WarpEnd2, true)]
+    public void TheWarpsPlayTheirTimelines(ushort start, ushort end, bool variant)
+    {
+        var run = OneBoss(Slow, (world, boss) =>
+        {
+            world.Events.Add(0.5f, () => TheTanksBeside(world, boss));
+            world.Events.Add(1f, () =>
+            {
+                if (variant) boss.WarpOut(start);
+                else boss.WarpOut();
+            });
+            world.Events.Add(2f, () =>
+            {
+                if (variant) boss.WarpIn(new Placement(Vector3.Zero, 0f), targetable: true, timeline: end);
+                else boss.WarpIn(new Placement(Vector3.Zero, 0f), targetable: true);
+            });
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        var actor = run.Spawned(P1BNpcBaseId.LiquidHand).Single();
+        var played = run.Rows.Where(row => row["kind"] == "ac" && row["actor"] == actor && row["id"] == "0x197")
+            .Select(row => (float.Parse(row["t"], CultureInfo.InvariantCulture), row["p"])).ToList();
+        Assert.That(played.Select(p => p.Item2), Is.EqualTo(new[] { SimTimeline.Params(start), SimTimeline.Params(end) }));
+        Assert.That(played.Select(p => p.Item1), Is.EqualTo(new[] { 1f, 2f }).Within(TimelineRun.FrameLate));
+    }
+
+    [Test]
+    public void WarpOutSendsUntargetableBeforeTheTimeline()
+    {
+        var run = OneBoss(Slow, (world, boss) =>
+        {
+            world.Events.Add(0.5f, () => TheTanksBeside(world, boss));
+            world.Events.Add(1f, () => boss.WarpOut());
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        var sent = SentFrom(run, 1f);
+        Assert.That(sent, Is.EqualTo(new[] { "ac 0x36 ", "ac 0x197 0x1E39" }));
+    }
+
+    // Back in at 2.0 on (3, 0, -3), facing south.
+    [Test]
+    public void WarpInSendsThePlacementAndTargetableBeforeTheTimeline()
+    {
+        var run = OneBoss(Slow, (world, boss) =>
+        {
+            world.Events.Add(0.5f, () => TheTanksBeside(world, boss));
+            world.Events.Add(1f, () => boss.WarpOut());
+            world.Events.Add(2f, () => boss.WarpIn(new Placement(new Vector3(3f, 0f, -3f), 0f), targetable: true));
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        var sent = SentFrom(run, 2f);
+        var placed = sent.IndexOf("set_pos  ");
+        var targetable = sent.IndexOf("ac 0x36 0x1");
+        var timeline = sent.IndexOf("ac 0x197 0x1E43");
+        Assert.That(new[] { placed, targetable, timeline }, Is.All.GreaterThanOrEqualTo(0), string.Join("; ", sent));
+        Assert.That(placed, Is.LessThan(timeline), string.Join("; ", sent));
+        Assert.That(targetable, Is.LessThan(timeline), string.Join("; ", sent));
+    }
+
+    // On P2's walk, back in at 2.0 on the centre facing south, targetable, the main tank 18 y north.
+    [TestCase(1.25f)]
+    public void ABossWarpedInWithAHoldFacesItsTargetButSetsOffOnlyAfterIt(float holds)
+    {
+        var walk = new TeaBossWalk(TeaP2Constants.P2Rules.BossWalkSpeed, TeaP2Constants.P2Rules.BossStopsPastTheHitboxes,
+            TeaP2Constants.P2Rules.BossSetsOffPastTheHitboxes);
+        var seen = new List<(Vector3 Position, float Off)>();
+        var run = OneBoss(walk, (world, boss) =>
+        {
+            world.Events.Add(0.5f, () => TheTanksBeside(world, boss));
+            world.Events.Add(1f, () => boss.WarpOut());
+            world.Events.Add(1.5f, () => TimelineRun.Place(world, MainTank, 0f, -18f));
+            world.Events.Add(2f, () => boss.WarpIn(new Placement(Vector3.Zero, 0f), targetable: true, holdsItsWalkFor: holds));
+            foreach (var at in new[] { 2f + holds - 0.05f, 2f + holds + 0.25f })
+                world.Events.Add(at, () => seen.Add((boss.Position(), OffItsTarget(boss))));
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(seen[0].Position, Is.EqualTo(Vector3.Zero), "it stands on its spot through the hold");
+        Assert.That(seen[0].Off, Is.Zero.Within(0.02f), "turned to its target");
+        Assert.That(-seen[1].Position.Z, Is.GreaterThan(0.5f), "and walks after it once the hold is out");
+    }
+
+    // On P2's walk, back in at 2.0 with no hold, the main tank 18 y north.
+    [Test]
+    public void ABossWarpedInWithNoHoldSetsOffOnTheNextTick()
+    {
+        var walk = new TeaBossWalk(TeaP2Constants.P2Rules.BossWalkSpeed, TeaP2Constants.P2Rules.BossStopsPastTheHitboxes,
+            TeaP2Constants.P2Rules.BossSetsOffPastTheHitboxes);
+        var moved = float.NaN;
+        var run = OneBoss(walk, (world, boss) =>
+        {
+            world.Events.Add(0.5f, () => TheTanksBeside(world, boss));
+            world.Events.Add(1f, () => boss.WarpOut());
+            world.Events.Add(1.5f, () => TimelineRun.Place(world, MainTank, 0f, -18f));
+            world.Events.Add(2f, () => boss.WarpIn(new Placement(Vector3.Zero, 0f), targetable: true));
+            world.Events.Add(2.15f, () => moved = -boss.Position().Z);
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(moved, Is.GreaterThan(0.3f));
+    }
+
+    // Away, the main tank goes 14 y north at 1.5 (Perfect Alexander stands still: the test's own walk never sets off);
+    // back in at 2.0 on the centre facing south.
+    [Test]
+    public void AWarpedInBossShowsThePlacementsFacingThenTurns()
+    {
+        var stands = new TeaBossWalk(Speed: 0f, StopsPastTheHitboxes: 0f, SetsOffPastTheHitboxes: float.PositiveInfinity);
+        var run = OneBoss(stands, (world, boss) =>
+        {
+            world.Events.Add(0.5f, () => TheTanksBeside(world, boss));
+            world.Events.Add(1f, () => boss.WarpOut());
+            world.Events.Add(1.5f, () => TimelineRun.Place(world, MainTank, 0f, -14f));
+            world.Events.Add(2f, () => boss.WarpIn(new Placement(Vector3.Zero, 0f), targetable: true));
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        var actor = run.Spawned(P1BNpcBaseId.LiquidHand).Single();
+        var shown = run.Rows.Where(row => row["actor"] == actor && row["kind"] is "set_pos" or "move" && Time(row) >= 2f - 0.001f)
+            .Select(row => (At: Time(row), row["kind"], Rotation: float.Parse(row["rot"], CultureInfo.InvariantCulture))).ToList();
+        Assert.That(shown[0].Item2, Is.EqualTo("set_pos"), string.Join("; ", shown));
+        Assert.That(Turn(shown[0].Rotation, 0f), Is.Zero.Within(0.02f), "placed facing south");
+        var north = shown.First(s => MathF.Abs(Turn(s.Rotation, North)) < 0.02f);
+        Assert.That(north.At - 2f, Is.InRange(0.3f, 0.4f + TimelineRun.FrameLate), "turned north at its turn speed");
+    }
+
+    // What the boss's client was sent in the frame of `at`: "kind id p".
+    private static List<string> SentFrom(TimelineRunResult run, float at)
+    {
+        var actor = run.Spawned(P1BNpcBaseId.LiquidHand).Single();
+        return run.Rows.Where(row => row["actor"] == actor && MathF.Abs(Time(row) - at) <= TimelineRun.FrameLate && row["kind"] is "ac" or "set_pos")
+            .Select(row => $"{row["kind"]} {row["id"]} {row["p"]}").ToList();
+    }
+
+    private static float Time(Dictionary<string, string> row) => float.Parse(row["t"], CultureInfo.InvariantCulture);
+
     private static void TheTanksBeside(SimWorld world, TeaBoss boss)
     {
         TimelineRun.Place(world, MainTank, 4f, 0f);

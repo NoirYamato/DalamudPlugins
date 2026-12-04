@@ -20,6 +20,7 @@ public sealed class TeaBoss(SimWorld world, TeaBossWalk walk)
     private Vector3 lastSeenAt;
     private bool walksAfterItsTarget;
     private bool hasYetToBeShownItsTarget;
+    private float walksNotBefore = float.NegativeInfinity;
 
     public SimEnemy? Enemy { get; private set; }
 
@@ -51,6 +52,38 @@ public sealed class TeaBoss(SimWorld world, TeaBossWalk walk)
         if (Enemy is not { } enemy) return;
         enemy.SetTargetable(true);
         if (enemy.EnemyListMode == EnemyListMode.Manual) enemy.SetVisibleInEnemyList(true);
+    }
+
+    // The mirror of TurnTargetable: untargetable, and off the enemy list when listed by hand.
+    public void TurnUntargetable()
+    {
+        if (Enemy is not { } enemy) return;
+        enemy.SetTargetable(false);
+        if (enemy.EnemyListMode == EnemyListMode.Manual) enemy.SetVisibleInEnemyList(false);
+    }
+
+    // Away: it keeps its spot and facing, turns untargetable and plays the warp's start, whose end hides the model. It
+    // keeps its target, to turn back to as it comes back; a Provoke while away is not heard. UNVERIFIED for Perfect
+    // Alexander that the timeline hides him: every other boss seen warping was hidden 0.75 to 2.32 s after it.
+    public void WarpOut(ushort timeline = ActionTimelineId.WarpStart)
+    {
+        KeepItsFacing();
+        TurnUntargetable();
+        Enemy?.PlayActionTimeline(timeline);
+    }
+
+    // Back on `at`, facing as `at` has it, the warp's end played, which shows the model. Targetable, it turns back to its
+    // target at its turn speed and walks after it only once `holdsItsWalkFor` has passed; otherwise it stays held.
+    public void WarpIn(Placement at, bool targetable, float holdsItsWalkFor = 0f, ushort timeline = ActionTimelineId.WarpEnd)
+    {
+        Stand(at);
+        walksNotBefore = world.Events.Elapsed + holdsItsWalkFor;
+        if (targetable)
+        {
+            TurnTargetable();
+            TurnBackToItsTarget();
+        }
+        Enemy?.PlayActionTimeline(timeline);
     }
 
     // Brought down without dying: it keeps its spot and facing, turns untargetable, leaves the enemy list and fades out.
@@ -139,6 +172,7 @@ public sealed class TeaBoss(SimWorld world, TeaBossWalk walk)
             walksAfterItsTarget = false;
             return;
         }
+        if (world.Events.Elapsed < walksNotBefore) return;
         var apart = TeaParty.Apart(enemy.Position, target.Position);
         if (!walksAfterItsTarget && apart <= SetsOffBeyond) return;
         var stop = StopsFromItsTarget;
