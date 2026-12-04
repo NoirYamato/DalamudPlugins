@@ -15,9 +15,8 @@ public enum TeaP4PerfectAlexanderPart
 // The parts a run plays, First to Last, each on its own clock: Start says when on the run's clock it begins.
 public sealed record TeaP4PerfectAlexanderParts(TeaP4PerfectAlexanderPart First, TeaP4PerfectAlexanderPart Last)
 {
-    // What a run plays: the fight from its start to the last part built. None is offered until the Final Word part has its
-    // strat; until then only a headless run pinned to it plays.
-    internal static TeaP4PerfectAlexanderParts? Whole => null;
+    // What a run plays: the fight from its start to the last part built.
+    internal static TeaP4PerfectAlexanderParts? Whole => new(TeaP4PerfectAlexanderPart.FinalWord, TeaP4PerfectAlexanderPart.FinalWord);
 
     public bool Plays(TeaP4PerfectAlexanderPart part) => part >= First && part <= Last;
 

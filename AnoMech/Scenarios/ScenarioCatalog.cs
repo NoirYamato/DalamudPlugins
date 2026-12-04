@@ -22,6 +22,7 @@ using AnoMech.Scenarios.Top.P5Omega;
 using AnoMech.Scenarios.Top.P5Sigma;
 using AnoMech.Scenarios.Top.P6Gauntlet;
 using AnoMech.Scenarios.Tea.P3Wormhole;
+using AnoMech.Scenarios.Tea.P4PerfectAlexander;
 using AnoMech.Scenarios.Ucob.P5Exaflares;
 using AnoMech.Scenarios.Umad;
 using AnoMech.Scenarios.Umad.P1TeleTrouncing;
@@ -118,5 +119,6 @@ public sealed class ScenarioCatalog
         new TeaP1LimitCutScenario(),
         new TeaP2BjccScenario(),
         new TeaP3WormholeScenario(),
+        new TeaP4PerfectAlexanderScenario(),
     ]);
 }

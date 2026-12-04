@@ -26,8 +26,10 @@ public partial class TeaP4PerfectAlexanderLpduAi : IScenarioAi<TeaP4PerfectAlexa
         world = w;
         fight = s.Fight!;
         ai = new AiManager(world);
+        ForgetTheFinalWordPart();
         var parts = state.Parts;
         if (parts.First == FinalWord) StartOnTheUptimeLayout();
+        if (parts.Plays(FinalWord)) TheFinalWordIntoOpticalSight(parts.Start(FinalWord));
     }
 
     public void Tick(TeaP4PerfectAlexanderState s, SimWorld w, float delta)

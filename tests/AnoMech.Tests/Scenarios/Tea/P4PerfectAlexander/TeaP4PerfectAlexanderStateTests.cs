@@ -66,15 +66,15 @@ public class TeaP4PerfectAlexanderStateTests
         Assert.That(EveryPart.Select(middle.Plays), Is.EqualTo(new[] { false, true, true, true, false }));
     }
 
-    // The Final Word part has its clock, two seconds before he turns targetable, and the later parts none yet. Until its
-    // strat and the catalog entry come, no whole run is offered: without a pin the State has no parts.
+    // The Final Word part has its clock, two seconds before he turns targetable, and the later parts none yet. A whole
+    // run plays the parts built: without a pin the State plays the Final Word part alone.
     [Test]
-    public void OnlyTheFinalWordPartHasAClockAndNoWholeRunIsOfferedYet()
+    public void OnlyTheFinalWordPartHasAClockAndAWholeRunPlaysIt()
     {
         Assert.Multiple(() =>
         {
-            Assert.That(TeaP4PerfectAlexanderParts.Whole, Is.Null);
-            Assert.That(() => Parts(new TeaP4PerfectAlexanderStateOverrides()), Throws.InvalidOperationException);
+            Assert.That(TeaP4PerfectAlexanderParts.Whole, Is.EqualTo(new TeaP4PerfectAlexanderParts(FinalWord, FinalWord)));
+            Assert.That(Parts(new TeaP4PerfectAlexanderStateOverrides()), Is.EqualTo(new TeaP4PerfectAlexanderParts(FinalWord, FinalWord)));
             Assert.That(TeaP4PerfectAlexanderParts.FightClock(FinalWord), Is.EqualTo(-2.0f));
             Assert.That(new TeaP4PerfectAlexanderParts(FinalWord, FinalWord).Start(FinalWord), Is.Zero);
             foreach (var part in EveryPart.Where(part => part != FinalWord))
