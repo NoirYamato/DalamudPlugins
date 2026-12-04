@@ -40,9 +40,9 @@ public static class TeaP4Constants
     public static class P4ActionId
     {
         public const uint FinalWord = 18557;                         // him, 4 s
-        // A follower the march kills, from a helper. UNVERIFIED: which of the two is a light follower's.
-        public const uint DivineRetribution = 18562;
-        public const uint DivineRetributionToo = 18563;
+        // At a follower the march kills, from a helper. UNVERIFIED: which row goes with which colour.
+        public const uint DivineRetributionLight = 18562;
+        public const uint DivineRetributionDark = 18563;
         public const uint JJump = 18565;                             // a clone at a location, instant, r10
         public const uint RadiantSacrament = 18566;                  // a clone->self, instant, donut 60
         public const uint Sacrament = 18569;                         // a clone->self, instant, cross 100 x 16
@@ -83,7 +83,7 @@ public static class TeaP4Constants
         public const ushort TemporalDisplacement = 2165;             // a jailed player
         public const ushort TemporalDisplacementOfStasis = 1119;     // P3's Temporal Stasis
         public const ushort Stun = 4163;
-        // On a projection, with param ProjectionLight or ProjectionDark.
+        // On a projection, with param ProjectionLight or ProjectionDark. UNVERIFIED: one source gives both params.
         public const ushort ProjectionColour = 2195;
         public const ushort ProjectionLight = 0x84;
         public const ushort ProjectionDark = 0x85;
@@ -119,6 +119,8 @@ public static class TeaP4Constants
         // UNVERIFIED: that they face the middle.
         public const float CloneRadius = 23.5f;
         public static readonly float[] AlphaCloneBearings = [292.5f, 337.5f, 22.5f, 67.5f];
+        // UNVERIFIED: one source gives the safe inner radius 8; the sheet gives only the outer 60.
+        public const float RadiantSacramentSafeWithin = 8f;
     }
 
     public static class P4Duration

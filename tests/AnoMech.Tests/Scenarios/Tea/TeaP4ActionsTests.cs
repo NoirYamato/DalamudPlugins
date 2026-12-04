@@ -12,8 +12,8 @@ public class TeaP4ActionsTests
     public void InstallTheSheets() => FakeGame.Install();
 
     [TestCase(P4ActionId.FinalWord, 4f, CastType.SingleTarget, 0)]
-    [TestCase(P4ActionId.DivineRetribution, 0f, CastType.SingleTarget, -1)]
-    [TestCase(P4ActionId.DivineRetributionToo, 0f, CastType.SingleTarget, -1)]
+    [TestCase(P4ActionId.DivineRetributionLight, 0f, CastType.SingleTarget, -1)]
+    [TestCase(P4ActionId.DivineRetributionDark, 0f, CastType.SingleTarget, -1)]
     [TestCase(P4ActionId.JJump, 0f, CastType.Circle, 10)]
     [TestCase(P4ActionId.RadiantSacrament, 0f, CastType.Donut, 60)]
     [TestCase(P4ActionId.Sacrament, 0f, CastType.Cross, 100)]
@@ -53,10 +53,10 @@ public class TeaP4ActionsTests
     }
 
     [Test]
-    public void SacramentsCrossIsSixteenYalmsWideAndRadiantSacramentsSafeCircleIsTheProbesEight()
+    public void SacramentsCrossIsSixteenYalmsWideAndRadiantSacramentsSafeCircleIsRadiantSacramentSafeWithin()
     {
         Assert.That(Natives.Data.Action(P4ActionId.Sacrament)!.XAxisModifier, Is.EqualTo(16));
-        Assert.That(TeaP4Actions.RadiantSacrament.Area.Size, Is.EqualTo(8f));
+        Assert.That(TeaP4Actions.RadiantSacrament.Area.Size, Is.EqualTo(P4Geometry.RadiantSacramentSafeWithin));
     }
 
     [Test]

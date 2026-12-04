@@ -9,14 +9,16 @@ public static class TeaP4Actions
 {
     public static readonly EnemyAction FinalWord = new(P4ActionId.FinalWord);
 
-    public static readonly EnemyAction DivineRetribution = new(P4ActionId.DivineRetribution);
+    public static readonly EnemyAction DivineRetributionLight = new(P4ActionId.DivineRetributionLight);
 
-    public static readonly EnemyAction DivineRetributionToo = new(P4ActionId.DivineRetributionToo);
+    public static readonly EnemyAction DivineRetributionDark = new(P4ActionId.DivineRetributionDark);
 
     public static readonly EnemyAction JJump = new(P4ActionId.JJump);
 
-    // UNVERIFIED: the safe inner radius, which the sheet does not give.
-    public static readonly EnemyAction RadiantSacrament = new(P4ActionId.RadiantSacrament) { Area = new() { Size = 8f } };
+    public static readonly EnemyAction RadiantSacrament = new(P4ActionId.RadiantSacrament)
+    {
+        Area = new() { Size = P4Geometry.RadiantSacramentSafeWithin },
+    };
 
     public static readonly EnemyAction Sacrament = new(P4ActionId.Sacrament);
 
