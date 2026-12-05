@@ -58,6 +58,8 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         // Before the strat's Run, which reads where he stands.
         fight.Spawn(targetable: parts.First != FinalWord);
         if (parts.First == Beta) fight.Clones.SpawnHidden(P4Geometry.AlphaCloneBearings);
+        // Alpha's Calibration leaves slots 4 and 5 off the thaw's states.
+        if (parts.First > Alpha) fight.SetsTheFloor(0f, P4MapEffect.AfterACalibration);
         world.Events.Add(0f, fight.EnigmaCodex);
         ai = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<TeaP4PerfectAlexanderState>)AiStrats[idx] : null;
         ai?.Run(state, world);
