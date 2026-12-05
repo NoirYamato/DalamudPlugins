@@ -3,6 +3,7 @@ using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Motion;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Tea.P4PerfectAlexander;
@@ -80,22 +81,32 @@ internal sealed partial class TeaP4PerfectAlexanderHuman
         stance = play.Stance;
     }
 
-    // One run of the Final Word part, the human in its seat from the first frame, as the plugin has it: nothing but that
-    // tells the strat to press nothing for it. `pin` sets the rolls a case fixes; the rest are the seed's.
+    // One run of the parts `first` to `last` (the Final Word part alone unless a case says), the human in its seat from the
+    // first frame, as the plugin has it: nothing but that tells the strat to press nothing for it. `pin` sets the rolls a
+    // case fixes; the rest are the seed's. In a run that plays alpha a tank's own actions are resolved unless `resolved`
+    // says not, so that its cooldowns count under the busters.
     public static (ScenarioRun Run, TeaP4PerfectAlexanderHuman Human) Play(TeaP4PerfectAlexanderHumanPlay play, int seed,
-        Action<TeaP4PerfectAlexanderStateOverrides>? pin = null, Action<ScenarioProbe>? probe = null, bool mayLose = false, float? stopAt = null)
+        Action<TeaP4PerfectAlexanderStateOverrides>? pin = null, Action<ScenarioProbe>? probe = null, bool mayLose = false, float? stopAt = null,
+        TeaP4PerfectAlexanderPart first = TeaP4PerfectAlexanderPart.FinalWord, TeaP4PerfectAlexanderPart? last = null, bool? resolved = null,
+        Action<Configuration>? configure = null)
     {
+        var parts = new TeaP4PerfectAlexanderParts(first, last ?? first);
         var human = new TeaP4PerfectAlexanderHuman(play);
         var run = ScenarioRun.Execute(typeof(TeaP4PerfectAlexanderScenario), LpduStrat, seed, new ScenarioRunOptions
         {
             PlayerRole = play.Seat,
             StopAt = stopAt,
-            UserActionsEnabled = false,
+            UserActionsEnabled = resolved ?? (parts.Plays(TeaP4PerfectAlexanderPart.Alpha) && play.Seat.IsTank()),
             WriteArtifactsOnFailure = !mayLose,
+            Configure = config =>
+            {
+                configure?.Invoke(config);
+                if (play.Job is { } job) ((FakeBattleCharas)Natives.BattleCharas).Player.ClassJob = (byte)job;
+            },
             Overrides = o =>
             {
                 var overrides = (TeaP4PerfectAlexanderStateOverrides)o;
-                overrides.Parts = (TeaP4PerfectAlexanderPart.FinalWord, TeaP4PerfectAlexanderPart.FinalWord);
+                overrides.Parts = (parts.First, parts.Last);
                 pin?.Invoke(overrides);
             },
             Takeovers = [new Takeover(0f, null)],
@@ -141,16 +152,24 @@ internal sealed partial class TeaP4PerfectAlexanderHuman
         for (; rowsRead < rows.Count; rowsRead++)
         {
             var row = rows[rowsRead];
+            var mine = row["actor"] == p.Member(seat)!.EntityId.ToString("X8");
             switch (row["kind"])
             {
                 case "cast" or "ability" when uint.TryParse(row["id"], out var id):
                     SawAnAction(p, row["kind"], id, row);
+                    SawAnAlphaAction(p, row["kind"], id, row);
                     break;
-                case "status_gain" when row["actor"] == p.Member(seat)!.EntityId.ToString("X8") && ushort.TryParse(row["id"], out var status):
+                case "status_gain" when mine && ushort.TryParse(row["id"], out var status):
                     SawItsOwnStatus(p, status);
                     break;
                 case "ac" or "ac_self" when row["id"] == "0x22" && seats.TryGetValue(row["actor"], out var marked):
                     SawAHeadMarker(p, marked, Convert.ToUInt32(row["p"].Split(',')[0], 16));
+                    break;
+                case "ac" or "ac_self" when row["id"] == "0x23" && mine:
+                    SawItsTether(p, Params(row));
+                    break;
+                case "ac" or "ac_self" when row["id"] == "0x197":
+                    SawAWarp(p, row["actor"], Params(row));
                     break;
             }
         }
@@ -168,6 +187,10 @@ internal sealed partial class TeaP4PerfectAlexanderHuman
         counted[cue] = (count, p.Time);
         return count;
     }
+
+    // An ActorControl row's arguments; the row drops trailing zeros.
+    private static uint[] Params(Dictionary<string, string> row)
+        => row["p"].Length == 0 ? [] : row["p"].Split(',').Select(each => Convert.ToUInt32(each, 16)).ToArray();
 
     // How long the bar a cast row shows runs.
     private static float BarOf(Dictionary<string, string> row)

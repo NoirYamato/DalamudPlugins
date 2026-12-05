@@ -6,7 +6,7 @@ using Stage = AnoMech.Tests.TeaP4PerfectAlexanderStage;
 
 namespace AnoMech.Tests;
 
-// A run talks the player through nothing: the Final Word part with nobody dead prints nothing in chat but the session's
+// A run talks the player through nothing: a run with nobody dead prints nothing in chat but the session's
 // own start line, with the player's seat driven as a bot or a human from the first frame: on the stage, and beside the
 // strat's bots as the scripted human.
 public class TeaP4PerfectAlexanderChatTests
@@ -63,6 +63,23 @@ public class TeaP4PerfectAlexanderChatTests
 
         Assert.That(run.Passed, run.ToString);
         Assert.That(run.Elapsed, Is.GreaterThan(TheTimelineEnds), "played on to the part's end");
+        Assert.That(chat.Where(line => !line.Contains("] Starting: ")), Is.Empty, () => string.Join(Environment.NewLine, chat));
+    }
+
+    // Through alpha, from its own start and on from the Final Word part: the off tank Provokes for itself, and a tank
+    // presses its own cooldown.
+    [TestCase(OffTank, Alpha, 74.96f)]
+    [TestCase(MainTank, Alpha, 74.96f)]
+    [TestCase(MeleeDpsA, Alpha, 74.96f)]
+    [TestCase(RegenHealer, FinalWord, 58.84f + 74.96f)]
+    public void ARunOfTheStratThroughAlphaBesideAHumanWithNobodyDeadPrintsNothingInChat(PartyRole seat, TeaP4PerfectAlexanderPart first, float theTimelineEnds)
+    {
+        IReadOnlyList<string> chat = [];
+        var (run, _) = TeaP4PerfectAlexanderHuman.Play(new TeaP4PerfectAlexanderHumanPlay(seat, TeaP4HumanPace.Walk, 0f), Seed, probe: p => chat = p.Chat,
+            first: first, last: Alpha);
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(run.Elapsed, Is.GreaterThan(theTimelineEnds), "played on to the part's end");
         Assert.That(chat.Where(line => !line.Contains("] Starting: ")), Is.Empty, () => string.Join(Environment.NewLine, chat));
     }
 }
