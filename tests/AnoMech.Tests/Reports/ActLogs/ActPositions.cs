@@ -50,6 +50,11 @@ internal sealed class ActPositions
 
     public bool Knows(uint actor) => tracks.ContainsKey(actor);
 
+    // The actor's own samples from one time to another, each where a line placed it: a walk's speed read between two of
+    // them is not smeared by the straight line At draws across a gap.
+    public IReadOnlyList<(DateTimeOffset Time, Vector2 Position)> Samples(uint actor, DateTimeOffset from, DateTimeOffset to)
+        => tracks.TryGetValue(actor, out var track) ? track.Where(s => s.Time >= from && s.Time <= to).Select(s => (s.Time, s.Position)).ToList() : [];
+
     public ActPose? At(uint actor, DateTimeOffset time)
     {
         if (!tracks.TryGetValue(actor, out var track) || track.Count == 0) return null;

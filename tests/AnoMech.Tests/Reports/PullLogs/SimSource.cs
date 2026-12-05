@@ -24,11 +24,12 @@ internal static partial class SimSource
         return (Line(path, text, occurrence), seconds);
     }
 
-    // The seconds into its part of the occurrence-th line holding the text, read from that line's "start + 4.8f".
-    public static (string Where, float? Seconds) PartTime(string path, string text, int occurrence = 1)
+    // The seconds into its part of the occurrence-th line holding the text, read from that line's "start + 4.8f", or its
+    // literal-th such where the line holds several.
+    public static (string Where, float? Seconds) PartTime(string path, string text, int occurrence = 1, int literal = 1)
     {
         var found = Find(path, text, occurrence);
-        var match = found is null ? null : StartPlus().Match(found.Value.Text);
+        var match = found is null ? null : StartPlus().Matches(found.Value.Text).ElementAtOrDefault(literal - 1);
         var seconds = match is { Success: true } ? float.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) : (float?)null;
         return (Line(path, text, occurrence), seconds);
     }
