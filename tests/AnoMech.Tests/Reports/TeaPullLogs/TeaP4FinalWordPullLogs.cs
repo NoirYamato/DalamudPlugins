@@ -147,7 +147,9 @@ internal sealed class TeaP4FinalWordPullLogs : ITeaPullLogMeasures
     {
         var pull = fight.Pull;
         var at = ordain[0].Time;
-        var setOff = at.AddSeconds(1.0);
+        var setOff = at.AddSeconds(P4Duration.MarchStandstill);
+        // What was last drawn by the set-off, never a line drawn on through the march to a later sample.
+        Vector2? DrawnBy(uint actor, DateTimeOffset time) => pull.Positions.Samples(actor, at, time) is { Count: > 0 } drawn ? drawn[^1].Position : null;
         foreach (var gain in ordain.Where(s => s.Status is P4StatusId.ContactProhibitionOrdained or P4StatusId.EscapeProhibitionOrdained))
         {
             var follower = gain.Target;
@@ -159,14 +161,16 @@ internal sealed class TeaP4FinalWordPullLogs : ITeaPullLogMeasures
             var died = retribution is not null || pull.DiedWithin(follower, at, 7) is not null;
             var who = $"{fight.Name} at P {Spread.F(fight.P(at))}: {pull.Who(follower)}, {(light ? "light" : "dark")}";
 
-            if (!light && pull.Positions.At(follower, setOff) is { } f && pull.Positions.At(beacon, setOff) is { } b
-                && pull.Positions.At(follower, at) is { } f0 && pull.Positions.At(beacon, at) is { } b0)
+            if (!light && pull.Positions.At(follower, at) is { } f0 && pull.Positions.At(beacon, at) is { } b0)
             {
-                var set = Vector2.Distance(f.Position, b.Position);
+                var (f, b) = (DrawnBy(follower, setOff), DrawnBy(beacon, setOff));
+                var set = f is { } fs && b is { } bs ? Vector2.Distance(fs, bs) : double.NaN;
                 var ordained = Vector2.Distance(f0.Position, b0.Position);
                 darkReach.Add((set, ordained, retribution is not null));
-                reaches.Add($"{who}: {Spread.F(set)} y from its beacon at the set-off, {Spread.F(ordained)} y at the Ordain, the beacon "
-                            + $"moving {Spread.F(Vector2.Distance(b0.Position, b.Position))} y and the follower {Spread.F(Vector2.Distance(f0.Position, f.Position))} y between the two: "
+                reaches.Add($"{who}: {Spread.F(ordained)} y from its beacon at the Ordain, "
+                            + (f is { } fd && b is { } bd
+                                ? $"{Spread.F(set)} y as last drawn by the set-off, the beacon moving {Spread.F(Vector2.Distance(b0.Position, bd))} y and the follower {Spread.F(Vector2.Distance(f0.Position, fd))} y between the two: "
+                                : "no sample of both by the set-off: ")
                             + (retribution is { } r ? $"Divine Retribution at the Ordain + {Spread.F(PullLog.Seconds(at, r.Time))}" : "lived"));
             }
             if (!light && retribution is { } kill)
@@ -212,7 +216,7 @@ internal sealed class TeaP4FinalWordPullLogs : ITeaPullLogMeasures
     {
         var samples = pull.Positions.Samples(follower, ordain.AddSeconds(-1), ordain.AddSeconds(6)).ToList();
         var atTheOrdain = samples.Where(s => s.Time <= ordain).ToList();
-        if (atTheOrdain.Count == 0 || pull.Positions.At(beacon, ordain.AddSeconds(1.0)) is not { } beaconAt) return null;
+        if (atTheOrdain.Count == 0 || pull.Positions.At(beacon, ordain.AddSeconds(P4Duration.MarchStandstill)) is not { } beaconAt) return null;
         var spot = atTheOrdain[^1].Position;
         var leaves = samples.FindIndex(s => s.Time > ordain && Vector2.Distance(s.Position, spot) > 0.5f);
         if (leaves < 1) return null;
@@ -435,8 +439,8 @@ internal sealed class TeaP4FinalWordPullLogs : ITeaPullLogMeasures
         var reach = P4Geometry.DarkFollowerReach;
         string Room(Func<(double Set, double Ordain, bool Died), double> read)
         {
-            var lived = darkReach.Where(r => !r.Died).Select(read).DefaultIfEmpty(double.NaN).Max();
-            var died = darkReach.Where(r => r.Died).Select(read).DefaultIfEmpty(double.NaN).Min();
+            var lived = darkReach.Where(r => !r.Died).Select(read).Where(d => !double.IsNaN(d)).DefaultIfEmpty(double.NaN).Max();
+            var died = darkReach.Where(r => r.Died).Select(read).Where(d => !double.IsNaN(d)).DefaultIfEmpty(double.NaN).Min();
             return $"lived up to {(double.IsNaN(lived) ? "-" : Spread.F(lived))} y, died from {(double.IsNaN(died) ? "-" : Spread.F(died))} y"
                    + (lived < died ? ", a line between them" : !double.IsNaN(lived + died) ? ", no line parts them" : "");
         }
@@ -444,7 +448,7 @@ internal sealed class TeaP4FinalWordPullLogs : ITeaPullLogMeasures
         var bothSides = darkReach.Any(r => r.Died) && darkReach.Any(r => !r.Died);
         return new LogFinding(Section, "A dark follower's reach: how far from its beacon it may start", TeaP4Source.Constant("public const float DarkFollowerReach ="),
             $"{reach} y, read as the march is ordained",
-            darkReach.Count == 0 ? "no dark follower's march seen" : $"at the set-off (the Ordain + 1.0): {Room(r => r.Set)}; at the Ordain: {Room(r => r.Ordain)}",
+            darkReach.Count == 0 ? "no dark follower's march seen" : $"at the Ordain: {Room(r => r.Ordain)}; as last drawn by the set-off (the Ordain + {Spread.F(P4Duration.MarchStandstill)}): {Room(r => r.Set)}",
             darkReach.Count == 0 ? Verdict.NotInTheseLogs : against > 0 ? Verdict.Differs : bothSides ? Verdict.Matches : Verdict.Inconclusive)
         {
             Details = reaches,

@@ -39,6 +39,9 @@ internal sealed class TeaP4AlphaPullLogs : ITeaPullLogMeasures
     ];
 
     private readonly Dictionary<string, (List<string> Details, int Right, int Seen)> casts = Casters.ToDictionary(c => c.Name, _ => (new List<string>(), 0, 0));
+    private readonly List<string> firstTellers = [];
+    private readonly HashSet<int> firstTellLayouts = [];
+    private int firstTellsSeen, firstTellsRight;
     private readonly List<string> clones = [], facings = [], warps = [], leavings = [], tethers = [], beside = [], colours = [], walks = [], plaints = [],
                                   severity = [], crosses = [], slots = [], states = [];
     private readonly List<double> radii = [], bearingsOff = [], facingsOff = [], besideOff = [], magic = [], physical = [];
@@ -56,6 +59,7 @@ internal sealed class TeaP4AlphaPullLogs : ITeaPullLogMeasures
         Clones(fight, from, until);
         Projections(fight, from, until);
         foreach (var caster in Casters) Casts(fight, caster, from, until);
+        FirstTeller(fight, from, until);
         Plaints(fight, from, until);
         Crosses(fight, from, until);
         Slots(fight, from, until);
@@ -181,6 +185,30 @@ internal sealed class TeaP4AlphaPullLogs : ITeaPullLogMeasures
         casts[caster.Name] = (details, right, seen);
     }
 
+    // The clone that tells the first order and the one that casts it, by where each stood, with the safe clone's tell for the
+    // layout: the sim has the westernmost do both on every layout.
+    private void FirstTeller(TeaP4Fight fight, DateTimeOffset from, DateTimeOffset until)
+    {
+        var pull = fight.Pull;
+        double? From(uint[] actions)
+        {
+            var cast = fight.Casts(actions).Where(c => c.Time >= from && c.Time <= until).Select(c => (c.Time, c.Source)).ToList();
+            var events = cast.Count > 0 ? cast : fight.Hits(actions).Where(h => h.Time >= from && h.Time <= until).Select(h => (h.Time, h.Source)).ToList();
+            return events.Count > 0 && events.MinBy(e => e.Time) is var first && fight.IsClone(first.Source) && pull.Where(first.Source, first.Time) is { } at
+                ? TeaPull.Bearing(at)
+                : null;
+        }
+        var tell = From([P4ActionId.CloneFirstTell]);
+        var order = From(TeaP4LogIds.AlphaOrders);
+        if (tell is null && order is null) return;
+        var safe = From([P4ActionId.SafeCloneTell]);
+        firstTellsSeen++;
+        if (new[] { tell, order }.OfType<double>().All(b => TeaP4Fight.Apart(b, P4Geometry.FirstOrdersClone) <= 22.5)) firstTellsRight++;
+        if (safe is { } s) firstTellLayouts.Add((int)Math.Round(s));
+        string On(double? bearing) => bearing is { } b ? $"the clone on {Spread.F(b, "0.0")}" : "none seen";
+        firstTellers.Add($"{fight.Name}: told by {On(tell)}, cast by {On(order)}, the safe clone {(safe is { } sb ? $"on {Spread.F(sb, "0.0")}" : "not seen")}");
+    }
+
     private void Plaints(TeaP4Fight fight, DateTimeOffset from, DateTimeOffset until)
     {
         var pull = fight.Pull;
@@ -280,6 +308,14 @@ internal sealed class TeaP4AlphaPullLogs : ITeaPullLogMeasures
             "stood on their players as the tethers come and as they show, then still", walkCount == 0 ? "no projection's move line" : $"{walkCount} move lines", LogFinding.Unplayed(walkCount))
         {
             Details = walks,
+        };
+
+        yield return new LogFinding(Section, "The clone that tells alpha's first order and casts it", TeaP4Source.Constant("public const float FirstOrdersClone ="),
+            $"the clone on {P4Geometry.FirstOrdersClone}, whichever is safe",
+            firstTellsSeen == 0 ? "no first order seen" : $"{firstTellsRight} of {firstTellsSeen} from it, with the safe clone on {firstTellLayouts.Count} bearing(s)",
+            firstTellsSeen == 0 ? Verdict.NotInTheseLogs : firstTellsRight < firstTellsSeen ? Verdict.Differs : firstTellLayouts.Count < 2 ? Verdict.Inconclusive : Verdict.Matches)
+        {
+            Details = firstTellers,
         };
 
         foreach (var caster in Casters)

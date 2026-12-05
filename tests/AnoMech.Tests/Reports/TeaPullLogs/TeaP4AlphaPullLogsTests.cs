@@ -45,6 +45,34 @@ public class TeaP4AlphaPullLogsTests
         Assert.That(finding.Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)), string.Join("; ", finding.Details));
     }
 
+    // The first tell and the first order from clone `teller`, the safe clone `safe` telling after them.
+    private static TeaPull FirstOrderFrom(int teller, int safe) => TeaP4TestPull.Of(
+    [
+        .. ClonesShown(),
+        Cast(P(72.07), Clone(teller), P4ActionId.CloneFirstTell, 1f),
+        Cast(P(80.18), Clone(safe), P4ActionId.SafeCloneTell, 1f),
+        Hit(P(96.09), Clone(teller), P4ActionId.AlphaMotion, ActorIds.None),
+    ]);
+
+    // The sim has the westernmost clone, on 292.5, tell and cast the first order whichever clone is safe: from it on one
+    // layout is a hint, on two a match, and from another clone a miss.
+    [TestCase(new[] { 1 }, new[] { 2 }, "Inconclusive")]
+    [TestCase(new[] { 1, 1 }, new[] { 2, 3 }, "Matches")]
+    [TestCase(new[] { 1, 1 }, new[] { 2, 2 }, "Inconclusive")]
+    [TestCase(new[] { 4 }, new[] { 2 }, "Differs")]
+    [TestCase(new[] { 1, 2 }, new[] { 3, 3 }, "Differs")]
+    public void TheCloneThatTellsTheFirstOrderIsHeldToTheWesternmost(int[] tellers, int[] safe, string verdict)
+    {
+        var finding = Findings(new TeaP4AlphaPullLogs(), [.. tellers.Select((teller, i) => FirstOrderFrom(teller, safe[i]))])
+            .Named("The clone that tells alpha's first order and casts it");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(finding.Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)), $"{finding.Measured}; {string.Join("; ", finding.Details)}");
+            Assert.That(finding.Constant, Does.Not.Contain(":?"));
+        });
+    }
+
     // The clones on 292.5, 22.5 and 67.5 fire their crosses in turn, from the west or from the east.
     [TestCase(false, "Matches")]
     [TestCase(true, "Differs")]

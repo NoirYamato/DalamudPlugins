@@ -61,7 +61,7 @@ internal sealed class TeaP4TimelinePullLogs : ITeaPullLogMeasures
         new("cross shown 1", "The first cross shown", Parts.Alpha, "Clones.ShowTheirCrosses"),
         new("cross shown 2", "The second cross shown", Parts.Alpha, "Clones.ShowTheirCrosses", Literal: 2),
         new("cross shown 3", "The third cross shown", Parts.Alpha, "Clones.ShowTheirCrosses", Literal: 3),
-        new("clones warp out 1", "The clones warp out as the Calibration goes out", Parts.Alpha, "Clones.WarpOut"),
+        new("clones warp out 1", "The clones warp out before the Calibration goes out", Parts.Alpha, "Clones.WarpOut"),
         new("Fate Calibration alpha ability 1", "Fate Calibration alpha goes out", Parts.Alpha, "FateCalibrationAlpha", Plus: 22, Note: ", the sheet's 22 s after the cast"),
         new("clones warp in 1", "The clones warp in again", Parts.Alpha, "Clones.WarpIn"),
         new("arena slots back 1", "The arena's slots back", Parts.Alpha, "SetsTheFloor", 2),
