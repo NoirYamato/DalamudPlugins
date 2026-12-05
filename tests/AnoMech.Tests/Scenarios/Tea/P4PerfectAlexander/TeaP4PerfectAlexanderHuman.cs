@@ -28,7 +28,8 @@ internal sealed partial record TeaP4HumanStance
 }
 
 // The scripted human the human suites seat from the first frame. It sees only what a player sees: the statuses its own
-// party list shows, his bars, the head markers over each seat, the hits on screen, and its own lock. At each cue it sets
+// party list shows, his bars, the head markers over each seat, the hits on screen, the tethers between any two actors,
+// the statuses drawn on another actor, and its own lock. At each cue it sets
 // off for its seat's next spot the strat's own beat and its reaction time later, walking at 6 y/s or sprinting the walks
 // of 10 y and more at 7.8, straight there, and stops exactly on it. It holds its movement key while it steps. Nothing
 // moves it while a lock holds it or a push carries it, and it turns nothing then; it does not stand off from anyone, since
@@ -158,18 +159,27 @@ internal sealed partial class TeaP4PerfectAlexanderHuman
                 case "cast" or "ability" when uint.TryParse(row["id"], out var id):
                     SawAnAction(p, row["kind"], id, row);
                     SawAnAlphaAction(p, row["kind"], id, row);
+                    SawABetaAction(p, row["kind"], id, row);
                     break;
                 case "status_gain" when mine && ushort.TryParse(row["id"], out var status):
                     SawItsOwnStatus(p, status);
                     break;
+                case "status_gain" when ushort.TryParse(row["id"], out var status):
+                    SawAStatusOnAnother(row["actor"], status, row);
+                    break;
+                case "status_lose" when mine && ushort.TryParse(row["id"], out var status):
+                    SawItsOwnStatusLost(p, status);
+                    break;
                 case "ac" or "ac_self" when row["id"] == "0x22" && seats.TryGetValue(row["actor"], out var marked):
                     SawAHeadMarker(p, marked, Convert.ToUInt32(row["p"].Split(',')[0], 16));
                     break;
-                case "ac" or "ac_self" when row["id"] == "0x23" && mine:
-                    SawItsTether(p, Params(row));
+                case "ac" or "ac_self" when row["id"] == "0x23":
+                    if (mine) SawItsTether(p, Params(row));
+                    SawATether(p, row["actor"], Params(row));
                     break;
                 case "ac" or "ac_self" when row["id"] == "0x197":
                     SawAWarp(p, row["actor"], Params(row));
+                    SawABetaWarp(p, row["actor"], Params(row));
                     break;
             }
         }
