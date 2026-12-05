@@ -117,6 +117,14 @@ public class TeaP4PerfectAlexanderAlphaLpduHumanTests
     // time only, since half a second later it is caught (AnOffTankSteppingBackThreeSecondsLate...).
     private const string SteppingBackAtTheLast = "an off tank stepping back 2.5 s late";
 
+    // Whom he holds as the part ends, where the off tank Provokes another way or never.
+    private static readonly Dictionary<string, PartyRole?> HisTargetAtTheEnd = new()
+    {
+        ["an off tank Provoking 2 s late"] = OffTank,
+        ["an off tank Provoking after the first hit and stepping back"] = OffTank,
+        ["an off tank that never Provokes"] = MainTank,
+    };
+
     private static IEnumerable<TestCaseData> EveryWayThroughTheBusters()
         => from way in Busters.Keys
            from late in way == SteppingBackAtTheLast ? new[] { 0f } : new[] { 0f, 0.5f }
@@ -127,7 +135,7 @@ public class TeaP4PerfectAlexanderAlphaLpduHumanTests
     {
         var (seat, job, stance, resolved, mitigation) = Busters[way];
         NobodyDies(new TeaP4PerfectAlexanderHumanPlay(seat, TeaP4HumanPace.Walk, late) { Stance = stance, Job = job }, Seeds, null, resolved,
-            config => config.EnableTankMitigation = mitigation);
+            config => config.EnableTankMitigation = mitigation, HisTargetAtTheEnd.GetValueOrDefault(way));
     }
 
     // -- The whole run --
@@ -275,7 +283,8 @@ public class TeaP4PerfectAlexanderAlphaLpduHumanTests
 
     // -- Running the cases --
 
-    private static PartyRole BySeat(int run) => PerRole.All[run % PerRole.All.Length];
+    // Every other seat, then the ones between: runs 0 to 3 a tank, a healer, a melee and a ranged, and eight runs every seat.
+    private static PartyRole BySeat(int run) => PerRole.All[(2 * run + run / 4) % PerRole.All.Length];
 
     private static string Describe(int run) => $"the {SafeCloneOf(run)} clone safe, {OrdersOf(run).First} then {OrdersOf(run).Second}";
 
@@ -289,13 +298,20 @@ public class TeaP4PerfectAlexanderAlphaLpduHumanTests
     }
 
     private static void NobodyDies(TeaP4PerfectAlexanderHumanPlay play, IEnumerable<(int Seed, int Run)> seeds, TeaP4AlphaRole? role,
-        bool? resolved = null, Action<Configuration>? configure = null)
+        bool? resolved = null, Action<Configuration>? configure = null, PartyRole? endsOn = null)
     {
         var runs = new TeaP1HumanRuns();
         foreach (var (seed, k) in seeds)
         {
-            var (run, human) = Human.Play(play, seed, o => Pin(o, k, play.Seat, role), first: Alpha, resolved: resolved, configure: configure);
+            PartyRole? held = null;
+            var (run, human) = Human.Play(play, seed, o => Pin(o, k, play.Seat, role), first: Alpha, resolved: resolved, configure: configure,
+                probe: p =>
+                {
+                    if (p.Crossed(TheTimelineEnds - 0.5f))
+                        held = PerRole.All.Cast<PartyRole?>().FirstOrDefault(seat => p.Member(seat!.Value) == Stage.Fight(p).Alexander.Target);
+                });
             var faults = Faults(run, human, TheTimelineEnds, Human.EveryAlphaCue).ToList();
+            if (endsOn is { } holds && held != holds) faults.Add($"he held {held?.ToString() ?? "nobody"} as the part ended, not {holds}");
             if (role is { } its && human.AlphaRole != its) faults.Add($"its projection showed {human.AlphaRole}, not {its}");
             runs.Add($"seed {seed}, {play.Seat} {role}, {Describe(k)}, {play.Pace}", run, faults);
         }
