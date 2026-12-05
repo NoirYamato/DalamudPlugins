@@ -33,7 +33,7 @@ public class TeaP4AlphaPullLogsTests
         });
     }
 
-    // The sim casts the first tell from the westernmost clone alone.
+    // The sim casts the first tell from one clone alone.
     [TestCase(1, "Matches")]
     [TestCase(4, "Differs")]
     public void TheClonesFirstTellIsHeldToHowManyClonesCastIt(int clones, string verdict)
@@ -54,14 +54,15 @@ public class TeaP4AlphaPullLogsTests
         Hit(P(96.09), Clone(teller), P4ActionId.AlphaMotion, ActorIds.None),
     ]);
 
-    // The sim has the westernmost clone, on 292.5, tell and cast the first order whichever clone is safe: from it on one
-    // layout is a hint, on two a match, and from another clone a miss.
+    // The sim has the end clone beside the safe one tell and cast the first order: clone 1, on 292.5, with the safe
+    // clone 2 on 337.5, and clone 4, on 67.5, with the safe clone 3 on 22.5. From it on one layout is a hint, on both a
+    // match, and from another clone a miss.
     [TestCase(new[] { 1 }, new[] { 2 }, "Inconclusive")]
-    [TestCase(new[] { 1, 1 }, new[] { 2, 3 }, "Matches")]
+    [TestCase(new[] { 1, 4 }, new[] { 2, 3 }, "Matches")]
     [TestCase(new[] { 1, 1 }, new[] { 2, 2 }, "Inconclusive")]
     [TestCase(new[] { 4 }, new[] { 2 }, "Differs")]
-    [TestCase(new[] { 1, 2 }, new[] { 3, 3 }, "Differs")]
-    public void TheCloneThatTellsTheFirstOrderIsHeldToTheWesternmost(int[] tellers, int[] safe, string verdict)
+    [TestCase(new[] { 1, 1 }, new[] { 2, 3 }, "Differs")]
+    public void TheCloneThatTellsTheFirstOrderIsHeldToTheEndCloneBesideTheSafeOne(int[] tellers, int[] safe, string verdict)
     {
         var finding = Findings(new TeaP4AlphaPullLogs(), [.. tellers.Select((teller, i) => FirstOrderFrom(teller, safe[i]))])
             .Named("The clone that tells alpha's first order and casts it");

@@ -16,8 +16,8 @@ internal sealed class TeaP4AlphaPullLogs : ITeaPullLogMeasures
 
     private static readonly Caster[] Casters =
     [
-        new("The clones' first tell", [P4ActionId.CloneFirstTell], "a clone", 1, "the westernmost clone",
-            SimSource.Line(TeaP4Source.Projections, "if (fight.Played) On(P4Geometry.FirstOrdersClone)?.Cast(Actions.CloneFirstTell);")),
+        new("The clones' first tell", [P4ActionId.CloneFirstTell], "a clone", 1, "the end clone beside the safe one",
+            SimSource.Line(TeaP4Source.Projections, "if (fight.Played) On(P4Geometry.FirstOrdersClone(safeClone))?.Cast(Actions.CloneFirstTell);")),
         new("The first order shown", TeaP4LogIds.ShownFirstOrders, "a helper", null, "a helper at every living player's projection",
             SimSource.Line(TeaP4Source.Projections, "=> ShowAt(at, Enumerable.Range(0, Dealt), order == TeaP4Order.Motion")),
         new("The defamation shown", [P4ActionId.ShownDefamation], "a helper", 1, "a helper on the defamation's projection",
@@ -34,7 +34,7 @@ internal sealed class TeaP4AlphaPullLogs : ITeaPullLogMeasures
             SimSource.Line(TeaP4Source.Projections, "clone.Cast(Actions.ShownCross);")),
         new("The crosses fired", [P4ActionId.Sacrament], "a clone", 1, "each firing clone in turn",
             SimSource.Line(TeaP4Source.Projections, "if (fight.Played) On(bearing)?.Cast(Actions.Sacrament);")),
-        new("Alpha's orders", TeaP4LogIds.AlphaOrders, "a clone", 1, "the westernmost clone, then the safe one",
+        new("Alpha's orders", TeaP4LogIds.AlphaOrders, "a clone", 1, "the end clone beside the safe one, then the safe one",
             SimSource.Line(TeaP4Source.Mechanics, "if (Played) Clones.On(fromClone)?.Cast(order == TeaP4Order.Motion ? TeaP4Actions.AlphaMotion")),
     ];
 
@@ -186,7 +186,7 @@ internal sealed class TeaP4AlphaPullLogs : ITeaPullLogMeasures
     }
 
     // The clone that tells the first order and the one that casts it, by where each stood, with the safe clone's tell for the
-    // layout: the sim has the westernmost do both on every layout.
+    // layout: the sim has the end clone beside the safe one do both.
     private void FirstTeller(TeaP4Fight fight, DateTimeOffset from, DateTimeOffset until)
     {
         var pull = fight.Pull;
@@ -203,7 +203,10 @@ internal sealed class TeaP4AlphaPullLogs : ITeaPullLogMeasures
         if (tell is null && order is null) return;
         var safe = From([P4ActionId.SafeCloneTell]);
         firstTellsSeen++;
-        if (new[] { tell, order }.OfType<double>().All(b => TeaP4Fight.Apart(b, P4Geometry.FirstOrdersClone) <= 22.5)) firstTellsRight++;
+        var expected = safe is { } safeBearing
+            ? P4Geometry.FirstOrdersClone(P4Geometry.AlphaCloneBearings.MinBy(bearing => TeaP4Fight.Apart(bearing, safeBearing)))
+            : (float?)null;
+        if (expected is { } teller && new[] { tell, order }.OfType<double>().All(b => TeaP4Fight.Apart(b, teller) <= 22.5)) firstTellsRight++;
         if (safe is { } s) firstTellLayouts.Add((int)Math.Round(s));
         string On(double? bearing) => bearing is { } b ? $"the clone on {Spread.F(b, "0.0")}" : "none seen";
         firstTellers.Add($"{fight.Name}: told by {On(tell)}, cast by {On(order)}, the safe clone {(safe is { } sb ? $"on {Spread.F(sb, "0.0")}" : "not seen")}");
@@ -310,8 +313,8 @@ internal sealed class TeaP4AlphaPullLogs : ITeaPullLogMeasures
             Details = walks,
         };
 
-        yield return new LogFinding(Section, "The clone that tells alpha's first order and casts it", TeaP4Source.Constant("public const float FirstOrdersClone ="),
-            $"the clone on {P4Geometry.FirstOrdersClone}, whichever is safe",
+        yield return new LogFinding(Section, "The clone that tells alpha's first order and casts it", TeaP4Source.Constant("public static float FirstOrdersClone(float safeClone)"),
+            $"the end clone beside the safe one: {P4Geometry.FirstOrdersClone(337.5f)} with the safe clone on 337.5, {P4Geometry.FirstOrdersClone(22.5f)} with it on 22.5",
             firstTellsSeen == 0 ? "no first order seen" : $"{firstTellsRight} of {firstTellsSeen} from it, with the safe clone on {firstTellLayouts.Count} bearing(s)",
             firstTellsSeen == 0 ? Verdict.NotInTheseLogs : firstTellsRight < firstTellsSeen ? Verdict.Differs : firstTellLayouts.Count < 2 ? Verdict.Inconclusive : Verdict.Matches)
         {

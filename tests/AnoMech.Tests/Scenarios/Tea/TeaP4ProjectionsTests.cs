@@ -275,7 +275,13 @@ public class TeaP4ProjectionsTests
     public void TheCrossesFireWestToEastLeavingTheSafeClone(float safe, float[] order)
         => Assert.That(TeaP4Clones.FiringOrder(safe), Is.EqualTo(order));
 
-    // The westernmost tells the first order, the safe one the second, and the three others show their crosses in turn.
+    [TestCase(337.5f, 292.5f)]
+    [TestCase(22.5f, 67.5f)]
+    public void TheEndCloneBesideTheSafeOneTellsTheFirstOrder(float safe, float teller)
+        => Assert.That(P4Geometry.FirstOrdersClone(safe), Is.EqualTo(teller));
+
+    // The end clone beside the safe one tells the first order, the safe one the second, and the three others show their
+    // crosses in turn.
     [TestCase(8, 8)]
     [TestCase(15, 15)]
     public void TheClonesTellAndShowFromTheirOwnSpots(int fromFrames, int toFrames)
@@ -283,7 +289,7 @@ public class TeaP4ProjectionsTests
         var run = Run((_, fight) =>
         {
             fight.Clones.Spawn(TethersAt, P4Geometry.AlphaCloneBearings);
-            fight.Clones.TellTheFirstOrder(4f);
+            fight.Clones.TellTheFirstOrder(4f, 22.5f);
             fight.Clones.TheSafeOneTells(6f, 22.5f);
             fight.Clones.ShowTheirCrosses(8f, 8.6f, 9.1f, 22.5f);
         }, (fromFrames, toFrames));
@@ -292,7 +298,7 @@ public class TeaP4ProjectionsTests
         var clones = Clones(run).Select(clone => clone["actor"]).ToList();
         Assert.Multiple(() =>
         {
-            Assert.That(run.Result.Sent("cast", P4ActionId.CloneFirstTell).Select(sent => sent.Actor), Is.EqualTo(new[] { clones[0] }));
+            Assert.That(run.Result.Sent("cast", P4ActionId.CloneFirstTell).Select(sent => sent.Actor), Is.EqualTo(new[] { clones[3] }));
             Assert.That(run.Result.Sent("cast", P4ActionId.SafeCloneTell).Select(sent => sent.Actor), Is.EqualTo(new[] { clones[2] }));
             var shown = run.Result.Sent("ability", P4ActionId.ShownCross);
             Assert.That(shown.Select(sent => sent.Actor), Is.EqualTo(new[] { clones[0], clones[1], clones[3] }), "west to east");
@@ -360,7 +366,7 @@ public class TeaP4ProjectionsTests
         var run = Run((_, fight) =>
         {
             fight.Clones.Spawn(TethersAt, P4Geometry.AlphaCloneBearings);
-            fight.Clones.TellTheFirstOrder(4f);
+            fight.Clones.TellTheFirstOrder(4f, 337.5f);
             fight.Clones.ShowTheirCrosses(8f, 8.6f, 9.1f, 337.5f);
             fight.Clones.FireTheirCrosses(26f, 26.5f, 27.1f, 337.5f);
         }, (25, 25));

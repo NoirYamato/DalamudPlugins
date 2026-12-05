@@ -23,8 +23,8 @@ public class TeaP4PerfectAlexanderHandoverTests
     private const float OnTheUptimeLayoutWithin = 0.6f;
     private const float TheAlphaStartsRead = 0.05f;
     private const float TheAlphaEndsRead = 74.91f;
-    // Ordained Punishment's 10 s from its landing at 66.83.
-    private const float TheMainTanksVulnerabilityLeft = 1.92f;
+    // Ordained Punishment's 30 s from its landing at 66.83.
+    private const float TheMainTanksVulnerabilityLeft = 21.92f;
     private const float Exactly = 0.05f;
 
     private static readonly ushort[] ThePlaintsStatuses =
@@ -170,10 +170,10 @@ public class TeaP4PerfectAlexanderHandoverTests
     }
 
     // Alpha hands beta, at 74.91, just before its timeline ends: him in the middle, targetable and listed on the off
-    // tank's seat, the main tank's Physical Vulnerability Up from Ordained Punishment with 1.92 s left, the four clones
-    // hidden and standing on alpha's bearings, the arena's slots set back and his model state 0, no projection, tether or
-    // Plaint, 18581 already cast, and every seat on the uptime layout. Run k, bots alone: each order pair by turns, each with
-    // both safe clones, and the dealing k.
+    // tank's seat, the main tank's Physical Vulnerability Up from Ordained Punishment with 21.92 s left, the four
+    // clones hidden and standing on alpha's bearings, the arena's slots set back and his model state 0, no projection,
+    // tether or Plaint, 18581 already cast, and every seat on the uptime layout. Run k, bots alone: each order pair by
+    // turns, each with both safe clones, and the dealing k.
     [Test]
     public void AlphaEndsAsBetasStartWillPutItInPlace([Range(0, 11)] int k)
     {
@@ -276,17 +276,17 @@ public class TeaP4PerfectAlexanderHandoverTests
 
     private const float TheBetaStartsRead = 0.05f;
     private const float TheBetaEndsRead = 74.95f;
-    // As a start at Beta puts it in place: Ordained Punishment's vulnerability with 1.87 s left at 0.05.
-    private const float TheMainTanksVulnerabilityAtBetasStart = 1.87f;
+    // As a start at Beta puts it in place: Ordained Punishment's vulnerability with 21.87 s left at 0.05.
+    private const float TheMainTanksVulnerabilityAtBetasStart = 21.87f;
     private const float TheMainTanksVulnerabilityWithin = 0.1f;
     private const float HeStandsWithin = 0.1f;
     private const float AClonesFacingWithin = 0.01f;
 
     // A run from Alpha hands beta, at 0.05, what a start at Beta puts in place by then: him in the middle, targetable and
     // listed, on the off tank's seat (a start at Beta gives him that seat at 0.5, read at 0.55), the main tank's Physical
-    // Vulnerability Up with 1.87 s left and Enigma Codex on everyone and nothing else, the four clones hidden on alpha's
-    // bearings facing the middle, the arena's slots and his model state as every run starts them, no projection, tether or
-    // Plaint, and every seat on the uptime layout. Run k plays alpha as the test above does and beta's dealing k.
+    // Vulnerability Up with 21.87 s left and Enigma Codex on everyone and nothing else, the four clones hidden on
+    // alpha's bearings facing the middle, the arena's slots and his model state as every run starts them, no projection,
+    // tether or Plaint, and every seat on the uptime layout. Run k plays alpha as the test above does and beta's dealing k.
     [Test]
     public void AlphaHandsBetaWhatAStartAtBetaPutsInPlace([Range(0, 9)] int k)
     {

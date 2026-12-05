@@ -226,11 +226,11 @@ public sealed class TeaP4Projections(TeaP4PerfectAlexander fight)
         Appearance: P4Appearance.Projection);
 }
 
-// Fate Calibration's clones of him, past the rim, each turned to the middle: the westernmost tells the first order and
-// casts it, the safe one tells the second and casts it, and each of the other three shows a cross and fires it later,
-// west to east. They warp out before the Calibration goes out and in again just after it, and out after the crosses,
-// staying hidden for the next Calibration. A clone whose spawn failed is left out of every cast. UNVERIFIED on other
-// layouts than the one seen: the order they fire in, which no source gives.
+// Fate Calibration's clones of him, past the rim, each turned to the middle: the end clone beside the safe one
+// tells the first order and casts it (P4Geometry.FirstOrdersClone), the safe one tells the second and casts it, and
+// each of the other three shows a cross and fires it later, west to east. They warp out before the Calibration goes
+// out and in again just after it, and out after the crosses, staying hidden for the next Calibration. A clone whose
+// spawn failed is left out of every cast.
 public sealed class TeaP4Clones(TeaP4PerfectAlexander fight)
 {
     private readonly Dictionary<float, SimEnemy> clones = [];
@@ -266,10 +266,10 @@ public sealed class TeaP4Clones(TeaP4PerfectAlexander fight)
         => P4Geometry.AlphaCloneBearings.Where(bearing => bearing != safeClone)
                .OrderBy(bearing => MathF.Sin(float.DegreesToRadians(bearing))).ToList();
 
-    public void TellTheFirstOrder(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    public void TellTheFirstOrder(float at, float safeClone, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => fight.At(at, () =>
         {
-            if (fight.Played) On(P4Geometry.FirstOrdersClone)?.Cast(Actions.CloneFirstTell);
+            if (fight.Played) On(P4Geometry.FirstOrdersClone(safeClone))?.Cast(Actions.CloneFirstTell);
         }, file, line);
 
     public void TheSafeOneTells(float at, float safeClone, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
@@ -363,9 +363,9 @@ public sealed class TeaP4Clones(TeaP4PerfectAlexander fight)
     // (UNVERIFIED, TEA's rule for a hit nobody was seen to take so), and one caught in another's landing is thrown
     // P4Rules.JJumpKnockback straight away from it, a human short of its own anti-knockback and no bot (TeaParty.Thrown),
     // the rim deciding. Decided as the jumps land, the deaths shown P4Duration.JJumpDeathShowsAfter later; whoever a
-    // landing hits shows the jump's own Physical Vulnerability Up.
-    // UNVERIFIED: that anyone without Solidarity's vulnerability dies within the 10 y, and that a carrier of it dies of a
-    // single landing (seen once each).
+    // landing hits shows the jump's own Physical Vulnerability Up. The player a single landing falls on lives unless it
+    // already carries that vulnerability. UNVERIFIED: that anyone without Solidarity's vulnerability dies within the
+    // 10 y, and that a carrier of it dies of a single landing.
     public void JJumps(float at, float northClone, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         var jumpers = Jumpers(northClone);

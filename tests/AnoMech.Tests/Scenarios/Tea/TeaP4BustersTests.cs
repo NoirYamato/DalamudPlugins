@@ -29,8 +29,9 @@ public class TeaP4BustersTests
     ];
 
     // The off tank steps back as the guides have it, 1.4 s after Punishment's line, so Punishment hits nobody else. Each of
-    // the three hits goes round the main tank at its time, shared and judged once, Punishment's bar at the main tank as
-    // hit 2 goes out, and the main tank takes Physical Vulnerability Up as it hits, 0.3 s after the bar's end, for 10 s.
+    // the three hits goes round the main tank at its time, shared and judged once, Punishment's bar at the main tank
+    // as hit 2 goes out, and the main tank takes Physical Vulnerability Up as it hits, 0.3 s after the bar's end, for
+    // 30 s.
     [TestCaseSource(nameof(Sets))]
     public void TheThreeHitsGoRoundHisTargetAtTheirTimesAndPunishmentLeavesItsTargetVulnerable(float start, float capitalAt, float punishmentAt)
     {
@@ -40,13 +41,13 @@ public class TeaP4BustersTests
         {
             Place(world, SharersSpot);
             world.Events.Add(punishAt + 1.4f, () => TimelineRun.Place(world, OffTank, OffTanksUptimeSpot.X, OffTanksUptimeSpot.Y));
-            foreach (var at in new[] { punishAt + 4.9f, punishAt + 5.1f, punishAt + 5f + 9.9f, punishAt + 5f + 10.1f })
+            foreach (var at in new[] { punishAt + 4.9f, punishAt + 5.1f, punishAt + 5f + P4Duration.PunishmentVulnerability - 0.1f, punishAt + 5f + P4Duration.PunishmentVulnerability + 0.1f })
                 world.Events.Add(at, () => vulnerable.Add(world.Party.Get(MainTank)!.HasStatus(TeaPlaintIds.PhysicalVulnerabilityUp)));
         }, (fight, _) =>
         {
             fight.Busters.CapitalPunishment(castAt);
             fight.Busters.Punishment(punishAt);
-        }, endsAt: punishAt + 16f);
+        }, endsAt: punishAt + 6f + P4Duration.PunishmentVulnerability);
 
         Assert.That(run.Result.Passed, run.Result.ToString);
         Assert.Multiple(() =>
@@ -200,7 +201,7 @@ public class TeaP4BustersTests
     }
 
     // Both tanks under Hallowed Ground, the off tank beside the main tank, which carries the debuff already: neither dies,
-    // and the main tank takes a fresh 10 s of it in place of the 20 s it had left.
+    // and the main tank takes a fresh 30 s of it in place of the 40 s it had left.
     [Test]
     public void AnInvulnerableTankIsSparedBothKillsAndStillTakesTheDebuff()
     {
@@ -212,19 +213,19 @@ public class TeaP4BustersTests
             {
                 foreach (var tank in new[] { MainTank, OffTank }) world.Party.Get(tank)!.AddStatus(P1StatusId.HallowedGround, 20f);
             });
-            foreach (var at in new[] { 7f + 9.9f, 7f + 10.1f })
+            foreach (var at in new[] { 7f + P4Duration.PunishmentVulnerability - 0.1f, 7f + P4Duration.PunishmentVulnerability + 0.1f })
                 world.Events.Add(at, () => left.Add(world.Party.Get(MainTank)!.HasStatus(TeaPlaintIds.PhysicalVulnerabilityUp)));
         }, (fight, _) =>
         {
-            fight.World.Events.Add(1f, () => fight.Busters.LeftFromPunishment(fight.World.Party.Get(MainTank)!, 20f));
+            fight.World.Events.Add(1f, () => fight.Busters.LeftFromPunishment(fight.World.Party.Get(MainTank)!, P4Duration.PunishmentVulnerability + 10f));
             fight.Busters.Punishment(2f);
-        }, endsAt: 18f);
+        }, endsAt: 8f + P4Duration.PunishmentVulnerability);
 
         Assert.That(run.Result.Passed, run.Result.ToString);
-        Assert.That(left, Is.EqualTo(new[] { true, false }), "10 s from its hit");
+        Assert.That(left, Is.EqualTo(new[] { true, false }), "30 s from its hit");
     }
 
-    // A later start's 1.9 s left from set 1's Punishment.
+    // What a later start leaves of an earlier Punishment, here 1.9 s.
     [Test]
     public void WhatIsLeftFromAPunishmentRunsOutWhenItSays()
     {

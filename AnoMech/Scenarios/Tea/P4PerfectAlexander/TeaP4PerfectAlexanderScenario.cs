@@ -101,6 +101,8 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         fight.OpticalSight.Mark(start + 47.77f, state.SecondOpticalSight, state.StackOrder);
         fight.OpticalSightBar(start + 47.77f, state.SecondOpticalSight);
         fight.OpticalSight.Reprobation(start + 52.87f, state.SecondOpticalSight);
+        // UNVERIFIED: the next Fate Projection comes 2.59 to 2.82 s after this, here 2.82; the next part runs on its
+        // own clock from it.
         fight.AheadOfAFateProjection(start + 58.02f);
         if (!state.Parts.Plays(Alpha)) fight.EndsHere(start + 58.84f);
     }
@@ -115,7 +117,7 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         fight.TakesModelState(start + 8.12f, P4ModelState.Calibrating);
         fight.Clones.Spawn(start + 8.17f, P4Geometry.AlphaCloneBearings);
         fight.FateCalibrationAlpha(start + 10.14f);
-        fight.Clones.TellTheFirstOrder(start + 15.23f);
+        fight.Clones.TellTheFirstOrder(start + 15.23f, state.SafeClone);
         fight.Projections.ShowTheFirstOrder(start + 16.31f, state.AlphaFirst);
         fight.Projections.ShowTheDefamation(start + 22.26f);
         fight.Projections.ShowTheSharedSentence(start + 22.80f);
@@ -131,7 +133,7 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         fight.Projections.TheAssaultsLeave(start + 33.76f);
         fight.WarpsOut(start + 35.19f);
         fight.Projections.TheRestLeave(start + 35.43f);
-        fight.OrdainedAlpha(start + 39.25f, state.AlphaFirst, P4Geometry.FirstOrdersClone);
+        fight.OrdainedAlpha(start + 39.25f, state.AlphaFirst, P4Geometry.FirstOrdersClone(state.SafeClone));
         fight.ThePlaints(start + 42.28f);
         fight.ThePlaints(start + 42.82f);
         fight.ThePlaints(start + 43.36f);
@@ -141,6 +143,8 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         fight.WarpsIn(start + 49.35f);
         fight.Busters.CapitalPunishment(start + 54.63f);
         fight.Busters.Punishment(start + 61.83f);
+        // UNVERIFIED: the next Fate Projection comes 2.59 to 2.82 s after this, here 2.82; the next part runs on its
+        // own clock from it.
         fight.AheadOfAFateProjection(start + 74.14f);
         if (!state.Parts.Plays(Beta)) fight.EndsHere(start + 74.96f);
     }
@@ -155,6 +159,8 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         fight.FateCalibrationBeta(start + 10.13f);
         fight.Projections.TetherFutures(start + 20.16f, state.BetaRoles);
         fight.Projections.Colour(start + 20.16f, state.BetaRoles);
+        // UNVERIFIED: the dark long's projection shows its resolve 22.02 to 22.41 s into the part and leaves
+        // 32.36 to 32.88 s in, where every other show and leaving keeps its time.
         fight.Projections.ShowDarkResolve(start + 22.40f, TeaP4BetaRole.DarkLong, state.BetaRoles);
         fight.Projections.ShowDarkResolve(start + 23.25f, TeaP4BetaRole.DarkShort, state.BetaRoles);
         fight.Projections.ShowLightResolve(start + 23.30f, state.BetaRoles);

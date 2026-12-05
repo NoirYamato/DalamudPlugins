@@ -117,7 +117,7 @@ public class TeaP4PerfectAlexanderAlphaTests
             AssertBars(watch.Bars(P4ActionId.FateProjectionAlpha), [(2.0f, alexander, 4.7f)], "Fate Projection alpha");
             AssertBars(watch.Bars(P4ActionId.FateCalibrationAlpha), [(10.14f, alexander, 21.7f)], "Fate Calibration alpha");
             Assert.That(watch.Bars(P4ActionId.CloneFirstTell).Select(bar => (bar.At, bar.Actor)),
-                Is.EqualTo(new[] { (15.23f, clones[P4Geometry.FirstOrdersClone]) }).Using<(float, string)>(TimeAndActor), "the first order's tell from the westernmost");
+                Is.EqualTo(new[] { (15.23f, clones[P4Geometry.FirstOrdersClone(safeBearing)]) }).Using<(float, string)>(TimeAndActor), "the first order's tell from the end clone beside the safe one");
             Assert.That(watch.Bars(P4ActionId.SafeCloneTell).Select(bar => (bar.At, bar.Actor)),
                 Is.EqualTo(new[] { (23.34f, clones[safeBearing]) }).Using<(float, string)>(TimeAndActor), "the second's from the safe one");
 
@@ -153,8 +153,8 @@ public class TeaP4PerfectAlexanderAlphaTests
                 Is.EqualTo(CrossesFire.Zip(firing)).Using<(float, string)>(TimeAndActor), "and fired, west to east");
 
             Assert.That(Rows(rows, "ability", first == TeaP4Order.Motion ? P4ActionId.AlphaMotion : P4ActionId.AlphaStillness).Select(row => (row.At, row.Actor)),
-                Is.EqualTo(new[] { (FirstOrderResolves, clones[P4Geometry.FirstOrdersClone]) }).Using<(float, string)>(TimeAndActor),
-                "the first order from the westernmost clone");
+                Is.EqualTo(new[] { (FirstOrderResolves, clones[P4Geometry.FirstOrdersClone(safeBearing)]) }).Using<(float, string)>(TimeAndActor),
+                "the first order from the end clone beside the safe one");
             Assert.That(Rows(rows, "ability", second == TeaP4Order.Motion ? P4ActionId.AlphaMotion : P4ActionId.AlphaStillness).Select(row => (row.At, row.Actor)),
                 Is.EqualTo(new[] { (SecondOrderResolves, clones[safeBearing]) }).Using<(float, string)>(TimeAndActor), "the second from the safe one");
 

@@ -165,10 +165,14 @@ public static class TeaP4Constants
         // Fate Calibration alpha's four clones stand this far out, past the rim, on these bearings, facing the middle.
         public const float CloneRadius = 23.5f;
         public static readonly float[] AlphaCloneBearings = [292.5f, 337.5f, 22.5f, 67.5f];
-        // The clone that tells alpha's first order and casts it. UNVERIFIED which one tells it on other layouts: the
-        // westernmost told it with the safe clone on 337.5; it always fires a cross, and fires it first, so the fight's
-        // rule may be the first to fire.
-        public const float FirstOrdersClone = 292.5f;
+        // The clone that tells alpha's first order and casts it: the end clone beside the safe one, the westernmost
+        // with the safe clone on 337.5 and the easternmost with it on 22.5. UNVERIFIED that it never comes from the
+        // other end.
+        public static float FirstOrdersClone(float safeClone)
+            => MathF.Abs(MathF.IEEERemainder(AlphaCloneBearings[0] - safeClone, 360f))
+               <= MathF.Abs(MathF.IEEERemainder(AlphaCloneBearings[^1] - safeClone, 360f))
+                ? AlphaCloneBearings[0]
+                : AlphaCloneBearings[^1];
         // UNVERIFIED: one source gives the safe inner radius 8; the sheet gives only the outer 60.
         public const float RadiantSacramentSafeWithin = 8f;
 
@@ -239,9 +243,8 @@ public static class TeaP4Constants
 
         // Ordained Capital Punishment's three hits, this long after its ability.
         public static readonly float[] CapitalPunishmentHits = [3.13f, 4.2f, 5.27f];
-        // Ordained Punishment's Physical Vulnerability Up on its target, from its hit. UNVERIFIED: the design's 10 s; the
-        // one target seen died of the hit's damage, and the Plaints' own runs 10.96 s.
-        public const float PunishmentVulnerability = 10f;
+        // Ordained Punishment's Physical Vulnerability Up on its target, from its hit.
+        public const float PunishmentVulnerability = 30f;
         // The engine's, not the fight's: a Capital Punishment hit due within this of Ordained Punishment's line is settled
         // before the line picks its target, so float rounding between the two times never decides which comes first.
         public const float SameMoment = 0.001f;
