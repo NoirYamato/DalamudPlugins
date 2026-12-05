@@ -47,6 +47,21 @@ public class TeaTankShareTests
         AssertDied(share.Run, (MainTank, TooFew));
     }
 
+    // P4's Capital Punishment: with no TooFew a tank alone in it lives, a non-tank beside it still dies, and a human tank
+    // short of its mitigation still dies.
+    [Test]
+    public void WithNoTooFewATankAloneInItLives()
+    {
+        var alone = CapitalPunishment with { Needs = 0, TooFew = null };
+
+        var share = Shared(alone, Spots((MainTank, 0f, 0f)));
+        Assert.That(share.Run.Passed, share.Run.ToString);
+        Assert.That(share.InIt.Single(), Is.EqualTo(new[] { MainTank }));
+
+        AssertDied(Shared(alone, Spots((MainTank, 0f, 0f), (MeleeDpsA, 1f, 0f))).Run, (MeleeDpsA, NonTank));
+        AssertDied(Shared(alone, Spots((MainTank, 0f, 0f)), Human(JobId.Warrior)).Run, (MainTank, Short));
+    }
+
     [Test]
     public void ANonTankInItDiesOfNonTankAndCountsTowardTheTwo()
     {
