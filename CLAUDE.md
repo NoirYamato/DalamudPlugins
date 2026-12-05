@@ -13,7 +13,7 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   Alninio's: on Remote Glitch the corners stand on the diagonal shurikens (45° and 135° from the eye) and the
   middle rows 15° either side of the side shuriken, all 19.4y out; on Mid Glitch the corners are 35° off the
   eye line at the rim and the middle rows sit halfway between waymarks;
-- the user pause (below);
+- the user pause (below), with its `ActionsBlocked` in upstream's test fake `FakeLocalPlayerInput.cs` too;
 - TOP P3 (below): the Intermission, Hello World and Monitors scenarios with `[LPDU] Light PF` strats, the
   `TopZone.P3` phase, `TopP3Constants.cs` and `TopP3Actions.cs` (P3 ids and actions, kept out of upstream's
   `TopConstants.cs` and `TopActions.cs`);
@@ -72,7 +72,7 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   a Throttle the engine takes off), and `P1LimitCut/`, the intermission, on the rules upstream's I1 Limit Cut plays
   for where Cruise Chaser lands, whom his charge throws (the engine's `OnNotFacingCaster`) and when his
   vulnerabilities go, on its own clock. In upstream's `ScenarioCatalog.cs` TEA comes last: these two, then P2's, then
-  upstream's P3 Wormhole; upstream's I1 Limit Cut is left off the menu, its files and tests kept (they run through the
+  upstream's P3 Wormhole, then P4's; upstream's I1 Limit Cut is left off the menu, its files and tests kept (they run through the
   catalog-less `ScenarioRun`);
 - TEA P2 (below), in a `P2` phase of NoirMech's in upstream's `TeaZone.cs`, between `P1` and `I1`, on upstream's
   `TeaConstants.Weather.FairSkiesP2` and `TeaConstants.Bgm.P2`: `TeaP2Constants.cs`, `TeaP2Actions.cs`,
@@ -92,6 +92,19 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
 - TEA P3 Wormhole (below): the EU `[LPDU] Light PF` strat (`TeaP3WormholeLpduAi`), listed first in upstream's
   `AiStrats` so EU and it are the default pick; upstream's NAUR strat is index 1 and gains `Group => "NA"`, and
   upstream's `TeaP3WormholeScenarioTests` pass `NaStrat = 1`;
+- TEA P4 (below), in a `P4` phase of NoirMech's in upstream's `TeaZone.cs`, after `P3`, on upstream's
+  `TeaConstants.Weather.BeyondTime`, BGM 726 and the floor P3's thaw leaves: `TeaP4Constants.cs`, `TeaP4Actions.cs`,
+  `TeaP4Mechanics.cs` (Perfect Alexander and the attacks he plays), `TeaP4FinalWord.cs`, `TeaP4Ordained.cs` and
+  `TeaP4OpticalSight.cs` (the Final Word's march, Ordained Motion and Stillness and the Reprobations),
+  `TeaP4Projections.cs` (Fate Calibration's projections and clones: the crosses, the J Jumps, Radiant Sacrament),
+  `TeaP4Busters.cs` (Ordained Capital Punishment and Ordained Punishment), two pieces TEA's later phases are to share,
+  `TeaPlaints.cs` (the Plaints) and `TeaTankShare.cs` (a tank buster shared round one point, through which P2's Double
+  Rocket Punch in `TeaP2Mechanics.cs` is now decided), three members of `TeaBoss.cs` (`TurnUntargetable`, `WarpOut`,
+  `WarpIn`), and one scenario, `P4PerfectAlexander/`, "Perfect Alexander", with an `[LPDU] Light PF` strat, which plays
+  the phase from his turning targetable through Fate Calibration beta in three parts; in upstream's
+  `ScenarioCatalog.cs`, a `using` and one entry, after Wormhole; in `tools/test.ps1`, `-Phase TeaP4`, P4's buckets and a
+  TEA phase on every TEA bucket; and in the test support, `TimelineRun`'s `LongFrames` and `EachFrame` and
+  `tests/AnoMech.Tests/Core/Native/Fakes/FakePlayerPresses.cs`;
 - DSR P3 Nidhogg: upstream's Easthogg (LPDU) strat listed first in its `AiStrats`, so EU and it are the default pick,
   and upstream's Westhogg (NAUR) at index 1. Both are `DsrP3NidhoggAi`, which gains a `Group`: "EU" for Easthogg, "NA"
   for Westhogg. Upstream's `DsrP3NidhoggScenarioTests` pass `NaStrat = 1`;
@@ -248,7 +261,7 @@ detached worktree.
   at: ...)` would drop them (Hello World would then keep its towers' placements itself, which its resolve reads off
   the tower helpers). TEA P1's own `SpawnedHelperPool`s (Living Liquid 17, Limit Cut 3) stand beside the zone's 17:
   `TeaP1LivingLiquid.CastFromHelper` can become `Liquid?.CastFromHelper(...)` and the Hawk Blasters Cruise Chaser's,
-  which leaves `SpawnedHelperPool` no user. P2 casts from the zone's pool.
+  which leaves `SpawnedHelperPool` no user. P2 and P4 cast from the zone's pool.
 - TEA P2 edits two upstream files, `TeaZone.cs` (its `P2` phase, between `P1` and `I1`) and `ScenarioCatalog.cs` (a
   `using` and its entry after Limit Cut), and reads upstream's TEA declarations: `TeaConstants`' ids of both bosses and
   the Steam Chakrams and of the casts upstream's Wormhole plays too (J Kick, Link-up, Eye of the Chakram, Missile
@@ -256,6 +269,12 @@ detached worktree.
   compass, and `TeaActions`' J Kick, Enumeration and the hits of Super Jump and the ray. A release that changes one
   changes P2 with it: `upstream-check.ps1` names a P2 line that uses one the ref deletes, and a retimed hit or a moved
   id is found only by P2's tests on the trial merge. An upstream P2 of its own would take the same `P2` phase name.
+- TEA P4 edits the same two upstream files, `TeaZone.cs` (its `P4` phase, after `P3`) and `ScenarioCatalog.cs` (a
+  `using` and its entry after Wormhole), and reads upstream's `TeaConstants.Weather.BeyondTime`, `Level`,
+  `StatusId.EnigmaCodex`, `ArenaEObjId` and `Geometry.OnCompass`; its floor writes the arena's slots and upstream's P3
+  director update (0x40000007) itself, as upstream's P3 phase does, beside the `ArenaStates` every TEA run sets. A release
+  that changes one, or brings an upstream P4 (which would take the same `P4` phase name), changes P4 with it, found as
+  P2's are.
 - `LinkInterruptionTests`: upstream's `d1554f5` marks the whole fixture `[Ignore("Too slow")]`. NoirMech keeps the
   skip, so no gate runs the dropped-link coverage of every multiplayer message, NoirMech's P5 Delta replay fields
   and the Wormhole strats' included; `[Explicit("Too slow")]` and a bucket of its own would bring it back.
@@ -293,17 +312,23 @@ detached worktree.
     `tea-p2-whole-human` and `tea-p2-bjcc`) and those its parts changed (`tea-p1-human`, `catalog-tea`, `pause` and
     `rest`), each the sum of its tests' times in a `dotnet test` process of its own, apart from the gate, which runs
     them faster than a gate's shard beside another does (`rest` timed at the full run's seeds only: its quick time is
-    the one before).
+    the one before). TEA P4's (`tea-p4-finalword-human`, `tea-p4-alpha-human`, `tea-p4-beta-human` and `tea-p4`, every
+    other `TeaP4` class, the report's P4 tests among them) and `catalog-tea`, which P4's sunny day joined, are timed the
+    same way; the shared pieces' tests (`TeaPlaintsTests`, `TeaTankShareTests`, `TeaBossTests`) run in `rest`, which
+    was not retimed for them (under a second). Every TEA bucket carries its phase (`TeaP1` to `TeaP4`) as TOP's carry
+    theirs; only `TeaP4` is a `-Phase`, so the others drop out of every phase's run.
     Upstream's ignored `LinkInterruptionTests` (Merging) have no bucket: they fall to the rest, skipped. Upstream's DSR
     P3 Nidhogg, from v0.5.2.0, has none either: its sunny days fall to `catalog-other`, its pause sweep to `pause`,
     its `PeerParityTests` cases to `peer-parity` and its `DebugBotReplayTests` cases to `debug-bot-replay`, and its
     own tests and its `StratLintTests`, `FallingBehindTests` and `ResultMarkTests` cases to the rest, none of those
     buckets retimed.
-  - `-Preset full` (the default) runs everything at the run settings' seeds: about 37 minutes with `-Shards 2` (the
-    buckets give each shard about 35), the tests' own times summing to about 72, and the PC's CPU load staying under a
+  - `-Preset full` (the default) runs everything at the run settings' seeds: about 49 minutes with `-Shards 2` (the
+    buckets give each shard about 37), the tests' own times summing to about 95, and the PC's CPU load staying under a
     quarter. `-Preset quick` drops the `*HumanTests` suites and runs 4 sunny-day seeds and 1 pause seed, about 7 minutes
     with `-Shards 2`; `-Phase P3` runs one TOP phase's `TopP3*` classes and the catalog-wide tests' cases for its
-    scenarios, with `-Preset quick` too if wanted; `-SunnySeeds 2000` makes any of them a soak.
+    scenarios, and `-Phase TeaP4` TEA P4's `TeaP4*` classes and the catalog-wide cases for "Perfect Alexander" (about 3
+    minutes with `-Shards 2`; the family pieces' own tests are not in it), with `-Preset quick` too if wanted;
+    `-SunnySeeds 2000` makes any of them a soak.
 - A green full run of a clean tree writes `green <HEAD> full` to `TestResults\green-stamp.txt` (gitignored), which
   `publish.ps1` requires. A full run deletes it first, and one with uncommitted changes, `-NoBuild` or
   `-SunnySeeds`, or one HEAD moved under, writes none.
@@ -320,6 +345,9 @@ detached worktree.
   that fails on one with that death is run again. A plain `dotnet test` still runs the left-out tests; its lint stays
   in. Drop the entry once upstream fixes the strat; NoirMech doesn't fix upstream's FRU strats (an FRU sim of its own,
   if one is made, would play LPDU's).
+- Two failures each seen once in a gate while TEA P4 was built, neither met again, looked into or left out:
+  `TeaP2BjccVerdictLpduAiTests.StandsOnItsSpotsAsEachCueIsRead` on a fresh seed, and upstream's
+  `UmadP3BlackHoleScenarioTests.TwoCrustsSpentTogetherWipe` on seed 1780023357.
 - `StratLintTests` runs every catalog strat on 3 fixed seeds (`LintSeeds`) and reads `AiManager`'s move lines in
   each trace. A `Move` with an `arrivalTime` measures its bots' departures from where they stand as it fires, and
   the deferred `MoveTo` can't be cancelled, so the lint fails when a bot's deferred departure lands at or after
@@ -381,7 +409,8 @@ anywhere, since they hold other players' names.
 - TEA's report is `Reports/TeaPullLogs/TeaPullLogReport.cs` (`TeaUnverifiedValues`, run the same way with
   `--filter Name=TeaUnverifiedValues`, writing `pull-logs/tea-unverified.txt`). Its measure classes
   (`TeaPullLogReport.Measures`) cover P1: the timeline, the actors, the Protean Waves, the Liquid Hand and the cleaves,
-  the dolls and Emboli, Drainage and Throttle, Limit Cut and the deaths; and P2 (its bullets close this list).
+  the dolls and Emboli, Drainage and Throttle, Limit Cut and the deaths; P2; and P4 (P2's and P4's bullets close this
+  list).
   `TeaPullLogReportTests` is its companion. `TeaSource` names the files its findings look in; the two on the Liquid's
   facing lock (it keeps its facing and stands still through a Protean sequence) look in `TeaBoss.cs`, where the lock is
   played (`KeepItsFacing`).
@@ -485,7 +514,8 @@ anywhere, since they hold other players' names.
     count a status line carries (`ActStatus.Stacks`, Heavy's 40) and a hit the game nullified (`ActHit.Nullified`, one
     on the shield's back).
   - P2 was built on three of the user's logs, 127 TEA pulls (51 past J Kick, 5 at Gavel); the oldest has since been
-    archived, so a run on ACT's folder now reads two, 99 pulls (41 past J Kick, 4 at Gavel). On those two P2's 180
+    archived, so a run on ACT's folder read two, 99 pulls (41 past J Kick, 4 at Gavel), until TEA P4's logs joined them
+    (below). On those two P2's 180
     values read 130 matches, 6 DIFFERS, 15 inconclusive, 2 measured but not in the sim and 27 not in these logs (no pull
     reached Photon 2, so nothing of the Super Jump part is measured, and nobody was hit by an Earth Missile, a Shrapnel
     or a non-tank's Spin Crusher), and P1's 173 read 132 matches, 11 DIFFERS, 18 inconclusive, 9 measured but not in
@@ -516,6 +546,46 @@ anywhere, since they hold other players' names.
     moving the judgment for later: the bots hold in front of the shield until it, and the third pass waits for it). One
     tornado the cone missed flooded the arena 25.73 s after its wave, which the sim plays for any tornado left standing
     (`TornadoFloodsAfterItsWave`, with a finding of its own).
+  - P4's measures (`TeaP4*PullLogs`, after P2's in `Measures`, with `TeaP4Source` naming P4's files): as P4 begins (the
+    music, the arena's slots, where he stands and faces, Enigma Codex, his clones), the timeline, the Final Word (its
+    statuses, both orders, the march), Optical Sight, alpha (the clones and the projections, their tethers, who casts
+    each shown row, the Plaints, the crosses, the slots and his model state), beta, the busters (Capital Punishment's
+    hits, Ordained Punishment and its debuff, a Provoke on him) and the deaths. Each reads a pull from his first
+    targetable line (`TeaP4Fight`), on the fight's clock P, seconds from that line; his clones share his base, and the
+    projections and clones may reach the log as memory lines alone, so actors are told apart by the base either kind of
+    line names. A part's literal is read from its `fight.X(start + 4.8f)` line and put on P by where its part starts
+    (`TeaP4Source.Part`). Beta's timeline rows are held on beta's own clock, each pull's put on P by the sim's Fate
+    Projection beta (`OnBetasClock`); where beta begins on P (its cast, and the alpha part's end) is the party's doing
+    and reads inconclusive.
+  - Beta's own measures (`TeaP4BetaPullLogs`): who casts each shown and real row, the clones on alpha's bearings at both
+    warp-ins, the jumpers landing 18.99 y across the middle and standing there, the shown Radiant Sacrament from its
+    jumper's landing, each show on its roles' projections, the tethers between projections from the dark one, the
+    futures on the players, the pairs judged, a Shared Sentence of three or more, Solidarity's statuses, Surety's death
+    delay, each J Jump on the farthest living player, two landings, the splash, a single landing on a carrier of 695 (a
+    single inside another's 10 y counted as a splash), when each J Jump reads its player (bounded from the landed-on
+    players' drawn tracks, their lag counted), the deaths' delay and the landings' 695, and Radiant Sacrament's 8 y.
+  - ACT's folder now holds five logs, 118 TEA pulls, three of which reach P4 and one of which is the clear, which goes on
+    past beta. On them P4's 214 values read 189 matches, 4 DIFFERS, 15 inconclusive, 3 measured but not in the sim and
+    3 not in these logs: as P4 begins 4 matches and 1 measured, the timeline 103 matches, 1 DIFFERS and 2 inconclusive,
+    the Final Word 14, 1, 3 and 1 measured, Optical Sight 5, 1 and 3, alpha 23 matches, 1 measured and 1 not in these
+    logs, beta 32, 1 and 2, the busters 8 matches, 3 inconclusive and 2 not in these logs, and the deaths' two listings
+    inconclusive. The four DIFFERS are played as they are: a turn alone keeping Ordained Stillness (one player of 23
+    failed it turning 168 degrees in place, two others kept it turning 139 and 50) and the spread's markers on every
+    living player, both the user's answers (2026-12-05); a pair member judged where its fallen partner fell (one House
+    Arrest survivor 4.0 y from where its partner fell died) and the dark long's projection leaving beta at 32.87 (32.36
+    to 32.88 s into the part on three pulls), each kept UNVERIFIED with its bounds, the user's to take. Measured but not
+    in the sim: whom an order judges (the sim judges the player's seat alone), the projections' walk (no projection
+    walks, the user's answer) and his clones from the phase's start. Not in these logs: the projections' colour status
+    and Ordained Punishment's two kills (no pull showed its debuff carried into it, nor anyone near its target).
+  - The clear also reaches P2's Super Jump part, and on the five logs P2's 180 values read 131 matches, 24 DIFFERS, 16
+    inconclusive, 2 measured but not in the sim and 7 not in these logs, and P1's 173 read 133 matches, 8 DIFFERS, 19
+    inconclusive, 8 measured but not in the sim and 5 not in these logs. Besides the six the user kept, P2's DIFFERS are
+    left for a P2 retune, unreviewed. The clear's own: Photon 2 cast at K 138.24 (n 21, 138.11 to 138.42), 0.26 s
+    before the sim's 138.50, its hits with it; Super Jump's landing, which none of the 10 hits seen killed whom it hit;
+    and the ray, which went toward the farthest player (0.9 degrees off its bearing on average, n 33) rather than his
+    target (17.2). The others read so on the logs added since P2 was measured: the bosses' walk, hold and Provoke,
+    the stacks' counts and moves, Photon's hits on the living, Missile Command's markers and Ice Missile, Heavy's
+    count, the shield's front, Whirlwind 2 and Flarethrower's pick.
 - ACT's folder may hold only recent logs: older ones have been moved out of it into an archive folder and renamed,
   and the reports read `Network_*.log` in the one folder they are given. TOP's logs went that way, so
   `TopUnverifiedValues` finds no TOP pull in ACT's folder now; point `PullLogs` at a folder that holds them.
@@ -688,8 +758,12 @@ start to it, and its end while Drill is on. `MainWindow.RunControls.cs` draws bo
   or melee gets its duties by job priority against the bot beside it (a PLD: Cosmo Memory and Magic Number 1 in MT
   beside the OT PLD bot, Magic Number 2 in OT beside the MT WAR bot). Every seat Rotate gives fits the job, so the
   human presses its seat's duties itself (`TopP6GauntletLimitBreakPlanTests`).
-- `SetupMemoryTests` (every catalog scenario's settings, off their defaults, survive a save and a load; what a
-  session keeps; Rotate's seat across a restart) and `SeatRotationTests`.
+- TEA P4's rows are kept as every scenario's are, its Final Word, alpha and beta rows among them, though its settings
+  window draws none yet; its internal pins (the parts, each part's dealing, the stack's marked pair, the crosses drawn
+  ahead, beta's north clone and Radiant jumper) are not.
+- `SetupMemoryTests` (every catalog scenario's settings, off their defaults, survive a save and a load; TEA P4's alpha
+  and beta rows come back without its pins; what a session keeps; Rotate's seat across a restart) and
+  `SeatRotationTests`.
 
 ## TOP P3
 `Scenarios/Top/P3Intermission/`, `Scenarios/Top/P3HelloWorld/` and `Scenarios/Top/P3Monitors/` in the
@@ -1727,7 +1801,10 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
     target. `KeepItsFacing` holds its spot and facing, whatever its target does, until `TurnBackToItsTarget`; `Stand`
     stops it and puts it on a spot; `Leave` brings it down without a death: untargetable, off the enemy list when
     listed by hand, and faded out 1.3 s later. Listed by hand (`EnemyListMode.Manual`), it is on the enemy list while
-    it can be targeted, so one spawned unseen joins the list at `TurnTargetable`. Turned to its target before the
+    it can be targeted, so one spawned unseen joins the list at `TurnTargetable` and leaves it at `TurnUntargetable`.
+    P4's warps: `WarpOut` keeps its facing, turns it untargetable and plays the warp's start, and `WarpIn` stands it on
+    a spot, plays the warp's end and, targetable, turns it back to the target it kept, walking only after a hold it is
+    given. Turned to its target before the
     client has its actor, it is shown the target again once the actor is there, unless it is held. `Hear` takes a
     Provoke aimed at it, from its owner's listener: it goes to whoever pressed it the owner's `takesHold` after the
     press, counted from the press, unless the presser has died or the fight no longer plays by then; a boss that
@@ -2138,8 +2215,9 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   - 28.3 (K 164.8) both fall. No hit goes out and nothing is decided from then on, but a death a hit dealt before still
     comes (`ADeathARayHitDealtBeforeTheFallStillComesAfterIt`, on the piece). Both have faded out by 29.6, and the run
     ends a second later. Whirlwind 3 and the enrages come after the fall and aren't played.
-- Double Rocket Punch is decided as its bar ends, round where the target it was cast at stands then: each player
-  within the sheet's 3 y of that dies of the first rule it breaks, a non-tank seat, fewer than two in it, or a human
+- Double Rocket Punch is decided as its bar ends, round where the target it was cast at stands then, through
+  `TeaTankShare` (TEA P4's Capital Punishment is decided by it too): each player within the sheet's 3 y of that dies
+  of the first rule it breaks, a non-tank seat, fewer than two in it, or a human
   tank on a tank's job without 0.2 of mitigation up (`P2Rules.DoubleRocketPunchMitigation`, in
   `Mitigation.Effective`'s terms). The mitigation is asked through `TeaParty.ShortOfMitigation`, as Missile Command's
   mines ask theirs, only with "Require tank mitigation" and "Resolve your own actions" on, as the Gauntlet asks Cosmo
@@ -3029,6 +3107,325 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   helper, in his direction and a quarter circle; both bosses leaving together at 28.3 without dying; a tank's cooldown
   taking it through the punch with the module on (where Rampart went on the mines and still recasts, its job's own long
   one), and an invulnerability with it off.
+
+## TEA P4
+`Scenarios/Tea/P4PerfectAlexander/`, "Perfect Alexander", listed after Wormhole, in `TeaZone`'s `P4` phase (upstream's
+Beyond Time, BGM 726 from the run's start, and the floor as P3's thaw leaves it: slots 1, 3, 4 and 5 at 0x00020001, 2 at
+0x00080004 and 7 at 0x00020004, `P4MapEffect.AfterTheThaw`, then upstream's P3 director update, which no pull showed
+before P4: UNVERIFIED, and the clear sent it in beta's Calibration). Ids and tunables are in `TeaP4Constants.cs`, which
+takes from upstream's `TeaConstants` what it names (Enigma Codex, `Level`, the compass), the rows in `TeaP4Actions.cs`,
+and `TeaP4PerfectAlexander` (`TeaP4Mechanics.cs`) plays him and every attack, as `TeaP2BruteJusticeAndCruiseChaser` does
+in P2, with the march, the orders, Optical Sight, the projections and clones and the busters as pieces of their own. What
+nobody has measured is UNVERIFIED there, with the bounds the pulls leave. One strat, EU `[LPDU] Light PF`
+(`TeaP4PerfectAlexanderLpduAi`, `partial`, a file a part); party-only, no solo or multiplayer.
+- The fight's clock P runs from his first targetable line; a run's clock is P + 2. The phase is in parts
+  (`TeaP4PerfectAlexanderParts`: Final Word 10, Alpha 20, Beta 30, Judgment 40, Prison 50), each on its own clock from
+  its start: Final Word at P -2.0, Alpha at P 56.84 and Beta at P 131.8 (`FightClock`), so a run from the start reaches
+  alpha at 58.84 and beta at 133.8, and a run from Alpha reaches beta at 74.96. Almighty Judgment (with the second and
+  third busters) and Temporal Prison into the kill are not built: their `FightClock` throws, their part methods are
+  empty, and every run plays `Whole`, the Final Word through beta, ending 75.0 s into beta (`EndsHere`), after his
+  warp in, where judgment will go on. A later start or an earlier end is the internal `Parts` pin's alone, a headless
+  run's, never shown, serialized or kept, as the P6 Gauntlet's is.
+- Script and check, as TEA's other phases: no enmity, no health and none of his auto-attacks are played; he never walks
+  (`P4Rules.NoWalk`, UNVERIFIED), turns to his target and takes a Provoke (heard through `TeaPresses`, 0.38 s after
+  the press, UNVERIFIED: P2's value; Alexander Prime in P3 takes one at most about 0.15 s after the Provoke's own line, which the press precedes by the client's round trip), none while
+  he is away. A mistake kills by the fight's own rule as the fight decides it, from where everyone stands at that
+  moment, with the reason. No run talks the player through the fight: a run with
+  nobody dead prints nothing but the session's start line (`TeaP4PerfectAlexanderChatTests`, bots alone and a human
+  from the first frame in each part).
+- The run opens with the party on the uptime layout (MT (-0.2, -10.3), OT (8.2, -1.2), H1 (0.6, 3.9), H2 (2.1, 7.8), M1
+  (-3.1, 3.1), M2 (3.8, 3.1), R1 (5.6, 5.6), R2 (-3.4, 7.1)), teleported at 0 by the strat, Enigma Codex on everyone
+  with no timer at 0 (what P3 leaves), and him spawned in the middle (UNVERIFIED that he needs no layout id to be drawn), untargetable and off the enemy list
+  in a run from the start (the cutscene before the phase is not played), targetable and listed for a later start,
+  which also gives him his target at 0.5: the main tank at Alpha, the off tank at Beta, as the last Provoke before
+  each left him. A later start at Beta also stands beta's clones hidden on alpha's bearings, sets the slots a
+  Calibration leaves (`AfterACalibration`) and gives the main tank the 695 alpha's Ordained Punishment left
+  (`LeftFromAPunishmentCast`: 23.03 s at beta's start). Every helper cast goes from the zone's 17 through his
+  `CastFromHelper`, under his name: eight at once at most, as alpha's first order shows and at beta's spread
+  (`TeaP4PerfectAlexanderHelperBudgetTests`). Projections (11350) and clones are spawned hidden 2 s before anything
+  is sent to them (`SpawnedAheadOfItsShow`, the engine's), since the client drops what reaches an actor it does not
+  yet have.
+- Rolls: the State draws nothing from the run's stream; each part draws from a fork of its own, each roll whether or not
+  it is forced, so a later start rolls as a run from the start does: `"tea-p4-final-word"` (the dealing, which order
+  and which Optical Sight come first, the stack's order), `"tea-p4-alpha"` (the dealing, each order, the safe clone)
+  and `"tea-p4-beta"` (the dealing, spread or stack, the north clone, the Radiant jumper). The rows, per part below,
+  are the overrides' (`TeaP4PerfectAlexanderStateOverrides`), which `Validate` checks (no more seats asking for a
+  role than it has; a local run checks nothing, knowing no seat but the player's), `SetupMemory` keeps and tests
+  pin; the settings window (`TeaP4PerfectAlexanderSettingsWindow`) draws none of them yet, so a player can't set
+  them. The internal pins: `Parts`, `PlayerPressesItsOwnActions`, `FinalWordDeal`, `StackMarked`, `AlphaOrderPin`,
+  `CrossOmens`, `BetaOrderPin`, `BetaNorthClone`, `BetaRadiantJumper`.
+- One scenario instance plays every run of a session: `Run` replaces the press listener and the piece, and the strat
+  forgets the last run's looks (`TeaP4PerfectAlexanderSecondRunTests`).
+- The strat has no `arrivalTime` anywhere and no `ContactTraffic` (no touch hands anything on), and the lint finds
+  nothing. It presses for a seat nobody presses for (`NobodyPressesFor`): the off tank's Provoke; a human presses its
+  own. In headless runs the debug driver walks the player's seat and presses nothing, so the strat presses for it too,
+  unless a test sets `PlayerPressesItsOwnActions`.
+- Shared pieces, P4's first users of each. `TeaPlaints` (the Plaints, with alpha's and beta's rules below; P3 is to use
+  it): it records each future and judges it at its own time from a table of its own, its kills into the caller's
+  `Verdicts`, dealt `DeathShowsAfter` (0.7 s, Surety's 0.62 to 0.76; UNVERIFIED for the others) later, so a member
+  dies of what it did at the hit. `TeaTankShare`: a tank buster shared round one point, its reach, how many must
+  share it, a human tank's own mitigation in `Mitigation.Effective`'s terms (asked through `TeaParty.ShortOfMitigation`
+  as P2's are), and the caller's reasons; with no `TooFew` reason a share of fewer kills nobody for being short. P2's
+  Double Rocket Punch is decided through it, so a change to it needs `TeaTankShareTests` and P2's punch tests
+  (`TeaP2BjccTankTests`, `TeaP2BjccScenarioTests`, the Super Jump suites) green. `TeaBoss`' warps (`TurnUntargetable`,
+  `WarpOut`, `WarpIn`), which need `TeaBossTests` and P1's and P2's seed pins (`TeaP1LivingLiquidHandoverTests`,
+  `TeaP2BjccHandoverTests`) green.
+
+## TEA P4: the Final Word
+The part `FinalWord`, from 2 s before he turns targetable to 2 s before Fate Projection alpha, on its own clock t = P +
+2 (`TheFinalWordIntoOpticalSight`):
+- 2.0 he turns targetable, joins the enemy list and takes the main tank; 12.1 The Final Word (4 s bar); 16.9 its four
+  statuses land, for 10.0 s (the light beacon's 3056 and its three followers' 3055, the dark beacon's 3058 and its
+  three's 3057; UNVERIFIED that the client shows a timer); 19.29 the first order's bar, resolved 23.27; 26.85 the
+  march ordained; 30.46 the second order's bar, resolved 34.42; 41.6 Optical Sight 1's markers and bar together, its
+  Reprobation 46.7; 47.77 Optical Sight 2's, 52.87; 58.02 his ability on his own spot ahead of a Fate Projection
+  (18581; UNVERIFIED: the next Fate Projection came 2.59 to 2.82 s later, here 2.82); 58.84 the part ends when alpha
+  isn't played.
+- The march (`TeaP4March`): at the Ordain each follower takes its hidden Ordained status (3055 to 3058, shown as its
+  beacon's), which locks it, stands still 1.0 s (`MarchStandstill`) and is pushed 20 y over 4.0 s at one speed
+  (`MarchLength`, UNVERIFIED within a yalm: followers were drawn marching 18.75 to 19.93 y; `MarchPush`), a light one
+  toward where its beacon stands as the push starts and a dark one away from it, the statuses running out as it ends.
+  A follower on its beacon goes backward along its own facing (UNVERIFIED for the game). A bot is pushed in 0.1 s
+  legs aimed at the linear march, so the client glides its model at the march's 5 y/s; the human gets one push,
+  which its client slides (UNVERIFIED that it slides it at one speed, holds its keys under the hidden status and gives
+  control back at the end; should it not, the fallback is to take the human's status off as the push starts).
+  A beacon is never pushed or judged. Rules (`TeaP4FinalWord`), none sparing an invulnerable tank (the march is a
+  rule, UNVERIFIED): a light follower dies as the push brings its centre within 1.0 y of its beacon's
+  (`TouchedItsLightBeacon`; UNVERIFIED, the two hitboxes taken for a touch); a dark follower that stood more than
+  4.15 y from its beacon as the march was ordained is struck 4.72 s after the Ordain, its status off 0.09 s before
+  (`TooFarFromItsDarkBeacon`; UNVERIFIED between 4.06 lived and 4.25 died); as a beacon falls, the followers still
+  carrying its colour's statuses die at once, the other colour marching on (`ItsBeaconFell`; UNVERIFIED, both beacons
+  were seen to fall together); the rim kills as everywhere. Each death is shown with Divine Retribution (18562 light,
+  18563 dark) at it.
+- Ordained Motion and Stillness (`TeaP4Ordained`): only the player's seat is judged, a bot being taken to keep every
+  order, as the engine samples it at the end of the frame before the resolve (UNVERIFIED which frame the game reads):
+  movement input, an action pressed that frame, a jump and a forced move's hold are moving, a cast counts under both
+  orders, an auto-attack only against Stillness, and a turn alone is not moving, so it keeps Stillness (the user's
+  answer 5 B: one player seen turning 168 degrees in place failed it, two turning 139 and 50 kept it). A broken order
+  kills, no invulnerability sparing it (`StoodStillUnderMotion`, `MovedUnderStillness`, cast 18560 / 18561 at the
+  player from a helper); a kept one only shows (19039 / 19040).
+- Optical Sight (`TeaP4OpticalSight`): a spread marks every living seat (139; the user's answer 3 B, where the pulls
+  read otherwise) and each Individual Reprobation (6 y) kills another player in it (`InAnotherSpread`); a stack marks
+  the first two living seats of the stack order (62), and each Collective Reprobation (6 y) kills a player in both
+  (`InBothStacks`) and everyone in one holding fewer than three (`TooFewInAStack`, UNVERIFIED pick: three lived, and the
+  sources call fewer than four lenient), and a stack taken alone sets off Faithlessness, which wipes the party
+  (`AStackTakenAlone`). A tank under its invulnerability is spared all but Faithlessness (UNVERIFIED). Whoever a
+  Reprobation hits shows Magic Vulnerability Up (1138, 3.96 s). A stack with fewer than two living marks nobody, and a
+  dead target's stack does not go (UNVERIFIED).
+- Rows: per seat its Final Word (light beacon, light, dark beacon, dark) and its stack marker (Yes, No), which order
+  and which Optical Sight come first; tests pin the whole dealing (`FinalWordDeal`) and the marked pair
+  (`StackMarked`).
+- The strat (`TeaP4PerfectAlexanderLpduAi.FinalWord.cs`), on t: 17.2 the light beacon sprints to the north wall (0,
+  -17.9), the dark beacon to (0, 12.9) inside C, all six followers to the knot at C's edge (0, 9.6), unjittered for the
+  beacons and the dark followers; under the first Motion everyone steps 4.2 y at 22.97 (west the north group, MT, H2,
+  M1 and R2; east the others) and back at 23.67; from 24.25 to 25.5, every 0.25 s, the bot dark followers stand 3.3 y
+  from a human dark beacon that has stood still and stands more than 0.3 y and at most 3.5 y off its spot, toward
+  where the march ends (0, -10.4), sent again when that moves more than 0.3 y; under the second Motion at 34.12 the
+  followers walk 4.2 y south and the beacons to the wait; 34.72 everyone to the wait (0, -7), jitter 1.5; 41.9 and
+  48.07 the Optical Sight spots (the spreads jittered 0.15, the stacks 0.3, each group on its stack, M1 north and R1
+  south-east the flexers: with both marked in one group a marked flexer trades with the other flexer, else the later
+  marked seat does, `TeaP4PerfectAlexanderPlan.StackGroups`, UNVERIFIED as LPDU's rule); 53.07 the uptime layout.
+- UNVERIFIED picks, no source fixing them: every spot above (the knot, the beacons', the wait, the spread and stack
+  spots), the dark followers' 3.3 y and their looks, the 4.2 y step, every move's time and jitter.
+- Tests: `TeaP4FinalWordScenarioTests` (each rule, one mistake at a time, on `TeaP4PerfectAlexanderStage`, whose header
+  has the timeline), `TeaP4FinalWordTests`, `TeaP4OrdainedTests` and `TeaP4OpticalSightTests` (the pieces on
+  `TimelineRun`, long frames round the orders' resolve and a pause between frames among them),
+  `...FinalWordStateTests`, `...StateTests` (the parts and the forks), `...FinalWordLpduAiTests`,
+  `...FinalWordLpduMarginTests` (a dark follower 0.7 y inside its reach, Motion's step 2.0 y clear) and
+  `...SpawnTests`. The human suite (`TeaP4PerfectAlexanderFinalWordLpduHumanTests`, on
+  `TeaP4PerfectAlexanderHuman.FinalWord.cs` and `FakePlayerPresses`, which holds a jump or an auto-attack, or presses
+  an action on a sampled frame, for the human) seats a human from the first frame who sees only what a player sees (its party list, his bars, the head
+  markers, the hits, the tethers, its own lock) and sets off at the strat's beat and 0 to 0.5 s late, walking at 6 y/s
+  or sprinting walks of 10 y and more at 7.8, Motion and the spread first by turns. Nobody may die playing the strat
+  as any of the four Final Words in any seat, marked beside any partner, nor where it stands where the rules leave room
+  (where the march leaves room, half a yalm toward a spread neighbour, a yalm toward the other stack, in no stack or
+  the other group's unmarked, a marked R2 3 y toward the other stack, hard-casting through Motion, stepping just as the
+  bar ends). Each loss is its own test and says who dies of what and when: each order broken (standing still under
+  Motion, walking or hard-casting or auto-attacking under Stillness; a light beacon standing still under the first
+  Motion, or a dark beacon walking under the first Stillness, takes its followers with it), a light follower too near
+  its beacon, a dark follower too far or south of it (carried past the rim), a light beacon in the middle, a dark
+  beacon at the south rim, a spread on a neighbour, a marked main tank on the off tank's spot (five in both stacks) or
+  alone (everyone), and a marked human that does not take its trade.
+
+## TEA P4: alpha
+The part `Alpha`, on its own clock t = P - 56.84, to 74.96 (`FateCalibrationAlphaIntoTheFirstBusters`):
+- 2.0 Fate Projection alpha (5 s bar), cast facing south, which he keeps on his spot until he warps out; 8.08 the
+  arena's slots 1, 4 and 5 to 0x00800040 (`P4MapEffect.Calibrating`); 8.12 each living seat's projection stood on its
+  player (no walk, the user's answer), tethered from it (98) and shown at once, his model state 4 (ActorControl 0x3F),
+  and the Plaints dealt to the projections' roles (nothing shown on the players); 8.17 the four clones shown, 23.5 y out
+  on 292.5, 337.5, 22.5 and 67.5, past the rim, facing the middle, never targetable or listed; 10.14 Fate Calibration
+  alpha (22 s bar); 15.23 the first order's tell from the end clone beside the safe one (292.5 with the safe clone on
+  337.5, 67.5 with it on 22.5; decision A, UNVERIFIED that it never comes from the other end), shown at every
+  projection at 16.31; 22.26, 22.80 and 23.34 the defamation, the Shared Sentence and the Assaults shown, the safe
+  clone's tell with them; 25.12 the second order shown from helpers at the nothings' and the defamation's projections
+  (UNVERIFIED which show it); 25.35, 25.89 and 26.42 the three other clones' crosses shown, west to east; 30.45 the
+  clones warp out and 32.24 in; 33.22 the slots back (`AfterACalibration`) and 33.27 his model state 0; the projections
+  leave, each group's tethers first, the Shared Sentence's 33.37, the Assaults' 33.76, the rest 35.43; 35.19 he warps
+  out (untargetable and off the list at once, the warp's start 0.09 s on); 39.25 the first order, cast from its clone
+  and judged as the Final Word's; 42.28 Obloquy, 42.82 Solidarity, 43.36 the three Severities with the second order
+  from the safe clone and the first Sacrament, the others 43.90 and 44.43; 48.46 the clones out for good, hidden, for
+  beta; 49.35 he warps in, targetable, listed and on his target, the Plaints cleared; 54.63 Ordained Capital
+  Punishment, its hits 3.13, 4.2 and 5.27 s after it; 61.83 Ordained Punishment at his target (5 s bar); 74.14 18581;
+  74.96 the end when beta isn't played.
+- Rules, each judging where everyone stands at its moment and sparing a tank under its invulnerability:
+  - the Plaints (`TeaPlaints`, deaths shown 0.7 s on): Obloquy kills everyone else within 30 y of the defamation
+    (`CaughtInADefamation`); Solidarity everyone within 4 y of the Shared Sentence when fewer than three stand there
+    (`SharedSentenceTooFew`); an Aggravated Assault holder caught by Obloquy or Solidarity dies of that hit
+    (`AggravatedAssaultHitAgain`); Severity on the Assaults and Obloquy and Solidarity on whom they took leave
+    Physical Vulnerability Up (695, 10.96 s) and Magic Vulnerability Up (1138, 3.96 s), only shown;
+  - a Sacrament kills whoever its cross holds, 8 y either side of both lines of its clone (`CaughtInASacrament`),
+    shown 1 s on; the internal `CrossOmens` pin, on by default, draws each firing clone's cross from its show until it
+    fires, from a helper with a borrowed row's omen (`P4ActionId.CrossOmen`, 48366), since 18591 and 18569 draw nothing
+    ahead (UNVERIFIED what the client shows of both);
+  - Capital Punishment's hits each go round his target as it goes out (`TeaTankShare`): a non-tank seat in one dies
+    (`NonTankInCapitalPunishment`), and a human tank on a tank's job short of 0.2 of its own mitigation
+    (`CapitalPunishmentWithoutMitigation`; asked only with "Require tank mitigation" and "Resolve your own actions"
+    on; UNVERIFIED, P2's punch's line); a hit taken alone kills nobody (the user's answer, P4 only);
+  - Ordained Punishment, at the target it was cast at whatever Provoke follows, kills as its bar ends that target if
+    it carries 695 (`PunishmentOnAVulnerableTarget`) and everyone else within the sheet's 5 y (`InOrdainedPunishment`;
+    UNVERIFIED for a tank beside it), and its 695 lands on the target 1.16 s after its hit, for 30 s; an invulnerable
+    member is spared both kills and still takes it.
+- Rows: per seat its role in alpha (Defamation, Shared Sentence, Aggravated Assault, Nothing), alpha #1, alpha #2 and
+  the safe clone (north-north-west or north-north-east); the dealing's slots are 0-2 nothing, 3-5 Aggravated Assault,
+  6 the defamation, 7 Shared Sentence, and tests pin it (`AlphaOrderPin`).
+- The strat (`TeaP4PerfectAlexanderLpduAi.Alpha.cs`), on t, with s the safe clone's bearing + 180: 26.92 the alpha
+  spots by role, the Assaults r 18 at s - 8.5, the Shared Sentence and the nothings r 18 at s + 8.5, the defamation
+  r 17.2 on the safe clone's bearing (jitter 0.3); under #1 Motion every bot 4.2 y in at 38.95 and back at 39.75 (the
+  walks unjittered); under #2 Motion, at 43.06, after Solidarity, the clumps trade and the defamation walks 4.2 y in;
+  44.93 the uptime layout; the off tank 2 y east of the main tank for the hits at 54.93 and back to its uptime spot at
+  63.2, and its Provoke at 64.3 (P 111.77, 120.04 and 121.14 in `TeaP4PerfectAlexanderPlan.BusterDuty(1)`).
+- UNVERIFIED picks: the clumps' r 18 and 8.5 degrees, the defamation's r 17.2, the 4.2 y walks, the off tank's 2 y
+  and every move's time and jitter.
+- Tests: `TeaP4PerfectAlexanderAlphaTests` (each rule on the stage, one mistake at a time), `...AlphaStateTests`,
+  `...AlphaLpduAiTests`, `...AlphaLpduMarginTests`, the pieces' (`TeaPlaintsTests`, `TeaTankShareTests`,
+  `TeaP4ProjectionsTests`, `TeaP4BustersTests`, `TeaBossTests`), `...HelperBudgetTests`, `...SecondRunTests` and
+  `...ChatTests`. The human suite (`TeaP4PerfectAlexanderAlphaLpduHumanTests`, on `TeaP4PerfectAlexanderHuman.Alpha.cs`)
+  seats a human from the first frame of a start at Alpha who reads only what a player sees (its tether, the rows cast
+  at its projection, the orders' shows, the safe clone's tell, the crosses' shows, his warp out, the busters' bar and
+  hits) and sets off at the strat's beats and up to 0.5 s later, the safe clone and the orders by turns; under each
+  Motion it walks in and back. Nobody may die: every seat in every role at either pace; a yalm toward each rule's edge;
+  a tank playing the busters another way the rules allow (an off tank a yalm farther from the main tank or north of its
+  share spot, stepping back a second or 2.5 s late, Provoking 2 s late, after the first hit or never, never sharing; a
+  main tank a yalm west or south; either tank on another job, or pressing nothing with "Require tank mitigation" off or
+  its actions not resolved); every seat playing the Final Word on into alpha. Each loss is its own test and says who dies of what: an Assault in the Shared Sentence's clump or the Shared Sentence
+  in the Assaults', a nothing or the
+  defamation left on its uptime spot, the defamation on the party's point or before another clone, an Assault on the
+  other side, a walk in under #2 Motion that stays, each order broken, an off tank that never steps back or steps back
+  3 s late, a tank that presses nothing, a main tank with one short cooldown (at the second hit), an off tank Provoking after the first hit and never
+  stepping back, a non-tank on the main tank.
+
+## TEA P4: beta
+The part `Beta`, on its own clock t = P - 131.8, to 75.0 (`FateCalibrationBetaIntoTheReturn`):
+- 2.0 Fate Projection beta, facing south; 8.08 the slots to 0x00800040; 8.12 each living seat's projection on its
+  player, tethered and shown, with his model state 4; 8.17 the clones shown on alpha's bearings; 10.13 Fate
+  Calibration beta (35 s bar); 20.16 the futures between projections, each from the dark one (House Arrest, tether 28,
+  between the shorts'; Restraining Order, 29, between the longs'), and each projection's colour (2195, 0x84 light,
+  0x85 dark; UNVERIFIED that the fight shows it by this status at all); the shown resolves, the dark long's 22.40
+  (UNVERIFIED: 22.02 to 22.41 on three pulls), the dark short's 23.25, the light pair's 23.30; 24.37 the shown Shared
+  Sentence; 25.27 the shown J Jumps, each clone but the north one stood 18.99 y across the middle from its bearing
+  (UNVERIFIED wherever the projections stand: the fight's walked there on a set path, which is not played); 30.77 the
+  shown Optical Sight from the north clone; 32.87 the shown Reprobations on the beacons' projections; the projections
+  leave in five groups, each group's tethers first: the dark long's 32.87 (UNVERIFIED: 32.36 to 32.88; decision D,
+  the report's DIFFERS), the two pairs' others 33.69, the light Shared Sentence's 34.91, the dark nothing's 36.14, the
+  beacons' 42.93; 36.32 the shown Radiant Sacrament from its clone's shown landing; 41.33 the clones out, back on their
+  bearings at 45.13 and in at 45.26; 46.25 the slots back and 46.29 his model state 0; 48.22 he warps out; 50.19 the
+  march ordained (the Final Word's, on beta's beacons) with House Arrest (1123) and Restraining Order (1124) on the
+  pairs, tethered from the light member, off the living at 57.21; 57.30 the Plaints judged; 58.29 the J Jumps; 62.31
+  Optical Sight's visual from the north clone; 64.41 the Reprobations; 69.31 Radiant Sacrament; 73.32 the clones out;
+  74.31 he warps in, on the off tank; 75.0 the end.
+- Roles (`TeaP4BetaRole`): the two beacons, the two pairs (light long and dark long, light short and dark short), the
+  light Shared Sentence and the dark nothing. The light four march on the light beacon, the dark four on the dark one.
+- Rules, each judging where everyone stands at its moment and sparing a tank under its invulnerability, the march's
+  excepted:
+  - the march's are the Final Word's;
+  - the Plaints are `TeaPlaints`': House Arrest kills both beyond 5 y (`HouseArrestPulledApart`), Restraining Order both
+    within 30 y (`RestrainingOrderHeldTooClose`), the Shared Sentence its 4 y with fewer than three in it; a pair member
+    fallen before is judged where it fell (UNVERIFIED for P4: one House Arrest survivor 4.0 y from where its partner
+    fell died, the report's DIFFERS, B-D9, left as the family's rule); one Surety a pair, from a helper on its first
+    living member, naming both;
+  - each jumper reads the farthest living player as its J Jump goes out (the earlier seat of two; UNVERIFIED when: the
+    one double landing seen came down where its player stood 0 to 0.33 s before), is turned to it 0.1 s ahead, leaps
+    onto it and stands there: two landings on one kill it (`TwoJJumpsOnOne`), anyone else within a landing's 10 y dies
+    (`CaughtInAJJump`, UNVERIFIED), a single landing kills a carrier of 695 (`JJumpOnAVulnerable`, UNVERIFIED), the
+    deaths shown 1.18 s after the landing, and each landing leaves 695 for 4.96 s, which a later single landing reads;
+    a tank its invulnerability spares there is thrown 30 y at 30 y/s straight away from the landing, a human short of
+    its own anti-knockback (`TeaParty.Thrown`), the rim deciding (UNVERIFIED; the Stun is not played);
+  - the Reprobations are the Final Word's, a spread on every living player or a stack on each beacon;
+  - Radiant Sacrament kills everyone more than 8 y from its clone's centre (`OutsideRadiantSacrament`, UNVERIFIED: one
+    source's 8, nobody seen between 4.42 and 24.80 y).
+- Rows: per seat its role in beta, Optical Sight (Auto, Spread, Stack) and Radiant Sacrament (Auto, West, South, East,
+  the side the strat lands it on); tests pin the dealing (`BetaOrderPin`), the north clone (`BetaNorthClone`) and the
+  jumper (`BetaRadiantJumper`).
+- The strat (`TeaP4PerfectAlexanderLpduAi.Beta.cs`, the toolbox's steps 11 to 17 on the sim's waymarks), on t, gives
+  no order from 48.19 to a frame after the push ends: 24.8 each seat to its spot before the march (the light beacon on
+  the dot (-6.90, -15.80); the dark beacon (13.80, -0.10) with its three 2.6 to 3.8 y round it, unjittered; the light
+  three about 22 y from the dot, jitter 0.3); 47.9 the dark followers hung off a human dark beacon off its spot, the
+  light ones off a human light beacon within 2 y of the dot; 55.39 the baiters (dark nothing west, dark long south, out
+  to 30.6 y from the light long where it stands, at most r 18.8, dark beacon east); 58.59 the spreads (the middle to a
+  healer that baits nothing, H2 first, traded with the light short; jitter 0.15) or the stacks (light (-2.9, -14.9),
+  dark (0.2, 0.1)); from 58.59 to 63.39, every 0.25 s, sending from 59.34, a stack's bots onto a human beacon that has
+  stood still 0.5 s more than 1 y off its stack and 12 y or more from the other, again when it moves more than 1 y, and
+  home once it is back within 1 y of its stack spot, sprinting from 20 y; 64.61 the Radiant point, a yalm in from where
+  the jumper landed (at most r 16.5, jitter 1.5, sprinting from 20 y); 69.81 the uptime layout.
+- UNVERIFIED picks: every spot and bait above, the trade for the middle, the follows' and looks' distances and times,
+  and every move's time and jitter.
+- Tests: `TeaP4PerfectAlexanderBetaTests` (each rule on the stage, one mistake at a time), `...BetaStateTests`,
+  `...BetaLpduAiTests`, `...BetaLpduMarginTests`, the pieces' (`TeaP4ProjectionsTests`' beta and clones cases,
+  `TeaPlaintsTests`), `...HelperBudgetTests`, `...SecondRunTests` and `...ChatTests`. The human suite
+  (`TeaP4PerfectAlexanderBetaLpduHumanTests`, on `TeaP4PerfectAlexanderHuman.Beta.cs`) seats a human from the first
+  frame of a start at Beta that reads only what a player sees (the tethers, the shown rows, its own futures, his warp
+  out, the landings, the Reprobations and Radiant Sacrament going out) and sets off at the strat's beats and up to
+  0.5 s later, walking or sprinting, and sprinting a Radiant walk of 20 y whatever its pace; its roles are the toolbox's
+  deal unless a case names another. Nobody may die: every role at either pace; both sides of the middle's trade, and the
+  healer the middle names taking it; where the rules leave room (a beacon a yalm off its spot, the dark beacon at the
+  east wall before the march or staying on waymark 2 for the jumps, a light follower a yalm off, the dark nothing 0.6 y,
+  the dark long 0.3 y (0.5 y on 135), the dark short 0.3 y, a baiter a yalm in or 2 y along its wall, the dark long
+  baiting after the Plaints or never, the dark short or the light Shared Sentence in the other colour's stack, a beacon
+  standing still for its stack, leaving for it up to 1.5 s late or stepping 4 y off and back, the light beacon up to 2 y
+  south of the dot, the dark beacon a quarter second late to Radiant Sacrament); every Radiant walk however far; every
+  seat from the start into beta. Each loss is its own test and says who dies of what: a follower or a beacon off its
+  spot (pushed past the rim, marched into its beacon, struck, or House Arrest pulled apart, two J Jumps then left on a
+  baiter), a dark nothing walking into the middle instead of baiting, a pair member leaving as the march ends, the
+  middle's healer on its own spread spot, a light beacon in the dark stack, the light Shared Sentence on the light
+  stack's spot in a spread, and the Radiant walk to the wrong side, never or half a second late.
+
+## TEA P4: handovers, the gate and what is owed
+- `TeaP4PerfectAlexanderHandoverTests` holds each part's end against the next part's start: the Final Word's at 58.79
+  (him on the main tank, no Final Word or Ordained status, the uptime layout) against a start at Alpha read at 0.05;
+  alpha's at 74.91 against what beta's start puts in place (him in the middle, targetable, listed, on the off tank; the
+  main tank's 695 with 23.08 s left; the clones hidden on alpha's bearings; the slots back and his model state
+  0; no projection, tether or Plaint; 18581 cast; the uptime layout) and a run from Alpha against a start at Beta at
+  0.05; beta's at 74.95 against what judgment's start will need (him in the middle on the off tank, no clone drawn,
+  Enigma Codex alone, nothing standing, the uptime layout). It pins five seeds' runs from the start, from Alpha and from
+  Beta as each part was built (the rolls, both streams' next draws and five seats, beta's at 64.3): a change meant to alter a part
+  retakes its rows.
+- Change a part's bot movement only with its `LpduAiTests`, `LpduMarginTests` and human suite green, and the handover
+  rows retaken where a change means to move them. Change a rule, a roll or a press only with the strat-free tests
+  green: the part's scenario tests on the stage, the pieces' (`TeaP4FinalWordTests`, `TeaP4OrdainedTests`,
+  `TeaP4OpticalSightTests`, `TeaP4ProjectionsTests`, `TeaP4BustersTests`, `TeaP4ActionsTests`), the State's,
+  `...PlanTests`, `...SecondRunTests` and `...HelperBudgetTests`; a change to a shared piece also needs its own tests and
+  the users' named above, and `TeaPullLogReportTests` with P4's report tests (`TeaP4*PullLogsTests`, `TeaP4FightTests`),
+  which fail when an edit drops a line a finding reads.
+- The gate's buckets are `tea-p4-finalword-human`, `tea-p4-alpha-human`, `tea-p4-beta-human` and `tea-p4` (every other
+  `TeaP4` class); `-Phase TeaP4` runs them with the catalog-wide cases for the scenario. The soak filter is
+  `FullyQualifiedName~ScenarioCatalogTests&Name~Perfect&Name~Alexander`.
+- In-game checks owed: the probe session (`tea-p4/build/probe_session.md`, on the `tea-p4-probe` branch, not played
+  yet) for the march under the hidden Ordained statuses (that the client slides the player 20 y at one speed, holds
+  its keys and gives control back with no snap back, and that a shown status marches it by itself or not; the bots'
+  slide gliding as a walk at 5 y/s from leg to leg), his model and ring through both targetable paths, his and the
+  clones' warps (the leap read as a jump or a blink), the projections drawn with and without the codex and their
+  colours, the markers and bars, and the floor and weather; then, in a real run, in the fight's order: the Final Word's
+  icons and whether a timer shows, the orders' bars and the kept and failed casts from a helper under his name,
+  Motion and Stillness as a player plays them (a walk, a jump, a hard cast, an instant, an auto-attack, a channel), a
+  dark follower on its beacon's model, Divine Retribution at a follower that broke its rule, the Reprobations and
+  Faithlessness; him turning south for each Fate Projection and keeping it, the projections and clones drawn, the
+  crosses' borrowed omens and each Sacrament's release, the Plaints' flytext on everyone they catch, the futures'
+  tethers between projections, the shown rows (the resolves, the J Jumps moving the clones, the shown Optical Sight
+  and Radiant Sacrament), the projections leaving in their groups, each clone standing where it landed, Radiant
+  Sacrament's donut, his warp in facing the off tank; Enigma Codex on the party list with no timer, him on the enemy
+  list only while targetable, the off tank's Provoke moving him about 0.4 s after the press; and the bots' knot, the
+  light beacon's sprint, the dark followers stepping to a player's dark beacon, the wait, the stacks and spreads. Before
+  release, Judgment and Prison's own checks (the probe's 5 and 8) wait for those parts.
 
 ## TEA P3 Wormhole
 Upstream's `Scenarios/Tea/P3Wormhole/`, "Wormhole", in upstream's `TeaZone.P3` phase (Beyond Time, BGM 725 from
