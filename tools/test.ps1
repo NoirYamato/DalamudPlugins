@@ -85,13 +85,14 @@ $Buckets = @(
     @{ Name = 'tea-p4-finalword-human'; Terms = @('FullyQualifiedName~TeaP4PerfectAlexanderFinalWordLpduHumanTests'); Seconds = 34; Human = $true; Phase = 'TeaP4' }
     @{ Name = 'tea-p4-alpha-human'; Terms = @('FullyQualifiedName~TeaP4PerfectAlexanderAlphaLpduHumanTests'); Seconds = 53; Human = $true; Phase = 'TeaP4' }
     @{ Name = 'tea-p4-beta-human'; Terms = @('FullyQualifiedName~TeaP4PerfectAlexanderBetaLpduHumanTests'); Seconds = 64; Human = $true; Phase = 'TeaP4' }
+    @{ Name = 'tea-p4'; Terms = @('FullyQualifiedName~TeaP4&FullyQualifiedName!~HumanTests'); Seconds = 61; Phase = 'TeaP4' }
     @{ Name = 'debug-bot-replay'; Terms = @('FullyQualifiedName~DebugBotReplayTests'); Seconds = 67 }
     @{ Name = 'peer-parity'; Terms = @('FullyQualifiedName~PeerParityTests'); Seconds = 35 }
     @{ Name = 'catalog-black-hole'; Terms = @("$Catalog&Name~Dancing&Name~Black"); Seconds = 24; Seeds = 'SunnySeeds' }
     @{ Name = 'catalog-dancing'; Terms = @("$Catalog&Name~Dancing&Name!~Black"); Seconds = 50; Seeds = 'SunnySeeds' }
     @{ Name = 'catalog-top'; Terms = @("$Catalog&Name~Protocol"); Seconds = 53; Seeds = 'SunnySeeds' }
     @{ Name = 'catalog-fru'; Terms = @("$Catalog&Name~Futures&Name!~Replay"); Seconds = 35; Seeds = 'SunnySeeds' }
-    @{ Name = 'catalog-tea'; Terms = @("$Catalog&Name~Alexander&Name!~Replay"); Seconds = 16; Seeds = 'SunnySeeds' }
+    @{ Name = 'catalog-tea'; Terms = @("$Catalog&Name~Alexander&Name!~Replay"); Seconds = 27; Seeds = 'SunnySeeds' }
     @{ Name = 'catalog-other'; Terms = @("$Catalog&Name!~Dancing&Name!~Protocol&Name!~Futures&Name!~Alexander&Name!~Replay"); Seconds = 8; Seeds = 'SunnySeeds' }
     @{ Name = 'pause'; Terms = @('FullyQualifiedName~GamePauseTests'); Seconds = 26; Seeds = 'PauseSeeds' }
     @{ Name = 'rest'; Terms = @(); Seconds = 208; QuickSeconds = 193 }
