@@ -43,7 +43,7 @@ public class TeaP4PerfectAlexanderBetaLpduAiTests
     private const float OnTheBaitsAt = 57.25f;
     private const float BeforeTheReprobationMoveAt = 58.5f;
     private const float TheReprobationMove = 58.59f;
-    private const float TheStackLooksSendFrom = 59.09f;
+    private const float TheStackLooksSendFrom = 59.34f;
     private const float TheStackLooksEnd = 63.39f;
     private const float OnReprobationAt = 64.35f;
     private const float TheRadiantMove = 64.61f;
@@ -312,14 +312,14 @@ public class TeaP4PerfectAlexanderBetaLpduAiTests
     // -- A stack beside a human beacon --
 
     private const float TheFirstSendingLook = TheStackLooksSendFrom;
-    private const float EveryBotInTheStackBy = 62.79f;
-    private const float EveryBotOnTheBeaconBy = 63.19f;
-    private const float TheLightStackOnTheDotBy = 59.9f;
+    private const float EveryBotInTheStackBy = 63.04f;
+    private const float EveryBotOnTheBeaconBy = 63.44f;
+    private const float TheLightStackOnTheDotBy = 60.15f;
     private const float AfterReprobation = 65.5f;
 
     // A human dark beacon held at the east wall from 56.0, its bait: on every shift of the toolbox's deal and every Radiant
     // jumper the dark nothing's bot, on the west wall, is 20 y and more from it and sprints. The first look that sends
-    // goes at 59.09; every dark bot is within the stack's 5.4 y by 62.79 and on the beacon by 63.19, 1.2 s and more before
+    // goes at 59.34; every dark bot is within the stack's 5.4 y by 63.04 and on the beacon by 63.44, 0.95 s and more before
     // Reprobation at 64.41.
     [Test]
     public void TheDarkStackFollowsAHumanDarkBeaconHeldAtTheEastWall([Range(0, 7)] int shift, [Range(0, 2)] int jumper)
@@ -354,14 +354,14 @@ public class TeaP4PerfectAlexanderBetaLpduAiTests
             {
                 var far = Vector2.Distance(setOff[seat], TheEastWall) >= ABotSprintsAWalkOfAtLeast;
                 Assert.That(follows.Single(move => move.Seat == seat.ToString()).Sprinting, Is.EqualTo(far), $"{seat} sprints a walk of 20 y and more, {context}");
-                Assert.That(Vector2.Distance(inTheStack[seat], TheEastWall), Is.LessThanOrEqualTo(AStackHolds), $"{seat} in the stack by 62.79, {context}");
-                Assert.That(Vector2.Distance(onTheBeacon[seat], TheEastWall), Is.LessThanOrEqualTo(AStacksJitter + Exactly), $"{seat} on the beacon by 63.19, {context}");
+                Assert.That(Vector2.Distance(inTheStack[seat], TheEastWall), Is.LessThanOrEqualTo(AStackHolds), $"{seat} in the stack by 63.04, {context}");
+                Assert.That(Vector2.Distance(onTheBeacon[seat], TheEastWall), Is.LessThanOrEqualTo(AStacksJitter + Exactly), $"{seat} on the beacon by 63.44, {context}");
             }
             Assert.That(bots.Any(seat => Vector2.Distance(setOff[seat], TheEastWall) >= ABotSprintsAWalkOfAtLeast), $"a bot 20 y and more from it, {context}");
         });
     }
 
-    // A human light beacon that stays on the dot: the light stack is taken there by 59.9, its 4.1 y walk and both ends' jitter.
+    // A human light beacon that stays on the dot: the light stack is taken there by 60.15, its 4.1 y walk and both ends' jitter.
     [Test]
     public void TheLightStackFollowsAHumanLightBeaconOnTheDot([Range(0, 7)] int shift)
     {
@@ -377,7 +377,7 @@ public class TeaP4PerfectAlexanderBetaLpduAiTests
             Assert.That(follows.Select(move => move.Seat), Is.EquivalentTo(bots.Select(seat => seat.ToString())), $"one order each, {context}");
             Assert.That(follows.Select(move => move.At), Is.All.EqualTo(TheFirstSendingLook).Within(0.06f), $"on the first look that sends, {context}");
             foreach (var seat in bots)
-                Assert.That(Vector2.Distance(at[seat], TheDot), Is.LessThanOrEqualTo(AStacksJitter + Exactly), $"{seat} on the dot by 59.9, {context}");
+                Assert.That(Vector2.Distance(at[seat], TheDot), Is.LessThanOrEqualTo(AStacksJitter + Exactly), $"{seat} on the dot by 60.15, {context}");
             Assert.That(window, Is.Empty, context);
         });
     }

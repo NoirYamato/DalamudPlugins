@@ -17,7 +17,7 @@ public partial class TeaP4PerfectAlexanderLpduAi
     private const float ABetaBeaconIsOffItsSpotBeyond = 0.1f;
     private const float ALightBeaconIsFollowedWithin = 2f;
     private const float TheStackLooksEvery = 0.25f;
-    private const float TheStackLooksSendFrom = 59.09f;
+    private const float TheStackLooksSendFrom = 59.34f;
     private const float AHumanBeaconStandsStillWithin = 0.1f;
     private const float AHumanBeaconHasStoodStillFor = 0.5f;
     private const float AHumanBeaconIsOffItsStackBeyond = 1f;
