@@ -82,4 +82,20 @@ public class TeaP4PerfectAlexanderChatTests
         Assert.That(run.Elapsed, Is.GreaterThan(theTimelineEnds), "played on to the part's end");
         Assert.That(chat.Where(line => !line.Contains("] Starting: ")), Is.Empty, () => string.Join(Environment.NewLine, chat));
     }
+
+    // Through beta, from its own start and on from the Final Word part.
+    [TestCase(OffTank, Beta, 75.0f)]
+    [TestCase(RegenHealer, Beta, 75.0f)]
+    [TestCase(MeleeDpsB, Beta, 75.0f)]
+    [TestCase(CasterDps, FinalWord, 58.84f + 74.96f + 75.0f)]
+    public void ARunOfTheStratThroughBetaBesideAHumanWithNobodyDeadPrintsNothingInChat(PartyRole seat, TeaP4PerfectAlexanderPart first, float theTimelineEnds)
+    {
+        IReadOnlyList<string> chat = [];
+        var (run, _) = TeaP4PerfectAlexanderHuman.Play(new TeaP4PerfectAlexanderHumanPlay(seat, TeaP4HumanPace.Walk, 0f), Seed, probe: p => chat = p.Chat,
+            first: first, last: Beta);
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(run.Elapsed, Is.GreaterThan(theTimelineEnds), "played on to the part's end");
+        Assert.That(chat.Where(line => !line.Contains("] Starting: ")), Is.Empty, () => string.Join(Environment.NewLine, chat));
+    }
 }

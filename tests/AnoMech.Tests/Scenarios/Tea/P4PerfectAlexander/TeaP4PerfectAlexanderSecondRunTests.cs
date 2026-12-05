@@ -1,3 +1,4 @@
+using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
@@ -87,7 +88,40 @@ public class TeaP4PerfectAlexanderSecondRunTests
         });
     }
 
-    private sealed record Seen(int Alexanders, bool Targetable, int Provokes, Left Left, AlphaLeft Alpha);
+    // The first run of Fate Calibration beta cut short at 25.0, its projections tethered, coloured and tethered to each
+    // other, at 53.0, marching under its Ordained statuses with the pairs' futures on and their tethers up, or at 61.0,
+    // its clones on their landings and the stacks or spreads to come; under godmode, since nobody moves here. The next
+    // run's clones are its own, hidden on alpha's bearings, its Radiant jumper among them.
+    [TestCase(25f)]
+    [TestCase(53f)]
+    [TestCase(61f)]
+    public void ABetaRunCutShortLeavesTheNextNothingOfItsOwn(float cutAt)
+    {
+        using var stay = new Stay((Beta, Beta), OffTank, godMode: true);
+
+        var first = stay.Play(until: cutAt);
+        var firstRunsClones = P4Geometry.AlphaCloneBearings.Select(bearing => stay.Scenario.Fight!.Clones.On(bearing)).OfType<SimEnemy>().ToList();
+        var firstRunsState = stay.Scenario.State!;
+        var second = stay.Play(until: 1f);
+        var secondRunsClones = P4Geometry.AlphaCloneBearings.Select(bearing => stay.Scenario.Fight!.Clones.On(bearing)).OfType<SimEnemy>().ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.AtTheEnd.Beta, Is.Not.EqualTo(BetaLeft.Nothing), "the first run had something of its own when cut");
+            if (cutAt is > 51.19f and < 55.19f)
+                Assert.That((first.AtTheEnd.Left.Locked, first.AtTheEnd.Left.Pushed), Is.EqualTo((true, true)), "the first run was cut mid-push");
+            if (cutAt > 58.29f) Assert.That(first.AtTheEnd.Beta.OffAlphasBearings, Is.Positive, "the first run's jumpers had landed");
+            Assert.That(second.AtTheStart.Beta, Is.EqualTo(BetaLeft.Nothing), "the second run starts with nothing of the first's");
+            Assert.That(second.AtTheStart.Left, Is.EqualTo(Left.Nothing), "no Final Word or Ordained status, march, marker, lock or push");
+            Assert.That(second.AtTheStart.Alexanders, Is.EqualTo(1 + P4Geometry.AlphaCloneBearings.Length), "him and its own four clones");
+            Assert.That(firstRunsClones.Where(clone => clone.IsActive), Is.Empty, "the first run's clones gone");
+            Assert.That(secondRunsClones, Has.Count.EqualTo(P4Geometry.AlphaCloneBearings.Length), "a clone on each bearing");
+            Assert.That(secondRunsClones.Intersect(firstRunsClones), Is.Empty, "the second run's own clones");
+            Assert.That(stay.Scenario.State, Is.Not.SameAs(firstRunsState));
+        });
+    }
+
+    private sealed record Seen(int Alexanders, bool Targetable, int Provokes, Left Left, AlphaLeft Alpha, BetaLeft Beta);
 
     // What a run left: its seats' Final Word and Ordained statuses, whether it marches, the markers sent since it
     // started, whether its stack marked anyone, and whether any seat is locked or still pushed.
@@ -101,6 +135,13 @@ public class TeaP4PerfectAlexanderSecondRunTests
     private sealed record AlphaLeft(int Projections, int Clones, int Tethers, int Plaints, int Vulnerable, PartyRole? Target)
     {
         public static readonly AlphaLeft Nothing = new(0, 0, 0, 0, 0, null);
+    }
+
+    // What a run of beta left: projections, tethers of any kind, projections coloured, seats carrying a pair's future,
+    // Plaints recorded, and its clones off alpha's bearings.
+    private sealed record BetaLeft(int Projections, int Tethers, int Coloured, int Futures, int Plaints, int OffAlphasBearings)
+    {
+        public static readonly BetaLeft Nothing = new(0, 0, 0, 0, 0, 0);
     }
 
     private static readonly ushort[] FinalWordStatuses =
@@ -200,7 +241,16 @@ public class TeaP4PerfectAlexanderSecondRunTests
                 fight.Plaints.Recorded.Count,
                 game.World.Party.ActiveMembers().Count(member => member.HasStatus(TeaPlaintIds.PhysicalVulnerabilityUp)),
                 PerRole.All.Cast<PartyRole?>().FirstOrDefault(role => fight.Alexander.Target is { } target && game.World.Party.Get(role!.Value) == target));
-            return new Seen(alexanders.Count, fight.Alexander.Enemy?.Targetable ?? false, Scenario.Presses!.Provokes.Count(provoke => provoke.ByHuman), left, alpha);
+            var projections = game.World.Children.OfType<SimEnemy>().Where(enemy => enemy.IsActive && enemy.BNpcBaseId == P4ActorId.Projection).ToList();
+            var beta = new BetaLeft(
+                projections.Count,
+                game.World.Children.OfType<SimTether>().Count(tether => tether.IsActive),
+                projections.Count(projection => projection.HasStatus(P4StatusId.ProjectionColour)),
+                game.World.Party.ActiveMembers().Count(member => member.HasStatus(TeaPlaintIds.HouseArrest) || member.HasStatus(TeaPlaintIds.RestrainingOrder)),
+                fight.Plaints.Recorded.Count,
+                P4Geometry.AlphaCloneBearings.Count(bearing => fight.Clones.On(bearing) is { IsActive: true } clone
+                    && Vector2.Distance(TeaP4PerfectAlexanderStage.Flat(clone.Position), TeaP4PerfectAlexanderStage.Flat(TeaConstants.Geometry.OnCompass(bearing, P4Geometry.CloneRadius))) > 0.1f));
+            return new Seen(alexanders.Count, fight.Alexander.Enemy?.Targetable ?? false, Scenario.Presses!.Provokes.Count(provoke => provoke.ByHuman), left, alpha, beta);
         }
 
         private int Markers() => fake.Timeline.Rows.Count(row => row["kind"] is "ac" or "ac_self" && row["id"] == "0x22");

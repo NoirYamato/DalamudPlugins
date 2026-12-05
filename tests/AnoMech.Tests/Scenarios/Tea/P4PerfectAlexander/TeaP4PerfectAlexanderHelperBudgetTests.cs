@@ -17,6 +17,7 @@ namespace AnoMech.Tests;
 // Fate Calibration alpha holds eight as the first order shows at every projection, 16.31 into the part, whether the cross
 // omens show or not; with them on three more stand, one on each firing clone from its cross's show until its lock runs
 // out after it fires, beside the assaults' three Severities at 43.36 and the Solidarity still held from 42.82.
+// Fate Calibration beta holds eight for the spread's Individual Reprobations at 64.41.
 public class TeaP4PerfectAlexanderHelperBudgetTests
 {
     [Test]
@@ -102,6 +103,36 @@ public class TeaP4PerfectAlexanderHelperBudgetTests
         });
         Assert.That(busiest, Is.LessThan(TeaReplayData.DutyInitData.HelperPool.Count));
     }
+
+    // Fate Calibration beta holds eight as the spread's Individual Reprobations go out at 64.41 and five as the Plaints go
+    // off at 57.30; the stack holds fewer.
+    [TestCase(TeaP4OpticalSightKind.Spread, 8)]
+    [TestCase(TeaP4OpticalSightKind.Stack, 5)]
+    public void TheBetaPartHoldsEightAsTheSpreadGoesOut(TeaP4OpticalSightKind sight, int theMost)
+    {
+        var stage = new Stage { First = Beta, Last = Beta, BetaOpticalSight = sight };
+        var busiest = 0;
+        var atThePlaints = -1;
+        var atReprobation = -1;
+        var run = stage.Run(MainTank, probe: p =>
+        {
+            var busy = Stage.HelpersBusy(p);
+            busiest = Math.Max(busiest, busy);
+            if (p.Crossed(57.35f)) atThePlaints = busy;
+            if (p.Crossed(64.45f)) atReprobation = busy;
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(run.Warnings, Has.None.Contain("dropped"), run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(busiest, Is.EqualTo(theMost), "at most");
+            Assert.That(atThePlaints, Is.EqualTo(5), "as the Plaints go off");
+            if (sight == TeaP4OpticalSightKind.Spread) Assert.That(atReprobation, Is.EqualTo(8), "as the spread goes out");
+        });
+        Assert.That(busiest, Is.LessThan(TeaReplayData.DutyInitData.HelperPool.Count));
+    }
+
 
     private static readonly float[] CrossesFire = [43.36f, 43.90f, 44.43f];
 
