@@ -177,6 +177,19 @@ public class TeaP4PerfectAlexanderBetaLpduHumanTests
         yield return ("the light Shared Sentence in the dark stack", LightSharedSentence, new TeaP4HumanStance { AsTheJJumpsLand = _ => TheDarkStack }, TeaP4OpticalSightKind.Stack, null);
         yield return ("the light beacon standing still on the dot for the stack", LightBeacon, new TeaP4HumanStance { AsTheJJumpsLand = _ => null }, TeaP4OpticalSightKind.Stack, null);
         yield return ("the dark beacon standing still at the east wall for the stack", DarkBeacon, new TeaP4HumanStance { AsTheJJumpsLand = _ => null }, TeaP4OpticalSightKind.Stack, null);
+        foreach (var beacon in new[] { LightBeacon, DarkBeacon })
+        {
+            foreach (var setsOffLate in new[] { 0.75f, 1f, 1.5f })
+                yield return ($"the {beacon} leaving for its stack {Secs(setsOffLate)} s late", beacon, new TeaP4HumanStance { SightLate = setsOffLate - 0.25f },
+                    TeaP4OpticalSightKind.Stack, null);
+            var away = Vector2.Normalize(Plan.BetaSpotOf(beacon, TeaP4OpticalSightKind.Stack) - Plan.BetaSpotOf(beacon == LightBeacon ? DarkBeacon : LightBeacon, TeaP4OpticalSightKind.Stack));
+            foreach (var (way, step) in new[] { ("away from the other", away), ("aside", new Vector2(-away.Y, away.X)) })
+                yield return ($"the {beacon} stepping 4 y off its stack {way} and back", beacon,
+                    new TeaP4HumanStance { AsTheJJumpsLand = spots => spots.Stack + 4f * step, BackToItsSightSpotAfter = 2.5f }, TeaP4OpticalSightKind.Stack, null);
+        }
+        foreach (var south in new[] { 1.5f, 1.8f, 2f })
+            yield return ($"the light beacon {Secs(south)} y south of the dot before the march", LightBeacon,
+                new TeaP4HumanStance { BeforeTheBetaMarch = spot => spot + Off(south, 180f) }, null, null);
         yield return ("Radiant east, the dark beacon walking from its spread spot a quarter second late", DarkBeacon, new TeaP4HumanStance { RadiantLate = 0.25f, WalksToRadiantSacrament = true }, TeaP4OpticalSightKind.Spread, 292.5f);
         yield return ("Radiant west, the dark beacon walking from its spread spot a quarter second late", DarkBeacon, new TeaP4HumanStance { RadiantLate = 0.25f, WalksToRadiantSacrament = true }, TeaP4OpticalSightKind.Spread, 67.5f);
     }
@@ -192,6 +205,35 @@ public class TeaP4PerfectAlexanderBetaLpduHumanTests
         var late = stance.RadiantLate > 0f ? 0f : 0.25f;
         NobodyDies(new TeaP4PerfectAlexanderHumanPlay(TheToolboxsDeal[role], TeaP4HumanPace.Walk, late) { Stance = stance }, TheToolboxsDeal,
             k => jumper is { } radiant ? RollOf(k, sight, radiant is 292.5f ? NorthNorthEast : NorthNorthWest, radiant) : RollOf(k, sight));
+    }
+
+    // Each side's jumper lands on its baiter, west, south or east.
+    private static readonly Dictionary<TeaP4RadiantSide, TeaP4BetaRole> TheBaiterEachSidesJumperLandsOn = new()
+    {
+        [TeaP4RadiantSide.West] = DarkNothing, [TeaP4RadiantSide.South] = DarkLong, [TeaP4RadiantSide.East] = DarkBeacon,
+    };
+
+    private static Vector2 TheRadiantPointOn(TeaP4RadiantSide side)
+    {
+        var landed = Plan.BetaBaits[TheBaiterEachSidesJumperLandsOn[side]];
+        return MathF.Min(landed.Length() - 1f, 16.5f) * Vector2.Normalize(landed);
+    }
+
+    private static IEnumerable<TestCaseData> EveryWalkToRadiantSacramentOfTwentyYalmsOrMore()
+        => from side in Enum.GetValues<TeaP4RadiantSide>()
+           from role in Enum.GetValues<TeaP4BetaRole>()
+           from sight in Enum.GetValues<TeaP4OpticalSightKind>()
+           where Vector2.Distance(Plan.BetaSpotOf(role, sight), TheRadiantPointOn(side)) >= 20f
+           from late in new[] { 0f, 0.25f }
+           select new TestCaseData(side, role, sight, late).SetName($"{{m}}(Radiant {side}, the {role} from its {sight} spot, {Secs(late)}s late)");
+
+    // A human that walks where the bots sprint, from its spread or stack spot 20 y and more from the Radiant point.
+    [TestCaseSource(nameof(EveryWalkToRadiantSacramentOfTwentyYalmsOrMore))]
+    public void AHumanWalkingToRadiantSacramentHoweverFarLosesNobody(TeaP4RadiantSide side, TeaP4BetaRole role, TeaP4OpticalSightKind sight, float late)
+    {
+        var north = side == TeaP4RadiantSide.East ? NorthNorthEast : NorthNorthWest;
+        NobodyDies(new TeaP4PerfectAlexanderHumanPlay(TheToolboxsDeal[role], TeaP4HumanPace.Walk, late) { Stance = new TeaP4HumanStance { WalksToRadiantSacrament = true } },
+            TheToolboxsDeal, k => RollOf(k, sight, north, TeaP4PerfectAlexanderState.RadiantJumperOn(side, north)));
     }
 
     // The healer the middle names, the light Shared Sentence of the 11a deal, taking it.
@@ -234,10 +276,12 @@ public class TeaP4PerfectAlexanderBetaLpduHumanTests
     public void ALightSharedSentenceWaitingByTheMiddleMarchesIntoItsBeacon()
         => Loses(LightSharedSentence, new TeaP4HumanStance { BeforeTheBetaMarch = _ => new Vector2(-3.1f, 3.1f) }, [Touched(OffTank)]);
 
+    // The run freezes 5 s after the dark long falls, before the baiter's death shows, so its two landings are read off the
+    // clones.
     [TestCase(NorthNorthWest, CasterDps)]
     [TestCase(NorthNorthEast, RegenHealer)]
     public void ADarkLongSouthOfWaymarkTwoIsPushedPastTheRimAndLeavesTwoJJumpsOnABaiter(float northClone, PartyRole twice)
-        => Loses(DarkLong, new TeaP4HumanStance { BeforeTheBetaMarch = _ => WaymarkTwo + Off(3.4f, 200f) }, [PastTheRim(MainTank), TwoJJumps(twice)],
+        => Loses(DarkLong, new TeaP4HumanStance { BeforeTheBetaMarch = _ => WaymarkTwo + Off(3.4f, 200f) }, [PastTheRim(MainTank)], twoLandOn: twice,
             northClone: northClone);
 
     // Past the rim at 52.5, so the run freezes at 57.5, before the light short's House Arrest death would show at 58.03.
@@ -266,16 +310,19 @@ public class TeaP4PerfectAlexanderBetaLpduHumanTests
     public void ALightLongTwoYalmsTowardItsBeaconMarchesIntoIt()
         => Loses(LightLong, new TeaP4HumanStance { BeforeTheBetaMarch = spot => spot + 2f * Vector2.Normalize(TheDot - spot) }, [Touched(MeleeDpsB)]);
 
-    [TestCase(NorthNorthWest, CasterDps)]
-    [TestCase(NorthNorthEast, RegenHealer)]
-    public void ALightBeaconTwoYalmsSouthOfTheDotHoldsRestrainingOrderTooCloseAndLeavesTwoJJumpsOnABaiter(float northClone, PartyRole twice)
-        => Loses(LightBeacon, new TeaP4HumanStance { BeforeTheBetaMarch = spot => spot + Off(2f, 180f) },
-            [RestrainingOrder(MainTank), RestrainingOrder(MeleeDpsB), TwoJJumps(twice)], northClone: northClone);
+    // Past the light followers' 2 y they keep their own spots: from about 2.5 y the march takes the light Shared Sentence
+    // into it, and from about 3 y the other two now and then, each as its jitter has it.
+    [Test]
+    public void ALightBeaconThreeYalmsSouthOfTheDotMarchesTheLightSharedSentenceIntoIt()
+        => Loses(LightBeacon, new TeaP4HumanStance { BeforeTheBetaMarch = spot => spot + Off(3f, 180f) }, [Touched(OffTank)],
+            mayAlsoLose: [Touched(ShieldHealer), Touched(MeleeDpsB)]);
 
+    // The run freezes 5 s after the dark long falls, before the baiter's death shows, so its two landings are read off the
+    // clones.
     [TestCase(NorthNorthWest, CasterDps)]
     [TestCase(NorthNorthEast, RegenHealer)]
     public void ADarkLongAYalmSouthEastOfItsSpotIsPushedPastTheRimAndLeavesTwoJJumpsOnABaiter(float northClone, PartyRole twice)
-        => Loses(DarkLong, new TeaP4HumanStance { BeforeTheBetaMarch = spot => spot + Off(1f, 135f) }, [PastTheRim(MainTank), TwoJJumps(twice)],
+        => Loses(DarkLong, new TeaP4HumanStance { BeforeTheBetaMarch = spot => spot + Off(1f, 135f) }, [PastTheRim(MainTank)], twoLandOn: twice,
             northClone: northClone);
 
     [Test]
@@ -400,7 +447,7 @@ public class TeaP4PerfectAlexanderBetaLpduHumanTests
 
     private static Expected SharedSentence(PartyRole seat) => At(seat, TeaPlaintIds.Solidarity, TeaPlaints.SharedSentenceTooFew, PlaintsDeathsShow);
 
-    private static Expected TwoJJumps(PartyRole seat) => At(seat, P4ActionId.JJump, TeaP4Clones.TwoJJumpsOnOne, JJumpsLand);
+    private static Expected TwoJJumps(PartyRole seat) => At(seat, P4ActionId.JJump, TeaP4Clones.TwoJJumpsOnOne, JJumpsLand + P4Duration.JJumpDeathShowsAfter);
 
     private static Expected InAnotherSpread(PartyRole seat) => At(seat, P4ActionId.IndividualReprobation, TeaP4OpticalSight.InAnotherSpread, Reprobation);
 
@@ -412,7 +459,8 @@ public class TeaP4PerfectAlexanderBetaLpduHumanTests
     // Each run loses exactly the deaths `expected` names, each of its reason, in its window; the human, walking on time,
     // plays the role in the deal's seat.
     private static void Loses(TeaP4BetaRole role, TeaP4HumanStance stance, Expected[] expected, TeaP4OpticalSightKind? sight = null,
-        float? northClone = null, float? jumper = null, IReadOnlyDictionary<TeaP4BetaRole, PartyRole>? deal = null, Expected[]? mayAlsoLose = null)
+        float? northClone = null, float? jumper = null, IReadOnlyDictionary<TeaP4BetaRole, PartyRole>? deal = null, Expected[]? mayAlsoLose = null,
+        PartyRole? twoLandOn = null)
     {
         deal ??= TheToolboxsDeal;
         var seat = deal[role];
@@ -421,11 +469,18 @@ public class TeaP4PerfectAlexanderBetaLpduHumanTests
         foreach (var (seed, k) in Seeds)
         {
             var roll = RollOf(k, sight, northClone, jumper);
+            int? landings = null;
             var (run, human) = Human.Play(new TeaP4PerfectAlexanderHumanPlay(seat, TeaP4HumanPace.Walk, 0f) { Stance = stance }, seed,
-                o => Pin(o, deal, roll), mayLose: true, first: Beta);
+                o => Pin(o, deal, roll), mayLose: true, first: Beta, probe: p =>
+                {
+                    if (twoLandOn is { } on && p.Crossed(JJumpsLand + 0.02f) && p.Member(on) is { } member)
+                        landings = TeaP4Clones.Jumpers(roll.NorthClone).Count(bearing => Stage.Fight(p).Clones.On(bearing) is { } clone
+                            && Vector2.Distance(Stage.Flat(clone.Position), Stage.Flat(member.Position)) < 0.1f);
+                });
             runs++;
             var context = $"seed {seed}, {seat} the {role}, {roll}";
             problems.AddRange(Lost(run, expected, mayAlsoLose ?? []).Select(problem => $"{context}: {problem}"));
+            if (twoLandOn is { } twice && landings != 2) problems.Add($"{context}: {landings?.ToString() ?? "no"} J Jumps landed on {twice}, not two");
             if (human.BetaRole != role) problems.Add($"{context}: it read its role as {human.BetaRole?.ToString() ?? "nothing"}, not {role}");
         }
 

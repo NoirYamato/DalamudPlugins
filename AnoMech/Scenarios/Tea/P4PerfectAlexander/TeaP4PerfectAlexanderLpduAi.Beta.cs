@@ -16,6 +16,8 @@ public partial class TeaP4PerfectAlexanderLpduAi
 
     private const float ABetaBeaconIsOffItsSpotBeyond = 0.1f;
     private const float ALightBeaconIsFollowedWithin = 2f;
+    private const float TheDarkLongBaitsFromTheLightLongAtLeast = 30.6f;
+    private const float TheDarkLongBaitsOutAtMost = 18.8f;
     private const float TheStackLooksEvery = 0.25f;
     private const float TheStackLooksSendFrom = 59.34f;
     private const float AHumanBeaconStandsStillWithin = 0.1f;
@@ -30,7 +32,7 @@ public partial class TeaP4PerfectAlexanderLpduAi
 
     private readonly Dictionary<bool, (Vector2 On, float Since)> aHumanBeaconStoodStill = [];
     private readonly Dictionary<bool, Vector2> aStackWasLastSentOnto = [];
-    private (bool Light, Vector2 Onto)? theStackFollowingAHumanBeacon;
+    private (bool Light, Vector2? Onto)? theStackFollowingAHumanBeacon;
 
     private void ForgetTheBetaPart()
     {
@@ -93,7 +95,22 @@ public partial class TeaP4PerfectAlexanderLpduAi
         return Vector2.Distance(standsOn, BetaSpotOf(beacon)) > ABetaBeaconIsOffItsSpotBeyond ? standsOn : null;
     }
 
-    private IAiMove TheThreeBaitersTakeTheirWalls() => Spots(BetaBaits.Select(bait => (state.BetaSeatOf(bait.Key), bait.Value)).ToArray());
+    private IAiMove TheThreeBaitersTakeTheirWalls()
+        => Spots(BetaBaits.Select(bait => (state.BetaSeatOf(bait.Key), bait.Key == TeaP4BetaRole.DarkLong ? TheDarkLongsBaitOutOfTheLightLongsRestrainingOrder() : bait.Value))
+            .ToArray());
+
+    private Vector2 TheDarkLongsBaitOutOfTheLightLongsRestrainingOrder()
+    {
+        var bait = BetaBaits[TeaP4BetaRole.DarkLong];
+        var lightLong = state.BetaSeatOf(TeaP4BetaRole.LightLong);
+        if (!IsAlive(lightLong)) return bait;
+        var from = StandsOn(lightLong);
+        if (Vector2.Distance(bait, from) >= TheDarkLongBaitsFromTheLightLongAtLeast) return bait;
+        var way = Vector2.Normalize(bait);
+        var along = Vector2.Dot(way, from);
+        var outTo = along + MathF.Sqrt(MathF.Max(0f, along * along - from.LengthSquared() + TheDarkLongBaitsFromTheLightLongAtLeast * TheDarkLongBaitsFromTheLightLongAtLeast));
+        return MathF.Min(outTo, TheDarkLongBaitsOutAtMost) * way;
+    }
 
     private IAiMove EveryoneSpreadsOnItsBetaSpot()
         => Spots(PerRole.All.Select(seat => (seat, BetaSpotOf(seat, state.BetaRoles, TeaP4OpticalSightKind.Spread))).ToArray());
@@ -101,9 +118,9 @@ public partial class TeaP4PerfectAlexanderLpduAi
     private IAiMove EachColourStacksOnItsCentre()
         => Spots(PerRole.All.Select(seat => (seat, BetaSpotOf(seat, state.BetaRoles, TeaP4OpticalSightKind.Stack))).ToArray());
 
-    private (bool Light, Vector2 Onto)? AStackFollowsAHumanBeaconThatStandsStill(float at, bool sends)
+    private (bool Light, Vector2? Onto)? AStackFollowsAHumanBeaconThatStandsStill(float at, bool sends)
     {
-        (bool Light, Vector2 Onto)? follow = null;
+        (bool Light, Vector2? Onto)? follow = null;
         foreach (var light in new[] { true, false })
         {
             var beacon = light ? TeaP4BetaRole.LightBeacon : TeaP4BetaRole.DarkBeacon;
@@ -112,11 +129,26 @@ public partial class TeaP4PerfectAlexanderLpduAi
             var standsOn = StandsOn(seat);
             if (!aHumanBeaconStoodStill.TryGetValue(light, out var still) || Vector2.Distance(still.On, standsOn) > AHumanBeaconStandsStillWithin)
                 aHumanBeaconStoodStill[light] = still = (standsOn, at);
-            if (!sends || follow is not null || at - still.Since < AHumanBeaconHasStoodStillFor - ALooksTimeTolerance) continue;
-            var otherStack = BetaSpotOf(light ? TeaP4BetaRole.DarkBeacon : TeaP4BetaRole.LightBeacon, TeaP4OpticalSightKind.Stack);
-            if (Vector2.Distance(standsOn, BetaSpotOf(beacon, TeaP4OpticalSightKind.Stack)) <= AHumanBeaconIsOffItsStackBeyond) continue;
-            if (Vector2.Distance(standsOn, otherStack) < AHumanBeaconStandsFromTheOtherStackAtLeast) continue;
-            if (aStackWasLastSentOnto.TryGetValue(light, out var sent) && Vector2.Distance(sent, standsOn) <= AStackIsSentAgainOnceItsBeaconMoves) continue;
+            if (!sends || follow is not null) continue;
+            var onItsStack = Vector2.Distance(standsOn, BetaSpotOf(beacon, TeaP4OpticalSightKind.Stack)) <= AHumanBeaconIsOffItsStackBeyond;
+            var farFromTheOtherStack = Vector2.Distance(standsOn, BetaSpotOf(light ? TeaP4BetaRole.DarkBeacon : TeaP4BetaRole.LightBeacon, TeaP4OpticalSightKind.Stack))
+                                       >= AHumanBeaconStandsFromTheOtherStackAtLeast;
+            if (aStackWasLastSentOnto.TryGetValue(light, out var sent))
+            {
+                if (Vector2.Distance(sent, standsOn) <= AStackIsSentAgainOnceItsBeaconMoves) continue;
+                if (onItsStack)
+                {
+                    aStackWasLastSentOnto.Remove(light);
+                    follow = (light, null);
+                }
+                else if (farFromTheOtherStack)
+                {
+                    aStackWasLastSentOnto[light] = standsOn;
+                    follow = (light, standsOn);
+                }
+                continue;
+            }
+            if (at - still.Since < AHumanBeaconHasStoodStillFor - ALooksTimeTolerance || onItsStack || !farFromTheOtherStack) continue;
             aStackWasLastSentOnto[light] = standsOn;
             follow = (light, standsOn);
         }
@@ -129,14 +161,15 @@ public partial class TeaP4PerfectAlexanderLpduAi
             : [];
 
     private IAiMove TheStacksBotsFarFromTheirHumanBeaconSprintOntoIt()
-        => theStackFollowingAHumanBeacon is { } follow
-            ? Spots(TheStacksBotsOfAHumanBeacon().Where(seat => Vector2.Distance(StandsOn(seat), follow.Onto) >= ABotSprintsAWalkOfAtLeast).Select(seat => (seat, follow.Onto)).ToArray())
-            : Nobody();
+        => Spots(TheStacksBotsOfAHumanBeacon().Where(seat => Vector2.Distance(StandsOn(seat), TheStackOf(seat)) >= ABotSprintsAWalkOfAtLeast)
+            .Select(seat => (seat, TheStackOf(seat))).ToArray());
 
     private IAiMove TheStacksOtherBotsWalkOntoTheirHumanBeacon()
-        => theStackFollowingAHumanBeacon is { } follow
-            ? Spots(TheStacksBotsOfAHumanBeacon().Where(seat => Vector2.Distance(StandsOn(seat), follow.Onto) < ABotSprintsAWalkOfAtLeast).Select(seat => (seat, follow.Onto)).ToArray())
-            : Nobody();
+        => Spots(TheStacksBotsOfAHumanBeacon().Where(seat => Vector2.Distance(StandsOn(seat), TheStackOf(seat)) < ABotSprintsAWalkOfAtLeast)
+            .Select(seat => (seat, TheStackOf(seat))).ToArray());
+
+    private Vector2 TheStackOf(PartyRole seat)
+        => theStackFollowingAHumanBeacon?.Onto ?? BetaSpotOf(seat, state.BetaRoles, TeaP4OpticalSightKind.Stack);
 
     private Vector2? TheRadiantPoint()
     {

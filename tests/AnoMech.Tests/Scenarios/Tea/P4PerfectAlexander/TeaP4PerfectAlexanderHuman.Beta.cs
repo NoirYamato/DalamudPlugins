@@ -32,6 +32,12 @@ internal sealed partial record TeaP4HumanStance
     // Where it goes as the J Jumps land, in place of its spread or stack spot; null: it stays.
     public Func<TeaP4BetaSpots, Vector2?>? AsTheJJumpsLand { get; init; }
 
+    // How much later than its reaction time it sets off as the J Jumps land.
+    public float SightLate { get; init; }
+
+    // This long after it set off as the J Jumps land, it walks on to its spread or stack spot.
+    public float? BackToItsSightSpotAfter { get; init; }
+
     // Where it goes for Radiant Sacrament, from the Radiant point; null: it stays.
     public Func<Vector2, Vector2?>? ForRadiantSacrament { get; init; }
 
@@ -194,10 +200,18 @@ internal sealed partial class TeaP4PerfectAlexanderHuman
                 break;
             case P4ActionId.JJump when rowKind == "ability":
                 if (Count(TheJJumps, p) == 1)
-                    At("its spot for beta's Optical Sight", p.Time + TheSightsSpotAfterTheJJumps + late, (_, from) =>
+                {
+                    var setsOff = p.Time + TheSightsSpotAfterTheJJumps + late + stance.SightLate;
+                    At("its spot for beta's Optical Sight", setsOff, (_, from) =>
                     {
                         if (Spots() is { } spots && (stance.AsTheJJumpsLand is { } instead ? instead(spots) : spots.ForTheSight) is { } to) WalkTo(from, false, to);
                     });
+                    if (stance.BackToItsSightSpotAfter is { } back)
+                        At("back to its spot for beta's Optical Sight", setsOff + back, (_, from) =>
+                        {
+                            if (Spots() is { } spots) WalkTo(from, false, spots.ForTheSight);
+                        });
+                }
                 break;
             case P4ActionId.IndividualReprobation or P4ActionId.CollectiveReprobation when rowKind == "ability":
                 if (Count(BetasReprobation, p) == 1)

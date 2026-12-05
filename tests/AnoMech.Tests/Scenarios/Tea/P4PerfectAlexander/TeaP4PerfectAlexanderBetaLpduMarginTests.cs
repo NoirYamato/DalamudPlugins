@@ -71,9 +71,12 @@ public class TeaP4PerfectAlexanderBetaLpduMarginTests
         (InTheSharedSentence, 5f),
         // From the clone on 292.5 the east wall's bait 5.61 y ahead of the south wall's, 5.02 with both anywhere in their 0.3 y.
         (TheFarthestsLead, 5.00f),
+        // The dot 18.76 y from the west landing, 18.35 less the bait's 0.3 and a frame; the light three's march ends lie
+        // farther, wherever their 0.3 y puts their spots.
         (FromALanding, 18.20f),
         // The dark short and the light Shared Sentence 6.75 y apart, less both 0.15 y and the player's frame toward it.
         (TheNearestSpreads, 6.35f),
+        // The stacks 15.32 y apart, 14.61 less a member's 0.3, the other beacon's 0.3 and a frame.
         (AStackFromTheOtherBeacon, 14.50f),
         // The dark long's march end, as above; the Radiant point and its jitter keep 2.0.
         (InsideTheRim, 1.80f),
@@ -86,11 +89,13 @@ public class TeaP4PerfectAlexanderBetaLpduMarginTests
         // 1.79 with the light short's jitter; 2.36 beside the player's dark beacon a frame short.
         (HouseArrest, 2.40f),
         (SharedSentencesThird, 1.30f),
+        // A member's 0.3, its beacon's 0.3 and a frame, 0.71.
         (AStackFromItsBeacon, 0.75f),
         // A yalm in from the landing and 1.5 y of jitter, with the player's frame.
         (FromTheRadiantJumper, 2.70f),
         // The last walk back, from the Radiant point, ends by 74.12 (P 205.92).
         (BackOnTheUptimeLayout, 74.26f),
+        // The spread Reprobation, one helper on each player; no other volley comes within a helper's 0.6 s of it.
         (HelpersBusy, 8f),
     ];
 
