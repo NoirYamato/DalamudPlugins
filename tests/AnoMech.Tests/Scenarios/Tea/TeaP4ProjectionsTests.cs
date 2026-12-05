@@ -8,6 +8,7 @@ using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Tea;
 using AnoMech.Scenarios.Tea.P4PerfectAlexander;
+using FFXIVClientStructs.FFXIV.Client.Game;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Tea.TeaP1Constants;
 using static AnoMech.Scenarios.Tea.TeaP4Constants;
@@ -858,24 +859,38 @@ public class TeaP4ProjectionsTests
         Assert.That(vulnerable, Is.EquivalentTo(dies ? LeaptOnto.Append(OffTank) : LeaptOnto), "everyone hit");
     }
 
-    // The off tank 9.9 y from the main tank's landing under Hallowed Ground: it lives, and shows the landing's vulnerability
-    // for its 4.96 s.
-    [Test]
-    public void ATankUnderItsInvulnerabilityLivesThroughAnothersLanding()
+    // The off tank 9.9 y from the main tank's landing under Hallowed Ground, toward the middle: the landing spares it, and
+    // it shows the landing's vulnerability for its 4.96 s. A human off tank is thrown 30 y straight away from the landing,
+    // through the middle toward 20.9 y out on 292.5, and dies past the rim on its way, unless its Arm's Length was pressed
+    // at 9.0; a bot holds its spot.
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public void ATankUnderItsInvulnerabilityLivesThroughAnothersLandingThrownStraightAwayFromIt(bool human, bool armsLength)
     {
         var spots = AcrossFromEachJumper();
         spots[OffTank] = Compass(112.5f, 19f - 9.9f);
         float? left = null;
+        Vector2? at11p5 = null;
         var run = Run((world, fight) =>
         {
             world.Events.Add(0.2f, () => world.Party.Get(OffTank)!.AddStatus(P1StatusId.HallowedGround, 60f));
             fight.Clones.Spawn(TethersAt, P4Geometry.AlphaCloneBearings);
+            if (armsLength)
+                world.Events.Add(9f, () => ((FakeUserActions)Natives.UserActions).Act(
+                    new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, P1PlayerActionId.ArmsLength, 0)));
             fight.Clones.JJumps(10f, North);
             world.Events.Add(10.5f, () => left = world.Party.Get(OffTank)!.FindStatus(TeaPlaintIds.PhysicalVulnerabilityUp)?.RemainingTime);
-        }, (8, 8), spots);
+            world.Events.Add(11.5f, () => at11p5 = Flat(world.Party.Get(OffTank)!.Position));
+        }, (8, 8), spots, human: human ? OffTank : null);
 
-        Assert.That(run.Result.Deaths, Is.Empty, run.Result.ToString);
+        var thrown = human && !armsLength;
+        Assert.That(run.Result.Deaths.Select(death => (death.Role, death.Cause)), Is.EqualTo(thrown ? new[] { (OffTank, TeaZone.WentPastTheRim) } : []),
+            run.Result.ToString);
         Assert.That(left, Is.EqualTo(P4Duration.JJumpVulnerability - 0.5f).Within(0.1f), "the landing's vulnerability");
+        var outOnItsWay = at11p5 is { } spot && Vector2.Distance(spot, Compass(292.5f, 20f)) < 1.5f;
+        Assert.That(thrown ? outOnItsWay : at11p5 is { } held && Vector2.Distance(held, spots[OffTank]) < 0.1f, Is.True,
+            thrown ? $"thrown straight away from the landing to the rim, at {at11p5}" : $"it holds its spot, at {at11p5}");
     }
 
     // R2, landed on once, carries Physical Vulnerability Up from before: it dies of the landing, its death shown
@@ -987,7 +1002,7 @@ public class TeaP4ProjectionsTests
     }
 
     private static Projected Run(Action<SimWorld, TeaP4PerfectAlexander> schedule, (int Min, int Max) spawnFrames,
-        IReadOnlyDictionary<PartyRole, Vector2>? spots = null)
+        IReadOnlyDictionary<PartyRole, Vector2>? spots = null, PartyRole? human = null)
     {
         TeaP4PerfectAlexander? piece = null;
         TeaPresses? presses = null;
@@ -1001,7 +1016,7 @@ public class TeaP4ProjectionsTests
             world.Events.Add(0.1f, () => TimelineRun.Place(world, spots ?? Ring));
             world.Events.Add(0.2f, () => seats = TimelineRun.Seats(world));
             schedule(world, fight);
-        }, new TimelineRunOptions { Phase = TeaZone.P4, Tick = () => piece?.Tick() });
+        }, new TimelineRunOptions { Phase = TeaZone.P4, PlayerRole = human ?? MainTank, HumanPlayer = human is not null, Tick = () => piece?.Tick() });
         presses?.Dispose();
         return new Projected(run, seats);
     }

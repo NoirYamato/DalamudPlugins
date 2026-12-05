@@ -335,9 +335,9 @@ public sealed class TeaP4Clones(TeaP4PerfectAlexander fight)
             foreach (var bearing in Jumpers(northClone))
                 if (On(bearing) is { } clone)
                 {
-                    var spot = TeaConstants.Geometry.OnCompass(bearing + 180f, P4Geometry.ShownJJumpLandsOut);
-                    clone.Cast(Actions.ShownJJump, spot);
-                    clone.SetPosition(new Placement(spot, clone.Rotation));
+                    var landing = TeaConstants.Geometry.OnCompass(bearing + 180f, P4Geometry.ShownJJumpLandsOut);
+                    clone.Cast(Actions.ShownJJump, landing);
+                    clone.SetPosition(new Placement(landing, clone.Rotation));
                 }
         }, file, line);
 
@@ -360,8 +360,10 @@ public sealed class TeaP4Clones(TeaP4PerfectAlexander fight)
     // leaps onto where it stands as the jump goes out, or onto the farthest living one if it has died, and stays there.
     // A player two or three land on dies, so does everyone else within a landing's 10 y, and so does one a single landing
     // falls on that already carries Physical Vulnerability Up; a tank under its invulnerability is spared all three
-    // (UNVERIFIED, TEA's rule for a hit nobody was seen to take so). Decided as the jumps land, the deaths shown
-    // P4Duration.JJumpDeathShowsAfter later; whoever a landing hits shows the jump's own Physical Vulnerability Up.
+    // (UNVERIFIED, TEA's rule for a hit nobody was seen to take so), and one caught in another's landing is thrown
+    // P4Rules.JJumpKnockback straight away from it, a human short of its own anti-knockback and no bot (TeaParty.Thrown),
+    // the rim deciding. Decided as the jumps land, the deaths shown P4Duration.JJumpDeathShowsAfter later; whoever a
+    // landing hits shows the jump's own Physical Vulnerability Up.
     // UNVERIFIED: that anyone without Solidarity's vulnerability dies within the 10 y, and that a carrier of it dies of a
     // single landing (seen once each).
     public void JJumps(float at, float northClone, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
@@ -397,17 +399,27 @@ public sealed class TeaP4Clones(TeaP4PerfectAlexander fight)
             }
             var verdicts = new Verdicts();
             var hit = new List<SimCharacter>();
+            var thrown = new List<(SimCharacter Member, Vector3 From, float Distance)>();
             foreach (var member in fight.World.Party.ActiveMembers().ToList())
             {
                 var near = landings.Where(landing => TeaParty.Apart(member.Position, landing.Spot) <= P4Geometry.JJumpReach).ToList();
                 if (near.Count == 0) continue;
                 hit.Add(member);
-                if (TeaParty.Invulnerable(member)) continue;
-                if (landings.Count(landing => ReferenceEquals(landing.On, member)) >= 2) verdicts.Kill(member, P4ActionId.JJump, TwoJJumpsOnOne);
-                else if (near.Any(landing => !ReferenceEquals(landing.On, member))) verdicts.Kill(member, P4ActionId.JJump, CaughtInAJJump);
-                else if (member.HasStatus(TeaPlaintIds.PhysicalVulnerabilityUp)) verdicts.Kill(member, P4ActionId.JJump, JJumpOnAVulnerable);
+                var anothers = near.Where(landing => !ReferenceEquals(landing.On, member))
+                    .OrderBy(landing => TeaParty.Apart(member.Position, landing.Spot)).Select(landing => (Vector3?)landing.Spot).FirstOrDefault();
+                if (TeaParty.Invulnerable(member))
+                {
+                    if (anothers is { } from && TeaParty.Thrown(fight.World.Party, fight.Presses, member, P4Rules.JJumpKnockback) is { } distance)
+                        thrown.Add((member, from, distance));
+                    continue;
+                }
+                var why = landings.Count(landing => ReferenceEquals(landing.On, member)) >= 2 ? TwoJJumpsOnOne
+                    : anothers is not null ? CaughtInAJJump
+                    : member.HasStatus(TeaPlaintIds.PhysicalVulnerabilityUp) ? JJumpOnAVulnerable : null;
+                if (why is not null) verdicts.Kill(member, P4ActionId.JJump, why);
             }
             foreach (var member in hit) member.AddStatus(TeaPlaintIds.PhysicalVulnerabilityUp, P4Duration.JJumpVulnerability);
+            foreach (var (member, from, distance) in thrown) member.Push(from, distance, distance / P4Rules.JJumpKnockbackSpeed);
             fight.World.Events.Add(P4Duration.JJumpDeathShowsAfter, verdicts.Deal, file, line);
         }, file, line);
     }

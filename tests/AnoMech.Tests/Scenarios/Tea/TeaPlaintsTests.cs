@@ -309,7 +309,7 @@ public class TeaPlaintsTests
     // -- The shows, and what recording puts on nobody --
 
     [Test]
-    public void EachPlaintIsShownOncePerLivingHolderOrPairMember()
+    public void EachPlaintIsShownOncePerLivingHolderOrPairOnItsFirstLivingMember()
     {
         var alpha = Judged(plaints =>
             {
@@ -333,10 +333,10 @@ public class TeaPlaintsTests
         }));
         Assert.That(beta.Shows.Select(show => (show.ActionId, show.Seat)), Is.EquivalentTo(new[]
         {
-            (TeaPlaintIds.Surety, MainTank), (TeaPlaintIds.Surety, OffTank), (TeaPlaintIds.Surety, MeleeDpsA), (TeaPlaintIds.Surety, MeleeDpsB),
+            (TeaPlaintIds.Surety, MainTank), (TeaPlaintIds.Surety, MeleeDpsA),
             (TeaPlaintIds.Solidarity, RegenHealer),
         }));
-        Assert.That(beta.Shows.Where(show => show.ActionId == TeaPlaintIds.Surety).Select(show => show.At), Is.All.Not.Null, "each Surety stands on its member");
+        Assert.That(beta.Shows.Where(show => show.ActionId == TeaPlaintIds.Surety).Select(show => show.At), Is.All.Not.Null, "each Surety stands on its pair's first member");
     }
 
     [Test]

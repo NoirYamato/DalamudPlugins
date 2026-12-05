@@ -53,7 +53,13 @@ public static class TeaPlaintActions
     public static readonly EnemyAction Obloquy = new(TeaPlaintIds.Obloquy) { Effects = [Damage()] };
     public static readonly EnemyAction Severity = new(TeaPlaintIds.Severity) { Effects = [Damage()] };
     public static readonly EnemyAction Solidarity = new(TeaPlaintIds.Solidarity) { Effects = [Damage()] };
-    public static readonly EnemyAction Surety = new(TeaPlaintIds.Surety);
+    public static readonly EnemyAction Surety = new(TeaPlaintIds.Surety) { Effects = [Damage()] };
+
+    // One a pair, naming its living members alone: the sheet's area takes in everyone.
+    public static EnemyAction SuretyOn(TeaPlaint pair) => Surety with
+    {
+        Area = new AreaSpec { AdjustTargets = (_, hits) => hits.Where(hit => ReferenceEquals(hit, pair.First) || ReferenceEquals(hit, pair.Second)).ToList() },
+    };
 }
 
 // Judges the Plaints by the fight's rules, from a table of its own. It never tethers anyone and puts no status on anyone
@@ -131,8 +137,9 @@ public sealed class TeaPlaints
         foreach (var holder in defamations) castFromHelper(TeaPlaintActions.Obloquy, holder, holder.Placement());
         foreach (var holder in sharedSentences) castFromHelper(TeaPlaintActions.Solidarity, holder);
         foreach (var holder in assaults) castFromHelper(TeaPlaintActions.Severity, holder);
-        foreach (var member in pairs.SelectMany(pair => new[] { pair.First, pair.Second! }).Where(member => member.IsAlive()))
-            castFromHelper(TeaPlaintActions.Surety, member, member.Placement());
+        foreach (var pair in pairs)
+            if (new[] { pair.First, pair.Second! }.FirstOrDefault(member => member.IsAlive()) is { } alive)
+                castFromHelper(TeaPlaintActions.SuretyOn(pair), alive, alive.Placement());
 
         var obloquyReach = SheetRange(TeaPlaintIds.Obloquy);
         var solidarityReach = SheetRange(TeaPlaintIds.Solidarity);

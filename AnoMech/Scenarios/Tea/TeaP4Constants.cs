@@ -260,5 +260,10 @@ public static class TeaP4Constants
         // cooldowns reach 0.28 or more, so the line sits under that. The one hit seen taken alone, under cooldowns, left
         // its tank with 83 % of its health.
         public const float CapitalPunishmentMitigation = 0.2f;
+        // A J Jump's throw on whom it hits but does not land on, the Knockback sheet's row it names: straight away from the
+        // landing. UNVERIFIED that it throws a tank its invulnerability spares: seen once, on a player the splash killed,
+        // with Stun, which is not played.
+        public const float JJumpKnockback = 30f;
+        public const float JJumpKnockbackSpeed = 30f;
     }
 }

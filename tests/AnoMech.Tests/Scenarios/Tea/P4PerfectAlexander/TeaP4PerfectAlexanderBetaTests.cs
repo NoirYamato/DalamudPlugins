@@ -113,8 +113,9 @@ public class TeaP4PerfectAlexanderBetaTests
 
             var surety = watch.Sent("ability", TeaPlaintIds.Surety);
             Assert.That(surety.Select(sent => sent.At), Is.All.EqualTo(PlaintsJudged).Within(0.05f));
-            Assert.That(surety.SelectMany(sent => sent.Hits), Is.EquivalentTo(new[] { MainTank, OffTank, RegenHealer, ShieldHealer }),
-                "Surety at each pair member");
+            Assert.That(surety.Select(sent => sent.Hits.OrderBy(seat => seat).ToArray()),
+                Is.EquivalentTo(new[] { new[] { MainTank, OffTank }, new[] { RegenHealer, ShieldHealer }.OrderBy(seat => seat).ToArray() }),
+                "one Surety a pair, on both its members");
             var solidarity = watch.Sent("ability", TeaPlaintIds.Solidarity).Single();
             Assert.That(solidarity.At, Is.EqualTo(PlaintsJudged).Within(0.05f));
             Assert.That(solidarity.Hits, Does.Contain(stage.BetaSeat(TeaP4BetaRole.LightSharedSentence)), "Solidarity at its holder");
@@ -557,6 +558,39 @@ public class TeaP4PerfectAlexanderBetaTests
         Assert.That(run.Failure, Is.Null, run.ToString);
         Assert.That(run.Deaths, Is.Empty, run.ToString);
         Assert.That(left, Is.EqualTo(P4Duration.JJumpVulnerability - 0.2f).Within(0.1f), "the landing's vulnerability");
+    }
+
+    // The human MT stands 6 y north of R2's landing on the east wall under its invulnerability: thrown 30 y north,
+    // straight away from the landing, it dies past the rim, unless its Arm's Length is up, when it lives where it stood
+    // to 2 s after the landings (left there, Radiant Sacrament would take it later).
+    [TestCase(false)]
+    [TestCase(true)]
+    public void AHumanTankUnderItsInvulnerabilityIsThrownOutOfTheArenaByAnothersLanding(bool armsLength)
+    {
+        var spot = TeaP4PerfectAlexanderPlan.BetaBaits[TeaP4BetaRole.DarkBeacon] - new Vector2(0f, 6f);
+        Vector2? after = null;
+        var run = AtBeta.Run(MainTank, probe: p =>
+        {
+            if (p.Crossed(57.7f)) Stage.Scenario(p).Presses!.Invulnerability(p.Member(MainTank)!);
+            if (armsLength && p.Crossed(57.8f))
+                p.Fake.UserActions.Act(new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, TeaP1Constants.P1PlayerActionId.ArmsLength, 0));
+            if (p.Crossed(JJumpsLand + 1.5f)) after = Flat(p.Member(MainTank)!.Position);
+        }, stopAt: JJumpsLand + 2f, takeovers: new Takeover(58.1f, spot));
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        if (armsLength)
+        {
+            Assert.That(run.Deaths, Is.Empty, run.ToString);
+            Assert.That(after, Is.EqualTo(spot).Using<Vector2>(Near(0.1f)), "it holds its spot");
+            return;
+        }
+        Assert.That(run.Deaths, Has.Count.EqualTo(1), run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Deaths[0].Role, Is.EqualTo(MainTank));
+            Assert.That(run.Deaths[0].Time, Is.InRange(JJumpsLand, JJumpsLand + 0.3f), run.ToString);
+            Assert.That(TeaP4OrdainedTests.Reason(run.Deaths[0].Cause), Is.EqualTo(TeaZone.WentPastTheRim));
+        });
     }
 
     // -- The Reprobations --

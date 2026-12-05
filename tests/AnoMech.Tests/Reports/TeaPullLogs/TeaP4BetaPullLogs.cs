@@ -16,6 +16,11 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
     // A player's drawn spot is good to about a yalm.
     private const double DrawnWithin = 1.0;
 
+    // When a J Jump read its player: while the drawn track stood this near the landing the server placed. Another player's
+    // drawn track trails the server's, the logging player's runs ahead of it, by up to ReadLag.
+    private const float ReadWithin = 0.5f;
+    private const double ReadLag = 0.4;
+
     private sealed record Caster(string Name, uint[] Actions, string Kind, int? Count, string Sim, string Anchor);
 
     private static readonly Caster[] Casters =
@@ -27,7 +32,7 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
         new("Beta's Shared Sentence shown", [P4ActionId.ShownSharedSentence], "a helper", 1, "a helper on the Shared Sentence's projection",
             SimSource.LineOnce(TeaP4Source.Projections, "=> ShowOn(at, roles.SeatsOf(TeaP4BetaRole.LightSharedSentence), P4ActionId.ShownSharedSentence")),
         new("The J Jumps shown", [P4ActionId.ShownJJump], "a clone", 3, "the three clones but the north one",
-            SimSource.LineOnce(TeaP4Source.Projections, "clone.Cast(Actions.ShownJJump, spot);")),
+            SimSource.LineOnce(TeaP4Source.Projections, "clone.Cast(Actions.ShownJJump, landing);")),
         new("Optical Sight shown", [P4ActionId.ShownOpticalSightSpread, P4ActionId.ShownOpticalSightStack], "a clone", 1, "the north clone",
             SimSource.LineOnce(TeaP4Source.Projections, "=> CastOn(at, northClone, kind == TeaP4OpticalSightKind.Spread ? Actions.ShownOpticalSightSpread")),
         new("The Reprobation shown", [P4ActionId.ShownIndividualReprobation, P4ActionId.ShownCollectiveReprobation], "a helper", 2,
@@ -37,8 +42,8 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
             SimSource.LineOnce(TeaP4Source.Projections, "=> CastOn(at, jumper, Actions.ShownRadiantSacrament")),
         new("Beta's Plaint of Solidarity", [TeaPlaintIds.Solidarity], "a helper", 1, "a helper at the living Shared Sentence holder",
             SimSource.LineOnce(TeaP4Source.Plaints, "foreach (var holder in sharedSentences) castFromHelper(TeaPlaintActions.Solidarity, holder);")),
-        new("Beta's Plaint of Surety", [TeaPlaintIds.Surety], "a helper", null, "a helper at each living pair member",
-            SimSource.LineOnce(TeaP4Source.Plaints, "castFromHelper(TeaPlaintActions.Surety, member, member.Placement());")),
+        new("Beta's Plaint of Surety", [TeaPlaintIds.Surety], "a helper", 2, "a helper on each of the two pairs, naming its living members",
+            SimSource.LineOnce(TeaP4Source.Plaints, "castFromHelper(TeaPlaintActions.SuretyOn(pair), alive, alive.Placement());")),
         new("The J Jumps", [P4ActionId.JJump], "a clone", 3, "the three clones but the north one",
             SimSource.LineOnce(TeaP4Source.Projections, "clone.Cast(Actions.JJump, spot);")),
     ];
@@ -57,20 +62,21 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
             SimSource.LineOnce(TeaP4Source.Scenario, "fight.Projections.ShowDarkResolve(start + 22.40f, TeaP4BetaRole.DarkLong, state.BetaRoles);")),
         new("The light resolves: both light pair members' projections", [P4ActionId.ShownLightResolve], r => [[r.LightLong, r.LightShort]],
             "the light long's and the light short's projections together",
-            SimSource.LineOnce(TeaP4Source.Projections, "// The light long's and the light short's together.")),
+            SimSource.LineOnce(TeaP4Source.Projections, "=> ShowOn(at, roles.SeatsOf(TeaP4BetaRole.LightLong, TeaP4BetaRole.LightShort), P4ActionId.ShownLightResolve")),
         new("Beta's Shared Sentence: its holder's projection", [P4ActionId.ShownSharedSentence], r => [[r.LightSharedSentence]],
             "the light Shared Sentence holder's projection",
             SimSource.LineOnce(TeaP4Source.Projections, "=> ShowOn(at, roles.SeatsOf(TeaP4BetaRole.LightSharedSentence), P4ActionId.ShownSharedSentence")),
         new("The Reprobation shown: the two beacons' projections", [P4ActionId.ShownIndividualReprobation, P4ActionId.ShownCollectiveReprobation],
             r => [[r.LightBeacon, r.DarkBeacon]], "the two beacons' projections, a spread or a stack",
-            SimSource.LineOnce(TeaP4Source.Projections, "// On the two beacons' alone, either kind.")),
+            SimSource.LineOnce(TeaP4Source.Projections, "=> ShowOn(at, roles.SeatsOf(TeaP4BetaRole.LightBeacon, TeaP4BetaRole.DarkBeacon),")),
     ];
 
     private readonly Dictionary<string, (List<string> Details, int Right, int Seen)> casts = Casters.ToDictionary(c => c.Name, _ => (new List<string>(), 0, 0));
     private readonly Dictionary<string, (List<string> Details, int Right, int Seen)> shows = Shows.ToDictionary(s => s.Name, _ => (new List<string>(), 0, 0));
     private readonly List<string> clones = [], landings = [], stood = [], jumpers = [], radiant = [], projectionTethers = [], futures = [], picks = [],
                                   doubles = [], splashes = [], singles = [], jumpVulnerability = [], solidarity = [], stacks = [], deathsShow = [],
-                                  judged = [], jumpDeathsShow = [], radiantReach = [];
+                                  judged = [], jumpDeathsShow = [], radiantReach = [], reads = [];
+    private readonly List<(double Latest, double Earliest)> readWindows = [];
     private readonly List<double> cloneRadii = [], cloneBearingsOff = [], landingsOff = [], stoodOff = [], jumpSeconds = [], magic = [], physical = [],
                                   deathDelays = [], jumpDeathDelays = [], radiantHit = [], radiantMissed = [];
     private int jumperPulls, jumpersRight, radiantSeen, radiantRight, tetherPulls, tethersRight, futurePulls, futuresRight, picksSeen, picksRight,
@@ -326,7 +332,9 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
     }
 
     // Each jumper's pick, two landings, the splash and a single landing, and the landings' vulnerability. A player hit while
-    // it carried Physical Vulnerability Up from before is listed and left out of the kill rules: the sim plays no damage.
+    // it carried Physical Vulnerability Up from before is listed and left out of the kill rules: the sim plays no damage. A
+    // player landed on once that also stood within another landing's 10 y, as the server placed the two, is a splash, as the
+    // sim judges it.
     private void JJumps(TeaP4Fight fight, DateTimeOffset from, DateTimeOffset until)
     {
         var pull = fight.Pull;
@@ -334,6 +342,7 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
         if (hits.Count == 0) return;
         var at = hits.Min(h => h.Time);
         var landedOn = new Dictionary<uint, uint>();
+        var landingSpots = new Dictionary<uint, Vector2>();
         foreach (var jump in hits.GroupBy(h => h.Source))
         {
             var ability = pull.AbilitiesAt.Where(a => a.Source == jump.Key && a.Action == P4ActionId.JJump && Math.Abs(PullLog.Seconds(a.Time, at)) < 0.3)
@@ -343,6 +352,7 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
                 : jump.Where(h => h.HitSomeone && h.TargetIndex == 0).Cast<ActHit?>().FirstOrDefault();
             if (target is not { } t) continue;
             landedOn[jump.Key] = t.Target;
+            if (ability is { } landing) landingSpots[jump.Key] = landing.Position;
             if (pull.Where(jump.Key, at.AddSeconds(-0.2)) is not { } clone) continue;
             var living = pull.Living(at).Select(p => (Player: p, Spot: fight.Fresh(p, at))).Where(p => p.Spot is not null).ToList();
             if (living.Count == 0) continue;
@@ -357,6 +367,8 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
                       + $"{Spread.F(Vector2.Distance(farthest.Spot!.Value, clone))} y");
         }
 
+        foreach (var (clone, spot) in landingSpots) ReadOf(fight, landedOn[clone], spot, at);
+
         bool Vulnerable(uint player) => pull.Statuses.Any(s => s.Gained && s.Target == player && s.Status == TeaPlaintIds.PhysicalVulnerabilityUp
                                                              && s.Time < at && PullLog.Seconds(s.Time, at) < s.Duration
                                                              && !pull.Statuses.Any(l => !l.Gained && l.Target == player && l.Status == s.Status && l.Time > s.Time && l.Time < at));
@@ -364,10 +376,13 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
 
         foreach (var player in hits.Where(h => h.HitSomeone).Select(h => h.Target).Distinct())
         {
-            var landings = landedOn.Values.Count(p => p == player);
+            var onIt = landedOn.Where(l => l.Value == player).Select(l => l.Key).ToList();
+            var landings = onIt.Count;
+            var inAnothers = landings == 1 && landingSpots.TryGetValue(onIt[0], out var own)
+                             && landingSpots.Any(l => l.Key != onIt[0] && landedOn.GetValueOrDefault(l.Key) != player && Vector2.Distance(l.Value, own) <= P4Geometry.JJumpReach);
             var vulnerable = Vulnerable(player);
             var died = Died(player);
-            var line = $"{fight.Name}: {pull.Who(player)}, {landings} landing(s) on it, {(died ? "died" : "lived")}"
+            var line = $"{fight.Name}: {pull.Who(player)}, {landings} landing(s) on it" + (inAnothers ? " and within another's 10 y" : "") + $", {(died ? "died" : "lived")}"
                        + (vulnerable ? ", carrying Physical Vulnerability Up from before: left out" : "");
             if (landings >= 2)
             {
@@ -375,7 +390,7 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
                 if (died) doublesKilled++;
                 doubles.Add(line);
             }
-            else if (landings == 1)
+            else if (landings == 1 && !inAnothers)
             {
                 singles.Add(line);
                 if (vulnerable)
@@ -415,6 +430,28 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
             jumpSeconds.Add(gain.Duration);
             jumpVulnerability.Add($"{fight.Name}: on {pull.Who(gain.Target)} for {Spread.F(gain.Duration)} s");
         }
+    }
+
+    // The stretch of its drawn track around the J Jumps in which a landed-on player stood within ReadWithin of its landing,
+    // as seconds before the jumps: the read came between its two ends, give or take the drawn track's lag.
+    private void ReadOf(TeaP4Fight fight, uint player, Vector2 landing, DateTimeOffset at)
+    {
+        var pull = fight.Pull;
+        var samples = pull.Positions.Samples(player, at.AddSeconds(-3), at.AddSeconds(0.5));
+        if (samples.Count == 0) return;
+        var nearest = samples.Select((s, i) => (Index: i, Apart: Vector2.Distance(s.Position, landing))).MinBy(s => s.Apart);
+        if (nearest.Apart > ReadWithin)
+        {
+            reads.Add($"{fight.Name}: {pull.Who(player)} drawn no nearer its landing than {Spread.F(nearest.Apart)} y");
+            return;
+        }
+        var (first, last) = (nearest.Index, nearest.Index);
+        while (first > 0 && Vector2.Distance(samples[first - 1].Position, landing) <= ReadWithin) first--;
+        while (last < samples.Count - 1 && Vector2.Distance(samples[last + 1].Position, landing) <= ReadWithin) last++;
+        var (latest, earliest) = (PullLog.Seconds(samples[last].Time, at), PullLog.Seconds(samples[first].Time, at));
+        readWindows.Add((latest, first == 0 ? double.PositiveInfinity : earliest));
+        reads.Add($"{fight.Name}: {pull.Who(player)} drawn on its landing from {(first == 0 ? "3 s or more" : Spread.F(earliest) + " s")} before the J Jumps "
+                  + (latest < 0 ? $"to {Spread.F(-latest)} s after them" : $"to {Spread.F(latest)} s before them"));
     }
 
     // Radiant Sacrament's safe circle: how far from its clone each living player stood, and whether the donut took it in.
@@ -472,14 +509,14 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
 
         var stoodThere = new Spread(stoodOff);
         yield return new LogFinding(Section, "The jumpers stand on their shown landings until they warp out",
-            SimSource.LineOnce(TeaP4Source.Projections, "TeaConstants.Geometry.OnCompass(bearing + 180f, P4Geometry.ShownJJumpLandsOut)"),
+            SimSource.LineOnce(TeaP4Source.Projections, "clone.SetPosition(new Placement(landing, clone.Rotation));"),
             "on the landing", stoodThere.Count == 0 ? "no jumper seen warping out" : $"{stoodThere.Describe(" y")} from it", LogFinding.Compare(stoodThere, 0, 0.3))
         {
             Details = stood,
         };
 
         yield return new LogFinding(Section, "Radiant Sacrament shown from a jumper's shown landing",
-            SimSource.LineOnce(TeaP4Source.Projections, "// From where the jumper stands."),
+            SimSource.LineOnce(TeaP4Source.Projections, "=> CastOn(at, jumper, Actions.ShownRadiantSacrament"),
             "a jumper, where it landed", radiantSeen == 0 ? "not shown" : $"so {radiantRight} of {radiantSeen} times",
             radiantSeen == 0 ? Verdict.NotInTheseLogs : radiantRight == radiantSeen ? Verdict.Matches : Verdict.Differs)
         {
@@ -583,7 +620,7 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
             Details = splashes,
         };
 
-        yield return new LogFinding(Section, "The player a single J Jump lands on lives", SimSource.LineOnce(TeaP4Source.Projections, "else if (member.HasStatus(TeaPlaintIds.PhysicalVulnerabilityUp)) verdicts.Kill(member, P4ActionId.JJump, JJumpOnAVulnerable);"),
+        yield return new LogFinding(Section, "The player a single J Jump lands on lives", SimSource.LineOnce(TeaP4Source.Projections, ": member.HasStatus(TeaPlaintIds.PhysicalVulnerabilityUp) ? JJumpOnAVulnerable : null;"),
             "not hurt", singlesClean + singlesLeftOut == 0 ? "no single landing" : $"{singlesLived} of {singlesClean} lived; {singlesLeftOut} carrying Physical Vulnerability Up left out",
             singlesClean > 0 ? singlesLived == singlesClean ? Verdict.Matches : Verdict.Differs : singlesLeftOut > 0 ? Verdict.Inconclusive : Verdict.NotInTheseLogs)
         {
@@ -596,6 +633,21 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
             singlesLeftOut == 0 ? Verdict.NotInTheseLogs : singlesVulnerableDied == singlesLeftOut ? Verdict.Matches : Verdict.Differs)
         {
             Details = singles,
+        };
+
+        var readLatest = readWindows.Count == 0 ? double.NaN : readWindows.Max(w => w.Latest);
+        var readEarliest = readWindows.Count == 0 ? double.NaN : readWindows.Min(w => w.Earliest);
+        var readBefore = (double)P4Duration.JJumpTargetReadBefore;
+        yield return new LogFinding(Section, "Each J Jump reads its player as it goes out", TeaP4Source.Constant("public const float JJumpTargetReadBefore ="),
+            $"{readBefore} s before", readWindows.Count == 0 ? "no landed-on player drawn near its landing"
+                : $"between {Spread.F(Math.Max(0, readLatest - ReadLag))} and {(double.IsPositiveInfinity(readEarliest) ? "3 or more" : Spread.F(readEarliest + ReadLag))} s before, "
+                  + $"the drawn tracks' {ReadLag} s lag counted (n={readWindows.Count})",
+            readWindows.Count == 0 ? Verdict.NotInTheseLogs
+                : readLatest > readEarliest + 2 * ReadLag || readLatest > readBefore + ReadLag || readEarliest < readBefore - ReadLag ? Verdict.Differs
+                : readEarliest - readLatest <= 0.5 ? Verdict.Matches
+                : Verdict.Inconclusive)
+        {
+            Details = reads,
         };
 
         var jumpDelays = new Spread(jumpDeathDelays);

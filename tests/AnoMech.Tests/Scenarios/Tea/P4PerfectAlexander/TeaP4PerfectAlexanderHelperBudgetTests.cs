@@ -104,10 +104,10 @@ public class TeaP4PerfectAlexanderHelperBudgetTests
         Assert.That(busiest, Is.LessThan(TeaReplayData.DutyInitData.HelperPool.Count));
     }
 
-    // Fate Calibration beta holds eight as the spread's Individual Reprobations go out at 64.41 and five as the Plaints go
-    // off at 57.30; the stack holds fewer.
+    // Fate Calibration beta holds eight as the spread's Individual Reprobations go out at 64.41 and three as the Plaints go
+    // off at 57.30 (a Surety a pair and the Solidarity); the stack holds no more than the Plaints.
     [TestCase(TeaP4OpticalSightKind.Spread, 8)]
-    [TestCase(TeaP4OpticalSightKind.Stack, 5)]
+    [TestCase(TeaP4OpticalSightKind.Stack, 3)]
     public void TheBetaPartHoldsEightAsTheSpreadGoesOut(TeaP4OpticalSightKind sight, int theMost)
     {
         var stage = new Stage { First = Beta, Last = Beta, BetaOpticalSight = sight };
@@ -127,7 +127,7 @@ public class TeaP4PerfectAlexanderHelperBudgetTests
         Assert.Multiple(() =>
         {
             Assert.That(busiest, Is.EqualTo(theMost), "at most");
-            Assert.That(atThePlaints, Is.EqualTo(5), "as the Plaints go off");
+            Assert.That(atThePlaints, Is.EqualTo(3), "as the Plaints go off");
             if (sight == TeaP4OpticalSightKind.Spread) Assert.That(atReprobation, Is.EqualTo(8), "as the spread goes out");
         });
         Assert.That(busiest, Is.LessThan(TeaReplayData.DutyInitData.HelperPool.Count));
