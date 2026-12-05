@@ -154,6 +154,30 @@ public class TeaP4FinalWordTests
         Assert.That(Vector2.Distance(march.End[OffTank], new Vector2(8f, 10f)), Is.LessThan(0.05f), $"{march.End[OffTank]}");
     }
 
+    // The client glides a bot's model at each slide's mean speed: every slide a marching bot is sent through the push
+    // goes at the march's 5 y/s, the last, shorter leg aside, and six bots march.
+    [Test]
+    public void EachMarchingBotsModelIsGlidedAtTheMarchsSpeed()
+    {
+        var march = Marched();
+
+        Assert.That(march.Run.Passed, march.Run.ToString);
+        var speed = P4Geometry.MarchLength / P4Duration.MarchPush;
+        var slides = march.Run.Rows
+            .Where(row => row["kind"] == "move" && row["detail"].Contains("Knockback", StringComparison.Ordinal))
+            .Select(row => (Actor: row["actor"], At: float.Parse(row["t"], System.Globalization.CultureInfo.InvariantCulture),
+                Speed: float.Parse(row["detail"][(row["detail"].IndexOf("speed=", StringComparison.Ordinal) + 6)..],
+                    System.Globalization.CultureInfo.InvariantCulture)))
+            .Where(slide => slide.At > PushStartsAt + 0.15f && slide.At < PushEndsAt - 0.15f)
+            .ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(slides.Select(slide => slide.Actor).Distinct().Count(), Is.EqualTo(6), "the six followers");
+            foreach (var slide in slides)
+                Assert.That(slide.Speed, Is.EqualTo(speed).Within(0.5f), $"{slide.Actor} at {slide.At:0.00}");
+        });
+    }
+
     // -- The dark --
 
     [TestCase(4.25f, true)]

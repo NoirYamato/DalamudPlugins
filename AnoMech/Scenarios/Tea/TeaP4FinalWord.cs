@@ -55,13 +55,14 @@ public sealed record TeaP4MarchRole(PartyRole Seat, TeaP4Colour Colour, bool Bea
 // statuses die at once, the statuses of its colour coming off and the other colour marching on (UNVERIFIED: both beacons
 // were seen to fall together). Nothing spares an invulnerable tank: the march is a rule, not damage (UNVERIFIED).
 //
-// The engine eases a bot's slide out, so a bot is pushed on in short legs, each a slide eased over a longer time and
-// aimed so that the leg ends where the march has the bot then, and the last ends it on its spot. The human gets one
-// push, which its client slides. UNVERIFIED for the human: that the client slides it the whole 20 y over the push's 4 s
-// under the hidden 3055 or 3057, whose LockControl keeps its keys from doing anything until the push ends, gives control
-// back at the end with no snap back, and slides it at one speed; and that the statuses, hidden, set off no march of the
-// client's own. Should the client not slide it under its status, the fallback is to take the human's own Ordained
-// status off as the push starts, the bots keeping theirs.
+// A bot is pushed on in short legs, each a slide over the leg aimed so that it ends where the march has the bot then,
+// and the last ends it on its spot: the client glides a bot's model at each slide's mean speed, which is then the
+// march's, while the engine eases each slide out, which leaves the bot within a leg at most an eighth of a yalm ahead of
+// the march. The human gets one push, which its client slides. UNVERIFIED for the human: that the client slides it the
+// whole 20 y over the push's 4 s under the hidden 3055 or 3057, whose LockControl keeps its keys from doing anything
+// until the push ends, gives control back at the end with no snap back, and slides it at one speed; and that the
+// statuses, hidden, set off no march of the client's own. Should the client not slide it under its status, the fallback
+// is to take the human's own Ordained status off as the push starts, the bots keeping theirs.
 public sealed class TeaP4March(TeaP4PerfectAlexander fight)
 {
     internal const string TouchedItsLightBeacon =
@@ -73,10 +74,8 @@ public sealed class TeaP4March(TeaP4PerfectAlexander fight)
 
     // The strat's and the lint's read of the end lingers a long frame past the push.
     private const float AFrame = 0.05f;
-    // The engine's, not the fight's: a bot's leg of the push, and the time each leg's slide is eased over, long beside
-    // the leg so that the bot slows by a tenth at most within it.
+    // The engine's, not the fight's: a bot's leg of the push.
     private const float Leg = 0.1f;
-    private const float LegEasedOver = 1f;
 
     private readonly List<(float OrdainedAt, float PushEndsAt)> marches = [];
     private readonly List<IReadOnlyList<TeaP4MarchRole>> watched = [];
@@ -230,8 +229,8 @@ public sealed class TeaP4March(TeaP4PerfectAlexander fight)
         PushOn(marcher);
     }
 
-    // The leg from now: eased over LegEasedOver and aimed so that it is where the march has it a leg on, or the last,
-    // eased over what is left of the push onto its end.
+    // The leg from now, aimed so that it is where the march has it a leg on, or the last, over what is left of the push,
+    // onto its end.
     private void PushOn(Marcher marcher)
     {
         var member = marcher.Member;
@@ -245,15 +244,9 @@ public sealed class TeaP4March(TeaP4PerfectAlexander fight)
         var share = Math.Clamp((legEndsAt - marcher.StartsAt) / (marcher.EndsAt - marcher.StartsAt), 0f, 1f);
         var left = MathF.Max(0f, Vector2.Dot(marcher.From + marcher.Way * (P4Geometry.MarchLength * share) - Flat(member.Position), marcher.Way));
         var seconds = legEndsAt - now;
-        if (legEndsAt >= marcher.EndsAt)
-        {
-            member.Push(marcher.Heading, left, seconds);
-            marchers.Remove(marcher);
-            return;
-        }
-        var eased = seconds / LegEasedOver * (2f - seconds / LegEasedOver);
-        member.Push(marcher.Heading, left / eased, LegEasedOver);
-        marcher.NextLegAt = legEndsAt;
+        member.Push(marcher.Heading, left, seconds);
+        if (legEndsAt >= marcher.EndsAt) marchers.Remove(marcher);
+        else marcher.NextLegAt = legEndsAt;
     }
 
     private sealed class Marcher(SimCharacter member, float heading, Vector2 from, float startsAt, float endsAt)
