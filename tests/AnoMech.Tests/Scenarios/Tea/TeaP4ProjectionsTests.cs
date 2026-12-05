@@ -39,7 +39,7 @@ public class TeaP4ProjectionsTests
 
     [TestCase(8, 8)]
     [TestCase(15, 15)]
-    public void EachLivingSeatsProjectionIsSpawnedHiddenAYalmEastOfItTwoSecondsBeforeItsTether(int fromFrames, int toFrames)
+    public void EachLivingSeatsProjectionIsSpawnedHiddenOnItTwoSecondsBeforeItsTether(int fromFrames, int toFrames)
     {
         var run = Run((_, fight) => fight.Projections.Project(TethersAt, ShownAt, Dealt), (fromFrames, toFrames));
 
@@ -52,7 +52,7 @@ public class TeaP4ProjectionsTests
             {
                 var spawn = spawns[nth];
                 Assert.That(Time(spawn), Is.EqualTo(SpawnedAt).Within(TimelineRun.FrameLate), "spawned 2.0 s before the tethers");
-                Assert.That(Flat(Position(run, spawn)), Is.EqualTo(Ring[Dealt[nth]] + new Vector2(P4Geometry.ProjectionBeside, 0f)).Using<Vector2>(Near),
+                Assert.That(Flat(Position(run, spawn)), Is.EqualTo(Ring[Dealt[nth]]).Using<Vector2>(Near),
                     $"{Dealt[nth]}'s, in the dealt order");
                 Assert.That(spawn["detail"], Does.Contain("visibility=HiddenUntilShown").And.Contain("battalion=0")
                     .And.Contain("targetable=0").And.Contain("enemy_list=Never"));
@@ -81,11 +81,12 @@ public class TeaP4ProjectionsTests
         });
     }
 
-    // The main tank steps 6 y south-east at 2.0, after its projection was spawned: the projection is stood beside it as the
-    // tethers are drawn, facing as it faces, and every projection shows by a warp-in at 4.2, not before.
+    // The main tank steps 6 y south-east at 2.0, after its projection was spawned, and 10 y west at 3.5: the projection is
+    // stood on it as the tethers are drawn, facing as it faces, and again as every projection shows by a warp-in at 4.2,
+    // not before.
     [TestCase(8, 8)]
     [TestCase(15, 15)]
-    public void EachProjectionIsStoodBesideItsPlayerAsTheTethersAreDrawnAndShownByAWarpInLater(int fromFrames, int toFrames)
+    public void EachProjectionIsStoodOnItsPlayerAsTheTethersAreDrawnAndAgainAsItIsShownByAWarpIn(int fromFrames, int toFrames)
     {
         var facing = 0f;
         var run = Run((world, fight) =>
@@ -93,16 +94,18 @@ public class TeaP4ProjectionsTests
             fight.Projections.Project(TethersAt, ShownAt, Dealt);
             world.Events.Add(2f, () => TimelineRun.Place(world, MainTank, 5f, 9f));
             world.Events.Add(2.5f, () => facing = world.Party.Get(MainTank)!.Rotation);
+            world.Events.Add(3.5f, () => TimelineRun.Place(world, MainTank, -5f, 9f));
         }, (fromFrames, toFrames));
 
         Assert.That(run.Result.Passed, run.Result.ToString);
         var mainTanks = run.Result.Spawned(P4ActorId.Projection)[Array.IndexOf(Dealt, MainTank)];
-        var stood = run.Result.Rows.Single(row => row["kind"] == "set_pos" && row["actor"] == mainTanks);
+        var stood = run.Result.Rows.Where(row => row["kind"] == "set_pos" && row["actor"] == mainTanks).ToList();
+        Assert.That(stood.Select(Time), Is.EqualTo(new[] { TethersAt, ShownAt }).Within(TimelineRun.FrameLate));
         Assert.Multiple(() =>
         {
-            Assert.That(Time(stood), Is.EqualTo(TethersAt).Within(TimelineRun.FrameLate));
-            Assert.That(Flat(Position(run, stood)), Is.EqualTo(new Vector2(5f + P4Geometry.ProjectionBeside, 9f)).Using<Vector2>(Near));
-            Assert.That(float.Parse(stood["rot"], CultureInfo.InvariantCulture), Is.EqualTo(facing).Within(0.001f));
+            Assert.That(Flat(Position(run, stood[0])), Is.EqualTo(new Vector2(5f, 9f)).Using<Vector2>(Near));
+            Assert.That(float.Parse(stood[0]["rot"], CultureInfo.InvariantCulture), Is.EqualTo(facing).Within(0.001f));
+            Assert.That(Flat(Position(run, stood[1])), Is.EqualTo(new Vector2(-5f, 9f)).Using<Vector2>(Near));
         });
         var warps = run.Result.Rows.Where(row => row["id"] == ActionTimeline && run.Result.Spawned(P4ActorId.Projection).Contains(row["actor"])).ToList();
         Assert.That(warps, Has.Count.EqualTo(8));
@@ -142,32 +145,42 @@ public class TeaP4ProjectionsTests
         Assert.That(run.Result.Rows.Where(row => row["id"] == ActionTimeline), Is.Empty);
     }
 
+    // Shared Sentence's projection (slot 7) at 6.0, the Assaults' (slots 3-5) at 6.4 and the rest (0-2 and 6) at 8.0, each
+    // tether dropped before its projection, which is taken away with no fade-out.
     [TestCase(8, 8)]
     [TestCase(15, 15)]
-    public void LeavingDropsEveryTetherBeforeTheProjectionsFadeOut(int fromFrames, int toFrames)
+    public void TheProjectionsLeaveInThreeGroupsEachTetherFirst(int fromFrames, int toFrames)
     {
         var run = Run((_, fight) =>
         {
             fight.Projections.Project(TethersAt, ShownAt, Dealt);
-            fight.Projections.Leave(6f);
+            fight.Projections.TheSharedSentenceLeaves(6f);
+            fight.Projections.TheAssaultsLeave(6.4f);
+            fight.Projections.TheRestLeave(8f);
         }, (fromFrames, toFrames));
 
         Assert.That(run.Result.Passed, run.Result.ToString);
         var projections = run.Result.Spawned(P4ActorId.Projection);
         var rows = run.Result.Rows.Select((row, index) => (Row: row, Index: index)).ToList();
-        var cleared = rows.Where(row => row.Row["id"] == TetherCleared).ToList();
-        var faded = rows.Where(row => row.Row["id"] == FadeOut && projections.Contains(row.Row["actor"])).ToList();
-        Assert.That(cleared.Select(row => run.Seat(row.Row["actor"])), Is.EquivalentTo(Dealt));
-        Assert.That(faded, Has.Count.EqualTo(8));
-        Assert.That(cleared.Max(row => row.Index), Is.LessThan(faded.Min(row => row.Index)));
-        Assert.That(cleared.Concat(faded).Select(row => Time(row.Row)), Has.All.EqualTo(6f).Within(TimelineRun.FrameLate));
-        Assert.That(run.Result.Rows.Where(row => row["kind"] == "despawn" && projections.Contains(row["actor"])).Select(Time),
-            Has.Exactly(8).EqualTo(6f + 1.3f).Within(TimelineRun.FrameLate));
+        Assert.That(rows.Where(row => row.Row["id"] == FadeOut && projections.Contains(row.Row["actor"])), Is.Empty);
+        Assert.Multiple(() =>
+        {
+            foreach (var (slots, at) in new (int[] Slots, float At)[] { ([7], 6f), ([3, 4, 5], 6.4f), ([0, 1, 2, 6], 8f) })
+            {
+                var seats = slots.Select(slot => Dealt[slot]).ToList();
+                var cleared = rows.Where(row => row.Row["id"] == TetherCleared && seats.Contains(run.Seat(row.Row["actor"]))).ToList();
+                var gone = rows.Where(row => row.Row["kind"] == "despawn" && slots.Select(slot => projections[slot]).Contains(row.Row["actor"])).ToList();
+                Assert.That(cleared, Has.Count.EqualTo(slots.Length), $"slots {string.Join(",", slots)}' tethers");
+                Assert.That(gone, Has.Count.EqualTo(slots.Length), $"slots {string.Join(",", slots)}' projections");
+                Assert.That(cleared.Concat(gone).Select(row => Time(row.Row)), Has.All.EqualTo(at).Within(TimelineRun.FrameLate));
+                Assert.That(cleared.Max(row => row.Index), Is.LessThan(gone.Min(row => row.Index)));
+            }
+        });
     }
 
-    // The first order from helpers at the nothings' projections (slots 0-2), the defamation from a helper on its own
-    // (slot 6), Shared Sentence at slot 7's and the Assaults at slots 3-5's; the second order from the safe clone, which
-    // keeps facing the middle.
+    // The first order from helpers at every projection, the defamation from a helper on its own (slot 6), Shared Sentence
+    // at slot 7's and the Assaults at slots 3-5's, and the second order from helpers at the nothings' (slots 0-2) and the
+    // defamation's.
     [TestCase(8, 8)]
     [TestCase(15, 15)]
     public void EachShowComesAtItsSlotsProjections(int fromFrames, int toFrames)
@@ -180,16 +193,16 @@ public class TeaP4ProjectionsTests
             fight.Projections.ShowTheDefamation(6f);
             fight.Projections.ShowTheSharedSentence(7f);
             fight.Projections.ShowTheAggravatedAssaults(8f);
-            fight.Projections.ShowTheSecondOrder(9f, TeaP4Order.Stillness, 337.5f);
+            fight.Projections.ShowTheSecondOrder(9f, TeaP4Order.Stillness);
         }, (fromFrames, toFrames));
 
         Assert.That(run.Result.Passed, run.Result.ToString);
         var projections = run.Result.Spawned(P4ActorId.Projection);
         string[] Slots(params int[] slots) => slots.Select(slot => projections[slot]).ToArray();
-        var safe = Clones(run)[1];
+        var clones = Clones(run).Select(clone => clone["actor"]).ToList();
         Assert.Multiple(() =>
         {
-            Assert.That(Targets(run, P4ActionId.ShownFirstMotion, 5f), Is.EquivalentTo(Slots(0, 1, 2)));
+            Assert.That(Targets(run, P4ActionId.ShownFirstMotion, 5f), Is.EquivalentTo(Slots(0, 1, 2, 3, 4, 5, 6, 7)));
             Assert.That(run.Result.Sent("ability", P4ActionId.ShownFirstStillness, P4ActionId.ShownSecondMotion), Is.Empty);
             var defamation = run.Result.Sent("ability", P4ActionId.ShownDefamation).Single();
             Assert.That(Flat(defamation.Position), Is.EqualTo(Flat(Position(run, SpawnRows(run, P4ActorId.Projection)[6]))).Using<Vector2>(Near), "on slot 6's projection");
@@ -197,10 +210,9 @@ public class TeaP4ProjectionsTests
             Assert.That(Targets(run, P4ActionId.ShownSharedSentence, 7f), Is.EquivalentTo(Slots(7)));
             Assert.That(Targets(run, P4ActionId.ShownAssault, 8f), Is.EquivalentTo(Slots(3, 4, 5)));
             var second = run.Result.Sent("ability", P4ActionId.ShownSecondStillness);
-            Assert.That(second.Select(sent => sent.Target), Is.EquivalentTo(Slots(0, 1, 2)));
-            Assert.That(second.Select(sent => sent.Actor), Has.All.EqualTo(safe["actor"]), "from the safe clone");
-            Assert.That(second.Select(sent => sent.Rotation), Has.All.EqualTo(Rotation(safe)).Within(0.001f), "still facing the middle");
-            Assert.That(run.Result.Rows.Where(row => row["kind"] == "set_pos" && row["actor"] == safe["actor"]), Is.Empty, "never turned");
+            Assert.That(second.Select(sent => sent.Target), Is.EquivalentTo(Slots(0, 1, 2, 6)));
+            Assert.That(second.Select(sent => sent.Actor).Intersect(clones), Is.Empty, "from helpers, not a clone");
+            Assert.That(second.Select(sent => sent.Time), Has.All.EqualTo(9f).Within(TimelineRun.FrameLate));
         });
     }
 
@@ -234,12 +246,34 @@ public class TeaP4ProjectionsTests
         Assert.That(warps.Select(Time), Has.All.EqualTo(TethersAt).Within(TimelineRun.FrameLate));
     }
 
+    // Shown at 3.0, out at 6.0, in at 7.8 and out again at 10.0: each warp's timeline on all four, where they stand.
+    [TestCase(8, 8)]
+    [TestCase(15, 15)]
+    public void TheClonesWarpOutAndInAgainWhereTheyStand(int fromFrames, int toFrames)
+    {
+        var run = Run((_, fight) =>
+        {
+            fight.Clones.Spawn(TethersAt, P4Geometry.AlphaCloneBearings);
+            fight.Clones.WarpOut(6f);
+            fight.Clones.WarpIn(7.8f);
+            fight.Clones.WarpOut(10f);
+        }, (fromFrames, toFrames));
+
+        Assert.That(run.Result.Passed, run.Result.ToString);
+        var clones = Clones(run).Select(clone => clone["actor"]).ToList();
+        var warps = run.Result.Rows.Where(row => row["id"] == ActionTimeline && clones.Contains(row["actor"])).ToList();
+        string WarpStart = $"0x{ActionTimelineId.WarpStart:X}", WarpEnd = $"0x{ActionTimelineId.WarpEnd:X}";
+        Assert.That(warps.Select(row => (P(row), MathF.Round(Time(row), 1))), Is.EqualTo(
+            new[] { (WarpEnd, 3f), (WarpStart, 6f), (WarpEnd, 7.8f), (WarpStart, 10f) }.SelectMany(warp => Enumerable.Repeat(warp, 4))));
+        Assert.That(run.Result.Rows.Where(row => row["kind"] == "set_pos" && clones.Contains(row["actor"])), Is.Empty);
+    }
+
     [TestCase(337.5f, new[] { 292.5f, 22.5f, 67.5f })]
     [TestCase(22.5f, new[] { 292.5f, 337.5f, 67.5f })]
     public void TheCrossesFireWestToEastLeavingTheSafeClone(float safe, float[] order)
         => Assert.That(TeaP4Clones.FiringOrder(safe), Is.EqualTo(order));
 
-    // All four tell the first order, the safe one alone the second, and the three others show their crosses in turn.
+    // The westernmost tells the first order, the safe one the second, and the three others show their crosses in turn.
     [TestCase(8, 8)]
     [TestCase(15, 15)]
     public void TheClonesTellAndShowFromTheirOwnSpots(int fromFrames, int toFrames)
@@ -256,7 +290,7 @@ public class TeaP4ProjectionsTests
         var clones = Clones(run).Select(clone => clone["actor"]).ToList();
         Assert.Multiple(() =>
         {
-            Assert.That(run.Result.Sent("cast", P4ActionId.CloneFirstTell).Select(sent => sent.Actor), Is.EquivalentTo(clones));
+            Assert.That(run.Result.Sent("cast", P4ActionId.CloneFirstTell).Select(sent => sent.Actor), Is.EqualTo(new[] { clones[0] }));
             Assert.That(run.Result.Sent("cast", P4ActionId.SafeCloneTell).Select(sent => sent.Actor), Is.EqualTo(new[] { clones[2] }));
             var shown = run.Result.Sent("ability", P4ActionId.ShownCross);
             Assert.That(shown.Select(sent => sent.Actor), Is.EqualTo(new[] { clones[0], clones[1], clones[3] }), "west to east");

@@ -13,17 +13,20 @@ using Actions = AnoMech.Scenarios.Tea.TeaP4Actions;
 namespace AnoMech.Scenarios.Tea;
 
 // Each player's projection in a Fate Calibration: it shows the role dealt to its player and decides nothing. Spawned
-// hidden SpawnedAheadOfItsShow before its tether, it is stood beside its player and tethered from it, then shown by a
-// warp-in. The dealt order's slots: 0-2 nothing, 3-5 Aggravated Assault, 6 the defamation, 7 Shared Sentence. A seat
-// dead by the spawn has no projection, one dead by the tethers has its projection taken away (UNVERIFIED), and one whose
-// spawn failed or has not arrived by then takes no tether. UNVERIFIED: which projections show the two orders (the three
-// nothings' here; the sources say "three projections" and "the remaining projections").
+// hidden SpawnedAheadOfItsShow before its tether, it is stood on its player, tethered from it and shown, and stays
+// there: the fight's projections walk while the shows are cast at them, which is not played. The dealt order's slots:
+// 0-2 nothing, 3-5 Aggravated Assault, 6 the defamation, 7 Shared Sentence. A seat dead by the spawn has no projection,
+// one dead by the tethers has its projection taken away (UNVERIFIED), and one whose spawn failed or has not arrived by
+// then takes no tether. They leave as the fight drops them, the Shared Sentence's first, then the Assaults', then the
+// rest, with no fade-out. UNVERIFIED: how the show looks (the fight's are drawn with no warp-in), and which projections
+// show the second order: here those that showed neither an Assault nor the Shared Sentence, seen once, with a nothing
+// dead (the sources say "three projections" and "the remaining projections").
 public sealed class TeaP4Projections(TeaP4PerfectAlexander fight)
 {
-    private const int Nothings = 3, AssaultsFrom = 3, Assaults = 3, Defamation = 6, SharedSentence = 7;
+    private const int Nothings = 3, AssaultsFrom = 3, Assaults = 3, Defamation = 6, SharedSentence = 7, Dealt = 8;
 
     private readonly Dictionary<PartyRole, SimEnemy> projections = [];
-    private readonly List<SimTether> tethers = [];
+    private readonly Dictionary<PartyRole, SimTether> tethers = [];
     private IReadOnlyList<PartyRole> dealt = [];
 
     public void Project(float tethersAt, float showAt, IReadOnlyList<PartyRole> order, [CallerFilePath] string file = "",
@@ -49,21 +52,25 @@ public sealed class TeaP4Projections(TeaP4PerfectAlexander fight)
                     projections.Remove(seat);
                     continue;
                 }
-                projection.SetPosition(Beside(member));
-                tethers.Add(fight.World.Tether(member, projection, P4TetherId.Projection));
+                projection.SetPosition(member.Placement());
+                tethers[seat] = fight.World.Tether(member, projection, P4TetherId.Projection);
             }
         }, file, line);
         fight.At(showAt, () =>
         {
             if (!fight.Played) return;
-            foreach (var projection in projections.Values) projection.PlayActionTimeline(ActionTimelineId.WarpEnd);
+            foreach (var (seat, projection) in projections)
+            {
+                if (Living(seat) is { } member) projection.SetPosition(member.Placement());
+                projection.PlayActionTimeline(ActionTimelineId.WarpEnd);
+            }
         }, file, line);
     }
 
     public SimEnemy? ProjectionOf(PartyRole seat) => projections.GetValueOrDefault(seat);
 
     public void ShowTheFirstOrder(float at, TeaP4Order order, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
-        => ShowAt(at, 0, Nothings, order == TeaP4Order.Motion ? P4ActionId.ShownFirstMotion : P4ActionId.ShownFirstStillness, file, line);
+        => ShowAt(at, Enumerable.Range(0, Dealt), order == TeaP4Order.Motion ? P4ActionId.ShownFirstMotion : P4ActionId.ShownFirstStillness, file, line);
 
     public void ShowTheDefamation(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => fight.At(at, () =>
@@ -73,62 +80,63 @@ public sealed class TeaP4Projections(TeaP4PerfectAlexander fight)
         }, file, line);
 
     public void ShowTheSharedSentence(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
-        => ShowAt(at, SharedSentence, 1, P4ActionId.ShownSharedSentence, file, line);
+        => ShowAt(at, [SharedSentence], P4ActionId.ShownSharedSentence, file, line);
 
     public void ShowTheAggravatedAssaults(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
-        => ShowAt(at, AssaultsFrom, Assaults, P4ActionId.ShownAssault, file, line);
+        => ShowAt(at, Enumerable.Range(AssaultsFrom, Assaults), P4ActionId.ShownAssault, file, line);
 
-    // From the safe clone, which keeps facing the middle.
-    public void ShowTheSecondOrder(float at, TeaP4Order order, float safeClone, [CallerFilePath] string file = "",
-        [CallerLineNumber] int line = 0)
+    public void ShowTheSecondOrder(float at, TeaP4Order order, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => ShowAt(at, TheRest, order == TeaP4Order.Motion ? P4ActionId.ShownSecondMotion : P4ActionId.ShownSecondStillness, file, line);
+
+    public void TheSharedSentenceLeaves(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => LeaveAt(at, [SharedSentence], file, line);
+
+    public void TheAssaultsLeave(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => LeaveAt(at, Enumerable.Range(AssaultsFrom, Assaults), file, line);
+
+    // The nothings and the defamation.
+    public void TheRestLeave(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => LeaveAt(at, TheRest, file, line);
+
+    private static IEnumerable<int> TheRest => Enumerable.Range(0, Nothings).Append(Defamation);
+
+    // The tethers go first, then the projections.
+    private void LeaveAt(float at, IEnumerable<int> slots, string file, int line)
         => fight.At(at, () =>
         {
-            if (!fight.Played || fight.Clones.On(safeClone) is not { } clone) return;
-            foreach (var projection in Slots(0, Nothings))
-                clone.Cast(order == TeaP4Order.Motion ? Actions.ShownSecondMotion : Actions.ShownSecondStillness, projection);
+            var seats = slots.Where(slot => slot < dealt.Count).Select(slot => dealt[slot]).ToList();
+            foreach (var seat in seats)
+                if (tethers.Remove(seat, out var tether)) tether.Despawn();
+            foreach (var seat in seats)
+                if (projections.Remove(seat, out var projection)) projection.Despawn();
         }, file, line);
 
-    // Every tether goes first, then each projection fades out.
-    public void Leave(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
-        => fight.At(at, () =>
-        {
-            foreach (var tether in tethers) tether.Despawn();
-            tethers.Clear();
-            foreach (var projection in projections.Values) projection.FadeOut();
-            projections.Clear();
-        }, file, line);
-
-    private void ShowAt(float at, int from, int count, uint actionId, string file, int line)
+    private void ShowAt(float at, IEnumerable<int> slots, uint actionId, string file, int line)
         => fight.At(at, () =>
         {
             if (!fight.Played) return;
-            foreach (var projection in Slots(from, count)) fight.CastFromHelper(actionId, projection, projection.Placement());
+            foreach (var projection in slots.Select(Slot).OfType<SimEnemy>()) fight.CastFromHelper(actionId, projection, projection.Placement());
         }, file, line);
-
-    private IEnumerable<SimEnemy> Slots(int from, int count)
-        => Enumerable.Range(from, count).Select(Slot).OfType<SimEnemy>();
 
     private SimEnemy? Slot(int slot) => slot < dealt.Count ? ProjectionOf(dealt[slot]) : null;
 
     private SimCharacter? Living(PartyRole seat) => fight.World.Party.Get(seat) is { } member && member.IsAlive() ? member : null;
-
-    private static Placement Beside(SimCharacter member)
-        => new(member.Position + new Vector3(P4Geometry.ProjectionBeside, 0f, 0f), member.Rotation);
 
     private static EnemySpawnConfig Config(SimCharacter member) => new(
         BNpcBaseId: P4ActorId.Projection,
         Level: TeaConstants.Level,
         EnemyList: EnemyListMode.Never,
         Visibility: SpawnVisibility.HiddenUntilShown,
-        Placement: Beside(member),
+        Placement: member.Placement(),
         IsHostile: false,
         Appearance: P4Appearance.Projection);
 }
 
-// Fate Calibration's clones of him, past the rim, each turned to the middle: all four tell the first order, the safe one
-// alone the second, and each of the other three shows a cross and fires it later, west to east. A clone whose spawn
-// failed is left out of every cast. UNVERIFIED: that they face the middle, and the order they fire in, which no source
-// gives.
+// Fate Calibration's clones of him, past the rim, each turned to the middle: the westernmost tells the first order and
+// casts it, the safe one tells the second and casts it, and each of the other three shows a cross and fires it later,
+// west to east. They warp out and in again as the Calibration goes out, and out after the crosses, staying hidden for
+// the next Calibration. A clone whose spawn failed is left out of every cast. UNVERIFIED beyond the one pull seen: the
+// order they fire in, which no source gives.
 public sealed class TeaP4Clones(TeaP4PerfectAlexander fight)
 {
     private readonly Dictionary<float, SimEnemy> clones = [];
@@ -167,8 +175,7 @@ public sealed class TeaP4Clones(TeaP4PerfectAlexander fight)
     public void TellTheFirstOrder(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => fight.At(at, () =>
         {
-            if (!fight.Played) return;
-            foreach (var bearing in clones.Keys) On(bearing)?.Cast(Actions.CloneFirstTell);
+            if (fight.Played) On(P4Geometry.FirstOrdersClone)?.Cast(Actions.CloneFirstTell);
         }, file, line);
 
     public void TheSafeOneTells(float at, float safeClone, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
@@ -213,11 +220,18 @@ public sealed class TeaP4Clones(TeaP4PerfectAlexander fight)
         }
     }
 
-    public void Leave(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    // Its timeline hides each one, which stays where it stood.
+    public void WarpOut(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => PlayOnEach(at, ActionTimelineId.WarpStart, file, line);
+
+    public void WarpIn(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => PlayOnEach(at, ActionTimelineId.WarpEnd, file, line);
+
+    private void PlayOnEach(float at, ushort timeline, string file, int line)
         => fight.At(at, () =>
         {
-            foreach (var clone in clones.Values) clone.FadeOut();
-            clones.Clear();
+            if (!fight.Played) return;
+            foreach (var bearing in clones.Keys) On(bearing)?.PlayActionTimeline(timeline);
         }, file, line);
 
     private static EnemySpawnConfig Config(float bearing) => new(

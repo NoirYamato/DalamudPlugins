@@ -100,16 +100,18 @@ public class TeaP4ActionsTests
         Assert.That(TeaP4Actions.RadiantSacrament.Area.Size, Is.EqualTo(P4Geometry.RadiantSacramentSafeWithin));
     }
 
-    // Sacrament alone kills through its action; every other row only shows, its piece deciding what it brings about.
+    // Sacrament alone kills through its action; a Capital Punishment hit only names whom it takes in, and every other row
+    // only shows, its piece deciding what it brings about.
     [Test]
-    public void EveryActionIsDeclaredOnTheActionsClassAndOnlySacramentHasEffects()
+    public void EveryActionIsDeclaredOnTheActionsClassAndOnlySacramentKillsThroughIt()
     {
         var actions = typeof(TeaP4Actions).GetFields().Where(field => field.FieldType == typeof(EnemyAction))
             .Select(field => (EnemyAction)field.GetValue(null)!).ToList();
         var ids = typeof(P4ActionId).GetFields().Select(field => (uint)field.GetValue(null)!).ToList();
 
         Assert.That(actions.Select(action => action.ActionId), Is.EquivalentTo(ids));
-        Assert.That(actions.Where(action => action.Effects.Count > 0).Select(action => action.ActionId), Is.EqualTo(new[] { P4ActionId.Sacrament }));
+        Assert.That(actions.Where(action => action.Effects.Count > 0).Select(action => action.ActionId),
+            Is.EquivalentTo(new[] { P4ActionId.Sacrament, P4ActionId.CapitalPunishmentHit }));
         Assert.That(TeaP4Actions.Sacrament.DeathExplanation, Is.EqualTo(TeaP4Actions.CaughtInASacrament));
     }
 
@@ -128,12 +130,6 @@ public class TeaP4ActionsTests
         });
     }
 
-    [Test]
-    public void TheSafeCloneShowsTheSecondOrderWithoutTurning()
-    {
-        Assert.That(TeaP4Actions.ShownSecondMotion.Cast.FaceTarget, Is.False);
-        Assert.That(TeaP4Actions.ShownSecondStillness.Cast.FaceTarget, Is.False);
-    }
 
     [TestCase(P4StatusId.ContactProhibition, false, false, false)]
     [TestCase(P4StatusId.ContactRegulation, false, false, false)]

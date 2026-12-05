@@ -30,8 +30,8 @@ public class TeaP4PerfectAlexanderChatTests
     }
 
     // Fate Calibration alpha on the stage with bots alone, from its own start and on from the Final Word part.
-    [TestCase(Alpha, 74.7f)]
-    [TestCase(FinalWord, 58.84f + 74.7f)]
+    [TestCase(Alpha, 74.96f)]
+    [TestCase(FinalWord, 58.84f + 74.96f)]
     public void AnAlphaRunWithNobodyDeadPrintsNothingInChat(TeaP4PerfectAlexanderPart first, float theTimelineEnds)
     {
         IReadOnlyList<string> chat = [];

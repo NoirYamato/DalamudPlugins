@@ -14,8 +14,9 @@ namespace AnoMech.Tests;
 // Every helper cast comes from the zone's pool of invisible helpers, and a cast that finds none free is dropped: a run
 // fails on the pool's HelperPoolExhausted. The Final Word part holds one for each order's row at the player, eight for
 // the spread's Individual Reprobations at 46.7, and six for the Divine Retributions of two fallen beacons' followers.
-// Fate Calibration alpha holds five for the Plaints at 42.2 into the part, and with the cross omens on three more, one on
-// each firing clone from its cross's show until half a second after it fires.
+// Fate Calibration alpha holds eight as the first order shows at every projection, 16.31 into the part, whether the cross
+// omens show or not; with them on three more stand, one on each firing clone from its cross's show until its lock runs
+// out after it fires, beside the assaults' three Severities at 43.36 and the Solidarity still held from 42.82.
 public class TeaP4PerfectAlexanderHelperBudgetTests
 {
     [Test]
@@ -59,14 +60,15 @@ public class TeaP4PerfectAlexanderHelperBudgetTests
         Assert.That(atTheRetributions, Is.EqualTo(6));
     }
 
-    [TestCase(TeaP4SafeClone.NorthNorthWest, true, 8)]
-    [TestCase(TeaP4SafeClone.NorthNorthEast, true, 8)]
-    [TestCase(TeaP4SafeClone.NorthNorthWest, false, 5)]
-    public void TheAlphaPartHoldsItsPeakAsThePlaintsGoOut(TeaP4SafeClone safeClone, bool crossOmens, int peak)
+    [TestCase(TeaP4SafeClone.NorthNorthWest, true, 7)]
+    [TestCase(TeaP4SafeClone.NorthNorthEast, true, 7)]
+    [TestCase(TeaP4SafeClone.NorthNorthWest, false, 4)]
+    public void TheAlphaPartHoldsEightAsTheFirstOrderShows(TeaP4SafeClone safeClone, bool crossOmens, int atTheSeverities)
     {
         var stage = new Stage { First = Alpha, Last = Alpha, SafeClone = safeClone, CrossOmens = crossOmens };
         var busiest = 0;
         var whileTheCrossesShow = new List<int>();
+        var atTheFirstOrder = -1;
         var atThePlaints = -1;
         var omensFreed = new Dictionary<SimEnemy, float>();
         var omens = new Dictionary<SimEnemy, (Vector2 At, float Facing)>();
@@ -76,8 +78,9 @@ public class TeaP4PerfectAlexanderHelperBudgetTests
             busiest = Math.Max(busiest, busy);
             foreach (var helper in OmensOnTheirBars(p)) omens.TryAdd(helper, (Stage.Flat(helper.Position), helper.Rotation));
             foreach (var helper in omens.Keys.Where(helper => !helper.AnimationLock)) omensFreed.TryAdd(helper, p.Time);
-            if (p.Time is > 26.5f and < 43.7f) whileTheCrossesShow.Add(omens.Keys.Count(helper => !omensFreed.ContainsKey(helper)));
-            if (p.Crossed(42.25f)) atThePlaints = busy;
+            if (p.Time is > 26.5f and < 43.9f) whileTheCrossesShow.Add(omens.Keys.Count(helper => !omensFreed.ContainsKey(helper)));
+            if (p.Crossed(16.35f)) atTheFirstOrder = busy;
+            if (p.Crossed(43.4f)) atThePlaints = busy;
         });
 
         Assert.That(run.Passed, run.ToString);
@@ -87,8 +90,9 @@ public class TeaP4PerfectAlexanderHelperBudgetTests
             .Select(clone => (Stage.Flat(clone.Position), clone.Rotation)).ToArray();
         Assert.Multiple(() =>
         {
-            Assert.That(busiest, Is.EqualTo(peak), "at most");
-            Assert.That(atThePlaints, Is.EqualTo(peak), "as the Plaints go out");
+            Assert.That(busiest, Is.EqualTo(8), "at most");
+            Assert.That(atTheFirstOrder, Is.EqualTo(8), "as the first order shows");
+            Assert.That(atThePlaints, Is.EqualTo(atTheSeverities), "as the Severities go out");
             Assert.That(whileTheCrossesShow.Distinct(), Is.EqualTo(new[] { crossOmens ? 3 : 0 }), "the omens' helpers while every cross shows");
             Assert.That(omens.Keys.Select(helper => omensFreed.GetValueOrDefault(helper)), Is.EqualTo(crossOmens ? CrossesFire.Select(fire => fire + OmensLock) : []).Within(0.05f),
                 "each omen's helper free once its lock runs out after its cross");
@@ -99,10 +103,10 @@ public class TeaP4PerfectAlexanderHelperBudgetTests
         Assert.That(busiest, Is.LessThan(TeaReplayData.DutyInitData.HelperPool.Count));
     }
 
-    private static readonly float[] CrossesFire = [43.2f, 43.7f, 44.3f];
+    private static readonly float[] CrossesFire = [43.36f, 43.90f, 44.43f];
 
     // The engine's default lock after its release, which comes with its cross; the pool hands the helper out again 0.1 s
-    // before it runs out, 99.3, 99.8 and 100.4 on the fight's clock.
+    // before it runs out.
     private const float OmensLock = 0.6f;
 
     private static IEnumerable<SimEnemy> OmensOnTheirBars(ScenarioProbe p) => p.World.Children.OfType<SimEnemy>()

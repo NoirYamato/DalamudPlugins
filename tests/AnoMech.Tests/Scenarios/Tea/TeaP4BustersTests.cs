@@ -23,14 +23,14 @@ public class TeaP4BustersTests
     // in a run from the start (58.84, 208.8), a later start (2.0) and a start at 0: the rows the float32 check read.
     private static readonly object[] Sets =
     [
-        new object[] { 58.84f, 54.4f, 61.6f }, new object[] { 0f, 54.4f, 61.6f }, new object[] { 2f, 54.4f, 61.6f },
+        new object[] { 58.84f, 54.63f, 61.83f }, new object[] { 0f, 54.63f, 61.83f }, new object[] { 2f, 54.63f, 61.83f },
         new object[] { 208.8f, 2f, 9.2f }, new object[] { 0f, 2f, 9.2f }, new object[] { 2f, 2f, 9.2f },
         new object[] { 208.8f, 47.8f, 55f }, new object[] { 0f, 47.8f, 55f }, new object[] { 2f, 47.8f, 55f },
     ];
 
     // The off tank steps back as the guides have it, 1.4 s after Punishment's line, so Punishment hits nobody else. Each of
     // the three hits goes round the main tank at its time, shared and judged once, Punishment's bar at the main tank as
-    // hit 2 goes out, and the main tank takes Physical Vulnerability Up as the bar ends, for 10 s.
+    // hit 2 goes out, and the main tank takes Physical Vulnerability Up as it hits, 0.3 s after the bar's end, for 10 s.
     [TestCaseSource(nameof(Sets))]
     public void TheThreeHitsGoRoundHisTargetAtTheirTimesAndPunishmentLeavesItsTargetVulnerable(float start, float capitalAt, float punishmentAt)
     {
@@ -40,7 +40,7 @@ public class TeaP4BustersTests
         {
             Place(world, SharersSpot);
             world.Events.Add(punishAt + 1.4f, () => TimelineRun.Place(world, OffTank, OffTanksUptimeSpot.X, OffTanksUptimeSpot.Y));
-            foreach (var at in new[] { punishAt + 4.6f, punishAt + 4.8f, punishAt + 4.7f + 9.9f, punishAt + 4.7f + 10.1f })
+            foreach (var at in new[] { punishAt + 4.9f, punishAt + 5.1f, punishAt + 5f + 9.9f, punishAt + 5f + 10.1f })
                 world.Events.Add(at, () => vulnerable.Add(world.Party.Get(MainTank)!.HasStatus(TeaPlaintIds.PhysicalVulnerabilityUp)));
         }, (fight, _) =>
         {
@@ -53,8 +53,8 @@ public class TeaP4BustersTests
         {
             Assert.That(run.Result.Sent("cast", P4ActionId.CapitalPunishment).Select(sent => sent.Time), Is.EqualTo(new[] { castAt }).Within(TimelineRun.FrameLate));
             var hits = run.Result.Sent("ability", P4ActionId.CapitalPunishmentHit);
-            Assert.That(hits.Select(sent => sent.Time), Is.EqualTo(new[] { castAt + 6.1f, castAt + 7.2f, castAt + 8.3f }).Within(TimelineRun.FrameLate),
-                "3.1, 4.2 and 5.3 s after the bar's end, each once");
+            Assert.That(hits.Select(sent => sent.Time), Is.EqualTo(new[] { castAt + 6.13f, castAt + 7.2f, castAt + 8.27f }).Within(TimelineRun.FrameLate),
+                "3.13, 4.2 and 5.27 s after its ability, each once");
             Assert.That(hits.Select(sent => run.Seats[sent.Target]), Has.All.EqualTo(MainTank));
             var punishment = run.Result.Sent("cast", P4ActionId.Punishment).Single();
             Assert.That(punishment.Time, Is.EqualTo(punishAt).Within(TimelineRun.FrameLate));
@@ -63,10 +63,10 @@ public class TeaP4BustersTests
         });
     }
 
-    // The off tank steps away just before hit 2: the main tank takes it alone and dies, and Punishment, on the same moment,
-    // finds it dead and is not cast, whichever of the two lines was added first. Hit 3, its target dead, shows nothing.
-    [TestCaseSource(nameof(BothOrders))]
-    public void ATargetHit2KillsIsNotCastAtWhicheverLineWasAddedFirst(float start, float capitalAt, float punishmentAt, bool punishmentFirst)
+    // The off tank steps away just before hit 2: the main tank takes hits 2 and 3 alone and lives, each hit naming it
+    // alone, and Punishment goes to it.
+    [TestCaseSource(nameof(Sets))]
+    public void ATankTakesAHitAloneAndLives(float start, float capitalAt, float punishmentAt)
     {
         float castAt = start + capitalAt, punishAt = start + punishmentAt;
         var run = Busters(world =>
@@ -75,13 +75,37 @@ public class TeaP4BustersTests
             world.Events.Add(castAt + 6.6f, () => TimelineRun.Place(world, OffTank, OffTanksUptimeSpot.X, OffTanksUptimeSpot.Y));
         }, (fight, _) =>
         {
+            fight.Busters.CapitalPunishment(castAt);
+            fight.Busters.Punishment(punishAt);
+        }, endsAt: punishAt + 6f);
+
+        Assert.That(run.Result.Passed, run.Result.ToString);
+        var hits = run.Result.Sent("ability", P4ActionId.CapitalPunishmentHit);
+        Assert.That(hits.Select(sent => sent.Hits.Select(hit => run.Seats[hit]).Order().ToArray()),
+            Is.EqualTo(new[] { new[] { MainTank, OffTank }, [MainTank], [MainTank] }));
+        Assert.That(run.Seats[run.Result.Sent("cast", P4ActionId.Punishment).Single().Target], Is.EqualTo(MainTank));
+    }
+
+    // He turns to M1, standing alone, after hit 1: hit 2 kills it, and Punishment, on the same moment, finds it dead and is
+    // not cast, whichever of the two lines was added first. Hit 3, its target dead, shows nothing.
+    [TestCaseSource(nameof(BothOrders))]
+    public void ATargetHit2KillsIsNotCastAtWhicheverLineWasAddedFirst(float start, float capitalAt, float punishmentAt, bool punishmentFirst)
+    {
+        float castAt = start + capitalAt, punishAt = start + punishmentAt;
+        var run = Busters(world => Place(world, SharersSpot), (fight, _) =>
+        {
             if (punishmentFirst) fight.Busters.Punishment(punishAt);
             fight.Busters.CapitalPunishment(castAt);
             if (!punishmentFirst) fight.Busters.Punishment(punishAt);
+            fight.World.Events.Add(castAt + 6.6f, () =>
+            {
+                TimelineRun.Place(fight.World, MeleeDpsA, -12f, 0f);
+                fight.TakeTarget(MeleeDpsA);
+            });
         }, endsAt: punishAt + 6f);
 
         Assert.That(run.Result.Deaths.Select(death => (death.Role, TeaP4OrdainedTests.Reason(death.Cause))),
-            Is.EqualTo(new[] { (MainTank, TeaP4Busters.CapitalPunishmentTakenAlone) }), run.Result.ToString);
+            Is.EqualTo(new[] { (MeleeDpsA, TeaP4Busters.NonTankInCapitalPunishment) }), run.Result.ToString);
         Assert.Multiple(() =>
         {
             Assert.That(run.Result.Deaths[0].Time, Is.EqualTo(castAt + 7.2f).Within(TimelineRun.FrameLate));
@@ -93,23 +117,24 @@ public class TeaP4BustersTests
     private static IEnumerable<object[]> BothOrders()
         => Sets.Cast<object[]>().SelectMany(set => new[] { set.Append(true).ToArray(), set.Append(false).ToArray() });
 
-    // Punishment's line 2 ms before hit 2 is not the same moment: it is cast at the main tank, which hit 2 then kills.
+    // Punishment's line 2 ms before hit 2 is not the same moment: it is cast at M1, which hit 2 then kills.
     [Test]
     public void AHitDueMoreThanAMillisecondAfterPunishmentsLineIsLeftToItsOwn()
     {
         const float castAt = 112f;
-        var run = Busters(world =>
-        {
-            Place(world, SharersSpot);
-            world.Events.Add(castAt + 6.6f, () => TimelineRun.Place(world, OffTank, OffTanksUptimeSpot.X, OffTanksUptimeSpot.Y));
-        }, (fight, _) =>
+        var run = Busters(world => Place(world, SharersSpot), (fight, _) =>
         {
             fight.Busters.CapitalPunishment(castAt);
             fight.Busters.Punishment(castAt + 7.2f - 0.002f);
+            fight.World.Events.Add(castAt + 6.6f, () =>
+            {
+                TimelineRun.Place(fight.World, MeleeDpsA, -12f, 0f);
+                fight.TakeTarget(MeleeDpsA);
+            });
         }, endsAt: castAt + 13f);
 
-        Assert.That(run.Result.Deaths.Select(death => death.Role), Is.EqualTo(new[] { MainTank }), run.Result.ToString);
-        Assert.That(run.Seats[run.Result.Sent("cast", P4ActionId.Punishment).Single().Target], Is.EqualTo(MainTank));
+        Assert.That(run.Result.Deaths.Select(death => death.Role), Is.EqualTo(new[] { MeleeDpsA }), run.Result.ToString);
+        Assert.That(run.Seats[run.Result.Sent("cast", P4ActionId.Punishment).Single().Target], Is.EqualTo(MeleeDpsA));
     }
 
     // The off tank Provokes him at castAt + 6.5, after hit 1: it takes hold 0.38 s later, and hits 2 and 3 go round the off
@@ -187,7 +212,7 @@ public class TeaP4BustersTests
             {
                 foreach (var tank in new[] { MainTank, OffTank }) world.Party.Get(tank)!.AddStatus(P1StatusId.HallowedGround, 20f);
             });
-            foreach (var at in new[] { 6.6f + 9.9f, 6.7f + 10.1f })
+            foreach (var at in new[] { 7f + 9.9f, 7f + 10.1f })
                 world.Events.Add(at, () => left.Add(world.Party.Get(MainTank)!.HasStatus(TeaPlaintIds.PhysicalVulnerabilityUp)));
         }, (fight, _) =>
         {
@@ -196,7 +221,7 @@ public class TeaP4BustersTests
         }, endsAt: 18f);
 
         Assert.That(run.Result.Passed, run.Result.ToString);
-        Assert.That(left, Is.EqualTo(new[] { true, false }), "10 s from the bar's end");
+        Assert.That(left, Is.EqualTo(new[] { true, false }), "10 s from its hit");
     }
 
     // A later start's 1.9 s left from set 1's Punishment.

@@ -43,19 +43,23 @@ namespace AnoMech.Tests;
 //   Alpha (t = P - 56.84; pinned by default: MT, OT and H1 nothing, H2, M1 and M2 the Aggravated Assaults, R1 the
 //   defamation, R2 the Shared Sentence; Motion both times; the north-north-west clone safe)
 //     0.05  everyone on the uptime layout; in a later start he takes the main tank at 0.5.
-//     2.0   Fate Projection alpha, 5 s; 6.2 the projections spawned hidden, 8.2 tethered and shown at 9.4; 8.2 the five
-//           Plaints marked. 10.2 Fate Calibration alpha, 22 s, and the four clones; 15.3 to 26.4 what each shows.
+//     2.0   Fate Projection alpha, 5 s; 6.12 the projections spawned hidden, 8.12 tethered and shown on their players, the
+//           five Plaints marked; 8.08 the arena's slots, 8.12 his model state and 8.17 the four clones. 10.14 Fate
+//           Calibration alpha, 22 s; 15.23 to 26.42 what each shows; 30.45 the clones warp out and 32.24 in again; 33.22
+//           the slots and 33.27 his model state back; 33.37, 33.76 and 35.43 the projections leave.
 //     29.4  everyone on its alpha spot opposite the safe clone: the Assaults 18 y out 8.5 degrees right of the point
 //           opposite it, the Shared Sentence and the nothings 8.5 degrees left, the defamation 17.2 y out toward it.
-//     35.0  he warps out; 39.2 the first order: under Motion each seat walks 4.2 y toward the middle from 38.9, and is back
-//           on its spot at 39.7. 42.2 the Plaints, their deaths shown 0.7 s later.
-//     43.2  the second order and the first cross, 43.7 and 44.3 the other two: under Motion the clumps trade spots from
-//           42.9 and the defamation walks 4.2 y toward the middle.
-//     44.8  everyone on the uptime layout; 45.3 the projections and clones leave; 48.2 he warps in, on the main tank.
-//     54.4  Ordained Capital Punishment, 3 s; 54.7 the off tank 2 y east of the main tank, to share its hits at 60.5, 61.6
-//           and 62.7; 61.6 Ordained Punishment, 5 s, at his target; 63.0 the off tank back on its uptime spot; 64.1 it
-//           Provokes him, taking hold at 64.48; 66.3 Punishment decided.
-//     74.7  the part's timeline ends, with Beta not played, and the run reports a second later.
+//     35.19 he turns untargetable and warps out; 39.25 the first order: under Motion each seat walks 4.2 y toward the
+//           middle from 38.95, and is back on its spot at 39.75. 42.28 the defamation, 42.82 the Shared Sentence, 43.36 the
+//           Assaults, each one's deaths shown 0.7 s later.
+//     43.36 the second order and the first cross, 43.90 and 44.43 the other two: under Motion the clumps trade spots from
+//           43.06 and the defamation walks 4.2 y toward the middle.
+//     44.8  everyone on the uptime layout; 48.46 the clones warp out; 49.35 he turns targetable and warps in, on the main
+//           tank.
+//     54.63 Ordained Capital Punishment, 3 s; 54.7 the off tank 2 y east of the main tank, to share its hits at 60.76,
+//           61.83 and 62.9; 61.83 Ordained Punishment, 5 s, at his target; 63.0 the off tank back on its uptime spot; 64.1
+//           it Provokes him, taking hold at 64.48; 66.53 Punishment decided. 74.14 his ability on his own spot.
+//     74.96 the part's timeline ends, with Beta not played, and the run reports a second later.
 internal sealed class TeaP4PerfectAlexanderStage
 {
     // A strat index no scenario has, so a run plays no strat.
@@ -297,10 +301,10 @@ internal sealed class TeaP4PerfectAlexanderStage
         yield return (29.4f, _ => OnTheAlphaSpots(), false);
         if (AlphaFirst == TeaP4Order.Motion)
         {
-            yield return (38.9f, p => InTowardTheMiddle(p, PerRole.All), true);
-            yield return (39.7f, _ => OnTheAlphaSpots(), false);
+            yield return (38.95f, p => InTowardTheMiddle(p, PerRole.All), true);
+            yield return (39.75f, _ => OnTheAlphaSpots(), false);
         }
-        if (AlphaSecond == TeaP4Order.Motion) yield return (42.9f, TheClumpsTrade, true);
+        if (AlphaSecond == TeaP4Order.Motion) yield return (43.06f, TheClumpsTrade, true);
         yield return (44.8f, _ => OnTheUptimeLayout(), false);
         yield return (54.7f, _ => new Dictionary<PartyRole, Vector2> { [OffTank] = OffTanksShareSpot }, false);
         yield return (63.0f, _ => new Dictionary<PartyRole, Vector2> { [OffTank] = UptimeLayout[OffTank] }, false);
@@ -333,8 +337,8 @@ internal sealed class TeaP4PerfectAlexanderStage
         }
         if (parts.Plays(Alpha))
         {
-            if (AlphaFirst == TeaP4Order.Motion) yield return (C(Alpha, 38.4f), C(Alpha, 39.5f));
-            if (AlphaSecond == TeaP4Order.Motion) yield return (C(Alpha, 42.4f), C(Alpha, 43.5f));
+            if (AlphaFirst == TeaP4Order.Motion) yield return (C(Alpha, 38.45f), C(Alpha, 39.55f));
+            if (AlphaSecond == TeaP4Order.Motion) yield return (C(Alpha, 42.56f), C(Alpha, 43.66f));
         }
     }
 

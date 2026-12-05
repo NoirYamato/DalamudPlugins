@@ -63,8 +63,7 @@ public sealed class TeaBoss(SimWorld world, TeaBossWalk walk)
     }
 
     // Away: it keeps its spot and facing, turns untargetable and plays the warp's start, whose end hides the model. It
-    // keeps its target, to turn back to as it comes back; a Provoke while away is not heard. UNVERIFIED for Perfect
-    // Alexander that the timeline hides him: every other boss seen warping was hidden 0.75 to 2.32 s after it.
+    // keeps its target, to turn back to as it comes back; a Provoke while away is not heard.
     public void WarpOut(ushort timeline = ActionTimelineId.WarpStart)
     {
         KeepItsFacing();

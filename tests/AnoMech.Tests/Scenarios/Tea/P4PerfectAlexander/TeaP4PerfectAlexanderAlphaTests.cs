@@ -20,24 +20,27 @@ namespace AnoMech.Tests;
 // The Alpha part as a whole, played with no strat (TeaP4PerfectAlexanderStage, whose header has the timeline), from a
 // start at Alpha unless said: everyone is put where the fight asks, and a test moves one seat into one mistake. By the
 // stage's default deal MT, OT and H1 hold nothing, H2, M1 and M2 the Aggravated Assaults, R1 the defamation and R2 the
-// Shared Sentence; both orders are Motion and the north-north-west clone is safe, so the crosses fire from 292.5 at 43.2,
-// 22.5 at 43.7 and 67.5 at 44.3.
+// Shared Sentence; both orders are Motion and the north-north-west clone is safe, so the crosses fire from 292.5 at
+// 43.36, 22.5 at 43.90 and 67.5 at 44.43.
 public class TeaP4PerfectAlexanderAlphaTests
 {
     private static readonly Stage AtAlpha = new() { First = Alpha, Last = Alpha };
     private static readonly Stage StillSecond = new() { First = Alpha, Last = Alpha, AlphaSecond = TeaP4Order.Stillness };
 
-    private const float FirstOrderResolves = 39.2f;
-    private const float ThePlaintsGoOff = 42.2f;
-    private const float ThePlaintsDeathsShow = 42.9f;
-    private const float SecondOrderResolves = 43.2f;
-    private static readonly float[] CrossesFire = [43.2f, 43.7f, 44.3f];
+    private const float FirstOrderResolves = 39.25f;
+    private const float ObloquyGoesOff = 42.28f;
+    private const float SolidarityGoesOff = 42.82f;
+    private const float SeverityGoesOff = 43.36f;
+    private const float APlaintsDeathsShowAfter = 0.7f;
+    private const float SecondOrderResolves = 43.36f;
+    private static readonly float[] CrossesFire = [43.36f, 43.90f, 44.43f];
 
     // Decided as each fires, its death shown with its damage, the engine's default delay later.
     private const float ACrossDeathShowsAfter = 1.0f;
-    private static readonly float[] CapitalPunishmentHits = [60.5f, 61.6f, 62.7f];
-    private const float PunishmentDecides = 66.3f;
-    private const float TheTimelineEnds = 74.7f;
+    private static readonly float[] CapitalPunishmentHits = [60.76f, 61.83f, 62.9f];
+    private const float PunishmentDecides = 66.53f;
+    private const float PunishmentHits = 66.83f;
+    private const float TheTimelineEnds = 74.96f;
 
     // -- Nobody dead --
 
@@ -112,35 +115,37 @@ public class TeaP4PerfectAlexanderAlphaTests
             Assert.That(clones.Keys, Is.EquivalentTo(P4Geometry.AlphaCloneBearings), "a clone on every bearing");
 
             AssertBars(watch.Bars(P4ActionId.FateProjectionAlpha), [(2.0f, alexander, 4.7f)], "Fate Projection alpha");
-            AssertBars(watch.Bars(P4ActionId.FateCalibrationAlpha), [(10.2f, alexander, 21.7f)], "Fate Calibration alpha");
+            AssertBars(watch.Bars(P4ActionId.FateCalibrationAlpha), [(10.14f, alexander, 21.7f)], "Fate Calibration alpha");
             Assert.That(watch.Bars(P4ActionId.CloneFirstTell).Select(bar => (bar.At, bar.Actor)),
-                Is.EquivalentTo(clones.Values.Select(clone => (15.3f, clone))).Using<(float, string)>(TimeAndActor), "the first order's tell from all four");
+                Is.EqualTo(new[] { (15.23f, clones[P4Geometry.FirstOrdersClone]) }).Using<(float, string)>(TimeAndActor), "the first order's tell from the westernmost");
             Assert.That(watch.Bars(P4ActionId.SafeCloneTell).Select(bar => (bar.At, bar.Actor)),
-                Is.EqualTo(new[] { (23.3f, clones[safeBearing]) }).Using<(float, string)>(TimeAndActor), "the second's from the safe one");
+                Is.EqualTo(new[] { (23.34f, clones[safeBearing]) }).Using<(float, string)>(TimeAndActor), "the second's from the safe one");
 
             var shownFirst = Rows(rows, "ability", first == TeaP4Order.Motion ? P4ActionId.ShownFirstMotion : P4ActionId.ShownFirstStillness);
-            Assert.That(shownFirst.Select(row => row.At), Is.All.EqualTo(16.2f).Within(0.05f));
-            Assert.That(shownFirst.Select(row => row.Target), Is.EquivalentTo(nothings), "the first order at the three nothings' projections");
+            Assert.That(shownFirst.Select(row => row.At), Is.All.EqualTo(16.31f).Within(0.05f));
+            Assert.That(shownFirst.Select(row => row.Target), Is.EquivalentTo(projections.Values.Select(projection => projection.Actor)),
+                "the first order at every projection");
             Assert.That(shownFirst.Select(row => row.Actor), Is.All.AnyOf(helpers), "from helpers");
 
             var defamation = Rows(rows, "ability", P4ActionId.ShownDefamation).Single();
-            Assert.That(defamation.At, Is.EqualTo(22.1f).Within(0.05f));
+            Assert.That(defamation.At, Is.EqualTo(22.26f).Within(0.05f));
             Assert.That(defamation.Position, Is.EqualTo(projections[stage.AlphaSeat(TeaP4AlphaRole.Defamation)].At).Using<Vector2>(Near(0.05f)),
                 "the defamation on its projection");
             Assert.That(Rows(rows, "ability", P4ActionId.ShownSharedSentence).Select(row => (row.At, row.Target)),
                 Is.EqualTo(new[] { (22.8f, projections[stage.AlphaSeat(TeaP4AlphaRole.SharedSentence)].Actor) }).Using<(float, string)>(TimeAndActor));
             Assert.That(Rows(rows, "ability", P4ActionId.ShownAssault).Select(row => (row.At, row.Target)),
-                Is.EquivalentTo(stage.AlphaDealing.Skip(3).Take(3).Select(seat => (23.3f, projections[seat].Actor))).Using<(float, string)>(TimeAndActor));
+                Is.EquivalentTo(stage.AlphaDealing.Skip(3).Take(3).Select(seat => (23.34f, projections[seat].Actor))).Using<(float, string)>(TimeAndActor));
 
             var shownSecond = Rows(rows, "ability", second == TeaP4Order.Motion ? P4ActionId.ShownSecondMotion : P4ActionId.ShownSecondStillness);
-            Assert.That(shownSecond.Select(row => (row.At, row.Actor)), Is.All.EqualTo((25.1f, clones[safeBearing])).Using<(float, string)>(TimeAndActor),
-                "the second order from the safe clone");
-            Assert.That(shownSecond.Select(row => row.Target), Is.EquivalentTo(nothings), "at the nothings' projections");
+            Assert.That(shownSecond.Select(row => row.At), Is.All.EqualTo(25.12f).Within(0.05f));
+            Assert.That(shownSecond.Select(row => row.Actor), Is.All.AnyOf(helpers), "the second order from helpers");
+            Assert.That(shownSecond.Select(row => row.Target),
+                Is.EquivalentTo(nothings.Append(projections[stage.AlphaSeat(TeaP4AlphaRole.Defamation)].Actor)), "at the nothings' and the defamation's");
 
             Assert.That(Rows(rows, "ability", P4ActionId.ShownCross).Select(row => (row.At, row.Actor)),
-                Is.EqualTo(new[] { 25.3f, 25.9f, 26.4f }.Zip(firing)).Using<(float, string)>(TimeAndActor), "each firing clone's cross shown, west to east");
+                Is.EqualTo(new[] { 25.35f, 25.89f, 26.42f }.Zip(firing)).Using<(float, string)>(TimeAndActor), "each firing clone's cross shown, west to east");
             var omens = watch.Bars(P4ActionId.CrossOmen);
-            Assert.That(omens.Select(omen => omen.At), Is.EqualTo(new[] { 25.3f, 25.9f, 26.4f }).Within(0.05f), "each drawn as it is shown");
+            Assert.That(omens.Select(omen => omen.At), Is.EqualTo(new[] { 25.35f, 25.89f, 26.42f }).Within(0.05f), "each drawn as it is shown");
             Assert.That(omens.Select(omen => omen.At + omen.Bar), Is.EqualTo(CrossesFire.Select(at => at - 0.3f)).Within(0.05f),
                 "its bar ending 0.3 s before its fire");
             Assert.That(omens.Select(omen => omen.Actor), Is.All.AnyOf(helpers));
@@ -148,36 +153,43 @@ public class TeaP4PerfectAlexanderAlphaTests
                 Is.EqualTo(CrossesFire.Zip(firing)).Using<(float, string)>(TimeAndActor), "and fired, west to east");
 
             Assert.That(Rows(rows, "ability", first == TeaP4Order.Motion ? P4ActionId.AlphaMotion : P4ActionId.AlphaStillness).Select(row => (row.At, row.Actor)),
-                Is.EqualTo(new[] { (FirstOrderResolves, alexander) }).Using<(float, string)>(TimeAndActor), "the first order on him");
+                Is.EqualTo(new[] { (FirstOrderResolves, clones[P4Geometry.FirstOrdersClone]) }).Using<(float, string)>(TimeAndActor),
+                "the first order from the westernmost clone");
             Assert.That(Rows(rows, "ability", second == TeaP4Order.Motion ? P4ActionId.AlphaMotion : P4ActionId.AlphaStillness).Select(row => (row.At, row.Actor)),
-                Is.EqualTo(new[] { (SecondOrderResolves, alexander) }).Using<(float, string)>(TimeAndActor), "the second");
+                Is.EqualTo(new[] { (SecondOrderResolves, clones[safeBearing]) }).Using<(float, string)>(TimeAndActor), "the second from the safe one");
 
             var obloquy = watch.Sent("ability", TeaPlaintIds.Obloquy);
             var solidarity = watch.Sent("ability", TeaPlaintIds.Solidarity);
             var severity = watch.Sent("ability", TeaPlaintIds.Severity);
-            Assert.That(obloquy.Concat(solidarity).Concat(severity).Select(sent => sent.At), Is.All.EqualTo(ThePlaintsGoOff).Within(0.05f), "the Plaints together");
+            Assert.That(obloquy.Select(sent => sent.At), Is.All.EqualTo(ObloquyGoesOff).Within(0.05f), "the defamation first");
+            Assert.That(solidarity.Select(sent => sent.At), Is.All.EqualTo(SolidarityGoesOff).Within(0.05f), "then the Shared Sentence");
+            Assert.That(severity.Select(sent => sent.At), Is.All.EqualTo(SeverityGoesOff).Within(0.05f), "then the Assaults");
             Assert.That((obloquy.Count, solidarity.Count, severity.Count), Is.EqualTo((1, 1, 3)));
             Assert.That(obloquy.Concat(solidarity).Concat(severity).Select(sent => sent.Actor), Is.All.AnyOf(helpers), "from helpers");
             Assert.That(obloquy.Concat(solidarity).Concat(severity).Select(sent => watch.ShownFor(sent.Actor, sent.At)),
                 Is.All.EqualTo((P4ActorId.PerfectAlexanderName, Scenario.Watch.EntityId(alexander))), "under his name");
             Assert.That(severity.SelectMany(sent => sent.Hits), Is.EquivalentTo(stage.AlphaDealing.Skip(3).Take(3)), "a Severity on each Assault");
-            Assert.That(solidarity.Single().Hits, Is.EqualTo(new[] { stage.AlphaSeat(TeaP4AlphaRole.SharedSentence) }), "Solidarity at its holder");
-            Assert.That(obloquy.Single().Hits, Is.EqualTo(new[] { stage.AlphaSeat(TeaP4AlphaRole.Defamation) }), "Obloquy at its holder");
+            Assert.That(solidarity.Single().Hits, Is.EquivalentTo(stage.AlphaDealing.Take(3).Append(stage.AlphaSeat(TeaP4AlphaRole.SharedSentence))),
+                "Solidarity naming all four in it");
+            Assert.That(obloquy.Single().Hits, Is.EqualTo(new[] { stage.AlphaSeat(TeaP4AlphaRole.Defamation) }), "Obloquy at its holder, nobody near");
 
-            AssertBars(watch.Bars(P4ActionId.CapitalPunishment), [(54.4f, alexander, 2.7f)], "Ordained Capital Punishment");
+            AssertBars(watch.Bars(P4ActionId.CapitalPunishment), [(54.63f, alexander, 2.7f)], "Ordained Capital Punishment");
             var hits = watch.Sent("ability", P4ActionId.CapitalPunishmentHit);
             Assert.That(hits.Select(hit => hit.At), Is.EqualTo(CapitalPunishmentHits).Within(0.05f), "its three hits");
-            Assert.That(hits.Select(hit => hit.Hits), Has.All.EqualTo(new[] { MainTank }), "each at his target");
+            Assert.That(hits.Select(hit => hit.Hits), Has.All.EquivalentTo(new[] { MainTank, OffTank }), "each round his target, naming both tanks");
             Assert.That(hits.Select(hit => hit.Actor), Is.All.AnyOf(helpers));
-            AssertBars(watch.Bars(P4ActionId.Punishment), [(61.6f, alexander, 4.7f)], "Ordained Punishment");
+            AssertBars(watch.Bars(P4ActionId.Punishment), [(61.83f, alexander, 4.7f)], "Ordained Punishment");
             Assert.That(Rows(rows, "cast", P4ActionId.Punishment).Single().Target, Is.EqualTo(watch.ActorOf(MainTank)), "at the main tank");
-            Assert.That(watch.Gained(MainTank, TeaPlaintIds.PhysicalVulnerabilityUp).Last(), Is.EqualTo((PunishmentDecides, P4Duration.PunishmentVulnerability))
-                .Using<(float, float)>((a, b) => MathF.Abs(a.Item1 - b.Item1) < 0.05f && MathF.Abs(a.Item2 - b.Item2) < 0.1f), "which leaves it vulnerable as it is decided");
+            Assert.That(watch.Gained(MainTank, TeaPlaintIds.PhysicalVulnerabilityUp).Last(), Is.EqualTo((PunishmentHits, P4Duration.PunishmentVulnerability))
+                .Using<(float, float)>((a, b) => MathF.Abs(a.Item1 - b.Item1) < 0.05f && MathF.Abs(a.Item2 - b.Item2) < 0.1f), "which leaves it vulnerable as it hits");
+            Assert.That(Rows(rows, "ability", P4ActionId.AheadOfAFateProjection).Select(row => (row.At, row.Actor)),
+                Is.EqualTo(new[] { (74.14f, alexander) }).Using<(float, string)>(TimeAndActor), "his ability ahead of the next Fate Projection");
         });
     }
 
-    // The projections spawn hidden 1 y east of their players, untargetable, unlisted and friendly, are tethered from them
-    // and shown; the clones spawn hidden 23.5 y out facing the middle and are shown; all go at 45.3.
+    // The projections spawn hidden on their players, untargetable, unlisted and friendly, are tethered from them and shown,
+    // and leave in three groups; the clones spawn hidden 23.5 y out facing the middle, are shown, warp out and in again as
+    // the Calibration goes out and out after the crosses, staying for the next.
     [Test]
     public void TheProjectionsAndClonesStandWhereAndWhenTheFightPutsThem()
     {
@@ -185,7 +197,8 @@ public class TeaP4PerfectAlexanderAlphaTests
         IReadOnlyList<Dictionary<string, string>> rows = [];
         var seen = new Dictionary<PartyRole, (string Actor, bool Targetable, bool Listed, bool Hostile)>();
         var clones = new Dictionary<float, (string Actor, Vector2 At, float Rotation)>();
-        int projectionsLeft = -1, clonesLeft = -1;
+        var projectionsLeft = new List<int>();
+        int clonesLeft = -1;
         var run = AtAlpha.Run(MainTank, probe: p =>
         {
             watch.See(p);
@@ -198,44 +211,72 @@ public class TeaP4PerfectAlexanderAlphaTests
                 foreach (var bearing in P4Geometry.AlphaCloneBearings)
                     if (Stage.Fight(p).Clones.On(bearing) is { } clone) clones[bearing] = (Actor(clone), Stage.Flat(clone.Position), clone.Rotation);
             }
-            if (p.Crossed(47.0f))
-            {
-                var active = p.World.Children.OfType<SimEnemy>().Where(enemy => enemy.IsActive).ToList();
-                projectionsLeft = active.Count(enemy => enemy.BNpcBaseId == P4ActorId.Projection);
-                clonesLeft = active.Count(enemy => enemy.BNpcBaseId == P4ActorId.PerfectAlexanderBase) - 1;
-            }
+            foreach (var at in new[] { 33.3f, 33.5f, 34.0f, 35.5f })
+                if (p.Crossed(at))
+                    projectionsLeft.Add(p.World.Children.OfType<SimEnemy>().Count(enemy => enemy.IsActive && enemy.BNpcBaseId == P4ActorId.Projection));
+            if (p.Crossed(74.0f))
+                clonesLeft = p.World.Children.OfType<SimEnemy>().Count(enemy => enemy.IsActive && enemy.BNpcBaseId == P4ActorId.PerfectAlexanderBase) - 1;
         });
 
         Assert.That(run.Passed, run.ToString);
         Assert.Multiple(() =>
         {
             var spawned = watch.SpawnedAt(P4ActorId.Projection);
-            Assert.That(spawned.Select(spawn => spawn.At), Is.All.EqualTo(6.2f).Within(0.05f), "spawned 2 s before their tethers");
-            Assert.That(spawned.Select(spawn => spawn.Position), Is.EquivalentTo(PerRole.All.Select(seat => Stage.UptimeLayout[seat] + new Vector2(1f, 0f)))
-                .Using<Vector2>(Near(0.05f)), "a yalm east of each player");
+            Assert.That(spawned.Select(spawn => spawn.At), Is.All.EqualTo(6.12f).Within(0.05f), "spawned 2 s before their tethers");
+            Assert.That(spawned.Select(spawn => spawn.Position), Is.EquivalentTo(PerRole.All.Select(seat => Stage.UptimeLayout[seat]))
+                .Using<Vector2>(Near(0.05f)), "on each player");
             Assert.That(seen.Values, Has.All.Matches<(string, bool Targetable, bool Listed, bool Hostile)>(s => !s.Targetable && !s.Listed && !s.Hostile),
                 "untargetable, unlisted and friendly");
             foreach (var seat in PerRole.All)
             {
                 var tethers = watch.ActorControls(watch.ActorOf(seat), 0x23);
-                Assert.That(tethers.Select(row => row.At), Is.EqualTo(new[] { 8.2f }).Within(0.05f), $"{seat} tethered once");
+                Assert.That(tethers.Select(row => row.At), Is.EqualTo(new[] { 8.12f }).Within(0.05f), $"{seat} tethered once");
                 var arguments = Arguments(rows, watch.ActorOf(seat), 0x23).Single();
                 Assert.That((arguments[1], arguments[2]), Is.EqualTo((P4TetherId.Projection, Scenario.Watch.EntityId(seen[seat].Actor))),
                     $"{seat}'s tether 98 to its own projection");
-                Assert.That(WarpEnds(rows, seen[seat].Actor), Is.EqualTo(new[] { 9.4f }).Within(0.05f), $"{seat}'s projection shown");
+                Assert.That(WarpEnds(rows, seen[seat].Actor), Is.EqualTo(new[] { 8.12f }).Within(0.05f), $"{seat}'s projection shown as it is tethered");
             }
 
-            Assert.That(watch.SpawnedAt(P4ActorId.PerfectAlexanderBase).Skip(1).Select(spawn => spawn.At), Is.All.EqualTo(8.2f).Within(0.05f),
+            Assert.That(watch.SpawnedAt(P4ActorId.PerfectAlexanderBase).Skip(1).Select(spawn => spawn.At), Is.All.EqualTo(6.17f).Within(0.05f),
                 "the clones 2 s before they show");
             foreach (var bearing in P4Geometry.AlphaCloneBearings)
             {
                 var onCompass = TeaConstants.Geometry.OnCompass(bearing, P4Geometry.CloneRadius);
                 Assert.That(clones[bearing].At, Is.EqualTo(new Vector2(onCompass.X, onCompass.Z)).Using<Vector2>(Near(0.05f)), $"the clone on {bearing}");
                 Assert.That(clones[bearing].Rotation, Is.EqualTo(new Placement(onCompass, 0f).Face(Vector3.Zero).Rotation).Within(0.01f), "facing the middle");
-                Assert.That(WarpEnds(rows, clones[bearing].Actor), Is.EqualTo(new[] { 10.2f }).Within(0.05f), $"the clone on {bearing} shown");
+                Assert.That(WarpEnds(rows, clones[bearing].Actor), Is.EqualTo(new[] { 8.17f, 32.24f }).Within(0.05f), $"the clone on {bearing} shown, and again");
+                Assert.That(WarpStarts(rows, clones[bearing].Actor), Is.EqualTo(new[] { 30.45f, 48.46f }).Within(0.05f), $"the clone on {bearing} warping out");
             }
-            Assert.That((projectionsLeft, clonesLeft), Is.EqualTo((0, 0)), "all gone by 47.0");
+            Assert.That(projectionsLeft, Is.EqualTo(new[] { 8, 7, 4, 0 }), "the Shared Sentence's at 33.37, the Assaults' at 33.76, the rest at 35.43");
+            Assert.That(clonesLeft, Is.EqualTo(4), "the clones stay");
         });
+    }
+
+    // The arena's slots 1, 4 and 5 and his model state 4 through the Calibration, and back.
+    [Test]
+    public void TheArenaAndHisModelTakeTheCalibrationsLookAndGiveItBack()
+    {
+        var watch = new Scenario.Watch();
+        IReadOnlyList<Dictionary<string, string>> rows = [];
+        var run = AtAlpha.Run(MainTank, stopAt: 36f, runOn: true, probe: p =>
+        {
+            watch.See(p);
+            rows = p.Fake.Timeline.Rows;
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        var effects = rows.Where(row => row["kind"] == "map_effect" && Float(row["t"]) > 1f)
+            .Select(row => (At: Float(row["t"]), Slot: byte.Parse(row["id"], CultureInfo.InvariantCulture),
+                Flags: Convert.ToUInt32(row["detail"].Split("flags=")[1], 16)))
+            .ToList();
+        var expected = P4MapEffect.Calibrating.Select(effect => (At: 8.08f, effect.Slot, Flags: effect.State))
+            .Concat(P4MapEffect.AfterACalibration.Select(effect => (At: 33.22f, effect.Slot, Flags: effect.State)));
+        Assert.That(effects, Is.EqualTo(expected).Using<(float At, byte Slot, uint Flags)>(
+            (a, b) => MathF.Abs(a.At - b.At) < 0.05f && a.Slot == b.Slot && a.Flags == b.Flags));
+        var alexander = watch.Spawned(P4ActorId.PerfectAlexanderBase).First();
+        Assert.That(Arguments(rows, alexander, 0x3F).Select(arguments => arguments.FirstOrDefault()), Is.EqualTo(new uint[] { P4ModelState.Calibrating, P4ModelState.Standing }));
+        Assert.That(rows.Where(row => row["kind"] is "ac" or "ac_self" && row["actor"] == alexander && row["id"] == "0x3F").Select(row => Float(row["t"])),
+            Is.EqualTo(new[] { 8.12f, 33.27f }).Within(0.05f));
     }
 
     // -- The warps --
@@ -247,20 +288,20 @@ public class TeaP4PerfectAlexanderAlphaTests
         var watch = new Scenario.Watch();
         (bool Targetable, bool Listed) away = (true, true), back = (false, false);
         PartyRole? targetAway = null, targetBack = null, targetAfterTheProvoke = null;
-        var run = new Stage { First = Alpha, Last = Alpha, HumanUntil = 200f }.Run(OffTank, stopAt: 50f, probe: p =>
+        var run = new Stage { First = Alpha, Last = Alpha, HumanUntil = 200f }.Run(OffTank, stopAt: 51f, probe: p =>
         {
             watch.See(p);
             var him = Stage.Fight(p).Alexander;
-            if (p.Crossed(35.1f)) away = (him.Enemy!.Targetable, him.Enemy.InEnemyList);
+            if (p.Crossed(35.25f)) away = (him.Enemy!.Targetable, him.Enemy.InEnemyList);
             if (p.Crossed(39.4f)) Provoke(p);
             if (p.Crossed(40.0f)) targetAway = Seat(p, him.Target);
-            if (p.Crossed(48.3f))
+            if (p.Crossed(49.5f))
             {
                 back = (him.Enemy!.Targetable, him.Enemy.InEnemyList);
                 targetBack = Seat(p, him.Target);
             }
-            if (p.Crossed(48.4f)) Provoke(p);
-            if (p.Crossed(48.4f + P4Duration.ProvokeTakesHold + 0.05f)) targetAfterTheProvoke = Seat(p, him.Target);
+            if (p.Crossed(49.6f)) Provoke(p);
+            if (p.Crossed(49.6f + P4Duration.ProvokeTakesHold + 0.05f)) targetAfterTheProvoke = Seat(p, him.Target);
         });
 
         Assert.That(run.Passed, run.ToString);
@@ -269,9 +310,9 @@ public class TeaP4PerfectAlexanderAlphaTests
         Assert.Multiple(() =>
         {
             Assert.That(timelines.Where(row => Convert.ToUInt32(row.Argument, 16) == ActionTimelineId.WarpStart).Select(row => row.At),
-                Is.EqualTo(new[] { 35.0f }).Within(0.05f), "he warps out");
+                Is.EqualTo(new[] { 35.28f }).Within(0.05f), "he warps out, after turning untargetable at 35.19");
             Assert.That(timelines.Where(row => Convert.ToUInt32(row.Argument, 16) == ActionTimelineId.WarpEnd).Select(row => row.At),
-                Is.EqualTo(new[] { 48.2f }).Within(0.05f), "and in");
+                Is.EqualTo(new[] { 49.44f }).Within(0.05f), "and in, after turning targetable at 49.35");
             Assert.That(away, Is.EqualTo((false, false)), "untargetable and off the enemy list while away");
             Assert.That(targetAway, Is.EqualTo(MainTank), "a Provoke while away is not heard");
             Assert.That(back, Is.EqualTo((true, true)), "targetable and listed once back");
@@ -283,7 +324,7 @@ public class TeaP4PerfectAlexanderAlphaTests
     // -- The Plaints --
 
     // The defamation, R1, on its spot; MT, which holds nothing, is put 29.9 or 30.1 y from it at 40.0 and back on its
-    // clump at 42.5, after the Plaints went off: decided at the hit, its death shows 0.7 s later wherever it stands then.
+    // clump at 42.5, after the defamation went off: decided at the hit, its death shows 0.7 s later wherever it stands then.
     [TestCase(29.9f, true)]
     [TestCase(30.1f, false)]
     public void ANothingWithin30YalmsOfTheDefamationDiesAsItGoesOff(float apart, bool dies)
@@ -292,7 +333,7 @@ public class TeaP4PerfectAlexanderAlphaTests
         bool? aliveJustBefore = null;
         var run = stage.Run(MeleeDpsB, probe: p =>
         {
-            if (p.Crossed(ThePlaintsDeathsShow - 0.1f)) aliveJustBefore = p.Member(MainTank)!.IsAlive();
+            if (p.Crossed(ObloquyGoesOff + APlaintsDeathsShowAfter - 0.1f)) aliveJustBefore = p.Member(MainTank)!.IsAlive();
         }, takeovers: [new Takeover(40f, AwayFromTheDefamation(stage, apart), Bot: MainTank), new Takeover(42.5f, stage.SharedSentencesSpot, Bot: MainTank)]);
 
         if (!dies)
@@ -301,25 +342,26 @@ public class TeaP4PerfectAlexanderAlphaTests
             return;
         }
         Assert.That(aliveJustBefore, Is.True, "alive until its death shows");
-        Assert.That(Deaths(run), Is.EqualTo(new[] { (MainTank, (uint?)TeaPlaintIds.Obloquy, ThePlaintsDeathsShow, TeaPlaints.CaughtInADefamation) })
+        Assert.That(Deaths(run), Is.EqualTo(new[] { (MainTank, (uint?)TeaPlaintIds.Obloquy, ObloquyGoesOff + APlaintsDeathsShowAfter, TeaPlaints.CaughtInADefamation) })
             .Using<(PartyRole, uint?, float, string)>(SameDeath), run.ToString);
     }
 
-    // H2, an Assault, is put 3.9 or 4.1 y from R2, the Shared Sentence, toward its own clump at 40.0.
+    // H2, an Assault, is put 3.9 or 4.1 y from R2, the Shared Sentence, toward its own clump at 40.0, and back on its clump
+    // at 43.0, after the Shared Sentence and before its own Severity: it dies of the Shared Sentence, ahead of its own.
     [TestCase(3.9f, true)]
     [TestCase(4.1f, false)]
     public void AnAssaultInTheSharedSentenceDiesOfItsSecondHit(float apart, bool dies)
     {
         var stage = StillSecond;
         var at = stage.SharedSentencesSpot + apart * Vector2.Normalize(stage.AssaultsSpot - stage.SharedSentencesSpot);
-        var run = stage.Run(MeleeDpsB, takeovers: [new Takeover(40f, at, Bot: ShieldHealer), new Takeover(42.5f, stage.AssaultsSpot, Bot: ShieldHealer)]);
+        var run = stage.Run(MeleeDpsB, takeovers: [new Takeover(40f, at, Bot: ShieldHealer), new Takeover(43f, stage.AssaultsSpot, Bot: ShieldHealer)]);
 
         if (!dies)
         {
             Assert.That(run.Passed, run.ToString);
             return;
         }
-        Assert.That(Deaths(run), Is.EqualTo(new[] { (ShieldHealer, (uint?)TeaPlaintIds.Solidarity, ThePlaintsDeathsShow, TeaPlaints.AggravatedAssaultHitAgain) })
+        Assert.That(Deaths(run), Is.EqualTo(new[] { (ShieldHealer, (uint?)TeaPlaintIds.Solidarity, SolidarityGoesOff + APlaintsDeathsShowAfter, TeaPlaints.AggravatedAssaultHitAgain) })
             .Using<(PartyRole, uint?, float, string)>(SameDeath), run.ToString);
     }
 
@@ -331,12 +373,12 @@ public class TeaP4PerfectAlexanderAlphaTests
         var run = stage.Run(MeleeDpsB, takeovers: [new Takeover(40f, AwayFromTheDefamation(stage, 29.9f), Bot: ShieldHealer),
             new Takeover(42.5f, stage.AssaultsSpot, Bot: ShieldHealer)]);
 
-        Assert.That(Deaths(run), Is.EqualTo(new[] { (ShieldHealer, (uint?)TeaPlaintIds.Obloquy, ThePlaintsDeathsShow, TeaPlaints.CaughtInADefamation) })
+        Assert.That(Deaths(run), Is.EqualTo(new[] { (ShieldHealer, (uint?)TeaPlaintIds.Obloquy, ObloquyGoesOff + APlaintsDeathsShowAfter, TeaPlaints.CaughtInADefamation) })
             .Using<(PartyRole, uint?, float, string)>(SameDeath), run.ToString);
     }
 
     // The nothings MT, OT and H1 stand with R2, the Shared Sentence: two of them are put on the Assaults' clump at 40.0,
-    // or one, or one with the off tank under its invulnerability making the third.
+    // or one, or one with the off tank under its invulnerability making the third, and back at 43.0, after it went off.
     [TestCase(2, false, true)]
     [TestCase(1, false, false)]
     [TestCase(1, true, false)]
@@ -344,7 +386,7 @@ public class TeaP4PerfectAlexanderAlphaTests
     {
         var stage = StillSecond;
         var takeovers = new[] { MainTank, RegenHealer }.Take(leave)
-            .SelectMany(seat => new[] { new Takeover(40f, stage.AssaultsSpot, Bot: seat), new Takeover(42.5f, stage.SharedSentencesSpot, Bot: seat) })
+            .SelectMany(seat => new[] { new Takeover(40f, stage.AssaultsSpot, Bot: seat), new Takeover(43f, stage.SharedSentencesSpot, Bot: seat) })
             .OrderBy(takeover => takeover.At).ToArray();
         var run = stage.Run(MeleeDpsB, probe: p =>
         {
@@ -357,7 +399,7 @@ public class TeaP4PerfectAlexanderAlphaTests
             return;
         }
         Assert.That(Deaths(run), Is.EquivalentTo(new[] { OffTank, CasterDps }
-                .Select(seat => (seat, (uint?)TeaPlaintIds.Solidarity, ThePlaintsDeathsShow, TeaPlaints.SharedSentenceTooFew)))
+                .Select(seat => (seat, (uint?)TeaPlaintIds.Solidarity, SolidarityGoesOff + APlaintsDeathsShowAfter, TeaPlaints.SharedSentenceTooFew)))
             .Using<(PartyRole, uint?, float, string)>(SameDeath), run.ToString);
     }
 
@@ -394,8 +436,8 @@ public class TeaP4PerfectAlexanderAlphaTests
         Assert.That(watch.Sent("ability", plaint), Has.Count.EqualTo(role == TeaP4AlphaRole.AggravatedAssault ? 2 : 0), "none for the dead holder");
     }
 
-    // Physical Vulnerability Up for 10.96 s and Magic Vulnerability Up for 3.96 s on each Assault and on the four in the
-    // Shared Sentence, none on the defamation; and nothing on anyone before the Plaints go off.
+    // Physical Vulnerability Up for 10.96 s and Magic Vulnerability Up for 3.96 s on the defamation, on the four in the
+    // Shared Sentence and on each Assault, each as its own Plaint goes off; and nothing on anyone before the first.
     [Test]
     public void ThePlaintsLeaveTheirVulnerabilitiesOnTheirHolders()
     {
@@ -409,18 +451,23 @@ public class TeaP4PerfectAlexanderAlphaTests
         });
 
         Assert.That(run.Passed, run.ToString);
-        var takenIn = stage.AlphaDealing.Where(seat => stage.AlphaRoleOf(seat) != TeaP4AlphaRole.Defamation).ToList();
         Assert.Multiple(() =>
         {
             foreach (var seat in PerRole.All)
             {
-                (float, float)[] physical = takenIn.Contains(seat) ? [(ThePlaintsGoOff, TeaPlaintRules.SeverityPhysicalVulnerability)] : [];
-                (float, float)[] magic = takenIn.Contains(seat) ? [(ThePlaintsGoOff, TeaPlaintRules.SeverityMagicVulnerability)] : [];
-                Assert.That(watch.Gained(seat, TeaPlaintIds.PhysicalVulnerabilityUp), Is.EqualTo(physical).Using<(float, float)>(TimeAndSeconds), $"{seat}'s 695");
-                Assert.That(watch.Gained(seat, TeaPlaintIds.MagicVulnerabilityUp), Is.EqualTo(magic).Using<(float, float)>(TimeAndSeconds), $"{seat}'s 1138");
+                var at = stage.AlphaRoleOf(seat) switch
+                {
+                    TeaP4AlphaRole.Defamation => ObloquyGoesOff,
+                    TeaP4AlphaRole.AggravatedAssault => SeverityGoesOff,
+                    _ => SolidarityGoesOff,
+                };
+                Assert.That(watch.Gained(seat, TeaPlaintIds.PhysicalVulnerabilityUp),
+                    Is.EqualTo(new[] { (at, TeaPlaintRules.SeverityPhysicalVulnerability) }).Using<(float, float)>(TimeAndSeconds), $"{seat}'s 695");
+                Assert.That(watch.Gained(seat, TeaPlaintIds.MagicVulnerabilityUp),
+                    Is.EqualTo(new[] { (at, TeaPlaintRules.SeverityMagicVulnerability) }).Using<(float, float)>(TimeAndSeconds), $"{seat}'s 1138");
             }
             var seats = PerRole.All.Select(watch.ActorOf).ToHashSet();
-            Assert.That(rows.Where(row => row["kind"] == "status_gain" && seats.Contains(row["actor"]) && Float(row["t"]) is > 1f and < ThePlaintsGoOff - 0.05f),
+            Assert.That(rows.Where(row => row["kind"] == "status_gain" && seats.Contains(row["actor"]) && Float(row["t"]) is > 1f and < ObloquyGoesOff - 0.05f),
                 Is.Empty, "no status on anyone before the Plaints");
         });
     }
@@ -466,7 +513,7 @@ public class TeaP4PerfectAlexanderAlphaTests
         var stage = StillSecond;
         var bearing = TeaP4Clones.FiringOrder(stage.SafeCloneBearing)[1];
         var along = Stage.OnBearing(1f, bearing);
-        var run = stage.Run(MeleeDpsB, takeovers: new Takeover(43.4f, 16f * along + 9f * new Vector2(-along.Y, along.X), Bot: MainTank));
+        var run = stage.Run(MeleeDpsB, takeovers: new Takeover(43.5f, 16f * along + 9f * new Vector2(-along.Y, along.X), Bot: MainTank));
 
         Assert.That(Deaths(run), Is.EqualTo(new[] { (MainTank, (uint?)P4ActionId.Sacrament, CrossesFire[1] + ACrossDeathShowsAfter, TeaP4Actions.CaughtInASacrament) })
             .Using<(PartyRole, uint?, float, string)>(SameDeath), run.ToString);
@@ -495,13 +542,13 @@ public class TeaP4PerfectAlexanderAlphaTests
 
     // -- The orders --
 
-    // The player, MT, stands still from 38.0 under the first Motion; the bots stop where they are at 38.95 too.
+    // The player, MT, stands still from 38.0 under the first Motion; the bots stop where they are at 39.0 too.
     [Test]
     public void ThePlayerStandingStillUnderTheFirstMotionDiesAndTheBotsNever()
     {
         var run = AtAlpha.Run(MainTank, probe: p =>
         {
-            if (!p.Crossed(38.95f)) return;
+            if (!p.Crossed(39.0f)) return;
             foreach (var seat in PerRole.All.Where(seat => seat != MainTank)) p.Member(seat)!.StopMoving();
         }, takeovers: new Takeover(38f, null));
 
@@ -534,18 +581,15 @@ public class TeaP4PerfectAlexanderAlphaTests
             .Using<(PartyRole, uint?, float, string)>(SameDeath), run.ToString);
     }
 
-    // The off tank is put 4.1 y east of the main tank: the main tank takes the first hit alone, and the later hits and
-    // Punishment find it dead.
+    // The off tank is put 4.1 y east of the main tank: the main tank takes every hit alone, each naming it alone, and lives.
     [Test]
-    public void AMainTankLeftAloneInTheFirstHitDiesAndTheLaterHitsDecideNothing()
+    public void AMainTankLeftAloneInTheHitsLives()
     {
         var watch = new Scenario.Watch();
         var run = AtAlpha.Run(MeleeDpsB, probe: watch.See, takeovers: new Takeover(55f, Stage.UptimeLayout[MainTank] + new Vector2(4.1f, 0f), Bot: OffTank));
 
-        Assert.That(Deaths(run), Is.EqualTo(new[] { (MainTank, (uint?)P4ActionId.CapitalPunishmentHit, CapitalPunishmentHits[0], TeaP4Busters.CapitalPunishmentTakenAlone) })
-            .Using<(PartyRole, uint?, float, string)>(SameDeath), run.ToString);
-        Assert.That(watch.Sent("ability", P4ActionId.CapitalPunishmentHit), Has.Count.EqualTo(1), "no later hit");
-        Assert.That(watch.Bars(P4ActionId.Punishment), Is.Empty, "and no Punishment");
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(watch.Sent("ability", P4ActionId.CapitalPunishmentHit).Select(hit => hit.Hits).ToList(), Has.Count.EqualTo(3).And.All.EqualTo(new[] { MainTank }));
     }
 
     private static Stage HumanTank(bool userActions = true, bool mitigation = true)
@@ -562,10 +606,10 @@ public class TeaP4PerfectAlexanderAlphaTests
     }
 
     // The player, a human off tank on its paladin, presses nothing: it dies at the first hit, and the main tank takes the
-    // second alone, which Punishment's line settles first, so Punishment is cast at nobody; from the start too.
+    // later two alone and lives, Punishment going to it; from the start too.
     [TestCase(Alpha)]
     [TestCase(FinalWord)]
-    public void AHumanOffTankShortOfMitigationLeavesTheMainTankAloneInTheSecondHit(TeaP4PerfectAlexanderPart first)
+    public void AHumanOffTankShortOfMitigationLeavesTheMainTankAloneInTheLaterHits(TeaP4PerfectAlexanderPart first)
     {
         var stage = new Stage { First = first, Last = Alpha, HumanUntil = 300f, UserActionsEnabled = true, Configure = config => config.EnableTankMitigation = true };
         var watch = new Scenario.Watch();
@@ -575,9 +619,9 @@ public class TeaP4PerfectAlexanderAlphaTests
         Assert.That(Deaths(run), Is.EqualTo(new[]
         {
             (OffTank, (uint?)P4ActionId.CapitalPunishmentHit, start + CapitalPunishmentHits[0], TeaP4Busters.CapitalPunishmentWithoutMitigation),
-            (MainTank, (uint?)P4ActionId.CapitalPunishmentHit, start + CapitalPunishmentHits[1], TeaP4Busters.CapitalPunishmentTakenAlone),
         }).Using<(PartyRole, uint?, float, string)>(SameDeath), run.ToString);
-        Assert.That(watch.Bars(P4ActionId.Punishment), Is.Empty, "no Punishment at the dead main tank");
+        Assert.That(watch.Sent("ability", P4ActionId.CapitalPunishmentHit).Skip(1).Select(hit => hit.Hits), Has.All.EqualTo(new[] { MainTank }));
+        Assert.That(watch.Bars(P4ActionId.Punishment), Has.Count.EqualTo(1), "Punishment at the main tank");
     }
 
     // The same human main tank on another job, with "Require tank mitigation" off, or with "Resolve your own actions" off.
@@ -615,11 +659,12 @@ public class TeaP4PerfectAlexanderAlphaTests
             .Using<(PartyRole, uint?, float, string)>(SameDeath), run.ToString);
     }
 
-    // The off tank is put 10 y east of the main tank, which is under its invulnerability from 59.0.
+    // The player, a human main tank on its warrior, presses nothing but its invulnerability, at 59.0, and the off tank is
+    // put 10 y east of it: alone and short of mitigation, it lives every hit.
     [Test]
-    public void AnInvulnerableMainTankAloneLives()
+    public void AnInvulnerableHumanMainTankAloneAndShortOfMitigationLives()
     {
-        var run = AtAlpha.Run(MeleeDpsB, probe: p =>
+        var run = HumanTank().Run(MainTank, probe: p =>
         {
             if (p.Crossed(59f)) Stage.Scenario(p).Presses!.Invulnerability(p.Member(MainTank)!);
         }, takeovers: new Takeover(59f, Stage.UptimeLayout[MainTank] + new Vector2(10f, 0f), Bot: OffTank));
@@ -690,7 +735,7 @@ public class TeaP4PerfectAlexanderAlphaTests
         }, takeovers: new Takeover(65f, Stage.UptimeLayout[MainTank] + new Vector2(0f, 3f), Bot: RegenHealer));
 
         Assert.That(run.Deaths.Select(death => death.Role), Is.EqualTo(new[] { MainTank }), run.ToString);
-        Assert.That(watch.Bars(P4ActionId.Punishment), killedAt < 61.6f ? Is.Empty : Has.Count.EqualTo(1));
+        Assert.That(watch.Bars(P4ActionId.Punishment), killedAt < 61.83f ? Is.Empty : Has.Count.EqualTo(1));
         Assert.That(PerRole.All.SelectMany(seat => watch.Gained(seat, TeaPlaintIds.PhysicalVulnerabilityUp)).Where(gained => gained.At > 50f), Is.Empty,
             "nobody takes the debuff");
     }
@@ -714,13 +759,14 @@ public class TeaP4PerfectAlexanderAlphaTests
             rows = p.Fake.Timeline.Rows;
             if (p.Crossed(1f)) p.Fake.BattleCharas.PacketSpawnFrames = (frames, frames);
             if (p.Crossed(8.3f))
+            {
                 foreach (var seat in PerRole.All)
                     if (Stage.Fight(p).Projections.ProjectionOf(seat) is { } projection)
                         projections[seat] = Actor(projection);
-            if (p.Crossed(9.3f))
                 clones.AddRange(P4Geometry.AlphaCloneBearings.Select(bearing => Stage.Fight(p).Clones.On(bearing)).OfType<SimEnemy>().Select(Actor));
-            foreach (var (at, actors) in new[] { (9.4f, (IEnumerable<SimEnemy?>)PerRole.All.Select(Stage.Fight(p).Projections.ProjectionOf)),
-                         (10.2f, P4Geometry.AlphaCloneBearings.Select(Stage.Fight(p).Clones.On)) })
+            }
+            foreach (var (at, actors) in new[] { (8.12f, (IEnumerable<SimEnemy?>)PerRole.All.Select(Stage.Fight(p).Projections.ProjectionOf)),
+                         (8.17f, P4Geometry.AlphaCloneBearings.Select(Stage.Fight(p).Clones.On)) })
                 foreach (var after in new[] { 0.02f, 0.02f + ScenarioRun.FrameSeconds })
                     if (p.Crossed(at + after))
                         drawn.AddRange(actors.OfType<SimEnemy>().Select(enemy => (Actor(enemy), at + after, enemy.Proxy?.IsDrawObjectVisible ?? false)));
@@ -734,10 +780,10 @@ public class TeaP4PerfectAlexanderAlphaTests
             {
                 var arguments = Arguments(rows, watch.ActorOf(seat), 0x23).Single();
                 Assert.That(arguments[2], Is.EqualTo(Scenario.Watch.EntityId(projections[seat])).And.Not.Zero, $"{seat}'s tether names its own projection");
-                Assert.That(WarpEnds(rows, projections[seat]), Is.EqualTo(new[] { 9.4f }).Within(0.05f), $"{seat}'s projection shown");
+                Assert.That(WarpEnds(rows, projections[seat]), Is.EqualTo(new[] { 8.12f }).Within(0.05f), $"{seat}'s projection shown");
             }
             Assert.That(clones, Has.Count.EqualTo(4));
-            foreach (var clone in clones) Assert.That(WarpEnds(rows, clone), Is.EqualTo(new[] { 10.2f }).Within(0.05f), "each clone shown");
+            foreach (var clone in clones) Assert.That(WarpEnds(rows, clone).First(), Is.EqualTo(8.17f).Within(0.05f), "each clone shown");
             Assert.That(drawn, Has.Count.EqualTo(2 * (8 + 4)));
             Assert.That(drawn, Has.All.Matches<(string, float, bool Drawn)>(d => d.Drawn), "drawn by then and a frame later");
         });
@@ -759,11 +805,15 @@ public class TeaP4PerfectAlexanderAlphaTests
     // Each ActorControl of `category` sent to `actor`, its arguments in order.
     private static IEnumerable<uint[]> Arguments(IReadOnlyList<Dictionary<string, string>> rows, string actor, uint category)
         => rows.Where(row => row["kind"] is "ac" or "ac_self" && row["actor"] == actor && row["id"] == $"0x{category:X}")
-            .Select(row => row["p"].Split(',').Select(argument => Convert.ToUInt32(argument, 16)).ToArray());
+            .Select(row => row["p"].Split(',', StringSplitOptions.RemoveEmptyEntries).Select(argument => Convert.ToUInt32(argument, 16)).ToArray());
 
-    private static IEnumerable<float> WarpEnds(IReadOnlyList<Dictionary<string, string>> rows, string actor)
+    private static IEnumerable<float> WarpEnds(IReadOnlyList<Dictionary<string, string>> rows, string actor) => Timelines(rows, actor, ActionTimelineId.WarpEnd);
+
+    private static IEnumerable<float> WarpStarts(IReadOnlyList<Dictionary<string, string>> rows, string actor) => Timelines(rows, actor, ActionTimelineId.WarpStart);
+
+    private static IEnumerable<float> Timelines(IReadOnlyList<Dictionary<string, string>> rows, string actor, ushort timeline)
         => rows.Where(row => row["kind"] is "ac" or "ac_self" && row["actor"] == actor && row["id"] == "0x197"
-                             && Convert.ToUInt32(row["p"].Split(',')[0], 16) == ActionTimelineId.WarpEnd)
+                             && Convert.ToUInt32(row["p"].Split(',')[0], 16) == timeline)
             .Select(row => Float(row["t"]));
 
     private static string Actor(SimCharacter character) => character.EntityId.ToString("X8");

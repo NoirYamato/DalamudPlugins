@@ -61,23 +61,16 @@ public static class TeaP4Actions
 
     public static readonly EnemyAction CapitalPunishment = new(P4ActionId.CapitalPunishment);
 
-    public static readonly EnemyAction CapitalPunishmentHit = new(P4ActionId.CapitalPunishmentHit);
+    // Its damage kills nobody, naming each player it takes in; TeaTankShare decides.
+    public static readonly EnemyAction CapitalPunishmentHit = new(P4ActionId.CapitalPunishmentHit) { Effects = [Damage()] };
 
     public static readonly EnemyAction IrresistibleGrace = new(P4ActionId.IrresistibleGrace);
 
     public static readonly EnemyAction CloneFirstTell = new(P4ActionId.CloneFirstTell);
 
-    // The safe clone shows the second order at three projections and keeps facing the middle. UNVERIFIED: that it does
-    // not turn to each.
-    public static readonly EnemyAction ShownSecondMotion = new(P4ActionId.ShownSecondMotion)
-    {
-        Cast = new() { FaceTarget = false },
-    };
+    public static readonly EnemyAction ShownSecondMotion = new(P4ActionId.ShownSecondMotion);
 
-    public static readonly EnemyAction ShownSecondStillness = new(P4ActionId.ShownSecondStillness)
-    {
-        Cast = new() { FaceTarget = false },
-    };
+    public static readonly EnemyAction ShownSecondStillness = new(P4ActionId.ShownSecondStillness);
 
     public static readonly EnemyAction ShownCross = new(P4ActionId.ShownCross);
 

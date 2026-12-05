@@ -105,31 +105,41 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
     private void FateCalibrationAlphaIntoTheFirstBusters(float start)
     {
         fight.FateProjectionAlpha(start + 2.0f);
-        // UNVERIFIED: the projections show 1.2 s after their tethers, one source's "about 1.2 s".
-        fight.Projections.Project(start + 8.2f, start + 9.4f, state.AlphaOrder);
-        fight.DealTheAlphaPlaints(start + 8.2f, state.AlphaOrder, judgedAt: start + 42.2f);
-        fight.FateCalibrationAlpha(start + 10.2f);
-        fight.Clones.Spawn(start + 10.2f, P4Geometry.AlphaCloneBearings);
-        fight.Clones.TellTheFirstOrder(start + 15.3f);
-        fight.Projections.ShowTheFirstOrder(start + 16.2f, state.AlphaFirst);
-        fight.Projections.ShowTheDefamation(start + 22.1f);
-        fight.Projections.ShowTheSharedSentence(start + 22.8f);
-        fight.Projections.ShowTheAggravatedAssaults(start + 23.3f);
-        fight.Clones.TheSafeOneTells(start + 23.3f, state.SafeClone);
-        fight.Projections.ShowTheSecondOrder(start + 25.1f, state.AlphaSecond, state.SafeClone);
-        fight.Clones.ShowTheirCrosses(start + 25.3f, start + 25.9f, start + 26.4f, state.SafeClone);
-        fight.WarpsOut(start + 35.0f);
-        fight.OrdainedAlpha(start + 39.2f, state.AlphaFirst);
-        fight.ThePlaints(start + 42.2f);
-        fight.OrdainedAlpha(start + 43.2f, state.AlphaSecond);
-        fight.Clones.FireTheirCrosses(start + 43.2f, start + 43.7f, start + 44.3f, state.SafeClone);
-        // UNVERIFIED: the sources say only that the projections and the clones leave after the last cross.
-        fight.Projections.Leave(start + 45.3f);
-        fight.Clones.Leave(start + 45.3f);
-        fight.WarpsIn(start + 48.2f);
-        fight.Busters.CapitalPunishment(start + 54.4f);
-        fight.Busters.Punishment(start + 61.6f);
-        if (!state.Parts.Plays(Beta)) fight.EndsHere(start + 74.7f);
+        fight.SetsTheFloor(start + 8.08f, P4MapEffect.Calibrating);
+        fight.Projections.Project(start + 8.12f, start + 8.12f, state.AlphaOrder);
+        fight.DealTheAlphaPlaints(start + 8.12f, state.AlphaOrder, obloquyAt: start + 42.28f, solidarityAt: start + 42.82f,
+            severityAt: start + 43.36f);
+        fight.TakesModelState(start + 8.12f, P4ModelState.Calibrating);
+        fight.Clones.Spawn(start + 8.17f, P4Geometry.AlphaCloneBearings);
+        fight.FateCalibrationAlpha(start + 10.14f);
+        fight.Clones.TellTheFirstOrder(start + 15.23f);
+        fight.Projections.ShowTheFirstOrder(start + 16.31f, state.AlphaFirst);
+        fight.Projections.ShowTheDefamation(start + 22.26f);
+        fight.Projections.ShowTheSharedSentence(start + 22.80f);
+        fight.Projections.ShowTheAggravatedAssaults(start + 23.34f);
+        fight.Clones.TheSafeOneTells(start + 23.34f, state.SafeClone);
+        fight.Projections.ShowTheSecondOrder(start + 25.12f, state.AlphaSecond);
+        fight.Clones.ShowTheirCrosses(start + 25.35f, start + 25.89f, start + 26.42f, state.SafeClone);
+        fight.Clones.WarpOut(start + 30.45f);
+        fight.Clones.WarpIn(start + 32.24f);
+        fight.SetsTheFloor(start + 33.22f, P4MapEffect.AfterACalibration);
+        fight.TakesModelState(start + 33.27f, P4ModelState.Standing);
+        fight.Projections.TheSharedSentenceLeaves(start + 33.37f);
+        fight.Projections.TheAssaultsLeave(start + 33.76f);
+        fight.WarpsOut(start + 35.19f);
+        fight.Projections.TheRestLeave(start + 35.43f);
+        fight.OrdainedAlpha(start + 39.25f, state.AlphaFirst, P4Geometry.FirstOrdersClone);
+        fight.ThePlaints(start + 42.28f);
+        fight.ThePlaints(start + 42.82f);
+        fight.ThePlaints(start + 43.36f);
+        fight.OrdainedAlpha(start + 43.36f, state.AlphaSecond, state.SafeClone);
+        fight.Clones.FireTheirCrosses(start + 43.36f, start + 43.90f, start + 44.43f, state.SafeClone);
+        fight.Clones.WarpOut(start + 48.46f);
+        fight.WarpsIn(start + 49.35f);
+        fight.Busters.CapitalPunishment(start + 54.63f);
+        fight.Busters.Punishment(start + 61.83f);
+        fight.AheadOfAFateProjection(start + 74.14f);
+        if (!state.Parts.Plays(Beta)) fight.EndsHere(start + 74.96f);
     }
 
     private void FateCalibrationBetaIntoTheReturn(float start)

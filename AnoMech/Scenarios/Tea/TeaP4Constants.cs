@@ -28,6 +28,16 @@ public static class TeaP4Constants
         // Slot 6 stays as the zone sets it.
         public static readonly (uint State, byte Slot)[] AfterTheThaw =
             [(0x00020001, 1), (0x00080004, 2), (0x00020001, 3), (0x00020001, 4), (0x00020001, 5), (0x00020004, 7)];
+        // As a Fate Calibration's clones come, and as it ends.
+        public static readonly (uint State, byte Slot)[] Calibrating = [(0x00800040, 1), (0x00800040, 4), (0x00800040, 5)];
+        public static readonly (uint State, byte Slot)[] AfterACalibration = [(0x00020001, 1), (0x00200001, 4), (0x00200001, 5)];
+    }
+
+    // His own model state through a Fate Calibration, and after it.
+    public static class P4ModelState
+    {
+        public const byte Standing = 0;
+        public const byte Calibrating = 4;
     }
 
     public static class P4ActorId
@@ -134,12 +144,11 @@ public static class TeaP4Constants
         public static readonly Placement AlexanderInTheMiddle = new(Vector3.Zero, MathF.PI);
         public const float AlexandersHitbox = 10.8f;
         // Fate Calibration alpha's four clones stand this far out, past the rim, on these bearings, facing the middle.
-        // UNVERIFIED: that they face the middle.
         public const float CloneRadius = 23.5f;
         public static readonly float[] AlphaCloneBearings = [292.5f, 337.5f, 22.5f, 67.5f];
-        // Each projection is stood this far east of its player, facing as its player faces. UNVERIFIED: "next to each
-        // player" is all the sources give.
-        public const float ProjectionBeside = 1.0f;
+        // The clone that tells alpha's first order and casts it. UNVERIFIED: seen once, with the safe clone on 337.5; the
+        // westernmost always fires a cross, and fires it first, so the fight's rule may be the first to fire.
+        public const float FirstOrdersClone = 292.5f;
         // UNVERIFIED: one source gives the safe inner radius 8; the sheet gives only the outer 60.
         public const float RadiantSacramentSafeWithin = 8f;
 
@@ -186,10 +195,14 @@ public static class TeaP4Constants
         // Each Reprobation's Magic Vulnerability Up on whoever it hits.
         public const float ReprobationVulnerability = 3.96f;
 
-        // Ordained Capital Punishment's three hits, this long after its bar ends. UNVERIFIED: one source's timing.
-        public static readonly float[] CapitalPunishmentHits = [3.1f, 4.2f, 5.3f];
-        // Ordained Punishment's Physical Vulnerability Up on its target. UNVERIFIED: the design's 10 s; the one reading of
-        // the same status in P3 ran 10.96 s.
+        // He turns untargetable this long before his warp-out's timeline, and his warp-in's timeline comes this long after
+        // he turns targetable again.
+        public const float WarpAfterTargetability = 0.09f;
+
+        // Ordained Capital Punishment's three hits, this long after its ability.
+        public static readonly float[] CapitalPunishmentHits = [3.13f, 4.2f, 5.27f];
+        // Ordained Punishment's Physical Vulnerability Up on its target, from its hit. UNVERIFIED: the design's 10 s; the
+        // one target seen died of the hit's damage, and the Plaints' own runs 10.96 s.
         public const float PunishmentVulnerability = 10f;
         // The engine's, not the fight's: a Capital Punishment hit due within this of Ordained Punishment's line is settled
         // before the line picks its target, so float rounding between the two times never decides which comes first.
@@ -204,10 +217,10 @@ public static class TeaP4Constants
         // sources call fewer than four lenient without saying where it stops.
         public const int AStackNeedsAtLeast = 3;
         public const int StackMarkers = 2;
-        // Each of Ordained Capital Punishment's hits must be shared by this many, each human tank with this much of its
-        // own mitigation up, in Mitigation.Effective's terms. UNVERIFIED, both P2's punch's: nobody was seen to take one
-        // alone, and every tank's own cooldowns reach 0.28 or more, so the line sits under that.
-        public const int CapitalPunishmentNeeds = 2;
+        // A human tank in one of Ordained Capital Punishment's hits needs this much of its own mitigation up, in
+        // Mitigation.Effective's terms; a hit taken alone kills nobody. UNVERIFIED, P2's punch's line: every tank's own
+        // cooldowns reach 0.28 or more, so the line sits under that. The one hit seen taken alone, under cooldowns, left
+        // its tank with 83 % of its health.
         public const float CapitalPunishmentMitigation = 0.2f;
     }
 }

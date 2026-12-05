@@ -5,6 +5,7 @@ using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
+using static AnoMech.Core.EnemyActions.EnemyActionEffects;
 
 namespace AnoMech.Scenarios.Tea;
 
@@ -36,7 +37,7 @@ public static class TeaPlaintRules
     // UNVERIFIED: a stack of three lived; one of two settles nothing.
     public const int SharedSentenceNeeds = 3;
 
-    // Solidarity's the same.
+    // Solidarity's and Obloquy's the same.
     public const float SeverityMagicVulnerability = 3.96f;
     public const float SeverityPhysicalVulnerability = 10.96f;
 
@@ -45,22 +46,24 @@ public static class TeaPlaintRules
     public const float DeathShowsAfter = 0.7f;
 }
 
-// Shown only: with no effects no status or damage comes from the cast; TeaPlaints decides.
+// Shown only: no status comes from the cast and its damage kills nobody, naming each player its area takes in; TeaPlaints
+// decides.
 public static class TeaPlaintActions
 {
-    public static readonly EnemyAction Obloquy = new(TeaPlaintIds.Obloquy);
-    public static readonly EnemyAction Severity = new(TeaPlaintIds.Severity);
-    public static readonly EnemyAction Solidarity = new(TeaPlaintIds.Solidarity);
+    public static readonly EnemyAction Obloquy = new(TeaPlaintIds.Obloquy) { Effects = [Damage()] };
+    public static readonly EnemyAction Severity = new(TeaPlaintIds.Severity) { Effects = [Damage()] };
+    public static readonly EnemyAction Solidarity = new(TeaPlaintIds.Solidarity) { Effects = [Damage()] };
     public static readonly EnemyAction Surety = new(TeaPlaintIds.Surety);
 }
 
 // Judges the Plaints by the fight's rules, from a table of its own. It never tethers anyone and puts no status on anyone
 // before a judgment: a caller that shows the futures on the players does so itself and records them here, one that
 // shows them elsewhere only records them. The kills are decided at the hit, into the caller's Verdicts, which the caller
-// deals TeaPlaintRules.DeathShowsAfter later, so a member dies of what it did at the hit whatever it does after.
-// UNVERIFIED, each: that a tank under its invulnerability is spared every Plaint while its pair partner still dies; that
-// an Aggravated Assault holder hit by a Solidarity or an Obloquy of the same moment dies of the second hit; that Obloquy
-// and Surety leave no status; that a pair member dead before the judgment is judged where it fell.
+// deals TeaPlaintRules.DeathShowsAfter later, so a member dies of what it did at the hit whatever it does after. Each
+// Plaint is judged at its own time: an Aggravated Assault holder, judged or still to be, that a Solidarity or an Obloquy
+// takes in dies of that second hit as it goes off. UNVERIFIED, each: that a tank under its invulnerability is spared every
+// Plaint while its pair partner still dies; that an Aggravated Assault holder dies of a Solidarity or an Obloquy that
+// takes it in; that Surety leaves no status; that a pair member dead before the judgment is judged where it fell.
 public sealed class TeaPlaints
 {
     public const string CaughtInADefamation = "Stood within 30 y of the defamation as it went off: Plaint of Obloquy hits everyone near its holder";
@@ -108,8 +111,8 @@ public sealed class TeaPlaints
 
     // Every Plaint due by `at` and not yet judged, in one pass: shown, its kills into `verdicts` (first reason wins, in the
     // order defamation, Shared Sentence, Aggravated Assault, House Arrest, Restraining Order), and the vulnerabilities on
-    // the living Severity and Solidarity took. `frozenFor` lengthens those: a status put on while time stands still holds
-    // until the thaw, then runs its full time.
+    // the living Obloquy, Severity and Solidarity took. `frozenFor` lengthens those: a status put on while time stands
+    // still holds until the thaw, then runs its full time.
     public void Judge(float at, Verdicts verdicts, float frozenFor = 0f)
     {
         presses.CatchUp();
@@ -123,7 +126,7 @@ public sealed class TeaPlaints
         var assaults = Holders(due, TeaPlaintKind.AggravatedAssault);
         var pairs = due.Where(plaint => plaint.Second is not null).ToList();
 
-        foreach (var holder in defamations) castFromHelper(TeaPlaintActions.Obloquy, holder);
+        foreach (var holder in defamations) castFromHelper(TeaPlaintActions.Obloquy, holder, holder.Placement());
         foreach (var holder in sharedSentences) castFromHelper(TeaPlaintActions.Solidarity, holder);
         foreach (var holder in assaults) castFromHelper(TeaPlaintActions.Severity, holder);
         foreach (var member in pairs.SelectMany(pair => new[] { pair.First, pair.Second! }).Where(member => member.IsAlive()))
@@ -153,7 +156,8 @@ public sealed class TeaPlaints
             foreach (var member in inIt) Kill(member, TeaPlaintIds.Solidarity, SharedSentenceTooFew);
         }
 
-        foreach (var holder in assaults)
+        var assaultsAtRisk = assaults.Concat(Holders(recorded.Where(plaint => !judged.Contains(plaint)), TeaPlaintKind.AggravatedAssault)).ToList();
+        foreach (var holder in assaultsAtRisk)
         {
             if (sharedSentences.Any(other => TeaParty.Apart(holder.Position, other.Position) <= solidarityReach))
                 Kill(holder, TeaPlaintIds.Solidarity, AggravatedAssaultHitAgain);
@@ -173,7 +177,7 @@ public sealed class TeaPlaints
             foreach (var member in new[] { pair.First, pair.Second! }.Where(member => member.IsAlive())) Kill(member, TeaPlaintIds.Surety, why);
         }
 
-        foreach (var member in assaults.Concat(takenIn).Distinct().Where(member => !killed.Contains(member)))
+        foreach (var member in defamations.Concat(assaults).Concat(takenIn).Distinct().Where(member => !killed.Contains(member)))
         {
             Vulnerable(member, TeaPlaintIds.PhysicalVulnerabilityUp, TeaPlaintRules.SeverityPhysicalVulnerability + frozenFor, physicallyVulnerableUntil);
             Vulnerable(member, TeaPlaintIds.MagicVulnerabilityUp, TeaPlaintRules.SeverityMagicVulnerability + frozenFor, magicallyVulnerableUntil);

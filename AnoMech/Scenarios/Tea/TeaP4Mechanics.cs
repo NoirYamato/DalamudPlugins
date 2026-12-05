@@ -136,40 +136,73 @@ public sealed partial class TeaP4PerfectAlexander
     public void FateCalibrationAlpha(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => CastOnHim(at, TeaP4Actions.FateCalibrationAlpha, file, line);
 
-    // Recorded only: nothing is put on the players, whose roles their projections show.
-    public void DealTheAlphaPlaints(float at, IReadOnlyList<PartyRole> order, float judgedAt, [CallerFilePath] string file = "",
-        [CallerLineNumber] int line = 0)
+    // Recorded only: nothing is put on the players, whose roles their projections show. Each kind goes off at its own time.
+    public void DealTheAlphaPlaints(float at, IReadOnlyList<PartyRole> order, float obloquyAt, float solidarityAt, float severityAt,
+        [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(at, () =>
         {
             if (!Played) return;
-            void Mark(TeaPlaintKind kind, int slot)
+            void Mark(TeaPlaintKind kind, int slot, float judgedAt)
             {
                 if (slot < order.Count && world.Party.Get(order[slot]) is { } holder && holder.IsAlive()) Plaints.Mark(kind, holder, judgedAt);
             }
-            for (var slot = AlphasFirstAssault; slot < AlphasFirstAssault + AlphasAssaults; slot++) Mark(TeaPlaintKind.AggravatedAssault, slot);
-            Mark(TeaPlaintKind.Defamation, AlphasDefamation);
-            Mark(TeaPlaintKind.SharedSentence, AlphasSharedSentence);
+            for (var slot = AlphasFirstAssault; slot < AlphasFirstAssault + AlphasAssaults; slot++) Mark(TeaPlaintKind.AggravatedAssault, slot, severityAt);
+            Mark(TeaPlaintKind.Defamation, AlphasDefamation, obloquyAt);
+            Mark(TeaPlaintKind.SharedSentence, AlphasSharedSentence, solidarityAt);
         }, file, line);
 
-    public void WarpsOut(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
-        => At(at, () =>
-        {
-            if (Played) Alexander.WarpOut();
-        }, file, line);
-
-    // Back in the middle on his target, with every Plaint of the Fate Calibration judged.
-    public void WarpsIn(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    // The arena's slots, as a Fate Calibration sets them.
+    public void SetsTheFloor(float at, (uint State, byte Slot)[] effects, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(at, () =>
         {
             if (!Played) return;
-            Alexander.WarpIn(P4Geometry.AlexanderInTheMiddle, targetable: true);
-            Plaints.Clear();
+            foreach (var (state, slot) in effects) world.Map.AddEffect(state, slot);
         }, file, line);
 
-    // Cast on him while he is away, for show: Ordained judges the player's seat.
-    public void OrdainedAlpha(float at, TeaP4Order order, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    public void TakesModelState(float at, byte state, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (Played) Alexander.Enemy?.SetModelState(state);
+        }, file, line);
+
+    // Untargetable, then his warp-out's timeline P4Duration.WarpAfterTargetability later.
+    public void WarpsOut(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
-        CastOnHim(at, order == TeaP4Order.Motion ? TeaP4Actions.AlphaMotion : TeaP4Actions.AlphaStillness, file, line);
+        At(at, () =>
+        {
+            if (!Played) return;
+            Alexander.KeepItsFacing();
+            Alexander.TurnUntargetable();
+        }, file, line);
+        At(at + P4Duration.WarpAfterTargetability, () =>
+        {
+            if (Played) Alexander.WarpOut();
+        }, file, line);
+    }
+
+    // Targetable again, with every Plaint of the Fate Calibration judged, and back in the middle on his target with his
+    // warp-in's timeline P4Duration.WarpAfterTargetability later.
+    public void WarpsIn(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    {
+        At(at, () =>
+        {
+            if (!Played) return;
+            Alexander.TurnTargetable();
+            Plaints.Clear();
+        }, file, line);
+        At(at + P4Duration.WarpAfterTargetability, () =>
+        {
+            if (Played) Alexander.WarpIn(P4Geometry.AlexanderInTheMiddle, targetable: true);
+        }, file, line);
+    }
+
+    // Cast by a clone while he is away, for show: Ordained judges the player's seat.
+    public void OrdainedAlpha(float at, TeaP4Order order, float fromClone, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    {
+        At(at, () =>
+        {
+            if (Played) Clones.On(fromClone)?.Cast(order == TeaP4Order.Motion ? TeaP4Actions.AlphaMotion : TeaP4Actions.AlphaStillness);
+        }, file, line);
         Ordained.Resolve(at, order, file, line);
     }
 
