@@ -266,11 +266,11 @@ public class TeaP4PerfectAlexanderPlanTests
     [TestCase(22.5f, 337.5f, TeaP4RadiantSide.South)]
     [TestCase(22.5f, 67.5f, TeaP4RadiantSide.West)]
     public void EachJumpersRadiantSacramentGoesOffOnItsSide(float northClone, float jumper, TeaP4RadiantSide side)
-        => Assert.That(TeaP4PerfectAlexanderState.RadiantSideOf(jumper, northClone), Is.EqualTo(side));
+        => Assert.That(TeaP4PerfectAlexanderStage.RadiantSideOf(jumper, northClone), Is.EqualTo(side));
 
     [TestCase(337.5f, 337.5f)]
     [TestCase(22.5f, 22.5f)]
     [TestCase(337.5f, 45f)]
     public void TheNorthCloneIsNoJumper(float northClone, float jumper)
-        => Assert.That(() => TeaP4PerfectAlexanderState.RadiantSideOf(jumper, northClone), Throws.TypeOf<ArgumentOutOfRangeException>());
+        => Assert.That(() => TeaP4PerfectAlexanderStage.RadiantSideOf(jumper, northClone), Throws.TypeOf<ArgumentOutOfRangeException>());
 }

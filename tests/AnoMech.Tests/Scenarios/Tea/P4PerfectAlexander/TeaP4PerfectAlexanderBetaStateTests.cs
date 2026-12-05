@@ -144,7 +144,7 @@ public class TeaP4PerfectAlexanderBetaStateTests
         };
 
         Assert.That(state.RadiantJumper, Is.EqualTo(expected));
-        Assert.That(TeaP4PerfectAlexanderState.RadiantSideOf(state.RadiantJumper, state.NorthClone), Is.EqualTo(side));
+        Assert.That(TeaP4PerfectAlexanderStage.RadiantSideOf(state.RadiantJumper, state.NorthClone), Is.EqualTo(side));
     }
 
     // The player trades with whoever was dealt its role, which takes the player's own; one dealt its role keeps the

@@ -272,6 +272,14 @@ internal sealed class TeaP4PerfectAlexanderStage
     public IReadOnlyDictionary<PartyRole, Vector2> OnBetasReprobation()
         => BetaRoles.Keys.ToDictionary(seat => seat, seat => TeaP4PerfectAlexanderPlan.BetaSpotOf(seat, BetaRoles, BetaOpticalSight));
 
+    // The side a jumper's Radiant Sacrament goes off on, read back from the State's one mapping.
+    public static TeaP4RadiantSide RadiantSideOf(float jumper, float northClone)
+    {
+        foreach (var side in Enum.GetValues<TeaP4RadiantSide>())
+            if (TeaP4PerfectAlexanderState.RadiantJumperOn(side, northClone) == jumper) return side;
+        throw new ArgumentOutOfRangeException(nameof(jumper), jumper, "not one of the three clones that leap");
+    }
+
     public const float RadiantPointIn = 1f;
     public const float RadiantPointAtMost = 16.5f;
 

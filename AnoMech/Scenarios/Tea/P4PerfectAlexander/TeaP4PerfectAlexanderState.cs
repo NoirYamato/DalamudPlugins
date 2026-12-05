@@ -141,13 +141,6 @@ public sealed class TeaP4PerfectAlexanderState
         _ => TeaP4Clones.Jumpers(northClone)[1],
     };
 
-    public static TeaP4RadiantSide RadiantSideOf(float jumper, float northClone)
-    {
-        foreach (var side in Enum.GetValues<TeaP4RadiantSide>())
-            if (RadiantJumperOn(side, northClone) == jumper) return side;
-        throw new ArgumentOutOfRangeException(nameof(jumper), jumper, "not one of the three clones that leap");
-    }
-
     public static TeaP4BetaRole BetaRoleOfSlot(int slot) => BetaSlots[slot];
 
     public PartyRole BetaSeatOf(TeaP4BetaRole role) => BetaRoles.Single(pair => pair.Value == role).Key;
