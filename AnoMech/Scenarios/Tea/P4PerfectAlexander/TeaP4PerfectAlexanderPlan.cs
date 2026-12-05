@@ -117,20 +117,6 @@ public static class TeaP4PerfectAlexanderPlan
             if (!BetaBaits.ContainsKey(roles[healer])) return healer;
         return roles.Single(pair => pair.Value == TeaP4BetaRole.LightShort).Key;
     }
-
-    // The side a jumper's Radiant Sacrament goes off on: whoever stands farthest from a north-east clone is in the west,
-    // from a north-west one in the east, and from the middle one in the south.
-    public static TeaP4RadiantSide RadiantSide(float jumper, float northClone)
-    {
-        if (jumper == northClone || !TeaP4Clones.Jumpers(northClone).Contains(jumper))
-            throw new ArgumentOutOfRangeException(nameof(jumper), jumper, "not one of the three clones that leap");
-        return jumper switch
-        {
-            67.5f => TeaP4RadiantSide.West,
-            292.5f => TeaP4RadiantSide.East,
-            _ => TeaP4RadiantSide.South,
-        };
-    }
 }
 
 public sealed record TeaP4BusterDuty(

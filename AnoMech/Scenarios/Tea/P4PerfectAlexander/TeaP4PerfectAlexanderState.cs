@@ -128,13 +128,24 @@ public sealed class TeaP4PerfectAlexanderState
         BetaOpticalSight = overrides.BetaOpticalSight ?? (betaSpread ? TeaP4OpticalSightKind.Spread : TeaP4OpticalSightKind.Stack);
         NorthClone = overrides.BetaNorthClone ?? (northNorthWest ? 337.5f : 22.5f);
         var jumpers = TeaP4Clones.Jumpers(NorthClone);
-        RadiantJumper = overrides.BetaRadiantJumper ?? overrides.BetaRadiantSacrament switch
-        {
-            TeaP4RadiantSide.West => 67.5f,
-            TeaP4RadiantSide.East => 292.5f,
-            TeaP4RadiantSide.South => jumpers[1],
-            _ => jumpers[jumper],
-        };
+        RadiantJumper = overrides.BetaRadiantJumper
+            ?? (overrides.BetaRadiantSacrament is { } side ? RadiantJumperOn(side, NorthClone) : jumpers[jumper]);
+    }
+
+    // Whoever stands farthest from a north-east clone is in the west, from a north-west one in the east, and from the
+    // middle jumper in the south.
+    public static float RadiantJumperOn(TeaP4RadiantSide side, float northClone) => side switch
+    {
+        TeaP4RadiantSide.West => 67.5f,
+        TeaP4RadiantSide.East => 292.5f,
+        _ => TeaP4Clones.Jumpers(northClone)[1],
+    };
+
+    public static TeaP4RadiantSide RadiantSideOf(float jumper, float northClone)
+    {
+        foreach (var side in Enum.GetValues<TeaP4RadiantSide>())
+            if (RadiantJumperOn(side, northClone) == jumper) return side;
+        throw new ArgumentOutOfRangeException(nameof(jumper), jumper, "not one of the three clones that leap");
     }
 
     public static TeaP4BetaRole BetaRoleOfSlot(int slot) => BetaSlots[slot];
