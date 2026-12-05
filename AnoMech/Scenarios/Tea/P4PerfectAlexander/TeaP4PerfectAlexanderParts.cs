@@ -16,7 +16,7 @@ public enum TeaP4PerfectAlexanderPart
 public sealed record TeaP4PerfectAlexanderParts(TeaP4PerfectAlexanderPart First, TeaP4PerfectAlexanderPart Last)
 {
     // What a run plays: the fight from its start to the last part built.
-    internal static TeaP4PerfectAlexanderParts Whole => new(TeaP4PerfectAlexanderPart.FinalWord, TeaP4PerfectAlexanderPart.FinalWord);
+    internal static TeaP4PerfectAlexanderParts Whole => new(TeaP4PerfectAlexanderPart.FinalWord, TeaP4PerfectAlexanderPart.Alpha);
 
     public bool Plays(TeaP4PerfectAlexanderPart part) => part >= First && part <= Last;
 
