@@ -887,7 +887,7 @@ public class TeaP4ProjectionsTests
     public void RadiantSacramentKillsWhoeverStandsPastEightYalmsOfItsJumper(PartyRole seat, float apart, bool dies, bool invulnerable,
         TeaP4OpticalSightKind kind)
     {
-        Vector3? landed = null;
+        Vector3? landed = null, stayed = null;
         var landing = Compass(247.5f, 19f);
         var run = Run((world, fight) =>
         {
@@ -897,6 +897,7 @@ public class TeaP4ProjectionsTests
             world.Events.Add(10.5f, () =>
             {
                 landed = fight.Clones.LandedAt(67.5f);
+                stayed = fight.Clones.LandedAt(North);
                 foreach (var role in PerRole.All) TimelineRun.Place(world, role, landing.X, landing.Y);
                 var off = Compass(247.5f, 19f - apart);
                 TimelineRun.Place(world, seat, off.X, off.Y);
@@ -908,6 +909,8 @@ public class TeaP4ProjectionsTests
         Assert.That(run.Result.Deaths.Select(death => (death.Role, TeaP4OrdainedTests.Reason(death.Cause))),
             Is.EqualTo(dies ? new[] { (seat, TeaP4Actions.OutsideRadiantSacrament) } : []), run.Result.ToString);
         Assert.That(landed is { } spot ? Flat(spot) : default, Is.EqualTo(landing).Using<Vector2>(Near), "LandedAt: on the ranged it leapt onto");
+        Assert.That(stayed is { } north ? Flat(north) : default, Is.EqualTo(Compass(North, P4Geometry.CloneRadius)).Using<Vector2>(Near),
+            "LandedAt: the north clone where it stood");
         var actors = Clones(run).Select(clone => clone["actor"]).ToList();
         var radiant = run.Result.Sent("ability", P4ActionId.RadiantSacrament).Single();
         Assert.That(radiant.Actor, Is.EqualTo(actors[3]));
