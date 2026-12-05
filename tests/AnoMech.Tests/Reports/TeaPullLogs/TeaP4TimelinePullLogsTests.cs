@@ -49,23 +49,48 @@ public class TeaP4TimelinePullLogsTests
     }
 
     // The beta part starts at P 131.8, 2 s before Fate Projection beta's cast; its Surety goes off 57.30 s in, P 189.10.
-    [TestCase(0.0, "Matches")]
-    [TestCase(0.6, "Differs")]
-    public void ABetaLineIsPutOnTheFightsClockByWhereItsPartStarts(double late, string verdict)
+    // A beta line is held on beta's own clock, from that pull's Fate Projection beta, wherever on P beta began.
+    [TestCase(0.0, 0.0, "Matches")]
+    [TestCase(0.6, 0.0, "Matches")]
+    [TestCase(-0.5, 0.0, "Matches")]
+    [TestCase(0.0, 0.6, "Differs")]
+    [TestCase(-0.5, 0.6, "Differs")]
+    public void ABetaLineIsHeldOnBetasOwnClock(double betaLate, double suretyLate, string verdict)
     {
         var pull = TeaP4TestPull.Of(
         [
-            Cast(P(133.8 + late), Alexander, P4ActionId.FateProjectionBeta, 5f),
-            Hit(P(189.1 + late), HelperA, AnoMech.Scenarios.Tea.TeaPlaintIds.Surety, Player(2)),
+            Cast(P(133.8 + betaLate), Alexander, P4ActionId.FateProjectionBeta, 5f),
+            Hit(P(189.1 + betaLate + suretyLate), HelperA, AnoMech.Scenarios.Tea.TeaPlaintIds.Surety, Player(2)),
         ]);
 
         var findings = Findings(new TeaP4TimelinePullLogs(), pull);
 
+        Assert.That(findings.Named("Beta: Plaint of Surety").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
+    }
+
+    // Where beta begins on P, and the alpha part's end with it, are the party's doing: held on P, as a pick, never a
+    // verdict.
+    [TestCase(0.0)]
+    [TestCase(0.6)]
+    public void WhereBetaBeginsOnPIsAPick(double late)
+    {
+        var findings = Findings(new TeaP4TimelinePullLogs(), TeaP4TestPull.Of([Cast(P(133.8 + late), Alexander, P4ActionId.FateProjectionBeta, 5f)]));
+
         Assert.Multiple(() =>
         {
-            Assert.That(findings.Named("Fate Projection beta, cast").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
-            Assert.That(findings.Named("Beta: Plaint of Surety").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
+            Assert.That(findings.Named("Fate Projection beta, cast: where beta begins on P").Verdict, Is.EqualTo(Verdict.Inconclusive));
+            Assert.That(findings.Named("The alpha part ends").Verdict, Is.EqualTo(Verdict.Inconclusive));
+            Assert.That(findings.Named("Fate Projection beta, cast").Measured, Does.Contain(Spread.F(133.8 + late)));
         });
+    }
+
+    // Without Fate Projection beta's cast a pull gives beta no clock, so its beta lines are held to nothing.
+    [Test]
+    public void ABetaLineOfAPullWithoutBetasCastIsNotHeld()
+    {
+        var findings = Findings(new TeaP4TimelinePullLogs(), TeaP4TestPull.Of([Hit(P(189.1), HelperA, AnoMech.Scenarios.Tea.TeaPlaintIds.Surety, Player(2))]));
+
+        Assert.That(findings.Named("Beta: Plaint of Surety").Verdict, Is.EqualTo(Verdict.NotInTheseLogs));
     }
 
     [Test]

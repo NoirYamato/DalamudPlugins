@@ -6,7 +6,9 @@ using static AnoMech.Scenarios.Tea.TeaP4Constants;
 namespace AnoMech.Tests;
 
 // P4's timeline on the fight's clock, P, from his first targetable line: each part's literals, with the part's place on
-// that clock, held against what the pulls show.
+// that clock, held against what the pulls show. Where beta begins on P is the party's doing (how soon alpha's adds fall),
+// so each pull's beta events are moved onto beta's own clock first, by where that pull cast Fate Projection beta against
+// the sim's; that cast, and the alpha part's end 2 s before it, are held on P alone, as a pick.
 internal sealed class TeaP4TimelinePullLogs : ITeaPullLogMeasures
 {
     private const string Section = "P4 timeline";
@@ -19,7 +21,9 @@ internal sealed class TeaP4TimelinePullLogs : ITeaPullLogMeasures
     // scenario and which of the line's literals, what comes after it and where that is kept, and whether the pulls show
     // it as an actor appearing.
     private sealed record Row(string Key, string Name, TeaP4PerfectAlexanderPart Part, string Call, int Occurrence = 1, int Literal = 1, double Plus = 0,
-                              string Note = "", string? Constant = null, bool Appears = false);
+                              string Note = "", string? Constant = null, bool Appears = false, bool BeginsBeta = false);
+
+    private const string BetaCast = "Fate Projection beta cast 1";
 
     private static readonly Row[] Rows =
     [
@@ -91,8 +95,8 @@ internal sealed class TeaP4TimelinePullLogs : ITeaPullLogMeasures
         new("Punishment cast 1", "Ordained Punishment, cast", Parts.Alpha, "Busters.Punishment"),
         new("Punishment hit 1", "Ordained Punishment goes off", Parts.Alpha, "Busters.Punishment", Plus: 5, Note: ", the sheet's 5 s after the cast"),
         new("own ability 2", "His ability on his own spot before Fate Projection beta (18581)", Parts.Alpha, "AheadOfAFateProjection", 2),
-        new("alpha part ends 1", "The alpha part ends: 2 s before Fate Projection beta's cast", Parts.Alpha, "EndsHere", 2),
-        new("Fate Projection beta cast 1", "Fate Projection beta, cast", Parts.Beta, "FateProjectionBeta"),
+        new("alpha part ends 1", "The alpha part ends: 2 s before Fate Projection beta's cast", Parts.Alpha, "EndsHere", 2, BeginsBeta: true),
+        new(BetaCast, "Fate Projection beta, cast: where beta begins on P", Parts.Beta, "FateProjectionBeta", BeginsBeta: true),
         new("Fate Projection beta ability 1", "Fate Projection beta goes out", Parts.Beta, "FateProjectionBeta", Plus: 5, Note: ", the sheet's 5 s after the cast"),
         new("beta arena slots set 1", "Beta: the arena's slots 1, 4 and 5 set for the Calibration", Parts.Beta, "SetsTheFloor", 3),
         new("projection tethers 2", "Beta: the projections' tethers", Parts.Beta, "Projections.Project", 2),
@@ -142,8 +146,15 @@ internal sealed class TeaP4TimelinePullLogs : ITeaPullLogMeasures
     public void Observe(TeaPull pull)
     {
         if (TeaP4Fight.Of(pull) is not { } fight) return;
-        foreach (var (key, p) in Events(fight))
+        var events = Events(fight);
+        foreach (var (key, measured) in events)
         {
+            var p = measured;
+            if (OnBetasClock.Contains(key))
+            {
+                if (!events.TryGetValue(BetaCast, out var cast) || SimBetaCast is not { } simCast) continue;
+                p -= cast - simCast;
+            }
             if (!times.TryGetValue(key, out var list)) times[key] = list = [];
             list.Add((pull.Name, p));
         }
@@ -295,6 +306,10 @@ internal sealed class TeaP4TimelinePullLogs : ITeaPullLogMeasures
         return events;
     }
 
+    private static readonly HashSet<string> OnBetasClock = Rows.Where(row => row.Part == Parts.Beta && !row.BeginsBeta).Select(row => row.Key).ToHashSet();
+
+    private static readonly float? SimBetaCast = TeaP4Source.Part(Parts.Beta, "FateProjectionBeta").P;
+
     private Spread Measured(string key) => new((times.GetValueOrDefault(key) ?? []).Select(t => t.P));
 
     private List<string> PerPull(string key)
@@ -309,13 +324,15 @@ internal sealed class TeaP4TimelinePullLogs : ITeaPullLogMeasures
             var measured = Measured(row.Key);
             var verdict = sim is not { } s ? Verdict.Inconclusive
                 : measured.Count == 0 ? Verdict.NotInTheseLogs
+                : row.BeginsBeta ? Verdict.Inconclusive
                 : row.Appears ? measured.Mean - s is >= AppearsFrom and <= AppearsUpTo ? Verdict.Matches : Verdict.Differs
                 : LogFinding.Compare(measured, s, Tolerance);
             yield return new LogFinding(Section, row.Name, row.Constant is { } constant ? TeaP4Source.Constant(constant) : where,
                 sim is { } at
                     ? $"P {Spread.F(at)}: the {Part(row.Part)} part's line at {Spread.F(at - row.Plus)}{row.Note}" + (row.Constant is null ? "" : $" ({where})")
+                      + (row.BeginsBeta ? ", a pick: where beta begins on P is the party's doing" : "")
                     : "not found in the scenario",
-                $"P {measured.Describe(" s")}" + (measured.Count > 0 && sim is { } at2 ? $", {Spread.F(measured.Mean - at2, "+0.00;-0.00")} s off" : "")
+                (OnBetasClock.Contains(row.Key) ? "on beta's own clock, put on P by the sim's beta: " : "") + $"P {measured.Describe(" s")}" + (measured.Count > 0 && sim is { } at2 ? $", {Spread.F(measured.Mean - at2, "+0.00;-0.00")} s off" : "")
                 + (row.Appears ? ": an add line, which comes 0.1 to 0.45 s after the server made it" : ""),
                 verdict)
             {
