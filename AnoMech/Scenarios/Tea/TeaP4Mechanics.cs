@@ -106,6 +106,7 @@ public sealed partial class TeaP4PerfectAlexander
         Alexander.Position();
         if (!Played) return;
         Alexander.Tick();
+        March.Tick();
     }
 
     // On the run's clock, whenever it is called.
@@ -124,6 +125,10 @@ public sealed partial class TeaP4PerfectAlexander
     private const int AlphasFirstAssault = 3, AlphasAssaults = 3, AlphasDefamation = 6, AlphasSharedSentence = 7;
 
     public TeaPlaints Plaints { get; }
+
+    // On his own spot, at nobody, a little before each Fate Projection.
+    public void AheadOfAFateProjection(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => CastOnHim(at, TeaP4Actions.AheadOfAFateProjection, file, line);
 
     public void FateProjectionAlpha(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => CastOnHim(at, TeaP4Actions.FateProjectionAlpha, file, line);

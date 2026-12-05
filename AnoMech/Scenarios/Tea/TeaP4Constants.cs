@@ -12,11 +12,11 @@ public static class TeaP4Constants
 {
     // UNVERIFIED: no source names P4's weather; the floor is P3's.
     public static readonly byte? Weather = TeaConstants.Weather.BeyondTime;
-    // UNVERIFIED that it starts with the run: the fight starts it as the cutscene before P4 ends, which is not played.
+    // The fight starts it in the cutscene before P4, which is not played; a run starts on it.
     public const ushort Bgm = 726;
 
-    // The arena as P3 leaves it, the floor after Temporal Stasis' thaw, then upstream's P3 director update. UNVERIFIED for
-    // P4: no pull reached it, and the cutscene between P3 and P4 may set the floor again.
+    // The arena's slots as they stand when P4 begins, then upstream's P3 director update. UNVERIFIED: the director update,
+    // which nobody has seen sent before P4.
     public static void TheFloorAfterTheThaw(SimWorld world)
     {
         foreach (var (state, slot) in P4MapEffect.AfterTheThaw) world.Map.AddEffect(state, slot);
@@ -25,8 +25,9 @@ public static class TeaP4Constants
 
     public static class P4MapEffect
     {
-        // J Kick's slot 7, and slots 1 and 2 as the thaw leaves them; nothing changes them again to the end of P3.
-        public static readonly (uint State, byte Slot)[] AfterTheThaw = [(0x00020001, 1), (0x00200001, 2), (0x00020004, 7)];
+        // Slot 6 stays as the zone sets it.
+        public static readonly (uint State, byte Slot)[] AfterTheThaw =
+            [(0x00020001, 1), (0x00080004, 2), (0x00020001, 3), (0x00020001, 4), (0x00020001, 5), (0x00020004, 7)];
     }
 
     public static class P4ActorId
@@ -49,7 +50,7 @@ public static class TeaP4Constants
         public const uint OpticalSightSpread = 18570;                // him, 3 s
         public const uint OpticalSightStack = 18571;                 // him, 3 s
         public const uint Faithlessness = 19073;                     // r100, after a stack taken alone
-        // At a follower the march kills, from a helper. UNVERIFIED: which row goes with which colour.
+        // At a follower the march kills, from a helper.
         public const uint DivineRetributionLight = 18562;
         public const uint DivineRetributionDark = 18563;
         public const uint JJump = 18565;                             // a clone at a location, instant, r10
@@ -79,6 +80,7 @@ public static class TeaP4Constants
         public const uint ShownFirstStillness = 19214;
         public const uint FateProjectionAlpha = 18555;               // him, 5 s
         public const uint FateCalibrationAlpha = 18556;              // him, 22 s
+        public const uint AheadOfAFateProjection = 18581;            // him->self, instant, no effect
         // Another fight's cross, 16 y wide, cast from a helper on a firing clone for its omen alone: P4's own show
         // (18591) is instant and draws no cross. UNVERIFIED: that 18591 shows no cross of its own in the client, and
         // that the borrowed row's name shows on no bar, the helper being unseen and off the enemy list.
@@ -98,6 +100,7 @@ public static class TeaP4Constants
         public const ushort TemporalDisplacement = 2165;             // a jailed player
         public const ushort TemporalDisplacementOfStasis = 1119;     // P3's Temporal Stasis
         public const ushort Stun = 4163;
+        public const ushort MagicVulnerabilityUp = 1138;             // on whoever a Reprobation hits
         // On a projection, with param ProjectionLight or ProjectionDark. UNVERIFIED: one source gives both params.
         public const ushort ProjectionColour = 2195;
         public const ushort ProjectionLight = 0x84;
@@ -140,8 +143,7 @@ public static class TeaP4Constants
         // UNVERIFIED: one source gives the safe inner radius 8; the sheet gives only the outer 60.
         public const float RadiantSacramentSafeWithin = 8f;
 
-        // How far the march pushes each follower. UNVERIFIED: one source's hint; a player in the air for part of it was
-        // seen to march about 17 y.
+        // How far the march pushes each follower. UNVERIFIED: followers were drawn marching 19.3 to 20.2 y.
         public const float MarchLength = 20f;
         // A follower nearer its beacon than this has no direction from it, and is pushed backward along its own facing,
         // as the engine pushes a bot standing on a push's source. UNVERIFIED: what the game does with one there.
@@ -149,9 +151,9 @@ public static class TeaP4Constants
         // A light follower dies whose centre comes this near its beacon's. UNVERIFIED: the two players' hitboxes, taken
         // for a touch; one source says only that a touch kills, and another's 22 y start is a hint, not a line.
         public const float LightFollowerTouchesWithin = 1.0f;
-        // A dark follower dies that stood farther than this from its beacon as the march began. UNVERIFIED: one source's
-        // hint; another says only that one too far dies.
-        public const float DarkFollowerReach = 5.0f;
+        // A dark follower dies that stood farther than this from its beacon as the march was ordained. UNVERIFIED: followers
+        // lived from up to 4.09 y and died from 4.22 y.
+        public const float DarkFollowerReach = 4.15f;
         // Individual and Collective Reprobation's circles, the sheet's.
         public const float ReprobationRadius = 6.0f;
     }
@@ -170,16 +172,19 @@ public static class TeaP4Constants
         // never redraws a tether drawn to it then. Past the spawn's 20-frame timeout at 10 frames a second.
         public const float SpawnedAheadOfItsShow = 2.0f;
 
-        // UNVERIFIED, every one of these: no pull of P4 has been measured.
-        // The Final Word's statuses last from their landing to the Ordained statuses that replace them, the scenario's
-        // 16.9 to 26.6 (whether the client shows a timer on them at all is unknown).
-        public const float FinalWordStatusesLast = 9.7f;
-        // The march stands still this long under the Ordained statuses, then pushes for MarchPush: from the statuses to
-        // the march's end lie 4.1 to 5.0 s, and the push may run up to 4.3 s. The push eases out as the engine eases a
-        // bot's slide, 1 - (1 - t)^2 of the way at t of its time; the client's slide of the human may run otherwise,
-        // which moves only the moment a follower crosses the rim or touches its light beacon, never who dies.
-        public const float MarchStandstill = 0.7f;
-        public const float MarchPush = 3.4f;
+        // The Final Word's statuses last from their landing to the Ordained statuses that replace them.
+        public const float FinalWordStatusesLast = 10.0f;
+        // The march stands still this long under the Ordained statuses, then pushes for MarchPush, at one speed, the
+        // statuses running out as it ends. UNVERIFIED: that the client slides the human at one speed too, which would
+        // move only the moment a follower crosses the rim or touches its light beacon, never who dies.
+        public const float MarchStandstill = 1.0f;
+        public const float MarchPush = 4.0f;
+        // A dark follower too far from its beacon is struck this long after the Ordain, its Ordained status taken off
+        // DarkFollowersStatusGoesBefore ahead of the strike.
+        public const float DarkFollowerStruckAfterTheOrdain = 4.72f;
+        public const float DarkFollowersStatusGoesBefore = 0.09f;
+        // Each Reprobation's Magic Vulnerability Up on whoever it hits.
+        public const float ReprobationVulnerability = 3.96f;
 
         // Ordained Capital Punishment's three hits, this long after its bar ends. UNVERIFIED: one source's timing.
         public static readonly float[] CapitalPunishmentHits = [3.1f, 4.2f, 5.3f];

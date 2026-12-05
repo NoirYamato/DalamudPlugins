@@ -13,11 +13,10 @@ namespace AnoMech.Scenarios.Tea;
 public enum TeaP4OpticalSightKind { Spread, Stack }
 
 // Optical Sight's markers and the Reprobations they call: a spread on every living player, or two stacks on the two
-// marked. The rows carry no effect; who dies is decided here from where everyone stands as each goes off. A spread on
-// another player and a player in both stacks die (UNVERIFIED: the sources speak only of heavy damage, and nobody was
-// seen to die of either). A tank under its invulnerability is spared a spread, a stack too thin and both stacks
-// (UNVERIFIED: no source says), but not the Faithlessness a stack taken alone sets off. The Magic Vulnerability Up each
-// Reprobation leaves is not played.
+// marked. The rows carry no effect; who dies is decided here from where everyone stands as each goes off, and whoever a
+// Reprobation hits carries its Magic Vulnerability Up, which only shows. A spread on another player and a player in both
+// stacks die (UNVERIFIED: each was seen only once). A tank under its invulnerability is spared a spread, a stack too thin
+// and both stacks (UNVERIFIED: no source says), but not the Faithlessness a stack taken alone sets off.
 public sealed class TeaP4OpticalSight(TeaP4PerfectAlexander fight)
 {
     internal const string InAnotherSpread =
@@ -69,6 +68,7 @@ public sealed class TeaP4OpticalSight(TeaP4PerfectAlexander fight)
             if (!fight.Played) return;
             var living = fight.World.Party.ActiveMembers().ToList();
             foreach (var member in living) fight.CastFromHelper(Actions.IndividualReprobation, member);
+            foreach (var member in living) Vulnerable(member);
             var verdicts = new Verdicts();
             foreach (var member in living.Where(member => !TeaParty.Invulnerable(member)))
                 if (living.Any(other => other != member && Within(member, other)))
@@ -87,6 +87,7 @@ public sealed class TeaP4OpticalSight(TeaP4PerfectAlexander fight)
         var living = fight.World.Party.ActiveMembers().ToList();
         var stacks = targets.OfType<SimCharacter>().Select(target => (Target: target, In: living.Where(member => Within(member, target)).ToList())).ToList();
         foreach (var (target, _) in stacks) fight.CastFromHelper(Actions.CollectiveReprobation, target);
+        foreach (var member in stacks.SelectMany(stack => stack.In).Distinct()) Vulnerable(member);
         if (stacks.Any(stack => stack.In.Count == 1))
         {
             fight.World.Party.WipeAllPlayers(P4ActionId.Faithlessness, AStackTakenAlone);
@@ -102,6 +103,9 @@ public sealed class TeaP4OpticalSight(TeaP4PerfectAlexander fight)
         }
         verdicts.Deal();
     }
+
+    private static void Vulnerable(SimCharacter member)
+        => member.AddStatus(P4StatusId.MagicVulnerabilityUp, P4Duration.ReprobationVulnerability);
 
     private SimCharacter? Living(PartyRole seat) => fight.World.Party.Get(seat) is { } member && member.IsAlive() ? member : null;
 

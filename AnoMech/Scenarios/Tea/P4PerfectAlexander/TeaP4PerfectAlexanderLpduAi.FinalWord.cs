@@ -17,8 +17,8 @@ public partial class TeaP4PerfectAlexanderLpduAi
 
     private const float MotionsStep = 4.2f;
 
-    private const float TheDarkFollowersFirstLookAtAHumanDarkBeaconAt = 24.0f;
-    private const float TheDarkFollowersLastLookAtAHumanDarkBeaconAt = 25.25f;
+    private const float TheDarkFollowersFirstLookAtAHumanDarkBeaconAt = 24.25f;
+    private const float TheDarkFollowersLastLookAtAHumanDarkBeaconAt = 25.5f;
     private const float TheDarkFollowersLookEvery = 0.25f;
     private const float AHumanDarkBeaconStandsStillWithin = 0.1f;
     private const float AHumanDarkBeaconIsOffItsSpotBeyond = 0.3f;
@@ -63,21 +63,21 @@ public partial class TeaP4PerfectAlexanderLpduAi
         ai.Move(start + 17.2f, TheLightFollowersJoinTheKnotAtTheEdgeOfC);
         if (state.FirstOrder == TeaP4Order.Motion)
         {
-            ai.Move(start + 22.8f, EveryoneStepsAsideAsOrdainedMotionTakesEffect, ABeaconOrADarkFollowersJitter);
-            ai.Move(start + 23.5f, TheBeaconsAndTheDarkFollowersStepBackOntoTheirSpots, ABeaconOrADarkFollowersJitter);
-            ai.Move(start + 23.5f, TheLightFollowersStepBackIntoTheKnot);
+            ai.Move(start + 22.97f, EveryoneStepsAsideAsOrdainedMotionTakesEffect, ABeaconOrADarkFollowersJitter);
+            ai.Move(start + 23.67f, TheBeaconsAndTheDarkFollowersStepBackOntoTheirSpots, ABeaconOrADarkFollowersJitter);
+            ai.Move(start + 23.67f, TheLightFollowersStepBackIntoTheKnot);
         }
         EveryLook(TheDarkFollowersLookEvery, start + TheDarkFollowersFirstLookAtAHumanDarkBeaconAt, start + TheDarkFollowersLastLookAtAHumanDarkBeaconAt,
             at => ai.Move(at, TheDarkFollowersStandOffAHumanDarkBeaconWhereItStands, ABeaconOrADarkFollowersJitter));
         if (state.SecondOrder == TeaP4Order.Motion)
         {
-            ai.Move(start + 33.0f, TheFollowersWalkSouthAsOrdainedMotionTakesEffect, ABeaconOrADarkFollowersJitter);
-            ai.Move(start + 33.0f, TheBeaconsWalkToTheWait, ABeaconOrADarkFollowersJitter);
+            ai.Move(start + 34.12f, TheFollowersWalkSouthAsOrdainedMotionTakesEffect, ABeaconOrADarkFollowersJitter);
+            ai.Move(start + 34.12f, TheBeaconsWalkToTheWait, ABeaconOrADarkFollowersJitter);
         }
-        ai.Move(start + 33.6f, EveryoneWaitsNorthOfHim, TheWaitsJitter);
-        EveryoneTakesItsOpticalSightSpots(start + 40.8f, state.FirstOpticalSight);
-        EveryoneTakesItsOpticalSightSpots(start + 46.9f, state.SecondOpticalSight);
-        ai.Move(start + 51.9f, EveryoneOnTheUptimeLayout);
+        ai.Move(start + 34.72f, EveryoneWaitsNorthOfHim, TheWaitsJitter);
+        EveryoneTakesItsOpticalSightSpots(start + 41.9f, state.FirstOpticalSight);
+        EveryoneTakesItsOpticalSightSpots(start + 48.07f, state.SecondOpticalSight);
+        ai.Move(start + 53.07f, EveryoneOnTheUptimeLayout);
     }
 
     private void EveryoneTakesItsOpticalSightSpots(float at, TeaP4OpticalSightKind kind)

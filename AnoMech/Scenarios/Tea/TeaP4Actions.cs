@@ -105,5 +105,7 @@ public static class TeaP4Actions
 
     public static readonly EnemyAction FateCalibrationAlpha = new(P4ActionId.FateCalibrationAlpha);
 
+    public static readonly EnemyAction AheadOfAFateProjection = new(P4ActionId.AheadOfAFateProjection);
+
     public static readonly EnemyAction CrossOmen = new(P4ActionId.CrossOmen);
 }

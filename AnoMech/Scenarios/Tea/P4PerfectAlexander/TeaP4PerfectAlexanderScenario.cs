@@ -86,23 +86,20 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
     {
         fight.TurnsTargetable(start + 2.0f);
         fight.TheFinalWord(start + 12.1f);
-        // UNVERIFIED: 0.8 s after the bar ends, one source's; none closer.
         fight.March.DealTheFinalWord(start + 16.9f, state.FinalWord);
-        fight.OrdainedMotionOrStillness(start + 19.1f, state.FirstOrder);
-        fight.Ordained.Resolve(start + 23.1f, state.FirstOrder);
-        // UNVERIFIED: the Ordained statuses 3.5 s after the first order resolves, one source's.
-        fight.March.Ordain(start + 26.6f, state.FinalWord);
-        fight.OrdainedMotionOrStillness(start + 29.3f, state.SecondOrder);
-        fight.Ordained.Resolve(start + 33.3f, state.SecondOrder);
-        // UNVERIFIED: each Optical Sight's markers 5.1 s before its Reprobation, one source's; and whether the first bar
-        // starts with its markers or 0.1 s after them, as the second does.
-        fight.OpticalSight.Mark(start + 40.5f, state.FirstOpticalSight, state.StackOrder);
-        fight.OpticalSightBar(start + 40.5f, state.FirstOpticalSight);
-        fight.OpticalSight.Reprobation(start + 45.6f, state.FirstOpticalSight);
-        fight.OpticalSight.Mark(start + 46.6f, state.SecondOpticalSight, state.StackOrder);
-        fight.OpticalSightBar(start + 46.7f, state.SecondOpticalSight);
-        fight.OpticalSight.Reprobation(start + 51.7f, state.SecondOpticalSight);
-        if (!state.Parts.Plays(Alpha)) fight.EndsHere(start + 57.6f);
+        fight.OrdainedMotionOrStillness(start + 19.29f, state.FirstOrder);
+        fight.Ordained.Resolve(start + 23.27f, state.FirstOrder);
+        fight.March.Ordain(start + 26.85f, state.FinalWord);
+        fight.OrdainedMotionOrStillness(start + 30.46f, state.SecondOrder);
+        fight.Ordained.Resolve(start + 34.42f, state.SecondOrder);
+        fight.OpticalSight.Mark(start + 41.6f, state.FirstOpticalSight, state.StackOrder);
+        fight.OpticalSightBar(start + 41.6f, state.FirstOpticalSight);
+        fight.OpticalSight.Reprobation(start + 46.7f, state.FirstOpticalSight);
+        fight.OpticalSight.Mark(start + 47.77f, state.SecondOpticalSight, state.StackOrder);
+        fight.OpticalSightBar(start + 47.77f, state.SecondOpticalSight);
+        fight.OpticalSight.Reprobation(start + 52.87f, state.SecondOpticalSight);
+        fight.AheadOfAFateProjection(start + 58.02f);
+        if (!state.Parts.Plays(Alpha)) fight.EndsHere(start + 58.84f);
     }
 
     private void FateCalibrationAlphaIntoTheFirstBusters(float start)

@@ -26,7 +26,7 @@ public sealed record TeaP4PerfectAlexanderParts(TeaP4PerfectAlexanderPart First,
     public static float FightClock(TeaP4PerfectAlexanderPart part) => part switch
     {
         TeaP4PerfectAlexanderPart.FinalWord => -2.0f,
-        TeaP4PerfectAlexanderPart.Alpha => 55.6f,
+        TeaP4PerfectAlexanderPart.Alpha => 56.84f,
         _ => throw new ArgumentOutOfRangeException(nameof(part), part, "no timeline for this part yet"),
     };
 
