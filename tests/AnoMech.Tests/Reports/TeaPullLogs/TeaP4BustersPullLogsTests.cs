@@ -10,8 +10,8 @@ public class TeaP4BustersPullLogsTests
     private const double BarEnds = 114.47;
 
     // Ordained Capital Punishment's bar and its three hits on the sim's times after it, the first two on both tanks and the
-    // third on seat 1 alone, which lives.
-    private static TeaPull CapitalPunishment() => TeaP4TestPull.Of(
+    // third on seat 1 alone, which it leaves at `aloneLeaves` hit points.
+    private static TeaPull CapitalPunishment(int aloneLeaves = 21516) => TeaP4TestPull.Of(
     [
         Cast(P(BarEnds - 3), Alexander, P4ActionId.CapitalPunishment, 3f),
         .. P4Duration.CapitalPunishmentHits.Take(2).SelectMany((after, i) => new[]
@@ -20,7 +20,7 @@ public class TeaP4BustersPullLogsTests
             Hit(P(BarEnds + after), Alexander, P4ActionId.CapitalPunishmentHit, Player(2), aoe: true, index: 1, count: 2, sequence: (uint)(11 + 2 * i), damage: 20000),
         }),
         Hit(P(BarEnds + P4Duration.CapitalPunishmentHits[2]), Alexander, P4ActionId.CapitalPunishmentHit, Player(1), aoe: true, sequence: 20, damage: 16601),
-        EffectResult(P(BarEnds + P4Duration.CapitalPunishmentHits[2] + 0.4), Player(1), 20, 21516, Centre),
+        EffectResult(P(BarEnds + P4Duration.CapitalPunishmentHits[2] + 0.4), Player(1), 20, aloneLeaves, Centre),
     ]);
 
     [Test]
@@ -31,12 +31,13 @@ public class TeaP4BustersPullLogsTests
         Assert.That(Enumerable.Range(1, 3).Select(i => findings.Named($"Ordained Capital Punishment's hit {i}").Verdict), Is.All.EqualTo(Verdict.Matches));
     }
 
-    [Test]
-    public void AHitTakenAloneThatLeavesItsTankStandingDiffers()
+    [TestCase(21516, "Matches")]
+    [TestCase(0, "Differs")]
+    public void AHitTakenAloneIsHeldToLeaveItsTankStanding(int aloneLeaves, string verdict)
     {
-        var finding = Findings(new TeaP4BustersPullLogs(), CapitalPunishment()).Named("Ordained Capital Punishment taken alone kills");
+        var finding = Findings(new TeaP4BustersPullLogs(), CapitalPunishment(aloneLeaves)).Named("Ordained Capital Punishment taken alone kills nobody");
 
-        Assert.That(finding.Verdict, Is.EqualTo(Verdict.Differs), string.Join("; ", finding.Details));
+        Assert.That(finding.Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)), string.Join("; ", finding.Details));
     }
 
     // Seat 2 Provokes him off seat 1, and his own target line shows seat 2 `after` seconds on: each such line is only an

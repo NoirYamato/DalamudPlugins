@@ -44,11 +44,13 @@ internal sealed class TeaP4TimelinePullLogs : ITeaPullLogMeasures
         new("Final Word part ends 1", "The Final Word part ends: 2 s before Fate Projection alpha's cast", Parts.FinalWord, "EndsHere"),
         new("Fate Projection alpha cast 1", "Fate Projection alpha, cast", Parts.Alpha, "FateProjectionAlpha"),
         new("Fate Projection alpha ability 1", "Fate Projection alpha goes out", Parts.Alpha, "FateProjectionAlpha", Plus: 5, Note: ", the sheet's 5 s after the cast"),
+        new("arena slots set 1", "The arena's slots 1, 4 and 5 set for the Calibration", Parts.Alpha, "SetsTheFloor"),
         new("projection tethers 1", "The projections' tethers", Parts.Alpha, "Projections.Project"),
         new("projections appear 1", "The projections appear", Parts.Alpha, "Projections.Project", Literal: 2, Note: ", shown by a warp-in, spawned hidden 2 s before the tethers",
             Appears: true),
-        new("Fate Calibration alpha cast 1", "Fate Calibration alpha, cast", Parts.Alpha, "FateCalibrationAlpha"),
+        new("his model state 1", "His model state 4", Parts.Alpha, "TakesModelState"),
         new("clones shown 1", "The clones are shown: the first warp-in on a clone", Parts.Alpha, "Clones.Spawn"),
+        new("Fate Calibration alpha cast 1", "Fate Calibration alpha, cast", Parts.Alpha, "FateCalibrationAlpha"),
         new("clone tell 1", "A clone's first tell (18584), cast", Parts.Alpha, "Clones.TellTheFirstOrder"),
         new("first order shown 1", "The first order shown at the projections", Parts.Alpha, "Projections.ShowTheFirstOrder"),
         new("defamation shown 1", "The defamation shown", Parts.Alpha, "Projections.ShowTheDefamation"),
@@ -59,29 +61,36 @@ internal sealed class TeaP4TimelinePullLogs : ITeaPullLogMeasures
         new("cross shown 1", "The first cross shown", Parts.Alpha, "Clones.ShowTheirCrosses"),
         new("cross shown 2", "The second cross shown", Parts.Alpha, "Clones.ShowTheirCrosses", Literal: 2),
         new("cross shown 3", "The third cross shown", Parts.Alpha, "Clones.ShowTheirCrosses", Literal: 3),
+        new("clones warp out 1", "The clones warp out as the Calibration goes out", Parts.Alpha, "Clones.WarpOut"),
         new("Fate Calibration alpha ability 1", "Fate Calibration alpha goes out", Parts.Alpha, "FateCalibrationAlpha", Plus: 22, Note: ", the sheet's 22 s after the cast"),
-        new("projections leave 1", "The projections leave: the first dropped", Parts.Alpha, "Projections.Leave"),
+        new("clones warp in 1", "The clones warp in again", Parts.Alpha, "Clones.WarpIn"),
+        new("arena slots back 1", "The arena's slots back", Parts.Alpha, "SetsTheFloor", 2),
+        new("his model state back 1", "His model state back to 0", Parts.Alpha, "TakesModelState", 2),
+        new("projections leave 1", "The projections leave: the Shared Sentence's", Parts.Alpha, "Projections.TheSharedSentenceLeaves"),
+        new("projections leave 2", "The projections leave: the Aggravated Assaults'", Parts.Alpha, "Projections.TheAssaultsLeave"),
         new("warps out 1", "He warps out: untargetable", Parts.Alpha, "WarpsOut"),
+        new("projections leave 3", "The projections leave: the rest", Parts.Alpha, "Projections.TheRestLeave"),
         new("alpha order 1", "Alpha's first order goes out", Parts.Alpha, "OrdainedAlpha"),
         new("Obloquy 1", "Plaint of Obloquy", Parts.Alpha, "ThePlaints"),
-        new("Solidarity 1", "Plaint of Solidarity", Parts.Alpha, "ThePlaints"),
-        new("Severity 1", "Plaint of Severity", Parts.Alpha, "ThePlaints"),
+        new("Solidarity 1", "Plaint of Solidarity", Parts.Alpha, "ThePlaints", 2),
+        new("Severity 1", "Plaint of Severity", Parts.Alpha, "ThePlaints", 3),
         new("alpha order 2", "Alpha's second order goes out", Parts.Alpha, "OrdainedAlpha", 2),
         new("cross fires 1", "The first cross fires", Parts.Alpha, "Clones.FireTheirCrosses"),
         new("cross fires 2", "The second cross fires", Parts.Alpha, "Clones.FireTheirCrosses", Literal: 2),
         new("cross fires 3", "The third cross fires", Parts.Alpha, "Clones.FireTheirCrosses", Literal: 3),
-        new("clones leave 1", "The clones leave: their warp-out after the crosses", Parts.Alpha, "Clones.Leave"),
+        new("clones leave 1", "The clones leave: their warp-out after the crosses", Parts.Alpha, "Clones.WarpOut", 2),
         new("warps in 1", "He warps back in: targetable", Parts.Alpha, "WarpsIn"),
         new("Capital Punishment cast 1", "Ordained Capital Punishment, cast", Parts.Alpha, "Busters.CapitalPunishment"),
         new("Capital Punishment ability 1", "Ordained Capital Punishment goes out", Parts.Alpha, "Busters.CapitalPunishment", Plus: 3, Note: ", the sheet's 3 s after the cast"),
         new("Capital Punishment hit 1", "Capital Punishment's first hit", Parts.Alpha, "Busters.CapitalPunishment", Plus: 3 + P4Duration.CapitalPunishmentHits[0],
-            Note: $", {P4Duration.CapitalPunishmentHits[0]} s after its bar", Constant: "float[] CapitalPunishmentHits ="),
+            Note: $", {P4Duration.CapitalPunishmentHits[0]} s after its ability", Constant: "float[] CapitalPunishmentHits ="),
         new("Capital Punishment hit 2", "Capital Punishment's second hit", Parts.Alpha, "Busters.CapitalPunishment", Plus: 3 + P4Duration.CapitalPunishmentHits[1],
-            Note: $", {P4Duration.CapitalPunishmentHits[1]} s after its bar", Constant: "float[] CapitalPunishmentHits ="),
+            Note: $", {P4Duration.CapitalPunishmentHits[1]} s after its ability", Constant: "float[] CapitalPunishmentHits ="),
         new("Capital Punishment hit 3", "Capital Punishment's third hit", Parts.Alpha, "Busters.CapitalPunishment", Plus: 3 + P4Duration.CapitalPunishmentHits[2],
-            Note: $", {P4Duration.CapitalPunishmentHits[2]} s after its bar", Constant: "float[] CapitalPunishmentHits ="),
+            Note: $", {P4Duration.CapitalPunishmentHits[2]} s after its ability", Constant: "float[] CapitalPunishmentHits ="),
         new("Punishment cast 1", "Ordained Punishment, cast", Parts.Alpha, "Busters.Punishment"),
         new("Punishment hit 1", "Ordained Punishment goes off", Parts.Alpha, "Busters.Punishment", Plus: 5, Note: ", the sheet's 5 s after the cast"),
+        new("own ability 2", "His ability on his own spot before Fate Projection beta (18581)", Parts.Alpha, "AheadOfAFateProjection", 2),
         new("alpha part ends 1", "The alpha part ends: 2 s before Fate Projection beta's cast", Parts.Alpha, "EndsHere", 2),
     ];
 
@@ -146,9 +155,26 @@ internal sealed class TeaP4TimelinePullLogs : ITeaPullLogMeasures
         Number("Fate Calibration alpha ability", His(P4ActionId.FateCalibrationAlpha));
         if (projectionAlpha is { } from)
         {
-            Number("clones shown", fight.Timelines(TeaP4LogIds.WarpEnd, fight.IsClone).Where(t => t.Time > from).Select(t => t.Time).Take(1));
-            Number("projections leave", fight.Projections.Select(p => fight.LeftAt(p.Actor, p.Added)).OfType<DateTimeOffset>().Where(t => t > from).Order().Take(1));
+            var shown = Clustered(fight.Timelines(TeaP4LogIds.WarpEnd, fight.IsClone).Where(t => t.Time > from).Select(t => t.Time)).ToList();
+            Number("clones shown", shown.Take(1));
+            Number("clones warp in", shown.Skip(1).Take(1));
+            if (shown.Count > 1)
+                Number("clones warp out", fight.Timelines(TeaP4LogIds.WarpStart, fight.IsClone).Where(t => t.Time > shown[0] && t.Time < shown[1]).Select(t => t.Time).Take(1));
+            Number("projections leave", Clustered(fight.Projections.Select(p => fight.LeftAt(p.Actor, p.Added)).OfType<DateTimeOffset>().Where(t => t > from), 0.2).Take(3));
             Number("warps out", pull.Targetables.Where(t => !t.Targetable && t.Actor == fight.Alexander && t.Time > from).Select(t => t.Time).Take(1));
+            var calibrating = PullLog.Clusters(pull.MapEffects.Where(m => m.Time > from && m.Flags == TeaP4LogIds.CalibrationSlots), m => m.Time, 1).FirstOrDefault();
+            if (calibrating is { Count: > 0 })
+            {
+                Number("arena slots set", [calibrating[0].Time]);
+                var slots = calibrating.Select(m => m.Slot).ToHashSet();
+                Number("arena slots back", pull.MapEffects.Where(m => m.Time > calibrating[^1].Time && slots.Contains(m.Slot)).Select(m => m.Time).Take(1));
+            }
+            var states = pull.ModelStates.Where(m => m.Actor == fight.Alexander && m.Time > from).ToList();
+            if (states.FirstOrDefault(m => m.State == TeaP4LogIds.CalibrationState) is { } calibrationState)
+            {
+                Number("his model state", [calibrationState.Time]);
+                Number("his model state back", states.Where(m => m.Time > calibrationState.Time && m.State == 0).Select(m => m.Time).Take(1));
+            }
         }
         Number("clone tell", Starts(P4ActionId.CloneFirstTell));
         Number("first order shown", Hits(TeaP4LogIds.ShownFirstOrders));

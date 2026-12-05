@@ -44,15 +44,15 @@ internal sealed class TeaP4BustersPullLogs : ITeaPullLogMeasures
     private void CapitalPunishment(TeaP4Fight fight, ActCast bar)
     {
         var pull = fight.Pull;
-        var barEnds = bar.Time.AddSeconds(TeaP4LogIds.SheetCast[P4ActionId.CapitalPunishment]);
-        var volleys = fight.Volleys(P4ActionId.CapitalPunishmentHit).Where(v => PullLog.Seconds(barEnds, v[0].Time) is > 0 and < 8).Take(3).ToList();
+        var abilityAt = bar.Time.AddSeconds(TeaP4LogIds.SheetCast[P4ActionId.CapitalPunishment]);
+        var volleys = fight.Volleys(P4ActionId.CapitalPunishmentHit).Where(v => PullLog.Seconds(abilityAt, v[0].Time) is > 0 and < 8).Take(3).ToList();
         for (var i = 0; i < volleys.Count; i++)
         {
             var volley = volleys[i];
             var at = volley[0].Time;
-            hitsAfter[i].Add(PullLog.Seconds(barEnds, at));
+            hitsAfter[i].Add(PullLog.Seconds(abilityAt, at));
             var struck = volley.Where(h => h.HitSomeone && ActorIds.IsPlayer(h.Target)).ToList();
-            hits.Add($"{fight.Name}: hit {i + 1} {Spread.F(PullLog.Seconds(barEnds, at))} s after the bar, on {string.Join(", ", struck.Select(h => pull.Who(h.Target)))}");
+            hits.Add($"{fight.Name}: hit {i + 1} {Spread.F(PullLog.Seconds(abilityAt, at))} s after its ability, on {string.Join(", ", struck.Select(h => pull.Who(h.Target)))}");
             nonTanks.Observe(pull, struck.Where(h => !pull.IsTank(h.Target)), h => $"hit {i + 1} at P {Spread.F(fight.P(h.Time))}");
             if (struck.Select(h => h.Target).Distinct().Count() != 1) continue;
             var target = struck[0].Target;
@@ -105,17 +105,17 @@ internal sealed class TeaP4BustersPullLogs : ITeaPullLogMeasures
         {
             var after = new Spread(hitsAfter[i]);
             var sim = P4Duration.CapitalPunishmentHits[i];
-            yield return new LogFinding(Section, $"Ordained Capital Punishment's hit {i + 1} after its bar ends", TeaP4Source.Constant("float[] CapitalPunishmentHits ="),
+            yield return new LogFinding(Section, $"Ordained Capital Punishment's hit {i + 1} after its ability", TeaP4Source.Constant("float[] CapitalPunishmentHits ="),
                 $"{Spread.F(sim)} s", after.Describe(" s"), LogFinding.Compare(after, sim, 0.1))
             {
                 Details = i == 0 ? hits : new List<string>(),
             };
         }
 
-        yield return new LogFinding(Section, "Ordained Capital Punishment taken alone kills", SimSource.Line(TeaP4Source.Busters, "internal const string CapitalPunishmentTakenAlone ="),
-            "death",
+        yield return new LogFinding(Section, "Ordained Capital Punishment taken alone kills nobody", SimSource.Line(TeaP4Source.Busters, "TooFew: null"),
+            "the tank lives; no health is played",
             aloneDied + aloneLived == 0 ? "no hit taken alone" : $"{aloneDied} of {aloneDied + aloneLived} hits taken alone killed",
-            aloneDied + aloneLived == 0 ? Verdict.NotInTheseLogs : aloneLived == 0 ? Verdict.Matches : Verdict.Differs)
+            aloneDied + aloneLived == 0 ? Verdict.NotInTheseLogs : aloneDied == 0 ? Verdict.Matches : Verdict.Differs)
         {
             Details = alone,
         };

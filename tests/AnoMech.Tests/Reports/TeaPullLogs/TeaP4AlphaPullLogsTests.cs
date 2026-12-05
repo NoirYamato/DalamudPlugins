@@ -33,9 +33,9 @@ public class TeaP4AlphaPullLogsTests
         });
     }
 
-    // The sim casts the first tell from every clone at once.
-    [TestCase(4, "Matches")]
-    [TestCase(1, "Differs")]
+    // The sim casts the first tell from the westernmost clone alone.
+    [TestCase(1, "Matches")]
+    [TestCase(4, "Differs")]
     public void TheClonesFirstTellIsHeldToHowManyClonesCastIt(int clones, string verdict)
     {
         var pull = TeaP4TestPull.Of([.. ClonesShown(), .. Enumerable.Range(1, clones).Select(n => Cast(P(72.07), Clone(n), P4ActionId.CloneFirstTell, 1f))]);
