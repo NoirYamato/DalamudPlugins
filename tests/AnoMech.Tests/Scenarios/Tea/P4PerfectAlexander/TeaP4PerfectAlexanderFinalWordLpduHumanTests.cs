@@ -25,10 +25,10 @@ public class TeaP4PerfectAlexanderFinalWordLpduHumanTests
     private static IEnumerable<(int Seed, int Run)> Seeds => Enumerable.Range(1, TestContext.Parameters.Get("HumanSeeds", UsualSeeds)).Select(i => (17 * i, i - 1));
     private static readonly float[] ReactionTimes = [0f, 0.25f, 0.5f];
 
-    private const float FirstOrderResolves = 23.1f, SecondOrderResolves = 33.3f;
-    private const float PushStarts = 27.3f, PushEnds = 30.7f;
-    private const float FirstReprobation = 45.6f, SecondReprobation = 51.7f;
-    private const float TheTimelineEnds = 57.6f;
+    private const float FirstOrderResolves = 23.27f, SecondOrderResolves = 34.42f;
+    private const float PushStarts = 27.85f, PushEnds = 31.85f, DarkStruck = 31.57f;
+    private const float FirstReprobation = 46.7f, SecondReprobation = 52.87f;
+    private const float TheTimelineEnds = 58.84f;
     private const float AtItsTime = 0.1f;
 
     private static TeaP4Order FirstOrderOf(int run) => run % 4 is 0 or 2 ? TeaP4Order.Motion : TeaP4Order.Stillness;
@@ -156,7 +156,7 @@ public class TeaP4PerfectAlexanderFinalWordLpduHumanTests
         => Loses(BySeat, new TeaP4HumanStance { UnderMotion = TeaP4OrderPlay.StandsStill }, (who, deal, _) =>
             [
                 (who, P4ActionId.OrdainedMotionFailed, TeaP4Ordained.StoodStillUnderMotion, FirstOrderResolves),
-                .. Followers(deal, TeaP4Colour.Light).Select(follower => (follower, P4ActionId.DivineRetributionLight, TeaP4March.ItsBeaconFell, PushStarts)),
+                .. Followers(deal, TeaP4Colour.Light).Select(follower => (follower, P4ActionId.DivineRetributionLight, TeaP4March.ItsBeaconFell, FirstOrderResolves)),
             ], TeaP4FinalWordKind.LightBeacon, first: TeaP4Order.Motion);
 
     [Test]
@@ -164,7 +164,7 @@ public class TeaP4PerfectAlexanderFinalWordLpduHumanTests
         => Loses(BySeat, new TeaP4HumanStance { UnderStillness = TeaP4OrderPlay.Steps }, (who, deal, _) =>
             [
                 (who, P4ActionId.OrdainedStillnessFailed, TeaP4Ordained.MovedUnderStillness, FirstOrderResolves),
-                .. Followers(deal, TeaP4Colour.Dark).Select(follower => (follower, P4ActionId.DivineRetributionDark, TeaP4March.ItsBeaconFell, PushStarts)),
+                .. Followers(deal, TeaP4Colour.Dark).Select(follower => (follower, P4ActionId.DivineRetributionDark, TeaP4March.ItsBeaconFell, FirstOrderResolves)),
             ], TeaP4FinalWordKind.DarkBeacon, first: TeaP4Order.Stillness);
 
     [TestCaseSource(typeof(PerRole), nameof(PerRole.All))]
@@ -189,7 +189,7 @@ public class TeaP4PerfectAlexanderFinalWordLpduHumanTests
 
     // -- The march --
 
-    // 19.9 y from its beacon: the march carries it 20 y, and it dies as it comes within a yalm, 2.6 s into the push.
+    // 19.9 y from its beacon: the march carries it 20 y, and it dies as it comes within a yalm, 3.8 s into the push.
     [Test]
     public void ALightFollowerTooNearItsBeaconTouchesIt()
         => Loses(BySeat, new TeaP4HumanStance { AtTheFinalWord = new Vector2(0f, 2f) }, (who, _, _) =>
@@ -204,7 +204,7 @@ public class TeaP4PerfectAlexanderFinalWordLpduHumanTests
     [TestCaseSource(nameof(TooFarFromItsDarkBeacon))]
     public void ADarkFollowerTooFarFromItsBeaconDiesAlone(Vector2 spot)
         => Loses(BySeat, new TeaP4HumanStance { AtTheFinalWord = spot }, (who, _, _) =>
-            [(who, P4ActionId.DivineRetributionDark, TeaP4March.TooFarFromItsDarkBeacon, PushEnds)], TeaP4FinalWordKind.Dark);
+            [(who, P4ActionId.DivineRetributionDark, TeaP4March.TooFarFromItsDarkBeacon, DarkStruck)], TeaP4FinalWordKind.Dark);
 
     // Behind its beacon the march carries it 20 y south, past the rim, on the eased slide.
     [Test]
@@ -221,7 +221,7 @@ public class TeaP4PerfectAlexanderFinalWordLpduHumanTests
     [Test]
     public void ADarkBeaconAtTheSouthRimLeavesItsFollowersTooFar()
         => Loses(BySeat, new TeaP4HumanStance { AtTheFinalWord = new Vector2(0f, 17.9f) }, (_, deal, _) =>
-            Followers(deal, TeaP4Colour.Dark).Select(follower => (follower, (uint?)P4ActionId.DivineRetributionDark, TeaP4March.TooFarFromItsDarkBeacon, PushEnds)).ToArray(),
+            Followers(deal, TeaP4Colour.Dark).Select(follower => (follower, (uint?)P4ActionId.DivineRetributionDark, TeaP4March.TooFarFromItsDarkBeacon, DarkStruck)).ToArray(),
             TeaP4FinalWordKind.DarkBeacon);
 
     // -- Optical Sight --

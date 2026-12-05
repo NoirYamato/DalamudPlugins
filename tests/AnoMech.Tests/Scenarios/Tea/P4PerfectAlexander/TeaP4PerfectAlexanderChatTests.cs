@@ -12,7 +12,7 @@ namespace AnoMech.Tests;
 public class TeaP4PerfectAlexanderChatTests
 {
     private const int Seed = 17;
-    private const float TheTimelineEnds = 57.6f;
+    private const float TheTimelineEnds = 58.84f;
 
     [TestCase(null)]
     [TestCase(MainTank)]
@@ -31,7 +31,7 @@ public class TeaP4PerfectAlexanderChatTests
 
     // Fate Calibration alpha on the stage with bots alone, from its own start and on from the Final Word part.
     [TestCase(Alpha, 74.7f)]
-    [TestCase(FinalWord, 57.6f + 74.7f)]
+    [TestCase(FinalWord, 58.84f + 74.7f)]
     public void AnAlphaRunWithNobodyDeadPrintsNothingInChat(TeaP4PerfectAlexanderPart first, float theTimelineEnds)
     {
         IReadOnlyList<string> chat = [];

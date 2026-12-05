@@ -39,11 +39,11 @@ internal sealed partial record TeaP4HumanStance
 
 // The Final Word part. It sees its own Final Word status (16.9) and goes to its spot 0.3 s later, a light beacon
 // sprinting to the north wall (0, -17.9), the dark beacon to (0, 12.9) inside C and every follower to the knot (0, 9.6).
-// Each order's bar (19.1 and 29.3) tells it when the order resolves, 4 s on. Under Motion it holds its key from 0.8 s
+// Each order's bar (19.29 and 30.46) tells it when the order resolves, 4 s on. Under Motion it holds its key from 0.8 s
 // before the resolve, a reaction time later, to 0.3 s after it, and steps as it does: under the first order 4.2 y west
 // (MT, H2, M1, R2) or east (the others) and back, under the second a follower 4.2 y south and a beacon to the wait
 // (0, -7.0). Under Stillness it stands from 1.0 s before the resolve. The march's lock and push carry it. The second
-// order's bar + 4.3 s it goes to the wait. Each Optical Sight's bar (40.5, 46.7) sends it, 0.3 s and 0.2 s later, to its
+// order's bar + 4.3 s it goes to the wait. Each Optical Sight's bar (41.6, 47.77) sends it, 0.3 s and 0.2 s later, to its
 // spread spot, or for a stack, by the markers over the two marked, to its group's stack spot, the plan's trade included.
 // 0.2 s after the second Reprobation it goes to the uptime layout.
 internal sealed partial class TeaP4PerfectAlexanderHuman

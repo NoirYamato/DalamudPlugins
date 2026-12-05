@@ -20,10 +20,10 @@ public class TeaP4BustersTests
     private static readonly Vector2 FarSouth = new(0f, 12f);
 
     // Each set's bar and Punishment's line on each part's clock, as alpha's set 1 and judgment's sets 2 and 3 have them,
-    // in a run from the start (57.6, 208.8), a later start (2.0) and a start at 0: the rows the float32 check read.
+    // in a run from the start (58.84, 208.8), a later start (2.0) and a start at 0: the rows the float32 check read.
     private static readonly object[] Sets =
     [
-        new object[] { 57.6f, 54.4f, 61.6f }, new object[] { 0f, 54.4f, 61.6f }, new object[] { 2f, 54.4f, 61.6f },
+        new object[] { 58.84f, 54.4f, 61.6f }, new object[] { 0f, 54.4f, 61.6f }, new object[] { 2f, 54.4f, 61.6f },
         new object[] { 208.8f, 2f, 9.2f }, new object[] { 0f, 2f, 9.2f }, new object[] { 2f, 2f, 9.2f },
         new object[] { 208.8f, 47.8f, 55f }, new object[] { 0f, 47.8f, 55f }, new object[] { 2f, 47.8f, 55f },
     ];

@@ -9,16 +9,17 @@ using static AnoMech.Scenarios.Tea.TeaP4Constants;
 namespace AnoMech.Tests;
 
 // The Final Word and its march on a real Perfect Alexander, the piece without a scenario: the statuses dealt at 1.0, the
-// march ordained at 3.0, its push from 3.7 to 7.1, everyone read at 7.5. The dealing goes round the seats in order, the
+// march ordained at 3.0, its push from 4.0 to 8.0, everyone read at 8.4. The dealing goes round the seats in order, the
 // light beacon first, then its three followers, the dark beacon and its three; on the usual spots the light followers
 // start 23 y from their beacon at the north wall and the dark ones about 3 y from theirs near the south wall, inward.
 public class TeaP4FinalWordTests
 {
     private const float DealtAt = 1f;
     private const float OrdainedAt = 3f;
-    private const float PushStartsAt = 3.7f;
-    private const float PushEndsAt = 7.1f;
-    private const float ReadAt = 7.5f;
+    private const float PushStartsAt = 4f;
+    private const float PushEndsAt = 8f;
+    private const float DarkStruckAt = 7.72f;
+    private const float ReadAt = 8.4f;
 
     private static readonly Vector2[] UsualSpots =
     [
@@ -51,6 +52,41 @@ public class TeaP4FinalWordTests
         Assert.That(read, Is.EqualTo(Dealing(0).Select(role => $"dealt {role.Seat}: shown none")
             .Concat(Dealing(0).Select(role => $"ordained {role.Seat}: none hidden locked True"))
             .Concat(Dealing(0).Select(role => $"ended {role.Seat}: none locked False"))));
+    }
+
+    // A follower's is shown as its beacon's; a beacon's as nobody's.
+    [Test]
+    public void EachFollowersOrdainedStatusIsShownAsItsBeacons()
+    {
+        var shownFrom = new List<string>();
+        var march = Marched(extra: (world, roles) => world.Events.Add(3.2f, () =>
+        {
+            foreach (var role in roles)
+            {
+                var source = world.Party.Get(role.Seat)!.FindStatus(OrdainedOf(role))!.ShownSource;
+                var beacon = world.Party.Get(roles.First(other => other.Beacon && other.Colour == role.Colour).Seat)!;
+                shownFrom.Add($"{role.Seat}: {(source is null ? "nobody" : Equals(source, beacon.GameObjectId) ? "its beacon" : "another")}");
+            }
+        }));
+
+        Assert.That(march.Run.Passed, march.Run.ToString);
+        Assert.That(shownFrom, Is.EqualTo(Dealing(0).Select(role => $"{role.Seat}: {(role.Beacon ? "nobody" : "its beacon")}")));
+    }
+
+    // A dark follower too far loses its Ordained status 0.09 s before it is struck; the others keep theirs to the end.
+    [Test]
+    public void ADarkFollowerTooFarLosesItsOrdainedStatusJustBeforeItIsStruck()
+    {
+        var kept = new List<(float At, bool Far, bool Near)>();
+        var march = Marched(spots: new() { [DarkFollower] = new(0f, 10f) }, extra: (world, roles) =>
+        {
+            bool Carries(PartyRole seat) => world.Party.Get(seat)!.FindStatus(OrdainedOf(roles.First(role => role.Seat == seat))) is not null;
+            foreach (var at in new[] { DarkStruckAt - 0.12f, DarkStruckAt - 0.06f, PushEndsAt - 0.05f, PushEndsAt + 0.05f })
+                world.Events.Add(at, () => kept.Add((at, Carries(DarkFollower), Carries(MeleeDpsB))));
+        });
+
+        Assert.That(march.Run.Deaths.Select(death => death.Role), Is.EqualTo(new[] { DarkFollower }), march.Run.ToString);
+        Assert.That(kept.Select(entry => (entry.Far, entry.Near)), Is.EqualTo(new[] { (true, true), (false, true), (false, true), (false, false) }));
     }
 
     private static string Shown(SimCharacter member, ushort statusId)
@@ -91,7 +127,7 @@ public class TeaP4FinalWordTests
     }
 
     // Pushed 20 y toward a beacon 11 y off, a light follower would pass through it and on past the rim: it dies as it
-    // comes within a yalm of the beacon, a second into the push, before the rim; its body slides on, as a body thrown does.
+    // comes within a yalm of the beacon, two seconds into the push, before the rim; its body slides on, as a body thrown does.
     [Test]
     public void ALightFollowerPushedThroughItsBeaconDiesAtTheTouchAndNotOfTheRim()
     {
@@ -102,7 +138,7 @@ public class TeaP4FinalWordTests
         {
             Assert.That((death.Role, TeaP4OrdainedTests.Reason(death.Cause)), Is.EqualTo((LightFollower, TeaP4March.TouchedItsLightBeacon)), march.Run.ToString);
             Assert.That(death.Time, Is.EqualTo(TouchesAt(11f)).Within(TimelineRun.FrameLate));
-            Assert.That(death.Time, Is.LessThan(PushStartsAt + 1.5f), "before the rim, about 1.54 s into the push");
+            Assert.That(death.Time, Is.LessThan(PushStartsAt + 2.5f), "before the rim, 2.8 s into the push");
         });
     }
 
@@ -120,9 +156,9 @@ public class TeaP4FinalWordTests
 
     // -- The dark --
 
-    [TestCase(5.1f, true)]
-    [TestCase(4.9f, false)]
-    public void ADarkFollowerStartingMoreThanFiveYalmsFromItsBeaconDiesAtThePushsEnd(float distance, bool dies)
+    [TestCase(4.25f, true)]
+    [TestCase(4.05f, false)]
+    public void ADarkFollowerFartherThanItsReachFromItsBeaconAsTheMarchIsOrdainedIsStruckBeforeTheMarchEnds(float distance, bool dies)
     {
         var march = Marched(spots: new() { [DarkFollower] = new(0f, 15f - distance) });
 
@@ -133,8 +169,19 @@ public class TeaP4FinalWordTests
         }
         Assert.That(march.Run.Deaths.Select(death => (death.Role, TeaP4OrdainedTests.Reason(death.Cause))),
             Is.EqualTo(new[] { (DarkFollower, TeaP4March.TooFarFromItsDarkBeacon) }), march.Run.ToString);
-        Assert.That(march.Run.Deaths[0].Time, Is.EqualTo(PushEndsAt).Within(TimelineRun.FrameLate));
+        Assert.That(march.Run.Deaths[0].Time, Is.EqualTo(DarkStruckAt).Within(TimelineRun.FrameLate));
         Assert.That(march.At(P4ActionId.DivineRetributionDark), Is.EqualTo(new[] { DarkFollower }));
+    }
+
+    // Its distance is read as the march is ordained: where it stands as the push starts changes nothing.
+    [TestCase(4.05f, 6f, false)]
+    [TestCase(4.25f, 3f, true)]
+    public void ADarkFollowersReachIsReadAsTheMarchIsOrdained(float atTheOrdain, float atThePush, bool dies)
+    {
+        var march = Marched(spots: new() { [DarkFollower] = new(0f, 15f - atTheOrdain) },
+            extra: (world, _) => world.Events.Add(OrdainedAt + 0.5f, () => TimelineRun.Place(world, DarkFollower, 0f, 15f - atThePush)));
+
+        Assert.That(march.Run.Deaths.Select(death => death.Role), Is.EqualTo(dies ? new[] { DarkFollower } : []), march.Run.ToString);
     }
 
     [Test]
@@ -174,15 +221,16 @@ public class TeaP4FinalWordTests
         Assert.That(Vector2.Distance(march.End[DarkFollower], new Vector2(0f, -7.6f)), Is.LessThan(0.05f), $"{march.End[DarkFollower]}");
     }
 
-    // On its beacon it has no way from it, and goes backward along its own facing: facing north it goes south, past the
-    // rim about 0.67 s into the push on the eased slide, facing south it goes north, and facing east it goes west, past
-    // the rim about 1.75 s in.
-    [TestCase(MathF.PI, false, 0.67f)]
-    [TestCase(MathF.PI, true, 0.67f)]
+    // On its beacon it has no way from it, and goes backward along its own facing: facing north it goes south, 7.1 y to
+    // the rim, facing south it goes north, and facing east it goes west, 15.28 y to the rim. A bot is pushed at one speed,
+    // past the rim 1.42 and 3.06 s into the push; the human's fake client eases its slide out, 1 - (1 - t)^2 of the way at
+    // t of its time, past the rim 0.79 and 2.06 s in.
+    [TestCase(MathF.PI, false, 1.42f)]
+    [TestCase(MathF.PI, true, 0.79f)]
     [TestCase(0f, false, float.NaN)]
     [TestCase(0f, true, float.NaN)]
-    [TestCase(MathF.PI / 2f, false, 1.75f)]
-    [TestCase(MathF.PI / 2f, true, 1.75f)]
+    [TestCase(MathF.PI / 2f, false, 3.06f)]
+    [TestCase(MathF.PI / 2f, true, 2.06f)]
     public void ADarkFollowerOnItsBeaconGoesBackwardAlongItsOwnFacing(float facing, bool player, float crossesTheRimAfter)
     {
         var lives = float.IsNaN(crossesTheRimAfter);
@@ -203,24 +251,53 @@ public class TeaP4FinalWordTests
 
     // -- A beacon fallen --
 
-    [Test]
-    public void ABeaconDeadBeforeTheStatusesTakesItsThreeFollowersAsThePushStartsAndTheyAreNotPushed()
+    // Under the Final Word's statuses, under the Ordained ones in the standstill or the push, or before the statuses are
+    // dealt: its own colour's followers die as it falls, or as theirs land, and are not pushed; the other colour marches,
+    // read just before the death freezes the run, 5 s after the beacon's, within a frame's march of it.
+    [TestCase(LightBeacon, 0.5f, DealtAt)]
+    [TestCase(LightBeacon, OrdainedAt - 0.1f, OrdainedAt - 0.1f)]
+    [TestCase(DarkBeacon, OrdainedAt + 0.5f, OrdainedAt + 0.5f)]
+    public void ABeaconsFallTakesItsOwnColoursFollowersAtOnceAndTheyAreNotPushed(PartyRole beacon, float fallsAt, float followersDieAt)
     {
-        var march = Marched(extra: (world, _) => world.Events.Add(OrdainedAt - 0.1f,
-            () => world.Party.Get(LightBeacon)!.Die(SimCharacterDeathExtensions.Environment, "the test")));
+        var readAt = MathF.Min(ReadAt, fallsAt + 4.9f);
+        var read = new Dictionary<PartyRole, Vector2>();
+        var march = Marched(extra: (world, _) =>
+        {
+            world.Events.Add(fallsAt, () => world.Party.Get(beacon)!.Die(SimCharacterDeathExtensions.Environment, "the test"));
+            world.Events.Add(readAt, () => Read(world, read));
+        });
 
-        var followers = new[] { OffTank, RegenHealer, ShieldHealer };
+        var (followers, others, retribution) = beacon == LightBeacon
+            ? (new[] { OffTank, RegenHealer, ShieldHealer }, new[] { MeleeDpsB, PhysRangedDps, CasterDps }, P4ActionId.DivineRetributionLight)
+            : (new[] { MeleeDpsB, PhysRangedDps, CasterDps }, new[] { OffTank, RegenHealer, ShieldHealer }, P4ActionId.DivineRetributionDark);
         Assert.That(march.Run.Deaths.Skip(1).Select(death => (death.Role, TeaP4OrdainedTests.Reason(death.Cause))),
             Is.EquivalentTo(followers.Select(seat => (seat, TeaP4March.ItsBeaconFell))), march.Run.ToString);
         Assert.Multiple(() =>
         {
-            Assert.That(march.Run.Deaths.Skip(1).Select(death => death.Time), Has.All.EqualTo(PushStartsAt).Within(TimelineRun.FrameLate));
-            Assert.That(march.At(P4ActionId.DivineRetributionLight), Is.EquivalentTo(followers));
+            Assert.That(march.Run.Deaths.Skip(1).Select(death => death.Time), Has.All.EqualTo(followersDieAt).Within(TimelineRun.FrameLate));
+            Assert.That(march.At(retribution), Is.EquivalentTo(followers));
             foreach (var seat in followers)
-                Assert.That(Vector2.Distance(march.Start[seat], march.End[seat]), Is.LessThan(0.01f), $"{seat} pushed");
-            foreach (var seat in new[] { MeleeDpsB, PhysRangedDps, CasterDps })
-                Assert.That(Vector2.Distance(march.Start[seat], march.End[seat]), Is.EqualTo(P4Geometry.MarchLength).Within(0.05f), $"{seat} not marched");
+                Assert.That(Vector2.Distance(march.Start[seat], read[seat]), Is.LessThan(0.01f), $"{seat} pushed");
+            var marched = P4Geometry.MarchLength * Math.Clamp((readAt - PushStartsAt) / P4Duration.MarchPush, 0f, 1f);
+            foreach (var seat in others)
+                Assert.That(Vector2.Distance(march.Start[seat], read[seat]), Is.EqualTo(marched).Within(P4Geometry.MarchLength / P4Duration.MarchPush * TimelineRun.FrameLate), $"{seat} not marched");
         });
+    }
+
+    // Fallen a second into the push, the dark beacon takes its followers there and then, wherever the push has them.
+    [Test]
+    public void ABeaconFallenInThePushTakesItsFollowersAtOnceAndTheLightMarchesOn()
+    {
+        var march = Marched(extra: (world, _) => world.Events.Add(PushStartsAt + 1f,
+            () => world.Party.Get(DarkBeacon)!.Die(SimCharacterDeathExtensions.Environment, "the test")));
+
+        var followers = new[] { MeleeDpsB, PhysRangedDps, CasterDps };
+        Assert.That(march.Run.Deaths.Skip(1).Select(death => (death.Role, TeaP4OrdainedTests.Reason(death.Cause), death.Time)),
+            Is.EquivalentTo(followers.Select(seat => (seat, TeaP4March.ItsBeaconFell, PushStartsAt + 1f))).Using<(PartyRole, string, float)>(
+                (a, b) => a.Item1 == b.Item1 && a.Item2 == b.Item2 && MathF.Abs(a.Item3 - b.Item3) <= TimelineRun.FrameLate),
+            march.Run.ToString);
+        foreach (var seat in new[] { OffTank, RegenHealer, ShieldHealer })
+            Assert.That(Vector2.Distance(march.Start[seat], march.End[seat]), Is.EqualTo(P4Geometry.MarchLength).Within(0.05f), $"{seat} not marched");
     }
 
     // -- Nothing spares --
@@ -237,7 +314,7 @@ public class TeaP4FinalWordTests
 
     // -- The march on the run's clock --
 
-    // A second march, as β calls one, with no Final Word dealt: from 10.0, its push to 14.1, on spots put back at 9.0.
+    // A second march, as β calls one, with no Final Word dealt: from 10.0, its push to 15.0, on spots put back at 9.0.
     // Both are ordained before either plays, so the end read is the one going or next to come, not the last called.
     [Test]
     public void TheMarchIsTimedOnTheRunsClockAndASecondOneWithoutTheFinalWordPlaysTheSame()
@@ -248,27 +325,27 @@ public class TeaP4FinalWordTests
             var fight = Fight!;
             world.Events.Add(9f, () => TimelineRun.Place(world, Spots(0, [])));
             fight.March.Ordain(10f, roles);
-            foreach (var at in new[] { 2.9f, 3.05f, 7.12f, 7.3f, 9.9f, 10.05f, 14.1f, 14.3f })
+            foreach (var at in new[] { 2.9f, 3.05f, 8.02f, 8.3f, 9.9f, 10.05f, 15.0f, 15.3f })
                 world.Events.Add(at, () => read.Add((at, fight.March.Marching, fight.March.PushEndsAt)));
-            world.Events.Add(15f, () => { });
+            world.Events.Add(16f, () => { });
         });
 
         Assert.That(march.Run.Passed, march.Run.ToString);
         Assert.Multiple(() =>
         {
-            Assert.That(Fight!.March.Marches, Is.EqualTo(new[] { (3f, 7.1f), (10f, 14.1f) }).Using<(float, float)>(Near));
+            Assert.That(Fight!.March.Marches, Is.EqualTo(new[] { (3f, 8f), (10f, 15f) }).Using<(float, float)>(Near));
             Assert.That(read.Select(entry => entry.Marching), Is.EqualTo(new[] { false, true, true, false, false, true, true, false }));
-            Assert.That(read.Select(entry => entry.PushEndsAt), Is.EqualTo(new[] { 7.1f, 7.1f, 7.1f, 14.1f, 14.1f, 14.1f, 14.1f, 14.1f }).Within(0.001f),
+            Assert.That(read.Select(entry => entry.PushEndsAt), Is.EqualTo(new[] { 8f, 8f, 8f, 15f, 15f, 15f, 15f, 15f }).Within(0.001f),
                 "the march going, else the next, else the last");
         });
     }
 
     private static float TouchesAt(float distance) => PushStartsAt + TouchesAfter(distance);
 
-    // How far into the push a light follower that starts `distance` from its beacon comes within a yalm of it, on the
-    // push's ease-out.
+    // How far into the push a light follower that starts `distance` from its beacon comes within a yalm of it, at the
+    // push's one speed.
     internal static float TouchesAfter(float distance)
-        => P4Duration.MarchPush * (1f - MathF.Sqrt(1f - (distance - P4Geometry.LightFollowerTouchesWithin) / P4Geometry.MarchLength));
+        => P4Duration.MarchPush * (distance - P4Geometry.LightFollowerTouchesWithin) / P4Geometry.MarchLength;
 
     private static bool Near((float, float) a, (float, float) b) => MathF.Abs(a.Item1 - b.Item1) < 0.001f && MathF.Abs(a.Item2 - b.Item2) < 0.001f;
 
@@ -335,7 +412,7 @@ public class TeaP4FinalWordTests
             world.Events.Add(PushStartsAt - 0.05f, () => Read(world, start));
             world.Events.Add(ReadAt, () => Read(world, end));
             extra?.Invoke(world, roles);
-            world.Events.Add(8f, () => { });
+            world.Events.Add(9f, () => { });
         }, new TimelineRunOptions
         {
             Phase = TeaZone.P4,

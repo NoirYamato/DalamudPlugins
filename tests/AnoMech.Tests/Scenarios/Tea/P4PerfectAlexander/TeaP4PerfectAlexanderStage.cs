@@ -24,20 +24,23 @@ namespace AnoMech.Tests;
 //   beacon, M2, R1 and R2 its followers; Motion first; the spread first; MT and OT marked for the stack)
 //     0.05  everyone on the uptime layout.
 //     2.0   he turns targetable, joins the enemy list and takes the main tank.
-//     12.1  The Final Word, 4 s; 16.9 its four statuses, 9.7 s each. 17.3 the light beacon at the north wall (0, -17.9),
+//     12.1  The Final Word, 4 s; 16.9 its four statuses, 10 s each. 17.3 the light beacon at the north wall (0, -17.9),
 //           the dark beacon inside C (0, 12.9), the six followers on (0, 9.6), 3.3 y north of it.
-//     19.1  the first order, 4 s, resolving at 23.1: under Motion each seat walks 4.2 y west (MT, H2, M1, R2) or east (OT,
-//           H1, M2, R1) from 22.8, and is back on its spot at 23.5.
-//     26.6  the hidden Ordained statuses; 27.3 the push, 20 y over 3.4 s, each follower toward (0, -10.4): a light
-//           follower that comes within a yalm of its beacon dies then, and the dark followers are judged at 30.7.
-//     29.3  the second order, resolving at 33.3: under Motion each seat walks 4.2 y south of where it stands from 33.0.
-//     33.6  everyone on the wait, (0, -7.0).
-//     40.5  the first Optical Sight's markers and bar; 40.8 everyone on its spread spot, or on its stack spot with the
-//           flex; 45.6 its Reprobation. 46.6 the second's markers, 46.7 its bar, 46.9 its spots, 51.7 its Reprobation.
-//     51.9  everyone on the uptime layout; 57.6 the part's timeline ends, with Alpha not played, and the run reports a
-//           second later.
+//     19.29 the first order, 4 s, resolving at 23.27: under Motion each seat walks 4.2 y west (MT, H2, M1, R2) or east
+//           (OT, H1, M2, R1) from 22.97, and is back on its spot at 23.67. A beacon that falls takes the followers of its
+//           colour with it then.
+//     26.85 the hidden Ordained statuses, 5 s, each dark follower's distance from its beacon read; 27.85 the push, 20 y
+//           over 4 s at one speed, each follower toward (0, -10.4): a light follower that comes within a yalm of its
+//           beacon dies then; a dark follower read too far is struck at 31.57.
+//     30.46 the second order, resolving at 34.42: under Motion each seat walks 4.2 y south of where it stands from 34.12.
+//     34.72 everyone on the wait, (0, -7.0).
+//     41.6  the first Optical Sight's markers and bar; 41.9 everyone on its spread spot, or on its stack spot with the
+//           flex; 46.7 its Reprobation, leaving Magic Vulnerability Up on whoever it hits. 47.77 the second's markers
+//           and bar, 48.07 its spots, 52.87 its Reprobation.
+//     53.07 everyone on the uptime layout; 58.02 his ability on his own spot; 58.84 the part's timeline ends, with Alpha
+//           not played, and the run reports a second later.
 //
-//   Alpha (t = P - 55.6; pinned by default: MT, OT and H1 nothing, H2, M1 and M2 the Aggravated Assaults, R1 the
+//   Alpha (t = P - 56.84; pinned by default: MT, OT and H1 nothing, H2, M1 and M2 the Aggravated Assaults, R1 the
 //   defamation, R2 the Shared Sentence; Motion both times; the north-north-west clone safe)
 //     0.05  everyone on the uptime layout; in a later start he takes the main tank at 0.5.
 //     2.0   Fate Projection alpha, 5 s; 6.2 the projections spawned hidden, 8.2 tethered and shown at 9.4; 8.2 the five
@@ -309,14 +312,14 @@ internal sealed class TeaP4PerfectAlexanderStage
         yield return (17.3f, _ => OnTheFinalWordSpots(), false);
         if (FirstOrder == TeaP4Order.Motion)
         {
-            yield return (22.8f, _ => SteppedAsideForMotion(), true);
-            yield return (23.5f, _ => OnTheFinalWordSpots(), false);
+            yield return (22.97f, _ => SteppedAsideForMotion(), true);
+            yield return (23.67f, _ => OnTheFinalWordSpots(), false);
         }
-        if (SecondOrder == TeaP4Order.Motion) yield return (33.0f, SouthOfWhereEachStands, true);
-        yield return (33.6f, _ => OnTheWait(), false);
-        yield return (40.8f, p => OnTheOpticalSight(p, FirstOpticalSight), false);
-        yield return (46.9f, p => OnTheOpticalSight(p, FirstOpticalSight == TeaP4OpticalSightKind.Spread ? TeaP4OpticalSightKind.Stack : TeaP4OpticalSightKind.Spread), false);
-        yield return (51.9f, _ => OnTheUptimeLayout(), false);
+        if (SecondOrder == TeaP4Order.Motion) yield return (34.12f, SouthOfWhereEachStands, true);
+        yield return (34.72f, _ => OnTheWait(), false);
+        yield return (41.9f, p => OnTheOpticalSight(p, FirstOpticalSight), false);
+        yield return (48.07f, p => OnTheOpticalSight(p, FirstOpticalSight == TeaP4OpticalSightKind.Spread ? TeaP4OpticalSightKind.Stack : TeaP4OpticalSightKind.Spread), false);
+        yield return (53.07f, _ => OnTheUptimeLayout(), false);
     }
 
     // A human's movement key under each Motion, from 0.5 s before its walk until past its resolve.
@@ -325,8 +328,8 @@ internal sealed class TeaP4PerfectAlexanderStage
         var parts = new TeaP4PerfectAlexanderParts(First, Last);
         if (parts.Plays(FinalWord))
         {
-            if (FirstOrder == TeaP4Order.Motion) yield return (C(FinalWord, 22.3f), C(FinalWord, 23.4f));
-            if (SecondOrder == TeaP4Order.Motion) yield return (C(FinalWord, 32.5f), C(FinalWord, 33.6f));
+            if (FirstOrder == TeaP4Order.Motion) yield return (C(FinalWord, 22.47f), C(FinalWord, 23.57f));
+            if (SecondOrder == TeaP4Order.Motion) yield return (C(FinalWord, 33.62f), C(FinalWord, 34.72f));
         }
         if (parts.Plays(Alpha))
         {

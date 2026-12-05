@@ -18,12 +18,14 @@ public class TeaP4FinalWordScenarioTests
 {
     private static readonly Stage TheStage = new();
 
-    private const float FirstOrderResolves = 23.1f;
-    private const float SecondOrderResolves = 33.3f;
-    private const float PushStarts = 27.3f;
-    private const float PushEnds = 30.7f;
-    private const float FirstReprobation = 45.6f;
-    private const float TheTimelineEnds = 57.6f;
+    private const float FirstOrderResolves = 23.27f;
+    private const float SecondOrderResolves = 34.42f;
+    private const float PushStarts = 27.85f;
+    private const float PushEnds = 31.85f;
+    private const float DarkStruck = 31.57f;
+    private const float FirstReprobation = 46.7f;
+    private const float SecondReprobation = 52.87f;
+    private const float TheTimelineEnds = 58.84f;
 
     [Test]
     public void EveryoneWhereTheFightAsksSurvivesAndTheRunEndsASecondAfterThePartsLastLine()
@@ -31,7 +33,7 @@ public class TeaP4FinalWordScenarioTests
         var run = TheStage.Run(MainTank);
 
         Assert.That(run.Passed, run.ToString);
-        Assert.That(run.Elapsed, Is.InRange(58.5f, 58.7f), "the run ends by itself, a second after the timeline's end");
+        Assert.That(run.Elapsed, Is.InRange(59.74f, 59.94f), "the run ends by itself, a second after the timeline's end");
     }
 
     [Test]
@@ -57,7 +59,7 @@ public class TeaP4FinalWordScenarioTests
         var run = stage.Run(MainTank, probe: p =>
         {
             watch.See(p);
-            if (p.Crossed(26.7f))
+            if (p.Crossed(26.95f))
                 foreach (var seat in PerRole.All)
                 {
                     var member = p.Member(seat)!;
@@ -95,35 +97,41 @@ public class TeaP4FinalWordScenarioTests
                 Assert.That(watch.Gained(seat, FinalWordOf(stage.RoleOf(seat))), Is.EqualTo(new[] { (16.9f, P4Duration.FinalWordStatusesLast) })
                     .Using<(float, float)>((a, b) => MathF.Abs(a.Item1 - b.Item1) < 0.05f && MathF.Abs(a.Item2 - b.Item2) < 0.1f), $"{seat}'s Final Word status");
 
-            AssertBars(watch.Bars(firstOrderId), [(19.1f, alexander, 3.7f)], "the first order");
-            AssertBars(watch.Bars(secondOrderId), [(29.3f, alexander, 3.7f)], "the second order");
+            AssertBars(watch.Bars(firstOrderId), [(19.29f, alexander, 3.7f)], "the first order");
+            AssertBars(watch.Bars(secondOrderId), [(30.46f, alexander, 3.7f)], "the second order");
             AssertFromHelpers(watch, helpers, alexander, watch.Sent("ability", firstKept), [FirstOrderResolves], [MainTank], "the first order kept");
             AssertFromHelpers(watch, helpers, alexander, watch.Sent("ability", secondKept), [SecondOrderResolves], [MainTank], "the second order kept");
             Assert.That(watch.Sent("ability", P4ActionId.OrdainedMotionFailed, P4ActionId.OrdainedStillnessFailed), Is.Empty, "neither failed");
 
             Assert.That(ordained, Has.All.Matches<(PartyRole Seat, bool On, bool Hidden, bool FinalWordGone)>(o => o.On && o.Hidden && o.FinalWordGone),
-                "each seat's Ordained status on by 26.7, hidden, its Final Word status gone");
+                "each seat's Ordained status on by 26.95, hidden, its Final Word status gone");
             foreach (var status in new[] { P4StatusId.ContactProhibitionOrdained, P4StatusId.ContactRegulationOrdained, P4StatusId.EscapeProhibitionOrdained, P4StatusId.EscapeDetectionOrdained })
                 Assert.That(PerRole.All.SelectMany(seat => watch.Gained(seat, status)), Is.Empty, "no Ordained status in the client's status list");
             Assert.That(beforeThePush, Is.EqualTo(Stage.TheKnot).Using<Vector2>(Near(0.05f)), "a follower stands still to the push");
             Assert.That(afterThePush, Is.EqualTo(Stage.WhereTheMarchEnds).Using<Vector2>(Near(0.1f)), "and is pushed 20 y by its end");
             Assert.That(pushEndsAt, Is.EqualTo(PushEnds).Within(0.01f));
 
-            var spreadMarkersAt = firstSight == TeaP4OpticalSightKind.Spread ? 40.5f : 46.6f;
-            var stackMarkersAt = firstSight == TeaP4OpticalSightKind.Spread ? 46.6f : 40.5f;
+            var spreadMarkersAt = firstSight == TeaP4OpticalSightKind.Spread ? 41.6f : 47.77f;
+            var stackMarkersAt = firstSight == TeaP4OpticalSightKind.Spread ? 47.77f : 41.6f;
             var markers = PerRole.All.Select(seat => (spreadMarkersAt, seat, P4LockonId.Spread))
                 .Concat(new[] { MainTank, OffTank }.Select(seat => (stackMarkersAt, seat, P4LockonId.Stack)));
             Assert.That(Markers(watch), Is.EquivalentTo(markers).Using<(float, PartyRole, uint)>(
                 (a, b) => MathF.Abs(a.Item1 - b.Item1) < 0.05f && a.Item2 == b.Item2 && a.Item3 == b.Item3), "the head markers");
-            AssertBars(watch.Bars(firstSightId), [(40.5f, alexander, 2.7f)], "the first Optical Sight");
-            AssertBars(watch.Bars(secondSightId), [(46.7f, alexander, 2.7f)], "the second Optical Sight");
+            AssertBars(watch.Bars(firstSightId), [(41.6f, alexander, 2.7f)], "the first Optical Sight");
+            AssertBars(watch.Bars(secondSightId), [(47.77f, alexander, 2.7f)], "the second Optical Sight");
             var spreads = watch.Sent("ability", P4ActionId.IndividualReprobation);
             var stacks = watch.Sent("ability", P4ActionId.CollectiveReprobation);
-            var (spreadAt, stackAt) = firstSight == TeaP4OpticalSightKind.Spread ? (FirstReprobation, 51.7f) : (51.7f, FirstReprobation);
+            var (spreadAt, stackAt) = firstSight == TeaP4OpticalSightKind.Spread ? (FirstReprobation, SecondReprobation) : (SecondReprobation, FirstReprobation);
             Assert.That(spreads.Select(s => s.At), Is.EqualTo(Enumerable.Repeat(spreadAt, 8)).Within(0.05f), "eight spreads");
             Assert.That(spreads.SelectMany(s => s.Hits).Distinct(), Is.EquivalentTo(PerRole.All), "one on each seat");
             Assert.That(stacks.Select(s => s.At), Is.EqualTo(Enumerable.Repeat(stackAt, 2)).Within(0.05f), "two stacks");
             Assert.That(spreads.Concat(stacks).Select(s => s.Actor), Is.All.AnyOf(helpers.ToArray()), "from helpers");
+            foreach (var seat in PerRole.All)
+                Assert.That(watch.Gained(seat, P4StatusId.MagicVulnerabilityUp), Is.EqualTo(new[] { (FirstReprobation, P4Duration.ReprobationVulnerability), (SecondReprobation, P4Duration.ReprobationVulnerability) })
+                    .Using<(float, float)>((a, b) => MathF.Abs(a.Item1 - b.Item1) < 0.05f && MathF.Abs(a.Item2 - b.Item2) < 0.1f), $"{seat}'s Magic Vulnerability Up from each Reprobation");
+
+            Assert.That(watch.Sent("ability", P4ActionId.AheadOfAFateProjection).Select(s => (s.At, s.Actor)), Is.EqualTo(new[] { (58.02f, alexander) })
+                .Using<(float, string)>((a, b) => MathF.Abs(a.Item1 - b.Item1) < 0.05f && a.Item2 == b.Item2), "his ability on his own spot before Fate Projection alpha");
         });
     }
 
@@ -141,14 +149,14 @@ public class TeaP4FinalWordScenarioTests
         else Assert.That(run.Passed, run.ToString);
     }
 
-    // M2, a dark follower, is put 5.1 or 4.9 y north of its beacon at 25.0.
-    [TestCase(7.8f, true)]
-    [TestCase(8.0f, false)]
-    public void ADarkFollowerStartedMoreThanFiveYalmsFromItsBeaconDies(float z, bool dies)
+    // M2, a dark follower, is put 4.25 or 4.05 y north of its beacon at 25.0.
+    [TestCase(8.65f, true)]
+    [TestCase(8.85f, false)]
+    public void ADarkFollowerFartherThanItsReachFromItsBeaconAsTheMarchIsOrdainedIsStruck(float z, bool dies)
     {
         var run = TheStage.Run(MainTank, takeovers: new Takeover(25f, new Vector2(0f, z), Bot: MeleeDpsB));
 
-        if (dies) TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MeleeDpsB, P4ActionId.DivineRetributionDark, PushEnds, TeaP4March.TooFarFromItsDarkBeacon);
+        if (dies) TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MeleeDpsB, P4ActionId.DivineRetributionDark, DarkStruck, TeaP4March.TooFarFromItsDarkBeacon);
         else Assert.That(run.Passed, run.ToString);
     }
 
@@ -172,7 +180,7 @@ public class TeaP4FinalWordScenarioTests
     // -- The orders --
 
     // The player, MT, the light beacon, stops following the stage at 22.0 and stands still on its spot under Motion: it
-    // dies of the order, and its three followers as the push would start.
+    // dies of the order, and its three followers with it.
     [Test]
     public void TheLightBeaconStandingStillUnderMotionTakesItsFollowersWithIt()
     {
@@ -182,9 +190,9 @@ public class TeaP4FinalWordScenarioTests
         Assert.That(Deaths(run), Is.EquivalentTo(new[]
         {
             (MainTank, (uint?)P4ActionId.OrdainedMotionFailed, FirstOrderResolves, TeaP4Ordained.StoodStillUnderMotion),
-            (OffTank, (uint?)P4ActionId.DivineRetributionLight, PushStarts, TeaP4March.ItsBeaconFell),
-            (RegenHealer, (uint?)P4ActionId.DivineRetributionLight, PushStarts, TeaP4March.ItsBeaconFell),
-            (ShieldHealer, (uint?)P4ActionId.DivineRetributionLight, PushStarts, TeaP4March.ItsBeaconFell),
+            (OffTank, (uint?)P4ActionId.DivineRetributionLight, FirstOrderResolves, TeaP4March.ItsBeaconFell),
+            (RegenHealer, (uint?)P4ActionId.DivineRetributionLight, FirstOrderResolves, TeaP4March.ItsBeaconFell),
+            (ShieldHealer, (uint?)P4ActionId.DivineRetributionLight, FirstOrderResolves, TeaP4March.ItsBeaconFell),
         }).Using<(PartyRole, uint?, float, string)>(SameDeath), run.ToString);
     }
 
@@ -201,9 +209,9 @@ public class TeaP4FinalWordScenarioTests
         Assert.That(Deaths(run), Is.EquivalentTo(new[]
         {
             (MeleeDpsA, (uint?)P4ActionId.OrdainedStillnessFailed, FirstOrderResolves, TeaP4Ordained.MovedUnderStillness),
-            (MeleeDpsB, (uint?)P4ActionId.DivineRetributionDark, PushStarts, TeaP4March.ItsBeaconFell),
-            (PhysRangedDps, (uint?)P4ActionId.DivineRetributionDark, PushStarts, TeaP4March.ItsBeaconFell),
-            (CasterDps, (uint?)P4ActionId.DivineRetributionDark, PushStarts, TeaP4March.ItsBeaconFell),
+            (MeleeDpsB, (uint?)P4ActionId.DivineRetributionDark, FirstOrderResolves, TeaP4March.ItsBeaconFell),
+            (PhysRangedDps, (uint?)P4ActionId.DivineRetributionDark, FirstOrderResolves, TeaP4March.ItsBeaconFell),
+            (CasterDps, (uint?)P4ActionId.DivineRetributionDark, FirstOrderResolves, TeaP4March.ItsBeaconFell),
         }).Using<(PartyRole, uint?, float, string)>(SameDeath), run.ToString);
     }
 
@@ -219,13 +227,13 @@ public class TeaP4FinalWordScenarioTests
 
     // -- Optical Sight --
 
-    // H1 steps 1.5 y toward R1 at 41.0, 5.6 y from it.
+    // H1 steps 1.5 y toward R1 at 42.5, 5.6 y from it.
     [Test]
     public void TwoSpreadsWithinSixYalmsKillBoth()
     {
         var h1 = Stage.SpreadSpots[RegenHealer];
         var r1 = Stage.SpreadSpots[PhysRangedDps];
-        var run = TheStage.Run(MainTank, takeovers: new Takeover(41f, h1 + 1.5f * Vector2.Normalize(r1 - h1), Bot: RegenHealer));
+        var run = TheStage.Run(MainTank, takeovers: new Takeover(42.5f, h1 + 1.5f * Vector2.Normalize(r1 - h1), Bot: RegenHealer));
 
         Assert.That(run.Failure, Is.Null, run.ToString);
         Assert.That(Deaths(run), Is.EquivalentTo(new[]
@@ -237,11 +245,11 @@ public class TeaP4FinalWordScenarioTests
 
     private static readonly Stage StackFirst = new() { FirstOpticalSight = TeaP4OpticalSightKind.Stack };
 
-    // MT, marked, and H2 leave the north stack together at 41.0.
+    // MT, marked, and H2 leave the north stack together at 42.5.
     [Test]
     public void AStackOfTwoKillsBoth()
     {
-        var run = StackFirst.Run(PhysRangedDps, takeovers: [new Takeover(41f, new Vector2(-6f, -12f), Bot: MainTank), new Takeover(41f, new Vector2(-6f, -11f), Bot: ShieldHealer)]);
+        var run = StackFirst.Run(PhysRangedDps, takeovers: [new Takeover(42.5f, new Vector2(-6f, -12f), Bot: MainTank), new Takeover(42.5f, new Vector2(-6f, -11f), Bot: ShieldHealer)]);
 
         Assert.That(run.Failure, Is.Null, run.ToString);
         Assert.That(Deaths(run), Is.EquivalentTo(new[]
@@ -254,7 +262,7 @@ public class TeaP4FinalWordScenarioTests
     [Test]
     public void AStackTakenAloneWipesEveryone()
     {
-        var run = StackFirst.Run(PhysRangedDps, takeovers: new Takeover(41f, new Vector2(-12f, 0f), Bot: MainTank));
+        var run = StackFirst.Run(PhysRangedDps, takeovers: new Takeover(42.5f, new Vector2(-12f, 0f), Bot: MainTank));
 
         Assert.That(run.Failure, Is.Null, run.ToString);
         Assert.That(Deaths(run), Is.EquivalentTo(PerRole.All.Select(seat => (seat, (uint?)P4ActionId.Faithlessness, FirstReprobation, TeaP4OpticalSight.AStackTakenAlone)))
@@ -265,7 +273,7 @@ public class TeaP4FinalWordScenarioTests
     [Test]
     public void EveryoneInBothStacksDies()
     {
-        var run = StackFirst.Run(PhysRangedDps, takeovers: new Takeover(41f, Stage.StackSpots[OffTank], Bot: MainTank));
+        var run = StackFirst.Run(PhysRangedDps, takeovers: new Takeover(42.5f, Stage.StackSpots[OffTank], Bot: MainTank));
 
         Assert.That(run.Failure, Is.Null, run.ToString);
         Assert.That(Deaths(run), Is.EquivalentTo(new[] { MainTank, OffTank, RegenHealer, MeleeDpsB, PhysRangedDps }
@@ -275,8 +283,8 @@ public class TeaP4FinalWordScenarioTests
 
     // -- The end --
 
-    // Played on past its end, the stage's seats left where they are: H1 and R1 are put 3 y apart at 58.0 for a spread the
-    // test calls at 58.5, the player stands still for a Motion it calls at 59.0, and M2 is put past the rim at 60.0. A
+    // Played on past its end, the stage's seats left where they are: H1 and R1 are put 3 y apart at 59.2 for a spread the
+    // test calls at 59.7, the player stands still for a Motion it calls at 60.2, and M2 is put past the rim at 61.0. A
     // death freezes the run's clock 5 s on, so the run is stopped 6 s after it.
     [Test]
     public void NothingDecidesOnceTheTimelineHasEnded()
@@ -298,9 +306,9 @@ public class TeaP4FinalWordScenarioTests
                 atTheEnd = (fight.Alexander.Enemy!.Position, fight.Alexander.Enemy.Rotation, fight.Alexander.Target);
             }
             PutAfterTheEnd(p, fight);
-            if (p.Crossed(60f)) Scenario.Put(p, MeleeDpsB, 0f, 21f);
-            if (p.Time >= 60f) later = (fight.Alexander.Enemy!.Position, fight.Alexander.Enemy.Rotation, fight.Alexander.Target);
-            if (p.Time >= 60f && ++framesOn >= 360) p.Stop();
+            if (p.Crossed(61f)) Scenario.Put(p, MeleeDpsB, 0f, 21f);
+            if (p.Time >= 61f) later = (fight.Alexander.Enemy!.Position, fight.Alexander.Enemy.Rotation, fight.Alexander.Target);
+            if (p.Time >= 61f && ++framesOn >= 360) p.Stop();
         });
 
         Assert.That(run.Failure, Is.Null, run.ToString);
@@ -308,7 +316,7 @@ public class TeaP4FinalWordScenarioTests
         Assert.Multiple(() =>
         {
             Assert.That((playedBefore, playedAfter), Is.EqualTo((true, false)), "the fight plays until the timeline's end");
-            Assert.That(run.Deaths.Select(death => (death.Role, death.Time)), Is.EqualTo(new[] { (MeleeDpsB, 60f) })
+            Assert.That(run.Deaths.Select(death => (death.Role, death.Time)), Is.EqualTo(new[] { (MeleeDpsB, 61f) })
                 .Using<(PartyRole, float)>((a, b) => a.Item1 == b.Item1 && MathF.Abs(a.Item2 - b.Item2) < 0.1f), run.ToString);
             Assert.That(TeaP4OrdainedTests.Reason(run.Deaths[0].Cause), Is.EqualTo(TeaZone.WentPastTheRim));
             Assert.That(after.Where(row => row["kind"] is "cast" or "ability" && (row["actor"] == alexander || P4Casts.Contains(row["id"]))), Is.Empty,
@@ -324,7 +332,7 @@ public class TeaP4FinalWordScenarioTests
     {
         IReadOnlyList<string> chat = [];
         var countAtTheEnd = -1;
-        var run = new Stage { GodMode = true }.Run(MainTank, stopAt: 66f, runOn: true, probe: p =>
+        var run = new Stage { GodMode = true }.Run(MainTank, stopAt: 67f, runOn: true, probe: p =>
         {
             PutAfterTheEnd(p, Stage.Fight(p));
             if (p.Crossed(TheTimelineEnds)) countAtTheEnd = p.Chat.Count(line => line.Contains(" died: "));
@@ -338,12 +346,12 @@ public class TeaP4FinalWordScenarioTests
 
     private static void PutAfterTheEnd(ScenarioProbe p, TeaP4PerfectAlexander fight)
     {
-        if (p.Crossed(57.7f))
+        if (p.Crossed(58.94f))
         {
-            fight.OpticalSight.Spread(58.5f);
-            fight.Ordained.Resolve(59f, TeaP4Order.Motion);
+            fight.OpticalSight.Spread(59.7f);
+            fight.Ordained.Resolve(60.2f, TeaP4Order.Motion);
         }
-        if (p.Crossed(58f))
+        if (p.Crossed(59.2f))
         {
             Scenario.Put(p, RegenHealer, 0f, 0f);
             Scenario.Put(p, PhysRangedDps, 3f, 0f);

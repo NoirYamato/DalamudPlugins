@@ -11,7 +11,7 @@ namespace AnoMech.Tests;
 // The sunny-day soak only proves nobody dies. These runs measure by how much, with each seat in turn the player's, driven
 // as a bot, over every dealing, either first order and every marked pair with either Optical Sight first: when everyone
 // is on the Final Word spots; that nobody moves under Stillness and every walk under Motion is still going as the order
-// resolves; how far the light followers start past their 21 y and the dark followers within their 5 y as the push starts;
+// resolves; how far the light followers start past their 21 y and the dark followers within their 4.15 y as the push starts;
 // how far inside the rim the march ends; how far each stack's members stand inside its 6 y and everyone else outside it,
 // and each spread past every other's 6 y, as each Reprobation goes off; how near the uptime layout everyone stands.
 //
@@ -25,45 +25,45 @@ public class TeaP4PerfectAlexanderFinalWordLpduMarginTests
 
     private const float Rim = 20f;
     private const float LightFollowerReach = 21f;
-    private const float DarkFollowerReach = 5f;
+    private const float DarkFollowerReach = 4.15f;
     private const float DarkFollowersStandFromTheirBeacon = 3.3f;
     private const float ReprobationReach = 6f;
     private const float MotionsStep = 4.2f;
 
     private const float OnTheFinalWordSpotsBy = 20.9f;
     private const float StillnessHoldsFrom = 21.1f;
-    private const float AfterThePush = 30.8f;
-    private const float MotionSetsOff = 22.79f;
-    private const float FirstOrderResolves = 23.1f;
-    private const float SecondOrderResolves = 33.3f;
-    private const float BeforeThePush = 27.25f;
-    private const float FirstReprobation = 45.6f;
-    private const float SecondReprobation = 51.7f;
-    private const float OnTheUptimeLayout = 55.55f;
+    private const float AfterThePush = 31.95f;
+    private const float MotionSetsOff = 22.96f;
+    private const float FirstOrderResolves = 23.27f;
+    private const float SecondOrderResolves = 34.42f;
+    private const float BeforeThePush = 27.8f;
+    private const float FirstReprobation = 46.7f;
+    private const float SecondReprobation = 52.87f;
+    private const float OnTheUptimeLayout = 56.72f;
 
     private const string OffTheFinalWordSpots = "The Final Word spots at 20.9: every seat off its spot past its jitter (y)";
     private const string MovedUnderStillness = "Stillness: every seat's move from where it stood as the order began, to its resolve (y)";
     private const string LeftToWalkUnderMotion = "Motion: every seat's walk still ahead of it as the order resolves (y)";
     private const string LightPastItsReach = "The push: each light follower from its beacon past 21 y (y)";
-    private const string DarkInsideItsReach = "The push: each dark follower from its beacon inside 5 y (y)";
+    private const string DarkInsideItsReach = "The push: each dark follower from its beacon inside 4.15 y (y)";
     private const string DarkOff33AmongBots = "The push: each dark follower from its beacon off 3.3 y, the player's seat of the light (y)";
     private const string DarkOff33BesideThePlayer = "The push: each dark follower from its beacon off 3.3 y, the player's seat of the dark (y)";
     private const string MarchEndsInsideTheRim = "The march's end: every follower inside the rim (y)";
     private const string StackMembersInside = "Stack: each member inside its target's 6 y (y)";
     private const string OthersOutsideTheStacks = "Stack: every other seat outside a target's 6 y (y)";
     private const string SpreadsApart = "Spread: every pair past 6 y (y)";
-    private const string OffTheUptimeLayout = "The uptime layout at 55.55: every seat off its spot (y)";
+    private const string OffTheUptimeLayout = "The uptime layout at 56.72: every seat off its spot (y)";
     private const string InsideTheRim = "Every seat inside the rim, every frame (y)";
     private const string HelpersBusy = "Helpers busy at once (count)";
 
     private static readonly (string Check, float AtLeast)[] Floors =
     [
-        // 4.2 y at 6.5 y/s from 22.8 leaves 2.25 y at 23.1; a frame late to set off and a frame read late, 2.03.
+        // 4.2 y at 6.5 y/s from 22.97 leaves 2.25 y at 23.27, and from 34.12 at 34.42; a frame late to set off and a frame read late, 2.03.
         (LeftToWalkUnderMotion, 2.0f),
         // 27.20 to 27.80 y apart among bots, 27.06 with the player's seat a sprinting frame short as the light beacon.
         (LightPastItsReach, 6.0f),
-        // 3.30 among bots, 3.41 with the player's seat a frame short.
-        (DarkInsideItsReach, 1.55f),
+        // 0.85 among bots, 0.74 with the player's seat a frame short.
+        (DarkInsideItsReach, 0.7f),
         // Every march ends within r 10.81.
         (MarchEndsInsideTheRim, 9.0f),
         // 1.74 among bots, 1.63 beside the player's seat a frame short.
@@ -157,7 +157,7 @@ public class TeaP4PerfectAlexanderFinalWordLpduMarginTests
             if (p.Crossed(OnTheUptimeLayout))
                 foreach (var seat in PerRole.All)
                     margins.AtMost(OffTheUptimeLayout, Vector2.Distance(At(p, seat), Stage.UptimeLayout[seat]), $"{seat}, {where}");
-            if (p.Crossed(56f)) margins.AtMost(HelpersBusy, helpersBusy, where);
+            if (p.Crossed(58.5f)) margins.AtMost(HelpersBusy, helpersBusy, where);
         }
 
         private void OnTheFinalWordSpots(ScenarioProbe p)

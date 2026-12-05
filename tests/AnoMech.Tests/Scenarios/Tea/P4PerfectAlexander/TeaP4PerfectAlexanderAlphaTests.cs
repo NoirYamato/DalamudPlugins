@@ -56,7 +56,7 @@ public class TeaP4PerfectAlexanderAlphaTests
         var run = new Stage { First = FinalWord, Last = Alpha }.Run(MainTank);
 
         Assert.That(run.Passed, run.ToString);
-        Assert.That(run.Elapsed, Is.InRange(57.6f + TheTimelineEnds + 0.9f, 57.6f + TheTimelineEnds + 1.1f));
+        Assert.That(run.Elapsed, Is.InRange(58.84f + TheTimelineEnds + 0.9f, 58.84f + TheTimelineEnds + 1.1f));
     }
 
     // Each rotation plays one of the four pairs of orders, so the sixteen runs meet every pair on both safe clones.

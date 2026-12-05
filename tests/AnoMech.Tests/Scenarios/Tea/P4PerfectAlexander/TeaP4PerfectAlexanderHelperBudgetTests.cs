@@ -13,7 +13,7 @@ namespace AnoMech.Tests;
 
 // Every helper cast comes from the zone's pool of invisible helpers, and a cast that finds none free is dropped: a run
 // fails on the pool's HelperPoolExhausted. The Final Word part holds one for each order's row at the player, eight for
-// the spread's Individual Reprobations at 45.6, and six for the Divine Retributions of two fallen beacons' followers.
+// the spread's Individual Reprobations at 46.7, and six for the Divine Retributions of two fallen beacons' followers.
 // Fate Calibration alpha holds five for the Plaints at 42.2 into the part, and with the cross omens on three more, one on
 // each firing clone from its cross's show until half a second after it fires.
 public class TeaP4PerfectAlexanderHelperBudgetTests
@@ -26,7 +26,7 @@ public class TeaP4PerfectAlexanderHelperBudgetTests
         var run = new Stage().Run(MainTank, probe: p =>
         {
             busiest = Math.Max(busiest, Stage.HelpersBusy(p));
-            foreach (var at in new[] { 23.0f, 23.3f, 45.5f, 45.7f, 57f })
+            foreach (var at in new[] { 23.2f, 23.45f, 46.6f, 46.9f, 58.5f })
                 if (p.Crossed(at)) peaks.Add(busiest);
         });
 
@@ -36,7 +36,7 @@ public class TeaP4PerfectAlexanderHelperBudgetTests
         Assert.That(peaks.Max(), Is.LessThan(TeaReplayData.DutyInitData.HelperPool.Count));
     }
 
-    // Both beacons leave the arena at 22.5: their six followers' Retributions go out together as the push would start.
+    // Both beacons leave the arena at 22.5: their six followers' Retributions go out together as they fall.
     [Test]
     public void BothBeaconsFallingHoldsSixAtOnce()
     {

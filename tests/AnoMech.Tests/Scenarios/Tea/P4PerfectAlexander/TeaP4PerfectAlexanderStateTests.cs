@@ -78,9 +78,9 @@ public class TeaP4PerfectAlexanderStateTests
             Assert.That(TeaP4PerfectAlexanderParts.Whole, Is.EqualTo(new TeaP4PerfectAlexanderParts(FinalWord, FinalWord)));
             Assert.That(Parts(new TeaP4PerfectAlexanderStateOverrides()), Is.EqualTo(new TeaP4PerfectAlexanderParts(FinalWord, FinalWord)));
             Assert.That(TeaP4PerfectAlexanderParts.FightClock(FinalWord), Is.EqualTo(-2.0f));
-            Assert.That(TeaP4PerfectAlexanderParts.FightClock(Alpha), Is.EqualTo(55.6f));
+            Assert.That(TeaP4PerfectAlexanderParts.FightClock(Alpha), Is.EqualTo(56.84f));
             Assert.That(new TeaP4PerfectAlexanderParts(FinalWord, FinalWord).Start(FinalWord), Is.Zero);
-            Assert.That(new TeaP4PerfectAlexanderParts(FinalWord, Alpha).Start(Alpha), Is.EqualTo(57.6f).Within(1e-4f));
+            Assert.That(new TeaP4PerfectAlexanderParts(FinalWord, Alpha).Start(Alpha), Is.EqualTo(58.84f).Within(1e-4f));
             Assert.That(new TeaP4PerfectAlexanderParts(Alpha, Alpha).Start(Alpha), Is.Zero);
             foreach (var part in EveryPart.Where(part => part != FinalWord && part != Alpha))
                 Assert.That(() => TeaP4PerfectAlexanderParts.FightClock(part), Throws.TypeOf<ArgumentOutOfRangeException>(), part.ToString());

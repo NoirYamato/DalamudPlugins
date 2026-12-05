@@ -11,12 +11,12 @@ using Stage = AnoMech.Tests.TeaP4PerfectAlexanderStage;
 
 namespace AnoMech.Tests;
 
-// The Final Word part hands the next part, Alpha, a fight as its end leaves it, read at 57.55, just before the part's
+// The Final Word part hands the next part, Alpha, a fight as its end leaves it, read at 58.79, just before the part's
 // timeline ends: Perfect Alexander targetable on the main tank's seat, nobody carrying a Final Word or an Ordained status,
 // and every seat on the uptime layout.
 public class TeaP4PerfectAlexanderHandoverTests
 {
-    private const float TheRead = 57.55f;
+    private const float TheRead = 58.79f;
     private const float OnTheUptimeLayoutWithin = 0.6f;
 
     private static readonly ushort[] TheFinalWordsStatuses =
@@ -61,12 +61,12 @@ public class TeaP4PerfectAlexanderHandoverTests
 
         var context = $"dealing {k}, {stage.FirstOrder} first, {stage.FirstOpticalSight} first, {stage.StackMarked} marked, seed {seed}";
         Assert.That(run.Passed, () => $"{run}{Environment.NewLine}{context}");
-        Assert.That(read, "read at 57.55");
+        Assert.That(read, "read at 58.79");
         Assert.That(problems, Is.Empty, context);
     }
 
     // A run plays what it played as the part was built. Each row was taken from that build, in a real run of the seed with
-    // nothing pinned, read at 57.55: the fork's rolls, the run's own stream by its next draw, the jitter stream's next draw
+    // nothing pinned, read at 58.79: the fork's rolls, the run's own stream by its next draw, the jitter stream's next draw
     // and where five seats stand. Each jittered move draws from the jitter stream, and where the five stand shows a change
     // to any move. A change meant to alter the part has to retake the rows.
     [TestCase(1, "H2=LB,R2=L,R1=L,OT=L,MT=DB,H1=D,M2=D,M1=D Motion Stack H2,H1", 248668, 919706, "-0.121 -10.295; 7.964 -1.024; 0.537 3.774; 3.937 3.263; -3.240 7.301")]

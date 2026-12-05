@@ -42,10 +42,10 @@ public class TeaP4PerfectAlexanderSecondRunTests
         });
     }
 
-    // The first run cut short at 28.0, marching under its Ordained statuses, or at 41.0, the stack marked; under godmode,
+    // The first run cut short at 28.0, marching under its Ordained statuses, or at 42.0, the stack marked; under godmode,
     // since nobody moves on its own here and the march and the second order would kill.
     [TestCase(28f, TeaP4OpticalSightKind.Spread)]
-    [TestCase(41f, TeaP4OpticalSightKind.Stack)]
+    [TestCase(42f, TeaP4OpticalSightKind.Stack)]
     public void ARunCutShortLeavesTheNextNothingOfItsOwn(float cutAt, TeaP4OpticalSightKind firstSight)
     {
         using var stay = new Stay((FinalWord, FinalWord), OffTank, godMode: true, pin: overrides =>
@@ -60,7 +60,7 @@ public class TeaP4PerfectAlexanderSecondRunTests
         Assert.Multiple(() =>
         {
             Assert.That(first.AtTheEnd.Left, Is.Not.EqualTo(Left.Nothing), "the first run had something of its own when cut");
-            if (cutAt < 30.7f)
+            if (cutAt < 31.85f)
                 Assert.That((first.AtTheEnd.Left.Locked, first.AtTheEnd.Left.Pushed), Is.EqualTo((true, true)), "the first run was cut mid-push");
             Assert.That(second.AtTheStart.Left, Is.EqualTo(Left.Nothing), "the second run starts with nothing of the first's");
         });
