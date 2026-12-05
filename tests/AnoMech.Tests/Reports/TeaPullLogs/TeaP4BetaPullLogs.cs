@@ -21,26 +21,26 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
     private static readonly Caster[] Casters =
     [
         new("The dark resolves shown", [P4ActionId.ShownDarkResolve], "a helper", 1, "a helper on one projection each time",
-            SimSource.Line(TeaP4Source.Projections, "=> ShowOn(at, roles.SeatsOf(role), P4ActionId.ShownDarkResolve")),
+            SimSource.LineOnce(TeaP4Source.Projections, "=> ShowOn(at, roles.SeatsOf(role), P4ActionId.ShownDarkResolve")),
         new("The light resolves shown", [P4ActionId.ShownLightResolve], "a helper", 2, "two helpers, each on a light pair member's projection",
-            SimSource.Line(TeaP4Source.Projections, "=> ShowOn(at, roles.SeatsOf(TeaP4BetaRole.LightLong, TeaP4BetaRole.LightShort), P4ActionId.ShownLightResolve")),
+            SimSource.LineOnce(TeaP4Source.Projections, "=> ShowOn(at, roles.SeatsOf(TeaP4BetaRole.LightLong, TeaP4BetaRole.LightShort), P4ActionId.ShownLightResolve")),
         new("Beta's Shared Sentence shown", [P4ActionId.ShownSharedSentence], "a helper", 1, "a helper on the Shared Sentence's projection",
-            SimSource.Line(TeaP4Source.Projections, "=> ShowOn(at, roles.SeatsOf(TeaP4BetaRole.LightSharedSentence), P4ActionId.ShownSharedSentence")),
+            SimSource.LineOnce(TeaP4Source.Projections, "=> ShowOn(at, roles.SeatsOf(TeaP4BetaRole.LightSharedSentence), P4ActionId.ShownSharedSentence")),
         new("The J Jumps shown", [P4ActionId.ShownJJump], "a clone", 3, "the three clones but the north one",
-            SimSource.Line(TeaP4Source.Projections, "clone.Cast(Actions.ShownJJump, spot);")),
+            SimSource.LineOnce(TeaP4Source.Projections, "clone.Cast(Actions.ShownJJump, spot);")),
         new("Optical Sight shown", [P4ActionId.ShownOpticalSightSpread, P4ActionId.ShownOpticalSightStack], "a clone", 1, "the north clone",
-            SimSource.Line(TeaP4Source.Projections, "=> CastOn(at, northClone, kind == TeaP4OpticalSightKind.Spread ? Actions.ShownOpticalSightSpread")),
+            SimSource.LineOnce(TeaP4Source.Projections, "=> CastOn(at, northClone, kind == TeaP4OpticalSightKind.Spread ? Actions.ShownOpticalSightSpread")),
         new("The Reprobation shown", [P4ActionId.ShownIndividualReprobation, P4ActionId.ShownCollectiveReprobation], "a helper", 2,
             "two helpers, each on a beacon's projection",
-            SimSource.Line(TeaP4Source.Projections, "=> ShowOn(at, roles.SeatsOf(TeaP4BetaRole.LightBeacon, TeaP4BetaRole.DarkBeacon),")),
+            SimSource.LineOnce(TeaP4Source.Projections, "=> ShowOn(at, roles.SeatsOf(TeaP4BetaRole.LightBeacon, TeaP4BetaRole.DarkBeacon),")),
         new("Radiant Sacrament shown", [P4ActionId.ShownRadiantSacrament], "a clone", 1, "its jumper, from its shown landing",
-            SimSource.Line(TeaP4Source.Projections, "=> CastOn(at, jumper, Actions.ShownRadiantSacrament")),
+            SimSource.LineOnce(TeaP4Source.Projections, "=> CastOn(at, jumper, Actions.ShownRadiantSacrament")),
         new("Beta's Plaint of Solidarity", [TeaPlaintIds.Solidarity], "a helper", 1, "a helper at the living Shared Sentence holder",
-            SimSource.Line(TeaP4Source.Plaints, "foreach (var holder in sharedSentences) castFromHelper(TeaPlaintActions.Solidarity, holder);")),
+            SimSource.LineOnce(TeaP4Source.Plaints, "foreach (var holder in sharedSentences) castFromHelper(TeaPlaintActions.Solidarity, holder);")),
         new("Beta's Plaint of Surety", [TeaPlaintIds.Surety], "a helper", null, "a helper at each living pair member",
-            SimSource.Line(TeaP4Source.Plaints, "castFromHelper(TeaPlaintActions.Surety, member, member.Placement());")),
+            SimSource.LineOnce(TeaP4Source.Plaints, "castFromHelper(TeaPlaintActions.Surety, member, member.Placement());")),
         new("The J Jumps", [P4ActionId.JJump], "a clone", 3, "the three clones but the north one",
-            SimSource.Line(TeaP4Source.Projections, "clone.Cast(Actions.JJump, spot);")),
+            SimSource.LineOnce(TeaP4Source.Projections, "clone.Cast(Actions.JJump, spot);")),
     ];
 
     // Each of beta's roles' player, as the Ordain and the Plaints' statuses on the players reveal them.
@@ -54,27 +54,28 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
     [
         new("The dark resolves: the dark long's projection, then the dark short's", [P4ActionId.ShownDarkResolve], r => [[r.DarkLong], [r.DarkShort]],
             "the dark long's projection, then the dark short's",
-            SimSource.Line(TeaP4Source.Scenario, "fight.Projections.ShowDarkResolve(start + 22.40f, TeaP4BetaRole.DarkLong, state.BetaRoles);")),
+            SimSource.LineOnce(TeaP4Source.Scenario, "fight.Projections.ShowDarkResolve(start + 22.40f, TeaP4BetaRole.DarkLong, state.BetaRoles);")),
         new("The light resolves: both light pair members' projections", [P4ActionId.ShownLightResolve], r => [[r.LightLong, r.LightShort]],
             "the light long's and the light short's projections together",
-            SimSource.Line(TeaP4Source.Projections, "// The light long's and the light short's together.")),
+            SimSource.LineOnce(TeaP4Source.Projections, "// The light long's and the light short's together.")),
         new("Beta's Shared Sentence: its holder's projection", [P4ActionId.ShownSharedSentence], r => [[r.LightSharedSentence]],
             "the light Shared Sentence holder's projection",
-            SimSource.Line(TeaP4Source.Projections, "=> ShowOn(at, roles.SeatsOf(TeaP4BetaRole.LightSharedSentence), P4ActionId.ShownSharedSentence")),
+            SimSource.LineOnce(TeaP4Source.Projections, "=> ShowOn(at, roles.SeatsOf(TeaP4BetaRole.LightSharedSentence), P4ActionId.ShownSharedSentence")),
         new("The Reprobation shown: the two beacons' projections", [P4ActionId.ShownIndividualReprobation, P4ActionId.ShownCollectiveReprobation],
             r => [[r.LightBeacon, r.DarkBeacon]], "the two beacons' projections, a spread or a stack",
-            SimSource.Line(TeaP4Source.Projections, "// On the two beacons' alone, either kind.")),
+            SimSource.LineOnce(TeaP4Source.Projections, "// On the two beacons' alone, either kind.")),
     ];
 
     private readonly Dictionary<string, (List<string> Details, int Right, int Seen)> casts = Casters.ToDictionary(c => c.Name, _ => (new List<string>(), 0, 0));
     private readonly Dictionary<string, (List<string> Details, int Right, int Seen)> shows = Shows.ToDictionary(s => s.Name, _ => (new List<string>(), 0, 0));
     private readonly List<string> clones = [], landings = [], stood = [], jumpers = [], radiant = [], projectionTethers = [], futures = [], picks = [],
                                   doubles = [], splashes = [], singles = [], jumpVulnerability = [], solidarity = [], stacks = [], deathsShow = [],
-                                  judged = [];
+                                  judged = [], jumpDeathsShow = [], radiantReach = [];
     private readonly List<double> cloneRadii = [], cloneBearingsOff = [], landingsOff = [], stoodOff = [], jumpSeconds = [], magic = [], physical = [],
-                                  deathDelays = [];
+                                  deathDelays = [], jumpDeathDelays = [], radiantHit = [], radiantMissed = [];
     private int jumperPulls, jumpersRight, radiantSeen, radiantRight, tetherPulls, tethersRight, futurePulls, futuresRight, picksSeen, picksRight,
-                doublesSeen, doublesKilled, splashesClean, splashesDied, splashesLeftOut, singlesClean, singlesLived, singlesLeftOut, stacksSeen,
+                doublesSeen, doublesKilled, splashesClean, splashesDied, splashesLeftOut, singlesClean, singlesLived, singlesLeftOut,
+                singlesVulnerableDied, stacksSeen,
                 stacksHeld, judgedSeen, judgedRight;
 
     public void Observe(TeaPull pull)
@@ -93,6 +94,7 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
         }
         Futures(fight, from, until);
         JJumps(fight, from, until);
+        Radiant(fight, from, until);
     }
 
     // The beacons by their Ordained statuses; the pairs by House Arrest (the shorts) and Restraining Order (the longs), each
@@ -266,7 +268,7 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
         if (right) futuresRight++;
     }
 
-    // Surety and Solidarity: each pair judged by where its members stand, a fallen one where it fell; Solidarity's statuses;
+    // Surety and Solidarity: each pair judged by where its members stand, a fallen one where its body lies at the judgment; Solidarity's statuses;
     // a Shared Sentence of three or more; and when a Plaint's death shows.
     private void Plaints(TeaP4Fight fight, Roles roles, DateTimeOffset from, DateTimeOffset until)
     {
@@ -282,7 +284,7 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
             if (!firstAlive && !secondAlive) continue;
             var (survivor, partner) = firstAlive ? (first, second) : (second, first);
             var partnerSpot = secondAlive && firstAlive ? fight.Fresh(partner, at)
-                : pull.Deaths.Where(d => d.Player == partner && d.Died <= at).Select(d => pull.Positions.At(partner, d.Died)?.Position).LastOrDefault();
+                : pull.Deaths.Where(d => d.Player == partner && d.Died <= at).Select(_ => pull.Positions.At(partner, at)?.Position).LastOrDefault();
             var survivorSpot = volley.Where(h => h.Target == survivor && h.TargetPosition is not null).Select(h => h.TargetPosition).FirstOrDefault() ?? fight.Fresh(survivor, at);
             if (partnerSpot is not { } p || survivorSpot is not { } s) continue;
             var apart = Vector2.Distance(p, s);
@@ -292,7 +294,7 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
             judgedSeen++;
             if (died == simKills) judgedRight++;
             judged.Add($"{fight.Name}: {kind}, {pull.Who(survivor)} {Spread.F(apart)} y from {pull.Who(partner)}"
-                       + (firstAlive && secondAlive ? "" : ", where it fell") + $": {(died ? "Surety killed it" : "it lived")}; the sim {(simKills ? "kills" : "spares")} it"
+                       + (firstAlive && secondAlive ? "" : ", where it lay at the judgment") + $": {(died ? "Surety killed it" : "it lived")}; the sim {(simKills ? "kills" : "spares")} it"
                        + (volley.Any(h => h.Action == TeaPlaintIds.Solidarity && h.Target == survivor) ? ", taken by Solidarity too" : ""));
         }
 
@@ -376,7 +378,11 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
             else if (landings == 1)
             {
                 singles.Add(line);
-                if (vulnerable) singlesLeftOut++;
+                if (vulnerable)
+                {
+                    singlesLeftOut++;
+                    if (died) singlesVulnerableDied++;
+                }
                 else
                 {
                     singlesClean++;
@@ -395,12 +401,37 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
             }
         }
 
+        foreach (var hit in hits.Where(h => h.HitSomeone && pull.Outcome(h) == HitOutcome.Killed).GroupBy(h => h.Target).Select(g => g.MinBy(h => h.Time)!))
+            if (pull.Deaths.Where(d => d.Player == hit.Target && d.Died >= hit.Time).Select(d => (DateTimeOffset?)d.Died).FirstOrDefault() is { } died)
+            {
+                jumpDeathDelays.Add(PullLog.Seconds(hit.Time, died));
+                jumpDeathsShow.Add($"{fight.Name}: {pull.Who(hit.Target)} at 0 HP {Spread.F(PullLog.Seconds(hit.Time, died))} s after the J Jump");
+            }
+
         var struck = hits.Where(h => h.HitSomeone).Select(h => h.Target).ToHashSet();
         foreach (var gain in pull.Statuses.Where(s => s.Gained && struck.Contains(s.Target) && s.Status == TeaPlaintIds.PhysicalVulnerabilityUp
                                                       && PullLog.Seconds(at, s.Time) is >= -0.05 and <= 1))
         {
             jumpSeconds.Add(gain.Duration);
             jumpVulnerability.Add($"{fight.Name}: on {pull.Who(gain.Target)} for {Spread.F(gain.Duration)} s");
+        }
+    }
+
+    // Radiant Sacrament's safe circle: how far from its clone each living player stood, and whether the donut took it in.
+    private void Radiant(TeaP4Fight fight, DateTimeOffset from, DateTimeOffset until)
+    {
+        var pull = fight.Pull;
+        var hits = fight.Hits(P4ActionId.RadiantSacrament).Where(h => h.Time > from && h.Time <= until && fight.IsClone(h.Source)).ToList();
+        if (hits.Count == 0) return;
+        var at = hits.Min(h => h.Time);
+        if (pull.Where(hits[0].Source, at) is not { } clone) return;
+        var taken = hits.Where(h => h.HitSomeone).Select(h => h.Target).ToHashSet();
+        foreach (var player in pull.Living(at))
+        {
+            if (fight.Fresh(player, at) is not { } spot) continue;
+            var apart = Vector2.Distance(spot, clone);
+            (taken.Contains(player) ? radiantHit : radiantMissed).Add(apart);
+            radiantReach.Add($"{fight.Name}: {pull.Who(player)} {Spread.F(apart)} y from the clone, {(taken.Contains(player) ? "hit" : "not hit")}");
         }
     }
 
@@ -414,7 +445,7 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
         var radius = new Spread(cloneRadii);
         var bearingOff = new Spread(cloneBearingsOff);
         yield return new LogFinding(Section, "Beta's clones: placed on alpha's spots as they warp in, and again for the second",
-            SimSource.Line(TeaP4Source.Projections, "foreach (var (bearing, clone) in clones) clone.SetPosition(Config(bearing).Placement);"),
+            SimSource.LineOnce(TeaP4Source.Projections, "foreach (var (bearing, clone) in clones) clone.SetPosition(Config(bearing).Placement);"),
             $"{P4Geometry.CloneRadius} y out on {string.Join(", ", P4Geometry.AlphaCloneBearings)}",
             radius.Count == 0 ? "no clone placed" : $"{radius.Describe(" y")} out, {Spread.F(bearingOff.Max, "0.0")} degrees off the nearest bearing at most",
             radius.Count == 0 ? Verdict.NotInTheseLogs : bearingOff.Max > 2 ? Verdict.Differs : LogFinding.Compare(radius, P4Geometry.CloneRadius, 0.2))
@@ -423,7 +454,7 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
         };
 
         yield return new LogFinding(Section, "The clones that leap: every one but the north one, which shows Optical Sight",
-            SimSource.Line(TeaP4Source.Projections, "=> P4Geometry.AlphaCloneBearings.Where(bearing => bearing != northClone).ToList();"),
+            SimSource.LineOnce(TeaP4Source.Projections, "=> P4Geometry.AlphaCloneBearings.Where(bearing => bearing != northClone).ToList();"),
             "three leap; the fourth shows Optical Sight",
             jumperPulls == 0 ? "no shown J Jump" : $"so in {jumpersRight} of {jumperPulls} pulls",
             jumperPulls == 0 ? Verdict.NotInTheseLogs : jumpersRight == jumperPulls ? Verdict.Matches : Verdict.Differs)
@@ -441,14 +472,14 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
 
         var stoodThere = new Spread(stoodOff);
         yield return new LogFinding(Section, "The jumpers stand on their shown landings until they warp out",
-            SimSource.Line(TeaP4Source.Projections, "clone.SetPosition(new Placement(spot, clone.Rotation));"),
+            SimSource.LineOnce(TeaP4Source.Projections, "TeaConstants.Geometry.OnCompass(bearing + 180f, P4Geometry.ShownJJumpLandsOut)"),
             "on the landing", stoodThere.Count == 0 ? "no jumper seen warping out" : $"{stoodThere.Describe(" y")} from it", LogFinding.Compare(stoodThere, 0, 0.3))
         {
             Details = stood,
         };
 
         yield return new LogFinding(Section, "Radiant Sacrament shown from a jumper's shown landing",
-            SimSource.Line(TeaP4Source.Projections, "// From where the jumper stands."),
+            SimSource.LineOnce(TeaP4Source.Projections, "// From where the jumper stands."),
             "a jumper, where it landed", radiantSeen == 0 ? "not shown" : $"so {radiantRight} of {radiantSeen} times",
             radiantSeen == 0 ? Verdict.NotInTheseLogs : radiantRight == radiantSeen ? Verdict.Matches : Verdict.Differs)
         {
@@ -478,7 +509,7 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
         }
 
         yield return new LogFinding(Section, "The tethers between projections: House Arrest's between the shorts', Restraining Order's between the longs', from the dark one",
-            SimSource.Line(TeaP4Source.Projections, "Future(roles, TeaP4BetaRole.DarkShort, TeaP4BetaRole.LightShort, P4TetherId.HouseArrest);"),
+            SimSource.LineOnce(TeaP4Source.Projections, "Future(roles, TeaP4BetaRole.DarkShort, TeaP4BetaRole.LightShort, P4TetherId.HouseArrest);"),
             $"{P4TetherId.HouseArrest} and {P4TetherId.RestrainingOrder}, each from the dark member's projection",
             tetherPulls == 0 ? "no such tether between projections" : $"so in {tethersRight} of {tetherPulls} pulls",
             tetherPulls == 0 ? Verdict.NotInTheseLogs : tethersRight == tetherPulls ? Verdict.Matches : Verdict.Differs)
@@ -487,7 +518,7 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
         };
 
         yield return new LogFinding(Section, "House Arrest and Restraining Order on the players: each on a light and a dark follower, tethered from the light one",
-            SimSource.Line(TeaP4Source.Mechanics, "public void BetaPlaints("),
+            SimSource.LineOnce(TeaP4Source.Mechanics, "world.Tether(first, second, tetherId)"),
             "at the Ordain, on the two pairs", futurePulls == 0 ? "not seen" : $"so in {futuresRight} of {futurePulls} pulls",
             futurePulls == 0 ? Verdict.NotInTheseLogs : futuresRight == futurePulls ? Verdict.Matches : Verdict.Differs)
         {
@@ -495,7 +526,7 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
         };
 
         yield return new LogFinding(Section, "A pair's Plaint judged by its members' distance, a fallen member where it fell",
-            SimSource.Line(TeaP4Source.Plaints, "that a pair member dead before the judgment is judged where it fell"),
+            SimSource.LineOnce(TeaP4Source.Plaints, "that a pair member dead before the judgment is judged where it fell"),
             $"House Arrest kills past {TeaPlaintRules.HouseArrestHoldsWithin} y, Restraining Order under {TeaPlaintRules.RestrainingOrderHoldsBeyond} y",
             judgedSeen == 0 ? "no pair judged" : $"{judgedRight} of {judgedSeen} as the sim judges",
             judgedSeen == 0 ? Verdict.NotInTheseLogs : judgedRight == judgedSeen ? Verdict.Matches : Verdict.Differs)
@@ -503,7 +534,7 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
             Details = judged,
         };
 
-        yield return new LogFinding(Section, "Beta's Shared Sentence of three or more kills nobody", SimSource.Line(TeaP4Source.Plaints, "public const string SharedSentenceTooFew ="),
+        yield return new LogFinding(Section, "Beta's Shared Sentence of three or more kills nobody", SimSource.LineOnce(TeaP4Source.Plaints, "public const string SharedSentenceTooFew ="),
             $"fewer than {TeaPlaintRules.SharedSentenceNeeds} in it kill those in it, else nobody",
             stacksSeen == 0 ? "no Solidarity" : $"held, killing nobody it alone judged, in {stacksHeld} of {stacksSeen}",
             stacksSeen == 0 ? Verdict.NotInTheseLogs : stacksHeld == stacksSeen ? Verdict.Matches : Verdict.Differs)
@@ -512,18 +543,18 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
         };
 
         var magicUp = new Spread(magic);
-        yield return new LogFinding(Section, "Beta's Solidarity: its Magic Vulnerability Up", SimSource.Line(TeaP4Source.Plaints, "public const float SeverityMagicVulnerability ="),
+        yield return new LogFinding(Section, "Beta's Solidarity: its Magic Vulnerability Up", SimSource.LineOnce(TeaP4Source.Plaints, "public const float SeverityMagicVulnerability ="),
             $"{TeaPlaintRules.SeverityMagicVulnerability} s", magicUp.Describe(" s"), LogFinding.Compare(magicUp, TeaPlaintRules.SeverityMagicVulnerability, 0.05))
         {
             Details = solidarity,
         };
 
         var physicalUp = new Spread(physical);
-        yield return new LogFinding(Section, "Beta's Solidarity: its Physical Vulnerability Up", SimSource.Line(TeaP4Source.Plaints, "public const float SeverityPhysicalVulnerability ="),
+        yield return new LogFinding(Section, "Beta's Solidarity: its Physical Vulnerability Up", SimSource.LineOnce(TeaP4Source.Plaints, "public const float SeverityPhysicalVulnerability ="),
             $"{TeaPlaintRules.SeverityPhysicalVulnerability} s", physicalUp.Describe(" s"), LogFinding.Compare(physicalUp, TeaPlaintRules.SeverityPhysicalVulnerability, 0.05));
 
         var delays = new Spread(deathDelays);
-        yield return new LogFinding(Section, "Beta's Surety: its death shows after the hit", SimSource.Line(TeaP4Source.Plaints, "public const float DeathShowsAfter ="),
+        yield return new LogFinding(Section, "Beta's Surety: its death shows after the hit", SimSource.LineOnce(TeaP4Source.Plaints, "public const float DeathShowsAfter ="),
             $"{TeaPlaintRules.DeathShowsAfter} s", delays.Count == 0 ? "no death of Surety" : $"{delays.Describe(" s")} to the first 0 HP line",
             LogFinding.Compare(delays, TeaPlaintRules.DeathShowsAfter, 0.1))
         {
@@ -531,32 +562,63 @@ internal sealed class TeaP4BetaPullLogs : ITeaPullLogMeasures
         };
 
         yield return new LogFinding(Section, "Each J Jump leaps onto the living player farthest from its clone",
-            SimSource.Line(TeaP4Source.Projections, "private SimCharacter? Farthest(SimEnemy clone)"),
+            SimSource.LineOnce(TeaP4Source.Projections, "fight.World.Party.Find.Farest(clone.Position)"),
             "the farthest living player as it leaps", picksSeen == 0 ? "no J Jump" : $"{picksRight} of {picksSeen} within a yalm of the farthest, as drawn",
             picksSeen == 0 ? Verdict.NotInTheseLogs : picksRight == picksSeen ? Verdict.Matches : Verdict.Differs)
         {
             Details = picks,
         };
 
-        yield return new LogFinding(Section, "Two J Jumps on one player kill it", SimSource.Line(TeaP4Source.Projections, "public const string TwoJJumpsOnOne ="),
+        yield return new LogFinding(Section, "Two J Jumps on one player kill it", SimSource.LineOnce(TeaP4Source.Projections, "public const string TwoJJumpsOnOne ="),
             "dies", doublesSeen == 0 ? "no double landing" : $"{doublesKilled} of {doublesSeen} died",
             doublesSeen == 0 ? Verdict.NotInTheseLogs : doublesKilled == doublesSeen ? Verdict.Matches : Verdict.Differs)
         {
             Details = doubles,
         };
 
-        yield return new LogFinding(Section, "Anyone else within a J Jump's 10 y dies", SimSource.Line(TeaP4Source.Projections, "public const string CaughtInAJJump ="),
+        yield return new LogFinding(Section, "Anyone else within a J Jump's 10 y dies", SimSource.LineOnce(TeaP4Source.Projections, "public const string CaughtInAJJump ="),
             "dies", splashesClean + splashesLeftOut == 0 ? "nobody else hit" : $"{splashesDied} of {splashesClean} died; {splashesLeftOut} carrying Physical Vulnerability Up left out",
             splashesClean > 0 ? splashesDied == splashesClean ? Verdict.Matches : Verdict.Differs : splashesLeftOut > 0 ? Verdict.Inconclusive : Verdict.NotInTheseLogs)
         {
             Details = splashes,
         };
 
-        yield return new LogFinding(Section, "The player a single J Jump lands on lives", SimSource.Line(TeaP4Source.Projections, "The one a single landing falls on is not hurt."),
+        yield return new LogFinding(Section, "The player a single J Jump lands on lives", SimSource.LineOnce(TeaP4Source.Projections, "else if (member.HasStatus(TeaPlaintIds.PhysicalVulnerabilityUp)) verdicts.Kill(member, P4ActionId.JJump, JJumpOnAVulnerable);"),
             "not hurt", singlesClean + singlesLeftOut == 0 ? "no single landing" : $"{singlesLived} of {singlesClean} lived; {singlesLeftOut} carrying Physical Vulnerability Up left out",
             singlesClean > 0 ? singlesLived == singlesClean ? Verdict.Matches : Verdict.Differs : singlesLeftOut > 0 ? Verdict.Inconclusive : Verdict.NotInTheseLogs)
         {
             Details = singles,
+        };
+
+        yield return new LogFinding(Section, "The player a single J Jump lands on dies if it already carries Physical Vulnerability Up",
+            SimSource.LineOnce(TeaP4Source.Projections, "public const string JJumpOnAVulnerable ="),
+            "dies", singlesLeftOut == 0 ? "no single landing on a carrier" : $"{singlesVulnerableDied} of {singlesLeftOut} died",
+            singlesLeftOut == 0 ? Verdict.NotInTheseLogs : singlesVulnerableDied == singlesLeftOut ? Verdict.Matches : Verdict.Differs)
+        {
+            Details = singles,
+        };
+
+        var jumpDelays = new Spread(jumpDeathDelays);
+        yield return new LogFinding(Section, "A J Jump's death shows after the hit", TeaP4Source.Constant("public const float JJumpDeathShowsAfter ="),
+            $"{P4Duration.JJumpDeathShowsAfter} s", jumpDelays.Count == 0 ? "no death of a J Jump" : $"{jumpDelays.Describe(" s")} to the first 0 HP line",
+            LogFinding.Compare(jumpDelays, P4Duration.JJumpDeathShowsAfter, 0.1))
+        {
+            Details = jumpDeathsShow,
+        };
+
+        var hitFrom = new Spread(radiantHit);
+        var missedTo = new Spread(radiantMissed);
+        var safe = P4Geometry.RadiantSacramentSafeWithin;
+        yield return new LogFinding(Section, "Radiant Sacrament spares whoever stands within its safe circle round the clone",
+            TeaP4Source.Constant("public const float RadiantSacramentSafeWithin ="),
+            $"{safe} y", hitFrom.Count + missedTo.Count == 0 ? "no Radiant Sacrament"
+                : $"not hit up to {(missedTo.Count == 0 ? "none" : Spread.F(missedTo.Max) + " y")} (n={missedTo.Count}), hit from {(hitFrom.Count == 0 ? "none" : Spread.F(hitFrom.Min) + " y")} (n={hitFrom.Count})",
+            hitFrom.Count + missedTo.Count == 0 ? Verdict.NotInTheseLogs
+                : (missedTo.Count > 0 && missedTo.Max > safe + DrawnWithin) || (hitFrom.Count > 0 && hitFrom.Min < safe - DrawnWithin) ? Verdict.Differs
+                : missedTo.Count > 0 && hitFrom.Count > 0 && missedTo.Max >= safe - 2 * DrawnWithin && hitFrom.Min <= safe + 2 * DrawnWithin ? Verdict.Matches
+                : Verdict.Inconclusive)
+        {
+            Details = radiantReach,
         };
 
         var jumpUp = new Spread(jumpSeconds);

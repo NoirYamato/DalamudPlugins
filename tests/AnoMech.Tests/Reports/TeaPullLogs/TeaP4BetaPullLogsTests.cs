@@ -121,8 +121,8 @@ public class TeaP4BetaPullLogsTests
     }
 
     // Clones 3 and 4 leap onto R2 at the south rim and clone 1 onto M1 beside MT; M1 and MT carry Solidarity's Physical
-    // Vulnerability Up, or not, and all three die. Everyone else stands in the middle.
-    private static TeaPull TheJJumps(bool vulnerable)
+    // Vulnerability Up, or not, and all three die, at 0 HP deathsShowAfter later. Everyone else stands in the middle.
+    private static TeaPull TheJJumps(bool vulnerable, double deathsShowAfter = 1.18, bool m1Dies = true)
     {
         var r2 = new Vector2(0f, 19f);
         var m1 = new Vector2(-9f, 12f);
@@ -141,7 +141,7 @@ public class TeaP4BetaPullLogsTests
             Hit(P(Jumps), Clone(1), P4ActionId.JJump, Player(5), targetAt: Centre + m1, aoe: true),
             Hit(P(Jumps), Clone(1), P4ActionId.JJump, Player(1), targetAt: Centre + mt, index: 1, count: 2, aoe: true),
             AbilityAt(P(Jumps), Clone(1), P4ActionId.JJump, Centre + m1, 0f),
-            .. new[] { 8, 5, 1 }.Select(seat => UpdateHp(P(Jumps + 0.6), Player(seat), 0, Centre + spots[seat])),
+            .. new[] { 8, 5, 1 }.Where(seat => seat != 5 || m1Dies).Select(seat => UpdateHp(P(Jumps + deathsShowAfter), Player(seat), 0, Centre + spots[seat])),
         ]);
     }
 
@@ -157,7 +157,76 @@ public class TeaP4BetaPullLogsTests
                 string.Join("; ", findings.Named("Anyone else within a J Jump's 10 y dies").Details));
             Assert.That(findings.Named("The player a single J Jump lands on lives").Verdict, Is.EqualTo(Verdict.Inconclusive),
                 string.Join("; ", findings.Named("The player a single J Jump lands on lives").Details));
+            Assert.That(findings.Named("The player a single J Jump lands on dies if it already carries").Verdict, Is.EqualTo(Verdict.Matches),
+                string.Join("; ", findings.Named("The player a single J Jump lands on dies if it already carries").Details));
         });
+    }
+
+    // M1, a carrier, lives through the single landing on it.
+    [Test]
+    public void ACarrierLivingThroughASingleLandingDiffers()
+    {
+        var pull = TheJJumps(vulnerable: true, m1Dies: false);
+
+        var finding = Findings(new TeaP4BetaPullLogs(), pull).Named("The player a single J Jump lands on dies if it already carries");
+
+        Assert.That(finding.Verdict, Is.EqualTo(Verdict.Differs), string.Join("; ", finding.Details));
+    }
+
+    [TestCase(1.18, "Matches")]
+    [TestCase(0.6, "Differs")]
+    public void AJJumpsDeathIsHeldToShowAboutASecondAfterTheHit(double after, string verdict)
+    {
+        var finding = Findings(new TeaP4BetaPullLogs(), TheJJumps(vulnerable: false, after)).Named("A J Jump's death shows after the hit");
+
+        Assert.That(finding.Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)), finding.Measured);
+    }
+
+    // A J Jump's own Physical Vulnerability Up on the three it hit, 4.96 s or 2.96 s.
+    [TestCase(4.96f, "Matches")]
+    [TestCase(2.96f, "Differs")]
+    public void AJJumpsVulnerabilityIsHeldToItsSeconds(float seconds, string verdict)
+    {
+        var pull = TeaP4TestPull.Of(
+        [
+            .. Clones(),
+            Cast(P(133.8), Alexander, P4ActionId.FateProjectionBeta, 5f),
+            Hit(P(Jumps), Clone(3), P4ActionId.JJump, Player(8), targetAt: Centre + new Vector2(0f, 19f), aoe: true),
+            Gains(P(Jumps + 0.1), TeaPlaintIds.PhysicalVulnerabilityUp, seconds, Clone(3), Player(8)),
+        ]);
+
+        var finding = Findings(new TeaP4BetaPullLogs(), pull).Named("A J Jump's Physical Vulnerability Up");
+
+        Assert.That(finding.Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)), finding.Measured);
+    }
+
+    // Clone 3 on 22.5 casts Radiant Sacrament: six stand 3 to 5 y from it, untouched, one 9.5 y out, hit, and R2 7.5 y out
+    // untouched, or 6.5 y out and hit.
+    [TestCase(7.5f, false, "Matches")]
+    [TestCase(6.5f, true, "Differs")]
+    public void RadiantSacramentsSafeCircleIsHeldToWhomItHit(float r2Out, bool r2Hit, string verdict)
+    {
+        var clone = OnBearing(BearingOf(3), P4Geometry.CloneRadius) - Centre;
+        var toward = -Vector2.Normalize(clone);
+        var spots = Enumerable.Range(1, 8).ToDictionary(seat => seat, seat => seat switch
+        {
+            7 => clone + toward * 9.5f,
+            8 => clone + toward * r2Out,
+            _ => clone + toward * (2f + seat * 0.5f),
+        });
+        var at = 201.1;
+        var pull = TeaP4TestPull.Of(
+        [
+            .. Clones(),
+            Cast(P(133.8), Alexander, P4ActionId.FateProjectionBeta, 5f),
+            .. Enumerable.Range(1, 8).SelectMany(seat => Stands(seat, spots[seat], at - 1, at + 0.5)),
+            .. (r2Hit ? new[] { 7, 8 } : new[] { 7 }).Select((seat, i) => Hit(P(at), Clone(3), P4ActionId.RadiantSacrament, Player(seat), targetAt: Centre + spots[seat],
+                                                                        index: i, count: r2Hit ? 2 : 1, aoe: true)),
+        ]);
+
+        var finding = Findings(new TeaP4BetaPullLogs(), pull).Named("Radiant Sacrament spares whoever stands within its safe circle");
+
+        Assert.That(finding.Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)), string.Join("; ", finding.Details));
     }
 
     [Test]
@@ -169,6 +238,7 @@ public class TeaP4BetaPullLogsTests
         {
             Assert.That(findings.Named("Anyone else within a J Jump's 10 y dies").Verdict, Is.EqualTo(Verdict.Matches));
             Assert.That(findings.Named("The player a single J Jump lands on lives").Verdict, Is.EqualTo(Verdict.Differs));
+            Assert.That(findings.Named("The player a single J Jump lands on dies if it already carries").Verdict, Is.EqualTo(Verdict.NotInTheseLogs));
             Assert.That(findings.Named("The J Jumps: who casts it").Verdict, Is.EqualTo(Verdict.Matches), string.Join("; ", findings.Named("The J Jumps: who casts it").Details));
         });
     }

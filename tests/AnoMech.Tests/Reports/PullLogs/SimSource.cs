@@ -15,6 +15,11 @@ internal static partial class SimSource
     public static string Line(string path, string text, int occurrence = 1)
         => $"{path}:{(Find(path, text, occurrence) is { } found ? found.Number.ToString(CultureInfo.InvariantCulture) : "?")}";
 
+    // "path:line" for a text the file holds once, so a second line holding it later leaves the line unknown, "?", rather
+    // than the finding read off whichever comes first.
+    public static string LineOnce(string path, string text)
+        => Find(path, text, 2) is null ? Line(path, text) : $"{path}:?";
+
     // The time of the occurrence-th world.Events.Add line holding the text.
     public static (string Where, float? Seconds) EventTime(string path, string text, int occurrence = 1)
     {
