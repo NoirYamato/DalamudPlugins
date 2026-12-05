@@ -41,8 +41,8 @@ public static class TeaP4PerfectAlexanderPlan
     public static TeaP4BusterDuty BusterDuty(int set) => set switch
     {
         1 => new TeaP4BusterDuty(MainTank, new Vector2(-0.2f, -10.3f),
-            Shares: OffTank, SharerSpot: new Vector2(1.8f, -10.3f), SharerGoesAt: 110.3f, SharerStepsBackAt: 118.6f,
-            Invulnerable: null, InvulnerableAt: null, Provokes: OffTank, ProvokesAt: 119.7f, BackTo: OffTanksUptimeSpot),
+            Shares: OffTank, SharerSpot: new Vector2(1.8f, -10.3f), SharerGoesAt: 111.77f, SharerStepsBackAt: 120.04f,
+            Invulnerable: null, InvulnerableAt: null, Provokes: OffTank, ProvokesAt: 121.14f, BackTo: OffTanksUptimeSpot),
         2 => new TeaP4BusterDuty(OffTank, new Vector2(9.7f, -1.2f),
             Shares: null, SharerSpot: null, SharerGoesAt: null, SharerStepsBackAt: null,
             Invulnerable: OffTank, InvulnerableAt: 212.0f, Provokes: MainTank, ProvokesAt: 218.5f,

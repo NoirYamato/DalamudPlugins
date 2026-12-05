@@ -56,9 +56,9 @@ namespace AnoMech.Tests;
 //           43.06 and the defamation walks 4.2 y toward the middle.
 //     44.8  everyone on the uptime layout; 48.46 the clones warp out; 49.35 he turns targetable and warps in, on the main
 //           tank.
-//     54.63 Ordained Capital Punishment, 3 s; 54.7 the off tank 2 y east of the main tank, to share its hits at 60.76,
-//           61.83 and 62.9; 61.83 Ordained Punishment, 5 s, at his target; 63.0 the off tank back on its uptime spot; 64.1
-//           it Provokes him, taking hold at 64.48; 66.53 Punishment decided. 74.14 his ability on his own spot.
+//     54.63 Ordained Capital Punishment, 3 s; 54.93 the off tank 2 y east of the main tank, to share its hits at 60.76,
+//           61.83 and 62.9; 61.83 Ordained Punishment, 5 s, at his target; 63.2 the off tank back on its uptime spot; 64.3
+//           it Provokes him, taking hold at 64.68; 66.53 Punishment decided. 74.14 his ability on his own spot.
 //     74.96 the part's timeline ends, with Beta not played, and the run reports a second later.
 internal sealed class TeaP4PerfectAlexanderStage
 {
@@ -282,7 +282,7 @@ internal sealed class TeaP4PerfectAlexanderStage
     }
 
     // Alpha's: the off tank Provokes him off the main tank after the first busters.
-    public const float OffTankProvokes = 64.1f;
+    public const float OffTankProvokes = 64.3f;
 
     internal IEnumerable<(float At, Func<ScenarioProbe, IReadOnlyDictionary<PartyRole, Vector2>> Spots, bool Walk)> Cues()
     {
@@ -306,8 +306,8 @@ internal sealed class TeaP4PerfectAlexanderStage
         }
         if (AlphaSecond == TeaP4Order.Motion) yield return (43.06f, TheClumpsTrade, true);
         yield return (44.8f, _ => OnTheUptimeLayout(), false);
-        yield return (54.7f, _ => new Dictionary<PartyRole, Vector2> { [OffTank] = OffTanksShareSpot }, false);
-        yield return (63.0f, _ => new Dictionary<PartyRole, Vector2> { [OffTank] = UptimeLayout[OffTank] }, false);
+        yield return (54.93f, _ => new Dictionary<PartyRole, Vector2> { [OffTank] = OffTanksShareSpot }, false);
+        yield return (63.2f, _ => new Dictionary<PartyRole, Vector2> { [OffTank] = UptimeLayout[OffTank] }, false);
     }
 
     private IEnumerable<(float At, Func<ScenarioProbe, IReadOnlyDictionary<PartyRole, Vector2>> Spots, bool Walk)> FinalWordCues()

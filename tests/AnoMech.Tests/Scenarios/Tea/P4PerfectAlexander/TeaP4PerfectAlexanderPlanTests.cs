@@ -92,9 +92,9 @@ public class TeaP4PerfectAlexanderPlanTests
         {
             Assert.That((duty.Holds, duty.HolderSpot), Is.EqualTo((MainTank, new Vector2(-0.2f, -10.3f))));
             Assert.That((duty.Shares, duty.SharerSpot, duty.SharerGoesAt, duty.SharerStepsBackAt, duty.BackTo),
-                Is.EqualTo(((PartyRole?)OffTank, (Vector2?)new Vector2(1.8f, -10.3f), (float?)110.3f, (float?)118.6f, (Vector2?)new Vector2(8.2f, -1.2f))));
+                Is.EqualTo(((PartyRole?)OffTank, (Vector2?)new Vector2(1.8f, -10.3f), (float?)111.77f, (float?)120.04f, (Vector2?)new Vector2(8.2f, -1.2f))));
             Assert.That((duty.Invulnerable, duty.InvulnerableAt), Is.EqualTo(((PartyRole?)null, (float?)null)));
-            Assert.That((duty.Provokes, duty.ProvokesAt), Is.EqualTo((OffTank, 119.7f)));
+            Assert.That((duty.Provokes, duty.ProvokesAt), Is.EqualTo((OffTank, 121.14f)));
             Assert.That((duty.HolderStepsOutAt, duty.HolderStepsBackAt), Is.EqualTo(((float?)null, (float?)null)));
         });
     }
