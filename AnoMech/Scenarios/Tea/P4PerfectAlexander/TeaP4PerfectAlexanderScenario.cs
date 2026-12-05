@@ -160,7 +160,7 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         fight.Projections.TetherFutures(start + 20.16f, state.BetaRoles);
         fight.Projections.Colour(start + 20.16f, state.BetaRoles);
         // UNVERIFIED: the dark long's projection shows its resolve 22.02 to 22.41 s into the part and leaves
-        // 32.36 to 32.88 s in, where every other show and leaving keeps its time.
+        // 32.36 to 32.88 s in, where every other show keeps its time within 0.05 s and every other leaving within 0.22 s.
         fight.Projections.ShowDarkResolve(start + 22.40f, TeaP4BetaRole.DarkLong, state.BetaRoles);
         fight.Projections.ShowDarkResolve(start + 23.25f, TeaP4BetaRole.DarkShort, state.BetaRoles);
         fight.Projections.ShowLightResolve(start + 23.30f, state.BetaRoles);

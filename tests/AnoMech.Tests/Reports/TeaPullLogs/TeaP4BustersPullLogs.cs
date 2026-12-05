@@ -10,7 +10,7 @@ internal sealed class TeaP4BustersPullLogs : ITeaPullLogMeasures
     private const string Section = "P4 busters";
 
     private readonly List<double>[] hitsAfter = [[], [], []];
-    private readonly List<double> punishmentAfter = [], vulnerability = [], provokes = [];
+    private readonly List<double> punishmentAfter = [], vulnerability = [], vulnerabilityLands = [], provokes = [];
     private readonly List<string> hits = [], alone = [], plain = [], punishments = [], vulnerabilities = [], provoked = [];
     private readonly LethalHits nonTanks = new(), near = new(), onTheVulnerable = new();
     private int aloneDied, aloneLived, plainKilled, plainLived, atHisTarget, punishmentsSeen;
@@ -91,12 +91,20 @@ internal sealed class TeaP4BustersPullLogs : ITeaPullLogMeasures
             plain.Add($"{fight.Name} at P {Spread.F(fight.P(hit.Time))} on {pull.Who(hit.Target)}, {hit.Damage ?? 0} damage: {pull.Describe(hit)}");
         }
         foreach (var hit in landed.Where(h => h.Target == bar.Target))
-            foreach (var gain in pull.Statuses.Where(s => s.Gained && s.Target == hit.Target && s.Status == TeaPlaintIds.PhysicalVulnerabilityUp
-                                                           && PullLog.Seconds(hit.Time, s.Time) is >= -0.1 and <= 1.5))
+        {
+            if (vulnerable.Contains(hit))
+            {
+                vulnerabilities.Add($"{fight.Name}: on {pull.Who(hit.Target)}, who carried it already: left out");
+                continue;
+            }
+            foreach (var gain in pull.Statuses.Where(s => s.Gained && s.Target == hit.Target && s.Source == hit.Source && s.Status == TeaPlaintIds.PhysicalVulnerabilityUp
+                                                           && PullLog.Seconds(hit.Time, s.Time) is >= -0.1 and <= 2.5))
             {
                 vulnerability.Add(gain.Duration);
-                vulnerabilities.Add($"{fight.Name}: on {pull.Who(gain.Target)} for {Spread.F(gain.Duration)} s");
+                vulnerabilityLands.Add(PullLog.Seconds(hit.Time, gain.Time));
+                vulnerabilities.Add($"{fight.Name}: on {pull.Who(gain.Target)} {Spread.F(PullLog.Seconds(hit.Time, gain.Time))} s after the hit, for {Spread.F(gain.Duration)} s");
             }
+        }
     }
 
     public IEnumerable<LogFinding> Findings()
@@ -143,6 +151,11 @@ internal sealed class TeaP4BustersPullLogs : ITeaPullLogMeasures
         {
             Details = vulnerabilities,
         };
+
+        var lands = new Spread(vulnerabilityLands);
+        yield return new LogFinding(Section, "Ordained Punishment's debuff lands after its hit",
+            TeaP4Source.Constant("public const float PunishmentVulnerabilityLands ="), $"{P4Duration.PunishmentVulnerabilityLands} s", lands.Describe(" s"),
+            LogFinding.Compare(lands, P4Duration.PunishmentVulnerabilityLands, 0.1));
 
         yield return onTheVulnerable.Finding(Section, "Ordained Punishment on a target with Physical Vulnerability Up kills",
             SimSource.Line(TeaP4Source.Busters, "internal const string PunishmentOnAVulnerableTarget ="), "death");

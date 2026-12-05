@@ -45,23 +45,32 @@ public class TeaP4AlphaPullLogsTests
         Assert.That(finding.Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)), string.Join("; ", finding.Details));
     }
 
-    // The first tell and the first order from clone `teller`, the safe clone `safe` telling after them.
+    // The first tell and the first order from clone `teller`, the safe clone `safe` telling after them, or with `safe` 0 a
+    // pull that ends before the safe clone tells.
     private static TeaPull FirstOrderFrom(int teller, int safe) => TeaP4TestPull.Of(
-    [
-        .. ClonesShown(),
-        Cast(P(72.07), Clone(teller), P4ActionId.CloneFirstTell, 1f),
-        Cast(P(80.18), Clone(safe), P4ActionId.SafeCloneTell, 1f),
-        Hit(P(96.09), Clone(teller), P4ActionId.AlphaMotion, ActorIds.None),
-    ]);
+        safe == 0
+            ? [.. ClonesShown(), Cast(P(72.07), Clone(teller), P4ActionId.CloneFirstTell, 1f)]
+            :
+            [
+                .. ClonesShown(),
+                Cast(P(72.07), Clone(teller), P4ActionId.CloneFirstTell, 1f),
+                Cast(P(80.18), Clone(safe), P4ActionId.SafeCloneTell, 1f),
+                Hit(P(96.09), Clone(teller), P4ActionId.AlphaMotion, ActorIds.None),
+            ]);
 
     // The sim has the end clone beside the safe one tell and cast the first order: clone 1, on 292.5, with the safe
     // clone 2 on 337.5, and clone 4, on 67.5, with the safe clone 3 on 22.5. From it on one layout is a hint, on both a
-    // match, and from another clone a miss.
+    // match, and from another clone a miss: the other end, a middle clone, or the safe one itself. A pull whose safe clone
+    // never tells shows no layout and is not judged.
     [TestCase(new[] { 1 }, new[] { 2 }, "Inconclusive")]
     [TestCase(new[] { 1, 4 }, new[] { 2, 3 }, "Matches")]
     [TestCase(new[] { 1, 1 }, new[] { 2, 2 }, "Inconclusive")]
     [TestCase(new[] { 4 }, new[] { 2 }, "Differs")]
     [TestCase(new[] { 1, 1 }, new[] { 2, 3 }, "Differs")]
+    [TestCase(new[] { 1, 2 }, new[] { 3, 3 }, "Differs")]
+    [TestCase(new[] { 3 }, new[] { 3 }, "Differs")]
+    [TestCase(new[] { 1 }, new[] { 0 }, "NotInTheseLogs")]
+    [TestCase(new[] { 1, 2 }, new[] { 2, 0 }, "Inconclusive")]
     public void TheCloneThatTellsTheFirstOrderIsHeldToTheEndCloneBesideTheSafeOne(int[] tellers, int[] safe, string verdict)
     {
         var finding = Findings(new TeaP4AlphaPullLogs(), [.. tellers.Select((teller, i) => FirstOrderFrom(teller, safe[i]))])

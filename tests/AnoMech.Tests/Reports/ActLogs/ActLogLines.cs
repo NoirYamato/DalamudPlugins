@@ -40,8 +40,8 @@ internal static class ActLogLines
     public static string Removed(double seconds, uint player, uint job)
         => Line(4, seconds, 22, (2, Hex(player)), (3, Name), (4, Hex(job)), (5, "5A"), (8, Name), (17, "100.00"), (18, "100.00"), (20, "0.00"));
 
-    public static string Cast(double seconds, uint source, uint action, float castSeconds)
-        => Line(20, seconds, 14, (2, Hex(source)), (3, Name), (4, Hex(action)), (5, "Action"), (6, Hex(source)), (7, Name), (8, F(castSeconds)));
+    public static string Cast(double seconds, uint source, uint action, float castSeconds, uint? target = null)
+        => Line(20, seconds, 14, (2, Hex(source)), (3, Name), (4, Hex(action)), (5, "Action"), (6, Hex(target ?? source)), (7, Name), (8, F(castSeconds)));
 
     public static string CastAt(double seconds, uint source, uint action, Vector2 at, float heading)
         => Line(263, seconds, 9, (2, Hex(source)), (3, Hex(action)), (4, F(at.X)), (5, F(at.Y)), (6, "0.00"), (7, F(heading)));

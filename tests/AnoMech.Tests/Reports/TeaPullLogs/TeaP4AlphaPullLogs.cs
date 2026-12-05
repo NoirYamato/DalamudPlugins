@@ -202,14 +202,17 @@ internal sealed class TeaP4AlphaPullLogs : ITeaPullLogMeasures
         var order = From(TeaP4LogIds.AlphaOrders);
         if (tell is null && order is null) return;
         var safe = From([P4ActionId.SafeCloneTell]);
-        firstTellsSeen++;
-        var expected = safe is { } safeBearing
-            ? P4Geometry.FirstOrdersClone(P4Geometry.AlphaCloneBearings.MinBy(bearing => TeaP4Fight.Apart(bearing, safeBearing)))
-            : (float?)null;
-        if (expected is { } teller && new[] { tell, order }.OfType<double>().All(b => TeaP4Fight.Apart(b, teller) <= 22.5)) firstTellsRight++;
-        if (safe is { } s) firstTellLayouts.Add((int)Math.Round(s));
         string On(double? bearing) => bearing is { } b ? $"the clone on {Spread.F(b, "0.0")}" : "none seen";
-        firstTellers.Add($"{fight.Name}: told by {On(tell)}, cast by {On(order)}, the safe clone {(safe is { } sb ? $"on {Spread.F(sb, "0.0")}" : "not seen")}");
+        if (safe is not { } safeBearing)
+        {
+            firstTellers.Add($"{fight.Name}: told by {On(tell)}, cast by {On(order)}, the safe clone not seen: its layout unknown, left out");
+            return;
+        }
+        firstTellsSeen++;
+        var teller = P4Geometry.FirstOrdersClone(P4Geometry.AlphaCloneBearings.MinBy(bearing => TeaP4Fight.Apart(bearing, safeBearing)));
+        if (new[] { tell, order }.OfType<double>().All(b => TeaP4Fight.Apart(b, teller) <= 22.5)) firstTellsRight++;
+        firstTellLayouts.Add((int)Math.Round(safeBearing));
+        firstTellers.Add($"{fight.Name}: told by {On(tell)}, cast by {On(order)}, the safe clone on {Spread.F(safeBearing, "0.0")}");
     }
 
     private void Plaints(TeaP4Fight fight, DateTimeOffset from, DateTimeOffset until)

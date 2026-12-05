@@ -243,7 +243,9 @@ public static class TeaP4Constants
 
         // Ordained Capital Punishment's three hits, this long after its ability.
         public static readonly float[] CapitalPunishmentHits = [3.13f, 4.2f, 5.27f];
-        // Ordained Punishment's Physical Vulnerability Up on its target, from its hit.
+        // Ordained Punishment's Physical Vulnerability Up lands on its target this long after its hit, and runs
+        // PunishmentVulnerability from its landing.
+        public const float PunishmentVulnerabilityLands = 1.16f;
         public const float PunishmentVulnerability = 30f;
         // The engine's, not the fight's: a Capital Punishment hit due within this of Ordained Punishment's line is settled
         // before the line picks its target, so float rounding between the two times never decides which comes first.

@@ -1,3 +1,4 @@
+using AnoMech.Scenarios.Tea;
 using static AnoMech.Scenarios.Tea.TeaP4Constants;
 using static AnoMech.Tests.ActLogLines;
 using static AnoMech.Tests.TeaTestPull;
@@ -38,6 +39,35 @@ public class TeaP4BustersPullLogsTests
         var finding = Findings(new TeaP4BustersPullLogs(), CapitalPunishment(aloneLeaves)).Named("Ordained Capital Punishment taken alone kills nobody");
 
         Assert.That(finding.Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)), string.Join("; ", finding.Details));
+    }
+
+    // Ordained Punishment cast at seat 1 and hitting it, its Physical Vulnerability Up gained `lands` s after the hit for
+    // `lasts` s. With `alreadyVulnerable` seat 1 carries the debuff from before, and the hit is left out of both findings.
+    private static TeaPull Punishment(double lands, float lasts, bool alreadyVulnerable = false) => TeaP4TestPull.Of(
+    [
+        .. alreadyVulnerable ? new[] { Gains(P(110), TeaPlaintIds.PhysicalVulnerabilityUp, 30f, Alexander, Player(1)) } : [],
+        Cast(P(118.41), Alexander, P4ActionId.Punishment, 4.7f, target: Player(1)),
+        Hit(P(123.38), Alexander, P4ActionId.Punishment, Player(1), damage: 20000),
+        Gains(P(123.38 + lands), TeaPlaintIds.PhysicalVulnerabilityUp, lasts, Alexander, Player(1)),
+    ]);
+
+    [TestCase(P4Duration.PunishmentVulnerabilityLands, P4Duration.PunishmentVulnerability, false, "Matches", "Matches")]
+    [TestCase(P4Duration.PunishmentVulnerabilityLands, 10f, false, "Matches", "Differs")]
+    [TestCase(0.0, P4Duration.PunishmentVulnerability, false, "Differs", "Matches")]
+    [TestCase(P4Duration.PunishmentVulnerabilityLands, P4Duration.PunishmentVulnerability, true, "NotInTheseLogs", "NotInTheseLogs")]
+    public void PunishmentsVulnerabilityIsHeldToWhenItLandsAndHowLongItRuns(double lands, float lasts, bool alreadyVulnerable, string landsVerdict,
+        string lastsVerdict)
+    {
+        var findings = Findings(new TeaP4BustersPullLogs(), Punishment(lands, lasts, alreadyVulnerable));
+        var landing = findings.Named("Ordained Punishment's debuff lands after its hit");
+        var length = findings.Named("Ordained Punishment's Physical Vulnerability Up");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(landing.Verdict, Is.EqualTo(Enum.Parse<Verdict>(landsVerdict)), landing.Measured);
+            Assert.That(length.Verdict, Is.EqualTo(Enum.Parse<Verdict>(lastsVerdict)), $"{length.Measured}; {string.Join("; ", length.Details)}");
+            Assert.That(landing.Constant, Does.Not.Contain(":?"));
+        });
     }
 
     // Seat 2 Provokes him off seat 1, and his own target line shows seat 2 `after` seconds on: each such line is only an

@@ -14,8 +14,9 @@ namespace AnoMech.Scenarios.Tea;
 // goes round his target as it goes out, so a Provoke inside the set moves the hits still to come; each is a tank share
 // (TeaTankShare) that a tank may take alone. Ordained Punishment is cast at his target and stays on it whatever Provoke
 // follows: as its bar ends a target already carrying Physical Vulnerability Up dies, as does everyone else within the
-// sheet's 5 y of it, and as it hits the target takes the debuff. An invulnerable member is spared both kills and still
-// takes it. UNVERIFIED: that Punishment kills a tank beside its target.
+// sheet's 5 y of it, and P4Duration.PunishmentVulnerabilityLands after it hits
+// the target takes the debuff. An invulnerable member is spared both kills and still takes it. UNVERIFIED: that
+// Punishment kills a tank beside its target.
 public sealed class TeaP4Busters(TeaP4PerfectAlexander fight)
 {
     internal const string NonTankInCapitalPunishment =
@@ -64,6 +65,13 @@ public sealed class TeaP4Busters(TeaP4PerfectAlexander fight)
         if (member.IsAlive()) member.AddStatus(TeaPlaintIds.PhysicalVulnerabilityUp, secondsLeft);
     }
 
+    // A later start's: the debuff left on `member` by a Punishment whose bar began `secondsAgo`.
+    public void LeftFromAPunishmentCast(SimCharacter member, float secondsAgo)
+        => LeftFromPunishment(member, PunishmentVulnerabilityRunsOutAfterItsBar() - secondsAgo);
+
+    public static float PunishmentVulnerabilityRunsOutAfterItsBar()
+        => Actions.Punishment.ResolvesAfter() + CastSpec.ActionEffectOffset + P4Duration.PunishmentVulnerabilityLands + P4Duration.PunishmentVulnerability;
+
     private void Hit(float due)
     {
         if (!hitsToCome.Remove(due)) return;
@@ -89,7 +97,7 @@ public sealed class TeaP4Busters(TeaP4PerfectAlexander fight)
             if (member != target && member.IsAlive() && !TeaParty.Invulnerable(member) && TeaParty.Apart(member.Position, target.Position) <= reach)
                 verdicts.Kill(member, P4ActionId.Punishment, InOrdainedPunishment);
         verdicts.Deal();
-        fight.World.Events.Add(CastSpec.ActionEffectOffset, () =>
+        fight.World.Events.Add(CastSpec.ActionEffectOffset + P4Duration.PunishmentVulnerabilityLands, () =>
         {
             if (fight.Played && target.IsAlive()) target.AddStatus(TeaPlaintIds.PhysicalVulnerabilityUp, P4Duration.PunishmentVulnerability);
         }, file, line);

@@ -45,8 +45,11 @@ public partial class TeaP4PerfectAlexanderLpduAi : IScenarioAi<TeaP4PerfectAlexa
     private void TheMainTankStillCarriesPunishmentsVulnerability()
         => world.Events.Add(0f, () =>
         {
-            if (world.Party.Get(MainTank) is { } mainTank) fight.Busters.LeftFromPunishment(mainTank, 21.87f);
+            if (world.Party.Get(MainTank) is { } mainTank) fight.Busters.LeftFromAPunishmentCast(mainTank, AlphasPunishmentBarBeganBeforeBeta());
         });
+
+    private static float AlphasPunishmentBarBeganBeforeBeta()
+        => TeaP4PerfectAlexanderParts.FightClock(Beta) - TeaP4PerfectAlexanderParts.FightClock(Alpha) - 61.83f;
 
     internal static IAiMove EveryoneOnTheUptimeLayout()
         => Spots(
