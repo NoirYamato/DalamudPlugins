@@ -1,0 +1,231 @@
+using AnoMech.Scenarios.Tea;
+using AnoMech.Scenarios.Tea.P4PerfectAlexander;
+using Parts = AnoMech.Scenarios.Tea.P4PerfectAlexander.TeaP4PerfectAlexanderPart;
+using static AnoMech.Scenarios.Tea.TeaP4Constants;
+
+namespace AnoMech.Tests;
+
+// P4's timeline on the fight's clock, P, from his first targetable line: each part's literals, with the part's place on
+// that clock, held against what the pulls show.
+internal sealed class TeaP4TimelinePullLogs : ITeaPullLogMeasures
+{
+    private const string Section = "P4 timeline";
+    private const double Tolerance = 0.25;
+
+    // A spawn reaches the client 0.1 to 0.45 s after the server makes it, and its add line is the client's.
+    private const double AppearsUpTo = 0.55, AppearsFrom = -0.15;
+
+    // A row: the event's key in Events, the part and call of the line that plays it, the occurrence of that call in the
+    // scenario and which of the line's literals, what comes after it and where that is kept, and whether the pulls show
+    // it as an actor appearing.
+    private sealed record Row(string Key, string Name, TeaP4PerfectAlexanderPart Part, string Call, int Occurrence = 1, int Literal = 1, double Plus = 0,
+                              string Note = "", string? Constant = null, bool Appears = false);
+
+    private static readonly Row[] Rows =
+    [
+        new("targetable 1", "He turns targetable: P 0", Parts.FinalWord, "TurnsTargetable"),
+        new("Final Word cast 1", "The Final Word, cast", Parts.FinalWord, "TheFinalWord"),
+        new("Final Word ability 1", "The Final Word goes out", Parts.FinalWord, "TheFinalWord", Plus: 4, Note: ", the sheet's 4 s after the cast"),
+        new("Final Word statuses 1", "The Final Word's statuses land", Parts.FinalWord, "March.DealTheFinalWord"),
+        new("order cast 1", "The first order, cast", Parts.FinalWord, "OrdainedMotionOrStillness"),
+        new("order ability 1", "The first order resolves: his ability", Parts.FinalWord, "Ordained.Resolve"),
+        new("verdicts 1", "The first order's verdicts on the players", Parts.FinalWord, "Ordained.Resolve"),
+        new("Ordain 1", "The Ordained statuses land", Parts.FinalWord, "March.Ordain"),
+        new("order cast 2", "The second order, cast", Parts.FinalWord, "OrdainedMotionOrStillness", 2),
+        new("order ability 2", "The second order resolves: his ability", Parts.FinalWord, "Ordained.Resolve", 2),
+        new("verdicts 2", "The second order's verdicts on the players", Parts.FinalWord, "Ordained.Resolve", 2),
+        new("markers 1", "The first Optical Sight's markers", Parts.FinalWord, "OpticalSight.Mark"),
+        new("Optical Sight cast 1", "The first Optical Sight, cast", Parts.FinalWord, "OpticalSightBar"),
+        new("Reprobation 1", "The first Reprobation", Parts.FinalWord, "OpticalSight.Reprobation"),
+        new("markers 2", "The second Optical Sight's markers", Parts.FinalWord, "OpticalSight.Mark", 2),
+        new("Optical Sight cast 2", "The second Optical Sight, cast", Parts.FinalWord, "OpticalSightBar", 2),
+        new("Reprobation 2", "The second Reprobation", Parts.FinalWord, "OpticalSight.Reprobation", 2),
+        new("Final Word part ends 1", "The Final Word part ends: 2 s before Fate Projection alpha's cast", Parts.FinalWord, "EndsHere"),
+        new("Fate Projection alpha cast 1", "Fate Projection alpha, cast", Parts.Alpha, "FateProjectionAlpha"),
+        new("Fate Projection alpha ability 1", "Fate Projection alpha goes out", Parts.Alpha, "FateProjectionAlpha", Plus: 5, Note: ", the sheet's 5 s after the cast"),
+        new("projection tethers 1", "The projections' tethers", Parts.Alpha, "Projections.Project"),
+        new("projections appear 1", "The projections appear", Parts.Alpha, "Projections.Project", Literal: 2, Note: ", shown by a warp-in, spawned hidden 2 s before the tethers",
+            Appears: true),
+        new("Fate Calibration alpha cast 1", "Fate Calibration alpha, cast", Parts.Alpha, "FateCalibrationAlpha"),
+        new("clones shown 1", "The clones are shown: the first warp-in on a clone", Parts.Alpha, "Clones.Spawn"),
+        new("clone tell 1", "A clone's first tell (18584), cast", Parts.Alpha, "Clones.TellTheFirstOrder"),
+        new("first order shown 1", "The first order shown at the projections", Parts.Alpha, "Projections.ShowTheFirstOrder"),
+        new("defamation shown 1", "The defamation shown", Parts.Alpha, "Projections.ShowTheDefamation"),
+        new("shared sentence shown 1", "The Shared Sentence shown", Parts.Alpha, "Projections.ShowTheSharedSentence"),
+        new("assaults shown 1", "The Aggravated Assaults shown", Parts.Alpha, "Projections.ShowTheAggravatedAssaults"),
+        new("safe clone tell 1", "The safe clone's tell (18858), cast", Parts.Alpha, "Clones.TheSafeOneTells"),
+        new("second order shown 1", "The second order shown at the projections", Parts.Alpha, "Projections.ShowTheSecondOrder"),
+        new("cross shown 1", "The first cross shown", Parts.Alpha, "Clones.ShowTheirCrosses"),
+        new("cross shown 2", "The second cross shown", Parts.Alpha, "Clones.ShowTheirCrosses", Literal: 2),
+        new("cross shown 3", "The third cross shown", Parts.Alpha, "Clones.ShowTheirCrosses", Literal: 3),
+        new("Fate Calibration alpha ability 1", "Fate Calibration alpha goes out", Parts.Alpha, "FateCalibrationAlpha", Plus: 22, Note: ", the sheet's 22 s after the cast"),
+        new("projections leave 1", "The projections leave: the first dropped", Parts.Alpha, "Projections.Leave"),
+        new("warps out 1", "He warps out: untargetable", Parts.Alpha, "WarpsOut"),
+        new("alpha order 1", "Alpha's first order goes out", Parts.Alpha, "OrdainedAlpha"),
+        new("Obloquy 1", "Plaint of Obloquy", Parts.Alpha, "ThePlaints"),
+        new("Solidarity 1", "Plaint of Solidarity", Parts.Alpha, "ThePlaints"),
+        new("Severity 1", "Plaint of Severity", Parts.Alpha, "ThePlaints"),
+        new("alpha order 2", "Alpha's second order goes out", Parts.Alpha, "OrdainedAlpha", 2),
+        new("cross fires 1", "The first cross fires", Parts.Alpha, "Clones.FireTheirCrosses"),
+        new("cross fires 2", "The second cross fires", Parts.Alpha, "Clones.FireTheirCrosses", Literal: 2),
+        new("cross fires 3", "The third cross fires", Parts.Alpha, "Clones.FireTheirCrosses", Literal: 3),
+        new("clones leave 1", "The clones leave: their warp-out after the crosses", Parts.Alpha, "Clones.Leave"),
+        new("warps in 1", "He warps back in: targetable", Parts.Alpha, "WarpsIn"),
+        new("Capital Punishment cast 1", "Ordained Capital Punishment, cast", Parts.Alpha, "Busters.CapitalPunishment"),
+        new("Capital Punishment ability 1", "Ordained Capital Punishment goes out", Parts.Alpha, "Busters.CapitalPunishment", Plus: 3, Note: ", the sheet's 3 s after the cast"),
+        new("Capital Punishment hit 1", "Capital Punishment's first hit", Parts.Alpha, "Busters.CapitalPunishment", Plus: 3 + P4Duration.CapitalPunishmentHits[0],
+            Note: $", {P4Duration.CapitalPunishmentHits[0]} s after its bar", Constant: "float[] CapitalPunishmentHits ="),
+        new("Capital Punishment hit 2", "Capital Punishment's second hit", Parts.Alpha, "Busters.CapitalPunishment", Plus: 3 + P4Duration.CapitalPunishmentHits[1],
+            Note: $", {P4Duration.CapitalPunishmentHits[1]} s after its bar", Constant: "float[] CapitalPunishmentHits ="),
+        new("Capital Punishment hit 3", "Capital Punishment's third hit", Parts.Alpha, "Busters.CapitalPunishment", Plus: 3 + P4Duration.CapitalPunishmentHits[2],
+            Note: $", {P4Duration.CapitalPunishmentHits[2]} s after its bar", Constant: "float[] CapitalPunishmentHits ="),
+        new("Punishment cast 1", "Ordained Punishment, cast", Parts.Alpha, "Busters.Punishment"),
+        new("Punishment hit 1", "Ordained Punishment goes off", Parts.Alpha, "Busters.Punishment", Plus: 5, Note: ", the sheet's 5 s after the cast"),
+        new("alpha part ends 1", "The alpha part ends: 2 s before Fate Projection beta's cast", Parts.Alpha, "EndsHere", 2),
+    ];
+
+    private readonly Dictionary<string, List<(string Pull, double P)>> times = [];
+    private readonly List<double> releases = [];
+    private readonly List<string> releaseDetails = [], ownAbility = [];
+
+    public void Observe(TeaPull pull)
+    {
+        if (TeaP4Fight.Of(pull) is not { } fight) return;
+        foreach (var (key, p) in Events(fight))
+        {
+            if (!times.TryGetValue(key, out var list)) times[key] = list = [];
+            list.Add((pull.Name, p));
+        }
+        foreach (var (action, sheet) in TeaP4LogIds.SheetCast)
+            foreach (var cast in fight.Casts(action))
+            {
+                if (fight.Hits(action).Where(h => h.Source == cast.Source && PullLog.Seconds(cast.Time, h.Time) is > 0 and < 30).Cast<ActHit?>().FirstOrDefault() is not { } release)
+                    continue;
+                var off = PullLog.Seconds(cast.Time, release.Time) - sheet;
+                releases.Add(off);
+                if (Math.Abs(off) > 0.1)
+                    releaseDetails.Add($"{pull.Name}: {pull.ActionName(action)} at P {Spread.F(fight.P(cast.Time))}, released {Spread.F(PullLog.Seconds(cast.Time, release.Time))} s after its cast line");
+            }
+        foreach (var hit in fight.Volleys(TeaP4LogIds.HisOwnAbility))
+            ownAbility.Add($"{pull.Name}: P {Spread.F(fight.P(hit[0].Time))} from {fight.Kind(hit[0].Source)}");
+    }
+
+    // Every event of the phase the pull shows before the party fell, each kind numbered in the order it came.
+    internal static Dictionary<string, double> Events(TeaP4Fight fight)
+    {
+        var events = new Dictionary<string, double>();
+        void Number(string key, IEnumerable<DateTimeOffset> at)
+        {
+            var n = 1;
+            foreach (var time in at.Where(fight.BeforeTheWipe).Order()) events[$"{key} {n++}"] = fight.P(time);
+        }
+        IEnumerable<DateTimeOffset> Starts(params uint[] actions) => fight.Bars(actions).Select(b => b[0].Time);
+        IEnumerable<DateTimeOffset> Hits(params uint[] actions) => fight.Volleys(actions).Select(v => v[0].Time);
+        IEnumerable<DateTimeOffset> His(params uint[] actions) => fight.Volleys(actions).Select(v => v.Where(h => h.Source == fight.Alexander).Select(h => (DateTimeOffset?)h.Time).Min()).OfType<DateTimeOffset>();
+        IEnumerable<DateTimeOffset> Clustered(IEnumerable<DateTimeOffset> at, double window = 1) => PullLog.Clusters(at, t => t, window).Select(c => c[0]);
+        var pull = fight.Pull;
+
+        Number("targetable", [fight.Zero]);
+        Number("Final Word cast", Starts(P4ActionId.FinalWord));
+        Number("Final Word ability", Hits(P4ActionId.FinalWord));
+        Number("Final Word statuses", Clustered(fight.Gains(TeaP4LogIds.FinalWord).Select(s => s.Time)));
+        Number("order cast", Starts(TeaP4LogIds.Orders));
+        Number("order ability", His(TeaP4LogIds.Orders));
+        Number("verdicts", Hits(TeaP4LogIds.Verdicts));
+        Number("Ordain", Clustered(fight.Gains(TeaP4LogIds.Ordained).Select(s => s.Time)));
+        Number("markers", Clustered(pull.HeadMarkers.Where(m => m.Time >= fight.Zero && m.Id is P4LockonId.Spread or P4LockonId.Stack).Select(m => m.Time)));
+        Number("Optical Sight cast", Starts(TeaP4LogIds.OpticalSights));
+        Number("Reprobation", Hits(TeaP4LogIds.Reprobations));
+        var projectionAlpha = Starts(P4ActionId.FateProjectionAlpha).Cast<DateTimeOffset?>().FirstOrDefault();
+        if (projectionAlpha is { } fpa) Number("Final Word part ends", [fpa.AddSeconds(-2)]);
+        Number("Fate Projection alpha cast", Starts(P4ActionId.FateProjectionAlpha));
+        Number("Fate Projection alpha ability", His(P4ActionId.FateProjectionAlpha));
+        Number("projection tethers", Clustered(pull.Tethers.Where(t => t.Id == P4TetherId.Projection && t.Time >= fight.Zero).Select(t => t.Time)));
+        Number("projections appear", Clustered(fight.Projections.Select(p => p.Added)));
+        Number("Fate Calibration alpha cast", Starts(P4ActionId.FateCalibrationAlpha));
+        Number("Fate Calibration alpha ability", His(P4ActionId.FateCalibrationAlpha));
+        if (projectionAlpha is { } from)
+        {
+            Number("clones shown", fight.Timelines(TeaP4LogIds.WarpEnd, fight.IsClone).Where(t => t.Time > from).Select(t => t.Time).Take(1));
+            Number("projections leave", fight.Projections.Select(p => fight.LeftAt(p.Actor, p.Added)).OfType<DateTimeOffset>().Where(t => t > from).Order().Take(1));
+            Number("warps out", pull.Targetables.Where(t => !t.Targetable && t.Actor == fight.Alexander && t.Time > from).Select(t => t.Time).Take(1));
+        }
+        Number("clone tell", Starts(P4ActionId.CloneFirstTell));
+        Number("first order shown", Hits(TeaP4LogIds.ShownFirstOrders));
+        Number("defamation shown", Hits(P4ActionId.ShownDefamation));
+        Number("shared sentence shown", Hits(P4ActionId.ShownSharedSentence));
+        Number("assaults shown", Hits(P4ActionId.ShownAssault));
+        Number("safe clone tell", Starts(P4ActionId.SafeCloneTell));
+        Number("second order shown", Hits(TeaP4LogIds.ShownSecondOrders));
+        Number("cross shown", Hits(P4ActionId.ShownCross));
+        Number("alpha order", Hits(TeaP4LogIds.AlphaOrders));
+        Number("Obloquy", Hits(TeaPlaintIds.Obloquy));
+        Number("Solidarity", Hits(TeaPlaintIds.Solidarity));
+        Number("Severity", Hits(TeaPlaintIds.Severity));
+        var crosses = Hits(P4ActionId.Sacrament).ToList();
+        Number("cross fires", crosses);
+        if (crosses.Count > 0)
+        {
+            Number("clones leave", fight.Timelines(TeaP4LogIds.WarpStart, fight.IsClone).Where(t => t.Time > crosses[Math.Min(2, crosses.Count - 1)]).Select(t => t.Time).Take(1));
+            if (pull.Targetables.Where(t => !t.Targetable && t.Actor == fight.Alexander && t.Time < crosses[0]).Select(t => (DateTimeOffset?)t.Time).LastOrDefault() is { } outAt)
+                Number("warps in", pull.Targetables.Where(t => t.Targetable && t.Actor == fight.Alexander && t.Time > outAt).Select(t => t.Time).Take(1));
+        }
+        Number("Capital Punishment cast", Starts(P4ActionId.CapitalPunishment));
+        Number("Capital Punishment ability", Hits(P4ActionId.CapitalPunishment));
+        Number("Capital Punishment hit", Hits(P4ActionId.CapitalPunishmentHit));
+        Number("Punishment cast", Starts(P4ActionId.Punishment));
+        Number("Punishment hit", Hits(P4ActionId.Punishment));
+        Number("alpha part ends", Starts(TeaP4LogIds.FateProjectionBeta).Take(1).Select(t => t.AddSeconds(-2)));
+        return events;
+    }
+
+    private Spread Measured(string key) => new((times.GetValueOrDefault(key) ?? []).Select(t => t.P));
+
+    private List<string> PerPull(string key)
+        => times.GetValueOrDefault(key) is { Count: > 0 } list ? [string.Join("; ", list.Select(t => $"{t.Pull}: {Spread.F(t.P)}"))] : [];
+
+    public IEnumerable<LogFinding> Findings()
+    {
+        foreach (var row in Rows)
+        {
+            var (where, p) = TeaP4Source.Part(row.Part, row.Call, row.Occurrence, row.Literal);
+            var sim = p + row.Plus;
+            var measured = Measured(row.Key);
+            var verdict = sim is not { } s ? Verdict.Inconclusive
+                : measured.Count == 0 ? Verdict.NotInTheseLogs
+                : row.Appears ? measured.Mean - s is >= AppearsFrom and <= AppearsUpTo ? Verdict.Matches : Verdict.Differs
+                : LogFinding.Compare(measured, s, Tolerance);
+            yield return new LogFinding(Section, row.Name, row.Constant is { } constant ? TeaP4Source.Constant(constant) : where,
+                sim is { } at
+                    ? $"P {Spread.F(at)}: the {Part(row.Part)} part's line at {Spread.F(at - row.Plus)}{row.Note}" + (row.Constant is null ? "" : $" ({where})")
+                    : "not found in the scenario",
+                $"P {measured.Describe(" s")}" + (measured.Count > 0 && sim is { } at2 ? $", {Spread.F(measured.Mean - at2, "+0.00;-0.00")} s off" : "")
+                + (row.Appears ? ": an add line, which comes 0.1 to 0.45 s after the server made it" : ""),
+                verdict)
+            {
+                Details = PerPull(row.Key),
+            };
+        }
+
+        var released = new Spread(releases);
+        yield return new LogFinding(Section, "A bar's release after its cast line", SimSource.Line(TeaP4Source.Constants, "public const uint FinalWord = 18557;"),
+            "the sheet's cast seconds after the cast starts, its bar ending 0.3 s before",
+            released.Count == 0 ? "no bar went out" : $"{released.Describe(" s")} off the sheet's seconds, over every bar of the phase's",
+            released.Count == 0 ? Verdict.NotInTheseLogs : Math.Abs(released.Mean) <= 0.05 && released.Max - released.Min <= 0.2 ? Verdict.Matches : Verdict.Differs)
+        {
+            Details = releaseDetails,
+        };
+
+        yield return new LogFinding(Section, "His ability on his own spot before each Fate Projection (18581)", TeaP4Source.NoAutoAttacksPlayed,
+            "not played", ownAbility.Count == 0 ? "none seen" : $"{ownAbility.Count} seen", LogFinding.Unplayed(ownAbility.Count))
+        {
+            Details = ownAbility,
+        };
+    }
+
+    private static string Part(TeaP4PerfectAlexanderPart part) => part switch
+    {
+        Parts.FinalWord => "Final Word",
+        _ => "alpha",
+    };
+}

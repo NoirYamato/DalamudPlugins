@@ -1,0 +1,58 @@
+using static AnoMech.Scenarios.Tea.TeaP4Constants;
+using static AnoMech.Tests.ActLogLines;
+using static AnoMech.Tests.TeaTestPull;
+using static AnoMech.Tests.TeaP4TestPull;
+
+namespace AnoMech.Tests;
+
+public class TeaP4TimelinePullLogsTests
+{
+    // The Final Word part starts 2 s before P 0 and casts the Final Word 12.1 s in: P 10.1.
+    [TestCase(10.1, "Matches")]
+    [TestCase(10.6, "Differs")]
+    public void AFinalWordLineIsHeldAgainstItsEventOnTheFightsClock(double castAt, string verdict)
+    {
+        var findings = Findings(new TeaP4TimelinePullLogs(), TeaP4TestPull.Of([Cast(P(castAt), Alexander, P4ActionId.FinalWord, 4f)]));
+
+        Assert.That(findings.Named("The Final Word, cast").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
+    }
+
+    // The alpha part starts at P 55.6, 2 s before Fate Projection alpha's cast; the Final Word part's end is that cast less 2 s.
+    [TestCase(57.6, "Matches")]
+    [TestCase(58.8, "Differs")]
+    public void AnAlphaLineIsPutOnTheFightsClockByWhereItsPartStarts(double castAt, string verdict)
+    {
+        var findings = Findings(new TeaP4TimelinePullLogs(), TeaP4TestPull.Of([Cast(P(castAt), Alexander, P4ActionId.FateProjectionAlpha, 5f)]));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(findings.Named("Fate Projection alpha, cast").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
+            Assert.That(findings.Named("The Final Word part ends").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
+        });
+    }
+
+    // A crossing's literals are the line's second and third: the second cross fires at the alpha part's 43.7, P 99.3.
+    [Test]
+    public void EachCrossIsHeldToItsOwnLiteral()
+    {
+        var pull = TeaP4TestPull.Of(
+        [
+            Added(0.2, Clone(1), P4ActorId.PerfectAlexanderBase, At(0f, -3.75f)),
+            Hit(P(98.8), Clone(1), P4ActionId.Sacrament, ActorIds.None), Hit(P(99.3), Clone(1), P4ActionId.Sacrament, ActorIds.None),
+            Hit(P(99.9), Clone(1), P4ActionId.Sacrament, ActorIds.None),
+        ]);
+
+        var findings = Findings(new TeaP4TimelinePullLogs(), pull);
+
+        Assert.That(new[] { "The first cross fires", "The second cross fires", "The third cross fires" }.Select(n => findings.Named(n).Verdict),
+            Is.All.EqualTo(Verdict.Matches));
+    }
+
+    [Test]
+    public void ABarReleasedOnTheSheetsSecondsMatches()
+    {
+        var pull = TeaP4TestPull.Of([Cast(P(10.1), Alexander, P4ActionId.FinalWord, 4f), Hit(P(14.1), Alexander, P4ActionId.FinalWord, Player(1), aoe: true)]);
+
+        Assert.That(Findings(new TeaP4TimelinePullLogs(), pull).Named("A bar's release").Verdict, Is.EqualTo(Verdict.Matches));
+    }
+}
