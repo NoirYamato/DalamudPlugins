@@ -71,7 +71,9 @@ public class TeaPullLogReportTests
         // Perfect Alexander turning targetable and nothing more, and one where every P4 attack comes once with nobody placed:
         // a dealing with one status, an Ordain with no beacon, a verdict, both Optical Sight bars with no marker, a stack
         // with no marked player, a clone and a projection that join and never show, a tether, one cross, a Plaint, Capital
-        // Punishment's one hit, a Punishment and a Provoke that turn nobody.
+        // Punishment's one hit, a Punishment and a Provoke that turn nobody; and beta's projection with no clone placed, a
+        // tether between projections, a shown row each with no role dealt, an Ordain with one beacon, one future, a Plaint
+        // each and one J Jump.
         TeaP4TestPull.Of([]),
         TeaP4TestPull.Of(
         [
@@ -93,6 +95,18 @@ public class TeaPullLogReportTests
             Cast(TeaP4TestPull.P(118.7), TeaP4TestPull.Alexander, P4.P4ActionId.Punishment, 5f),
             Hit(TeaP4TestPull.P(125), Player(2), TeaLogIds.Provoke, TeaP4TestPull.Alexander),
             UpdateHp(TeaP4TestPull.P(126), Player(1), 0, Centre),
+            Cast(TeaP4TestPull.P(133.8), TeaP4TestPull.Alexander, P4.P4ActionId.FateProjectionBeta, 5f),
+            Tether(TeaP4TestPull.P(151.96), TeaP4TestPull.Projection(5), TeaP4TestPull.Projection(6), P4.P4TetherId.HouseArrest),
+            Hit(TeaP4TestPull.P(154.2), TeaP4TestPull.HelperA, P4.P4ActionId.ShownDarkResolve, TeaP4TestPull.Projection(5)),
+            Hit(TeaP4TestPull.P(157.07), TeaP4TestPull.Clone(1), P4.P4ActionId.ShownJJump, ActorIds.None),
+            Hit(TeaP4TestPull.P(162.57), TeaP4TestPull.Clone(1), P4.P4ActionId.ShownOpticalSightSpread, ActorIds.None),
+            Hit(TeaP4TestPull.P(168.12), TeaP4TestPull.Clone(1), P4.P4ActionId.ShownRadiantSacrament, ActorIds.None),
+            Gains(TeaP4TestPull.P(182), P4.P4StatusId.ContactRegulationOrdained, 9f, TeaP4TestPull.Alexander, Player(1)),
+            Gains(TeaP4TestPull.P(182), AnoMech.Scenarios.Tea.TeaPlaintIds.HouseArrest, 0f, TeaP4TestPull.Alexander, Player(2)),
+            Hit(TeaP4TestPull.P(189.1), TeaP4TestPull.HelperB, AnoMech.Scenarios.Tea.TeaPlaintIds.Surety, Player(2)),
+            Hit(TeaP4TestPull.P(189.1), TeaP4TestPull.HelperA, AnoMech.Scenarios.Tea.TeaPlaintIds.Solidarity, Player(4), aoe: true),
+            Hit(TeaP4TestPull.P(190.1), TeaP4TestPull.Clone(1), P4.P4ActionId.JJump, Player(3), aoe: true),
+            Gains(TeaP4TestPull.P(190.5), AnoMech.Scenarios.Tea.TeaPlaintIds.PhysicalVulnerabilityUp, 4.96f, TeaP4TestPull.Clone(1), Player(3)),
         ]),
     ];
 

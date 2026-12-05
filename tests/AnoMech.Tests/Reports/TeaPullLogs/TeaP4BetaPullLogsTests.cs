@@ -1,0 +1,269 @@
+using System.Numerics;
+using AnoMech.Scenarios.Tea;
+using static AnoMech.Scenarios.Tea.TeaP4Constants;
+using static AnoMech.Tests.ActLogLines;
+using static AnoMech.Tests.TeaTestPull;
+using static AnoMech.Tests.TeaP4TestPull;
+
+namespace AnoMech.Tests;
+
+public class TeaP4BetaPullLogsTests
+{
+    private const double Ordain = 182.0, Plaints = 189.1, Jumps = 190.1;
+
+    // Fate Projection beta, each seat's projection, and the Ordain's roles: MT the light beacon, OT the light short, H1 the
+    // light long, H2 the dark long, M1 the light Shared Sentence, M2 the dark beacon, R1 the dark short and R2 the dark
+    // nothing, the pairs' futures on the players tethered from the light member, or from the dark one.
+    private static IEnumerable<string> Dealt(bool tetheredFromTheDark = false) =>
+    [
+        Cast(P(133.8), Alexander, P4ActionId.FateProjectionBeta, 5f),
+        .. Enumerable.Range(1, 8).SelectMany(seat => new[]
+        {
+            Added(140.1, Projection(seat), P4ActorId.Projection, At(0f, 0f)),
+            Tether(P(139.92), Player(seat), Projection(seat), P4TetherId.Projection),
+        }),
+        Gains(P(Ordain), P4StatusId.ContactRegulationOrdained, 9f, Alexander, Player(1)),
+        .. new[] { 2, 3, 5 }.Select(seat => Gains(P(Ordain), P4StatusId.ContactProhibitionOrdained, 9f, Alexander, Player(seat))),
+        Gains(P(Ordain), P4StatusId.EscapeDetectionOrdained, 9f, Alexander, Player(6)),
+        .. new[] { 4, 7, 8 }.Select(seat => Gains(P(Ordain), P4StatusId.EscapeProhibitionOrdained, 9f, Alexander, Player(seat))),
+        Gains(P(Ordain), TeaPlaintIds.HouseArrest, 0f, Alexander, Player(2)),
+        Gains(P(Ordain), TeaPlaintIds.HouseArrest, 0f, Alexander, Player(7)),
+        Gains(P(Ordain), TeaPlaintIds.RestrainingOrder, 0f, Alexander, Player(3)),
+        Gains(P(Ordain), TeaPlaintIds.RestrainingOrder, 0f, Alexander, Player(4)),
+        tetheredFromTheDark ? Tether(P(Ordain), Player(7), Player(2), TeaPlaintIds.HouseArrestTether) : Tether(P(Ordain), Player(2), Player(7), TeaPlaintIds.HouseArrestTether),
+        Tether(P(Ordain), Player(3), Player(4), TeaPlaintIds.RestrainingOrderTether),
+    ];
+
+    // His four clones, placed on alpha's spots as they warp in.
+    private static IEnumerable<string> Clones() => P4Geometry.AlphaCloneBearings.SelectMany((bearing, i) => new[]
+    {
+        Added(0.2, Clone(i + 1), P4ActorId.PerfectAlexanderBase, At(0f, -3.75f)),
+        Placed(P(139.88), Clone(i + 1), OnBearing(bearing, P4Geometry.CloneRadius), FacingTheMiddleFrom(bearing)),
+        Timeline(139.97, Clone(i + 1), TeaP4LogIds.WarpEnd),
+    });
+
+    // Clone 1 on 292.5, 2 on 337.5, 3 on 22.5 and 4 on 67.5.
+    private static float BearingOf(int clone) => P4Geometry.AlphaCloneBearings[clone - 1];
+
+    [TestCase(false, "Matches")]
+    [TestCase(true, "Differs")]
+    public void TheDarkResolvesAreHeldToTheDarkLongsProjectionThenTheDarkShorts(bool swapped, string verdict)
+    {
+        var pull = TeaP4TestPull.Of(
+        [
+            .. Dealt(),
+            Hit(P(154.2), HelperA, P4ActionId.ShownDarkResolve, Projection(swapped ? 7 : 4)),
+            Hit(P(155.05), HelperB, P4ActionId.ShownDarkResolve, Projection(swapped ? 4 : 7)),
+        ]);
+
+        var findings = Findings(new TeaP4BetaPullLogs(), pull);
+
+        Assert.Multiple(() =>
+        {
+            var shown = findings.Named("The dark resolves: the dark long's projection");
+            Assert.That(shown.Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)), string.Join("; ", shown.Details));
+            Assert.That(findings.Named("The dark resolves shown: who casts it").Verdict, Is.EqualTo(Verdict.Matches));
+        });
+    }
+
+    // The futures between projections go from the dark member's to the light one's.
+    [TestCase(false, "Matches")]
+    [TestCase(true, "Differs")]
+    public void TheTethersBetweenProjectionsAreHeldToGoFromTheDarkOne(bool fromTheLight, string verdict)
+    {
+        var pull = TeaP4TestPull.Of(
+        [
+            .. Dealt(),
+            fromTheLight ? Tether(P(151.96), Projection(2), Projection(7), P4TetherId.HouseArrest) : Tether(P(151.96), Projection(7), Projection(2), P4TetherId.HouseArrest),
+            Tether(P(151.96), Projection(4), Projection(3), P4TetherId.RestrainingOrder),
+        ]);
+
+        var finding = Findings(new TeaP4BetaPullLogs(), pull).Named("The tethers between projections");
+
+        Assert.That(finding.Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)), string.Join("; ", finding.Details));
+    }
+
+    [TestCase(false, "Matches")]
+    [TestCase(true, "Differs")]
+    public void TheFuturesOnThePlayersAreHeldToBeTetheredFromTheLightMember(bool fromTheDark, string verdict)
+    {
+        var finding = Findings(new TeaP4BetaPullLogs(), TeaP4TestPull.Of(Dealt(fromTheDark))).Named("House Arrest and Restraining Order on the players");
+
+        Assert.That(finding.Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)), string.Join("; ", finding.Details));
+    }
+
+    // The jumpers leap 18.99 y across the middle, or short of it, and the north clone (2, on 337.5) shows Optical Sight.
+    [TestCase(P4Geometry.ShownJJumpLandsOut, "Matches")]
+    [TestCase(P4Geometry.ShownJJumpLandsOut - 3f, "Differs")]
+    public void TheShownJJumpsAreHeldToLandStraightAcrossTheMiddle(float out_, string verdict)
+    {
+        var pull = TeaP4TestPull.Of(
+        [
+            .. Clones(),
+            Cast(P(133.8), Alexander, P4ActionId.FateProjectionBeta, 5f),
+            .. new[] { 1, 3, 4 }.SelectMany(clone => new[]
+            {
+                Hit(P(157.07), Clone(clone), P4ActionId.ShownJJump, ActorIds.None),
+                AbilityAt(P(157.07), Clone(clone), P4ActionId.ShownJJump, OnBearing(BearingOf(clone) + 180f, out_), 0f),
+            }),
+            Hit(P(162.57), Clone(2), P4ActionId.ShownOpticalSightSpread, ActorIds.None),
+        ]);
+
+        var findings = Findings(new TeaP4BetaPullLogs(), pull);
+
+        Assert.Multiple(() =>
+        {
+            var landed = findings.Named("The shown J Jumps land straight across the middle");
+            Assert.That(landed.Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)), string.Join("; ", landed.Details));
+            Assert.That(findings.Named("The clones that leap").Verdict, Is.EqualTo(Verdict.Matches), string.Join("; ", findings.Named("The clones that leap").Details));
+            Assert.That(findings.Named("Beta's clones").Verdict, Is.EqualTo(Verdict.Matches), findings.Named("Beta's clones").Measured);
+        });
+    }
+
+    // Clones 3 and 4 leap onto R2 at the south rim and clone 1 onto M1 beside MT; M1 and MT carry Solidarity's Physical
+    // Vulnerability Up, or not, and all three die. Everyone else stands in the middle.
+    private static TeaPull TheJJumps(bool vulnerable)
+    {
+        var r2 = new Vector2(0f, 19f);
+        var m1 = new Vector2(-9f, 12f);
+        var mt = new Vector2(-6f, 9f);
+        var spots = new Dictionary<int, Vector2> { [8] = r2, [5] = m1, [1] = mt };
+        return TeaP4TestPull.Of(
+        [
+            .. Clones(),
+            Cast(P(133.8), Alexander, P4ActionId.FateProjectionBeta, 5f),
+            .. Enumerable.Range(1, 8).SelectMany(seat => Stands(seat, spots.GetValueOrDefault(seat), Jumps - 1, Jumps + 0.5)),
+            .. vulnerable ? new[] { 1, 5 }.Select(seat => Gains(P(Plaints + 0.6), TeaPlaintIds.PhysicalVulnerabilityUp, 10.96f, HelperA, Player(seat))) : Enumerable.Empty<string>(),
+            Hit(P(Jumps), Clone(3), P4ActionId.JJump, Player(8), targetAt: Centre + r2, aoe: true),
+            AbilityAt(P(Jumps), Clone(3), P4ActionId.JJump, Centre + r2, 0f),
+            Hit(P(Jumps), Clone(4), P4ActionId.JJump, Player(8), targetAt: Centre + r2, aoe: true),
+            AbilityAt(P(Jumps), Clone(4), P4ActionId.JJump, Centre + r2, 0f),
+            Hit(P(Jumps), Clone(1), P4ActionId.JJump, Player(5), targetAt: Centre + m1, aoe: true),
+            Hit(P(Jumps), Clone(1), P4ActionId.JJump, Player(1), targetAt: Centre + mt, index: 1, count: 2, aoe: true),
+            AbilityAt(P(Jumps), Clone(1), P4ActionId.JJump, Centre + m1, 0f),
+            .. new[] { 8, 5, 1 }.Select(seat => UpdateHp(P(Jumps + 0.6), Player(seat), 0, Centre + spots[seat])),
+        ]);
+    }
+
+    [Test]
+    public void TwoLandingsKillAndThoseWhoCarriedSolidaritysVulnerabilityAreLeftOut()
+    {
+        var findings = Findings(new TeaP4BetaPullLogs(), TheJJumps(vulnerable: true));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(findings.Named("Two J Jumps on one player kill it").Verdict, Is.EqualTo(Verdict.Matches));
+            Assert.That(findings.Named("Anyone else within a J Jump's 10 y dies").Verdict, Is.EqualTo(Verdict.Inconclusive),
+                string.Join("; ", findings.Named("Anyone else within a J Jump's 10 y dies").Details));
+            Assert.That(findings.Named("The player a single J Jump lands on lives").Verdict, Is.EqualTo(Verdict.Inconclusive),
+                string.Join("; ", findings.Named("The player a single J Jump lands on lives").Details));
+        });
+    }
+
+    [Test]
+    public void WithoutThatVulnerabilityTheSplashMatchesAndASingleLandingThatKilledDiffers()
+    {
+        var findings = Findings(new TeaP4BetaPullLogs(), TheJJumps(vulnerable: false));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(findings.Named("Anyone else within a J Jump's 10 y dies").Verdict, Is.EqualTo(Verdict.Matches));
+            Assert.That(findings.Named("The player a single J Jump lands on lives").Verdict, Is.EqualTo(Verdict.Differs));
+            Assert.That(findings.Named("The J Jumps: who casts it").Verdict, Is.EqualTo(Verdict.Matches), string.Join("; ", findings.Named("The J Jumps: who casts it").Details));
+        });
+    }
+
+    // Clones 3 and 4 leap onto R2, the farthest; clone 1 onto M1, or onto MT, nearer it.
+    [TestCase(5, "Matches")]
+    [TestCase(1, "Differs")]
+    public void EachJJumpIsHeldToTheFarthestLivingPlayer(int clone1Target, string verdict)
+    {
+        var r2 = new Vector2(0f, 19f);
+        var m1 = new Vector2(16f, 8f);
+        var mt = new Vector2(-2f, -2f);
+        var spots = new Dictionary<int, Vector2> { [8] = r2, [5] = m1, [1] = mt };
+        var pull = TeaP4TestPull.Of(
+        [
+            .. Clones(),
+            Cast(P(133.8), Alexander, P4ActionId.FateProjectionBeta, 5f),
+            .. Enumerable.Range(1, 8).SelectMany(seat => Stands(seat, spots.GetValueOrDefault(seat), Jumps - 1, Jumps + 0.5)),
+            Hit(P(Jumps), Clone(3), P4ActionId.JJump, Player(8), targetAt: Centre + r2, aoe: true),
+            Hit(P(Jumps), Clone(4), P4ActionId.JJump, Player(8), targetAt: Centre + r2, aoe: true),
+            Hit(P(Jumps), Clone(1), P4ActionId.JJump, Player(clone1Target), targetAt: Centre + spots[clone1Target], aoe: true),
+        ]);
+
+        var finding = Findings(new TeaP4BetaPullLogs(), pull).Named("Each J Jump leaps onto the living player farthest");
+
+        Assert.That(finding.Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)), string.Join("; ", finding.Details));
+    }
+
+    // R1, the dark short, falls before the Plaints; OT, its partner, is judged by Surety 4 or 8 y from where it fell, and
+    // dies. The sim judges a fallen member where it fell: House Arrest holds within 5 y.
+    [TestCase(4f, "Differs")]
+    [TestCase(8f, "Matches")]
+    public void APairWithAFallenMemberIsJudgedWhereItFell(float apart, string verdict)
+    {
+        var fell = new Vector2(-10f, 0f);
+        var ot = fell + new Vector2(apart, 0f);
+        var pull = TeaP4TestPull.Of(
+        [
+            .. Dealt(),
+            UpdateHp(P(187.4), Player(7), 0, Centre + fell),
+            Hit(P(Plaints), HelperA, TeaPlaintIds.Surety, Player(2), targetAt: Centre + ot),
+            UpdateHp(P(Plaints + 0.63), Player(2), 0, Centre + ot),
+        ]);
+
+        var findings = Findings(new TeaP4BetaPullLogs(), pull);
+
+        Assert.Multiple(() =>
+        {
+            var judged = findings.Named("A pair's Plaint judged");
+            Assert.That(judged.Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)), string.Join("; ", judged.Details));
+            Assert.That(findings.Named("Beta's Surety: its death shows").Verdict, Is.EqualTo(Verdict.Matches), findings.Named("Beta's Surety: its death shows").Measured);
+        });
+    }
+
+    // Solidarity on four, one of them also judged by its pair's Surety: a stack of three or more that killed only that one
+    // holds.
+    [Test]
+    public void ASharedSentenceOfFourHoldsLeavingOutWhomSuretyJudged()
+    {
+        var pull = TeaP4TestPull.Of(
+        [
+            .. Dealt(),
+            .. new[] { 1, 2, 3, 5 }.Select((seat, i) => Hit(P(Plaints), HelperB, TeaPlaintIds.Solidarity, Player(seat), index: i, count: 4, aoe: true)),
+            Hit(P(Plaints), HelperA, TeaPlaintIds.Surety, Player(2)),
+            UpdateHp(P(Plaints + 0.63), Player(2), 0, Centre),
+        ]);
+
+        var finding = Findings(new TeaP4BetaPullLogs(), pull).Named("Beta's Shared Sentence of three or more kills nobody");
+
+        Assert.That(finding.Verdict, Is.EqualTo(Verdict.Matches), string.Join("; ", finding.Details));
+    }
+
+    // A J Jump landing a second after Solidarity leaves its own Physical Vulnerability Up, which is not Solidarity's.
+    [Test]
+    public void SolidaritysVulnerabilityIsNotTakenForAJJumpsASecondLater()
+    {
+        var pull = TeaP4TestPull.Of(
+        [
+            .. Dealt(),
+            Hit(P(Plaints), HelperB, TeaPlaintIds.Solidarity, Player(5), aoe: true),
+            Gains(P(Plaints + 0.63), TeaPlaintIds.PhysicalVulnerabilityUp, 10.96f, HelperB, Player(5)),
+            Gains(P(Plaints + 0.63), TeaPlaintIds.MagicVulnerabilityUp, 3.96f, HelperB, Player(5)),
+            Gains(P(Jumps), TeaPlaintIds.PhysicalVulnerabilityUp, 4.96f, Clone(1), Player(5)),
+        ]);
+
+        var finding = Findings(new TeaP4BetaPullLogs(), pull).Named("Beta's Solidarity: its Physical Vulnerability Up");
+
+        Assert.That(finding.Verdict, Is.EqualTo(Verdict.Matches), finding.Measured);
+    }
+
+    [Test]
+    public void ABetaPullWithNothingButItsProjectionPrintsNoNumber()
+    {
+        var findings = Findings(new TeaP4BetaPullLogs(), TeaP4TestPull.Of([Cast(P(133.8), Alexander, P4ActionId.FateProjectionBeta, 5f)]));
+
+        Assert.That(findings.Select(f => f.Measured + string.Join("", f.Details)), Has.None.Contains("NaN"));
+    }
+}

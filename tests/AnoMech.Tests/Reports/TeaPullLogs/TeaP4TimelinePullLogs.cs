@@ -92,6 +92,47 @@ internal sealed class TeaP4TimelinePullLogs : ITeaPullLogMeasures
         new("Punishment hit 1", "Ordained Punishment goes off", Parts.Alpha, "Busters.Punishment", Plus: 5, Note: ", the sheet's 5 s after the cast"),
         new("own ability 2", "His ability on his own spot before Fate Projection beta (18581)", Parts.Alpha, "AheadOfAFateProjection", 2),
         new("alpha part ends 1", "The alpha part ends: 2 s before Fate Projection beta's cast", Parts.Alpha, "EndsHere", 2),
+        new("Fate Projection beta cast 1", "Fate Projection beta, cast", Parts.Beta, "FateProjectionBeta"),
+        new("Fate Projection beta ability 1", "Fate Projection beta goes out", Parts.Beta, "FateProjectionBeta", Plus: 5, Note: ", the sheet's 5 s after the cast"),
+        new("beta arena slots set 1", "Beta: the arena's slots 1, 4 and 5 set for the Calibration", Parts.Beta, "SetsTheFloor", 3),
+        new("projection tethers 2", "Beta: the projections' tethers", Parts.Beta, "Projections.Project", 2),
+        new("projections appear 2", "Beta: the projections appear", Parts.Beta, "Projections.Project", 2, Literal: 2,
+            Note: ", shown by a warp-in, spawned hidden 2 s before the tethers", Appears: true),
+        new("beta his model state 1", "Beta: his model state 4", Parts.Beta, "TakesModelState", 3),
+        new("beta clones shown 1", "Beta: the clones warp in where alpha left them", Parts.Beta, "Clones.WarpIn", 2),
+        new("Fate Calibration beta cast 1", "Fate Calibration beta, cast", Parts.Beta, "FateCalibrationBeta"),
+        new("futures between projections 1", "Beta: the tethers between projections", Parts.Beta, "Projections.TetherFutures"),
+        new("dark resolve shown 1", "Beta: the dark long's resolve shown", Parts.Beta, "Projections.ShowDarkResolve"),
+        new("dark resolve shown 2", "Beta: the dark short's resolve shown", Parts.Beta, "Projections.ShowDarkResolve", 2),
+        new("light resolve shown 1", "Beta: the light pair's resolves shown", Parts.Beta, "Projections.ShowLightResolve"),
+        new("shared sentence shown 2", "Beta: the Shared Sentence shown", Parts.Beta, "Projections.ShowSharedSentence"),
+        new("shown J Jumps 1", "Beta: the J Jumps shown", Parts.Beta, "Clones.ShowJJumps"),
+        new("shown Optical Sight 1", "Beta: Optical Sight shown", Parts.Beta, "Clones.ShowOpticalSight"),
+        new("shown Reprobation 1", "Beta: the Reprobation shown", Parts.Beta, "Projections.ShowReprobation"),
+        new("beta projections leave 1", "Beta: the projections leave: the dark long's", Parts.Beta, "Projections.Leave"),
+        new("beta projections leave 2", "Beta: the projections leave: both pairs' others", Parts.Beta, "Projections.Leave", 2),
+        new("beta projections leave 3", "Beta: the projections leave: the Shared Sentence's", Parts.Beta, "Projections.Leave", 3),
+        new("beta projections leave 4", "Beta: the projections leave: the dark nothing's", Parts.Beta, "Projections.Leave", 4),
+        new("shown Radiant Sacrament 1", "Beta: Radiant Sacrament shown", Parts.Beta, "Clones.ShowRadiantSacrament"),
+        new("beta clones warp out 1", "Beta: the clones warp out before the Calibration goes out", Parts.Beta, "Clones.WarpOut", 3),
+        new("beta projections leave 5", "Beta: the projections leave: the beacons'", Parts.Beta, "Projections.Leave", 5),
+        new("beta clones back 1", "Beta: the clones stood back on their bearings", Parts.Beta, "Clones.ReturnToTheirBearings"),
+        new("Fate Calibration beta ability 1", "Fate Calibration beta goes out", Parts.Beta, "FateCalibrationBeta", Plus: 35, Note: ", the sheet's 35 s after the cast"),
+        new("beta clones warp in 1", "Beta: the clones warp in again", Parts.Beta, "Clones.WarpIn", 3),
+        new("beta arena slots back 1", "Beta: the arena's slots back", Parts.Beta, "SetsTheFloor", 4),
+        new("beta his model state back 1", "Beta: his model state back to 0", Parts.Beta, "TakesModelState", 4),
+        new("beta warps out 1", "Beta: he warps out: untargetable", Parts.Beta, "WarpsOut", 2),
+        new("Ordain 2", "Beta: the Ordained statuses land", Parts.Beta, "March.Ordain", 2),
+        new("futures on the players 1", "Beta: House Arrest and Restraining Order on the players, tethered", Parts.Beta, "BetaPlaints"),
+        new("futures off 1", "Beta: House Arrest and Restraining Order off the living", Parts.Beta, "BetaPlaints", Literal: 2),
+        new("Solidarity 2", "Beta: Plaint of Solidarity", Parts.Beta, "ThePlaints", 4),
+        new("Surety 1", "Beta: Plaint of Surety", Parts.Beta, "ThePlaints", 4),
+        new("J Jumps 1", "Beta: the J Jumps", Parts.Beta, "Clones.JJumps"),
+        new("beta Optical Sight visual 1", "Beta: Optical Sight's visual from the north clone", Parts.Beta, "Clones.OpticalSightVisual"),
+        new("Reprobation 3", "Beta: the Reprobation", Parts.Beta, "BetaReprobation"),
+        new("Radiant Sacrament 1", "Beta: Radiant Sacrament", Parts.Beta, "Clones.RadiantSacrament"),
+        new("beta clones leave 1", "Beta: the clones leave: their warp-out after Radiant Sacrament", Parts.Beta, "Clones.WarpOut", 4),
+        new("beta warps in 1", "Beta: he warps back in: targetable", Parts.Beta, "WarpsIn", 2),
     ];
 
     private readonly Dictionary<string, List<(string Pull, double P)>> times = [];
@@ -202,6 +243,55 @@ internal sealed class TeaP4TimelinePullLogs : ITeaPullLogMeasures
         Number("Punishment cast", Starts(P4ActionId.Punishment));
         Number("Punishment hit", Hits(P4ActionId.Punishment));
         Number("alpha part ends", Starts(TeaP4LogIds.FateProjectionBeta).Take(1).Select(t => t.AddSeconds(-2)));
+        Number("Fate Projection beta cast", Starts(P4ActionId.FateProjectionBeta));
+        Number("Fate Projection beta ability", His(P4ActionId.FateProjectionBeta));
+        Number("Fate Calibration beta cast", Starts(P4ActionId.FateCalibrationBeta));
+        Number("Fate Calibration beta ability", His(P4ActionId.FateCalibrationBeta));
+        if (Starts(P4ActionId.FateProjectionBeta).Cast<DateTimeOffset?>().FirstOrDefault() is { } fpb)
+        {
+            var shown = Clustered(fight.Timelines(TeaP4LogIds.WarpEnd, fight.IsClone).Where(t => t.Time > fpb).Select(t => t.Time)).ToList();
+            Number("beta clones shown", shown.Take(1));
+            Number("beta clones warp in", shown.Skip(1).Take(1));
+            if (shown.Count > 1)
+                Number("beta clones warp out", fight.Timelines(TeaP4LogIds.WarpStart, fight.IsClone).Where(t => t.Time > shown[0] && t.Time < shown[1]).Select(t => t.Time).Take(1));
+            var placed = fight.Clones.Select(clone => pull.Moves.Where(m => m.Actor == clone && m.Placed && m.Time > fpb).Select(m => m.Time).ToList()).ToList();
+            Number("beta clones back", Clustered(placed.Where(times => times.Count > 1).Select(times => times[1])).Take(1));
+            Number("beta projections leave", Clustered(fight.Projections.Where(p => p.Added > fpb).Select(p => fight.LeftAt(p.Actor, p.Added)).OfType<DateTimeOffset>(), 0.2));
+            Number("beta warps out", pull.Targetables.Where(t => !t.Targetable && t.Actor == fight.Alexander && t.Time > fpb).Select(t => t.Time).Take(1));
+            var calibrating = PullLog.Clusters(pull.MapEffects.Where(m => m.Time > fpb && m.Flags == TeaP4LogIds.CalibrationSlots), m => m.Time, 1).FirstOrDefault();
+            if (calibrating is { Count: > 0 })
+            {
+                Number("beta arena slots set", [calibrating[0].Time]);
+                var slots = calibrating.Select(m => m.Slot).ToHashSet();
+                Number("beta arena slots back", pull.MapEffects.Where(m => m.Time > calibrating[^1].Time && slots.Contains(m.Slot)).Select(m => m.Time).Take(1));
+            }
+            var states = pull.ModelStates.Where(m => m.Actor == fight.Alexander && m.Time > fpb).ToList();
+            if (states.FirstOrDefault(m => m.State == TeaP4LogIds.CalibrationState) is { } calibrationState)
+            {
+                Number("beta his model state", [calibrationState.Time]);
+                Number("beta his model state back", states.Where(m => m.Time > calibrationState.Time && m.State == 0).Select(m => m.Time).Take(1));
+            }
+            Number("futures on the players", Clustered(fight.Gains(TeaPlaintIds.HouseArrest, TeaPlaintIds.RestrainingOrder).Where(s => s.Time > fpb).Select(s => s.Time)));
+            Number("futures off", Clustered(fight.Losses(TeaPlaintIds.HouseArrest, TeaPlaintIds.RestrainingOrder)
+                .Where(s => s.Time > fpb && pull.IsAlive(s.Target, s.Time)).Select(s => s.Time)));
+            if (pull.Targetables.Where(t => !t.Targetable && t.Actor == fight.Alexander && t.Time > fpb).Select(t => (DateTimeOffset?)t.Time).FirstOrDefault() is { } away)
+                Number("beta warps in", pull.Targetables.Where(t => t.Targetable && t.Actor == fight.Alexander && t.Time > away).Select(t => t.Time).Take(1));
+            var radiant = Hits(P4ActionId.RadiantSacrament).Where(t => t > fpb).Take(1).ToList();
+            if (radiant.Count > 0)
+                Number("beta clones leave", fight.Timelines(TeaP4LogIds.WarpStart, fight.IsClone).Where(t => t.Time > radiant[0]).Select(t => t.Time).Take(1));
+        }
+        Number("futures between projections", Clustered(pull.Tethers.Where(t => (t.Id is P4TetherId.HouseArrest or P4TetherId.RestrainingOrder) && fight.IsProjection(t.Source))
+            .Select(t => t.Time)));
+        Number("dark resolve shown", Hits(P4ActionId.ShownDarkResolve));
+        Number("light resolve shown", Hits(P4ActionId.ShownLightResolve));
+        Number("shown J Jumps", Hits(P4ActionId.ShownJJump));
+        Number("shown Optical Sight", Hits(P4ActionId.ShownOpticalSightSpread, P4ActionId.ShownOpticalSightStack));
+        Number("shown Reprobation", Hits(P4ActionId.ShownIndividualReprobation, P4ActionId.ShownCollectiveReprobation));
+        Number("shown Radiant Sacrament", Hits(P4ActionId.ShownRadiantSacrament));
+        Number("Surety", Hits(TeaPlaintIds.Surety));
+        Number("J Jumps", Hits(P4ActionId.JJump));
+        Number("beta Optical Sight visual", Hits(P4ActionId.BetaOpticalSightSpread, P4ActionId.BetaOpticalSightStack));
+        Number("Radiant Sacrament", Hits(P4ActionId.RadiantSacrament));
         return events;
     }
 
@@ -246,6 +336,7 @@ internal sealed class TeaP4TimelinePullLogs : ITeaPullLogMeasures
     private static string Part(TeaP4PerfectAlexanderPart part) => part switch
     {
         Parts.FinalWord => "Final Word",
+        Parts.Beta => "beta",
         _ => "alpha",
     };
 }

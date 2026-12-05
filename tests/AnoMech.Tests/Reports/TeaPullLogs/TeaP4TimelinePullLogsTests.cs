@@ -48,6 +48,26 @@ public class TeaP4TimelinePullLogsTests
             Is.All.EqualTo(Verdict.Matches));
     }
 
+    // The beta part starts at P 131.8, 2 s before Fate Projection beta's cast; its Surety goes off 57.30 s in, P 189.10.
+    [TestCase(0.0, "Matches")]
+    [TestCase(0.6, "Differs")]
+    public void ABetaLineIsPutOnTheFightsClockByWhereItsPartStarts(double late, string verdict)
+    {
+        var pull = TeaP4TestPull.Of(
+        [
+            Cast(P(133.8 + late), Alexander, P4ActionId.FateProjectionBeta, 5f),
+            Hit(P(189.1 + late), HelperA, AnoMech.Scenarios.Tea.TeaPlaintIds.Surety, Player(2)),
+        ]);
+
+        var findings = Findings(new TeaP4TimelinePullLogs(), pull);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(findings.Named("Fate Projection beta, cast").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
+            Assert.That(findings.Named("Beta: Plaint of Surety").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
+        });
+    }
+
     [Test]
     public void ABarReleasedOnTheSheetsSecondsMatches()
     {

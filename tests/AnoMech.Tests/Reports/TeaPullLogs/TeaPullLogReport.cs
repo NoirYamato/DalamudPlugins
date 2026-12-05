@@ -68,6 +68,7 @@ public class TeaPullLogReport
         new TeaP4FinalWordPullLogs(),
         new TeaP4OpticalSightPullLogs(),
         new TeaP4AlphaPullLogs(),
+        new TeaP4BetaPullLogs(),
         new TeaP4BustersPullLogs(),
         new TeaP4DeathsPullLogs(),
     ];

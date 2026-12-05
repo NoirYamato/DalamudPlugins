@@ -358,9 +358,10 @@ public sealed class TeaP4Clones(TeaP4PerfectAlexander fight)
     // Each jumper reads the living player farthest from it, the earlier seat on a tie, is turned to it a little ahead,
     // leaps onto where it stands as the jump goes out, or onto the farthest living one if it has died, and stays there.
     // A player two or three land on dies, and so does everyone else within a landing's 10 y; a tank under its
-    // invulnerability is spared both (UNVERIFIED, TEA's rule for a hit nobody was seen to take so), and the one a single
-    // landing falls on is not hurt. Whoever a landing hits and leaves alive shows its Physical Vulnerability Up, which no
-    // rule reads. UNVERIFIED: that anyone without Solidarity's vulnerability dies within the 10 y; one with it was seen to.
+    // invulnerability is spared both (UNVERIFIED, TEA's rule for a hit nobody was seen to take so).
+    // The one a single landing falls on is not hurt. Whoever a landing hits and leaves alive shows its Physical
+    // Vulnerability Up, which no rule reads. UNVERIFIED: that anyone without Solidarity's vulnerability dies within the
+    // 10 y, and that one without it lives through a single landing; one with it was seen to die of each.
     public void JJumps(float at, float northClone, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         var jumpers = Jumpers(northClone);

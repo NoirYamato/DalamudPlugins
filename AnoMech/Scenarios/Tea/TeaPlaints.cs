@@ -64,6 +64,8 @@ public static class TeaPlaintActions
 // takes in dies of that second hit as it goes off. UNVERIFIED, each: that a tank under its invulnerability is spared every
 // Plaint while its pair partner still dies; that an Aggravated Assault holder dies of a Solidarity or an Obloquy that
 // takes it in; that Surety leaves no status; that a pair member dead before the judgment is judged where it fell.
+// Of the two such pairs seen, the House Arrest one went otherwise: its living member died of Surety within 4 y of
+// where its partner fell.
 public sealed class TeaPlaints
 {
     public const string CaughtInADefamation = "Stood within 30 y of the defamation as it went off: Plaint of Obloquy hits everyone near its holder";

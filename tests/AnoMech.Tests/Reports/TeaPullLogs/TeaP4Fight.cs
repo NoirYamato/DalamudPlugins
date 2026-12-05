@@ -47,6 +47,7 @@ internal static class TeaP4LogIds
     {
         [P4ActionId.FinalWord] = 4, [P4ActionId.OrdainedMotion] = 4, [P4ActionId.OrdainedStillness] = 4, [P4ActionId.OpticalSightSpread] = 3,
         [P4ActionId.OpticalSightStack] = 3, [P4ActionId.FateProjectionAlpha] = 5, [P4ActionId.FateCalibrationAlpha] = 22,
+        [P4ActionId.FateProjectionBeta] = 5, [P4ActionId.FateCalibrationBeta] = 35,
         [P4ActionId.CapitalPunishment] = 3, [P4ActionId.Punishment] = 5, [P4ActionId.CloneFirstTell] = 1, [P4ActionId.SafeCloneTell] = 1,
     };
 }
