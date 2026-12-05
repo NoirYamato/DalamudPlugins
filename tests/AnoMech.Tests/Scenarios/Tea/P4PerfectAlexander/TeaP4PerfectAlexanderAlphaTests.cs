@@ -187,6 +187,39 @@ public class TeaP4PerfectAlexanderAlphaTests
         });
     }
 
+    // Each Calibration deals its projections as they spawn, so in a run on into Beta alpha's shows still go on alpha's dealing.
+    [Test]
+    public void InARunOnIntoBetaAlphasShowsGoOnAlphasDealing()
+    {
+        var stage = new Stage { First = Alpha, Last = Beta, BetaDealing = Stage.AlphaRotation(3) };
+        var projections = new Dictionary<PartyRole, (string Actor, Vector2 At)>();
+        IReadOnlyList<Dictionary<string, string>> rows = [];
+        var run = stage.Run(MainTank, stopAt: 30f, probe: p =>
+        {
+            rows = p.Fake.Timeline.Rows;
+            if (p.Crossed(15f))
+                foreach (var seat in PerRole.All)
+                    if (Stage.Fight(p).Projections.ProjectionOf(seat) is { } projection)
+                        projections[seat] = (Actor(projection), Stage.Flat(projection.Position));
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(stage.BetaDealing, Is.Not.EqualTo(stage.AlphaDealing), "beta dealt otherwise");
+        Assert.Multiple(() =>
+        {
+            Assert.That(Rows(rows, "ability", P4ActionId.ShownDefamation).Single().Position,
+                Is.EqualTo(projections[stage.AlphaSeat(TeaP4AlphaRole.Defamation)].At).Using<Vector2>(Near(0.05f)), "the defamation");
+            Assert.That(Rows(rows, "ability", P4ActionId.ShownSharedSentence).Select(row => row.Target),
+                Is.EqualTo(new[] { projections[stage.AlphaSeat(TeaP4AlphaRole.SharedSentence)].Actor }), "the Shared Sentence");
+            Assert.That(Rows(rows, "ability", P4ActionId.ShownAssault).Select(row => row.Target),
+                Is.EquivalentTo(stage.AlphaDealing.Skip(3).Take(3).Select(seat => projections[seat].Actor)), "the Assaults");
+            Assert.That(Rows(rows, "ability", P4ActionId.ShownSecondMotion).Select(row => row.Target),
+                Is.EquivalentTo(stage.AlphaDealing.Take(3).Append(stage.AlphaSeat(TeaP4AlphaRole.Defamation)).Select(seat => projections[seat].Actor)),
+                "the second order at the nothings' and the defamation's");
+        });
+    }
+
+
     // The projections spawn hidden on their players, untargetable, unlisted and friendly, are tethered from them and shown,
     // and leave in three groups; the clones spawn hidden 23.5 y out facing the middle, are shown, warp out and in again as
     // the Calibration goes out and out after the crosses, staying for the next.

@@ -48,9 +48,9 @@ public sealed class TeaP4Projections(TeaP4PerfectAlexander fight)
     public void Project(float tethersAt, float showAt, IReadOnlyList<PartyRole> order, [CallerFilePath] string file = "",
         [CallerLineNumber] int line = 0)
     {
-        dealt = order;
         fight.At(tethersAt - P4Duration.SpawnedAheadOfItsShow, () =>
         {
+            dealt = order;
             if (!fight.Played) return;
             foreach (var seat in order)
                 if (Living(seat) is { } member && fight.World.SpawnEnemy(Config(member)) is { } projection)
