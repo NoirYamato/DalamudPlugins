@@ -69,13 +69,17 @@ public class TeaP4PerfectAlexanderBetaLpduMarginTests
         (TheDarkLongInsideTheRim, 1.80f),
         (RestrainingOrder, 31.00f),
         (InTheSharedSentence, 5f),
-        // From the clone on 292.5 the east wall's bait 5.61 y ahead of the south wall's, 5.02 with both anywhere in their 0.3 y.
-        (TheFarthestsLead, 5.00f),
-        // The dot 18.76 y from the west landing, 18.35 less the bait's 0.3 and a frame; the light three's march ends lie
-        // farther, wherever their 0.3 y puts their spots.
-        (FromALanding, 18.20f),
-        // The dark short and the light Shared Sentence 6.75 y apart, less both 0.15 y and the player's frame toward it.
-        (TheNearestSpreads, 6.35f),
+        // From the clone on 292.5 the east wall's bait 5.62 y ahead of the south wall's, 5.02 with both anywhere in their
+        // 0.3 y, 4.91 with the player's dark beacon a frame short of the east wall, west of it on its walk from waymark 2
+        // (0.105 y nearer the clone); a south baiter a frame short stands nearer it, which lengthens the lead.
+        (TheFarthestsLead, 4.90f),
+        // The dot 18.76 y from the west landing, 18.355 less the bait's 0.3 and a frame, the least over every seat as the
+        // player's: the light three march 20 y toward the dot from wherever their 0.3 y puts them, and the dark followers
+        // away from waymark 2, turned by a frame of the player's on either, all farther.
+        (FromALanding, 18.35f),
+        // The dark short and the light Shared Sentence 6.752 y apart, less both 0.15 y and the player's frame toward it,
+        // 6.344.
+        (TheNearestSpreads, 6.34f),
         // The stacks 15.32 y apart, 14.61 less a member's 0.3, the other beacon's 0.3 and a frame.
         (AStackFromTheOtherBeacon, 14.50f),
         // The dark long's march end, as above; the Radiant point and its jitter keep 2.0.
@@ -91,8 +95,9 @@ public class TeaP4PerfectAlexanderBetaLpduMarginTests
         (SharedSentencesThird, 1.30f),
         // A member's 0.3, its beacon's 0.3 and a frame, 0.71.
         (AStackFromItsBeacon, 0.75f),
-        // A yalm in from the landing and 1.5 y of jitter, with the player's frame.
-        (FromTheRadiantJumper, 2.70f),
+        // A yalm in from the landing, or more on the west wall, where a bait jittered out to r 17.64 puts the point, held to
+        // r 16.5, 1.14 y in; 1.5 y of jitter, 2.64; and the player's frame, sprinting there from across the arena, 2.78.
+        (FromTheRadiantJumper, 2.80f),
         // The last walk back, from the Radiant point, ends by 74.12 (P 205.92).
         (BackOnTheUptimeLayout, 74.26f),
         // The spread Reprobation, one helper on each player; no other volley comes within a helper's 0.6 s of it.

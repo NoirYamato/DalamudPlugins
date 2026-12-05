@@ -382,6 +382,54 @@ public class TeaP4PerfectAlexanderBetaLpduAiTests
         });
     }
 
+    private const float TheBeaconStepsOffAt = 59.6f;
+    private const float TheStackIsSentOntoItAt = 60.34f;
+    private const float OnTheSteppedOffBeaconBy = 62.45f;
+    private const float TheBeaconIsBackAt = 62.5f;
+    private const float TheStackIsSentHomeAt = 62.59f;
+
+    // A human dark beacon on its stack that steps 4 y off it, away from the light stack, at 59.6 and is back on it at 62.5:
+    // the dark bots are sent onto it on the look that finds it has stood still half a second there (60.34) and stand on it
+    // by 62.45, then are sent home on the first look that finds it back (62.59), each within its jitter of its own stack
+    // spot by 64.35. One order each for both, and no other.
+    [Test]
+    public void TheDarkStackFollowsAHumanDarkBeaconThatStepsOffItsStackAndComesHomeWithIt([Range(0, 7)] int shift)
+    {
+        var stage = AtBeta(shift, TeaP4OpticalSightKind.Stack, 337.5f, shift % 3);
+        var beacon = stage.BetaSeat(TeaP4BetaRole.DarkBeacon);
+        var bots = PerRole.All.Where(seat => seat != beacon && !stage.BetaRoles[seat].IsLight()).ToArray();
+        var home = Plan.BetaSpotOf(TeaP4BetaRole.DarkBeacon, TeaP4OpticalSightKind.Stack);
+        var off = home + 4f * Vector2.Normalize(home - Plan.BetaSpotOf(TeaP4BetaRole.LightBeacon, TeaP4OpticalSightKind.Stack));
+        var seed = Random.Shared.Next();
+        var onTheSteppedOff = new Dictionary<PartyRole, Vector2>();
+        var onReprobation = new Dictionary<PartyRole, Vector2>();
+        TraceLog? trace = null;
+        var run = Play(stage, beacon, seed, p =>
+        {
+            trace ??= (TraceLog)(object)Plugin.Log;
+            if (p.Crossed(OnTheSteppedOffBeaconBy))
+                foreach (var seat in bots) onTheSteppedOff[seat] = At(p, seat);
+            if (p.Crossed(OnReprobationAt))
+                foreach (var seat in bots) onReprobation[seat] = At(p, seat);
+        }, stopAt: AfterReprobation, takeovers: [new Takeover(TheReprobationMove + 0.01f, home), new Takeover(TheBeaconStepsOffAt, off), new Takeover(TheBeaconIsBackAt, home)]);
+
+        var context = $"shift {shift}, the human dark beacon {beacon} off its stack on ({F(off.X)}, {F(off.Y)}), seed {seed}";
+        Assert.That(run.Passed, () => $"{run}{Environment.NewLine}{context}");
+        var follows = SprintingMoves(trace!).Where(move => move.At > TheReprobationMove + 0.06f && move.At < TheStackLooksEnd + 0.06f).ToList();
+        Assert.Multiple(() =>
+        {
+            foreach (var seat in bots)
+            {
+                Assert.That(follows.Where(move => move.Seat == seat.ToString()).Select(move => move.At),
+                    Is.EqualTo(new[] { TheStackIsSentOntoItAt, TheStackIsSentHomeAt }).Within(0.06f), $"{seat} sent onto it, then home, {context}");
+                Assert.That(Vector2.Distance(onTheSteppedOff[seat], off), Is.LessThanOrEqualTo(AStacksJitter + Exactly), $"{seat} on the stepped-off beacon by 62.45, {context}");
+                var spot = Plan.BetaSpotOf(seat, stage.BetaRoles, TeaP4OpticalSightKind.Stack);
+                Assert.That(Vector2.Distance(onReprobation[seat], spot), Is.LessThanOrEqualTo(AStacksJitter + Exactly), $"{seat} back on its stack spot by 64.35, {context}");
+            }
+            Assert.That(follows.Select(move => move.Seat).Distinct(), Is.EquivalentTo(bots.Select(seat => seat.ToString())), $"no other seat sent, {context}");
+        });
+    }
+
     // -- The Radiant point beside a human --
 
     // The north-north-west clone stays and the east-north-east one leaps onto the dark nothing, M2 by the default deal,

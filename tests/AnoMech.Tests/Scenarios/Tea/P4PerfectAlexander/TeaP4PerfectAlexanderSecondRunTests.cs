@@ -121,6 +121,37 @@ public class TeaP4PerfectAlexanderSecondRunTests
         });
     }
 
+    // The first run of beta cut at 57.6, its Plaints judged at 57.30 and their deaths not yet shown (58.00), or at 58.6,
+    // the J Jumps landed at 58.29 and their deaths not yet shown (59.47); nobody moves, so a run left to play on reports
+    // deaths after either cut. The next run, its human off tank put on its uptime spot as it starts in both, reports up to
+    // 61.0 exactly the deaths that a run after one cut at 1.0, with nothing pending, reports: none of the first run's.
+    [TestCase(57.6f)]
+    [TestCase(58.6f)]
+    public void ABetaRunCutBeforeItsDelayedDeathsShowLeavesTheNextNoneOfThem(float cutAt)
+    {
+        const float Until = 61f;
+        var theOffTanksUptimeSpot = new Vector2(8.2f, -1.2f);
+        IReadOnlyList<(float At, string Kill)> due, afterTheCut, afterACleanCut;
+        using (var whole = new Stay((Beta, Beta), OffTank, godMode: true))
+            due = whole.Play(until: Until).Kills.Where(kill => kill.At > cutAt).ToList();
+        using (var cut = new Stay((Beta, Beta), OffTank, godMode: true))
+        {
+            cut.Play(until: cutAt);
+            afterTheCut = cut.Play(until: Until, playerAt: theOffTanksUptimeSpot).Kills;
+        }
+        using (var clean = new Stay((Beta, Beta), OffTank, godMode: true))
+        {
+            clean.Play(until: 1f);
+            afterACleanCut = clean.Play(until: Until, playerAt: theOffTanksUptimeSpot).Kills;
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(due, Is.Not.Empty, "the first run, left to play on, reports deaths after the cut");
+            Assert.That(afterTheCut, Is.EqualTo(afterACleanCut), "the next run reports only its own deaths");
+        });
+    }
+
     private sealed record Seen(int Alexanders, bool Targetable, int Provokes, Left Left, AlphaLeft Alpha, BetaLeft Beta);
 
     // What a run left: its seats' Final Word and Ordained statuses, whether it marches, the markers sent since it
@@ -155,6 +186,7 @@ public class TeaP4PerfectAlexanderSecondRunTests
     private sealed class Stay : IDisposable
     {
         private const float ReadTheStartAt = 0.55f;
+        private const string KillLine = "[Game] Kill: ";
 
         private readonly (TeaP4PerfectAlexanderPart First, TeaP4PerfectAlexanderPart Last) parts;
         private readonly PartyRole seat;
@@ -196,13 +228,17 @@ public class TeaP4PerfectAlexanderSecondRunTests
             game.ZoneIn(Scenario.Phase.Zone, SessionMode.Local);
         }
 
-        // Starts the scenario, over the run before it if that is still going, and plays it until `until`.
-        public (Seen AtTheStart, Seen AtTheEnd, IReadOnlyList<object> Strats) Play(float until)
+        // Starts the scenario, over the run before it if that is still going, and plays it until `until`, the human put
+        // on `playerAt` as it starts; with what it saw, the deaths reported as it played, each at its time on the run's
+        // clock.
+        public (Seen AtTheStart, Seen AtTheEnd, IReadOnlyList<object> Strats, IReadOnlyList<(float At, string Kill)> Kills) Play(float until, Vector2? playerAt = null)
         {
+            var linesBefore = log.Lines.Count;
             markersBefore = Markers();
             game.StartScenario(new RunScenarioParams(Scenario, new LocalPartyProvider { RoleOverride = seat }, TeaP4PerfectAlexanderStage.NoStrat, 0, ++runs));
             fake.Frame(ScenarioRun.FrameSeconds, game.Tick);
             Assert.That(game.Status, Is.EqualTo(SessionStatus.Running), $"run {runs} started");
+            if (playerAt is { } spot) fake.BattleCharas.Player.Position = game.World.Coordinates.ToGlobal(new Vector3(spot.X, 0f, spot.Y));
 
             Seen atTheStart = null!;
             provoked = false;
@@ -220,7 +256,10 @@ public class TeaP4PerfectAlexanderSecondRunTests
                 if (probe.Crossed(ReadTheStartAt)) atTheStart = See();
                 probe.EndFrame();
             }
-            return (atTheStart, See(), Strats);
+            var kills = log.Lines.Skip(linesBefore).Where(line => line.Contains(KillLine, StringComparison.Ordinal))
+                .Select(line => (float.Parse(line[2..9], System.Globalization.CultureInfo.InvariantCulture), line[(line.IndexOf(KillLine, StringComparison.Ordinal) + KillLine.Length)..]))
+                .ToList();
+            return (atTheStart, See(), Strats, kills);
         }
 
         private Seen See()
