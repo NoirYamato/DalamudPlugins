@@ -122,7 +122,7 @@ public static class TeaP4PerfectAlexanderPlan
     // from a north-west one in the east, and from the middle one in the south.
     public static TeaP4RadiantSide RadiantSide(float jumper, float northClone)
     {
-        if (jumper == northClone || !TeaP4PerfectAlexanderState.Jumpers(northClone).Contains(jumper))
+        if (jumper == northClone || !TeaP4Clones.Jumpers(northClone).Contains(jumper))
             throw new ArgumentOutOfRangeException(nameof(jumper), jumper, "not one of the three clones that leap");
         return jumper switch
         {

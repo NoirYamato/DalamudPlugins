@@ -127,7 +127,7 @@ public sealed class TeaP4PerfectAlexanderState
         BetaRoles = BetaOrder.Select((seat, slot) => (seat, slot)).ToDictionary(pair => pair.seat, pair => BetaSlots[pair.slot]);
         BetaOpticalSight = overrides.BetaOpticalSight ?? (betaSpread ? TeaP4OpticalSightKind.Spread : TeaP4OpticalSightKind.Stack);
         NorthClone = overrides.BetaNorthClone ?? (northNorthWest ? 337.5f : 22.5f);
-        var jumpers = Jumpers(NorthClone);
+        var jumpers = TeaP4Clones.Jumpers(NorthClone);
         RadiantJumper = overrides.BetaRadiantJumper ?? overrides.BetaRadiantSacrament switch
         {
             TeaP4RadiantSide.West => 67.5f,
@@ -136,10 +136,6 @@ public sealed class TeaP4PerfectAlexanderState
             _ => jumpers[jumper],
         };
     }
-
-    // The three clones that leap in beta, west to east: every one of alpha's bearings but the north clone's.
-    public static IReadOnlyList<float> Jumpers(float northClone)
-        => TeaP4Constants.P4Geometry.AlphaCloneBearings.Where(bearing => bearing != northClone).ToList();
 
     public static TeaP4BetaRole BetaRoleOfSlot(int slot) => BetaSlots[slot];
 

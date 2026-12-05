@@ -53,7 +53,7 @@ public class TeaP4PerfectAlexanderBetaStateTests
             Assert.That(PerRole.All.Select(seat => state.BetaRoles[seat]), Is.EqualTo(PerRole.All.Select(seat => SlotRoles[dealt.ToList().IndexOf(seat)])));
             Assert.That(state.BetaOpticalSight, Is.EqualTo(spread ? TeaP4OpticalSightKind.Spread : TeaP4OpticalSightKind.Stack));
             Assert.That(state.NorthClone, Is.EqualTo(north));
-            Assert.That(TeaP4PerfectAlexanderState.Jumpers(north), Is.EqualTo(jumpers));
+            Assert.That(TeaP4Clones.Jumpers(north), Is.EqualTo(jumpers));
             Assert.That(state.RadiantJumper, Is.EqualTo(jumpers[jumper]));
         });
     }

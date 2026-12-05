@@ -189,6 +189,10 @@ public static class TeaP4Constants
         public const float ReprobationRadius = 6.0f;
         // A J Jump's circle round where it lands, the sheet's.
         public const float JJumpReach = 10f;
+        // Each of beta's shown J Jumps lands this far out, across the middle from its clone, where the fight's projections
+        // stood by then. UNVERIFIED that it lands there wherever they stand: the fight's walked there on a set path, which
+        // is not played, and the sim's stand on their players.
+        public const float ShownJJumpLandsOut = 18.99f;
     }
 
     public static class P4Duration

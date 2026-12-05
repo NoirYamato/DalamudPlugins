@@ -591,6 +591,352 @@ public class TeaP4ProjectionsTests
         });
     }
 
+    // -- Beta's clones --
+
+    // The north clone north-north-west, so the jumpers stand at 292.5, 22.5 and 67.5: Spawn's first, third and fourth.
+    private const float North = 337.5f;
+    private static readonly float[] JumperBearings = [292.5f, 22.5f, 67.5f];
+    private static readonly int[] JumperClones = [0, 2, 3];
+
+    private static Vector2 Compass(float bearing, float radius) => Flat(TeaConstants.Geometry.OnCompass(bearing, radius));
+
+    // Each jumper's farthest player 19 y out across the middle from it, 14.5 y and more from the others, and the other
+    // five together 15 y out on the north clone's bearing, nearer every jumper than its own.
+    private static Dictionary<PartyRole, Vector2> AcrossFromEachJumper()
+    {
+        var spots = PerRole.All.ToDictionary(role => role, _ => Compass(North, 15f));
+        spots[MainTank] = Compass(112.5f, 19f);
+        spots[ShieldHealer] = Compass(202.5f, 19f);
+        spots[PhysRangedDps] = Compass(247.5f, 19f);
+        return spots;
+    }
+
+    private static readonly PartyRole[] LeaptOnto = [MainTank, ShieldHealer, PhysRangedDps];
+
+    private static List<Dictionary<string, string>> RowsOf(Projected run, string actor, string kind)
+        => run.Result.Rows.Where(row => row["kind"] == kind && row["actor"] == actor).ToList();
+
+    private static string SeatId(Projected run, PartyRole seat) => run.Seats.Single(pair => pair.Value == seat).Key;
+
+    // A later start's clones: spawned hidden at once where alpha left them, facing the middle, and shown by a warp-in.
+    [TestCase(8, 8)]
+    [TestCase(15, 15)]
+    public void BetasClonesStandHiddenOnTheirBearingsUntilAWarpInShowsThem(int fromFrames, int toFrames)
+    {
+        var run = Run((world, fight) =>
+        {
+            world.Events.Add(1f, () => fight.Clones.SpawnHidden(P4Geometry.AlphaCloneBearings));
+            fight.Clones.WarpIn(3f);
+        }, (fromFrames, toFrames));
+
+        Assert.That(run.Result.Passed, run.Result.ToString);
+        var clones = Clones(run);
+        Assert.That(clones, Has.Count.EqualTo(4));
+        Assert.Multiple(() =>
+        {
+            for (var nth = 0; nth < 4; nth++)
+            {
+                var spot = Flat(Position(run, clones[nth]));
+                Assert.That(Time(clones[nth]), Is.EqualTo(1f).Within(TimelineRun.FrameLate));
+                Assert.That(spot, Is.EqualTo(Compass(P4Geometry.AlphaCloneBearings[nth], P4Geometry.CloneRadius)).Using<Vector2>(Near));
+                Assert.That(Forward(Rotation(clones[nth])), Is.EqualTo(-Vector2.Normalize(spot)).Using<Vector2>(Near), "facing the middle");
+                Assert.That(clones[nth]["detail"], Does.Contain("visibility=HiddenUntilShown").And.Contain("targetable=0"));
+            }
+        });
+        var actors = clones.Select(clone => clone["actor"]).ToList();
+        var warps = run.Result.Rows.Where(row => row["id"] == ActionTimeline && actors.Contains(row["actor"])).ToList();
+        Assert.That(warps.Select(P), Is.EqualTo(Enumerable.Repeat($"0x{ActionTimelineId.WarpEnd:X}", 4)));
+        Assert.That(warps.Select(Time), Has.All.EqualTo(3f).Within(TimelineRun.FrameLate));
+    }
+
+    // At 5 each jumper shows its leap and stands 18.99 y out straight across the middle, as it faced; at 6 the north clone
+    // shows the sight, at 6.5 the Radiant jumper shows its donut where it landed, and at 8 all four stand on their
+    // bearings again, facing the middle. Nobody is hit.
+    [TestCase(8, 8, TeaP4OpticalSightKind.Spread)]
+    [TestCase(15, 15, TeaP4OpticalSightKind.Spread)]
+    [TestCase(8, 8, TeaP4OpticalSightKind.Stack)]
+    public void TheJumpersShowTheirLeapsAcrossTheMiddleAndTheNorthCloneShowsTheSight(int fromFrames, int toFrames, TeaP4OpticalSightKind kind)
+    {
+        var run = Run((_, fight) =>
+        {
+            fight.Clones.Spawn(TethersAt, P4Geometry.AlphaCloneBearings);
+            fight.Clones.ShowJJumps(5f, North);
+            fight.Clones.ShowOpticalSight(6f, North, kind);
+            fight.Clones.ShowRadiantSacrament(6.5f, 67.5f);
+            fight.Clones.ReturnToTheirBearings(8f);
+        }, (fromFrames, toFrames));
+
+        Assert.That(run.Result.Passed, run.Result.ToString);
+        var clones = Clones(run);
+        var actors = clones.Select(clone => clone["actor"]).ToList();
+        var (shown, other) = kind == TeaP4OpticalSightKind.Spread
+            ? (P4ActionId.ShownOpticalSightSpread, P4ActionId.ShownOpticalSightStack)
+            : (P4ActionId.ShownOpticalSightStack, P4ActionId.ShownOpticalSightSpread);
+        Assert.Multiple(() =>
+        {
+            var leaps = run.Result.Sent("ability", P4ActionId.ShownJJump);
+            Assert.That(leaps.Select(sent => sent.Actor), Is.EqualTo(JumperClones.Select(nth => actors[nth])), "the three jumpers, west to east");
+            Assert.That(leaps.Select(sent => sent.Time), Has.All.EqualTo(5f).Within(TimelineRun.FrameLate));
+            Assert.That(leaps.SelectMany(sent => sent.Hits).Intersect(run.Seats.Keys), Is.Empty, "no player hit");
+            for (var nth = 0; nth < 3; nth++)
+            {
+                var stood = RowsOf(run, actors[JumperClones[nth]], "set_pos");
+                Assert.That(stood, Has.Count.EqualTo(2), $"{JumperBearings[nth]}: across, then back");
+                Assert.That(Time(stood[0]), Is.EqualTo(5f).Within(TimelineRun.FrameLate));
+                Assert.That(Flat(Position(run, stood[0])), Is.EqualTo(Compass(JumperBearings[nth] + 180f, P4Geometry.ShownJJumpLandsOut)).Using<Vector2>(Near),
+                    $"{JumperBearings[nth]}: straight across the middle");
+                Assert.That(Rotation(stood[0]), Is.EqualTo(Rotation(clones[JumperClones[nth]])).Within(0.001f), "as it faced");
+            }
+            var sight = run.Result.Sent("ability", shown).Single();
+            Assert.That(sight.Actor, Is.EqualTo(actors[1]), "the north clone");
+            Assert.That(sight.Time, Is.EqualTo(6f).Within(TimelineRun.FrameLate));
+            Assert.That(run.Result.Sent("ability", other), Is.Empty);
+            var radiant = run.Result.Sent("ability", P4ActionId.ShownRadiantSacrament).Single();
+            Assert.That(radiant.Actor, Is.EqualTo(actors[3]));
+            Assert.That(radiant.Time, Is.EqualTo(6.5f).Within(TimelineRun.FrameLate));
+            Assert.That(Flat(radiant.Position), Is.EqualTo(Compass(247.5f, P4Geometry.ShownJJumpLandsOut)).Using<Vector2>(Near), "where it landed");
+            Assert.That(radiant.Hits.Intersect(run.Seats.Keys), Is.Empty);
+            for (var nth = 0; nth < 4; nth++)
+            {
+                var back = RowsOf(run, actors[nth], "set_pos").Last();
+                var spot = Compass(P4Geometry.AlphaCloneBearings[nth], P4Geometry.CloneRadius);
+                Assert.That(Time(back), Is.EqualTo(8f).Within(TimelineRun.FrameLate));
+                Assert.That(Flat(Position(run, back)), Is.EqualTo(spot).Using<Vector2>(Near), "on its bearing again");
+                Assert.That(Forward(Rotation(back)), Is.EqualTo(-Vector2.Normalize(spot)).Using<Vector2>(Near), "facing the middle");
+            }
+            Assert.That(RowsOf(run, actors[1], "set_pos").Select(Time), Has.All.EqualTo(8f).Within(TimelineRun.FrameLate), "the north clone stays");
+        });
+    }
+
+    // Each jumper is turned 0.1 s ahead to the player farthest from it, leaps onto where it stands at 10 and stays there;
+    // the north clone never leaps. Nobody else stands within 10 y of a landing, so nobody dies, and each one landed on
+    // shows Physical Vulnerability Up for 4.96 s.
+    [TestCase(8, 8)]
+    [TestCase(15, 15)]
+    public void EachJumperLeapsOntoThePlayerFarthestFromItAndStaysThere(int fromFrames, int toFrames)
+    {
+        var run = Run((_, fight) =>
+        {
+            fight.Clones.Spawn(TethersAt, P4Geometry.AlphaCloneBearings);
+            fight.Clones.JJumps(10f, North);
+        }, (fromFrames, toFrames), AcrossFromEachJumper());
+
+        Assert.That(run.Result.Passed, run.Result.ToString);
+        var clones = Clones(run);
+        var actors = clones.Select(clone => clone["actor"]).ToList();
+        var spots = AcrossFromEachJumper();
+        Assert.Multiple(() =>
+        {
+            var jumps = run.Result.Sent("ability", P4ActionId.JJump);
+            Assert.That(jumps.Select(sent => sent.Actor), Is.EqualTo(JumperClones.Select(nth => actors[nth])), "the three jumpers, west to east");
+            Assert.That(jumps.Select(sent => sent.Time), Has.All.EqualTo(10f).Within(TimelineRun.FrameLate));
+            for (var nth = 0; nth < 3; nth++)
+            {
+                var actor = actors[JumperClones[nth]];
+                var from = Compass(JumperBearings[nth], P4Geometry.CloneRadius);
+                var onto = spots[LeaptOnto[nth]];
+                var turned = run.Result.Rows.Where(row => row["actor"] == actor && row.ContainsKey("rot")
+                    && Math.Abs(Time(row) - (10f - P4Duration.CloneTurnsAheadOfAJJump)) <= TimelineRun.FrameLate).ToList();
+                Assert.That(turned.Select(row => Forward(Rotation(row))), Has.Some.EqualTo(Vector2.Normalize(onto - from)).Using<Vector2>(Near),
+                    $"{JumperBearings[nth]}: turned to {LeaptOnto[nth]} 0.1 s ahead");
+                var landed = RowsOf(run, actor, "set_pos").Single();
+                Assert.That(Time(landed), Is.EqualTo(10f).Within(TimelineRun.FrameLate));
+                Assert.That(Flat(Position(run, landed)), Is.EqualTo(onto).Using<Vector2>(Near), $"{JumperBearings[nth]}: onto {LeaptOnto[nth]}");
+                Assert.That(Forward(Rotation(landed)), Is.EqualTo(Vector2.Normalize(onto - from)).Using<Vector2>(Near), "facing the way it leapt");
+            }
+            Assert.That(RowsOf(run, actors[1], "set_pos"), Is.Empty, "the north clone stays");
+            var vulnerable = run.Result.Rows.Where(row => row["kind"] == "status_gain" && row["id"] == TeaPlaintIds.PhysicalVulnerabilityUp.ToString()).ToList();
+            Assert.That(vulnerable.Select(row => run.Seat(row["actor"])), Is.EquivalentTo(LeaptOnto));
+            Assert.That(vulnerable.Select(Time), Has.All.EqualTo(10f).Within(TimelineRun.FrameLate));
+            Assert.That(vulnerable.Select(row => float.Parse(Regex.Match(row["detail"], @"dur=([0-9.]+)").Groups[1].Value, CultureInfo.InvariantCulture)),
+                Has.All.EqualTo(P4Duration.JJumpVulnerability).Within(0.1f));
+        });
+    }
+
+    // The main tank steps onto 112.5 at 9.95, after the westmost jumper has turned to the off tank there: the jump reads
+    // its player as it goes out, and leaps onto the main tank.
+    [Test]
+    public void APlayerThatBecomesTheFarthestAfterTheTurnIsTheOneLeaptOnto()
+    {
+        var spots = AcrossFromEachJumper();
+        spots[OffTank] = spots[MainTank];
+        spots[MainTank] = Compass(North, 15f);
+        var run = Run((world, fight) =>
+        {
+            fight.Clones.Spawn(TethersAt, P4Geometry.AlphaCloneBearings);
+            fight.Clones.JJumps(10f, North);
+            world.Events.Add(9.95f, () =>
+            {
+                TimelineRun.Place(world, OffTank, Compass(North, 15f).X, Compass(North, 15f).Y);
+                TimelineRun.Place(world, MainTank, Compass(112.5f, 19f).X, Compass(112.5f, 19f).Y);
+            });
+        }, (8, 8), spots);
+
+        Assert.That(run.Result.Passed, run.Result.ToString);
+        var westmost = Clones(run)[0]["actor"];
+        var from = Compass(292.5f, P4Geometry.CloneRadius);
+        var turned = run.Result.Rows.Where(row => row["actor"] == westmost && row.ContainsKey("rot") && Time(row) < 9.95f).ToList();
+        Assert.That(Forward(Rotation(turned.Last())), Is.EqualTo(Vector2.Normalize(Compass(112.5f, 19f) - from)).Using<Vector2>(Near),
+            "turned to the off tank there");
+        var vulnerable = run.Result.Rows.Where(row => row["kind"] == "status_gain" && row["id"] == TeaPlaintIds.PhysicalVulnerabilityUp.ToString())
+            .Select(row => run.Seat(row["actor"]));
+        Assert.That(vulnerable, Is.EquivalentTo(new[] { MainTank, ShieldHealer, PhysRangedDps }), "the main tank leapt onto, not the off tank");
+    }
+
+    // The off tank and M1 on one spot 19 y out across from the westmost jumper, the main tank with the five: of two as far,
+    // it leaps onto the earlier seat, and M1 dies of the landing. Two bots, since the player's own spot is read back from
+    // its client.
+    [Test]
+    public void OfTwoAsFarTheEarlierSeatIsLeaptOntoAndTheOtherDiesOfTheLanding()
+    {
+        var spots = AcrossFromEachJumper();
+        spots[OffTank] = spots[MeleeDpsA] = spots[MainTank];
+        spots[MainTank] = Compass(North, 15f);
+        var run = Run((_, fight) =>
+        {
+            fight.Clones.Spawn(TethersAt, P4Geometry.AlphaCloneBearings);
+            fight.Clones.JJumps(10f, North);
+        }, (8, 8), spots);
+
+        Assert.That(run.Result.Deaths.Select(death => (death.Role, TeaP4OrdainedTests.Reason(death.Cause))),
+            Is.EqualTo(new[] { (MeleeDpsA, TeaP4Clones.CaughtInAJJump) }), run.Result.ToString);
+        Assert.That(run.Result.Deaths.Single().Time, Is.EqualTo(10f).Within(TimelineRun.FrameLate));
+        var vulnerable = run.Result.Rows.Where(row => row["kind"] == "status_gain" && row["id"] == TeaPlaintIds.PhysicalVulnerabilityUp.ToString())
+            .Select(row => run.Seat(row["actor"]));
+        Assert.That(vulnerable, Is.EquivalentTo(new[] { OffTank, ShieldHealer, PhysRangedDps }), "M1 dead before it could show one");
+    }
+
+    // The main tank 19 y out on 157.5, the farthest from the two western jumpers (39.3 y), and R2 on 260, the eastern
+    // one's (42.3 y); with three the main tank stands on 180, the farthest from all three. Two landings or three on the
+    // main tank kill it, but under Hallowed Ground; R2, landed on once, lives.
+    [TestCase(2, false)]
+    [TestCase(3, false)]
+    [TestCase(2, true)]
+    [TestCase(3, true)]
+    public void TwoOrThreeLandingsOnOnePlayerKillItButATankUnderItsInvulnerability(int landings, bool invulnerable)
+    {
+        var spots = PerRole.All.ToDictionary(role => role, _ => Compass(North, 15f));
+        spots[MainTank] = Compass(landings == 2 ? 157.5f : 180f, 19f);
+        if (landings == 2) spots[PhysRangedDps] = Compass(260f, 19f);
+        var run = Run((world, fight) =>
+        {
+            if (invulnerable) world.Events.Add(0.2f, () => world.Party.Get(MainTank)!.AddStatus(P1StatusId.HallowedGround, 60f));
+            fight.Clones.Spawn(TethersAt, P4Geometry.AlphaCloneBearings);
+            fight.Clones.JJumps(10f, North);
+        }, (8, 8), spots);
+
+        Assert.That(run.Result.Deaths.Select(death => (death.Role, TeaP4OrdainedTests.Reason(death.Cause))),
+            Is.EqualTo(invulnerable ? [] : new[] { (MainTank, TeaP4Clones.TwoJJumpsOnOne) }), run.Result.ToString);
+        var landed = Clones(run).Select(clone => clone["actor"])
+            .Select(actor => RowsOf(run, actor, "set_pos").SingleOrDefault()).OfType<Dictionary<string, string>>()
+            .Count(row => Vector2.Distance(Flat(Position(run, row)), spots[MainTank]) < 0.02f);
+        Assert.That(landed, Is.EqualTo(landings));
+        var vulnerable = run.Result.Rows.Where(row => row["kind"] == "status_gain" && row["id"] == TeaPlaintIds.PhysicalVulnerabilityUp.ToString())
+            .Select(row => run.Seat(row["actor"])).ToList();
+        var expected = new List<PartyRole>();
+        if (invulnerable) expected.Add(MainTank);
+        if (landings == 2) expected.Add(PhysRangedDps);
+        Assert.That(vulnerable, Is.EquivalentTo(expected));
+    }
+
+    // The off tank on the main tank's line toward the middle: 9.9 y from its landing it dies of it, 10.1 y out it is not hit.
+    [TestCase(9.9f, true)]
+    [TestCase(10.1f, false)]
+    public void WhoeverElseStandsWithinALandingsTenYalmsDies(float apart, bool dies)
+    {
+        var spots = AcrossFromEachJumper();
+        spots[OffTank] = Compass(112.5f, 19f - apart);
+        var run = Run((_, fight) =>
+        {
+            fight.Clones.Spawn(TethersAt, P4Geometry.AlphaCloneBearings);
+            fight.Clones.JJumps(10f, North);
+        }, (8, 8), spots);
+
+        Assert.That(run.Result.Deaths.Select(death => (death.Role, TeaP4OrdainedTests.Reason(death.Cause))),
+            Is.EqualTo(dies ? new[] { (OffTank, TeaP4Clones.CaughtInAJJump) } : []), run.Result.ToString);
+        var vulnerable = run.Result.Rows.Where(row => row["kind"] == "status_gain" && row["id"] == TeaPlaintIds.PhysicalVulnerabilityUp.ToString())
+            .Select(row => run.Seat(row["actor"]));
+        Assert.That(vulnerable, Is.EquivalentTo(LeaptOnto), "only the ones landed on");
+    }
+
+    // The main tank, the westmost jumper's farthest, dies at 9.5 (a test's death): the jumper leaps onto the off tank,
+    // the farthest one living, 12 y out on the same bearing.
+    [Test]
+    public void AJumperLeapsOntoTheFarthestLivingPlayer()
+    {
+        var spots = AcrossFromEachJumper();
+        spots[OffTank] = Compass(112.5f, 12f);
+        var run = Run((world, fight) =>
+        {
+            fight.Clones.Spawn(TethersAt, P4Geometry.AlphaCloneBearings);
+            world.Events.Add(9.5f, () => Kill(world, MainTank));
+            fight.Clones.JJumps(10f, North);
+        }, (8, 8), spots);
+
+        Assert.That(run.Result.Deaths.Select(death => death.Role), Is.EqualTo(new[] { MainTank }), run.Result.ToString);
+        var landed = RowsOf(run, Clones(run)[0]["actor"], "set_pos").Single();
+        Assert.That(Flat(Position(run, landed)), Is.EqualTo(spots[OffTank]).Using<Vector2>(Near), "onto the off tank");
+    }
+
+    // After the jumps everyone but one seat stands on the eastern jumper's landing; at 12 its Radiant Sacrament goes off
+    // from there, killing whoever stands more than 8 y from it, but a tank under its invulnerability. The north clone's
+    // Optical Sight goes out at 11.
+    [TestCase(MeleeDpsB, 7.9f, false, false, TeaP4OpticalSightKind.Spread)]
+    [TestCase(MeleeDpsB, 8.1f, true, false, TeaP4OpticalSightKind.Stack)]
+    [TestCase(MainTank, 12f, false, true, TeaP4OpticalSightKind.Spread)]
+    public void RadiantSacramentKillsWhoeverStandsPastEightYalmsOfItsJumper(PartyRole seat, float apart, bool dies, bool invulnerable,
+        TeaP4OpticalSightKind kind)
+    {
+        Vector3? landed = null;
+        var landing = Compass(247.5f, 19f);
+        var run = Run((world, fight) =>
+        {
+            if (invulnerable) world.Events.Add(0.2f, () => world.Party.Get(seat)!.AddStatus(P1StatusId.HallowedGround, 60f));
+            fight.Clones.Spawn(TethersAt, P4Geometry.AlphaCloneBearings);
+            fight.Clones.JJumps(10f, North);
+            world.Events.Add(10.5f, () =>
+            {
+                landed = fight.Clones.LandedAt(67.5f);
+                foreach (var role in PerRole.All) TimelineRun.Place(world, role, landing.X, landing.Y);
+                var off = Compass(247.5f, 19f - apart);
+                TimelineRun.Place(world, seat, off.X, off.Y);
+            });
+            fight.Clones.OpticalSightVisual(11f, North, kind);
+            fight.Clones.RadiantSacrament(12f, 67.5f);
+        }, (8, 8), AcrossFromEachJumper());
+
+        Assert.That(run.Result.Deaths.Select(death => (death.Role, TeaP4OrdainedTests.Reason(death.Cause))),
+            Is.EqualTo(dies ? new[] { (seat, TeaP4Actions.OutsideRadiantSacrament) } : []), run.Result.ToString);
+        Assert.That(landed is { } spot ? Flat(spot) : default, Is.EqualTo(landing).Using<Vector2>(Near), "LandedAt: on the ranged it leapt onto");
+        var actors = Clones(run).Select(clone => clone["actor"]).ToList();
+        var radiant = run.Result.Sent("ability", P4ActionId.RadiantSacrament).Single();
+        Assert.That(radiant.Actor, Is.EqualTo(actors[3]));
+        Assert.That(radiant.Time, Is.EqualTo(12f).Within(TimelineRun.FrameLate));
+        Assert.That(Flat(radiant.Position), Is.EqualTo(landing).Using<Vector2>(Near), "from its landing");
+        var sight = run.Result.Sent("ability", kind == TeaP4OpticalSightKind.Spread ? P4ActionId.BetaOpticalSightSpread : P4ActionId.BetaOpticalSightStack).Single();
+        Assert.That((sight.Actor, MathF.Round(sight.Time, 1)), Is.EqualTo((actors[1], 11f)));
+    }
+
+    // A jumper whose spawn failed neither leaps nor shows, and LandedAt has nothing for it.
+    [Test]
+    public void ClonesWhoseSpawnFailedNeitherLeapNorShow()
+    {
+        Vector3? landed = Vector3.One;
+        var run = Run((world, fight) =>
+        {
+            fight.Clones.Spawn(TethersAt, P4Geometry.AlphaCloneBearings);
+            fight.Clones.ShowJJumps(5f, North);
+            fight.Clones.ShowOpticalSight(6f, North, TeaP4OpticalSightKind.Spread);
+            fight.Clones.JJumps(10f, North);
+            world.Events.Add(10.5f, () => landed = fight.Clones.LandedAt(67.5f));
+            fight.Clones.RadiantSacrament(12f, 67.5f);
+        }, (25, 25), AcrossFromEachJumper());
+
+        Assert.That(run.Result.Passed, run.Result.ToString);
+        Assert.That(run.Result.Rows.Where(row => row["kind"] is "cast" or "ability" && row["id"] != "7"), Is.Empty);
+        Assert.That(landed, Is.Null);
+    }
+
     // -- The harness --
 
     private sealed record Projected(TimelineRunResult Result, IReadOnlyDictionary<string, PartyRole> Seats)

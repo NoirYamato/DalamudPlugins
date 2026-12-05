@@ -314,6 +314,127 @@ public sealed class TeaP4Clones(TeaP4PerfectAlexander fight)
         }
     }
 
+    // -- Beta's --
+
+    public const string TwoJJumpsOnOne = "Took two J Jumps: each clone leaps onto the player farthest from it, and a second landing kills";
+    public const string CaughtInAJJump = "Stood within 10 y of another player's J Jump landing";
+
+    // A later start's: beta's clones stand hidden where alpha left them.
+    public void SpawnHidden(IReadOnlyList<float> bearings)
+    {
+        foreach (var bearing in bearings)
+            if (fight.World.SpawnEnemy(Config(bearing)) is { } clone) clones[bearing] = clone;
+    }
+
+    // Each jumper leaps across the middle and stands there; the north clone stays.
+    public void ShowJJumps(float at, float northClone, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => fight.At(at, () =>
+        {
+            if (!fight.Played) return;
+            foreach (var bearing in Jumpers(northClone))
+                if (On(bearing) is { } clone)
+                {
+                    var spot = TeaConstants.Geometry.OnCompass(bearing + 180f, P4Geometry.ShownJJumpLandsOut);
+                    clone.Cast(Actions.ShownJJump, spot);
+                    clone.SetPosition(new Placement(spot, clone.Rotation));
+                }
+        }, file, line);
+
+    public void ShowOpticalSight(float at, float northClone, TeaP4OpticalSightKind kind, [CallerFilePath] string file = "",
+        [CallerLineNumber] int line = 0)
+        => CastOn(at, northClone, kind == TeaP4OpticalSightKind.Spread ? Actions.ShownOpticalSightSpread : Actions.ShownOpticalSightStack, file, line);
+
+    // From where the jumper stands.
+    public void ShowRadiantSacrament(float at, float jumper, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => CastOn(at, jumper, Actions.ShownRadiantSacrament, file, line);
+
+    public void ReturnToTheirBearings(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => fight.At(at, () =>
+        {
+            if (!fight.Played) return;
+            foreach (var (bearing, clone) in clones) clone.SetPosition(Config(bearing).Placement);
+        }, file, line);
+
+    // Each jumper reads the living player farthest from it, the earlier seat on a tie, is turned to it a little ahead,
+    // leaps onto where it stands as the jump goes out, or onto the farthest living one if it has died, and stays there.
+    // A player two or three land on dies, and so does everyone else within a landing's 10 y; a tank under its
+    // invulnerability is spared both (UNVERIFIED, TEA's rule for a hit nobody was seen to take so), and the one a single
+    // landing falls on is not hurt. Whoever a landing hits and leaves alive shows its Physical Vulnerability Up, which no
+    // rule reads. UNVERIFIED: that anyone without Solidarity's vulnerability dies within the 10 y; one with it was seen to.
+    public void JJumps(float at, float northClone, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    {
+        var jumpers = Jumpers(northClone);
+        var picks = new Dictionary<float, SimCharacter>();
+        fight.At(at - P4Duration.CloneTurnsAheadOfAJJump, () =>
+        {
+            if (!fight.Played) return;
+            foreach (var bearing in jumpers)
+                if (On(bearing) is { } clone && Farthest(clone) is { } target) clone.Face(target);
+        }, file, line);
+        fight.At(at - P4Duration.JJumpTargetReadBefore, () =>
+        {
+            if (!fight.Played) return;
+            foreach (var bearing in jumpers)
+                if (On(bearing) is { } clone && Farthest(clone) is { } target) picks[bearing] = target;
+        }, file, line);
+        fight.At(at, () =>
+        {
+            fight.Presses.CatchUp();
+            if (!fight.Played) return;
+            var landings = new List<(SimCharacter On, Vector3 Spot)>();
+            foreach (var bearing in jumpers)
+            {
+                if (On(bearing) is not { } clone) continue;
+                if ((picks.TryGetValue(bearing, out var picked) && picked.IsAlive() ? picked : Farthest(clone)) is not { } target) continue;
+                var spot = target.Position;
+                clone.Face(spot);
+                clone.Cast(Actions.JJump, spot);
+                clone.SetPosition(new Placement(spot, clone.Rotation));
+                landings.Add((target, spot));
+            }
+            var verdicts = new Verdicts();
+            var hit = new List<SimCharacter>();
+            foreach (var member in fight.World.Party.ActiveMembers().ToList())
+            {
+                var near = landings.Where(landing => TeaParty.Apart(member.Position, landing.Spot) <= P4Geometry.JJumpReach).ToList();
+                if (near.Count == 0) continue;
+                hit.Add(member);
+                if (TeaParty.Invulnerable(member)) continue;
+                if (landings.Count(landing => ReferenceEquals(landing.On, member)) >= 2) verdicts.Kill(member, P4ActionId.JJump, TwoJJumpsOnOne);
+                else if (near.Any(landing => !ReferenceEquals(landing.On, member))) verdicts.Kill(member, P4ActionId.JJump, CaughtInAJJump);
+            }
+            verdicts.Deal();
+            foreach (var member in hit.Where(member => member.IsAlive()))
+                member.AddStatus(TeaPlaintIds.PhysicalVulnerabilityUp, P4Duration.JJumpVulnerability);
+        }, file, line);
+    }
+
+    public void OpticalSightVisual(float at, float northClone, TeaP4OpticalSightKind kind, [CallerFilePath] string file = "",
+        [CallerLineNumber] int line = 0)
+        => CastOn(at, northClone, kind == TeaP4OpticalSightKind.Spread ? Actions.BetaOpticalSightSpread : Actions.BetaOpticalSightStack, file, line);
+
+    // On itself where it stands; its donut kills everyone past its safe centre.
+    public void RadiantSacrament(float at, float jumper, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => fight.At(at, () =>
+        {
+            fight.Presses.CatchUp();
+            if (fight.Played) On(jumper)?.Cast(Actions.RadiantSacrament);
+        }, file, line);
+
+    public Vector3? LandedAt(float bearing) => On(bearing)?.Position;
+
+    private SimCharacter? Farthest(SimEnemy clone) => fight.World.Party.Find.Farest(clone.Position);
+
+    // The three that leap in beta, west to east: every clone but the north one.
+    public static IReadOnlyList<float> Jumpers(float northClone)
+        => P4Geometry.AlphaCloneBearings.Where(bearing => bearing != northClone).ToList();
+
+    private void CastOn(float at, float bearing, EnemyAction action, string file, int line)
+        => fight.At(at, () =>
+        {
+            if (fight.Played) On(bearing)?.Cast(action);
+        }, file, line);
+
     // Its timeline hides each one, which stays where it stood.
     public void WarpOut(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => PlayOnEach(at, ActionTimelineId.WarpStart, file, line);
