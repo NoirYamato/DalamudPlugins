@@ -63,6 +63,13 @@ public class TeaPullLogReport
         new TeaP2VerdictPullLogs(),
         new TeaP2SuperJumpPullLogs(),
         new TeaP2DeathsPullLogs(),
+        new TeaP4OpeningPullLogs(),
+        new TeaP4TimelinePullLogs(),
+        new TeaP4FinalWordPullLogs(),
+        new TeaP4OpticalSightPullLogs(),
+        new TeaP4AlphaPullLogs(),
+        new TeaP4BustersPullLogs(),
+        new TeaP4DeathsPullLogs(),
     ];
 
     private static readonly string[] Notes =
@@ -81,6 +88,8 @@ public class TeaPullLogReport
         "J Kick. An actor or an object \"appears\" on the client's add line, which a spawn reaches 0.1 to 0.45 s after the",
         "server made it. A player the logging client draws is drawn late: a walker passes a spot about a tenth of a second",
         "after the server has it there.",
+        "P4's times are on its own clock, P: seconds from Perfect Alexander's first targetable line, as the scenario lays",
+        "its parts out from it. His clones share his base; a projection or a clone may reach the log by memory lines alone.",
     ];
 
     private static IEnumerable<string> PullsFound(List<TeaPull> pulls, List<string> quiet)

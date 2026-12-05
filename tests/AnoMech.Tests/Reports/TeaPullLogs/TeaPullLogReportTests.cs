@@ -3,6 +3,7 @@ using static AnoMech.Scenarios.Tea.TeaP1Constants;
 using static AnoMech.Scenarios.Tea.TeaP2Constants;
 using static AnoMech.Tests.ActLogLines;
 using static AnoMech.Tests.TeaTestPull;
+using P4 = AnoMech.Scenarios.Tea.TeaP4Constants;
 
 namespace AnoMech.Tests;
 
@@ -66,6 +67,32 @@ public class TeaPullLogReportTests
             Hit(TeaP2TestPull.K(131), TeaP2TestPull.BruteJustice, P2ActionId.Gavel, Player(1), aoe: true),
             Hit(TeaP2TestPull.K(156.6), TeaP2TestPull.BruteJustice, P2ActionId.SuperJumpLanding, Player(7), aoe: true),
             Hit(TeaP2TestPull.K(160), TeaP2TestPull.BruteJustice, P2ActionId.ApocalypticRay, ActorIds.None),
+        ]),
+        // Perfect Alexander turning targetable and nothing more, and one where every P4 attack comes once with nobody placed:
+        // a dealing with one status, an Ordain with no beacon, a verdict, both Optical Sight bars with no marker, a stack
+        // with no marked player, a clone and a projection that join and never show, a tether, one cross, a Plaint, Capital
+        // Punishment's one hit, a Punishment and a Provoke that turn nobody.
+        TeaP4TestPull.Of([]),
+        TeaP4TestPull.Of(
+        [
+            Cast(TeaP4TestPull.P(10.1), TeaP4TestPull.Alexander, P4.P4ActionId.FinalWord, 4f),
+            Gains(TeaP4TestPull.P(14.9), P4.P4StatusId.ContactProhibition, 10f, ActorIds.None, Player(5)),
+            Gains(TeaP4TestPull.P(24.8), P4.P4StatusId.EscapeProhibitionOrdained, 5f, Player(3), Player(6)),
+            Hit(TeaP4TestPull.P(21.4), TeaP4TestPull.HelperA, P4.P4ActionId.OrdainedMotionKept, Player(2)),
+            Cast(TeaP4TestPull.P(39.6), TeaP4TestPull.Alexander, P4.P4ActionId.OpticalSightStack, 3f),
+            Cast(TeaP4TestPull.P(45.8), TeaP4TestPull.Alexander, P4.P4ActionId.OpticalSightSpread, 3f),
+            Hit(TeaP4TestPull.P(44.7), TeaP4TestPull.HelperA, P4.P4ActionId.CollectiveReprobation, Player(4), aoe: true),
+            Cast(TeaP4TestPull.P(58.8), TeaP4TestPull.Alexander, P4.P4ActionId.FateProjectionAlpha, 5f),
+            TeaP4TestPull.Added(0.2, TeaP4TestPull.Clone(1), P4.P4ActorId.PerfectAlexanderBase, TeaP4TestPull.At(0f, -3.75f)),
+            TeaP4TestPull.Added(65.3, TeaP4TestPull.Projection(5), P4.P4ActorId.Projection, TeaP4TestPull.At(0f, 5f)),
+            Tether(TeaP4TestPull.P(65), Player(7), TeaP4TestPull.Projection(5), P4.P4TetherId.Projection),
+            Hit(TeaP4TestPull.P(100.2), TeaP4TestPull.Clone(1), P4.P4ActionId.Sacrament, ActorIds.None),
+            Hit(TeaP4TestPull.P(99.1), TeaP4TestPull.HelperA, AnoMech.Scenarios.Tea.TeaPlaintIds.Severity, Player(8)),
+            Cast(TeaP4TestPull.P(111.5), TeaP4TestPull.Alexander, P4.P4ActionId.CapitalPunishment, 3f),
+            Hit(TeaP4TestPull.P(117.6), TeaP4TestPull.Alexander, P4.P4ActionId.CapitalPunishmentHit, Player(1), aoe: true),
+            Cast(TeaP4TestPull.P(118.7), TeaP4TestPull.Alexander, P4.P4ActionId.Punishment, 5f),
+            Hit(TeaP4TestPull.P(125), Player(2), TeaLogIds.Provoke, TeaP4TestPull.Alexander),
+            UpdateHp(TeaP4TestPull.P(126), Player(1), 0, Centre),
         ]),
     ];
 
