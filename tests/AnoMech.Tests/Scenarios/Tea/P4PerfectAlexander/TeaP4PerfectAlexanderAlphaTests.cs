@@ -279,6 +279,55 @@ public class TeaP4PerfectAlexanderAlphaTests
             Is.EqualTo(new[] { 8.12f, 33.27f }).Within(0.05f));
     }
 
+    // -- His facing --
+
+    // On his target until Fate Projection alpha, cast facing south at 2.0, south and still from then until he warps out
+    // at 35.19, whatever the main tank does, and back on his target once he is back at 49.44.
+    [Test]
+    public void HeFacesSouthFromFateProjectionAlphaUntilHeWarpsOutAndHisTargetOnceBack()
+    {
+        var watch = new Scenario.Watch();
+        IReadOnlyList<Dictionary<string, string>> rows = [];
+        var off = new Dictionary<float, float>();
+        var south = new Dictionary<float, float>();
+        Vector2? spotAtTheBar = null, spotAway = null;
+        var mainTanksSpot = Vector2.Zero;
+        var run = AtAlpha.Run(MainTank, probe: p =>
+        {
+            watch.See(p);
+            rows = p.Fake.Timeline.Rows;
+            var him = Stage.Fight(p).Alexander;
+            if (p.Crossed(2.1f)) spotAtTheBar = Stage.Flat(him.Enemy!.Position);
+            if (p.Crossed(20f))
+            {
+                mainTanksSpot = Stage.Flat(p.Member(MainTank)!.Position);
+                TimelineRun.Place(p.World, MainTank, 12f, 0f);
+            }
+            if (p.Crossed(25f)) TimelineRun.Place(p.World, MainTank, mainTanksSpot.X, mainTanksSpot.Y);
+            if (p.Crossed(35.1f)) spotAway = Stage.Flat(him.Enemy!.Position);
+            foreach (var at in new[] { 1.9f, 52f })
+                if (p.Crossed(at) && him.Enemy is { } enemy && him.Target is { } target)
+                    off[at] = Turn(enemy.Rotation, new Placement(enemy.Position, 0f).Face(target.Position).Rotation);
+            foreach (var at in new[] { 2.1f, 10f, 21f, 30f, 35.1f })
+                if (p.Crossed(at)) south[at] = Turn(him.Enemy!.Rotation, P4Geometry.AlexanderFacesForAFateProjection);
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(off, Has.Count.EqualTo(2));
+            Assert.That(off.Values, Is.All.EqualTo(0f).Within(0.05f), "on his target before the bar and once back");
+            Assert.That(south.Keys, Is.EqualTo(new[] { 2.1f, 10f, 21f, 30f, 35.1f }));
+            Assert.That(south.Values, Is.All.EqualTo(0f).Within(0.01f), "south from the bar to the warp-out");
+            Assert.That(spotAway, Is.EqualTo(spotAtTheBar), "on his spot");
+            var alexander = watch.Spawned(P4ActorId.PerfectAlexanderBase).First();
+            var bar = rows.Single(row => row["kind"] == "cast" && row["actor"] == alexander && row["id"] == P4ActionId.FateProjectionAlpha.ToString());
+            Assert.That(Turn(Float(bar["rot"]), P4Geometry.AlexanderFacesForAFateProjection), Is.EqualTo(0f).Within(0.01f), "the bar cast facing south");
+        });
+    }
+
+    private static float Turn(float from, float to) => MathF.Abs(MathF.IEEERemainder(to - from, MathF.Tau));
+
     // -- The warps --
 
     // The player, a human off tank on the stage, presses Provoke as he is away and again once he is back.

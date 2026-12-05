@@ -130,8 +130,15 @@ public sealed partial class TeaP4PerfectAlexander
     public void AheadOfAFateProjection(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => CastOnHim(at, TeaP4Actions.AheadOfAFateProjection, file, line);
 
+    // He turns south as he casts it, and keeps that facing on his spot until he warps out.
     public void FateProjectionAlpha(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
-        => CastOnHim(at, TeaP4Actions.FateProjectionAlpha, file, line);
+        => At(at, () =>
+        {
+            if (!Played || Alexander.Enemy is not { } alexander || !alexander.IsAlive()) return;
+            Alexander.KeepItsFacing();
+            alexander.TurnTo(P4Geometry.AlexanderFacesForAFateProjection);
+            alexander.Cast(TeaP4Actions.FateProjectionAlpha);
+        }, file, line);
 
     public void FateCalibrationAlpha(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => CastOnHim(at, TeaP4Actions.FateCalibrationAlpha, file, line);

@@ -140,19 +140,23 @@ public static class TeaP4Constants
 
     public static class P4Geometry
     {
-        // In the middle, facing north. UNVERIFIED: where the cutscene before P4 leaves him.
+        // In the middle, facing north.
         public static readonly Placement AlexanderInTheMiddle = new(Vector3.Zero, MathF.PI);
+        // South, as he casts a Fate Projection.
+        public const float AlexanderFacesForAFateProjection = 0f;
         public const float AlexandersHitbox = 10.8f;
         // Fate Calibration alpha's four clones stand this far out, past the rim, on these bearings, facing the middle.
         public const float CloneRadius = 23.5f;
         public static readonly float[] AlphaCloneBearings = [292.5f, 337.5f, 22.5f, 67.5f];
-        // The clone that tells alpha's first order and casts it. UNVERIFIED: seen once, with the safe clone on 337.5; the
-        // westernmost always fires a cross, and fires it first, so the fight's rule may be the first to fire.
+        // The clone that tells alpha's first order and casts it. UNVERIFIED which one tells it on other layouts: the
+        // westernmost told it with the safe clone on 337.5; it always fires a cross, and fires it first, so the fight's
+        // rule may be the first to fire.
         public const float FirstOrdersClone = 292.5f;
         // UNVERIFIED: one source gives the safe inner radius 8; the sheet gives only the outer 60.
         public const float RadiantSacramentSafeWithin = 8f;
 
-        // How far the march pushes each follower. UNVERIFIED: followers were drawn marching 19.3 to 20.2 y.
+        // How far the march pushes each follower. UNVERIFIED within a yalm, which is as good as a drawn position is:
+        // followers were drawn marching 18.75 to 19.93 y.
         public const float MarchLength = 20f;
         // A follower nearer its beacon than this has no direction from it, and is pushed backward along its own facing,
         // as the engine pushes a bot standing on a push's source. UNVERIFIED: what the game does with one there.
@@ -161,7 +165,8 @@ public static class TeaP4Constants
         // for a touch; one source says only that a touch kills, and another's 22 y start is a hint, not a line.
         public const float LightFollowerTouchesWithin = 1.0f;
         // A dark follower dies that stood farther than this from its beacon as the march was ordained. UNVERIFIED: followers
-        // lived from up to 4.09 y and died from 4.22 y.
+        // lived from up to 4.06 y and died from 4.25 y, read at the Ordain; read at the set-off, which the fight does not
+        // tell apart from it, they died from 4.50 y.
         public const float DarkFollowerReach = 4.15f;
         // Individual and Collective Reprobation's circles, the sheet's.
         public const float ReprobationRadius = 6.0f;
