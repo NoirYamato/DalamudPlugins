@@ -27,6 +27,7 @@ public sealed record TeaP4PerfectAlexanderParts(TeaP4PerfectAlexanderPart First,
     {
         TeaP4PerfectAlexanderPart.FinalWord => -2.0f,
         TeaP4PerfectAlexanderPart.Alpha => 56.84f,
+        TeaP4PerfectAlexanderPart.Beta => 131.8f,
         _ => throw new ArgumentOutOfRangeException(nameof(part), part, "no timeline for this part yet"),
     };
 

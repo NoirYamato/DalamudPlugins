@@ -60,6 +60,27 @@ namespace AnoMech.Tests;
 //           61.83 and 62.9; 61.83 Ordained Punishment, 5 s, at his target; 63.2 the off tank back on its uptime spot; 64.3
 //           it Provokes him, taking hold at 64.68; 66.53 Punishment decided. 74.14 his ability on his own spot.
 //     74.96 the part's timeline ends, with Beta not played, and the run reports a second later.
+//
+//   Beta (t = P - 131.8; pinned by default: in slot order from MT, the light long, dark long, light short, dark short,
+//   light Shared Sentence, dark nothing, light beacon and dark beacon, so MT and OT hold Restraining Order, H1 and H2 House
+//   Arrest, M1 the Shared Sentence, M2 nothing, R1 the light beacon and R2 the dark one; the spread; the north-north-west
+//   clone stays, and the east-north-east one, which leaps onto the dark nothing, casts Radiant Sacrament)
+//     0.05  everyone on the uptime layout; in a later start he takes the off tank at 0.5 and the clones stand hidden.
+//     2.0   Fate Projection beta, 5 s; 8.08 the slots, 8.12 the projections on their players and his model state, 8.17 the
+//           clones shown; 10.13 Fate Calibration beta, 35 s; 20.16 the futures between projections and their colours;
+//           22.40 to 36.32 what each shows; 32.87 to 42.93 the projections leave; 41.33 the clones warp out, 45.13 stand
+//           back on their bearings and 45.26 warp in; 46.25 the slots and 46.29 his model state back.
+//     24.85 everyone on its spot before the march (the plan's table A).
+//     48.22 he turns untargetable and warps out. 50.19 the march is ordained, and House Arrest and Restraining Order go on
+//           their pairs, tethered; 51.19 the push, 20 y over 4 s, each follower toward or away from its beacon; a dark
+//           follower read too far is struck at 54.91; 55.19 the push ends.
+//     55.44 everyone where the march left it, the dark nothing, the dark long and the dark beacon on their walls to bait.
+//     57.21 the futures off; 57.30 the Plaints, each one's deaths shown 0.7 s later; 58.29 the J Jumps on the baiters.
+//     58.64 everyone on its spread spot, or the light four and the dark four on their stacks; 62.31 Optical Sight's
+//           visual; 64.41 the Reprobations.
+//     64.66 everyone on the Radiant point, a yalm in from where the Radiant jumper landed; 69.31 Radiant Sacrament.
+//     69.86 everyone on the uptime layout; 70.31 the clones warp out; 74.31 he turns targetable and warps in, on the off
+//           tank. 75.0 the part's timeline ends, with Judgment not played, and the run reports a second later.
 internal sealed class TeaP4PerfectAlexanderStage
 {
     // A strat index no scenario has, so a run plays no strat.
@@ -95,6 +116,19 @@ internal sealed class TeaP4PerfectAlexanderStage
     public TeaP4Order AlphaSecond { get; init; } = TeaP4Order.Motion;
     public TeaP4SafeClone SafeClone { get; init; } = TeaP4SafeClone.NorthNorthWest;
     public bool CrossOmens { get; init; } = true;
+
+    // Beta's pins: the seats in its dealing's slot order (light long, dark long, light short, dark short, light Shared
+    // Sentence, dark nothing, light beacon, dark beacon), spread or stack, and the north clone and the Radiant jumper by
+    // bearing.
+    public IReadOnlyList<PartyRole> BetaDealing { get; init; } = AlphaRotation(0);
+    public TeaP4OpticalSightKind BetaOpticalSight { get; init; } = TeaP4OpticalSightKind.Spread;
+    public float NorthClone { get; init; } = 337.5f;
+    public float RadiantJumper { get; init; } = 67.5f;
+
+    public IReadOnlyDictionary<PartyRole, TeaP4BetaRole> BetaRoles
+        => BetaDealing.Select((seat, slot) => (seat, slot)).ToDictionary(pair => pair.seat, pair => TeaP4PerfectAlexanderState.BetaRoleOfSlot(pair.slot));
+
+    public PartyRole BetaSeat(TeaP4BetaRole role) => BetaRoles.Single(pair => pair.Value == role).Key;
 
     public static IReadOnlyList<PartyRole> AlphaRotation(int rotation) => PerRole.All.Skip(rotation).Concat(PerRole.All.Take(rotation)).ToList();
 
@@ -218,6 +252,36 @@ internal sealed class TeaP4PerfectAlexanderStage
         return spots;
     }
 
+    // Beta's: where the march leaves a follower that stood on its spot before it, 20 y toward its beacon if light and away
+    // from it if dark; a beacon stays.
+    public static Vector2 WhereTheBetaMarchLeaves(TeaP4BetaRole role)
+    {
+        var spot = TeaP4PerfectAlexanderPlan.BetaSpotOf(role);
+        if (role is TeaP4BetaRole.LightBeacon or TeaP4BetaRole.DarkBeacon) return spot;
+        var beacon = TeaP4PerfectAlexanderPlan.BetaSpotOf(role.IsLight() ? TeaP4BetaRole.LightBeacon : TeaP4BetaRole.DarkBeacon);
+        return spot + TeaP4Constants.P4Geometry.MarchLength * Vector2.Normalize(role.IsLight() ? beacon - spot : spot - beacon);
+    }
+
+    public IReadOnlyDictionary<PartyRole, Vector2> BeforeTheBetaMarch()
+        => BetaRoles.ToDictionary(pair => pair.Key, pair => TeaP4PerfectAlexanderPlan.BetaSpotOf(pair.Value));
+
+    public IReadOnlyDictionary<PartyRole, Vector2> AfterTheBetaMarch()
+        => BetaRoles.ToDictionary(pair => pair.Key,
+            pair => TeaP4PerfectAlexanderPlan.BetaBaits.TryGetValue(pair.Value, out var bait) ? bait : WhereTheBetaMarchLeaves(pair.Value));
+
+    public IReadOnlyDictionary<PartyRole, Vector2> OnBetasReprobation()
+        => BetaRoles.Keys.ToDictionary(seat => seat, seat => TeaP4PerfectAlexanderPlan.BetaSpotOf(seat, BetaRoles, BetaOpticalSight));
+
+    public const float RadiantPointIn = 1f;
+    public const float RadiantPointAtMost = 16.5f;
+
+    // A yalm in from where the Radiant jumper landed, toward the middle, and no farther out than 16.5 y.
+    public Vector2 RadiantPoint(ScenarioProbe p)
+    {
+        var landed = Flat(Fight(p).Clones.LandedAt(RadiantJumper)!.Value);
+        return MathF.Min(landed.Length() - RadiantPointIn, RadiantPointAtMost) * Vector2.Normalize(landed);
+    }
+
     // -- The run --
 
     // A part's time on the run's clock.
@@ -235,6 +299,10 @@ internal sealed class TeaP4PerfectAlexanderStage
         overrides.AlphaSecond = AlphaSecond;
         overrides.AlphaSafeClone = SafeClone;
         overrides.CrossOmens = CrossOmens;
+        overrides.BetaOrderPin = BetaDealing;
+        overrides.BetaOpticalSight = BetaOpticalSight;
+        overrides.BetaNorthClone = NorthClone;
+        overrides.BetaRadiantJumper = RadiantJumper;
     }
 
     // Ends as a scenario run does: once its timeline has ended, at `stopAt`, or 5 s after the first death; with `runOn`,
@@ -293,6 +361,19 @@ internal sealed class TeaP4PerfectAlexanderStage
         if (parts.Plays(Alpha))
             foreach (var cue in AlphaCues())
                 yield return (C(Alpha, cue.At), cue.Spots, cue.Walk);
+        if (parts.Plays(Beta))
+            foreach (var cue in BetaCues())
+                yield return (C(Beta, cue.At), cue.Spots, cue.Walk);
+    }
+
+    private IEnumerable<(float At, Func<ScenarioProbe, IReadOnlyDictionary<PartyRole, Vector2>> Spots, bool Walk)> BetaCues()
+    {
+        yield return (0.05f, _ => OnTheUptimeLayout(), false);
+        yield return (24.85f, _ => BeforeTheBetaMarch(), false);
+        yield return (55.44f, _ => AfterTheBetaMarch(), false);
+        yield return (58.64f, _ => OnBetasReprobation(), false);
+        yield return (64.66f, p => PerRole.All.ToDictionary(seat => seat, _ => RadiantPoint(p)), false);
+        yield return (69.86f, _ => OnTheUptimeLayout(), false);
     }
 
     private IEnumerable<(float At, Func<ScenarioProbe, IReadOnlyDictionary<PartyRole, Vector2>> Spots, bool Walk)> AlphaCues()

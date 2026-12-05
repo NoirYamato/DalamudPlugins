@@ -57,6 +57,7 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
 
         // Before the strat's Run, which reads where he stands.
         fight.Spawn(targetable: parts.First != FinalWord);
+        if (parts.First == Beta) fight.Clones.SpawnHidden(P4Geometry.AlphaCloneBearings);
         world.Events.Add(0f, fight.EnigmaCodex);
         ai = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<TeaP4PerfectAlexanderState>)AiStrats[idx] : null;
         ai?.Run(state, world);
@@ -142,8 +143,47 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         if (!state.Parts.Plays(Beta)) fight.EndsHere(start + 74.96f);
     }
 
+    // From Reprobation on, every time is the game data's timeline off Optical Sight's 62.31, UNVERIFIED: Reprobation
+    // + 2.1, Radiant Sacrament + 7.0, his warp in + 12.0; the clones' warp out 1.0 s after Radiant Sacrament is a pick.
     private void FateCalibrationBetaIntoTheReturn(float start)
     {
+        fight.FateProjectionBeta(start + 2.0f);
+        fight.SetsTheFloor(start + 8.08f, P4MapEffect.Calibrating);
+        fight.Projections.Project(start + 8.12f, start + 8.12f, state.BetaOrder);
+        fight.TakesModelState(start + 8.12f, P4ModelState.Calibrating);
+        fight.Clones.WarpIn(start + 8.17f);
+        fight.FateCalibrationBeta(start + 10.13f);
+        fight.Projections.TetherFutures(start + 20.16f, state.BetaRoles);
+        fight.Projections.Colour(start + 20.16f, state.BetaRoles);
+        fight.Projections.ShowDarkResolve(start + 22.40f, TeaP4BetaRole.DarkLong, state.BetaRoles);
+        fight.Projections.ShowDarkResolve(start + 23.25f, TeaP4BetaRole.DarkShort, state.BetaRoles);
+        fight.Projections.ShowLightResolve(start + 23.30f, state.BetaRoles);
+        fight.Projections.ShowSharedSentence(start + 24.37f, state.BetaRoles);
+        fight.Clones.ShowJJumps(start + 25.27f, state.NorthClone);
+        fight.Clones.ShowOpticalSight(start + 30.77f, state.NorthClone, state.BetaOpticalSight);
+        fight.Projections.ShowReprobation(start + 32.87f, state.BetaOpticalSight, state.BetaRoles);
+        fight.Projections.Leave(start + 32.87f, state.BetaRoles, [TeaP4BetaRole.DarkLong]);
+        fight.Projections.Leave(start + 33.69f, state.BetaRoles, [TeaP4BetaRole.LightLong, TeaP4BetaRole.LightShort, TeaP4BetaRole.DarkShort]);
+        fight.Projections.Leave(start + 34.91f, state.BetaRoles, [TeaP4BetaRole.LightSharedSentence]);
+        fight.Projections.Leave(start + 36.14f, state.BetaRoles, [TeaP4BetaRole.DarkNothing]);
+        fight.Clones.ShowRadiantSacrament(start + 36.32f, state.RadiantJumper);
+        fight.Clones.WarpOut(start + 41.33f);
+        fight.Projections.Leave(start + 42.93f, state.BetaRoles, [TeaP4BetaRole.LightBeacon, TeaP4BetaRole.DarkBeacon]);
+        fight.Clones.ReturnToTheirBearings(start + 45.13f);
+        fight.Clones.WarpIn(start + 45.26f);
+        fight.SetsTheFloor(start + 46.25f, P4MapEffect.AfterACalibration);
+        fight.TakesModelState(start + 46.29f, P4ModelState.Standing);
+        fight.WarpsOut(start + 48.22f);
+        fight.March.Ordain(start + 50.19f, TeaP4PerfectAlexander.BetaMarch(state.BetaRoles));
+        fight.BetaPlaints(start + 50.19f, offAt: start + 57.21f, judgedAt: start + 57.30f, state.BetaRoles);
+        fight.ThePlaints(start + 57.30f);
+        fight.Clones.JJumps(start + 58.29f, state.NorthClone);
+        fight.Clones.OpticalSightVisual(start + 62.31f, state.NorthClone, state.BetaOpticalSight);
+        fight.BetaReprobation(start + 64.41f, state.BetaOpticalSight, state.BetaRoles);
+        fight.Clones.RadiantSacrament(start + 69.31f, state.RadiantJumper);
+        fight.Clones.WarpOut(start + 70.31f);
+        fight.WarpsIn(start + 74.31f);
+        if (!state.Parts.Plays(Judgment)) fight.EndsHere(start + 75.0f);
     }
 
     private void TheBustersAndBothJudgments(float start)

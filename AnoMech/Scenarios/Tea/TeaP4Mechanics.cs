@@ -228,3 +228,77 @@ public sealed partial class TeaP4PerfectAlexander
             if (Played && Alexander.Enemy is { } alexander && alexander.IsAlive()) alexander.Cast(action);
         }, file, line);
 }
+
+// Fate Calibration beta's casts on Perfect Alexander, and the march, the Plaints and the Reprobation it deals.
+public sealed partial class TeaP4PerfectAlexander
+{
+    // He turns south as he casts it, as for alpha's, and keeps that facing on his spot until he warps out.
+    public void FateProjectionBeta(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (!Played || Alexander.Enemy is not { } alexander || !alexander.IsAlive()) return;
+            Alexander.KeepItsFacing();
+            alexander.TurnTo(P4Geometry.AlexanderFacesForAFateProjection);
+            alexander.Cast(TeaP4Actions.FateProjectionBeta);
+        }, file, line);
+
+    public void FateCalibrationBeta(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => CastOnHim(at, TeaP4Actions.FateCalibrationBeta, file, line);
+
+    // The light four march on the light beacon, the dark four on the dark one.
+    public static IReadOnlyList<TeaP4MarchRole> BetaMarch(IReadOnlyDictionary<PartyRole, TeaP4BetaRole> roles)
+        => PerRole.All.Where(roles.ContainsKey)
+                  .Select(seat => new TeaP4MarchRole(seat, roles[seat].IsLight() ? TeaP4Colour.Light : TeaP4Colour.Dark,
+                      roles[seat] is TeaP4BetaRole.LightBeacon or TeaP4BetaRole.DarkBeacon))
+                  .ToList();
+
+    // Recorded as the march is ordained, with the pairs' futures shown on the players, which the logs give with no timer:
+    // House Arrest on the shorts, Restraining Order on the longs, each pair tethered from its light member; Shared
+    // Sentence on the light one's holder is recorded only. The futures come off the living, and the tethers go, at
+    // `offAt`. UNVERIFIED: that the tethers go with the statuses.
+    public void BetaPlaints(float at, float offAt, float judgedAt, IReadOnlyDictionary<PartyRole, TeaP4BetaRole> roles,
+        [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    {
+        var futures = new List<(SimCharacter First, SimCharacter Second, ushort Status, SimTether? Tether)>();
+        At(at, () =>
+        {
+            if (!Played) return;
+            void Pair(TeaPlaintKind kind, TeaP4BetaRole light, TeaP4BetaRole dark, ushort status, ushort tetherId)
+            {
+                if (Seat(light) is not { } first || Seat(dark) is not { } second) return;
+                Plaints.Pair(kind, first, second, judgedAt);
+                foreach (var member in new[] { first, second }.Where(member => member.IsAlive())) member.AddStatus(status);
+                futures.Add((first, second, status, first.IsAlive() && second.IsAlive() ? world.Tether(first, second, tetherId) : null));
+            }
+            SimCharacter? Seat(TeaP4BetaRole role) => roles.SeatsOf(role).Select(world.Party.Get).FirstOrDefault();
+
+            Pair(TeaPlaintKind.HouseArrest, TeaP4BetaRole.LightShort, TeaP4BetaRole.DarkShort, TeaPlaintIds.HouseArrest, TeaPlaintIds.HouseArrestTether);
+            Pair(TeaPlaintKind.RestrainingOrder, TeaP4BetaRole.LightLong, TeaP4BetaRole.DarkLong, TeaPlaintIds.RestrainingOrder,
+                TeaPlaintIds.RestrainingOrderTether);
+            if (Seat(TeaP4BetaRole.LightSharedSentence) is { } holder && holder.IsAlive()) Plaints.Mark(TeaPlaintKind.SharedSentence, holder, judgedAt);
+        }, file, line);
+        At(offAt, () =>
+        {
+            foreach (var (first, second, status, tether) in futures)
+            {
+                foreach (var member in new[] { first, second }.Where(member => member.IsAlive())) member.RemoveStatus(status);
+                tether?.Despawn();
+            }
+            futures.Clear();
+        }, file, line);
+    }
+
+    // A spread on everyone, or the two stacks on the two beacons.
+    public void BetaReprobation(float at, TeaP4OpticalSightKind kind, IReadOnlyDictionary<PartyRole, TeaP4BetaRole> roles,
+        [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    {
+        if (kind == TeaP4OpticalSightKind.Spread)
+        {
+            OpticalSight.Spread(at, file, line);
+            return;
+        }
+        if (roles.SeatsOf(TeaP4BetaRole.LightBeacon).Select(world.Party.Get).FirstOrDefault() is { } light
+            && roles.SeatsOf(TeaP4BetaRole.DarkBeacon).Select(world.Party.Get).FirstOrDefault() is { } dark)
+            OpticalSight.Stack(at, light, dark, file, line);
+    }
+}

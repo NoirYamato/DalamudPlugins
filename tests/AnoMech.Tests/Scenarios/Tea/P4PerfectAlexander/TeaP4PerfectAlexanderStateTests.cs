@@ -68,8 +68,8 @@ public class TeaP4PerfectAlexanderStateTests
         Assert.That(EveryPart.Select(middle.Plays), Is.EqualTo(new[] { false, true, true, true, false }));
     }
 
-    // The Final Word part has its clock, two seconds before he turns targetable, and Alpha its own, the later parts none
-    // yet. A whole run plays the Final Word part and Alpha until the parts after them are built.
+    // The Final Word part has its clock, two seconds before he turns targetable, and Alpha and Beta their own, the later
+    // parts none yet. A whole run plays the Final Word part and Alpha until the parts after them are built.
     [Test]
     public void TheFinalWordAndAlphaPartsHaveTheirClocksAndAWholeRunPlaysBoth()
     {
@@ -79,10 +79,13 @@ public class TeaP4PerfectAlexanderStateTests
             Assert.That(Parts(new TeaP4PerfectAlexanderStateOverrides()), Is.EqualTo(new TeaP4PerfectAlexanderParts(FinalWord, Alpha)));
             Assert.That(TeaP4PerfectAlexanderParts.FightClock(FinalWord), Is.EqualTo(-2.0f));
             Assert.That(TeaP4PerfectAlexanderParts.FightClock(Alpha), Is.EqualTo(56.84f));
+            Assert.That(TeaP4PerfectAlexanderParts.FightClock(Beta), Is.EqualTo(131.8f));
             Assert.That(new TeaP4PerfectAlexanderParts(FinalWord, FinalWord).Start(FinalWord), Is.Zero);
             Assert.That(new TeaP4PerfectAlexanderParts(FinalWord, Alpha).Start(Alpha), Is.EqualTo(58.84f).Within(1e-4f));
             Assert.That(new TeaP4PerfectAlexanderParts(Alpha, Alpha).Start(Alpha), Is.Zero);
-            foreach (var part in EveryPart.Where(part => part != FinalWord && part != Alpha))
+            Assert.That(new TeaP4PerfectAlexanderParts(Alpha, Beta).Start(Beta), Is.EqualTo(74.96f).Within(1e-4f));
+            Assert.That(new TeaP4PerfectAlexanderParts(FinalWord, Beta).Start(Beta), Is.EqualTo(133.8f).Within(1e-4f));
+            foreach (var part in EveryPart.Where(part => part != FinalWord && part != Alpha && part != Beta))
                 Assert.That(() => TeaP4PerfectAlexanderParts.FightClock(part), Throws.TypeOf<ArgumentOutOfRangeException>(), part.ToString());
         });
     }

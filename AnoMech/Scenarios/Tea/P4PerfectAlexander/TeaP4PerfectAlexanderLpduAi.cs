@@ -28,7 +28,8 @@ public partial class TeaP4PerfectAlexanderLpduAi : IScenarioAi<TeaP4PerfectAlexa
         ai = new AiManager(world);
         ForgetTheFinalWordPart();
         var parts = state.Parts;
-        if (parts.First is FinalWord or Alpha) StartOnTheUptimeLayout();
+        if (parts.First is FinalWord or Alpha or Beta) StartOnTheUptimeLayout();
+        if (parts.First is Beta) TheMainTankStillCarriesPunishmentsVulnerability();
         if (parts.Plays(FinalWord)) TheFinalWordIntoOpticalSight(parts.Start(FinalWord));
         if (parts.Plays(Alpha)) FateCalibrationAlphaIntoTheFirstBusters(parts.Start(Alpha));
     }
@@ -38,6 +39,12 @@ public partial class TeaP4PerfectAlexanderLpduAi : IScenarioAi<TeaP4PerfectAlexa
     }
 
     private void StartOnTheUptimeLayout() => world.Events.Add(0f, () => PutEveryoneOn(EveryoneOnTheUptimeLayout()));
+
+    private void TheMainTankStillCarriesPunishmentsVulnerability()
+        => world.Events.Add(0f, () =>
+        {
+            if (world.Party.Get(MainTank) is { } mainTank) fight.Busters.LeftFromPunishment(mainTank, 1.87f);
+        });
 
     internal static IAiMove EveryoneOnTheUptimeLayout()
         => Spots(
