@@ -7,6 +7,7 @@ using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Tea;
+using AnoMech.Scenarios.Tea.P4PerfectAlexander;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Tea.TeaP1Constants;
 using static AnoMech.Scenarios.Tea.TeaP4Constants;
@@ -397,6 +398,197 @@ public class TeaP4ProjectionsTests
             run.Result.ToString);
         Assert.That(run.Result.Deaths.Select(death => death.Time), Is.EqualTo(new[] { 27f, 28.5f, 30f }).Within(TimelineRun.FrameLate));
         Assert.That(run.Result.Sent("ability", P4ActionId.Sacrament)[1].Hits, Has.Count.EqualTo(2), "the main tank was hit, and lived");
+    }
+
+    // -- Beta's projections --
+
+    // Beta's dealing in its slot order: the off tank the light long, R2 the dark long, M1 the light short, the main tank
+    // the dark short, H2 the light Shared Sentence, H1 the dark nothing, M2 the light beacon and R1 the dark beacon.
+    private static readonly IReadOnlyDictionary<PartyRole, TeaP4BetaRole> BetaRoles
+        = Dealt.Select((seat, slot) => (seat, slot)).ToDictionary(pair => pair.seat, pair => TeaP4PerfectAlexanderState.BetaRoleOfSlot(pair.slot));
+
+    private const float BetaProjected = 3f, FuturesAt = 4f, DarkLongShown = 4.4f, DarkShortShown = 4.6f, LightShown = 4.7f,
+        SharedSentenceShown = 4.9f, ReprobationShown = 5.5f;
+
+    // Beta's leaves, by group: the dark long's with the shown Reprobation, the pairs' others, the Shared Sentence's, the
+    // dark nothing's, then the beacons'.
+    private static readonly (TeaP4BetaRole[] Roles, float At)[] BetaLeaves =
+    [
+        ([TeaP4BetaRole.DarkLong], ReprobationShown),
+        ([TeaP4BetaRole.LightLong, TeaP4BetaRole.LightShort, TeaP4BetaRole.DarkShort], 6.0f),
+        ([TeaP4BetaRole.LightSharedSentence], 6.5f),
+        ([TeaP4BetaRole.DarkNothing], 7.0f),
+        ([TeaP4BetaRole.LightBeacon, TeaP4BetaRole.DarkBeacon], 8.0f),
+    ];
+
+    private static void Beta(TeaP4PerfectAlexander fight, TeaP4OpticalSightKind kind = TeaP4OpticalSightKind.Spread)
+    {
+        fight.Projections.Project(BetaProjected, BetaProjected, Dealt);
+        fight.Projections.TetherFutures(FuturesAt, BetaRoles);
+        fight.Projections.Colour(FuturesAt, BetaRoles);
+        fight.Projections.ShowDarkResolve(DarkLongShown, TeaP4BetaRole.DarkLong, BetaRoles);
+        fight.Projections.ShowDarkResolve(DarkShortShown, TeaP4BetaRole.DarkShort, BetaRoles);
+        fight.Projections.ShowLightResolve(LightShown, BetaRoles);
+        fight.Projections.ShowSharedSentence(SharedSentenceShown, BetaRoles);
+        fight.Projections.ShowReprobation(ReprobationShown, kind, BetaRoles);
+        foreach (var (roles, at) in BetaLeaves) fight.Projections.Leave(at, BetaRoles, roles);
+    }
+
+    private static string ProjectionOf(Projected run, TeaP4BetaRole role)
+        => run.Result.Spawned(P4ActorId.Projection)[Array.IndexOf(Dealt, BetaRoles.Single(pair => pair.Value == role).Key)];
+
+    // Tethered and shown at once, each on its player: spawned hidden 2.0 s ahead, every tether 98 names its own drawn
+    // projection, each projection stood on its player and taking its warp-in then, and none moves again through every
+    // show to its leave.
+    [TestCase(8, 8)]
+    [TestCase(15, 15)]
+    public void BetasProjectionsAreTetheredAndShownAtOnceOnTheirPlayersAndNeverMove(int fromFrames, int toFrames)
+    {
+        var run = Run((_, fight) => Beta(fight), (fromFrames, toFrames));
+
+        Assert.That(run.Result.Passed, run.Result.ToString);
+        var projections = run.Result.Spawned(P4ActorId.Projection);
+        Assert.That(projections, Has.Count.EqualTo(8));
+        Assert.That(SpawnRows(run, P4ActorId.Projection).Select(Time), Has.All.EqualTo(BetaProjected - P4Duration.SpawnedAheadOfItsShow).Within(TimelineRun.FrameLate));
+        var tethers = Tethers(run).ToList();
+        Assert.That(tethers.Select(tether => run.Seat(tether["actor"])), Is.EqualTo(Dealt));
+        Assert.That(tethers.Select(Target), Is.EqualTo(projections.Select(id => uint.Parse(id, NumberStyles.HexNumber))), "each to its own, drawn");
+        Assert.That(tethers.Select(Time), Has.All.EqualTo(BetaProjected).Within(TimelineRun.FrameLate));
+        var stood = run.Result.Rows.Where(row => row["kind"] == "set_pos" && projections.Contains(row["actor"])).ToList();
+        Assert.That(stood.Select(Time), Has.All.EqualTo(BetaProjected).Within(TimelineRun.FrameLate), "stood at once, and never moved after");
+        Assert.Multiple(() =>
+        {
+            foreach (var (seat, nth) in Dealt.Select((seat, nth) => (seat, nth)))
+                Assert.That(stood.Where(row => row["actor"] == projections[nth]).Select(row => Flat(Position(run, row))),
+                    Has.All.EqualTo(Ring[seat]).Using<Vector2>(Near), $"{seat}'s, on its player");
+        });
+        var warps = run.Result.Rows.Where(row => row["id"] == ActionTimeline && projections.Contains(row["actor"])).ToList();
+        Assert.That(warps.Select(P), Is.EqualTo(Enumerable.Repeat($"0x{ActionTimelineId.WarpEnd:X}", 8)));
+        Assert.That(warps.Select(Time), Has.All.EqualTo(BetaProjected).Within(TimelineRun.FrameLate));
+        Assert.That(run.Result.Rows.Where(row => row["kind"] == "move" && projections.Contains(row["actor"])), Is.Empty);
+    }
+
+    // House Arrest between the shorts' projections and Restraining Order between the longs', each from the dark one to its
+    // drawn light partner; nothing on a player.
+    [TestCase(8, 8)]
+    [TestCase(15, 15)]
+    public void TheFuturesTetherEachDarkProjectionToItsLightPartner(int fromFrames, int toFrames)
+    {
+        var run = Run((_, fight) => Beta(fight), (fromFrames, toFrames));
+
+        Assert.That(run.Result.Passed, run.Result.ToString);
+        var futures = run.Result.Rows.Where(row => row["id"] == Tether && row["p"].Split(',')[1] is var id
+            && (id == $"0x{P4TetherId.HouseArrest:X}" || id == $"0x{P4TetherId.RestrainingOrder:X}")).ToList();
+        Assert.That(futures.Select(row => (row["actor"], row["p"].Split(',')[1], Target(row))), Is.EquivalentTo(new[]
+        {
+            (ProjectionOf(run, TeaP4BetaRole.DarkShort), $"0x{P4TetherId.HouseArrest:X}", uint.Parse(ProjectionOf(run, TeaP4BetaRole.LightShort), NumberStyles.HexNumber)),
+            (ProjectionOf(run, TeaP4BetaRole.DarkLong), $"0x{P4TetherId.RestrainingOrder:X}", uint.Parse(ProjectionOf(run, TeaP4BetaRole.LightLong), NumberStyles.HexNumber)),
+        }));
+        Assert.That(futures.Select(Time), Has.All.EqualTo(FuturesAt).Within(TimelineRun.FrameLate));
+    }
+
+    // 2195 with 0x84 on the light four's projections and 0x85 on the dark four's, each running to its projection's leave,
+    // and on no player.
+    [TestCase(8, 8)]
+    [TestCase(15, 15)]
+    public void EachProjectionTakesItsColourUntilItLeaves(int fromFrames, int toFrames)
+    {
+        var run = Run((_, fight) => Beta(fight), (fromFrames, toFrames));
+
+        Assert.That(run.Result.Passed, run.Result.ToString);
+        var colours = run.Result.Rows.Where(row => row["kind"] == "status_gain" && row["id"] == P4StatusId.ProjectionColour.ToString()).ToList();
+        Assert.That(colours.Select(row => row["actor"]), Is.EquivalentTo(run.Result.Spawned(P4ActorId.Projection)), "on every projection, and no player");
+        Assert.Multiple(() =>
+        {
+            foreach (var (roles, leaves) in BetaLeaves)
+            foreach (var role in roles)
+            {
+                var colour = colours.Single(row => row["actor"] == ProjectionOf(run, role));
+                Assert.That(Time(colour), Is.EqualTo(FuturesAt).Within(TimelineRun.FrameLate), role.ToString());
+                Assert.That(colour["detail"], Does.Contain($"param={(role.IsLight() ? P4StatusId.ProjectionLight : P4StatusId.ProjectionDark)}"), role.ToString());
+                var seconds = float.Parse(Regex.Match(colour["detail"], @"dur=([0-9.]+)").Groups[1].Value, CultureInfo.InvariantCulture);
+                Assert.That(seconds, Is.EqualTo(leaves - FuturesAt).Within(0.15f), $"{role}: until it leaves");
+            }
+        });
+    }
+
+    // 18588 on the dark long's and the dark short's at their own times, 18587 on the light long's and short's, Shared
+    // Sentence on the light one's and the Reprobation's show on the two beacons' alone, each from a helper on its
+    // projection; no player hit, nothing on a player.
+    [TestCase(8, 8, TeaP4OpticalSightKind.Spread)]
+    [TestCase(15, 15, TeaP4OpticalSightKind.Spread)]
+    [TestCase(8, 8, TeaP4OpticalSightKind.Stack)]
+    public void EachOfBetasShowsComesAtItsRolesProjections(int fromFrames, int toFrames, TeaP4OpticalSightKind kind)
+    {
+        var run = Run((_, fight) => Beta(fight, kind), (fromFrames, toFrames));
+
+        Assert.That(run.Result.Passed, run.Result.ToString);
+        string[] Of(params TeaP4BetaRole[] roles) => roles.Select(role => ProjectionOf(run, role)).ToArray();
+        var (shown, other) = kind == TeaP4OpticalSightKind.Spread
+            ? (P4ActionId.ShownIndividualReprobation, P4ActionId.ShownCollectiveReprobation)
+            : (P4ActionId.ShownCollectiveReprobation, P4ActionId.ShownIndividualReprobation);
+        Assert.Multiple(() =>
+        {
+            Assert.That(Targets(run, P4ActionId.ShownDarkResolve, DarkLongShown), Is.EquivalentTo(Of(TeaP4BetaRole.DarkLong)));
+            Assert.That(Targets(run, P4ActionId.ShownDarkResolve, DarkShortShown), Is.EquivalentTo(Of(TeaP4BetaRole.DarkShort)));
+            Assert.That(run.Result.Sent("ability", P4ActionId.ShownDarkResolve), Has.Count.EqualTo(2));
+            Assert.That(run.Result.Sent("ability", P4ActionId.ShownLightResolve), Has.Count.EqualTo(2));
+            Assert.That(Targets(run, P4ActionId.ShownLightResolve, LightShown), Is.EquivalentTo(Of(TeaP4BetaRole.LightLong, TeaP4BetaRole.LightShort)));
+            Assert.That(Targets(run, P4ActionId.ShownSharedSentence, SharedSentenceShown), Is.EquivalentTo(Of(TeaP4BetaRole.LightSharedSentence)));
+            Assert.That(Targets(run, shown, ReprobationShown), Is.EquivalentTo(Of(TeaP4BetaRole.LightBeacon, TeaP4BetaRole.DarkBeacon)));
+            Assert.That(run.Result.Sent("ability", other), Is.Empty);
+            var shows = run.Result.Sent("ability", P4ActionId.ShownDarkResolve, P4ActionId.ShownLightResolve, P4ActionId.ShownSharedSentence, shown);
+            Assert.That(shows, Has.Count.EqualTo(7));
+            Assert.That(shows.SelectMany(sent => sent.Hits).Intersect(run.Seats.Keys), Is.Empty, "no player hit");
+            Assert.That(shows.Select(sent => sent.Actor).Intersect(run.Result.Spawned(P4ActorId.Projection)), Is.Empty, "from helpers");
+            var projections = run.Result.Spawned(P4ActorId.Projection).ToList();
+            foreach (var sent in shows)
+                Assert.That(Flat(sent.Position), Is.EqualTo(Ring[Dealt[projections.IndexOf(sent.Target)]]).Using<Vector2>(Near), "on its projection");
+        });
+        var seats = run.Seats.Keys.ToList();
+        Assert.That(run.Result.Rows.Where(row => row["kind"] == "status_gain" && seats.Contains(row["actor"]) && Time(row) > 0.5f), Is.Empty,
+            "nothing on a player");
+    }
+
+    // Each group at its time, its tethers first (98 from each player, and a future whichever end leaves first), then its
+    // projections despawned, with no fade-out; the others still standing.
+    [TestCase(8, 8)]
+    [TestCase(15, 15)]
+    public void BetasProjectionsLeaveByGroupEachTetherFirst(int fromFrames, int toFrames)
+    {
+        var run = Run((_, fight) => Beta(fight), (fromFrames, toFrames));
+
+        Assert.That(run.Result.Passed, run.Result.ToString);
+        var projections = run.Result.Spawned(P4ActorId.Projection);
+        var rows = run.Result.Rows.Select((row, index) => (Row: row, Index: index)).ToList();
+        Assert.That(rows.Where(row => row.Row["id"] == FadeOut && projections.Contains(row.Row["actor"])), Is.Empty);
+        Assert.Multiple(() =>
+        {
+            foreach (var (roles, at) in BetaLeaves)
+            {
+                var seats = BetaRoles.Where(pair => roles.Contains(pair.Value)).Select(pair => pair.Key).ToList();
+                var leaving = roles.Select(role => ProjectionOf(run, role)).ToList();
+                var cleared = rows.Where(row => row.Row["id"] == TetherCleared && run.Seats.TryGetValue(row.Row["actor"], out var seat)
+                    && seats.Contains(seat)).ToList();
+                var gone = rows.Where(row => row.Row["kind"] == "despawn" && leaving.Contains(row.Row["actor"])).ToList();
+                Assert.That(cleared, Has.Count.EqualTo(roles.Length), $"{string.Join(",", roles)}: their 98s");
+                Assert.That(gone, Has.Count.EqualTo(roles.Length), $"{string.Join(",", roles)}: their projections");
+                Assert.That(cleared.Concat(gone).Select(row => Time(row.Row)), Has.All.EqualTo(at).Within(TimelineRun.FrameLate));
+                Assert.That(cleared.Max(row => row.Index), Is.LessThan(gone.Min(row => row.Index)), "the tethers first");
+                var stillThere = projections.Except(leaving).Where(id => BetaLeaves.First(group => group.Roles.Any(role => ProjectionOf(run, role) == id)).At > at);
+                Assert.That(rows.Where(row => row.Row["kind"] == "despawn" && stillThere.Contains(row.Row["actor"]) && Time(row.Row) <= at + TimelineRun.FrameLate),
+                    Is.Empty, $"{string.Join(",", roles)}: the others still standing");
+            }
+            // The Restraining Order's future goes with the dark long's projection, House Arrest's with the shorts'.
+            var futureCleared = rows.Where(row => row.Row["id"] == TetherCleared && projections.Contains(row.Row["actor"])).ToList();
+            Assert.That(futureCleared.Select(row => (row.Row["actor"], MathF.Round(Time(row.Row), 1))), Is.EquivalentTo(new[]
+            {
+                (ProjectionOf(run, TeaP4BetaRole.DarkLong), ReprobationShown),
+                (ProjectionOf(run, TeaP4BetaRole.DarkShort), 6.0f),
+            }));
+            foreach (var future in futureCleared)
+                Assert.That(future.Index, Is.LessThan(rows.Single(row => row.Row["kind"] == "despawn" && row.Row["actor"] == future.Row["actor"]).Index));
+        });
     }
 
     // -- The harness --

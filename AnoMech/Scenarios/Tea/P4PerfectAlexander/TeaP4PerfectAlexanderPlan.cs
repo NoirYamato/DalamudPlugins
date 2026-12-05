@@ -98,7 +98,7 @@ public static class TeaP4PerfectAlexanderPlan
 
     // A role's spread, or its colour's stack, before any trade for the middle.
     public static Vector2 BetaSpotOf(TeaP4BetaRole role, TeaP4OpticalSightKind kind)
-        => kind == TeaP4OpticalSightKind.Spread ? Spreads[role] : IsLight(role) ? LightStack : DarkStack;
+        => kind == TeaP4OpticalSightKind.Spread ? Spreads[role] : role.IsLight() ? LightStack : DarkStack;
 
     // A seat's spread or stack spot, the seat on the middle trading with the light short.
     public static Vector2 BetaSpotOf(PartyRole seat, IReadOnlyDictionary<PartyRole, TeaP4BetaRole> roles, TeaP4OpticalSightKind kind)
@@ -131,9 +131,6 @@ public static class TeaP4PerfectAlexanderPlan
             _ => TeaP4RadiantSide.South,
         };
     }
-
-    private static bool IsLight(TeaP4BetaRole role)
-        => role is TeaP4BetaRole.LightBeacon or TeaP4BetaRole.LightLong or TeaP4BetaRole.LightShort or TeaP4BetaRole.LightSharedSentence;
 }
 
 public sealed record TeaP4BusterDuty(
