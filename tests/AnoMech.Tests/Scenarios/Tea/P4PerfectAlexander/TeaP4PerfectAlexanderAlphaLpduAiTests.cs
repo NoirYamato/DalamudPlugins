@@ -266,10 +266,14 @@ public class TeaP4PerfectAlexanderAlphaLpduAiTests
     // -- A whole run, and once the timeline has ended --
 
     [Test]
-    public void ARunOfTheWholeFightPlaysTheFinalWordOnIntoAlpha()
+    public void ARunFromTheStartToAlphaPlaysTheFinalWordOnIntoAlpha()
     {
         var seed = Random.Shared.Next();
-        var run = ScenarioRun.Execute(typeof(TeaP4PerfectAlexanderScenario), LpduStrat, seed, new ScenarioRunOptions { PlayerRole = MeleeDpsA });
+        var run = ScenarioRun.Execute(typeof(TeaP4PerfectAlexanderScenario), LpduStrat, seed, new ScenarioRunOptions
+        {
+            PlayerRole = MeleeDpsA,
+            Overrides = o => ((TeaP4PerfectAlexanderStateOverrides)o).Parts = (FinalWord, Alpha),
+        });
 
         Assert.That(run.Passed, () => $"{run}{Environment.NewLine}seed {seed}");
         Assert.That(run.Elapsed, Is.InRange(58.84f + TheTimelineEnds + 0.9f, 58.84f + TheTimelineEnds + 1.1f), $"a second after alpha's end, seed {seed}");

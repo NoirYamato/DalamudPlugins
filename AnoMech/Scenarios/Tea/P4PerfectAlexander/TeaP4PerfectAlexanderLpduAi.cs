@@ -27,11 +27,13 @@ public partial class TeaP4PerfectAlexanderLpduAi : IScenarioAi<TeaP4PerfectAlexa
         fight = s.Fight!;
         ai = new AiManager(world);
         ForgetTheFinalWordPart();
+        ForgetTheBetaPart();
         var parts = state.Parts;
         if (parts.First is FinalWord or Alpha or Beta) StartOnTheUptimeLayout();
         if (parts.First is Beta) TheMainTankStillCarriesPunishmentsVulnerability();
         if (parts.Plays(FinalWord)) TheFinalWordIntoOpticalSight(parts.Start(FinalWord));
         if (parts.Plays(Alpha)) FateCalibrationAlphaIntoTheFirstBusters(parts.Start(Alpha));
+        if (parts.Plays(Beta)) FateCalibrationBetaIntoTheReturn(parts.Start(Beta));
     }
 
     public void Tick(TeaP4PerfectAlexanderState s, SimWorld w, float delta)

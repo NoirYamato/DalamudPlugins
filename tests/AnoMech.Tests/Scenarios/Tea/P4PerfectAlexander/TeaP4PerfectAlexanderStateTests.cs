@@ -69,14 +69,14 @@ public class TeaP4PerfectAlexanderStateTests
     }
 
     // The Final Word part has its clock, two seconds before he turns targetable, and Alpha and Beta their own, the later
-    // parts none yet. A whole run plays the Final Word part and Alpha until the parts after them are built.
+    // parts none yet. A whole run plays the Final Word part, Alpha and Beta until the parts after them are built.
     [Test]
-    public void TheFinalWordAndAlphaPartsHaveTheirClocksAndAWholeRunPlaysBoth()
+    public void TheFirstThreePartsHaveTheirClocksAndAWholeRunPlaysAllThree()
     {
         Assert.Multiple(() =>
         {
-            Assert.That(TeaP4PerfectAlexanderParts.Whole, Is.EqualTo(new TeaP4PerfectAlexanderParts(FinalWord, Alpha)));
-            Assert.That(Parts(new TeaP4PerfectAlexanderStateOverrides()), Is.EqualTo(new TeaP4PerfectAlexanderParts(FinalWord, Alpha)));
+            Assert.That(TeaP4PerfectAlexanderParts.Whole, Is.EqualTo(new TeaP4PerfectAlexanderParts(FinalWord, Beta)));
+            Assert.That(Parts(new TeaP4PerfectAlexanderStateOverrides()), Is.EqualTo(new TeaP4PerfectAlexanderParts(FinalWord, Beta)));
             Assert.That(TeaP4PerfectAlexanderParts.FightClock(FinalWord), Is.EqualTo(-2.0f));
             Assert.That(TeaP4PerfectAlexanderParts.FightClock(Alpha), Is.EqualTo(56.84f));
             Assert.That(TeaP4PerfectAlexanderParts.FightClock(Beta), Is.EqualTo(131.8f));
