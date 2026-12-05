@@ -69,8 +69,8 @@ public class TeaP4PerfectAlexanderBetaLpduMarginTests
         (TheDarkLongInsideTheRim, 1.80f),
         (RestrainingOrder, 31.00f),
         (InTheSharedSentence, 5f),
-        // The baits 5.32 y ahead of the next, less their jitter.
-        (TheFarthestsLead, 5.10f),
+        // From the clone on 292.5 the east wall's bait 5.61 y ahead of the south wall's, 5.02 with both anywhere in their 0.3 y.
+        (TheFarthestsLead, 5.00f),
         (FromALanding, 18.20f),
         // The dark short and the light Shared Sentence 6.75 y apart, less both 0.15 y and the player's frame toward it.
         (TheNearestSpreads, 6.35f),
