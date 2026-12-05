@@ -93,7 +93,10 @@ public static class TeaP4Constants
         public const uint AheadOfAFateProjection = 18581;            // him->self, instant, no effect
         // Another fight's cross, 16 y wide, cast from a helper on a firing clone for its omen alone: P4's own show
         // (18591) is instant and draws no cross. UNVERIFIED: that 18591 shows no cross of its own in the client, and
-        // that the borrowed row's name shows on no bar, the helper being unseen and off the enemy list.
+        // that the borrowed row's name shows on no bar, the helper being unseen and off the enemy list. Its bar ends as
+        // the Sacrament fires, and its release then sends the borrowed row's own ActionEffect, carrying no effect;
+        // UNVERIFIED what the client shows for it. Should it show anything, the fallback is to cancel the omen's cast as
+        // its bar ends.
         public const uint CrossOmen = 48366;
     }
 
