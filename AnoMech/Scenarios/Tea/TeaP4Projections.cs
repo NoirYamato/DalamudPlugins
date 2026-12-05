@@ -318,6 +318,7 @@ public sealed class TeaP4Clones(TeaP4PerfectAlexander fight)
 
     public const string TwoJJumpsOnOne = "Took two J Jumps: each clone leaps onto the player farthest from it, and a second landing kills";
     public const string CaughtInAJJump = "Stood within 10 y of another player's J Jump landing";
+    public const string JJumpOnAVulnerable = "Took a J Jump while carrying Physical Vulnerability Up: a landing kills whoever already carries it";
 
     // A later start's: beta's clones stand hidden where alpha left them.
     public void SpawnHidden(IReadOnlyList<float> bearings)
@@ -357,11 +358,12 @@ public sealed class TeaP4Clones(TeaP4PerfectAlexander fight)
 
     // Each jumper reads the living player farthest from it, the earlier seat on a tie, is turned to it a little ahead,
     // leaps onto where it stands as the jump goes out, or onto the farthest living one if it has died, and stays there.
-    // A player two or three land on dies, and so does everyone else within a landing's 10 y; a tank under its
-    // invulnerability is spared both (UNVERIFIED, TEA's rule for a hit nobody was seen to take so).
-    // The one a single landing falls on is not hurt. Whoever a landing hits and leaves alive shows its Physical
-    // Vulnerability Up, which no rule reads. UNVERIFIED: that anyone without Solidarity's vulnerability dies within the
-    // 10 y, and that one without it lives through a single landing; one with it was seen to die of each.
+    // A player two or three land on dies, so does everyone else within a landing's 10 y, and so does one a single landing
+    // falls on that already carries Physical Vulnerability Up; a tank under its invulnerability is spared all three
+    // (UNVERIFIED, TEA's rule for a hit nobody was seen to take so). Decided as the jumps land, the deaths shown
+    // P4Duration.JJumpDeathShowsAfter later; whoever a landing hits shows the jump's own Physical Vulnerability Up.
+    // UNVERIFIED: that anyone without Solidarity's vulnerability dies within the 10 y, and that a carrier of it dies of a
+    // single landing (seen once each).
     public void JJumps(float at, float northClone, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         var jumpers = Jumpers(northClone);
@@ -403,10 +405,10 @@ public sealed class TeaP4Clones(TeaP4PerfectAlexander fight)
                 if (TeaParty.Invulnerable(member)) continue;
                 if (landings.Count(landing => ReferenceEquals(landing.On, member)) >= 2) verdicts.Kill(member, P4ActionId.JJump, TwoJJumpsOnOne);
                 else if (near.Any(landing => !ReferenceEquals(landing.On, member))) verdicts.Kill(member, P4ActionId.JJump, CaughtInAJJump);
+                else if (member.HasStatus(TeaPlaintIds.PhysicalVulnerabilityUp)) verdicts.Kill(member, P4ActionId.JJump, JJumpOnAVulnerable);
             }
-            verdicts.Deal();
-            foreach (var member in hit.Where(member => member.IsAlive()))
-                member.AddStatus(TeaPlaintIds.PhysicalVulnerabilityUp, P4Duration.JJumpVulnerability);
+            foreach (var member in hit) member.AddStatus(TeaPlaintIds.PhysicalVulnerabilityUp, P4Duration.JJumpVulnerability);
+            fight.World.Events.Add(P4Duration.JJumpDeathShowsAfter, verdicts.Deal, file, line);
         }, file, line);
     }
 

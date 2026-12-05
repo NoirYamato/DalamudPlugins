@@ -784,8 +784,8 @@ public class TeaP4ProjectionsTests
     }
 
     // The off tank and M1 on one spot 19 y out across from the westmost jumper, the main tank with the five: of two as far,
-    // it leaps onto the earlier seat, and M1 dies of the landing. Two bots, since the player's own spot is read back from
-    // its client.
+    // it leaps onto the earlier seat, and M1 dies of the landing, its death shown P4Duration.JJumpDeathShowsAfter later. Two
+    // bots, since the player's own spot is read back from its client.
     [Test]
     public void OfTwoAsFarTheEarlierSeatIsLeaptOntoAndTheOtherDiesOfTheLanding()
     {
@@ -800,15 +800,15 @@ public class TeaP4ProjectionsTests
 
         Assert.That(run.Result.Deaths.Select(death => (death.Role, TeaP4OrdainedTests.Reason(death.Cause))),
             Is.EqualTo(new[] { (MeleeDpsA, TeaP4Clones.CaughtInAJJump) }), run.Result.ToString);
-        Assert.That(run.Result.Deaths.Single().Time, Is.EqualTo(10f).Within(TimelineRun.FrameLate));
+        Assert.That(run.Result.Deaths.Single().Time, Is.EqualTo(10f + P4Duration.JJumpDeathShowsAfter).Within(TimelineRun.FrameLate));
         var vulnerable = run.Result.Rows.Where(row => row["kind"] == "status_gain" && row["id"] == TeaPlaintIds.PhysicalVulnerabilityUp.ToString())
             .Select(row => run.Seat(row["actor"]));
-        Assert.That(vulnerable, Is.EquivalentTo(new[] { OffTank, ShieldHealer, PhysRangedDps }), "M1 dead before it could show one");
+        Assert.That(vulnerable, Is.EquivalentTo(new[] { OffTank, MeleeDpsA, ShieldHealer, PhysRangedDps }), "everyone hit, M1 too");
     }
 
     // The main tank 19 y out on 157.5, the farthest from the two western jumpers (39.3 y), and R2 on 260, the eastern
     // one's (42.3 y); with three the main tank stands on 180, the farthest from all three. Two landings or three on the
-    // main tank kill it, but under Hallowed Ground; R2, landed on once, lives.
+    // main tank kill it, but under Hallowed Ground; R2, landed on once, lives. Everyone hit shows the landing's vulnerability.
     [TestCase(2, false)]
     [TestCase(3, false)]
     [TestCase(2, true)]
@@ -833,8 +833,7 @@ public class TeaP4ProjectionsTests
         Assert.That(landed, Is.EqualTo(landings));
         var vulnerable = run.Result.Rows.Where(row => row["kind"] == "status_gain" && row["id"] == TeaPlaintIds.PhysicalVulnerabilityUp.ToString())
             .Select(row => run.Seat(row["actor"])).ToList();
-        var expected = new List<PartyRole>();
-        if (invulnerable) expected.Add(MainTank);
+        var expected = new List<PartyRole> { MainTank };
         if (landings == 2) expected.Add(PhysRangedDps);
         Assert.That(vulnerable, Is.EquivalentTo(expected));
     }
@@ -856,7 +855,47 @@ public class TeaP4ProjectionsTests
             Is.EqualTo(dies ? new[] { (OffTank, TeaP4Clones.CaughtInAJJump) } : []), run.Result.ToString);
         var vulnerable = run.Result.Rows.Where(row => row["kind"] == "status_gain" && row["id"] == TeaPlaintIds.PhysicalVulnerabilityUp.ToString())
             .Select(row => run.Seat(row["actor"]));
-        Assert.That(vulnerable, Is.EquivalentTo(LeaptOnto), "only the ones landed on");
+        Assert.That(vulnerable, Is.EquivalentTo(dies ? LeaptOnto.Append(OffTank) : LeaptOnto), "everyone hit");
+    }
+
+    // The off tank 9.9 y from the main tank's landing under Hallowed Ground: it lives, and shows the landing's vulnerability
+    // for its 4.96 s.
+    [Test]
+    public void ATankUnderItsInvulnerabilityLivesThroughAnothersLanding()
+    {
+        var spots = AcrossFromEachJumper();
+        spots[OffTank] = Compass(112.5f, 19f - 9.9f);
+        float? left = null;
+        var run = Run((world, fight) =>
+        {
+            world.Events.Add(0.2f, () => world.Party.Get(OffTank)!.AddStatus(P1StatusId.HallowedGround, 60f));
+            fight.Clones.Spawn(TethersAt, P4Geometry.AlphaCloneBearings);
+            fight.Clones.JJumps(10f, North);
+            world.Events.Add(10.5f, () => left = world.Party.Get(OffTank)!.FindStatus(TeaPlaintIds.PhysicalVulnerabilityUp)?.RemainingTime);
+        }, (8, 8), spots);
+
+        Assert.That(run.Result.Deaths, Is.Empty, run.Result.ToString);
+        Assert.That(left, Is.EqualTo(P4Duration.JJumpVulnerability - 0.5f).Within(0.1f), "the landing's vulnerability");
+    }
+
+    // R2, landed on once, carries Physical Vulnerability Up from before: it dies of the landing, its death shown
+    // P4Duration.JJumpDeathShowsAfter later, but under Hallowed Ground.
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ASingleLandingKillsACarrierOfPhysicalVulnerabilityUpButATankUnderItsInvulnerability(bool invulnerable)
+    {
+        var run = Run((world, fight) =>
+        {
+            world.Events.Add(0.2f, () => world.Party.Get(PhysRangedDps)!.AddStatus(TeaPlaintIds.PhysicalVulnerabilityUp, 30f));
+            if (invulnerable) world.Events.Add(0.2f, () => world.Party.Get(PhysRangedDps)!.AddStatus(P1StatusId.HallowedGround, 60f));
+            fight.Clones.Spawn(TethersAt, P4Geometry.AlphaCloneBearings);
+            fight.Clones.JJumps(10f, North);
+        }, (8, 8), AcrossFromEachJumper());
+
+        Assert.That(run.Result.Deaths.Select(death => (death.Role, TeaP4OrdainedTests.Reason(death.Cause))),
+            Is.EqualTo(invulnerable ? [] : new[] { (PhysRangedDps, TeaP4Clones.JJumpOnAVulnerable) }), run.Result.ToString);
+        if (!invulnerable)
+            Assert.That(run.Result.Deaths.Single().Time, Is.EqualTo(10f + P4Duration.JJumpDeathShowsAfter).Within(TimelineRun.FrameLate));
     }
 
     // The main tank, the westmost jumper's farthest, dies at 9.5 (a test's death): the jumper leaps onto the off tank,

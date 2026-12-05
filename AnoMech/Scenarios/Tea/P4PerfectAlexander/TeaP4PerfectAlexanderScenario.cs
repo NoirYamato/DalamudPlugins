@@ -145,8 +145,6 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         if (!state.Parts.Plays(Beta)) fight.EndsHere(start + 74.96f);
     }
 
-    // From Reprobation on, every time is the game data's timeline off Optical Sight's 62.31, UNVERIFIED: Reprobation
-    // + 2.1, Radiant Sacrament + 7.0, his warp in + 12.0; the clones' warp out 1.0 s after Radiant Sacrament is a pick.
     private void FateCalibrationBetaIntoTheReturn(float start)
     {
         fight.FateProjectionBeta(start + 2.0f);
@@ -183,7 +181,7 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         fight.Clones.OpticalSightVisual(start + 62.31f, state.NorthClone, state.BetaOpticalSight);
         fight.BetaReprobation(start + 64.41f, state.BetaOpticalSight, state.BetaRoles);
         fight.Clones.RadiantSacrament(start + 69.31f, state.RadiantJumper);
-        fight.Clones.WarpOut(start + 70.31f);
+        fight.Clones.WarpOut(start + 73.32f);
         fight.WarpsIn(start + 74.31f);
         if (!state.Parts.Plays(Judgment)) fight.EndsHere(start + 75.0f);
     }

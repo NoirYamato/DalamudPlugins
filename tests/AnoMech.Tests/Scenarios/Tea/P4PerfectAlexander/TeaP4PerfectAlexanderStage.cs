@@ -75,11 +75,11 @@ namespace AnoMech.Tests;
 //           their pairs, tethered; 51.19 the push, 20 y over 4 s, each follower toward or away from its beacon; a dark
 //           follower read too far is struck at 54.91; 55.19 the push ends.
 //     55.44 everyone where the march left it, the dark nothing, the dark long and the dark beacon on their walls to bait.
-//     57.21 the futures off; 57.30 the Plaints, each one's deaths shown 0.7 s later; 58.29 the J Jumps on the baiters.
+//     57.21 the futures off; 57.30 the Plaints, each one's deaths shown 0.7 s later; 58.29 the J Jumps on the baiters, their deaths shown 1.18 s later.
 //     58.64 everyone on its spread spot, or the light four and the dark four on their stacks; 62.31 Optical Sight's
 //           visual; 64.41 the Reprobations.
 //     64.66 everyone on the Radiant point, a yalm in from where the Radiant jumper landed; 69.31 Radiant Sacrament.
-//     69.86 everyone on the uptime layout; 70.31 the clones warp out; 74.31 he turns targetable and warps in, on the off
+//     69.86 everyone on the uptime layout; 73.32 the clones warp out; 74.31 he turns targetable and warps in, on the off
 //           tank. 75.0 the part's timeline ends, with Judgment not played, and the run reports a second later.
 internal sealed class TeaP4PerfectAlexanderStage
 {

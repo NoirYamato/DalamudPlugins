@@ -230,7 +230,8 @@ public sealed class TeaP4March(TeaP4PerfectAlexander fight)
     }
 
     // The leg from now, aimed so that it is where the march has it a leg on, or the last, over what is left of the push,
-    // onto its end.
+    // onto its end. A bot that has fallen goes no further, where the fight's body slides on; UNVERIFIED whether its
+    // pair's Plaint is judged where it fell, as TeaPlaints judges it, or where it came to rest.
     private void PushOn(Marcher marcher)
     {
         var member = marcher.Member;

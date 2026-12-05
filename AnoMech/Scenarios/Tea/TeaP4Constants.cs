@@ -137,8 +137,8 @@ public static class TeaP4Constants
     public static class P4TetherId
     {
         public const ushort Projection = 98;                         // a player to its own projection
-        public const ushort HouseArrest = 28;
-        public const ushort RestrainingOrder = 29;
+        public const ushort HouseArrest = TeaPlaintIds.HouseArrestTether;
+        public const ushort RestrainingOrder = TeaPlaintIds.RestrainingOrderTether;
     }
 
     public static class P4LockonId
@@ -228,8 +228,10 @@ public static class TeaP4Constants
         public const float JJumpTargetReadBefore = 0f;
         // A clone is turned toward the player it leaps at this long ahead, for its model, which shows a turn a flush late.
         public const float CloneTurnsAheadOfAJJump = 0.1f;
-        // A J Jump's Physical Vulnerability Up on whom it lands on and leaves alive.
+        // A J Jump's Physical Vulnerability Up on everyone it hits.
         public const float JJumpVulnerability = 4.96f;
+        // A J Jump's deaths show this long after it lands, decided as it lands: 1.16 to 1.21 s.
+        public const float JJumpDeathShowsAfter = 1.18f;
 
         // He turns untargetable this long before his warp-out's timeline, and his warp-in's timeline comes this long after
         // he turns targetable again.

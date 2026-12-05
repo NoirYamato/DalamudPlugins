@@ -42,6 +42,7 @@ public class TeaP4PerfectAlexanderBetaTests
     private const float WhileEveryoneStandsForReprobation = 59.0f;
 
     private static float PlaintsDeathsShow => PlaintsJudged + TeaPlaintRules.DeathShowsAfter;
+    private const float JJumpDeathsShow = JJumpsLand + P4Duration.JJumpDeathShowsAfter;
 
     // -- Nobody dead --
 
@@ -219,7 +220,7 @@ public class TeaP4PerfectAlexanderBetaTests
                 Assert.That(at[60f], Is.EqualTo(at[72f]).Using<Vector2>(Near(0.05f)), $"{bearing} where it landed, staying");
                 if (!jumper) Assert.That(at[60f], Is.EqualTo(onBearing).Using<Vector2>(Near(0.05f)), "the north clone never leaps");
                 Assert.That(Timelines(rows, actor, ActionTimelineId.WarpEnd), Is.EqualTo(new[] { 8.17f, 45.26f }).Within(0.05f), $"{bearing} shown, and again");
-                Assert.That(Timelines(rows, actor, ActionTimelineId.WarpStart), Is.EqualTo(new[] { 41.33f, 70.31f }).Within(0.05f), $"{bearing} warping out");
+                Assert.That(Timelines(rows, actor, ActionTimelineId.WarpStart), Is.EqualTo(new[] { 41.33f, 73.32f }).Within(0.05f), $"{bearing} warping out");
             }
             var landed = TeaP4Clones.Jumpers(stage.NorthClone).Select(bearing => clones[bearing].At[60f]).ToList();
             var baits = TeaP4PerfectAlexanderPlan.BetaBaits.Values.ToList();
@@ -505,7 +506,7 @@ public class TeaP4PerfectAlexanderBetaTests
         var run = AtBeta.Run(CasterDps, takeovers: new Takeover(WhileEveryoneStandsAfterTheMarch, Vector2.Zero, Bot: MeleeDpsB));
 
         Assert.That(run.Failure, Is.Null, run.ToString);
-        Assert.That(Deaths(run), Is.EqualTo(new[] { (OffTank, (uint?)P4ActionId.JJump, JJumpsLand, TeaP4Clones.TwoJJumpsOnOne) })
+        Assert.That(Deaths(run), Is.EqualTo(new[] { (OffTank, (uint?)P4ActionId.JJump, JJumpDeathsShow, TeaP4Clones.TwoJJumpsOnOne) })
             .Using<(PartyRole, uint?, float, string)>(SameDeath), run.ToString);
     }
 
@@ -517,8 +518,45 @@ public class TeaP4PerfectAlexanderBetaTests
         var run = AtBeta.Run(CasterDps, takeovers: new Takeover(WhileEveryoneStandsAfterTheMarch, east - new Vector2(3f, 0f), Bot: PhysRangedDps));
 
         Assert.That(run.Failure, Is.Null, run.ToString);
-        Assert.That(Deaths(run), Is.EqualTo(new[] { (PhysRangedDps, (uint?)P4ActionId.JJump, JJumpsLand, TeaP4Clones.CaughtInAJJump) })
+        Assert.That(Deaths(run), Is.EqualTo(new[] { (PhysRangedDps, (uint?)P4ActionId.JJump, JJumpDeathsShow, TeaP4Clones.CaughtInAJJump) })
             .Using<(PartyRole, uint?, float, string)>(SameDeath), run.ToString);
+    }
+
+    // OT, the dark long, carries Physical Vulnerability Up from before as the one landing on it comes down: it dies, unless
+    // its invulnerability is up.
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ASingleLandingKillsACarrierOfPhysicalVulnerabilityUp(bool invulnerable)
+    {
+        var run = AtBeta.Run(CasterDps, probe: p =>
+        {
+            if (p.Crossed(57.6f)) p.Member(OffTank)!.AddStatus(TeaPlaintIds.PhysicalVulnerabilityUp, TeaPlaintRules.SeverityPhysicalVulnerability);
+            if (invulnerable && p.Crossed(57.7f)) Stage.Scenario(p).Presses!.Invulnerability(p.Member(OffTank)!);
+        });
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        if (invulnerable) Assert.That(run.Deaths, Is.Empty, run.ToString);
+        else
+            Assert.That(Deaths(run), Is.EqualTo(new[] { (OffTank, (uint?)P4ActionId.JJump, JJumpDeathsShow, TeaP4Clones.JJumpOnAVulnerable) })
+                .Using<(PartyRole, uint?, float, string)>(SameDeath), run.ToString);
+    }
+
+    // MT stands 9.5 y in from R2's landing on the east wall under its invulnerability: it lives, and carries the landing's
+    // Physical Vulnerability Up for its 4.96 s.
+    [Test]
+    public void AnInvulnerableTankCaughtInAnothersLandingLivesAndCarriesItsVulnerability()
+    {
+        var east = TeaP4PerfectAlexanderPlan.BetaBaits[TeaP4BetaRole.DarkBeacon];
+        float? left = null;
+        var run = AtBeta.Run(CasterDps, probe: p =>
+        {
+            if (p.Crossed(57.7f)) Stage.Scenario(p).Presses!.Invulnerability(p.Member(MainTank)!);
+            if (p.Crossed(JJumpsLand + 0.2f)) left = p.Member(MainTank)!.FindStatus(TeaPlaintIds.PhysicalVulnerabilityUp)?.RemainingTime;
+        }, takeovers: new Takeover(58.1f, east - new Vector2(9.5f, 0f), Bot: MainTank));
+
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.That(run.Deaths, Is.Empty, run.ToString);
+        Assert.That(left, Is.EqualTo(P4Duration.JJumpVulnerability - 0.2f).Within(0.1f), "the landing's vulnerability");
     }
 
     // -- The Reprobations --
