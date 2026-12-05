@@ -50,6 +50,16 @@ public class TeaP4ActionsTests
     [TestCase(P4ActionId.ShownFirstStillness, 0f, CastType.SingleTarget, -1)]
     [TestCase(P4ActionId.FateProjectionAlpha, 5f, CastType.SingleTarget, -1)]
     [TestCase(P4ActionId.FateCalibrationAlpha, 22f, CastType.SingleTarget, -1)]
+    [TestCase(P4ActionId.FateProjectionBeta, 5f, CastType.SingleTarget, -1)]
+    [TestCase(P4ActionId.FateCalibrationBeta, 35f, CastType.SingleTarget, -1)]
+    [TestCase(P4ActionId.ShownLightResolve, 0f, CastType.SingleTarget, -1)]
+    [TestCase(P4ActionId.ShownDarkResolve, 0f, CastType.SingleTarget, -1)]
+    [TestCase(P4ActionId.ShownJJump, 0f, CastType.SingleTarget, -1)]
+    [TestCase(P4ActionId.ShownRadiantSacrament, 0f, CastType.SingleTarget, -1)]
+    [TestCase(P4ActionId.ShownOpticalSightSpread, 0f, CastType.SingleTarget, -1)]
+    [TestCase(P4ActionId.ShownOpticalSightStack, 0f, CastType.SingleTarget, -1)]
+    [TestCase(P4ActionId.ShownIndividualReprobation, 0f, CastType.SingleTarget, -1)]
+    [TestCase(P4ActionId.ShownCollectiveReprobation, 0f, CastType.SingleTarget, -1)]
     [TestCase(P4ActionId.CrossOmen, 11.5f, CastType.Cross, 60)]
     public void EachActionHasTheSheetsCastAndShape(uint actionId, float castSeconds, CastType shape, int range)
     {
@@ -79,6 +89,10 @@ public class TeaP4ActionsTests
     [TestCase(P4ActionId.IndividualReprobation, "Individual Reprobation")]
     [TestCase(P4ActionId.CollectiveReprobation, "Collective Reprobation")]
     [TestCase(P4ActionId.Faithlessness, "Faithlessness")]
+    [TestCase(P4ActionId.FateProjectionBeta, "Fate Projection β")]
+    [TestCase(P4ActionId.FateCalibrationBeta, "Fate Calibration β")]
+    [TestCase(P4ActionId.JJump, "J Jump")]
+    [TestCase(P4ActionId.RadiantSacrament, "Radiant Sacrament")]
     public void EachFinalWordRowHasItsName(uint actionId, string name)
         => Assert.That(Natives.Data.ActionName(actionId), Is.EqualTo(name).IgnoreCase);
 
@@ -93,6 +107,13 @@ public class TeaP4ActionsTests
     public void EachFinalWordStatusHasItsName(ushort statusId, string name)
         => Assert.That(Natives.Data.Status(statusId)!.Name, Is.EqualTo(name));
 
+    // Beta's Plaints show their futures on the players, and a J Jump leaves its vulnerability.
+    [TestCase(TeaPlaintIds.HouseArrest, "House Arrest")]
+    [TestCase(TeaPlaintIds.RestrainingOrder, "Restraining Order")]
+    [TestCase(TeaPlaintIds.PhysicalVulnerabilityUp, "Physical Vulnerability Up")]
+    public void EachBetaStatusHasItsName(ushort statusId, string name)
+        => Assert.That(Natives.Data.Status(statusId)!.Name, Is.EqualTo(name));
+
     [Test]
     public void SacramentsCrossIsSixteenYalmsWideAndRadiantSacramentsSafeCircleIsRadiantSacramentSafeWithin()
     {
@@ -100,10 +121,10 @@ public class TeaP4ActionsTests
         Assert.That(TeaP4Actions.RadiantSacrament.Area.Size, Is.EqualTo(P4Geometry.RadiantSacramentSafeWithin));
     }
 
-    // Sacrament alone kills through its action; a Capital Punishment hit only names whom it takes in, and every other row
-    // only shows, its piece deciding what it brings about.
+    // Sacrament and Radiant Sacrament alone kill through their actions; a Capital Punishment hit only names whom it takes in,
+    // and every other row only shows, its piece deciding what it brings about.
     [Test]
-    public void EveryActionIsDeclaredOnTheActionsClassAndOnlySacramentKillsThroughIt()
+    public void EveryActionIsDeclaredOnTheActionsClassAndOnlyTheSacramentsKillThroughThem()
     {
         var actions = typeof(TeaP4Actions).GetFields().Where(field => field.FieldType == typeof(EnemyAction))
             .Select(field => (EnemyAction)field.GetValue(null)!).ToList();
@@ -111,8 +132,9 @@ public class TeaP4ActionsTests
 
         Assert.That(actions.Select(action => action.ActionId), Is.EquivalentTo(ids));
         Assert.That(actions.Where(action => action.Effects.Count > 0).Select(action => action.ActionId),
-            Is.EquivalentTo(new[] { P4ActionId.Sacrament, P4ActionId.CapitalPunishmentHit }));
+            Is.EquivalentTo(new[] { P4ActionId.Sacrament, P4ActionId.RadiantSacrament, P4ActionId.CapitalPunishmentHit }));
         Assert.That(TeaP4Actions.Sacrament.DeathExplanation, Is.EqualTo(TeaP4Actions.CaughtInASacrament));
+        Assert.That(TeaP4Actions.RadiantSacrament.DeathExplanation, Is.EqualTo(TeaP4Actions.OutsideRadiantSacrament));
     }
 
     // P4's own cross rows draw nothing ahead: the borrowed row's omen is the cross, as wide as Sacrament's.

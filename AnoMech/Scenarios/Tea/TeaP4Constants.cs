@@ -88,6 +88,20 @@ public static class TeaP4Constants
         public const uint BetaOpticalSightStack = 18862;             // ->self, instant
         public const uint ShownFirstMotion = 19213;
         public const uint ShownFirstStillness = 19214;
+        public const uint FateProjectionBeta = 19219;                // him, 5 s
+        public const uint FateCalibrationBeta = 19220;               // him, 35 s
+        // Beta's shows, each instant and at a projection or from a clone, deciding nothing: the dark and light resolves, the
+        // shown J Jump at a location, the shown Radiant Sacrament and Optical Sight from a clone, and the shown
+        // Reprobations. UNVERIFIED: ShownCollectiveReprobation, the game data's reading of the stack's show; only the
+        // spread's was seen.
+        public const uint ShownLightResolve = 18587;
+        public const uint ShownDarkResolve = 18588;
+        public const uint ShownJJump = 18589;
+        public const uint ShownRadiantSacrament = 18590;
+        public const uint ShownOpticalSightSpread = 18592;
+        public const uint ShownOpticalSightStack = 18593;
+        public const uint ShownIndividualReprobation = 18594;
+        public const uint ShownCollectiveReprobation = 18595;
         public const uint FateProjectionAlpha = 18555;               // him, 5 s
         public const uint FateCalibrationAlpha = 18556;              // him, 22 s
         public const uint AheadOfAFateProjection = 18581;            // him->self, instant, no effect
@@ -173,6 +187,8 @@ public static class TeaP4Constants
         public const float DarkFollowerReach = 4.15f;
         // Individual and Collective Reprobation's circles, the sheet's.
         public const float ReprobationRadius = 6.0f;
+        // A J Jump's circle round where it lands, the sheet's.
+        public const float JJumpReach = 10f;
     }
 
     public static class P4Duration
@@ -202,6 +218,14 @@ public static class TeaP4Constants
         public const float DarkFollowersStatusGoesBefore = 0.09f;
         // Each Reprobation's Magic Vulnerability Up on whoever it hits.
         public const float ReprobationVulnerability = 3.96f;
+
+        // Each of beta's jumping clones reads the living player farthest from it this long before its J Jump goes out.
+        // UNVERIFIED: the one double landing seen came down where its player had stood 0 to 0.33 s before.
+        public const float JJumpTargetReadBefore = 0f;
+        // A clone is turned toward the player it leaps at this long ahead, for its model, which shows a turn a flush late.
+        public const float CloneTurnsAheadOfAJJump = 0.1f;
+        // A J Jump's Physical Vulnerability Up on whom it lands on and leaves alive.
+        public const float JJumpVulnerability = 4.96f;
 
         // He turns untargetable this long before his warp-out's timeline, and his warp-in's timeline comes this long after
         // he turns targetable again.

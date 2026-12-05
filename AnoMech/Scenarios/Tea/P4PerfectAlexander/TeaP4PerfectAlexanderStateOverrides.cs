@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Core.Game.Party;
@@ -36,6 +37,17 @@ public sealed class TeaP4PerfectAlexanderStateOverrides
     internal IReadOnlyList<PartyRole>? AlphaOrderPin { get; set; }
     internal bool CrossOmens { get; set; } = true;
 
+    // Beta's: each seat's role, spread or stack, and the side Radiant Sacrament goes off on.
+    public PerRoleSetting<TeaP4BetaRole> BetaRole { get; set; } = new();
+    public TeaP4OpticalSightKind? BetaOpticalSight { get; set; }
+    public TeaP4RadiantSide? BetaRadiantSacrament { get; set; }
+
+    // Tests pin these: beta's whole dealing, in its slot order, and the bearings of the clone that stays north and of
+    // the one that casts Radiant Sacrament, never the north one.
+    internal IReadOnlyList<PartyRole>? BetaOrderPin { get; set; }
+    internal float? BetaNorthClone { get; set; }
+    internal float? BetaRadiantJumper { get; set; }
+
     // A local run knows no seat but the player's, whose own row can't conflict.
     public SettingsConflicts Validate()
     {
@@ -52,8 +64,22 @@ public sealed class TeaP4PerfectAlexanderStateOverrides
         conflicts.AtMost(3, Asking(TeaP4AlphaRole.AggravatedAssault), "an Aggravated Assault in alpha");
         conflicts.AtMost(1, Asking(TeaP4AlphaRole.Defamation), "alpha's defamation");
         conflicts.AtMost(1, Asking(TeaP4AlphaRole.SharedSentence), "alpha's Shared Sentence");
+        foreach (var role in Enum.GetValues<TeaP4BetaRole>())
+            conflicts.AtMost(1, PerRole.All.Where(seat => BetaRole[seat] == role).ToList(), BetaRoleName(role));
         return conflicts;
     }
+
+    private static string BetaRoleName(TeaP4BetaRole role) => role switch
+    {
+        TeaP4BetaRole.LightBeacon => "beta's light beacon",
+        TeaP4BetaRole.LightLong => "beta's light long",
+        TeaP4BetaRole.LightShort => "beta's light short",
+        TeaP4BetaRole.LightSharedSentence => "beta's light Shared Sentence",
+        TeaP4BetaRole.DarkBeacon => "beta's dark beacon",
+        TeaP4BetaRole.DarkLong => "beta's dark long",
+        TeaP4BetaRole.DarkShort => "beta's dark short",
+        _ => "beta's dark nothing",
+    };
 
     private List<PartyRole> Asking(TeaP4FinalWordKind kind) => PerRole.All.Where(seat => FinalWord[seat] == kind).ToList();
 

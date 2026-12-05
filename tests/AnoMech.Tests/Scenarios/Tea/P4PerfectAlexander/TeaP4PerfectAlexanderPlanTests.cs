@@ -1,6 +1,7 @@
 using System.Numerics;
 using AnoMech.Core.Game.Party;
 using AnoMech.Scenarios;
+using AnoMech.Scenarios.Tea;
 using AnoMech.Scenarios.Tea.P4PerfectAlexander;
 using static AnoMech.Core.Game.Party.PartyRole;
 
@@ -143,4 +144,133 @@ public class TeaP4PerfectAlexanderPlanTests
     [TestCase(4)]
     public void ThereAreThreeSets(int set)
         => Assert.That(() => TeaP4PerfectAlexanderPlan.BusterDuty(set), Throws.TypeOf<ArgumentOutOfRangeException>());
+
+    // -- Beta --
+
+    private static readonly TeaP4BetaRole[] Baiters = [TeaP4BetaRole.DarkLong, TeaP4BetaRole.DarkNothing, TeaP4BetaRole.DarkBeacon];
+
+    // The toolbox's spots before the march, each with its distance and bearing from its beacon.
+    [TestCase(TeaP4BetaRole.LightBeacon, -6.90f, -15.80f)]
+    [TestCase(TeaP4BetaRole.LightLong, 11.63f, -2.40f)]
+    [TestCase(TeaP4BetaRole.LightShort, 11.42f, -2.26f)]
+    [TestCase(TeaP4BetaRole.LightSharedSentence, 11.28f, -3.03f)]
+    [TestCase(TeaP4BetaRole.DarkBeacon, 13.80f, -0.10f)]
+    [TestCase(TeaP4BetaRole.DarkLong, 11.28f, 2.75f)]
+    [TestCase(TeaP4BetaRole.DarkShort, 11.25f, -2.35f)]
+    [TestCase(TeaP4BetaRole.DarkNothing, 10.47f, 0.57f)]
+    public void EachRolesSpotBeforeTheMarchIsTheToolboxs(TeaP4BetaRole role, float x, float z)
+        => Assert.That(TeaP4PerfectAlexanderPlan.BetaSpotOf(role), Is.EqualTo(new Vector2(x, z)));
+
+    [TestCase(TeaP4BetaRole.LightLong, 22.87f)]
+    [TestCase(TeaP4BetaRole.LightShort, 22.78f)]
+    [TestCase(TeaP4BetaRole.LightSharedSentence, 22.22f)]
+    [TestCase(TeaP4BetaRole.DarkLong, 3.80f)]
+    [TestCase(TeaP4BetaRole.DarkShort, 3.40f)]
+    [TestCase(TeaP4BetaRole.DarkNothing, 3.40f)]
+    public void EachFollowerStandsItsDistanceFromItsBeacon(TeaP4BetaRole role, float distance)
+    {
+        var beacon = role is TeaP4BetaRole.LightLong or TeaP4BetaRole.LightShort or TeaP4BetaRole.LightSharedSentence
+            ? TeaP4BetaRole.LightBeacon : TeaP4BetaRole.DarkBeacon;
+
+        Assert.That(Vector2.Distance(TeaP4PerfectAlexanderPlan.BetaSpotOf(role), TeaP4PerfectAlexanderPlan.BetaSpotOf(beacon)),
+            Is.EqualTo(distance).Within(0.01f));
+    }
+
+    [TestCase(TeaP4BetaRole.DarkLong, 0.28f, 17.48f)]
+    [TestCase(TeaP4BetaRole.DarkBeacon, 16.42f, 0.35f)]
+    [TestCase(TeaP4BetaRole.DarkNothing, -15.50f, -0.14f)]
+    [TestCase(TeaP4BetaRole.LightShort, 0.00f, -0.21f)]
+    [TestCase(TeaP4BetaRole.LightSharedSentence, 0.99f, -14.02f)]
+    [TestCase(TeaP4BetaRole.LightBeacon, -7.61f, -11.42f)]
+    [TestCase(TeaP4BetaRole.LightLong, 10.22f, -8.88f)]
+    [TestCase(TeaP4BetaRole.DarkShort, 1.90f, -7.33f)]
+    public void EachRolesSpreadIsTheToolboxs(TeaP4BetaRole role, float x, float z)
+        => Assert.That(TeaP4PerfectAlexanderPlan.BetaSpotOf(role, TeaP4OpticalSightKind.Spread), Is.EqualTo(new Vector2(x, z)));
+
+    // The tightest two spreads, the dark short's and the light Shared Sentence's, stand 6.75 y apart, outside each other's
+    // 6 y circle.
+    [Test]
+    public void NoTwoSpreadsStandWithinACircle()
+    {
+        var spreads = Enum.GetValues<TeaP4BetaRole>().Select(role => TeaP4PerfectAlexanderPlan.BetaSpotOf(role, TeaP4OpticalSightKind.Spread)).ToList();
+        var tightest = spreads.SelectMany((a, i) => spreads.Skip(i + 1).Select(b => Vector2.Distance(a, b))).Min();
+
+        Assert.That(tightest, Is.EqualTo(6.75f).Within(0.01f));
+        Assert.That(Vector2.Distance(TeaP4PerfectAlexanderPlan.BetaSpotOf(TeaP4BetaRole.DarkShort, TeaP4OpticalSightKind.Spread),
+            TeaP4PerfectAlexanderPlan.BetaSpotOf(TeaP4BetaRole.LightSharedSentence, TeaP4OpticalSightKind.Spread)), Is.EqualTo(tightest));
+    }
+
+    // The light four stack on (-2.9, -14.9) and the dark four on (0.2, 0.1), 15.32 y apart.
+    [Test]
+    public void EachColourStacksOnItsCentre()
+    {
+        Assert.Multiple(() =>
+        {
+            foreach (var role in Enum.GetValues<TeaP4BetaRole>())
+                Assert.That(TeaP4PerfectAlexanderPlan.BetaSpotOf(role, TeaP4OpticalSightKind.Stack),
+                    Is.EqualTo(role.ToString().StartsWith("Light", StringComparison.Ordinal) ? new Vector2(-2.9f, -14.9f) : new Vector2(0.2f, 0.1f)), role.ToString());
+            Assert.That(Vector2.Distance(new Vector2(-2.9f, -14.9f), new Vector2(0.2f, 0.1f)), Is.EqualTo(15.32f).Within(0.01f));
+        });
+    }
+
+    [Test]
+    public void TheBaitsAreTheThreeWalls()
+        => Assert.That(TeaP4PerfectAlexanderPlan.BetaBaits, Is.EquivalentTo(new Dictionary<TeaP4BetaRole, Vector2>
+        {
+            [TeaP4BetaRole.DarkNothing] = new(-17.34f, -0.21f),
+            [TeaP4BetaRole.DarkLong] = new(0.21f, 17.20f),
+            [TeaP4BetaRole.DarkBeacon] = new(17.05f, -0.07f),
+        }));
+
+    // Every placement of the two healers' roles: a healer that baits no J Jump takes the middle, H2 before H1, and with
+    // both baiting (3 of the 28) the light short keeps it. The seat on the middle and the light short trade spreads.
+    [Test]
+    public void TheMiddleSpreadGoesToAHealerThatDoesNotBait()
+    {
+        var roles = Enum.GetValues<TeaP4BetaRole>();
+        var bothBaiting = 0;
+        Assert.Multiple(() =>
+        {
+            foreach (var h1 in roles)
+            foreach (var h2 in roles.Where(role => role != h1))
+            {
+                var others = roles.Where(role => role != h1 && role != h2).ToList();
+                var dealt = new Dictionary<PartyRole, TeaP4BetaRole> { [RegenHealer] = h1, [ShieldHealer] = h2 };
+                foreach (var (seat, nth) in PerRole.All.Where(seat => seat is not (RegenHealer or ShieldHealer)).Select((seat, nth) => (seat, nth)))
+                    dealt[seat] = others[nth];
+                var lightShort = dealt.Single(pair => pair.Value == TeaP4BetaRole.LightShort).Key;
+                var expected = !Baiters.Contains(h2) ? ShieldHealer : !Baiters.Contains(h1) ? RegenHealer : lightShort;
+                if (Baiters.Contains(h1) && Baiters.Contains(h2) && (int)h1 < (int)h2) bothBaiting++;
+
+                var middle = TeaP4PerfectAlexanderPlan.SpreadMiddle(dealt);
+                Assert.That(middle, Is.EqualTo(expected), $"H1 {h1}, H2 {h2}");
+                Assert.That(TeaP4PerfectAlexanderPlan.BetaSpotOf(middle, dealt, TeaP4OpticalSightKind.Spread), Is.EqualTo(new Vector2(0f, -0.21f)));
+                Assert.That(TeaP4PerfectAlexanderPlan.BetaSpotOf(lightShort, dealt, TeaP4OpticalSightKind.Spread),
+                    Is.EqualTo(TeaP4PerfectAlexanderPlan.BetaSpotOf(dealt[middle], TeaP4OpticalSightKind.Spread)), $"H1 {h1}, H2 {h2}: the trade");
+                foreach (var seat in PerRole.All.Where(seat => seat != middle && seat != lightShort))
+                {
+                    Assert.That(TeaP4PerfectAlexanderPlan.BetaSpotOf(seat, dealt, TeaP4OpticalSightKind.Spread),
+                        Is.EqualTo(TeaP4PerfectAlexanderPlan.BetaSpotOf(dealt[seat], TeaP4OpticalSightKind.Spread)), $"H1 {h1}, H2 {h2}: {seat}");
+                    Assert.That(TeaP4PerfectAlexanderPlan.BetaSpotOf(seat, dealt, TeaP4OpticalSightKind.Stack),
+                        Is.EqualTo(TeaP4PerfectAlexanderPlan.BetaSpotOf(dealt[seat], TeaP4OpticalSightKind.Stack)), $"H1 {h1}, H2 {h2}: {seat} stacks");
+                }
+            }
+        });
+        Assert.That(bothBaiting, Is.EqualTo(3));
+    }
+
+    [TestCase(337.5f, 292.5f, TeaP4RadiantSide.East)]
+    [TestCase(337.5f, 22.5f, TeaP4RadiantSide.South)]
+    [TestCase(337.5f, 67.5f, TeaP4RadiantSide.West)]
+    [TestCase(22.5f, 292.5f, TeaP4RadiantSide.East)]
+    [TestCase(22.5f, 337.5f, TeaP4RadiantSide.South)]
+    [TestCase(22.5f, 67.5f, TeaP4RadiantSide.West)]
+    public void EachJumpersRadiantSacramentGoesOffOnItsSide(float northClone, float jumper, TeaP4RadiantSide side)
+        => Assert.That(TeaP4PerfectAlexanderPlan.RadiantSide(jumper, northClone), Is.EqualTo(side));
+
+    [TestCase(337.5f, 337.5f)]
+    [TestCase(22.5f, 22.5f)]
+    [TestCase(337.5f, 45f)]
+    public void TheNorthCloneIsNoJumper(float northClone, float jumper)
+        => Assert.That(() => TeaP4PerfectAlexanderPlan.RadiantSide(jumper, northClone), Throws.TypeOf<ArgumentOutOfRangeException>());
 }

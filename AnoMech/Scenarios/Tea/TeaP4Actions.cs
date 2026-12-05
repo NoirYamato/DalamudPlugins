@@ -35,9 +35,15 @@ public static class TeaP4Actions
 
     public static readonly EnemyAction JJump = new(P4ActionId.JJump);
 
+    public const string OutsideRadiantSacrament =
+        "Stood more than 8 y from the clone casting Radiant Sacrament: only its centre is safe";
+
+    // UNVERIFIED that it spares a tank under its invulnerability, TEA's rule for a hit nobody was seen to take so.
     public static readonly EnemyAction RadiantSacrament = new(P4ActionId.RadiantSacrament)
     {
         Area = new() { Size = P4Geometry.RadiantSacramentSafeWithin },
+        Effects = [Damage(Lethal, split: new TeaParty.SparesTheInvulnerable())],
+        DeathExplanation = OutsideRadiantSacrament,
     };
 
     public const string CaughtInASacrament =
@@ -93,6 +99,26 @@ public static class TeaP4Actions
     public static readonly EnemyAction ShownFirstMotion = new(P4ActionId.ShownFirstMotion);
 
     public static readonly EnemyAction ShownFirstStillness = new(P4ActionId.ShownFirstStillness);
+
+    public static readonly EnemyAction FateProjectionBeta = new(P4ActionId.FateProjectionBeta);
+
+    public static readonly EnemyAction FateCalibrationBeta = new(P4ActionId.FateCalibrationBeta);
+
+    public static readonly EnemyAction ShownLightResolve = new(P4ActionId.ShownLightResolve);
+
+    public static readonly EnemyAction ShownDarkResolve = new(P4ActionId.ShownDarkResolve);
+
+    public static readonly EnemyAction ShownJJump = new(P4ActionId.ShownJJump);
+
+    public static readonly EnemyAction ShownRadiantSacrament = new(P4ActionId.ShownRadiantSacrament);
+
+    public static readonly EnemyAction ShownOpticalSightSpread = new(P4ActionId.ShownOpticalSightSpread);
+
+    public static readonly EnemyAction ShownOpticalSightStack = new(P4ActionId.ShownOpticalSightStack);
+
+    public static readonly EnemyAction ShownIndividualReprobation = new(P4ActionId.ShownIndividualReprobation);
+
+    public static readonly EnemyAction ShownCollectiveReprobation = new(P4ActionId.ShownCollectiveReprobation);
 
     public static readonly EnemyAction FateProjectionAlpha = new(P4ActionId.FateProjectionAlpha);
 

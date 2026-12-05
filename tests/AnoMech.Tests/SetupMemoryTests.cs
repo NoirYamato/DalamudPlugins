@@ -354,6 +354,36 @@ public class SetupMemoryTests
         });
     }
 
+    // TEA P4's beta rows come back; the internal test pins, beta's dealing, its north clone and its Radiant jumper, don't.
+    [Test]
+    public void APerfectAlexanderSetupComesBackWithItsBetaRowsAndWithoutItsPins()
+    {
+        var scenario = new TeaP4PerfectAlexanderScenario();
+        var overrides = (TeaP4PerfectAlexanderStateOverrides)scenario.SettingsOverrides;
+        overrides.BetaRole.Mine = TeaP4BetaRole.DarkNothing;
+        overrides.BetaOpticalSight = TeaP4OpticalSightKind.Stack;
+        overrides.BetaRadiantSacrament = TeaP4RadiantSide.South;
+        overrides.BetaOrderPin = PerRole.All;
+        overrides.BetaNorthClone = 22.5f;
+        overrides.BetaRadiantJumper = 67.5f;
+        var memory = new SetupMemory();
+        memory.Remember(SetupMemory.AutoRole, scenario, scenario.AiStrats[0].Group, scenario.AiStrats[0].Name, checkSettings: true);
+        memory.Save(path);
+
+        var restarted = new TeaP4PerfectAlexanderScenario();
+        SetupMemory.Load(path).Find(restarted)!.RestoreSettings(restarted);
+
+        var back = (TeaP4PerfectAlexanderStateOverrides)restarted.SettingsOverrides;
+        Assert.Multiple(() =>
+        {
+            Assert.That((back.BetaRole.Mine, back.BetaOpticalSight, back.BetaRadiantSacrament),
+                Is.EqualTo(((TeaP4BetaRole?)TeaP4BetaRole.DarkNothing, (TeaP4OpticalSightKind?)TeaP4OpticalSightKind.Stack,
+                    (TeaP4RadiantSide?)TeaP4RadiantSide.South)));
+            Assert.That((back.BetaOrderPin, back.BetaNorthClone, back.BetaRadiantJumper),
+                Is.EqualTo(((IReadOnlyList<PartyRole>?)null, (float?)null, (float?)null)));
+        });
+    }
+
     // Each public setting a peer would be sent, on a value other than the fresh one it has: bools flipped, enums on
     // their last member, or their first where the last is the default, numbers on 1, or 2 from 1, and a per-player
     // setting's own value the same way.

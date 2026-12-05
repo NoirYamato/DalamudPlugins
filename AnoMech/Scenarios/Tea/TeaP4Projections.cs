@@ -12,6 +12,10 @@ using Actions = AnoMech.Scenarios.Tea.TeaP4Actions;
 
 namespace AnoMech.Scenarios.Tea;
 
+// Fate Calibration beta's eight roles: the two beacons, the two pairs (House Arrest on the shorts, Restraining Order on
+// the longs), the light Shared Sentence and the dark one with nothing.
+public enum TeaP4BetaRole { LightBeacon, LightLong, LightShort, LightSharedSentence, DarkBeacon, DarkLong, DarkShort, DarkNothing }
+
 // Each player's projection in a Fate Calibration: it shows the role dealt to its player and decides nothing. Spawned
 // hidden SpawnedAheadOfItsShow before its tether, it is stood on its player, tethered from it and shown, and stays
 // there: the fight's projections walk while the shows are cast at them, which is not played. The dealt order's slots:

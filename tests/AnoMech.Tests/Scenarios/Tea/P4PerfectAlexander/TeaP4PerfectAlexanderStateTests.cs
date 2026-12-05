@@ -40,7 +40,7 @@ public class TeaP4PerfectAlexanderStateTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(names, Is.EqualTo(new[] { "tea-p4-final-word", "tea-p4-alpha" }));
+            Assert.That(names, Is.EqualTo(new[] { "tea-p4-final-word", "tea-p4-alpha", "tea-p4-beta" }));
             Assert.That(names.Intersect(ForkNames(typeof(TeaP1LivingLiquidState)).Concat(ForkNames(typeof(TeaP2BjccState)))), Is.Empty);
             foreach (var name in names)
                 Assert.That(drawn.Fork(name).Next(1_000_000), Is.EqualTo(new Rng(seed).Fork(name).Next(1_000_000)), name);
@@ -99,6 +99,9 @@ public class TeaP4PerfectAlexanderStateTests
         pinned.StackMarked = (PartyRole.RegenHealer, PartyRole.ShieldHealer);
         pinned.AlphaOrderPin = PerRole.All;
         pinned.CrossOmens = false;
+        pinned.BetaOrderPin = PerRole.All;
+        pinned.BetaNorthClone = 22.5f;
+        pinned.BetaRadiantJumper = 67.5f;
         var json = ScenarioSettingsSync.Serialize(pinned)!;
         var peer = new TeaP4PerfectAlexanderStateOverrides();
 
@@ -109,11 +112,14 @@ public class TeaP4PerfectAlexanderStateTests
             Assert.That(shown.Select(property => property.Name), Has.None.EqualTo("StartFrom"));
             Assert.That(json, Does.Not.Contain("Parts").And.Not.Contain("StartFrom").And.Not.Contain("PlayerPressesItsOwnActions")
                 .And.Not.Contain("FinalWordDeal").And.Not.Contain("StackMarked")
-                .And.Not.Contain("AlphaOrderPin").And.Not.Contain("CrossOmens"));
+                .And.Not.Contain("AlphaOrderPin").And.Not.Contain("CrossOmens")
+                .And.Not.Contain("BetaOrderPin").And.Not.Contain("BetaNorthClone").And.Not.Contain("BetaRadiantJumper"));
             Assert.That(ScenarioSettingsSync.Apply(peer, json), Is.True);
             Assert.That((peer.Parts, peer.PlayerPressesItsOwnActions), Is.EqualTo(((ValueTuple<TeaP4PerfectAlexanderPart, TeaP4PerfectAlexanderPart>?)null, false)));
             Assert.That((peer.FinalWordDeal, peer.StackMarked), Is.EqualTo(((IReadOnlyList<TeaP4MarchRole>?)null, ((PartyRole, PartyRole)?)null)));
             Assert.That((peer.AlphaOrderPin, peer.CrossOmens), Is.EqualTo(((IReadOnlyList<PartyRole>?)null, true)));
+            Assert.That((peer.BetaOrderPin, peer.BetaNorthClone, peer.BetaRadiantJumper),
+                Is.EqualTo(((IReadOnlyList<PartyRole>?)null, (float?)null, (float?)null)));
         });
     }
 

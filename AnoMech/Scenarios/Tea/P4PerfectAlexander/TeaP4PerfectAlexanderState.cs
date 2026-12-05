@@ -12,6 +12,10 @@ public enum TeaP4AlphaRole { Defamation, SharedSentence, AggravatedAssault, Noth
 
 public enum TeaP4SafeClone { NorthNorthWest, NorthNorthEast }
 
+// The side of the arena beta's Radiant Sacrament goes off on, which names the clone that casts it: the north-east clone
+// lands in the west, the north-west one in the east and the middle jumper in the south.
+public enum TeaP4RadiantSide { West, South, East }
+
 // One run's setup. Each part's rolls are drawn here in the fight's order, each whether or not it is forced, so forcing
 // one leaves the others as the seed had them, and from a fork of the run's stream of the part's own, drawn whatever part
 // the run starts at: a draw added to the run's stream, or to another part's fork, would shift every later draw of a
@@ -20,6 +24,7 @@ public sealed class TeaP4PerfectAlexanderState
 {
     private const string TheFinalWordsRolls = "tea-p4-final-word";
     private const string AlphasRolls = "tea-p4-alpha";
+    private const string BetasRolls = "tea-p4-beta";
 
     // Alpha's dealing, slot by slot: three with nothing, three Aggravated Assaults, the defamation, the Shared Sentence.
     private static readonly TeaP4AlphaRole[] AlphaSlots =
@@ -27,6 +32,13 @@ public sealed class TeaP4PerfectAlexanderState
         TeaP4AlphaRole.Nothing, TeaP4AlphaRole.Nothing, TeaP4AlphaRole.Nothing,
         TeaP4AlphaRole.AggravatedAssault, TeaP4AlphaRole.AggravatedAssault, TeaP4AlphaRole.AggravatedAssault,
         TeaP4AlphaRole.Defamation, TeaP4AlphaRole.SharedSentence,
+    ];
+
+    // Beta's dealing, slot by slot, one role each.
+    private static readonly TeaP4BetaRole[] BetaSlots =
+    [
+        TeaP4BetaRole.LightLong, TeaP4BetaRole.DarkLong, TeaP4BetaRole.LightShort, TeaP4BetaRole.DarkShort,
+        TeaP4BetaRole.LightSharedSentence, TeaP4BetaRole.DarkNothing, TeaP4BetaRole.LightBeacon, TeaP4BetaRole.DarkBeacon,
     ];
 
     // The Final Word's dealing, slot by slot: the light beacon, its three followers, the dark beacon, its three.
@@ -64,6 +76,14 @@ public sealed class TeaP4PerfectAlexanderState
     // Whether each clone's cross is drawn ahead of its fire (TeaP4Clones.CrossOmens).
     internal bool CrossOmens { get; }
 
+    // Beta's: the seats in its dealing's slot order (BetaRoleOfSlot) and each seat's role, spread or stack, and the
+    // bearings of the clone that stays north and of the one that casts Radiant Sacrament.
+    public IReadOnlyList<PartyRole> BetaOrder { get; }
+    public IReadOnlyDictionary<PartyRole, TeaP4BetaRole> BetaRoles { get; }
+    public TeaP4OpticalSightKind BetaOpticalSight { get; }
+    public float NorthClone { get; }
+    public float RadiantJumper { get; }
+
     public TeaP4PerfectAlexanderState(Rng rng, SimParty party, TeaP4PerfectAlexanderStateOverrides overrides)
     {
         Parts = TeaP4PerfectAlexanderParts.From(overrides);
@@ -88,7 +108,7 @@ public sealed class TeaP4PerfectAlexanderState
         var alphaMotionFirst = alpha.NextBool();
         var alphaMotionSecond = alpha.NextBool();
         var safeNorthNorthWest = alpha.NextBool();
-        AlphaOrder = overrides.AlphaOrderPin ?? DealAlpha(alphaDealt, overrides.AlphaRole.Resolve(party.PlayerRole));
+        AlphaOrder = overrides.AlphaOrderPin ?? Deal(alphaDealt, overrides.AlphaRole.Resolve(party.PlayerRole), AlphaSlots);
         AlphaFirst = overrides.AlphaFirst ?? (alphaMotionFirst ? TeaP4Order.Motion : TeaP4Order.Stillness);
         AlphaSecond = overrides.AlphaSecond ?? (alphaMotionSecond ? TeaP4Order.Motion : TeaP4Order.Stillness);
         SafeClone = (overrides.AlphaSafeClone ?? (safeNorthNorthWest ? TeaP4SafeClone.NorthNorthWest : TeaP4SafeClone.NorthNorthEast)) switch
@@ -97,7 +117,33 @@ public sealed class TeaP4PerfectAlexanderState
             _ => 22.5f,
         };
         CrossOmens = overrides.CrossOmens;
+
+        var beta = rng.Fork(BetasRolls);
+        var betaDealt = beta.Shuffle(PerRole.All);
+        var betaSpread = beta.NextBool();
+        var northNorthWest = beta.NextBool();
+        var jumper = beta.Next(3);
+        BetaOrder = overrides.BetaOrderPin ?? Deal(betaDealt, overrides.BetaRole.Resolve(party.PlayerRole), BetaSlots);
+        BetaRoles = BetaOrder.Select((seat, slot) => (seat, slot)).ToDictionary(pair => pair.seat, pair => BetaSlots[pair.slot]);
+        BetaOpticalSight = overrides.BetaOpticalSight ?? (betaSpread ? TeaP4OpticalSightKind.Spread : TeaP4OpticalSightKind.Stack);
+        NorthClone = overrides.BetaNorthClone ?? (northNorthWest ? 337.5f : 22.5f);
+        var jumpers = Jumpers(NorthClone);
+        RadiantJumper = overrides.BetaRadiantJumper ?? overrides.BetaRadiantSacrament switch
+        {
+            TeaP4RadiantSide.West => 67.5f,
+            TeaP4RadiantSide.East => 292.5f,
+            TeaP4RadiantSide.South => jumpers[1],
+            _ => jumpers[jumper],
+        };
     }
+
+    // The three clones that leap in beta, west to east: every one of alpha's bearings but the north clone's.
+    public static IReadOnlyList<float> Jumpers(float northClone)
+        => TeaP4Constants.P4Geometry.AlphaCloneBearings.Where(bearing => bearing != northClone).ToList();
+
+    public static TeaP4BetaRole BetaRoleOfSlot(int slot) => BetaSlots[slot];
+
+    public PartyRole BetaSeatOf(TeaP4BetaRole role) => BetaRoles.Single(pair => pair.Value == role).Key;
 
     public static TeaP4AlphaRole AlphaRoleOfSlot(int slot) => AlphaSlots[slot];
 
@@ -130,7 +176,8 @@ public sealed class TeaP4PerfectAlexanderState
     // first slot of that role no earlier asking seat holds, one whose holder did not ask for that role first; with none
     // left it keeps what it was dealt, which Validate refuses ahead. So no two asking seats share a slot, and rows that
     // ask for every slot are each honoured.
-    private static IReadOnlyList<PartyRole> DealAlpha(IReadOnlyList<PartyRole> shuffled, IReadOnlyList<(PartyRole Role, TeaP4AlphaRole Value)> asked)
+    private static IReadOnlyList<PartyRole> Deal<TRole>(IReadOnlyList<PartyRole> shuffled, IReadOnlyList<(PartyRole Role, TRole Value)> asked,
+        TRole[] slotRoles) where TRole : struct, Enum
     {
         var slots = shuffled.ToArray();
         var wants = asked.ToDictionary(choice => choice.Role, choice => choice.Value);
@@ -138,10 +185,10 @@ public sealed class TeaP4PerfectAlexanderState
         foreach (var (seat, role) in asked)
         {
             var mine = Array.IndexOf(slots, seat);
-            var open = Enumerable.Range(0, AlphaSlots.Length).Where(i => AlphaSlots[i] == role && !claimed.Contains(i)).ToList();
+            var open = Enumerable.Range(0, slotRoles.Length).Where(i => slotRoles[i].Equals(role) && !claimed.Contains(i)).ToList();
             if (open.Count == 0) continue;
             var slot = open.Contains(mine) ? mine
-                : open.Where(i => !(wants.TryGetValue(slots[i], out var theirs) && theirs == role)).DefaultIfEmpty(open[0]).First();
+                : open.Where(i => !(wants.TryGetValue(slots[i], out var theirs) && theirs.Equals(role))).DefaultIfEmpty(open[0]).First();
             (slots[mine], slots[slot]) = (slots[slot], slots[mine]);
             claimed.Add(slot);
         }
