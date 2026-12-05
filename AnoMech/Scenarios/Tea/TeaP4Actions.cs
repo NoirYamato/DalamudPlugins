@@ -49,6 +49,7 @@ public static class TeaP4Actions
     public const string CaughtInASacrament =
         "Caught in a Sacrament: each clone that showed a cross fires it, 8 y either side of both its lines";
 
+    // UNVERIFIED that it spares a tank under its invulnerability, as Radiant Sacrament's.
     public static readonly EnemyAction Sacrament = new(P4ActionId.Sacrament)
     {
         Effects = [Damage(Lethal, split: new TeaParty.SparesTheInvulnerable())],

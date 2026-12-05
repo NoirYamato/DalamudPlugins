@@ -12,7 +12,7 @@ namespace AnoMech.Scenarios.Tea;
 
 // Perfect Alexander and every attack of the phase, one per run. Each attack is scheduled from a time on the run's own
 // clock, so a scenario's Run reads as the fight's timeline. No enmity and no health are played: his target changes only
-// by a Provoke, and he falls on the timeline. Every P4 piece is made here and reaches the world, the presses, the
+// by a Provoke, and he is to fall on the timeline, in Temporal Prison's part, which is not built yet. Every P4 piece is made here and reaches the world, the presses, the
 // helper casts and the clock through this.
 public sealed partial class TeaP4PerfectAlexander
 {
@@ -46,7 +46,7 @@ public sealed partial class TeaP4PerfectAlexander
 
     public TeaP4Busters Busters { get; }
 
-    // He has fallen: nothing decides or hits from then on.
+    // He has fallen: nothing decides or hits from then on. Nothing sets it yet: his fall is Temporal Prison's, not built.
     public bool Fallen { get; private set; }
 
     // The run's timeline has ended before he fell: nothing decides from then on either.

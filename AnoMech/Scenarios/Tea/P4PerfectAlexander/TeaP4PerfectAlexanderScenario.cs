@@ -10,8 +10,10 @@ using static AnoMech.Scenarios.Tea.TeaP4Constants;
 namespace AnoMech.Scenarios.Tea.P4PerfectAlexander;
 
 // The phase from Perfect Alexander turning targetable to his fall, which the timeline brings: no health is played. It
-// plays in parts (TeaP4PerfectAlexanderParts), each on its own clock from its start: a player's run plays them all, and a
-// headless run can start at a later one. A mistake kills by the fight's own rule, with the reason.
+// plays in parts (TeaP4PerfectAlexanderParts), each on its own clock from its start: a player's run plays every built
+// part, and a headless run can start at a later one. Almighty Judgment and Temporal Prison are not built yet, so a run
+// plays the Final Word through beta and ends 75.0 s into beta, after his warp in.
+// A mistake kills by the fight's own rule, with the reason.
 //
 // His auto-attacks are not played.
 //
@@ -192,10 +194,12 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         if (!state.Parts.Plays(Judgment)) fight.EndsHere(start + 75.0f);
     }
 
+    // Not built yet: no run reaches it (TeaP4PerfectAlexanderParts.Whole ends with beta).
     private void TheBustersAndBothJudgments(float start)
     {
     }
 
+    // Not built yet, his fall with it.
     private void TemporalPrisonIntoTheKill(float start)
     {
     }
