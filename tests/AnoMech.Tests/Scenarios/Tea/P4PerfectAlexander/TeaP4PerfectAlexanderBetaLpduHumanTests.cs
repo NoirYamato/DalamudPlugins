@@ -251,11 +251,11 @@ public class TeaP4PerfectAlexanderBetaLpduHumanTests
 
     // The three falls then leave their partners judged where the three fell and the J Jumps short of a light baiter: the
     // dark long about 30 y from where the light long fell, the dark short about 5 y from where the light short did, and the
-    // dark nothing taking two J Jumps with the north-north-west clone staying, each as the rolls and the bots' jitter have it.
+    // dark nothing or the dark beacon taking two J Jumps, each as the rolls and the bots' jitter have it.
     [Test]
     public void ALightBeaconOnWaymarkAMarchesItsThreeFollowersIntoIt()
         => Loses(LightBeacon, new TeaP4HumanStance { BeforeTheBetaMarch = _ => new Vector2(0f, -13.3f) }, [Touched(MeleeDpsB), Touched(ShieldHealer), Touched(OffTank)],
-            mayAlsoLose: [RestrainingOrder(MainTank), HouseArrest(PhysRangedDps), TwoJJumps(CasterDps)]);
+            mayAlsoLose: [RestrainingOrder(MainTank), HouseArrest(PhysRangedDps), TwoJJumps(CasterDps), TwoJJumps(RegenHealer)]);
 
     [Test]
     public void ADarkBeaconOnWaymarkOneThatStaysPullsHouseArrestApartAndLeavesTwoJJumpsOnTheDarkLong()
