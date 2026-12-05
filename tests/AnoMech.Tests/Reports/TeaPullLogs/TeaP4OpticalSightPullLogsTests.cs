@@ -63,4 +63,20 @@ public class TeaP4OpticalSightPullLogsTests
             Assert.That(findings.Named("A stack of fewer than three").Verdict, Is.EqualTo(Verdict.Inconclusive));
         });
     }
+
+    // Each player a spread hit carries Magic Vulnerability Up for `lasts` seconds.
+    [TestCase(3.96f, "Matches")]
+    [TestCase(9.96f, "Differs")]
+    public void TheReprobationsVulnerabilityIsHeldToItsLength(float lasts, string verdict)
+    {
+        var pull = TeaP4TestPull.Of(
+        [
+            .. Enumerable.Range(1, 8).Select(seat => Hit(P(44.7), HelperA, P4ActionId.IndividualReprobation, Player(seat), Centre, aoe: true)),
+            .. Enumerable.Range(1, 8).Select(seat => Gains(P(45.3), P4StatusId.MagicVulnerabilityUp, lasts, HelperA, Player(seat))),
+        ]);
+
+        var finding = Findings(new TeaP4OpticalSightPullLogs(), pull).Named("The Magic Vulnerability Up each Reprobation leaves");
+
+        Assert.That(finding.Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)), finding.Measured);
+    }
 }

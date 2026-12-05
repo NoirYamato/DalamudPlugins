@@ -302,7 +302,7 @@ internal sealed class TeaP4AlphaPullLogs : ITeaPullLogMeasures
             Details = crosses,
         };
 
-        yield return new LogFinding(Section, "The arena's slots through the Calibration", TeaP4Source.Constant("AfterTheThaw = ["),
+        yield return new LogFinding(Section, "The arena's slots through the Calibration", TeaP4Source.Constant("[] AfterTheThaw ="),
             "unchanged", slotCount == 0 ? $"no slot set to {TeaP4LogIds.CalibrationSlots:X8}" : $"{slotCount} slot lines of {TeaP4LogIds.CalibrationSlots:X8}", LogFinding.Unplayed(slotCount))
         {
             Details = slots,

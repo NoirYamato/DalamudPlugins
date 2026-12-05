@@ -29,7 +29,7 @@ public class TeaP4FinalWordPullLogsTests
         .. Stands(5, new Vector2(0f, 3f), Ordain - 2, Ordain + P4Duration.MarchStandstill),
         .. Walks(5, new Vector2(0f, 3f), new Vector2(0f, 23f), Ordain + P4Duration.MarchStandstill, Ordain + P4Duration.MarchStandstill + P4Duration.MarchPush,
             eased ? t => 1 - (1 - t) * (1 - t) : null),
-        .. Stands(5, new Vector2(0f, 23f), Ordain + 4.2, Ordain + 8),
+        .. Stands(5, new Vector2(0f, 23f), Ordain + P4Duration.MarchStandstill + P4Duration.MarchPush, Ordain + 8),
     ]);
 
     [Test]
@@ -45,9 +45,9 @@ public class TeaP4FinalWordPullLogsTests
         });
     }
 
-    // A steady walk covers half its way in the first half of its time; the sim's eased push three quarters.
-    [TestCase(true, "Matches")]
-    [TestCase(false, "Differs")]
+    // A steady walk covers half its way in the first half of its time, as the sim's push does; an eased one three quarters.
+    [TestCase(false, "Matches")]
+    [TestCase(true, "Differs")]
     public void TheMarchsSpeedIsToldByTheShareOfItsWayInItsFirstHalf(bool eased, string verdict)
     {
         var finding = Findings(new TeaP4FinalWordPullLogs(), March(eased)).Named("The march's speed");
@@ -56,21 +56,22 @@ public class TeaP4FinalWordPullLogsTests
     }
 
     [Test]
-    public void ASteadyMarchOnTheSimsTimesMatchesItsStandstillPushLengthAndWay()
+    public void ASteadyMarchOnTheSimsTimesMatchesItsStandstillPushLengthWayAndSource()
     {
         var findings = Findings(new TeaP4FinalWordPullLogs(), March(eased: false));
 
         Assert.Multiple(() =>
         {
-            foreach (var name in new[] { "The march's standstill", "The march's push", "The march's length", "The march's way" })
+            foreach (var name in new[] { "The march's standstill", "The march's push", "The march's length", "The march's way", "The Ordained statuses' source" })
                 Assert.That(findings.Named(name).Verdict, Is.EqualTo(Verdict.Matches), $"{name}: {findings.Named(name).Measured}");
         });
     }
 
-    // Two dark followers standing still through their march: one 4.0 y from its beacon lives and one 4.5 y off dies, both
-    // inside the sim's 5 y.
-    [Test]
-    public void ADarkFollowerThatDiesInsideTheSimsReachDiffers()
+    // Two dark followers standing still through their march: one 4.0 y from its beacon lives, and one `diesFrom` off dies,
+    // past the sim's 4.15 y or inside it.
+    [TestCase(4.3f, "Matches")]
+    [TestCase(4.1f, "Differs")]
+    public void ADarkFollowersReachIsHeldToWhoDiedAsTheMarchWasOrdained(float diesFrom, string verdict)
     {
         var pull = TeaP4TestPull.Of(
         [
@@ -78,31 +79,33 @@ public class TeaP4FinalWordPullLogsTests
             Gains(P(Ordain), P4StatusId.EscapeProhibitionOrdained, 5f, Player(3), Player(5)),
             Gains(P(Ordain), P4StatusId.EscapeProhibitionOrdained, 5f, Player(3), Player(6)),
             .. Stands(3, Vector2.Zero, Ordain - 1, Ordain + 6), .. Stands(5, new Vector2(0f, 4f), Ordain - 1, Ordain + 6),
-            .. Stands(6, new Vector2(4.5f, 0f), Ordain - 1, Ordain + 4.6),
-            Hit(P(Ordain + 4.75), HelperA, P4ActionId.DivineRetributionDark, Player(6), At(4.5f, 0f)),
-            UpdateHp(P(Ordain + 4.8), Player(6), 0, At(4.5f, 0f)),
+            .. Stands(6, new Vector2(diesFrom, 0f), Ordain - 1, Ordain + 4.6),
+            Hit(P(Ordain + 4.75), HelperA, P4ActionId.DivineRetributionDark, Player(6), At(diesFrom, 0f)),
+            UpdateHp(P(Ordain + 4.8), Player(6), 0, At(diesFrom, 0f)),
         ]);
 
         var finding = Findings(new TeaP4FinalWordPullLogs(), pull).Named("A dark follower's reach");
 
-        Assert.That(finding.Verdict, Is.EqualTo(Verdict.Differs), finding.Measured);
+        Assert.That(finding.Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)), finding.Measured);
     }
 
-    // Both beacons fall to the first order: their followers are struck at once, not at the march's set-off.
-    [Test]
-    public void FollowersStruckAsTheirBeaconFallsAreHeldToTheSimsSetOff()
+    // The light beacon falls to the first order: its followers are struck at once, as the sim strikes them, or at the
+    // march's set-off.
+    [TestCase(22.02, "Matches")]
+    [TestCase(25.85, "Differs")]
+    public void FollowersStruckAsTheirBeaconFallsAreHeldToTheSim(double struckAt, string verdict)
     {
         var pull = TeaP4TestPull.Of(
         [
             .. Dealt(), UpdateHp(P(21.98), Player(3), 0, Centre),
-            .. new[] { 5, 6, 7 }.Select(seat => Hit(P(22.02), HelperA, P4ActionId.DivineRetributionLight, Player(seat))),
+            .. new[] { 5, 6, 7 }.Select(seat => Hit(P(struckAt), HelperA, P4ActionId.DivineRetributionLight, Player(seat))),
         ]);
 
         var findings = Findings(new TeaP4FinalWordPullLogs(), pull);
 
         Assert.Multiple(() =>
         {
-            Assert.That(findings.Named("A beacon fallen before its march").Verdict, Is.EqualTo(Verdict.Differs));
+            Assert.That(findings.Named("A beacon fallen before its march").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
             Assert.That(findings.Named("Which Divine Retribution row").Verdict, Is.EqualTo(Verdict.Matches));
         });
     }

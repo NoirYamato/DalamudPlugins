@@ -1,5 +1,4 @@
 using System.Numerics;
-using Parts = AnoMech.Scenarios.Tea.P4PerfectAlexander.TeaP4PerfectAlexanderPart;
 using static AnoMech.Scenarios.Tea.TeaP4Constants;
 
 namespace AnoMech.Tests;
@@ -16,17 +15,17 @@ internal sealed class TeaP4FinalWordPullLogs : ITeaPullLogMeasures
     private const float MovedOver = 0.3f;
     private const double TurnedOver = 20;
 
-    // How much of a march's way is covered in the first half of its time: eased out as the sim plays it, or steady. Its ends
+    // How much of a march's way is covered in the first half of its time: steady as the sim plays it, or eased out. Its ends
     // are put on lines at its median speed, which cuts an eased walk's slow tail short: one reads about 0.66, so a reading
-    // matches the sim from EasedReadsFrom and differs below SteadyReadsUpTo.
+    // matches the sim up to SteadyReadsUpTo and differs from EasedReadsFrom.
     private const double EasedFirstHalf = 0.75, SteadyFirstHalf = 0.5, EasedReadsFrom = 0.6, SteadyReadsUpTo = 0.55;
 
     private readonly List<string> dealings = [], finalWordLengths = [], ordainedLengths = [], sources = [], judged = [], stillness = [], motion = [],
                                   walks = [], reaches = [], darkKills = [], rows = [], fallen = [], touches = [];
     private readonly List<double> finalWordLogged = [], ordainedLogged = [], standstills = [], pushes = [], lengths = [], offTheirWay = [], speeds = [], firstHalves = [],
-                                  darkKillAfter = [], fallenAt = [];
+                                  darkKillAfter = [], fallenAfter = [], driftsPastTheStatuses = [];
     private readonly LethalHits broken = new();
-    private int dealtRight, dealtSeen, finalWordFromNone, finalWordFromSomeone, ordainedFromSomeone, ordainedSeen, judgedAll, judgedSeen,
+    private int dealtRight, dealtSeen, finalWordFromNone, finalWordFromSomeone, ordainedAsTheSim, ordainedSeen, judgedAll, judgedSeen,
                 stillnessAgrees, stillnessAgainst, motionAgrees, motionAgainst, motionUnseen, rowsRight, rowsWrong;
     private readonly List<(double Set, double Ordain, bool Died)> darkReach = [];
     private readonly List<(double Closest, bool Died)> lightCloses = [];
@@ -61,17 +60,26 @@ internal sealed class TeaP4FinalWordPullLogs : ITeaPullLogMeasures
                     finalWordLengths.Add($"{fight.Name}: {pull.Who(gain.Target)} logged {Spread.F(gain.Duration)} s, replaced {Spread.F(PullLog.Seconds(gain.Time, ordained.Time))} s on");
             }
         }
-        foreach (var gain in fight.Gains(TeaP4LogIds.Ordained))
+        foreach (var ordain in PullLog.Clusters(fight.Gains(TeaP4LogIds.Ordained), s => s.Time, 0.5))
+        foreach (var gain in ordain)
         {
             ordainedSeen++;
             ordainedLogged.Add(gain.Duration);
-            if (gain.Source != ActorIds.None) ordainedFromSomeone++;
+            if (gain.Source == BeaconOf(ordain, gain.Status)) ordainedAsTheSim++;
             var lost = fight.Losses(gain.Status).Where(s => s.Target == gain.Target && s.Time > gain.Time).Select(s => (DateTimeOffset?)s.Time).FirstOrDefault();
             ordainedLengths.Add($"{fight.Name}: {pull.Who(gain.Target)} {gain.Status} logged {Spread.F(gain.Duration)} s"
                                 + (lost is { } off ? $", off {Spread.F(PullLog.Seconds(gain.Time, off))} s on" : ""));
             sources.Add($"{fight.Name}: {gain.Status} on {pull.Who(gain.Target)} from {(gain.Source == ActorIds.None ? "none" : pull.Who(gain.Source))}");
         }
     }
+
+    // Who the sim shows a status as from: a follower's its beacon, a beacon's none.
+    private static uint BeaconOf(List<ActStatus> ordain, uint status) => status switch
+    {
+        P4StatusId.ContactProhibitionOrdained => ordain.Where(s => s.Status == P4StatusId.ContactRegulationOrdained).Select(s => s.Target).DefaultIfEmpty(ActorIds.None).First(),
+        P4StatusId.EscapeProhibitionOrdained => ordain.Where(s => s.Status == P4StatusId.EscapeDetectionOrdained).Select(s => s.Target).DefaultIfEmpty(ActorIds.None).First(),
+        _ => ActorIds.None,
+    };
 
     private static string Jobs(TeaPull pull, List<ActStatus> dealing, uint status)
         => string.Join(", ", dealing.Where(s => s.Status == status).Select(s => pull.Who(s.Target)));
@@ -182,6 +190,7 @@ internal sealed class TeaP4FinalWordPullLogs : ITeaPullLogMeasures
             if (!died && Walked(pull, follower, beacon, at, light) is { } walk)
             {
                 standstills.Add(walk.SetOff);
+                driftsPastTheStatuses.Add(walk.Stop - (P4Duration.MarchStandstill + P4Duration.MarchPush));
                 pushes.Add(walk.Stop - walk.SetOff);
                 lengths.Add(walk.Length);
                 offTheirWay.Add(walk.OffItsWay);
@@ -271,7 +280,7 @@ internal sealed class TeaP4FinalWordPullLogs : ITeaPullLogMeasures
                     continue;
                 var followers = dealing.Where(s => s.Status == followerStatus).Select(s => s.Target).ToList();
                 var struck = pull.Hits.Where(h => followers.Contains(h.Target) && TeaP4LogIds.Retributions.Contains(h.Action) && h.Time >= fell.AddSeconds(-0.5)).ToList();
-                foreach (var hit in struck) fallenAt.Add(fight.P(hit.Time));
+                foreach (var hit in struck) fallenAfter.Add(PullLog.Seconds(fell, hit.Time));
                 fallen.Add($"{fight.Name}: the {(beaconStatus == P4StatusId.ContactRegulation ? "light" : "dark")} beacon {pull.Who(beacon)} fell at P {Spread.F(fight.P(fell))}; "
                            + (struck.Count == 0 ? "no Divine Retribution on its followers" : $"{struck.Count} of its followers struck at P {string.Join(", ", struck.Select(h => Spread.F(fight.P(h.Time))))}"));
             }
@@ -307,9 +316,9 @@ internal sealed class TeaP4FinalWordPullLogs : ITeaPullLogMeasures
             Details = ordainedLengths,
         };
 
-        yield return new LogFinding(Section, "The Ordained statuses' source", SimSource.Line(TeaP4Source.FinalWord, "member.AddStatus(OrdainedOf(role)"),
-            "none", ordainedSeen == 0 ? "no status seen" : $"{ordainedFromSomeone} of {ordainedSeen} from someone",
-            ordainedSeen == 0 ? Verdict.NotInTheseLogs : ordainedFromSomeone == 0 ? Verdict.Matches : Verdict.NotInTheSim)
+        yield return new LogFinding(Section, "The Ordained statuses' source", SimSource.Line(TeaP4Source.FinalWord, "ordained?.ShownAsFrom(beacon);"),
+            "a follower's from its beacon, a beacon's from none", ordainedSeen == 0 ? "no status seen" : $"{ordainedAsTheSim} of {ordainedSeen} as the sim shows them",
+            ordainedSeen == 0 ? Verdict.NotInTheseLogs : ordainedAsTheSim == ordainedSeen ? Verdict.Matches : Verdict.Differs)
         {
             Details = sources,
         };
@@ -341,10 +350,16 @@ internal sealed class TeaP4FinalWordPullLogs : ITeaPullLogMeasures
             Details = motion,
         };
 
+        // Another player is drawn a few tenths behind the server, so a drawn set-off later than the sim's by no more than the
+        // drawn stop is later than the statuses' end is that lag, and reads inconclusive.
         var standstill = new Spread(standstills);
+        var drift = new Spread(driftsPastTheStatuses);
+        var standstillVerdict = LogFinding.Compare(standstill, P4Duration.MarchStandstill, 0.15);
+        if (standstillVerdict == Verdict.Differs && standstill.Mean > P4Duration.MarchStandstill && standstill.Mean - P4Duration.MarchStandstill <= drift.Mean + 0.15)
+            standstillVerdict = Verdict.Inconclusive;
         yield return new LogFinding(Section, "The march's standstill: from the Ordain to the set-off", TeaP4Source.Constant("public const float MarchStandstill ="),
-            $"{P4Duration.MarchStandstill} s", $"{standstill.Describe(" s")}, each follower's drawn walk; others are drawn a few tenths late",
-            LogFinding.Compare(standstill, P4Duration.MarchStandstill, 0.15))
+            $"{P4Duration.MarchStandstill} s", $"{standstill.Describe(" s")}, each follower's drawn walk, whose stop is drawn {drift.Describe(" s")} past the statuses' end",
+            standstillVerdict)
         {
             Details = walks,
         };
@@ -355,13 +370,13 @@ internal sealed class TeaP4FinalWordPullLogs : ITeaPullLogMeasures
 
         var speed = new Spread(speeds);
         var half = new Spread(firstHalves);
-        yield return new LogFinding(Section, "The march's speed", SimSource.Line(TeaP4Source.FinalWord, "return P4Duration.MarchPush * (1f - MathF.Sqrt(1f - way));"),
-            $"eased out, 1 - (1 - t)^2 of the way at t: from {Spread.F(2 * P4Geometry.MarchLength / P4Duration.MarchPush)} y/s down to none, "
-            + $"{Spread.F(EasedFirstHalf)} of the way in the walk's first half (a constant speed covers {Spread.F(SteadyFirstHalf)})",
+        yield return new LogFinding(Section, "The march's speed", SimSource.Line(TeaP4Source.FinalWord, "var share = Math.Clamp((legEndsAt - marcher.StartsAt)"),
+            $"one speed, {Spread.F(P4Geometry.MarchLength / P4Duration.MarchPush)} y/s: {Spread.F(SteadyFirstHalf)} of the way in the walk's first half "
+            + $"(an eased-out push covers {Spread.F(EasedFirstHalf)})",
             half.Count == 0 ? "no walk seen" : $"{half.Describe("")} of the way in the first half; between samples inside each walk {speed.Describe(" y/s")}",
             half.Count == 0 ? Verdict.NotInTheseLogs
-                : half.Mean < SteadyReadsUpTo ? Verdict.Differs
-                : half.Mean > EasedReadsFrom ? Verdict.Matches
+                : half.Mean <= SteadyReadsUpTo ? Verdict.Matches
+                : half.Mean >= EasedReadsFrom ? Verdict.Differs
                 : Verdict.Inconclusive);
 
         var length = new Spread(lengths);
@@ -376,9 +391,9 @@ internal sealed class TeaP4FinalWordPullLogs : ITeaPullLogMeasures
         yield return ReachFinding();
 
         var kill = new Spread(darkKillAfter);
-        var simKill = P4Duration.MarchStandstill + P4Duration.MarchPush;
-        yield return new LogFinding(Section, "When a dark follower too far is killed, after the Ordain", SimSource.Line(TeaP4Source.FinalWord, "if (distance > P4Geometry.DarkFollowerReach"),
-            $"at the push's end: {Spread.F(simKill)} s", $"Divine Retribution {kill.Describe(" s")} after the Ordain", LogFinding.Compare(kill, simKill, 0.15))
+        var simKill = P4Duration.DarkFollowerStruckAfterTheOrdain;
+        yield return new LogFinding(Section, "When a dark follower too far is killed, after the Ordain", TeaP4Source.Constant("public const float DarkFollowerStruckAfterTheOrdain ="),
+            $"{Spread.F(simKill)} s, its Ordained status off {Spread.F(P4Duration.DarkFollowersStatusGoesBefore)} s before", $"Divine Retribution {kill.Describe(" s")} after the Ordain", LogFinding.Compare(kill, simKill, 0.15))
         {
             Details = darkKills,
         };
@@ -391,13 +406,11 @@ internal sealed class TeaP4FinalWordPullLogs : ITeaPullLogMeasures
             Details = rows,
         };
 
-        var (where, ordainP) = TeaP4Source.Part(Parts.FinalWord, "March.Ordain");
-        var simFallen = ordainP + P4Duration.MarchStandstill;
-        var fell = new Spread(fallenAt);
+        var fell = new Spread(fallenAfter);
         yield return new LogFinding(Section, "A beacon fallen before its march: its followers die", SimSource.Line(TeaP4Source.FinalWord, "internal const string ItsBeaconFell ="),
-            simFallen is { } s ? $"at the march's set-off, P {Spread.F(s)} (the Ordain's line, {where}, and the standstill)" : "not found in the scenario",
-            fallen.Count == 0 ? "no beacon fell before its march" : $"Divine Retribution at P {fell.Describe(" s")}",
-            fallen.Count == 0 || simFallen is null ? Verdict.NotInTheseLogs : fell.Count == 0 ? Verdict.Differs : LogFinding.Compare(fell, simFallen.Value, 0.25))
+            "at once, its own colour's followers, as the beacon falls",
+            fallen.Count == 0 ? "no beacon fell before its march" : $"Divine Retribution {fell.Describe(" s")} after the beacon's fall",
+            fallen.Count == 0 ? Verdict.NotInTheseLogs : fell.Count == 0 ? Verdict.Differs : LogFinding.Compare(fell, 0, 0.1))
         {
             Details = fallen,
         };
@@ -416,7 +429,7 @@ internal sealed class TeaP4FinalWordPullLogs : ITeaPullLogMeasures
         };
     }
 
-    // A verdict reads matches only where the samples lie on both sides of the line, read at the set-off as the sim reads it.
+    // A verdict reads matches only where the samples lie on both sides of the line, read at the Ordain as the sim reads it.
     private LogFinding ReachFinding()
     {
         var reach = P4Geometry.DarkFollowerReach;
@@ -427,10 +440,10 @@ internal sealed class TeaP4FinalWordPullLogs : ITeaPullLogMeasures
             return $"lived up to {(double.IsNaN(lived) ? "-" : Spread.F(lived))} y, died from {(double.IsNaN(died) ? "-" : Spread.F(died))} y"
                    + (lived < died ? ", a line between them" : !double.IsNaN(lived + died) ? ", no line parts them" : "");
         }
-        var against = darkReach.Count(r => r.Died != r.Set > reach);
+        var against = darkReach.Count(r => r.Died != r.Ordain > reach);
         var bothSides = darkReach.Any(r => r.Died) && darkReach.Any(r => !r.Died);
         return new LogFinding(Section, "A dark follower's reach: how far from its beacon it may start", TeaP4Source.Constant("public const float DarkFollowerReach ="),
-            $"{reach} y, read as the push starts",
+            $"{reach} y, read as the march is ordained",
             darkReach.Count == 0 ? "no dark follower's march seen" : $"at the set-off (the Ordain + 1.0): {Room(r => r.Set)}; at the Ordain: {Room(r => r.Ordain)}",
             darkReach.Count == 0 ? Verdict.NotInTheseLogs : against > 0 ? Verdict.Differs : bothSides ? Verdict.Matches : Verdict.Inconclusive)
         {

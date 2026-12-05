@@ -97,7 +97,7 @@ internal sealed class TeaP4OpeningPullLogs : ITeaPullLogMeasures
             Details = music,
         };
 
-        yield return new LogFinding(Section, "The arena's slots at P 0", TeaP4Source.Constant("AfterTheThaw = ["),
+        yield return new LogFinding(Section, "The arena's slots at P 0", TeaP4Source.Constant("[] AfterTheThaw ="),
             "the zone's slots at every run's start, then the phase's over them: "
             + string.Join(", ", SimSlots.OrderBy(s => s.Key).Select(s => $"slot {s.Key} {s.Value:X8}")),
             slotPulls == 0 ? "no slot line by P 0" : $"{slotPulls - slotDiffers} of {slotPulls} pulls show every slot as the sim sets it; each slot's last line by P 0 below",

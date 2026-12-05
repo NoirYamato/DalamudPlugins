@@ -40,6 +40,7 @@ internal sealed class TeaP4TimelinePullLogs : ITeaPullLogMeasures
         new("markers 2", "The second Optical Sight's markers", Parts.FinalWord, "OpticalSight.Mark", 2),
         new("Optical Sight cast 2", "The second Optical Sight, cast", Parts.FinalWord, "OpticalSightBar", 2),
         new("Reprobation 2", "The second Reprobation", Parts.FinalWord, "OpticalSight.Reprobation", 2),
+        new("own ability 1", "His ability on his own spot before Fate Projection alpha (18581)", Parts.FinalWord, "AheadOfAFateProjection"),
         new("Final Word part ends 1", "The Final Word part ends: 2 s before Fate Projection alpha's cast", Parts.FinalWord, "EndsHere"),
         new("Fate Projection alpha cast 1", "Fate Projection alpha, cast", Parts.Alpha, "FateProjectionAlpha"),
         new("Fate Projection alpha ability 1", "Fate Projection alpha goes out", Parts.Alpha, "FateProjectionAlpha", Plus: 5, Note: ", the sheet's 5 s after the cast"),
@@ -86,7 +87,7 @@ internal sealed class TeaP4TimelinePullLogs : ITeaPullLogMeasures
 
     private readonly Dictionary<string, List<(string Pull, double P)>> times = [];
     private readonly List<double> releases = [];
-    private readonly List<string> releaseDetails = [], ownAbility = [];
+    private readonly List<string> releaseDetails = [];
 
     public void Observe(TeaPull pull)
     {
@@ -106,8 +107,6 @@ internal sealed class TeaP4TimelinePullLogs : ITeaPullLogMeasures
                 if (Math.Abs(off) > 0.1)
                     releaseDetails.Add($"{pull.Name}: {pull.ActionName(action)} at P {Spread.F(fight.P(cast.Time))}, released {Spread.F(PullLog.Seconds(cast.Time, release.Time))} s after its cast line");
             }
-        foreach (var hit in fight.Volleys(TeaP4LogIds.HisOwnAbility))
-            ownAbility.Add($"{pull.Name}: P {Spread.F(fight.P(hit[0].Time))} from {fight.Kind(hit[0].Source)}");
     }
 
     // Every event of the phase the pull shows before the party fell, each kind numbered in the order it came.
@@ -137,6 +136,7 @@ internal sealed class TeaP4TimelinePullLogs : ITeaPullLogMeasures
         Number("Optical Sight cast", Starts(TeaP4LogIds.OpticalSights));
         Number("Reprobation", Hits(TeaP4LogIds.Reprobations));
         var projectionAlpha = Starts(P4ActionId.FateProjectionAlpha).Cast<DateTimeOffset?>().FirstOrDefault();
+        Number("own ability", His(TeaP4LogIds.HisOwnAbility));
         if (projectionAlpha is { } fpa) Number("Final Word part ends", [fpa.AddSeconds(-2)]);
         Number("Fate Projection alpha cast", Starts(P4ActionId.FateProjectionAlpha));
         Number("Fate Projection alpha ability", His(P4ActionId.FateProjectionAlpha));
@@ -214,12 +214,6 @@ internal sealed class TeaP4TimelinePullLogs : ITeaPullLogMeasures
             released.Count == 0 ? Verdict.NotInTheseLogs : Math.Abs(released.Mean) <= 0.05 && released.Max - released.Min <= 0.2 ? Verdict.Matches : Verdict.Differs)
         {
             Details = releaseDetails,
-        };
-
-        yield return new LogFinding(Section, "His ability on his own spot before each Fate Projection (18581)", TeaP4Source.NoAutoAttacksPlayed,
-            "not played", ownAbility.Count == 0 ? "none seen" : $"{ownAbility.Count} seen", LogFinding.Unplayed(ownAbility.Count))
-        {
-            Details = ownAbility,
         };
     }
 

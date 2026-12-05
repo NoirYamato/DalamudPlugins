@@ -17,8 +17,8 @@ public class TeaP4OpeningPullLogsTests
     }
 
     // Each slot's last line by P 0 counts: one the phase set after the zone's own is held to the phase's.
-    [TestCase(0x00200001u, "Matches")]
-    [TestCase(0x00080004u, "Differs")]
+    [TestCase(0x00080004u, "Matches")]
+    [TestCase(0x00200001u, "Differs")]
     public void EachSlotsLastLineByPZeroIsHeldToWhatARunSets(uint slotTwo, string verdict)
     {
         var lines = TeaP4OpeningPullLogs.SimSlots.Select(s => MapEffect(P(-60), s.Value, s.Key)).Append(MapEffect(P(-5), slotTwo, 2));

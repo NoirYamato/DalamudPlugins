@@ -17,9 +17,9 @@ public class TeaP4TimelinePullLogsTests
         Assert.That(findings.Named("The Final Word, cast").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
     }
 
-    // The alpha part starts at P 55.6, 2 s before Fate Projection alpha's cast; the Final Word part's end is that cast less 2 s.
-    [TestCase(57.6, "Matches")]
-    [TestCase(58.8, "Differs")]
+    // The alpha part starts at P 56.84, 2 s before Fate Projection alpha's cast; the Final Word part's end is that cast less 2 s.
+    [TestCase(58.84, "Matches")]
+    [TestCase(57.6, "Differs")]
     public void AnAlphaLineIsPutOnTheFightsClockByWhereItsPartStarts(double castAt, string verdict)
     {
         var findings = Findings(new TeaP4TimelinePullLogs(), TeaP4TestPull.Of([Cast(P(castAt), Alexander, P4ActionId.FateProjectionAlpha, 5f)]));
@@ -31,15 +31,15 @@ public class TeaP4TimelinePullLogsTests
         });
     }
 
-    // A crossing's literals are the line's second and third: the second cross fires at the alpha part's 43.7, P 99.3.
+    // A crossing's literals are the line's second and third: the second cross fires at the alpha part's 43.7, P 100.54.
     [Test]
     public void EachCrossIsHeldToItsOwnLiteral()
     {
         var pull = TeaP4TestPull.Of(
         [
             Added(0.2, Clone(1), P4ActorId.PerfectAlexanderBase, At(0f, -3.75f)),
-            Hit(P(98.8), Clone(1), P4ActionId.Sacrament, ActorIds.None), Hit(P(99.3), Clone(1), P4ActionId.Sacrament, ActorIds.None),
-            Hit(P(99.9), Clone(1), P4ActionId.Sacrament, ActorIds.None),
+            Hit(P(100.04), Clone(1), P4ActionId.Sacrament, ActorIds.None), Hit(P(100.54), Clone(1), P4ActionId.Sacrament, ActorIds.None),
+            Hit(P(101.14), Clone(1), P4ActionId.Sacrament, ActorIds.None),
         ]);
 
         var findings = Findings(new TeaP4TimelinePullLogs(), pull);

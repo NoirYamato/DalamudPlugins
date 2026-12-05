@@ -190,7 +190,5 @@ internal static class TeaP4Source
 
     public static string NoHealthPlayed => SimSource.Line(Scenario, "which the timeline brings: no health is played");
 
-    public static string NoAutoAttacksPlayed => SimSource.Line(Scenario, "His auto-attacks are not played.");
-
     public static string Constant(string text) => SimSource.Line(Constants, text);
 }

@@ -13,6 +13,7 @@ internal sealed class TeaP4OpticalSightPullLogs : ITeaPullLogMeasures
     private const float Uncertain = 1.0f;
 
     private readonly List<string> spreadMarks = [], stackMarks = [], orders = [], marked = [], reaches = [], counts = [], inBoth = [], spreads = [], vulnerabilities = [];
+    private readonly List<double> vulnerabilityLengths = [];
     private readonly List<double> hitAt = [], missedAt = [];
     private int spreadBars, spreadBarsRight, stackBars, stackBarsRight, inBothDied, inBothLived, spreadsDied, spreadsLived, shortDied, shortLived, vulnerable;
 
@@ -31,6 +32,7 @@ internal sealed class TeaP4OpticalSightPullLogs : ITeaPullLogMeasures
                                                  && PullLog.Seconds(volley[0].Time, s.Time) is >= 0 and <= 1.5).ToList();
             if (gains.Count == 0) continue;
             vulnerable += gains.Count;
+            vulnerabilityLengths.AddRange(gains.Select(g => (double)g.Duration));
             vulnerabilities.Add($"{fight.Name} at P {Spread.F(fight.P(volley[0].Time))}: {gains.Count} logged for "
                                 + string.Join(", ", gains.Select(g => Spread.F(g.Duration)).Distinct()) + " s");
         }
@@ -181,8 +183,10 @@ internal sealed class TeaP4OpticalSightPullLogs : ITeaPullLogMeasures
             Details = spreads,
         };
 
-        yield return new LogFinding(Section, "The Magic Vulnerability Up each Reprobation leaves", SimSource.Line(TeaP4Source.OpticalSight, "The Magic Vulnerability Up each"),
-            "not played", vulnerable == 0 ? "none logged" : $"{vulnerable} logged within 1.5 s of a Reprobation", LogFinding.Unplayed(vulnerable))
+        var lengths = new Spread(vulnerabilityLengths);
+        yield return new LogFinding(Section, "The Magic Vulnerability Up each Reprobation leaves", TeaP4Source.Constant("public const float ReprobationVulnerability ="),
+            $"{P4Duration.ReprobationVulnerability} s on whoever it hits", vulnerable == 0 ? "none logged" : $"{vulnerable} logged within 1.5 s of a Reprobation, for {lengths.Describe(" s")}",
+            LogFinding.Compare(lengths, P4Duration.ReprobationVulnerability, 0.05))
         {
             Details = vulnerabilities,
         };
