@@ -112,6 +112,24 @@ public class TeaPlaintsTests
         AssertDied(judged.Run, (MeleeDpsA, TeaPlaints.AggravatedAssaultHitAgain));
     }
 
+    // Its Assault judged only at 3.0, the holder stands in a Solidarity judged at 2.0: the earlier hit kills it, and
+    // nothing is left of its Assault to go off.
+    [Test]
+    public void AnAssaultHolderInsideASolidarityJudgedBeforeItsOwnAssaultDiesOfIt()
+    {
+        var judged = Judged(plaints =>
+            {
+                plaints.Mark(TeaPlaintKind.SharedSentence, Seat(RegenHealer), JudgedAt);
+                plaints.Mark(TeaPlaintKind.AggravatedAssault, Seat(MeleeDpsA), 3f);
+            },
+            Spots((RegenHealer, 0f, 0f), (MeleeDpsA, 1f, 0f), (MeleeDpsB, -1f, 0f), (CasterDps, 0f, 1f)),
+            judgeAt: [JudgedAt, 3f]);
+
+        AssertDied(judged.Run, (MeleeDpsA, TeaPlaints.AggravatedAssaultHitAgain));
+        Assert.That(judged.Run.Deaths.Single().Time, Is.EqualTo(JudgedAt + TeaPlaintRules.DeathShowsAfter).Within(TimelineRun.FrameLate));
+        Assert.That(judged.Shows.Where(show => show.ActionId == TeaPlaintIds.Severity), Is.Empty, "no Severity from a dead holder");
+    }
+
     [Test]
     public void AnAssaultHolderOutsideEveryOtherPlaintLivesVulnerable()
     {

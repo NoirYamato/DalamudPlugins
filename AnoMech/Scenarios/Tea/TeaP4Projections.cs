@@ -19,8 +19,8 @@ namespace AnoMech.Scenarios.Tea;
 // one dead by the tethers has its projection taken away (UNVERIFIED), and one whose spawn failed or has not arrived by
 // then takes no tether. They leave as the fight drops them, the Shared Sentence's first, then the Assaults', then the
 // rest, with no fade-out. UNVERIFIED: how the show looks (the fight's are drawn with no warp-in), and which projections
-// show the second order: here those that showed neither an Assault nor the Shared Sentence, seen once, with a nothing
-// dead (the sources say "three projections" and "the remaining projections").
+// show the second order: here those that showed neither an Assault nor the Shared Sentence, as the fight showed it
+// with nobody dead (the sources say "three projections" and "the remaining projections").
 public sealed class TeaP4Projections(TeaP4PerfectAlexander fight)
 {
     private const int Nothings = 3, AssaultsFrom = 3, Assaults = 3, Defamation = 6, SharedSentence = 7, Dealt = 8;
@@ -134,9 +134,9 @@ public sealed class TeaP4Projections(TeaP4PerfectAlexander fight)
 
 // Fate Calibration's clones of him, past the rim, each turned to the middle: the westernmost tells the first order and
 // casts it, the safe one tells the second and casts it, and each of the other three shows a cross and fires it later,
-// west to east. They warp out and in again as the Calibration goes out, and out after the crosses, staying hidden for
-// the next Calibration. A clone whose spawn failed is left out of every cast. UNVERIFIED beyond the one pull seen: the
-// order they fire in, which no source gives.
+// west to east. They warp out before the Calibration goes out and in again just after it, and out after the crosses,
+// staying hidden for the next Calibration. A clone whose spawn failed is left out of every cast. UNVERIFIED on other
+// layouts than the one seen: the order they fire in, which no source gives.
 public sealed class TeaP4Clones(TeaP4PerfectAlexander fight)
 {
     private readonly Dictionary<float, SimEnemy> clones = [];

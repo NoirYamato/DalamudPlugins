@@ -12,7 +12,8 @@ public enum TeaP4Order { Motion, Stillness }
 // every order. Motion is kept by moving or casting, Stillness by doing nothing at all, as the engine samples them at the
 // end of each frame: movement input, any action pressed that frame, a jump and a forced move's hold are moving, a cast
 // counts under both orders and an auto-attack only against Stillness. The resolve reads the frame before its own, since
-// the scheduler's events run before the sample. UNVERIFIED: which frame the game reads. A broken order kills, no
+// the scheduler's events run before the sample. UNVERIFIED: which frame the game reads. A turn alone is not moving, so it
+// keeps Stillness, a pick: a player seen turning in place and doing nothing else failed it. A broken order kills, no
 // invulnerability sparing it; a kept one only shows.
 public sealed class TeaP4Ordained(TeaP4PerfectAlexander fight)
 {

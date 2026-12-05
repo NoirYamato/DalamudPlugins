@@ -123,6 +123,25 @@ public class TeaP4OrdainedTests
         Assert.That(result.At(P4ActionId.OrdainedStillnessFailed), Is.Empty);
     }
 
+    // The client turns its player in place every frame from half a second before the resolve: no input, no action.
+    [Test]
+    public void UnderStillnessATurnAloneKeepsIt()
+    {
+        var facings = new List<float>();
+        var result = Judged(TeaP4Order.Stillness, _ => { }, eachFrame: (input, _) =>
+        {
+            var elapsed = input.World.Events.Elapsed;
+            if (elapsed < ResolvesAt - 0.5f || elapsed > ResolvesAt + 0.3f) return;
+            ((FakeBattleCharas)Natives.BattleCharas).Player.Rotation += 0.3f;
+            facings.Add(input.World.Party.Player!.Rotation);
+        });
+
+        Assert.That(result.Run.Passed, result.Run.ToString);
+        Assert.That(facings.Distinct().Count(), Is.GreaterThan(3), "the player turned");
+        Assert.That(result.At(P4ActionId.OrdainedStillnessKept), Is.EqualTo(new[] { MainTank }));
+        Assert.That(result.At(P4ActionId.OrdainedStillnessFailed), Is.Empty);
+    }
+
     private static IEnumerable<TestCaseData> EveryWayToMove()
     {
         yield return new TestCaseData((Action<Input>)(input => input.Hold(ResolvesAt - 0.5f, ResolvesAt + 0.5f, presses => presses.MovementInputActive = true,
