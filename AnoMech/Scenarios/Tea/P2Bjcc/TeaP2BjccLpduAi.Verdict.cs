@@ -709,6 +709,7 @@ public partial class TeaP2BjccLpduAi
             var supportStands = Flat(world.Party.Get(partner)!.Position);
             var lanePoint = supportStands + new Vector2((human is MeleeDpsA or MeleeDpsB ? -1f : 1f) * APassComesInFromOffItsSupportBy, 0f);
             ExpectTheHumanAt(lanePoint, supportStands);
+            if (TheThirdStacksSpots().TryGetValue(human, out var itsOwnThirdStack)) traffic!.ThenExpectTheHumanToVisit([itsOwnThirdStack]);
             orders[human] = new Order(lanePoint, 0f, PassesWith: partner);
             return;
         }

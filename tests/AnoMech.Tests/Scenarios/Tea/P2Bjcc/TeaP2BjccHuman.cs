@@ -518,23 +518,23 @@ internal sealed partial class TeaP2BjccHuman
             Vector2 Round(float s) => distance <= by + 0.01f
                 ? Vector2.Normalize(Turned(inward, s * MathF.PI / 2f) - 0.3f * inward)
                 : Turned(inward, s * MathF.Asin(by / distance));
-            var round = Round(side);
-            if (IntoAnotherStandingSeat(p, at, centre, round, by))
-            {
-                if (!IntoAnotherStandingSeat(p, at, centre, Round(-side), by)) return Round(-side);
-                by = MathF.Min(by, SqueezesBetweenTwoStandingSeatsBy);
-                if (MathF.Abs(Cross(straight, toCentre)) >= by) return straight;
-                round = Round(side);
-            }
-            return round;
+            if (!IntoAnotherStandingSeat(p, at, centre, Round(side), by)) return Round(side);
+            var wide = by;
+            by = MathF.Min(wide, SqueezesBetweenTwoStandingSeatsBy);
+            if (MathF.Abs(Cross(straight, toCentre)) >= by) return straight;
+            if (!IntoAnotherStandingSeat(p, at, centre, Round(side), by)) return Round(side);
+            by = wide;
+            if (!IntoAnotherStandingSeat(p, at, centre, Round(-side), by)) return Round(-side);
+            by = MathF.Min(wide, SqueezesBetweenTwoStandingSeatsBy);
+            return Round(side);
         }
         return straight;
     }
 
     // Whether going `way` from `at` round the seat standing at `round` by `by` brings it within that of another standing
-    // seat it must not meet: a player sees both, and goes round the other side of the first. With both sides closed, as
-    // between two seats of a line standing 3.5 y apart, it squeezes through the gap instead, half a yalm past the touch of
-    // each, as a player walks through a conga line.
+    // seat it must not meet. Then it first squeezes through the gap on its own side, half a yalm past the touch of each, as
+    // a player walks through a conga line standing 3.5 y apart; only where that gap is closed too does it go round the
+    // other side of the first. Turning back to the other side would have it swing between the two sides frame by frame.
     private bool IntoAnotherStandingSeat(ScenarioProbe p, Vector2 at, Vector2 round, Vector2 way, float by)
     {
         var ahead = at + way * by;
