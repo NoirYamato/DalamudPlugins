@@ -211,7 +211,7 @@ public sealed partial class ContactTraffic
         var plan = plans[role]![0];
         var following = follows[role] is not null;
         var walking = !following && steppedAsideRound[role] is null && plan.Arrival > now && ordered[role] is not null;
-        var planted = !following && steppedAsideRound[role] is null && IsPlanted(role);
+        var planted = !following && IsPlanted(role);
         if (planted && !walking) return;
         var decision = TheDecisionThatHoldsItNext(role);
         var onward = walking ? SearchRoutes(role, ordered[role]!.Value, MathF.Min(MathF.Max(deadlines[role], plan.Arrival), decision)) : default;

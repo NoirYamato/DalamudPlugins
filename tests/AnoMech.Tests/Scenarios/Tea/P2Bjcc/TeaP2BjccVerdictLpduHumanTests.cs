@@ -350,15 +350,16 @@ public class TeaP2BjccVerdictLpduHumanTests
             });
 
     // The strat's own play, each damage dealer passing in the line and each seat joining on the line-up: nobody in either
-    // line ever steps aside from the human.
+    // line steps aside from the human while it stands there (who dies, if anyone, is the other suites' to hold).
     [Test]
     public void TheLinesStandPlantedBesideAHumanThatPlaysTheStrat([Values(MeleeDpsA, MeleeDpsB, PhysRangedDps, CasterDps, MainTank, RegenHealer, ShieldHealer)] PartyRole seat)
     {
         var asides = new List<string>();
-        NobodyDies(new TeaP2BjccHumanPlay(seat, TeaP2HumanPace.Walking, 0f), probe: p =>
-        {
-            if (p.Crossed(ThePlannerStandsDown)) asides.AddRange(StepAsidesFromTheLines(Traffic(p)));
-        });
+        foreach (var (_, seed, spot, group) in Runs())
+            Play(new TeaP2BjccHumanPlay(seat, TeaP2HumanPace.Walking, 0f), seed, spot, group, mayLose: true, probe: p =>
+            {
+                if (p.Crossed(ThePlannerStandsDown)) asides.AddRange(StepAsidesFromTheLines(Traffic(p)).Select(aside => $"seed {seed}: {aside}"));
+            });
         Assert.That(asides, Is.Empty, () => string.Join(Environment.NewLine, asides.Take(12)));
     }
 
@@ -608,15 +609,25 @@ public class TeaP2BjccVerdictLpduHumanTests
 
     // The windows the strat plants its lines in: the third pass's line, from when it stands to the last late pass, and the
     // Gavel line-up, from when it is reached to the planner's stand-down.
-    private const float TheThirdPassesLineStands = 15f, ALateThirdPassIsLastLookedFor = 29.6f, TheLineUpIsReached = 38.4f, ThePlannerStandsDown = 57.05f;
+    private const float TheThirdPassesLineStands = 15f, TheThirdPassBegins = 19.9f, ALateThirdPassIsLastLookedFor = 29.6f, TheLineUpIsReached = 38.4f, ThePlannerStandsDown = 57.05f;
 
     private static ContactTraffic Traffic(ScenarioProbe p) => ((TeaP2BjccLpduAi)Stage.Scenario(p).AiStrats[Human.LpduStrat]).Traffic!;
 
+    // A step aside out of the third pass's line by a support still in it (sent nowhere since the pass began), or out of
+    // the line-up by a seat whose last order put it on the line-up.
     private static IEnumerable<string> StepAsidesFromTheLines(ContactTraffic traffic)
-        => traffic.Moves.Where(move => move.Kind == TrafficMoveKind.StepAside
-                                       && (TeaP2BjccState.Supports.Contains(move.Seat) && move.At is >= TheThirdPassesLineStands and <= ALateThirdPassIsLastLookedFor
-                                           || move.At is >= TheLineUpIsReached and <= ThePlannerStandsDown))
-                        .Select(move => $"{move.Seat} stepped aside at {Secs(move.At)} to ({move.Via[^1].X:F1}, {move.Via[^1].Y:F1})");
+    {
+        var moves = traffic.Moves;
+        bool StillInTheLine(TrafficMove aside)
+            => TeaP2BjccState.Supports.Contains(aside.Seat) && aside.At is >= TheThirdPassesLineStands and <= ALateThirdPassIsLastLookedFor
+               && !moves.Any(move => move.Seat == aside.Seat && move.Kind == TrafficMoveKind.Order && move.At >= TheThirdPassBegins && move.At < aside.At);
+        bool OnTheLineUp(TrafficMove aside)
+            => aside.At is >= TheLineUpIsReached and <= ThePlannerStandsDown
+               && moves.LastOrDefault(move => move.Seat == aside.Seat && move.Kind == TrafficMoveKind.Order && move.At < aside.At) is { Via.Count: > 0 } order
+               && MathF.Abs(order.Via[^1].Y) <= 1f;
+        return moves.Where(move => move.Kind == TrafficMoveKind.StepAside && (StillInTheLine(move) || OnTheLineUp(move)))
+                    .Select(move => $"{move.Seat} stepped aside at {Secs(move.At)} to ({move.Via[^1].X:F1}, {move.Via[^1].Y:F1})");
+    }
 
     // Every run of a case, losses or not: none of `seats` steps aside from the human between `from` and `until`.
     private static void TheLineStandsPlanted(TeaP2BjccHumanPlay play, PartyRole[] seats, float from, float until, Action<TeaP2BjccStateOverrides> pin)

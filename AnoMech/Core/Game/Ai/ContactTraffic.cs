@@ -434,7 +434,8 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
     {
         var others = Enumerable.Range(0, Seats).Where(q => q != role && Alive(q) && !pending.Contains(q) && plans[q] is not null).ToList();
         var mustNotMeet = others.Where(q => apart[role, q] && !PassTheirs(role, q))
-                                .Select(q => (Who: q, Required: ClearanceOwed(route, q, strict), OnceApart: rules.KeepsApartOnceApart ? ClearanceOwed(route, q, strict, asItSetsOff: false) : 0f,
+                                .Select(q => (Who: q, Required: ClearanceOwed(route, q, strict, walker: role),
+                                              OnceApart: rules.KeepsApartOnceApart ? ClearanceOwed(route, q, strict, asItSetsOff: false, walker: role) : 0f,
                                               Walks: plans[q]!.Where(guess => !guess.StandsApart).ToArray(), Stays: plans[q]!.Where(guess => guess.StandsApart).ToArray()))
                                 .ToList();
         var end = others.Select(q => plans[q]!.Max(p => p.Arrival)).Append(route.Arrival).Max() + SampleSeconds;
@@ -489,11 +490,14 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
     // stays ends where it stands, one that goes where it is sent. A human is owed at least keeping out of its touch by
     // half a yalm, so no route ends in it, and once it has stood still a second, the touch and a yalm. A step aside,
     // strict, owes the human no more than that on its way: it is a way out of a human already coming within its clearance,
-    // which the spot it ends on keeps.
-    private float ClearanceOwed(Path route, int other, bool strict, bool asItSetsOff = true)
+    // which the spot it ends on keeps. A walker heading onto a planted seat it passes with owes the human only the touch
+    // and half a yalm: the line stands where it stands, and the human may stand in it.
+    private float ClearanceOwed(Path route, int other, bool strict, bool asItSetsOff = true, int? walker = null)
     {
         var human = IsHuman(other);
         var wanted = human ? rules.HumanClearance : rules.Clearance;
+        if (human && walker is { } w && ordered[w] is { } order && (order.PassesWith ?? order.Follows) is { } partner && IsPlanted((int)partner))
+            wanted = MathF.Min(wanted, rules.Contact + KeepsOutOfTheTouchBy);
         var already = asItSetsOff ? DistanceTo(route.At(now), plans[other]!, now) - 0.05f : float.MaxValue;
         var touch = TheHumanStandsStill ? StillHumanIsOwed : rules.Contact + KeepsOutOfTheTouchBy;
         if (strict && human) return MathF.Min(touch, already);
