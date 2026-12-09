@@ -6,7 +6,7 @@ Builds NoirMech from the AnoMech checkout and publishes it to this plugin reposi
   .\publish.ps1 -Changelog "..." -NoPush    # everything except the push
   .\publish.ps1 -Changelog "..." -DryRun    # every gate, the build and the scan; nothing copied or committed
 
-It runs at Idle priority on the -Affinity CPUs (0xF0: 4 of them): it drops itself there before it starts any
+It runs at Idle priority on the -Affinity CPUs (on Windows 0xF0: 4 of them; elsewhere every CPU): it drops itself there before it starts any
 process, so git and the whole Release build are born there too, and restores its own priority on its way out.
 
 It refuses to publish unless:
@@ -17,7 +17,8 @@ It refuses to publish unless:
   run of that exact commit;
 - HEAD is in the pushed noirmech-stable: the remote-tracking ref of the remote that points at
   NoirYamato/DalamudPlugins ("plugins" in the AnoMech checkout), as last fetched;
-- %APPDATA%\NoirMech\identity-terms.txt lists the identity terms, one per line, and neither the built
+- the identity terms are listed (%APPDATA%\NoirMech\identity-terms.txt, one per line; off Windows
+  ~/.config/NoirMech/identity-terms.txt, or NOIRMECH_IDENTITY_TERMS with the terms separated by ;), and neither the built
   plugin zip nor the source zip holds any of them, in any case, as ASCII, UTF-8 or UTF-16 text, in the
   DLLs' embedded PDBs and the zips' entry names included. Known strings that must be found prove each part
   of the scan works.
@@ -32,8 +33,9 @@ param(
     [string]$Branch = 'noirmech-stable',
     [string]$Remote = 'plugins',
     [string]$Changelog = '',
-    # A hex mask, 0x optional; a number typed in a PowerShell session arrives already parsed.
-    [object]$Affinity = '0xF0',
+    # A hex mask, 0x optional; a number typed in a PowerShell session arrives already parsed. Default: 0xF0 on
+    # Windows, every CPU elsewhere (a cloud container has nothing else to keep responsive).
+    [object]$Affinity,
     [switch]$Fetch,
     [switch]$DryRun,
     [switch]$NoPush
@@ -44,7 +46,14 @@ $InternalName = 'NoirMech'
 $RawBase = 'https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main'
 $PluginDir = Join-Path $PSScriptRoot "plugins\$InternalName"
 $RepoJson = Join-Path $PSScriptRoot 'repo.json'
-$TermsFile = Join-Path $env:APPDATA 'NoirMech\identity-terms.txt'
+# Windows PowerShell 5.1 has no $IsWindows; pwsh has it on every platform.
+$OnWindows = $PSVersionTable.PSEdition -eq 'Desktop' -or $IsWindows
+# The identity terms: NOIRMECH_IDENTITY_TERMS (terms separated by ;) where it is set, as in a cloud environment's
+# variables, else the terms file, one term per line: NOIRMECH_IDENTITY_TERMS_FILE, else %APPDATA%\NoirMech on
+# Windows, else ~/.config/NoirMech.
+$TermsFile = if ($env:NOIRMECH_IDENTITY_TERMS_FILE) { $env:NOIRMECH_IDENTITY_TERMS_FILE }
+elseif ($OnWindows) { Join-Path $env:APPDATA 'NoirMech\identity-terms.txt' }
+else { Join-Path $HOME '.config/NoirMech/identity-terms.txt' }
 
 # Strings a working scan finds in every build, so a scan that reads nothing can't pass as clean: a dependency's
 # own build path (in another case, for the case-insensitive match), UTF-16 strings in NoirMech.dll (a scenario
@@ -165,7 +174,7 @@ function Test-Identity([string[]]$zips, [string[]]$terms) {
         foreach ($blob in $blobs) {
             foreach ($encoding in $blob.Texts.Keys) {
                 if ($blob.Texts[$encoding].IndexOf($terms[$i], [StringComparison]::OrdinalIgnoreCase) -ge 0) {
-                    $problems += "identity term on line $($i + 1) of the terms file is in $($blob.Entry) ($encoding)"
+                    $problems += "identity term on line $($i + 1) of the terms list is in $($blob.Entry) ($encoding)"
                 }
             }
         }
@@ -195,6 +204,9 @@ function Set-RepoEntry([string]$path, [object]$entry) {
     Write-Utf8 $path ((ConvertTo-Json -InputObject $entries -Depth 5) + "`n")
 }
 
+if ($null -eq $Affinity) {
+    $Affinity = if ($OnWindows) { '0xF0' } else { '0x{0:X}' -f (([int64]1 -shl [Math]::Min(62, [Environment]::ProcessorCount)) - 1) }
+}
 $mask = if ($Affinity -is [string]) { [Convert]::ToInt64(($Affinity -replace '^0[xX]', ''), 16) } else { [int64]$Affinity }
 if ($mask -le 0 -or $mask -ge ([int64]1 -shl [Math]::Min(62, [Environment]::ProcessorCount))) {
     throw "-Affinity $Affinity isn't a mask of this PC's $([Environment]::ProcessorCount) CPUs."
@@ -202,9 +214,16 @@ if ($mask -le 0 -or $mask -ge ([int64]1 -shl [Math]::Min(62, [Environment]::Proc
 $cpuCount = @(0..([Environment]::ProcessorCount - 1) | Where-Object { $mask -band ([int64]1 -shl $_) }).Count
 
 if (-not $Changelog.Trim()) { Stop-Publish 'give -Changelog "...": the plugin installer shows it.' }
-if (-not (Test-Path $TermsFile)) { Stop-Publish '%APPDATA%\NoirMech\identity-terms.txt is missing: list the identity terms, one per line.' }
-$terms = @([IO.File]::ReadAllLines($TermsFile, [Text.Encoding]::UTF8) | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-if ($terms.Count -eq 0) { Stop-Publish '%APPDATA%\NoirMech\identity-terms.txt lists no identity terms.' }
+if ($env:NOIRMECH_IDENTITY_TERMS) {
+    $termsFrom = 'NOIRMECH_IDENTITY_TERMS'
+    $terms = @($env:NOIRMECH_IDENTITY_TERMS.Split(';') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+}
+else {
+    $termsFrom = $TermsFile
+    if (-not (Test-Path $TermsFile)) { Stop-Publish "$TermsFile is missing, and NOIRMECH_IDENTITY_TERMS isn't set: list the identity terms, one per line." }
+    $terms = @([IO.File]::ReadAllLines($TermsFile, [Text.Encoding]::UTF8) | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+}
+if ($terms.Count -eq 0) { Stop-Publish "$termsFrom lists no identity terms." }
 
 $self = [Diagnostics.Process]::GetCurrentProcess()
 $saved = @{ Priority = $self.PriorityClass; Affinity = $self.ProcessorAffinity }
@@ -341,6 +360,7 @@ try {
     Write-Host "Done: $InternalName $version$(if ($NoPush) { ' (not pushed)' })"
 }
 finally {
-    $self.PriorityClass = $saved.Priority
-    $self.ProcessorAffinity = $saved.Affinity
+    # Off Windows only root may raise a process's priority back, so a failed restore is let go.
+    try { $self.PriorityClass = $saved.Priority } catch { }
+    try { $self.ProcessorAffinity = $saved.Affinity } catch { }
 }
