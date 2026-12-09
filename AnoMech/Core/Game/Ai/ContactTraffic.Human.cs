@@ -201,7 +201,7 @@ public sealed partial class ContactTraffic
     // A bot on its way goes on round the human if it can, else stops and steps aside like one at rest, round where it
     // is, and carries on once it can. With neither clear, a walking bot keeps on its walk, takes the best way on or, unless
     // a decision holds it, stops where it is, as a step aside, whichever risks the touch least (TheLeastRisky). A bot
-    // holding its spot for a decision, or planted at rest on it, doesn't step aside. A way on that arrives after the next
+    // holding its spot for a decision, or planted, doesn't step aside: a planted one at rest stays put. A way on that arrives after the next
     // decision holding the bot is none: a way on may arrive a little later than the walk it replaces, so a bot planned
     // again each time the human steps into its guess would otherwise come later each time, past the decision its spot is
     // for.
@@ -211,7 +211,8 @@ public sealed partial class ContactTraffic
         var plan = plans[role]![0];
         var following = follows[role] is not null;
         var walking = !following && steppedAsideRound[role] is null && plan.Arrival > now && ordered[role] is not null;
-        if (!walking && !following && steppedAsideRound[role] is null && IsPlanted(role)) return;
+        var planted = !following && steppedAsideRound[role] is null && IsPlanted(role);
+        if (planted && !walking) return;
         var decision = TheDecisionThatHoldsItNext(role);
         var onward = walking ? SearchRoutes(role, ordered[role]!.Value, MathF.Min(MathF.Max(deadlines[role], plan.Arrival), decision)) : default;
         var goesOnInTime = walking && onward.Route.Arrival <= decision;
@@ -223,7 +224,7 @@ public sealed partial class ContactTraffic
         var round = steppedAsideRound[role] ?? (walking || following ? Position(role) : homes[role] ?? Position(role));
         var human = plans[humanSeat]!;
         var passed = MathF.Max(human.Max(p => p.Arrival), now);
-        var holds = passed + StepBackAfter >= HoldsItsSpotFrom(role);
+        var holds = planted || passed + StepBackAfter >= HoldsItsSpotFrom(role);
         var aside = holds ? null : StepAsideSpots(role, round, human, passed)
                                    .Select(spot => ClearWalk(role, spot, hazardsLiveBy: passed + StepBackAfter))
                                    .FirstOrDefault(route => route is not null);

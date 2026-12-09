@@ -397,12 +397,12 @@ public class TeaP2BjccVerdictLpduHumanTests
             Everyone(TeaP2PlasmaShield.ThePlasmaShieldStood, TheShieldWipesAt), Pinned(TeaP2ChakramAxis.NorthSouth, MainTank));
 
     // With the Nisi on the supports M1 walks down the line from its north end at 18.4, while every seat holds its spot for
-    // the shield: the main tank cannot step aside, and M1 takes its blue as it passes; at its own support, H1, both die of a
-    // second colour, and with H1, the third water's carrier, everyone else.
+    // the shield and the line stands planted: M1 takes the main tank's blue as it passes, and at H2, the next in the line,
+    // both die of a second colour, and with H2, the lightning's carrier, everyone else.
     [Test]
     public void ADamageDealerThatWalksDownTheLineAsTheShieldIsJudgedTakesASecondColour()
         => HoldsItsLosses(new TeaP2BjccHumanPlay(MeleeDpsA, TeaP2HumanPace.Walking, 0f) { WalksDownTheLineToItsSupport = true, ThirdPassAt = 18.4f },
-            [(MeleeDpsA, TeaP2Nisi.TookASecondNisi, null), (RegenHealer, TeaP2Nisi.TookASecondNisi, null), .. Others([MeleeDpsA, RegenHealer], TeaP2Compressed.WaterCarrierDied, null)],
+            [(MeleeDpsA, TeaP2Nisi.TookASecondNisi, null), (ShieldHealer, TeaP2Nisi.TookASecondNisi, null), .. Others([MeleeDpsA, ShieldHealer], TeaP2Compressed.LightningCarrierDied, null)],
             Pinned(TeaP2ChakramAxis.NorthSouth, MainTank), together: true);
 
     // With the Nisi on the supports R1 walks onto the main tank in place of H2: it takes the main tank's blue, and its own
