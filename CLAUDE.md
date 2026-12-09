@@ -2552,7 +2552,8 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
     The conga lines stand planted for the human, as in the fight (`ContactTraffic.Plant`): from 15.0 to 29.6 a support
     bot not yet sent to its third stack, and from 38.4 to 57.05 a bot whose spot lies within 1 y of its colour's place
     on the line-up, never steps aside once at rest there, so a human that walks into the line touches whoever stands
-    in it.
+    in it. A bot walking onto a planted seat it passes with, the human standing within 3.5 y of that seat, owes the
+    human only the touch and half a yalm, so a human beside the line can't hold a pass off for good.
     No spot of those sets lies within 2 y of a support's spot where a colour is shared, in this part or in Missile
     Command's second pass (2.8 y at the nearest: M2's beside Brute Justice and the left stack's healer spot), so the
     Missile Command part's guard for a human standing where it passed is not needed here. A human's third-pass partner
