@@ -72,8 +72,8 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   a Throttle the engine takes off), and `P1LimitCut/`, the intermission, on the rules upstream's I1 Limit Cut plays
   for where Cruise Chaser lands, whom his charge throws (the engine's `OnNotFacingCaster`) and when his
   vulnerabilities go, on its own clock. In upstream's `ScenarioCatalog.cs` TEA comes last: these two, then P2's, then
-  upstream's P3 Wormhole, then P4's; upstream's I1 Limit Cut is left off the menu, its files and tests kept (they run
-  through the catalog-less `ScenarioRun`);
+  upstream's P3 Wormhole; upstream's I1 Limit Cut is left off the menu, its files and tests kept (they run through the
+  catalog-less `ScenarioRun`), and so is TEA P4 while it is rebuilt (TEA P4);
 - TEA P2 (below), in a `P2` phase of NoirMech's in upstream's `TeaZone.cs`, between `P1` and `I1`, on upstream's
   `TeaConstants.Weather.FairSkiesP2` and `TeaConstants.Bgm.P2`: `TeaP2Constants.cs`, `TeaP2Actions.cs`,
   `TeaP2Mechanics.cs` (Brute Justice, Cruise Chaser and the attacks they play), `TeaP2Nisi.cs`, `TeaP2Compressed.cs` and
@@ -102,9 +102,10 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   `TeaPlaints.cs` (the Plaints) and `TeaTankShare.cs` (a tank buster shared round one point, through which P2's Double
   Rocket Punch in `TeaP2Mechanics.cs` is now decided), three members of `TeaBoss.cs` (`TurnUntargetable`, `WarpOut`,
   `WarpIn`), and one scenario, `P4PerfectAlexander/`, "Perfect Alexander", with an `[LPDU] Light PF` strat, which plays
-  the phase from his turning targetable through Fate Calibration beta in three parts; in upstream's
-  `ScenarioCatalog.cs`, a `using` and one entry, after Wormhole; in upstream's `README.md`, its line under TEA, as P1's
-  to P3's have theirs; in `tools/test.ps1`, `-Phase TeaP4`, P4's buckets and a
+  the phase from his turning targetable through Fate Calibration beta in three parts. It is off the menu since 0.5.2.3,
+  while it is rebuilt to look and play as the fight does (the user judged the released one unlike it in game): upstream's
+  `ScenarioCatalog.cs` and `README.md` hold no P4 line, and its files and tests stay, run outside the catalog; in
+  `tools/test.ps1`, `-Phase TeaP4`, P4's buckets and a
   TEA phase on every TEA bucket; and in the test support, `TimelineRun`'s `LongFrames` and `EachFrame` and
   `tests/AnoMech.Tests/Core/Native/Fakes/FakePlayerPresses.cs`;
 - DSR P3 Nidhogg: upstream's Easthogg (LPDU) strat listed first in its `AiStrats`, so EU and it are the default pick,
@@ -271,8 +272,8 @@ detached worktree.
   compass, and `TeaActions`' J Kick, Enumeration and the hits of Super Jump and the ray. A release that changes one
   changes P2 with it: `upstream-check.ps1` names a P2 line that uses one the ref deletes, and a retimed hit or a moved
   id is found only by P2's tests on the trial merge. An upstream P2 of its own would take the same `P2` phase name.
-- TEA P4 edits the same two upstream files, `TeaZone.cs` (its `P4` phase, after `P3`) and `ScenarioCatalog.cs` (a
-  `using` and its entry after Wormhole), and reads upstream's `TeaConstants.Weather.BeyondTime`, `Level`,
+- TEA P4 edits one upstream file, `TeaZone.cs` (its `P4` phase, after `P3`; it has no `ScenarioCatalog.cs` entry while
+  it is rebuilt), and reads upstream's `TeaConstants.Weather.BeyondTime`, `Level`,
   `StatusId.EnigmaCodex`, `ArenaEObjId` and `Geometry.OnCompass`; its floor writes the arena's slots and upstream's P3
   director update (0x40000007) itself, as upstream's P3 phase does, beside the `ArenaStates` every TEA run sets. A
   release that changes one, or brings an upstream P4 (which would take the same `P4` phase name), changes P4 with it,
@@ -333,7 +334,7 @@ detached worktree.
     buckets give each shard about 39), the tests' own times summing to about 95, and the PC's CPU load staying under a
     quarter. `-Preset quick` drops the `*HumanTests` suites and runs 4 sunny-day seeds and 1 pause seed, about 7 minutes
     with `-Shards 2`; `-Phase P3` runs one TOP phase's `TopP3*` classes and the catalog-wide tests' cases for its
-    scenarios, and `-Phase TeaP4` TEA P4's `TeaP4*` classes and the catalog-wide cases for "Perfect Alexander" (about 3
+    scenarios, and `-Phase TeaP4` TEA P4's `TeaP4*` classes, with no catalog-wide case while P4 is off the menu (about 3
     minutes with `-Shards 2`; the family pieces' own tests are not in it), with `-Preset quick` too if wanted;
     `-SunnySeeds 2000` makes any of them a soak.
 - A green full run of a clean tree writes `green <HEAD> full` to `TestResults\green-stamp.txt` (gitignored), which
@@ -3137,7 +3138,10 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   one), and an invulnerability with it off.
 
 ## TEA P4
-`Scenarios/Tea/P4PerfectAlexander/`, "Perfect Alexander", listed after Wormhole, in `TeaZone`'s `P4` phase (upstream's
+`Scenarios/Tea/P4PerfectAlexander/`, "Perfect Alexander", off the menu since 0.5.2.3 while it is rebuilt from scratch to
+look and play as the fight does (the user played this build in game and judged it unlike the fight: the projections
+neither look like their players nor walk, the real crosses are drawn ahead of their fire, he does no auto-attacks, and
+one of the Final Word's two orders did not show; its tests run outside the catalog until the rebuild replaces it), in `TeaZone`'s `P4` phase (upstream's
 Beyond Time, UNVERIFIED: no source names P4's weather; BGM 726 from the run's start, a later start playing it from where
 the fight's clock stands as its part starts, 58.84 s at Alpha and 133.8 s at Beta; and the floor as P3's thaw leaves it:
 slots 1, 3, 4 and 5 at 0x00020001, 2 at 0x00080004 and 7 at 0x00020004, slot 6 as the zone sets it,
@@ -3463,8 +3467,8 @@ The part `Beta`, on its own clock t = P - 131.8, to 75.0 (`FateCalibrationBetaIn
   and the users' named above, and `TeaPullLogReportTests` with P4's report tests (`TeaP4*PullLogsTests`,
   `TeaP4FightTests`), which fail when an edit drops a line a finding reads.
 - The gate's buckets are `tea-p4-finalword-human`, `tea-p4-alpha-human`, `tea-p4-beta-human` and `tea-p4` (every other
-  `TeaP4` class); `-Phase TeaP4` runs them with the catalog-wide cases for the scenario. The soak filter is
-  `FullyQualifiedName~ScenarioCatalogTests&Name~Perfect&Name~Alexander`.
+  `TeaP4` class); `-Phase TeaP4` runs them. Off the menu, P4 has no catalog-wide case and no soak; the filter
+  `FullyQualifiedName~ScenarioCatalogTests&Name~Perfect&Name~Alexander` comes back with a P4 on the menu.
 - In-game checks owed: the probe session (`tea-p4/build/probe_session.md`, on the `tea-p4-probe` branch, not played
   yet) for the march under the hidden Ordained statuses (that the client slides the player 20 y at one speed, holds
   its keys and gives control back with no snap back, and that a shown status marches it by itself or not; the bots'
