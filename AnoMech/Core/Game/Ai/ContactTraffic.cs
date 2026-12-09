@@ -116,6 +116,7 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
     private readonly bool[,] apart = new bool[Seats, Seats];
     private readonly HashSet<int> pending = [];
     private readonly List<(float Decision, HashSet<PartyRole> Seats)> holds = [];
+    private readonly List<(float From, float Until, Func<PartyRole, bool> Stands)> plants = [];
     private readonly List<TrafficMove> moves = [];
     private IReadOnlyList<TrafficHazard> hazards = [];
     private ContactRules rules = rules;
@@ -140,6 +141,12 @@ public sealed partial class ContactTraffic(SimWorld world, ContactRules rules)
     // From HoldsItsSpotAhead before `decision` until then the seats named keep their spots: no step aside starts. A walk
     // under way and every order the strat sends still go.
     public void Hold(float decision, IEnumerable<PartyRole> seats) => holds.Add((decision, seats.ToHashSet()));
+
+    // From `from` until `until` a bot that `stands` names, at rest on its spot, stays planted there as a line the human
+    // walks to: no step aside from the human starts, and the human may walk into it. Every order the strat sends still goes.
+    public void Plant(float from, float until, Func<PartyRole, bool> stands) => plants.Add((from, until, stands));
+
+    private bool IsPlanted(int role) => plants.Any(plant => now >= plant.From && now <= plant.Until && plant.Stands((PartyRole)role));
 
     // Every pending departure, lane leg, step back and follow does nothing from now on, and the watch ends until the next
     // order.

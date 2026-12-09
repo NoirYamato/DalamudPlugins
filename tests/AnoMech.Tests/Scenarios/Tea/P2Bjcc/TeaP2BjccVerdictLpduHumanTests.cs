@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Numerics;
+using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Core.UserActions;
@@ -309,42 +310,57 @@ public class TeaP2BjccVerdictLpduHumanTests
     [Test]
     public void AnOffTankOnAnotherJobIsNeverCaught() => NobodyDies(new TeaP2BjccHumanPlay(OffTank, TeaP2HumanPace.Walking, 0f) { Job = JobId.Machinist });
 
-    // -- Mistakes the bots' watch repairs --
+    // -- The conga lines stand planted --
 
     // With the Nisi on the supports M1 walks down the line from its north end to H1 once the shield is down, through the
-    // main tank and H2: the watch steps each aside as it comes, and it passes with H1.
+    // main tank and H2: the line stands planted for the third pass, as in the fight, and nobody in it steps aside for it.
     [Test]
-    public void ADamageDealerThatWalksDownTheLineHasTheLineStepAsideForIt()
-        => NobodyDies(new TeaP2BjccHumanPlay(MeleeDpsA, TeaP2HumanPace.Walking, 0f) { WalksDownTheLineToItsSupport = true }, pin: o =>
-        {
-            Pinned(TeaP2ChakramAxis.NorthSouth, MainTank)(o);
-            o.VerdictColours = Stage.TheBoardsVerdict;
-        });
+    public void ADamageDealerThatWalksDownTheLineFindsTheLinePlanted()
+        => TheLineStandsPlanted(new TeaP2BjccHumanPlay(MeleeDpsA, TeaP2HumanPace.Walking, 0f) { WalksDownTheLineToItsSupport = true },
+            [MainTank, OffTank, RegenHealer, ShieldHealer], TheThirdPassesLineStands, ALateThirdPassIsLastLookedFor, pin: o =>
+            {
+                Pinned(TeaP2ChakramAxis.NorthSouth, MainTank)(o);
+                o.VerdictColours = Stage.TheBoardsVerdict;
+            });
 
     // With the Nisi on the supports R2 carries blue from marker 4, and at 44.0, the pairs formed, walks along the line from
-    // its east end to blue's place, past green's, orange's and purple's: the watch steps each pair aside as it comes, and
-    // the main tank joins it on blue's.
+    // its east end to blue's place, past green's, orange's and purple's: the line-up stands planted for the fourth pass.
     [Test]
-    public void ACarrierWalkingAlongTheLineFromTheEastHasThePairsStepAside()
-        => NobodyDies(new TeaP2BjccHumanPlay(CasterDps, TeaP2HumanPace.Walking, 0f) { ComesAlongTheLineFromTheEast = true, LinesUpAt = 44f }, pin: o =>
-        {
-            Pinned(TeaP2ChakramAxis.NorthSouth, MainTank)(o);
-            o.VerdictColours = Stage.TheBoardsVerdict;
-            o.FirstWater = ShieldHealer;
-            o.FirstLightning = MeleeDpsA;
-            o.FirstWaterMovesTo = Stage.Order(CasterDps);
-        });
+    public void ACarrierWalkingAlongTheLineFromTheEastFindsTheLineUpPlanted()
+        => TheLineStandsPlanted(new TeaP2BjccHumanPlay(CasterDps, TeaP2HumanPace.Walking, 0f) { ComesAlongTheLineFromTheEast = true, LinesUpAt = 44f },
+            [.. PerRole.All.Where(seat => seat != CasterDps)], TheLineUpIsReached, ThePlannerStandsDown, pin: o =>
+            {
+                Pinned(TeaP2ChakramAxis.NorthSouth, MainTank)(o);
+                o.VerdictColours = Stage.TheBoardsVerdict;
+                o.FirstWater = ShieldHealer;
+                o.FirstLightning = MeleeDpsA;
+                o.FirstWaterMovesTo = Stage.Order(CasterDps);
+            });
 
     // With the Nisi on the supports H2, judged orange, comes along the line from the east to M2 once M2 stands on orange's
-    // place: the watch steps M1 aside off green's place as it passes, and M1 goes back once it has.
+    // place: M1 stays planted on green's as it passes.
     [Test]
-    public void APartnerAlongTheLineFromTheEastHasTheCarrierItPassesStepAside()
-        => NobodyDies(new TeaP2BjccHumanPlay(ShieldHealer, TeaP2HumanPace.Walking, 0f) { ComesAlongTheLineFromTheEast = true }, pin: o =>
+    public void APartnerAlongTheLineFromTheEastFindsTheLineUpPlanted()
+        => TheLineStandsPlanted(new TeaP2BjccHumanPlay(ShieldHealer, TeaP2HumanPace.Walking, 0f) { ComesAlongTheLineFromTheEast = true },
+            [.. PerRole.All.Where(seat => seat != ShieldHealer)], TheLineUpIsReached, ThePlannerStandsDown, pin: o =>
+            {
+                Pinned(TeaP2ChakramAxis.NorthSouth, MainTank)(o);
+                o.VerdictColours = Stage.TheBoardsVerdict;
+                o.FirstWater = ShieldHealer;
+            });
+
+    // The strat's own play, each damage dealer passing in the line and each seat joining on the line-up: nobody in either
+    // line ever steps aside from the human.
+    [Test]
+    public void TheLinesStandPlantedBesideAHumanThatPlaysTheStrat([Values(MeleeDpsA, MeleeDpsB, PhysRangedDps, CasterDps, MainTank, RegenHealer, ShieldHealer)] PartyRole seat)
+    {
+        var asides = new List<string>();
+        NobodyDies(new TeaP2BjccHumanPlay(seat, TeaP2HumanPace.Walking, 0f), probe: p =>
         {
-            Pinned(TeaP2ChakramAxis.NorthSouth, MainTank)(o);
-            o.VerdictColours = Stage.TheBoardsVerdict;
-            o.FirstWater = ShieldHealer;
+            if (p.Crossed(ThePlannerStandsDown)) asides.AddRange(StepAsidesFromTheLines(Traffic(p)));
         });
+        Assert.That(asides, Is.Empty, () => string.Join(Environment.NewLine, asides.Take(12)));
+    }
 
     // -- Each known loss --
 
@@ -589,6 +605,36 @@ public class TeaP2BjccVerdictLpduHumanTests
     }
 
     // -- Support --
+
+    // The windows the strat plants its lines in: the third pass's line, from when it stands to the last late pass, and the
+    // Gavel line-up, from when it is reached to the planner's stand-down.
+    private const float TheThirdPassesLineStands = 15f, ALateThirdPassIsLastLookedFor = 29.6f, TheLineUpIsReached = 38.4f, ThePlannerStandsDown = 57.05f;
+
+    private static ContactTraffic Traffic(ScenarioProbe p) => ((TeaP2BjccLpduAi)Stage.Scenario(p).AiStrats[Human.LpduStrat]).Traffic!;
+
+    private static IEnumerable<string> StepAsidesFromTheLines(ContactTraffic traffic)
+        => traffic.Moves.Where(move => move.Kind == TrafficMoveKind.StepAside
+                                       && (TeaP2BjccState.Supports.Contains(move.Seat) && move.At is >= TheThirdPassesLineStands and <= ALateThirdPassIsLastLookedFor
+                                           || move.At is >= TheLineUpIsReached and <= ThePlannerStandsDown))
+                        .Select(move => $"{move.Seat} stepped aside at {Secs(move.At)} to ({move.Via[^1].X:F1}, {move.Via[^1].Y:F1})");
+
+    // Every run of a case, losses or not: none of `seats` steps aside from the human between `from` and `until`.
+    private static void TheLineStandsPlanted(TeaP2BjccHumanPlay play, PartyRole[] seats, float from, float until, Action<TeaP2BjccStateOverrides> pin)
+    {
+        var asides = new List<string>();
+        foreach (var (_, seed, _, _) in Runs())
+        {
+            var (run, _) = Human.Play(play, seed, mayLose: true, stage: ThePart, pin: pin, probe: p =>
+            {
+                if (!p.Crossed(until)) return;
+                asides.AddRange(Traffic(p).Moves.Where(move => move.Kind == TrafficMoveKind.StepAside && seats.Contains(move.Seat) && move.At >= from && move.At <= until)
+                                              .Select(move => $"seed {seed}: {move.Seat} stepped aside at {Secs(move.At)}"));
+            });
+            TestContext.Out.WriteLine($"{play.Seat}, seed {seed}: {string.Join("; ", run.Deaths.Select(death => $"{death.Role} at {F(death.Time)} of {death.Cause}"))}");
+        }
+        Assert.That(asides, Is.Empty, () => string.Join(Environment.NewLine, asides.Take(12)));
+    }
+
 
     // Every run of a case: nobody dies, and the human set off on every walk it lived to see.
     private static void NobodyDies(TeaP2BjccHumanPlay play, Action<TeaP2BjccStateOverrides>? pin = null, Action<ScenarioProbe>? probe = null,

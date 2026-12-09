@@ -135,6 +135,7 @@ public partial class TeaP2BjccLpduAi
     private const float ACarrierLeavesItsTornadoPastItsEdgeBy = 0.65f;
     private const float ACarrierIsOutOfItsTornadoWithin = 3f;
     private const float ATornadoIsWalkedRoundPastItsReachBy = 0.2f;
+    private const float AStandOnTheLineUpIsWithin = 1f;
 
     private float verdictStart;
     private Vector2? theOffTanksOvershoot;
@@ -268,6 +269,8 @@ public partial class TeaP2BjccLpduAi
         for (var decision = Verdicts(PropellerWindIsDecidedAt); decision < Verdicts(GavelClearsEverythingAt); decision += AHoldReachesBackBy)
             planner.Hold(decision, PerRole.All);
         planner.Hold(Verdicts(GavelClearsEverythingAt), PerRole.All);
+        planner.Plant(Verdicts(TheLineStandsBy), Verdicts(ALateThirdPassIsLastLookedForAt), StandsInTheLineForTheThirdPass);
+        planner.Plant(Verdicts(TheLineUpIsReachedBy), Verdicts(ThePlannerStandsDownAt), StandsOnTheLineUpForTheFourthPass);
 
         EveryLook(TheHumanIsWatchedEvery, start + TheHumanIsWatchedEvery, start + ThePlannerStandsDownAt - TheHumanIsWatchedEvery,
             at => world.Events.Add(at, planner.KeepWatchingTheHuman));
@@ -315,6 +318,12 @@ public partial class TeaP2BjccLpduAi
     }
 
     private float Verdicts(float time) => verdictStart + time;
+
+    private bool StandsInTheLineForTheThirdPass(PartyRole seat) => TeaP2BjccState.Supports.Contains(seat) && !sentToTheirThirdStacks.Contains(seat);
+
+    private bool StandsOnTheLineUpForTheFourthPass(PartyRole seat)
+        => traffic!.Destination(seat) is { } spot
+           && Vector2.Distance(spot, ThePlaceOf(TheLineUpRole(seat).JoinsCarrier ?? seat)) <= AStandOnTheLineUpIsWithin;
 
     private IReadOnlyList<TrafficHazard> WhereNobodyMayStandInTheVerdict()
     {

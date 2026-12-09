@@ -2548,6 +2548,10 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
     the third stacks, and everyone from 1.5 s before Propeller Wind's decision to Gavel's clearing. A human that stands
     on a bot's spot of its set (the line's places, the waits, the melee's spots beside Brute Justice, the third water's
     and the third lightning's) hands that bot its own (`TheSpotsGoToWhoeverStandsOnThem`, the Missile Command part's).
+    The conga lines stand planted for the human, as in the fight (`ContactTraffic.Plant`): from 15.0 to 29.6 a support
+    bot not yet sent to its third stack, and from 38.4 to 57.05 a bot whose spot lies within 1 y of its colour's place
+    on the line-up, never steps aside once at rest there, so a human that walks into the line touches whoever stands
+    in it.
     No spot of those sets lies within 2 y of a support's spot where a colour is shared, in this part or in Missile
     Command's second pass (2.8 y at the nearest: M2's beside Brute Justice and the left stack's healer spot), so the
     Missile Command part's guard for a human standing where it passed is not needed here. A human's third-pass partner
@@ -2959,8 +2963,9 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
     shield breaking, its colour on its pair, its carrier on its place, Propeller Wind's bar), walking or sprinting, on
     its spots or a yalm toward a rule's edge, over the spots Missile Command leaves Brute Justice on and both groups by
     turns. Nobody may die in the strat's play, in the other ways the rules allow, or in the mistakes the bots' watch
-    repairs (a damage dealer walking down the line, a carrier or a partner along the line-up from the east, before the
-    holds); each loss holds who dies of what, a touch made inside a hold among them. A colour an earlier part lost (a
+    repairs; each loss holds who dies of what, a touch made inside a hold among them. A damage dealer walking down the
+    line, or a carrier or a partner along the line-up from the east, finds the line planted: no bot in it steps aside
+    (`TheLineStandsPlanted`, whatever that walk costs), nor beside a human that plays the strat. A colour an earlier part lost (a
     damage dealer that never passed, passed early or passed onto the wrong support in the Chakrams part, or passed late,
     onto the wrong support or a second into Missile Command) is paid for at Gavel and nowhere before, a lone lightning
     carrier at the lightning's next go-off; each such case plays the earlier part's mistake and this part's spots after

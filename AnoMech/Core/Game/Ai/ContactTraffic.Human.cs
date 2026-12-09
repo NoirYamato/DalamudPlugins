@@ -201,15 +201,17 @@ public sealed partial class ContactTraffic
     // A bot on its way goes on round the human if it can, else stops and steps aside like one at rest, round where it
     // is, and carries on once it can. With neither clear, a walking bot keeps on its walk, takes the best way on or, unless
     // a decision holds it, stops where it is, as a step aside, whichever risks the touch least (TheLeastRisky). A bot
-    // holding its spot for a decision doesn't step aside. A way on that arrives after the next decision holding the bot is
-    // none: a way on may arrive a little later than the walk it replaces, so a bot planned again each time the human
-    // steps into its guess would otherwise come later each time, past the decision its spot is for.
+    // holding its spot for a decision, or planted at rest on it, doesn't step aside. A way on that arrives after the next
+    // decision holding the bot is none: a way on may arrive a little later than the walk it replaces, so a bot planned
+    // again each time the human steps into its guess would otherwise come later each time, past the decision its spot is
+    // for.
     private void GetOutOfTheHumansWay(int role)
     {
         if (Human is not { } humanSeat) return;
         var plan = plans[role]![0];
         var following = follows[role] is not null;
         var walking = !following && steppedAsideRound[role] is null && plan.Arrival > now && ordered[role] is not null;
+        if (!walking && !following && steppedAsideRound[role] is null && IsPlanted(role)) return;
         var decision = TheDecisionThatHoldsItNext(role);
         var onward = walking ? SearchRoutes(role, ordered[role]!.Value, MathF.Min(MathF.Max(deadlines[role], plan.Arrival), decision)) : default;
         var goesOnInTime = walking && onward.Route.Arrival <= decision;
