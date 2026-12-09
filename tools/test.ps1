@@ -29,8 +29,9 @@ script requires. A full run removes it first, so one that fails or is stopped le
 param(
     [ValidateSet('full', 'quick', 'phase')][string]$Preset = 'full',
     [ValidateSet('P2', 'P3', 'P4', 'P5', 'P6', 'TeaP4')][string]$Phase,
-    # A hex mask, 0x optional; a number typed in a PowerShell session arrives already parsed.
-    [object]$Affinity = '0xF0',
+    # A hex mask, 0x optional; a number typed in a PowerShell session arrives already parsed. Default: 0xF0 on
+    # Windows, every CPU elsewhere (a cloud container has nothing else to keep responsive).
+    [object]$Affinity,
     [ValidateRange(1, 64)][int]$Shards,
     [ValidateRange(1, 100000)][int]$SunnySeeds,
     [switch]$NoBuild,
@@ -247,6 +248,11 @@ function Format-Span([TimeSpan]$span) { '{0}:{1:00}' -f [int][Math]::Floor($span
 if ($Preset -eq 'phase' -and -not $Phase) { throw '-Preset phase needs -Phase P2, P3, P4, P5, P6 or TeaP4.' }
 if ($Phase -and $Preset -eq 'full') { $Preset = 'phase' }
 $quick = $Preset -eq 'quick'
+# Windows PowerShell 5.1 has no $IsWindows; pwsh has it on every platform.
+$OnWindows = $PSVersionTable.PSEdition -eq 'Desktop' -or $IsWindows
+if ($null -eq $Affinity) {
+    $Affinity = if ($OnWindows) { '0xF0' } else { '0x{0:X}' -f (([int64]1 -shl [Math]::Min(62, [Environment]::ProcessorCount)) - 1) }
+}
 $label = "$Preset$(if ($Phase) { " $Phase" })"
 
 $mask = if ($Affinity -is [string]) { [Convert]::ToInt64(($Affinity -replace '^0[xX]', ''), 16) } else { [int64]$Affinity }
@@ -398,9 +404,13 @@ catch {
 }
 finally {
     $ErrorActionPreference = 'Continue'
-    foreach ($shard in $running) { if (-not $shard.Process.HasExited) { & taskkill.exe /T /F /PID $shard.Process.Id 2>&1 | Out-Null } }
-    $self.PriorityClass = $saved.Priority
-    $self.ProcessorAffinity = $saved.Affinity
+    foreach ($shard in $running) {
+        if ($shard.Process.HasExited) { continue }
+        if ($OnWindows) { & taskkill.exe /T /F /PID $shard.Process.Id 2>&1 | Out-Null } else { try { $shard.Process.Kill($true) } catch { } }
+    }
+    # Off Windows only root may raise a process's priority back, so a failed restore is let go.
+    try { $self.PriorityClass = $saved.Priority } catch { }
+    try { $self.ProcessorAffinity = $saved.Affinity } catch { }
     $ErrorActionPreference = 'Stop'
 }
 exit $exitCode

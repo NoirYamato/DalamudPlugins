@@ -8,6 +8,14 @@
     <DalamudLibPath Condition="'$(DALAMUD_HOME)' != ''">$(DALAMUD_HOME)/</DalamudLibPath>
   </PropertyGroup>
 
+  <!-- Off Windows (the cloud test gate runs on Linux) the tests' own assembly must not carry net10.0-windows's
+       SupportedOSPlatform("Windows7.0"): NUnit reads it and skips every test as "Only supported on Windows".
+       The plugin keeps its attribute; only the analyzer's warnings about calling it are quietened here. -->
+  <PropertyGroup Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
+    <GenerateSupportedOSPlatformAttribute>false</GenerateSupportedOSPlatformAttribute>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="../../AnoMech/AnoMech.csproj" />
   </ItemGroup>
