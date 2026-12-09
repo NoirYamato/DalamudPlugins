@@ -62,6 +62,7 @@ internal sealed partial class TeaP2BjccHuman
     private const float AYalm = 1f;
     private const float KeepsClearOfTheDrawnSpotBy = 2.5f;
     private const float GoesRoundAStandingSeatBy = 2.5f, AimsNoNearerThanTheTouchBy = 0.5f;
+    private const float SqueezesBetweenTwoStandingSeatsBy = TeaP2Constants.P2Geometry.NisiContact + AimsNoNearerThanTheTouchBy;
     // A walk onto a seat is aimed again this often, half the touch short of it, until it is that near.
     private const float LooksAgainForTheSeatItWalksOntoEvery = 0.25f;
     private static readonly float WalksOntoASeatTo = TeaP2Constants.P2Geometry.NisiContact / 2f;
@@ -518,20 +519,28 @@ internal sealed partial class TeaP2BjccHuman
                 ? Vector2.Normalize(Turned(inward, s * MathF.PI / 2f) - 0.3f * inward)
                 : Turned(inward, s * MathF.Asin(by / distance));
             var round = Round(side);
-            if (IntoAnotherStandingSeat(p, at, centre, round) && !IntoAnotherStandingSeat(p, at, centre, Round(-side))) round = Round(-side);
+            if (IntoAnotherStandingSeat(p, at, centre, round, by))
+            {
+                if (!IntoAnotherStandingSeat(p, at, centre, Round(-side), by)) return Round(-side);
+                by = MathF.Min(by, SqueezesBetweenTwoStandingSeatsBy);
+                if (MathF.Abs(Cross(straight, toCentre)) >= by) return straight;
+                round = Round(side);
+            }
             return round;
         }
         return straight;
     }
 
-    // Whether going `way` from `at` round the seat standing at `round` brings it within 2.5 y of another standing seat it
-    // must not meet: a player sees both, and goes round the other side of the first.
-    private bool IntoAnotherStandingSeat(ScenarioProbe p, Vector2 at, Vector2 round, Vector2 way)
+    // Whether going `way` from `at` round the seat standing at `round` by `by` brings it within that of another standing
+    // seat it must not meet: a player sees both, and goes round the other side of the first. With both sides closed, as
+    // between two seats of a line standing 3.5 y apart, it squeezes through the gap instead, half a yalm past the touch of
+    // each, as a player walks through a conga line.
+    private bool IntoAnotherStandingSeat(ScenarioProbe p, Vector2 at, Vector2 round, Vector2 way, float by)
     {
-        var ahead = at + way * GoesRoundAStandingSeatBy;
+        var ahead = at + way * by;
         return PerRole.All.Any(role => role != seat && MustNotMeet(p, role) && p.Member(role).IsAlive() && walks.GetValueOrDefault(role) == Vector2.Zero
                                        && Flat(p.Member(role)!.Position) is var them && Vector2.Distance(them, round) > 0.05f
-                                       && Vector2.Distance(ahead, them) < GoesRoundAStandingSeatBy);
+                                       && Vector2.Distance(ahead, them) < by);
     }
 
     // -- Its buttons --

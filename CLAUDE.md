@@ -2989,8 +2989,9 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
     Kick with Rampart still recasting from the mines (90 s), its job's own long cooldown. It looks before it
     crosses: no step of its own ends within 2.5 y of where the client draws a walking seat it must keep clear of
     (0.2 s of that seat's walk behind its sim spot), and it waits instead; one standing in its way it goes round, 2.5 y
-    off, or as far off as its spot lies from that seat when nearer, unless a leg walks straight through on purpose, and
-    it aims at no point of its way within the touch and half a yalm of one, dropping such a point for the next whether
+    off, or as far off as its spot lies from that seat when nearer (between two standing seats that leave no 2.5 y on
+    either side, as a planted line's, it squeezes through by the touch and half a yalm), unless a leg walks straight
+    through on purpose, and it aims at no point of its way within the touch and half a yalm of one, dropping such a point for the next whether
     the seat stood there as the leg set off or came to stand there later, nor steps within that of one standing where
     its walk ends (the seat it walks onto after its way included), but waits there. It is one record that each part extends
     (`TeaP2BjccHumanPlay`: the seat, its pace, its reaction and its stance; `AHumanFrom` leaves the seat the bots' until
