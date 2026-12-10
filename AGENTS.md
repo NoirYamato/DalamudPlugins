@@ -13,6 +13,11 @@ inn, drives their casts and movement, and renders the real VFX, cast bars, tethe
 
 - Build: `dotnet build` from the repo root. The Dalamud SDK resolves from
   `%AppData%/XIVLauncher/addon/Hooks/dev/`.
+- Cloud sessions (Linux): the DalamudPlugins cloud environment's setup script installs the .NET 10 SDK,
+  `pwsh` and Dalamud's dev files in `/root/.dalamud/dev` (`DALAMUD_HOME`), and checks out
+  `noirmech-stable` as `Anomech` beside the plugin repository, where `publish.ps1` looks for it.
+  `pwsh tools/test.ps1` runs the gate there on every CPU; off Windows the tests' assembly drops its
+  Windows-only platform attribute, which NUnit would otherwise read as "skip every test".
 - The plugin can't run standalone: it only runs inside the game, loaded by Dalamud.
 
 ## Tests

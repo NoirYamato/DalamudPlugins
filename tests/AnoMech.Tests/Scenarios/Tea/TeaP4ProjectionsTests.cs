@@ -742,8 +742,10 @@ public class TeaP4ProjectionsTests
                 var actor = actors[JumperClones[nth]];
                 var from = Compass(JumperBearings[nth], P4Geometry.CloneRadius);
                 var onto = spots[LeaptOnto[nth]];
+                // How it faces once it has been turned: a jumper already facing its pick logs no turn where the turn
+                // comes out bit-for-bit the same rotation, which is down to the platform's maths library (Linux: 67.5).
                 var turned = run.Result.Rows.Where(row => row["actor"] == actor && row.ContainsKey("rot")
-                    && Math.Abs(Time(row) - (10f - P4Duration.CloneTurnsAheadOfAJJump)) <= TimelineRun.FrameLate).ToList();
+                    && Time(row) <= 10f - P4Duration.CloneTurnsAheadOfAJJump + TimelineRun.FrameLate).TakeLast(1).ToList();
                 Assert.That(turned.Select(row => Forward(Rotation(row))), Has.Some.EqualTo(Vector2.Normalize(onto - from)).Using<Vector2>(Near),
                     $"{JumperBearings[nth]}: turned to {LeaptOnto[nth]} 0.1 s ahead");
                 var landed = RowsOf(run, actor, "set_pos").Single();
