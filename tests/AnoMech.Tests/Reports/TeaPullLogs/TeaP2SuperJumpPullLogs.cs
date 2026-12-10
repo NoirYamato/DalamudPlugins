@@ -8,6 +8,9 @@ internal sealed class TeaP2SuperJumpPullLogs : ITeaPullLogMeasures
 {
     private const string Section = "P2 Super Jump and the ray";
 
+    // Photon 2 goes off after this on the fight's clock, Photon 1 long before it.
+    internal const double Photon2After = 100;
+
     private int photons, photonsOnTheTanks, punches, punchesKeptTheRules, jumps, jumpsOnTheFarthest, rays, raysOfFive;
     private readonly List<string> photonDetails = [], punchDetails = [], jumpDetails = [], rayDetails = [];
     private readonly List<double> rayEvery = [], rayFirst = [], rayOffTarget = [], rayOffFarthest = [], rayHit = [], rayMissed = [];
@@ -25,7 +28,7 @@ internal sealed class TeaP2SuperJumpPullLogs : ITeaPullLogMeasures
     private void ObservePhoton(TeaP2Fight fight)
     {
         var pull = fight.Pull;
-        foreach (var volley in fight.Volleys(P2ActionId.PhotonHit).Where(v => fight.K(v[0].Time) > 100))
+        foreach (var volley in fight.Volleys(P2ActionId.PhotonHit).Where(v => fight.K(v[0].Time) > Photon2After))
         {
             photons++;
             var hit = volley.Where(h => h.HitSomeone && ActorIds.IsPlayer(h.Target)).Select(h => h.Target).Distinct().ToList();
@@ -52,7 +55,11 @@ internal sealed class TeaP2SuperJumpPullLogs : ITeaPullLogMeasures
         }
     }
 
-    // Where Brute Justice landed against the player farthest from him as Super Jump's bar ended.
+    // Whom Brute Justice landed on, against the player farthest from him as Super Jump's bar ended. The one landed on is the
+    // player its own hits put nearest the landing's spot (a hit carries where the server had its target), or with no hit the
+    // player drawn nearest it. The farthest is read off every living player's drawn spot, a still one's last sample
+    // included, since a player standing still logs no move of its own; a spot drawn more than half a second from its
+    // nearest sample says so.
     private void ObserveTheJump(TeaP2Fight fight)
     {
         var pull = fight.Pull;
@@ -64,19 +71,26 @@ internal sealed class TeaP2SuperJumpPullLogs : ITeaPullLogMeasures
                            .Select(a => (Vector2?)a.Position).FirstOrDefault() ?? landing[0].TargetPosition;
             var barEnds = cast.Time.AddSeconds(cast.Seconds);
             if (spot is not { } at || pull.ServerAt(cast.Source, barEnds) is not { } him) continue;
-            var far = pull.Living(barEnds).Select(p => (Player: p, Pose: pull.Positions.At(p, barEnds))).Where(p => p.Pose is { Gap.TotalSeconds: < 0.5 })
-                          .Select(p => (p.Player, FromHim: (double)Vector2.Distance(p.Pose!.Value.Position, him), Spot: p.Pose!.Value.Position))
+            var far = pull.Living(barEnds).Select(p => (Player: p, Pose: pull.Positions.At(p, barEnds))).Where(p => p.Pose is not null)
+                          .Select(p => (p.Player, FromHim: (double)Vector2.Distance(p.Pose!.Value.Position, him), Gap: p.Pose!.Value.Gap.TotalSeconds))
                           .OrderByDescending(p => p.FromHim).ToList();
             if (far.Count == 0) continue;
             jumps++;
-            var onIt = far.OrderBy(p => Vector2.Distance(p.Spot, at)).First();
-            if (onIt.Player == far[0].Player || onIt.FromHim >= far[0].FromHim - 1) jumpsOnTheFarthest++;
-            var target = landing.Where(h => h.HitSomeone).Select(h => (uint?)h.Target).FirstOrDefault();
-            landingHits.Observe(pull, landing.Where(h => h.HitSomeone && ActorIds.IsPlayer(h.Target) && h.Target != onIt.Player),
-                h => $"Super Jump's landing at K {Spread.F(fight.K(h.Time))}");
-            jumpDetails.Add($"{fight.Name} at K {Spread.F(fight.K(landing[0].Time))}: landed by {pull.Who(onIt.Player)}, {Spread.F(onIt.FromHim)} y from him as the bar "
-                            + $"ended; the farthest then {pull.Who(far[0].Player)} at {Spread.F(far[0].FromHim)} y; {landing.Count(h => h.HitSomeone)} hit"
-                            + (target is { } first ? $", the first {pull.Who(first)}" : ""));
+            var struck = landing.Where(h => h.HitSomeone && ActorIds.IsPlayer(h.Target)).ToList();
+            var onIt = struck.Where(h => h.TargetPosition is not null).OrderBy(h => Vector2.Distance(h.TargetPosition!.Value, at))
+                             .Select(h => (uint?)h.Target).FirstOrDefault()
+                       ?? pull.Living(landing[0].Time).Select(p => (Player: p, Pose: pull.Positions.At(p, landing[0].Time))).Where(p => p.Pose is not null)
+                              .OrderBy(p => Vector2.Distance(p.Pose!.Value.Position, at)).Select(p => p.Player).First();
+            var onItFromHim = far.Where(p => p.Player == onIt).Select(p => (double?)p.FromHim).FirstOrDefault();
+            if (onIt == far[0].Player || onItFromHim >= far[0].FromHim - 1) jumpsOnTheFarthest++;
+            landingHits.Observe(pull, struck.Where(h => h.Target != onIt), h => $"Super Jump's landing at K {Spread.F(fight.K(h.Time))}");
+            static string Gap(double gap) => gap > 0.5 ? $" (drawn {Spread.F(gap)} s from a sample)" : "";
+            var onItGap = far.Where(p => p.Player == onIt).Select(p => p.Gap).FirstOrDefault();
+            jumpDetails.Add($"{fight.Name} at K {Spread.F(fight.K(landing[0].Time))}: landed on {pull.Who(onIt)}, "
+                            + (onItFromHim is { } d ? $"{Spread.F(d)} y from him as the bar ended{Gap(onItGap)}" : "not drawn as the bar ended")
+                            + $"; the farthest then {pull.Who(far[0].Player)} at {Spread.F(far[0].FromHim)} y{Gap(far[0].Gap)}; hit "
+                            + (struck.Count == 0 ? "nobody" : string.Join(", ", struck.Select(h => $"{pull.Who(h.Target)}"
+                                + (h.TargetPosition is { } p ? $" {Spread.F(Vector2.Distance(p, at))} y from the spot" : "")))));
         }
     }
 

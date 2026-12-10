@@ -127,7 +127,8 @@ internal sealed class TeaP2ChakramsPullLogs : ITeaPullLogMeasures
     private void ObservePhoton(TeaP2Fight fight)
     {
         var pull = fight.Pull;
-        foreach (var volley in fight.Volleys(P2ActionId.PhotonHit))
+        // The Chakrams part's Photon alone: Photon 2 hits the tanks only, measured with the Super Jump part.
+        foreach (var volley in fight.Volleys(P2ActionId.PhotonHit).Where(v => fight.K(v[0].Time) < TeaP2SuperJumpPullLogs.Photon2After))
         {
             photonVolleys++;
             var hits = volley.Where(h => h.HitSomeone && ActorIds.IsPlayer(h.Target)).ToList();

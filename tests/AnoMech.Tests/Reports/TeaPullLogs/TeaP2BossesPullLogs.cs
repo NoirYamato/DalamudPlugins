@@ -116,7 +116,7 @@ internal sealed class TeaP2BossesPullLogs : ITeaPullLogMeasures
     private void ObserveTheProvokes(TeaP2Fight fight)
     {
         var pull = fight.Pull;
-        foreach (var provoke in pull.Hits.Where(h => h.Action == TeaLogIds.Provoke && ActorIds.IsPlayer(h.Source) && h.Time >= fight.JKick
+        foreach (var provoke in pull.Hits.Where(h => h.Action == TeaLogIds.Provoke && ActorIds.IsPlayer(h.Source) && h.Time >= fight.JKick && fight.InP2(h.Time)
                                                      && (h.Target == fight.BruteJustice || h.Target == fight.CruiseChaser)))
         {
             if (pull.TargetOf(provoke.Target, provoke.Time.AddSeconds(-0.05)) == provoke.Source) continue;
@@ -132,13 +132,13 @@ internal sealed class TeaP2BossesPullLogs : ITeaPullLogMeasures
     private void ObserveTheSetOff(TeaP2Fight fight, uint boss, float hitbox)
     {
         var pull = fight.Pull;
-        var casts = pull.Casts.Where(c => c.Source == boss && c.Time >= fight.JKick).ToList();
+        var casts = pull.Casts.Where(c => c.Source == boss && c.Time >= fight.JKick && fight.InP2(c.Time)).ToList();
         var held = casts.Select((c, i) => (From: c.Time,
                                            To: HeldIntoTheNextBar.Contains(c.Action) ? i + 1 < casts.Count ? casts[i + 1].Time : DateTimeOffset.MaxValue
                                                : c.Time.AddSeconds(c.Seconds + 0.3 + 3.5)))
                         .ToList();
-        var moves = pull.Moves.Where(m => m.Actor == boss && m.Time >= fight.JKick).Select(m => m.Time).ToList();
-        var end = fight.Wiped ?? pull.End ?? fight.JKick;
+        var moves = pull.Moves.Where(m => m.Actor == boss && m.Time >= fight.JKick && fight.InP2(m.Time)).Select(m => m.Time).ToList();
+        var end = fight.P3Begins is { } p3 && p3 < (fight.Wiped ?? pull.End ?? p3) ? p3 : fight.Wiped ?? pull.End ?? fight.JKick;
         var farthest = (double?)null;
         for (var t = fight.At(5); t < end; t = t.AddSeconds(0.5))
         {
@@ -158,7 +158,7 @@ internal sealed class TeaP2BossesPullLogs : ITeaPullLogMeasures
     private void ObserveTheBars(TeaP2Fight fight)
     {
         var pull = fight.Pull;
-        foreach (var cast in pull.Casts.Where(c => c.Time >= fight.JKick && (c.Source == fight.BruteJustice || c.Source == fight.CruiseChaser)))
+        foreach (var cast in pull.Casts.Where(c => c.Time >= fight.JKick && fight.InP2(c.Time) && (c.Source == fight.BruteJustice || c.Source == fight.CruiseChaser)))
         {
             var lines = pull.Moves.Where(m => m.Actor == cast.Source && m.Time > cast.Time && PullLog.Seconds(cast.Time, m.Time) < cast.Seconds).ToList();
             if (lines.Count == 0 || pull.CastAt(cast) is not { } from) continue;
@@ -178,8 +178,8 @@ internal sealed class TeaP2BossesPullLogs : ITeaPullLogMeasures
     {
         var pull = fight.Pull;
         var lines = pull.Moves.Where(m => m.Actor == boss).ToList();
-        var end = fight.Wiped ?? pull.End ?? fight.JKick;
-        foreach (var release in PullLog.Clusters(pull.Hits.Where(h => h.Source == boss && bars.Contains(h.Action) && h.Time >= fight.JKick), h => h.Time, 1)
+        var end = fight.P3Begins is { } p3 && p3 < (fight.Wiped ?? pull.End ?? p3) ? p3 : fight.Wiped ?? pull.End ?? fight.JKick;
+        foreach (var release in PullLog.Clusters(pull.Hits.Where(h => h.Source == boss && bars.Contains(h.Action) && h.Time >= fight.JKick && fight.InP2(h.Time)), h => h.Time, 1)
                                        .Select(v => v[0]))
         {
             if (release.Time >= end || pull.ServerAt(boss, release.Time) is not { } spot || fight.HeadingOf(boss, release.Time) is not { } facing) continue;

@@ -30,4 +30,44 @@ public class TeaP2SuperJumpPullLogsTests
 
         Assert.That(Findings(new TeaP2SuperJumpPullLogs(), pull).Named("Super Jump lands on the player farthest").Verdict, Is.EqualTo(Verdict.Matches));
     }
+
+    // A still player logs no move: its last sample stands. The healer that stood still out west was the farthest, and the
+    // landing's own hit names it, though a damage dealer stood nearer the spot as drawn.
+    [Test]
+    public void TheOneLandedOnIsTheLandingsOwnHitAndAStillPlayerCountsFromItsLastSample()
+    {
+        var pull = TeaP2TestPull.Of(
+        [
+            Placed(K(150), BruteJustice, At(0f, -10f), 0f), .. Stands(1, new Vector2(0f, -6f), 150, 158), .. Stands(3, new Vector2(0f, 15f), 150, 150),
+            .. Stands(5, new Vector2(1.5f, 13f), 150, 158),
+            Cast(K(152.5), BruteJustice, P2ActionId.SuperJump, 3.6f),
+            Hit(K(156.6), BruteJustice, P2ActionId.SuperJumpLanding, Player(3), targetAt: At(0f, 15f), aoe: true),
+            AbilityAt(K(156.6), BruteJustice, P2ActionId.SuperJumpLanding, At(1.2f, 13.4f), 0f),
+        ]);
+        var finding = Findings(new TeaP2SuperJumpPullLogs(), pull).Named("Super Jump lands on the player farthest");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(finding.Verdict, Is.EqualTo(Verdict.Matches));
+            Assert.That(finding.Details.Single(), Does.Contain("landed on WhiteMage"));
+        });
+    }
+
+    // P3's Wormhole plays its own Super Jump by P2's ids once Alexander Prime has cast: no P2 finding reads it.
+    [Test]
+    public void ASuperJumpAfterAlexanderPrimesFirstCastIsP3sAndLeftOut()
+    {
+        var pull = TeaP2TestPull.Of(
+        [
+            Enemy(K(160), AlexanderPrime, AnoMech.Scenarios.Tea.TeaConstants.BNpcBaseId.AlexanderPrime, At(0f, 0f), 0f),
+            Cast(K(170), AlexanderPrime, 0x4A8B, 5f),
+            Placed(K(280), BruteJustice, At(0f, -10f), 0f), .. Stands(1, new Vector2(0f, -6f), 280, 288), .. Stands(3, new Vector2(0f, 15f), 280, 288),
+            Cast(K(282.5), BruteJustice, P2ActionId.SuperJump, 3.6f),
+            Hit(K(286.6), BruteJustice, P2ActionId.SuperJumpLanding, Player(1), aoe: true), AbilityAt(K(286.6), BruteJustice, P2ActionId.SuperJumpLanding, At(0f, -6f), 0f),
+        ], ends: 400);
+
+        Assert.That(Findings(new TeaP2SuperJumpPullLogs(), pull).Named("Super Jump lands on the player farthest").Verdict, Is.EqualTo(Verdict.NotInTheseLogs));
+    }
+
+    private const uint AlexanderPrime = 0x40000060;
 }

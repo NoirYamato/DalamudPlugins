@@ -18,7 +18,7 @@ internal sealed class TeaP2DeathsPullLogs : ITeaPullLogMeasures
     {
         if (TeaP2Fight.Of(pull) is not { } fight) return;
         var inThisPull = new Dictionary<string, int>();
-        foreach (var death in pull.Deaths.Where(d => d.Died >= fight.JKick))
+        foreach (var death in pull.Deaths.Where(d => d.Died >= fight.JKick && fight.InP2(d.Died)))
         {
             var recent = pull.Hits.Where(h => h.Target == death.Player && (pull.IsOfTheFight(h.Source) || h.Source == death.Player)
                                               && PullLog.Seconds(h.Time, death.Died) is >= -0.05 and < Before)
@@ -36,7 +36,7 @@ internal sealed class TeaP2DeathsPullLogs : ITeaPullLogMeasures
                        + (blamed is { } last ? $", from {pull.HpAt(death.Player, last.Time)} HP{(fatal is null ? "; no effect result of it shows 0 HP" : "")}" : ""));
         }
         var dead = (fight.Wiped ?? pull.End) is { } end ? pull.Players.Count(p => !pull.IsAlive(p, end)) : 0;
-        ends.Add($"{fight.Name}: reached {pull.Reached}, {pull.Deaths.Count(d => d.Died >= fight.JKick)} deaths from J Kick on, {dead} of {pull.Players.Count()} dead "
+        ends.Add($"{fight.Name}: reached {pull.Reached}, {pull.Deaths.Count(d => d.Died >= fight.JKick && fight.InP2(d.Died))} deaths from J Kick on, {dead} of {pull.Players.Count()} dead "
                  + $"as it ended at K {Spread.F(fight.K(fight.Wiped ?? pull.End ?? fight.JKick))}"
                  + (inThisPull.Count == 0 ? "" : $": {string.Join("; ", inThisPull.OrderByDescending(c => c.Value).Select(c => $"{c.Key} x{c.Value}"))}"));
     }

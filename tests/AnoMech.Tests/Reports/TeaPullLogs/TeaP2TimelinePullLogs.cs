@@ -202,7 +202,7 @@ internal sealed class TeaP2TimelinePullLogs : ITeaPullLogMeasures
         Number("Earth Missile cast", Starts(P2ActionId.EarthMissile));
         Number("Earth Missile lands", Hits(P2ActionId.EarthMissile));
         Number("sludge appears", Clustered(fight.ObjectsAppearing(P2EObjId.Sludge).Select(o => o.Time)).Take(1));
-        Number("markers", Clustered(pull.HeadMarkers.Where(m => m.Time >= fight.JKick && m.Id is P2LockonId.Enumeration or P2LockonId.IceMissile)
+        Number("markers", Clustered(pull.HeadMarkers.Where(m => m.Time >= fight.JKick && fight.InP2(m.Time) && m.Id is P2LockonId.Enumeration or P2LockonId.IceMissile)
                                          .Select(m => m.Time)).Take(1));
         Number("Hidden Minefield read", Placed(fight, P2ActionId.HiddenMinefield));
         Number("Hidden Minefield cast", Starts(P2ActionId.HiddenMinefield));
