@@ -2,7 +2,7 @@
   "Author": "Anomek, Noir Yamato",
   "Name": "NoirMech",
   "InternalName": "NoirMech",
-  "AssemblyVersion": "0.5.2.9",
+  "AssemblyVersion": "0.5.2.10",
   "MinimumDalamudVersion": "15.0.3.5",
   "Description": "A modified version of AnoMech by Anomek with EU LPDU strats for TOP and TEA, and a pause for studying mechanics mid-run. Disable AnoMech while using NoirMech.",
   "ApplicableVersion": "any",
