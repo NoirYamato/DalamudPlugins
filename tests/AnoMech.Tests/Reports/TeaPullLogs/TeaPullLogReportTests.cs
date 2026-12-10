@@ -3,6 +3,7 @@ using static AnoMech.Scenarios.Tea.TeaP1Constants;
 using static AnoMech.Scenarios.Tea.TeaP2Constants;
 using static AnoMech.Tests.ActLogLines;
 using static AnoMech.Tests.TeaTestPull;
+using P3 = AnoMech.Scenarios.Tea.TeaP3Constants;
 using P4 = AnoMech.Scenarios.Tea.TeaP4Constants;
 
 namespace AnoMech.Tests;
@@ -67,6 +68,29 @@ public class TeaPullLogReportTests
             Hit(TeaP2TestPull.K(131), TeaP2TestPull.BruteJustice, P2ActionId.Gavel, Player(1), aoe: true),
             Hit(TeaP2TestPull.K(156.6), TeaP2TestPull.BruteJustice, P2ActionId.SuperJumpLanding, Player(7), aoe: true),
             Hit(TeaP2TestPull.K(160), TeaP2TestPull.BruteJustice, P2ActionId.ApocalypticRay, ActorIds.None),
+        ]),
+        // Temporal Stasis cast over a party nobody placed, and one where every P3 attack comes once with nobody placed: a future,
+        // a cone of each robot's, a Chastening Heat and a spear, an orb set off, a crystal dropped, the True Heart appearing,
+        // Super Jump, a Repentance, Mega Holy, a fall and the last blow on a dead player under a limit break.
+        TeaP3TestPull.Of([]),
+        TeaP3TestPull.Of(
+        [
+            Gains(TeaP3TestPull.S(1.7), AnoMech.Scenarios.Tea.TeaPlaintIds.HouseArrest, 0f, TeaP3TestPull.Alexander, Player(1)),
+            Hit(TeaP3TestPull.S(15.1), TeaP3TestPull.CruiseChaser, P3.P3ActionId.AlphaSword, Player(3)),
+            Hit(TeaP3TestPull.S(15.2), TeaP3TestPull.BruteJustice, P3.P3ActionId.Flarethrower, Player(4), aoe: true),
+            Cast(TeaP3TestPull.S(24.46), TeaP3TestPull.Alexander, P3.P3ActionId.ChasteningHeat, 5f),
+            Hit(TeaP3TestPull.S(32.6), TeaP3TestPull.Alexander, P3.P3ActionId.DivineSpear, Player(1)),
+            Enemy(TeaP3TestPull.S(53.44), 0x400000B0, P3.P3ActorId.PlasmasphereBase, Centre, 0f),
+            Hit(TeaP3TestPull.S(60), 0x400000B0, P3.P3ActionId.Aetheroplasm, Player(5), aoe: true),
+            Hit(TeaP3TestPull.S(66.3), TeaP3TestPull.HelperA, P3.P3ActionId.JudgmentCrystalDrop, Player(6), aoe: true),
+            Enemy(TeaP3TestPull.S(66.91), 0x400000B1, P3.P3ActorId.TrueHeartBase, Centre, 0f),
+            Hit(TeaP3TestPull.S(106.5), TeaP3TestPull.BruteJustice, P3.P3ActionId.SuperJumpLanding, Player(7), aoe: true),
+            Hit(TeaP3TestPull.S(163.75), TeaP3TestPull.Alexander, AnoMech.Scenarios.Tea.TeaConstants.ActionId.VoidOfRepentance, ActorIds.None),
+            Cast(TeaP3TestPull.S(187.17), TeaP3TestPull.Alexander, P3.P3ActionId.MegaHoly, 4f),
+            NameToggle(TeaP3TestPull.S(238.2), TeaP3TestPull.CruiseChaser, false),
+            Gains(TeaP3TestPull.S(300), P3.P3PlayerActionId.TankLimitBreak3.Values.First(), 8f, Player(1), Player(2)),
+            UpdateHp(TeaP3TestPull.S(301), Player(2), 0, Centre),
+            Hit(TeaP3TestPull.S(304.98), TeaP3TestPull.Alexander, P3.P3ActionId.DivineJudgmentsLastBlow, Player(2), aoe: true),
         ]),
         // Perfect Alexander turning targetable and nothing more, and one where every P4 attack comes once with nobody placed:
         // a dealing with one status, an Ordain with no beacon, a verdict, both Optical Sight bars with no marker, a stack

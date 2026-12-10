@@ -439,8 +439,8 @@ anywhere, since they hold other players' names.
 - TEA's report is `Reports/TeaPullLogs/TeaPullLogReport.cs` (`TeaUnverifiedValues`, run the same way with
   `--filter Name=TeaUnverifiedValues`, writing `pull-logs/tea-unverified.txt`). Its measure classes
   (`TeaPullLogReport.Measures`) cover P1: the timeline, the actors, the Protean Waves, the Liquid Hand and the cleaves,
-  the dolls and Emboli, Drainage and Throttle, Limit Cut and the deaths; P2; and P4 (P2's and P4's bullets close this
-  list).
+  the dolls and Emboli, Drainage and Throttle, Limit Cut and the deaths; P2; P3; and P4 (P2's, P3's and P4's bullets
+  close this list).
   `TeaPullLogReportTests` is its companion. `TeaSource` names the files its findings look in; the two on the Liquid's
   facing lock (it keeps its facing and stands still through a Protean sequence) look in `TeaBoss.cs`, where the lock is
   played (`KeepItsFacing`).
@@ -576,7 +576,18 @@ anywhere, since they hold other players' names.
     moving the judgment for later: the bots hold in front of the shield until it, and the third pass waits for it). One
     tornado the cone missed flooded the arena 25.73 s after its wave, which the sim plays for any tornado left standing
     (`TornadoFloodsAfterItsWave`, with a finding of its own).
-  - P4's measures (`TeaP4*PullLogs`, after P2's in `Measures`, with `TeaP4Source` naming P4's files): as P4 begins (the
+  - P3's measures (`TeaP3*PullLogs`, after P2's in `Measures`, with `TeaP3Source` naming P3's files): the timeline (every
+    cast, ability, add line, status, tether, marker and the music change of the four parts, each kind numbered within the
+    part it falls in, and each bar's release after its cast line against the sheet's seconds), the robots' cones (each at
+    its closest living player it has not yet gone at, and whom each hit killed against the Stasis's and Inception's rules),
+    Divine Judgment's last blow (the tank limit break 3's status and its 1.0 s before the blow) and the deaths. Each reads a
+    pull from Temporal Stasis's cast line (`TeaP3Fight`) on the fight's clock S, as the scenario lays its parts out, until
+    Perfect Alexander first turns targetable where a pull reaches P4 (`Ends`). A part's literal is read from its
+    `fight.X(start + 4.8f)` line, or its `wormhole.` or `judgment.` line, and put on S by where its part starts
+    (`TeaP3Source.Part`); an appearing matches from 0.15 s before the sim's time to 0.55 s after it, as P2's do, and a row
+    whose time is the party's doing (the robots' and his falls, Divine Judgment's success) is a pick and reads
+    inconclusive.
+  - P4's measures (`TeaP4*PullLogs`, after P3's in `Measures`, with `TeaP4Source` naming P4's files): as P4 begins (the
     music, the arena's slots, where he stands and faces, Enigma Codex, his clones), the timeline, the Final Word (its
     statuses, both orders, the march), Optical Sight, alpha (the clones and the projections, their tethers, who casts
     each shown row, the Plaints, the crosses, the slots and his model state), beta, the busters (Capital Punishment's
@@ -3692,9 +3703,9 @@ party-only, no solo or multiplayer. Upstream's "Wormhole" scenario stays on the 
 - The gate's buckets are `tea-p3-human` and `tea-p3` (every other `TeaP3AlexanderPrime` class); `-Phase TeaP3` runs
   them with Wormhole's and the catalog-wide cases for both. The soak filter is
   `FullyQualifiedName~ScenarioCatalogTests&Name~Alexander&Name~Prime`.
-- The ACT pull-log report has no P3 measure class yet: the values above are upstream's reference timeline (its whole P3
-  before it was trimmed to Wormhole), Alninio's board and the Action sheet, unchecked against the user's logs, which
-  reach P3 in the clear.
+- The values above are upstream's reference timeline (its whole P3 before it was trimmed to Wormhole), Alninio's board
+  and the Action sheet. The TEA pull-log report measures them (`TeaP3*PullLogs`, the pull-log report's P3 bullet); they
+  are unchecked against the user's logs until it is run on them, which reach P3 in the clear.
 - In-game checks owed, in the fight's order: the robots and Alexander Prime drawn with their layout ids, the futures'
   icons, time standing still (Temporal Displacement holding the player, the weather and music) and the cones landing in
   it, his warp in; the busters' bars and the spears' cones; Inception's layout with Shanoa, the orbs, their tethers and
