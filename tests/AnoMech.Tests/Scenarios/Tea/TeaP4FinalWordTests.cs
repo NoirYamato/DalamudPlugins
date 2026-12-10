@@ -247,15 +247,14 @@ public class TeaP4FinalWordTests
 
     // On its beacon it has no way from it, and goes backward along its own facing: facing north it goes south, 7.1 y to
     // the rim, facing south it goes north, and facing east it goes west, 15.28 y to the rim. A bot is pushed at one speed,
-    // past the rim 1.42 and 3.06 s into the push; the human, standing still, is pushed from 0.5 s in, the march's length in
-    // the time left, and its fake client eases that slide out, 1 - (1 - t)^2 of the way at t of its time, past the rim
-    // 1.20 and 2.32 s in.
+    // past the rim 1.42 and 3.06 s into the push; the human's fake client walks its forced approach at 6 y/s from the
+    // first resend, past the rim 1.20 and 2.57 s in.
     [TestCase(MathF.PI, false, 1.42f)]
     [TestCase(MathF.PI, true, 1.20f)]
     [TestCase(0f, false, float.NaN)]
     [TestCase(0f, true, float.NaN)]
     [TestCase(MathF.PI / 2f, false, 3.06f)]
-    [TestCase(MathF.PI / 2f, true, 2.32f)]
+    [TestCase(MathF.PI / 2f, true, 2.57f)]
     public void ADarkFollowerOnItsBeaconGoesBackwardAlongItsOwnFacing(float facing, bool player, float crossesTheRimAfter)
     {
         var lives = float.IsNaN(crossesTheRimAfter);

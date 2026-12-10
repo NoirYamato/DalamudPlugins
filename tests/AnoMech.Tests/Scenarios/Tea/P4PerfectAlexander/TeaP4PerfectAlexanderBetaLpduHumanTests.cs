@@ -284,10 +284,11 @@ public class TeaP4PerfectAlexanderBetaLpduHumanTests
         => Loses(DarkLong, new TeaP4HumanStance { BeforeTheBetaMarch = _ => WaymarkTwo + Off(3.4f, 200f) }, [PastTheRim(MainTank)], twoLandOn: twice,
             northClone: northClone);
 
-    // Past the rim at 52.5, so the run freezes at 57.5, before the light short's House Arrest death would show at 58.03.
+    // Past the rim at 53.03, walking its march, so the run freezes on the frame the light short's House Arrest death shows.
     [Test]
     public void ADarkShortNorthOfWaymarkTwoIsPushedPastTheRim()
-        => Loses(DarkShort, new TeaP4HumanStance { BeforeTheBetaMarch = _ => WaymarkTwo + Off(3.4f, 0f) }, [PastTheRim(PhysRangedDps)]);
+        => Loses(DarkShort, new TeaP4HumanStance { BeforeTheBetaMarch = _ => WaymarkTwo + Off(3.4f, 0f) }, [PastTheRim(PhysRangedDps)],
+            mayAlsoLose: [HouseArrest(ShieldHealer)]);
 
     [Test]
     public void ADarkShortWestNorthWestOfWaymarkTwoPullsHouseArrestApart()

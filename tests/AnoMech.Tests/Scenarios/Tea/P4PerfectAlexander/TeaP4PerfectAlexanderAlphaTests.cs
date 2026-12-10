@@ -258,7 +258,7 @@ public class TeaP4PerfectAlexanderAlphaTests
             }
             foreach (var at in new[] { 33.3f, 33.5f, 34.0f, 35.5f })
                 if (p.Crossed(at))
-                    projectionsLeft.Add(p.World.Children.OfType<SimEnemy>().Count(enemy => enemy.IsActive && enemy.BNpcBaseId == P4ActorId.Projection));
+                    projectionsLeft.Add(p.World.Children.OfType<SimEnemy>().Count(enemy => enemy.IsActive && !enemy.Dead && enemy.BNpcBaseId == P4ActorId.Projection));
             if (p.Crossed(74.0f))
                 clonesLeft = p.World.Children.OfType<SimEnemy>().Count(enemy => enemy.IsActive && enemy.BNpcBaseId == P4ActorId.PerfectAlexanderBase) - 1;
         });
@@ -292,7 +292,7 @@ public class TeaP4PerfectAlexanderAlphaTests
                 Assert.That(WarpEnds(rows, clones[bearing].Actor), Is.EqualTo(new[] { 8.17f, 32.24f }).Within(0.05f), $"the clone on {bearing} shown, and again");
                 Assert.That(WarpStarts(rows, clones[bearing].Actor), Is.EqualTo(new[] { 30.45f, 48.46f }).Within(0.05f), $"the clone on {bearing} warping out");
             }
-            Assert.That(projectionsLeft, Is.EqualTo(new[] { 8, 7, 4, 0 }), "the Shared Sentence's at 33.37, the Assaults' at 33.76, the rest at 35.43");
+            Assert.That(projectionsLeft, Is.EqualTo(new[] { 8, 7, 4, 0 }), "standing: the Shared Sentence's dies at 33.37, the Assaults' at 33.76, the rest at 35.43");
             Assert.That(clonesLeft, Is.EqualTo(4), "the clones stay");
         });
     }

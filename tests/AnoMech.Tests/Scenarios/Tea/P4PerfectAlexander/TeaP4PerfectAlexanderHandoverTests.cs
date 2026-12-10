@@ -421,8 +421,8 @@ public class TeaP4PerfectAlexanderHandoverTests
     [TestCase(1, "OT,M2,H2,H1,R1,R2,MT,M1 Spread 337.5 22.5", 248668, 47558, "-7.583 -11.304; 10.157 -8.806; 1.855 -7.309; 0.178 17.463; -15.482 -0.100")]
     [TestCase(2, "OT,H1,H2,R2,M2,R1,M1,MT Stack 337.5 67.5", 771093, 595105, "0.486 0.172; -2.943 -14.612; 0.084 0.207; -2.975 -14.637; 0.462 0.210")]
     [TestCase(3, "H1,R2,MT,M2,M1,OT,R1,H2 Stack 337.5 22.5", 293519, 808634, "-3.104 -14.957; 0.241 0.387; -2.775 -14.675; 0.273 0.279; 0.273 -0.083")]
-    [TestCase(7, "M1,R2,H2,MT,H1,M2,R1,OT Spread 337.5 22.5", 383220, 74933, "1.868 -7.416; 16.397 0.331; 1.053 -13.958; -15.470 -0.248; 0.189 17.383")]
-    [TestCase(1234567, "OT,R2,M2,H2,MT,H1,R1,M1 Spread 337.5 67.5", 779105, 813703, "0.897 -13.961; 10.116 -8.778; -15.536 -0.060; 2.036 -7.391; 0.361 17.400")]
+    [TestCase(7, "M1,R2,H2,MT,H1,M2,R1,OT Spread 337.5 22.5", 383220, 74933, "1.868 -7.415; 16.397 0.331; 1.053 -13.958; -15.470 -0.248; 0.189 17.383")]
+    [TestCase(1234567, "OT,R2,M2,H2,MT,H1,R1,M1 Spread 337.5 67.5", 779105, 813703, "0.897 -13.961; 10.116 -8.778; -15.536 -0.060; 2.036 -7.391; 0.362 17.399")]
     public void ARunFromBetaPlaysASeedAsItDidWhenThePartWasBuilt(int seed, string theRolls, int theStreamsNextDraw, int theJitterStreamsNextDraw, string fiveSeatsStand)
     {
         var (rolls, next, jitter, stand) = ("", -1, -1, "");

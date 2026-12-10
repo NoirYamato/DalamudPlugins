@@ -27,6 +27,9 @@ public class TeaP4ProjectionsTests
     private const string TetherCleared = "0x2F";
     private const string ActionTimeline = "0x197";
     private const string FadeOut = "0x25F";
+    private const string Death = "0xE";
+    // A leaving projection dies, its body faded a second later and taken away as the fade ends.
+    private const float TheBodyGoesAfter = 1f + 1.7f;
 
     private static readonly PartyRole[] Dealt = [OffTank, CasterDps, MeleeDpsA, MainTank, ShieldHealer, RegenHealer, MeleeDpsB, PhysRangedDps];
 
@@ -148,7 +151,7 @@ public class TeaP4ProjectionsTests
     }
 
     // Shared Sentence's projection (slot 7) at 6.0, the Assaults' (slots 3-5) at 6.4 and the rest (0-2 and 6) at 8.0, each
-    // tether dropped before its projection, which is taken away with no fade-out.
+    // tether dropped before its projection dies, its body taken away later, with no fade-out.
     [TestCase(8, 8)]
     [TestCase(15, 15)]
     public void TheProjectionsLeaveInThreeGroupsEachTetherFirst(int fromFrames, int toFrames)
@@ -171,11 +174,15 @@ public class TeaP4ProjectionsTests
             {
                 var seats = slots.Select(slot => Dealt[slot]).ToList();
                 var cleared = rows.Where(row => row.Row["id"] == TetherCleared && seats.Contains(run.Seat(row.Row["actor"]))).ToList();
-                var gone = rows.Where(row => row.Row["kind"] == "despawn" && slots.Select(slot => projections[slot]).Contains(row.Row["actor"])).ToList();
+                var leaving = slots.Select(slot => projections[slot]).ToList();
+                var died = rows.Where(row => row.Row["kind"] == "ac" && row.Row["id"] == Death && leaving.Contains(row.Row["actor"])).ToList();
+                var gone = rows.Where(row => row.Row["kind"] == "despawn" && leaving.Contains(row.Row["actor"])).ToList();
                 Assert.That(cleared, Has.Count.EqualTo(slots.Length), $"slots {string.Join(",", slots)}' tethers");
+                Assert.That(died, Has.Count.EqualTo(slots.Length), $"slots {string.Join(",", slots)}' projections' deaths");
                 Assert.That(gone, Has.Count.EqualTo(slots.Length), $"slots {string.Join(",", slots)}' projections");
-                Assert.That(cleared.Concat(gone).Select(row => Time(row.Row)), Has.All.EqualTo(at).Within(TimelineRun.FrameLate));
-                Assert.That(cleared.Max(row => row.Index), Is.LessThan(gone.Min(row => row.Index)));
+                Assert.That(cleared.Concat(died).Select(row => Time(row.Row)), Has.All.EqualTo(at).Within(TimelineRun.FrameLate));
+                Assert.That(gone.Select(row => Time(row.Row)), Has.All.EqualTo(at + TheBodyGoesAfter).Within(TimelineRun.FrameLate));
+                Assert.That(cleared.Max(row => row.Index), Is.LessThan(died.Min(row => row.Index)));
             }
         });
     }
@@ -558,7 +565,7 @@ public class TeaP4ProjectionsTests
     }
 
     // Each group at its time, its tethers first (98 from each player, and a future whichever end leaves first), then its
-    // projections despawned, with no fade-out; the others still standing.
+    // projections dying, their bodies taken away later, with no fade-out; the others still standing.
     [TestCase(8, 8)]
     [TestCase(15, 15)]
     public void BetasProjectionsLeaveByGroupEachTetherFirst(int fromFrames, int toFrames)
@@ -577,13 +584,13 @@ public class TeaP4ProjectionsTests
                 var leaving = roles.Select(role => ProjectionOf(run, role)).ToList();
                 var cleared = rows.Where(row => row.Row["id"] == TetherCleared && run.Seats.TryGetValue(row.Row["actor"], out var seat)
                     && seats.Contains(seat)).ToList();
-                var gone = rows.Where(row => row.Row["kind"] == "despawn" && leaving.Contains(row.Row["actor"])).ToList();
+                var died = rows.Where(row => row.Row["kind"] == "ac" && row.Row["id"] == Death && leaving.Contains(row.Row["actor"])).ToList();
                 Assert.That(cleared, Has.Count.EqualTo(roles.Length), $"{string.Join(",", roles)}: their 98s");
-                Assert.That(gone, Has.Count.EqualTo(roles.Length), $"{string.Join(",", roles)}: their projections");
-                Assert.That(cleared.Concat(gone).Select(row => Time(row.Row)), Has.All.EqualTo(at).Within(TimelineRun.FrameLate));
-                Assert.That(cleared.Max(row => row.Index), Is.LessThan(gone.Min(row => row.Index)), "the tethers first");
+                Assert.That(died, Has.Count.EqualTo(roles.Length), $"{string.Join(",", roles)}: their projections");
+                Assert.That(cleared.Concat(died).Select(row => Time(row.Row)), Has.All.EqualTo(at).Within(TimelineRun.FrameLate));
+                Assert.That(cleared.Max(row => row.Index), Is.LessThan(died.Min(row => row.Index)), "the tethers first");
                 var stillThere = projections.Except(leaving).Where(id => BetaLeaves.First(group => group.Roles.Any(role => ProjectionOf(run, role) == id)).At > at);
-                Assert.That(rows.Where(row => row.Row["kind"] == "despawn" && stillThere.Contains(row.Row["actor"]) && Time(row.Row) <= at + TimelineRun.FrameLate),
+                Assert.That(rows.Where(row => row.Row["kind"] == "ac" && row.Row["id"] == Death && stillThere.Contains(row.Row["actor"]) && Time(row.Row) <= at + TimelineRun.FrameLate),
                     Is.Empty, $"{string.Join(",", roles)}: the others still standing");
             }
             // The Restraining Order's future goes with the dark long's projection, House Arrest's with the shorts'.
@@ -594,7 +601,7 @@ public class TeaP4ProjectionsTests
                 (ProjectionOf(run, TeaP4BetaRole.DarkShort), 6.0f),
             }));
             foreach (var future in futureCleared)
-                Assert.That(future.Index, Is.LessThan(rows.Single(row => row.Row["kind"] == "despawn" && row.Row["actor"] == future.Row["actor"]).Index));
+                Assert.That(future.Index, Is.LessThan(rows.Single(row => row.Row["kind"] == "ac" && row.Row["id"] == Death && row.Row["actor"] == future.Row["actor"]).Index));
         });
     }
 
