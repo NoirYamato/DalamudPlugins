@@ -5,10 +5,10 @@ using static AnoMech.Tests.TeaP3TestPull;
 
 namespace AnoMech.Tests;
 
-// Divine Judgment's last blow goes out at S 304.98, the Judgment part's j 119.81.
+// Divine Judgment's last blow goes out at S 268.35, the Judgment part's j 83.18.
 public class TeaP3JudgmentPullLogsTests
 {
-    private const double Blow = 304.98;
+    private const double Blow = 268.35;
 
     private static readonly ushort LimitBreakStatus = P3PlayerActionId.TankLimitBreak3.Values.First();
 

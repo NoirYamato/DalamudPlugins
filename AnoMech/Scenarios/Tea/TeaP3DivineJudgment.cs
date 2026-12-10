@@ -1,8 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game;
 using AnoMech.Core.SimObjects;
+using FFXIVClientStructs.FFXIV.Client.Game;
 using static AnoMech.Scenarios.Tea.TeaP3Constants;
 using Actions = AnoMech.Scenarios.Tea.TeaP3Actions;
 
@@ -11,12 +13,12 @@ namespace AnoMech.Scenarios.Tea;
 // Summon Alexander's add phase and Divine Judgment. He stands north, invincible while Brute Justice stands, and casts
 // Divine Judgment's long bar; Brute Justice south-west and Cruise Chaser south-east, each tethered to him. No health is
 // played, so each falls on the timeline, Cruise Chaser first, then Brute Justice, who takes his invincibility with him,
-// then he: Eternal Darkness and Divine Judgment never run out. J Waves stack Brute Justice's Damage Up while he stands,
-// only shown. After his fall Alexander counts down, and his last blow kills everyone no tank's limit break 3 carries
-// through, short of a tank's invulnerability: its status must have been up TankLimitBreak3TakesHold as the blow lands,
-// and still be, so one goes out between 8 and 1 s before it. The party's gauge stands full from the run's start.
-// UNVERIFIED: when each falls, the party's doing (the slowest clear upstream measured, Cruise Chaser's fall at its pick
-// of his share of the robots' time).
+// then he, each enrage's bar about half done: Eternal Darkness and Divine Judgment never run out. J Waves stack Brute
+// Justice's Damage Up while he stands, only shown. After his fall Alexander counts down, and his last blow kills
+// everyone no tank's limit break 3 carries through, short of a tank's invulnerability: its status must have been up
+// TankLimitBreak3TakesHold as the blow lands, and still be, so one goes out between 8 and 1 s before it. The party's
+// gauge stands full from the run's start.
+// Not the fight's: when each falls is the party's doing, cut short so that a run reaches the countdown sooner.
 public sealed class TeaP3DivineJudgment(TeaP3AlexanderPrime fight)
 {
     internal const string NoTankLimitBreak3 =
@@ -102,7 +104,11 @@ public sealed class TeaP3DivineJudgment(TeaP3AlexanderPrime fight)
         => fight.At(at, () =>
         {
             if (!fight.Played || fight.Alexander.Enemy is not { } alexanderPrime || !alexanderPrime.IsAlive()) return;
-            alexanderPrime.Cast(Actions.DivineJudgment);
+            // Shown only: the bar decides nothing, and as an EnemyAction its release, queued for the bar's end, would hold
+            // the run open past the last blow once he falls half way through it.
+            alexanderPrime.Casting.NativeCast(P3ActionId.DivineJudgment, ActionType.Action, 0f,
+                Actions.DivineJudgment.ReleasesAfter() - CastSpec.ActionEffectOffset, interruptible: false, rotation: alexanderPrime.Rotation,
+                targetId: alexanderPrime.GameObjectId);
             tethers.Clear();
             foreach (var robot in new[] { fight.BruteJustice, fight.CruiseChaser })
                 if (robot.Enemy is { IsActive: true } enemy) tethers[robot] = fight.World.Tether(enemy, alexanderPrime, P3TetherId.Plasmasphere);
@@ -149,7 +155,7 @@ public sealed class TeaP3DivineJudgment(TeaP3AlexanderPrime fight)
         => fight.At(at, () =>
         {
             if (!fight.Played) return;
-            if (fight.Alexander.Enemy is { IsCasting: true } alexanderPrime) alexanderPrime.CancelCast(CastCancelReason.Interrupted);
+            if (fight.Alexander.Enemy is { IsCasting: true } alexanderPrime) alexanderPrime.Casting.Cancel(CastCancelReason.Interrupted);
             foreach (var tether in tethers.Values) tether.Despawn();
             tethers.Clear();
             fight.HeHasFallen();

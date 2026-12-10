@@ -16,7 +16,7 @@ namespace AnoMech.Tests;
 
 // The Judgment part, played with no strat (TeaP3AlexanderPrimeStage, whose header has the timeline): Mega Holy, Summon
 // Alexander's robots, his fall and Divine Judgment's last blow, which only a tank's limit break 3 carries the party
-// through. The stage presses the main tank's at 115.0 unless a test says otherwise.
+// through. The stage presses the main tank's at 78.37 unless a test says otherwise.
 public class TeaP3AlexanderPrimeJudgmentTests
 {
     private static readonly Stage AtJudgment = new() { First = Judgment, Last = Judgment };
@@ -29,14 +29,14 @@ public class TeaP3AlexanderPrimeJudgmentTests
     private const float HeAndCruiseChaserTurnTargetable = 30.00f;
     private const float DivineJudgmentsBar = 30.09f;
     private const float BruteJusticeTurnsTargetable = 31.00f;
-    private static readonly float[] JWaves = Enumerable.Range(0, 11).Select(k => 34.09f + 3.03f * k).ToArray();
-    private const float CruiseChaserFalls = 53.05f;
-    private const float BruteJusticeFalls = 66.88f;
-    private const float HeFalls = 104.22f;
-    private const float Success = 104.35f;
-    private const float TheCountdown = 105.10f;
-    private const float HeVanishes = 106.35f;
-    private const float TheLastBlow = 119.81f;
+    private static readonly float[] JWaves = Enumerable.Range(0, 5).Select(k => 34.09f + 3.03f * k).ToArray();
+    private const float CruiseChaserFalls = 42.59f;
+    private const float BruteJusticeFalls = 48.49f;
+    private const float HeFalls = 67.59f;
+    private const float Success = 67.72f;
+    private const float TheCountdown = 68.47f;
+    private const float HeVanishes = 69.72f;
+    private const float TheLastBlow = 83.18f;
     private const float ItsDeathsShowAfter = 0.18f;
 
     // -- Nobody dead --
@@ -96,7 +96,7 @@ public class TeaP3AlexanderPrimeJudgmentTests
             (P3BattleTalkId.TwoSeconds, $"speaker={P3ActorId.CountdownSpeaker}"),
             (P3BattleTalkId.OneSecond, $"speaker={P3ActorId.CountdownSpeaker}"),
         }));
-        Assert.That(lines.Select(line => line.At), Is.EqualTo(new[] { 19.53f, TheCountdown, 110.04f, 111.05f, 111.95f, 113.04f, 113.97f }).Within(0.05f));
+        Assert.That(lines.Select(line => line.At), Is.EqualTo(new[] { 19.53f, TheCountdown, 73.41f, 74.42f, 75.32f, 76.41f, 77.34f }).Within(0.05f));
     }
 
     // -- The add phase --
@@ -139,7 +139,7 @@ public class TeaP3AlexanderPrimeJudgmentTests
     public void EachRobotFallsInTurnTakingItsTetherAndBruteJusticeHisInvincibility()
     {
         var read = new Dictionary<float, (int Tethers, bool CruiseChaserUp, bool CruiseChaserCasts, bool BruteJusticeUp, bool Invincible, bool BruteJusticesDamageUp)>();
-        var run = AtJudgment.Run(MainTank, stopAt: 68f, probe: p =>
+        var run = AtJudgment.Run(MainTank, stopAt: 50f, probe: p =>
         {
             var fight = Stage.Fight(p);
             foreach (var at in new[] { DivineJudgmentsBar + 0.05f, CruiseChaserFalls + 0.05f, BruteJusticeFalls + 0.05f })
@@ -164,7 +164,7 @@ public class TeaP3AlexanderPrimeJudgmentTests
     public void HeFallsWithHisBarCutAndWarpsOutAfterTheSuccess()
     {
         var read = new Dictionary<float, (bool Casting, bool Up, bool Fallen)>();
-        var run = AtJudgment.Run(MainTank, stopAt: 107f, probe: p =>
+        var run = AtJudgment.Run(MainTank, stopAt: 70.5f, probe: p =>
         {
             var fight = Stage.Fight(p);
             foreach (var at in new[] { HeFalls - 0.05f, HeFalls + 0.05f, HeVanishes + 0.05f })
@@ -184,8 +184,8 @@ public class TeaP3AlexanderPrimeJudgmentTests
         var secondPress = true;
         var run = AtJudgment.Run(MainTank, probe: p =>
         {
-            if (p.Crossed(0.1f) || p.Crossed(114.9f) || p.Crossed(115.1f)) bars.Add(p.World.Party.LimitBreak.FilledBars);
-            if (p.Crossed(116f)) secondPress = Stage.Scenario(p).Presses!.TankLimitBreak3(p.Member(OffTank)!);
+            if (p.Crossed(0.1f) || p.Crossed(78.27f) || p.Crossed(78.47f)) bars.Add(p.World.Party.LimitBreak.FilledBars);
+            if (p.Crossed(79.37f)) secondPress = Stage.Scenario(p).Presses!.TankLimitBreak3(p.Member(OffTank)!);
         });
 
         Assert.That(run.Passed, run.ToString);
@@ -203,7 +203,7 @@ public class TeaP3AlexanderPrimeJudgmentTests
         Assert.That(run.Passed, run.ToString);
         var status = P3PlayerActionId.TankLimitBreak3[LimitBreakOf(MainTank)];
         foreach (var seat in PerRole.All)
-            Assert.That(watch.Gained(seat, status).Select(gain => (gain.At, gain.Seconds)), Is.EqualTo(new[] { (115.0f, 8f) })
+            Assert.That(watch.Gained(seat, status).Select(gain => (gain.At, gain.Seconds)), Is.EqualTo(new[] { (78.37f, 8f) })
                 .Using<(float At, float Seconds)>((a, b) => MathF.Abs(a.At - b.At) < 0.05f && MathF.Abs(a.Seconds - b.Seconds) < 0.05f), seat.ToString());
     }
 
@@ -218,8 +218,8 @@ public class TeaP3AlexanderPrimeJudgmentTests
     }
 
     // Its status must have been up a second as the blow lands, and still be: pressed 8 s or more before it, it has run out.
-    [TestCase(111.5f, TeaP3DivineJudgment.NoTankLimitBreak3)]
-    [TestCase(119.3f, TeaP3DivineJudgment.TankLimitBreak3TooLate)]
+    [TestCase(74.87f, TeaP3DivineJudgment.NoTankLimitBreak3)]
+    [TestCase(82.67f, TeaP3DivineJudgment.TankLimitBreak3TooLate)]
     public void ALimitBreak3PressedOutsideItsWindowCarriesNobody(float pressedAt, string why)
     {
         var run = new Stage { First = Judgment, Last = Judgment, TankLimitBreak3At = pressedAt }.Run(MainTank);
@@ -228,8 +228,8 @@ public class TeaP3AlexanderPrimeJudgmentTests
         Assert.That(run.Deaths.Select(Why), Is.All.EqualTo(why));
     }
 
-    [TestCase(112.0f)]
-    [TestCase(118.7f)]
+    [TestCase(75.37f)]
+    [TestCase(82.07f)]
     public void ALimitBreak3PressedJustInsideItsWindowCarriesEveryone(float pressedAt)
     {
         var run = new Stage { First = Judgment, Last = Judgment, TankLimitBreak3At = pressedAt }.Run(MainTank);
@@ -251,7 +251,7 @@ public class TeaP3AlexanderPrimeJudgmentTests
     {
         var run = new Stage { First = Judgment, Last = Judgment, TankLimitBreak3By = null }.Run(OffTank, probe: p =>
         {
-            if (p.Crossed(112f)) Stage.Scenario(p).Presses!.Invulnerability(p.Member(MainTank)!);
+            if (p.Crossed(75.37f)) Stage.Scenario(p).Presses!.Invulnerability(p.Member(MainTank)!);
         });
 
         Assert.That(run.Deaths.Select(death => death.Role), Is.EquivalentTo(PerRole.All.Where(seat => seat != MainTank)), run.ToString);
@@ -265,11 +265,11 @@ public class TeaP3AlexanderPrimeJudgmentTests
         var run = new Stage { First = Judgment, Last = Judgment, TankLimitBreak3By = null, UserActionsEnabled = userActions }.Run(MainTank, probe: p =>
         {
             watch.See(p);
-            if (p.Crossed(114f)) Press(limitBreak);
+            if (p.Crossed(77.37f)) Press(limitBreak);
         }, takeovers: new Takeover(0f, null));
 
         Assert.That(run.Passed, run.ToString);
-        Assert.That(watch.Gained(RegenHealer, P3PlayerActionId.TankLimitBreak3[limitBreak]).Select(gain => gain.At), Is.EqualTo(new[] { 114f }).Within(0.05f));
+        Assert.That(watch.Gained(RegenHealer, P3PlayerActionId.TankLimitBreak3[limitBreak]).Select(gain => gain.At), Is.EqualTo(new[] { 77.37f }).Within(0.05f));
     }
 
     // A human's press empties the gauge as the sim's does, so a second press of either kind goes nowhere.
@@ -279,8 +279,8 @@ public class TeaP3AlexanderPrimeJudgmentTests
         var bars = -1;
         var run = new Stage { First = Judgment, Last = Judgment, TankLimitBreak3By = null }.Run(MainTank, probe: p =>
         {
-            if (p.Crossed(114f)) Press(4240);
-            if (p.Crossed(114.1f)) bars = p.World.Party.LimitBreak.FilledBars;
+            if (p.Crossed(77.37f)) Press(4240);
+            if (p.Crossed(77.47f)) bars = p.World.Party.LimitBreak.FilledBars;
         }, takeovers: new Takeover(0f, null));
 
         Assert.That(run.Passed, run.ToString);

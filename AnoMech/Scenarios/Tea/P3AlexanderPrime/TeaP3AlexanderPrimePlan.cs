@@ -228,7 +228,7 @@ public static class TeaP3AlexanderPrimePlan
     // On the fight's clock: the main tank's Provoke for Mega Holy, and its limit break 3 for Divine Judgment's last blow.
     public const float JudgmentProvokeAt = 186.65f;
     public static readonly PartyRole TakesHimForMegaHoly = MainTank;
-    public const float TankLimitBreak3At = 300.17f;
+    public const float TankLimitBreak3At = 263.54f;
     public static readonly PartyRole PressesTheTankLimitBreak3 = MainTank;
 
     public static readonly Vector2 AddStackByCruiseChaser = new(2.5f, 6.6f);

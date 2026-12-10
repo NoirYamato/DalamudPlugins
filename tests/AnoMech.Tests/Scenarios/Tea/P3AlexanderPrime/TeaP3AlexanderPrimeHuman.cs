@@ -191,8 +191,8 @@ internal sealed class TeaP3AlexanderPrimeHuman
             var j = parts.Start(Judgment);
             if (seat == TakesHimForMegaHoly) Press("its Provoke for Mega Holy", OnThePartsClock(j, JudgmentProvokeAt, Judgment) + late, Provoke);
             GoTo("the stack by Cruise Chaser", j + 26.88f + late, _ => AddStackSpot(seat, AddStackByCruiseChaser));
-            GoTo("the stack by Brute Justice", j + 53.55f + late, _ => AddStackSpot(seat, AddStackByBruteJustice));
-            GoTo("the stack under him", j + 67.38f + late, _ => AddStackSpot(seat, AddStackUnderHim));
+            GoTo("the stack by Brute Justice", j + 43.09f + late, _ => AddStackSpot(seat, AddStackByBruteJustice));
+            GoTo("the stack under him", j + 48.99f + late, _ => AddStackSpot(seat, AddStackUnderHim));
             if (seat == PressesTheTankLimitBreak3) Press("its limit break 3", OnThePartsClock(j, TankLimitBreak3At, Judgment) + late, LimitBreak3);
         }
     }

@@ -67,11 +67,12 @@ namespace AnoMech.Tests;
 //     28.84 the add phase's layout: he north (0, -12), invincible and untargetable, Brute Justice (-9, 6) shown, Cruise Chaser (9, 6), all
 //           facing south; 28.96 J Storm, he and Cruise Chaser shown; 30.00 both targetable; 30.09 Divine Judgment, 75 s,
 //           both robots tethered to him, and Eternal Darkness, 25 s; 31.00 Brute Justice targetable.
-//     34.09 to 64.39 a J Wave every 3.03 s, Brute Justice's Damage Up 0.54 s after each.
-//     53.05 Cruise Chaser falls; 66.88 Brute Justice falls, and his invincibility with him; 104.22 he falls, his bar cut.
-//     104.35 Divine Judgment's success; 105.10 the countdown's bar and first line; 106.35 he warps out; 110.04 to 113.97
-//           the countdown's lines.
-//     115.0 the main tank's limit break 3 (the stage's, by default); 119.81 the last blow, its deaths shown 0.18 s later;
+//     34.09 to 46.21 a J Wave every 3.03 s, Brute Justice's Damage Up 0.54 s after each.
+//     42.59 Cruise Chaser falls, Eternal Darkness half done; 48.49 Brute Justice falls, and his invincibility with him;
+//           67.59 he falls, Divine Judgment half done and its bar cut.
+//     67.72 Divine Judgment's success; 68.47 the countdown's bar and first line; 69.72 he warps out; 73.41 to 77.34 the
+//           countdown's lines.
+//     78.37 the main tank's limit break 3 (the stage's, by default); 83.18 the last blow, its deaths shown 0.18 s later;
 //           the run reports a second after.
 internal sealed class TeaP3AlexanderPrimeStage
 {
@@ -112,7 +113,7 @@ internal sealed class TeaP3AlexanderPrimeStage
     // Who presses a tank's limit break 3 for Divine Judgment's last blow, and when on Judgment's clock: the stage's press,
     // for a seat that follows the stage.
     public PartyRole? TankLimitBreak3By { get; init; } = MainTank;
-    public float TankLimitBreak3At { get; init; } = 115.0f;
+    public float TankLimitBreak3At { get; init; } = 78.37f;
 
     public IReadOnlyList<PartyRole> CrystalHolders => PerRole.All.Except(OrbHolders).ToList();
 

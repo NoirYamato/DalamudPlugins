@@ -257,27 +257,21 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
         judgment.JWave(start + 34.09f);
         judgment.JWave(start + 37.12f);
         judgment.JWave(start + 40.15f);
+        // The party's doing, cut short: Cruise Chaser and he each fall as his enrage's bar is half done (Eternal Darkness,
+        // Divine Judgment), Brute Justice soon after Cruise Chaser.
+        judgment.CruiseChaserFalls(start + 42.59f);
         judgment.JWave(start + 43.18f);
         judgment.JWave(start + 46.21f);
-        judgment.JWave(start + 49.24f);
-        judgment.JWave(start + 52.27f);
-        // UNVERIFIED, the party's doing: when each falls, as the slowest clear upstream measured has them, Cruise Chaser at
-        // its pick of his share of the robots' time.
-        judgment.CruiseChaserFalls(start + 53.05f);
-        judgment.JWave(start + 55.30f);
-        judgment.JWave(start + 58.33f);
-        judgment.JWave(start + 61.36f);
-        judgment.JWave(start + 64.39f);
-        judgment.BruteJusticeFalls(start + 66.88f);
-        judgment.HeFalls(start + 104.22f);
-        judgment.Success(start + 104.35f);
-        judgment.CountdownBegins(start + 105.10f);
-        judgment.HeVanishes(start + 106.35f);
-        judgment.Counts(start + 110.04f, P3BattleTalkId.FiveSeconds);
-        judgment.Counts(start + 111.05f, P3BattleTalkId.FourSeconds);
-        judgment.Counts(start + 111.95f, P3BattleTalkId.ThreeSeconds);
-        judgment.Counts(start + 113.04f, P3BattleTalkId.TwoSeconds);
-        judgment.Counts(start + 113.97f, P3BattleTalkId.OneSecond);
-        judgment.LastBlow(start + 119.81f);
+        judgment.BruteJusticeFalls(start + 48.49f);
+        judgment.HeFalls(start + 67.59f);
+        judgment.Success(start + 67.72f);
+        judgment.CountdownBegins(start + 68.47f);
+        judgment.HeVanishes(start + 69.72f);
+        judgment.Counts(start + 73.41f, P3BattleTalkId.FiveSeconds);
+        judgment.Counts(start + 74.42f, P3BattleTalkId.FourSeconds);
+        judgment.Counts(start + 75.32f, P3BattleTalkId.ThreeSeconds);
+        judgment.Counts(start + 76.41f, P3BattleTalkId.TwoSeconds);
+        judgment.Counts(start + 77.34f, P3BattleTalkId.OneSecond);
+        judgment.LastBlow(start + 83.18f);
     }
 }

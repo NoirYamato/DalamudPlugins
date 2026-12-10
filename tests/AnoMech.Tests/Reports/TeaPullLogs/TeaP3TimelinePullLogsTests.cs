@@ -192,7 +192,7 @@ public class TeaP3TimelinePullLogsTests
     public void HisFallIsAPick(double early)
     {
         var findings = Findings(new TeaP3TimelinePullLogs(),
-            TeaP3TestPull.Of([Hit(S(185.17 + 104.35 + early), Alexander, P3ActionId.DivineJudgmentSuccess, ActorIds.None)]));
+            TeaP3TestPull.Of([Hit(S(185.17 + 67.72 + early), Alexander, P3ActionId.DivineJudgmentSuccess, ActorIds.None)]));
 
         Assert.That(findings.Named("Divine Judgment's success").Verdict, Is.EqualTo(Verdict.Inconclusive));
     }

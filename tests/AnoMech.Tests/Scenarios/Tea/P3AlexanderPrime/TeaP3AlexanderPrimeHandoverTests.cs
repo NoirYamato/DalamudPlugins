@@ -149,7 +149,7 @@ public class TeaP3AlexanderPrimeHandoverTests
             $"[TestCase({first}, {seed}, \"{rolls}\", {next}, {jitter}, \"{stand}\")]");
     }
 
-    // The same for Judgment, read 118.0 s into it, under him before the last blow, in a run from the Stasis, from Wormhole
+    // The same for Judgment, read 82.0 s into it, under him before the last blow, in a run from the Stasis, from Wormhole
     // and from Judgment. Judgment rolls nothing.
     [TestCase(Stasis, 1, 248668, 478232, "-0.019 -3.637; 0.598 -3.648; 0.829 -3.239; -0.840 -2.408; -0.933 -3.639")]
     [TestCase(Stasis, 1234567, 779105, 533060, "-0.225 -3.726; 0.686 -3.695; 0.764 -3.265; -0.520 -2.429; -0.653 -3.800")]
@@ -160,7 +160,7 @@ public class TeaP3AlexanderPrimeHandoverTests
     public void ARunPlaysASeedAsItDidWhenJudgmentWasBuilt(TeaP3AlexanderPrimePart first, int seed, int theStreamsNextDraw, int theJitterStreamsNextDraw,
         string fiveSeatsStand)
     {
-        var at = new TeaP3AlexanderPrimeParts(first, Judgment).Start(Judgment) + 118.0f;
+        var at = new TeaP3AlexanderPrimeParts(first, Judgment).Start(Judgment) + 82.0f;
         var (next, jitter, stand) = (-1, -1, "");
         var run = ScenarioRun.Execute(typeof(TeaP3AlexanderPrimeScenario), Lpdu, seed, new ScenarioRunOptions
         {

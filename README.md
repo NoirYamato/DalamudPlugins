@@ -108,12 +108,7 @@ All using default NA pf strats unless noted otherwise:
     - P1 Living Liquid _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=898892004518371&preview=1), from the pull to the kill
     - P1 Limit Cut _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=729899133478371&preview=1)
     - P2 BJCC _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=329896150768371&preview=1), the split strat, from J Kick to both bosses' fall
-    - P3 Alexander Prime _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=829897075478371&preview=1), from Temporal Stasis to Divine Judgment's last blow, Wormhole as P3 Wormhole's LPDU strat plays it
-    - P3 Wormhole
-      - EU (default)
-        - [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=829897075478371&preview=1): NAUR's moves, with LPDU's priority for the Enumerations
-      - NA
-        - NAUR
+    - P3 Alexander Prime _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=829897075478371&preview=1), from Temporal Stasis to Divine Judgment's last blow, Wormhole with NAUR's moves and LPDU's priority for the Enumerations
     - P4 Perfect Alexander _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=629893840968371&preview=1), from just before he turns targetable to his fall in Temporal Prison (no health or enrage)
 
 ## Details

@@ -47,7 +47,7 @@ public class TeaP3AlexanderPrimeSecondRunTests
     // Inception cut at 24.0, its orbs making for their players and its crystals marked, or at 50.0, its Plaints dealt and
     // the gold heart flying; Wormhole cut at 22.0, the numbers marked, the chakrams up and the first wormholes lying, or at
     // 33.0, the numbers' vulnerabilities on and the second wormholes lying; Judgment cut at 40.0, the robots up and tethered
-// to him under Divine Judgment's bar, or at 116.0, him gone, the countdown going, the gauge spent and the player's limit
+// to him under Divine Judgment's bar, or at 79.5, him gone, the countdown going, the gauge spent and the player's limit
 // break 3 covering the party. Under godmode, since nobody moves here.
     [TestCase(Stasis, 8f)]
     [TestCase(Stasis, 14f)]
@@ -56,7 +56,7 @@ public class TeaP3AlexanderPrimeSecondRunTests
     [TestCase(Wormhole, 22f)]
     [TestCase(Wormhole, 33f)]
     [TestCase(Judgment, 40f)]
-    [TestCase(Judgment, 116f)]
+    [TestCase(Judgment, 79.5f)]
     public void ARunCutShortLeavesTheNextNothingOfItsOwn(TeaP3AlexanderPrimePart part, float cutAt)
     {
         (Seen AtTheStart, Seen AtTheEnd, IReadOnlyList<object> Strats) first, second, clean;

@@ -23,15 +23,15 @@ namespace AnoMech.Tests;
 public class TeaP3AlexanderPrimeJudgmentLpduAiTests
 {
     private const int Lpdu = 0;
-    private const float TheLastBlow = 119.81f;
-    private const float TheMainTanksLimitBreak3 = 115.0f;
+    private const float TheLastBlow = 83.18f;
+    private const float TheMainTanksLimitBreak3 = 78.37f;
     private const float AtMost = 0.35f;
 
     private static readonly (float At, Vector2 Centre, string Name)[] Stacks =
     [
-        (50.0f, AddStackByCruiseChaser, "by Cruise Chaser"),
-        (65.0f, AddStackByBruteJustice, "by Brute Justice"),
-        (100.0f, AddStackUnderHim, "under him"),
+        (42.0f, AddStackByCruiseChaser, "by Cruise Chaser"),
+        (48.4f, AddStackByBruteJustice, "by Brute Justice"),
+        (60.0f, AddStackUnderHim, "under him"),
     ];
 
     [Test]
@@ -67,12 +67,12 @@ public class TeaP3AlexanderPrimeJudgmentLpduAiTests
         var run = Run(8_200, MainTank, p =>
         {
             watch.See(p);
-            if (p.Crossed(113.5f)) Press(LimitBreakOf(MainTank));
+            if (p.Crossed(76.87f)) Press(LimitBreakOf(MainTank));
         }, human: true);
 
         Assert.That(run.Passed, run.ToString);
         Assert.That(watch.Gained(RegenHealer, P3PlayerActionId.TankLimitBreak3[LimitBreakOf(MainTank)]).Select(gain => gain.At),
-            Is.EqualTo(new[] { 113.5f }).Within(0.05f), "the human's own, and no other");
+            Is.EqualTo(new[] { 76.87f }).Within(0.05f), "the human's own, and no other");
     }
 
     [Test]
@@ -91,7 +91,7 @@ public class TeaP3AlexanderPrimeJudgmentLpduAiTests
     {
         var run = Run(8_400, MainTank, p =>
         {
-            if (p.Crossed(110.0f)) Press(LimitBreakOf(MainTank));
+            if (p.Crossed(73.37f)) Press(LimitBreakOf(MainTank));
         }, human: true);
 
         Assert.That(run.Deaths.Select(death => death.Role), Is.EquivalentTo(PerRole.All), run.ToString);
@@ -121,14 +121,14 @@ public class TeaP3AlexanderPrimeJudgmentLpduAiTests
         var run = Run(8_600, OffTank, p =>
         {
             watch.See(p);
-            if (p.Crossed(113.0f)) Press(LimitBreakOf(OffTank));
+            if (p.Crossed(76.37f)) Press(LimitBreakOf(OffTank));
         }, human: true);
 
         Assert.That(run.Passed, run.ToString);
         Assert.Multiple(() =>
         {
             Assert.That(watch.Gained(RegenHealer, P3PlayerActionId.TankLimitBreak3[LimitBreakOf(OffTank)]).Select(gain => gain.At),
-                Is.EqualTo(new[] { 113.0f }).Within(0.05f), "the off tank's");
+                Is.EqualTo(new[] { 76.37f }).Within(0.05f), "the off tank's");
             Assert.That(watch.Gained(RegenHealer, P3PlayerActionId.TankLimitBreak3[LimitBreakOf(MainTank)]), Is.Empty, "the main tank's bot's");
         });
     }

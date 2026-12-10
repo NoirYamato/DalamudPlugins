@@ -13,8 +13,7 @@ public enum TeaP3InceptionDebuff { RestrainingOrder, SharedSentence, AggravatedA
 
 public enum TeaP3WormholePair { WestNorthWestAndEastSouthEast, WestSouthWestAndEastNorthEast }
 
-// User-forced rolls and setup for TeaP3AlexanderPrimeState; null leaves a roll random. No settings window draws them yet,
-// so only a kept setup and tests set them.
+// User-forced rolls and setup for TeaP3AlexanderPrimeState; null leaves a roll random.
 public sealed class TeaP3AlexanderPrimeStateOverrides
 {
     // Headless runs pin these, a later start or an earlier end among them, which no setting offers: a player's run plays

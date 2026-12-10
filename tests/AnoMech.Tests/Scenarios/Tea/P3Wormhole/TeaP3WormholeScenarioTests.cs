@@ -33,7 +33,7 @@ public class TeaP3WormholeScenarioTests
         => Negative<TeaP3WormholeScenario>(player, NaStrat).Overrides<TeaP3WormholeStateOverrides>(Pin);
 
     private static TeaP3WormholeState State(ScenarioProbe p)
-        => p.Game.Catalog.Scenarios.OfType<TeaP3WormholeScenario>().Single().LastState!;
+        => ((TeaP3WormholeScenario)p.Game.ActiveScenario!).LastState!;
 
     [Test]
     public void DiesWalkingIntoWall()

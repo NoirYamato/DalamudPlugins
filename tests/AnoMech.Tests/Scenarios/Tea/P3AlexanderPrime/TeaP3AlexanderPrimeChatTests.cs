@@ -16,7 +16,7 @@ public class TeaP3AlexanderPrimeChatTests
     [TestCase(Stasis, Stasis, 49.0f)]
     [TestCase(Inception, Inception, 92.42f)]
     [TestCase(Stasis, Inception, 42.03f + 92.42f)]
-    [TestCase(Judgment, Judgment, 119.81f)]
+    [TestCase(Judgment, Judgment, 83.18f)]
     public void ARunWithNobodyDeadPrintsNothingInChat(TeaP3AlexanderPrimePart first, TeaP3AlexanderPrimePart last, float theTimelineEnds)
     {
         IReadOnlyList<string> chat = [];
@@ -48,7 +48,7 @@ public class TeaP3AlexanderPrimeChatTests
         });
 
         Assert.That(run.Passed, run.ToString);
-        Assert.That(run.Elapsed, Is.GreaterThan(new TeaP3AlexanderPrimeParts(first, Judgment).Start(Judgment) + 119.81f), "played on to the last blow");
+        Assert.That(run.Elapsed, Is.GreaterThan(new TeaP3AlexanderPrimeParts(first, Judgment).Start(Judgment) + 83.18f), "played on to the last blow");
         Assert.That(chat.Where(line => !line.Contains("] Starting: ")), Is.Empty, () => string.Join(Environment.NewLine, chat));
     }
 }

@@ -112,7 +112,7 @@ $HumanSuites = 'FullyQualifiedName~HumanTests'
 $LeftOut = @('Name~Relativity&Name~NA]&Name!~moves')
 
 # A phase's own classes, and the catalog-wide tests' cases for its scenarios ("The Omega Protocol - P3 ..."). TEA's P3 and
-# P4 have their own: their classes are TeaP3* (Wormhole's and Alexander Prime's) and TeaP4*, the family pieces'
+# P4 have their own: their classes are TeaP3* (upstream Wormhole's, off the menu, and Alexander Prime's) and TeaP4*, the family pieces'
 # (TeaPlaintsTests and the like) left out, and each tea-p3-* and tea-p4-* bucket carries its phase as TOP's buckets carry
 # theirs. TEA's other buckets carry their phase too (TeaP1, TeaP2), which no -Phase offers, so they drop out of every
 # phase's run.
@@ -122,7 +122,7 @@ $PhaseTerms = @{
     P4 = @('FullyQualifiedName~AnoMech.Tests.TopP4', 'Name~Protocol&Name~P4')
     P5 = @('FullyQualifiedName~AnoMech.Tests.TopP5', 'Name~Protocol&Name~P5')
     P6 = @('FullyQualifiedName~AnoMech.Tests.TopP6', 'Name~Protocol&Name~P6')
-    TeaP3 = @('FullyQualifiedName~AnoMech.Tests.TeaP3', 'Name~Alexander&Name~Prime', 'Name~Alexander&Name~Wormhole')
+    TeaP3 = @('FullyQualifiedName~AnoMech.Tests.TeaP3', 'Name~Alexander&Name~Prime')
     TeaP4 = @('FullyQualifiedName~AnoMech.Tests.TeaP4', 'Name~Perfect&Name~Alexander')
 }
 

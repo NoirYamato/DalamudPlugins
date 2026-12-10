@@ -13,8 +13,8 @@ public partial class TeaP3AlexanderPrimeLpduAi
     {
         world.Events.Add(OnThePartsClock(start, JudgmentProvokeAt, TeaP3AlexanderPrimePart.Judgment), TheMainTankProvokesHimBackForMegaHoly);
         ai.Move(start + 26.88f, () => EveryoneStacksRound(AddStackByCruiseChaser));
-        ai.Move(start + 53.55f, () => EveryoneStacksRound(AddStackByBruteJustice));
-        ai.Move(start + 67.38f, () => EveryoneStacksRound(AddStackUnderHim));
+        ai.Move(start + 43.09f, () => EveryoneStacksRound(AddStackByBruteJustice));
+        ai.Move(start + 48.99f, () => EveryoneStacksRound(AddStackUnderHim));
         world.Events.Add(OnThePartsClock(start, TankLimitBreak3At, TeaP3AlexanderPrimePart.Judgment), TheMainTankPressesItsLimitBreak3);
     }
 
