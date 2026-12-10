@@ -21,7 +21,8 @@ namespace AnoMech.Tests;
 // toward a puddle's circle it can see) or sprinting, never stepping round anyone:
 //   Unlimited Wave Cannon's cast: out of the hitbox (the MT north, the rest south; the OT is out); the second arrow:
 //   the middle;
-//   a second after the first puddles drop: the start, beside the first exaflare away from the second;
+//   half a second after the first puddles drop: r 8 two points back from the first exaflare, away from the second; the
+//   second puddles: the start, beside the first exaflare away from the second;
 //   the first exaflare's explosion 8 y out: on to its point; the fourth and the fifth puddles: on to the next point,
 //   once at the last one; the sixth puddles: in to r 4 on its waymark; their blast: out to its Wave Cannon spot;
 //   the second lasers: its place in the Wild Charge's line; the Wild Charge: its spot for the autos.
@@ -124,7 +125,7 @@ public class TopP6GauntletExaflares1LpduHumanTests
     // a walk that waits for the last one sets off no sooner than that one arrives.
     private sealed class Guide(Roll roll, float late)
     {
-        private const float HoldOnTheFirstPuddles = 1f;
+        private const float HoldOnTheFirstPuddles = 0.5f;
 
         public readonly List<string> Problems = [];
         public int Legs { get; private set; }
@@ -143,11 +144,11 @@ public class TopP6GauntletExaflares1LpduHumanTests
 
         private float ArrowTurn => MathF.Sign(Cross(arrows[0].At, arrows[1].At));
 
-        // r 14 at the first arrow's bearing turned 45° the way the arrows turn, `points` times.
-        private Vector2 OnThePath(int points)
+        // r 14 (or `radius`) at the first arrow's bearing turned 45° the way the arrows turn, `points` times.
+        private Vector2 OnThePath(int points, float radius = 14f)
         {
             var first = MathF.Atan2(arrows[0].At.X, -arrows[0].At.Y) + ArrowTurn * points * MathF.PI / 4f;
-            return new Vector2(14f * MathF.Sin(first), -14f * MathF.Cos(first));
+            return new Vector2(radius * MathF.Sin(first), -radius * MathF.Cos(first));
         }
 
         public void Tick(ScenarioProbe p)
@@ -217,7 +218,10 @@ public class TopP6GauntletExaflares1LpduHumanTests
             switch (set)
             {
                 case 1:
-                    Queue(t + HoldOnTheFirstPuddles, () => OnThePath(-1));
+                    Queue(t + HoldOnTheFirstPuddles, () => OnThePath(-2, 8f));
+                    break;
+                case 2:
+                    Queue(t, () => OnThePath(-1));
                     break;
                 case 4:
                     Queue(t, () => OnThePath(1), afterTheLast: true);

@@ -51,7 +51,8 @@ internal sealed class TopP6GauntletPullLogs : ITopPullLogMeasures
     ];
 
     private readonly Dictionary<string, List<double>> times = [];
-    private readonly List<double> exaflareSteps = [], exaflareAdvances = [], exaflareStarts = [], puddleBlasts = [], diveHits = [], magicNumberHits = [], markAfterHit = [], markLasts = [];
+    private readonly List<double> exaflareFirstSteps = [], exaflareSteps = [], exaflareAdvances = [], exaflareStarts = [], puddleBlasts = [], diveHits = [], magicNumberHits = [], markAfterHit = [], markLasts = [];
+    private readonly List<(double At, int Killed)> runMiBarHits = [];
     private readonly List<double> spreadVulnerability = [], spreadVulnerabilityAfterHit = [], markerToFlare = [], tankLimitBreak3Lasts = [];
     private readonly List<double> meteorDistances = [], cometDistances = [], meteorOffBearing = [], cometOffBearing = [];
     private readonly List<(int Meteors, int Comets)> addCounts = [];
@@ -137,8 +138,9 @@ internal sealed class TopP6GauntletPullLogs : ITopPullLogMeasures
 
     // Four exaflares a second apart, each from a compass point on the rim through the centre to the far side, and six
     // sets of puddles under everyone. An explosion belongs to the lane it lies on, where its first cast stood heading for
-    // the centre, and its step to how far along it stands; one at the centre, where every lane crosses, to none. Two
-    // lanes on one line, from opposite points, cannot tell their explosions apart and are left out.
+    // the centre, and its step to how far along it stands; one at the centre, where every lane crosses, to none. An
+    // explosion is where its hit line puts its helper, since one helper serves many spots. Two lanes on one line, from
+    // opposite points, cannot tell their explosions apart and are left out.
     private void ObserveUnlimitedWaveCannon(TopPull pull, ActCast cast)
     {
         var firsts = Within(pull.Casts.Where(c => c.Action == ActionId.WaveCannon_7BAD), c => c.Time, cast, -0.5, 8);
@@ -150,7 +152,7 @@ internal sealed class TopP6GauntletPullLogs : ITopPullLogMeasures
                            .Where(p => Vector2.Distance(p, TopPull.Centre) > AtTheCentre).ToList();
         var explosions = pull.Hits.Where(h => h.Action is ActionId.WaveCannon_7BAD or ActionId.WaveCannon_7BAE && TopPull.Seconds(cast.Time, h.Time) is > 0 and < 25)
                              .GroupBy(h => (h.Source, h.Time)).Select(g => g.First())
-                             .Select(h => (h.Time, At: pull.Positions.At(h.Source, h.Time)?.Position)).Where(e => e.At is not null)
+                             .Select(h => (h.Time, At: h.SourcePosition)).Where(e => e.At is not null)
                              .Select(e => (e.Time, At: e.At!.Value)).Where(e => Vector2.Distance(e.At, TopPull.Centre) > AtTheCentre).ToList();
         var lanes = new List<string>();
         foreach (var start in starts)
@@ -170,7 +172,8 @@ internal sealed class TopP6GauntletPullLogs : ITopPullLogMeasures
             for (var i = 1; i < steps.Count; i++)
             {
                 var (before, after) = (steps[i - 1], steps[i]);
-                exaflareSteps.Add(TopPull.Seconds(before.Time, after.Time) / (after.Step - before.Step));
+                if (before.Step == 0 && after.Step == 1) exaflareFirstSteps.Add(TopPull.Seconds(before.Time, after.Time));
+                else if (before.Step >= 1) exaflareSteps.Add(TopPull.Seconds(before.Time, after.Time) / (after.Step - before.Step));
                 exaflareAdvances.Add((after.Along - before.Along) / (after.Step - before.Step));
             }
             lanes.Add($"{bearing} degrees, {Spread.F(Vector2.Distance(start, TopPull.Centre))} y out: "
@@ -298,12 +301,17 @@ internal sealed class TopP6GauntletPullLogs : ITopPullLogMeasures
         stackDetails.Add($"{pull.Name}: the stack hit {string.Join(" + ", hits.Select(h => $"{pull.Who(h.Target)} ({pull.Describe(h)})"))}");
     }
 
-    // The enrage's damage, and for its details all the enemies did after its cast: each action's first hit, how many it
-    // hit and killed, and the players' deaths and the pull's end.
+    // The enrage: its own hit as its bar ends, and its damage, which no hit line shows, read off the party dying together
+    // (half of it or more within a second) after the bar. For its details, all that others did after its cast: each
+    // action's first hit, how many it hit and killed, and the players' deaths and the pull's end.
     private void ObserveRunMi(TopPull pull, ActCast cast)
     {
-        if (pull.FirstHit(h => h.Action == P6ActionId.RunMi && TopPull.Seconds(cast.Time, h.Time) is > 0 and < 45) is { } landed)
-            Time("Run: ****mi*'s damage", TopPull.Seconds(cast.Time, landed.Time));
+        var barHits = pull.Hits.Where(h => h.Action == P6ActionId.RunMi && h.HitSomeone && TopPull.Seconds(cast.Time, h.Time) is > 0 and < 45).ToList();
+        if (barHits.Count > 0)
+            runMiBarHits.Add((TopPull.Seconds(cast.Time, barHits[0].Time), barHits.Count(h => pull.Outcome(h) == HitOutcome.Killed)));
+        var wipe = TopPull.Clusters(pull.Deaths.Where(d => TopPull.Seconds(cast.Time, d.Died) is > 17 and < 45), d => d.Died, 1)
+                          .FirstOrDefault(c => c.Count >= Math.Max(1, pull.Players.Count() / 2));
+        if (wipe is not null) Time("Run: ****mi*'s damage", TopPull.Seconds(cast.Time, wipe[0].Died));
         bool After(DateTimeOffset at) => TopPull.Seconds(cast.Time, at) is > 0 and < 45;
         var casts = pull.Casts.Where(c => !pull.Jobs.ContainsKey(c.Source) && After(c.Time))
                         .Select(c => $"{pull.ActionName(c.Action)} ({c.Action}) cast at {Spread.F(TopPull.Seconds(cast.Time, c.Time))} s");
@@ -369,11 +377,14 @@ internal sealed class TopP6GauntletPullLogs : ITopPullLogMeasures
         for (var exaflare = 1; exaflare <= TopP6UnlimitedWaveCannonExaflares; exaflare++)
             yield return Timed($"Exaflare {exaflare}'s first cast", "from Unlimited Wave Cannon's cast", SimSource.Line(Constants, "float ExaflaresApart ="),
                 (exaflare - 1) * P6Duration.ExaflaresApart);
-        yield return new LogFinding(Section, "An exaflare's steps apart, along its lane", SimSource.Line(Constants, "float ExaflareStep ="), $"{P6Duration.ExaflareStep} s",
-            new Spread(exaflareSteps).Describe(" s"), LogFinding.Compare(new Spread(exaflareSteps), P6Duration.ExaflareStep, 0.05))
+        yield return new LogFinding(Section, "An exaflare's first step, its second explosion after its first", SimSource.Line(Constants, "float ExaflareFirstStep ="),
+            $"{P6Duration.ExaflareFirstStep} s", new Spread(exaflareFirstSteps).Describe(" s"),
+            LogFinding.Compare(new Spread(exaflareFirstSteps), P6Duration.ExaflareFirstStep, 0.05))
         {
             Details = exaflareDetails,
         };
+        yield return new LogFinding(Section, "An exaflare's later steps apart, along its lane", SimSource.Line(Constants, "float ExaflareStep ="), $"{P6Duration.ExaflareStep} s",
+            new Spread(exaflareSteps).Describe(" s"), LogFinding.Compare(new Spread(exaflareSteps), P6Duration.ExaflareStep, 0.05));
         yield return new LogFinding(Section, "An exaflare's first explosion, how far out", SimSource.Line(Constants, "float ExaflareStartRadius ="),
             $"{P6Geometry.ExaflareStartRadius} y", new Spread(exaflareStarts).Describe(" y"), LogFinding.Compare(new Spread(exaflareStarts), P6Geometry.ExaflareStartRadius, 0.5));
         yield return new LogFinding(Section, "An exaflare's explosions apart, along its lane", SimSource.Line(Constants, "float ExaflareAdvance ="),
@@ -383,7 +394,7 @@ internal sealed class TopP6GauntletPullLogs : ITopPullLogMeasures
         for (var set = 0; set < P6Duration.PuddleDrops.Count; set++)
             yield return Timed($"Puddle set {set + 1}", "from Unlimited Wave Cannon's cast", SimSource.Line(Constants, "PuddleDrops ="), P6Duration.PuddleDrops[set]);
         var puddleCast = CastSeconds(ActionId.WaveCannon_7BAF);
-        yield return new LogFinding(Section, "A puddle's blast, after its cast starts", SimSource.Line(Constants, "UNVERIFIED: a puddle's blast follows its"),
+        yield return new LogFinding(Section, "A puddle's blast, after its cast starts", SimSource.Line(Constants, "A puddle's blast goes off as its 3 s"),
             puddleCast is { } puddle ? $"{Spread.F(puddle)} s, its cast" : "its cast", new Spread(puddleBlasts).Describe(" s"),
             puddleCast is { } p ? LogFinding.Compare(new Spread(puddleBlasts), p, 0.15) : Verdict.Inconclusive);
 
@@ -404,7 +415,16 @@ internal sealed class TopP6GauntletPullLogs : ITopPullLogMeasures
         yield return new LogFinding(Section, "Magic Number's mark lasts", SimSource.Line(Constants, "float MagicNumberMark ="),
             $"{P6Duration.MagicNumberMark} s", new Spread(markLasts).Describe(" s, as its status line has it"),
             LogFinding.Compare(new Spread(markLasts), P6Duration.MagicNumberMark, 0.15));
-        yield return Timed("Run: ****mi*'s damage", "from its cast", SimSource.Line(Constants, "float RunMiLands ="), P6Duration.RunMiLands) with { Details = runMiDetails };
+        var runMiBar = CastSeconds(P6ActionId.RunMi);
+        var barHit = new Spread(runMiBarHits.Select(h => h.At));
+        yield return new LogFinding(Section, "Run: ****mi*'s own hit as its bar ends, which kills nobody", SimSource.Line(Constants, "float RunMiLands ="),
+            runMiBar is { } runMiSeconds ? $"{Spread.F(runMiSeconds)} s, its bar, harmless" : "its bar, harmless",
+            runMiBarHits.Count == 0 ? "no hit" : $"{barHit.Describe(" s")}, killing {runMiBarHits.Sum(h => h.Killed)}",
+            runMiBarHits.Count == 0 ? Verdict.NotInTheseLogs
+            : runMiBarHits.Any(h => h.Killed > 0) ? Verdict.Differs
+            : runMiBar is { } runMiBarEnds ? LogFinding.Compare(barHit, runMiBarEnds, 0.25) : Verdict.Inconclusive);
+        yield return Timed("Run: ****mi*'s damage", "the party dying together after its bar, from its cast", SimSource.Line(Constants, "float RunMiLands ="),
+            P6Duration.RunMiLands) with { Details = runMiDetails };
         yield return new LogFinding(Section, "A tank's limit break 3 lasts", SimSource.Line(Constants, "float TankLimitBreak3Lasts ="),
             $"{P6Duration.TankLimitBreak3Lasts} s", new Spread(tankLimitBreak3Lasts).Describe(" s, as its status line has it"),
             LogFinding.Compare(new Spread(tankLimitBreak3Lasts), P6Duration.TankLimitBreak3Lasts, 0.15));

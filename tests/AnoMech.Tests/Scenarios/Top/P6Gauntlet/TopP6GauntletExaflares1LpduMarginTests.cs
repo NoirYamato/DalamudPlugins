@@ -40,7 +40,7 @@ public class TopP6GauntletExaflares1LpduMarginTests
     private static readonly (string Check, float Design, float Jitters)[] Table =
     [
         ("an exaflare", 2.08f, 1.5f),
-        ("a puddle", 2.30f, 3f),
+        ("a puddle", 3.06f, 3f),
         ("another player's laser", 3.42f, 2f),
         ("inside the Wild Charge's line", 4f, 3f),
         ("the Wild Charge's nearest non-tank behind its tanks", 4f, 2f),

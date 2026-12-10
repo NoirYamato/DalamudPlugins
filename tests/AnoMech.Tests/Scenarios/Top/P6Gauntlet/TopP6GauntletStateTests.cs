@@ -381,9 +381,9 @@ public class TopP6GauntletStateTests
         var whole = TopP6GauntletParts.Whole;
         var fromTheMeteor = new TopP6GauntletParts(TopP6GauntletPart.CosmoMeteor, TopP6GauntletPart.MagicNumber);
 
-        Assert.That(Enum.GetValues<TopP6GauntletPart>().Select(whole.Start), Is.EqualTo(new[] { 0f, 48.6f, 90.9f, 124.9f, 164.8f, 199.9f }).Within(1e-3f));
+        Assert.That(Enum.GetValues<TopP6GauntletPart>().Select(whole.Start), Is.EqualTo(new[] { 0f, 48.5f, 91.3f, 125.1f, 165.5f, 201.0f }).Within(1e-3f));
         Assert.That(fromTheMeteor.Start(TopP6GauntletPart.CosmoMeteor), Is.EqualTo(0f));
-        Assert.That(fromTheMeteor.Start(TopP6GauntletPart.MagicNumber), Is.EqualTo(35.1f).Within(1e-3f));
+        Assert.That(fromTheMeteor.Start(TopP6GauntletPart.MagicNumber), Is.EqualTo(35.5f).Within(1e-3f));
     }
 
     // ---- The plan

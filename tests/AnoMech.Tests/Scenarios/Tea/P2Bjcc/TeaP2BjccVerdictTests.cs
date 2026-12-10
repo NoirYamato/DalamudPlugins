@@ -309,7 +309,7 @@ public class TeaP2BjccVerdictTests
         Assert.That(Vector2.Distance(Scenario.Flat(risesOn!.Value), Stage.B - new Vector2(3f, 0f)), Is.LessThan(0.01f));
     }
 
-    // From its first check at 9.22, the wave + 4.69: M1 is put 7.5 y from it at 9.2 and is tethered, and drained 0.3 s
+    // From its first check at 9.22, the wave + 4.69: M1 is put 6.5 y from it at 9.2 and is tethered, and drained 0.3 s
     // later with M2 6.4 y from it; R1, 6.6 y from it, lives. Before then H2 stood on it from 6.0 to 9.0, harmlessly.
     [Test]
     public void TheSecondTornadoTethersTheNearestWithinItsReachFromItsFirstCheck()
@@ -322,7 +322,7 @@ public class TeaP2BjccVerdictTests
             if (p.Crossed(9f)) Scenario.Put(p, ShieldHealer, -0.49f, -1.9f);
             if (p.Crossed(9.2f))
             {
-                var m1 = Stage.B + new Vector2(0f, 7.5f);
+                var m1 = Stage.B + new Vector2(0f, 6.5f);
                 Scenario.Put(p, MeleeDpsA, m1.X, m1.Y);
                 Scenario.Put(p, MeleeDpsB, m1.X - 6.4f, m1.Y);
                 Scenario.Put(p, PhysRangedDps, m1.X + 6.6f * MathF.Sin(1f), m1.Y + 6.6f * MathF.Cos(1f));

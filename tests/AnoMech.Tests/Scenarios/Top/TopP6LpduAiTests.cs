@@ -11,10 +11,10 @@ namespace AnoMech.Tests;
 // The Gauntlet's two Unlimited Wave Cannons play the same way: from the autos' spots out of the hitbox to read the
 // arrows, into the middle for the first puddles, then round behind the exaflares. Each Exaflares part started on its own
 // puts the party on those spots, so under one seed and one roll every seat stands where it does in the other part, frame
-// by frame, until Exaflares 2's party leaves for its dive hold (21.5).
+// by frame, until Exaflares 2's party leaves for its dive hold (22.0).
 public class TopP6LpduAiTests
 {
-    private const float ExaflaresTwoLeavesForItsHold = 21.5f;
+    private const float ExaflaresTwoLeavesForItsHold = 22.0f;
 
     [TestCase(1, true, 1.1f)]
     [TestCase(6, false, 1.0f)]
@@ -54,7 +54,7 @@ public class TopP6LpduAiTests
                                        .Order()
                                        .ToList();
         var waves = new[] { TopP6GauntletScenario.UnlimitedWaveCannon1(state!), TopP6GauntletScenario.UnlimitedWaveCannon2(state!) };
-        Assert.That(waves.Select(w => w.FirstExplosionAt), Is.EqualTo(new[] { 13.9f, 90.2f }).Within(0.01f), "on the run's clock");
+        Assert.That(waves.Select(w => w.FirstExplosionAt), Is.EqualTo(new[] { 13.9f, 90.5f }).Within(0.01f), "on the run's clock");
         foreach (var wave in waves)
             Assert.That(firstExplosions, Has.Some.EqualTo(wave.FirstExplosionAt).Within(0.05f), $"a first explosion at {wave.FirstExplosionAt:F2}");
     }

@@ -21,7 +21,7 @@ public enum TopP6GauntletPart
 public sealed record TopP6GauntletParts(TopP6GauntletPart First, TopP6GauntletPart Last)
 {
     // On the Gauntlet's clock, which starts 1.9 s before Cosmo Memory's cast.
-    private static readonly float[] Starts = [0f, 48.6f, 90.9f, 124.9f, 164.8f, 199.9f];
+    private static readonly float[] Starts = [0f, 48.5f, 91.3f, 125.1f, 165.5f, 201.0f];
 
     public static readonly TopP6GauntletParts Whole = new(TopP6GauntletPart.CosmoMemory, TopP6GauntletPart.MagicNumber);
 
@@ -72,7 +72,7 @@ public sealed class TopP6GauntletState
 
     public bool HasFlare(PartyRole role) => Flares.Contains(role);
 
-    // UNVERIFIED (P6Duration.ExaflareStep); headless runs also play the other candidate.
+    // Each wave's exaflare steps after the second explosion (P6Duration.ExaflareStep); headless runs also play a slower one.
     internal float Exaflares1Step { get; }
     internal float Exaflares2Step { get; }
 

@@ -360,7 +360,7 @@ public class TeaP1LivingLiquidCascade2LpduHumanTests
 
     // A fist. The off tank waits for the glow on the middle, the Hand 4.1 y behind it and less than 15.6 y from the
     // Living Liquid, which the main tank's bot holds north-east: under a fist that bot stays where it is. A fist asks
-    // for more than 16 y, so an off tank that stays loses everyone, as every fist in the logs did.
+    // for more than 16 y, so an off tank that stays loses everyone.
     [Test]
     public void AHumanOffTankWhoWaitsInTheMiddleIsShownAFistAndStayingLosesEveryone([Values(TeaP1OpenQuarter.North, TeaP1OpenQuarter.Southeast)] TeaP1OpenQuarter open)
     {

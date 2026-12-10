@@ -12,7 +12,7 @@ using static AnoMech.Tests.TopP6GauntletCosmoMeteorLpduAiTests;
 
 namespace AnoMech.Tests;
 
-// The Gauntlet's Cosmo Meteor part on its own, from t 0 (Gauntlet time - 164.8). Unless a test says otherwise the rolls
+// The Gauntlet's Cosmo Meteor part on its own, from t 0 (Gauntlet time - 165.5). Unless a test says otherwise the rolls
 // are pinned: R2, M2 and the main tank hold the flares (E, S and W), so the other five stack north on R1, the shield
 // healer taking the stack; each spread set hits the tanks and healers first, then the DPS. Everyone stands on LPDU's
 // spots (x east, z south): the meteor clock at r 13 from A, R1 R2 H2 M2 OT M1 H1 MT.
@@ -271,8 +271,8 @@ public class TopP6GauntletCosmoMeteorScenarioTests
         });
     }
 
-    // On the seed's own rolls: the meteors north and south 11 y out, the comets on the other compass points 13 y out, all
-    // facing Alpha Omega. The adds die as the limit breaks that kill them land: the caster's (pressed 13.5, landing 18.0),
+    // On the seed's own rolls: the meteors north and south 10 y out, the comets a hexagon round them 13 y out (30° either
+    // side of each meteor, and east and west), all facing Alpha Omega. The adds die as the limit breaks that kill them land: the caster's (pressed 13.5, landing 18.0),
     // then the physical ranged's (24.0, 28.5).
     [Test]
     public void TheAddsShowAroundAlphaOmegaAndDieAsTheLimitBreaksLand()
@@ -303,7 +303,7 @@ public class TopP6GauntletCosmoMeteorScenarioTests
             Assert.That(spots.Where(s => s.BNpcBaseId == P6BNpcBaseId.CosmoMeteor).Select(s => Bearing(s.At)).Order(),
                         Is.EqualTo(new[] { 0f, 180f }).Within(0.5f), "the meteors' bearings");
             Assert.That(spots.Where(s => s.BNpcBaseId == P6BNpcBaseId.CosmoComet).Select(s => Bearing(s.At)).Order(),
-                        Is.EqualTo(new[] { 45f, 90f, 135f, 225f, 270f, 315f }).Within(0.5f), "the comets' bearings");
+                        Is.EqualTo(new[] { 30f, 90f, 150f, 210f, 270f, 330f }).Within(0.5f), "the comets' bearings");
             Assert.That(spots.Select(s => (s.BNpcBaseId, MathF.Round(s.At.Length(), 1))).Distinct(),
                         Is.EquivalentTo(new[] { (P6BNpcBaseId.CosmoMeteor, P6Geometry.CosmoMeteorDistance), (P6BNpcBaseId.CosmoComet, P6Geometry.CosmoCometDistance) }),
                         "how far out");

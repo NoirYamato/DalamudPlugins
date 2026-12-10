@@ -887,10 +887,8 @@ public class TeaP1LivingLiquidPullLpduHumanTests
     }
 
     // It takes the Hand only 5 y out as it splits off, 14 y from where the Living Liquid goes: a fist, which the main
-    // tank's bot leaves alone. Walked to the Liquid's flank as on a palm, the slam finds them together. Kept where it
-    // is, they are 12 y apart as it slams and nobody dies of that; but the Hand has then stood a yalm off the middle
-    // through Pressurize, the Embolus sent for it heads there, and the bosses are brought onto the middle next: it
-    // bursts on them at about 51.5 s.
+    // tank's bot leaves alone. Walked to the Liquid's flank as on a palm, or kept where it is, 12 y from it, the slam
+    // finds them too close: a fist needs them more than 16 y apart.
     [Test]
     public void AHumanOffTankWhoHoldsTheHandNearTheLiquidGetsAFistWhoseSlamNeedsThemApart([Values] bool walksIn)
     {
@@ -908,9 +906,7 @@ public class TeaP1LivingLiquidPullLpduHumanTests
             if (human.SawAPalmAtThePull != false) faults.Add($"the human saw no fist, the bosses {Secs(apart)} y apart");
             if (saw.Provokes.Count > 0) faults.Add("someone Provoked");
             if (saw.TheHandIsOn != OffTank) faults.Add($"the Liquid Hand ended on {saw.TheHandIsOn}");
-            faults.AddRange(walksIn
-                ? NotEveryoneDied(run, TheSlam, TeaP1LivingLiquid.FistFoundThemTogether)
-                : NotEveryoneDied(run, 51.5f, TeaP1LivingLiquid.EmbolusTouched, within: 1f));
+            faults.AddRange(NotEveryoneDied(run, TheSlam, TeaP1LivingLiquid.FistFoundThemTogether));
             problems.AddRange(faults.Select(fault => $"{roll}: {fault}"));
         }
 

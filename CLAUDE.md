@@ -417,17 +417,19 @@ anywhere, since they hold other players' names.
   in `TopPullLogReport.Measures`.
   - P5's (`TopP5PullLogs`): each Run: ****mi* version's steps from its own cast against the scenario's
     `world.Events.Add` lines (a step is the first cast or ability of its actions), the Delta eye's map effect slot (its 257
-    line, `TopPull.MapEffects`), and Sigma's towers, each where its Storage Violation's helper stands as it goes off
+    line, `TopPull.MapEffects`), and Sigma's towers, each where its Storage Violation's hit line puts its helper
     (its 264 line is an ability on itself, with a location of no meaning): a set of three pairs and two solos is far,
     its apex the pair farthest from the other two, and one of two pairs and four solos mid.
   - P6's (`TopP6GauntletPullLogs`): Alpha Omega's casts from Cosmo Memory's, each held against its part's start
     (`TopP6GauntletParts.GauntletStart`) plus the part's literal, less Cosmo Memory's 1.9 s; then each mechanic from
     its own cast. Cosmo Dive's targets are judged by the two players closest to Alpha Omega at the hit and at the bar's
-    end; an exaflare's lane runs from where its first cast stands toward the centre, and each explosion (where its
-    helper stands) belongs to the lane it lies on, its step how far along over 8 y (one at the centre, where the lanes
-    cross, to none); Cosmo Arrow's rolling lines have no cast, only hits; the adds' join lines are put on the packets'
-    clock by `TopPull.LagOfMemory` and held against their showing; Run: ****mi*'s details list all the enemies did
-    after its cast; a flare's target is the marked player it hit hardest, and the lethal
+    end; an exaflare's lane runs from where its first cast stands toward the centre, and each explosion (where its hit
+    line puts its helper, `ActHit.SourcePosition`, since one helper serves many spots) belongs to the lane it lies on,
+    its step how far along over 8 y (one at the centre, where the lanes cross, to none), the first step timed apart
+    from the rest; Cosmo Arrow's rolling lines have no cast, only hits; the adds' join lines are put on the packets'
+    clock by `TopPull.LagOfMemory` and held against their showing; Run: ****mi*'s damage has no hit line, so it is read
+    off the party dying together after its bar, its own bar's hit checked apart, and its details list all that others
+    (pets too) did after its cast; a flare's target is the marked player it hit hardest, and the lethal
     reach is read off each other player's nearest flare target and whether a flare killed them.
 - TEA's report is `Reports/TeaPullLogs/TeaPullLogReport.cs` (`TeaUnverifiedValues`, run the same way with
   `--filter Name=TeaUnverifiedValues`, writing `pull-logs/tea-unverified.txt`). Its measure classes
@@ -978,18 +980,18 @@ before Cosmo Memory's cast (Alpha Omega already targetable) through Run: ****mi*
 `[LPDU] Light PF` (`TopP6GauntletLpduAi`), following the raidplan mh3bX4KJ9d8rT9nk; party-only, no solo or
 multiplayer.
 - One clock, G = abs - 1159.9, played in parts (`TopP6GauntletParts`), each on its own clock from its start with its
-  first boss cast 1.9s in: Cosmo Memory 0, Exaflares 1 48.6, Cosmo Arrow 2 90.9, Exaflares 2 124.9, Cosmo Meteor
-  164.8, Magic Number 199.9. In G:
+  first boss cast 1.9s in: Cosmo Memory 0, Exaflares 1 48.5, Cosmo Arrow 2 91.3, Exaflares 2 125.1, Cosmo Meteor
+  165.5, Magic Number 201.0. In G:
   - Cosmo Memory 1.9 (decides 7.6), autos 12.0, Cosmo Arrow 16.3, Cosmo Dive 31.4 (hits 39.4), autos 46.2;
-  - Unlimited Wave Cannon 50.5 (first explosion 62.5, puddles 60.5 to 70.0), Wave Cannon 73.1 (lasers 76.1 / 78.1,
-    Wild Charge 84.4), autos 88.5;
-  - Cosmo Arrow 92.8, Wave Cannon 107.0 (lasers 110.0 / 112.0, Wild Charge 118.3), autos 122.4;
-  - Unlimited Wave Cannon 126.8 (first explosion 138.8, puddles 136.8 to 146.3), Cosmo Dive 144.5 (its bar ends
-    149.8, hits 152.5), autos 159.3;
-  - Cosmo Meteor 166.7: baits 171.7, adds shown 174.9, spreads 176.8 / 177.8 / 182.8 / 183.8, flare markers 186.7,
-    the comets' enrage 187.0, flares and stack 194.8, the meteors' enrage 197.1;
-  - Magic Number 201.8 (decides 206.5, its mark 208.1 to 214.1) and 217.9 (222.6, 224.2 to 230.2); Run: ****mi*
-    232.0, its bar ending 247.7 and its damage at 262.0.
+  - Unlimited Wave Cannon 50.4 (first explosion 62.4, puddles 60.4 to 70.4), Wave Cannon 73.6 (lasers 76.6 / 78.6,
+    Wild Charge 84.9), autos 89.0;
+  - Cosmo Arrow 93.2, Wave Cannon 107.4 (lasers 110.4 / 112.4, Wild Charge 118.7), autos 122.8;
+  - Unlimited Wave Cannon 127.0 (first explosion 139.0, puddles 137.0 to 147.0), Cosmo Dive 145.2 (its bar ends
+    150.5, hits 153.2), autos 160.0;
+  - Cosmo Meteor 167.4: baits 172.4, adds shown 175.6, spreads 177.5 / 178.5 / 183.5 / 184.5, flare markers 187.4,
+    the comets' enrage 187.7, flares and stack 195.5, the meteors' enrage 197.8;
+  - Magic Number 202.9 (decides 207.6, its mark 210.0 to 216.0) and 219.0 (223.7, 226.1 to 232.1); Run: ****mi*
+    233.1, its bar ending 248.8 (a hit that harms nobody) and its damage at 263.1.
 - `TopP6AlphaOmega` (`TopP6Mechanics.cs`) is the phase's one Alpha Omega and plays every attack; Cosmo Memory's
   statuses and the gauge come once. The Cosmo Arrow 2 part is upstream's Exasquares/WC2 rebuilt from its
   `CosmoArrow` and `WaveCannon` steps.
@@ -1041,10 +1043,10 @@ multiplayer.
     client reports aimed at its "current target" stand-in (0xE0000000; UNVERIFIED that one does) is read as aimed at
     the player's target (`Plugin.TargetManager`). Each run makes its own service, hearing that run's
     `Natives.UserActions`.
-  - Bots press only their own duties, at the plan's times: Cosmo Memory 4.9, the first melee 150.2, the second from
-    the middle once the first's has landed (156.9 at the earliest, at the latest as the first's window closes at
-    161.0, then waiting out one still casting), R2 178.3, R1 188.8 after turning south, Magic Number 1's tank 202.5
-    and healer 208.8, Magic Number 2's 218.6 and 224.9, the enrage holder 233.0. They cast for real through
+  - Bots press only their own duties, at the plan's times: Cosmo Memory 4.9, the first melee 150.9, the second from
+    the middle once the first's has landed (157.6 at the earliest, at the latest as the first's window closes at
+    161.7, then waiting out one still casting), R2 179.0, R1 189.5 after turning south, Magic Number 1's tank 203.6
+    and healer 210.7, Magic Number 2's 219.7 and 226.8, the enrage holder 234.1. They cast for real through
     `PartyLimitBreakCast`, whatever "Require tank mitigation" says: the tank instant, the healer 2s, the rest 4.5s,
     0x47 as the cast starts and the resolve as it lands, aimed at Alpha Omega when the limit break takes a target. A
     press waits while another limit break casts or the gauge isn't full and gives up once its mechanic has gone off.
@@ -1064,29 +1066,29 @@ multiplayer.
     resolved in the Magic Number part before Magic Number 2's cast adds `YoursWentAtTheOtherMagicNumber` ("; yours
     went at Magic Number 1, but your seat holds Magic Number 2's"). A tank LB3 covers only the hit it is up for, so
     pressing once at the other tank's Magic Number (a main tank's habit, or Rotate's swapped seat) wipes the party at
-    Magic Number 2's hit, 222.6, not at the mark.
+    Magic Number 2's hit, 223.7, not at the mark.
   - A human tank pressing its own duties right clears both Magic Numbers on every tank job in either seat, from the
     whole phase and from Magic Number, pressing early, mid or late in its Magic Number's cast (checked once by hand,
     48 runs, when "the scholar never presses the last LB" was reported; the bot healer pressed in each). No log of
     those wipes was kept; a press at the other Magic Number is the one way found to reproduce them.
-  - Magic Number's mark (3532) lands on everyone 1.3s after the hit and runs 6s (both UNVERIFIED). `TopP6AlphaOmega`
+  - Magic Number's mark (3532) lands on everyone 2.1s after the hit and runs 6s. `TopP6AlphaOmega`
     holds who carries it, since a status that runs out vanishes silently: a healer LB3 resolving while it is on lifts
     it from all, and as it runs out it kills whoever still carries it.
   - The comets: a caster LB3 resolving while they are shown kills each comet its r 15 circle holds, counting their 1y
     hitbox, so one centred within about 3y of Alpha Omega holds all six. The human's goes down where its client put it,
     read from the cast as it is heard (`CastTargetLocation`; UNVERIFIED that the client fills it while the sim runs);
     with no point, or one more than 26y from the player, it holds all six. The run's own goes down on its target, Alpha
-    Omega. One alive at 187.0 enrages and kills everyone.
+    Omega. One alive at 187.7 enrages and kills everyone.
   - The meteors: a physical ranged LB3 kills each meteor its 30 x 8 line holds, drawn from the presser toward its
     target with the presser's hitbox and counting the meteors' 3y. The run's own press for the player's seat (a human
-    whose job can't press it) reaches both, wherever the player stands. One alive at 197.1 casts 31669 and kills
+    whose job can't press it) reaches both, wherever the player stands. One alive at 197.8 casts 31669 and kills
     everyone.
   - Either enrage's reason says how many of its adds the human's own LB3s caught in all, once one went off while they
     showed.
   - The enrage: a melee LB3 on Alpha Omega whose own cast bar ends from Run: ****mi*'s cast start until before its
-    damage, 232.0 to 262.0 (`TopP6LimitBreakPress.LandsAMeleeLimitBreak3On`, by `LandsAt`, since the human's resolve is
+    damage, 233.1 to 263.1 (`TopP6LimitBreakPress.LandsAMeleeLimitBreak3On`, by `LandsAt`, since the human's resolve is
     heard a frame or two later), defeats Alpha Omega once it resolves (`SimEnemy.Defeat`); otherwise the damage kills
-    everyone at 262.0. The "Carry the Clear" TOP healing plan has top groups killing it from the bar's end (247.7)
+    everyone at 263.1. The "Carry the Clear" TOP healing plan has top groups killing it from the bar's end (248.8)
     until just before the damage (5:08 to 5:22 on its P6 timer). One started up to a cast before the cast counts, one
     landing before it is wasted, one landing as the damage does or later is too late, and one the cast's own frame
     settled before Run: ****mi* listens is counted as it starts listening. The damage waits up to 0.25s for the resolve
@@ -1095,17 +1097,17 @@ multiplayer.
     the strat's press gives up.
   - Melee (the user's rule, the human only): for each of its duties the human's melee LB3 must start in the window,
     aim at Alpha Omega and land, or the human dies as the window closes, or as the cast is cut off if that is later.
-    The first: from Cosmo Dive 2's bar end (149.8) to 161.0; the second: from the first's landing to 165.5. The
-    enrage's (`TopP6MeleeWindow.LandsBy`) counts the presses that defeat Alpha Omega, by the same call: started 227.5
-    to 257.5 (the damage less the 4.5s cast), landing from the cast's start until before the damage. A press landing
-    before the cast is wasted, so the window kills at 257.5 and the damage then kills the rest at 262.0, inside the 5s
+    The first: from Cosmo Dive 2's bar end (150.5) to 161.7; the second: from the first's landing to 166.2. The
+    enrage's (`TopP6MeleeWindow.LandsBy`) counts the presses that defeat Alpha Omega, by the same call: started 228.6
+    to 258.6 (the damage less the 4.5s cast), landing from the cast's start until before the damage. A press landing
+    before the cast is wasted, so the window kills at 258.6 and the damage then kills the rest at 263.1, inside the 5s
     before a death freezes the run. A window remembers its target's id, since Alpha Omega despawns 9.7s after falling,
     which can be before the enrage's window closes. An open window keeps the run going only until it is filled, looking
     every second, so a run that fills the enrage's early still ends about 9.7s after Alpha Omega falls, as its other
     events do. Bots' melee LB3s aren't held to windows.
   - Death reasons state the fight's rule or the Gauntlet's, never a strat spot.
-- A human tank's own mitigation is checked under each Cosmo Dive buster (39.4, 152.5) and at the front of each Wild
-  Charge (84.4, 118.3) as an EnemyAction's `MinMit` checks it: the human's alone (bots and a debug-driven player always
+- A human tank's own mitigation is checked under each Cosmo Dive buster (39.4, 153.2) and at the front of each Wild
+  Charge (84.9, 118.7) as an EnemyAction's `MinMit` checks it: the human's alone (bots and a debug-driven player always
   pass), only with "Require tank mitigation" and "Resolve your own actions" on, and the shields it counted are spent.
   Only a human on a tank's job (WAR, DRK, PLD or GNB, as its client has it) is held to it: one the Role setting seats
   in a tank seat on another job has none of a tank's cooldowns and passes, as a bot does, just as
@@ -1136,26 +1138,32 @@ multiplayer.
 - The strat plays the old blocks' LPDU spots and times on the parts' clocks, changed only at the seams:
   - no opening walk to the autos' spots in Exaflares 1, Exaflares 2 and Cosmo Meteor (a later start puts the party
     there); Cosmo Arrow 2 starts from the autos' spots;
-  - both Unlimited Wave Cannon dodges are timed from their wave's `FirstExplosionAt` (62.5, 138.8);
-  - at 119.0, after Wild Charge 2, everyone walks back to the autos' spots: the line leaves a non-tank farthest for
-    the 123.3 Flash Gale;
+  - both Unlimited Wave Cannon dodges are timed from their wave's `FirstExplosionAt` (62.4, 139.0);
+  - at 119.4, after Wild Charge 2, everyone walks back to the autos' spots: the line leaves a non-tank farthest for
+    the 123.7 Flash Gale;
   - after Cosmo Dive 2 the plan's second melee, not a fixed M2, waits in the middle, and presses once the first's has
     landed, so a human first melee may use its whole window. The OT takes (16, 0) for those autos, 2y past the
     party's hold (r 14), so a melee still casting on the hold, or standing a little outward of it, is never the
     farthest; when the hold is within 5.5y of that (the last exaflare east) it takes (-16, 0), so its Flash Gale
-    misses that melee. The first melee leaves the hold as its cast ends (154.7), not at 152.9;
-  - at 195.8, after the flares, everyone takes the autos' spots for both Magic Numbers and the enrage.
-- UNVERIFIED in `TopP6Constants`: the exaflare step (1.1s; tests also play 1.0s), the arrows' omen delay, the
-  puddles' 2.7s blast, the adds' distances, the comets' bearings and the time they show, the flare's 20y kill radius,
-  its 8.1s marker and when the markers show, the meteor stack's 5, the spreads' 3s vulnerability, Cosmo Dive taking
-  its targets as it hits, both adds' enrages and 31669 from both kinds, the tank LB3's 1.0s and its status's 8s
-  (upstream's `JobActions`; the game's tooltip says 12s), the mark's 1.3s and 6s, Run: ****mi*'s damage 30s after its
-  cast (consistent with the healing plan's kill times, but unmeasured), the gauge's rebuild, the human's melee windows
-  and the tank mitigation a buster and Wild Charge's front need. In `TopP6LimitBreaks`: the client's current-target
-  stand-in, and that the client fills its own cast's ground point, within the sheet's 25y plus a yalm. In the State,
-  the actions and the mechanics: the odds of every roll but the flares' and the meteor stack's (the sources call those
-  random), upstream's Wild Charge rules, and that the bait, Flash Gale, Cosmo Dive, the spreads, the flares and the
-  stack kill as they do.
+    misses that melee. The first melee leaves the hold as its cast ends (155.4), not at 153.6;
+  - at 196.5, after the flares, everyone takes the autos' spots for both Magic Numbers and the enrage.
+- UNVERIFIED in `TopP6Constants`: the arrows' omen delay, the flare's 20y kill radius, the meteor stack's 5, both
+  adds' enrages and 31669 from both kinds, the tank LB3's 1.0s, the gauge's rebuild, the human's melee windows and the
+  tank mitigation a buster and Wild Charge's front need. In `TopP6LimitBreaks`: the client's current-target stand-in,
+  and that the client fills its own cast's ground point, within the sheet's 25y plus a yalm. In the State, the actions
+  and the mechanics: the odds of every roll but the flares' and the meteor stack's (the sources call those random),
+  upstream's Wild Charge rules, and that the bait, Flash Gale, Cosmo Dive, the spreads, the flares and the stack kill as
+  they do.
+- Settled by the pull logs (`TopP6GauntletPullLogs`, December 2026, 13 pulls into P6, 2 to Run: ****mi*): the parts'
+  starts and Wave Cannon 1's and Cosmo Dive 2's places in theirs (each cast within 0.15 s); the puddles every 2.0 s
+  from 10.0, each blasting as its 3 s cast ends; an exaflare's second explosion 1.1 s after its first and the rest
+  1.0 s apart, 8 y apart from 24 y out (tests also play a 1.1 s step); the meteors 10 y out north and south and the
+  comets 13 y out at 30, 90, 150, 210, 270 and 330, joining targetable at 8.2 s; the spread's Magic Vulnerability Up
+  with its hit, lasting 1.96 s (the sim's 2 s); Cosmo Dive's busters on the two closest as they land (18 of 18 dives,
+  15 by the bar's end); the flare markers at 20.0 s and the flares 8.1 s on; a tank LB3's status 8 s (136 of them);
+  Magic Number's mark 2.1 s after its hit (1.97 to 2.28), lasting 6 s; Run: ****mi*'s own hit at its bar's end
+  harming nobody and the party dying 30.1 s after its cast (one wipe; the other pull killed Alpha Omega at 29.0 s).
+  Within 0.25 s but late by about 0.1 s: Cosmo Meteor's spreads, flares and last visual, left as they are.
 - A laser's Magic Vulnerability Up is upstream's 1.96 s, shown with the laser's damage 0.64 s after it hits
   (`delayToEffectResult` in upstream's `TopActions.WaveCannonProtean`, NoirMech's one edit there), so it runs 2.6 s from
   the hit and a laser of the next set, 2.0 s on, kills a player the first set hit. Applied at the hit, as upstream's
@@ -1167,9 +1175,12 @@ multiplayer.
     (16, 0) or (-16, 0);
   - Cosmo Arrow 1 side-steps south; dive tanks at r 6.5, MT toward 4 and OT toward 1 at Cosmo Dive 1, a Y at the
     party's bearing + 135 (MT) and + 225 (OT) at Cosmo Dive 2;
-  - Unlimited Wave Cannon: a compass point per puddle at r 14. Exaflares 1 then waits at r 4 on each waymark's
-    bearing until puddle 6 has gone off and spreads at r 10.5; Exaflares 2's party holds on the fourth exaflare's
-    point, and for the autos its MT steps back to (0, -7);
+  - Unlimited Wave Cannon: the first puddles in the middle, then out half a second after them (1.5 s before the first
+    explosion) to r 8 two points back from the first exaflare, away from the second, where the second puddles drop;
+    0.2 s after them on to r 14 beside the first exaflare, then a compass point per puddle at r 14 (2.3, 4.2 and 6.2 s
+    after the first explosion). With puddles every 2.0 s a walk straight out to r 14 drops the second set where the
+    third waits. Exaflares 1 then waits at r 4 on each waymark's bearing until puddle 6 has gone off and spreads at
+    r 10.5; Exaflares 2's party holds on the fourth exaflare's point, and for the autos its MT steps back to (0, -7);
   - the Wild Charge line in front of C, tanks first: (0, 6.5) and (0, 10.5); Wave Cannon 2's laser spot (3.55, 8.55);
   - Cosmo Meteor: centre at 2.6, the clock at r 13, H2 to the middle after the first 4 + 4 spreads, the flares at
     r 18.5 on the cardinals the stack leaves, in order clockwise from north (R1 stays on A);
@@ -1573,8 +1584,8 @@ multiplayer. The pull has its own section below; this one is about the two later
     - the last hand: either tank that never brings its boss in, a main tank that stops on the middle, the Liquid
       6 y short of it, and either tank that stops a yalm beside the other (everyone, to the palm). An off tank that
       stops on the middle loses nobody. One that waits for the glow in the middle is shown a fist, with the bosses
-      still more than 12 y apart: staying, or stepping 8 or 10 y away, loses nobody, and walking on toward the Liquid
-      loses everyone to the fist;
+      12 to 16 y apart: staying, walking on toward the Liquid, or stepping 8 or 10 y away loses everyone to the fist,
+      which needs them more than 16 y apart, and stepping 12 or 14 y away loses nobody;
     - a main tank that never leads the Liquid back onto the middle: nobody, however its tether comes to it (from the
       stack, once the off tank has taken the other one off it, or off the off tank), with the Liquid a yalm and a
       half off, or 2.2 y for one that takes its tether by its tornado. One that leads it back 2 to 7 s late loses

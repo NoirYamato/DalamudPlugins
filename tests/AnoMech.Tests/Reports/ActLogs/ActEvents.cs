@@ -26,10 +26,12 @@ internal readonly record struct ActCastAt(DateTimeOffset Time, uint Source, uint
 // ability went off in, from the effect packet, where a newer plugin logs it. Sequence ties the hit to the effect result
 // (37) that lands its damage a moment later. Damage is what the hit's damage effect carries, before shields. Applies
 // holds the statuses the hit itself puts on its target, and KnockbackRow the Knockback sheet's row it throws its
-// target by: a target that holds off the throw carries no such effect.
+// target by: a target that holds off the throw carries no such effect. SourcePosition is where its source stood as
+// the line has it, which a helper reused from one spot to the next makes the only sure reading of where it went off.
 internal readonly record struct ActHit(
     DateTimeOffset Time, uint Source, uint Action, uint Target, Vector2? TargetPosition, float? TargetHeading,
-    float? Rotation, int TargetIndex, int TargetCount, uint? Sequence, int? Damage, IReadOnlyList<uint> Applies, uint? KnockbackRow)
+    float? Rotation, int TargetIndex, int TargetCount, uint? Sequence, int? Damage, IReadOnlyList<uint> Applies, uint? KnockbackRow,
+    Vector2? SourcePosition = null)
 {
     private const int FieldsWithRotation = 55;
     private const int FirstEffect = 8, Effects = 8;
@@ -47,7 +49,7 @@ internal readonly record struct ActHit(
             ? new ActHit(line.Time, source, action, line.Hex(6) ?? ActorIds.None, line.Point(30), line.Float(33),
                          line.FieldCount >= FieldsWithRotation && line.Hex(line.FieldCount - 2) is { } raw ? Heading(raw) : null,
                          line.Int(45) ?? 0, line.Int(46) ?? 0, line.Hex(44), DamageOf(line),
-                         EffectsOf(line, ApplyStatusToTheTarget).ToList(), EffectsOf(line, Knockback).Cast<uint?>().FirstOrDefault())
+                         EffectsOf(line, ApplyStatusToTheTarget).ToList(), EffectsOf(line, Knockback).Cast<uint?>().FirstOrDefault(), line.Point(40))
             {
                 Nullified = EffectsOf(line, Invulnerable).Any(),
             }

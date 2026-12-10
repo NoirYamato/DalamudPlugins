@@ -55,7 +55,7 @@ public static class TopP6Constants
 
     public static class P6LockonId
     {
-        public const uint Flare = 346;                              // UNVERIFIED: the flare lands 8.1s after it
+        public const uint Flare = 346;                              // the flare lands 8.1s after it
     }
 
     public static class P6Geometry
@@ -72,12 +72,13 @@ public static class TopP6Constants
         public const float ExasquareFirstRoll = 7.5f;
         public const float ExasquareRoll = 5f;
 
-        public const float CosmoMeteorDistance = 11f;               // UNVERIFIED
-        public const float CosmoCometDistance = 13f;                // UNVERIFIED
+        public const float CosmoMeteorDistance = 10f;
+        public const float CosmoCometDistance = 13f;
 
-        // Compass degrees: the meteors north and south. UNVERIFIED: the comets on the other six compass points.
+        // Compass degrees: the meteors north and south, the comets a hexagon round them, 30 degrees either side of each
+        // meteor and east and west.
         public static readonly IReadOnlyList<float> CosmoMeteorBearings = [0f, 180f];
-        public static readonly IReadOnlyList<float> CosmoCometBearings = [45f, 90f, 135f, 225f, 270f, 315f];
+        public static readonly IReadOnlyList<float> CosmoCometBearings = [30f, 90f, 150f, 210f, 270f, 330f];
 
         // UNVERIFIED: how the flare's damage falls off; inside this it kills everyone but its target.
         public const float FlareLethalWithin = 20f;
@@ -90,7 +91,7 @@ public static class TopP6Constants
         public const float SecondAuto = 3.2f;
 
         public const float CosmoDiveHitsAfterCast = 2.4f;
-        // UNVERIFIED: the hits take their targets as they land; the game may take them earlier, as the cast ends.
+        // The hits take their targets as they land, not as the cast ends.
         public const float CosmoDiveTargetsBeforeHits = 0f;
 
         // From Cosmo Arrow's cast start: the second set of lines, and the first lines rolling on, every 2 s after.
@@ -98,23 +99,25 @@ public static class TopP6Constants
         public const float FirstRollingLines = 10.01f;
         public const float RollingLineInterval = 2f;
 
-        // From Unlimited Wave Cannon's cast start: each puddle set's drop. UNVERIFIED: a puddle's blast follows its
-        // circle by 2.7 s, against its 3 s cast.
-        public static readonly IReadOnlyList<float> PuddleDrops = [10.0f, 11.8f, 13.7f, 15.6f, 17.5f, 19.5f];
+        // From Unlimited Wave Cannon's cast start: each puddle set's drop, 2 s apart. A puddle's blast goes off as its 3 s
+        // cast ends.
+        public static readonly IReadOnlyList<float> PuddleDrops = [10.0f, 12.0f, 14.0f, 16.0f, 18.0f, 20.0f];
         public const float ExaflaresApart = 1f;
-        public const float ExaflareStep = 1.1f;                     // UNVERIFIED: 1.0 is possible
+        // An exaflare's second explosion follows its first by ExaflareFirstStep, and each later one the one before by
+        // ExaflareStep.
+        public const float ExaflareFirstStep = 1.1f;
+        public const float ExaflareStep = 1.0f;
         public const float ExaflareOmenDelay = 4.5f;                // UNVERIFIED
 
-        // UNVERIFIED, as is the status: the Magic Vulnerability Up each Cosmo Meteor spread leaves.
-        public const float SpreadVulnerability = 3f;
+        // The Magic Vulnerability Up each Cosmo Meteor spread leaves on its target with the hit.
+        public const float SpreadVulnerability = 2f;
 
         // From Wave Cannon's cast start: the lasers at four players, then at the other four, and Wild Charge.
         public static readonly IReadOnlyList<float> LasersAfterWaveCannon = [3.0f, 5.0f];
         public const float WildChargeAfterWaveCannon = 11.3f;
 
-        // From Cosmo Meteor's cast start: the adds spawn hidden, then show, targetable (UNVERIFIED); the spreads, four
-        // and the other four a second later, twice; the flare markers (UNVERIFIED); the flares and the stack; the last
-        // visual.
+        // From Cosmo Meteor's cast start: the adds spawn hidden, then show, targetable; the spreads, four and the other
+        // four a second later, twice; the flare markers; the flares and the stack; the last visual.
         public const float CosmoMeteorAddsSpawn = 7.4f;
         public const float CosmoMeteorAddsShow = 8.2f;
         public static readonly IReadOnlyList<float> CosmoMeteorSpreads = [10.1f, 11.1f, 16.1f, 17.1f];
@@ -128,21 +131,21 @@ public static class TopP6Constants
         public const float MeteorsEnrage = 30.4f;
 
         // UNVERIFIED: a tank's limit break 3 counts for a hit only if it went up this long before the hit decides, and only
-        // while its status lasts: 8 s in upstream's JobActions, also UNVERIFIED, where the game's tooltip says 12 s.
+        // while its status lasts, 8 s, as upstream's JobActions has it, though the game's tooltip says 12 s.
         public const float TankLimitBreak3TakesHold = 1.0f;
         public const float TankLimitBreak3Lasts = 8.0f;
 
-        // UNVERIFIED: Magic Number's mark lands this long after the hit's ActionEffect, and lasts this long.
-        public const float MagicNumberMarkAfterTheHit = 1.3f;
+        // Magic Number's mark lands this long after the hit's ActionEffect, and lasts this long.
+        public const float MagicNumberMarkAfterTheHit = 2.1f;
         public const float MagicNumberMark = 6.0f;
 
-        // UNVERIFIED: Run: ****mi*'s damage, this long after its cast starts. The last melee limit break 3 must land before
-        // it.
+        // Run: ****mi*'s damage, this long after its cast starts; its own hit as the bar ends harms nobody. The last melee
+        // limit break 3 must land before it.
         public const float RunMiLands = 30.0f;
 
         // UNVERIFIED: the party's own limit break generation refills the gauge evenly from Cosmo Memory's hit (its bar
         // end) to Cosmo Dive 2's bar end; nothing else adds to it but Brilliant Dynamis.
-        public const float GaugeRebuild = 142.2f;
+        public const float GaugeRebuild = 142.9f;
 
         // UNVERIFIED, the Gauntlet's own windows for the human's melee limit breaks 3, from Cosmo Dive 2's bar end: the
         // second must start by SecondDiveMeleeLatestPress (it is then free to leave Cosmo Meteor's baits before they

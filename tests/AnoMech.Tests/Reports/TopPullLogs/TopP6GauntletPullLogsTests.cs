@@ -21,10 +21,11 @@ public class TopP6GauntletPullLogsTests
         Assert.That(Named(findings, "Timeline: Cosmo Arrow 1's cast").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
     }
 
-    // Two exaflares, from north and north-east 24 y out, each with seven explosions 8 y apart through the centre; the one
-    // at the centre belongs to neither lane, so each lane gives five steps, one of them across two.
-    [TestCase(1.1, "Matches")]
-    [TestCase(1.0, "Differs")]
+    // Two exaflares, from north and north-east 24 y out, each with seven explosions 8 y apart through the centre, the
+    // second 1.1 s after the first and the rest the given step apart; the one at the centre belongs to neither lane, so
+    // each lane gives its first step and four later ones, one of them across two.
+    [TestCase(1.0, "Matches")]
+    [TestCase(1.1, "Differs")]
     public void AnExaflaresStepsAreTimedPerLane(double step, string verdict)
     {
         var lines = new List<string> { Cast(48.6, AlphaOmega, ActionId.UnlimitedWaveCannon, 9.7f) };
@@ -35,16 +36,20 @@ public class TopP6GauntletPullLogsTests
             lines.Add(Cast(start - 8, lane, ActionId.WaveCannon_7BAD, 8f));
             lines.Add(CastAt(start - 8, lane, ActionId.WaveCannon_7BAD, from, 0f));
             for (var explosion = 0; explosion < P6Geometry.ExaflareExplosions; explosion++)
-                lines.Add(Hit(start + explosion * step, lane, explosion == 0 ? ActionId.WaveCannon_7BAD : ActionId.WaveCannon_7BAE,
+                lines.Add(Hit(start + (explosion == 0 ? 0 : 1.1 + (explosion - 1) * step), lane,
+                              explosion == 0 ? ActionId.WaveCannon_7BAD : ActionId.WaveCannon_7BAE,
                               ActorIds.None, sourceAt: from + way * explosion * P6Geometry.ExaflareAdvance, aoe: true));
         }
 
         var findings = Findings(lines);
-        var steps = Named(findings, "An exaflare's steps apart");
+        var first = Named(findings, "An exaflare's first step");
+        var steps = Named(findings, "An exaflare's later steps apart");
 
         Assert.Multiple(() =>
         {
-            Assert.That(steps.Measured, Does.Contain("(n=10,"));
+            Assert.That(first.Measured, Does.Contain("(n=2,"));
+            Assert.That(first.Verdict, Is.EqualTo(Verdict.Matches));
+            Assert.That(steps.Measured, Does.Contain("(n=8,"));
             Assert.That(steps.Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
             Assert.That(Named(findings, "An exaflare's first explosion").Verdict, Is.EqualTo(Verdict.Matches));
             Assert.That(Named(findings, "An exaflare's explosions apart").Verdict, Is.EqualTo(Verdict.Matches));
@@ -64,7 +69,7 @@ public class TopP6GauntletPullLogsTests
             lines.Add(Hit(start, lane, ActionId.WaveCannon_7BAD, ActorIds.None, sourceAt: from, aoe: true));
         }
 
-        var steps = Named(Findings(lines), "An exaflare's steps apart");
+        var steps = Named(Findings(lines), "An exaflare's first step");
 
         Assert.Multiple(() =>
         {
@@ -122,6 +127,29 @@ public class TopP6GauntletPullLogsTests
         };
 
         Assert.That(Named(Findings(lines), "Cosmo Dive's busters take the two closest").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
+    }
+
+    // Run: ****mi* cast at 231.2: its own hit as the bar ends kills nobody, and the party dies together the given time
+    // after the cast.
+    [TestCase(30.1, "Matches")]
+    [TestCase(25.0, "Differs")]
+    public void RunMisDamageIsThePartyDyingTogetherAfterItsBar(double wipesAfter, string verdict)
+    {
+        const double runMi = 231.2;
+        var lines = new List<string> { Cast(runMi, AlphaOmega, P6ActionId.RunMi, 16f) };
+        foreach (var (player, n) in new[] { Ninja, Dancer, Sage, Warrior }.Select((p, i) => (p, i)))
+        {
+            lines.Add(Hit(runMi + 15.96, AlphaOmega, P6ActionId.RunMi, player, aoe: true, index: n, count: 4));
+            lines.Add(Death(runMi + wipesAfter + 0.05 * n, player, AlphaOmega));
+        }
+
+        var findings = Findings(lines);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Named(findings, "Run: ****mi*'s own hit").Verdict, Is.EqualTo(Verdict.Matches));
+            Assert.That(Named(findings, "Run: ****mi*'s damage").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
+        });
     }
 
     [TestCase(13f, "Matches")]

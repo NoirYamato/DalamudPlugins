@@ -12,13 +12,13 @@ using static AnoMech.Scenarios.Top.TopP6Constants;
 namespace AnoMech.Tests;
 
 // Magic Number cast at 2.0: it decides at 6.7 and lands at 7.0, the main tank's limit break 3 (2.7) carrying everyone.
-// Its mark lands on all eight 1.3 s after the hit, at 8.3, and kills whoever still carries it as it runs out 6 s later,
-// at 14.3, unless a healer's limit break 3 resolves while it is on. Everyone holds Brilliant Dynamis, so each press
+// Its mark lands on all eight 2.1 s after the hit, at 9.1, and kills whoever still carries it as it runs out 6 s later,
+// at 15.1, unless a healer's limit break 3 resolves while it is on. Everyone holds Brilliant Dynamis, so each press
 // gives the gauge back.
 public class TopP6MagicNumberTests
 {
     private const float CastAt = 2f;
-    private const float MarkRunsOut = 14.3f;
+    private const float MarkRunsOut = 15.1f;
 
     private static uint Job(PartyRole seat) => PartyPresets.Standard[(int)seat].ClassJob;
 
@@ -34,12 +34,12 @@ public class TopP6MagicNumberTests
         var run = MagicNumber((world, limitBreaks) =>
         {
             world.Events.Add(8.5f, () => limitBreaks.Press(RegenHealer, Job(RegenHealer)));
-            foreach (var at in new[] { 8.2f, 8.4f, 10.6f })
+            foreach (var at in new[] { 9.0f, 9.2f, 10.6f })
                 world.Events.Add(at, () => marked[at] = Marked(world));
         });
 
         Assert.That(run.Passed, run.ToString);
-        Assert.That(marked, Is.EqualTo(new Dictionary<float, int> { [8.2f] = 0, [8.4f] = 8, [10.6f] = 0 }));
+        Assert.That(marked, Is.EqualTo(new Dictionary<float, int> { [9.0f] = 0, [9.2f] = 8, [10.6f] = 0 }));
     }
 
     // Pressed at 5.5, it resolves at 7.5, before the mark lands.

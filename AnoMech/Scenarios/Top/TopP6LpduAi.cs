@@ -22,11 +22,14 @@ internal static class TopP6LpduAi
 
     internal const float ExaflarePathRadius = 14f;
     internal const int BesideTheFirstExaflareAwayFromTheSecond = -1;
+    internal const int TwoPointsBackFromTheFirstExaflare = -2;
+    internal const float HalfwayOutWhereTheSecondPuddlesDropRadius = 8f;
 
     private const float StepOutOfTheHitboxAsTheCastStartsThisLongBeforeTheFirstExplosion = 11.9f;
     private const float StackInTheMiddleOnceTwoArrowsHaveShownThisLongBeforeTheFirstExplosion = 5.9f;
-    private const float LeaveTheMiddleThisLongBeforeTheFirstExplosion = 1f;
-    private static readonly float[] OnToEachOfTheFirstThreeExaflaresPointsThisLongAfterTheFirstExplosion = [2.3f, 4f, 5.9f];
+    private const float LeaveTheMiddleThisLongBeforeTheFirstExplosion = 1.5f;
+    private const float OnBesideTheFirstExaflareOnceTheSecondPuddlesHaveDroppedThisLongAfterTheFirstExplosion = 0.2f;
+    private static readonly float[] OnToEachOfTheFirstThreeExaflaresPointsThisLongAfterTheFirstExplosion = [2.3f, 4.2f, 6.2f];
 
     internal static Vector2 AutoSpot(PartyRole role) => role switch
     {
@@ -55,6 +58,9 @@ internal static class TopP6LpduAi
     internal static Vector2 OnTheExaflarePath(int firstExaflare, bool clockwise, int exaflare)
         => OnRing(BearingOfExaflare(firstExaflare, clockwise, exaflare), ExaflarePathRadius);
 
+    internal static Vector2 HalfwayOutWhereTheSecondPuddlesDrop(int firstExaflare, bool clockwise)
+        => OnRing(BearingOfExaflare(firstExaflare, clockwise, TwoPointsBackFromTheFirstExaflare), HalfwayOutWhereTheSecondPuddlesDropRadius);
+
     internal static void StepOutOfTheHitboxToReadTheArrowsThenStackInTheMiddle(AiManager ai, TopP6UnlimitedWaveCannon wave)
     {
         var firstExplosion = wave.FirstExplosionAt;
@@ -68,6 +74,8 @@ internal static class TopP6LpduAi
     {
         var firstExplosion = wave.FirstExplosionAt;
         ai.Move(firstExplosion - LeaveTheMiddleThisLongBeforeTheFirstExplosion,
+                () => Everyone(HalfwayOutWhereTheSecondPuddlesDrop(wave.FirstPoint, wave.Clockwise)));
+        ai.Move(firstExplosion + OnBesideTheFirstExaflareOnceTheSecondPuddlesHaveDroppedThisLongAfterTheFirstExplosion,
                 () => Everyone(OnTheExaflarePath(wave.FirstPoint, wave.Clockwise, BesideTheFirstExaflareAwayFromTheSecond)));
         for (var exaflare = 0; exaflare < OnToEachOfTheFirstThreeExaflaresPointsThisLongAfterTheFirstExplosion.Length; exaflare++)
         {

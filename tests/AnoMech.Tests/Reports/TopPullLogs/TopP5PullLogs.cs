@@ -103,7 +103,7 @@ internal sealed class TopP5PullLogs : ITopPullLogMeasures
         var towers = pull.Hits.Where(h => h.Action is ActionId.StorageViolationSolo or ActionId.StorageViolationPair
                                           && TopPull.Seconds(cast.Time, h.Time) is > 0 and < VersionLasts)
                          .GroupBy(h => (h.Source, h.Time)).Select(g => g.First())
-                         .Select(h => (h.Action, h.Time, At: pull.Positions.At(h.Source, h.Time)?.Position))
+                         .Select(h => (h.Action, h.Time, At: h.SourcePosition ?? pull.Positions.At(h.Source, h.Time)?.Position))
                          .Where(t => t.At is not null).Select(t => new Tower(t.Action, t.Time, t.At!.Value));
         foreach (var set in TopPull.Clusters(towers, t => t.Time, 1))
         {
