@@ -7,6 +7,7 @@ using AnoMech.Scenarios.Tea.I1LimitCut;
 using AnoMech.Scenarios.Tea.P1LimitCut;
 using AnoMech.Scenarios.Tea.P1LivingLiquid;
 using AnoMech.Scenarios.Tea.P2Bjcc;
+using AnoMech.Scenarios.Tea.P3AlexanderPrime;
 using AnoMech.Scenarios.Tea.P3Wormhole;
 using AnoMech.Scenarios.Tea.P4PerfectAlexander;
 using static AnoMech.Core.Game.Party.PartyRole;
@@ -111,7 +112,7 @@ public class TeaZoneTests
     // Upstream's I1 Limit Cut stays off the menu beside NoirMech's own, which plays the same intermission on its own clock;
     // its files and tests stay, the tests running it outside the catalog. The phases read P1, P2, P3, then P4.
     [Test]
-    public void TheMenuListsTheLivingLiquidLimitCutAndBjccThenWormholeThenPerfectAlexanderAndNotUpstreamsI1LimitCut()
+    public void TheMenuListsTheLivingLiquidLimitCutAndBjccThenAlexanderPrimeAndWormholeThenPerfectAlexanderAndNotUpstreamsI1LimitCut()
     {
         var tea = ScenarioCatalog.Create().Scenarios.Where(scenario => scenario.Phase.Zone == TeaZone.Instance).ToList();
 
@@ -120,6 +121,7 @@ public class TeaZoneTests
             (typeof(TeaP1LivingLiquidScenario), TeaZone.P1),
             (typeof(TeaP1LimitCutScenario), TeaZone.P1),
             (typeof(TeaP2BjccScenario), TeaZone.P2),
+            (typeof(TeaP3AlexanderPrimeScenario), TeaZone.P3),
             (typeof(TeaP3WormholeScenario), TeaZone.P3),
             (typeof(TeaP4PerfectAlexanderScenario), TeaZone.P4),
         }));

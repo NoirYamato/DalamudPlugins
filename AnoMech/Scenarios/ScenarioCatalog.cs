@@ -12,6 +12,7 @@ using AnoMech.Scenarios.Fru.P5ParadiseRegained;
 using AnoMech.Scenarios.Tea.P1LimitCut;
 using AnoMech.Scenarios.Tea.P1LivingLiquid;
 using AnoMech.Scenarios.Tea.P2Bjcc;
+using AnoMech.Scenarios.Tea.P3AlexanderPrime;
 using AnoMech.Scenarios.Top.P2PartySynergy;
 using AnoMech.Scenarios.Top.P3HelloWorld;
 using AnoMech.Scenarios.Top.P3Intermission;
@@ -118,6 +119,7 @@ public sealed class ScenarioCatalog
         new TeaP1LivingLiquidScenario(),
         new TeaP1LimitCutScenario(),
         new TeaP2BjccScenario(),
+        new TeaP3AlexanderPrimeScenario(),
         new TeaP3WormholeScenario(),
         new TeaP4PerfectAlexanderScenario(),
     ]);
