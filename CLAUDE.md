@@ -101,8 +101,9 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   `TeaP4Busters.cs` (Ordained Capital Punishment and Ordained Punishment), two pieces TEA's later phases are to share,
   `TeaPlaints.cs` (the Plaints) and `TeaTankShare.cs` (a tank buster shared round one point, through which P2's Double
   Rocket Punch in `TeaP2Mechanics.cs` is now decided), three members of `TeaBoss.cs` (`TurnUntargetable`, `WarpOut`,
-  `WarpIn`), and one scenario, `P4PerfectAlexander/`, "Perfect Alexander", with an `[LPDU] Light PF` strat, which plays
-  the phase from his turning targetable through Fate Calibration beta in three parts; in upstream's
+  `WarpIn`), `TeaP4Judgment.cs` (Almighty Judgment, Irresistible Grace and Temporal Prison), and one scenario,
+  `P4PerfectAlexander/`, "Perfect Alexander", with an `[LPDU] Light PF` strat, which plays the phase from his turning
+  targetable to his fall in five parts; in upstream's
   `ScenarioCatalog.cs`, a `using` and one entry, after Wormhole; in upstream's `README.md`, its line under TEA, as P1's
   to P3's have theirs; in `tools/test.ps1`, `-Phase TeaP4`, P4's buckets and a
   TEA phase on every TEA bucket; and in the test support, `TimelineRun`'s `LongFrames` and `EachFrame` and
@@ -772,9 +773,9 @@ start to it, and its end while Drill is on. `MainWindow.RunControls.cs` draws bo
   or melee gets its duties by job priority against the bot beside it (a PLD: Cosmo Memory and Magic Number 1 in MT
   beside the OT PLD bot, Magic Number 2 in OT beside the MT WAR bot). Every seat Rotate gives fits the job, so the
   human presses its seat's duties itself (`TopP6GauntletLimitBreakPlanTests`).
-- TEA P4's rows are kept as every scenario's are, its Final Word, alpha and beta rows among them, though its settings
-  window draws none yet; its internal pins (the parts, each part's dealing, the stack's marked pair, the crosses drawn
-  ahead, beta's north clone and Radiant jumper) are not.
+- TEA P4's rows are kept as every scenario's are, its Final Word, alpha and beta rows among them; its internal pins
+  (the parts, each part's dealing, the stack's marked pair, the crosses drawn ahead, beta's north clone and Radiant
+  jumper, the Judgments' waves and Grace's targets) are not.
 - `SetupMemoryTests` (every catalog scenario's settings, off their defaults, survive a save and a load; TEA P4's alpha
   and beta rows come back without its pins; what a session keeps; Rotate's seat across a restart) and
   `SeatRotationTests`.
@@ -3166,11 +3167,10 @@ nobody has measured is UNVERIFIED there, with the bounds the pulls leave. One st
 (`TeaP4PerfectAlexanderLpduAi`, `partial`, a file a part); party-only, no solo or multiplayer.
 - The fight's clock P runs from his first targetable line; a run's clock is P + 2. The phase is in parts
   (`TeaP4PerfectAlexanderParts`: Final Word 10, Alpha 20, Beta 30, Judgment 40, Prison 50), each on its own clock from
-  its start: Final Word at P -2.0, Alpha at P 56.84 and Beta at P 131.8 (`FightClock`), so a run from the start reaches
-  alpha at 58.84 and beta at 133.8, and a run from Alpha reaches beta at 74.96. Almighty Judgment (with the second and
-  third busters) and Temporal Prison into the kill are not built: their `FightClock` throws, their part methods are
-  empty, and every run plays `Whole`, the Final Word through beta, ending 75.0 s into beta (`EndsHere`), after his
-  warp in, where judgment will go on. A later start or an earlier end is the internal `Parts` pin's alone, a headless
+  its start: Final Word at P -2.0, Alpha at P 56.84, Beta at P 131.8, Judgment at P 206.8 and Prison at P 303.59
+  (`FightClock`), so a run from the start reaches alpha at 58.84, beta at 133.8, judgment at 208.8 and the prison at
+  305.59. Every run plays `Whole`, the Final Word to his fall 28.24 s into the Prison part, and ends once his body has
+  faded, 9.7 s later. A later start or an earlier end (`EndsHere`) is the internal `Parts` pin's alone, a headless
   run's, never shown, serialized or kept, as the P6 Gauntlet's is.
 - Script and check, as TEA's other phases: no enmity and no health are played. His auto-attacks are
   (`TeaP4AutoAttacks`, 19083, measured in the user's Dec 2026 pulls): the first 3.04 s after he turns targetable, then
@@ -3201,20 +3201,23 @@ nobody has measured is UNVERIFIED there, with the bounds the pulls leave. One st
   (`SpawnedAheadOfItsShow`, the engine's), since the client drops what reaches an actor it does not yet have.
 - Rolls: the State draws nothing from the run's stream; each part draws from a fork of its own, each roll whether or not
   it is forced, so a later start rolls as a run from the start does: `"tea-p4-final-word"` (the dealing, which order
-  and which Optical Sight come first, the stack's order), `"tea-p4-alpha"` (the dealing, each order, the safe clone)
-  and `"tea-p4-beta"` (the dealing, spread or stack, the north clone, the Radiant jumper). The rows, per part below,
-  are the overrides' (`TeaP4PerfectAlexanderStateOverrides`), which `Validate` checks (no more seats asking for a
+  and which Optical Sight come first, the stack's order), `"tea-p4-alpha"` (the dealing, each order, the safe clone),
+  `"tea-p4-beta"` (the dealing, spread or stack, the north clone, the Radiant jumper), `"tea-p4-judgment"` (each
+  Almighty Judgment's first wave, Grace's target order) and `"tea-p4-prison"` (the jail order). The rows, per part
+  below, are the overrides' (`TeaP4PerfectAlexanderStateOverrides`), which `Validate` checks (no more seats asking for a
   role than it has, and no stack-marker rows that leave fewer than two seats able to take one; a local run checks
-  nothing, knowing no seat but the player's), `SetupMemory` keeps and tests pin; the settings window
-  (`TeaP4PerfectAlexanderSettingsWindow`) draws none of them yet, so a player can't set them. The per-seat rows and
-  `HasPerPlayerSettings` (true, with an empty `DrawPerPlayer`) are there for a host's session, as P1's and P2's are,
-  which the scenario doesn't support. The internal pins: `Parts`, `PlayerPressesItsOwnActions`, `FinalWordDeal`,
-  `StackMarked`, `AlphaOrderPin`, `CrossOmens`, `BetaOrderPin`, `BetaNorthClone`, `BetaRadiantJumper`.
+  nothing, knowing no seat but the player's), `SetupMemory` keeps and tests pin. The settings window
+  (`TeaP4PerfectAlexanderSettingsWindow`) draws them as P2's does: solo, the player's own Final Word, stack marker,
+  alpha role and beta role ("Your ...", the `Mine` of each per-seat row) beside the shared rows (each order, each
+  Optical Sight, the safe clone, Radiant Sacrament's side), with an Auto button; `DrawPerPlayer` draws the per-seat rows
+  for a host's session, which the scenario doesn't support yet. The Judgment and Prison parts offer no row. The
+  internal pins: `Parts`, `PlayerPressesItsOwnActions`, `FinalWordDeal`, `StackMarked`, `AlphaOrderPin`, `CrossOmens`,
+  `BetaOrderPin`, `BetaNorthClone`, `BetaRadiantJumper`, `FirstWaves`, `GraceTargets`.
 - One scenario instance plays every run of a session: `Run` replaces the press listener and the piece, and the strat
   forgets the last run's looks (`TeaP4PerfectAlexanderSecondRunTests`).
 - The strat has no `arrivalTime` anywhere and no `ContactTraffic` (no touch hands anything on), and the lint finds
-  nothing. It presses for a seat nobody presses for (`NobodyPressesFor`): the off tank's Provoke; a human presses its
-  own. In headless runs the debug driver walks the player's seat and presses nothing, so the strat presses for it too,
+  nothing. It presses for a seat nobody presses for (`NobodyPressesFor`): the tanks' Provokes and invulnerabilities; a
+  human presses its own. In headless runs the debug driver walks the player's seat and presses nothing, so the strat presses for it too,
   unless a test sets `PlayerPressesItsOwnActions`.
 - Shared pieces, P4's first users of each. `TeaPlaints` (the Plaints, with alpha's and beta's rules below; P3 is to use
   it): it records each future and judges it at its own time from a table of its own, its kills into the caller's
@@ -3471,6 +3474,41 @@ The part `Beta`, on its own clock t = P - 131.8, to 75.0 (`FateCalibrationBetaIn
   middle's healer on its own spread spot, a light beacon in the dark stack, the light Shared Sentence on the light
   stack's spot in a spread, and the Radiant walk to the wrong side, never or half a second late.
 
+## TEA P4: Judgment and the Prison
+Two parts read on the user's one clear (Dec 2026), every value of them UNVERIFIED beyond it. `TeaP4Judgment` and
+`TeaP4Prison` (`TeaP4Judgment.cs`) play them; the scenario's `TheBustersAndBothJudgments` and `TemporalPrisonIntoTheKill`
+read as their timelines.
+- Judgment (t = P - 206.8): Ordained Capital Punishment 4.69 and Punishment 11.89, the second busters (`BusterDuty(2)`:
+  the off tank steps out to (9.7, -1.2) and takes both under its invulnerability, the main tank Provokes at P 218.5);
+  Almighty Judgment 24.06; its Irresistible Grace 14.19 s into it (`GraceAfterAJudgment`); the third busters 50.38 and
+  57.58 (`BusterDuty(3)`: the main tank under its invulnerability, the off tank Provoking at P 264.3, so he holds the
+  off tank into the prison); the second Judgment 69.83 and its Grace; 18581 at 96.20; the part ends at 96.79.
+- Almighty Judgment: a 5 x 5 grid of squares 8 y apart round the middle, split into three fixed waves
+  (`P4Geometry.AlmightyJudgmentWaves`, as the clear's helpers cast them). Each Judgment telegraphs its waves 6.12, 8.09
+  and 10.10 s into its bar from helpers on their squares (the sheet's 1.5 s circles) and sets them off in the same order
+  14.13, 16.14 and 18.15 s in: whoever stands within 6 y of a square of the wave going off dies
+  (`CaughtInAlmightyJudgment`), short of a tank's invulnerability. The order is a rotation of the three; the State rolls
+  each Judgment's first (the clear showed two, P then R). No square of a wave lies within another wave's circle, so a
+  square's middle is safe but from its own wave.
+- Irresistible Grace: cast at the first living seat of the State's Grace order (a shuffle of the non-tanks; UNVERIFIED
+  that it never takes a tank) and shared by everyone within 6 y of the target as it lands; fewer than five
+  (`P4Rules.GraceNeedsAtLeast`, UNVERIFIED) and they all die (`TooFewInGrace`). Nobody outside it is hurt.
+- The Prison (t = P - 303.59): Temporal Interference 2.0; the arena's eight objects ready (413: 0x10, 0x20) at 7.01; his
+  model state 4 at 8.13; Temporal Prison 10.14; from 12.02 one jail lights every 5 s (0x400, 0x840), the last of the
+  eight spawned first, and 8 s after it lights it shuts (0x1000, 0x2000) and jails the next living seat of the jail
+  order, who stops and takes Temporal Displacement (2165). The order is both healers first, in a rolled order (the
+  clear jailed the shield healer, then the regen healer), then the others rolled (UNVERIFIED: it may be the enmity
+  list's). He falls at 28.24 (`Falls`: `SimEnemy.Defeat`, every jail back to 1, 1, Displacement off), with the slots
+  his fall sets 0.1 s later; nothing is scheduled past it. No health is played, so he falls when he fell on the clear,
+  and the enrage is not played: Temporal Prison's bar runs only until 0.1 s past his fall (the fight's is 41.7 s),
+  since the engine leaves a cancelled cast's resolve queued and it would hold the run open until the bar's end.
+- The strat: for each Judgment everyone waits on the square of the second wave beside one of the first wave nearest
+  (0, 4) (`TheJudgmentsSquares`), from 0.5 s into the bar; steps onto that first-wave square 0.05 s after the first
+  wave goes off, where the second and third waves can't reach and Grace is stacked; and goes back to the uptime layout
+  0.3 s after Grace lands. In the prison it holds the uptime layout. `TeaP4PerfectAlexanderJudgmentTests` holds the
+  grid, every pair of first waves with bots alone, a human left on the uptime layout, a Grace target alone and one with
+  the bots, and the prison's jails and his fall.
+
 ## TEA P4: handovers, the gate and what is owed
 - `TeaP4PerfectAlexanderHandoverTests` holds each part's end against the next part's start: the Final Word's at 58.79
   (him on the main tank, no Final Word or Ordained status, the uptime layout) against a start at Alpha read at 0.05;
@@ -3512,8 +3550,10 @@ The part `Beta`, on its own clock t = P - 131.8, to 75.0 (`FateCalibrationBetaIn
   clones move, is the user's answer 4's look); Radiant Sacrament's donut, his warp in facing the off tank; Enigma Codex
   on the party list with no timer, him on the enemy list only while targetable, the off tank's Provoke moving him about
   0.4 s after the press; and the bots' knot, the light beacon's sprint, the dark followers stepping to a player's dark
-  beacon, the wait, the stacks and spreads. NoirMech 0.5.2.2 ships before any of these, which stay owed after it;
-  Judgment and Prison's own probe checks (5 and 8) wait for those parts to be built.
+  beacon, the wait, the stacks and spreads. NoirMech 0.5.2.2 ships before any of these, which stay owed after it.
+  Judgment and the prison's own: the waves' telegraphs and hits from helpers on their squares, Grace's bar and stack,
+  the jails' lighting and shutting on the arena's objects, Temporal Displacement holding a player, his model state,
+  and his fall (the bar cut short, the jails and the floor after it).
 
 ## TEA P3 Wormhole
 Upstream's `Scenarios/Tea/P3Wormhole/`, "Wormhole", in upstream's `TeaZone.P3` phase (Beyond Time, BGM 725 from

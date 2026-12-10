@@ -125,6 +125,10 @@ internal sealed class TeaP4PerfectAlexanderStage
     public float NorthClone { get; init; } = 337.5f;
     public float RadiantJumper { get; init; } = 67.5f;
 
+    // The Judgment part's: each Almighty Judgment's first wave (pinned by default to P, then R) and Grace's targets.
+    public IReadOnlyList<int> FirstWaves { get; init; } = [0, 1];
+    public IReadOnlyList<PartyRole> GraceTargets { get; init; } = [PhysRangedDps, RegenHealer];
+
     public IReadOnlyDictionary<PartyRole, TeaP4BetaRole> BetaRoles
         => BetaDealing.Select((seat, slot) => (seat, slot)).ToDictionary(pair => pair.seat, pair => TeaP4PerfectAlexanderState.BetaRoleOfSlot(pair.slot));
 
@@ -311,6 +315,8 @@ internal sealed class TeaP4PerfectAlexanderStage
         overrides.BetaOpticalSight = BetaOpticalSight;
         overrides.BetaNorthClone = NorthClone;
         overrides.BetaRadiantJumper = RadiantJumper;
+        overrides.FirstWaves = FirstWaves;
+        overrides.GraceTargets = GraceTargets;
     }
 
     // Ends as a scenario run does: once its timeline has ended, at `stopAt`, or 5 s after the first death; with `runOn`,

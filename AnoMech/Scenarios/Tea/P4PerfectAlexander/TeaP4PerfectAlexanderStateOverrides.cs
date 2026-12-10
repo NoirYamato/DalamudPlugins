@@ -5,8 +5,7 @@ using AnoMech.Core.Game.Party;
 
 namespace AnoMech.Scenarios.Tea.P4PerfectAlexander;
 
-// User-forced rolls and setup for TeaP4PerfectAlexanderState; null leaves a roll random. No settings window draws them
-// yet, so only a kept setup and tests set them.
+// User-forced rolls and setup for TeaP4PerfectAlexanderState; null leaves a roll random.
 public sealed class TeaP4PerfectAlexanderStateOverrides
 {
     // Headless runs pin these, a later start or an earlier end among them, which no setting offers: a player's run plays
@@ -48,6 +47,10 @@ public sealed class TeaP4PerfectAlexanderStateOverrides
     internal IReadOnlyList<PartyRole>? BetaOrderPin { get; set; }
     internal float? BetaNorthClone { get; set; }
     internal float? BetaRadiantJumper { get; set; }
+
+    // The Judgment part's internal pins: each Almighty Judgment's first wave, and Irresistible Grace's target order.
+    internal IReadOnlyList<int>? FirstWaves { get; set; }
+    internal IReadOnlyList<PartyRole>? GraceTargets { get; set; }
 
     // A local run knows no seat but the player's, whose own row can't conflict.
     public SettingsConflicts Validate()

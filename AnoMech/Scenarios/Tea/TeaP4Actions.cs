@@ -74,7 +74,15 @@ public static class TeaP4Actions
     // Its damage kills nobody, naming each player it takes in; TeaTankShare decides.
     public static readonly EnemyAction CapitalPunishmentHit = new(P4ActionId.CapitalPunishmentHit) { Effects = [Damage()] };
 
+    public static readonly EnemyAction AlmightyJudgment = new(P4ActionId.AlmightyJudgment);
+
+    // Cast at its target; who it kills, TeaP4Judgment decides.
     public static readonly EnemyAction IrresistibleGrace = new(P4ActionId.IrresistibleGrace);
+
+    public static readonly EnemyAction TemporalInterference = new(P4ActionId.TemporalInterference);
+
+    // His fall ends its bar; the enrage itself is not played.
+    public static readonly EnemyAction TemporalPrison = new(P4ActionId.TemporalPrison);
 
     public static readonly EnemyAction CloneFirstTell = new(P4ActionId.CloneFirstTell);
 
