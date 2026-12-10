@@ -426,7 +426,8 @@ anywhere, since they hold other players' names.
     end; an exaflare's lane runs from where its first cast stands toward the centre, and each explosion (where its hit
     line puts its helper, `ActHit.SourcePosition`, since one helper serves many spots) belongs to the lane it lies on,
     its step how far along over 8 y (one at the centre, where the lanes cross, to none), the first step timed apart
-    from the rest; Cosmo Arrow's rolling lines have no cast, only hits; the adds' join lines are put on the packets'
+    from the rest, both judged by their median (a reused helper's hit line now and then names another lane's spot, so
+    a lane lists another's explosion as its own: two of 58 lanes showed a 3.1 s first step that way); Cosmo Arrow's rolling lines have no cast, only hits; the adds' join lines are put on the packets'
     clock by `TopPull.LagOfMemory` and held against their showing; Run: ****mi*'s damage has no hit line, so it is read
     off the party dying together after its bar, its own bar's hit checked apart, and its details list all that others
     (pets too) did after its cast; a flare's target is the marked player it hit hardest, and the lethal

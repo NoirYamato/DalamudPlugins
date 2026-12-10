@@ -193,6 +193,11 @@ internal sealed class TopP6GauntletPullLogs : ITopPullLogMeasures
 
     private static double Cross(Vector2 a, Vector2 b) => a.X * b.Y - a.Y * b.X;
 
+    private static string ByTheMedian(Spread steps) => steps.Count < 2 ? steps.Describe(" s") : $"median {Spread.F(steps.Median)} s ({steps.Describe(" s")})";
+
+    private static Verdict ByTheMedian(Spread steps, double sim)
+        => steps.Count == 0 ? Verdict.NotInTheseLogs : Math.Abs(steps.Median - sim) <= 0.05 ? Verdict.Matches : Verdict.Differs;
+
     private void ObserveWaveCannon(TopPull pull, ActCast cast)
     {
         var lasers = Within(pull.Hits.Where(h => h.Action == ActionId.WaveCannonProtean), h => h.Time, cast, 0, 10);
@@ -377,14 +382,15 @@ internal sealed class TopP6GauntletPullLogs : ITopPullLogMeasures
         for (var exaflare = 1; exaflare <= TopP6UnlimitedWaveCannonExaflares; exaflare++)
             yield return Timed($"Exaflare {exaflare}'s first cast", "from Unlimited Wave Cannon's cast", SimSource.Line(Constants, "float ExaflaresApart ="),
                 (exaflare - 1) * P6Duration.ExaflaresApart);
+        // A reused helper's hit line now and then names a spot of another lane, so a lane can list another's explosion as
+        // its own at the other's time: the steps are judged by their median, which such strays do not move.
         yield return new LogFinding(Section, "An exaflare's first step, its second explosion after its first", SimSource.Line(Constants, "float ExaflareFirstStep ="),
-            $"{P6Duration.ExaflareFirstStep} s", new Spread(exaflareFirstSteps).Describe(" s"),
-            LogFinding.Compare(new Spread(exaflareFirstSteps), P6Duration.ExaflareFirstStep, 0.05))
+            $"{P6Duration.ExaflareFirstStep} s", ByTheMedian(new Spread(exaflareFirstSteps)), ByTheMedian(new Spread(exaflareFirstSteps), P6Duration.ExaflareFirstStep))
         {
             Details = exaflareDetails,
         };
         yield return new LogFinding(Section, "An exaflare's later steps apart, along its lane", SimSource.Line(Constants, "float ExaflareStep ="), $"{P6Duration.ExaflareStep} s",
-            new Spread(exaflareSteps).Describe(" s"), LogFinding.Compare(new Spread(exaflareSteps), P6Duration.ExaflareStep, 0.05));
+            ByTheMedian(new Spread(exaflareSteps)), ByTheMedian(new Spread(exaflareSteps), P6Duration.ExaflareStep));
         yield return new LogFinding(Section, "An exaflare's first explosion, how far out", SimSource.Line(Constants, "float ExaflareStartRadius ="),
             $"{P6Geometry.ExaflareStartRadius} y", new Spread(exaflareStarts).Describe(" y"), LogFinding.Compare(new Spread(exaflareStarts), P6Geometry.ExaflareStartRadius, 0.5));
         yield return new LogFinding(Section, "An exaflare's explosions apart, along its lane", SimSource.Line(Constants, "float ExaflareAdvance ="),

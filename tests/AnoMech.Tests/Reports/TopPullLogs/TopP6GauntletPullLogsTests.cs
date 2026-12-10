@@ -56,6 +56,32 @@ public class TopP6GauntletPullLogsTests
         });
     }
 
+    // Three exaflares, from north, north-east and east, each second explosion 1.1 s after its first and the rest 1.0 s
+    // apart; the east lane logs its second explosion 3.1 s after its first instead, as when another lane's explosion is
+    // listed at its spot. The steps are judged by their median, which the stray does not move.
+    [Test]
+    public void AStrayFirstStepDoesNotTipTheVerdict()
+    {
+        var lines = new List<string> { Cast(48.6, AlphaOmega, ActionId.UnlimitedWaveCannon, 9.7f) };
+        foreach (var (lane, bearing, start, second) in new[] { (Helper1, 0f, 60.6, 1.1), (Helper2, 45f, 61.6, 1.1), (0x40000023u, 90f, 62.6, 3.1) })
+        {
+            var from = At(bearing, P6Geometry.ExaflareStartRadius);
+            var way = Vector2.Normalize(new Vector2(100f, 100f) - from);
+            lines.Add(Cast(start - 8, lane, ActionId.WaveCannon_7BAD, 8f));
+            lines.Add(CastAt(start - 8, lane, ActionId.WaveCannon_7BAD, from, 0f));
+            lines.Add(Hit(start, lane, ActionId.WaveCannon_7BAD, ActorIds.None, sourceAt: from, aoe: true));
+            lines.Add(Hit(start + second, lane, ActionId.WaveCannon_7BAE, ActorIds.None, sourceAt: from + way * P6Geometry.ExaflareAdvance, aoe: true));
+        }
+
+        var first = Named(Findings(lines), "An exaflare's first step");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Measured, Does.StartWith("median 1.10 s").And.Contain("(n=3,"));
+            Assert.That(first.Verdict, Is.EqualTo(Verdict.Matches));
+        });
+    }
+
     // Two exaflares from opposite points share one line: neither lane can be told apart, so neither is timed.
     [Test]
     public void ExaflaresOnOneLineAreLeftOut()
