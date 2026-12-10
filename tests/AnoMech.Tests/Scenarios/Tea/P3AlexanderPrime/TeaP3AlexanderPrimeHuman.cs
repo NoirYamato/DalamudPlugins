@@ -144,7 +144,7 @@ internal sealed class TeaP3AlexanderPrimeHuman
         {
             var s = parts.Start(Stasis);
             GoTo("its Stasis spot", s + 4.5f + late, _ => StasisSpot(state.StasisDebuffs[seat], seat.IsDps(), state.BruteJusticeWest));
-            GoTo("the uptime layout", s + 19.5f + late, _ => UptimeSpot(seat));
+            GoTo("the uptime layout", s + 20.35f + late, _ => UptimeSpot(seat));
             if (seat == TakesTheFirstHeat) Press("its invulnerability for the first Heat", OnThePartsClock(s, FirstHeatsInvulnerabilityAt, Stasis) + late, Invulnerability);
         }
         if (parts.Plays(Inception))

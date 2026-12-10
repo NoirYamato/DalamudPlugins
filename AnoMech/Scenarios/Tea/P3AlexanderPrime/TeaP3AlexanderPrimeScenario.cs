@@ -23,7 +23,7 @@ namespace AnoMech.Scenarios.Tea.P3AlexanderPrime;
 public sealed class TeaP3AlexanderPrimeScenario : IScenario
 {
     // The phase's own track starts at the thaw: a later start plays it from where the fight's clock stands then.
-    private const float TheThawOnTheFightsClock = 8.0f + P3Duration.FrozenFor;
+    private const float TheThawOnTheFightsClock = 9.09f + P3Duration.FrozenFor;
 
     public string Name => "Alexander Prime";
     public IPhase Phase => TeaZone.P3;
@@ -93,7 +93,8 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
         fight.Stasis.Deal(start + 1.7f, state.StasisDebuffs, judgedAt: start + 13.1f);
         fight.TemporalStasis(start + 2.0f);
         fight.TheRobotsShow(start + 4.0f, state.BruteJusticeWest);
-        fight.Stasis.Freeze(start + 10.0f, P3Duration.FrozenFor);
+        fight.Stasis.TheWeatherAndTheTrackTurn(start + 10.0f);
+        fight.Stasis.Freeze(start + 11.09f, P3Duration.FrozenFor);
         fight.Stasis.Judge(start + 13.1f);
         fight.Stasis.AlphaSword(start + 15.1f);
         fight.Stasis.Flarethrower(start + 15.2f);
@@ -233,7 +234,7 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
         wormhole.MarkTheEnumerations(start + 45.31f, state.Enumerations);
         fight.BruteJusticeLeavesAfterWormhole(start + 45.44f);
         fight.BruteJusticeDropsHisTarget(start + 46.77f);
-        fight.WarpsToTheMiddle(start + 47.95f);
+        fight.StartsAWarp(start + 47.95f);
         fight.WarpsIn(start + 49.99f);
         wormhole.Enumerations(start + 50.44f, state.Enumerations);
         if (!state.Parts.Plays(Judgment)) fight.EndsHere(start + 52.72f);
@@ -247,8 +248,7 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
         judgment.MegaHoly(start + 9.14f);
         judgment.TimeOfJudgment(start + 19.53f);
         judgment.SummonAlexander(start + 19.65f);
-        // UNVERIFIED: that he turns untargetable as his warp starts, as he does in P4.
-        fight.WarpsOut(start + 26.64f);
+        fight.StartsAWarp(start + 26.64f);
         judgment.TheAddPhaseLayout(start + 28.84f);
         judgment.JStorm(start + 28.96f);
         judgment.HeAndCruiseChaserTurnTargetable(start + 30.00f);

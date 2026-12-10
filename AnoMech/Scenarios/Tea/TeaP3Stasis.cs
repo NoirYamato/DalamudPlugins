@@ -14,17 +14,14 @@ public enum TeaP3StasisDebuff { HouseArrest, RestrainingOrder, AggravatedAssault
 
 // Temporal Stasis: each pair's future shown on its two players, time standing still with everyone in it, the Plaints
 // judged while it does, and Brute Justice's and Cruise Chaser's cones fired at whoever stands closest to them. Each cone
-// goes at its boss's closest living player it has not yet fired at, turned to it as it goes out, so a cone a player
-// steps into, or one aimed at a player already hit, decides who dies; nobody can step anywhere once time stands still.
-// What a cone or a Plaint leaves holds until the thaw and runs its full time from then. UNVERIFIED, each: that a cone
-// spares a tank under its invulnerability, TEA's rule for a hit nobody was seen to take so; that a player one cone hit
-// dies of another of either kind, upstream's rule.
+// goes at its boss's closest living player it has not yet fired at, turned to it as it goes out, and leaves what it leaves
+// on everyone it covers; it kills only whom a cone or Severity has already hit, so a player stepped into another's cone is
+// hit, not killed, and dies of the next cone that covers it. Nobody can step anywhere once time stands still. What a cone
+// or a Plaint leaves holds until the thaw and runs its full time from then. UNVERIFIED, each: that a cone spares a tank
+// under its invulnerability, TEA's rule for a hit nobody was seen to take so; that a player one cone hit dies of another of
+// either kind, upstream's rule; and that a cone spares whom it catches unhit (most such lived, not all).
 public sealed class TeaP3Stasis(TeaP3AlexanderPrime fight)
 {
-    internal const string CaughtInAnotherAlphaSword =
-        "Caught in an Alpha Sword aimed at someone else: Cruise Chaser's cleaves are each one player's to take";
-    internal const string CaughtInAnotherFlarethrower =
-        "Caught in a Flarethrower aimed at someone else: Brute Justice's cones are each one player's to take";
     internal const string ConeOnAVulnerable =
         "Took a second hit in Temporal Stasis: a player a cone or Plaint of Severity has hit can take nothing more";
 
@@ -73,7 +70,17 @@ public sealed class TeaP3Stasis(TeaP3AlexanderPrime fight)
             }
         }, file, line);
 
+    // As Temporal Stasis goes out, a little before time stands still. UNVERIFIED: the weather turns with the track.
+    public void TheWeatherAndTheTrackTurn(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => fight.At(at, () =>
+        {
+            if (!fight.Played) return;
+            fight.World.Map.SetWeather(WeatherWhileTimeStandsStill);
+            fight.World.SwitchBgm(P3Bgm.WhileTimeStandsStill);
+        }, file, line);
+
     // Everyone living freezes where they stand, and stays so `frozenFor`: neither a bot nor the player can move or act.
+    // At the thaw the weather and the track turn back.
     public void Freeze(float at, float frozenFor, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         FreezesAt = at;
@@ -86,8 +93,6 @@ public sealed class TeaP3Stasis(TeaP3AlexanderPrime fight)
                 member.StopMoving();
                 member.AddStatus(P3StatusId.TemporalDisplacement, frozenFor);
             }
-            fight.World.Map.SetWeather(WeatherWhileTimeStandsStill);
-            fight.World.SwitchBgm(P3Bgm.WhileTimeStandsStill);
         }, file, line);
         fight.At(ThawsAt, () =>
         {
@@ -113,17 +118,17 @@ public sealed class TeaP3Stasis(TeaP3AlexanderPrime fight)
         }, file, line);
 
     public void AlphaSword(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
-        => Cone(at, fight.CruiseChaser, fight.CruiseChasersCone, slashed, TeaP3Actions.AlphaSword, P3ActionId.AlphaSword, CaughtInAnotherAlphaSword,
-            P3Duration.AlphaSwordDeathShowsAfter, bait =>
+        => Cone(at, fight.CruiseChaser, fight.CruiseChasersCone, slashed, TeaP3Actions.AlphaSword, P3ActionId.AlphaSword,
+            P3Duration.AlphaSwordDeathShowsAfter, hit =>
             {
-                Lasts(bait, P3StatusId.PhysicalVulnerabilityUp, P3Duration.AlphaSwordVulnerability, at);
-                Lasts(bait, P3StatusId.MagicVulnerabilityUp, P3Duration.AlphaSwordVulnerability, at);
+                Lasts(hit, P3StatusId.PhysicalVulnerabilityUp, P3Duration.AlphaSwordVulnerability, at);
+                Lasts(hit, P3StatusId.MagicVulnerabilityUp, P3Duration.AlphaSwordVulnerability, at);
             }, file, line);
 
     public void Flarethrower(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
-        => Cone(at, fight.BruteJustice, fight.BruteJusticesCone, burnt, TeaP3Actions.Flarethrower, P3ActionId.Flarethrower, CaughtInAnotherFlarethrower,
+        => Cone(at, fight.BruteJustice, fight.BruteJusticesCone, burnt, TeaP3Actions.Flarethrower, P3ActionId.Flarethrower,
             P3Duration.FlarethrowerDeathShowsAfter,
-            bait => Lasts(bait, P3StatusId.FireResistanceDownII, P3Duration.FlarethrowerFireResistanceDown, at), file, line);
+            hit => Lasts(hit, P3StatusId.FireResistanceDownII, P3Duration.FlarethrowerFireResistanceDown, at), file, line);
 
     // A later run's: nothing of the last one's stasis holds.
     public void Clear()
@@ -135,7 +140,7 @@ public sealed class TeaP3Stasis(TeaP3AlexanderPrime fight)
         tethers.Clear();
     }
 
-    private void Cone(float at, TeaBoss boss, TeaBossCone cone, HashSet<SimCharacter> firedAt, EnemyAction action, uint actionId, string caughtInAnother,
+    private void Cone(float at, TeaBoss boss, TeaBossCone cone, HashSet<SimCharacter> firedAt, EnemyAction action, uint actionId,
         float deathShowsAfter, Action<SimCharacter> leavesOn, string file, int line)
     {
         fight.At(at - P3Duration.RobotTurnsAheadOfACone, () =>
@@ -148,13 +153,11 @@ public sealed class TeaP3Stasis(TeaP3AlexanderPrime fight)
             if (!fight.Played || NextBait(cone, firedAt) is not { } bait || cone.Fire(action, bait.Position) is not { } shot) return;
             firedAt.Add(bait);
             var verdicts = new Verdicts();
-            foreach (var member in fight.World.Party.ActiveMembers().Where(member => shot.Covers(member.Position)).ToList())
+            foreach (var member in fight.World.Party.ActiveMembers().Where(member => member.IsAlive() && shot.Covers(member.Position)).ToList())
             {
-                if (TeaParty.Invulnerable(member)) continue;
-                if (member != bait) verdicts.Kill(member, actionId, caughtInAnother);
-                else if (HitBefore(member, at)) verdicts.Kill(member, actionId, ConeOnAVulnerable);
+                if (!HitBefore(member, at)) leavesOn(member);
+                else if (!TeaParty.Invulnerable(member)) verdicts.Kill(member, actionId, ConeOnAVulnerable);
             }
-            if (!HitBefore(bait, at)) leavesOn(bait);
             fight.World.Events.Add(deathShowsAfter, verdicts.Deal, file, line);
         }, file, line);
     }

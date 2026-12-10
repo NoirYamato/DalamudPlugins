@@ -292,29 +292,35 @@ public class TeaP3AlexanderPrimeInceptionTests
 
     // -- The swords and Super Jump --
 
-    // MT stands south of H1, which takes the first sword.
+    // H2 stands south of H1, which takes the first sword: it is struck, not killed, and the third, at H2 as the last left,
+    // takes H1 in too and kills both.
     [Test]
-    public void ASeatInAnotherSeatsAlphaSwordDiesOfIt()
+    public void ASeatInAnotherSeatsAlphaSwordIsStruckAndDiesOfALaterOne()
     {
-        var run = AtInception.Run(OffTank, takeovers: new Takeover(58f, new Vector2(0f, 5f), Bot: MainTank));
+        var struck = false;
+        var run = AtInception.Run(MainTank, probe: p =>
+        {
+            if (p.Crossed(SwordsGoOut[0] + 0.1f)) struck = p.Member(ShieldHealer)!.HasStatus(P3StatusId.PhysicalVulnerabilityUp);
+        }, takeovers: new Takeover(58f, new Vector2(0f, 5f), Bot: ShieldHealer));
 
         var first = FirstDeaths(run);
-        Assert.That(first.Select(death => (death.Role, Why(death))), Is.EqualTo(new[] { (MainTank, TeaP3Inception.CaughtInAnotherAlphaSword) }),
-            run.ToString);
-        Assert.That(first[0].Time, Is.EqualTo(SwordsGoOut[0] + ASwordsDeathShowsAfter).Within(0.05f));
+        Assert.That(struck, "H2 carries the first sword's Physical Vulnerability Up");
+        Assert.That(first.Select(death => (death.Role, Why(death))), Is.EquivalentTo(new[]
+        {
+            (RegenHealer, TeaP3Inception.AlphaSwordOnAVulnerable), (ShieldHealer, TeaP3Inception.AlphaSwordOnAVulnerable),
+        }), run.ToString);
+        Assert.That(first.Select(death => death.Time), Is.All.EqualTo(SwordsGoOut[2] + ASwordsDeathShowsAfter).Within(0.05f));
     }
 
-    // M2, struck by Severity, comes closest to Cruise Chaser, in front of H1, which its sword then takes in too.
+    // M2, struck by Severity, comes closest to Cruise Chaser, in front of H1, which its sword then strikes.
     [Test]
     public void AnAlphaSwordOnAStruckSeatKillsIt()
     {
         var run = AtInception.Run(MainTank, takeovers: new Takeover(58f, new Vector2(0f, 1.5f), Bot: MeleeDpsB));
 
         var first = FirstDeaths(run);
-        Assert.That(first.Select(death => (death.Role, Why(death))), Is.EquivalentTo(new[]
-        {
-            (MeleeDpsB, TeaP3Inception.AlphaSwordOnAVulnerable), (RegenHealer, TeaP3Inception.CaughtInAnotherAlphaSword),
-        }), run.ToString);
+        Assert.That(first.Select(death => (death.Role, Why(death))), Is.EqualTo(new[] { (MeleeDpsB, TeaP3Inception.AlphaSwordOnAVulnerable) }),
+            run.ToString);
         Assert.That(first[0].Time, Is.EqualTo(SwordsGoOut[0] + ASwordsDeathShowsAfter).Within(0.05f));
     }
 

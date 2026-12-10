@@ -81,14 +81,56 @@ public class TeaP3TimelinePullLogsTests
         });
     }
 
-    // Wormhole's lines are its local's, on the part's clock from S 132.45: Incinerating Heat 40.78 s in.
-    [Test]
-    public void AWormholeLineIsReadOffItsLocal()
+    // Wormhole's lines are its local's, on the part's clock from S 132.45: Incinerating Heat cast 40.78 s in, going off the
+    // sheet's 5 s later, S 178.23.
+    [TestCase(178.23, "Matches")]
+    [TestCase(173.23, "Differs")]
+    public void AWormholeLineIsReadOffItsLocal(double goesOffAt, string verdict)
     {
         var findings = Findings(new TeaP3TimelinePullLogs(),
-            TeaP3TestPull.Of([Hit(S(173.23), BruteJustice, TeaConstants.ActionId.IncineratingHeat, Player(1), aoe: true)]));
+            TeaP3TestPull.Of([Hit(S(goesOffAt), Alexander, TeaConstants.ActionId.IncineratingHeat, Player(1), aoe: true)]));
 
-        Assert.That(findings.Named("Incinerating Heat").Verdict, Is.EqualTo(Verdict.Matches));
+        Assert.That(findings.Named("Incinerating Heat goes off").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
+    }
+
+    // The countdown comes 0.75 s after Divine Judgment's success and the last blow 15.46 s after it, however late the party
+    // brought him down.
+    [TestCase(0.75, 15.46, "Matches")]
+    [TestCase(1.5, 16.2, "Differs")]
+    public void TheCountdownAndTheLastBlowAreHeldFromTheSuccess(double countdownAfter, double lastBlowAfter, string verdict)
+    {
+        const double success = 185.17 + 77.0;
+        var findings = Findings(new TeaP3TimelinePullLogs(), TeaP3TestPull.Of(
+        [
+            Hit(S(success), Alexander, P3ActionId.DivineJudgmentSuccess, ActorIds.None),
+            Cast(S(success + countdownAfter), HelperA, P3ActionId.DivineJudgmentCountdown, 9.7f),
+            Hit(S(success + lastBlowAfter), HelperA, P3ActionId.DivineJudgmentsLastBlow, Player(1), aoe: true),
+        ]));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(findings.Named("The countdown, cast").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
+            Assert.That(findings.Named("Divine Judgment's last blow").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
+        });
+    }
+
+    // Whatever id the orbs' tethers carry, they are read off the orbs themselves.
+    [TestCase(P3TetherId.Plasmasphere, "Matches")]
+    [TestCase((ushort)99, "Differs")]
+    public void AnOrbsTetherIsHeldToItsId(ushort id, string verdict)
+    {
+        const uint orb = 0x400000B5;
+        var findings = Findings(new TeaP3TimelinePullLogs(), TeaP3TestPull.Of(
+        [
+            Enemy(S(53.4), orb, P3ActorId.PlasmasphereBase, At(5f, -18f), 0f),
+            Tether(S(53.7), orb, Player(1), id),
+        ]));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(findings.Named("The id of the Plasmaspheres' tethers").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
+            Assert.That(findings.Named("The Plasmaspheres' tethers").Verdict, Is.EqualTo(Verdict.Matches));
+        });
     }
 
     // An actor's add line comes 0.1 to 0.45 s after the server made it: Shanoa shows 11.39 s into Inception, S 51.42.

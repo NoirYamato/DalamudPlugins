@@ -23,7 +23,7 @@ public class TeaP3AlexanderPrimeJudgmentTests
 
     private static readonly float[] MegaHolies = [2.00f, 9.14f];
     private const float SummonAlexander = 19.65f;
-    private const float HeWarpsOut = 26.64f;
+    private const float HisWarpStarts = 26.64f;
     private const float TheAddPhaseLayout = 28.84f;
     private const float JStorm = 28.96f;
     private const float HeAndCruiseChaserTurnTargetable = 30.00f;
@@ -108,7 +108,7 @@ public class TeaP3AlexanderPrimeJudgmentTests
         var run = AtJudgment.Run(MainTank, stopAt: 32f, probe: p =>
         {
             var fight = Stage.Fight(p);
-            foreach (var at in new[] { HeWarpsOut - 0.1f, HeWarpsOut + 0.1f, TheAddPhaseLayout + 0.05f, HeAndCruiseChaserTurnTargetable + 0.05f, BruteJusticeTurnsTargetable + 0.05f })
+            foreach (var at in new[] { HisWarpStarts - 0.1f, HisWarpStarts + 0.1f, TheAddPhaseLayout + 0.05f, HeAndCruiseChaserTurnTargetable + 0.05f, BruteJusticeTurnsTargetable + 0.05f })
                 if (p.Crossed(at))
                     read[at] = (Stage.Flat(fight.Alexander.Enemy!.Position), Stage.Flat(fight.BruteJustice.Enemy!.Position), Stage.Flat(fight.CruiseChaser.Enemy!.Position),
                         Up(fight.Alexander.Enemy), Up(fight.BruteJustice.Enemy), Up(fight.CruiseChaser.Enemy), fight.Alexander.Enemy.HasStatus(P3StatusId.Invincibility));
@@ -118,12 +118,12 @@ public class TeaP3AlexanderPrimeJudgmentTests
         var up = read.OrderBy(pair => pair.Key).Select(pair => (pair.Value.HisUp, pair.Value.BruteJusticesUp, pair.Value.CruiseChasersUp)).ToList();
         Assert.That(up, Is.EqualTo(new[]
         {
-            (true, false, false), (false, false, false), (false, false, false), (true, false, true), (true, true, true),
-        }), "targetable and listed: he, Brute Justice, Cruise Chaser");
+            (true, false, false), (true, false, false), (false, false, false), (true, false, true), (true, true, true),
+        }), "targetable and listed: he, Brute Justice, Cruise Chaser; he stays so through his warp's start");
         var layout = read[TheAddPhaseLayout + 0.05f];
         Assert.Multiple(() =>
         {
-            Assert.That(read[HeWarpsOut - 0.1f].Him, Is.EqualTo(Vector2.Zero));
+            Assert.That(read[HisWarpStarts - 0.1f].Him, Is.EqualTo(Vector2.Zero));
             Assert.That(layout.Him, Is.EqualTo(new Vector2(0f, -12f)));
             Assert.That(layout.BruteJustice, Is.EqualTo(new Vector2(-9f, 6f)));
             Assert.That(layout.CruiseChaser, Is.EqualTo(new Vector2(9f, 6f)));

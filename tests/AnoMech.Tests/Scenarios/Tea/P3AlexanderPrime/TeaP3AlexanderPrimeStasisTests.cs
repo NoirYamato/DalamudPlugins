@@ -20,8 +20,9 @@ public class TeaP3AlexanderPrimeStasisTests
     private static readonly Stage AtTheStasis = new();
 
     private const float TheFuturesShow = 1.7f;
-    private const float TimeStandsStill = 10.0f;
-    private const float TheThaw = 19.25f;
+    private const float TheWeatherAndTheTrackTurn = 10.0f;
+    private const float TimeStandsStill = 11.09f;
+    private const float TheThaw = 20.07f;
     private const float ThePlaintsGoOff = 13.1f;
     private const float APlaintsDeathsShowAfter = 0.7f;
     private static readonly float[] SwordsGoOut = [15.1f, 16.1f, 17.2f];
@@ -140,7 +141,7 @@ public class TeaP3AlexanderPrimeStasisTests
             ("weather", $"{WeatherWhileTimeStandsStill}"), ("bgm", $"{P3Bgm.WhileTimeStandsStill}"),
             ("weather", $"{TeaConstants.Weather.BeyondTime}"), ("bgm", $"{P3Bgm.FromTheThaw}"),
         }));
-        Assert.That(later.Take(2).Select(turn => turn.T), Is.All.EqualTo(TimeStandsStill).Within(0.05f));
+        Assert.That(later.Take(2).Select(turn => turn.T), Is.All.EqualTo(TheWeatherAndTheTrackTurn).Within(0.05f));
         Assert.That(later.Skip(2).Select(turn => turn.T), Is.All.EqualTo(TheThaw).Within(0.05f));
     }
 
@@ -204,27 +205,35 @@ public class TeaP3AlexanderPrimeStasisTests
 
     // -- The cones --
 
-    // M1 stands north of MT, both of House Arrest: the first sword, at MT, takes it in.
+    // M1 stands north of MT, both of House Arrest: the first sword, at MT, takes it in and leaves it struck, and the second,
+    // at M1 as the closest left, takes MT in too and kills both.
     [Test]
-    public void ASeatInAnotherSeatsAlphaSwordDiesOfIt()
+    public void ASeatInAnotherSeatsAlphaSwordIsStruckAndDiesOfTheNext()
     {
-        var run = AtTheStasis.Run(MainTank, takeovers: new Takeover(5f, new Vector2(8.5f, -3.5f), Bot: MeleeDpsA));
+        var struck = false;
+        var run = AtTheStasis.Run(MainTank, probe: p =>
+        {
+            if (p.Crossed(SwordsGoOut[0] + 0.1f)) struck = p.Member(MeleeDpsA)!.HasStatus(P3StatusId.PhysicalVulnerabilityUp);
+        }, takeovers: new Takeover(5f, new Vector2(8.5f, -3.5f), Bot: MeleeDpsA));
 
-        var first = run.Deaths.MinBy(death => death.Time);
-        Assert.That(first, Is.Not.Null, run.ToString);
-        Assert.That((first!.Role, Why(first)), Is.EqualTo((MeleeDpsA, TeaP3Stasis.CaughtInAnotherAlphaSword)), run.ToString);
-        Assert.That(first.Time, Is.EqualTo(SwordsGoOut[0] + ASwordsDeathShowsAfter).Within(0.05f));
+        var first = FirstDeaths(run);
+        Assert.That(struck, "M1 carries the first sword's Physical Vulnerability Up");
+        Assert.That(first.Select(death => (death.Role, Why(death))), Is.EquivalentTo(new[]
+        {
+            (MainTank, TeaP3Stasis.ConeOnAVulnerable), (MeleeDpsA, TeaP3Stasis.ConeOnAVulnerable),
+        }), run.ToString);
+        Assert.That(first.Select(death => death.Time), Is.All.EqualTo(SwordsGoOut[1] + ASwordsDeathShowsAfter).Within(0.05f));
     }
 
-    // R1, an Aggravated Assault, stands north of H2: the first flame, at H2, takes it in.
+    // R1, an Aggravated Assault, stands north of H2: the first flame, at H2, takes it in with Severity's vulnerabilities on it.
     [Test]
-    public void ASeatInAnotherSeatsFlarethrowerDiesOfIt()
+    public void AVulnerableSeatInAnotherSeatsFlarethrowerDiesOfIt()
     {
         var run = AtTheStasis.Run(MainTank, takeovers: new Takeover(5f, new Vector2(-8.5f, -6f), Bot: PhysRangedDps));
 
         var first = run.Deaths.MinBy(death => death.Time);
         Assert.That(first, Is.Not.Null, run.ToString);
-        Assert.That((first!.Role, Why(first)), Is.EqualTo((PhysRangedDps, TeaP3Stasis.CaughtInAnotherFlarethrower)), run.ToString);
+        Assert.That((first!.Role, Why(first)), Is.EqualTo((PhysRangedDps, TeaP3Stasis.ConeOnAVulnerable)), run.ToString);
         Assert.That(first.Time, Is.EqualTo(FlamesGoOut[0] + AFlamesDeathShowsAfter).Within(0.05f));
     }
 

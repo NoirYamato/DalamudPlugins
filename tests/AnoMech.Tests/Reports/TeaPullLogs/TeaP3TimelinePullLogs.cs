@@ -18,9 +18,13 @@ internal sealed class TeaP3TimelinePullLogs : ITeaPullLogMeasures
 
     // A row: the event's key within its part, the call of the line that plays it, the occurrence of that call in the
     // scenario and which of the line's literals, what comes after it and where that is kept, whether the pulls show it as
-    // an actor appearing, and whether its time is the party's doing.
+    // an actor appearing, and whether its time is the party's doing. A row timed From another row's event is held to its
+    // time after that event in each pull, as the sim's own lines are.
     private sealed record Row(string Key, string Name, Parts Part, string Call, int Occurrence = 1, int Literal = 1, double Plus = 0,
-                              string Note = "", string? Constant = null, bool Appears = false, bool Pick = false);
+                              string Note = "", string? Constant = null, bool Appears = false, bool Pick = false)
+    {
+        public string? From { get; init; }
+    }
 
     private const string FrozenFor = "public const float FrozenFor =";
 
@@ -31,7 +35,7 @@ internal sealed class TeaP3TimelinePullLogs : ITeaPullLogMeasures
         new("futures 1", "The Stasis's futures land on the players", Parts.Stasis, "Stasis.Deal"),
         new("robots show 1", "Brute Justice and Cruise Chaser show for the Stasis", Parts.Stasis, "TheRobotsShow", Appears: true),
         new("time stands still 1", "Time stands still: Temporal Displacement on the players", Parts.Stasis, "Stasis.Freeze"),
-        new("music 724 1", "The music while time stands still (724)", Parts.Stasis, "Stasis.Freeze"),
+        new("music 724 1", "The music while time stands still (724)", Parts.Stasis, "Stasis.TheWeatherAndTheTrackTurn"),
         new("Plaints 1", "The Stasis's Plaints judged", Parts.Stasis, "Stasis.Judge"),
         new("Alpha Sword 1", "The Stasis's first Alpha Sword", Parts.Stasis, "Stasis.AlphaSword"),
         new("Flarethrower 1", "The Stasis's first Flarethrower", Parts.Stasis, "Stasis.Flarethrower"),
@@ -99,7 +103,7 @@ internal sealed class TeaP3TimelinePullLogs : ITeaPullLogMeasures
         new("Super Jump cast 1", "Wormhole's Super Jump, cast", Parts.Wormhole, "BruteJusticesSuperJump"),
         new("Cruise Chaser's hit 1", "Cruise Chaser's hit on number 1", Parts.Wormhole, "wormhole.CruiseChaserHits"),
         new("Super Jump landing 1", "Wormhole's Super Jump lands on the farthest", Parts.Wormhole, "wormhole.SuperJumpOnTheFarthest"),
-        new("Sacrament 1", "Wormhole's Sacrament", Parts.Wormhole, "wormhole.Sacrament"),
+        new("Sacrament 1", "Wormhole's Sacrament goes off", Parts.Wormhole, "wormhole.Sacrament", Plus: 6, Note: ", the sheet's 6 s after the cast"),
         new("Cruise Chaser's hit 2", "Cruise Chaser's hit on number 2", Parts.Wormhole, "wormhole.CruiseChaserHits", 2),
         new("ray 1", "The ray starts", Parts.Wormhole, "BruteJusticesApocalypticRay"),
         new("ray hit 1", "The ray's first hit", Parts.Wormhole, "wormhole.RayHits"),
@@ -112,7 +116,7 @@ internal sealed class TeaP3TimelinePullLogs : ITeaPullLogMeasures
         new("Missile Command cast 1", "Missile Command, cast", Parts.Wormhole, "MissileCommand"),
         new("Cruise Chaser's hit 7", "Cruise Chaser's hit on number 7", Parts.Wormhole, "wormhole.CruiseChaserHits", 7),
         new("Repentance 3", "The third Repentance", Parts.Wormhole, "wormhole.Repentance", 3),
-        new("Incinerating Heat 1", "Incinerating Heat", Parts.Wormhole, "wormhole.IncineratingHeat"),
+        new("Incinerating Heat 1", "Incinerating Heat goes off", Parts.Wormhole, "wormhole.IncineratingHeat", Plus: 5, Note: ", the sheet's 5 s after the cast"),
         new("Cruise Chaser's hit 8", "Cruise Chaser's hit on number 8", Parts.Wormhole, "wormhole.CruiseChaserHits", 8),
         new("Enumeration markers 1", "The Enumerations' markers", Parts.Wormhole, "wormhole.MarkTheEnumerations"),
         new("targetable 1", "He warps in to the middle: targetable", Parts.Wormhole, "WarpsIn", 2),
@@ -121,7 +125,7 @@ internal sealed class TeaP3TimelinePullLogs : ITeaPullLogMeasures
         new("Mega Holy cast 1", "The first Mega Holy, cast", Parts.Judgment, "judgment.MegaHoly"),
         new("Mega Holy cast 2", "The second Mega Holy, cast", Parts.Judgment, "judgment.MegaHoly", 2),
         new("Summon Alexander cast 1", "Summon Alexander, cast", Parts.Judgment, "judgment.SummonAlexander"),
-        new("untargetable 1", "He warps out for the add phase: untargetable", Parts.Judgment, "WarpsOut", 3),
+        new("untargetable 1", "He turns untargetable with the add phase's layout", Parts.Judgment, "judgment.TheAddPhaseLayout"),
         new("J Storm 1", "J Storm", Parts.Judgment, "judgment.JStorm"),
         new("targetable 1", "He turns targetable for the add phase", Parts.Judgment, "judgment.HeAndCruiseChaserTurnTargetable"),
         new("Divine Judgment cast 1", "Divine Judgment's bar", Parts.Judgment, "judgment.DivineJudgmentsBar"),
@@ -139,8 +143,8 @@ internal sealed class TeaP3TimelinePullLogs : ITeaPullLogMeasures
         new("J Wave 11", "The eleventh J Wave", Parts.Judgment, "judgment.JWave", 11),
         new("Brute Justice falls 1", "Brute Justice falls: untargetable", Parts.Judgment, "judgment.BruteJusticeFalls", Pick: true),
         new("success 1", "Divine Judgment's success as he falls", Parts.Judgment, "judgment.Success", Pick: true),
-        new("countdown 1", "The countdown, cast", Parts.Judgment, "judgment.CountdownBegins"),
-        new("last blow 1", "Divine Judgment's last blow", Parts.Judgment, "judgment.LastBlow"),
+        new("countdown 1", "The countdown, cast", Parts.Judgment, "judgment.CountdownBegins") { From = "success 1" },
+        new("last blow 1", "Divine Judgment's last blow", Parts.Judgment, "judgment.LastBlow") { From = "success 1" },
     ];
 
     // The Action sheet's cast seconds of the bars P3 plays that release as the same action.
@@ -149,7 +153,7 @@ internal sealed class TeaP3TimelinePullLogs : ITeaPullLogMeasures
         [P3ActionId.TemporalStasis] = 8, [P3ActionId.ChasteningHeat] = 5, [P3ActionId.InceptionFormation] = 4, [P3ActionId.JudgmentCrystal] = 3,
         [P3ActionId.Inception] = 5, [P3ActionId.SuperJump] = 3.9, [P3ActionId.WormholeFormation] = 4, [P3ActionId.LimitCut] = 2,
         [P3ActionId.LinkUp] = 3, [P3ActionId.VoidOfRepentance] = 3, [P3ActionId.MissileCommand] = 3, [P3ActionId.MegaHoly] = 4,
-        [P3ActionId.SummonAlexander] = 3,
+        [P3ActionId.SummonAlexander] = 3, [TeaConstants.ActionId.SacramentWormhole] = 6, [TeaConstants.ActionId.IncineratingHeat] = 5,
     };
 
     private static readonly uint[] Futures = [TeaPlaintIds.AggravatedAssault, TeaPlaintIds.SharedSentence, TeaPlaintIds.HouseArrest, TeaPlaintIds.RestrainingOrder];
@@ -160,10 +164,17 @@ internal sealed class TeaP3TimelinePullLogs : ITeaPullLogMeasures
     private readonly Dictionary<string, List<(string Pull, double S)>> times = [];
     private readonly List<double> releases = [];
     private readonly List<string> releaseDetails = [];
+    private readonly List<uint> orbTetherIds = [];
+    private readonly List<string> orbTetherDetails = [];
 
     public void Observe(TeaPull pull)
     {
         if (TeaP3Fight.Of(pull) is not { } fight) return;
+        var orbs = fight.Actors(P3ActorId.PlasmasphereBase).ToHashSet();
+        var onOrbs = fight.Pull.Tethers.Where(t => fight.In(t.Time) && (orbs.Contains(t.Source) || orbs.Contains(t.Target))).ToList();
+        orbTetherIds.AddRange(onOrbs.Select(t => t.Id));
+        if (onOrbs.Count > 0)
+            orbTetherDetails.Add($"{pull.Name}: " + string.Join(", ", onOrbs.GroupBy(t => t.Id).Select(g => $"{g.Key} x{g.Count()} from S {Spread.F(fight.S(g.Min(t => t.Time)))}")));
         foreach (var (key, s) in Events(fight))
         {
             if (!times.TryGetValue(key, out var list)) times[key] = list = [];
@@ -231,7 +242,9 @@ internal sealed class TeaP3TimelinePullLogs : ITeaPullLogMeasures
         Number("Shanoa appears", Appearing(P3ActorId.ShanoaBase));
         Number("Cruise Chaser's Inception", Hits(P3ActionId.CruiseChasersInception));
         Number("orbs appear", Appearing(P3ActorId.PlasmasphereBase));
-        Number("orb tethers", Clustered(fight.Pull.Tethers.Where(t => t.Id == P3TetherId.Plasmasphere && t.Time >= fight.Zero && fight.In(t.Time)).Select(t => t.Time)));
+        var orbs = fight.Actors(P3ActorId.PlasmasphereBase).ToHashSet();
+        Number("orb tethers", Clustered(fight.Pull.Tethers.Where(t => (orbs.Contains(t.Source) || orbs.Contains(t.Target)) && t.Time >= fight.Zero && fight.In(t.Time))
+            .Select(t => t.Time)));
         Number("Judgment Crystal cast", Starts(P3ActionId.JudgmentCrystal));
         Number("crystal markers", Markers(P3LockonId.JudgmentCrystal));
         Number("crystal drops", Hits(P3ActionId.JudgmentCrystalDrop));
@@ -277,6 +290,10 @@ internal sealed class TeaP3TimelinePullLogs : ITeaPullLogMeasures
 
     private Spread Measured(string key) => new((times.GetValueOrDefault(key) ?? []).Select(t => t.S));
 
+    // Each pull's event after its own anchor event.
+    private Spread After(string anchor, string key)
+        => new((times.GetValueOrDefault(key) ?? []).Join(times.GetValueOrDefault(anchor) ?? [], t => t.Pull, a => a.Pull, (t, a) => t.S - a.S));
+
     private List<string> PerPull(string key)
         => times.GetValueOrDefault(key) is { Count: > 0 } list ? [string.Join("; ", list.Select(t => $"{t.Pull}: {Spread.F(t.S)}"))] : [];
 
@@ -287,24 +304,40 @@ internal sealed class TeaP3TimelinePullLogs : ITeaPullLogMeasures
             var (where, s) = TeaP3Source.Part(row.Part, row.Call, row.Occurrence, row.Literal);
             var sim = s + row.Plus;
             var key = Key(row.Part, row.Key);
-            var measured = Measured(key);
-            var verdict = sim is not { } at ? Verdict.Inconclusive
+            var anchor = row.From is { } from ? Rows.Single(r => r.Part == row.Part && r.Key == from) : null;
+            var anchorAt = anchor is null ? null : TeaP3Source.Part(anchor.Part, anchor.Call, anchor.Occurrence, anchor.Literal).S + anchor.Plus;
+            // Timed from another event, the sim's own time after that event's.
+            var expected = anchor is null ? sim : sim - anchorAt;
+            var measured = anchor is null ? Measured(key) : After(Key(row.Part, anchor.Key), key);
+            var verdict = expected is not { } at ? Verdict.Inconclusive
                 : measured.Count == 0 ? Verdict.NotInTheseLogs
                 : row.Pick ? Verdict.Inconclusive
                 : row.Appears ? measured.Mean - at is >= AppearsFrom and <= AppearsUpTo ? Verdict.Matches : Verdict.Differs
                 : LogFinding.Compare(measured, at, Tolerance);
+            var after = anchor is null ? "" : $" after {anchor.Name}";
             yield return new LogFinding(Section, row.Name, row.Constant is { } constant ? TeaP3Source.Constant(constant) : where,
-                sim is { } line
-                    ? $"S {Spread.F(line)}: the {row.Part} part's line at {Spread.F(line - row.Plus)}{row.Note}" + (row.Constant is null ? "" : $" ({where})")
+                sim is { } line && expected is { } gap
+                    ? (anchor is null ? $"S {Spread.F(line)}" : $"{Spread.F(gap)} s{after} (S {Spread.F(line)})")
+                      + $": the {row.Part} part's line at {Spread.F(line - row.Plus)}{row.Note}" + (row.Constant is null ? "" : $" ({where})")
                       + (row.Pick ? ", a pick: the party's doing" : "")
                     : "not found in the scenario",
-                $"S {measured.Describe(" s")}" + (measured.Count > 0 && sim is { } line2 ? $", {Spread.F(measured.Mean - line2, "+0.00;-0.00")} s off" : "")
+                (anchor is null ? $"S {measured.Describe(" s")}" : $"{measured.Describe(" s")}{after}")
+                + (measured.Count > 0 && expected is { } line2 ? $", {Spread.F(measured.Mean - line2, "+0.00;-0.00")} s off" : "")
                 + (row.Appears ? ": an add line, which comes 0.1 to 0.45 s after the server made it" : ""),
                 verdict)
             {
                 Details = PerPull(key),
             };
         }
+
+        var seen = orbTetherIds.Distinct().Order().ToList();
+        yield return new LogFinding(Section, "The id of the Plasmaspheres' tethers", TeaP3Source.Constant("public const ushort Plasmasphere = 12;"),
+            $"tether {P3TetherId.Plasmasphere}, from each orb to its player",
+            seen.Count == 0 ? "no tether line on an orb" : $"{orbTetherIds.Count} tether lines on an orb, of {string.Join(", ", seen)}",
+            seen.Count == 0 ? Verdict.NotInTheseLogs : seen.SequenceEqual([P3TetherId.Plasmasphere]) ? Verdict.Matches : Verdict.Differs)
+        {
+            Details = orbTetherDetails,
+        };
 
         var released = new Spread(releases);
         yield return new LogFinding(Section, "A bar's release after its cast line", SimSource.Line(TeaP3Source.Constants, "public const uint TemporalStasis = 18522;"),

@@ -458,10 +458,14 @@ public sealed partial class TeaP3AlexanderPrime
         }, file, line);
 
     // Out of sight already: his warp's start, ahead of his showing in the middle.
-    public void WarpsToTheMiddle(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    // His warp's start alone, which hides him: he keeps his facing and swings no more, but stays targetable until a later
+    // line turns him untargetable or brings him back.
+    public void StartsAWarp(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(at, () =>
         {
-            if (Played) Alexander.Enemy?.PlayActionTimeline(ActionTimelineId.WarpStart);
+            if (!Played) return;
+            Alexander.KeepItsFacing();
+            Alexander.Enemy?.PlayActionTimeline(ActionTimelineId.WarpStart);
         }, file, line);
 
     private void CastOn(TeaBoss boss, float at, EnemyAction action, string file, int line)

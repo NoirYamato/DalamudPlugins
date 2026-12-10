@@ -249,9 +249,9 @@ public static class TeaP3Constants
         public const float AutoAttackAfterAnAction = 2.0f;
         public const float FirstAutoAttackAfterAWarpIn = 1.12f;
 
-        // Time stands still from Temporal Stasis's end until the thaw: everyone frozen where they stand. UNVERIFIED: the
-        // thaw, taken where the phase's music starts, 2 s before his warp in.
-        public const float FrozenFor = 9.25f;
+        // Time stands still from Temporal Displacement's landing, 1.09 s after Temporal Stasis goes out, until the thaw, with
+        // which the phase's music starts: everyone frozen where they stand.
+        public const float FrozenFor = 8.98f;
         // Each cone's death shows this long after it goes out, decided as it does.
         public const float AlphaSwordDeathShowsAfter = 0.3f;
         public const float FlarethrowerDeathShowsAfter = 0.8f;

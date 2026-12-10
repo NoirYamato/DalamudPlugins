@@ -578,8 +578,12 @@ anywhere, since they hold other players' names.
     (`TornadoFloodsAfterItsWave`, with a finding of its own).
   - P3's measures (`TeaP3*PullLogs`, after P2's in `Measures`, with `TeaP3Source` naming P3's files): the timeline (every
     cast, ability, add line, status, tether, marker and the music change of the four parts, each kind numbered within the
-    part it falls in, and each bar's release after its cast line against the sheet's seconds), the robots' cones (each at
-    its closest living player it has not yet gone at, and whom each hit killed against the Stasis's and Inception's rules),
+    part it falls in, each bar's release after its cast line against the sheet's seconds, the orbs' tethers read off the
+    orbs whatever their id, with a finding of the id, and the countdown and the last blow held from Divine Judgment's
+    success, the party's doing, rather than on S), the robots' cones (each at its closest living player it has not yet gone
+    at, the player each went at read as the nearest living one within 20 degrees of the hit's own heading, so a cone that
+    missed a player standing on the robot's centre still names it, and whom each hit killed against the Stasis's and
+    Inception's rules),
     Divine Judgment's last blow (the tank limit break 3's status and its 1.0 s before the blow) and the deaths. Each reads a
     pull from Temporal Stasis's cast line (`TeaP3Fight`) on the fight's clock S, as the scenario lays its parts out, until
     Perfect Alexander first turns targetable where a pull reaches P4 (`Ends`). A part's literal is read from its
@@ -587,6 +591,17 @@ anywhere, since they hold other players' names.
     (`TeaP3Source.Part`); an appearing matches from 0.15 s before the sim's time to 0.55 s after it, as P2's do, and a row
     whose time is the party's doing (the robots' and his falls, Divine Judgment's success) is a pick and reads
     inconclusive.
+  - P3 was first measured on ACT's folder and its archive: 107 logs, 401 TEA pulls, 26 reaching P3 and 3 of those P4. Its
+    timeline's DIFFERS were retuned: time stands still as Temporal Displacement lands, 1.09 s after Temporal Stasis goes
+    out (S 9.09), the weather and the track turning as the cast goes out (S 8.0, the music measured at 7.97), and the thaw
+    comes at S 18.07; at Divine Judgment he turns untargetable with the add phase's layout (j 28.84), not as his warp
+    starts (26.64); and three of the report's own rows were wrong (Wormhole's Sacrament and Incinerating Heat held as
+    hits against their casts, the countdown and the last blow on S). Of the cones, 222 of 227 went at the closest and 2 at
+    another, both cones that missed a player standing on the robot's centre, which the heading now reads. The Stasis's
+    rule read DIFFERS: a player caught beside the bait carrying nothing lived about 6 times in 10, and the user took the
+    rule as it is now (2026-12-10): a cone kills only whom it finds carrying a cone's or Severity's vulnerability, in the
+    Stasis and at Inception's Alpha Swords, as Inception's Flarethrowers already did, so it reads DIFFERS on the players a
+    cone killed unhit.
   - P4's measures (`TeaP4*PullLogs`, after P3's in `Measures`, with `TeaP4Source` naming P4's files): as P4 begins (the
     music, the arena's slots, where he stands and faces, Enigma Codex, his clones), the timeline, the Final Word (its
     statuses, both orders, the march), Optical Sight, alpha (the clones and the projections, their tethers, who casts
@@ -3598,13 +3613,15 @@ party-only, no solo or multiplayer. Upstream's "Wormhole" scenario stays on the 
   decides it, with the reason; Wormhole's are upstream's Wormhole's. Divine Judgment's own enrage is not played: he
   always falls before it. No run talks the player through the fight (`TeaP3AlexanderPrimeChatTests`).
 - Stasis (`TemporalStasisIntoTheFirstHeat`, t = S + 2): 1.7 the futures on their pairs (House Arrest, Restraining Order,
-  the two Aggravated Assaults); 2.0 Temporal Stasis; 4.0 the robots show, Brute Justice west or east; 10.0 time stands
-  still for 9.25 s (Temporal Displacement on everyone, its weather and music; UNVERIFIED the thaw, taken where P3's
-  music starts); 13.1 the Plaints judged; Cruise Chaser's Alpha Swords at 15.1, 16.1 and 17.2 and Brute Justice's
+  the two Aggravated Assaults); 2.0 Temporal Stasis; 4.0 the robots show, Brute Justice west or east; 10.0 the weather
+  and the track turn (UNVERIFIED that the weather turns with the track); 11.09 time stands still for 8.98 s, to 20.07
+  (Temporal Displacement on everyone), the weather and P3's music coming back at the thaw; 13.1 the Plaints judged; Cruise Chaser's Alpha Swords at 15.1, 16.1 and 17.2 and Brute Justice's
   Flarethrowers at 15.2 and 17.4; 19.0 the robots leave and he warps out; 21.25 he warps in on the main tank; 26.46
   Chastening Heat; the Divine Spears 34.62, 36.71 and 38.81 (`TeaP3Stasis`, `TeaP3Busters`). Each cone goes at its
-  boss's closest living player it has not fired at, turned to it as it goes out, and whom it hits dies of a second
-  (upstream's rule, UNVERIFIED); nobody can step once time stands still, and what a cone or a Plaint leaves runs its full
+  boss's closest living player it has not fired at, turned to it as it goes out, leaving what it leaves on everyone it
+  covers and killing only whom it finds still carrying a cone's or Severity's vulnerability (upstream's rule that a second
+  hit kills, UNVERIFIED; that a player caught beside the bait carrying nothing lives is the user's pick, most such
+  living in the logs, not all); nobody can step once time stands still, and what a cone or a Plaint leaves runs its full
   time from the thaw. Chastening Heat is a tank buster shared round its target (`TeaTankShare`) leaving Magic
   Vulnerability Up on each tank in it; each spear, a cone at his target, kills a non-tank and a tank still carrying that
   vulnerability, short of an invulnerability: the tank that took the Heat hands him over or takes the spears under its
@@ -3625,7 +3642,9 @@ party-only, no solo or multiplayer. Upstream's "Wormhole" scenario stays on the 
   powers him up and his Plaints kill); Brute Justice's Flarethrowers at 37.59, 39.61 and 41.63; 44.06 the Plaints dealt
   with Inception's bar and judged at 57.15 (`TeaP3Inception`, through `TeaPlaints`); 57.45 Sacrament's cross from where
   he stands; 62.50 Super Jump on the player farthest from Brute Justice as its bar ends, killing everyone else within
-  10 y; Cruise Chaser's Alpha Swords from the middle at 63.46, 64.53 and 65.60; 68.67 he shows in the middle and the
+  10 y; Cruise Chaser's Alpha Swords from the middle at 63.46, 64.53 and 65.60 (each
+  striking whoever it covers and killing whom it finds still burnt or struck, by the user's pick for the Stasis's cones,
+  as each Flarethrower burns whoever it covers and kills whom it finds still burnt or magically vulnerable); 68.67 he shows in the middle and the
   robots go; 73.89 Chastening Heat; the spears 84.05, 86.15 and 88.25.
 - Wormhole (`WormholeIntoTheEnumerations`, w): upstream's Wormhole scenario's timeline and rules, played by
   `TeaP3Wormhole` on the run's own Alexander Prime and robots through upstream's `TeaActions` and `LimitCut`: Wormhole
@@ -3634,8 +3653,8 @@ party-only, no solo or multiplayer. Upstream's "Wormhole" scenario stays on the 
   at random as the fight plays (a chakram's aim, Incinerating Heat's target, a dead number's hit), it takes the first
   living seat of an order the State rolled.
 - Judgment (`MegaHolyIntoDivineJudgment`, j; `TeaP3DivineJudgment`): the gauge full from the part's start; Mega Holy
-  2.00 and 9.14; Time of Judgment 19.53 and Summon Alexander 19.65; 26.64 he warps out (UNVERIFIED that he turns
-  untargetable then, as in P4); 28.84 the add phase's layout and J Storm, he north, invincible while Brute Justice stands,
+  2.00 and 9.14; Time of Judgment 19.53 and Summon Alexander 19.65; 26.64 his warp starts, him still targetable;
+  28.84 the add phase's layout and J Storm, he north and untargetable, invincible while Brute Justice stands,
   Brute Justice south-west and Cruise Chaser south-east, each tethered to him; 30.09 Divine Judgment's bar; J Waves every
   3.03 s from 34.09 to 64.39, stacking Brute Justice's Damage Up (only shown); Cruise Chaser falls 53.05, Brute Justice
   66.88 and he 104.22 (UNVERIFIED, the party's doing: the slowest clear upstream measured); the countdown 105.10 to
@@ -3660,7 +3679,8 @@ party-only, no solo or multiplayer. Upstream's "Wormhole" scenario stays on the 
 - The strat (`TeaP3AlexanderPrimePlan` holds what it asks of each seat, which the scripted human reads too):
   - Stasis, from Alninio's guide's board: House Arrest east beside whichever robot stands there, the seats with no future
     west, Restraining Order's support east and its damage dealer west, the Assaults behind Brute Justice; each pair
-    north and south of its robot, the support north (4.5, jitter 0.3); the uptime layout at 19.5; the main tank holds
+    north and south of its robot, the support north (4.5, jitter 0.3); the uptime layout at 20.35, once time
+    moves again; the main tank holds
     him north and takes the first Heat and its spears under its invulnerability (S 28.5).
   - Inception, written with him north and mirrored when he stands south (jitter 0.15): 13.9 each orb's player on the far
     side from its orb and the four crystal holders in a box across from him by MT, OT, H1, H2, M1, M2, R1, R2 (inner
@@ -3704,8 +3724,8 @@ party-only, no solo or multiplayer. Upstream's "Wormhole" scenario stays on the 
   them with Wormhole's and the catalog-wide cases for both. The soak filter is
   `FullyQualifiedName~ScenarioCatalogTests&Name~Alexander&Name~Prime`.
 - The values above are upstream's reference timeline (its whole P3 before it was trimmed to Wormhole), Alninio's board
-  and the Action sheet. The TEA pull-log report measures them (`TeaP3*PullLogs`, the pull-log report's P3 bullet); they
-  are unchecked against the user's logs until it is run on them, which reach P3 in the clear.
+  and the Action sheet. The TEA pull-log report measures them (`TeaP3*PullLogs`), and the retune its first run asked for
+  is in the pull-log report's P3 bullets.
 - In-game checks owed, in the fight's order: the robots and Alexander Prime drawn with their layout ids, the futures'
   icons, time standing still (Temporal Displacement holding the player, the weather and music) and the cones landing in
   it, his warp in; the busters' bars and the spears' cones; Inception's layout with Shanoa, the orbs, their tethers and

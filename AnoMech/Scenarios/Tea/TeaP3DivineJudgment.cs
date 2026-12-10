@@ -64,6 +64,7 @@ public sealed class TeaP3DivineJudgment(TeaP3AlexanderPrime fight)
         {
             if (!fight.Played) return;
             fight.Alexander.Stand(P3Geometry.AlexanderPrimeForDivineJudgment);
+            fight.Alexander.TurnUntargetable();
             fight.Alexander.Enemy?.SetTarget(null);
             fight.Alexander.Enemy?.AddStatus(P3StatusId.Invincibility);
             foreach (var robot in new[] { fight.BruteJustice, fight.CruiseChaser })

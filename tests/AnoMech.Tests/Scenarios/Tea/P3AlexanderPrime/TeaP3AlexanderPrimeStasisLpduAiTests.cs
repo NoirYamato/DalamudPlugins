@@ -19,7 +19,7 @@ public class TeaP3AlexanderPrimeStasisLpduAiTests
     private const float Exactly = 0.01f;
     // A bot arrives exactly; the debug-driven player's seat stops up to a frame's step short.
     private const float AFramesStep = 0.15f;
-    private const float TimeStandsStill = 10.0f;
+    private const float TimeStandsStill = 11.09f;
     private const float TheUptimeLayoutIsTaken = 24.0f;
 
     [Test]

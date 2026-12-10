@@ -43,10 +43,30 @@ public class TeaP3ConesPullLogsTests
         Assert.That(findings.Named("Each cone goes at its robot's closest").Measured, Does.StartWith("2 of 2 at the closest"));
     }
 
-    // Seat 4, 5.5 y from Cruise Chaser, caught beside seat 3, his bait.
-    [TestCase(true, "Matches")]
-    [TestCase(false, "Differs")]
-    public void InTheStasisAConeKillsWhoeverElseItCatches(bool fourDies, string verdict)
+    // Cruise Chaser turned west to seat 4, on his centre, whom his sword misses, catching seat 3 behind it: the sword went at
+    // seat 4, the closest, read off the hit's own rotation.
+    [Test]
+    public void AConesPlayerIsReadOffItsRotationThoughItMissedThem()
+    {
+        var findings = Findings(new TeaP3ConesPullLogs(), TeaP3TestPull.Of(
+        [
+            .. Stands(3, new Vector2(6f, 0f), Sword - 0.6, Sword - 0.1),
+            .. Stands(4, new Vector2(8f, 0f), Sword - 0.6, Sword - 0.1),
+            Hit(S(Sword), CruiseChaser, P3ActionId.AlphaSword, Player(3), rotation: 0x4000),
+        ]));
+
+        var pick = findings.Named("Each cone goes at its robot's closest");
+        Assert.Multiple(() =>
+        {
+            Assert.That(pick.Measured, Does.StartWith("1 of 1 at the closest"));
+            Assert.That(pick.Details.Single(), Does.Contain("whom it missed"));
+        });
+    }
+
+    // Seat 4, 3 y from Cruise Chaser, caught beside seat 3, his bait, carrying nothing.
+    [TestCase(false, "Inconclusive")]
+    [TestCase(true, "Differs")]
+    public void InTheStasisAConeSparesWhomItCatchesUnhit(bool fourDies, string verdict)
     {
         var findings = Findings(new TeaP3ConesPullLogs(), TeaP3TestPull.Of(
         [
@@ -57,7 +77,25 @@ public class TeaP3ConesPullLogsTests
             .. fourDies ? [UpdateHp(S(Sword + 0.3), Player(4), 0, At(3f, 0f))] : Array.Empty<string>(),
         ]));
 
-        Assert.That(findings.Named("In the Stasis a cone kills").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
+        Assert.That(findings.Named("In the Stasis a cone").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
+    }
+
+    // Seat 4, carrying Severity's Physical Vulnerability Up, caught beside seat 3, his bait.
+    [TestCase(true, "Matches")]
+    [TestCase(false, "Differs")]
+    public void InTheStasisAConeKillsWhomItCatchesStillVulnerable(bool fourDies, string verdict)
+    {
+        var findings = Findings(new TeaP3ConesPullLogs(), TeaP3TestPull.Of(
+        [
+            Gains(S(13.2), P3StatusId.PhysicalVulnerabilityUp, 9.96f, HelperA, Player(4)),
+            .. Stands(3, new Vector2(6f, 0f), Sword - 0.6, Sword - 0.1),
+            .. Stands(4, new Vector2(3f, 0f), Sword - 0.6, Sword - 0.1),
+            Hit(S(Sword), CruiseChaser, P3ActionId.AlphaSword, Player(3), aoe: true),
+            Hit(S(Sword), CruiseChaser, P3ActionId.AlphaSword, Player(4), aoe: true),
+            .. fourDies ? [UpdateHp(S(Sword + 0.3), Player(4), 0, At(3f, 0f))] : Array.Empty<string>(),
+        ]));
+
+        Assert.That(findings.Named("In the Stasis a cone").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
     }
 
     // Severity's Physical Vulnerability Up on the bait, or none.
@@ -75,7 +113,7 @@ public class TeaP3ConesPullLogsTests
             .. dies ? [UpdateHp(S(Sword + 0.3), Player(3), 0, At(6f, 0f))] : Array.Empty<string>(),
         ]));
 
-        Assert.That(findings.Named("In the Stasis a cone kills").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
+        Assert.That(findings.Named("In the Stasis a cone").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
     }
 
     // Inception's Flarethrower burns whoever it covers: seat 6 beside its bait, seat 5, lives unless still burnt.
@@ -98,7 +136,7 @@ public class TeaP3ConesPullLogsTests
         Assert.Multiple(() =>
         {
             Assert.That(findings.Named("In Inception a Flarethrower").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
-            Assert.That(findings.Named("In the Stasis a cone kills").Verdict, Is.EqualTo(Verdict.NotInTheseLogs));
+            Assert.That(findings.Named("In the Stasis a cone").Verdict, Is.EqualTo(Verdict.NotInTheseLogs));
         });
     }
 }

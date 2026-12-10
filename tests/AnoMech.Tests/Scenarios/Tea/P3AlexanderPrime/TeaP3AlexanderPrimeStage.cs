@@ -25,11 +25,12 @@ namespace AnoMech.Tests;
 //     1.7   the futures on their players, with no timer, House Arrest's and Restraining Order's pairs tethered.
 //     2.0   Temporal Stasis, 8 s; 4.0 the robots warp in 8.5 y out on west and east, facing the middle, untargetable.
 //     4.55  everyone on its stasis spot (the plan's).
-//     10.0  time stands still to 19.25: every living seat carries Temporal Displacement, the weather and the track turn.
+//     10.0  the weather and the track turn; 11.09 time stands still to 20.07: every living seat carries Temporal
+//           Displacement.
 //     13.1  Surety and Severity, each one's deaths shown 0.7 s later; the futures and their tethers off.
 //     15.1, 16.1, 17.2 Alpha Sword at Cruise Chaser's closest seat not yet slashed, deaths shown 0.3 s later; 15.2, 17.4
 //           Flarethrower at Brute Justice's closest not yet burnt, 0.8 s later.
-//     19.0  the robots and he warp out; 19.25 time moves again; 19.55 everyone on the uptime layout.
+//     19.0  the robots and he warp out; 20.07 time moves again; 20.4 everyone on the uptime layout.
 //     21.25 he warps in in the middle, targetable, on the main tank; no auto-attack until his first action lands.
 //     26.46 Chastening Heat at the main tank, 5 s; 30.5 the main tank's invulnerability; the Heat lands about 31.5.
 //     34.62, 36.71, 38.81 Divine Spear at his target.
@@ -61,9 +62,9 @@ namespace AnoMech.Tests;
 //
 //   Judgment (j = S - 185.17; nothing rolled)
 //     0.0   the party's gauge full; 0.05 everyone on the uptime layout; 0.5 he takes the off tank.
-//     2.00, 9.14 Mega Holy; 19.53 "Time of judgment"; 19.65 Summon Alexander, 3 s; 26.64 he turns untargetable, warping
-//           out 0.09 s later.
-//     28.84 the add phase's layout: he north (0, -12), invincible, Brute Justice (-9, 6) shown, Cruise Chaser (9, 6), all
+//     2.00, 9.14 Mega Holy; 19.53 "Time of judgment"; 19.65 Summon Alexander, 3 s; 26.64 his warp starts, he still
+//           targetable.
+//     28.84 the add phase's layout: he north (0, -12), invincible and untargetable, Brute Justice (-9, 6) shown, Cruise Chaser (9, 6), all
 //           facing south; 28.96 J Storm, he and Cruise Chaser shown; 30.00 both targetable; 30.09 Divine Judgment, 75 s,
 //           both robots tethered to him, and Eternal Darkness, 25 s; 31.00 Brute Justice targetable.
 //     34.09 to 64.39 a J Wave every 3.03 s, Brute Justice's Damage Up 0.54 s after each.
@@ -215,7 +216,7 @@ internal sealed class TeaP3AlexanderPrimeStage
         {
             yield return (C(Stasis, 0.05f), OnTheStartSpots());
             yield return (C(Stasis, 4.55f), OnTheStasisSpots());
-            yield return (C(Stasis, 19.55f), OnTheUptimeLayout());
+            yield return (C(Stasis, 20.4f), OnTheUptimeLayout());
         }
         if (parts.Plays(Inception))
         {

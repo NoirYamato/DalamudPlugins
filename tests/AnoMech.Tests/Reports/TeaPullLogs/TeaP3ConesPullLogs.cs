@@ -15,12 +15,16 @@ internal sealed class TeaP3ConesPullLogs : ITeaPullLogMeasures
     // A closest player nearer the next than this is not told apart from it: other players' drawn spots trail the server's.
     private const float TiedWithin = 1f;
 
+    // The cone's player is the nearest living one within this of the hit's own rotation, the boss turned to it as it goes
+    // out: one it missed (it stood on the boss's centre, say) is still the one it went at.
+    private const double AlongTheConeWithin = 20 * Math.PI / 180;
+
     private static readonly (uint Action, string Name)[] Cones = [(P3ActionId.AlphaSword, "Alpha Sword"), (P3ActionId.Flarethrower, "Flarethrower")];
 
     private const uint Struck = P3StatusId.PhysicalVulnerabilityUp, Magic = P3StatusId.MagicVulnerabilityUp, Burnt = P3StatusId.FireResistanceDownII;
 
-    // Whom a cone kills in each part: anyone else it catches, and whoever it catches carrying one of the statuses.
-    private sealed record Rule(string Name, string File, string Anchor, string Sim, TeaP3AlexanderPrimePart Part, uint[] Actions, bool OthersDie, uint[] KillsCarriersOf)
+    // Whom a cone kills in each part: whoever it covers carrying one of the statuses, its bait or not.
+    private sealed record Rule(string Name, string File, string Anchor, string Sim, TeaP3AlexanderPrimePart Part, uint[] Actions, uint[] KillsCarriersOf)
     {
         public int KilledAsRuled, LivedAsRuled, KilledThoughSpared, LivedThoughKilled;
         public readonly List<string> Details = [];
@@ -29,18 +33,18 @@ internal sealed class TeaP3ConesPullLogs : ITeaPullLogMeasures
 
     private readonly Rule[] rules =
     [
-        new("In the Stasis a cone kills whoever else it catches, and its bait while an earlier cone's or Severity's vulnerability holds",
-            TeaP3Source.Stasis, "if (member != bait) verdicts.Kill(member, actionId, caughtInAnother);",
-            "anyone but the bait dies; the bait dies carrying Physical or Magic Vulnerability Up or Fire Resistance Down II",
-            TeaP3AlexanderPrimePart.Stasis, [P3ActionId.AlphaSword, P3ActionId.Flarethrower], true, [Struck, Magic, Burnt]),
+        new("In the Stasis a cone hits whoever it covers, and kills whoever an earlier cone's or Severity's vulnerability holds",
+            TeaP3Source.Stasis, "else if (!TeaParty.Invulnerable(member)) verdicts.Kill(member, actionId, ConeOnAVulnerable);",
+            "whoever it covers dies carrying Physical or Magic Vulnerability Up or Fire Resistance Down II, and lives otherwise",
+            TeaP3AlexanderPrimePart.Stasis, [P3ActionId.AlphaSword, P3ActionId.Flarethrower], [Struck, Magic, Burnt]),
         new("In Inception a Flarethrower burns whoever it covers, and kills whoever it finds still burnt or magically vulnerable",
             TeaP3Source.Inception, "if (StillBurnt(member, at) || fight.Plaints.MagicallyVulnerableUntil(member) > at)",
             "whoever it covers dies carrying Fire Resistance Down II or Magic Vulnerability Up, and lives otherwise",
-            TeaP3AlexanderPrimePart.Inception, [P3ActionId.Flarethrower], false, [Burnt, Magic]),
-        new("In Inception an Alpha Sword kills whoever else it catches, and its bait still burnt or struck",
-            TeaP3Source.Inception, "else if (StillBurnt(member, at) || Struck(member, at)) verdicts.Kill(member, P3ActionId.AlphaSword, AlphaSwordOnAVulnerable);",
-            "anyone but the bait dies; the bait dies carrying Fire Resistance Down II or Physical Vulnerability Up",
-            TeaP3AlexanderPrimePart.Inception, [P3ActionId.AlphaSword], true, [Burnt, Struck]),
+            TeaP3AlexanderPrimePart.Inception, [P3ActionId.Flarethrower], [Burnt, Magic]),
+        new("In Inception an Alpha Sword strikes whoever it covers, and kills whoever it finds still burnt or struck",
+            TeaP3Source.Inception, "verdicts.Kill(member, P3ActionId.AlphaSword, AlphaSwordOnAVulnerable);",
+            "whoever it covers dies carrying Fire Resistance Down II or Physical Vulnerability Up, and lives otherwise",
+            TeaP3AlexanderPrimePart.Inception, [P3ActionId.AlphaSword], [Burnt, Struck]),
     ];
 
     private int atTheClosest, atAnother, tied;
@@ -66,18 +70,28 @@ internal sealed class TeaP3ConesPullLogs : ITeaPullLogMeasures
                 float? Off(uint player) => pull.Positions.At(player, at) is { Gap.TotalSeconds: < 0.5 } pose ? Vector2.Distance(pose.Position, robot) : null;
                 var candidates = pull.Living(at).Where(p => !before.Contains(p)).Select(p => (Player: p, Distance: Off(p)))
                     .Where(c => c.Distance is not null).Select(c => (c.Player, Distance: c.Distance!.Value)).OrderBy(c => c.Distance).ToList();
-                var aimed = candidates.Count > 0 && hit.Any(h => h.Target == candidates[0].Player) ? candidates[0].Player
-                    : hit.OrderBy(h => Off(h.Target) ?? float.MaxValue).First().Target;
+                uint? AlongTheCone()
+                    => volley[0].Rotation is { } turned
+                        ? pull.Living(at).Select(p => (Player: p, Pose: pull.Positions.At(p, at)))
+                            .Where(c => c.Pose is { Gap.TotalSeconds: < 0.5 } pose && Vector2.Distance(pose.Position, robot) > 0.01f
+                                        && Math.Abs(Math.IEEERemainder(PullLog.HeadingTo(robot, pose.Position) - turned, 2 * Math.PI)) <= AlongTheConeWithin)
+                            .OrderBy(c => Vector2.Distance(c.Pose!.Value.Position, robot)).Select(c => (uint?)c.Player).FirstOrDefault()
+                        : null;
+                var aimed = AlongTheCone()
+                            ?? (candidates.Count > 0 && hit.Any(h => h.Target == candidates[0].Player) ? candidates[0].Player
+                                : hit.OrderBy(h => Off(h.Target) ?? float.MaxValue).First().Target);
                 var where = $"{fight.Name}: {name} at S {Spread.F(fight.S(at))} ({part})";
 
                 if (candidates.Count > 0)
                 {
                     var closest = candidates[0];
                     var next = candidates.Count > 1 ? candidates[1].Distance : float.PositiveInfinity;
+                    var aimedOff = candidates.Where(c => c.Player == aimed).Select(c => (float?)c.Distance).FirstOrDefault();
                     if (aimed == closest.Player) atTheClosest++;
-                    else if (next - closest.Distance < TiedWithin) tied++;
+                    else if (aimedOff - closest.Distance < TiedWithin) tied++;
                     else atAnother++;
-                    pickDetails.Add($"{where} on {string.Join(", ", hit.Select(h => pull.Who(h.Target)))}; its closest not yet gone at {pull.Who(closest.Player)} "
+                    pickDetails.Add($"{where} at {pull.Who(aimed)}{(hit.Any(h => h.Target == aimed) ? "" : ", whom it missed,")} hitting "
+                                    + $"{string.Join(", ", hit.Select(h => pull.Who(h.Target)))}; its closest not yet gone at {pull.Who(closest.Player)} "
                                     + $"{Spread.F(closest.Distance)} y off, the next {(float.IsPositiveInfinity(next) ? "none" : $"{Spread.F(next)} y")}");
                 }
                 before.Add(aimed);
@@ -88,7 +102,7 @@ internal sealed class TeaP3ConesPullLogs : ITeaPullLogMeasures
                     var outcome = pull.Outcome(onOne);
                     if (outcome is not (HitOutcome.Killed or HitOutcome.Survived)) continue;
                     var carrying = rule.KillsCarriersOf.Where(status => Carries(onOne.Target, status, at)).ToList();
-                    var ruled = (rule.OthersDie && onOne.Target != aimed) || carrying.Count > 0;
+                    var ruled = carrying.Count > 0;
                     var killed = outcome == HitOutcome.Killed;
                     if (killed && ruled) rule.KilledAsRuled++;
                     else if (!killed && !ruled) rule.LivedAsRuled++;

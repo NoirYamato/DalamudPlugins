@@ -13,7 +13,7 @@ public partial class TeaP3AlexanderPrimeLpduAi
     private void TemporalStasisIntoTheFirstHeat(float start)
     {
         ai.Move(start + 4.5f, EachTakesItsStasisSpotByItsFutureAndTheRobotsSides, AStasisSpotsJitter);
-        ai.Move(start + 19.5f, EveryoneOnTheUptimeLayoutOnceTimeMovesAgain);
+        ai.Move(start + 20.35f, EveryoneOnTheUptimeLayoutOnceTimeMovesAgain);
         world.Events.Add(OnThePartsClock(start, TeaP3AlexanderPrimePlan.FirstHeatsInvulnerabilityAt, Stasis), TheMainTankTakesTheFirstHeatUnderItsInvulnerability);
     }
 

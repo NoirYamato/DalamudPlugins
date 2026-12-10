@@ -15,20 +15,18 @@ namespace AnoMech.Scenarios.Tea;
 // Inception after the True Heart: Brute Justice's Flarethrowers, the Plaints dealt with Inception and judged before
 // Sacrament, Sacrament's cross from where he stands, Cruise Chaser's Alpha Swords from the middle and Super Jump. Each cone
 // goes at its boss's closest living player it has not yet fired at, turned to it as it goes out. A Flarethrower burns
-// everyone it covers, and a second fire on a player still burnt kills it; an Alpha Sword is its one player's, who dies of it
-// still burnt or struck; Super Jump lands on the player farthest from Brute Justice as its bar ends, a tank buster on one
-// still struck, killing everyone else within 10 y. A True Heart that reached him makes Severity and Solidarity kill. A tank
-// under its invulnerability is spared each of these but Super Jump's landing on others, a throw it stops none of.
-// UNVERIFIED, each: that anyone else in an Alpha Sword dies, that the landing kills the others near it, and that a heart's
-// power kills whoever its Plaints take.
+// everyone it covers, and a second fire on a player still burnt kills it; an Alpha Sword strikes everyone it covers, and
+// kills whom it finds still burnt or struck; Super Jump lands on the player farthest from Brute Justice as its bar ends, a
+// tank buster on one still struck, killing everyone else within 10 y. A True Heart that reached him makes Severity and
+// Solidarity kill. A tank under its invulnerability is spared each of these but Super Jump's landing on others, a throw it
+// stops none of. UNVERIFIED, each: that an Alpha Sword spares whom it catches beside its player unhit (most such lived,
+// not all), that the landing kills the others near it, and that a heart's power kills whoever its Plaints take.
 public sealed class TeaP3Inception(TeaP3AlexanderPrime fight)
 {
     internal const string BurntTwice =
         "Took a Flarethrower still burnt from another: a second fire on Fire Resistance Down II kills";
-    internal const string CaughtInAnotherAlphaSword =
-        "Caught in an Alpha Sword aimed at someone else: Cruise Chaser's cleaves are each one player's to take";
     internal const string AlphaSwordOnAVulnerable =
-        "Took an Alpha Sword still burnt or struck: its player must carry neither Fire Resistance Down II nor Physical Vulnerability Up";
+        "Took an Alpha Sword still burnt or struck: whom it covers must carry neither Fire Resistance Down II nor Physical Vulnerability Up";
     internal const string CaughtInSacrament =
         "Stood in Sacrament: it is a cross from where Alexander Prime stands, 16 y wide along his facing and across it";
     internal const string StoodWhereHeLanded =
@@ -162,14 +160,14 @@ public sealed class TeaP3Inception(TeaP3AlexanderPrime fight)
             var verdicts = new Verdicts();
             foreach (var member in Living().Where(member => shot.Covers(member.Position) && !TeaParty.Invulnerable(member)).ToList())
             {
-                if (member != bait) verdicts.Kill(member, P3ActionId.AlphaSword, CaughtInAnotherAlphaSword);
-                else if (StillBurnt(member, at) || Struck(member, at)) verdicts.Kill(member, P3ActionId.AlphaSword, AlphaSwordOnAVulnerable);
-            }
-            if (!TeaParty.Invulnerable(bait) && !StillBurnt(bait, at) && !Struck(bait, at))
-            {
-                bait.AddStatus(P3StatusId.PhysicalVulnerabilityUp, P3Duration.AlphaSwordVulnerability);
-                bait.AddStatus(P3StatusId.MagicVulnerabilityUp, P3Duration.AlphaSwordVulnerability);
-                struckUntil[bait] = at + P3Duration.AlphaSwordVulnerability;
+                if (StillBurnt(member, at) || Struck(member, at))
+                {
+                    verdicts.Kill(member, P3ActionId.AlphaSword, AlphaSwordOnAVulnerable);
+                    continue;
+                }
+                member.AddStatus(P3StatusId.PhysicalVulnerabilityUp, P3Duration.AlphaSwordVulnerability);
+                member.AddStatus(P3StatusId.MagicVulnerabilityUp, P3Duration.AlphaSwordVulnerability);
+                struckUntil[member] = at + P3Duration.AlphaSwordVulnerability;
             }
             fight.World.Events.Add(P3Duration.AlphaSwordDeathShowsAfter, verdicts.Deal, file, line);
         }, file, line);
