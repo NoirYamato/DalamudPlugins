@@ -12,6 +12,7 @@ namespace AnoMech.Scenarios.Tea.P3AlexanderPrime;
 public sealed class TeaP3AlexanderPrimeState
 {
     private const string TheStasissRolls = "tea-p3-stasis";
+    private const string InceptionsRolls = "tea-p3-inception";
 
     private static readonly PartyRole[] Supports = [PartyRole.MainTank, PartyRole.OffTank, PartyRole.RegenHealer, PartyRole.ShieldHealer];
     private static readonly PartyRole[] DamageDealers = [PartyRole.MeleeDpsA, PartyRole.MeleeDpsB, PartyRole.PhysRangedDps, PartyRole.CasterDps];
@@ -29,6 +30,18 @@ public sealed class TeaP3AlexanderPrimeState
     public IReadOnlyDictionary<PartyRole, TeaP3StasisDebuff> StasisDebuffs { get; }
     public bool BruteJusticeWest { get; }
 
+    // Inception's: the side he stands on, the k-th orb's seat (any four; the other four drop the crystals), Restraining Order
+    // on a tank and a damage dealer, Shared Sentence on another damage dealer and Aggravated Assault on the other two, and
+    // where he stands for Sacrament, 22.5 degrees plus 45 a spot clockwise from north.
+    public bool HeStandsNorthForInception { get; }
+    public IReadOnlyList<PartyRole> OrbHolders { get; }
+    public IReadOnlyList<PartyRole> CrystalHolders => PerRole.All.Except(OrbHolders).ToList();
+    public PartyRole RestrainingOrderTank { get; }
+    public PartyRole RestrainingOrderDps { get; }
+    public PartyRole SharedSentence { get; }
+    public IReadOnlyList<PartyRole> AggravatedAssaults => DamageDealers.Except([RestrainingOrderDps, SharedSentence]).ToList();
+    public int SacramentSpot { get; }
+
     public TeaP3AlexanderPrimeState(Rng rng, SimParty party, TeaP3AlexanderPrimeStateOverrides overrides)
     {
         Parts = TeaP3AlexanderPrimeParts.From(overrides);
@@ -43,6 +56,48 @@ public sealed class TeaP3AlexanderPrimeState
             .Concat(Deal(damageDealers, asked.Where(choice => choice.Role.IsDps()).ToList()))
             .ToDictionary(pair => pair.Key, pair => pair.Value);
         BruteJusticeWest = overrides.BruteJusticeOn is { } side ? side == TeaP3RobotSide.West : bruteJusticeWest;
+
+        var inception = rng.Fork(InceptionsRolls);
+        var north = inception.NextBool();
+        var everyone = inception.Shuffle(PerRole.All);
+        var orbOrder = inception.Shuffle(Enumerable.Range(0, TeaP3Constants.P3Rules.Orbs));
+        var restrainingOrderOnTheMainTank = inception.NextBool();
+        var damageDealerOrder = inception.Shuffle(DamageDealers);
+        var sacramentSpot = inception.NextInt(TeaP3Constants.P3Rules.SacramentSpots);
+        HeStandsNorthForInception = overrides.AlexanderPrimeForInception is { } inceptionSide ? inceptionSide == TeaP3InceptionSide.North : north;
+        OrbHolders = overrides.OrbHoldersPin ?? PickOrbHolders(everyone, orbOrder, overrides.Plasmasphere.Resolve(party.PlayerRole));
+        var askedDebuffs = overrides.InceptionDebuff.Resolve(party.PlayerRole);
+        RestrainingOrderTank = askedDebuffs.Where(choice => choice.Role.IsTank()).Select(choice => choice.Value == TeaP3InceptionDebuff.RestrainingOrder
+                ? choice.Role
+                : choice.Role == PartyRole.MainTank ? PartyRole.OffTank : PartyRole.MainTank).Cast<PartyRole?>().FirstOrDefault()
+            ?? (restrainingOrderOnTheMainTank ? PartyRole.MainTank : PartyRole.OffTank);
+        (RestrainingOrderDps, SharedSentence) = overrides.InceptionDealPin
+            ?? PickDamageDealersDebuffs(damageDealerOrder, askedDebuffs.Where(choice => choice.Role.IsDps()).ToList());
+        SacramentSpot = overrides.SacramentSpotPin ?? sacramentSpot;
+    }
+
+    // Any four, those asking first and those refusing last, each then on its orb by the roll.
+    private static List<PartyRole> PickOrbHolders(IReadOnlyList<PartyRole> everyone, IReadOnlyList<int> orbOrder,
+        IReadOnlyList<(PartyRole Role, bool Value)> asked)
+    {
+        var yes = asked.Where(choice => choice.Value).Select(choice => choice.Role).Take(TeaP3Constants.P3Rules.Orbs).ToList();
+        var no = asked.Where(choice => !choice.Value).Select(choice => choice.Role).ToHashSet();
+        var four = yes.Concat(everyone.Except(yes).OrderBy(no.Contains)).Take(TeaP3Constants.P3Rules.Orbs).ToList();
+        return orbOrder.Select(orb => four[orb]).ToList();
+    }
+
+    // In the roll's order of the four, each seat that asked for one of the two taking it; an Aggravated Assault asked
+    // for keeps its seat off both.
+    private static (PartyRole RestrainingOrder, PartyRole SharedSentence) PickDamageDealersDebuffs(IReadOnlyList<PartyRole> order,
+        IReadOnlyList<(PartyRole Role, TeaP3InceptionDebuff Value)> asked)
+    {
+        PartyRole? Asked(TeaP3InceptionDebuff debuff) => asked.Where(choice => choice.Value == debuff).Select(choice => (PartyRole?)choice.Role).FirstOrDefault();
+        var assaulted = asked.Where(choice => choice.Value == TeaP3InceptionDebuff.AggravatedAssault).Select(choice => choice.Role).ToHashSet();
+        var restraining = Asked(TeaP3InceptionDebuff.RestrainingOrder);
+        var shared = Asked(TeaP3InceptionDebuff.SharedSentence);
+        restraining ??= order.Where(seat => seat != shared).OrderBy(assaulted.Contains).First();
+        shared ??= order.Where(seat => seat != restraining).OrderBy(assaulted.Contains).First();
+        return (restraining.Value, shared.Value);
     }
 
     public PartyRole SeatWith(TeaP3StasisDebuff debuff, bool damageDealer)

@@ -15,7 +15,7 @@ public enum TeaP3AlexanderPrimePart
 public sealed record TeaP3AlexanderPrimeParts(TeaP3AlexanderPrimePart First, TeaP3AlexanderPrimePart Last)
 {
     // What a run plays: the phase from Temporal Stasis to the last part built.
-    internal static TeaP3AlexanderPrimeParts Whole => new(TeaP3AlexanderPrimePart.Stasis, TeaP3AlexanderPrimePart.Stasis);
+    internal static TeaP3AlexanderPrimeParts Whole => new(TeaP3AlexanderPrimePart.Stasis, TeaP3AlexanderPrimePart.Inception);
 
     public bool Plays(TeaP3AlexanderPrimePart part) => part >= First && part <= Last;
 
@@ -25,6 +25,7 @@ public sealed record TeaP3AlexanderPrimeParts(TeaP3AlexanderPrimePart First, Tea
     public static float FightClock(TeaP3AlexanderPrimePart part) => part switch
     {
         TeaP3AlexanderPrimePart.Stasis => -2.0f,
+        TeaP3AlexanderPrimePart.Inception => 40.03f,
         _ => throw new ArgumentOutOfRangeException(nameof(part), part, "no timeline for this part yet"),
     };
 

@@ -26,9 +26,12 @@ public partial class TeaP3AlexanderPrimeLpduAi : IScenarioAi<TeaP3AlexanderPrime
         world = w;
         fight = s.Fight!;
         ai = new AiManager(world);
+        anOrbHolderSteppedOut.Clear();
         var parts = state.Parts;
         if (parts.First is Stasis) world.Events.Add(0f, () => PutEveryoneOn(EveryoneWaitsSouthOfHimForTheStasis()));
+        else world.Events.Add(0f, () => PutEveryoneOn(EveryoneOnTheUptimeLayout()));
         if (parts.Plays(Stasis)) TemporalStasisIntoTheFirstHeat(parts.Start(Stasis));
+        if (parts.Plays(Inception)) InceptionIntoTheSecondHeat(parts.Start(Inception));
     }
 
     public void Tick(TeaP3AlexanderPrimeState s, SimWorld w, float delta)
@@ -55,6 +58,14 @@ public partial class TeaP3AlexanderPrimeLpduAi : IScenarioAi<TeaP3AlexanderPrime
             member.SetPosition(new Placement(new Vector3(spot.X, 0f, spot.Y), 0f).Face(Vector3.Zero));
         }
     }
+
+    private static void EveryLook(float every, float from, float until, Action<float> schedule)
+    {
+        for (var look = 0; from + look * every <= until + 0.001f; look++)
+            schedule(from + look * every);
+    }
+
+    private static IAiMove Nobody() => AiMove.Create().NaturalOrder();
 
     private static float OnThePartsClock(float start, float onTheFightsClock, TeaP3AlexanderPrimePart part)
         => start + onTheFightsClock - TeaP3AlexanderPrimeParts.FightClock(part);

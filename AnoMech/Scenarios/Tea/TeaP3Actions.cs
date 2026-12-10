@@ -44,4 +44,30 @@ public static class TeaP3Actions
     };
 
     public static readonly EnemyAction InceptionFormation = new(P3ActionId.InceptionFormation) { Cast = new() { AnimationLock = 3.1f } };
+
+    // Inception's own bars and visuals, which hit nobody.
+    public static readonly EnemyAction CruiseChasersInception = new(P3ActionId.CruiseChasersInception) { Cast = new() { AnimationLock = 3.1f } };
+    public static readonly EnemyAction JudgmentCrystal = new(P3ActionId.JudgmentCrystal) { Cast = new() { AnimationLock = 3.1f } };
+    public static readonly EnemyAction UndyingAffection = new(P3ActionId.UndyingAffection) { Cast = new() { AnimationLock = 3.1f } };
+    // Its animation hides him until he shows for Sacrament.
+    public static readonly EnemyAction Inception = new(P3ActionId.Inception) { Cast = new() { AnimationLock = 4.1f } };
+    public static readonly EnemyAction TrueHeartsShatter = new(P3ActionId.TrueHeartsShatter) { Cast = new() { AnimationLock = 1.1f } };
+    public static readonly EnemyAction TrueHeartsGift = new(P3ActionId.TrueHeartsGift) { Cast = new() { AnimationLock = 1.1f } };
+    public static readonly EnemyAction SuperJump = new(P3ActionId.SuperJump);
+
+    // Each damage kills nobody, naming each player its area takes in; the Inception pieces decide.
+    public static readonly EnemyAction JudgmentCrystalDrop = new(P3ActionId.JudgmentCrystalDrop) { Cast = new() { AnimationLock = 2.1f }, Effects = [Damage()] };
+    public static readonly EnemyAction Aetheroplasm = new(P3ActionId.Aetheroplasm) { Cast = new() { AnimationLock = 1.3f }, Effects = [Damage()] };
+    public static readonly EnemyAction ElectromagneticBurst = new(P3ActionId.ElectromagneticBurst) { Cast = new() { AnimationLock = 1.1f }, Effects = [Damage()] };
+    public static readonly EnemyAction Burst = new(P3ActionId.Burst) { Cast = new() { AnimationLock = 1.1f }, Effects = [Damage()] };
+    public static readonly EnemyAction Tetrashatter = new(P3ActionId.Tetrashatter) { Cast = new() { AnimationLock = 2.1f }, Effects = [Damage()] };
+    public static readonly EnemyAction TetrashatterSetOff = new(P3ActionId.TetrashatterSetOff) { Cast = new() { AnimationLock = 2.1f }, Effects = [Damage()] };
+    public static readonly EnemyAction Sacrament = new(P3ActionId.Sacrament) { Cast = new() { AnimationLock = 2.1f }, Effects = [Damage()] };
+
+    // A ground-target row: cast at a location, it takes no target and never adds his hitbox.
+    public static readonly EnemyAction SuperJumpLanding = new(P3ActionId.SuperJumpLanding)
+    {
+        Effects = [Damage()],
+        Timing = new() { DamageDelay = P3Duration.SuperJumpDeathShowsAfter },
+    };
 }

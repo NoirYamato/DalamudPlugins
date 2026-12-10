@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using AnoMech.Core.Game;
+using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Scenarios.Tea;
@@ -35,6 +36,29 @@ public static class TeaP3Constants
         public const uint CruiseChaserBase = TeaConstants.BNpcBaseId.CruiseChaser;
         public const uint CruiseChaserName = TeaConstants.BNpcNameId.CruiseChaser;
         public const uint CruiseChaserLayout = TeaConstants.BNpcLayoutId.CruiseChaser;
+        public const uint PlasmasphereBase = 11344;
+        public const uint PlasmasphereName = 9221;
+        public const uint ShanoaBase = 11345;
+        public const uint ShanoaName = 9222;
+        public const uint TrueHeartBase = 11346;
+        public const uint TrueHeartName = 9223;
+        public const uint JudgmentCrystalBase = 11348;
+        public const uint JudgmentCrystalName = 9224;
+    }
+
+    // Inception's puddles, drawn as upstream's duty data has them: each with the director's event, an entity id and an
+    // argument of its own, faded by the director's EObj state 7.
+    public static class P3EObjId
+    {
+        public const uint OrbZone = 0x1EA1C9;
+        public const uint CrystalPuddle = 0x1E9E3C;
+        public const uint DirectorEventId = TeaConstants.EObjId.DirectorEventId;
+        public const uint OrbZonesEntityId = 0x4000EC24;
+        public const uint CrystalPuddlesEntityId = 0x4000EC20;
+        public const uint OrbZoneArg2 = 0x540003;
+        public const uint CrystalPuddleArg2 = 0x500003;
+        public const byte PuddleTargetableStatus = 5;
+        public const uint PuddleFades = 7;
     }
 
     public static class P3ActionId
@@ -46,6 +70,31 @@ public static class TeaP3Constants
         public const uint ChasteningHeat = 19072;                    // him at his target, 5 s, 5 y round it
         public const uint DivineSpear = 19074;                       // him at his target, instant, 17 y cone
         public const uint InceptionFormation = 18543;                // him, 4 s
+        public const uint CruiseChasersInception = 18545;            // Cruise Chaser, instant, as the orbs come
+        public const uint JudgmentCrystal = 18523;                   // him, 3 s
+        public const uint JudgmentCrystalDrop = 18524;               // a helper at a marked player's spot, r5
+        public const uint UndyingAffection = 19020;                  // Shanoa, instant
+        public const uint Aetheroplasm = 18546;                      // an orb set off, r6 round it
+        public const uint ElectromagneticBurst = 18548;              // two orbs' blasts overlapping, raidwide
+        public const uint Burst = 18547;                             // an orb nobody set off, raidwide
+        public const uint Tetrashatter = 19080;                      // a crystal the True Heart shatters, raidwide
+        public const uint TetrashatterSetOff = 18525;                // a crystal set off on its own, 5.5 s, raidwide
+        public const uint TrueHeartsShatter = 19023;                 // a helper at the True Heart, as it takes its fourth
+        public const uint Inception = 18526;                         // him, 5 s, a cross nothing comes of
+        public const uint TrueHeartsGift = 19024;                    // the gold True Heart, raidwide
+        public const uint Sacrament = 18527;                         // him, instant, a cross 16 y wide
+        public const uint SuperJump = TeaConstants.ActionId.SuperJump;            // Brute Justice, 3.9 s
+        public const uint SuperJumpLanding = TeaConstants.ActionId.SuperJumpHit;  // Brute Justice at a location, r10
+    }
+
+    public static class P3TetherId
+    {
+        public const ushort Plasmasphere = 12;
+    }
+
+    public static class P3LockonId
+    {
+        public const uint JudgmentCrystal = 96;
     }
 
     public static class P3StatusId
@@ -55,6 +104,18 @@ public static class TeaP3Constants
         public const ushort FireResistanceDownII = 2098;
         public const ushort MagicVulnerabilityUp = TeaPlaintIds.MagicVulnerabilityUp;
         public const ushort PhysicalVulnerabilityUp = TeaPlaintIds.PhysicalVulnerabilityUp;
+        // Whoever stands in an orb's zone, with its param: only slower.
+        public const ushort Heavy = 1796;
+        // Each orb's shrink stacks one, for 30 s.
+        public const ushort DamageDown = 1016;
+        // Whoever stands by a dropped crystal: only shown, since no health is played.
+        public const ushort Bleeding = 320;
+        // The True Heart gold, with its param, and its Vulnerability Down after each shatter.
+        public const ushort EnigmaCodexHeart = 2147;
+        public const ushort VulnerabilityDown = 406;
+        // Him, once the True Heart has reached him.
+        public const ushort DamageUp = 290;
+        public const ushort HisVulnerabilityDown = 350;
     }
 
     public static class P3Geometry
@@ -71,6 +132,32 @@ public static class TeaP3Constants
         public const float FlarethrowerHalfAngle = MathF.PI / 4f;
         // UNVERIFIED: 45 degrees either side, upstream's pick; the sheet gives 17 y.
         public const float DivineSpearHalfAngle = MathF.PI / 4f;
+
+        // Inception, written with him north of the middle and mirrored north to south when he stands south: he on the
+        // rim's circle, Shanoa and the True Heart across from him, Brute Justice west and Cruise Chaser east, each facing
+        // the middle. The circle is also where he stands for Sacrament.
+        public const float InceptionRadius = 21.5f;
+        public const float TrueHeartOut = 21f;
+        // Each orb's spawn, the k-th tethered to the k-th orb holder.
+        public static readonly Vector3[] OrbSpawnsWithHimNorth =
+            [new(-19.10f, 0f, -10.08f), new(-20.63f, 0f, -6.38f), new(19.10f, 0f, 10.08f), new(20.63f, 0f, 6.38f)];
+        public const float OrbSpeed = 3.8f;
+        // UNVERIFIED: every orb went off 0.6 to 1.0 y from its player's centre.
+        public const float OrbSetOffWithin = 1f;
+        // Two orbs' 6 y blasts overlapping set off the burst.
+        public const float OrbBlastsOverlapWithin = 12f;
+        public const float OrbZoneRadius = 6f;
+        // A crystal's zone touching another's, or his hitbox, sets it off.
+        public const float CrystalZoneRadius = 5f;
+        public const float CrystalBleedsWithin = 5f;
+        public const float TrueHeartSpeed = 10f;
+        // It shatters every crystal standing within this of its centre, looking only on its steps.
+        public const float TrueHeartShattersWithin = 6f;
+        // Sacrament's cross: the sheet's 16 y wide, along his facing and across it.
+        public const float SacramentHalfWidth = 8f;
+        public const float SacramentHalfLength = 100f;
+        // Where Sacrament comes from: on the circle at 22.5 degrees plus 45 a spot, one of eight.
+        public static Vector3 SacramentSpot(int spot) => TeaConstants.Geometry.OnCompass(22.5f + 45f * spot, InceptionRadius);
     }
 
     public static class P3Duration
@@ -107,6 +194,41 @@ public static class TeaP3Constants
         public const float DivineSpearDeathShowsAfter = 0.8f;
         // A boss's warp: untargetable at once, its timeline this much later.
         public const float WarpAfterTargetability = 0.09f;
+        // Inception's layout: the robots show this long after him.
+        public const float RobotsWarpInAfterHim = 0.10f;
+
+        // An orb's blast's deaths show this long after it goes off; its zone lies from this long after it, fades this long
+        // after it lay and is gone this long after; the orb falls this long after its blast and fades as a corpse after
+        // that. The burst two blasts set off comes this long after the second.
+        public const float AetheroplasmDeathShowsAfter = 0.31f;
+        public const float OrbZoneAfterItsBlast = 0.5f;
+        public const float OrbZoneFadesAfter = 18.9f;
+        public const float OrbZoneGoneAfter = 21.9f;
+        public const float OrbFallsAfterItsBlast = 1.2f;
+        public const float OrbCorpseFadesAfter = 8.1f;
+        public const float ElectromagneticBurstAfter = 0.35f;
+        public const float ElectromagneticBurstDeathShowsAfter = 0.6f;
+        public const float BurstDeathShowsAfter = 0.4f;
+        public const float OrbDamageDown = 30f;
+
+        public const float CrystalDropDeathShowsAfter = 0.6f;
+        // Bleeding by a dropped crystal from this long after it lies.
+        public const float CrystalBleedsAfter = 4.83f;
+        public const float TetrashatterDeathShowsAfter = 0.8f;
+        public const float TetrashatterSetOffDeathShowsAfter = 1.21f;
+        // A spent crystal falls this long after, its puddle gone this long after.
+        public const float CrystalFallsAfterItIsSpent = 2.0f;
+        public const float CrystalPuddleGoneAfter = 3.1f;
+        // The True Heart steps this often, on its walk's own clock.
+        public const float TrueHeartStepsEvery = 0.31f;
+        public const float TrueHeartGoldAfterItsFourth = 0.58f;
+        public const float TrueHeartVulnerabilityDownAfterAShatter = 0.76f;
+        public const float TrueHeartFallsAfterItsGift = 1.1f;
+
+        public const float SacramentDeathShowsAfter = 0.6f;
+        // Super Jump lands this long after its bar ends, and its deaths show as P2's do.
+        public const float SuperJumpLandsAfterItsBar = 0.24f;
+        public const float SuperJumpDeathShowsAfter = 0.98f;
     }
 
     public static class P3Rules
@@ -121,5 +243,36 @@ public static class TeaP3Constants
         public const int Flarethrowers = 2;
         // A human tank's own mitigation under Chastening Heat, in Mitigation.Effective's terms. UNVERIFIED: P2's punch's.
         public const float ChasteningHeatMitigation = 0.2f;
+
+        // Inception's: four orbs and four crystals, each a seat's; three Flarethrowers at Brute Justice's closest not yet
+        // burnt, three Alpha Swords at Cruise Chaser's closest not yet slashed.
+        public const int Orbs = 4;
+        public const int Crystals = 4;
+        public const int SacramentSpots = 8;
+        public const int InceptionFlarethrowers = 3;
+        public const int InceptionAlphaSwords = 3;
+        // An orb's zone's Heavy param: 20 % slower.
+        public const int OrbZoneSlowsBy = 20;
+
+        // What each shatter hits everyone for, less a yalm's worth for each yalm from the crystal, never under the floor: a
+        // player's shatters add up, and past its hit points kill it. A crystal set off on its own hits harder. A tank lives
+        // through it on the mitigation that keeps the sum under its hit points. UNVERIFIED inside 10 y.
+        public const float ShatterAtItsCentre = 52900f;
+        public const float ShatterLessAYalm = 2370f;
+        public const float SetOffShatterAtItsCentre = 86700f;
+        public const float SetOffShatterLessAYalm = 3960f;
+        public const float ShatterAtLeast = 3300f;
+
+        // Each seat's hit points at the fight's item level.
+        public static float HitPoints(PartyRole seat) => seat switch
+        {
+            PartyRole.MainTank or PartyRole.OffTank => 46500f,
+            PartyRole.MeleeDpsA or PartyRole.MeleeDpsB => 32300f,
+            PartyRole.PhysRangedDps => 32200f,
+            _ => 29300f,
+        };
+
+        // A human tank's own mitigation under Super Jump on a Physical Vulnerability Up. UNVERIFIED: P2's punch's.
+        public const float SuperJumpOnAStruckMitigation = 0.2f;
     }
 }

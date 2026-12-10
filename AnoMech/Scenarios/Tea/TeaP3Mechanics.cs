@@ -35,6 +35,9 @@ public sealed partial class TeaP3AlexanderPrime
         Stasis = new TeaP3Stasis(this);
         Busters = new TeaP3Busters(this);
         AutoAttacks = new TeaP3AutoAttacks(this);
+        Plasmaspheres = new TeaP3Plasmaspheres(this);
+        TrueHeart = new TeaP3TrueHeart(this);
+        Inception = new TeaP3Inception(this);
     }
 
     internal SimWorld World => world;
@@ -57,6 +60,18 @@ public sealed partial class TeaP3AlexanderPrime
 
     public TeaP3AutoAttacks AutoAttacks { get; }
 
+    public TeaP3Plasmaspheres Plasmaspheres { get; }
+
+    public TeaP3TrueHeart TrueHeart { get; }
+
+    public TeaP3Inception Inception { get; }
+
+    // Inception's layout is written with him north of the middle (P3Geometry) and mirrored north to south when he stands
+    // south; the scenario sets the side from the run's roll before anything is played.
+    public bool HeStandsNorthForInception { get; set; } = true;
+
+    public Vector3 OnHisSide(Vector3 withHimNorth) => HeStandsNorthForInception ? withHimNorth : withHimNorth with { Z = -withHimNorth.Z };
+
     // He has fallen: nothing decides or hits from then on. Nothing sets it yet: his fall is Divine Judgment's, not built.
     public bool Fallen { get; private set; }
 
@@ -66,10 +81,10 @@ public sealed partial class TeaP3AlexanderPrime
     public bool Played => !Fallen && !Over;
 
     // Called as the run starts, before the strat's Run. From the stasis he stands north, untargetable and off the enemy
-    // list, and the robots are spawned unseen; a later start has him targetable in the middle, which the spawn's own config
-    // carries, since the client drops a turn sent before it has the actor. Listed by hand, each is on the enemy list while
-    // it can be targeted.
-    public void Spawn(bool fromTheStasis)
+    // list; a later start has him targetable in the middle, which the spawn's own config carries, since the client drops a
+    // turn sent before it has the actor. The robots are spawned unseen when the run is still to show them. Listed by hand,
+    // each is on the enemy list while it can be targeted.
+    public void Spawn(bool fromTheStasis, bool theRobotsToCome)
     {
         Alexander.Spawn(new EnemySpawnConfig(
             BNpcBaseId: P3ActorId.AlexanderPrimeBase,
@@ -81,7 +96,7 @@ public sealed partial class TeaP3AlexanderPrime
             Placement: fromTheStasis ? P3Geometry.AlexanderPrimeForTheStasis : P3Geometry.AlexanderPrimeInTheMiddle,
             LayoutId: P3ActorId.AlexanderPrimeLayout,
             ModelState: P3ActorId.AlexanderPrimeModelState));
-        if (!fromTheStasis) return;
+        if (!theRobotsToCome) return;
         BruteJustice.Spawn(Robot(P3ActorId.BruteJusticeBase, P3ActorId.BruteJusticeName, P3ActorId.BruteJusticeLayout));
         CruiseChaser.Spawn(Robot(P3ActorId.CruiseChaserBase, P3ActorId.CruiseChaserName, P3ActorId.CruiseChaserLayout));
     }
@@ -124,6 +139,8 @@ public sealed partial class TeaP3AlexanderPrime
         Alexander.Position();
         BruteJustice.Position();
         CruiseChaser.Position();
+        Plasmaspheres.Tick();
+        TrueHeart.Tick();
         if (!Played) return;
         Alexander.Tick();
         BruteJustice.Tick();
@@ -206,15 +223,127 @@ public sealed partial class TeaP3AlexanderPrime
         }, file, line);
     }
 
-    // Targetable in the middle, on `seat`, his warp-in's timeline played.
-    public void WarpsIn(float at, PartyRole seat, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    // Targetable in the middle, on `seat`, or on the target he kept when none is given, his warp-in's timeline played.
+    public void WarpsIn(float at, PartyRole? seat = null, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(at, () =>
         {
             if (!Played) return;
-            TakeTarget(seat);
+            if (seat is { } given) TakeTarget(given);
             Alexander.WarpIn(P3Geometry.AlexanderPrimeInTheMiddle, targetable: true);
         }, file, line);
 
     public void InceptionFormation(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => CastOnHim(at, TeaP3Actions.InceptionFormation, file, line);
+}
+
+// Inception's comings and goings. He leaves after his formation's bar and shows on the rim on his side, untargetable,
+// Brute Justice west and Cruise Chaser east, Shanoa across from him, each facing the middle. His Inception's animation
+// hides him: unseen, he takes his Sacrament spot, and shows there only if the True Heart turned gold and flew to it.
+// Cruise Chaser leaves with Inception and shows again in the middle for his swords. Once Super Jump has landed he shows in
+// the middle, targetable, on the target he kept, and the robots and Shanoa go.
+public sealed partial class TeaP3AlexanderPrime
+{
+    public SimEnemy? Shanoa { get; private set; }
+
+    // Where he stands for Sacrament, once he has taken it.
+    public Vector3? SacramentFrom { get; private set; }
+
+    public void InceptionLayout(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    {
+        At(at, () =>
+        {
+            if (!Played) return;
+            var rim = OnHisSide(new Vector3(0f, 0f, -P3Geometry.InceptionRadius));
+            Alexander.KeepItsFacing();
+            Alexander.WarpIn(new Placement(rim, 0f).Face(Vector3.Zero), targetable: false);
+        }, file, line);
+        At(at + P3Duration.RobotsWarpInAfterHim, () =>
+        {
+            if (!Played) return;
+            BruteJustice.KeepItsFacing();
+            CruiseChaser.KeepItsFacing();
+            BruteJustice.WarpIn(new Placement(new Vector3(-P3Geometry.InceptionRadius, 0f, 0f), MathF.PI / 2f), targetable: false);
+            CruiseChaser.WarpIn(new Placement(new Vector3(P3Geometry.InceptionRadius, 0f, 0f), -MathF.PI / 2f), targetable: false);
+        }, file, line);
+    }
+
+    public void ShanoaShows(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (!Played) return;
+            var across = OnHisSide(new Vector3(0f, 0f, P3Geometry.InceptionRadius));
+            Shanoa = world.SpawnEnemy(new EnemySpawnConfig(
+                BNpcBaseId: P3ActorId.ShanoaBase,
+                NameId: P3ActorId.ShanoaName,
+                Level: TeaConstants.Level,
+                Targetable: false,
+                EnemyList: EnemyListMode.Never,
+                Visibility: SpawnVisibility.Visible,
+                Placement: new Placement(across, 0f).Face(Vector3.Zero)));
+        }, file, line);
+
+    public void UndyingAffection(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (Played && Shanoa is { IsActive: true } shanoa) shanoa.Cast(TeaP3Actions.UndyingAffection);
+        }, file, line);
+
+    public void CruiseChasersInception(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (Played && CruiseChaser.Enemy is { } cruiseChaser && cruiseChaser.IsAlive()) cruiseChaser.Cast(TeaP3Actions.CruiseChasersInception);
+        }, file, line);
+
+    public void JudgmentCrystal(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => CastOnHim(at, TeaP3Actions.JudgmentCrystal, file, line);
+
+    public void InceptionsBar(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => CastOnHim(at, TeaP3Actions.Inception, file, line);
+
+    public void CruiseChaserLeaves(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (Played) CruiseChaser.WarpOut();
+        }, file, line);
+
+    // Unseen, on `spot`, facing the middle.
+    public void TakesHisSacramentSpot(float at, Vector3 spot, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (!Played) return;
+            SacramentFrom = spot;
+            Alexander.Stand(new Placement(spot, 0f).Face(Vector3.Zero));
+        }, file, line);
+
+    public void CruiseChaserShowsInTheMiddle(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (Played) CruiseChaser.WarpIn(new Placement(Vector3.Zero, 0f), targetable: false);
+        }, file, line);
+
+    // Only the gold heart's flight gives his spot away. UNVERIFIED: that without it he shows only as Sacrament goes off.
+    public void ShowsOnHisSacramentSpot(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (Played && TrueHeart.Gold && Alexander.Enemy is { } alexander) Alexander.WarpIn(alexander.Placement(), targetable: false);
+        }, file, line);
+
+    public void LeavesHisSacramentSpot(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (Played) Alexander.WarpOut();
+        }, file, line);
+
+    // Back in the middle, targetable, on the target he kept; Shanoa fades with it.
+    public void ShowsAgainInTheMiddle(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    {
+        WarpsIn(at, seat: null, file, line);
+        At(at, () => Shanoa?.FadeOut(), file, line);
+    }
+
+    public void BruteJusticeGoes(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (Played) BruteJustice.WarpOut();
+        }, file, line);
 }
