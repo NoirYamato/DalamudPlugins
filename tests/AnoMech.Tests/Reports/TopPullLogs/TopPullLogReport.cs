@@ -48,6 +48,8 @@ public class TopPullLogReport
         new TopP3HelloWorldPullLogs(),
         new TopP3MonitorsPullLogs(),
         new TopP4BlueScreenPullLogs(),
+        new TopP5PullLogs(),
+        new TopP6GauntletPullLogs(),
     ];
 
     private static readonly string[] Notes =

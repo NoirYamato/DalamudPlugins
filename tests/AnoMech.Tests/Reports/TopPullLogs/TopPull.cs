@@ -32,6 +32,10 @@ internal sealed class TopPull(ActPull pull) : PullLog(pull, standing: false)
         ("P6", [ActionId.CosmoMemory]),
     ];
 
+    // The map effects the pull played: P5 Delta's eye shows in the slot of its cardinal.
+    public IReadOnlyList<ActMapEffect> MapEffects => mapEffects ??= Read(Lines, ActMapEffect.From);
+    private IReadOnlyList<ActMapEffect>? mapEffects;
+
     public string Reached => Milestones.Last(m => m.Casts.Length == 0 || Casts.Any(c => m.Casts.Contains(c.Action))).Name;
 
     // Degrees clockwise from north, 0 to 360.
