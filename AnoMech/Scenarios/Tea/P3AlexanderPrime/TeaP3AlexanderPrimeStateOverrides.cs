@@ -11,6 +11,8 @@ public enum TeaP3InceptionSide { North, South }
 
 public enum TeaP3InceptionDebuff { RestrainingOrder, SharedSentence, AggravatedAssault, Nothing }
 
+public enum TeaP3WormholePair { WestNorthWestAndEastSouthEast, WestSouthWestAndEastNorthEast }
+
 // User-forced rolls and setup for TeaP3AlexanderPrimeState; null leaves a roll random. No settings window draws them yet,
 // so only a kept setup and tests set them.
 public sealed class TeaP3AlexanderPrimeStateOverrides
@@ -40,6 +42,17 @@ public sealed class TeaP3AlexanderPrimeStateOverrides
     internal (PartyRole RestrainingOrder, PartyRole SharedSentence)? InceptionDealPin { get; set; }
     internal int? SacramentSpotPin { get; set; }
 
+    // Wormhole's: the side Brute Justice shows on (north-west or north-east), the wormholes' pair, each seat's Limit Cut
+    // number (1 to 8) and whether a damage dealer takes an Enumeration.
+    public TeaP3RobotSide? BruteJusticeForWormhole { get; set; }
+    public TeaP3WormholePair? Wormholes { get; set; }
+    public PerRoleSetting<int> LimitCutNumber { get; set; } = new();
+    public PerRoleSetting<bool> Enumeration { get; set; } = new();
+
+    // Tests pin these: the numbers (the k-th seat holds number k + 1) and the two marked for the Enumerations.
+    internal IReadOnlyList<PartyRole>? LimitCutNumbersPin { get; set; }
+    internal IReadOnlyList<PartyRole>? EnumerationsPin { get; set; }
+
     // A local run knows no seat but the player's, whose own row can't conflict. Each future goes on one support and one
     // damage dealer.
     public SettingsConflicts Validate()
@@ -68,6 +81,11 @@ public sealed class TeaP3AlexanderPrimeStateOverrides
             "take Shared Sentence or Aggravated Assault in Inception");
         conflicts.Forbidden(PerRole.All.Where(seat => !seat.IsTank() && !seat.IsDps() && InceptionDebuff[seat] is { } asked && asked != TeaP3InceptionDebuff.Nothing).ToList(),
             "take a future in Inception");
+        foreach (var number in Enumerable.Range(1, PerRole.All.Length))
+            conflicts.AtMost(1, PerRole.All.Where(seat => LimitCutNumber[seat] == number).ToList(), $"Limit Cut number {number}");
+        conflicts.AtMost(2, damageDealers.Where(seat => Enumeration[seat] == true).ToList(), "an Enumeration");
+        conflicts.AtLeast(2, damageDealers.Where(seat => Enumeration[seat] == false).ToList(), damageDealers.Count, "an Enumeration");
+        conflicts.Forbidden(PerRole.All.Where(seat => !seat.IsDps() && Enumeration[seat] == true).ToList(), "take an Enumeration");
         return conflicts;
     }
 

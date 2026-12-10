@@ -28,10 +28,16 @@ public partial class TeaP3AlexanderPrimeLpduAi : IScenarioAi<TeaP3AlexanderPrime
         ai = new AiManager(world);
         anOrbHolderSteppedOut.Clear();
         var parts = state.Parts;
-        if (parts.First is Stasis) world.Events.Add(0f, () => PutEveryoneOn(EveryoneWaitsSouthOfHimForTheStasis()));
-        else world.Events.Add(0f, () => PutEveryoneOn(EveryoneOnTheUptimeLayout()));
+        var startSpots = parts.First switch
+        {
+            Stasis => EveryoneWaitsSouthOfHimForTheStasis(),
+            Inception => EveryoneOnTheUptimeLayout(),
+            _ => EveryoneOnTheSecondUptimeLayout(),
+        };
+        world.Events.Add(0f, () => PutEveryoneOn(startSpots));
         if (parts.Plays(Stasis)) TemporalStasisIntoTheFirstHeat(parts.Start(Stasis));
         if (parts.Plays(Inception)) InceptionIntoTheSecondHeat(parts.Start(Inception));
+        if (parts.Plays(Wormhole)) WormholeIntoTheEnumerations(parts.Start(Wormhole));
     }
 
     public void Tick(TeaP3AlexanderPrimeState s, SimWorld w, float delta)

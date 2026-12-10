@@ -38,6 +38,7 @@ public sealed partial class TeaP3AlexanderPrime
         Plasmaspheres = new TeaP3Plasmaspheres(this);
         TrueHeart = new TeaP3TrueHeart(this);
         Inception = new TeaP3Inception(this);
+        Wormhole = new TeaP3Wormhole(this);
     }
 
     internal SimWorld World => world;
@@ -65,6 +66,8 @@ public sealed partial class TeaP3AlexanderPrime
     public TeaP3TrueHeart TrueHeart { get; }
 
     public TeaP3Inception Inception { get; }
+
+    public TeaP3Wormhole Wormhole { get; }
 
     // Inception's layout is written with him north of the middle (P3Geometry) and mirrored north to south when he stands
     // south; the scenario sets the side from the run's roll before anything is played.
@@ -122,6 +125,13 @@ public sealed partial class TeaP3AlexanderPrime
     public void TakeTarget(PartyRole seat)
     {
         if (world.Party.Get(seat) is { } member) Alexander.SetTarget(member);
+    }
+
+    // `seat` while it lives, else the first living seat in seat order.
+    public SimCharacter? LivingOrNext(PartyRole seat)
+    {
+        if (world.Party.Get(seat) is { } member && member.IsAlive()) return member;
+        return PerRole.All.Select(world.Party.Get).OfType<SimCharacter>().FirstOrDefault(other => other.IsAlive());
     }
 
     // The helper takes his name, and stands on his spot unless `at` says otherwise.
@@ -345,5 +355,112 @@ public sealed partial class TeaP3AlexanderPrime
         => At(at, () =>
         {
             if (Played) BruteJustice.WarpOut();
+        }, file, line);
+}
+
+// Wormhole's comings and goings, as upstream's Wormhole scenario plays them. He leaves after his formation's bar, still on
+// the enemy list and on the target he kept, and shows south on the circle, untargetable, with the robots on the north
+// intercardinals, listed and untargetable, both on the main tank. Cruise Chaser warps through his numbers and leaves the
+// list with them; Brute Justice leaves as the Enumerations are marked. He shows again in the middle, targetable, on the
+// target he kept, before they go off.
+public sealed partial class TeaP3AlexanderPrime
+{
+    public void WormholeFormation(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => CastOnHim(at, TeaP3Actions.WormholeFormation, file, line);
+
+    public void LeavesForWormhole(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (!Played || Alexander.Enemy is not { } alexander) return;
+            Alexander.KeepItsFacing();
+            alexander.SetTargetable(false);
+            alexander.PlayActionTimeline(ActionTimelineId.WarpStart);
+        }, file, line);
+
+    public void WormholeLayout(float at, bool bruteJusticeNorthWest, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (!Played) return;
+            var robotsOut = P3Geometry.RobotsOutForWormhole;
+            var west = new Placement(new Vector3(-robotsOut, 0f, -robotsOut), MathF.PI / 4f);
+            var east = new Placement(new Vector3(robotsOut, 0f, -robotsOut), -MathF.PI / 4f);
+            Alexander.WarpIn(P3Geometry.AlexanderPrimeForWormhole, targetable: false);
+            Alexander.KeepItsFacing();
+            BruteJustice.KeepItsFacing();
+            CruiseChaser.KeepItsFacing();
+            BruteJustice.WarpIn(bruteJusticeNorthWest ? west : east, targetable: false);
+            CruiseChaser.WarpIn(bruteJusticeNorthWest ? east : west, targetable: false);
+            BruteJustice.Enemy?.SetVisibleInEnemyList(true);
+            CruiseChaser.Enemy?.SetVisibleInEnemyList(true);
+        }, file, line);
+
+    public void TheRobotsTakeTheMainTank(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (!Played) return;
+            BruteJustice.Enemy?.SetTarget(LivingOrNext(PartyRole.MainTank), follow: false);
+            CruiseChaser.Enemy?.SetTarget(LivingOrNext(PartyRole.MainTank), follow: false);
+        }, file, line);
+
+    public void CruiseChasersLimitCut(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => CastOn(CruiseChaser, at, TeaP3Actions.LimitCut, file, line);
+
+    public void LinkUp(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => CastOn(BruteJustice, at, TeaP3Actions.LinkUp, file, line);
+
+    public void CruiseChaserReadiesHisNumbers(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (Played) CruiseChaser.Enemy?.SetAnimationState(1, 1);
+        }, file, line);
+
+    public void VoidOfRepentance(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => CastOnHim(at, TeaP3Actions.VoidOfRepentance, file, line);
+
+    // Out of sight until he lands behind his first number, still listed.
+    public void CruiseChaserWarpsAwayForHisNumbers(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (Played) CruiseChaser.Enemy?.PlayActionTimeline(ActionTimelineId.WarpStart);
+        }, file, line);
+
+    public void BruteJusticesSuperJump(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => CastOn(BruteJustice, at, TeaP3Actions.WormholeSuperJump, file, line);
+
+    public void BruteJusticesApocalypticRay(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => CastOn(BruteJustice, at, TeaP3Actions.ApocalypticRay, file, line);
+
+    public void MissileCommand(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => CastOn(BruteJustice, at, TeaP3Actions.MissileCommand, file, line);
+
+    public void CruiseChaserLeavesTheList(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (Played) CruiseChaser.Enemy?.SetVisibleInEnemyList(false);
+        }, file, line);
+
+    public void BruteJusticeLeavesAfterWormhole(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (Played) BruteJustice.WarpOut();
+        }, file, line);
+
+    public void BruteJusticeDropsHisTarget(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (Played) BruteJustice.Enemy?.SetTarget(null);
+        }, file, line);
+
+    // Out of sight already: his warp's start, ahead of his showing in the middle.
+    public void WarpsToTheMiddle(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (Played) Alexander.Enemy?.PlayActionTimeline(ActionTimelineId.WarpStart);
+        }, file, line);
+
+    private void CastOn(TeaBoss boss, float at, EnemyAction action, string file, int line)
+        => At(at, () =>
+        {
+            if (Played && boss.Enemy is { } enemy && enemy.IsAlive()) enemy.Cast(action);
         }, file, line);
 }

@@ -53,7 +53,7 @@ public class TeaP3AlexanderPrimeStateTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(names, Is.EqualTo(new[] { "tea-p3-stasis", "tea-p3-inception" }));
+            Assert.That(names, Is.EqualTo(new[] { "tea-p3-stasis", "tea-p3-inception", "tea-p3-wormhole" }));
             Assert.That(names.Intersect(ForkNames(typeof(TeaP1LivingLiquidState)).Concat(ForkNames(typeof(TeaP2BjccState)))
                 .Concat(ForkNames(typeof(TeaP4PerfectAlexanderState)))), Is.Empty);
             foreach (var name in names)
@@ -65,21 +65,25 @@ public class TeaP3AlexanderPrimeStateTests
     public void APinnedLastBeforeItsFirstIsTheFirst()
         => Assert.That(State(1, new() { Parts = (Inception, Stasis) }).Parts, Is.EqualTo(new TeaP3AlexanderPrimeParts(Inception, Inception)));
 
-    // The Stasis part has its clock, two seconds before Temporal Stasis's cast, and Inception its own; the later parts none
-    // yet. A whole run plays both.
+    // The Stasis part has its clock, two seconds before Temporal Stasis's cast, Inception its own and Wormhole its own, 1 s
+    // before Wormhole Formation, where Inception's last Chastening Heat leaves the fight; Judgment none yet. A whole run
+    // plays the three.
     [Test]
-    public void TheFirstTwoPartsHaveTheirClocksAndAWholeRunPlaysBoth()
+    public void TheFirstThreePartsHaveTheirClocksAndAWholeRunPlaysThem()
     {
         Assert.Multiple(() =>
         {
-            Assert.That(TeaP3AlexanderPrimeParts.Whole, Is.EqualTo(new TeaP3AlexanderPrimeParts(Stasis, Inception)));
-            Assert.That(new TeaP3AlexanderPrimeState(new Rng(1), new SimParty(), new()).Parts, Is.EqualTo(new TeaP3AlexanderPrimeParts(Stasis, Inception)));
+            Assert.That(TeaP3AlexanderPrimeParts.Whole, Is.EqualTo(new TeaP3AlexanderPrimeParts(Stasis, Wormhole)));
+            Assert.That(new TeaP3AlexanderPrimeState(new Rng(1), new SimParty(), new()).Parts, Is.EqualTo(new TeaP3AlexanderPrimeParts(Stasis, Wormhole)));
             Assert.That(TeaP3AlexanderPrimeParts.FightClock(Stasis), Is.EqualTo(-2.0f));
             Assert.That(TeaP3AlexanderPrimeParts.FightClock(Inception), Is.EqualTo(40.03f));
-            Assert.That(new TeaP3AlexanderPrimeParts(Stasis, Inception).Start(Inception), Is.EqualTo(42.03f).Within(1e-4f));
+            Assert.That(TeaP3AlexanderPrimeParts.FightClock(Wormhole), Is.EqualTo(132.45f));
+            Assert.That(new TeaP3AlexanderPrimeParts(Stasis, Wormhole).Start(Inception), Is.EqualTo(42.03f).Within(1e-4f));
+            Assert.That(new TeaP3AlexanderPrimeParts(Stasis, Wormhole).Start(Wormhole), Is.EqualTo(134.45f).Within(1e-4f));
+            Assert.That(new TeaP3AlexanderPrimeParts(Inception, Wormhole).Start(Wormhole), Is.EqualTo(92.42f).Within(1e-4f));
             Assert.That(new TeaP3AlexanderPrimeParts(Inception, Inception).Start(Inception), Is.Zero);
-            foreach (var part in new[] { Wormhole, Judgment })
-                Assert.That(() => TeaP3AlexanderPrimeParts.FightClock(part), Throws.TypeOf<ArgumentOutOfRangeException>(), part.ToString());
+            Assert.That(new TeaP3AlexanderPrimeParts(Wormhole, Wormhole).Start(Wormhole), Is.Zero);
+            Assert.That(() => TeaP3AlexanderPrimeParts.FightClock(Judgment), Throws.TypeOf<ArgumentOutOfRangeException>());
         });
     }
 
@@ -97,13 +101,16 @@ public class TeaP3AlexanderPrimeStateTests
             RestrainingOrderTankPin = OffTank,
             InceptionDealPin = (MeleeDpsA, MeleeDpsB),
             SacramentSpotPin = 3,
+            LimitCutNumbersPin = PerRole.All,
+            EnumerationsPin = [MeleeDpsA, CasterDps],
         };
         var json = ScenarioSettingsSync.Serialize(pinned)!;
         var peer = new TeaP3AlexanderPrimeStateOverrides();
 
         Assert.Multiple(() =>
         {
-            foreach (var name in new[] { "Parts", "PlayerPressesItsOwnActions", "StasisDeal", "OrbHoldersPin", "RestrainingOrderTankPin", "InceptionDealPin", "SacramentSpotPin" })
+            foreach (var name in new[] { "Parts", "PlayerPressesItsOwnActions", "StasisDeal", "OrbHoldersPin", "RestrainingOrderTankPin", "InceptionDealPin", "SacramentSpotPin",
+                         "LimitCutNumbersPin", "EnumerationsPin" })
                 Assert.That(json, Does.Not.Contain(name));
             Assert.That(ScenarioSettingsSync.Apply(peer, json), Is.True);
             Assert.That((peer.Parts, peer.OrbHoldersPin, peer.RestrainingOrderTankPin, peer.InceptionDealPin, peer.SacramentSpotPin),
@@ -287,6 +294,170 @@ public class TeaP3AlexanderPrimeStateTests
         });
     }
 
+    // -- Wormhole's rolls --
+
+    // The fork's draws written out: Brute Justice's side, the wormholes' pair, the numbers, the damage dealers' order (its
+    // first two marked), each chakram's aim order, Incinerating Heat's order and the order a dead number's hit goes by.
+    [Test]
+    public void WormholesForkDrawsInOrder([Range(1, 20)] int seed)
+    {
+        var rolls = new Rng(seed).Fork("tea-p3-wormhole");
+        var northWest = rolls.NextBool();
+        var mirrored = rolls.NextBool();
+        var numbers = rolls.Shuffle(PerRole.All);
+        var damageDealers = rolls.Shuffle(DamageDealers);
+        var aims = new[] { rolls.Shuffle(PerRole.All), rolls.Shuffle(PerRole.All) };
+        var heat = rolls.Shuffle(PerRole.All);
+        var standIns = rolls.Shuffle(PerRole.All);
+
+        var state = State(seed, new());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((state.BruteJusticeNorthWest, state.WormholesMirrored), Is.EqualTo((northWest, mirrored)));
+            Assert.That(state.LimitCutNumbers, Is.EqualTo(numbers));
+            Assert.That(state.Enumerations, Is.EqualTo(damageDealers.Take(2)));
+            Assert.That(state.ChakramAims[0], Is.EqualTo(aims[0]));
+            Assert.That(state.ChakramAims[1], Is.EqualTo(aims[1]));
+            Assert.That(state.IncineratingHeatOrder, Is.EqualTo(heat));
+            Assert.That(state.DeadNumbersHitsGoTo, Is.EqualTo(standIns));
+            foreach (var seat in PerRole.All) Assert.That(state.LimitCutNumbers[state.LimitCutNumberOf(seat) - 1], Is.EqualTo(seat));
+        });
+    }
+
+    [Test]
+    public void EverySideWormholePairNumberAndMarkedPairComesUp()
+    {
+        var states = Enumerable.Range(1, 400).Select(seed => State(seed, new())).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(states.Select(state => state.BruteJusticeNorthWest).Distinct().Count(), Is.EqualTo(2));
+            Assert.That(states.Select(state => state.WormholesMirrored).Distinct().Count(), Is.EqualTo(2));
+            foreach (var seat in PerRole.All)
+                Assert.That(states.Select(state => state.LimitCutNumberOf(seat)).Distinct().Order(), Is.EqualTo(Enumerable.Range(1, 8)), seat.ToString());
+            Assert.That(states.Select(state => string.Join(",", state.Enumerations.Order())).Distinct().Count(), Is.EqualTo(6));
+            Assert.That(states.SelectMany(state => state.Enumerations), Is.All.Matches<PartyRole>(seat => seat.IsDps()));
+        });
+    }
+
+    // The earlier parts' forks are untouched by Wormhole's: forcing all of Wormhole leaves them as the seed had them.
+    [Test]
+    public void TheEarlierPartsRollsAreUntouchedByWormholes([Range(1, 20)] int seed)
+    {
+        var free = State(seed, new());
+        var forced = State(seed, new()
+        {
+            BruteJusticeForWormhole = TeaP3RobotSide.East,
+            Wormholes = TeaP3WormholePair.WestSouthWestAndEastNorthEast,
+            LimitCutNumber = { Mine = 3 },
+            Enumeration = { Mine = true },
+        });
+
+        Assert.That((forced.StasisDebuffs, forced.BruteJusticeWest, forced.HeStandsNorthForInception, forced.OrbHolders, forced.RestrainingOrderTank,
+                forced.RestrainingOrderDps, forced.SharedSentence, forced.SacramentSpot),
+            Is.EqualTo((free.StasisDebuffs, free.BruteJusticeWest, free.HeStandsNorthForInception, free.OrbHolders, free.RestrainingOrderTank,
+                free.RestrainingOrderDps, free.SharedSentence, free.SacramentSpot)));
+    }
+
+    // A start at Wormhole rolls what a run from the Stasis rolls on the same seed.
+    [Test]
+    public void AStartAtWormholeRollsAsARunFromTheStart([Range(1, 20)] int seed)
+    {
+        var (fromTheStart, atWormhole) = (State(seed, new()), State(seed, new() { Parts = (Wormhole, Wormhole) }));
+
+        Assert.That(Wormholes(atWormhole), Is.EqualTo(Wormholes(fromTheStart)));
+    }
+
+    private static IEnumerable<TestCaseData> EachWormholeRollForced()
+    {
+        yield return new TestCaseData((Action<TeaP3AlexanderPrimeStateOverrides>)(o => o.BruteJusticeForWormhole = TeaP3RobotSide.West))
+            .SetArgDisplayNames("Brute Justice's side");
+        yield return new TestCaseData((Action<TeaP3AlexanderPrimeStateOverrides>)(o => o.Wormholes = TeaP3WormholePair.WestNorthWestAndEastSouthEast))
+            .SetArgDisplayNames("the wormholes");
+        yield return new TestCaseData((Action<TeaP3AlexanderPrimeStateOverrides>)(o => o.LimitCutNumber.Mine = 5)).SetArgDisplayNames("your number");
+        yield return new TestCaseData((Action<TeaP3AlexanderPrimeStateOverrides>)(o => o.Enumeration[CasterDps] = true)).SetArgDisplayNames("an Enumeration");
+    }
+
+    [TestCaseSource(nameof(EachWormholeRollForced))]
+    public void EachOfWormholesRollsIsDrawnWhetherItIsForcedOrNot(Action<TeaP3AlexanderPrimeStateOverrides> force)
+    {
+        for (var seed = 1; seed <= 20; seed++)
+        {
+            var overrides = new TeaP3AlexanderPrimeStateOverrides();
+            force(overrides);
+            var (free, forced) = Hosted(() => (State(seed, new()), State(seed, overrides)));
+
+            if (overrides.BruteJusticeForWormhole is null)
+                Assert.That(forced.BruteJusticeNorthWest, Is.EqualTo(free.BruteJusticeNorthWest), $"seed {seed}");
+            if (overrides.Wormholes is null) Assert.That(forced.WormholesMirrored, Is.EqualTo(free.WormholesMirrored), $"seed {seed}");
+            if (!overrides.LimitCutNumber.AnySet) Assert.That(forced.LimitCutNumbers, Is.EqualTo(free.LimitCutNumbers), $"seed {seed}");
+            if (!overrides.Enumeration.AnySet) Assert.That(forced.Enumerations, Is.EqualTo(free.Enumerations), $"seed {seed}");
+            Assert.That((forced.ChakramAims, forced.IncineratingHeatOrder, forced.DeadNumbersHitsGoTo),
+                Is.EqualTo((free.ChakramAims, free.IncineratingHeatOrder, free.DeadNumbersHitsGoTo)), $"seed {seed}");
+        }
+    }
+
+    [TestCase(TeaP3RobotSide.West, true)]
+    [TestCase(TeaP3RobotSide.East, false)]
+    public void AForcedSideForWormholeIsTaken(TeaP3RobotSide side, bool northWest)
+        => Assert.That(Enumerable.Range(1, 10).Select(seed => State(seed, new() { BruteJusticeForWormhole = side }).BruteJusticeNorthWest),
+            Is.All.EqualTo(northWest));
+
+    [TestCase(TeaP3WormholePair.WestNorthWestAndEastSouthEast, false)]
+    [TestCase(TeaP3WormholePair.WestSouthWestAndEastNorthEast, true)]
+    public void AForcedWormholePairIsTaken(TeaP3WormholePair pair, bool mirrored)
+        => Assert.That(Enumerable.Range(1, 10).Select(seed => State(seed, new() { Wormholes = pair }).WormholesMirrored), Is.All.EqualTo(mirrored));
+
+    [Test]
+    public void YourNumberIsTakenOnEverySeed([Range(1, 8)] int number)
+        => Assert.That(Enumerable.Range(1, 20).Select(seed => State(seed, new() { LimitCutNumber = { Mine = number } }).LimitCutNumberOf(MainTank)),
+            Is.All.EqualTo(number));
+
+    // A damage dealer asking for an Enumeration is always marked, and one refusing never; a tank's row is no damage
+    // dealer's, and the roll stands.
+    [TestCase(CasterDps, true)]
+    [TestCase(CasterDps, false)]
+    [TestCase(MeleeDpsA, true)]
+    [TestCase(MeleeDpsA, false)]
+    public void AnEnumerationAskedOrRefusedIsTakenOnEverySeed(PartyRole seat, bool asked)
+    {
+        var overrides = new TeaP3AlexanderPrimeStateOverrides();
+        overrides.Enumeration[seat] = asked;
+
+        Hosting(() => Assert.That(Enumerable.Range(1, 40).Select(seed => State(seed, overrides).Enumerations.Contains(seat)), Is.All.EqualTo(asked)));
+    }
+
+    // A host's rows: every number asked for is taken, and the two damage dealers asking for an Enumeration are marked.
+    [Test]
+    public void AHostsWormholeRowsAreTakenOnEverySeed()
+    {
+        var overrides = new TeaP3AlexanderPrimeStateOverrides();
+        foreach (var (seat, number) in PerRole.All.Select((seat, k) => (seat, 8 - k))) overrides.LimitCutNumber[seat] = number;
+        overrides.Enumeration[MeleeDpsB] = true;
+        overrides.Enumeration[PhysRangedDps] = true;
+
+        Hosting(() =>
+        {
+            Assert.That(overrides.Validate().Problems, Is.Empty);
+            for (var seed = 1; seed <= 40; seed++)
+            {
+                var state = State(seed, overrides);
+                Assert.That(state.LimitCutNumbers, Is.EqualTo(PerRole.All.Reverse()), $"seed {seed}");
+                Assert.That(state.Enumerations, Is.EquivalentTo(new[] { MeleeDpsB, PhysRangedDps }), $"seed {seed}");
+            }
+        });
+    }
+
+    [Test]
+    public void WormholesPinsReplaceTheDraws()
+    {
+        var numbers = new[] { CasterDps, MainTank, OffTank, RegenHealer, ShieldHealer, MeleeDpsA, MeleeDpsB, PhysRangedDps };
+        var state = State(3, new() { LimitCutNumbersPin = numbers, EnumerationsPin = [MeleeDpsA, CasterDps], LimitCutNumber = { Mine = 4 } });
+
+        Assert.That((state.LimitCutNumbers, state.Enumerations), Is.EqualTo((numbers, new[] { MeleeDpsA, CasterDps })));
+    }
+
     // -- The settings' conflicts --
 
     [Test]
@@ -319,6 +490,10 @@ public class TeaP3AlexanderPrimeStateTests
         yield return Rows("a damage dealer with nothing", (MeleeDpsA, Future(TeaP3InceptionDebuff.Nothing)));
         yield return Rows("a tank's Shared Sentence", (OffTank, Future(TeaP3InceptionDebuff.SharedSentence)));
         yield return Rows("a healer's Restraining Order", (RegenHealer, Future(TeaP3InceptionDebuff.RestrainingOrder)));
+        yield return Rows("two seats' number 4", (OffTank, (o, seat) => o.LimitCutNumber[seat] = 4), (CasterDps, (o, seat) => o.LimitCutNumber[seat] = 4));
+        yield return Rows("three Enumerations", DamageDealers.Take(3).Select(seat => (seat, (Action<TeaP3AlexanderPrimeStateOverrides, PartyRole>)((o, s) => o.Enumeration[s] = true))).ToArray());
+        yield return Rows("three refusing an Enumeration", DamageDealers.Take(3).Select(seat => (seat, (Action<TeaP3AlexanderPrimeStateOverrides, PartyRole>)((o, s) => o.Enumeration[s] = false))).ToArray());
+        yield return Rows("a healer's Enumeration", (ShieldHealer, (o, seat) => o.Enumeration[seat] = true));
     }
 
     [TestCaseSource(nameof(RefusedRows))]
@@ -332,6 +507,17 @@ public class TeaP3AlexanderPrimeStateTests
 
     private static TeaP3AlexanderPrimeState State(int seed, TeaP3AlexanderPrimeStateOverrides overrides)
         => new(new Rng(seed), new SimParty(), overrides);
+
+    private static string Wormholes(TeaP3AlexanderPrimeState s)
+        => string.Join(" ", s.BruteJusticeNorthWest, s.WormholesMirrored, string.Join(",", s.LimitCutNumbers), string.Join(",", s.Enumerations),
+            string.Join(";", s.ChakramAims.Select(aim => string.Join(",", aim))), string.Join(",", s.IncineratingHeatOrder), string.Join(",", s.DeadNumbersHitsGoTo));
+
+    private static T Hosted<T>(Func<T> read)
+    {
+        var result = default(T)!;
+        Hosting(() => result = read());
+        return result;
+    }
 
     private static void Hosting(Action check)
     {

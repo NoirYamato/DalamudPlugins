@@ -85,6 +85,13 @@ public static class TeaP3Constants
         public const uint Sacrament = 18527;                         // him, instant, a cross 16 y wide
         public const uint SuperJump = TeaConstants.ActionId.SuperJump;            // Brute Justice, 3.9 s
         public const uint SuperJumpLanding = TeaConstants.ActionId.SuperJumpHit;  // Brute Justice at a location, r10
+        // Wormhole's bars and visuals; what follows them plays on upstream's TeaActions.
+        public const uint WormholeFormation = TeaConstants.ActionId.WormholeFormation;  // him, 4 s
+        public const uint LimitCut = TeaConstants.ActionId.LimitCutP3;                  // Cruise Chaser, 2 s
+        public const uint LinkUp = TeaConstants.ActionId.LinkUp;                        // Brute Justice, 3 s
+        public const uint VoidOfRepentance = TeaConstants.ActionId.VoidOfRepentance;    // him, unseen, 3 s
+        public const uint ApocalypticRay = TeaConstants.ActionId.ApocalypticRay;        // Brute Justice, instant, the ray's start
+        public const uint MissileCommand = TeaConstants.ActionId.MissileCommand;        // Brute Justice, 3 s
     }
 
     public static class P3TetherId
@@ -158,6 +165,13 @@ public static class TeaP3Constants
         public const float SacramentHalfLength = 100f;
         // Where Sacrament comes from: on the circle at 22.5 degrees plus 45 a spot, one of eight.
         public static Vector3 SacramentSpot(int spot) => TeaConstants.Geometry.OnCompass(22.5f + 45f * spot, InceptionRadius);
+
+        // Wormhole, as upstream's Wormhole scenario lays it out: he south on the circle facing north, Brute Justice and
+        // Cruise Chaser on the north intercardinals, one each, facing the middle, and the chakrams on the circle north and
+        // on Brute Justice's side.
+        public static readonly Placement AlexanderPrimeForWormhole = new(new Vector3(0f, 0f, InceptionRadius), MathF.PI);
+        public const float RobotsOutForWormhole = 15.2f;
+        public const float ChakramsOutForWormhole = 21.5f;
     }
 
     public static class P3Duration
@@ -229,6 +243,11 @@ public static class TeaP3Constants
         // Super Jump lands this long after its bar ends, and its deaths show as P2's do.
         public const float SuperJumpLandsAfterItsBar = 0.24f;
         public const float SuperJumpDeathShowsAfter = 0.98f;
+
+        // Wormhole's Super Jump: the server stands Brute Justice on his landing this long after its cast. Incinerating
+        // Heat turns him to its target this long into its cast.
+        public const float WormholeSuperJumpLandsAfterItsCast = 0.93f;
+        public const float IncineratingHeatTurnsHimAfter = 0.23f;
     }
 
     public static class P3Rules

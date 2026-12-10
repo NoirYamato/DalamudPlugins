@@ -13,6 +13,7 @@ public sealed class TeaP3AlexanderPrimeState
 {
     private const string TheStasissRolls = "tea-p3-stasis";
     private const string InceptionsRolls = "tea-p3-inception";
+    private const string WormholesRolls = "tea-p3-wormhole";
 
     private static readonly PartyRole[] Supports = [PartyRole.MainTank, PartyRole.OffTank, PartyRole.RegenHealer, PartyRole.ShieldHealer];
     private static readonly PartyRole[] DamageDealers = [PartyRole.MeleeDpsA, PartyRole.MeleeDpsB, PartyRole.PhysRangedDps, PartyRole.CasterDps];
@@ -41,6 +42,21 @@ public sealed class TeaP3AlexanderPrimeState
     public PartyRole SharedSentence { get; }
     public IReadOnlyList<PartyRole> AggravatedAssaults => DamageDealers.Except([RestrainingOrderDps, SharedSentence]).ToList();
     public int SacramentSpot { get; }
+
+    // Wormhole's: Brute Justice's side (north-west, or north-east; Cruise Chaser on the other), the wormholes' pair
+    // (false west-north-west and east-south-east, true west-south-west and east-north-east), the Limit Cut numbers (the
+    // k-th seat holds number k + 1) and the two damage dealers marked for the Enumerations. Where upstream's Wormhole picks
+    // at random as the fight plays, the fight takes the first living seat of an order rolled here: each chakram's aim,
+    // Incinerating Heat's target and whom a dead number's hit goes to.
+    public bool BruteJusticeNorthWest { get; }
+    public bool WormholesMirrored { get; }
+    public IReadOnlyList<PartyRole> LimitCutNumbers { get; }
+    public IReadOnlyList<PartyRole> Enumerations { get; }
+    public IReadOnlyList<IReadOnlyList<PartyRole>> ChakramAims { get; }
+    public IReadOnlyList<PartyRole> IncineratingHeatOrder { get; }
+    public IReadOnlyList<PartyRole> DeadNumbersHitsGoTo { get; }
+
+    public int LimitCutNumberOf(PartyRole seat) => LimitCutNumbers.ToList().IndexOf(seat) + 1;
 
     public TeaP3AlexanderPrimeState(Rng rng, SimParty party, TeaP3AlexanderPrimeStateOverrides overrides)
     {
@@ -74,6 +90,43 @@ public sealed class TeaP3AlexanderPrimeState
         (RestrainingOrderDps, SharedSentence) = overrides.InceptionDealPin
             ?? PickDamageDealersDebuffs(damageDealerOrder, askedDebuffs.Where(choice => choice.Role.IsDps()).ToList());
         SacramentSpot = overrides.SacramentSpotPin ?? sacramentSpot;
+
+        var wormhole = rng.Fork(WormholesRolls);
+        var northWest = wormhole.NextBool();
+        var wormholesMirrored = wormhole.NextBool();
+        var numbers = wormhole.Shuffle(PerRole.All);
+        var enumerationOrder = wormhole.Shuffle(DamageDealers);
+        ChakramAims = [wormhole.Shuffle(PerRole.All), wormhole.Shuffle(PerRole.All)];
+        IncineratingHeatOrder = wormhole.Shuffle(PerRole.All);
+        DeadNumbersHitsGoTo = wormhole.Shuffle(PerRole.All);
+        BruteJusticeNorthWest = overrides.BruteJusticeForWormhole is { } wormholeSide ? wormholeSide == TeaP3RobotSide.West : northWest;
+        WormholesMirrored = overrides.Wormholes is { } pair ? pair == TeaP3WormholePair.WestSouthWestAndEastNorthEast : wormholesMirrored;
+        LimitCutNumbers = overrides.LimitCutNumbersPin ?? Number(numbers, overrides.LimitCutNumber.Resolve(party.PlayerRole));
+        Enumerations = overrides.EnumerationsPin ?? PickEnumerations(enumerationOrder, overrides.Enumeration.Resolve(party.PlayerRole));
+    }
+
+    // Each seat that asked for a number trades with whoever the roll gave it, unless an earlier asking seat took it, when it
+    // keeps its roll, which Validate refuses ahead.
+    private static List<PartyRole> Number(IReadOnlyList<PartyRole> shuffled, IReadOnlyList<(PartyRole Role, int Value)> asked)
+    {
+        var numbers = shuffled.ToList();
+        var taken = new bool[numbers.Count];
+        foreach (var (seat, wanted) in asked)
+        {
+            if (wanted < 1 || wanted > numbers.Count || taken[wanted - 1]) continue;
+            var mine = numbers.IndexOf(seat);
+            (numbers[mine], numbers[wanted - 1]) = (numbers[wanted - 1], numbers[mine]);
+            taken[wanted - 1] = true;
+        }
+        return numbers;
+    }
+
+    // The damage dealers asking first, those refusing last, the roll's order between.
+    private static List<PartyRole> PickEnumerations(IReadOnlyList<PartyRole> order, IReadOnlyList<(PartyRole Role, bool Value)> asked)
+    {
+        var yes = asked.Where(choice => choice.Value && choice.Role.IsDps()).Select(choice => choice.Role).Take(2).ToList();
+        var no = asked.Where(choice => !choice.Value).Select(choice => choice.Role).ToHashSet();
+        return yes.Concat(order.Except(yes).OrderBy(no.Contains)).Take(2).ToList();
     }
 
     // Any four, those asking first and those refusing last, each then on its orb by the roll.

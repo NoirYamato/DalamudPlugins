@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using AnoMech.Core;
+using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
@@ -12,9 +13,9 @@ namespace AnoMech.Scenarios.Tea.P3AlexanderPrime;
 // The phase from Temporal Stasis, cast as Brute Justice and Cruise Chaser have fallen, to Alexander Prime's fall, which
 // the timeline brings: no health is played. It plays in parts (TeaP3AlexanderPrimeParts), each on its own clock from its
 // start: a player's run plays every built part, and a headless run can start at a later one. Temporal Stasis with the
-// first Chastening Heat, and Inception with the second, are built, so a run ends as the second Heat's last spear has gone
-// out, 92.42 s into Inception, where Wormhole Formation will be cast. A mistake kills by the fight's own rule, with the
-// reason.
+// first Chastening Heat, Inception with the second, and Wormhole through the Enumerations are built, so a run ends 52.72 s
+// into Wormhole, where Mega Holy will be cast. A mistake kills by the fight's own rule, with the reason; Wormhole's are
+// upstream's Wormhole's.
 //
 // What a later start finds in place, the party's spots among it, the strat's own Run puts there through the piece. One
 // strat instance plays every run, ticked with the scenario.
@@ -60,14 +61,22 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
         DiagnosticLog.Info($"[TeaP3AlexanderPrime] Parts {parts.First} to {parts.Last}.");
 
         // Before the strat's Run, which reads where he stands.
-        fight.Spawn(fromTheStasis: parts.First == Stasis, theRobotsToCome: parts.First <= Inception);
+        fight.Spawn(fromTheStasis: parts.First == Stasis, theRobotsToCome: parts.First <= Wormhole);
+        fight.Wormhole.Deal(state.LimitCutNumbers, state.DeadNumbersHitsGoTo, state.WormholesMirrored);
         ai = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<TeaP3AlexanderPrimeState>)AiStrats[idx] : null;
         ai?.Run(state, world);
 
-        if (parts.First != Stasis) world.Events.Add(P3Duration.TakeTargetsAt, () => fight.TakeTarget(PartyRole.MainTank));
+        if (parts.First != Stasis) world.Events.Add(P3Duration.TakeTargetsAt, () => fight.TakeTarget(TargetAtAStartOf(parts.First)));
+        if (parts.First >= Wormhole) world.Events.Add(0f, fight.EnigmaCodex);
         if (parts.Plays(Stasis)) TemporalStasisIntoTheFirstHeat(parts.Start(Stasis));
         if (parts.Plays(Inception)) InceptionIntoTheSecondHeat(parts.Start(Inception));
+        if (parts.Plays(Wormhole)) WormholeIntoTheEnumerations(parts.Start(Wormhole));
     }
+
+    public void OnActionResolved(ActionResolved resolved) => fight?.Wormhole.Heard(resolved);
+
+    // As the last Provoke before the part left him: the second Chastening Heat is the off tank's.
+    private static PartyRole TargetAtAStartOf(TeaP3AlexanderPrimePart part) => part >= Wormhole ? PartyRole.OffTank : PartyRole.MainTank;
 
     public void Tick(float delta, float elapsed)
     {
@@ -158,5 +167,73 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
         fight.Busters.DivineSpear(start + 86.15f);
         fight.Busters.DivineSpear(start + 88.25f);
         if (!state.Parts.Plays(Wormhole)) fight.EndsHere(start + 92.42f);
+    }
+
+    private void WormholeIntoTheEnumerations(float start)
+    {
+        var wormhole = fight.Wormhole;
+        fight.WormholeFormation(start + 1.00f);
+        fight.LeavesForWormhole(start + 8.07f);
+        fight.WormholeLayout(start + 10.27f, state.BruteJusticeNorthWest);
+        fight.TheRobotsTakeTheMainTank(start + 10.85f);
+        fight.CruiseChasersLimitCut(start + 11.46f);
+        fight.LinkUp(start + 13.47f);
+        fight.CruiseChaserReadiesHisNumbers(start + 14.17f);
+        fight.VoidOfRepentance(start + 16.47f);
+        fight.CruiseChaserWarpsAwayForHisNumbers(start + 16.63f);
+        wormhole.MarkTheNumbers(start + 17.25f);
+        wormhole.ChakramsCome(start + 17.54f, state.BruteJusticeNorthWest, state.ChakramAims);
+        wormhole.ChakramsPopIn(start + 18.26f);
+        wormhole.EyeOfTheChakram(start + 19.39f);
+        wormhole.WormholesLie(start + 20.33f, size: 0);
+        wormhole.ChakramsTakeTheMainTank(start + 20.38f);
+        wormhole.WormholesBeat(start + 21.30f, size: 0, beat: 1, mask: 0x2);
+        fight.BruteJusticesSuperJump(start + 22.60f);
+        wormhole.CruiseChaserWarpsBehind(start + 25.62f, number: 1);
+        wormhole.SuperJumpOnTheFarthest(start + 26.70f);
+        wormhole.CruiseChaserHits(start + 26.70f, number: 1);
+        wormhole.ChakramsGo(start + 27.55f);
+        wormhole.Sacrament(start + 27.61f);
+        wormhole.CruiseChaserHits(start + 28.17f, number: 2);
+        wormhole.AimTheRay(start + 28.79f);
+        fight.BruteJusticesApocalypticRay(start + 29.11f);
+        wormhole.RayHits(start + 29.74f);
+        wormhole.CruiseChaserWarpsBehind(start + 29.85f, number: 3);
+        wormhole.RayHits(start + 30.80f);
+        wormhole.CruiseChaserHits(start + 30.93f, number: 3);
+        wormhole.WormholesBeat(start + 31.18f, size: 0, beat: 4, mask: 0x8);
+        wormhole.Repentance(start + 31.30f, TeaActions.Repentance1);
+        wormhole.WormholesLie(start + 31.55f, size: 1);
+        wormhole.RayHits(start + 31.87f);
+        wormhole.WormholesBeat(start + 32.20f, size: 1, beat: 1, mask: 0x2);
+        wormhole.CruiseChaserHits(start + 32.40f, number: 4);
+        wormhole.WormholesGo(start + 32.40f, size: 0);
+        wormhole.RayHits(start + 32.94f);
+        wormhole.RayHits(start + 34.01f);
+        wormhole.CruiseChaserWarpsBehind(start + 34.10f, number: 5);
+        wormhole.CruiseChaserHits(start + 35.18f, number: 5);
+        wormhole.WormholesBeat(start + 35.40f, size: 1, beat: 4, mask: 0x8);
+        wormhole.Repentance(start + 35.54f, TeaActions.Repentance2);
+        wormhole.WormholesLie(start + 35.70f, size: 2);
+        wormhole.WormholesBeat(start + 36.40f, size: 2, beat: 1, mask: 0x2);
+        wormhole.CruiseChaserHits(start + 36.65f, number: 6);
+        wormhole.WormholesGo(start + 36.70f, size: 1);
+        wormhole.CruiseChaserWarpsBehind(start + 38.33f, number: 7);
+        fight.MissileCommand(start + 39.26f);
+        wormhole.CruiseChaserHits(start + 39.41f, number: 7);
+        wormhole.WormholesBeat(start + 39.64f, size: 2, beat: 4, mask: 0x8);
+        wormhole.Repentance(start + 39.77f, TeaActions.Repentance3);
+        wormhole.IncineratingHeat(start + 40.78f, state.IncineratingHeatOrder);
+        wormhole.CruiseChaserHits(start + 40.88f, number: 8);
+        wormhole.WormholesGo(start + 40.90f, size: 2);
+        wormhole.TheNumbersEnd(start + 42.58f);
+        fight.CruiseChaserLeavesTheList(start + 42.58f);
+        wormhole.MarkTheEnumerations(start + 45.31f, state.Enumerations);
+        fight.BruteJusticeLeavesAfterWormhole(start + 45.44f);
+        fight.BruteJusticeDropsHisTarget(start + 46.77f);
+        fight.WarpsToTheMiddle(start + 47.95f);
+        fight.WarpsIn(start + 49.99f);
+        wormhole.Enumerations(start + 50.44f, state.Enumerations);
+        if (!state.Parts.Plays(Judgment)) fight.EndsHere(start + 52.72f);
     }
 }

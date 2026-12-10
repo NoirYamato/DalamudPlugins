@@ -7,7 +7,8 @@ using Stage = AnoMech.Tests.TeaP3AlexanderPrimeStage;
 namespace AnoMech.Tests;
 
 // A run talks the player through nothing: a run with nobody dead prints nothing in chat but the session's own start
-// line, on the stage and beside the strat's bots, with the player's seat driven as a bot.
+// line, on the stage and beside the strat's bots, with the player's seat driven as a bot, from the start and from a start at
+// Wormhole.
 public class TeaP3AlexanderPrimeChatTests
 {
     private const int Seed = 17;
@@ -25,23 +26,26 @@ public class TeaP3AlexanderPrimeChatTests
         Assert.That(chat.Where(line => !line.Contains("] Starting: ")), Is.Empty, () => string.Join(Environment.NewLine, chat));
     }
 
-    [TestCase(MainTank)]
-    [TestCase(OffTank)]
-    [TestCase(RegenHealer)]
-    [TestCase(MeleeDpsA)]
-    [TestCase(CasterDps)]
-    public void ARunOfTheStratWithNobodyDeadPrintsNothingInChat(PartyRole player)
+    [TestCase(MainTank, Stasis)]
+    [TestCase(OffTank, Stasis)]
+    [TestCase(RegenHealer, Stasis)]
+    [TestCase(MeleeDpsA, Stasis)]
+    [TestCase(CasterDps, Stasis)]
+    [TestCase(ShieldHealer, Wormhole)]
+    [TestCase(PhysRangedDps, Wormhole)]
+    public void ARunOfTheStratWithNobodyDeadPrintsNothingInChat(PartyRole player, TeaP3AlexanderPrimePart first)
     {
         IReadOnlyList<string> chat = [];
         var run = ScenarioRun.Execute(typeof(TeaP3AlexanderPrimeScenario), 0, Seed, new ScenarioRunOptions
         {
             PlayerRole = player,
             WriteArtifactsOnFailure = false,
+            Overrides = o => ((TeaP3AlexanderPrimeStateOverrides)o).Parts = first == Stasis ? null : (first, Wormhole),
             Probe = p => chat = p.Chat,
         });
 
         Assert.That(run.Passed, run.ToString);
-        Assert.That(run.Elapsed, Is.GreaterThan(42.03f + 92.42f), "played on to the run's end");
+        Assert.That(run.Elapsed, Is.GreaterThan(new TeaP3AlexanderPrimeParts(first, Wormhole).Start(Wormhole) + 52.72f), "played on to the run's end");
         Assert.That(chat.Where(line => !line.Contains("] Starting: ")), Is.Empty, () => string.Join(Environment.NewLine, chat));
     }
 }

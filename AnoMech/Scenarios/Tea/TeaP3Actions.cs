@@ -55,6 +55,15 @@ public static class TeaP3Actions
     public static readonly EnemyAction TrueHeartsGift = new(P3ActionId.TrueHeartsGift) { Cast = new() { AnimationLock = 1.1f } };
     public static readonly EnemyAction SuperJump = new(P3ActionId.SuperJump);
 
+    // Wormhole's bars and visuals, which hit nobody; every hit of Wormhole is upstream's TeaActions'.
+    public static readonly EnemyAction WormholeFormation = new(P3ActionId.WormholeFormation) { Cast = new() { AnimationLock = 3.1f } };
+    public static readonly EnemyAction LimitCut = new(P3ActionId.LimitCut) { Cast = new() { AnimationLock = 3.1f } };
+    public static readonly EnemyAction LinkUp = new(P3ActionId.LinkUp) { Cast = new() { AnimationLock = 2.1f } };
+    public static readonly EnemyAction VoidOfRepentance = new(P3ActionId.VoidOfRepentance) { Cast = new() { AnimationLock = 2.1f } };
+    public static readonly EnemyAction WormholeSuperJump = new(P3ActionId.SuperJump) { Cast = new() { AnimationLock = 0.2f } };
+    public static readonly EnemyAction ApocalypticRay = new(P3ActionId.ApocalypticRay) { Cast = new() { AnimationLock = 7.1f } };
+    public static readonly EnemyAction MissileCommand = new(P3ActionId.MissileCommand) { Cast = new() { AnimationLock = 3.1f } };
+
     // Each damage kills nobody, naming each player its area takes in; the Inception pieces decide.
     public static readonly EnemyAction JudgmentCrystalDrop = new(P3ActionId.JudgmentCrystalDrop) { Cast = new() { AnimationLock = 2.1f }, Effects = [Damage()] };
     public static readonly EnemyAction Aetheroplasm = new(P3ActionId.Aetheroplasm) { Cast = new() { AnimationLock = 1.3f }, Effects = [Damage()] };

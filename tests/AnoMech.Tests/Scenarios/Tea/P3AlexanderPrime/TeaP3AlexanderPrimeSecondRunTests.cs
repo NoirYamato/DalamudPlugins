@@ -16,7 +16,7 @@ namespace AnoMech.Tests;
 // it again, on the same world; every other test plays a fresh instance once. Here one instance plays a part twice in one
 // stay, with no strat, the player a human off tank that presses Provoke on Alexander Prime once he can be targeted. A
 // run cut short leaves nothing of its own to the next: no future, no Temporal Displacement, no lock, no orb, crystal or
-// heart, no Plaint, no tether and no actor of its own.
+// heart, no Plaint, no vulnerability, no wormhole, no tether and no actor of its own.
 public class TeaP3AlexanderPrimeSecondRunTests
 {
     [Test]
@@ -44,11 +44,14 @@ public class TeaP3AlexanderPrimeSecondRunTests
 
     // Temporal Stasis cut at 8.0, its futures and their tethers on and the robots up, or at 14.0, time standing still;
     // Inception cut at 24.0, its orbs making for their players and its crystals marked, or at 50.0, its Plaints dealt and
-    // the gold heart flying. Under godmode, since nobody moves here.
+    // the gold heart flying; Wormhole cut at 22.0, the numbers marked, the chakrams up and the first wormholes lying, or at
+    // 33.0, the numbers' vulnerabilities on and the second wormholes lying. Under godmode, since nobody moves here.
     [TestCase(Stasis, 8f)]
     [TestCase(Stasis, 14f)]
     [TestCase(Inception, 24f)]
     [TestCase(Inception, 50f)]
+    [TestCase(Wormhole, 22f)]
+    [TestCase(Wormhole, 33f)]
     public void ARunCutShortLeavesTheNextNothingOfItsOwn(TeaP3AlexanderPrimePart part, float cutAt)
     {
         (Seen AtTheStart, Seen AtTheEnd, IReadOnlyList<object> Strats) first, second, clean;
@@ -68,7 +71,8 @@ public class TeaP3AlexanderPrimeSecondRunTests
         });
     }
 
-    private sealed record Seen(int Actors, bool Targetable, int Provokes, int Statuses, int Tethers, bool Locked, int Plaints, int Orbs, bool Heart);
+    private sealed record Seen(int Actors, bool Targetable, int Provokes, int Statuses, int Tethers, bool Locked, int Plaints, int Orbs, bool Heart,
+        int Wormholes);
 
     private static readonly ushort[] P3Statuses =
     [
@@ -156,7 +160,8 @@ public class TeaP3AlexanderPrimeSecondRunTests
                 members.Any(member => member.MovementLocked),
                 fight.Plaints.Recorded.Count,
                 fight.Plasmaspheres.StillUp.Count,
-                fight.TrueHeart.Heart is { IsActive: true });
+                fight.TrueHeart.Heart is { IsActive: true },
+                fight.Wormhole.Wormholes.Count());
         }
 
         public void Dispose() => game.Dispose();
