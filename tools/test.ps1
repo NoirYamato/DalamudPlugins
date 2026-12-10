@@ -4,6 +4,7 @@ Builds once, then runs the tests as parallel `dotnet test --no-build` processes 
   powershell -ExecutionPolicy Bypass -File tools\test.ps1                  # full: every test, the release gate
   powershell -ExecutionPolicy Bypass -File tools\test.ps1 -Preset quick    # no human suites, fewer seeds
   powershell -ExecutionPolicy Bypass -File tools\test.ps1 -Phase P3        # one TOP phase's tests
+  powershell -ExecutionPolicy Bypass -File tools\test.ps1 -Phase TeaP3     # TEA P3's tests
   powershell -ExecutionPolicy Bypass -File tools\test.ps1 -Phase TeaP4     # TEA P4's tests
   powershell -ExecutionPolicy Bypass -File tools\test.ps1 -Phase P3 -Preset quick
   powershell -ExecutionPolicy Bypass -File tools\test.ps1 -Phase P3 -SunnySeeds 2000   # with its soak
@@ -28,7 +29,7 @@ script requires. A full run removes it first, so one that fails or is stopped le
 [CmdletBinding()]
 param(
     [ValidateSet('full', 'quick', 'phase')][string]$Preset = 'full',
-    [ValidateSet('P2', 'P3', 'P4', 'P5', 'P6', 'TeaP4')][string]$Phase,
+    [ValidateSet('P2', 'P3', 'P4', 'P5', 'P6', 'TeaP3', 'TeaP4')][string]$Phase,
     # A hex mask, 0x optional; a number typed in a PowerShell session arrives already parsed. Default: 0xF0 on
     # Windows, every CPU elsewhere (a cloud container has nothing else to keep responsive).
     [object]$Affinity,
@@ -83,6 +84,8 @@ $Buckets = @(
     @{ Name = 'tea-p2-whole-human'; Terms = @('FullyQualifiedName~TeaP2BjccWholeRunLpduHumanTests'); Seconds = 40; Human = $true; Phase = 'TeaP2' }
     @{ Name = 'tea-p2-bjcc'; Terms = @('FullyQualifiedName~TeaP2&FullyQualifiedName!~HumanTests'); Seconds = 61; Phase = 'TeaP2' }
     @{ Name = 'tea-p3-wormhole-human'; Terms = @('FullyQualifiedName~TeaP3WormholeLpduHumanTests'); Seconds = 12; Human = $true; Phase = 'TeaP3' }
+    @{ Name = 'tea-p3-human'; Terms = @('FullyQualifiedName~TeaP3AlexanderPrimeLpduHumanTests'); Seconds = 76; Human = $true; Phase = 'TeaP3' }
+    @{ Name = 'tea-p3'; Terms = @('FullyQualifiedName~TeaP3AlexanderPrime&FullyQualifiedName!~HumanTests'); Seconds = 50; Phase = 'TeaP3' }
     @{ Name = 'tea-p4-finalword-human'; Terms = @('FullyQualifiedName~TeaP4PerfectAlexanderFinalWordLpduHumanTests'); Seconds = 34; Human = $true; Phase = 'TeaP4' }
     @{ Name = 'tea-p4-alpha-human'; Terms = @('FullyQualifiedName~TeaP4PerfectAlexanderAlphaLpduHumanTests'); Seconds = 53; Human = $true; Phase = 'TeaP4' }
     @{ Name = 'tea-p4-beta-human'; Terms = @('FullyQualifiedName~TeaP4PerfectAlexanderBetaLpduHumanTests'); Seconds = 64; Human = $true; Phase = 'TeaP4' }
@@ -93,7 +96,7 @@ $Buckets = @(
     @{ Name = 'catalog-dancing'; Terms = @("$Catalog&Name~Dancing&Name!~Black"); Seconds = 50; Seeds = 'SunnySeeds' }
     @{ Name = 'catalog-top'; Terms = @("$Catalog&Name~Protocol"); Seconds = 53; Seeds = 'SunnySeeds' }
     @{ Name = 'catalog-fru'; Terms = @("$Catalog&Name~Futures&Name!~Replay"); Seconds = 35; Seeds = 'SunnySeeds' }
-    @{ Name = 'catalog-tea'; Terms = @("$Catalog&Name~Alexander&Name!~Replay"); Seconds = 27; Seeds = 'SunnySeeds' }
+    @{ Name = 'catalog-tea'; Terms = @("$Catalog&Name~Alexander&Name!~Replay"); Seconds = 40; Seeds = 'SunnySeeds' }
     @{ Name = 'catalog-other'; Terms = @("$Catalog&Name!~Dancing&Name!~Protocol&Name!~Futures&Name!~Alexander&Name!~Replay"); Seconds = 8; Seeds = 'SunnySeeds' }
     @{ Name = 'pause'; Terms = @('FullyQualifiedName~GamePauseTests'); Seconds = 26; Seeds = 'PauseSeeds' }
     @{ Name = 'rest'; Terms = @(); Seconds = 208; QuickSeconds = 193 }
@@ -108,16 +111,18 @@ $HumanSuites = 'FullyQualifiedName~HumanTests'
 # tests, which meet the same death about 1 gate in 270: a gate that fails on one of them with it is run again.
 $LeftOut = @('Name~Relativity&Name~NA]&Name!~moves')
 
-# A phase's own classes, and the catalog-wide tests' cases for its scenarios ("The Omega Protocol - P3 ..."). TEA's P4 is
-# the one TEA phase with its own: its classes are TeaP4*, the family pieces' (TeaPlaintsTests and the like) left out, and
-# each tea-p4-* bucket carries Phase = 'TeaP4' as TOP's buckets carry theirs. TEA's other buckets carry their phase too
-# (TeaP1, TeaP2, TeaP3), which no -Phase offers, so they drop out of every phase's run.
+# A phase's own classes, and the catalog-wide tests' cases for its scenarios ("The Omega Protocol - P3 ..."). TEA's P3 and
+# P4 have their own: their classes are TeaP3* (Wormhole's and Alexander Prime's) and TeaP4*, the family pieces'
+# (TeaPlaintsTests and the like) left out, and each tea-p3-* and tea-p4-* bucket carries its phase as TOP's buckets carry
+# theirs. TEA's other buckets carry their phase too (TeaP1, TeaP2), which no -Phase offers, so they drop out of every
+# phase's run.
 $PhaseTerms = @{
     P2 = @('FullyQualifiedName~AnoMech.Tests.TopP2', 'Name~Protocol&Name~P2')
     P3 = @('FullyQualifiedName~AnoMech.Tests.TopP3', 'Name~Protocol&Name~P3')
     P4 = @('FullyQualifiedName~AnoMech.Tests.TopP4', 'Name~Protocol&Name~P4')
     P5 = @('FullyQualifiedName~AnoMech.Tests.TopP5', 'Name~Protocol&Name~P5')
     P6 = @('FullyQualifiedName~AnoMech.Tests.TopP6', 'Name~Protocol&Name~P6')
+    TeaP3 = @('FullyQualifiedName~AnoMech.Tests.TeaP3', 'Name~Alexander&Name~Prime', 'Name~Alexander&Name~Wormhole')
     TeaP4 = @('FullyQualifiedName~AnoMech.Tests.TeaP4', 'Name~Perfect&Name~Alexander')
 }
 
@@ -245,7 +250,7 @@ function Get-Trouble($run, [bool]$mustRunTests) {
 
 function Format-Span([TimeSpan]$span) { '{0}:{1:00}' -f [int][Math]::Floor($span.TotalMinutes), $span.Seconds }
 
-if ($Preset -eq 'phase' -and -not $Phase) { throw '-Preset phase needs -Phase P2, P3, P4, P5, P6 or TeaP4.' }
+if ($Preset -eq 'phase' -and -not $Phase) { throw '-Preset phase needs -Phase P2, P3, P4, P5, P6, TeaP3 or TeaP4.' }
 if ($Phase -and $Preset -eq 'full') { $Preset = 'phase' }
 $quick = $Preset -eq 'quick'
 # Windows PowerShell 5.1 has no $IsWindows; pwsh has it on every platform.

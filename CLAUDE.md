@@ -72,7 +72,7 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   a Throttle the engine takes off), and `P1LimitCut/`, the intermission, on the rules upstream's I1 Limit Cut plays
   for where Cruise Chaser lands, whom his charge throws (the engine's `OnNotFacingCaster`) and when his
   vulnerabilities go, on its own clock. In upstream's `ScenarioCatalog.cs` TEA comes last: these two, then P2's, then
-  upstream's P3 Wormhole, then P4's; upstream's I1 Limit Cut is left off the menu, its files and tests kept (they run
+  NoirMech's P3 Alexander Prime and upstream's P3 Wormhole, then P4's; upstream's I1 Limit Cut is left off the menu, its files and tests kept (they run
   through the catalog-less `ScenarioRun`);
 - TEA P2 (below), in a `P2` phase of NoirMech's in upstream's `TeaZone.cs`, between `P1` and `I1`, on upstream's
   `TeaConstants.Weather.FairSkiesP2` and `TeaConstants.Bgm.P2`: `TeaP2Constants.cs`, `TeaP2Actions.cs`,
@@ -92,6 +92,15 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
 - TEA P3 Wormhole (below): the EU `[LPDU] Light PF` strat (`TeaP3WormholeLpduAi`), listed first in upstream's
   `AiStrats` so EU and it are the default pick; upstream's NAUR strat is index 1 and gains `Group => "NA"`, and
   upstream's `TeaP3WormholeScenarioTests` pass `NaStrat = 1`;
+- TEA P3 Alexander Prime (below), in upstream's `TeaZone.P3` phase: `TeaP3Constants.cs`, `TeaP3Actions.cs`,
+  `TeaP3Mechanics.cs` (Alexander Prime, Brute Justice, Cruise Chaser and their comings and goings), `TeaP3Stasis.cs`,
+  `TeaP3Busters.cs`, `TeaP3AutoAttacks.cs`, `TeaP3Plasmaspheres.cs`, `TeaP3TrueHeart.cs`, `TeaP3Inception.cs`,
+  `TeaP3Wormhole.cs` (upstream's Wormhole on the run's own bosses, through upstream's `TeaActions` and `LimitCut`) and
+  `TeaP3DivineJudgment.cs`; in `TeaPresses.cs`, a tank's limit break 3 (`TankLimitBreak3`, and a human's heard press
+  covering the party); and one scenario, `P3AlexanderPrime/`, "Alexander Prime", with an `[LPDU] Light PF` strat, which
+  plays the phase from Temporal Stasis to Divine Judgment's last blow in four parts; in upstream's `ScenarioCatalog.cs`,
+  a `using` and one entry, after BJCC and before Wormhole; in upstream's `README.md`, its line under TEA; and in
+  `tools/test.ps1`, `-Phase TeaP3` and its buckets;
 - TEA P4 (below), in a `P4` phase of NoirMech's in upstream's `TeaZone.cs`, after `P3`, on upstream's
   `TeaConstants.Weather.BeyondTime` (UNVERIFIED for P4), BGM 726 and the floor P3's thaw leaves: `TeaP4Constants.cs`,
   `TeaP4Actions.cs`,
@@ -279,7 +288,16 @@ detached worktree.
   found as P2's are. `TeaZoneTests` holds both edits: the P4 phase's floor after the thaw on the arena's resets, its
   weather and BGM (`P4SetsTheFloorAfterTheThawOnTheArenasResets`), its rim reason (the `P4` case of
   `GoingPastTheRimKillsWithItsReasonInEveryPhase`) and the menu's order
-  (`...ThenWormholeThenPerfectAlexanderAndNotUpstreamsI1LimitCut`).
+  (`...ThenAlexanderPrimeAndWormholeThenPerfectAlexanderAndNotUpstreamsI1LimitCut`).
+- TEA P3 Alexander Prime edits one upstream file, `ScenarioCatalog.cs` (a `using` and its entry after BJCC), plays in
+  upstream's `TeaZone.P3` phase as Wormhole does, and reads upstream's TEA declarations: `TeaConstants`' ids of the
+  three bosses (base, name and layout), `Level`, `Bgm.P3`, `Weather.BeyondTime`, `StatusId.EnigmaCodex`,
+  `Geometry.OnCompass` and `EObjId.DirectorEventId`, and, in `TeaP3Wormhole.cs`, which takes `TeaConstants` whole, the
+  Wormhole casts' ids; `TeaActions`' Wormhole rows (the chakrams, the Repentances, Sacrament, Super Jump and the ray,
+  Incinerating Heat, Enumeration, Confession, the P3 Super Blassty Charge); and upstream's `LimitCut`. Its Wormhole part
+  is upstream's Wormhole scenario's timeline and rules on the run's own bosses, so a release that retimes upstream's
+  Wormhole or changes those rows changes the part with it: `TeaP3AlexanderPrimeWormholeTests`, which play upstream's
+  `TeaP3WormholeScenarioTests`' cases on the part at the same times, find it on the trial merge.
 - `LinkInterruptionTests`: upstream's `d1554f5` marks the whole fixture `[Ignore("Too slow")]`. NoirMech keeps the
   skip, so no gate runs the dropped-link coverage of every multiplayer message, NoirMech's P5 Delta replay fields
   and the Wormhole strats' included; `[Explicit("Too slow")]` and a bucket of its own would bring it back.
@@ -321,8 +339,12 @@ detached worktree.
     other `TeaP4` class, the report's P4 tests among them) and `catalog-tea`, which P4's sunny day joined, are timed the
     same way; the shared pieces' tests (`TeaPlaintsTests`, `TeaTankShareTests`, `TeaBossTests`), `TeaZoneTests`' P4
     cases and `FakePlayerPressesTests` run in `rest`, which was not retimed for them (under a second), and P4's pause
-    sweep falls to `pause` and its `StratLintTests` cases to `rest`, neither retimed. Every `tea-p*` bucket carries its
-    phase (`TeaP1` to `TeaP4`) as TOP's carry theirs (`catalog-tea` carries none); only `TeaP4` is a `-Phase`, so the
+    sweep falls to `pause` and its `StratLintTests` cases to `rest`, neither retimed. TEA P3 Alexander Prime's
+    (`tea-p3-human`, its human suite, and `tea-p3`, every other `TeaP3AlexanderPrime` class) and `catalog-tea`, which its
+    sunny day joined, were timed on a Linux cloud container, each the sum of its tests' times in a process of its own,
+    and scaled to the PC by `tea-p4`'s ratio there (the container took 1.95 times as long); its pause sweep falls to
+    `pause` and its `StratLintTests` cases to `rest`, neither retimed. Every `tea-p*` bucket carries its phase (`TeaP1`
+    to `TeaP4`) as TOP's carry theirs (`catalog-tea` carries none); only `TeaP3` and `TeaP4` are a `-Phase`, so the
     others drop out of every phase's run.
     Upstream's ignored `LinkInterruptionTests` (Merging) have no bucket: they fall to the rest, skipped. Upstream's DSR
     P3 Nidhogg, from v0.5.2.0, has none either: its sunny days fall to `catalog-other`, its pause sweep to `pause`,
@@ -333,8 +355,9 @@ detached worktree.
     buckets give each shard about 39), the tests' own times summing to about 95, and the PC's CPU load staying under a
     quarter. `-Preset quick` drops the `*HumanTests` suites and runs 4 sunny-day seeds and 1 pause seed, about 7 minutes
     with `-Shards 2`; `-Phase P3` runs one TOP phase's `TopP3*` classes and the catalog-wide tests' cases for its
-    scenarios, and `-Phase TeaP4` TEA P4's `TeaP4*` classes and the catalog-wide cases for "Perfect Alexander" (about 3
-    minutes with `-Shards 2`; the family pieces' own tests are not in it), with `-Preset quick` too if wanted;
+    scenarios, `-Phase TeaP3` TEA P3's `TeaP3*` classes, Wormhole's and Alexander Prime's, and the catalog-wide cases
+    for both, and `-Phase TeaP4` TEA P4's `TeaP4*` classes and the catalog-wide cases for "Perfect Alexander" (about 3
+    minutes each with `-Shards 2`; the family pieces' own tests are not in them), with `-Preset quick` too if wanted;
     `-SunnySeeds 2000` makes any of them a soak.
 - A green full run of a clean tree writes `green <HEAD> full` to `TestResults\green-stamp.txt` (gitignored), which
   `publish.ps1` requires. A full run deletes it first, and one with uncommitted changes, `-NoBuild` or
@@ -1805,7 +1828,7 @@ in the scenario, whose lines take no `start` since nothing comes before it, `Tea
   Provoke moving the Hand two thirds of a second after the press, and the invulnerability with the module on and off.
 
 ## TEA P2
-`Scenarios/Tea/P2Bjcc/`, "P2 BJCC" (its `Name` "BJCC"), listed after Limit Cut and before Wormhole, in `TeaZone`'s `P2`
+`Scenarios/Tea/P2Bjcc/`, "P2 BJCC" (its `Name` "BJCC"), listed after Limit Cut and before Alexander Prime, in `TeaZone`'s `P2`
 phase: the phase's fight from J Kick to both bosses' fall, in four parts on the fight's clock K, which runs from J Kick
 (`TeaP2BjccParts`: Chakrams, Missile Command, Verdict and Super Jump, numbered 10, 20, 30 and 40), each on its own clock
 from its start. Every run plays all four, from J Kick to both bosses leaving. Ids and tunables are in
@@ -3519,8 +3542,8 @@ The part `Beta`, on its own clock t = P - 131.8, to 75.0 (`FateCalibrationBetaIn
 Upstream's `Scenarios/Tea/P3Wormhole/`, "Wormhole", in upstream's `TeaZone.P3` phase (Beyond Time, BGM 725 from
 115.2 s): from 1 s before Alexander Prime's Wormhole Formation through the Enumerations, with upstream's Limit Cut
 numbers, Cruise Chaser's warps and knockbacks an Arm's Length or Surecast status stops (`ai.Kbi` for bots).
-Multiplayer, no solo. NoirMech ships it as upstream has it but for the strats; NoirMech's later P3 parts are to go on
-the same phase.
+Multiplayer, no solo. NoirMech ships it as upstream has it but for the strats, and plays the same Wormhole as a part of
+Alexander Prime (below), which is the whole phase; this one stays on the menu beside it.
 - Two strats. `TeaP3WormholeLpduAi`, EU `[LPDU] Light PF`, is first, so it is the default; upstream's NAUR
   (`TeaP3WormholeAi`) is index 1 with `Group => "NA"`, and upstream's `TeaP3WormholeScenarioTests` pass
   `NaStrat = 1`. The index goes to multiplayer peers, so both sides need the same build.
@@ -3540,3 +3563,142 @@ the same phase.
   or any seat before the markers: the tanks' and healers' spots and every move before 46.0 are NAUR's, held only by
   the frame-by-frame comparison and the bots-alone sweep. The human suite is the gate's `tea-p3-wormhole-human`
   bucket; the strat's other tests run in the rest.
+
+## TEA P3 Alexander Prime
+`Scenarios/Tea/P3AlexanderPrime/`, "Alexander Prime", listed after BJCC and before Wormhole, in upstream's `TeaZone.P3`
+phase (Beyond Time; P3's music from the thaw, a later start playing it from where the fight's clock stands then): the
+phase from Temporal Stasis, cast as Brute Justice and Cruise Chaser have fallen, to Divine Judgment's last blow after
+Alexander Prime's fall. Ids and tunables are in `TeaP3Constants.cs`, which takes from upstream's `TeaConstants` what it
+names, the rows in `TeaP3Actions.cs`, and `TeaP3AlexanderPrime` (`TeaP3Mechanics.cs`) plays the three bosses and every
+attack, each mechanic a piece of its own. What nobody has measured is UNVERIFIED there, with the bounds known, to be
+tuned in that one place. One strat, EU `[LPDU] Light PF` (`TeaP3AlexanderPrimeLpduAi`, `partial`, a file a part);
+party-only, no solo or multiplayer. Upstream's "Wormhole" scenario stays on the menu beside it.
+- The fight's clock S runs from Temporal Stasis's cast. The phase is in parts (`TeaP3AlexanderPrimeParts`: Stasis 10,
+  Inception 20, Wormhole 30, Judgment 40), each on its own clock from its start: Stasis at S -2.0, Inception at S 40.03,
+  Wormhole at S 132.45 (upstream Wormhole's own clock w, so w = S - 132.45) and Judgment at S 185.17 (j = S - 185.17).
+  Every run plays `Whole`, Stasis through Judgment, and ends at the last blow, 306.98 s into the run. A later start or an
+  earlier end is the internal `Parts` pin's alone, a headless run's, never shown, serialized or kept, as P2's and P4's
+  are. A later start puts what the part finds in place (him on the target the last Provoke before it left him, the main
+  tank at Inception and Judgment, the off tank at Wormhole; Enigma Codex from Wormhole on), and the strat's own `Run`
+  stands the party on its spots.
+- Script and check, as TEA's other phases: no enmity is played, and no health but the True Heart's shatters (below). The
+  bosses fall on the timeline, his auto-attacks only show (`TeaP3AutoAttacks`), no boss walks (`P3Rules.NoWalk`), and
+  a Provoke takes him 0.38 s after the press (UNVERIFIED: P2's). A mistake kills by the fight's own rule as the fight
+  decides it, with the reason; Wormhole's are upstream's Wormhole's. Divine Judgment's own enrage is not played: he
+  always falls before it. No run talks the player through the fight (`TeaP3AlexanderPrimeChatTests`).
+- Stasis (`TemporalStasisIntoTheFirstHeat`, t = S + 2): 1.7 the futures on their pairs (House Arrest, Restraining Order,
+  the two Aggravated Assaults); 2.0 Temporal Stasis; 4.0 the robots show, Brute Justice west or east; 10.0 time stands
+  still for 9.25 s (Temporal Displacement on everyone, its weather and music; UNVERIFIED the thaw, taken where P3's
+  music starts); 13.1 the Plaints judged; Cruise Chaser's Alpha Swords at 15.1, 16.1 and 17.2 and Brute Justice's
+  Flarethrowers at 15.2 and 17.4; 19.0 the robots leave and he warps out; 21.25 he warps in on the main tank; 26.46
+  Chastening Heat; the Divine Spears 34.62, 36.71 and 38.81 (`TeaP3Stasis`, `TeaP3Busters`). Each cone goes at its
+  boss's closest living player it has not fired at, turned to it as it goes out, and whom it hits dies of a second
+  (upstream's rule, UNVERIFIED); nobody can step once time stands still, and what a cone or a Plaint leaves runs its full
+  time from the thaw. Chastening Heat is a tank buster shared round its target (`TeaTankShare`) leaving Magic
+  Vulnerability Up on each tank in it; each spear, a cone at his target, kills a non-tank and a tank still carrying that
+  vulnerability, short of an invulnerability: the tank that took the Heat hands him over or takes the spears under its
+  invulnerability.
+- Inception (`InceptionIntoTheSecondHeat`, t = S - 40.03): 2.0 Inception Formation; 8.98 he warps out; 11.22 the layout
+  (him north or south on the rim, Brute Justice west and Cruise Chaser east, Shanoa across from him); 13.41 the four
+  Plasmaspheres, tethered to their players 13.67 to 20.11, making for them from 19.27 and shrinking at 21.18, 23.17,
+  25.17 and 27.17, the rest bursting at 32.32 (`TeaP3Plasmaspheres`: whoever living comes within reach of one sets it
+  off; its 6 y blast is its player's, a tank buster before its first shrink, and kills anyone else in it; two blasts
+  within 12 y set off Electromagnetic Burst once a run, killing the two who set them off; a zone only slows; an orb
+  never set off bursts and kills its player); 21.18 the crystals' markers on four, dropped at 26.23; 26.88 the True
+  Heart shows across from him and walks at him from 31.77, shattering on its steps every crystal within reach
+  (`TeaP3TrueHeart`: a dropping crystal's 5 y kills anyone else in it; each shatter hits everyone, harder the closer,
+  and a player's shatters add up against its hit points at the fight's item level, `P3Rules.HitPoints`, a non-tank
+  dying past them and a tank only short of mitigation, asked through `TeaParty.ShortOfMitigation` as P2's mines are;
+  a crystal touching another's zone, his hitbox or his Sacrament spot goes off on its own, harder; four shatters turn
+  the heart gold and it flies to his Sacrament spot at 49.77 and gives everyone Enigma Codex at 53.17, short of four it
+  powers him up and his Plaints kill); Brute Justice's Flarethrowers at 37.59, 39.61 and 41.63; 44.06 the Plaints dealt
+  with Inception's bar and judged at 57.15 (`TeaP3Inception`, through `TeaPlaints`); 57.45 Sacrament's cross from where
+  he stands; 62.50 Super Jump on the player farthest from Brute Justice as its bar ends, killing everyone else within
+  10 y; Cruise Chaser's Alpha Swords from the middle at 63.46, 64.53 and 65.60; 68.67 he shows in the middle and the
+  robots go; 73.89 Chastening Heat; the spears 84.05, 86.15 and 88.25.
+- Wormhole (`WormholeIntoTheEnumerations`, w): upstream's Wormhole scenario's timeline and rules, played by
+  `TeaP3Wormhole` on the run's own Alexander Prime and robots through upstream's `TeaActions` and `LimitCut`: Wormhole
+  Formation at 1.00, the numbers 17.25, the chakrams 17.54, Super Jump 26.70, the ray 28.79 to 34.01, Repentances 31.30,
+  35.54 and 39.77, Incinerating Heat 40.78, the Enumeration markers 45.31 and the Enumerations 50.44. Where upstream picks
+  at random as the fight plays (a chakram's aim, Incinerating Heat's target, a dead number's hit), it takes the first
+  living seat of an order the State rolled.
+- Judgment (`MegaHolyIntoDivineJudgment`, j; `TeaP3DivineJudgment`): the gauge full from the part's start; Mega Holy
+  2.00 and 9.14; Time of Judgment 19.53 and Summon Alexander 19.65; 26.64 he warps out (UNVERIFIED that he turns
+  untargetable then, as in P4); 28.84 the add phase's layout and J Storm, he north, invincible while Brute Justice stands,
+  Brute Justice south-west and Cruise Chaser south-east, each tethered to him; 30.09 Divine Judgment's bar; J Waves every
+  3.03 s from 34.09 to 64.39, stacking Brute Justice's Damage Up (only shown); Cruise Chaser falls 53.05, Brute Justice
+  66.88 and he 104.22 (UNVERIFIED, the party's doing: the slowest clear upstream measured); the countdown 105.10 to
+  113.97; the last blow at 119.81 kills everyone no tank's limit break 3 carries through, short of a tank's
+  invulnerability, its status up 1.0 s (`P3Duration.TankLimitBreak3TakesHold`, UNVERIFIED: TOP P6's pick) as the blow
+  lands, deaths shown 0.18 s later. `TeaPresses.TankLimitBreak3` presses one for a seat (the job's own, from the gauge),
+  and a human's heard press covers the party with its status (8 s, upstream's) with "Resolve your own actions" on or off
+  and spends the gauge.
+- Rolls: the State draws nothing from the run's stream; each part that rolls draws from a fork of its own, each roll
+  whether forced or not, so a later start rolls as a run from the start does: `"tea-p3-stasis"` (the futures dealt to
+  the supports and the damage dealers, Brute Justice's side), `"tea-p3-inception"` (his side, the orbs' holders, the
+  Plaints, the Sacrament spot of eight) and `"tea-p3-wormhole"` (Brute Justice's side and the wormholes' pair, the
+  numbers, the Enumerations, the chakrams' and Incinerating Heat's orders, a dead number's hit). The rows are the
+  overrides' (`TeaP3AlexanderPrimeStateOverrides`: per seat its Stasis future, Plasmasphere, Inception debuff, Limit Cut
+  number and Enumeration; Brute Justice's side in Stasis and Wormhole, his side for Inception, the wormholes), which
+  `Validate` checks and `SetupMemory` keeps; the settings window draws none yet. The internal pins: `Parts`,
+  `PlayerPressesItsOwnActions`, `StasisDeal`, `OrbHoldersPin`, `RestrainingOrderTankPin`, `InceptionDealPin`,
+  `SacramentSpotPin`, `LimitCutNumbersPin`, `EnumerationsPin`.
+- One scenario instance plays every run of a session: `Run` replaces the press listener and the piece
+  (`TeaP3AlexanderPrimeSecondRunTests`). Every helper cast comes from the zone's 17: four at most at once
+  (`TeaP3AlexanderPrimeHelperBudgetTests`).
+- The strat (`TeaP3AlexanderPrimePlan` holds what it asks of each seat, which the scripted human reads too):
+  - Stasis, from Alninio's guide's board: House Arrest east beside whichever robot stands there, the seats with no future
+    west, Restraining Order's support east and its damage dealer west, the Assaults behind Brute Justice; each pair
+    north and south of its robot, the support north (4.5, jitter 0.3); the uptime layout at 19.5; the main tank holds
+    him north and takes the first Heat and its spears under its invulnerability (S 28.5).
+  - Inception, written with him north and mirrored when he stands south (jitter 0.15): 13.9 each orb's player on the far
+    side from its orb and the four crystal holders in a box across from him by MT, OT, H1, H2, M1, M2, R1, R2 (inner
+    east, outer west, outer east, inner west); 26.4 the crystal holders run north, sprinting; every 0.25 s from 27.5 to
+    31.5 the two cardinal orb holders step north once their orbs went off; 32.1 the tanks to the first two flames, the
+    one nearer the south spot first, and 33.2 the six stack beyond them for the third; 42.0 the clump; 50.3 each side a
+    quarter turn from where the heart flies (the tanks and the Shared Sentence clockwise, the rest counter-clockwise, the
+    Restraining Order's pair 33 y apart); 57.6 the healers and the Restraining Order's damage dealer bait the swords from
+    the middle, the rest 6 y east of Cruise Chaser, the off tank Super Jump at the east wall; the off tank Provokes for
+    the second Heat (S 109.0) and takes the spears under its invulnerability (S 120.0).
+  - Wormhole: NAUR's moves and `arrivalTime`s, as upstream's strat has them, with the Enumerations by LPDU's priority
+    (`EnumerationSpot`, P3 Wormhole's LPDU rule), and the uptime layout at 51.1 for Judgment.
+  - Judgment: the main tank Provokes him back for Mega Holy (S 186.65) from the uptime layout; everyone stacks a yalm round
+    a point by Cruise Chaser (26.88), by Brute Justice once Cruise Chaser has fallen (53.55) and under him once Brute
+    Justice has (67.38); the main tank presses its limit break 3 at j 115.0, 4.8 s before the last blow.
+  - It presses for a seat nobody presses for (`NobodyPressesFor`): the tanks' Provokes, invulnerabilities and limit break
+    3; a human on a tank's job presses its own, on another job the run presses for its seat.
+  - UNVERIFIED picks, no source fixing them: every spot's distance and every time but Wormhole's (NAUR's), the robots'
+    8.5 y in Stasis, the jitters and the press's 4.8 s.
+- Tests: the parts' rule tests on `TeaP3AlexanderPrimeStage` (whose header has the timeline), one mistake at a time
+  (`TeaP3AlexanderPrimeStasisTests`, `...InceptionTests`, `...WormholeTests`, which play upstream's
+  `TeaP3WormholeScenarioTests`' cases on the part at the same times, and `...JudgmentTests`); `...StateTests`;
+  the strat's (`...StasisLpduAiTests`, `...InceptionLpduAiTests`, `...InceptionLpduMarginTests`,
+  `...JudgmentLpduAiTests`); `...HandoverTests` (each part's end against the next part's start, and seed pins of runs
+  from each part: a change meant to alter a part retakes its rows); `...SecondRunTests`, `...HelperBudgetTests` and
+  `...ChatTests`. The human suite (`TeaP3AlexanderPrimeLpduHumanTests`, on `TeaP3AlexanderPrimeHuman`) seats a human
+  from the first frame of each part (Wormhole's from the Enumeration markers, as P3 Wormhole's suite does) who sets off
+  at the strat's beats, on time or up to 0.5 s late, walking or sprinting walks of 10 y and more, presses its own
+  Provokes, invulnerabilities and limit break 3, and must set off on every step it meant to take. Nobody may die in
+  any seat, nor through the Stasis on into Inception or from the Enumeration markers through Judgment, nor in a whole
+  run from them; each loss is its own test and says who dies: a main tank with no invulnerability for the first
+  Heat (it, of the first spear), an off tank with none for the second spears (it), an off tank that never Provokes for
+  the second Heat (the main tank, of its first spear), a healer on a crystal that never runs (it, of the shatters; a
+  tank there loses nobody, no mitigation asked by default), and a Shared Sentence that stays round the middle (it, of
+  Solidarity).
+- Change a part's bot movement only with its strat tests, the margin suite for Inception and the human suite green, and
+  the handover rows retaken where a change means to move them. Change a rule, a roll or a press only with the strat-free
+  tests green; a change to a shared piece (`TeaPresses`, `TeaTankShare`, `TeaPlaints`, `TeaBoss`, `TeaBossCone`,
+  `TeaParty`) also needs its own tests and P1's, P2's and P4's suites green.
+- The gate's buckets are `tea-p3-human` and `tea-p3` (every other `TeaP3AlexanderPrime` class); `-Phase TeaP3` runs
+  them with Wormhole's and the catalog-wide cases for both. The soak filter is
+  `FullyQualifiedName~ScenarioCatalogTests&Name~Alexander&Name~Prime`.
+- The ACT pull-log report has no P3 measure class yet: the values above are upstream's reference timeline (its whole P3
+  before it was trimmed to Wormhole), Alninio's board and the Action sheet, unchecked against the user's logs, which
+  reach P3 in the clear.
+- In-game checks owed, in the fight's order: the robots and Alexander Prime drawn with their layout ids, the futures'
+  icons, time standing still (Temporal Displacement holding the player, the weather and music) and the cones landing in
+  it, his warp in; the busters' bars and the spears' cones; Inception's layout with Shanoa, the orbs, their tethers and
+  shrinking, the slowing zones, the crystals' markers and drops, the True Heart's walk, its gold flight and Enigma Codex,
+  Sacrament's cross, the swords and Super Jump; Wormhole as upstream's plays; Mega Holy, Summon Alexander's layout, the
+  tethers, J Storm and the J Waves, the falls, the countdown's battle talk, a human tank's limit break 3 covering the
+  party with the module on and off, and the last blow.
