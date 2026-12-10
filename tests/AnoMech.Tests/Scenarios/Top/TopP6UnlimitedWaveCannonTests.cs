@@ -8,13 +8,13 @@ namespace AnoMech.Tests;
 
 // Unlimited Wave Cannon cast at 1.9, as each Exaflares part of the Gauntlet starts. Its four exaflares cast 31661 (12 s,
 // r 8, its bar ending at 11.7) at 1.9, 2.9, 3.9 and 4.9, from r 24 on neighbouring compass points the way they turn,
-// facing the centre; then each explodes again every step (1.1 s, or 1.0 s), 8 y further, through the centre to r 24 on
-// the far side. The first exaflare's first explosion, t0, is at 13.9. Puddles (31663, 3 s, r 6) drop under everyone at
-// 11.9, 13.7, 15.6, 17.5, 19.4 and 21.4, each hitting 2.7 s later.
+// facing the centre; then each explodes again 1.1 s on and every step (1.0 s, or 1.1 s) after that, 8 y further, through
+// the centre to r 24 on the far side. The first exaflare's first explosion, t0, is at 13.9. Puddles (31663, 3 s, r 6)
+// drop under everyone at 11.9, 13.9, 15.9, 17.9, 19.9 and 21.9, each hitting 2.7 s later.
 public class TopP6UnlimitedWaveCannonTests
 {
     private const float CastAt = 1.9f;
-    private static readonly float[] Steps = [1.1f, 1.0f];
+    private static readonly float[] Steps = [1.0f, 1.1f];
     private static readonly int[] Points = Enumerable.Range(0, 8).ToArray();
 
     [SetUp]
@@ -59,7 +59,7 @@ public class TopP6UnlimitedWaveCannonTests
             {
                 var expected = explosion.Step == 0
                     ? CastAt + explosion.Exaflare + 11.7f
-                    : CastAt + explosion.Exaflare + 12f + step * explosion.Step;
+                    : CastAt + explosion.Exaflare + 12f + 1.1f + step * (explosion.Step - 1);
                 Assert.That(explosion.HitAt, Is.EqualTo(expected).Within(1e-3f), $"exaflare {explosion.Exaflare} step {explosion.Step}");
             }
         });
@@ -75,14 +75,14 @@ public class TopP6UnlimitedWaveCannonTests
     [TestCase(1.1f, 180, 4.4f, 5.5f)]
     [TestCase(1.1f, 225, 5.4f, 6.5f)]
     [TestCase(1.1f, 270, 6.4f, 7.5f)]
-    [TestCase(1.0f, -45, 7f, 8f)]
-    [TestCase(1.0f, 0, 1f, 2f)]
-    [TestCase(1.0f, 45, 2f, 3f)]
-    [TestCase(1.0f, 90, 3f, 4f)]
-    [TestCase(1.0f, 135, 4f, 5f)]
-    [TestCase(1.0f, 180, 4f, 5f)]
-    [TestCase(1.0f, 225, 5f, 6f)]
-    [TestCase(1.0f, 270, 6f, 7f)]
+    [TestCase(1.0f, -45, 7.1f, 8.1f)]
+    [TestCase(1.0f, 0, 1.1f, 2.1f)]
+    [TestCase(1.0f, 45, 2.1f, 3.1f)]
+    [TestCase(1.0f, 90, 3.1f, 4.1f)]
+    [TestCase(1.0f, 135, 4.1f, 5.1f)]
+    [TestCase(1.0f, 180, 4.1f, 5.1f)]
+    [TestCase(1.0f, 225, 5.1f, 6.1f)]
+    [TestCase(1.0f, 270, 6.1f, 7.1f)]
     public void EachCompassPointAtR14IsHitWhenTheDodgeExpects(float step, int fromFirst, float firstHit, float secondHit)
     {
         Assert.Multiple(() =>
@@ -104,7 +104,7 @@ public class TopP6UnlimitedWaveCannonTests
     {
         var sets = new TopP6UnlimitedWaveCannon(0, true, CastAt).PuddleSets;
 
-        Assert.That(sets.Select(s => s.DropAt), Is.EqualTo(new[] { 11.9f, 13.7f, 15.6f, 17.5f, 19.4f, 21.4f }).Within(1e-3f));
+        Assert.That(sets.Select(s => s.DropAt), Is.EqualTo(new[] { 11.9f, 13.9f, 15.9f, 17.9f, 19.9f, 21.9f }).Within(1e-3f));
         Assert.That(sets.Select(s => s.HitAt - s.DropAt), Has.All.EqualTo(2.7f).Within(1e-3f));
         Assert.That(TopP6UnlimitedWaveCannon.PuddleRadius, Is.EqualTo(6f));
         Assert.That(TopP6UnlimitedWaveCannon.ExplosionRadius, Is.EqualTo(8f));

@@ -14,11 +14,11 @@ namespace AnoMech.Tests;
 // The strat presses every limit break 3 the plan gives a seat no human presses for, at LPDU's times on the Gauntlet's
 // clock, each with its job's real cast and once the gauge is full and nothing else is casting:
 //    4.9   the Cosmo Memory tank, halfway through Cosmo Memory;
-//   150.2 / 156.9   the first melee right after Cosmo Dive 2's bar, the second from the middle once the gauge refills;
-//   178.3 / 188.8   the caster on the comets, the physical ranged through both meteors;
-//   202.5 / 208.8   Magic Number 1's tank early in the cast and its healer a second after the mark;
-//   218.6 / 224.9   Magic Number 2's;
-//   233.0   the enrage holder, early in Run: ****mi*.
+//   150.9 / 157.6   the first melee right after Cosmo Dive 2's bar, the second from the middle once the gauge refills;
+//   179.0 / 189.5   the caster on the comets, the physical ranged through both meteors;
+//   203.6 / 210.7   Magic Number 1's tank early in the cast and its healer a second after the mark;
+//   219.7 / 226.8   Magic Number 2's;
+//   234.1   the enrage holder, early in Run: ****mi*.
 // The second melee's walk to the middle follows the plan's seat; everyone is back on the autos' spots for the Magic
 // Numbers and the enrage. A press still waiting for the gauge once its mechanic has gone off is dropped.
 public class TopP6GauntletLpduAiTests
@@ -62,15 +62,15 @@ public class TopP6GauntletLpduAiTests
         (PartyRole Seat, float Pressed, float Resolved)[] expected =
         [
             (MainTank, 4.9f, 4.9f),
-            (MeleeDpsA, 150.2f, 154.7f),
-            (MeleeDpsB, 156.9f, 161.4f),
-            (CasterDps, 178.3f, 182.8f),
-            (PhysRangedDps, 188.8f, 193.3f),
-            (MainTank, 202.5f, 202.5f),
-            (RegenHealer, 208.8f, 210.8f),
-            (OffTank, 218.6f, 218.6f),
-            (ShieldHealer, 224.9f, 226.9f),
-            (MeleeDpsA, 233.0f, 237.5f),
+            (MeleeDpsA, 150.9f, 155.4f),
+            (MeleeDpsB, 157.6f, 162.1f),
+            (CasterDps, 179.0f, 183.5f),
+            (PhysRangedDps, 189.5f, 194.0f),
+            (MainTank, 203.6f, 203.6f),
+            (RegenHealer, 210.7f, 212.7f),
+            (OffTank, 219.7f, 219.7f),
+            (ShieldHealer, 226.8f, 228.8f),
+            (MeleeDpsA, 234.1f, 238.6f),
         ];
         Assert.That(run.Passed, run.ToString);
         Assert.Multiple(() =>
@@ -110,7 +110,7 @@ public class TopP6GauntletLpduAiTests
             Probe = p =>
             {
                 presses = TopP6GauntletRun.LimitBreaks(p).Presses;
-                if (p.Crossed(31.9f))
+                if (p.Crossed(32.4f))
                     inTheMiddle.AddRange(PerRole.All.Where(r => Vector2.Distance(Flat(p.Member(r)!.Position), Vector2.Zero) < 0.45f));
             },
         });
@@ -202,7 +202,7 @@ public class TopP6GauntletLpduAiTests
             Probe = p =>
             {
                 presses = TopP6GauntletRun.LimitBreaks(p).Presses;
-                if (p.Crossed(31.9f))
+                if (p.Crossed(32.4f))
                     inTheMiddle.AddRange(PerRole.All.Where(r => Vector2.Distance(Flat(p.Member(r)!.Position), Vector2.Zero) < 0.45f));
             },
         });
@@ -225,7 +225,7 @@ public class TopP6GauntletLpduAiTests
         {
             PlayerRole = CasterDps,
             Overrides = o => TopP6GauntletExaflares2LpduAiTests.Pin((TopP6GauntletStateOverrides)o, first, clockwise, 1.1f),
-            Probe = p => { if (p.Crossed(35.2f)) seen = Flat(p.Member(OffTank)!.Position); },
+            Probe = p => { if (p.Crossed(35.7f)) seen = Flat(p.Member(OffTank)!.Position); },
         });
 
         Assert.That(run.Passed, run.ToString);
@@ -283,7 +283,7 @@ public class TopP6GauntletLpduAiTests
 
         Assert.That(run.Passed, run.ToString);
         Assert.That(presses.Select(r => (r.Seat, r.ByHuman)), Is.EqualTo(new[] { (OffTank, true), (MeleeDpsA, false), (MeleeDpsB, false) }));
-        Assert.That(presses[1].CastStartedAt, Is.EqualTo(150.2f).Within(0.05f));
+        Assert.That(presses[1].CastStartedAt, Is.EqualTo(150.9f).Within(0.05f));
     }
 
     private static Vector2 Flat(Vector3 position) => new(position.X, position.Z);

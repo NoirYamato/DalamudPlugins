@@ -173,7 +173,7 @@ internal sealed class TeaP2MissileCommandPullLogs : ITeaPullLogMeasures
     private void ObserveTheMarkers(TeaP2Fight fight)
     {
         var pull = fight.Pull;
-        var markers = pull.HeadMarkers.Where(m => m.Time >= fight.JKick).ToList();
+        var markers = pull.HeadMarkers.Where(m => m.Time >= fight.JKick && fight.InP2(m.Time)).ToList();
         foreach (var mark in markers.Where(m => m.Id == P2LockonId.IceMissile))
         {
             iceMarkers++;
@@ -193,7 +193,7 @@ internal sealed class TeaP2MissileCommandPullLogs : ITeaPullLogMeasures
     private void ObserveTheIce(TeaP2Fight fight)
     {
         var pull = fight.Pull;
-        var marked = pull.HeadMarkers.Where(m => m.Time >= fight.JKick && m.Id == P2LockonId.IceMissile).Select(m => m.Target).ToList();
+        var marked = pull.HeadMarkers.Where(m => m.Time >= fight.JKick && fight.InP2(m.Time) && m.Id == P2LockonId.IceMissile).Select(m => m.Target).ToList();
         foreach (var volley in fight.Volleys(P2ActionId.EarthMissileIce))
         {
             iceMissiles++;
@@ -220,7 +220,7 @@ internal sealed class TeaP2MissileCommandPullLogs : ITeaPullLogMeasures
     {
         var pull = fight.Pull;
         if (fight.Hits(P2ActionId.EarthMissileIce).Concat(fight.Hits(P2ActionId.Enumeration)).Select(h => (DateTimeOffset?)h.Time).Min() is not { } at) return;
-        var marked = PullLog.Clusters(pull.HeadMarkers.Where(m => m.Time >= fight.JKick && m.Id == P2LockonId.Enumeration), m => m.Time, 1)
+        var marked = PullLog.Clusters(pull.HeadMarkers.Where(m => m.Time >= fight.JKick && fight.InP2(m.Time) && m.Id == P2LockonId.Enumeration), m => m.Time, 1)
                             .Select(c => c.Select(m => m.Target).Distinct().ToList()).FirstOrDefault() ?? [];
         var living = marked.Where(p => pull.IsAlive(p, at)).ToList();
         // Each Enumeration's hits go to the circle whose marked player its helper stands on.

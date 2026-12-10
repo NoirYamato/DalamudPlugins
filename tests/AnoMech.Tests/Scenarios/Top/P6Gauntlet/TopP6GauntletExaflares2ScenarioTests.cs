@@ -11,19 +11,19 @@ using static AnoMech.Tests.TopP6GauntletExaflares2LpduAiTests;
 
 namespace AnoMech.Tests;
 
-// The Gauntlet's Exaflares 2 part on its own, from t 0 (Gauntlet time - 124.9). Unless a test says otherwise the first
+// The Gauntlet's Exaflares 2 part on its own, from t 0 (Gauntlet time - 125.1). Unless a test says otherwise the first
 // exaflare is pinned north, the others following clockwise, a 1.1 s step: the party starts beside it at NW, follows round
 // N, NE and E (all r 14) and holds SE (9.9, 9.9) for the dive; the main tank's arm of the Y is W (-6.5, 0) and the
 // off-tank's N (0, -6.5).
 //
 //    1.9  Unlimited Wave Cannon (5 s); the exaflares' 12 s casts at 1.9, 2.9, 3.9 and 4.9 from r 24, each going off on
 //         the rim (decided 13.6 + k), then every 1.1 s 8 y further on through the centre (r 8 circles).
-//   11.9 / 13.7 / 15.6 / 17.5 / 19.4 / 21.4  puddles (r 6) under everyone, each deciding 2.7 s later.
-//   19.6  Cosmo Dive (5.6 s; its bar ends 24.9); 27.6 busters (r 8) on the two closest, a stack (r 6, 6 needed) on the
+//   11.9 / 13.9 / 15.9 / 17.9 / 19.9 / 21.9  puddles (r 6) under everyone, each deciding 2.7 s later.
+//   20.1  Cosmo Dive (5.6 s; its bar ends 25.4); 28.1 busters (r 8) on the two closest, a stack (r 6, 6 needed) on the
 //         farthest. A human tank under a buster needs its big cooldowns while "Require tank mitigation" is on.
-//   34.4 / 37.6  the autos' visuals; Flash Gale (r 5) 0.9 s after each on the main tank and the farthest.
-// A human melee is held to its own melee limit break 3: the first started from the bar's end to 36.1, the second once the
-// first has resolved, to 40.6, each on Alpha Omega and resolved, or it dies as the window closes.
+//   34.9 / 38.1  the autos' visuals; Flash Gale (r 5) 0.9 s after each on the main tank and the farthest.
+// A human melee is held to its own melee limit break 3: the first started from the bar's end to 36.6, the second once the
+// first has resolved, to 41.1, each on Alpha Omega and resolved, or it dies as the window closes.
 public class TopP6GauntletExaflares2ScenarioTests
 {
     private static NegativeRun<TopP6GauntletScenario> ExaflaresDive(PartyRole player)
@@ -38,7 +38,7 @@ public class TopP6GauntletExaflares2ScenarioTests
             .ShouldKill(ActionId.WaveCannon_7BAD, RegenHealer);
 
     // θ0's own point: missed by the rim explosion (10 y), hit by the next one at r 16 (15.0); its own second puddle
-    // there decides only at 16.4.
+    // there decides only at 16.6.
     [Test]
     public void StandingWhereALaterExplosionGoesOffKills()
         => ExaflaresDive(RegenHealer)
@@ -112,7 +112,7 @@ public class TopP6GauntletExaflares2ScenarioTests
 
     // ---- The human's melee limit breaks 3
 
-    private const float FirstMeleeWindowCloses = 36.1f, SecondMeleeWindowCloses = 40.6f;
+    private const float FirstMeleeWindowCloses = 36.6f, SecondMeleeWindowCloses = 41.1f;
 
     // M1's dragoon is the first melee, M2's monk the second. A human who presses nothing dies as its window closes.
     [TestCase(MeleeDpsA, FirstMeleeWindowCloses, TopP6LimitBreaks.FirstDiveMeleeRule)]
@@ -126,8 +126,8 @@ public class TopP6GauntletExaflares2ScenarioTests
     }
 
     // Pressed on Alpha Omega at its cue, the first right after the bar, the second once the first has resolved.
-    [TestCase(MeleeDpsA, 25.5f)]
-    [TestCase(MeleeDpsB, 31f)]
+    [TestCase(MeleeDpsA, 26.0f)]
+    [TestCase(MeleeDpsB, 31.5f)]
     public void AHumanMeleeWhoPressesInItsWindowLives(PartyRole seat, float pressAt)
     {
         var run = HumanMelee(seat, p => TopP6HumanLimitBreak.Press(p.World, pressAt, TopP6GauntletRun.LimitBreak3(seat),
@@ -136,12 +136,12 @@ public class TopP6GauntletExaflares2ScenarioTests
         Assert.That(run.Passed, run.ToString);
     }
 
-    // The second melee may not go before the first has resolved: started at 25.0, ahead of the first's (25.3), which then
+    // The second melee may not go before the first has resolved: started at 25.5, ahead of the first's (25.8), which then
     // waits for it, it doesn't count.
     [Test]
     public void TheSecondMeleeStartingBeforeTheFirstHasResolvedDies()
     {
-        var run = HumanMelee(MeleeDpsB, p => TopP6HumanLimitBreak.Press(p.World, 25f, TopP6GauntletRun.LimitBreak3(MeleeDpsB),
+        var run = HumanMelee(MeleeDpsB, p => TopP6HumanLimitBreak.Press(p.World, 25.5f, TopP6GauntletRun.LimitBreak3(MeleeDpsB),
             () => TopP6GauntletRun.Scenario(p).AlphaOmega?.Enemy));
 
         Assert.That(run.Deaths.Select(d => (d.Role, d.Cause)),
@@ -215,12 +215,12 @@ public class TopP6GauntletExaflares2ScenarioTests
             Assert.That(Times(rows, "ability", ActionId.WaveCannon_7BAD, ActionId.WaveCannon_7BAE),
                         Is.EqualTo(wave.Explosions.Select(e => e.Step == 0 ? e.HitAt + 0.3f : e.HitAt).Order()).Within(0.05f), "the explosions");
             Assert.That(Times(rows, "cast", ActionId.WaveCannon_7BAF),
-                        Is.EqualTo(new[] { 11.9f, 13.7f, 15.6f, 17.5f, 19.4f, 21.4f }.SelectMany(t => Enumerable.Repeat(t, 8))).Within(0.05f), "puddles");
-            Assert.That(Times(rows, "cast", ActionId.CosmoDive), Is.EqualTo(new[] { 19.6f }).Within(0.05f), "Cosmo Dive");
-            Assert.That(Times(rows, "ability", ActionId.CosmoDive_7BA7, ActionId.CosmoDive_7BA8), Is.EqualTo(new[] { 27.6f, 27.6f, 27.6f }).Within(0.05f), "the dive's hits");
-            Assert.That(Times(rows, "ability", ActionId.AlphaOmegaAutoAttack), Is.EqualTo(new[] { 34.4f, 37.6f }).Within(0.05f), "the autos");
-            Assert.That(Times(rows, "ability", ActionId.Unknown7ddf), Is.EqualTo(new[] { 35.3f, 35.3f, 38.5f, 38.5f }).Within(0.05f), "Flash Gale");
-            Assert.That(rows.Where(r => r["kind"] is "ability" or "cast").Select(Time).Max(), Is.EqualTo(38.5f).Within(0.05f),
+                        Is.EqualTo(new[] { 11.9f, 13.9f, 15.9f, 17.9f, 19.9f, 21.9f }.SelectMany(t => Enumerable.Repeat(t, 8))).Within(0.05f), "puddles");
+            Assert.That(Times(rows, "cast", ActionId.CosmoDive), Is.EqualTo(new[] { 20.1f }).Within(0.05f), "Cosmo Dive");
+            Assert.That(Times(rows, "ability", ActionId.CosmoDive_7BA7, ActionId.CosmoDive_7BA8), Is.EqualTo(new[] { 28.1f, 28.1f, 28.1f }).Within(0.05f), "the dive's hits");
+            Assert.That(Times(rows, "ability", ActionId.AlphaOmegaAutoAttack), Is.EqualTo(new[] { 34.9f, 38.1f }).Within(0.05f), "the autos");
+            Assert.That(Times(rows, "ability", ActionId.Unknown7ddf), Is.EqualTo(new[] { 35.8f, 35.8f, 39.0f, 39.0f }).Within(0.05f), "Flash Gale");
+            Assert.That(rows.Where(r => r["kind"] is "ability" or "cast").Select(Time).Max(), Is.EqualTo(39.0f).Within(0.05f),
                         "nothing is cast after the last Flash Gale");
         });
     }

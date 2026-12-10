@@ -11,17 +11,17 @@ using static AnoMech.Tests.TopP6GauntletExaflares1LpduAiTests;
 
 namespace AnoMech.Tests;
 
-// The Gauntlet's Exaflares 1 part on its own, from t 0 (Gauntlet time - 48.6). Unless a test says otherwise the first
+// The Gauntlet's Exaflares 1 part on its own, from t 0 (Gauntlet time - 48.5). Unless a test says otherwise the first
 // exaflare starts east and the others follow clockwise (SE, S, SW), so the party starts NE at (9.9, -9.9) and follows E,
-// SE and S; the lasers go to MT OT H1 H2, then M1 M2 R1 R2; the Wild Charge goes toward the MT; the exaflares step every
-// 1.1 s (x east, z south).
+// SE and S; the lasers go to MT OT H1 H2, then M1 M2 R1 R2; the Wild Charge goes toward the MT; the exaflares step 1.1 s
+// after their first explosion and every 1.0 s after that (x east, z south).
 //
 //    1.9  Unlimited Wave Cannon (5 s); the exaflares' 12 s casts at 1.9 / 2.9 / 3.9 / 4.9, their arrows shown 4.5 s in.
-//   11.9 / 13.7 / 15.6 / 17.5 / 19.4 / 21.4   a puddle (r 6) under everyone, each hitting 2.7 s later.
-//   13.6 + k   exaflare k's first explosion (r 8) on the rim, then one 8 y further every 1.1 s.
-//   24.5  Wave Cannon (10.9 s). 27.5 / 29.5: lasers (8 y wide) from Alpha Omega at four players, then at the other four.
-//   35.8  Wild Charge (8 y wide) toward one player; a human tank among the two at its front needs its big cooldowns while
-//         "Require tank mitigation" is on. 39.9 / 43.1: the autos, Flash Gale 0.9 s after each.
+//   11.9 / 13.9 / 15.9 / 17.9 / 19.9 / 21.9   a puddle (r 6) under everyone, each hitting 2.7 s later.
+//   13.9 + k   exaflare k's first explosion (r 8) on the rim, then one 8 y further 1.1 s on and every 1.0 s after.
+//   25.1  Wave Cannon (10.9 s). 28.1 / 30.1: lasers (8 y wide) from Alpha Omega at four players, then at the other four.
+//   36.4  Wild Charge (8 y wide) toward one player; a human tank among the two at its front needs its big cooldowns while
+//         "Require tank mitigation" is on. 40.5 / 43.7: the autos, Flash Gale 0.9 s after each.
 public class TopP6GauntletExaflares1ScenarioTests
 {
     private const int East = 2;
@@ -65,7 +65,7 @@ public class TopP6GauntletExaflares1ScenarioTests
     [Test]
     public void StayingOnTheLastPuddleKills()
         => Exaflares1(MainTank)
-            .FreezeAt(21.5f)
+            .FreezeAt(22.0f)
             .ShouldKill(ActionId.WaveCannon_7BAF, MainTank);
 
     // ---- Wave Cannon.
@@ -178,17 +178,17 @@ public class TopP6GauntletExaflares1ScenarioTests
             Assert.That(Times(rows, "cast", ActionId.UnlimitedWaveCannon), Is.EqualTo(new[] { 1.9f }).Within(0.05f), "Unlimited Wave Cannon");
             Assert.That(Times(rows, "cast", ActionId.WaveCannon_7BAD), Is.EqualTo(new[] { 1.9f, 2.9f, 3.9f, 4.9f }).Within(0.05f), "the exaflares' casts");
             Assert.That(Times(rows, "ability", ActionId.WaveCannon_7BAD), Is.EqualTo(new[] { 13.9f, 14.9f, 15.9f, 16.9f }).Within(0.05f), "their first explosions");
-            Assert.That(Times(rows, "ability", ActionId.WaveCannon_7BAE).Max(), Is.EqualTo(16.9f + 6 * 1.1f).Within(0.05f), "the last explosion");
+            Assert.That(Times(rows, "ability", ActionId.WaveCannon_7BAE).Max(), Is.EqualTo(16.9f + 1.1f + 5 * 1.0f).Within(0.05f), "the last explosion");
             Assert.That(Times(rows, "cast", ActionId.WaveCannon_7BAF),
-                        Is.EqualTo(Eight(11.9f, 13.7f, 15.6f, 17.5f, 19.4f, 21.4f)).Within(0.05f), "the puddles");
+                        Is.EqualTo(Eight(11.9f, 13.9f, 15.9f, 17.9f, 19.9f, 21.9f)).Within(0.05f), "the puddles");
             Assert.That(Times(rows, "ability", ActionId.WaveCannon_7BAF),
-                        Is.EqualTo(Eight(14.9f, 16.7f, 18.6f, 20.5f, 22.4f, 24.4f)).Within(0.05f), "the puddles going off");
-            Assert.That(Times(rows, "cast", ActionId.WaveCannon_7BA9), Is.EqualTo(new[] { 24.5f }).Within(0.05f), "Wave Cannon");
-            Assert.That(Times(rows, "ability", ActionId.WaveCannonProtean), Is.EqualTo(Four(27.5f, 29.5f)).Within(0.05f), "the lasers");
-            Assert.That(Times(rows, "ability", ActionId.WaveCannonWildCharge), Is.EqualTo(new[] { 35.8f }).Within(0.05f), "Wild Charge");
-            Assert.That(Times(rows, "ability", ActionId.AlphaOmegaAutoAttack), Is.EqualTo(new[] { 39.9f, 43.1f }).Within(0.05f), "the autos");
-            Assert.That(Times(rows, "ability", ActionId.Unknown7ddf), Is.EqualTo(new[] { 40.8f, 40.8f, 44.0f, 44.0f }).Within(0.05f), "Flash Gale");
-            Assert.That(rows.Where(r => r["kind"] is "ability" or "cast").Select(Time).Max(), Is.EqualTo(44.0f).Within(0.05f),
+                        Is.EqualTo(Eight(14.9f, 16.9f, 18.9f, 20.9f, 22.9f, 24.9f)).Within(0.05f), "the puddles going off");
+            Assert.That(Times(rows, "cast", ActionId.WaveCannon_7BA9), Is.EqualTo(new[] { 25.1f }).Within(0.05f), "Wave Cannon");
+            Assert.That(Times(rows, "ability", ActionId.WaveCannonProtean), Is.EqualTo(Four(28.1f, 30.1f)).Within(0.05f), "the lasers");
+            Assert.That(Times(rows, "ability", ActionId.WaveCannonWildCharge), Is.EqualTo(new[] { 36.4f }).Within(0.05f), "Wild Charge");
+            Assert.That(Times(rows, "ability", ActionId.AlphaOmegaAutoAttack), Is.EqualTo(new[] { 40.5f, 43.7f }).Within(0.05f), "the autos");
+            Assert.That(Times(rows, "ability", ActionId.Unknown7ddf), Is.EqualTo(new[] { 41.4f, 41.4f, 44.6f, 44.6f }).Within(0.05f), "Flash Gale");
+            Assert.That(rows.Where(r => r["kind"] is "ability" or "cast").Select(Time).Max(), Is.EqualTo(44.6f).Within(0.05f),
                         "nothing is cast after the second auto");
         });
     }
@@ -239,8 +239,8 @@ public class TopP6GauntletExaflares1ScenarioTests
         var wildCharge = timeline.Rows.Where(r => r["kind"] == "ability" && r["id"] == $"{ActionId.WaveCannonWildCharge}").ToList();
         Assert.Multiple(() =>
         {
-            Assert.That(lasers.Where(r => Time(r) < 28.5f).Select(r => seats![r["target"]]), Is.EquivalentTo(order[..4]), "the first lasers");
-            Assert.That(lasers.Where(r => Time(r) > 28.5f).Select(r => seats![r["target"]]), Is.EquivalentTo(order[4..]), "the second lasers");
+            Assert.That(lasers.Where(r => Time(r) < 29.1f).Select(r => seats![r["target"]]), Is.EquivalentTo(order[..4]), "the first lasers");
+            Assert.That(lasers.Where(r => Time(r) > 29.1f).Select(r => seats![r["target"]]), Is.EquivalentTo(order[4..]), "the second lasers");
             Assert.That(wildCharge.Select(r => seats![r["target"]]), Is.EqualTo(new[] { PhysRangedDps }), "Wild Charge");
         });
     }

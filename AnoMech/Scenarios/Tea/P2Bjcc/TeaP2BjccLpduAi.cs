@@ -24,8 +24,8 @@ public partial class TeaP2BjccLpduAi : IScenarioAi<TeaP2BjccState>
     private const float TheMainTankHasLeftTheStackBeyond = 0.5f;
     private const float TheOffTankStandsInsideTheMainTankBy = 0.65f;
 
-    private const float TheLandingIsFirstLookedForAt = 20.2f;
-    private const float TheLandingIsLastLookedForAt = 21.2f;
+    private const float TheLandingIsFirstLookedForAt = 20.4f;
+    private const float TheLandingIsLastLookedForAt = 21.4f;
     private const float TheLandingIsLookedForEvery = 0.25f;
     private const float TheRayCannotReachASpotFartherFromWhereHeLandedThan = 26.5f;
 
@@ -172,8 +172,8 @@ public partial class TeaP2BjccLpduAi : IScenarioAi<TeaP2BjccState>
     private static bool WellInsideTheRim(Vector2 spot) => spot.Length() <= ThePhysicalRangedStepsNoFurtherOutThan;
 
     private float TheRaysBearingFrom(Vector2 landed)
-        => fight.BruteJustice.Target is { } target && target.IsAlive()
-            ? BearingFrom(landed, Flat(target.Position))
+        => world.Party.Find.Farest(OnTheFloor(landed)) is { } farthest
+            ? BearingFrom(landed, Flat(farthest.Position))
             : 180f - (fight.BruteJustice.Enemy?.Rotation ?? 0f) * 180f / MathF.PI;
 
     private void TheSpotsGoToWhoeverStandsOnThem(Dictionary<PartyRole, Vector2> spots, IReadOnlyCollection<PartyRole> sentThere, float jitter, float deadline)

@@ -144,7 +144,7 @@ internal sealed class TeaP2CompressedPullLogs : ITeaPullLogMeasures
     {
         var pull = fight.Pull;
         var punishing = fight.Volleys(P2ActionId.PunishingWave).Concat(fight.Volleys(P2ActionId.PunishingThunder)).OrderBy(v => v[0].Time).ToList();
-        foreach (var death in pull.Deaths.Where(d => d.Died >= fight.JKick))
+        foreach (var death in pull.Deaths.Where(d => d.Died >= fight.JKick && fight.InP2(d.Died)))
         {
             var carried = TeaP2LogIds.Compressed.Where(status => HeldAt(pull, status, death.Player, death.Died.AddSeconds(-0.01))).ToList();
             if (carried.Count == 0) continue;

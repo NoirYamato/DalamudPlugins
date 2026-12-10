@@ -665,17 +665,26 @@ public class TeaP1LivingLiquidScenarioTests
     }
 
     // The off tank brings the Hand beside the Living Liquid before the glow. A fist that finds them together kills
-    // everyone; taken far off again in time, it kills nobody.
+    // everyone; taken far off again in time, the main tank's bot made to take the Liquid the other way, more than the
+    // fist's 16 y apart, it kills nobody.
     [TestCase(false)]
     [TestCase(true)]
     public void BossesCloseAtTheGlowShowAFistThatNeedsThemApart(bool apartAgain)
     {
         var watch = new Watch();
         Takeover[] takeovers = apartAgain
-            ? [new(30f, new Vector2(3f, -4f)), new(34f, new Vector2(-14.5f, 12f))]
+            ? [new(30f, new Vector2(3f, -4f)), new(34f, new Vector2(-14.5f, 12f)), new(34f, new Vector2(14.5f, -12f), Bot: MainTank)]
             : [new(30f, new Vector2(3f, -4f))];
-        var run = CascadeTwo.Run(OffTank, probe: watch.See, takeovers: takeovers);
+        var (apart, liquid) = (float.NaN, Vector3.Zero);
+        var run = CascadeTwo.Run(OffTank, takeovers: takeovers, probe: p =>
+        {
+            watch.See(p);
+            if (!p.Crossed(38.2f)) return;
+            liquid = Stage.Fight(p).Position(TeaP1Boss.LivingLiquid);
+            apart = TeaParty.Apart(liquid, Stage.Fight(p).Position(TeaP1Boss.LiquidHand));
+        });
 
+        TestContext.Out.WriteLine($"the bosses {apart} y apart as the fist landed, the Liquid on {liquid}");
         Assert.That(watch.ModelStates(P1BNpcBaseId.LiquidHand).First(), Is.EqualTo((33.15f, P1ModelState.HandFist)).Within(0.05f));
         Assert.That(watch.Sent("ability", P1ActionId.HandOfPrayer).Select(s => s.At), Is.EqualTo(new[] { 38.25f }).Within(0.05f));
         if (apartAgain) Assert.That(run.Passed, run.ToString);

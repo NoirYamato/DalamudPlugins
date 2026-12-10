@@ -62,6 +62,10 @@ internal sealed class TeaP2Fight
         CruiseChaser = pull.Casts.Where(c => c.Time >= jKick && pull.BaseOf(c.Source) == P2BNpcBaseId.CruiseChaser).Select(c => (uint?)c.Source).FirstOrDefault()
                        ?? pull.Standing.Concat(pull.Combatants).Where(c => c.Added && c.BNpcBase == P2BNpcBaseId.CruiseChaser && c.Time < jKick)
                               .OrderBy(c => c.Time).Select(c => (uint?)c.Actor).LastOrDefault();
+        var p2Runs = jKick.AddSeconds(P2RunsAtLeast);
+        P3Begins = pull.Casts.Where(c => c.Time > p2Runs && pull.BaseOf(c.Source) == TeaConstants.BNpcBaseId.AlexanderPrime).Select(c => c.Time)
+                       .Concat(pull.Hits.Where(h => h.Time > p2Runs && pull.BaseOf(h.Source) == TeaConstants.BNpcBaseId.AlexanderPrime).Select(h => h.Time))
+                       .Select(t => (DateTimeOffset?)t).Min();
         Wiped = pull.Players.Any() && pull.Players.All(p => pull.Deaths.Any(d => d.Player == p && d.Raised is null))
             ? pull.Players.Max(p => pull.Deaths.Last(d => d.Player == p).Died)
             : null;
@@ -77,6 +81,15 @@ internal sealed class TeaP2Fight
 
     public TeaPull Pull { get; }
     public DateTimeOffset JKick { get; }
+
+    // Where P3 begins, at Alexander Prime's first cast or ability after J Kick, if the pull got there. P3's Wormhole plays a
+    // Super Jump, a ray and its own Brute Justice and Cruise Chaser by P2's ids, so every P2 measure stops here. No party's
+    // damage ends P2 before Gavel (K 131.2), so nothing of his before then is read.
+    public DateTimeOffset? P3Begins { get; }
+    private const double P2RunsAtLeast = 131;
+
+    // From a second before J Kick, where Cruise Chaser warps in, until P3 begins.
+    public bool InP2(DateTimeOffset at) => at >= JKick.AddSeconds(-1) && (P3Begins is not { } p3 || at < p3);
     public uint BruteJustice { get; }
     public uint? CruiseChaser { get; }
 
@@ -93,10 +106,9 @@ internal sealed class TeaP2Fight
 
     public bool BeforeTheWipe(DateTimeOffset at) => Wiped is not { } wiped || at < wiped;
 
-    // From a second before J Kick, where Cruise Chaser warps in.
-    public IReadOnlyList<ActCast> Casts(uint action) => Pull.Casts.Where(c => c.Action == action && c.Time >= JKick.AddSeconds(-1)).ToList();
+    public IReadOnlyList<ActCast> Casts(uint action) => Pull.Casts.Where(c => c.Action == action && InP2(c.Time)).ToList();
 
-    public IReadOnlyList<ActHit> Hits(uint action) => Pull.Hits.Where(h => h.Action == action && h.Time >= JKick.AddSeconds(-1)).ToList();
+    public IReadOnlyList<ActHit> Hits(uint action) => Pull.Hits.Where(h => h.Action == action && InP2(h.Time)).ToList();
 
     // The action's hits, grouped into the times it went off.
     public List<List<ActHit>> Volleys(uint action, double window = 0.5) => PullLog.Clusters(Hits(action), h => h.Time, window);
@@ -104,13 +116,13 @@ internal sealed class TeaP2Fight
     // The casts of the action, one per bar: a cast from several helpers at once is one.
     public List<List<ActCast>> Bars(uint action) => PullLog.Clusters(Casts(action), c => c.Time, 0.5);
 
-    public IEnumerable<ActStatus> Gains(params uint[] statuses) => Pull.Statuses.Where(s => s.Gained && s.Time >= JKick && statuses.Contains(s.Status));
+    public IEnumerable<ActStatus> Gains(params uint[] statuses) => Pull.Statuses.Where(s => s.Gained && s.Time >= JKick && InP2(s.Time) && statuses.Contains(s.Status));
 
-    public IEnumerable<ActStatus> Losses(params uint[] statuses) => Pull.Statuses.Where(s => !s.Gained && s.Time >= JKick && statuses.Contains(s.Status));
+    public IEnumerable<ActStatus> Losses(params uint[] statuses) => Pull.Statuses.Where(s => !s.Gained && s.Time >= JKick && InP2(s.Time) && statuses.Contains(s.Status));
 
-    public IEnumerable<ActCombatant> Appearing(uint bnpcBase) => Pull.Combatants.Where(c => c.Added && c.BNpcBase == bnpcBase && c.Time >= JKick);
+    public IEnumerable<ActCombatant> Appearing(uint bnpcBase) => Pull.Combatants.Where(c => c.Added && c.BNpcBase == bnpcBase && c.Time >= JKick && InP2(c.Time));
 
-    public IEnumerable<ActObject> ObjectsAppearing(uint eobj) => Pull.Objects.Where(o => o.Added && o.BaseId == eobj && o.Time >= JKick);
+    public IEnumerable<ActObject> ObjectsAppearing(uint eobj) => Pull.Objects.Where(o => o.Added && o.BaseId == eobj && o.Time >= JKick && InP2(o.Time));
 
     // When the client dropped an actor or an object: its 04 line or its 261 Remove, whichever came first.
     public DateTimeOffset? LeftAt(uint actor, DateTimeOffset after)

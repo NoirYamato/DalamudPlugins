@@ -583,7 +583,7 @@ public class TeaP2BjccTankTests
     }
 
     // The human main tank presses Holmgang at 19.0 and steps in 12 y west of the landing at 19.8, after the pick: past the
-    // landing's 10 y, and the ray goes through it, aimed at it, all five times.
+    // landing's 10 y, and the ray, aimed at the off tank at the west wall 8 degrees off it, goes through it all five times.
     [Test]
     public void AHumanTanksInvulnerabilityTakesItThroughTheRay()
     {
@@ -611,7 +611,7 @@ public class TeaP2BjccTankTests
         });
 
         Assert.That(invulnerable, Is.True, "under Holmgang as he lands");
-        TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MainTank, P2ActionId.SuperJumpLanding, 20.1f, Fight.StoodWhereHeLanded);
+        TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MainTank, P2ActionId.SuperJumpLanding, 20.3f, Fight.StoodWhereHeLanded);
         Assert.That(run.Deaths, Has.Count.EqualTo(1), run.ToString);
     }
 

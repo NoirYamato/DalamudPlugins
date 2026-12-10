@@ -130,8 +130,11 @@ public static class TeaP2Constants
         public const float ChakramRing = 21.5f;
         // UNVERIFIED: not on the sheet, and one source; under 71 degrees if its reach is 5.75 y or more.
         public const float SpinCrusherHalfAngle = MathF.PI / 4f;
-        // A tornado tethers the nearest player within this of its centre. UNVERIFIED: between 7.35 and 7.8 y.
-        public const float TornadoReach = 7.6f;
+        // A tornado tethers the nearest player within this of its centre. UNVERIFIED: between 5.30 y, the farthest a player
+        // standing still was seen tethered from, and 7.23 y, the nearest one standing still that a free tornado passed
+        // over; its 4 y hitbox and 3 past it taken. The bots, and the strat's checks, keep out of the second.
+        public const float TornadoReach = 7f;
+        public const float BotsKeepOutOfATornado = 7.6f;
         // Drainage hits everyone within this of the player its tornado tethered, centre to centre: the sheet's 6 and a
         // player's hitbox.
         public const float DrainageReach = 6.5f;
@@ -153,7 +156,8 @@ public static class TeaP2Constants
         // An Enumeration holds whoever stands this near its marked player as it goes off: the sheet's range, whose shape
         // the sheet leaves to the fight. UNVERIFIED: between 4.86 and 6.20 y.
         public const float EnumerationRadius = 5f;
-        // UNVERIFIED: not on the sheet, and the sources disagree; a quarter circle here.
+        // UNVERIFIED: not on the sheet, and the sources disagree; a quarter circle here. Players were seen hit up to 41.8
+        // degrees off its line and missed from 44.2, by their centres.
         public const float ApocalypticRayHalfAngle = MathF.PI / 4f;
 
         // The Plasma Shield stands this far ahead of Cruise Chaser's centre along the facing he had as Limit Cut's cast
@@ -234,11 +238,11 @@ public static class TeaP2Constants
         public const float ProvokeTakesHold = 0.38f;
         // Photon's hits go out this long after its release.
         public const float PhotonHitsAfterItsBar = 0.36f;
-        // UNVERIFIED, all three, each counted from when the action named goes out: Brute Justice landing on the farthest
-        // player, as P3's Wormhole lands the same two rows; the ray's first hit and the time between its hits.
-        public const float SuperJumpLandsAfterItsBar = 0.2f;
-        public const float ApocalypticRayFirstHitAfterItStarts = 0.6f;
-        public const float ApocalypticRayHitEvery = 1.1f;
+        // Brute Justice lands on the farthest player this long after Super Jump goes out; the ray's first hit this long
+        // after it starts, and the rest this far apart.
+        public const float SuperJumpLandsAfterItsBar = 0.4f;
+        public const float ApocalypticRayFirstHitAfterItStarts = 0.62f;
+        public const float ApocalypticRayHitEvery = 1.07f;
         // His model is turned this long before the landing and the ray, and again as each goes out: a cast's release
         // plays along the model's facing, which a turn reaches a flush late.
         public const float BruteJusticeTurnsAhead = 0.1f;

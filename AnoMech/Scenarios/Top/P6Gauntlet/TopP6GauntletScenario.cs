@@ -96,8 +96,8 @@ public sealed class TopP6GauntletScenario : IScenario
     private void ExaflaresIntoWaveCannon(float start)
     {
         alphaOmega.UnlimitedWaveCannon(UnlimitedWaveCannon1(state));
-        alphaOmega.WaveCannon(start + 24.5f, state.Lasers1.List, state.WildCharge1Target);
-        alphaOmega.Autos(start + 39.9f);
+        alphaOmega.WaveCannon(start + 25.1f, state.Lasers1.List, state.WildCharge1Target);
+        alphaOmega.Autos(start + 40.5f);
     }
 
     private void CosmoArrowIntoWaveCannon(float start)
@@ -110,9 +110,9 @@ public sealed class TopP6GauntletScenario : IScenario
     private void ExaflaresIntoCosmoDive(float start)
     {
         alphaOmega.UnlimitedWaveCannon(UnlimitedWaveCannon2(state));
-        alphaOmega.CosmoDive(start + 19.6f);
-        alphaOmega.Autos(start + 34.4f);
-        var barEnds = start + 19.6f + Actions.CosmoDive.ResolvesAfter();
+        alphaOmega.CosmoDive(start + 20.1f);
+        alphaOmega.Autos(start + 34.9f);
+        var barEnds = start + 20.1f + Actions.CosmoDive.ResolvesAfter();
         HoldTheHumanTo(TopP6LimitBreakDuty.FirstDiveMelee, barEnds, barEnds + P6Duration.FirstDiveMeleeLatestPress, TopP6LimitBreaks.FirstDiveMeleeRule);
         HoldTheHumanTo(TopP6LimitBreakDuty.SecondDiveMelee, barEnds, barEnds + P6Duration.SecondDiveMeleeLatestPress,
             TopP6LimitBreaks.SecondDiveMeleeRule, afterAnotherMeleeLimitBreak3: true);

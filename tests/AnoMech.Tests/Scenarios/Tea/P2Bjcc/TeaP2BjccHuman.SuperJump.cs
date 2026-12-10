@@ -63,8 +63,8 @@ internal sealed partial record TeaP2BjccHumanPlay
 // Jump's bar, Brute Justice land, the ray's hits, and where everyone and both bosses stand. Half a second into the
 // part, or when its play has it leave the line-up, the tanks walk to the west wall, the five to their spots south of the
 // bosses, R1 to the east wall; half a second after Super Jump's bar shows the five walk west; a tenth after he lands on
-// it R1 steps along the rim, 6.6 y from him, 75 degrees clockwise of the line from him to his target, or the other way
-// when that spot lies past r 19, or toward the middle when that one does too. A tank on a tank's job presses Rampart
+// it R1 steps along the rim, 6.6 y from him, 75 degrees clockwise of the line from him to the living player farthest
+// from him, or the other way when that spot lies past r 19, or toward the middle when that one does too. A tank on a tank's job presses Rampart
 // half a second after the punch's bar shows, or its job's own long cooldown while Rampart still recasts from the mines.
 //
 // A yalm toward a rule's edge: the main tank toward Brute Justice and the off tank away from the main tank, for the
@@ -155,14 +155,8 @@ internal sealed partial class TeaP2BjccHuman
         return clockwise.Length() <= StepsNoFurtherOutThan ? clockwise : counterClockwise.Length() <= StepsNoFurtherOutThan ? counterClockwise : towardTheMiddle;
     }
 
-    // A point the ray's line runs through from where he landed: his target, or with none alive the way he faces.
-    private static Vector2 TheRaysWay(ScenarioProbe p, Vector2 landed)
-    {
-        var bruteJustice = Stage.Fight(p).BruteJustice;
-        if (bruteJustice.Target is { } target && target.IsAlive()) return Flat(target.Position);
-        var faces = bruteJustice.Enemy!.Rotation;
-        return landed + new Vector2(MathF.Sin(faces), MathF.Cos(faces));
-    }
+    // A point the ray's line runs through from where he landed: the living player farthest from him.
+    private static Vector2 TheRaysWay(ScenarioProbe p, Vector2 landed) => TeaP2BjccLpduAiTests.TheFarthestFrom(p, landed);
 
     // -- Its yalm toward a rule's edge --
 

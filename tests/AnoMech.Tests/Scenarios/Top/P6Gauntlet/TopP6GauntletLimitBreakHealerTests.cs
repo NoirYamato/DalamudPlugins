@@ -12,11 +12,11 @@ namespace AnoMech.Tests;
 
 // The healers' limit breaks 3 with the human in either healer seat, playing each healer job beside the other seat's bot
 // (H1 WHM, H2 SCH). Healers go by seat: H1 lifts Magic Number 1's mark, H2 Magic Number 2's, unless the human's healer row
-// swaps them. On the Gauntlet's clock (G), each mark lands on everyone 1.3 s after its hit and kills whoever still carries
-// it 6 s later (both UNVERIFIED); a healer's limit break 3, a 2 s cast, lifts it from all as it lands:
-//   208.1 / 214.1  Magic Number 1's mark (the plan's healer presses at 208.8);
-//   224.2 / 230.2  Magic Number 2's (at 224.9);
-//   232.0 / 247.7  Run: ****mi*, which the enrage holder's melee limit break 3 ends; without it, its damage lands at 262.0.
+// swaps them. On the Gauntlet's clock (G), each mark lands on everyone 2.1 s after its hit and kills whoever still carries
+// it 6 s later; a healer's limit break 3, a 2 s cast, lifts it from all as it lands:
+//   210.0 / 216.0  Magic Number 1's mark (the plan's healer presses at 210.7);
+//   226.1 / 232.1  Magic Number 2's (at 226.8);
+//   233.1 / 248.8  Run: ****mi*, which the enrage holder's melee limit break 3 ends; without it, its damage lands at 263.1.
 // A press with Brilliant Dynamis gives the gauge back, one with Spark of Dynamis doesn't: a healer's wasted press leaves a
 // later limit break waiting for a gauge that never fills, and that one's mechanic kills everyone, saying so.
 public class TopP6GauntletLimitBreakHealerTests
@@ -38,7 +38,7 @@ public class TopP6GauntletLimitBreakHealerTests
     private static string MagicNumberKills(string why = "") => $"Magic Number ({TopP6AlphaOmega.MagicNumberNeedsATankLimitBreak3}{why})";
     private static string RunMiKills(string why = "") => $"Run: ****mi* ({TopP6AlphaOmega.RunMiLanded}{why})";
 
-    private static float MarkRunsOut(TopP6LimitBreakDuty duty) => duty == MagicNumber1Healer ? 214.1f : 230.2f;
+    private static float MarkRunsOut(TopP6LimitBreakDuty duty) => duty == MagicNumber1Healer ? 216.0f : 232.1f;
 
     private static TopP6GauntletHumanSeat FromMagicNumber(PartyRole seat, JobId job)
         => new TopP6GauntletHumanSeat(seat, job).From(TopP6GauntletPart.MagicNumber);
@@ -60,8 +60,8 @@ public class TopP6GauntletLimitBreakHealerTests
         => new TopP6GauntletHumanSeat(seat, job) { Healer = row }.Pressing([duty]).AssertEveryDutyPressedOnceByItsSeat([duty]);
 
     // Pressed with under 2 s of the mark left, it lands after the mark has killed.
-    [TestCase(RegenHealer, JobId.Astrologian, MagicNumber1Healer, 212.5f)]
-    [TestCase(ShieldHealer, JobId.Sage, MagicNumber2Healer, 228.5f)]
+    [TestCase(RegenHealer, JobId.Astrologian, MagicNumber1Healer, 214.4f)]
+    [TestCase(ShieldHealer, JobId.Sage, MagicNumber2Healer, 230.4f)]
     public void AHealerLimitBreak3LandingAfterTheMarkRunsOutIsTooLate(PartyRole seat, JobId job, TopP6LimitBreakDuty duty, float pressAt)
         => FromMagicNumber(seat, job).Play(For(duty, pressAt)).AssertEveryoneDied(MarkRunsOut(duty), P6ActionId.MagicNumber, TheMarkKills());
 
@@ -71,8 +71,8 @@ public class TopP6GauntletLimitBreakHealerTests
         => FromMagicNumber(seat, job).Play().AssertEveryoneDied(MarkRunsOut(duty), P6ActionId.MagicNumber, TheMarkKills());
 
     // Landing before the mark does, it lifts nothing.
-    [TestCase(RegenHealer, JobId.Scholar, MagicNumber1Healer, 205.5f)]
-    [TestCase(ShieldHealer, JobId.WhiteMage, MagicNumber2Healer, 221.5f)]
+    [TestCase(RegenHealer, JobId.Scholar, MagicNumber1Healer, 207.4f)]
+    [TestCase(ShieldHealer, JobId.WhiteMage, MagicNumber2Healer, 223.4f)]
     public void AHealerLimitBreak3LandingBeforeTheMarkLiftsNothing(PartyRole seat, JobId job, TopP6LimitBreakDuty duty, float pressAt)
         => FromMagicNumber(seat, job).Play(For(duty, pressAt)).AssertEveryoneDied(MarkRunsOut(duty), P6ActionId.MagicNumber, TheMarkKills());
 
@@ -95,7 +95,7 @@ public class TopP6GauntletLimitBreakHealerTests
     [Test]
     public void PressingAgainAfterAnInterruptionStillLifts()
         => FromMagicNumber(ShieldHealer, JobId.WhiteMage)
-            .Play(For(MagicNumber2Healer, interruptedAfter: 1f), For(MagicNumber2Healer, 226.5f))
+            .Play(For(MagicNumber2Healer, interruptedAfter: 1f), For(MagicNumber2Healer, 228.4f))
             .AssertClears();
 
     // The second press, with Spark of Dynamis, empties the gauge: Magic Number 2's tank waits for it, and the hit kills
@@ -103,30 +103,30 @@ public class TopP6GauntletLimitBreakHealerTests
     [Test]
     public void PressingMagicNumber1TwiceLeavesTheNextTankWithoutAGauge()
         => FromMagicNumber(RegenHealer, JobId.WhiteMage)
-            .Play(For(MagicNumber1Healer), For(MagicNumber1Healer, 211.0f))
-            .AssertEveryoneDied(222.6f, P6ActionId.MagicNumber, MagicNumberKills(TopP6LimitBreaks.GaugeWasShort));
+            .Play(For(MagicNumber1Healer), For(MagicNumber1Healer, 212.9f))
+            .AssertEveryoneDied(223.7f, P6ActionId.MagicNumber, MagicNumberKills(TopP6LimitBreaks.GaugeWasShort));
 
     // Pressing Magic Number 2 twice leaves the enrage holder's waiting: Run: ****mi* lands and kills everyone.
     [Test]
     public void PressingMagicNumber2TwiceLeavesTheEnrageWithoutAGauge()
         => FromMagicNumber(ShieldHealer, JobId.Scholar)
-            .Play(For(MagicNumber2Healer), For(MagicNumber2Healer, 227.0f))
-            .AssertEveryoneDied(262.0f, P6ActionId.RunMi, RunMiKills(TopP6LimitBreaks.GaugeWasShort));
+            .Play(For(MagicNumber2Healer), For(MagicNumber2Healer, 228.9f))
+            .AssertEveryoneDied(263.1f, P6ActionId.RunMi, RunMiKills(TopP6LimitBreaks.GaugeWasShort));
 
     // The astrologian H2 lifts Magic Number 1's mark ahead of H1's, spending its Brilliant Dynamis there; its own Magic
     // Number 2 then empties the gauge, and the enrage holder's waits.
     [Test]
     public void PressingAtTheOtherHealersMarkLeavesItsOwnShort()
         => FromMagicNumber(ShieldHealer, JobId.Astrologian)
-            .Play(For(MagicNumber1Healer, 208.5f), For(MagicNumber2Healer))
-            .AssertEveryoneDied(262.0f, P6ActionId.RunMi, RunMiKills(TopP6LimitBreaks.GaugeWasShort));
+            .Play(For(MagicNumber1Healer, 210.4f), For(MagicNumber2Healer))
+            .AssertEveryoneDied(263.1f, P6ActionId.RunMi, RunMiKills(TopP6LimitBreaks.GaugeWasShort));
 
     // The sage H1, its own limit break spent, lifts Magic Number 2's mark ahead of H2's: the gauge is empty for the enrage.
     [Test]
     public void TakingTheOtherHealersMarkWithSparkOfDynamisLeavesTheEnrageShort()
         => FromMagicNumber(RegenHealer, JobId.Sage)
-            .Play(For(MagicNumber1Healer), For(MagicNumber2Healer, 224.5f))
-            .AssertEveryoneDied(262.0f, P6ActionId.RunMi, RunMiKills(TopP6LimitBreaks.GaugeWasShort));
+            .Play(For(MagicNumber1Healer), For(MagicNumber2Healer, 226.4f))
+            .AssertEveryoneDied(263.1f, P6ActionId.RunMi, RunMiKills(TopP6LimitBreaks.GaugeWasShort));
 
     // Pressed during Cosmo Memory's cast, before Brilliant Dynamis exists, it spends the gauge for good: the main tank's
     // limit break 3 waits for it, and Cosmo Memory kills everyone.
@@ -160,6 +160,6 @@ public class TopP6GauntletLimitBreakHealerTests
         var result = run.Play();
 
         Assert.That(result.Run.Deaths, Is.Empty, result.Run.ToString);
-        result.AssertReportedOncePerHit((214.1f, 8, TheMarkKills()));
+        result.AssertReportedOncePerHit((216.0f, 8, TheMarkKills()));
     }
 }

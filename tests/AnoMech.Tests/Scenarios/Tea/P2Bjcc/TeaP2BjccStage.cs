@@ -111,8 +111,9 @@ namespace AnoMech.Tests;
 //     9.0   Double Rocket Punch at the main tank. 12.7 its bar ends and it is decided round the main tank. 13.0 it goes
 //           out; Brute Justice holds still to 15.1.
 //     16.0  Super Jump's bar: Brute Justice keeps his spot and facing from here. 16.1 the five past the ray's reach.
-//     19.6  the bar ends: R1, the farthest, is picked. 20.1 he lands on it. 20.2 R1 6.6 y north along the wall.
-//     22.6  Apocalyptic Ray toward the main tank; its hits at 23.2, 24.3, 25.4, 26.5 and 27.6, each killing 0.18 s on.
+//     19.6  the bar ends: R1, the farthest, is picked. 20.3 he lands on it. 20.4 R1 6.6 y north along the wall.
+//     22.6  Apocalyptic Ray toward the farthest, the off tank; its hits at 23.22, 24.29, 25.36, 26.43 and 27.5, each
+//           killing 0.18 s on.
 //     28.3  both fall.
 internal sealed class TeaP2BjccStage
 {
@@ -464,7 +465,7 @@ internal sealed class TeaP2BjccStage
         yield return (0.05f, LineUp);
         yield return (0.6f, ForThePunch);
         yield return (16.1f, PastTheRay);
-        yield return (20.2f, new Dictionary<PartyRole, Vector2> { [PhysRangedDps] = BesideTheLanding });
+        yield return (20.4f, new Dictionary<PartyRole, Vector2> { [PhysRangedDps] = BesideTheLanding });
     }
 
     private IEnumerable<(float At, Func<ScenarioProbe, IReadOnlyDictionary<PartyRole, Vector2>> Spots)> MissileCommandCues()

@@ -294,7 +294,7 @@ public class TeaP1LivingLiquidCascade2LpduHumanTests
     }
 
     // The Living Liquid stops 6 y behind its tank and the Liquid Hand 4.1 y, and a palm needs their centres within
-    // 5.1 y. The main tank's bot has the Liquid on the middle, so an off tank that stops on the middle has the Hand
+    // 6.4 y. The main tank's bot has the Liquid on the middle, so an off tank that stops on the middle has the Hand
     // within reach, by a yalm.
     [Test]
     public void AHumanOffTankWhoStopsOnTheMiddleHasTheHandWithinThePalmsReach([Values] TeaP1HumanPace pace)
@@ -320,22 +320,23 @@ public class TeaP1LivingLiquidCascade2LpduHumanTests
     }
 
     // A main tank that stops on the middle leaves the Living Liquid 6 y short of it, and of the Hand the off tank's
-    // bot has there. Everyone dies by the sim's 5.1 y: the fight's own line is only known to lie between 2.9 and 7.1 y.
+    // bot has there: within the sim's 6.4 y, so nobody dies. The fight's own line lies between 5.58 y, which a palm was
+    // seen to spare, and 7.15 y, which one was seen to kill.
     [Test]
-    public void AHumanMainTankWhoStopsOnTheMiddleLeavesTheLiquidShortAndLosesEveryoneToThePalm(
+    public void AHumanMainTankWhoStopsOnTheMiddleLeavesTheLiquidShortButWithinThePalmsReach(
         [Values(TeaP1OpenQuarter.North, TeaP1OpenQuarter.Southeast, TeaP1OpenQuarter.West)] TeaP1OpenQuarter open, [Values] TeaP1HumanPace pace)
     {
         var roll = CascadeTwo(open, 238);
         var play = new TeaP1LivingLiquidHumanPlay(MainTank, pace, 0.25f) { BringsItsBoss = TeaP1HumanBringsItsBoss.OntoTheMiddle };
         var apart = float.NaN;
-        var (run, _) = Human.Play(roll, play, 238, mayLose: true, probe: p =>
+        var (run, _) = Human.Play(roll, play, 238, probe: p =>
         {
             if (p.Crossed(38.2f)) apart = TeaParty.Apart(Stage.Fight(p).Position(TeaP1Boss.LivingLiquid), Stage.Fight(p).Position(TeaP1Boss.LiquidHand));
         });
 
         TestContext.Out.WriteLine($"The bosses stood {Secs(apart)} y apart as the palm landed");
-        Assert.That(apart, Is.InRange(P1Rules.PalmNeedsThemWithin, 7f));
-        AssertEveryoneDied(run, P1ActionId.HandOfParting, 38.25f, TeaP1LivingLiquid.PalmFoundThemApart);
+        Assert.That(apart, Is.InRange(5.58f, P1Rules.PalmNeedsThemWithin));
+        Assert.That(run.Passed, Is.True, run.ToString);
     }
 
     // The other tank's bot stands its boss's stopping distance past the middle, on the side this tank comes in from.
@@ -358,27 +359,27 @@ public class TeaP1LivingLiquidCascade2LpduHumanTests
     }
 
     // A fist. The off tank waits for the glow on the middle, the Hand 4.1 y behind it and less than 15.6 y from the
-    // Living Liquid, which the main tank's bot holds north-east: under a fist that bot stays where it is. The bosses
-    // are still more than the 12 y a fist asks for apart, so an off tank that stays loses nobody.
+    // Living Liquid, which the main tank's bot holds north-east: under a fist that bot stays where it is. A fist asks
+    // for more than 16 y, so an off tank that stays loses everyone.
     [Test]
-    public void AHumanOffTankWhoWaitsInTheMiddleIsShownAFistAndStayingLosesNobody([Values(TeaP1OpenQuarter.North, TeaP1OpenQuarter.Southeast)] TeaP1OpenQuarter open)
+    public void AHumanOffTankWhoWaitsInTheMiddleIsShownAFistAndStayingLosesEveryone([Values(TeaP1OpenQuarter.North, TeaP1OpenQuarter.Southeast)] TeaP1OpenQuarter open)
     {
         var roll = CascadeTwo(open, 272);
         var play = new TeaP1LivingLiquidHumanPlay(OffTank, TeaP1HumanPace.Walking, 0.25f) { WaitsForTheGlowInTheMiddle = true };
         var apart = float.NaN;
-        var (run, human) = Human.Play(roll, play, 272, probe: p =>
+        var (run, human) = Human.Play(roll, play, 272, mayLose: true, probe: p =>
         {
             if (p.Crossed(38.2f)) apart = TeaParty.Apart(Stage.Fight(p).Position(TeaP1Boss.LivingLiquid), Stage.Fight(p).Position(TeaP1Boss.LiquidHand));
         });
 
         TestContext.Out.WriteLine($"The bosses stood {Secs(apart)} y apart as the fist landed");
         Assert.That(human.SawAPalm, Is.False);
-        Assert.That(apart, Is.InRange(P1Rules.FistNeedsThemBeyond, P1Rules.HandShowsAPalmBeyond));
-        Assert.That(run.Passed, Is.True, run.ToString);
+        Assert.That(apart, Is.InRange(12f, P1Rules.FistNeedsThemBeyond));
+        AssertEveryoneDied(run, P1ActionId.HandOfPrayer, 38.25f, TeaP1LivingLiquid.FistFoundThemTogether);
     }
 
     // Shown the fist, it walks on toward the Living Liquid as it would under a palm, and the Hand comes after it,
-    // inside the 12 y.
+    // inside the 16 y.
     [Test]
     public void AHumanOffTankShownAFistWhoWalksOnTowardTheLiquidLosesEveryone([Values(TeaP1OpenQuarter.North, TeaP1OpenQuarter.Southeast)] TeaP1OpenQuarter open)
     {
@@ -390,9 +391,10 @@ public class TeaP1LivingLiquidCascade2LpduHumanTests
         AssertEveryoneDied(run, P1ActionId.HandOfPrayer, 38.25f, TeaP1LivingLiquid.FistFoundThemTogether);
     }
 
-    // It steps straight away from the Living Liquid, and the Hand follows 4.1 y behind it.
+    // It steps straight away from the Living Liquid, and the Hand follows 4.1 y behind it: 12 y takes them past the
+    // fist's 16 y, as 8 or 10 y would not.
     [Test]
-    public void AHumanOffTankShownAFistWhoStepsAwaySavesEveryone([Values(8f, 10f)] float steps, [Values] TeaP1HumanPace pace)
+    public void AHumanOffTankShownAFistWhoStepsAwaySavesEveryone([Values(12f, 14f)] float steps, [Values] TeaP1HumanPace pace)
     {
         var runs = new TeaP1HumanRuns();
         var (nearest, liquidMoved) = (float.MaxValue, 0f);

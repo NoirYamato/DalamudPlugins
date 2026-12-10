@@ -341,7 +341,7 @@ public partial class TeaP2BjccLpduAi
         var now = world.Events.Elapsed;
         var risesAt = Verdicts(wentOffAt + P2Duration.TornadoRisesAfterTheWater);
         if (now < Verdicts(wentOffAt) - 0.001f || now >= risesAt || carrier is not { } seat || world.Party.Get(seat) is not { } member) return;
-        hazards.Add(TrafficHazard.Circle(Flat(member.Position), P2Geometry.TornadoReach + ATornadoIsWalkedRoundPastItsReachBy + TheBotsKeepOutOfATornadoBy,
+        hazards.Add(TrafficHazard.Circle(Flat(member.Position), P2Geometry.BotsKeepOutOfATornado + ATornadoIsWalkedRoundPastItsReachBy + TheBotsKeepOutOfATornadoBy,
             risesAt, float.PositiveInfinity, spares: [seat]));
     }
 

@@ -269,9 +269,9 @@ public class TeaP1LivingLiquidTankTests
         Assert.That(shown, Is.EqualTo(palm));
     }
 
-    [TestCase(4.9f, false)]
-    [TestCase(5.3f, true)]
-    public void APalmsSlamNeedsTheBossesWithinFivePointOneYalms(float apart, bool kills)
+    [TestCase(6.2f, false)]
+    [TestCase(6.6f, true)]
+    public void APalmsSlamNeedsTheBossesWithinSixPointFourYalms(float apart, bool kills)
     {
         var (run, shown) = GlowAndSlam(apartAtTheGlow: 18f, apartAtTheSlam: apart);
 
@@ -280,9 +280,9 @@ public class TeaP1LivingLiquidTankTests
         else Assert.That(run.Passed, run.ToString);
     }
 
-    [TestCase(11.5f, true)]
-    [TestCase(12.5f, false)]
-    public void AFistsSlamNeedsTheBossesMoreThanTwelveYalmsApart(float apart, bool kills)
+    [TestCase(15.5f, true)]
+    [TestCase(16.5f, false)]
+    public void AFistsSlamNeedsTheBossesMoreThanSixteenYalmsApart(float apart, bool kills)
     {
         var (run, shown) = GlowAndSlam(apartAtTheGlow: 3f, apartAtTheSlam: apart);
 

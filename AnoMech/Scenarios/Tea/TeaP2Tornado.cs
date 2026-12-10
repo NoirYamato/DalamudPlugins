@@ -9,7 +9,8 @@ using Actions = AnoMech.Scenarios.Tea.TeaP2Actions;
 
 namespace AnoMech.Scenarios.Tea;
 
-// One of the phase's Liquid Rages: a tornado on no water, which kills nobody who enters it, and the bots' way round it.
+// One of the phase's Liquid Rages: a tornado on no water, which kills nobody who enters it, and the bots' way round it,
+// P2Geometry.BotsKeepOutOfATornado and a little more.
 // From its first check, P2Duration.TornadoFirstChecksAfterTheWave after the wave that raised it, while it stands
 // unfrozen, it tethers the nearest living player within P2Geometry.TornadoReach of its centre: one in its reach as a
 // check falls due at that moment, and with nobody there whoever comes in first, as soon as one does; after each tether
@@ -44,7 +45,7 @@ public sealed class TeaP2Tornado
         this.presses = presses;
         FirstChecksAt = nextCheckAt = wentOffAt + P2Duration.TornadoFirstChecksAfterTheWave;
         FloodsAt = wentOffAt + P2Duration.TornadoFloodsAfterItsWave;
-        Rage = new TeaLiquidRage(world, centre, P2Geometry.TornadoReach);
+        Rage = new TeaLiquidRage(world, centre, P2Geometry.BotsKeepOutOfATornado);
     }
 
     public TeaLiquidRage Rage { get; }

@@ -19,15 +19,15 @@ internal sealed record TopP6GauntletHumanPress(float At, int Level = 3, bool OnA
     public static float AimFor(TopP6LimitBreakDuty duty) => duty switch
     {
         CosmoMemory => 4.9f,
-        FirstDiveMelee => 150.2f,
-        SecondDiveMelee => 156.9f,
-        Comets => 178.3f,
-        Meteors => 188.8f,
-        MagicNumber1Tank => 202.5f,
-        MagicNumber1Healer => 208.8f,
-        MagicNumber2Tank => 218.6f,
-        MagicNumber2Healer => 224.9f,
-        _ => 233.0f,
+        FirstDiveMelee => 150.9f,
+        SecondDiveMelee => 157.6f,
+        Comets => 179.0f,
+        Meteors => 189.5f,
+        MagicNumber1Tank => 203.6f,
+        MagicNumber1Healer => 210.7f,
+        MagicNumber2Tank => 219.7f,
+        MagicNumber2Healer => 226.8f,
+        _ => 234.1f,
     };
 
     public static bool AimedAtAlphaOmega(TopP6LimitBreakDuty duty) => duty is FirstDiveMelee or SecondDiveMelee or Comets or Meteors or Enrage;
@@ -189,14 +189,14 @@ internal sealed record TopP6GauntletHumanSeatRun(
     }
 
     // The human first, at G `at`, for `cause`, by the enrage's own rule; then, Alpha Omega still standing, everyone else
-    // as Run: ****mi*'s damage lands at 262.0, inside the 5 s before a death freezes the run.
+    // as Run: ****mi*'s damage lands at 263.1, inside the 5 s before a death freezes the run.
     public void AssertTheHumanDiedThenRunMiKilledTheRest(float at, string cause)
     {
         var why = () => $"{Run}{Environment.NewLine}presses: {Describe(Presses)}";
         var runMi = $"Run: ****mi* ({TopP6AlphaOmega.RunMiLanded})";
         Assert.That(Run.Deaths.Select(d => (d.Role, d.Cause)),
                     Is.EqualTo(new[] { (Seat.Seat, cause) }.Concat(PerRole.All.Where(r => r != Seat.Seat).Select(r => (r, runMi)))), why);
-        Assert.That(Run.Deaths.Select(d => G(d.Time)), Is.EqualTo(new[] { at }.Concat(Enumerable.Repeat(262.0f, 7))).Within(Within), why);
+        Assert.That(Run.Deaths.Select(d => G(d.Time)), Is.EqualTo(new[] { at }.Concat(Enumerable.Repeat(263.1f, 7))).Within(Within), why);
     }
 
     public static string Describe(IEnumerable<TopP6LimitBreakPress> presses)

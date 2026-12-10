@@ -263,12 +263,13 @@ public static class TeaP1Constants
         public const float ProteanWaveKnockback = 10f;
         public const float ProteanWaveKnockbackSpeed = 20f;
         // Between the bosses' centres. Farther apart than the first as the Hand glows, it shows a palm, else a fist:
-        // UNVERIFIED where between 15.15 and 16.13 y. A palm's slam needs them within the second: UNVERIFIED where
-        // between 2.9 and 7.1 y, taken for their hitboxes touching. A fist's needs them beyond the third: UNVERIFIED,
-        // anywhere over 2.4 y.
+        // UNVERIFIED where: no fist was seen over 15.15 y, though a few palms showed at 10.80 to 15.50 y. A palm's slam
+        // needs them within the second: UNVERIFIED where between 5.58 y, the farthest seen to kill nobody, and 7.15 y, the
+        // nearest seen to kill everyone; the middle taken. A fist's needs them beyond the third: UNVERIFIED, anywhere
+        // over 15.75 y, since every fist seen killed, the farthest 15.75 y apart.
         public const float HandShowsAPalmBeyond = 15.6f;
-        public const float PalmNeedsThemWithin = 5.1f;
-        public const float FistNeedsThemBeyond = 12f;
+        public const float PalmNeedsThemWithin = 6.4f;
+        public const float FistNeedsThemBeyond = 16f;
         // UNVERIFIED: one cooldown, in the engine's own terms.
         public const float DrainageMitigation = 0.2f;
         public const float EmbolusSpeed = 1.92f;

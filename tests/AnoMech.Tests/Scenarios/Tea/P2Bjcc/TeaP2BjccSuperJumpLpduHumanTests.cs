@@ -31,8 +31,8 @@ public class TeaP2BjccSuperJumpLpduHumanTests
     private static readonly TeaP2HumanPace[] Paces = Enum.GetValues<TeaP2HumanPace>();
 
     private const float PunchReach = 3f, LandingReach = 10f, RayReach = 25.5f, RayHalfAngle = 45f;
-    private const float PunchDecidedAt = 12.7f, PickedAt = 19.6f, LandsAt = 20.1f;
-    private static readonly float[] RayHitsAt = [23.2f, 24.3f, 25.4f, 26.5f, 27.6f];
+    private const float PunchDecidedAt = 12.7f, PickedAt = 19.6f, LandsAt = 20.3f;
+    private static readonly float[] RayHitsAt = [23.22f, 24.29f, 25.36f, 26.43f, 27.5f];
     private static readonly float RayDamageShowsAfter = TeaP2Actions.ApocalypticRayHit.Timing.DamageDelay;
 
     private static string Secs(float seconds) => seconds.ToString("0.##", CultureInfo.InvariantCulture);
@@ -278,11 +278,10 @@ public class TeaP2BjccSuperJumpLpduHumanTests
     }
 
     // Once the punch has landed it walks east to (10, 0) and waits there. Brute Justice, held near the west wall from
-    // Super Jump's bar, lands on R1, the farthest, 8 y from it: the landing kills it alone. His target dead, the ray goes
-    // the way he faces, down his leap, and both of R1's side spots lie past r 19: R1's bot steps toward the middle,
-    // out of the ray, and lives.
+    // Super Jump's bar, lands on R1, the farthest, 8 y from it: the landing kills it alone. The ray still goes at the
+    // farthest, the off tank's bot at the west wall: R1's bot steps clockwise, out of the ray, and lives.
     [Test]
-    public void AHumanMainTankThatWaitsNearTheLandingDiesOfItAloneAndR1StepsTowardTheMiddle()
+    public void AHumanMainTankThatWaitsNearTheLandingDiesOfItAloneAndR1StepsClockwise()
     {
         var problems = new List<string>();
         foreach (var seed in Seeds)
@@ -294,10 +293,10 @@ public class TeaP2BjccSuperJumpLpduHumanTests
                     if (!p.Crossed(22.0f)) return;
                     var fight = Stage.Fight(p);
                     var landed = Flat(fight.BruteJusticeLandedOn!.Value);
-                    var (side, way) = SideSpot(landed, BearingOf(fight.BruteJustice.Enemy!.Rotation));
-                    aside = way == R1Steps.TowardTheMiddle ? Vector2.Distance(Flat(p.Member(PhysRangedDps)!.Position), side) : float.PositiveInfinity;
+                    var (side, way) = SideSpot(landed, Bearing(landed, TheFarthestFrom(p, landed)));
+                    aside = way == R1Steps.Clockwise ? Vector2.Distance(Flat(p.Member(PhysRangedDps)!.Position), side) : float.PositiveInfinity;
                 });
-            if (!(aside < 0.3f)) problems.Add($"seed {seed}: R1 stood {aside} y from its spot toward the middle");
+            if (!(aside < 0.3f)) problems.Add($"seed {seed}: R1 stood {aside} y from its clockwise spot");
             problems.AddRange(Lost(run, (MainTank, Fight.StoodWhereHeLanded, LandsAt)).Select(problem => $"seed {seed}: {problem}"));
         }
 
@@ -498,8 +497,8 @@ public class TeaP2BjccSuperJumpLpduHumanTests
     }
 
     // It stays on its spot on the line-up. H1 on its west spot is then the farthest from Brute Justice, 11 y from him
-    // against R2's 9.5: he lands on H1, and everyone within 10 y of it dies, all but R1, 10.8 y off. His target dead,
-    // the ray goes the way he faces, from H1's spot away from the human: H1, on his centre, dies of its first hit.
+    // against R2's 9.5: he lands on H1, and everyone within 10 y of it dies, all but R1, 10.8 y off. The ray goes at the
+    // farthest left alive, the human: it and H1, on his centre, die of its first hit.
     [Test]
     public void AHumanR1ThatNeverLeavesTheLineUpHasHimLandOnTheFarthestOfTheFiveAndLosesEveryoneElse()
     {
@@ -508,7 +507,8 @@ public class TeaP2BjccSuperJumpLpduHumanTests
         {
             var (run, _) = Human.Play(new TeaP2BjccHumanPlay(PhysRangedDps, TeaP2HumanPace.Walking, 0f) { Crosses = TeaP2HumanCrosses.Never }, seed, mayLose: true);
             var landing = new[] { MainTank, OffTank, ShieldHealer, MeleeDpsA, MeleeDpsB, CasterDps }.Select(seat => (seat, Fight.StoodWhereHeLanded, LandsAt));
-            problems.AddRange(Lost(run, [.. landing, (RegenHealer, TeaP2Actions.CaughtInTheRay, RayHitsAt[0] + RayDamageShowsAfter)]).Select(problem => $"seed {seed}: {problem}"));
+            problems.AddRange(Lost(run, [.. landing, (RegenHealer, TeaP2Actions.CaughtInTheRay, RayHitsAt[0] + RayDamageShowsAfter),
+                (PhysRangedDps, TeaP2Actions.CaughtInTheRay, RayHitsAt[0] + RayDamageShowsAfter)]).Select(problem => $"seed {seed}: {problem}"));
         }
 
         Assert.That(problems, Is.Empty, () => string.Join(Environment.NewLine, problems.Take(12)));

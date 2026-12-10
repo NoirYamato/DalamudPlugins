@@ -40,6 +40,16 @@ public class ExaflareLaneTests
                     Is.EqualTo(new[] { 14f, 15.1f, 16.2f, 17.3f, 18.4f, 19.5f, 20.6f }).Within(1e-4f));
     }
 
+    // A first interval of its own moves the second explosion and every later one with it.
+    [Test]
+    public void AFirstIntervalSpacesOnlyTheSecondFromTheFirst()
+    {
+        var lane = Lane with { Interval = 1f, FirstInterval = 1.1f };
+
+        Assert.That(Enumerable.Range(0, 7).Select(lane.ReleaseAt),
+                    Is.EqualTo(new[] { 14f, 15.1f, 16.1f, 17.1f, 18.1f, 19.1f, 20.1f }).Within(1e-4f));
+    }
+
     // The first decides its hits as its bar ends; an instant at its ActionEffect.
     [Test]
     public void TheFirstHitsAsItsBarEndsTheRestAsTheyGoOff()

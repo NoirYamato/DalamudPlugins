@@ -737,7 +737,7 @@ public sealed record TopP6UnlimitedWaveCannon(int FirstPoint, bool Clockwise, fl
         var degrees = Bearing(exaflare);
         return new ExaflareLane(new Placement(TopP6AlphaOmega.AtBearing(degrees, P6Geometry.ExaflareStartRadius), -degrees * MathF.PI / 180f),
             P6Geometry.ExaflareAdvance, P6Geometry.ExaflareExplosions, CastAt + exaflare * P6Duration.ExaflaresApart, ExaflareStep,
-            Actions.ExaflareFirstExplosion, Actions.ExaflareExplosion);
+            Actions.ExaflareFirstExplosion, Actions.ExaflareExplosion, P6Duration.ExaflareFirstStep);
     }
 
     // The first exaflare's first explosion: the moment the dodge is timed from.

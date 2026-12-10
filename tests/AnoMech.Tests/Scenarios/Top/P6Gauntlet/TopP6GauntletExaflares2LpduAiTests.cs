@@ -19,21 +19,22 @@ namespace AnoMech.Tests;
 //    2.0  Unlimited Wave Cannon's cast (1.9): out of the hitbox to watch the arrows, MT (0, -14), the rest (0, 14);
 //         the OT is out already.
 //    8.0  the second arrow has shown (7.4): everyone into the middle, where the first puddles drop (11.9).
-//   12.9  out to θ0 - 45s, beside the first exaflare away from the second; the second puddles drop on the way (13.7).
-//   16.2  the first exaflare has gone past at r 8 (16.1 with a 1.1 s step): on to θ0. Puddles 3-6 drop at 15.6, 17.5,
-//         19.4 and 21.4.
-//   17.9 / 19.8  on to θ0 + 45s, then θ0 + 90s.
-//   21.5  the six hold on θ0 + 135s, where the last exaflare started; the tanks cross the boss into a Y at r 6.5, the
+//   12.4  out to r 8 at θ0 - 90s, away from the exaflares, where the second puddles drop (13.9); 14.1 on to θ0 - 45s,
+//         beside the first exaflare away from the second.
+//   16.2  the first exaflare has gone past at r 8 (16.2 with a 1.1 s step): on to θ0. Puddles 3-6 drop at 15.9, 17.9,
+//         19.9 and 21.9.
+//   18.1 / 20.1  on to θ0 + 45s, then θ0 + 90s.
+//   22.0  the six hold on θ0 + 135s, where the last exaflare started; the tanks cross the boss into a Y at r 6.5, the
 //         MT 135° and the OT 225° clockwise from the party's bearing: left and right of the far line as the party
 //         faces the boss.
-//   25.3  the first melee presses its limit break 3 on Alpha Omega right after the Cosmo Dive bar (24.9); its 4.5 s cast
-//         holds it on the hold until 29.8.
-//   28.0  after the dive (27.6): back to the auto spots, but the OT walks out to (16, 0), past the hold's r 14 so a melee
+//   25.8  the first melee presses its limit break 3 on Alpha Omega right after the Cosmo Dive bar (25.4); its 4.5 s cast
+//         holds it on the hold until 30.3.
+//   28.5  after the dive (28.1): back to the auto spots, but the OT walks out to (16, 0), past the hold's r 14 so a melee
 //         still casting there is never the farthest, or to (-16, 0) when the hold is within 5.5 y of that, clear of
 //         its Flash Gale; the second melee goes to the middle instead and the MT makes room for it, back to (0, -7), so
 //         it is out of the MT's Flash Gale.
-//   32.0  the second melee presses its limit break 3 from the middle, once the first's has landed and refilled the
-//         gauge; while the first's hasn't, it waits for it, until the first's window closes (36.1).
+//   32.5  the second melee presses its limit break 3 from the middle, once the first's has landed and refilled the
+//         gauge; while the first's hasn't, it waits for it, until the first's window closes (36.6).
 public class TopP6GauntletExaflares2LpduAiTests
 {
     internal const int LpduStrat = 0;
@@ -69,11 +70,11 @@ public class TopP6GauntletExaflares2LpduAiTests
             _ => AutoSpots[r],
         });
 
-    internal static readonly float[] MovesAt = [0f, 2f, 8f, 12.9f, 16.2f, 17.9f, 19.8f, 21.5f, 28f];
+    internal static readonly float[] MovesAt = [0f, 2f, 8f, 12.4f, 14.1f, 16.2f, 18.1f, 20.1f, 22.0f, 28.5f];
 
     // The first melee's 4.5 s limit break 3, pressed right after the Cosmo Dive bar; it walks on as it resolves.
-    internal const float FirstMeleePresses = 25.3f, FirstMeleeResolves = 29.8f;
-    internal const float SecondMeleePresses = 32f, SecondMeleeResolves = 36.5f;
+    internal const float FirstMeleePresses = 25.8f, FirstMeleeResolves = 30.3f;
+    internal const float SecondMeleePresses = 32.5f, SecondMeleeResolves = 37.0f;
 
     // Read off the scenario's own exaflares: the k-th starts on wave.Bearing(k).
     internal static TopP6UnlimitedWaveCannon Wave(int first, bool clockwise, float step = 1.1f)
@@ -82,6 +83,8 @@ public class TopP6GauntletExaflares2LpduAiTests
     internal static Vector2 OnTheDodgeRing(float bearing) => Flat(TopP6AlphaOmega.AtBearing(bearing, FollowRadius));
 
     internal static Vector2 StartPoint(TopP6UnlimitedWaveCannon wave) => Flat(TopP6AlphaOmega.AtBearing(wave.Bearing(0) - 45f * wave.Turn, FollowRadius));
+
+    internal static Vector2 HalfwayOut(TopP6UnlimitedWaveCannon wave) => Flat(TopP6AlphaOmega.AtBearing(wave.Bearing(0) - 90f * wave.Turn, 8f));
 
     // Each move's spot for every seat, written from the rule.
     internal static Dictionary<PartyRole, Vector2> Expected(float move, int first, bool clockwise)
@@ -92,14 +95,15 @@ public class TopP6GauntletExaflares2LpduAiTests
         return move switch
         {
             0f => AutoSpots,
-            28f => AutoSpotsAfterTheDive(first, clockwise),
+            28.5f => AutoSpotsAfterTheDive(first, clockwise),
             2f => SteppedOut,
             8f => Everyone(Vector2.Zero),
-            12.9f => Everyone(StartPoint(wave)),
+            12.4f => Everyone(HalfwayOut(wave)),
+            14.1f => Everyone(StartPoint(wave)),
             16.2f => Everyone(OnTheDodgeRing(wave.Bearing(0))),
-            17.9f => Everyone(OnTheDodgeRing(wave.Bearing(1))),
-            19.8f => Everyone(OnTheDodgeRing(wave.Bearing(2))),
-            21.5f => PerRole.All.ToDictionary(r => r, r => r switch
+            18.1f => Everyone(OnTheDodgeRing(wave.Bearing(1))),
+            20.1f => Everyone(OnTheDodgeRing(wave.Bearing(2))),
+            22.0f => PerRole.All.ToDictionary(r => r, r => r switch
             {
                 MainTank => Flat(TopP6AlphaOmega.AtBearing(hold + 135f, TankRadius)),
                 OffTank => Flat(TopP6AlphaOmega.AtBearing(hold + 225f, TankRadius)),
@@ -136,12 +140,14 @@ public class TopP6GauntletExaflares2LpduAiTests
             {
                 var state = State(first, clockwise);
                 var why = $"first {first}, clockwise {clockwise}";
-                Assert.That(Distance(StratsStartPoint(first, clockwise), Expected(12.9f, first, clockwise)[MainTank]),
+                Assert.That(Distance(TopP6LpduAi.HalfwayOutWhereTheSecondPuddlesDrop(first, clockwise), Expected(12.4f, first, clockwise)[MainTank]),
+                            Is.LessThan(0.01f), $"{why}: halfway out");
+                Assert.That(Distance(StratsStartPoint(first, clockwise), Expected(14.1f, first, clockwise)[MainTank]),
                             Is.LessThan(0.01f), $"{why}: start");
                 for (var k = 0; k < 3; k++)
-                    Assert.That(Distance(TopP6LpduAi.OnTheExaflarePath(first, clockwise, k), Expected(MovesAt[4 + k], first, clockwise)[MainTank]),
+                    Assert.That(Distance(TopP6LpduAi.OnTheExaflarePath(first, clockwise, k), Expected(MovesAt[5 + k], first, clockwise)[MainTank]),
                                 Is.LessThan(0.01f), $"{why}: exaflare {k}'s point");
-                Assert.That(Distance(TopP6GauntletLpduAi.PartyDiveHold(state), Expected(21.5f, first, clockwise)[RegenHealer]),
+                Assert.That(Distance(TopP6GauntletLpduAi.PartyDiveHold(state), Expected(22.0f, first, clockwise)[RegenHealer]),
                             Is.LessThan(0.01f), $"{why}: hold");
             }
         });
@@ -203,7 +209,7 @@ public class TopP6GauntletExaflares2LpduAiTests
             foreach (var move in MovesAt)
                 foreach (var role in PerRole.All.Where(r => r != player))
                 {
-                    var setsOff = move == 28f && role == MeleeDpsA ? FirstMeleeResolves : move;
+                    var setsOff = move == 28.5f && role == MeleeDpsA ? FirstMeleeResolves : move;
                     if (!p.Crossed(setsOff + 0.05f)) continue;
                     var member = p.Member(role)!;
                     var heading = Flat(member.MoveDestination ?? member.Position);
@@ -221,7 +227,7 @@ public class TopP6GauntletExaflares2LpduAiTests
     public void TheFirstMeleeHoldsStillWhileItsLimitBreakCasts()
     {
         var seen = new Dictionary<float, Vector2>();
-        float[] times = [FirstMeleePresses + 0.1f, 28.1f, FirstMeleeResolves - 0.05f];
+        float[] times = [FirstMeleePresses + 0.1f, 28.6f, FirstMeleeResolves - 0.05f];
         var run = Run(MainTank, 2, true, 1.1f, p =>
         {
             foreach (var at in times)
@@ -230,17 +236,19 @@ public class TopP6GauntletExaflares2LpduAiTests
 
         Assert.That(run.Passed, run.ToString);
         Assert.That(seen.Values.Select(at => Distance(at, seen[times[0]])), Has.All.LessThan(0.01f), "still while casting");
-        Assert.That(Distance(seen[times[0]], Expected(21.5f, 2, true)[MeleeDpsA]), Is.LessThan(Tolerance), "on the hold");
+        Assert.That(Distance(seen[times[0]], Expected(22.0f, 2, true)[MeleeDpsA]), Is.LessThan(Tolerance), "on the hold");
     }
 
-    // Settled: before the first exaflare arrow, in the middle, at the start point, at the dive, as the second melee
-    // presses its limit break (the first, held by its own cast until 29.8, still on its way to its spot) and at the autos.
+    // Settled: before the first exaflare arrow, in the middle, halfway out, at the start point, at the dive, as the second
+    // melee presses its limit break (the first, held by its own cast until 30.3, still on its way to its spot) and at the
+    // autos.
     [TestCase(6.0f, 2f)]
     [TestCase(11.8f, 8f)]
-    [TestCase(16.1f, 12.9f)]
-    [TestCase(27.5f, 21.5f)]
-    [TestCase(32.0f, 28f)]
-    [TestCase(35.2f, 28f)]
+    [TestCase(14.0f, 12.4f)]
+    [TestCase(16.1f, 14.1f)]
+    [TestCase(28.0f, 22.0f)]
+    [TestCase(32.5f, 28.5f)]
+    [TestCase(35.7f, 28.5f)]
     public void StandsOnTheStratsSpots(float at, float move)
     {
         var problems = new List<string>();
@@ -250,7 +258,7 @@ public class TopP6GauntletExaflares2LpduAiTests
             var run = Run(player, first, clockwise, 1.1f, p =>
             {
                 if (!p.Crossed(at)) return;
-                foreach (var role in PerRole.All.Where(r => r != player && !(r == MeleeDpsA && at < 33f && move == 28f)))
+                foreach (var role in PerRole.All.Where(r => r != player && !(r == MeleeDpsA && at < 33.5f && move == 28.5f)))
                 {
                     var off = Distance(Flat(p.Member(role)!.Position), Expected(move, first, clockwise)[role]);
                     if (off > Tolerance) problems.Add($"first {first}, clockwise {clockwise}: {role} stood {off:F2} y off its spot at {at}");
@@ -284,16 +292,16 @@ public class TopP6GauntletExaflares2LpduAiTests
         });
     }
 
-    // The human first melee presses late in its window (31.1, G 156.0) and stays on the hold, 0.8 y outward of it, through
-    // both Flash Gales after the dive (35.3 and 38.5): the off-tank is still the farthest at each, and its Flash Gale is
+    // The human first melee presses late in its window (31.6, G 156.7) and stays on the hold, 0.8 y outward of it, through
+    // both Flash Gales after the dive (35.8 and 39.0): the off-tank is still the farthest at each, and its Flash Gale is
     // clear of the hold, with the hold east (the off-tank west), west or south-east.
     [TestCase(5, false)]
     [TestCase(3, true)]
     [TestCase(0, true)]
     public void AFirstMeleeStillOnTheHoldOutlastsBothFlashGales(int first, bool clockwise)
     {
-        const float DiveHits = 27.6f, PressesAt = 31.1f;
-        float[] flashGales = [35.3f, 38.5f];
+        const float DiveHits = 28.1f, PressesAt = 31.6f;
+        float[] flashGales = [35.8f, 39.0f];
         var hold = OnTheDodgeRing(Wave(first, clockwise).Bearing(3));
         var leads = new List<float>();
         var run = ScenarioRun.Execute(typeof(TopP6GauntletScenario), LpduStrat, Random.Shared.Next(), new ScenarioRunOptions
@@ -323,11 +331,11 @@ public class TopP6GauntletExaflares2LpduAiTests
 
     // The arrows only show 4.5 s into each exaflare's cast, so until the second has shown (7.4) nobody may give the
     // pattern away: the same seed's seats stand on the same spots, frame by frame, whatever the roll, up to the move
-    // out of the middle (12.9).
+    // out of the middle (12.4).
     [Test]
     public void NothingDependsOnTheRollBeforeTheSecondArrowShows()
     {
-        const float OutOfTheMiddle = 12.9f;
+        const float OutOfTheMiddle = 12.4f;
         var seed = Random.Shared.Next();
         var runs = new[] { (0, true), (5, false), (7, true) }.Select(pattern =>
         {
@@ -379,7 +387,7 @@ public class TopP6GauntletExaflares2LpduAiTests
                 for (; rowsRead < rows.Count; rowsRead++)
                     if (rows[rowsRead] is var row && row["kind"] == "ability" && limitBreaks.Keys.Any(id => row["id"] == $"{id}"))
                         fired.Add((p.Time, seats[row["actor"]], row["target"]));
-                if (p.Crossed(25.2f) || p.Crossed(29.9f) || p.Crossed(31.9f) || p.Crossed(36.6f)) bars.Add(p.World.Party.LimitBreak.FilledBars);
+                if (p.Crossed(25.7f) || p.Crossed(30.4f) || p.Crossed(32.4f) || p.Crossed(37.1f)) bars.Add(p.World.Party.LimitBreak.FilledBars);
             },
         });
 

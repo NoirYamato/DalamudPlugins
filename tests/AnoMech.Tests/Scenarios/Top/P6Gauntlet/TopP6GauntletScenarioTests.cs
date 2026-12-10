@@ -14,9 +14,9 @@ using static AnoMech.Scenarios.Top.TopP6Constants;
 
 namespace AnoMech.Tests;
 
-// The whole Gauntlet on one clock, G = 0 1.9 s before Cosmo Memory's cast; the parts start at 0, 48.6, 90.9, 124.9,
-// 164.8 and 199.9. Every boss event lands where the fight's timeline has it (within 0.1 s), the autos after Wave
-// Cannon 2 included (122.4 / 125.6), then both Magic Numbers (201.8 / 217.9) with their marks and Run: ****mi* (232.0),
+// The whole Gauntlet on one clock, G = 0 1.9 s before Cosmo Memory's cast; the parts start at 0, 48.5, 91.3, 125.1,
+// 165.5 and 201.0. Every boss event lands where the fight's timeline has it (within 0.1 s), the autos after Wave
+// Cannon 2 included (122.8 / 126.0), then both Magic Numbers (202.9 / 219.0) with their marks and Run: ****mi* (233.1),
 // which the enrage holder's melee limit break 3 ends by defeating Alpha Omega. A run started from a later part picks the
 // fight up there: Alpha Omega, the party on its spots for the autos, the gauge as the party's own generation has it, and
 // Brilliant or Spark of Dynamis as the plan's presses before then leave them.
@@ -71,9 +71,9 @@ public class TopP6GauntletScenarioTests
             Probe = p =>
             {
                 rows = p.Fake.Timeline.Rows;
-                foreach (var at in new[] { 208.0f, 208.2f, 210.7f, 211.0f, 224.1f, 224.3f, 226.8f, 227.1f })
+                foreach (var at in new[] { 209.9f, 210.1f, 212.6f, 212.9f, 226.0f, 226.2f, 228.7f, 229.0f })
                     if (p.Crossed(at)) marked[at] = PerRole.All.Count(r => p.Member(r)!.HasStatus(P6StatusId.MagicNumber));
-                foreach (var at in new[] { 237.4f, 237.7f })
+                foreach (var at in new[] { 238.5f, 238.8f })
                     if (p.Crossed(at)) alphaOmegaAlive[at] = TopP6GauntletRun.Scenario(p).AlphaOmega!.Enemy.IsAlive();
             },
         });
@@ -83,49 +83,49 @@ public class TopP6GauntletScenarioTests
         {
             Expect(rows, "cast", ActionId.CosmoMemory, [1.9f], "Cosmo Memory's cast");
             Expect(rows, "ability", ActionId.CosmoMemory, [7.9f], "Cosmo Memory's hit");
-            Expect(rows, "ability", ActionId.AlphaOmegaAutoAttack, [12.0f, 15.2f, 46.2f, 49.4f, 88.5f, 91.7f, 122.4f, 125.6f, 159.3f, 162.5f], "the autos");
-            Expect(rows, "ability", ActionId.Unknown7ddf, Times(2, 12.9f, 16.1f, 47.1f, 50.3f, 89.4f, 92.6f, 123.3f, 126.5f, 160.2f, 163.4f), "Flash Gale");
-            Expect(rows, "cast", ActionId.CosmoArrow, [16.3f, 92.8f], "Cosmo Arrow");
-            Expect(rows, "cast", ActionId.CosmoDive, [31.4f, 144.5f], "Cosmo Dive's casts");
-            Expect(rows, "ability", ActionId.CosmoDive, [37.0f, 150.1f], "Cosmo Dive's bar ends");
-            Expect(rows, "ability", ActionId.CosmoDive_7BA7, Times(2, 39.4f, 152.5f), "the dives' busters");
-            Expect(rows, "ability", ActionId.CosmoDive_7BA8, [39.4f, 152.5f], "the dives' stacks");
-            Expect(rows, "cast", ActionId.UnlimitedWaveCannon, [50.5f, 126.8f], "Unlimited Wave Cannon");
-            Expect(rows, "cast", ActionId.WaveCannon_7BAD, [50.5f, 51.5f, 52.5f, 53.5f, 126.8f, 127.8f, 128.8f, 129.8f], "the exaflares' casts");
-            Expect(rows, "ability", ActionId.WaveCannon_7BAD, [62.5f, 63.5f, 64.5f, 65.5f, 138.8f, 139.8f, 140.8f, 141.8f], "the first explosions");
+            Expect(rows, "ability", ActionId.AlphaOmegaAutoAttack, [12.0f, 15.2f, 46.2f, 49.4f, 89.0f, 92.2f, 122.8f, 126.0f, 160.0f, 163.2f], "the autos");
+            Expect(rows, "ability", ActionId.Unknown7ddf, Times(2, 12.9f, 16.1f, 47.1f, 50.3f, 89.9f, 93.1f, 123.7f, 126.9f, 160.9f, 164.1f), "Flash Gale");
+            Expect(rows, "cast", ActionId.CosmoArrow, [16.3f, 93.2f], "Cosmo Arrow");
+            Expect(rows, "cast", ActionId.CosmoDive, [31.4f, 145.2f], "Cosmo Dive's casts");
+            Expect(rows, "ability", ActionId.CosmoDive, [37.0f, 150.8f], "Cosmo Dive's bar ends");
+            Expect(rows, "ability", ActionId.CosmoDive_7BA7, Times(2, 39.4f, 153.2f), "the dives' busters");
+            Expect(rows, "ability", ActionId.CosmoDive_7BA8, [39.4f, 153.2f], "the dives' stacks");
+            Expect(rows, "cast", ActionId.UnlimitedWaveCannon, [50.4f, 127.0f], "Unlimited Wave Cannon");
+            Expect(rows, "cast", ActionId.WaveCannon_7BAD, [50.4f, 51.4f, 52.4f, 53.4f, 127.0f, 128.0f, 129.0f, 130.0f], "the exaflares' casts");
+            Expect(rows, "ability", ActionId.WaveCannon_7BAD, [62.4f, 63.4f, 64.4f, 65.4f, 139.0f, 140.0f, 141.0f, 142.0f], "the first explosions");
             Expect(rows, "cast", ActionId.WaveCannon_7BAF,
-                   Times(8, 60.5f, 62.3f, 64.2f, 66.1f, 68.0f, 70.0f, 136.8f, 138.6f, 140.5f, 142.4f, 144.3f, 146.3f), "the puddles");
-            Expect(rows, "cast", ActionId.WaveCannon_7BA9, [73.1f, 106.93f], "Wave Cannon");
-            Expect(rows, "ability", ActionId.WaveCannonProtean, Times(4, 76.1f, 78.1f, 109.97f, 111.97f), "the lasers");
-            Expect(rows, "ability", ActionId.WaveCannonWildCharge, [84.4f, 118.3f], "Wild Charge");
-            Expect(rows, "cast", P6ActionId.CosmoMeteor, [166.7f], "Cosmo Meteor");
-            Expect(rows, "cast", P6ActionId.CosmoMeteorBait, Times(8, 171.7f), "the baits drop");
-            Expect(rows, "spawn", P6BNpcBaseId.CosmoMeteor, Times(2, 174.1f), "the meteors spawn");
-            Expect(rows, "spawn", P6BNpcBaseId.CosmoComet, Times(6, 174.1f), "the comets spawn");
-            Expect(rows, "ability", P6ActionId.CosmoMeteorSpread, Times(4, 176.8f, 177.8f, 182.8f, 183.8f), "the spreads");
-            Expect(rows, "ability", P6ActionId.CosmoMeteorFlare, Times(3, 194.8f), "the flares");
-            Expect(rows, "ability", P6ActionId.CosmoMeteorStack, [194.8f], "the stack");
-            Expect(rows, "ability", P6ActionId.CosmoMeteorFinish, [195.8f], "Cosmo Meteor's last visual");
+                   Times(8, 60.4f, 62.4f, 64.4f, 66.4f, 68.4f, 70.4f, 137.0f, 139.0f, 141.0f, 143.0f, 145.0f, 147.0f), "the puddles");
+            Expect(rows, "cast", ActionId.WaveCannon_7BA9, [73.6f, 107.33f], "Wave Cannon");
+            Expect(rows, "ability", ActionId.WaveCannonProtean, Times(4, 76.6f, 78.6f, 110.37f, 112.37f), "the lasers");
+            Expect(rows, "ability", ActionId.WaveCannonWildCharge, [84.9f, 118.7f], "Wild Charge");
+            Expect(rows, "cast", P6ActionId.CosmoMeteor, [167.4f], "Cosmo Meteor");
+            Expect(rows, "cast", P6ActionId.CosmoMeteorBait, Times(8, 172.4f), "the baits drop");
+            Expect(rows, "spawn", P6BNpcBaseId.CosmoMeteor, Times(2, 174.8f), "the meteors spawn");
+            Expect(rows, "spawn", P6BNpcBaseId.CosmoComet, Times(6, 174.8f), "the comets spawn");
+            Expect(rows, "ability", P6ActionId.CosmoMeteorSpread, Times(4, 177.5f, 178.5f, 183.5f, 184.5f), "the spreads");
+            Expect(rows, "ability", P6ActionId.CosmoMeteorFlare, Times(3, 195.5f), "the flares");
+            Expect(rows, "ability", P6ActionId.CosmoMeteorStack, [195.5f], "the stack");
+            Expect(rows, "ability", P6ActionId.CosmoMeteorFinish, [196.5f], "Cosmo Meteor's last visual");
             Expect(rows, "cast", P6ActionId.CosmoMeteorEnrage, [], "no add enrages");
-            Expect(rows, "cast", P6ActionId.MagicNumber, [201.8f, 217.9f], "Magic Number");
-            Expect(rows, "ability", P6ActionId.MagicNumber, [206.8f, 222.9f], "Magic Number's hits");
-            Expect(rows, "cast", P6ActionId.RunMi, [232.0f], "Run: ****mi*");
+            Expect(rows, "cast", P6ActionId.MagicNumber, [202.9f, 219.0f], "Magic Number");
+            Expect(rows, "ability", P6ActionId.MagicNumber, [207.9f, 224.0f], "Magic Number's hits");
+            Expect(rows, "cast", P6ActionId.RunMi, [233.1f], "Run: ****mi*");
             Expect(rows, "ability", P6ActionId.RunMi, [], "Alpha Omega falls before Run: ****mi* lands");
             Assert.That(marked, Is.EqualTo(new Dictionary<float, int>
             {
-                [208.0f] = 0, [208.2f] = 8, [210.7f] = 8, [211.0f] = 0,
-                [224.1f] = 0, [224.3f] = 8, [226.8f] = 8, [227.1f] = 0,
-            }), "each Magic Number's mark lands on everyone 1.3 s after the hit and the healer's limit break 3 lifts it");
-            Assert.That(alphaOmegaAlive, Is.EqualTo(new Dictionary<float, bool> { [237.4f] = true, [237.7f] = false }),
+                [209.9f] = 0, [210.1f] = 8, [212.6f] = 8, [212.9f] = 0,
+                [226.0f] = 0, [226.2f] = 8, [228.7f] = 8, [229.0f] = 0,
+            }), "each Magic Number's mark lands on everyone 2.1 s after the hit and the healer's limit break 3 lifts it");
+            Assert.That(alphaOmegaAlive, Is.EqualTo(new Dictionary<float, bool> { [238.5f] = true, [238.8f] = false }),
                         "the enrage holder's melee limit break 3 defeats Alpha Omega as it lands");
             Assert.That(run.Elapsed, Is.InRange(249f, 251f), "the run ends a second after Run: ****mi*'s cast would have gone off");
             Assert.That(run.Warnings, Has.None.Contains("dropped"), "every helper cast found a free helper");
         });
     }
 
-    // The last Flash Gale of each part lands on the autos' spots, before the next part's first move: 0.2-0.3 s before the
-    // next cast, as in the fight. After Cosmo Dive 2 the second melee waits in the middle, the main tank steps back to
-    // (0, -7) and, the hold being east, the off-tank stands west, out at r 16.
+    // The last Flash Gale of each part lands on the autos' spots, before the next part's first move: 0.1 s before the next
+    // cast, or 3.3 s before Cosmo Meteor's. After Cosmo Dive 2 the second melee waits in the middle, the main tank steps
+    // back to (0, -7) and, the hold being east, the off-tank stands west, out at r 16.
     [Test]
     public void EverySeamHoldsTheAutosSpotsThroughItsLastFlashGale()
     {
@@ -136,12 +136,12 @@ public class TopP6GauntletScenarioTests
             MeleeDpsB when afterTheDive => Vector2.Zero,
             _ => new Vector2(0f, 6f),
         });
-        var seams = new[] { (50.25f, false), (92.55f, false), (126.45f, false), (163.35f, true) };
+        var seams = new[] { (50.25f, false), (93.05f, false), (126.85f, false), (164.05f, true) };
         var problems = new List<string>();
         var run = ScenarioRun.Execute(typeof(TopP6GauntletScenario), LpduStrat, Random.Shared.Next(), new ScenarioRunOptions
         {
             PlayerRole = MainTank,
-            StopAt = 164f,
+            StopAt = 164.5f,
             Overrides = o => PinTheRolls((TopP6GauntletStateOverrides)o),
             Probe = p =>
             {
@@ -183,9 +183,9 @@ public class TopP6GauntletScenarioTests
     // pressed before (the dive melees, then the caster and the physical ranged) and Brilliant Dynamis on the rest, so a
     // press in the first second gives the gauge back as it should; Code: ****mi* on Alpha Omega a second in; everyone on
     // the autos' spots from the start.
-    [TestCase(Exaflares1, 0.865f, new PartyRole[0])]
+    [TestCase(Exaflares1, 0.859f, new PartyRole[0])]
     [TestCase(CosmoArrow2, 1.757f, new PartyRole[0])]
-    [TestCase(Exaflares2, 2.475f, new PartyRole[0])]
+    [TestCase(Exaflares2, 2.467f, new PartyRole[0])]
     [TestCase(CosmoMeteor, 3f, new[] { MeleeDpsA, MeleeDpsB })]
     [TestCase(MagicNumber, 3f, new[] { MeleeDpsA, MeleeDpsB, PhysRangedDps, CasterDps })]
     public void StartingFromALaterPartPicksTheFightUpThere(TopP6GauntletPart part, float bars, PartyRole[] sparked)

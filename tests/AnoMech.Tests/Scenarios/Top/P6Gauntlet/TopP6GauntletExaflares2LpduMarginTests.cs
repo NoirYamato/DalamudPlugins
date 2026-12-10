@@ -31,15 +31,16 @@ public class TopP6GauntletExaflares2LpduMarginTests
 
     // The design's clearances, unjittered on the strat's timing as the sim plays it, less the jitter each check can lose:
     // the measured bot's own, and that of the bot a hit is centred on or dropped under. Up to the hold the bots dodge as
-    // in Exaflares 1, so the exaflare and puddle rows are its. Each sixth puddle drops under a bot just short of the
-    // third exaflare's point. After the dive the second melee, M2, waits in the middle, 2 y outside the Flash Gale on the
-    // main tank stepped back to (0, -7); the first, held on the hold by its limit break 3 until 29.8, is back on its spot by
-    // the autos; the off-tank, out at r 16, leads the main tank by 9 y.
+    // in Exaflares 1, so the exaflare row is its; the puddle row is a tank's walk from the third exaflare's point into its
+    // arm of the Y as the fifth puddles go off. Each sixth puddle drops under a bot on the third exaflare's point. After
+    // the dive the second melee, M2, waits in the middle, 2 y outside the Flash Gale on the main tank stepped back to
+    // (0, -7); the first, held on the hold by its limit break 3 until 30.3, is back on its spot by the autos; the off-tank,
+    // out at r 16, leads the main tank by 9 y.
     private static readonly (string Check, float Design, float Jitters)[] Table =
     [
         ("an exaflare", 2.08f, 1.5f),
-        ("a puddle", 2.30f, 3f),
-        ("the hold outside the sixth puddles", 4.95f, 2.5f),
+        ("a puddle", 2.28f, 3f),
+        ("the hold outside the sixth puddles", 4.71f, 2.5f),
         ("the tanks closer to Alpha Omega than any non-tank bot at the dive", 7.5f, 2f),
         ("the tanks more than 8 y apart at the dive", 1.19f, 2f),
         ("the six outside both busters", 11.15f, 2f),

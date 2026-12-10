@@ -53,10 +53,10 @@ public sealed class TopP6GauntletLpduAi : IScenarioAi<TopP6GauntletState>
     internal static readonly Vector2 Middle = Vector2.Zero;
     internal static readonly Vector2 OffTankOutsideEastFarthestBeyondTheMeleeCastingOnTheDiveHold = new(16f, 0f);
     internal const float FlashGaleReachAndAStepFromTheMeleeCastingAtTheDiveHold = 5.5f;
-    internal const float TheCosmoDiveBarEnds = 24.9f;
-    internal const float RightAfterTheCosmoDiveBar = 25.3f;
+    internal const float TheCosmoDiveBarEnds = 25.4f;
+    internal const float RightAfterTheCosmoDiveBar = 25.8f;
     internal const float TheFirstMeleeWindowCloses = TheCosmoDiveBarEnds + P6Duration.FirstDiveMeleeLatestPress;
-    internal const float FromTheMiddleOnceTheFirstMeleeHasRefilledTheGauge = 32f;
+    internal const float FromTheMiddleOnceTheFirstMeleeHasRefilledTheGauge = 32.5f;
     internal const float TheSecondMeleeWindowCloses = TheCosmoDiveBarEnds + P6Duration.SecondDiveMeleeLatestPress;
 
     internal const float ClockRadius = 13f;
@@ -145,10 +145,10 @@ public sealed class TopP6GauntletLpduAi : IScenarioAi<TopP6GauntletState>
         var unlimitedWaveCannon = TopP6GauntletScenario.UnlimitedWaveCannon1(state);
         TopP6LpduAi.StepOutOfTheHitboxToReadTheArrowsThenStackInTheMiddle(ai, unlimitedWaveCannon);
         TopP6LpduAi.FollowTheExaflaresRoundFromBesideTheFirst(ai, unlimitedWaveCannon);
-        ai.Move(start + 21.6f, InTowardTheirWaymarkClearOfTheLastPuddles);
-        ai.Move(start + 24.7f, OutToTheirWaveCannonSpreadOnceTheLastPuddleIsGone);
-        ai.Move(start + 30f, TopP6LpduAi.LineUpInFrontOfCWithTheTanksFirst);
-        ai.Move(start + 36.5f, TopP6LpduAi.EveryoneOnTheirAutoSpot);
+        ai.Move(start + 22.1f, InTowardTheirWaymarkClearOfTheLastPuddles);
+        ai.Move(start + 25.2f, OutToTheirWaveCannonSpreadOnceTheLastPuddleIsGone);
+        ai.Move(start + 30.6f, TopP6LpduAi.LineUpInFrontOfCWithTheTanksFirst);
+        ai.Move(start + 37.1f, TopP6LpduAi.EveryoneOnTheirAutoSpot);
     }
 
     private void CosmoArrowIntoWaveCannon(float start)
@@ -178,9 +178,9 @@ public sealed class TopP6GauntletLpduAi : IScenarioAi<TopP6GauntletState>
         var unlimitedWaveCannon = TopP6GauntletScenario.UnlimitedWaveCannon2(state);
         TopP6LpduAi.StepOutOfTheHitboxToReadTheArrowsThenStackInTheMiddle(ai, unlimitedWaveCannon);
         TopP6LpduAi.FollowTheExaflaresRoundFromBesideTheFirst(ai, unlimitedWaveCannon);
-        ai.Move(start + 21.5f, PartyHoldsOnTheLastExaflaresPointTanksCrossTheBossIntoAY);
+        ai.Move(start + 22.0f, PartyHoldsOnTheLastExaflaresPointTanksCrossTheBossIntoAY);
         PressOnceTheGaugeAllows(TopP6LimitBreakDuty.FirstDiveMelee, start + RightAfterTheCosmoDiveBar, start + TheFirstMeleeWindowCloses);
-        ai.Move(start + 28f, BackForTheAutosTheSecondMeleeInTheMiddleTheMainTankMakingRoom);
+        ai.Move(start + 28.5f, BackForTheAutosTheSecondMeleeInTheMiddleTheMainTankMakingRoom);
         TheSecondMeleePressesFromTheMiddleOnceTheFirstHasLandedOrItsWindowHasClosed(start);
     }
 

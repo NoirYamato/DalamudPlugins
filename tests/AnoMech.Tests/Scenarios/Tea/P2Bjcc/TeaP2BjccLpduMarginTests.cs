@@ -33,9 +33,9 @@ public class TeaP2BjccLpduMarginTests
     private const float PunchDecidedAt = 12.7f;
     private const float BossesReadAt = 8.9f;
     private const float PickReadAt = 19.6f;
-    private const float LandingReadAt = 20.15f;
+    private const float LandingReadAt = 20.35f;
     private const float StepReadAt = 22.0f;
-    private static readonly float[] RayHitsAt = [23.2f, 24.3f, 25.4f, 26.5f, 27.6f];
+    private static readonly float[] RayHitsAt = [23.22f, 24.29f, 25.36f, 26.43f, 27.5f];
 
     private const string TanksInThePunch = "Double Rocket Punch: its 3 y less the tanks apart (y)";
     private const string OthersOffThePunch = "Double Rocket Punch: the nearest other seat to its target, past its 3 y (y)";
@@ -196,9 +196,9 @@ public class TeaP2BjccLpduMarginTests
 
         private void Step(ScenarioProbe p, TeaP2BruteJusticeAndCruiseChaser fight)
         {
-            if (fight.BruteJusticeLandedOn is not { } landedOn || p.Member(PhysRangedDps) is not { } r1 || p.Member(MainTank) is not { } mainTank) return;
+            if (fight.BruteJusticeLandedOn is not { } landedOn || p.Member(PhysRangedDps) is not { } r1) return;
             var landed = Flat(landedOn);
-            var (side, way) = SideSpot(landed, Bearing(landed, Flat(mainTank.Position)));
+            var (side, way) = SideSpot(landed, Bearing(landed, TheFarthestFrom(p, landed)));
             if (way != R1Steps.Clockwise) margins.Problems.Add($"{R1OffItsSideSpot}: its clockwise spot lies past r 19 ({where})");
             if (r1.MoveDestination is not null) margins.Problems.Add($"{R1OffItsSideSpot}: R1 still walking ({where})");
             margins.Measured(R1OffItsSideSpot, Vector2.Distance(Flat(r1.Position), side), where);

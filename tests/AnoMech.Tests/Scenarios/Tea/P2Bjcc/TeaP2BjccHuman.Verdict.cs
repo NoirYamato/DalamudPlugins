@@ -657,6 +657,6 @@ internal sealed partial class TeaP2BjccHuman
     {
         if (p.Time < VerdictStarts || play.ComesWithinTheTornadosReach) yield break;
         foreach (var tornado in Stage.Fight(p).Tornadoes.Where(each => !each.Gone && !each.Frozen && p.Time >= each.FirstChecksAt))
-            yield return (Flat(tornado.Centre), P2Geometry.TornadoReach + KeepsOutOfTheTornadosReachBy);
+            yield return (Flat(tornado.Centre), P2Geometry.BotsKeepOutOfATornado + KeepsOutOfTheTornadosReachBy);
     }
 }

@@ -14,14 +14,14 @@ namespace AnoMech.Tests;
 // M2 MNK). The melee higher on SAM > DRG > MNK > VPR > RPR > NIN is the enrage holder: it goes first after Cosmo Dive 2
 // and takes the enrage, the other goes second, from the middle; a tie goes to the human, and the human's melee row forces
 // its share. On the Gauntlet's clock (G), the Gauntlet holds the human, and only the human, to its own windows:
-//   149.8 / 161.0  the first: from Cosmo Dive 2's bar end; the latest press;
-//   (the first's landing) / 165.5  the second;
-//   232.0 / 257.5  the enrage: landing from Run: ****mi*'s cast until before its damage at 262.0, as the presses that
+//   150.5 / 161.7  the first: from Cosmo Dive 2's bar end; the latest press;
+//   (the first's landing) / 166.2  the second;
+//   233.1 / 258.6  the enrage: landing from Run: ****mi*'s cast until before its damage at 263.1, as the presses that
 //                  defeat Alpha Omega do; the latest press.
 // Each must start inside its window (the enrage's: land in it), on Alpha Omega, and land: otherwise the human dies as it
 // closes, or as the cast is cut off if that is later, and at the enrage Run: ****mi*'s damage then kills the rest. A
 // wasted press with Spark of Dynamis empties the gauge, and with nothing generating it after Cosmo Dive 2, the caster's
-// limit break 3 then waits for it: the Cosmo Comets enrage at 187.0 and kill everyone, saying so.
+// limit break 3 then waits for it: the Cosmo Comets enrage at 187.7 and kill everyone, saying so.
 public class TopP6GauntletLimitBreakMeleeTests
 {
     // Multiplayer fixtures leave their hosting session installed, which would make every seat real here too.
@@ -69,33 +69,33 @@ public class TopP6GauntletLimitBreakMeleeTests
 
     [Test]
     public void TheFirstStartedAfterItsWindowKillsTheHuman()
-        => FromTheDive(MeleeDpsB, JobId.Samurai).Play(For(FirstDiveMelee, 161.5f)).AssertOnlyTheHumanDied(161.0f, First);
+        => FromTheDive(MeleeDpsB, JobId.Samurai).Play(For(FirstDiveMelee, 162.2f)).AssertOnlyTheHumanDied(161.7f, First);
 
     [Test]
     public void TheSecondStartedAfterItsWindowKillsTheHuman()
-        => FromTheDive(MeleeDpsA, JobId.Ninja).Play(For(SecondDiveMelee, 166.0f)).AssertOnlyTheHumanDied(165.5f, Second);
+        => FromTheDive(MeleeDpsA, JobId.Ninja).Play(For(SecondDiveMelee, 166.7f)).AssertOnlyTheHumanDied(166.2f, Second);
 
-    // Started at 257.6, it would land at 262.1, after Run: ****mi*'s damage at 262.0.
+    // Started at 258.7, it would land at 263.2, after Run: ****mi*'s damage at 263.1.
     [TestCase(MeleeDpsA, JobId.Monk)]
     [TestCase(MeleeDpsB, JobId.Samurai)]
     public void TheEnragesStartedAfterItsWindowKillsTheHuman(PartyRole seat, JobId job)
-        => FromMagicNumber(seat, job).Play(For(Enrage, 257.6f)).AssertTheHumanDiedThenRunMiKilledTheRest(257.5f, TheEnrage);
+        => FromMagicNumber(seat, job).Play(For(Enrage, 258.7f)).AssertTheHumanDiedThenRunMiKilledTheRest(258.6f, TheEnrage);
 
-    [TestCase(MeleeDpsB, JobId.Dragoon, 161.0f, First)]
-    [TestCase(MeleeDpsB, JobId.Viper, 165.5f, Second)]
+    [TestCase(MeleeDpsB, JobId.Dragoon, 161.7f, First)]
+    [TestCase(MeleeDpsB, JobId.Viper, 166.2f, Second)]
     public void AMeleeWhoNeverPressesDiesAsItsWindowCloses(PartyRole seat, JobId job, float closes, string rule)
         => FromTheDive(seat, job).Play().AssertOnlyTheHumanDied(closes, rule);
 
     [TestCase(MeleeDpsA, JobId.Samurai)]
     [TestCase(MeleeDpsB, JobId.Samurai)]
     public void AnEnrageHolderWhoNeverPressesDiesAsItsWindowCloses(PartyRole seat, JobId job)
-        => FromMagicNumber(seat, job).Play().AssertTheHumanDiedThenRunMiKilledTheRest(257.5f, TheEnrage);
+        => FromMagicNumber(seat, job).Play().AssertTheHumanDiedThenRunMiKilledTheRest(258.6f, TheEnrage);
 
-    // The samurai in M2 is the first melee, and its window runs to 161.0: pressing late in it, it still goes first, since
-    // the second melee, the dragoon bot in M1, waits for its limit break to land (or, past 161.0, for any still casting)
+    // The samurai in M2 is the first melee, and its window runs to 161.7: pressing late in it, it still goes first, since
+    // the second melee, the dragoon bot in M1, waits for its limit break to land (or, past 161.7, for any still casting)
     // before pressing its own.
-    [TestCase(158.0f)]
-    [TestCase(160.9f)]
+    [TestCase(158.7f)]
+    [TestCase(161.6f)]
     public void TheSecondMeleeWaitsForAFirstPressedLateInItsWindow(float pressAt)
     {
         var run = FromTheDive(MeleeDpsB, JobId.Samurai).Play(For(FirstDiveMelee, pressAt));
@@ -106,7 +106,7 @@ public class TopP6GauntletLimitBreakMeleeTests
         Assert.That(run.G(run.Presses[1].CastStartedAt), Is.EqualTo(pressAt + 4.5f).Within(0.05f), "the second goes as the first lands");
     }
 
-    // Godmode: the dragoon in M2, the first melee by the tie, never presses and is reported as its window closes at 161.0;
+    // Godmode: the dragoon in M2, the first melee by the tie, never presses and is reported as its window closes at 161.7;
     // the dragoon bot in M1 presses the second then, without waiting any longer for a first that never lands.
     [Test]
     public void TheSecondMeleePressesAsTheFirstsWindowClosesWithoutIt()
@@ -114,10 +114,10 @@ public class TopP6GauntletLimitBreakMeleeTests
         var run = (FromTheDive(MeleeDpsB, JobId.Dragoon) with { GodMode = true }).Play();
 
         Assert.That(run.Run.Deaths, Is.Empty, run.Run.ToString);
-        run.AssertReportedOncePerHit((161.0f, 1, First));
+        run.AssertReportedOncePerHit((161.7f, 1, First));
         Assert.That(run.Presses.Select(p => (p.Seat, p.ByHuman, p.ResolvedAt is not null)), Is.EqualTo(new[] { (MeleeDpsA, false, true) }),
                     () => TopP6GauntletHumanSeatRun.Describe(run.Presses));
-        Assert.That(run.G(run.Presses[0].CastStartedAt), Is.EqualTo(161.0f).Within(0.05f));
+        Assert.That(run.G(run.Presses[0].CastStartedAt), Is.EqualTo(161.7f).Within(0.05f));
     }
 
     // ---- Cut off, or not what the window asks for
@@ -125,34 +125,34 @@ public class TopP6GauntletLimitBreakMeleeTests
     [Test]
     public void TheFirstCutOffEarlyKillsTheHumanAsItsWindowCloses()
         => FromTheDive(MeleeDpsA, JobId.Dragoon).Play(For(FirstDiveMelee, interruptedAfter: 1f))
-            .AssertOnlyTheHumanDied(161.0f, First + TopP6LimitBreaks.YoursWasCutOff);
+            .AssertOnlyTheHumanDied(161.7f, First + TopP6LimitBreaks.YoursWasCutOff);
 
-    // Started at 160.0 and cut off at 162.0, after the window has closed.
+    // Started at 160.7 and cut off at 162.7, after the window has closed.
     [Test]
     public void TheFirstCutOffAfterItsWindowClosedKillsTheHumanThere()
-        => FromTheDive(MeleeDpsB, JobId.Samurai).Play(For(FirstDiveMelee, 160.0f, interruptedAfter: 2f))
-            .AssertOnlyTheHumanDied(162.0f, First + TopP6LimitBreaks.YoursWasCutOff);
+        => FromTheDive(MeleeDpsB, JobId.Samurai).Play(For(FirstDiveMelee, 160.7f, interruptedAfter: 2f))
+            .AssertOnlyTheHumanDied(162.7f, First + TopP6LimitBreaks.YoursWasCutOff);
 
     [Test]
     public void TheSecondCutOffKillsTheHumanAsItsWindowCloses()
         => FromTheDive(MeleeDpsA, JobId.Reaper).Play(For(SecondDiveMelee, interruptedAfter: 3.5f))
-            .AssertOnlyTheHumanDied(165.5f, Second + TopP6LimitBreaks.YoursWasCutOff);
+            .AssertOnlyTheHumanDied(166.2f, Second + TopP6LimitBreaks.YoursWasCutOff);
 
-    // Started at 255.0 and cut off at 259.0, after the window has closed.
+    // Started at 256.1 and cut off at 260.1, after the window has closed.
     [TestCase(MeleeDpsA, JobId.Dragoon)]
     [TestCase(MeleeDpsB, JobId.Samurai)]
     public void TheEnragesCutOffAfterItsWindowClosedKillsTheHumanThere(PartyRole seat, JobId job)
-        => FromMagicNumber(seat, job).Play(For(Enrage, 255.0f, interruptedAfter: 4f))
-            .AssertTheHumanDiedThenRunMiKilledTheRest(259.0f, TheEnrage + TopP6LimitBreaks.YoursWasCutOff);
+        => FromMagicNumber(seat, job).Play(For(Enrage, 256.1f, interruptedAfter: 4f))
+            .AssertTheHumanDiedThenRunMiKilledTheRest(260.1f, TheEnrage + TopP6LimitBreaks.YoursWasCutOff);
 
     [Test]
     public void PressingAgainAfterBeingCutOffFillsTheWindow()
-        => FromTheDive(MeleeDpsA, JobId.Dragoon).Play(For(FirstDiveMelee, interruptedAfter: 0.5f), For(FirstDiveMelee, 151.5f)).AssertClears();
+        => FromTheDive(MeleeDpsA, JobId.Dragoon).Play(For(FirstDiveMelee, interruptedAfter: 0.5f), For(FirstDiveMelee, 152.2f)).AssertClears();
 
     // The first window (the dragoon in M1) and the second (the monk in M2, after the dragoon bot's first); then the
     // enrage's, after which Run: ****mi*'s damage kills the rest.
-    [TestCase(MeleeDpsA, JobId.Dragoon, FirstDiveMelee, 161.0f, First)]
-    [TestCase(MeleeDpsB, JobId.Monk, SecondDiveMelee, 165.5f, Second)]
+    [TestCase(MeleeDpsA, JobId.Dragoon, FirstDiveMelee, 161.7f, First)]
+    [TestCase(MeleeDpsB, JobId.Monk, SecondDiveMelee, 166.2f, Second)]
     public void ALimitBreak2DoesntFillTheWindow(PartyRole seat, JobId job, TopP6LimitBreakDuty duty, float closes, string rule)
         => From(seat, job, duty).Play(new TopP6GauntletHumanPress(AimFor(duty), Level: 2, OnAlphaOmega: true))
             .AssertOnlyTheHumanDied(closes, rule + string.Format(TopP6LimitBreaks.YoursWasNotALimitBreak3, 2));
@@ -160,11 +160,11 @@ public class TopP6GauntletLimitBreakMeleeTests
     [Test]
     public void ALimitBreak2DoesntFillTheEnragesWindow()
         => FromMagicNumber(MeleeDpsA, JobId.Dragoon).Play(new TopP6GauntletHumanPress(AimFor(Enrage), Level: 2, OnAlphaOmega: true))
-            .AssertTheHumanDiedThenRunMiKilledTheRest(257.5f, TheEnrage + string.Format(TopP6LimitBreaks.YoursWasNotALimitBreak3, 2));
+            .AssertTheHumanDiedThenRunMiKilledTheRest(258.6f, TheEnrage + string.Format(TopP6LimitBreaks.YoursWasNotALimitBreak3, 2));
 
     // The samurai in M2 first, the reaper in M1 second, after the monk bot's first; then the samurai at the enrage.
-    [TestCase(MeleeDpsB, JobId.Samurai, FirstDiveMelee, 161.0f, First)]
-    [TestCase(MeleeDpsA, JobId.Reaper, SecondDiveMelee, 165.5f, Second)]
+    [TestCase(MeleeDpsB, JobId.Samurai, FirstDiveMelee, 161.7f, First)]
+    [TestCase(MeleeDpsA, JobId.Reaper, SecondDiveMelee, 166.2f, Second)]
     public void OneAimedAtNothingDoesntFillTheWindow(PartyRole seat, JobId job, TopP6LimitBreakDuty duty, float closes, string rule)
         => From(seat, job, duty).Play(new TopP6GauntletHumanPress(AimFor(duty)))
             .AssertOnlyTheHumanDied(closes, rule + TopP6LimitBreaks.YoursMissedAlphaOmega);
@@ -172,33 +172,34 @@ public class TopP6GauntletLimitBreakMeleeTests
     [Test]
     public void OneAimedAtNothingDoesntFillTheEnragesWindow()
         => FromMagicNumber(MeleeDpsB, JobId.Samurai).Play(new TopP6GauntletHumanPress(AimFor(Enrage)))
-            .AssertTheHumanDiedThenRunMiKilledTheRest(257.5f, TheEnrage + TopP6LimitBreaks.YoursMissedAlphaOmega);
+            .AssertTheHumanDiedThenRunMiKilledTheRest(258.6f, TheEnrage + TopP6LimitBreaks.YoursMissedAlphaOmega);
 
-    // The reaper in M1 goes second, but presses as the dive's bar ends, ahead of the monk's first (150.2), which then waits
-    // for it and lands at 159.0: the reaper's started before its window opened.
+    // The reaper in M1 goes second, but presses as the dive's bar ends, ahead of the monk's first (150.9), which then waits
+    // for it and lands at 159.7: the reaper's started before its window opened.
     [Test]
     public void TheSecondStartedBeforeTheFirstHasLandedDoesntFillTheWindow()
-        => FromTheDive(MeleeDpsA, JobId.Reaper).Play(For(SecondDiveMelee, 150.0f))
-            .AssertOnlyTheHumanDied(165.5f, Second + TopP6LimitBreaks.YoursStartedTooEarly);
+        => FromTheDive(MeleeDpsA, JobId.Reaper).Play(For(SecondDiveMelee, 150.7f))
+            .AssertOnlyTheHumanDied(166.2f, Second + TopP6LimitBreaks.YoursStartedTooEarly);
 
-    // Started at 230.0, before Run: ****mi*'s cast, it lands in the cast at 234.5: Alpha Omega falls, and the press fills the
-    // window, which counts what defeats Alpha Omega. Started at 227.6, it lands 0.1 s into the cast, and Alpha Omega's body
-    // is gone by the time the window closes.
-    [TestCase(230.0f)]
-    [TestCase(227.6f)]
+    // Started at 231.1, before Run: ****mi*'s cast, it lands in the cast at 235.6: Alpha Omega falls, and the press fills the
+    // window, which counts what defeats Alpha Omega. Started at 228.9, as soon as the second healer's limit break 3 has
+    // given the gauge back, it lands 0.3 s into the cast, and Alpha Omega's body is gone by the time the window closes. No
+    // press in the Gauntlet can land before the cast (TopP6RunMiTests covers one that does).
+    [TestCase(231.1f)]
+    [TestCase(228.9f)]
     public void TheEnragesStartedBeforeRunMisCastFillsTheWindowLandingInIt(float pressAt)
     {
         var run = FromMagicNumber(MeleeDpsA, JobId.Dragoon).Play(For(Enrage, pressAt));
 
         run.AssertClears();
-        Assert.That(run.G(run.Run.Elapsed), Is.LessThan(250f), "the run ends with Alpha Omega fallen, before Run: ****mi* lands");
+        Assert.That(run.G(run.Run.Elapsed), Is.LessThan(251.1f), "the run ends with Alpha Omega fallen, before Run: ****mi* lands");
     }
 
-    // Started at 243.4, it lands at 247.9, after Run: ****mi*'s bar has gone at 247.7; at 257.4, it lands at 261.9, just
+    // Started at 244.5, it lands at 249.0, after Run: ****mi*'s bar has gone at 248.8; at 258.5, it lands at 263.0, just
     // before the damage. Either fills the window and defeats Alpha Omega.
-    [TestCase(243.4f)]
-    [TestCase(250.0f)]
-    [TestCase(257.4f)]
+    [TestCase(244.5f)]
+    [TestCase(251.1f)]
+    [TestCase(258.5f)]
     public void TheEnragesLandingAfterTheBarButBeforeTheDamageFillsTheWindow(float pressAt)
     {
         var run = FromMagicNumber(MeleeDpsB, JobId.Samurai).Play(For(Enrage, pressAt));
@@ -208,28 +209,15 @@ public class TopP6GauntletLimitBreakMeleeTests
                     () => TopP6GauntletHumanSeatRun.Describe(run.Presses));
     }
 
-    // Started at 257.6, it would land at 262.1, after the damage: godmode deals no deaths, and its cast doesn't save anyone
+    // Started at 258.7, it would land at 263.2, after the damage: godmode deals no deaths, and its cast doesn't save anyone
     // from the damage, which lands while it still casts.
     [Test]
     public void TheEnragesLandingAfterTheDamageIsTooLate()
     {
-        var run = (FromMagicNumber(MeleeDpsA, JobId.Dragoon) with { GodMode = true }).Play(For(Enrage, 257.6f));
+        var run = (FromMagicNumber(MeleeDpsA, JobId.Dragoon) with { GodMode = true }).Play(For(Enrage, 258.7f));
 
         Assert.That(run.Run.Deaths, Is.Empty, run.Run.ToString);
-        run.AssertReportedOncePerHit((257.5f, 1, TheEnrage), (262.0f, 8, $"Run: ****mi* ({TopP6AlphaOmega.RunMiLanded})"));
-    }
-
-    // Started at 227.0, as soon as the gauge has refilled after the second healer's, it lands at 231.5, before Run: ****mi*'s
-    // bar goes up: it neither fills the window nor defeats Alpha Omega, and with Spark of Dynamis it leaves no gauge for
-    // another. Godmode deals no deaths: the human is reported as the window closes, and everyone as Run: ****mi* lands.
-    [Test]
-    public void TheEnragesLandingBeforeRunMisCastIsWasted()
-    {
-        var run = (FromMagicNumber(MeleeDpsA, JobId.Dragoon) with { GodMode = true }).Play(For(Enrage, 227.0f));
-
-        Assert.That(run.Run.Deaths, Is.Empty, run.Run.ToString);
-        run.AssertReportedOncePerHit((257.5f, 1, TheEnrage + TopP6LimitBreaks.YoursLandedBeforeTheBar),
-            (262.0f, 8, $"Run: ****mi* ({TopP6AlphaOmega.RunMiLanded})"));
+        run.AssertReportedOncePerHit((258.6f, 1, TheEnrage), (263.1f, 8, $"Run: ****mi* ({TopP6AlphaOmega.RunMiLanded})"));
     }
 
     // ---- A wasted press leaves the gauge empty for the caster
@@ -237,19 +225,19 @@ public class TopP6GauntletLimitBreakMeleeTests
     // The enrage holder presses the first twice, the second with Spark of Dynamis.
     [Test]
     public void PressingTheFirstTwiceLeavesTheCasterWithoutAGauge()
-        => IntoCosmoMeteor(MeleeDpsA, JobId.Dragoon).Play(For(FirstDiveMelee), For(FirstDiveMelee, 155.0f))
-            .AssertEveryoneDied(187.0f, P6ActionId.CosmoMeteorEnrage, CometsEnraged);
+        => IntoCosmoMeteor(MeleeDpsA, JobId.Dragoon).Play(For(FirstDiveMelee), For(FirstDiveMelee, 155.7f))
+            .AssertEveryoneDied(187.7f, P6ActionId.CosmoMeteorEnrage, CometsEnraged);
 
-    // The enrage holder also presses the second melee's, ahead of it (156.9), its own Brilliant Dynamis spent on the first.
+    // The enrage holder also presses the second melee's, ahead of it (157.6), its own Brilliant Dynamis spent on the first.
     [Test]
     public void PressingTheSecondMeleesTooLeavesTheCasterWithoutAGauge()
-        => IntoCosmoMeteor(MeleeDpsA, JobId.Dragoon).Play(For(FirstDiveMelee), For(SecondDiveMelee, 156.0f))
-            .AssertEveryoneDied(187.0f, P6ActionId.CosmoMeteorEnrage, CometsEnraged);
+        => IntoCosmoMeteor(MeleeDpsA, JobId.Dragoon).Play(For(FirstDiveMelee), For(SecondDiveMelee, 156.7f))
+            .AssertEveryoneDied(187.7f, P6ActionId.CosmoMeteorEnrage, CometsEnraged);
 
     [Test]
     public void PressingTheSecondTwiceLeavesTheCasterWithoutAGauge()
-        => IntoCosmoMeteor(MeleeDpsB, JobId.Monk).Play(For(SecondDiveMelee), For(SecondDiveMelee, 161.5f))
-            .AssertEveryoneDied(187.0f, P6ActionId.CosmoMeteorEnrage, CometsEnraged);
+        => IntoCosmoMeteor(MeleeDpsB, JobId.Monk).Play(For(SecondDiveMelee), For(SecondDiveMelee, 162.2f))
+            .AssertEveryoneDied(187.7f, P6ActionId.CosmoMeteorEnrage, CometsEnraged);
 
     // ---- A job that can't press the seat's
 
@@ -278,6 +266,6 @@ public class TopP6GauntletLimitBreakMeleeTests
         var run = (FromMagicNumber(MeleeDpsA, JobId.Dragoon) with { GodMode = true }).Play();
 
         Assert.That(run.Run.Deaths, Is.Empty, run.Run.ToString);
-        run.AssertReportedOncePerHit((257.5f, 1, TheEnrage), (262.0f, 8, $"Run: ****mi* ({TopP6AlphaOmega.RunMiLanded})"));
+        run.AssertReportedOncePerHit((258.6f, 1, TheEnrage), (263.1f, 8, $"Run: ****mi* ({TopP6AlphaOmega.RunMiLanded})"));
     }
 }

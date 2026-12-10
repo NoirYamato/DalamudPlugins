@@ -20,11 +20,12 @@ namespace AnoMech.Tests;
 // reaction time late, straight, curving (never toward a puddle's circle it can see) or sprinting, and never steps round
 // anyone:
 //   the run's start: to its auto spot, where it already stands; the cast bar: out of the hitbox (the MT north, the rest
-//   south; the OT is out); the second arrow: into the middle; the first puddles, then a beat: beside the first exaflare,
-//   away from the second; the first exaflare going off at r 8: onto its point; puddles 4 and 5: on round to the second
-//   and the third exaflare's points; puddle 6: the six onto the last exaflare's point, a tank from there through the boss
-//   into its arm of the Y; the dive's hits: back to its auto spot (the OT out at r 16, west when the hold is east), the
-//   second melee to the middle and the MT back a step to make room for it.
+//   south; the OT is out); the second arrow: into the middle; the first puddles, then a beat: r 8 two points back from
+//   the first exaflare, away from the second; the second puddles: beside the first exaflare, away from the second; the
+//   first exaflare going off at r 8: onto its point; puddles 4 and 5: on round to the second and the third exaflare's
+//   points; puddle 6: the six onto the last exaflare's point, a tank from there through the boss into its arm of the Y;
+//   the dive's hits: back to its auto spot (the OT out at r 16, west when the hold is east), the second melee to the
+//   middle and the MT back a step to make room for it.
 // A melee presses its own limit break 3 on Alpha Omega as its client does: the first melee as Cosmo Dive's bar ends, on
 // the hold; the second once in the middle and the first's has landed. It stands still through the 4.5 s cast; a walk
 // cued meanwhile sets off as the cast ends. A tank presses its own LPDU set for its buster as Cosmo Dive's bar ends, as
@@ -34,9 +35,9 @@ namespace AnoMech.Tests;
 // keeps the slack the margin tests ask of the bots from every hit it dodges.
 public class TopP6GauntletExaflares2LpduHumanTests
 {
-    // The way out of the middle is the tight one: leave before about 12.5 and the second puddles drop where the start
-    // point is, after about 13.7 and the first ones still catch you. A second late there is too late whatever the strat,
-    // so the latest human here reacts 0.6 s late, where P3's and P4's react up to a second late.
+    // The way out of the middle is the tight one: the first puddles drop at 11.9 and go off at 14.6, so leave after about
+    // 13.6 and they still catch you. A second late there is too late whatever the strat, so the latest human here reacts
+    // 0.6 s late, where P3's and P4's react up to a second late.
     private static readonly float[] ReactionTimes = [0f, 0.3f, 0.6f];
     private const float JitterSlack = 0.5f;
 
@@ -109,12 +110,12 @@ public class TopP6GauntletExaflares2LpduHumanTests
                        .ToList();
     }
 
-    private const float JustBeforeTheDive = 27.5f, OffSpotTolerance = 0.75f;
+    private const float JustBeforeTheDive = 28.0f, OffSpotTolerance = 0.75f;
 
     private static IEnumerable<string> BotsOffTheirDiveSpots(ScenarioProbe p, PartyRole seat, int first, bool clockwise)
     {
         if (!p.Crossed(JustBeforeTheDive)) return [];
-        var spots = Expected(21.5f, first, clockwise);
+        var spots = Expected(22.0f, first, clockwise);
         return PerRole.All.Where(r => r != seat && p.Member(r).IsAlive())
                       .Select(r => (Role: r, Off: Distance(Flat(p.Member(r)!.Position), spots[r])))
                       .Where(b => b.Off > OffSpotTolerance)
@@ -126,7 +127,8 @@ public class TopP6GauntletExaflares2LpduHumanTests
     // new walk replaces the one before.
     private sealed class Guide(PartyRole seat, float late, Walk walk, int seed)
     {
-        private const float CentreBeat = 1f;
+        private const float CentreBeat = 0.5f;
+        private const float HalfwayOutRadius = 8f;
         private const float MeleeLimitBreak3Cast = 4.5f;
         private static readonly Vector3 Origin = new(100f, 0f, 100f);
 
@@ -247,7 +249,8 @@ public class TopP6GauntletExaflares2LpduHumanTests
             yield return (() => 0f, () => AutoSpots[seat]);
             yield return (() => waveCannonCast, () => SteppedOut[seat]);
             yield return (() => arrows.Count >= 2 ? arrows[1].At : null, () => Vector2.Zero);
-            yield return (() => PuddleDrop(0) + CentreBeat, () => OnRing(Bearing(-1), FollowRadius));
+            yield return (() => PuddleDrop(0) + CentreBeat, () => OnRing(Bearing(-2), HalfwayOutRadius));
+            yield return (() => PuddleDrop(1), () => OnRing(Bearing(-1), FollowRadius));
             yield return (() => firstExaflarePast, () => OnRing(Bearing(0), FollowRadius));
             yield return (() => PuddleDrop(3), () => OnRing(Bearing(1), FollowRadius));
             yield return (() => PuddleDrop(4), () => OnRing(Bearing(2), FollowRadius));
