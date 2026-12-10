@@ -30,6 +30,11 @@ namespace AnoMech.Scenarios.Tea.P3AlexanderPrime;
 // south, north and west of Cruise Chaser, the rest stack 6 y east of him, out of every sword and 12 y from the off tank,
 // which baits Super Jump at the east wall. The off tank then takes him north for the second Heat and its spears, its invulnerability up after
 // the Heat. UNVERIFIED picks, no source fixing them: every spot and time.
+//
+// Mega Holy through Divine Judgment: the main tank takes him back for Mega Holy from the uptime layout; everyone stacks
+// a yalm round a point by Cruise Chaser, then by Brute Justice once Cruise Chaser falls, then under him once Brute Justice
+// does, and the main tank presses its limit break 3 for the last blow, 4.8 s before it. UNVERIFIED picks, upstream's
+// spots and times but the press's.
 public static class TeaP3AlexanderPrimePlan
 {
     public const float HouseArrestOffItsRobot = 2.0f;
@@ -189,6 +194,23 @@ public static class TeaP3AlexanderPrimePlan
         PhysRangedDps => new(0f, 0.5f),
         _ => new(0f, 0f),
     };
+
+    // On the fight's clock: the main tank's Provoke for Mega Holy, and its limit break 3 for Divine Judgment's last blow.
+    public const float JudgmentProvokeAt = 186.65f;
+    public static readonly PartyRole TakesHimForMegaHoly = MainTank;
+    public const float TankLimitBreak3At = 300.17f;
+    public static readonly PartyRole PressesTheTankLimitBreak3 = MainTank;
+
+    public static readonly Vector2 AddStackByCruiseChaser = new(2.5f, 6.6f);
+    public static readonly Vector2 AddStackByBruteJustice = new(-1.5f, 6.1f);
+    public static readonly Vector2 AddStackUnderHim = new(0f, -3f);
+
+    // Each seat on its own bearing round `centre`, under a yalm out.
+    public static Vector2 AddStackSpot(PartyRole seat, Vector2 centre)
+    {
+        var at = TeaConstants.Geometry.OnCompass(45f * (int)seat, 0.9f);
+        return centre + new Vector2(at.X, at.Z);
+    }
 
     // Him back in the middle: the off tank north, the main tank east, everyone else as before.
     public static Vector2 SecondUptimeSpot(PartyRole seat) => seat switch

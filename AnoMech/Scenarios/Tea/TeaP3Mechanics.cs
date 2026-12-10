@@ -39,6 +39,7 @@ public sealed partial class TeaP3AlexanderPrime
         TrueHeart = new TeaP3TrueHeart(this);
         Inception = new TeaP3Inception(this);
         Wormhole = new TeaP3Wormhole(this);
+        DivineJudgment = new TeaP3DivineJudgment(this);
     }
 
     internal SimWorld World => world;
@@ -69,14 +70,19 @@ public sealed partial class TeaP3AlexanderPrime
 
     public TeaP3Wormhole Wormhole { get; }
 
+    public TeaP3DivineJudgment DivineJudgment { get; }
+
     // Inception's layout is written with him north of the middle (P3Geometry) and mirrored north to south when he stands
     // south; the scenario sets the side from the run's roll before anything is played.
     public bool HeStandsNorthForInception { get; set; } = true;
 
     public Vector3 OnHisSide(Vector3 withHimNorth) => HeStandsNorthForInception ? withHimNorth : withHimNorth with { Z = -withHimNorth.Z };
 
-    // He has fallen: nothing decides or hits from then on. Nothing sets it yet: his fall is Divine Judgment's, not built.
+    // He has fallen, on the timeline, ending Divine Judgment's bar: nothing of his decides or hits from then on. What
+    // follows his fall (the countdown, the last blow) is Divine Judgment's alone, and plays until the run's end.
     public bool Fallen { get; private set; }
+
+    public void HeHasFallen() => Fallen = true;
 
     // The run's timeline has ended before he fell: nothing decides from then on either.
     public bool Over { get; private set; }
@@ -85,9 +91,9 @@ public sealed partial class TeaP3AlexanderPrime
 
     // Called as the run starts, before the strat's Run. From the stasis he stands north, untargetable and off the enemy
     // list; a later start has him targetable in the middle, which the spawn's own config carries, since the client drops a
-    // turn sent before it has the actor. The robots are spawned unseen when the run is still to show them. Listed by hand,
-    // each is on the enemy list while it can be targeted.
-    public void Spawn(bool fromTheStasis, bool theRobotsToCome)
+    // turn sent before it has the actor. The robots are spawned unseen, every part showing them. Listed by hand, each is on
+    // the enemy list while it can be targeted.
+    public void Spawn(bool fromTheStasis)
     {
         Alexander.Spawn(new EnemySpawnConfig(
             BNpcBaseId: P3ActorId.AlexanderPrimeBase,
@@ -99,7 +105,6 @@ public sealed partial class TeaP3AlexanderPrime
             Placement: fromTheStasis ? P3Geometry.AlexanderPrimeForTheStasis : P3Geometry.AlexanderPrimeInTheMiddle,
             LayoutId: P3ActorId.AlexanderPrimeLayout,
             ModelState: P3ActorId.AlexanderPrimeModelState));
-        if (!theRobotsToCome) return;
         BruteJustice.Spawn(Robot(P3ActorId.BruteJusticeBase, P3ActorId.BruteJusticeName, P3ActorId.BruteJusticeLayout));
         CruiseChaser.Spawn(Robot(P3ActorId.CruiseChaserBase, P3ActorId.CruiseChaserName, P3ActorId.CruiseChaserLayout));
     }
@@ -151,6 +156,7 @@ public sealed partial class TeaP3AlexanderPrime
         CruiseChaser.Position();
         Plasmaspheres.Tick();
         TrueHeart.Tick();
+        DivineJudgment.Tick();
         if (!Played) return;
         Alexander.Tick();
         BruteJustice.Tick();

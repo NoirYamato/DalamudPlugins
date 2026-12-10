@@ -64,6 +64,43 @@ public static class TeaP3Actions
     public static readonly EnemyAction ApocalypticRay = new(P3ActionId.ApocalypticRay) { Cast = new() { AnimationLock = 7.1f } };
     public static readonly EnemyAction MissileCommand = new(P3ActionId.MissileCommand) { Cast = new() { AnimationLock = 3.1f } };
 
+    // Divine Judgment's raidwides hurt nobody, since no health is played; the enrages' bars never run out, each cut by its
+    // caster's fall; the last blow's damage kills nobody, naming everyone, and TeaP3DivineJudgment decides.
+    public static readonly EnemyAction MegaHoly = new(P3ActionId.MegaHoly)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage()],
+        Timing = new() { DamageDelay = 1.19f },
+    };
+
+    public static readonly EnemyAction SummonAlexander = new(P3ActionId.SummonAlexander) { Cast = new() { AnimationLock = 4.1f } };
+
+    public static readonly EnemyAction JStorm = new(P3ActionId.JStorm)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage()],
+        Timing = new() { DamageDelay = 1.16f },
+    };
+
+    public static readonly EnemyAction JWave = new(P3ActionId.JWave)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Effects = [Damage()],
+        Timing = new() { DamageDelay = 0.6f },
+    };
+
+    public static readonly EnemyAction EternalDarkness = new(P3ActionId.EternalDarkness) { Cast = new() { AnimationLock = 3.1f } };
+    public static readonly EnemyAction DivineJudgment = new(P3ActionId.DivineJudgment) { Cast = new() { AnimationLock = 2.1f } };
+    public static readonly EnemyAction DivineJudgmentSuccess = new(P3ActionId.DivineJudgmentSuccess) { Cast = new() { AnimationLock = 2.1f } };
+    public static readonly EnemyAction DivineJudgmentCountdown = new(P3ActionId.DivineJudgmentCountdown) { Cast = new() { AnimationLock = 13.4f } };
+
+    public static readonly EnemyAction DivineJudgmentsLastBlow = new(P3ActionId.DivineJudgmentsLastBlow)
+    {
+        Cast = new() { AnimationLock = 3.1f },
+        Effects = [Damage()],
+        Timing = new() { DamageDelay = P3Duration.LastBlowDeathShowsAfter },
+    };
+
     // Each damage kills nobody, naming each player its area takes in; the Inception pieces decide.
     public static readonly EnemyAction JudgmentCrystalDrop = new(P3ActionId.JudgmentCrystalDrop) { Cast = new() { AnimationLock = 2.1f }, Effects = [Damage()] };
     public static readonly EnemyAction Aetheroplasm = new(P3ActionId.Aetheroplasm) { Cast = new() { AnimationLock = 1.3f }, Effects = [Damage()] };

@@ -31,13 +31,14 @@ public partial class TeaP3AlexanderPrimeLpduAi : IScenarioAi<TeaP3AlexanderPrime
         var startSpots = parts.First switch
         {
             Stasis => EveryoneWaitsSouthOfHimForTheStasis(),
-            Inception => EveryoneOnTheUptimeLayout(),
+            Inception or Judgment => EveryoneOnTheUptimeLayout(),
             _ => EveryoneOnTheSecondUptimeLayout(),
         };
         world.Events.Add(0f, () => PutEveryoneOn(startSpots));
         if (parts.Plays(Stasis)) TemporalStasisIntoTheFirstHeat(parts.Start(Stasis));
         if (parts.Plays(Inception)) InceptionIntoTheSecondHeat(parts.Start(Inception));
         if (parts.Plays(Wormhole)) WormholeIntoTheEnumerations(parts.Start(Wormhole));
+        if (parts.Plays(Judgment)) MegaHolyIntoDivineJudgment(parts.Start(Judgment));
     }
 
     public void Tick(TeaP3AlexanderPrimeState s, SimWorld w, float delta)

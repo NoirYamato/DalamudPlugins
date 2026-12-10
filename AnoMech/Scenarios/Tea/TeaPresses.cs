@@ -7,6 +7,7 @@ using AnoMech.Core.SimObjects;
 using AnoMech.Core.UserActions;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using static AnoMech.Scenarios.Tea.TeaP1Constants;
+using static AnoMech.Scenarios.Tea.TeaP3Constants;
 
 namespace AnoMech.Scenarios.Tea;
 
@@ -26,9 +27,10 @@ public sealed record TeaStrike(SimCharacter By, ulong TargetId, float At, bool B
 // next run disposes of the last one's. Acted is raised for every scenario's runs, so one that outlives its run to hear
 // a press of another's, told by the world's Rng, which each run replaces, lets go by itself.
 //
-// It only reports a press; what the press does is its listener's to say. A tank's invulnerability is the one thing it
-// applies itself, there and then: its status is what every rule reads, and the sim's own resolving of the player's
-// actions, when that is on, adds it from the same call.
+// It only reports a press; what the press does is its listener's to say. A tank's invulnerability and a tank's limit
+// break 3 are the two things it applies itself, there and then: their statuses are what every rule reads, and the sim's
+// own resolving of the player's actions, when that is on, adds them from the same call. A limit break also empties the
+// party's gauge, as that resolving does, so a second can't follow it with the setting on or off.
 public sealed class TeaPresses : IDisposable
 {
     // What the client reports a press aimed at when it went to "the current target". UNVERIFIED that one arrives so.
@@ -134,13 +136,7 @@ public sealed class TeaPresses : IDisposable
     public void Invulnerability(SimCharacter by)
     {
         if (disposed || !by.IsAlive()) return;
-        var job = by switch
-        {
-            SimPartyNpc bot => bot.ClassJob,
-            ISimPartyMember { Role: var seat } => PartyPresets.Standard[(int)seat].ClassJob,
-            _ => (byte)0,
-        };
-        var (actionId, statusId) = (JobId)job switch
+        var (actionId, statusId) = (JobId)JobOf(by) switch
         {
             JobId.Paladin => (P1PlayerActionId.HallowedGround, P1StatusId.HallowedGround),
             JobId.DarkKnight => (P1PlayerActionId.LivingDead, P1StatusId.LivingDead),
@@ -149,6 +145,20 @@ public sealed class TeaPresses : IDisposable
         };
         (by as SimNpc)?.PlayAction(actionId);
         by.AddStatus(statusId, P1Duration.TankInvulnerability);
+    }
+
+    // Its job's own limit break 3, instant, a bot's shown as the server shows a player's. The player's seat is sent
+    // nothing, its client playing its own actions, so its status is put on the party here, as it is for a bot's when the
+    // sim doesn't resolve actions. False when its job has no tank's limit break 3 or the gauge is short of one.
+    public bool TankLimitBreak3(SimCharacter by)
+    {
+        if (disposed || !by.IsAlive() || world.Party.LimitBreak.FilledBars < P3Rules.LimitBreak3Bars) return false;
+        var actionId = LimitBreakHandler.ActionId(JobOf(by), P3Rules.LimitBreak3Bars);
+        if (!P3PlayerActionId.TankLimitBreak3.TryGetValue(actionId, out var statusId)) return false;
+        PartyLimitBreakCast.Start(world.Party, by, actionId, by, castSeconds: 0f);
+        PartyLimitBreakCast.Resolve(world.Party, by, actionId, by);
+        CoverTheParty(statusId);
+        return true;
     }
 
     public void Strike(SimCharacter by, SimEnemy doll)
@@ -192,6 +202,8 @@ public sealed class TeaPresses : IDisposable
         }
         if (action is not { Step: PlayerActionStep.Resolved, ActionType: ActionType.Action }) return;
         var targetId = (uint)action.TargetId == CurrentTarget ? ClientsTarget() : action.TargetId;
+        if (P3PlayerActionId.TankLimitBreak3.TryGetValue(action.ActionId, out var cover) && world.Party.Player is { } presser && presser.IsAlive())
+            CoverTheParty(cover);
         switch (action.ActionId)
         {
             case P1PlayerActionId.ArmsLength or P1PlayerActionId.Surecast:
@@ -238,6 +250,24 @@ public sealed class TeaPresses : IDisposable
         => P1PlayerActionId.BecomeAHitOnTheTarget.Contains(actionId) || Natives.Data.Action(actionId) is { CanTargetSelf: false, TargetArea: false };
 
     private void Cover(float seconds) => antiKnockbackUntil = MathF.Max(antiKnockbackUntil, world.Events.Elapsed + seconds);
+
+    // Everyone living within its 50 y, which the arena holds.
+    private void CoverTheParty(ushort statusId)
+    {
+        foreach (var member in world.Party.ActiveMembers().Where(member => member.IsAlive()))
+        {
+            member.RemoveStatus(statusId);
+            member.AddStatusParam(statusId, 0, P3Duration.TankLimitBreak3Lasts);
+        }
+        world.Party.LimitBreak.Spend();
+    }
+
+    private static byte JobOf(SimCharacter member) => member switch
+    {
+        SimPartyNpc bot => bot.ClassJob,
+        ISimPartyMember { Role: var seat } => PartyPresets.Standard[(int)seat].ClassJob,
+        _ => 0,
+    };
 
     private void TakeNoDamage(ushort statusId)
     {

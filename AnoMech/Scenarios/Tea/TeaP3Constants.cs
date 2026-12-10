@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
@@ -36,6 +37,8 @@ public static class TeaP3Constants
         public const uint CruiseChaserBase = TeaConstants.BNpcBaseId.CruiseChaser;
         public const uint CruiseChaserName = TeaConstants.BNpcNameId.CruiseChaser;
         public const uint CruiseChaserLayout = TeaConstants.BNpcLayoutId.CruiseChaser;
+        // Upstream's: Brute Justice's as Divine Judgment's bar starts. UNVERIFIED what it shows.
+        public const byte BruteJusticeModelStateForDivineJudgment = 4;
         public const uint PlasmasphereBase = 11344;
         public const uint PlasmasphereName = 9221;
         public const uint ShanoaBase = 11345;
@@ -44,6 +47,12 @@ public static class TeaP3Constants
         public const uint TrueHeartName = 9223;
         public const uint JudgmentCrystalBase = 11348;
         public const uint JudgmentCrystalName = 9224;
+        // Divine Judgment's last blow comes from an unseen Alexander, and its countdown from an unseen helper under his
+        // name; the countdown's lines are spoken under an older row also named Alexander.
+        public const uint AlexanderBase = 6358;
+        public const uint AlexanderName = 9225;
+        public const uint Helper = 9020;
+        public const uint CountdownSpeaker = 5174;
     }
 
     // Inception's puddles, drawn as upstream's duty data has them: each with the director's event, an entity id and an
@@ -92,6 +101,47 @@ public static class TeaP3Constants
         public const uint VoidOfRepentance = TeaConstants.ActionId.VoidOfRepentance;    // him, unseen, 3 s
         public const uint ApocalypticRay = TeaConstants.ActionId.ApocalypticRay;        // Brute Justice, instant, the ray's start
         public const uint MissileCommand = TeaConstants.ActionId.MissileCommand;        // Brute Justice, 3 s
+        public const uint MegaHoly = 19075;                          // him, 4 s, raidwide
+        public const uint SummonAlexander = 19029;                   // him, 3 s
+        public const uint JStorm = 18550;                            // Brute Justice, instant, raidwide
+        public const uint JWave = 18551;                             // a helper on Brute Justice, instant, raidwide
+        public const uint EternalDarkness = 18549;                   // Cruise Chaser, 25 s, his enrage
+        public const uint DivineJudgment = 18552;                    // him, 75 s, his enrage
+        public const uint DivineJudgmentSuccess = 18553;             // him, instant, as he falls
+        public const uint DivineJudgmentCountdown = 19034;           // the countdown's helper, 5 s
+        public const uint DivineJudgmentsLastBlow = 18554;           // the unseen Alexander, instant, raidwide
+    }
+
+    // The human's own presses P3 reads beyond TeaPresses' P1 set: each tank job's limit break 3, and the status it leaves
+    // on everyone within its 50 y.
+    public static class P3PlayerActionId
+    {
+        public static readonly IReadOnlyDictionary<uint, ushort> TankLimitBreak3 = new Dictionary<uint, ushort>
+        {
+            [199] = 196,     // Last Bastion
+            [4240] = 863,    // Land Waker
+            [4241] = 864,    // Dark Force
+            [17105] = 1931,  // Gunmetal Soul
+        };
+    }
+
+    // InstanceContentTextData rows.
+    public static class P3BattleTalkId
+    {
+        public const uint TimeOfJudgment = 24006;
+        public const uint ExecutingJudgment = 24007;
+        public const uint FiveSeconds = 24008;
+        public const uint FourSeconds = 24009;
+        public const uint ThreeSeconds = 24010;
+        public const uint TwoSeconds = 24011;
+        public const uint OneSecond = 24012;
+    }
+
+    // The floor Summon Alexander's add phase sets as the robots turn targetable.
+    public static class P3MapEffect
+    {
+        public const uint DivineJudgment = 0x00080004;
+        public const byte DivineJudgmentSlot = 3;
     }
 
     public static class P3TetherId
@@ -123,6 +173,9 @@ public static class TeaP3Constants
         // Him, once the True Heart has reached him.
         public const ushort DamageUp = 290;
         public const ushort HisVulnerabilityDown = 350;
+        // Him while either robot stands through Divine Judgment; Brute Justice's, a stack after each J Wave, only shown.
+        public const ushort Invincibility = 775;
+        public const ushort DamageUpStacking = 443;
     }
 
     public static class P3Geometry
@@ -172,6 +225,15 @@ public static class TeaP3Constants
         public static readonly Placement AlexanderPrimeForWormhole = new(new Vector3(0f, 0f, InceptionRadius), MathF.PI);
         public const float RobotsOutForWormhole = 15.2f;
         public const float ChakramsOutForWormhole = 21.5f;
+
+        // Summon Alexander's add phase: he north, Brute Justice south-west and Cruise Chaser south-east, all three facing
+        // south. UNVERIFIED: the three spots and facings. The unseen Alexander strikes the last blow from beside him; the
+        // countdown's helper stands high up beyond the north rim.
+        public static readonly Placement AlexanderPrimeForDivineJudgment = new(new Vector3(0f, 0f, -12f), 0f);
+        public static readonly Placement BruteJusticeForDivineJudgment = new(new Vector3(-9f, 0f, 6f), 0f);
+        public static readonly Placement CruiseChaserForDivineJudgment = new(new Vector3(9f, 0f, 6f), 0f);
+        public static readonly Placement AlexanderForTheLastBlow = new(new Vector3(9.83f, 0f, -11.16f), 0f);
+        public static readonly Placement CountdownFrom = new(new Vector3(0f, 28.70f, -55.10f), 0f);
     }
 
     public static class P3Duration
@@ -248,6 +310,14 @@ public static class TeaP3Constants
         // Heat turns him to its target this long into its cast.
         public const float WormholeSuperJumpLandsAfterItsCast = 0.93f;
         public const float IncineratingHeatTurnsHimAfter = 0.23f;
+
+        // Brute Justice gains a Damage Up this long after each J Wave.
+        public const float DamageUpAfterAJWave = 0.54f;
+        // A tank's limit break 3 status lasts the job's 8 s, and carries the party through a hit only once it has been up
+        // TankLimitBreak3TakesHold. UNVERIFIED: the second, TOP P6's pick.
+        public const float TankLimitBreak3Lasts = 8f;
+        public const float TankLimitBreak3TakesHold = 1.0f;
+        public const float LastBlowDeathShowsAfter = 0.18f;
     }
 
     public static class P3Rules
@@ -293,5 +363,8 @@ public static class TeaP3Constants
 
         // A human tank's own mitigation under Super Jump on a Physical Vulnerability Up. UNVERIFIED: P2's punch's.
         public const float SuperJumpOnAStruckMitigation = 0.2f;
+
+        // The party's gauge stands full for Divine Judgment's last blow: a limit break 3's worth.
+        public const int LimitBreak3Bars = 3;
     }
 }

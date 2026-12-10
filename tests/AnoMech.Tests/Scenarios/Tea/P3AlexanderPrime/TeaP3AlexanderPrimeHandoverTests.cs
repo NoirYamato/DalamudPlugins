@@ -12,12 +12,13 @@ using Stage = AnoMech.Tests.TeaP3AlexanderPrimeStage;
 namespace AnoMech.Tests;
 
 // Each part's end against the next part's start, with the strat's bots alone: a run from Temporal Stasis, read 0.55 s
-// into Inception, holds what a start at Inception puts in place by then, and a run from Inception what a start at
-// Wormhole does.
+// into Inception, holds what a start at Inception puts in place by then, a run from Inception what a start at Wormhole
+// does, and a run from Wormhole, read 9.0 s into Judgment, what a start at Judgment does.
 public class TeaP3AlexanderPrimeHandoverTests
 {
     private const int Lpdu = 0;
     private const float TheRead = 0.55f;
+    private const float JudgmentsRead = 9.0f;
     private const float HeStandsWithin = 0.1f;
     private const float HisFacingWithin = 0.18f;
     private const float EverySeatWithin = 0.6f;
@@ -29,22 +30,7 @@ public class TeaP3AlexanderPrimeHandoverTests
         var handed = Read((Stasis, Inception), seed, TeaP3AlexanderPrimeParts.FightClock(Inception) - TeaP3AlexanderPrimeParts.FightClock(Stasis) + TheRead);
         var putInPlace = Read((Inception, Inception), seed, TheRead);
 
-        var problems = new List<string>();
-        if (handed.Rolls != putInPlace.Rolls) problems.Add($"Inception's rolls {handed.Rolls}, a start at Inception's {putInPlace.Rolls}");
-        if (Vector2.Distance(handed.Him, putInPlace.Him) > HeStandsWithin) problems.Add($"he stands on {handed.Him}, a start at Inception's {putInPlace.Him}");
-        if (MathF.Abs(MathF.IEEERemainder(handed.HisFacing - putInPlace.HisFacing, 2f * MathF.PI)) > HisFacingWithin)
-            problems.Add($"he faces {handed.HisFacing:F2}, a start at Inception's {putInPlace.HisFacing:F2}");
-        if (handed.HisTarget != MainTank || putInPlace.HisTarget != MainTank) problems.Add($"his target {handed.HisTarget}, a start at Inception's {putInPlace.HisTarget}");
-        if (!handed.Targetable || !putInPlace.Targetable) problems.Add("he is not targetable and listed in both");
-        if (handed.RobotsUp || putInPlace.RobotsUp) problems.Add($"a robot targetable or listed: {handed.RobotsUp}, {putInPlace.RobotsUp}");
-        foreach (var seat in PerRole.All)
-            if (Vector2.Distance(handed.Seats[seat], putInPlace.Seats[seat]) is var off and > EverySeatWithin)
-                problems.Add($"{seat} {off:F2} y from where a start at Inception puts it");
-        if (!handed.Statuses.SequenceEqual(putInPlace.Statuses))
-            problems.Add($"statuses {string.Join(",", handed.Statuses)}, a start at Inception's {string.Join(",", putInPlace.Statuses)}");
-        if (handed.Tethers + putInPlace.Tethers > 0) problems.Add($"tethers standing: {handed.Tethers}, {putInPlace.Tethers}");
-
-        Assert.That(problems, Is.Empty, $"seed {seed}");
+        Assert.That(Differences(handed, putInPlace, "Inception", MainTank), Is.Empty, $"seed {seed}");
     }
 
     // A run from Inception, read 0.55 s into Wormhole, holds what a start at Wormhole puts in place by then: him on his
@@ -56,22 +42,42 @@ public class TeaP3AlexanderPrimeHandoverTests
         var handed = Read((Inception, Wormhole), seed, new TeaP3AlexanderPrimeParts(Inception, Wormhole).Start(Wormhole) + TheRead, WormholeRolls);
         var putInPlace = Read((Wormhole, Wormhole), seed, TheRead, WormholeRolls);
 
+        Assert.That(Differences(handed, putInPlace, "Wormhole", OffTank), Is.Empty, $"seed {seed}");
+    }
+
+    // A run from Wormhole, read 9.0 s into Judgment, holds what a start at Judgment puts in place by then: him on his spot,
+    // on the main tank after its Provoke and facing it, the robots unseen, everyone on the uptime layout, nothing on anyone
+    // and the gauge full. Read then, since the Enumerations' vulnerabilities have run out, and the first Mega Holy's bar and
+    // hold have let him turn to the main tank: an auto-attack's lock as the Provoke takes hold leaves him facing the off
+    // tank until then, and when his auto-attacks go is the run's own.
+    [Test]
+    public void ARunFromWormholeHandsJudgmentWhatAStartAtJudgmentPutsInPlace([Range(0, 9)] int k)
+    {
+        var seed = 9_300 + k;
+        var handed = Read((Wormhole, Judgment), seed, new TeaP3AlexanderPrimeParts(Wormhole, Judgment).Start(Judgment) + JudgmentsRead, NoRolls);
+        var putInPlace = Read((Judgment, Judgment), seed, JudgmentsRead, NoRolls);
+
+        Assert.That(Differences(handed, putInPlace, "Judgment", MainTank), Is.Empty, $"seed {seed}");
+        Assert.That((handed.LimitBreakBars, putInPlace.LimitBreakBars), Is.EqualTo((3, 3)), "the gauge");
+    }
+
+    private static List<string> Differences(Seen handed, Seen putInPlace, string part, PartyRole hisTarget)
+    {
         var problems = new List<string>();
-        if (handed.Rolls != putInPlace.Rolls) problems.Add($"Wormhole's rolls {handed.Rolls}, a start at Wormhole's {putInPlace.Rolls}");
-        if (Vector2.Distance(handed.Him, putInPlace.Him) > HeStandsWithin) problems.Add($"he stands on {handed.Him}, a start at Wormhole's {putInPlace.Him}");
+        if (handed.Rolls != putInPlace.Rolls) problems.Add($"{part}'s rolls {handed.Rolls}, a start at {part}'s {putInPlace.Rolls}");
+        if (Vector2.Distance(handed.Him, putInPlace.Him) > HeStandsWithin) problems.Add($"he stands on {handed.Him}, a start at {part}'s {putInPlace.Him}");
         if (MathF.Abs(MathF.IEEERemainder(handed.HisFacing - putInPlace.HisFacing, 2f * MathF.PI)) > HisFacingWithin)
-            problems.Add($"he faces {handed.HisFacing:F2}, a start at Wormhole's {putInPlace.HisFacing:F2}");
-        if (handed.HisTarget != OffTank || putInPlace.HisTarget != OffTank) problems.Add($"his target {handed.HisTarget}, a start at Wormhole's {putInPlace.HisTarget}");
+            problems.Add($"he faces {handed.HisFacing:F2}, a start at {part}'s {putInPlace.HisFacing:F2}");
+        if (handed.HisTarget != hisTarget || putInPlace.HisTarget != hisTarget) problems.Add($"his target {handed.HisTarget}, a start at {part}'s {putInPlace.HisTarget}");
         if (!handed.Targetable || !putInPlace.Targetable) problems.Add("he is not targetable and listed in both");
         if (handed.RobotsUp || putInPlace.RobotsUp) problems.Add($"a robot targetable or listed: {handed.RobotsUp}, {putInPlace.RobotsUp}");
         foreach (var seat in PerRole.All)
             if (Vector2.Distance(handed.Seats[seat], putInPlace.Seats[seat]) is var off and > EverySeatWithin)
-                problems.Add($"{seat} {off:F2} y from where a start at Wormhole puts it");
+                problems.Add($"{seat} {off:F2} y from where a start at {part} puts it");
         if (!handed.Statuses.SequenceEqual(putInPlace.Statuses))
-            problems.Add($"statuses {string.Join(",", handed.Statuses)}, a start at Wormhole's {string.Join(",", putInPlace.Statuses)}");
+            problems.Add($"statuses {string.Join(",", handed.Statuses)}, a start at {part}'s {string.Join(",", putInPlace.Statuses)}");
         if (handed.Tethers + putInPlace.Tethers > 0) problems.Add($"tethers standing: {handed.Tethers}, {putInPlace.Tethers}");
-
-        Assert.That(problems, Is.Empty, $"seed {seed}");
+        return problems;
     }
 
     // A run plays what it played as the part was built. Each row was taken from that build, in a real run of the seed with
@@ -143,8 +149,39 @@ public class TeaP3AlexanderPrimeHandoverTests
             $"[TestCase({first}, {seed}, \"{rolls}\", {next}, {jitter}, \"{stand}\")]");
     }
 
+    // The same for Judgment, read 118.0 s into it, under him before the last blow, in a run from the Stasis, from Wormhole
+    // and from Judgment. Judgment rolls nothing.
+    [TestCase(Stasis, 1, 248668, 478232, "-0.019 -3.637; 0.598 -3.648; 0.829 -3.239; -0.840 -2.408; -0.933 -3.639")]
+    [TestCase(Stasis, 1234567, 779105, 533060, "-0.225 -3.726; 0.686 -3.695; 0.764 -3.265; -0.520 -2.429; -0.653 -3.800")]
+    [TestCase(Wormhole, 2, 771093, 795880, "0.213 -3.863; 0.575 -3.344; 0.675 -2.964; -0.637 -2.199; -0.667 -3.576")]
+    [TestCase(Wormhole, 7, 383220, 260058, "-0.094 -3.698; 0.614 -3.726; 1.148 -2.879; -0.506 -2.433; -0.885 -3.471")]
+    [TestCase(Judgment, 1, 248668, 15908, "-0.204 -3.935; 0.824 -3.742; 0.936 -2.919; -0.605 -2.614; -0.510 -3.583")]
+    [TestCase(Judgment, 3, 293519, 447520, "0.073 -3.721; 0.660 -3.543; 0.973 -3.183; -0.480 -2.327; -0.736 -3.912")]
+    public void ARunPlaysASeedAsItDidWhenJudgmentWasBuilt(TeaP3AlexanderPrimePart first, int seed, int theStreamsNextDraw, int theJitterStreamsNextDraw,
+        string fiveSeatsStand)
+    {
+        var at = new TeaP3AlexanderPrimeParts(first, Judgment).Start(Judgment) + 118.0f;
+        var (next, jitter, stand) = (-1, -1, "");
+        var run = ScenarioRun.Execute(typeof(TeaP3AlexanderPrimeScenario), Lpdu, seed, new ScenarioRunOptions
+        {
+            StopAt = at + 0.1f,
+            Overrides = o => ((TeaP3AlexanderPrimeStateOverrides)o).Parts = (first, Judgment),
+            Probe = p =>
+            {
+                if (!p.Crossed(at)) return;
+                stand = string.Join("; ", new[] { MainTank, OffTank, RegenHealer, MeleeDpsB, CasterDps }.Select(seat => Stands(p, seat)));
+                next = p.World.Rng.Next(1_000_000);
+                jitter = p.World.Stream("ai-jitter").Next(1_000_000);
+            },
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That((next, jitter, stand), Is.EqualTo((theStreamsNextDraw, theJitterStreamsNextDraw, fiveSeatsStand)),
+            $"[TestCase({first}, {seed}, {next}, {jitter}, \"{stand}\")]");
+    }
+
     private sealed record Seen(string Rolls, Vector2 Him, float HisFacing, PartyRole? HisTarget, bool Targetable, bool RobotsUp,
-        IReadOnlyDictionary<PartyRole, Vector2> Seats, IReadOnlyList<string> Statuses, int Tethers);
+        IReadOnlyDictionary<PartyRole, Vector2> Seats, IReadOnlyList<string> Statuses, int Tethers, int LimitBreakBars);
 
     private static Seen Read((TeaP3AlexanderPrimePart First, TeaP3AlexanderPrimePart Last) parts, int seed, float at,
         Func<TeaP3AlexanderPrimeState, string>? rollsOf = null)
@@ -171,7 +208,8 @@ public class TeaP3AlexanderPrimeHandoverTests
                     new[] { fight.BruteJustice.Enemy, fight.CruiseChaser.Enemy }.Any(robot => robot is { IsActive: true } && (robot.Targetable || robot.InEnemyList)),
                     PerRole.All.ToDictionary(seat => seat, seat => Stage.Flat(p.Member(seat)!.Position)),
                     PerRole.All.SelectMany(seat => p.Member(seat)!.ActiveStatuses.Select(status => $"{seat}:{status.StatusId}")).Order().ToList(),
-                    p.World.Children.OfType<SimTether>().Count(tether => tether.IsActive));
+                    p.World.Children.OfType<SimTether>().Count(tether => tether.IsActive),
+                    p.World.Party.LimitBreak.FilledBars);
             },
         });
         Assert.That(run.Failure, Is.Null, run.ToString);
@@ -189,6 +227,8 @@ public class TeaP3AlexanderPrimeHandoverTests
         var stasis = string.Join(",", PerRole.All.Select(seat => $"{Short(seat)}={(int)s.StasisDebuffs[seat]}"));
         return string.Join(" ", stasis, s.BruteJusticeWest ? "W" : "E", inception);
     }
+
+    private static string NoRolls(TeaP3AlexanderPrimeState s) => "";
 
     private static string WormholeRolls(TeaP3AlexanderPrimeState s)
         => string.Join(" ", s.BruteJusticeNorthWest ? "NW" : "NE", s.WormholesMirrored ? "WSW" : "WNW", string.Join(",", s.LimitCutNumbers.Select(Short)),

@@ -69,21 +69,24 @@ public class TeaP3AlexanderPrimeStateTests
     // before Wormhole Formation, where Inception's last Chastening Heat leaves the fight; Judgment none yet. A whole run
     // plays the three.
     [Test]
-    public void TheFirstThreePartsHaveTheirClocksAndAWholeRunPlaysThem()
+    public void EachPartHasItsClockAndAWholeRunPlaysThemAll()
     {
         Assert.Multiple(() =>
         {
-            Assert.That(TeaP3AlexanderPrimeParts.Whole, Is.EqualTo(new TeaP3AlexanderPrimeParts(Stasis, Wormhole)));
-            Assert.That(new TeaP3AlexanderPrimeState(new Rng(1), new SimParty(), new()).Parts, Is.EqualTo(new TeaP3AlexanderPrimeParts(Stasis, Wormhole)));
+            Assert.That(TeaP3AlexanderPrimeParts.Whole, Is.EqualTo(new TeaP3AlexanderPrimeParts(Stasis, Judgment)));
+            Assert.That(new TeaP3AlexanderPrimeState(new Rng(1), new SimParty(), new()).Parts, Is.EqualTo(new TeaP3AlexanderPrimeParts(Stasis, Judgment)));
             Assert.That(TeaP3AlexanderPrimeParts.FightClock(Stasis), Is.EqualTo(-2.0f));
             Assert.That(TeaP3AlexanderPrimeParts.FightClock(Inception), Is.EqualTo(40.03f));
             Assert.That(TeaP3AlexanderPrimeParts.FightClock(Wormhole), Is.EqualTo(132.45f));
-            Assert.That(new TeaP3AlexanderPrimeParts(Stasis, Wormhole).Start(Inception), Is.EqualTo(42.03f).Within(1e-4f));
-            Assert.That(new TeaP3AlexanderPrimeParts(Stasis, Wormhole).Start(Wormhole), Is.EqualTo(134.45f).Within(1e-4f));
+            Assert.That(TeaP3AlexanderPrimeParts.FightClock(Judgment), Is.EqualTo(185.17f));
+            Assert.That(new TeaP3AlexanderPrimeParts(Stasis, Judgment).Start(Inception), Is.EqualTo(42.03f).Within(1e-4f));
+            Assert.That(new TeaP3AlexanderPrimeParts(Stasis, Judgment).Start(Wormhole), Is.EqualTo(134.45f).Within(1e-4f));
+            Assert.That(new TeaP3AlexanderPrimeParts(Stasis, Judgment).Start(Judgment), Is.EqualTo(187.17f).Within(1e-4f));
             Assert.That(new TeaP3AlexanderPrimeParts(Inception, Wormhole).Start(Wormhole), Is.EqualTo(92.42f).Within(1e-4f));
+            Assert.That(new TeaP3AlexanderPrimeParts(Wormhole, Judgment).Start(Judgment), Is.EqualTo(52.72f).Within(1e-4f));
             Assert.That(new TeaP3AlexanderPrimeParts(Inception, Inception).Start(Inception), Is.Zero);
             Assert.That(new TeaP3AlexanderPrimeParts(Wormhole, Wormhole).Start(Wormhole), Is.Zero);
-            Assert.That(() => TeaP3AlexanderPrimeParts.FightClock(Judgment), Throws.TypeOf<ArgumentOutOfRangeException>());
+            Assert.That(new TeaP3AlexanderPrimeParts(Judgment, Judgment).Start(Judgment), Is.Zero);
         });
     }
 

@@ -10,12 +10,13 @@ using static AnoMech.Scenarios.Tea.TeaP3Constants;
 
 namespace AnoMech.Scenarios.Tea.P3AlexanderPrime;
 
-// The phase from Temporal Stasis, cast as Brute Justice and Cruise Chaser have fallen, to Alexander Prime's fall, which
-// the timeline brings: no health is played. It plays in parts (TeaP3AlexanderPrimeParts), each on its own clock from its
-// start: a player's run plays every built part, and a headless run can start at a later one. Temporal Stasis with the
-// first Chastening Heat, Inception with the second, and Wormhole through the Enumerations are built, so a run ends 52.72 s
-// into Wormhole, where Mega Holy will be cast. A mistake kills by the fight's own rule, with the reason; Wormhole's are
-// upstream's Wormhole's.
+// The phase from Temporal Stasis, cast as Brute Justice and Cruise Chaser have fallen, to Divine Judgment's last blow
+// after Alexander Prime's fall, which the timeline brings: no health is played. It plays in parts
+// (TeaP3AlexanderPrimeParts), each on its own clock from its start: a player's run plays them all, and a headless run can
+// start at a later one or end at an earlier one. Temporal Stasis with the first Chastening Heat, Inception with the
+// second, Wormhole through the Enumerations, and Mega Holy through Summon Alexander's robots to Divine Judgment's last
+// blow. A mistake kills by the fight's own rule, with the reason; Wormhole's are upstream's Wormhole's. Divine Judgment's
+// own enrage is not played: he always falls before it.
 //
 // What a later start finds in place, the party's spots among it, the strat's own Run puts there through the piece. One
 // strat instance plays every run, ticked with the scenario.
@@ -61,7 +62,7 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
         DiagnosticLog.Info($"[TeaP3AlexanderPrime] Parts {parts.First} to {parts.Last}.");
 
         // Before the strat's Run, which reads where he stands.
-        fight.Spawn(fromTheStasis: parts.First == Stasis, theRobotsToCome: parts.First <= Wormhole);
+        fight.Spawn(fromTheStasis: parts.First == Stasis);
         fight.Wormhole.Deal(state.LimitCutNumbers, state.DeadNumbersHitsGoTo, state.WormholesMirrored);
         ai = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<TeaP3AlexanderPrimeState>)AiStrats[idx] : null;
         ai?.Run(state, world);
@@ -71,6 +72,7 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
         if (parts.Plays(Stasis)) TemporalStasisIntoTheFirstHeat(parts.Start(Stasis));
         if (parts.Plays(Inception)) InceptionIntoTheSecondHeat(parts.Start(Inception));
         if (parts.Plays(Wormhole)) WormholeIntoTheEnumerations(parts.Start(Wormhole));
+        if (parts.Plays(Judgment)) MegaHolyIntoDivineJudgment(parts.Start(Judgment));
     }
 
     public void OnActionResolved(ActionResolved resolved) => fight?.Wormhole.Heard(resolved);
@@ -235,5 +237,47 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
         fight.WarpsIn(start + 49.99f);
         wormhole.Enumerations(start + 50.44f, state.Enumerations);
         if (!state.Parts.Plays(Judgment)) fight.EndsHere(start + 52.72f);
+    }
+
+    private void MegaHolyIntoDivineJudgment(float start)
+    {
+        var judgment = fight.DivineJudgment;
+        judgment.TheGaugeStandsFull(start + 0f);
+        judgment.MegaHoly(start + 2.00f);
+        judgment.MegaHoly(start + 9.14f);
+        judgment.TimeOfJudgment(start + 19.53f);
+        judgment.SummonAlexander(start + 19.65f);
+        // UNVERIFIED: that he turns untargetable as his warp starts, as he does in P4.
+        fight.WarpsOut(start + 26.64f);
+        judgment.TheAddPhaseLayout(start + 28.84f);
+        judgment.JStorm(start + 28.96f);
+        judgment.HeAndCruiseChaserTurnTargetable(start + 30.00f);
+        judgment.DivineJudgmentsBar(start + 30.09f);
+        judgment.BruteJusticeTurnsTargetable(start + 31.00f);
+        judgment.JWave(start + 34.09f);
+        judgment.JWave(start + 37.12f);
+        judgment.JWave(start + 40.15f);
+        judgment.JWave(start + 43.18f);
+        judgment.JWave(start + 46.21f);
+        judgment.JWave(start + 49.24f);
+        judgment.JWave(start + 52.27f);
+        // UNVERIFIED, the party's doing: when each falls, as the slowest clear upstream measured has them, Cruise Chaser at
+        // its pick of his share of the robots' time.
+        judgment.CruiseChaserFalls(start + 53.05f);
+        judgment.JWave(start + 55.30f);
+        judgment.JWave(start + 58.33f);
+        judgment.JWave(start + 61.36f);
+        judgment.JWave(start + 64.39f);
+        judgment.BruteJusticeFalls(start + 66.88f);
+        judgment.HeFalls(start + 104.22f);
+        judgment.Success(start + 104.35f);
+        judgment.CountdownBegins(start + 105.10f);
+        judgment.HeVanishes(start + 106.35f);
+        judgment.Counts(start + 110.04f, P3BattleTalkId.FiveSeconds);
+        judgment.Counts(start + 111.05f, P3BattleTalkId.FourSeconds);
+        judgment.Counts(start + 111.95f, P3BattleTalkId.ThreeSeconds);
+        judgment.Counts(start + 113.04f, P3BattleTalkId.TwoSeconds);
+        judgment.Counts(start + 113.97f, P3BattleTalkId.OneSecond);
+        judgment.LastBlow(start + 119.81f);
     }
 }

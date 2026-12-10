@@ -49,6 +49,7 @@ public partial class TeaP3AlexanderPrimeLpduAi
         ai.Move(start + 41.05f, ThreeFourSevenAndEightBackToTheMiddle);
 
         ai.Move(start + 46.0f, EachTakesItsEnumerationSpot, Exact);
+        if (state.Parts.Plays(TeaP3AlexanderPrimePart.Judgment)) ai.Move(start + 51.1f, EveryoneOnTheUptimeLayout);
     }
 
     private static IAiMove EveryoneUnderHimForWormholeFormation() => AiMove.Create(

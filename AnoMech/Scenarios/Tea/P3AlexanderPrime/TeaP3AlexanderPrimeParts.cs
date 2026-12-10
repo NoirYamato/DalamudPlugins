@@ -14,8 +14,8 @@ public enum TeaP3AlexanderPrimePart
 // The parts a run plays, First to Last, each on its own clock: Start says when on the run's clock it begins.
 public sealed record TeaP3AlexanderPrimeParts(TeaP3AlexanderPrimePart First, TeaP3AlexanderPrimePart Last)
 {
-    // What a run plays: the phase from Temporal Stasis to the last part built.
-    internal static TeaP3AlexanderPrimeParts Whole => new(TeaP3AlexanderPrimePart.Stasis, TeaP3AlexanderPrimePart.Wormhole);
+    // What a run plays: the phase from Temporal Stasis to Divine Judgment's last blow.
+    internal static TeaP3AlexanderPrimeParts Whole => new(TeaP3AlexanderPrimePart.Stasis, TeaP3AlexanderPrimePart.Judgment);
 
     public bool Plays(TeaP3AlexanderPrimePart part) => part >= First && part <= Last;
 
@@ -27,7 +27,8 @@ public sealed record TeaP3AlexanderPrimeParts(TeaP3AlexanderPrimePart First, Tea
         TeaP3AlexanderPrimePart.Stasis => -2.0f,
         TeaP3AlexanderPrimePart.Inception => 40.03f,
         TeaP3AlexanderPrimePart.Wormhole => 132.45f,
-        _ => throw new ArgumentOutOfRangeException(nameof(part), part, "no timeline for this part yet"),
+        TeaP3AlexanderPrimePart.Judgment => 185.17f,
+        _ => throw new ArgumentOutOfRangeException(nameof(part), part, "no timeline for this part"),
     };
 
     // The whole phase, unless a headless run pins both ends; a pinned last before its first is the first.

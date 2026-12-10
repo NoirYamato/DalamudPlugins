@@ -9,7 +9,8 @@ namespace AnoMech.Tests;
 
 // Every helper cast comes from the zone's pool of invisible helpers, and a cast that finds none free is dropped: a run
 // fails on the pool's HelperPoolExhausted. Temporal Stasis holds four as its Plaints go off (a Surety a pair and the two
-// Severities), Inception four as the marked crystals drop and four again as its Plaints are judged, and Wormhole three.
+// Severities), Inception four as the marked crystals drop and four again as its Plaints are judged, Wormhole three and
+// Judgment one.
 public class TeaP3AlexanderPrimeHelperBudgetTests
 {
     [Test]
@@ -58,6 +59,18 @@ public class TeaP3AlexanderPrimeHelperBudgetTests
         Assert.That(run.Passed, run.ToString);
         Assert.That(run.Warnings, Has.None.Contain("dropped"), run.ToString);
         Assert.That(busiest, Is.EqualTo(3), "at most");
+    }
+
+    // Judgment's J Waves, each from Brute Justice's helper on his spot 3.03 s after the one before, one at a time.
+    [Test]
+    public void JudgmentHoldsOneAtOnceAtMost()
+    {
+        var busiest = 0;
+        var run = new Stage { First = Judgment, Last = Judgment }.Run(MainTank, probe: p => busiest = Math.Max(busiest, HelpersBusy(p)));
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(run.Warnings, Has.None.Contain("dropped"), run.ToString);
+        Assert.That(busiest, Is.EqualTo(1), "at most");
     }
 
     // The zone's pooled helpers still busy with a cast: its bar, its release or its lock.

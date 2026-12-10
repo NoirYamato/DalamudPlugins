@@ -56,6 +56,22 @@ namespace AnoMech.Tests;
 //     67.25 everyone on the second uptime layout, the off tank north; 68.97 the off tank's Provoke; 73.89 Chastening Heat;
 //     79.97 the off tank's invulnerability; 84.05, 86.15, 88.25 Divine Spear; 92.42 the part's timeline ends, with Wormhole
 //           not played.
+//
+//   Wormhole (w = S - 132.45) is played by the strat alone (TeaP3AlexanderPrimeWormholeTests).
+//
+//   Judgment (j = S - 185.17; nothing rolled)
+//     0.0   the party's gauge full; 0.05 everyone on the uptime layout; 0.5 he takes the off tank.
+//     2.00, 9.14 Mega Holy; 19.53 "Time of judgment"; 19.65 Summon Alexander, 3 s; 26.64 he turns untargetable, warping
+//           out 0.09 s later.
+//     28.84 the add phase's layout: he north (0, -12), invincible, Brute Justice (-9, 6) shown, Cruise Chaser (9, 6), all
+//           facing south; 28.96 J Storm, he and Cruise Chaser shown; 30.00 both targetable; 30.09 Divine Judgment, 75 s,
+//           both robots tethered to him, and Eternal Darkness, 25 s; 31.00 Brute Justice targetable.
+//     34.09 to 64.39 a J Wave every 3.03 s, Brute Justice's Damage Up 0.54 s after each.
+//     53.05 Cruise Chaser falls; 66.88 Brute Justice falls, and his invincibility with him; 104.22 he falls, his bar cut.
+//     104.35 Divine Judgment's success; 105.10 the countdown's bar and first line; 106.35 he warps out; 110.04 to 113.97
+//           the countdown's lines.
+//     115.0 the main tank's limit break 3 (the stage's, by default); 119.81 the last blow, its deaths shown 0.18 s later;
+//           the run reports a second after.
 internal sealed class TeaP3AlexanderPrimeStage
 {
     // A strat index no scenario has, so a run plays no strat.
@@ -91,6 +107,11 @@ internal sealed class TeaP3AlexanderPrimeStage
     // Whether the stage presses the off tank's Provoke and invulnerability for the second Heat.
     public bool OffTankTakesTheSecondHeat { get; init; } = true;
     public bool OffTankInvulnerable { get; init; } = true;
+
+    // Who presses a tank's limit break 3 for Divine Judgment's last blow, and when on Judgment's clock: the stage's press,
+    // for a seat that follows the stage.
+    public PartyRole? TankLimitBreak3By { get; init; } = MainTank;
+    public float TankLimitBreak3At { get; init; } = 115.0f;
 
     public IReadOnlyList<PartyRole> CrystalHolders => PerRole.All.Except(OrbHolders).ToList();
 
@@ -178,6 +199,9 @@ internal sealed class TeaP3AlexanderPrimeStage
         if (MainTankInvulnerable && parts.Plays(Stasis) && p.Crossed(C(Stasis, MainTanksInvulnerability))
             && p.Member(MainTank) is { } mainTank && FollowsTheStage(p, mainTank))
             Scenario(p).Presses!.Invulnerability(mainTank);
+        if (parts.Plays(Judgment) && TankLimitBreak3By is { } presser && p.Crossed(C(Judgment, TankLimitBreak3At))
+            && p.Member(presser) is { } tank && FollowsTheStage(p, tank))
+            Scenario(p).Presses!.TankLimitBreak3(tank);
         if (!parts.Plays(Inception) || p.Member(OffTank) is not { } offTank || !offTank.IsAlive() || !FollowsTheStage(p, offTank)) return;
         if (OffTankTakesTheSecondHeat && p.Crossed(C(Inception, OffTanksProvoke)) && Fight(p).Alexander.Enemy is { } alexander)
             Scenario(p).Presses!.Provoke(offTank, alexander);
@@ -206,6 +230,7 @@ internal sealed class TeaP3AlexanderPrimeStage
             yield return (C(Inception, 57.65f), OnTheSwordAndJumpSpots());
             yield return (C(Inception, 67.25f), PerRole.All.ToDictionary(seat => seat, TeaP3AlexanderPrimePlan.SecondUptimeSpot));
         }
+        if (parts.Plays(Judgment) && !parts.Plays(Wormhole)) yield return (C(Judgment, 0.05f), OnTheUptimeLayout());
     }
 
     // -- Inception's spots, as the plan has them --
