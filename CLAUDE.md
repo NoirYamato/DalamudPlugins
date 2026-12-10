@@ -378,7 +378,8 @@ detached worktree.
 
 ## Pull-log report
 `tests/AnoMech.Tests/Reports/TopPullLogs/TopPullLogReport.cs` (`TopUnverifiedValues`, [Explicit]) reads every
-`Network_*.log` in the folder the `PullLogs` parameter names (ACT's is `%APPDATA%\Advanced Combat Tracker\FFXIVLogs`),
+`Network_*.log` in the folders the `PullLogs` parameter names, separated by `;` (`PullLogFolders`; ACT's is
+`%APPDATA%\Advanced Combat Tracker\FFXIVLogs`),
 splits out the TOP pulls and checks NoirMech's TOP values against them, UNVERIFIED or settled. Without the parameter
 it is skipped. From Git Bash, after a build:
 `dotnet test tests/AnoMech.Tests --no-build --filter Name=TopUnverifiedValues -- 'TestRunParameters.Parameter(name="PullLogs", value="<folder>")'`.
@@ -601,8 +602,8 @@ anywhere, since they hold other players' names.
     the stacks' counts and moves, Photon's hits on the living, Missile Command's markers and Ice Missile, Heavy's
     count, the shield's front, Whirlwind 2 and Flarethrower's pick.
 - ACT's folder may hold only recent logs: older ones have been moved out of it into an archive folder and renamed,
-  and the reports read `Network_*.log` in the one folder they are given. TOP's logs went that way, so
-  `TopUnverifiedValues` finds no TOP pull in ACT's folder now; point `PullLogs` at a folder that holds them.
+  and the reports read `Network_*.log` in the folders they are given. TOP's logs went that way, so
+  `TopUnverifiedValues` finds no TOP pull in ACT's folder now; name the archive too (`<FFXIVLogs>;<archive>`).
 
 ## LPDU strat timing
 Moves are timed like upstream's NA strat; the symbol flex at 8.5s is the only extra step. The flex has no

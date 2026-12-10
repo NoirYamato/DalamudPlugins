@@ -15,7 +15,7 @@ public class TopPullLogReport
             Assert.Ignore("Set the PullLogs parameter to a folder of ACT network logs.");
             return;
         }
-        var logs = Directory.GetFiles(folder, "Network_*.log").Order().ToList();
+        var logs = PullLogFolders.Logs(folder);
         Assert.That(logs, Is.Not.Empty, $"No Network_*.log in {folder}.");
 
         var measures = Measures();
