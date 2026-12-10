@@ -36,6 +36,10 @@ internal sealed class TopPull(ActPull pull) : PullLog(pull, standing: false)
     public IReadOnlyList<ActMapEffect> MapEffects => mapEffects ??= Read(Lines, ActMapEffect.From);
     private IReadOnlyList<ActMapEffect>? mapEffects;
 
+    // How far the stamps of the lines written from the client's memory (a combatant joining, the 261 lines) run behind
+    // the packet lines' in this pull: a TopPull leaves them on their own clock, so a measure adds it where it times one.
+    public TimeSpan LagOfMemory { get; } = LagOfMemoryLines(pull.Lines);
+
     public string Reached => Milestones.Last(m => m.Casts.Length == 0 || Casts.Any(c => m.Casts.Contains(c.Action))).Name;
 
     // Degrees clockwise from north, 0 to 360.

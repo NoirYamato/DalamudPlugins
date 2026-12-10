@@ -413,8 +413,22 @@ anywhere, since they hold other players' names.
 - Positions: the logging player's own run a little ahead of the server's and the other players' trail it by a few
   tenths of a second, so a distance between players is good to about a yalm. Server placements (271 lines) and cast
   locations (263 lines) are exact to about 0.03 y, and the report measures from them where it can.
-- The measures cover what the logs reach (P3 and P4 Blue Screen); a phase's values need a measure class beside
-  the others, listed in `TopPullLogReport.Measures`.
+- The measures cover P3, P4 Blue Screen, P5 and P6; a phase's values need a measure class beside the others, listed
+  in `TopPullLogReport.Measures`.
+  - P5's (`TopP5PullLogs`): each Run: ****mi* version's steps from its own cast against the scenario's
+    `world.Events.Add` lines (a step is the first cast or ability of its actions), the Delta eye's map effect slot (its 257
+    line, `TopPull.MapEffects`), and Sigma's towers, each where its Storage Violation's helper stands as it goes off
+    (its 264 line is an ability on itself, with a location of no meaning): a set of three pairs and two solos is far,
+    its apex the pair farthest from the other two, and one of two pairs and four solos mid.
+  - P6's (`TopP6GauntletPullLogs`): Alpha Omega's casts from Cosmo Memory's, each held against its part's start
+    (`TopP6GauntletParts.GauntletStart`) plus the part's literal, less Cosmo Memory's 1.9 s; then each mechanic from
+    its own cast. Cosmo Dive's targets are judged by the two players closest to Alpha Omega at the hit and at the bar's
+    end; an exaflare's lane runs from where its first cast stands toward the centre, and each explosion (where its
+    helper stands) belongs to the lane it lies on, its step how far along over 8 y (one at the centre, where the lanes
+    cross, to none); Cosmo Arrow's rolling lines have no cast, only hits; the adds' join lines are put on the packets'
+    clock by `TopPull.LagOfMemory` and held against their showing; Run: ****mi*'s details list all the enemies did
+    after its cast; a flare's target is the marked player it hit hardest, and the lethal
+    reach is read off each other player's nearest flare target and whether a flare killed them.
 - TEA's report is `Reports/TeaPullLogs/TeaPullLogReport.cs` (`TeaUnverifiedValues`, run the same way with
   `--filter Name=TeaUnverifiedValues`, writing `pull-logs/tea-unverified.txt`). Its measure classes
   (`TeaPullLogReport.Measures`) cover P1: the timeline, the actors, the Protean Waves, the Liquid Hand and the cleaves,

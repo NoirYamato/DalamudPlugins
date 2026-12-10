@@ -60,7 +60,7 @@ internal sealed class TopP5PullLogs : ITopPullLogMeasures
     private readonly Dictionary<string, List<double>> times = [];
     private readonly List<uint> eyeSlots = [];
     private readonly List<string> eyeDetails = [], towerDetails = [];
-    private readonly List<double> farRadii = [], farOffBearing = [], apexOffTheCompass = [], midRadii = [];
+    private readonly List<double> farRadii = [], farOffBearing = [], apexOffTheCompass = [], midRadii = [], midOffTheGrid = [];
     private int farSets, midSets;
 
     public void Observe(TopPull pull)
@@ -96,30 +96,33 @@ internal sealed class TopP5PullLogs : ITopPullLogMeasures
         eyeDetails.Add($"{pull.Name}: slot {eye.Slot} at {Spread.F(TopPull.Seconds(cast.Time, eye.Time))} s");
     }
 
-    // Each set of towers goes off together: a far set is five, three of them pairs, an apex and two at its base.
+    // Each set of towers goes off together, each tower a helper's ability on itself where it stands: a far set is five,
+    // three of them pairs, an apex and two at its base, and a mid set six, two of them pairs.
     private void ObserveTheTowers(TopPull pull, ActCast cast)
     {
-        var resolved = TopPull.Clusters(pull.AbilitiesAt.Where(a => a.Action is ActionId.StorageViolationSolo or ActionId.StorageViolationPair
-                                                                   && TopPull.Seconds(cast.Time, a.Time) is > 0 and < VersionLasts)
-                                                       .GroupBy(a => (a.Source, a.Time)).Select(g => g.First()), a => a.Time, 1);
-        foreach (var set in resolved)
+        var towers = pull.Hits.Where(h => h.Action is ActionId.StorageViolationSolo or ActionId.StorageViolationPair
+                                          && TopPull.Seconds(cast.Time, h.Time) is > 0 and < VersionLasts)
+                         .GroupBy(h => (h.Source, h.Time)).Select(g => g.First())
+                         .Select(h => (h.Action, h.Time, At: pull.Positions.At(h.Source, h.Time)?.Position))
+                         .Where(t => t.At is not null).Select(t => new Tower(t.Action, t.Time, t.At!.Value));
+        foreach (var set in TopPull.Clusters(towers, t => t.Time, 1))
         {
-            var spots = set.GroupBy(a => (Math.Round(a.Position.X), Math.Round(a.Position.Y))).Select(g => g.First()).ToList();
-            var radii = spots.Select(s => (double)Vector2.Distance(s.Position, TopPull.Centre)).ToList();
+            var spots = set.GroupBy(t => (Math.Round(t.At.X), Math.Round(t.At.Y))).Select(g => g.First()).ToList();
+            var radii = spots.Select(s => (double)Vector2.Distance(s.At, TopPull.Centre)).ToList();
             var pairs = spots.Where(s => s.Action == ActionId.StorageViolationPair).ToList();
             var solos = spots.Where(s => s.Action == ActionId.StorageViolationSolo).ToList();
-            towerDetails.Add($"{pull.Name}: {pairs.Count} pairs at {Bearings(pairs)} and {solos.Count} solos at {Bearings(solos)}, "
+            towerDetails.Add($"{pull.Name}: {pairs.Count} pairs at {Bearings(pairs)} and {solos.Count} solos at {Bearings(solos)} degrees, "
                              + $"{Spread.F(radii.Min())} to {Spread.F(radii.Max())} y out");
             if (pairs.Count == 3 && solos.Count == 2)
             {
                 farSets++;
                 farRadii.AddRange(radii);
-                var bearings = pairs.Select(p => TopPull.Bearing(p.Position)).ToList();
+                var bearings = pairs.Select(p => TopPull.Bearing(p.At)).ToList();
                 var apex = bearings.MaxBy(b => bearings.Where(o => o != b).Sum(o => Apart(b, o)));
                 apexOffTheCompass.Add(Apart(apex, Math.Round(apex / 45) * 45));
                 foreach (var (spot, sim) in pairs.Select(p => (p, new[] { 0.0, 135, 225 })).Concat(solos.Select(s => (s, new[] { 90.0, 270 }))))
                 {
-                    var off = ((TopPull.Bearing(spot.Position) - apex) % 360 + 360) % 360;
+                    var off = ((TopPull.Bearing(spot.At) - apex) % 360 + 360) % 360;
                     farOffBearing.Add(sim.Min(s => Apart(off, s)));
                 }
             }
@@ -127,13 +130,16 @@ internal sealed class TopP5PullLogs : ITopPullLogMeasures
             {
                 midSets++;
                 midRadii.AddRange(radii);
+                midOffTheGrid.AddRange(spots.Select(s => TopPull.Bearing(s.At)).Select(b => Apart(b, Math.Round((b - 22.5) / 45) * 45 + 22.5)));
             }
         }
     }
 
+    private readonly record struct Tower(uint Action, DateTimeOffset Time, Vector2 At);
+
     private static double Apart(double a, double b) => Math.Min(Math.Abs(a - b) % 360, 360 - Math.Abs(a - b) % 360);
 
-    private static string Bearings(IEnumerable<ActAbilityAt> spots) => string.Join("/", spots.Select(s => Spread.F(TopPull.Bearing(s.Position), "0")));
+    private static string Bearings(IEnumerable<Tower> spots) => string.Join("/", spots.Select(s => Spread.F(TopPull.Bearing(s.At), "0")));
 
     public IEnumerable<LogFinding> Findings()
     {
@@ -164,10 +170,9 @@ internal sealed class TopP5PullLogs : ITopPullLogMeasures
         var far = new Spread(farRadii);
         yield return new LogFinding(Section, "Sigma: the far towers 17 y out, the apex pair's on a compass point and the others 90 and 135 degrees round from it",
             SimSource.Line(SigmaState, "UNVERIFIED: radius 17 is assumed to match MidGlitch"), "17 y out; the apex on a compass point, the other pairs 135 and 225 degrees from it, solos 90 and 270",
-            farSets == 0 ? $"no far set ({midSets} mid sets, {new Spread(midRadii).Describe(" y")} out)"
+            farSets == 0 ? "no far set"
                 : $"{farSets} far sets, {far.Describe(" y")} out, the apex {new Spread(apexOffTheCompass).Describe(" degrees")} off a compass point and the "
-                  + $"others {new Spread(farOffBearing).Describe(" degrees")} off the sim's bearings from it; "
-                  + $"{midSets} mid sets, {new Spread(midRadii).Describe(" y")} out",
+                  + $"others {new Spread(farOffBearing).Describe(" degrees")} off the sim's bearings from it",
             farSets == 0 ? Verdict.NotInTheseLogs
             : farRadii.All(r => Math.Abs(r - 17) <= TowerSlack) && farOffBearing.All(o => o <= TowerBearingSlack)
               && apexOffTheCompass.All(o => o <= TowerBearingSlack) ? Verdict.Matches
@@ -175,5 +180,12 @@ internal sealed class TopP5PullLogs : ITopPullLogMeasures
         {
             Details = towerDetails,
         };
+        yield return new LogFinding(Section, "Sigma: the mid towers 17 y out, each 22.5 degrees off a compass point",
+            SimSource.Line(SigmaState, "MidGlitch: 6 towers on the 22.5°-offset inner ring at radius 17"), "17 y out, 22.5 degrees off the compass points",
+            midSets == 0 ? "no mid set"
+                : $"{midSets} mid sets, {new Spread(midRadii).Describe(" y")} out, {new Spread(midOffTheGrid).Describe(" degrees")} off the sim's bearings",
+            midSets == 0 ? Verdict.NotInTheseLogs
+            : midRadii.All(r => Math.Abs(r - 17) <= TowerSlack) && midOffTheGrid.All(o => o <= TowerBearingSlack) ? Verdict.Matches
+            : Verdict.Differs);
     }
 }

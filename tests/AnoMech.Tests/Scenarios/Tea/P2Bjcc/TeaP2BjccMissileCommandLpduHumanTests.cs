@@ -49,9 +49,9 @@ public class TeaP2BjccMissileCommandLpduHumanTests
         TheSludgeHolds = 5f, Rim = 20f;
     private const float MissilesDecidedAt = 8.86f, MinefieldDecidedAt = 10.87f, EnumerationAt = 13.2f, IceMissileKillsAt = 14.2f, SmallIceKillsAt = 16.0f,
         GrownIceKillsAt = 20.0f, CopiesRunOutAt = 19.7f, MinesLeftAt = 20.2f, FloodAt = 23.43f, ThePartEndsAt = 22.9f;
-    // The main tank walking to ice 6.6 y from the tornado comes into its reach at 10.55, is tethered at once, and its
+    // The main tank walking to ice 6.6 y from the tornado comes into its reach at 10.67, is tethered at once, and its
     // Drainage goes out 0.3 s on; a dead carrier's Punishing, a few frames after its death.
-    private const float TheMainTankIsDrainedAt = 10.85f, APunishingFollowsItsCarrierBy = 0.1f;
+    private const float TheMainTankIsDrainedAt = 10.97f, APunishingFollowsItsCarrierBy = 0.1f;
 
     private static string Secs(float seconds) => seconds.ToString("0.##", CultureInfo.InvariantCulture);
 

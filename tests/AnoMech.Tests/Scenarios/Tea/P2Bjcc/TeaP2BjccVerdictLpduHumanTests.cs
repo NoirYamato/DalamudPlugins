@@ -379,10 +379,11 @@ public class TeaP2BjccVerdictLpduHumanTests
         => HoldsItsLosses(new TeaP2BjccHumanPlay(MainTank, TeaP2HumanPace.Walking, 0f) { NeverDragsBruteJustice = true },
             [(MainTank, TeaP2Tornado.DrainedByATornado, TornadoTwoDrainsAt)], Pinned(TeaP2ChakramAxis.NorthSouth, OffTank));
 
-    // It stops on its way toward D 9.5 y from him, and then baits 3 y from his centre toward the tornado, 6 y from it.
+    // It stops on its way toward D 9.5 y from him, and then baits 4 y from his centre toward the tornado, 6 y from it.
     [Test]
     public void AMainTankThatStopsShortOnItsWayTowardDAndBaitsTowardTheTornadoIsDrained()
-        => HoldsItsLosses(new TeaP2BjccHumanPlay(MainTank, TeaP2HumanPace.Walking, 0f) { StopsFromBruteJusticeOnItsWalkTowardDBy = 9.5f, ComesWithinTheTornadosReach = true },
+        => HoldsItsLosses(new TeaP2BjccHumanPlay(MainTank, TeaP2HumanPace.Walking, 0f)
+            { StopsFromBruteJusticeOnItsWalkTowardDBy = 9.5f, ComesWithinTheTornadosReach = true, BaitsFromBruteJusticesCentreBy = 4f },
             [(MainTank, TeaP2Tornado.DrainedByATornado, null)], Pinned(TeaP2ChakramAxis.NorthSouth, OffTank));
 
     // The off tank never drags Cruise Chaser, or sets off for it only 4.5 s in at a walk: his shield stands.

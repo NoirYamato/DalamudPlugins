@@ -19,6 +19,9 @@ internal sealed class TopP6GauntletPullLogs : ITopPullLogMeasures
     // How far an add may stand from the sim's spot, in yalms and degrees round the centre, and still match it.
     private const double AddSlack = 0.5, BearingSlack = 5;
 
+    // An explosion this close to an exaflare's lane is on it, unless it is this close to the centre, where every lane crosses.
+    private const double OnALane = 2, AtTheCentre = 2;
+
     private static readonly Lazy<DataminingGameData> Data = new(() => new DataminingGameData(new FakeRsvFunctions()));
 
     // One of Alpha Omega's casts on the Gauntlet's timeline: its occurrence in the phase, its part, and the line that says
@@ -48,11 +51,11 @@ internal sealed class TopP6GauntletPullLogs : ITopPullLogMeasures
     ];
 
     private readonly Dictionary<string, List<double>> times = [];
-    private readonly List<double> exaflareSteps = [], puddleBlasts = [], diveHits = [], magicNumberHits = [], markAfterHit = [], markLasts = [];
+    private readonly List<double> exaflareSteps = [], exaflareAdvances = [], exaflareStarts = [], puddleBlasts = [], diveHits = [], magicNumberHits = [], markAfterHit = [], markLasts = [];
     private readonly List<double> spreadVulnerability = [], spreadVulnerabilityAfterHit = [], markerToFlare = [], tankLimitBreak3Lasts = [];
     private readonly List<double> meteorDistances = [], cometDistances = [], meteorOffBearing = [], cometOffBearing = [];
     private readonly List<(int Meteors, int Comets)> addCounts = [];
-    private readonly List<string> exaflareDetails = [], diveDetails = [], flareDetails = [], stackDetails = [], addDetails = [];
+    private readonly List<string> exaflareDetails = [], diveDetails = [], flareDetails = [], stackDetails = [], addDetails = [], runMiDetails = [];
     private int divesJudged, bustersOnTheClosestAtTheHit, bustersOnTheClosestAtTheBarEnd;
 
     // Each player a Cosmo Meteor's flares hit: how far the nearest flare's target stood, and whether a flare killed them.
@@ -77,9 +80,7 @@ internal sealed class TopP6GauntletPullLogs : ITopPullLogMeasures
         foreach (var cast in CastsOf(ActionId.WaveCannon_7BA9)) ObserveWaveCannon(pull, cast);
         foreach (var cast in CastsOf(P6ActionId.CosmoMeteor)) ObserveCosmoMeteor(pull, cast);
         foreach (var cast in CastsOf(P6ActionId.MagicNumber)) ObserveMagicNumber(pull, cast);
-        foreach (var cast in CastsOf(P6ActionId.RunMi))
-            if (pull.FirstHit(h => h.Action == P6ActionId.RunMi && TopPull.Seconds(cast.Time, h.Time) is > 0 and < 45) is { } landed)
-                Time("Run: ****mi*'s damage", TopPull.Seconds(cast.Time, landed.Time));
+        foreach (var cast in CastsOf(P6ActionId.RunMi)) ObserveRunMi(pull, cast);
 
         tankLimitBreak3Lasts.AddRange(pull.Statuses.Where(s => s.Gained && s.Time >= memory.Time && P6StatusId.TankLimitBreak3.Contains((ushort)s.Status)
                                                                && pull.Jobs.ContainsKey(s.Target))
@@ -95,13 +96,13 @@ internal sealed class TopP6GauntletPullLogs : ITopPullLogMeasures
     private static List<List<T>> Within<T>(IEnumerable<T> items, Func<T, DateTimeOffset> time, ActCast cast, double from, double to)
         => TopPull.Clusters(items.Where(i => TopPull.Seconds(cast.Time, time(i)) is var s && s >= from && s < to), time, Together);
 
-    // The 10 y lines' casts, both sets, then the 5 y lines rolling on, a set every 2 s.
+    // The 10 y lines' casts, both sets, then the 5 y lines rolling on, a set every 2 s: they have no cast, only their hits.
     private void ObserveCosmoArrow(TopPull pull, ActCast cast)
     {
         var sets = Within(pull.Casts.Where(c => c.Action == ActionId.CosmoArrowOmen), c => c.Time, cast, -0.5, 6);
         if (sets.Count > 0) Time("Cosmo Arrow's first set", TopPull.Seconds(cast.Time, sets[0][0].Time));
         if (sets.Count > 1) Time("Cosmo Arrow's second set", TopPull.Seconds(cast.Time, sets[1][0].Time));
-        var rolls = Within(pull.Casts.Where(c => c.Action == ActionId.CosmoArrowDamage), c => c.Time, cast, 6, 32);
+        var rolls = Within(pull.Hits.Where(h => h.Action == ActionId.CosmoArrowDamage), h => h.Time, cast, 6, 32);
         if (rolls.Count > 0) Time("Cosmo Arrow's first rolling lines", TopPull.Seconds(cast.Time, rolls[0][0].Time));
         for (var i = 1; i < rolls.Count; i++) Time("Cosmo Arrow's rolling lines apart", TopPull.Seconds(rolls[i - 1][0].Time, rolls[i][0].Time));
     }
@@ -134,26 +135,48 @@ internal sealed class TopP6GauntletPullLogs : ITopPullLogMeasures
                         + $"at the hit {Names(atTheHit)}, at the bar's end {Names(atTheBarEnd)}");
     }
 
-    // Four exaflares a second apart, each stepping on from the rim, and six sets of puddles under everyone.
+    // Four exaflares a second apart, each from a compass point on the rim through the centre to the far side, and six
+    // sets of puddles under everyone. An explosion belongs to the lane it lies on, where its first cast stood heading for
+    // the centre, and its step to how far along it stands; one at the centre, where every lane crosses, to none. Two
+    // lanes on one line, from opposite points, cannot tell their explosions apart and are left out.
     private void ObserveUnlimitedWaveCannon(TopPull pull, ActCast cast)
     {
         var firsts = Within(pull.Casts.Where(c => c.Action == ActionId.WaveCannon_7BAD), c => c.Time, cast, -0.5, 8);
         foreach (var (exaflare, n) in firsts.Take(TopP6UnlimitedWaveCannonExaflares).Select((e, i) => (e, i + 1)))
             Time($"Exaflare {n}'s first cast", TopPull.Seconds(cast.Time, exaflare[0].Time));
 
-        var lanes = pull.Hits.Where(h => h.Action is ActionId.WaveCannon_7BAD or ActionId.WaveCannon_7BAE && TopPull.Seconds(cast.Time, h.Time) is > 0 and < 25)
-                        .GroupBy(h => h.Source);
-        var steps = new List<double>();
-        foreach (var lane in lanes)
+        var starts = firsts.SelectMany(f => f).Select(c => pull.CastAt(c)?.Position ?? pull.Positions.At(c.Source, c.Time)?.Position).OfType<Vector2>()
+                           .GroupBy(p => (Math.Round(p.X), Math.Round(p.Y))).Select(g => g.First())
+                           .Where(p => Vector2.Distance(p, TopPull.Centre) > AtTheCentre).ToList();
+        var explosions = pull.Hits.Where(h => h.Action is ActionId.WaveCannon_7BAD or ActionId.WaveCannon_7BAE && TopPull.Seconds(cast.Time, h.Time) is > 0 and < 25)
+                             .GroupBy(h => (h.Source, h.Time)).Select(g => g.First())
+                             .Select(h => (h.Time, At: pull.Positions.At(h.Source, h.Time)?.Position)).Where(e => e.At is not null)
+                             .Select(e => (e.Time, At: e.At!.Value)).Where(e => Vector2.Distance(e.At, TopPull.Centre) > AtTheCentre).ToList();
+        var lanes = new List<string>();
+        foreach (var start in starts)
         {
-            var explosions = TopPull.Clusters(lane, h => h.Time, 0.3).Select(c => c[0].Time).ToList();
-            for (var i = 1; i < explosions.Count; i++)
-                if (TopPull.Seconds(explosions[i - 1], explosions[i]) is var apart and < 2) steps.Add(apart);
+            var way = Vector2.Normalize(TopPull.Centre - start);
+            var bearing = Spread.F(TopPull.Bearing(start), "0");
+            if (starts.Any(other => other != start && Vector2.Dot(Vector2.Normalize(TopPull.Centre - other), way) < -0.99))
+            {
+                lanes.Add($"{bearing} degrees: shares its line with another lane");
+                continue;
+            }
+            exaflareStarts.Add(Vector2.Distance(start, TopPull.Centre));
+            var steps = explosions.Select(e => (e.Time, Along: (double)Vector2.Dot(e.At - start, way), Off: Math.Abs(Cross(e.At - start, way))))
+                                  .Where(e => e.Off < OnALane && e.Along > -OnALane)
+                                  .GroupBy(e => (int)Math.Round(e.Along / P6Geometry.ExaflareAdvance))
+                                  .Select(g => (Step: g.Key, Time: g.Min(e => e.Time), Along: g.MinBy(e => e.Time).Along)).OrderBy(e => e.Step).ToList();
+            for (var i = 1; i < steps.Count; i++)
+            {
+                var (before, after) = (steps[i - 1], steps[i]);
+                exaflareSteps.Add(TopPull.Seconds(before.Time, after.Time) / (after.Step - before.Step));
+                exaflareAdvances.Add((after.Along - before.Along) / (after.Step - before.Step));
+            }
+            lanes.Add($"{bearing} degrees, {Spread.F(Vector2.Distance(start, TopPull.Centre))} y out: "
+                      + string.Join(" ", steps.Select(e => $"{Spread.F(e.Along, "0.0")} y at {Spread.F(TopPull.Seconds(cast.Time, e.Time))} s")));
         }
-        exaflareSteps.AddRange(steps);
-        if (steps.Count > 0)
-            exaflareDetails.Add($"{pull.Name} at {Spread.F(TopPull.Seconds(pull.Start, cast.Time), "0")} s into the pull: {lanes.Count()} sources, "
-                                + $"steps {new Spread(steps).Describe(" s")}");
+        exaflareDetails.Add($"{pull.Name} at {Spread.F(TopPull.Seconds(pull.Start, cast.Time), "0")} s into the pull: {string.Join("; ", lanes)}");
 
         var drops = Within(pull.Casts.Where(c => c.Action == ActionId.WaveCannon_7BAF), c => c.Time, cast, 5, 25);
         foreach (var (drop, n) in drops.Select((d, i) => (d, i + 1)))
@@ -164,6 +187,8 @@ internal sealed class TopP6GauntletPullLogs : ITopPullLogMeasures
     }
 
     private const int TopP6UnlimitedWaveCannonExaflares = AnoMech.Scenarios.Top.TopP6UnlimitedWaveCannon.Exaflares;
+
+    private static double Cross(Vector2 a, Vector2 b) => a.X * b.Y - a.Y * b.X;
 
     private void ObserveWaveCannon(TopPull pull, ActCast cast)
     {
@@ -180,7 +205,7 @@ internal sealed class TopP6GauntletPullLogs : ITopPullLogMeasures
         var adds = pull.Combatants.Where(c => c.Added && c.BNpcBase is P6BNpcBaseId.CosmoMeteor or P6BNpcBaseId.CosmoComet && InMeteor(c.Time)).ToList();
         if (adds.Count > 0)
         {
-            Time("The adds join", TopPull.Seconds(cast.Time, adds.Min(a => a.Time)));
+            Time("The adds join", TopPull.Seconds(cast.Time, adds.Min(a => a.Time) + pull.LagOfMemory));
             var meteors = adds.Where(a => a.BNpcBase == P6BNpcBaseId.CosmoMeteor).ToList();
             var comets = adds.Where(a => a.BNpcBase == P6BNpcBaseId.CosmoComet).ToList();
             addCounts.Add((meteors.Count, comets.Count));
@@ -198,8 +223,10 @@ internal sealed class TopP6GauntletPullLogs : ITopPullLogMeasures
             string Spots(List<ActCombatant> kind) => string.Join(", ", kind.Where(a => a.Position is not null)
                 .Select(a => $"{Spread.F(TopPull.Bearing(a.Position!.Value), "0")} degrees at {Spread.F(Vector2.Distance(a.Position!.Value, TopPull.Centre))} y"));
             addDetails.Add($"{pull.Name}: meteors {Spots(meteors)}; comets {Spots(comets)}");
+            var untargetable = pull.Targetables.Any(t => !t.Targetable && adds.Any(a => a.Actor == t.Actor) && InMeteor(t.Time));
             var shown = pull.Targetables.Where(t => t.Targetable && adds.Any(a => a.Actor == t.Actor) && InMeteor(t.Time)).Select(t => (DateTimeOffset?)t.Time).Min();
             if (shown is { } at) Time("The adds turn targetable", TopPull.Seconds(cast.Time, at));
+            else if (!untargetable) Time("The adds turn targetable", TopPull.Seconds(cast.Time, adds.Min(a => a.Time) + pull.LagOfMemory));
             foreach (var (kind, key) in new[] { (meteors, "The meteors' enrage"), (comets, "The comets' enrage") })
                 if (pull.Casts.Where(c => c.Action == P6ActionId.CosmoMeteorEnrage && kind.Any(a => a.Actor == c.Source) && InMeteor(c.Time))
                         .Cast<ActCast?>().FirstOrDefault() is { } enrage)
@@ -271,6 +298,24 @@ internal sealed class TopP6GauntletPullLogs : ITopPullLogMeasures
         stackDetails.Add($"{pull.Name}: the stack hit {string.Join(" + ", hits.Select(h => $"{pull.Who(h.Target)} ({pull.Describe(h)})"))}");
     }
 
+    // The enrage's damage, and for its details all the enemies did after its cast: each action's first hit, how many it
+    // hit and killed, and the players' deaths and the pull's end.
+    private void ObserveRunMi(TopPull pull, ActCast cast)
+    {
+        if (pull.FirstHit(h => h.Action == P6ActionId.RunMi && TopPull.Seconds(cast.Time, h.Time) is > 0 and < 45) is { } landed)
+            Time("Run: ****mi*'s damage", TopPull.Seconds(cast.Time, landed.Time));
+        bool After(DateTimeOffset at) => TopPull.Seconds(cast.Time, at) is > 0 and < 45;
+        var casts = pull.Casts.Where(c => !pull.Jobs.ContainsKey(c.Source) && After(c.Time))
+                        .Select(c => $"{pull.ActionName(c.Action)} ({c.Action}) cast at {Spread.F(TopPull.Seconds(cast.Time, c.Time))} s");
+        var hits = pull.Hits.Where(h => !pull.Jobs.ContainsKey(h.Source) && After(h.Time)).GroupBy(h => h.Action)
+                       .Select(g => $"{pull.ActionName(g.Key)} ({g.Key}) at {Spread.F(TopPull.Seconds(cast.Time, g.First().Time))} s hit {g.Count(h => h.HitSomeone)}, "
+                                    + $"killed {g.Count(h => h.HitSomeone && pull.Outcome(h) == HitOutcome.Killed)}");
+        var deaths = pull.Deaths.Where(d => After(d.Died)).Select(d => Spread.F(TopPull.Seconds(cast.Time, d.Died))).ToList();
+        var end = pull.End is { } ended ? $"the pull ends at {Spread.F(TopPull.Seconds(cast.Time, ended))} s" : "the log ends first";
+        runMiDetails.Add($"{pull.Name}: {string.Join("; ", casts.Concat(hits).DefaultIfEmpty("nothing from the enemies"))}; "
+                         + $"{deaths.Count} deaths{(deaths.Count > 0 ? $" at {string.Join(", ", deaths)} s" : "")}; {end}");
+    }
+
     // Its hit, then each mark on whoever it found.
     private void ObserveMagicNumber(TopPull pull, ActCast cast)
     {
@@ -298,7 +343,8 @@ internal sealed class TopP6GauntletPullLogs : ITopPullLogMeasures
 
         yield return Timed("Cosmo Arrow's first set", "from its cast", SimSource.Line(Mechanics, "public float FirstSetAt => CastAt;"), 0);
         yield return Timed("Cosmo Arrow's second set", "from its cast", SimSource.Line(Constants, "float SecondExasquareSet ="), P6Duration.SecondExasquareSet);
-        yield return Timed("Cosmo Arrow's first rolling lines", "from its cast", SimSource.Line(Constants, "float FirstRollingLines ="), P6Duration.FirstRollingLines);
+        yield return Timed("Cosmo Arrow's first rolling lines", "their hits, from its cast", SimSource.Line(Constants, "float FirstRollingLines ="),
+            P6Duration.FirstRollingLines + (CastSeconds(ActionId.CosmoArrowDamage) ?? 0));
         yield return Timed("Cosmo Arrow's rolling lines apart", "", SimSource.Line(Constants, "float RollingLineInterval ="), P6Duration.RollingLineInterval);
 
         var diveCast = CastSeconds(ActionId.CosmoDive);
@@ -323,11 +369,15 @@ internal sealed class TopP6GauntletPullLogs : ITopPullLogMeasures
         for (var exaflare = 1; exaflare <= TopP6UnlimitedWaveCannonExaflares; exaflare++)
             yield return Timed($"Exaflare {exaflare}'s first cast", "from Unlimited Wave Cannon's cast", SimSource.Line(Constants, "float ExaflaresApart ="),
                 (exaflare - 1) * P6Duration.ExaflaresApart);
-        yield return new LogFinding(Section, "An exaflare's steps apart", SimSource.Line(Constants, "float ExaflareStep ="), $"{P6Duration.ExaflareStep} s",
+        yield return new LogFinding(Section, "An exaflare's steps apart, along its lane", SimSource.Line(Constants, "float ExaflareStep ="), $"{P6Duration.ExaflareStep} s",
             new Spread(exaflareSteps).Describe(" s"), LogFinding.Compare(new Spread(exaflareSteps), P6Duration.ExaflareStep, 0.05))
         {
             Details = exaflareDetails,
         };
+        yield return new LogFinding(Section, "An exaflare's first explosion, how far out", SimSource.Line(Constants, "float ExaflareStartRadius ="),
+            $"{P6Geometry.ExaflareStartRadius} y", new Spread(exaflareStarts).Describe(" y"), LogFinding.Compare(new Spread(exaflareStarts), P6Geometry.ExaflareStartRadius, 0.5));
+        yield return new LogFinding(Section, "An exaflare's explosions apart, along its lane", SimSource.Line(Constants, "float ExaflareAdvance ="),
+            $"{P6Geometry.ExaflareAdvance} y", new Spread(exaflareAdvances).Describe(" y"), LogFinding.Compare(new Spread(exaflareAdvances), P6Geometry.ExaflareAdvance, 0.5));
         yield return new LogFinding(Section, "An exaflare's omen shows late in its first cast", SimSource.Line(Constants, "float ExaflareOmenDelay ="),
             $"{P6Duration.ExaflareOmenDelay} s into the cast", "what the client draws, and when, is not logged", Verdict.NotInTheseLogs);
         for (var set = 0; set < P6Duration.PuddleDrops.Count; set++)
@@ -354,7 +404,7 @@ internal sealed class TopP6GauntletPullLogs : ITopPullLogMeasures
         yield return new LogFinding(Section, "Magic Number's mark lasts", SimSource.Line(Constants, "float MagicNumberMark ="),
             $"{P6Duration.MagicNumberMark} s", new Spread(markLasts).Describe(" s, as its status line has it"),
             LogFinding.Compare(new Spread(markLasts), P6Duration.MagicNumberMark, 0.15));
-        yield return Timed("Run: ****mi*'s damage", "from its cast", SimSource.Line(Constants, "float RunMiLands ="), P6Duration.RunMiLands);
+        yield return Timed("Run: ****mi*'s damage", "from its cast", SimSource.Line(Constants, "float RunMiLands ="), P6Duration.RunMiLands) with { Details = runMiDetails };
         yield return new LogFinding(Section, "A tank's limit break 3 lasts", SimSource.Line(Constants, "float TankLimitBreak3Lasts ="),
             $"{P6Duration.TankLimitBreak3Lasts} s", new Spread(tankLimitBreak3Lasts).Describe(" s, as its status line has it"),
             LogFinding.Compare(new Spread(tankLimitBreak3Lasts), P6Duration.TankLimitBreak3Lasts, 0.15));
@@ -363,8 +413,10 @@ internal sealed class TopP6GauntletPullLogs : ITopPullLogMeasures
     private IEnumerable<LogFinding> CosmoMeteorFindings()
     {
         const string fromItsCast = "from Cosmo Meteor's cast";
-        yield return Timed("The adds join", fromItsCast, SimSource.Line(Constants, "float CosmoMeteorAddsSpawn ="), P6Duration.CosmoMeteorAddsSpawn);
-        yield return Timed("The adds turn targetable", fromItsCast, SimSource.Line(Constants, "float CosmoMeteorAddsShow ="), P6Duration.CosmoMeteorAddsShow);
+        yield return Timed("The adds join", $"{fromItsCast}, their join lines put on the packets' clock, against their showing",
+            SimSource.Line(Constants, "float CosmoMeteorAddsShow ="), P6Duration.CosmoMeteorAddsShow);
+        yield return Timed("The adds turn targetable", $"{fromItsCast}, as they join where no line turns them", SimSource.Line(Constants, "float CosmoMeteorAddsShow ="),
+            P6Duration.CosmoMeteorAddsShow);
         var counts = addCounts.Select(c => $"{c.Meteors} meteors and {c.Comets} comets").Distinct().ToList();
         yield return new LogFinding(Section, "Cosmo Meteor's adds: how many of each, how far out and on which compass points",
             $"{SimSource.Line(Constants, "float CosmoMeteorDistance =")}, {SimSource.Line(Constants, "CosmoCometBearings =")}",

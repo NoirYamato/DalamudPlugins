@@ -21,22 +21,55 @@ public class TopP6GauntletPullLogsTests
         Assert.That(Named(findings, "Timeline: Cosmo Arrow 1's cast").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
     }
 
+    // Two exaflares, from north and north-east 24 y out, each with seven explosions 8 y apart through the centre; the one
+    // at the centre belongs to neither lane, so each lane gives five steps, one of them across two.
     [TestCase(1.1, "Matches")]
     [TestCase(1.0, "Differs")]
     public void AnExaflaresStepsAreTimedPerLane(double step, string verdict)
     {
         var lines = new List<string> { Cast(48.6, AlphaOmega, ActionId.UnlimitedWaveCannon, 9.7f) };
-        foreach (var (lane, start) in new[] { (Helper1, 60.6), (Helper2, 61.6) })
-            for (var explosion = 0; explosion < 3; explosion++)
+        foreach (var (lane, bearing, start) in new[] { (Helper1, 0f, 60.6), (Helper2, 45f, 61.6) })
+        {
+            var from = At(bearing, P6Geometry.ExaflareStartRadius);
+            var way = Vector2.Normalize(new Vector2(100f, 100f) - from);
+            lines.Add(Cast(start - 8, lane, ActionId.WaveCannon_7BAD, 8f));
+            lines.Add(CastAt(start - 8, lane, ActionId.WaveCannon_7BAD, from, 0f));
+            for (var explosion = 0; explosion < P6Geometry.ExaflareExplosions; explosion++)
                 lines.Add(Hit(start + explosion * step, lane, explosion == 0 ? ActionId.WaveCannon_7BAD : ActionId.WaveCannon_7BAE,
-                              ActorIds.None, aoe: true));
+                              ActorIds.None, sourceAt: from + way * explosion * P6Geometry.ExaflareAdvance, aoe: true));
+        }
+
+        var findings = Findings(lines);
+        var steps = Named(findings, "An exaflare's steps apart");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(steps.Measured, Does.Contain("(n=10,"));
+            Assert.That(steps.Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
+            Assert.That(Named(findings, "An exaflare's first explosion").Verdict, Is.EqualTo(Verdict.Matches));
+            Assert.That(Named(findings, "An exaflare's explosions apart").Verdict, Is.EqualTo(Verdict.Matches));
+        });
+    }
+
+    // Two exaflares from opposite points share one line: neither lane can be told apart, so neither is timed.
+    [Test]
+    public void ExaflaresOnOneLineAreLeftOut()
+    {
+        var lines = new List<string> { Cast(48.6, AlphaOmega, ActionId.UnlimitedWaveCannon, 9.7f) };
+        foreach (var (lane, bearing, start) in new[] { (Helper1, 0f, 60.6), (Helper2, 180f, 61.6) })
+        {
+            var from = At(bearing, P6Geometry.ExaflareStartRadius);
+            lines.Add(Cast(start - 8, lane, ActionId.WaveCannon_7BAD, 8f));
+            lines.Add(CastAt(start - 8, lane, ActionId.WaveCannon_7BAD, from, 0f));
+            lines.Add(Hit(start, lane, ActionId.WaveCannon_7BAD, ActorIds.None, sourceAt: from, aoe: true));
+        }
 
         var steps = Named(Findings(lines), "An exaflare's steps apart");
 
         Assert.Multiple(() =>
         {
-            Assert.That(steps.Measured, Does.Contain("(n=4,"));
-            Assert.That(steps.Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
+            Assert.That(steps.Measured, Is.EqualTo("no samples"));
+            Assert.That(steps.Details.Single(), Does.Contain("shares its line with another lane"));
         });
     }
 
@@ -96,12 +129,11 @@ public class TopP6GauntletPullLogsTests
     public void CosmoMeteorsAddsAreHeldToTheirDistancesAndCompassPoints(float cometsOut, string verdict)
     {
         const double meteor = 164.8;
-        static Vector2 At(float bearing, float distance)
-            => new(100f + distance * MathF.Sin(bearing * MathF.PI / 180f), 100f - distance * MathF.Cos(bearing * MathF.PI / 180f));
+        var joins = meteor + P6Duration.CosmoMeteorAddsShow;
         var lines = new List<string> { Cast(meteor, AlphaOmega, P6ActionId.CosmoMeteor, 5f) };
         var actor = 0x40000100u;
-        lines.AddRange(P6Geometry.CosmoMeteorBearings.Select(b => Enemy(meteor + 7.4, actor++, P6BNpcBaseId.CosmoMeteor, At(b, 11f), 0f)));
-        lines.AddRange(P6Geometry.CosmoCometBearings.Select(b => Enemy(meteor + 7.4, actor++, P6BNpcBaseId.CosmoComet, At(b, cometsOut), 0f)));
+        lines.AddRange(P6Geometry.CosmoMeteorBearings.Select(b => Enemy(joins, actor++, P6BNpcBaseId.CosmoMeteor, At(b, P6Geometry.CosmoMeteorDistance), 0f)));
+        lines.AddRange(P6Geometry.CosmoCometBearings.Select(b => Enemy(joins, actor++, P6BNpcBaseId.CosmoComet, At(b, cometsOut), 0f)));
 
         var findings = Findings(lines);
 
@@ -109,8 +141,12 @@ public class TopP6GauntletPullLogsTests
         {
             Assert.That(Named(findings, "Cosmo Meteor's adds").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
             Assert.That(Named(findings, "The adds join").Verdict, Is.EqualTo(Verdict.Matches));
+            Assert.That(Named(findings, "The adds turn targetable").Verdict, Is.EqualTo(Verdict.Matches));
         });
     }
+
+    private static Vector2 At(float bearing, float distance)
+        => new(100f + distance * MathF.Sin(bearing * MathF.PI / 180f), 100f - distance * MathF.Cos(bearing * MathF.PI / 180f));
 
     private static LogFinding Named(IEnumerable<LogFinding> findings, string start)
         => findings.Single(f => f.Name.StartsWith(start, StringComparison.Ordinal));

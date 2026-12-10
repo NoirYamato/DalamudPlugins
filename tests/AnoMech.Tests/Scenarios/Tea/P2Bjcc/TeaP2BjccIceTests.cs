@@ -300,7 +300,7 @@ public class TeaP2BjccIceTests
 
     // -- Its checks from a start here --
 
-    // M1 stands 7.5 y south of it from 1.0, and M2 the given distance farther south.
+    // M1 stands 6.5 y south of it from 1.0, and M2 the given distance farther south.
     [TestCase(6.4f, true)]
     [TestCase(6.6f, false)]
     public void ItTethersTheNearestWithinItsReachFromItsWavesFourPointSixNineAndDrainsEveryoneNearIt(float m2FromM1, bool m2Dies)
@@ -310,8 +310,8 @@ public class TeaP2BjccIceTests
         {
             if (p.Crossed(1f))
             {
-                Scenario.Put(p, MeleeDpsA, Stage.D.X, 7.5f);
-                Scenario.Put(p, MeleeDpsB, Stage.D.X, 7.5f + m2FromM1);
+                Scenario.Put(p, MeleeDpsA, Stage.D.X, 6.5f);
+                Scenario.Put(p, MeleeDpsB, Stage.D.X, 6.5f + m2FromM1);
             }
             if (p.Crossed(2f)) at2p0 = Scenario.Seat(Stage.Fight(p).Tornadoes[0].Tethered);
             if (p.Crossed(2.45f)) at2p45 = Scenario.Seat(Stage.Fight(p).Tornadoes[0].Tethered);
@@ -327,15 +327,15 @@ public class TeaP2BjccIceTests
         });
     }
 
-    // M1 stands 7 y south of it and M2 7.4 y north from 1.0: M1 is tethered at 2.39, and once it has died M2 at 3.15.
+    // M1 stands 6 y south of it and M2 6.4 y north from 1.0: M1 is tethered at 2.39, and once it has died M2 at 3.15.
     [Test]
     public void OfTwoWithinItsReachTheNearerIsTetheredAndTheOtherAtTheNextCheck()
     {
         var run = TheStage.Run(MainTank, stopAt: 4f, probe: p =>
         {
             if (!p.Crossed(1f)) return;
-            Scenario.Put(p, MeleeDpsA, Stage.D.X, 7f);
-            Scenario.Put(p, MeleeDpsB, Stage.D.X, -7.4f);
+            Scenario.Put(p, MeleeDpsA, Stage.D.X, 6f);
+            Scenario.Put(p, MeleeDpsB, Stage.D.X, -6.4f);
         });
 
         Assert.That(run.Failure, Is.Null, run.ToString);
@@ -343,14 +343,14 @@ public class TeaP2BjccIceTests
             .Using<(PartyRole, float)>((a, b) => a.Item1 == b.Item1 && MathF.Abs(a.Item2 - b.Item2) < 0.05f), run.ToString);
     }
 
-    // M1 stands 7.7 y south of it from 1.0 to 6.0.
+    // M1 stands 7.2 y south of it from 1.0 to 6.0.
     [Test]
     public void ASeatJustPastItsReachIsNeverTethered()
     {
         var tethered = false;
         var run = TheStage.Run(MainTank, stopAt: 6f, probe: p =>
         {
-            if (p.Crossed(1f)) Scenario.Put(p, MeleeDpsA, Stage.D.X, 7.7f);
+            if (p.Crossed(1f)) Scenario.Put(p, MeleeDpsA, Stage.D.X, 7.2f);
             tethered |= p.Time > 1f && Stage.Fight(p).Tornadoes[0].Tethered is not null;
         });
 
