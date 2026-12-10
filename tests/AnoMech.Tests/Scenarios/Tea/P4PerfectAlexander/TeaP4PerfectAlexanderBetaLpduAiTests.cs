@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Text.RegularExpressions;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Tea;
 using AnoMech.Scenarios.Tea.P4PerfectAlexander;
@@ -51,6 +52,7 @@ public class TeaP4PerfectAlexanderBetaLpduAiTests
     private const float TheUptimeMove = 69.81f;
     private const float OnTheUptimeLayoutAt = 74.9f;
     private const float TheTimelineEnds = 75.0f;
+    private const float HisBodyIsGone = 303.59f + 2.0f + 28.24f + SimEnemy.DefaultCorpseFadeDelay + 1.7f;
 
     private const float ABotSprintsAWalkOfAtLeast = 20f;
     private const float AStackHolds = 5.4f;
@@ -208,7 +210,7 @@ public class TeaP4PerfectAlexanderBetaLpduAiTests
     // -- A run of the whole fight --
 
     [Test]
-    public void ARunOfTheWholeFightPlaysTheFinalWordAndAlphaOnIntoBeta()
+    public void ARunOfTheWholeFightPlaysFromTheFinalWordToHisFall()
     {
         var seed = Random.Shared.Next();
         TraceLog? trace = null;
@@ -219,7 +221,7 @@ public class TeaP4PerfectAlexanderBetaLpduAiTests
         });
 
         Assert.That(run.Passed, () => $"{run}{Environment.NewLine}seed {seed}");
-        Assert.That(run.Elapsed, Is.InRange(58.84f + 74.96f + TheTimelineEnds + 0.9f, 58.84f + 74.96f + TheTimelineEnds + 1.1f), $"a second after beta's end, seed {seed}");
+        Assert.That(run.Elapsed, Is.InRange(HisBodyIsGone + 0.9f, HisBodyIsGone + 1.1f), $"a second after his body fades, seed {seed}");
         Assert.That(Moves(trace!).Where(move => move.Deferred).Select(move => $"{move.Seat} at {F(move.At)}"), Is.Empty, $"seed {seed}");
     }
 

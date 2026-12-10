@@ -114,7 +114,7 @@ All using default NA pf strats unless noted otherwise:
         - [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=829897075478371&preview=1): NAUR's moves, with LPDU's priority for the Enumerations
       - NA
         - NAUR
-    - P4 Perfect Alexander _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=629893840968371&preview=1), the Final Word, alpha and beta, from just before he turns targetable to his warp in after beta; Almighty Judgment and Temporal Prison not yet
+    - P4 Perfect Alexander _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=629893840968371&preview=1), from just before he turns targetable to his fall in Temporal Prison (no health or enrage)
 
 ## Details
 
