@@ -154,8 +154,8 @@ public class TeaP4FinalWordTests
         Assert.That(Vector2.Distance(march.End[OffTank], new Vector2(8f, 10f)), Is.LessThan(0.05f), $"{march.End[OffTank]}");
     }
 
-    // A marching bot walks, as a player under a forced march does: every move it is sent through the push is a plain walk
-    // (no knockback flag) at the march's 5 y/s, and six bots march.
+    // A marching bot walks, as a player under a forced march does: every move it is sent through the push carries the walk
+    // flag (no knockback flag) at the march's 5 y/s, and six bots march.
     [Test]
     public void EachMarchingBotsModelWalksAtTheMarchsSpeed()
     {
@@ -164,7 +164,7 @@ public class TeaP4FinalWordTests
         Assert.That(march.Run.Passed, march.Run.ToString);
         var speed = P4Geometry.MarchLength / P4Duration.MarchPush;
         var slides = march.Run.Rows
-            .Where(row => row["kind"] == "move" && row["detail"].Contains("flags=None", StringComparison.Ordinal))
+            .Where(row => row["kind"] == "move" && row["detail"].Contains("flags=Walk", StringComparison.Ordinal))
             .Select(row => (Actor: row["actor"], At: float.Parse(row["t"], System.Globalization.CultureInfo.InvariantCulture),
                 Speed: float.Parse(row["detail"][(row["detail"].IndexOf("speed=", StringComparison.Ordinal) + 6)..],
                     System.Globalization.CultureInfo.InvariantCulture)))
