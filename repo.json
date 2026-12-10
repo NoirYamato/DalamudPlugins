@@ -2,10 +2,10 @@
     {
         "Author":  "Anomek, Noir Yamato",
         "Name":  "NoirMech",
-        "Punchline":  "AnoMech with LPDU strats for TOP P2, P3, P4, P5 Delta, P5 Omega and P6, TEA P1, TEA P2 BJCC, TEA P3 Wormhole and TEA P4 Perfect Alexander, and a pause. Go to an inn and start practice.",
-        "Description":  "A modified version of AnoMech by Anomek (https://github.com/anomek/AnoMech) that adds EU LPDU strats for TOP P2 Party Synergy, TOP P3 Intermission, P3 Hello World, P3 Monitors, P4 Blue Screen, P5 Delta and P5 Omega, the P6 Gauntlet (all of P6 through the enrage, where you press your own limit breaks as LPDU assigns them), TEA P1 Living Liquid (from the pull to the kill), TEA P1 Limit Cut, TEA P2 BJCC (LPDU\u0027s split strat, from J Kick to both bosses\u0027 fall), TEA P3 Wormhole and TEA P4 Perfect Alexander (from the Final Word to his fall), and a pause for studying mechanics mid-run. Spawns fake party members and bosses client-side so you can practice raid mechanics without a full party. Disable AnoMech while using NoirMech. Source: https://github.com/NoirYamato/DalamudPlugins",
+        "Punchline":  "AnoMech with EU LPDU strats for TOP and TEA. Go to an inn and start practice.",
+        "Description":  "A modified version of AnoMech by Anomek with EU LPDU strats for TOP and TEA, and a pause for studying mechanics mid-run. Disable AnoMech while using NoirMech.",
         "InternalName":  "NoirMech",
-        "AssemblyVersion":  "0.5.2.8",
+        "AssemblyVersion":  "0.5.2.9",
         "RepoUrl":  "https://github.com/NoirYamato/DalamudPlugins",
         "ApplicableVersion":  "any",
         "Tags":  [
@@ -24,14 +24,14 @@
                  ],
         "DalamudApiLevel":  15,
         "IconUrl":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/icons/noirmech.png",
-        "DownloadLinkInstall":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/NoirMech/NoirMech-0.5.2.8.zip",
-        "DownloadLinkTesting":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/NoirMech/NoirMech-0.5.2.8.zip",
-        "DownloadLinkUpdate":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/NoirMech/NoirMech-0.5.2.8.zip",
+        "DownloadLinkInstall":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/NoirMech/NoirMech-0.5.2.9.zip",
+        "DownloadLinkTesting":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/NoirMech/NoirMech-0.5.2.9.zip",
+        "DownloadLinkUpdate":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/NoirMech/NoirMech-0.5.2.9.zip",
         "IsHide":  false,
         "IsTestingExclusive":  false,
         "DownloadCount":  0,
-        "LastUpdate":  "1796906663",
-        "Changelog":  "Bug fixes and improvements"
+        "LastUpdate":  "1796914432",
+        "Changelog":  "Added TEA P3"
     },
     {
         "Author":  "Noir Yamato",
