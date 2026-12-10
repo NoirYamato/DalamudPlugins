@@ -605,7 +605,11 @@ anywhere, since they hold other players' names.
     rule read DIFFERS: a player caught beside the bait carrying nothing lived about 6 times in 10, and the user took the
     rule as it is now (2026-12-10): a cone kills only whom it finds carrying a cone's or Severity's vulnerability, in the
     Stasis and at Inception's Alpha Swords, as Inception's Flarethrowers already did, so it reads DIFFERS on the players a
-    cone killed unhit.
+    cone killed unhit. On the same logs after the retune P3's values read 103 matches, 4 DIFFERS (those cone rules), 7
+    inconclusive (the orbs' tethers, the party's doing and the deaths' two listings) and 3 not in these logs. Only 1 of
+    the 22 pulls that ran past the orbs' tethers logs a tether line on one, so their id is likely sent with the orbs'
+    spawn (UNVERIFIED). Of the cones' picks, 36 found one they had gone at nearest of all, and went back at it once and on
+    to the next 35 times.
   - P4's measures (`TeaP4*PullLogs`, after P3's in `Measures`, with `TeaP4Source` naming P4's files): as P4 begins (the
     music, the arena's slots, where he stands and faces, Enigma Codex, his clones), the timeline, the Final Word (its
     statuses, both orders, the march), Optical Sight, alpha (the clones and the projections, their tethers, who casts
