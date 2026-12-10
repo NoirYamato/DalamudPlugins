@@ -18,7 +18,6 @@ public partial class TeaP3AlexanderPrimeLpduAi
     private static readonly Vector2 SouthEastBait = new(12.4f, 12.3f);
     private static readonly float FacingNorthWest = MathF.Atan2(-1f, -1f);
     private static readonly float FacingSouthWest = MathF.Atan2(-1f, 1f);
-    private static readonly PartyRole[] TheDamageDealers = [MeleeDpsA, MeleeDpsB, PhysRangedDps, CasterDps];
 
     private void WormholeIntoTheEnumerations(float start)
     {
@@ -122,27 +121,5 @@ public partial class TeaP3AlexanderPrimeLpduAi
     private Vector2 EightWaitsForTheSecondSoak => WormholesMirrored ? new(18.5f, 2.5f) : new(18.3f, -3.0f);
 
     private IAiMove EachTakesItsEnumerationSpot()
-    {
-        var marked = state.Enumerations.ToList();
-        var east = TheMarkedWhoJoinsTheTanks(marked);
-        var west = marked.First(seat => seat != east);
-        var free = TheDamageDealers.Except(marked).ToList();
-        return AiMove.Create(
-                new Vector2(4.4f, -0.3f), new Vector2(5.2f, 0.5f), new Vector2(5.2f, -1.1f),
-                new Vector2(-5.2f, -0.3f), new Vector2(-6.0f, 0.5f), new Vector2(-6.0f, -1.1f),
-                new Vector2(0f, -6.0f), new Vector2(-0.8f, -7.4f))
-            .Assignments([east, MainTank, OffTank, west, RegenHealer, ShieldHealer, free[0], free[1]]);
-    }
-
-    private static PartyRole TheMarkedWhoJoinsTheTanks(IReadOnlyList<PartyRole> marked)
-    {
-        var meleeOneOrRangedOne = marked.Where(IsMeleeOneOrRangedOne).ToList();
-        if (meleeOneOrRangedOne.Count == 1) return meleeOneOrRangedOne[0];
-        var theMeleeSwitchesSides = marked.Single(IsMelee);
-        return meleeOneOrRangedOne.Count == 2 ? marked.Single(seat => seat != theMeleeSwitchesSides) : theMeleeSwitchesSides;
-    }
-
-    private static bool IsMeleeOneOrRangedOne(PartyRole seat) => seat is MeleeDpsA or PhysRangedDps;
-
-    private static bool IsMelee(PartyRole seat) => seat is MeleeDpsA or MeleeDpsB;
+        => Spots(PerRole.All.Select(seat => (seat, TeaP3AlexanderPrimePlan.EnumerationSpot(seat, state.Enumerations))).ToArray());
 }

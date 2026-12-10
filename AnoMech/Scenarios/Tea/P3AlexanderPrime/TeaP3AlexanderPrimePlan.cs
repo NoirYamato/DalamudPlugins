@@ -31,6 +31,8 @@ namespace AnoMech.Scenarios.Tea.P3AlexanderPrime;
 // which baits Super Jump at the east wall. The off tank then takes him north for the second Heat and its spears, its invulnerability up after
 // the Heat. UNVERIFIED picks, no source fixing them: every spot and time.
 //
+// Wormhole: NAUR's moves, the Enumerations by LPDU's priority (EnumerationSpot).
+//
 // Mega Holy through Divine Judgment: the main tank takes him back for Mega Holy from the uptime layout; everyone stacks
 // a yalm round a point by Cruise Chaser, then by Brute Justice once Cruise Chaser falls, then under him once Brute Justice
 // does, and the main tank presses its limit break 3 for the last blow, 4.8 s before it. UNVERIFIED picks, upstream's
@@ -194,6 +196,34 @@ public static class TeaP3AlexanderPrimePlan
         PhysRangedDps => new(0f, 0.5f),
         _ => new(0f, 0f),
     };
+
+    // The Enumerations by LPDU's priority: marked M1 or R1 east beside the tanks, marked M2 or R2 west beside the healers,
+    // and of two marked on one side the melee goes to the other; the unmarked damage dealers wait north, as NAUR has them.
+    public static Vector2 EnumerationSpot(PartyRole seat, IReadOnlyList<PartyRole> marked)
+    {
+        var east = TheMarkedWhoJoinsTheTanks(marked);
+        var west = marked.First(other => other != east);
+        var free = DamageDealers.Except(marked).ToList();
+        PartyRole[] order = [east, MainTank, OffTank, west, RegenHealer, ShieldHealer, free[0], free[1]];
+        return EnumerationSpots[Array.IndexOf(order, seat)];
+    }
+
+    private static readonly Vector2[] EnumerationSpots =
+    [
+        new(4.4f, -0.3f), new(5.2f, 0.5f), new(5.2f, -1.1f),
+        new(-5.2f, -0.3f), new(-6.0f, 0.5f), new(-6.0f, -1.1f),
+        new(0f, -6.0f), new(-0.8f, -7.4f),
+    ];
+
+    private static readonly PartyRole[] DamageDealers = [MeleeDpsA, MeleeDpsB, PhysRangedDps, CasterDps];
+
+    private static PartyRole TheMarkedWhoJoinsTheTanks(IReadOnlyList<PartyRole> marked)
+    {
+        var meleeOneOrRangedOne = marked.Where(seat => seat is MeleeDpsA or PhysRangedDps).ToList();
+        if (meleeOneOrRangedOne.Count == 1) return meleeOneOrRangedOne[0];
+        var theMeleeSwitchesSides = marked.Single(seat => seat is MeleeDpsA or MeleeDpsB);
+        return meleeOneOrRangedOne.Count == 2 ? marked.Single(seat => seat != theMeleeSwitchesSides) : theMeleeSwitchesSides;
+    }
 
     // On the fight's clock: the main tank's Provoke for Mega Holy, and its limit break 3 for Divine Judgment's last blow.
     public const float JudgmentProvokeAt = 186.65f;
