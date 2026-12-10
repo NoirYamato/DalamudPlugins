@@ -61,8 +61,9 @@ public enum TopP6HealerLimitBreaks
 // A human whose job can't press their seat's limit break is held to none of it: the seat counts as its bot's job, and
 // the run presses for it.
 //
-// The one piece of strat the Gauntlet's scenario reads: for the human's melee windows and, on a later start, which seats
-// already carry Spark of Dynamis (SparkedBefore).
+// The one piece of strat the Gauntlet's scenario reads: for the human's melee windows, on a later start which seats
+// already carry Spark of Dynamis (SparkedBefore), and for Magic Number 2's reason when the human pressed its tank limit
+// break 3 at Magic Number 1 instead. Its settings show each row's Auto share for the player (Solo, HumansTankShare...).
 public sealed class TopP6GauntletLimitBreakPlan
 {
     private static readonly JobId[] TankPriority = [JobId.Warrior, JobId.DarkKnight, JobId.Paladin, JobId.Gunbreaker];
@@ -129,6 +130,38 @@ public sealed class TopP6GauntletLimitBreakPlan
             SimPlayer => (uint)Natives.BattleCharas.LocalPlayer.ClassJob,
             _ => BotJob(seat),
         }).ToList(), party.PlayerRole, tank, melee, healer);
+
+    // A solo run's plan before it starts: the bots' jobs in every other seat, the human on `humanJob` in `humanSeat`.
+    public static TopP6GauntletLimitBreakPlan Solo(PartyRole humanSeat, uint humanJob)
+        => new(PerRole.All.Select(seat => seat == humanSeat ? humanJob : BotJob(seat)).ToList(), humanSeat);
+
+    // The share each row's Auto gives the human: null when the human doesn't sit in that row's seats or its job can't
+    // press their limit break, so the run presses for the seat.
+    public TopP6TankLimitBreaks? HumansTankShare => HumanSeat is MainTank or OffTank && HumanFits
+        ? HumansDuties() switch
+        {
+            [CosmoMemory, MagicNumber1Tank] => TopP6TankLimitBreaks.CosmoMemoryAndMagicNumber1,
+            [CosmoMemory, MagicNumber2Tank] => TopP6TankLimitBreaks.CosmoMemoryAndMagicNumber2,
+            [MagicNumber1Tank] => TopP6TankLimitBreaks.MagicNumber1,
+            _ => TopP6TankLimitBreaks.MagicNumber2,
+        }
+        : null;
+
+    public TopP6MeleeLimitBreaks? HumansMeleeShare => HumanSeat is MeleeDpsA or MeleeDpsB && HumanFits
+        ? HumansDuties() switch
+        {
+            [FirstDiveMelee, Enrage] => TopP6MeleeLimitBreaks.FirstAndTheEnrage,
+            [SecondDiveMelee, Enrage] => TopP6MeleeLimitBreaks.SecondAndTheEnrage,
+            [FirstDiveMelee] => TopP6MeleeLimitBreaks.First,
+            _ => TopP6MeleeLimitBreaks.Second,
+        }
+        : null;
+
+    public TopP6HealerLimitBreaks? HumansHealerShare => HumanSeat is RegenHealer or ShieldHealer && HumanFits
+        ? HumanPresses(MagicNumber1Healer) ? TopP6HealerLimitBreaks.MagicNumber1 : TopP6HealerLimitBreaks.MagicNumber2
+        : null;
+
+    private TopP6LimitBreakDuty[] HumansDuties() => [.. DutiesOf(HumanSeat)];
 
     public PartyRole SeatOf(TopP6LimitBreakDuty duty) => seats[duty];
 

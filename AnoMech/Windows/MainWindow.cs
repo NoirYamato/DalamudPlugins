@@ -133,6 +133,7 @@ public unsafe partial class MainWindow : Window, IDisposable
         ScenarioPanel = new ScenarioPanelWindow(this);
         PartyPanel = new PartyPanelWindow(this, Plugin.Multiplayer);
         multiplayerUi = new MultiplayerUi(plugin);
+        SettingsGrid.YourSeat = YourSeat;
         IsOpen = false;
         RestoreSetup();
         RestoreSelectedScenario();

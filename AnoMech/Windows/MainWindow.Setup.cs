@@ -47,6 +47,14 @@ public unsafe partial class MainWindow
         return _roleOverride ?? PartyPresets.SkipRoleForJob(player.ClassJob);
     }
 
+    // The seat a scenario's settings show the player's own share for (SettingsGrid.YourSeat): the run's while one plays,
+    // which Retry keeps, else the next Start's.
+    private PartyRole? YourSeat()
+    {
+        var game = Plugin.Game;
+        return game?.ActiveScenario is not null && game.World.Party.Player is not null ? game.World.Party.PlayerRole : NextSeat();
+    }
+
     // During a run its seat, and with Rotate the next fresh roll's unless Drill will play this roll again.
     private void DrawSeatLabel()
     {

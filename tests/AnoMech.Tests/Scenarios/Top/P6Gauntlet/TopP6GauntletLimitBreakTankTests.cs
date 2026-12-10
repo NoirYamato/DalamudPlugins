@@ -132,6 +132,29 @@ public class TopP6GauntletLimitBreakTankTests
             .Play(For(MagicNumber1Tank, 202.9f), For(MagicNumber2Tank))
             .AssertEveryoneDied(230.2f, P6ActionId.MagicNumber, TheMarkKills(TopP6LimitBreaks.GaugeWasShort));
 
+    // A tank whose seat holds Magic Number 2 pressing once, at Magic Number 1 beside the warrior's, as a main tank by habit or
+    // a tank playing Rotate whose seat changed: Magic Number 2 finds no tank's limit break 3 up, and its reason names the
+    // Magic Number the human's went at and the one their seat holds. From the whole phase too, with Cosmo Memory's press
+    // left to the warrior.
+    [TestCase(MainTank, JobId.Gunbreaker, false)]
+    [TestCase(OffTank, JobId.Paladin, false)]
+    [TestCase(OffTank, JobId.DarkKnight, false)]
+    [TestCase(OffTank, JobId.Gunbreaker, true)]
+    public void ATankPressingAtMagicNumber1WhenItsSeatHolds2IsToldSo(PartyRole seat, JobId job, bool wholePhase)
+    {
+        var human = new TopP6GauntletHumanSeat(seat, job);
+        (wholePhase ? human : human.From(TopP6GauntletPart.MagicNumber))
+            .Play(For(MagicNumber1Tank, 202.3f))
+            .AssertEveryoneDied(222.6f, P6ActionId.MagicNumber, MagicNumberKills(string.Format(TopP6LimitBreaks.YoursWentAtTheOtherMagicNumber, 1, 2)));
+    }
+
+    // The reason names nothing the human didn't do: a tank whose seat holds Magic Number 2 pressing nothing hears only the
+    // rule, though the warrior's pressed at Magic Number 1.
+    [Test]
+    public void OnlyTheHumansOwnPressAtMagicNumber1IsNamed()
+        => new TopP6GauntletHumanSeat(OffTank, JobId.Paladin).From(TopP6GauntletPart.MagicNumber).Play()
+            .AssertEveryoneDied(222.6f, P6ActionId.MagicNumber, MagicNumberKills(""));
+
     // A limit break 1 wasted between the Magic Numbers spends the paladin's Brilliant Dynamis.
     [Test]
     public void AWastedLimitBreak1LeavesTheNextOneShort()
