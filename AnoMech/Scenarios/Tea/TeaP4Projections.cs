@@ -39,6 +39,9 @@ public sealed class TeaP4Projections(TeaP4PerfectAlexander fight)
 {
     private const int Nothings = 3, AssaultsFrom = 3, Assaults = 3, Defamation = 6, SharedSentence = 7, Dealt = 8;
 
+    // A projection leaves by dying, its body fading after (UNVERIFIED how long it stays).
+    private const float ALeavingProjectionsBodyFadesAfter = 1.0f;
+
     private readonly Dictionary<PartyRole, SimEnemy> projections = [];
     private readonly Dictionary<PartyRole, SimTether> tethers = [];
     private readonly List<(PartyRole Dark, PartyRole Light, SimTether Tether)> futures = [];
@@ -264,7 +267,7 @@ public sealed class TeaP4Projections(TeaP4PerfectAlexander fight)
                 futures.Remove(future);
             }
             foreach (var seat in seats)
-                if (projections.Remove(seat, out var projection)) projection.Despawn();
+                if (projections.Remove(seat, out var projection)) projection.Defeat(ALeavingProjectionsBodyFadesAfter);
         }, file, line);
 
     private void ShowAt(float at, IEnumerable<int> slots, uint actionId, string file, int line)

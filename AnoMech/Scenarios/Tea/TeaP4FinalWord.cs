@@ -107,6 +107,7 @@ public sealed class TeaP4March(TeaP4PerfectAlexander fight)
         marches.Add((at, pushEndsAt));
         Watch(roles);
         var darkStarts = new Dictionary<TeaP4MarchRole, float>();
+        var marks = new Dictionary<PartyRole, SimEnemy>();
         fight.At(at, () =>
         {
             if (!fight.Played) return;
@@ -119,6 +120,7 @@ public sealed class TeaP4March(TeaP4PerfectAlexander fight)
                 if (role.Beacon) continue;
                 ordained?.ShownAsFrom(beacon);
                 if (role.Colour == TeaP4Colour.Dark) darkStarts[role] = (Flat(member.Position) - Flat(beacon.Position)).Length();
+                if (member is SimPlayer && SpawnMark() is { } mark) marks[role.Seat] = mark;
             }
         }, file, line);
         fight.At(pushStartsAt, () =>
@@ -131,7 +133,7 @@ public sealed class TeaP4March(TeaP4PerfectAlexander fight)
                 if (Living(follower.Seat) is not { } member || BeaconOf(roles, follower) is not { } beacon
                     || member.FindStatus(OrdainedOf(follower)) is null) continue;
                 var away = Flat(member.Position) - Flat(beacon.Position);
-                Push(member, follower, Heading(follower.Colour, away, member.Rotation), pushStartsAt, pushEndsAt, file, line);
+                Push(member, follower, Heading(follower.Colour, away, member.Rotation), pushStartsAt, pushEndsAt, marks.GetValueOrDefault(follower.Seat), file, line);
                 if (follower.Colour == TeaP4Colour.Light && TouchesItsBeaconAfter(away.Length()) is { } after)
                     fight.At(pushStartsAt + after, () => Touched(follower), file, line);
             }
@@ -156,6 +158,12 @@ public sealed class TeaP4March(TeaP4PerfectAlexander fight)
         {
             foreach (var role in roles)
                 fight.World.Party.Get(role.Seat)?.RemoveStatus(OrdainedOf(role));
+            foreach (var (seat, mark) in marks)
+            {
+                if (fight.World.Party.Get(seat) is SimPlayer player) player.ForceFollow(null);
+                mark.Despawn();
+            }
+            marks.Clear();
         }, file, line);
     }
 
@@ -211,15 +219,24 @@ public sealed class TeaP4March(TeaP4PerfectAlexander fight)
         return P4Duration.MarchPush * Math.Clamp((distance - P4Geometry.LightFollowerTouchesWithin) / P4Geometry.MarchLength, 0f, 1f);
     }
 
-    // A bot walks the march. The human's client walks its own under its Ordained status, as the fight's does; should it
-    // not have set off once the march is under way, it is pushed the rest of the way instead (UNVERIFIED which the client
-    // does: the fight shows the status and sends no push).
-    private void Push(SimCharacter member, TeaP4MarchRole follower, float heading, float startsAt, float endsAt, string file, int line)
+    // A bot walks the march. The human's client does not walk its own under its Ordained status alone, so it is sent a
+    // forced approach to an unseen mark the march's length ahead, which the client
+    // walks itself, its own walk drawn; should it not have set off once the march is under way, it is pushed the rest of
+    // the way instead. UNVERIFIED how the fight walks it: it shows the status and sends no push.
+    private void Push(SimCharacter member, TeaP4MarchRole follower, float heading, float startsAt, float endsAt, SimEnemy? mark,
+        string file, int line)
     {
         if (member is not (SimPlayer or SimNetworkPuppet))
         {
             member.March(heading, P4Geometry.MarchLength, endsAt - startsAt);
             return;
+        }
+        if (member is SimPlayer player && mark is not null)
+        {
+            var way = new Vector3(MathF.Sin(heading), 0f, MathF.Cos(heading));
+            var stopsShort = player.HitboxRadius + mark.HitboxRadius;
+            mark.SetPosition(new Placement(member.Position + way * (P4Geometry.MarchLength + stopsShort), heading));
+            player.ForceFollow(mark);
         }
         var from = Flat(member.Position);
         var checkAt = startsAt + HumanSetsOffWithin;
@@ -227,9 +244,19 @@ public sealed class TeaP4March(TeaP4PerfectAlexander fight)
         {
             if (!member.IsAlive() || member.FindStatus(OrdainedOf(follower)) is null) return;
             if ((Flat(member.Position) - from).Length() >= HumanHasSetOff) return;
+            (member as SimPlayer)?.ForceFollow(null);
             member.Push(heading, P4Geometry.MarchLength, endsAt - checkAt);
         }, file, line);
     }
+
+    // Spawned as the march is ordained, a second before the client is sent toward it, since it drops what reaches an actor
+    // it does not yet have.
+    private SimEnemy? SpawnMark() => fight.World.SpawnEnemy(new EnemySpawnConfig(
+        BNpcBaseId: TeaReplayData.DutyInitData.HelperPool.BNpcBaseId,
+        Targetable: false,
+        EnemyList: EnemyListMode.Never,
+        Visibility: SpawnVisibility.InvisibleHelper,
+        Placement: new Placement(Vector3.Zero, 0f)));
 
     // Placement's convention: 0 along +z. A follower on its beacon has no way from it, and goes backward along its own
     // facing, the engine's rule for a bot (UNVERIFIED for the game).

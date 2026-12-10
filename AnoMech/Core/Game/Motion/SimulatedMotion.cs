@@ -145,7 +145,9 @@ internal sealed class SimulatedMotion : CharacterMotion, INavigated
                 Slide(to, march.DurationSeconds);
                 if (npc) break;
                 forcedMove = Trajectory.Walk(position, to, march.DurationSeconds);
-                forcedFlags = ActorMoveFlags.None;
+                // The walk flag, for a walking animation: unflagged, the model was seen to slide (UNVERIFIED that the
+                // flag animates it at the march's pace).
+                forcedFlags = ActorMoveFlags.Walk;
                 rotation = march.Heading;
                 model.Face(march.Heading);
                 break;
@@ -228,7 +230,7 @@ internal sealed class SimulatedMotion : CharacterMotion, INavigated
             maxModelDivergence = MathF.Max(maxModelDivergence, modelDivergence);
         }
 
-        if (forcedMove is not null && !gates.Alive && forcedFlags == ActorMoveFlags.None)
+        if (forcedMove is not null && !gates.Alive && forcedFlags == ActorMoveFlags.Walk)
         {
             // A march is walked, not slid: whoever falls in it stops where it fell.
             forcedMove = null;

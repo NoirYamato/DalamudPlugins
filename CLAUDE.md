@@ -3345,10 +3345,13 @@ The part `FinalWord`, from 2 s before he turns targetable to 2 s before Fate Pro
   speed (`MarchLength`, UNVERIFIED within a yalm: followers were drawn marching 18.75 to 19.93 y; `MarchPush`), a light
   one toward where its beacon stands as the push starts and a dark one away from it, the statuses running out as it
   ends. A follower on its beacon goes backward along its own facing (UNVERIFIED for the game). A bot walks it
-  (`ForcedMove.March`: a plain move, no knockback flag, facing its way at the march's 5 y/s, stopping where it falls),
-  as the fight's players are seen to; the real statuses lock control and their followers' clients walk them about
-  5 y/s. The human's client is taken to walk its own; one that has not moved a yalm 0.5 s into the push is pushed the
-  march's length in the time left (UNVERIFIED which the client does). A beacon is never
+  (`ForcedMove.March`: a move with the walk flag, facing its way at the march's 5 y/s, stopping where it falls; sent
+  unflagged the model was seen to slide), as the fight's players are seen to; the real statuses lock control and their
+  followers' clients walk them about 5 y/s. The human's client does not walk its own under the shown status alone (the
+  user saw it slide on the fallback push), so at the Ordain an unseen mark (`SpawnMark`, a helper) is spawned for the
+  human and at the push it is placed the march's length plus both hitboxes ahead and the human sent a forced approach
+  to it (`SimPlayer.ForceFollow`), released and the mark taken away as the push ends; one that has not moved a yalm
+  0.5 s into the push is pushed the march's length in the time left (UNVERIFIED how the fight walks it). A beacon is never
   pushed or judged. Rules (`TeaP4FinalWord`), none sparing an invulnerable tank (the march is a rule, UNVERIFIED): a
   light follower dies as the push brings its centre within 1.0 y of its beacon's (`TouchedItsLightBeacon`; UNVERIFIED,
   the two hitboxes taken for a touch); a dark follower that stood more than 4.15 y from its beacon as the march was
@@ -3426,7 +3429,9 @@ The part `Alpha`, on its own clock t = P - 56.84, to 74.96 (`FateCalibrationAlph
   clone's tell with them; 25.12 the second order shown from helpers at the nothings' and the defamation's projections
   (UNVERIFIED which show it); 25.35, 25.89 and 26.42 the three other clones' crosses shown, west to east; 30.45 the
   clones warp out and 32.24 in; 33.22 the slots back (`AfterACalibration`) and 33.27 his model state 0; the projections
-  leave, each group's tethers first, the Shared Sentence's 33.37, the Assaults' 33.76, the rest 35.43; 35.19 he warps
+  leave, each group's tethers first, the Shared Sentence's 33.37, the Assaults' 33.76, the rest 35.43, each leaving by
+  dying (its death animation, the body faded 1 s later and taken away as the fade ends, UNVERIFIED how long it stays;
+  taken away at once, they were seen to vanish with no death); 35.19 he warps
   out (untargetable and off the list at once, the warp's start 0.09 s on); 39.25 the first order, cast from its clone
   and judged as the Final Word's; 42.28 Obloquy, 42.82 Solidarity, 43.36 the three Severities with the second order
   from the safe clone and the first Sacrament, the others 43.90 and 44.43; 48.46 the clones out for good, hidden, for
@@ -3627,7 +3632,9 @@ read as their timelines.
   `FullyQualifiedName~ScenarioCatalogTests&Name~Perfect&Name~Alexander`.
 - In-game checks owed: the probe session (`tea-p4/build/probe_session.md`, on the `tea-p4-probe` branch, not played
   yet) for the march under the shown Ordained statuses (that the client walks the player 20 y by itself or the push
-  takes over, holds its keys and gives control back with no snap back; the bots walking at 5 y/s), the first Final
+  takes over, holds its keys and gives control back with no snap back; the bots walking at 5 y/s with the walk
+  flag drawn walking, not sliding; the human's forced approach to the unseen mark drawn as a walk, its pace and where
+  it stops), the projections' death as they leave, the first Final
   Word order's bar and kept cast (the user saw neither in 0.5.2.2; headless sends it as the second), his model and ring through both targetable paths, his and the
   clones' warps (the leap read as a jump or a blink), the projections drawn with and without the codex and their
   colours, the markers and bars, and the floor and weather; then, in a real run, in the fight's order: the Final Word's
