@@ -35,6 +35,27 @@ namespace AnoMech.Tests;
 //     34.62, 36.71, 38.81 Divine Spear at his target.
 //     44.03 Inception Formation, 4 s; 49.0 the part's timeline ends, with Inception not played, and the run reports a
 //           second later.
+//
+//   Inception (i = S - 40.03; the run's 42.03 from the Stasis; pinned by default: him north, the orbs on M1, M2, R1, R2 in
+//   that order, so the crystals on MT, OT, H1, H2; Restraining Order on MT and M1, Shared Sentence on R1, the Assaults on
+//   M2 and R2; Sacrament from spot 0, 22.5 degrees)
+//     0.05  everyone on the uptime layout.
+//     2.0   Inception Formation's bar; 8.98 he warps out; 11.22 he, Shanoa and the robots on the circle, Brute Justice
+//           west and Cruise Chaser east; 13.41 the orbs, 13.67 tethered; 19.27 they make for their players, shrinking at
+//           21.18, 23.17, 25.17 and 27.17.
+//     14.0  everyone on its orb or crystal spot (the plan's).
+//     17.46 Judgment Crystal; 21.18 its markers; 26.23 each marked player drops its crystal, 0.6 s to a death.
+//     26.88 the True Heart across from him; 27.08 the crystals lie; 27.94 those touching go off.
+//     the orbs go off on their players from about 26.7 to 28.8; 30.0 the cardinal orb holders step out; 30.3 the crystal
+//           holders on their spots north.
+//     31.77 the heart walks at him, stepping every 0.31 s; 32.22 crystals by him go off; 32.32 the orbs left burst.
+//     32.15 the tanks on their flame spots; 33.25 the six beyond them; 37.59, 39.61, 41.63 Flarethrower, 0.8 s to a death.
+//     42.05 everyone round the middle; 44.06 the Plaints dealt; 44.13 Inception's bar; 49.77 the gold heart flies.
+//     50.35 each side a quarter turn from his Sacrament spot; 57.15 the Plaints judged, 0.7 s to a death; 57.45 Sacrament.
+//     57.65 the sword and jump spots; 62.5 Super Jump; 63.46, 64.53, 65.60 Alpha Sword, 0.3 s to a death.
+//     67.25 everyone on the second uptime layout, the off tank north; 68.97 the off tank's Provoke; 73.89 Chastening Heat;
+//     79.97 the off tank's invulnerability; 84.05, 86.15, 88.25 Divine Spear; 92.42 the part's timeline ends, with Wormhole
+//           not played.
 internal sealed class TeaP3AlexanderPrimeStage
 {
     // A strat index no scenario has, so a run plays no strat.
@@ -58,6 +79,20 @@ internal sealed class TeaP3AlexanderPrimeStage
 
     // Whether the stage presses the main tank's invulnerability for the first Heat.
     public bool MainTankInvulnerable { get; init; } = true;
+
+    // Inception's pins: his side, the k-th orb's seat, the Plaints' seats and his Sacrament spot.
+    public bool HeNorth { get; init; } = true;
+    public IReadOnlyList<PartyRole> OrbHolders { get; init; } = [MeleeDpsA, MeleeDpsB, PhysRangedDps, CasterDps];
+    public PartyRole RestrainingOrderTank { get; init; } = MainTank;
+    public PartyRole RestrainingOrderDps { get; init; } = MeleeDpsA;
+    public PartyRole SharedSentence { get; init; } = PhysRangedDps;
+    public int SacramentSpot { get; init; }
+
+    // Whether the stage presses the off tank's Provoke and invulnerability for the second Heat.
+    public bool OffTankTakesTheSecondHeat { get; init; } = true;
+    public bool OffTankInvulnerable { get; init; } = true;
+
+    public IReadOnlyList<PartyRole> CrystalHolders => PerRole.All.Except(OrbHolders).ToList();
 
     // The i-th support and the i-th damage dealer, from `rotation` on, take the futures in order: House Arrest, Restraining
     // Order, the Assaults, nothing. Rotations 0 to 3 move the supports' futures, 4 to 7 the damage dealers'.
@@ -98,6 +133,11 @@ internal sealed class TeaP3AlexanderPrimeStage
         overrides.Parts = (First, Last);
         overrides.StasisDeal = StasisDeal;
         overrides.BruteJusticeOn = BruteJusticeWest ? TeaP3RobotSide.West : TeaP3RobotSide.East;
+        overrides.AlexanderPrimeForInception = HeNorth ? TeaP3InceptionSide.North : TeaP3InceptionSide.South;
+        overrides.OrbHoldersPin = OrbHolders;
+        overrides.RestrainingOrderTankPin = RestrainingOrderTank;
+        overrides.InceptionDealPin = (RestrainingOrderDps, SharedSentence);
+        overrides.SacramentSpotPin = SacramentSpot;
     }
 
     // Ends as a scenario run does: once its timeline has ended, at `stopAt`, or 5 s after the first death; with `runOn`,
@@ -126,15 +166,22 @@ internal sealed class TeaP3AlexanderPrimeStage
     public static TeaP3AlexanderPrime Fight(ScenarioProbe p) => Scenario(p).Fight!;
 
     public const float MainTanksInvulnerability = 30.5f;
+    public const float OffTanksProvoke = 68.97f;
+    public const float OffTanksInvulnerability = 79.97f;
 
     // Called every frame, puts every seat the stage still moves where the cues just crossed ask.
     public void Follow(ScenarioProbe p)
     {
         foreach (var (at, spots) in Cues())
             if (p.Crossed(at)) Put(p, spots);
-        if (MainTankInvulnerable && new TeaP3AlexanderPrimeParts(First, Last).Plays(Stasis) && p.Crossed(C(Stasis, MainTanksInvulnerability))
+        var parts = new TeaP3AlexanderPrimeParts(First, Last);
+        if (MainTankInvulnerable && parts.Plays(Stasis) && p.Crossed(C(Stasis, MainTanksInvulnerability))
             && p.Member(MainTank) is { } mainTank && FollowsTheStage(p, mainTank))
             Scenario(p).Presses!.Invulnerability(mainTank);
+        if (!parts.Plays(Inception) || p.Member(OffTank) is not { } offTank || !offTank.IsAlive() || !FollowsTheStage(p, offTank)) return;
+        if (OffTankTakesTheSecondHeat && p.Crossed(C(Inception, OffTanksProvoke)) && Fight(p).Alexander.Enemy is { } alexander)
+            Scenario(p).Presses!.Provoke(offTank, alexander);
+        if (OffTankInvulnerable && p.Crossed(C(Inception, OffTanksInvulnerability))) Scenario(p).Presses!.Invulnerability(offTank);
     }
 
     internal IEnumerable<(float At, IReadOnlyDictionary<PartyRole, Vector2> Spots)> Cues()
@@ -146,7 +193,60 @@ internal sealed class TeaP3AlexanderPrimeStage
             yield return (C(Stasis, 4.55f), OnTheStasisSpots());
             yield return (C(Stasis, 19.55f), OnTheUptimeLayout());
         }
+        if (parts.Plays(Inception))
+        {
+            yield return (C(Inception, 0.05f), OnTheUptimeLayout());
+            yield return (C(Inception, 14.0f), OnTheOrbAndCrystalSpots());
+            yield return (C(Inception, 30.0f), TheCardinalOrbHoldersOut());
+            yield return (C(Inception, 30.3f), TheCrystalHoldersNorth());
+            yield return (C(Inception, 32.15f), TheTanksOnTheirFlames());
+            yield return (C(Inception, 33.25f), TheSixBeyondThem());
+            yield return (C(Inception, 42.05f), PerRole.All.ToDictionary(seat => seat, TeaP3AlexanderPrimePlan.InceptionClumpSpot));
+            yield return (C(Inception, 50.35f), OnTheSacramentSides());
+            yield return (C(Inception, 57.65f), OnTheSwordAndJumpSpots());
+            yield return (C(Inception, 67.25f), PerRole.All.ToDictionary(seat => seat, TeaP3AlexanderPrimePlan.SecondUptimeSpot));
+        }
     }
+
+    // -- Inception's spots, as the plan has them --
+
+    public Vector2 OnHisSide(Vector2 withHimNorth) => HeNorth ? withHimNorth : withHimNorth with { Y = -withHimNorth.Y };
+
+    public Vector2 OrbOrCrystalSpot(PartyRole seat)
+    {
+        var orb = OrbHolders.ToList().IndexOf(seat);
+        return OnHisSide(orb >= 0 ? TeaP3AlexanderPrimePlan.OrbHolderSpot(orb)
+            : TeaP3AlexanderPrimePlan.CrystalSpot(TeaP3AlexanderPrimePlan.CrystalSlot(seat, CrystalHolders)));
+    }
+
+    public IReadOnlyDictionary<PartyRole, Vector2> OnTheOrbAndCrystalSpots() => PerRole.All.ToDictionary(seat => seat, OrbOrCrystalSpot);
+
+    public IReadOnlyDictionary<PartyRole, Vector2> TheCardinalOrbHoldersOut()
+        => new[] { 0, 3 }.ToDictionary(orb => OrbHolders[orb], orb => OnHisSide(TeaP3AlexanderPrimePlan.OrbHolderOnceItsOrbIsSpent(orb)));
+
+    public IReadOnlyDictionary<PartyRole, Vector2> TheCrystalHoldersNorth()
+        => CrystalHolders.ToDictionary(seat => seat,
+            seat => OnHisSide(TeaP3AlexanderPrimePlan.CrystalHolderRunsTo(TeaP3AlexanderPrimePlan.CrystalSlot(seat, CrystalHolders))));
+
+    public PartyRole TakesTheFirstFlame => TeaP3AlexanderPrimePlan.TakesTheFirstFlame(OrbHolders, CrystalHolders);
+
+    public IReadOnlyDictionary<PartyRole, Vector2> TheTanksOnTheirFlames() => new Dictionary<PartyRole, Vector2>
+    {
+        [TakesTheFirstFlame] = OnHisSide(TeaP3AlexanderPrimePlan.FirstFlameSpot),
+        [TakesTheFirstFlame == MainTank ? OffTank : MainTank] = OnHisSide(TeaP3AlexanderPrimePlan.SecondFlameSpot),
+    };
+
+    public IReadOnlyDictionary<PartyRole, Vector2> TheSixBeyondThem()
+        => PerRole.All.Where(seat => !seat.IsTank()).ToDictionary(seat => seat, seat => OnHisSide(TeaP3AlexanderPrimePlan.ThirdFlameSpot(seat)));
+
+    public float SacramentBearing => 22.5f + 45f * SacramentSpot;
+
+    public IReadOnlyDictionary<PartyRole, Vector2> OnTheSacramentSides()
+        => PerRole.All.ToDictionary(seat => seat,
+            seat => TeaP3AlexanderPrimePlan.SacramentSide(seat, seat.IsTank() || seat == SharedSentence, SacramentBearing));
+
+    public IReadOnlyDictionary<PartyRole, Vector2> OnTheSwordAndJumpSpots()
+        => PerRole.All.ToDictionary(seat => seat, seat => TeaP3AlexanderPrimePlan.SwordSpot(seat, seat == RestrainingOrderDps));
 
     public static Vector2 Flat(Vector3 position) => new(position.X, position.Z);
 

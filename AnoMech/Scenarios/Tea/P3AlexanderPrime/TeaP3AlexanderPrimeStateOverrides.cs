@@ -33,8 +33,10 @@ public sealed class TeaP3AlexanderPrimeStateOverrides
     public PerRoleSetting<bool> Plasmasphere { get; set; } = new();
     public PerRoleSetting<TeaP3InceptionDebuff> InceptionDebuff { get; set; } = new();
 
-    // Tests pin these: the k-th orb's seat, the damage dealers' Restraining Order and Shared Sentence, and his Sacrament spot.
+    // Tests pin these: the k-th orb's seat, the tank's Restraining Order, the damage dealers' Restraining Order and Shared
+    // Sentence, and his Sacrament spot.
     internal IReadOnlyList<PartyRole>? OrbHoldersPin { get; set; }
+    internal PartyRole? RestrainingOrderTankPin { get; set; }
     internal (PartyRole RestrainingOrder, PartyRole SharedSentence)? InceptionDealPin { get; set; }
     internal int? SacramentSpotPin { get; set; }
 

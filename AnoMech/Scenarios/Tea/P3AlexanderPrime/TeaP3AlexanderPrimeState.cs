@@ -67,7 +67,7 @@ public sealed class TeaP3AlexanderPrimeState
         HeStandsNorthForInception = overrides.AlexanderPrimeForInception is { } inceptionSide ? inceptionSide == TeaP3InceptionSide.North : north;
         OrbHolders = overrides.OrbHoldersPin ?? PickOrbHolders(everyone, orbOrder, overrides.Plasmasphere.Resolve(party.PlayerRole));
         var askedDebuffs = overrides.InceptionDebuff.Resolve(party.PlayerRole);
-        RestrainingOrderTank = askedDebuffs.Where(choice => choice.Role.IsTank()).Select(choice => choice.Value == TeaP3InceptionDebuff.RestrainingOrder
+        RestrainingOrderTank = overrides.RestrainingOrderTankPin ?? askedDebuffs.Where(choice => choice.Role.IsTank()).Select(choice => choice.Value == TeaP3InceptionDebuff.RestrainingOrder
                 ? choice.Role
                 : choice.Role == PartyRole.MainTank ? PartyRole.OffTank : PartyRole.MainTank).Cast<PartyRole?>().FirstOrDefault()
             ?? (restrainingOrderOnTheMainTank ? PartyRole.MainTank : PartyRole.OffTank);
