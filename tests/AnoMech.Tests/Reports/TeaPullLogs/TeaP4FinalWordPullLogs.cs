@@ -374,7 +374,7 @@ internal sealed class TeaP4FinalWordPullLogs : ITeaPullLogMeasures
 
         var speed = new Spread(speeds);
         var half = new Spread(firstHalves);
-        yield return new LogFinding(Section, "The march's speed", SimSource.Line(TeaP4Source.FinalWord, "var share = Math.Clamp((legEndsAt - marcher.StartsAt)"),
+        yield return new LogFinding(Section, "The march's speed", SimSource.Line(TeaP4Source.FinalWord, "member.March(heading, P4Geometry.MarchLength, endsAt - startsAt);"),
             $"one speed, {Spread.F(P4Geometry.MarchLength / P4Duration.MarchPush)} y/s: {Spread.F(SteadyFirstHalf)} of the way in the walk's first half "
             + $"(an eased-out push covers {Spread.F(EasedFirstHalf)})",
             half.Count == 0 ? "no walk seen" : $"{half.Describe("")} of the way in the first half; between samples inside each walk {speed.Describe(" y/s")}",
