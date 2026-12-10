@@ -28,6 +28,14 @@ internal sealed class TeaP3TimelinePullLogs : ITeaPullLogMeasures
 
     private const string FrozenFor = "public const float FrozenFor =";
 
+    // When the sim tethers the orbs to their players and lets go, on S.
+    private static (double At, double Until) OrbTethers
+        => (TeaP3Source.Part(Parts.Inception, "Plasmaspheres.Tether").S ?? double.NaN,
+            TeaP3Source.Part(Parts.Inception, "Plasmaspheres.Untether").S ?? double.NaN);
+
+    // Too few pulls showing a line to time a row by.
+    private const string OrbTethersKey = "orb tethers 1";
+
     private static readonly Row[] Rows =
     [
         new("Temporal Stasis cast 1", "Temporal Stasis, cast: S 0", Parts.Stasis, "TemporalStasis"),
@@ -166,6 +174,7 @@ internal sealed class TeaP3TimelinePullLogs : ITeaPullLogMeasures
     private readonly List<string> releaseDetails = [];
     private readonly List<uint> orbTetherIds = [];
     private readonly List<string> orbTetherDetails = [];
+    private int pullsPastTheOrbTethers, pullsWithAnOrbTether;
 
     public void Observe(TeaPull pull)
     {
@@ -175,6 +184,16 @@ internal sealed class TeaP3TimelinePullLogs : ITeaPullLogMeasures
         orbTetherIds.AddRange(onOrbs.Select(t => t.Id));
         if (onOrbs.Count > 0)
             orbTetherDetails.Add($"{pull.Name}: " + string.Join(", ", onOrbs.GroupBy(t => t.Id).Select(g => $"{g.Key} x{g.Count()} from S {Spread.F(fight.S(g.Min(t => t.Time)))}")));
+        var (tethered, untethered) = (OrbTethers.At, OrbTethers.Until);
+        if (fight.In(fight.At(untethered)) && fight.BeforeTheWipe(fight.At(untethered)) && (pull.End is not { } end || end > fight.At(untethered)))
+        {
+            pullsPastTheOrbTethers++;
+            if (onOrbs.Count > 0) pullsWithAnOrbTether++;
+            var around = fight.Pull.Tethers.Where(t => fight.S(t.Time) is var s && s >= tethered - 1 && s <= untethered + 0.5).ToList();
+            string Kind(uint actor) => ActorIds.IsPlayer(actor) ? "a player" : pull.BaseOf(actor) is { } found ? $"base {found}" : "an unknown actor";
+            orbTetherDetails.Add($"{pull.Name}, past the orbs' tethers: " + (around.Count == 0 ? "no tether line from S " + Spread.F(tethered - 1) + " to " + Spread.F(untethered + 0.5)
+                : string.Join(", ", around.Select(t => $"{t.Id} at S {Spread.F(fight.S(t.Time))} from {Kind(t.Source)} to {Kind(t.Target)}"))));
+        }
         foreach (var (key, s) in Events(fight))
         {
             if (!times.TryGetValue(key, out var list)) times[key] = list = [];
@@ -225,7 +244,8 @@ internal sealed class TeaP3TimelinePullLogs : ITeaPullLogMeasures
         Number("futures", Clustered(fight.Gains(Futures).Select(s => s.Time)));
         Number("robots show", Appearing(P3ActorId.BruteJusticeBase, P3ActorId.CruiseChaserBase));
         Number("time stands still", Clustered(fight.Gains(P3StatusId.TemporalDisplacement).Select(s => s.Time)));
-        Number("thaw", Clustered(fight.Losses(P3StatusId.TemporalDisplacement).Select(s => s.Time)));
+        // A player's statuses go with its death, so a loss on one dying then is no thaw.
+        Number("thaw", Clustered(fight.Losses(P3StatusId.TemporalDisplacement).Where(s => !fight.Dying(s.Target, s.Time)).Select(s => s.Time)));
         Number("music 724", Music(P3Bgm.WhileTimeStandsStill));
         Number("music 725", Music(P3Bgm.FromTheThaw));
         Number("Plaints", Clustered(Hits(Plaints)));
@@ -309,8 +329,11 @@ internal sealed class TeaP3TimelinePullLogs : ITeaPullLogMeasures
             // Timed from another event, the sim's own time after that event's.
             var expected = anchor is null ? sim : sim - anchorAt;
             var measured = anchor is null ? Measured(key) : After(Key(row.Part, anchor.Key), key);
+            // Most pulls log no tether line on an orb, so the few that do can't time the tethers.
+            var fewShowIt = row.Key == OrbTethersKey && pullsWithAnOrbTether * 2 < pullsPastTheOrbTethers;
             var verdict = expected is not { } at ? Verdict.Inconclusive
                 : measured.Count == 0 ? Verdict.NotInTheseLogs
+                : fewShowIt ? Verdict.Inconclusive
                 : row.Pick ? Verdict.Inconclusive
                 : row.Appears ? measured.Mean - at is >= AppearsFrom and <= AppearsUpTo ? Verdict.Matches : Verdict.Differs
                 : LogFinding.Compare(measured, at, Tolerance);
@@ -323,7 +346,8 @@ internal sealed class TeaP3TimelinePullLogs : ITeaPullLogMeasures
                     : "not found in the scenario",
                 (anchor is null ? $"S {measured.Describe(" s")}" : $"{measured.Describe(" s")}{after}")
                 + (measured.Count > 0 && expected is { } line2 ? $", {Spread.F(measured.Mean - line2, "+0.00;-0.00")} s off" : "")
-                + (row.Appears ? ": an add line, which comes 0.1 to 0.45 s after the server made it" : ""),
+                + (row.Appears ? ": an add line, which comes 0.1 to 0.45 s after the server made it" : "")
+                + (row.Key == OrbTethersKey ? $", tether lines on an orb in {pullsWithAnOrbTether} of the {pullsPastTheOrbTethers} pulls that ran past them" : ""),
                 verdict)
             {
                 Details = PerPull(key),

@@ -133,6 +133,49 @@ public class TeaP3TimelinePullLogsTests
         });
     }
 
+    // The orbs show at S 53.44 and are tethered from 53.70 to 60.14: three pulls run past that, and seat 1's orb tether is
+    // logged in one, or in two of them, the others logging none. A time the most of them don't show reads inconclusive.
+    [TestCase(1, "Inconclusive")]
+    [TestCase(2, "Matches")]
+    public void TheOrbsTetherIsTimedOnlyWhereMostPullsShowIt(int logged, string verdict)
+    {
+        TeaPull Pull(int n, bool tethered)
+        {
+            var orb = 0x400000B5u + (uint)n;
+            return TeaP3TestPull.Of(
+            [
+                Enemy(S(53.4), orb, P3ActorId.PlasmasphereBase, At(5f, -18f), 0f),
+                .. tethered ? [Tether(S(53.7), orb, Player(1), P3TetherId.Plasmasphere)] : Array.Empty<string>(),
+            ]);
+        }
+
+        var findings = Findings(new TeaP3TimelinePullLogs(), [.. Enumerable.Range(0, 3).Select(n => Pull(n, n < logged))]);
+
+        var tethers = findings.Named("The Plasmaspheres' tethers");
+        Assert.Multiple(() =>
+        {
+            Assert.That(tethers.Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
+            Assert.That(tethers.Measured, Does.EndWith($"tether lines on an orb in {logged} of the 3 pulls that ran past them"));
+        });
+    }
+
+    // Time stands still at S 9.09 and thaws at 18.07, but seat 3 dies of a Plaint at 11.63 and its Temporal Displacement goes
+    // with it: a loss on a dying player is no thaw.
+    [TestCase(true, "Matches")]
+    [TestCase(false, "Differs")]
+    public void TheThawIsNotReadOffAPlayerDying(bool threeDies, string verdict)
+    {
+        var findings = Findings(new TeaP3TimelinePullLogs(), TeaP3TestPull.Of(
+        [
+            .. Enumerable.Range(1, 8).Select(seat => Gains(S(9.09), P3StatusId.TemporalDisplacement, 8.98f, HelperA, Player(seat))),
+            .. threeDies ? [UpdateHp(S(11.6), Player(3), 0, At(0f, 5f)), Death(S(13.6), Player(3), HelperA)] : Array.Empty<string>(),
+            Loses(S(11.63), P3StatusId.TemporalDisplacement, HelperA, Player(3)),
+            .. Enumerable.Range(1, 8).Where(seat => seat != 3).Select(seat => Loses(S(18.07), P3StatusId.TemporalDisplacement, HelperA, Player(seat))),
+        ]));
+
+        Assert.That(findings.Named("The thaw").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
+    }
+
     // An actor's add line comes 0.1 to 0.45 s after the server made it: Shanoa shows 11.39 s into Inception, S 51.42.
     [TestCase(0.3, "Matches")]
     [TestCase(0.8, "Differs")]

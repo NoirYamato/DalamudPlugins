@@ -579,11 +579,14 @@ anywhere, since they hold other players' names.
     (`TornadoFloodsAfterItsWave`, with a finding of its own).
   - P3's measures (`TeaP3*PullLogs`, after P2's in `Measures`, with `TeaP3Source` naming P3's files): the timeline (every
     cast, ability, add line, status, tether, marker and the music change of the four parts, each kind numbered within the
-    part it falls in, each bar's release after its cast line against the sheet's seconds, the orbs' tethers read off the
-    orbs whatever their id, with a finding of the id, and the countdown and the last blow held from Divine Judgment's
+    part it falls in, each bar's release after its cast line against the sheet's seconds, the thaw read off the players
+    living on, since a player's statuses go with its death, the orbs' tethers read off the orbs whatever their id, with a
+    finding of the id, timed only where most pulls that ran past them log a tether line on an orb (the others are listed
+    with every tether line round the orbs' window), and the countdown and the last blow held from Divine Judgment's
     success, the party's doing, rather than on S), the robots' cones (each at its closest living player it has not yet gone
     at, the player each went at read as the nearest living one within 20 degrees of the hit's own heading, so a cone that
-    missed a player standing on the robot's centre still names it, and whom each hit killed against the Stasis's and
+    missed a player standing on the robot's centre still names it, with a count of the picks where one it had gone at
+    stood nearest of all and whether it went back at that one, and whom each hit killed against the Stasis's and
     Inception's rules),
     Divine Judgment's last blow (the tank limit break 3's status and its 1.0 s before the blow) and the deaths. Each reads a
     pull from Temporal Stasis's cast line (`TeaP3Fight`) on the fight's clock S, as the scenario lays its parts out, until

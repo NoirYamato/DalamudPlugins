@@ -48,6 +48,9 @@ internal sealed class TeaP3ConesPullLogs : ITeaPullLogMeasures
     ];
 
     private int atTheClosest, atAnother, tied;
+
+    // Picks where a player the robot had gone at stood nearest of all: whether it went back at that one or on to the next.
+    private int goneAtNearest, wentBack, wentOn;
     private readonly List<string> pickDetails = [];
 
     public void Observe(TeaPull pull)
@@ -77,6 +80,8 @@ internal sealed class TeaP3ConesPullLogs : ITeaPullLogMeasures
                                         && Math.Abs(Math.IEEERemainder(PullLog.HeadingTo(robot, pose.Position) - turned, 2 * Math.PI)) <= AlongTheConeWithin)
                             .OrderBy(c => Vector2.Distance(c.Pose!.Value.Position, robot)).Select(c => (uint?)c.Player).FirstOrDefault()
                         : null;
+                var nearestOfAll = pull.Living(at).Select(p => (Player: p, Distance: Off(p))).Where(c => c.Distance is not null)
+                    .OrderBy(c => c.Distance).Select(c => (c.Player, Distance: c.Distance!.Value)).FirstOrDefault();
                 var aimed = AlongTheCone()
                             ?? (candidates.Count > 0 && hit.Any(h => h.Target == candidates[0].Player) ? candidates[0].Player
                                 : hit.OrderBy(h => Off(h.Target) ?? float.MaxValue).First().Target);
@@ -87,6 +92,12 @@ internal sealed class TeaP3ConesPullLogs : ITeaPullLogMeasures
                     var closest = candidates[0];
                     var next = candidates.Count > 1 ? candidates[1].Distance : float.PositiveInfinity;
                     var aimedOff = candidates.Where(c => c.Player == aimed).Select(c => (float?)c.Distance).FirstOrDefault();
+                    if (before.Contains(nearestOfAll.Player) && closest.Distance - nearestOfAll.Distance >= TiedWithin)
+                    {
+                        goneAtNearest++;
+                        if (aimed == nearestOfAll.Player) wentBack++;
+                        else if (aimed == closest.Player) wentOn++;
+                    }
                     if (aimed == closest.Player) atTheClosest++;
                     else if (aimedOff - closest.Distance < TiedWithin) tied++;
                     else atAnother++;
@@ -122,7 +133,8 @@ internal sealed class TeaP3ConesPullLogs : ITeaPullLogMeasures
         yield return new LogFinding(Section, "Each cone goes at its robot's closest living player it has not yet gone at in the part",
             SimSource.Line(TeaP3Source.Stasis, "The living member closest to the boss that its cones have not yet gone at."),
             "the closest by centre, the cone turned to it as it goes out",
-            picks == 0 ? "no cone went out" : $"{atTheClosest} of {picks} at the closest, {atAnother} at another, {tied} with the next within {TiedWithin} y",
+            picks == 0 ? "no cone went out" : $"{atTheClosest} of {picks} at the closest, {atAnother} at another, {tied} with the next within {TiedWithin} y; "
+                                              + $"{goneAtNearest} found one it had gone at nearest of all, and went back at it {wentBack} times and on to the next {wentOn}",
             picks == 0 ? Verdict.NotInTheseLogs : atAnother > 0 ? Verdict.Differs : atTheClosest > 0 ? Verdict.Matches : Verdict.Inconclusive)
         {
             Details = pickDetails,

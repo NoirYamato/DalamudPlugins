@@ -28,19 +28,26 @@ public class TeaP3ConesPullLogsTests
         Assert.That(findings.Named("Each cone goes at its robot's closest").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
     }
 
-    // A robot goes at a player only once in a part, so its second cone is held to its closest but that one.
-    [Test]
-    public void ASecondConeIsHeldToTheClosestItHasNotGoneAt()
+    // A robot goes at a player only once in a part, so its second cone is held to its closest but that one; seat 3, gone at
+    // first, still stands nearest of all, so the second is also counted as going back at it or on to the next.
+    [TestCase(4, "2 of 2 at the closest", "went back at it 0 times and on to the next 1")]
+    [TestCase(3, "1 of 2 at the closest, 1 at another", "went back at it 1 times and on to the next 0")]
+    public void ASecondConeIsHeldToTheClosestItHasNotGoneAt(int secondSeat, string picks, string goneAtNearest)
     {
         var findings = Findings(new TeaP3ConesPullLogs(), TeaP3TestPull.Of(
         [
             .. Stands(3, new Vector2(6f, 0f), Sword - 0.6, Sword + 1.4),
             .. Stands(4, new Vector2(3f, 0f), Sword - 0.6, Sword + 1.4),
             Hit(S(Sword), CruiseChaser, P3ActionId.AlphaSword, Player(3)),
-            Hit(S(Sword + 1.0), CruiseChaser, P3ActionId.AlphaSword, Player(4)),
+            Hit(S(Sword + 1.0), CruiseChaser, P3ActionId.AlphaSword, Player(secondSeat)),
         ]));
 
-        Assert.That(findings.Named("Each cone goes at its robot's closest").Measured, Does.StartWith("2 of 2 at the closest"));
+        var measured = findings.Named("Each cone goes at its robot's closest").Measured;
+        Assert.Multiple(() =>
+        {
+            Assert.That(measured, Does.StartWith(picks));
+            Assert.That(measured, Does.EndWith($"1 found one it had gone at nearest of all, and {goneAtNearest}"));
+        });
     }
 
     // Cruise Chaser turned west to seat 4, on his centre, whom his sword misses, catching seat 3 behind it: the sword went at

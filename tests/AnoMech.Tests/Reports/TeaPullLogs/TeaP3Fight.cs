@@ -46,6 +46,10 @@ internal sealed class TeaP3Fight
 
     public bool BeforeTheWipe(DateTimeOffset at) => Wiped is not { } wiped || at < wiped;
 
+    // Whether the player is dead or dying at the moment: fallen by half a second after it and not raised before it.
+    public bool Dying(uint player, DateTimeOffset at)
+        => Pull.Deaths.Any(d => d.Player == player && d.Died <= at.AddSeconds(0.5) && (d.Raised is not { } raised || raised > at));
+
     // Which part of the phase a moment falls in, by where each part starts on S.
     public static TeaP3AlexanderPrimePart PartAt(double s)
         => s >= TeaP3AlexanderPrimeParts.FightClock(TeaP3AlexanderPrimePart.Judgment) ? TeaP3AlexanderPrimePart.Judgment
