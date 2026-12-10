@@ -1,5 +1,6 @@
 using System.Numerics;
 using AnoMech.Core.Game;
+using AnoMech.Core.SimObjects;
 using AnoMech.Core.Native.Interfaces;
 using FFXIVClientStructs.FFXIV.Client.Game.Character;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
@@ -47,6 +48,8 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
     }
 
     public float HitboxRadius => Actor?.HitboxRadius ?? 0f;
+
+    public NpcAppearance? Appearance => Actor?.Appearance;
 
     // ── Model ────────────────────────────────────────────────────────────────
 

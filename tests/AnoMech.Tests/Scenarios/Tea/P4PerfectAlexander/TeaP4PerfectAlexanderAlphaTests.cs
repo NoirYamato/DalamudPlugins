@@ -84,15 +84,22 @@ public class TeaP4PerfectAlexanderAlphaTests
     [TestCase(TeaP4SafeClone.NorthNorthEast, TeaP4Order.Stillness, TeaP4Order.Motion)]
     public void EachCastComesAtItsTimeFromItsCaster(TeaP4SafeClone safe, TeaP4Order first, TeaP4Order second)
     {
-        var stage = new Stage { First = Alpha, Last = Alpha, SafeClone = safe, AlphaFirst = first, AlphaSecond = second };
+        // The crosses' omens are off by default, as in the game; the second case turns them on to time them.
+        var omened = first == TeaP4Order.Stillness;
+        var stage = new Stage { First = Alpha, Last = Alpha, SafeClone = safe, AlphaFirst = first, AlphaSecond = second, CrossOmens = omened };
         var watch = new Scenario.Watch();
         var projections = new Dictionary<PartyRole, (string Actor, Vector2 At)>();
         var clones = new Dictionary<float, string>();
+        var onTheRing = new Dictionary<PartyRole, Vector2>();
         IReadOnlyList<Dictionary<string, string>> rows = [];
         var run = stage.Run(MainTank, probe: p =>
         {
             watch.See(p);
             rows = p.Fake.Timeline.Rows;
+            if (p.Crossed(22f))
+                foreach (var seat in PerRole.All)
+                    if (Stage.Fight(p).Projections.ProjectionOf(seat) is { } projection)
+                        onTheRing[seat] = Stage.Flat(projection.Position);
             if (p.Crossed(15f))
             {
                 foreach (var seat in PerRole.All)
@@ -130,8 +137,8 @@ public class TeaP4PerfectAlexanderAlphaTests
 
             var defamation = Rows(rows, "ability", P4ActionId.ShownDefamation).Single();
             Assert.That(defamation.At, Is.EqualTo(22.26f).Within(0.05f));
-            Assert.That(defamation.Position, Is.EqualTo(projections[stage.AlphaSeat(TeaP4AlphaRole.Defamation)].At).Using<Vector2>(Near(0.05f)),
-                "the defamation on its projection");
+            Assert.That(defamation.Position, Is.EqualTo(onTheRing[stage.AlphaSeat(TeaP4AlphaRole.Defamation)]).Using<Vector2>(Near(0.05f)),
+                "the defamation on its projection, where it stands on the ring");
             Assert.That(Rows(rows, "ability", P4ActionId.ShownSharedSentence).Select(row => (row.At, row.Target)),
                 Is.EqualTo(new[] { (22.8f, projections[stage.AlphaSeat(TeaP4AlphaRole.SharedSentence)].Actor) }).Using<(float, string)>(TimeAndActor));
             Assert.That(Rows(rows, "ability", P4ActionId.ShownAssault).Select(row => (row.At, row.Target)),
@@ -146,10 +153,14 @@ public class TeaP4PerfectAlexanderAlphaTests
             Assert.That(Rows(rows, "ability", P4ActionId.ShownCross).Select(row => (row.At, row.Actor)),
                 Is.EqualTo(new[] { 25.35f, 25.89f, 26.42f }.Zip(firing)).Using<(float, string)>(TimeAndActor), "each firing clone's cross shown, west to east");
             var omens = watch.Bars(P4ActionId.CrossOmen);
-            Assert.That(omens.Select(omen => omen.At), Is.EqualTo(new[] { 25.35f, 25.89f, 26.42f }).Within(0.05f), "each drawn as it is shown");
-            Assert.That(omens.Select(omen => omen.At + omen.Bar), Is.EqualTo(CrossesFire.Select(at => at - 0.3f)).Within(0.05f),
-                "its bar ending 0.3 s before its fire");
-            Assert.That(omens.Select(omen => omen.Actor), Is.All.AnyOf(helpers));
+            if (!omened) Assert.That(omens, Is.Empty, "no cross drawn ahead of its fire by default");
+            else
+            {
+                Assert.That(omens.Select(omen => omen.At), Is.EqualTo(new[] { 25.35f, 25.89f, 26.42f }).Within(0.05f), "each drawn as it is shown");
+                Assert.That(omens.Select(omen => omen.At + omen.Bar), Is.EqualTo(CrossesFire.Select(at => at - 0.3f)).Within(0.05f),
+                    "its bar ending 0.3 s before its fire");
+                Assert.That(omens.Select(omen => omen.Actor), Is.All.AnyOf(helpers));
+            }
             Assert.That(Rows(rows, "ability", P4ActionId.Sacrament).Select(row => (row.At, row.Actor)),
                 Is.EqualTo(CrossesFire.Zip(firing)).Using<(float, string)>(TimeAndActor), "and fired, west to east");
 
@@ -198,7 +209,7 @@ public class TeaP4PerfectAlexanderAlphaTests
         var run = stage.Run(MainTank, stopAt: 30f, probe: p =>
         {
             rows = p.Fake.Timeline.Rows;
-            if (p.Crossed(15f))
+            if (p.Crossed(22f))
                 foreach (var seat in PerRole.All)
                     if (Stage.Fight(p).Projections.ProjectionOf(seat) is { } projection)
                         projections[seat] = (Actor(projection), Stage.Flat(projection.Position));

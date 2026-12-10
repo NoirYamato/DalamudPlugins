@@ -1,4 +1,5 @@
 using System.Numerics;
+using AnoMech.Core.SimObjects;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
 
 namespace AnoMech.Tests;
@@ -19,6 +20,8 @@ internal sealed class FakeCharacter(uint entityId, string name)
     public Vector3 Position { get; set; }
     public float Rotation { get; set; }
     public float HitboxRadius { get; set; }
+
+    public NpcAppearance? Appearance { get; set; }
 
     public uint Health { get; set; }
     public uint MaxHealth { get; set; }

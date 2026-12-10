@@ -85,6 +85,63 @@ public sealed class TeaP4Projections(TeaP4PerfectAlexander fight)
 
     public SimEnemy? ProjectionOf(PartyRole seat) => projections.GetValueOrDefault(seat);
 
+    // Every projection walks to its spot: the dealt slot's of `spots`, through `deal`, which gives each slot its spot's
+    // index, so no two share one.
+    public void Walk(float at, IReadOnlyList<Vector2> spots, IReadOnlyList<int> deal, [CallerFilePath] string file = "",
+        [CallerLineNumber] int line = 0)
+        => WalkEach(at, seat => dealt.ToList().IndexOf(seat) is var slot and >= 0 && slot < deal.Count ? spots[deal[slot]] : null, file, line);
+
+    // Beta's projections walk to where their futures play out, the role spots mirrored with `mirror`.
+    public void WalkToTheirFutures(float at, IReadOnlyDictionary<PartyRole, TeaP4BetaRole> roles, float mirror,
+        [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => WalkEach(at, seat => roles.TryGetValue(seat, out var role) ? Mirrored(P4Geometry.BetaRoleSpot(role), mirror) : null, file, line);
+
+    // The futures' walk: the light ones but the beacon to the light beacon's projection, the dark ones but the beacon
+    // straight away from the dark beacon's, out to the edge. Each stops as its show comes.
+    public void WalkTheFutures(float at, IReadOnlyDictionary<PartyRole, TeaP4BetaRole> roles, float mirror,
+        [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    {
+        var lightBeacon = Mirrored(P4Geometry.BetaRoleSpot(TeaP4BetaRole.LightBeacon), mirror);
+        var darkBeacon = Mirrored(P4Geometry.BetaRoleSpot(TeaP4BetaRole.DarkBeacon), mirror);
+        WalkEach(at, seat =>
+        {
+            if (!roles.TryGetValue(seat, out var role) || role is TeaP4BetaRole.LightBeacon or TeaP4BetaRole.DarkBeacon
+                || ProjectionOf(seat) is not { } projection) return null;
+            if (role.IsLight()) return lightBeacon;
+            var from = new Vector2(projection.Position.X, projection.Position.Z);
+            var away = Vector2.Normalize(from - darkBeacon);
+            // Where the ray from `from` along `away` leaves the circle of the walk's edge.
+            var b = Vector2.Dot(from, away);
+            var c = from.LengthSquared() - P4Geometry.BetaFuturesWalkOutTo * P4Geometry.BetaFuturesWalkOutTo;
+            return from + away * (-b + MathF.Sqrt(MathF.Max(b * b - c, 0f)));
+        }, file, line);
+    }
+
+    // The beacons' projections a few steps in toward the middle.
+    public void TheBeaconsStepIn(float at, IReadOnlyDictionary<PartyRole, TeaP4BetaRole> roles, [CallerFilePath] string file = "",
+        [CallerLineNumber] int line = 0)
+        => WalkEach(at, seat =>
+        {
+            if (!roles.TryGetValue(seat, out var role) || role is not (TeaP4BetaRole.LightBeacon or TeaP4BetaRole.DarkBeacon)
+                || ProjectionOf(seat) is not { } projection) return null;
+            var from = new Vector2(projection.Position.X, projection.Position.Z);
+            return from.Length() <= P4Geometry.BetaBeaconsStepIn ? Vector2.Zero : from - Vector2.Normalize(from) * P4Geometry.BetaBeaconsStepIn;
+        }, file, line);
+
+    private static Vector2 Mirrored(Vector2 spot, float mirror) => spot with { X = spot.X * mirror };
+
+    private void WalkEach(float at, Func<PartyRole, Vector2?> spotOf, string file, int line)
+        => fight.At(at, () =>
+        {
+            if (!fight.Played) return;
+            foreach (var (seat, projection) in projections)
+            {
+                if (spotOf(seat) is not { } spot) continue;
+                var to = new Vector3(spot.X, projection.Position.Y, spot.Y);
+                projection.MoveTo(to, P4Geometry.ProjectionsWalk, finalRotation: MathF.Atan2(-spot.X, -spot.Y));
+            }
+        }, file, line);
+
     public void ShowTheFirstOrder(float at, TeaP4Order order, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => ShowAt(at, Enumerable.Range(0, Dealt), order == TeaP4Order.Motion ? P4ActionId.ShownFirstMotion : P4ActionId.ShownFirstStillness, file, line);
 
@@ -159,7 +216,8 @@ public sealed class TeaP4Projections(TeaP4PerfectAlexander fight)
     public void ShowReprobation(float at, TeaP4OpticalSightKind kind, IReadOnlyDictionary<PartyRole, TeaP4BetaRole> roles,
         [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => ShowOn(at, roles.SeatsOf(TeaP4BetaRole.LightBeacon, TeaP4BetaRole.DarkBeacon),
-            kind == TeaP4OpticalSightKind.Spread ? P4ActionId.ShownIndividualReprobation : P4ActionId.ShownCollectiveReprobation, file, line);
+            kind == TeaP4OpticalSightKind.Spread ? P4ActionId.ShownIndividualReprobation : P4ActionId.ShownCollectiveReprobation, file, line,
+            stops: false);
 
     // Those of the roles named.
     public void Leave(float at, IReadOnlyDictionary<PartyRole, TeaP4BetaRole> roles, IReadOnlyList<TeaP4BetaRole> which,
@@ -178,12 +236,16 @@ public sealed class TeaP4Projections(TeaP4PerfectAlexander fight)
                 futures.Add((darkSeat, lightSeat, fight.World.Tether(from, to, tetherId)));
     }
 
-    private void ShowOn(float at, IEnumerable<PartyRole> seats, uint actionId, string file, int line)
+    // A future's show stops its projection where it stands; the Reprobations' do not.
+    private void ShowOn(float at, IEnumerable<PartyRole> seats, uint actionId, string file, int line, bool stops = true)
         => fight.At(at, () =>
         {
             if (!fight.Played) return;
             foreach (var projection in seats.Select(ProjectionOf).OfType<SimEnemy>())
+            {
+                if (stops) projection.StopMoving();
                 fight.CastFromHelper(actionId, projection, projection.Placement());
+            }
         }, file, line);
 
     private void LeaveAt(float at, IEnumerable<int> slots, string file, int line)
@@ -223,7 +285,7 @@ public sealed class TeaP4Projections(TeaP4PerfectAlexander fight)
         Visibility: SpawnVisibility.HiddenUntilShown,
         Placement: member.Placement(),
         IsHostile: false,
-        Appearance: P4Appearance.Projection);
+        Appearance: member.Appearance ?? P4Appearance.Projection);
 }
 
 // Fate Calibration's clones of him, past the rim, each turned to the middle: the end clone beside the safe one
@@ -239,7 +301,7 @@ public sealed class TeaP4Clones(TeaP4PerfectAlexander fight)
     // Each firing clone's cross drawn from its show until it fires, from a helper on the clone with a borrowed row's omen
     // (P4ActionId.CrossOmen), timed by FireTheirCrosses as the part's lines are added. Off, only the clones' facing tells
     // where the crosses fall.
-    internal bool CrossOmens { get; set; } = true;
+    internal bool CrossOmens { get; set; }
 
     // Shown at `at`.
     public void Spawn(float at, IReadOnlyList<float> bearings, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)

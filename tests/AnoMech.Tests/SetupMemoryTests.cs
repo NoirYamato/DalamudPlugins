@@ -335,7 +335,7 @@ public class SetupMemoryTests
         overrides.AlphaSafeClone = TeaP4SafeClone.NorthNorthEast;
         overrides.Parts = (TeaP4PerfectAlexanderPart.Alpha, TeaP4PerfectAlexanderPart.Alpha);
         overrides.AlphaOrderPin = PerRole.All;
-        overrides.CrossOmens = false;
+        overrides.CrossOmens = true;
         var memory = new SetupMemory();
         memory.Remember(SetupMemory.AutoRole, scenario, scenario.AiStrats[0].Group, scenario.AiStrats[0].Name, checkSettings: true);
         memory.Save(path);
@@ -350,7 +350,7 @@ public class SetupMemoryTests
                 Is.EqualTo(((TeaP4AlphaRole?)TeaP4AlphaRole.SharedSentence, (TeaP4Order?)TeaP4Order.Stillness, (TeaP4Order?)TeaP4Order.Stillness,
                     (TeaP4SafeClone?)TeaP4SafeClone.NorthNorthEast)));
             Assert.That((back.Parts, back.AlphaOrderPin, back.CrossOmens),
-                Is.EqualTo(((ValueTuple<TeaP4PerfectAlexanderPart, TeaP4PerfectAlexanderPart>?)null, (IReadOnlyList<PartyRole>?)null, true)));
+                Is.EqualTo(((ValueTuple<TeaP4PerfectAlexanderPart, TeaP4PerfectAlexanderPart>?)null, (IReadOnlyList<PartyRole>?)null, false)));
         });
     }
 

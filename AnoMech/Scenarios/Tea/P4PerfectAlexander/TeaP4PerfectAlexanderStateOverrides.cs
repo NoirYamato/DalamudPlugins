@@ -36,7 +36,7 @@ public sealed class TeaP4PerfectAlexanderStateOverrides
     // Tests pin these: alpha's whole dealing, in its slot order, and whether the clones' crosses are drawn ahead of their
     // fire, which a helper budget test turns off.
     internal IReadOnlyList<PartyRole>? AlphaOrderPin { get; set; }
-    internal bool CrossOmens { get; set; } = true;
+    internal bool CrossOmens { get; set; }
 
     // Beta's: each seat's role, spread or stack, and the side Radiant Sacrament goes off on.
     public PerRoleSetting<TeaP4BetaRole> BetaRole { get; set; } = new();

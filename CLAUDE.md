@@ -72,8 +72,8 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   a Throttle the engine takes off), and `P1LimitCut/`, the intermission, on the rules upstream's I1 Limit Cut plays
   for where Cruise Chaser lands, whom his charge throws (the engine's `OnNotFacingCaster`) and when his
   vulnerabilities go, on its own clock. In upstream's `ScenarioCatalog.cs` TEA comes last: these two, then P2's, then
-  upstream's P3 Wormhole; upstream's I1 Limit Cut is left off the menu, its files and tests kept (they run through the
-  catalog-less `ScenarioRun`), and so is TEA P4 while it is rebuilt (TEA P4);
+  upstream's P3 Wormhole, then P4's; upstream's I1 Limit Cut is left off the menu, its files and tests kept (they run
+  through the catalog-less `ScenarioRun`);
 - TEA P2 (below), in a `P2` phase of NoirMech's in upstream's `TeaZone.cs`, between `P1` and `I1`, on upstream's
   `TeaConstants.Weather.FairSkiesP2` and `TeaConstants.Bgm.P2`: `TeaP2Constants.cs`, `TeaP2Actions.cs`,
   `TeaP2Mechanics.cs` (Brute Justice, Cruise Chaser and the attacks they play), `TeaP2Nisi.cs`, `TeaP2Compressed.cs` and
@@ -95,17 +95,16 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
 - TEA P4 (below), in a `P4` phase of NoirMech's in upstream's `TeaZone.cs`, after `P3`, on upstream's
   `TeaConstants.Weather.BeyondTime` (UNVERIFIED for P4), BGM 726 and the floor P3's thaw leaves: `TeaP4Constants.cs`,
   `TeaP4Actions.cs`,
-  `TeaP4Mechanics.cs` (Perfect Alexander and the attacks he plays), `TeaP4FinalWord.cs`, `TeaP4Ordained.cs` and
+  `TeaP4Mechanics.cs` (Perfect Alexander and the attacks he plays), `TeaP4AutoAttacks.cs`, `TeaP4FinalWord.cs`, `TeaP4Ordained.cs` and
   `TeaP4OpticalSight.cs` (the Final Word's march, Ordained Motion and Stillness and the Reprobations),
   `TeaP4Projections.cs` (Fate Calibration's projections and clones: the crosses, the J Jumps, Radiant Sacrament),
   `TeaP4Busters.cs` (Ordained Capital Punishment and Ordained Punishment), two pieces TEA's later phases are to share,
   `TeaPlaints.cs` (the Plaints) and `TeaTankShare.cs` (a tank buster shared round one point, through which P2's Double
   Rocket Punch in `TeaP2Mechanics.cs` is now decided), three members of `TeaBoss.cs` (`TurnUntargetable`, `WarpOut`,
   `WarpIn`), and one scenario, `P4PerfectAlexander/`, "Perfect Alexander", with an `[LPDU] Light PF` strat, which plays
-  the phase from his turning targetable through Fate Calibration beta in three parts. It is off the menu since 0.5.2.3,
-  while it is rebuilt to look and play as the fight does (the user judged the released one unlike it in game): upstream's
-  `ScenarioCatalog.cs` and `README.md` hold no P4 line, and its files and tests stay, run outside the catalog; in
-  `tools/test.ps1`, `-Phase TeaP4`, P4's buckets and a
+  the phase from his turning targetable through Fate Calibration beta in three parts; in upstream's
+  `ScenarioCatalog.cs`, a `using` and one entry, after Wormhole; in upstream's `README.md`, its line under TEA, as P1's
+  to P3's have theirs; in `tools/test.ps1`, `-Phase TeaP4`, P4's buckets and a
   TEA phase on every TEA bucket; and in the test support, `TimelineRun`'s `LongFrames` and `EachFrame` and
   `tests/AnoMech.Tests/Core/Native/Fakes/FakePlayerPresses.cs`;
 - DSR P3 Nidhogg: upstream's Easthogg (LPDU) strat listed first in its `AiStrats`, so EU and it are the default pick,
@@ -272,8 +271,8 @@ detached worktree.
   compass, and `TeaActions`' J Kick, Enumeration and the hits of Super Jump and the ray. A release that changes one
   changes P2 with it: `upstream-check.ps1` names a P2 line that uses one the ref deletes, and a retimed hit or a moved
   id is found only by P2's tests on the trial merge. An upstream P2 of its own would take the same `P2` phase name.
-- TEA P4 edits one upstream file, `TeaZone.cs` (its `P4` phase, after `P3`; it has no `ScenarioCatalog.cs` entry while
-  it is rebuilt), and reads upstream's `TeaConstants.Weather.BeyondTime`, `Level`,
+- TEA P4 edits the same two upstream files, `TeaZone.cs` (its `P4` phase, after `P3`) and `ScenarioCatalog.cs` (a
+  `using` and its entry after Wormhole), and reads upstream's `TeaConstants.Weather.BeyondTime`, `Level`,
   `StatusId.EnigmaCodex`, `ArenaEObjId` and `Geometry.OnCompass`; its floor writes the arena's slots and upstream's P3
   director update (0x40000007) itself, as upstream's P3 phase does, beside the `ArenaStates` every TEA run sets. A
   release that changes one, or brings an upstream P4 (which would take the same `P4` phase name), changes P4 with it,
@@ -334,7 +333,7 @@ detached worktree.
     buckets give each shard about 39), the tests' own times summing to about 95, and the PC's CPU load staying under a
     quarter. `-Preset quick` drops the `*HumanTests` suites and runs 4 sunny-day seeds and 1 pause seed, about 7 minutes
     with `-Shards 2`; `-Phase P3` runs one TOP phase's `TopP3*` classes and the catalog-wide tests' cases for its
-    scenarios, and `-Phase TeaP4` TEA P4's `TeaP4*` classes, with no catalog-wide case while P4 is off the menu (about 3
+    scenarios, and `-Phase TeaP4` TEA P4's `TeaP4*` classes and the catalog-wide cases for "Perfect Alexander" (about 3
     minutes with `-Shards 2`; the family pieces' own tests are not in it), with `-Preset quick` too if wanted;
     `-SunnySeeds 2000` makes any of them a soak.
 - A green full run of a clean tree writes `green <HEAD> full` to `TestResults\green-stamp.txt` (gitignored), which
@@ -3154,10 +3153,7 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   one), and an invulnerability with it off.
 
 ## TEA P4
-`Scenarios/Tea/P4PerfectAlexander/`, "Perfect Alexander", off the menu since 0.5.2.3 while it is rebuilt from scratch to
-look and play as the fight does (the user played this build in game and judged it unlike the fight: the projections
-neither look like their players nor walk, the real crosses are drawn ahead of their fire, he does no auto-attacks, and
-one of the Final Word's two orders did not show; its tests run outside the catalog until the rebuild replaces it), in `TeaZone`'s `P4` phase (upstream's
+`Scenarios/Tea/P4PerfectAlexander/`, "Perfect Alexander", listed after Wormhole, in `TeaZone`'s `P4` phase (upstream's
 Beyond Time, UNVERIFIED: no source names P4's weather; BGM 726 from the run's start, a later start playing it from where
 the fight's clock stands as its part starts, 58.84 s at Alpha and 133.8 s at Beta; and the floor as P3's thaw leaves it:
 slots 1, 3, 4 and 5 at 0x00020001, 2 at 0x00080004 and 7 at 0x00020004, slot 6 as the zone sets it,
@@ -3176,7 +3172,10 @@ nobody has measured is UNVERIFIED there, with the bounds the pulls leave. One st
   empty, and every run plays `Whole`, the Final Word through beta, ending 75.0 s into beta (`EndsHere`), after his
   warp in, where judgment will go on. A later start or an earlier end is the internal `Parts` pin's alone, a headless
   run's, never shown, serialized or kept, as the P6 Gauntlet's is.
-- Script and check, as TEA's other phases: no enmity, no health and none of his auto-attacks are played; he never walks
+- Script and check, as TEA's other phases: no enmity and no health are played. His auto-attacks are
+  (`TeaP4AutoAttacks`, 19083, measured in the user's Dec 2026 pulls): the first 3.04 s after he turns targetable, then
+  every 3.04 s at his target, none sooner than 1.0 s after a cast's bar ends, none while he is untargetable or his
+  target is farther than his hitbox plus 3.5 y (`AutoAttackReachPastHisHitbox`, UNVERIFIED); they deal nothing. He never walks
   (`P4Rules.NoWalk`, UNVERIFIED), turns to his target and takes a Provoke (heard through `TeaPresses`, 0.38 s after the
   press, UNVERIFIED: P2's value; Alexander Prime in P3 takes one at most about 0.15 s after the Provoke's own line,
   which the press precedes by the client's round trip), none while he is away. A mistake kills by the fight's own rule
@@ -3196,8 +3195,9 @@ nobody has measured is UNVERIFIED there, with the bounds the pulls leave. One st
   a retune of that line moves both, and the handover rows (23.08 s and 23.03 s) with them. Every helper cast goes from
   the zone's 17 through his `CastFromHelper`, under his name, but the crosses' omens, which each clone casts through
   its own `CastFromHelper` (the clones share his name): eight at once at most, as alpha's first order shows and at
-  beta's spread (`TeaP4PerfectAlexanderHelperBudgetTests`). Projections (11350, drawn with `P4Appearance.Projection`,
-  UNVERIFIED until one is seen drawn) and clones are spawned hidden 2 s before anything is sent to them
+  beta's spread (`TeaP4PerfectAlexanderHelperBudgetTests`). Projections (11350) wear their players' looks, read from
+  each player's draw data (`IBattleCharaProxy.Appearance`; `P4Appearance.Projection` only when none can be read), walk
+  at 6 y/s (`ProjectionsWalk`, measured) and face the middle as they stop; clones are spawned hidden 2 s before anything is sent to them
   (`SpawnedAheadOfItsShow`, the engine's), since the client drops what reaches an actor it does not yet have.
 - Rolls: the State draws nothing from the run's stream; each part draws from a fork of its own, each roll whether or not
   it is forced, so a later start rolls as a run from the start does: `"tea-p4-final-word"` (the dealing, which order
@@ -3240,15 +3240,16 @@ The part `FinalWord`, from 2 s before he turns targetable to 2 s before Fate Pro
   Reprobation 46.7; 47.77 Optical Sight 2's, 52.87; 58.02 his ability on his own spot ahead of a Fate Projection
   (18581; UNVERIFIED: the next Fate Projection came 2.59 to 2.82 s later, here 2.82); 58.84 the part ends when alpha
   isn't played.
-- The march (`TeaP4March`): at the Ordain each member's Final Word status gives way to its hidden Ordained one (the
+- The march (`TeaP4March`): at the Ordain each member's Final Word status gives way to its shown Ordained one (the
   light beacon's 3056 and its followers' 3055, the dark beacon's 3058 and its followers' 3057), a follower's shown as
   from its beacon; a follower's locks it, stands still 1.0 s (`MarchStandstill`) and is pushed 20 y over 4.0 s at one
   speed (`MarchLength`, UNVERIFIED within a yalm: followers were drawn marching 18.75 to 19.93 y; `MarchPush`), a light
   one toward where its beacon stands as the push starts and a dark one away from it, the statuses running out as it
-  ends. A follower on its beacon goes backward along its own facing (UNVERIFIED for the game). A bot is pushed in 0.1 s
-  legs aimed at the linear march, so the client glides its model at the march's 5 y/s; the human gets one push, which
-  its client slides (UNVERIFIED that it slides it at one speed, holds its keys under the hidden status and gives control
-  back at the end; should it not, the fallback is to take the human's status off as the push starts). A beacon is never
+  ends. A follower on its beacon goes backward along its own facing (UNVERIFIED for the game). A bot walks it
+  (`ForcedMove.March`: a plain move, no knockback flag, facing its way at the march's 5 y/s, stopping where it falls),
+  as the fight's players are seen to; the real statuses lock control and their followers' clients walk them about
+  5 y/s. The human's client is taken to walk its own; one that has not moved a yalm 0.5 s into the push is pushed the
+  march's length in the time left (UNVERIFIED which the client does). A beacon is never
   pushed or judged. Rules (`TeaP4FinalWord`), none sparing an invulnerable tank (the march is a rule, UNVERIFIED): a
   light follower dies as the push brings its centre within 1.0 y of its beacon's (`TouchedItsLightBeacon`; UNVERIFIED,
   the two hitboxes taken for a touch); a dark follower that stood more than 4.15 y from its beacon as the march was
@@ -3313,11 +3314,13 @@ The part `FinalWord`, from 2 s before he turns targetable to 2 s before Fate Pro
 The part `Alpha`, on its own clock t = P - 56.84, to 74.96 (`FateCalibrationAlphaIntoTheFirstBusters`):
 - 2.0 Fate Projection alpha (5 s bar), cast facing south, which he keeps on his spot until he warps out; 8.08 the
   arena's slots 1, 4 and 5 to 0x00800040 (`P4MapEffect.Calibrating`); 8.12 each living seat's projection stood on its
-  player (no walk, the user's answer), tethered from it (98) and shown at once (a seat dead by the tethers has its
+  player, tethered from it (98) and shown at once (a seat dead by the tethers has its
   projection taken away, UNVERIFIED), his model state 4 (ActorControl 0x3F),
   and the Plaints dealt to the projections' roles (nothing shown on the players); 8.17 the four clones shown, 23.5 y out
   on 292.5, 337.5, 22.5 and 67.5, past the rim, facing the middle, never targetable or listed; 10.14 Fate Calibration
-  alpha (22 s bar); 15.23 the first order's tell from the end clone beside the safe one (292.5 with the safe clone on
+  alpha (22 s bar); the projections walk (measured on the user's pulls): 11.17 to eight huddle spots west and east of
+  the middle (`AlphaHuddles`, dealt at random), at a time drawn between 15.24 and 17.0 to the octagon r 10 on 22.5 +
+  45k (`AlphaRing`), and 23.34 back to the huddles (UNVERIFIED: short moves seen, read as that); 15.23 the first order's tell from the end clone beside the safe one (292.5 with the safe clone on
   337.5, 67.5 with it on 22.5, as both pulls that showed it had it, taken as recommended and listed for the user to
   keep or take back; UNVERIFIED that it never comes from the other end), shown at every
   projection at 16.31; 22.26, 22.80 and 23.34 the defamation, the Shared Sentence and the Assaults shown, the safe
@@ -3341,8 +3344,8 @@ The part `Alpha`, on its own clock t = P - 56.84, to 74.96 (`FateCalibrationAlph
     Solidarity on whom they took leave Physical Vulnerability Up (695, 10.96 s) and Magic Vulnerability Up (1138,
     3.96 s), only shown;
   - a Sacrament kills whoever its cross holds, 8 y either side of both lines of its clone (`CaughtInASacrament`),
-    shown 1 s on; the internal `CrossOmens` pin, on by default, draws each firing clone's cross from its show until it
-    fires, from a helper with a borrowed row's omen (`P4ActionId.CrossOmen`, 48366), since 18591 and 18569 draw nothing
+    shown 1 s on; no omen is drawn ahead of it, as in the game; the internal `CrossOmens` pin, off by default,
+    draws each firing clone's cross from its show until it fires, from a helper with a borrowed row's omen (`P4ActionId.CrossOmen`, 48366), since 18591 and 18569 draw nothing
     ahead (UNVERIFIED what the client shows of both);
   - Capital Punishment's hits each go round his target as it goes out (`TeaTankShare`): a non-tank seat in one dies
     (`NonTankInCapitalPunishment`), and a human tank on a tank's job short of 0.2 of its own mitigation
@@ -3385,12 +3388,15 @@ The part `Alpha`, on its own clock t = P - 56.84, to 74.96 (`FateCalibrationAlph
 The part `Beta`, on its own clock t = P - 131.8, to 75.0 (`FateCalibrationBetaIntoTheReturn`):
 - 2.0 Fate Projection beta, facing south; 8.08 the slots to 0x00800040; 8.12 each living seat's projection on its
   player, tethered and shown, with his model state 4; 8.17 the clones shown on alpha's bearings; 10.13 Fate Calibration
-  beta (35 s bar); 20.16 the futures between projections, each from the dark one (House Arrest, tether 28, between the
+  beta (35 s bar); 11.17 the projections walk to a south huddle (`BetaHuddle`), 15.19 to their roles' spots
+  (`BetaRoleSpot`, mirrored east to west with the north clone on 337.5), and from 20.20 the light ones to the light
+  beacon's spot and the dark ones straight away from the dark beacon's out to r 19, each stopping at its show; 32.25
+  the beacons step 5.5 y in (all measured on the user's pulls); 20.16 the futures between projections, each from the dark one (House Arrest, tether 28, between the
   shorts'; Restraining Order, 29, between the longs'), and each projection's colour (2195, 0x84 light, 0x85 dark;
   UNVERIFIED that the fight shows it by this status at all); the shown resolves, the dark long's 22.40 (UNVERIFIED:
   22.02 to 22.41 on three pulls), the dark short's 23.25, the light pair's 23.30; 24.37 the shown Shared Sentence; 25.27
   the shown J Jumps, each clone but the north one stood 18.99 y across the middle from its bearing (UNVERIFIED wherever
-  the projections stand: the fight's walked there on a set path, which is not played); 30.77 the shown Optical Sight
+  the projections stand); 30.77 the shown Optical Sight
   from the north clone; 32.87 the shown Reprobations on the beacons' projections (the stack's shown row, 18595,
   UNVERIFIED: the game data's reading, only the spread's was seen); the projections leave in five groups, each group's
   tethers first: the dark long's 32.87 (UNVERIFIED: 32.36 to 32.88; the report's DIFFERS, the literal kept inside the
@@ -3483,12 +3489,12 @@ The part `Beta`, on its own clock t = P - 131.8, to 75.0 (`FateCalibrationBetaIn
   and the users' named above, and `TeaPullLogReportTests` with P4's report tests (`TeaP4*PullLogsTests`,
   `TeaP4FightTests`), which fail when an edit drops a line a finding reads.
 - The gate's buckets are `tea-p4-finalword-human`, `tea-p4-alpha-human`, `tea-p4-beta-human` and `tea-p4` (every other
-  `TeaP4` class); `-Phase TeaP4` runs them. Off the menu, P4 has no catalog-wide case and no soak; the filter
-  `FullyQualifiedName~ScenarioCatalogTests&Name~Perfect&Name~Alexander` comes back with a P4 on the menu.
+  `TeaP4` class); `-Phase TeaP4` runs them with the catalog-wide cases for the scenario. The soak filter is
+  `FullyQualifiedName~ScenarioCatalogTests&Name~Perfect&Name~Alexander`.
 - In-game checks owed: the probe session (`tea-p4/build/probe_session.md`, on the `tea-p4-probe` branch, not played
-  yet) for the march under the hidden Ordained statuses (that the client slides the player 20 y at one speed, holds
-  its keys and gives control back with no snap back, and that a shown status marches it by itself or not; the bots'
-  slide gliding as a walk at 5 y/s from leg to leg), his model and ring through both targetable paths, his and the
+  yet) for the march under the shown Ordained statuses (that the client walks the player 20 y by itself or the push
+  takes over, holds its keys and gives control back with no snap back; the bots walking at 5 y/s), the first Final
+  Word order's bar and kept cast (the user saw neither in 0.5.2.2; headless sends it as the second), his model and ring through both targetable paths, his and the
   clones' warps (the leap read as a jump or a blink), the projections drawn with and without the codex and their
   colours, the markers and bars, and the floor and weather; then, in a real run, in the fight's order: the Final Word's
   icons and whether a timer shows, the orders' bars and the kept and failed casts from a helper under his name,

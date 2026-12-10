@@ -3,6 +3,7 @@ using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
+using AnoMech.Core.SimObjects;
 using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Tea;
@@ -97,7 +98,6 @@ internal sealed partial class TeaP4PerfectAlexanderHuman
     private static readonly Vector2 TheMainTanksSpot = TeaP4PerfectAlexanderPlan.BusterDuty(1).HolderSpot;
 
     private uint? projection;
-    private Vector2 projectionStands;
     private TeaP4AlphaRole? role;
     private float? safeClone;
     private TeaP4Order? firstAlphaOrder, secondAlphaOrder;
@@ -112,7 +112,6 @@ internal sealed partial class TeaP4PerfectAlexanderHuman
     {
         if (projection is not null || args.Length < 3 || args[1] != P4TetherId.Projection || p.Member(seat) is not { } me) return;
         projection = args[2];
-        projectionStands = Stage.Flat(me.Position);
         Count(ItsProjection, p);
     }
 
@@ -143,7 +142,7 @@ internal sealed partial class TeaP4PerfectAlexanderHuman
             case P4ActionId.ShownAssault or P4ActionId.ShownSharedSentence when role is null && OnItsProjection(row):
                 role = id == P4ActionId.ShownAssault ? TeaP4AlphaRole.AggravatedAssault : TeaP4AlphaRole.SharedSentence;
                 break;
-            case P4ActionId.ShownDefamation when role is null && projection is not null && Vector2.Distance(PlacedAt(row), projectionStands) <= ItsProjectionWithin:
+            case P4ActionId.ShownDefamation when role is null && ItsProjectionAt(p) is { } stands && Vector2.Distance(PlacedAt(row), stands) <= ItsProjectionWithin:
                 role = TeaP4AlphaRole.Defamation;
                 break;
             case P4ActionId.SafeCloneTell when safeClone is null:
@@ -174,6 +173,12 @@ internal sealed partial class TeaP4PerfectAlexanderHuman
                 break;
         }
     }
+
+    // Where its projection stands now: the projections walk, so the defamation shows wherever its own has got to.
+    private Vector2? ItsProjectionAt(ScenarioProbe p)
+        => projection is { } its && p.World.Children.OfType<SimEnemy>().FirstOrDefault(enemy => enemy.EntityId == its) is { } stands
+            ? Stage.Flat(stands.Position)
+            : null;
 
     private bool OnItsProjection(Dictionary<string, string> row)
         => projection is { } its && uint.TryParse(row["target"], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var target) && target == its;

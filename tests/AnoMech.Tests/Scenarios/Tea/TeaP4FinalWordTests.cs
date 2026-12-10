@@ -35,7 +35,7 @@ public class TeaP4FinalWordTests
     // -- The statuses --
 
     [Test]
-    public void TheFinalWordIsShownOnEverySeatAndGivesWayToTheHiddenOrdainedStatusesWhichLockUntilThePushEnds()
+    public void TheFinalWordIsShownOnEverySeatAndGivesWayToTheShownOrdainedStatusesWhichLockUntilThePushEnds()
     {
         var read = new List<string>();
         var march = Marched(extra: (world, roles) =>
@@ -50,7 +50,7 @@ public class TeaP4FinalWordTests
 
         Assert.That(march.Run.Passed, march.Run.ToString);
         Assert.That(read, Is.EqualTo(Dealing(0).Select(role => $"dealt {role.Seat}: shown none")
-            .Concat(Dealing(0).Select(role => $"ordained {role.Seat}: none hidden locked True"))
+            .Concat(Dealing(0).Select(role => $"ordained {role.Seat}: none shown locked True"))
             .Concat(Dealing(0).Select(role => $"ended {role.Seat}: none locked False"))));
     }
 
@@ -154,17 +154,17 @@ public class TeaP4FinalWordTests
         Assert.That(Vector2.Distance(march.End[OffTank], new Vector2(8f, 10f)), Is.LessThan(0.05f), $"{march.End[OffTank]}");
     }
 
-    // The client glides a bot's model at each slide's mean speed: every slide a marching bot is sent through the push
-    // goes at the march's 5 y/s, the last, shorter leg aside, and six bots march.
+    // A marching bot walks, as a player under a forced march does: every move it is sent through the push is a plain walk
+    // (no knockback flag) at the march's 5 y/s, and six bots march.
     [Test]
-    public void EachMarchingBotsModelIsGlidedAtTheMarchsSpeed()
+    public void EachMarchingBotsModelWalksAtTheMarchsSpeed()
     {
         var march = Marched();
 
         Assert.That(march.Run.Passed, march.Run.ToString);
         var speed = P4Geometry.MarchLength / P4Duration.MarchPush;
         var slides = march.Run.Rows
-            .Where(row => row["kind"] == "move" && row["detail"].Contains("Knockback", StringComparison.Ordinal))
+            .Where(row => row["kind"] == "move" && row["detail"].Contains("flags=None", StringComparison.Ordinal))
             .Select(row => (Actor: row["actor"], At: float.Parse(row["t"], System.Globalization.CultureInfo.InvariantCulture),
                 Speed: float.Parse(row["detail"][(row["detail"].IndexOf("speed=", StringComparison.Ordinal) + 6)..],
                     System.Globalization.CultureInfo.InvariantCulture)))
@@ -247,14 +247,15 @@ public class TeaP4FinalWordTests
 
     // On its beacon it has no way from it, and goes backward along its own facing: facing north it goes south, 7.1 y to
     // the rim, facing south it goes north, and facing east it goes west, 15.28 y to the rim. A bot is pushed at one speed,
-    // past the rim 1.42 and 3.06 s into the push; the human's fake client eases its slide out, 1 - (1 - t)^2 of the way at
-    // t of its time, past the rim 0.79 and 2.06 s in.
+    // past the rim 1.42 and 3.06 s into the push; the human, standing still, is pushed from 0.5 s in, the march's length in
+    // the time left, and its fake client eases that slide out, 1 - (1 - t)^2 of the way at t of its time, past the rim
+    // 1.20 and 2.32 s in.
     [TestCase(MathF.PI, false, 1.42f)]
-    [TestCase(MathF.PI, true, 0.79f)]
+    [TestCase(MathF.PI, true, 1.20f)]
     [TestCase(0f, false, float.NaN)]
     [TestCase(0f, true, float.NaN)]
     [TestCase(MathF.PI / 2f, false, 3.06f)]
-    [TestCase(MathF.PI / 2f, true, 2.06f)]
+    [TestCase(MathF.PI / 2f, true, 2.32f)]
     public void ADarkFollowerOnItsBeaconGoesBackwardAlongItsOwnFacing(float facing, bool player, float crossesTheRimAfter)
     {
         var lives = float.IsNaN(crossesTheRimAfter);

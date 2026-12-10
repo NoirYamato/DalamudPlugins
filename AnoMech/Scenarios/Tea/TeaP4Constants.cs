@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.SimObjects;
@@ -50,6 +51,7 @@ public static class TeaP4Constants
 
     public static class P4ActionId
     {
+        public const uint AutoAttack = 19083;                        // him at his target, instant
         public const uint FinalWord = 18557;                         // him, 4 s
         public const uint OrdainedMotion = 18558;                    // him, 4 s
         public const uint OrdainedStillness = 18559;                 // him, 4 s
@@ -147,8 +149,9 @@ public static class TeaP4Constants
         public const uint Stack = 62;
     }
 
-    // The look every projection is drawn with: BNpcCustomize row 221's bytes, which BNpcBase 11350 names, with no weapons
-    // and no equipment, as its NpcEquip 0 has it. UNVERIFIED until one is seen drawn.
+    // A projection is drawn as its player is, in the player's own gear and weapons; this is the look of one whose player
+    // the client has not drawn yet: BNpcCustomize row 221's bytes, which BNpcBase 11350 names, with no weapons and no
+    // equipment, as its NpcEquip 0 has it.
     public static class P4Appearance
     {
         public static readonly NpcAppearance Projection = new(
@@ -157,6 +160,47 @@ public static class TeaP4Constants
 
     public static class P4Geometry
     {
+        // Where a Fate Calibration's projections walk, at a run's pace, each turning to the middle where it stops (x east,
+        // z south). Alpha's shuffle: to a spot of the two huddles, out to the ring, back to the huddles, each projection
+        // to its own spot, dealt anew each leg. UNVERIFIED: the legs back to the huddles were seen cut short, the fight's
+        // shows coming as they walk.
+        public const float ProjectionsWalk = 6f;
+        public static readonly Vector2[] AlphaHuddles =
+        [
+            new(-9.2f, -3.1f), new(-8.7f, -0.2f), new(-7.5f, 0.4f), new(-8.7f, 3.0f),
+            new(6.8f, -3.1f), new(7.3f, -0.2f), new(8.4f, 0.4f), new(7.3f, 3.0f),
+        ];
+        public static readonly Vector2[] AlphaRing = [.. Enumerable.Range(0, 8).Select(k => OnBearing(22.5f + 45f * k, 10f))];
+        // Beta's: first to a spot of the huddle in the south, each its own, then by role to where its future plays out,
+        // then the futures' walk (BetaFutureWalk), then the beacons a few steps in.
+        public static readonly Vector2[] BetaHuddle =
+        [
+            new(-10.4f, 7.3f), new(-7.3f, 7.9f), new(-6.5f, 7.5f), new(-5.3f, 5.7f),
+            new(3.8f, 7.3f), new(6.9f, 7.9f), new(7.6f, 7.5f), new(8.8f, 5.7f),
+        ];
+        // Beta's role spots with the light beacon's projection in the east; the fight mirrors them west to east with the
+        // light beacon in the west, as it does when the north clone stands north-north-west (BetaMirror).
+        public static Vector2 BetaRoleSpot(TeaP4BetaRole role) => role switch
+        {
+            TeaP4BetaRole.LightBeacon => new(17.5f, 7.3f),
+            TeaP4BetaRole.DarkBeacon => new(7.3f, 17.5f),
+            TeaP4BetaRole.LightLong => new(0f, 10f),
+            TeaP4BetaRole.LightShort => new(7.07f, -7.07f),
+            TeaP4BetaRole.DarkLong => new(-7.07f, 7.07f),
+            TeaP4BetaRole.DarkShort => new(7.07f, 7.07f),
+            TeaP4BetaRole.LightSharedSentence => new(-9.24f, -3.83f),
+            _ => new(4.6f, 16.4f),
+        };
+        // The futures' walk: the light ones to the light beacon's projection, the dark ones straight away from the dark
+        // beacon's until they stand this far out. Each stops where its show comes.
+        public const float BetaFuturesWalkOutTo = 19f;
+        // The beacons' projections step in this far just before their Reprobations show.
+        public const float BetaBeaconsStepIn = 5.5f;
+        public static float BetaMirror(float northClone) => northClone == 22.5f ? 1f : -1f;
+
+        public static Vector2 OnBearing(float bearing, float radius)
+            => new(radius * MathF.Sin(float.DegreesToRadians(bearing)), -radius * MathF.Cos(float.DegreesToRadians(bearing)));
+
         // In the middle, facing north.
         public static readonly Placement AlexanderInTheMiddle = new(Vector3.Zero, MathF.PI);
         // South, as he casts a Fate Projection.
@@ -206,6 +250,10 @@ public static class TeaP4Constants
         // press comes before that line by the client's round trip, which nobody measured. Nothing in the part hangs on it
         // closer than 0.3 s.
         public const float ProvokeTakesHold = 0.38f;
+        // His auto-attacks: one every AutoAttackEvery while he can reach his target, the first that long after he turns
+        // targetable and none sooner than AutoAttackAfterACast after a cast or ability of his own ends.
+        public const float AutoAttackEvery = 3.04f;
+        public const float AutoAttackAfterACast = 1.0f;
         // A later start's boss takes its target this long into the part.
         public const float TakeTargetsAt = 0.5f;
         // The engine's, not the fight's: a projection or a clone is spawned hidden this long before the first thing sent
@@ -256,6 +304,9 @@ public static class TeaP4Constants
     {
         // UNVERIFIED that he never walks: no source shows him walk.
         public static readonly TeaBossWalk NoWalk = new(0f, 0f, float.PositiveInfinity);
+        // How far past his hitbox's edge his auto-attack reaches a target's centre. UNVERIFIED: the pulls show him
+        // stop swinging at a tank the march carries 20 y off, and nobody measured the edge.
+        public const float AutoAttackReachPastHisHitbox = 3.5f;
         // A Collective Reprobation holding fewer kills everyone in it. UNVERIFIED pick: three were seen to live, and the
         // sources call fewer than four lenient without saying where it stops.
         public const int AStackNeedsAtLeast = 3;

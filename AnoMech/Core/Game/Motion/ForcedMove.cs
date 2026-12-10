@@ -17,6 +17,11 @@ internal abstract record ForcedMove
     // Along a world heading (Placement.Rotation convention)...
     public sealed record Push(float Heading, float Distance, float DurationSeconds) : ForcedMove;
 
+    // A forced march: walked along a heading at one speed, facing the way it goes, where a push
+    // slides. A bot walks it; the player and a remote seat, whose clients walk their own march
+    // only under its status, take it as a push.
+    public sealed record March(float Heading, float Distance, float DurationSeconds) : ForcedMove;
+
     // ...or away from a point.
     public sealed record PushAway(Vector3 From, float Distance, float DurationSeconds) : ForcedMove;
 
@@ -48,6 +53,9 @@ internal sealed class Trajectory(Vector3 start, Vector3 end, float delay, float 
 
     public static Trajectory Slide(Vector3 start, Vector3 end, float duration)
         => new(start, end, 0f, duration, EaseOutQuad);
+
+    public static Trajectory Walk(Vector3 start, Vector3 end, float duration)
+        => new(start, end, 0f, duration, t => t);
 
     public static Trajectory Carry(Vector3 start, Vector3 end)
         => new(start, end, CarryStartDelay, CarrySettledSeconds - CarryStartDelay, EaseOutCubic);

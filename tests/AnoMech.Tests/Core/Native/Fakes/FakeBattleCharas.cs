@@ -35,7 +35,12 @@ internal sealed class FakeBattleCharas : IBattleCharas
     // by default.
     public (int Min, int Max) PacketSpawnFrames { get; set; }
 
-    public FakeCharacter Player { get; } = new(0x10000001u, "Player") { MaxHealth = 100_000, Health = 100_000, HitboxRadius = 0.5f, HasDrawObject = true, IsDrawObjectVisible = true };
+    public FakeCharacter Player { get; } = new(0x10000001u, "Player")
+    {
+        MaxHealth = 100_000, Health = 100_000, HitboxRadius = 0.5f, HasDrawObject = true, IsDrawObjectVisible = true,
+        Appearance = new(MainHand: 0x1000100CAUL, Equipment: [0x10101, 0x10102, 0x10103, 0x10104, 0x10105, 0, 0, 0, 0, 0],
+            Customize: [1, 0, 1, 50, 1, 1, 2, 0, 3, 3, 4, 4, 0, 1, 2, 3, 0, 1, 1, 0, 1, 50, 1, 50, 0, 1]),
+    };
 
     public IBattleCharaProxy LocalPlayer { get; }
 
@@ -99,6 +104,7 @@ internal sealed class FakeBattleCharas : IBattleCharas
             Health = EnemyMaxHealth,
             HasDrawObject = true,
             IsDrawObjectVisible = config.Visibility == SpawnVisibility.Visible,
+            Appearance = config.Appearance,
         };
         Place(slot, actor);
         Timeline.Add("spawn", entityId, name, config.BNpcBaseId.ToString(), "BNpcBase", position: placement.Position,
@@ -134,6 +140,11 @@ internal sealed class FakeBattleCharas : IBattleCharas
         return string.Join("/", parts);
     }
 
+    // A doppel's look in a test: its preset's gear rows standing in for their models, on the stand-in Lalafell.
+    internal static NpcAppearance DoppelAppearance(PartyMemberPreset preset) => new(
+        Equipment: [preset.Head, preset.Body, preset.Hands, preset.Legs, preset.Feet, 0, 0, 0, 0, 0],
+        Customize: [3, 1, 1, 50, 5, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 50, 1, 50, 0, 1]);
+
     public IBattleCharaProxy? SpawnDoppel(PartyMemberPreset preset, byte level, Placement placement, out uint entityId)
     {
         entityId = 0;
@@ -151,6 +162,7 @@ internal sealed class FakeBattleCharas : IBattleCharas
             MaxHealth = DoppelMaxHealth,
             Health = DoppelMaxHealth,
             TargetableStatus = IsTargetable,
+            Appearance = DoppelAppearance(preset),
         });
         return new FakeBattleChara(this, slot);
     }

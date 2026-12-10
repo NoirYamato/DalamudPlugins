@@ -314,6 +314,7 @@ public class TeaP4ProjectionsTests
     {
         var run = Run((_, fight) =>
         {
+            fight.Clones.CrossOmens = true;
             fight.Clones.Spawn(TethersAt, P4Geometry.AlphaCloneBearings);
             fight.Clones.ShowTheirCrosses(8f, 8.6f, 9.1f, 337.5f);
             fight.Clones.FireTheirCrosses(26f, 26.5f, 27.1f, 337.5f);
@@ -344,11 +345,10 @@ public class TeaP4ProjectionsTests
     }
 
     [Test]
-    public void WithTheCrossOmensOffOnlyTheClonesShowTheirCrosses()
+    public void ByDefaultOnlyTheClonesShowTheirCrosses()
     {
         var run = Run((_, fight) =>
         {
-            fight.Clones.CrossOmens = false;
             fight.Clones.Spawn(TethersAt, P4Geometry.AlphaCloneBearings);
             fight.Clones.ShowTheirCrosses(8f, 8.6f, 9.1f, 337.5f);
             fight.Clones.FireTheirCrosses(26f, 26.5f, 27.1f, 337.5f);

@@ -150,6 +150,27 @@ internal sealed unsafe class BattleCharaProxy : IBattleCharaProxy
         }
     }
 
+    public SimObjects.NpcAppearance? Appearance
+    {
+        get
+        {
+            var obj = Ptr;
+            if (obj == null) return null;
+            ref var draw = ref obj->Character.DrawData;
+            var equipment = new uint[draw.EquipmentModelIds.Length];
+            for (var i = 0; i < equipment.Length; i++)
+            {
+                var model = draw.EquipmentModelIds[i];
+                equipment[i] = model.Id | (uint)model.Variant << 16 | (uint)model.Stain0 << 24;
+            }
+            return new SimObjects.NpcAppearance(
+                MainHand: draw.WeaponData[0].ModelId.Value & 0x00FF_FFFF_FFFF_FFFFUL,
+                OffHand: draw.WeaponData[1].ModelId.Value & 0x00FF_FFFF_FFFF_FFFFUL,
+                Equipment: equipment,
+                Customize: draw.CustomizeData.Data.ToArray());
+        }
+    }
+
     // ── Model ────────────────────────────────────────────────────────────────
 
     public bool HasDrawObject

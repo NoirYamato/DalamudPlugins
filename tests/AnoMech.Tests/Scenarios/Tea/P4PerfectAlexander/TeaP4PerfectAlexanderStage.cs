@@ -115,7 +115,7 @@ internal sealed class TeaP4PerfectAlexanderStage
     public TeaP4Order AlphaFirst { get; init; } = TeaP4Order.Motion;
     public TeaP4Order AlphaSecond { get; init; } = TeaP4Order.Motion;
     public TeaP4SafeClone SafeClone { get; init; } = TeaP4SafeClone.NorthNorthWest;
-    public bool CrossOmens { get; init; } = true;
+    public bool CrossOmens { get; init; }
 
     // Beta's pins: the seats in its dealing's slot order (light long, dark long, light short, dark short, light Shared
     // Sentence, dark nothing, light beacon, dark beacon), spread or stack, and the north clone and the Radiant jumper by

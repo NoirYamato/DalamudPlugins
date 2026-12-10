@@ -39,6 +39,10 @@ public interface IBattleCharaProxy
 
     float HitboxRadius { get; }
 
+    // How the actor is drawn: its customize bytes, gear and weapons, in a spawn packet's terms. Null while the slot is
+    // empty.
+    AnoMech.Core.SimObjects.NpcAppearance? Appearance { get; }
+
     // ── Model ────────────────────────────────────────────────────────────────
 
     // DrawObject.Visibility: SpawnVisibility.HiddenUntilShown while there is no DrawObject.

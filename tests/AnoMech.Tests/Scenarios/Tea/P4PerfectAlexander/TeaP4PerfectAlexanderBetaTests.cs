@@ -167,7 +167,8 @@ public class TeaP4PerfectAlexanderBetaTests
         Assert.That(states.Select(row => Float(row["t"])), Is.EqualTo(new[] { 8.12f, 46.29f }).Within(0.05f));
     }
 
-    // The projections stand on their players unmoved until they leave; the clones show at 8.17, stand on their shown
+    // The projections spawn on their players and walk to where their futures play out by 20 s, the beacons staying there
+    // until they step in at 32.25; the clones show at 8.17, stand on their shown
     // landings from 25.27, back on alpha's bearings from 45.13, warp out and in again, and stand on their landings after
     // the jumps, the north one still on its bearing.
     [Test]
@@ -205,8 +206,18 @@ public class TeaP4PerfectAlexanderBetaTests
         Assert.Multiple(() =>
         {
             Assert.That(projections.Keys, Is.EquivalentTo(PerRole.All));
+            var mirror = P4Geometry.BetaMirror(stage.NorthClone);
             foreach (var (seat, (_, at)) in projections)
-                Assert.That(at, Has.Count.EqualTo(4).And.All.EqualTo(Stage.UptimeLayout[seat]).Using<Vector2>(Near(0.05f)), $"{seat}'s projection on its player, unmoved");
+            {
+                var role = stage.BetaRoles[seat];
+                var future = P4Geometry.BetaRoleSpot(role) is var spot ? spot with { X = spot.X * mirror } : default;
+                Assert.That(at, Has.Count.EqualTo(4), $"{seat}'s projection there throughout");
+                Assert.That(at[0], Is.EqualTo(Stage.UptimeLayout[seat]).Using<Vector2>(Near(0.05f)), $"{seat}'s projection on its player");
+                Assert.That(at[1], Is.EqualTo(future).Using<Vector2>(Near(0.05f)), $"{seat}'s projection where its future plays out");
+                if (role is not (TeaP4BetaRole.LightBeacon or TeaP4BetaRole.DarkBeacon)) continue;
+                Assert.That(at[2], Is.EqualTo(future).Using<Vector2>(Near(0.05f)), $"{seat}'s projection, a beacon, still there");
+                Assert.That(at[3].Length(), Is.LessThan(at[2].Length() - 1f), $"{seat}'s projection, a beacon, stepping in");
+            }
             foreach (var bearing in P4Geometry.AlphaCloneBearings)
             {
                 var (actor, at) = clones[bearing];

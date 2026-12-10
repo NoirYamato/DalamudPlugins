@@ -366,6 +366,7 @@ internal sealed class PacketRecorder
         public Vector3 Position => inner.Position;
         public float Rotation => inner.Rotation;
         public float HitboxRadius => inner.HitboxRadius;
+        public Core.SimObjects.NpcAppearance? Appearance => inner.Appearance;
         public bool HasDrawObject => inner.HasDrawObject;
         public bool IsDrawObjectVisible => inner.IsDrawObjectVisible;
         public byte ModelState => inner.ModelState;

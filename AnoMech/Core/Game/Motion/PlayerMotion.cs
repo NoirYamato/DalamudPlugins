@@ -185,6 +185,10 @@ internal sealed class PlayerMotion : CharacterMotion, INavigated
                 actorControl.Push(push.Heading, push.Distance, push.DurationSeconds);
                 Hold(push.DurationSeconds);
                 break;
+            case ForcedMove.March march:
+                actorControl.Push(march.Heading, march.Distance, march.DurationSeconds);
+                Hold(march.DurationSeconds);
+                break;
             case ForcedMove.Carry carry:
                 actorControl.CarryTo(coordinates.ToGlobal(carry.To), Rotation, carry.Timeline);
                 Hold(CarryHoldSeconds);

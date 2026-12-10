@@ -101,7 +101,7 @@ public class TeaP4PerfectAlexanderStateTests
         pinned.FinalWordDeal = [TeaP4PerfectAlexanderState.RoleOf(PartyRole.MainTank, TeaP4FinalWordKind.LightBeacon)];
         pinned.StackMarked = (PartyRole.RegenHealer, PartyRole.ShieldHealer);
         pinned.AlphaOrderPin = PerRole.All;
-        pinned.CrossOmens = false;
+        pinned.CrossOmens = true;
         pinned.BetaOrderPin = PerRole.All;
         pinned.BetaNorthClone = 22.5f;
         pinned.BetaRadiantJumper = 67.5f;
@@ -120,7 +120,7 @@ public class TeaP4PerfectAlexanderStateTests
             Assert.That(ScenarioSettingsSync.Apply(peer, json), Is.True);
             Assert.That((peer.Parts, peer.PlayerPressesItsOwnActions), Is.EqualTo(((ValueTuple<TeaP4PerfectAlexanderPart, TeaP4PerfectAlexanderPart>?)null, false)));
             Assert.That((peer.FinalWordDeal, peer.StackMarked), Is.EqualTo(((IReadOnlyList<TeaP4MarchRole>?)null, ((PartyRole, PartyRole)?)null)));
-            Assert.That((peer.AlphaOrderPin, peer.CrossOmens), Is.EqualTo(((IReadOnlyList<PartyRole>?)null, true)));
+            Assert.That((peer.AlphaOrderPin, peer.CrossOmens), Is.EqualTo(((IReadOnlyList<PartyRole>?)null, false)));
             Assert.That((peer.BetaOrderPin, peer.BetaNorthClone, peer.BetaRadiantJumper),
                 Is.EqualTo(((IReadOnlyList<PartyRole>?)null, (float?)null, (float?)null)));
         });

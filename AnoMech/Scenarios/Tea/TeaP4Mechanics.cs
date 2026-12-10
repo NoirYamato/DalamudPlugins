@@ -31,6 +31,7 @@ public sealed partial class TeaP4PerfectAlexander
         Projections = new TeaP4Projections(this);
         Clones = new TeaP4Clones(this);
         Busters = new TeaP4Busters(this);
+        AutoAttacks = new TeaP4AutoAttacks(this);
         Plaints = new TeaPlaints(world, presses, CastFromHelper, () => Played);
     }
 
@@ -45,6 +46,8 @@ public sealed partial class TeaP4PerfectAlexander
     public TeaP4Clones Clones { get; }
 
     public TeaP4Busters Busters { get; }
+
+    public TeaP4AutoAttacks AutoAttacks { get; }
 
     // He has fallen: nothing decides or hits from then on. Nothing sets it yet: his fall is Temporal Prison's, not built.
     public bool Fallen { get; private set; }
@@ -106,6 +109,7 @@ public sealed partial class TeaP4PerfectAlexander
         Alexander.Position();
         if (!Played) return;
         Alexander.Tick();
+        AutoAttacks.Tick();
         March.Tick();
     }
 

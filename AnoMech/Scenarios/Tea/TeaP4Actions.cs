@@ -9,6 +9,9 @@ namespace AnoMech.Scenarios.Tea;
 // decided by the pieces, and a death reason states the fight's rule, never a strat's spot.
 public static class TeaP4Actions
 {
+    // Only shown: no health is played.
+    public static readonly EnemyAction AutoAttack = new(P4ActionId.AutoAttack) { Cast = new() { FaceTarget = false } };
+
     public static readonly EnemyAction FinalWord = new(P4ActionId.FinalWord);
 
     public static readonly EnemyAction OrdainedMotion = new(P4ActionId.OrdainedMotion);

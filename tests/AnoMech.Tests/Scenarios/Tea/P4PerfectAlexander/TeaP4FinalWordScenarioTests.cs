@@ -103,10 +103,11 @@ public class TeaP4FinalWordScenarioTests
             AssertFromHelpers(watch, helpers, alexander, watch.Sent("ability", secondKept), [SecondOrderResolves], [MainTank], "the second order kept");
             Assert.That(watch.Sent("ability", P4ActionId.OrdainedMotionFailed, P4ActionId.OrdainedStillnessFailed), Is.Empty, "neither failed");
 
-            Assert.That(ordained, Has.All.Matches<(PartyRole Seat, bool On, bool Hidden, bool FinalWordGone)>(o => o.On && o.Hidden && o.FinalWordGone),
-                "each seat's Ordained status on by 26.95, hidden, its Final Word status gone");
-            foreach (var status in new[] { P4StatusId.ContactProhibitionOrdained, P4StatusId.ContactRegulationOrdained, P4StatusId.EscapeProhibitionOrdained, P4StatusId.EscapeDetectionOrdained })
-                Assert.That(PerRole.All.SelectMany(seat => watch.Gained(seat, status)), Is.Empty, "no Ordained status in the client's status list");
+            Assert.That(ordained, Has.All.Matches<(PartyRole Seat, bool On, bool Hidden, bool FinalWordGone)>(o => o.On && !o.Hidden && o.FinalWordGone),
+                "each seat's Ordained status on by 26.95, shown, its Final Word status gone");
+            foreach (var seat in PerRole.All)
+                Assert.That(watch.Gained(seat, Ordained(stage.RoleOf(seat))), Is.EqualTo(new[] { (26.85f, P4Duration.MarchStandstill + P4Duration.MarchPush) })
+                    .Using<(float, float)>((a, b) => MathF.Abs(a.Item1 - b.Item1) < 0.05f && MathF.Abs(a.Item2 - b.Item2) < 0.1f), $"{seat}'s Ordained status in its client's list");
             Assert.That(beforeThePush, Is.EqualTo(Stage.TheKnot).Using<Vector2>(Near(0.05f)), "a follower stands still to the push");
             Assert.That(afterThePush, Is.EqualTo(Stage.WhereTheMarchEnds).Using<Vector2>(Near(0.1f)), "and is pushed 20 y by its end");
             Assert.That(pushEndsAt, Is.EqualTo(PushEnds).Within(0.01f));

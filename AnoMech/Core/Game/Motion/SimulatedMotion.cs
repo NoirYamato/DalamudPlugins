@@ -33,6 +33,7 @@ internal sealed class SimulatedMotion : CharacterMotion, INavigated
     // ActorMove may cut across it.
     private bool forcedByActorControl;
     private float forcedSpeed;
+    private ActorMoveFlags forcedFlags = ActorMoveFlags.Knockback;
 
     // An NPC, which the server moves through a knockback with its own packet; a bot's knockback is
     // what its client reports, ActorMoves.
@@ -138,6 +139,17 @@ internal sealed class SimulatedMotion : CharacterMotion, INavigated
                 Slide(to, push.DurationSeconds);
                 break;
             }
+            case ForcedMove.March march:
+            {
+                var to = position + new Vector3(MathF.Sin(march.Heading), 0f, MathF.Cos(march.Heading)) * march.Distance;
+                Slide(to, march.DurationSeconds);
+                if (npc) break;
+                forcedMove = Trajectory.Walk(position, to, march.DurationSeconds);
+                forcedFlags = ActorMoveFlags.None;
+                rotation = march.Heading;
+                model.Face(march.Heading);
+                break;
+            }
             case ForcedMove.Carry carry:
                 navigator.Clear();
                 actorControl.CarryTo(coordinates.ToGlobal(carry.To), rotation, carry.Timeline);
@@ -185,6 +197,7 @@ internal sealed class SimulatedMotion : CharacterMotion, INavigated
         forcedMove = Trajectory.Slide(position, to, duration);
         forcedByActorControl = false;
         forcedSpeed = duration > 0f ? Vector3.Distance(position, to) / duration : 0f;
+        forcedFlags = ActorMoveFlags.Knockback;
     }
 
     // The model would walk on to the last step sent, up to a send interval off the sim's spot. A
@@ -193,7 +206,7 @@ internal sealed class SimulatedMotion : CharacterMotion, INavigated
     {
         if (!placed || (forcedMove is not null && forcedByActorControl)) return;
         model.Face(rotation);
-        if (forcedMove is not null) model.Glide(position, ActorMoveFlags.Knockback, forcedSpeed, now: true);
+        if (forcedMove is not null) model.Glide(position, forcedFlags, forcedSpeed, now: true);
         else model.Glide(position, ActorMoveFlags.None, stepping ? stepSpeed : 0f, now: true);
         model.Flush(0f);
         stepping = false;
@@ -215,6 +228,13 @@ internal sealed class SimulatedMotion : CharacterMotion, INavigated
             maxModelDivergence = MathF.Max(maxModelDivergence, modelDivergence);
         }
 
+        if (forcedMove is not null && !gates.Alive && forcedFlags == ActorMoveFlags.None)
+        {
+            // A march is walked, not slid: whoever falls in it stops where it fell.
+            forcedMove = null;
+            model.Glide(position, forcedFlags, forcedSpeed, now: true);
+        }
+
         if (forcedMove is { } trajectory)
         {
             trajectory.Advance(deltaSeconds);
@@ -222,7 +242,7 @@ internal sealed class SimulatedMotion : CharacterMotion, INavigated
             if (!forcedByActorControl)
             {
                 stepping = true;
-                model.Glide(trajectory.Ahead(ModelSync.LeadSeconds), ActorMoveFlags.Knockback, forcedSpeed, now: trajectory.Done);
+                model.Glide(trajectory.Ahead(ModelSync.LeadSeconds), forcedFlags, forcedSpeed, now: trajectory.Done);
             }
             if (trajectory.Done) forcedMove = null;
             else if (forcedByActorControl) return;

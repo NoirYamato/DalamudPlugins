@@ -47,22 +47,17 @@ public sealed partial class TeaP4PerfectAlexander
 public enum TeaP4Colour { Light, Dark }
 
 public sealed record TeaP4MarchRole(PartyRole Seat, TeaP4Colour Colour, bool Beacon);
-// The march the Final Word ordains: each follower is pushed 20 y at one speed, a light one toward where its beacon stands
-// as the push starts and a dark one away from it, with control locked by its hidden Ordained status, shown as its
-// beacon's. A light follower dies as the push brings it within a yalm of its beacon, which is always before any rim it
+// The march the Final Word ordains: each follower marches 20 y at one speed, a light one toward where its beacon stands
+// as the march sets off and a dark one away from it, with control locked by its Ordained status, shown as its beacon's. A light follower dies as the push brings it within a yalm of its beacon, which is always before any rim it
 // would be carried past; a dark one that stood too far from its beacon as the march was ordained is struck before the
 // march ends. A beacon is never pushed nor judged, and as one falls, the followers of its colour still carrying its
 // statuses die at once, the statuses of its colour coming off and the other colour marching on (UNVERIFIED: both beacons
 // were seen to fall together). Nothing spares an invulnerable tank: the march is a rule, not damage (UNVERIFIED).
 //
-// A bot is pushed on in short legs, each a slide over the leg aimed so that it ends where the march has the bot then,
-// and the last ends it on its spot: the client glides a bot's model at each slide's mean speed, which is then the
-// march's, while the engine eases each slide out, which leaves the bot within a leg at most an eighth of a yalm ahead of
-// the march. The human gets one push, which its client slides. UNVERIFIED for the human: that the client slides it the
-// whole 20 y over the push's 4 s under the hidden 3055 or 3057, whose LockControl keeps its keys from doing anything
-// until the push ends, gives control back at the end with no snap back, and slides it at one speed; and that the
-// statuses, hidden, set off no march of the client's own. Should the client not slide it under its status, the fallback
-// is to take the human's own Ordained status off as the push starts, the bots keeping theirs.
+// A bot walks the march facing its way, at one speed, the way the fight's players are seen to. The human's client walks
+// its own under its Ordained status, which the fight shows with its beacon as its source; one that has not set off half a
+// second into the march is pushed the rest of the way instead. UNVERIFIED which the client does, and that its keys do
+// nothing until the status ends.
 public sealed class TeaP4March(TeaP4PerfectAlexander fight)
 {
     internal const string TouchedItsLightBeacon =
@@ -74,12 +69,12 @@ public sealed class TeaP4March(TeaP4PerfectAlexander fight)
 
     // The strat's and the lint's read of the end lingers a long frame past the push.
     private const float AFrame = 0.05f;
-    // The engine's, not the fight's: a bot's leg of the push.
-    private const float Leg = 0.1f;
+    // The engine's, not the fight's: how soon the human's client must have walked how far for its own march to count.
+    private const float HumanSetsOffWithin = 0.5f;
+    private const float HumanHasSetOff = 1.0f;
 
     private readonly List<(float OrdainedAt, float PushEndsAt)> marches = [];
     private readonly List<IReadOnlyList<TeaP4MarchRole>> watched = [];
-    private readonly List<Marcher> marchers = [];
 
     // Every Ordain's, as it was called, on the run's clock.
     public IReadOnlyList<(float OrdainedAt, float PushEndsAt)> Marches => marches;
@@ -120,7 +115,7 @@ public sealed class TeaP4March(TeaP4PerfectAlexander fight)
             {
                 if (Living(role.Seat) is not { } member || BeaconOf(roles, role) is not { } beacon) continue;
                 member.RemoveStatus(FinalWordOf(role));
-                var ordained = member.AddStatus(OrdainedOf(role), P4Duration.MarchStandstill + P4Duration.MarchPush, hidden: true);
+                var ordained = member.AddStatus(OrdainedOf(role), P4Duration.MarchStandstill + P4Duration.MarchPush);
                 if (role.Beacon) continue;
                 ordained?.ShownAsFrom(beacon);
                 if (role.Colour == TeaP4Colour.Dark) darkStarts[role] = (Flat(member.Position) - Flat(beacon.Position)).Length();
@@ -136,7 +131,7 @@ public sealed class TeaP4March(TeaP4PerfectAlexander fight)
                 if (Living(follower.Seat) is not { } member || BeaconOf(roles, follower) is not { } beacon
                     || member.FindStatus(OrdainedOf(follower)) is null) continue;
                 var away = Flat(member.Position) - Flat(beacon.Position);
-                Push(member, Heading(follower.Colour, away, member.Rotation), pushStartsAt, pushEndsAt);
+                Push(member, follower, Heading(follower.Colour, away, member.Rotation), pushStartsAt, pushEndsAt, file, line);
                 if (follower.Colour == TeaP4Colour.Light && TouchesItsBeaconAfter(away.Length()) is { } after)
                     fight.At(pushStartsAt + after, () => Touched(follower), file, line);
             }
@@ -169,7 +164,6 @@ public sealed class TeaP4March(TeaP4PerfectAlexander fight)
     {
         if (!fight.Played) return;
         foreach (var roles in watched) TakeTheFallen(roles);
-        foreach (var marcher in marchers.Where(marcher => Now >= marcher.NextLegAt).ToList()) PushOn(marcher);
     }
 
     private void Watch(IReadOnlyList<TeaP4MarchRole> roles)
@@ -193,7 +187,7 @@ public sealed class TeaP4March(TeaP4PerfectAlexander fight)
                     || (member.FindStatus(FinalWordOf(follower)) is null && member.FindStatus(OrdainedOf(follower)) is null)) continue;
                 member.RemoveStatus(FinalWordOf(follower));
                 member.RemoveStatus(OrdainedOf(follower));
-                marchers.RemoveAll(marcher => marcher.Member == member);
+                member.StopMoving();
                 Retribution(follower, member, verdicts, ItsBeaconFell);
             }
         }
@@ -217,48 +211,24 @@ public sealed class TeaP4March(TeaP4PerfectAlexander fight)
         return P4Duration.MarchPush * Math.Clamp((distance - P4Geometry.LightFollowerTouchesWithin) / P4Geometry.MarchLength, 0f, 1f);
     }
 
-    private void Push(SimCharacter member, float heading, float startsAt, float endsAt)
+    // A bot walks the march. The human's client walks its own under its Ordained status, as the fight's does; should it
+    // not have set off once the march is under way, it is pushed the rest of the way instead (UNVERIFIED which the client
+    // does: the fight shows the status and sends no push).
+    private void Push(SimCharacter member, TeaP4MarchRole follower, float heading, float startsAt, float endsAt, string file, int line)
     {
-        if (member is SimPlayer or SimNetworkPuppet)
+        if (member is not (SimPlayer or SimNetworkPuppet))
         {
-            member.Push(heading, P4Geometry.MarchLength, P4Duration.MarchPush);
+            member.March(heading, P4Geometry.MarchLength, endsAt - startsAt);
             return;
         }
-        var marcher = new Marcher(member, heading, Flat(member.Position), startsAt, endsAt);
-        marchers.Add(marcher);
-        PushOn(marcher);
-    }
-
-    // The leg from now, aimed so that it is where the march has it a leg on, or the last, over what is left of the push,
-    // onto its end. A bot that has fallen goes no further, where the fight's body slides on; UNVERIFIED whether its
-    // pair's Plaint is judged where it fell, as TeaPlaints judges it, or where it came to rest.
-    private void PushOn(Marcher marcher)
-    {
-        var member = marcher.Member;
-        var now = Now;
-        if (!member.IsAlive() || now >= marcher.EndsAt)
+        var from = Flat(member.Position);
+        var checkAt = startsAt + HumanSetsOffWithin;
+        fight.At(checkAt, () =>
         {
-            marchers.Remove(marcher);
-            return;
-        }
-        var legEndsAt = MathF.Min(now + Leg, marcher.EndsAt);
-        var share = Math.Clamp((legEndsAt - marcher.StartsAt) / (marcher.EndsAt - marcher.StartsAt), 0f, 1f);
-        var left = MathF.Max(0f, Vector2.Dot(marcher.From + marcher.Way * (P4Geometry.MarchLength * share) - Flat(member.Position), marcher.Way));
-        var seconds = legEndsAt - now;
-        member.Push(marcher.Heading, left, seconds);
-        if (legEndsAt >= marcher.EndsAt) marchers.Remove(marcher);
-        else marcher.NextLegAt = legEndsAt;
-    }
-
-    private sealed class Marcher(SimCharacter member, float heading, Vector2 from, float startsAt, float endsAt)
-    {
-        public SimCharacter Member => member;
-        public float Heading => heading;
-        public Vector2 From => from;
-        public Vector2 Way { get; } = new(MathF.Sin(heading), MathF.Cos(heading));
-        public float StartsAt => startsAt;
-        public float EndsAt => endsAt;
-        public float NextLegAt { get; set; }
+            if (!member.IsAlive() || member.FindStatus(OrdainedOf(follower)) is null) return;
+            if ((Flat(member.Position) - from).Length() >= HumanHasSetOff) return;
+            member.Push(heading, P4Geometry.MarchLength, endsAt - checkAt);
+        }, file, line);
     }
 
     // Placement's convention: 0 along +z. A follower on its beacon has no way from it, and goes backward along its own

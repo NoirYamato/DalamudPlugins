@@ -75,6 +75,12 @@ public sealed class TeaP4PerfectAlexanderState
     public float SafeClone { get; }
     // Whether each clone's cross is drawn ahead of its fire (TeaP4Clones.CrossOmens).
     internal bool CrossOmens { get; }
+    // Where alpha's projections walk, by dealt slot (TeaP4Projections.Walk): to the huddles, out to the ring as the time
+    // rolled here comes (the fight's set off 15.24 and 17.0 s into the part), and back to the huddles.
+    public IReadOnlyList<int> AlphaHuddleDeal { get; }
+    public IReadOnlyList<int> AlphaRingDeal { get; }
+    public IReadOnlyList<int> AlphaRehuddleDeal { get; }
+    public float AlphaToTheRingAt { get; }
 
     // Beta's: the seats in its dealing's slot order (BetaRoleOfSlot) and each seat's role, spread or stack, and the
     // bearings of the clone that stays north and of the one that casts Radiant Sacrament.
@@ -83,6 +89,8 @@ public sealed class TeaP4PerfectAlexanderState
     public TeaP4OpticalSightKind BetaOpticalSight { get; }
     public float NorthClone { get; }
     public float RadiantJumper { get; }
+    // Where beta's projections first walk, by dealt slot: to the huddle in the south.
+    public IReadOnlyList<int> BetaHuddleDeal { get; }
 
     public TeaP4PerfectAlexanderState(Rng rng, SimParty party, TeaP4PerfectAlexanderStateOverrides overrides)
     {
@@ -117,6 +125,10 @@ public sealed class TeaP4PerfectAlexanderState
             _ => 22.5f,
         };
         CrossOmens = overrides.CrossOmens;
+        AlphaHuddleDeal = alpha.Shuffle(Enumerable.Range(0, 8));
+        AlphaRingDeal = alpha.Shuffle(Enumerable.Range(0, 8));
+        AlphaRehuddleDeal = alpha.Shuffle(Enumerable.Range(0, 8));
+        AlphaToTheRingAt = AlphaToTheRingFrom + alpha.NextSingle() * (AlphaToTheRingUntil - AlphaToTheRingFrom);
 
         var beta = rng.Fork(BetasRolls);
         var betaDealt = beta.Shuffle(PerRole.All);
@@ -130,7 +142,10 @@ public sealed class TeaP4PerfectAlexanderState
         var jumpers = TeaP4Clones.Jumpers(NorthClone);
         RadiantJumper = overrides.BetaRadiantJumper
             ?? (overrides.BetaRadiantSacrament is { } side ? RadiantJumperOn(side, NorthClone) : jumpers[jumper]);
+        BetaHuddleDeal = beta.Shuffle(Enumerable.Range(0, 8));
     }
+
+    private const float AlphaToTheRingFrom = 15.24f, AlphaToTheRingUntil = 17.0f;
 
     // Whoever stands farthest from a north-east clone is in the west, from a north-west one in the east, and from the
     // middle jumper in the south.

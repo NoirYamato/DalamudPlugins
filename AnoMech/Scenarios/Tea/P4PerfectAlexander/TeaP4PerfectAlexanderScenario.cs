@@ -119,11 +119,14 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         fight.TakesModelState(start + 8.12f, P4ModelState.Calibrating);
         fight.Clones.Spawn(start + 8.17f, P4Geometry.AlphaCloneBearings);
         fight.FateCalibrationAlpha(start + 10.14f);
+        fight.Projections.Walk(start + 11.17f, P4Geometry.AlphaHuddles, state.AlphaHuddleDeal);
         fight.Clones.TellTheFirstOrder(start + 15.23f, state.SafeClone);
         fight.Projections.ShowTheFirstOrder(start + 16.31f, state.AlphaFirst);
+        fight.Projections.Walk(start + state.AlphaToTheRingAt, P4Geometry.AlphaRing, state.AlphaRingDeal);
         fight.Projections.ShowTheDefamation(start + 22.26f);
         fight.Projections.ShowTheSharedSentence(start + 22.80f);
         fight.Projections.ShowTheAggravatedAssaults(start + 23.34f);
+        fight.Projections.Walk(start + 23.34f, P4Geometry.AlphaHuddles, state.AlphaRehuddleDeal);
         fight.Clones.TheSafeOneTells(start + 23.34f, state.SafeClone);
         fight.Projections.ShowTheSecondOrder(start + 25.12f, state.AlphaSecond);
         fight.Clones.ShowTheirCrosses(start + 25.35f, start + 25.89f, start + 26.42f, state.SafeClone);
@@ -159,8 +162,11 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         fight.TakesModelState(start + 8.12f, P4ModelState.Calibrating);
         fight.Clones.WarpIn(start + 8.17f);
         fight.FateCalibrationBeta(start + 10.13f);
+        fight.Projections.Walk(start + 11.17f, P4Geometry.BetaHuddle, state.BetaHuddleDeal);
+        fight.Projections.WalkToTheirFutures(start + 15.19f, state.BetaRoles, P4Geometry.BetaMirror(state.NorthClone));
         fight.Projections.TetherFutures(start + 20.16f, state.BetaRoles);
         fight.Projections.Colour(start + 20.16f, state.BetaRoles);
+        fight.Projections.WalkTheFutures(start + 20.20f, state.BetaRoles, P4Geometry.BetaMirror(state.NorthClone));
         // UNVERIFIED: the dark long's projection shows its resolve 22.02 to 22.41 s into the part and leaves
         // 32.36 to 32.88 s in, where every other show keeps its time within 0.05 s and every other leaving within 0.22 s.
         fight.Projections.ShowDarkResolve(start + 22.40f, TeaP4BetaRole.DarkLong, state.BetaRoles);
@@ -169,6 +175,7 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         fight.Projections.ShowSharedSentence(start + 24.37f, state.BetaRoles);
         fight.Clones.ShowJJumps(start + 25.27f, state.NorthClone);
         fight.Clones.ShowOpticalSight(start + 30.77f, state.NorthClone, state.BetaOpticalSight);
+        fight.Projections.TheBeaconsStepIn(start + 32.25f, state.BetaRoles);
         fight.Projections.ShowReprobation(start + 32.87f, state.BetaOpticalSight, state.BetaRoles);
         fight.Projections.Leave(start + 32.87f, state.BetaRoles, [TeaP4BetaRole.DarkLong]);
         fight.Projections.Leave(start + 33.69f, state.BetaRoles, [TeaP4BetaRole.LightLong, TeaP4BetaRole.LightShort, TeaP4BetaRole.DarkShort]);

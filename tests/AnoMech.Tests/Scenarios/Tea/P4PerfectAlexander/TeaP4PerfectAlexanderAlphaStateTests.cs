@@ -51,7 +51,7 @@ public class TeaP4PerfectAlexanderAlphaStateTests
             Assert.That(state.AlphaFirst, Is.EqualTo(motionFirst ? TeaP4Order.Motion : TeaP4Order.Stillness));
             Assert.That(state.AlphaSecond, Is.EqualTo(motionSecond ? TeaP4Order.Motion : TeaP4Order.Stillness));
             Assert.That(state.SafeClone, Is.EqualTo(northNorthWest ? 337.5f : 22.5f));
-            Assert.That(state.CrossOmens, Is.True);
+            Assert.That(state.CrossOmens, Is.False);
         });
     }
 
@@ -188,14 +188,14 @@ public class TeaP4PerfectAlexanderAlphaStateTests
     public void ThePinsReplaceTheDraws()
     {
         IReadOnlyList<PartyRole> pinned = Enumerable.Reverse(PerRole.All).ToList();
-        var state = State(3, new() { AlphaOrderPin = pinned, AlphaRole = { Mine = TeaP4AlphaRole.Defamation }, CrossOmens = false });
+        var state = State(3, new() { AlphaOrderPin = pinned, AlphaRole = { Mine = TeaP4AlphaRole.Defamation }, CrossOmens = true });
 
         Assert.Multiple(() =>
         {
             Assert.That(state.AlphaOrder, Is.EqualTo(pinned));
             Assert.That(state.AlphaRoleOf(CasterDps), Is.EqualTo(TeaP4AlphaRole.Nothing));
             Assert.That(state.AlphaRoleOf(MainTank), Is.EqualTo(TeaP4AlphaRole.SharedSentence));
-            Assert.That(state.CrossOmens, Is.False);
+            Assert.That(state.CrossOmens, Is.True);
         });
     }
 

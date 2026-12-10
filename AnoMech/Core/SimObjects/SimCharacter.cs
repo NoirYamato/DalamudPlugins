@@ -44,6 +44,9 @@ public abstract class SimCharacter : ISimObject, IPositioned
 
     public GameObjectId GameObjectId => Proxy?.GameObjectId ?? default;
     public float HitboxRadius => Proxy?.HitboxRadius ?? 0f;
+
+    // How the client draws it; null until it has the actor.
+    public NpcAppearance? Appearance => Proxy?.Appearance;
     public uint EntityId => Proxy?.EntityId ?? 0u;
 
     public virtual void Tick(float deltaSeconds)
@@ -167,6 +170,11 @@ public abstract class SimCharacter : ISimObject, IPositioned
     // Sim: player - 0xE1; bot - ActorMove slide with flag 0x08; NPC - the NPC knockback packet.
     public void Push(float heading, float distance, float durationSeconds)
         => Force(new ForcedMove.Push(heading, distance, durationSeconds));
+
+    // A forced march along a heading, walked at one speed: a bot walks it facing its way; the
+    // player and a remote seat take it as Push.
+    public void March(float heading, float distance, float durationSeconds)
+        => Force(new ForcedMove.March(heading, distance, durationSeconds));
 
     public void Push(Vector3 source, float distance, float durationSeconds)
         => Force(new ForcedMove.PushAway(source, distance, durationSeconds));
