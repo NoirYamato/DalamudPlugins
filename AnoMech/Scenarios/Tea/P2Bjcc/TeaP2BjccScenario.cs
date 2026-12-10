@@ -137,7 +137,8 @@ public sealed class TeaP2BjccScenario : IScenario
         if (!state.Parts.Plays(SuperJump)) fight.EndsHere(start + (P2Duration.SuperJumpPartStartsAt - P2Duration.VerdictPartStartsAt));
     }
 
-    // From the fight's clock at P2Duration.SuperJumpPartStartsAt. UNVERIFIED, every time here: the part was never seen.
+    // From the fight's clock at P2Duration.SuperJumpPartStartsAt. The fall is a pick: the party's damage decides it in
+    // the fight.
     private void SuperJumpIntoTheKill(float start)
     {
         fight.Photon(start + 2.0f, Tanks);

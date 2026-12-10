@@ -104,8 +104,8 @@ public class TeaP2BjccTornadoTests
     // A tornado rises at 0.5 on the middle; everyone stands in a row 15 y north but whom the test puts.
 
     // M1 stands the given distance from its centre.
-    [TestCase(7.5f, true)]
-    [TestCase(7.7f, false)]
+    [TestCase(6.9f, true)]
+    [TestCase(7.1f, false)]
     public void ItTethersTheNearestLivingSeatWithinItsReachAndDrainageKillsIt(float fromIt, bool tethers)
     {
         SimCharacter? tethered = null;

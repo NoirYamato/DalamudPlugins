@@ -57,7 +57,7 @@ public partial class TeaP1LivingLiquidLpduMarginTests
     private const string C2Puddles = "Cascade 2: anyone to a puddle's edge (y)";
     private const string BetweenWaves = "A seat's two waves apart less Water Resistance Down (s)";
     private const string ApartAtTheGlow = "The last hand: the bosses apart as it glows less the palm's line (y)";
-    private const string TogetherAtTheSlam = "The last hand: a palm's 5.1 y less the bosses apart as it slams (y)";
+    private const string TogetherAtTheSlam = "The last hand: a palm's 6.4 y less the bosses apart as it slams (y)";
     private const string EmbolusSpeed = "An Embolus: the speed from which it would touch a bot or a boss (y/s)";
     private const string EmbolusClear = "An Embolus: the nearest bot's or boss's hitbox as played, less its 1 y (y)";
 

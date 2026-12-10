@@ -31,7 +31,7 @@ public partial class TeaP1LivingLiquidLpduMarginTests
     private const string LiquidBehindItsTank = "The first hand: the Liquid at rest from the main tank (y)";
     private const string LiquidFromTheMiddleTornado = "The first hand: the Liquid at rest from the middle tornado's centre less the 5.8 y inside which no doll can be drawn through it (y)";
     private const string LiquidFromADoll = "The first hand: the Liquid at rest from the nearest doll's spot less the 5.2 y the bots ask for to hit it (y)";
-    private const string FirstSlamTogether = "The first hand: a palm's 5.1 y less the bosses apart as it slams (y)";
+    private const string FirstSlamTogether = "The first hand: a palm's 6.4 y less the bosses apart as it slams (y)";
     private const string FirstTelegraphPick = "The pull, the tornadoes' aim: next closest less the baiter (y)";
     private const string FirstBaiterToItsPuddle = "The pull: a tornado's baiter to its puddle's edge as it is picked (y)";
     private const string FirstTelegraphCones = "The pull, the tornadoes' telegraphed waves: everyone but the main tank outside every cone (deg)";

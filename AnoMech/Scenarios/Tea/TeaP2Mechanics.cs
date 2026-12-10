@@ -589,19 +589,19 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
     // Where the ray fires from and the one way all its hits go: Brute Justice's spot, turned as it starts.
     public Placement? RayFiresFrom { get; private set; }
 
-    // He turns to his target and starts it, its direction set then, and each of its P2Rules.ApocalypticRayHits hits
-    // decides who stands in it as it goes out. With no living target it goes the way he faces. UNVERIFIED: whom it is
-    // aimed at; the sources say his target or the farthest player, the same direction as the strat is played.
+    // He turns to the living player farthest from him and starts it, its direction set then, and each of its
+    // P2Rules.ApocalypticRayHits hits decides who stands in it as it goes out. With nobody else alive it goes the way he
+    // faces.
     public void ApocalypticRay(float startsAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         At(startsAt - P2Duration.BruteJusticeTurnsAhead, () =>
         {
-            if (Played) TurnBruteJusticeTo(LivingTarget(BruteJustice)?.Position);
+            if (Played) TurnBruteJusticeTo(TheRaysMark()?.Position);
         }, file, line);
         At(startsAt, () =>
         {
             if (!Played || BruteJustice.Enemy is not { } bruteJustice || !bruteJustice.IsAlive()) return;
-            TurnBruteJusticeTo(LivingTarget(BruteJustice)?.Position);
+            TurnBruteJusticeTo(TheRaysMark()?.Position);
             var from = bruteJustice.Placement();
             RayFiresFrom = from;
             bruteJustice.Cast(Actions.ApocalypticRay);
@@ -613,7 +613,7 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
         }, file, line);
     }
 
-    private static SimCharacter? LivingTarget(TeaBoss boss) => boss.Target is { } target && target.IsAlive() ? target : null;
+    private SimCharacter? TheRaysMark() => world.Party.Find.Farest(BruteJustice.Position());
 
     // For his model, which shows a turn a flush late: a cast's release plays along the model's facing.
     private void TurnBruteJusticeTo(Vector3? at)

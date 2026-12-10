@@ -165,11 +165,11 @@ internal sealed class TeaP2SuperJumpPullLogs : ITeaPullLogMeasures
         };
 
         var (target, farthest) = (new Spread(rayOffTarget), new Spread(rayOffFarthest));
-        yield return new LogFinding(Section, "The ray's direction, set as it starts: at Brute Justice's target",
-            SimSource.Line(TeaP2Source.Mechanics, "UNVERIFIED: whom it is"), "toward his target as it starts",
+        yield return new LogFinding(Section, "The ray's direction, set as it starts: at the living player farthest from Brute Justice",
+            SimSource.Line(TeaP2Source.Mechanics, "private SimCharacter? TheRaysMark()"), "toward the farthest as it starts",
             target.Count + farthest.Count == 0 ? "no ray"
-                : $"{target.Describe(" degrees", "0.0")} off the bearing to his target; {farthest.Describe(" degrees", "0.0")} off the farthest player's",
-            target.Count == 0 ? farthest.Count == 0 ? Verdict.NotInTheseLogs : Verdict.Inconclusive : target.Max <= 10 ? Verdict.Matches : Verdict.Differs);
+                : $"{farthest.Describe(" degrees", "0.0")} off the bearing to the farthest player; {target.Describe(" degrees", "0.0")} off his target's",
+            farthest.Count == 0 ? Verdict.NotInTheseLogs : farthest.Max <= 10 ? Verdict.Matches : Verdict.Differs);
 
         var (hit, missed) = (new Spread(rayHit), new Spread(rayMissed));
         var half = TeaPull.Degrees(P2Geometry.ApocalypticRayHalfAngle);

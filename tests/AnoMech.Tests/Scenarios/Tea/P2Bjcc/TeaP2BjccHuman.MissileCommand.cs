@@ -198,7 +198,7 @@ internal sealed partial class TeaP2BjccHuman
     {
         if (play.WalksStraightPastTheTornado || p.Member(seat) is not { } me || ItsSpotAsTheBaitsAreTaken(p) is not { } to) return [];
         var tornado = Stage.Fight(p).Tornadoes.FirstOrDefault(each => !each.Gone);
-        return tornado is null ? [] : RoundACircle(Flat(me.Position), to, Flat(tornado.Centre), P2Geometry.TornadoReach + KeepsOutOfTheTornadosReachBy, GoesRoundTheTornadoAt);
+        return tornado is null ? [] : RoundACircle(Flat(me.Position), to, Flat(tornado.Centre), P2Geometry.BotsKeepOutOfATornado + KeepsOutOfTheTornadosReachBy, GoesRoundTheTornadoAt);
     }
 
     // Points `at` from `centre` by which a walk from `from` to `to` goes round its circle of `radius`, on the shorter side,
@@ -467,7 +467,7 @@ internal sealed partial class TeaP2BjccHuman
         var fight = Stage.Fight(p);
         var now = p.Time - MissileCommandStarts;
         if (fight.Tornadoes.FirstOrDefault(each => !each.Gone) is { Frozen: false } tornado && p.Time >= tornado.FirstChecksAt && !IsTheIceTank(p) && !play.ComesWithinTheTornadosReach)
-            yield return (Flat(tornado.Centre), P2Geometry.TornadoReach + KeepsOutOfTheTornadosReachBy);
+            yield return (Flat(tornado.Centre), P2Geometry.BotsKeepOutOfATornado + KeepsOutOfTheTornadosReachBy);
         if (now is >= TheMissilesAreCastAt and < TheMissilesAreDecidedAt)
             foreach (var spot in fight.EarthMissileSpots) yield return (Flat(spot), AMissileReaches + KeepsOutOfACircleBy);
         if (now is >= TheMinefieldIsCastAt and < TheMinefieldIsDecidedAt)

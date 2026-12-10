@@ -788,7 +788,7 @@ public class TeaP2BjccVerdictLpduHumanTests
             }
             foreach (var tornado in fight.Tornadoes.Where(each => !each.Gone && !each.Frozen && now >= each.FirstChecksAt))
                 foreach (var (seat, _, at) in living)
-                    Note($"past a tornado's reach while it checks ({Who(seat)})", Vector2.Distance(at, Flat(tornado.Centre)) - TeaP2Constants.P2Geometry.TornadoReach);
+                    Note($"past a tornado's reach while it checks ({Who(seat)})", Vector2.Distance(at, Flat(tornado.Centre)) - TeaP2Constants.P2Geometry.BotsKeepOutOfATornado);
             if (p.Crossed(13.05f) && fight.FlarethrowerPick is { } pick)
             {
                 var bruteJustice = Flat(fight.BruteJustice.Position());

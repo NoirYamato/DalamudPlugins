@@ -69,5 +69,20 @@ public class TeaP2SuperJumpPullLogsTests
         Assert.That(Findings(new TeaP2SuperJumpPullLogs(), pull).Named("Super Jump lands on the player farthest").Verdict, Is.EqualTo(Verdict.NotInTheseLogs));
     }
 
+    // Landed on the east wall, he fires the ray west, at the player farthest from him, and not at the one nearer north of
+    // him; turned north instead it goes at the nearer one.
+    [TestCase((ushort)16384, "Matches")]
+    [TestCase((ushort)65535, "Differs")]
+    public void TheRayGoesAtThePlayerFarthestFromBruteJustice(ushort heading, string verdict)
+    {
+        var pull = TeaP2TestPull.Of(
+        [
+            Placed(K(158), BruteJustice, At(18f, 0f), 0f), .. Stands(1, new Vector2(-17f, 0f), 158, 166), .. Stands(3, new Vector2(18f, -15f), 158, 166),
+            Hit(K(159.1), BruteJustice, P2ActionId.ApocalypticRay, ActorIds.None, sourceAt: At(18f, 0f), rotation: heading, aoe: true),
+        ]);
+
+        Assert.That(Findings(new TeaP2SuperJumpPullLogs(), pull).Named("The ray's direction").Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
+    }
+
     private const uint AlexanderPrime = 0x40000060;
 }

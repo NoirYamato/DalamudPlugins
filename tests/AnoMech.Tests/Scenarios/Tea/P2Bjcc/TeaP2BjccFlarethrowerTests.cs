@@ -258,7 +258,7 @@ public class TeaP2BjccFlarethrowerTests
             {
                 if (p.Member(seat) is not { } member || !member.IsAlive()) continue;
                 var at = Stage.Flat(member.Position);
-                if (Vector2.Distance(at, Stage.Flat(tornado.Centre)) >= P2Geometry.TornadoReach + 1f) outside[seat] = at;
+                if (Vector2.Distance(at, Stage.Flat(tornado.Centre)) >= P2Geometry.BotsKeepOutOfATornado + 1f) outside[seat] = at;
                 else if (outside.TryGetValue(seat, out var spot)) Scenario.Put(p, seat, spot.X, spot.Y);
             }
         };

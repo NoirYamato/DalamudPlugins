@@ -605,6 +605,13 @@ anywhere, since they hold other players' names.
 - ACT's folder may hold only recent logs: older ones have been moved out of it into an archive folder and renamed,
   and the reports read the network logs in the folders they are given. Name both (`<FFXIVLogs>;<FFXIVLogs>\fflogsarchive`)
   to read every pull; the archive held 104 logs, 7.7 GB, in December 2026.
+- The first run on both folders (December 2026, 401 TEA pulls, 23 to 26 of them through Super Jump) retuned what
+  differed: the Super Jump part (landing 4.31 s after its cast, the ray at the living player farthest from Brute
+  Justice, its hits 0.62 s in and 1.07 s apart), the tornado's 7 y reach (the bots still keep out of 7.6 y) and P1's
+  Hand slams (palm 6.4 y, fist 16 y). Left as they were, each with its reason by its value: Photon and Divine Ray
+  Punishment 0.2 s early in the logs (within the 0.25 s tolerance), the Hand forms' misfits and the dolls fed past
+  4.6 y (client lag), Flarethrower's three cones that left their target (by the target, 1.6 degrees off it on
+  average), Provoke's 0.38 s, and the six the user kept.
 
 ## LPDU strat timing
 Moves are timed like upstream's NA strat; the symbol flex at 8.5s is the only extra step. The flex has no
@@ -1416,12 +1423,13 @@ multiplayer. The pull has its own section below; this one is about the two later
   30 s barrier on that seat instead, and Throttle doesn't land on a seat one covers (`TeaCleanse.ActionId` tells
   the two apart; UNVERIFIED that the barrier stops Throttle).
 - The Hand's last slam: as it glows it takes one of two forms by how far apart the bosses' centres are, the far one
-  beyond 15.6 y (it showed the close one up to 15.15 y and the far one from 16.13 y). The far form, the sim's palm,
-  slams as Hand of Parting and kills everyone unless the bosses are within 5.1 y by then (UNVERIFIED where between
-  2.9 and 7.1 y the fight's line lies: nobody died up to 2.87 y, and the one slam that killed found them 7.15 y
-  apart, the Hand still walking in); the close form, its fist, slams as Hand of Prayer and kills everyone within
-  12 y (UNVERIFIED: it killed up to 2.39 y, and nobody was seen to take one apart). Which model state looks a fist
-  and which a palm is UNVERIFIED. A fist with the bosses between 12 and 15.6 y apart kills nobody as it stands.
+  beyond 15.6 y (it showed the close one up to 15.15 y, never past it, but 14 of 413 far ones showed at 10.80 to
+  15.50 y, ten of them on the second Hand). The far form, the sim's palm, slams as Hand of Parting and kills everyone
+  unless the bosses are within 6.4 y by then (UNVERIFIED where between 5.58 and 7.15 y the fight's line lies: of 390
+  palms, none past 5.58 y killed nobody and none from 7.15 y spared anyone, Dec 2026; the middle taken); the close
+  form, its fist, slams as Hand of Prayer and kills everyone within 16 y (UNVERIFIED: all 12 seen killed, the
+  farthest 15.75 y apart). Which model state looks a fist and which a palm is UNVERIFIED. With the Living Liquid on
+  the middle no off tank alone can take the Hand 16 y from it: a fist needs both tanks to part the bosses.
 - Emboli: two pairs, one from the pull's Pressurize and one from Cascade 2's. Two orbs show on two tornadoes 0.7 s
   after Pressurize, wait there, and set off 5.55 s after it (the fight's first move line of one comes at 5.67 s, with
   it 0.2 y on its way), at 1.92 y/s, through where a boss stood at the cast and on out of the arena, where each is
@@ -1470,12 +1478,12 @@ multiplayer. The pull has its own section below; this one is about the two later
   - For the last hand the tanks hold the bosses about 22 y apart, and as the palm shows each walks through the
     middle and stops its boss's stopping distance beyond it (6 y, 4.1 y), which leaves each bot tank on the side the
     other tank comes in from. Under a fist the bot tanks stay where they are: only a human tank can bring one about
-    (an off tank that waits for the glow in the middle shows one), and where it stands the bosses are still more
-    than 12 y apart.
+    (an off tank that waits for the glow in the middle shows one), and where it stands the bosses are 13.6 y apart,
+    inside the fist's 16 y: it must step 12 y away from the Living Liquid to save the party.
   - No move brings a bot's boss onto a human tank's. A human off tank that stops on the middle has the Hand within
-    the palm's 5.1 y, by a yalm; a human main tank that stops there leaves the Liquid 6 y short, and one that stops a
-    yalm beside the other tank is short of the middle too: everyone dies, by the sim's 5.1 y. Those leave the
-    bosses about 6 y apart, inside the 2.9 to 7.1 y the fight's own line is only known to lie in. A bot tank that
+    the palm's 6.4 y, by two yalms; a human main tank that stops there leaves the Liquid 6.0 to 6.2 y short, inside
+    the 6.4 y, and lives; one that stops a yalm beside the other tank is short of the middle and leaves them about
+    10 y apart: everyone dies. A bot tank that
     walked its boss onto the other boss's live spot would cover that, and would also carry an off tank that never
     brings the Hand in, which the rule's test expects to lose: not made, the user's to pick.
 - `TeaP1LivingLiquidPlan` holds LPDU's choices that the strat and the scripted humans read: the tether each tank takes
@@ -1489,7 +1497,7 @@ multiplayer. The pull has its own section below; this one is about the two later
 - UNVERIFIED in `TeaP1Constants`: the puddle's 7.6 y and that its object takes no spawn arguments, the waves' and
   cleaves' half-angles, the telegraphed wave's knockback (10 y, its speed, straight away from its source), the puddle's
   first harmless second, the Liquid's 6.0 y stop and both set-off distances, where between 15.15 and 16.13 y the
-  Hand's form changes and which form looks which, the palm's 5.1 y (between 2.9 and 7.1) and the fist's 12 y,
+  Hand's form changes and which form looks which, the palm's 6.4 y (between 5.58 and 7.15) and the fist's 16 y,
   Drainage's 0.2 mitigation, the second after which a wave's, a Sluice's and Drainage's damage shows, an Embolus's
   1 y for the Hand and a player, and where a start puts the bosses. In the State, the actions and the mechanics: the
   odds of every roll and whom the tethers pick, that a holder can't take the second tether, that one Drainage circle
@@ -1817,10 +1825,9 @@ upstream's names (`P2ActionId.ApocalypticRay` is the ray's start, 18507, and `Ap
 and every attack, as `TeaP1LivingLiquid` does in P1, with the Nisi, the compressed debuffs and the tornadoes as pieces
 of their own, Missile Command's sludge, mines, ice, Gelid Gaol and Enumerations as theirs, and the Verdict part's Plasma
 Shield as its own. What the Action sheet doesn't give and the fight hasn't been seen to settle is UNVERIFIED there, with
-the bounds seen, to be tuned in that one place. The Super Jump part was built unseen, so every value of its own is;
-the user's clear (one pull) has since reached it, and its findings that read DIFFERS there (Photon 2 cast at K 138.24,
-0.26 s before the sim's, Super Jump's landing killing none of the 10 hits seen, the ray toward the farthest player) are
-left for a P2 retune, the values kept UNVERIFIED until then (the pull-log report, above).
+the bounds seen, to be tuned in that one place. The Super Jump part was built unseen; 23 to 26 pulls have since
+reached it (Nov 29 to Dec 8 2026), and its landing, the ray's aim and its hits' times were retuned from them (Dec
+2026): what is still UNVERIFIED there is listed below.
 One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or multiplayer.
 - What TEA's phases share, in `Scenarios/Tea/`. P1 plays through it as it played before it was shared, which the seed
   pins of `TeaP1LivingLiquidHandoverTests` hold.
@@ -1989,8 +1996,9 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
 - `TeaP2Tornado`: a `TeaLiquidRage` on no water, the bots walking round 7.8 y of it, which kills nobody who enters it.
   From its wave + 4.69 (3.69 s after its rise, `FirstChecksAt` on the run's clock; `TornadoRises` takes the time it rose
   on the run's clock, before the run's start for one a later start puts in place, so the frame it rises in moves none of
-  its checks), while it stands unfrozen, it tethers the nearest living player within 7.6 y (UNVERIFIED: between 7.35
-  and 7.8): one in its reach as a check falls due at that moment, and with nobody there whoever comes in first, at
+  its checks), while it stands unfrozen, it tethers the nearest living player within 7 y (UNVERIFIED: between 5.30
+  y, the farthest a player standing still was tethered from, and 7.23 y, the nearest one standing still that a free
+  tornado passed over, Dec 2026; the bots keep out of 7.6 y, `BotsKeepOutOfATornado`, the reach once taken): one in its reach as a check falls due at that moment, and with nobody there whoever comes in first, at
   once, the tornado looking every frame until one does (`NextCheckAt` is then the moment it reads); after each tether it
   checks again 0.76 s later (UNVERIFIED, the user's pick of 2026-11-29: four first tethers of thirteen fell 0.1 to
   0.34 s off a strict beat from the wave + 4.69, and on two logs four tethers came later than the tornado could tether
@@ -2236,7 +2244,8 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   walk beside the line-up left him, Cruise Chaser west of the off tank, and every seat on the line-up, each carrier on
   its colour's place and its partner half a yalm north or south of it. A run that plays Super Jump goes on from there at
   the part's 0.5; one that does not ends at 60.1 and reports a second later.
-- The Super Jump part, on its own clock (t = K - 136.5; UNVERIFIED, every time of it):
+- The Super Jump part, on its own clock (t = K - 136.5; the logs put Photon and the punch 0.2 s earlier, within the
+  report's 0.25 s, and left them):
   - 0.0 in a run from J Kick the Verdict part's 60.1, the party on the Gavel line-up; a later start here opens on that
     line-up, the bosses where it leaves them, and at 0.5 each boss takes its tank;
   - 2.0 Photon: Cruise Chaser's 3 s bar, cast at nobody so that its end turns him nowhere; it goes out at 5.0 and he
@@ -2244,10 +2253,10 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   - 9.0 Double Rocket Punch at Brute Justice's target: its bar ends and it is decided at 12.7, and it lands at 13.0; he
     stands still until 15.1;
   - 16.0 Super Jump's 3.9 s bar, from which Brute Justice keeps his spot and facing to the end, whatever his tank does;
-    19.6 its bar ends and he picks the player farthest from his centre; 20.0 he is turned to the one he lands on; 20.1
+    19.6 its bar ends and he picks the player farthest from his centre; 20.2 he is turned to the one he lands on; 20.3
     he lands where that player stands then, or on the farthest living one if it has died, and stays there;
-  - 22.5 he is turned to his target; 22.6 Apocalyptic Ray starts, its direction set, and hits at 23.2, 24.3, 25.4, 26.5
-    and 27.6, each killing 0.18 s later, so a seat the fifth hit caught dies at 27.78;
+  - 22.5 he is turned to the living player farthest from him; 22.6 Apocalyptic Ray starts, its direction set, and hits
+    at 23.22, 24.29, 25.36, 26.43 and 27.5, each killing 0.18 s later, so a seat the fifth hit caught dies at 27.68;
   - 28.3 (K 164.8) both fall. No hit goes out and nothing is decided from then on, but a death a hit dealt before still
     comes (`ADeathARayHitDealtBeforeTheFallStillComesAfterIt`, on the piece). Both have faded out by 29.6, and the run
     ends a second later. Whirlwind 3 and the enrages come after the fall and aren't played.
@@ -2270,8 +2279,9 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   again as it is cast; it is cast from where he stands, so that the client's action carries both ends of the leap,
   and he is then stood on the spot. Its damage shows 0.98 s after it, as upstream's `TeaActions.SuperJumpHit` shows
   the same hit in P3's Wormhole.
-- Apocalyptic Ray goes toward where his living target stands as it starts, or the way he faces with none alive, which
-  is down his leap. Its five hits come from a helper on his spot, so each reaches the sheet's 25 y and the helper's
+- Apocalyptic Ray goes toward where the living player farthest from him stands as it starts, or the way he faces with
+  nobody else alive: the logs aim it there, 0.7 degrees off on a median (n=23), and not at his target, up to 46.7
+  degrees off it. Its five hits come from a helper on his spot, so each reaches the sheet's 25 y and the helper's
   half yalm, 25.5 y (cast by him from his own spot it would reach 30.4 y), 45 degrees either side of its line. Each
   kills whoever stands in it as it goes out, but for a tank under its invulnerability, the death showing 0.18 s
   later, as upstream's `TeaActions.ApocalypticRayHit` shows the same hit; a seat on his centre is in it, and godmode
@@ -2279,12 +2289,12 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
 - Both bosses fall without dying (`TeaBoss.Leave`): each turns untargetable, leaves the enemy list and fades out.
 - Each death's reason states its rule: `NonTankInThePunch`, `PunchTakenAlone` and `PunchWithoutMitigation` (the
   punch), `StoodWhereHeLanded` (the landing), `TeaP2Actions.CaughtInTheRay` (which names neither the ray's aim nor its
-  angle, the two the sources dispute) and `TeaZone.WentPastTheRim`.
+  angle) and `TeaZone.WentPastTheRim`.
 - The human's own presses decide a tank's cooldowns under the punch, and its invulnerability under the punch and the
   ray: read off its status, which `TeaPresses` adds itself as it hears the press, so it counts with "Resolve your
   own actions" off too, as in P1. The strat presses nothing for anyone in this part.
-- The Super Jump part rolls nothing: Photon goes to the tank seats, the punch to his target, Super Jump to the farthest
-  player and the ray at his target, each read as the fight plays. No setting is the part's own.
+- The Super Jump part rolls nothing: Photon goes to the tank seats, the punch to his target, Super Jump and the ray to
+  the farthest player, each read as the fight plays. No setting is the part's own.
 - For the Chakrams part, and for both bosses, the fight settles every time of its timeline, both bosses' J Kick spots
   and facings, their walk and stop, their holds (Brute Justice 2.1 s after his bars and 3.1 s after J Kick, Cruise
   Chaser 3.1 s, and 4.2 s after Optical Sight), Cruise Chaser's warp-in 0.05 s before J Kick and the slot J Kick sets,
@@ -2296,8 +2306,8 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   UNVERIFIED, with the bounds the fight leaves: the walk's set-off (past the 2.48 y a boss free to walk lets a still
   target stand) and what J Kick's slot 7 shows; in `TeaP2Constants`, Spin Crusher's 45 degrees (under 71 if it reaches
   5.75 y or more) and its 3.5 y throw, a hit nobody was seen to take; the damage delays of the lane (1.15 s) and Spin
-  Crusher (1 s, the engine's placeholder); the blaster helper's 0.6 s lock; the tornado's reach, 7.6 y (between 7.35 and
-  7.8), the moment its spot is read, 0.5 s after the wave (between 0.3 and 1.0 s), what it does between its checks (a
+  Crusher (1 s, the engine's placeholder); the blaster helper's 0.6 s lock; the tornado's reach, 7 y (between 5.30 and
+  7.23 by players standing still), the moment its spot is read, 0.5 s after the wave (between 0.3 and 1.0 s), what it does between its checks (a
   player coming in tethered at once; four first tethers of thirteen fell off a strict beat), and its Drainage 0.3 s
   after its tether (between 0.09 and 0.67 s; 0.09 to 0.22 s on two logs); Provoke taking hold 0.38 s after the press
   (between 0.03 and 1.28 s, a median 0.45); and that two in the water die (six waves of two of eight killed nobody)
@@ -2342,16 +2352,15 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   alive. UNVERIFIED, besides those above: Brute Justice's hold after Flarethrower's and Gavel's bars (2.1 s, his other
   bars').
 - For the Super Jump part the fight settles, in `TeaP2Constants` without a mark, Photon's hits 0.36 s after its release;
-  the landing's and the ray's damage delays are upstream's for the same hits. UNVERIFIED there: the ray's 45 degrees;
-  every time of the part's timeline, its start at K 136.5 among them, the landing 0.2 s after Super Jump's bar (as
-  upstream's Wormhole lands the same two rows), the ray's first hit 0.6 s after its start and the 1.1 s between its
-  hits; its five hits; the second after which the punch's damage shows; Brute Justice's 2.1 s hold after the punch; that
-  two in the punch always live and one alone dies, and its 0.2. In the actions and the piece: that Photon 2's "tanks"
-  are the tank seats, not whoever holds the bosses; that a non-tank in the punch dies, and that it kills nobody once its
-  target has died; when Super Jump's pick is read, that he lands where the player stands as he lands, and that the
-  others near it die; whom the ray is aimed at (the sources say his target or the farthest player, the same way as the
-  strat is played; the clear's ray went toward the farthest player, left for a P2 retune); and when both leave (at once
-  here).
+  the landing 0.4 s after Super Jump goes out (4.31 s after its cast, n=23); the ray's five hits, the first 0.62 s after
+  it starts and the rest 1.07 s apart; that Super Jump lands on the farthest player and the ray goes at the farthest as
+  it starts; the landing's and the ray's damage delays are upstream's for the same hits. UNVERIFIED there: the ray's 45
+  degrees (it hit players up to 41.8 degrees off its line and missed them from 44.2); the second after which the punch's
+  damage shows; Brute Justice's 2.1 s hold after the punch; that two in the punch always live and one alone dies, and
+  its 0.2. In the actions and the piece: that Photon 2's "tanks" are the tank seats, not whoever holds the bosses (the
+  logs' were both); that a non-tank in the punch dies, and that it kills nobody once its target has died; when Super
+  Jump's pick is read, and that the others near the landing die (nobody else was ever hit by it); and when both leave
+  (at once here).
 - The strat (`TeaP2BjccLpduAi`, `partial`: the Super Jump part's moves in `TeaP2BjccLpduAi.cs`, each other part's in a
   file of its own) has no `arrivalTime` anywhere, so AiManager defers no move; the planner defers its own, which a
   seat's next order cancels.
@@ -2596,9 +2605,10 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   - From 9.25 to 12.5, every 0.25 s, the off tank looks for a main tank more than 0.5 y from where the stack was last
     taken and sprints to 0.65 y inside it, toward the middle, so never between it and the rim.
   - 16.5, as Super Jump's bar shows: the five walk west, past the ray's reach from the east wall.
-  - From 20.2 to 21.2, every 0.25 s, the landing is looked for, since a long frame can bring it after a single look:
-    once he has landed on R1, R1 steps 6.6 y from him, 75 degrees clockwise of the ray's line (to his target, or his
-    facing with none alive), or counter-clockwise when that spot lies past r 19, or toward the middle when both do. An
+  - From 20.4 to 21.4, every 0.25 s, the landing is looked for, since a long frame can bring it after a single look:
+    once he has landed on R1, R1 steps 6.6 y from him, 75 degrees clockwise of the ray's line (to the living player
+    farthest from him then, or his facing with nobody else alive), or counter-clockwise when that spot lies past r 19,
+    or toward the middle when both do. An
     off tank a look moved walks back to its spot at the west wall once he has landed, unless he landed within 26.5 y of
     that spot, which the ray from there could reach.
   - With bots alone none of the off tank's looks fires, R1 steps on the first look for the landing, and no other look
