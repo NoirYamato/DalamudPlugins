@@ -11,8 +11,8 @@ namespace AnoMech.Scenarios.Tea.P4PerfectAlexander;
 
 // The phase from Perfect Alexander turning targetable to his fall, which the timeline brings: no health is played. It
 // plays in parts (TeaP4PerfectAlexanderParts), each on its own clock from its start: a player's run plays every built
-// part, and a headless run can start at a later one. Almighty Judgment and Temporal Prison are not built yet, so a run
-// plays the Final Word through beta and ends 75.0 s into beta, after his warp in.
+// part, and a headless run can start at a later one. He falls 28.24 s into Temporal Prison, when he fell on the user's
+// one clear; the enrage at its bar's end is not played.
 // A mistake kills by the fight's own rule, with the reason.
 //
 // His auto-attacks are not played.
@@ -201,13 +201,28 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         if (!state.Parts.Plays(Judgment)) fight.EndsHere(start + 75.0f);
     }
 
-    // Not built yet: no run reaches it (TeaP4PerfectAlexanderParts.Whole ends with beta).
+    // Read on the user's one clear: each Irresistible Grace bar starts 14.19 s after its Almighty Judgment's.
     private void TheBustersAndBothJudgments(float start)
     {
+        fight.Busters.CapitalPunishment(start + 4.69f);
+        fight.Busters.Punishment(start + 11.89f);
+        fight.Judgment.AlmightyJudgment(start + 24.06f, state.FirstWaves[0]);
+        fight.Judgment.IrresistibleGrace(start + 24.06f + P4Duration.GraceAfterAJudgment, state.GraceOrder);
+        fight.Busters.CapitalPunishment(start + 50.38f);
+        fight.Busters.Punishment(start + 57.58f);
+        fight.Judgment.AlmightyJudgment(start + 69.83f, state.FirstWaves[1]);
+        fight.Judgment.IrresistibleGrace(start + 69.83f + P4Duration.GraceAfterAJudgment, state.GraceOrder);
+        fight.AheadOfAFateProjection(start + 96.20f);
+        if (!state.Parts.Plays(Prison)) fight.EndsHere(start + 96.79f);
     }
 
-    // Not built yet, his fall with it.
+    // He falls when he did on the user's one clear: no health is played, and the enrage is not.
     private void TemporalPrisonIntoTheKill(float start)
     {
+        fight.Prison.TemporalInterference(start + 2.0f);
+        fight.Prison.JailsReady(start + 7.01f);
+        fight.TakesModelState(start + 8.13f, P4ModelState.Calibrating);
+        fight.Prison.TemporalPrison(start + 10.14f, until: start + 28.24f, state.JailOrder);
+        fight.Prison.Falls(start + 28.24f);
     }
 }

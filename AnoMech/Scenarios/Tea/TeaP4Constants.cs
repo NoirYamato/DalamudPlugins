@@ -70,12 +70,15 @@ public static class TeaP4Constants
         public const uint Sacrament = 18569;                         // a clone->self, instant, cross 100 x 16
         public const uint IndividualReprobation = 18572;             // instant, r6
         public const uint CollectiveReprobation = 18573;             // instant, r6
+        public const uint AlmightyJudgment = 18574;                  // him, 3 s
         public const uint AlmightyJudgmentTelegraph = 18575;         // a helper->self, 1.5 s, r6
         public const uint AlmightyJudgmentHit = 18576;               // a helper->self, instant, r6
         public const uint Punishment = 18577;                        // him at a player, 5 s, r5
         public const uint CapitalPunishment = 18578;                 // him, 3 s
         public const uint CapitalPunishmentHit = 18579;              // at his target, instant, r4
         public const uint IrresistibleGrace = 18580;                 // him at a player, 5 s, r6
+        public const uint TemporalInterference = 18582;              // him, 5 s
+        public const uint TemporalPrison = 18583;                    // him, 42 s, r100: the enrage
         public const uint CloneFirstTell = 18584;                    // a clone->self, 1 s
         public const uint ShownSecondMotion = 18585;
         public const uint ShownSecondStillness = 18586;
@@ -233,6 +236,23 @@ public static class TeaP4Constants
         // lived from up to 4.06 y and died from 4.25 y, read at the Ordain; read at the set-off, which the fight does not
         // tell apart from it, they died from 4.50 y.
         public const float DarkFollowerReach = 4.15f;
+        // Almighty Judgment's squares: the arena's 5 x 5 grid of cells 8 y apart round the middle, each wave a third of it,
+        // as (column, row) from the north-west, x east and z south. The waves come in this order, the first any of the
+        // three (UNVERIFIED: the two Judgments seen started on the first and the second). Each goes off as the sheet's r6
+        // circle on its cell's centre.
+        public const float AlmightyJudgmentCell = 8f;
+        public static readonly (int Column, int Row)[][] AlmightyJudgmentWaves =
+        [
+            [(3, 4), (1, 4), (2, 3), (0, 3), (4, 2), (1, 1), (0, 1), (2, 0)],
+            [(4, 4), (0, 4), (1, 3), (3, 2), (2, 2), (1, 2), (3, 1), (4, 0), (0, 0)],
+            [(2, 4), (4, 3), (3, 3), (0, 2), (4, 1), (2, 1), (3, 0), (1, 0)],
+        ];
+        public static Vector2 AlmightyJudgmentCellAt((int Column, int Row) cell)
+            => new((cell.Column - 2) * AlmightyJudgmentCell, (cell.Row - 2) * AlmightyJudgmentCell);
+        public const float AlmightyJudgmentRadius = 6f;
+        // Irresistible Grace's circle round its target, the sheet's.
+        public const float GraceRadius = 6f;
+
         // Individual and Collective Reprobation's circles, the sheet's.
         public const float ReprobationRadius = 6.0f;
         // A J Jump's circle round where it lands, the sheet's.
@@ -263,6 +283,19 @@ public static class TeaP4Constants
 
         // The Final Word's statuses last from their landing to the Ordained statuses that replace them.
         public const float FinalWordStatusesLast = 10.0f;
+        // Almighty Judgment: from his bar's start, each of its three waves' telegraphs comes this long after it (1.5 s bars
+        // from helpers on its squares), and each wave goes off this long after it, in the same order. Read on the user's
+        // one clear (two Judgments, the waves within 0.03 s of each other).
+        public static readonly float[] AlmightyJudgmentTelegraphs = [6.12f, 8.09f, 10.10f];
+        public static readonly float[] AlmightyJudgmentGoesOff = [14.13f, 16.14f, 18.15f];
+        // Irresistible Grace's bar starts this long after Almighty Judgment's.
+        public const float GraceAfterAJudgment = 14.19f;
+        // Temporal Prison: a jail starts lighting this long after its bar's start, the next every JailsEvery, and each
+        // jails its player JailLightsFor after it starts. UNVERIFIED past the two seen before his fall.
+        public const float FirstJailLightsAfterThePrison = 1.88f;
+        public const float JailsEvery = 5.0f;
+        public const float JailLightsFor = 8.0f;
+
         // The march stands still this long under the Ordained statuses, then pushes for MarchPush, at one speed, the
         // statuses running out as it ends. UNVERIFIED: that the client slides the human at one speed too, which would
         // move only the moment a follower crosses the rim or touches its light beacon, never who dies.
@@ -311,6 +344,9 @@ public static class TeaP4Constants
         // sources call fewer than four lenient without saying where it stops.
         public const int AStackNeedsAtLeast = 3;
         public const int StackMarkers = 2;
+        // Irresistible Grace kills everyone sharing it when fewer than this stand in it. UNVERIFIED pick: all eight took it
+        // in the one clear; it is a party stack.
+        public const int GraceNeedsAtLeast = 5;
         // A human tank in one of Ordained Capital Punishment's hits needs this much of its own mitigation up, in
         // Mitigation.Effective's terms; a hit taken alone kills nobody. UNVERIFIED, P2's punch's line: every tank's own
         // cooldowns reach 0.28 or more, so the line sits under that. The one hit seen taken alone, under cooldowns, left

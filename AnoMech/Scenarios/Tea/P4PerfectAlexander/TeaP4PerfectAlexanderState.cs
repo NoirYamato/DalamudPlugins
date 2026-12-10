@@ -19,12 +19,14 @@ public enum TeaP4RadiantSide { West, South, East }
 // One run's setup. Each part's rolls are drawn here in the fight's order, each whether or not it is forced, so forcing
 // one leaves the others as the seed had them, and from a fork of the run's stream of the part's own, drawn whatever part
 // the run starts at: a draw added to the run's stream, or to another part's fork, would shift every later draw of a
-// seed. The prisons roll nothing.
+// seed.
 public sealed class TeaP4PerfectAlexanderState
 {
     private const string TheFinalWordsRolls = "tea-p4-final-word";
     private const string AlphasRolls = "tea-p4-alpha";
     private const string BetasRolls = "tea-p4-beta";
+    private const string JudgmentsRolls = "tea-p4-judgment";
+    private const string PrisonsRolls = "tea-p4-prison";
 
     // Alpha's dealing, slot by slot: three with nothing, three Aggravated Assaults, the defamation, the Shared Sentence.
     private static readonly TeaP4AlphaRole[] AlphaSlots =
@@ -92,6 +94,17 @@ public sealed class TeaP4PerfectAlexanderState
     // Where beta's projections first walk, by dealt slot: to the huddle in the south.
     public IReadOnlyList<int> BetaHuddleDeal { get; }
 
+    // The Judgment part's: which of Almighty Judgment's three waves (P4Geometry.AlmightyJudgmentWaves) goes first in each of
+    // the two Judgments, and the order Irresistible Grace picks its targets from, the first living non-tank of it.
+    // UNVERIFIED that Grace never takes a tank: it took two non-tanks in the one clear.
+    public IReadOnlyList<int> FirstWaves { get; }
+    public IReadOnlyList<PartyRole> GraceOrder { get; }
+
+    // The Prison part's: the order Temporal Prison jails the party, healers first, each pair in a rolled order, then the
+    // rest rolled. UNVERIFIED past the two seen, the shield healer then the regen healer: the order may be the enmity
+    // list's, which is not played.
+    public IReadOnlyList<PartyRole> JailOrder { get; }
+
     public TeaP4PerfectAlexanderState(Rng rng, SimParty party, TeaP4PerfectAlexanderStateOverrides overrides)
     {
         Parts = TeaP4PerfectAlexanderParts.From(overrides);
@@ -143,6 +156,17 @@ public sealed class TeaP4PerfectAlexanderState
         RadiantJumper = overrides.BetaRadiantJumper
             ?? (overrides.BetaRadiantSacrament is { } side ? RadiantJumperOn(side, NorthClone) : jumpers[jumper]);
         BetaHuddleDeal = beta.Shuffle(Enumerable.Range(0, 8));
+
+        var judgment = rng.Fork(JudgmentsRolls);
+        var firstWaves = new[] { judgment.Next(3), judgment.Next(3) };
+        var graceOrder = judgment.Shuffle(PerRole.All.Where(seat => !seat.IsTank()));
+        FirstWaves = overrides.FirstWaves ?? firstWaves;
+        GraceOrder = overrides.GraceTargets ?? graceOrder;
+
+        var prison = rng.Fork(PrisonsRolls);
+        var healers = prison.Shuffle(new[] { PartyRole.ShieldHealer, PartyRole.RegenHealer });
+        var others = prison.Shuffle(PerRole.All.Where(seat => seat is not (PartyRole.ShieldHealer or PartyRole.RegenHealer)));
+        JailOrder = [.. healers, .. others];
     }
 
     private const float AlphaToTheRingFrom = 15.24f, AlphaToTheRingUntil = 17.0f;
