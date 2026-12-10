@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Native.Interfaces;
@@ -16,9 +17,9 @@ namespace AnoMech.Scenarios.Top.P6Gauntlet;
 //
 // Every limit break goes through the run's TopP6LimitBreaks: the human presses its own, the strat the other seats', and
 // the fight's checks count whoever pressed, so a missing or wasted one plays out as in the game. The scenario reads the
-// strat's plan (TopP6GauntletLimitBreakPlan), its only read of the strat, for two things: the windows the Gauntlet holds
-// the human's own melee limit breaks to and, on a later start, which seats already carry Spark of Dynamis
-// (SparkedBefore).
+// strat's plan (TopP6GauntletLimitBreakPlan), its only read of the strat, for three things: the windows the Gauntlet holds
+// the human's own melee limit breaks to, on a later start which seats already carry Spark of Dynamis (SparkedBefore), and
+// Magic Number 2's reason when the human whose seat holds it pressed its tank limit break 3 at Magic Number 1.
 public sealed class TopP6GauntletScenario : IScenario
 {
     public string Name => "Gauntlet";
@@ -119,13 +120,23 @@ public sealed class TopP6GauntletScenario : IScenario
 
     private void MagicNumbersIntoTheEnrage(float start)
     {
+        var magicNumber2At = start + 18.0f;
         alphaOmega.MagicNumber(start + 1.9f, limitBreaks);
-        alphaOmega.MagicNumber(start + 18.0f, limitBreaks);
+        alphaOmega.MagicNumber(magicNumber2At, limitBreaks, () => TheHumansWentAtMagicNumber1(start, magicNumber2At));
         var runMiAt = start + 32.1f;
         alphaOmega.RunMi(runMiAt, limitBreaks);
         var runMiLands = TopP6AlphaOmega.RunMiLandsAt(runMiAt);
         HoldTheHumanTo(TopP6LimitBreakDuty.Enrage, runMiAt, runMiLands - HumansLimitBreak3Cast(), TopP6LimitBreaks.EnrageMeleeRule, landsBy: runMiLands);
     }
+
+    // Magic Number 2 found no tank's limit break 3 up: when the human's seat holds it and the human's own resolved in the
+    // part before Magic Number 2's cast, at Magic Number 1, the reason says so. Each tank's covers the one hit it is up for,
+    // and the plan is the only place that names the seat's.
+    private string TheHumansWentAtMagicNumber1(float partStart, float magicNumber2At)
+        => state.LimitBreakPlan.HumanPresses(TopP6LimitBreakDuty.MagicNumber2Tank)
+           && limitBreaks.Presses.Any(p => p.ByHuman && p.Is(TopP6LimitBreakKind.Tank) && p.ResolvedAt >= partStart && p.ResolvedAt < magicNumber2At)
+            ? string.Format(TopP6LimitBreaks.YoursWentAtTheOtherMagicNumber, 1, 2)
+            : "";
 
     // Cosmo Memory's hit's statuses, as the limit breaks the plan has pressed by then leave them, and the gauge as the
     // party's own generation has it then, on the run's own clock so the rebuild still ends exactly full. The gauge shows

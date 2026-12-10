@@ -19,6 +19,10 @@ internal static class SettingsGrid
 
     public static void ItemWidth(float width) => ImGui.SetNextItemWidth(width * WidthScale * ImGuiHelpers.GlobalScale);
 
+    // The local player's seat: in a run, the run's; else the one the next Start gives their job (the Role pick, Rotate's
+    // next seat included). Null with no character. The main window supplies it.
+    public static Func<PartyRole?> YourSeat { get; set; } = () => null;
+
     private static readonly string[] RoleLabels = ["MT", "OT", "H1", "H2", "M1", "M2", "R1", "R2"];
 
     public static string RoleLabel(PartyRole role) => RoleLabels[(int)role];

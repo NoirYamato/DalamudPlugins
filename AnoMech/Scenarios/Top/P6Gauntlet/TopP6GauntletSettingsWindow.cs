@@ -113,22 +113,46 @@ public sealed class TopP6GauntletSettingsWindow
     // while no player is known.
     private void DrawLimitBreaks()
     {
-        var kind = Natives.BattleCharas.LocalPlayer is { Exists: true } player ? TopP6LimitBreaks.KindOf(player.ClassJob) : (TopP6LimitBreakKind?)null;
+        var job = Natives.BattleCharas.LocalPlayer is { Exists: true } player ? (uint)player.ClassJob : 0u;
+        var kind = job != 0 ? TopP6LimitBreaks.KindOf(job) : (TopP6LimitBreakKind?)null;
         if (kind is TopP6LimitBreakKind.PhysicalRanged or TopP6LimitBreakKind.Caster) return;
-        SettingsGrid.Section("Limit breaks", "Your own limit breaks 3 when you sit in that role's seat; the other seat of the pair presses the rest. Auto follows LPDU's sheet: tanks and melee by job priority, H1 and H2 by seat. The Gauntlet always counts limit breaks; Require tank mitigation decides only whether a tank's own mitigation counts at Cosmo Dive and Wild Charge.");
+        SettingsGrid.Section("Limit breaks", "Your own limit breaks 3 when you sit in that role's seat; the other seat of the pair presses the rest. Auto follows LPDU's sheet: tanks and melee by job priority, H1 and H2 by seat, and shows what it gives you on your job in your seat. The Gauntlet always counts limit breaks; Require tank mitigation decides only whether a tank's own mitigation counts at Cosmo Dive and Wild Charge.");
+        var plan = YourPlan(PerRole.SeatsActive ? null : SettingsGrid.YourSeat(), job);
         if (kind is null or TopP6LimitBreakKind.Tank)
-            Overrides.TankLimitBreaks = Combo("Tank:", "##p6gauntlettank", Overrides.TankLimitBreaks, TankLabels);
+            Overrides.TankLimitBreaks = Combo("Tank:", "##p6gauntlettank", Overrides.TankLimitBreaks, WithAuto(TankLabels, AutoLabel(plan, TopP6LimitBreakKind.Tank)));
         if (kind is null or TopP6LimitBreakKind.Melee)
-            Overrides.MeleeLimitBreaks = Combo("Melee:", "##p6gauntletmelee", Overrides.MeleeLimitBreaks, MeleeLabels);
+            Overrides.MeleeLimitBreaks = Combo("Melee:", "##p6gauntletmelee", Overrides.MeleeLimitBreaks, WithAuto(MeleeLabels, AutoLabel(plan, TopP6LimitBreakKind.Melee)));
         if (kind is null or TopP6LimitBreakKind.Healer)
-            DrawHealer();
+            DrawHealer(AutoLabel(plan, TopP6LimitBreakKind.Healer));
     }
 
-    private void DrawHealer()
+    // What Auto would give the local player on `job` in `seat` beside the bots; null while their seat isn't known, or
+    // while hosting, where the other seats may be players on any job.
+    internal static TopP6GauntletLimitBreakPlan? YourPlan(PartyRole? seat, uint job)
+        => seat is { } yours && job != 0 ? TopP6GauntletLimitBreakPlan.Solo(yours, job) : null;
+
+    // "Auto", and what it gives the player in that row's seats, e.g. "Auto (you: Magic Number 2)".
+    internal static string AutoLabel(TopP6GauntletLimitBreakPlan? plan, TopP6LimitBreakKind row)
+    {
+        var share = row switch
+        {
+            TopP6LimitBreakKind.Tank when plan?.HumansTankShare is { } tank => TankLabels[(int)tank + 1],
+            TopP6LimitBreakKind.Melee when plan?.HumansMeleeShare is { } melee => MeleeLabels[(int)melee + 1],
+            TopP6LimitBreakKind.Healer when plan?.HumansHealerShare is { } healer => HealerLabels[(int)healer],
+            _ => null,
+        };
+        return share is null ? "Auto" : $"Auto (you: {share})";
+    }
+
+    private static readonly string[] HealerLabels = ["Magic Number 1", "Magic Number 2"];
+
+    private static string[] WithAuto(string[] labels, string auto) => [auto, .. labels[1..]];
+
+    private void DrawHealer(string auto)
     {
         var v = Overrides.HealerLimitBreaks;
         SettingsGrid.Row("Healer:");
-        if (ImGui.RadioButton("Auto##p6gauntlethealer", v == null)) Overrides.HealerLimitBreaks = null;
+        if (ImGui.RadioButton($"{auto}##p6gauntlethealer", v == null)) Overrides.HealerLimitBreaks = null;
         ImGui.SameLine();
         if (ImGui.RadioButton("Magic Number 1##p6gauntlethealer", v == TopP6HealerLimitBreaks.MagicNumber1)) Overrides.HealerLimitBreaks = TopP6HealerLimitBreaks.MagicNumber1;
         ImGui.SameLine();

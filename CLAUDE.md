@@ -981,7 +981,12 @@ multiplayer.
   gauge, so a press in the first second gives it back; Code: ****mi* on Alpha Omega a second in), sets the gauge the
   rebuild has made by then, and plays the part on its usual clock. Tests pin a part range with
   the internal `Parts` override. The other settings force both Cosmo Arrows, both Unlimited Wave Cannons, each
-  seat's flare and the human's own limit break row; only the row of the local player's role shows.
+  seat's flare and the human's own limit break row; only the row of the local player's role shows. Solo, each row's
+  Auto says what it gives the player on their job in their seat beside the bots, e.g. "Auto (you: Magic Number 2)"
+  (`TopP6GauntletSettingsWindow.AutoLabel`, from `TopP6GauntletLimitBreakPlan.Solo`'s `HumansTankShare` and the
+  rest): the seat is the run's while one plays, else the next Start's, Rotate's next seat included
+  (`SettingsGrid.YourSeat`, which the main window supplies). Hosting, or with no character, it reads plain Auto. A
+  tank on Rotate swaps MT and OT every run, and a DRK or PLD's share swaps with it.
 - `TopP6GauntletLimitBreakPlan` says who presses each of the phase's ten limit breaks 3, from the eight seats' jobs
   (the bots' and the human's client job) and the human's rows:
   - tanks by WAR > DRK > PLD > GNB: the higher takes Cosmo Memory and Magic Number 1, the other Magic Number 2;
@@ -995,8 +1000,9 @@ multiplayer.
     healers on different players, since each player's Brilliant Dynamis gives the gauge back once;
   - a seat whose job can't press its limit break (through the Role setting) counts as its bot's job: the run presses
     its duties at the bot's times and holds the human to none of them.
-- The plan is the one piece of strat the scenario reads, for two things: the human's melee windows and, on a later
-  start, which seats already carry Spark of Dynamis (`SparkedBefore`). The strat reads it for its presses and the
+- The plan is the one piece of strat the scenario reads, for three things: the human's melee windows, on a later start
+  which seats already carry Spark of Dynamis (`SparkedBefore`), and Magic Number 2's reason when the human whose seat
+  holds it pressed its tank LB3 at Magic Number 1 instead (below). The strat reads it for its presses and the
   second melee's walk to the middle. Nothing else in the scenario or the State branches on the strat. No run names the
   human's duties in chat: a run with nobody dead prints nothing but the session's start line, as
   `TopP6GauntletChatTests` holds with bots alone and with a human from the first frame.
@@ -1032,7 +1038,15 @@ multiplayer.
   gauge short the reason says so.
   - Cosmo Memory and both Magic Numbers kill everyone without a tank LB3 status (196, 863, 864, 1931) up 1.0s
     (UNVERIFIED) before the hit decides. Not `Severity.MinMit`, which checks only a human, and only with "Require tank
-    mitigation" on.
+    mitigation" on. When Magic Number 2 finds none up and the human's seat holds it, a tank LB3 of the human's that
+    resolved in the Magic Number part before Magic Number 2's cast adds `YoursWentAtTheOtherMagicNumber` ("; yours
+    went at Magic Number 1, but your seat holds Magic Number 2's"). A tank LB3 covers only the hit it is up for, so
+    pressing once at the other tank's Magic Number (a main tank's habit, or Rotate's swapped seat) wipes the party at
+    Magic Number 2's hit, 222.6, not at the mark.
+  - A human tank pressing its own duties right clears both Magic Numbers on every tank job in either seat, from the
+    whole phase and from Magic Number, pressing early, mid or late in its Magic Number's cast (checked once by hand,
+    48 runs, when "the scholar never presses the last LB" was reported; the bot healer pressed in each). No log of
+    those wipes was kept; a press at the other Magic Number is the one way found to reproduce them.
   - Magic Number's mark (3532) lands on everyone 1.3s after the hit and runs 6s (both UNVERIFIED). `TopP6AlphaOmega`
     holds who carries it, since a status that runs out vanishes silently: a healer LB3 resolving while it is on lifts
     it from all, and as it runs out it kills whoever still carries it.

@@ -131,14 +131,16 @@ public sealed class TopP6AlphaOmega(SimWorld world)
 
     // Magic Number: as its bar ends, everyone without a tank's limit break 3 taken hold dies. Its mark lands on everyone
     // left P6Duration.MagicNumberMarkAfterTheHit after the hit, and kills whoever still carries it as it runs out; a
-    // healer's limit break 3 resolving while it is on lifts it from all.
-    public void MagicNumber(float castAt, TopP6LimitBreaks limitBreaks, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    // healer's limit break 3 resolving while it is on lifts it from all. `whyNoneWasUp`, asked as the hit decides with none
+    // up, adds to the reason.
+    public void MagicNumber(float castAt, TopP6LimitBreaks limitBreaks, Func<string>? whyNoneWasUp = null,
+        [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         var mark = new MagicNumberMark(world, limitBreaks);
         var marksAt = castAt + Actions.MagicNumber.ReleasesAfter() + P6Duration.MagicNumberMarkAfterTheHit;
         At(castAt, () => Cast(Actions.MagicNumber), file, line);
         At(castAt + Actions.MagicNumber.ResolvesAfter(),
-            () => KillWhoeverLacksATankLimitBreak3(limitBreaks, P6ActionId.MagicNumber, MagicNumberNeedsATankLimitBreak3), file, line);
+            () => KillWhoeverLacksATankLimitBreak3(limitBreaks, P6ActionId.MagicNumber, MagicNumberNeedsATankLimitBreak3, whyNoneWasUp), file, line);
         At(marksAt, mark.Land, file, line);
         At(marksAt + P6Duration.MagicNumberMark, mark.RunOut, file, line);
     }
@@ -369,10 +371,10 @@ public sealed class TopP6AlphaOmega(SimWorld world)
         => OnATankJob(tank) && DamageCheck.LethalCause(tank, VulnSpec.None, Severity.TankBuster.MinMit(required),
             DamageKinds.FromAttackType(Natives.Data.Action(actionId)?.AttackType ?? 0), world.Party) is not null;
 
-    private void KillWhoeverLacksATankLimitBreak3(TopP6LimitBreaks limitBreaks, uint actionId, string rule)
+    private void KillWhoeverLacksATankLimitBreak3(TopP6LimitBreaks limitBreaks, uint actionId, string rule, Func<string>? whyNoneWasUp = null)
     {
         var tooLate = rule + string.Format(TopP6LimitBreaks.TakesHoldTooLate, P6Duration.TankLimitBreak3TakesHold);
-        var missing = rule + (limitBreaks.StarvedOfGauge ? TopP6LimitBreaks.GaugeWasShort : "");
+        var missing = rule + (limitBreaks.StarvedOfGauge ? TopP6LimitBreaks.GaugeWasShort : "") + whyNoneWasUp?.Invoke();
         var verdicts = new Verdicts();
         foreach (var member in world.Party.ActiveMembers().ToList())
         {

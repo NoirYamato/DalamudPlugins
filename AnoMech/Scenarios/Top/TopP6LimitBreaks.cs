@@ -128,6 +128,7 @@ public sealed class TopP6LimitBreaks : IDisposable
     public const string YoursStartedTooEarly = "; yours started before the window opened";
     public const string YoursLandedBeforeTheBar = "; yours landed before the bar went up";
     public const string YoursWasNotALimitBreak3 = "; yours was a limit break {0}";
+    public const string YoursWentAtTheOtherMagicNumber = "; yours went at Magic Number {0}, but your seat holds Magic Number {1}'s";
 
     private readonly SimWorld world;
     private readonly IUserActions userActions;

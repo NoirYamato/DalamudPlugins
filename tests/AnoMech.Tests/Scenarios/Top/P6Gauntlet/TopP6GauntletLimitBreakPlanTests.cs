@@ -1,6 +1,7 @@
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.UserActions;
+using AnoMech.Scenarios.Top;
 using AnoMech.Scenarios.Top.P6Gauntlet;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Top.P6Gauntlet.TopP6LimitBreakDuty;
@@ -259,6 +260,59 @@ public class TopP6GauntletLimitBreakPlanTests
         }
         Assert.That(seats.Select(Other), Is.EqualTo(seats.AsEnumerable().Reverse()));
     }
+
+    // The settings' Auto shows what it gives the player on their job in the seat their next Start (or this run) gives
+    // them, beside the bots: each tank job in either tank seat, so a tank playing Rotate sees its Magic Number change.
+    [TestCase(MainTank, JobId.Warrior, "Auto (you: Cosmo Memory and Magic Number 1)")]
+    [TestCase(MainTank, JobId.DarkKnight, "Auto (you: Cosmo Memory and Magic Number 1)")]
+    [TestCase(MainTank, JobId.Paladin, "Auto (you: Cosmo Memory and Magic Number 1)")]
+    [TestCase(MainTank, JobId.Gunbreaker, "Auto (you: Magic Number 2)")]
+    [TestCase(OffTank, JobId.Warrior, "Auto (you: Cosmo Memory and Magic Number 1)")]
+    [TestCase(OffTank, JobId.DarkKnight, "Auto (you: Magic Number 2)")]
+    [TestCase(OffTank, JobId.Paladin, "Auto (you: Magic Number 2)")]
+    [TestCase(OffTank, JobId.Gunbreaker, "Auto (you: Magic Number 2)")]
+    public void TheTankRowsAutoNamesYourShare(PartyRole seat, JobId job, string label)
+        => Assert.That(AutoLabel(seat, job, TopP6LimitBreakKind.Tank), Is.EqualTo(label));
+
+    [TestCase(MeleeDpsA, JobId.Samurai, "Auto (you: First and the enrage)")]
+    [TestCase(MeleeDpsA, JobId.Ninja, "Auto (you: Second only)")]
+    [TestCase(MeleeDpsB, JobId.Dragoon, "Auto (you: First and the enrage)")]
+    [TestCase(MeleeDpsB, JobId.Reaper, "Auto (you: Second only)")]
+    public void TheMeleeRowsAutoNamesYourShare(PartyRole seat, JobId job, string label)
+        => Assert.That(AutoLabel(seat, job, TopP6LimitBreakKind.Melee), Is.EqualTo(label));
+
+    [TestCase(RegenHealer, JobId.Astrologian, "Auto (you: Magic Number 1)")]
+    [TestCase(ShieldHealer, JobId.Sage, "Auto (you: Magic Number 2)")]
+    [TestCase(RegenHealer, JobId.Scholar, "Auto (you: Magic Number 1)")]
+    public void TheHealerRowsAutoNamesYourShare(PartyRole seat, JobId job, string label)
+        => Assert.That(AutoLabel(seat, job, TopP6LimitBreakKind.Healer), Is.EqualTo(label));
+
+    // Plain Auto with no seat known (no character, or hosting), outside the row's seats, and for a job the Role setting put
+    // in a seat whose limit break it can't press, which the run presses for.
+    [Test]
+    public void AutoNamesNothingItDoesntGiveYou()
+        => Assert.Multiple(() =>
+        {
+            Assert.That(TopP6GauntletSettingsWindow.AutoLabel(TopP6GauntletSettingsWindow.YourPlan(null, (uint)JobId.Warrior), TopP6LimitBreakKind.Tank),
+                        Is.EqualTo("Auto"));
+            Assert.That(TopP6GauntletSettingsWindow.AutoLabel(TopP6GauntletSettingsWindow.YourPlan(MainTank, 0), TopP6LimitBreakKind.Tank), Is.EqualTo("Auto"));
+            Assert.That(AutoLabel(MeleeDpsA, JobId.Warrior, TopP6LimitBreakKind.Tank), Is.EqualTo("Auto"));
+            Assert.That(AutoLabel(MainTank, JobId.WhiteMage, TopP6LimitBreakKind.Tank), Is.EqualTo("Auto"));
+            Assert.That(AutoLabel(MainTank, JobId.Warrior, TopP6LimitBreakKind.Healer), Is.EqualTo("Auto"));
+        });
+
+    // Each share Auto shows is the one the run plays: the same plan, built as the run's is from the seats' jobs.
+    [TestCaseSource(nameof(TankJobsInEitherSeat))]
+    public void TheShareAutoShowsIsTheRunsPlan(PartyRole seat, JobId job, TopP6LimitBreakDuty[] duties)
+    {
+        var shown = TopP6GauntletLimitBreakPlan.Solo(seat, (uint)job);
+
+        Assert.That(shown.DutiesOf(seat), Is.EqualTo(Plan(seat, job).DutiesOf(seat)).And.EqualTo(duties));
+        Assert.That(Plan(seat, job, tank: shown.HumansTankShare).DutiesOf(seat), Is.EqualTo(duties), "forcing the shown share changes nothing");
+    }
+
+    private static string AutoLabel(PartyRole seat, JobId job, TopP6LimitBreakKind row)
+        => TopP6GauntletSettingsWindow.AutoLabel(TopP6GauntletSettingsWindow.YourPlan(seat, (uint)job), row);
 
     // A run starting later begins with Spark of Dynamis on whoever already pressed with Brilliant Dynamis.
     [TestCase(FirstDiveMelee, new PartyRole[0])]
