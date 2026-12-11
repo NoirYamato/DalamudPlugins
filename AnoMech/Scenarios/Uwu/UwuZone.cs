@@ -6,12 +6,15 @@ using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Scenarios.Uwu;
 
-// Titan gets a "P3" menu prefix.
+// Garuda and Titan get a "P1" and "P3" menu prefix.
 public sealed class UwuZone : IZone
 {
     public static readonly UwuZone Instance = new();
-    // Titan uses his trial arena's weather; Ultimania is Ultima's.
+    // Each primal uses its trial arena's weather; Ultimania is Ultima's. UNVERIFIED: the primals' weathers.
+    private const byte GalesWeather = 28;
     private const byte EruptionsWeather = 29;
+    public const ushort GarudasTrack = 544;
+    public static readonly Phase Garuda = new(Instance, "P1", GalesWeather, GarudasTrack, init: SpawnTitanArenas);
     public static readonly Phase Titan = new(Instance, "P3", EruptionsWeather, 546, init: SpawnTitanArenas);
     public static readonly Phase Ultima = new(Instance, "", 95, 547, init: SpawnUltimaArenas);
 
@@ -23,7 +26,11 @@ public sealed class UwuZone : IZone
     public Vector3 Origin => new(100f, 0f, 100f);
 
     public IReadOnlyList<WaymarkLayout> WaymarkPresets { get; } =
-        [new WaymarkLayout("Standard", UwuConstants.StandardWaymarks), new WaymarkLayout("Naur", UwuConstants.NaurWaymarks)];
+        [
+            new WaymarkLayout("LPDU v2.0", UwuConstants.LpduWaymarks),
+            new WaymarkLayout("Standard", UwuConstants.StandardWaymarks),
+            new WaymarkLayout("Naur", UwuConstants.NaurWaymarks),
+        ];
 
     public DutyInitData DutyInitData => UwuReplayData.DutyInitData;
 
@@ -33,6 +40,7 @@ public sealed class UwuZone : IZone
         world.StopNpcKnockbacksAt(UwuConstants.Geometry.NpcKnockbackStopRadius);
     }
 
+    // Also the primals' before Titan's: the states the arena has from zone-in until his phase ends.
     private static void SpawnTitanArenas(SimWorld world)
     {
         Instance.TitanArena = SpawnArenaEObj(world, UwuConstants.ArenaLayout.Titan);
