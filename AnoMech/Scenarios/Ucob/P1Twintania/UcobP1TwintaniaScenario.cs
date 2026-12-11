@@ -52,8 +52,8 @@ public sealed class UcobP1TwintaniaScenario : IScenario
     private SimWorld world = null!;
     private UcobP1TwintaniaState state = null!;
     private SimEnemy? twintania;
-    private readonly UcobTwisters twisters = new();
-    private readonly UcobHatches hatches = new();
+    private UcobTwisters twisters = new();
+    private UcobHatches hatches = new();
     private UcobNeurolinks neurolinks = new();
     private UcobLiquidHell liquidHell = new();
 
@@ -63,6 +63,8 @@ public sealed class UcobP1TwintaniaScenario : IScenario
     {
         world = worldParam;
         state = new UcobP1TwintaniaState(world.Rng, settingsWindow.Overrides);
+        twisters = new UcobTwisters();
+        hatches = new UcobHatches();
         neurolinks = state.Neurolinks;
         liquidHell = state.LiquidHell;
         SpawnTwintania();

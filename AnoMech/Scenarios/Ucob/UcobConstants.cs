@@ -143,6 +143,16 @@ public class UcobConstants
     public class TetherId
     {
         public const ushort Fireball = 0x5;
+        // P4: Twintania and Nael to Bahamut Prime before his favour; every player to Nael as she falls.
+        public const ushort ToBahamutPrime = 0x43;
+        public const ushort NaelsFall = 0x13;
+    }
+
+    // InstanceContentTextData rows Nael says.
+    public class BattleTalkId
+    {
+        public const uint StandGuard = 0x46B4;     // before Bahamut Prime's favour: she and Twintania stand guard for him
+        public const uint OnYourKnees = 0x46B5;    // as she falls, ordering the party to its knees
     }
 
     public class LockonId
@@ -168,6 +178,7 @@ public class UcobConstants
         public const uint Generate = 9902;       // 0x26AE, Twintania, 3.0s cast on the hatch's target
         public const uint Hatch = 9903;          // 0x26AF, oviform, 8 y circle on who sets it off
         public const uint DeepHatch = 9904;      // 0x26B0, helper, 80 y
+        public const uint TwinFury = 9907;       // 0x26B3, Twintania, 3.0s cast on herself, no area of its own
         public const uint NaelAutoAttack = 9908;    // 0x26B4, unnamed, the auto-attack category
         public const uint BahamutsClaw = 9909;      // 0x26B5, Nael, instant, on her target
         public const uint Ravensbeak = 9910;        // 0x26B6, Nael, 4.0s cast on her target
@@ -191,6 +202,7 @@ public class UcobConstants
         public const uint WingsOfSalvation = 9930;  // 0x26CA, Fang of Light, 3.0s cast, 4 y circle at a spot
         public const uint CauterizeFirst = 9931;    // 0x26CB-0x26CF, one per dragon, 4.0s cast, 48 y by 20 y line
         public const uint AutoAttack = 9936;
+        public const uint BahamutPrimesFavor = 9960; // 0x26E8, Bahamut Prime's helper, instant, on Twintania and Nael
         public const uint Exaflare = 9967;       // 0x26EF, boss-body cast, no AOE of its own
         public const uint ExaflareFirst = 9968;  // 0x26F0, helper, 4.0s cast, arrow omen, 6y circle
         public const uint ExaflareRest = 9969;   // 0x26F1, helper, instant, 6y circle

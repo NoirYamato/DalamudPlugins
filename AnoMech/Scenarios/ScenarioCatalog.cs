@@ -25,6 +25,7 @@ using AnoMech.Scenarios.Top.P6Gauntlet;
 using AnoMech.Scenarios.Tea.P4PerfectAlexander;
 using AnoMech.Scenarios.Ucob.P1Twintania;
 using AnoMech.Scenarios.Ucob.P2Nael;
+using AnoMech.Scenarios.Ucob.P4TwintaniaNael;
 using AnoMech.Scenarios.Ucob.P5GoldenBahamut;
 using AnoMech.Scenarios.Umad;
 using AnoMech.Scenarios.Umad.P1TeleTrouncing;
@@ -120,6 +121,7 @@ public sealed class ScenarioCatalog
         new UltimateSuppressionScenario(),
         new UcobP1TwintaniaScenario(),
         new UcobP2NaelScenario(),
+        new UcobP4TwintaniaNaelScenario(),
         new UcobP5GoldenBahamutScenario(),
         new TeaP1LivingLiquidScenario(),
         new TeaP1LimitCutScenario(),

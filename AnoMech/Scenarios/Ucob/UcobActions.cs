@@ -148,6 +148,10 @@ public static class UcobActions
 
     public const float RavensbeakVulnerability = 45f;
 
+    // Bahamut's Claw comes as five hits 0.8 s apart.
+    public const int ClawHits = 5;
+    public const float ClawHitsApart = 0.80f;
+
     // Her bar before the tower falls; the tower's hit comes from Ragnarok.
     public static readonly EnemyAction HeavensfallBar = new(ActionId.HeavensfallBar);
 
@@ -311,6 +315,26 @@ public static class UcobActions
                 if (hit != baiter && hit.IsAlive() && !ctx.IsKilled(hit)) ctx.Kill(hit);
         }
     }
+
+    // -- Twintania and Nael --
+
+    // Bahamut Prime's favour on each of them as their phase starts: the damage up it leaves is the scenario's.
+    public static readonly EnemyAction BahamutPrimesFavor = new(ActionId.BahamutPrimesFavor)
+    {
+        Cast = new() { FaceTarget = false },
+        Area = new() { CastTypeOverride = CastType.SingleTarget },
+    };
+
+    // Nael's raid-wide: everyone takes it, and no one dies of it, as no health is played.
+    public static readonly EnemyAction Megaflare = new(ActionId.Megaflare)
+    {
+        Cast = new() { FaceTarget = false },
+        Effects = [Damage()],
+        Timing = new() { DamageDelay = 0.6f },
+    };
+
+    // Twintania's bar as Nael falls, cut short when she does.
+    public static readonly EnemyAction TwinFury = new(ActionId.TwinFury);
 
     // -- Exaflare --
 

@@ -106,6 +106,7 @@ All using default NA pf strats unless noted otherwise:
 - The Unending Coil of Bahamut (Ultimate) _by [RoarkGit](https://github.com/RoarkGit)_
     - P1 Twintania _EU_ \[LPDU\] Light PF, from the pull to her third neurolink (no health)
     - P2 Nael deus Darnus _EU_ \[LPDU\] Light PF, from Heavensfall to her fall after the divebombs (no health)
+    - P4 Twintania and Nael _EU_ \[LPDU\] Light PF, from Bahamut Prime's favour to both falling (no health)
     - P5 Golden Bahamut _EU_ \[LPDU\] Light PF, from Phoenix's raise to the Morn Afah enrage (no health), the Exaflares among it
 - The Epic of Alexander (Ultimate)
     - P1 Living Liquid _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=898892004518371&preview=1), from the pull to the kill

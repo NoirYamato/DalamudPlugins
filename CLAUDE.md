@@ -133,11 +133,10 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   upstream's `UcobConstants.cs` and `UcobActions.cs`, `Core/Game/Party/TankPresses.cs` (a tank's invulnerability and
   limit break 3, pressed for a seat as a player presses them), P1's fight-wide pieces (`UcobNeurolinks.cs`,
   `UcobTwisters.cs`, `UcobLiquidHell.cs`, `UcobHatches.cs`), P2's (`UcobElements.cs`, `UcobPuddles.cs`,
-  `UcobQuotes.cs`) and three scenarios, `P1Twintania/` "Twintania", `P2Nael/` "Nael deus Darnus" and
-  `P5GoldenBahamut/` "Golden Bahamut", each with an `[LPDU] Light PF` strat, and `UcobZone.P1` and `UcobZone.P2`. In
-  upstream's `ScenarioCatalog.cs` they take the place of upstream's P5 Exaflares drill (their `using`s and entries, P1
-  first); the
-  drill's State takes its boss cast's time and its strat a spot along the lanes to hold, both defaulting to upstream's,
+  `UcobQuotes.cs`) and four scenarios, `P1Twintania/` "Twintania", `P2Nael/` "Nael deus Darnus",
+  `P4TwintaniaNael/` "Twintania and Nael" and `P5GoldenBahamut/` "Golden Bahamut", each with an `[LPDU] Light PF`
+  strat, and `UcobZone.P1`, `UcobZone.P2` and `UcobZone.P4`. In upstream's `ScenarioCatalog.cs` they take the place of
+  upstream's P5 Exaflares drill (their `using`s and entries, P1 first); the drill's State takes its boss cast's time and its strat a spot along the lanes to hold, both defaulting to upstream's,
   so its files and tests stay, off the menu; and in upstream's `README.md`, their lines under UCoB in place of the
   drill's;
 - edits the merge of `bd24935` made in upstream's files (Merging): `ZoneControl.cs`'s unload safety stop,
@@ -3864,12 +3863,15 @@ party-only, no solo or multiplayer. Upstream's "Wormhole" scenario is off the me
 ## UCoB
 Upstream's `Scenarios/Ucob/` (The Unending Coil of Bahamut: its zone, the `P5` phase and the P5 Exaflares drill) with
 NoirMech's phases, built one at a time, one scenario per phase and no whole-fight run (the user's picks): P5 first, then
-P1, P2, P4 and P3. Released phase by phase together with UWU's (P1 of both with UCoB P5 first, then each P2, P3, P4).
+P1, P2, P4 and P3. Released all at once with UWU's, once both fights are built: the full test run on the user's PC (UCoB's
+tests, then UWU's, then the gate) and, if all green, the publish.
 - Visuals and boss auto-attacks are checked against the user's ACT logs and game data before a phase ships (the user's
   rule, after TEA P4's beta colours); what couldn't be confirmed is listed when asking to release.
 - Seats (`UcobSeats`): the guides' spots, four left of the line the strat calls north (L1 to L4) and four right (R1 to
   R4): MT L1, OT R1, H1 L2, H2 R2, M1 L3, M2 R3, the physical ranged L4 (Liquid Hell's baiter), the caster R4.
 - Waymarks: the user's "Neurolinks + Dives" first, so it is the default, then upstream's "Aether Markers".
+- One scenario instance plays every run of a session, so a scenario makes its run's twisters, hatches and puddles in
+  `Run`.
 - `TankPresses` (Core): a strat presses a seat's invulnerability (Hallowed Ground, Holmgang, Living Dead, Superbolide)
   or its tank limit break 3 as a player does. With "Resolve your own actions" off their JobActions rows play nothing,
   so a bot's statuses are put on here (an invulnerability's 10 s, a limit break 3's 8 s on every living member); the
@@ -3935,10 +3937,11 @@ comes at the pull): from the pull to her third neurolink, where she turns untarg
   +57.71 Liquid Hell x5; +63.41 Generate (2); +67.57 untargetable (the oviforms still out vanish, UNVERIFIED);
   neurolink 3 at N2+68.51; she fades 1 s later.
 - Pieces: neurolinks (EObj 0x1E88FF where she stands, 3 y, status 344 while inside); twisters (EObj 0x1E8910 under
-  each of four rolled players, armed 0.75 s later, gone after 6.5 s untouched (UNVERIFIED past the 6.06 s seen); the
+  each of four rolled players, armed 0.75 s later, gone after 6.85 s untouched (P4's twisters showed 6.8 to 7.2 s); the
   first player within 1.5 y (UNVERIFIED) sets one off: Twister set-off from a helper at it, lethal to the toucher 2.4
   s later, damage to others in it); Liquid Hell (instant on its target, a puddle EObj 0x1E88FE where they stood 1.0 s
-  later, 2.5 y and 20 s (both UNVERIFIED); inside one a player gets Burns (250, 15 s) and dies of it if still inside
+  later, 2.5 y (UNVERIFIED) and 15 s (P4's puddles showed 14.8 to 15.3 s); inside one a player gets Burns (250, 15 s)
+  and dies of it if still inside
   1.0 s later (UNVERIFIED)); Generate (an oviform per marked player spawns at her, the marker 0x76 at +0.19, her
   Generate bar on herself at +0.28, the oviform homing from 1.1 s after the bar at 4.1 y/s and setting off on the
   first player within 2.7 y: in a neurolink the oviform's Hatch (8 y) kills anyone it catches outside a neurolink and
@@ -3962,8 +3965,8 @@ comes at the pull): from the pull to her third neurolink, where she turns untarg
 - `UcobP1TwintaniaScenarioTests`: staying on a twister, standing in a puddle, one short of the first Fireball, an
   oviform met outside a neurolink, a bystander caught by a hatch, Plummet on the Death-Sentenced tank, either healer
   out of the first Fireball, and the whole phase in every seat. 1,200 random seeded runs, all seats, passed.
-- UNVERIFIED for the user (no log line shows them): the EObjs' Arg2, the twister's touch reach and lifetime, the
-  puddle's reach, lifetime and when it starts to burn (Burns comes about 2 s after a puddle shows, sometimes about 5 y
+- UNVERIFIED for the user (no log line shows them): the EObjs' Arg2, the twister's touch reach, the puddle's reach,
+  that it burns for as long as it shows and when it starts to burn (Burns comes about 2 s after a puddle shows, sometimes about 5 y
   from its centre, and old puddles burn nobody), Plummet's angle, the oviforms' targetability and enemy-list entry,
   the autos' damage delay, the weather.
 - In-game checks owed: the neurolink, twister and puddle EObjs drawn, the hatch and Fireball markers, Generate's bar
@@ -3974,7 +3977,7 @@ comes at the pull): from the pull to her third neurolink, where she turns untarg
 `Scenarios/Ucob/P2Nael/` in `UcobZone.P2` (weather 32, P1's BGM 173 played on 141.45 s in, then 199 from 3.12 s before
 Heavensfall lands, as the director changes it, and a wall at 22.5 y): from 6 s before Heavensfall lands to her fall after
 the divebombs' last Bahamut's Claw. One strat, EU `[LPDU] Light PF`; party-only, no solo or multiplayer.
-- Not played: health (she falls on cue at D + 25, as PF groups push her there), enmity (Dalamud Dive lands on the off
+- Not played: health (she falls on cue at D + 26, as PF groups push her there), enmity (Dalamud Dive lands on the off
   tank, who held Twintania last, and her target is then the main tank's seat until a Provoke gives it to another),
   Heavensfall's tower soak, the dragons' own deaths and Paralysis as a freeze (it is a status only).
 - Timeline, on the run's clock (medians of the user's 2025 pulls): Heavensfall's bar on her at N - 5.09 (N = 6), the
@@ -3993,7 +3996,8 @@ the divebombs' last Bahamut's Claw. One strat, EU `[LPDU] Light PF`; party-only,
   0.64 s later; Ravensbeak's bar N + 122.11. The fourth quote at D = N + 131.25 (Meteor Streams on all at D + 14.7 and
   Dalamud Dive on her target at D + 17.7, or Dalamud Dive at D + 14.7 and the Beam at D + 16.9), dive markers at D,
   D + 4.02 and D + 8.02, Cauterize bars at D + 7.3, 11.3 and 15.4 from the dragons clockwise from north in twos, one and
-  twos, Hypernova on the farthest player at D + 5.1, 6.8, 8.5 and 10.2, its puddle 0.7 s on; she falls at D + 25.
+  twos, Hypernova on the farthest player at D + 5.1, 6.8, 8.5 and 10.2, its puddle 0.7 s on; she falls at D + 26, after
+  the last Claw's five hits (0.8 s apart, as P4's logs show them).
 - Rules (the user's strictest-rule pick): a Thermionic Burst cone (11.25 degrees either side), Iron Chariot (6 y plus
   her hitbox), Lunar Dynamo (from 5 y off her centre out), another's Meteor Stream (4 y), Dalamud Dive (5 y, but its
   tank), another's Raven Dive (3 y), Wings of Salvation as it lands (4 y) and another player's divebomb line (48 x 20 y)
@@ -4038,14 +4042,62 @@ the divebombs' last Bahamut's Claw. One strat, EU `[LPDU] Light PF`; party-only,
   them a forced dragon pattern. `UcobP2NaelStateTests`: each setting dealt, solo and per seat, its conflicts, and the
   dive markers in a run.
 - UNVERIFIED for the user (no log line shows them): that a marked player lives through its own Cauterize and the dive's
-  ~11 y throw (not played); the lock 5.2 s after each marker; Bahamut's Claw's 0.6 s between hits and the autos' damage
-  delay; the cones' half-angle (hits stood 12 degrees median off a cone line, misses 14.7 or more); a patch's reach and
+  ~11 y throw (not played); the lock 5.2 s after each marker; the autos' damage delay; the cones' half-angle (hits stood 12 degrees median off a cone line, misses 14.7 or more); a patch's reach and
   that it lasts until used (one waited 75 s); a puddle's lifetime and Bleeding's second; Hypernova on the farthest
   player; Heavensfall's push (9 to 11 y measured); that Wings, Chariot, Dynamo, Raven Dive and Meteor Stream kill
   (strictest rule; the log can't tell a death from its hit here); Paralysis only marking; the EObjs' Arg2; the weather.
 - In-game checks owed: the quote chat lines, the cone, Wings and Cauterize omens, the dragons' spawn and rim spots, the
   dive markers and Fire tether, the light patch and Hypernova puddle EObjs, her autos and Claws on the tank, her
   Dalamud Dive landing, the music change, and her fade at the end.
+
+## UCoB P4 Twintania and Nael
+`Scenarios/Ucob/P4TwintaniaNael/` in `UcobZone.P4` (weather 32, BGM 238 from 347 s in, both UNVERIFIED, and P2's wall
+at 22.5 y): from 5 s before Bahamut Prime's favour lands on both (A = 5.0 on the run's clock) to Twintania's fall. One
+strat, EU `[LPDU] Light PF`; party-only, no solo or multiplayer.
+- Not played: health (both fall on cue), enmity (Twintania takes the main tank's seat and Nael the off tank's as they
+  turn targetable, until a Provoke gives either to another), Bahamut Prime himself (an unseen helper under his name
+  casts the favour) and his 0x43 tethers to both before it, and what comes after their fall (Down for the Count and
+  Vulnerability Up on the party, his battle talks 46B6 to 46BB).
+- Timeline, on the run's clock (medians of the user's three pulls into P4, which agree within about 0.2 s): Nael's
+  battle talk 46B4 at A - 3.60; the favour at A; Damage Up on Twintania A + 0.18 and on Nael again A + 0.31; both
+  targetable A + 1.42, Twintania walking from (-5.5, -11) to (-1.4, -13.4), where PF tanks hold her, and Nael staying at
+  (5.5, -11); Twintania's auto-attack (9895) from A + 1.42 and Nael's (9908) from A + 2.44, each every 3.03 s it isn't
+  casting, on its target within 5 y past both hitboxes; Plummet and five Bahamut's Claws 0.8 s apart A + 9.58 and A +
+  66.22 / 66.34; Liquid Hell x5 1.16 s apart on whoever stands farthest from Twintania A + 12.81 and 75.51; Generate A +
+  18.40 and 81.12, marking three of the four DPS (the oviforms as in P1); Twister bars A + 23.84, 40.97, 86.55 and
+  103.81, the twisters 1.96 s on; quotes A + 28.56 and 91.31, their moves 5.12, 8.20 and 11.35 s on; Megaflare's bar A +
+  49.08 and 125.99; Death Sentence A + 58.11 and 113.97 and Ravensbeak A + 58.22 and 114.87. Their fall: Nael's Damage
+  Up off A + 131.85, every living player tethered to her (0x13) A + 131.89, Twin Fury's bar A + 131.98, her battle talk
+  46B5 A + 132.92, she falls A + 133.90, Twin Fury is cut short A + 134.13 and Twintania falls A + 136.18.
+- Rules: P1's and P2's pieces and kills (twisters, Liquid Hell puddles, hatches in the neurolinks at waymarks A, B and C,
+  Plummet's cone on Twintania's target, the vulnerabilities Death Sentence and Ravensbeak leave, the Claws on Nael's
+  target, and her moves). Each quote names three moves (NpcYell 0x1968 to 0x196B, a chat line as in P2): Chariot, Beam,
+  Raven Dive; Chariot, Raven Dive, Beam; Dynamo, Raven Dive, Beam; Dynamo, Chariot, Raven Dive. The second always opens
+  with the other move. Megaflare hits everyone and kills nobody.
+- The strat (`UcobP4TwintaniaNaelLpduAi`, ticked by the scenario): the tanks hold Twintania 4.2 y out at 330 degrees and
+  Nael 2.95 y out at 45, stepping under their boss for every set of twisters, and swap by Provoke at A + 63.4 and A +
+  120.0. The physical ranged baits Liquid Hell 19 y out from 215 degrees, 12.5 degrees on per drop. For Generate the
+  left melee takes neurolink A, the right melee B, the physical ranged C and the caster the one left; C's taker waits
+  4.5 y beside it until the twisters drop, A's and B's step 2.4 y toward the middle once they have; the others ring 17 y
+  out on their seat's bearing, then 20.5 y. After each quote's last move everyone stacks in the middle for the twisters
+  and steps 3.5 y out. Quotes: Dynamo 3.6 y round Nael, Chariot and Raven Dive 10.5 y out round her by seat, a Chariot
+  followed by the Beam and that Beam on waymark 1, a Dynamo quote's Beam on waymark 4. Every spot and time is an
+  UNVERIFIED pick.
+- Settings: Quote 1 and Quote 2 (Auto or a quote; both opening alike is a `SettingsConflicts` entry); per seat, a hatch
+  in each Generate (Auto, Hatch or No hatch): a forced DPS is marked first and a refusing one passed over, and hosting,
+  a tank or healer asking for one, more than three asking or more than one DPS refusing is a conflict. Internal pins for
+  tests: each Generate's marked players, each twister set, the Raven Dive and Beam targets.
+- `UcobP4TwintaniaNaelScenarioTests`: Plummet on the Death-Sentenced tank, the Claws on the Ravensbeak tank, the
+  baiter in its own puddle, an oviform outside a neurolink, a bystander in a hatch, staying on a twister, Dynamo, Raven
+  Dive, one short of the Beam, Chariot, both bosses' autos, the pinned rolls and the whole phase in every seat. 1,200
+  random seeds passed. `UcobP4TwintaniaNaelStateTests`: the quotes' rolls and lines, the hatches' rolls, picks and
+  conflicts, and the caster's neurolink. The soak filter is
+  `FullyQualifiedName~ScenarioCatalogTests&Name~Twintania&Name~and&Name~Nael`.
+- UNVERIFIED for the user: the music (P3's track playing on) and where in it the run starts, the battle talks' 4 s,
+  the corpses' 3 s, when the tethers to Nael go, the favour's helper spot (unseen, and it moved between pulls), Nael's
+  first auto (A + 2.44 in two pulls, A + 1.42 in one), the last move's time (11.27 to 11.51 s), Megaflare's damage delay.
+- In-game checks owed: both bosses coming in and turning targetable, the favour's cast and their Damage Up, both bosses'
+  autos, the quote lines, the battle talks, the tethers to Nael, Twin Fury's bar cut short, and both falls.
 
 ## UWU P1 Garuda
 `Scenarios/Uwu/P1Garuda/`, "P1 Garuda", in NoirMech's `UwuZone.Garuda` phase (weather 28, UNVERIFIED; track 544, the

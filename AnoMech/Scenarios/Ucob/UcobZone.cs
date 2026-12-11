@@ -16,6 +16,10 @@ public sealed class UcobZone : IZone
     public static readonly Phase P2 = new(Instance, "P2", 32, 173,
         init: world => world.EnforceArenaBoundary(new CircleArena(UcobConstants.Geometry.P2WallRadius), "knocked into the wall"));
 
+    // Twintania and Nael together: P3's music (238) plays on (UNVERIFIED for P4), and the wall kills as in P2.
+    public static readonly Phase P4 = new(Instance, "P4", 32, 238,
+        init: world => world.EnforceArenaBoundary(new CircleArena(UcobConstants.Geometry.P2WallRadius), "knocked into the wall"));
+
     public static readonly Phase P5 = new(Instance, "P5", 32, 517,
         init: world =>
         {

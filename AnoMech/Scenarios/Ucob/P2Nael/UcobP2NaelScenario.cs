@@ -30,17 +30,13 @@ public sealed class UcobP2NaelScenario : IScenario
     // The run's clock: Heavensfall lands at N, and the divebombs count from the fourth quote, D.
     public const float N = 6.0f;
     public const float D = N + 131.25f;
-    public const float SheFalls = D + 25.0f;
+    public const float SheFalls = D + 26.0f;
 
     // Her first swing as she turns targetable, then one each 3.03 s she isn't casting, within the sheet's range 5 past
     // both hitboxes.
     private const float SheTurnsTargetable = N + 13.55f;
     private const float AutoAttackEvery = 3.03f;
     private const float AutoAttackReachPastHerHitbox = 5f;
-
-    // UNVERIFIED: Bahamut's Claw's gap between its five hits.
-    private const int ClawHits = 5;
-    private const float ClawHitsApart = 0.6f;
 
     // Retail's music: P1's track plays on, 141.45 s in, until the director changes it 3.12 s before Heavensfall lands.
     private const ushort BgmHers = 199;
@@ -118,7 +114,7 @@ public sealed class UcobP2NaelScenario : IScenario
     private SimEnemy? ragnarok;
     private readonly Dictionary<UcobDragon, SimEnemy?> dragons = [];
     private UcobLightPatches lightPatches = new();
-    private readonly UcobPuddles hypernovas = new(HypernovaPuddle);
+    private UcobPuddles hypernovas = new(HypernovaPuddle);
 
     internal UcobP2NaelState? State => state;
 
@@ -127,6 +123,8 @@ public sealed class UcobP2NaelScenario : IScenario
         world = worldParam;
         state = new UcobP2NaelState(world.Rng, settingsWindow.Overrides, world.Party.PlayerRole);
         lightPatches = state.LightPatches;
+        hypernovas = new UcobPuddles(HypernovaPuddle);
+        dragons.Clear();
         state.Hypernovas = hypernovas;
         SpawnNaelAndHelpers();
         state.Nael = nael;
@@ -247,8 +245,8 @@ public sealed class UcobP2NaelScenario : IScenario
 
     private void Claw(float at)
     {
-        for (var hit = 0; hit < ClawHits; hit++)
-            world.Events.Add(at + hit * ClawHitsApart, () =>
+        for (var hit = 0; hit < Actions.ClawHits; hit++)
+            world.Events.Add(at + hit * Actions.ClawHitsApart, () =>
             {
                 if (nael is { } her && her.IsAlive() && HerTarget() is { } target) her.Cast(Actions.BahamutsClaw, target);
             });
@@ -561,12 +559,4 @@ public sealed class UcobP2NaelScenario : IScenario
     private static float HeadingFrom(Vector3 from, Vector3 to) => MathF.Atan2(to.X - from.X, to.Z - from.Z);
 
     private static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.X, a.Z), new Vector2(b.X, b.Z));
-}
-
-public enum UcobQuoteMove
-{
-    Dynamo,
-    Chariot,
-    Beam,
-    RavenDive,
 }

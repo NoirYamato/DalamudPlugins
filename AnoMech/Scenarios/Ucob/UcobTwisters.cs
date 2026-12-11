@@ -10,12 +10,12 @@ using Actions = AnoMech.Scenarios.Ucob.UcobActions;
 namespace AnoMech.Scenarios.Ucob;
 
 // Twintania's twisters: each drops under a player where it stands and, once armed, goes off under the first player to
-// touch it; anyone still on theirs goes up with it as it arms. UNVERIFIED: how long one lasts untouched (6 s at least),
-// and the EObjs' Arg2.
+// touch it; anyone still on theirs goes up with it as it arms. One nobody touches is gone 6.85 s after it drops.
+// UNVERIFIED: the EObjs' Arg2.
 public sealed class UcobTwisters
 {
     public const float ArmedAfter = 0.75f;
-    public const float LastsFor = 6.5f;
+    public const float LastsFor = 6.85f;
     private const float BotsKeepClear = 0.6f;
     private const uint Arg2Base = 0x40;
 

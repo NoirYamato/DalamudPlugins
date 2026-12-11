@@ -8,12 +8,12 @@ using Actions = AnoMech.Scenarios.Ucob.UcobActions;
 namespace AnoMech.Scenarios.Ucob;
 
 // Twintania's Liquid Hell: each drop hits its target, and a burning puddle shows where it stood a second later. Anyone
-// standing in a puddle takes Burns and dies of it if still in it a second later. UNVERIFIED: how long a puddle lasts,
-// that Burns kills after a second, and the EObjs' Arg2.
+// standing in a puddle takes Burns and dies of it if still in it a second later; a puddle is gone 15 s after it shows.
+// UNVERIFIED: that a puddle burns for as long as it shows, that Burns kills after a second, and the EObjs' Arg2.
 public sealed class UcobLiquidHell
 {
     public const float PuddleAfter = 1.0f;
-    public const float PuddleLasts = 20f;
+    public const float PuddleLasts = 15f;
     private const float BurnsKillsAfter = 1.0f;
     private const float BurnsDuration = 15f;
 
