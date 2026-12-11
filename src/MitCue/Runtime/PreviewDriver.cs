@@ -330,8 +330,12 @@ internal sealed class PreviewDriver
         if (first == null)
             return (null, currentJob);
 
-        // Not playing a job of this plan: preview it as a job whose column the player picked, else its first job.
+        // No plan for the current job (LPDU TEA, which is opt-in, before the player chooses it): preview the fight's first
+        // plan as the current job when the plan has calls for it, else as a job whose column the player picked, else its
+        // first job.
         var jobs = PlanStore.JobsOf(first.Plan).ToList();
+        if (currentJob != Job.None && jobs.Contains(currentJob))
+            return (first, currentJob);
         var job = jobs.FirstOrDefault(j => this.plans.SavedMapping(first.Plan, j)?.AssigneeKey != null);
         if (job == Job.None)
             job = jobs.FirstOrDefault();

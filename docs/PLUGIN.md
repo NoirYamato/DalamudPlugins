@@ -172,12 +172,11 @@ empty value means "no plan"). Without a choice it is automatic: the bundled plan
 (`PlanStore.BundledDefaults`, by plan id: `top/WHM` → *NoirMit - WHM*, `top/SCH` → *LPDU TOP Mitigation*, so
 *Carry the Clear - SCH*, first by name, is never automatic), else the first bundled plan for the job by
 name (a share code of a bundled plan counts as that plan: `PlanStore` remembers the bundled plans' ids), else
-the player's first own plan for the fight that has a column or entries for the job. In TEA that is *LPDU TEA
-Heal/Mit*, the only bundled plan, with no `BundledDefaults` entry: the plan of every job it names
-(`PlanStore.JobsOf`, the jobs of its columns and entries), which is every job but the melee jobs other than
-the Monk (the "Melee 1" and "Melee 2" columns name no job; the Monk's Mantra calls under "Extras" do). A TEA
-plan the player imported without making it active gives way to it while it is bundled (see share codes below).
-DMU ships no plan. A choice of a plan that is gone (*Carry the Clear – WHM + SCH*, bundled in 0.1.0.1 only)
+the player's first own plan for the fight that has a column or entries for the job. A bundled plan in
+`PlanStore.OptInBundled` is never automatic: *LPDU TEA Heal/Mit*, TEA's only bundled plan, is used only when
+chosen (since 0.1.0.8; 0.1.0.7 made it the automatic plan of every job it names), so in TEA the player's own
+plan is the automatic one, and a user plan with its id (its share code, or LPDU's sheet imported in game)
+ranks among the player's own plans. DMU ships no plan. A choice of a plan that is gone (*Carry the Clear – WHM + SCH*, bundled in 0.1.0.1 only)
 counts as automatic. An imported plan replaces a bundled plan only when chosen: the import window's **Make it
 my active plan …**, the Plans tab's **Make an imported share code my active plan as …**
 (`PlanStore.ImportShareCode` with the current job; it sets the plan only when it has calls for that job,
@@ -188,15 +187,16 @@ message names those slots and says to choose the plan and then the slot's column
 party slot** is not set at all, to set it first: the message reads the setting itself, so a usual slot of
 another role, which the column below does not use, also gets the column hint and the player's main job keeps
 its slot), or the **Active plan** combo. A share code of a bundled plan has that plan's id and takes its
-place, also in the automatic choice: it stays the automatic plan of the job the bundled plan is meant for, and
-a copy of *LPDU TEA Heal/Mit* that of every job it names.
+place, also in the automatic choice: it stays the automatic plan of the job the bundled plan is meant for. A
+copy of an opt-in plan (*LPDU TEA Heal/Mit*) is one of the player's own plans, in their order.
 
 **Settings version 2.** `Configuration.Version` is 2 since the first MitCue with a bundled TEA plan. On the first
 load of version 1 settings (MitCue up to 0.1.0.6) that reads every plan file, `PlanStore.MigrateFromVersion1`
 works out, for every fight and job of the plans, the plan version 1 chose automatically (without the plans bundled
 since, LPDU TEA, and with a share code of a bundled plan among the player's own plans). Where the job has no
-choice and now gets another plan, that plan is chosen for it: above all the player's own TEA plan (the first by
-name that names the job), and also an own plan that version 1 put before a copy of a bundled plan. Choices stay,
+choice and now gets another plan, that plan is chosen for it: an own plan that version 1 put before a copy of a
+bundled plan (in 0.1.0.7, where LPDU TEA was automatic, also the player's own TEA plan; since 0.1.0.8 LPDU TEA is
+opt-in, so TEA's automatic plans are version 1's again). Choices stay,
 "no plan" included, and the settings are saved as version 2, so it happens once; new settings start at version 2.
 When the plans folder cannot be listed or a plan file cannot be read (`File.ReadAllText` throws: another program
 holds it, its cloud folder is offline, a link's target is gone), the migration waits: no choice is set, `Version`
@@ -356,8 +356,9 @@ TOP's P2 is entered by the 7B40 cast at 203.4, not by the `MapEffect` at 200.0. 
 - **Plan.** The plan and column the live session would use for the current job in the current party (of a
   job's tank pairs, the one with the party's co-tank; outside a party, the first). Without one (a crafter;
   in TOP, a melee job without a chosen plan; in TEA, such a job other than the Monk), the first plan for the
-  fight (user plans first, then bundled, each by name), as the job of the column saved for it, else as its
-  first job: in TOP without user plans, *Carry the Clear - SCH* as SCH; in TEA, *LPDU TEA Heal/Mit* as SCH.
+  fight (user plans first, then bundled, each by name), as the current job when the plan names it, else as
+  the job of the column saved for it, else as its first job: in TOP without user plans, *Carry the Clear -
+  SCH*; in TEA, *LPDU TEA Heal/Mit* (opt-in, so the player can try it before choosing it).
   The co-healer's calls are chosen as in §1.5; the party is used only when the preview plays the current
   job, so outside a party, or as another job, no column is left out for a job nobody in the party plays
   (LPDU's "H1 AST" shows for the Scholar). When the seat is a guess or not known (§1.5), the start message
@@ -535,10 +536,10 @@ saw, the phase, and roughly the fight time. Attach the debug report and, for TOP
         SCH)*. *Carry the Clear - SCH* is in the **Active plan** list but never automatic: choosing it shows
         column *(suggested) Scholar (SCH)*; then set the row back to *(automatic: the bundled plan for this
         job, else my own plan for it)*;
-  - [ ] the TEA rows: as White Mage, *(automatic) LPDU TEA Heal/Mit*, column *(suggested) White Mage (WHM)*;
-        as Scholar, *(automatic) LPDU TEA Heal/Mit*, column *(suggested) Scholar (SCH)*. If you had a TEA
-        plan of your own before updating from 0.1.0.6 or older, the rows of the jobs it names show it instead,
-        without *(automatic)*;
+  - [ ] the TEA rows: *(automatic: none)*, or your own TEA plan if you have one; *LPDU TEA Heal/Mit* is in
+        the **Active plan** list but never automatic. Choose it as White Mage: column *(suggested) White Mage
+        (WHM)*; as Scholar: column *(suggested) Scholar (SCH)*. Choose it for the tank and Monk rows too
+        before the next two checks;
   - [ ] the TEA rows of the tanks: column *(suggested, a guess) (any column for my job in slot MT)*; hovering
         it shows *Your slot is a guess: MT (the plan has WAR calls in MT and OT). If you play OT, choose "Tank
         2" under "My column" in /mitcue > Plans.* (with the row's job; without a usual slot, it names *"My

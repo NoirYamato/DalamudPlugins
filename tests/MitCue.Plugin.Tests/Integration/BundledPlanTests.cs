@@ -43,11 +43,16 @@ public class BundledPlanTests
     private static List<string> OwnEntryIds(SessionManagerTests.Parts parts) =>
         parts.Manager.Session!.Scheduler.All.Select(r => r.Entry.Id).Distinct().ToList();
 
-    /// <summary>The live session in TEA as <paramref name="job"/> with the usual slot <paramref name="slot"/>.</summary>
-    private static SessionManagerTests.Parts LiveInTea(Job job, string? slot, Configuration? config = null)
+    /// <summary>
+    /// The live session in TEA as <paramref name="job"/> with the usual slot <paramref name="slot"/>, with LPDU TEA chosen
+    /// for the job (it is opt-in) unless <paramref name="choose"/> is false.
+    /// </summary>
+    private static SessionManagerTests.Parts LiveInTea(Job job, string? slot, Configuration? config = null, bool choose = true)
     {
         config ??= new Configuration();
         config.DefaultSlot = slot;
+        if (choose)
+            config.ActivePlans[PlanStore.ActiveKey("tea", job)] = LpduTea;
         var parts = SessionManagerTests.NewManager(config);
         parts.Manager.Update(SessionManagerTests.InTea(job));
         return parts;
@@ -177,7 +182,7 @@ public class BundledPlanTests
     [Fact]
     public void WhereNoBundledPlanCoversTheJobTheImportedPlanIsTheAutomaticOne()
     {
-        // DMU ships no plan; TEA's bundled plan covers the Scholar, so an imported TEA plan is theirs only when chosen.
+        // DMU ships no plan, and TEA's bundled plan is opt-in: in both, the player's own plan is the automatic one.
         var parts = SessionManagerTests.NewManager();
         parts.Plans.EnsureLoaded();
         var dmu = new MitPlan { Id = "dmu-own", Name = "My DMU plan", Fight = "dmu", Entries = [Kit.Entry("p1.pull", 0, Kit.SacredSoil, "Sacred Soil", Job.SCH)] };
@@ -187,8 +192,65 @@ public class BundledPlanTests
 
         Assert.Equal("dmu-own", parts.Plans.ActivePlanFor("dmu", Job.SCH, out var automatic)?.Id);
         Assert.True(automatic);
-        Assert.Equal(LpduTea, parts.Plans.ActivePlanFor("tea", Job.SCH, out automatic)?.Id);
+        Assert.Equal("tea-own", parts.Plans.ActivePlanFor("tea", Job.SCH, out automatic)?.Id);
         Assert.True(automatic);
+    }
+
+    [Theory]
+    [InlineData(Job.WHM)]
+    [InlineData(Job.SCH)]
+    [InlineData(Job.SGE)]
+    [InlineData(Job.WAR)]
+    [InlineData(Job.MNK)]
+    [InlineData(Job.BRD)]
+    public void TheTeaPlanIsUsedOnlyWhenThePlayerChoosesIt(Job job)
+    {
+        // Asked on 2026-12-11: the bundled TEA plan should be flexible for users, opt-in like Carry the Clear - SCH. In
+        // 0.1.0.7 it was the automatic plan of every job it names.
+        var parts = LiveInTea(job, null, choose: false);
+
+        Assert.Null(parts.Plans.ActivePlanFor("tea", job, out var automatic));
+        Assert.True(automatic);
+        Assert.Null(parts.Manager.Session);
+        Assert.EndsWith($": no plan for {job}. Choose one in /mitcue > Plans.", parts.Manager.Status, StringComparison.Ordinal);
+        Assert.Contains(parts.Plans.ForFight("tea"), p => p.Id == LpduTea && p.Origin == PlanOrigin.Bundled); // listed, to choose
+
+        parts.Plans.SetActive("tea", job, LpduTea);
+        parts.Manager.Update(SessionManagerTests.InTea(job, 2));
+        Assert.Equal(LpduTea, parts.Manager.Plan?.Id);
+        Assert.False(parts.Manager.PlanIsAutomatic);
+        Assert.NotEmpty(OwnEntries(parts));
+    }
+
+    [Fact]
+    public void OnTeaAShareCodeOfLpduTeaIsTheirsOnlyWhenChosen()
+    {
+        // The copy of an opt-in plan is one of the player's own plans: it neither replaces the player's own unchosen TEA
+        // plan nor becomes the automatic plan of a job without one.
+        var parts = SessionManagerTests.NewManager();
+        parts.Plans.EnsureLoaded();
+        var own = new MitPlan { Id = "own", Name = "Aa my own plan", Fight = "tea", Entries = [Kit.Entry("p1.pull", 0, Kit.SacredSoil, "Sacred Soil", Job.SCH)] };
+        Assert.True(parts.Plans.Save(own, out var error), error);
+        Assert.Equal("own", parts.Plans.ActivePlanFor("tea", Job.SCH)?.Id);
+
+        var code = PlanSerializer.ToShareCode(parts.Plans.Get(LpduTea)!.Plan);
+        Assert.True(parts.Plans.ImportShareCode(code, Job.SCH, makeActive: false, out _, out var message), message);
+
+        Assert.Equal(PlanOrigin.User, parts.Plans.Get(LpduTea)!.Origin);
+        Assert.Equal("own", parts.Plans.ActivePlanFor("tea", Job.SCH, out var automatic)?.Id);
+        Assert.True(automatic);
+        Assert.Contains("Your active plan for TEA as SCH stays \"Aa my own plan\"", message, StringComparison.Ordinal);
+        Assert.Equal(LpduTea, parts.Plans.ActivePlanFor("tea", Job.WAR, out automatic)?.Id); // the only own plan naming the Warrior
+        Assert.True(automatic);
+
+        Assert.True(parts.Plans.ImportShareCode(code, Job.SCH, makeActive: true, out _, out message), message);
+        Assert.Equal(LpduTea, parts.Plans.ActivePlanFor("tea", Job.SCH, out automatic)?.Id);
+        Assert.False(automatic);
+
+        // Deleting the copy brings the bundled plan back, still chosen.
+        Assert.True(parts.Plans.Delete(LpduTea, out error), error);
+        Assert.Equal((LpduTea, PlanOrigin.Bundled), (parts.Plans.ActivePlanFor("tea", Job.SCH)?.Id, parts.Plans.Get(LpduTea)!.Origin));
+        Assert.Null(parts.Plans.ActivePlanFor("tea", Job.WAR));
     }
 
     [Fact]
@@ -219,11 +281,11 @@ public class BundledPlanTests
         Assert.Equal((2, 1), (config.Version, saves));
         (string Fight, Job Job, string? Plan, bool Automatic)[] expected =
         [
-            ("tea", Job.SCH, "tea-own", false), // the first own plan by name
-            ("tea", Job.PLD, "tea-zz", false),
+            ("tea", Job.SCH, "tea-own", true), // the first own plan by name, automatic again since LPDU TEA is opt-in
+            ("tea", Job.PLD, "tea-zz", true),
             ("tea", Job.WHM, null, false), // "no plan" stays
-            ("tea", Job.SGE, LpduTea, true), // no own plan names the Sage
-            ("tea", Job.WAR, LpduTea, true),
+            ("tea", Job.SGE, null, true), // no own plan names the Sage
+            ("tea", Job.WAR, null, true),
             ("top", Job.WAR, "top-own", false),
             ("top", Job.WHM, NoirMitWhm, true),
             ("top", Job.SCH, Lpdu, true), // BundledDefaults: the copy of LPDU TOP, as before
@@ -236,7 +298,7 @@ public class BundledPlanTests
         Assert.Equal(1, saves);
         var fresh = new PlanStore(dir, new Configuration(), () => { }, Kit.Errors());
         fresh.EnsureLoaded();
-        Assert.Equal(LpduTea, fresh.ActivePlanFor("tea", Job.SCH)?.Id);
+        Assert.Equal("tea-own", fresh.ActivePlanFor("tea", Job.SCH)?.Id);
         Assert.Equal(Lpdu, fresh.ActivePlanFor("top", Job.WAR)?.Id);
     }
 
@@ -277,8 +339,8 @@ public class BundledPlanTests
         var next = new PlanStore(dir, config, () => saves++, Kit.Errors()); // the next start: the file reads again
         next.EnsureLoaded();
         Assert.Equal((2, 1), (config.Version, saves));
-        (Job Job, string Plan)[] expected = [(Job.SCH, "tea-own"), (Job.WHM, "tea-own"), (Job.PLD, "tea-zz")];
-        Assert.Equal(expected, expected.Select(e => (e.Job, next.ActivePlanFor("tea", e.Job, out var automatic) is { } p && !automatic ? p.Id : "?")));
+        (Job Job, string Plan, bool Automatic)[] expected = [(Job.SCH, "tea-own", false), (Job.WHM, "tea-own", true), (Job.PLD, "tea-zz", true)];
+        Assert.Equal(expected, expected.Select(e => (e.Job, next.ActivePlanFor("tea", e.Job, out var automatic)?.Id ?? "?", automatic)));
     }
 
     [Fact]
@@ -305,12 +367,12 @@ public class BundledPlanTests
             store.EnsureLoaded();
 
         Assert.Equal(1, config.Version);
-        (Job Job, string Plan)[] waiting = [(Job.SCH, "tea-own"), (Job.WHM, "tea-own"), (Job.PLD, LpduTea), (Job.SGE, LpduTea)];
-        Assert.Equal(waiting, waiting.Select(e => (e.Job, store.ActivePlanFor("tea", e.Job, out var automatic) is { } p && automatic ? p.Id : "?")));
+        (Job Job, string Plan)[] waiting = [(Job.SCH, "tea-own"), (Job.WHM, "tea-own"), (Job.PLD, "none"), (Job.SGE, "none")]; // LPDU TEA is opt-in
+        Assert.Equal(waiting, waiting.Select(e => (e.Job, store.ActivePlanFor("tea", e.Job, out var automatic) is var p && automatic ? p?.Id ?? "none" : "?")));
 
         store.Reload(); // "Reload plans": the file reads again
         Assert.Equal(2, config.Version);
-        (Job Job, string Plan, bool Automatic)[] migrated = [(Job.SCH, "tea-own", false), (Job.WHM, "tea-own", false), (Job.PLD, "tea-zz", false), (Job.SGE, LpduTea, true)];
+        (Job Job, string Plan, bool Automatic)[] migrated = [(Job.SCH, "tea-own", true), (Job.WHM, "tea-own", true), (Job.PLD, "tea-zz", true), (Job.SGE, "?", true)];
         Assert.Equal(migrated, migrated.Select(e => (e.Job, store.ActivePlanFor("tea", e.Job, out var automatic)?.Id ?? "?", automatic)));
     }
 
@@ -331,14 +393,14 @@ public class BundledPlanTests
     [InlineData(Job.DNC, "R2", null, "R2", 7)]
     [InlineData(Job.RDM, "R2", null, "R2", 6)]
     [InlineData(Job.BLM, null, null, null, 6)]
-    public void OnTeaEveryJobWithCallsGetsLpduTeaWithoutChoosing(Job job, string? slot, string? column, string? mappedSlot, int entries)
+    public void OnTeaEveryJobWithCallsThatChoosesLpduTeaGetsItsColumn(Job job, string? slot, string? column, string? mappedSlot, int entries)
     {
         // LPDU's TEA sheet has a column per healer job, seats for the tanks and melee ("Tank 1" = MT), a column per ranged
         // role ("Phys Range", "Caster": calls per job) and "Extras" (calls for the jobs they name, in no column). It is
-        // the only TEA plan, so it is the automatic one of every job it names, with no PlanStore.BundledDefaults entry.
+        // opt-in (PlanStore.OptInBundled): chosen, the column is suggested.
         var parts = LiveInTea(job, slot);
 
-        Assert.True(parts.Manager.PlanIsAutomatic);
+        Assert.False(parts.Manager.PlanIsAutomatic);
         Assert.Equal(LpduTea, parts.Manager.Plan?.Id);
         var mapping = parts.Manager.Mapping!;
         Assert.True(mapping.IsSuggestion);
@@ -399,7 +461,7 @@ public class BundledPlanTests
     {
         // DESIGN §7: a plan whose calls for the player's seat are only in job-less slot columns ("Melee 1") is not chosen
         // automatically. The Ninja chooses it; the seat's calls then come with the usual slot.
-        var parts = LiveInTea(Job.NIN, "M1");
+        var parts = LiveInTea(Job.NIN, "M1", choose: false);
         Assert.Null(parts.Plans.ActivePlanFor("tea", Job.NIN, out var automatic));
         Assert.True(automatic);
 
@@ -429,7 +491,7 @@ public class BundledPlanTests
         // Review findings B02/C11: every tank job has calls in "Tank 1" (MT) and "Tank 2" (OT), and the party cannot tell
         // the tanks apart, so two tanks without a usual slot both followed Tank 1 (both the MT's Reprisals, none of Tank
         // 2's), and nothing said so. The choice stays; the status and, once per plan and job, chat say it is a guess.
-        var config = new Configuration { DefaultSlot = slot };
+        var config = new Configuration { DefaultSlot = slot, ActivePlans = { [PlanStore.ActiveKey("tea", job)] = LpduTea } };
         var parts = SessionManagerTests.NewManager(config);
         parts.Manager.Update(InTeaParty(job));
 
@@ -465,7 +527,7 @@ public class BundledPlanTests
         // "Melee 1" and "Melee 2": without a melee slot the status said only "Ready", with none of them.
         var parts = LiveInTea(Job.MNK, slot);
 
-        Assert.True(parts.Manager.PlanIsAutomatic);
+        Assert.False(parts.Manager.PlanIsAutomatic);
         Assert.DoesNotContain(OwnEntries(parts), e => e.Who.Slot != null); // no Feint of a seat
         var hint = $"Your slot (M1 or M2) is not known, so its calls are not shown: {how}.";
         Assert.EndsWith(" entries are yours). " + hint, parts.Manager.Status, StringComparison.Ordinal);
@@ -491,6 +553,7 @@ public class BundledPlanTests
     {
         var parts = SessionManagerTests.NewManager();
         parts.Plans.EnsureLoaded();
+        parts.Plans.SetActive("tea", Job.WAR, LpduTea);
         parts.Plans.SetMapping(parts.Plans.Get(LpduTea)!.Plan, Job.WAR, new PlayerMapping { AssigneeKey = "Tank 2", Slot = "OT" }); // as /mitcue > Plans saves it
 
         parts.Manager.Update(InTeaParty(Job.WAR));
@@ -535,14 +598,13 @@ public class BundledPlanTests
     }
 
     [Theory]
-    [InlineData("tea", Job.SCH, LpduTea, "p1.pull", Kit.SacredSoil, "Sacred Soil")]
-    [InlineData("tea", Job.WAR, LpduTea, "p1.pull", Kit.Reprisal, "Reprisal")]
     [InlineData("top", Job.WAR, Lpdu, "p1.pantokrator", Kit.Reprisal, "Reprisal")]
     public void AShareCodeOfABundledPlanKeepsItsPlaceOverThePlayersOwnPlan(string fight, Job job, string bundledId, string mechanic, uint action, string name)
     {
         // Review finding (C13): the share code of a bundled plan replaces it with a user plan of the same id. With the box
         // unticked, the player's own unchosen plan for the fight that sorts first by name became the automatic one where no
-        // BundledDefaults entry names the plan (every TEA job, TOP's Warrior), and the message said the plan stayed.
+        // BundledDefaults entry names the plan (TOP's Warrior), and the message said the plan stayed. TEA's bundled plan is
+        // opt-in since 0.1.0.8: OnTeaAShareCodeOfLpduTeaIsTheirsOnlyWhenChosen.
         var parts = SessionManagerTests.NewManager();
         parts.Plans.EnsureLoaded();
         var own = new MitPlan { Id = "own", Name = "Aa my own plan", Fight = fight, Entries = [Kit.Entry(mechanic, 0, action, name, job)] };
@@ -724,7 +786,7 @@ public class BundledPlanTests
     {
         // Review finding C14: the Black Mage's Addles ("Caster") reached a Bard's rows only after the Bard picked "Phys Range"
         // in /mitcue > Plans, and a Monk in "Melee 1" never saw them.
-        var config = new Configuration { ShowOtherAssignees = true, DefaultSlot = slot };
+        var config = new Configuration { ShowOtherAssignees = true, DefaultSlot = slot, ActivePlans = { [PlanStore.ActiveKey("tea", job)] = LpduTea } };
         var parts = SessionManagerTests.NewManager(config);
         parts.Plans.EnsureLoaded();
         if (column != null)

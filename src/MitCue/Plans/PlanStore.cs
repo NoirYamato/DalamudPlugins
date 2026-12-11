@@ -78,6 +78,18 @@ internal sealed class PlanStore
     };
 
     /// <summary>
+    /// Bundled plans that no job gets automatically: a player uses one only by choosing it in /mitcue > Plans (or with the
+    /// share-code or import window's "make it my active plan"), as with "Carry the Clear - SCH". LPDU's TEA plan was the
+    /// automatic TEA plan of every job it names in 0.1.0.7; since 0.1.0.8 the player chooses it, and a TEA plan of their
+    /// own (also an in-game import of LPDU's sheet, a user plan with this id) is the automatic one again, as in 0.1.0.6.
+    /// A choice saved in the settings stays.
+    /// </summary>
+    internal static readonly IReadOnlySet<string> OptInBundled = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "a5c2ab3b-a8c7-53e7-8a49-74e85a0777d7", // plans/tea-lpdu.yaml: LPDU TEA Heal/Mit
+    };
+
+    /// <summary>
     /// The bundled plans a configuration of version 1 (MitCue up to 0.1.0.6) did not have (<see cref="MigrateFromVersion1"/>):
     /// LPDU's TEA plan, the first bundled TEA plan.
     /// </summary>
@@ -441,21 +453,20 @@ internal sealed class PlanStore
     /// <summary>
     /// The active plan for a fight and job: the user's choice when set, otherwise (<paramref name="automatic"/> = true)
     /// the bundled plan meant for the job (<see cref="BundledDefaults"/>), else the first other bundled plan by name with a
-    /// column or entries for the job, else the first of the user's own plans for it. Null when there is none or the user
-    /// chose "no plan". The share code of a bundled plan (a user plan with its id: <see cref="Save"/>) takes that plan's
-    /// place in this order too, so importing LPDU TEA's own share code keeps it the automatic plan, whatever other plans the
-    /// player has for the fight.
+    /// column or entries for the job that is not opt-in (<see cref="OptInBundled"/>), else the first of the user's own
+    /// plans for it. Null when there is none or the user chose "no plan". The share code of a bundled plan (a user plan
+    /// with its id: <see cref="Save"/>) takes that plan's place in this order too, so importing LPDU TOP's own share code
+    /// keeps it the automatic plan, whatever other plans the player has for the fight. The copy of an opt-in plan is one
+    /// of the player's own plans, in their order.
     /// </summary>
     /// <remarks>
     /// A plan the user imports (or receives as a share code) replaces a bundled plan only when they choose it: the import
     /// window's "Make it my active plan" and the share-code import's checkbox do that, and so does the Plans tab. So a
     /// White Mage who imports the co-healer's LPDU share code to look at it keeps NoirMit - WHM. TEA's only bundled plan
-    /// (LPDU's TEA sheet) is the automatic one of every job it names, with no <see cref="BundledDefaults"/> entry. Where no
-    /// bundled plan covers the job (DMU ships none; LPDU's TEA sheet names no melee job but the Monk, as the calls of
-    /// its melee seats are job-less), the user's own plan is the automatic one. While the settings are still at version 1
-    /// (<see cref="MigrateFromVersion1"/> waits for a plan file it could not read), a job keeps the plan version 1 gave it
-    /// automatically, so LPDU TEA takes no own plan's place before the migration has pinned it; a job version 1 gave none
-    /// gets this order's plan.
+    /// (LPDU's TEA sheet) is opt-in (<see cref="OptInBundled"/>): no job gets it unchosen. Where no bundled plan covers the
+    /// job (DMU ships none, TEA's is opt-in), the user's own plan is the automatic one. While the settings are still at
+    /// version 1 (<see cref="MigrateFromVersion1"/> waits for a plan file it could not read), a job keeps the plan version
+    /// 1 gave it automatically; a job version 1 gave none gets this order's plan.
     /// </remarks>
     public StoredPlan? ActivePlanFor(string fightKey, Job job, out bool automatic)
     {
@@ -474,15 +485,18 @@ internal sealed class PlanStore
         automatic = true;
         if (this.config.Version < 2 && this.Version1Plan(fightKey, job) is { } before)
             return before;
-        var candidates = this.ForFight(fightKey).Where(p => JobsOf(p.Plan).Contains(job)).ToList();
+        var candidates = this.ForFight(fightKey).Where(p => JobsOf(p.Plan).Contains(job) && !IsOptIn(p)).ToList();
 
         // By id: a share code of a bundled plan replaces it in the list (same id) and stays the plan meant for the job, and
         // in the bundled plans' place (user plans are listed first, so it is sorted in among them by name).
         if (BundledDefaults.TryGetValue(key, out var defaultId) && candidates.FirstOrDefault(p => string.Equals(p.Id, defaultId, StringComparison.OrdinalIgnoreCase)) is { } recommended)
             return recommended;
-        return candidates.Where(p => this.bundledIds.Contains(p.Id)).OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase).FirstOrDefault()
+        return candidates.Where(p => this.bundledIds.Contains(p.Id) && !OptInBundled.Contains(p.Id)).OrderBy(p => p.DisplayName, StringComparer.CurrentCultureIgnoreCase).FirstOrDefault()
                ?? candidates.FirstOrDefault();
     }
+
+    /// <summary>A bundled plan that a job gets only when the player chooses it (<see cref="OptInBundled"/>).</summary>
+    internal static bool IsOptIn(StoredPlan plan) => plan.Origin == PlanOrigin.Bundled && OptInBundled.Contains(plan.Id);
 
     /// <summary>The active plan for a fight and job (see <see cref="ActivePlanFor(string, Job, out bool)"/>).</summary>
     public StoredPlan? ActivePlanFor(string fightKey, Job job) => this.ActivePlanFor(fightKey, job, out _);
@@ -492,7 +506,8 @@ internal sealed class PlanStore
     /// plan automatically than with version 1, the plan they had is chosen for them, so an update never changes a player's
     /// plan unasked. Version 1 had no bundled TEA plan (<see cref="BundledSinceVersion2"/>): the player's own TEA plan (the
     /// first by name that names the job) was the job's automatic plan, also after a share-code import with the box unticked
-    /// or a plan file put in the plans folder, and LPDU TEA would now take its place. Version 1 also ranked the share code
+    /// or a plan file put in the plans folder, and in 0.1.0.7 LPDU TEA took its place (since 0.1.0.8 it is opt-in:
+    /// <see cref="OptInBundled"/>, so TEA's automatic plans are version 1's again and nothing is pinned for them). Version 1 also ranked the share code
     /// of a bundled plan among the player's own plans (<see cref="ActivePlanFor(string, Job, out bool)"/>). Choices made in
     /// /mitcue > Plans, "no plan" included, stay, and so do the automatic plans that are the same as before (TOP's
     /// bundled plans).

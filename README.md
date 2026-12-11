@@ -14,7 +14,7 @@ sheet) and a Scholar (H2) on the *LPDU* TOP plan. Both plans come with the plugi
 | Fight | Zone id | Sync level | Plans that come with MitCue |
 |-------|---------|------------|-----------------------------|
 | The Omega Protocol (Ultimate), TOP | 1122 | 90 | *NoirMit - WHM*, *Carry the Clear - SCH*, *LPDU TOP Mitigation* |
-| The Epic of Alexander (Ultimate), TEA | 887 | 80 | *LPDU TEA Heal/Mit* |
+| The Epic of Alexander (Ultimate), TEA | 887 | 80 | *LPDU TEA Heal/Mit* (choose it under **Active plan**) |
 | Dancing Mad (Ultimate), DMU | 1363 | 100 | none: [import](#importing-a-plan) your own |
 
 The TEA and DMU fight data is a first draft. TEA's has been mapped onto LPDU's TEA sheet; no mitigation sheet
@@ -106,9 +106,10 @@ real fight. Use it to place the overlay and to read through a plan before raid n
 - **Which plan:** the plan MitCue would use in the fight on your current job, with the column and co-healer
   rows it would use in your current party. If no plan applies to your job (for example in town on a crafter,
   or in TOP on a melee job you have chosen no plan for), MitCue takes the first plan for the fight: your own
-  plans first, then the bundled ones, each by name. It previews that plan as the job of the column you chose
-  for it, or else as the plan's first job. In TOP, while you have no TOP plan of your own, that is *Carry the
-  Clear - SCH* as Scholar; in TEA, *LPDU TEA Heal/Mit* as Scholar. DMU has no plan until you import one.
+  plans first, then the bundled ones, each by name. It previews that plan as your current job when the plan
+  has calls for it, else as the job of the column you chose for it, or else as the plan's first job. In TOP,
+  while you have no TOP plan of your own, that is *Carry the Clear - SCH*; in TEA, before you choose a plan,
+  *LPDU TEA Heal/Mit*, so you can try it out before you choose it. DMU has no plan until you import one.
 - **Timing:** a whole-fight preview begins with a simulated 10-second countdown. A phase preview starts
   2 seconds before a simulated pull and jumps to that phase about 2 seconds after the pull. Tick **Run
   /mitcue preview at 4x speed** in **General** to run it 4 times as fast.
@@ -291,7 +292,7 @@ one for TEA. They can't be changed or deleted.
 | *NoirMit - WHM* | *Carry the Clear: TOP Healing Plan*, White Mage tab. The White Mage's automatic plan; called *Carry the Clear – WHM* in 0.1.0.1 |
 | *Carry the Clear - SCH* | the same sheet's Scholar tab. Never automatic: the Scholar's automatic plan is LPDU, so a Scholar chooses it under **Active plan** to follow it. Until you import a TOP plan, the preview also plays it, as SCH, on a job without a TOP plan (see [The preview](#the-preview)) |
 | *LPDU TOP Mitigation* | the *LPDU TOP Mitigation Sheet*: its plan tabs, with all eight seats and the tank pairs |
-| *LPDU TEA Heal/Mit* | the *[LPDU] TEA Heal/Mit* sheet, both tabs: a column per healer job, the tank and melee seats (*Tank 1* = MT, *Tank 2* = OT, *Melee 1*, *Melee 2*), the ranged roles (*Phys Range*, *Caster*) and *Extras*, calls for the jobs they name. The automatic TEA plan of every job but the melee jobs other than the Monk, whose calls are in the melee seats' columns, which name no job (see below) |
+| *LPDU TEA Heal/Mit* | the *[LPDU] TEA Heal/Mit* sheet, both tabs: a column per healer job, the tank and melee seats (*Tank 1* = MT, *Tank 2* = OT, *Melee 1*, *Melee 2*), the ranged roles (*Phys Range*, *Caster*) and *Extras*, calls for the jobs they name. Never automatic: choose it under **Active plan** for each job you play in TEA (since 0.1.0.8; in 0.1.0.7 it was the automatic TEA plan) |
 
 *Carry the Clear – WHM + SCH*, the sheet's combined tab, came with 0.1.0.1 only: a choice of it now falls back
 to the automatic plan. Plans you import are listed as *user* plans.
@@ -304,7 +305,8 @@ job (in green).
 - **Active plan:** the plan you choose. On *(automatic: the bundled plan for this job, else my own plan for
   it)*, MitCue takes the bundled plan meant for the job (TOP: White Mage → *NoirMit - WHM*, Scholar →
   *LPDU TOP Mitigation*, never *Carry the Clear - SCH*), else the first bundled plan by name that names the
-  job in a column or entry (TEA: *LPDU TEA Heal/Mit*), else the first of your own plans by name that names it.
+  job in a column or entry, else the first of your own plans by name that names it. *Carry the Clear - SCH*
+  and *LPDU TEA Heal/Mit* are never automatic: choose them here.
   A plan whose calls for your seat are only in slot columns without a job (LPDU's M1 and M2 for melee jobs,
   and the TEA plan's *Melee 1* and *Melee 2* for melee jobs other than the Monk) is not chosen automatically:
   choose it here. *(no plan: no reminders for this job)* switches MitCue off for that job.
@@ -313,19 +315,19 @@ job (in green).
   **Make it my active plan for … as …** in the import window, or with **Make an imported share code my active
   plan as …** when you import a code (see [Share codes and plan files](#share-codes-and-plan-files)). So a
   White Mage who imports the Scholar's LPDU code with that box unticked (the default), to look at it, keeps
-  *NoirMit - WHM*. DMU has no bundled plan, so there your own plan is the automatic one. In TEA it is the
-  automatic one only for a job that *LPDU TEA Heal/Mit* does not name: a TEA plan you imported without making
-  it your active plan gives way to the bundled LPDU plan until you choose it here. The share code of a bundled
-  plan takes that plan's place until it is deleted, also as the automatic plan: a copy of *LPDU TEA Heal/Mit*
-  stays the TEA plan of every job it names.
+  *NoirMit - WHM*. In DMU and TEA no bundled plan is automatic, so there your own plan is the automatic one.
+  The share code of a bundled TOP plan takes that plan's place until it is deleted, also as the automatic
+  plan. A copy of *LPDU TEA Heal/Mit* (its share code, or the sheet imported in game) counts as one of your
+  own TEA plans.
 
-  An update from 0.1.0.6 or older keeps the plan each job had. Where the new rules would give a job another
-  plan without a choice of yours, above all where a TEA plan of your own was the job's plan (no TEA plan came
-  with MitCue then), MitCue chooses the old plan for that job, once: this table then shows it without
-  *(automatic)*. Your choices, *(no plan)* included, stay. If a plan file of yours cannot be read when MitCue
+  An update keeps your choices. In 0.1.0.7 *LPDU TEA Heal/Mit* was the automatic TEA plan; since 0.1.0.8 a
+  job you didn't choose a TEA plan for gets your own TEA plan, or none: choose *LPDU TEA Heal/Mit* here to
+  keep following it. An update from 0.1.0.6 or older keeps the plan each job had: where the new rules would
+  give a job another plan without a choice of yours, MitCue chooses the old plan for that job, once: this
+  table then shows it without *(automatic)*. Your choices, *(no plan)* included, stay. If a plan file of yours cannot be read when MitCue
   starts (another program holds it, or its cloud folder is offline), MitCue waits with this: **Problems** lists
   the file, and MitCue tries again at every start and on **Reload plans**. Until then each job keeps the plan
-  it had, of the plans MitCue can read: *LPDU TEA Heal/Mit* goes only to jobs without one.
+  it had, of the plans MitCue can read.
 - **My column:** the column you choose, or *(any column for my job)*. A column also shows other columns'
   calls for your slot: those for your job, and those for no job when the slot suits your role (a call in a
   column for a job, such as LPDU's *H1 AST*, is that job's even when it names no job). So on LPDU,
@@ -521,9 +523,9 @@ Read the **Status** line at the top of `/mitcue`:
 - *No supported fight in this zone (…)*: MitCue runs only in TOP, TEA and DMU. Use `/mitcue preview` to see
   the overlay anywhere.
 - *… no plan for SCH. Choose one in /mitcue > Plans.*: no plan applies to your job, or you chose *(no
-  plan)*. In DMU, import a plan first. In TEA, a melee job other than the Monk chooses *LPDU TEA Heal/Mit*
-  under **Active plan** and sets **My usual party slot** to M1 or M2: its calls are in the *Melee 1* and
-  *Melee 2* columns, which name no job.
+  plan)*. In DMU, import a plan first. In TEA, choose *LPDU TEA Heal/Mit* (or your own plan) under **Active
+  plan**; a melee job other than the Monk also sets **My usual party slot** to M1 or M2: its calls are in the
+  *Melee 1* and *Melee 2* columns, which name no job.
 - *… none of its N entries match …*: the plan is active, but the column chosen in **My column** is not
   yours, or your calls are in a slot's column without a job (LPDU's M1 and M2 for melee jobs) and
   **My usual party slot** is not that slot: set it, or choose that column under **My column**.
@@ -543,11 +545,10 @@ The Status line names the plan in use: `Ready: <plan> (N of M entries are yours)
 as a share code is used when you made it your active plan (in the import window, with the share-code
 checkbox, or under **Active plan**), when no bundled plan names your job, or when it is the share code of
 a bundled plan: it takes that plan's place until you delete it (see [Which plan and column MitCue
-uses](#which-plan-and-column-mitcue-uses)). In TEA, *LPDU TEA Heal/Mit* names every job but the melee jobs
-other than the Monk, so a TEA plan you imported without making it your active plan is used only once you
-choose it; an update from 0.1.0.6 or older chose it for the jobs whose plan it was. Choose your plan under
+uses](#which-plan-and-column-mitcue-uses)). In TEA no bundled plan is automatic: choose *LPDU TEA Heal/Mit*
+under **Active plan** to follow it; until then the Status line says there is no plan for your job. Choose your plan under
 **Active plan**; *(automatic: …)* goes back to the bundled plan for your job. If you imported a share code
-of that plan, delete the copy to get the bundled one back.
+of a bundled TOP plan, delete the copy to get the bundled one back.
 
 The Status line also says when your seat in the plan is a guess, or when a slot's calls are left out because
 MitCue does not know your slot (*Your slot is a guess: …*, *Your slot (M1 or M2) is not known …*): set **My
