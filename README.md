@@ -103,6 +103,7 @@ All using default NA pf strats unless noted otherwise:
     - Ultimate Annihilation _by [Asunnya](https://github.com/Asunnya)_
     - Ultimate Suppression _by [WorstAquaPlayer](https://github.com/WorstAquaPlayer)_
 - The Unending Coil of Bahamut (Ultimate) _by [RoarkGit](https://github.com/RoarkGit)_
+    - P1 Twintania _EU_ \[LPDU\] Light PF, from the pull to her third neurolink (no health)
     - P5 Golden Bahamut _EU_ \[LPDU\] Light PF, from Phoenix's raise to the Morn Afah enrage (no health), the Exaflares among it
 - The Epic of Alexander (Ultimate)
     - P1 Living Liquid _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=898892004518371&preview=1), from the pull to the kill

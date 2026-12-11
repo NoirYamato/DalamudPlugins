@@ -24,9 +24,15 @@ namespace AnoMech.Scenarios.Ucob.P5GoldenBahamut;
 // Exaflare sets, upstream's drill's lanes (UcobP5ExaflaresState), each rolled on its own.
 public sealed class UcobP5GoldenBahamutScenario : IScenario
 {
-    // UNVERIFIED: his swing's period and reach.
-    private const float AutoAttackEvery = 3.03f;
+    // Retail's: his first swing after the first Akh Morn, 16.4 s after he turns targetable, then one each 3.04 s he
+    // isn't casting. UNVERIFIED: his reach.
+    private const float FirstSwing = 21.35f;
+    private const float AutoAttackEvery = 3.04f;
     private const float AutoAttackReachPastHisHitbox = 3.5f;
+
+    // Retail's music: the phase's track (UcobZone.P5) plays from 8.55 s after Teraflare, his own from 43.61 s.
+    private const ushort BgmHis = 499;
+    private const float BgmHisAt = 3.61f;
 
     // A follow-up hit's time after the cast's own.
     private const float AkhMornSecondHitAfter = 2.1f;
@@ -76,8 +82,13 @@ public sealed class UcobP5GoldenBahamutScenario : IScenario
         world.Events.Add(194.00f, () => MornAfah(Actions.MornAfah, state.MornAfahTargets[4]));
         MornAfahEnrage(202.10f, state.MornAfahTargets[5]);
 
-        for (var swing = 7.0f; swing < 202f; swing += AutoAttackEvery) world.Events.Add(swing, SwingAtHisTarget);
+        for (var swing = FirstSwing; swing < 202f; swing += AutoAttackEvery) world.Events.Add(swing, SwingAtHisTarget);
     }
+
+    // The run starts 31.45 s into the track before his.
+    public float BgmSecondsAtStart => 31.45f;
+
+    public void RunInstanceEvents(SimWorld instanceWorld) => instanceWorld.Events.Add(BgmHisAt, () => instanceWorld.SwitchBgm(BgmHis));
 
     public void Tick(float delta, float elapsed)
     {

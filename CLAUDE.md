@@ -124,11 +124,13 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
 - UCoB (below), in upstream's `UcobZone` and its `P5` phase: NoirMech's "Neurolinks + Dives" waymark preset ahead of
   upstream's Aether Markers, the seats every UCoB strat places by (`UcobSeats.cs`), P5's ids and actions added to
   upstream's `UcobConstants.cs` and `UcobActions.cs`, `Core/Game/Party/TankPresses.cs` (a tank's invulnerability and
-  limit break 3, pressed for a seat as a player presses them) and one scenario, `P5GoldenBahamut/`, "Golden Bahamut",
-  with an `[LPDU] Light PF` strat. In upstream's `ScenarioCatalog.cs` it takes the place of upstream's P5 Exaflares
-  drill (its `using` and entry); the drill's State takes its boss cast's time and its strat a spot along the lanes to
-  hold, both defaulting to upstream's, so its files and tests stay, off the menu; and in upstream's `README.md`, its
-  line under UCoB in place of the drill's;
+  limit break 3, pressed for a seat as a player presses them), P1's fight-wide pieces (`UcobNeurolinks.cs`,
+  `UcobTwisters.cs`, `UcobLiquidHell.cs`, `UcobHatches.cs`) and two scenarios, `P1Twintania/` "Twintania" and
+  `P5GoldenBahamut/` "Golden Bahamut", each with an `[LPDU] Light PF` strat, and `UcobZone.P1`. In upstream's
+  `ScenarioCatalog.cs` they take the place of upstream's P5 Exaflares drill (their `using`s and entries, P1 first); the
+  drill's State takes its boss cast's time and its strat a spot along the lanes to hold, both defaulting to upstream's,
+  so its files and tests stay, off the menu; and in upstream's `README.md`, their lines under UCoB in place of the
+  drill's;
 - edits the merge of `bd24935` made in upstream's files (Merging): `ZoneControl.cs`'s unload safety stop,
   `ScenarioSession.cs`'s two chat lines and `MainWindow.cs`'s title name `Plugin.DisplayName`, and the main window's
   Pause, Retry and paused title re-ported onto upstream's rebuilt run controls. Its two others are upstream's own
@@ -3853,7 +3855,9 @@ party-only, no solo or multiplayer. Upstream's "Wormhole" scenario is off the me
 ## UCoB
 Upstream's `Scenarios/Ucob/` (The Unending Coil of Bahamut: its zone, the `P5` phase and the P5 Exaflares drill) with
 NoirMech's phases, built one at a time, one scenario per phase and no whole-fight run (the user's picks): P5 first, then
-P1, P2, P4 and P3.
+P1, P2, P4 and P3. Released phase by phase together with UWU's (P1 of both with UCoB P5 first, then each P2, P3, P4).
+- Visuals and boss auto-attacks are checked against the user's ACT logs and game data before a phase ships (the user's
+  rule, after TEA P4's beta colours); what couldn't be confirmed is listed when asking to release.
 - Seats (`UcobSeats`): the guides' spots, four left of the line the strat calls north (L1 to L4) and four right (R1 to
   R4): MT L1, OT R1, H1 L2, H2 R2, M1 L3, M2 R3, the physical ranged L4 (Liquid Hell's baiter), the caster R4.
 - Waymarks: the user's "Neurolinks + Dives" first, so it is the default, then upstream's "Aether Markers".
@@ -3873,8 +3877,11 @@ Phoenix, to the Morn Afah enrage. One strat, EU `[LPDU] Light PF`; party-only, n
   0; targetable 4.95; Morn Afah 5.04, 60.14, 93.48, 143.39 and 194.00; Akh Morn 13.17 (3 hits, shared), 44.64 (4 hits,
   the main tank alone), 107.64 (5, the off tank alone) and 157.57 (6, shared); Exaflares 25.46, 74.31, 124.08 and
   174.90; the enrage 202.10, its first hit with the 10 s bar and 7 more 1.3 s apart. An Akh Morn's second hit lands
-  2.1 s after its first and the rest 1.07 s apart. Timed from one clear; the gaps between hits, the hits' 0.6 s damage
-  delay and his auto-attack (every 3.03 s, 3.5 y past the two hitboxes) are UNVERIFIED.
+  2.1 s after its first and the rest 1.07 s apart. His auto-attack starts at 21.35 (after the first Akh Morn) and swings
+  every 3.04 s. Timed from one clear; the gaps between hits, the hits' 0.6 s damage delay and his auto-attack's reach
+  (3.5 y past the two hitboxes) are UNVERIFIED.
+- Music: the run starts 31.45 s into BGM 517 (the fight's track since Teraflare's lead-in) and switches to 499 at 3.61
+  (`RunInstanceEvents`), as the game's director does.
 - Rules: Morn Afah is a 4 y stack round a rolled seat that needs all eight (fewer kills everyone in it). Akh Morn is a
   4 y circle on his target: a non-tank in one dies; a shared one needs both tanks (one alone dies); an alone one needs
   an invulnerability (`MinMit(1)`, checked as every `MinMit` is: the human's alone, with "Require tank mitigation" and
@@ -3900,3 +3907,56 @@ Phoenix, to the Morn Afah enrage. One strat, EU `[LPDU] Light PF`; party-only, n
 - In-game checks owed: Bahamut Prime drawn golden with the blessing on the party, Morn Afah's and Akh Morn's bars and
   markers on their targets, a bot's invulnerability and limit break 3 showing, the off tank's Provoke turning him, the
   Exaflare arrows, and the enrage's hits.
+
+## UCoB P1 Twintania
+`Scenarios/Ucob/P1Twintania/` in `UcobZone.P1` (weather 32, the duty's BGM 173 from the start, as no music change
+comes at the pull): from the pull to her third neurolink, where she turns untargetable and leaves. One strat, EU
+`[LPDU] Light PF`; party-only, no solo or multiplayer.
+- Not played: health (no push: neurolinks come on the game's clock for a party that pushes no threshold early), enmity
+  (her target is the main tank's seat until a Provoke gives it to another), the second Plummet at the first neurolink
+  (rare in the logs), Aetheric Profusion (the P1 enrage) and the hatches after her third neurolink.
+- Timeline, on the run's clock (medians of the user's 2025 pulls): she takes the main tank 0.5, her own Neurolink
+  status (627) 2.92, first auto-attack 3.38 then every 3.04 s she isn't animation-locked, on her target within 5 y
+  past the two hitboxes; Plummet 6.50; the Fireball marker 10.56; Twister bar 10.63 (twisters drop 1.93 s after it
+  starts); the five-man Fireball 15.81; Death Sentence 19.92; neurolink 1 at 26.93 (N1). N1 +8.57 Liquid Hell x5 1.16
+  s apart on whoever stands farthest; +14.14 Generate (1 hatch); +20.79 Liquid Hell x5; +28.64 Death Sentence; +36.55
+  Generate (1); +40.94 twisters; neurolink 2 at N1+44.50 (N2). N2 +8.58 Liquid Hell x5; +14.13 Generate (2); +20.54
+  the late Fireball marker; +20.75 Liquid Hell x5 on a rolled player (not the main tank or a held hatch); +27.73 the
+  six-man Fireball; +32.86 Death Sentence; +40.01 Plummet; +43.85 Generate (2); +48.24 twisters; +55.41 Plummet;
+  +57.71 Liquid Hell x5; +63.41 Generate (2); +67.57 untargetable (the oviforms still out vanish, UNVERIFIED);
+  neurolink 3 at N2+68.51; she fades 1 s later.
+- Pieces: neurolinks (EObj 0x1E88FF where she stands, 3 y, status 344 while inside); twisters (EObj 0x1E8910 under
+  each of four rolled players, armed 0.75 s later, gone after 6.5 s untouched (UNVERIFIED past the 6.06 s seen); the
+  first player within 1.5 y (UNVERIFIED) sets one off: Twister set-off from a helper at it, lethal to the toucher 2.4
+  s later, damage to others in it); Liquid Hell (instant on its target, a puddle EObj 0x1E88FE where they stood 1.0 s
+  later, 2.5 y and 20 s (both UNVERIFIED); inside one a player gets Burns (250, 15 s) and dies of it if still inside
+  1.0 s later (UNVERIFIED)); Generate (an oviform per marked player spawns at her, the marker 0x76 at +0.19, her
+  Generate bar on herself at +0.28, the oviform homing from 1.1 s after the bar at 4.1 y/s and setting off on the
+  first player within 2.7 y: in a neurolink the oviform's Hatch (8 y) kills anyone it catches outside a neurolink and
+  puts Mana Hypersensitivity (1434, 16 s) on the rest, a second hatch on it killing; outside every neurolink a helper
+  named Oviform casts Deep Hatch, which wipes (UNVERIFIED that it kills)). Plummet: a 45 degree cone (UNVERIFIED
+  angle) on her target, a tank buster; Death Sentence a tank buster putting Slashing Resistance Down II (1272, 34 s)
+  on its target, and either on a holder of it kills. Fireball: Stack(5) then Stack(6) on its marked player (marker
+  0x75).
+- The strat: tanked at neurolink A facing north, B facing east, C facing south, each drag walked 4.46 y past the
+  waymark and the tanks set 4.2 y from her once she has stopped (spots follow her, not the waymark); the off tank 65
+  to 90 degrees off her cleave, east at C (west once the chased Liquid Hell has puddled its spot). The others ring her
+  6.5 y out by seat; at each drop of twisters they step off theirs (in at A for the Fireball south of her, out at B
+  and C) and the tanks step under her. The physical ranged walks the rim (19 y) for each farthest Liquid Hell, the
+  caster the second set at B when the ranged holds the first hatch. Marked players wait in a neurolink, A for a lone
+  hatch or the first of two, B for the second, stepping 2.2 y toward the middle (still inside) if twisters drop while
+  they wait; the rest wait in the middle, then stack north of her for the late Fireball while the chased player loops
+  west (the off tank east), and ring her west and east for the third Generate, out of the oviforms' ways and their
+  hatches' reach. The first Fireball's out healer is a setting (H1 by default).
+- Settings: First Fireball out (H1 or H2). Internal pins for tests: each twister set, each Fireball's target, each
+  Generate's marked players, the chased Liquid Hell's player.
+- `UcobP1TwintaniaScenarioTests`: staying on a twister, standing in a puddle, one short of the first Fireball, an
+  oviform met outside a neurolink, a bystander caught by a hatch, Plummet on the Death-Sentenced tank, either healer
+  out of the first Fireball, and the whole phase in every seat. 1,200 random seeded runs, all seats, passed.
+- UNVERIFIED for the user (no log line shows them): the EObjs' Arg2, the twister's touch reach and lifetime, the
+  puddle's reach, lifetime and when it starts to burn (Burns comes about 2 s after a puddle shows, sometimes about 5 y
+  from its centre, and old puddles burn nobody), Plummet's angle, the oviforms' targetability and enemy-list entry,
+  the autos' damage delay, the weather.
+- In-game checks owed: the neurolink, twister and puddle EObjs drawn, the hatch and Fireball markers, Generate's bar
+  on her, the oviforms walking and hatching, Deep Hatch's caster named Oviform, her autos, and her fade at the third
+  neurolink.

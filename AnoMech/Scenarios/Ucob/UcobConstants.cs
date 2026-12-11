@@ -8,10 +8,26 @@ public class UcobConstants
 {
     public const byte Level = 70;
 
+    // The content director (InstanceContent 30057), which retail's EObjs answer to.
+    public const uint DirectorEventId = 0x80037569;
+
     public static class Geometry
     {
         // The edge moves between phases: earlier phases stop knockbacks at ~24.5.
         public const float P5ArenaRadius = 21.8f;
+
+        // Where Twintania waits for the pull, north of the middle.
+        public static readonly Vector3 TwintaniaBeforeThePull = new(0f, 0f, -15f);
+
+        // A neurolink reaches about 3 y from its centre; an oviform hatches on a player about 2.7 y from it.
+        // UNVERIFIED: a twister's touch and a Liquid Hell puddle's reach.
+        public const float NeurolinkRadius = 3f;
+        public const float TwisterTouch = 1.5f;
+        public const float LiquidHellPuddleRadius = 2.5f;
+        public const float OviformSetOffWithin = 2.7f;
+
+        public const float TwintaniaSpeed = 4.92f;
+        public const float OviformSpeed = 4.1f;
     }
 
     // "Neurolinks + Dives": A/B/C the neurolink triangle, D/2/3 the divebomb baits, 1 the middle, 4 north.
@@ -55,6 +71,8 @@ public class UcobConstants
 
     public class BNpcBaseId
     {
+        public const uint Twintania = 0x1FDF;
+        public const uint Oviform = 0x1FE0;
         public const uint BahamutPrime = 0x1FE8;
         // The fight's generic invisible caster (x42 in the instance): AOE source for
         // everything the boss doesn't cast from its own body.
@@ -62,6 +80,8 @@ public class UcobConstants
 
     public class BNpcNameId
     {
+        public const uint Twintania = 1482;
+        public const uint Oviform = 2210;
         public const uint BahamutPrime = 3210;
     }
 
@@ -72,8 +92,27 @@ public class UcobConstants
 
     public class StatusId
     {
+        public const ushort Burns = 250;
+        public const ushort Neurolink = 344;
+        // Twintania's own, from about 2.9 s after the pull until she leaves.
+        public const ushort TwintaniaNeurolink = 627;
+        public const ushort SlashingResistanceDownII = 1272;
+        public const ushort ManaHypersensitivity = 1434;
         public const ushort LohsDaih = 1437;
         public const ushort PhoenixsBlessing = 1436;
+    }
+
+    public class EObjId
+    {
+        public const uint LiquidHell = 0x1E88FE;
+        public const uint Neurolink = 0x1E88FF;
+        public const uint Twister = 0x1E8910;
+    }
+
+    public class LockonId
+    {
+        public const uint Fireball = 0x75;
+        public const uint Hatch = 0x76;
     }
 
     // Lohs Daih is a Transfiguration status: its param is the Transformation row the boss
@@ -82,6 +121,16 @@ public class UcobConstants
 
     public class ActionId
     {
+        public const uint TwintaniaAutoAttack = 9895; // 0x26A7, unnamed, the auto-attack category, slashing
+        public const uint Plummet = 9896;        // 0x26A8, Twintania, instant, 8 y cone past her hitbox on her target
+        public const uint DeathSentence = 9897;  // 0x26A9, Twintania, 4.0s cast on her target
+        public const uint Twister = 9898;        // 0x26AA, Twintania, 2.0s cast, no area of its own
+        public const uint TwisterSetOff = 9899;  // 0x26AB, helper on a twister, 8 y round it
+        public const uint Fireball = 9900;       // 0x26AC, Twintania, instant, 4 y circle on its target
+        public const uint LiquidHell = 9901;     // 0x26AD, Twintania, instant, on its target
+        public const uint Generate = 9902;       // 0x26AE, Twintania, 3.0s cast on the hatch's target
+        public const uint Hatch = 9903;          // 0x26AF, oviform, 8 y circle on who sets it off
+        public const uint DeepHatch = 9904;      // 0x26B0, helper, 80 y
         public const uint AutoAttack = 9936;
         public const uint Exaflare = 9967;       // 0x26EF, boss-body cast, no AOE of its own
         public const uint ExaflareFirst = 9968;  // 0x26F0, helper, 4.0s cast, arrow omen, 6y circle

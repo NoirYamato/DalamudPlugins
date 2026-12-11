@@ -18,6 +18,103 @@ public static class UcobActions
         Timing = new() { DamageDelay = 1.03f },
     };
 
+    // -- Twintania --
+
+    // Her swing on her target. UNVERIFIED: its damage delay.
+    public static readonly EnemyAction TwintaniaAutoAttack = new(ActionId.TwintaniaAutoAttack)
+    {
+        Cast = new() { AnimationLock = 0.1f },
+        Effects = [Damage()],
+        Timing = new() { DamageDelay = 1.03f },
+    };
+
+    private static readonly VulnSpec SlashingVulnerable = VulnerableTo(StatusId.SlashingResistanceDownII);
+
+    // Her cleave on her target. UNVERIFIED: the cone's half-angle.
+    public static readonly EnemyAction Plummet = new(ActionId.Plummet)
+    {
+        Area = new() { Size = 45f * System.MathF.PI / 180f },
+        Effects = [Damage(SlashingVulnerable, TankBuster)],
+        Timing = new() { DamageDelay = 0.6f },
+        DeathExplanation = "Plummet is taken by the tank she faces, without Death Sentence's vulnerability",
+    };
+
+    // The buster that leaves its target the slashing vulnerability the next one kills through.
+    public static readonly EnemyAction DeathSentence = new(ActionId.DeathSentence)
+    {
+        Effects = [Damage(SlashingVulnerable, TankBuster), ApplyStatus(StatusId.SlashingResistanceDownII, DeathSentenceVulnerability)],
+        Timing = new() { DamageDelay = 0.9f },
+        DeathExplanation = "Death Sentence is taken by the tank she faces, without its vulnerability from the last one",
+    };
+
+    public const float DeathSentenceVulnerability = 34f;
+
+    // The bar only: the twisters drop on their own.
+    public static readonly EnemyAction Twister = new(ActionId.Twister)
+    {
+        Cast = new() { AnimationLock = 1.0f },
+    };
+
+    // A twister going off under whoever walked into it. The sheet's shape is Custom: it is a circle.
+    public static readonly EnemyAction TwisterSetOff = new(ActionId.TwisterSetOff)
+    {
+        Area = new() { CastTypeOverride = CastType.Circle },
+        Effects = [OnTarget(Damage(Lethal)), OnOthers(Damage())],
+        Timing = new() { DamageDelay = 2.4f },
+        DeathExplanation = "walked into a twister",
+    };
+
+    public static readonly EnemyAction FireballForFive = new(ActionId.Fireball)
+    {
+        Cast = new() { FaceTarget = false },
+        Effects = [Damage(split: Distribution.Stack(5))],
+        Timing = new() { DamageDelay = 0.6f },
+        DeathExplanation = "the first Fireball is shared by five",
+    };
+
+    public static readonly EnemyAction FireballForSix = FireballForFive with
+    {
+        Effects = [Damage(split: Distribution.Stack(6))],
+        DeathExplanation = "the late Fireball is shared by everyone but the tanks",
+    };
+
+    public static readonly EnemyAction LiquidHell = new(ActionId.LiquidHell)
+    {
+        Cast = new() { FaceTarget = false },
+        Effects = [Damage()],
+        Timing = new() { DamageDelay = 0.6f },
+    };
+
+    // The bar only, on herself: the marked players get the hatch markers.
+    public static readonly EnemyAction Generate = new(ActionId.Generate);
+
+    // An oviform set off inside a neurolink: everyone it catches outside one dies, and anyone it catches still under
+    // the last hatch's Mana Hypersensitivity. UNVERIFIED: that one caught outside a neurolink dies.
+    public static readonly EnemyAction Hatch = new(ActionId.Hatch)
+    {
+        Effects =
+        [
+            new UcobHatches.OutsideANeurolinkDies(),
+            Damage(VulnerableTo(StatusId.ManaHypersensitivity)),
+            ApplyStatus(StatusId.ManaHypersensitivity, ManaHypersensitivity),
+            DefeatCaster(),
+        ],
+        Timing = new() { DamageDelay = 0.6f },
+        DeathExplanation = "a hatch is taken in a neurolink, once until its Mana Hypersensitivity wears off",
+    };
+
+    // The game's runs 15.96 s.
+    public const float ManaHypersensitivity = 16f;
+
+    // An oviform set off outside every neurolink. UNVERIFIED: that it kills.
+    public static readonly EnemyAction DeepHatch = new(ActionId.DeepHatch)
+    {
+        Area = new() { CastTypeOverride = CastType.Circle },
+        Effects = [Damage(Lethal)],
+        Timing = new() { DamageDelay = 0.6f },
+        DeathExplanation = "an oviform set off outside a neurolink",
+    };
+
     // -- Exaflare --
 
     public static readonly EnemyAction Exaflare = new(ActionId.Exaflare)

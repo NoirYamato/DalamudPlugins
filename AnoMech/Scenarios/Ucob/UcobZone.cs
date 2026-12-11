@@ -9,7 +9,10 @@ namespace AnoMech.Scenarios.Ucob;
 public sealed class UcobZone : IZone
 {
     public static readonly UcobZone Instance = new();
-    public static readonly Phase P5 = new(Instance, "P5", 32, 499,
+    // The duty's own music plays from the start (InstanceContent 30057's). UNVERIFIED: the weather, upstream's P5 one.
+    public static readonly Phase P1 = new(Instance, "P1", 32, 173);
+
+    public static readonly Phase P5 = new(Instance, "P5", 32, 517,
         init: world =>
         {
             world.EnforceArenaBoundary(new CircleArena(UcobConstants.Geometry.P5ArenaRadius));
