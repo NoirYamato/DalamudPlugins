@@ -194,7 +194,8 @@ public static class UwuActions
 
     public static readonly EnemyAction Friction = new(ActionId.Friction)
     {
-        Cast = new() { AnimationLock = 1.1f },
+        // Her next swing can come 0.9 s after it.
+        Cast = new() { AnimationLock = 0.6f },
         Effects = [Damage(), ApplyStatus(StatusId.ThermalLow, 0f)],
         Timing = new() { DamageDelay = 0.6f },
     };
@@ -203,7 +204,8 @@ public static class UwuActions
 
     public static readonly EnemyAction WickedWheelAwaken = new(ActionId.WickedWheelAwaken)
     {
-        Cast = new() { AnimationLock = 2.8f },
+        // Her next swing waits 2.1 s after it.
+        Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(Lethal)],
         Timing = new() { DamageDelay = 1.31f }, // TODO: verify with replay
     };
