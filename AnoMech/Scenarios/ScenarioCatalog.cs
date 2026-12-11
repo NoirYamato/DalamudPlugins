@@ -35,7 +35,7 @@ using AnoMech.Scenarios.Umad.P5Exaflares;
 using AnoMech.Scenarios.Umad.P5Flood;
 using AnoMech.Scenarios.Uwu.P1Garuda;
 using AnoMech.Scenarios.Uwu.P2Ifrit;
-using AnoMech.Scenarios.Uwu.P3TitanGaols;
+using AnoMech.Scenarios.Uwu.P3Titan;
 using AnoMech.Scenarios.Uwu.UltimateAnnihilation;
 using AnoMech.Scenarios.Uwu.UltimatePredation;
 using AnoMech.Scenarios.Uwu.UltimateSuppression;
@@ -114,7 +114,7 @@ public sealed class ScenarioCatalog
         new DsrP3NidhoggScenario(),
         new UwuP1GarudaScenario(),
         new UwuP2IfritScenario(),
-        new UwuP3TitanGaolsScenario(),
+        new UwuP3TitanScenario(),
         new UltimatePredationScenario(),
         new UltimateAnnihilationScenario(),
         new UltimateSuppressionScenario(),

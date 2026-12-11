@@ -59,6 +59,7 @@ public class UwuConstants
         public const uint Ifrit = 8730;
         public const uint InfernalNail = 8731;
         public const uint UltimaWeapon = 8734;
+        public const uint Helper = 9020;
         public const uint Aetheroplasm = 8735;
         public const uint Ultimaplasm = 8736;
     }
@@ -107,6 +108,10 @@ public class UwuConstants
         public const uint SurrenderThyself = 19307;
         public const uint TheBlessingOfLight = 19308;
         public const uint TheFlamesHunger = 19309;
+        public const uint TrembleBeforeTheMightOfTheEarth = 19310;
+        public const uint SonsOfMan = 19311;
+        public const uint ForTheeMyHatredIsUnending = 19312;
+        public const uint HieMyChildrenIntoTheDark = 19313;
         public const uint AllMyFury = 19314;
     }
 

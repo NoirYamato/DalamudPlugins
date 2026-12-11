@@ -24,6 +24,7 @@ public sealed class UwuZone : IZone
 
     // Titan's yellow ring; it shows up and shrinks on his jumps.
     public SimEventObject? TitanArena { get; private set; }
+    public List<SimEventObject?> ArenasSwitchedAfterTitan { get; } = [];
 
     public string Name => "The Weapon's Refrain";
     public uint TerritoryId => 777;
@@ -49,7 +50,9 @@ public sealed class UwuZone : IZone
     {
         Instance.TitanArena = SpawnArenaEObj(world, UwuConstants.ArenaLayout.Titan);
         SpawnArenaEObj(world, UwuConstants.ArenaLayout.Static);
-        foreach (var layout in UwuConstants.ArenaLayout.SwitchedAfterTitan) SpawnArenaEObj(world, layout);
+        Instance.ArenasSwitchedAfterTitan.Clear();
+        foreach (var layout in UwuConstants.ArenaLayout.SwitchedAfterTitan)
+            Instance.ArenasSwitchedAfterTitan.Add(SpawnArenaEObj(world, layout));
     }
 
     // The same SharedGroups as Titan's, in the states his phase leaves them.

@@ -130,6 +130,13 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   `UwuConstants.cs` his lines, auto-attack and nail summon; in `UwuActions.cs` his P2 attacks, his swing and nail
   summon, Incinerate's effect delay and Inferno Howl's lock; in `ScenarioCatalog.cs`, a `using` and one entry after
   Garuda's; in upstream's `README.md`, its line under UWU;
+- UWU P3 Titan (below), in upstream's `Titan` phase of `UwuZone.cs` ("P3"), with `ArenasSwitchedAfterTitan` there (the
+  arenas his fall switches): one scenario, `P3Titan/`, "Titan", with an `[LPDU] Light PF` strat, from his landing to
+  his fall; in upstream's `UwuConstants.cs` a helper's BNpcBase and his four lines; in `UwuActions.cs` his P3 attacks
+  (the landing Geocrush, Earthen Fury, the busters, his Weight of the Land and Landslide bars, P3's Tumult) and Rock
+  Throw's lock (2.1 to 0.9 s, as his swings show); in `ScenarioCatalog.cs` its entry in place of upstream's Titan
+  Gaols, whose files and tests stay, off the menu; in upstream's `README.md`, its line under UWU in place of Titan
+  Gaols';
 - DSR P3 Nidhogg: upstream's Easthogg (LPDU) strat listed first in its `AiStrats`, so EU and it are the default pick,
   and upstream's Westhogg (NAUR) at index 1. Both are `DsrP3NidhoggAi`, which gains a `Group`: "EU" for Easthogg, "NA"
   for Westhogg. Upstream's `DsrP3NidhoggScenarioTests` pass `NaStrat = 1`;
@@ -3970,3 +3977,54 @@ until Ifrit's, 545, at 17.82, as the fight changes it after his first Hellfire),
   `FullyQualifiedName~ScenarioCatalogTests&Name~Ifrit` (2000 seeds clear). No bucket in `tools/test.ps1`.
 - In-game checks owed: weather and tracks, his warps and landings, lines, swings, the nails and their surges, the
   clones' warps, Searing Wind's look and the menu's order.
+
+## UWU P3 Titan
+`Scenarios/Uwu/P3Titan/`, "P3 Titan", in upstream's `UwuZone.Titan` phase (weather 29, UNVERIFIED; track 546), third
+under UWU, in place of upstream's Titan Gaols. One strat, EU `[LPDU] Light PF`, from the same sources as P1's. Party-only.
+Built and tested in the cloud only.
+- The clock is the user's pulls' plus 2.56 s (their t0 is the landing Geocrush's cast, 2.56 here). Casts, lines,
+  turns to targetable, jumps, bombs, gaols, Tumults and weights sit within about 0.2 s of the medians of the user's
+  172 pulls that reached Titan: the landing at 2.56 (he shows as it ends, by a WarpEnd timeline, UNVERIFIED), the
+  busters at 19.19/22.31, 119.96/124.07 (off tank) and 144.92/149.01, the jumps at 32.67 and 87.01 (he turns to the
+  cardinal 0.4 s before he turns untargetable, the party's tell; the floor shrinks to 16 y and then 12 y), Upheaval and
+  its five bombs plus a sixth, the gaols at 51.26, the Tumults at 57.34 (8), 112.23 (6) and 161.72 (8), and his fall at
+  175.0. He falls without dying (line, untargetable, warp-out 0.09 s on); his light (`UwuLight`) shows 2.02 s on, the
+  arenas switch at 3.16 and four helpers go to the cardinals 18 y out and play timeline 449 at 3.25, as the logs' do
+  (UNVERIFIED that it draws anything).
+- His swings (`UwuAutoAttacks`, at the main tank, the off tank holding him from 66.5 to 126.17) pause for his own
+  casts and the sets of Tumults, and wait out Boulder's lock (1.7 s, UNVERIFIED) and Rock Throw's (0.9, UNVERIFIED);
+  they match the user's clear within 0.1 s through his fall.
+- The gaols are upstream's: a gaol bursts when a Burst or another gaol's Freefire hits it; its prisoner is freed 1.1 s
+  on; its sludge comes 0.85 s on and kills from 1.8 s on, out to 5 y past the player's hitbox (UNVERIFIED; retail's
+  is a DoT), and charges Titan every 3 s while he touches it. The fourth charge wakes him, with his line; unwoken at
+  72.0 the run fails ("Titan wasn't woken"). The healer's gaol is broken by the party on the fight's time (103.86) and
+  leaves no sludge. Where each gaol stood is kept (`UwuP3TitanState.Gaols`) so a freed prisoner runs out from it.
+- Rolls (`UwuP3TitanState`): Ifrit's fall point (from P2), the two jump cardinals, the safe side, the gaol targets
+  (never the main tank; LPDU priority orders them), each Landslide's aim, each wave's weight targets (any seat, the
+  main tank too), the healer's gaol and the merry-go-round's first bomb (the rest clockwise on the intercardinals 4.24
+  y out). Landslide aims as the logs show: the first at the middle, the second at a player the gaols spare, the third
+  random, the fourth at the gaoled healer, the fifth at anyone but the main tank. Settings force the jumps, the
+  healer's gaol and each seat's gaol (Yes/No), and pick Ifrit's light (R2 default), Titan's light (M1 default) and
+  Automarkers (on by default: Attack1-3 on the gaols in priority at 46.31, cleared at 58.0).
+- The strat (`UwuP3TitanLpduAi`) is a list of beats the human suite also reads (`SpotsOf`), from the user's text: the
+  north wall, R2 into Ifrit's light, the party on A with the main tank on C, the first jump's spots written east of
+  the middle and turned (`FromJumpFrame`), the gaol chain and freed prisoners out of their sludge, the Tumults, the
+  second jump, the healer's gaol on waymark 4 and the merry-go-round. Beats with `Plans` pick each seat's nearest spot
+  clear of every hazard decided before `Until` (`NearestClear`, a 0.5 y grid over the whole floor, a 1.2 y margin), and
+  a beat with `ThenAt` takes only a spot that leaves a way on clear of the next window's hazards (`HasAWayOn`); with
+  no spot clear it tries a 0.9 y margin, then the spot with the most room from the nearest hazard, then the next
+  (`Roomiest`). Where a seat may be as a hazard lands spans a human leaving 0.6 s late at 6 y/s to a bot leaving at
+  once at its 6.5 y/s (`AiManager.RunSpeed`). The
+  main tank keeps Titan within 7.5 y (`KeepsTitan`) unless that costs more than 3 y over a spot anywhere
+  (`ReachDetour`), since a long detour across the floor drops it off the edge.
+- The merry-go-round is the user's text, his call over his logs: tanks and melee on Titan's wall, ranged and healers
+  opposite, each group stepping right, left, right as it looks into the arena (40 degrees each way). His logs (85
+  pulls) show everyone but the main tank running clockwise round an 11 y ring instead. Bury and Burst reach past the
+  bomb's hitbox, 1.30 y from its model's radius in game data.
+- Tests: `UwuP3TitanScenarioTests` (each rule, rolls pinned) and `UwuP3TitanLpduHumanTests` (`UwuP3TitanHuman` in
+  every seat, walking or sprinting, 0 to 0.5 s late, over four pinned rolls; it walks round sludge as the bots do,
+  runs straight out of its own gaol's, and a gaol drops the walk it was on). Soak filter
+  `FullyQualifiedName~ScenarioCatalogTests&Name~Titan&Name!~pauses&Name!~moves` (2000 seeds clear). No bucket in
+  `tools/test.ps1`.
+- In-game checks owed: weather and track, his landing reveal and jumps, lines, swings, the gaols' and sludge's look,
+  the merry-go-round's bombs, the light, the fall's arena switch and helpers, and the menu's order.

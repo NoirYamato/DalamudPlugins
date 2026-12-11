@@ -402,6 +402,41 @@ public static class UwuActions
     };
 
     // -- Titan --
+    // UNVERIFIED: how far out the landing kills (the party lives at the wall), both busters' widths (90 degrees), and the
+    // damage delays of P3's own attacks.
+    private const float TitanBusterHalfAngle = MathF.PI / 4f;
+
+    public static readonly EnemyAction GeocrushLanding = new(ActionId.GeocrushLanding)
+    {
+        Cast = new() { AnimationLock = 2.4f },
+        Effects = [Damage(split: Distribution.Falloff(lethalWithin: 13f))],
+        Timing = new() { DamageDelay = 0.74f },
+    };
+
+    public static readonly EnemyAction EarthenFury = Raidwide(ActionId.EarthenFury, 2.1f, damage: 0.6f);
+
+    public static readonly EnemyAction RockBuster = TitanBuster(ActionId.RockBuster);
+    public static readonly EnemyAction MountainBuster = TitanBuster(ActionId.MountainBuster);
+
+    private static EnemyAction TitanBuster(uint actionId) => new(actionId)
+    {
+        Cast = new() { AnimationLock = 0.6f },
+        Area = new() { Size = TitanBusterHalfAngle },
+        Effects = [Damage(TankBuster)],
+        Timing = new() { DamageDelay = 0.6f },
+    };
+
+    // His own bar as the puddles start; it hits nobody.
+    public static readonly EnemyAction WeightOfTheLandTitan = new(ActionId.WeightOfTheLandTitan)
+    {
+        Cast = new() { AnimationLock = 0.6f },
+        Effects = [],
+    };
+
+    // His bar under the lines; the woken one also covers the second set.
+    public static readonly EnemyAction LandslideTitanNormal = new(ActionId.LandslideTitanNormal) { Cast = new() { AnimationLock = 2.1f }, Effects = [] };
+    public static readonly EnemyAction LandslideTitanWoken = new(ActionId.LandslideTitan) { Cast = new() { AnimationLock = 4.85f }, Effects = [] };
+
     public static readonly EnemyAction TitanAutoAttack = new(ActionId.TitanAutoAttack)
     {
         Cast = new() { AnimationLock = 0.1f },
@@ -410,6 +445,8 @@ public static class UwuActions
     };
 
     public static readonly EnemyAction Tumult = Raidwide(ActionId.Tumult, 1.1f, damage: 0.9f);
+    // P3's: his swing comes 1.03 s after the last of a set.
+    public static readonly EnemyAction TumultTitan = Raidwide(ActionId.Tumult, 1.0f, damage: 0.9f);
 
     public static readonly EnemyAction Upheaval = new(ActionId.Upheaval)
     {
@@ -456,9 +493,10 @@ public static class UwuActions
         Timing = new() { DamageDelay = damageDelay },
     };
 
+    // UNVERIFIED: Titan's lock, at most 0.94 s (his next swing).
     public static readonly EnemyAction RockThrow = new(ActionId.RockThrow)
     {
-        Cast = new() { AnimationLock = 2.1f },
+        Cast = new() { AnimationLock = 0.9f },
     };
 
     public static readonly EnemyAction RockThrowHelper = new(ActionId.RockThrowHelper)
