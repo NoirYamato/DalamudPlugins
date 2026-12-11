@@ -321,10 +321,11 @@ public static class UwuActions
     // The party is taken to be shielded, as the strat has it, so nobody is thrown.
     public static readonly EnemyAction VulcanBurst = Raidwide(ActionId.VulcanBurst, 1.1f, damage: 0.6f);
 
+    // A nail's, as it dies.
     public static readonly EnemyAction InfernalSurge = new(ActionId.InfernalSurge)
     {
         Cast = new() { AnimationLock = 1.1f },
-        Effects = [Damage(), ApplyStatus(StatusId.VulnerabilityUp, 1f)],
+        Effects = [Damage(), ApplyStatus(StatusId.VulnerabilityUp, 1f), DefeatCaster()],
         Timing = new() { DamageDelay = 0.6f },
     };
 
