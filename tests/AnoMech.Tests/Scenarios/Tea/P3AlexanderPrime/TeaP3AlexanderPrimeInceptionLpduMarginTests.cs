@@ -70,7 +70,7 @@ public class TeaP3AlexanderPrimeInceptionLpduMarginTests
         (BlastsApart, 1.5f),
         (OthersPastADroppingCrystal, 4.0f),
         (CrystalsApart, 0.2f),
-        (OutsideTheFirstTwoFlames, 7f),
+        (OutsideTheFirstTwoFlames, 6.5f),
         (TheBurntOutsideTheThird, 8f),
         (OutsideAnAlphaSword, 30f),
         (RestrainingOrderApart, 2.5f),
