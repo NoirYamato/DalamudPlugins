@@ -57,46 +57,58 @@ public sealed class UwuP1GarudaLpduAi : IScenarioAi<UwuP1GarudaState>
     private SimWorld world = null!;
     private AiManager ai = null!;
 
+    internal sealed record Beat(float At, Func<Vector2?[]> Spots, bool Plans = true, float Jitter = 0.3f);
+
     public void Run(UwuP1GarudaState s, SimWorld w)
+    {
+        Bind(s, w);
+        ai = new AiManager(world);
+        world.Events.Add(0f, () => PutEveryoneOn(ThePull()));
+        foreach (var beat in Beats())
+            ai.Move(beat.At, () => AiMove.Create(beat.Plans ? Plan(beat.At, beat.Spots()) : beat.Spots()).NaturalOrder(), beat.Jitter);
+    }
+
+    internal void Bind(UwuP1GarudaState s, SimWorld w)
     {
         state = s;
         world = w;
-        ai = new AiManager(world);
-
-        world.Events.Add(0f, () => PutEveryoneOn(ThePull()));
-        ai.Move(0.1f, ThePull, jitter: 0.1f);
-        ai.Move(5.6f, () => Only(state.MistralSongHealer, SongHealerRunsTo), jitter: 0.1f);
-        ai.Move(10.8f, () => Plan(10.8f, GarudaToCWithTheSpinyOnD()));
-        ai.Move(34.6f, () => Plan(34.6f, WaitForTheBubble()));
-        ai.Move(40.2f, () => Plan(40.2f, AcrossTheBubblesEdge()), jitter: 0.1f);
-        ai.Move(51.9f, () => Plan(51.9f, EveryoneJustOutsideTheBubble()), jitter: 0.1f);
-        ai.Move(58.0f, () => Plan(58.0f, IntoTheBubble(state.CleansesFirst)), jitter: 0.1f);
-        ai.Move(61.6f, () => Plan(61.6f, IntoTheBubble(state.CleansesSecond)), jitter: 0.1f);
-        ai.Move(63.5f, () => Plan(63.5f, SouthOfFourForAerialBlast()));
-        ai.Move(69.5f, () => Plan(69.5f, SouthOfFourForAerialBlast()));
-        ai.Move(72.6f, () => Plan(72.6f, SouthOfFourForAerialBlast()));
-        ai.Move(90.5f, () => Plan(90.5f, OnThreeForTheSisters()));
-        ai.Move(94.6f, () => Plan(94.6f, TanksInterceptTheSistersSongs()), jitter: 0.1f);
-        ai.Move(99.9f, () => Plan(99.9f, SpotsForTheTethers()));
-        ai.Move(101.9f, () => Plan(101.9f, SpotsForTheTethers()));
-        ai.Move(105.6f, () => Plan(105.6f, SpotsForTheTethers()), jitter: 0.1f);
-        ai.Move(127.3f, () => Plan(127.3f, BackToTheParty()));
-        ai.Move(129.5f, () => Plan(129.5f, BackToTheParty()));
-        ai.Move(144.0f, () => Plan(144.0f, Everyone(OutOfTheWheel, Spread)));
-        ai.Move(150.4f, () => Plan(150.4f, Everyone(StackBehindGaruda, TightSpread)), jitter: 0.1f);
-        ai.Move(155.6f, () => Only(PartyRole.MainTank, MainTankNorthOfGaruda));
-        ai.Move(168.7f, () => Only(state.TakesTheLight, Vector2.Zero), jitter: 0f);
     }
 
-    private IAiMove ThePull()
+    internal IReadOnlyList<Beat> Beats() =>
+    [
+        new(0.1f, ThePull, Plans: false, Jitter: 0.1f),
+        new(5.6f, () => Only(state.MistralSongHealer, SongHealerRunsTo), Plans: false, Jitter: 0.1f),
+        new(10.8f, GarudaToCWithTheSpinyOnD),
+        new(34.6f, WaitForTheBubble),
+        new(40.2f, AcrossTheBubblesEdge, Jitter: 0.1f),
+        new(51.9f, EveryoneJustOutsideTheBubble, Jitter: 0.1f),
+        new(58.0f, () => IntoTheBubble(state.CleansesFirst), Jitter: 0.1f),
+        new(61.6f, () => IntoTheBubble(state.CleansesSecond), Jitter: 0.1f),
+        new(63.5f, SouthOfFourForAerialBlast),
+        new(69.5f, SouthOfFourForAerialBlast),
+        new(72.6f, SouthOfFourForAerialBlast),
+        new(90.5f, OnThreeForTheSisters),
+        new(94.6f, TanksInterceptTheSistersSongs, Jitter: 0.1f),
+        new(99.9f, SpotsForTheTethers),
+        new(101.9f, SpotsForTheTethers),
+        new(105.6f, SpotsForTheTethers, Jitter: 0.1f),
+        new(127.3f, BackToTheParty),
+        new(129.5f, BackToTheParty),
+        new(144.0f, () => Everyone(OutOfTheWheel, Spread)),
+        new(150.4f, () => Everyone(StackBehindGaruda, TightSpread), Jitter: 0.1f),
+        new(155.6f, () => Only(PartyRole.MainTank, MainTankNorthOfGaruda), Plans: false),
+        new(168.7f, () => Only(state.TakesTheLight, Vector2.Zero), Plans: false, Jitter: 0f),
+    ];
+
+    private static Vector2?[] ThePull()
     {
         var spots = Ring(PartyAtThePull, Spread);
         spots[(int)PartyRole.MainTank] = MainTankPulls;
         spots[(int)PartyRole.OffTank] = OffTankIntercepts;
-        return AiMove.Create(spots).NaturalOrder();
+        return spots;
     }
 
-    private void PutEveryoneOn(IAiMove spots)
+    private void PutEveryoneOn(Vector2?[] spots)
     {
         foreach (var role in PerRole.All)
         {
@@ -238,14 +250,14 @@ public sealed class UwuP1GarudaLpduAi : IScenarioAi<UwuP1GarudaState>
         return new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * spread;
     }
 
-    private static IAiMove Only(PartyRole seat, Vector2 spot)
+    private static Vector2?[] Only(PartyRole seat, Vector2 spot)
     {
         var spots = new Vector2?[8];
         spots[(int)seat] = spot;
-        return AiMove.Create(spots).NaturalOrder();
+        return spots;
     }
 
-    private IAiMove Plan(float now, Vector2?[] spots)
+    private Vector2?[] Plan(float now, Vector2?[] spots)
     {
         var depart = now + ReactionDelay;
         var planned = (Vector2?[])spots.Clone();
@@ -254,10 +266,10 @@ public sealed class UwuP1GarudaLpduAi : IScenarioAi<UwuP1GarudaState>
             if (spots[slot] is not { } preferred || world.Party.Get(slot) is not { } member || !member.IsAlive()) continue;
             planned[slot] = NearestClear(preferred, Flat(member.Position), now, depart) ?? preferred;
         }
-        return AiMove.Create(planned).NaturalOrder();
+        return planned;
     }
 
-    private Vector2? NearestClear(Vector2 preferred, Vector2 from, float now, float depart)
+    internal Vector2? NearestClear(Vector2 preferred, Vector2 from, float now, float depart)
     {
         var hazards = state.Puddles.Where(puddle => puddle.LandsAt > now).ToList();
         if (hazards.Count == 0) return preferred;

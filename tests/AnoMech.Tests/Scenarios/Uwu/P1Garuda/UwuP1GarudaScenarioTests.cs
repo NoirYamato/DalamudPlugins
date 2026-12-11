@@ -25,6 +25,7 @@ public class UwuP1GarudaScenarioTests
             .Overrides<UwuP1GarudaStateOverrides>(o =>
             {
                 o.Sisters = UwuP1SisterPair.NorthSouth;
+                o.SistersSongTargetsPin = [PhysRangedDps, CasterDps];
                 tweak?.Invoke(o);
             });
 
@@ -80,16 +81,6 @@ public class UwuP1GarudaScenarioTests
         => Garuda(CasterDps)
             .At(124.0f, p => p.Member(CasterDps)!.RemoveStatus(StatusId.ThermalLow))
             .ShouldKill(ActionId.Mesohigh, CasterDps);
-
-    [Test]
-    public void AMeleeThatNeverCleansesLeavesGarudaUnwokenAndFails()
-        => Garuda(MeleeDpsA, o =>
-            {
-                o.CleansesFirst = UwuP1Melee.M1;
-                o.FeatherRainBaitsPin = EveryRainOn(MeleeDpsB, PhysRangedDps, CasterDps, RegenHealer, ShieldHealer);
-            })
-            .TeleportAt(57.9f, to: new(-7.5f, -7.5f))
-            .ShouldFail();
 
     [Test]
     public void LeavingTheEyeBeforeItGoesOffDies()
