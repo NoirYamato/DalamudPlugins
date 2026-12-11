@@ -39,7 +39,7 @@
         "Punchline":  "Mitigation plan reminders, synced to the fight.",
         "Description":  "Imports your raid\u0027s mitigation plan (Google Sheets or pasted text) and shows a small window telling you which of your actions to press next, synced to the boss. Reminder-only: it never presses anything for you.",
         "InternalName":  "MitCue",
-        "AssemblyVersion":  "0.1.0.7",
+        "AssemblyVersion":  "0.1.0.8",
         "RepoUrl":  "https://github.com/NoirYamato/DalamudPlugins/tree/mitcue",
         "ApplicableVersion":  "any",
         "Tags":  [
@@ -52,13 +52,13 @@
                  ],
         "DalamudApiLevel":  15,
         "IconUrl":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/icons/mitcue.png",
-        "DownloadLinkInstall":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/MitCue/MitCue-0.1.0.7.zip",
-        "DownloadLinkTesting":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/MitCue/MitCue-0.1.0.7.zip",
-        "DownloadLinkUpdate":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/MitCue/MitCue-0.1.0.7.zip",
+        "DownloadLinkInstall":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/MitCue/MitCue-0.1.0.8.zip",
+        "DownloadLinkTesting":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/MitCue/MitCue-0.1.0.8.zip",
+        "DownloadLinkUpdate":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/MitCue/MitCue-0.1.0.8.zip",
         "IsHide":  false,
         "IsTestingExclusive":  false,
         "DownloadCount":  0,
-        "LastUpdate":  "1795182748",
-        "Changelog":  "Adds LPDU TEA Heal/Mit (LPDU\u0027s TEA healing and mitigation sheet) as a bundled plan. It is the automatic TEA plan for every job it has calls for (tanks and melee by My usual party slot); a TEA plan of your own that MitCue already used stays yours. Automatic call times are smarter: a cooldown called again waits until it is ready, heal-ups wait for the damage, J Wave calls never come before the wave before, mitigation for several hits lasts through all of them, and NOW never comes before a press would still cover the hit (this moves some LPDU TOP tank and party calls, and NoirMit\u0027s Sigma Temperance cue by 0.5 s). Imports read more sheets: \u0027/\u0027 between one job\u0027s actions means \u0027and\u0027 where a sheet writes it that way (Slashes in the import window overrides it), role and Extras columns, \u0027^\u0027 remarks and bracketed optional calls."
+        "LastUpdate":  "1796988126",
+        "Changelog":  "LPDU TEA Heal/Mit is now opt-in, like Carry the Clear - SCH: choose it in /mitcue \u003e Plans under Active plan for each job you play in TEA. A TEA plan you already chose stays yours, and without a choice MitCue uses your own TEA plan, as before 0.1.0.7. Until you choose a plan, /mitcue preview tea plays LPDU TEA as your current job so you can try it first."
     }
 ]
