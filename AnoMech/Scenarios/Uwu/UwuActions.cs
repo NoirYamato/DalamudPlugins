@@ -135,6 +135,14 @@ public static class UwuActions
     };
 
     // -- Garuda --
+    // UNVERIFIED: when its damage shows.
+    public static readonly EnemyAction GarudaAutoAttack = new(ActionId.GarudaAutoAttack)
+    {
+        Cast = new() { AnimationLock = 0.1f },
+        Effects = [Damage()],
+        Timing = new() { DamageDelay = 0.6f },
+    };
+
     // UNVERIFIED: Slipstream's and Downburst's widths (90 degrees), and the damage delays of P1's own attacks.
     private const float GarudaCleaveHalfAngle = MathF.PI / 4f;
 
@@ -179,7 +187,7 @@ public static class UwuActions
     // The Spiny Plume's as it dies, with no bar.
     public static readonly EnemyAction Gigastorm = new(ActionId.Gigastorm)
     {
-        Cast = new() { AnimationLock = 1.1f, CastSecondsOverride = 0f },
+        Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage()],
         Timing = new() { DamageDelay = 0.6f },
     };

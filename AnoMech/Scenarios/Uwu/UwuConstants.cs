@@ -97,6 +97,11 @@ public class UwuConstants
 
     public class BattleTalkId
     {
+        public const uint GarudaLaughs = 19300;
+        public const uint TheReckoningComes = 19301;
+        public const uint DieDieDie = 19302;
+        public const uint GarudasPowerFails = 19303;
+        public const uint HowlTempest = 19304;
         public const uint AllMyFury = 19314;
     }
 
@@ -139,6 +144,7 @@ public class UwuConstants
         public const uint RadiantPlumePuddle = 11105;
         public const uint RockBuster = 11106;
         public const uint MountainBuster = 11107;
+        public const uint GarudaAutoAttack = 870;
         public const uint TitanAutoAttack = 872;
         public const uint WeightOfTheLandTitan = 11108;
         public const uint WeightOfTheLand = 11109;
@@ -243,8 +249,8 @@ public class UwuConstants
         public const uint Arena = 2007457;
         public const uint ArenaLayoutId = 7538913;
         public const uint Sludge = 0x1EA988;
-        // UNVERIFIED: upstream's id for the Spiny Plume's bubble.
         public const uint ThermalHighBubble = 0x1E8F68;
+        public const uint PrimalLight = 0x1EA989;
     }
 
     public const uint DirectorEventId = 0x80037573;

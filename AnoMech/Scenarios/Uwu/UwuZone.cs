@@ -10,12 +10,15 @@ namespace AnoMech.Scenarios.Uwu;
 public sealed class UwuZone : IZone
 {
     public static readonly UwuZone Instance = new();
-    // Each primal uses its trial arena's weather; Ultimania is Ultima's. UNVERIFIED: Garuda's and Ifrit's track is Titan's.
+    // Each primal uses its trial arena's weather; Ultimania is Ultima's. UNVERIFIED: the primals' weathers.
     private const byte GalesWeather = 28;
     private const byte HeatWavesWeather = 26;
     private const byte EruptionsWeather = 29;
-    public static readonly Phase Garuda = new(Instance, "P1", GalesWeather, 546, init: SpawnTitanArenas);
-    public static readonly Phase Ifrit = new(Instance, "P2", HeatWavesWeather, 546, init: SpawnTitanArenas);
+    public const ushort GarudasTrack = 544;
+    // Ifrit's starts after his Hellfire.
+    public const ushort IfritsTrack = 545;
+    public static readonly Phase Garuda = new(Instance, "P1", GalesWeather, GarudasTrack, init: SpawnTitanArenas);
+    public static readonly Phase Ifrit = new(Instance, "P2", HeatWavesWeather, GarudasTrack, init: SpawnTitanArenas);
     public static readonly Phase Titan = new(Instance, "P3", EruptionsWeather, 546, init: SpawnTitanArenas);
     public static readonly Phase Ultima = new(Instance, "", 95, 547, init: SpawnUltimaArenas);
 

@@ -27,6 +27,7 @@ public sealed class UwuP1GarudaLpduAi : IScenarioAi<UwuP1GarudaState>
     private const float SongInterceptOuterRadius = 11.3f;
     private const float SongInterceptLead = 2f;
     private const float WheelReachClear = 10.8f;
+    private const float OutOfGigastorm = 1.5f;
 
     private static readonly Vector2 MainTankPulls = new(0f, -11f);
     private static readonly Vector2 OffTankIntercepts = new(0f, -3.6f);
@@ -40,13 +41,14 @@ public sealed class UwuP1GarudaLpduAi : IScenarioAi<UwuP1GarudaState>
     private static readonly Vector2 SouthOfFour = new(0f, 2f);
     private static readonly Vector2 MainTankNorthOfGaruda = new(0f, -3.5f);
     private static readonly Vector2 WaymarkThree = new(7.817f, 6.197f);
-    private static readonly Vector2 MainTankWaitsNorth = new(0f, -10.5f);
+    private static readonly Vector2 MainTankWaitsNorth = new(0f, -4.5f);
     private static readonly Vector2 OffTankWaitsSouth = new(3f, 10f);
     private static readonly Vector2 PartyForTheTethers = new(0f, 3f);
     private static readonly Vector2 WaymarkB = new(6.875f, 0f);
     private static readonly Vector2 WaymarkD = new(-7.125f, 0f);
     private static readonly Vector2 OutOfTheWheel = new(0f, WheelReachClear);
     private static readonly Vector2 StackBehindGaruda = new(0f, 4f);
+    private static readonly Vector2 BesideHerFall = new(0f, 3f);
 
     private static readonly PartyRole[] InsideForTheFirstFriction =
         [PartyRole.MainTank, PartyRole.RegenHealer, PartyRole.ShieldHealer, PartyRole.PhysRangedDps, PartyRole.CasterDps];
@@ -80,7 +82,9 @@ public sealed class UwuP1GarudaLpduAi : IScenarioAi<UwuP1GarudaState>
         new(5.6f, () => Only(state.MistralSongHealer, SongHealerRunsTo), Plans: false, Jitter: 0.1f),
         new(10.8f, GarudaToCWithTheSpinyOnD),
         new(34.6f, WaitForTheBubble),
-        new(40.2f, AcrossTheBubblesEdge, Jitter: 0.1f),
+        new(39.2f, () => Only(PartyRole.OffTank, BubbleRing(OutOfGigastorm)), Plans: false, Jitter: 0.1f),
+        new(42.0f, AcrossTheBubblesEdge, Jitter: 0.1f),
+        new(44.6f, () => Only(PartyRole.OffTank, BubbleRing(1f) + SpreadOffset((int)PartyRole.OffTank, TightSpread)), Plans: false, Jitter: 0.1f),
         new(51.9f, EveryoneJustOutsideTheBubble, Jitter: 0.1f),
         new(58.0f, () => IntoTheBubble(state.CleansesFirst), Jitter: 0.1f),
         new(61.6f, () => IntoTheBubble(state.CleansesSecond), Jitter: 0.1f),
@@ -97,7 +101,8 @@ public sealed class UwuP1GarudaLpduAi : IScenarioAi<UwuP1GarudaState>
         new(144.0f, () => Everyone(OutOfTheWheel, Spread)),
         new(150.4f, () => Everyone(StackBehindGaruda, TightSpread), Jitter: 0.1f),
         new(155.6f, () => Only(PartyRole.MainTank, MainTankNorthOfGaruda), Plans: false),
-        new(168.7f, () => Only(state.TakesTheLight, Vector2.Zero), Plans: false, Jitter: 0f),
+        new(168.7f, () => Only(state.TakesTheLight, BesideHerFall), Plans: false, Jitter: 0f),
+        new(170.4f, () => Only(state.TakesTheLight, Vector2.Zero), Plans: false, Jitter: 0f),
     ];
 
     private static Vector2?[] ThePull()
@@ -154,6 +159,7 @@ public sealed class UwuP1GarudaLpduAi : IScenarioAi<UwuP1GarudaState>
         var spots = new Vector2?[8];
         foreach (var seat in PerRole.All)
             spots[(int)seat] = BubbleRing(InsideForTheFirstFriction.Contains(seat) ? -1f : 1f) + SpreadOffset((int)seat, TightSpread);
+        spots[(int)PartyRole.OffTank] = BubbleRing(-1.5f);
         return spots;
     }
 
