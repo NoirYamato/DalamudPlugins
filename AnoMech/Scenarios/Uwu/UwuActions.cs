@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Native.Interfaces;
@@ -134,6 +135,64 @@ public static class UwuActions
     };
 
     // -- Garuda --
+    // UNVERIFIED: Slipstream's and Downburst's widths (90 degrees), and the damage delays of P1's own attacks.
+    private const float GarudaCleaveHalfAngle = MathF.PI / 4f;
+
+    public static readonly EnemyAction Slipstream = new(ActionId.Slipstream)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Area = new() { Size = GarudaCleaveHalfAngle },
+        Effects = [Damage(TankBuster)],
+        Timing = new() { DamageDelay = 0.6f },
+    };
+
+    public static readonly EnemyAction Downburst = new(ActionId.Downburst)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Area = new() { Size = GarudaCleaveHalfAngle },
+        Effects = [Damage(TankBuster)],
+        Timing = new() { DamageDelay = 0.6f },
+    };
+
+    // Woken, it is shared by everyone under it.
+    public static readonly EnemyAction DownburstWoken = Downburst with { Effects = [Damage(split: Distribution.Stack(2))] };
+
+    // Shaped as the sisters' song; its first hit takes the brunt.
+    public static readonly EnemyAction MistralSongGaruda = new(ActionId.MistralSongBoss)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Area = new() { CastTypeOverride = CastType.Cone2 },
+        Effects = [
+            Damage(split: Distribution.WildCharge(front: 1, frontHit: new Hit(VulnerableTo(StatusId.MistralSongVuln), TankBuster))),
+            OnFront(1, ApplyStatus(StatusId.MistralSongVuln, 1f)),
+        ],
+        Timing = new() { DamageDelay = 0.4f },
+    };
+
+    public static readonly EnemyAction Cyclone = new(ActionId.Cyclone)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Effects = [Damage(), ApplyStatus(StatusId.ThermalLow, 0f)],
+        Timing = new() { DamageDelay = 0.6f },
+    };
+
+    // The Spiny Plume's as it dies, with no bar.
+    public static readonly EnemyAction Gigastorm = new(ActionId.Gigastorm)
+    {
+        Cast = new() { AnimationLock = 1.1f, CastSecondsOverride = 0f },
+        Effects = [Damage()],
+        Timing = new() { DamageDelay = 0.6f },
+    };
+
+    public static readonly EnemyAction Friction = new(ActionId.Friction)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Effects = [Damage(), ApplyStatus(StatusId.ThermalLow, 0f)],
+        Timing = new() { DamageDelay = 0.6f },
+    };
+
+    public static readonly EnemyAction AerialBlast = Raidwide(ActionId.AerialBlast, 2.1f, damage: 0.6f);
+
     public static readonly EnemyAction WickedWheelAwaken = new(ActionId.WickedWheelAwaken)
     {
         Cast = new() { AnimationLock = 2.8f },

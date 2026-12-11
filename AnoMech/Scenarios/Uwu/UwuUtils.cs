@@ -54,6 +54,23 @@ public class UwuUtils(SimWorld world)
 
     public static int Charges(SimEnemy? enemy) => enemy?.FindStatus(StatusId.AetheriallyCharged)?.Stacks ?? 0;
 
+    public static bool IsWoken(SimEnemy? enemy) => enemy?.HasStatus(StatusId.Woken) == true;
+
+    // Aetherially Charged holds three stacks; the fourth charge wakes the primal. True when this one did.
+    public bool ChargeOrAwaken(SimEnemy? enemy)
+    {
+        if (enemy is null || IsWoken(enemy)) return false;
+        if (Charges(enemy) < ChargesToAwaken - 1)
+        {
+            Charge(enemy);
+            return false;
+        }
+        Awaken(enemy, isUltima: false);
+        return true;
+    }
+
+    public const int ChargesToAwaken = 4;
+
     public void Awaken(SimEnemy? enemy, bool isUltima)
     {
         enemy?.RemoveStatus(StatusId.AetheriallyCharged);

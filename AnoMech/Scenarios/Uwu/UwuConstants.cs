@@ -9,6 +9,19 @@ namespace AnoMech.Scenarios.Uwu;
 
 public class UwuConstants
 {
+    // LPDU v2.0, as the preset gives it: 0.125 y west of the centre.
+    public static IReadOnlyList<Waymark> LpduWaymarks =>
+    [
+        new(WaymarkSlot.A, new Vector3(-0.125f, 0, -7)),
+        new(WaymarkSlot.B, new Vector3(6.875f, 0, 0)),
+        new(WaymarkSlot.C, new Vector3(-0.125f, 0, 7)),
+        new(WaymarkSlot.D, new Vector3(-7.125f, 0, 0)),
+        new(WaymarkSlot.One, new Vector3(-0.125f, 0, -18)),
+        new(WaymarkSlot.Two, new Vector3(-13.125f, 0, -13)),
+        new(WaymarkSlot.Three, new Vector3(7.817f, 0, 6.197f)),
+        new(WaymarkSlot.Four, new Vector3(-0.125f, 0, 0)),
+    ];
+
     public static IReadOnlyList<Waymark> NaurWaymarks =>
     [
         new(WaymarkSlot.A, new Vector3(0, 0, -6.7f)),
@@ -212,6 +225,9 @@ public class UwuConstants
         public const ushort SearingWind = 1578;
         public const ushort ViscousAetheroplasm = 1532;
         public const ushort Sludge = 287;
+        // The Spiny Plume's bubble's, held while inside it.
+        public const ushort ThermalHighBubble = 380;
+        public const ushort BeyondLimits = 1530;
     }
 
     public class TetherId
@@ -227,6 +243,8 @@ public class UwuConstants
         public const uint Arena = 2007457;
         public const uint ArenaLayoutId = 7538913;
         public const uint Sludge = 0x1EA988;
+        // UNVERIFIED: upstream's id for the Spiny Plume's bubble.
+        public const uint ThermalHighBubble = 0x1E8F68;
     }
 
     public const uint DirectorEventId = 0x80037573;
