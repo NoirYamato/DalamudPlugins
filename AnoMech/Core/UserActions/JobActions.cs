@@ -32,7 +32,7 @@ internal unsafe class ResourceGauge
 // grants (Status = the caster, TargetStatus / EnemyStatus = whoever the action hits),
 // wrapped by Combo(...) (combo-gated) or Random(...) (procs). A separate
 // StatusClearedOnAction table removes statuses by action. See reference-resource-generation.
-internal static unsafe class JobActions
+internal static unsafe partial class JobActions
 {
     private static readonly ResourceGauge GnbCartridge = new()
     {
@@ -738,7 +738,7 @@ internal static unsafe class JobActions
         [3688] = [AnyGcd()],           // Hyperphantasia: one stack per pictomancy GCD
     };
 
-    public static bool Knows(uint actionId) => Actions.ContainsKey(actionId);
+    public static bool Knows(uint actionId) => Actions.ContainsKey(actionId) || HealingActions.ContainsKey(actionId);
 
     // What the action does, whoever used it.
     public static void ApplyEffects(SimCharacter caster, uint actionId, ulong targetId, System.Random rng)
@@ -746,9 +746,12 @@ internal static unsafe class JobActions
         if (!Natives.UserActions.Enabled && !AlwaysResolved.Contains(actionId)) return;
         if (LimitBreakHandler.IsLimitBreak(actionId) && Plugin.Game?.World.Party is { } party)
             LimitBreakHandler.Resolve(party, caster, actionId);
-        if (!Actions.TryGetValue(actionId, out var effects)) return;
+        var known = Actions.TryGetValue(actionId, out var effects);
+        var heals = HealingActions.TryGetValue(actionId, out var healing);
+        if (!known && !heals) return;
         var ctx = new ActionContext(actionId, targetId, caster, rng);
-        foreach (var effect in effects) effect.Apply(ctx);
+        if (known) foreach (var effect in effects!) effect.Apply(ctx);
+        if (heals) foreach (var effect in healing!) effect.Apply(ctx);
     }
 
     // Only the cleanse the action makes, for a copy of the world that holds the statuses but

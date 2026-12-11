@@ -31,11 +31,15 @@ public sealed class SimParty : ISimObject
     {
         Find = new CharacterFind<SimCharacter>(ActiveMembers);
         LimitBreak = new LimitBreakGauge(() => Player?.ActorControl);
+        Health = new PartyHealth(this);
     }
 
     public CharacterFind<SimCharacter> Find { get; }
 
     public LimitBreakGauge LimitBreak { get; }
+
+    // "Require healing": the party's HP through the run, when the run keeps it.
+    public PartyHealth Health { get; }
 
     // The bot in `role` uses its job's limit break at the level the gauge allows. Skipped for a
     // slot that is not a bot (humans press their own), with no bar filled, or while mitigation is
@@ -232,6 +236,7 @@ public sealed class SimParty : ISimObject
                 slots[i] = null;
             }
         }
+        Health.Tick(deltaSeconds);
         Natives.PartyHud.Refresh(this);
     }
 
@@ -253,6 +258,7 @@ public sealed class SimParty : ISimObject
         ClearMarks();
         SetInCombat(false);
         LimitBreak.Restore();
+        Health.End();
         foreach (var member in AllMembers()) member.ClearRunState();
         confusedChases.Clear();
     }
@@ -262,6 +268,7 @@ public sealed class SimParty : ISimObject
         ClearMarks();
         SetInCombat(false);
         LimitBreak.Restore();
+        Health.End();
         for (int i = 0; i < slots.Length; i++)
         {
             slots[i]?.Despawn();

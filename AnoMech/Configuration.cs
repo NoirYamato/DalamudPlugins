@@ -85,6 +85,10 @@ public class Configuration : IPluginConfiguration
     // Survivable hits kill a human player whose mitigation is below the hit's threshold; off, they always survive. Gated by EnableUserActions.
     public bool EnableTankMitigation { get; set; } = true;
 
+    // Boss hits take the party's HP and a member at 0 dies, unless healed (zones with a PartyDamage table, local runs, a
+    // player on a healer's job). Gated by EnableUserActions.
+    public bool EnableHealing { get; set; } = false;
+
     // Firewall opcode config — updated automatically by OpcodeUpdater on game version change.
     public uint[] ZoneDownOpcodes { get; set; } = [];
     public string ZoneFirewallGameVersion { get; set; } = "";

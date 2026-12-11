@@ -155,6 +155,14 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
 - test support for runs back to back: `FakeFramework` models `RunOnTick` on a clock `FakeGame.Frame` moves,
   `TimelineScenario` takes settings overrides and conflicts, and `tests/AnoMech.Tests/Support/PracticeRun.cs`;
 - `tools/upstream-check.ps1`, a preview of merging an AnoMech ref (below);
+- "Require healing" (below): `Core/Game/Party/PartyHealth*.cs`, `PartyDamage.cs` and `HealerKit.cs`,
+  `Core/EnemyActions/HpOnlyEffect.cs`, `Core/UserActions/JobActions.Healing.cs`, the tables `TopPartyDamage.cs` and
+  `TeaPartyDamage.cs`, and `TopP5Actions.cs`; in upstream's files, `Configuration.EnableHealing` and its checkbox in
+  `ConfigWindow.cs`, the HP members of `SimCharacter` (and its status list and effect results showing them), the hit
+  `DamageEffect` takes in `EnemyActionEffect.cs`, `SimParty.Health`, its `Begin` in `ScenarioSession.cs`,
+  `IZone.PartyDamage` with `TopZone`'s and `TeaZone`'s, `JobActions` made `partial` with its healing rows applied
+  beside its own, a line in `Mitigation.SpendShields`, and in `TopP5OmegaScenario.cs` Omega-M's nine autos cast as
+  `TopP5Actions.OmegaMAutoAttack`;
 - tests for all of these;
 - the test gate (below): `tools/test.ps1`, `StratLintTests`, and a `PauseSeeds` run parameter in upstream's
   `test.runsettings` for `GamePauseTests`' sweep;
@@ -863,6 +871,58 @@ start to it, and its end while Drill is on. `MainWindow.RunControls.cs` draws bo
 - `SetupMemoryTests` (every catalog scenario's settings, off their defaults, survive a save and a load; TEA P4's alpha
   and beta rows come back without its pins; what a session keeps; Rotate's seat across a restart) and
   `SeatRotationTests`.
+
+## Require healing
+"Require healing" (`Configuration.EnableHealing`, off by default; a checkbox under "Require tank mitigation") keeps
+the party's HP through a run, so a healer can practise healing: boss hits take HP and a member left at 0 dies. Only
+the party's damage taken is played: no outgoing damage, no boss HP and no DPS check, since the sim has no job gauges
+(the user's scope, Dec 2026).
+- When: with "Resolve your own actions" on, in a local run of a zone that hands a `PartyDamage` table
+  (`IZone.PartyDamage`: TOP and TEA), and only while the player's client job is a healer's (WHM, SCH, AST, SGE), as
+  "Require tank mitigation" holds only a tank (`PartyHealth.Required`). Anyone else, and every multiplayer run, plays
+  as before. `ScenarioSession` hands the table to `SimParty.Health.Begin` as a run starts; the party's run end ends it.
+- `PartyHealth` (`Core/Game/Party/`) keeps each member's HP and banked shields as shares of its max HP
+  (`SimCharacter.TracksHp`, `Hp`, `Shield`), shown through the member's status list and each hit's effect result
+  (`ShownHealth`) and the party list's shield bar. A hit `DamageEffect` deals that kills by no rule of its own takes
+  the table's row for its action (`HitDamage`: HP from a non-tank, HP from a tank, what a tank's own cooldowns took
+  off, which every tank, a bot, has up, or `LeavesAtOne`), over that role's max HP, times the healers' mitigation on
+  the member (`HealerKit.Mitigation`), less its shields, which soak first; its flytext shows the HP taken. At 0 the
+  member dies, "ran out of HP" (`PartyHealth.RanOutOfHp`), unless Holmgang, Living Dead or Superbolide holds it at
+  1 HP; under Hallowed Ground a hit takes none. Godmode puts it back at full HP and reports it. A scenario's own kills
+  (`Verdicts`, a rule's lethal hit) are untouched. A hit with no row takes nothing and is listed
+  (`PartyHealth.Unmapped`). An action that only shows (an auto-attack, a hit a piece decides in code) takes HP through
+  `HpOnlyEffect`: TEA P3's and P4's autos, P4's Reprobations, Ordained Punishment, Irresistible Grace and J Jump,
+  and TOP P5 Omega's Omega-M autos. No other boss auto-attack is played (TOP's, TEA P1's and P2's), so none takes HP.
+- The tables (`TopPartyDamage`, `TeaPartyDamage`) were read from the user's ACT logs (Dec 2026: TOP 15 logs, about
+  43,000 hits on players; TEA 13 logs, about 78,000): each hit's median per role, scaled back through the healers'
+  mitigation the log shows on its target, at the fight's own max HP (TOP: tank 116,454, healer 74,178, DPS 81,035;
+  TEA 46,530, 29,378, 32,236) and HP per potency (28.7 and 12.7, from the healers' heals in the same logs). The tanks'
+  and DPS's party mitigation stays in the numbers, as they were taken under it. A row with no tank hit seen takes 0.6
+  of the non-tank's; Ordained Punishment's non-tank row is the tank's over 0.6 (everyone else in it dies of its rule);
+  Collective Reprobation's tank row is its one tank hit taken alone. Tetrashatter keeps its median: the True Heart's
+  own rule still decides who its shatters kill.
+- The heals (`JobActions.Healing.cs`, applied beside `JobActions`' own rows only while the run keeps HP): every
+  healer's heals, shields, regens, delayed heals, ground effects and party mitigation, and the other roles' own heals
+  (Second Wind, Equilibrium, Clemency, Curing Waltz), at level 100 potencies; healing done and taken up, Zoe,
+  Confession, Kardia and the Liturgy of the Bell. A ground effect stands where its healer stood as it pressed it. No
+  crits and no MP; the scholar's fairy isn't in the sim, so none of its heals is played.
+- The bot healers (`PartyHealth.Bots.cs`): each bot in a healer's seat heals about half of what the party takes
+  (the user's pick, Dec 2026): it owes each member half of the HP every hit takes from it, less what its own heals
+  gave back (a shield's soak leaves less owed, and is no heal), and at each GCD (2.5 s) casts its job's party heal
+  when three or more are owed 0.6 of one, else its single-target heal on the member owed the most, when that is 0.6
+  of one. They press no oGCD and no mitigation. The player heals the other half; with the player seated elsewhere on
+  a healer's job, the two bots heal it all.
+- Gaps, as built: damage over time (TOP P3's rots and the like) and a hit's own vulnerabilities don't add damage;
+  every hit takes its median; the bots alone can leave a DPS low: in TEA P1 Living Liquid, with both healers bots, the
+  caster ran out of HP at the dolls' feeds on 2 of 3 seeds (the main tank under Holmgang drew both bots' heals),
+  which a player healer covers.
+- Tests: `PartyHealthTests` (the gate, a hit's share per role, a tank's own cooldowns, healer mitigation, a shield, a
+  heal, a death at 0, Holmgang, Photon's 1 HP, an unmapped action, the bot's half and two bots), and
+  `PartyDamageCoverageTests`, which plays every TOP and TEA scenario under godmode and fails on a hit with no row: a
+  scenario that gains a hit gains its row with it.
+- In-game checks owed: the checkbox and its tooltip; HP and the shield bar on every party list row, the player's own
+  included, and whether the client takes a status list's HP for the player; each hit's flytext amount; a heal and a
+  shield shown on the party list; a death at 0 with its reason in chat; the bot healer's casts and their animations.
 
 ## TOP P3
 `Scenarios/Top/P3Intermission/`, `Scenarios/Top/P3HelloWorld/` and `Scenarios/Top/P3Monitors/` in the

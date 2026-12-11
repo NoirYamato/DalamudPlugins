@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 
@@ -137,7 +138,14 @@ internal sealed class DamageEffect(VulnSpec vulns, Severity severity, Distributi
             var hitSeverity = hit?.Severity ?? severity;
             var cause = DamageCheck.LethalCause(target, hit?.Vulns ?? vulns, hitSeverity, kind, ctx.Party);
             if (hitSeverity.Kind == SeverityKind.NoHit && cause == null) continue;
-            ctx.ShowDamage(target, hitSeverity.FlyTextAmount(kills: cause != null), kind);
+            var amount = hitSeverity.FlyTextAmount(kills: cause != null);
+            if (cause == null && hitSeverity.Kind != SeverityKind.Lethal
+                && ctx.Party.Health.TakeHit(target, ctx.Action.ActionId, kind) is { } taken)
+            {
+                amount = (uint)MathF.Round(taken.Shown * (target.Proxy?.MaxHealth ?? 0u));
+                if (taken.Kills) cause = PartyHealth.RanOutOfHp;
+            }
+            ctx.ShowDamage(target, amount, kind);
             if (cause != null) ctx.Kill(target, Explain(reason, cause));
         }
     }

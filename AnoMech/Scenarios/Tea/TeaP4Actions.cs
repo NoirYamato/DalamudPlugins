@@ -9,8 +9,8 @@ namespace AnoMech.Scenarios.Tea;
 // decided by the pieces, and a death reason states the fight's rule, never a strat's spot.
 public static class TeaP4Actions
 {
-    // Only shown: no health is played.
-    public static readonly EnemyAction AutoAttack = new(P4ActionId.AutoAttack) { Cast = new() { FaceTarget = false } };
+    // Only shown, but under "Require healing", which takes its HP.
+    public static readonly EnemyAction AutoAttack = new(P4ActionId.AutoAttack) { Cast = new() { FaceTarget = false }, Effects = [HpOnlyEffect.Instance] };
 
     public static readonly EnemyAction FinalWord = new(P4ActionId.FinalWord);
 
@@ -36,7 +36,8 @@ public static class TeaP4Actions
 
     public static readonly EnemyAction DivineRetributionDark = new(P4ActionId.DivineRetributionDark);
 
-    public static readonly EnemyAction JJump = new(P4ActionId.JJump);
+    // Who it kills, TeaP4Projections decides; under "Require healing" it takes the HP of whom it hits.
+    public static readonly EnemyAction JJump = new(P4ActionId.JJump) { Effects = [HpOnlyEffect.Instance] };
 
     public const string OutsideRadiantSacrament =
         "Stood more than 8 y from the clone casting Radiant Sacrament: only its centre is safe";
@@ -59,15 +60,17 @@ public static class TeaP4Actions
         DeathExplanation = CaughtInASacrament,
     };
 
-    public static readonly EnemyAction IndividualReprobation = new(P4ActionId.IndividualReprobation);
+    // Who they kill, TeaP4OpticalSight decides; under "Require healing" they take the HP of whom they hit.
+    public static readonly EnemyAction IndividualReprobation = new(P4ActionId.IndividualReprobation) { Effects = [HpOnlyEffect.Instance] };
 
-    public static readonly EnemyAction CollectiveReprobation = new(P4ActionId.CollectiveReprobation);
+    public static readonly EnemyAction CollectiveReprobation = new(P4ActionId.CollectiveReprobation) { Effects = [HpOnlyEffect.Instance] };
 
     public static readonly EnemyAction AlmightyJudgmentTelegraph = new(P4ActionId.AlmightyJudgmentTelegraph);
 
     public static readonly EnemyAction AlmightyJudgmentHit = new(P4ActionId.AlmightyJudgmentHit);
 
-    public static readonly EnemyAction Punishment = new(P4ActionId.Punishment);
+    // Who it kills, TeaP4Busters decides; under "Require healing" it takes the HP of whom it hits.
+    public static readonly EnemyAction Punishment = new(P4ActionId.Punishment) { Effects = [HpOnlyEffect.Instance] };
 
     public static readonly EnemyAction CapitalPunishment = new(P4ActionId.CapitalPunishment);
 
@@ -76,8 +79,8 @@ public static class TeaP4Actions
 
     public static readonly EnemyAction AlmightyJudgment = new(P4ActionId.AlmightyJudgment);
 
-    // Cast at its target; who it kills, TeaP4Judgment decides.
-    public static readonly EnemyAction IrresistibleGrace = new(P4ActionId.IrresistibleGrace);
+    // Cast at its target; who it kills, TeaP4Judgment decides. Under "Require healing" it takes the HP of whom it hits.
+    public static readonly EnemyAction IrresistibleGrace = new(P4ActionId.IrresistibleGrace) { Effects = [HpOnlyEffect.Instance] };
 
     public static readonly EnemyAction TemporalInterference = new(P4ActionId.TemporalInterference);
 

@@ -8,8 +8,8 @@ namespace AnoMech.Scenarios.Tea;
 // decided by the pieces, and a death reason states the fight's rule, never a strat's spot.
 public static class TeaP3Actions
 {
-    // Only shown: no health is played.
-    public static readonly EnemyAction AutoAttack = new(P3ActionId.AutoAttack) { Cast = new() { FaceTarget = false } };
+    // Only shown, but under "Require healing", which takes its HP.
+    public static readonly EnemyAction AutoAttack = new(P3ActionId.AutoAttack) { Cast = new() { FaceTarget = false }, Effects = [HpOnlyEffect.Instance] };
 
     public static readonly EnemyAction TemporalStasis = new(P3ActionId.TemporalStasis) { Cast = new() { AnimationLock = 5.1f } };
 
