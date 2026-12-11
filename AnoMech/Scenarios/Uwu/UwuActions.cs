@@ -305,6 +305,36 @@ public static class UwuActions
     };
 
     // -- Ifrit --
+    // UNVERIFIED: Incinerate's width (90 degrees), and the damage delays of P2's own attacks.
+    private const float IncinerateHalfAngle = MathF.PI / 4f;
+
+    public static readonly EnemyAction Incinerate = new(ActionId.Incinerate)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Area = new() { Size = IncinerateHalfAngle },
+        Effects = [Damage(TankBuster), ApplyStatus(StatusId.FireResistanceDownII, 5f)],
+        Timing = new() { DamageDelay = 0.6f },
+    };
+
+    public static readonly EnemyAction Hellfire = Raidwide(ActionId.Hellfire, 2.1f, damage: 0.6f);
+
+    // The party is taken to be shielded, as the strat has it, so nobody is thrown.
+    public static readonly EnemyAction VulcanBurst = Raidwide(ActionId.VulcanBurst, 1.1f, damage: 0.6f);
+
+    public static readonly EnemyAction InfernalSurge = new(ActionId.InfernalSurge)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Effects = [Damage(), ApplyStatus(StatusId.VulnerabilityUp, 1f)],
+        Timing = new() { DamageDelay = 0.6f },
+    };
+
+    // His own bar as the puddles start; it hits nobody.
+    public static readonly EnemyAction EruptionIfrit = new(ActionId.EruptionIfrit)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Effects = [],
+    };
+
     public static readonly EnemyAction InfernoHowl = new(ActionId.InfernoHowl)
     {
         Cast = new() { AnimationLock = 2.1f },
