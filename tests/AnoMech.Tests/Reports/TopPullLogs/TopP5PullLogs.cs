@@ -49,7 +49,7 @@ internal sealed class TopP5PullLogs : ITopPullLogMeasures
         ]),
         new("Omega", ActionId.RunMiOmegaVersion, Omega, "omegaM?.Cast(Actions.RunMiOmegaVersion)",
         [
-            ("Omega-M's first auto", [ActionId.Unknown7c02], "omegaM?.Cast(TopP5Actions.OmegaMAutoAttack, target", 1),
+            ("Omega-M's first auto", [ActionId.Unknown7c02], "omegaM?.Cast(ActionId.Unknown7c02, target", 1),
             ("Omega's Diffuse Wave Cannon", [ActionId.OmegaDiffuseWaveCannonFront, ActionId.OmegaDiffuseWaveCannonSides], "finalOmega?.Cast(waveCannonId", 1),
             ("Its repeat", [ActionId.OmegaDiffuseWaveCannonRepeatFront, ActionId.OmegaDiffuseWaveCannonRepeatSides], "finalOmega?.Cast(repCannonId", 1),
             ("Blaster's tethers", [ActionId.Blaster], "omega_4000A72E?.Cast(ActionId.Blaster,", 1),

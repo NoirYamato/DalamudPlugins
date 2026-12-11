@@ -311,7 +311,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
     // keeps its slot, so the client sees a refresh and doesn't replay the gain effects.
     private void FlushStatusList()
     {
-        if (statusListChanged) SendStatusList(ShownHealth, Proxy?.Mana ?? 0);
+        if (statusListChanged) SendStatusList(Proxy?.Health ?? 0, Proxy?.Mana ?? 0);
         foreach (var status in unannouncedGains)
             if (status.IsActive)
                 ActorControl.GainEffect(status.StatusId, status.Stacks);
@@ -326,38 +326,8 @@ public abstract class SimCharacter : ISimObject, IPositioned
         foreach (var status in statusList)
             if (status.IsActive && status.Slot >= 0 && !status.Hidden)
                 slots[status.Slot] = new StatusSlot(status.StatusId, status.Stacks, status.RemainingTime, (status.ShownSource ?? status.SourceObject).ObjectId);
-        var shield = TracksHp ? Shield : Mitigation.ShieldFraction(statusList.Where(s => s.IsActive).Select(s => s.StatusId));
+        var shield = Mitigation.ShieldFraction(statusList.Where(s => s.IsActive).Select(s => s.StatusId));
         chara.ReceiveStatusList(slots, health, mana, (byte)Math.Clamp(shield * 100f, 0f, 100f));
-    }
-
-    // -------------------------
-    // HP Subsystem
-    // -------------------------
-
-    // While a run keeps party HP ("Require healing", PartyHealth): what is left, and the shields banked, as shares of
-    // max HP. Otherwise the client's own HP is what shows.
-    internal bool TracksHp { get; private set; }
-    internal float Hp { get; private set; } = 1f;
-    internal float Shield { get; private set; }
-
-    internal uint ShownHealth => Proxy is not { } chara ? 0u
-        : TracksHp ? (Dead ? 0u : Math.Max(1u, (uint)MathF.Ceiling(chara.MaxHealth * Hp)))
-        : chara.Health;
-
-    internal void TrackHp(bool tracks)
-    {
-        TracksHp = tracks;
-        Hp = 1f;
-        Shield = 0f;
-        statusListChanged = true;
-    }
-
-    // Shown with the next status list; a hit's own change shows with its EffectResult instead.
-    internal void SetHp(float hp, float shield, bool show = true)
-    {
-        Hp = Math.Clamp(hp, 0f, 1f);
-        Shield = Math.Max(0f, shield);
-        if (show) statusListChanged = true;
     }
 
     public void RemoveStatus(ushort statusId)
@@ -458,9 +428,6 @@ public abstract class SimCharacter : ISimObject, IPositioned
     // A party member outlives the run: back on its feet at full HP, with nothing the run put on it.
     internal virtual void ClearRunState()
     {
-        TracksHp = false;
-        Hp = 1f;
-        Shield = 0f;
         EndStatuses(null);
         if (ActorControl.Confused) ActorControl.SetConfused(false);
         confusedChaseHold = 0f;

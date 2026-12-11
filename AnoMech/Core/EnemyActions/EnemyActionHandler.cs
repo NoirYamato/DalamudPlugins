@@ -252,7 +252,7 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
         if (delivery.ImpactDue) return;
         foreach (var (who, index) in delivery.Confirmations)
             if (who.Proxy is { Exists: true } chara)
-                chara.ReceiveEffectResult(delivery.Sequence, index, who.ShownHealth);
+                chara.ReceiveEffectResult(delivery.Sequence, index, chara.Health);
     }
 
     // Resolve's outcomes, for the ActionEffect; the ActionEffect's ids, for the EffectResults.

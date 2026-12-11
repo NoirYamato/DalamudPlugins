@@ -122,7 +122,7 @@ public class TeaP4ActionsTests
     }
 
     // Sacrament and Radiant Sacrament alone kill through their actions; a Capital Punishment hit only names whom it takes in,
-    // and every other row only shows, its piece deciding what it brings about, or takes HP under "Require healing".
+    // and every other row only shows, its piece deciding what it brings about.
     [Test]
     public void EveryActionIsDeclaredOnTheActionsClassAndOnlyTheSacramentsKillThroughThem()
     {
@@ -131,7 +131,7 @@ public class TeaP4ActionsTests
         var ids = typeof(P4ActionId).GetFields().Select(field => (uint)field.GetValue(null)!).ToList();
 
         Assert.That(actions.Select(action => action.ActionId), Is.EquivalentTo(ids));
-        Assert.That(actions.Where(action => action.Effects.Any(effect => effect is not HpOnlyEffect)).Select(action => action.ActionId),
+        Assert.That(actions.Where(action => action.Effects.Count > 0).Select(action => action.ActionId),
             Is.EquivalentTo(new[] { P4ActionId.Sacrament, P4ActionId.RadiantSacrament, P4ActionId.CapitalPunishmentHit }));
         Assert.That(TeaP4Actions.Sacrament.DeathExplanation, Is.EqualTo(TeaP4Actions.CaughtInASacrament));
         Assert.That(TeaP4Actions.RadiantSacrament.DeathExplanation, Is.EqualTo(TeaP4Actions.OutsideRadiantSacrament));

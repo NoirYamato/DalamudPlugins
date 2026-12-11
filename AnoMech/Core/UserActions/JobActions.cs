@@ -32,7 +32,7 @@ internal unsafe class ResourceGauge
 // grants (Status = the caster, TargetStatus / EnemyStatus = whoever the action hits),
 // wrapped by Combo(...) (combo-gated) or Random(...) (procs). A separate
 // StatusClearedOnAction table removes statuses by action. See reference-resource-generation.
-internal static unsafe partial class JobActions
+internal static unsafe class JobActions
 {
     private static readonly ResourceGauge GnbCartridge = new()
     {
@@ -640,8 +640,6 @@ internal static unsafe partial class JobActions
     private static readonly Dictionary<JobId, IActionEffect[]> StartingResources = new()
     {
         [JobId.Paladin] = [SetGauge(PldOath, 100)],
-        [JobId.WhiteMage] = [SetGauge(WhmLily, 3), SetGauge(WhmBloodLily, 3)],   // a duty starts with every lily
-        [JobId.Sage] = [SetGauge(SgeAddersgall, 3)],
     };
 
     // status → predicates that clear it. OR-semantics: any match removes the status. The
@@ -715,7 +713,7 @@ internal static unsafe partial class JobActions
         [3881] = [ActionId(37011)],   // Divine Grace: consumed by Divine Caress
         [155]  = [ActionId(135)],     // Freecure: consumed by Cure II
 
-        [3882] = [ActionId(37012)], [1896] = [ActionId(185), ActionId(186), ActionId(37013), ActionId(3583), ActionId(7434), ActionId(37015), ActionId(37016)],
+        [3882] = [ActionId(37012)], [1896] = [ActionId(185), ActionId(37013), ActionId(3583), ActionId(7434), ActionId(37015), ActionId(37016)],
         [2606] = [ActionId(24291), ActionId(24292), ActionId(24293), ActionId(24308), ActionId(24314), ActionId(37032), ActionId(37034)],
         // VPR
         [3772] = [ActionId(34607), ActionId(34615)], [3672] = [ActionId(34606), ActionId(34614)],
@@ -740,7 +738,7 @@ internal static unsafe partial class JobActions
         [3688] = [AnyGcd()],           // Hyperphantasia: one stack per pictomancy GCD
     };
 
-    public static bool Knows(uint actionId) => Actions.ContainsKey(actionId) || HealingActions.ContainsKey(actionId);
+    public static bool Knows(uint actionId) => Actions.ContainsKey(actionId);
 
     // What the action does, whoever used it.
     public static void ApplyEffects(SimCharacter caster, uint actionId, ulong targetId, System.Random rng)
@@ -748,12 +746,9 @@ internal static unsafe partial class JobActions
         if (!Natives.UserActions.Enabled && !AlwaysResolved.Contains(actionId)) return;
         if (LimitBreakHandler.IsLimitBreak(actionId) && Plugin.Game?.World.Party is { } party)
             LimitBreakHandler.Resolve(party, caster, actionId);
-        var known = Actions.TryGetValue(actionId, out var effects);
-        var heals = HealingActions.TryGetValue(actionId, out var healing);
-        if (!known && !heals) return;
+        if (!Actions.TryGetValue(actionId, out var effects)) return;
         var ctx = new ActionContext(actionId, targetId, caster, rng);
-        if (known) foreach (var effect in effects!) effect.Apply(ctx);
-        if (heals) foreach (var effect in healing!) effect.Apply(ctx);
+        foreach (var effect in effects) effect.Apply(ctx);
     }
 
     // Only the cleanse the action makes, for a copy of the world that holds the statuses but
@@ -825,7 +820,6 @@ internal static unsafe partial class JobActions
         // Enchanted melee under Magicked Swordplay, which spends a stack instead of the mana:
         [7527] = 3875, [7528] = 3875, [7529] = 3875, [45960] = 3875, [45961] = 3875, [45962] = 3875,
         [7530] = 3875, [37002] = 3875, [37003] = 3875,
-        [3583] = 1896, [7434] = 1896,   // Indomitability and Excogitation under Recitation
     };
 
     public static bool IsFree(SimPlayer player, uint actionId)

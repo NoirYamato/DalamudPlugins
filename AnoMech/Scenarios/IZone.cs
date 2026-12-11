@@ -3,7 +3,6 @@ using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Map;
 using AnoMech.Core.SimObjects;
-using AnoMech.Core.Game.Party;
 
 namespace AnoMech.Scenarios;
 
@@ -24,7 +23,4 @@ public interface IZone
 
     // Zone-wide setup, first in the cascade.
     void Run(SimWorld world) { }
-
-    // What the fight's hits take off the party under "Require healing"; none keeps no HP.
-    PartyDamage? PartyDamage => null;
 }

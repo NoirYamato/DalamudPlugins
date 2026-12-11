@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Numerics;
 using AnoMech.Core.Game;
-using AnoMech.Core.Game.Party;
 using AnoMech.Core.Map;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Tea.TeaConstants;
@@ -37,8 +36,6 @@ public sealed class TeaZone : IZone
         [new WaymarkLayout("EU", TeaP1Constants.EuWaymarks), new WaymarkLayout("PF Trines", TeaConstants.PfTrinesWaymarks)];
 
     public DutyInitData DutyInitData => TeaReplayData.DutyInitData;
-
-    public PartyDamage? PartyDamage => TeaPartyDamage.Table;
 
     // Every restart sets each arena slot on its own rather than in one snapshot.
     public void Run(SimWorld world)

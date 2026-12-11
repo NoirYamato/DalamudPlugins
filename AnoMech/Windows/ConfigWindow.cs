@@ -83,15 +83,6 @@ public class ConfigWindow : Window, IDisposable
             }
             if (ImGui.IsItemHovered())
                 ImGui.SetTooltip("Some tankbusters (depending on scenario support) will check your mitigation.");
-
-            var healing = configuration.EnableHealing;
-            if (ImGui.Checkbox("Require healing", ref healing))
-            {
-                configuration.EnableHealing = healing;
-                configuration.Save();
-            }
-            if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("When you play a healer, boss attacks take the party's HP, and anyone at 0 dies unless healed\n(TOP and TEA; not in multiplayer). The other healer bot heals about half.");
         }
 
         ImGui.Separator();

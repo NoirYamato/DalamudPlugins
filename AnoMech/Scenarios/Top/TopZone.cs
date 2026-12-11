@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Numerics;
 using AnoMech.Core.Game;
-using AnoMech.Core.Game.Party;
 using AnoMech.Core.Map;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Top.TopConstants;
@@ -26,8 +25,6 @@ public sealed class TopZone : IZone
         [new WaymarkLayout("Ring", Core.Game.WaymarkPresets.Ring(13.63f))];
 
     public DutyInitData DutyInitData => TopReplayData.DutyInitData;
-
-    public PartyDamage? PartyDamage => TopPartyDamage.Table;
 
 
     public void Run(SimWorld world) => world.EnforceArenaBoundary(new CircleArena(Geometry.ArenaRadius));

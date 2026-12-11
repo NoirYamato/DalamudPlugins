@@ -101,8 +101,6 @@ public readonly record struct Mitigation(
     // shield or a reduction, never both, so dropping the whole status loses nothing else.
     public static void SpendShields(SimCharacter target)
     {
-        // A run that keeps HP spends a shield on the HP it soaks (PartyHealth).
-        if (target.TracksHp) return;
         foreach (var status in target.ActiveStatusSnapshot)
             if (ByStatusId.TryGetValue(status.StatusId, out var m) && m.IsShield)
                 target.RemoveStatus(status.StatusId);

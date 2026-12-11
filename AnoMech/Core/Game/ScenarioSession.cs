@@ -172,7 +172,6 @@ public sealed class ScenarioSession
         {
             // Log-and-rethrow, so the exception reaches our own log too.
             world.SimEvents.Listener = Scenario;
-            world.Party.Health.Begin(PartyHealth.Required && Mode == SessionMode.Local ? zone.PartyDamage : null);
             world.SpawnHelperPool(zone.DutyInitData.HelperPool);
             try
             {
