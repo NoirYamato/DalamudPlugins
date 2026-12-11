@@ -119,9 +119,10 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   TEA phase on every TEA bucket; and in the test support, `TimelineRun`'s `LongFrames` and `EachFrame` and
   `tests/AnoMech.Tests/Core/Native/Fakes/FakePlayerPresses.cs`;
 - UWU P1 Garuda (below), in a `Garuda` phase of NoirMech's in upstream's `UwuZone.cs` ("P1", ahead of `Titan`), with its
-  "LPDU v2.0" waymark preset first: `UwuLight.cs` (a fallen primal's light) and one scenario, `P1Garuda/`, "Garuda",
-  with an `[LPDU] Light PF` strat, from the pull to her fall; in upstream's `UwuConstants.cs` the LPDU waymarks, two
-  status ids and the bubble's EObj id; in `UwuActions.cs` Garuda's P1 attacks; in `UwuUtils.cs` `IsWoken`,
+  "LPDU v2.0" waymark preset first: `UwuLight.cs` (a fallen primal's light), `UwuAutoAttacks.cs` (a primal's swings)
+  and one scenario, `P1Garuda/`, "Garuda", with an `[LPDU] Light PF` strat, from the pull to her fall; in upstream's
+  `UwuConstants.cs` the LPDU waymarks, two status ids, the bubble's and the light's EObj ids, Garuda's auto-attack and
+  her lines; in `UwuActions.cs` Garuda's P1 attacks and Gigastorm's bar; in `UwuUtils.cs` `IsWoken`,
   `ChargeOrAwaken` and `ChargesToAwaken`; in `ScenarioCatalog.cs`, a `using` and one entry ahead of upstream's Titan
   Gaols; in upstream's `README.md`, its line under UWU;
 - DSR P3 Nidhogg: upstream's Easthogg (LPDU) strat listed first in its `AiStrats`, so EU and it are the default pick,
@@ -3849,31 +3850,45 @@ party-only, no solo or multiplayer. Upstream's "Wormhole" scenario is off the me
   party with the module on and off, and the last blow.
 
 ## UWU P1 Garuda
-`Scenarios/Uwu/P1Garuda/`, "P1 Garuda", in NoirMech's `UwuZone.Garuda` phase (weather 28, Garuda's trial arena;
-UNVERIFIED that her track is Titan's 546, which it plays), first under UWU. One strat, EU `[LPDU] Light PF`, from the
+`Scenarios/Uwu/P1Garuda/`, "P1 Garuda", in NoirMech's `UwuZone.Garuda` phase (weather 28, UNVERIFIED; track 544, the
+one the duty sets as it resets, Garuda's trial arena), first under UWU. One strat, EU `[LPDU] Light PF`, from the
 user's LPDU text and his "LPDU v2.0" waymarks (the zone's first preset, 0.125 y west of the centre as the preset gives
 it), with gaps filled from Tessan's 2022 visual guide and an LPDU sprout guide. Party-only, no solo or multiplayer.
 Built and tested in the cloud only (Linux container), never on the PC.
 - Script and check, as TEA's are: no health, enmity or enrage. The plumes fall on the fight's times, Garuda's woken moves
   play only if she woke, and she falls at 168.0, after them and just before her enrage (the user's rule for every
   primal), leaving her light. A mistake kills by the fight's rule with its reason, never a strat spot.
-- Waking her: a Thermal Low taken off at two stacks (the bubble's cleanse, or a Mesohigh) charges her
-  (`UwuUtils.ChargeOrAwaken`) and the fourth charge wakes her. Unwoken at 137.0, as her woken moves would begin, the run
-  fails ("Garuda wasn't woken"). Super Cyclone follows every Thermal Low removed by its stacks (upstream's
-  `SuperCyclone.FollowMesohigh`): at three it wipes, and two cleanses less than 2 s apart kill through the vulnerability.
-- The bubble (r 6, UNVERIFIED) rises 1.2 s after the Spiny Plume falls, where it fell, and fades at 66.2: inside, a
-  player takes Thermal High (380) and loses its Thermal Lows. `UwuConstants.EObjId.ThermalHighBubble` is UNVERIFIED.
+- The timeline is the user's pulls' (each cast, animation, warp and line within about 0.2 s of their medians): she says
+  her lines (`UwuConstants.BattleTalkId`) as the pull opens, as she comes back for Aerial Blast, before the sisters, as
+  she wakes and as she falls; she plays her own animations (ActionTimeline 1412 at 15.8 and 108.2, 1411 at 81.8 and
+  1413 at 85.0); she warps out as she turns untargetable and lands in the middle at 36.4 and 71.5, targetable again at
+  38.6 and 73.5.
+- Her auto-attacks (`UwuAutoAttacks`, shared with the later primals): `attack` (870) at her target, the main tank, every
+  3.04 s from 3.4 while she is targetable and it is within her hitbox and 3.5 y (UNVERIFIED reach); a cast of hers and
+  the lock after it hold the next swing back until 0.2 s after the lock, and her 1412 animation holds it 4.1 s. After
+  Aerial Blast she holds them until 88.0, as the fight does while she calls her sisters.
+- Waking her: a Thermal Low taken off at two stacks (the bubble's cleanse, or a Mesohigh) charges her 0.7 s later, as
+  its Super Cyclone reaches her (`UwuUtils.ChargeOrAwaken`), and the fourth charge wakes her, with her line. Unwoken at
+  137.0, as her woken moves would begin, the run fails ("Garuda wasn't woken"). Super Cyclone follows every Thermal Low
+  removed by its stacks (upstream's `SuperCyclone.FollowMesohigh`): at three it wipes, and two cleanses less than 2 s
+  apart kill through the vulnerability.
+- The Spiny Plume stops at 39.0 and casts Gigastorm (its 3 s bar, a 6 y circle round it that hurts nobody: upstream's
+  row had no bar, `UwuActions.Gigastorm`); the bubble (EObj 0x1E8F68, r 6 UNVERIFIED) rises there at 44.0, the Spiny
+  falls at 46.1, and the bubble fades at 66.5 and goes at 69.9. Inside, a player takes Thermal High (380) and loses its
+  Thermal Lows.
 - Mistral Song (Garuda's at 10.7, the sisters' at 99.6) is a Wild Charge: the first in its cone takes a tank buster and
   a vulnerability, a non-tank first dies, and each leaves Great Whirlwinds (r 8) where its front stood (Garuda's three,
   3.1, 9.3 and 15.4 s on; a sister's one). Slipstream and Downburst are 90-degree cones (UNVERIFIED), the woken
   Downburst a stack of two. Feather Rain drops five 3 y puddles under its baits, landing 1.5 s later.
-- The sisters come in 20 y out on two of the four cardinals (rolled; the Sisters setting forces a pair), and stand at
-  15 y west and east for their Mesohighs (UNVERIFIED), each tethered to its closest player from 120.0: a Mesohigh on a
-  player without a Thermal Low kills.
-- Her light (`UwuLight`, shared with the later primals): the first player within 2 y of where she fell takes Beyond
-  Limits; another seat than the strat's (H1 by default, the "Garuda's light" row), or nobody within 12 s, fails the
-  run. Its look, reach and wait are UNVERIFIED (the sim draws nothing; her corpse marks the spot). 4 s after, MT, H1,
-  H2 and R1 must each still hold one Thermal Low, which Ultima's Mesohighs need, or the run fails.
+- The sisters come in beside her, Suparna 6 y west and Chirada 6 y east (87.9, warp-in 88.1), warp out at 90.3 and in
+  again 19.5 y out on two of the four cardinals at 92.5 (rolled; the Sisters setting forces a pair), out at 101.9, in
+  at 15 y west and east at 118.0 for their Mesohighs, each tethered to its closest player from 120.0 (a Mesohigh on a
+  player without a Thermal Low kills), and out at 127.4.
+- She falls without dying: her line, untargetable, and a warp-out 0.09 s on. Her light (`UwuLight`, shared with the
+  later primals) shows 2.2 s later where she stood, as the game's own effect (EObj 0x1EA989), and goes 4 s after it
+  shows, taken or not: the first player within 2 y of it (UNVERIFIED reach) takes Beyond Limits; another seat than the
+  strat's (H1 by default, the "Garuda's light" row), or nobody while it shows, fails the run. 4 s after she falls, MT,
+  H1, H2 and R1 must each still hold one Thermal Low, which Ultima's Mesohighs need, or the run fails.
 - Settings: Mistral Song's healer and the sisters' pair (rolls), each seat's "sisters' song" (at most two Yes, never a
   tank), which melee cleanses first and which healer takes the light. Tests pin the rains, the Frictions and the song
   targets through internal pins, kept out of sync and the kept setup.
@@ -3882,11 +3897,13 @@ Built and tested in the cloud only (Linux container), never on the PC.
   puddle still to land leaves clear by 1.3 y, counting its walk at 6 y/s from 0.3 s on; with 16 steps (8 y) two
   sisters' whirlwinds and a Feather Rain on the party left no such spot on 2 seeds of 600. No source fixes the spots,
   so all are the user's picks or read off the guides: the pull (MT (0, -11), OT (0, -3.6), party (0, -1)), Garuda on
-  C with the MT east of her and the party behind her west, the OT taking the Spiny to D, the bubble's edge (MT, H1,
-  H2, R1 and R2 a yalm inside for the first Friction, the rest a yalm out), the melee's cleanses at 58.0 and 61.6, the
-  party south of 4 (0, 2) for Aerial Blast, waymark 3 for the sisters, the tanks meeting the songs on the line from
-  their sister 10.6 y out (MT north, west, east; OT south, east, west), the OT on B and R2 on D for the Mesohighs,
-  everyone out of Wicked Wheel at (0, 10.8), then stacked behind her at (0, 4).
+  C with the MT east of her and the party behind her west, the OT taking the Spiny to D, stepping out of Gigastorm and
+  cleansing in the bubble as it rises, the bubble's edge (MT, H1, H2, R1 and R2 a yalm inside for the first Friction,
+  the rest a yalm out), the melee's cleanses at 58.0 and 61.6, the party south of 4 (0, 2) for Aerial Blast, waymark 3
+  for the sisters while the MT keeps her in reach at (0, -4.5), the tanks meeting the songs on the line from their
+  sister 10.6 y out (MT north, west, east; OT south, east, west), the OT on B and R2 on D for the Mesohighs, everyone
+  out of Wicked Wheel at (0, 10.8), then stacked behind her at (0, 4), the light's healer 3 y south of her until it
+  shows.
 - Tests: `UwuP1GarudaScenarioTests` (each rule, sisters north and south, song targets pinned), `UwuP1GarudaLpduAiTests`
   (she wakes, falls and leaves her light on H1 with the four Thermal Lows; every sisters' pair; the other cleanse order
   and light taker; the opening song's healer) and `UwuP1GarudaLpduHumanTests` (a scripted human, `UwuP1GarudaHuman`,
@@ -3894,5 +3911,5 @@ Built and tested in the cloud only (Linux container), never on the PC.
   the bubble fails the run at 137.0 with nobody dead). The soak filter is
   `FullyQualifiedName~ScenarioCatalogTests&Name~Garuda` (2000 seeds clear). Change bot movement only with the human
   suite green. Its tests have no bucket in `tools/test.ps1` and fall to the rest.
-- In-game checks owed: the phase's weather and track, the bubble's look and id, the sisters' spots, her light, and
-  that the menu shows her first under UWU.
+- In-game checks owed: the phase's weather and track, the bubble's look, the sisters' spots and warps, her animations,
+  lines and swings, her fall and light, and that the menu shows her first under UWU.

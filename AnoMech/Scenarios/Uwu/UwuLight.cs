@@ -8,21 +8,23 @@ using static AnoMech.Scenarios.Uwu.UwuConstants;
 
 namespace AnoMech.Scenarios.Uwu;
 
-// The light a woken primal leaves where it fell: the first to step into it takes Beyond Limits and it is gone. The fight
-// needs it on the seat the strat names, so another taker, or none in time, fails the run. It watches through a chain of
-// events, so the run stays open until it is taken.
-// UNVERIFIED: its look (the sim shows none; the primal's corpse marks the spot), its reach and how long it waits.
+// The light a woken primal leaves where it fell: the first to step into it takes Beyond Limits. It shows a few seconds
+// after the primal leaves and goes four seconds later, taken or not, as logged. The fight needs it on the seat
+// the strat names, so another taker, or none while it shows, fails the run. It watches through a chain of events, so the
+// run stays open until it goes.
+// UNVERIFIED: its reach.
 public sealed class UwuLight
 {
     public const float Reach = 2f;
-    public const float Waits = 12f;
+    public const float Lasts = 4f;
     private const float LookEvery = 0.1f;
 
     private readonly SimWorld world;
     private readonly string primal;
     private readonly PartyRole meantFor;
     private Vector3 at;
-    private float waited;
+    private float shown;
+    private SimEventObject? shine;
 
     public SimCharacter? TakenBy { get; private set; }
 
@@ -40,29 +42,44 @@ public sealed class UwuLight
         world.Events.Add(time, () =>
         {
             light.at = fallen()?.Position ?? Vector3.Zero;
-            light.Look();
+            light.Shine();
         });
+        return light;
+    }
+
+    // Left at `at` by a primal that fell in the phase before.
+    public static UwuLight DropAt(SimWorld world, float time, Vector3 at, string primal, PartyRole meantFor)
+    {
+        var light = new UwuLight(world, primal, meantFor) { at = at };
+        world.Events.Add(time, light.Shine);
         return light;
     }
 
     public Vector3 Position => at;
 
+    private void Shine()
+    {
+        shine = world.SpawnEventObject(new EventObjectSpawnConfig
+        {
+            EObjId = EObjId.PrimalLight,
+            Placement = new Placement(at, 0f),
+        });
+        Look();
+    }
+
     private void Look()
     {
-        var taker = world.Party.ActiveMembers()
-            .Where(member => member.IsAlive() && Flat(member.Position - at).Length() <= Reach)
-            .MinBy(member => Flat(member.Position - at).Length());
-        if (taker is not null)
-        {
+        if (TakenBy is null && world.Party.ActiveMembers()
+                .Where(member => member.IsAlive() && Flat(member.Position - at).Length() <= Reach)
+                .MinBy(member => Flat(member.Position - at).Length()) is { } taker)
             Take(taker);
-            return;
-        }
-        if (waited >= Waits)
+        if (shown >= Lasts)
         {
-            world.Fail($"Nobody took {primal}'s light");
+            shine?.Despawn();
+            if (TakenBy is null) world.Fail($"Nobody took {primal}'s light");
             return;
         }
-        waited += LookEvery;
+        shown += LookEvery;
         world.Events.Add(LookEvery, Look);
     }
 
