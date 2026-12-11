@@ -45,7 +45,6 @@ public sealed class TeaP4Projections(TeaP4PerfectAlexander fight)
     private readonly Dictionary<PartyRole, SimEnemy> projections = [];
     private readonly Dictionary<PartyRole, SimTether> tethers = [];
     private readonly List<(PartyRole Dark, PartyRole Light, SimTether Tether)> futures = [];
-    private readonly Dictionary<PartyRole, float> leavesAt = [];
     private IReadOnlyList<PartyRole> dealt = [];
 
     public void Project(float tethersAt, float showAt, IReadOnlyList<PartyRole> order, [CallerFilePath] string file = "",
@@ -189,8 +188,6 @@ public sealed class TeaP4Projections(TeaP4PerfectAlexander fight)
             Future(roles, TeaP4BetaRole.DarkLong, TeaP4BetaRole.LightLong, P4TetherId.RestrainingOrder);
         }, file, line);
 
-    // Each projection's colour, until it leaves. UNVERIFIED: that the fight shows it by this status at all; it was never
-    // seen sent, and may come with the spawn.
     public void Colour(float at, IReadOnlyDictionary<PartyRole, TeaP4BetaRole> roles, [CallerFilePath] string file = "",
         [CallerLineNumber] int line = 0)
         => fight.At(at, () =>
@@ -199,7 +196,7 @@ public sealed class TeaP4Projections(TeaP4PerfectAlexander fight)
             foreach (var (seat, role) in roles)
                 if (ProjectionOf(seat) is { } projection)
                     projection.AddStatusParam(P4StatusId.ProjectionColour, role.IsLight() ? P4StatusId.ProjectionLight : P4StatusId.ProjectionDark,
-                        leavesAt.TryGetValue(seat, out var leaves) ? MathF.Max(leaves - fight.World.Events.Elapsed, 0f) : 0f);
+                        P4Duration.ProjectionColourLasts);
         }, file, line);
 
     public void ShowDarkResolve(float at, TeaP4BetaRole role, IReadOnlyDictionary<PartyRole, TeaP4BetaRole> roles,
@@ -227,7 +224,6 @@ public sealed class TeaP4Projections(TeaP4PerfectAlexander fight)
         [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         var seats = roles.SeatsOf([.. which]).ToList();
-        foreach (var seat in seats) leavesAt[seat] = at;
         LeaveAt(at, () => seats, file, line);
     }
 

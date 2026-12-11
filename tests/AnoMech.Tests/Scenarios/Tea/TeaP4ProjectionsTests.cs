@@ -501,27 +501,32 @@ public class TeaP4ProjectionsTests
         Assert.That(futures.Select(Time), Has.All.EqualTo(FuturesAt).Within(TimelineRun.FrameLate));
     }
 
-    // 2195 with 0x84 on the light four's projections and 0x85 on the dark four's, each running to its projection's leave,
-    // and on no player.
+    // 2195 with 0x84 on the light four's projections and 0x85 on the dark four's, a beacon's as its followers', each for
+    // 4 s from the futures' tethers or until its projection leaves, if sooner (this timeline's leaves come early), and on
+    // no player.
     [TestCase(8, 8)]
     [TestCase(15, 15)]
-    public void EachProjectionTakesItsColourUntilItLeaves(int fromFrames, int toFrames)
+    public void EachProjectionTakesItsColourForFourSeconds(int fromFrames, int toFrames)
     {
         var run = Run((_, fight) => Beta(fight), (fromFrames, toFrames));
 
         Assert.That(run.Result.Passed, run.Result.ToString);
         var colours = run.Result.Rows.Where(row => row["kind"] == "status_gain" && row["id"] == P4StatusId.ProjectionColour.ToString()).ToList();
         Assert.That(colours.Select(row => row["actor"]), Is.EquivalentTo(run.Result.Spawned(P4ActorId.Projection)), "on every projection, and no player");
+        var lost = run.Result.Rows.Where(row => row["kind"] == "status_lose" && row["id"] == P4StatusId.ProjectionColour.ToString()).ToList();
         Assert.Multiple(() =>
         {
             foreach (var (roles, leaves) in BetaLeaves)
             foreach (var role in roles)
             {
-                var colour = colours.Single(row => row["actor"] == ProjectionOf(run, role));
+                var projection = ProjectionOf(run, role);
+                var colour = colours.Single(row => row["actor"] == projection);
                 Assert.That(Time(colour), Is.EqualTo(FuturesAt).Within(TimelineRun.FrameLate), role.ToString());
                 Assert.That(colour["detail"], Does.Contain($"param={(role.IsLight() ? P4StatusId.ProjectionLight : P4StatusId.ProjectionDark)}"), role.ToString());
                 var seconds = float.Parse(Regex.Match(colour["detail"], @"dur=([0-9.]+)").Groups[1].Value, CultureInfo.InvariantCulture);
-                Assert.That(seconds, Is.EqualTo(leaves - FuturesAt).Within(0.15f), $"{role}: until it leaves");
+                Assert.That(seconds, Is.EqualTo(P4Duration.ProjectionColourLasts).Within(0.01f), $"{role}: for 4 s");
+                Assert.That(lost.Where(row => row["actor"] == projection).Select(Time),
+                    Has.Some.EqualTo(MathF.Min(FuturesAt + P4Duration.ProjectionColourLasts, leaves)).Within(TimelineRun.FrameLate), $"{role}: gone");
             }
         });
     }

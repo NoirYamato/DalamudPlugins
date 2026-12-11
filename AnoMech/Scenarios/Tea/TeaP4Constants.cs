@@ -133,7 +133,8 @@ public static class TeaP4Constants
         public const ushort TemporalDisplacementOfStasis = 1119;     // P3's Temporal Stasis
         public const ushort Stun = 4163;
         public const ushort MagicVulnerabilityUp = 1138;             // on whoever a Reprobation hits
-        // On a projection, with param ProjectionLight or ProjectionDark. UNVERIFIED: one source gives both params.
+        // On a projection, with param ProjectionLight or ProjectionDark, for P4Duration.ProjectionColourLasts. A beacon's
+        // takes its colour's param as its followers' do: nothing marks a beacon's projection but its standing still.
         public const ushort ProjectionColour = 2195;
         public const ushort ProjectionLight = 0x84;
         public const ushort ProjectionDark = 0x85;
@@ -281,6 +282,8 @@ public static class TeaP4Constants
         // never redraws a tether drawn to it then. Past the spawn's 20-frame timeout at 10 frames a second.
         public const float SpawnedAheadOfItsShow = 2.0f;
 
+        // Each projection's colour, from the futures' tethers.
+        public const float ProjectionColourLasts = 4.0f;
         // The Final Word's statuses last from their landing to the Ordained statuses that replace them.
         public const float FinalWordStatusesLast = 10.0f;
         // Almighty Judgment: from his bar's start, each of its three waves' telegraphs comes this long after it (1.5 s bars

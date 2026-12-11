@@ -667,8 +667,9 @@ anywhere, since they hold other players' names.
     sighting by the user's answer (B-D9 C, 2026-12-05); and the dark long's projection leaving beta at 32.87 (32.36 to
     32.88 s into the part on three pulls), kept UNVERIFIED with its bounds, the user's to take. Measured but not in the
     sim: whom an order judges (the sim judges the player's seat alone), the projections' walk (no projection walks, the
-    user's answer) and his clones from the phase's start. Not in these logs: the projections' colour status and Ordained
-    Punishment's two kills (no pull showed its debuff carried into it, nor anyone near its target).
+    user's answer) and his clones from the phase's start. Not in these logs: the projections' colour status (in alpha, where
+    the report looks for it in status-gain lines; beta's comes in status-list lines, below) and Ordained Punishment's two
+    kills (no pull showed its debuff carried into it, nor anyone near its target).
   - The clear also reaches P2's Super Jump part, and on the five logs P2's 180 values read 131 matches, 24 DIFFERS, 16
     inconclusive, 2 measured but not in the sim and 7 not in these logs, and P1's 173 read 133 matches, 8 DIFFERS, 19
     inconclusive, 8 measured but not in the sim and 5 not in these logs. Besides the six the user kept, P2's DIFFERS are
@@ -3496,8 +3497,11 @@ The part `Beta`, on its own clock t = P - 131.8, to 75.0 (`FateCalibrationBetaIn
   (`BetaRoleSpot`, mirrored east to west with the north clone on 337.5), and from 20.20 the light ones to the light
   beacon's spot and the dark ones straight away from the dark beacon's out to r 19, each stopping at its show; 32.25
   the beacons step 5.5 y in (all measured on the user's pulls); 20.16 the futures between projections, each from the dark one (House Arrest, tether 28, between the
-  shorts'; Restraining Order, 29, between the longs'), and each projection's colour (2195, 0x84 light, 0x85 dark;
-  UNVERIFIED that the fight shows it by this status at all); the shown resolves, the dark long's 22.40 (UNVERIFIED:
+  shorts'; Restraining Order, 29, between the longs'), and each projection's colour for 4 s (2195, 0x84 light, 0x85
+  dark, a beacon's as its colour's followers': nothing on a projection marks a beacon but its standing still; read by
+  hand off the two betas in the user's logs, where the game sends it in the status-list line (38) alone, which the
+  report doesn't parse, 10.0 s into Fate Calibration beta's bar with the futures' tethers, from E0000000, 4.00 s, on all
+  eight projections of both pulls); the shown resolves, the dark long's 22.40 (UNVERIFIED:
   22.02 to 22.41 on three pulls), the dark short's 23.25, the light pair's 23.30; 24.37 the shown Shared Sentence; 25.27
   the shown J Jumps, each clone but the north one stood 18.99 y across the middle from its bearing (UNVERIFIED wherever
   the projections stand); 30.77 the shown Optical Sight
