@@ -17,7 +17,7 @@ namespace AnoMech.Scenarios.Uwu.P2Ifrit;
 // Infernal Nails with their Searing Wind and Eruptions, the cardinal dashes, and his woken dashes and last Eruptions. An
 // Eruption that catches a nail gives it a stack, up to two; a nail that dies on two charges Ifrit and the fourth charge
 // wakes him; unwoken by the second Searing Wind, the run fails. No health is played: the nails die on the fight's times,
-// and Ifrit falls after his last Flaming Crush, just before his enrage.
+// and Ifrit falls after his last Flaming Crush, just before his enrage. He swings at the main tank between his casts.
 public sealed class UwuP2IfritScenario : IScenario
 {
     public string Name => "Ifrit";
@@ -37,16 +37,20 @@ public sealed class UwuP2IfritScenario : IScenario
     public const float SearingWindRadius = 14f;
     public const float CrimsonCycloneHalfWidth = 9f;
     public const float CrossHalfWidth = 5f;
-    // UNVERIFIED: Searing Wind's length and pulse, and that woken it runs 12 s longer.
-    public const float SearingWindLasts = 18.9f;
-    public const float SearingWindLastsWoken = 30.9f;
-    public const float SearingWindFirstPulse = 6.2f;
-    public const float SearingWindEvery = 6f;
+    public const float SearingWindShowsAfterTheHowl = 0.9f;
+    public const float SearingWindLasts = 18f;
+    // UNVERIFIED: that woken it runs 12 s longer.
+    public const float SearingWindLastsWoken = 30f;
+    public const float SearingWindFirstPulse = 5.05f;
+    public const float SearingWindEvery = 6.03f;
     // UNVERIFIED: the afterburn's delay after its blue dash.
     public const float CrossAfterBlueDash = 2.15f;
-    public static readonly float[] WokenDashCasts = [123.43f, 124.85f, 126.24f, 127.66f];
+    public static readonly float[] WokenDashCasts = [123.52f, 125.12f, 126.32f, 127.72f];
     private const float InfernalFettersLasts = 21f;
     private const float DashCloneLeavesAfterItsCast = 4.2f;
+    private const float DashCloneCastsAfterItsWarp = 2.2f;
+    // A charge lands as the nail's Infernal Surge reaches him.
+    private const float ChargeAfterTheSurge = 0.4f;
     // A bar decides its hits as it ends, 0.3 s short of the sheet's cast.
     public const float CrimsonCycloneDecides = 2.7f;
 
@@ -56,6 +60,7 @@ public sealed class UwuP2IfritScenario : IScenario
     private UwuP2IfritState state = null!;
     private SimEnemy? ifrit;
     private readonly List<SimEnemy?> nails = [];
+    private UwuAutoAttacks autos = null!;
 
     internal UwuP2IfritState? State => state;
 
@@ -67,6 +72,7 @@ public sealed class UwuP2IfritScenario : IScenario
         state = new UwuP2IfritState(world.Rng, party, settingsWindow.Overrides);
         ifrit = null;
         nails.Clear();
+        autos = new UwuAutoAttacks(world, () => ifrit, Actions.IfritAutoAttack);
 
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<UwuP2IfritState>)AiStrats[idx]).Run(state, world);
@@ -80,15 +86,21 @@ public sealed class UwuP2IfritScenario : IScenario
         world.Events.Add(10.15f, LandInTheMiddle);
         world.Events.Add(10.24f, () => ifrit?.PlayActionTimeline(ActionTimelineId.WarpEnd));
         world.Events.Add(12.29f, () => TargetableOn(PartyRole.OffTank));
+        world.Events.Add(12.29f, () => autos.HoldUntil(36.6f));
+        world.Events.Add(12.32f, () => ifrit?.BattleTalk(BattleTalkId.ThySoulShallBurn, 4000));
         world.Events.Add(12.38f, () => ifrit?.Cast(Actions.Hellfire));
+        world.Events.Add(17.82f, () => world.SwitchBgm(UwuZone.IfritsTrack));
+        world.Events.Add(20.42f, () => ifrit?.BattleTalk(BattleTalkId.MyFlamesShallConsume, 4000));
         world.Events.Add(23.56f, () => ifrit?.Cast(Actions.VulcanBurst));
         world.Events.Add(26.38f, () => Incinerate(PartyRole.OffTank));
         world.Events.Add(29.50f, () => Incinerate(PartyRole.OffTank));
         world.Events.Add(33.60f, () => Incinerate(PartyRole.OffTank));
         world.Events.Add(34.2f, () => TargetOn(PartyRole.MainTank));
 
-        world.Events.Add(36.72f, SpawnNails);
-        world.Events.Add(39.62f, () => Nails(nail => nail.SetTargetable(true)));
+        world.Events.Add(36.62f, () => ifrit?.BattleTalk(BattleTalkId.SurrenderThyself, 4000));
+        world.Events.Add(36.72f, () => ifrit?.Cast(Actions.InfernalNailSummon));
+        world.Events.Add(39.2f, SpawnNails);
+        world.Events.Add(40.82f, () => Nails(nail => nail.SetTargetable(true)));
         world.Events.Add(41.50f, () => MoveIfrit(state.Relative(0f), 6.7f));
         world.Events.Add(45.76f, InfernalFetters);
         world.Events.Add(46.03f, () => InfernoHowl(state.HowlFirst));
@@ -99,15 +111,16 @@ public sealed class UwuP2IfritScenario : IScenario
         world.Events.Add(69.8f, () => NailDies(3));
 
         world.Events.Add(71.02f, Jumps);
-        world.Events.Add(75.25f, LandInTheMiddle);
-        world.Events.Add(75.30f, () => ifrit?.PlayActionTimeline(ActionTimelineId.WarpEnd));
+        world.Events.Add(73.22f, LandInTheMiddle);
+        world.Events.Add(73.32f, () => ifrit?.PlayActionTimeline(ActionTimelineId.WarpEnd));
         world.Events.Add(75.30f, () => TargetableOn(PartyRole.MainTank));
+        world.Events.Add(75.30f, () => autos.HoldUntil(84.5f));
         world.Events.Add(75.38f, () => ifrit?.Cast(Actions.Hellfire));
         world.Events.Add(79.50f, () => MoveIfrit(state.Front, 12f));
         world.Events.Add(84.74f, FailUnlessIfritWoke);
         world.Events.Add(84.74f, () => InfernoHowl(state.HowlSecond));
         Eruptions(89.87f);
-        world.Events.Add(96.00f, CardinalDashes);
+        world.Events.Add(94.82f, CardinalDashes);
         world.Events.Add(102.84f, () => InfernoHowl(state.HowlThird));
         world.Events.Add(109.88f, () => Lockon(Get(state.FlamingCrushTargets[0]), LockonId.FlamingCrush));
         world.Events.Add(115.00f, () => FlamingCrush(state.FlamingCrushTargets[0]));
@@ -117,6 +130,7 @@ public sealed class UwuP2IfritScenario : IScenario
         world.Events.Add(134.00f, LandInTheMiddle);
         world.Events.Add(134.05f, () => ifrit?.PlayActionTimeline(ActionTimelineId.WarpEnd));
         world.Events.Add(134.83f, () => TargetableOn(PartyRole.MainTank));
+        world.Events.Add(134.83f, () => autos.HoldUntil(150.3f));
         world.Events.Add(135.50f, () => MoveIfrit(state.Relative(-90f), 10f));
         world.Events.Add(138.98f, () => Incinerate(PartyRole.MainTank));
         world.Events.Add(142.10f, () => Incinerate(PartyRole.MainTank));
@@ -136,6 +150,8 @@ public sealed class UwuP2IfritScenario : IScenario
                 if (nails.IndexOf(hit as SimEnemy) is var index and >= 0)
                     state.NailStacks[index] = Math.Min(NailStacksToCharge, state.NailStacks[index] + 1);
     }
+
+    public void Tick(float delta, float elapsed) => autos.Tick();
 
     private SimCharacter? Get(PartyRole role) => party.Get(role);
 
@@ -216,7 +232,12 @@ public sealed class UwuP2IfritScenario : IScenario
     {
         if (index >= nails.Count || nails[index] is not { Dead: false } nail) return;
         nail.Cast(Actions.InfernalSurge);
-        if (state.NailStacks[index] >= NailStacksToCharge) utils.ChargeOrAwaken(ifrit);
+        if (state.NailStacks[index] >= NailStacksToCharge) world.Events.Add(ChargeAfterTheSurge, ChargeOrAwakenHim);
+    }
+
+    private void ChargeOrAwakenHim()
+    {
+        if (utils.ChargeOrAwaken(ifrit)) ifrit?.BattleTalk(BattleTalkId.TheFlamesHunger, 4000);
     }
 
     private void InfernalFetters() =>
@@ -232,8 +253,12 @@ public sealed class UwuP2IfritScenario : IScenario
     private void SearingWind(SimCharacter holder)
     {
         var lasts = IsWoken(ifrit) ? SearingWindLastsWoken : SearingWindLasts;
-        holder.AddStatus(StatusId.SearingWind, lasts, sourceObject: ifrit?.GameObjectId ?? default);
-        world.Events.Add(SearingWindFirstPulse, () => Pulse(holder));
+        world.Events.Add(SearingWindShowsAfterTheHowl, () =>
+        {
+            if (!holder.IsAlive()) return;
+            holder.AddStatus(StatusId.SearingWind, lasts, sourceObject: ifrit?.GameObjectId ?? default);
+            world.Events.Add(SearingWindFirstPulse, () => Pulse(holder));
+        });
     }
 
     private bool HoldsSearingWind(SimCharacter member) => member.FindStatus(StatusId.SearingWind, ifrit?.GameObjectId ?? default) is not null;
@@ -299,8 +324,8 @@ public sealed class UwuP2IfritScenario : IScenario
         {
             if (SpawnClone(bearing, blue: false) is not { } clone) continue;
             clone.PlayActionTimeline(ActionTimelineId.WarpEnd);
-            world.Events.Add(0.91f, () => clone.Cast(Actions.CrimsonCyclone));
-            world.Events.Add(0.91f + DashCloneLeavesAfterItsCast, () => clone.Despawn());
+            world.Events.Add(DashCloneCastsAfterItsWarp, () => clone.Cast(Actions.CrimsonCyclone));
+            world.Events.Add(DashCloneCastsAfterItsWarp + DashCloneLeavesAfterItsCast, () => clone.Despawn());
         }
     }
 
@@ -334,5 +359,12 @@ public sealed class UwuP2IfritScenario : IScenario
         if (Get(role) is { } target && target.IsAlive()) ifrit?.Cast(Actions.FlamingCrush, target);
     }
 
-    private void Falls() => ifrit?.Defeat();
+    // He leaves without dying.
+    private void Falls()
+    {
+        if (ifrit is not { Dead: false } fallen) return;
+        fallen.BattleTalk(BattleTalkId.TheBlessingOfLight, 4000);
+        fallen.SetTargetable(false);
+        world.Events.Add(0.09f, () => fallen.PlayActionTimeline(ActionTimelineId.WarpStart));
+    }
 }

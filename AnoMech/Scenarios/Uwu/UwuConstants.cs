@@ -102,6 +102,11 @@ public class UwuConstants
         public const uint DieDieDie = 19302;
         public const uint GarudasPowerFails = 19303;
         public const uint HowlTempest = 19304;
+        public const uint ThySoulShallBurn = 19305;
+        public const uint MyFlamesShallConsume = 19306;
+        public const uint SurrenderThyself = 19307;
+        public const uint TheBlessingOfLight = 19308;
+        public const uint TheFlamesHunger = 19309;
         public const uint AllMyFury = 19314;
     }
 
@@ -131,6 +136,8 @@ public class UwuConstants
         public const uint SuperCycloneAwaken = 11189;
         public const uint SuperCycloneOverload = 11190;
         public const uint Incinerate = 11094;
+        public const uint IfritAutoAttack = 11089;
+        public const uint InfernalNailSummon = 461;
         public const uint VulcanBurst = 11095;
         public const uint InfernalSurge = 11096;
         public const uint EruptionIfrit = 11097;

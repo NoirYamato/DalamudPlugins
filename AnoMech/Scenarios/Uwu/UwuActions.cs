@@ -315,15 +315,29 @@ public static class UwuActions
     };
 
     // -- Ifrit --
-    // UNVERIFIED: Incinerate's width (90 degrees), and the damage delays of P2's own attacks.
+    // UNVERIFIED: Incinerate's width (90 degrees), and the damage delays of P2's own attacks but Incinerate's.
     private const float IncinerateHalfAngle = MathF.PI / 4f;
 
     public static readonly EnemyAction Incinerate = new(ActionId.Incinerate)
     {
         Cast = new() { AnimationLock = 1.1f },
         Area = new() { Size = IncinerateHalfAngle },
-        Effects = [Damage(TankBuster), ApplyStatus(StatusId.FireResistanceDownII, 5f)],
+        Effects = [Damage(TankBuster), ApplyStatus(StatusId.FireResistanceDownII, 5f, delayToEffectResult: true)],
+        Timing = new() { DamageDelay = 1.47f },
+    };
+
+    public static readonly EnemyAction IfritAutoAttack = new(ActionId.IfritAutoAttack)
+    {
+        Cast = new() { AnimationLock = 0.1f },
+        Effects = [Damage()],
         Timing = new() { DamageDelay = 0.6f },
+    };
+
+    // He calls the nails in; it hits nobody.
+    public static readonly EnemyAction InfernalNailSummon = new(ActionId.InfernalNailSummon)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Effects = [],
     };
 
     public static readonly EnemyAction Hellfire = Raidwide(ActionId.Hellfire, 2.1f, damage: 0.6f);
@@ -348,7 +362,8 @@ public static class UwuActions
 
     public static readonly EnemyAction InfernoHowl = new(ActionId.InfernoHowl)
     {
-        Cast = new() { AnimationLock = 2.1f },
+        // His next swing can come 1.3 s after it.
+        Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage()],
         Timing = new() { DamageDelay = 1.2f },
     };

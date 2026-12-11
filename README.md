@@ -99,6 +99,7 @@ All using default NA pf strats unless noted otherwise:
         - Westhogg (NAUR)
 - The Weapon's Refrain (Ultimate)
     - P1 Garuda _EU_ \[LPDU\] Light PF, from the pull to her fall (no health or enrage)
+    - P2 Ifrit _EU_ \[LPDU\] Light PF, from his first dash to his fall (no health or enrage)
     - P3 Titan Gaols _by [Asunnya](https://github.com/Asunnya)_
     - Ultimate Predation _by [WorstAquaPlayer](https://github.com/WorstAquaPlayer)_
     - Ultimate Annihilation _by [Asunnya](https://github.com/Asunnya)_

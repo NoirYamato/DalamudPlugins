@@ -125,6 +125,11 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   her lines; in `UwuActions.cs` Garuda's P1 attacks and Gigastorm's bar; in `UwuUtils.cs` `IsWoken`,
   `ChargeOrAwaken` and `ChargesToAwaken`; in `ScenarioCatalog.cs`, a `using` and one entry ahead of upstream's Titan
   Gaols; in upstream's `README.md`, its line under UWU;
+- UWU P2 Ifrit (below), in NoirMech's `Ifrit` phase of upstream's `UwuZone.cs` ("P2", after Garuda's): one scenario,
+  `P2Ifrit/`, "Ifrit", with an `[LPDU] Light PF` strat, from his first dash to his fall; in upstream's
+  `UwuConstants.cs` his lines, auto-attack and nail summon; in `UwuActions.cs` his P2 attacks, his swing and nail
+  summon, Incinerate's effect delay and Inferno Howl's lock; in `ScenarioCatalog.cs`, a `using` and one entry after
+  Garuda's; in upstream's `README.md`, its line under UWU;
 - DSR P3 Nidhogg: upstream's Easthogg (LPDU) strat listed first in its `AiStrats`, so EU and it are the default pick,
   and upstream's Westhogg (NAUR) at index 1. Both are `DsrP3NidhoggAi`, which gains a `Group`: "EU" for Easthogg, "NA"
   for Westhogg. Upstream's `DsrP3NidhoggScenarioTests` pass `NaStrat = 1`;
@@ -3918,3 +3923,46 @@ Built and tested in the cloud only (Linux container), never on the PC.
   suite green. Its tests have no bucket in `tools/test.ps1` and fall to the rest.
 - In-game checks owed: the phase's weather and track, the bubble's look, the sisters' spots and warps, her animations,
   lines and swings, her fall and light, and that the menu shows her first under UWU.
+
+## UWU P2 Ifrit
+`Scenarios/Uwu/P2Ifrit/`, "P2 Ifrit", in NoirMech's `UwuZone.Ifrit` phase (weather 26, UNVERIFIED; Garuda's track 544
+until Ifrit's, 545, at 17.82, as the fight changes it after his first Hellfire), second under UWU. One strat, EU
+`[LPDU] Light PF`, from the same sources as P1's. Party-only. Built and tested in the cloud only.
+- The clock is the user's pulls' plus 5.12 s (their t0 is the opening Crimson Cyclone's cast, 5.12 here, after Ifrit
+  warps in at 2.93). Every cast, animation, warp, line, spawn and turn to targetable is within about 0.2 s of their
+  medians: he lands in the middle facing south at 10.15 and 73.22 (and 134.0 after the woken dashes), targetable at
+  12.29, 75.30 and 134.83; his lines (`BattleTalkId` 19305 to 19309) at 12.32, 20.42 and 36.62, as he wakes and as he
+  falls; the nail summon's bar at 36.72, the nails in at 39.2 and targetable at 40.82; the cardinal dashes' clones in
+  at 94.82 from south and east, each casting 2.2 s after its warp, as the clear's do at 97.02.
+- Script and check as P1: no health, the nails die on the fight's times (60.2, 63.4, 66.6, 69.8, in the strat's order
+  south-east, south-west, north-east, north-west of relative north), his woken moves play only if he woke, and he
+  falls at 166.5, after his last Flaming Crush and just before his enrage, without dying (line, untargetable, warp-out
+  0.09 s on). His light is P3's: it shows as Titan's phase opens.
+- His swings (`UwuAutoAttacks`, 11089 at the main tank, the off tank holding him through the Incinerates) start at
+  36.6, after the nail summon, and again at 84.5 and 150.3 after his landings: holds the fight plays. They match the
+  user's clear (+5.12) within 0.1 s through 106.3, where his clear's fall came; the woken moves and the late fall
+  carry them on.
+- Waking him: an Eruption that catches a nail stacks it (up to two); a nail that dies on two charges him 0.4 s later,
+  as its Infernal Surge reaches him, with his line on the fourth. Unwoken by the second Inferno Howl (84.74), the run
+  fails ("Ifrit wasn't woken").
+- Inferno Howl marks a healer: 0.9 s after it the healer takes Searing Wind (18 s, 30 woken, UNVERIFIED), which pulses
+  5.05 s on and every 6.03 s, killing anyone else within 14 y (the user: it throws you into the wall). Eruption is his
+  2.2 s bar and four waves 2 s apart under the two farthest from him without Searing Wind (8 y). Vulcan Burst throws
+  nobody (the party counts as shielded, the user's call). Incinerate is a 90-degree cone (UNVERIFIED) with Fire
+  Resistance Down II 1.47 s after it. Crimson Cyclone kills in an 18 y wide line; the blue woken dash leaves a cross
+  45 degrees either side of its line 2.15 s after it decides (UNVERIFIED). Flaming Crush is a stack that kills short.
+- Rolls (`UwuP2IfritState`): the opening dash's cardinal, the outer plumes (north or south, east or west), the nails'
+  layout (the close pair's quadrant; relative north lies between them, the front is their intercardinal, as the user
+  confirmed), the Fetters' DPS, both Howls' healers (the third is the other), the Flaming Crush targets (non-healers,
+  per-seat Yes/No in the settings) and the blue woken dash. Settings force each, and pick which ranged baits the
+  Eruptions from the south-east nail.
+- The strat (`UwuP2IfritLpduAi`) is a list of beats the human suite also reads: the middle; beside the opening dash
+  (sprinting); OT on C and party on A for the Incinerates; the close nails (party 2.5 y toward relative north, MT 3.6,
+  the other healer in the middle); the Howl's healer 17 y relative south; R1 and R2 stepping their Eruptions round the
+  nails at 15 y; the middle; the front at 15 y (MT 17.5) for the second set; the Howls' healers on the wall 90 degrees
+  off the front; the crushes shared; the woken dashes (`WokenDashes`); the last wall and the last Eruptions.
+- Tests: `UwuP2IfritScenarioTests` (each rule) and `UwuP2IfritLpduHumanTests` (`UwuP2IfritHuman` in every seat,
+  walking or sprinting, 0 to 0.5 s late, over four pinned rolls). Soak filter
+  `FullyQualifiedName~ScenarioCatalogTests&Name~Ifrit` (2000 seeds clear). No bucket in `tools/test.ps1`.
+- In-game checks owed: weather and tracks, his warps and landings, lines, swings, the nails and their surges, the
+  clones' warps, Searing Wind's look and the menu's order.
