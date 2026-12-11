@@ -81,7 +81,7 @@ internal sealed class UwuP1GarudaHuman
         {
             steps.Remove(step);
             if (step.Beat.Spots()[(int)play.Seat] is not { } spot) continue;
-            var to = step.Beat.Plans ? strat.NearestClear(spot, at, p.Time, p.Time) ?? spot : spot;
+            var to = step.Beat.Plans ? strat.NearestClear(spot, at, p.Time, p.Time, step.Beat.ReachFor(play.Seat)) ?? spot : spot;
             taken.Add($"{F(step.Beat.At)} at {F(p.Time)} to ({F(to.X)}, {F(to.Y)})");
             goal = to;
             speed = play.Pace == UwuP1HumanPace.Sprint && Vector2.Distance(at, to) >= SprintsWalksOf ? SprintSpeed : WalkSpeed;

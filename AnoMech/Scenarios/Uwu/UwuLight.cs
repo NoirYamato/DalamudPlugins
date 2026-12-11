@@ -9,14 +9,14 @@ using static AnoMech.Scenarios.Uwu.UwuConstants;
 namespace AnoMech.Scenarios.Uwu;
 
 // The light a woken primal leaves where it fell: the first to step into it takes Beyond Limits. It shows a few seconds
-// after the primal leaves and goes four seconds later, taken or not, as logged. The fight needs it on the seat
-// the strat names, so another taker, or none while it shows, fails the run. It watches through a chain of events, so the
-// run stays open until it goes.
-// UNVERIFIED: its reach.
+// after the primal leaves and goes 2.7 s after it is taken. The fight needs it on the seat the strat names, so another
+// taker, or none within 10 s, fails the run. It watches through a chain of events, so the run stays open until it goes.
+// UNVERIFIED: its reach, and how long it waits untaken.
 public sealed class UwuLight
 {
     public const float Reach = 2f;
-    public const float Lasts = 4f;
+    public const float GoesAfterTaken = 2.7f;
+    public const float WaitsUntaken = 10f;
     private const float LookEvery = 0.1f;
 
     private readonly SimWorld world;
@@ -24,6 +24,7 @@ public sealed class UwuLight
     private readonly PartyRole meantFor;
     private Vector3 at;
     private float shown;
+    private float takenAt;
     private SimEventObject? shine;
 
     public SimCharacter? TakenBy { get; private set; }
@@ -73,7 +74,7 @@ public sealed class UwuLight
                 .Where(member => member.IsAlive() && Flat(member.Position - at).Length() <= Reach)
                 .MinBy(member => Flat(member.Position - at).Length()) is { } taker)
             Take(taker);
-        if (shown >= Lasts)
+        if (TakenBy is null ? shown >= WaitsUntaken : shown >= takenAt + GoesAfterTaken)
         {
             shine?.Despawn();
             if (TakenBy is null) world.Fail($"Nobody took {primal}'s light");
@@ -86,6 +87,7 @@ public sealed class UwuLight
     private void Take(SimCharacter taker)
     {
         TakenBy = taker;
+        takenAt = shown;
         taker.AddStatus(StatusId.BeyondLimits);
         if (taker is ISimPartyMember { Role: var role } && role != meantFor)
             world.Fail($"{primal}'s light went to {SettingsGrid.RoleLabel(role)}; the strat gives it to {SettingsGrid.RoleLabel(meantFor)}");
