@@ -119,12 +119,13 @@ public sealed class UwuP1GarudaScenario : IScenario
         world.Events.Add(36.5f, () => garuda?.PlayActionTimeline(ActionTimelineId.WarpEnd));
         world.Events.Add(37.5f, () => SatinFalls(3));
         world.Events.Add(38.6f, GarudaBack);
+        world.Events.Add(38.6f, () => autos.HoldUntil(44.1f));
         world.Events.Add(38.7f, () => garuda?.Cast(Actions.MistralShriek));
         world.Events.Add(39.0f, SpinyCastsGigastorm);
         world.Events.Add(44.0f, BubbleRises);
         world.Events.Add(46.1f, () => spiny?.Defeat());
         world.Events.Add(49.0f, () => Friction(0));
-        world.Events.Add(55.2f, () => Friction(1));
+        world.Events.Add(55.4f, () => Friction(1));
         world.Events.Add(66.5f, BubbleFades);
         world.Events.Add(69.2f, () => garuda?.SetTargetable(false));
         world.Events.Add(69.3f, () => garuda?.PlayActionTimeline(ActionTimelineId.WarpStart2));

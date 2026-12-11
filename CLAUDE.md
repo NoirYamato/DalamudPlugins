@@ -3977,15 +3977,20 @@ Built and tested in the cloud only (Linux container), never on the PC.
 - Script and check, as TEA's are: no health, enmity or enrage. The plumes fall on the fight's times, Garuda's woken moves
   play only if she woke, and she falls at 168.0, after them and just before her enrage (the user's rule for every
   primal), leaving her light. A mistake kills by the fight's rule with its reason, never a strat spot.
-- The timeline is the user's pulls' (each cast, animation, warp and line within about 0.2 s of their medians): she says
-  her lines (`UwuConstants.BattleTalkId`) as the pull opens, as she comes back for Aerial Blast, before the sisters, as
-  she wakes and as she falls; she plays her own animations (ActionTimeline 1412 at 15.8 and 108.2, 1411 at 81.8 and
-  1413 at 85.0); she warps out as she turns untargetable and lands in the middle at 36.4 and 71.5, targetable again at
-  38.6 and 73.5.
-- Her auto-attacks (`UwuAutoAttacks`, shared with the later primals): `attack` (870) at her target, the main tank, every
-  3.04 s from 3.4 while she is targetable and it is within her hitbox and 3.5 y (UNVERIFIED reach); a cast of hers and
-  the lock after it hold the next swing back until 0.2 s after the lock, and her 1412 animation holds it 4.1 s. After
-  Aerial Blast she holds them until 88.0, as the fight does while she calls her sisters.
+- The timeline is the user's pulls' (each cast, animation, warp and line within about 0.2 s of their medians; the
+  second Friction 0.2 s after, as in his clear, where her swing came just before it): she says her lines
+  (`UwuConstants.BattleTalkId`) as the pull opens, as she comes back for Aerial Blast, before the sisters, as she
+  wakes and as she falls; she plays her own animations (ActionTimeline 1412 at 15.8 and 108.2, 1411 at 81.8 and 1413
+  at 85.0); she warps out as she turns untargetable and lands in the middle at 36.4 and 71.5, targetable again at 38.6
+  and 73.5.
+- Her auto-attacks (`UwuAutoAttacks`, shared with the later primals): `attack` (870) at her target, the main tank,
+  every 3.04 s from 3.4 while she is targetable and it is within her hitbox and 3.5 y (UNVERIFIED reach). The swing
+  timer stands still from a cast's start to its effect, so a cast pushes the next swing back by its own length (the
+  user's pulls, to within 0.05 s), and a swing that falls due waits out the lock of the action before it: Slipstream's
+  and Wicked Wheel's 2.1 s; Friction's lock is cut to 0.6 s, as a swing came 0.9 s after one. Instant actions don't
+  move the timer. A hold (her 1412 animation, 4.1 s; landing for Mistral Shriek, until 44.1; after Aerial Blast, until
+  88.0 while she calls her sisters) ends in a swing. With the main tank in reach, her swings fall within 0.3 s of the
+  user's clear's (its time - 0.4).
 - Waking her: a Thermal Low taken off at two stacks (the bubble's cleanse, or a Mesohigh) charges her 0.7 s later, as
   its Super Cyclone reaches her (`UwuUtils.ChargeOrAwaken`), and the fourth charge wakes her, with her line. Unwoken at
   137.0, as her woken moves would begin, the run fails ("Garuda wasn't woken"). Super Cyclone follows every Thermal Low
