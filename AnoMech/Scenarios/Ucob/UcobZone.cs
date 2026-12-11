@@ -12,6 +12,10 @@ public sealed class UcobZone : IZone
     // The duty's own music plays from the start (InstanceContent 30057's). UNVERIFIED: the weather, upstream's P5 one.
     public static readonly Phase P1 = new(Instance, "P1", 32, 173);
 
+    // Nael's: P1's music plays on until her director changes it (the scenario's), and the wall kills.
+    public static readonly Phase P2 = new(Instance, "P2", 32, 173,
+        init: world => world.EnforceArenaBoundary(new CircleArena(UcobConstants.Geometry.P2WallRadius), "knocked into the wall"));
+
     public static readonly Phase P5 = new(Instance, "P5", 32, 517,
         init: world =>
         {

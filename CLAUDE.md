@@ -132,9 +132,11 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   upstream's Aether Markers, the seats every UCoB strat places by (`UcobSeats.cs`), P5's ids and actions added to
   upstream's `UcobConstants.cs` and `UcobActions.cs`, `Core/Game/Party/TankPresses.cs` (a tank's invulnerability and
   limit break 3, pressed for a seat as a player presses them), P1's fight-wide pieces (`UcobNeurolinks.cs`,
-  `UcobTwisters.cs`, `UcobLiquidHell.cs`, `UcobHatches.cs`) and two scenarios, `P1Twintania/` "Twintania" and
-  `P5GoldenBahamut/` "Golden Bahamut", each with an `[LPDU] Light PF` strat, and `UcobZone.P1`. In upstream's
-  `ScenarioCatalog.cs` they take the place of upstream's P5 Exaflares drill (their `using`s and entries, P1 first); the
+  `UcobTwisters.cs`, `UcobLiquidHell.cs`, `UcobHatches.cs`), P2's (`UcobElements.cs`, `UcobPuddles.cs`,
+  `UcobQuotes.cs`) and three scenarios, `P1Twintania/` "Twintania", `P2Nael/` "Nael deus Darnus" and
+  `P5GoldenBahamut/` "Golden Bahamut", each with an `[LPDU] Light PF` strat, and `UcobZone.P1` and `UcobZone.P2`. In
+  upstream's `ScenarioCatalog.cs` they take the place of upstream's P5 Exaflares drill (their `using`s and entries, P1
+  first); the
   drill's State takes its boss cast's time and its strat a spot along the lanes to hold, both defaulting to upstream's,
   so its files and tests stay, off the menu; and in upstream's `README.md`, their lines under UCoB in place of the
   drill's;
@@ -3967,6 +3969,74 @@ comes at the pull): from the pull to her third neurolink, where she turns untarg
 - In-game checks owed: the neurolink, twister and puddle EObjs drawn, the hatch and Fireball markers, Generate's bar
   on her, the oviforms walking and hatching, Deep Hatch's caster named Oviform, her autos, and her fade at the third
   neurolink.
+
+## UCoB P2 Nael deus Darnus
+`Scenarios/Ucob/P2Nael/` in `UcobZone.P2` (weather 32, P1's BGM 173 played on 141.45 s in, then 199 from 3.12 s before
+Heavensfall lands, as the director changes it, and a wall at 22.5 y): from 6 s before Heavensfall lands to her fall after
+the divebombs' last Bahamut's Claw. One strat, EU `[LPDU] Light PF`; party-only, no solo or multiplayer.
+- Not played: health (she falls on cue at D + 25, as PF groups push her there), enmity (Dalamud Dive lands on the off
+  tank, who held Twintania last, and her target is then the main tank's seat until a Provoke gives it to another),
+  Heavensfall's tower soak, the dragons' own deaths and Paralysis as a freeze (it is a status only).
+- Timeline, on the run's clock (medians of the user's 2025 pulls): Heavensfall's bar on her at N - 5.09 (N = 6), the
+  tower's hit from Ragnarok at N, throwing the party 10 y from the middle; two sets of eight Thermionic Burst cones
+  from the middle (bars N + 3.96 and N + 8.09), each on the cardinals and intercardinals or turned off them
+  (20/70/110/...), the second the other layout three times in four; Meteor Streams on four players at N + 5.5 and the
+  other four at N + 8.6; Dalamud Dive on the off tank N + 11.57, where she stays, about (0, -8); targetable N + 13.55,
+  her auto-attack from then every 3.03 s on her target within 5 y past both hitboxes; Bahamut's Claw x5 at N + 13.7,
+  50.3, 86.7 and D + 21.9; Bahamut's Favor's bar N + 19.88, Damage Up on her and Nael Geminus N + 23.66; the five
+  dragons on five of the eight rim spots (r 23.8) at N + 19.66, untargetable N + 20.81. Quotes at N + 30.98, 59.33 and
+  92.66, each naming two moves played 5.1 and 8.2 s after it (quote 1 Dynamo then Chariot or Beam, quote 2 Beam then
+  Chariot or Dynamo, quote 3 Raven Dive then Chariot or Dynamo); Thunder on two players at N + 29.9, 55.07, 74.2 and
+  101.3, bursting 6.09 s on; Fires at N + 41.9, 57.1, 83.3 and 104.4, their tether 5.12 s ahead; three Iceball
+  sequences; Deathstorm at N + 39.7, 69.0 and 105.2, Doom 1.1 s on (6 and 10 s, then 6, 10 and 16 s); Wings of
+  Salvation bars N + 39.9 and 44.0, 68.2, 72.3 and 76.5, 104.7, 108.8 and 112.9, landing 3 s on, each patch of light
+  0.64 s later; Ravensbeak's bar N + 122.11. The fourth quote at D = N + 131.25 (Meteor Streams on all at D + 14.7 and
+  Dalamud Dive on her target at D + 17.7, or Dalamud Dive at D + 14.7 and the Beam at D + 16.9), dive markers at D,
+  D + 4.02 and D + 8.02, Cauterize bars at D + 7.3, 11.3 and 15.4 from the dragons clockwise from north in twos, one and
+  twos, Hypernova on the farthest player at D + 5.1, 6.8, 8.5 and 10.2, its puddle 0.7 s on; she falls at D + 25.
+- Rules (the user's strictest-rule pick): a Thermionic Burst cone (11.25 degrees either side), Iron Chariot (6 y plus
+  her hitbox), Lunar Dynamo (from 5 y off her centre out), another's Meteor Stream (4 y), Dalamud Dive (5 y, but its
+  tank), another's Raven Dive (3 y), Wings of Salvation as it lands (4 y) and another player's divebomb line (48 x 20 y)
+  kill; Thermionic Beam is an 8-player stack; Bahamut's Claw and Ravensbeak on a carrier of Ravensbeak's Piercing
+  Resistance Down II kill. Fire and Ice cancel each other (`UcobElements`): a Fireball takes Icebitten off whoever it
+  hits and leaves Firescorched on whoever had neither, and kills whoever already had Firescorched; an Iceball the same
+  the other way round. Thunderstruck bursts 5 y round its player as it runs out and paralyses whoever else it catches.
+  Doom kills as it runs out unless its player walks into a patch of light (1.5 y) first, each patch taking one Doom.
+  A Hypernova puddle (5 y) gives Bleeding to whoever walks in and kills if they are still in one a second later.
+  Heavensfall's throw into the wall kills. Each death names the fight's rule.
+- The quotes print as chat lines (`UcobQuotes`, NpcYell 0x195C to 0x1961, 0x1964 and 0x1965, in the client's
+  language) with no speech bubble, the user's pick.
+- The strat (`UcobP2NaelLpduAi`, ticked by the scenario): the party stands under her for Heavensfall, takes the cones'
+  gaps by seat, then stacks 3.7 y in front of her with the tank she holds 2.95 y in front. The group turns 90 degrees
+  round her whenever a Wings of Salvation aims near it, and keeps 4.9 y off every pending one. Dynamo pulls everyone
+  within 4 y of her, Chariot sends them 11.5 y out, Raven Dive spreads them 7 y round her, 45 degrees apart. Thunders
+  step 4 y out 100 degrees either side and hold, waiting for the Fire first in rounds 2 and 4; Fire 2's target goes
+  6 y out behind her alone; a Firescorched player steps out of an in-Fire. Each Doom walks into a patch in timer order
+  (the shortest gets the patch nearest it), and every other Doom keeps 2.3 y off the patches and the Wings spots that
+  are not its own. The off tank Provokes 0.5 s after Ravensbeak. Divebombs: the first marked player to D, the second to
+  2, the third to 3, each holding until its lock; the first stays on the rim until the second Hypernova so the puddles
+  land at the bait spots; everyone keeps 5.9 y off a puddle or a pending Hypernova and off every dive line in its last
+  3.2 s (by 11.2 y, stepping 0.5 y past it), holding still where a walk could not clear a line before it lands. For the
+  fourth quote the strat plans spots off the second dive's lines and the puddles: Meteor spreads at least 6 y from the
+  tank and 5.3 y apart (the last baiter keeps its spot), or for the Dalamud Dive a wait 6.3 y from the tank on its
+  side of the lines (the last baiter waits on its way back), then the Beam on the tank. Every spot and time is an
+  UNVERIFIED pick.
+- Settings: each quote's line (Auto, A or B, with the moves named). Internal pins for tests: the dragons, each Meteor
+  Stream set, the Thunders, Dooms, Fires, Iceballs, Wings, Beams, the Raven Dive, the dive marker order and both cone
+  layouts.
+- `UcobP2NaelScenarioTests`: Heavensfall near the wall, a cone, two in a Meteor Stream, both Dalamud Dives, Dynamo,
+  Chariot, one short of the Beam, Raven Dive, an uncleansed Doom, Fire on Firescorched, Ice on Icebitten, Wings, the
+  last Claw on the Ravensbeak tank, a divebomb line and a Hypernova puddle, the pinned rolls and the quotes, and the
+  whole phase in every seat. 1,400 seeded runs, all seats, passed.
+- UNVERIFIED for the user (no log line shows them): that a marked player lives through its own Cauterize and the dive's
+  ~11 y throw (not played); the lock 5.2 s after each marker; Bahamut's Claw's 0.6 s between hits and the autos' damage
+  delay; the cones' half-angle (hits stood 12 degrees median off a cone line, misses 14.7 or more); a patch's reach and
+  that it lasts until used (one waited 75 s); a puddle's lifetime and Bleeding's second; Hypernova on the farthest
+  player; Heavensfall's push (9 to 11 y measured); that Wings, Chariot, Dynamo, Raven Dive and Meteor Stream kill
+  (strictest rule; the log can't tell a death from its hit here); Paralysis only marking; the EObjs' Arg2; the weather.
+- In-game checks owed: the quote chat lines, the cone, Wings and Cauterize omens, the dragons' spawn and rim spots, the
+  dive markers and Fire tether, the light patch and Hypernova puddle EObjs, her autos and Claws on the tank, her
+  Dalamud Dive landing, the music change, and her fade at the end.
 
 ## UWU P1 Garuda
 `Scenarios/Uwu/P1Garuda/`, "P1 Garuda", in NoirMech's `UwuZone.Garuda` phase (weather 28, UNVERIFIED; track 544, the
