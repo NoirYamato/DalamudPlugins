@@ -36,6 +36,7 @@ public sealed partial class PartyHealth
     private readonly Dictionary<SimStatus, Expiry> blooms = [];
     private readonly List<BotHealer> bots = [];
     private readonly HashSet<uint> unmapped = [];
+    private readonly Dictionary<SimCharacter, float> recitation = [];
     private float nextServerTick;
 
     internal PartyHealth(SimParty party) => this.party = party;
@@ -43,6 +44,9 @@ public sealed partial class PartyHealth
     public PartyDamage? Table { get; private set; }
 
     public bool Active => Table != null;
+
+    // The level the fight syncs to, whose potencies its heals take.
+    public int Level => Table?.Level ?? 100;
 
     // Seconds since Begin, on the sim's clock.
     public float Clock { get; private set; }
@@ -75,6 +79,7 @@ public sealed partial class PartyHealth
         kardion.Clear();
         stars.Clear();
         zones.Clear();
+        recitation.Clear();
         liturgy = null;
     }
 
@@ -82,6 +87,7 @@ public sealed partial class PartyHealth
     {
         if (Table == null) return;
         Clock += deltaSeconds;
+        if (liturgy is { Due: true } bell) RingTheBell(bell);
         Sweep();
         AdoptShields();
         if (Clock >= nextServerTick)
@@ -126,10 +132,10 @@ public sealed partial class PartyHealth
         return (share, kills);
     }
 
-    // Heals `potency` of the caster's healing on `target`, with the caster's and the target's healing buffs. Returns
-    // the share of max HP it restored, overheal left out.
+    // Heals `potency` of the caster's healing on `target`, with the target's healing buffs (a spell's caster raises its
+    // potency itself, HealerKit.HealingDone). Returns the share of max HP it restored, overheal left out.
     public float Heal(SimCharacter? caster, SimCharacter target, float potency)
-        => HealShare(caster, target, potency * PotencyShare(target) * HealerKit.HealingDone(caster) * HealerKit.HealingTaken(target));
+        => HealShare(caster, target, potency * PotencyShare(target) * HealerKit.HealingTaken(target));
 
     public float HealShare(SimCharacter? caster, SimCharacter target, float share)
     {
@@ -148,18 +154,21 @@ public sealed partial class PartyHealth
     public float PotencyShare(SimCharacter target)
         => Table is { } table && target is ISimPartyMember member ? table.PotencyShare(member.Role) : 0f;
 
-    // `statusId` on `target` afresh, replacing the copy it holds.
+    // `statusId` on `target` afresh, replacing the copy it holds and any it can't be stacked with.
     public SimStatus Grant(SimCharacter target, ushort statusId, float duration, int stacks = 0)
     {
         target.RemoveStatus(statusId);
+        foreach (var other in HealerKit.CantStackWith(statusId)) target.RemoveStatus(other);
         return target.AddStatusParam(statusId, stacks, duration);
     }
 
-    // A shield of `potency` of the caster's healing; perStack re-arms it from the status's stacks as each breaks.
-    public SimStatus Shield(SimCharacter? caster, SimCharacter target, ushort statusId, float duration, float potency, int stacks = 0, bool perStack = false)
+    // A shield of `potency`; perStack re-arms it from the status's stacks as each breaks. None when the target holds a
+    // larger barrier this one yields to.
+    public SimStatus? Shield(SimCharacter target, ushort statusId, float duration, float potency, int stacks = 0, bool perStack = false)
     {
+        var amount = potency * PotencyShare(target);
+        if (HealerKit.YieldsToALarger.TryGetValue(statusId, out var larger) && ShieldLeft(target, larger) > amount) return null;
         var status = Grant(target, statusId, duration, stacks);
-        var amount = potency * PotencyShare(target) * HealerKit.HealingDone(caster);
         if (!Tracks(target)) return status;
         wards[status] = new Ward(target, amount, perStack ? amount : 0f);
         Show(target);
@@ -186,23 +195,38 @@ public sealed partial class PartyHealth
         return status;
     }
 
-    // `go` runs as `status` runs out on its own, its holder alive; Excogitation's also as its holder drops under half
-    // its HP, and Macrocosmos's is handed the share of max HP its holder lost under it.
+    // `go` runs as `status` runs out on its own, its holder alive; Excogitation's also as its holder falls to half its
+    // HP or below, at once if it already has, and Macrocosmos's is handed the share of max HP its holder lost under it.
     public void OnExpiry(SimStatus status, SimCharacter owner, Action<float> go, bool belowHalf = false)
     {
-        if (Tracks(owner)) blooms[status] = new Expiry(owner, go, belowHalf);
+        if (!Tracks(owner)) return;
+        if (belowHalf && owner.Hp <= 0.5f)
+        {
+            go(0f);
+            status.Despawn();
+            return;
+        }
+        blooms[status] = new Expiry(owner, go, belowHalf);
     }
 
-    // Sets off `status`'s expiry effect now and takes the status off (Microcosmos, Horoscope's second press).
+    // Sets off `status`'s expiry effect now and takes the status off (Microcosmos, Horoscope's second press). The
+    // press may have cleared the status in this frame already (JobActions.ClearStatuses), before its effects ran.
     public void Bloom(SimCharacter owner, ushort statusId)
     {
-        foreach (var (status, bloom) in blooms.Where(b => ReferenceEquals(b.Value.Owner, owner) && b.Key.StatusId == statusId && b.Key.IsActive).ToList())
+        foreach (var (status, bloom) in blooms.Where(b => ReferenceEquals(b.Value.Owner, owner) && b.Key.StatusId == statusId).ToList())
         {
             blooms.Remove(status);
             if (!owner.Dead) bloom.Go(bloom.Taken);
             owner.RemoveStatus(statusId);
         }
     }
+
+    // A scholar's Recitation: its next Adloquium, Succor, Concitation, Indomitability or Excogitation heals as a
+    // critical one. Kept here, since the press of each clears the status before its heal is worked out.
+    public void Recite(SimCharacter scholar, float duration) => recitation[scholar] = Clock + duration;
+
+    // Whether the scholar's Recitation is up, using it.
+    public bool TakeRecitation(SimCharacter scholar) => recitation.Remove(scholar, out var until) && Clock <= until;
 
     public IEnumerable<SimCharacter> MembersAround(Vector3 point, float radius)
         => party.ActiveMembers().Where(m => Within(m, point, radius)).ToList();
@@ -268,12 +292,12 @@ public sealed partial class PartyHealth
             bloom.Value.Taken += lost;
         foreach (var (status, bloom) in blooms.Where(b => b.Value.BelowHalf && ReferenceEquals(b.Value.Owner, target) && b.Key.IsActive).ToList())
         {
-            if (target.Hp >= 0.5f || target.Hp <= 0f) continue;
+            if (target.Hp > 0.5f || target.Hp <= 0f) continue;
             blooms.Remove(status);
             bloom.Go(bloom.Taken);
             status.Despawn();
         }
-        if (liturgy is { } bell && ReferenceEquals(bell.Whm, target)) RingTheBell(bell);
+        if (liturgy is { } bell && ReferenceEquals(bell.Whm, target)) bell.Struck(Clock);
     }
 
     private float ShieldOf(SimCharacter target)
@@ -325,6 +349,7 @@ public sealed partial class PartyHealth
         return m.ShieldHp + m.ShieldPotency * PotencyShare(member);
     }
 
+    // A regen heals what it was cast for, whatever its caster's buffs have done since.
     private void TickHots()
     {
         foreach (var (status, hot) in hots.ToList())

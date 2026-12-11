@@ -18,7 +18,7 @@ namespace AnoMech.Tests;
 // (PartyHealth.TakeHit) in the same event, before any bot healer can look.
 public class PartyHealthTests
 {
-    private const uint HelloWorld = 0x7B55, CriticalError = 0x7B64, Photon = 0x4837;
+    private const uint HelloWorld = 0x7B55, CriticalError = 0x7B64, CosmoMeteor = 0x7BB4, Photon = 0x4837;
     private const float Tolerance = 0.0005f;
 
     private static readonly PartyDamage Top = TopPartyDamage.Table;
@@ -214,6 +214,247 @@ public class PartyHealthTests
         Assert.That(hp.Values, Is.All.GreaterThan(0.85f));
     }
 
+    // The bell heals once its white mage's hit has landed on everyone it hits, so that no member is healed between two
+    // members' hits. HP is set low first, which no bot heals, and Cosmo Meteor's small hit leaves the bots nothing to heal.
+    [Test]
+    public void TheBellRingsOnceTheHitHasLandedOnEveryone()
+    {
+        var hit = new Dictionary<PartyRole, float>();
+        var rung = new Dictionary<PartyRole, float>();
+        Run(world =>
+        {
+            world.Events.Add(1f, () => Press(world, RegenHealer, 25862, RegenHealer));
+            world.Events.Add(1.5f, () => { foreach (var role in PerRole.All) world.Party.Get(role)!.SetHp(0.5f, 0f); });
+            world.Events.Add(2f, () =>
+            {
+                foreach (var role in PerRole.All) world.Party.Health.TakeHit(world.Party.Get(role)!, CosmoMeteor, DamageKind.Magic);
+                foreach (var role in PerRole.All) hit[role] = world.Party.Get(role)!.Hp;
+            });
+            world.Events.Add(2.5f, () => { foreach (var role in PerRole.All) rung[role] = world.Party.Get(role)!.Hp; });
+        }, HumanHealer(RegenHealer));
+
+        Assert.Multiple(() =>
+        {
+            foreach (var role in PerRole.All)
+            {
+                var max = Top.MaxHp(role);
+                var took = (role.IsTank() ? 4_300f : 7_000f) / max;
+                Assert.That(hit[role], Is.EqualTo(0.5f - took).Within(Tolerance), $"{role} as the hit lands");
+                Assert.That(rung[role], Is.EqualTo(0.5f - took + 400f * Top.HpPerPotency / max).Within(Tolerance), $"{role} once the bell rings");
+            }
+        });
+    }
+
+    // Galvanize and Eukrasian Diagnosis can't be stacked: the one put on last replaces the other, so one barrier soaks.
+    // The sage's presses come from a bot's seat, since the player's would spend Eukrasia from a gauge no test has.
+    [Test]
+    public void AnEukrasianDiagnosisReplacesGalvanize()
+    {
+        var galvanize = (bool?)null;
+        var hp = TakeAndRead(HelloWorld, HumanHealer(RegenHealer), before: world =>
+        {
+            Press(world, ShieldHealer, 185, CasterDps);
+            Press(world, ShieldHealer, 24291, CasterDps);
+            galvanize = world.Party.Get(CasterDps)!.HasStatus(297);
+        });
+
+        Assert.That(galvanize, Is.False);
+        Assert.That(hp[CasterDps], Is.EqualTo(1f - (44_400f - 540f * Top.HpPerPotency) / Top.DpsMaxHp).Within(Tolerance));
+    }
+
+    // Eukrasian Prognosis leaves a larger Eukrasian Diagnosis where it is, and shields the others.
+    [Test]
+    public void AnEukrasianPrognosisLeavesALargerDiagnosisBe()
+    {
+        var hp = TakeAndRead(HelloWorld, HumanHealer(RegenHealer), before: world =>
+        {
+            Press(world, ShieldHealer, 24291, CasterDps);
+            Press(world, ShieldHealer, 24292, ShieldHealer);
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(hp[CasterDps], Is.EqualTo(1f - (44_400f - 540f * Top.HpPerPotency) / Top.DpsMaxHp).Within(Tolerance), "under the diagnosis");
+            Assert.That(hp[MeleeDpsA], Is.EqualTo(1f - (44_400f - 320f * Top.HpPerPotency) / Top.DpsMaxHp).Within(Tolerance), "under the prognosis");
+        });
+    }
+
+    [Test]
+    public void KeracholeAndTaurocholeTakeOneTenthTogether()
+    {
+        var kerachole = (bool?)null;
+        var hp = TakeAndRead(HelloWorld, HumanHealer(ShieldHealer), before: world =>
+        {
+            Press(world, ShieldHealer, 24298, ShieldHealer);
+            Press(world, ShieldHealer, 24303, CasterDps);
+            kerachole = world.Party.Get(CasterDps)!.HasStatus(2618);
+        });
+
+        Assert.That(kerachole, Is.False, "Taurochole replaces Kerachole");
+        Assert.That(hp[CasterDps], Is.EqualTo(1f - 44_400f * 0.9f / Top.DpsMaxHp).Within(Tolerance));
+    }
+
+    [Test]
+    public void EssentialDignityHealsNineHundredAtThirtyPercentOrLess()
+    {
+        var hp = 0f;
+        Run(world => world.Events.Add(1f, () =>
+        {
+            world.Party.Get(CasterDps)!.SetHp(0.25f, 0f);
+            Press(world, RegenHealer, 3614, CasterDps);
+            hp = world.Party.Get(CasterDps)!.Hp;
+        }), HumanHealer(RegenHealer));
+
+        Assert.That(hp, Is.EqualTo(0.25f + 900f * Top.HpPerPotency / Top.DpsMaxHp).Within(Tolerance));
+    }
+
+    // Plenary Indulgence's Confession takes a tenth off, and adds nothing to a single-target heal.
+    [Test]
+    public void ConfessionMitigatesAndLeavesCureIIAsItIs()
+    {
+        var hp = TakeAndRead(HelloWorld, HumanHealer(RegenHealer), before: world => Press(world, RegenHealer, 7433, RegenHealer),
+            after: world => Press(world, RegenHealer, 135, CasterDps));
+
+        Assert.That(hp[CasterDps], Is.EqualTo(1f - (44_400f * 0.9f - 800f * Top.HpPerPotency) / Top.DpsMaxHp).Within(Tolerance));
+    }
+
+    // Temperance raises what a spell heals by a fifth, and an ability's not.
+    [Test]
+    public void TemperanceRaisesASpellsHealButNotAnAbilitys()
+    {
+        var hp = TakeAndRead(HelloWorld, HumanHealer(RegenHealer), before: world => Press(world, RegenHealer, 16536, RegenHealer),
+            after: world =>
+            {
+                Press(world, RegenHealer, 135, CasterDps);
+                Press(world, RegenHealer, 3570, MeleeDpsA);
+            });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(hp[CasterDps], Is.EqualTo(1f - (44_400f * 0.9f - 800f * 1.2f * Top.HpPerPotency) / Top.DpsMaxHp).Within(Tolerance), "Cure II");
+            Assert.That(hp[MeleeDpsA], Is.EqualTo(1f - (44_400f * 0.9f - 700f * Top.HpPerPotency) / Top.DpsMaxHp).Within(Tolerance), "Tetragrammaton");
+        });
+    }
+
+    // Microcosmos heals everyone under Macrocosmos, the astrologian too, whose own copy the press has already taken off.
+    [Test]
+    public void MicrocosmosHealsTheAstrologianToo()
+    {
+        var hp = TakeAndRead(HelloWorld, HumanHealer(RegenHealer), before: world => Press(world, RegenHealer, 25874, RegenHealer),
+            after: world =>
+            {
+                JobActions.ClearStatuses((SimPlayer)world.Party.Get(RegenHealer)!, 25875);
+                Press(world, RegenHealer, 25875, RegenHealer);
+            });
+
+        Assert.Multiple(() =>
+        {
+            foreach (var (role, max) in new[] { (RegenHealer, Top.HealerMaxHp), (CasterDps, Top.DpsMaxHp) })
+            {
+                var lost = 44_400f / max;
+                Assert.That(hp[role], Is.EqualTo(1f - lost + 200f * Top.HpPerPotency / max + lost / 2f).Within(Tolerance), role.ToString());
+            }
+        });
+    }
+
+    [Test]
+    public void ExcogitationOnAMemberAlreadyAtHalfGoesOffAtOnce()
+    {
+        var hp = 0f;
+        var held = (bool?)null;
+        Run(world => world.Events.Add(1f, () =>
+        {
+            var caster = world.Party.Get(CasterDps)!;
+            caster.SetHp(0.4f, 0f);
+            Press(world, ShieldHealer, 7434, CasterDps);
+            hp = caster.Hp;
+            held = caster.HasStatus(1220);
+        }), HumanHealer(ShieldHealer));
+
+        Assert.That(hp, Is.EqualTo(0.4f + 800f * Top.HpPerPotency / Top.DpsMaxHp).Within(Tolerance));
+        Assert.That(held, Is.False);
+    }
+
+    // Recitation makes the next Adloquium a critical heal, which also leaves Catalyze, as large as Galvanize; the one
+    // after it heals as usual.
+    [Test]
+    public void RecitationMakesOneAdloquiumCritical()
+    {
+        float galvanize = 0f, catalyze = 0f, nextGalvanize = 0f;
+        var hp = TakeAndRead(HelloWorld, HumanHealer(ShieldHealer), after: world =>
+        {
+            var caster = world.Party.Get(CasterDps)!;
+            Press(world, ShieldHealer, 16542, ShieldHealer);
+            Press(world, ShieldHealer, 185, CasterDps);
+            galvanize = world.Party.Health.ShieldLeft(caster, 297);
+            catalyze = world.Party.Health.ShieldLeft(caster, 1918);
+            var member = world.Party.Get(MeleeDpsA)!;
+            Press(world, ShieldHealer, 185, MeleeDpsA);
+            nextGalvanize = world.Party.Health.ShieldLeft(member, 297);
+        });
+
+        var share = Top.HpPerPotency / Top.DpsMaxHp;
+        Assert.Multiple(() =>
+        {
+            Assert.That(hp[CasterDps], Is.EqualTo(1f - 44_400f / Top.DpsMaxHp + 300f * 1.6f * share).Within(Tolerance), "the heal");
+            Assert.That(galvanize, Is.EqualTo(540f * 1.6f * share).Within(Tolerance), "Galvanize");
+            Assert.That(catalyze, Is.EqualTo(540f * 1.6f * share).Within(Tolerance), "Catalyze");
+            Assert.That(nextGalvanize, Is.EqualTo(540f * share).Within(Tolerance), "the next Adloquium");
+        });
+    }
+
+    // Earthly Dominance gives way to Giant Dominance as the star grows, and the star set off then heals 720.
+    [Test]
+    public void EarthlyStarGrowsIntoGiantDominance()
+    {
+        bool? earthly = null, giant = null, grownEarthly = null, grownGiant = null, giantAfter = null;
+        var hp = 0f;
+        Run(world =>
+        {
+            var ast = world.Party.Get(RegenHealer)!;
+            world.Events.Add(1f, () => Press(world, RegenHealer, 7439, RegenHealer));
+            world.Events.Add(10.5f, () => (earthly, giant) = (ast.HasStatus(1224), ast.HasStatus(1248)));
+            world.Events.Add(11.5f, () => (grownEarthly, grownGiant) = (ast.HasStatus(1224), ast.HasStatus(1248)));
+            world.Events.Add(12f, () =>
+            {
+                world.Party.Get(CasterDps)!.SetHp(0.3f, 0f);
+                Press(world, RegenHealer, 8324, RegenHealer);
+                hp = world.Party.Get(CasterDps)!.Hp;
+                giantAfter = ast.HasStatus(1248);
+            });
+        }, HumanHealer(RegenHealer));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(earthly, Is.True, "Earthly Dominance before it grows");
+            Assert.That(giant, Is.False, "Giant Dominance before it grows");
+            Assert.That(grownEarthly, Is.False, "Earthly Dominance grown");
+            Assert.That(grownGiant, Is.True, "Giant Dominance grown");
+            Assert.That(hp, Is.EqualTo(0.3f + 720f * Top.HpPerPotency / Top.DpsMaxHp).Within(Tolerance), "set off");
+            Assert.That(giantAfter, Is.False, "set off");
+        });
+    }
+
+    // TEA syncs to level 80, under the healers' level-85 trait: Cure II heals 700 there and Adloquium banks 375.
+    [Test]
+    public void AFightSyncedBelowEightyFiveHealsAtItsOwnPotencies()
+    {
+        float cure = 0f, galvanize = 0f;
+        Run(world => world.Events.Add(1f, () =>
+        {
+            var caster = world.Party.Get(CasterDps)!;
+            caster.SetHp(0.3f, 0f);
+            Press(world, RegenHealer, 135, CasterDps);
+            cure = caster.Hp;
+            Press(world, RegenHealer, 185, MeleeDpsA);
+            galvanize = world.Party.Health.ShieldLeft(world.Party.Get(MeleeDpsA)!, 297);
+        }), HumanHealer(RegenHealer) with { Phase = TeaZone.P2 });
+
+        var tea = TeaPartyDamage.Table;
+        Assert.That(cure, Is.EqualTo(0.3f + 700f * tea.HpPerPotency / tea.DpsMaxHp).Within(Tolerance), "Cure II");
+        Assert.That(galvanize, Is.EqualTo(375f * tea.HpPerPotency / tea.DpsMaxHp).Within(Tolerance), "Adloquium's Galvanize");
+    }
+
     private static TopP6AlphaOmega Spawn(SimWorld world)
     {
         var alphaOmega = new TopP6AlphaOmega(world);
@@ -239,6 +480,12 @@ public class PartyHealthTests
         }, options ?? Healing);
         Assert.That(run.Passed, run.ToString);
         return hp;
+    }
+
+    private static void Run(Action<SimWorld> build, TimelineRunOptions options)
+    {
+        var run = TimelineRun.Execute(build, options);
+        Assert.That(run.Passed, run.ToString);
     }
 
     // `seat`'s action on `target`, resolved as the client's press would resolve it.

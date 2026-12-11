@@ -6,7 +6,7 @@ namespace AnoMech.Scenarios.Tea;
 // What TEA's hits take off the party under "Require healing" (PartyDamage), in HP at the fight's item level.
 internal static class TeaPartyDamage
 {
-    public static readonly PartyDamage Table = new(HpPerPotency: 12.7f, TankMaxHp: 46_530f, HealerMaxHp: 29_378f, DpsMaxHp: 32_236f,
+    public static readonly PartyDamage Table = new(Level: 80, HpPerPotency: 12.7f, TankMaxHp: 46_530f, HealerMaxHp: 29_378f, DpsMaxHp: 32_236f,
         Hits: new Dictionary<uint, HitDamage>
         {
             [0x481E] = new(3700f, 2400f),   // Exhaust

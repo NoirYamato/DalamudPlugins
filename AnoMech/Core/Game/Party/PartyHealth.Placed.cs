@@ -10,6 +10,7 @@ namespace AnoMech.Core.Game.Party;
 public sealed partial class PartyHealth
 {
     public const ushort LiturgyStatus = 2709;
+    private const ushort EarthlyDominance = 1224, GiantDominance = 1248;
     private const float StarGrows = 10f, StarGoesOff = 20f, StarReach = 20f, BellReach = 20f, BellRingsEvery = 1f;
 
     private readonly Dictionary<SimCharacter, SimCharacter> kardion = [];
@@ -82,15 +83,25 @@ public sealed partial class PartyHealth
             foreach (var member in MembersAround(zone.At, zone.Radius)) Heal(zone.Caster, member, zone.Potency);
     }
 
+    // As the star grows, Earthly Dominance gives way to Giant Dominance, under which the client lets its caster set it
+    // off by hand for the larger heal.
     private void TickStars()
     {
+        foreach (var star in stars.Where(s => !s.Grown && Clock - s.PlacedAt >= StarGrows))
+        {
+            star.Grown = true;
+            star.Caster.RemoveStatus(EarthlyDominance);
+            Grant(star.Caster, GiantDominance, StarGoesOff - StarGrows);
+        }
         foreach (var star in stars.Where(s => Clock - s.PlacedAt >= StarGoesOff).ToList()) Detonate(star);
     }
 
     private void Detonate(Star star)
     {
         stars.Remove(star);
-        var potency = Clock - star.PlacedAt >= StarGrows ? 720f : 540f;
+        star.Caster.RemoveStatus(EarthlyDominance);
+        star.Caster.RemoveStatus(GiantDominance);
+        var potency = star.Grown ? 720f : 540f;
         foreach (var member in MembersAround(star.At, StarReach)) Heal(star.Caster, member, potency);
     }
 
@@ -118,23 +129,42 @@ public sealed partial class PartyHealth
         foreach (var member in MembersAround(bell.At, BellReach)) Heal(bell.Whm, member, potency);
     }
 
+    // The bell rings once its white mage's hit has landed on everyone it hits, so that none of them is healed before it.
     private void RingTheBell(Bell bell)
     {
-        if (!bell.Status.IsActive || Clock < bell.NextAt) return;
-        bell.NextAt = Clock + BellRingsEvery;
+        bell.Rung();
+        if (!bell.Status.IsActive) return;
         foreach (var member in MembersAround(bell.At, BellReach)) Heal(bell.Whm, member, 400f);
         bell.Whm.AddStatus(LiturgyStatus, 0f, -1);
     }
 
     private sealed record Zone(SimCharacter Caster, Vector3 At, float Radius, float EndsAt, float Potency, ushort StatusId);
 
-    private sealed record Star(SimCharacter Caster, Vector3 At, float PlacedAt);
+    private sealed class Star(SimCharacter caster, Vector3 at, float placedAt)
+    {
+        public SimCharacter Caster { get; } = caster;
+        public Vector3 At { get; } = at;
+        public float PlacedAt { get; } = placedAt;
+        public bool Grown { get; set; }
+    }
 
+    // Rings at most once a second, however often its white mage is hit.
     private sealed class Bell(SimCharacter whm, Vector3 at, SimStatus status)
     {
+        private float nextAt;
+
         public SimCharacter Whm { get; } = whm;
         public Vector3 At { get; } = at;
         public SimStatus Status { get; } = status;
-        public float NextAt { get; set; }
+        public bool Due { get; private set; }
+
+        public void Struck(float clock)
+        {
+            if (!Status.IsActive || clock < nextAt) return;
+            nextAt = clock + BellRingsEvery;
+            Due = true;
+        }
+
+        public void Rung() => Due = false;
     }
 }

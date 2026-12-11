@@ -23,7 +23,29 @@ internal static class HealerKit
         [2717] = new(Damage: 0.10f),   // Exaltation
         [3896] = new(Damage: 0.10f),   // Sun Sign
         [3890] = new(Damage: 0.10f),   // The Bole
+        [1219] = new(Damage: 0.10f),   // Confession
     };
+
+    // Statuses that can't be stacked on one member: the one put on last replaces the others of its group.
+    private static readonly IReadOnlyDictionary<ushort, int> ExclusionGroup = new Dictionary<ushort, int>
+    {
+        [297] = 28, [2607] = 28, [2609] = 28,   // Galvanize, Eukrasian Diagnosis, Eukrasian Prognosis
+        [2618] = 122, [2619] = 122,             // Kerachole, Taurochole
+    };
+
+    // A barrier that is not put on while its member holds a larger one of these.
+    public static readonly IReadOnlyDictionary<ushort, ushort> YieldsToALarger = new Dictionary<ushort, ushort>
+    {
+        [2609] = 2607,   // Eukrasian Prognosis to Eukrasian Diagnosis
+    };
+
+    // What `statusId` replaces on its member.
+    public static IEnumerable<ushort> CantStackWith(ushort statusId)
+    {
+        if (!ExclusionGroup.TryGetValue(statusId, out var group)) yield break;
+        foreach (var (other, its) in ExclusionGroup)
+            if (its == group && other != statusId) yield return other;
+    }
 
     // Each shield's potency, for one put on some way that names no amount.
     public static readonly IReadOnlyDictionary<ushort, float> Shields = new Dictionary<ushort, float>
@@ -41,6 +63,7 @@ internal static class HealerKit
         [3892] = 400f,   // The Spire
     };
 
+    // Healing magic potency: what a spell heals, and the regen or shield it leaves, as it is cast.
     private static readonly (ushort Status, float Bonus)[] HealingDoneUp =
     [
         (1872, 0.20f),   // Temperance

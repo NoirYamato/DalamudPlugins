@@ -6,7 +6,7 @@ namespace AnoMech.Scenarios.Top;
 // What TOP's hits take off the party under "Require healing" (PartyDamage), in HP at the fight's item level.
 internal static class TopPartyDamage
 {
-    public static readonly PartyDamage Table = new(HpPerPotency: 28.7f, TankMaxHp: 116_454f, HealerMaxHp: 74_178f, DpsMaxHp: 81_035f,
+    public static readonly PartyDamage Table = new(Level: 90, HpPerPotency: 28.7f, TankMaxHp: 116_454f, HealerMaxHp: 74_178f, DpsMaxHp: 81_035f,
         Hits: new Dictionary<uint, HitDamage>
         {
             [0x7B04] = new(32200f, 20900f),   // Storage Violation

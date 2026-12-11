@@ -161,7 +161,9 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   `ConfigWindow.cs`, the HP members of `SimCharacter` (and its status list and effect results showing them), the hit
   `DamageEffect` takes in `EnemyActionEffect.cs`, `SimParty.Health`, its `Begin` in `ScenarioSession.cs`,
   `IZone.PartyDamage` with `TopZone`'s and `TeaZone`'s, `JobActions` made `partial` with its healing rows applied
-  beside its own, a line in `Mitigation.SpendShields`, and in `TopP5OmegaScenario.cs` Omega-M's nine autos cast as
+  beside its own, and in `JobActions.cs` a white mage's and a sage's starting gauges in `StartingResources`, Succor in
+  Recitation's row of `StatusClearedOnAction` and Indomitability and Excogitation under Recitation in `FreeUnder`, a
+  line in `Mitigation.SpendShields`, and in `TopP5OmegaScenario.cs` Omega-M's nine autos cast as
   `TopP5Actions.OmegaMAutoAttack`;
 - tests for all of these;
 - the test gate (below): `tools/test.ps1`, `StratLintTests`, and a `PauseSeeds` run parameter in upstream's
@@ -896,16 +898,29 @@ the party's damage taken is played: no outgoing damage, no boss HP and no DPS ch
 - The tables (`TopPartyDamage`, `TeaPartyDamage`) were read from the user's ACT logs (Dec 2026: TOP 15 logs, about
   43,000 hits on players; TEA 13 logs, about 78,000): each hit's median per role, scaled back through the healers'
   mitigation the log shows on its target, at the fight's own max HP (TOP: tank 116,454, healer 74,178, DPS 81,035;
-  TEA 46,530, 29,378, 32,236) and HP per potency (28.7 and 12.7, from the healers' heals in the same logs). The tanks'
-  and DPS's party mitigation stays in the numbers, as they were taken under it. A row with no tank hit seen takes 0.6
+  TEA 46,530, 29,378, 32,236) and HP per potency (28.7 and 12.7, from the healers' heals in the same logs, each fitted
+  against the potencies of its fight's own level: TOP's at level 90, the same as level 100's for the heals it was read
+  from, and TEA's at level 80, before the healers' level-85 trait; `PartyDamage.Level`). The tanks' and DPS's party
+  mitigation stays in the numbers, as they were taken under it. A row with no tank hit seen takes 0.6
   of the non-tank's; Ordained Punishment's non-tank row is the tank's over 0.6 (everyone else in it dies of its rule);
   Collective Reprobation's tank row is its one tank hit taken alone. Tetrashatter keeps its median: the True Heart's
   own rule still decides who its shatters kill.
 - The heals (`JobActions.Healing.cs`, applied beside `JobActions`' own rows only while the run keeps HP): every
   healer's heals, shields, regens, delayed heals, ground effects and party mitigation, and the other roles' own heals
-  (Second Wind, Equilibrium, Clemency, Curing Waltz), at level 100 potencies; healing done and taken up, Zoe,
-  Confession, Kardia and the Liturgy of the Bell. A ground effect stands where its healer stood as it pressed it. No
-  crits and no MP; the scholar's fairy isn't in the sim, so none of its heals is played.
+  (Second Wind, Equilibrium, Clemency, Curing Waltz), at level 100 potencies, and in a fight synced below 85 (TEA)
+  each heal, regen and barrier the job's level-85 Enhanced Healing Magic raised at its value from before it
+  (`From85`); healing done and taken up, Zoe, Confession, Kardia and the Liturgy of the Bell. Healing magic potency
+  (Temperance, Neutral Sect, Philosophia, Fey Illumination) raises a spell alone (the Action sheet's category 2), and
+  the regen or barrier it leaves as it is cast. The Liturgy of the Bell rings once its white mage's hit has landed on
+  everyone, at most once a second. Statuses the game won't stack replace each other (`HealerKit.CantStackWith`:
+  Galvanize and the sage's two barriers; Kerachole and Taurochole), and Eukrasian Prognosis leaves a larger Eukrasian
+  Diagnosis be (`YieldsToALarger`). Excogitation on a member already at half its HP or below goes off at once.
+  Earthly Dominance gives way to Giant Dominance as the star grows. A duty starts a white mage with every lily and
+  blood lily and a sage with three Addersgall (`StartingResources`). A ground effect stands where its healer stood as
+  it pressed it. No crits and no MP, but Recitation's: its next Adloquium, Succor, Concitation, Indomitability or
+  Excogitation heals 1.6 times (`CriticalHeal`, UNVERIFIED: a crit's size is the player's stat), and its Adloquium
+  leaves Catalyze as large as its Galvanize; Indomitability and Excogitation cost no Aetherflow under it. The
+  scholar's fairy isn't in the sim, so none of its heals is played.
 - The bot healers (`PartyHealth.Bots.cs`): each bot in a healer's seat heals about half of what the party takes
   (the user's pick, Dec 2026): it owes each member half of the HP every hit takes from it, less what its own heals
   gave back (a shield's soak leaves less owed, and is no heal), and at each GCD (2.5 s) casts its job's party heal
@@ -913,16 +928,25 @@ the party's damage taken is played: no outgoing damage, no boss HP and no DPS ch
   of one. They press no oGCD and no mitigation. The player heals the other half; with the player seated elsewhere on
   a healer's job, the two bots heal it all.
 - Gaps, as built: damage over time (TOP P3's rots and the like) and a hit's own vulnerabilities don't add damage;
-  every hit takes its median; the bots alone can leave a DPS low: in TEA P1 Living Liquid, with both healers bots, the
+  every hit takes its median; a ground effect goes down where its healer stands, not where a ground-targeted press
+  aimed it (the client's aimed point isn't read for an instant); a sage's Kardia is set again each run; Synastry and
+  Dissipation's healing up aren't played; the bots weigh a heal at its level-100 potency in TEA too; the bots alone
+  can leave a DPS low: in TEA P1 Living Liquid, with both healers bots, the
   caster ran out of HP at the dolls' feeds on 2 of 3 seeds (the main tank under Holmgang drew both bots' heals),
   which a player healer covers.
 - Tests: `PartyHealthTests` (the gate, a hit's share per role, a tank's own cooldowns, healer mitigation, a shield, a
-  heal, a death at 0, Holmgang, Photon's 1 HP, an unmapped action, the bot's half and two bots), and
+  heal, a death at 0, Holmgang, Photon's 1 HP, an unmapped action, the bot's half and two bots, the bell after the
+  whole hit, the barriers that don't stack, Essential Dignity at 30 %, Confession, Temperance on a spell alone,
+  Microcosmos on the astrologian, Excogitation already under half, Recitation, Giant Dominance and TEA's level-80
+  potencies), and
   `PartyDamageCoverageTests`, which plays every TOP and TEA scenario under godmode and fails on a hit with no row: a
   scenario that gains a hit gains its row with it.
 - In-game checks owed: the checkbox and its tooltip; HP and the shield bar on every party list row, the player's own
   included, and whether the client takes a status list's HP for the player; each hit's flytext amount; a heal and a
-  shield shown on the party list; a death at 0 with its reason in chat; the bot healer's casts and their animations.
+  shield shown on the party list; a death at 0 with its reason in chat; the bot healer's casts and their animations;
+  a white mage's lilies and a sage's Addersgall full as a run starts; Giant Dominance's icon, and Stellar Detonation
+  under it; Indomitability and Excogitation free under Recitation; Galvanize and the sage's barriers replacing each
+  other on the party list; the Liturgy of the Bell's flytext after a raidwide's.
 
 ## TOP P3
 `Scenarios/Top/P3Intermission/`, `Scenarios/Top/P3HelloWorld/` and `Scenarios/Top/P3Monitors/` in the

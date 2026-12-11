@@ -4,8 +4,9 @@ namespace AnoMech.Core.Game.Party;
 
 // What one fight's hits take off the party ("Require healing"), on the fight's own HP scale: each hit as the party
 // took it at the fight's item level, with the tanks' and DPS's party mitigation up but no healer's mitigation and
-// none of the hit one's own. A heal of one potency restores HpPerPotency.
-public sealed record PartyDamage(float HpPerPotency, float TankMaxHp, float HealerMaxHp, float DpsMaxHp, IReadOnlyDictionary<uint, HitDamage> Hits)
+// none of the hit one's own. A heal of one potency restores HpPerPotency, at the potencies of the level the fight
+// syncs to.
+public sealed record PartyDamage(int Level, float HpPerPotency, float TankMaxHp, float HealerMaxHp, float DpsMaxHp, IReadOnlyDictionary<uint, HitDamage> Hits)
 {
     public float MaxHp(PartyRole role) => role.IsTank() ? TankMaxHp : role.IsDps() ? DpsMaxHp : HealerMaxHp;
 
