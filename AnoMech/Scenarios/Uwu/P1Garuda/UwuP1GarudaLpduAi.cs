@@ -18,7 +18,7 @@ public sealed class UwuP1GarudaLpduAi : IScenarioAi<UwuP1GarudaState>
     private const float PlanSpeed = 6f;
     private const float ReactionDelay = 0.3f;
     private const float SearchStep = 0.5f;
-    private const int SearchSteps = 16;
+    private const int SearchSteps = 24;
     private const float PuddleMargin = 1.3f;
     private const float ArenaReach = 17.5f;
     private const float Spread = 0.5f;
