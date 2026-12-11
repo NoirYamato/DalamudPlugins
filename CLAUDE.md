@@ -121,6 +121,14 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
 - DSR P3 Nidhogg: upstream's Easthogg (LPDU) strat listed first in its `AiStrats`, so EU and it are the default pick,
   and upstream's Westhogg (NAUR) at index 1. Both are `DsrP3NidhoggAi`, which gains a `Group`: "EU" for Easthogg, "NA"
   for Westhogg. Upstream's `DsrP3NidhoggScenarioTests` pass `NaStrat = 1`;
+- UCoB (below), in upstream's `UcobZone` and its `P5` phase: NoirMech's "Neurolinks + Dives" waymark preset ahead of
+  upstream's Aether Markers, the seats every UCoB strat places by (`UcobSeats.cs`), P5's ids and actions added to
+  upstream's `UcobConstants.cs` and `UcobActions.cs`, `Core/Game/Party/TankPresses.cs` (a tank's invulnerability and
+  limit break 3, pressed for a seat as a player presses them) and one scenario, `P5GoldenBahamut/`, "Golden Bahamut",
+  with an `[LPDU] Light PF` strat. In upstream's `ScenarioCatalog.cs` it takes the place of upstream's P5 Exaflares
+  drill (its `using` and entry); the drill's State takes its boss cast's time and its strat a spot along the lanes to
+  hold, both defaulting to upstream's, so its files and tests stay, off the menu; and in upstream's `README.md`, its
+  line under UCoB in place of the drill's;
 - edits the merge of `bd24935` made in upstream's files (Merging): `ZoneControl.cs`'s unload safety stop,
   `ScenarioSession.cs`'s two chat lines and `MainWindow.cs`'s title name `Plugin.DisplayName`, and the main window's
   Pause, Retry and paused title re-ported onto upstream's rebuilt run controls. Its two others are upstream's own
@@ -3841,3 +3849,54 @@ party-only, no solo or multiplayer. Upstream's "Wormhole" scenario is off the me
   Sacrament's cross, the swords and Super Jump; Wormhole as upstream's plays; Mega Holy, Summon Alexander's layout, the
   tethers, J Storm and the J Waves, the falls, the countdown's battle talk, a human tank's limit break 3 covering the
   party with the module on and off, and the last blow.
+
+## UCoB
+Upstream's `Scenarios/Ucob/` (The Unending Coil of Bahamut: its zone, the `P5` phase and the P5 Exaflares drill) with
+NoirMech's phases, built one at a time, one scenario per phase and no whole-fight run (the user's picks): P5 first, then
+P1, P2, P4 and P3.
+- Seats (`UcobSeats`): the guides' spots, four left of the line the strat calls north (L1 to L4) and four right (R1 to
+  R4): MT L1, OT R1, H1 L2, H2 R2, M1 L3, M2 R3, the physical ranged L4 (Liquid Hell's baiter), the caster R4.
+- Waymarks: the user's "Neurolinks + Dives" first, so it is the default, then upstream's "Aether Markers".
+- `TankPresses` (Core): a strat presses a seat's invulnerability (Hallowed Ground, Holmgang, Living Dead, Superbolide)
+  or its tank limit break 3 as a player does. With "Resolve your own actions" off their JobActions rows play nothing,
+  so a bot's statuses are put on here (an invulnerability's 10 s, a limit break 3's 8 s on every living member); the
+  player's seat is pressed through `UseAction`, which only a headless run's debug bot acts on. A limit break 3 needs a
+  full gauge and empties it.
+
+## UCoB P5 Golden Bahamut
+`Scenarios/Ucob/P5GoldenBahamut/` in upstream's `UcobZone.P5`: from 40 s after Teraflare, the party already raised by
+Phoenix, to the Morn Afah enrage. One strat, EU `[LPDU] Light PF`; party-only, no solo or multiplayer.
+- Not played: Teraflare and the raise (the sim can't raise a member), health (he never falls) and enmity (his target is
+  the main tank's seat from 4.95 until a Provoke gives it to another). The enrage casts and hits but kills nobody, so a
+  run that reaches it is a clear (the user's pick: play on to the enrage).
+- Timeline, on the run's clock: Phoenix's Blessing (1436, on everyone, untimed, UNVERIFIED) and the gauge at 3 bars at
+  0; targetable 4.95; Morn Afah 5.04, 60.14, 93.48, 143.39 and 194.00; Akh Morn 13.17 (3 hits, shared), 44.64 (4 hits,
+  the main tank alone), 107.64 (5, the off tank alone) and 157.57 (6, shared); Exaflares 25.46, 74.31, 124.08 and
+  174.90; the enrage 202.10, its first hit with the 10 s bar and 7 more 1.3 s apart. An Akh Morn's second hit lands
+  2.1 s after its first and the rest 1.07 s apart. Timed from one clear; the gaps between hits, the hits' 0.6 s damage
+  delay and his auto-attack (every 3.03 s, 3.5 y past the two hitboxes) are UNVERIFIED.
+- Rules: Morn Afah is a 4 y stack round a rolled seat that needs all eight (fewer kills everyone in it). Akh Morn is a
+  4 y circle on his target: a non-tank in one dies; a shared one needs both tanks (one alone dies); an alone one needs
+  an invulnerability (`MinMit(1)`, checked as every `MinMit` is: the human's alone, with "Require tank mitigation" and
+  "Resolve your own actions" on), and an invulnerability's status spares its holder whatever the hit. With the setting
+  on (the default) Morn Afah 3 also needs a tank limit break 3 (`MinMit(0.8)`, checked the same way). The Exaflares
+  are upstream's drill's lanes and rules (`UcobP5ExaflaresState`), each set on a fork of its own, from its boss cast's
+  time.
+- The strat: everyone under him in two columns 1.2 y apart, left and right by seat, rows 0.6 y apart by spot number;
+  for each Akh Morn its tanks 7 y north, in their columns. The main tank presses its invulnerability at 46.0 and its
+  limit break 3 at 96.5 (with the setting on); the off tank Provokes at 101.0 and presses its invulnerability at 108.5.
+  The Exaflare dodge holds 14 y back along the lanes (Wall, the default) or on the middle (Middle, upstream's drill's).
+  Every spot and time is an UNVERIFIED pick.
+- Settings: Exaflare dodge (Wall or Middle) and Morn Afah 3's tank limit break 3 (On or Off). Internal pins for tests:
+  each Morn Afah's target, each Exaflare set's direction and lane order.
+- `UcobP5GoldenBahamutScenarioTests`: Morn Afah one short or alone, a tank leaving a shared Akh Morn, a non-tank in one,
+  a human main tank without and with its invulnerability, an off tank that never Provokes, the Provoke taking him,
+  Morn Afah 3 with and without the limit break and with the setting off, an Exaflare, both dodges to the enrage, the
+  seats and the preset. The gate has no bucket for UCoB: its tests fall to `rest` and its sunny day to `catalog-other`.
+  The soak filter is `FullyQualifiedName~ScenarioCatalogTests&Name~Golden`.
+- Upstream's drill: `UcobP5ExaflaresState` takes `bossCast` (default its 3 s) and `UcobP5ExaflaresAi` a hold along
+  the lanes (default 0, the middle). A release that changes the drill, `UcobZone.cs`, `UcobConstants.cs` or
+  `UcobActions.cs` conflicts there.
+- In-game checks owed: Bahamut Prime drawn golden with the blessing on the party, Morn Afah's and Akh Morn's bars and
+  markers on their targets, a bot's invulnerability and limit break 3 showing, the off tank's Provoke turning him, the
+  Exaflare arrows, and the enrage's hits.

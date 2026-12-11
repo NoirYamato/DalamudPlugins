@@ -36,12 +36,16 @@ public sealed class UcobP5ExaflaresState
     public const int PairCount = 3;
     public const float PairInterval = 3f;
     public const float BossCastAt = 3f;
-    public const float FirstTelegraphAt = BossCastAt + 2.01f;
+    public const float FirstTelegraphAfterTheBossCast = 2.01f;
 
     // Perpendicular offsets of the six lanes, in firing-agnostic order.
     public static readonly IReadOnlyList<float> LaneOffsets = [-20f, -12f, -4f, 4f, 12f, 20f];
 
     public Direction Direction { get; }
+
+    // On the run's clock: Bahamut's own Exaflare cast, and the first pair's arrows.
+    public float BossCast { get; }
+    public float FirstTelegraph => BossCast + FirstTelegraphAfterTheBossCast;
 
     // The lanes in firing order, two per pair.
     public IReadOnlyList<float> LaneOrder { get; }
@@ -55,19 +59,21 @@ public sealed class UcobP5ExaflaresState
 
     private readonly Rng rng;
 
-    public UcobP5ExaflaresState(Rng rng, UcobP5ExaflaresStateOverrides overrides)
-        : this(rng, null, null, overrides) { }
+    public UcobP5ExaflaresState(Rng rng, UcobP5ExaflaresStateOverrides overrides, float bossCast = BossCastAt)
+        : this(rng, null, null, overrides, bossCast) { }
 
     public static UcobP5ExaflaresState? FromNetworkReplay(float directionRadians, IReadOnlyList<float> laneOrder)
     {
         if (laneOrder.Count != LaneOffsets.Count) return null;
         if (!float.IsFinite(directionRadians) || laneOrder.Any(o => !LaneOffsets.Contains(o))) return null;
-        return new UcobP5ExaflaresState(Rng.Detached, new Direction(directionRadians), laneOrder, null);
+        return new UcobP5ExaflaresState(Rng.Detached, new Direction(directionRadians), laneOrder, null, BossCastAt);
     }
 
-    private UcobP5ExaflaresState(Rng rng, Direction? direction, IReadOnlyList<float>? laneOrder, UcobP5ExaflaresStateOverrides? overrides)
+    private UcobP5ExaflaresState(Rng rng, Direction? direction, IReadOnlyList<float>? laneOrder, UcobP5ExaflaresStateOverrides? overrides,
+        float bossCast)
     {
         this.rng = rng;
+        BossCast = bossCast;
         Direction = direction ?? overrides!.Direction ?? rng.NextDirection();
 
         var theta = Direction.RadiansFromNorth;
@@ -84,7 +90,7 @@ public sealed class UcobP5ExaflaresState
         var hits = new List<ExaflareHit>(LaneOffsets.Count * HitsPerLine);
         for (var i = 0; i < order.Count; i++)
         {
-            var telegraphAt = FirstTelegraphAt + i / 2 * PairInterval;
+            var telegraphAt = FirstTelegraph + i / 2 * PairInterval;
             var line = BuildLine(travel, lateral, rotation, order[i], telegraphAt);
             lines.Add(line);
             hits.AddRange(line.Hits);
@@ -92,7 +98,7 @@ public sealed class UcobP5ExaflaresState
 
         Lines = lines;
         Hits = hits;
-        LastHitAt = FirstTelegraphAt + (PairCount - 1) * PairInterval
+        LastHitAt = FirstTelegraph + (PairCount - 1) * PairInterval
                     + SecondHitSeconds + (HitsPerLine - 2) * RollInterval;
     }
 

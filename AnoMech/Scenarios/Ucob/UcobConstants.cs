@@ -14,6 +14,19 @@ public class UcobConstants
         public const float P5ArenaRadius = 21.8f;
     }
 
+    // "Neurolinks + Dives": A/B/C the neurolink triangle, D/2/3 the divebomb baits, 1 the middle, 4 north.
+    public static IReadOnlyList<Waymark> NeurolinksAndDivesWaymarks =>
+    [
+        new(WaymarkSlot.A,     new Vector3( -7.426f, 0f,  -4.275f)),
+        new(WaymarkSlot.B,     new Vector3(  7.371f, 0f,  -4.194f)),
+        new(WaymarkSlot.C,     new Vector3(  0.053f, 0f,   9.175f)),
+        new(WaymarkSlot.D,     new Vector3( 19.336f, 0f,  -7.212f)),
+        new(WaymarkSlot.One,   new Vector3(  0.171f, 0f,   0.210f)),
+        new(WaymarkSlot.Two,   new Vector3(  6.693f, 0f,  20.060f)),
+        new(WaymarkSlot.Three, new Vector3(-18.469f, 0f,   8.431f)),
+        new(WaymarkSlot.Four,  new Vector3(  0.263f, 0f,  -7.805f)),
+    ];
+
     // "Aether Markers": A/B/C on the rim, D and 1-4 inside. Scenario-local == world here,
     // since the arena centre is the zone origin.
     public static IReadOnlyList<Waymark> AetherWaymarks =>
@@ -60,6 +73,7 @@ public class UcobConstants
     public class StatusId
     {
         public const ushort LohsDaih = 1437;
+        public const ushort PhoenixsBlessing = 1436;
     }
 
     // Lohs Daih is a Transfiguration status: its param is the Transformation row the boss
@@ -72,5 +86,10 @@ public class UcobConstants
         public const uint Exaflare = 9967;       // 0x26EF, boss-body cast, no AOE of its own
         public const uint ExaflareFirst = 9968;  // 0x26F0, helper, 4.0s cast, arrow omen, 6y circle
         public const uint ExaflareRest = 9969;   // 0x26F1, helper, instant, 6y circle
+        public const uint AkhMorn = 9962;        // 0x26EA, boss-body, 4.0s cast, 4y circle on his target
+        public const uint AkhMornRest = 9963;    // 0x26EB, boss-body, instant, the same
+        public const uint MornAfah = 9964;       // 0x26EC, boss-body, 6.0s cast, 4y circle on its target
+        public const uint MornAfahEnrage = 9965; // 0x26ED, boss-body, 10.0s cast, 4y circle on its target
+        public const uint MornAfahEnrageRest = 9966; // 0x26EE, boss-body, instant, the same
     }
 }

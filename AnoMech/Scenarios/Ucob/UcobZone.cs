@@ -28,7 +28,10 @@ public sealed class UcobZone : IZone
     public Vector3 Origin => new(0f, 0f, 0f);
 
     public IReadOnlyList<WaymarkLayout> WaymarkPresets { get; } =
-        [new WaymarkLayout("Aether Markers", UcobConstants.AetherWaymarks)];
+    [
+        new WaymarkLayout("Neurolinks + Dives", UcobConstants.NeurolinksAndDivesWaymarks),
+        new WaymarkLayout("Aether Markers", UcobConstants.AetherWaymarks),
+    ];
 
     public DutyInitData DutyInitData => UcobReplayData.DutyInitData;
 

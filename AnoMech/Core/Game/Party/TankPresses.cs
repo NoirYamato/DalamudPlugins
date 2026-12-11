@@ -1,0 +1,73 @@
+using System.Collections.Generic;
+using System.Linq;
+using AnoMech.Core.Native.Interfaces;
+using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
+
+namespace AnoMech.Core.Game.Party;
+
+// A tank's invulnerability and its limit break 3, pressed by a strat for a seat as a player presses them, with the
+// statuses the game gives. With "Resolve your own actions" on, the press's own JobActions row puts them on; with it off
+// that row plays nothing, so they are put on here, where a bot's press shows them. The local player's seat presses its
+// own: a press for it goes through UseAction, which only the debug bot that drives it in a headless run acts on.
+public static class TankPresses
+{
+    public const int LimitBreak3Bars = 3;
+
+    private const float InvulnerabilityLasts = 10f;
+    private const float LimitBreak3Lasts = 8f;
+
+    private static readonly IReadOnlyDictionary<JobId, (uint ActionId, ushort StatusId)> Invulnerabilities = new Dictionary<JobId, (uint, ushort)>
+    {
+        [JobId.Paladin] = (30, 82),          // Hallowed Ground
+        [JobId.Warrior] = (43, 409),         // Holmgang
+        [JobId.DarkKnight] = (3638, 810),    // Living Dead
+        [JobId.Gunbreaker] = (16152, 1836),  // Superbolide
+    };
+
+    // Each tank job's limit break 3 and the status it puts on everyone within its 50 y.
+    private static readonly IReadOnlyDictionary<uint, ushort> LimitBreak3Statuses = new Dictionary<uint, ushort>
+    {
+        [199] = 196,      // Last Bastion
+        [4240] = 863,     // Land Waker
+        [4241] = 864,     // Dark Force
+        [17105] = 1931,   // Gunmetal Soul
+    };
+
+    public static IReadOnlyList<ushort> InvulnerabilityStatuses { get; } = Invulnerabilities.Values.Select(invulnerability => invulnerability.StatusId).ToList();
+
+    public static bool InvulnerabilityUp(SimCharacter member) => InvulnerabilityStatuses.Any(member.HasStatus);
+
+    public static bool LimitBreak3Up(SimCharacter member) => LimitBreak3Statuses.Values.Any(member.HasStatus);
+
+    // Its job's own; nothing for a seat whose job has none.
+    public static void Invulnerability(SimCharacter by)
+    {
+        if (by is not ISimPartyMember seat || !by.IsAlive() || !Invulnerabilities.TryGetValue((JobId)seat.ClassJob, out var invulnerability)) return;
+        seat.UseAction(invulnerability.ActionId);
+        if (by is SimPartyNpc && !by.HasStatus(invulnerability.StatusId)) by.AddStatus(invulnerability.StatusId, InvulnerabilityLasts);
+    }
+
+    // Its job's own, instant, a bot's shown as the server shows a player's and its status put on every living member. False
+    // when `by` is down, its job has no tank's limit break 3 or the gauge is short of one.
+    public static bool LimitBreak3(SimParty party, SimCharacter by)
+    {
+        if (by is not ISimPartyMember seat || !by.IsAlive() || party.LimitBreak.FilledBars < LimitBreak3Bars) return false;
+        var actionId = LimitBreakHandler.ActionId(seat.ClassJob, LimitBreak3Bars);
+        if (!LimitBreak3Statuses.TryGetValue(actionId, out var statusId)) return false;
+        if (by is SimPlayer)
+        {
+            seat.UseAction(actionId, by);
+            return true;
+        }
+        PartyLimitBreakCast.Start(party, by, actionId, by, castSeconds: 0f);
+        PartyLimitBreakCast.Resolve(party, by, actionId, by);
+        if (Natives.UserActions.Enabled) return true;
+        foreach (var member in party.ActiveMembers().Where(member => member.IsAlive()))
+        {
+            member.RemoveStatus(statusId);
+            member.AddStatusParam(statusId, 0, LimitBreak3Lasts);
+        }
+        return true;
+    }
+}

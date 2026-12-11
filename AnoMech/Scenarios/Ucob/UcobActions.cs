@@ -1,4 +1,7 @@
+using System.Linq;
 using AnoMech.Core.EnemyActions;
+using AnoMech.Core.Game.Party;
+using AnoMech.Core.Native.Interfaces;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
 using static AnoMech.Core.EnemyActions.Severity;
 using static AnoMech.Scenarios.Ucob.UcobConstants;
@@ -35,4 +38,57 @@ public static class UcobActions
         Effects = [Damage(Lethal)],
         Timing = new() { DamageDelay = 0.22f },
     };
+
+    // -- Golden Bahamut --
+
+    // A tank's invulnerability takes it through any Akh Morn hit.
+    private static readonly VulnSpec Invulnerable = TankPresses.InvulnerabilityStatuses
+        .Aggregate(VulnSpec.None, (spec, statusId) => spec.ProtectedBy(statusId));
+
+    // Every hit of one Akh Morn lands on his target; only tanks may stand in it. A shared one needs both tanks in each
+    // hit; one a tank takes alone needs its invulnerability, asked of a human tank only with "Require tank mitigation"
+    // on. UNVERIFIED: each hit's damage delay.
+    public static readonly EnemyAction AkhMornShared = new(ActionId.AkhMorn)
+    {
+        Effects = [Damage(Invulnerable, TankBuster, split: Distribution.Stack(2))],
+        Timing = new() { DamageDelay = 0.6f },
+        DeathExplanation = "Akh Morn is shared by both tanks",
+    };
+
+    public static readonly EnemyAction AkhMornSharedRest = AkhMornShared with { ActionId = ActionId.AkhMornRest };
+
+    public static readonly EnemyAction AkhMornAlone = new(ActionId.AkhMorn)
+    {
+        Effects = [Damage(Invulnerable, TankBuster.MinMit(1f))],
+        Timing = new() { DamageDelay = 0.6f },
+        DeathExplanation = "this Akh Morn is taken by one tank under its invulnerability",
+    };
+
+    public static readonly EnemyAction AkhMornAloneRest = AkhMornAlone with { ActionId = ActionId.AkhMornRest };
+
+    // A stack round its target that the whole party shares. The sheet's shape is Custom: it is a circle. UNVERIFIED: its
+    // damage delay.
+    public static readonly EnemyAction MornAfah = new(ActionId.MornAfah)
+    {
+        Area = new() { CastTypeOverride = CastType.Circle },
+        Effects = [Damage(split: Distribution.Stack(8))],
+        Timing = new() { DamageDelay = 0.6f },
+        DeathExplanation = "Morn Afah is shared by the whole party",
+    };
+
+    // The same, which a human takes under a tank's limit break 3 when "Require tank mitigation" is on.
+    public static readonly EnemyAction MornAfahUnderTankLimitBreak3 = MornAfah with
+    {
+        Effects = [Damage(Normal.MinMit(0.8f), split: Distribution.Stack(8))],
+        DeathExplanation = "this Morn Afah is shared by the whole party under a tank's limit break 3",
+    };
+
+    // The enrage's bar and hits, shown only: a run that reaches it is a clear.
+    public static readonly EnemyAction MornAfahEnrage = new(ActionId.MornAfahEnrage)
+    {
+        Effects = [Damage(Normal)],
+        Timing = new() { DamageDelay = 0.6f },
+    };
+
+    public static readonly EnemyAction MornAfahEnrageRest = MornAfahEnrage with { ActionId = ActionId.MornAfahEnrageRest };
 }

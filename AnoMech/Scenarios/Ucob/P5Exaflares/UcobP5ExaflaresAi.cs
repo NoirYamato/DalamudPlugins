@@ -7,7 +7,7 @@ using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Scenarios.Ucob.P5Exaflares;
 
-public sealed class UcobP5ExaflaresAi : IScenarioAi<UcobP5ExaflaresState>
+public sealed class UcobP5ExaflaresAi(float holdAlongTheLanes = 0f) : IScenarioAi<UcobP5ExaflaresState>
 {
     public string Name => "Dodge";
 
@@ -33,6 +33,7 @@ public sealed class UcobP5ExaflaresAi : IScenarioAi<UcobP5ExaflaresState>
     private UcobP5ExaflaresState state = null!;
     private SimWorld world = null!;
     private IReadOnlyList<Vector3> spots = [];
+    private Vector3 hold;
     private readonly Vector3?[] committed = new Vector3?[8];
     private readonly bool[] holding = new bool[8];
 
@@ -41,14 +42,15 @@ public sealed class UcobP5ExaflaresAi : IScenarioAi<UcobP5ExaflaresState>
         state = stateParam;
         world = worldParam;
         spots = BuildLaneSpots();
+        hold = state.Travel * holdAlongTheLanes;
         Array.Clear(committed);
         Array.Clear(holding);
 
         var decisions = (int)MathF.Ceiling(
-            (state.LastHitAt - UcobP5ExaflaresState.FirstTelegraphAt) / DecisionInterval) + 1;
+            (state.LastHitAt - state.FirstTelegraph) / DecisionInterval) + 1;
         for (var i = 0; i < decisions; i++)
         {
-            var at = UcobP5ExaflaresState.FirstTelegraphAt + i * DecisionInterval;
+            var at = state.FirstTelegraph + i * DecisionInterval;
             world.Events.Add(at, () => PlaceBotsOnSafeLanes(at));
         }
     }
@@ -152,9 +154,9 @@ public sealed class UcobP5ExaflaresAi : IScenarioAi<UcobP5ExaflaresState>
         return best;
     }
 
-    private static float SpotCost(Vector3 from, Vector3 to, List<Vector3> taken)
+    private float SpotCost(Vector3 from, Vector3 to, List<Vector3> taken)
     {
-        var cost = MeleeWeight * MathF.Max(FlatDistance(Vector3.Zero, to), MeleeRange)
+        var cost = MeleeWeight * MathF.Max(FlatDistance(hold, to), MeleeRange)
                    + TravelWeight * FlatDistance(from, to);
         foreach (var other in taken)
         {

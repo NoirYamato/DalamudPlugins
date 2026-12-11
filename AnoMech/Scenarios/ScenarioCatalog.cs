@@ -23,7 +23,7 @@ using AnoMech.Scenarios.Top.P5Omega;
 using AnoMech.Scenarios.Top.P5Sigma;
 using AnoMech.Scenarios.Top.P6Gauntlet;
 using AnoMech.Scenarios.Tea.P4PerfectAlexander;
-using AnoMech.Scenarios.Ucob.P5Exaflares;
+using AnoMech.Scenarios.Ucob.P5GoldenBahamut;
 using AnoMech.Scenarios.Umad;
 using AnoMech.Scenarios.Umad.P1TeleTrouncing;
 using AnoMech.Scenarios.Umad.P2Forsaken;
@@ -114,7 +114,7 @@ public sealed class ScenarioCatalog
         new UltimatePredationScenario(),
         new UltimateAnnihilationScenario(),
         new UltimateSuppressionScenario(),
-        new UcobP5ExaflaresScenario(),
+        new UcobP5GoldenBahamutScenario(),
         new TeaP1LivingLiquidScenario(),
         new TeaP1LimitCutScenario(),
         new TeaP2BjccScenario(),
