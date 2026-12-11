@@ -453,7 +453,7 @@ public sealed class UcobP2NaelLpduAi : IScenarioAi<UcobP2NaelState>
         var aim = state.DiveLocked[dive] is { } locked ? Flat(locked)
             : state.DiveMarked[dive] is { } baiter && world.Party.Get(baiter) is { } member && world.Events.Elapsed > DiveMarkersAt[dive] + 3.5f ? Flat(member.Position)
             : Flat(Waymark(BaitMarks[dive]));
-        foreach (var dragon in DiveSet(dive)) yield return (Rim(state.Dragons[dragon]), aim);
+        foreach (var dragon in DiveSet(dive)) yield return (Rim(state.DragonSpots[dragon]), aim);
     }
 
     private IEnumerable<UcobDragon> DiveSet(int dive)

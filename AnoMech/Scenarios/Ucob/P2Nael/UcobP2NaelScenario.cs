@@ -102,6 +102,9 @@ public sealed class UcobP2NaelScenario : IScenario
 
     public void DrawSettings() => settingsWindow.Draw();
     public object SettingsOverrides => settingsWindow.Overrides;
+    public bool HasPerPlayerSettings => true;
+    public void DrawPerPlayerSettings() => settingsWindow.DrawPerPlayer();
+    public IReadOnlyList<string> SettingsConflicts => settingsWindow.Overrides.Validate().Problems;
     private readonly UcobP2NaelSettingsWindow settingsWindow = new();
 
     private readonly IReadOnlyList<IScenarioAi> strats = [new UcobP2NaelLpduAi()];
@@ -122,7 +125,7 @@ public sealed class UcobP2NaelScenario : IScenario
     public void Run(SimWorld worldParam, int? selectedAi)
     {
         world = worldParam;
-        state = new UcobP2NaelState(world.Rng, settingsWindow.Overrides);
+        state = new UcobP2NaelState(world.Rng, settingsWindow.Overrides, world.Party.PlayerRole);
         lightPatches = state.LightPatches;
         state.Hypernovas = hypernovas;
         SpawnNaelAndHelpers();
@@ -404,7 +407,7 @@ public sealed class UcobP2NaelScenario : IScenario
 
     private void SpawnDragons()
     {
-        foreach (var (kind, spot) in state.Dragons)
+        foreach (var (kind, spot) in state.DragonSpots)
         {
             var at = Compass(Geometry.DragonRimRadius, spot * 45f);
             var dragon = world.SpawnEnemy(new EnemySpawnConfig(
@@ -440,7 +443,7 @@ public sealed class UcobP2NaelScenario : IScenario
             var index = marker;
             world.Events.Add(DiveMarkersAt[index], () =>
             {
-                marked[index] = NextMarked(marked);
+                marked[index] = NextMarked(marked, index);
                 if (marked[index] is { } seat && world.Party.Get(seat) is { } member && member.IsAlive())
                     member.AttachLockonVfx(LockonId.Divebomb);
                 state.DiveMarked[index] = marked[index];
@@ -490,16 +493,16 @@ public sealed class UcobP2NaelScenario : IScenario
     private static Vector3 DefaultBaitSpot(int dive)
         => NeurolinksAndDivesWaymarks.First(mark => mark.Slot == dive switch { 0 => WaymarkSlot.D, 1 => WaymarkSlot.Two, _ => WaymarkSlot.Three }).Offset;
 
-    // Down the rolled order, past whoever she holds and whoever was marked already.
-    private PartyRole? NextMarked(IReadOnlyList<PartyRole?> already)
+    // A seat the settings deal this marker takes it; otherwise down the rolled order, past whoever she holds, whoever
+    // was marked already and every seat the settings deal a marker or none.
+    private PartyRole? NextMarked(IReadOnlyList<PartyRole?> already, int marker)
     {
         var holding = nael?.Target;
+        bool Free(PartyRole seat) => !already.Contains(seat) && world.Party.Get(seat) is { } member && member.IsAlive() && member != holding;
+        foreach (var (seat, forced) in state.ForcedDiveMarkers)
+            if (forced == marker && Free(seat)) return seat;
         foreach (var seat in state.DiveMarkerOrder)
-        {
-            if (already.Contains(seat)) continue;
-            if (world.Party.Get(seat) is not { } member || !member.IsAlive() || member == holding) continue;
-            return seat;
-        }
+            if (!state.ForcedDiveMarkers.ContainsKey(seat) && Free(seat)) return seat;
         return null;
     }
 

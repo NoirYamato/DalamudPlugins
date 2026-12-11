@@ -4021,13 +4021,22 @@ the divebombs' last Bahamut's Claw. One strat, EU `[LPDU] Light PF`; party-only,
   tank and 5.3 y apart (the last baiter keeps its spot), or for the Dalamud Dive a wait 6.3 y from the tank on its
   side of the lines (the last baiter waits on its way back), then the Beam on the tank. Every spot and time is an
   UNVERIFIED pick.
-- Settings: each quote's line (Auto, A or B, with the moves named). Internal pins for tests: the dragons, each Meteor
-  Stream set, the Thunders, Dooms, Fires, Iceballs, Wings, Beams, the Raven Dive, the dive marker order and both cone
-  layouts.
+- Settings: each quote's line (Auto, A or B, with the moves named) and the dragons' pattern (`Dragons`, a flags enum
+  of rim spots: five ticked, which dragon takes which stays rolled, or none for a random pattern; any other count is a
+  `SettingsConflicts` entry, solo too). Per seat (the player's own rows solo, the per-player dialog hosting): Thunder
+  (which pair), Doom (round and timer), Fire (which, or None) and dive marker (which, or None). A forced seat trades
+  places with whoever the roll put in its slot, and a slot an earlier seat took stays theirs, which the conflicts flag
+  (more than two on a Thunder, two on one Doom, Fire or marker, more than four refusing a Fire). A refused Fire goes to
+  the next in the roll's order; a forced marker skips the tank she holds as it is dealt, and the rest go down the rolled
+  order past every forced seat. Internal pins for tests: the dragons, each Meteor Stream set, the Thunders, Dooms,
+  Fires, Iceballs, Wings, Beams, the Raven Dive, the dive marker order and both cone layouts; the dragons', Thunders',
+  Dooms' and Fires' pins beat their settings, while forced markers still skip through a pinned marker order.
 - `UcobP2NaelScenarioTests`: Heavensfall near the wall, a cone, two in a Meteor Stream, both Dalamud Dives, Dynamo,
   Chariot, one short of the Beam, Raven Dive, an uncleansed Doom, Fire on Firescorched, Ice on Icebitten, Wings, the
   last Claw on the Ravensbeak tank, a divebomb line and a Hypernova puddle, the pinned rolls and the quotes, and the
-  whole phase in every seat. 1,400 seeded runs, all seats, passed.
+  whole phase in every seat. 1,400 seeded runs, all seats, passed, and 400 more with random seats forced and half of
+  them a forced dragon pattern. `UcobP2NaelStateTests`: each setting dealt, solo and per seat, its conflicts, and the
+  dive markers in a run.
 - UNVERIFIED for the user (no log line shows them): that a marked player lives through its own Cauterize and the dive's
   ~11 y throw (not played); the lock 5.2 s after each marker; Bahamut's Claw's 0.6 s between hits and the autos' damage
   delay; the cones' half-angle (hits stood 12 degrees median off a cone line, misses 14.7 or more); a patch's reach and

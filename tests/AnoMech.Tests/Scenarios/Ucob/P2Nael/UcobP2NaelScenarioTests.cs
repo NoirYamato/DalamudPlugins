@@ -25,8 +25,8 @@ public class UcobP2NaelScenarioTests
 {
     private static void Pin(UcobP2NaelStateOverrides o)
     {
-        o.QuoteSecondLine = [false, false, false, false];
-        o.Dragons = new Dictionary<UcobDragon, int>
+        (o.Quote1, o.Quote2, o.Quote3, o.Quote4) = (UcobP2QuoteLine.A, UcobP2QuoteLine.A, UcobP2QuoteLine.A, UcobP2QuoteLine.A);
+        o.DragonsPin = new Dictionary<UcobDragon, int>
         {
             [UcobDragon.Thunderwing] = 1, [UcobDragon.Firehorn] = 2, [UcobDragon.Iceclaw] = 4,
             [UcobDragon.TailOfDarkness] = 5, [UcobDragon.FangOfLight] = 7,
@@ -168,7 +168,7 @@ public class UcobP2NaelScenarioTests
     // The fourth quote's second line: whoever stays on her tank as she dives on it dies.
     [Test]
     public void ANonTankUnderTheLastDalamudDiveDies()
-        => Nael(RegenHealer, o => o.QuoteSecondLine = [false, false, false, true])
+        => Nael(RegenHealer, o => o.Quote4 = UcobP2QuoteLine.B)
             .FreezeAt(QuoteFourMovesAt[0] - 0.6f)
             .At(QuoteFourMovesAt[0] - 0.3f, p => Stand(p, RegenHealer, p.Member(OffTank)!.Position + new Vector3(0.5f, 0f, 0f)))
             .ShouldKill(ActionId.DalamudDive, RegenHealer);
