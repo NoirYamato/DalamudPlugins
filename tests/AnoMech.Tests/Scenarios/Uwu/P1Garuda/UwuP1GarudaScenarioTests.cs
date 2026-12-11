@@ -15,7 +15,7 @@ namespace AnoMech.Tests;
 // south (0, -3.6) and the party at (0, -1). Her song lands on the off tank at 10.7 and its three Great Whirlwinds go off
 // there (16.5, 22.7, 28.8). She stands on C (0, 7) facing the main tank east of her (4.5, 7), the party behind her to
 // the west (-4, 7.5), the off tank on D with the Spiny Plume. The bubble rises where the Spiny falls (38.7), near D.
-// From 63.5 the party stands just south of the middle (0, 2) and the main tank north (0, -3.5); the sisters sing at
+// From 63.5 the party stands just south of the middle (0, 2) and the main tank north (0, -2.5); the sisters sing at
 // 99.6 with the party on 3; the off tank takes the east tether on B and R2 the west one on D (125.0); woken, the party
 // leaves Wicked Wheel (147.6 to 150.3) and stacks behind her (0, 4) for the Tornado (152.6) and the Downburst (154.8).
 public class UwuP1GarudaScenarioTests
@@ -73,7 +73,7 @@ public class UwuP1GarudaScenarioTests
     [Test]
     public void BothMeleeCleansingTogetherWipeOnTheSecondSuperCyclone()
         => Garuda(MeleeDpsB)
-            .TeleportAt(58.3f, to: new(-12f, 0f))
+            .TeleportAt(58.3f, to: new(-6.5f, 2.5f))
             .ShouldKillSomeone(ActionId.SuperCyclone2);
 
     [Test]

@@ -19,11 +19,11 @@ public sealed class UwuP1GarudaState
     private static readonly PartyRole[] Healers = [PartyRole.RegenHealer, PartyRole.ShieldHealer];
     private static readonly PartyRole[] NonTanks = PerRole.All.Where(seat => !seat.IsTank()).ToArray();
 
-    // Where the Satin Plumes come in, 16 y out, each set on four of them. Compass: -Z is north.
+    // Where the Satin Plumes come in, about 16.5 y out, each set on four of them at random. Compass: -Z is north.
     public static readonly Vector2[] SatinSpots =
     [
-        new(16f, -4f), new(4f, 16f), new(4f, -16f), new(12f, 12f),
-        new(12f, -12f), new(-16f, -4f), new(-12f, 12f), new(-4f, 16f),
+        new(4f, -16f), new(12f, -12f), new(16f, -4f), new(16f, 4f), new(12f, 12f), new(4f, 16f),
+        new(-4f, 16f), new(-12f, 12f), new(-16f, 4f), new(-16f, -4f), new(-12f, -12f), new(-4f, -16f),
     ];
 
     public PartyRole MistralSongHealer { get; }

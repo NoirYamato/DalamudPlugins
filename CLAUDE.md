@@ -3875,8 +3875,8 @@ Built and tested in the cloud only (Linux container), never on the PC.
   user's pulls, to within 0.05 s), and a swing that falls due waits out the lock of the action before it: Slipstream's
   and Wicked Wheel's 2.1 s; Friction's lock is cut to 0.6 s, as a swing came 0.9 s after one. Instant actions don't
   move the timer. A hold (her 1412 animation, 4.1 s; landing for Mistral Shriek, until 44.1; after Aerial Blast, until
-  88.0 while she calls her sisters) ends in a swing. With the main tank in reach, her swings fall within 0.3 s of the
-  user's clear's (its time - 0.4).
+  88.0 while she calls her sisters) ends in a swing. Her swings fall within 0.3 s of the user's clear's (its time -
+  0.4), so the strat keeps the main tank in her reach (below).
 - Waking her: a Thermal Low taken off at two stacks (the bubble's cleanse, or a Mesohigh) charges her 0.7 s later, as
   its Super Cyclone reaches her (`UwuUtils.ChargeOrAwaken`), and the fourth charge wakes her, with her line. Unwoken at
   137.0, as her woken moves would begin, the run fails ("Garuda wasn't woken"). Super Cyclone follows every Thermal Low
@@ -3885,7 +3885,8 @@ Built and tested in the cloud only (Linux container), never on the PC.
 - The Spiny Plume stops at 39.0 and casts Gigastorm (its 3 s bar, a 6 y circle round it that hurts nobody: upstream's
   row had no bar, `UwuActions.Gigastorm`); the bubble (EObj 0x1E8F68, r 6 UNVERIFIED) rises there at 44.0, the Spiny
   falls at 46.1, and the bubble fades at 66.5 and goes at 69.9. Inside, a player takes Thermal High (380) and loses its
-  Thermal Lows.
+  Thermal Lows. Each Satin Plume set comes in on four of twelve spots about 16.5 y out, rolled (the user's pulls show
+  twelve).
 - Mistral Song (Garuda's at 10.7, the sisters' at 99.6) is a Wild Charge: the first in its cone takes a tank buster and
   a vulnerability, a non-tank first dies, and each leaves Great Whirlwinds (r 8) where its front stood (Garuda's three,
   3.1, 9.3 and 15.4 s on; a sister's one). Slipstream and Downburst are 90-degree cones (UNVERIFIED), the woken
@@ -3895,9 +3896,10 @@ Built and tested in the cloud only (Linux container), never on the PC.
   at 15 y west and east at 118.0 for their Mesohighs, each tethered to its closest player from 120.0 (a Mesohigh on a
   player without a Thermal Low kills), and out at 127.4.
 - She falls without dying: her line, untargetable, and a warp-out 0.09 s on. Her light (`UwuLight`, shared with the
-  later primals) shows 2.2 s later where she stood, as the game's own effect (EObj 0x1EA989), and goes 4 s after it
-  shows, taken or not: the first player within 2 y of it (UNVERIFIED reach) takes Beyond Limits; another seat than the
-  strat's (H1 by default, the "Garuda's light" row), or nobody while it shows, fails the run. 4 s after she falls, MT,
+  later primals) shows 2.2 s later where she stood, as the game's own effect (EObj 0x1EA989), and goes 2.7 s after
+  someone takes it (10 s after it shows if nobody does, UNVERIFIED): the first player within 2 y of it (UNVERIFIED
+  reach) takes Beyond Limits; another seat than the strat's (H1 by default, the "Garuda's light" row), or nobody within
+  10 s, fails the run. 4 s after she falls, MT,
   H1, H2 and R1 must each still hold one Thermal Low, which Ultima's Mesohighs need, or the run fails.
 - Settings: Mistral Song's healer and the sisters' pair (rolls), each seat's "sisters' song" (at most two Yes, never a
   tank), which melee cleanses first and which healer takes the light. Tests pin the rains, the Frictions and the song
@@ -3907,10 +3909,12 @@ Built and tested in the cloud only (Linux container), never on the PC.
   puddle still to land leaves clear by 1.3 y, counting its walk at 6 y/s from 0.3 s on; with 16 steps (8 y) two
   sisters' whirlwinds and a Feather Rain on the party left no such spot on 2 seeds of 600. No source fixes the spots,
   so all are the user's picks or read off the guides: the pull (MT (0, -11), OT (0, -3.6), party (0, -1)), Garuda on
-  C with the MT east of her and the party behind her west, the OT taking the Spiny to D, stepping out of Gigastorm and
+  C with the MT east of her and the party behind her west, the OT taking the Spiny toward D and then bringing it
+  beside the party (-4.5, 6.5) so the bubble rises near the middle (about (-6, 2.5)), stepping out of Gigastorm and
   cleansing in the bubble as it rises, the bubble's edge (MT, H1, H2, R1 and R2 a yalm inside for the first Friction,
-  the rest a yalm out), the melee's cleanses at 58.0 and 61.6, the party south of 4 (0, 2) for Aerial Blast, waymark 3
-  for the sisters while the MT keeps her in reach at (0, -4.5), the tanks meeting the songs on the line from their
+  the rest a yalm out), the melee's cleanses at 58.0 and 61.6, the party south of 4 (0, 2) for Aerial Blast, a yalm
+  outside the bubble while it lasts, waymark 3 for the sisters while the MT keeps her in reach at (0, -2.5) (its dodge
+  kept within 4.5 y of the middle), the tanks meeting the songs on the line from their
   sister 10.6 y out (MT north, west, east; OT south, east, west), the OT on B and R2 on D for the Mesohighs, everyone
   out of Wicked Wheel at (0, 10.8), then stacked behind her at (0, 4), the light's healer 3 y south of her until it
   shows.
