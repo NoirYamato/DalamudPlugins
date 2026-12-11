@@ -21,6 +21,7 @@ public sealed class UwuP1GarudaLpduAi : IScenarioAi<UwuP1GarudaState>
     private const int SearchSteps = 24;
     private const float PuddleMargin = 1.3f;
     private const float ArenaReach = 17.5f;
+    private const float GarudasReach = 4.5f;
     private const float Spread = 0.5f;
     private const float TightSpread = 0.4f;
     private const float SongInterceptRadius = 10.6f;
@@ -38,10 +39,11 @@ public sealed class UwuP1GarudaLpduAi : IScenarioAi<UwuP1GarudaState>
     private static readonly Vector2 SpinyOnD = new(-9.5f, 1f);
     private static readonly Vector2 PartyWaitsForTheBubble = new(-3.5f, 3.5f);
     private static readonly Vector2 MainTankWaitsForTheBubble = new(-2.5f, -1.5f);
+    private static readonly Vector2 SpinyToTheBubble = new(-4.5f, 6.5f);
     private static readonly Vector2 SouthOfFour = new(0f, 2f);
     private static readonly Vector2 MainTankNorthOfGaruda = new(0f, -3.5f);
     private static readonly Vector2 WaymarkThree = new(7.817f, 6.197f);
-    private static readonly Vector2 MainTankWaitsNorth = new(0f, -4.5f);
+    private static readonly Vector2 MainTankWaitsNorth = new(0f, -2.5f);
     private static readonly Vector2 OffTankWaitsSouth = new(3f, 10f);
     private static readonly Vector2 PartyForTheTethers = new(0f, 3f);
     private static readonly Vector2 WaymarkB = new(6.875f, 0f);
@@ -59,7 +61,10 @@ public sealed class UwuP1GarudaLpduAi : IScenarioAi<UwuP1GarudaState>
     private SimWorld world = null!;
     private AiManager ai = null!;
 
-    internal sealed record Beat(float At, Func<Vector2?[]> Spots, bool Plans = true, float Jitter = 0.3f);
+    internal sealed record Beat(float At, Func<Vector2?[]> Spots, bool Plans = true, float Jitter = 0.3f, float? MainTankReach = null)
+    {
+        public float? ReachFor(PartyRole seat) => seat == PartyRole.MainTank ? MainTankReach : null;
+    }
 
     public void Run(UwuP1GarudaState s, SimWorld w)
     {
@@ -67,7 +72,7 @@ public sealed class UwuP1GarudaLpduAi : IScenarioAi<UwuP1GarudaState>
         ai = new AiManager(world);
         world.Events.Add(0f, () => PutEveryoneOn(ThePull()));
         foreach (var beat in Beats())
-            ai.Move(beat.At, () => AiMove.Create(beat.Plans ? Plan(beat.At, beat.Spots()) : beat.Spots()).NaturalOrder(), beat.Jitter);
+            ai.Move(beat.At, () => AiMove.Create(beat.Plans ? Plan(beat) : beat.Spots()).NaturalOrder(), beat.Jitter);
     }
 
     internal void Bind(UwuP1GarudaState s, SimWorld w)
@@ -91,7 +96,7 @@ public sealed class UwuP1GarudaLpduAi : IScenarioAi<UwuP1GarudaState>
         new(63.5f, SouthOfFourForAerialBlast),
         new(69.5f, SouthOfFourForAerialBlast),
         new(72.6f, SouthOfFourForAerialBlast),
-        new(90.5f, OnThreeForTheSisters),
+        new(90.5f, OnThreeForTheSisters, MainTankReach: GarudasReach),
         new(94.6f, TanksInterceptTheSistersSongs, Jitter: 0.1f),
         new(99.9f, SpotsForTheTethers),
         new(101.9f, SpotsForTheTethers),
@@ -135,7 +140,7 @@ public sealed class UwuP1GarudaLpduAi : IScenarioAi<UwuP1GarudaState>
     {
         var spots = Ring(PartyWaitsForTheBubble, Spread);
         spots[(int)PartyRole.MainTank] = MainTankWaitsForTheBubble;
-        spots[(int)PartyRole.OffTank] = Here(PartyRole.OffTank);
+        spots[(int)PartyRole.OffTank] = SpinyToTheBubble;
         return spots;
     }
 
@@ -181,6 +186,10 @@ public sealed class UwuP1GarudaLpduAi : IScenarioAi<UwuP1GarudaState>
     {
         var spots = Ring(SouthOfFour, Spread);
         spots[(int)PartyRole.MainTank] = MainTankNorthOfGaruda;
+        if (state.Bubble is not { } centre) return spots;
+        for (var slot = 0; slot < spots.Length; slot++)
+            if (spots[slot] is { } spot && Vector2.Distance(spot, centre) < BubbleRadius + 1f)
+                spots[slot] = centre + Vector2.Normalize(spot - centre) * (BubbleRadius + 1f);
         return spots;
     }
 
@@ -263,19 +272,20 @@ public sealed class UwuP1GarudaLpduAi : IScenarioAi<UwuP1GarudaState>
         return spots;
     }
 
-    private Vector2?[] Plan(float now, Vector2?[] spots)
+    private Vector2?[] Plan(Beat beat)
     {
-        var depart = now + ReactionDelay;
+        var spots = beat.Spots();
+        var depart = beat.At + ReactionDelay;
         var planned = (Vector2?[])spots.Clone();
         for (var slot = 0; slot < 8; slot++)
         {
             if (spots[slot] is not { } preferred || world.Party.Get(slot) is not { } member || !member.IsAlive()) continue;
-            planned[slot] = NearestClear(preferred, Flat(member.Position), now, depart) ?? preferred;
+            planned[slot] = NearestClear(preferred, Flat(member.Position), beat.At, depart, beat.ReachFor((PartyRole)slot)) ?? preferred;
         }
         return planned;
     }
 
-    internal Vector2? NearestClear(Vector2 preferred, Vector2 from, float now, float depart)
+    internal Vector2? NearestClear(Vector2 preferred, Vector2 from, float now, float depart, float? withinOfTheMiddle = null)
     {
         var hazards = state.Puddles.Where(puddle => puddle.LandsAt > now).ToList();
         if (hazards.Count == 0) return preferred;
@@ -287,7 +297,7 @@ public sealed class UwuP1GarudaLpduAi : IScenarioAi<UwuP1GarudaState>
                 var offset = new Vector2(i, j) * SearchStep;
                 var shift = offset.Length();
                 var spot = preferred + offset;
-                if (shift > SearchSteps * SearchStep || shift >= bestShift || spot.Length() > ArenaReach) continue;
+                if (shift > SearchSteps * SearchStep || shift >= bestShift || spot.Length() > (withinOfTheMiddle ?? ArenaReach)) continue;
                 if (!hazards.All(puddle => ClearAsItLands(from, spot, depart, puddle))) continue;
                 best = spot;
                 bestShift = shift;
