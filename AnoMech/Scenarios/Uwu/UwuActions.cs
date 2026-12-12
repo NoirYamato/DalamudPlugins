@@ -519,7 +519,38 @@ public static class UwuActions
         Timing = new() { DamageDelay = 0.60f },
     };
 
-    private static EnemyAction Raidwide(uint actionId, float animationLock, float damage) => new(actionId)
+    // -- Beyond Limits --
+    public static readonly EnemyAction SelfDetonate = new(ActionId.SelfDetonate)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage(Lethal), DefeatCaster()],
+        Timing = new() { DamageDelay = 0.8f },
+        DeathExplanation = "the caster's limit break 3 must kill all six bits before their bars end",
+    };
+
+    public static readonly EnemyAction DarkIV = new(ActionId.DarkIV)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { DamageDelay = 0.8f },
+        DeathExplanation = "the melee limit break 3 from Titan's light must bring Lahabrea down before Dark IV ends",
+    };
+
+    // -- Aetheric Boom --
+    // UNVERIFIED: the push's distance and speed, until the user's two pulls that reach it are read.
+    public static readonly EnemyAction AethericBoom = new(ActionId.AethericBoom)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage(), Push(distance: 10, speed: 20, pushDelay: 0.3f)],
+        Timing = new() { DamageDelay = 0.28f },
+    };
+
+    public static readonly EnemyAction ViscousAetheroplasmRoulette = new(ActionId.ViscousAetheroplasmRoulette)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+    };
+
+        private static EnemyAction Raidwide(uint actionId, float animationLock, float damage) => new(actionId)
     {
         Cast = new() { AnimationLock = animationLock },
         Effects = [Damage()],

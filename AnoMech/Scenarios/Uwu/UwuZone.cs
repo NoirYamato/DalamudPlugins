@@ -21,6 +21,8 @@ public sealed class UwuZone : IZone
     public static readonly Phase Ifrit = new(Instance, "P2", HeatWavesWeather, GarudasTrack, init: SpawnTitanArenas);
     public static readonly Phase Titan = new(Instance, "P3", EruptionsWeather, 546, init: SpawnTitanArenas);
     public static readonly Phase Ultima = new(Instance, "", 95, 547, init: SpawnUltimaArenas);
+    // Titan's track plays on until Lahabrea leaves.
+    public static readonly Phase UltimaWeapon = new(Instance, "P4", 95, 546, init: SpawnUltimaArenas);
 
     // Titan's yellow ring; it shows up and shrinks on his jumps.
     public SimEventObject? TitanArena { get; private set; }
