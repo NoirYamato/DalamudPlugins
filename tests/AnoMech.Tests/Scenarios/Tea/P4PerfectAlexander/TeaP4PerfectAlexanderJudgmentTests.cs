@@ -52,6 +52,46 @@ public class TeaP4PerfectAlexanderJudgmentTests
         Assert.That(run.Passed, () => $"{run}{Environment.NewLine}seed {seed}");
     }
 
+    // The box strat's 3-to-1 dodge: start on the third wave's square beside the first wave's, from the south side.
+    [TestCase(0, 8f, 8f, 0f, 8f)]
+    [TestCase(1, 0f, 8f, 0f, 0f)]
+    [TestCase(2, 8f, 0f, 8f, 8f)]
+    public void EachJudgmentIsDodgedFromTheThirdWaveOntoTheFirstInTheBox(int first, float startX, float startZ, float endX, float endZ)
+    {
+        var (stack, start) = TeaP4PerfectAlexanderLpduAi.TheJudgmentsSquares(first);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(start, Is.EqualTo(new Vector2(startX, startZ)));
+            Assert.That(stack, Is.EqualTo(new Vector2(endX, endZ)));
+            Assert.That(TeaP4Judgment.Squares((first + 2) % 3), Has.Some.EqualTo(start));
+            Assert.That(TeaP4Judgment.Squares(first), Has.Some.EqualTo(stack));
+        });
+    }
+
+    [Test]
+    public void TheBotsWaitOnTheStartAsTheFirstWaveGoesOffAndStackOnItsSquareForTheGrace([Values(0, 1, 2)] int first)
+    {
+        var seed = Random.Shared.Next();
+        var (stack, start) = TeaP4PerfectAlexanderLpduAi.TheJudgmentsSquares(first);
+        float? beforeTheFirstTelegraph = null, asTheFirstGoesOff = null, asTheThirdGoesOff = null;
+        var run = Play(AtJudgment(first, first), MeleeDpsA, seed, stopAt: AJudgment + 20f, probe: p =>
+        {
+            float Farthest(Vector2 square) => PerRole.All.Where(seat => p.Member(seat) is not null).Max(seat => Vector2.Distance(At(p, seat), square));
+            if (p.Crossed(AJudgment + P4Duration.AlmightyJudgmentTelegraphs[0])) beforeTheFirstTelegraph = Farthest(start);
+            if (p.Crossed(AJudgment + P4Duration.AlmightyJudgmentGoesOff[0] - 0.02f)) asTheFirstGoesOff = Farthest(start);
+            if (p.Crossed(AJudgment + P4Duration.AlmightyJudgmentGoesOff[2] - 0.02f)) asTheThirdGoesOff = Farthest(stack);
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Passed, () => $"{run}{Environment.NewLine}seed {seed}");
+            Assert.That(beforeTheFirstTelegraph, Is.GreaterThan(5f), $"the main tank walks to the start only once the first telegraph shows; seed {seed}");
+            Assert.That(asTheFirstGoesOff, Is.LessThan(1f), $"seed {seed}");
+            Assert.That(asTheThirdGoesOff, Is.LessThan(1f), $"seed {seed}");
+        });
+    }
+
     [Test]
     public void AHumanLeftOnTheUptimeLayoutIsCaughtByAJudgment([Values(0, 1, 2)] int first)
     {
@@ -67,10 +107,10 @@ public class TeaP4PerfectAlexanderJudgmentTests
     public void AGraceTargetAwayFromTheStackDiesWithNobodyElse([Values(0, 1, 2)] int first)
     {
         var seed = Random.Shared.Next();
-        var (stack, waiting) = TeaP4PerfectAlexanderLpduAi.TheJudgmentsSquares(first);
+        var (stack, start) = TeaP4PerfectAlexanderLpduAi.TheJudgmentsSquares(first);
         var alone = TeaP4Judgment.Squares(first).First(square => square.Length() < 19f && Vector2.Distance(square, stack) > P4Geometry.GraceRadius + 1f);
         var run = Play(AtJudgment(first, first, PhysRangedDps), PhysRangedDps, seed, stopAt: AJudgment + 22f,
-            takeovers: [new Takeover(0.06f, Stage.UptimeLayout[PhysRangedDps]), new Takeover(AJudgment + 0.5f, waiting), new Takeover(AJudgment + 14.3f, alone)]);
+            takeovers: [new Takeover(0.06f, Stage.UptimeLayout[PhysRangedDps]), new Takeover(AJudgment + 0.5f, start), new Takeover(AJudgment + 14.3f, alone)]);
 
         Assert.That(run.Deaths.Select(death => death.Role), Is.EqualTo(new[] { PhysRangedDps }), $"{run}{Environment.NewLine}seed {seed}");
         Assert.That(run.Deaths[0].Cause, Does.Contain(TeaP4Judgment.TooFewInGrace), $"seed {seed}");
@@ -80,9 +120,9 @@ public class TeaP4PerfectAlexanderJudgmentTests
     public void AGraceTargetThatStandsWhereTheBotsStandLives([Values(0, 1, 2)] int first)
     {
         var seed = Random.Shared.Next();
-        var (stack, waiting) = TeaP4PerfectAlexanderLpduAi.TheJudgmentsSquares(first);
+        var (stack, start) = TeaP4PerfectAlexanderLpduAi.TheJudgmentsSquares(first);
         var run = Play(AtJudgment(first, first, PhysRangedDps), PhysRangedDps, seed, stopAt: AJudgment + 22f,
-            takeovers: [new Takeover(0.06f, Stage.UptimeLayout[PhysRangedDps]), new Takeover(AJudgment + 0.5f, waiting), new Takeover(AJudgment + 14.3f, stack)]);
+            takeovers: [new Takeover(0.06f, Stage.UptimeLayout[PhysRangedDps]), new Takeover(AJudgment + 0.5f, start), new Takeover(AJudgment + 14.3f, stack)]);
 
         Assert.That(run.Passed, () => $"{run}{Environment.NewLine}seed {seed}");
     }

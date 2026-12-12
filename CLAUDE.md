@@ -3659,10 +3659,14 @@ read as their timelines.
   his fall sets 0.1 s later; nothing is scheduled past it. No health is played, so he falls when he fell on the clear,
   and the enrage is not played: Temporal Prison's bar runs only until 0.1 s past his fall (the fight's is 41.7 s),
   since the engine leaves a cancelled cast's resolve queued and it would hold the run open until the bar's end.
-- The strat: for each Judgment everyone waits on the square of the second wave beside one of the first wave nearest
-  (0, 4) (`TheJudgmentsSquares`), from 0.5 s into the bar; steps onto that first-wave square 0.05 s after the first
-  wave goes off, where the second and third waves can't reach and Grace is stacked; and goes back to the uptime layout
-  0.3 s after Grace lands. In the prison it holds the uptime layout. `TeaP4PerfectAlexanderJudgmentTests` holds the
+- The strat: the box 3-to-1 dodge (`TheJudgmentsSquares`), as the user's clear played it. The box is the middle, east,
+  south and south-east squares; each first wave holds one of them beside one of the third wave's, and everyone starts
+  on that third-wave square, walking there 1.5 s after the first wave's telegraph shows; steps onto the first-wave
+  square 0.05 s after the first wave goes off, where the second and third waves can't reach and Grace is stacked; and
+  goes back to the uptime layout 0.3 s after Grace lands. So first wave 0 is south-east to south, 1 south to the middle
+  (the clear's two, both from the south square's side), and 2 east to south-east (unseen). On the clear the party left
+  the south square between about 7.5 and 12 s into the first bar and stood on the start through the first wave.
+  It was a 2-to-1 from the second wave's square nearest (0, 4) until Dec 2026, which started wave 1 from the north. In the prison it holds the uptime layout. `TeaP4PerfectAlexanderJudgmentTests` holds the
   grid, every pair of first waves with bots alone, a human left on the uptime layout, a Grace target alone and one with
   the bots, and the prison's jails and his fall.
 

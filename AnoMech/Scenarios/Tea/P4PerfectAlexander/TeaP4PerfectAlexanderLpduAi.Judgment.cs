@@ -14,9 +14,14 @@ public partial class TeaP4PerfectAlexanderLpduAi
     private const float AJudgmentsSquareJitter = 0.3f;
     private const float IntoTheFirstWavesSquareAfterItGoesOff = 0.05f;
     private const float BackToTheUptimeAfterTheGrace = 0.3f;
-    private const float AJudgmentsSquareIsTakenAfterItsBar = 0.5f;
+    // The party reads the first wave off its telegraph and walks to its start this long after that telegraph shows.
+    private const float AJudgmentsStartIsTakenAfterTheFirstTelegraph = 1.5f;
 
-    private static readonly Vector2 TheJudgmentsHome = new(0f, 4f);
+    // The box: the middle, east, south and south-east squares. Each Judgment's first wave holds one of them beside one of
+    // its third wave's, so the party starts on that third-wave square and steps onto the first-wave one once it has gone
+    // off (the 3-to-1 dodge), never diagonally: south-east to south, south to the middle, or east to south-east.
+    private static readonly Vector2[] TheJudgmentsBox =
+        [.. new[] { (2, 2), (3, 2), (2, 3), (3, 3) }.Select(P4Geometry.AlmightyJudgmentCellAt)];
 
     private static readonly TeaP4BusterDuty TheSecondBusters = TeaP4PerfectAlexanderPlan.BusterDuty(2);
     private static readonly TeaP4BusterDuty TheThirdBusters = TeaP4PerfectAlexanderPlan.BusterDuty(3);
@@ -42,24 +47,27 @@ public partial class TeaP4PerfectAlexanderLpduAi
 
     private void AnAlmightyJudgment(float at, int firstWave)
     {
-        var (first, second) = TheJudgmentsSquares(firstWave);
-        ai.Move(at + AJudgmentsSquareIsTakenAfterItsBar, () => Spots(PerRole.All.Select(seat => (seat, second)).ToArray()), AJudgmentsSquareJitter);
+        var (first, start) = TheJudgmentsSquares(firstWave);
+        ai.Move(at + P4Duration.AlmightyJudgmentTelegraphs[0] + AJudgmentsStartIsTakenAfterTheFirstTelegraph,
+            () => Spots(PerRole.All.Select(seat => (seat, start)).ToArray()), AJudgmentsSquareJitter);
         ai.Move(at + P4Duration.AlmightyJudgmentGoesOff[0] + IntoTheFirstWavesSquareAfterItGoesOff,
             () => Spots(PerRole.All.Select(seat => (seat, first)).ToArray()), AJudgmentsSquareJitter);
         ai.Move(at + P4Duration.GraceAfterAJudgment + TeaP4Actions.IrresistibleGrace.ResolvesAfter() + BackToTheUptimeAfterTheGrace,
             EveryoneOnTheUptimeLayout);
     }
 
-    internal static (Vector2 First, Vector2 Second) TheJudgmentsSquares(int firstWave)
+    // The box's first-wave square and the third-wave square beside it that the party starts on.
+    internal static (Vector2 First, Vector2 Start) TheJudgmentsSquares(int firstWave)
     {
-        var firsts = TeaP4Judgment.Squares(firstWave).ToList();
-        var seconds = TeaP4Judgment.Squares((firstWave + 1) % 3).ToList();
+        var firsts = TeaP4Judgment.Squares(firstWave).Where(InTheBox).ToList();
+        var thirds = TeaP4Judgment.Squares((firstWave + 2) % 3).Where(InTheBox).ToList();
         return firsts
-            .SelectMany(first => seconds.Where(second => Vector2.Distance(first, second) <= P4Geometry.AlmightyJudgmentCell + 0.01f)
-                .Select(second => (First: first, Second: second)))
-            .OrderBy(pair => Vector2.Distance(pair.First, TheJudgmentsHome) + Vector2.Distance(pair.Second, TheJudgmentsHome))
-            .First();
+            .SelectMany(first => thirds.Where(third => Vector2.Distance(first, third) <= P4Geometry.AlmightyJudgmentCell + 0.01f)
+                .Select(third => (First: first, Start: third)))
+            .Single();
     }
+
+    private static bool InTheBox(Vector2 square) => TheJudgmentsBox.Any(box => Vector2.Distance(box, square) < 0.01f);
 
     private void PressesItsInvulnerability(PartyRole seat)
     {
