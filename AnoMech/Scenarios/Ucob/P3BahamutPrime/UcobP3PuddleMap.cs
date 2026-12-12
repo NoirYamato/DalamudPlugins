@@ -13,20 +13,26 @@ internal sealed class UcobP3PuddleMap
     private const int Size = 2 * Half + 1;
     private static readonly (int X, int Y)[] Steps = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)];
 
+    private const float SightStep = 0.5f;
+    private const float StepsOutWithin = 3f;
+
     private readonly IReadOnlyList<(Vector2 At, float Keep)> hazards;
+    private readonly Func<Vector2, bool>? alsoBlocks;
     private readonly bool[] blocked = new bool[Size * Size];
     private readonly Dictionary<int, int[]> fromCell = [];
 
     public IReadOnlyList<(Vector2 At, float Keep)> Hazards => hazards;
 
-    public UcobP3PuddleMap(IReadOnlyList<(Vector2 At, float Keep)> hazards, float wall)
+    // `alsoBlocks` shuts more floor than the hazards' circles, such as a stretch about to be struck.
+    public UcobP3PuddleMap(IReadOnlyList<(Vector2 At, float Keep)> hazards, float wall, Func<Vector2, bool>? alsoBlocks = null)
     {
         this.hazards = hazards;
+        this.alsoBlocks = alsoBlocks;
         for (var y = 0; y < Size; y++)
             for (var x = 0; x < Size; x++)
             {
                 var centre = Centre(x, y);
-                blocked[y * Size + x] = centre.Length() > wall || !Clears(centre);
+                blocked[y * Size + x] = centre.Length() > wall || !Clears(centre) || (alsoBlocks?.Invoke(centre) ?? false);
             }
     }
 
@@ -105,12 +111,23 @@ internal sealed class UcobP3PuddleMap
         return best;
     }
 
+    // A walker already inside a hazard may walk straight out of it, and one on blocked floor may step straight off it
+    // within a few yalms, but neither into another.
     public bool InSight(Vector2 from, Vector2 to)
     {
         foreach (var (at, keep) in hazards)
         {
             if (Vector2.Distance(from, at) < keep) continue;
             if (DistanceToSegment(at, from, to) < keep) return false;
+        }
+        if (alsoBlocks is null) return true;
+        var length = Vector2.Distance(from, to);
+        var leaving = true;
+        for (var walked = 0f; walked <= length + SightStep / 2f; walked += SightStep)
+        {
+            var shut = alsoBlocks(Vector2.Lerp(from, to, length < 0.01f ? 1f : MathF.Min(walked / length, 1f)));
+            if (!shut) leaving = false;
+            else if (!leaving || walked > StepsOutWithin) return false;
         }
         return true;
     }

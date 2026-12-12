@@ -14,12 +14,14 @@ namespace AnoMech.Scenarios.Ucob.P3BahamutPrime;
 
 // UCoB P3, Bahamut Prime, from 5 s before Seventh Umbral Era. No health is played, so the phase runs on the game's clock.
 // No enmity either: each time he turns targetable he takes the seat the party's tanks hold him with (the main tank for
-// the transition, Quickmarch and Fellruin, the off tank for Blackfire), until a Provoke gives him to another.
+// the transition, Quickmarch and Fellruin, the off tank for Blackfire, Heavensfall and Tenstrike), until a Provoke gives
+// him to another.
 //
 // The transition: Seventh Umbral Era throws the party out from the middle, three Calamitous Flames and Calamitous Blaze,
 // which only a tank's limit break 3 lets a human live through with "Require tank mitigation" on. Then Flare Breath and
-// Flatten on his tank between the trios: Quickmarch, Blackfire and Fellruin. Each trio's bar brings Nael and Twintania
-// beside him; the three take their spots for the trio as he turns untargetable, and the two leave once it is played.
+// Flatten on his tank between the trios: Quickmarch, Blackfire, Fellruin, Heavensfall, Tenstrike and Grand Octet. Each
+// trio's bar brings Nael and Twintania beside him; the three take their spots for the trio as he turns untargetable, and
+// the two leave once it is played. The run ends as Grand Octet's twisters go.
 public sealed partial class UcobP3BahamutPrimeScenario : IScenario
 {
     // The run's clock: Seventh Umbral Era lands at T, and each trio's bar starts its part.
@@ -28,6 +30,8 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
     public const float B = Q + 41.14f;
     public const float F = B + 51.23f;
     public const float H = F + 52.33f;
+    public const float TS = H + 61.18f;
+    public const float GO = TS + 56.99f;
 
     public static readonly IReadOnlyList<float> CalamitousFlamesAt = [T + 2.99f, T + 4.06f, T + 5.13f];
     public const float CalamitousBlazeAt = T + 8.00f;
@@ -35,15 +39,16 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
 
     // Between the trios, on his target. Instant Flare Breaths leave his swings as they were; the bars hold them up.
     public static readonly IReadOnlyList<float> FlareBreathsAt =
-        [T + 17.20f, Q + 28.88f, B + 37.85f, B + 39.95f, B + 42.05f, F + 33.90f, F + 48.20f];
-    public static readonly IReadOnlyList<float> FlattensAt = [T + 21.31f, Q + 32.98f, F + 39.04f];
-    public static readonly IReadOnlyList<float> GigaflaresAt = [B + 22.71f, F + 22.55f];
+        [T + 17.20f, Q + 28.88f, B + 37.85f, B + 39.95f, B + 42.05f, F + 33.90f, F + 48.20f, H + 48.84f, H + 50.95f, H + 53.04f, TS + 52.84f];
+    public static readonly IReadOnlyList<float> FlattensAt = [T + 21.31f, Q + 32.98f, F + 39.04f, TS + 45.69f];
+    public static readonly IReadOnlyList<float> GigaflaresAt = [B + 22.71f, F + 22.55f, H + 33.70f, TS + 32.58f];
 
     // He swings at his target every 3.03 s it is in reach and he is not casting, a bar holding the next swing back by
     // as long as it runs and 0.3 s more (Flatten's 3.7 s bar leaves 7.04 s between swings), an instant not at all.
     // After a trio's bar none comes until his first swing of the next stretch, which lands at once on his target
     // wherever it stands (after Blackfire it reaches the off tank in its tower), even as Fellruin's Gigaflare lands.
-    public static readonly IReadOnlyList<float> SwingsResumeAt = [TransitionTargetable, Q + 26.77f, B + 22.62f, F + 28.56f];
+    public static readonly IReadOnlyList<float> SwingsResumeAt =
+        [TransitionTargetable, Q + 26.77f, B + 22.62f, F + 28.56f, H + 33.62f, TS + 32.49f];
     public const float AutoAttackEvery = 3.03f;
     private const float AutoAttackReachPastTheHitboxes = 5f;
     // A swing held back by his tank out of reach starts his delay again; one late only by a frame keeps his beat.
@@ -79,7 +84,10 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
     private SimEnemy? nael;
     private SimEnemy? twintania;
     private SimEnemy? geminus;
+    private SimEnemy? ragnarok;
     private UcobTwisters twisters = new();
+    private UcobHatches hatches = new();
+    private readonly Dictionary<int, SimEnemy?> dragons = [];
     private float nextSwing = float.PositiveInfinity;
     private bool reachesAnywhere;
     private bool barUp;
@@ -95,6 +103,8 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
         world = worldParam;
         state = new UcobP3BahamutPrimeState(world.Rng, settingsWindow.Overrides, world.Party.PlayerRole);
         twisters = new UcobTwisters();
+        hatches = new UcobHatches();
+        dragons.Clear();
         nael = null;
         twintania = null;
         nextSwing = float.PositiveInfinity;
@@ -102,6 +112,7 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
         shakerMarks = 0;
         SpawnBahamutAndHelpers();
         state.Bahamut = bahamut;
+        state.Twisters = twisters;
         state.Hypernovas = new UcobPuddles(HypernovaPuddle);
         foreach (var slot in new[] { WaymarkSlot.A, WaymarkSlot.B, WaymarkSlot.C })
             state.Neurolinks.Spawn(world, NeurolinksAndDivesWaymarks.First(mark => mark.Slot == slot).Offset);
@@ -113,7 +124,9 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
         Quickmarch();
         Blackfire();
         Fellruin();
-        world.Events.Add(H, () => TrioBar(ActionId.HeavensfallTrio));
+        Heavensfall();
+        Tenstrike();
+        GrandOctet();
 
         foreach (var at in FlareBreathsAt) world.Events.Add(at, () => AtHisTarget(Actions.FlareBreath));
         foreach (var at in FlattensAt) world.Events.Add(at, () => AtHisTarget(Actions.Flatten));
@@ -127,6 +140,7 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
         state.LiquidHell.Tick(world);
         state.Hypernovas.Tick(world);
         twisters.Tick(world, twintania);
+        hatches.Tick(world);
         Swing(delta);
         strat?.Tick(state, world, delta);
         if (bahamut is { Targetable: true } him && him.IsAlive() && him.Target is { } target && target.IsAlive()) him.KeepFacing(target);
@@ -148,6 +162,14 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
         geminus = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.NaelGeminus,
             NameId: BNpcNameId.NaelGeminus,
+            Level: UcobConstants.Level,
+            Targetable: false,
+            EnemyList: EnemyListMode.Never,
+            Visibility: SpawnVisibility.InvisibleHelper,
+            Placement: new Placement(Vector3.Zero, 0f)));
+        ragnarok = world.SpawnEnemy(new EnemySpawnConfig(
+            BNpcBaseId: BNpcBaseId.Helper,
+            NameId: BNpcNameId.Ragnarok,
             Level: UcobConstants.Level,
             Targetable: false,
             EnemyList: EnemyListMode.Never,
@@ -213,7 +235,7 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
     // -- The trios --
 
     // The bar, then the trio's own: untargetable, the three on their spots, and the two leaving once it is played.
-    private void Trio(float at, uint trioId, Func<(Placement Bahamut, Placement Nael, Placement Twintania)> spots, float theyLeaveAt)
+    private void Trio(float at, uint trioId, Func<(Placement Bahamut, Placement Nael, Placement Twintania)> spots, float? theyLeaveAt)
     {
         world.Events.Add(at, () => TrioBar(trioId));
         world.Events.Add(at + TrioUntargetableAfter, HeLeavesHisTank);
@@ -224,7 +246,7 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
             nael?.TeleportTo(hers);
             twintania?.TeleportTo(twins);
         });
-        world.Events.Add(theyLeaveAt, TheyLeave);
+        if (theyLeaveAt is { } leave) world.Events.Add(leave, TheyLeave);
     }
 
     private void TrioBar(uint trioId)
@@ -281,10 +303,10 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
             bahamut?.CastFromHelper(Actions.MegaflareSpread, member, at: new Placement(member.Position with { Y = 0f }, 0f));
     }
 
-    private void MegaflareStack(PartyRole seat)
+    private void MegaflareStack(PartyRole seat, EnemyAction? stack = null)
     {
         if (LivingOrNext(seat) is { } member)
-            bahamut?.CastFromHelper(Actions.MegaflareStack, member, at: new Placement(member.Position with { Y = 0f }, 0f));
+            bahamut?.CastFromHelper(stack ?? Actions.MegaflareStack, member, at: new Placement(member.Position with { Y = 0f }, 0f));
     }
 
     // Tempest Wing: a tether from each of two players to him, which whoever steps into its line takes over.

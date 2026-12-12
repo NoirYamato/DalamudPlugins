@@ -104,7 +104,167 @@ public class UcobP3BahamutPrimeStateTests
             Assert.That(pinned.QuickmarchMarked, Is.EqualTo(free.QuickmarchMarked), $"seed {seed}");
             Assert.That(pinned.BlackfireMarked, Is.EqualTo(free.BlackfireMarked), $"seed {seed}");
             Assert.That(pinned.FellruinMeteors, Is.EqualTo(free.FellruinMeteors), $"seed {seed}");
+            Assert.That(pinned.HeavensfallTowers, Is.EqualTo(free.HeavensfallTowers), $"seed {seed}");
+            Assert.That(pinned.TenstrikeMeteors, Is.EqualTo(free.TenstrikeMeteors), $"seed {seed}");
+            Assert.That(pinned.OctetDives, Is.EqualTo(free.OctetDives), $"seed {seed}");
         }
+    }
+
+    // The three on adjacent rim spots 45 degrees apart, clockwise in their order; two dive markers; one of the tower
+    // layouts, each with towers under Nael and 22.5 degrees clockwise of her and none 22.5 degrees the other way; three
+    // Hypernovas.
+    [Test]
+    public void HeavensfallsRollsKeepTheirShapes()
+    {
+        var spots = new HashSet<UcobP3Compass>();
+        var turns = new HashSet<UcobP3Turn>();
+        var layouts = new HashSet<string>();
+        foreach (var seed in Seeds)
+        {
+            var state = Roll(seed);
+            Assert.That(state.HeavensfallOrder, Is.EquivalentTo(Enum.GetValues<UcobP3Boss>()), $"seed {seed}");
+            Assert.That(state.HeavensfallBearingOf(UcobP3Boss.Nael), Is.EqualTo(45f * (int)state.HeavensfallNaelSpot).Within(0.01f), $"seed {seed}");
+            var bearings = state.HeavensfallOrder.Select(state.HeavensfallBearingOf).ToList();
+            for (var next = 1; next < bearings.Count; next++)
+                Assert.That(((bearings[next] - bearings[next - 1]) % 360f + 360f) % 360f, Is.EqualTo(45f).Within(0.01f), $"seed {seed}");
+            Assert.That(state.HeavensfallDives, Has.Count.EqualTo(UcobP3BahamutPrimeState.HeavensfallDiveCount).And.Unique, $"seed {seed}");
+            Assert.That(state.HeavensfallTwisters, Has.Count.EqualTo(UcobP3BahamutPrimeState.HeavensfallTwisterCount).And.Unique, $"seed {seed}");
+            Assert.That(state.HeavensfallPuddles, Has.Count.EqualTo(UcobP3BahamutPrimeState.HeavensfallPuddleCount).And.Unique, $"seed {seed}");
+            Assert.That(state.HeavensfallTowers, Has.Count.EqualTo(8).And.Unique.And.Contains(0).And.Contains(1)
+                .And.Not.Contains(UcobP3BahamutPrimeState.HeavensfallSlots - 1), $"seed {seed}");
+            Assert.That(state.HeavensfallTowers.Count(slot => slot is > 1 and < 8), Is.EqualTo(2), $"seed {seed}");
+            Assert.That(state.HeavensfallHypernovas, Has.Count.EqualTo(UcobP3BahamutPrimeState.HeavensfallHypernovaCount).And.Unique, $"seed {seed}");
+            spots.Add(state.HeavensfallNaelSpot);
+            turns.Add(state.HeavensfallTurn);
+            layouts.Add(string.Join(",", state.HeavensfallTowers));
+        }
+        Assert.That(spots, Has.Count.EqualTo(8));
+        Assert.That(turns, Has.Count.EqualTo(2));
+        Assert.That(layouts, Has.Count.GreaterThan(30));
+    }
+
+    // The same three hatch markers both times; the Meteor Streams on the DPS, then the healers, then the tanks; four
+    // Earth Shakers, then the other four.
+    [Test]
+    public void TenstrikesRollsKeepTheirShapes()
+    {
+        foreach (var seed in Seeds)
+        {
+            var state = Roll(seed);
+            Assert.That(state.TenstrikeHatches, Has.Count.EqualTo(UcobP3BahamutPrimeState.TenstrikeHatchCount).And.Unique, $"seed {seed}");
+            Assert.That(state.TenstrikeMeteors.Take(4), Is.EquivalentTo(UcobP3BahamutPrimeState.Dps), $"seed {seed}");
+            Assert.That(state.TenstrikeMeteors.Skip(4).Take(2), Is.EquivalentTo(UcobP3BahamutPrimeState.Healers), $"seed {seed}");
+            Assert.That(state.TenstrikeMeteors.Skip(6), Is.EquivalentTo(UcobP3BahamutPrimeState.Tanks), $"seed {seed}");
+            Assert.That(state.TenstrikeShakers, Has.Count.EqualTo(UcobP3BahamutPrimeState.TenstrikeShakerCount).And.Unique, $"seed {seed}");
+            Assert.That(state.TenstrikeShakers.Concat(state.TenstrikeSecondShakers), Is.EquivalentTo(PerRole.All), $"seed {seed}");
+        }
+    }
+
+    // The eight on the rim once each; every seat one dive marker, Bahamut's on the caster; four towers; Megaflare's
+    // markers on a tank, a healer and two DPS, its stack on one of them; the dragons dive round the rim from him,
+    // clockwise when he stands on an intercardinal and counter-clockwise on a cardinal; the limit break on.
+    [Test]
+    public void GrandOctetsRollsKeepTheirShapes()
+    {
+        var spots = new HashSet<int>();
+        foreach (var seed in Seeds)
+        {
+            var state = Roll(seed);
+            Assert.That(state.OctetRim, Is.EquivalentTo(Enum.GetValues<UcobP3Flier>()), $"seed {seed}");
+            Assert.That(state.OctetDives, Is.EquivalentTo(PerRole.All), $"seed {seed}");
+            Assert.That(state.OctetDiveOf(UcobP3OctetDive.Bahamut), Is.EqualTo(CasterDps), $"seed {seed}");
+            Assert.That(state.OctetTowers, Has.Count.EqualTo(UcobP3BahamutPrimeState.OctetTowerCount).And.Unique.And.Ordered, $"seed {seed}");
+            Assert.That(state.OctetMarked, Has.Count.EqualTo(UcobP3BahamutPrimeState.OctetMarkedCount).And.Unique, $"seed {seed}");
+            Assert.That(state.OctetMarked.Count(UcobP3BahamutPrimeState.Tanks.Contains), Is.EqualTo(1), $"seed {seed}");
+            Assert.That(state.OctetMarked.Count(UcobP3BahamutPrimeState.Healers.Contains), Is.EqualTo(1), $"seed {seed}");
+            Assert.That(state.OctetMarked.Count(UcobP3BahamutPrimeState.Dps.Contains), Is.EqualTo(2), $"seed {seed}");
+            Assert.That(state.OctetMarked, Does.Contain(state.OctetStackOn), $"seed {seed}");
+            Assert.That(state.OctetTwisters, Has.Count.EqualTo(UcobP3BahamutPrimeState.OctetTwisterCount).And.Unique, $"seed {seed}");
+            Assert.That(state.OctetTankLimitBreak3, Is.True, $"seed {seed}");
+            var his = state.OctetSpotOf(UcobP3Flier.Bahamut);
+            var turn = his % 2 == 1 ? 1 : -1;
+            Assert.That(state.OctetTurn, Is.EqualTo(turn), $"seed {seed}");
+            var dragons = state.OctetDragonSpots;
+            Assert.That(dragons.Select(spot => state.OctetRim[spot]).ToList(), Has.Count.EqualTo(UcobP3BahamutPrimeState.OctetDragons)
+                .And.None.EqualTo(UcobP3Flier.Bahamut).And.None.EqualTo(UcobP3Flier.Nael).And.None.EqualTo(UcobP3Flier.Twintania), $"seed {seed}");
+            Assert.That(dragons.Select(spot => ((spot - his) * turn % 8 + 8) % 8), Is.Ordered.And.Unique, $"seed {seed}");
+            spots.Add(his);
+        }
+        Assert.That(spots, Has.Count.EqualTo(8));
+    }
+
+    [Test]
+    public void YourSecondHalfPicksMarkYouOrPassYouBy()
+    {
+        var overrides = new UcobP3BahamutPrimeStateOverrides
+        {
+            HeavensfallNaelSpot = UcobP3Compass.E,
+            HeavensfallTurn = UcobP3Turn.CounterClockwise,
+            OctetBahamutSpot = UcobP3Compass.SW,
+            OctetTankLimitBreak3 = false,
+        };
+        overrides.HeavensfallDive.Mine = UcobP3Mark.Marked;
+        overrides.TenstrikeHatch.Mine = UcobP3Mark.NotMarked;
+        overrides.TenstrikeShaker.Mine = UcobP3Mark.Marked;
+        overrides.OctetDive.Mine = UcobP3OctetDive.ThirdDragon;
+        overrides.OctetMegaflare.Mine = UcobP3Mark.Marked;
+        foreach (var seed in Seeds)
+        {
+            var state = Roll(seed, overrides, PhysRangedDps);
+            Assert.That(state.HeavensfallNaelSpot, Is.EqualTo(UcobP3Compass.E), $"seed {seed}");
+            Assert.That(state.HeavensfallTurn, Is.EqualTo(UcobP3Turn.CounterClockwise), $"seed {seed}");
+            Assert.That(state.HeavensfallDives, Does.Contain(PhysRangedDps), $"seed {seed}");
+            Assert.That(state.TenstrikeHatches, Does.Not.Contain(PhysRangedDps), $"seed {seed}");
+            Assert.That(state.TenstrikeShakers, Does.Contain(PhysRangedDps), $"seed {seed}");
+            Assert.That(state.OctetDiveOf(UcobP3OctetDive.ThirdDragon), Is.EqualTo(PhysRangedDps), $"seed {seed}");
+            Assert.That(state.OctetDiveOf(UcobP3OctetDive.Bahamut), Is.EqualTo(CasterDps), $"seed {seed}");
+            Assert.That(state.OctetMarked, Does.Contain(PhysRangedDps), $"seed {seed}");
+            Assert.That(state.OctetSpotOf(UcobP3Flier.Bahamut), Is.EqualTo((int)UcobP3Compass.SW), $"seed {seed}");
+            Assert.That(state.OctetTankLimitBreak3, Is.False, $"seed {seed}");
+        }
+    }
+
+    // Set to Bahamut's dive marker in Grand Octet, the player takes it from the caster, who takes another.
+    [Test]
+    public void APickOfBahamutsOctetDiveTakesItFromTheCaster()
+    {
+        var overrides = new UcobP3BahamutPrimeStateOverrides();
+        overrides.OctetDive.Mine = UcobP3OctetDive.Bahamut;
+        foreach (var seed in Seeds)
+        {
+            var state = Roll(seed, overrides, MainTank);
+            Assert.That(state.OctetDiveOf(UcobP3OctetDive.Bahamut), Is.EqualTo(MainTank), $"seed {seed}");
+            Assert.That(state.OctetDives, Is.EquivalentTo(PerRole.All), $"seed {seed}");
+        }
+    }
+
+    [Test]
+    public void EveryOctetDivePickIsDealt()
+    {
+        PerRole.ForceSeats = true;
+        var overrides = new UcobP3BahamutPrimeStateOverrides();
+        var picks = new[] { CasterDps, MainTank, ShieldHealer, MeleeDpsB, OffTank, PhysRangedDps, MeleeDpsA, RegenHealer };
+        for (var dive = 0; dive < picks.Length; dive++) overrides.OctetDive[picks[dive]] = (UcobP3OctetDive)dive;
+        Assert.That(overrides.Validate().Problems, Is.Empty);
+        foreach (var seed in Seeds)
+            Assert.That(Roll(seed, overrides).OctetDives, Is.EqualTo(picks), $"seed {seed}");
+    }
+
+    [Test]
+    public void ClashingSecondHalfSeatPicksAreConflicts()
+    {
+        PerRole.ForceSeats = true;
+        var overrides = new UcobP3BahamutPrimeStateOverrides();
+        overrides.HeavensfallDive[MainTank] = UcobP3Mark.Marked;
+        overrides.HeavensfallDive[OffTank] = UcobP3Mark.Marked;
+        overrides.HeavensfallDive[RegenHealer] = UcobP3Mark.Marked;
+        foreach (var seat in new[] { MainTank, OffTank, RegenHealer, ShieldHealer, MeleeDpsA })
+            overrides.TenstrikeShaker[seat] = UcobP3Mark.NotMarked;
+        overrides.OctetDive[MeleeDpsA] = UcobP3OctetDive.Nael;
+        overrides.OctetDive[MeleeDpsB] = UcobP3OctetDive.Nael;
+        overrides.OctetMegaflare[MainTank] = UcobP3Mark.Marked;
+        overrides.OctetMegaflare[OffTank] = UcobP3Mark.Marked;
+        Assert.That(overrides.Validate().Problems, Has.Count.EqualTo(4));
     }
 
     [Test]

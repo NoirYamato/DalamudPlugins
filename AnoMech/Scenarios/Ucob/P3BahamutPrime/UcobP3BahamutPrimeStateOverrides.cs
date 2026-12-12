@@ -15,6 +15,15 @@ public enum UcobP3FellruinQuote { RavenDiveFirst, DynamoFirst }
 
 public enum UcobP3Boss { Bahamut, Nael, Twintania }
 
+// Which way Heavensfall's Thermionic Burst pairs turn.
+public enum UcobP3Turn { Clockwise, CounterClockwise }
+
+// Who stands on a Grand Octet rim spot.
+public enum UcobP3Flier { Bahamut, Nael, Twintania, Firehorn, Iceclaw, Thunderwing, TailOfDarkness, FangOfLight }
+
+// A Grand Octet dive marker, in the order they come.
+public enum UcobP3OctetDive { Nael, FirstDragon, SecondDragon, ThirdDragon, FourthDragon, FifthDragon, Bahamut, Twintania }
+
 // The party's picks for the phase, and the rolls a headless run pins. Null leaves a roll to the run.
 public sealed class UcobP3BahamutPrimeStateOverrides
 {
@@ -34,6 +43,22 @@ public sealed class UcobP3BahamutPrimeStateOverrides
     public UcobP3FellruinQuote? FellruinQuote { get; set; }
     public PerRoleSetting<UcobP3Mark> FellruinTether { get; set; } = new();
 
+    // Heavensfall: where Nael stands, which way the cones turn, and who takes one of the two dive markers.
+    public UcobP3Compass? HeavensfallNaelSpot { get; set; }
+    public UcobP3Turn? HeavensfallTurn { get; set; }
+    public PerRoleSetting<UcobP3Mark> HeavensfallDive { get; set; } = new();
+
+    // Tenstrike: who takes a hatch marker (three of the eight), and who the first four Earth Shakers.
+    public PerRoleSetting<UcobP3Mark> TenstrikeHatch { get; set; } = new();
+    public PerRoleSetting<UcobP3Mark> TenstrikeShaker { get; set; } = new();
+
+    // Grand Octet: Bahamut's rim spot, which sets the way the dragons dive; each seat's dive marker; who takes a
+    // Megaflare marker (a tank, a healer and two DPS); whether the main tank's limit break 3 covers the towers.
+    public UcobP3Compass? OctetBahamutSpot { get; set; }
+    public PerRoleSetting<UcobP3OctetDive> OctetDive { get; set; } = new();
+    public PerRoleSetting<UcobP3Mark> OctetMegaflare { get; set; } = new();
+    public bool? OctetTankLimitBreak3 { get; set; }
+
     internal IReadOnlyList<PartyRole>? QuickmarchTwistersPin { get; set; }
     internal IReadOnlyList<PartyRole>? QuickmarchMarkedPin { get; set; }
     internal IReadOnlyList<PartyRole>? QuickmarchSpreadsPin { get; set; }
@@ -50,6 +75,25 @@ public sealed class UcobP3BahamutPrimeStateOverrides
     internal PartyRole? FellruinRavenDivePin { get; set; }
     internal IReadOnlyList<PartyRole>? FellruinTethersPin { get; set; }
     internal IReadOnlyList<PartyRole>? FellruinMeteorsPin { get; set; }
+
+    internal IReadOnlyList<UcobP3Boss>? HeavensfallOrderPin { get; set; }
+    internal IReadOnlyList<PartyRole>? HeavensfallDivesPin { get; set; }
+    internal IReadOnlyList<PartyRole>? HeavensfallTwistersPin { get; set; }
+    internal IReadOnlyList<PartyRole>? HeavensfallPuddlesPin { get; set; }
+    internal IReadOnlyList<int>? HeavensfallTowersPin { get; set; }
+    internal IReadOnlyList<PartyRole>? HeavensfallHypernovasPin { get; set; }
+    internal PartyRole? HeavensfallFireballPin { get; set; }
+
+    internal IReadOnlyList<PartyRole>? TenstrikeHatchesPin { get; set; }
+    internal IReadOnlyList<PartyRole>? TenstrikeMeteorsPin { get; set; }
+    internal IReadOnlyList<PartyRole>? TenstrikeShakersPin { get; set; }
+
+    internal IReadOnlyList<UcobP3Flier>? OctetRimPin { get; set; }
+    internal IReadOnlyList<PartyRole>? OctetDivesPin { get; set; }
+    internal IReadOnlyList<UcobP3Compass>? OctetTowersPin { get; set; }
+    internal IReadOnlyList<PartyRole>? OctetMarkedPin { get; set; }
+    internal PartyRole? OctetStackOnPin { get; set; }
+    internal IReadOnlyList<PartyRole>? OctetTwistersPin { get; set; }
 
     // The per-seat rows clash only with several seats set.
     public SettingsConflicts Validate()
@@ -71,8 +115,28 @@ public sealed class UcobP3BahamutPrimeStateOverrides
         Exactly(conflicts, BlackfireMegaflare, 1, UcobP3BahamutPrimeState.Tanks, "a tank's Megaflare marker in Blackfire");
         Exactly(conflicts, BlackfireMegaflare, 1, UcobP3BahamutPrimeState.Healers, "a healer's Megaflare marker in Blackfire");
         Exactly(conflicts, BlackfireMegaflare, 2, dps, "a DPS's Megaflare marker in Blackfire");
+        Exactly(conflicts, HeavensfallDive, UcobP3BahamutPrimeState.HeavensfallDiveCount, PerRole.All, "a dive marker in Heavensfall");
+        Exactly(conflicts, TenstrikeHatch, UcobP3BahamutPrimeState.TenstrikeHatchCount, PerRole.All, "a hatch marker in Tenstrike");
+        Exactly(conflicts, TenstrikeShaker, UcobP3BahamutPrimeState.TenstrikeShakerCount, PerRole.All, "one of Tenstrike's first Earth Shakers");
+        Exactly(conflicts, OctetMegaflare, 1, UcobP3BahamutPrimeState.Tanks, "a tank's Megaflare marker in Grand Octet");
+        Exactly(conflicts, OctetMegaflare, 1, UcobP3BahamutPrimeState.Healers, "a healer's Megaflare marker in Grand Octet");
+        Exactly(conflicts, OctetMegaflare, 2, dps, "a DPS's Megaflare marker in Grand Octet");
+        foreach (var dive in System.Enum.GetValues<UcobP3OctetDive>())
+            conflicts.AtMost(1, PerRole.All.Where(seat => OctetDive[seat] == dive).ToList(), $"Grand Octet's {OctetDiveName(dive)}");
         return conflicts;
     }
+
+    public static string OctetDiveName(UcobP3OctetDive dive) => dive switch
+    {
+        UcobP3OctetDive.Nael => "Nael's dive marker",
+        UcobP3OctetDive.FirstDragon => "first dragon's dive marker",
+        UcobP3OctetDive.SecondDragon => "second dragon's dive marker",
+        UcobP3OctetDive.ThirdDragon => "third dragon's dive marker",
+        UcobP3OctetDive.FourthDragon => "fourth dragon's dive marker",
+        UcobP3OctetDive.FifthDragon => "fifth dragon's dive marker",
+        UcobP3OctetDive.Bahamut => "Bahamut's dive marker",
+        _ => "Twintania's dive marker",
+    };
 
     private static void Exactly(SettingsConflicts conflicts, PerRoleSetting<UcobP3Mark> setting, int count, IReadOnlyCollection<PartyRole> among, string what)
     {

@@ -8,6 +8,10 @@ public sealed class UcobP3BahamutPrimeSettingsWindow
     private static readonly string[] CompassLabels = ["Auto", "N", "NE", "E", "SE", "S", "SW", "W", "NW"];
     private static readonly string[] QuoteLabels = ["Auto", "Raven Dive, then Dynamo", "Dynamo, then Raven Dive"];
     private static readonly string[] MarkLabels = ["Auto", "Yes", "No"];
+    private static readonly string[] TurnLabels = ["Auto", "Clockwise", "Counter-clockwise"];
+    private static readonly string[] OnOffLabels = ["Auto", "On", "Off"];
+    private static readonly string[] OctetDiveLabels =
+        ["Auto", "Nael's", "1st dragon's", "2nd dragon's", "3rd dragon's", "4th dragon's", "5th dragon's", "Bahamut's", "Twintania's"];
 
     public UcobP3BahamutPrimeStateOverrides Overrides { get; } = new();
 
@@ -23,8 +27,15 @@ public sealed class UcobP3BahamutPrimeSettingsWindow
             Overrides.QuickmarchSpot = null;
             Overrides.BlackfireNaelSpot = null;
             Overrides.FellruinQuote = null;
+            Overrides.HeavensfallNaelSpot = null;
+            Overrides.HeavensfallTurn = null;
+            Overrides.OctetBahamutSpot = null;
+            Overrides.OctetTankLimitBreak3 = null;
             if (solo)
+            {
                 foreach (var setting in PlayerSettings) setting.Mine = null;
+                Overrides.OctetDive.Mine = null;
+            }
         }
 
         if (SettingsGrid.Begin("##ucobp3bahamut"))
@@ -36,6 +47,13 @@ public sealed class UcobP3BahamutPrimeSettingsWindow
             Overrides.BlackfireNaelSpot = CompassRow("Blackfire, Nael's spot:", "##ucobp3bfnael", Overrides.BlackfireNaelSpot,
                 "The rim spot Nael takes for Blackfire. Twintania stands 90 degrees clockwise of her and Bahamut opposite the two.");
             Overrides.FellruinQuote = QuoteRow(Overrides.FellruinQuote);
+            Overrides.HeavensfallNaelSpot = CompassRow("Heavensfall, Nael's spot:", "##ucobp3hfnael", Overrides.HeavensfallNaelSpot,
+                "The rim spot Nael takes for Heavensfall. Bahamut and Twintania take the spots either side of her, in either order, and the first Thermionic Burst pair is square to her.");
+            Overrides.HeavensfallTurn = TurnRow(Overrides.HeavensfallTurn);
+            Overrides.OctetBahamutSpot = CompassRow("Grand Octet, his spot:", "##ucobp3gobahamut", Overrides.OctetBahamutSpot,
+                "The rim spot Bahamut takes for Grand Octet. The dragons dive in order going round from him.");
+            Overrides.OctetTankLimitBreak3 = OnOffRow("Grand Octet, tank limit break 3:", "##ucobp3golb3", Overrides.OctetTankLimitBreak3,
+                "Whether the main tank presses limit break 3 for Grand Octet's Megaflare stack, as the strat calls for. Off, nobody presses it and the stack is shared without it.");
             if (solo) DrawPlayerRows();
             SettingsGrid.End();
         }
@@ -45,7 +63,10 @@ public sealed class UcobP3BahamutPrimeSettingsWindow
     public void DrawPerPlayer()
     {
         if (ImGui.Button("Auto"))
+        {
             foreach (var setting in PlayerSettings) setting.Clear();
+            Overrides.OctetDive.Clear();
+        }
         if (SettingsGrid.Begin("##ucobp3bahamutplayers"))
         {
             editingSeat = SettingsGrid.SeatRow("##ucobp3seat", editingSeat);
@@ -55,6 +76,11 @@ public sealed class UcobP3BahamutPrimeSettingsWindow
             SettingsGrid.ForcedRecapRow("Blackfire dive:", Overrides.BlackfireDive);
             SettingsGrid.ForcedRecapRow("Blackfire Megaflare:", Overrides.BlackfireMegaflare);
             SettingsGrid.ForcedRecapRow("Fellruin tether:", Overrides.FellruinTether);
+            SettingsGrid.ForcedRecapRow("Heavensfall dive:", Overrides.HeavensfallDive);
+            SettingsGrid.ForcedRecapRow("Tenstrike hatch:", Overrides.TenstrikeHatch);
+            SettingsGrid.ForcedRecapRow("Tenstrike first shakers:", Overrides.TenstrikeShaker);
+            SettingsGrid.ForcedRecapRow("Grand Octet dive:", Overrides.OctetDive);
+            SettingsGrid.ForcedRecapRow("Grand Octet Megaflare:", Overrides.OctetMegaflare);
             SettingsGrid.End();
         }
         SettingsGrid.ConflictRows(Overrides.Validate());
@@ -63,7 +89,7 @@ public sealed class UcobP3BahamutPrimeSettingsWindow
     private PerRoleSetting<UcobP3Mark>[] PlayerSettings =>
     [
         Overrides.QuickmarchMegaflare, Overrides.QuickmarchTether, Overrides.BlackfireDive, Overrides.BlackfireMegaflare,
-        Overrides.FellruinTether,
+        Overrides.FellruinTether, Overrides.HeavensfallDive, Overrides.TenstrikeHatch, Overrides.TenstrikeShaker, Overrides.OctetMegaflare,
     ];
 
     private static UcobP3Compass? CompassRow(string label, string id, UcobP3Compass? spot, string tooltip)
@@ -86,6 +112,26 @@ public sealed class UcobP3BahamutPrimeSettingsWindow
         return changed ? index == 0 ? null : (UcobP3FellruinQuote)(index - 1) : quote;
     }
 
+    private static UcobP3Turn? TurnRow(UcobP3Turn? turn)
+    {
+        SettingsGrid.Row("Heavensfall, cones turn:");
+        var index = turn is { } picked ? (int)picked + 1 : 0;
+        SettingsGrid.ItemWidth(150);
+        var changed = ImGui.Combo("##ucobp3hfturn", ref index, TurnLabels, TurnLabels.Length);
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Which way each Thermionic Burst pair turns from the last, seen from above with north up.");
+        return changed ? index == 0 ? null : (UcobP3Turn)(index - 1) : turn;
+    }
+
+    private static bool? OnOffRow(string label, string id, bool? on, string tooltip)
+    {
+        SettingsGrid.Row(label);
+        var index = on is { } picked ? picked ? 1 : 2 : 0;
+        SettingsGrid.ItemWidth(80);
+        var changed = ImGui.Combo(id, ref index, OnOffLabels, OnOffLabels.Length);
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        return changed ? index == 0 ? null : index == 1 : on;
+    }
+
     private string Your => PerRole.SeatsActive ? "" : "Your ";
 
     private void DrawPlayerRows()
@@ -100,6 +146,26 @@ public sealed class UcobP3BahamutPrimeSettingsWindow
             "Whether Blackfire's Megaflare marks this seat. It marks one tank, one healer and two DPS; the other four take the towers.");
         MarkRow($"{Your}Fellruin tether:", "##ucobp3feltether", Overrides.FellruinTether,
             "Whether one of Fellruin's two Tempest Wing tethers starts on this seat.");
+        MarkRow($"{Your}Heavensfall dive:", "##ucobp3hfdive", Overrides.HeavensfallDive,
+            "Whether one of Heavensfall's two dive markers, Bahamut's or Twintania's, goes on this seat.");
+        MarkRow($"{Your}Tenstrike hatch:", "##ucobp3tshatch", Overrides.TenstrikeHatch,
+            "Whether one of Tenstrike's three hatch markers goes on this seat.");
+        MarkRow($"{Your}Tenstrike first shakers:", "##ucobp3tsshaker", Overrides.TenstrikeShaker,
+            "Whether this seat takes one of Tenstrike's first four Earth Shakers; the other four take the second set.");
+        OctetDiveRow();
+        MarkRow($"{Your}Grand Octet Megaflare:", "##ucobp3gomega", Overrides.OctetMegaflare,
+            "Whether Grand Octet's Megaflare marks this seat. It marks one tank, one healer and two DPS.");
+    }
+
+    private void OctetDiveRow()
+    {
+        SettingsGrid.Row($"{Your}Grand Octet dive:");
+        var index = Overrides.OctetDive.Effective(editingSeat) is { } forced ? (int)forced + 1 : 0;
+        SettingsGrid.ItemWidth(130);
+        var changed = ImGui.Combo("##ucobp3godive", ref index, OctetDiveLabels, OctetDiveLabels.Length);
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip("Which of Grand Octet's eight dive markers this seat takes. Every player takes one: Nael's, each dragon's in the order they dive, Bahamut's, then Twintania's.");
+        if (changed) Overrides.OctetDive.Set(editingSeat, index == 0 ? null : (UcobP3OctetDive)(index - 1));
     }
 
     private void MarkRow(string label, string id, PerRoleSetting<UcobP3Mark> setting, string tooltip)

@@ -40,11 +40,17 @@ public sealed partial class UcobP3BahamutPrimeLpduAi : IScenarioAi<UcobP3Bahamut
         goals.Clear();
         settledGoals.Clear();
         heldFrom = null;
+        stretch = null;
+        diveSpread = null;
+        coneMap = null;
+        coneMapPuddles = null;
         ai = new AiManager(world);
 
         world.Events.Add(0f, StackOnTheFirstNeurolink);
         world.Events.Add(T + PressesLimitBreak3, MainTankLimitBreak3);
         ai.Provoke(SwapsAt, PartyRole.OffTank, () => state.Bahamut);
+        ai.Provoke(TS + ProvokesAfterTenstrike, PartyRole.MainTank, () => state.Bahamut);
+        world.Events.Add(GO + PressesOctetLimitBreak3, OctetLimitBreak3);
     }
 
     public void Tick(UcobP3BahamutPrimeState s, SimWorld w, float delta)
@@ -64,7 +70,10 @@ public sealed partial class UcobP3BahamutPrimeLpduAi : IScenarioAi<UcobP3Bahamut
         if (now < Q + QuickmarchReacts) return BesideHim(seat);
         if (now < B + BlackfireGathers) return Quickmarch(seat, now);
         if (now < F + FellruinGathers) return Blackfire(seat, now);
-        return Fellruin(seat, now);
+        if (now < H + HeavensfallGathers) return Fellruin(seat, now);
+        if (now < TS + TenstrikeGathers) return Heavensfall(seat, now);
+        if (now < GO + OctetGathers) return Tenstrike(seat, now);
+        return Octet(seat, now);
     }
 
     private void StackOnTheFirstNeurolink()

@@ -47,8 +47,13 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
     private readonly Dictionary<PartyRole, Vector2> goals = [];
     private readonly Dictionary<PartyRole, Vector2> settledGoals = [];
     private Vector2? heldFrom;
+    private Stretch? stretch;
+
+    private readonly record struct Stretch(Frame Frame, float SettlesAt, float BreathsFrom, float BreathsUntil);
 
     private Frame BlackfireFrame => new(Vector2.Zero, 45f * (int)state.BlackfireNaelSpot);
+
+    private Stretch AfterBlackfire => new(BlackfireFrame, B + SettlesWhereToStand, B + WatchesTheBreathsFrom, B + WatchesTheBreathsUntil);
 
     private Vector2 Blackfire(PartyRole seat, float now)
     {
@@ -57,7 +62,7 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
         if (now < B + TakesThePreSpots) return frame.At(new Vector2(0f, -MathF.Min(WalksAtMost, WalkSpeed * (now - B - WalksToNael))));
         if (now < B + ReadsTheMarkers)
             return Clear(frame.At(UcobP3BahamutPrimeState.Dps.Contains(seat) ? DpsPreSpot : SupportPreSpot), now);
-        if (now >= B + LeavesTheTowers + TakesAFrame) return Regroup(seat, now, PartyRole.OffTank);
+        if (now >= B + LeavesTheTowers + TakesAFrame) return Regroup(seat, now, PartyRole.OffTank, AfterBlackfire);
         if (state.BlackfireMarked.Contains(seat) || TowerOf(seat) is not { } tower) return Clear(frame.At(MarkedStack), now);
         if (now < B + StepsIntoTheTowers) return Clear(frame.At(tower - WaitsBesideTheTower * MathF.Sign(Wrap(tower)), TowerRadius), now);
         var centre = frame.At(tower, TowerRadius);
@@ -65,15 +70,22 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
         return Clear(centre, now, spot => Vector2.Distance(spot, centre) <= StaysInTheTower);
     }
 
-    private Vector2 Regroup(PartyRole seat, float now, PartyRole holderBefore)
+    private Vector2 Regroup(PartyRole seat, float now, PartyRole holderBefore, Stretch along)
     {
+        if (stretch != along)
+        {
+            stretch = along;
+            goals.Clear();
+            settledGoals.Clear();
+            heldFrom = null;
+        }
         var holder = Holder(holderBefore);
         if (Member(seat) is not { } me) return Middle;
         var from = Flat(me.Position);
         if (!IsClear(from, Hazards(now))) return Clear(from, now);
         if (seat == holder) return Map(now).NextStep(from, TankGoal(holder, now));
         var step = Map(now).NextStep(from, PartyGoal(seat, now));
-        if (now < B + WatchesTheBreathsFrom || now >= B + WatchesTheBreathsUntil || Member(holder) is not { } tank) return step;
+        if (now < along.BreathsFrom || now >= along.BreathsUntil || Member(holder) is not { } tank) return step;
         var faces = new List<Vector2> { Flat(tank.Position) - Bahamut };
         if (heldFrom is { } held && world.Party.IsBotDriven(tank)) faces.Add(held - Bahamut);
         bool InTheBreath(Vector2 spot) => faces.Any(face => AngleBetween(spot - Bahamut, face) < StaysOutOfTheBreath);
@@ -90,21 +102,21 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
         if (settledGoals.TryGetValue(seat, out var settled)) return settled;
         Hazards(now);
         if (goals.TryGetValue(seat, out var known)) return known;
-        var frame = BlackfireFrame;
+        var (frame, settlesAt, _, _) = stretch!.Value;
         var goal = TryClear(frame.At(PartyAfterBlackfire), now, spot => frame.X(spot) <= -SidesApart, Flat(me.Position)) ?? Hold(seat, now);
-        if (now >= B + SettlesWhereToStand) settledGoals[seat] = goal;
+        if (now >= settlesAt) settledGoals[seat] = goal;
         return goals[seat] = goal;
     }
 
     private Vector2 TankGoal(PartyRole holder, float now)
     {
         if (Member(holder) is not { } tank) return Middle;
-        var frame = BlackfireFrame;
+        var (frame, _, breathsFrom, _) = stretch!.Value;
         var from = Flat(tank.Position);
         var hazards = Hazards(now);
         var others = PerRole.All.Where(seat => seat != holder && Member(seat) is { } other && other.IsAlive())
             .SelectMany(seat => world.Party.IsBotDriven(Member(seat)!)
-                ? now < B + WatchesTheBreathsFrom ? new[] { PartyGoal(seat, now) } : new[] { PartyGoal(seat, now), Flat(Member(seat)!.Position) }
+                ? now < breathsFrom ? new[] { PartyGoal(seat, now) } : new[] { PartyGoal(seat, now), Flat(Member(seat)!.Position) }
                 : new[] { Flat(Member(seat)!.Position) }).ToList();
         float Clearance(Vector2 spot) => others.Count == 0 ? 180f : others.Min(other => AngleBetween(spot, other));
         var reached = Map(now).From(from);
@@ -155,6 +167,9 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
         return hazards = state.HypernovaAims.Where(aim => now < aim.Since + HypernovaPuddleAfter + HypernovaPuddle.Lasts)
             .Select(aim => (Flat(aim.At), HypernovaPuddle.Radius + KeepsClear))
             .Concat(state.LiquidHell.Puddles.Select(puddle => (Flat(puddle), Geometry.LiquidHellPuddleRadius + KeepsClear)))
+            .Concat(state.Twisters.Live.Select(twister => (Flat(twister), Geometry.TwisterTouch + KeepsClear)))
+            .Concat(state.MegaflarePuddleAims.Where(aim => now < aim.Since + MegaflarePuddleLandsAfter)
+                .Select(aim => (Flat(aim.At), MegaflarePuddleRadius + KeepsClear)))
             .ToList();
     }
 

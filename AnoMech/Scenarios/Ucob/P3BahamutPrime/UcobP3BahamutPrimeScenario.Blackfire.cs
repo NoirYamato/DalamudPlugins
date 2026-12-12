@@ -63,7 +63,8 @@ public sealed partial class UcobP3BahamutPrimeScenario
         {
             if (nael is { } her && LivingOrNext(state.BlackfireBeam) is { } target) her.Cast(Actions.ThermionicBeam, target);
         });
-        world.Events.Add(BlackfireTowerBarsAt, () => Towers(naelBearing));
+        world.Events.Add(BlackfireTowerBarsAt, () => Towers(TowersOffNael.Select(off => (Compass(TowerRadius, naelBearing + off), naelBearing + off)),
+            MegaflareStrikeAfter));
         world.Events.Add(BlackfireMarkersAt, () => Lockon(state.BlackfireMarked, LockonId.MegaflareStack));
         for (var nova = 0; nova < BlackfireHypernovasAt.Count; nova++)
         {
@@ -89,22 +90,19 @@ public sealed partial class UcobP3BahamutPrimeScenario
         if (farthest is not null) state.LiquidHell.Drop(world, her, farthest);
     }
 
-    // Each tower faces out from the middle.
-    private void Towers(float naelBearing)
+    // Each tower facing out from the middle; any left empty as its bar ends brings one Megaflare Strike.
+    private void Towers(IEnumerable<(Vector3 Spot, float Bearing)> towers, float strikeAfter)
     {
         var struck = false;
         void Empty()
         {
             if (struck) return;
             struck = true;
-            world.Events.Add(MegaflareStrikeAfter, () => bahamut?.CastFromHelper(Actions.MegaflareStrike, at: new Placement(Vector3.Zero, 0f)));
+            world.Events.Add(strikeAfter, () => bahamut?.CastFromHelper(Actions.MegaflareStrike, at: new Placement(Vector3.Zero, 0f)));
         }
 
-        foreach (var off in TowersOffNael)
-        {
-            var spot = Compass(TowerRadius, naelBearing + off);
-            bahamut?.CastFromHelper(Actions.MegaflareTower(Empty), spot, at: new Placement(spot, HeadingTo(naelBearing + off)));
-        }
+        foreach (var (spot, bearing) in towers)
+            bahamut?.CastFromHelper(Actions.MegaflareTower(Empty), spot, at: new Placement(spot, HeadingTo(bearing)));
     }
 
     // Where its player stands as it lands, a puddle there a second later. UNVERIFIED: who it picks.

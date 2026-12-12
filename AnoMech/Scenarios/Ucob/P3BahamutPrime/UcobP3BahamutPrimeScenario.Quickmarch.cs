@@ -68,6 +68,7 @@ public sealed partial class UcobP3BahamutPrimeScenario
         foreach (var member in Living(seats))
         {
             var spot = member.Position with { Y = 0f };
+            state.MegaflarePuddleAims.Add((spot, world.Events.Elapsed));
             bahamut?.CastFromHelper(Actions.MegaflarePuddle, spot, at: new Placement(spot, 0f));
         }
     }

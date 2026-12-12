@@ -472,6 +472,23 @@ public static class UcobActions
 
     public const int MegaflareStackAtLeast = 2;
 
+    // The same in Grand Octet, which a human takes under a tank's limit break 3 when "Require tank mitigation" is on.
+    public static readonly EnemyAction MegaflareStackUnderTankLimitBreak3 = MegaflareStack with
+    {
+        Effects = [Damage(Normal.MinMit(0.8f), split: Distribution.Stack(MegaflareStackAtLeast))],
+        DeathExplanation = "Grand Octet's Megaflare stack is shared under a tank's limit break 3",
+    };
+
+    // Twintania's Fireball in Heavensfall, on a marked player, which the party shares. UNVERIFIED: how many it needs
+    // (all eight took it in every logged pull).
+    public static readonly EnemyAction HeavensfallFireball = FireballForFive with
+    {
+        Effects = [Damage(split: Distribution.Stack(HeavensfallFireballAtLeast))],
+        DeathExplanation = "Heavensfall's Fireball is shared by the party",
+    };
+
+    public const int HeavensfallFireballAtLeast = 6;
+
     // A tower: one left empty tells the scenario, which brings Megaflare Strike a second later.
     public static EnemyAction MegaflareTower(System.Action whenEmpty) => new(ActionId.MegaflareTower)
     {

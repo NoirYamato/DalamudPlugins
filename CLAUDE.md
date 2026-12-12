@@ -4053,20 +4053,23 @@ the divebombs' last Bahamut's Claw. One strat, EU `[LPDU] Light PF`; party-only,
 ## UCoB P3 Bahamut Prime
 `Scenarios/Ucob/P3BahamutPrime/` in `UcobZone.P3` (weather 32, BGM 238 from the run's start, both UNVERIFIED, and P2's
 wall at 22.5 y): from 5 s before Seventh Umbral Era lands (T = 5.0 on the run's clock) through the transition and the
-first three trios, Quickmarch (Q = T + 28.45), Blackfire (B = Q + 41.14) and Fellruin (F = B + 51.23); for now the run
-ends as Heavensfall's bar starts (H = F + 52.33), where the second half (Heavensfall, Tenstrike, Grand Octet) will go
-on. One strat, EU `[LPDU] Light PF`; party-only, no solo or multiplayer.
+six trios, Quickmarch (Q = T + 28.45), Blackfire (B = Q + 41.14), Fellruin (F = B + 51.23), Heavensfall (H = F +
+52.33), Tenstrike (TS = H + 61.18) and Grand Octet (GO = TS + 56.99); the run ends as the Octet's twisters go
+(`OctetEndsAt`). One strat, EU `[LPDU] Light PF`; party-only, no solo or multiplayer.
 - Not played: health, the enrage, enmity (he takes the main tank's seat as he turns targetable for the transition,
-  Quickmarch and Fellruin and the off tank's for Blackfire, until a Provoke gives him to another).
+  Quickmarch and Fellruin and the off tank's for Blackfire, Heavensfall and Tenstrike, until a Provoke gives him to
+  another: the off tank's at Q + 37.5, the main tank's at TS + 35; he stays untargetable through the Octet).
 - Timeline: the user's pulls (`/mnt/project-files/ucob-plan/p3-findings.md`, Network_2730 archives); the constants in
-  the scenario's partials (`.Quickmarch`, `.Blackfire`, `.Fellruin`) carry each part's times from its bar. Flare Breath
-  T + 17.20, Q + 28.88, B + 37.85 / 39.95 / 42.05, F + 33.90 and 48.20 on his target; Flatten's bar T + 21.31, Q +
-  32.98, F + 39.04; Gigaflare's bar B + 22.71 and F + 22.55.
+  the scenario's partials (`.Quickmarch`, `.Blackfire`, `.Fellruin`, `.Heavensfall`, `.Tenstrike`, `.GrandOctet`) carry
+  each part's times from its bar. Flare Breath T + 17.20, Q + 28.88, B + 37.85 / 39.95 / 42.05, F + 33.90 and 48.20,
+  H + 48.84 / 50.95 / 53.04, TS + 52.84 on his target; Flatten's bar T + 21.31, Q + 32.98, F + 39.04, TS + 45.69;
+  Gigaflare's bar B + 22.71, F + 22.55, H + 33.70, TS + 32.58.
 - His auto-attacks (9936): every 3.03 s on his target within 5 y past both hitboxes (headless runs have no hitboxes),
   none from a trio's bar until the next stretch, whose first swing lands at once wherever his target stands (T + 11.04,
-  Q + 26.77, B + 22.62 on the off tank in its tower, F + 28.56 as Gigaflare lands); a bar holds the next swing back by
-  as long as it runs and 0.3 s more, an instant Flare Breath not at all; a swing his target was out of reach for starts
-  the 3.03 s again. `HeSwingsHisAutoAttacksWhenThePullsShowThem` checks 17 logged swings within 0.1 s.
+  Q + 26.77, B + 22.62 on the off tank in its tower, F + 28.56 as Gigaflare lands, H + 33.62, TS + 32.49), none in the
+  Octet; a bar holds the next swing back by as long as it runs and 0.3 s more, an instant Flare Breath not at all; a
+  swing his target was out of reach for starts the 3.03 s again. `HeSwingsHisAutoAttacksWhenThePullsShowThem` checks
+  28 logged swings within 0.1 s.
 - Rules: the transition's knockback into the wall, Calamitous Blaze (a human the mitigation check reads needs a tank's
   limit break 3, which the main tank presses at T + 1.0), Flare Breath's cone (45 degrees each side, 25 y) on anyone
   but his target, Flatten; Quickmarch's three dives, twisters, Megaflare's puddles, bursts and stack, Earth Shaker's
@@ -4075,36 +4078,87 @@ on. One strat, EU `[LPDU] Light PF`; party-only, no solo or multiplayer.
   eight, four towers (one left empty brings Megaflare Strike on everyone), Megaflare's stack, Hypernova puddles;
   Fellruin's quote (Raven Dive and Lunar Dynamo in either order, a chat line), Raven Dive on its player, Lunar Dynamo
   (safe within 5 y of Nael), Aetheric Profusion outside a neurolink, Tempest Wing, Meteor Streams.
+  Heavensfall: the three on adjacent rim spots in a rolled order; his and Twintania's dives on two players, each aimed
+  at its player as its bar starts and following them 0.43 s; twisters; eight towers on 16 slots 22.5 degrees apart
+  (Megaflare Strike for an empty one); Ragnarok's knockback (10 y) from the middle into the wall; Megaflare's puddles
+  under four; Thermionic Burst's eight pairs of cones from the middle (11.25 degrees each side), the first square to
+  Nael, each next 22.5 degrees the rolled way, so every stretch of floor is struck once between H + 26.66 and 31.89;
+  three Hypernovas; Twintania's Fireball on a marked player, shared by at least six. Tenstrike: he stays where his
+  tank held him, Twintania unseen in the middle casts Generate twice on the same three players (an oviform homing on
+  each: set off by anyone in a neurolink it hatches 8 y round them, killing anyone it catches outside a link and anyone
+  under the last hatch's 16 s Mana Hypersensitivity; set off outside every link, Deep Hatch kills everyone); eight single
+  Meteor Streams a second apart (DPS, healers, tanks); Earth Shakers on four, then on the other four (one on a player
+  still under the first set's Earth Resistance Down II kills). Grand Octet: five dragons and the three on the eight rim
+  spots; a dive marker on every player: Nael's line aimed where its player stood as it came, the dragons' every 2 s, each
+  dragon in turn round the rim from him (clockwise when he stands on an intercardinal, counter-clockwise on a cardinal)
+  diving at its player as its bar starts and sparing it, his and hers following their players 1 s; four towers 11 y
+  out; Megaflare's markers on a tank, a healer and two DPS, its stack on one, which a human the mitigation check reads
+  takes under the main tank's limit break 3 (the gauge is full at GO; "Grand Octet, tank limit break 3" off: nobody
+  presses it and the stack is the plain one); twisters under four.
 - The strat (`UcobP3BahamutPrimeLpduAi`, ticked by the scenario, one partial per trio): the party stacks on neurolink A
-  for the knockback; the main tank holds him from (3.5, 0.9), the party behind at (-5, 0.7); Provoke to the off tank at
-  Q + 37.5. Quickmarch in the dive rows by seat 17 y out of the lines, then 13.5 y off the twisters; the marked stack 7 y
-  behind the middle, the healers' shakers 20 y out at 272 and 88 degrees, the unmarked DPS's at (0, -15) in his frame;
-  the tanks wait 12 y out at 205 and 155 and fetch the tethers 2.5 y ahead of their holders. Blackfire: the party walks
-  from the middle toward Nael at 3.5 y/s while Liquid Hell drops, takes pre-spots (DPS left, supports right), the marked
-  stack 8 y off the middle away from Nael, the towers by role (tank 45, healer 135 off Nael, DPS 225 and 315); after the
-  towers the off tank holds him with the party at least 75 degrees away (the guides' tank right, party left, else the
-  most room), everyone walking round the Hypernova puddles on a 1 y grid (`UcobP3PuddleMap`, a breadth-first search a
-  walker in a blocked cell joins at its nearest open neighbour), and from B + 33 to the last breath the party neither
-  stands nor walks within 60 degrees of the tank. Fellruin by the guides' spots round Nael and the neurolinks. Every
-  spot and time is an UNVERIFIED pick.
-- Settings: Quickmarch, his spot; Blackfire, Nael's spot (Auto or a compass point); Fellruin, Nael's quote; per seat
-  (Auto, Yes, No) the Quickmarch Megaflare marker and tether, the Blackfire dive and Megaflare marker, the Fellruin
-  tether, with `SettingsConflicts` for counts that cannot be met. Internal pins for tests: every roll's players.
-- `UcobP3BahamutPrimeScenarioTests` (pinned rolls, see its header): one test per rule above, the transition's limit
-  break carrying a human, his swings against the logs, the pinned rolls and the whole phase in every seat (8 x 15
-  random seeds). 1,600 random sunny-day seeds passed after the fixes. `UcobP3BahamutPrimeStateTests`: each trio's
-  rolls and their shapes, a pin leaving the other parts' rolls alone, the player's and every seat's picks, and the
-  conflicts. The soak filter is `FullyQualifiedName~ScenarioCatalogTests&Name~Bahamut&Name~Prime`.
+  for the knockback; the main tank holds him from (3.5, 0.9), the party behind at (-5, 0.7). Quickmarch in the dive
+  rows by seat 17 y out of the lines, then 13.5 y off the twisters; the marked stack 7 y behind the middle, the healers'
+  shakers 20 y out at 272 and 88 degrees, the unmarked DPS's at (0, -15) in his frame; the tanks wait 12 y out at 205
+  and 155 and fetch the tethers 2.5 y ahead of their holders. Blackfire: the party walks from the middle toward Nael at
+  3.5 y/s while Liquid Hell drops, takes pre-spots (DPS left, supports right), the marked stack 8 y off the middle away
+  from Nael, the towers by role (tank 45, healer 135 off Nael, DPS 225 and 315); after the towers the off tank holds him
+  with the party at least 75 degrees away (the guides' tank right, party left, else the most room), everyone walking
+  round the Hypernova puddles on a 1 y grid (`UcobP3PuddleMap`, a breadth-first search a walker in a blocked cell joins
+  at its nearest open neighbour), and from B + 33 to the last breath the party neither stands nor walks within 60
+  degrees of the tank. Fellruin by the guides' spots round Nael and the neurolinks.
+  Heavensfall: the party in the middle until the markers, then 19 y out (16 y if crowded) by seat, clear of both dive
+  lines; twisters step 3.5 y in; each seat rides the knockback from 7.5 y out on its tower's line (left seats take the
+  towers left of Nael from L1 down, right seats the right ones from R1 up) and stands 20.5 y out in it. The cone dance
+  from H + 22.45: each half's four wait ahead of their first lane (the one square to Nael on their side): two in the
+  lane the second pair strikes, 20 and 14 y out, who step into the first lane 0.1 s after it is struck, one a lane
+  behind it 16 y out and one two lanes behind 18 y out; a Hypernova's player steps 6 y in as it lands; right after the
+  last Hypernova everyone comes in to 6 y out in their first lane. Paths there use a cone-aware map (`ConeMap`: the
+  lanes struck within 1.5 s shut, puddles kept 0.4 y tighter; a walker on shut floor may only step off it, within 3 y,
+  never across). The Fireball stack on its player (on the middle if it is there); then the off tank holds him.
+  Tenstrike: the party in the middle; each hatch's player takes a neurolink (a human the link it stands within 5 y of,
+  the bots the free ones A, B, C in order), and once hatched goes 19 y out along its link's line; one bot per link
+  waits 16 y out 48 degrees off it and steps onto it 7 y out for the second oviform once its player has hatched (by TS +
+  15.9 at the latest); the rest wait 16 y out 72 degrees off A and B; back to the middle at TS + 19.4; the shakers' four
+  go 12 y out at 270, 210, 150 and 90 degrees in seat order (left seats first), the rest to waymark 4, swapping 0.15 s
+  after the cones; then the off tank holds him until the main tank's Provoke. Grand Octet: the party stacked in the
+  middle, then the run round the rim (18 y out, from opposite him, 19.5 degrees a second the dragons' way) with every
+  marker, then to the towers by seat pair (L1/R1 the first tower clockwise from north, ... L4/R4 the fourth), 0.8 y apart
+  and off his line; the main tank presses limit break 3 at GO + 35.5; Twintania's baiter leaves for a spot 14 to 20 y
+  out whose line misses every tower at GO + 36 and is back at GO + 39.7; when the stack's player or its partner baited
+  her the pair meets halfway for the stack; 3.5 y out off the twisters at GO + 43.6. Every spot and time is an
+  UNVERIFIED pick.
+- Settings: Quickmarch, his spot; Blackfire, Nael's spot (Auto or a compass point); Fellruin, Nael's quote;
+  Heavensfall, Nael's spot and which way the cones turn; Grand Octet, his spot and the tank limit break 3 (on or off);
+  per seat (Auto, Yes, No) the Quickmarch Megaflare marker and tether, the Blackfire dive and Megaflare marker, the
+  Fellruin tether, the Heavensfall dive marker, the Tenstrike hatch and first shakers, the Grand Octet Megaflare marker,
+  and the Grand Octet dive marker (Auto or one of the eight), with `SettingsConflicts` for counts that cannot be met.
+  Internal pins for tests: every roll's players.
+- `UcobP3BahamutPrimeScenarioTests` (pinned rolls, see its header): one test per rule above, the transition's and the
+  Octet's limit break carrying a human, the Octet's limit break off, his swings against the logs, the pinned rolls and
+  the whole phase in every seat (8 x 15 random seeds). The first half passed 1,600 random sunny-day seeds; the whole
+  phase 400 and then 800 (Dec 2026). `UcobP3BahamutPrimeStateTests`: each trio's rolls and their shapes, a pin
+  leaving the other parts' rolls alone, the player's and every seat's picks, and the conflicts. The soak filter is
+  `FullyQualifiedName~ScenarioCatalogTests&Name~Bahamut&Name~Prime`; a failing seed only replays with the player seat
+  its summary.txt names.
 - UNVERIFIED for the user: the music and when it changes, that he stands untargetable in the middle before Seventh
-  Umbral Era, that Nael and Twintania stay out of the enemy list and when they leave each trio, whose spots
-  Quickmarch's floor bursts are, who Hypernova picks, which way Nael faces after Raven Dive, the marks' Arg2, Flare
-  Breath's half-angle and damage delay, that the dives and bursts kill, his reach (his hitbox is the game's in a real
-  run, none headless).
+  Umbral Era, that Nael, Twintania and the Octet's dragons stay out of the enemy list and when Nael and Twintania leave
+  each trio (Heavensfall's at H + 36), whose spots Quickmarch's floor bursts are, who Hypernova picks, which way Nael
+  faces after Raven Dive, the marks' Arg2, Flare Breath's half-angle and damage delay, that the dives, bursts and
+  Cauterize kill, his reach (his hitbox is the game's in a real run, none headless); Heavensfall's tower layout rule
+  (towers under Nael and 22.5 degrees clockwise of her, none the other way, one more pair on her clockwise half and two
+  on the other, as both logged pulls show), Thermionic Burst's half-angle, how many the Fireball needs (all eight took
+  it in every logged pull); that Twintania is unseen in Tenstrike, that an oviform meeting another player hatches on
+  them, that the second set's leftovers go at TS + 24.4 as the first's did; the Octet's dragons diving counter-clockwise
+  when he stands on a cardinal (one logged Octet, him on an intercardinal), his dive marker on the caster unless a seat
+  is set to it (every logged Octet), how long Twintania's dive follows its player, Megaflare Strike's timing there
+  (Blackfire's), and the gauge full for the Octet.
 - In-game checks owed: the knockback and Calamitous Flames and Blaze with the limit break 3, his autos in every
   stretch, Flare Breath and Flatten, each trio's entrance and spots, the dives, twisters, Megaflare's markers, puddles,
   bursts and stack, Earth Shaker's markers and cones, the Tempest Wing tethers and wing, Liquid Hell, the Beam, the
   towers and Megaflare Strike, the Hypernova puddles, the quote line, Raven Dive, Lunar Dynamo, Aetheric Profusion,
-  Gigaflare and the Meteor Streams.
+  Gigaflare and the Meteor Streams; Heavensfall's towers, Nael's bar and the knockback, Thermionic Burst's cones and
+  their turn, the Fireball; Tenstrike's oviforms, hatch markers, Hatch and Deep Hatch, Earth Shakers; the Octet's
+  dragons and their markers and Cauterize lines, his and her dives, the towers, the stack under the limit break 3.
 
 ## UCoB P4 Twintania and Nael
 `Scenarios/Ucob/P4TwintaniaNael/` in `UcobZone.P4` (weather 32, BGM 238 from 347 s in, both UNVERIFIED, and P2's wall

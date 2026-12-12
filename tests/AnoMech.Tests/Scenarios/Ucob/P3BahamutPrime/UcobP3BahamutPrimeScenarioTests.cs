@@ -5,6 +5,7 @@ using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Ucob;
+using AnoMech.Scenarios.Ucob.P2Nael;
 using AnoMech.Scenarios.Ucob.P3BahamutPrime;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Ucob.P3BahamutPrime.UcobP3BahamutPrimeScenario;
@@ -23,6 +24,22 @@ namespace AnoMech.Tests;
 // off tank, the shield healer, the second melee and the caster in turn; the Beam on the second melee.
 // Fellruin: he by neurolink A, Nael by B and Twintania by C; Raven Dive first, on the physical ranged; the tethers on the
 // regen healer and the caster; the Meteor Streams on the main tank, the regen healer, the first melee and the caster.
+// Heavensfall: he north-west, Nael north and Twintania north-east; his dive on the first melee and hers on the physical
+// ranged; twisters under the main tank, the regen healer, the second melee and the caster; Megaflare's puddles under the
+// off tank, the shield healer, the first melee and the physical ranged; towers on slots 0, 1, 4, 5, 9, 10, 12 and 13, so
+// the off tank takes north (0), the shield healer 22.5, the second melee east, the caster 112.5, the physical ranged
+// 202.5, the first melee 225, the regen healer west and the main tank 292.5; the cones turn clockwise; the Hypernovas on
+// the main tank, the second melee and the caster in turn; the Fireball on the shield healer.
+// Tenstrike: the hatches on the regen healer (neurolink A), the second melee (B) and the physical ranged (C); the Meteor
+// Streams on the first melee, the second melee, the physical ranged, the caster, the regen healer, the shield healer, the
+// main tank and the off tank in turn; the first Earth Shakers on the main tank, the shield healer, the first melee and the
+// caster.
+// Grand Octet: Nael north, he north-east, Twintania south, Firehorn east, Iceclaw south-east, Thunderwing south-west, the
+// Tail of Darkness west and the Fang of Light north-west, so the dragons dive clockwise from him; Nael's dive on the main
+// tank, the dragons' on the off tank, the regen healer, the shield healer, the first melee and the second melee in turn,
+// his on the caster and hers on the physical ranged; towers north-east, south-east, south-west and north-west; Megaflare's
+// markers on the main tank, the regen healer, the first melee and the caster, its stack on the first melee; twisters
+// under the off tank, the shield healer, the second melee and the physical ranged; the main tank's limit break 3 on.
 public class UcobP3BahamutPrimeScenarioTests
 {
     private static void Pin(UcobP3BahamutPrimeStateOverrides o)
@@ -44,6 +61,29 @@ public class UcobP3BahamutPrimeScenarioTests
         o.FellruinRavenDivePin = PhysRangedDps;
         o.FellruinTethersPin = [RegenHealer, CasterDps];
         o.FellruinMeteorsPin = [MainTank, RegenHealer, MeleeDpsA, CasterDps];
+        o.HeavensfallNaelSpot = UcobP3Compass.N;
+        o.HeavensfallOrderPin = [UcobP3Boss.Bahamut, UcobP3Boss.Nael, UcobP3Boss.Twintania];
+        o.HeavensfallDivesPin = [MeleeDpsA, PhysRangedDps];
+        o.HeavensfallTwistersPin = [MainTank, RegenHealer, MeleeDpsB, CasterDps];
+        o.HeavensfallPuddlesPin = [OffTank, ShieldHealer, MeleeDpsA, PhysRangedDps];
+        o.HeavensfallTowersPin = [0, 1, 4, 5, 9, 10, 12, 13];
+        o.HeavensfallTurn = UcobP3Turn.Clockwise;
+        o.HeavensfallHypernovasPin = [MainTank, MeleeDpsB, CasterDps];
+        o.HeavensfallFireballPin = ShieldHealer;
+        o.TenstrikeHatchesPin = [RegenHealer, MeleeDpsB, PhysRangedDps];
+        o.TenstrikeMeteorsPin = [MeleeDpsA, MeleeDpsB, PhysRangedDps, CasterDps, RegenHealer, ShieldHealer, MainTank, OffTank];
+        o.TenstrikeShakersPin = [MainTank, ShieldHealer, MeleeDpsA, CasterDps];
+        o.OctetRimPin =
+        [
+            UcobP3Flier.Nael, UcobP3Flier.Bahamut, UcobP3Flier.Firehorn, UcobP3Flier.Iceclaw,
+            UcobP3Flier.Twintania, UcobP3Flier.Thunderwing, UcobP3Flier.TailOfDarkness, UcobP3Flier.FangOfLight,
+        ];
+        o.OctetDivesPin = [MainTank, OffTank, RegenHealer, ShieldHealer, MeleeDpsA, MeleeDpsB, CasterDps, PhysRangedDps];
+        o.OctetTowersPin = [UcobP3Compass.NE, UcobP3Compass.SE, UcobP3Compass.SW, UcobP3Compass.NW];
+        o.OctetMarkedPin = [MainTank, RegenHealer, MeleeDpsA, CasterDps];
+        o.OctetStackOnPin = MeleeDpsA;
+        o.OctetTwistersPin = [OffTank, ShieldHealer, MeleeDpsB, PhysRangedDps];
+        o.OctetTankLimitBreak3 = true;
     }
 
     private static NegativeRun<UcobP3BahamutPrimeScenario> Prime(PartyRole player, Action<UcobP3BahamutPrimeStateOverrides>? set = null)
@@ -251,6 +291,167 @@ public class UcobP3BahamutPrimeScenarioTests
             .At(FellruinMeteorsAt[0] - 0.2f, p => Stand(p, MeleeDpsB, p.Member(MeleeDpsA)!.Position))
             .ShouldKill(ActionId.MeteorStream, MeleeDpsB);
 
+    // ---- Heavensfall
+
+    // Ten yalms north of the middle as her marker comes: her line from the north-east runs through it, his through the
+    // party in the middle misses it.
+    [Test]
+    public void TwintaniasDiveCatchesWhoeverStaysInItsLine()
+        => Prime(PhysRangedDps)
+            .TeleportAt(HeavensfallMarkersAt - 0.5f, to: new(0f, -10f))
+            .ShouldKill(ActionId.TwistingDive, PhysRangedDps);
+
+    [Test]
+    public void StayingOnYourTwisterSetsItOffInHeavensfall()
+        => Prime(MainTank)
+            .FreezeAt(HeavensfallTwistersAt - 0.5f)
+            .ShouldKill(ActionId.TwisterSetOff, MainTank);
+
+    // Fifteen yalms out as Ragnarok throws the party 10 y further.
+    [Test]
+    public void HeavensfallThrowsWhoeverStandsTooFarOutIntoTheWall()
+        => Prime(MeleeDpsB)
+            .TeleportAt(HeavensfallKnockbackAt - 0.5f, to: new(15f, 0f))
+            .ShouldKill(TheEnvironment, MeleeDpsB);
+
+    // The off tank leaves its tower under Nael for the middle once the knockback has thrown it there.
+    [Test]
+    public void AnEmptyTowerBringsMegaflareStrikeInHeavensfall()
+        => Prime(OffTank)
+            .TeleportAt(HeavensfallTowerBarsAt + 7f, to: new(0f, 0f))
+            .ShouldKill(ActionId.MegaflareStrike, PerRole.All.ToArray());
+
+    // Ten yalms east as the first pair, square to Nael, goes out.
+    [Test]
+    public void AThermionicBurstConeKillsWhoeverStandsInIt()
+        => Prime(CasterDps)
+            .TeleportAt(ThermionicBurstBarsAt[0] + 1f, to: new(10f, 0f))
+            .ShouldKill(ActionId.ThermionicBurst, CasterDps);
+
+    // The Fireball's player takes it alone, far from the party.
+    [Test]
+    public void HeavensfallsFireballTakenAloneKillsItsPlayer()
+        => Prime(ShieldHealer)
+            .TeleportAt(HeavensfallFireballAt - 1f, to: new(0f, 18f))
+            .ShouldKill(ActionId.Fireball, ShieldHealer);
+
+    // ---- Tenstrike
+
+    // The regen healer's oviform finds it 6 y north of the middle, between neurolinks A and B.
+    [Test]
+    public void AnOviformSetOffOutsideANeurolinkWipesTheParty()
+        => Prime(RegenHealer)
+            .TeleportAt(TenstrikeGeneratesAt[0] + 1f, to: new(0f, -6f))
+            .ShouldKill(ActionId.DeepHatch, PerRole.All.ToArray());
+
+    // Four yalms west of neurolink A as the regen healer's hatch goes off in it.
+    [Test]
+    public void ABystanderCaughtByAHatchDies()
+        => Prime(CasterDps)
+            .TeleportAt(TenstrikeGeneratesAt[0] + 2f, to: Link(WaymarkSlot.A) + new Vector2(-4f, 0f))
+            .ShouldKill(ActionId.Hatch, CasterDps)
+            .ShouldKillNoOneElse();
+
+    // The regen healer goes back into neurolink A once its Meteor Stream has landed, still under its first hatch's Mana
+    // Hypersensitivity, as the second oviform comes.
+    [Test]
+    public void ASecondHatchKillsItsPlayerStillUnderTheFirst()
+        => Prime(RegenHealer)
+            .TeleportAt(TenstrikeMeteorsAt[4] + 0.7f, to: Link(WaymarkSlot.A))
+            .ShouldKill(ActionId.Hatch, RegenHealer);
+
+    [Test]
+    public void AMeteorStreamKillsAnyoneElseInItInTenstrike()
+        => Prime(MeleeDpsB)
+            .FreezeAt(TenstrikeMeteorsAt[0] - 0.4f)
+            .At(TenstrikeMeteorsAt[0] - 0.2f, p => Stand(p, MeleeDpsB, p.Member(MeleeDpsA)!.Position))
+            .ShouldKill(ActionId.MeteorStream, MeleeDpsB);
+
+    // The shield healer stands on the main tank: both are in both cones.
+    [Test]
+    public void TwoEarthShakersOnOnePlayerKillItInTenstrike()
+        => Prime(ShieldHealer)
+            .FreezeAt(TenstrikeShakersAt[0] - 1.2f)
+            .At(TenstrikeShakersAt[0] - 1f, p => Stand(p, ShieldHealer, p.Member(MainTank)!.Position))
+            .ShouldKill(ActionId.EarthShakerCone, ShieldHealer, MainTank);
+
+    // The main tank, a first shaker, stays in the second set's cone on the regen healer beside it.
+    [Test]
+    public void AnEarthShakerKillsWhoeverTheFirstSetLeftUnderItsDebuff()
+        => Prime(MainTank)
+            .FreezeAt(TenstrikeShakersAt[1] - 1.2f)
+            .At(TenstrikeShakersAt[1] - 1f, p => Stand(p, MainTank, p.Member(RegenHealer)!.Position))
+            .ShouldKill(ActionId.EarthShakerCone, MainTank);
+
+    // ---- Grand Octet
+
+    // The caster stands where the main tank stood as Nael's marker came: her line runs through it.
+    [Test]
+    public void NaelsDiveAimsWhereItsPlayerStoodAsItsMarkerCame()
+        => Prime(CasterDps)
+            .FreezeAt(OctetNaelMarkerAt - 0.5f)
+            .At(OctetNaelMarkerAt - 0.1f, p => Stand(p, CasterDps, p.Member(MainTank)!.Position))
+            .ShouldKill(ActionId.LunarDive, CasterDps);
+
+    // The caster stands on the off tank as Firehorn, the first dragon, turns to it.
+    [Test]
+    public void ADragonsDiveKillsAnyoneButItsPlayerInItsLine()
+        => Prime(CasterDps)
+            .FreezeAt(CauterizeBarsAt[0] - 0.8f)
+            .At(CauterizeBarsAt[0] - 0.6f, p => Stand(p, CasterDps, p.Member(OffTank)!.Position))
+            .ShouldKill(ActionId.CauterizeFirst + (uint)UcobDragon.Firehorn, CasterDps);
+
+    // The physical ranged stays where it baited her.
+    [Test]
+    public void TwintaniasOctetDiveCatchesItsPlayerStayingInItsLine()
+        => Prime(PhysRangedDps)
+            .FreezeAt(OctetTwintaniaBarAt - 0.3f)
+            .ShouldKill(ActionId.TwistingDive, PhysRangedDps);
+
+    // A human the check reads shares the stack beside the first melee, the gauge emptied so the main tank has nothing
+    // to press.
+    [Test]
+    public void TheOctetsMegaflareStackKillsAHumanNoLimitBreakCovers()
+        => Prime(MeleeDpsB)
+            .WithMitigationChecks()
+            .At(GO + 1f, p => p.World.Party.LimitBreak.Set(0))
+            .FreezeAt(OctetStackAt - 1f)
+            .ShouldKill(ActionId.MegaflareStack, MeleeDpsB);
+
+    [Test]
+    public void TheMainTanksLimitBreak3CarriesAHumanThroughTheOctetsStack()
+    {
+        var covered = false;
+        var run = Run(MeleeDpsB, stopAt: OctetStackAt + 1.5f, mitigationChecks: true,
+                      probe: p => { if (p.Crossed(OctetStackAt + 0.5f)) covered = TankPresses.LimitBreak3Up(p.World.Party.Get(MeleeDpsB)!); },
+                      takeovers: [new Takeover(OctetStackAt - 1f, null)]);
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(covered, Is.True, "the main tank's limit break 3 on the second melee as the stack lands");
+    }
+
+    // With the limit break off in the settings nobody presses it, and the stack is shared without it.
+    [Test]
+    public void WithTheLimitBreakOffTheStackIsSharedWithoutIt()
+    {
+        var pressed = false;
+        var run = ScenarioRun.Execute(typeof(UcobP3BahamutPrimeScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            PlayerRole = MeleeDpsB,
+            WriteArtifactsOnFailure = false,
+            StopAt = OctetStackAt + 1.5f,
+            Probe = p => { if (p.Crossed(OctetStackAt + 0.5f)) pressed = TankPresses.LimitBreak3Up(p.World.Party.Get(MeleeDpsA)!); },
+            Overrides = o =>
+            {
+                Pin((UcobP3BahamutPrimeStateOverrides)o);
+                ((UcobP3BahamutPrimeStateOverrides)o).OctetTankLimitBreak3 = false;
+            },
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(pressed, Is.False, "no limit break 3 as the stack lands");
+    }
+
     // ---- The whole phase
 
     [TestCase(MainTank)]
@@ -272,7 +473,7 @@ public class UcobP3BahamutPrimeScenarioTests
                 WriteArtifactsOnFailure = false,
             });
             Assert.That(run.Passed, $"seed {seed}: {run}");
-            Assert.That(run.Elapsed, Is.GreaterThan(H), $"seed {seed}: {run}");
+            Assert.That(run.Elapsed, Is.GreaterThan(OctetEndsAt - 0.1f), $"seed {seed}: {run}");
         }
     }
 
@@ -281,18 +482,22 @@ public class UcobP3BahamutPrimeScenarioTests
     {
         var run = Run(CasterDps);
         Assert.That(run.Passed, run.ToString);
-        Assert.That(run.Elapsed, Is.GreaterThan(H), run.ToString);
+        Assert.That(run.Elapsed, Is.GreaterThan(OctetEndsAt - 0.1f), run.ToString);
     }
 
     // His logged swings, each part counted from its own start: from the moment he turns targetable after the
     // transition, Flatten's bar holding one back; Quickmarch's three and the one Flatten held into Blackfire; Blackfire's
-    // first, at once on the off tank in its tower; and Fellruin's, as its Gigaflare lands and across its Flatten.
+    // first, at once on the off tank in its tower; Fellruin's, as its Gigaflare lands and across its Flatten;
+    // Heavensfall's, as he turns targetable and after its Gigaflare; and Tenstrike's, its Gigaflare and its Flatten
+    // holding them back. None comes in Grand Octet.
     private static readonly (float From, float[] Swings)[] LoggedSwings =
     [
         (T, [11.04f, 14.08f, 17.11f, 20.14f, 27.20f]),
         (Q, [26.77f, 29.80f, 32.82f]),
         (B, [-1.24f, 22.62f]),
         (F, [28.56f, 31.59f, 34.62f, 37.65f, 44.69f, 47.71f, 50.74f]),
+        (H, [33.62f, 42.66f, 45.68f, 48.70f, 51.72f, 54.75f, 57.78f]),
+        (TS, [32.49f, 41.54f, 44.56f, 51.58f]),
     ];
 
     [Test]
@@ -310,11 +515,18 @@ public class UcobP3BahamutPrimeScenarioTests
             foreach (var at in logged.Select(t => from + t))
                 Assert.That(swings.Any(t => Math.Abs(t - at) <= 0.1f), $"a swing at {at:0.00} s; his swings: {string.Join(", ", swings.Select(t => t.ToString("0.00", CultureInfo.InvariantCulture)))}");
         Assert.That(swings.Zip(swings.Skip(1), (a, b) => b - a), Has.All.GreaterThanOrEqualTo(3.0f));
-        foreach (var (start, resume) in new[] { (Q, SwingsResumeAt[1]), (B, SwingsResumeAt[2]), (F, SwingsResumeAt[3]) })
+        foreach (var (start, resume) in new[] { (Q, SwingsResumeAt[1]), (B, SwingsResumeAt[2]), (F, SwingsResumeAt[3]), (H, SwingsResumeAt[4]), (TS, SwingsResumeAt[5]) })
             Assert.That(swings.Where(t => t > start + 0.1f && t < resume - 0.1f), Is.Empty, $"between {start} and {resume}");
+        Assert.That(swings.Where(t => t > GO + 0.1f), Is.Empty, "in Grand Octet");
     }
 
     private static readonly Vector2 BehindHim = new(-5f, 0.7f);
+
+    private static Vector2 Link(WaymarkSlot slot)
+    {
+        var at = LinkSpot(slot);
+        return new Vector2(at.X, at.Z);
+    }
 
     private static ScenarioRun Run(PartyRole player, float? stopAt = null, bool mitigationChecks = false, Action<ScenarioProbe>? probe = null,
         Takeover[]? takeovers = null)

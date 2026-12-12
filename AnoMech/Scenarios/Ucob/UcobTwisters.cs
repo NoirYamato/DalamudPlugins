@@ -32,6 +32,9 @@ public sealed class UcobTwisters
     private readonly List<Twister> twisters = [];
     private uint dropped;
 
+    // Where each twister still on the floor stands.
+    public IEnumerable<Vector3> Live => twisters.Where(twister => !twister.Spent).Select(twister => twister.At);
+
     public void Drop(SimWorld world, IEnumerable<SimCharacter> under)
     {
         var now = world.Events.Elapsed;
