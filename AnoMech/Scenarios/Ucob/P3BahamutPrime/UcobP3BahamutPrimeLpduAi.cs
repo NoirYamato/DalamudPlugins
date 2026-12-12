@@ -44,6 +44,8 @@ public sealed partial class UcobP3BahamutPrimeLpduAi : IScenarioAi<UcobP3Bahamut
         diveSpread = null;
         coneMap = null;
         coneMapPuddles = null;
+        grazedMap = null;
+        grazedMapPuddles = null;
         ai = new AiManager(world);
 
         world.Events.Add(0f, StackOnTheFirstNeurolink);

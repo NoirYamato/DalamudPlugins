@@ -65,6 +65,8 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
     private UcobP3PuddleMap? coneMap;
     private IReadOnlyList<(Vector2 At, float Keep)>? coneMapPuddles;
     private int coneMapLanes;
+    private UcobP3PuddleMap? grazedMap;
+    private IReadOnlyList<(Vector2 At, float Keep)>? grazedMapPuddles;
 
     private Stretch AfterHeavensfall => new(new Frame(Vector2.Zero, 270f), H + SettlesAfterHeavensfall,
         H + WatchesHeavensfallBreathsFrom, H + WatchesHeavensfallBreathsUntil);
@@ -219,7 +221,21 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
     }
 
     private bool ConeFits(Vector2 spot, float now) => spot.Length() >= StaysOffTheMiddle && ConeFree(spot, now, now + LeavesAConeWithin)
-        && UcobP3PuddleMap.Reaches(Map(now).From(Middle), spot);
+        && UcobP3PuddleMap.Reaches(GrazedMap(now).From(Middle), spot);
+
+    private UcobP3PuddleMap GrazedMap(float now)
+    {
+        var puddles = Map(now).Hazards;
+        if (grazedMap is null || !ReferenceEquals(grazedMapPuddles, puddles))
+        {
+            grazedMapPuddles = puddles;
+            grazedMap = new UcobP3PuddleMap(Grazed(puddles), WallKeepsOff);
+        }
+        return grazedMap;
+    }
+
+    private static List<(Vector2 At, float Keep)> Grazed(IReadOnlyList<(Vector2 At, float Keep)> puddles)
+        => puddles.Select(puddle => (puddle.At, puddle.Keep - ConesSqueezePastPuddles)).ToList();
 
     private UcobP3PuddleMap ConeMap(float now)
     {
@@ -234,8 +250,7 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
         {
             coneMapLanes = lanes;
             coneMapPuddles = puddles;
-            var grazed = puddles.Select(puddle => (puddle.At, puddle.Keep - ConesSqueezePastPuddles)).ToList();
-            coneMap = new UcobP3PuddleMap(grazed, WallKeepsOff, lanes == 0 ? null : spot => InTheLanes(spot, lanes));
+            coneMap = new UcobP3PuddleMap(Grazed(puddles), WallKeepsOff, lanes == 0 ? null : spot => InTheLanes(spot, lanes));
         }
         return coneMap;
     }

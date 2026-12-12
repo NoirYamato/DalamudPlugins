@@ -4113,8 +4113,8 @@ six trios, Quickmarch (Q = T + 28.45), Blackfire (B = Q + 41.14), Fellruin (F = 
   lane the second pair strikes, 20 and 14 y out, who step into the first lane 0.1 s after it is struck, one a lane
   behind it 16 y out and one two lanes behind 18 y out; a Hypernova's player steps 6 y in as it lands; right after the
   last Hypernova everyone comes in to 6 y out in their first lane. Paths there use a cone-aware map (`ConeMap`: the
-  lanes struck within 1.5 s shut, puddles kept 0.4 y tighter; a walker on shut floor may only step off it, within 3 y,
-  never across). The Fireball stack on its player (on the middle if it is there); then the off tank holds him.
+  lanes struck within 1.5 s shut, puddles kept 0.4 y tighter, as they are when a wait spot is checked for a way in
+  from the middle; a walker on shut floor may only step off it, within 3 y, never across). The Fireball stack on its player (on the middle if it is there); then the off tank holds him.
   Tenstrike: the party in the middle; each hatch's player takes a neurolink (a human the link it stands within 5 y of,
   the bots the free ones A, B, C in order), and once hatched goes 19 y out along its link's line; one bot per link
   waits 16 y out 48 degrees off it and steps onto it 7 y out for the second oviform once its player has hatched (by TS +
@@ -4135,8 +4135,8 @@ six trios, Quickmarch (Q = T + 28.45), Blackfire (B = Q + 41.14), Fellruin (F = 
   Internal pins for tests: every roll's players.
 - `UcobP3BahamutPrimeScenarioTests` (pinned rolls, see its header): one test per rule above, the transition's and the
   Octet's limit break carrying a human, the Octet's limit break off, his swings against the logs, the pinned rolls and
-  the whole phase in every seat (8 x 15 random seeds). The first half passed 1,600 random sunny-day seeds; the whole
-  phase 400 and then 800 (Dec 2026). `UcobP3BahamutPrimeStateTests`: each trio's rolls and their shapes, a pin
+  the whole phase in every seat (8 x 15 random seeds). The first half passed 1,600 random sunny-day seeds and the whole
+  phase 800 (Dec 2026). `UcobP3BahamutPrimeStateTests`: each trio's rolls and their shapes, a pin
   leaving the other parts' rolls alone, the player's and every seat's picks, and the conflicts. The soak filter is
   `FullyQualifiedName~ScenarioCatalogTests&Name~Bahamut&Name~Prime`; a failing seed only replays with the player seat
   its summary.txt names.
