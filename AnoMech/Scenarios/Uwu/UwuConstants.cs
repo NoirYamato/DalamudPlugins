@@ -59,8 +59,12 @@ public class UwuConstants
         public const uint Ifrit = 8730;
         public const uint InfernalNail = 8731;
         public const uint UltimaWeapon = 8734;
+        public const uint Helper = 9020;
         public const uint Aetheroplasm = 8735;
         public const uint Ultimaplasm = 8736;
+        // UNVERIFIED: Lahabrea's row, the one P4 row with his NpcEquip; no log line read yet names it.
+        public const uint Lahabrea = 8732;
+        public const uint MagitekBit = 8733;
     }
 
     public class BNpcLayoutId
@@ -93,6 +97,8 @@ public class UwuConstants
         public const uint UltimaWeapon = 2137;
         public const uint Aetheroplasm = 2138;
         public const uint Ultimaplasm = 2324;
+        public const uint Lahabrea = 2143;
+        public const uint MagitekBit = 5563;
     }
 
     public class BattleTalkId
@@ -102,7 +108,22 @@ public class UwuConstants
         public const uint DieDieDie = 19302;
         public const uint GarudasPowerFails = 19303;
         public const uint HowlTempest = 19304;
+        public const uint ThySoulShallBurn = 19305;
+        public const uint MyFlamesShallConsume = 19306;
+        public const uint SurrenderThyself = 19307;
+        public const uint TheBlessingOfLight = 19308;
+        public const uint TheFlamesHunger = 19309;
+        public const uint TrembleBeforeTheMightOfTheEarth = 19310;
+        public const uint SonsOfMan = 19311;
+        public const uint ForTheeMyHatredIsUnending = 19312;
+        public const uint HieMyChildrenIntoTheDark = 19313;
         public const uint AllMyFury = 19314;
+        public const uint LahabreaArrives = 19315;
+        public const uint LahabreasDoomLifted = 19316;
+        public const uint LahabreaFalls = 19317;
+        public const uint LahabreaYields = 19318;
+        public const uint LahabreaLeaves = 19319;
+        public const uint LahabreasLastWords = 19320;
     }
 
     public class ActionId
@@ -131,6 +152,8 @@ public class UwuConstants
         public const uint SuperCycloneAwaken = 11189;
         public const uint SuperCycloneOverload = 11190;
         public const uint Incinerate = 11094;
+        public const uint IfritAutoAttack = 11089;
+        public const uint InfernalNailSummon = 461;
         public const uint VulcanBurst = 11095;
         public const uint InfernalSurge = 11096;
         public const uint EruptionIfrit = 11097;
@@ -196,6 +219,16 @@ public class UwuConstants
         public const uint PostUltimatePredation3 = 11477;
         public const uint UltimateAnnihilation = 11596;
         public const uint UltimateSuppression = 11597;
+        public const uint SelfDetonate = 11122;
+        public const uint Blight = 11123;
+        public const uint DarkIV = 11124;
+        public const uint AbsorbUltima = 11125;
+        public const uint AbsorbGaruda = 11295;
+        public const uint AbsorbTitan = 11296;
+        public const uint AbsorbIfrit = 11297;
+        public const uint AbsorbUltima2 = 11704;
+        public const uint BeyondLimitsRefill = 11153;
+        public const uint FreefireUltima = 11509;
         public const uint GeocrushLanding = 11517;
         public const uint VulcanBurstUltima = 11508;
     }
@@ -234,6 +267,9 @@ public class UwuConstants
         // The Spiny Plume's bubble's, held while inside it.
         public const ushort ThermalHighBubble = 380;
         public const ushort BeyondLimits = 1530;
+        public const ushort Doom = 210;
+        public const ushort DownForTheCount = 783;
+        public const ushort WokenLahabrea = 1591;
     }
 
     public class TetherId

@@ -315,9 +315,55 @@ public static class UwuActions
     };
 
     // -- Ifrit --
+    // UNVERIFIED: Incinerate's width (90 degrees), and the damage delays of P2's own attacks but Incinerate's.
+    private const float IncinerateHalfAngle = MathF.PI / 4f;
+
+    public static readonly EnemyAction Incinerate = new(ActionId.Incinerate)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Area = new() { Size = IncinerateHalfAngle },
+        Effects = [Damage(TankBuster), ApplyStatus(StatusId.FireResistanceDownII, 5f, delayToEffectResult: true)],
+        Timing = new() { DamageDelay = 1.47f },
+    };
+
+    public static readonly EnemyAction IfritAutoAttack = new(ActionId.IfritAutoAttack)
+    {
+        Cast = new() { AnimationLock = 0.1f },
+        Effects = [Damage()],
+        Timing = new() { DamageDelay = 0.6f },
+    };
+
+    // He calls the nails in; it hits nobody.
+    public static readonly EnemyAction InfernalNailSummon = new(ActionId.InfernalNailSummon)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Effects = [],
+    };
+
+    public static readonly EnemyAction Hellfire = Raidwide(ActionId.Hellfire, 2.1f, damage: 0.6f);
+
+    // The party is taken to be shielded, as the strat has it, so nobody is thrown.
+    public static readonly EnemyAction VulcanBurst = Raidwide(ActionId.VulcanBurst, 1.1f, damage: 0.6f);
+
+    // A nail's, as it dies.
+    public static readonly EnemyAction InfernalSurge = new(ActionId.InfernalSurge)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Effects = [Damage(), ApplyStatus(StatusId.VulnerabilityUp, 1f), DefeatCaster()],
+        Timing = new() { DamageDelay = 0.6f },
+    };
+
+    // His own bar as the puddles start; it hits nobody.
+    public static readonly EnemyAction EruptionIfrit = new(ActionId.EruptionIfrit)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Effects = [],
+    };
+
     public static readonly EnemyAction InfernoHowl = new(ActionId.InfernoHowl)
     {
-        Cast = new() { AnimationLock = 2.1f },
+        // His next swing can come 1.3 s after it.
+        Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage()],
         Timing = new() { DamageDelay = 1.2f },
     };
@@ -356,6 +402,41 @@ public static class UwuActions
     };
 
     // -- Titan --
+    // UNVERIFIED: how far out the landing kills (the party lives at the wall), both busters' widths (90 degrees), and the
+    // damage delays of P3's own attacks.
+    private const float TitanBusterHalfAngle = MathF.PI / 4f;
+
+    public static readonly EnemyAction GeocrushLanding = new(ActionId.GeocrushLanding)
+    {
+        Cast = new() { AnimationLock = 2.4f },
+        Effects = [Damage(split: Distribution.Falloff(lethalWithin: 13f))],
+        Timing = new() { DamageDelay = 0.74f },
+    };
+
+    public static readonly EnemyAction EarthenFury = Raidwide(ActionId.EarthenFury, 2.1f, damage: 0.6f);
+
+    public static readonly EnemyAction RockBuster = TitanBuster(ActionId.RockBuster);
+    public static readonly EnemyAction MountainBuster = TitanBuster(ActionId.MountainBuster);
+
+    private static EnemyAction TitanBuster(uint actionId) => new(actionId)
+    {
+        Cast = new() { AnimationLock = 0.6f },
+        Area = new() { Size = TitanBusterHalfAngle },
+        Effects = [Damage(TankBuster)],
+        Timing = new() { DamageDelay = 0.6f },
+    };
+
+    // His own bar as the puddles start; it hits nobody.
+    public static readonly EnemyAction WeightOfTheLandTitan = new(ActionId.WeightOfTheLandTitan)
+    {
+        Cast = new() { AnimationLock = 0.6f },
+        Effects = [],
+    };
+
+    // His bar under the lines; the woken one also covers the second set.
+    public static readonly EnemyAction LandslideTitanNormal = new(ActionId.LandslideTitanNormal) { Cast = new() { AnimationLock = 2.1f }, Effects = [] };
+    public static readonly EnemyAction LandslideTitanWoken = new(ActionId.LandslideTitan) { Cast = new() { AnimationLock = 4.85f }, Effects = [] };
+
     public static readonly EnemyAction TitanAutoAttack = new(ActionId.TitanAutoAttack)
     {
         Cast = new() { AnimationLock = 0.1f },
@@ -364,6 +445,8 @@ public static class UwuActions
     };
 
     public static readonly EnemyAction Tumult = Raidwide(ActionId.Tumult, 1.1f, damage: 0.9f);
+    // P3's: his swing comes 1.03 s after the last of a set.
+    public static readonly EnemyAction TumultTitan = Raidwide(ActionId.Tumult, 1.0f, damage: 0.9f);
 
     public static readonly EnemyAction Upheaval = new(ActionId.Upheaval)
     {
@@ -410,9 +493,10 @@ public static class UwuActions
         Timing = new() { DamageDelay = damageDelay },
     };
 
+    // UNVERIFIED: Titan's lock, at most 0.94 s (his next swing).
     public static readonly EnemyAction RockThrow = new(ActionId.RockThrow)
     {
-        Cast = new() { AnimationLock = 2.1f },
+        Cast = new() { AnimationLock = 0.9f },
     };
 
     public static readonly EnemyAction RockThrowHelper = new(ActionId.RockThrowHelper)
@@ -435,7 +519,46 @@ public static class UwuActions
         Timing = new() { DamageDelay = 0.60f },
     };
 
-    private static EnemyAction Raidwide(uint actionId, float animationLock, float damage) => new(actionId)
+    // -- Beyond Limits --
+    public static readonly EnemyAction SelfDetonate = new(ActionId.SelfDetonate)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage(Lethal), DefeatCaster()],
+        Timing = new() { DamageDelay = 0.8f },
+        DeathExplanation = "the caster's limit break 3 must kill all six bits before their bars end",
+    };
+
+    public static readonly EnemyAction DarkIV = new(ActionId.DarkIV)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage(Lethal)],
+        Timing = new() { DamageDelay = 0.8f },
+        DeathExplanation = "the melee limit break 3 from Titan's light must bring Lahabrea down before Dark IV ends",
+    };
+
+    // -- Aetheric Boom --
+    // UNVERIFIED: the push's distance and speed. The user's two pulls that reach it show players 6 to 10 y further out
+    // 1 to 2 s after it, most already running back in.
+    public static readonly EnemyAction AethericBoom = new(ActionId.AethericBoom)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects = [Damage(), Push(distance: 10, speed: 20, pushDelay: 0.3f)],
+        Timing = new() { DamageDelay = 0.28f },
+    };
+
+    public static readonly EnemyAction UltimaplasmBurst = new(ActionId.UltimaplasmBurst)
+    {
+        Cast = new() { AnimationLock = 0.6f },
+        Effects = [Damage()],
+        Timing = new() { DamageDelay = 0.3f },
+    };
+
+    public static readonly EnemyAction ViscousAetheroplasmRoulette = new(ActionId.ViscousAetheroplasmRoulette)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+    };
+
+        private static EnemyAction Raidwide(uint actionId, float animationLock, float damage) => new(actionId)
     {
         Cast = new() { AnimationLock = animationLock },
         Effects = [Damage()],

@@ -99,14 +99,13 @@ All using default NA pf strats unless noted otherwise:
         - Westhogg (NAUR)
 - The Weapon's Refrain (Ultimate)
     - P1 Garuda _EU_ \[LPDU\] Light PF, from the pull to her fall (no health or enrage)
-    - P3 Titan Gaols _by [Asunnya](https://github.com/Asunnya)_
-    - Ultimate Predation _by [WorstAquaPlayer](https://github.com/WorstAquaPlayer)_
-    - Ultimate Annihilation _by [Asunnya](https://github.com/Asunnya)_
-    - Ultimate Suppression _by [WorstAquaPlayer](https://github.com/WorstAquaPlayer)_
+    - P2 Ifrit _EU_ \[LPDU\] Light PF, from his first dash to his fall (no health or enrage)
+    - P3 Titan _EU_ \[LPDU\] Light PF, from his landing to his fall (no health or enrage); its gaols are Titan Gaols' _by [Asunnya](https://github.com/Asunnya)_
+    - P4 Ultima Weapon _EU_ \[LPDU\] Light PF, from Titan's fall to Ultima's, starting at any of its five parts (no health or enrage); it builds on Ultimate Predation and Suppression _by [WorstAquaPlayer](https://github.com/WorstAquaPlayer)_ and Ultimate Annihilation _by [Asunnya](https://github.com/Asunnya)_
 - The Unending Coil of Bahamut (Ultimate) _by [RoarkGit](https://github.com/RoarkGit)_
     - P1 Twintania _EU_ \[LPDU\] Light PF, from the pull to her third neurolink (no health)
     - P2 Nael deus Darnus _EU_ \[LPDU\] Light PF, from Heavensfall to her fall after the divebombs (no health)
-    - P3 Bahamut Prime _EU_ \[LPDU\] Light PF, from Seventh Umbral Era through Quickmarch, Blackfire and Fellruin (no health)
+    - P3 Bahamut Prime _EU_ \[LPDU\] Light PF, from Seventh Umbral Era to Grand Octet (no health)
     - P4 Twintania and Nael _EU_ \[LPDU\] Light PF, from Bahamut Prime's favour to both falling (no health)
     - P5 Golden Bahamut _EU_ \[LPDU\] Light PF, from Phoenix's raise to the Morn Afah enrage (no health), the Exaflares among it
 - The Epic of Alexander (Ultimate)

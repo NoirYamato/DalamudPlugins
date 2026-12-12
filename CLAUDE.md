@@ -125,6 +125,25 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   her lines; in `UwuActions.cs` Garuda's P1 attacks and Gigastorm's bar; in `UwuUtils.cs` `IsWoken`,
   `ChargeOrAwaken` and `ChargesToAwaken`; in `ScenarioCatalog.cs`, a `using` and one entry ahead of upstream's Titan
   Gaols; in upstream's `README.md`, its line under UWU;
+- UWU P2 Ifrit (below), in NoirMech's `Ifrit` phase of upstream's `UwuZone.cs` ("P2", after Garuda's): one scenario,
+  `P2Ifrit/`, "Ifrit", with an `[LPDU] Light PF` strat, from his first dash to his fall; in upstream's
+  `UwuConstants.cs` his lines, auto-attack and nail summon; in `UwuActions.cs` his P2 attacks, his swing and nail
+  summon, Incinerate's effect delay and Inferno Howl's lock; in `ScenarioCatalog.cs`, a `using` and one entry after
+  Garuda's; in upstream's `README.md`, its line under UWU;
+- UWU P3 Titan (below), in upstream's `Titan` phase of `UwuZone.cs` ("P3"), with `ArenasSwitchedAfterTitan` there (the
+  arenas his fall switches): one scenario, `P3Titan/`, "Titan", with an `[LPDU] Light PF` strat, from his landing to
+  his fall; in upstream's `UwuConstants.cs` a helper's BNpcBase and his four lines; in `UwuActions.cs` his P3 attacks
+  (the landing Geocrush, Earthen Fury, the busters, his Weight of the Land and Landslide bars, P3's Tumult) and Rock
+  Throw's lock (2.1 to 0.9 s, as his swings show); in `ScenarioCatalog.cs` its entry in place of upstream's Titan
+  Gaols, whose files and tests stay, off the menu; in upstream's `README.md`, its line under UWU in place of Titan
+  Gaols';
+- UWU P4 Ultima (below), in NoirMech's `UltimaWeapon` phase of upstream's `UwuZone.cs` ("P4", after Titan's): one
+  scenario, `P4Ultima/`, "Ultima Weapon", with an `[LPDU] Light PF` strat, from Titan's fall to Ultima's in five parts
+  and a "Start at" row; in upstream's `UwuConstants.cs` Lahabrea's and the bits' rows, his lines, P4's action and
+  status ids; in `UwuActions.cs` P4's attacks and limit breaks; in `ScenarioCatalog.cs` its entry in place of
+  upstream's Ultimate Predation, Annihilation and Suppression, whose files and tests stay, off the menu (upstream's
+  `UltimatePredationScenarioTests` reads `ActiveScenario` for it); in upstream's `README.md`, its line under UWU in
+  place of those three;
 - DSR P3 Nidhogg: upstream's Easthogg (LPDU) strat listed first in its `AiStrats`, so EU and it are the default pick,
   and upstream's Westhogg (NAUR) at index 1. Both are `DsrP3NidhoggAi`, which gains a `Group`: "EU" for Easthogg, "NA"
   for Westhogg. Upstream's `DsrP3NidhoggScenarioTests` pass `NaStrat = 1`;
@@ -4297,3 +4316,156 @@ Built and tested in the cloud only (Linux container), never on the PC.
   suite green. Its tests have no bucket in `tools/test.ps1` and fall to the rest.
 - In-game checks owed: the phase's weather and track, the bubble's look, the sisters' spots and warps, her animations,
   lines and swings, her fall and light, and that the menu shows her first under UWU.
+
+## UWU P2 Ifrit
+`Scenarios/Uwu/P2Ifrit/`, "P2 Ifrit", in NoirMech's `UwuZone.Ifrit` phase (weather 26, UNVERIFIED; Garuda's track 544
+until Ifrit's, 545, at 17.82, as the fight changes it after his first Hellfire), second under UWU. One strat, EU
+`[LPDU] Light PF`, from the same sources as P1's. Party-only. Built and tested in the cloud only.
+- The clock is the user's pulls' plus 5.12 s (their t0 is the opening Crimson Cyclone's cast, 5.12 here, after Ifrit
+  warps in at 2.93). Every cast, animation, warp, line, spawn and turn to targetable is within about 0.2 s of their
+  medians: he lands in the middle facing south at 10.15 and 73.22 (and 134.0 after the woken dashes), targetable at
+  12.29, 75.30 and 134.83; his lines (`BattleTalkId` 19305 to 19309) at 12.32, 20.42 and 36.62, as he wakes and as he
+  falls; the nail summon's bar at 36.72, the nails in at 39.2 and targetable at 40.82; the cardinal dashes' clones in
+  at 94.82 from south and east, each casting 2.2 s after its warp, as the clear's do at 97.02.
+- Script and check as P1: no health, the nails die on the fight's times (60.2, 63.4, 66.6, 69.8, in the strat's order
+  south-east, south-west, north-east, north-west of relative north), his woken moves play only if he woke, and he
+  falls at 166.5, after his last Flaming Crush and just before his enrage, without dying (line, untargetable, warp-out
+  0.09 s on). His light is P3's: it shows as Titan's phase opens.
+- His swings (`UwuAutoAttacks`, 11089 at the main tank, the off tank holding him through the Incinerates) start at
+  36.6, after the nail summon, and again at 84.5 and 150.3 after his landings: holds the fight plays. They match the
+  user's clear (+5.12) within 0.1 s through 106.3, where his clear's fall came; the woken moves and the late fall
+  carry them on.
+- Waking him: an Eruption that catches a nail stacks it (up to two); a nail that dies on two charges him 0.4 s later,
+  as its Infernal Surge reaches him, with his line on the fourth. Unwoken by the second Inferno Howl (84.74), the run
+  fails ("Ifrit wasn't woken").
+- Inferno Howl marks a healer: 0.9 s after it the healer takes Searing Wind (18 s, 30 woken, UNVERIFIED), which pulses
+  5.05 s on and every 6.03 s, killing anyone else within 14 y (the user: it throws you into the wall). Eruption is his
+  2.2 s bar and four waves 2 s apart under the two farthest from him without Searing Wind (8 y). Vulcan Burst throws
+  nobody (the party counts as shielded, the user's call). Incinerate is a 90-degree cone (UNVERIFIED) with Fire
+  Resistance Down II 1.47 s after it. Crimson Cyclone kills in an 18 y wide line; the blue woken dash leaves a cross
+  45 degrees either side of its line 2.15 s after it decides (UNVERIFIED). Flaming Crush is a stack that kills short.
+- Rolls (`UwuP2IfritState`): the opening dash's cardinal, the outer plumes (north or south, east or west), the nails'
+  layout (the close pair's quadrant; relative north lies between them, the front is their intercardinal, as the user
+  confirmed), the Fetters' DPS, both Howls' healers (the third is the other), the Flaming Crush targets (non-healers,
+  per-seat Yes/No in the settings) and the blue woken dash. Settings force each, and pick which ranged baits the
+  Eruptions from the south-east nail.
+- The strat (`UwuP2IfritLpduAi`) is a list of beats the human suite also reads: the middle; beside the opening dash
+  (sprinting); OT on C and party on A for the Incinerates; the close nails (party 2.5 y toward relative north, MT 3.6,
+  the other healer in the middle); the Howl's healer 17 y relative south; R1 and R2 stepping their Eruptions round the
+  nails at 15 y; the middle; the front at 15 y (MT 17.5) for the second set; the Howls' healers on the wall 90 degrees
+  off the front; the crushes shared; the woken dashes (`WokenDashes`); the last wall and the last Eruptions.
+- Tests: `UwuP2IfritScenarioTests` (each rule) and `UwuP2IfritLpduHumanTests` (`UwuP2IfritHuman` in every seat,
+  walking or sprinting, 0 to 0.5 s late, over four pinned rolls). Soak filter
+  `FullyQualifiedName~ScenarioCatalogTests&Name~Ifrit` (2000 seeds clear). No bucket in `tools/test.ps1`.
+- In-game checks owed: weather and tracks, his warps and landings, lines, swings, the nails and their surges, the
+  clones' warps, Searing Wind's look and the menu's order.
+
+## UWU P3 Titan
+`Scenarios/Uwu/P3Titan/`, "P3 Titan", in upstream's `UwuZone.Titan` phase (weather 29, UNVERIFIED; track 546), third
+under UWU, in place of upstream's Titan Gaols. One strat, EU `[LPDU] Light PF`, from the same sources as P1's. Party-only.
+Built and tested in the cloud only.
+- The clock is the user's pulls' plus 2.56 s (their t0 is the landing Geocrush's cast, 2.56 here). Casts, lines,
+  turns to targetable, jumps, bombs, gaols, Tumults and weights sit within about 0.2 s of the medians of the user's
+  172 pulls that reached Titan: the landing at 2.56 (he shows as it ends, by a WarpEnd timeline, UNVERIFIED), the
+  busters at 19.19/22.31, 119.96/124.07 (off tank) and 144.92/149.01, the jumps at 32.67 and 87.01 (he turns to the
+  cardinal 0.4 s before he turns untargetable, the party's tell; the floor shrinks to 16 y and then 12 y), Upheaval and
+  its five bombs plus a sixth, the gaols at 51.26, the Tumults at 57.34 (8), 112.23 (6) and 161.72 (8), and his fall at
+  175.0. He falls without dying (line, untargetable, warp-out 0.09 s on); his light (`UwuLight`) shows 2.02 s on, the
+  arenas switch at 3.16 and four helpers go to the cardinals 18 y out and play timeline 449 at 3.25, as the logs' do
+  (UNVERIFIED that it draws anything).
+- His swings (`UwuAutoAttacks`, at the main tank, the off tank holding him from 66.5 to 126.17) pause for his own
+  casts and the sets of Tumults, and wait out Boulder's lock (1.7 s, UNVERIFIED) and Rock Throw's (0.9, UNVERIFIED);
+  they match the user's clear within 0.1 s through his fall.
+- The gaols are upstream's: a gaol bursts when a Burst or another gaol's Freefire hits it; its prisoner is freed 1.1 s
+  on; its sludge comes 0.85 s on and kills from 1.8 s on, out to 5 y past the player's hitbox (UNVERIFIED; retail's
+  is a DoT), and charges Titan every 3 s while he touches it. The fourth charge wakes him, with his line; unwoken at
+  72.0 the run fails ("Titan wasn't woken"). The healer's gaol is broken by the party on the fight's time (103.86) and
+  leaves no sludge. Where each gaol stood is kept (`UwuP3TitanState.Gaols`) so a freed prisoner runs out from it.
+- Rolls (`UwuP3TitanState`): Ifrit's fall point (from P2), the two jump cardinals, the safe side, the gaol targets
+  (never the main tank; LPDU priority orders them), each Landslide's aim, each wave's weight targets (any seat, the
+  main tank too), the healer's gaol and the merry-go-round's first bomb (the rest clockwise on the intercardinals 4.24
+  y out). Landslide aims as the logs show: the first at the middle, the second at a player the gaols spare, the third
+  random, the fourth at the gaoled healer, the fifth at anyone but the main tank. Settings force the jumps, the
+  healer's gaol and each seat's gaol (Yes/No), and pick Ifrit's light (R2 default), Titan's light (M1 default) and
+  Automarkers (on by default: Attack1-3 on the gaols in priority at 46.31, cleared at 58.0).
+- The strat (`UwuP3TitanLpduAi`) is a list of beats the human suite also reads (`SpotsOf`), from the user's text: the
+  north wall, R2 into Ifrit's light, the party on A with the main tank on C, the first jump's spots written east of
+  the middle and turned (`FromJumpFrame`), the gaol chain and freed prisoners out of their sludge, the Tumults, the
+  second jump, the healer's gaol on waymark 4 and the merry-go-round. Beats with `Plans` pick each seat's nearest spot
+  clear of every hazard decided before `Until` (`NearestClear`, a 0.5 y grid over the whole floor, a 1.2 y margin), and
+  a beat with `ThenAt` takes only a spot that leaves a way on clear of the next window's hazards (`HasAWayOn`); with
+  no spot clear it tries a 0.9 y margin, then the spot with the most room from the nearest hazard, then the next
+  (`Roomiest`). Where a seat may be as a hazard lands spans a human leaving 0.6 s late at 6 y/s to a bot leaving at
+  once at its 6.5 y/s (`AiManager.RunSpeed`). The
+  main tank keeps Titan within 7.5 y (`KeepsTitan`) unless that costs more than 3 y over a spot anywhere
+  (`ReachDetour`), since a long detour across the floor drops it off the edge.
+- The merry-go-round is the user's text, his call over his logs: tanks and melee on Titan's wall, ranged and healers
+  opposite, each group stepping right, left, right as it looks into the arena (40 degrees each way). His logs (85
+  pulls) show everyone but the main tank running clockwise round an 11 y ring instead. Bury and Burst reach past the
+  bomb's hitbox, 1.30 y from its model's radius in game data.
+- Tests: `UwuP3TitanScenarioTests` (each rule, rolls pinned) and `UwuP3TitanLpduHumanTests` (`UwuP3TitanHuman` in
+  every seat, walking or sprinting, 0 to 0.5 s late, over four pinned rolls; it walks round sludge as the bots do,
+  runs straight out of its own gaol's, and a gaol drops the walk it was on). Soak filter
+  `FullyQualifiedName~ScenarioCatalogTests&Name~Titan&Name!~pauses&Name!~moves` (2000 seeds clear). No bucket in
+  `tools/test.ps1`.
+- In-game checks owed: weather and track, his landing reveal and jumps, lines, swings, the gaols' and sludge's look,
+  the merry-go-round's bombs, the light, the fall's arena switch and helpers, and the menu's order.
+
+## UWU P4 Ultima
+`Scenarios/Uwu/P4Ultima/`, "Ultima Weapon", in NoirMech's `UwuZone.UltimaWeapon` phase ("P4", weather 95 UNVERIFIED,
+Titan's track 546 until Lahabrea leaves, then 547), fourth under UWU, in place of upstream's Ultimate Predation,
+Annihilation and Suppression, whose files and tests stay, off the menu. One strat, EU `[LPDU] Light PF`, from the same
+sources as P1's. Party-only. Built and tested in the cloud only.
+- Five parts (`UwuP4Part`), each starting 3 s before its first cast and played First to Last (`UwuP4Parts`): Beyond
+  Limits (Freefire, the magitek bits, Lahabrea, Ultima's first Ultima, the absorbs, Tank Purge, the Viscous and Homing
+  Lasers), Ultimate Predation with its active phase, Ultimate Annihilation, Ultimate Suppression and Aetheric Boom with
+  the Primal Roulette and Ultima's fall. Each part sits on the phase's clock (`FightClock`: -19.3, 89.05, 167.474,
+  225.364, 284.409; zero is Lahabrea's Blight as the user's clear played it). A later "Start at" puts Ultima, the party
+  (`StartSpots`) and their statuses where the phase so far leaves them.
+- Timings are the medians of the user's pulls (71 reached P4, 48 Annihilation, 22 Suppression, 2 the Boom: the clear
+  and a Sabik wipe), within about 0.2 s. Freefire kills nearer than 15 y (no HP: everyone under 12 y died, 3 of 7
+  between 12 and 16 y). The three limit breaks the lights earned are pressed by the seats that took them (Garuda's
+  healer, Ifrit's ranged, Titan's melee), the tank's by the tank the settings name; a seat the human sits in is theirs
+  to press, and each one unpressed or misplaced wipes the party.
+- Ultima's swings (`UwuAutoAttacks`, 3.04 s) pause for his casts as P1-P3's do; none from Annihilation's cast until he
+  is back in the middle, none in Suppression from its cast to the Boom but at most one before it; in the Boom he
+  follows his main tank, each primal call (1.7 s bar, lock 0.6 UNVERIFIED) leaves a 5.04 s gap, the Viscous none, and
+  he swings no more once he steps north to fall. The clear's swings match within 0.25 s.
+- Annihilation: weights on players' spots, Eyes, Crush, four Aetheroplasm orbs at Ultima's east foot popped by the
+  tanks and the "Annihilation melee", Searing Wind on a healer (a pulse on anyone else kills: it knocks into the wall),
+  two Mesohighs that take Thermal Low off whom they land on, Ifrit turning back to the centre for his dash (when he
+  turns is UNVERIFIED), Titan's Landslides, Tank Purge. Weights never land on the Mesohigh holder; Feather Rain 1
+  passes over whom Mesohigh 1 hit (why is UNVERIFIED).
+- Suppression: Garuda's Mistral Song on whoever stands nearest her at her cast (snapshot time UNVERIFIED), the sisters'
+  half-plane songs on the two marked players (which sister takes which marker UNVERIFIED), Ultima turning to nothing
+  for the lasers, the Light Pillar at the centre and six puddles on spots its player stood 0.6 s before (the player it
+  chases, H1 by default, UNVERIFIED), eruptions 3/3/2/2 under the same three non-tanks, the gaol on the Rock Throw
+  target's spot, four Razor Plumes looping at about 16.5 y from d+20.1 (touch ~1 y fires a lethal Featherlance), Super
+  Cyclone pushing them out to fire together, or, with no Super Cyclone, flying at the stack (both played), the Mesohigh
+  on the main tank and Ultima's second Ultima against the tank limit break 3. The non-tanks line up on the north-west
+  wall by the "Suppression lineup" setting (H1, H2, M1, M2, R1, R2 west to north by default).
+- Aetheric Boom: Ultima knocks everyone out 10 y (UNVERIFIED; the logs show 6-10 y as players run back; Surecast stops
+  it). Eight Ultimaplasm orbs in four pairs; the south pairs stand still, the north pairs drift together at 0.6 y/s
+  from B+3.3 until one of theirs is touched, and a pair whose orbs meet within 2 y fails the run (UNVERIFIED). A
+  touched orb bursts 0.84 s on (from the touch or its arming, UNVERIFIED), hides 0.55 s on and its partner goes at
+  0.75; what a south pair left alone does is not played. The orbs' pair link (the game's parentId) is not sent. Three
+  Viscous holders burst 20 s apart. The roulette's three 20 s slots: Ifrit (three edge dashes, three Eruptions on
+  random players, Hellfire), Garuda (Wicked Wheel, Tornado, Aerial Blast, a Feather Rain), Titan (three sets of
+  Weights on the same four players, why those four UNVERIFIED; Earthen Fury); each primal warps out at its logged
+  leave time. Then Ultima steps north and falls; the arena floor plays its dim (1,2) and clear (4,8) beats. The exit
+  portal is not played.
+- Rolls (`UwuP4UltimaState`, all from `world.Rng`): Predation's corners and Titan's wall, Annihilation's Titan side
+  and Searing Wind healer, Suppression's duties, the roulette order (the three the logs show), the Viscous holders,
+  the roulette's Eruption and Weights targets. Settings force each, and pick the lights' holders (H1, R2, M1), the
+  Annihilation melee (M1), the tank limit break 3 (MT) and the lineup.
+- The strat (`UwuP4UltimaLpduAi`, one partial per part) is beats as P3's, read by the human suite (`SpotsOf`), with the
+  same planner (`Plans`, `Until`, `ThenAt`, `NearestClear`, `Roomiest`). The main tank's Suppression Mesohigh walk is
+  three beats so it plans round each set of Titan's landslides.
+- Tests: `UwuP4UltimaBeyondLimitsTests` (each limit break's rule) and `UwuP4UltimaLpduHumanTests` (`UwuP4UltimaHuman`
+  in every seat, walking or sprinting, 0 to 0.5 s late: Beyond Limits and Predation, Annihilation, Suppression, the
+  roulette in each order). Soaks clear: Suppression alone 500 seeds, the Boom alone 300, the whole phase 200.
+  Upstream's `UltimatePredationScenarioTests` reads `ActiveScenario`, as it is off the menu. No bucket in
+  `tools/test.ps1` (the human suites fall to the rest).
+- In-game checks owed: weather and tracks, Lahabrea and the bits, the limit break presses, every primal's spots and
+  turns, the plumes' loop and fly-in, the Light Pillar's chase, the orbs' look and pairing, the knockback, the
+  roulette's visuals, Ultima's swings and fall, the arena's end beats, and the menu's order.
