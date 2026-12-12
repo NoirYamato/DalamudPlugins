@@ -5,7 +5,7 @@
         "Punchline":  "AnoMech with EU LPDU strats for TOP and TEA. Go to an inn and start practice.",
         "Description":  "A modified version of AnoMech by Anomek with EU LPDU strats for TOP and TEA, and a pause for studying mechanics mid-run. Disable AnoMech while using NoirMech.",
         "InternalName":  "NoirMech",
-        "AssemblyVersion":  "0.5.2.13",
+        "AssemblyVersion":  "0.5.2.14",
         "RepoUrl":  "https://github.com/NoirYamato/DalamudPlugins",
         "ApplicableVersion":  "any",
         "Tags":  [
@@ -24,14 +24,14 @@
                  ],
         "DalamudApiLevel":  15,
         "IconUrl":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/icons/noirmech.png",
-        "DownloadLinkInstall":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/NoirMech/NoirMech-0.5.2.13.zip",
-        "DownloadLinkTesting":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/NoirMech/NoirMech-0.5.2.13.zip",
-        "DownloadLinkUpdate":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/NoirMech/NoirMech-0.5.2.13.zip",
+        "DownloadLinkInstall":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/NoirMech/NoirMech-0.5.2.14.zip",
+        "DownloadLinkTesting":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/NoirMech/NoirMech-0.5.2.14.zip",
+        "DownloadLinkUpdate":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/NoirMech/NoirMech-0.5.2.14.zip",
         "IsHide":  false,
         "IsTestingExclusive":  false,
         "DownloadCount":  0,
-        "LastUpdate":  "1796993455",
-        "Changelog":  "Bug fixes and improvements"
+        "LastUpdate":  "1797057588",
+        "Changelog":  "Added UCoB and UWU"
     },
     {
         "Author":  "Noir Yamato",
