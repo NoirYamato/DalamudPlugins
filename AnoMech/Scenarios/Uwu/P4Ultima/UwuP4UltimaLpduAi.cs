@@ -49,8 +49,7 @@ public sealed partial class UwuP4UltimaLpduAi : IScenarioAi<UwuP4UltimaState>
         world.Events.Add(0f, () => PutEveryoneOn(StartSpots(state.Parts.First)));
         foreach (var beat in Beats())
             ai.Move(beat.At, () => AiMove.Create(SpotsOf(beat)).NaturalOrder(), beat.Jitter, beat.Arrival);
-        if (state.Parts.Plays(UwuP4Part.BeyondLimits)) PressTheLimitBreaks(state.Parts.Start(UwuP4Part.BeyondLimits));
-        if (state.Parts.Plays(UwuP4Part.Suppression)) PressForTheSecondUltima(state.Parts.Start(UwuP4Part.Suppression));
+        foreach (var press in Presses()) PressAt(press);
     }
 
     internal void Bind(UwuP4UltimaState s, SimWorld w)

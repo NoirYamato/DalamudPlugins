@@ -18,13 +18,27 @@ public sealed partial class UwuP4UltimaLpduAi
 
     private Vector2?[] EveryoneInTheMiddle() => Ring(WaymarkFour, Spread);
 
-    private void PressTheLimitBreaks(float s)
+    internal sealed record LimitBreakPress(float At, PartyRole Seat, Func<SimCharacter?> Aim, float GivingUpAfter);
+
+    internal IReadOnlyList<LimitBreakPress> Presses()
+    {
+        var parts = state.Parts;
+        var presses = new List<LimitBreakPress>();
+        if (parts.Plays(UwuP4Part.BeyondLimits)) presses.AddRange(BeyondLimitsPresses(parts.Start(UwuP4Part.BeyondLimits)));
+        if (parts.Plays(UwuP4Part.Suppression)) presses.Add(PressForTheSecondUltima(parts.Start(UwuP4Part.Suppression)));
+        return presses;
+    }
+
+    private IEnumerable<LimitBreakPress> BeyondLimitsPresses(float s)
     {
         var f = s + FreefireAfterStart;
-        PressAt(f + CasterPress, state.TakesIfritsLight, () => null, f + BitsCast + SelfDetonateDecides - MeteorLandsAfter);
-        PressAt(f + HealerPressAfterTheStun, state.TakesGarudasLight, () => null, f + BlightAt + DoomLasts);
-        PressAt(f + MeleePress, state.TakesTitansLight, () => state.Lahabrea, f + DarkIVAt + DarkIVDecides - MeleeLimitBreakLandsAfter);
-        PressAt(f + TankPress, state.TankLimitBreak, () => null, f + UltimaCast + UltimaDecides);
+        return
+        [
+            new(f + CasterPress, state.TakesIfritsLight, () => null, f + BitsCast + SelfDetonateDecides - MeteorLandsAfter),
+            new(f + HealerPressAfterTheStun, state.TakesGarudasLight, () => null, f + BlightAt + DoomLasts),
+            new(f + MeleePress, state.TakesTitansLight, () => state.Lahabrea, f + DarkIVAt + DarkIVDecides - MeleeLimitBreakLandsAfter),
+            new(f + TankPress, state.TankLimitBreak, () => null, f + UltimaCast + UltimaDecides),
+        ];
     }
 
     private IEnumerable<Beat> BeyondLimitsBeats(float s)
@@ -45,8 +59,8 @@ public sealed partial class UwuP4UltimaLpduAi
         return spots;
     }
 
-    private void PressAt(float at, PartyRole seat, Func<SimCharacter?> aim, float givingUpAfter) =>
-        world.Events.Add(at, () => Press(seat, aim(), givingUpAfter));
+    private void PressAt(LimitBreakPress press) =>
+        world.Events.Add(press.At, () => Press(press.Seat, press.Aim(), press.GivingUpAfter));
 
     private void Press(PartyRole seat, SimCharacter? aim, float givingUpAfter)
     {
