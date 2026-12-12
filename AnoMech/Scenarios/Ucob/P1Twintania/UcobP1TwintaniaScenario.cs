@@ -36,8 +36,8 @@ public sealed class UcobP1TwintaniaScenario : IScenario
     private const float HerNeurolinkAt = 2.92f;
 
     // A twister drops this long after its bar starts.
-    private const float TwistersDropAfter = 1.93f;
-    private const float LiquidHellApart = 1.16f;
+    public const float TwistersDropAfter = 1.93f;
+    public const float LiquidHellApart = 1.16f;
 
     public string Name => "Twintania";
     public IPhase Phase => UcobZone.P1;

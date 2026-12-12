@@ -146,9 +146,9 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   `peerDispelled` (`RelayWire.PeerMessageTypes` still lists it, harmlessly);
 - the Automarkers setting (`Scenarios/Automarkers.cs`, On/Off, default On): a party-setup option rather than a
   roll, which the P3 Intermission, P3 Monitors and both P5 Delta strats read to place signs;
-- the pull-log reports (below): two [Explicit] tests in `tests/AnoMech.Tests/Reports/`, one for TOP and one for TEA,
-  that check their values, UNVERIFIED or settled, against the user's ACT logs, and the ACT log parser they read them
-  with;
+- the pull-log reports (below): three [Explicit] tests in `tests/AnoMech.Tests/Reports/`, one each for TOP, TEA and
+  UCoB, that check their values, UNVERIFIED or settled, against the user's ACT logs, and the ACT log parser they read
+  them with;
 - Retry and Drill (below): `Core/Game/RollReplay.cs`, which upstream's `PracticeLoop` owns and reports every run to
   (it keeps a replayed roll off the streak and lets Drill make the restart); upstream's `RunController` is `partial`,
   with Retry in `RunController.Retry.cs` and a `checkSettings` flag on its `StartRefusal`; in upstream's `Plugin`,
@@ -697,6 +697,21 @@ anywhere, since they hold other players' names.
     target (17.2). The others read so on the logs added since P2 was measured: the bosses' walk, hold and Provoke,
     the stacks' counts and moves, Photon's hits on the living, Missile Command's markers and Ice Missile, Heavy's
     count, the shield's front, Whirlwind 2 and Flarethrower's pick.
+- UCoB's report is `Reports/UcobPullLogs/UcobPullLogReport.cs` (`UcobUnverifiedValues`, run the same way with
+  `--filter Name=UcobUnverifiedValues`, writing `pull-logs/ucob-unverified.txt`); `UcobPullLogsTests` is its companion.
+  Its measures (`UcobPullLogReport.Measures`) are each phase's timeline and the bosses' auto-attacks. A timeline row
+  holds an event's time into its part against the sim's, on the part's own clock as the scenario counts it (the
+  report's notes name them: P1's pull from the combat flag and each later stretch from its neurolink's appearing, P2's
+  N and D, P3's T and each trio's bar, P4's A, P5's first Morn Afah's bar, since nothing marks the run's start 40 s
+  after Teraflare), the row's occurrence-th event of its kind in the part; a part's lines under 0.2 s apart are one
+  event. A row points at the line that holds its time: P1's and P5's literals in `Run` are read off that line's own
+  text (`UcobTimelineRow.Literal`), so an edit to one leaves its line unfound and fails `UcobPullLogsTests`; P2's,
+  P3's and P4's are their scenarios' public constants. The auto-attacks: each stretch's first swing (a timeline row,
+  P3's in `UcobP3AutosPullLogs` with none in Grand Octet) and each boss's beat, the gaps under 4 s between its swings
+  with nothing else of its own between them. Unlike TEA's, UCoB's pulls are read on ACT's own stamps, the lines
+  written from the client's memory (the combat flag, a neurolink's or a twister's appearing) left a few tenths of a
+  second ahead of the packets', as the scenarios' times were measured. It has not yet run on the user's logs (only
+  the UCoB-era archives, `Network_2730`, hold UCoB pulls): it runs on the PC with the release.
 - ACT's folder may hold only recent logs: older ones have been moved out of it into an archive folder and renamed,
   and the reports read the network logs in the folders they are given. Name both (`<FFXIVLogs>;<FFXIVLogs>\fflogsarchive`)
   to read every pull; the archive held 104 logs, 7.7 GB, in December 2026.

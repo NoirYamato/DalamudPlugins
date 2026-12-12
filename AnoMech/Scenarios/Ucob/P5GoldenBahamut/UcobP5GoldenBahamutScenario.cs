@@ -35,10 +35,10 @@ public sealed class UcobP5GoldenBahamutScenario : IScenario
     private const float BgmHisAt = 3.61f;
 
     // A follow-up hit's time after the cast's own.
-    private const float AkhMornSecondHitAfter = 2.1f;
-    private const float AkhMornHitsApart = 1.07f;
-    private const float EnrageHitsApart = 1.3f;
-    private const int EnrageFollowUps = 7;
+    public const float AkhMornSecondHitAfter = 2.1f;
+    public const float AkhMornHitsApart = 1.07f;
+    public const float EnrageHitsApart = 1.3f;
+    public const int EnrageFollowUps = 7;
 
     public string Name => "Golden Bahamut";
     public IPhase Phase => UcobZone.P5;
