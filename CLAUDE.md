@@ -3885,8 +3885,7 @@ party-only, no solo or multiplayer. Upstream's "Wormhole" scenario, listed after
   tests green; a change to a shared piece (`TeaPresses`, `TeaTankShare`, `TeaPlaints`, `TeaBoss`, `TeaBossCone`,
   `TeaParty`) also needs its own tests and P1's, P2's and P4's suites green.
 - The gate's buckets are `tea-p3-human` and `tea-p3` (every other `TeaP3AlexanderPrime` class); `-Phase TeaP3` runs
-  them with Wormhole's and the catalog-wide cases for Alexander Prime (Wormhole, off the menu, has none now: no sunny day,
-  pause sweep or lint case). The soak filter is
+  them with Wormhole's own classes and the catalog-wide cases for Alexander Prime and Wormhole. The soak filter is
   `FullyQualifiedName~ScenarioCatalogTests&Name~Alexander&Name~Prime`.
 - The values above are upstream's reference timeline (its whole P3 before it was trimmed to Wormhole), Alninio's board
   and the Action sheet. The TEA pull-log report measures them (`TeaP3*PullLogs`), and the retune its first run asked for
