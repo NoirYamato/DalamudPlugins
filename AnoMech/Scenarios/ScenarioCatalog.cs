@@ -114,6 +114,11 @@ public sealed class ScenarioCatalog
         new TopP5OmegaScenario(),
         new TopP6GauntletScenario(),
         new DsrP3NidhoggScenario(),
+        new TeaP1LivingLiquidScenario(),
+        new TeaP1LimitCutScenario(),
+        new TeaP2BjccScenario(),
+        new TeaP3AlexanderPrimeScenario(),
+        new TeaP4PerfectAlexanderScenario(),
         new UwuP1GarudaScenario(),
         new UwuP2IfritScenario(),
         new UwuP3TitanScenario(),
@@ -123,10 +128,5 @@ public sealed class ScenarioCatalog
         new UcobP3BahamutPrimeScenario(),
         new UcobP4TwintaniaNaelScenario(),
         new UcobP5GoldenBahamutScenario(),
-        new TeaP1LivingLiquidScenario(),
-        new TeaP1LimitCutScenario(),
-        new TeaP2BjccScenario(),
-        new TeaP3AlexanderPrimeScenario(),
-        new TeaP4PerfectAlexanderScenario(),
     ]);
 }

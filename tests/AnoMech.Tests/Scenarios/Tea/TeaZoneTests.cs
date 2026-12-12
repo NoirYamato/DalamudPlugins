@@ -109,6 +109,22 @@ public class TeaZoneTests
         Assert.That(run.Deaths[0].Cause, Does.Contain(TeaZone.WentPastTheRim));
     }
 
+    // TEA sits on the menu after DSR and ahead of UWU and UCoB.
+    [Test]
+    public void TheMenuListsTeaAfterDsrAndAheadOfUwuAndUcob()
+    {
+        Assert.That(ScenarioCatalog.Create().Zones.Select(zone => zone.Name), Is.EqualTo(new[]
+        {
+            "Dancing Mad",
+            "Futures Rewritten",
+            "The Omega Protocol",
+            "Dragonsong's Reprise",
+            "The Epic of Alexander",
+            "The Weapon's Refrain",
+            "The Unending Coil of Bahamut",
+        }));
+    }
+
     // Upstream's I1 Limit Cut stays off the menu beside NoirMech's own, which plays the same intermission on its own clock,
     // and upstream's Wormhole beside Alexander Prime, which plays it as a part; the files and tests of both stay, the tests
     // running them outside the catalog. The phases read P1, P2, P3, then P4.

@@ -71,9 +71,9 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   pull to the kill (the strat's pull is in `TeaP1LivingLiquidLpduAi.Pull.cs`, and the scenario's `OnStatusLost` hears
   a Throttle the engine takes off), and `P1LimitCut/`, the intermission, on the rules upstream's I1 Limit Cut plays
   for where Cruise Chaser lands, whom his charge throws (the engine's `OnNotFacingCaster`) and when his
-  vulnerabilities go, on its own clock. In upstream's `ScenarioCatalog.cs` TEA comes last: these two, then P2's, then
-  NoirMech's P3 Alexander Prime, then P4's; upstream's I1 Limit Cut and P3 Wormhole are left off the menu, their files
-  and tests kept (they run through the catalog-less `ScenarioRun`);
+  vulnerabilities go, on its own clock. In upstream's `ScenarioCatalog.cs` TEA comes after DSR and ahead of UWU and
+  UCoB: these two, then P2's, then NoirMech's P3 Alexander Prime, then P4's; upstream's I1 Limit Cut and P3 Wormhole
+  are left off the menu, their files and tests kept (they run through the catalog-less `ScenarioRun`);
 - TEA P2 (below), in a `P2` phase of NoirMech's in upstream's `TeaZone.cs`, between `P1` and `I1`, on upstream's
   `TeaConstants.Weather.FairSkiesP2` and `TeaConstants.Bgm.P2`: `TeaP2Constants.cs`, `TeaP2Actions.cs`,
   `TeaP2Mechanics.cs` (Brute Justice, Cruise Chaser and the attacks they play), `TeaP2Nisi.cs`, `TeaP2Compressed.cs` and

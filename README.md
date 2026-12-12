@@ -97,6 +97,12 @@ All using default NA pf strats unless noted otherwise:
         - Easthogg (LPDU)
       - NA
         - Westhogg (NAUR)
+- The Epic of Alexander (Ultimate)
+    - P1 Living Liquid _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=898892004518371&preview=1), from the pull to the kill
+    - P1 Limit Cut _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=729899133478371&preview=1)
+    - P2 BJCC _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=329896150768371&preview=1), the split strat, from J Kick to both bosses' fall
+    - P3 Alexander Prime _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=829897075478371&preview=1), from Temporal Stasis to Divine Judgment's last blow, Wormhole with NAUR's moves and LPDU's priority for the Enumerations
+    - P4 Perfect Alexander _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=629893840968371&preview=1), from just before he turns targetable to his fall in Temporal Prison (no health or enrage)
 - The Weapon's Refrain (Ultimate)
     - P1 Garuda _EU_ \[LPDU\] Light PF, from the pull to her fall (no health or enrage)
     - P2 Ifrit _EU_ \[LPDU\] Light PF, from his first dash to his fall (no health or enrage)
@@ -108,12 +114,6 @@ All using default NA pf strats unless noted otherwise:
     - P3 Bahamut Prime _EU_ \[LPDU\] Light PF, from Seventh Umbral Era to Grand Octet (no health)
     - P4 Twintania and Nael _EU_ \[LPDU\] Light PF, from Bahamut Prime's favour to both falling (no health)
     - P5 Golden Bahamut _EU_ \[LPDU\] Light PF, from Phoenix's raise to the Morn Afah enrage (no health), the Exaflares among it
-- The Epic of Alexander (Ultimate)
-    - P1 Living Liquid _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=898892004518371&preview=1), from the pull to the kill
-    - P1 Limit Cut _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=729899133478371&preview=1)
-    - P2 BJCC _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=329896150768371&preview=1), the split strat, from J Kick to both bosses' fall
-    - P3 Alexander Prime _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=829897075478371&preview=1), from Temporal Stasis to Divine Judgment's last blow, Wormhole with NAUR's moves and LPDU's priority for the Enumerations
-    - P4 Perfect Alexander _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=629893840968371&preview=1), from just before he turns targetable to his fall in Temporal Prison (no health or enrage)
 
 ## Details
 
