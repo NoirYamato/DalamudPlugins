@@ -48,8 +48,8 @@ public sealed class UwuP4UltimaState
     public IReadOnlyList<IReadOnlyList<PartyRole>> Active2FeatherRains { get; }
 
     // Annihilation: Ifrit's south corner (Titan takes the other), the Flaming Crush DPS, the Searing Wind healer, the
-    // three Weights of the Land's four targets each, the two Feather Rains' targets, and whom each orb left unpopped goes
-    // after, as a roll into whoever is alive.
+    // order each Weight of the Land set and each Feather Rain takes its targets in (the first alive and not spared), and
+    // whom each orb left unpopped goes after, as a roll into whoever is alive.
     public bool AnnihilationIfritSouthWest { get; }
     public PartyRole FlamingCrushDps { get; }
     public PartyRole SearingWindHealer { get; }
@@ -136,8 +136,8 @@ public sealed class UwuP4UltimaState
         var ifritSouthWest = rolls.NextBool();
         var crush = rolls.Shuffle(Dps).First();
         var searingWind = rolls.NextBool() ? PartyRole.RegenHealer : PartyRole.ShieldHealer;
-        var weights = Enumerable.Range(0, WeightSets).Select(_ => (IReadOnlyList<PartyRole>)rolls.Shuffle(PerRole.All.ToArray()).Take(WeightTargets).ToList()).ToList();
-        var annihilationRains = new[] { Rain(rolls), Rain(rolls) };
+        var weights = Enumerable.Range(0, WeightSets).Select(_ => (IReadOnlyList<PartyRole>)rolls.Shuffle(PerRole.All.ToArray()).ToList()).ToList();
+        var annihilationRains = new[] { (IReadOnlyList<PartyRole>)rolls.Shuffle(PerRole.All.ToArray()).ToList(), rolls.Shuffle(PerRole.All.ToArray()).ToList() };
         var orbChases = Enumerable.Range(0, 4).Select(_ => rolls.Next(8)).ToList();
         var duties = rolls.Shuffle(NonTanks.ToArray()).ToList();
         var lasers = rolls.Shuffle(LaserIds.ToArray()).ToList();

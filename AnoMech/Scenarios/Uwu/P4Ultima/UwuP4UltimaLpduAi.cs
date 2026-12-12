@@ -64,6 +64,7 @@ public sealed partial class UwuP4UltimaLpduAi : IScenarioAi<UwuP4UltimaState>
         var beats = new List<Beat>();
         if (parts.Plays(UwuP4Part.BeyondLimits)) beats.AddRange(BeyondLimitsBeats(parts.Start(UwuP4Part.BeyondLimits)));
         if (parts.Plays(UwuP4Part.Predation)) beats.AddRange(PredationBeats(parts.Start(UwuP4Part.Predation)));
+        if (parts.Plays(UwuP4Part.Annihilation)) beats.AddRange(AnnihilationBeats(parts.Start(UwuP4Part.Annihilation)));
         return beats;
     }
 

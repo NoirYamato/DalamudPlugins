@@ -224,6 +224,17 @@ public sealed partial class UwuP4UltimaScenario : IScenario
         utils.FeatherRain(caster, targetAt, castAt, targets,
             onTargeted: at => state.AddCircle(Flat(at), FeatherRainRadius, castAt + FeatherRainDecides));
 
+    // The first five of `order` alive and not spared as the spots are taken.
+    // UNVERIFIED why Annihilation's first passes over whom the first Mesohigh just hit (the ranged's 1 in 170 in the pulls).
+    private void FeatherRain(Func<SimEnemy?> caster, float targetAt, float castAt, IReadOnlyList<PartyRole> order, Func<PartyRole?> spared) =>
+        When(targetAt, () =>
+        {
+            var skip = spared();
+            var targets = order.Where(role => role != skip && Get(role) is { } member && member.IsAlive()).Take(FeatherRainTargets).ToList();
+            utils.FeatherRain(caster, 0f, castAt - targetAt, targets,
+                onTargeted: at => state.AddCircle(Flat(at), FeatherRainRadius, castAt + FeatherRainDecides));
+        });
+
     // Five lines then the woken five, from where he stands turned toward `aim` (his facing without one). Forewarned, the
     // party has known its lines since he took his spot.
     private void TitanLandslide(Vector3? aim, bool forewarned = false)

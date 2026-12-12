@@ -41,12 +41,16 @@ public sealed partial class UwuP4UltimaScenario
     private const float OrbBurstsAfter = 5.85f;
     private const float ThermalHighLasts = 3f;
     private const float SearingWindLasts = 30f;
+    // The pulls show no swing from his cast until he leaves the north, and his first as he turns targetable in the middle.
+    private const float AnnihilationUltimaLeaves = 47.23f;
+    private const float SwingsAsHeReturns = 0.02f;
 
     private static readonly PartyRole[] ThermalLowHolders = [PartyRole.MainTank, PartyRole.RegenHealer, PartyRole.ShieldHealer, PartyRole.PhysRangedDps];
 
     private readonly List<SimEnemy> unpoppedOrbs = [];
     private readonly Dictionary<SimEnemy, int> orbNeeds = [];
     private SimTether? mesohigh;
+    private PartyRole? mesohighLanded;
 
     public static Vector2 AnnihilationIfrit(bool southWest) => southWest ? SouthWestCorner : SouthEastCorner;
 
@@ -57,6 +61,7 @@ public sealed partial class UwuP4UltimaScenario
         unpoppedOrbs.Clear();
         orbNeeds.Clear();
         mesohigh = null;
+        mesohighLanded = null;
         var ifritAt = AnnihilationIfrit(state.AnnihilationIfritSouthWest);
         var titanAt = AnnihilationTitan(state.AnnihilationIfritSouthWest);
 
@@ -78,6 +83,7 @@ public sealed partial class UwuP4UltimaScenario
         When(s + 14.71f, () =>
         {
             TargetableOn(PartyRole.MainTank);
+            autos.HoldUntil(s + AnnihilationUltimaLeaves + 0.1f);
             Lockon(Get(state.FlamingCrushDps), LockonId.FlamingCrush);
         });
         When(s + 14.80f, () => titan?.Cast(ActionId.WeightOfTheLandTitan, animationLock: 2.1f));
@@ -90,7 +96,7 @@ public sealed partial class UwuP4UltimaScenario
         When(s + 19.43f, () => WarpOut(titan));
         When(s + 19.84f, FlamingCrush);
         When(s + 20.82f, () => WeightOfTheLand(2));
-        When(s + 21.30f, () => Orb(0));
+        When(s + 20.72f, () => Orb(0));
         When(s + 21.93f, InfernoHowl);
         When(s + 23.00f, ResolveMesohigh);
         When(s + 24.79f, () =>
@@ -100,15 +106,20 @@ public sealed partial class UwuP4UltimaScenario
         });
         When(s + 24.95f, UltimaSelf);
         When(s + 25.10f, () => FliesOff(garuda));
-        FeatherRain(() => garuda, s + 25.10f, s + 26.61f, state.AnnihilationFeatherRains[0]);
-        When(s + 27.28f, () => Orb(1));
+        FeatherRain(() => garuda, s + 25.10f, s + 26.61f, state.AnnihilationFeatherRains[0], spared: () => mesohighLanded);
+        When(s + 26.87f, () => Orb(1));
         When(s + 27.60f, () => WarpIn(titan));
-        When(s + 29.15f, () => ifrit?.Cast(Actions.CrimsonCyclone));
+        // UNVERIFIED when he turns back from the healer he howled at: the pulls only show the dash aimed at the centre.
+        When(s + 29.15f, () =>
+        {
+            ifrit?.Face(Vector3.Zero);
+            ifrit?.Cast(Actions.CrimsonCyclone);
+        });
         When(s + 29.86f, SearingWind);
         When(s + 30.75f, () => TitanLandslide(aim: null, forewarned: true));
         When(s + 31.03f, UltimaSelf);
         When(s + 33.25f, () => WarpIn(garuda));
-        When(s + 33.32f, () => Orb(2));
+        When(s + 32.99f, () => Orb(2));
         When(s + 34.27f, () => Afterburns(ifritAt));
         When(s + 34.98f, EyeOfTheStorm);
         When(s + 35.34f, TetherMesohigh);
@@ -116,17 +127,21 @@ public sealed partial class UwuP4UltimaScenario
         When(s + 37.07f, () => WarpOut(titan));
         When(s + 37.17f, UltimaSelf);
         When(s + 39.21f, () => ultima?.Cast(Actions.TankPurge));
-        When(s + 39.33f, () => Orb(3));
+        When(s + 39.07f, () => Orb(3));
         When(s + 40.42f, ResolveMesohigh);
         When(s + 41.89f, SearingWind);
         When(s + 42.51f, () => FliesOff(garuda));
-        FeatherRain(() => garuda, s + 42.51f, s + 44.02f, state.AnnihilationFeatherRains[1]);
-        When(s + 47.23f, () => ultima?.SetTargetable(false));
+        FeatherRain(() => garuda, s + 42.51f, s + 44.02f, state.AnnihilationFeatherRains[1], spared: () => null);
+        When(s + AnnihilationUltimaLeaves, () => ultima?.SetTargetable(false));
         When(s + 47.32f, () => WarpOut(ultima));
         When(s + 47.90f, SearingWind);
         When(s + 49.41f, () => Place(ultima, Vector2.Zero, 0f));
         When(s + 49.50f, () => WarpIn(ultima));
-        When(s + 51.54f, () => TargetableOn(PartyRole.MainTank));
+        When(s + 51.54f, () =>
+        {
+            TargetableOn(PartyRole.MainTank);
+            autos.HoldUntil(world.Events.Elapsed + SwingsAsHeReturns);
+        });
         When(s + 51.76f, () => ultima?.MoveTo(new Vector3(0f, 0f, -2.8f), 3f, System.MathF.PI));
         When(s + 51.99f, EyeOfTheStorm);
         When(s + 53.90f, SearingWind);
@@ -158,12 +173,16 @@ public sealed partial class UwuP4UltimaScenario
             ifrit?.CastFromHelper(Actions.CrimsonCycloneAwaken, at: new Placement(Ground(edge), FacingCentre(edge)));
     }
 
+    // UNVERIFIED why: the pulls never drop a weight on whoever holds Garuda's Mesohigh tether as a set is cast (the
+    // ranged's 5 in 170 on the third set), so a set passes over the holder.
     private void WeightOfTheLand(int set)
     {
         var decides = world.Events.Elapsed + ThreeSecondBarDecides;
-        foreach (var role in state.Weights[set])
+        var holder = (mesohigh?.B as ISimPartyMember)?.Role;
+        var targets = state.Weights[set].Where(role => role != holder && Get(role) is { } member && member.IsAlive()).Take(WeightTargets);
+        foreach (var role in targets)
         {
-            if (Get(role) is not { } member || !member.IsAlive()) continue;
+            if (Get(role) is not { } member) continue;
             CastOnLocation(titan, Actions.WeightOfTheLand, member.Position);
             state.AddCircle(Flat(member.Position), WeightRadius, decides);
         }
@@ -185,6 +204,7 @@ public sealed partial class UwuP4UltimaScenario
     private void ResolveMesohigh()
     {
         if (mesohigh is not { B: { } holder } tether) return;
+        mesohighLanded = (holder as ISimPartyMember)?.Role;
         garuda?.Cast(Actions.Mesohigh, holder);
         tether.Despawn();
         mesohigh = null;

@@ -33,6 +33,10 @@ public sealed partial class UwuP4UltimaScenario
     public const float LightPillarStep = 3f;
     public static readonly Vector2 UltimaForTheSecondUltima = Vector2.Zero;
     public const float SuppressionUltimaCast = 50.80f;
+    public const float SecondUltimaTargetable = 50.70f;
+    // His clear swung first 10.1 s after the second Ultima turned targetable, and not once from the cast before it.
+    // UNVERIFIED in the one other pull that got that far.
+    public const float SecondUltimaFirstSwing = 10.1f;
 
     private readonly Dictionary<SimEnemy, Vector3> razorPlumes = [];
     private readonly HashSet<SimEnemy> razorPlumesFired = [];
@@ -50,7 +54,11 @@ public sealed partial class UwuP4UltimaScenario
 
         // UNVERIFIED: that the gauge is full again by the second Ultima.
         When(s, () => limitBreaks?.SetGauge(TopP6LimitBreaks.Bars));
-        When(s + 3.00f, () => ultima?.Cast(ActionId.UltimateSuppression, animationLock: 4.5f));
+        When(s + 3.00f, () =>
+        {
+            ultima?.Cast(ActionId.UltimateSuppression, animationLock: 4.5f);
+            autos.HoldUntil(s + SecondUltimaTargetable + SecondUltimaFirstSwing);
+        });
         When(s + 10.52f, () => ultima?.SetTargetable(false));
         When(s + 10.57f, () => WarpOut(ultima));
         When(s + 12.58f, () =>
@@ -143,7 +151,7 @@ public sealed partial class UwuP4UltimaScenario
         });
         When(s + 48.60f, () => Place(ultima, UltimaForTheSecondUltima, 0f));
         When(s + 48.69f, () => WarpIn(ultima));
-        When(s + 50.70f, () => TargetableOn(PartyRole.MainTank));
+        When(s + SecondUltimaTargetable, () => TargetableOn(PartyRole.MainTank));
         When(s + SuppressionUltimaCast, () => ultima?.Cast(ActionId.Ultima, animationLock: 2.1f));
         When(s + SuppressionUltimaCast + UltimaDecides, UltimaLands);
         When(s + 53.37f, () =>
