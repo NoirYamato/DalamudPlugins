@@ -19,6 +19,9 @@ public enum UwuP4SuppressionDuty { LightPillar, MistralSong, Eruption, Gaol }
 
 public enum UwuP4Tank { MT, OT }
 
+// The six non-tanks' order along the north-west wall before Suppression's Eruptions, west to north.
+public enum UwuP4Lineup { HealersMeleeRanged, HealersRangedMelee, MeleeRangedHealers, RangedMeleeHealers }
+
 public enum UwuP4Primal { Garuda, Ifrit, Titan }
 
 // The roulette's three orders, as the plan's sources give them.
@@ -47,6 +50,7 @@ public sealed class UwuP4UltimaStateOverrides
     public UwuP4Melee TakesTitansLight { get; set; } = UwuP4Melee.M1;
     public UwuP4Melee AnnihilationMelee { get; set; } = UwuP4Melee.M1;
     public UwuP4Tank TankLimitBreak { get; set; } = UwuP4Tank.MT;
+    public UwuP4Lineup SuppressionLineup { get; set; } = UwuP4Lineup.HealersMeleeRanged;
 
     // Tests pin these. Internal, so settings sync, the summary and a kept setup skip them.
     internal (UwuP4Part First, UwuP4Part Last)? Parts { get; set; }
@@ -63,7 +67,6 @@ public sealed class UwuP4UltimaStateOverrides
     internal IReadOnlyList<PartyRole>? SuppressionDutiesPin { get; set; }
     internal IReadOnlyList<uint>? LasersPin { get; set; }
     internal PartyRole? SuppressionCrushPin { get; set; }
-    internal PartyRole? GarudaSongPin { get; set; }
     internal PartyRole? SuppressionLandslidePin { get; set; }
     // The roulette's three Viscous holders, in the order theirs run out.
     internal IReadOnlyList<PartyRole>? RouletteViscousPin { get; set; }

@@ -66,7 +66,7 @@ public sealed partial class UwuP4UltimaLpduAi
             new(c + 32.1f, IntoTheEye, Plans: true, Until: c + 34.8f),
             new(c + 34.0f, () => Only(PartyRole.MainTank, MainTankWaitsForTheOrb), Plans: true, Until: c + 37.8f),
             new(c + 34.85f, () => Only(state.SearingWindHealer, IfritsSide(SecondMesohigh)), Plans: true, Until: c + 37.4f),
-            new(c + 37.9f, () => Only(PartyRole.MainTank, MainTankAtTheOrb), Jitter: 0.1f),
+            new(c + 37.0f, () => Only(PartyRole.MainTank, MainTankAtTheOrb), Jitter: 0.1f),
             new(c + 38.75f, () => Only(PartyRole.MainTank, MainTankAfterTheOrbs), Plans: true, Until: c + 42.1f),
             new(c + 39.65f, OutOfTheSecondFeatherRain, Plans: true, Until: c + 42.1f),
             new(c + 44.4f, ActiveThree, Plans: true, Until: c + 51.9f),
@@ -143,6 +143,13 @@ public sealed partial class UwuP4UltimaLpduAi
         var spots = Ring(WestOfUltima, Spread);
         spots[(int)PartyRole.MainTank] = MainTankAfterTheOrbs;
         spots[(int)state.SearingWindHealer] = IfritsSide(SearingWindAfterTheMesohigh);
+        return spots;
+    }
+
+    private Vector2?[] AfterAnnihilation()
+    {
+        var spots = ActiveThree();
+        spots[(int)state.SearingWindHealer] = ActiveThreeParty + SpreadOffset((int)state.SearingWindHealer, Spread);
         return spots;
     }
 

@@ -1,8 +1,11 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios.Top;
 using static AnoMech.Scenarios.Uwu.UwuConstants;
@@ -30,7 +33,20 @@ public sealed partial class UwuP4UltimaScenario
     public const float LaserHalfWidth = 4f;
     public const float LaserLength = 40f;
     public const float LightPillarRadius = 3f;
-    public const float LightPillarStep = 3f;
+    // Where a player touches a plume going round, which sets off its Featherlance: the loop wanders 16 to 17.2 y out.
+    private const float RazorPlumeRing = RazorPlumeLoop - 1.5f;
+    private const float RazorPlumeRingStep = 0.5f;
+    private const float RazorPlumeLoop = 16.5f;
+    private const float RazorPlumeSpeed = 8.3f;
+    private const float RazorPlumesRest = 20f;
+    private const float RazorPlumeDies = 4.05f;
+    private const float RazorPlumeFades = 5.7f;
+    private const float FeatherlanceRadius = 8f;
+    private float razorPlumesFireAt;
+    public const float GreatWhirlwindRadius = 8f;
+    private const float WhirlwindAfterTheSong = 3.1f;
+    // Each puddle lands where its player stood this long before its cast (the pulls' median; 0 to 1.3 s).
+    public const float LightPillarTrails = 0.6f;
     public static readonly Vector2 UltimaForTheSecondUltima = Vector2.Zero;
     public const float SuppressionUltimaCast = 50.80f;
     public const float SecondUltimaTargetable = 50.70f;
@@ -38,11 +54,23 @@ public sealed partial class UwuP4UltimaScenario
     // UNVERIFIED in the one other pull that got that far.
     public const float SecondUltimaFirstSwing = 10.1f;
 
+    // His clear's off tank stood 20.5 y out on its line and was not hit, so it reaches the sheet's 20 y and not the hitbox
+    // past it that the sheet's shape adds.
+    private static readonly EnemyAction GarudasSong = Actions.MistralSong with { Area = Actions.MistralSong.Area with { CastTypeOverride = CastType.Cone } };
+    // The pulls hit players up to 73 deg off a sister's aim and never one 95 deg or more off, so she sings over the half
+    // circle in front of her, to at least 21 y.
+    private static readonly EnemyAction SistersSong = Actions.MistralSongSuparnaChirada with
+    {
+        Area = Actions.MistralSongSuparnaChirada.Area with { Size = MathF.PI / 2f },
+    };
+
     private readonly Dictionary<SimEnemy, Vector3> razorPlumes = [];
     private readonly HashSet<SimEnemy> razorPlumesFired = [];
     private float? razorPlumesCircling;
     private bool razorPlumesCut;
-    private Vector3 lightPillarAt;
+    private bool razorPlumesPushed;
+    private readonly List<(float At, Vector3 Where)> lightPillarTrail = [];
+    private bool trackingTheLightPillar;
 
     private void Suppression(float s)
     {
@@ -50,7 +78,10 @@ public sealed partial class UwuP4UltimaScenario
         razorPlumesFired.Clear();
         razorPlumesCircling = null;
         razorPlumesCut = false;
+        razorPlumesPushed = false;
         mesohigh = null;
+        lightPillarTrail.Clear();
+        trackingTheLightPillar = false;
 
         // UNVERIFIED: that the gauge is full again by the second Ultima.
         When(s, () => limitBreaks?.SetGauge(TopP6LimitBreaks.Bars));
@@ -59,7 +90,11 @@ public sealed partial class UwuP4UltimaScenario
             ultima?.Cast(ActionId.UltimateSuppression, animationLock: 4.5f);
             autos.HoldUntil(s + SecondUltimaTargetable + SecondUltimaFirstSwing);
         });
-        When(s + 10.52f, () => ultima?.SetTargetable(false));
+        When(s + 10.52f, () =>
+        {
+            ultima?.SetTargetable(false);
+            ultima?.KeepFacing(null);
+        });
         When(s + 10.57f, () => WarpOut(ultima));
         When(s + 12.58f, () =>
         {
@@ -90,19 +125,19 @@ public sealed partial class UwuP4UltimaScenario
             foreach (var marked in state.MistralSongs) Lockon(Get(marked), LockonId.MistralSong);
         });
         When(s + 16.83f, () => titan?.Cast(Actions.RockThrow, Get(state.Gaoled)));
-        When(s + 18.37f, SpawnTheRazorPlumes);
+        When(s + 17.85f, SpawnTheRazorPlumes);
         When(s + 18.97f, () => WarpOut(titan));
         When(s + 19.78f, () => WarpOut(ifrit));
         When(s + 20.85f, () => ultima?.Cast(ActionId.LightPillarUltima, animationLock: 2.1f));
         When(s + 20.97f, () =>
         {
-            chirada?.Cast(Actions.MistralSongSuparnaChirada, Get(state.MistralSongs[0]));
-            suparna?.Cast(Actions.MistralSongSuparnaChirada, Get(state.MistralSongs[1]));
+            chirada?.Cast(SistersSong, Get(state.MistralSongs[0]));
+            suparna?.Cast(SistersSong, Get(state.MistralSongs[1]));
         });
         When(s + 21.10f, () =>
         {
-            garuda?.Face(Get(state.GarudaSongAt));
-            garuda?.Cast(Actions.MistralSong);
+            garuda?.Face(NearestTo(garuda));
+            garuda?.Cast(GarudasSong);
         });
         When(s + 21.78f, Gaol);
         When(s + 23.03f, () =>
@@ -111,13 +146,23 @@ public sealed partial class UwuP4UltimaScenario
             FliesOff(suparna);
         });
         FeatherRain(() => garuda, s + 23.03f, s + 24.57f, state.SuppressionFeatherRains[0]);
-        When(s + 23.10f, () => razorPlumesCircling = 0f);
+        razorPlumesFireAt = s + 41.38f;
+        When(s + 23.10f, () =>
+        {
+            razorPlumesCircling = 0f;
+            for (var at = s + 23.10f; at <= s + 41.38f; at += RazorPlumeRingStep) state.AddDonut(Vector2.Zero, RazorPlumeRing, LaserLength, at);
+        });
         GraniteGaol(s);
         When(s + 24.97f, () => FliesOff(garuda));
         FeatherRain(() => garuda, s + 24.97f, s + 26.50f, state.SuppressionFeatherRains[1]);
         Laser(0, s + 24.97f);
-        LightPillar(s + 24.97f, onTheTarget: true);
-        foreach (var at in new[] { 26.00f, 26.95f, 27.97f, 28.97f, 29.97f }) LightPillar(s + at);
+        When(s + 24.97f - LightPillarTrails - 0.1f, () => trackingTheLightPillar = true);
+        foreach (var at in new[] { 24.97f, 26.00f, 26.95f, 27.97f, 28.97f, 29.97f }) LightPillar(s + at);
+        When(s + 29.97f, () =>
+        {
+            trackingTheLightPillar = false;
+            lightPillarTrail.Clear();
+        });
         Laser(1, s + 29.10f);
         When(s + 31.08f, () =>
         {
@@ -136,9 +181,14 @@ public sealed partial class UwuP4UltimaScenario
         });
         When(s + 40.45f, () => ultima?.Cast(Actions.TankPurge));
         When(s + 41.20f, () => WarpOut(ifrit));
+        When(s + 40.87f, () =>
+        {
+            if (!razorPlumesPushed) FlyTheRazorPlumesAtTheParty();
+        });
         When(s + 41.38f, () =>
         {
-            foreach (var plume in razorPlumes.Keys) FireFeatherlance(plume);
+            if (razorPlumesPushed)
+                foreach (var plume in razorPlumes.Keys) FireFeatherlance(plume);
             FliesOff(garuda);
         });
         FeatherRain(() => garuda, s + 41.38f, s + 42.88f, state.SuppressionFeatherRains[2]);
@@ -154,7 +204,7 @@ public sealed partial class UwuP4UltimaScenario
         When(s + SecondUltimaTargetable, () => TargetableOn(PartyRole.MainTank));
         When(s + SuppressionUltimaCast, () => ultima?.Cast(ActionId.Ultima, animationLock: 2.1f));
         When(s + SuppressionUltimaCast + UltimaDecides, UltimaLands);
-        When(s + 53.37f, () =>
+        When(s + 52.83f, () =>
         {
             foreach (var plume in razorPlumes.Keys) plume.Despawn();
             razorPlumes.Clear();
@@ -248,8 +298,10 @@ public sealed partial class UwuP4UltimaScenario
         var fraction = float.Min((circling + lead) / Duration.RazorPlumeCircling, 1f);
         foreach (var (plume, start) in razorPlumes)
         {
-            var speed = float.Abs(Geometry.RazorPlumeRotation) * new Vector2(start.X, start.Z).Length() / Duration.RazorPlumeCircling;
-            plume.MoveTo(new Placement(start, 0f).RotateAroundOrigin(fraction * Geometry.RazorPlumeRotation).Position, speed);
+            if (razorPlumesFired.Contains(plume)) continue;
+            var onTheLoop = start * (RazorPlumeLoop / new Vector2(start.X, start.Z).Length());
+            var speed = float.Abs(Geometry.RazorPlumeRotation) * RazorPlumeLoop / Duration.RazorPlumeCircling;
+            plume.MoveTo(new Placement(onTheLoop, 0f).RotateAroundOrigin(fraction * Geometry.RazorPlumeRotation).Position, speed);
         }
         if (fraction >= 1f) razorPlumesCircling = null;
     }
@@ -264,24 +316,73 @@ public sealed partial class UwuP4UltimaScenario
 
     private static float Apart(SimCharacter a, SimCharacter b) => Vector2.Distance(Flat(a.Position), Flat(b.Position));
 
+    // UNVERIFIED when she picks: the pulls fit any moment from 0.8 s before her bar to its start.
+    private SimCharacter? NearestTo(SimCharacter? from) => from is null
+        ? null
+        : party.ActiveMembers().Where(member => member.IsAlive()).OrderBy(member => Apart(from, member)).FirstOrDefault();
+
+    // A plume stops where it fires and dies a little later.
     private void FireFeatherlance(SimEnemy plume)
     {
-        if (razorPlumesFired.Add(plume)) plume.Cast(Actions.Featherlance);
+        if (!razorPlumesFired.Add(plume)) return;
+        plume.StopMoving();
+        plume.Cast(Actions.Featherlance);
+        When(RazorPlumeDies, () => plume.Defeat(RazorPlumeFades));
     }
 
-    // The first puddle drops on its player; each after it 3 y toward where that player then stands, or on them when closer.
-    private void LightPillar(float at, bool onTheTarget = false)
+    // Super Cyclone blows each plume away from where it went off, onto the wall, where all four fire together.
+    private void SuperCycloneBlowsThePlumes(ActionResolved resolved)
+    {
+        if (razorPlumes.Count == 0 || razorPlumesCut || resolved.NpcHits.Count == 0) return;
+        razorPlumesPushed = true;
+        var from = Flat(resolved.Origin.Position);
+        foreach (var plume in razorPlumes.Keys.Where(plume => !razorPlumesFired.Contains(plume)))
+            state.AddCircle(OnTheWall(Flat(plume.Position), from), FeatherlanceRadius, razorPlumesFireAt);
+    }
+
+    private static Vector2 OnTheWall(Vector2 at, Vector2 awayFrom)
+    {
+        var way = at - awayFrom;
+        if (way.LengthSquared() < 1e-4f) return at;
+        way = Vector2.Normalize(way);
+        var along = Vector2.Dot(at, way);
+        return at + way * (-along + MathF.Sqrt(along * along - at.LengthSquared() + RazorPlumesRest * RazorPlumesRest));
+    }
+
+    // Unblown, the plumes leave their loop for the party, and fire on whom they touch.
+    private void FlyTheRazorPlumesAtTheParty()
+    {
+        var alive = party.ActiveMembers().Where(member => member.IsAlive()).ToList();
+        if (alive.Count == 0) return;
+        var stack = alive.Aggregate(Vector3.Zero, (sum, member) => sum + member.Position) / alive.Count;
+        foreach (var plume in razorPlumes.Keys.Where(plume => !razorPlumesFired.Contains(plume))) plume.MoveTo(stack, RazorPlumeSpeed);
+    }
+
+    private void LightPillar(float at)
     {
         When(at, () =>
         {
             if (Get(state.LightPillar) is not { } target) return;
-            var aim = target.Position;
-            lightPillarAt = onTheTarget || Vector3.Distance(lightPillarAt, aim) < LightPillarStep
-                ? aim
-                : new Placement(lightPillarAt, 0f).Face(aim).MoveForward(LightPillarStep).Position;
-            ultima?.CastFromHelper(Actions.LightPillarCircle, lightPillarAt, at: OnLocation(lightPillarAt));
-            state.AddCircle(Flat(lightPillarAt), LightPillarRadius, world.Events.Elapsed);
+            var spot = WhereTheLightPillarStood(world.Events.Elapsed - LightPillarTrails) ?? target.Position;
+            ultima?.CastFromHelper(Actions.LightPillarCircle, spot, at: OnLocation(spot));
+            state.AddCircle(Flat(spot), LightPillarRadius, world.Events.Elapsed);
         });
+    }
+
+    private void TrackTheLightPillar()
+    {
+        if (trackingTheLightPillar && Get(state.LightPillar) is { } target) lightPillarTrail.Add((world.Events.Elapsed, target.Position));
+    }
+
+    private Vector3? WhereTheLightPillarStood(float time)
+    {
+        Vector3? stood = null;
+        foreach (var (at, where) in lightPillarTrail)
+        {
+            if (at > time) break;
+            stood = where;
+        }
+        return stood ?? (lightPillarTrail.Count > 0 ? lightPillarTrail[0].Where : null);
     }
 
     private void Laser(int index, float at)
@@ -304,6 +405,7 @@ public sealed partial class UwuP4UltimaScenario
     {
         if (resolved.Hits is not [var front, ..] || resolved.Caster is not SimEnemy sister || (sister != chirada && sister != suparna)) return;
         var at = front.Position;
-        When(3.1f, () => sister.CastFromHelper(Actions.GreatWhirlwind, at, at: OnLocation(at)));
+        When(WhirlwindAfterTheSong, () => sister.CastFromHelper(Actions.GreatWhirlwind, at, at: OnLocation(at)));
+        state.AddCircle(Flat(at), GreatWhirlwindRadius, world.Events.Elapsed + WhirlwindAfterTheSong + ThreeSecondBarDecides);
     }
 }

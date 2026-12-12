@@ -537,12 +537,20 @@ public static class UwuActions
     };
 
     // -- Aetheric Boom --
-    // UNVERIFIED: the push's distance and speed, until the user's two pulls that reach it are read.
+    // UNVERIFIED: the push's distance and speed. The user's two pulls that reach it show players 6 to 10 y further out
+    // 1 to 2 s after it, most already running back in.
     public static readonly EnemyAction AethericBoom = new(ActionId.AethericBoom)
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(), Push(distance: 10, speed: 20, pushDelay: 0.3f)],
         Timing = new() { DamageDelay = 0.28f },
+    };
+
+    public static readonly EnemyAction UltimaplasmBurst = new(ActionId.UltimaplasmBurst)
+    {
+        Cast = new() { AnimationLock = 0.6f },
+        Effects = [Damage()],
+        Timing = new() { DamageDelay = 0.3f },
     };
 
     public static readonly EnemyAction ViscousAetheroplasmRoulette = new(ActionId.ViscousAetheroplasmRoulette)

@@ -70,6 +70,7 @@ public sealed partial class UwuP4UltimaScenario : IScenario
     private SimEnemy? titan;
     private SimEnemy? suparna;
     private SimEnemy? chirada;
+    private SimEventObject? arenaFloor;
 
     internal UwuP4UltimaState? State => state;
 
@@ -80,6 +81,8 @@ public sealed partial class UwuP4UltimaScenario : IScenario
         utils = new UwuUtils(world);
         state = new UwuP4UltimaState(world.Rng, party, settingsWindow.Overrides);
         ultima = garuda = ifrit = titan = suparna = chirada = null;
+        arenaFloor = null;
+        ultimaplasm.Clear();
         limitBreaks?.Dispose();
         limitBreaks = new TopP6LimitBreaks(world);
         limitBreaks.Resolved += OnLimitBreak;
@@ -88,7 +91,7 @@ public sealed partial class UwuP4UltimaScenario : IScenario
         var parts = state.Parts;
         DiagnosticLog.Info($"[UwuP4Ultima] Parts {parts.First} to {parts.Last}.");
 
-        world.Events.Add(0f, () => utils.SpawnArenaFloor());
+        world.Events.Add(0f, () => arenaFloor = utils.SpawnArenaFloor());
         world.Events.Add(0f, () => SpawnTheBosses(parts.First));
         world.Events.Add(0f, GiveThermalLow);
         if (parts.First != UwuP4Part.BeyondLimits) world.Events.Add(0f, () => world.SwitchBgm(UltimasTrack));
@@ -118,14 +121,17 @@ public sealed partial class UwuP4UltimaScenario : IScenario
     {
         if (resolved.Action == Actions.Aetheroplasm) OrbWentOff(resolved);
         if (resolved.Action.ActionId == ActionId.MistralSongSuparnaChirada) SisterLeavesAWhirlwind(resolved);
+        if (resolved.Action.ActionId is ActionId.SuperCyclone1 or ActionId.SuperCyclone2 or ActionId.SuperCyclone3) SuperCycloneBlowsThePlumes(resolved);
     }
 
     public void Tick(float delta, float elapsed)
     {
         limitBreaks?.Tick();
         TouchTheOrbs();
+        TouchTheUltimaplasm();
         CircleTheRazorPlumes(delta);
         TouchTheRazorPlumes();
+        TrackTheLightPillar();
         autos.Tick();
         if (ultima is not null) state.UltimaAt = Flat(ultima.Position);
         state.TitanAt = titan is { Dead: false } ? Flat(titan.Position) : null;

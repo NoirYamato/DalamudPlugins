@@ -25,6 +25,7 @@ public sealed class UwuP4UltimaState
     public const float CrossOut = 19.374725f;
     public const int FeatherRainTargets = 5;
     public const int WeightSets = 3;
+    public const int RouletteEruptionCount = 3;
     public const int WeightTargets = 4;
 
     public UwuP4Parts Parts { get; }
@@ -59,7 +60,7 @@ public sealed class UwuP4UltimaState
 
     // Suppression: the non-tanks' duties (Light Pillar, two Mistral Songs, two Eruptions, then the gaol, whom the first
     // two Eruptions also follow), the lasers in order, three Feather Rains (the first two never on the gaoled), whom
-    // Garuda's own Mistral Song and Titan's Landslide turn to, and the Flaming Crush DPS.
+    // Titan's Landslide turns to, and the Flaming Crush DPS.
     public IReadOnlyList<PartyRole> SuppressionDuties { get; }
     public PartyRole LightPillar => SuppressionDuties[0];
     public IReadOnlyList<PartyRole> MistralSongs => [SuppressionDuties[1], SuppressionDuties[2]];
@@ -67,15 +68,16 @@ public sealed class UwuP4UltimaState
     public PartyRole Gaoled => SuppressionDuties[5];
     public IReadOnlyList<uint> Lasers { get; }
     public IReadOnlyList<IReadOnlyList<PartyRole>> SuppressionFeatherRains { get; }
-    public PartyRole GarudaSongAt { get; }
     public PartyRole SuppressionLandslideAt { get; }
     public PartyRole SuppressionCrushDps { get; }
 
-    // The roulette: the primals' order after Aetheric Boom, the three Viscous holders in the order theirs run out, and
-    // the Feather Rain Garuda leaves.
+    // The roulette: the primals' order after Aetheric Boom, the three Viscous holders in the order theirs run out, the
+    // Feather Rain Garuda leaves, the three Ifrit's Eruptions follow and the order each set of Titan's Weights takes its four from.
     public IReadOnlyList<UwuP4Primal> Roulette { get; }
     public IReadOnlyList<PartyRole> RouletteViscous { get; }
     public IReadOnlyList<PartyRole> RouletteFeatherRain { get; }
+    public IReadOnlyList<PartyRole> RouletteEruptions { get; }
+    public IReadOnlyList<IReadOnlyList<PartyRole>> RouletteWeights { get; }
 
     // The strat's picks the settings make.
     public PartyRole TakesGarudasLight { get; }
@@ -83,6 +85,7 @@ public sealed class UwuP4UltimaState
     public PartyRole TakesTitansLight { get; }
     public PartyRole AnnihilationMelee { get; }
     public PartyRole TankLimitBreak { get; }
+    public IReadOnlyList<PartyRole> SuppressionLineup { get; }
 
     public List<Hazard> Hazards { get; } = [];
     public Vector2 UltimaAt { get; set; }
@@ -142,12 +145,14 @@ public sealed class UwuP4UltimaState
         var duties = rolls.Shuffle(NonTanks.ToArray()).ToList();
         var lasers = rolls.Shuffle(LaserIds.ToArray()).ToList();
         var suppressionRains = Enumerable.Range(0, 3).Select(_ => rolls.Shuffle(PerRole.All.ToArray()).ToList()).ToList();
-        var garudaSong = rolls.Shuffle(PerRole.All.ToArray()).First();
         var suppressionLandslide = rolls.Shuffle(PerRole.All.ToArray()).First();
         var suppressionCrush = rolls.Shuffle(Dps).First();
         var roulette = rolls.Next(RouletteOrders.Length);
         var rouletteViscous = rolls.Shuffle(NonTanks.ToArray()).Take(3).ToList();
         var rouletteRain = Rain(rolls);
+        var rouletteEruptions = rolls.Shuffle(PerRole.All.ToArray()).Take(RouletteEruptionCount).ToList();
+        var rouletteWeights = Enumerable.Range(0, WeightSets)
+            .Select(_ => (IReadOnlyList<PartyRole>)rolls.Shuffle(PerRole.All.ToArray()).ToList()).ToList();
 
         GarudaCorner = overrides.GarudaCorner is { } g ? (int)g : garuda;
         UltimaCorner = overrides.UltimaCorner is { } u ? (int)u : ultima;
@@ -170,12 +175,13 @@ public sealed class UwuP4UltimaState
         Lasers = overrides.LasersPin is { Count: 3 } lasersPin ? lasersPin : lasers;
         SuppressionFeatherRains = suppressionRains
             .Select((order, i) => (IReadOnlyList<PartyRole>)order.Where(role => i == 2 || role != Gaoled).Take(FeatherRainTargets).ToList()).ToList();
-        GarudaSongAt = overrides.GarudaSongPin ?? garudaSong;
         SuppressionLandslideAt = overrides.SuppressionLandslidePin ?? suppressionLandslide;
         SuppressionCrushDps = overrides.SuppressionCrushPin ?? suppressionCrush;
         Roulette = RouletteOrders[overrides.Roulette is { } order ? (int)order : roulette];
         RouletteViscous = overrides.RouletteViscousPin is { Count: 3 } viscousPin ? viscousPin : rouletteViscous;
         RouletteFeatherRain = overrides.RouletteFeatherRainPin ?? rouletteRain;
+        RouletteEruptions = rouletteEruptions;
+        RouletteWeights = rouletteWeights;
         LandslideTargetsPin = overrides.LandslideTargetsPin;
         PlayerPressesItsOwnLimitBreaks = overrides.PlayerPressesItsOwnLimitBreaks;
 
@@ -184,6 +190,7 @@ public sealed class UwuP4UltimaState
         TakesTitansLight = overrides.TakesTitansLight == UwuP4Melee.M2 ? PartyRole.MeleeDpsB : PartyRole.MeleeDpsA;
         AnnihilationMelee = overrides.AnnihilationMelee == UwuP4Melee.M2 ? PartyRole.MeleeDpsB : PartyRole.MeleeDpsA;
         TankLimitBreak = overrides.TankLimitBreak == UwuP4Tank.OT ? PartyRole.OffTank : PartyRole.MainTank;
+        SuppressionLineup = Lineup(overrides.SuppressionLineup);
     }
 
     private static readonly UwuP4Primal[][] RouletteOrders =
@@ -224,6 +231,18 @@ public sealed class UwuP4UltimaState
         (duties[at], duties[slot]) = (duties[slot], duties[at]);
         return duties;
     }
+
+    private static readonly PartyRole[] Healers = [PartyRole.RegenHealer, PartyRole.ShieldHealer];
+    private static readonly PartyRole[] Melee = [PartyRole.MeleeDpsA, PartyRole.MeleeDpsB];
+    private static readonly PartyRole[] Ranged = [PartyRole.PhysRangedDps, PartyRole.CasterDps];
+
+    private static IReadOnlyList<PartyRole> Lineup(UwuP4Lineup lineup) => lineup switch
+    {
+        UwuP4Lineup.HealersRangedMelee => [.. Healers, .. Ranged, .. Melee],
+        UwuP4Lineup.MeleeRangedHealers => [.. Melee, .. Ranged, .. Healers],
+        UwuP4Lineup.RangedMeleeHealers => [.. Ranged, .. Melee, .. Healers],
+        _ => [.. Healers, .. Melee, .. Ranged],
+    };
 
     private static int DutyOf(int slot) => slot switch { 0 => 0, 1 or 2 => 1, 3 or 4 => 3, _ => 5 };
 

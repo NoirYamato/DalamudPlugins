@@ -15,6 +15,7 @@ public sealed class UwuP4UltimaSettingsWindow
     private static readonly string[] SideLabels = ["Auto", "West", "East"];
     private static readonly string[] HealerLabels = ["Auto", "H1", "H2"];
     private static readonly string[] DutyLabels = ["Auto", "Light Pillar", "Mistral Song", "Eruption", "Gaol"];
+    private static readonly string[] LineupChoices = ["H1 H2 M1 M2 R1 R2", "H1 H2 R1 R2 M1 M2", "M1 M2 R1 R2 H1 H2", "R1 R2 M1 M2 H1 H2"];
     private static readonly string[] RouletteLabels = ["Auto", "Garuda, Ifrit, Titan", "Ifrit, Garuda, Titan", "Titan, Ifrit, Garuda"];
 
     public UwuP4UltimaStateOverrides Overrides { get; } = new();
@@ -67,6 +68,8 @@ public sealed class UwuP4UltimaSettingsWindow
                 "The melee who pops the first two orbs in Ultimate Annihilation with the tanks.");
             Overrides.TankLimitBreak = Pick("Tank limit break 3:", "##uwup4tanklb", Overrides.TankLimitBreak, TankChoices,
                 "The tank who presses limit break 3 for both of Ultima's Ultimas.");
+            Overrides.SuppressionLineup = Pick("Suppression lineup:", "##uwup4lineup", Overrides.SuppressionLineup, LineupChoices,
+                "The order the six non-tanks line up in along the north-west wall in Ultimate Suppression, west to north.");
             SettingsGrid.End();
         }
     }

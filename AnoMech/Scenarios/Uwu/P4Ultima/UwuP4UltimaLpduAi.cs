@@ -65,12 +65,16 @@ public sealed partial class UwuP4UltimaLpduAi : IScenarioAi<UwuP4UltimaState>
         if (parts.Plays(UwuP4Part.BeyondLimits)) beats.AddRange(BeyondLimitsBeats(parts.Start(UwuP4Part.BeyondLimits)));
         if (parts.Plays(UwuP4Part.Predation)) beats.AddRange(PredationBeats(parts.Start(UwuP4Part.Predation)));
         if (parts.Plays(UwuP4Part.Annihilation)) beats.AddRange(AnnihilationBeats(parts.Start(UwuP4Part.Annihilation)));
+        if (parts.Plays(UwuP4Part.Suppression)) beats.AddRange(SuppressionBeats(parts.Start(UwuP4Part.Suppression)));
+        if (parts.Plays(UwuP4Part.AethericBoom)) beats.AddRange(AethericBoomBeats(parts.Start(UwuP4Part.AethericBoom)));
         return beats;
     }
 
     private Vector2?[] StartSpots(UwuP4Part first) => first switch
     {
         UwuP4Part.BeyondLimits => EveryoneInTheMiddle(),
+        UwuP4Part.Suppression => AfterAnnihilation(),
+        UwuP4Part.AethericBoom => ForTheSecondUltima(),
         _ => ActiveOne(),
     };
 
