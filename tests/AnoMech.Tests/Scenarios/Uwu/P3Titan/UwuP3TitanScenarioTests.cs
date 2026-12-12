@@ -2,6 +2,7 @@ using System;
 using System.Numerics;
 using AnoMech.Core.Game.Party;
 using AnoMech.Scenarios;
+using AnoMech.Scenarios.Uwu;
 using AnoMech.Scenarios.Uwu.P3Titan;
 using NUnit.Framework;
 using static AnoMech.Core.Game.Party.PartyRole;
@@ -36,6 +37,14 @@ public class UwuP3TitanScenarioTests
                 o.FirstMerryGoRoundBombPin = 0;
                 tweak?.Invoke(o);
             });
+
+    // Ifrit's arena and track until 2.23 s after Earthen Fury hits, as in the user's pulls; then Titan's.
+    [Test]
+    public void TheArenaAndTrackStayIfritsUntilEarthenFuryHasHit()
+        => UwuArenaTurns.AssertTurn(typeof(UwuP3TitanScenario),
+            opensOn: (UwuZone.IfritsWeather, UwuZone.IfritsTrack),
+            turnsTo: (UwuZone.TitansWeather, UwuZone.TitansTrack),
+            at: 13.22f, stopAt: 20f);
 
     [Test]
     public void TheOtherRangedTakingIfritsLightFails()

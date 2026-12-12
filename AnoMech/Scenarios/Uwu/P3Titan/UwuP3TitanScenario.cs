@@ -143,6 +143,8 @@ public sealed class UwuP3TitanScenario : IScenario
         world.Events.Add(7.93f, () => titan?.BattleTalk(BattleTalkId.TrembleBeforeTheMightOfTheEarth, 4000));
         world.Events.Add(7.93f, () => autos.HoldUntil(16.06f));
         world.Events.Add(7.96f, () => titan?.Cast(Actions.EarthenFury));
+        // Ifrit's arena and track until here, 2.23 s after Earthen Fury hits (32 of the user's pulls, within 0.03 s).
+        world.Events.Add(13.22f, () => UwuZone.TurnTo(world, UwuZone.TitansWeather, UwuZone.TitansTrack));
         world.Events.Add(16.06f, () => titan?.BattleTalk(BattleTalkId.SonsOfMan, 4000));
         world.Events.Add(19.19f, () => Buster(Actions.RockBuster, PartyRole.MainTank));
         world.Events.Add(22.31f, () => Buster(Actions.MountainBuster, PartyRole.MainTank));

@@ -19,7 +19,7 @@ namespace AnoMech.Scenarios.Uwu.P3TitanGaols;
 public sealed class UwuP3TitanGaolsScenario : IScenario
 {
     public string Name => "Titan Gaols";
-    public IPhase Phase => UwuZone.Titan;
+    public IPhase Phase => UwuZone.TitanGaols;
 
     public IReadOnlyList<IScenarioAi> AiStrats => [new UwuP3TitanGaolsAi()];
     public void DrawSettings() => settingsWindow.Draw();

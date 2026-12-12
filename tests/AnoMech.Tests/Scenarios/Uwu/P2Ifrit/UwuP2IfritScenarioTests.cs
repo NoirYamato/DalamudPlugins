@@ -1,5 +1,6 @@
 using System;
 using AnoMech.Core.Game.Party;
+using AnoMech.Scenarios.Uwu;
 using AnoMech.Scenarios.Uwu.P2Ifrit;
 using NUnit.Framework;
 using static AnoMech.Core.Game.Party.PartyRole;
@@ -28,6 +29,14 @@ public class UwuP2IfritScenarioTests
                 o.FlamingCrushTargetsPin = [MeleeDpsA, MeleeDpsB];
                 tweak?.Invoke(o);
             });
+
+    // Garuda's arena and track until 2.45 s after Hellfire hits, as in the user's pulls; then Ifrit's.
+    [Test]
+    public void TheArenaAndTrackStayGarudasUntilHisFirstHellfireHasHit()
+        => UwuArenaTurns.AssertTurn(typeof(UwuP2IfritScenario),
+            opensOn: (UwuZone.GarudasWeather, UwuZone.GarudasTrack),
+            turnsTo: (UwuZone.IfritsWeather, UwuZone.IfritsTrack),
+            at: 17.82f, stopAt: 25f);
 
     [Test]
     public void StandingOnTheOpeningDashsLineDies()

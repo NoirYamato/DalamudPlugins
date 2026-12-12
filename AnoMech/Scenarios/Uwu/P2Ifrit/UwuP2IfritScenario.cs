@@ -89,7 +89,8 @@ public sealed class UwuP2IfritScenario : IScenario
         world.Events.Add(12.29f, () => autos.HoldUntil(36.6f));
         world.Events.Add(12.32f, () => ifrit?.BattleTalk(BattleTalkId.ThySoulShallBurn, 4000));
         world.Events.Add(12.38f, () => ifrit?.Cast(Actions.Hellfire));
-        world.Events.Add(17.82f, () => world.SwitchBgm(UwuZone.IfritsTrack));
+        // Garuda's arena and track until here, 2.45 s after Hellfire hits (66 of the user's pulls, within 0.04 s).
+        world.Events.Add(17.82f, () => UwuZone.TurnTo(world, UwuZone.IfritsWeather, UwuZone.IfritsTrack));
         world.Events.Add(20.42f, () => ifrit?.BattleTalk(BattleTalkId.MyFlamesShallConsume, 4000));
         world.Events.Add(23.56f, () => ifrit?.Cast(Actions.VulcanBurst));
         world.Events.Add(26.38f, () => Incinerate(PartyRole.OffTank));

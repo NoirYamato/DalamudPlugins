@@ -10,19 +10,32 @@ namespace AnoMech.Scenarios.Uwu;
 public sealed class UwuZone : IZone
 {
     public static readonly UwuZone Instance = new();
-    // Each primal uses its trial arena's weather; Ultimania is Ultima's. UNVERIFIED: the primals' weathers.
-    private const byte GalesWeather = 28;
-    private const byte HeatWavesWeather = 26;
-    private const byte EruptionsWeather = 29;
+    // Each primal uses its trial arena's weather (Gales, Heat Waves, Eruptions); Ultimania is Ultima's. UNVERIFIED: the
+    // primals' weathers.
+    public const byte GarudasWeather = 28;
+    public const byte IfritsWeather = 26;
+    public const byte TitansWeather = 29;
     public const ushort GarudasTrack = 544;
-    // Ifrit's starts after his Hellfire.
     public const ushort IfritsTrack = 545;
-    public static readonly Phase Garuda = new(Instance, "P1", GalesWeather, GarudasTrack, init: SpawnTitanArenas);
-    public static readonly Phase Ifrit = new(Instance, "P2", HeatWavesWeather, GarudasTrack, init: SpawnTitanArenas);
-    public static readonly Phase Titan = new(Instance, "P3", EruptionsWeather, 546, init: SpawnTitanArenas);
+    public const ushort TitansTrack = 546;
+    // Ifrit's and Titan's phases open in the arena and track the primal before left, which turn to their own as their
+    // first raidwide ends (`TurnTo`).
+    public static readonly Phase Garuda = new(Instance, "P1", GarudasWeather, GarudasTrack, init: SpawnTitanArenas);
+    public static readonly Phase Ifrit = new(Instance, "P2", GarudasWeather, GarudasTrack, init: SpawnTitanArenas);
+    public static readonly Phase Titan = new(Instance, "P3", IfritsWeather, IfritsTrack, init: SpawnTitanArenas);
+    // Upstream's Titan Gaols (off the menu) opens mid-phase, in his own arena.
+    public static readonly Phase TitanGaols = new(Instance, "P3", TitansWeather, TitansTrack, init: SpawnTitanArenas);
     public static readonly Phase Ultima = new(Instance, "", 95, 547, init: SpawnUltimaArenas);
     // Titan's track plays on until Lahabrea leaves.
-    public static readonly Phase UltimaWeapon = new(Instance, "P4", 95, 546, init: SpawnUltimaArenas);
+    public static readonly Phase UltimaWeapon = new(Instance, "P4", 95, TitansTrack, init: SpawnUltimaArenas);
+
+    // The arena and the track turn together to a primal's own. The track's time is the logs'; ACT logs no weather, so
+    // that the arena turns with it is from the fight as played (UNVERIFIED to the frame), with the default fade.
+    public static void TurnTo(SimWorld world, byte weather, ushort track)
+    {
+        world.Map.SetWeather(weather);
+        world.SwitchBgm(track);
+    }
 
     // Titan's yellow ring; it shows up and shrinks on his jumps.
     public SimEventObject? TitanArena { get; private set; }

@@ -4322,9 +4322,11 @@ Built and tested in the cloud only (Linux container), never on the PC.
   lines and swings, her fall and light, and that the menu shows her first under UWU.
 
 ## UWU P2 Ifrit
-`Scenarios/Uwu/P2Ifrit/`, "P2 Ifrit", in NoirMech's `UwuZone.Ifrit` phase (weather 26, UNVERIFIED; Garuda's track 544
-until Ifrit's, 545, at 17.82, as the fight changes it after his first Hellfire), second under UWU. One strat, EU
-`[LPDU] Light PF`, from the same sources as P1's. Party-only. Built and tested in the cloud only.
+`Scenarios/Uwu/P2Ifrit/`, "P2 Ifrit", in NoirMech's `UwuZone.Ifrit` phase, second under UWU. It opens in Garuda's
+arena and track (weather 28, track 544) and turns to Ifrit's (weather 26, track 545) at 17.82 (`UwuZone.TurnTo`),
+2.45 s after his first Hellfire hits, as the fight does (the track's time from 66 of the user's pulls, within 0.04 s;
+ACT logs no weather, so the arena turning with it is from the fight as played; the weathers are UNVERIFIED). One
+strat, EU `[LPDU] Light PF`, from the same sources as P1's. Party-only. Built and tested in the cloud only.
 - The clock is the user's pulls' plus 5.12 s (their t0 is the opening Crimson Cyclone's cast, 5.12 here, after Ifrit
   warps in at 2.93). Every cast, animation, warp, line, spawn and turn to targetable is within about 0.2 s of their
   medians: he lands in the middle facing south at 10.15 and 73.22 (and 134.0 after the woken dashes), targetable at
@@ -4365,9 +4367,11 @@ until Ifrit's, 545, at 17.82, as the fight changes it after his first Hellfire),
   clones' warps, Searing Wind's look and the menu's order.
 
 ## UWU P3 Titan
-`Scenarios/Uwu/P3Titan/`, "P3 Titan", in upstream's `UwuZone.Titan` phase (weather 29, UNVERIFIED; track 546), third
-under UWU, in place of upstream's Titan Gaols. One strat, EU `[LPDU] Light PF`, from the same sources as P1's. Party-only.
-Built and tested in the cloud only.
+`Scenarios/Uwu/P3Titan/`, "P3 Titan", in the `UwuZone.Titan` phase, third under UWU, in place of upstream's Titan Gaols
+(which keeps his own arena from its start, `UwuZone.TitanGaols`). It opens in Ifrit's arena and track (weather 26,
+track 545) and turns to Titan's (weather 29, track 546) at 13.22 (`UwuZone.TurnTo`), 2.23 s after Earthen Fury hits,
+as the fight does (the track's time from 32 of the user's pulls, within 0.03 s; the weathers UNVERIFIED, as P2's). One
+strat, EU `[LPDU] Light PF`, from the same sources as P1's. Party-only. Built and tested in the cloud only.
 - The clock is the user's pulls' plus 2.56 s (their t0 is the landing Geocrush's cast, 2.56 here). Casts, lines,
   turns to targetable, jumps, bombs, gaols, Tumults and weights sit within about 0.2 s of the medians of the user's
   172 pulls that reached Titan: the landing at 2.56 (he shows as it ends, by a WarpEnd timeline, UNVERIFIED), the
