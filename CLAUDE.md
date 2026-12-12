@@ -133,9 +133,9 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   upstream's `UcobConstants.cs` and `UcobActions.cs`, `Core/Game/Party/TankPresses.cs` (a tank's invulnerability and
   limit break 3, pressed for a seat as a player presses them), P1's fight-wide pieces (`UcobNeurolinks.cs`,
   `UcobTwisters.cs`, `UcobLiquidHell.cs`, `UcobHatches.cs`), P2's (`UcobElements.cs`, `UcobPuddles.cs`,
-  `UcobQuotes.cs`) and four scenarios, `P1Twintania/` "Twintania", `P2Nael/` "Nael deus Darnus",
-  `P4TwintaniaNael/` "Twintania and Nael" and `P5GoldenBahamut/` "Golden Bahamut", each with an `[LPDU] Light PF`
-  strat, and `UcobZone.P1`, `UcobZone.P2` and `UcobZone.P4`. In upstream's `ScenarioCatalog.cs` they take the place of
+  `UcobQuotes.cs`) and five scenarios, `P1Twintania/` "Twintania", `P2Nael/` "Nael deus Darnus",
+  `P3BahamutPrime/` "Bahamut Prime", `P4TwintaniaNael/` "Twintania and Nael" and `P5GoldenBahamut/` "Golden Bahamut",
+  each with an `[LPDU] Light PF` strat, and `UcobZone.P1`, `UcobZone.P2`, `UcobZone.P3` and `UcobZone.P4`. In upstream's `ScenarioCatalog.cs` they take the place of
   upstream's P5 Exaflares drill (their `using`s and entries, P1 first); the drill's State takes its boss cast's time and its strat a spot along the lanes to hold, both defaulting to upstream's,
   so its files and tests stay, off the menu; and in upstream's `README.md`, their lines under UCoB in place of the
   drill's;
@@ -4049,6 +4049,62 @@ the divebombs' last Bahamut's Claw. One strat, EU `[LPDU] Light PF`; party-only,
 - In-game checks owed: the quote chat lines, the cone, Wings and Cauterize omens, the dragons' spawn and rim spots, the
   dive markers and Fire tether, the light patch and Hypernova puddle EObjs, her autos and Claws on the tank, her
   Dalamud Dive landing, the music change, and her fade at the end.
+
+## UCoB P3 Bahamut Prime
+`Scenarios/Ucob/P3BahamutPrime/` in `UcobZone.P3` (weather 32, BGM 238 from the run's start, both UNVERIFIED, and P2's
+wall at 22.5 y): from 5 s before Seventh Umbral Era lands (T = 5.0 on the run's clock) through the transition and the
+first three trios, Quickmarch (Q = T + 28.45), Blackfire (B = Q + 41.14) and Fellruin (F = B + 51.23); for now the run
+ends as Heavensfall's bar starts (H = F + 52.33), where the second half (Heavensfall, Tenstrike, Grand Octet) will go
+on. One strat, EU `[LPDU] Light PF`; party-only, no solo or multiplayer.
+- Not played: health, the enrage, enmity (he takes the main tank's seat as he turns targetable for the transition,
+  Quickmarch and Fellruin and the off tank's for Blackfire, until a Provoke gives him to another).
+- Timeline: the user's pulls (`/mnt/project-files/ucob-plan/p3-findings.md`, Network_2730 archives); the constants in
+  the scenario's partials (`.Quickmarch`, `.Blackfire`, `.Fellruin`) carry each part's times from its bar. Flare Breath
+  T + 17.20, Q + 28.88, B + 37.85 / 39.95 / 42.05, F + 33.90 and 48.20 on his target; Flatten's bar T + 21.31, Q +
+  32.98, F + 39.04; Gigaflare's bar B + 22.71 and F + 22.55.
+- His auto-attacks (9936): every 3.03 s on his target within 5 y past both hitboxes (headless runs have no hitboxes),
+  none from a trio's bar until the next stretch, whose first swing lands at once wherever his target stands (T + 11.04,
+  Q + 26.77, B + 22.62 on the off tank in its tower, F + 28.56 as Gigaflare lands); a bar holds the next swing back by
+  as long as it runs and 0.3 s more, an instant Flare Breath not at all; a swing his target was out of reach for starts
+  the 3.03 s again. `HeSwingsHisAutoAttacksWhenThePullsShowThem` checks 17 logged swings within 0.1 s.
+- Rules: the transition's knockback into the wall, Calamitous Blaze (a human the mitigation check reads needs a tank's
+  limit break 3, which the main tank presses at T + 1.0), Flare Breath's cone (45 degrees each side, 25 y) on anyone
+  but his target, Flatten; Quickmarch's three dives, twisters, Megaflare's puddles, bursts and stack, Earth Shaker's
+  cones (two on one player kill), Tempest Wing on a tether still on a non-tank and its blast round the holder;
+  Blackfire's dive (aimed where its player stood as the marker came), Liquid Hell, Thermionic Beam shared by all
+  eight, four towers (one left empty brings Megaflare Strike on everyone), Megaflare's stack, Hypernova puddles;
+  Fellruin's quote (Raven Dive and Lunar Dynamo in either order, a chat line), Raven Dive on its player, Lunar Dynamo
+  (safe within 5 y of Nael), Aetheric Profusion outside a neurolink, Tempest Wing, Meteor Streams.
+- The strat (`UcobP3BahamutPrimeLpduAi`, ticked by the scenario, one partial per trio): the party stacks on neurolink A
+  for the knockback; the main tank holds him from (3.5, 0.9), the party behind at (-5, 0.7); Provoke to the off tank at
+  Q + 37.5. Quickmarch in the dive rows by seat 17 y out of the lines, then 13.5 y off the twisters; the marked stack 7 y
+  behind the middle, the healers' shakers 20 y out at 272 and 88 degrees, the unmarked DPS's at (0, -15) in his frame;
+  the tanks wait 12 y out at 205 and 155 and fetch the tethers 2.5 y ahead of their holders. Blackfire: the party walks
+  from the middle toward Nael at 3.5 y/s while Liquid Hell drops, takes pre-spots (DPS left, supports right), the marked
+  stack 8 y off the middle away from Nael, the towers by role (tank 45, healer 135 off Nael, DPS 225 and 315); after the
+  towers the off tank holds him with the party at least 75 degrees away (the guides' tank right, party left, else the
+  most room), everyone walking round the Hypernova puddles on a 1 y grid (`UcobP3PuddleMap`, a breadth-first search a
+  walker in a blocked cell joins at its nearest open neighbour), and from B + 33 to the last breath the party neither
+  stands nor walks within 60 degrees of the tank. Fellruin by the guides' spots round Nael and the neurolinks. Every
+  spot and time is an UNVERIFIED pick.
+- Settings: Quickmarch, his spot; Blackfire, Nael's spot (Auto or a compass point); Fellruin, Nael's quote; per seat
+  (Auto, Yes, No) the Quickmarch Megaflare marker and tether, the Blackfire dive and Megaflare marker, the Fellruin
+  tether, with `SettingsConflicts` for counts that cannot be met. Internal pins for tests: every roll's players.
+- `UcobP3BahamutPrimeScenarioTests` (pinned rolls, see its header): one test per rule above, the transition's limit
+  break carrying a human, his swings against the logs, the pinned rolls and the whole phase in every seat (8 x 15
+  random seeds). 1,600 random sunny-day seeds passed after the fixes. `UcobP3BahamutPrimeStateTests`: each trio's
+  rolls and their shapes, a pin leaving the other parts' rolls alone, the player's and every seat's picks, and the
+  conflicts. The soak filter is `FullyQualifiedName~ScenarioCatalogTests&Name~Bahamut&Name~Prime`.
+- UNVERIFIED for the user: the music and when it changes, that he stands untargetable in the middle before Seventh
+  Umbral Era, that Nael and Twintania stay out of the enemy list and when they leave each trio, whose spots
+  Quickmarch's floor bursts are, who Hypernova picks, which way Nael faces after Raven Dive, the marks' Arg2, Flare
+  Breath's half-angle and damage delay, that the dives and bursts kill, his reach (his hitbox is the game's in a real
+  run, none headless).
+- In-game checks owed: the knockback and Calamitous Flames and Blaze with the limit break 3, his autos in every
+  stretch, Flare Breath and Flatten, each trio's entrance and spots, the dives, twisters, Megaflare's markers, puddles,
+  bursts and stack, Earth Shaker's markers and cones, the Tempest Wing tethers and wing, Liquid Hell, the Beam, the
+  towers and Megaflare Strike, the Hypernova puddles, the quote line, Raven Dive, Lunar Dynamo, Aetheric Profusion,
+  Gigaflare and the Meteor Streams.
 
 ## UCoB P4 Twintania and Nael
 `Scenarios/Ucob/P4TwintaniaNael/` in `UcobZone.P4` (weather 32, BGM 238 from 347 s in, both UNVERIFIED, and P2's wall

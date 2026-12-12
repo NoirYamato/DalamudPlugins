@@ -16,6 +16,11 @@ public sealed class UcobZone : IZone
     public static readonly Phase P2 = new(Instance, "P2", 32, 173,
         init: world => world.EnforceArenaBoundary(new CircleArena(UcobConstants.Geometry.P2WallRadius), "knocked into the wall"));
 
+    // Bahamut Prime's: his music (238) from the transition, and the wall kills as in P2. UNVERIFIED: that the music
+    // changes as Seventh Umbral Era lands, and the wall's reach this phase.
+    public static readonly Phase P3 = new(Instance, "P3", 32, 238,
+        init: world => world.EnforceArenaBoundary(new CircleArena(UcobConstants.Geometry.P2WallRadius), "knocked into the wall"));
+
     // Twintania and Nael together: P3's music (238) plays on (UNVERIFIED for P4), and the wall kills as in P2.
     public static readonly Phase P4 = new(Instance, "P4", 32, 238,
         init: world => world.EnforceArenaBoundary(new CircleArena(UcobConstants.Geometry.P2WallRadius), "knocked into the wall"));

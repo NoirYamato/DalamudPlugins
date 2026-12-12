@@ -1,0 +1,199 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using AnoMech.Core.Game.Party;
+using AnoMech.Core.SimObjects;
+using static AnoMech.Scenarios.Ucob.UcobConstants;
+using static AnoMech.Scenarios.Ucob.P3BahamutPrime.UcobP3BahamutPrimeScenario;
+
+namespace AnoMech.Scenarios.Ucob.P3BahamutPrime;
+
+public sealed partial class UcobP3BahamutPrimeLpduAi
+{
+    private const float BlackfireGathers = 6.5f;
+    private const float WalksToNael = 8.45f;
+    private const float WalkSpeed = 3.5f;
+    private const float WalksAtMost = 15.8f;
+    private const float TakesThePreSpots = 13.0f;
+    private const float ReadsTheMarkers = 15.9f;
+    private const float StepsIntoTheTowers = 20.2f;
+    private const float LeavesTheTowers = 22.1f;
+    private const float TakesAFrame = 0.1f;
+    private const float KeepsClear = 0.9f;
+    private const float SearchStep = 0.5f;
+    private const int SearchRings = 40;
+    private const int SearchDirections = 24;
+    private const float SidesApart = 1.5f;
+    private const float PathsGraze = 0.2f;
+    private static readonly Vector2 HoldsHimAfterBlackfire = new(3.5f, 1f);
+    private static readonly Vector2 PartyAfterBlackfire = new(-5f, 1f);
+    private const float TurnsHimFrom = 75f;
+    private const float KeepsHisSpotWhile = 60f;
+    private const float SettlesWhereToStand = 31f;
+    private const float WatchesTheBreathsFrom = 33f;
+    private const float WatchesTheBreathsUntil = 42.6f;
+    private const float StaysOutOfTheBreath = 60f;
+    private static readonly float[] HoldsHimAt = [3.6f, 5.5f, 7.5f];
+    private const float StaysInTheTower = 2.4f;
+    private const float WaitsBesideTheTower = 29f;
+    private static readonly Vector2 MarkedStack = new(0f, 8f);
+    private static readonly Vector2 DpsPreSpot = new(-6f, -8f);
+    private static readonly Vector2 SupportPreSpot = new(6f, -8f);
+
+    private float hazardsAt = float.NaN;
+    private List<(Vector2 At, float Keep)>? hazards;
+    private UcobP3PuddleMap? map;
+    private readonly Dictionary<PartyRole, Vector2> goals = [];
+    private readonly Dictionary<PartyRole, Vector2> settledGoals = [];
+    private Vector2? heldFrom;
+
+    private Frame BlackfireFrame => new(Vector2.Zero, 45f * (int)state.BlackfireNaelSpot);
+
+    private Vector2 Blackfire(PartyRole seat, float now)
+    {
+        var frame = BlackfireFrame;
+        if (now < B + WalksToNael) return Middle;
+        if (now < B + TakesThePreSpots) return frame.At(new Vector2(0f, -MathF.Min(WalksAtMost, WalkSpeed * (now - B - WalksToNael))));
+        if (now < B + ReadsTheMarkers)
+            return Clear(frame.At(UcobP3BahamutPrimeState.Dps.Contains(seat) ? DpsPreSpot : SupportPreSpot), now);
+        if (now >= B + LeavesTheTowers + TakesAFrame) return Regroup(seat, now, PartyRole.OffTank);
+        if (state.BlackfireMarked.Contains(seat) || TowerOf(seat) is not { } tower) return Clear(frame.At(MarkedStack), now);
+        if (now < B + StepsIntoTheTowers) return Clear(frame.At(tower - WaitsBesideTheTower * MathF.Sign(Wrap(tower)), TowerRadius), now);
+        var centre = frame.At(tower, TowerRadius);
+        if (now >= B + LeavesTheTowers) return Clear(centre, now);
+        return Clear(centre, now, spot => Vector2.Distance(spot, centre) <= StaysInTheTower);
+    }
+
+    private Vector2 Regroup(PartyRole seat, float now, PartyRole holderBefore)
+    {
+        var holder = Holder(holderBefore);
+        if (Member(seat) is not { } me) return Middle;
+        var from = Flat(me.Position);
+        if (!IsClear(from, Hazards(now))) return Clear(from, now);
+        if (seat == holder) return Map(now).NextStep(from, TankGoal(holder, now));
+        var step = Map(now).NextStep(from, PartyGoal(seat, now));
+        if (now < B + WatchesTheBreathsFrom || now >= B + WatchesTheBreathsUntil || Member(holder) is not { } tank) return step;
+        var faces = new List<Vector2> { Flat(tank.Position) - Bahamut };
+        if (heldFrom is { } held && world.Party.IsBotDriven(tank)) faces.Add(held - Bahamut);
+        bool InTheBreath(Vector2 spot) => faces.Any(face => AngleBetween(spot - Bahamut, face) < StaysOutOfTheBreath);
+        if (InTheBreath(from)) return TryClear(from, now, spot => !InTheBreath(spot), from) ?? step;
+        var length = Vector2.Distance(from, step);
+        for (var walked = SearchStep; walked < length; walked += SearchStep)
+            if (InTheBreath(Vector2.Lerp(from, step, walked / length))) return from;
+        return InTheBreath(step) ? from : step;
+    }
+
+    private Vector2 PartyGoal(PartyRole seat, float now)
+    {
+        if (Member(seat) is not { } me) return Middle;
+        if (settledGoals.TryGetValue(seat, out var settled)) return settled;
+        Hazards(now);
+        if (goals.TryGetValue(seat, out var known)) return known;
+        var frame = BlackfireFrame;
+        var goal = TryClear(frame.At(PartyAfterBlackfire), now, spot => frame.X(spot) <= -SidesApart, Flat(me.Position)) ?? Hold(seat, now);
+        if (now >= B + SettlesWhereToStand) settledGoals[seat] = goal;
+        return goals[seat] = goal;
+    }
+
+    private Vector2 TankGoal(PartyRole holder, float now)
+    {
+        if (Member(holder) is not { } tank) return Middle;
+        var frame = BlackfireFrame;
+        var from = Flat(tank.Position);
+        var hazards = Hazards(now);
+        var others = PerRole.All.Where(seat => seat != holder && Member(seat) is { } other && other.IsAlive())
+            .SelectMany(seat => world.Party.IsBotDriven(Member(seat)!)
+                ? now < B + WatchesTheBreathsFrom ? new[] { PartyGoal(seat, now) } : new[] { PartyGoal(seat, now), Flat(Member(seat)!.Position) }
+                : new[] { Flat(Member(seat)!.Position) }).ToList();
+        float Clearance(Vector2 spot) => others.Count == 0 ? 180f : others.Min(other => AngleBetween(spot, other));
+        var reached = Map(now).From(from);
+        if (heldFrom is { } kept && IsClear(kept, hazards) && UcobP3PuddleMap.Reaches(reached, kept) && Clearance(kept) >= KeepsHisSpotWhile)
+            return kept;
+        if (TryClear(frame.At(HoldsHimAfterBlackfire), now, spot => frame.X(spot) >= SidesApart && Clearance(spot) >= TurnsHimFrom, from) is { } preferred)
+            return (heldFrom = preferred).Value;
+        Vector2? best = null;
+        var bestClearance = float.MinValue;
+        var spots = HoldsHimAt.SelectMany(distance => Enumerable.Range(0, SearchDirections).Select(step => distance * Dir(step * 360f / SearchDirections)))
+            .Append(from);
+        foreach (var spot in spots)
+        {
+            if (!IsClear(spot, hazards) || !UcobP3PuddleMap.Reaches(reached, spot)) continue;
+            var clearance = Clearance(spot);
+            if (clearance <= bestClearance) continue;
+            best = spot;
+            bestClearance = clearance;
+        }
+        heldFrom = best;
+        return best ?? Hold(holder, now);
+    }
+
+    private Vector2 Hold(PartyRole seat, float now) => Member(seat) is { } me ? Clear(Flat(me.Position), now) : Middle;
+
+    private static float AngleBetween(Vector2 a, Vector2 b)
+    {
+        if (a.Length() < 0.01f || b.Length() < 0.01f) return 0f;
+        return MathF.Acos(Math.Clamp(Vector2.Dot(Vector2.Normalize(a), Vector2.Normalize(b)), -1f, 1f)) * 180f / MathF.PI;
+    }
+
+    private float? TowerOf(PartyRole seat)
+    {
+        var soakers = PerRole.All.Where(other => !state.BlackfireMarked.Contains(other)).ToList();
+        if (!soakers.Contains(seat)) return null;
+        if (UcobP3BahamutPrimeState.Tanks.Contains(seat)) return 45f;
+        if (UcobP3BahamutPrimeState.Healers.Contains(seat)) return 135f;
+        return soakers.Where(UcobP3BahamutPrimeState.Dps.Contains).ToList().IndexOf(seat) == 0 ? 225f : 315f;
+    }
+
+    private static float Wrap(float bearing) => bearing > 180f ? bearing - 360f : bearing;
+
+    private List<(Vector2 At, float Keep)> Hazards(float now)
+    {
+        if (hazardsAt == now && hazards is { } known) return known;
+        hazardsAt = now;
+        goals.Clear();
+        return hazards = state.HypernovaAims.Where(aim => now < aim.Since + HypernovaPuddleAfter + HypernovaPuddle.Lasts)
+            .Select(aim => (Flat(aim.At), HypernovaPuddle.Radius + KeepsClear))
+            .Concat(state.LiquidHell.Puddles.Select(puddle => (Flat(puddle), Geometry.LiquidHellPuddleRadius + KeepsClear)))
+            .ToList();
+    }
+
+    private UcobP3PuddleMap Map(float now)
+    {
+        var paths = Hazards(now).Select(hazard => (hazard.At, hazard.Keep - PathsGraze)).ToList();
+        if (map is null || !map.Hazards.SequenceEqual(paths)) map = new UcobP3PuddleMap(paths, WallKeepsOff);
+        return map;
+    }
+
+    private Vector2 Clear(Vector2 want, float now, Func<Vector2, bool>? fits = null) => TryClear(want, now, fits) ?? InsideTheWall(want);
+
+    private static float Margin(Vector2 spot, List<(Vector2 At, float Keep)> hazards)
+        => hazards.Count == 0 ? float.MaxValue : hazards.Min(hazard => Vector2.Distance(spot, hazard.At) - hazard.Keep);
+
+    private static bool IsClear(Vector2 spot, List<(Vector2 At, float Keep)> hazards) => Margin(spot, hazards) >= 0f;
+
+    private Vector2? TryClear(Vector2 want, float now, Func<Vector2, bool>? fits = null, Vector2? from = null)
+    {
+        var hazards = Hazards(now);
+        if (from is { } inside && !IsClear(inside, hazards)) return Clear(inside, now);
+        var reached = from is { } start ? Map(now).From(start) : null;
+        bool Fits(Vector2 spot) => spot.Length() <= WallKeepsOff && (fits?.Invoke(spot) ?? true) && (reached is null || UcobP3PuddleMap.Reaches(reached, spot));
+        want = InsideTheWall(want);
+        if (IsClear(want, hazards) && Fits(want)) return want;
+        for (var ring = 1; ring <= SearchRings; ring++)
+        {
+            Vector2? best = null;
+            var bestMargin = 0f;
+            for (var step = 0; step < SearchDirections; step++)
+            {
+                var spot = want + ring * SearchStep * Dir(step * 360f / SearchDirections);
+                var margin = Margin(spot, hazards);
+                if (margin < 0f || (best is not null && margin <= bestMargin) || !Fits(spot)) continue;
+                best = spot;
+                bestMargin = margin;
+            }
+            if (best is { } found) return found;
+        }
+        return null;
+    }
+}

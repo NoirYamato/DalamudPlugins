@@ -18,6 +18,10 @@ public static class UcobQuotes
     public const uint MeteorsThenDalamudDive = 0x1964;
     public const uint DalamudDiveThenBeam = 0x1965;
 
+    // Her P3 Fellruin quotes, Raven Dive and Lunar Dynamo in the order each names.
+    public const uint RavenDiveThenDynamo = 0x1966;
+    public const uint DynamoThenRavenDive = 0x1967;
+
     // Her P4 quotes, three moves each.
     public const uint ChariotBeamDive = 0x1968;
     public const uint ChariotDiveBeam = 0x1969;

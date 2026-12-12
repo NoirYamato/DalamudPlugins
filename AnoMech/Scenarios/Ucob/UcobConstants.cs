@@ -31,6 +31,12 @@ public class UcobConstants
         // Nael's dragons wait on five of the eight rim spots, 0 north and clockwise by 45 degrees.
         public const float DragonRimRadius = 23.8f;
 
+        // Bahamut Prime's phase: the trio's rim spots, 0 north and clockwise by 45 degrees. Quickmarch's line stands nearer.
+        public const float P3RimRadius = 24f;
+        public const float QuickmarchRimRadius = 22f;
+        // Fellruin's bosses stand 10 y out towards the three neurolinks.
+        public const float FellruinLinkRadius = 10f;
+
         public const float TwintaniaSpeed = 4.92f;
         public const float OviformSpeed = 4.1f;
     }
@@ -127,6 +133,7 @@ public class UcobConstants
         public const ushort SlashingResistanceDownII = 1272;
         public const ushort PiercingResistanceDownII = 1435;
         public const ushort ManaHypersensitivity = 1434;
+        public const ushort EarthResistanceDownII = 1053;
         public const ushort LohsDaih = 1437;
         public const ushort PhoenixsBlessing = 1436;
     }
@@ -138,11 +145,15 @@ public class UcobConstants
         public const uint Twister = 0x1E8910;
         public const uint Hypernova = 0x1E91C1;
         public const uint LightPatch = 0x1E91D4;
+        // Left where an Earth Shaker's target stood a second after it lands; it does nothing.
+        public const uint EarthShaker = 0x1E9663;
     }
 
     public class TetherId
     {
         public const ushort Fireball = 0x5;
+        // P3: a player to Bahamut Prime, whoever steps into it takes it, until Tempest Wing lands on its holder.
+        public const ushort TempestWing = 0x4;
         // P4: Twintania and Nael to Bahamut Prime before his favour; every player to Nael as she falls.
         public const ushort ToBahamutPrime = 0x43;
         public const ushort NaelsFall = 0x13;
@@ -160,6 +171,11 @@ public class UcobConstants
         public const uint Fireball = 0x75;
         public const uint Hatch = 0x76;
         public const uint Divebomb = 0x14;
+        public const uint MegaflareStack = 0x27;
+        public const uint EarthShaker = 0x28;
+        public const uint MegaflareDive = 0x29;
+        public const uint TwistingDive = 0x2A;
+        public const uint LunarDive = 0x77;
     }
 
     // Lohs Daih is a Transfiguration status: its param is the Transformation row the boss
@@ -201,7 +217,32 @@ public class UcobConstants
         public const uint Deathstorm = 9929;        // 0x26C9, Tail of Darkness, instant
         public const uint WingsOfSalvation = 9930;  // 0x26CA, Fang of Light, 3.0s cast, 4 y circle at a spot
         public const uint CauterizeFirst = 9931;    // 0x26CB-0x26CF, one per dragon, 4.0s cast, 48 y by 20 y line
-        public const uint AutoAttack = 9936;
+        public const uint AethericProfusion = 9905; // 0x26B1, Twintania, 5.0s cast, 80 y round her
+        public const uint TwistingDive = 9906;      // 0x26B2, Twintania, 4.0s cast, 60 y by 8 y line
+        public const uint LunarDive = 9923;         // 0x26C3, Nael, 4.0s cast, 60 y by 8 y line
+        public const uint AutoAttack = 9936;        // 0x26D0, Bahamut Prime's
+        public const uint SeventhUmbralEra = 9937;  // 0x26D1, helper, instant, 80 y round it
+        public const uint CalamitousFlame = 9938;   // 0x26D2, helper, instant, 80 y round it
+        public const uint CalamitousBlaze = 9939;   // 0x26D3, helper, instant, 80 y round it
+        public const uint FlareBreath = 9940;       // 0x26D4, Bahamut Prime, instant, 25 y cone on his target
+        public const uint Flatten = 9941;           // 0x26D5, Bahamut Prime, 4.0s cast on his target
+        public const uint Gigaflare = 9942;         // 0x26D6, Bahamut Prime, 6.0s cast, 80 y round him
+        public const uint TempestWing = 9943;       // 0x26D7, Bahamut Prime, instant, on the tethers' holders
+        public const uint TempestWingBlast = 9944;  // 0x26D8, helper, instant, 5 y round a holder
+        public const uint EarthShaker = 9945;       // 0x26D9, Bahamut Prime, instant, on himself
+        public const uint EarthShakerCone = 9946;   // 0x26DA, helper, instant, 60 y cone
+        public const uint MegaflareSpread = 9948;   // 0x26DC, helper, instant, 5 y circle on its target
+        public const uint MegaflarePuddle = 9949;   // 0x26DD, helper, 3.0s cast, 6 y circle at a spot
+        public const uint MegaflareStack = 9950;    // 0x26DE, helper, instant, 5 y circle on its target
+        public const uint MegaflareTower = 9951;    // 0x26DF, helper, 8.0s cast, 3 y circle at a spot
+        public const uint MegaflareStrike = 9952;   // 0x26E0, helper, instant, 80 y round it
+        public const uint MegaflareDive = 9953;     // 0x26E1, Bahamut Prime, 4.0s cast, 60 y by 12 y line
+        public const uint QuickmarchTrio = 9954;    // 0x26E2 to 0x26E7, Bahamut Prime, 4.0s cast, no area of its own
+        public const uint BlackfireTrio = 9955;
+        public const uint FellruinTrio = 9956;
+        public const uint HeavensfallTrio = 9957;
+        public const uint TenstrikeTrio = 9958;
+        public const uint GrandOctet = 9959;
         public const uint BahamutPrimesFavor = 9960; // 0x26E8, Bahamut Prime's helper, instant, on Twintania and Nael
         public const uint Exaflare = 9967;       // 0x26EF, boss-body cast, no AOE of its own
         public const uint ExaflareFirst = 9968;  // 0x26F0, helper, 4.0s cast, arrow omen, 6y circle

@@ -316,6 +316,203 @@ public static class UcobActions
         }
     }
 
+    // -- Bahamut Prime --
+
+    // The transition's opening blast from the middle, which throws the party out: a party stacked 8.6 y out stood
+    // about 19.5 y out after it. UNVERIFIED: the push itself (the Knockback row).
+    public static EnemyAction SeventhUmbralEra(float knockback) => new(ActionId.SeventhUmbralEra)
+    {
+        Cast = new() { FaceTarget = false },
+        Effects = [Damage(), Push(knockback, SeventhUmbralEraSpeed)],
+        Timing = new() { DamageDelay = 0.6f },
+    };
+
+    public const float SeventhUmbralEraPush = 11f;
+    private const float SeventhUmbralEraSpeed = 20f;
+
+    // The three raid-wides that follow it, which no health is played for.
+    public static readonly EnemyAction CalamitousFlame = new(ActionId.CalamitousFlame)
+    {
+        Cast = new() { FaceTarget = false },
+        Effects = [Damage()],
+        Timing = new() { DamageDelay = 0.6f },
+    };
+
+    // The transition's last hit, which a human takes under a tank's limit break 3 when "Require tank mitigation" is on.
+    public static readonly EnemyAction CalamitousBlaze = new(ActionId.CalamitousBlaze)
+    {
+        Cast = new() { FaceTarget = false },
+        Effects = [Damage(Normal.MinMit(0.8f))],
+        Timing = new() { DamageDelay = 0.6f },
+        DeathExplanation = "Calamitous Blaze is taken under a tank's limit break 3",
+    };
+
+    // His breath on his target: a cone only a tank may stand in. UNVERIFIED: its half-angle and damage delay.
+    public static readonly EnemyAction FlareBreath = new(ActionId.FlareBreath)
+    {
+        Area = new() { Size = FlareBreathHalfAngle * System.MathF.PI / 180f },
+        Effects = [Damage(TankBuster)],
+        Timing = new() { DamageDelay = 0.6f },
+        DeathExplanation = "Flare Breath is taken by the tank he faces",
+    };
+
+    public const float FlareBreathHalfAngle = 45f;
+
+    // His buster on his target. It leaves nothing behind: one tank took two forty seconds apart.
+    public static readonly EnemyAction Flatten = new(ActionId.Flatten)
+    {
+        Effects = [Damage(TankBuster)],
+        Timing = new() { DamageDelay = 0.6f },
+        DeathExplanation = "Flatten is taken by a tank",
+    };
+
+    public static readonly EnemyAction Gigaflare = new(ActionId.Gigaflare)
+    {
+        Cast = new() { FaceTarget = false },
+        Effects = [Damage()],
+        Timing = new() { DamageDelay = 0.6f },
+    };
+
+    // A trio's bar, on himself: what follows is the scenario's.
+    public static EnemyAction Trio(uint actionId) => new(actionId) { Cast = new() { FaceTarget = false } };
+
+    // The three dives, each a line from its boss across the floor: anyone in one dies. UNVERIFIED: that it kills.
+    public static readonly EnemyAction MegaflareDive = new(ActionId.MegaflareDive)
+    {
+        Effects = [Damage(Lethal)],
+        Timing = new() { DamageDelay = 0.6f },
+        DeathExplanation = "caught in Megaflare Dive's line",
+    };
+
+    public static readonly EnemyAction LunarDive = MegaflareDive with
+    {
+        ActionId = ActionId.LunarDive,
+        DeathExplanation = "caught in Lunar Dive's line",
+    };
+
+    public static readonly EnemyAction TwistingDive = MegaflareDive with
+    {
+        ActionId = ActionId.TwistingDive,
+        DeathExplanation = "caught in Twisting Dive's line",
+    };
+
+    // His wing on whoever holds each Tempest Wing tether as it lands: only a tank lives through it.
+    public static EnemyAction TempestWing(IReadOnlyCollection<SimCharacter> holders) => new(ActionId.TempestWing)
+    {
+        Cast = new() { FaceTarget = false },
+        Area = new() { CastTypeOverride = CastType.Circle, AdjustTargets = (_, hits) => hits.Where(holders.Contains).ToList() },
+        Effects = [Damage(TankBuster)],
+        Timing = new() { DamageDelay = 0.6f },
+        DeathExplanation = "Tempest Wing is taken by a tank holding its tether",
+    };
+
+    // A burst round a holder a second later, which spares the holder: anyone else in it dies. UNVERIFIED: that it kills.
+    public static EnemyAction TempestWingBlast(SimCharacter? holder) => new(ActionId.TempestWingBlast)
+    {
+        Cast = new() { FaceTarget = false },
+        Area = new() { CastTypeOverride = CastType.Circle, AdjustTargets = (_, hits) => hits.Where(hit => hit != holder).ToList() },
+        Effects = [Damage(Lethal)],
+        Timing = new() { DamageDelay = 0.6f },
+        DeathExplanation = "stood by a Tempest Wing tether's holder",
+    };
+
+    // His cast on himself as the cones go out.
+    public static readonly EnemyAction EarthShaker = new(ActionId.EarthShaker)
+    {
+        Cast = new() { FaceTarget = false },
+        Area = new() { CastTypeOverride = CastType.SingleTarget },
+    };
+
+    // A cone from the middle through a marked player: everyone in it takes Earth Resistance Down II, and one still under
+    // it, from this set's other cones or the last set's, dies. UNVERIFIED: the half-angle (the guides' quarter of the
+    // floor).
+    public static readonly EnemyAction EarthShakerCone = new(ActionId.EarthShakerCone)
+    {
+        Cast = new() { FaceTarget = false },
+        Area = new() { Size = EarthShakerHalfAngle * System.MathF.PI / 180f },
+        Effects =
+        [
+            Damage(VulnerableTo(StatusId.EarthResistanceDownII)),
+            ApplyStatus(StatusId.EarthResistanceDownII, EarthResistanceDownFor),
+        ],
+        Timing = new() { DamageDelay = 0.6f },
+        DeathExplanation = "an Earth Shaker on a player still under Earth Resistance Down II",
+    };
+
+    public const float EarthShakerHalfAngle = 45f;
+    public const float EarthResistanceDownFor = 12f;
+
+    // A burst on each of four players at once: anyone else in one dies. UNVERIFIED: that it kills.
+    public static readonly EnemyAction MegaflareSpread = new(ActionId.MegaflareSpread)
+    {
+        Cast = new() { FaceTarget = false },
+        Effects = [OnOthers(Damage(Lethal)), OnTarget(Damage())],
+        Timing = new() { DamageDelay = 0.6f },
+        DeathExplanation = "Megaflare's spread circles are taken one each",
+    };
+
+    // A floor burst where a player stood as its bar started. UNVERIFIED: whose spots they are and that it kills.
+    public static readonly EnemyAction MegaflarePuddle = new(ActionId.MegaflarePuddle)
+    {
+        Cast = new() { FaceTarget = false },
+        Effects = [Damage(Lethal)],
+        Timing = new() { DamageDelay = 0.6f },
+        DeathExplanation = "stood where a Megaflare puddle landed",
+    };
+
+    // A stack on one of the marked players: his clear lived through one taken by two.
+    public static readonly EnemyAction MegaflareStack = new(ActionId.MegaflareStack)
+    {
+        Cast = new() { FaceTarget = false },
+        Area = new() { CastTypeOverride = CastType.Circle },
+        Effects = [Damage(split: Distribution.Stack(MegaflareStackAtLeast))],
+        Timing = new() { DamageDelay = 0.6f },
+        DeathExplanation = "Megaflare's stack is shared",
+    };
+
+    public const int MegaflareStackAtLeast = 2;
+
+    // A tower: one left empty tells the scenario, which brings Megaflare Strike a second later.
+    public static EnemyAction MegaflareTower(System.Action whenEmpty) => new(ActionId.MegaflareTower)
+    {
+        Cast = new() { FaceTarget = false },
+        Effects = [Damage(), new WhenEmpty(whenEmpty)],
+        Timing = new() { DamageDelay = 0.6f },
+    };
+
+    private sealed class WhenEmpty(System.Action then) : IEnemyActionEffect
+    {
+        public void Apply(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
+        {
+            if (hits.Count == 0) then();
+        }
+    }
+
+    public static readonly EnemyAction MegaflareStrike = new(ActionId.MegaflareStrike)
+    {
+        Cast = new() { FaceTarget = false },
+        Effects = [Damage(Lethal)],
+        Timing = new() { DamageDelay = 0.6f },
+        DeathExplanation = "a Megaflare tower was left empty",
+    };
+
+    // Twintania's burst over the floor: only those standing in a neurolink live through it.
+    public static readonly EnemyAction AethericProfusion = new(ActionId.AethericProfusion)
+    {
+        Cast = new() { FaceTarget = false },
+        Effects = [new OutsideANeurolinkDies("caught outside a neurolink by Aetheric Profusion"), Damage()],
+        Timing = new() { DamageDelay = 0.6f },
+    };
+
+    private sealed class OutsideANeurolinkDies(string why) : IEnemyActionEffect
+    {
+        public void Apply(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
+        {
+            foreach (var hit in hits.Where(hit => !hit.HasStatus(StatusId.Neurolink)))
+                ctx.Kill(hit, why);
+        }
+    }
+
     // -- Twintania and Nael --
 
     // Bahamut Prime's favour on each of them as their phase starts: the damage up it leaves is the scenario's.
