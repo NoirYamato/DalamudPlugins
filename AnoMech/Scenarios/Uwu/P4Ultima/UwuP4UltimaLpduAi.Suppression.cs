@@ -27,6 +27,7 @@ public sealed partial class UwuP4UltimaLpduAi
     private static readonly Vector2 WhereTheGaolFalls = new(10f, 7f);
     private static readonly Vector2 BehindTheClone = new(10.5f, 7.5f);
     private static readonly Vector2 OutOfTheLastEruptions = new(12.5f, -4f);
+    private static readonly Vector2 MainTankBeforeTheLandslides = new(1f, -6.4f);
     private static readonly Vector2 MainTankTakesTheMesohigh = new(-7.7f, -8.2f);
     private static readonly Vector2 SpreadForTheFeatherRain = new(4.4f, 3.6f);
     private static readonly Vector2 MainTankForTheUltima = new(-4.2f, 3.4f);
@@ -65,7 +66,9 @@ public sealed partial class UwuP4UltimaLpduAi
             new(d + 26.2f, () => Only(AtTheGaolSeats, seat => WhereTheGaolFalls + SpreadOffset((int)seat, 2f)), Plans: true, Until: d + 28.9f),
             new(d + 27.6f, () => Only(state.Gaoled, WaymarkB + SpreadOffset((int)state.Gaoled, Spread)), Plans: true, Until: d + 30.1f),
             new(d + 28.0f, () => Ring(WaymarkB, Spread), Plans: true, Until: d + 30.1f),
-            new(d + 30.4f, () => Only(PartyRole.MainTank, MainTankTakesTheMesohigh), Plans: true, Until: d + 36.4f),
+            new(d + 30.4f, () => Only(PartyRole.MainTank, MainTankBeforeTheLandslides), Plans: true, Until: d + 32.3f),
+            new(d + 32.35f, () => Only(PartyRole.MainTank, MainTankTakesTheMesohigh), Plans: true, Until: d + 36.4f),
+            new(d + 34.35f, () => Only(PartyRole.MainTank, MainTankTakesTheMesohigh), Plans: true, Until: d + 36.4f),
             new(d + 30.4f, () => WithoutTheMainTank(Ring(WaymarkB, Spread)), Plans: true, Until: d + 34.4f),
             new(d + 34.45f, () => WithoutTheMainTank(Ring(WaymarkB, TightSpread)), Plans: true, Until: d + 36.2f),
             new(d + 36.5f, () => Only(PartyRole.MainTank, MainTankForTheUltima), Plans: true, Until: d + 40.6f),

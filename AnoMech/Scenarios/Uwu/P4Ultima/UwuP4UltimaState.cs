@@ -72,12 +72,13 @@ public sealed class UwuP4UltimaState
     public PartyRole SuppressionCrushDps { get; }
 
     // The roulette: the primals' order after Aetheric Boom, the three Viscous holders in the order theirs run out, the
-    // Feather Rain Garuda leaves, the three Ifrit's Eruptions follow and the order each set of Titan's Weights takes its four from.
+    // Feather Rain Garuda leaves, the three Ifrit's Eruptions follow and the order Titan's Weights take their four from,
+    // the same four for all three sets.
     public IReadOnlyList<UwuP4Primal> Roulette { get; }
     public IReadOnlyList<PartyRole> RouletteViscous { get; }
     public IReadOnlyList<PartyRole> RouletteFeatherRain { get; }
     public IReadOnlyList<PartyRole> RouletteEruptions { get; }
-    public IReadOnlyList<IReadOnlyList<PartyRole>> RouletteWeights { get; }
+    public IReadOnlyList<PartyRole> RouletteWeights { get; }
 
     // The strat's picks the settings make.
     public PartyRole TakesGarudasLight { get; }
@@ -151,8 +152,7 @@ public sealed class UwuP4UltimaState
         var rouletteViscous = rolls.Shuffle(NonTanks.ToArray()).Take(3).ToList();
         var rouletteRain = Rain(rolls);
         var rouletteEruptions = rolls.Shuffle(PerRole.All.ToArray()).Take(RouletteEruptionCount).ToList();
-        var rouletteWeights = Enumerable.Range(0, WeightSets)
-            .Select(_ => (IReadOnlyList<PartyRole>)rolls.Shuffle(PerRole.All.ToArray()).ToList()).ToList();
+        var rouletteWeights = rolls.Shuffle(PerRole.All.ToArray()).ToList();
 
         GarudaCorner = overrides.GarudaCorner is { } g ? (int)g : garuda;
         UltimaCorner = overrides.UltimaCorner is { } u ? (int)u : ultima;

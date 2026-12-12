@@ -10,7 +10,8 @@ namespace AnoMech.Tests;
 // The LPDU strat beside a human in the player's seat (UwuP4UltimaHuman has how it plays), from the first frame, through
 // the parts that have moves. Run k of a case pins Predation's layout moving on with the seat and the run: Garuda's
 // corner, Ultima's (never Ifrit's), Ifrit's and Titan's cardinal; Annihilation's Titan side, Searing Wind healer and
-// orb melee likewise, and Suppression's duty (a non-tank's) and lineup; the rest of each roll is the seed's.
+// orb melee likewise, Suppression's duty (a non-tank's) and lineup, and the roulette's order; the rest of each roll is
+// the seed's.
 //
 // Nobody may die where the human plays the strat in any seat, walking or sprinting, on time or up to half a second late,
 // and the human must set off on every step it meant to take.
@@ -65,6 +66,27 @@ public class UwuP4UltimaLpduHumanTests
         }
 
         runs.AssertNoneLostBut();
+    }
+
+    [TestCaseSource(nameof(EverySeatAtEitherPaceOnTimeOrLate))]
+    public void AHumanPlayingTheRouletteLosesNobody(PartyRole seat, UwuP4HumanPace pace, float late)
+    {
+        var runs = new TeaP1HumanRuns();
+        foreach (var (seed, k) in Seeds)
+        {
+            var (run, human) = Human.Play(new UwuP4UltimaHumanPlay(seat, pace, late), seed, o => PinRoulette(o, k, seat));
+            runs.Add($"seed {seed}, {seat} {pace} {Secs(late)}s late, roulette {RouletteOf(k, seat)}", run, Faults(run, human));
+        }
+
+        runs.AssertNoneLostBut();
+    }
+
+    private static UwuP4Roulette RouletteOf(int run, PartyRole seat) => (UwuP4Roulette)((run + (int)seat) % 3);
+
+    private static void PinRoulette(UwuP4UltimaStateOverrides o, int run, PartyRole seat)
+    {
+        o.Parts = (UwuP4Part.AethericBoom, UwuP4Part.AethericBoom);
+        o.Roulette = RouletteOf(run, seat);
     }
 
     private static UwuP4SuppressionDuty Duty(int run, PartyRole seat) => (UwuP4SuppressionDuty)((run + (int)seat) % 4);

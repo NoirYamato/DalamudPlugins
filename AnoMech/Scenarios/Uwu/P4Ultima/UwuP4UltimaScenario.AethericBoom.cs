@@ -12,13 +12,13 @@ using Actions = AnoMech.Scenarios.Uwu.UwuActions;
 namespace AnoMech.Scenarios.Uwu.P4Ultima;
 
 // Aetheric Boom and the Primal Roulette, on the part's clock (3 s before Aetheric Boom's cast): Ultima in the middle
-// knocks everyone out and eight Ultimaplasm orbs come in four pairs, each pair drifting together until one of its
-// orbs is touched. Ultima walks after his main tank from then on; three players get a Viscous Aetheroplasm each,
+// knocks everyone out and eight Ultimaplasm orbs come in four pairs, the north pairs drifting together until one of
+// their orbs is touched. Ultima walks after his main tank from then on; three players get a Viscous Aetheroplasm each,
 // bursting 20 s apart, and he calls the primals to the middle one by one, a 20 s slot each: Ifrit dashes from the
 // south and east, drops three Eruptions and casts Hellfire; Garuda turns her Wicked Wheel, then her Tornado, casts
 // Aerial Blast and leaves a Feather Rain; Titan drops three sets of Weights of the Land and casts Earthen Fury. Then
-// Ultima steps north and falls, as he did on the user's clear. Ultima can be targeted throughout and swings at his
-// target.
+// Ultima steps north and falls, as he did on the user's clear. Ultima can be targeted throughout but for his step north,
+// and swings at his target until it; he swings no more after it.
 public sealed partial class UwuP4UltimaScenario
 {
     public const float BoomCast = 3f;
@@ -37,19 +37,23 @@ public sealed partial class UwuP4UltimaScenario
     private const float ArenaClears = BoomCast + 106.04f;
 
     public const float UltimaplasmAt = BoomCast + 5.80f;
-    public static readonly (Vector2 A, Vector2 B)[] UltimaplasmPairs =
+    // The south pairs stand still; the north pairs close on each other from UltimaplasmDrifts.
+    public static readonly (Vector2 A, Vector2 B, bool Drifts)[] UltimaplasmPairs =
     [
-        (new(8.8f, 7.2f), new(7.2f, 8.8f)),
-        (new(-7.2f, 8.8f), new(-8.8f, 7.2f)),
-        (new(-11f, -5f), new(-5f, -11f)),
-        (new(11f, -5f), new(5f, -11f)),
+        (new(7.25f, 8.75f), new(8.75f, 7.25f), false),
+        (new(-7.25f, 8.75f), new(-8.75f, 7.25f), false),
+        (new(-11f, -5f), new(-5f, -11f), true),
+        (new(11f, -5f), new(5f, -11f), true),
     ];
-    // The pulls show the north orbs drifting 0.8 to 1.6 y toward their partners before the pop.
-    // UNVERIFIED: the drift's speed, and how close the two orbs of a pair come before they wipe the party.
-    public const float UltimaplasmDrift = 0.25f;
-    public const float UltimaplasmMeet = 1f;
+    private const float UltimaplasmArms = 0.36f;
+    public const float UltimaplasmDrifts = 3.3f;
+    public const float UltimaplasmDrift = 0.6f;
+    // UNVERIFIED: whether the burst's 0.84 s runs from the touch or from the orb's arming, and that a pair whose orbs
+    // touch wipes the party; what a south pair left alone does is not played.
+    public const float UltimaplasmBurstsAfterTouch = 0.84f;
+    public const float UltimaplasmMeet = 2f;
+    private const float UltimaplasmHides = 0.55f;
     private const float UltimaplasmPartnerGoes = 0.75f;
-    private const float UltimaplasmDies = 3.4f;
 
     // On a slot's clock, from Ultima's call.
     public const float PrimalArrives = 4.03f;
@@ -64,18 +68,20 @@ public sealed partial class UwuP4UltimaScenario
     public const float TitanShowsAt = 11.11f;
     public const float EarthenFuryAt = 13.25f;
     public const float RouletteEruptionsAt = 6.26f;
-    public const float IfritsEruptionAt = 8.76f;
+    private const float IfritsClonesHide = 10.45f;
     public const float IfritLeaves = 22.41f;
     public const float TitanLeaves = 21.38f;
     public const float CrimsonCycloneDecides = 2.7f;
+    // UNVERIFIED: the lock after Ultima's call; his next swing comes 0.9 to 1.1 s after it goes off.
+    private const float SelectorLock = 0.6f;
     public static readonly Vector2[] RouletteDashes = [At(180f, EdgeOfTheArena), At(90f, EdgeOfTheArena)];
     public const float EdgeOfTheArena = 19.5f;
 
     private readonly List<UltimaplasmPair> ultimaplasm = [];
 
-    private sealed record UltimaplasmPair(SimEnemy A, SimEnemy B)
+    private sealed record UltimaplasmPair(SimEnemy A, SimEnemy B, float ArmsAt)
     {
-        public bool Popped { get; set; }
+        public bool Touched { get; set; }
     }
 
     private void AethericBoom(float s)
@@ -105,6 +111,7 @@ public sealed partial class UwuP4UltimaScenario
         }
         When(s + UltimaLeavesForHisFall, () =>
         {
+            autos.HoldUntil(float.PositiveInfinity);
             ultima?.Follow(null);
             ultima?.SetTargetable(false);
             WarpOut(ultima);
@@ -121,12 +128,18 @@ public sealed partial class UwuP4UltimaScenario
     private void SpawnTheUltimaplasm()
     {
         ultimaplasm.Clear();
-        foreach (var (a, b) in UltimaplasmPairs)
+        foreach (var (a, b, drifts) in UltimaplasmPairs)
         {
             if (SpawnUltimaplasm(a) is not { } first || SpawnUltimaplasm(b) is not { } second) continue;
-            ultimaplasm.Add(new UltimaplasmPair(first, second));
-            first.MoveTo(Ground(b), UltimaplasmDrift);
-            second.MoveTo(Ground(a), UltimaplasmDrift);
+            var pair = new UltimaplasmPair(first, second, world.Events.Elapsed + UltimaplasmArms);
+            ultimaplasm.Add(pair);
+            if (!drifts) continue;
+            When(UltimaplasmDrifts, () =>
+            {
+                if (pair.Touched) return;
+                first.MoveTo(Ground(b), UltimaplasmDrift);
+                second.MoveTo(Ground(a), UltimaplasmDrift);
+            });
         }
     }
 
@@ -140,28 +153,32 @@ public sealed partial class UwuP4UltimaScenario
             DisplayFlags: 0x40008,
             Placement: new Placement(Ground(at), 0f)));
 
-    // Touching either orb of a pair pops the pair: the touched one bursts, its partner goes. A pair nobody touches
-    // drifts together and wipes the party.
+    // Touching either orb of a pair pops the pair: the touched one bursts and hides, its partner goes. A pair nobody
+    // touches drifts together and wipes the party.
     private void TouchTheUltimaplasm()
     {
-        foreach (var pair in ultimaplasm.Where(pair => !pair.Popped))
+        var now = world.Events.Elapsed;
+        foreach (var pair in ultimaplasm.Where(pair => !pair.Touched))
         {
             if (Vector2.Distance(Flat(pair.A.Position), Flat(pair.B.Position)) <= UltimaplasmMeet)
             {
-                pair.Popped = true;
+                pair.Touched = true;
                 world.Fail("A pair of Ultimaplasm orbs met before anyone popped it");
                 continue;
             }
+            if (now < pair.ArmsAt) continue;
             var touched = party.Find.InsideCircle(pair.A.Position, OrbTouch).Count > 0 ? pair.A
                 : party.Find.InsideCircle(pair.B.Position, OrbTouch).Count > 0 ? pair.B : null;
             if (touched is null) continue;
-            pair.Popped = true;
+            pair.Touched = true;
             var partner = touched == pair.A ? pair.B : pair.A;
-            touched.StopMoving();
-            partner.StopMoving();
-            touched.Cast(Actions.UltimaplasmBurst);
-            When(UltimaplasmPartnerGoes, () => partner.Despawn());
-            When(UltimaplasmDies, () => touched.Defeat());
+            When(UltimaplasmBurstsAfterTouch, () =>
+            {
+                touched.StopMoving();
+                touched.Cast(Actions.UltimaplasmBurst);
+                When(UltimaplasmHides, () => touched.Despawn());
+                When(UltimaplasmPartnerGoes, () => partner.Despawn());
+            });
         }
     }
 
@@ -180,7 +197,7 @@ public sealed partial class UwuP4UltimaScenario
 
     private void IfritsSlot(float t)
     {
-        When(t, () => ultima?.Cast(ActionId.PostUltimatePredation2, animationLock: 2.1f));
+        When(t, () => ultima?.Cast(ActionId.PostUltimatePredation2, animationLock: SelectorLock));
         When(t + PrimalArrives, () =>
         {
             Place(ifrit, Vector2.Zero, 0f);
@@ -190,7 +207,7 @@ public sealed partial class UwuP4UltimaScenario
                 if (SpawnIfritsClone(edge) is not { } clone) continue;
                 clone.PlayActionTimeline(ActionTimelineId.WarpEnd);
                 When(IfritDashes - PrimalArrives, () => clone.Cast(Actions.CrimsonCyclone));
-                When(IfritDashes - PrimalArrives + IfritLeavesAfterHisDash, () => clone.Despawn());
+                When(IfritsClonesHide - PrimalArrives, () => clone.Despawn());
             }
         });
         When(t + IfritDashes, () =>
@@ -198,8 +215,11 @@ public sealed partial class UwuP4UltimaScenario
             foreach (var edge in RouletteDashes)
                 state.AddRect(edge, BearingOf(-edge), CrimsonCycloneLength, CrimsonCycloneHalfWidth, world.Events.Elapsed + CrimsonCycloneDecides);
         });
-        When(t + RouletteEruptionsAt, RouletteEruptions);
-        When(t + IfritsEruptionAt, () => ifrit?.Cast(ActionId.EruptionIfrit, animationLock: 2.4f));
+        When(t + RouletteEruptionsAt, () =>
+        {
+            ifrit?.Cast(ActionId.EruptionIfrit, animationLock: 2.4f);
+            RouletteEruptions();
+        });
         When(t + HellfireAt, () => ifrit?.Cast(Actions.Hellfire));
         When(t + IfritLeaves, () => WarpOut(ifrit));
     }
@@ -229,7 +249,7 @@ public sealed partial class UwuP4UltimaScenario
 
     private void GarudasSlot(float t)
     {
-        When(t, () => ultima?.Cast(ActionId.PostUltimatePredation1, animationLock: 2.1f));
+        When(t, () => ultima?.Cast(ActionId.PostUltimatePredation1, animationLock: SelectorLock));
         When(t + PrimalArrives, () =>
         {
             Place(garuda, Vector2.Zero, 0f);
@@ -249,22 +269,18 @@ public sealed partial class UwuP4UltimaScenario
 
     private void TitansSlot(float t)
     {
-        When(t, () => ultima?.Cast(ActionId.PostUltimatePredation3, animationLock: 2.1f));
+        When(t, () => ultima?.Cast(ActionId.PostUltimatePredation3, animationLock: SelectorLock));
         When(t + PrimalArrives, () => Place(titan, Vector2.Zero, 0f));
-        for (var set = 0; set < RouletteWeights.Length; set++)
-        {
-            var weights = set;
-            When(t + RouletteWeights[set], () => RouletteWeightsSet(weights));
-        }
+        foreach (var at in RouletteWeights) When(t + at, RouletteWeightsSet);
         When(t + TitanShowsAt, () => WarpIn(titan));
         When(t + EarthenFuryAt, () => titan?.Cast(Actions.EarthenFury));
         When(t + TitanLeaves, () => WarpOut(titan));
     }
 
-    private void RouletteWeightsSet(int set)
+    private void RouletteWeightsSet()
     {
         var decides = world.Events.Elapsed + ThreeSecondBarDecides;
-        var targets = state.RouletteWeights[set].Where(role => Get(role) is { } member && member.IsAlive()).Take(WeightTargets);
+        var targets = state.RouletteWeights.Where(role => Get(role) is { } member && member.IsAlive()).Take(WeightTargets);
         foreach (var role in targets)
         {
             if (Get(role) is not { } member) continue;

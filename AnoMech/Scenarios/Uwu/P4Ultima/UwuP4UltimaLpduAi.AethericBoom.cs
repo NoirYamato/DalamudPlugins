@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game.Party;
 using static AnoMech.Scenarios.Uwu.P4Ultima.UwuP4UltimaScenario;
@@ -26,7 +28,7 @@ public sealed partial class UwuP4UltimaLpduAi
         var b = s + BoomCast;
         var beats = new List<Beat>
         {
-            new(b + UltimaplasmAt - BoomCast + 0.8f, () => Split(SouthWestPair, SouthEastPair)),
+            new(b + UltimaplasmAt - BoomCast + 0.1f, () => Split(SouthWestPair, SouthEastPair)),
             new(b + 8.3f, () => Split(NorthWestOrb, NorthEastOrb)),
             new(b + 13f, () => Ring(RouletteStack, Spread)),
         };
@@ -38,7 +40,7 @@ public sealed partial class UwuP4UltimaLpduAi
             {
                 UwuP4Primal.Ifrit => IfritsSlotBeats(t),
                 UwuP4Primal.Garuda => GarudasSlotBeats(t, next),
-                _ => TitansSlotBeats(t),
+                _ => TitansSlotBeats(t, ViscousBurstIn(s, t)),
             });
             if (next is { } primal && primal != UwuP4Primal.Garuda && state.Roulette[slot] != UwuP4Primal.Garuda)
                 beats.Add(new(t + SlotLength - 1.5f, () => Ring(RouletteStack, Spread), Plans: true, Until: t + SlotLength + 4f));
@@ -69,11 +71,14 @@ public sealed partial class UwuP4UltimaLpduAi
             Plans: true, Until: t + RouletteFeatherRainAt + FeatherRainDecides + 0.5f),
     ];
 
-    private IEnumerable<Beat> TitansSlotBeats(float t) =>
+    private static float ViscousBurstIn(float s, float t) =>
+        RouletteViscousLasts.Select(lasts => s + RouletteViscousAt + RouletteViscousLands + lasts).First(burst => burst > t && burst < t + SlotLength);
+
+    private IEnumerable<Beat> TitansSlotBeats(float t, float burst) =>
     [
         new(t + RouletteWeights[0] + 0.15f, () => Ring(WestOfTheWeights, Spread), Plans: true, Until: t + RouletteWeights[1]),
         new(t + RouletteWeights[1] + 0.15f, () => Ring(RouletteStack, Spread), Plans: true, Until: t + RouletteWeights[2]),
-        new(t + RouletteWeights[2] + 0.15f, () => Ring(WestOfTheWeights, Spread), Plans: true, Until: t + RouletteWeights[2] + 4f),
+        new(MathF.Max(t + RouletteWeights[2], burst) + 0.15f, () => Ring(WestOfTheWeights, Spread), Plans: true, Until: t + RouletteWeights[2] + 4f),
     ];
 
     private Vector2?[] ForUltimasFall()

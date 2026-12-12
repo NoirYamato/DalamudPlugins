@@ -101,9 +101,7 @@ All using default NA pf strats unless noted otherwise:
     - P1 Garuda _EU_ \[LPDU\] Light PF, from the pull to her fall (no health or enrage)
     - P2 Ifrit _EU_ \[LPDU\] Light PF, from his first dash to his fall (no health or enrage)
     - P3 Titan _EU_ \[LPDU\] Light PF, from his landing to his fall (no health or enrage); its gaols are Titan Gaols' _by [Asunnya](https://github.com/Asunnya)_
-    - Ultimate Predation _by [WorstAquaPlayer](https://github.com/WorstAquaPlayer)_
-    - Ultimate Annihilation _by [Asunnya](https://github.com/Asunnya)_
-    - Ultimate Suppression _by [WorstAquaPlayer](https://github.com/WorstAquaPlayer)_
+    - P4 Ultima Weapon _EU_ \[LPDU\] Light PF, from Titan's fall to Ultima's, starting at any of its five parts (no health or enrage); it builds on Ultimate Predation and Suppression _by [WorstAquaPlayer](https://github.com/WorstAquaPlayer)_ and Ultimate Annihilation _by [Asunnya](https://github.com/Asunnya)_
 - The Unending Coil of Bahamut (Ultimate) _by [RoarkGit](https://github.com/RoarkGit)_
     - Exaflares
 - The Epic of Alexander (Ultimate)

@@ -137,6 +137,13 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   Throw's lock (2.1 to 0.9 s, as his swings show); in `ScenarioCatalog.cs` its entry in place of upstream's Titan
   Gaols, whose files and tests stay, off the menu; in upstream's `README.md`, its line under UWU in place of Titan
   Gaols';
+- UWU P4 Ultima (below), in NoirMech's `UltimaWeapon` phase of upstream's `UwuZone.cs` ("P4", after Titan's): one
+  scenario, `P4Ultima/`, "Ultima Weapon", with an `[LPDU] Light PF` strat, from Titan's fall to Ultima's in five parts
+  and a "Start at" row; in upstream's `UwuConstants.cs` Lahabrea's and the bits' rows, his lines, P4's action and
+  status ids; in `UwuActions.cs` P4's attacks and limit breaks; in `ScenarioCatalog.cs` its entry in place of
+  upstream's Ultimate Predation, Annihilation and Suppression, whose files and tests stay, off the menu (upstream's
+  `UltimatePredationScenarioTests` reads `ActiveScenario` for it); in upstream's `README.md`, its line under UWU in
+  place of those three;
 - DSR P3 Nidhogg: upstream's Easthogg (LPDU) strat listed first in its `AiStrats`, so EU and it are the default pick,
   and upstream's Westhogg (NAUR) at index 1. Both are `DsrP3NidhoggAi`, which gains a `Group`: "EU" for Easthogg, "NA"
   for Westhogg. Upstream's `DsrP3NidhoggScenarioTests` pass `NaStrat = 1`;
@@ -4028,3 +4035,62 @@ Built and tested in the cloud only.
   `tools/test.ps1`.
 - In-game checks owed: weather and track, his landing reveal and jumps, lines, swings, the gaols' and sludge's look,
   the merry-go-round's bombs, the light, the fall's arena switch and helpers, and the menu's order.
+
+## UWU P4 Ultima
+`Scenarios/Uwu/P4Ultima/`, "Ultima Weapon", in NoirMech's `UwuZone.UltimaWeapon` phase ("P4", weather 95 UNVERIFIED,
+Titan's track 546 until Lahabrea leaves, then 547), fourth under UWU, in place of upstream's Ultimate Predation,
+Annihilation and Suppression, whose files and tests stay, off the menu. One strat, EU `[LPDU] Light PF`, from the same
+sources as P1's. Party-only. Built and tested in the cloud only.
+- Five parts (`UwuP4Part`), each starting 3 s before its first cast and played First to Last (`UwuP4Parts`): Beyond
+  Limits (Freefire, the magitek bits, Lahabrea, Ultima's first Ultima, the absorbs, Tank Purge, the Viscous and Homing
+  Lasers), Ultimate Predation with its active phase, Ultimate Annihilation, Ultimate Suppression and Aetheric Boom with
+  the Primal Roulette and Ultima's fall. Each part sits on the phase's clock (`FightClock`: -19.3, 89.05, 167.474,
+  225.364, 284.409; zero is Lahabrea's Blight as the user's clear played it). A later "Start at" puts Ultima, the party
+  (`StartSpots`) and their statuses where the phase so far leaves them.
+- Timings are the medians of the user's pulls (71 reached P4, 48 Annihilation, 22 Suppression, 2 the Boom: the clear
+  and a Sabik wipe), within about 0.2 s. Freefire kills nearer than 15 y (no HP: everyone under 12 y died, 3 of 7
+  between 12 and 16 y). The three limit breaks the lights earned are pressed by the seats that took them (Garuda's
+  healer, Ifrit's ranged, Titan's melee), the tank's by the tank the settings name; a seat the human sits in is theirs
+  to press, and each one unpressed or misplaced wipes the party.
+- Ultima's swings (`UwuAutoAttacks`, 3.04 s) pause for his casts as P1-P3's do; none from Annihilation's cast until he
+  is back in the middle, none in Suppression from its cast to the Boom but at most one before it; in the Boom he
+  follows his main tank, each primal call (1.7 s bar, lock 0.6 UNVERIFIED) leaves a 5.04 s gap, the Viscous none, and
+  he swings no more once he steps north to fall. The clear's swings match within 0.25 s.
+- Annihilation: weights on players' spots, Eyes, Crush, four Aetheroplasm orbs at Ultima's east foot popped by the
+  tanks and the "Annihilation melee", Searing Wind on a healer (a pulse on anyone else kills: it knocks into the wall),
+  two Mesohighs that take Thermal Low off whom they land on, Ifrit turning back to the centre for his dash (when he
+  turns is UNVERIFIED), Titan's Landslides, Tank Purge. Weights never land on the Mesohigh holder; Feather Rain 1
+  passes over whom Mesohigh 1 hit (why is UNVERIFIED).
+- Suppression: Garuda's Mistral Song on whoever stands nearest her at her cast (snapshot time UNVERIFIED), the sisters'
+  half-plane songs on the two marked players (which sister takes which marker UNVERIFIED), Ultima turning to nothing
+  for the lasers, the Light Pillar at the centre and six puddles on spots its player stood 0.6 s before (the player it
+  chases, H1 by default, UNVERIFIED), eruptions 3/3/2/2 under the same three non-tanks, the gaol on the Rock Throw
+  target's spot, four Razor Plumes looping at about 16.5 y from d+20.1 (touch ~1 y fires a lethal Featherlance), Super
+  Cyclone pushing them out to fire together, or, with no Super Cyclone, flying at the stack (both played), the Mesohigh
+  on the main tank and Ultima's second Ultima against the tank limit break 3. The non-tanks line up on the north-west
+  wall by the "Suppression lineup" setting (H1, H2, M1, M2, R1, R2 west to north by default).
+- Aetheric Boom: Ultima knocks everyone out 10 y (UNVERIFIED; the logs show 6-10 y as players run back; Surecast stops
+  it). Eight Ultimaplasm orbs in four pairs; the south pairs stand still, the north pairs drift together at 0.6 y/s
+  from B+3.3 until one of theirs is touched, and a pair whose orbs meet within 2 y fails the run (UNVERIFIED). A
+  touched orb bursts 0.84 s on (from the touch or its arming, UNVERIFIED), hides 0.55 s on and its partner goes at
+  0.75; what a south pair left alone does is not played. The orbs' pair link (the game's parentId) is not sent. Three
+  Viscous holders burst 20 s apart. The roulette's three 20 s slots: Ifrit (three edge dashes, three Eruptions on
+  random players, Hellfire), Garuda (Wicked Wheel, Tornado, Aerial Blast, a Feather Rain), Titan (three sets of
+  Weights on the same four players, why those four UNVERIFIED; Earthen Fury); each primal warps out at its logged
+  leave time. Then Ultima steps north and falls; the arena floor plays its dim (1,2) and clear (4,8) beats. The exit
+  portal is not played.
+- Rolls (`UwuP4UltimaState`, all from `world.Rng`): Predation's corners and Titan's wall, Annihilation's Titan side
+  and Searing Wind healer, Suppression's duties, the roulette order (the three the logs show), the Viscous holders,
+  the roulette's Eruption and Weights targets. Settings force each, and pick the lights' holders (H1, R2, M1), the
+  Annihilation melee (M1), the tank limit break 3 (MT) and the lineup.
+- The strat (`UwuP4UltimaLpduAi`, one partial per part) is beats as P3's, read by the human suite (`SpotsOf`), with the
+  same planner (`Plans`, `Until`, `ThenAt`, `NearestClear`, `Roomiest`). The main tank's Suppression Mesohigh walk is
+  three beats so it plans round each set of Titan's landslides.
+- Tests: `UwuP4UltimaBeyondLimitsTests` (each limit break's rule) and `UwuP4UltimaLpduHumanTests` (`UwuP4UltimaHuman`
+  in every seat, walking or sprinting, 0 to 0.5 s late: Beyond Limits and Predation, Annihilation, Suppression, the
+  roulette in each order). Soaks clear: Suppression alone 500 seeds, the Boom alone 300, the whole phase 200.
+  Upstream's `UltimatePredationScenarioTests` reads `ActiveScenario`, as it is off the menu. No bucket in
+  `tools/test.ps1` (the human suites fall to the rest).
+- In-game checks owed: weather and tracks, Lahabrea and the bits, the limit break presses, every primal's spots and
+  turns, the plumes' loop and fly-in, the Light Pillar's chase, the orbs' look and pairing, the knockback, the
+  roulette's visuals, Ultima's swings and fall, the arena's end beats, and the menu's order.
