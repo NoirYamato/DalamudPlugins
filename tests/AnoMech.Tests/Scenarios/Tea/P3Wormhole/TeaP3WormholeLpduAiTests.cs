@@ -76,7 +76,7 @@ public class TeaP3WormholeLpduAiTests
     [Test]
     public void TheEuLpduStratComesFirstSoItIsTheDefaultAndUpstreamsNaurIsNa()
     {
-        var strats = new TeaP3WormholeScenario().AiStrats;
+        var strats = ScenarioCatalog.Create().Scenarios.OfType<TeaP3WormholeScenario>().Single().AiStrats;
         Assert.That(strats.Select(s => (s.GetType(), s.Name, s.Group)), Is.EqualTo(new (Type, string, string?)[]
         {
             (typeof(TeaP3WormholeLpduAi), "[LPDU] Light PF", "EU"),

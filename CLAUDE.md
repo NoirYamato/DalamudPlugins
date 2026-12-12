@@ -72,8 +72,8 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   a Throttle the engine takes off), and `P1LimitCut/`, the intermission, on the rules upstream's I1 Limit Cut plays
   for where Cruise Chaser lands, whom his charge throws (the engine's `OnNotFacingCaster`) and when his
   vulnerabilities go, on its own clock. In upstream's `ScenarioCatalog.cs` TEA comes after DSR and ahead of UWU and
-  UCoB: these two, then P2's, then NoirMech's P3 Alexander Prime, then P4's; upstream's I1 Limit Cut and P3 Wormhole
-  are left off the menu, their files and tests kept (they run through the catalog-less `ScenarioRun`);
+  UCoB: these two, then P2's, then NoirMech's P3 Alexander Prime, then upstream's P3 Wormhole, then P4's; upstream's I1
+  Limit Cut is left off the menu, its files and tests kept (they run through the catalog-less `ScenarioRun`);
 - TEA P2 (below), in a `P2` phase of NoirMech's in upstream's `TeaZone.cs`, between `P1` and `I1`, on upstream's
   `TeaConstants.Weather.FairSkiesP2` and `TeaConstants.Bgm.P2`: `TeaP2Constants.cs`, `TeaP2Actions.cs`,
   `TeaP2Mechanics.cs` (Brute Justice, Cruise Chaser and the attacks they play), `TeaP2Nisi.cs`, `TeaP2Compressed.cs` and
@@ -89,10 +89,10 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   hands it the rule of who must not meet whom, the clearances, the hazards (each with the seats it spares) and each
   order's lane. TEA P2's strat is its
   first user; TOP P3 Hello World's own planner, of the same shape, is to move onto it in a job of its own;
-- TEA P3 Wormhole (below), off the menu since Alexander Prime plays it: the EU `[LPDU] Light PF` strat
-  (`TeaP3WormholeLpduAi`), listed first in upstream's `AiStrats`; upstream's NAUR strat is index 1 and gains
-  `Group => "NA"`, and upstream's `TeaP3WormholeScenarioTests` pass `NaStrat = 1` and read the run's scenario off
-  `Game.ActiveScenario` rather than the catalog;
+- TEA P3 Wormhole (below), listed after Alexander Prime to practise alone the Wormhole that Alexander Prime plays as a
+  part: the EU `[LPDU] Light PF` strat (`TeaP3WormholeLpduAi`), listed first in upstream's `AiStrats`; upstream's NAUR
+  strat is index 1 and gains `Group => "NA"`, and upstream's `TeaP3WormholeScenarioTests` pass `NaStrat = 1` and read
+  the run's scenario off `Game.ActiveScenario` rather than the catalog;
 - TEA P3 Alexander Prime (below), in upstream's `TeaZone.P3` phase: `TeaP3Constants.cs`, `TeaP3Actions.cs`,
   `TeaP3Mechanics.cs` (Alexander Prime, Brute Justice, Cruise Chaser and their comings and goings), `TeaP3Stasis.cs`,
   `TeaP3Busters.cs`, `TeaP3AutoAttacks.cs`, `TeaP3Plasmaspheres.cs`, `TeaP3TrueHeart.cs`, `TeaP3Inception.cs`,
@@ -100,7 +100,7 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   `TeaP3DivineJudgment.cs`; in `TeaPresses.cs`, a tank's limit break 3 (`TankLimitBreak3`, and a human's heard press
   covering the party); and one scenario, `P3AlexanderPrime/`, "Alexander Prime", with an `[LPDU] Light PF` strat, which
   plays the phase from Temporal Stasis to Divine Judgment's last blow in four parts; in upstream's `ScenarioCatalog.cs`,
-  a `using` and one entry, after BJCC, in place of upstream's Wormhole; in upstream's `README.md`, its line under TEA;
+  a `using` and one entry, after BJCC and ahead of upstream's Wormhole; in upstream's `README.md`, its line under TEA;
   and in `tools/test.ps1`, `-Phase TeaP3` and its buckets;
 - TEA P4 (below), in a `P4` phase of NoirMech's in upstream's `TeaZone.cs`, after `P3`, on upstream's
   `TeaConstants.Weather.BeyondTime` (UNVERIFIED for P4), BGM 726 and the floor P3's thaw leaves: `TeaP4Constants.cs`,
@@ -327,9 +327,9 @@ detached worktree.
   found as P2's are. `TeaZoneTests` holds both edits: the P4 phase's floor after the thaw on the arena's resets, its
   weather and BGM (`P4SetsTheFloorAfterTheThawOnTheArenasResets`), its rim reason (the `P4` case of
   `GoingPastTheRimKillsWithItsReasonInEveryPhase`) and the menu's order
-  (`...ThenAlexanderPrimeThenPerfectAlexanderAndNeitherOfUpstreamsI1LimitCutAndWormhole`).
+  (`...ThenAlexanderPrimeAndWormholeThenPerfectAlexanderAndNotUpstreamsI1LimitCut`).
 - TEA P3 Alexander Prime edits one upstream file, `ScenarioCatalog.cs` (a `using` and its entry after BJCC, upstream's
-  Wormhole's `using` and entry dropped), plays in
+  Wormhole's entry moved after it), plays in
   upstream's `TeaZone.P3` phase as Wormhole does, and reads upstream's TEA declarations: `TeaConstants`' ids of the
   three bosses (base, name and layout), `Level`, `Bgm.P3`, `Weather.BeyondTime`, `StatusId.EnigmaCodex`,
   `Geometry.OnCompass` and `EObjId.DirectorEventId`, and, in `TeaP3Wormhole.cs`, which takes `TeaConstants` whole, the
@@ -396,7 +396,7 @@ detached worktree.
     quarter. `-Preset quick` drops the `*HumanTests` suites and runs 4 sunny-day seeds and 1 pause seed, about 7 minutes
     with `-Shards 2`; `-Phase P3` runs one TOP phase's `TopP3*` classes and the catalog-wide tests' cases for its
     scenarios, `-Phase TeaP3` TEA P3's `TeaP3*` classes, Wormhole's and Alexander Prime's, and the catalog-wide cases
-    for Alexander Prime, and `-Phase TeaP4` TEA P4's `TeaP4*` classes and the catalog-wide cases for "Perfect Alexander" (about 3
+    for Alexander Prime and Wormhole, and `-Phase TeaP4` TEA P4's `TeaP4*` classes and the catalog-wide cases for "Perfect Alexander" (about 3
     minutes each with `-Shards 2`; the family pieces' own tests are not in them), with `-Preset quick` too if wanted;
     `-SunnySeeds 2000` makes any of them a soak.
 - A green full run of a clean tree writes `green <HEAD> full` to `TestResults\green-stamp.txt` (gitignored), which
@@ -3723,8 +3723,9 @@ Upstream's `Scenarios/Tea/P3Wormhole/`, "Wormhole", in upstream's `TeaZone.P3` p
 115.2 s): from 1 s before Alexander Prime's Wormhole Formation through the Enumerations, with upstream's Limit Cut
 numbers, Cruise Chaser's warps and knockbacks an Arm's Length or Surecast status stops (`ai.Kbi` for bots).
 Multiplayer, no solo. NoirMech keeps it as upstream has it but for the strats, and plays the same Wormhole as a part of
-Alexander Prime (below), which is the whole phase: so this one is off the menu (the user's ask, 2026-12-10), its files
-and tests kept, run through the catalog-less `ScenarioRun`, as upstream's I1 Limit Cut's are.
+Alexander Prime (below), which is the whole phase. It left the menu on 2026-12-10 (the user's ask, with Alexander Prime
+playing it) and is back on it since 2026-12-12 (the user's ask, to practise Wormhole alone), listed after Alexander
+Prime.
 - Two strats. `TeaP3WormholeLpduAi`, EU `[LPDU] Light PF`, is first, so it is the default; upstream's NAUR
   (`TeaP3WormholeAi`) is index 1 with `Group => "NA"`, and upstream's `TeaP3WormholeScenarioTests` pass
   `NaStrat = 1`. The index goes to multiplayer peers, so both sides need the same build.
@@ -3753,7 +3754,7 @@ Alexander Prime's fall. Ids and tunables are in `TeaP3Constants.cs`, which takes
 names, the rows in `TeaP3Actions.cs`, and `TeaP3AlexanderPrime` (`TeaP3Mechanics.cs`) plays the three bosses and every
 attack, each mechanic a piece of its own. What nobody has measured is UNVERIFIED there, with the bounds known, to be
 tuned in that one place. One strat, EU `[LPDU] Light PF` (`TeaP3AlexanderPrimeLpduAi`, `partial`, a file a part);
-party-only, no solo or multiplayer. Upstream's "Wormhole" scenario is off the menu: this one plays it as a part.
+party-only, no solo or multiplayer. Upstream's "Wormhole" scenario, listed after it, plays the same Wormhole alone.
 - The fight's clock S runs from Temporal Stasis's cast. The phase is in parts (`TeaP3AlexanderPrimeParts`: Stasis 10,
   Inception 20, Wormhole 30, Judgment 40), each on its own clock from its start: Stasis at S -2.0, Inception at S 40.03,
   Wormhole at S 132.45 (upstream Wormhole's own clock w, so w = S - 132.45) and Judgment at S 185.17 (j = S - 185.17).
