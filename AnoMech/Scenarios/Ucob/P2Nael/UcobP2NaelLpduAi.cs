@@ -70,6 +70,7 @@ public sealed class UcobP2NaelLpduAi : IScenarioAi<UcobP2NaelState>
     private UcobP2NaelState state = null!;
     private SimWorld world = null!;
     private AiManager ai = null!;
+    private PhaseClock clock = null!;
 
     private bool framed;
     private Vector2 her;
@@ -86,30 +87,35 @@ public sealed class UcobP2NaelLpduAi : IScenarioAi<UcobP2NaelState>
         state = s;
         world = w;
         ai = new AiManager(world);
+        clock = new PhaseClock(world.Events, state.StartsAt);
+        var moves = new PhaseMoves(ai, clock);
         framed = false;
         turn = 0f;
-        holder = PartyRole.MainTank;
+        holder = clock.Plays(ProvokeAt) ? PartyRole.MainTank : PartyRole.OffTank;
         lingering = null;
         fourth = null;
         wingsAims.Clear();
         novaAims.Clear();
+        state.DiveSpot = Lift(Slot(PartyRole.OffTank, 1));
 
-        world.Events.Add(0f, PlaceForHeavensfall);
+        world.Events.Add(0f, state.StartsWith == UcobP2NaelPart.Heavensfall ? PlaceForHeavensfall : PlaceForALaterStart);
         var wings = 0;
         foreach (var bar in WingsBarsAt.SelectMany(round => round))
         {
             var seat = state.Wings[wings++];
-            world.Events.Add(bar, () => ReadTheWings(seat, bar));
+            clock.Add(bar, () => ReadTheWings(seat, bar));
         }
-        foreach (var at in HypernovasAt) world.Events.Add(at, () => ReadTheHypernova(at));
-        world.Events.Add(D, () => turn = 0f);
-        ai.Provoke(RavensbeakBarAt + 4.0f + ProvokeAfterRavensbeak, PartyRole.OffTank, () => state.Nael);
-        world.Events.Add(RavensbeakBarAt + 4.0f + ProvokeAfterRavensbeak, () => holder = PartyRole.OffTank);
+        foreach (var at in HypernovasAt) clock.Add(at, () => ReadTheHypernova(at));
+        clock.Add(D, () => turn = 0f);
+        moves.Provoke(ProvokeAt, PartyRole.OffTank, () => state.Nael);
+        clock.Add(ProvokeAt, () => holder = PartyRole.OffTank);
     }
+
+    private static float ProvokeAt => RavensbeakBarAt + 4.0f + ProvokeAfterRavensbeak;
 
     public void Tick(UcobP2NaelState s, SimWorld w, float delta)
     {
-        var now = world.Events.Elapsed;
+        var now = clock.Now;
         if (now < ConeBarsAt[0] + SeesTheBars || now > SheFalls) return;
         if (!framed && now >= DalamudDiveAt + 0.05f) FrameOnHer();
         foreach (var seat in PerRole.All)
@@ -128,6 +134,18 @@ public sealed class UcobP2NaelLpduAi : IScenarioAi<UcobP2NaelState>
             var (bearing, radius) = BeforeHeavensfall[seat];
             member.StopMoving();
             member.SetPosition(new Placement(Lift(radius * Dir(bearing)), 0f).Face(Vector3.Zero));
+        }
+    }
+
+    private void PlaceForALaterStart()
+    {
+        FrameOnHer();
+        foreach (var seat in PerRole.All)
+        {
+            if (world.Party.Get(seat) is not { } member) continue;
+            var spot = Inside(Want(seat, member, clock.Now) ?? Home(seat));
+            member.StopMoving();
+            member.SetPosition(new Placement(Lift(spot), 0f).Face(Lift(her)));
         }
     }
 
@@ -451,7 +469,7 @@ public sealed class UcobP2NaelLpduAi : IScenarioAi<UcobP2NaelState>
     private IEnumerable<(Vector2 Dragon, Vector2 Aim)> DiveLines(int dive)
     {
         var aim = state.DiveLocked[dive] is { } locked ? Flat(locked)
-            : state.DiveMarked[dive] is { } baiter && world.Party.Get(baiter) is { } member && world.Events.Elapsed > DiveMarkersAt[dive] + 3.5f ? Flat(member.Position)
+            : state.DiveMarked[dive] is { } baiter && world.Party.Get(baiter) is { } member && clock.Now > DiveMarkersAt[dive] + 3.5f ? Flat(member.Position)
             : Flat(Waymark(BaitMarks[dive]));
         foreach (var dragon in DiveSet(dive)) yield return (Rim(state.DragonSpots[dragon]), aim);
     }
@@ -490,7 +508,7 @@ public sealed class UcobP2NaelLpduAi : IScenarioAi<UcobP2NaelState>
             if (state.DiveMarked[dive] == seat)
             {
                 var lockAt = DiveMarkersAt[dive] + DiveLocksAfterTheMarker;
-                if (lockAt <= landsAt + 0.1f && world.Events.Elapsed < lockAt + 0.05f) return true;
+                if (lockAt <= landsAt + 0.1f && clock.Now < lockAt + 0.05f) return true;
             }
         return false;
     }

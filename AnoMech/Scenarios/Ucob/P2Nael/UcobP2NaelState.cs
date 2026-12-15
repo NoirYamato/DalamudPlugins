@@ -50,6 +50,13 @@ public sealed class UcobP2NaelState
     // them on the four diagonals' sides (20, 70, 110, 160, ...).
     public IReadOnlyList<bool> ConesOffset { get; }
 
+    // Where the run starts (Start from), and when that is on the phase's clock, which runs from 6 s before Heavensfall.
+    public UcobP2NaelPart StartsWith { get; }
+    public float StartsAt => UcobP2NaelParts.FightClock(StartsWith);
+
+    // Where the strat has the off tank stand as Dalamud Dive lands, so a later start puts her there; the strat sets it.
+    internal System.Numerics.Vector3? DiveSpot { get; set; }
+
     // The run's Nael and what the strat reads of the arena; the scenario sets them.
     internal SimEnemy? Nael { get; set; }
     internal UcobLightPatches LightPatches { get; } = new();
@@ -122,6 +129,7 @@ public sealed class UcobP2NaelState
         var firstOffset = cones.NextBool();
         var rolledCones = new[] { firstOffset, cones.NextDouble() < 0.75 ? !firstOffset : firstOffset };
         ConesOffset = overrides.ConesOffset is { Count: ConeSets } pinnedCones ? pinnedCones : rolledCones;
+        StartsWith = StartFromSetting.Of(overrides.StartFrom, UcobP2NaelParts.All);
     }
 
     private static (int Set, int Index) DoomSlot(UcobP2Doom doom) => doom switch

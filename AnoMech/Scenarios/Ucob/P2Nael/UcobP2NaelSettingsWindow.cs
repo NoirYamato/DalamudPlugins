@@ -6,6 +6,7 @@ namespace AnoMech.Scenarios.Ucob.P2Nael;
 
 public sealed class UcobP2NaelSettingsWindow
 {
+    private static readonly string[] PartLabels = ["Heavensfall", "First quote", "Second quote", "Third quote", "Divebombs"];
     private static readonly string[] QuoteLabels = ["Auto", "A", "B"];
     private static readonly string[] SpotLabels = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
     private static readonly string[] ThunderLabels = ["Auto", "First", "Second", "Third", "Fourth"];
@@ -40,6 +41,8 @@ public sealed class UcobP2NaelSettingsWindow
 
         if (SettingsGrid.Begin("##ucobp2nael"))
         {
+            Overrides.StartFrom = StartFromSetting.Row("##ucobp2start", Overrides.StartFrom, UcobP2NaelParts.All, PartLabels,
+                "Heavensfall plays the whole phase. A later start puts Nael, her dragons, the party and their Fire and Ice where the phase so far leaves them.");
             SettingsGrid.FightOnlyNote();
             SettingsGrid.Section("Rolls");
             for (var quote = 0; quote < UcobP2NaelState.Quotes; quote++)

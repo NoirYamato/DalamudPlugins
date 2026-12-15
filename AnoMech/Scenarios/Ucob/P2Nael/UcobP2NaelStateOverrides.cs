@@ -28,6 +28,9 @@ public sealed class UcobP2NaelStateOverrides
     public UcobP2QuoteLine? Quote3 { get; set; }
     public UcobP2QuoteLine? Quote4 { get; set; }
 
+    // Where the run starts; null plays the whole phase from Heavensfall.
+    public UcobP2NaelPart? StartFrom { get; set; }
+
     // Five spots, or none for a random pattern.
     public UcobP2RimSpots Dragons { get; set; }
 

@@ -107,6 +107,7 @@ public sealed class UcobP2NaelScenario : IScenario
     public IReadOnlyList<IScenarioAi> AiStrats => strats;
 
     private SimWorld world = null!;
+    private PhaseClock clock = null!;
     private UcobP2NaelState state = null!;
     private IScenarioAi<UcobP2NaelState>? strat;
     private SimEnemy? nael;
@@ -122,29 +123,36 @@ public sealed class UcobP2NaelScenario : IScenario
     {
         world = worldParam;
         state = new UcobP2NaelState(world.Rng, settingsWindow.Overrides, world.Party.PlayerRole);
+        clock = new PhaseClock(world.Events, state.StartsAt);
         lightPatches = state.LightPatches;
         hypernovas = new UcobPuddles(HypernovaPuddle);
         dragons.Clear();
         state.Hypernovas = hypernovas;
+        strat = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<UcobP2NaelState>)AiStrats[idx] : null;
+        strat?.Run(state, world);
         SpawnNaelAndHelpers();
         state.Nael = nael;
         foreach (var slot in new[] { WaymarkSlot.A, WaymarkSlot.B, WaymarkSlot.C })
             state.Neurolinks.Spawn(world, NeurolinksAndDivesWaymarks.First(mark => mark.Slot == slot).Offset);
-        strat = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<UcobP2NaelState>)AiStrats[idx] : null;
-        strat?.Run(state, world);
+        if (state.StartsWith != UcobP2NaelPart.Heavensfall) world.Events.Add(0f, PickUpMidPhase);
 
         TheOpener();
         Quotes();
         TheDragons();
         TheDivebombs();
-        world.Events.Add(SheFalls, SheFalls_);
+        clock.Add(SheFalls, SheFalls_);
 
-        for (var swing = SheTurnsTargetable; swing < SheFalls; swing += AutoAttackEvery) world.Events.Add(swing, SwingAtHerTarget);
+        for (var swing = SheTurnsTargetable; swing < SheFalls; swing += AutoAttackEvery) clock.Add(swing, SwingAtHerTarget);
     }
 
     public float BgmSecondsAtStart => 141.45f;
 
-    public void RunInstanceEvents(SimWorld instanceWorld) => instanceWorld.Events.Add(BgmHersAt, () => instanceWorld.SwitchBgm(BgmHers));
+    // A later start switches to her track at once.
+    public void RunInstanceEvents(SimWorld instanceWorld)
+    {
+        var startsAt = UcobP2NaelParts.FightClock(StartFromSetting.Of(settingsWindow.Overrides.StartFrom, UcobP2NaelParts.All));
+        instanceWorld.Events.Add(MathF.Max(0f, BgmHersAt - startsAt), () => instanceWorld.SwitchBgm(BgmHers));
+    }
 
     public void Tick(float delta, float elapsed)
     {
@@ -155,8 +163,10 @@ public sealed class UcobP2NaelScenario : IScenario
         if (nael is { Targetable: true } her && her.Target is { } target) her.KeepFacing(target);
     }
 
+    // She waits on the rim; a later start has her where Dalamud Dive left her, on the off tank's spot, facing the middle.
     private void SpawnNaelAndHelpers()
     {
+        var dived = (state.DiveSpot ?? Compass(8f, 0f)) with { Y = 0f };
         nael = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.Nael,
             NameId: BNpcNameId.Nael,
@@ -164,7 +174,9 @@ public sealed class UcobP2NaelScenario : IScenario
             Targetable: false,
             EnemyList: EnemyListMode.Always,
             Visibility: SpawnVisibility.Visible,
-            Placement: new Placement(Compass(Geometry.DragonRimRadius, 0f), HeadingTo(180f))));
+            Placement: state.StartsWith == UcobP2NaelPart.Heavensfall
+                ? new Placement(Compass(Geometry.DragonRimRadius, 0f), HeadingTo(180f))
+                : new Placement(dived, HeadingFrom(dived, Vector3.Zero))));
         nael?.SetProvokable(true);
         geminus = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.NaelGeminus,
@@ -188,12 +200,12 @@ public sealed class UcobP2NaelScenario : IScenario
 
     private void TheOpener()
     {
-        world.Events.Add(N - 5.09f, () => nael?.Cast(Actions.HeavensfallBar));
-        world.Events.Add(N, () => ragnarok?.Cast(Actions.Heavensfall(HeavensfallPush)));
+        clock.Add(N - 5.09f, () => nael?.Cast(Actions.HeavensfallBar));
+        clock.Add(N, () => ragnarok?.Cast(Actions.Heavensfall(HeavensfallPush)));
         for (var set = 0; set < UcobP2NaelState.ConeSets; set++)
         {
             var offset = state.ConesOffset[set];
-            world.Events.Add(ConeBarsAt[set], () =>
+            clock.Add(ConeBarsAt[set], () =>
             {
                 foreach (var heading in ConeHeadings(offset))
                     ragnarok?.CastFromHelper(Actions.ThermionicBurst, at: new Placement(Vector3.Zero, HeadingTo(heading)));
@@ -202,16 +214,20 @@ public sealed class UcobP2NaelScenario : IScenario
         for (var set = 0; set < MeteorStreamsAt.Count; set++)
         {
             var targets = state.MeteorStreams[set];
-            world.Events.Add(MeteorStreamsAt[set], () => MeteorStreams(targets));
+            clock.Add(MeteorStreamsAt[set], () => MeteorStreams(targets));
         }
-        world.Events.Add(DalamudDiveAt, () => DalamudDive(LivingOrNext(PartyRole.OffTank)));
-        world.Events.Add(SheTurnsTargetable, SheTakesTheMainTank);
+        clock.Add(DalamudDiveAt, () => DalamudDive(LivingOrNext(PartyRole.OffTank)));
+        clock.Add(SheTurnsTargetable, SheTakesTheMainTank);
         foreach (var at in ClawsAt) Claw(at);
-        world.Events.Add(N + 19.88f, () => nael?.Cast(Actions.BahamutsFavor));
-        world.Events.Add(N + 23.66f, () =>
-        {
-            foreach (var who in new[] { nael, geminus }) who?.AddStatus(StatusId.DamageUp, 9999f);
-        });
+        clock.Add(N + 19.88f, () => nael?.Cast(Actions.BahamutsFavor));
+        clock.Add(BahamutsFavorLands, TheyTakeBahamutsFavor);
+    }
+
+    private const float BahamutsFavorLands = N + 23.66f;
+
+    private void TheyTakeBahamutsFavor()
+    {
+        foreach (var who in new[] { nael, geminus }) who?.AddStatus(StatusId.DamageUp, 9999f);
     }
 
     public const float HeavensfallPush = 10f;
@@ -236,17 +252,20 @@ public sealed class UcobP2NaelScenario : IScenario
         her.Cast(Actions.DalamudDive, on);
     }
 
-    private void SheTakesTheMainTank()
+    private void SheTakesTheMainTank() => SheTakes(PartyRole.MainTank);
+
+    private void SheTakes(PartyRole seat)
     {
         if (nael is not { } her) return;
         her.SetTargetable(true);
-        if (LivingOrNext(PartyRole.MainTank) is { } tank) her.SetTarget(tank, follow: false);
+        if (LivingOrNext(seat) is { } tank) her.SetTarget(tank, follow: false);
     }
 
     private void Claw(float at)
     {
+        if (!clock.Plays(at)) return;
         for (var hit = 0; hit < Actions.ClawHits; hit++)
-            world.Events.Add(at + hit * Actions.ClawHitsApart, () =>
+            clock.Add(at + hit * Actions.ClawHitsApart, () =>
             {
                 if (nael is { } her && her.IsAlive() && HerTarget() is { } target) her.Cast(Actions.BahamutsClaw, target);
             });
@@ -275,28 +294,29 @@ public sealed class UcobP2NaelScenario : IScenario
                 _ => second ? (UcobQuotes.DiveThenDynamo, UcobQuoteMove.RavenDive, UcobQuoteMove.Dynamo) : (UcobQuotes.DiveThenChariot, UcobQuoteMove.RavenDive, UcobQuoteMove.Chariot),
             };
             var beam = quote switch { 0 => 0, 1 => 1, _ => -1 };
-            world.Events.Add(at, () => UcobQuotes.Say(yell));
-            world.Events.Add(at + QuoteFirstMoveAfter, () => Move(first, beam));
-            world.Events.Add(at + QuoteSecondMoveAfter, () => Move(then, beam));
+            if (!clock.Plays(at)) continue;
+            clock.Add(at, () => UcobQuotes.Say(yell));
+            clock.Add(at + QuoteFirstMoveAfter, () => Move(first, beam));
+            clock.Add(at + QuoteSecondMoveAfter, () => Move(then, beam));
         }
 
-        world.Events.Add(RavensbeakBarAt, () =>
+        clock.Add(RavensbeakBarAt, () =>
         {
             if (nael is { } her && her.IsAlive() && HerTarget() is { } target) her.Cast(Actions.Ravensbeak, target);
         });
 
         // The fourth: Meteor Streams on everyone then Dalamud Dive on her target, or Dalamud Dive then the Beam.
         var meteors = !state.QuoteSecondLine[3];
-        world.Events.Add(D, () => UcobQuotes.Say(meteors ? UcobQuotes.MeteorsThenDalamudDive : UcobQuotes.DalamudDiveThenBeam));
+        clock.Add(D, () => UcobQuotes.Say(meteors ? UcobQuotes.MeteorsThenDalamudDive : UcobQuotes.DalamudDiveThenBeam));
         if (meteors)
         {
-            world.Events.Add(QuoteFourMovesAt[0], () => MeteorStreams(PerRole.All));
-            world.Events.Add(QuoteFourMovesAt[1], () => DalamudDive(HerTarget()));
+            clock.Add(QuoteFourMovesAt[0], () => MeteorStreams(PerRole.All));
+            clock.Add(QuoteFourMovesAt[1], () => DalamudDive(HerTarget()));
         }
         else
         {
-            world.Events.Add(QuoteFourMovesAt[0], () => DalamudDive(HerTarget()));
-            world.Events.Add(QuoteFourBeamAt, () => Move(UcobQuoteMove.Beam, 2));
+            clock.Add(QuoteFourMovesAt[0], () => DalamudDive(HerTarget()));
+            clock.Add(QuoteFourBeamAt, () => Move(UcobQuoteMove.Beam, 2));
         }
     }
 
@@ -324,26 +344,20 @@ public sealed class UcobP2NaelScenario : IScenario
 
     private void TheDragons()
     {
-        world.Events.Add(DragonsArrive, SpawnDragons);
-        world.Events.Add(DragonsTurnUntargetable, () =>
-        {
-            foreach (var dragon in dragons.Values.OfType<SimEnemy>())
-            {
-                dragon.SetTargetable(false);
-                dragon.SetVisibleInEnemyList(false);
-            }
-        });
+        clock.Add(DragonsArrive, SpawnDragons);
+        clock.Add(DragonsTurnUntargetable, DragonsTurnUntargetable_);
 
         for (var round = 0; round < ThundersAt.Count; round++)
         {
             var targets = state.Thunders[round];
             var at = ThundersAt[round];
-            world.Events.Add(at, () =>
+            if (!clock.Plays(at)) continue;
+            clock.Add(at, () =>
             {
                 foreach (var seat in targets)
                     if (world.Party.Get(seat) is { } target && target.IsAlive()) Dragon(UcobDragon.Thunderwing)?.Cast(Actions.ChainLightning, target);
             });
-            world.Events.Add(at + ThunderBurstAfter, () =>
+            clock.Add(at + ThunderBurstAfter, () =>
             {
                 foreach (var seat in targets)
                     if (world.Party.Get(seat) is { } target && target.IsAlive())
@@ -356,12 +370,10 @@ public sealed class UcobP2NaelScenario : IScenario
         {
             var seat = state.Fires[fire];
             var at = FiresAt[fire];
-            world.Events.Add(at - FireTetherBefore, () =>
-            {
-                if (Dragon(UcobDragon.Firehorn) is { } firehorn && world.Party.Get(seat) is { } target && target.IsAlive())
-                    world.Tether(firehorn, target, TetherId.Fireball, FireTetherBefore);
-            });
-            world.Events.Add(at, () =>
+            var tetherAt = at - FireTetherBefore;
+            if (clock.Plays(tetherAt)) clock.Add(tetherAt, () => FireTether(seat, FireTetherBefore));
+            else if (clock.Plays(at)) world.Events.Add(0f, () => FireTether(seat, at - clock.Now));
+            clock.Add(at, () =>
             {
                 if (world.Party.Get(seat) is { } target && target.IsAlive()) Dragon(UcobDragon.Firehorn)?.Cast(Actions.Fireball, target);
             });
@@ -371,7 +383,7 @@ public sealed class UcobP2NaelScenario : IScenario
             for (var ice = 0; ice < IcesAt[sequence].Count; ice++)
             {
                 var seat = state.Ices[sequence][ice];
-                world.Events.Add(IcesAt[sequence][ice], () =>
+                clock.Add(IcesAt[sequence][ice], () =>
                 {
                     if (world.Party.Get(seat) is { } target && target.IsAlive()) Dragon(UcobDragon.Iceclaw)?.Cast(Actions.Iceball, target);
                 });
@@ -382,12 +394,13 @@ public sealed class UcobP2NaelScenario : IScenario
             var targets = state.Dooms[round];
             var timers = DoomTimers[round];
             var at = DeathstormsAt[round];
-            world.Events.Add(at, () =>
+            if (!clock.Plays(at)) continue;
+            clock.Add(at, () =>
             {
                 foreach (var seat in targets)
                     if (world.Party.Get(seat) is { } target && target.IsAlive()) Dragon(UcobDragon.TailOfDarkness)?.Cast(Actions.Deathstorm, target);
             });
-            world.Events.Add(at + DoomAfterDeathstorm, () =>
+            clock.Add(at + DoomAfterDeathstorm, () =>
             {
                 for (var i = 0; i < targets.Count; i++)
                     if (world.Party.Get(targets[i]) is { } target) lightPatches.Doom(world, target, timers[i]);
@@ -399,7 +412,7 @@ public sealed class UcobP2NaelScenario : IScenario
             foreach (var bar in round)
             {
                 var seat = state.Wings[wings++];
-                world.Events.Add(bar, () => Wings(seat));
+                clock.Add(bar, () => Wings(seat));
             }
     }
 
@@ -421,6 +434,21 @@ public sealed class UcobP2NaelScenario : IScenario
         }
     }
 
+    private void DragonsTurnUntargetable_()
+    {
+        foreach (var dragon in dragons.Values.OfType<SimEnemy>())
+        {
+            dragon.SetTargetable(false);
+            dragon.SetVisibleInEnemyList(false);
+        }
+    }
+
+    private void FireTether(PartyRole seat, float lasts)
+    {
+        if (Dragon(UcobDragon.Firehorn) is { } firehorn && world.Party.Get(seat) is { } target && target.IsAlive())
+            world.Tether(firehorn, target, TetherId.Fireball, lasts);
+    }
+
     // The spot is where its player stands as the bar starts; the patch of light shows after it lands.
     private void Wings(PartyRole seat)
     {
@@ -439,14 +467,14 @@ public sealed class UcobP2NaelScenario : IScenario
         for (var marker = 0; marker < DiveMarkersAt.Count; marker++)
         {
             var index = marker;
-            world.Events.Add(DiveMarkersAt[index], () =>
+            clock.Add(DiveMarkersAt[index], () =>
             {
                 marked[index] = NextMarked(marked, index);
                 if (marked[index] is { } seat && world.Party.Get(seat) is { } member && member.IsAlive())
                     member.AttachLockonVfx(LockonId.Divebomb);
                 state.DiveMarked[index] = marked[index];
             });
-            world.Events.Add(DiveMarkersAt[index] + DiveLocksAfterMarker, () =>
+            clock.Add(DiveMarkersAt[index] + DiveLocksAfterMarker, () =>
             {
                 if (marked[index] is { } seat && world.Party.Get(seat) is { } member && member.IsAlive())
                     locked[index] = member.Position with { Y = 0f };
@@ -455,7 +483,7 @@ public sealed class UcobP2NaelScenario : IScenario
                 foreach (var dragon in DiveSet(index))
                     if (Dragon(dragon) is { } flier && locked[index] is { } point) flier.Face(point);
             });
-            world.Events.Add(CauterizeBarsAt[index], () =>
+            clock.Add(CauterizeBarsAt[index], () =>
             {
                 foreach (var dragon in DiveSet(index))
                     if (Dragon(dragon) is { } flier && flier.IsAlive())
@@ -464,14 +492,14 @@ public sealed class UcobP2NaelScenario : IScenario
                         flier.Cast(Actions.Cauterize((int)dragon, marked[index] is { } seat ? world.Party.Get(seat) : null));
                     }
             });
-            world.Events.Add(CauterizeBarsAt[index] + 5.0f, () =>
+            clock.Add(CauterizeBarsAt[index] + 5.0f, () =>
             {
                 foreach (var dragon in DiveSet(index)) Dragon(dragon)?.FadeOut();
             });
         }
 
         foreach (var at in HypernovasAt)
-            world.Events.Add(at, () =>
+            clock.Add(at, () =>
             {
                 if (nael is not { } her || !her.IsAlive() || Farthest(her.Position) is not { } target) return;
                 var spot = target.Position with { Y = 0f };
@@ -516,6 +544,61 @@ public sealed class UcobP2NaelScenario : IScenario
         her.FadeOut();
         foreach (var dragon in dragons.Values.OfType<SimEnemy>().Where(dragon => dragon.IsAlive())) dragon.FadeOut();
     }
+
+    // -- A later start --
+
+    // She stands on her target, Damage Up from Bahamut's Favor, the dragons up on the rim and out of reach. After
+    // Ravensbeak the off tank holds her and the main tank carries its vulnerability. The party carries the Fire and
+    // Ice the phase so far left it.
+    private void PickUpMidPhase()
+    {
+        var afterRavensbeak = clock.Now > RavensbeakBarAt + LandsAfter(Actions.Ravensbeak);
+        SheTakes(afterRavensbeak ? PartyRole.OffTank : PartyRole.MainTank);
+        TheyTakeBahamutsFavor();
+        SpawnDragons();
+        DragonsTurnUntargetable_();
+        if (afterRavensbeak)
+            Carry(PartyRole.MainTank, StatusId.PiercingResistanceDownII, RavensbeakBarAt + LandsAfter(Actions.Ravensbeak),
+                Actions.RavensbeakVulnerability);
+        CarryTheElements();
+    }
+
+    // Each Iceball lands on its player alone. A Fire lands on its player, and an in Fire (all but the second) on
+    // everyone without Firescorched too, who stack with it while the Firescorched stand off. Either takes the other's
+    // status off whoever it finds with it, and leaves its own on whoever had neither.
+    private void CarryTheElements()
+    {
+        var landings = new List<(float At, int Fire, PartyRole Seat)>();
+        for (var sequence = 0; sequence < IcesAt.Count; sequence++)
+            for (var ice = 0; ice < IcesAt[sequence].Count; ice++)
+                landings.Add((IcesAt[sequence][ice] + LandsAfter(Actions.Iceball), -1, state.Ices[sequence][ice]));
+        for (var fire = 0; fire < FiresAt.Count; fire++)
+            landings.Add((FiresAt[fire] + LandsAfter(Actions.Fireball), fire, state.Fires[fire]));
+
+        var held = new Dictionary<PartyRole, (ushort Status, float Until)>();
+        bool Holds(PartyRole seat, ushort status, float at) => held.TryGetValue(seat, out var h) && h.Status == status && h.Until > at;
+        foreach (var (at, fire, seat) in landings.Where(landing => landing.At < clock.Now).OrderBy(landing => landing.At))
+        {
+            var (own, other) = fire >= 0 ? (StatusId.Firescorched, StatusId.Icebitten) : (StatusId.Icebitten, StatusId.Firescorched);
+            var hit = fire is 0 or 2 or 3 ? PerRole.All.Where(each => each == seat || !Holds(each, StatusId.Firescorched, at)).ToList() : [seat];
+            foreach (var each in hit)
+            {
+                if (Holds(each, own, at)) continue;
+                if (Holds(each, other, at)) held.Remove(each);
+                else held[each] = (own, at + UcobElements.ElementFor);
+            }
+        }
+        foreach (var (seat, (status, until)) in held) Carry(seat, status, until - UcobElements.ElementFor, UcobElements.ElementFor);
+    }
+
+    // A status that came at `cameAt` on the phase's clock, for what is left of it.
+    private void Carry(PartyRole seat, ushort statusId, float cameAt, float lasts)
+    {
+        var left = cameAt + lasts - clock.Now;
+        if (left > 0f && world.Party.Get(seat) is { } member && member.IsAlive()) member.AddStatus(statusId, left);
+    }
+
+    private static float LandsAfter(EnemyAction action) => action.ResolvesAfter() + action.Timing.DamageDelay;
 
     private SimEnemy? Dragon(UcobDragon kind) => dragons.GetValueOrDefault(kind);
 
