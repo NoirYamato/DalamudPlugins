@@ -428,22 +428,19 @@ public class TeaP1LivingLiquidStateTests
         });
     }
 
-    // The overrides hold no part a setting could pick, nor Start from: the parts pin is internal, which settings sync, the
-    // summary and a kept setup skip.
-    [Test]
-    public void NoSettingPicksWhereARunStarts()
-    {
-        var properties = typeof(TeaP1LivingLiquidStateOverrides).GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public);
-        var pin = typeof(TeaP1LivingLiquidStateOverrides).GetProperty(nameof(TeaP1LivingLiquidStateOverrides.Parts),
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+    // Start from picks the first part; the run plays on to the kill.
+    [TestCase(Pull)]
+    [TestCase(Protean1)]
+    [TestCase(Cascade2)]
+    public void StartFromPlaysFromThatPartToTheKill(TeaP1LivingLiquidPart part)
+        => Assert.That(Roll(1, new TeaP1LivingLiquidStateOverrides { StartFrom = part }).Parts, Is.EqualTo(new TeaP1LivingLiquidParts(part, Cascade2)));
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(properties.Select(property => Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType),
-                Has.None.EqualTo(typeof(TeaP1LivingLiquidPart)).And.None.EqualTo(typeof((TeaP1LivingLiquidPart, TeaP1LivingLiquidPart))));
-            Assert.That(properties.Select(property => property.Name), Has.None.EqualTo("StartFrom"));
-            Assert.That(pin, Is.Not.Null, "the headless runs' pin");
-        });
+    [Test]
+    public void NoStartFromPlaysTheWholeFightAndAPinnedRangeWinsOverIt()
+    {
+        Assert.That(Roll(1).Parts, Is.EqualTo(TeaP1LivingLiquidParts.Whole));
+        Assert.That(Roll(1, new TeaP1LivingLiquidStateOverrides { StartFrom = Cascade2, Parts = (Pull, Protean1) }).Parts,
+            Is.EqualTo(new TeaP1LivingLiquidParts(Pull, Protean1)));
     }
 
     [Test]
@@ -456,10 +453,12 @@ public class TeaP1LivingLiquidStateTests
         Assert.That(clamped, Is.EqualTo(new TeaP1LivingLiquidParts(Cascade2, Cascade2)));
     }
 
-    // A setup kept by a build that offered Start from comes back without it, whatever part it held, the rest of it as it was:
-    // the run plays the whole fight.
-    [Test]
-    public void AKeptStartFromIsSkipped([Values(0, 1, 2, 3)] int kept)
+    // A kept setup's Start from comes back with it; a part this build doesn't know plays the whole fight.
+    [TestCase(0, Pull)]
+    [TestCase(1, Protean1)]
+    [TestCase(2, Cascade2)]
+    [TestCase(3, Pull)]
+    public void AKeptStartFromComesBack(int kept, TeaP1LivingLiquidPart first)
     {
         var overrides = new TeaP1LivingLiquidStateOverrides();
 
@@ -467,8 +466,7 @@ public class TeaP1LivingLiquidStateTests
         {
             Assert.That(ScenarioSettingsSync.Apply(overrides, $"{{\"StartFrom\":{kept},\"Tornadoes1\":2}}"), Is.True);
             Assert.That(overrides.Tornadoes1, Is.EqualTo(TeaP1OpenQuarter.East), "the rest of the setup");
-            Assert.That(Roll(1, overrides).Parts, Is.EqualTo(TeaP1LivingLiquidParts.Whole));
-            Assert.That(ScenarioSettingsSync.Serialize(overrides), Does.Not.Contain("StartFrom"));
+            Assert.That(Roll(1, overrides).Parts, Is.EqualTo(new TeaP1LivingLiquidParts(first, Cascade2)));
         });
     }
 
@@ -481,6 +479,7 @@ public class TeaP1LivingLiquidStateTests
             Tornadoes1 = TeaP1OpenQuarter.Southeast,
             Tornadoes2 = TeaP1OpenQuarter.West,
             DrainageStartsOn = TeaP1DrainageStartsOn.Others,
+            StartFrom = Cascade2,
             Parts = (Protean1, Protean1),
             Drainage = [new(TeaP1Tornado.West, CasterDps), new(TeaP1Tornado.East, MeleeDpsA)],
             Throttled = PerRole.All.Take(6).ToList(),
@@ -500,6 +499,7 @@ public class TeaP1LivingLiquidStateTests
             Assert.That(peer.Tornadoes1, Is.EqualTo(TeaP1OpenQuarter.Southeast));
             Assert.That(peer.Tornadoes2, Is.EqualTo(TeaP1OpenQuarter.West));
             Assert.That(peer.DrainageStartsOn, Is.EqualTo(TeaP1DrainageStartsOn.Others));
+            Assert.That(peer.StartFrom, Is.EqualTo(Cascade2));
             Assert.That(peer.Throttle.Mine, Is.True);
             Assert.That(peer.Throttle[ShieldHealer], Is.False);
             Assert.That(peer.Parts, Is.Null);
@@ -509,7 +509,7 @@ public class TeaP1LivingLiquidStateTests
             Assert.That(peer.Emboli, Is.Null);
             Assert.That(peer.EmbolusSpeed, Is.Null);
             Assert.That(peer.PlayerPressesItsOwnActions, Is.False);
-            Assert.That(json, Does.Not.Contain("\"Parts\"").And.Not.Contain("StartFrom").And.Not.Contain("\"Drainage\"").And.Not.Contain("Throttled").And.Not.Contain("Emboli").And.Not.Contain("PlayerPresses"));
+            Assert.That(json, Does.Not.Contain("\"Parts\"").And.Not.Contain("\"Drainage\"").And.Not.Contain("Throttled").And.Not.Contain("Emboli").And.Not.Contain("PlayerPresses"));
         });
     }
 

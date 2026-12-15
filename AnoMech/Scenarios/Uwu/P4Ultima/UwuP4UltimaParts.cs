@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace AnoMech.Scenarios.Uwu.P4Ultima;
 
@@ -17,6 +18,9 @@ public enum UwuP4Part
 public sealed record UwuP4Parts(UwuP4Part First, UwuP4Part Last)
 {
     public static readonly UwuP4Parts Whole = new(UwuP4Part.BeyondLimits, UwuP4Part.AethericBoom);
+
+    // Every part in the fight's order: what Start from offers.
+    public static IReadOnlyList<UwuP4Part> All { get; } = Enum.GetValues<UwuP4Part>();
 
     public bool Plays(UwuP4Part part) => part >= First && part <= Last;
 

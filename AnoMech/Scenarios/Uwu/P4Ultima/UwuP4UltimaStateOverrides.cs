@@ -30,7 +30,8 @@ public enum UwuP4Roulette { GarudaIfritTitan, IfritGarudaTitan, TitanIfritGaruda
 // User-forced rolls and the strat's seat picks for UwuP4UltimaState; a null roll stays random.
 public sealed class UwuP4UltimaStateOverrides
 {
-    public UwuP4Part StartAt { get; set; } = UwuP4Part.BeyondLimits;
+    // Where the run starts; null plays the whole phase from Beyond Limits.
+    public UwuP4Part? StartFrom { get; set; }
 
     public UwuP4Corner? GarudaCorner { get; set; }
     public UwuP4Corner? UltimaCorner { get; set; }

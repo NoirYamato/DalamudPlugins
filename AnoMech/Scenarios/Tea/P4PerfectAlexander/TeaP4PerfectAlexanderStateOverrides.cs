@@ -8,9 +8,11 @@ namespace AnoMech.Scenarios.Tea.P4PerfectAlexander;
 // User-forced rolls and setup for TeaP4PerfectAlexanderState; null leaves a roll random.
 public sealed class TeaP4PerfectAlexanderStateOverrides
 {
-    // Headless runs pin these, a later start or an earlier end among them, which no setting offers: a player's run plays
-    // every built part (TeaP4PerfectAlexanderParts.Whole). Internal, so settings sync, the summary and a kept setup skip
-    // them.
+    // Where the run starts; null plays the whole phase from the Final Word.
+    public TeaP4PerfectAlexanderPart? StartFrom { get; set; }
+
+    // Headless runs pin these, both ends of the parts among them. Internal, so settings sync, the summary and a kept setup
+    // skip them.
     internal (TeaP4PerfectAlexanderPart First, TeaP4PerfectAlexanderPart Last)? Parts { get; set; }
     internal bool PlayerPressesItsOwnActions { get; set; }
 

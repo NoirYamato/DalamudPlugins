@@ -10,6 +10,9 @@ namespace AnoMech.Scenarios.Tea.P2Bjcc;
 // User-forced rolls and setup for TeaP2BjccState, bound by the scenario's settings UI; null leaves a roll random.
 public sealed class TeaP2BjccStateOverrides
 {
+    // Where the run starts; null plays the whole fight from J Kick.
+    public TeaP2BjccPart? StartFrom { get; set; }
+
     public TeaP2NisiStartsOn? NisiStartOn { get; set; }
 
     public TeaP2ChakramAxis? Chakrams { get; set; }
@@ -26,8 +29,8 @@ public sealed class TeaP2BjccStateOverrides
     public TeaP2BjccIceOn? IceOn { get; set; }
     public PerRoleSetting<bool> Enumeration { get; set; } = new();
 
-    // Headless runs pin these, a later start or an earlier end among them, which no setting offers: a player's run plays
-    // the whole fight. Internal, so settings sync, the summary and a kept setup skip them.
+    // Headless runs pin these, both ends of the parts among them. Internal, so settings sync, the summary and a kept setup
+    // skip them.
     internal (TeaP2BjccPart First, TeaP2BjccPart Last)? Parts { get; set; }
     internal IReadOnlyList<(PartyRole Seat, TeaP2NisiColour Colour)>? FirstNisi { get; set; }
     internal PartyRole? FirstWater { get; set; }

@@ -6,6 +6,7 @@ namespace AnoMech.Scenarios.Tea.P4PerfectAlexander;
 
 public sealed class TeaP4PerfectAlexanderSettingsWindow
 {
+    private static readonly string[] PartLabels = ["The Final Word", "Fate Calibration alpha", "Fate Calibration beta", "Almighty Judgment", "Temporal Prison"];
     private static readonly string[] FinalWordLabels = ["Auto", "Light beacon", "Light follower", "Dark beacon", "Dark follower"];
     private static readonly string[] OrderLabels = ["Auto", "Motion", "Stillness"];
     private static readonly string[] OpticalSightLabels = ["Auto", "Spread", "Stack"];
@@ -46,6 +47,7 @@ public sealed class TeaP4PerfectAlexanderSettingsWindow
         }
         if (SettingsGrid.Begin("##teap4"))
         {
+            DrawStartFrom();
             SettingsGrid.Section("The Final Word");
             if (solo) DrawFinalWord();
             Overrides.FirstOrder = Combo("First order:", "##teap4firstorder", Overrides.FirstOrder, OrderLabels, 140,
@@ -126,4 +128,8 @@ public sealed class TeaP4PerfectAlexanderSettingsWindow
         if (!changed) return current;
         return index == 0 ? null : (T)Enum.ToObject(typeof(T), index - 1);
     }
+
+    private void DrawStartFrom()
+        => Overrides.StartFrom = StartFromSetting.Row("##teap4start", Overrides.StartFrom, TeaP4PerfectAlexanderParts.All, PartLabels,
+            "The Final Word plays the whole phase. A later start puts Perfect Alexander on the tank the last Provoke left him on and the party on its spots where that part begins, with what the phase so far leaves; Almighty Judgment starts at the busters before it.");
 }

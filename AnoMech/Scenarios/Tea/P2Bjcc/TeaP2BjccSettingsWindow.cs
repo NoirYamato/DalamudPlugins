@@ -5,6 +5,7 @@ namespace AnoMech.Scenarios.Tea.P2Bjcc;
 
 public sealed class TeaP2BjccSettingsWindow
 {
+    private static readonly string[] PartLabels = ["Chakrams", "Missile Command", "Verdict", "Super Jump"];
     private static readonly string[] NisiStartOnLabels = ["Auto", "Supports", "Damage dealers"];
     private static readonly string[] ChakramLabels =
         ["Auto", "North and south", "North-east and south-west", "East and west", "South-east and north-west"];
@@ -34,6 +35,7 @@ public sealed class TeaP2BjccSettingsWindow
         }
         if (SettingsGrid.Begin("##teabjcc"))
         {
+            DrawStartFrom();
             SettingsGrid.Section("Chakrams");
             DrawNisiStartOn();
             DrawChakrams();
@@ -169,4 +171,8 @@ public sealed class TeaP2BjccSettingsWindow
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip("The colour your Final Judgment names: Gavel needs you to carry that Nisi as its cast ends.");
     }
+
+    private void DrawStartFrom()
+        => Overrides.StartFrom = StartFromSetting.Row("##teabjccstart", Overrides.StartFrom, TeaP2BjccParts.All, PartLabels,
+            "Chakrams plays the whole fight from J Kick. A later start puts both bosses, the party and what the fight so far leaves where that part begins (Missile Command: as the first water leaves them; Verdict: as the missiles leave them, with the gaol and the grown ice; Super Jump: the Gavel line-up).");
 }

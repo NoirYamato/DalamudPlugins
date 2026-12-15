@@ -90,8 +90,34 @@ public class TeaP3AlexanderPrimeStateTests
         });
     }
 
-    // The overrides hold no part a setting could pick, and no pin: they are internal, which settings sync, the summary and
-    // a kept setup skip.
+    // Start from picks the first part; the run plays on to the last blow. A pinned range wins over it.
+    [TestCase(Stasis)]
+    [TestCase(Inception)]
+    [TestCase(Wormhole)]
+    [TestCase(Judgment)]
+    public void StartFromPlaysFromThatPartToTheLastBlow(TeaP3AlexanderPrimePart part)
+    {
+        Assert.That(State(1, new() { StartFrom = part }).Parts, Is.EqualTo(new TeaP3AlexanderPrimeParts(part, Judgment)));
+        Assert.That(State(1, new() { StartFrom = part, Parts = (Stasis, Inception) }).Parts, Is.EqualTo(new TeaP3AlexanderPrimeParts(Stasis, Inception)));
+    }
+
+    // Start from travels and is kept; a part this build doesn't know plays the whole phase.
+    [Test]
+    public void StartFromTravelsAndAnUnknownPartPlaysTheWholePhase()
+    {
+        var peer = new TeaP3AlexanderPrimeStateOverrides();
+        var unknown = new TeaP3AlexanderPrimeStateOverrides();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ScenarioSettingsSync.Apply(peer, ScenarioSettingsSync.Serialize(new TeaP3AlexanderPrimeStateOverrides { StartFrom = Wormhole })!), Is.True);
+            Assert.That(peer.StartFrom, Is.EqualTo(Wormhole));
+            Assert.That(ScenarioSettingsSync.Apply(unknown, "{\"StartFrom\":25}"), Is.True);
+            Assert.That(State(1, unknown).Parts, Is.EqualTo(TeaP3AlexanderPrimeParts.Whole));
+        });
+    }
+
+    // The pins are internal, which settings sync, the summary and a kept setup skip.
     [Test]
     public void ThePinsAreNeitherShownNorSerialized()
     {

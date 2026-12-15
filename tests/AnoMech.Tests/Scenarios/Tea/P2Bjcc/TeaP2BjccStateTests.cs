@@ -46,22 +46,15 @@ public class TeaP2BjccStateTests
         });
     }
 
-    // The overrides hold no part a setting could pick, nor Start from: the parts pin is internal, which settings sync, the
-    // summary and a kept setup skip.
-    [Test]
-    public void NoSettingPicksWhereARunStarts()
+    // Start from picks the first part; the run plays on to the fall. A pinned range wins over it.
+    [TestCase(Chakrams)]
+    [TestCase(MissileCommand)]
+    [TestCase(TeaP2BjccPart.Verdict)]
+    [TestCase(SuperJump)]
+    public void StartFromPlaysFromThatPartToTheFall(TeaP2BjccPart part)
     {
-        var properties = typeof(TeaP2BjccStateOverrides).GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public);
-        var pin = typeof(TeaP2BjccStateOverrides).GetProperty(nameof(TeaP2BjccStateOverrides.Parts),
-            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(properties.Select(property => Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType),
-                Has.None.EqualTo(typeof(TeaP2BjccPart)).And.None.EqualTo(typeof((TeaP2BjccPart, TeaP2BjccPart))));
-            Assert.That(properties.Select(property => property.Name), Has.None.EqualTo("StartFrom"));
-            Assert.That(pin, Is.Not.Null, "the headless runs' pin");
-        });
+        Assert.That(Parts(new TeaP2BjccStateOverrides { StartFrom = part }), Is.EqualTo(new TeaP2BjccParts(part, SuperJump)));
+        Assert.That(Parts(new TeaP2BjccStateOverrides { StartFrom = part, Parts = (Chakrams, Chakrams) }), Is.EqualTo(new TeaP2BjccParts(Chakrams, Chakrams)));
     }
 
     // A headless run's pin is taken as it is: a later start, an earlier end, or both.
@@ -302,10 +295,14 @@ public class TeaP2BjccStateTests
         Assert.That(members, Has.None.Contains("Automarker").And.None.Contains("Marks"));
     }
 
-    // A setup kept by a build that offered Start from comes back without it, whatever part it held, the rest of it as it was:
-    // the run plays the whole fight.
-    [Test]
-    public void AKeptStartFromIsSkipped([Values(10, 20, 30, 40, 15, 0)] int kept)
+    // A kept setup's Start from comes back with it; a part this build doesn't know plays the whole fight.
+    [TestCase(10, Chakrams)]
+    [TestCase(20, MissileCommand)]
+    [TestCase(30, TeaP2BjccPart.Verdict)]
+    [TestCase(40, SuperJump)]
+    [TestCase(15, Chakrams)]
+    [TestCase(0, Chakrams)]
+    public void AKeptStartFromComesBack(int kept, TeaP2BjccPart first)
     {
         var overrides = new TeaP2BjccStateOverrides();
 
@@ -313,8 +310,7 @@ public class TeaP2BjccStateTests
         {
             Assert.That(ScenarioSettingsSync.Apply(overrides, $"{{\"StartFrom\":{kept},\"Chakrams\":2}}"), Is.True);
             Assert.That(overrides.Chakrams, Is.EqualTo(TeaP2ChakramAxis.EastWest), "the rest of the setup");
-            Assert.That(Parts(overrides), Is.EqualTo(TeaP2BjccParts.Whole));
-            Assert.That(ScenarioSettingsSync.Serialize(overrides), Does.Not.Contain("StartFrom"));
+            Assert.That(Parts(overrides), Is.EqualTo(new TeaP2BjccParts(first, SuperJump)));
         });
     }
 
@@ -324,7 +320,7 @@ public class TeaP2BjccStateTests
     {
         var host = new TeaP2BjccStateOverrides
         {
-            NisiStartOn = TeaP2NisiStartsOn.DamageDealers, Chakrams = TeaP2ChakramAxis.SoutheastNorthwest,
+            NisiStartOn = TeaP2NisiStartsOn.DamageDealers, Chakrams = TeaP2ChakramAxis.SoutheastNorthwest, StartFrom = MissileCommand,
             Parts = (Chakrams, TeaP2BjccPart.Verdict), FirstNisi = [(MainTank, TeaP2NisiColour.Alpha)], FirstWater = RegenHealer, FirstLightning = CasterDps,
             ChakramAims = [[MainTank], [OffTank]], FirstWaterMovesTo = [CasterDps],
         };
@@ -337,13 +333,14 @@ public class TeaP2BjccStateTests
         Assert.That(ScenarioSettingsSync.Apply(peer, json), Is.True);
         Assert.Multiple(() =>
         {
+            Assert.That(peer.StartFrom, Is.EqualTo(MissileCommand));
             Assert.That((peer.NisiStartOn, peer.Chakrams), Is.EqualTo(((TeaP2NisiStartsOn?)TeaP2NisiStartsOn.DamageDealers, (TeaP2ChakramAxis?)TeaP2ChakramAxis.SoutheastNorthwest)));
             Assert.That((peer.Nisi[MeleeDpsB], peer.Nisi.Mine, peer.CompressedDebuff[ShieldHealer]),
                 Is.EqualTo(((TeaP2NisiColour?)TeaP2NisiColour.Delta, (TeaP2NisiColour?)TeaP2NisiColour.Beta, (bool?)false)));
             Assert.That((peer.Parts, peer.FirstNisi, peer.FirstWater, peer.FirstLightning, peer.ChakramAims, peer.FirstWaterMovesTo),
                 Is.EqualTo(((ValueTuple<TeaP2BjccPart, TeaP2BjccPart>?)null, (IReadOnlyList<(PartyRole, TeaP2NisiColour)>?)null, (PartyRole?)null, (PartyRole?)null,
                     (IReadOnlyList<IReadOnlyList<PartyRole>>?)null, (IReadOnlyList<PartyRole>?)null)));
-            Assert.That(json, Does.Not.Contain("\"Parts\"").And.Not.Contain("StartFrom").And.Not.Contain("FirstNisi").And.Not.Contain("ChakramAims"));
+            Assert.That(json, Does.Not.Contain("\"Parts\"").And.Not.Contain("FirstNisi").And.Not.Contain("ChakramAims"));
         });
     }
 

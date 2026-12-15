@@ -6,6 +6,7 @@ namespace AnoMech.Scenarios.Tea.P3AlexanderPrime;
 
 public sealed class TeaP3AlexanderPrimeSettingsWindow
 {
+    private static readonly string[] PartLabels = ["Temporal Stasis", "Inception", "Wormhole", "Divine Judgment"];
     private static readonly string[] StasisDebuffLabels = ["Auto", "House Arrest", "Restraining Order", "Aggravated Assault", "Nothing"];
     private static readonly string[] RobotSideLabels = ["Auto", "West", "East"];
     private static readonly string[] InceptionSideLabels = ["Auto", "North", "South"];
@@ -41,6 +42,7 @@ public sealed class TeaP3AlexanderPrimeSettingsWindow
         }
         if (SettingsGrid.Begin("##teap3ap"))
         {
+            DrawStartFrom();
             SettingsGrid.Section("Temporal Stasis");
             if (solo) DrawStasisDebuff();
             Overrides.BruteJusticeOn = Combo("Brute Justice:", "##teap3apstasisbj", Overrides.BruteJusticeOn, RobotSideLabels, 140,
@@ -144,4 +146,8 @@ public sealed class TeaP3AlexanderPrimeSettingsWindow
         if (!changed) return current;
         return index == 0 ? null : (T)Enum.ToObject(typeof(T), index - 1);
     }
+
+    private void DrawStartFrom()
+        => Overrides.StartFrom = StartFromSetting.Row("##teap3apstart", Overrides.StartFrom, TeaP3AlexanderPrimeParts.All, PartLabels,
+            "Temporal Stasis plays the whole phase. A later start puts Alexander Prime on the tank the last Provoke left him on and the party on its spots where that part begins; Divine Judgment starts at Mega Holy, before Summon Alexander.");
 }

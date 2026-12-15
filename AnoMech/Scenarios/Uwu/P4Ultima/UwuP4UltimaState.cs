@@ -121,7 +121,7 @@ public sealed class UwuP4UltimaState
 
     public UwuP4UltimaState(Rng rng, SimParty party, UwuP4UltimaStateOverrides overrides)
     {
-        var first = overrides.Parts?.First ?? overrides.StartAt;
+        var first = overrides.Parts?.First ?? StartFromSetting.Of(overrides.StartFrom, UwuP4Parts.All);
         var last = overrides.Parts?.Last ?? UwuP4Parts.Whole.Last;
         Parts = new UwuP4Parts(first, last < first ? first : last);
 

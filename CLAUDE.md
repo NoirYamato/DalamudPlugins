@@ -72,8 +72,8 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   a Throttle the engine takes off), and `P1LimitCut/`, the intermission, on the rules upstream's I1 Limit Cut plays
   for where Cruise Chaser lands, whom his charge throws (the engine's `OnNotFacingCaster`) and when his
   vulnerabilities go, on its own clock. In upstream's `ScenarioCatalog.cs` TEA comes after DSR and ahead of UWU and
-  UCoB: these two, then P2's, then NoirMech's P3 Alexander Prime, then upstream's P3 Wormhole, then P4's; upstream's I1
-  Limit Cut is left off the menu, its files and tests kept (they run through the catalog-less `ScenarioRun`);
+  UCoB: these two, then P2's, then NoirMech's P3 Alexander Prime, then P4's; upstream's I1 Limit Cut and P3 Wormhole
+  are left off the menu, their files and tests kept (they run through the catalog-less `ScenarioRun`);
 - TEA P2 (below), in a `P2` phase of NoirMech's in upstream's `TeaZone.cs`, between `P1` and `I1`, on upstream's
   `TeaConstants.Weather.FairSkiesP2` and `TeaConstants.Bgm.P2`: `TeaP2Constants.cs`, `TeaP2Actions.cs`,
   `TeaP2Mechanics.cs` (Brute Justice, Cruise Chaser and the attacks they play), `TeaP2Nisi.cs`, `TeaP2Compressed.cs` and
@@ -89,10 +89,10 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   hands it the rule of who must not meet whom, the clearances, the hazards (each with the seats it spares) and each
   order's lane. TEA P2's strat is its
   first user; TOP P3 Hello World's own planner, of the same shape, is to move onto it in a job of its own;
-- TEA P3 Wormhole (below), listed after Alexander Prime to practise alone the Wormhole that Alexander Prime plays as a
-  part: the EU `[LPDU] Light PF` strat (`TeaP3WormholeLpduAi`), listed first in upstream's `AiStrats`; upstream's NAUR
-  strat is index 1 and gains `Group => "NA"`, and upstream's `TeaP3WormholeScenarioTests` pass `NaStrat = 1` and read
-  the run's scenario off `Game.ActiveScenario` rather than the catalog;
+- TEA P3 Wormhole (below), off the menu since Alexander Prime plays it: the EU `[LPDU] Light PF` strat
+  (`TeaP3WormholeLpduAi`), listed first in upstream's `AiStrats`; upstream's NAUR strat is index 1 and gains
+  `Group => "NA"`, and upstream's `TeaP3WormholeScenarioTests` pass `NaStrat = 1` and read the run's scenario off
+  `Game.ActiveScenario` rather than the catalog;
 - TEA P3 Alexander Prime (below), in upstream's `TeaZone.P3` phase: `TeaP3Constants.cs`, `TeaP3Actions.cs`,
   `TeaP3Mechanics.cs` (Alexander Prime, Brute Justice, Cruise Chaser and their comings and goings), `TeaP3Stasis.cs`,
   `TeaP3Busters.cs`, `TeaP3AutoAttacks.cs`, `TeaP3Plasmaspheres.cs`, `TeaP3TrueHeart.cs`, `TeaP3Inception.cs`,
@@ -100,7 +100,7 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   `TeaP3DivineJudgment.cs`; in `TeaPresses.cs`, a tank's limit break 3 (`TankLimitBreak3`, and a human's heard press
   covering the party); and one scenario, `P3AlexanderPrime/`, "Alexander Prime", with an `[LPDU] Light PF` strat, which
   plays the phase from Temporal Stasis to Divine Judgment's last blow in four parts; in upstream's `ScenarioCatalog.cs`,
-  a `using` and one entry, after BJCC and ahead of upstream's Wormhole; in upstream's `README.md`, its line under TEA;
+  a `using` and one entry, after BJCC, in place of upstream's Wormhole; in upstream's `README.md`, its line under TEA;
   and in `tools/test.ps1`, `-Phase TeaP3` and its buckets;
 - TEA P4 (below), in a `P4` phase of NoirMech's in upstream's `TeaZone.cs`, after `P3`, on upstream's
   `TeaConstants.Weather.BeyondTime` (UNVERIFIED for P4), BGM 726 and the floor P3's thaw leaves: `TeaP4Constants.cs`,
@@ -139,7 +139,7 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   Gaols';
 - UWU P4 Ultima (below), in NoirMech's `UltimaWeapon` phase of upstream's `UwuZone.cs` ("P4", after Titan's): one
   scenario, `P4Ultima/`, "Ultima Weapon", with an `[LPDU] Light PF` strat, from Titan's fall to Ultima's in five parts
-  and a "Start at" row; in upstream's `UwuConstants.cs` Lahabrea's and the bits' rows, his lines, P4's action and
+  and a "Start from" row; in upstream's `UwuConstants.cs` Lahabrea's and the bits' rows, his lines, P4's action and
   status ids; in `UwuActions.cs` P4's attacks and limit breaks; in `ScenarioCatalog.cs` its entry in place of
   upstream's Ultimate Predation, Annihilation and Suppression, whose files and tests stay, off the menu (upstream's
   `UltimatePredationScenarioTests` reads `ActiveScenario` for it); in upstream's `README.md`, its line under UWU in
@@ -163,6 +163,8 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   Pause, Retry and paused title re-ported onto upstream's rebuilt run controls. Its two others are upstream's own
   since v0.5.2.0: `SpawnNpcPacket` carries the spawn's `AnimationState`, and `ProtocolTests`' peer types drop
   `peerDispelled` (`RelayWire.PeerMessageTypes` still lists it, harmlessly);
+- Start from (below), every whole-phase scenario's first settings row: `Scenarios/StartFromSetting.cs` and
+  `tests/AnoMech.Tests/Scenarios/StartFromTests.cs`;
 - the Automarkers setting (`Scenarios/Automarkers.cs`, On/Off, default On): a party-setup option rather than a
   roll, which the P3 Intermission, P3 Monitors and both P5 Delta strats read to place signs;
 - the pull-log reports (below): three [Explicit] tests in `tests/AnoMech.Tests/Reports/`, one each for TOP, TEA and
@@ -327,9 +329,9 @@ detached worktree.
   found as P2's are. `TeaZoneTests` holds both edits: the P4 phase's floor after the thaw on the arena's resets, its
   weather and BGM (`P4SetsTheFloorAfterTheThawOnTheArenasResets`), its rim reason (the `P4` case of
   `GoingPastTheRimKillsWithItsReasonInEveryPhase`) and the menu's order
-  (`...ThenAlexanderPrimeAndWormholeThenPerfectAlexanderAndNotUpstreamsI1LimitCut`).
+  (`...ThenAlexanderPrimeThenPerfectAlexanderAndNeitherOfUpstreamsI1LimitCutAndWormhole`).
 - TEA P3 Alexander Prime edits one upstream file, `ScenarioCatalog.cs` (a `using` and its entry after BJCC, upstream's
-  Wormhole's entry moved after it), plays in
+  Wormhole's `using` and entry dropped), plays in
   upstream's `TeaZone.P3` phase as Wormhole does, and reads upstream's TEA declarations: `TeaConstants`' ids of the
   three bosses (base, name and layout), `Level`, `Bgm.P3`, `Weather.BeyondTime`, `StatusId.EnigmaCodex`,
   `Geometry.OnCompass` and `EObjId.DirectorEventId`, and, in `TeaP3Wormhole.cs`, which takes `TeaConstants` whole, the
@@ -396,7 +398,7 @@ detached worktree.
     quarter. `-Preset quick` drops the `*HumanTests` suites and runs 4 sunny-day seeds and 1 pause seed, about 7 minutes
     with `-Shards 2`; `-Phase P3` runs one TOP phase's `TopP3*` classes and the catalog-wide tests' cases for its
     scenarios, `-Phase TeaP3` TEA P3's `TeaP3*` classes, Wormhole's and Alexander Prime's, and the catalog-wide cases
-    for Alexander Prime and Wormhole, and `-Phase TeaP4` TEA P4's `TeaP4*` classes and the catalog-wide cases for "Perfect Alexander" (about 3
+    for Alexander Prime, and `-Phase TeaP4` TEA P4's `TeaP4*` classes and the catalog-wide cases for "Perfect Alexander" (about 3
     minutes each with `-Shards 2`; the family pieces' own tests are not in them), with `-Preset quick` too if wanted;
     `-SunnySeeds 2000` makes any of them a soak.
 - A green full run of a clean tree writes `green <HEAD> full` to `TestResults\green-stamp.txt` (gitignored), which
@@ -752,6 +754,21 @@ the first strat and its region unless `SetupMemory` kept a pick for it, so the o
 after updating every test that passes a strat index (the scenario's own tests, `GamePauseTests`); the index isn't
 saved across sessions (a kept pick goes by name), but it is sent to multiplayer peers, so both sides need the same
 build.
+
+## Start from
+Every scenario that plays a whole phase offers "Start from" as the first row of its settings (the user's ask,
+2026-12-15): the phase's parts in the fight's order, each a named mechanic, the first playing the whole phase. A later
+start puts the bosses, the party (the player too, teleported as a bot is), the arena and what the phase so far carries
+(statuses, adds, puddles, the gauge) where that part begins, and plays on to the phase's end; each scenario's section
+says what it puts in place.
+- Each scenario's overrides hold a public `StartFrom`, its part enum made nullable: null, the first part, plays the
+  whole phase. It travels to peers, shows in the summary and is kept by `SetupMemory` as any setting is; a kept or sent
+  value the build doesn't know reads as null (`StartFromSetting.Of`). Tests pin both ends with each scenario's internal
+  `Parts`, which wins over Start from. The row is `StartFromSetting.Row`, with a tooltip naming what a later start puts
+  in place.
+- Upstream's TEA P3 Wormhole left the menu again for Alexander Prime's Start from at Wormhole (the user's ask).
+- `StartFromTests` lists the scenarios that offer it and plays every later part with the bots alone on
+  `StartFromSeeds` seeds (2 by default; a run parameter as `SunnySeeds` is), each a sunny day of its own.
 
 ## Pause
 `/noirmech pause|resume|toggle`, the main-window Pause/Resume button and the title-bar icon toggle
@@ -1458,11 +1475,10 @@ pulls leave it.
 ## TEA P1 Living Liquid
 `Scenarios/Tea/P1LivingLiquid/`, "Living Liquid", listed ahead of Limit Cut: the fight from the pull to the Living
 Liquid's death, in three parts (`TeaP1LivingLiquidParts`), each on its own clock: the pull (the fight's clock, from the
-first hit on the Living Liquid), Protean 1 (60.9) and Cascade 2 (84.8, so 23.9 s into a run from Protean 1). Every run
-plays all three, from the pull to the kill, 124.5 s, its track from 0 s: no setting picks where a run starts. A later
-start is the internal `Parts` pin's alone, a headless run's, as the P6 Gauntlet's internal `Parts` is: never shown,
-never serialized and never kept by `SetupMemory` (a setup kept with a Start from, which builds before the release
-offered, comes back without it, the run starting at the pull). One strat, EU `[LPDU] Light PF`; party-only, no solo or
+first hit on the Living Liquid), Protean 1 (60.9) and Cascade 2 (84.8, so 23.9 s into a run from Protean 1). A run plays
+from Start from (Start from), the pull by default, to the kill, 124.5 s from the pull, its track from where the fight's
+clock stands as it starts. A headless run can pin both ends with the internal `Parts`, as the P6 Gauntlet's: never
+shown, never serialized and never kept by `SetupMemory`. One strat, EU `[LPDU] Light PF`; party-only, no solo or
 multiplayer. The pull has its own section below; this one is about the two later parts and what all three share.
 - Script and check: no enmity and no health are played. The raidwides (Cascade, Splash, both Hands) hurt nobody,
   Hand of Pain never fails, and the Living Liquid falls on the timeline, 39.7 s into Cascade 2, which ends the run;
@@ -2022,8 +2038,8 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
     boss's `Position()` every frame, so where one stood is known once it has gone.
 - `TeaZone.P2` plays upstream's Fair Skies from J Kick on (`TeaConstants.Weather.FairSkiesP2`, 105) and BGM 723
   (`TeaConstants.Bgm.P2`), which takes over from P1's 706 with J Kick; a run's track starts with the run, 2 s before J
-  Kick (`BgmSecondsAtStart`; a headless run's later start plays it from where the fight's clock stands as its part
-  starts, 53.5 s for Missile Command, 76.4 s for Verdict, 136.5 s for Super Jump). The rim kills as in P1.
+  Kick (`BgmSecondsAtStart`; a later start plays it from where the fight's clock stands as its part starts, 53.5 s for
+  Missile Command, 76.4 s for Verdict, 136.5 s for Super Jump). The rim kills as in P1.
 - Script and check, as P1: no enmity and no health are played. Photon hurts nobody (each hit leaves its player at
   exactly 1 HP in the fight), both bosses fall on the timeline at K 164.8, and neither enrage nor either boss's
   auto-attacks are played. Positions are played for real and the human's own presses are heard. A mistake kills by the
@@ -2033,11 +2049,10 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   Verdict part. No run talks the player through the fight: nothing in chat names a seat's duties or spots, and a run
   with nobody dead prints nothing but the session's start line, as `TeaP2BjccChatTests` holds with bots alone and with
   a human from the first frame.
-- The parts and a run. Every run plays the four parts in the fight's order, from J Kick to the fall
-  (`TeaP2BjccParts.Whole`), which the catalog's sunny day and its pause sweep play: no setting picks where a run starts
-  or ends. A later start, or an earlier end, is the internal `Parts` pin's alone, a headless run's, as the P6 Gauntlet's
-  internal `Parts` is: never shown, never serialized and never kept by `SetupMemory`. A setup kept with a Start from,
-  which builds before the release offered, comes back without it, and the run starts at J Kick. A pin is taken as it is,
+- The parts and a run. A run plays the parts in the fight's order from Start from (Start from), J Kick by default, to the
+  fall (`TeaP2BjccParts.Whole`, which the catalog's sunny day and its pause sweep play). An earlier end is the internal
+  `Parts` pin's alone, a headless run's, as the P6 Gauntlet's internal `Parts` is: never shown, never serialized and
+  never kept by `SetupMemory`; the pin wins over Start from. A pin is taken as it is,
   a last before its first being the first, and `Plays` is a plain range test, so each part's rules and strat are tested
   from its own start. `FightClock` answers each part (Chakrams: K -2.0, 2 s before J Kick; Missile Command: K 53.5, 2 s
   before its bar; Verdict: K 76.4, 2.3 s before its bar; Super Jump: K 136.5, 2 s before Photon 2's bar, UNVERIFIED: 5.3
@@ -3318,9 +3333,9 @@ nobody has measured is UNVERIFIED there, with the bounds the pulls leave. One st
   (`TeaP4PerfectAlexanderParts`: Final Word 10, Alpha 20, Beta 30, Judgment 40, Prison 50), each on its own clock from
   its start: Final Word at P -2.0, Alpha at P 56.84, Beta at P 131.8, Judgment at P 206.8 and Prison at P 303.59
   (`FightClock`), so a run from the start reaches alpha at 58.84, beta at 133.8, judgment at 208.8 and the prison at
-  305.59. Every run plays `Whole`, the Final Word to his fall 28.24 s into the Prison part, and ends once his body has
-  faded, 9.7 s later. A later start or an earlier end (`EndsHere`) is the internal `Parts` pin's alone, a headless
-  run's, never shown, serialized or kept, as the P6 Gauntlet's is.
+  305.59. A run plays from Start from (Start from), the Final Word by default, to his fall 28.24 s into the Prison part,
+  and ends once his body has faded, 9.7 s later. An earlier end (`EndsHere`) is the internal `Parts` pin's alone, a
+  headless run's, never shown, serialized or kept, as the P6 Gauntlet's is.
 - Script and check, as TEA's other phases: no enmity and no health are played. His auto-attacks are
   (`TeaP4AutoAttacks`, 19083, measured in the user's Dec 2026 pulls): the first 3.04 s after he turns targetable, then
   every 3.04 s at his target, none sooner than 1.0 s after a cast's bar ends, none while he is untargetable or his
@@ -3723,9 +3738,9 @@ Upstream's `Scenarios/Tea/P3Wormhole/`, "Wormhole", in upstream's `TeaZone.P3` p
 115.2 s): from 1 s before Alexander Prime's Wormhole Formation through the Enumerations, with upstream's Limit Cut
 numbers, Cruise Chaser's warps and knockbacks an Arm's Length or Surecast status stops (`ai.Kbi` for bots).
 Multiplayer, no solo. NoirMech keeps it as upstream has it but for the strats, and plays the same Wormhole as a part of
-Alexander Prime (below), which is the whole phase. It left the menu on 2026-12-10 (the user's ask, with Alexander Prime
-playing it) and is back on it since 2026-12-12 (the user's ask, to practise Wormhole alone), listed after Alexander
-Prime.
+Alexander Prime (below), which is the whole phase and whose Start from offers Wormhole: so this one is off the menu
+(the user's ask, 2026-12-10, and again on 2026-12-15 once Start from offered it, after its return on 2026-12-12), its
+files and tests kept, run through the catalog-less `ScenarioRun`, as upstream's I1 Limit Cut's are.
 - Two strats. `TeaP3WormholeLpduAi`, EU `[LPDU] Light PF`, is first, so it is the default; upstream's NAUR
   (`TeaP3WormholeAi`) is index 1 with `Group => "NA"`, and upstream's `TeaP3WormholeScenarioTests` pass
   `NaStrat = 1`. The index goes to multiplayer peers, so both sides need the same build.
@@ -3754,13 +3769,13 @@ Alexander Prime's fall. Ids and tunables are in `TeaP3Constants.cs`, which takes
 names, the rows in `TeaP3Actions.cs`, and `TeaP3AlexanderPrime` (`TeaP3Mechanics.cs`) plays the three bosses and every
 attack, each mechanic a piece of its own. What nobody has measured is UNVERIFIED there, with the bounds known, to be
 tuned in that one place. One strat, EU `[LPDU] Light PF` (`TeaP3AlexanderPrimeLpduAi`, `partial`, a file a part);
-party-only, no solo or multiplayer. Upstream's "Wormhole" scenario, listed after it, plays the same Wormhole alone.
+party-only, no solo or multiplayer. Upstream's "Wormhole" scenario is off the menu: this one plays it as a part.
 - The fight's clock S runs from Temporal Stasis's cast. The phase is in parts (`TeaP3AlexanderPrimeParts`: Stasis 10,
   Inception 20, Wormhole 30, Judgment 40), each on its own clock from its start: Stasis at S -2.0, Inception at S 40.03,
   Wormhole at S 132.45 (upstream Wormhole's own clock w, so w = S - 132.45) and Judgment at S 185.17 (j = S - 185.17).
-  Every run plays `Whole`, Stasis through Judgment, and ends at the last blow, 270.35 s into the run. A later start or an
-  earlier end is the internal `Parts` pin's alone, a headless run's, never shown, serialized or kept, as P2's and P4's
-  are. A later start puts what the part finds in place (him on the target the last Provoke before it left him, the main
+  A run plays from Start from (Start from), Stasis by default, through Judgment, and ends at the last blow, 270.35 s into
+  a whole run. An earlier end is the internal `Parts` pin's alone, a headless run's, never shown, serialized or kept, as
+  P2's and P4's are. A later start puts what the part finds in place (him on the target the last Provoke before it left him, the main
   tank at Inception and Judgment, the off tank at Wormhole; Enigma Codex from Wormhole on), and the strat's own `Run`
   stands the party on its spots.
 - Script and check, as TEA's other phases: no enmity is played, and no health but the True Heart's shatters (below). The
@@ -3885,7 +3900,8 @@ party-only, no solo or multiplayer. Upstream's "Wormhole" scenario, listed after
   tests green; a change to a shared piece (`TeaPresses`, `TeaTankShare`, `TeaPlaints`, `TeaBoss`, `TeaBossCone`,
   `TeaParty`) also needs its own tests and P1's, P2's and P4's suites green.
 - The gate's buckets are `tea-p3-human` and `tea-p3` (every other `TeaP3AlexanderPrime` class); `-Phase TeaP3` runs
-  them with Wormhole's own classes and the catalog-wide cases for Alexander Prime and Wormhole. The soak filter is
+  them with Wormhole's and the catalog-wide cases for Alexander Prime (Wormhole, off the menu, has none: no sunny day,
+  pause sweep or lint case). The soak filter is
   `FullyQualifiedName~ScenarioCatalogTests&Name~Alexander&Name~Prime`.
 - The values above are upstream's reference timeline (its whole P3 before it was trimmed to Wormhole), Alninio's board
   and the Action sheet. The TEA pull-log report measures them (`TeaP3*PullLogs`), and the retune its first run asked for
@@ -4428,7 +4444,7 @@ sources as P1's. Party-only. Built and tested in the cloud only.
   Limits (Freefire, the magitek bits, Lahabrea, Ultima's first Ultima, the absorbs, Tank Purge, the Viscous and Homing
   Lasers), Ultimate Predation with its active phase, Ultimate Annihilation, Ultimate Suppression and Aetheric Boom with
   the Primal Roulette and Ultima's fall. Each part sits on the phase's clock (`FightClock`: -19.3, 89.05, 167.474,
-  225.364, 284.409; zero is Lahabrea's Blight as the user's clear played it). A later "Start at" puts Ultima, the party
+  225.364, 284.409; zero is Lahabrea's Blight as the user's clear played it). A later Start from puts Ultima, the party
   (`StartSpots`) and their statuses where the phase so far leaves them.
 - Timings are the medians of the user's pulls (71 reached P4, 48 Annihilation, 22 Suppression, 2 the Boom: the clear
   and a Sabik wipe), within about 0.2 s. Freefire kills nearer than 15 y (no HP: everyone under 12 y died, 3 of 7

@@ -287,10 +287,10 @@ public class SetupMemoryTests
         });
     }
 
-    // TEA P1 Living Liquid's and P2 BJCC's settings as a build that offered Start from kept them, a later part picked: a run
-    // starts at the phase's start now, and the rest of the setup comes back.
+    // TEA P1 Living Liquid's and P2 BJCC's settings kept with a later part picked in Start from: the run starts there, its
+    // track from where the fight's clock stands, and the rest of the setup comes back.
     [Test]
-    public void ALivingLiquidOrBjccSetupKeptWithItsStartFromComesBackWithoutIt()
+    public void ALivingLiquidOrBjccSetupKeptWithItsStartFromComesBackWithIt()
     {
         var memory = new SetupMemory();
         memory.Scenarios[new TeaP1LivingLiquidScenario().FullName()] = new ScenarioSetup
@@ -316,10 +316,10 @@ public class SetupMemoryTests
             Assert.That((liquids.Tornadoes1, liquids.DrainageStartsOn),
                 Is.EqualTo(((TeaP1OpenQuarter?)TeaP1OpenQuarter.East, (TeaP1DrainageStartsOn?)TeaP1DrainageStartsOn.Others)));
             Assert.That((bjccs.Chakrams, bjccs.IceOn), Is.EqualTo(((TeaP2ChakramAxis?)TeaP2ChakramAxis.EastWest, (TeaP2BjccIceOn?)TeaP2BjccIceOn.OffTank)));
-            Assert.That(TeaP1LivingLiquidParts.From(liquids), Is.EqualTo(TeaP1LivingLiquidParts.Whole), "from the pull");
-            Assert.That(TeaP2BjccParts.From(bjccs), Is.EqualTo(TeaP2BjccParts.Whole), "from J Kick");
-            Assert.That(((IScenario)liquid).BgmSecondsAtStart + ((IScenario)bjcc).BgmSecondsAtStart, Is.Zero, "each phase's track from its start");
-            Assert.That(ScenarioSettingsSync.Serialize(liquids) + ScenarioSettingsSync.Serialize(bjccs), Does.Not.Contain("StartFrom"));
+            Assert.That(TeaP1LivingLiquidParts.From(liquids), Is.EqualTo(new TeaP1LivingLiquidParts(TeaP1LivingLiquidPart.Cascade2, TeaP1LivingLiquidPart.Cascade2)));
+            Assert.That(TeaP2BjccParts.From(bjccs), Is.EqualTo(new TeaP2BjccParts(TeaP2BjccPart.SuperJump, TeaP2BjccPart.SuperJump)));
+            Assert.That(((IScenario)liquid).BgmSecondsAtStart, Is.EqualTo(TeaP1LivingLiquidParts.FightClock(TeaP1LivingLiquidPart.Cascade2)));
+            Assert.That(((IScenario)bjcc).BgmSecondsAtStart, Is.EqualTo(TeaP2BjccParts.FightClock(TeaP2BjccPart.SuperJump)));
         });
     }
 

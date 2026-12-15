@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using static AnoMech.Scenarios.Tea.TeaP2Constants;
 
 namespace AnoMech.Scenarios.Tea.P2Bjcc;
@@ -32,7 +33,14 @@ public sealed record TeaP2BjccParts(TeaP2BjccPart First, TeaP2BjccPart Last)
         _ => throw new ArgumentOutOfRangeException(nameof(part), part, "no timeline for this part yet"),
     };
 
-    // The whole fight, unless a headless run pins both ends; a pinned last before its first is the first.
+    // Every part in the fight's order: what Start from offers.
+    public static IReadOnlyList<TeaP2BjccPart> All { get; } = Enum.GetValues<TeaP2BjccPart>();
+
+    // From Start from to the end, unless a headless run pins both ends; a pinned last before its first is the first.
     public static TeaP2BjccParts From(TeaP2BjccStateOverrides overrides)
-        => overrides.Parts is { } pinned ? new TeaP2BjccParts(pinned.First, pinned.Last < pinned.First ? pinned.First : pinned.Last) : Whole;
+    {
+        if (overrides.Parts is { } pinned)
+            return new TeaP2BjccParts(pinned.First, pinned.Last < pinned.First ? pinned.First : pinned.Last);
+        return new TeaP2BjccParts(StartFromSetting.Of(overrides.StartFrom, All), Whole.Last);
+    }
 }

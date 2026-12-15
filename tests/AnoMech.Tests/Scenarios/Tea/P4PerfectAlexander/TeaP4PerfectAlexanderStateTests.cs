@@ -92,10 +92,39 @@ public class TeaP4PerfectAlexanderStateTests
         });
     }
 
-    // The overrides hold no part a setting could pick: the pins are internal, which settings sync, the summary and a kept
-    // setup skip.
+    // Start from picks the first part; the run plays on to his fall. A pinned range wins over it.
+    [TestCase(FinalWord)]
+    [TestCase(Alpha)]
+    [TestCase(Beta)]
+    [TestCase(Judgment)]
+    [TestCase(Prison)]
+    public void StartFromPlaysFromThatPartToHisFall(TeaP4PerfectAlexanderPart part)
+    {
+        Assert.That(Parts(new TeaP4PerfectAlexanderStateOverrides { StartFrom = part }), Is.EqualTo(new TeaP4PerfectAlexanderParts(part, Prison)));
+        var pinned = Pinned(FinalWord, Alpha);
+        pinned.StartFrom = part;
+        Assert.That(Parts(pinned), Is.EqualTo(new TeaP4PerfectAlexanderParts(FinalWord, Alpha)));
+    }
+
+    // Start from travels and is kept; a part this build doesn't know plays the whole phase.
     [Test]
-    public void TheStartFromPinIsNeitherShownNorSerialized()
+    public void StartFromTravelsAndAnUnknownPartPlaysTheWholePhase()
+    {
+        var peer = new TeaP4PerfectAlexanderStateOverrides();
+        var unknown = new TeaP4PerfectAlexanderStateOverrides();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ScenarioSettingsSync.Apply(peer, ScenarioSettingsSync.Serialize(new TeaP4PerfectAlexanderStateOverrides { StartFrom = Beta })!), Is.True);
+            Assert.That(peer.StartFrom, Is.EqualTo(Beta));
+            Assert.That(ScenarioSettingsSync.Apply(unknown, "{\"StartFrom\":15}"), Is.True);
+            Assert.That(Parts(unknown), Is.EqualTo(TeaP4PerfectAlexanderParts.Whole));
+        });
+    }
+
+    // The pins are internal, which settings sync, the summary and a kept setup skip.
+    [Test]
+    public void ThePinsAreNeitherShownNorSerialized()
     {
         var shown = typeof(TeaP4PerfectAlexanderStateOverrides).GetProperties(BindingFlags.Instance | BindingFlags.Public);
         var pinned = Pinned(Beta, Judgment);
@@ -113,9 +142,8 @@ public class TeaP4PerfectAlexanderStateTests
         Assert.Multiple(() =>
         {
             Assert.That(shown.Select(property => Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType),
-                Has.None.EqualTo(typeof(TeaP4PerfectAlexanderPart)).And.None.EqualTo(typeof((TeaP4PerfectAlexanderPart, TeaP4PerfectAlexanderPart))));
-            Assert.That(shown.Select(property => property.Name), Has.None.EqualTo("StartFrom"));
-            Assert.That(json, Does.Not.Contain("Parts").And.Not.Contain("StartFrom").And.Not.Contain("PlayerPressesItsOwnActions")
+                Has.None.EqualTo(typeof((TeaP4PerfectAlexanderPart, TeaP4PerfectAlexanderPart))));
+            Assert.That(json, Does.Not.Contain("Parts").And.Not.Contain("PlayerPressesItsOwnActions")
                 .And.Not.Contain("FinalWordDeal").And.Not.Contain("StackMarked")
                 .And.Not.Contain("AlphaOrderPin").And.Not.Contain("CrossOmens")
                 .And.Not.Contain("BetaOrderPin").And.Not.Contain("BetaNorthClone").And.Not.Contain("BetaRadiantJumper"));

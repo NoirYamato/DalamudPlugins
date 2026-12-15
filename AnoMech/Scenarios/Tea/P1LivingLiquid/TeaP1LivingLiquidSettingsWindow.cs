@@ -5,6 +5,7 @@ namespace AnoMech.Scenarios.Tea.P1LivingLiquid;
 
 public sealed class TeaP1LivingLiquidSettingsWindow
 {
+    private static readonly string[] PartLabels = ["The pull", "Protean 1", "Cascade 2"];
     private static readonly string[] TornadoLabels =
         ["Auto", "Open N", "Open NE", "Open E", "Open SE", "Open S", "Open SW", "Open W", "Open NW"];
     private static readonly string[] DrainageLabels = ["Auto", "The tanks", "Others"];
@@ -26,6 +27,7 @@ public sealed class TeaP1LivingLiquidSettingsWindow
         }
         if (SettingsGrid.Begin("##tealivingliquid"))
         {
+            DrawStartFrom();
             SettingsGrid.Section("The pull");
             Overrides.Tornadoes1 = Tornadoes(Overrides.Tornadoes1, "##teallltornadoes1");
             SettingsGrid.Section("Protean 1");
@@ -81,4 +83,8 @@ public sealed class TeaP1LivingLiquidSettingsWindow
         ImGui.SameLine();
         if (ImGui.RadioButton("No##tealllthrottle", throttle == false)) Overrides.Throttle.Set(editingSeat, false);
     }
+
+    private void DrawStartFrom()
+        => Overrides.StartFrom = StartFromSetting.Row("##tealllstart", Overrides.StartFrom, TeaP1LivingLiquidParts.All, PartLabels,
+            "The pull plays the whole fight. A later start puts the bosses in the middle on the two tanks and the party on its spots for that second of the fight; Cascade 2 starts with no tornado up.");
 }

@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using static AnoMech.Scenarios.Tea.TeaP1Constants;
 
 namespace AnoMech.Scenarios.Tea.P1LivingLiquid;
@@ -28,7 +30,14 @@ public sealed record TeaP1LivingLiquidParts(TeaP1LivingLiquidPart First, TeaP1Li
         _ => P1Duration.ProteanOneIntoTheTrack,
     };
 
-    // The whole fight, unless a headless run pins both ends; a pinned last before its first is the first.
+    // Every part in the fight's order: what Start from offers.
+    public static IReadOnlyList<TeaP1LivingLiquidPart> All { get; } = Enum.GetValues<TeaP1LivingLiquidPart>();
+
+    // From Start from to the end, unless a headless run pins both ends; a pinned last before its first is the first.
     public static TeaP1LivingLiquidParts From(TeaP1LivingLiquidStateOverrides overrides)
-        => overrides.Parts is { } pinned ? new TeaP1LivingLiquidParts(pinned.First, pinned.Last < pinned.First ? pinned.First : pinned.Last) : Whole;
+    {
+        if (overrides.Parts is { } pinned)
+            return new TeaP1LivingLiquidParts(pinned.First, pinned.Last < pinned.First ? pinned.First : pinned.Last);
+        return new TeaP1LivingLiquidParts(StartFromSetting.Of(overrides.StartFrom, All), Whole.Last);
+    }
 }

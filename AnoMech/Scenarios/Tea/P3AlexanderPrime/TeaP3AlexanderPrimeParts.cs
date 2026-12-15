@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace AnoMech.Scenarios.Tea.P3AlexanderPrime;
 
@@ -31,9 +32,14 @@ public sealed record TeaP3AlexanderPrimeParts(TeaP3AlexanderPrimePart First, Tea
         _ => throw new ArgumentOutOfRangeException(nameof(part), part, "no timeline for this part"),
     };
 
-    // The whole phase, unless a headless run pins both ends; a pinned last before its first is the first.
+    // Every part in the fight's order: what Start from offers.
+    public static IReadOnlyList<TeaP3AlexanderPrimePart> All { get; } = Enum.GetValues<TeaP3AlexanderPrimePart>();
+
+    // From Start from to the end, unless a headless run pins both ends; a pinned last before its first is the first.
     public static TeaP3AlexanderPrimeParts From(TeaP3AlexanderPrimeStateOverrides overrides)
-        => overrides.Parts is { } pinned
-            ? new TeaP3AlexanderPrimeParts(pinned.First, pinned.Last < pinned.First ? pinned.First : pinned.Last)
-            : Whole;
+    {
+        if (overrides.Parts is { } pinned)
+            return new TeaP3AlexanderPrimeParts(pinned.First, pinned.Last < pinned.First ? pinned.First : pinned.Last);
+        return new TeaP3AlexanderPrimeParts(StartFromSetting.Of(overrides.StartFrom, All), Whole.Last);
+    }
 }

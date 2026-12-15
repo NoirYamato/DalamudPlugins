@@ -35,8 +35,8 @@ public sealed class UwuP4UltimaSettingsWindow
         }
         if (SettingsGrid.Begin("##uwup4ultima"))
         {
-            Overrides.StartAt = Pick("Start at:", "##uwup4start", Overrides.StartAt, PartLabels,
-                "Where the run starts; a later start puts Ultima, the party and their statuses where the phase so far leaves them.");
+            Overrides.StartFrom = StartFromSetting.Row("##uwup4start", Overrides.StartFrom, UwuP4Parts.All, PartLabels,
+                "Beyond Limits plays the whole phase. A later start puts Ultima, the party and their statuses where the phase so far leaves them.");
             SettingsGrid.Section("Ultimate Predation");
             Overrides.GarudaCorner = Combo("Garuda:", "##uwup4garuda", Overrides.GarudaCorner, CornerLabels,
                 "The corner Garuda stands in, 3 y off the middle.");
