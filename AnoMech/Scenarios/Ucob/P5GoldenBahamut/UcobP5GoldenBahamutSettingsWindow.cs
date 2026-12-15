@@ -4,6 +4,8 @@ namespace AnoMech.Scenarios.Ucob.P5GoldenBahamut;
 
 public sealed class UcobP5GoldenBahamutSettingsWindow
 {
+    private static readonly string[] PartLabels = ["The start", "Second Exaflare", "Third Exaflare", "Fourth Exaflare"];
+
     public UcobP5GoldenBahamutStateOverrides Overrides { get; } = new();
 
     public void Draw()
@@ -15,6 +17,8 @@ public sealed class UcobP5GoldenBahamutSettingsWindow
         }
 
         if (!SettingsGrid.Begin("##ucobp5goldenbahamut")) return;
+        Overrides.StartFrom = StartFromSetting.Row("##ucobp5start", Overrides.StartFrom, UcobP5GoldenBahamutParts.All, PartLabels,
+            "The start plays the whole phase. A later start begins 2 s before that Exaflare, the party under him with Phoenix's Blessing, on the tank that holds him then, the gauge as the phase so far left it.");
         SettingsGrid.FightOnlyNote();
         SettingsGrid.Row("Exaflare dodge:");
         var dodge = Overrides.ExaflareDodge ?? UcobP5ExaflareDodge.Wall;

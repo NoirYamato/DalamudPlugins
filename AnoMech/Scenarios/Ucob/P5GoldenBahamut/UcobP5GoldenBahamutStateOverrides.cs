@@ -13,6 +13,9 @@ public enum UcobP5ExaflareDodge
 // the run.
 public sealed class UcobP5GoldenBahamutStateOverrides
 {
+    // Where the run starts; null plays the whole phase.
+    public UcobP5GoldenBahamutPart? StartFrom { get; set; }
+
     public UcobP5ExaflareDodge? ExaflareDodge { get; set; }
 
     // The third Morn Afah under the main tank's limit break 3.

@@ -21,31 +21,51 @@ public sealed class UcobP5GoldenBahamutLpduAi : IScenarioAi<UcobP5GoldenBahamutS
     private UcobP5GoldenBahamutState state = null!;
     private SimWorld world = null!;
     private AiManager ai = null!;
+    private PhaseClock clock = null!;
+
+    private const float SwapsAt = 101.0f;
 
     public void Run(UcobP5GoldenBahamutState s, SimWorld w)
     {
         state = s;
         world = w;
         ai = new AiManager(world);
+        clock = new PhaseClock(world.Events, state.StartsAt);
+        var moves = new PhaseMoves(ai, clock);
         var holdAlongTheLanes = state.ExaflareDodge == UcobP5ExaflareDodge.Wall ? WallAlongTheLanes : 0f;
-        foreach (var set in state.Exaflares) new UcobP5ExaflaresAi(holdAlongTheLanes).Run(set, world);
+        foreach (var set in state.Exaflares.Where(set => clock.Plays(set.BossCast)))
+            new UcobP5ExaflaresAi(holdAlongTheLanes, clock.StartsAt).Run(set, world);
 
-        world.Events.Add(0f, PutEveryoneUnderHim);
-        ai.Move(11.3f, BothTanksNorthEveryoneElseUnderHim);
-        ai.Move(20.6f, EveryoneUnderHim);
-        ai.Move(45.1f, MainTankNorthEveryoneElseUnderHim, arrivalTime: 47.9f);
-        world.Events.Add(46.0f, () => InvulnerabilityFor(PartyRole.MainTank));
-        ai.Move(53.5f, EveryoneUnderHim);
-        ai.Move(94.0f, EveryoneUnderHim, arrivalTime: 98.5f);
-        if (state.TankLimitBreak3ForMornAfah3) world.Events.Add(96.5f, MainTankLimitBreak3);
-        ai.Move(100.0f, OffTankNorthEveryoneElseUnderHim);
-        ai.Provoke(101.0f, PartyRole.OffTank, () => state.Bahamut);
-        world.Events.Add(108.5f, () => InvulnerabilityFor(PartyRole.OffTank));
-        ai.Move(117.5f, EveryoneUnderHim);
-        ai.Move(143.8f, EveryoneUnderHim, arrivalTime: 148.5f);
-        ai.Move(150.0f, BothTanksNorthEveryoneElseUnderHim);
-        ai.Move(168.5f, EveryoneUnderHim);
-        ai.Move(194.6f, EveryoneUnderHim, arrivalTime: 199.0f);
+        moves.Before(0f, EveryoneUnderHim);
+        world.Events.Add(0f, state.StartsWith == UcobP5GoldenBahamutPart.Start ? PutEveryoneUnderHim : () => PlaceForALaterStart(moves));
+        moves.Move(11.3f, BothTanksNorthEveryoneElseUnderHim);
+        moves.Move(20.6f, EveryoneUnderHim);
+        moves.Move(45.1f, MainTankNorthEveryoneElseUnderHim, arrivalTime: 47.9f);
+        clock.Add(46.0f, () => InvulnerabilityFor(PartyRole.MainTank));
+        moves.Move(53.5f, EveryoneUnderHim);
+        moves.Move(94.0f, EveryoneUnderHim, arrivalTime: 98.5f);
+        if (state.TankLimitBreak3ForMornAfah3) clock.Add(96.5f, MainTankLimitBreak3);
+        moves.Move(100.0f, OffTankNorthEveryoneElseUnderHim);
+        moves.Provoke(SwapsAt, PartyRole.OffTank, () => state.Bahamut);
+        clock.Add(108.5f, () => InvulnerabilityFor(PartyRole.OffTank));
+        moves.Move(117.5f, EveryoneUnderHim);
+        moves.Move(143.8f, EveryoneUnderHim, arrivalTime: 148.5f);
+        moves.Move(150.0f, BothTanksNorthEveryoneElseUnderHim);
+        moves.Move(168.5f, EveryoneUnderHim);
+        moves.Move(194.6f, EveryoneUnderHim, arrivalTime: 199.0f);
+    }
+
+    private void PlaceForALaterStart(PhaseMoves moves)
+    {
+        if (!clock.Plays(SwapsAt) && state.Bahamut is { } him && world.Party.Get(PartyRole.OffTank) is { } tank && tank.IsAlive())
+            him.SetTarget(tank, follow: false);
+        var spots = moves.StartSpots();
+        foreach (var (seat, slot) in PerRole.All.Select((seat, slot) => (seat, slot)))
+        {
+            if (world.Party.Get(seat) is not { } member || spots[slot] is not { } spot) continue;
+            member.StopMoving();
+            member.SetPosition(new Placement(new Vector3(spot.X, 0f, spot.Y), 0f).Face(Vector3.Zero));
+        }
     }
 
     private void PutEveryoneUnderHim()

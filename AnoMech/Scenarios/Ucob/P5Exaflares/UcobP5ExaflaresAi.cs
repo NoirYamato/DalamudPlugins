@@ -7,7 +7,7 @@ using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Scenarios.Ucob.P5Exaflares;
 
-public sealed class UcobP5ExaflaresAi(float holdAlongTheLanes = 0f) : IScenarioAi<UcobP5ExaflaresState>
+public sealed class UcobP5ExaflaresAi(float holdAlongTheLanes = 0f, float runStartsAt = 0f) : IScenarioAi<UcobP5ExaflaresState>
 {
     public string Name => "Dodge";
 
@@ -51,7 +51,7 @@ public sealed class UcobP5ExaflaresAi(float holdAlongTheLanes = 0f) : IScenarioA
         for (var i = 0; i < decisions; i++)
         {
             var at = state.FirstTelegraph + i * DecisionInterval;
-            world.Events.Add(at, () => PlaceBotsOnSafeLanes(at));
+            world.Events.Add(at - runStartsAt, () => PlaceBotsOnSafeLanes(at));
         }
     }
 

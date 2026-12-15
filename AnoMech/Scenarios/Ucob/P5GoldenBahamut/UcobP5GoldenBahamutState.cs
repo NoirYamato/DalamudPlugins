@@ -25,6 +25,10 @@ public sealed class UcobP5GoldenBahamutState
 
     public IReadOnlyList<UcobP5ExaflaresState> Exaflares { get; }
 
+    // Where the run starts (Start from), and when that is on the phase's clock.
+    public UcobP5GoldenBahamutPart StartsWith { get; }
+    public float StartsAt => UcobP5GoldenBahamutParts.FightClock(StartsWith);
+
     // The run's Golden Bahamut, which the strat provokes; the scenario sets it.
     internal SimEnemy? Bahamut { get; set; }
 
@@ -46,5 +50,6 @@ public sealed class UcobP5GoldenBahamutState
             };
             return new UcobP5ExaflaresState(rng.Fork($"ucob-p5-exaflare-{set + 1}"), pinned, ExaflareCasts[set]);
         }).ToList();
+        StartsWith = StartFromSetting.Of(overrides.StartFrom, UcobP5GoldenBahamutParts.All);
     }
 }
