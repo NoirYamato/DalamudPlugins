@@ -8,6 +8,7 @@ using AnoMech.Scenarios.Top.P6Gauntlet;
 using AnoMech.Scenarios.Ucob.P1Twintania;
 using AnoMech.Scenarios.Ucob.P2Nael;
 using AnoMech.Scenarios.Ucob.P3BahamutPrime;
+using AnoMech.Scenarios.Ucob.P4TwintaniaNael;
 using AnoMech.Scenarios.Uwu.P1Garuda;
 using AnoMech.Scenarios.Uwu.P2Ifrit;
 using AnoMech.Scenarios.Uwu.P3Titan;
@@ -33,6 +34,7 @@ public class StartFromTests
         typeof(UcobP1TwintaniaScenario),
         typeof(UcobP2NaelScenario),
         typeof(UcobP3BahamutPrimeScenario),
+        typeof(UcobP4TwintaniaNaelScenario),
     ];
 
     [Test]

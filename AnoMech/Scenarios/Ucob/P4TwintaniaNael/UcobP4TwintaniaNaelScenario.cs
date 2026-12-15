@@ -85,6 +85,7 @@ public sealed class UcobP4TwintaniaNaelScenario : IScenario
     public IReadOnlyList<IScenarioAi> AiStrats => strats;
 
     private SimWorld world = null!;
+    private PhaseClock clock = null!;
     private UcobP4TwintaniaNaelState state = null!;
     private IScenarioAi<UcobP4TwintaniaNaelState>? strat;
     private SimEnemy? twintania;
@@ -102,6 +103,7 @@ public sealed class UcobP4TwintaniaNaelScenario : IScenario
     {
         world = worldParam;
         state = new UcobP4TwintaniaNaelState(world.Rng, settingsWindow.Overrides, world.Party.PlayerRole);
+        clock = new PhaseClock(world.Events, state.StartsAt);
         twisters = new UcobTwisters();
         hatches = new UcobHatches();
         SpawnBothAndBahamutPrime();
@@ -109,43 +111,44 @@ public sealed class UcobP4TwintaniaNaelScenario : IScenario
         state.Nael = nael;
         foreach (var slot in new[] { WaymarkSlot.A, WaymarkSlot.B, WaymarkSlot.C })
             state.Neurolinks.Spawn(world, NeurolinksAndDivesWaymarks.First(mark => mark.Slot == slot).Offset);
+        if (state.StartsWith != UcobP4TwintaniaNaelPart.Favour) world.Events.Add(0f, PickUpMidPhase);
         strat = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<UcobP4TwintaniaNaelState>)AiStrats[idx] : null;
         strat?.Run(state, world);
 
-        world.Events.Add(StandGuardAt, () => nael?.BattleTalk(BattleTalkId.StandGuard, BattleTalkMs));
-        world.Events.Add(A, BahamutPrimesFavor);
-        world.Events.Add(TwintaniaDamageUpAt, () => twintania?.AddStatus(StatusId.DamageUp, 9999f));
-        world.Events.Add(NaelDamageUpAt, () => nael?.AddStatus(StatusId.DamageUp, 9999f));
-        world.Events.Add(Targetable, BothTakeATank);
-        world.Events.Add(TwintaniaWalksAt, () => twintania?.MoveTo(TwintaniaStands, Geometry.TwintaniaSpeed));
+        clock.Add(StandGuardAt, () => nael?.BattleTalk(BattleTalkId.StandGuard, BattleTalkMs));
+        clock.Add(A, BahamutPrimesFavor);
+        clock.Add(TwintaniaDamageUpAt, () => twintania?.AddStatus(StatusId.DamageUp, 9999f));
+        clock.Add(NaelDamageUpAt, () => nael?.AddStatus(StatusId.DamageUp, 9999f));
+        clock.Add(Targetable, BothTakeATank);
+        clock.Add(TwintaniaWalksAt, () => twintania?.MoveTo(TwintaniaStands, Geometry.TwintaniaSpeed));
 
         for (var round = 0; round < 2; round++)
         {
             var at = round;
-            world.Events.Add(PlummetsAt[at], () => AtHerTarget(twintania, Actions.Plummet));
+            clock.Add(PlummetsAt[at], () => AtHerTarget(twintania, Actions.Plummet));
             Claws(ClawsAt[at]);
             LiquidHells(LiquidHellsAt[at]);
             var marked = state.Hatches[at];
-            world.Events.Add(GeneratesAt[at], () => Generate(marked));
+            clock.Add(GeneratesAt[at], () => Generate(marked));
             Quote(QuotesAt[at], state.Quotes[at], state.Beams[at], state.RavenDives[at]);
         }
         for (var set = 0; set < UcobP4TwintaniaNaelState.TwisterSets; set++) Twisters(TwisterBarsAt[set], state.Twisters[set]);
-        foreach (var at in MegaflaresAt) world.Events.Add(at, () => nael?.Cast(Actions.Megaflare));
-        foreach (var at in DeathSentencesAt) world.Events.Add(at, () => AtHerTarget(twintania, Actions.DeathSentence));
-        foreach (var at in RavensbeaksAt) world.Events.Add(at, () => AtHerTarget(nael, Actions.Ravensbeak));
+        foreach (var at in MegaflaresAt) clock.Add(at, () => nael?.Cast(Actions.Megaflare));
+        foreach (var at in DeathSentencesAt) clock.Add(at, () => AtHerTarget(twintania, Actions.DeathSentence));
+        foreach (var at in RavensbeaksAt) clock.Add(at, () => AtHerTarget(nael, Actions.Ravensbeak));
 
-        world.Events.Add(NaelLosesDamageUpAt, () => nael?.RemoveStatus(StatusId.DamageUp));
-        world.Events.Add(TetheredToNaelAt, TetherEveryoneToNael);
-        world.Events.Add(TwinFuryAt, () => twintania?.Cast(Actions.TwinFury));
-        world.Events.Add(OnYourKneesAt, () => nael?.BattleTalk(BattleTalkId.OnYourKnees, BattleTalkMs));
-        world.Events.Add(NaelFalls, () => nael?.Defeat(CorpseFadesAfter));
-        world.Events.Add(TwinFuryCutAt, () => twintania?.CancelCast(CastCancelReason.Interrupted));
-        world.Events.Add(TwintaniaFalls, () => twintania?.Defeat(CorpseFadesAfter));
+        clock.Add(NaelLosesDamageUpAt, () => nael?.RemoveStatus(StatusId.DamageUp));
+        clock.Add(TetheredToNaelAt, TetherEveryoneToNael);
+        clock.Add(TwinFuryAt, () => twintania?.Cast(Actions.TwinFury));
+        clock.Add(OnYourKneesAt, () => nael?.BattleTalk(BattleTalkId.OnYourKnees, BattleTalkMs));
+        clock.Add(NaelFalls, () => nael?.Defeat(CorpseFadesAfter));
+        clock.Add(TwinFuryCutAt, () => twintania?.CancelCast(CastCancelReason.Interrupted));
+        clock.Add(TwintaniaFalls, () => twintania?.Defeat(CorpseFadesAfter));
 
         for (var swing = TwintaniaFirstSwing; swing < TwintaniaFalls; swing += AutoAttackEvery)
-            world.Events.Add(swing, () => SwingAtItsTarget(twintania, Actions.TwintaniaAutoAttack));
+            clock.Add(swing, () => SwingAtItsTarget(twintania, Actions.TwintaniaAutoAttack));
         for (var swing = NaelFirstSwing; swing < NaelFalls; swing += AutoAttackEvery)
-            world.Events.Add(swing, () => SwingAtItsTarget(nael, Actions.NaelAutoAttack));
+            clock.Add(swing, () => SwingAtItsTarget(nael, Actions.NaelAutoAttack));
     }
 
     public void Tick(float delta, float elapsed)
@@ -168,7 +171,7 @@ public sealed class UcobP4TwintaniaNaelScenario : IScenario
             Targetable: false,
             EnemyList: EnemyListMode.Always,
             Visibility: SpawnVisibility.Visible,
-            Placement: new Placement(TwintaniaComesIn, 0f)));
+            Placement: new Placement(state.StartsWith == UcobP4TwintaniaNaelPart.Favour ? TwintaniaComesIn : TwintaniaStands, 0f)));
         twintania?.SetProvokable(true);
         nael = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.Nael,
@@ -188,6 +191,25 @@ public sealed class UcobP4TwintaniaNaelScenario : IScenario
             EnemyList: EnemyListMode.Never,
             Visibility: SpawnVisibility.InvisibleHelper,
             Placement: new Placement(new Vector3(-7.8f, 0f, -7.8f), 0f)));
+    }
+
+    // Both on the tanks that took them, Damage Up from the favour, and the first round's busters' vulnerabilities on
+    // those tanks.
+    private void PickUpMidPhase()
+    {
+        twintania?.AddStatus(StatusId.DamageUp, 9999f);
+        BothTakeATank();
+        Carry(PartyRole.MainTank, StatusId.SlashingResistanceDownII, DeathSentencesAt[0] + Actions.DeathSentence.ReleasesAfter(),
+            Actions.DeathSentenceVulnerability);
+        Carry(PartyRole.OffTank, StatusId.PiercingResistanceDownII, RavensbeaksAt[0] + Actions.Ravensbeak.ReleasesAfter(),
+            Actions.RavensbeakVulnerability);
+    }
+
+    // A status that showed at `cameAt` on the phase's clock (a buster's, as its bar releases), for what is left of it.
+    private void Carry(PartyRole seat, ushort statusId, float cameAt, float lasts)
+    {
+        var left = cameAt + lasts - clock.Now;
+        if (left > 0f && world.Party.Get(seat) is { } member && member.IsAlive()) member.AddStatus(statusId, left);
     }
 
     // One unseen helper under his name lands it on each of them.
@@ -224,14 +246,14 @@ public sealed class UcobP4TwintaniaNaelScenario : IScenario
     private void Claws(float at)
     {
         for (var hit = 0; hit < Actions.ClawHits; hit++)
-            world.Events.Add(at + hit * Actions.ClawHitsApart, () => AtHerTarget(nael, Actions.BahamutsClaw));
+            clock.Add(at + hit * Actions.ClawHitsApart, () => AtHerTarget(nael, Actions.BahamutsClaw));
     }
 
     // Five drops, each on whoever stands farthest from Twintania as it lands.
     private void LiquidHells(float firstAt)
     {
         for (var drop = 0; drop < LiquidHellDrops; drop++)
-            world.Events.Add(firstAt + drop * LiquidHellApart, () =>
+            clock.Add(firstAt + drop * LiquidHellApart, () =>
             {
                 if (twintania is not { } her || !her.IsAlive()) return;
                 var farthest = world.Party.ActiveMembers().Where(member => member.IsAlive()).MaxBy(member => Flat(member.Position, her.Position));
@@ -248,20 +270,20 @@ public sealed class UcobP4TwintaniaNaelScenario : IScenario
     // The bar, then the twisters under the four players as they stand.
     private void Twisters(float castAt, IReadOnlyList<PartyRole> under)
     {
-        world.Events.Add(castAt, () => twintania?.Cast(Actions.Twister));
-        world.Events.Add(castAt + TwistersDropAfter,
+        clock.Add(castAt, () => twintania?.Cast(Actions.Twister));
+        clock.Add(castAt + TwistersDropAfter,
             () => twisters.Drop(world, under.Select(world.Party.Get).OfType<SimCharacter>()));
     }
 
     // Her line, then its three moves.
     private void Quote(float at, UcobP4Quote quote, PartyRole beam, PartyRole dive)
     {
-        world.Events.Add(at, () => UcobQuotes.Say(UcobP4TwintaniaNaelState.Yell(quote)));
+        clock.Add(at, () => UcobQuotes.Say(UcobP4TwintaniaNaelState.Yell(quote)));
         var moves = UcobP4TwintaniaNaelState.Moves(quote);
         for (var i = 0; i < moves.Count; i++)
         {
             var move = moves[i];
-            world.Events.Add(at + QuoteMovesAfter[i], () => Move(move, beam, dive));
+            clock.Add(at + QuoteMovesAfter[i], () => Move(move, beam, dive));
         }
     }
 

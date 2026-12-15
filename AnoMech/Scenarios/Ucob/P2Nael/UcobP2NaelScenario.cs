@@ -552,13 +552,13 @@ public sealed class UcobP2NaelScenario : IScenario
     // Ice the phase so far left it.
     private void PickUpMidPhase()
     {
-        var afterRavensbeak = clock.Now > RavensbeakBarAt + LandsAfter(Actions.Ravensbeak);
+        var afterRavensbeak = clock.Now > RavensbeakBarAt + Actions.Ravensbeak.ReleasesAfter();
         SheTakes(afterRavensbeak ? PartyRole.OffTank : PartyRole.MainTank);
         TheyTakeBahamutsFavor();
         SpawnDragons();
         DragonsTurnUntargetable_();
         if (afterRavensbeak)
-            Carry(PartyRole.MainTank, StatusId.PiercingResistanceDownII, RavensbeakBarAt + LandsAfter(Actions.Ravensbeak),
+            Carry(PartyRole.MainTank, StatusId.PiercingResistanceDownII, RavensbeakBarAt + Actions.Ravensbeak.ReleasesAfter(),
                 Actions.RavensbeakVulnerability);
         CarryTheElements();
     }
@@ -598,6 +598,7 @@ public sealed class UcobP2NaelScenario : IScenario
         if (left > 0f && world.Party.Get(seat) is { } member && member.IsAlive()) member.AddStatus(statusId, left);
     }
 
+    // Fire and Ice show with their damage.
     private static float LandsAfter(EnemyAction action) => action.ResolvesAfter() + action.Timing.DamageDelay;
 
     private SimEnemy? Dragon(UcobDragon kind) => dragons.GetValueOrDefault(kind);

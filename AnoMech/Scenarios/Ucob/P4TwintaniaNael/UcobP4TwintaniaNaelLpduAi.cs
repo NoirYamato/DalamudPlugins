@@ -60,23 +60,26 @@ public sealed class UcobP4TwintaniaNaelLpduAi : IScenarioAi<UcobP4TwintaniaNaelS
     private UcobP4TwintaniaNaelState state = null!;
     private SimWorld world = null!;
     private AiManager ai = null!;
+    private PhaseClock clock = null!;
 
     public void Run(UcobP4TwintaniaNaelState s, SimWorld w)
     {
         state = s;
         world = w;
         ai = new AiManager(world);
+        clock = new PhaseClock(world.Events, state.StartsAt);
+        var moves = new PhaseMoves(ai, clock);
 
-        world.Events.Add(0f, PlaceForTheFavour);
-        ai.Provoke(SwapsAt[0], PartyRole.OffTank, () => state.Twintania);
-        ai.Provoke(SwapsAt[0], PartyRole.MainTank, () => state.Nael);
-        ai.Provoke(SwapsAt[1], PartyRole.MainTank, () => state.Twintania);
-        ai.Provoke(SwapsAt[1], PartyRole.OffTank, () => state.Nael);
+        world.Events.Add(0f, state.StartsWith == UcobP4TwintaniaNaelPart.Favour ? PlaceForTheFavour : PlaceForALaterStart);
+        moves.Provoke(SwapsAt[0], PartyRole.OffTank, () => state.Twintania);
+        moves.Provoke(SwapsAt[0], PartyRole.MainTank, () => state.Nael);
+        moves.Provoke(SwapsAt[1], PartyRole.MainTank, () => state.Twintania);
+        moves.Provoke(SwapsAt[1], PartyRole.OffTank, () => state.Nael);
     }
 
     public void Tick(UcobP4TwintaniaNaelState s, SimWorld w, float delta)
     {
-        var now = world.Events.Elapsed;
+        var now = clock.Now;
         if (now >= TwinFuryAt) return;
         foreach (var seat in PerRole.All)
         {
@@ -99,6 +102,16 @@ public sealed class UcobP4TwintaniaNaelLpduAi : IScenarioAi<UcobP4TwintaniaNaelS
             };
             member.StopMoving();
             member.SetPosition(new Placement(Lift(at), 0f).Face(seat == PartyRole.OffTank ? NaelStands : TwintaniaComesIn));
+        }
+    }
+
+    private void PlaceForALaterStart()
+    {
+        foreach (var seat in PerRole.All)
+        {
+            if (world.Party.Get(seat) is not { } member) continue;
+            member.StopMoving();
+            member.SetPosition(new Placement(Lift(Want(seat, clock.Now)), 0f).Face(Lift(seat == NaelHolder ? Nael : Twintania)));
         }
     }
 

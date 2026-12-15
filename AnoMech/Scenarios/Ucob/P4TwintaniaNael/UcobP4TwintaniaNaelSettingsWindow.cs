@@ -5,6 +5,7 @@ namespace AnoMech.Scenarios.Ucob.P4TwintaniaNael;
 
 public sealed class UcobP4TwintaniaNaelSettingsWindow
 {
+    private static readonly string[] PartLabels = ["Bahamut Prime's favour", "Second round"];
     private static readonly string[] QuoteLabels =
         ["Auto", "Chariot, Beam, Dive", "Chariot, Dive, Beam", "Dynamo, Dive, Beam", "Dynamo, Chariot, Dive"];
     private static readonly string[] HatchLabels = ["Auto", "Hatch", "No hatch"];
@@ -31,6 +32,8 @@ public sealed class UcobP4TwintaniaNaelSettingsWindow
 
         if (SettingsGrid.Begin("##ucobp4twinnael"))
         {
+            Overrides.StartFrom = StartFromSetting.Row("##ucobp4start", Overrides.StartFrom, UcobP4TwintaniaNaelParts.All, PartLabels,
+                "Bahamut Prime's favour plays the whole phase. The second round starts just before the tanks swap, both on their tanks with the first round's Death Sentence and Ravensbeak on them.");
             SettingsGrid.FightOnlyNote();
             SettingsGrid.Section("Rolls");
             Overrides.Quote1 = QuoteRow("Quote 1:", "##ucobp4quote1", Overrides.Quote1,

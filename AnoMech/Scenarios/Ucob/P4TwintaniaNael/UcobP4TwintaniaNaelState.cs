@@ -25,6 +25,11 @@ public sealed class UcobP4TwintaniaNaelState
     public IReadOnlyList<PartyRole> RavenDives { get; }
     public IReadOnlyList<PartyRole> Beams { get; }
 
+    // Where the run starts (Start from), and when that is on the phase's clock, which runs from 5 s before Bahamut
+    // Prime's favour lands.
+    public UcobP4TwintaniaNaelPart StartsWith { get; }
+    public float StartsAt => UcobP4TwintaniaNaelParts.FightClock(StartsWith);
+
     // The run's bosses and what the strat reads of the arena; the scenario sets them.
     internal SimEnemy? Twintania { get; set; }
     internal SimEnemy? Nael { get; set; }
@@ -59,6 +64,7 @@ public sealed class UcobP4TwintaniaNaelState
         var beams = rng.Fork("ucob-p4-beams");
         var rolledBeams = Enumerable.Range(0, QuoteCount).Select(_ => beams.NextRole()).ToList();
         Beams = overrides.Beams is { Count: QuoteCount } pinnedBeams ? pinnedBeams : rolledBeams;
+        StartsWith = StartFromSetting.Of(overrides.StartFrom, UcobP4TwintaniaNaelParts.All);
     }
 
     // The quotes that open with the other move.

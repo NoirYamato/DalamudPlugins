@@ -162,7 +162,7 @@ public sealed class UcobP1TwintaniaScenario : IScenario
         SheTakesTheMainTank();
         var second = state.StartsWith == UcobP1TwintaniaPart.SecondNeurolink;
         Carry(second ? PartyRole.OffTank : PartyRole.MainTank, StatusId.SlashingResistanceDownII,
-            (second ? SecondDeathSentence : FirstDeathSentence) + Actions.DeathSentence.ResolvesAfter() + Actions.DeathSentence.Timing.DamageDelay,
+            (second ? SecondDeathSentence : FirstDeathSentence) + Actions.DeathSentence.ReleasesAfter(),
             Actions.DeathSentenceVulnerability);
         if (!second) return;
         neurolinks.Spawn(world, WhereTheDragsLeaveHer[0]);

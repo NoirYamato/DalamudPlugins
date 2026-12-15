@@ -12,6 +12,9 @@ public enum UcobP4Hatch { Hatch, NoHatch }
 // The party's picks for the phase, and the rolls a headless run pins. Null leaves a roll to the run.
 public sealed class UcobP4TwintaniaNaelStateOverrides
 {
+    // Where the run starts; null plays the whole phase from Bahamut Prime's favour.
+    public UcobP4TwintaniaNaelPart? StartFrom { get; set; }
+
     // The second quote always opens with the other move: Iron Chariot after a Lunar Dynamo quote, and the other way round.
     public UcobP4Quote? Quote1 { get; set; }
     public UcobP4Quote? Quote2 { get; set; }
