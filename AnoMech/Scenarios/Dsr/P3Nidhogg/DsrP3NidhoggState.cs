@@ -40,6 +40,11 @@ public sealed class DsrP3NidhoggState
     // Who the first Drachenlance is aimed at. Only the host reads it, so a peer's copy keeps the default.
     public PartyRole FirstDrachenlanceTarget { get; }
 
+    // Where the run starts (Start from), and when that is on the phase's clock. A peer's copy takes its own synced
+    // setting.
+    public DsrP3NidhoggPart StartsWith { get; }
+    public float StartsAt => DsrP3NidhoggParts.FightClock(StartsWith);
+
     // The Dive from Grace towers, by order, filled in as each round's jumps land.
     public Dictionary<int, List<Vector3>> DiveTowers { get; } = new();
     // Nidhogg's and the clone's Soul Tethers while they are up.
@@ -66,11 +71,12 @@ public sealed class DsrP3NidhoggState
         CounterTowerSoakers = rng.Shuffle(CounterTowerShapes[overrides.CounterTowerShape ?? rng.Next(CounterTowerShapes.Length)]).ToList();
         TetherTower = overrides.TetherTower ?? rng.Next(4);
         FirstDrachenlanceTarget = overrides.FirstDrachenlanceTarget ?? rng.NextRole();
+        StartsWith = StartFromSetting.Of(overrides.StartFrom, DsrP3NidhoggParts.All);
     }
 
     private DsrP3NidhoggState(
         IReadOnlyDictionary<PartyRole, int> order, IReadOnlyDictionary<PartyRole, JumpKind> jump, IReadOnlySet<int> ordersWithArrows,
-        IReadOnlyList<bool> outFirst, IReadOnlyList<int> counterTowerSoakers, int tetherTower)
+        IReadOnlyList<bool> outFirst, IReadOnlyList<int> counterTowerSoakers, int tetherTower, DsrP3NidhoggPart startsWith)
     {
         Order = order;
         Jump = jump;
@@ -78,12 +84,13 @@ public sealed class DsrP3NidhoggState
         OutFirst = outFirst;
         CounterTowerSoakers = counterTowerSoakers;
         TetherTower = tetherTower;
+        StartsWith = startsWith;
     }
 
     // Null unless the host's roll is one this fight can deal.
     public static DsrP3NidhoggState? FromNetworkReplay(
         IReadOnlyDictionary<PartyRole, int> order, IReadOnlyDictionary<PartyRole, JumpKind> jump, int[] ordersWithArrows,
-        bool[] outFirst, int[] counterTowerSoakers, int tetherTower)
+        bool[] outFirst, int[] counterTowerSoakers, int tetherTower, DsrP3NidhoggPart startsWith = DsrP3NidhoggPart.DiveFromGrace)
     {
         var arrows = ordersWithArrows.ToHashSet();
         if (!ArrowPatterns.Any(p => arrows.SetEquals(p))) return null;
@@ -95,7 +102,7 @@ public sealed class DsrP3NidhoggState
         if (!dealt.SequenceEqual(Slots(arrows, null).Order())) return null;
         return new DsrP3NidhoggState(
             new Dictionary<PartyRole, int>(order), new Dictionary<PartyRole, JumpKind>(jump), arrows,
-            outFirst.ToList(), counterTowerSoakers.ToList(), tetherTower);
+            outFirst.ToList(), counterTowerSoakers.ToList(), tetherTower, startsWith);
     }
 
     // The rolled player, or whoever stands closest to Nidhogg if they're dead.

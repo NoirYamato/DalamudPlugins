@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
@@ -80,6 +81,8 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
     private Dictionary<PartyRole, Vector3> planned = new();
     private Dictionary<SimEnemy, float> geirskogulLines = new();
     private HashSet<PartyRole> heldOutOfLines = new();
+    private PhaseClock clock = null!;
+    private PhaseMoves moves = null!;
 
     public void Run(DsrP3NidhoggState stateParam, SimWorld worldParam)
     {
@@ -93,53 +96,56 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
         planned = new();
         geirskogulLines = new();
         heldOutOfLines = new();
-        var ai = new AiManager(world);
+        clock = new PhaseClock(world.Events, state.StartsAt);
+        moves = new PhaseMoves(new AiManager(world), clock);
 
-        ai.Move(0.5f, () => ByRole(Idle));
-        ai.Move(19.0f, SignalIntendedSides);
-        ai.Move(20.5f, SignalIntendedSides);
-        ai.Move(22.0f, SignalIntendedSides);
-        ai.Move(23.5f, SignalIntendedSides);
-        world.Events.Add(24.5f, LockClaimedSides);
-        ai.Move(24.6f, () => ByRole(role => Order(role) == 1 ? JumpSpot(role) : Stack()), arrivalTime: 32.8f);
-        world.Events.Add(32.9f, () => FaceArrowJumpers(1));
-        ai.Move(33.6f, () => ByRole(role => FirstRoundWheel(role, 0)), arrivalTime: 36.7f);
-        ai.Move(37.1f, () => ByRole(role => Order(role) == 3 ? FirstRoundWheel(role, 1) : null), arrivalTime: 39.5f);
-        ai.Move(37.1f, () => ByRole(role => Order(role) == 3 ? null : FirstRoundWheel(role, 1)), arrivalTime: 39.7f);
-        world.Events.Add(40.0f, DodgeGeirskogulLines);
-        world.Events.Add(42.53f, () => StartGeirskogulLines(DiveTowers(1)));
-        world.Events.Add(52.54f, () => StartGeirskogulLines(DiveTowers(2)));
-        world.Events.Add(63.54f, () => StartGeirskogulLines(DiveTowers(3)));
-        world.Events.Add(82.72f, () => StartGeirskogulLines(UntetheredCounterTowers()));
-        ai.Move(40.1f, () => ByRole(role => Order(role) == 3 ? FirstRoundBait(role) : null), arrivalTime: 41.63f);
-        ai.Move(40.1f, () => ByRole(role => Order(role) switch { 2 => JumpSpot(role), 1 => Stack(), _ => null }), arrivalTime: 42.8f);
-        ai.Move(41.8f, () => ByRole(role => Order(role) == 3 ? InsideOwnSide(role) : null));
-        world.Events.Add(42.9f, () => FaceArrowJumpers(2));
-        ai.Move(43.5f, () => ByRole(SecondRoundSoaks), arrivalTime: 49.6f);
-        ai.Move(47.1f, () => ByRole(role => Order(role) == 3 ? JumpSpot(role) : null), arrivalTime: 53.7f);
-        ai.Move(52.7f, () => ByRole(role => IsSideFirst(role) ? Stack() : null), arrivalTime: 54.8f);
-        world.Events.Add(53.9f, () => FaceArrowJumpers(3));
-        ai.Move(55.1f, () => ByRole(role => ThirdRoundWheel(role, 2)), arrivalTime: 58.2f);
-        ai.Move(58.6f, () => ByRole(role => ThirdRoundTower(role) is null ? null : ThirdRoundWheel(role, 3)), arrivalTime: 60.5f);
-        ai.Move(58.6f, () => ByRole(role => ThirdRoundTower(role) is null ? ThirdRoundWheel(role, 3) : null), arrivalTime: 61.3f);
-        ai.Move(61.6f, () => ByRole(ThirdRoundBaits), arrivalTime: 62.64f);
-        ai.Move(62.8f, () => ByRole(LeaveLastTower));
-        ai.Move(63.7f, () => ByRole(role => role == PartyRole.MainTank && ThirdRoundTower(role) is null ? At(NorthEast, TankSpotRadius) : null), arrivalTime: 65.7f);
-        ai.Move(63.7f, () => ByRole(role => role != PartyRole.MainTank && ThirdRoundTower(role) is null ? Stack() : null), arrivalTime: 67.5f);
+        moves.Move(0.5f, () => ByRole(Idle));
+        moves.Move(19.0f, SignalIntendedSides);
+        moves.Move(20.5f, SignalIntendedSides);
+        moves.Move(22.0f, SignalIntendedSides);
+        moves.Move(23.5f, SignalIntendedSides);
+        clock.Add(24.5f, LockClaimedSides);
+        moves.Move(24.6f, () => ByRole(role => Order(role) == 1 ? JumpSpot(role) : Stack()), arrivalTime: 32.8f);
+        clock.Add(32.9f, () => FaceArrowJumpers(1));
+        moves.Move(33.6f, () => ByRole(role => FirstRoundWheel(role, 0)), arrivalTime: 36.7f);
+        moves.Move(37.1f, () => ByRole(role => Order(role) == 3 ? FirstRoundWheel(role, 1) : null), arrivalTime: 39.5f);
+        moves.Move(37.1f, () => ByRole(role => Order(role) == 3 ? null : FirstRoundWheel(role, 1)), arrivalTime: 39.7f);
+        world.Events.Add(MathF.Max(0f, clock.RunTime(40.0f)), DodgeGeirskogulLines);
+        clock.Add(42.53f, () => StartGeirskogulLines(DiveTowers(1)));
+        clock.Add(52.54f, () => StartGeirskogulLines(DiveTowers(2)));
+        clock.Add(63.54f, () => StartGeirskogulLines(DiveTowers(3)));
+        clock.Add(82.72f, () => StartGeirskogulLines(UntetheredCounterTowers()));
+        moves.Move(40.1f, () => ByRole(role => Order(role) == 3 ? FirstRoundBait(role) : null), arrivalTime: 41.63f);
+        moves.Move(40.1f, () => ByRole(role => Order(role) switch { 2 => JumpSpot(role), 1 => Stack(), _ => null }), arrivalTime: 42.8f);
+        moves.Move(41.8f, () => ByRole(role => Order(role) == 3 ? InsideOwnSide(role) : null));
+        clock.Add(42.9f, () => FaceArrowJumpers(2));
+        moves.Move(43.5f, () => ByRole(SecondRoundSoaks), arrivalTime: 49.6f);
+        moves.Move(47.1f, () => ByRole(role => Order(role) == 3 ? JumpSpot(role) : null), arrivalTime: 53.7f);
+        moves.Move(52.7f, () => ByRole(role => IsSideFirst(role) ? Stack() : null), arrivalTime: 54.8f);
+        clock.Add(53.9f, () => FaceArrowJumpers(3));
+        moves.Move(55.1f, () => ByRole(role => ThirdRoundWheel(role, 2)), arrivalTime: 58.2f);
+        moves.Move(58.6f, () => ByRole(role => ThirdRoundTower(role) is null ? null : ThirdRoundWheel(role, 3)), arrivalTime: 60.5f);
+        moves.Move(58.6f, () => ByRole(role => ThirdRoundTower(role) is null ? ThirdRoundWheel(role, 3) : null), arrivalTime: 61.3f);
+        moves.Move(61.6f, () => ByRole(ThirdRoundBaits), arrivalTime: 62.64f);
+        moves.Move(62.8f, () => ByRole(LeaveLastTower));
+        moves.Move(63.7f, () => ByRole(role => role == PartyRole.MainTank && ThirdRoundTower(role) is null ? At(NorthEast, TankSpotRadius) : null), arrivalTime: 65.7f);
+        moves.Move(63.7f, () => ByRole(role => role != PartyRole.MainTank && ThirdRoundTower(role) is null ? Stack() : null), arrivalTime: 67.5f);
 
-        ai.Move(70.1f, () => ByRole(role => role == PartyRole.MainTank ? null : BehindNidhogg()), arrivalTime: 73.0f);
-        ai.Move(70.2f, () => ByRole(role => role == PartyRole.MainTank ? BehindNidhogg() : null), arrivalTime: 73.0f);
-        ai.Move(73.8f, () => ByRole(HomeCounterTowerSpot));
-        ai.Move(75.6f, () => ByRole(CounterTowerSoak), arrivalTime: 79.8f);
-        ai.Move(80.2f, () => ByRole(CounterBait), arrivalTime: 81.72f);
-        ai.Move(80.2f, () => ByRole(TakeTetherOrWait));
-        ai.Move(81.4f, () => ByRole(TanksTakeTethers));
-        ai.Move(81.8f, () => ByRole(LeaveCounterBait));
-        ai.Move(82.6f, () => ByRole(TanksTakeTethers));
-        ai.Move(83.8f, () => ByRole(TanksTakeTethers));
-        ai.Move(85.0f, () => ByRole(TanksTakeTethers));
-        ai.Move(87.4f, () => ByRole(AfterTowers));
+        moves.Move(70.1f, () => ByRole(role => role == PartyRole.MainTank ? null : BehindNidhogg()), arrivalTime: 73.0f);
+        moves.Move(70.2f, () => ByRole(role => role == PartyRole.MainTank ? BehindNidhogg() : null), arrivalTime: 73.0f);
+        moves.Move(73.8f, () => ByRole(HomeCounterTowerSpot));
+        moves.Move(75.6f, () => ByRole(CounterTowerSoak), arrivalTime: 79.8f);
+        moves.Move(80.2f, () => ByRole(CounterBait), arrivalTime: 81.72f);
+        moves.Move(80.2f, () => ByRole(TakeTetherOrWait));
+        moves.Move(81.4f, () => ByRole(TanksTakeTethers));
+        moves.Move(81.8f, () => ByRole(LeaveCounterBait));
+        moves.Move(82.6f, () => ByRole(TanksTakeTethers));
+        moves.Move(83.8f, () => ByRole(TanksTakeTethers));
+        moves.Move(85.0f, () => ByRole(TanksTakeTethers));
+        moves.Move(87.4f, () => ByRole(AfterTowers));
     }
+
+    public Vector2?[] StartSpots() => moves.StartSpots();
 
     private int Order(PartyRole role) => state.Order[role];
 
@@ -468,7 +474,7 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
             else ResumeIfHeld(role, bot, destination);
         }
 
-        if (now + DodgeCheckInterval < DodgeUntil) world.Events.Add(DodgeCheckInterval, DodgeGeirskogulLines);
+        if (clock.Now + DodgeCheckInterval < DodgeUntil) world.Events.Add(DodgeCheckInterval, DodgeGeirskogulLines);
     }
 
     private void HoldAt(PartyRole role, SimCharacter bot, Vector3 spot)

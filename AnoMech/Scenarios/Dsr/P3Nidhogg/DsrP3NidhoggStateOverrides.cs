@@ -6,6 +6,9 @@ namespace AnoMech.Scenarios.Dsr.P3Nidhogg;
 // User-forced rolls for DsrP3NidhoggState; null leaves a field randomized.
 public sealed class DsrP3NidhoggStateOverrides
 {
+    // Where the run starts (Start from, a NoirMech addition); null plays the whole phase.
+    public DsrP3NidhoggPart? StartFrom { get; set; }
+
     // Index into DsrP3NidhoggState.ArrowPatterns.
     public int? ArrowPattern { get; set; }
     public bool? FirstOutFirst { get; set; }

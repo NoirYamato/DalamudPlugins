@@ -7,6 +7,8 @@ namespace AnoMech.Scenarios.Dsr.P3Nidhogg;
 
 public sealed class DsrP3NidhoggSettingsWindow
 {
+    private static readonly string[] PartLabels = ["Dive from Grace", "Drachenlance"];
+
     public DsrP3NidhoggStateOverrides Overrides { get; } = new();
 
     // Which seat the per-player rows are showing. UI state only; never broadcast.
@@ -22,6 +24,8 @@ public sealed class DsrP3NidhoggSettingsWindow
         }
         if (SettingsGrid.Begin("##dsrp3nidhogg"))
         {
+            Overrides.StartFrom = StartFromSetting.Row("##dsrp3start", Overrides.StartFrom, DsrP3NidhoggParts.All, PartLabels,
+                "Dive from Grace plays the whole phase. Drachenlance begins 2 s before his cleave, after the last Geirskogul lines: him up on the main tank, the party in the north stack and the main tank at its spot, and plays the counted towers and Soul Tethers after it.");
             SettingsGrid.Row("Arrows on:");
             DrawChoices("arrows", ["1 & 2", "3", "2 & 3", "1", "1 & 3", "2"], [0, 1, 2, 3, 4, 5], Overrides.ArrowPattern, v => Overrides.ArrowPattern = v);
             SettingsGrid.Row("First wheels:");
@@ -65,6 +69,7 @@ public sealed class DsrP3NidhoggSettingsWindow
 
     private void ResetAll()
     {
+        Overrides.StartFrom = null;
         Overrides.ArrowPattern = null;
         Overrides.FirstOutFirst = null;
         Overrides.SecondOutFirst = null;

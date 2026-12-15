@@ -1,5 +1,6 @@
 using System.Reflection;
 using AnoMech.Scenarios;
+using AnoMech.Scenarios.Dsr.P3Nidhogg;
 using AnoMech.Scenarios.Tea.P1LivingLiquid;
 using AnoMech.Scenarios.Tea.P2Bjcc;
 using AnoMech.Scenarios.Tea.P3AlexanderPrime;
@@ -24,6 +25,7 @@ public class StartFromTests
     private static readonly Type[] WholePhases =
     [
         typeof(TopP6GauntletScenario),
+        typeof(DsrP3NidhoggScenario),
         typeof(TeaP1LivingLiquidScenario),
         typeof(TeaP2BjccScenario),
         typeof(TeaP3AlexanderPrimeScenario),
