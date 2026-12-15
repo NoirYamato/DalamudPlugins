@@ -24,6 +24,10 @@ public sealed class UcobP1TwintaniaState
     public IReadOnlyList<IReadOnlyList<PartyRole>> Hatches { get; }
     public PartyRole TargetedLiquidHell { get; }
 
+    // Where the run starts (Start from), and when that is on the phase's clock, which runs from the pull.
+    public UcobP1TwintaniaPart StartsWith { get; }
+    public float StartsAt => UcobP1TwintaniaParts.FightClock(StartsWith);
+
     // The run's Twintania, which the strat provokes, and her neurolinks, which it walks to; the scenario sets them.
     internal SimEnemy? Twintania { get; set; }
     internal UcobNeurolinks Neurolinks { get; set; } = new();
@@ -56,6 +60,7 @@ public sealed class UcobP1TwintaniaState
         var targeted = rng.Fork("ucob-p1-targeted-liquid-hell");
         var rolledTargeted = targeted.NextObj(PerRole.All.Where(seat => seat != PartyRole.MainTank && !Hatches[2].Contains(seat)).ToArray());
         TargetedLiquidHell = overrides.TargetedLiquidHell ?? rolledTargeted;
+        StartsWith = StartFromSetting.Of(overrides.StartFrom, UcobP1TwintaniaParts.All);
     }
 
     private static int Order(PartyRole seat)

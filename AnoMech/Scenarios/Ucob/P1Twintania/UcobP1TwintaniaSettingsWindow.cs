@@ -5,6 +5,8 @@ namespace AnoMech.Scenarios.Ucob.P1Twintania;
 
 public sealed class UcobP1TwintaniaSettingsWindow
 {
+    private static readonly string[] PartLabels = ["The pull", "First neurolink", "Second neurolink"];
+
     public UcobP1TwintaniaStateOverrides Overrides { get; } = new();
 
     public void Draw()
@@ -12,6 +14,8 @@ public sealed class UcobP1TwintaniaSettingsWindow
         if (ImGui.Button("Auto")) Overrides.FirstFireballOut = null;
 
         if (!SettingsGrid.Begin("##ucobp1twintania")) return;
+        Overrides.StartFrom = StartFromSetting.Row("##ucobp1start", Overrides.StartFrom, UcobP1TwintaniaParts.All, PartLabels,
+            "The pull plays the whole phase. A later start puts Twintania, her neurolinks, the party and their debuffs where the phase so far leaves them.");
         SettingsGrid.FightOnlyNote();
         SettingsGrid.Row("First Fireball out:");
         var outHealer = Overrides.FirstFireballOut ?? PartyRole.RegenHealer;

@@ -61,28 +61,40 @@ public sealed class UcobP1TwintaniaLpduAi : IScenarioAi<UcobP1TwintaniaState>
     private UcobP1TwintaniaState state = null!;
     private SimWorld world = null!;
     private AiManager ai = null!;
+    private PhaseClock clock = null!;
+    private PhaseMoves moves = null!;
 
     public void Run(UcobP1TwintaniaState s, SimWorld w)
     {
         state = s;
         world = w;
         ai = new AiManager(world);
+        clock = new PhaseClock(world.Events, state.StartsAt);
+        moves = new PhaseMoves(ai, clock);
 
         FromThePull();
         FromNeurolink1();
         FromNeurolink2();
+        // A later start finds each seat where its last move before the start sent it.
+        if (state.StartsAt > 0f) world.Events.Add(0f, () => PlaceAll(moves.StartSpots()));
     }
 
     private void FromThePull()
     {
         var towardA = Vector2.Normalize(A - Start);
-        world.Events.Add(0f, () =>
+        IAiMove ThePull() => Spots(seat => seat switch
         {
-            Place(PartyRole.MainTank, Start + towardA * TankFromHer);
-            Place(PartyRole.OffTank, At(A, TankFromHer, OffAtA));
-            foreach (var seat in NonTanks) Place(seat, At(A, Ring, RingAtA[UcobSeats.SpotOf(seat)]));
+            PartyRole.MainTank => Start + towardA * TankFromHer,
+            PartyRole.OffTank => At(A, TankFromHer, OffAtA),
+            _ => At(A, Ring, RingAtA[UcobSeats.SpotOf(seat)]),
         });
-        ai.Move(0.6f, () => Only(PartyRole.MainTank, A + towardA * DragPast), jitter: 0f);
+        clock.Add(0f, () =>
+        {
+            var pull = ThePull();
+            PlaceAll(PerRole.All.Select(seat => pull[(int)seat]).ToArray());
+        });
+        moves.Before(0f, ThePull);
+        moves.Move(0.6f, () => Only(PartyRole.MainTank, A + towardA * DragPast), jitter: 0f);
         OnceSheSettles(4.5f, () => ai.Move(0f, () => Spots(seat => seat switch
         {
             PartyRole.MainTank => At(Her, TankFromHer, HolderAtA),
@@ -91,17 +103,17 @@ public sealed class UcobP1TwintaniaLpduAi : IScenarioAi<UcobP1TwintaniaState>
         }), jitter: 0f));
 
         var drop = TwisterDrop(0);
-        ai.Move(drop + TwisterStepAfter, () => Spots(seat => seat.IsTank()
+        moves.Move(drop + TwisterStepAfter, () => Spots(seat => seat.IsTank()
             ? At(Her, TankUnderHer, seat == PartyRole.MainTank ? HolderAtA : OffAtA)
             : At(A, RingIn, RingAtA[UcobSeats.SpotOf(seat)])), jitter: 0f);
-        ai.Move(13.4f, () => Spots(seat => seat.IsTank() ? null
+        moves.Move(13.4f, () => Spots(seat => seat.IsTank() ? null
             : seat == state.FirstFireballOut ? At(A, 5f, UcobSeats.SpotOf(seat).IsLeft() ? 80f : -80f)
             : At(A, RingIn, 0f)), jitter: 0.3f);
-        ai.Move(drop + UcobTwisters.LastsFor + 0.1f, () => Spots(seat => seat.IsTank()
+        moves.Move(drop + UcobTwisters.LastsFor + 0.1f, () => Spots(seat => seat.IsTank()
             ? At(Her, TankFromHer, seat == PartyRole.MainTank ? HolderAtA : OffAtA) : null), jitter: 0f);
 
-        ai.Provoke(24.4f, PartyRole.OffTank, () => state.Twintania);
-        ai.Move(24.9f, () => Spots(seat => seat switch
+        moves.Provoke(24.4f, PartyRole.OffTank, () => state.Twintania);
+        moves.Move(24.9f, () => Spots(seat => seat switch
         {
             PartyRole.OffTank => At(Her, TankFromHer, HolderAtA),
             PartyRole.MainTank => At(Her, TankFromHer, OffAtA),
@@ -114,15 +126,15 @@ public sealed class UcobP1TwintaniaLpduAi : IScenarioAi<UcobP1TwintaniaState>
         var n1 = Neurolink1;
         var baiter2 = state.Hatches[0].Contains(PartyRole.PhysRangedDps) ? PartyRole.CasterDps : PartyRole.PhysRangedDps;
 
-        ai.Move(n1 + 0.3f, () => Only(PartyRole.OffTank, B + Vector2.Normalize(B - A) * DragPast), jitter: 0f);
-        ai.Move(n1 + 3.0f, () => Spots(seat => seat switch
+        moves.Move(n1 + 0.3f, () => Only(PartyRole.OffTank, B + Vector2.Normalize(B - A) * DragPast), jitter: 0f);
+        moves.Move(n1 + 3.0f, () => Spots(seat => seat switch
         {
             PartyRole.MainTank => At(B, TankFromHer, OffAtB),
             PartyRole.OffTank => null,
             PartyRole.PhysRangedDps => null,
             _ => At(B, Ring, RingAtB[UcobSeats.SpotOf(seat)]),
         }));
-        ai.Move(n1 + 3.0f, () => Only(PartyRole.PhysRangedDps, RimAt(20f)), jitter: 0f, arrivalTime: n1 + 8.4f);
+        moves.Move(n1 + 3.0f, () => Only(PartyRole.PhysRangedDps, RimAt(20f)), jitter: 0f, arrivalTime: n1 + 8.4f);
         OnceSheSettles(n1 + 5.5f, () => ai.Move(0f, () => Spots(seat => seat switch
         {
             PartyRole.OffTank => At(Her, TankFromHer, HolderAtB),
@@ -133,12 +145,12 @@ public sealed class UcobP1TwintaniaLpduAi : IScenarioAi<UcobP1TwintaniaState>
         WalkTheRim(PartyRole.PhysRangedDps, n1 + 8.57f, 20f, 83f, then: 95f);
         Hatch(0, n1 + 14.14f, after: seat => At(B, Ring, RingAtB[UcobSeats.SpotOf(seat)]));
         if (baiter2 == PartyRole.CasterDps)
-            ai.Move(n1 + 14.5f, () => Only(PartyRole.CasterDps, RimAt(95f)), jitter: 0f, arrivalTime: n1 + 20.6f);
+            moves.Move(n1 + 14.5f, () => Only(PartyRole.CasterDps, RimAt(95f)), jitter: 0f, arrivalTime: n1 + 20.6f);
         WalkTheRim(baiter2, n1 + 20.79f, 95f, 158f, then: null);
-        ai.Move(n1 + 25.6f, () => Only(baiter2, At(B, Ring, RingAtB[UcobSeats.SpotOf(baiter2)])), jitter: 0.3f);
+        moves.Move(n1 + 25.6f, () => Only(baiter2, At(B, Ring, RingAtB[UcobSeats.SpotOf(baiter2)])), jitter: 0.3f);
 
-        ai.Provoke(n1 + 33.1f, PartyRole.MainTank, () => state.Twintania);
-        ai.Move(n1 + 33.6f, () => Spots(seat => seat switch
+        moves.Provoke(n1 + 33.1f, PartyRole.MainTank, () => state.Twintania);
+        moves.Move(n1 + 33.6f, () => Spots(seat => seat switch
         {
             PartyRole.MainTank => At(Her, TankFromHer, HolderAtB),
             PartyRole.OffTank => At(Her, TankFromHer, OffAtB),
@@ -146,8 +158,8 @@ public sealed class UcobP1TwintaniaLpduAi : IScenarioAi<UcobP1TwintaniaState>
         }), jitter: 0f);
 
         var drop = TwisterDrop(1);
-        Hatch(1, n1 + 36.55f, after: seat => At(B, world.Events.Elapsed < drop ? Ring : RingOut, RingAtB[UcobSeats.SpotOf(seat)]));
-        ai.Move(drop + TwisterStepAfter, () => Spots(seat => seat switch
+        Hatch(1, n1 + 36.55f, after: seat => At(B, clock.Now < drop ? Ring : RingOut, RingAtB[UcobSeats.SpotOf(seat)]));
+        moves.Move(drop + TwisterStepAfter, () => Spots(seat => seat switch
         {
             PartyRole.MainTank => At(Her, TankUnderHer, HolderAtB),
             PartyRole.OffTank => At(Her, TankUnderHer, OffAtB),
@@ -161,11 +173,11 @@ public sealed class UcobP1TwintaniaLpduAi : IScenarioAi<UcobP1TwintaniaState>
         var n2 = Neurolink2;
         var targeted = state.TargetedLiquidHell;
 
-        ai.Move(n2 + 0.3f, () => Only(PartyRole.MainTank, C + Vector2.Normalize(C - B) * DragPast), jitter: 0f);
-        ai.Move(n2 + 0.5f, () => Only(PartyRole.PhysRangedDps, At(B, RingOut, 50f)), jitter: 0f);
-        ai.Move(n2 + 2.5f, () => Only(PartyRole.PhysRangedDps, RimAt(150f)), jitter: 0f, arrivalTime: n2 + 8.4f);
-        ai.Move(n2 + 3.0f, () => Only(PartyRole.OffTank, At(C, TankFromHer, OffAtC)), jitter: 0f);
-        ai.Move(n2 + 5.0f, () => Spots(seat => seat.IsTank() || seat == PartyRole.PhysRangedDps ? null : Middle));
+        moves.Move(n2 + 0.3f, () => Only(PartyRole.MainTank, C + Vector2.Normalize(C - B) * DragPast), jitter: 0f);
+        moves.Move(n2 + 0.5f, () => Only(PartyRole.PhysRangedDps, At(B, RingOut, 50f)), jitter: 0f);
+        moves.Move(n2 + 2.5f, () => Only(PartyRole.PhysRangedDps, RimAt(150f)), jitter: 0f, arrivalTime: n2 + 8.4f);
+        moves.Move(n2 + 3.0f, () => Only(PartyRole.OffTank, At(C, TankFromHer, OffAtC)), jitter: 0f);
+        moves.Move(n2 + 5.0f, () => Spots(seat => seat.IsTank() || seat == PartyRole.PhysRangedDps ? null : Middle));
         OnceSheSettles(n2 + 5.5f, () => ai.Move(0f, () => Spots(seat => seat switch
         {
             PartyRole.MainTank => At(Her, TankFromHer, HolderAtC),
@@ -174,12 +186,12 @@ public sealed class UcobP1TwintaniaLpduAi : IScenarioAi<UcobP1TwintaniaState>
         }), jitter: 0f));
 
         WalkTheRim(PartyRole.PhysRangedDps, n2 + 8.58f, 150f, 213f, then: null);
-        ai.Move(n2 + 13.3f, () => Only(PartyRole.PhysRangedDps, Middle));
+        moves.Move(n2 + 13.3f, () => Only(PartyRole.PhysRangedDps, Middle));
 
         Hatch(2, n2 + 14.13f, after: _ => Stack);
 
         var firstDrop = n2 + 20.75f;
-        ai.Move(firstDrop + 0.05f, () => Spots(seat =>
+        moves.Move(firstDrop + 0.05f, () => Spots(seat =>
             seat.IsTank() || seat == targeted || state.Hatches[2].Contains(seat) ? null : Stack));
         var run = targeted == PartyRole.OffTank ? EastRun : WestRun;
         for (var leg = 0; leg < run.Length; leg++)
@@ -187,11 +199,11 @@ public sealed class UcobP1TwintaniaLpduAi : IScenarioAi<UcobP1TwintaniaState>
             var to = run[leg];
             Walk(targeted, firstDrop + leg * LiquidHellApart + 0.05f, () => to, WalkSpeed);
         }
-        ai.Move(firstDrop + 4 * LiquidHellApart + 0.05f,
+        moves.Move(firstDrop + 4 * LiquidHellApart + 0.05f,
             () => Only(targeted, targeted == PartyRole.OffTank ? At(Her, TankFromHer, OffAtCNow) : Stack), jitter: 0f);
 
-        ai.Provoke(n2 + 37.3f, PartyRole.OffTank, () => state.Twintania);
-        ai.Move(n2 + 37.8f, () => Spots(seat => seat switch
+        moves.Provoke(n2 + 37.3f, PartyRole.OffTank, () => state.Twintania);
+        moves.Move(n2 + 37.8f, () => Spots(seat => seat switch
         {
             PartyRole.OffTank => At(Her, TankFromHer, HolderAtC),
             PartyRole.MainTank => At(Her, TankFromHer, OffAtCNow),
@@ -199,26 +211,26 @@ public sealed class UcobP1TwintaniaLpduAi : IScenarioAi<UcobP1TwintaniaState>
         }), jitter: 0f);
 
         Hatch(3, n2 + 43.85f, after: null);
-        ai.Move(n2 + 46.5f, () => Spots(seat =>
+        moves.Move(n2 + 46.5f, () => Spots(seat =>
             seat.IsTank() || state.Hatches[3].Contains(seat) ? null : At(C, Ring, RingAtC[UcobSeats.SpotOf(seat)])));
         var drop = TwisterDrop(2);
-        ai.Move(drop + TwisterStepAfter, () => Spots(seat => seat switch
+        moves.Move(drop + TwisterStepAfter, () => Spots(seat => seat switch
         {
             PartyRole.OffTank => At(Her, TankUnderHer, HolderAtC),
             PartyRole.MainTank => At(Her, TankUnderHer, OffAtCNow),
             _ when state.Hatches[3].Contains(seat) => StepIn(seat),
             _ => At(C, RingOut, RingAtC[UcobSeats.SpotOf(seat)]),
         }), jitter: 0f);
-        ai.Move(drop + UcobTwisters.LastsFor + 0.1f, () => Spots(seat => seat switch
+        moves.Move(drop + UcobTwisters.LastsFor + 0.1f, () => Spots(seat => seat switch
         {
             PartyRole.OffTank => At(Her, TankFromHer, HolderAtC),
             PartyRole.MainTank => At(Her, TankFromHer, OffAtCNow),
             _ => null,
         }), jitter: 0f);
 
-        ai.Move(n2 + 52.0f, () => Only(PartyRole.PhysRangedDps, RimAt(150f)), jitter: 0f, arrivalTime: n2 + 57.5f);
+        moves.Move(n2 + 52.0f, () => Only(PartyRole.PhysRangedDps, RimAt(150f)), jitter: 0f, arrivalTime: n2 + 57.5f);
         WalkTheRim(PartyRole.PhysRangedDps, n2 + 57.71f, 150f, 213f, then: null);
-        ai.Move(n2 + 62.5f, () => Only(PartyRole.PhysRangedDps, At(C, RingOut, RingAtC[UcobSpot.L4])), jitter: 0.3f);
+        moves.Move(n2 + 62.5f, () => Only(PartyRole.PhysRangedDps, At(C, RingOut, RingAtC[UcobSpot.L4])), jitter: 0.3f);
 
         Hatch(4, n2 + 63.41f, after: null);
     }
@@ -226,13 +238,9 @@ public sealed class UcobP1TwintaniaLpduAi : IScenarioAi<UcobP1TwintaniaState>
     private void Hatch(int set, float spawnAt, Func<PartyRole, Vector2>? after)
     {
         var marked = state.Hatches[set];
-        world.Events.Add(spawnAt + UcobHatches.MarkerAfter + 0.5f, () =>
+        clock.Add(spawnAt + UcobHatches.MarkerAfter + 0.5f, () =>
         {
-            for (var i = 0; i < marked.Count; i++)
-            {
-                var spot = NeurolinkFor(set, i);
-                Walk(marked[i], 0f, () => spot, AiManager.RunSpeed);
-            }
+            for (var i = 0; i < marked.Count; i++) WalkNow(marked[i], NeurolinkFor(set, i), AiManager.RunSpeed);
         });
         if (after is null) return;
         foreach (var seat in marked)
@@ -264,16 +272,16 @@ public sealed class UcobP1TwintaniaLpduAi : IScenarioAi<UcobP1TwintaniaState>
         void Check()
         {
             if (world.Party.Get(seat) is not { } member || !member.IsAlive()) return;
-            var waited = world.Events.Elapsed - from;
+            var waited = clock.Now - from;
             if (member.FindStatus(StatusId.ManaHypersensitivity) is { } status && status.RemainingTime >= Actions.ManaHypersensitivity - waited - 8f
-                || world.Events.Elapsed >= until)
+                || clock.Now >= until)
             {
                 member.MoveTo(Lift(to()), AiManager.RunSpeed);
                 return;
             }
             world.Events.Add(0.1f, Check);
         }
-        world.Events.Add(from, Check);
+        clock.Add(from, Check);
     }
 
     private void WalkTheRim(PartyRole seat, float firstDrop, float fromBearing, float toBearing, float? then)
@@ -297,7 +305,7 @@ public sealed class UcobP1TwintaniaLpduAi : IScenarioAi<UcobP1TwintaniaState>
         void Check()
         {
             var here = Her;
-            if (world.Events.Elapsed >= until || Vector2.Distance(here, last) < 0.02f)
+            if (clock.Now >= until || Vector2.Distance(here, last) < 0.02f)
             {
                 then();
                 return;
@@ -305,7 +313,7 @@ public sealed class UcobP1TwintaniaLpduAi : IScenarioAi<UcobP1TwintaniaState>
             last = here;
             world.Events.Add(0.1f, Check);
         }
-        world.Events.Add(from, Check);
+        clock.Add(from, Check);
     }
 
     private float OffAtCNow => state.TargetedLiquidHell == PartyRole.OffTank ? OffAtCWest : OffAtC;
@@ -319,18 +327,29 @@ public sealed class UcobP1TwintaniaLpduAi : IScenarioAi<UcobP1TwintaniaState>
 
     private static IEnumerable<PartyRole> NonTanks => PerRole.All.Where(seat => !seat.IsTank());
 
-    private void Place(PartyRole seat, Vector2 at)
+    // Each seat on its spot, facing her.
+    private void PlaceAll(Vector2?[] spots)
     {
-        if (world.Party.Get(seat) is not { } member) return;
-        member.StopMoving();
-        member.SetPosition(new Placement(Lift(at), 0f).Face(Geometry.TwintaniaBeforeThePull));
+        var facing = state.Twintania?.Position ?? Geometry.TwintaniaBeforeThePull;
+        foreach (var seat in PerRole.All)
+        {
+            if (spots[(int)seat] is not { } at || world.Party.Get(seat) is not { } member) continue;
+            member.StopMoving();
+            member.SetPosition(new Placement(Lift(at), 0f).Face(facing));
+        }
     }
 
+    // At `at` on the phase's clock; one before a later start counts as a move for the seat's start spot.
     private void Walk(PartyRole seat, float at, Func<Vector2> to, float speed)
-        => world.Events.Add(at, () =>
-        {
-            if (world.Party.Get(seat) is { } member && member.IsAlive()) member.MoveTo(Lift(to()), speed);
-        });
+    {
+        moves.Before(at, () => Only(seat, to()));
+        clock.Add(at, () => WalkNow(seat, to(), speed));
+    }
+
+    private void WalkNow(PartyRole seat, Vector2 to, float speed)
+    {
+        if (world.Party.Get(seat) is { } member && member.IsAlive()) member.MoveTo(Lift(to), speed);
+    }
 
     private static IAiMove Spots(Func<PartyRole, Vector2?> spot)
         => AiMove.Create(PerRole.All.Select(spot).ToArray()).Assignments(PerRole.All);

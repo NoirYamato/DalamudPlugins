@@ -10,6 +10,9 @@ public sealed class UcobP1TwintaniaStateOverrides
     // The healer who stays out of the first Fireball's stack.
     public PartyRole? FirstFireballOut { get; set; }
 
+    // Where the run starts; null plays the whole phase from the pull.
+    public UcobP1TwintaniaPart? StartFrom { get; set; }
+
     // Each twister set's four players.
     internal IReadOnlyList<IReadOnlyList<PartyRole>>? Twisters { get; set; }
 

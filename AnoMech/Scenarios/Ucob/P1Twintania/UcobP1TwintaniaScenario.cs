@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -34,6 +35,17 @@ public sealed class UcobP1TwintaniaScenario : IScenario
     private const float AutoAttackEvery = 3.04f;
     private const float AutoAttackReachPastHerHitbox = 5f;
     private const float HerNeurolinkAt = 2.92f;
+    private const float FirstDeathSentence = 19.92f;
+    private const float SecondDeathSentence = Neurolink1 + 28.64f;
+    private const float SecondGenerate = Neurolink1 + 36.55f;
+
+    // Where the strat's tanks leave her: at the first and second neurolinks, and once the second's drag is done (its
+    // runs, every seed within 0.2 y). A later start finds her and her neurolinks there.
+    private static readonly Vector3[] WhereTheDragsLeaveHer = [new(-7.41f, 0f, -4.29f), new(7.39f, 0f, -4.58f), new(0.3f, 0f, 9.3f)];
+
+    // The second Generate's oviform reaches its player in the first neurolink this long after the Generate, as the
+    // strat walks it there (its runs, every seed).
+    private const float SecondHatchLandsAfter = 6.9f;
 
     // A twister drops this long after its bar starts.
     public const float TwistersDropAfter = 1.93f;
@@ -56,6 +68,7 @@ public sealed class UcobP1TwintaniaScenario : IScenario
     private UcobHatches hatches = new();
     private UcobNeurolinks neurolinks = new();
     private UcobLiquidHell liquidHell = new();
+    private PhaseClock clock = null!;
 
     internal UcobP1TwintaniaState? State => state;
 
@@ -63,51 +76,53 @@ public sealed class UcobP1TwintaniaScenario : IScenario
     {
         world = worldParam;
         state = new UcobP1TwintaniaState(world.Rng, settingsWindow.Overrides);
+        clock = new PhaseClock(world.Events, state.StartsAt);
         twisters = new UcobTwisters();
         hatches = new UcobHatches();
         neurolinks = state.Neurolinks;
         liquidHell = state.LiquidHell;
         SpawnTwintania();
         state.Twintania = twintania;
+        if (state.StartsWith != UcobP1TwintaniaPart.Pull) world.Events.Add(0f, PickUpMidPhase);
         if (selectedAi is { } idx && idx < AiStrats.Count) ((IScenarioAi<UcobP1TwintaniaState>)AiStrats[idx]).Run(state, world);
 
         // From the pull.
-        world.Events.Add(0.5f, SheTakesTheMainTank);
-        world.Events.Add(HerNeurolinkAt, () => twintania?.AddStatus(StatusId.TwintaniaNeurolink));
-        world.Events.Add(6.50f, () => AtHerTarget(Actions.Plummet));
-        world.Events.Add(10.56f, () => Mark(state.FirstFireball, LockonId.Fireball));
+        clock.Add(0.5f, SheTakesTheMainTank);
+        clock.Add(HerNeurolinkAt, () => twintania?.AddStatus(StatusId.TwintaniaNeurolink));
+        clock.Add(6.50f, () => AtHerTarget(Actions.Plummet));
+        clock.Add(10.56f, () => Mark(state.FirstFireball, LockonId.Fireball));
         Twisters(10.63f, state.Twisters[0]);
-        world.Events.Add(15.81f, () => FireballOn(Actions.FireballForFive, state.FirstFireball));
-        world.Events.Add(19.92f, () => AtHerTarget(Actions.DeathSentence));
-        world.Events.Add(Neurolink1, LeaveANeurolink);
+        clock.Add(15.81f, () => FireballOn(Actions.FireballForFive, state.FirstFireball));
+        clock.Add(FirstDeathSentence, () => AtHerTarget(Actions.DeathSentence));
+        clock.Add(Neurolink1, LeaveANeurolink);
 
         // From the first neurolink.
         LiquidHells(Neurolink1 + 8.57f, Farthest);
-        world.Events.Add(Neurolink1 + 14.14f, () => Generate(state.Hatches[0]));
+        clock.Add(Neurolink1 + 14.14f, () => Generate(state.Hatches[0]));
         LiquidHells(Neurolink1 + 20.79f, Farthest);
-        world.Events.Add(Neurolink1 + 28.64f, () => AtHerTarget(Actions.DeathSentence));
-        world.Events.Add(Neurolink1 + 36.55f, () => Generate(state.Hatches[1]));
+        clock.Add(SecondDeathSentence, () => AtHerTarget(Actions.DeathSentence));
+        clock.Add(SecondGenerate, () => Generate(state.Hatches[1]));
         Twisters(Neurolink1 + 40.94f, state.Twisters[1]);
-        world.Events.Add(Neurolink2, LeaveANeurolink);
+        clock.Add(Neurolink2, LeaveANeurolink);
 
         // From the second.
         LiquidHells(Neurolink2 + 8.58f, Farthest);
-        world.Events.Add(Neurolink2 + 14.13f, () => Generate(state.Hatches[2]));
-        world.Events.Add(Neurolink2 + 20.54f, () => Mark(state.LateFireball, LockonId.Fireball));
+        clock.Add(Neurolink2 + 14.13f, () => Generate(state.Hatches[2]));
+        clock.Add(Neurolink2 + 20.54f, () => Mark(state.LateFireball, LockonId.Fireball));
         LiquidHells(Neurolink2 + 20.75f, () => world.Party.Get(state.TargetedLiquidHell) is { } target && target.IsAlive() ? target : null);
-        world.Events.Add(Neurolink2 + 27.73f, () => FireballOn(Actions.FireballForSix, state.LateFireball));
-        world.Events.Add(Neurolink2 + 32.86f, () => AtHerTarget(Actions.DeathSentence));
-        world.Events.Add(Neurolink2 + 40.01f, () => AtHerTarget(Actions.Plummet));
-        world.Events.Add(Neurolink2 + 43.85f, () => Generate(state.Hatches[3]));
+        clock.Add(Neurolink2 + 27.73f, () => FireballOn(Actions.FireballForSix, state.LateFireball));
+        clock.Add(Neurolink2 + 32.86f, () => AtHerTarget(Actions.DeathSentence));
+        clock.Add(Neurolink2 + 40.01f, () => AtHerTarget(Actions.Plummet));
+        clock.Add(Neurolink2 + 43.85f, () => Generate(state.Hatches[3]));
         Twisters(Neurolink2 + 48.24f, state.Twisters[2]);
-        world.Events.Add(Neurolink2 + 55.41f, () => AtHerTarget(Actions.Plummet));
+        clock.Add(Neurolink2 + 55.41f, () => AtHerTarget(Actions.Plummet));
         LiquidHells(Neurolink2 + 57.71f, Farthest);
-        world.Events.Add(Neurolink2 + 63.41f, () => Generate(state.Hatches[4]));
-        world.Events.Add(SheTurnsUntargetable, SheGoesUntargetable);
-        world.Events.Add(Neurolink3, LeaveANeurolink);
-        world.Events.Add(SheLeaves, () => twintania?.FadeOut());
+        clock.Add(Neurolink2 + 63.41f, () => Generate(state.Hatches[4]));
+        clock.Add(SheTurnsUntargetable, SheGoesUntargetable);
+        clock.Add(Neurolink3, LeaveANeurolink);
+        clock.Add(SheLeaves, () => twintania?.FadeOut());
 
-        for (var swing = FirstSwing; swing < SheTurnsUntargetable; swing += AutoAttackEvery) world.Events.Add(swing, SwingAtHerTarget);
+        for (var swing = FirstSwing; swing < SheTurnsUntargetable; swing += AutoAttackEvery) clock.Add(swing, SwingAtHerTarget);
     }
 
     public void Tick(float delta, float elapsed)
@@ -118,9 +133,15 @@ public sealed class UcobP1TwintaniaScenario : IScenario
         hatches.Tick(world);
     }
 
+    // A later start finds her where the tanks dragged her, facing the way the drag left her.
     private void SpawnTwintania()
     {
-        var start = Geometry.TwintaniaBeforeThePull;
+        var at = state.StartsWith switch
+        {
+            UcobP1TwintaniaPart.FirstNeurolink => new Placement(WhereTheDragsLeaveHer[0], MathF.PI),
+            UcobP1TwintaniaPart.SecondNeurolink => new Placement(WhereTheDragsLeaveHer[2], -0.55f),
+            _ => new Placement(Geometry.TwintaniaBeforeThePull, 0f),
+        };
         twintania = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.Twintania,
             NameId: BNpcNameId.Twintania,
@@ -128,8 +149,33 @@ public sealed class UcobP1TwintaniaScenario : IScenario
             Targetable: true,
             EnemyList: EnemyListMode.Always,
             Visibility: SpawnVisibility.Visible,
-            Placement: new Placement(start, 0f)));
+            Placement: at));
         twintania?.SetProvokable(true);
+    }
+
+    // A later start sets up what the phase so far leaves: her Neurolink and her hold on the main tank, the last Death
+    // Sentence's vulnerability on the tank it hit, and from the second neurolink on, both neurolinks and the Mana
+    // Hypersensitivity of the second Generate's player.
+    private void PickUpMidPhase()
+    {
+        twintania?.AddStatus(StatusId.TwintaniaNeurolink);
+        SheTakesTheMainTank();
+        var second = state.StartsWith == UcobP1TwintaniaPart.SecondNeurolink;
+        Carry(second ? PartyRole.OffTank : PartyRole.MainTank, StatusId.SlashingResistanceDownII,
+            (second ? SecondDeathSentence : FirstDeathSentence) + Actions.DeathSentence.ResolvesAfter() + Actions.DeathSentence.Timing.DamageDelay,
+            Actions.DeathSentenceVulnerability);
+        if (!second) return;
+        neurolinks.Spawn(world, WhereTheDragsLeaveHer[0]);
+        neurolinks.Spawn(world, WhereTheDragsLeaveHer[1]);
+        foreach (var hatched in state.Hatches[1])
+            Carry(hatched, StatusId.ManaHypersensitivity, SecondGenerate + SecondHatchLandsAfter, Actions.ManaHypersensitivity);
+    }
+
+    // A status that came at `cameAt` on the phase's clock, for what is left of it.
+    private void Carry(PartyRole seat, ushort statusId, float cameAt, float lasts)
+    {
+        var left = cameAt + lasts - clock.Now;
+        if (left > 0f && world.Party.Get(seat) is { } member && member.IsAlive()) member.AddStatus(statusId, left);
     }
 
     private void SheTakesTheMainTank()
@@ -175,11 +221,11 @@ public sealed class UcobP1TwintaniaScenario : IScenario
         if (twintania is { } her && her.IsAlive() && LivingOrNext(seat) is { } target) her.Cast(action, target);
     }
 
-    // The bar, then the twisters under the four players as they stand.
+    // The bar, then the twisters under the four players as they stand; times on the phase's clock, as below.
     private void Twisters(float castAt, IReadOnlyList<PartyRole> under)
     {
-        world.Events.Add(castAt, () => twintania?.Cast(Actions.Twister));
-        world.Events.Add(castAt + TwistersDropAfter,
+        clock.Add(castAt, () => twintania?.Cast(Actions.Twister));
+        clock.Add(castAt + TwistersDropAfter,
             () => twisters.Drop(world, under.Select(world.Party.Get).OfType<SimCharacter>()));
     }
 
@@ -187,7 +233,7 @@ public sealed class UcobP1TwintaniaScenario : IScenario
     private void LiquidHells(float firstAt, System.Func<SimCharacter?> target)
     {
         for (var drop = 0; drop < 5; drop++)
-            world.Events.Add(firstAt + drop * LiquidHellApart, () =>
+            clock.Add(firstAt + drop * LiquidHellApart, () =>
             {
                 if (twintania is { } her && her.IsAlive() && target() is { } on) liquidHell.Drop(world, her, on);
             });
