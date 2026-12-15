@@ -27,6 +27,9 @@ public enum UcobP3OctetDive { Nael, FirstDragon, SecondDragon, ThirdDragon, Four
 // The party's picks for the phase, and the rolls a headless run pins. Null leaves a roll to the run.
 public sealed class UcobP3BahamutPrimeStateOverrides
 {
+    // Where the run starts; null plays the whole phase from Seventh Umbral Era.
+    public UcobP3BahamutPrimePart? StartFrom { get; set; }
+
     // Quickmarch: where Bahamut lines up; who of the DPS takes a Megaflare marker (three of the four), and who a Tempest
     // Wing tether (two of the eight).
     public UcobP3Compass? QuickmarchSpot { get; set; }

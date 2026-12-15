@@ -45,19 +45,19 @@ public sealed partial class UcobP3BahamutPrimeScenario
     private void GrandOctet()
     {
         Trio(GO, ActionId.GrandOctet, OctetSpots, theyLeaveAt: null);
-        world.Events.Add(GO, () =>
+        clock.Add(GO, () =>
         {
             SpawnDragons();
             world.Party.LimitBreak.Set(TankPresses.LimitBreak3Bars);
         });
         var naelAim = Vector3.Zero;
-        world.Events.Add(OctetNaelMarkerAt, () =>
+        clock.Add(OctetNaelMarkerAt, () =>
         {
             if (LivingOrNext(state.OctetDiveOf(UcobP3OctetDive.Nael)) is not { } marked) return;
             marked.AttachLockonVfx(LockonId.LunarDive);
             naelAim = marked.Position with { Y = 0f };
         });
-        world.Events.Add(OctetNaelBarAt, () =>
+        clock.Add(OctetNaelBarAt, () =>
         {
             nael?.Face(naelAim);
             nael?.Cast(Actions.LunarDive);
@@ -66,21 +66,21 @@ public sealed partial class UcobP3BahamutPrimeScenario
         {
             var seat = state.OctetDiveOf(UcobP3OctetDive.FirstDragon + dragon);
             var spot = state.OctetDragonSpots[dragon];
-            world.Events.Add(OctetDragonMarkersAt[dragon], () => LivingOrNext(seat)?.AttachLockonVfx(LockonId.Divebomb));
-            world.Events.Add(CauterizeBarsAt[dragon], () => Cauterize(spot, seat));
-            world.Events.Add(CauterizeBarsAt[dragon] + CauterizeLandsAfter + DragonLeavesAfterItsDive, () => DragonOn(spot)?.FadeOut());
+            clock.Add(OctetDragonMarkersAt[dragon], () => LivingOrNext(seat)?.AttachLockonVfx(LockonId.Divebomb));
+            clock.Add(CauterizeBarsAt[dragon], () => Cauterize(spot, seat));
+            clock.Add(CauterizeBarsAt[dragon] + CauterizeLandsAfter + DragonLeavesAfterItsDive, () => DragonOn(spot)?.FadeOut());
         }
-        world.Events.Add(OctetBahamutMarkerAt, () => LivingOrNext(state.OctetDiveOf(UcobP3OctetDive.Bahamut))?.AttachLockonVfx(LockonId.MegaflareDive));
-        world.Events.Add(OctetBahamutBarAt, () => DiveAt(bahamut, state.OctetDiveOf(UcobP3OctetDive.Bahamut), Actions.MegaflareDive, OctetDivesFollowFor));
-        world.Events.Add(OctetTowerBarsAt, () => Towers(state.OctetTowers.Select(tower => 45f * (int)tower)
+        clock.Add(OctetBahamutMarkerAt, () => LivingOrNext(state.OctetDiveOf(UcobP3OctetDive.Bahamut))?.AttachLockonVfx(LockonId.MegaflareDive));
+        clock.Add(OctetBahamutBarAt, () => DiveAt(bahamut, state.OctetDiveOf(UcobP3OctetDive.Bahamut), Actions.MegaflareDive, OctetDivesFollowFor));
+        clock.Add(OctetTowerBarsAt, () => Towers(state.OctetTowers.Select(tower => 45f * (int)tower)
             .Select(bearing => (Compass(OctetTowerRadius, bearing), bearing)), OctetStrikeAfter));
-        world.Events.Add(OctetMarkersAt, () => Lockon(state.OctetMarked, LockonId.MegaflareStack));
-        world.Events.Add(OctetTwintaniaMarkerAt, () => LivingOrNext(state.OctetDiveOf(UcobP3OctetDive.Twintania))?.AttachLockonVfx(LockonId.TwistingDive));
-        world.Events.Add(OctetTwintaniaBarAt, () => DiveAt(twintania, state.OctetDiveOf(UcobP3OctetDive.Twintania), Actions.TwistingDive, OctetDivesFollowFor));
-        world.Events.Add(OctetStackAt, () => MegaflareStack(state.OctetStackOn,
+        clock.Add(OctetMarkersAt, () => Lockon(state.OctetMarked, LockonId.MegaflareStack));
+        clock.Add(OctetTwintaniaMarkerAt, () => LivingOrNext(state.OctetDiveOf(UcobP3OctetDive.Twintania))?.AttachLockonVfx(LockonId.TwistingDive));
+        clock.Add(OctetTwintaniaBarAt, () => DiveAt(twintania, state.OctetDiveOf(UcobP3OctetDive.Twintania), Actions.TwistingDive, OctetDivesFollowFor));
+        clock.Add(OctetStackAt, () => MegaflareStack(state.OctetStackOn,
             state.OctetTankLimitBreak3 ? Actions.MegaflareStackUnderTankLimitBreak3 : Actions.MegaflareStack));
-        world.Events.Add(OctetTwistersAt, () => twisters.Drop(world, Living(state.OctetTwisters)));
-        world.Events.Add(OctetEndsAt, () => { });
+        clock.Add(OctetTwistersAt, () => twisters.Drop(world, Living(state.OctetTwisters)));
+        clock.Add(OctetEndsAt, () => { });
     }
 
     private (Placement Bahamut, Placement Nael, Placement Twintania) OctetSpots()

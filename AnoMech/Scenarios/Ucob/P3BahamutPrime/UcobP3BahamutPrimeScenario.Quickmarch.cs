@@ -36,22 +36,22 @@ public sealed partial class UcobP3BahamutPrimeScenario
     {
         var bearing = 45f * (int)state.QuickmarchSpot;
         Trio(Q, ActionId.QuickmarchTrio, () => QuickmarchSpots(bearing), QuickmarchTheyLeaveAt);
-        world.Events.Add(QuickmarchDiveBarsAt, () =>
+        clock.Add(QuickmarchDiveBarsAt, () =>
         {
             bahamut?.Cast(Actions.MegaflareDive);
             nael?.Cast(Actions.LunarDive);
             twintania?.Cast(Actions.TwistingDive);
         });
-        world.Events.Add(QuickmarchTwistersAt, () => twisters.Drop(world, Living(state.QuickmarchTwistersOn)));
-        world.Events.Add(QuickmarchMarkersAt, () => Lockon(state.QuickmarchMarked, LockonId.MegaflareStack));
-        world.Events.Add(QuickmarchPuddleBarsAt, () => MegaflarePuddles(state.QuickmarchSpreads));
-        world.Events.Add(QuickmarchSpreadsAt, () => MegaflareSpreads(state.QuickmarchSpreads));
-        world.Events.Add(QuickmarchTargetable, () => BackToTheMiddle(PartyRole.MainTank));
-        world.Events.Add(QuickmarchShakerMarkersAt, () => Lockon(state.QuickmarchShakers, LockonId.EarthShaker));
-        world.Events.Add(QuickmarchTethersAt, () => TempestWingTethers(state.QuickmarchTethers));
-        world.Events.Add(QuickmarchStackAt, () => MegaflareStack(state.QuickmarchStackOn));
-        world.Events.Add(QuickmarchShakersAt, () => EarthShakers(state.QuickmarchShakers));
-        world.Events.Add(QuickmarchTempestWingAt, TempestWing);
+        clock.Add(QuickmarchTwistersAt, () => twisters.Drop(world, Living(state.QuickmarchTwistersOn)));
+        clock.Add(QuickmarchMarkersAt, () => Lockon(state.QuickmarchMarked, LockonId.MegaflareStack));
+        clock.Add(QuickmarchPuddleBarsAt, () => MegaflarePuddles(state.QuickmarchSpreads));
+        clock.Add(QuickmarchSpreadsAt, () => MegaflareSpreads(state.QuickmarchSpreads));
+        clock.Add(QuickmarchTargetable, () => BackToTheMiddle(PartyRole.MainTank));
+        clock.Add(QuickmarchShakerMarkersAt, () => Lockon(state.QuickmarchShakers, LockonId.EarthShaker));
+        clock.Add(QuickmarchTethersAt, () => TempestWingTethers(state.QuickmarchTethers));
+        clock.Add(QuickmarchStackAt, () => MegaflareStack(state.QuickmarchStackOn));
+        clock.Add(QuickmarchShakersAt, () => EarthShakers(state.QuickmarchShakers));
+        clock.Add(QuickmarchTempestWingAt, TempestWing);
     }
 
     public static (Placement Bahamut, Placement Nael, Placement Twintania) QuickmarchSpots(float bearing)
@@ -68,7 +68,7 @@ public sealed partial class UcobP3BahamutPrimeScenario
         foreach (var member in Living(seats))
         {
             var spot = member.Position with { Y = 0f };
-            state.MegaflarePuddleAims.Add((spot, world.Events.Elapsed));
+            state.MegaflarePuddleAims.Add((spot, clock.Now));
             bahamut?.CastFromHelper(Actions.MegaflarePuddle, spot, at: new Placement(spot, 0f));
         }
     }

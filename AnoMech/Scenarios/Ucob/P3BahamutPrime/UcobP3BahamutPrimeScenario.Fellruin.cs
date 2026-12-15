@@ -32,23 +32,23 @@ public sealed partial class UcobP3BahamutPrimeScenario
     private void Fellruin()
     {
         Trio(F, ActionId.FellruinTrio, FellruinSpots, FellruinTheyLeaveAt);
-        world.Events.Add(FellruinQuoteAt, () => UcobQuotes.Say(state.FellruinQuote == UcobP3FellruinQuote.RavenDiveFirst
+        clock.Add(FellruinQuoteAt, () => UcobQuotes.Say(state.FellruinQuote == UcobP3FellruinQuote.RavenDiveFirst
             ? UcobQuotes.RavenDiveThenDynamo
             : UcobQuotes.DynamoThenRavenDive));
-        world.Events.Add(FellruinTethersAt, () => TempestWingTethers(state.FellruinTethers));
+        clock.Add(FellruinTethersAt, () => TempestWingTethers(state.FellruinTethers));
         var moves = FellruinMoves(state.FellruinQuote);
         for (var i = 0; i < moves.Count; i++)
         {
             var move = moves[i];
-            world.Events.Add(FellruinMovesAt[i], () => FellruinMove(move));
+            clock.Add(FellruinMovesAt[i], () => FellruinMove(move));
         }
-        world.Events.Add(FellruinProfusionAt, () => twintania?.Cast(Actions.AethericProfusion));
-        world.Events.Add(FellruinTempestWingAt, TempestWing);
-        world.Events.Add(FellruinTargetable, () => HeTakes(PartyRole.MainTank));
+        clock.Add(FellruinProfusionAt, () => twintania?.Cast(Actions.AethericProfusion));
+        clock.Add(FellruinTempestWingAt, TempestWing);
+        clock.Add(FellruinTargetable, () => HeTakes(PartyRole.MainTank));
         for (var meteor = 0; meteor < FellruinMeteorsAt.Count; meteor++)
         {
             var seat = state.FellruinMeteors[meteor];
-            world.Events.Add(FellruinMeteorsAt[meteor], () => MeteorStream(seat));
+            clock.Add(FellruinMeteorsAt[meteor], () => MeteorStream(seat));
         }
     }
 

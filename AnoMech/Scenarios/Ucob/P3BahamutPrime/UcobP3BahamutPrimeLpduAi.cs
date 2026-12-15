@@ -29,6 +29,11 @@ public sealed partial class UcobP3BahamutPrimeLpduAi : IScenarioAi<UcobP3Bahamut
     private UcobP3BahamutPrimeState state = null!;
     private SimWorld world = null!;
     private AiManager ai = null!;
+    private PhaseClock clock = null!;
+
+    // The strat's tank swaps, each holding until he next turns targetable on a tank of the scenario's choosing.
+    private static readonly (float At, float Until, PartyRole Seat)[] Swaps =
+        [(SwapsAt, BlackfireTargetable, PartyRole.OffTank), (TS + ProvokesAfterTenstrike, float.PositiveInfinity, PartyRole.MainTank)];
 
     public void Run(UcobP3BahamutPrimeState s, SimWorld w)
     {
@@ -47,17 +52,18 @@ public sealed partial class UcobP3BahamutPrimeLpduAi : IScenarioAi<UcobP3Bahamut
         grazedMap = null;
         grazedMapPuddles = null;
         ai = new AiManager(world);
+        clock = new PhaseClock(world.Events, state.StartsAt);
+        var moves = new PhaseMoves(ai, clock);
 
-        world.Events.Add(0f, StackOnTheFirstNeurolink);
-        world.Events.Add(T + PressesLimitBreak3, MainTankLimitBreak3);
-        ai.Provoke(SwapsAt, PartyRole.OffTank, () => state.Bahamut);
-        ai.Provoke(TS + ProvokesAfterTenstrike, PartyRole.MainTank, () => state.Bahamut);
-        world.Events.Add(GO + PressesOctetLimitBreak3, OctetLimitBreak3);
+        world.Events.Add(0f, state.StartsWith == UcobP3BahamutPrimePart.SeventhUmbralEra ? StackOnTheFirstNeurolink : PlaceForALaterStart);
+        clock.Add(T + PressesLimitBreak3, MainTankLimitBreak3);
+        foreach (var (at, _, seat) in Swaps) moves.Provoke(at, seat, () => state.Bahamut);
+        clock.Add(GO + PressesOctetLimitBreak3, OctetLimitBreak3);
     }
 
     public void Tick(UcobP3BahamutPrimeState s, SimWorld w, float delta)
     {
-        var now = world.Events.Elapsed;
+        var now = clock.Now;
         foreach (var seat in PerRole.All)
         {
             if (world.Party.Get(seat) is not { } member || !member.IsAlive()) continue;
@@ -88,6 +94,21 @@ public sealed partial class UcobP3BahamutPrimeLpduAi : IScenarioAi<UcobP3Bahamut
             member.StopMoving();
             member.SetPosition(new Placement(Lift(at), 0f).Face(Vector3.Zero));
         }
+    }
+
+    private void PlaceForALaterStart()
+    {
+        var now = clock.Now;
+        if (Swaps.Where(swap => swap.At < now && now < swap.Until).Select(swap => (PartyRole?)swap.Seat).LastOrDefault() is { } swapped
+            && state.Bahamut is { } him && Member(swapped) is { } tank && tank.IsAlive())
+            him.SetTarget(tank, follow: false);
+        for (var pass = 0; pass < 3; pass++)
+            foreach (var seat in PerRole.All)
+            {
+                if (Member(seat) is not { } member || Want(seat, now) is not { } spot) continue;
+                member.StopMoving();
+                member.SetPosition(new Placement(Lift(spot), 0f).Face(Lift(Bahamut)));
+            }
     }
 
     private void MainTankLimitBreak3()

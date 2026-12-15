@@ -98,6 +98,11 @@ public sealed class UcobP3BahamutPrimeState
     public IReadOnlyList<PartyRole> OctetTwisters { get; }
     public bool OctetTankLimitBreak3 { get; }
 
+    // Where the run starts (Start from), and when that is on the phase's clock, which runs from 5 s before Seventh Umbral
+    // Era.
+    public UcobP3BahamutPrimePart StartsWith { get; }
+    public float StartsAt => UcobP3BahamutPrimeParts.FightClock(StartsWith);
+
     // The run's bosses and what the strat reads of the arena; the scenario sets them.
     internal SimEnemy? Bahamut { get; set; }
     internal SimEnemy? Nael { get; set; }
@@ -212,6 +217,7 @@ public sealed class UcobP3BahamutPrimeState
         var rolledTwistersOctet = octet.Shuffle(PerRole.All).Take(OctetTwisterCount).ToList();
         OctetTwisters = overrides.OctetTwistersPin ?? rolledTwistersOctet;
         OctetTankLimitBreak3 = overrides.OctetTankLimitBreak3 ?? true;
+        StartsWith = StartFromSetting.Of(overrides.StartFrom, UcobP3BahamutPrimeParts.All);
     }
 
     // The three's rim spots in Heavensfall, as bearings: adjacent, 45 degrees apart, clockwise in HeavensfallOrder.

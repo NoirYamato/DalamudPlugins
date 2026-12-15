@@ -28,29 +28,29 @@ public sealed partial class UcobP3BahamutPrimeScenario
 
     private void Tenstrike()
     {
-        world.Events.Add(TS, () => TrioBar(ActionId.TenstrikeTrio));
-        world.Events.Add(TS + TrioUntargetableAfter, HeLeavesHisTank);
-        world.Events.Add(TenstrikeTheyGoAt, () =>
+        clock.Add(TS, () => TrioBar(ActionId.TenstrikeTrio));
+        clock.Add(TS + TrioUntargetableAfter, HeLeavesHisTank);
+        clock.Add(TenstrikeTheyGoAt, () =>
         {
             TheyLeave();
             twintania = SpawnUnseenTwintania();
         });
         foreach (var at in TenstrikeGeneratesAt)
-            world.Events.Add(at, () =>
+            clock.Add(at, () =>
             {
                 if (twintania is { } her) hatches.Generate(world, her, Living(state.TenstrikeHatches).ToList());
             });
         for (var meteor = 0; meteor < TenstrikeMeteorsAt.Count; meteor++)
         {
             var seat = state.TenstrikeMeteors[meteor];
-            world.Events.Add(TenstrikeMeteorsAt[meteor], () => MeteorStream(seat));
+            clock.Add(TenstrikeMeteorsAt[meteor], () => MeteorStream(seat));
         }
-        world.Events.Add(TenstrikeShakerMarkersAt[0], () => Lockon(state.TenstrikeShakers, LockonId.EarthShaker));
-        world.Events.Add(TenstrikeOviformsGoAt, hatches.FadeAll);
-        world.Events.Add(TenstrikeTargetable, () => BackToTheMiddle(PartyRole.OffTank));
-        world.Events.Add(TenstrikeShakerMarkersAt[1], () => Lockon(state.TenstrikeSecondShakers, LockonId.EarthShaker));
-        world.Events.Add(TenstrikeShakersAt[0], () => EarthShakers(state.TenstrikeShakers));
-        world.Events.Add(TenstrikeShakersAt[1], () => EarthShakers(state.TenstrikeSecondShakers));
+        clock.Add(TenstrikeShakerMarkersAt[0], () => Lockon(state.TenstrikeShakers, LockonId.EarthShaker));
+        clock.Add(TenstrikeOviformsGoAt, hatches.FadeAll);
+        clock.Add(TenstrikeTargetable, () => BackToTheMiddle(PartyRole.OffTank));
+        clock.Add(TenstrikeShakerMarkersAt[1], () => Lockon(state.TenstrikeSecondShakers, LockonId.EarthShaker));
+        clock.Add(TenstrikeShakersAt[0], () => EarthShakers(state.TenstrikeShakers));
+        clock.Add(TenstrikeShakersAt[1], () => EarthShakers(state.TenstrikeSecondShakers));
     }
 
     // UNVERIFIED: that she is unseen.

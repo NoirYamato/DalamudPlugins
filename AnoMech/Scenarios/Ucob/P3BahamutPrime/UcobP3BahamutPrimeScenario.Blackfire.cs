@@ -47,32 +47,32 @@ public sealed partial class UcobP3BahamutPrimeScenario
         var naelBearing = 45f * (int)state.BlackfireNaelSpot;
         Trio(B, ActionId.BlackfireTrio, () => BlackfireSpots(naelBearing), BlackfireTheyLeaveAt);
         var aim = Vector3.Zero;
-        world.Events.Add(BlackfireDiveMarkerAt, () =>
+        clock.Add(BlackfireDiveMarkerAt, () =>
         {
             if (LivingOrNext(state.BlackfireDive) is not { } marked) return;
             marked.AttachLockonVfx(LockonId.MegaflareDive);
             aim = marked.Position with { Y = 0f };
         });
-        for (var drop = 0; drop < LiquidHellDrops; drop++) world.Events.Add(BlackfireLiquidHellsAt + drop * LiquidHellApart, LiquidHell);
-        world.Events.Add(BlackfireDiveBarAt, () =>
+        for (var drop = 0; drop < LiquidHellDrops; drop++) clock.Add(BlackfireLiquidHellsAt + drop * LiquidHellApart, LiquidHell);
+        clock.Add(BlackfireDiveBarAt, () =>
         {
             bahamut?.Face(aim);
             bahamut?.Cast(Actions.MegaflareDive);
         });
-        world.Events.Add(BlackfireBeamAt, () =>
+        clock.Add(BlackfireBeamAt, () =>
         {
             if (nael is { } her && LivingOrNext(state.BlackfireBeam) is { } target) her.Cast(Actions.ThermionicBeam, target);
         });
-        world.Events.Add(BlackfireTowerBarsAt, () => Towers(TowersOffNael.Select(off => (Compass(TowerRadius, naelBearing + off), naelBearing + off)),
+        clock.Add(BlackfireTowerBarsAt, () => Towers(TowersOffNael.Select(off => (Compass(TowerRadius, naelBearing + off), naelBearing + off)),
             MegaflareStrikeAfter));
-        world.Events.Add(BlackfireMarkersAt, () => Lockon(state.BlackfireMarked, LockonId.MegaflareStack));
+        clock.Add(BlackfireMarkersAt, () => Lockon(state.BlackfireMarked, LockonId.MegaflareStack));
         for (var nova = 0; nova < BlackfireHypernovasAt.Count; nova++)
         {
             var seat = state.BlackfireHypernovas[nova];
-            world.Events.Add(BlackfireHypernovasAt[nova], () => Hypernova(seat));
+            clock.Add(BlackfireHypernovasAt[nova], () => Hypernova(seat));
         }
-        world.Events.Add(BlackfireStackAt, () => MegaflareStack(state.BlackfireStackOn));
-        world.Events.Add(BlackfireTargetable, () => BackToTheMiddle(PartyRole.OffTank));
+        clock.Add(BlackfireStackAt, () => MegaflareStack(state.BlackfireStackOn));
+        clock.Add(BlackfireTargetable, () => BackToTheMiddle(PartyRole.OffTank));
     }
 
     public static (Placement Bahamut, Placement Nael, Placement Twintania) BlackfireSpots(float naelBearing)
@@ -110,7 +110,7 @@ public sealed partial class UcobP3BahamutPrimeScenario
     {
         if (nael is not { } her || LivingOrNext(seat) is not { } target) return;
         var spot = target.Position with { Y = 0f };
-        state.HypernovaAims.Add((spot, world.Events.Elapsed));
+        state.HypernovaAims.Add((spot, clock.Now));
         her.Cast(Actions.Hypernova, spot);
         var puddles = state.Hypernovas;
         world.Events.Add(HypernovaPuddleAfter, () => puddles.Show(world, spot));

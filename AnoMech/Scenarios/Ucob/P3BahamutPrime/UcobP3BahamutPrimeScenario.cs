@@ -78,6 +78,7 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
     public IReadOnlyList<IScenarioAi> AiStrats => strats;
 
     private SimWorld world = null!;
+    private PhaseClock clock = null!;
     private UcobP3BahamutPrimeState state = null!;
     private IScenarioAi<UcobP3BahamutPrimeState>? strat;
     private SimEnemy? bahamut;
@@ -102,6 +103,7 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
     {
         world = worldParam;
         state = new UcobP3BahamutPrimeState(world.Rng, settingsWindow.Overrides, world.Party.PlayerRole);
+        clock = new PhaseClock(world.Events, state.StartsAt);
         twisters = new UcobTwisters();
         hatches = new UcobHatches();
         dragons.Clear();
@@ -116,7 +118,8 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
         state.Hypernovas = new UcobPuddles(HypernovaPuddle);
         foreach (var slot in new[] { WaymarkSlot.A, WaymarkSlot.B, WaymarkSlot.C })
             state.Neurolinks.Spawn(world, NeurolinksAndDivesWaymarks.First(mark => mark.Slot == slot).Offset);
-        world.Party.LimitBreak.Set(TankPresses.LimitBreak3Bars);
+        if (state.StartsWith == UcobP3BahamutPrimePart.SeventhUmbralEra) world.Party.LimitBreak.Set(TankPresses.LimitBreak3Bars);
+        else world.Events.Add(0f, PickUpMidPhase);
         strat = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<UcobP3BahamutPrimeState>)AiStrats[idx] : null;
         strat?.Run(state, world);
 
@@ -128,10 +131,10 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
         Tenstrike();
         GrandOctet();
 
-        foreach (var at in FlareBreathsAt) world.Events.Add(at, () => AtHisTarget(Actions.FlareBreath));
-        foreach (var at in FlattensAt) world.Events.Add(at, () => AtHisTarget(Actions.Flatten));
-        foreach (var at in GigaflaresAt) world.Events.Add(at, () => bahamut?.Cast(Actions.Gigaflare));
-        foreach (var at in SwingsResumeAt) world.Events.Add(at, () => (nextSwing, reachesAnywhere) = (world.Events.Elapsed, true));
+        foreach (var at in FlareBreathsAt) clock.Add(at, () => AtHisTarget(Actions.FlareBreath));
+        foreach (var at in FlattensAt) clock.Add(at, () => AtHisTarget(Actions.Flatten));
+        foreach (var at in GigaflaresAt) clock.Add(at, () => bahamut?.Cast(Actions.Gigaflare));
+        foreach (var at in SwingsResumeAt) clock.Add(at, () => (nextSwing, reachesAnywhere) = (world.Events.Elapsed, true));
     }
 
     public void Tick(float delta, float elapsed)
@@ -156,7 +159,9 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
             Targetable: false,
             EnemyList: EnemyListMode.Always,
             Visibility: SpawnVisibility.Visible,
-            Placement: new Placement(Vector3.Zero, HeadingTo(180f)),
+            Placement: state.StartsWith == UcobP3BahamutPrimePart.Heavensfall
+                ? FellruinSpot(state.FellruinLinkOf(UcobP3Boss.Bahamut))
+                : new Placement(Vector3.Zero, HeadingTo(180f)),
             LayoutId: BNpcLayoutId.BahamutPrime));
         bahamut?.SetProvokable(true);
         geminus = world.SpawnEnemy(new EnemySpawnConfig(
@@ -177,16 +182,32 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
             Placement: new Placement(Vector3.Zero, 0f)));
     }
 
+    // -- A later start --
+
+    // The tank he last turned targetable on, and each stretch's swings from the first frame. He stands where the last
+    // trio left him: in the middle, or after Fellruin where he turned targetable.
+    private void PickUpMidPhase()
+    {
+        HeTakes(HeTurnsTargetableOn.Last(turn => turn.At < clock.Now).Seat);
+        (nextSwing, reachesAnywhere) = (world.Events.Elapsed, true);
+    }
+
+    private static readonly (float At, PartyRole Seat)[] HeTurnsTargetableOn =
+    [
+        (TransitionTargetable, PartyRole.MainTank), (QuickmarchTargetable, PartyRole.MainTank), (BlackfireTargetable, PartyRole.OffTank),
+        (FellruinTargetable, PartyRole.MainTank), (HeavensfallTargetable, PartyRole.OffTank), (TenstrikeTargetable, PartyRole.OffTank),
+    ];
+
     // -- The transition --
 
     // From the middle, by his helpers. He turns targetable in the middle facing south.
     private void Transition()
     {
         var middle = new Placement(Vector3.Zero, HeadingTo(180f));
-        world.Events.Add(T, () => bahamut?.CastFromHelper(Actions.SeventhUmbralEra(Actions.SeventhUmbralEraPush), at: middle));
-        foreach (var at in CalamitousFlamesAt) world.Events.Add(at, () => bahamut?.CastFromHelper(Actions.CalamitousFlame, at: middle));
-        world.Events.Add(CalamitousBlazeAt, () => bahamut?.CastFromHelper(Actions.CalamitousBlaze, at: middle));
-        world.Events.Add(TransitionTargetable, () => HeTakes(PartyRole.MainTank));
+        clock.Add(T, () => bahamut?.CastFromHelper(Actions.SeventhUmbralEra(Actions.SeventhUmbralEraPush), at: middle));
+        foreach (var at in CalamitousFlamesAt) clock.Add(at, () => bahamut?.CastFromHelper(Actions.CalamitousFlame, at: middle));
+        clock.Add(CalamitousBlazeAt, () => bahamut?.CastFromHelper(Actions.CalamitousBlaze, at: middle));
+        clock.Add(TransitionTargetable, () => HeTakes(PartyRole.MainTank));
     }
 
     // -- His swings and casts between the trios --
@@ -237,16 +258,16 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
     // The bar, then the trio's own: untargetable, the three on their spots, and the two leaving once it is played.
     private void Trio(float at, uint trioId, Func<(Placement Bahamut, Placement Nael, Placement Twintania)> spots, float? theyLeaveAt)
     {
-        world.Events.Add(at, () => TrioBar(trioId));
-        world.Events.Add(at + TrioUntargetableAfter, HeLeavesHisTank);
-        world.Events.Add(at + TrioOnTheirSpotsAfter, () =>
+        clock.Add(at, () => TrioBar(trioId));
+        clock.Add(at + TrioUntargetableAfter, HeLeavesHisTank);
+        clock.Add(at + TrioOnTheirSpotsAfter, () =>
         {
             var (his, hers, twins) = spots();
             bahamut?.TeleportTo(his);
             nael?.TeleportTo(hers);
             twintania?.TeleportTo(twins);
         });
-        if (theyLeaveAt is { } leave) world.Events.Add(leave, TheyLeave);
+        if (theyLeaveAt is { } leave) clock.Add(leave, TheyLeave);
     }
 
     private void TrioBar(uint trioId)

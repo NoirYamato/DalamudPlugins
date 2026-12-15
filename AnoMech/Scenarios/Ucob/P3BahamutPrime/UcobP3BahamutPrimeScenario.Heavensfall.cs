@@ -50,26 +50,26 @@ public sealed partial class UcobP3BahamutPrimeScenario
     {
         Trio(H, ActionId.HeavensfallTrio, HeavensfallSpots, HeavensfallTheyLeaveAt);
         var naelBearing = 45f * (int)state.HeavensfallNaelSpot;
-        world.Events.Add(HeavensfallMarkersAt, () =>
+        clock.Add(HeavensfallMarkersAt, () =>
         {
             if (LivingOrNext(state.HeavensfallDives[0]) is { } his) his.AttachLockonVfx(LockonId.MegaflareDive);
             if (LivingOrNext(state.HeavensfallDives[1]) is { } hers) hers.AttachLockonVfx(LockonId.TwistingDive);
         });
-        world.Events.Add(HeavensfallDiveBarsAt, () =>
+        clock.Add(HeavensfallDiveBarsAt, () =>
         {
             DiveAt(bahamut, state.HeavensfallDives[0], Actions.MegaflareDive, HeavensfallDivesFollowFor);
             DiveAt(twintania, state.HeavensfallDives[1], Actions.TwistingDive, HeavensfallDivesFollowFor);
         });
-        world.Events.Add(HeavensfallTwistersAt, () => twisters.Drop(world, Living(state.HeavensfallTwisters)));
-        world.Events.Add(HeavensfallTowerBarsAt, () => Towers(state.HeavensfallTowers.Select(slot => HeavensfallTowerBearing(naelBearing, slot))
+        clock.Add(HeavensfallTwistersAt, () => twisters.Drop(world, Living(state.HeavensfallTwisters)));
+        clock.Add(HeavensfallTowerBarsAt, () => Towers(state.HeavensfallTowers.Select(slot => HeavensfallTowerBearing(naelBearing, slot))
             .Select(bearing => (Compass(HeavensfallTowerRadius, bearing), bearing)), HeavensfallStrikeAfter));
-        world.Events.Add(HeavensfallBarAt, () => nael?.Cast(Actions.HeavensfallBar));
-        world.Events.Add(HeavensfallPuddleBarsAt, () => MegaflarePuddles(state.HeavensfallPuddles));
-        world.Events.Add(HeavensfallKnockbackAt, () => ragnarok?.Cast(Actions.Heavensfall(HeavensfallPush)));
+        clock.Add(HeavensfallBarAt, () => nael?.Cast(Actions.HeavensfallBar));
+        clock.Add(HeavensfallPuddleBarsAt, () => MegaflarePuddles(state.HeavensfallPuddles));
+        clock.Add(HeavensfallKnockbackAt, () => ragnarok?.Cast(Actions.Heavensfall(HeavensfallPush)));
         for (var pair = 0; pair < ThermionicBurstBarsAt.Count; pair++)
         {
             var bearing = ThermionicBurstBearing(naelBearing, state.HeavensfallTurn, pair);
-            world.Events.Add(ThermionicBurstBarsAt[pair], () =>
+            clock.Add(ThermionicBurstBarsAt[pair], () =>
             {
                 foreach (var heading in new[] { bearing, bearing + 180f })
                     ragnarok?.CastFromHelper(Actions.ThermionicBurst, at: new Placement(Vector3.Zero, HeadingTo(heading)));
@@ -78,16 +78,16 @@ public sealed partial class UcobP3BahamutPrimeScenario
         for (var nova = 0; nova < HeavensfallHypernovasAt.Count; nova++)
         {
             var seat = state.HeavensfallHypernovas[nova];
-            world.Events.Add(HeavensfallHypernovasAt[nova], () => Hypernova(seat));
+            clock.Add(HeavensfallHypernovasAt[nova], () => Hypernova(seat));
         }
         SimCharacter? fireball = null;
-        world.Events.Add(HeavensfallFireballMarkerAt, () =>
+        clock.Add(HeavensfallFireballMarkerAt, () =>
         {
             fireball = LivingOrNext(state.HeavensfallFireball);
             fireball?.AttachLockonVfx(LockonId.Fireball);
         });
-        world.Events.Add(HeavensfallTargetable, () => BackToTheMiddle(PartyRole.OffTank));
-        world.Events.Add(HeavensfallFireballAt, () =>
+        clock.Add(HeavensfallTargetable, () => BackToTheMiddle(PartyRole.OffTank));
+        clock.Add(HeavensfallFireballAt, () =>
         {
             if (fireball is not { } target || !target.IsAlive()) target = LivingOrNext(state.HeavensfallFireball);
             if (twintania is { } her && target is not null) her.Cast(Actions.HeavensfallFireball, target);

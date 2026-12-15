@@ -5,6 +5,8 @@ namespace AnoMech.Scenarios.Ucob.P3BahamutPrime;
 
 public sealed class UcobP3BahamutPrimeSettingsWindow
 {
+    private static readonly string[] PartLabels =
+        ["Seventh Umbral Era", "Quickmarch", "Blackfire", "Fellruin", "Heavensfall", "Tenstrike", "Grand Octet"];
     private static readonly string[] CompassLabels = ["Auto", "N", "NE", "E", "SE", "S", "SW", "W", "NW"];
     private static readonly string[] QuoteLabels = ["Auto", "Raven Dive, then Dynamo", "Dynamo, then Raven Dive"];
     private static readonly string[] MarkLabels = ["Auto", "Yes", "No"];
@@ -40,6 +42,8 @@ public sealed class UcobP3BahamutPrimeSettingsWindow
 
         if (SettingsGrid.Begin("##ucobp3bahamut"))
         {
+            Overrides.StartFrom = StartFromSetting.Row("##ucobp3start", Overrides.StartFrom, UcobP3BahamutPrimeParts.All, PartLabels,
+                "Seventh Umbral Era plays the whole phase. A later start begins 2 s before that trio's bar, Bahamut Prime in the middle (after Fellruin, where it left him) on the tank that holds him then, the party beside him.");
             SettingsGrid.FightOnlyNote();
             SettingsGrid.Section("Rolls");
             Overrides.QuickmarchSpot = CompassRow("Quickmarch, his spot:", "##ucobp3qmspot", Overrides.QuickmarchSpot,
