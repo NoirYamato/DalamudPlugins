@@ -146,7 +146,10 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   place of those three;
 - DSR P3 Nidhogg: upstream's Easthogg (LPDU) strat listed first in its `AiStrats`, so EU and it are the default pick,
   and upstream's Westhogg (NAUR) at index 1. Both are `DsrP3NidhoggAi`, which gains a `Group`: "EU" for Easthogg, "NA"
-  for Westhogg. Upstream's `DsrP3NidhoggScenarioTests` pass `NaStrat = 1`;
+  for Westhogg. Upstream's `DsrP3NidhoggScenarioTests` pass `NaStrat = 1`. And its Start from (below):
+  `DsrP3NidhoggParts.cs`, the part on its overrides, settings row and State (`FromNetworkReplay` takes it, defaulting
+  to the first), its scenario's and strat's times on the phase's clock, the scenario's later start (`PickUpMidPhase`)
+  and the strat's `StartSpots`;
 - UCoB (below), in upstream's `UcobZone` and its `P5` phase: NoirMech's "Neurolinks + Dives" waymark preset ahead of
   upstream's Aether Markers, the seats every UCoB strat places by (`UcobSeats.cs`), P5's ids and actions added to
   upstream's `UcobConstants.cs` and `UcobActions.cs`, `Core/Game/Party/TankPresses.cs` (a tank's invulnerability and
@@ -155,7 +158,7 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   `UcobQuotes.cs`) and five scenarios, `P1Twintania/` "Twintania", `P2Nael/` "Nael deus Darnus",
   `P3BahamutPrime/` "Bahamut Prime", `P4TwintaniaNael/` "Twintania and Nael" and `P5GoldenBahamut/` "Golden Bahamut",
   each with an `[LPDU] Light PF` strat, and `UcobZone.P1`, `UcobZone.P2`, `UcobZone.P3` and `UcobZone.P4`. In upstream's `ScenarioCatalog.cs` they take the place of
-  upstream's P5 Exaflares drill (their `using`s and entries, P1 first); the drill's State takes its boss cast's time and its strat a spot along the lanes to hold, both defaulting to upstream's,
+  upstream's P5 Exaflares drill (their `using`s and entries, P1 first); the drill's State takes its boss cast's time and its strat a spot along the lanes to hold and the run's start on Golden Bahamut's clock (`runStartsAt`), all defaulting to upstream's,
   so its files and tests stay, off the menu; and in upstream's `README.md`, their lines under UCoB in place of the
   drill's;
 - edits the merge of `bd24935` made in upstream's files (Merging): `ZoneControl.cs`'s unload safety stop,
@@ -772,6 +775,12 @@ says what it puts in place.
   strat shifts every beat at or after the start by the start and puts each seat where its last beat before the start
   sent it (`Core/Game/Ai/LastSpots.cs`). Each part's setup was checked against a whole run at the same moment (party
   statuses and stacks, the enemies up, where they stand and what they carry, tethers, the floor).
+- They are TOP P6's Gauntlet, DSR P3 Nidhogg, every TEA phase but Limit Cut (Living Liquid, BJCC, Alexander Prime,
+  Perfect Alexander), every UWU phase and every UCoB phase.
+- A status carried into a later start runs from when it shows: one an action puts on as its bar releases (a buster's
+  vulnerability) from the release (`EnemyAction.ReleasesAfter`), one its hit's effect result shows
+  (`delayToEffectResult`, UCoB P2's Fire and Ice) from the resolve plus the damage delay. Timed from the hit instead,
+  a carried buster vulnerability ran about 0.6 s long.
 - Upstream's TEA P3 Wormhole left the menu again for Alexander Prime's Start from at Wormhole (the user's ask).
 - `StartFromTests` lists the scenarios that offer it and plays every later part with the bots alone on
   `StartFromSeeds` seeds (2 by default; a run parameter as `SunnySeeds` is), each a sunny day of its own.
@@ -1332,6 +1341,22 @@ multiplayer.
   rows and with a job that can't press. Their scripted presses (`TopP6HumanLimitBreak`) go nowhere while another seat's
   limit break casts, as the client greys the human's out. The soak filter is
   `FullyQualifiedName~ScenarioCatalogTests&Name~Gauntlet`.
+
+## DSR P3 Nidhogg
+Upstream's `Scenarios/Dsr/P3Nidhogg/`, from Nidhogg's arrival to the auto-attack after the Soul Tethers, with
+NoirMech's strat order (above) and Start from, its one change to how the phase plays.
+- Start from (`DsrP3NidhoggParts`): Dive from Grace (the whole phase) and Drachenlance (68.07, 2 s before his cast,
+  after the third round's Geirskogul lines). A later start spawns him in already, targetable and listed, on the main
+  tank and facing it, spawns his clones unseen for the counted towers, and teleports every seat where the strat's last
+  move before the start sent it (`DsrP3NidhoggAi.StartSpots`): the main tank on its north-east spot, the rest in the
+  north stack. Left out: the third round's soakers' spots south-west and south-east and their Fire Resistance Down II
+  (about 5 s left), which lapses before the counted towers, the next hit it would count for, and the spent clones'
+  spots, unseen.
+- The scenario is multiplayer. The host's scenario places the seats, a player through `TeleportTo` as upstream's opening
+  does; a debug-bot peer's strat reads the part from its own copy of the host's settings in `StartReplay`.
+  `DsrP3NidhoggStartFromTests` plays it with every seat but the host's a bot peer.
+- The strat's dodge of the Geirskogul lines starts at 40.0 or the run's start, and stops at 90 on the phase's clock.
+- In-game checks owed: from Drachenlance, Nidhogg drawn from the first frame and the party's teleport.
 
 ## TEA P1
 `Scenarios/Tea/`: upstream's `TeaZone` (The Epic of Alexander, territory 887) with NoirMech's `P1` phase beside
@@ -3972,8 +3997,13 @@ Phoenix, to the Morn Afah enrage. One strat, EU `[LPDU] Light PF`; party-only, n
   Morn Afah 3 with and without the limit break and with the setting off, an Exaflare, both dodges to the enrage, the
   seats and the preset. The gate has no bucket for UCoB: its tests fall to `rest` and its sunny day to `catalog-other`.
   The soak filter is `FullyQualifiedName~ScenarioCatalogTests&Name~Golden`.
+- Start from (`UcobP5GoldenBahamutParts`): the start, and 2 s before the second, third or fourth Exaflare (72.31,
+  122.08, 172.90). A later start gives everyone the blessing, puts him up on the main tank (from the third Exaflare the
+  strat hands him to the off tank, as its Provoke at 101.0 does), empties the gauge after Morn Afah 3 when its limit break 3 setting is on,
+  and plays his track at once. An Exaflare set whose cast falls before the start is neither played nor dodged.
 - Upstream's drill: `UcobP5ExaflaresState` takes `bossCast` (default its 3 s) and `UcobP5ExaflaresAi` a hold along
-  the lanes (default 0, the middle). A release that changes the drill, `UcobZone.cs`, `UcobConstants.cs` or
+  the lanes (default 0, the middle) and the run's start on the phase's clock (default 0), by which its lane picks are
+  scheduled. A release that changes the drill, `UcobZone.cs`, `UcobConstants.cs` or
   `UcobActions.cs` conflicts there.
 - In-game checks owed: Bahamut Prime drawn golden with the blessing on the party, Morn Afah's and Akh Morn's bars and
   markers on their targets, a bot's invulnerability and limit break 3 showing, the off tank's Provoke turning him, the
@@ -4029,6 +4059,10 @@ comes at the pull): from the pull to her third neurolink, where she turns untarg
   that it burns for as long as it shows and when it starts to burn (Burns comes about 2 s after a puddle shows, sometimes about 5 y
   from its centre, and old puddles burn nobody), Plummet's angle, the oviforms' targetability and enemy-list entry,
   the autos' damage delay, the weather.
+- Start from (`UcobP1TwintaniaParts`): the pull, First neurolink (24.1) and Second neurolink (76.88). A later start
+  gives her her Neurolink and the main tank, the last Death Sentence's Slashing Resistance Down II on the tank it hit,
+  and from the second neurolink both neurolinks on the floor and the second Generate's players their Mana
+  Hypersensitivity, each for what is left of it.
 - In-game checks owed: the neurolink, twister and puddle EObjs drawn, the hatch and Fireball markers, Generate's bar
   on her, the oviforms walking and hatching, Deep Hatch's caster named Oviform, her autos, and her fade at the third
   neurolink.
@@ -4106,6 +4140,13 @@ the divebombs' last Bahamut's Claw. One strat, EU `[LPDU] Light PF`; party-only,
   that it lasts until used (one waited 75 s); a puddle's lifetime and Bleeding's second; Hypernova on the farthest
   player; Heavensfall's push (9 to 11 y measured); that Wings, Chariot, Dynamo, Raven Dive and Meteor Stream kill
   (strictest rule; the log can't tell a death from its hit here); Paralysis only marking; the EObjs' Arg2; the weather.
+- Start from (`UcobP2NaelParts`): Heavensfall, the first, second and third quote (N + 27.5, 55.0, 90.0) and the
+  divebombs (N + 128.0). A later start stands her on her target with Bahamut's Favor's Damage Up, the dragons up on the
+  rim and untargetable, after Ravensbeak the off tank holding her and the main tank carrying its vulnerability, a fire
+  tether begun before the start for what is left of it, and the Fire and Ice the phase so far left on the party
+  (`CarryTheElements`, replaying each landing before the start with its rules). Not carried: a thunder's Paralysis,
+  which only marks, and a member's Neurolink, which standing in one gives (the strat's walk there is not replayed).
+  The strat puts her dive spot in the State (`DiveSpot`) for a later start's spawn.
 - In-game checks owed: the quote chat lines, the cone, Wings and Cauterize omens, the dragons' spawn and rim spots, the
   dive markers and Fire tether, the light patch and Hypernova puddle EObjs, her autos and Claws on the tank, her
   Dalamud Dive landing, the music change, and her fade at the end.
@@ -4212,6 +4253,10 @@ six trios, Quickmarch (Q = T + 28.45), Blackfire (B = Q + 41.14), Fellruin (F = 
   when he stands on a cardinal (one logged Octet, him on an intercardinal), his dive marker on the caster unless a seat
   is set to it (every logged Octet), how long Twintania's dive follows its player, Megaflare Strike's timing there
   (Blackfire's), and the gauge full for the Octet.
+- Start from (`UcobP3BahamutPrimeParts`): Seventh Umbral Era, then 2 s before each trio's bar: Quickmarch, Blackfire,
+  Fellruin, Heavensfall, Tenstrike and Grand Octet. A later start stands him in the middle, or for Heavensfall where
+  Fellruin left him, on the tank he last turned targetable on (the strat's swaps before the start applied), with his
+  swings from the first frame. Only the whole phase starts with the gauge full; Grand Octet fills it as before.
 - In-game checks owed: the knockback and Calamitous Flames and Blaze with the limit break 3, his autos in every
   stretch, Flare Breath and Flatten, each trio's entrance and spots, the dives, twisters, Megaflare's markers, puddles,
   bursts and stack, Earth Shaker's markers and cones, the Tempest Wing tethers and wing, Liquid Hell, the Beam, the
@@ -4266,6 +4311,10 @@ strat, EU `[LPDU] Light PF`; party-only, no solo or multiplayer.
 - UNVERIFIED for the user: the music (P3's track playing on) and where in it the run starts, the battle talks' 4 s,
   the corpses' 3 s, when the tethers to Nael go, the favour's helper spot (unseen, and it moved between pulls), Nael's
   first auto (A + 2.44 in two pulls, A + 1.42 in one), the last move's time (11.27 to 11.51 s), Megaflare's damage delay.
+- Start from (`UcobP4TwintaniaNaelParts`): Bahamut Prime's favour and the second round (A + 62.5, just before the
+  tanks swap). A later start stands both on the tanks that took them with the favour's Damage Up, the first Death
+  Sentence's Slashing Resistance Down II on the main tank and the first Ravensbeak's Piercing Resistance Down II on the
+  off tank, each for what is left of it.
 - In-game checks owed: both bosses coming in and turning targetable, the favour's cast and their Damage Up, both bosses'
   autos, the quote lines, the battle talks, the tethers to Nael, Twin Fury's bar cut short, and both falls.
 
