@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
@@ -125,6 +126,25 @@ public class TeaP4PerfectAlexanderJudgmentTests
             takeovers: [new Takeover(0.06f, Stage.UptimeLayout[PhysRangedDps]), new Takeover(AJudgment + 0.5f, start), new Takeover(AJudgment + 14.3f, stack)]);
 
         Assert.That(run.Passed, () => $"{run}{Environment.NewLine}seed {seed}");
+    }
+
+    // Slot 6 turns 0.58 s ahead of the second Judgment's bar, as on the clear, and his fall puts it back; nothing else
+    // touches it.
+    [Test]
+    public void SlotSixTurnsAheadOfTheSecondJudgmentAndHisFallPutsItBack()
+    {
+        var seed = Random.Shared.Next();
+        IReadOnlyList<Dictionary<string, string>> rows = [];
+        var run = Play(new Stage { First = Judgment, Last = Prison }, MeleeDpsA, seed, probe: p => rows = p.Fake.Timeline.Rows);
+        var prison = 303.59f - 206.8f;
+        var slotSix = rows.Where(row => row["kind"] == "map_effect" && row["id"] == "6")
+                          .Select(row => (At: float.Parse(row["t"], CultureInfo.InvariantCulture), Flags: row["detail"].Split(' ').Single(field => field.StartsWith("flags=", StringComparison.Ordinal))[6..]))
+                          .Where(row => row.At > 1f).ToList();
+
+        Assert.That(run.Passed, () => $"{run}{Environment.NewLine}seed {seed}");
+        Assert.That(slotSix.Select(row => row.Flags), Is.EqualTo(new[] { "0x20001", "0x40004" }), $"seed {seed}");
+        Assert.That(slotSix[0].At, Is.InRange(69.25f, 69.3f), "ahead of the second Judgment");
+        Assert.That(slotSix[1].At, Is.InRange(prison + HisFall + 0.1f, prison + HisFall + 0.15f), "as he falls");
     }
 
     [Test]

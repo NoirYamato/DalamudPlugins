@@ -82,16 +82,29 @@ public class TeaZoneTests
     }
 
     // P4 stands on the floor P3 leaves after its thaw: after the run's start sets every slot, slots 1, 2 and 7 as the
-    // thaw leaves them.
+    // thaw leaves them. It plays on weather 108, under which the level shows P4's own lights rather than P3's sky (Beyond
+    // Time), with the arena's eight clocks started 1 s in, once their shared groups have attached, and sends no director
+    // update.
     [Test]
     public void P4SetsTheFloorAfterTheThawOnTheArenasResets()
     {
-        var run = TimelineRun.Execute(world => world.Events.Add(1f, () => { }), new TimelineRunOptions { Phase = TeaZone.P4 });
+        var run = TimelineRun.Execute(world => world.Events.Add(2f, () => { }), new TimelineRunOptions { Phase = TeaZone.P4 });
         var slots = run.Rows.Where(row => row["kind"] == "map_effect").Select(row => (row["id"], Field(row, "flags"))).ToList();
+        var clocks = run.Rows.Where(row => row["kind"] == "eobj_spawn" && row["id"] == $"{TeaConstants.ArenaEObjId}").Select(row => row["actor"]).ToList();
+        var beats = run.Rows.Where(row => row["kind"] == "ac" && row["id"] == "0x19D").ToList();
 
         Assert.That(run.Passed, run.ToString);
-        Assert.That(slots.Skip(TeaConstants.ArenaStates.Length), Is.EqualTo(TeaP4Constants.P4MapEffect.AfterTheThaw.Select(effect => ($"{effect.Slot}", effect.State))));
-        Assert.That((TeaZone.P4.Weather, TeaZone.P4.Bgm), Is.EqualTo(((byte?)TeaConstants.Weather.BeyondTime, (ushort)726)));
+        Assert.Multiple(() =>
+        {
+            Assert.That(slots.Skip(TeaConstants.ArenaStates.Length), Is.EqualTo(TeaP4Constants.P4MapEffect.AfterTheThaw.Select(effect => ($"{effect.Slot}", effect.State))));
+            Assert.That((TeaZone.P4.Weather, TeaZone.P4.Bgm), Is.EqualTo(((byte?)108, (ushort)726)));
+            Assert.That(run.Rows.Where(row => row["kind"] == "weather").Select(row => row["id"]), Is.EqualTo(new[] { "108" }), "the weather sent");
+            Assert.That(clocks, Has.Count.EqualTo(8), "the arena's clocks");
+            Assert.That(beats.Select(row => row["actor"]), Is.EquivalentTo(clocks), "each clock started once");
+            Assert.That(beats.Select(row => row["p"]).Distinct(), Is.EqualTo(new[] { "0x1,0x2" }), "clock1_on, then clock1_on_a");
+            Assert.That(beats.Select(row => Float(row["t"])), Is.All.InRange(1f, 1.05f), "on the first frame past 1 s");
+            Assert.That(run.Rows.Where(row => row["kind"] == "director"), Is.Empty, "no director update");
+        });
     }
 
     // Upstream's own TEA tests read the environment's action alone; NoirMech's read the reason too.

@@ -102,8 +102,8 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   plays the phase from Temporal Stasis to Divine Judgment's last blow in four parts; in upstream's `ScenarioCatalog.cs`,
   a `using` and one entry, after BJCC, in place of upstream's Wormhole; in upstream's `README.md`, its line under TEA;
   and in `tools/test.ps1`, `-Phase TeaP3` and its buckets;
-- TEA P4 (below), in a `P4` phase of NoirMech's in upstream's `TeaZone.cs`, after `P3`, on upstream's
-  `TeaConstants.Weather.BeyondTime` (UNVERIFIED for P4), BGM 726 and the floor P3's thaw leaves: `TeaP4Constants.cs`,
+- TEA P4 (below), in a `P4` phase of NoirMech's in upstream's `TeaZone.cs`, after `P3`, on weather 108 (UNVERIFIED
+  against 132), BGM 726, the floor P3's thaw leaves and the arena's clocks started: `TeaP4Constants.cs`,
   `TeaP4Actions.cs`,
   `TeaP4Mechanics.cs` (Perfect Alexander and the attacks he plays), `TeaP4AutoAttacks.cs`, `TeaP4FinalWord.cs`, `TeaP4Ordained.cs` and
   `TeaP4OpticalSight.cs` (the Final Word's march, Ordained Motion and Stillness and the Reprobations),
@@ -325,12 +325,13 @@ detached worktree.
   changes P2 with it: `upstream-check.ps1` names a P2 line that uses one the ref deletes, and a retimed hit or a moved
   id is found only by P2's tests on the trial merge. An upstream P2 of its own would take the same `P2` phase name.
 - TEA P4 edits the same two upstream files, `TeaZone.cs` (its `P4` phase, after `P3`) and `ScenarioCatalog.cs` (a
-  `using` and its entry after Wormhole), and reads upstream's `TeaConstants.Weather.BeyondTime`, `Level`,
-  `StatusId.EnigmaCodex`, `ArenaEObjId` and `Geometry.OnCompass`; its floor writes the arena's slots and upstream's P3
-  director update (0x40000007) itself, as upstream's P3 phase does, beside the `ArenaStates` every TEA run sets. A
+  `using` and its entry after Wormhole), and reads upstream's `Level`, `StatusId.EnigmaCodex`, `ArenaEObjId` and
+  `Geometry.OnCompass`; its start (`TheArenaAsP4Begins`) writes the arena's slots itself, beside the `ArenaStates` every
+  TEA run sets, and starts the eight arena objects upstream's zone spawns (no director update: upstream's P3 sends
+  0x40000007, the duty's own timer line, which no pull sends as P4 begins). A
   release that changes one, or brings an upstream P4 (which would take the same `P4` phase name), changes P4 with it,
   found as P2's are. `TeaZoneTests` holds both edits: the P4 phase's floor after the thaw on the arena's resets, its
-  weather and BGM (`P4SetsTheFloorAfterTheThawOnTheArenasResets`), its rim reason (the `P4` case of
+  weather, BGM and clocks and no director update (`P4SetsTheFloorAfterTheThawOnTheArenasResets`), its rim reason (the `P4` case of
   `GoingPastTheRimKillsWithItsReasonInEveryPhase`) and the menu's order
   (`...ThenAlexanderPrimeThenPerfectAlexanderAndNeitherOfUpstreamsI1LimitCutAndWormhole`).
 - TEA P3 Alexander Prime edits one upstream file, `ScenarioCatalog.cs` (a `using` and its entry after BJCC, upstream's
@@ -3350,17 +3351,32 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   one), and an invulnerability with it off.
 
 ## TEA P4
-`Scenarios/Tea/P4PerfectAlexander/`, "Perfect Alexander", listed after Wormhole, in `TeaZone`'s `P4` phase (upstream's
-Beyond Time, UNVERIFIED: no source names P4's weather; BGM 726 from the run's start, a later start playing it from where
-the fight's clock stands as its part starts, 58.84 s at Alpha and 133.8 s at Beta; and the floor as P3's thaw leaves it:
-slots 1, 3, 4 and 5 at 0x00020001, 2 at 0x00080004 and 7 at 0x00020004, slot 6 as the zone sets it,
-`P4MapEffect.AfterTheThaw`, then upstream's P3 director update, which no pull showed before P4: UNVERIFIED, and the
-clear sent it in beta's Calibration). Ids and tunables are in `TeaP4Constants.cs`, which takes from upstream's
+`Scenarios/Tea/P4PerfectAlexander/`, "Perfect Alexander", listed after Wormhole, in `TeaZone`'s `P4` phase
+(`TheArenaAsP4Begins`): weather 108; BGM 726 from the run's start, a later start playing it from where the fight's clock
+stands as its part starts, 58.84 s at Alpha and 133.8 s at Beta; the floor as P3's thaw leaves it: slots 1, 3, 4 and 5 at
+0x00020001, 2 at 0x00080004 and 7 at 0x00020004, slot 6 as the zone sets it, `P4MapEffect.AfterTheThaw` (the fight sets
+them in steps at P -57.7, -49.7 and -5.0, a run at once); and the arena's eight objects, P4's clocks, started 1 s in.
+Ids and tunables are in `TeaP4Constants.cs`, which takes from upstream's
 `TeaConstants` what it names (Enigma Codex, `Level`, the compass), the rows in `TeaP4Actions.cs`, and
 `TeaP4PerfectAlexander` (`TeaP4Mechanics.cs`) plays him and every attack, as `TeaP2BruteJusticeAndCruiseChaser` does in
 P2, with the march, the orders, Optical Sight, the projections and clones and the busters as pieces of their own. What
 nobody has measured is UNVERIFIED there, with the bounds the pulls leave. One strat, EU `[LPDU] Light PF`
 (`TeaP4PerfectAlexanderLpduAi`, `partial`, a file a part); party-only, no solo or multiplayer.
+- The weather (Dec 2026, read from the game's files): TEA's level lists six weathers, 2, 105, 108, 132, 71 and 72, and
+  shows its four object sets by weather: P1's lights under 2, P2's under 105, P3's sky dome (a model round the whole
+  scene) under 71 and 72, and P4's own layer (boss4, its 14 spotlights) only under 108 and 132. A P4 on 71, as it was
+  until Dec 2026, kept P3's dome and none of P4's lights, which the user saw as a darker arena. 108 and 132 (both "Fair
+  Skies") show the same sets and differ only in fake specular (0.1 against 0.2), global lighting (1.0 against 1.1) and
+  wetness; which the fight sends is UNVERIFIED (ACT logs no weather), 108 being first in the level's list. The level
+  has one lighting keyframe per weather, yet in the sim the sun's direction and two light values still follow Eorzea
+  time (seen at night ET): UNVERIFIED whether the duty fixes the hour (TerritoryType 887 doesn't).
+- The clocks (`P4ArenaClock`): upstream's zone spawns the arena's eight objects (bg.lgb's boss4 groups, seven
+  sgbg_d2az_p4_cka0 and one ckb0) in timeline state 4, clock1_off; every pull that reached P4 starts them with
+  ActorControl 413 (1, 2: clock1_on, then clock1_on_a) 0.13 s after Divine Judgment's last blow, P -57.7, and they run
+  so until the prison (below). A run sends it 1 s in, once their shared groups have attached (UcobZone's arena beat).
+  Each bit of a beat names one of their timelines (bit b, the sgb's state table entry b + 1), read from the files.
+- Not played: the duty's director lines 0x80000008 (P -41.2) and 0x80000009 (P -1.03), sent only in these transitions,
+  what they do unknown; the brief BGM 713 before 726.
 - The fight's clock P runs from his first targetable line; a run's clock is P + 2. The phase is in parts
   (`TeaP4PerfectAlexanderParts`: Final Word 10, Alpha 20, Beta 30, Judgment 40, Prison 50), each on its own clock from
   its start: Final Word at P -2.0, Alpha at P 56.84, Beta at P 131.8, Judgment at P 206.8 and Prison at P 303.59
@@ -3686,7 +3702,8 @@ read as their timelines.
   the off tank steps out to (9.7, -1.2) and takes both under its invulnerability, the main tank Provokes at P 218.5);
   Almighty Judgment 24.06; its Irresistible Grace 14.19 s into it (`GraceAfterAJudgment`); the third busters 50.38 and
   57.58 (`BusterDuty(3)`: the main tank under its invulnerability, the off tank Provoking at P 264.3, so he holds the
-  off tank into the prison); the second Judgment 69.83 and its Grace; 18581 at 96.20; the part ends at 96.79.
+  off tank into the prison); slot 6 to 0x00020001 at 69.25 (`P4MapEffect.AheadOfTheSecondJudgment`, the clear alone;
+  his fall puts it back); the second Judgment 69.83 and its Grace; 18581 at 96.20; the part ends at 96.79.
 - Almighty Judgment: a 5 x 5 grid of squares 8 y apart round the middle, split into three fixed waves
   (`P4Geometry.AlmightyJudgmentWaves`, as the clear's helpers cast them). Each Judgment telegraphs its waves 6.12, 8.09
   and 10.10 s into its bar from helpers on their squares (the sheet's 1.5 s circles) and sets them off in the same order
@@ -3697,7 +3714,7 @@ read as their timelines.
 - Irresistible Grace: cast at the first living seat of the State's Grace order (a shuffle of the non-tanks; UNVERIFIED
   that it never takes a tank) and shared by everyone within 6 y of the target as it lands; fewer than five
   (`P4Rules.GraceNeedsAtLeast`, UNVERIFIED) and they all die (`TooFewInGrace`). Nobody outside it is hurt.
-- The Prison (t = P - 303.59): Temporal Interference 2.0; the arena's eight objects ready (413: 0x10, 0x20) at 7.01; his
+- The Prison (t = P - 303.59): Temporal Interference 2.0; the arena's eight clocks ready (413: 0x10, 0x20, clock1_on2) at 7.01; his
   model state 4 at 8.13; Temporal Prison 10.14; from 12.02 one jail lights every 5 s (0x400, 0x840), the last of the
   eight spawned first, and 8 s after it lights it shuts (0x1000, 0x2000) and jails the next living seat of the jail
   order, who stops and takes Temporal Displacement (2165). The order is both healers first, in a rolled order (the
@@ -3715,7 +3732,7 @@ read as their timelines.
   the south square between about 7.5 and 12 s into the first bar and stood on the start through the first wave.
   It was a 2-to-1 from the second wave's square nearest (0, 4) until Dec 2026, which started wave 1 from the north. In the prison it holds the uptime layout. `TeaP4PerfectAlexanderJudgmentTests` holds the
   grid, every pair of first waves with bots alone, a human left on the uptime layout, a Grace target alone and one with
-  the bots, and the prison's jails and his fall.
+  the bots, and the prison's jails and his fall, and slot 6 ahead of the second Judgment and back at his fall.
 
 ## TEA P4: handovers, the gate and what is owed
 - `TeaP4PerfectAlexanderHandoverTests` holds each part's end against the next part's start: the Final Word's at 58.79
@@ -3744,7 +3761,8 @@ read as their timelines.
   it stops), the projections' death as they leave, the first Final
   Word order's bar and kept cast (the user saw neither in 0.5.2.2; headless sends it as the second), his model and ring through both targetable paths, his and the
   clones' warps (the leap read as a jump or a blink), the projections drawn with and without the codex and their
-  colours, the markers and bars, and the floor and weather; then, in a real run, in the fight's order: the Final Word's
+  colours, the markers and bars, and the floor and weather (108's look against the fight's, 132 beside it in the debug
+  menu's weather lab, and the clocks started); then, in a real run, in the fight's order: the Final Word's
   icons and whether a timer shows, the orders' bars and the kept and failed casts from a helper under his name,
   Motion and Stillness as a player plays them (a walk, a jump, a hard cast, an instant, an auto-attack, a channel), a
   dark follower on its beacon's model, Divine Retribution at a follower that broke its rule, the Reprobations and

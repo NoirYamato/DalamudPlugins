@@ -11,17 +11,34 @@ namespace AnoMech.Scenarios.Tea;
 // An id upstream's TeaConstants already names (Enigma Codex, the arena's objects) is taken from there.
 public static class TeaP4Constants
 {
-    // UNVERIFIED: no source names P4's weather; the floor is P3's.
-    public static readonly byte? Weather = TeaConstants.Weather.BeyondTime;
+    // TEA's level (d2az) shows P4's own layer, boss4 with its 14 spotlights, only under weathers 108 and 132 (both "Fair
+    // Skies"), and P3's sky dome only under Beyond Time (71, 72), so a P4 on 71 kept P3's dome and none of its own lights.
+    // UNVERIFIED which of the two the fight sends, since ACT logs no weather: 108 is the first in the level's list, and
+    // 132 differs from it only in fake specular (0.2 against 0.1), global lighting (1.1 against 1.0) and wetness.
+    public static readonly byte? Weather = 108;
     // The fight starts it in the cutscene before P4, which is not played; a run starts on it.
     public const ushort Bgm = 726;
 
-    // The arena's slots as they stand when P4 begins, then upstream's P3 director update. UNVERIFIED: the director update,
-    // which nobody has seen sent before P4.
-    public static void TheFloorAfterTheThaw(SimWorld world)
+    // The arena as P4 begins: its slots as the thaw leaves them, and its eight clocks started. No director update: the
+    // 0x40000007 (0, 1) upstream's P3 sends is the duty's own timer line, which no pull sends as P4 begins.
+    public static void TheArenaAsP4Begins(SimWorld world)
     {
         foreach (var (state, slot) in P4MapEffect.AfterTheThaw) world.Map.AddEffect(state, slot);
-        world.Map.DirectorUpdate(0x40000007, 0x0, 0x1);
+        world.Events.Add(P4ArenaClock.StartedAt, () =>
+        {
+            foreach (var clock in world.Children.OfType<SimEventObject>().Where(eobj => eobj.IsAlive && eobj.EObjRowId == P4ActorId.ArenaObject))
+                clock.PlayBeat(P4ArenaClock.Started, P4ArenaClock.StartedMask);
+        });
+    }
+
+    // The arena's eight objects are P4's clocks (the level's sgbg_d2az_p4_cka0, seven, and ckb0, one): the zone spawns
+    // them stopped (timeline state 4, clock1_off), and every pull that reached P4 starts them with ActorControl 413 (1, 2:
+    // clock1_on, then clock1_on_a) 0.13 s after Divine Judgment's last blow, 57.7 s before P. A run plays it once their
+    // shared groups have attached, about 1 s after the zone spawns them (UcobZone's arena beat).
+    public static class P4ArenaClock
+    {
+        public const uint Started = 0x1, StartedMask = 0x2;
+        public const float StartedAt = 1.0f;
     }
 
     public static class P4MapEffect
@@ -32,6 +49,9 @@ public static class TeaP4Constants
         // As a Fate Calibration's clones come, and as it ends.
         public static readonly (uint State, byte Slot)[] Calibrating = [(0x00800040, 1), (0x00800040, 4), (0x00800040, 5)];
         public static readonly (uint State, byte Slot)[] AfterACalibration = [(0x00020001, 1), (0x00200001, 4), (0x00200001, 5)];
+        // Slot 6, 0.58 s ahead of the second Almighty Judgment's bar, until his fall puts it back. Seen on the one clear
+        // alone; the first Judgment sends nothing.
+        public static readonly (uint State, byte Slot) AheadOfTheSecondJudgment = (0x00020001, 6);
     }
 
     // His own model state through a Fate Calibration, and after it.

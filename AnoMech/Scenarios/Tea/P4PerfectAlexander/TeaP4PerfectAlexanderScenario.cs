@@ -210,6 +210,7 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         fight.Judgment.IrresistibleGrace(start + 24.06f + P4Duration.GraceAfterAJudgment, state.GraceOrder);
         fight.Busters.CapitalPunishment(start + 50.38f);
         fight.Busters.Punishment(start + 57.58f);
+        fight.Judgment.TheFloorAheadOfTheSecondJudgment(start + 69.25f);
         fight.Judgment.AlmightyJudgment(start + 69.83f, state.FirstWaves[1]);
         fight.Judgment.IrresistibleGrace(start + 69.83f + P4Duration.GraceAfterAJudgment, state.GraceOrder);
         fight.AheadOfAFateProjection(start + 96.20f);
