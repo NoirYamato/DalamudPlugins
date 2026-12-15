@@ -51,6 +51,15 @@ public sealed class TeaP4Judgment(TeaP4PerfectAlexander fight)
         }
     }
 
+    // Slot 6 as the second Judgment nears (P4MapEffect.AheadOfTheSecondJudgment), until his fall puts it back.
+    public void TheFloorAheadOfTheSecondJudgment(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => fight.At(at, () =>
+        {
+            if (!fight.Played) return;
+            var (state, slot) = P4MapEffect.AheadOfTheSecondJudgment;
+            fight.World.Map.AddEffect(state, slot);
+        }, file, line);
+
     // At the first living seat of `order`, as its bar starts.
     public void IrresistibleGrace(float at, IReadOnlyList<PartyRole> order, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => fight.At(at, () =>
@@ -98,10 +107,11 @@ public sealed class TeaP4Judgment(TeaP4PerfectAlexander fight)
 // the enrage at the bar's end is not played.
 public sealed class TeaP4Prison(TeaP4PerfectAlexander fight)
 {
-    // The jails' ActorControl 413 (state, bitmask): ready as Interference ends, one lighting, one shut on its player, and
-    // all put back as he falls.
+    // The jails' ActorControl 413 (state, bitmask) on the arena's clocks (P4ArenaClock), each bit one of their timelines:
+    // ready as Interference ends (clock1_on2), one lighting (clock1_on3), one shut on its player (clock1_stop), and all
+    // put back to running as he falls (clock1_on).
     private const uint Ready = 0x10, ReadyMask = 0x20, Lighting = 0x400, LightingMask = 0x840, Shut = 0x1000, ShutMask = 0x2000;
-    private const uint Off = 0x1, OffMask = 0x1;
+    private const uint Running = 0x1, RunningMask = 0x1;
 
     // The slots as he falls.
     private static readonly (uint State, byte Slot)[] AtHisFall = [(0x00080004, 1), (0x00040004, 4), (0x00040004, 6), (0x00010001, 5)];
@@ -165,7 +175,7 @@ public sealed class TeaP4Prison(TeaP4PerfectAlexander fight)
         {
             if (!fight.Played) return;
             fight.Fall();
-            foreach (var jail in Jails()) jail.PlayBeat(Off, OffMask);
+            foreach (var jail in Jails()) jail.PlayBeat(Running, RunningMask);
             foreach (var member in fight.World.Party.ActiveMembers()) member.RemoveStatus(P4StatusId.TemporalDisplacement);
         }, file, line);
         fight.At(at + TheFloorAfterHisFall, () =>
