@@ -62,6 +62,8 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         if (parts.First == Beta) fight.Clones.SpawnHidden(P4Geometry.AlphaCloneBearings);
         // Alpha's Calibration leaves slots 4 and 5 off the thaw's states.
         if (parts.First > Alpha) fight.SetsTheFloor(0f, P4MapEffect.AfterACalibration);
+        // And the second Judgment leaves slot 6 turned until his fall.
+        if (parts.First > Judgment) fight.SetsTheFloor(0f, [P4MapEffect.AheadOfTheSecondJudgment]);
         world.Events.Add(0f, fight.EnigmaCodex);
         ai = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<TeaP4PerfectAlexanderState>)AiStrats[idx] : null;
         ai?.Run(state, world);

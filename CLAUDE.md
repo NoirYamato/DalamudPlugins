@@ -3703,7 +3703,8 @@ read as their timelines.
   Almighty Judgment 24.06; its Irresistible Grace 14.19 s into it (`GraceAfterAJudgment`); the third busters 50.38 and
   57.58 (`BusterDuty(3)`: the main tank under its invulnerability, the off tank Provoking at P 264.3, so he holds the
   off tank into the prison); slot 6 to 0x00020001 at 69.25 (`P4MapEffect.AheadOfTheSecondJudgment`, the clear alone;
-  his fall puts it back); the second Judgment 69.83 and its Grace; 18581 at 96.20; the part ends at 96.79.
+  his fall puts it back; a later start at the Prison sets it at 0, in the scenario's `Run`); the second Judgment 69.83
+  and its Grace; 18581 at 96.20; the part ends at 96.79.
 - Almighty Judgment: a 5 x 5 grid of squares 8 y apart round the middle, split into three fixed waves
   (`P4Geometry.AlmightyJudgmentWaves`, as the clear's helpers cast them). Each Judgment telegraphs its waves 6.12, 8.09
   and 10.10 s into its bar from helpers on their squares (the sheet's 1.5 s circles) and sets them off in the same order

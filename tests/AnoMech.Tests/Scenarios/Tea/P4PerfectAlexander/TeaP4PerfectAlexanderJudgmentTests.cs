@@ -147,6 +147,23 @@ public class TeaP4PerfectAlexanderJudgmentTests
         Assert.That(slotSix[1].At, Is.InRange(prison + HisFall + 0.1f, prison + HisFall + 0.15f), "as he falls");
     }
 
+    // A start at the Prison finds slot 6 as the second Judgment left it, and his fall puts it back.
+    [Test]
+    public void APrisonStartFindsSlotSixTurnedAndHisFallPutsItBack()
+    {
+        var seed = Random.Shared.Next();
+        IReadOnlyList<Dictionary<string, string>> rows = [];
+        var run = Play(new Stage { First = Prison, Last = Prison }, MeleeDpsA, seed, probe: p => rows = p.Fake.Timeline.Rows);
+        var slotSix = rows.Where(row => row["kind"] == "map_effect" && row["id"] == "6")
+                          .Select(row => (At: float.Parse(row["t"], CultureInfo.InvariantCulture), Flags: row["detail"].Split(' ').Single(field => field.StartsWith("flags=", StringComparison.Ordinal))[6..]))
+                          .ToList();
+
+        Assert.That(run.Passed, () => $"{run}{Environment.NewLine}seed {seed}");
+        Assert.That(slotSix.Where(row => row.At <= 1f).Select(row => row.Flags).LastOrDefault(), Is.EqualTo("0x20001"), $"seed {seed}");
+        Assert.That(slotSix.Where(row => row.At > 1f).Select(row => row.Flags), Is.EqualTo(new[] { "0x40004" }), $"seed {seed}");
+        Assert.That(slotSix.Last().At, Is.InRange(HisFall + 0.1f, HisFall + 0.15f), "as he falls");
+    }
+
     [Test]
     public void ThePrisonJailsBothHealersFirstAndLetsEveryoneGoAsHeFalls()
     {
