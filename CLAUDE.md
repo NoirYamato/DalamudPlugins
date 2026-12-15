@@ -728,9 +728,10 @@ anywhere, since they hold other players' names.
   report's notes name them: P1's pull from the combat flag and each later stretch from its neurolink's appearing, P2's
   N and D, P3's T and each trio's bar, P4's A, P5's first Morn Afah's bar, since nothing marks the run's start 40 s
   after Teraflare), the row's occurrence-th event of its kind in the part; a part's lines under 0.2 s apart are one
-  event. A row points at the line that holds its time: P1's and P5's literals in `Run` are read off that line's own
-  text (`UcobTimelineRow.Literal`), so an edit to one leaves its line unfound and fails `UcobPullLogsTests`; P2's,
-  P3's and P4's are their scenarios' public constants. The auto-attacks: each stretch's first swing (a timeline row,
+  event. A row points at the line that holds its time: P1's and P5's literals are read off that line's own text in
+  `Run` (a `clock.Add` line since Start from), or off the constant's own line where `Run` names one
+  (`UcobTimelineRow.Literal`), so an edit to one leaves its line unfound and fails `UcobPullLogsTests`; P2's, P3's and
+  P4's are their scenarios' public constants. The auto-attacks: each stretch's first swing (a timeline row,
   P3's in `UcobP3AutosPullLogs` with none in Grand Octet) and each boss's beat, the gaps under 4 s between its swings
   with nothing else of its own between them. Unlike TEA's, UCoB's pulls are read on ACT's own stamps, the lines
   written from the client's memory (the combat flag, a neurolink's or a twister's appearing) left a few tenths of a

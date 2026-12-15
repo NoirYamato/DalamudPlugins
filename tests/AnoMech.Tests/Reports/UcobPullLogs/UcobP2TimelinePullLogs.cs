@@ -32,7 +32,7 @@ internal sealed class UcobP2TimelinePullLogs : UcobTimelinePullLogs
         UcobTimelineRow OnD(string name, double at, string text, Func<UcobPull, List<DateTimeOffset>> events, int occurrence = 1)
             => new(name, Divebombs, at - D, Main, text, events, occurrence);
 
-        var heavensfallsBar = UcobTimelineRow.Literal("Heavensfall's bar", Heavensfall, Main, "world.Events.Add(N - 5.09f, () => nael?.Cast(Actions.HeavensfallBar));",
+        var heavensfallsBar = UcobTimelineRow.Literal("Heavensfall's bar", Heavensfall, Main, "clock.Add(N - 5.09f, () => nael?.Cast(Actions.HeavensfallBar));",
                                                       Bars(ActionId.HeavensfallBar));
         var rows = new List<UcobTimelineRow> { heavensfallsBar with { Sim = -heavensfallsBar.Sim } };
         for (var set = 0; set < ConeBarsAt.Count; set++)
@@ -49,7 +49,7 @@ internal sealed class UcobP2TimelinePullLogs : UcobTimelinePullLogs
             rows.Add(OnN($"Bahamut's Claw set {set + 1}, last hit", ClawsAt[set] + 4 * UcobActions.ClawHitsApart, "public static readonly IReadOnlyList<float> ClawsAt =",
                          Uses(ActionId.BahamutsClaw), 5 * set + 5));
         }
-        rows.Add(UcobTimelineRow.Literal("Bahamut's Favor's bar", Heavensfall, Main, "world.Events.Add(N + 19.88f, () => nael?.Cast(Actions.BahamutsFavor));",
+        rows.Add(UcobTimelineRow.Literal("Bahamut's Favor's bar", Heavensfall, Main, "clock.Add(N + 19.88f, () => nael?.Cast(Actions.BahamutsFavor));",
                                          Bars(ActionId.BahamutsFavor)));
         rows.Add(OnN("The dragons appear", DragonsArrive, "public const float DragonsArrive =",
                      p => Dragons.SelectMany(p.Joining).Order().ToList()));

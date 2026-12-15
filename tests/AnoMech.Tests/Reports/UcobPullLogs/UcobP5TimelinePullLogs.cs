@@ -26,10 +26,10 @@ internal sealed class UcobP5TimelinePullLogs : UcobTimelinePullLogs
 
     private static readonly string[] MornAfahs =
     [
-        "world.Events.Add(60.14f, () => MornAfah(Actions.MornAfah, state.MornAfahTargets[1]));",
-        "world.Events.Add(93.48f, () => MornAfah(",
-        "world.Events.Add(143.39f, () => MornAfah(Actions.MornAfah, state.MornAfahTargets[3]));",
-        "world.Events.Add(194.00f, () => MornAfah(Actions.MornAfah, state.MornAfahTargets[4]));",
+        "clock.Add(60.14f, () => MornAfah(Actions.MornAfah, state.MornAfahTargets[1]));",
+        "private const float MornAfah3At = 93.48f;",
+        "clock.Add(143.39f, () => MornAfah(Actions.MornAfah, state.MornAfahTargets[3]));",
+        "clock.Add(194.00f, () => MornAfah(Actions.MornAfah, state.MornAfahTargets[4]));",
     ];
 
     protected override string Section => "P5 timeline";
@@ -45,7 +45,7 @@ internal sealed class UcobP5TimelinePullLogs : UcobTimelinePullLogs
 
         var rows = new List<UcobTimelineRow>
         {
-            OnM("He turns targetable", Main, "world.Events.Add(4.95f, HeTurnsTargetableOnTheMainTank);", p => p.TurnsOfCaster(ActionId.MornAfah, true)),
+            OnM("He turns targetable", Main, "clock.Add(4.95f, HeTurnsTargetableOnTheMainTank);", p => p.TurnsOfCaster(ActionId.MornAfah, true)),
         };
         for (var morn = 0; morn < MornAfahs.Length; morn++)
             rows.Add(OnM($"Morn Afah {morn + 2}, bar", Main, MornAfahs[morn], Bars(ActionId.MornAfah), morn + 2));

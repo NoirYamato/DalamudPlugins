@@ -52,40 +52,40 @@ internal sealed class UcobP1TimelinePullLogs : UcobTimelinePullLogs
         var rows = new List<UcobTimelineRow>
         {
             Row("Her first swing", Pull, "private const float FirstSwing = 3.38f;", swings),
-            Row("Plummet", Pull, "world.Events.Add(6.50f, () => AtHerTarget(Actions.Plummet));", Uses(ActionId.Plummet)),
-            Row("The first Fireball's marker", Pull, "world.Events.Add(10.56f, () => Mark(state.FirstFireball, LockonId.Fireball));", Markers(LockonId.Fireball)),
+            Row("Plummet", Pull, "clock.Add(6.50f, () => AtHerTarget(Actions.Plummet));", Uses(ActionId.Plummet)),
+            Row("The first Fireball's marker", Pull, "clock.Add(10.56f, () => Mark(state.FirstFireball, LockonId.Fireball));", Markers(LockonId.Fireball)),
         };
         rows.AddRange(Twisters("The first twisters", Pull, "Twisters(10.63f, state.Twisters[0]);", 1));
         rows.AddRange(
         [
-            Row("The first Fireball", Pull, "world.Events.Add(15.81f, () => FireballOn(Actions.FireballForFive, state.FirstFireball));", Uses(ActionId.Fireball)),
-            Row("The first Death Sentence's bar", Pull, "world.Events.Add(19.92f, () => AtHerTarget(Actions.DeathSentence));", Bars(ActionId.DeathSentence)),
+            Row("The first Fireball", Pull, "clock.Add(15.81f, () => FireballOn(Actions.FireballForFive, state.FirstFireball));", Uses(ActionId.Fireball)),
+            Row("The first Death Sentence's bar", Pull, "private const float FirstDeathSentence = 19.92f;", Bars(ActionId.DeathSentence)),
             Row("The first neurolink", Pull, "public const float Neurolink1 = 26.93f;", Appearing(EObjId.Neurolink)),
         ]);
 
         rows.AddRange(LiquidHells("N1's first Liquid Hells", First, "LiquidHells(Neurolink1 + 8.57f, Farthest);", 0));
-        rows.AddRange(Generate("N1's first Generate", First, "world.Events.Add(Neurolink1 + 14.14f, () => Generate(state.Hatches[0]));", 1));
+        rows.AddRange(Generate("N1's first Generate", First, "clock.Add(Neurolink1 + 14.14f, () => Generate(state.Hatches[0]));", 1));
         rows.AddRange(LiquidHells("N1's second Liquid Hells", First, "LiquidHells(Neurolink1 + 20.79f, Farthest);", 1));
-        rows.Add(Row("N1's Death Sentence's bar", First, "world.Events.Add(Neurolink1 + 28.64f, () => AtHerTarget(Actions.DeathSentence));", Bars(ActionId.DeathSentence)));
-        rows.AddRange(Generate("N1's second Generate", First, "world.Events.Add(Neurolink1 + 36.55f, () => Generate(state.Hatches[1]));", 2));
+        rows.Add(Row("N1's Death Sentence's bar", First, "private const float SecondDeathSentence = Neurolink1 + 28.64f;", Bars(ActionId.DeathSentence)));
+        rows.AddRange(Generate("N1's second Generate", First, "private const float SecondGenerate = Neurolink1 + 36.55f;", 2));
         rows.AddRange(Twisters("N1's twisters", First, "Twisters(Neurolink1 + 40.94f, state.Twisters[1]);", 1));
         rows.Add(Row("The second neurolink", First, "public const float Neurolink2 = Neurolink1 + 44.50f;", Appearing(EObjId.Neurolink), 2));
 
         rows.AddRange(LiquidHells("N2's first Liquid Hells", Second, "LiquidHells(Neurolink2 + 8.58f, Farthest);", 0));
-        rows.AddRange(Generate("N2's first Generate", Second, "world.Events.Add(Neurolink2 + 14.13f, () => Generate(state.Hatches[2]));", 1));
-        rows.Add(Row("N2's Fireball's marker", Second, "world.Events.Add(Neurolink2 + 20.54f, () => Mark(state.LateFireball, LockonId.Fireball));", Markers(LockonId.Fireball)));
+        rows.AddRange(Generate("N2's first Generate", Second, "clock.Add(Neurolink2 + 14.13f, () => Generate(state.Hatches[2]));", 1));
+        rows.Add(Row("N2's Fireball's marker", Second, "clock.Add(Neurolink2 + 20.54f, () => Mark(state.LateFireball, LockonId.Fireball));", Markers(LockonId.Fireball)));
         rows.AddRange(LiquidHells("N2's chased Liquid Hells", Second, "LiquidHells(Neurolink2 + 20.75f,", 1));
         rows.AddRange(
         [
-            Row("N2's Fireball", Second, "world.Events.Add(Neurolink2 + 27.73f, () => FireballOn(Actions.FireballForSix, state.LateFireball));", Uses(ActionId.Fireball)),
-            Row("N2's Death Sentence's bar", Second, "world.Events.Add(Neurolink2 + 32.86f, () => AtHerTarget(Actions.DeathSentence));", Bars(ActionId.DeathSentence)),
-            Row("N2's first Plummet", Second, "world.Events.Add(Neurolink2 + 40.01f, () => AtHerTarget(Actions.Plummet));", Uses(ActionId.Plummet)),
+            Row("N2's Fireball", Second, "clock.Add(Neurolink2 + 27.73f, () => FireballOn(Actions.FireballForSix, state.LateFireball));", Uses(ActionId.Fireball)),
+            Row("N2's Death Sentence's bar", Second, "clock.Add(Neurolink2 + 32.86f, () => AtHerTarget(Actions.DeathSentence));", Bars(ActionId.DeathSentence)),
+            Row("N2's first Plummet", Second, "clock.Add(Neurolink2 + 40.01f, () => AtHerTarget(Actions.Plummet));", Uses(ActionId.Plummet)),
         ]);
-        rows.AddRange(Generate("N2's second Generate", Second, "world.Events.Add(Neurolink2 + 43.85f, () => Generate(state.Hatches[3]));", 2));
+        rows.AddRange(Generate("N2's second Generate", Second, "clock.Add(Neurolink2 + 43.85f, () => Generate(state.Hatches[3]));", 2));
         rows.AddRange(Twisters("N2's twisters", Second, "Twisters(Neurolink2 + 48.24f, state.Twisters[2]);", 1));
-        rows.Add(Row("N2's second Plummet", Second, "world.Events.Add(Neurolink2 + 55.41f, () => AtHerTarget(Actions.Plummet));", Uses(ActionId.Plummet), 2));
+        rows.Add(Row("N2's second Plummet", Second, "clock.Add(Neurolink2 + 55.41f, () => AtHerTarget(Actions.Plummet));", Uses(ActionId.Plummet), 2));
         rows.AddRange(LiquidHells("N2's last Liquid Hells", Second, "LiquidHells(Neurolink2 + 57.71f, Farthest);", 2));
-        rows.AddRange(Generate("N2's third Generate", Second, "world.Events.Add(Neurolink2 + 63.41f, () => Generate(state.Hatches[4]));", 3));
+        rows.AddRange(Generate("N2's third Generate", Second, "clock.Add(Neurolink2 + 63.41f, () => Generate(state.Hatches[4]));", 3));
         rows.AddRange(
         [
             Row("She turns untargetable", Second, "public const float SheTurnsUntargetable = Neurolink2 + 67.57f;", p => p.Turns(BNpcBaseId.Twintania, false)),
