@@ -23,6 +23,9 @@ public sealed class UwuP3TitanStateOverrides
     public UwuP3Melee TakesTitansLight { get; set; } = UwuP3Melee.M1;
     public Automarkers Automarkers { get; set; } = Automarkers.On;
 
+    // Where the run starts; null plays the whole phase from his landing.
+    public UwuP3TitanPart? StartFrom { get; set; }
+
     // Tests pin these. Internal, so settings sync, the summary and a kept setup skip them.
     internal int? SafeSidePin { get; set; }
     internal int? IfritFellPin { get; set; }

@@ -71,9 +71,10 @@ public sealed class UwuP1GarudaScenario : IScenario
     private SimEnemy? suparna;
     private SimEnemy? chirada;
     private SimEventObject? bubble;
-    private readonly List<SimEnemy> satins = [];
+    private readonly List<SimEnemy?> satins = [];
     private readonly List<SimTether> mesohighs = [];
     private UwuAutoAttacks autos = null!;
+    private PhaseClock clock = null!;
 
     internal UwuP1GarudaState? State => state;
 
@@ -92,92 +93,94 @@ public sealed class UwuP1GarudaScenario : IScenario
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<UwuP1GarudaState>)AiStrats[idx]).Run(state, world);
 
+        clock = new PhaseClock(world.Events, state.StartsAt);
         world.Events.Add(0f, () => utils.SpawnArenaFloor());
         world.Events.Add(0f, SpawnGaruda);
-        world.Events.Add(0.3f, () => garuda?.BattleTalk(BattleTalkId.GarudaLaughs, 4000));
-        world.Events.Add(5.4f, () => Lockon(Get(state.MistralSongHealer), LockonId.MistralSong));
-        world.Events.Add(5.5f, () => garuda?.Cast(Actions.Slipstream));
-        world.Events.Add(10.7f, () => garuda?.Cast(Actions.MistralSongGaruda, Get(state.MistralSongHealer)));
-        world.Events.Add(11.2f, () => garuda?.MoveTo(GarudaAtC, 7f));
-        world.Events.Add(13.5f, FaceTheMainTank);
-        world.Events.Add(15.8f, () => PlaysHerAnimation(SpreadsHerWings, HerAnimationHoldsTheSwing));
-        world.Events.Add(18.8f, () => SpawnSatins(state.FirstSatins));
-        world.Events.Add(18.8f, SpawnSpiny);
-        world.Events.Add(19.5f, () => SatinsWalkTo(FirstSatinsGather));
-        world.Events.Add(21.0f, () => garuda?.Cast(Actions.Slipstream));
-        world.Events.Add(21.4f, FixateSpinyOnTheOffTank);
-        world.Events.Add(26.9f, () => garuda?.Cast(Actions.Downburst));
-        world.Events.Add(27.1f, SpinyCyclone);
-        world.Events.Add(33.9f, () => SatinFalls(0));
-        world.Events.Add(34.3f, () => garuda?.SetTargetable(false));
-        world.Events.Add(34.4f, () => garuda?.PlayActionTimeline(ActionTimelineId.WarpStart2));
+        if (state.StartsWith != UwuP1GarudaPart.Pull) world.Events.Add(0f, PickUpMidPhase);
+        clock.Add(0.3f, () => garuda?.BattleTalk(BattleTalkId.GarudaLaughs, 4000));
+        clock.Add(5.4f, () => Lockon(Get(state.MistralSongHealer), LockonId.MistralSong));
+        clock.Add(5.5f, () => garuda?.Cast(Actions.Slipstream));
+        clock.Add(10.7f, () => garuda?.Cast(Actions.MistralSongGaruda, Get(state.MistralSongHealer)));
+        clock.Add(11.2f, () => garuda?.MoveTo(GarudaAtC, 7f));
+        clock.Add(13.5f, FaceTheMainTank);
+        clock.Add(15.8f, () => PlaysHerAnimation(SpreadsHerWings, HerAnimationHoldsTheSwing));
+        clock.Add(18.8f, () => SpawnSatins(state.FirstSatins));
+        clock.Add(18.8f, SpawnSpiny);
+        clock.Add(19.5f, () => SatinsWalkTo(FirstSatinsGather));
+        clock.Add(21.0f, () => garuda?.Cast(Actions.Slipstream));
+        clock.Add(21.4f, FixateSpinyOnTheOffTank);
+        clock.Add(26.9f, () => garuda?.Cast(Actions.Downburst));
+        clock.Add(27.1f, SpinyCyclone);
+        clock.Add(33.9f, () => SatinFalls(0));
+        clock.Add(34.3f, () => garuda?.SetTargetable(false));
+        clock.Add(34.4f, () => garuda?.PlayActionTimeline(ActionTimelineId.WarpStart2));
         FeatherRain(0, 34.4f, 35.9f);
-        world.Events.Add(35.0f, () => SatinFalls(1));
-        world.Events.Add(35.8f, () => SatinFalls(2));
-        world.Events.Add(36.2f, SpinyCyclone);
-        world.Events.Add(36.4f, LandInTheMiddle);
-        world.Events.Add(36.5f, () => garuda?.PlayActionTimeline(ActionTimelineId.WarpEnd));
-        world.Events.Add(37.5f, () => SatinFalls(3));
-        world.Events.Add(38.6f, GarudaBack);
-        world.Events.Add(38.6f, () => autos.HoldUntil(44.1f));
-        world.Events.Add(38.7f, () => garuda?.Cast(Actions.MistralShriek));
-        world.Events.Add(39.0f, SpinyCastsGigastorm);
-        world.Events.Add(44.0f, BubbleRises);
-        world.Events.Add(46.1f, () => spiny?.Defeat());
-        world.Events.Add(49.0f, () => Friction(0));
-        world.Events.Add(55.4f, () => Friction(1));
-        world.Events.Add(66.5f, BubbleFades);
-        world.Events.Add(69.2f, () => garuda?.SetTargetable(false));
-        world.Events.Add(69.3f, () => garuda?.PlayActionTimeline(ActionTimelineId.WarpStart2));
+        clock.Add(35.0f, () => SatinFalls(1));
+        clock.Add(35.8f, () => SatinFalls(2));
+        clock.Add(36.2f, SpinyCyclone);
+        clock.Add(36.4f, LandInTheMiddle);
+        clock.Add(36.5f, () => garuda?.PlayActionTimeline(ActionTimelineId.WarpEnd));
+        clock.Add(37.5f, () => SatinFalls(3));
+        clock.Add(38.6f, GarudaBack);
+        clock.Add(38.6f, () => autos.HoldUntil(clock.RunTime(44.1f)));
+        clock.Add(38.7f, () => garuda?.Cast(Actions.MistralShriek));
+        clock.Add(39.0f, SpinyCastsGigastorm);
+        clock.Add(44.0f, BubbleRises);
+        clock.Add(46.1f, () => spiny?.Defeat());
+        clock.Add(49.0f, () => Friction(0));
+        clock.Add(55.4f, () => Friction(1));
+        clock.Add(66.5f, BubbleFades);
+        clock.Add(69.2f, () => garuda?.SetTargetable(false));
+        clock.Add(69.3f, () => garuda?.PlayActionTimeline(ActionTimelineId.WarpStart2));
         FeatherRain(1, 69.3f, 70.8f);
-        world.Events.Add(69.9f, () => bubble?.Despawn());
-        world.Events.Add(71.5f, LandInTheMiddle);
-        world.Events.Add(71.6f, () => garuda?.PlayActionTimeline(ActionTimelineId.WarpEnd));
-        world.Events.Add(73.5f, GarudaBack);
-        world.Events.Add(73.5f, () => garuda?.BattleTalk(BattleTalkId.TheReckoningComes, 4000));
-        world.Events.Add(73.5f, () => autos.HoldUntil(88.0f));
-        world.Events.Add(73.6f, () => garuda?.Cast(Actions.AerialBlast));
+        clock.Add(69.9f, () => bubble?.Despawn());
+        clock.Add(71.5f, LandInTheMiddle);
+        clock.Add(71.6f, () => garuda?.PlayActionTimeline(ActionTimelineId.WarpEnd));
+        clock.Add(73.5f, GarudaBack);
+        clock.Add(73.5f, () => garuda?.BattleTalk(BattleTalkId.TheReckoningComes, 4000));
+        clock.Add(73.5f, () => autos.HoldUntil(clock.RunTime(88.0f)));
+        clock.Add(73.6f, () => garuda?.Cast(Actions.AerialBlast));
 
-        world.Events.Add(81.8f, () => garuda?.PlayActionTimeline(SummonsHerSistersFirst));
-        world.Events.Add(84.9f, () => garuda?.BattleTalk(BattleTalkId.DieDieDie, 4000));
-        world.Events.Add(85.0f, () => garuda?.PlayActionTimeline(SummonsHerSistersThen));
-        world.Events.Add(87.6f, SpawnSisters);
-        world.Events.Add(87.9f, PlaceSistersBesideHer);
-        world.Events.Add(88.1f, () => Sisters(sister => sister.PlayActionTimeline(ActionTimelineId.WarpEnd2)));
+        clock.Add(81.8f, () => garuda?.PlayActionTimeline(SummonsHerSistersFirst));
+        clock.Add(84.9f, () => garuda?.BattleTalk(BattleTalkId.DieDieDie, 4000));
+        clock.Add(85.0f, () => garuda?.PlayActionTimeline(SummonsHerSistersThen));
+        clock.Add(87.6f, SpawnSisters);
+        clock.Add(87.9f, PlaceSistersBesideHer);
+        clock.Add(88.1f, () => Sisters(sister => sister.PlayActionTimeline(ActionTimelineId.WarpEnd2)));
         FeatherRain(2, 90.3f, 91.8f);
-        world.Events.Add(90.3f, () => Sisters(sister => sister.PlayActionTimeline(ActionTimelineId.WarpStart2)));
-        world.Events.Add(92.5f, PlaceSistersToSing);
-        world.Events.Add(92.6f, () => Sisters(sister => sister.PlayActionTimeline(ActionTimelineId.WarpEnd)));
-        world.Events.Add(94.4f, MarkTheSistersSongs);
-        world.Events.Add(97.0f, EyeOfTheStorm);
-        world.Events.Add(97.0f, () => garuda?.Cast(Actions.WickedWheelAwaken));
-        world.Events.Add(99.6f, SistersSing);
-        world.Events.Add(101.9f, () => Sisters(sister => sister.PlayActionTimeline(ActionTimelineId.WarpStart2)));
+        clock.Add(90.3f, () => Sisters(sister => sister.PlayActionTimeline(ActionTimelineId.WarpStart2)));
+        clock.Add(92.5f, PlaceSistersToSing);
+        clock.Add(92.6f, () => Sisters(sister => sister.PlayActionTimeline(ActionTimelineId.WarpEnd)));
+        clock.Add(94.4f, MarkTheSistersSongs);
+        clock.Add(97.0f, EyeOfTheStorm);
+        clock.Add(97.0f, () => garuda?.Cast(Actions.WickedWheelAwaken));
+        clock.Add(99.6f, SistersSing);
+        clock.Add(101.9f, () => Sisters(sister => sister.PlayActionTimeline(ActionTimelineId.WarpStart2)));
         FeatherRain(3, 101.7f, 103.2f);
-        world.Events.Add(108.2f, () => PlaysHerAnimation(SpreadsHerWings, HerAnimationHoldsTheSwing));
-        world.Events.Add(110.9f, () => SpawnSatins(state.SecondSatins));
-        world.Events.Add(112.5f, () => SatinsWalkTo(SecondSatinsGather));
-        world.Events.Add(118.0f, PlaceSistersToTether);
-        world.Events.Add(118.1f, () => Sisters(sister => sister.PlayActionTimeline(ActionTimelineId.WarpEnd)));
-        world.Events.Add(119.2f, () => garuda?.Cast(Actions.Slipstream));
-        world.Events.Add(120.0f, TetherMesohighs);
-        world.Events.Add(120.0f, EyeOfTheStorm);
-        world.Events.Add(123.1f, () => SatinFalls(0));
-        world.Events.Add(124.3f, () => SatinFalls(1));
-        world.Events.Add(125.1f, Mesohighs);
-        world.Events.Add(125.2f, () => garuda?.Cast(Actions.Downburst));
-        world.Events.Add(125.3f, () => SatinFalls(2));
-        world.Events.Add(126.3f, () => SatinFalls(3));
+        clock.Add(108.2f, () => PlaysHerAnimation(SpreadsHerWings, HerAnimationHoldsTheSwing));
+        clock.Add(110.9f, () => SpawnSatins(state.SecondSatins));
+        clock.Add(112.5f, () => SatinsWalkTo(SecondSatinsGather));
+        clock.Add(118.0f, PlaceSistersToTether);
+        clock.Add(118.1f, () => Sisters(sister => sister.PlayActionTimeline(ActionTimelineId.WarpEnd)));
+        clock.Add(119.2f, () => garuda?.Cast(Actions.Slipstream));
+        clock.Add(120.0f, TetherMesohighs);
+        clock.Add(120.0f, EyeOfTheStorm);
+        clock.Add(123.1f, () => SatinFalls(0));
+        clock.Add(124.3f, () => SatinFalls(1));
+        clock.Add(125.1f, Mesohighs);
+        clock.Add(125.2f, () => garuda?.Cast(Actions.Downburst));
+        clock.Add(125.3f, () => SatinFalls(2));
+        clock.Add(126.3f, () => SatinFalls(3));
         FeatherRain(4, 127.1f, 128.6f);
-        world.Events.Add(127.4f, () => Sisters(sister => sister.PlayActionTimeline(ActionTimelineId.WarpStart2)));
+        clock.Add(127.4f, () => Sisters(sister => sister.PlayActionTimeline(ActionTimelineId.WarpStart2)));
 
-        world.Events.Add(137.0f, FailUnlessGarudaWoke);
-        world.Events.Add(139.6f, () => Woken(g => g.Cast(Actions.Slipstream)));
-        world.Events.Add(147.6f, () => Woken(g => g.Cast(Actions.WickedWheelAwaken)));
-        world.Events.Add(152.6f, () => Woken(g => g.Cast(Actions.WickedTornado)));
-        world.Events.Add(154.8f, () => Woken(g => g.Cast(Actions.DownburstWoken)));
-        world.Events.Add(160.9f, () => Woken(g => g.Cast(Actions.Slipstream)));
-        world.Events.Add(168.0f, FallsAndLeavesHerLight);
+        clock.Add(137.0f, FailUnlessGarudaWoke);
+        clock.Add(139.6f, () => Woken(g => g.Cast(Actions.Slipstream)));
+        clock.Add(147.6f, () => Woken(g => g.Cast(Actions.WickedWheelAwaken)));
+        clock.Add(152.6f, () => Woken(g => g.Cast(Actions.WickedTornado)));
+        clock.Add(154.8f, () => Woken(g => g.Cast(Actions.DownburstWoken)));
+        clock.Add(160.9f, () => Woken(g => g.Cast(Actions.Slipstream)));
+        clock.Add(168.0f, FallsAndLeavesHerLight);
     }
 
     public void OnActionResolved(ActionResolved resolved)
@@ -221,16 +224,78 @@ public sealed class UwuP1GarudaScenario : IScenario
 
     private SimCharacter? Get(PartyRole role) => party.Get(role);
 
+    // From the pull she stands on A; later she is in the middle, in the air until she lands for Mistral Shriek, and
+    // woken for her woken moves.
     private void SpawnGaruda()
     {
+        var part = state.StartsWith;
+        var woken = part == UwuP1GarudaPart.Woken;
         garuda = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.Garuda,
             NameId: BNpcNameId.Garuda,
             Level: Level,
-            Targetable: true,
+            Targetable: part != UwuP1GarudaPart.MistralShriek,
             LayoutId: BNpcLayoutId.Garuda,
-            Placement: new Placement(GarudaPull, MathF.PI)));
+            Placement: new Placement(part == UwuP1GarudaPart.Pull ? GarudaPull : Vector3.Zero, MathF.PI),
+            Statuses: woken ? WokenAtSpawn(isUltima: false) : null,
+            AnimationState: woken ? AwakenedAnimationState : (byte)0));
         FaceTheMainTank();
+    }
+
+    // A later start sets up what the phase so far leaves: her charges (the off tank's cleanse and the melee's two), the
+    // Thermal Lows the strat leaves each seat, the last of the first Satin Plumes and the Spiny Plume fixated on the off
+    // tank as it brings it to the bubble, her hold after Aerial Blast, and the sisters waiting out of sight for their
+    // Mesohighs.
+    private void PickUpMidPhase()
+    {
+        var part = state.StartsWith;
+        if (part is UwuP1GarudaPart.Sisters or UwuP1GarudaPart.Mesohigh)
+            garuda?.AddStatus(StatusId.AetheriallyCharged, stacks: UwuUtils.ChargesToAwaken - 1);
+        foreach (var seat in PerRole.All)
+            if (ThermalLowsAt(part, seat) is > 0 and var stacks && Get(seat) is { } member && member.IsAlive())
+                member.AddStatus(StatusId.ThermalLow, stacks: stacks);
+        switch (part)
+        {
+            case UwuP1GarudaPart.MistralShriek:
+                SpawnSatins(state.FirstSatins, gatheredAt: FirstSatinsGather, fallenAlready: 3);
+                BringTheSpinyAlong();
+                break;
+            case UwuP1GarudaPart.Sisters:
+                autos.HoldUntil(clock.RunTime(88.0f));
+                break;
+            case UwuP1GarudaPart.Mesohigh:
+                SpawnSisters();
+                break;
+        }
+    }
+
+    // The off tank holds both Cyclones' Thermal Lows until the bubble. Then each Friction gives one to whoever stands
+    // outside the bubble: the first to the off tank and the melee, the second to everyone, and the melee cleanse theirs.
+    // The off tank's two go in a Mesohigh to wake her, R2's one in the other, and MT, H1, H2 and R1 keep one each.
+    internal static int ThermalLowsAt(UwuP1GarudaPart part, PartyRole seat) => part switch
+    {
+        UwuP1GarudaPart.MistralShriek => seat == PartyRole.OffTank ? 2 : 0,
+        UwuP1GarudaPart.Sisters or UwuP1GarudaPart.Mesohigh => seat switch
+        {
+            PartyRole.OffTank => 2,
+            PartyRole.MeleeDpsA or PartyRole.MeleeDpsB => 0,
+            _ => 1,
+        },
+        UwuP1GarudaPart.Woken => KeepOneThermalLow.Contains(seat) ? 1 : 0,
+        _ => 0,
+    };
+
+    // It comes in a yalm behind the off tank, on its way from D.
+    private void BringTheSpinyAlong()
+    {
+        var at = Get(PartyRole.OffTank) is { } tank ? tank.Position + new Vector3(-1f, 0f, 0f) : SpinySpawn;
+        spiny = world.SpawnEnemy(new EnemySpawnConfig(
+            BNpcBaseId: BNpcBaseId.SpinyPlume,
+            NameId: BNpcNameId.SpinyPlume,
+            Level: Level,
+            Targetable: true,
+            Placement: new Placement(at, MathF.PI / 2f)));
+        FixateSpinyOnTheOffTank();
     }
 
     private void FaceTheMainTank()
@@ -250,41 +315,56 @@ public sealed class UwuP1GarudaScenario : IScenario
 
     private void Whirlwind(SimEnemy singer, Vector3 at, float after)
     {
-        var now = world.Events.Elapsed;
+        var now = clock.Now;
         state.AddPuddle(at, GreatWhirlwindRadius, now, now + after + GreatWhirlwindDecides);
         world.Events.Add(after, () => singer.CastFromHelper(Actions.GreatWhirlwind, at, at: OnLocation(at)));
     }
 
+    // Times on the phase's clock; a rain whose baits were picked before the run's start isn't played.
     private void FeatherRain(int rain, float targetAt, float castAt)
-        => utils.FeatherRain(() => garuda, targetAt, castAt, state.FeatherRainBaits[rain],
+    {
+        if (!clock.Plays(targetAt)) return;
+        utils.FeatherRain(() => garuda, clock.RunTime(targetAt), clock.RunTime(castAt), state.FeatherRainBaits[rain],
             onTargeted: at => state.AddPuddle(at, FeatherRainRadius, targetAt, castAt + FeatherRainDecides));
+    }
 
-    private void SpawnSatins(IReadOnlyList<Vector2> spots)
+    // A later start brings a set in already gathered, with those fallen before it left out.
+    private void SpawnSatins(IReadOnlyList<Vector2> spots, Vector3? gatheredAt = null, int fallenAlready = 0)
     {
         satins.Clear();
-        foreach (var spot in spots)
-            if (world.SpawnEnemy(new EnemySpawnConfig(
-                    BNpcBaseId: BNpcBaseId.SatinPlume,
-                    NameId: BNpcNameId.SatinPlume,
-                    Level: Level,
-                    Targetable: true,
-                    Placement: new Placement(new Vector3(spot.X, 0f, spot.Y), FacingCentre(spot)))) is { } satin)
-                satins.Add(satin);
+        for (var index = 0; index < spots.Count; index++)
+        {
+            if (index < fallenAlready)
+            {
+                satins.Add(null);
+                continue;
+            }
+            var spot = spots[index];
+            var from = new Vector3(spot.X, 0f, spot.Y);
+            satins.Add(world.SpawnEnemy(new EnemySpawnConfig(
+                BNpcBaseId: BNpcBaseId.SatinPlume,
+                NameId: BNpcNameId.SatinPlume,
+                Level: Level,
+                Targetable: true,
+                Placement: new Placement(gatheredAt is { } gather ? GatheredFrom(from, gather) : from, FacingCentre(spot)))));
+        }
     }
 
     private void SatinsWalkTo(Vector3 gather)
     {
-        foreach (var satin in satins)
-        {
-            var away = satin.Position - gather;
-            var stop = away.Length() > SatinStopsShort ? gather + Vector3.Normalize(away) * SatinStopsShort : satin.Position;
-            satin.MoveTo(stop, SatinWalkSpeed);
-        }
+        foreach (var satin in satins.OfType<SimEnemy>())
+            satin.MoveTo(GatheredFrom(satin.Position, gather), SatinWalkSpeed);
+    }
+
+    private static Vector3 GatheredFrom(Vector3 from, Vector3 gather)
+    {
+        var away = from - gather;
+        return away.Length() > SatinStopsShort ? gather + Vector3.Normalize(away) * SatinStopsShort : from;
     }
 
     private void SatinFalls(int index)
     {
-        if (index < satins.Count) satins[index].Defeat();
+        if (index < satins.Count) satins[index]?.Defeat();
     }
 
     private void SpawnSpiny() =>

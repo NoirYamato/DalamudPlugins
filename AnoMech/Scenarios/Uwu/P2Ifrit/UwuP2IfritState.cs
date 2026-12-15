@@ -51,6 +51,10 @@ public sealed class UwuP2IfritState
 
     public int[] NailStacks { get; } = new int[4];
 
+    // Where the run starts (Start from), and when that is on the phase's clock, which runs from the pull.
+    public UwuP2IfritPart StartsWith { get; }
+    public float StartsAt => UwuP2IfritParts.FightClock(StartsWith);
+
     public UwuP2IfritState(Rng rng, SimParty party, UwuP2IfritStateOverrides overrides)
     {
         var rolls = rng.Fork(IfritsRolls);
@@ -79,6 +83,7 @@ public sealed class UwuP2IfritState
         FlamingCrushTargets = overrides.FlamingCrushTargetsPin ?? PickCrushTargets(crushOrder, overrides.FlamingCrush.Resolve(party.PlayerRole));
         BlueDash = overrides.BlueDash is { } forced ? Math.Clamp(forced, 0, 3) : blue;
         EruptsSouthEast = overrides.EruptionSides == UwuP2RangedSide.R1SouthWest ? PartyRole.CasterDps : PartyRole.PhysRangedDps;
+        StartsWith = StartFromSetting.Of(overrides.StartFrom, UwuP2IfritParts.All);
     }
 
     public float Relative(float degrees) => Bearing(RelativeNorth + degrees);

@@ -9,7 +9,8 @@ namespace AnoMech.Scenarios.Uwu.P1Garuda;
 
 // One run's setup, every roll drawn here in the fight's order from the phase's own fork, each whether or not it is
 // forced, so forcing one leaves the others as the seed had them. Below the rolls, what the run learns as it plays (where
-// the songs land, the puddles to come, the bubble), which the strat reads.
+// the songs land, the puddles to come, the bubble), which the strat reads. Its times are on the phase's clock, which
+// runs from the pull whatever part the run starts from.
 public sealed class UwuP1GarudaState
 {
     private const string GarudasRolls = "uwu-p1-garuda";
@@ -42,6 +43,10 @@ public sealed class UwuP1GarudaState
     public PartyRole CleansesSecond => CleansesFirst == PartyRole.MeleeDpsA ? PartyRole.MeleeDpsB : PartyRole.MeleeDpsA;
     public PartyRole TakesTheLight { get; }
 
+    // Where the run starts (Start from), and when that is on the phase's clock.
+    public UwuP1GarudaPart StartsWith { get; }
+    public float StartsAt => UwuP1GarudaParts.FightClock(StartsWith);
+
     public List<Puddle> Puddles { get; } = [];
     public Vector2? Bubble { get; set; }
     public Vector2? BubbleWas { get; set; }
@@ -69,6 +74,7 @@ public sealed class UwuP1GarudaState
         SistersSongTargets = overrides.SistersSongTargetsPin ?? PickSongTargets(songOrder, overrides.SistersMistralSong.Resolve(party.PlayerRole));
         CleansesFirst = overrides.CleansesFirst == UwuP1Melee.M2 ? PartyRole.MeleeDpsB : PartyRole.MeleeDpsA;
         TakesTheLight = overrides.TakesTheLight == UwuP1Healer.H2 ? PartyRole.ShieldHealer : PartyRole.RegenHealer;
+        StartsWith = StartFromSetting.Of(overrides.StartFrom, UwuP1GarudaParts.All);
     }
 
     // The asked seats first, in the roll's order, then the roll's others; a seat asked to go without is skipped.

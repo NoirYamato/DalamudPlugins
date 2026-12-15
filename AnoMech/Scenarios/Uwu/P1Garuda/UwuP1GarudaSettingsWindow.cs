@@ -6,6 +6,7 @@ namespace AnoMech.Scenarios.Uwu.P1Garuda;
 
 public sealed class UwuP1GarudaSettingsWindow
 {
+    private static readonly string[] PartLabels = ["The pull", "Mistral Shriek", "Suparna and Chirada", "Mesohigh", "Woken Garuda"];
     private static readonly string[] HealerLabels = ["Auto", "H1", "H2"];
     private static readonly string[] SisterLabels = ["Auto", "North + East", "North + South", "North + West", "East + South", "East + West", "South + West"];
     private static readonly string[] YesNoLabels = ["Auto", "Yes", "No"];
@@ -29,6 +30,8 @@ public sealed class UwuP1GarudaSettingsWindow
         }
         if (SettingsGrid.Begin("##uwup1garuda"))
         {
+            Overrides.StartFrom = StartFromSetting.Row("##uwup1start", Overrides.StartFrom, UwuP1GarudaParts.All, PartLabels,
+                "The pull plays the whole phase. A later start puts Garuda, her plumes and sisters, the party and their Thermal Lows where the phase so far leaves them.");
             SettingsGrid.Section("Rolls");
             Overrides.MistralSongHealer = Combo("Mistral Song:", "##uwup1song", Overrides.MistralSongHealer, HealerLabels, 140,
                 "The healer Garuda's opening Mistral Song marks.");

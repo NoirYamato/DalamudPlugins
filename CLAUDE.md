@@ -766,6 +766,12 @@ says what it puts in place.
   value the build doesn't know reads as null (`StartFromSetting.Of`). Tests pin both ends with each scenario's internal
   `Parts`, which wins over Start from. The row is `StartFromSetting.Row`, with a tooltip naming what a later start puts
   in place.
+- A phase written as one flat timeline (UWU P1 to P3, UCoB) keeps its times on the phase's own clock and schedules
+  them through `Core/Game/PhaseClock.cs`, which plays nothing before the run's start and turns a phase time into a run
+  time (`RunTime`, for an auto-attack hold); state the strat reads (puddles, hazards) stays on the phase's clock. Its
+  strat shifts every beat at or after the start by the start and puts each seat where its last beat before the start
+  sent it (`Core/Game/Ai/LastSpots.cs`). Each part's setup was checked against a whole run at the same moment (party
+  statuses and stacks, the enemies up, where they stand and what they carry, tethers, the floor).
 - Upstream's TEA P3 Wormhole left the menu again for Alexander Prime's Start from at Wormhole (the user's ask).
 - `StartFromTests` lists the scenarios that offer it and plays every later part with the bots alone on
   `StartFromSeeds` seeds (2 by default; a run parameter as `SunnySeeds` is), each a sunny day of its own.
@@ -4310,6 +4316,11 @@ Built and tested in the cloud only (Linux container), never on the PC.
   reach) takes Beyond Limits; another seat than the strat's (H1 by default, the "Garuda's light" row), or nobody within
   10 s, fails the run. 4 s after she falls, MT,
   H1, H2 and R1 must each still hold one Thermal Low, which Ultima's Mesohighs need, or the run fails.
+- Start from (`UwuP1GarudaParts`): the pull, Mistral Shriek (36.3: she lands in the middle, the off tank holds both
+  Cyclones' Thermal Lows with the Spiny Plume fixated a yalm behind, and the last Satin Plume stands gathered), Suparna
+  and Chirada (81.0: three charges, her hold to 88.0, Thermal Low two on the OT and one on MT, H1, H2, R1 and R2),
+  Mesohigh (105.2: the same, the sisters spawned unseen) and Woken Garuda (136.6: woken, one Thermal Low on MT, H1,
+  H2 and R1). `UwuP1GarudaScenario.ThermalLowsAt` holds the stacks per part.
 - Settings: Mistral Song's healer and the sisters' pair (rolls), each seat's "sisters' song" (at most two Yes, never a
   tank), which melee cleanses first and which healer takes the light. Tests pin the rains, the Frictions and the song
   targets through internal pins, kept out of sync and the kept setup.
@@ -4366,6 +4377,10 @@ strat, EU `[LPDU] Light PF`, from the same sources as P1's. Party-only. Built an
   nobody (the party counts as shielded, the user's call). Incinerate is a 90-degree cone (UNVERIFIED) with Fire
   Resistance Down II 1.47 s after it. Crimson Cyclone kills in an 18 y wide line; the blue woken dash leaves a cross
   45 degrees either side of its line 2.15 s after it decides (UNVERIFIED). Flaming Crush is a stack that kills short.
+- Start from (`UwuP2IfritParts`): the opening dash, Infernal Nails (33.7: in the middle on the off tank, his hold to
+  36.6), Second Hellfire (72.3: woken, unseen in his jump) and Woken dashes (119.1: woken, unseen, the third Searing
+  Wind carried on its healer for what is left of it, pulsing on its beat). A later start turns the arena and track to
+  his at once.
 - Rolls (`UwuP2IfritState`): the opening dash's cardinal, the outer plumes (north or south, east or west), the nails'
   layout (the close pair's quadrant; relative north lies between them, the front is their intercardinal, as the user
   confirmed), the Fetters' DPS, both Howls' healers (the third is the other), the Flaming Crush targets (non-healers,
@@ -4405,6 +4420,11 @@ strat, EU `[LPDU] Light PF`, from the same sources as P1's. Party-only. Built an
   is a DoT), and charges Titan every 3 s while he touches it. The fourth charge wakes him, with his line; unwoken at
   72.0 the run fails ("Titan wasn't woken"). The healer's gaol is broken by the party on the fight's time (103.86) and
   leaves no sludge. Where each gaol stood is kept (`UwuP3TitanState.Gaols`) so a freed prisoner runs out from it.
+- Start from (`UwuP3TitanParts`): his landing, First jump (29.8: in the middle on the MT), Woken Landslide (73.0: woken
+  on the first jump's edge on the OT, the floor at 16 y, his hold after the second Weights), Second jump (84.2: the
+  same) and Merry-go-round (123.1: woken by the healer's gaol, the floor at 12 y with both ring beats played at once,
+  UNVERIFIED in game). A later start turns the arena and track to his and gives Ifrit's light (Beyond Limits) to its
+  taker. The Landslide part starts once the gaols' sludge has faded, as charging him from it isn't set up.
 - Rolls (`UwuP3TitanState`): Ifrit's fall point (from P2), the two jump cardinals, the safe side, the gaol targets
   (never the main tank; LPDU priority orders them), each Landslide's aim, each wave's weight targets (any seat, the
   main tank too), the healer's gaol and the merry-go-round's first bomb (the rest clockwise on the intercardinals 4.24

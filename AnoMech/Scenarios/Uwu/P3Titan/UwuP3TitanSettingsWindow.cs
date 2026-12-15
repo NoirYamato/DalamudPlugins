@@ -6,6 +6,7 @@ namespace AnoMech.Scenarios.Uwu.P3Titan;
 
 public sealed class UwuP3TitanSettingsWindow
 {
+    private static readonly string[] PartLabels = ["His landing", "First jump", "Woken Landslide", "Second jump", "Merry-go-round"];
     private static readonly string[] CardinalLabels = ["Auto", "North", "East", "South", "West"];
     private static readonly string[] HealerLabels = ["Auto", "H1", "H2"];
     private static readonly string[] YesNoLabels = ["Auto", "Yes", "No"];
@@ -30,6 +31,8 @@ public sealed class UwuP3TitanSettingsWindow
         }
         if (SettingsGrid.Begin("##uwup3titan"))
         {
+            Overrides.StartFrom = StartFromSetting.Row("##uwup3start", Overrides.StartFrom, UwuP3TitanParts.All, PartLabels,
+                "His landing plays the whole phase. A later start puts Titan, his shrunken floor, the party and Ifrit's light where the phase so far leaves them.");
             SettingsGrid.Section("Rolls");
             Overrides.FirstJump = Combo("First jump:", "##uwup3jump1", Overrides.FirstJump, CardinalLabels,
                 "The cardinal Titan jumps to after the first weights.");

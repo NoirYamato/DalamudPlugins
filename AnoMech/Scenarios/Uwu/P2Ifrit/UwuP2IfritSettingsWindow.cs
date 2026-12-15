@@ -6,6 +6,7 @@ namespace AnoMech.Scenarios.Uwu.P2Ifrit;
 
 public sealed class UwuP2IfritSettingsWindow
 {
+    private static readonly string[] PartLabels = ["The opening dash", "Infernal Nails", "Second Hellfire", "Woken dashes"];
     private static readonly string[] CardinalLabels = ["Auto", "North", "East", "South", "West"];
     private static readonly string[] NailsLabels = ["Auto", "N + NE close", "E + SE close", "S + SW close", "W + NW close"];
     private static readonly string[] HealerLabels = ["Auto", "H1", "H2"];
@@ -32,6 +33,8 @@ public sealed class UwuP2IfritSettingsWindow
         }
         if (SettingsGrid.Begin("##uwup2ifrit"))
         {
+            Overrides.StartFrom = StartFromSetting.Row("##uwup2start", Overrides.StartFrom, UwuP2IfritParts.All, PartLabels,
+                "The opening dash plays the whole phase. A later start puts Ifrit, his arena, the party and the Searing Wind where the phase so far leaves them.");
             SettingsGrid.Section("Rolls");
             Overrides.OpeningDash = Combo("Opening dash:", "##uwup2dash", Overrides.OpeningDash, CardinalLabels, 140,
                 "The cardinal Ifrit dashes from as the phase opens.");

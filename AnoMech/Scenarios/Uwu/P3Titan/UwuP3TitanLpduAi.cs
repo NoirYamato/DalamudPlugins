@@ -77,6 +77,9 @@ public sealed class UwuP3TitanLpduAi : IScenarioAi<UwuP3TitanState>
     private UwuP3TitanState state = null!;
     private SimWorld world = null!;
 
+    private const float MarksTheGaols = 46.31f;
+    private const float ClearsTheMarks = 58.0f;
+
     internal sealed record Beat(float At, Func<Vector2?[]> Spots, bool Plans = false, float Jitter = 0.3f, float? Arrival = null, float Until = float.MaxValue, bool KeepsTitan = false,
         float? ThenAt = null, float ThenUntil = float.MaxValue)
     {
@@ -87,12 +90,15 @@ public sealed class UwuP3TitanLpduAi : IScenarioAi<UwuP3TitanState>
     {
         Bind(s, w);
         var ai = new AiManager(world);
-        world.Events.Add(0f, () => PutEveryoneOn(OnTheNorthWall()));
-        foreach (var beat in Beats())
-            ai.Move(beat.At, () => AiMove.Create(SpotsOf(beat)).NaturalOrder(), beat.Jitter, beat.Arrival);
-        if (state.Automarkers != Automarkers.On) return;
-        ai.Automarker(46.31f, MarkTheGaolsInPriority);
-        ai.Automarker(58.0f, () => []);
+        var startsAt = state.StartsAt;
+        var beats = Beats();
+        // A later start finds each seat where its last beat sent it.
+        world.Events.Add(0f, () => PutEveryoneOn(startsAt > 0f ? LastSpots.Before(startsAt, beats.Select(beat => (beat.At, beat.Spots))) : OnTheNorthWall()));
+        foreach (var beat in beats.Where(beat => beat.At >= startsAt))
+            ai.Move(beat.At - startsAt, () => AiMove.Create(SpotsOf(beat)).NaturalOrder(), beat.Jitter, beat.Arrival - startsAt);
+        if (state.Automarkers != Automarkers.On || startsAt > MarksTheGaols) return;
+        ai.Automarker(MarksTheGaols - startsAt, MarkTheGaolsInPriority);
+        ai.Automarker(ClearsTheMarks - startsAt, () => []);
     }
 
     internal void Bind(UwuP3TitanState s, SimWorld w)

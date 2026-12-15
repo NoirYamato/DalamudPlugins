@@ -5,6 +5,9 @@ using AnoMech.Scenarios.Tea.P2Bjcc;
 using AnoMech.Scenarios.Tea.P3AlexanderPrime;
 using AnoMech.Scenarios.Tea.P4PerfectAlexander;
 using AnoMech.Scenarios.Top.P6Gauntlet;
+using AnoMech.Scenarios.Uwu.P1Garuda;
+using AnoMech.Scenarios.Uwu.P2Ifrit;
+using AnoMech.Scenarios.Uwu.P3Titan;
 using AnoMech.Scenarios.Uwu.P4Ultima;
 
 namespace AnoMech.Tests;
@@ -20,6 +23,9 @@ public class StartFromTests
         typeof(TeaP2BjccScenario),
         typeof(TeaP3AlexanderPrimeScenario),
         typeof(TeaP4PerfectAlexanderScenario),
+        typeof(UwuP1GarudaScenario),
+        typeof(UwuP2IfritScenario),
+        typeof(UwuP3TitanScenario),
         typeof(UwuP4UltimaScenario),
     ];
 
@@ -45,6 +51,21 @@ public class StartFromTests
 
         Assert.That(failures, Is.Empty, () => $"{failures.Count}/{seeds} seeds failed:{Environment.NewLine}" + string.Join(Environment.NewLine,
             failures.Select(run => $"{run}{Environment.NewLine}  replay: {run.ReplayTestCase}")));
+    }
+
+    [TestCaseSource(nameof(LaterStarts))]
+    public void ALaterStartTravelsToPeers(Type scenarioType, string part)
+    {
+        var sent = ((IScenario)Activator.CreateInstance(scenarioType)!).SettingsOverrides!;
+        var value = Enum.Parse(PartType(sent), part);
+        StartFromProperty(sent)!.SetValue(sent, value);
+        var peer = ((IScenario)Activator.CreateInstance(scenarioType)!).SettingsOverrides!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ScenarioSettingsSync.Apply(peer, ScenarioSettingsSync.Serialize(sent)!), Is.True);
+            Assert.That(StartFromProperty(peer)!.GetValue(peer), Is.EqualTo(value));
+        });
     }
 
     private static IEnumerable<TestCaseData> LaterStarts()

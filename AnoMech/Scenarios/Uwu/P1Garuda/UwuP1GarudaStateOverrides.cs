@@ -21,6 +21,9 @@ public sealed class UwuP1GarudaStateOverrides
     public UwuP1Melee CleansesFirst { get; set; } = UwuP1Melee.M1;
     public UwuP1Healer TakesTheLight { get; set; } = UwuP1Healer.H1;
 
+    // Where the run starts; null plays the whole phase from the pull.
+    public UwuP1GarudaPart? StartFrom { get; set; }
+
     // Tests pin these. Internal, so settings sync, the summary and a kept setup skip them.
     internal IReadOnlyList<IReadOnlyList<PartyRole>>? FeatherRainBaitsPin { get; set; }
     internal IReadOnlyList<PartyRole>? FrictionTargetsPin { get; set; }

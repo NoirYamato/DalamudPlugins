@@ -30,6 +30,7 @@ public sealed class UwuP1GarudaLpduAi : IScenarioAi<UwuP1GarudaState>
     private const float WheelReachClear = 10.8f;
     private const float OutOfGigastorm = 1.5f;
 
+    private static readonly Vector3 GarudaPull = new(0f, 0f, -7f);
     private static readonly Vector2 MainTankPulls = new(0f, -11f);
     private static readonly Vector2 OffTankIntercepts = new(0f, -3.6f);
     private static readonly Vector2 PartyAtThePull = new(0f, -1f);
@@ -70,9 +71,13 @@ public sealed class UwuP1GarudaLpduAi : IScenarioAi<UwuP1GarudaState>
     {
         Bind(s, w);
         ai = new AiManager(world);
-        world.Events.Add(0f, () => PutEveryoneOn(ThePull()));
-        foreach (var beat in Beats())
-            ai.Move(beat.At, () => AiMove.Create(beat.Plans ? Plan(beat) : beat.Spots()).NaturalOrder(), beat.Jitter);
+        var startsAt = state.StartsAt;
+        var beats = Beats();
+        // A later start finds each seat where its last beat sent it, facing Garuda in the middle.
+        if (startsAt > 0f) world.Events.Add(0f, () => PutEveryoneOn(LastSpots.Before(startsAt, beats.Select(beat => (beat.At, beat.Spots))), Vector3.Zero));
+        else world.Events.Add(0f, () => PutEveryoneOn(ThePull(), GarudaPull));
+        foreach (var beat in beats.Where(beat => beat.At >= startsAt))
+            ai.Move(beat.At - startsAt, () => AiMove.Create(beat.Plans ? Plan(beat) : beat.Spots()).NaturalOrder(), beat.Jitter);
     }
 
     internal void Bind(UwuP1GarudaState s, SimWorld w)
@@ -118,13 +123,13 @@ public sealed class UwuP1GarudaLpduAi : IScenarioAi<UwuP1GarudaState>
         return spots;
     }
 
-    private void PutEveryoneOn(Vector2?[] spots)
+    private void PutEveryoneOn(Vector2?[] spots, Vector3 facing)
     {
         foreach (var role in PerRole.All)
         {
             if (world.Party.Get(role) is not { } member || spots[(int)role] is not { } spot) continue;
             member.StopMoving();
-            member.SetPosition(new Placement(new Vector3(spot.X, 0f, spot.Y), 0f).Face(new Vector3(0f, 0f, -7f)));
+            member.SetPosition(new Placement(new Vector3(spot.X, 0f, spot.Y), 0f).Face(facing));
         }
     }
 

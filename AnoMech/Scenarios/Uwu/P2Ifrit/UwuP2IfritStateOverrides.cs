@@ -24,6 +24,9 @@ public sealed class UwuP2IfritStateOverrides
     public PerRoleSetting<bool> FlamingCrush { get; set; } = new();
     public UwuP2RangedSide EruptionSides { get; set; } = UwuP2RangedSide.R1SouthEast;
 
+    // Where the run starts; null plays the whole phase from the opening dash.
+    public UwuP2IfritPart? StartFrom { get; set; }
+
     // Tests pin these. Internal, so settings sync, the summary and a kept setup skip them.
     internal IReadOnlyList<PartyRole>? FlamingCrushTargetsPin { get; set; }
     internal UwuP2Healer? SecondSearingWindPin { get; set; }

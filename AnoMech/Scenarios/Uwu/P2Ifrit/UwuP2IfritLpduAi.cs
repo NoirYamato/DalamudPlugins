@@ -42,9 +42,12 @@ public sealed class UwuP2IfritLpduAi : IScenarioAi<UwuP2IfritState>
     {
         Bind(s, w);
         var ai = new AiManager(world);
-        world.Events.Add(0f, () => PutEveryoneOn(InTheMiddle()));
-        foreach (var beat in Beats())
-            ai.Move(beat.At, () => AiMove.Create(beat.Spots()).NaturalOrder(), beat.Jitter, sprint: beat.Sprint);
+        var startsAt = state.StartsAt;
+        var beats = Beats();
+        // A later start finds each seat where its last beat sent it.
+        world.Events.Add(0f, () => PutEveryoneOn(startsAt > 0f ? LastSpots.Before(startsAt, beats.Select(beat => (beat.At, beat.Spots))) : InTheMiddle()));
+        foreach (var beat in beats.Where(beat => beat.At >= startsAt))
+            ai.Move(beat.At - startsAt, () => AiMove.Create(beat.Spots()).NaturalOrder(), beat.Jitter, sprint: beat.Sprint);
     }
 
     internal void Bind(UwuP2IfritState s, SimWorld w)

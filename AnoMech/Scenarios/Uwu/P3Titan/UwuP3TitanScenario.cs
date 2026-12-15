@@ -92,8 +92,10 @@ public sealed class UwuP3TitanScenario : IScenario
     private static readonly (float Bearing, float Out) MerryGoRoundSpot = (-5f, 3.2f);
     private static readonly (float Bearing, float Out) LandslideSpot = (-20f, 5.3f);
     private const float WeightGoesOff = 2.5f;
+    private const float SecondWeightsAt = 70.28f;
     // His first swing after the second Weight of the Land's bar comes a full swing after it goes off, woken or not.
     private const float SwingAfterTheSecondWeights = 3.03f;
+    private const float SwingAfterTheSecondWeightsAt = SecondWeightsAt + WeightGoesOff + SwingAfterTheSecondWeights;
 
     private SimWorld world = null!;
     private SimParty party = null!;
@@ -106,6 +108,7 @@ public sealed class UwuP3TitanScenario : IScenario
     private readonly Dictionary<SimEnemy, PartyRole> gaols = [];
     private readonly List<Sludge> sludges = [];
     private float? titanChargesAt;
+    private PhaseClock clock = null!;
 
     internal UwuP3TitanState? State => state;
 
@@ -134,97 +137,99 @@ public sealed class UwuP3TitanScenario : IScenario
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<UwuP3TitanState>)AiStrats[idx]).Run(state, world);
 
+        clock = new PhaseClock(world.Events, state.StartsAt);
         world.Events.Add(0f, () => utils.SpawnArenaFloor());
         world.Events.Add(0f, SpawnTitan);
-        world.Events.Add(2.56f, () => titan?.Cast(Actions.GeocrushLanding));
-        world.Events.Add(5.15f, ShowsAsHeLands);
-        UwuLight.DropAt(world, 2.1f, Ground(state.IfritsLight), "Ifrit", state.TakesIfritsLight);
-        world.Events.Add(7.93f, () => TargetableOn(PartyRole.MainTank));
-        world.Events.Add(7.93f, () => titan?.BattleTalk(BattleTalkId.TrembleBeforeTheMightOfTheEarth, 4000));
-        world.Events.Add(7.93f, () => autos.HoldUntil(16.06f));
-        world.Events.Add(7.96f, () => titan?.Cast(Actions.EarthenFury));
+        if (state.StartsWith != UwuP3TitanPart.Landing) world.Events.Add(0f, PickUpMidPhase);
+        clock.Add(2.56f, () => titan?.Cast(Actions.GeocrushLanding));
+        clock.Add(5.15f, ShowsAsHeLands);
+        if (clock.Plays(0f)) UwuLight.DropAt(world, 2.1f, Ground(state.IfritsLight), "Ifrit", state.TakesIfritsLight);
+        clock.Add(7.93f, () => TargetableOn(PartyRole.MainTank));
+        clock.Add(7.93f, () => titan?.BattleTalk(BattleTalkId.TrembleBeforeTheMightOfTheEarth, 4000));
+        clock.Add(7.93f, () => autos.HoldUntil(clock.RunTime(16.06f)));
+        clock.Add(7.96f, () => titan?.Cast(Actions.EarthenFury));
         // Ifrit's arena and track until here, 2.23 s after Earthen Fury hits (32 of the user's pulls, within 0.03 s).
-        world.Events.Add(13.22f, () => UwuZone.TurnTo(world, UwuZone.TitansWeather, UwuZone.TitansTrack));
-        world.Events.Add(16.06f, () => titan?.BattleTalk(BattleTalkId.SonsOfMan, 4000));
-        world.Events.Add(19.19f, () => Buster(Actions.RockBuster, PartyRole.MainTank));
-        world.Events.Add(22.31f, () => Buster(Actions.MountainBuster, PartyRole.MainTank));
-        world.Events.Add(24.41f, () => Weights(0, bar: true));
-        world.Events.Add(27.44f, () => Weights(1, bar: false));
+        clock.Add(13.22f, () => UwuZone.TurnTo(world, UwuZone.TitansWeather, UwuZone.TitansTrack));
+        clock.Add(16.06f, () => titan?.BattleTalk(BattleTalkId.SonsOfMan, 4000));
+        clock.Add(19.19f, () => Buster(Actions.RockBuster, PartyRole.MainTank));
+        clock.Add(22.31f, () => Buster(Actions.MountainBuster, PartyRole.MainTank));
+        clock.Add(24.41f, () => Weights(0, bar: true));
+        clock.Add(27.44f, () => Weights(1, bar: false));
 
         Jump(32.67f, state.FirstJumpBearing, FirstShrinkRadius, beat: 0x1, mask: 0x2);
-        world.Events.Add(38.04f, () => TargetableOn(PartyRole.MainTank));
-        world.Events.Add(38.04f, () => autos.HoldUntil(66.17f));
-        world.Events.Add(38.13f, () => titan?.Cast(ActionId.BoulderTitan, animationLock: BoulderLock));
-        world.Events.Add(40.12f, SpawnUpheavalBombs);
-        world.Events.Add(40.23f, () => titan?.Cast(Actions.Upheaval));
-        world.Events.Add(40.86f, () => PopInBombs(bombs, 0, 5));
-        world.Events.Add(41.16f, () => BuryBombs(bombs, 0, 5));
-        world.Events.Add(43.26f, () => CastBursts(bombs, 0, 5));
-        world.Events.Add(46.34f, RockThrowAtGaolTargets);
-        world.Events.Add(47.44f, () => ClearBurstBombs(bombs, 0, 5));
-        world.Events.Add(48.07f, () => bombs[5] = SpawnBomb(state.SixthBomb));
-        world.Events.Add(48.53f, () => Landslide(0, woken: false));
-        world.Events.Add(48.79f, () => PopInBombs(bombs, 5, 1));
-        world.Events.Add(49.20f, () => BuryBombs(bombs, 5, 1));
-        world.Events.Add(51.26f, () => Jail(state.GaolTargets));
-        world.Events.Add(51.30f, () => CastBursts(bombs, 5, 1));
-        world.Events.Add(52.13f, () => SpawnGaols(state.GaolTargets));
-        world.Events.Add(52.96f, PopInGaols);
-        world.Events.Add(53.00f, () => Landslide(1, woken: false));
-        world.Events.Add(53.36f, GaolsTargetable);
-        world.Events.Add(53.40f, () => CastGraniteImpact(Actions.GraniteImpactLong));
-        world.Events.Add(55.44f, () => ClearBurstBombs(bombs, 5, 1));
+        clock.Add(38.04f, () => TargetableOn(PartyRole.MainTank));
+        clock.Add(38.04f, () => autos.HoldUntil(clock.RunTime(66.17f)));
+        clock.Add(38.13f, () => titan?.Cast(ActionId.BoulderTitan, animationLock: BoulderLock));
+        clock.Add(40.12f, SpawnUpheavalBombs);
+        clock.Add(40.23f, () => titan?.Cast(Actions.Upheaval));
+        clock.Add(40.86f, () => PopInBombs(bombs, 0, 5));
+        clock.Add(41.16f, () => BuryBombs(bombs, 0, 5));
+        clock.Add(43.26f, () => CastBursts(bombs, 0, 5));
+        clock.Add(46.34f, RockThrowAtGaolTargets);
+        clock.Add(47.44f, () => ClearBurstBombs(bombs, 0, 5));
+        clock.Add(48.07f, () => bombs[5] = SpawnBomb(state.SixthBomb));
+        clock.Add(48.53f, () => Landslide(0, woken: false));
+        clock.Add(48.79f, () => PopInBombs(bombs, 5, 1));
+        clock.Add(49.20f, () => BuryBombs(bombs, 5, 1));
+        clock.Add(51.26f, () => Jail(state.GaolTargets));
+        clock.Add(51.30f, () => CastBursts(bombs, 5, 1));
+        clock.Add(52.13f, () => SpawnGaols(state.GaolTargets));
+        clock.Add(52.96f, PopInGaols);
+        clock.Add(53.00f, () => Landslide(1, woken: false));
+        clock.Add(53.36f, GaolsTargetable);
+        clock.Add(53.40f, () => CastGraniteImpact(Actions.GraniteImpactLong));
+        clock.Add(55.44f, () => ClearBurstBombs(bombs, 5, 1));
         Tumults(57.34f, 8, 1.1157f);
-        world.Events.Add(66.50f, () => TargetOn(PartyRole.OffTank));
-        world.Events.Add(70.28f, () => Weights(2, bar: true));
-        world.Events.Add(70.28f, () => autos.HoldUntil(70.28f + WeightGoesOff + SwingAfterTheSecondWeights));
-        world.Events.Add(72.00f, FailUnlessTitanWoke);
-        world.Events.Add(73.31f, () => Weights(3, bar: false));
-        world.Events.Add(76.04f, () => Landslide(2, woken: true));
+        clock.Add(66.50f, () => TargetOn(PartyRole.OffTank));
+        clock.Add(SecondWeightsAt, () => Weights(2, bar: true));
+        clock.Add(SecondWeightsAt, () => autos.HoldUntil(clock.RunTime(SwingAfterTheSecondWeightsAt)));
+        clock.Add(72.00f, FailUnlessTitanWoke);
+        clock.Add(73.31f, () => Weights(3, bar: false));
+        clock.Add(76.04f, () => Landslide(2, woken: true));
 
         Jump(87.01f, state.SecondJumpBearing, SecondShrinkRadius, beat: 0x10, mask: 0x20);
-        world.Events.Add(92.38f, () => TargetableOn(PartyRole.OffTank));
-        world.Events.Add(92.38f, () => titan?.BattleTalk(BattleTalkId.ForTheeMyHatredIsUnending, 4000));
-        world.Events.Add(92.38f, () => autos.HoldUntil(93.40f));
-        world.Events.Add(92.47f, () => RockThrow(state.JailedHealer));
-        world.Events.Add(92.50f, () => WalksTo(GaolWindowSpot));
-        world.Events.Add(97.42f, () => Jail([state.JailedHealer]));
-        world.Events.Add(98.36f, () => SpawnGaols([state.JailedHealer]));
-        world.Events.Add(99.05f, PopInGaols);
-        world.Events.Add(99.51f, GaolsTargetable);
-        world.Events.Add(99.55f, () => CastGraniteImpact(Actions.GraniteImpactShort));
-        world.Events.Add(HealerGaolBroken, BreakTheHealersGaol);
-        world.Events.Add(104.87f, () => Landslide(3, woken: true));
+        clock.Add(92.38f, () => TargetableOn(PartyRole.OffTank));
+        clock.Add(92.38f, () => titan?.BattleTalk(BattleTalkId.ForTheeMyHatredIsUnending, 4000));
+        clock.Add(92.38f, () => autos.HoldUntil(clock.RunTime(93.40f)));
+        clock.Add(92.47f, () => RockThrow(state.JailedHealer));
+        clock.Add(92.50f, () => WalksTo(GaolWindowSpot));
+        clock.Add(97.42f, () => Jail([state.JailedHealer]));
+        clock.Add(98.36f, () => SpawnGaols([state.JailedHealer]));
+        clock.Add(99.05f, PopInGaols);
+        clock.Add(99.51f, GaolsTargetable);
+        clock.Add(99.55f, () => CastGraniteImpact(Actions.GraniteImpactShort));
+        clock.Add(HealerGaolBroken, BreakTheHealersGaol);
+        clock.Add(104.87f, () => Landslide(3, woken: true));
         Tumults(112.23f, 6, 1.116f);
-        world.Events.Add(119.96f, () => Buster(Actions.RockBuster, PartyRole.OffTank));
-        world.Events.Add(124.07f, () => Buster(Actions.MountainBuster, PartyRole.OffTank));
+        clock.Add(119.96f, () => Buster(Actions.RockBuster, PartyRole.OffTank));
+        clock.Add(124.07f, () => Buster(Actions.MountainBuster, PartyRole.OffTank));
 
-        world.Events.Add(126.17f, () => titan?.Cast(ActionId.BoulderTitan, animationLock: BoulderLock));
-        world.Events.Add(126.17f, () => TargetOn(PartyRole.MainTank));
-        world.Events.Add(126.17f, () => WalksTo(MerryGoRoundSpot));
-        world.Events.Add(131.00f, () => WalksTo(LandslideSpot));
-        world.Events.Add(126.20f, ForewarnTheMerryGoRound);
+        clock.Add(126.17f, () => titan?.Cast(ActionId.BoulderTitan, animationLock: BoulderLock));
+        clock.Add(126.17f, () => TargetOn(PartyRole.MainTank));
+        clock.Add(126.17f, () => WalksTo(MerryGoRoundSpot));
+        clock.Add(131.00f, () => WalksTo(LandslideSpot));
+        clock.Add(126.20f, ForewarnTheMerryGoRound);
         for (var i = 0; i < MerryGoRoundDrops.Length; i++)
         {
             var order = i;
             var bury = MerryGoRoundDrops[i] + BuryAfterAdd;
-            world.Events.Add(MerryGoRoundDrops[i], () => merryGoRoundBombs[order] = SpawnBomb(state.MerryGoRoundBomb(order)));
-            world.Events.Add(MerryGoRoundDrops[i] + ShowsAfterAdd, () => PopInBombs(merryGoRoundBombs, order, 1));
-            world.Events.Add(bury, () => BuryBombs(merryGoRoundBombs, order, 1));
-            world.Events.Add(bury + BurstAfterBury, () => CastBursts(merryGoRoundBombs, order, 1));
-            world.Events.Add(bury + BurstAfterBury + BurstGoesAfter, () => ClearBurstBombs(merryGoRoundBombs, order, 1));
+            clock.Add(MerryGoRoundDrops[i], () => merryGoRoundBombs[order] = SpawnBomb(state.MerryGoRoundBomb(order)));
+            clock.Add(MerryGoRoundDrops[i] + ShowsAfterAdd, () => PopInBombs(merryGoRoundBombs, order, 1));
+            clock.Add(bury, () => BuryBombs(merryGoRoundBombs, order, 1));
+            clock.Add(bury + BurstAfterBury, () => CastBursts(merryGoRoundBombs, order, 1));
+            clock.Add(bury + BurstAfterBury + BurstGoesAfter, () => ClearBurstBombs(merryGoRoundBombs, order, 1));
         }
-        world.Events.Add(128.27f, () => Weights(4, bar: false));
-        world.Events.Add(131.30f, () => Weights(5, bar: false));
-        world.Events.Add(134.28f, () => Weights(6, bar: false));
-        world.Events.Add(134.53f, () => Landslide(4, woken: true));
-        world.Events.Add(144.92f, () => Buster(Actions.RockBuster, PartyRole.MainTank));
-        world.Events.Add(149.01f, () => Buster(Actions.MountainBuster, PartyRole.MainTank));
-        world.Events.Add(151.10f, () => Weights(7, bar: true));
-        world.Events.Add(154.15f, () => Weights(8, bar: false));
-        world.Events.Add(157.14f, () => Weights(9, bar: false));
+        clock.Add(128.27f, () => Weights(4, bar: false));
+        clock.Add(131.30f, () => Weights(5, bar: false));
+        clock.Add(134.28f, () => Weights(6, bar: false));
+        clock.Add(134.53f, () => Landslide(4, woken: true));
+        clock.Add(144.92f, () => Buster(Actions.RockBuster, PartyRole.MainTank));
+        clock.Add(149.01f, () => Buster(Actions.MountainBuster, PartyRole.MainTank));
+        clock.Add(151.10f, () => Weights(7, bar: true));
+        clock.Add(154.15f, () => Weights(8, bar: false));
+        clock.Add(157.14f, () => Weights(9, bar: false));
         Tumults(161.72f, 8, 1.11f);
-        world.Events.Add(175.00f, Falls);
+        clock.Add(175.00f, Falls);
     }
 
     // A gaol bursts when a bomb's Burst or another gaol's Freefire hits it.
@@ -253,15 +258,51 @@ public sealed class UwuP3TitanScenario : IScenario
 
     private static float Facing(Vector3 from, Vector3 to) => MathF.Atan2(to.X - from.X, to.Z - from.Z);
 
-    private void SpawnTitan() =>
+    // From his landing he comes down unseen in the middle. Later he stands where the phase so far left him, in the
+    // middle before the first jump, on its edge after it, by the healer's gaol after the second, and woken from the
+    // Landslide on.
+    private void SpawnTitan()
+    {
+        var part = state.StartsWith;
+        var woken = part >= UwuP3TitanPart.WokenLandslide;
+        var at = part switch
+        {
+            UwuP3TitanPart.Landing or UwuP3TitanPart.FirstJump => new Placement(Vector3.Zero, MathF.PI),
+            UwuP3TitanPart.MerryGoRound => new Placement(Ground(At(state.SecondJumpBearing + GaolWindowSpot.Bearing, GaolWindowSpot.Out)), 0f),
+            _ => OnTheEdge(state.FirstJumpBearing),
+        };
         titan = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.Titan,
             NameId: BNpcNameId.Titan,
             Level: Level,
-            Targetable: false,
+            Targetable: part != UwuP3TitanPart.Landing,
             LayoutId: BNpcLayoutId.Titan,
-            Visibility: SpawnVisibility.HiddenUntilShown,
-            Placement: new Placement(Vector3.Zero, MathF.PI)));
+            Visibility: part == UwuP3TitanPart.Landing ? SpawnVisibility.HiddenUntilShown : SpawnVisibility.Visible,
+            Placement: at,
+            Statuses: woken ? WokenAtSpawn(isUltima: false) : null,
+            AnimationState: woken ? AwakenedAnimationState : (byte)0));
+    }
+
+    // A later start turns the arena and track to his at once and sets up what the phase so far leaves: Ifrit's light
+    // on its taker, his tank, the floor shrunk by each jump so far, and his hold after the second Weights.
+    private void PickUpMidPhase()
+    {
+        var part = state.StartsWith;
+        UwuZone.TurnTo(world, UwuZone.TitansWeather, UwuZone.TitansTrack);
+        if (Get(state.TakesIfritsLight) is { } taker && taker.IsAlive()) taker.AddStatus(StatusId.BeyondLimits);
+        TargetOn(part is UwuP3TitanPart.FirstJump ? PartyRole.MainTank : PartyRole.OffTank);
+        if (part > UwuP3TitanPart.FirstJump)
+        {
+            UwuZone.Instance.TitanArena?.PlayBeat(0x1, 0x2);
+            ShrinkTheFloor(FirstShrinkRadius);
+        }
+        if (part > UwuP3TitanPart.SecondJump)
+        {
+            UwuZone.Instance.TitanArena?.PlayBeat(0x10, 0x20);
+            ShrinkTheFloor(SecondShrinkRadius);
+        }
+        if (part == UwuP3TitanPart.WokenLandslide) autos.HoldUntil(clock.RunTime(SwingAfterTheSecondWeightsAt));
+    }
 
     private void TargetableOn(PartyRole role)
     {
@@ -296,7 +337,7 @@ public sealed class UwuP3TitanScenario : IScenario
             if (Get(role) is not { } target || !target.IsAlive() || IsJailed(target)) continue;
             var at = target.Position;
             CastOnLocation(titan, Actions.WeightOfTheLand, at);
-            state.AddCircle(Flat(at), WeightRadius, world.Events.Elapsed + WeightDecides);
+            state.AddCircle(Flat(at), WeightRadius, clock.Now + WeightDecides);
         }
     }
 
@@ -310,20 +351,24 @@ public sealed class UwuP3TitanScenario : IScenario
 
     private void Jump(float castAt, float bearing, float shrinksTo, uint beat, uint mask)
     {
-        world.Events.Add(castAt - TurnsBeforeJump, () => FaceJump(bearing));
-        world.Events.Add(castAt - UntargetableBeforeJump, () => titan?.SetTargetable(false));
-        world.Events.Add(castAt - LeavesBeforeJump, () => titan?.PlayActionTimeline(ActionTimelineId.WarpStart));
-        world.Events.Add(castAt - MovesBeforeJump, () => MoveToEdge(bearing));
-        world.Events.Add(castAt, () => titan?.Cast(Actions.GeocrushJump));
-        world.Events.Add(castAt, () => UwuZone.Instance.TitanArena?.PlayBeat(beat, mask));
-        world.Events.Add(castAt + ShowsAfterJump, ShowsAsHeLands);
-        world.Events.Add(castAt + FloorShrinksAfterJump, () => world.EnforceArenaBoundary(new CircleArena(shrinksTo), ShrunkenFloorDeath));
+        clock.Add(castAt - TurnsBeforeJump, () => FaceJump(bearing));
+        clock.Add(castAt - UntargetableBeforeJump, () => titan?.SetTargetable(false));
+        clock.Add(castAt - LeavesBeforeJump, () => titan?.PlayActionTimeline(ActionTimelineId.WarpStart));
+        clock.Add(castAt - MovesBeforeJump, () => MoveToEdge(bearing));
+        clock.Add(castAt, () => titan?.Cast(Actions.GeocrushJump));
+        clock.Add(castAt, () => UwuZone.Instance.TitanArena?.PlayBeat(beat, mask));
+        clock.Add(castAt + ShowsAfterJump, ShowsAsHeLands);
+        clock.Add(castAt + FloorShrinksAfterJump, () => ShrinkTheFloor(shrinksTo));
     }
 
-    private void MoveToEdge(float bearing)
+    private void ShrinkTheFloor(float to) => world.EnforceArenaBoundary(new CircleArena(to), ShrunkenFloorDeath);
+
+    private void MoveToEdge(float bearing) => titan?.SetPosition(OnTheEdge(bearing));
+
+    private static Placement OnTheEdge(float bearing)
     {
         var edge = Ground(At(bearing, JumpRadius));
-        titan?.SetPosition(new Placement(edge, Facing(edge, Vector3.Zero)));
+        return new Placement(edge, Facing(edge, Vector3.Zero));
     }
 
     // He stays hidden through his Geocrush's bar and shows just before it ends.
@@ -333,9 +378,9 @@ public sealed class UwuP3TitanScenario : IScenario
     // He doesn't swing between the Tumults of a set.
     private void Tumults(float from, int count, float every)
     {
-        for (var i = 0; i < count; i++) world.Events.Add(from + i * every, Tumult);
+        for (var i = 0; i < count; i++) clock.Add(from + i * every, Tumult);
         var last = from + (count - 1) * every;
-        world.Events.Add(from, () => autos.HoldUntil(last + SwingAfterTheLastTumult));
+        clock.Add(from, () => autos.HoldUntil(clock.RunTime(last + SwingAfterTheLastTumult)));
     }
 
     private void FailUnlessTitanWoke()
@@ -354,7 +399,7 @@ public sealed class UwuP3TitanScenario : IScenario
         titan.SetPosition(new Placement(titan.Position, rotation));
         titan.Cast(woken ? Actions.LandslideTitanWoken : Actions.LandslideTitanNormal);
         var origin = titan.Position;
-        var now = world.Events.Elapsed;
+        var now = clock.Now;
         Lines(origin, rotation, Geometry.TitanLandslideOffsets.ToArray(), Actions.LandslideLine, now + LandslideDecides);
         if (!woken) return;
         var second = Geometry.TitanLandslideAwakenOffsets.ToArray();
@@ -542,7 +587,7 @@ public sealed class UwuP3TitanScenario : IScenario
         });
         var sludge = new Sludge(Flat(at));
         sludges.Add(sludge);
-        state.AddCircle(Flat(at), SludgeRadius, world.Events.Elapsed + SludgeFadesAfter);
+        state.AddCircle(Flat(at), SludgeRadius, clock.Now + SludgeFadesAfter);
         var obstacle = world.Obstacles.Add(new CircleObstacle(Flat(at), SludgeAvoidRadius));
         world.Events.Add(SludgeArmsAfter, () => sludge.Armed = true);
         world.Events.Add(SludgeFadesAfter, () =>

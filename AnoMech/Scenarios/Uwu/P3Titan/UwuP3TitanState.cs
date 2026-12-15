@@ -61,6 +61,11 @@ public sealed class UwuP3TitanState
     public List<Hazard> Hazards { get; } = [];
     public Vector2 TitanAt { get; set; }
 
+    // Where the run starts (Start from), and when that is on the phase's clock, which runs from his landing; the
+    // hazards' times are on it too.
+    public UwuP3TitanPart StartsWith { get; }
+    public float StartsAt => UwuP3TitanParts.FightClock(StartsWith);
+
     // A circle (Size its radius) or a line from Origin along Direction (Size its half-width), deciding whom it hits At.
     public readonly record struct Hazard(Vector2 Origin, Vector2 Direction, float Size, float At, bool IsLine)
     {
@@ -117,6 +122,7 @@ public sealed class UwuP3TitanState
         TakesIfritsLight = overrides.TakesIfritsLight == UwuP3Ranged.R1 ? PartyRole.PhysRangedDps : PartyRole.CasterDps;
         TakesTitansLight = overrides.TakesTitansLight == UwuP3Melee.M2 ? PartyRole.MeleeDpsB : PartyRole.MeleeDpsA;
         Automarkers = overrides.Automarkers;
+        StartsWith = StartFromSetting.Of(overrides.StartFrom, UwuP3TitanParts.All);
     }
 
     public Vector2 IfritsLight => At(IfritFell, IfritFellRadius);
