@@ -5,6 +5,7 @@ using AnoMech.Scenarios.Fru.P1Fatebreaker;
 using AnoMech.Scenarios.Fru.P2Usurper;
 using AnoMech.Scenarios.Fru.P3Oracle;
 using AnoMech.Scenarios.Fru.P4UsurperOracle;
+using AnoMech.Scenarios.Fru.P5Pandora;
 using AnoMech.Scenarios.Tea.P1LivingLiquid;
 using AnoMech.Scenarios.Tea.P2Bjcc;
 using AnoMech.Scenarios.Tea.P3AlexanderPrime;
@@ -47,6 +48,7 @@ public class StartFromTests
         typeof(FruP2UsurperScenario),
         typeof(FruP3OracleScenario),
         typeof(FruP4UsurperOracleScenario),
+        typeof(FruP5PandoraScenario),
     ];
 
     [Test]
