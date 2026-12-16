@@ -370,41 +370,40 @@ detached worktree.
     born there, and `-Shards` defaults to one per CPU in the mask (4); it restores its own priority on its way
     out. The build passes `--disable-build-servers`: Roslyn starts its shared compiler server at normal priority
     whatever its parent runs at. `-Affinity 0xFF00` (8 CPUs, so 8 shards) is faster when nobody needs the PC.
-  - The shards are dealt from `$Buckets` by each bucket's single-process time, heaviest onto the lightest shard. A
-    shard takes what its buckets match that no earlier shard took and the shard holding the rest takes everything
-    else, so every test runs once, a new one included. When the shards' times drift apart, refresh the bucket
-    times or split a bucket; keep `[Explicit]` tests out of every bucket, since a filter that selects one can run
-    it. The catalog's sunny days are split by family (`catalog-top`, `catalog-dancing`, `catalog-black-hole`,
-    `catalog-fru`, `catalog-tea`, `catalog-other`), and the Wormhole human suite has a bucket of its own
-    (`tea-p3-wormhole-human`). Every bucket's time is from a full run with `-Shards 2` after the bd24935 merge, but
-    TEA P2's own (`tea-p2-jump-human`, `tea-p2-chakrams-human`, `tea-p2-missile-human`, `tea-p2-verdict-human`,
-    `tea-p2-whole-human` and `tea-p2-bjcc`) and those its parts changed (`tea-p1-human`, `catalog-tea`, `pause` and
-    `rest`), each the sum of its tests' times in a `dotnet test` process of its own, apart from the gate, which runs
-    them faster than a gate's shard beside another does (`rest` timed at the full run's seeds only: its quick time is
-    the one before). TEA P4's (`tea-p4-finalword-human`, `tea-p4-alpha-human`, `tea-p4-beta-human` and `tea-p4`, every
-    other `TeaP4` class, the report's P4 tests among them) and `catalog-tea`, which P4's sunny day joined, are timed the
-    same way; the shared pieces' tests (`TeaPlaintsTests`, `TeaTankShareTests`, `TeaBossTests`), `TeaZoneTests`' P4
-    cases and `FakePlayerPressesTests` run in `rest`, which was not retimed for them (under a second), and P4's pause
-    sweep falls to `pause` and its `StratLintTests` cases to `rest`, neither retimed. TEA P3 Alexander Prime's
-    (`tea-p3-human`, its human suite, and `tea-p3`, every other `TeaP3AlexanderPrime` class) and `catalog-tea`, which its
-    sunny day joined, were timed on a Linux cloud container, each the sum of its tests' times in a process of its own,
-    and scaled to the PC by `tea-p4`'s ratio there (the container took 1.95 times as long); its pause sweep falls to
-    `pause` and its `StratLintTests` cases to `rest`, neither retimed. Every `tea-p*` bucket carries its phase (`TeaP1`
-    to `TeaP4`) as TOP's carry theirs (`catalog-tea` carries none); only `TeaP3` and `TeaP4` are a `-Phase`, so the
-    others drop out of every phase's run.
+  - The shards are dealt from `$Buckets` by each bucket's time, heaviest onto the lightest shard. A shard takes what
+    its buckets match that no earlier shard took and the shard holding the rest takes everything else, so every test
+    runs once, a new one included. When the shards' times drift apart, refresh the bucket times or split a bucket, and
+    give a new fight's tests buckets of their own, or they pile into the rest's shard; keep `[Explicit]` tests out of
+    every bucket, since a filter that selects one can run it. The catalog's sunny days are split by family
+    (`catalog-top`, `catalog-dancing`, `catalog-black-hole`, `catalog-fru`, `catalog-tea`, `catalog-uwu`,
+    `catalog-ucob`, `catalog-other`), and the Wormhole human suite has a bucket of its own (`tea-p3-wormhole-human`).
+    UWU's tests have `uwu-p4-human` (Ultima's human suite), `uwu-human` (the other primals' human suites) and `uwu`
+    (every other `Uwu*` class), and UCoB's have `ucob` (every `Ucob*` class); until they had them, all of them fell to
+    the rest, whose shard ran about 17 minutes past the others (the 0.5.2.17 gate: 46:25 against about 28:30). Every
+    bucket's time, and the rest's quick time (its part outside the human suites), is the sum of its tests' durations
+    with every shard busy in the PC's full gate at 3e601160 (0.5.2.17, `TestResults\gate\20261216-014019-full`), so
+    `-Plan`'s seconds are the PC gate's. A test that ran after the other shards had finished ran about 1.5 times as
+    fast there (likely as the mask's 4 CPUs are two cores' hyperthreads, so a shard left alone has a core to itself):
+    those (about 17 minutes of the rest's shard, UCoB's and UWU's tests among them) count at their time in a cloud
+    gate's busy stretch at b86ddacd, times 1.14, the PC's time over the cloud's for the tests both ran busy. To
+    refresh them, add up each bucket's `UnitTestResult` durations over a green full gate's `shard*.trx`, counting a
+    test that ran after the first shard finished as above. Every `tea-p*` bucket carries its phase (`TeaP1` to
+    `TeaP4`) as TOP's carry theirs (`catalog-tea` carries none), and UWU's and UCoB's carry `Uwu` and `Ucob`, their
+    sunny days' buckets included; only `TeaP3` and `TeaP4` are a `-Phase`, so the others drop out of every phase's
+    run.
     Upstream's ignored `LinkInterruptionTests` (Merging) have no bucket: they fall to the rest, skipped. Upstream's DSR
     P3 Nidhogg, from v0.5.2.0, has none either: its sunny days fall to `catalog-other`, its pause sweep to `pause`,
     its `PeerParityTests` cases to `peer-parity` and its `DebugBotReplayTests` cases to `debug-bot-replay`, and its
-    own tests and its `StratLintTests`, `FallingBehindTests` and `ResultMarkTests` cases to the rest, none of those
-    buckets retimed.
-  - `-Preset full` (the default) runs everything at the run settings' seeds: about 49 minutes with `-Shards 2` (the
-    buckets give each shard about 39), the tests' own times summing to about 95, and the PC's CPU load staying under a
-    quarter. `-Preset quick` drops the `*HumanTests` suites and runs 4 sunny-day seeds and 1 pause seed, about 7 minutes
-    with `-Shards 2`; `-Phase P3` runs one TOP phase's `TopP3*` classes and the catalog-wide tests' cases for its
-    scenarios, `-Phase TeaP3` TEA P3's `TeaP3*` classes, Wormhole's and Alexander Prime's, and the catalog-wide cases
-    for Alexander Prime, and `-Phase TeaP4` TEA P4's `TeaP4*` classes and the catalog-wide cases for "Perfect Alexander" (about 3
-    minutes each with `-Shards 2`; the family pieces' own tests are not in them), with `-Preset quick` too if wanted;
-    `-SunnySeeds 2000` makes any of them a soak.
+    own tests and its `StratLintTests`, `FallingBehindTests` and `ResultMarkTests` cases to the rest.
+  - `-Preset full` (the default) runs everything at the run settings' seeds: the tests' own times sum to about 141
+    minutes on the PC with every shard busy, which the buckets deal into its 4 default shards of about 35 minutes
+    each, the PC's CPU load staying under a quarter. `-Preset quick` drops the `*HumanTests` suites and runs 4
+    sunny-day seeds and 1 pause seed (the plan gives 4 shards about 6 minutes each); `-Phase P3` runs one TOP phase's
+    `TopP3*` classes and the catalog-wide tests' cases for its scenarios, `-Phase TeaP3` TEA P3's `TeaP3*` classes,
+    Wormhole's and Alexander Prime's, and the catalog-wide cases for Alexander Prime, and `-Phase TeaP4` TEA P4's
+    `TeaP4*` classes and the catalog-wide cases for "Perfect Alexander" (about 3 minutes each with `-Shards 2`; the
+    family pieces' own tests are not in them), with `-Preset quick` too if wanted; `-SunnySeeds 2000` makes any of
+    them a soak.
 - A green full run of a clean tree writes `green <HEAD> full` to `TestResults\green-stamp.txt` (gitignored), which
   `publish.ps1` requires. A full run deletes it first, and one with uncommitted changes, `-NoBuild` or
   `-SunnySeeds`, or one HEAD moved under, writes none.
@@ -4031,7 +4030,7 @@ Phoenix, to the Morn Afah enrage. One strat, EU `[LPDU] Light PF`; party-only, n
 - `UcobP5GoldenBahamutScenarioTests`: Morn Afah one short or alone, a tank leaving a shared Akh Morn, a non-tank in one,
   a human main tank without and with its invulnerability, an off tank that never Provokes, the Provoke taking him,
   Morn Afah 3 with and without the limit break and with the setting off, an Exaflare, both dodges to the enrage, the
-  seats and the preset. The gate has no bucket for UCoB: its tests fall to `rest` and its sunny day to `catalog-other`.
+  seats and the preset. The gate's UCoB buckets are `ucob` (every `Ucob*` class) and `catalog-ucob` (the sunny days).
   The soak filter is `FullyQualifiedName~ScenarioCatalogTests&Name~Golden`.
 - Start from (`UcobP5GoldenBahamutParts`): the start, and 2 s before the second, third or fourth Exaflare (72.31,
   122.08, 172.90). A later start gives everyone the blessing, puts him up on the main tank (from the third Exaflare the
@@ -4431,7 +4430,8 @@ Built and tested in the cloud only (Linux container), never on the PC.
   in every seat, walking or sprinting, 0 to 0.5 s late, over four pinned rolls; and a melee that never steps into
   the bubble fails the run at 137.0 with nobody dead). The soak filter is
   `FullyQualifiedName~ScenarioCatalogTests&Name~Garuda` (2000 seeds clear). Change bot movement only with the human
-  suite green. Its tests have no bucket in `tools/test.ps1` and fall to the rest.
+  suite green. In `tools/test.ps1` its human suite is in `uwu-human`, its other tests in `uwu`, its sunny day in
+  `catalog-uwu`.
 - In-game checks owed: the phase's weather and track, the bubble's look, the sisters' spots and warps, her animations,
   lines and swings, her fall and light, and that the menu shows her first under UWU.
 
@@ -4483,7 +4483,8 @@ strat, EU `[LPDU] Light PF`, from the same sources as P1's. Party-only. Built an
   off the front; the crushes shared; the woken dashes (`WokenDashes`); the last wall and the last Eruptions.
 - Tests: `UwuP2IfritScenarioTests` (each rule) and `UwuP2IfritLpduHumanTests` (`UwuP2IfritHuman` in every seat,
   walking or sprinting, 0 to 0.5 s late, over four pinned rolls). Soak filter
-  `FullyQualifiedName~ScenarioCatalogTests&Name~Ifrit` (2000 seeds clear). No bucket in `tools/test.ps1`.
+  `FullyQualifiedName~ScenarioCatalogTests&Name~Ifrit` (2000 seeds clear). Gate buckets: `uwu-human`, `uwu`,
+  `catalog-uwu`.
 - In-game checks owed: weather and tracks, his warps and landings, lines, swings, the nails and their surges, the
   clones' warps, Searing Wind's look and the menu's order.
 
@@ -4540,8 +4541,8 @@ strat, EU `[LPDU] Light PF`, from the same sources as P1's. Party-only. Built an
 - Tests: `UwuP3TitanScenarioTests` (each rule, rolls pinned) and `UwuP3TitanLpduHumanTests` (`UwuP3TitanHuman` in
   every seat, walking or sprinting, 0 to 0.5 s late, over four pinned rolls; it walks round sludge as the bots do,
   runs straight out of its own gaol's, and a gaol drops the walk it was on). Soak filter
-  `FullyQualifiedName~ScenarioCatalogTests&Name~Titan&Name!~pauses&Name!~moves` (2000 seeds clear). No bucket in
-  `tools/test.ps1`.
+  `FullyQualifiedName~ScenarioCatalogTests&Name~Titan&Name!~pauses&Name!~moves` (2000 seeds clear). Gate buckets:
+  `uwu-human`, `uwu`, `catalog-uwu`.
 - In-game checks owed: weather and track, his landing reveal and jumps, lines, swings, the gaols' and sludge's look,
   the merry-go-round's bombs, the light, the fall's arena switch and helpers, and the menu's order.
 
@@ -4600,8 +4601,8 @@ sources as P1's. Party-only. Built and tested in the cloud only.
 - Tests: `UwuP4UltimaBeyondLimitsTests` (each limit break's rule) and `UwuP4UltimaLpduHumanTests` (`UwuP4UltimaHuman`
   in every seat, walking or sprinting, 0 to 0.5 s late: Beyond Limits and Predation, Annihilation, Suppression, the
   roulette in each order). Soaks clear: Suppression alone 500 seeds, the Boom alone 300, the whole phase 200.
-  Upstream's `UltimatePredationScenarioTests` reads `ActiveScenario`, as it is off the menu. No bucket in
-  `tools/test.ps1` (the human suites fall to the rest).
+  Upstream's `UltimatePredationScenarioTests` reads `ActiveScenario`, as it is off the menu. Gate buckets:
+  `uwu-p4-human` (the human suite), `uwu`, `catalog-uwu`.
 - In-game checks owed: weather and tracks, Lahabrea and the bits, the limit break presses, every primal's spots and
   turns, the plumes' loop and fly-in, the Light Pillar's chase, the orbs' look and pairing, the knockback, the
   roulette's visuals, Ultima's swings and fall, the arena's end beats, and the menu's order.
