@@ -75,6 +75,8 @@ Everything runs on the game's main thread, in `IFramework.Update` or in Draw, wi
 | `EncounterSession` | `Runtime/EncounterSession.cs` | One fight, plan and player: a core `TimelinePlayer` plus a `ReminderScheduler` for your entries and an optional one for the co-healer's. Handles the countdown, pull start and pull end |
 | `TimelineSyncEngine` | `Runtime/SyncEngine.cs` | The core `TimelinePlayer` behind an interface, so tests can drive a session with a scripted engine |
 | `PartnerSelection`, `PartyJobs` | `Runtime/` | The co-healer's calls (§1.5); the party's jobs as a bit mask |
+| `AutoExecutor`, `AutoTargets` | `Runtime/AutoExecutor.cs` | **Automatically execute actions** (off by default): which of the player's due calls of the live session to use, on whom, and when (one use every 0.6 s at most, one per call, a refused use tried again after 1 s, three times at most; an off-GCD action waits for a GCD about to come back). Pure logic over `IActionInvoker` |
+| `ActionInvoker` | `Game/ActionInvoker.cs` | The game side of `IActionInvoker`: whether the player can act (alive, not casting, mounted or in a cutscene, no animation lock, queued action or Passage of Arms channel), who a call's target is (the party target, the tank the enemies attack, the enemy), and the use itself through `ActionManager.GetActionStatus` and `UseActionLocation` |
 | `PreviewDriver` | `Runtime/PreviewDriver.cs` | `/mitcue preview`: the core `FightSimulator` produces a pull, which plays through a separate `EncounterSession` |
 | `OverlayModel`, `ReminderText` | `Runtime/` | The overlay snapshot built each tick, with display strings cached per reminder; the chat summary |
 | `OverlayWindow`, `ConfigWindow`, `DebugReport` | `UI/` | The overlay, the settings window and the Debug tab text |
@@ -110,10 +112,13 @@ Everything runs on the game's main thread, in `IFramework.Update` or in Draw, wi
    countdown changes are written.
 6. **Live session.** `SessionManager.Update` feeds the events and uses to the session, rebuilds it if needed,
    and advances the reminders to now.
-7. **Preview.** `PreviewDriver.Update` plays the simulated events up to the simulated clock.
-8. **Overlay snapshot.** `OverlayModel.Build` picks what to show: the preview first, then the live session,
+7. **Automatic actions.** With **Automatically execute actions** on, `AutoExecutor` uses at most one of the
+   player's due calls of the live session (never the preview's) through `ActionInvoker`. The game reports the use
+   like a press of the player's, so the next frames' own uses turn the call done.
+8. **Preview.** `PreviewDriver.Update` plays the simulated events up to the simulated clock.
+9. **Overlay snapshot.** `OverlayModel.Build` picks what to show: the preview first, then the live session,
    then the sample rows (with **Always show**), otherwise nothing.
-9. **Sound.** If a reminder turned NOW this frame, or **Test** was clicked, the sound plays.
+10. **Sound.** If a reminder turned NOW this frame, or **Test** was clicked, the sound plays.
 
 `UiBuilder.Draw` then draws the windows from the snapshot. Icons are fetched every frame with
 `ITextureProvider.GetFromGameIcon(...).GetWrapOrEmpty()` and never cached.
@@ -780,6 +785,7 @@ The Debug tab rebuilds its text four times a second. **Copy to clipboard** copie
 | **Recorder** | Whether it is enabled and active, the current file, the line count and the folder |
 | **Last 50 events** | Enemy casts and abilities, your own abilities, combat changes and resets, with their clock times. Other players' and pets' actions are left out; your pet's show under *Recent own uses* |
 | **Recent own uses** | Each detected use of yours and how it was found: `ActionEffect`, `Pet` or `Recast` |
+| **Automatic actions** | Whether **Automatically execute actions** is on, and its last 20 uses: clock, timeline time, the action, whom it aimed at (`Self`, `PartyTarget`, `MainTank`, `OffTank`, `Enemy`, `Ground`...) and `(refused)` when the game did not take it |
 | **Problems** | `none`, or each problem with when it last happened and how often |
 
 Buttons:

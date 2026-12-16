@@ -326,10 +326,11 @@ internal sealed class ConfigWindow : Window
             ImGui.SetTooltip(
                 "When one of your calls turns NOW in a real pull, MitCue uses its action for you (never in /mitcue preview).\n" +
                 "It waits until the game would take the action and you are free to act, and uses each call once.\n" +
-                "Placed areas (Asylum, Sacred Soil, Liturgy of the Bell) go at your feet. A call on \"Tank\" or \"MT\" goes to the\n" +
-                "tank the boss is attacking, one on \"OT\" or \"Co-Tank\" to the other tank, and one with no target to your\n" +
-                "target if it is in your party, else to you. A call on anyone else (R1, H2), an optional call, a limit break,\n" +
-                "movement and Rescue, Provoke or Shirk stay yours to press.");
+                "Placed areas (Asylum, Sacred Soil, Liturgy of the Bell) go at your feet, Reprisal around you.\n" +
+                "A call on \"Tank\" or \"MT\" goes to the tank the enemies are attacking, one on \"OT\" or \"Co-Tank\" to the other\n" +
+                "tank. A healer's single-target call that names no one goes on your target only if it is in your party.\n" +
+                "Yours to press: calls on both tanks, on anyone else (R1, H2) or on a tank while both tanks are being attacked,\n" +
+                "optional calls, limit breaks, movement, Rescue, Provoke and Shirk.");
 
         ImGui.Spacing();
         ImGui.TextDisabled("Recording");

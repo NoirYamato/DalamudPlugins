@@ -31,6 +31,9 @@ internal sealed unsafe class ActionInvoker : IActionInvoker
     /// <summary>IObjectTable character-manager range [0, 199]: players, battle NPCs, pets.</summary>
     private const int CharacterObjectSlots = 200;
 
+    /// <summary>The paladin's own status while channelling Passage of Arms, which any action ends.</summary>
+    private const uint PassageOfArmsStatus = 1175;
+
     /// <summary>Conditions in which MitCue never uses anything (cutscenes, zoning, mounted, dead, casting).</summary>
     private static readonly ConditionFlag[] Blockers =
     [
@@ -71,7 +74,7 @@ internal sealed unsafe class ActionInvoker : IActionInvoker
             try
             {
                 var me = this.objects.LocalPlayer;
-                if (me == null || me.IsDead || me.CurrentHp == 0 || me.IsCasting || this.condition.Any(Blockers))
+                if (me == null || me.IsDead || me.CurrentHp == 0 || me.IsCasting || this.condition.Any(Blockers) || Channelling(me))
                     return false;
                 var am = Manager();
                 return am != null && am->AnimationLock <= 0 && !am->ActionQueued;
@@ -108,6 +111,7 @@ internal sealed unsafe class ActionInvoker : IActionInvoker
         {
             AutoTarget.Self or AutoTarget.Ground => me.GameObjectId,
             AutoTarget.FriendlyOrSelf => this.targets.Target is { } current && this.InParty(current, me) ? current.GameObjectId : me.GameObjectId,
+            AutoTarget.PartyTarget => this.targets.Target is { } chosen && this.InParty(chosen, me) ? chosen.GameObjectId : null,
             AutoTarget.Enemy => (this.targets.Target is IBattleNpc npc && IsLiveEnemy(npc) ? npc : this.Boss())?.GameObjectId,
             AutoTarget.MainTank => this.MainTank()?.GameObjectId,
             AutoTarget.OffTank => this.OffTank(me)?.GameObjectId,
@@ -146,6 +150,17 @@ internal sealed unsafe class ActionInvoker : IActionInvoker
 
     private static ActionManager* Manager() =>
         ActionManager.StaticAddressPointers.pInstance != null ? ActionManager.Instance() : null;
+
+    private static bool Channelling(IPlayerCharacter me)
+    {
+        foreach (var status in me.StatusList)
+        {
+            if (status != null && status.StatusId == PassageOfArmsStatus)
+                return true;
+        }
+
+        return false;
+    }
 
     private static bool IsLiveEnemy(IBattleNpc npc) =>
         npc.SubKind == CombatantSubKind && npc.IsTargetable && !npc.IsDead && npc.CurrentHp > 0;
@@ -198,16 +213,35 @@ internal sealed unsafe class ActionInvoker : IActionInvoker
         return best;
     }
 
-    /// <summary>The tank the boss is attacking, or null when it is not attacking one of the party's tanks.</summary>
+    /// <summary>
+    /// The party tank the enemies in combat are attacking; null when they attack none, or more than one (two bosses, as
+    /// in TOP's Omega-M and Omega-F or TEA's Brute Justice and Cruise Chaser, or an add on the other tank): then MitCue
+    /// cannot tell which tank a call means.
+    /// </summary>
     private IGameObject? MainTank()
     {
-        if (this.Boss() is not { } boss)
+        var tanks = this.Tanks();
+        if (tanks.Count == 0)
             return null;
-        var attacked = boss.TargetObjectId;
-        return this.Tanks().FirstOrDefault(t => t.GameObjectId == attacked);
+
+        IGameObject? attacked = null;
+        var length = Math.Min(CharacterObjectSlots, this.objects.Length);
+        for (var i = 0; i < length; i++)
+        {
+            if (this.objects[i] is not IBattleNpc npc || !IsLiveEnemy(npc) || (npc.StatusFlags & StatusFlags.InCombat) == 0)
+                continue;
+            var tank = tanks.FirstOrDefault(t => t.GameObjectId == npc.TargetObjectId);
+            if (tank == null)
+                continue;
+            if (attacked != null && attacked.GameObjectId != tank.GameObjectId)
+                return null;
+            attacked = tank;
+        }
+
+        return attacked;
     }
 
-    /// <summary>For a tank, the other tank; for anyone else, the tank the boss is not attacking.</summary>
+    /// <summary>For a tank, the other tank; for anyone else, the tank the enemies are not attacking.</summary>
     private IGameObject? OffTank(IPlayerCharacter me)
     {
         var tanks = this.Tanks();

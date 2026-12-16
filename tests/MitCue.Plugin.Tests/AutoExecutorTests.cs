@@ -34,6 +34,7 @@ public class AutoExecutorTests
     private const ulong Me = 1;
     private const ulong TankTheBossHits = 2;
     private const ulong OtherTank = 3;
+    private const ulong TargetedPartyMember = 4;
     private const ulong Boss = 100;
 
     private static readonly FakeCatalog Actions = new(
@@ -149,11 +150,11 @@ public class AutoExecutorTests
         Assert.Empty(game.Uses); // casting, animation lock or a queued action
 
         game.CanActNow = true;
-        game.Usable = _ => false; // on cooldown, out of range, no Lily
+        game.Usable = (_, _) => false; // on cooldown, out of range, no Lily
         Run(driver, Pull + 25.5, () => executor.Update(session, driver.Clock, Job.WHM, game, Actions));
         Assert.Empty(game.Uses);
 
-        game.Usable = _ => true;
+        game.Usable = (_, _) => true;
         Run(driver, Pull + 25.7, () => executor.Update(session, driver.Clock, Job.WHM, game, Actions));
         Assert.Single(game.Uses);
     }
@@ -210,6 +211,7 @@ public class AutoExecutorTests
         var asylum = Kit.Entry("p1.raid2", -5, Asylum, "Asylum");
         var (session, driver) = Pulled(tank, coTank, unnamed, asylum);
         var game = new FakeGame();
+        game.Targets[AutoTarget.PartyTarget] = TargetedPartyMember;
         var executor = new AutoExecutor();
 
         Run(driver, Pull + 58, () => executor.Update(session, driver.Clock, Job.WHM, game, Actions));
@@ -218,7 +220,7 @@ public class AutoExecutorTests
         {
             (Kit.DivineBenison, AutoTarget.MainTank, TankTheBossHits),
             (Aquaveil, AutoTarget.OffTank, OtherTank),
-            (Kit.DivineBenison, AutoTarget.FriendlyOrSelf, Me),
+            (Kit.DivineBenison, AutoTarget.PartyTarget, TargetedPartyMember),
             (Asylum, AutoTarget.Ground, Me),
         };
         Assert.Equal(expected, game.Uses);
@@ -315,7 +317,7 @@ public class AutoExecutorTests
             Do = [PlanItem.AnyOf([PlanItem.ForAction(Kit.Temperance, "Temperance"), PlanItem.ForAction(Kit.PlenaryIndulgence, "Plenary Indulgence")])],
         };
         var (session, driver) = Pulled(entry);
-        var game = new FakeGame { Usable = id => id != Kit.Temperance };
+        var game = new FakeGame { Usable = (id, _) => id != Kit.Temperance };
         var executor = new AutoExecutor();
 
         Run(driver, Pull + 28, () => executor.Update(session, driver.Clock, Job.WHM, game, Actions));
@@ -425,18 +427,75 @@ public class AutoExecutorTests
         Assert.Equal(2, game.Uses.Count);
     }
 
+    [Fact]
+    public void AHealersCallThatNamesNoOneNeedsAPartyMemberTargeted()
+    {
+        // NoirMit's P6 Divine Benisons name no one: MitCue never puts them on the White Mage by default.
+        var (session, driver) = Pulled(Kit.Entry("p1.raid", -5, Kit.DivineBenison, "Divine Benison"));
+        var game = new FakeGame();
+        var executor = new AutoExecutor();
+
+        Run(driver, Pull + 25, () => executor.Update(session, driver.Clock, Job.WHM, game, Actions));
+        Assert.Empty(game.Uses);
+
+        game.Targets[AutoTarget.PartyTarget] = TargetedPartyMember;
+        Run(driver, Pull + 25.2, () => executor.Update(session, driver.Clock, Job.WHM, game, Actions));
+        Assert.Equal((Kit.DivineBenison, AutoTarget.PartyTarget, TargetedPartyMember), Assert.Single(game.Uses));
+    }
+
+    [Fact]
+    public void ACallThatNamesNoOneGoesWhereTheButtonWouldForTanksAndSpreadAdloquium()
+    {
+        var blackestNight = new PlanEntry { Id = "tbn", Mechanic = "p1.raid", Do = [PlanItem.ForAction(7393, "The Blackest Night")] };
+        var spreadlo = new PlanEntry
+        {
+            Id = "spreadlo",
+            Mechanic = "p1.raid",
+            Seq = true,
+            Do = [PlanItem.ForAction(Adloquium, "Adloquium"), PlanItem.ForAction(AutoTargets.DeploymentTactics, "Deployment Tactics")],
+        };
+        var excogitation = new PlanEntry { Id = "excog", Mechanic = "p1.raid", Do = [PlanItem.ForAction(7434, "Excogitation")] };
+        var onTheOt = new PlanEntry { Id = "ot", Mechanic = "p1.raid", Target = "OT", Do = [PlanItem.ForAction(7434, "Excogitation")] };
+        var succor = new PlanEntry { Id = "succor", Mechanic = "p1.raid", Target = "R1", Do = [PlanItem.ForAction(Succor, "Succor")] };
+
+        Assert.Equal(AutoTarget.FriendlyOrSelf, AutoTargets.ForCall(ActionTarget.Single, blackestNight, Job.DRK));
+        Assert.Equal(AutoTarget.FriendlyOrSelf, AutoTargets.ForCall(ActionTarget.Single, spreadlo, Job.SCH));
+        Assert.Equal(AutoTarget.PartyTarget, AutoTargets.ForCall(ActionTarget.Single, excogitation, Job.SCH));
+        Assert.Equal(AutoTarget.OffTank, AutoTargets.ForCall(ActionTarget.Single, onTheOt, Job.SCH));
+        Assert.Equal(AutoTarget.Self, AutoTargets.ForCall(ActionTarget.Party, succor, Job.SCH));
+    }
+
+    [Fact]
+    public void AnEnemyDebuffTheGameOnlyTakesOnThePlayerGoesOnThePlayer()
+    {
+        var engine = new ScriptedSyncEngine();
+        var own = new[] { Kit.Entry("p1.raid", -5, Reprisal, "Reprisal", Job.WAR), Kit.Entry("p1.raid2", -5, Reprisal, "Reprisal", Job.WAR) };
+        var session = Kit.Session(Kit.Fight(), own, engine, Actions, Job.WAR);
+        var driver = new SessionDriver(session, Pull);
+        driver.CombatEdge(true);
+        var game = new FakeGame { Usable = (_, aim) => aim == AutoTarget.Self }; // Reprisal: centred on the player
+        var executor = new AutoExecutor();
+
+        Run(driver, Pull + 28, () => executor.Update(session, driver.Clock, Job.WAR, game, Actions));
+        Assert.Equal((Reprisal, AutoTarget.Self, Me), Assert.Single(game.Uses));
+
+        game.Usable = (_, _) => true; // a debuff the game takes on the enemy (Feint, Addle) goes there
+        Run(driver, Pull + 58, () => executor.Update(session, driver.Clock, Job.WAR, game, Actions));
+        Assert.Equal((Reprisal, AutoTarget.Enemy, Boss), game.Uses[1]);
+    }
+
     [Theory]
     [InlineData(null, "FriendlyOrSelf")]
     [InlineData("  ", "FriendlyOrSelf")]
     [InlineData("Tank", "MainTank")]
     [InlineData("tank", "MainTank")]
     [InlineData("MT", "MainTank")]
-    [InlineData("the tanks", "MainTank")]
+    [InlineData("the tanks", "None")]
     [InlineData("a tank", "MainTank")]
     [InlineData("the front tank", "MainTank")]
     [InlineData("the Bladedance tank", "MainTank")]
     [InlineData("the Solar Ray tank", "MainTank")]
-    [InlineData("MT/OT", "MainTank")]
+    [InlineData("MT/OT", "None")]
     [InlineData("OT", "OffTank")]
     [InlineData("Co-Tank", "OffTank")]
     [InlineData("off tank", "OffTank")]
@@ -523,13 +582,14 @@ public class AutoExecutorTests
 
         public bool Accepts { get; set; } = true;
 
-        public Func<uint, bool> Usable { get; set; } = _ => true;
+        public Func<uint, AutoTarget, bool> Usable { get; set; } = (_, _) => true;
 
         public Dictionary<AutoTarget, ulong?> Targets { get; } = new()
         {
             [AutoTarget.Self] = Me,
             [AutoTarget.Ground] = Me,
             [AutoTarget.FriendlyOrSelf] = Me,
+            [AutoTarget.PartyTarget] = null,
             [AutoTarget.MainTank] = TankTheBossHits,
             [AutoTarget.OffTank] = OtherTank,
             [AutoTarget.Enemy] = Boss,
@@ -543,7 +603,7 @@ public class AutoExecutorTests
 
         public uint Adjust(uint actionId) => this.Adjusted.GetValueOrDefault(actionId, actionId);
 
-        public bool CanUse(uint actionId, AutoTarget target, ulong targetId) => this.Usable(actionId);
+        public bool CanUse(uint actionId, AutoTarget target, ulong targetId) => this.Usable(actionId, target);
 
         public bool Use(uint actionId, AutoTarget target, ulong targetId)
         {

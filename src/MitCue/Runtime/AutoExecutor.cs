@@ -1,5 +1,6 @@
 using MitCue.Core;
 using MitCue.Core.Actions;
+using MitCue.Core.Plans;
 using MitCue.Core.Reminders;
 using MitCue.Util;
 
@@ -17,13 +18,25 @@ internal enum AutoTarget
     /// <summary>What pressing the button would do: the player's target when it is in the party, else the player.</summary>
     FriendlyOrSelf,
 
-    /// <summary>The tank the boss is attacking ("MT", "Tank", "the Bladedance tank").</summary>
+    /// <summary>The player's target when it is in the party (the player included), else nobody: the call stays the player's.</summary>
+    PartyTarget,
+
+    /// <summary>
+    /// The tank the enemies are attacking ("MT", "Tank", "the Bladedance tank"); nobody while enemies attack both tanks
+    /// (two bosses, or an add on the other tank), when MitCue cannot tell which tank is meant.
+    /// </summary>
     MainTank,
 
-    /// <summary>The other tank ("OT", "Co-Tank"): for a tank, the co-tank; for anyone else, the tank the boss is not attacking.</summary>
+    /// <summary>
+    /// The other tank ("OT", "Co-Tank"): for a tank, the co-tank; for anyone else, the tank the enemies are not attacking
+    /// (nobody when <see cref="MainTank"/> is nobody).
+    /// </summary>
     OffTank,
 
-    /// <summary>The player's enemy target, else the boss (Feint, Addle, Reprisal).</summary>
+    /// <summary>
+    /// The player's enemy target, else the boss (Feint, Addle). An enemy debuff the game only takes on the player
+    /// (Reprisal, centred on them) goes on the player: <see cref="AutoExecutor"/> tries <see cref="Self"/> next.
+    /// </summary>
     Enemy,
 
     /// <summary>A placed area (Asylum, Sacred Soil, Liturgy of the Bell, Earthly Star): at the player's feet.</summary>
@@ -35,7 +48,8 @@ internal interface IActionInvoker
 {
     /// <summary>
     /// True when the player could press something now: alive, not casting, not mounted, in no cutscene, with no animation
-    /// lock and no action queued (so an automatic use never replaces one the player queued).
+    /// lock and no action queued (so an automatic use never replaces one the player queued), and not channelling Passage
+    /// of Arms (any action would end it).
     /// </summary>
     bool CanActNow { get; }
 
@@ -67,6 +81,9 @@ internal sealed record AutoUse(double Clock, double TimelineTime, uint ActionId,
 /// <summary>Reads a call's target ("Tank", "OT", "Co-Tank", "R1") for an automatic use.</summary>
 internal static class AutoTargets
 {
+    /// <summary>Deployment Tactics: an Adloquium it spreads goes on the Scholar or their party target.</summary>
+    public const uint DeploymentTactics = 3585;
+
     private static readonly char[] Separators = [' ', '-', '/', ',', '.', '(', ')', '&', '+', '\'', '"', ':', ';', '!', '?'];
 
     /// <summary>
@@ -84,11 +101,30 @@ internal static class AutoTargets
     };
 
     /// <summary>
+    /// Where an automatic use of <paramref name="kind"/> goes for <paramref name="entry"/>, played by <paramref name="job"/>:
+    /// <see cref="For"/> with the entry's target, except for a single-target action of a call that names no one. That goes
+    /// where the button would (<see cref="AutoTarget.FriendlyOrSelf"/>) for a tank (its own mitigation: The Blackest
+    /// Night, Heart of Corundum) and for an Adloquium that Deployment Tactics spreads; any other player's single-target
+    /// call that names no one (a healer's Divine Benison or Excogitation) goes only on their party target
+    /// (<see cref="AutoTarget.PartyTarget"/>), never on them by default.
+    /// </summary>
+    public static AutoTarget ForCall(ActionTarget kind, PlanEntry entry, Job job)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        if (kind != ActionTarget.Single || !string.IsNullOrWhiteSpace(entry.Target))
+            return For(kind, entry.Target);
+        if (Jobs.RoleOf(job) == Role.Tank || entry.Do.Any(i => i != null && i.ActionIds().Contains(DeploymentTactics)))
+            return AutoTarget.FriendlyOrSelf;
+        return AutoTarget.PartyTarget;
+    }
+
+    /// <summary>
     /// A single-target call's target: none written, what the button would do (<see cref="AutoTarget.FriendlyOrSelf"/>);
     /// "you", "yourself" or "self", the player; "OT", "off tank", "co-tank" or "T2", <see cref="AutoTarget.OffTank"/>;
-    /// "MT", "main tank", "T1" or any other text naming a tank ("Tank", "the tanks", "the Solar Ray tank"),
-    /// <see cref="AutoTarget.MainTank"/> ("MT/OT" too). Anything else ("R1", "Range", "your 3rd/4th-in-line player")
-    /// is <see cref="AutoTarget.None"/>: MitCue cannot tell who that is, so the call stays the player's.
+    /// "MT", "main tank", "T1" or any other text naming one tank ("Tank", "a tank", "the Solar Ray tank"),
+    /// <see cref="AutoTarget.MainTank"/>. Text naming both tanks ("the tanks", "MT/OT": a shield for each) and anything
+    /// else ("R1", "Range", "your 3rd/4th-in-line player") is <see cref="AutoTarget.None"/>: MitCue cannot tell who is
+    /// meant, so the call stays the player's.
     /// </summary>
     public static AutoTarget ForSingle(string? text)
     {
@@ -101,9 +137,11 @@ internal static class AutoTargets
 
         var main = words.Any(w => w is "mt" or "t1" or "maintank") || Follows(words, "main", "tank");
         var off = words.Any(w => w is "ot" or "t2" or "offtank" or "cotank") || Follows(words, "off", "tank") || Follows(words, "co", "tank");
-        if (off && !main)
+        if ((main && off) || words.Contains("tanks"))
+            return AutoTarget.None;
+        if (off)
             return AutoTarget.OffTank;
-        if (main || words.Any(w => w is "tank" or "tanks"))
+        if (main || words.Contains("tank"))
             return AutoTarget.MainTank;
         return AutoTarget.None;
     }
@@ -132,7 +170,9 @@ internal static class AutoTargets
 /// steps before it are over. Of an either-or call, the first option that the game accepts is used. Only actions in
 /// MitCue's action catalog that the player's job has are used, and never limit breaks, movement (Aetherial Shift, Icarus)
 /// or another player's position or enmity (Rescue, Shirk, Provoke, Cover, Esuna): <see cref="MayUse"/>. A call whose
-/// target MitCue cannot tell (<see cref="AutoTarget.None"/>, or no one fits) stays the player's.
+/// target MitCue cannot tell (<see cref="AutoTargets.ForCall"/> gives <see cref="AutoTarget.None"/>, or no one fits) stays
+/// the player's. Nothing is used while the player channels Passage of Arms, which any action would end
+/// (<see cref="IActionInvoker.CanActNow"/>).
 /// </para>
 /// <para>
 /// No spam: at most one use every <see cref="MinInterval"/> seconds, only while the player could press something
@@ -159,6 +199,8 @@ internal sealed class AutoExecutor
 
     /// <summary>An off-GCD action waits while the GCD comes back within this many seconds (it would delay it).</summary>
     public const double WeaveWindow = 0.6;
+
+    private static readonly AutoTarget[] EnemyThenSelf = [AutoTarget.Enemy, AutoTarget.Self];
 
     private readonly Dictionary<Reminder, Attempt> attempts = [];
     private readonly List<Reminder> stale = [];
@@ -245,8 +287,8 @@ internal sealed class AutoExecutor
                 if (actions.Get(planned) is not { } info || !MayUse(info) || !info.UsableBy(job))
                     continue;
 
-                var target = AutoTargets.For(info.Target, reminder.Entry.Target);
-                if (target == AutoTarget.None || game.Resolve(target) is not { } targetId)
+                var target = AutoTargets.ForCall(info.Target, reminder.Entry, job);
+                if (target == AutoTarget.None)
                     continue;
 
                 var adjusted = game.Adjust(planned);
@@ -256,16 +298,21 @@ internal sealed class AutoExecutor
                 var fired = actions.Get(adjusted) ?? info;
                 if (!fired.IsGcd && game.GcdRemaining is > 0 and < WeaveWindow && left > WeaveWindow + MinInterval)
                     continue;
-                if (!game.CanUse(adjusted, target, targetId))
-                    continue;
 
-                var accepted = game.Use(adjusted, target, targetId);
-                var attempt = this.attempts.TryGetValue(reminder, out var previous) ? previous : default;
-                this.attempts[reminder] = new Attempt(attempt.Tries + 1, now, accepted || attempt.Fired);
-                this.lastUse = now;
-                var use = new AutoUse(now, live.TimelineTime, adjusted, fired.Name, target, accepted);
-                this.Recent.Add(use);
-                return use;
+                // An enemy debuff goes on the enemy; one the game only takes on the player (Reprisal) goes on the player.
+                foreach (var aim in target == AutoTarget.Enemy ? EnemyThenSelf : new[] { target })
+                {
+                    if (game.Resolve(aim) is not { } targetId || !game.CanUse(adjusted, aim, targetId))
+                        continue;
+
+                    var accepted = game.Use(adjusted, aim, targetId);
+                    var attempt = this.attempts.TryGetValue(reminder, out var previous) ? previous : default;
+                    this.attempts[reminder] = new Attempt(attempt.Tries + 1, now, accepted || attempt.Fired);
+                    this.lastUse = now;
+                    var use = new AutoUse(now, live.TimelineTime, adjusted, fired.Name, aim, accepted);
+                    this.Recent.Add(use);
+                    return use;
+                }
             }
         }
 
