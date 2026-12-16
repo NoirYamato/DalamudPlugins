@@ -471,8 +471,11 @@ import, the import, reading YAML) run through `BackgroundJobs`:
 
 ### 1.8 Safety and threading rules
 
-- **Reminder-only.** Nothing in `src/` uses actions, sends chat commands or targets. `IChatGui.Print` only
-  writes to your own chat log. The ActionEffect detour only reads the packet, copies what it needs first, and
+- **Reminder-only unless asked.** Nothing in `src/` sends chat commands or changes your target, and nothing uses
+  actions except **Automatically execute actions** (off by default): then `AutoExecutor` (`src/MitCue/Runtime`)
+  picks the player's due calls of the live session, never a preview's, and `ActionInvoker` (`src/MitCue/Game`)
+  checks them with `ActionManager.GetActionStatus` and uses them with `ActionManager.UseActionLocation`, one at a
+  time, only with no cast, animation lock or queued action. `IChatGui.Print` only writes to your own chat log. The ActionEffect detour only reads the packet, copies what it needs first, and
   always calls the original.
 - **Network.** Only `SheetFetcher` connects to anything: after **Fetch**, to `docs.google.com` (following
   Google's redirects to its download servers). Nothing else in MitCue uses the network.

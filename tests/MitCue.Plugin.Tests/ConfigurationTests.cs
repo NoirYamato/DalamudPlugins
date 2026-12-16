@@ -22,6 +22,17 @@ public class ConfigurationTests
         Assert.True(config.TrackDoneMissed);
         Assert.True(config.PostPullSummary);
         Assert.False(config.OverlayLocked);
+        Assert.False(config.AutoExecute);
+    }
+
+    [Fact]
+    public void SettingsSavedBeforeAutomaticActionsKeepThemOff()
+    {
+        var config = Newtonsoft.Json.JsonConvert.DeserializeObject<Configuration>("{\"Version\":2,\"SoundEnabled\":false}")!;
+        config.Sanitize();
+
+        Assert.False(config.SoundEnabled);
+        Assert.False(config.AutoExecute);
     }
 
     [Fact]

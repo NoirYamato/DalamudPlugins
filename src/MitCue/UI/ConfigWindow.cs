@@ -312,6 +312,26 @@ internal sealed class ConfigWindow : Window
         }
 
         ImGui.Spacing();
+        ImGui.TextDisabled("Actions");
+        var auto = cfg.AutoExecute;
+        if (ImGui.Checkbox("Automatically execute actions", ref auto))
+        {
+            cfg.AutoExecute = auto;
+            this.Changed();
+        }
+
+        ImGui.SameLine();
+        ImGui.TextDisabled("(?)");
+        if (ImGui.IsItemHovered())
+            ImGui.SetTooltip(
+                "When one of your calls turns NOW in a real pull, MitCue uses its action for you (never in /mitcue preview).\n" +
+                "It waits until the game would take the action and you are free to act, and uses each call once.\n" +
+                "Placed areas (Asylum, Sacred Soil, Liturgy of the Bell) go at your feet. A call on \"Tank\" or \"MT\" goes to the\n" +
+                "tank the boss is attacking, one on \"OT\" or \"Co-Tank\" to the other tank, and one with no target to your\n" +
+                "target if it is in your party, else to you. A call on anyone else (R1, H2), an optional call, a limit break,\n" +
+                "movement and Rescue, Provoke or Shirk stay yours to press.");
+
+        ImGui.Spacing();
         ImGui.TextDisabled("Recording");
         var record = cfg.RecordPulls;
         if (ImGui.Checkbox("Record pulls (event log for tuning the sync; no player names)", ref record))
@@ -727,8 +747,9 @@ internal sealed class ConfigWindow : Window
             "which of YOUR actions to press next, synced to the boss using the fight's timeline.");
         ImGui.Spacing();
         ImGui.TextWrapped(
-            "MitCue is reminder-only: it never presses, queues or targets anything, and it never changes your hotbars. " +
-            "It only reads what the game shows you (cast bars, resolved actions, your cooldowns) to time its reminders.");
+            "MitCue reads what the game shows you (cast bars, resolved actions, your cooldowns) to time its reminders. " +
+            "It never changes your hotbars, and it presses nothing for you unless you turn on \"Automatically execute actions\" " +
+            "in General: then it uses your calls' actions when they turn NOW.");
         ImGui.Spacing();
         ImGui.TextWrapped("Commands:");
         ImGui.BulletText("/mitcue - open or close this window");

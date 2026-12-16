@@ -84,6 +84,12 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Record the game events of each pull to ConfigDirectory/recordings (JSON lines).</summary>
     public bool RecordPulls { get; set; }
 
+    /// <summary>
+    /// Automatically execute actions: when one of the player's own calls turns NOW in a live pull, MitCue uses its action
+    /// for them (<see cref="Runtime.AutoExecutor"/>). Off by default; previews never use anything.
+    /// </summary>
+    public bool AutoExecute { get; set; }
+
     /// <summary>Run <c>/mitcue preview</c> at 4× speed instead of 1×.</summary>
     public bool PreviewFast { get; set; }
 

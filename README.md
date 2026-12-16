@@ -4,9 +4,10 @@ MitCue is a Dalamud plugin for FINAL FANTASY XIV. It takes your raid's mitigatio
 fight, shows a small window that tells **you** which of **your** actions to press next. The reminders follow
 the boss in real time, using the fight's cactbot timeline and the boss casts the game shows you.
 
-**MitCue only reminds you.** It never presses, queues or targets anything and never changes your hotbars.
-It reads what your client already shows you (enemy cast bars, resolved actions, your cooldowns, the
-countdown) and draws a window.
+**MitCue reminds you; it presses nothing unless you ask it to.** It reads what your client already shows you
+(enemy cast bars, resolved actions, your cooldowns, the countdown) and draws a window, and it never changes your
+hotbars. With **Automatically execute actions** on (General tab, off by default), it also uses your calls' actions
+for you when they turn NOW (see [Settings](#settings)).
 
 It is built for one raid static: a White Mage (H1) on *NoirMit - WHM* (made from the *Carry the Clear* TOP
 sheet) and a Scholar (H2) on the *LPDU* TOP plan. Both plans come with the plugin.
@@ -246,6 +247,8 @@ if no pull starts).
 | Show reminders skipped by a phase push | off | Keeps skipped calls listed for 3 seconds, marked `skip` |
 | My usual party slot | (not set) | MT, OT, H1, H2, M1, M2, R1 or R2. Used to suggest your plan column and to show the calls a plan gives your slot (without it, a tank on LPDU's TOP plan misses the calls of its MT or OT slot and on the TEA plan gets the MT's, and a melee job misses those of its M1 or M2 seat on both; the Status line then says so). Only on a job of the slot's role (MT/OT tanks, H1/H2 healers, M1/M2 melee, R1/R2 ranged): on your other jobs your column and calls are chosen as if it were not set |
 | Run /mitcue preview at 4x speed | off | Preview speed |
+| *Actions* | | |
+| Automatically execute actions | off | When one of your calls turns NOW in a real pull (never in `/mitcue preview`), MitCue uses its action for you, once, as soon as you are free to act (no cast, animation lock or queued action) and the game would take it. An off-GCD action waits while your GCD is about to come back, unless its call is about to end. Placed areas (Asylum, Sacred Soil, Liturgy of the Bell, Earthly Star) go at your feet. A single-target call on *Tank*, *MT* or any other text naming a tank goes to the tank the boss is attacking; one on *OT* or *Co-Tank* to the other tank (your co-tank, on a tank); one with no target to your target if it is in your party, else to you. MitCue leaves to you a call on anyone else (*R1*, *H2*, *your 3rd/4th-in-line player*), an optional call, a note, a limit break, movement (Aetherial Shift, Icarus), Rescue, Provoke, Shirk, Cover and Esuna, and a button that now does the call's own second press (Liturgy of the Bell's detonation, Divine Caress after Temperance). The overlay, the sound and done/missed tracking work as before: an action MitCue uses counts as yours. The Debug tab lists the last automatic uses |
 | *Recording* | | |
 | Record pulls (event log for tuning the sync; no player names) | off | Writes a log of each duty or fight-zone visit (see [Recording pulls](#recording-pulls)). The folder is shown under the checkbox |
 

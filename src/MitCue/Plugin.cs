@@ -18,7 +18,8 @@ namespace MitCue;
 /// <summary>
 /// MitCue entry point: owns the services and components, samples the game once per framework tick,
 /// feeds the live session and the preview, and hosts the windows and the /mitcue command.
-/// Reminder-only: nothing here uses actions, targets or sends chat commands.
+/// Nothing here uses actions, targets or sends chat commands, except "Automatically execute actions" (off by default):
+/// then <see cref="AutoExecutor"/> uses the player's due calls of the live session through <see cref="ActionInvoker"/>.
 /// </summary>
 public sealed class Plugin : IDalamudPlugin
 {
@@ -52,6 +53,7 @@ public sealed class Plugin : IDalamudPlugin
         };
         this.Cooldowns = new CooldownProvider(this.Data, this.GameData, JobGauges, this.Errors);
         this.Events = new GameEventSource(Interop, ObjectTable, Condition, DutyState, ClientState, this.clock, this.Errors);
+        this.Invoker = new ActionInvoker(ObjectTable, PartyList, TargetManager, Condition, this.Errors);
         this.Recorder = new PullRecorder(PluginInterface.ConfigDirectory, this.Errors, this.Version);
         this.Sessions = new SessionManager(this.Config, this.Data, this.GameData, this.Plans, this.Cooldowns, this.Errors, Chat, this.RequestSound);
         this.Preview = new PreviewDriver(this.Config, this.Data, this.GameData, this.Plans, this.Errors, Chat, this.RequestSound);
@@ -118,6 +120,9 @@ public sealed class Plugin : IDalamudPlugin
     internal static IPartyList PartyList { get; private set; } = null!;
 
     [PluginService]
+    internal static ITargetManager TargetManager { get; private set; } = null!;
+
+    [PluginService]
     internal static IPluginLog Log { get; private set; } = null!;
 
     internal Configuration Config { get; }
@@ -141,6 +146,12 @@ public sealed class Plugin : IDalamudPlugin
     internal SessionManager Sessions { get; }
 
     internal PreviewDriver Preview { get; }
+
+    /// <summary>The game side of "Automatically execute actions".</summary>
+    internal ActionInvoker Invoker { get; }
+
+    /// <summary>Uses the player's due calls when "Automatically execute actions" is on.</summary>
+    internal AutoExecutor AutoExecutor { get; } = new();
 
     /// <summary>What the overlay shows this frame (built on the framework thread, drawn in Draw).</summary>
     internal OverlayModel Overlay { get; } = new();
@@ -276,7 +287,7 @@ public sealed class Plugin : IDalamudPlugin
         }
     }
 
-    /// <summary>One framework tick: load → sample → events → own uses → record → sessions → preview → overlay → sound.</summary>
+    /// <summary>One framework tick: load → sample → events → own uses → record → sessions → auto-execute → preview → overlay → sound.</summary>
     private void Tick()
     {
         // Fight data and plans load lazily on the framework thread (CoreData/PlanStore): on the first tick, and again
@@ -337,6 +348,7 @@ public sealed class Plugin : IDalamudPlugin
             this.Recorder.Write(now, ctx.Events, ctx.OwnUses, ctx.Countdown);
 
         this.Sessions.Update(ctx);
+        this.AutoExecute(ctx);
         if (this.Preview.IsActive)
             this.Preview.Update(now, ctx.OwnUses);
 
@@ -347,6 +359,29 @@ public sealed class Plugin : IDalamudPlugin
         {
             this.soundRequested = false;
             SoundPlayer.Play(this.Config.SoundEffect, this.Errors);
+        }
+    }
+
+    /// <summary>
+    /// "Automatically execute actions": uses at most one of the player's due calls of the live session (never the
+    /// preview's). Turning the setting off, or no live session, forgets the calls already tried.
+    /// </summary>
+    private void AutoExecute(FrameContext ctx)
+    {
+        var live = this.Sessions.ActiveSession;
+        if (!this.Config.AutoExecute || live == null || !ctx.LoggedIn || ctx.LocalEntityId == 0)
+        {
+            this.AutoExecutor.Clear();
+            return;
+        }
+
+        try
+        {
+            this.AutoExecutor.Update(live, ctx.Now, ctx.Job, this.Invoker, this.Data.Actions);
+        }
+        catch (Exception ex)
+        {
+            this.Errors.Report("auto.use", "Using a call's action automatically", ex);
         }
     }
 

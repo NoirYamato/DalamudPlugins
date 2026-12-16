@@ -5,7 +5,8 @@ MitCue is a Dalamud plugin for Final Fantasy XIV. It reads a raid mitigation pla
 liked), converts it into one standard format, and during the fight shows a small
 window telling *you* which of *your* actions to press next, synced to the boss.
 
-It is **reminder-only**: it never presses, queues or targets anything.
+It is **reminder-only**: it never presses, queues or targets anything. **Changed (2026-12-16):** an opt-in setting,
+*Automatically execute actions* (off by default, §7), uses the player's own calls when they turn NOW.
 
 Status: requirements v0.2 (agreed 2026-11-11), implemented as MitCue 0.1. This page
 describes the design as built. Where the build differs from a decision or requirement,
@@ -888,7 +889,15 @@ files and links; the plugin's import window adds downloading, the review and the
 - **Config defaults:** lookahead 15 s; due lead 1.5 s; max rows 5; sound on due (game SE);
   own calls only; co-healer calls off; show skipped off; post-pull summary on; overlay
   locked off; hotbar glow not in v1. **As built:** also track done/missed on, sound effect
-  `<se.6>`, click-through off, preview at 1×, pull recording off.
+  `<se.6>`, click-through off, preview at 1×, pull recording off. **Changed (2026-12-16):**
+  *Automatically execute actions*, off by default: when one of the player's calls turns NOW in a
+  live pull, `AutoExecutor` uses its action once (the first option the game takes of an either-or
+  call; a sequence step after the step before it), at most one use every 0.6 s, only when the
+  player is free to act and `GetActionStatus` accepts it; placed areas at the player's feet; a
+  single-target call on a tank to the tank the boss attacks, on "OT"/"Co-Tank" to the other tank,
+  with no target to the player's party target or the player; never optional calls, notes, limit
+  breaks, movement, actions on another player's position or enmity, or the call's own second
+  press. The use is detected like the player's press, so the call turns done.
 - **Plans tab:** list/import/export/share code, active plan per fight and job, "which
   column is me". **As built:** without a choice, the active plan for a fight and job is the
   bundled plan meant for the job (TOP: WHM → *NoirMit - WHM*, SCH → *LPDU TOP
