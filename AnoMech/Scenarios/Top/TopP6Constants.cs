@@ -87,8 +87,10 @@ public static class TopP6Constants
     public static class P6Duration
     {
         // The autos: Flash Gale follows Alpha Omega's visual, and the second auto the first.
-        public const float FlashGaleAfterAuto = 0.9f;
-        public const float SecondAuto = 3.2f;
+        public const float FlashGaleAfterAuto = 0.8f;
+        public const float SecondAuto = 3.12f;
+        // Alpha Omega's Code: ****mi* lands this long after Cosmo Memory's action.
+        public const float CodeMiAfterCosmoMemory = 2.28f;
 
         public const float CosmoDiveHitsAfterCast = 2.4f;
         // The hits take their targets as they land, not as the cast ends.

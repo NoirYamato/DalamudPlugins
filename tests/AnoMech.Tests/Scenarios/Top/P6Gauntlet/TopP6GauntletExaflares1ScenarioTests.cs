@@ -186,9 +186,9 @@ public class TopP6GauntletExaflares1ScenarioTests
             Assert.That(Times(rows, "cast", ActionId.WaveCannon_7BA9), Is.EqualTo(new[] { 25.1f }).Within(0.05f), "Wave Cannon");
             Assert.That(Times(rows, "ability", ActionId.WaveCannonProtean), Is.EqualTo(Four(28.1f, 30.1f)).Within(0.05f), "the lasers");
             Assert.That(Times(rows, "ability", ActionId.WaveCannonWildCharge), Is.EqualTo(new[] { 36.4f }).Within(0.05f), "Wild Charge");
-            Assert.That(Times(rows, "ability", ActionId.AlphaOmegaAutoAttack), Is.EqualTo(new[] { 40.5f, 43.7f }).Within(0.05f), "the autos");
-            Assert.That(Times(rows, "ability", ActionId.Unknown7ddf), Is.EqualTo(new[] { 41.4f, 41.4f, 44.6f, 44.6f }).Within(0.05f), "Flash Gale");
-            Assert.That(rows.Where(r => r["kind"] is "ability" or "cast").Select(Time).Max(), Is.EqualTo(44.6f).Within(0.05f),
+            Assert.That(Times(rows, "ability", ActionId.AlphaOmegaAutoAttack), Is.EqualTo(new[] { 40.5f, 43.62f }).Within(0.05f), "the autos");
+            Assert.That(Times(rows, "ability", ActionId.Unknown7ddf), Is.EqualTo(new[] { 41.3f, 41.3f, 44.42f, 44.42f }).Within(0.05f), "Flash Gale");
+            Assert.That(rows.Where(r => r["kind"] is "ability" or "cast").Select(Time).Max(), Is.EqualTo(44.42f).Within(0.05f),
                         "nothing is cast after the second auto");
         });
     }

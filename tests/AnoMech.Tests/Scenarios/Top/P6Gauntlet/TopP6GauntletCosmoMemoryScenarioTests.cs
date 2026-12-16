@@ -258,8 +258,8 @@ public class TopP6GauntletCosmoMemoryScenarioTests
         {
             Assert.That(Times(rows, "cast", ActionId.CosmoMemory), Is.EqualTo(new[] { 1.9f }).Within(0.05f), "Cosmo Memory's cast");
             Assert.That(Times(rows, "ability", ActionId.CosmoMemory), Is.EqualTo(new[] { 7.9f }).Within(0.05f), "Cosmo Memory's hit");
-            Assert.That(Times(rows, "ability", ActionId.AlphaOmegaAutoAttack), Is.EqualTo(new[] { 12.0f, 15.2f, 46.2f, 49.4f }).Within(0.05f), "the autos");
-            Assert.That(Times(rows, "ability", ActionId.Unknown7ddf), Is.EqualTo(Twice(12.9f, 16.1f, 47.1f, 50.3f)).Within(0.05f), "Flash Gale");
+            Assert.That(Times(rows, "ability", ActionId.AlphaOmegaAutoAttack), Is.EqualTo(new[] { 12.0f, 15.12f, 46.2f, 49.32f }).Within(0.05f), "the autos");
+            Assert.That(Times(rows, "ability", ActionId.Unknown7ddf), Is.EqualTo(Twice(12.8f, 15.92f, 47.0f, 50.12f)).Within(0.05f), "Flash Gale");
             Assert.That(Times(rows, "cast", ActionId.CosmoArrow), Is.EqualTo(new[] { 16.3f }).Within(0.05f), "Cosmo Arrow's cast");
             Assert.That(Times(rows, "cast", ActionId.CosmoArrowOmen).Distinct(), Is.EqualTo(new[] { 16.3f, 18.31f }).Within(0.05f), "the two sets' casts");
             Assert.That(Times(rows, "ability", ActionId.CosmoArrowOmen).Distinct(), Is.EqualTo(new[] { 24.3f, 26.31f }).Within(0.05f), "the two sets");
@@ -269,7 +269,7 @@ public class TopP6GauntletCosmoMemoryScenarioTests
             Assert.That(Times(rows, "cast", ActionId.CosmoDive), Is.EqualTo(new[] { 31.4f }).Within(0.05f), "Cosmo Dive's cast");
             Assert.That(Times(rows, "ability", ActionId.CosmoDive_7BA7), Is.EqualTo(new[] { 39.4f, 39.4f }).Within(0.05f), "the busters");
             Assert.That(Times(rows, "ability", ActionId.CosmoDive_7BA8), Is.EqualTo(new[] { 39.4f }).Within(0.05f), "the stack");
-            Assert.That(rows.Where(r => r["kind"] is "ability" or "cast").Select(Time).Max(), Is.EqualTo(50.3f).Within(0.05f),
+            Assert.That(rows.Where(r => r["kind"] is "ability" or "cast").Select(Time).Max(), Is.EqualTo(50.12f).Within(0.05f),
                         "nothing is cast after the last auto");
             Assert.That(run.Warnings, Is.Empty, "nothing warned, so no helper cast was dropped");
         });

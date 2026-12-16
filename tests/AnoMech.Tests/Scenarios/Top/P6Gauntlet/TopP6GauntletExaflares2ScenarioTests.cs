@@ -218,9 +218,9 @@ public class TopP6GauntletExaflares2ScenarioTests
                         Is.EqualTo(new[] { 11.9f, 13.9f, 15.9f, 17.9f, 19.9f, 21.9f }.SelectMany(t => Enumerable.Repeat(t, 8))).Within(0.05f), "puddles");
             Assert.That(Times(rows, "cast", ActionId.CosmoDive), Is.EqualTo(new[] { 20.1f }).Within(0.05f), "Cosmo Dive");
             Assert.That(Times(rows, "ability", ActionId.CosmoDive_7BA7, ActionId.CosmoDive_7BA8), Is.EqualTo(new[] { 28.1f, 28.1f, 28.1f }).Within(0.05f), "the dive's hits");
-            Assert.That(Times(rows, "ability", ActionId.AlphaOmegaAutoAttack), Is.EqualTo(new[] { 34.9f, 38.1f }).Within(0.05f), "the autos");
-            Assert.That(Times(rows, "ability", ActionId.Unknown7ddf), Is.EqualTo(new[] { 35.8f, 35.8f, 39.0f, 39.0f }).Within(0.05f), "Flash Gale");
-            Assert.That(rows.Where(r => r["kind"] is "ability" or "cast").Select(Time).Max(), Is.EqualTo(39.0f).Within(0.05f),
+            Assert.That(Times(rows, "ability", ActionId.AlphaOmegaAutoAttack), Is.EqualTo(new[] { 34.9f, 38.02f }).Within(0.05f), "the autos");
+            Assert.That(Times(rows, "ability", ActionId.Unknown7ddf), Is.EqualTo(new[] { 35.7f, 35.7f, 38.82f, 38.82f }).Within(0.05f), "Flash Gale");
+            Assert.That(rows.Where(r => r["kind"] is "ability" or "cast").Select(Time).Max(), Is.EqualTo(38.82f).Within(0.05f),
                         "nothing is cast after the last Flash Gale");
         });
     }
