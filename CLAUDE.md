@@ -4110,7 +4110,7 @@ the divebombs' last Bahamut's Claw. One strat, EU `[LPDU] Light PF`; party-only,
   0.64 s later; Ravensbeak's bar N + 122.11. The fourth quote at D = N + 131.25 (Meteor Streams on all at D + 14.7 and
   Dalamud Dive on her target at D + 17.7, or Dalamud Dive at D + 14.7 and the Beam at D + 16.9), dive markers at D,
   D + 4.02 and D + 8.02, Cauterize bars at D + 7.3, 11.3 and 15.4 from the dragons clockwise from north in twos, one and
-  twos, Hypernova on the farthest player at D + 5.1, 6.8, 8.5 and 10.2, its puddle 0.7 s on; she falls at D + 26, after
+  twos, Hypernova on the farthest player at D + 5.21, 6.77, 8.42 and 9.98, its puddle 1.0 s on; she falls at D + 26, after
   the last Claw's five hits (0.8 s apart, as P4's logs show them).
 - Rules (the user's strictest-rule pick): a Thermionic Burst cone (11.25 degrees either side), Iron Chariot (6 y plus
   her hitbox), Lunar Dynamo (from 5 y off her centre out), another's Meteor Stream (4 y), Dalamud Dive (5 y, but its
