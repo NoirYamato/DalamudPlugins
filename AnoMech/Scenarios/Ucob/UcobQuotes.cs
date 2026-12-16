@@ -1,7 +1,3 @@
-using System;
-using Dalamud.Game.Text;
-using Lumina.Excel.Sheets;
-
 namespace AnoMech.Scenarios.Ucob;
 
 // Nael's quotes, which tell which moves come next (two in P2, three in P4). The game shows each as her speech bubble and a chat line; the
@@ -28,42 +24,7 @@ public static class UcobQuotes
     public const uint DynamoDiveBeam = 0x196A;
     public const uint DynamoChariotDive = 0x196B;
 
-    public static void Say(uint yell)
-    {
-        if (Line(yell) is not { Length: > 0 } text) return;
-        Plugin.ChatGui.Print(new XivChatEntry
-        {
-            Type = XivChatType.NPCDialogueAnnouncements,
-            Name = Speaker(),
-            Message = text,
-        });
-    }
-
-    private static string? Line(uint yell)
-    {
-        try
-        {
-            return Plugin.DataManager?.GetExcelSheet<NpcYell>().GetRowOrDefault(yell)?.Text.ExtractText();
-        }
-        catch (Exception)
-        {
-            return null;
-        }
-    }
-
-    private static string Speaker()
-    {
-        try
-        {
-            if (Plugin.DataManager?.GetExcelSheet<BNpcName>().GetRowOrDefault(UcobConstants.BNpcNameId.Nael) is { } row
-                && row.Singular.ExtractText() is { Length: > 0 } name)
-                return char.ToUpperInvariant(name[0]) + name[1..];
-        }
-        catch (Exception)
-        {
-        }
-        return "Nael deus Darnus";
-    }
+    public static void Say(uint yell) => NpcYells.Say(yell, UcobConstants.BNpcNameId.Nael, "Nael deus Darnus");
 }
 
 // The moves her quotes name.

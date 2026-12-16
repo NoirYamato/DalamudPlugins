@@ -152,6 +152,13 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   `using` and one entry ahead of upstream's Diamond Dust; in upstream's Core, a knockback away from a line
   (`EnemyActionEffects.PushAwayFromLine`, through a `source` on `KnockbackEffect` and `EnemyActionContext.Knockback`);
   in upstream's `README.md`, its line under FRU;
+- FRU P2 Usurper (below), in upstream's `FruZone.P2` phase: one scenario, `P2Usurper/`, "Usurper of Frost", with an
+  `[LPDU] Light PF` strat, from her arrival to the ice veil's fall in five parts and a "Start from" row, playing
+  upstream's Diamond Dust and Light Rampant on its own clock through their States, actions and puddles, its own ids
+  and actions in `FruP2Constants.cs` and `FruP2Actions.cs`; in `ScenarioCatalog.cs` its entry in place of upstream's
+  Diamond Dust and Light Rampant, whose files and tests stay, off the menu; `Scenarios/NpcYells.cs` (a boss's line
+  printed in chat from the NpcYell sheet), which UCoB's `UcobQuotes.cs` now calls too; in upstream's
+  `README.md`, its line under FRU in place of those two;
 - DSR P3 Nidhogg: upstream's Easthogg (LPDU) strat listed first in its `AiStrats`, so EU and it are the default pick,
   and upstream's Westhogg (NAUR) at index 1. Both are `DsrP3NidhoggAi`, which gains a `Group`: "EU" for Easthogg, "NA"
   for Westhogg. Upstream's `DsrP3NidhoggScenarioTests` pass `NaStrat = 1`. And its Start from (below):
@@ -4651,3 +4658,77 @@ are the medians of public FFLogs clears, on a clock whose 7.7 is the first Cyclo
   both sides). Soaks clear: 500 seeds from the pull, 100 from each later part. No bucket in `tools/test.ps1`.
 - In-game checks owed: the weather and track, the images' and halos' looks and facings, the raised swords' model
   state, the tethers' and markers' looks, the throws' landing, his swings, and the menu's order.
+
+## FRU P2 Usurper
+`Scenarios/Fru/P2Usurper/`, "Usurper of Frost", in upstream's `FruZone.P2` phase (its weather and BGM), after
+Fatebreaker. One strat, EU `[LPDU] Light PF` (`FruP2UsurperLpduAi`), from the LPDU Discord's P2 raidplans (Diamond Dust
+and Mirrors mi0w4jnkggWnOTDT, Light Rampant VI5eMECB1_yN4u8G, the intermission 5HlBHfcjcqn2TjpY) and its strats post,
+with Tessan's visual guide for what they leave out. Party-only. Built and tested in the cloud only. Diamond Dust and
+Light Rampant play upstream's scenarios' timelines and rules shifted onto the phase's clock (Diamond Dust's 0 at 23.95,
+Light Rampant's at 124.85), through their States (`FruP2DiamondDustState`, `FruP2LightRampantState`, each rolled from a
+fork of its own), upstream's `FruActions` and `FruHolyPuddles`; the rest, and her swings, are the medians of public
+FFLogs clears on a clock whose 10.30 is the first Quadruple Slap's cast (cactbot's 0 at the Usurper's arrival).
+- Upstream's Diamond Dust and Light Rampant drills leave the menu; their files and tests stay (`ScenarioRun` builds a
+  scenario the catalog lacks), and so does the lint's `Known` entry for Light Rampant [JP · Mana], which no catalog
+  case reads now.
+- Five parts (`FruP2UsurperParts`, Start from): the pull (0), Diamond Dust (23.5, both Quadruple Slaps landed),
+  Mirror, Mirror (86.0, after Hallowed Ray), Light Rampant (125.0, after the first Banish III) and the intermission
+  (173.0, after the House of Light). A later start spawns her in the middle on the main tank, in her light form from
+  Mirror, Mirror on, puts the party where the strat's last beat before it sent them, and carries the first Quadruple
+  Slap's vulnerability on the main tank (Diamond Dust) or four Lightsteeped stacks on everyone (the intermission), each
+  running from when it showed; her swings resume as they would.
+- The timeline (`Run`, on `PhaseClock`): she arrives in the middle facing north, targetable at 4.06; Quadruple Slap at
+  10.30 and 16.94 on her target (the first leaves a 15 s vulnerability, under which her swing needs an invulnerability).
+  Diamond Dust: Mirror Image 25.95, Diamond Dust 31.05 with her voice line, the oracle's reflection's Axe or Scythe Kick
+  38.90 with its voice line and its line in chat (`FruP2Quotes` through `NpcYells`), Frigid Stone 47.27, Heavenly Strike
+  51.57, Sinbound Holy x4 from 55.67, Shining Armor 64.02, Twin Stillness or Silence 66.95 with its voice and chat lines
+  (cleaves 70.17, 72.60). Hallowed Ray 78.35, a line from her at whoever stands nearest as it goes off (83.9), which the
+  party shares. Mirror, Mirror 90.05: a blue mirror on a random eighth 20 y out and two red ones a quarter apart (five
+  layouts, `FruP2RedMirrors`); she dashes 8 y out opposite the blue one, her Scythe Kick 101.22 (106.93), the blue
+  mirror's at 107.28, the reds' cast then (116.98); the House of Light's cones from the blue mirror and from her at
+  their four nearest (107.86, 107.94) and from each red at its four nearest (117.84); Banish III 118.38 (123.48), pairs
+  on the supports or the DPS, or spreads. Light Rampant 127.85: upstream's chains, hammers (140.71), curses (143.62),
+  towers (143.86), Powerful Light (149.86), orbs' Bursts (152.01, 154.97), centre tower (158.66) and second Banish III
+  (161.95); the House of Light at everyone 170.80. The intermission: Absolute Zero 179.27 (190.14), Swelling Frost 192.46
+  throwing everyone 10 y out and freezing them (Deep Freeze 15.76 s); at 211.0 the ice veil over her with four crystals
+  of light 15 y out on the cardinals and four of darkness 8 y out on the intercardinals. Each crystal of darkness aims
+  Sinbound Blizzard III's 20° fan at its nearest as its bar starts (221.0, then every ~5.4 s) and the fan stays aimed
+  there; each crystal of light drops Hiemal Storm where its nearest stands (222.01, 225.32, 228.66, 231.92), then tethers
+  its nearest (226.97) and rays it (232.09, 234.26, 236.34). The crystals of light fall one after another (234.1 to
+  237.1, in a rolled order), the veil turns vulnerable with the last and falls with Gaia's Icecrusher (256.1).
+- Her swings (`BossAutoAttacks`, 3.03 s) go at the main tank while she can be targeted, held through her casts and
+  dashes, and land within 0.1 s of the clears' 17 (22.50 to 176.00): the logs' animation locks after a dash (0.8),
+  Banish III (1.1), the House of Light (2.8), her own Scythe Kick (0.25) and Light Rampant (2.8) set when each comes.
+  She stops following the main tank at each `TakesHerTarget(follow: false)`.
+- Every mistake kills through its action: a kick on the wrong side, an icicle, Frigid Stones stacked, a Frigid Needle,
+  Heavenly Strike into the wall, a Sinbound Holy or Powerful Light short, a live Holy or hammer puddle (bleeding), a
+  look at Shining Armor, a Twin cleave, a Scythe Kick of hers or a mirror's, a Banish pair short or spreads shared, two
+  hammer baiters together, a tower left (Inescapable Illumination), a fifth Lightsteeped stack, a curse chain under
+  25 y (Refulgent Fate), a Burst orb, the centre tower short, House of Light cones shared, Sinbound Blizzard III's fan
+  and Hiemal Storm.
+- The bots' spots: Diamond Dust on the spread clock, in or out by the kick and the marked role 3 y off, the stones,
+  the knockback 3 y out on the safe edge of the needles, then each light party walks the rim 18 y out for its four
+  Holys: clockwise unless the reflection stands one eighth clockwise of the party, then counterclockwise, so that it
+  ends opposite or behind the reflection (`OctantsAroundTheRimForHoly`, d = (reflection - knockback) mod 8: 1 goes two
+  eighths counterclockwise, 2, 5 and 6 two clockwise, the rest three), and waits 17 y out for the Twin cleaves, sliding
+  32 y across the ice past the reflection when it stands beside it; Hallowed Ray lined up behind the main tank.
+  Mirror, Mirror: the tanks and melee under her (the tanks 30° and the melee 90° either side of her outward bearing),
+  the healers and ranged 2.8 y in from the blue mirror (the healers 40° and the ranged 70° either side); for the reds
+  the tanks and melee at the one nearer her and the rest at the other, each light party on its side; the first Banish
+  III's pair or spread spots. Light Rampant: the
+  line-up ring, the towers by LPDU's table, the baiters stepping their puddles clockwise, the chained walking the rim
+  (18.5 y) to the stacks, north side NNE and south SSW, the orbs' safe spots, the centre tower for those on two stacks;
+  the House of Light on the spread clock. The intermission: the melee on the crystals of light 18.5 y out and the ranged
+  on those of darkness 10.5 y out, stepping 15° side to side at each Hiemal Storm and Sinbound Blizzard bar, the melee
+  to the veil after the crystals fall.
+- UNVERIFIED: the NpcYell rows as the voice lines' text; when a Holy puddle arms (1.5 s after showing; no clear has
+  anyone in a live one); Hallowed Ray's count; Swelling Frost's throw speed; what Hiemal Storm and Sinbound Blizzard III
+  do on a hit (nobody stands in one); the curse chain's limit (between 23 and 25.7); when the mirrors light up and go,
+  when the crystals show and how the veil is drawn; how often each mirror layout comes up; the centre tower's look as
+  players leave it; and every strat spot the raidplans do not draw.
+- Tests: `FruP2UsurperScenarioTests` (each rule) and `FruP2UsurperLpduAiTests` (every first icicle and both kicks with
+  either role marked, every reflection eighth with both Twin cleaves, every mirror layout with both Banishes on either
+  role, all 28 hammer baiter pairs with either orb order, every weight slot, every crystal fall order). Soaks clear: 500
+  seeds from the pull, 100 from each later part. No bucket in `tools/test.ps1`.
+- In-game checks owed: the voice lines with their chat lines (and whether a bubble shows), the mirrors' and crystals'
+  looks and the veil, her dashes and turns, the light form, the Swelling Frost throw, her swings, and the menu's order.
