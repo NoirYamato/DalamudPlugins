@@ -38,7 +38,8 @@ public sealed class UcobP2NaelScenario : IScenario
     private const float AutoAttackEvery = 3.03f;
     private const float AutoAttackReachPastHerHitbox = 5f;
 
-    // Retail's music: P1's track plays on, 141.45 s in, until the director changes it 3.12 s before Heavensfall lands.
+    // Retail's music: P1's track plays on, 141.45 s in, until the director changes it 3.12 s before Heavensfall lands,
+    // and her arena with it.
     private const ushort BgmHers = 199;
     private const float BgmHersAt = N - 3.12f;
 
@@ -147,11 +148,11 @@ public sealed class UcobP2NaelScenario : IScenario
 
     public float BgmSecondsAtStart => 141.45f;
 
-    // A later start switches to her track at once.
+    // A later start turns to her arena and track at once.
     public void RunInstanceEvents(SimWorld instanceWorld)
     {
         var startsAt = UcobP2NaelParts.FightClock(StartFromSetting.Of(settingsWindow.Overrides.StartFrom, UcobP2NaelParts.All));
-        instanceWorld.Events.Add(MathF.Max(0f, BgmHersAt - startsAt), () => instanceWorld.SwitchBgm(BgmHers));
+        instanceWorld.Events.Add(MathF.Max(0f, BgmHersAt - startsAt), () => UcobZone.TurnTo(instanceWorld, UcobZone.NaelsWeather, BgmHers));
     }
 
     public void Tick(float delta, float elapsed)
