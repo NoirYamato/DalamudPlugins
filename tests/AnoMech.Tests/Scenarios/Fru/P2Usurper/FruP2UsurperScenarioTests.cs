@@ -1,4 +1,7 @@
+using System.Collections.Generic;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Native.Interfaces;
+using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Fru.P2LightRampant;
 using AnoMech.Scenarios.Fru.P2Usurper;
@@ -238,4 +241,37 @@ public class FruP2UsurperScenarioTests
         => Usurper(MainTank)
             .FreezeAt(225.5f)
             .ShouldKill(P2ActionId.HiemalStorm, MainTank);
+
+    // A later start finds her in her form, which comes in her spawn: the client has her only some frames after it, as
+    // in game, and drops what is sent to her before.
+    [TestCase(FruP2UsurperPart.DiamondDust, false)]
+    [TestCase(FruP2UsurperPart.MirrorMirror, true)]
+    public void ALaterStartBringsHerFormInHerSpawn(FruP2UsurperPart part, bool light)
+    {
+        var rows = new List<Dictionary<string, string>>();
+        string? usurper = null;
+        var run = ScenarioRun.Execute(typeof(FruP2UsurperScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            StopAt = 1f,
+            Overrides = o =>
+            {
+                ((FruP2UsurperStateOverrides)o).StartFrom = part;
+                ((FakeBattleCharas)Natives.BattleCharas).PacketSpawnFrames = (2, 6);
+            },
+            Probe = p =>
+            {
+                if (!p.Crossed(0.9f)) return;
+                usurper = p.World.Children.OfType<SimEnemy>().Single(e => e.BNpcBaseId == BNpcBaseId.UsurperP2).EntityId.ToString("X8");
+                rows.AddRange(p.Fake.Timeline.Rows);
+            },
+        });
+        Assert.That(run.Passed, run.ToString);
+        var hers = rows.Where(r => r["actor"] == usurper).ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(hers.Single(r => r["kind"] == "spawn")["detail"], Does.Contain("model_state=0x4"));
+            Assert.That(hers.Count(r => r["kind"] == "status_gain" && r["id"] == TransfigurationStatus.ToString()
+                                        && r["detail"].Contains("on_spawn")), Is.EqualTo(light ? 1 : 0));
+        });
+    }
 }

@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Fru.P4CrystallizeTime;
@@ -208,6 +210,35 @@ public class FruP4UsurperOracleScenarioTests
             Assert.That(Vector2.Distance(oracleAt, new(oracleX, oracleZ)), Is.LessThan(0.1f));
             Assert.That((wyrms, fragments), Is.EqualTo((1, 1)));
         });
+    }
+
+    // A later start finds the Usurper in her dragon form. The client has her only some frames after her spawn, as in
+    // game, and drops a form sent to her before.
+    [TestCase(FruP4UsurperOraclePart.DarklitDragonsong)]
+    [TestCase(FruP4UsurperOraclePart.CrystallizeTime)]
+    public void ALaterStartShowsHerDragonFormOnceSheIsThere(FruP4UsurperOraclePart part)
+    {
+        var rows = new List<Dictionary<string, string>>();
+        string? usurper = null;
+        var run = ScenarioRun.Execute(typeof(FruP4UsurperOracleScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            StopAt = 1f,
+            Overrides = o =>
+            {
+                ((FruP4UsurperOracleStateOverrides)o).StartFrom = part;
+                ((FakeBattleCharas)Natives.BattleCharas).PacketSpawnFrames = (2, 6);
+            },
+            Probe = p =>
+            {
+                if (!p.Crossed(0.9f)) return;
+                usurper = Boss(p.World, BNpcBaseId.UsurperP4)?.EntityId.ToString("X8");
+                rows.AddRange(p.Fake.Timeline.Rows);
+            },
+        });
+        Assert.That(run.Passed, run.ToString);
+        var forms = rows.Where(r => r["kind"] == "ac" && r["id"] == "0x5FB" && r["actor"] == usurper
+                                    && r["p"] == $"0x{UsurperDragonBNpcState:X}");
+        Assert.That(forms.Count(), Is.EqualTo(1));
     }
 
     private static SimEnemy? Boss(SimWorld world, uint bnpcBaseId)

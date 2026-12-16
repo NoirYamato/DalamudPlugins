@@ -4701,20 +4701,20 @@ Break's cast (cactbot's).
   target; Burn Mark 40.77 on its holder and whoever stands nearest it (r 10). Utopian Sky 31.48: his leap takes him out
   of sight (untargetable 35.46) and fog fills the arena; eight images come 20 y out hidden in it (`HiddenUntilShown`),
   and each shows only while the player is within 7 y of it (warp_end), going again past 8 y (warp_start), checked every
-  0.1 s; three raise their swords at 40.7 (model state 4, one on each unsafe axis, either end) and their Blasting Zone
-  lines go off at 49.76; Sinbound Fire III stacks the healers (fire) or Thunder III spreads everyone (lightning) at
-  50.55. The middle image's Cyclonic Break (49.26), Turn of the Heavens from (0, -7.5), Burnt Strike lightning from the
-  west (line, then Burnout's wider one) and fire from the north (line, then Blastburn's 12 y throw away from it), eight
-  halos 15 y out (small r 5 on one side, large r 10 on the other; the small ones are of the element Turn of the Heavens
-  is not), Bound of Faith's two tethers from images at SW and SE (fettered at 75.93, stacks of four at 79.32). He comes
-  back into sight in the middle as he turns targetable at 80.64 (warp_end; 0.5.2.18 left him unseen through Fall of
-  Faith). Burnished Glory 81.89 and 117.33 (bleed 15 s). Fall of Faith: four tethers at 93.3, 96.5, 99.0 and 101.5 (his
-  first, then images NW, N, NE), each fire or lightning; 9 s on each prey is fettered, then hit 4.1 s on: fire, a cone
-  stack of four out from the middle behind the prey (Sinblaze); lightning, a cone at each of the three nearest it (Bow
-  Shock), a cone that catches two killing both. The second Powder Mark Trail 125.83 on the off tank; at 135.7 three
-  towers on one side (north to south, one to four each, six in all) and his Burnt Strike down the middle (fire throws
-  everyone 12 y out from it, lightning widens it to 20 y); the second Burn Mark 146.81; he falls at 150.3, just before
-  his enrage.
+  0.1 s once the client has it (a show sent before is dropped, leaving the player's own hidden); three raise
+  their swords at 40.7 (model state 4, one on each unsafe axis, either end) and their Blasting Zone lines go off at
+  49.76; Sinbound Fire III stacks the healers (fire) or Thunder III spreads everyone (lightning) at 50.55. The middle
+  image's Cyclonic Break (49.26), Turn of the Heavens from (0, -7.5), Burnt Strike lightning from the west (line, then
+  Burnout's wider one) and fire from the north (line, then Blastburn's 12 y throw away from it), eight halos 15 y out
+  (small r 5 on one side, large r 10 on the other; the small ones are of the element Turn of the Heavens is not), Bound
+  of Faith's two tethers from images at SW and SE (fettered at 75.93, stacks of four at 79.32). He comes back into sight
+  in the middle as he turns targetable at 80.64 (warp_end; 0.5.2.18 left him unseen through Fall of Faith). Burnished
+  Glory 81.89 and 117.33 (bleed 15 s). Fall of Faith: four tethers at 93.3, 96.5, 99.0 and 101.5 (his first, then images
+  NW, N, NE), each fire or lightning; 9 s on each prey is fettered, then hit 4.1 s on: fire, a cone stack of four out
+  from the middle behind the prey (Sinblaze); lightning, a cone at each of the three nearest it (Bow Shock), a cone that
+  catches two killing both. The second Powder Mark Trail 125.83 on the off tank; at 135.7 three towers on one side
+  (north to south, one to four each, six in all) and his Burnt Strike down the middle (fire throws everyone 12 y out
+  from it, lightning widens it to 20 y); the second Burn Mark 146.81; he falls at 150.3, just before his enrage.
 - Every mistake kills through its action: a follow-up cone, a pair or stack short (Stack), a spread or cone shared,
   a Burn Mark on a non-tank, Blasting Zone, Burnt Strike, Burnout, a Brightfire, a tower short (it goes off and its
   Unmitigated Explosion wipes the party).
@@ -4758,12 +4758,13 @@ fork of its own), upstream's `FruActions` and `FruHolyPuddles`; the rest, and he
 FFLogs clears on a clock whose 10.30 is the first Quadruple Slap's cast (cactbot's 0 at the Usurper's arrival).
 - Upstream's Diamond Dust and Light Rampant drills leave the menu; their files and tests stay (`ScenarioRun` builds a
   scenario the catalog lacks).
-- Five parts (`FruP2UsurperParts`, Start from): the pull (0), Diamond Dust (23.5, both Quadruple Slaps landed),
-  Mirror, Mirror (86.0, after Hallowed Ray), Light Rampant (125.0, after the first Banish III) and the intermission
-  (173.0, after the House of Light). A later start spawns her in the middle on the main tank, in her light form from
-  Mirror, Mirror on, puts the party where the strat's last beat before it sent them, and carries the first Quadruple
-  Slap's vulnerability on the main tank (Diamond Dust) or four Lightsteeped stacks on everyone (the intermission), each
-  running from when it showed; her swings resume as they would.
+- Five parts (`FruP2UsurperParts`, Start from): the pull (0), Diamond Dust (23.5, both Quadruple Slaps landed), Mirror,
+  Mirror (86.0, after Hallowed Ray), Light Rampant (125.0, after the first Banish III) and the intermission (173.0,
+  after the House of Light). A later start spawns her in the middle on the main tank, in her light form from Mirror,
+  Mirror on (model state 4 and Transfiguration in the spawn itself: the client drops what comes before it has her), puts
+  the party where the strat's last beat before it sent them, and carries the first Quadruple Slap's vulnerability on the
+  main tank (Diamond Dust) or four Lightsteeped stacks on everyone (the intermission), each running from when it showed;
+  her swings resume as they would.
 - The timeline (`Run`, on `PhaseClock`): she arrives in the middle facing north, targetable at 4.06; Quadruple Slap at
   10.30 and 16.94 on her target (the first leaves a 15 s vulnerability, under which her swing needs an invulnerability).
   Diamond Dust: Mirror Image 25.95, Diamond Dust 31.05 with her voice line, the oracle's reflection's Axe or Scythe Kick
@@ -4888,10 +4889,11 @@ scenario half (`FruP4UsurperOracleScenario.CrystallizeTime.cs`) and the strat's 
 CrystallizeTime.cs`) are forks of upstream's with every time as an absolute literal on the phase's clock; the strat's
 routes and priority (H2 H1 OT MT | M1 M2 R1 R2, west to east) are upstream's NA ones, which LPDU's fast dragons share.
 - Upstream's Darklit Dragonsong and Crystallize Time drills leave the menu; their files and tests stay.
-- Three parts (`FruP4UsurperOracleParts`, Start from): the pull (0), Darklit Dragonsong (27.6, both repositioning)
-  and Crystallize Time (84.0, after the first Morn Afah). A later start finds the Usurper in dragon form with her Great
-  Wyrm, both bosses targetable (from Crystallize Time on their Akh Morn spots, 3.5 y either side of the middle), the
-  Fragment of Fate and the visions up, and the party where the strat's last beat before it sent them.
+- Three parts (`FruP4UsurperOracleParts`, Start from): the pull (0), Darklit Dragonsong (27.6, both repositioning) and
+  Crystallize Time (84.0, after the first Morn Afah). A later start finds the Usurper in dragon form (its transform sent
+  once the client has her) with her Great Wyrm, both bosses targetable (from Crystallize Time on their Akh Morn spots,
+  3.5 y either side of the middle), the Fragment of Fate and the visions up, and the party where the strat's last beat
+  before it sent them.
 - The timeline (`Run`, on `PhaseClock`): Materialization's bar 5.21, the Fragment of Fate 16 y north with the Visions of
   Gaia and Ryne beside it as it lands (8.20); she takes dragon form at 14.37 and her Great Wyrm comes at 14.67. Akh
   Rhai 19.47 (a circle under each player, ten repeats from 22.02 every 0.59 s), Drachen Armor, Edge of Oblivion

@@ -345,6 +345,8 @@ public sealed class FruP1FatebreakerScenario : IScenario
             for (var i = 0; i < utopianImages.Count; i++)
             {
                 var image = utopianImages[i];
+                // The client drops a timeline sent before it has the actor, so an image is shown only once it's there.
+                if (image.PacketSpawnPending || image.PacketSpawnFailed) continue;
                 var apart = Vector2.Distance(new Vector2(player.Position.X, player.Position.Z), new Vector2(image.Position.X, image.Position.Z));
                 if (!utopianImagesShown[i] && apart <= ImageShowsWithin) image.PlayActionTimeline(ActionTimelineId.WarpEnd);
                 else if (utopianImagesShown[i] && apart > ImageHidesBeyond) image.PlayActionTimeline(ActionTimelineId.WarpStart);

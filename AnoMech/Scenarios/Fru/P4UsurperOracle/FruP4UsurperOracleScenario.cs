@@ -157,7 +157,7 @@ public sealed partial class FruP4UsurperOracleScenario : IScenario
         usurper?.SetTarget(LivingTank(PartyRole.MainTank), follow: false);
         oracle?.SetTarget(LivingTank(PartyRole.OffTank), follow: false);
         if (pull) return;
-        usurper?.ActorControl.Transform(UsurperDragonBNpcState);
+        ShowsHerDragonFormOnceThere();
         SpawnGreatWyrm();
         if (crystallize) wyrm?.SetPosition(new Placement(UsurperAkhMornSpot, -0.6f));
     }
@@ -200,6 +200,14 @@ public sealed partial class FruP4UsurperOracleScenario : IScenario
         Appearance: appearance,
         Statuses: [new(StatusId.Levitation, 200)],
         ModelState: modelState));
+
+    // The client drops a form sent before it has her, so a later start sends it once she's there.
+    private void ShowsHerDragonFormOnceThere()
+    {
+        if (usurper is not { PacketSpawnFailed: false } boss) return;
+        if (boss.PacketSpawnPending) world.Events.Add(0.05f, ShowsHerDragonFormOnceThere);
+        else boss.ActorControl.Transform(UsurperDragonBNpcState);
+    }
 
     private void TakeDragonForm()
     {

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Fru.P1Fatebreaker;
@@ -179,7 +180,10 @@ public class FruP1FatebreakerScenarioTests
     }
 
     // Utopian Sky's images come hidden in its fog: the player sees only the one beside them, and loses it on walking
-    // away. The caster spreads east for Burn Mark, then goes to a safe end of the north-south axis.
+    // away. The caster spreads east for Burn Mark, then goes to a safe end of the north-south axis. The client has each
+    // image only some frames after its spawn, as in game, and drops a show sent to it before.
+    private static readonly (int Min, int Max) SpawnFrames = (2, 6);
+
     [TestCase(MainTank, 0f, 0f)]
     [TestCase(CasterDps, 90f, 180f)]
     public void OnlyTheImageBesideThePlayerShows(PartyRole player, float atBurnMark, float atTheSafeEnd)
@@ -194,6 +198,7 @@ public class FruP1FatebreakerScenarioTests
                 var overrides = (FruP1FatebreakerStateOverrides)o;
                 overrides.UtopianSky = FruP1Element.Lightning;
                 overrides.SafeAxis = FruP1Axis.NorthSouth;
+                ((FakeBattleCharas)Natives.BattleCharas).PacketSpawnFrames = SpawnFrames;
             },
             Probe = p =>
             {

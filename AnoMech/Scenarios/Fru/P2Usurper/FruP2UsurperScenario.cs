@@ -122,26 +122,24 @@ public sealed partial class FruP2UsurperScenario : IScenario
     private List<SimCharacter> LivingMembers() => party.ActiveMembers().Where(member => member.IsAlive()).ToList();
 
     // From the pull she arrives in the middle facing north. A later start finds her as the phase leaves her: in the
-    // middle and on the main tank, turned to light from Mirror, Mirror on.
+    // middle and on the main tank, turned to light from Mirror, Mirror on. Her form comes in the spawn itself: the
+    // client drops what is sent before it has her.
     private void SpawnUsurper()
     {
         var light = state.StartsWith >= FruP2UsurperPart.MirrorMirror;
+        var later = state.StartsWith != FruP2UsurperPart.Pull;
         usurper = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.UsurperP2,
             NameId: BNpcNameId.Usurper,
             Level: Level,
-            Targetable: state.StartsWith != FruP2UsurperPart.Pull,
+            Targetable: later,
             Placement: new Placement(Vector3.Zero, MathF.PI),
             ModelCharaId: light ? ModelCharaId.UsurperLight : 0,
             InitialModeAttributeFlags: light ? (byte)0xFC : (byte)0xF0,
-            LayoutId: LayoutId.UsurperP2));
-        if (usurper is null) return;
-        if (light) usurper.AddStatusParam(TransfigurationStatus, UsurperLightTransformation);
-        if (state.StartsWith != FruP2UsurperPart.Pull)
-        {
-            usurper.SetModelState(4);
-            TakesHerTarget(follow: false);
-        }
+            LayoutId: LayoutId.UsurperP2,
+            Statuses: light ? [new(TransfigurationStatus, UsurperLightTransformation)] : null,
+            ModelState: later ? (byte)4 : (byte)0));
+        if (usurper is not null && later) TakesHerTarget(follow: false);
     }
 
     // A later start sets up what the phase so far leaves: the first Quadruple Slap's vulnerability on the main tank as
