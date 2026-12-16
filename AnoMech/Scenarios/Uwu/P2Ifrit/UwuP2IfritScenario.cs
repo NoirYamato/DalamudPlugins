@@ -38,7 +38,8 @@ public sealed class UwuP2IfritScenario : IScenario
     public const float SearingWindRadius = 14f;
     public const float CrimsonCycloneHalfWidth = 9f;
     public const float CrossHalfWidth = 5f;
-    public const float SearingWindShowsAfterTheHowl = 0.9f;
+    // From the Howl's resolve, which comes 0.3 s before its hit shows.
+    public const float SearingWindShowsAfterTheHowl = 1.17f;
     public const float SearingWindLasts = 18f;
     // UNVERIFIED: that woken it runs 12 s longer.
     public const float SearingWindLastsWoken = 30f;
@@ -53,6 +54,8 @@ public sealed class UwuP2IfritScenario : IScenario
     private const float DashCloneCastsAfterItsWarp = 2.2f;
     // A charge lands as the nail's Infernal Surge reaches him.
     private const float ChargeAfterTheSurge = 0.4f;
+    // From the puddle's resolve, as its damage shows.
+    private const float NailShowsItsStackAfter = 1.1f;
     // A bar decides its hits as it ends, 0.3 s short of the sheet's cast.
     public const float CrimsonCycloneDecides = 2.7f;
 
@@ -154,7 +157,18 @@ public sealed class UwuP2IfritScenario : IScenario
         else if (resolved.Action.ActionId == ActionId.EruptionPuddle)
             foreach (var hit in resolved.NpcHits)
                 if (nails.IndexOf(hit as SimEnemy) is var index and >= 0)
+                {
                     state.NailStacks[index] = Math.Min(NailStacksToCharge, state.NailStacks[index] + 1);
+                    world.Events.Add(NailShowsItsStackAfter, () => ShowAStack(nails[index]));
+                }
+    }
+
+    // The nail's Damage Up and Vulnerability Down, a stack each per Eruption to two, show only.
+    private static void ShowAStack(SimEnemy nail)
+    {
+        if (nail.Dead) return;
+        nail.AddStatus(StatusId.DamageUp);
+        nail.AddStatus(StatusId.VulnerabilityDown);
     }
 
     public void Tick(float delta, float elapsed) => autos.Tick();
@@ -281,8 +295,14 @@ public sealed class UwuP2IfritScenario : IScenario
         if (utils.ChargeOrAwaken(ifrit)) ifrit?.BattleTalk(BattleTalkId.TheFlamesHunger, 4000);
     }
 
-    private void InfernalFetters() =>
-        world.Tether(Get(PartyRole.OffTank), Get(state.FettersDps), TetherId.InfernalFetters, InfernalFettersLasts, StatusId.InfernalFetters);
+    private void InfernalFetters()
+    {
+        var tank = Get(PartyRole.OffTank);
+        var dps = Get(state.FettersDps);
+        world.Tether(tank, dps, TetherId.InfernalFetters, InfernalFettersLasts, StatusId.InfernalFetters);
+        foreach (var member in new[] { tank, dps })
+            if (member is not null && member.IsAlive()) ifrit?.CastFromHelper(ActionId.InfernalFetters, member);
+    }
 
     private void InfernoHowl(PartyRole healer)
     {

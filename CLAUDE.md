@@ -745,8 +745,14 @@ anywhere, since they hold other players' names.
 - Its first runs on the logs retuned what differed: P2's Hypernovas (5.21, 6.77, 8.42 and 9.98 s after the first
   divebomb marker, each puddle a second after its cast) and P1's second neurolink (44.87 s after the first, in the
   pulls that played that stretch's twisters before it; 44.50 was the median over pushed pulls too). Left as they
-  are: P4 Nael's first swing (A + 2.44 in two of the three pulls into P4, 1.42 in the third), and her leaving and the
-  third neurolink, which match the unpushed pulls (medians 67.66 and 68.61 s after N2) though their spread is wide.
+  are: P4 Nael's first swing (A + 2.44 in two of the three pulls into P4, 1.42 in the third; public clears show both,
+  about half each), and her leaving and the third neurolink, which match the unpushed pulls (medians 67.66 and 68.61 s
+  after N2) though their spread is wide.
+- P2's divebombs (D) are timed from Nael's first divebomb marker before Seventh Umbral Era: Grand Octet's dives take
+  the same marker, and a pull that brings her down before her divebombs has none of hers.
+- The report also reads public FFLogs clears turned into ACT lines (a converter kept outside the repo, with no player
+  names). FFLogs starts a fight about 0.5 s before ACT's combat flag, so rows timed from the pull read that much late
+  there.
 - ACT's folder may hold only recent logs: older ones have been moved out of it into an archive folder and renamed,
   and the reports read the network logs in the folders they are given. Name both (`<FFXIVLogs>;<FFXIVLogs>\fflogsarchive`)
   to read every pull; the archive held 104 logs, 7.7 GB, in December 2026.
@@ -4001,10 +4007,11 @@ Phoenix, to the Morn Afah enrage. One strat, EU `[LPDU] Light PF`; party-only, n
 - Timeline, on the run's clock: Phoenix's Blessing (1436, on everyone, untimed, UNVERIFIED) and the gauge at 3 bars at
   0; targetable 4.95; Morn Afah 5.04, 60.14, 93.48, 143.39 and 194.00; Akh Morn 13.17 (3 hits, shared), 44.64 (4 hits,
   the main tank alone), 107.64 (5, the off tank alone) and 157.57 (6, shared); Exaflares 25.46, 74.31, 124.08 and
-  174.90; the enrage 202.10, its first hit with the 10 s bar and 7 more 1.3 s apart. An Akh Morn's second hit lands
-  2.1 s after its first and the rest 1.07 s apart. His auto-attack starts at 21.35 (after the first Akh Morn) and swings
-  every 3.04 s. Timed from one clear; the gaps between hits, the hits' 0.6 s damage delay and his auto-attack's reach
-  (3.5 y past the two hitboxes) are UNVERIFIED.
+  174.90; the enrage 202.10, its first hit with the 10 s bar, a second 2.2 s after it and the rest 1.15 s apart, 7
+  after the first in all (UNVERIFIED how many: the public clears end four in). An Akh Morn's second hit lands 2.1 s
+  after its first and the rest 1.07 s apart. His auto-attack starts at 21.35 (after the first Akh Morn) and swings
+  every 3.04 s. Timed from one clear and held against public FFLogs clears; the hits' 0.6 s damage delay and his
+  auto-attack's reach (3.5 y past the two hitboxes) are UNVERIFIED.
 - Music: the run starts 31.45 s into BGM 517 (the fight's track since Teraflare's lead-in) and switches to 499 at 3.61
   (`RunInstanceEvents`), as the game's director does.
 - Rules: Morn Afah is a 4 y stack round a rolled seat that needs all eight (fewer kills everyone in it). Akh Morn is a
@@ -4388,7 +4395,8 @@ Built and tested in the cloud only (Linux container), never on the PC.
 - The sisters come in beside her, Suparna 6 y west and Chirada 6 y east (87.9, warp-in 88.1), warp out at 90.3 and in
   again 19.5 y out on two of the four cardinals at 92.5 (rolled; the Sisters setting forces a pair), out at 101.9, in
   at 15 y west and east at 118.0 for their Mesohighs, each tethered to its closest player from 120.0 (a Mesohigh on a
-  player without a Thermal Low kills), and out at 127.4.
+  player without a Thermal Low kills, and one it takes a Thermal Low off shows Thermal High (1526) for 3 s from its
+  damage), and out at 127.4.
 - She falls without dying: her line, untargetable, and a warp-out 0.09 s on. Her light (`UwuLight`, shared with the
   later primals) shows 2.2 s later where she stood, as the game's own effect (EObj 0x1EA989), and goes 2.7 s after
   someone takes it (10 s after it shows if nobody does, UNVERIFIED): the first player within 2 y of it (UNVERIFIED
@@ -4447,11 +4455,14 @@ strat, EU `[LPDU] Light PF`, from the same sources as P1's. Party-only. Built an
   36.6, after the nail summon, and again at 84.5 and 150.3 after his landings: holds the fight plays. They match the
   user's clear (+5.12) within 0.1 s through 106.3, where his clear's fall came; the woken moves and the late fall
   carry them on.
-- Waking him: an Eruption that catches a nail stacks it (up to two); a nail that dies on two charges him 0.4 s later,
+- Waking him: an Eruption that catches a nail stacks it (up to two), shown from its damage as a stack each of Damage Up
+  (1544) and Vulnerability Down (1545) on the nail, which do nothing here; a nail that dies on two charges him 0.4 s later,
   as its Infernal Surge reaches him, with his line on the fourth. Unwoken by the second Inferno Howl (84.74), the run
   fails ("Ifrit wasn't woken").
-- Inferno Howl marks a healer: 0.9 s after it the healer takes Searing Wind (18 s, 30 woken, UNVERIFIED), which pulses
-  5.05 s on and every 6.03 s, killing anyone else within 14 y (the user: it throws you into the wall). Eruption is his
+- Infernal Fetters tethers the off tank to the rolled DPS at 45.76 for 21 s, its cast shown on both.
+- Inferno Howl marks a healer: 1.17 s after its resolve (0.9 s after its hit shows) the healer takes Searing Wind (18 s,
+  30 woken, UNVERIFIED), which pulses 5.05 s on and every 6.03 s, killing anyone else within 14 y (the user: it throws
+  you into the wall). Eruption is his
   2.2 s bar and four waves 2 s apart under the two farthest from him without Searing Wind (8 y). Vulcan Burst throws
   nobody (the party counts as shielded, the user's call). Incinerate is a 90-degree cone (UNVERIFIED) with Fire
   Resistance Down II 1.47 s after it. Crimson Cyclone kills in an 18 y wide line; the blue woken dash leaves a cross
@@ -4552,8 +4563,10 @@ sources as P1's. Party-only. Built and tested in the cloud only.
   to press, and each one unpressed or misplaced wipes the party.
 - Ultima's swings (`UwuAutoAttacks`, 3.04 s) pause for his casts as P1-P3's do; none from Annihilation's cast until he
   is back in the middle, none in Suppression from its cast to the Boom but at most one before it; in the Boom he
-  follows his main tank, each primal call (1.7 s bar, lock 0.6 UNVERIFIED) leaves a 5.04 s gap, the Viscous none, and
-  he swings no more once he steps north to fall. The clear's swings match within 0.25 s.
+  follows his main tank, his first swing 5.89 s after the Boom's cast (a second later now and then in public clears,
+  UNVERIFIED why), each primal call (1.7 s bar, lock 0.6 UNVERIFIED) leaves a 5.04 s gap, the Viscous none, and he
+  swings no more once he steps north to fall. The clear's swings match within 0.25 s. From his return after Predation
+  he walks after his tank, who drags him north as the party goes there, until Annihilation's cast.
 - Annihilation: weights on players' spots, Eyes, Crush, four Aetheroplasm orbs at Ultima's east foot popped by the
   tanks and the "Annihilation melee", Searing Wind on a healer (a pulse on anyone else kills: it knocks into the wall),
   two Mesohighs that take Thermal Low off whom they land on, Ifrit turning back to the centre for his dash (when he
@@ -4561,7 +4574,7 @@ sources as P1's. Party-only. Built and tested in the cloud only.
   passes over whom Mesohigh 1 hit (why is UNVERIFIED).
 - Suppression: Garuda's Mistral Song on whoever stands nearest her at her cast (snapshot time UNVERIFIED), the sisters'
   half-plane songs on the two marked players (which sister takes which marker UNVERIFIED), Ultima turning to nothing
-  for the lasers, the Light Pillar at the centre and six puddles on spots its player stood 0.6 s before (the player it
+  for the lasers (each side its own roll, so one can come twice; UNVERIFIED that all three can be alike), the Light Pillar at the centre and six puddles on spots its player stood 0.6 s before (the player it
   chases, H1 by default, UNVERIFIED), eruptions 3/3/2/2 under the same three non-tanks, the gaol on the Rock Throw
   target's spot, four Razor Plumes looping at about 16.5 y from d+20.1 (touch ~1 y fires a lethal Featherlance), Super
   Cyclone pushing them out to fire together, or, with no Super Cyclone, flying at the stack (both played), the Mesohigh

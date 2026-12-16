@@ -65,7 +65,11 @@ public sealed partial class UwuP4UltimaScenario
         var ifritAt = AnnihilationIfrit(state.AnnihilationIfritSouthWest);
         var titanAt = AnnihilationTitan(state.AnnihilationIfritSouthWest);
 
-        When(s + 3.00f, () => ultima?.Cast(ActionId.UltimateAnnihilation, animationLock: 4.5f));
+        When(s + 3.00f, () =>
+        {
+            ultima?.Follow(null);
+            ultima?.Cast(ActionId.UltimateAnnihilation, animationLock: 4.5f);
+        });
         When(s + 10.43f, () => ultima?.SetTargetable(false));
         When(s + 10.52f, () => WarpOut(ultima));
         When(s + 12.57f, () =>

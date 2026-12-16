@@ -261,6 +261,8 @@ public class UwuConstants
         public const ushort AccursedFlame = 1527;
         public const ushort AetheriallyCharged = 1528;
         public const ushort Woken = 1529;
+        public const ushort DamageUp = 1544;
+        public const ushort VulnerabilityDown = 1545;
         public const ushort SearingWind = 1578;
         public const ushort ViscousAetheroplasm = 1532;
         public const ushort Sludge = 287;

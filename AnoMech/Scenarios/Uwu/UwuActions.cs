@@ -541,7 +541,8 @@ public static class UwuActions
     // 1 to 2 s after it, most already running back in.
     public static readonly EnemyAction AethericBoom = new(ActionId.AethericBoom)
     {
-        Cast = new() { AnimationLock = 2.1f },
+        // His first swing comes 1.87 s after it at the soonest.
+        Cast = new() { AnimationLock = 1.85f },
         Effects = [Damage(), Push(distance: 10, speed: 20, pushDelay: 0.3f)],
         Timing = new() { DamageDelay = 0.28f },
     };

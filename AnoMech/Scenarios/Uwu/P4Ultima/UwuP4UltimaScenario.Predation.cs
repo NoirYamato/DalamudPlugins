@@ -15,7 +15,7 @@ namespace AnoMech.Scenarios.Uwu.P4Ultima;
 // spots and fire together, Garuda's Feather Rain follows, then Ultima comes back in the middle for his Ifrit, Titan and
 // Garuda forms: Eruptions from the north, Infernal Fetters, Radiant Plumes, Titan's bombs and Landslides with Ultima's,
 // the Tumults, the sisters' Wicked Wheels, Mistral Shriek, the Viscous and Homing Lasers on the main tank, and two
-// Feather Rains.
+// Feather Rains. From his return he walks after his tank, who drags him north as the party goes there.
 public sealed partial class UwuP4UltimaScenario
 {
     private static readonly float[] EruptionWaves = [0f, 1.97f, 3.98f, 5.99f];
@@ -55,7 +55,7 @@ public sealed partial class UwuP4UltimaScenario
         });
         When(s + 28.03f, () => Place(ultima, Vector2.Zero, 0f));
         When(s + 28.12f, () => WarpIn(ultima));
-        When(s + 30.18f, () => TargetableOn(PartyRole.MainTank));
+        When(s + 30.18f, () => TargetableOn(PartyRole.MainTank, follow: true));
         When(s + 30.18f, () => autos.HoldUntil(s + 30.23f));
 
         When(s + 33.34f, () => ultima?.Cast(ActionId.PostUltimatePredation2, animationLock: 2.1f));
@@ -81,7 +81,7 @@ public sealed partial class UwuP4UltimaScenario
             foreach (var boss in new[] { garuda, suparna, chirada }) WarpIn(boss);
         });
         When(s + 65.00f, () => Viscous(PartyRole.MainTank));
-        When(s + 66.60f, () => TargetOn(PartyRole.OffTank));
+        When(s + 66.60f, () => TargetOn(PartyRole.OffTank, follow: true));
         When(s + 67.14f, SistersWheels);
         When(s + 69.14f, () => garuda?.Cast(Actions.MistralShriek));
         When(s + 72.98f, () =>
@@ -98,7 +98,7 @@ public sealed partial class UwuP4UltimaScenario
         });
         When(s + 76.51f, () => FliesOff(garuda));
         FeatherRain(() => garuda, s + 76.51f, s + 78.03f, state.Active2FeatherRains[1]);
-        When(s + 77.30f, () => TargetOn(PartyRole.MainTank));
+        When(s + 77.30f, () => TargetOn(PartyRole.MainTank, follow: true));
     }
 
     private void TakeTheirSpots()

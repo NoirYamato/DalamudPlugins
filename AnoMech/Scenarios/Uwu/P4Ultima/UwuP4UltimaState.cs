@@ -59,8 +59,9 @@ public sealed class UwuP4UltimaState
     public IReadOnlyList<int> OrbChaseRolls { get; }
 
     // Suppression: the non-tanks' duties (Light Pillar, two Mistral Songs, two Eruptions, then the gaol, whom the first
-    // two Eruptions also follow), the lasers in order, three Feather Rains (the first two never on the gaoled), whom
-    // Titan's Landslide turns to, and the Flaming Crush DPS.
+    // two Eruptions also follow), the lasers in order (each its own roll, so a side can come twice; UNVERIFIED that all
+    // three can be alike), three Feather Rains (the first two never on the gaoled), whom Titan's Landslide turns to, and
+    // the Flaming Crush DPS.
     public IReadOnlyList<PartyRole> SuppressionDuties { get; }
     public PartyRole LightPillar => SuppressionDuties[0];
     public IReadOnlyList<PartyRole> MistralSongs => [SuppressionDuties[1], SuppressionDuties[2]];
@@ -144,7 +145,7 @@ public sealed class UwuP4UltimaState
         var annihilationRains = new[] { (IReadOnlyList<PartyRole>)rolls.Shuffle(PerRole.All.ToArray()).ToList(), rolls.Shuffle(PerRole.All.ToArray()).ToList() };
         var orbChases = Enumerable.Range(0, 4).Select(_ => rolls.Next(8)).ToList();
         var duties = rolls.Shuffle(NonTanks.ToArray()).ToList();
-        var lasers = rolls.Shuffle(LaserIds.ToArray()).ToList();
+        var lasers = Enumerable.Range(0, 3).Select(_ => LaserIds[rolls.Next(LaserIds.Length)]).ToList();
         var suppressionRains = Enumerable.Range(0, 3).Select(_ => rolls.Shuffle(PerRole.All.ToArray()).ToList()).ToList();
         var suppressionLandslide = rolls.Shuffle(PerRole.All.ToArray()).First();
         var suppressionCrush = rolls.Shuffle(Dps).First();
