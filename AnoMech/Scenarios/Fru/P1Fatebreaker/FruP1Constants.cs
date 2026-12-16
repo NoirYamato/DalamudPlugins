@@ -4,8 +4,9 @@ namespace AnoMech.Scenarios.Fru.P1Fatebreaker;
 // statically.
 public static class FruP1Constants
 {
-    // UNVERIFIED: logs carry no weather; the Usurper's is kept.
-    public const byte P1Weather = 35;
+    // Fair Skies, the only weather in the zone's weather table: the arena as it shows on entering the duty, before the
+    // Usurper's Irradiance replaces it.
+    public const byte P1Weather = 2;
     // UNVERIFIED: BGM_EX5_Ban_13, the row before the Usurper's, taken as Fatebreaker's.
     public const ushort P1Bgm = 20134;
 

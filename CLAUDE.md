@@ -4653,11 +4653,13 @@ sources as P1's. Party-only. Built and tested in the cloud only.
   roulette's visuals, Ultima's swings and fall, the arena's end beats, and the menu's order.
 
 ## FRU P1 Fatebreaker
-`Scenarios/Fru/P1Fatebreaker/`, "Fatebreaker", in NoirMech's `FruZone.P1` phase (weather 35 and BGM 20134, both
-UNVERIFIED: no log carries the weather, and 20134 is the unused row before the Usurper's), first under FRU. One strat,
-EU `[LPDU] Light PF` (`FruP1FatebreakerLpduAi`), from the LPDU Discord's P1 raidplan (VDACL8AfJQ485AxD) and cheat
-sheet, with Tessan's visual guide for what they leave out. Party-only. Built and tested in the cloud only. Timings
-are the medians of public FFLogs clears, on a clock whose 7.7 is the first Cyclonic Break's cast (cactbot's).
+`Scenarios/Fru/P1Fatebreaker/`, "Fatebreaker", in NoirMech's `FruZone.P1` phase (weather 2, Fair Skies, the only one
+in the zone's weather table, which the client draws the arena in on entering; it ran on the Usurper's 35 until
+0.5.2.18, which left the arena looking undrawn; BGM 20134 UNVERIFIED, the unused row before the Usurper's), first under
+FRU. One strat, EU `[LPDU] Light PF` (`FruP1FatebreakerLpduAi`), from the LPDU Discord's P1 raidplan
+(VDACL8AfJQ485AxD) and cheat sheet, with Tessan's visual guide for what they leave out. Party-only. Built and tested
+in the cloud only. Timings are the medians of public FFLogs clears, on a clock whose 7.7 is the first Cyclonic
+Break's cast (cactbot's).
 - `FruLpdu.cs` holds what every FRU phase of NoirMech's reads: the "LPDU" waymark preset (first in `FruZone`'s
   presets), the spread clock (MT N, R2 NE, OT E, M2 SE, H2 S, M1 SW, H1 W, R1 NW), the colour pairs, the light
   parties (group one MT, H1, M1, R1) and the swap priority (tanks, melee, ranged, healers).
@@ -4702,7 +4704,7 @@ are the medians of public FFLogs clears, on a clock whose 7.7 is the first Cyclo
   one steps up. Towers: H1 north, R2 middle, H2 south, M1, R1 and M2 with them, one whose tower takes one going to the
   tower of three or four; fire waits 6.5 y out and steps in to be thrown into them, lightning walks straight in; the
   tanks opposite, 10.8 y apart for the second Burn Mark.
-- UNVERIFIED: the weather and BGM, the cones' widths (Cyclonic Break 22.5°, Sinblaze and Bow Shock 60°), Blastburn's
+- UNVERIFIED: the BGM, the cones' widths (Cyclonic Break 22.5°, Sinblaze and Bow Shock 60°), Blastburn's
   12 y and that an anti-knockback holds it, the Burnt Strike from the middle drawn from a helper at the arena's north
   end, which seats Sinsmoke pairs and Sinbound Fire stacks pick (supports, healers), how often each tower count comes
   up, and every strat spot the raidplan does not draw.
