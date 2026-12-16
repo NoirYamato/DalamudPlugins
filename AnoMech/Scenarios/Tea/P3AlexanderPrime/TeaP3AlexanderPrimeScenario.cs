@@ -104,8 +104,7 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
         // UNVERIFIED: when the robots leave and he warps out, between the last cone and the thaw.
         fight.TheRobotsLeave(start + 19.0f);
         fight.WarpsOut(start + 19.0f);
-        fight.AutoAttacks.WaitForHisFirstAction();
-        fight.WarpsIn(start + 21.25f, PartyRole.MainTank);
+        fight.WarpsIn(start + 21.25f, P3Duration.NoAutoAttackUntilHisFirstAction, PartyRole.MainTank);
         fight.Busters.ChasteningHeat(start + 26.46f);
         fight.Busters.DivineSpear(start + 34.62f);
         fight.Busters.DivineSpear(start + 36.71f);
@@ -235,7 +234,7 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
         fight.BruteJusticeLeavesAfterWormhole(start + 45.44f);
         fight.BruteJusticeDropsHisTarget(start + 46.77f);
         fight.StartsAWarp(start + 47.95f);
-        fight.WarpsIn(start + 49.99f);
+        fight.WarpsIn(start + 49.99f, P3Duration.FirstAutoAttackAfterWormhole);
         wormhole.Enumerations(start + 50.44f, state.Enumerations);
         if (!state.Parts.Plays(Judgment)) fight.EndsHere(start + 52.72f);
     }

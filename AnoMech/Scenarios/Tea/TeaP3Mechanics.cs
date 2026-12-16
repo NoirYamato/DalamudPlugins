@@ -239,17 +239,23 @@ public sealed partial class TeaP3AlexanderPrime
         }, file, line);
     }
 
-    // Targetable in the middle, on `seat`, or on the target he kept when none is given, his warp-in's timeline played.
-    public void WarpsIn(float at, PartyRole? seat = null, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    // Targetable in the middle, on `seat`, or on the target he kept when none is given, his warp-in's timeline played; his
+    // first swing `firstSwingAfter` he turns targetable.
+    public void WarpsIn(float at, float firstSwingAfter, PartyRole? seat = null, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(at, () =>
         {
             if (!Played) return;
+            AutoAttacks.FirstSwingAfterTurningTargetable(firstSwingAfter);
             if (seat is { } given) TakeTarget(given);
             Alexander.WarpIn(P3Geometry.AlexanderPrimeInTheMiddle, targetable: true);
         }, file, line);
 
+    // His swings end with it.
     public void InceptionFormation(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
-        => CastOnHim(at, TeaP3Actions.InceptionFormation, file, line);
+    {
+        CastOnHim(at, TeaP3Actions.InceptionFormation, file, line);
+        At(at, AutoAttacks.Stop, file, line);
+    }
 }
 
 // Inception's comings and goings. He leaves after his formation's bar and shows on the rim on his side, untargetable,
@@ -353,7 +359,7 @@ public sealed partial class TeaP3AlexanderPrime
     // Back in the middle, targetable, on the target he kept; Shanoa fades with it.
     public void ShowsAgainInTheMiddle(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
-        WarpsIn(at, seat: null, file, line);
+        WarpsIn(at, P3Duration.FirstAutoAttackAfterInception, seat: null, file, line);
         At(at, () => Shanoa?.FadeOut(), file, line);
     }
 
@@ -371,8 +377,12 @@ public sealed partial class TeaP3AlexanderPrime
 // target he kept, before they go off.
 public sealed partial class TeaP3AlexanderPrime
 {
+    // His swings end with it.
     public void WormholeFormation(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
-        => CastOnHim(at, TeaP3Actions.WormholeFormation, file, line);
+    {
+        CastOnHim(at, TeaP3Actions.WormholeFormation, file, line);
+        At(at, AutoAttacks.Stop, file, line);
+    }
 
     public void LeavesForWormhole(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(at, () =>

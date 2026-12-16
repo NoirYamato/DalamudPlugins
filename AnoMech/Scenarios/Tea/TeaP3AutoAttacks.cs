@@ -1,26 +1,38 @@
 using System;
+using AnoMech.Core.EnemyActions;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Tea.TeaP3Constants;
 
 namespace AnoMech.Scenarios.Tea;
 
 // His auto-attacks at his target, which only show: no health is played. He swings every few seconds while he can be
-// targeted, faces his target and reaches it, none sooner than a little after an action of his own lands; after his warp in
-// from the stasis none comes before his first action, and after a later warp in the first comes soon after it.
+// targeted, faces his target and reaches it, none sooner than a little after an action of his own lands, and none through
+// a set of Divine Spears. How soon the first comes after he turns targetable is each warp-in's own
+// (FirstSwingAfterTurningTargetable): after the stasis's, none before his first action. A formation of his, and Summon
+// Alexander, end them until he next turns targetable.
 public sealed class TeaP3AutoAttacks(TeaP3AlexanderPrime fight)
 {
     private float notBefore = float.PositiveInfinity;
+    private float? firstSwing;
     private bool wasTargetable;
     private bool waitsForHisFirstAction;
 
-    // His next warp in is the one after the stasis.
-    public void WaitForHisFirstAction() => waitsForHisFirstAction = true;
+    public void FirstSwingAfterTurningTargetable(float after) => firstSwing = after;
 
-    public void HisActionLanded()
+    // An action of his lands `landsIn` from now.
+    public void HisActionLands(float landsIn = 0f)
     {
-        var after = fight.World.Events.Elapsed + P3Duration.AutoAttackAfterAnAction;
-        notBefore = waitsForHisFirstAction || float.IsPositiveInfinity(notBefore) ? after : MathF.Max(notBefore, after);
+        var after = fight.World.Events.Elapsed + landsIn + P3Duration.AutoAttackAfterAnAction;
+        notBefore = waitsForHisFirstAction ? after : MathF.Max(notBefore, after);
         waitsForHisFirstAction = false;
+    }
+
+    public void HoldUntil(float time) => notBefore = MathF.Max(notBefore, time);
+
+    public void Stop()
+    {
+        waitsForHisFirstAction = false;
+        notBefore = float.PositiveInfinity;
     }
 
     public void Tick()
@@ -31,11 +43,17 @@ public sealed class TeaP3AutoAttacks(TeaP3AlexanderPrime fight)
             wasTargetable = false;
             return;
         }
-        if (!wasTargetable) notBefore = waitsForHisFirstAction ? float.PositiveInfinity : now + P3Duration.FirstAutoAttackAfterAWarpIn;
+        if (!wasTargetable)
+        {
+            var first = firstSwing ?? P3Duration.AutoAttackEvery;
+            firstSwing = null;
+            waitsForHisFirstAction = float.IsPositiveInfinity(first);
+            notBefore = now + first;
+        }
         wasTargetable = true;
         if (alexander.IsCasting)
         {
-            notBefore = waitsForHisFirstAction ? float.PositiveInfinity : MathF.Max(notBefore, now + P3Duration.AutoAttackAfterAnAction);
+            notBefore = MathF.Max(notBefore, now + CastSpec.ActionEffectOffset + P3Duration.AutoAttackAfterAnAction);
             return;
         }
         if (now < notBefore || fight.Alexander.KeepsItsFacing || fight.Alexander.Target is not { } target || !target.IsAlive()) return;
