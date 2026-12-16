@@ -58,6 +58,13 @@ public class UwuP3TitanScenarioTests
             .TeleportAt(3.0f, to: new(0f, 7f))
             .ShouldKill(ActionId.GeocrushLanding, MeleeDpsA);
 
+    // The landing kills all but those right on the wall, as the user's logs show: 16.5 y out of 19.4 is too close.
+    [Test]
+    public void StandingJustInsideTheWallDiesToTheLandingGeocrush()
+        => Titan(MeleeDpsA)
+            .TeleportAt(3.0f, to: new(0f, -16.5f))
+            .ShouldKill(ActionId.GeocrushLanding, MeleeDpsA);
+
     [Test]
     public void StandingBesideTheMainTankDiesToRockBuster()
         => Titan(MeleeDpsA)
@@ -75,6 +82,13 @@ public class UwuP3TitanScenarioTests
     public void StayingInTheMiddleDiesToTheJumpGeocrush()
         => Titan(RegenHealer)
             .TeleportAt(33.5f, to: Vector2.Zero)
+            .ShouldKill(ActionId.GeocrushJump, RegenHealer);
+
+    // 21 y from where he lands, 7 y past the middle, still dies: the jump kills inside 22 y.
+    [Test]
+    public void StoppingShortPastTheMiddleDiesToTheJumpGeocrush()
+        => Titan(RegenHealer)
+            .TeleportAt(33.5f, to: new(-7f, 0f))
             .ShouldKill(ActionId.GeocrushJump, RegenHealer);
 
     [TestCase(-11f, 11f, 40.5f)]

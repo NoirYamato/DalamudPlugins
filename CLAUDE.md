@@ -4548,6 +4548,11 @@ strat, EU `[LPDU] Light PF`, from the same sources as P1's. Party-only. Built an
   175.0. He falls without dying (line, untargetable, warp-out 0.09 s on); his light (`UwuLight`) shows 2.02 s on, the
   arenas switch at 3.16 and four helpers go to the cardinals 18 y out and play timeline 449 at 3.25, as the logs' do
   (UNVERIFIED that it draws anything).
+- Geocrush kills by distance, as the user's logs show (508 hits, 2025-05-31 and 06-01): the landing in the middle
+  inside 17 y (`UwuActions.LandingLethalWithin`; the wall is at 19.4 and the strat stands the party on it at 18.4, where
+  the logs' party stood), each jump inside 22 y of where he lands (`JumpLethalWithin`). Neither has an omen or a cast
+  VFX in game data (Action 11517 and 11110: Omen 0, VFX 0) and the logs show no head marker or helper cast for them;
+  a jump's floor cue is the arena's beat at its cast ((1,2), then (10,20)), which the sim sends.
 - His swings (`BossAutoAttacks`, at the main tank, the off tank holding him from 66.5 to 126.17) pause for his own
   casts and the sets of Tumults, and wait out Boulder's lock (1.7 s, UNVERIFIED) and Rock Throw's (0.9, UNVERIFIED);
   they match the user's clear within 0.1 s through his fall.
