@@ -93,6 +93,7 @@ public sealed partial class TeaP4PerfectAlexander
     public void TurnsTargetable(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(at, () =>
         {
+            AutoAttacks.FirstSwingAfterTurningTargetable(P4Duration.FirstAutoAttack);
             Alexander.TurnTargetable();
             TakeTarget(PartyRole.MainTank);
         }, file, line);
@@ -143,8 +144,12 @@ public sealed partial class TeaP4PerfectAlexander
     public TeaPlaints Plaints { get; }
 
     // On his own spot, at nobody, a little before each Fate Projection.
+    // His auto-attacks end with it until he next turns targetable.
     public void AheadOfAFateProjection(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
-        => CastOnHim(at, TeaP4Actions.AheadOfAFateProjection, file, line);
+    {
+        CastOnHim(at, TeaP4Actions.AheadOfAFateProjection, file, line);
+        At(at, AutoAttacks.Stop, file, line);
+    }
 
     // He turns south as he casts it, and keeps that facing on his spot until he warps out.
     public void FateProjectionAlpha(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
@@ -204,12 +209,13 @@ public sealed partial class TeaP4PerfectAlexander
     }
 
     // Targetable again, with every Plaint of the Fate Calibration judged, and back in the middle on his target with his
-    // warp-in's timeline P4Duration.WarpAfterTargetability later.
-    public void WarpsIn(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    // warp-in's timeline P4Duration.WarpAfterTargetability later; his first swing `firstSwingAfter` he turns targetable.
+    public void WarpsIn(float at, float firstSwingAfter, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         At(at, () =>
         {
             if (!Played) return;
+            AutoAttacks.FirstSwingAfterTurningTargetable(firstSwingAfter);
             Alexander.TurnTargetable();
             Plaints.Clear();
         }, file, line);

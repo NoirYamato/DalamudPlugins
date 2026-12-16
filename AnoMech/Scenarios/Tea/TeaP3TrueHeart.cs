@@ -197,7 +197,10 @@ public sealed class TeaP3TrueHeart(TeaP3AlexanderPrime fight)
         {
             if (!fight.Played || !Gold || Heart is not { IsActive: true } heart) return;
             heart.Cast(TeaP3Actions.TrueHeartsGift);
-            fight.EnigmaCodex();
+            fight.World.Events.Add(P3Duration.EnigmaCodexAfterTheGift, () =>
+            {
+                if (fight.Played) fight.EnigmaCodex();
+            }, file, line);
             fight.World.Events.Add(P3Duration.TrueHeartFallsAfterItsGift, () => heart.Defeat(), file, line);
         }, file, line);
 

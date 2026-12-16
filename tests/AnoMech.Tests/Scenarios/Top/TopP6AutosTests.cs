@@ -32,8 +32,8 @@ public class TopP6AutosTests
         var gales = run.Sent("ability", ActionId.Unknown7ddf);
 
         Assert.That(run.Passed, run.ToString);
-        Assert.That(run.Sent("ability", ActionId.AlphaOmegaAutoAttack).Select(a => a.Time), Is.EqualTo(new[] { 2f, 5.2f }).Within(TimelineRun.FrameLate));
-        Assert.That(gales.Select(g => g.Time), Is.EqualTo(new[] { 2.9f, 2.9f, 6.1f, 6.1f }).Within(TimelineRun.FrameLate));
+        Assert.That(run.Sent("ability", ActionId.AlphaOmegaAutoAttack).Select(a => a.Time), Is.EqualTo(new[] { 2f, 5.12f }).Within(TimelineRun.FrameLate));
+        Assert.That(gales.Select(g => g.Time), Is.EqualTo(new[] { 2.8f, 2.8f, 5.92f, 5.92f }).Within(TimelineRun.FrameLate));
         Assert.That(gales.Select(g => seats[g.Target]), Is.EqualTo(new[] { MainTank, OffTank, MainTank, OffTank }));
     }
 
@@ -99,7 +99,7 @@ public class TopP6AutosTests
     [Test]
     public void TheFarthestIsTakenAsTheHitLands()
     {
-        var run = Autos((1.5f, RegenHealer, new Vector2(0f, 18f)), (2.85f, RegenHealer, new Vector2(0f, 6f)));
+        var run = Autos((1.5f, RegenHealer, new Vector2(0f, 18f)), (2.75f, RegenHealer, new Vector2(0f, 6f)));
 
         Assert.That(run.Deaths, Is.Empty, run.ToString);
     }

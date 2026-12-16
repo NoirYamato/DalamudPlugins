@@ -1301,7 +1301,7 @@ multiplayer.
     there); Cosmo Arrow 2 starts from the autos' spots;
   - both Unlimited Wave Cannon dodges are timed from their wave's `FirstExplosionAt` (62.4, 139.0);
   - at 119.4, after Wild Charge 2, everyone walks back to the autos' spots: the line leaves a non-tank farthest for
-    the 123.7 Flash Gale;
+    the 123.6 Flash Gale;
   - after Cosmo Dive 2 the plan's second melee, not a fixed M2, waits in the middle, and presses once the first's has
     landed, so a human first melee may use its whole window. The OT takes (16, 0) for those autos, 2y past the
     party's hold (r 14), so a melee still casting on the hold, or standing a little outward of it, is never the
@@ -1325,6 +1325,9 @@ multiplayer.
   Magic Number's mark 2.1 s after its hit (1.97 to 2.28), lasting 6 s; Run: ****mi*'s own hit at its bar's end
   harming nobody and the party dying 30.1 s after its cast (one wipe; the other pull killed Alpha Omega at 29.0 s).
   Within 0.25 s but late by about 0.1 s: Cosmo Meteor's spreads, flares and last visual, left as they are.
+- Retuned to public clears (Dec 2026, FFLogs): each pair of autos' second swing 3.12 s after the first and Flash Gale
+  0.8 s after each swing (they were 3.2 and 0.9), and Code: ****mi* on Alpha Omega 2.28 s after Cosmo Memory's action,
+  not with it. The rest of the phase's casts, markers and statuses matched them within 0.25 s.
 - A laser's Magic Vulnerability Up is upstream's 1.96 s, shown with the laser's damage 0.64 s after it hits
   (`delayToEffectResult` in upstream's `TopActions.WaveCannonProtean`, NoirMech's one edit there), so it runs 2.6 s from
   the hit and a laser of the next set, 2.0 s on, kills a player the first set hit. Applied at the hit, as upstream's
@@ -3399,9 +3402,15 @@ nobody has measured is UNVERIFIED there, with the bounds the pulls leave. One st
   and ends once his body has faded, 9.7 s later. An earlier end (`EndsHere`) is the internal `Parts` pin's alone, a
   headless run's, never shown, serialized or kept, as the P6 Gauntlet's is.
 - Script and check, as TEA's other phases: no enmity and no health are played. His auto-attacks are
-  (`TeaP4AutoAttacks`, 19083, measured in the user's Dec 2026 pulls): the first 3.04 s after he turns targetable, then
-  every 3.04 s at his target, none sooner than 1.0 s after a cast's bar ends, none while he is untargetable or his
-  target is farther than his hitbox plus 3.5 y (`AutoAttackReachPastHisHitbox`, UNVERIFIED); they deal nothing. He never walks
+  (`TeaP4AutoAttacks`, 19083, measured in the user's pulls and retuned to public clears, Dec 2026): every 3.03 s at his
+  target; a bar of his own stops the beat where it stands, and once its action lands the next swing comes when what was
+  left of the beat has run, never sooner than 0.98 s after the action; the first after he turns targetable is each
+  turn's own: 5.07 s as the phase opens, 2.18 s after beta's warp-in, and after alpha's warp-in none until Ordained
+  Punishment has landed (Capital Punishment's bar holds them), 3.07 s after its action. None from his ability ahead of
+  each Fate Projection, or from Temporal Interference, until he next turns targetable, none while he is untargetable or
+  his target is farther than his hitbox plus 3.5 y (`AutoAttackReachPastHisHitbox`, UNVERIFIED); they deal nothing. The
+  clears' other gaps (a tank out of reach after the Judgments, Grace or Optical Sight) are the party's doing and not
+  played: the bot tanks stay in reach. He never walks
   (`P4Rules.NoWalk`, UNVERIFIED), turns to his target and takes a Provoke (heard through `TeaPresses`, 0.38 s after the
   press, UNVERIFIED: P2's value; Alexander Prime in P3 takes one at most about 0.15 s after the Provoke's own line,
   which the press precedes by the client's round trip), none while he is away. A mistake kills by the fight's own rule
@@ -3467,7 +3476,8 @@ The part `FinalWord`, from 2 s before he turns targetable to 2 s before Fate Pro
   shows a timer); 19.29 the first order's bar, resolved 23.27; 26.85 the
   march ordained; 30.46 the second order's bar, resolved 34.42; 41.6 Optical Sight 1's markers and bar together, its
   Reprobation 46.7; 47.77 Optical Sight 2's, 52.87; 58.02 his ability on his own spot ahead of a Fate Projection
-  (18581; UNVERIFIED: the next Fate Projection came 2.59 to 2.82 s later, here 2.82); 58.84 the part ends when alpha
+  (18581; the next Fate Projection comes about 2.58 or 2.82 s later, most often the later, here 2.82, UNVERIFIED what
+  picks one); 58.84 the part ends when alpha
   isn't played.
 - The march (`TeaP4March`): at the Ordain each member's Final Word status gives way to its shown Ordained one (the
   light beacon's 3056 and its followers' 3055, the dark beacon's 3058 and its followers' 3057), a follower's shown as
@@ -3567,8 +3577,8 @@ The part `Alpha`, on its own clock t = P - 56.84, to 74.96 (`FateCalibrationAlph
   from the safe clone and the first Sacrament, the others 43.90 and 44.43; 48.46 the clones out for good, hidden, for
   beta; 49.35 he warps in, targetable, listed and on his target, the Plaints cleared; 54.63 Ordained Capital
   Punishment (3 s bar), its hits 3.13, 4.2 and 5.27 s after its ability, at the bar's end (60.76, 61.83 and 62.9);
-  61.83 Ordained Punishment at his target (5 s bar); 74.14 18581 (UNVERIFIED, as the Final Word's: the next Fate
-  Projection came 2.59 to 2.82 s later, here 2.82); 74.96 the end when beta isn't played.
+  61.83 Ordained Punishment at his target (5 s bar); 74.14 18581 (as the Final Word's: the next Fate Projection
+  about 2.58 or 2.82 s later, here 2.82); 74.96 the end when beta isn't played.
 - Rules, each judging where everyone stands at its moment and sparing a tank under its invulnerability (UNVERIFIED for
   the Plaints and the Sacrament, TEA's rule for a hit nobody was seen to take so):
   - the Plaints (`TeaPlaints`, deaths shown 0.7 s on): Obloquy kills everyone else within 30 y of the defamation
@@ -3844,7 +3854,11 @@ party-only, no solo or multiplayer. Upstream's "Wormhole" scenario is off the me
   tank at Inception and Judgment, the off tank at Wormhole; Enigma Codex from Wormhole on), and the strat's own `Run`
   stands the party on its spots.
 - Script and check, as TEA's other phases: no enmity is played, and no health but the True Heart's shatters (below). The
-  bosses fall on the timeline, his auto-attacks only show (`TeaP3AutoAttacks`), no boss walks (`P3Rules.NoWalk`), and
+  bosses fall on the timeline, his auto-attacks only show (`TeaP3AutoAttacks`, retuned to public clears, Dec 2026: every
+  3.03 s while he reaches his target, none sooner than 2.0 s after an action of his own lands and none between a set's
+  Divine Spears; after the Stasis's warp-in none until his first action, 1.16 s after Inception's and 0.67 s after
+  Wormhole's; none from Inception Formation, Wormhole Formation or Summon Alexander until he next turns targetable), no
+  boss walks (`P3Rules.NoWalk`), and
   a Provoke takes him 0.38 s after the press (UNVERIFIED: P2's). A mistake kills by the fight's own rule as the fight
   decides it, with the reason; Wormhole's are upstream's Wormhole's. Divine Judgment's own enrage is not played: he
   always falls before it. No run talks the player through the fight (`TeaP3AlexanderPrimeChatTests`).
@@ -3859,7 +3873,7 @@ party-only, no solo or multiplayer. Upstream's "Wormhole" scenario is off the me
   hit kills, UNVERIFIED; that a player caught beside the bait carrying nothing lives is the user's pick, most such
   living in the logs, not all); nobody can step once time stands still, and what a cone or a Plaint leaves runs its full
   time from the thaw. Chastening Heat is a tank buster shared round its target (`TeaTankShare`) leaving Magic
-  Vulnerability Up on each tank in it; each spear, a cone at his target, kills a non-tank and a tank still carrying that
+  Vulnerability Up on each tank in it, 0.8 s after its action; each spear, a cone at his target, kills a non-tank and a tank still carrying that
   vulnerability, short of an invulnerability: the tank that took the Heat hands him over or takes the spears under its
   invulnerability.
 - Inception (`InceptionIntoTheSecondHeat`, t = S - 40.03): 2.0 Inception Formation; 8.98 he warps out; 11.22 the layout
@@ -3874,7 +3888,8 @@ party-only, no solo or multiplayer. Upstream's "Wormhole" scenario is off the me
   and a player's shatters add up against its hit points at the fight's item level, `P3Rules.HitPoints`, a non-tank
   dying past them and a tank only short of mitigation, asked through `TeaParty.ShortOfMitigation` as P2's mines are;
   a crystal touching another's zone, his hitbox or his Sacrament spot goes off on its own, harder; four shatters turn
-  the heart gold and it flies to his Sacrament spot at 49.77 and gives everyone Enigma Codex at 53.17, short of four it
+  the heart gold and it flies to his Sacrament spot at 49.77 and gives everyone Enigma Codex 0.8 s after its gift at
+  53.17, short of four it
   powers him up and his Plaints kill); Brute Justice's Flarethrowers at 37.59, 39.61 and 41.63; 44.06 the Plaints dealt
   with Inception's bar and judged at 57.15 (`TeaP3Inception`, through `TeaPlaints`); 57.45 Sacrament's cross from where
   he stands; 62.50 Super Jump on the player farthest from Brute Justice as its bar ends, killing everyone else within

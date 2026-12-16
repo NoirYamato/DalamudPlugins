@@ -105,8 +105,9 @@ public sealed class TopP6AlphaOmega(SimWorld world)
     }
 
     // Cosmo Memory with every player's limit breaks counted: the gauge holds three bars from its cast, and as its bar
-    // ends everyone without a tank's limit break 3 taken hold dies. Its hit gives everyone Brilliant Dynamis and Alpha
-    // Omega Code: ****mi*, and the gauge rebuilds from it (GaugeRebuildAfterCosmoMemory).
+    // ends everyone without a tank's limit break 3 taken hold dies. Its hit gives everyone Brilliant Dynamis, Alpha Omega
+    // takes Code: ****mi* P6Duration.CodeMiAfterCosmoMemory later, and the gauge rebuilds from it
+    // (GaugeRebuildAfterCosmoMemory).
     public void CosmoMemory(float castAt, TopP6LimitBreaks limitBreaks, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         At(castAt, () =>
@@ -116,7 +117,7 @@ public sealed class TopP6AlphaOmega(SimWorld world)
         }, file, line);
         At(castAt + Actions.CosmoMemoryDecidedInCode.ResolvesAfter(),
             () => KillWhoeverLacksATankLimitBreak3(limitBreaks, ActionId.CosmoMemory, CosmoMemoryNeedsATankLimitBreak3), file, line);
-        At(castAt + Actions.CosmoMemoryDecidedInCode.ReleasesAfter(), () => Enemy?.AddStatus(StatusId.CodeMi), file, line);
+        At(castAt + Actions.CosmoMemoryDecidedInCode.ReleasesAfter() + P6Duration.CodeMiAfterCosmoMemory, ApplyCodeMi, file, line);
         var (from, fullBy) = GaugeRebuildAfterCosmoMemory(castAt);
         limitBreaks.Rebuild(from, fullBy);
     }

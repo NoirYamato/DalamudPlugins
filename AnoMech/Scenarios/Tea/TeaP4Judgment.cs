@@ -121,7 +121,9 @@ public sealed class TeaP4Prison(TeaP4PerfectAlexander fight)
     public void TemporalInterference(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => fight.At(at, () =>
         {
-            if (fight.Played && fight.Alexander.Enemy is { } alexander && alexander.IsAlive()) alexander.Cast(Actions.TemporalInterference);
+            if (!fight.Played || fight.Alexander.Enemy is not { } alexander || !alexander.IsAlive()) return;
+            fight.AutoAttacks.Stop();
+            alexander.Cast(Actions.TemporalInterference);
         }, file, line);
 
     public void JailsReady(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)

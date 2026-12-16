@@ -28,6 +28,7 @@ public sealed class TeaP3Busters(TeaP3AlexanderPrime fight)
         "Took Divine Spear with Chastening Heat's Magic Vulnerability Up: the tanks swap, or take them under an invulnerability";
 
     private readonly Dictionary<SimCharacter, float> heatVulnerableUntil = [];
+    private readonly List<float> spearsToCome = [];
 
     public void ChasteningHeat(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => fight.At(castAt, () =>
@@ -38,18 +39,22 @@ public sealed class TeaP3Busters(TeaP3AlexanderPrime fight)
             fight.World.Events.Add(Actions.ChasteningHeat.ResolvesAfter(), () => HeatLandsOn(target, file, line), file, line);
         }, file, line);
 
+    // His swings wait out the whole set: each spear holds them until the next.
     public void DivineSpear(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
+        spearsToCome.Add(at);
         fight.At(at - P3Duration.RobotTurnsAheadOfACone, () =>
         {
             if (fight.Played && fight.Alexander.Target is { } target && target.IsAlive()) TeaP3AlexanderPrime.Turn(fight.Alexander, target.Position);
         }, file, line);
         fight.At(at, () =>
         {
+            spearsToCome.Remove(at);
             fight.Presses.CatchUp();
             if (!fight.Played || fight.Alexander.Target is not { } target || !target.IsAlive()
                 || fight.AlexandersCone.Fire(Actions.DivineSpear, target.Position) is not { } shot) return;
-            fight.AutoAttacks.HisActionLanded();
+            fight.AutoAttacks.HisActionLands();
+            if (spearsToCome.Count > 0) fight.AutoAttacks.HoldUntil(spearsToCome.Min());
             var verdicts = new Verdicts();
             foreach (var member in fight.World.Party.ActiveMembers().Where(member => shot.Covers(member.Position) && !TeaParty.Invulnerable(member)).ToList())
             {
@@ -73,17 +78,20 @@ public sealed class TeaP3Busters(TeaP3AlexanderPrime fight)
     {
         fight.Presses.CatchUp();
         if (!fight.Played) return;
-        fight.AutoAttacks.HisActionLanded();
+        fight.AutoAttacks.HisActionLands(CastSpec.ActionEffectOffset);
         var verdicts = new Verdicts();
         var inIt = TeaTankShare.Judge(new TeaTankShareRule(P3ActionId.ChasteningHeat, SheetRange(P3ActionId.ChasteningHeat), Needs: 0,
             P3Rules.ChasteningHeatMitigation, NonTankInChasteningHeat, TooFew: null, ChasteningHeatWithoutMitigation),
             target.Position, fight.World.Party, verdicts);
         fight.World.Events.Add(P3Duration.ChasteningHeatDeathShowsAfter, verdicts.Deal, file, line);
-        var now = fight.World.Events.Elapsed;
+        var lands = CastSpec.ActionEffectOffset + P3Duration.ChasteningHeatVulnerabilityLands;
         foreach (var member in inIt.Where(member => member.IsAlive() && TeaParty.OnATankSeat(member)))
         {
-            member.AddStatus(P3StatusId.MagicVulnerabilityUp, P3Duration.ChasteningHeatVulnerability);
-            heatVulnerableUntil[member] = now + P3Duration.ChasteningHeatVulnerability;
+            heatVulnerableUntil[member] = fight.World.Events.Elapsed + lands + P3Duration.ChasteningHeatVulnerability;
+            fight.World.Events.Add(lands, () =>
+            {
+                if (fight.Played && member.IsAlive()) member.AddStatus(P3StatusId.MagicVulnerabilityUp, P3Duration.ChasteningHeatVulnerability);
+            }, file, line);
         }
     }
 
