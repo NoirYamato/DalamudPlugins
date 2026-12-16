@@ -47,6 +47,29 @@ public sealed class UcobZone : IZone
         world.SwitchBgm(track);
     }
 
+    // The Dalamud's sword, which only Nael's arena shows, sinks in seven steps from Heavensfall's landing, each a pose and
+    // its sinking animation, and stands in the last pose from then on. Bahamut Prime's Heavensfall plays the same steps
+    // in his arena, where nothing shows them, so his phase sends none.
+    private static readonly (float AfterHeavensfall, uint State, uint Mask)[] SwordSinks =
+    [
+        (-0.09f, 0x4, 0x8), (0.40f, 0x10, 0x20), (3.93f, 0x40, 0x80), (5.71f, 0x100, 0x200), (7.49f, 0x400, 0x800),
+        (9.27f, 0x1000, 0x2000), (11.06f, 0x4000, 0x8000),
+    ];
+
+    // `heavensfallLands` is on the run's clock. The steps played before the run's start are one beat as it opens, the
+    // last of them, which ends in its pose (UNVERIFIED that it shows the sword already sunk rather than sinking).
+    public void SinkTheSword(SimWorld world, float heavensfallLands)
+    {
+        (float AfterHeavensfall, uint State, uint Mask)? sunk = null;
+        foreach (var step in SwordSinks)
+        {
+            var at = heavensfallLands + step.AfterHeavensfall;
+            if (at < ArenaBeatAt) sunk = step;
+            else world.Events.Add(at, () => sword?.PlayBeat(step.State, step.Mask));
+        }
+        if (sunk is { } last) world.Events.Add(ArenaBeatAt, () => sword?.PlayBeat(last.State, last.Mask));
+    }
+
     public static readonly Phase P5 = new(Instance, "P5", GoldenBahamutsWeather, 517,
         init: world =>
         {
@@ -61,6 +84,7 @@ public sealed class UcobZone : IZone
     private const float ArenaBeatAt = 1f;
     private SimEventObject? p5Arena;
     private SimEventObject? teraflareSky;
+    private SimEventObject? sword;
 
     public string Name => "The Unending Coil of Bahamut";
     public uint TerritoryId => 733;
@@ -86,7 +110,7 @@ public sealed class UcobZone : IZone
         teraflareSky = SpawnArenaEObj(world, UcobConstants.ArenaLayoutId.Piece1, 0x6D0616, 1);
         SpawnArenaEObj(world, UcobConstants.ArenaLayoutId.Piece2, 0x6B6DD9, 4);
         SpawnArenaEObj(world, UcobConstants.ArenaLayoutId.Piece3, 0x6B6DBB, 1);
-        SpawnArenaEObj(world, UcobConstants.ArenaLayoutId.Piece4, 0x6B6CB2, 1);
+        sword = SpawnArenaEObj(world, UcobConstants.ArenaLayoutId.Piece4, 0x6B6CB2, 1);
         world.Events.Add(ArenaBeatAt, () => deathWall?.PlayBeat(4, 0x8));
     }
 

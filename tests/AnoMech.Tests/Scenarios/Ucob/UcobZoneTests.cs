@@ -65,6 +65,38 @@ public class UcobZoneTests
         Assert.That(beats.Select(beat => beat.T), Is.All.InRange(1f, 1.05f));
     }
 
+    [Test]
+    public void TheDalamudsSwordSinksInSevenStepsFromHeavensfallsLanding()
+    {
+        var beats = BeatsOn(Rows(typeof(UcobP2NaelScenario), stopAt: 20f), ArenaLayoutId.Piece4);
+
+        Assert.That(beats.Select(beat => beat.P), Is.EqualTo(new[]
+        {
+            "0x4,0x8", "0x10,0x20", "0x40,0x80", "0x100,0x200", "0x400,0x800", "0x1000,0x2000", "0x4000,0x8000",
+        }));
+        var afterHeavensfall = new[] { -0.09f, 0.40f, 3.93f, 5.71f, 7.49f, 9.27f, 11.06f };
+        for (var i = 0; i < beats.Count; i++)
+            Assert.That(beats[i].T, Is.EqualTo(UcobP2NaelScenario.N + afterHeavensfall[i]).Within(0.05f), beats[i].P);
+    }
+
+    [TestCase(UcobP2NaelPart.FirstQuote)]
+    [TestCase(UcobP2NaelPart.Divebombs)]
+    public void ALaterStartOfNaelsPhaseShowsTheSwordSunk(UcobP2NaelPart part)
+    {
+        var rows = Rows(typeof(UcobP2NaelScenario), stopAt: 5f, overrides: o => ((UcobP2NaelStateOverrides)o).StartFrom = part);
+        var beats = BeatsOn(rows, ArenaLayoutId.Piece4);
+
+        Assert.That(beats.Select(beat => beat.P), Is.EqualTo(new[] { "0x4000,0x8000" }));
+        Assert.That(beats.Select(beat => beat.T), Is.All.InRange(1f, 1.05f));
+    }
+
+    [TestCase(typeof(UcobP1TwintaniaScenario))]
+    [TestCase(typeof(UcobP3BahamutPrimeScenario))]
+    [TestCase(typeof(UcobP4TwintaniaNaelScenario))]
+    [TestCase(typeof(UcobP5GoldenBahamutScenario))]
+    public void NoOtherPhaseMovesTheSword(Type scenario)
+        => Assert.That(BeatsOn(Rows(scenario, stopAt: 30f), ArenaLayoutId.Piece4), Is.Empty);
+
     private static List<Dictionary<string, string>> Rows(Type scenario, float stopAt, Action<object>? overrides = null)
     {
         IReadOnlyList<Dictionary<string, string>> rows = [];

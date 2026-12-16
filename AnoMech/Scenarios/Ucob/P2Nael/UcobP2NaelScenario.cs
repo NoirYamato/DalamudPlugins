@@ -148,11 +148,12 @@ public sealed class UcobP2NaelScenario : IScenario
 
     public float BgmSecondsAtStart => 141.45f;
 
-    // A later start turns to her arena and track at once.
+    // A later start turns to her arena and track at once, with the Dalamud's sword already sunk.
     public void RunInstanceEvents(SimWorld instanceWorld)
     {
         var startsAt = UcobP2NaelParts.FightClock(StartFromSetting.Of(settingsWindow.Overrides.StartFrom, UcobP2NaelParts.All));
         instanceWorld.Events.Add(MathF.Max(0f, BgmHersAt - startsAt), () => UcobZone.TurnTo(instanceWorld, UcobZone.NaelsWeather, BgmHers));
+        UcobZone.Instance.SinkTheSword(instanceWorld, N - startsAt);
     }
 
     public void Tick(float delta, float elapsed)
