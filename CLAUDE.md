@@ -190,7 +190,10 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   `UcobTwisters.cs`, `UcobLiquidHell.cs`, `UcobHatches.cs`), P2's (`UcobElements.cs`, `UcobPuddles.cs`,
   `UcobQuotes.cs`) and five scenarios, `P1Twintania/` "Twintania", `P2Nael/` "Nael deus Darnus",
   `P3BahamutPrime/` "Bahamut Prime", `P4TwintaniaNael/` "Twintania and Nael" and `P5GoldenBahamut/` "Golden Bahamut",
-  each with an `[LPDU] Light PF` strat, and `UcobZone.P1`, `UcobZone.P2`, `UcobZone.P3` and `UcobZone.P4`. In upstream's `ScenarioCatalog.cs` they take the place of
+  each with an `[LPDU] Light PF` strat, and `UcobZone.P1`, `UcobZone.P2`, `UcobZone.P3` and `UcobZone.P4`, each on its
+  own weather (`UcobZone.TwintaniasWeather` and the rest, with `UcobZone.TurnTo` and the arena objects' beats each phase
+  plays, UCoB below), and in upstream's `UcobConstants.cs` the helper's model the unseen casters take
+  (`ModelCharaId.Unseen`). In upstream's `ScenarioCatalog.cs` they take the place of
   upstream's P5 Exaflares drill (their `using`s and entries, P1 first); the drill's State takes its boss cast's time and its strat a spot along the lanes to hold and the run's start on Golden Bahamut's clock (`runStartsAt`), all defaulting to upstream's,
   so its files and tests stay, off the menu; and in upstream's `README.md`, their lines under UCoB in place of the
   drill's;
@@ -4036,6 +4039,22 @@ tests, then UWU's, then the gate) and, if all green, the publish.
 - Waymarks: the user's "Neurolinks + Dives" first, so it is the default, then upstream's "Aether Markers".
 - One scenario instance plays every run of a session, so a scenario makes its run's twisters, hatches and puddles in
   `Run`.
+- The arena: the level shows its object sets by weather, so each phase plays on its own (Twintania's 2, Nael's 21,
+  Bahamut Prime's 30, Twintania and Nael's 31, Golden Bahamut's 32, the five in the zone's list), fading over about 2 s
+  as the weather turns. Until Dec 2026 every phase ran on upstream's P5 weather 32 and showed his floor and sky. P2
+  opens on Twintania's and turns to Nael's with her music, 3.12 s before Heavensfall lands (`UcobZone.TurnTo`, from the
+  scenario's `RunInstanceEvents`), a later start at once. The arena objects (EObj 2007457, bound by layout): the death
+  wall turned on a second in, in every phase, as upstream's P5 had it; the Teraflare sky (Piece1) in P4 alone, a second
+  in (it stands from before the favour until Teraflare); the Dalamud's sword (Piece4), which only Nael's weather shows,
+  sinking in seven steps from -0.09 to 11.06 s after Heavensfall lands (`UcobZone.SinkTheSword`), a later start sending
+  the last step a second in (UNVERIFIED that it shows the sword already sunk); P3's Heavensfall plays the same steps in
+  the game, where weather 30 shows nothing, so P3 sends none. The weathers and the objects' cues are the game's files
+  and the user's logs; when each turns, to the second, is UNVERIFIED. `UcobZoneTests` holds them. In-game checks owed:
+  each phase's arena against the fight's, P2's turn with the music, the sword sinking and a later start's pose, and
+  the Teraflare sky in P4.
+- Unseen casters (a hidden Nael Geminus in P2 and P3, Tenstrike's unseen Twintania) take the helper's model 480
+  (`ModelCharaId.Unseen`): `InvisibleHelper` hides no model, so they were drawn as Nael on Bahamut Prime.
+  `UcobUnseenCastersTests` holds every UCoB scenario to it.
 - `TankPresses` (Core): a strat presses a seat's invulnerability (Hallowed Ground, Holmgang, Living Dead, Superbolide)
   or its tank limit break 3 as a player does. With "Resolve your own actions" off their JobActions rows play nothing,
   so a bot's statuses are put on here (an invulnerability's 10 s, a limit break 3's 8 s on every living member); the
@@ -4090,7 +4109,7 @@ Phoenix, to the Morn Afah enrage. One strat, EU `[LPDU] Light PF`; party-only, n
   Exaflare arrows, and the enrage's hits.
 
 ## UCoB P1 Twintania
-`Scenarios/Ucob/P1Twintania/` in `UcobZone.P1` (weather 32, the duty's BGM 173 from the start, as no music change
+`Scenarios/Ucob/P1Twintania/` in `UcobZone.P1` (weather 2, Twintania's arena, the duty's BGM 173 from the start, as no music change
 comes at the pull): from the pull to her third neurolink, where she turns untargetable and leaves. One strat, EU
 `[LPDU] Light PF`; party-only, no solo or multiplayer.
 - Not played: health (no push: neurolinks come on the game's clock for a party that pushes no threshold early), enmity
@@ -4149,8 +4168,9 @@ comes at the pull): from the pull to her third neurolink, where she turns untarg
   neurolink.
 
 ## UCoB P2 Nael deus Darnus
-`Scenarios/Ucob/P2Nael/` in `UcobZone.P2` (weather 32, P1's BGM 173 played on 141.45 s in, then 199 from 3.12 s before
-Heavensfall lands, as the director changes it, and a wall at 22.5 y): from 6 s before Heavensfall lands to her fall after
+`Scenarios/Ucob/P2Nael/` in `UcobZone.P2` (Twintania's weather 2 and P1's BGM 173 played on 141.45 s in, then Nael's
+weather 21 and BGM 199 from 3.12 s before Heavensfall lands, as the director changes the music, with the Dalamud's sword
+sinking from Heavensfall's landing, and a wall at 22.5 y): from 6 s before Heavensfall lands to her fall after
 the divebombs' last Bahamut's Claw. One strat, EU `[LPDU] Light PF`; party-only, no solo or multiplayer.
 - Not played: health (she falls on cue at D + 26, as PF groups push her there), enmity (Dalamud Dive lands on the off
   tank, who held Twintania last, and her target is then the main tank's seat until a Provoke gives it to another),
@@ -4233,8 +4253,8 @@ the divebombs' last Bahamut's Claw. One strat, EU `[LPDU] Light PF`; party-only,
   Dalamud Dive landing, the music change, and her fade at the end.
 
 ## UCoB P3 Bahamut Prime
-`Scenarios/Ucob/P3BahamutPrime/` in `UcobZone.P3` (weather 32, BGM 238 from the run's start, both UNVERIFIED, and P2's
-wall at 22.5 y): from 5 s before Seventh Umbral Era lands (T = 5.0 on the run's clock) through the transition and the
+`Scenarios/Ucob/P3BahamutPrime/` in `UcobZone.P3` (weather 30 and BGM 238 from the run's start, which the fight turns to
+about 4 s before Seventh Umbral Era lands, UNVERIFIED to the second, and P2's wall at 22.5 y): from 5 s before Seventh Umbral Era lands (T = 5.0 on the run's clock) through the transition and the
 six trios, Quickmarch (Q = T + 28.45), Blackfire (B = Q + 41.14), Fellruin (F = B + 51.23), Heavensfall (H = F +
 52.33), Tenstrike (TS = H + 61.18) and Grand Octet (GO = TS + 56.99); the run ends as the Octet's twisters go
 (`OctetEndsAt`). One strat, EU `[LPDU] Light PF`; party-only, no solo or multiplayer.
@@ -4347,8 +4367,8 @@ six trios, Quickmarch (Q = T + 28.45), Blackfire (B = Q + 41.14), Fellruin (F = 
   dragons and their markers and Cauterize lines, his and her dives, the towers, the stack under the limit break 3.
 
 ## UCoB P4 Twintania and Nael
-`Scenarios/Ucob/P4TwintaniaNael/` in `UcobZone.P4` (weather 32, BGM 238 from 347 s in, both UNVERIFIED, and P2's wall
-at 22.5 y): from 5 s before Bahamut Prime's favour lands on both (A = 5.0 on the run's clock) to Twintania's fall. One
+`Scenarios/Ucob/P4TwintaniaNael/` in `UcobZone.P4` (weather 31 with the Teraflare sky, BGM 238 from 347 s in, the music
+UNVERIFIED, and P2's wall at 22.5 y): from 5 s before Bahamut Prime's favour lands on both (A = 5.0 on the run's clock) to Twintania's fall. One
 strat, EU `[LPDU] Light PF`; party-only, no solo or multiplayer.
 - Not played: health (both fall on cue), enmity (Twintania takes the main tank's seat and Nael the off tank's as they
   turn targetable, until a Provoke gives either to another), Bahamut Prime himself (an unseen helper under his name
