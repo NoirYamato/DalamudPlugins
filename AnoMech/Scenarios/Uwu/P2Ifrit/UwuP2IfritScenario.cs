@@ -156,10 +156,10 @@ public sealed class UwuP2IfritScenario : IScenario
             SearingWind(holder);
         else if (resolved.Action.ActionId == ActionId.EruptionPuddle)
             foreach (var hit in resolved.NpcHits)
-                if (nails.IndexOf(hit as SimEnemy) is var index and >= 0)
+                if (hit is SimEnemy nail && nails.IndexOf(nail) is var index and >= 0)
                 {
                     state.NailStacks[index] = Math.Min(NailStacksToCharge, state.NailStacks[index] + 1);
-                    world.Events.Add(NailShowsItsStackAfter, () => ShowAStack(nails[index]));
+                    world.Events.Add(NailShowsItsStackAfter, () => ShowAStack(nail));
                 }
     }
 
