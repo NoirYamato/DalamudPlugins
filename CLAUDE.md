@@ -165,6 +165,12 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   `FruP3Constants.cs` and `FruP3Actions.cs`; in `ScenarioCatalog.cs` its entry in place of upstream's Ultimate
   Relativity and Apocalypse, whose files and tests stay, off the menu; in upstream's `README.md`, its line under FRU in
   place of those two;
+- FRU P4 Usurper and Oracle (below), in upstream's `FruZone.P4` phase: one scenario, `P4UsurperOracle/`, "Usurper
+  and Oracle", with an `[LPDU] Light PF` strat, from Materialization to their fall in three parts and a "Start from"
+  row, playing upstream's Darklit Dragonsong and Crystallize Time on its own clock through their States, its own ids
+  and actions in `FruP4Constants.cs` and `FruP4Actions.cs`; in `ScenarioCatalog.cs` its entry in place of upstream's
+  Darklit Dragonsong and Crystallize Time, whose files and tests stay, off the menu; in upstream's `README.md`, its
+  line under FRU in place of those two;
 - DSR P3 Nidhogg: upstream's Easthogg (LPDU) strat listed first in its `AiStrats`, so EU and it are the default pick,
   and upstream's Westhogg (NAUR) at index 1. Both are `DsrP3NidhoggAi`, which gains a `Group`: "EU" for Easthogg, "NA"
   for Westhogg. Upstream's `DsrP3NidhoggScenarioTests` pass `NaStrat = 1`. And its Start from (below):
@@ -4794,3 +4800,61 @@ own) and upstream's `FruActions`; the rest, and her swings, are the medians of p
   the pull, 100 from each later part. No bucket in `tools/test.ps1`.
 - In-game checks owed: Junction's scene and her showing, the dash, Black Halo's marker and fan, time coming back
   (weather, floor, hourglasses), the Pulsar voice line, her swings, and the menu's order.
+
+## FRU P4 Usurper and Oracle
+`Scenarios/Fru/P4UsurperOracle/`, "Usurper and Oracle", in upstream's `FruZone.P4` phase (its weather and BGM), after
+the Oracle of Darkness. One strat, EU `[LPDU] Light PF` (`FruP4UsurperOracleLpduAi`), from the LPDU Discord's P4 strats
+post and its two raidplans (Darklit scWeh81_SDmJyOsn, Crystallize Time "fast dragons" PPZ2sl43DYxq2vZ8), with Tessan's
+visual guide for what they leave out. Party-only. Built and tested in the cloud only. Darklit Dragonsong and
+Crystallize Time play upstream's scenarios' timelines and rules shifted onto the phase's clock (Darklit's 0 at 12.87,
+Crystallize Time's at 84.46), through their States (`FruP4DarklitDragonsongState`, `FruP4CrystallizeTimeState`, each
+rolled from a fork of its own) and upstream's `FruActions`; the rest, and the swings, are the medians of public FFLogs
+clears on a clock whose 0 is the Usurper turning targetable (Materialization's bar at 5.21). Crystallize Time's
+scenario half (`FruP4UsurperOracleScenario.CrystallizeTime.cs`) and the strat's (`FruP4UsurperOracleLpduAi.
+CrystallizeTime.cs`) are forks of upstream's with every time as an absolute literal on the phase's clock; the strat's
+routes and priority (H2 H1 OT MT | M1 M2 R1 R2, west to east) are upstream's NA ones, which LPDU's fast dragons share.
+- Upstream's Darklit Dragonsong and Crystallize Time drills leave the menu; their files and tests stay.
+- Three parts (`FruP4UsurperOracleParts`, Start from): the pull (0), Darklit Dragonsong (27.6, both repositioning)
+  and Crystallize Time (84.0, after the first Morn Afah). A later start finds the Usurper in dragon form with her Great
+  Wyrm, both bosses targetable (from Crystallize Time on their Akh Morn spots, 3.5 y either side of the middle), the
+  Fragment of Fate and the visions up, and the party where the strat's last beat before it sent them.
+- The timeline (`Run`, on `PhaseClock`): Materialization's bar 5.21, the Fragment of Fate 16 y north with the Visions of
+  Gaia and Ryne beside it as it lands (8.20); she takes dragon form at 14.37 and her Great Wyrm comes at 14.67. Akh
+  Rhai 19.47 (a circle under each player, ten repeats from 22.02 every 0.59 s), Drachen Armor, Edge of Oblivion
+  (hits 24.2, 63.0, 101.2, 160.2, from the Fragment). The Oracle shows and turns targetable at 25.47. Darklit: upstream's
+  chains, towers, Path of Light, curses, Spirit Taker (its jump hits 0.30 s after it starts, as the clears show, not
+  upstream's 0.88), Hallowed Wings (she faces north for them: cactbot's call is fixed to the arena), Dark Water and
+  Somber Dance on one tank (far 56.66, near 59.92). Akh Morn 65.77 and 148.46, four hits from 4.85 s after the bar
+  every 1.07 s: one tank alone takes each (by default the tank without Somber Dance the first, the Somber Dance tank
+  the second), the other seven share the other boss's. Morn Afah 73.92 and 156.65, its hit on the Usurper's target at
+  80.79 and 163.51, shared by all eight. Crystallize Time from 84.21 as upstream's (the wyrm leaves with the Usurper
+  as she hides at 98.56 and comes back at 147.76), then both to their Akh Morn spots. Both fall at 165.77.
+- The swings: the Usurper on her target and the Great Wyrm on the other tank, together, at 22.37, 25.40, 28.43 and
+  63.21 and no other time (every clear); the Oracle never swings in P4.
+- Any hit on the Fragment of Fate but the ones it takes in every clear (Darklit Dragonsong, Hallowed Wings, Crystallize
+  Time's, Maelstrom, Tidal Light, Quietus, the wings' knockback) breaks it and fails the run, as it locks the party out
+  of P5 in the game. Every other mistake kills through its action, as upstream's drills do: Akh Rhai stood in, a curse
+  or chain short or snapped, a tower soaked alone, Path of Light, Spirit Taker or a firework on the Fragment, the wing's
+  half, Dark Water short a body, Somber Dance on a non-tank, a non-tank in a solo Akh Morn or anyone in both, Morn Afah
+  short of the whole party, and every Crystallize Time rule upstream's drill has.
+- Settings (`FruP4UsurperOracleSettingsWindow`): Start from; Darklit (your chain, your Dark Water, the wings' side,
+  Spirit Taker's target, the Somber Dance tank); Akh Morn (which tank takes each alone); Crystallize Time (your
+  debuffs, the slowed hourglasses, the last safe corner, Spirit Taker's target).
+- The bots' spots: a ring 4 y out on the spread clock for the pull, 7 y out for Akh Rhai, then the middle. Darklit's
+  lineup (tanks west, healers north, DPS south and east); the chained to their towers (the healer plants north, whoever
+  is chained to a healer goes south); the four unchained bait the cones east and west and hold the waters north and
+  south (the free water swaps within its pair to take the side away from the chained one's); Spirit Taker's spread
+  around the middle clear of the Fragment; the water stacks 4 y in on the safe side, the Somber Dance tank out 17 y on
+  it. Akh Morn: the solo tank 6.5 y south, the rest in the middle; Morn Afah all in the middle. Crystallize Time:
+  upstream's NA routes, then LPDU's Spirit Taker spread around the rewind corner at least 9 y from the Fragment.
+- UNVERIFIED: the Fragment and visions appearing as Materialization lands; whether the scripted swings wait for reach;
+  the Great Wyrm leaving and coming back with the Usurper through Crystallize Time; when she turns north for the wings;
+  Morn Afah needing all eight (every clear has all eight in it); the unsoaked tower's punishment; and every strat spot
+  the raidplans do not draw.
+- Tests: `FruP4UsurperOracleScenarioTests` (each rule, the swings, bars and hits against the clears', the targetable
+  windows, the wyrm's coming and going, a later start's bosses) and `FruP4UsurperOracleLpduAiTests` (Darklit whoever
+  the chains bind, wherever the waters fall and whoever Spirit Taker jumps on, either wing; every Somber Dance and Akh
+  Morn tank pick; Crystallize Time from every last corner and every debuff the player can hold). Soaks clear: 500
+  seeds from the pull, 100 from each later part. No bucket in `tools/test.ps1`.
+- In-game checks owed: Materialization and the Fragment, her dragon form and wyrm, the Oracle showing, the wings'
+  facing, both Akh Morns and Morn Afahs, the wyrm through Crystallize Time, both falling, and the menu's order.

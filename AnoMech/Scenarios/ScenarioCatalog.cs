@@ -4,8 +4,7 @@ using AnoMech.Scenarios.Dsr.P3Nidhogg;
 using AnoMech.Scenarios.Fru.P1Fatebreaker;
 using AnoMech.Scenarios.Fru.P2Usurper;
 using AnoMech.Scenarios.Fru.P3Oracle;
-using AnoMech.Scenarios.Fru.P4CrystallizeTime;
-using AnoMech.Scenarios.Fru.P4DarklitDragonsong;
+using AnoMech.Scenarios.Fru.P4UsurperOracle;
 using AnoMech.Scenarios.Fru.P5FulgentBlade;
 using AnoMech.Scenarios.Fru.P5ParadiseRegained;
 using AnoMech.Scenarios.Tea.P1LimitCut;
@@ -98,8 +97,7 @@ public sealed class ScenarioCatalog
         new FruP1FatebreakerScenario(),
         new FruP2UsurperScenario(),
         new FruP3OracleScenario(),
-        new FruP4DarklitDragonsongScenario(),
-        new FruP4CrystallizeTimeScenario(),
+        new FruP4UsurperOracleScenario(),
         new FruP5FulgentBladeScenario(),
         new FruP5ParadiseRegainedScenario(),
         new TopP2PartySynergyScenario(),

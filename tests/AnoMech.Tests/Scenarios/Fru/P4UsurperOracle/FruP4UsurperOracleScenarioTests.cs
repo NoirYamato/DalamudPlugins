@@ -1,0 +1,319 @@
+using System.Globalization;
+using System.Numerics;
+using AnoMech.Core.Game.Party;
+using AnoMech.Core.SimObjects;
+using AnoMech.Scenarios;
+using AnoMech.Scenarios.Fru.P4CrystallizeTime;
+using AnoMech.Scenarios.Fru.P4UsurperOracle;
+using static AnoMech.Core.Game.Party.PartyRole;
+using static AnoMech.Scenarios.Fru.FruConstants;
+using static AnoMech.Scenarios.Fru.P4UsurperOracle.FruP4Constants;
+using static AnoMech.Tests.NegativeRun;
+
+namespace AnoMech.Tests;
+
+// Pinned: chained H1-R2-MT-R1 (H1 and MT north, R1 west and R2 east south), Dark Water on H1 and H2, the wing east,
+// Spirit Taker on M1 in Darklit; in Crystallize Time red aero MT M1, red ice OT M2, blue eruption H1, water H2, ice R1,
+// darkness R2, the northwest pair slowed, Tidal Light leaving NE last, Quietus on H1 H2 R1, Spirit Taker on R1. OT
+// baits Somber Dance, MT takes the first Akh Morn alone and OT the second.
+//
+//    5.21 Materialization; the Fragment of Fate at (0,-16) and the visions by it at 8.20.
+//   19.47 Akh Rhai under everyone on the clock 7 out; they step in to 1.2. 22.37, 25.40, 28.43 and 63.21 the Usurper
+//         swings at MT and her wyrm at OT.
+//   34.77 chains; 41.77 curses (break under 9.5y). 45.07 towers: H1 (-1.2,-8.3) + MT (1.2,-8.3) north, R1 (-1.2,8.3)
+//         + R2 (1.2,8.3) south. 45.92 Path of Light at OT (-5.6,-2.6), H2 (-5.6,2.6), M1 (5.6,-2.6), M2 (5.6,2.6).
+//   48.14 Spirit Taker on M1 at (7,0). 52.87 Hallowed Wings over the east half; 53.02 Dark Water: H1 MT OT M1 at
+//         (-4,-6), H2 R1 R2 M2 at (-4,7).
+//   56.67 Somber Dance on OT at (-17,-6); 59.87 again on OT, the party at (1,-5) and (1,7).
+//   70.62 Akh Morn: MT alone at (0,6.5) takes the Usurper's, everyone else the Oracle's at the centre. 80.79 Morn Afah
+//         on MT at the centre.
+//   Crystallize Time from 84.46 (upstream's clock + 84.46): 106.96 Maelstrom at (0,-11) (0,11); 110.36 Dark Eruption
+//         on H1; 132.60 Spirit Taker; 137.26 rewind; 138.16 and 142.76 Hallowed Wings knockbacks.
+//  153.31 Akh Morn: OT alone at (0,6.5). 163.51 Morn Afah. 165.77 both fall.
+public class FruP4UsurperOracleScenarioTests
+{
+    private static NegativeRun<FruP4UsurperOracleScenario> P4(PartyRole player, Action<FruP4UsurperOracleStateOverrides>? tweak = null)
+        => Negative<FruP4UsurperOracleScenario>(player)
+            .Overrides<FruP4UsurperOracleStateOverrides>(o =>
+            {
+                Pin(o);
+                tweak?.Invoke(o);
+            });
+
+    internal static void Pin(FruP4UsurperOracleStateOverrides o)
+    {
+        o.EastWing = true;
+        o.ChainedTankPin = MainTank;
+        o.ChainedHealerPin = RegenHealer;
+        o.DpsOrderPin = [PhysRangedDps, CasterDps, MeleeDpsA, MeleeDpsB];
+        o.ShapePin = 0;
+        o.TetherWaterIndexPin = 0;
+        o.FreeWaterIndexPin = 0;
+        o.DarklitSpiritTaker = MeleeDpsA;
+        o.DebuffsPin = new Dictionary<PartyRole, CrystallizeDebuff>
+        {
+            [MainTank] = CrystallizeDebuff.RedAero,
+            [OffTank] = CrystallizeDebuff.RedIce,
+            [RegenHealer] = CrystallizeDebuff.BlueEruption,
+            [ShieldHealer] = CrystallizeDebuff.BlueWater,
+            [MeleeDpsA] = CrystallizeDebuff.RedAero,
+            [MeleeDpsB] = CrystallizeDebuff.RedIce,
+            [PhysRangedDps] = CrystallizeDebuff.BlueIce,
+            [CasterDps] = CrystallizeDebuff.BlueDarkness,
+        };
+        o.SlowNorthwest = true;
+        o.Corner = CrystallizeCorner.NE;
+        o.QuietusPin = [RegenHealer, ShieldHealer, PhysRangedDps];
+        o.CrystallizeSpiritTaker = PhysRangedDps;
+    }
+
+    private static readonly float[] SwingsInTheClears = [22.37f, 25.40f, 28.43f, 63.21f];
+
+    private static SimTimeline WholeRun()
+    {
+        SimTimeline? timeline = null;
+        var run = ScenarioRun.Execute(typeof(FruP4UsurperOracleScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            WriteArtifactsOnFailure = false,
+            Probe = p => timeline ??= p.Fake.Timeline,
+        });
+        Assert.That(run.Passed, run.ToString);
+        return timeline!;
+    }
+
+    private static float[] Times(SimTimeline timeline, string kind, uint id) => timeline.Rows
+        .Where(r => r["kind"] == kind && r["id"] == $"{id}")
+        .Select(r => float.Parse(r["t"], CultureInfo.InvariantCulture))
+        .Order()
+        .ToArray();
+
+    [Test]
+    public void SheAndHerWyrmSwingWhereTheClearsDoAndNoMore()
+    {
+        var timeline = WholeRun();
+        Assert.Multiple(() =>
+        {
+            foreach (var id in new[] { P4ActionId.UsurperAutoAttack, P4ActionId.WyrmAutoAttack })
+                Assert.That(Times(timeline, "ability", id), Is.EqualTo(SwingsInTheClears).Within(0.1f), $"{id}");
+        });
+    }
+
+    // Each bar as the clears start it, but Hallowed Wings's side and Morn Afah's, which every clear casts at once.
+    // Akh Rhai's eight bars, one under each player, start together.
+    private static readonly (uint Id, float[] At)[] BarsInTheClears =
+    [
+        (P4ActionId.Materialization, [5.21f]),
+        (ActionId.AkhRhaiCast, [19.43f]),
+        (ActionId.DarklitDragonsong, [28.97f]),
+        (ActionId.PathOfLightCast, [37.12f]),
+        (ActionId.SpiritTakerCast, [45.15f, 129.56f]),
+        (ActionId.SomberDanceCast, [51.31f]),
+        (ActionId.AkhMornUsurper, [65.74f, 148.47f]),
+        (P4ActionId.MornAfahCast, [73.92f, 156.65f]),
+        (ActionId.CrystallizeTimeUsurper, [85.46f]),
+    ];
+
+    [Test]
+    public void TheBarsStartWhereTheClearsStartThem()
+    {
+        var timeline = WholeRun();
+        Assert.Multiple(() =>
+        {
+            foreach (var (id, at) in BarsInTheClears)
+                Assert.That(Times(timeline, "cast", id).Distinct(), Is.EqualTo(at).Within(0.1f), $"{id}");
+        });
+    }
+
+    [Test]
+    public void TheHitsLandWhereTheClearsLandThem()
+    {
+        var timeline = WholeRun();
+        float[] akhMorns = [70.60f, 71.67f, 72.74f, 73.81f, 153.35f, 154.42f, 155.49f, 156.56f];
+        Assert.Multiple(() =>
+        {
+            Assert.That(Times(timeline, "ability", ActionId.AkhMornUsurperHit), Is.EqualTo(akhMorns).Within(0.1f), "Akh Morn");
+            Assert.That(Times(timeline, "ability", P4ActionId.MornAfah), Is.EqualTo(new[] { 80.79f, 163.51f }).Within(0.1f), "Morn Afah");
+            Assert.That(Times(timeline, "ability", ActionId.SpiritTaker), Is.EqualTo(new[] { 48.14f, 132.60f }).Within(0.1f), "Spirit Taker");
+        });
+    }
+
+    [Test]
+    public void TheyAreTargetableAsTheClearsShow()
+    {
+        var seen = new List<(float At, bool Usurper, bool Oracle)>();
+        var run = ScenarioRun.Execute(typeof(FruP4UsurperOracleScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            Probe = p =>
+            {
+                foreach (var at in new[] { 1f, 25.3f, 25.7f, 99.0f, 100.0f, 148.3f, 148.6f })
+                    if (p.Crossed(at)) seen.Add((at, Boss(p.World, BNpcBaseId.UsurperP4)!.Targetable, Boss(p.World, BNpcBaseId.OracleP4)!.Targetable));
+            },
+        });
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(seen, Is.EqualTo(new[]
+        {
+            (1f, true, false), (25.3f, true, false), (25.7f, true, true), (99.0f, false, true), (100.0f, false, false),
+            (148.3f, false, false), (148.6f, true, true),
+        }));
+    }
+
+    [Test]
+    public void HerWyrmLeavesWithHerAndComesBackForAkhMorn()
+    {
+        var wyrms = new List<int>();
+        var run = ScenarioRun.Execute(typeof(FruP4UsurperOracleScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            Probe = p =>
+            {
+                foreach (var at in new[] { 14.5f, 15f, 98.4f, 98.8f, 147.6f, 148f })
+                    if (p.Crossed(at)) wyrms.Add(p.World.Children.OfType<SimEnemy>().Count(e => e.BNpcBaseId == BNpcBaseId.GreatWyrm));
+            },
+        });
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(wyrms, Is.EqualTo(new[] { 0, 1, 1, 0, 0, 1 }));
+    }
+
+    [TestCase(FruP4UsurperOraclePart.DarklitDragonsong, 0f, 0f, 3.54f, 0f)]
+    [TestCase(FruP4UsurperOraclePart.CrystallizeTime, -3.55f, 0f, 3.53f, 0f)]
+    public void ALaterStartFindsBothUpWithTheWyrmAndTheFragment(FruP4UsurperOraclePart part, float usurperX, float usurperZ, float oracleX, float oracleZ)
+    {
+        var targetable = false;
+        var transfigured = false;
+        Vector2 usurperAt = default, oracleAt = default;
+        var wyrms = 0;
+        var fragments = 0;
+        var run = ScenarioRun.Execute(typeof(FruP4UsurperOracleScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            StopAt = 0.6f,
+            Overrides = o => ((FruP4UsurperOracleStateOverrides)o).StartFrom = part,
+            Probe = p =>
+            {
+                if (!p.Crossed(0.1f)) return;
+                var usurper = Boss(p.World, BNpcBaseId.UsurperP4)!;
+                var oracle = Boss(p.World, BNpcBaseId.OracleP4)!;
+                targetable = usurper.Targetable && oracle.Targetable;
+                transfigured = usurper.HasStatus(TransfigurationStatus);
+                usurperAt = new(usurper.Position.X, usurper.Position.Z);
+                oracleAt = new(oracle.Position.X, oracle.Position.Z);
+                wyrms = p.World.Children.OfType<SimEnemy>().Count(e => e.BNpcBaseId == BNpcBaseId.GreatWyrm);
+                fragments = p.World.Children.OfType<SimEnemy>().Count(e => e.BNpcBaseId == BNpcBaseId.FragmentOfFate);
+            },
+        });
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(targetable, Is.True);
+            Assert.That(transfigured, Is.True);
+            Assert.That(Vector2.Distance(usurperAt, new(usurperX, usurperZ)), Is.LessThan(0.1f));
+            Assert.That(Vector2.Distance(oracleAt, new(oracleX, oracleZ)), Is.LessThan(0.1f));
+            Assert.That((wyrms, fragments), Is.EqualTo((1, 1)));
+        });
+    }
+
+    private static SimEnemy? Boss(SimWorld world, uint bnpcBaseId)
+        => world.Children.OfType<SimEnemy>().SingleOrDefault(e => e.BNpcBaseId == bnpcBaseId);
+
+    [Test]
+    public void StayingInAkhRhaiDies()
+        => P4(MainTank)
+            .FreezeAt(19.6f)
+            .ShouldKill(ActionId.AkhRhai, MainTank);
+
+    [Test]
+    public void CurseTooShortWipes()
+        => P4(RegenHealer)
+            .TeleportAt(42.5f, to: new(0, 3))
+            .ShouldKill(ActionId.RefulgentFate, PerRole.All);
+
+    [Test]
+    public void TowerSoakedAloneKillsSoaker()
+        => P4(MainTank)
+            .TeleportAt(44.9f, to: new(8, -12))
+            .ShouldKill(ActionId.BrightHunger, RegenHealer)
+            .ShouldKill(ActionId.RefulgentFate, AllBut(RegenHealer));
+
+    [Test]
+    public void PathOfLightOnFragmentFails()
+        => P4(MeleeDpsB)
+            .TeleportAt(45.8f, to: new(0, -4))
+            .ShouldFail();
+
+    [Test]
+    public void SpiritTakerOnFragmentFails()
+        => P4(MeleeDpsA)
+            .TeleportAt(47.9f, to: new(0, -12))
+            .ShouldFail();
+
+    [Test]
+    public void StandingOnWingSideDies()
+        => P4(MeleeDpsA)
+            .TeleportAt(52.7f, to: new(4, -6))
+            .TeleportAt(52.95f, to: new(-4, -6))
+            .ShouldKill(ActionId.HallowedWingsRight, MeleeDpsA);
+
+    [Test]
+    public void DarkWaterShortABodyKillsStackers()
+        => P4(MeleeDpsA)
+            .TeleportAt(52.95f, to: new(-12, -1))
+            .ShouldKill(ActionId.DarkWater, RegenHealer, MainTank, OffTank);
+
+    [Test]
+    public void NonTankFarthestTakesSomberDance()
+        => P4(CasterDps)
+            .TeleportAt(56.5f, to: new(12, -15))
+            .ShouldKill(ActionId.SomberDanceFar, CasterDps);
+
+    [Test]
+    public void NonTankNearestTakesSomberDance()
+        => P4(MeleeDpsB)
+            .TeleportAt(59.5f, to: new(-9, -1))
+            .ShouldKill(ActionId.SomberDanceNear, MeleeDpsB);
+
+    [Test]
+    public void NonTankJoiningSoloAkhMornDies()
+        => P4(MeleeDpsA)
+            .TeleportAt(70.4f, to: new(0, 6.5f))
+            .ShouldKill(ActionId.AkhMornUsurperHit, MeleeDpsA);
+
+    [Test]
+    public void StandingInBothAkhMornsDies()
+        => P4(MeleeDpsA)
+            .TeleportAt(70.4f, to: new(0, 3.25f))
+            .ShouldKill(ActionId.AkhMornUsurperHit, MeleeDpsA);
+
+    [Test]
+    public void MornAfahShortOfTheWholePartyKillsEveryoneInIt()
+        => P4(PhysRangedDps)
+            .TeleportAt(80.5f, to: new(10, 10))
+            .ShouldKill(P4ActionId.MornAfah, AllBut(PhysRangedDps));
+
+    [Test]
+    public void StandingInMaelstromDies()
+        => P4(MainTank)
+            .TeleportAt(106.96f, to: new(0, 8))
+            .ShouldKill(ActionId.Maelstrom, MainTank);
+
+    [Test]
+    public void FireworkOnFragmentFails()
+        => P4(RegenHealer)
+            .TeleportAt(110.16f, to: new(0, -13))
+            .ShouldFail();
+
+    [Test]
+    public void WyrmfangRunningOutKills()
+        => P4(RegenHealer)
+            .At(121.46f, p => p.Member(RegenHealer)!.AddStatus(StatusId.Wyrmfang, 136.28f - 121.46f))
+            .ShouldDieOfStatus(StatusId.Wyrmfang, RegenHealer);
+
+    [Test]
+    public void SecondWingOnVulnDies()
+        => P4(OffTank)
+            .TeleportAt(142.76f, to: new(-10.44f, -11f))
+            .ShouldKill(ActionId.HallowedWingsKnockback, OffTank);
+
+    [Test]
+    public void NonTankJoiningTheSecondSoloAkhMornDies()
+        => P4(MeleeDpsA)
+            .TeleportAt(153.1f, to: new(0, 6.5f))
+            .ShouldKill(ActionId.AkhMornOracleHit, MeleeDpsA);
+}
