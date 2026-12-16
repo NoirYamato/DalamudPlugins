@@ -4709,7 +4709,7 @@ are the medians of public FFLogs clears, on a clock whose 7.7 is the first Cyclo
 - Tests: `FruP1FatebreakerScenarioTests` (each rule, the halos' element, both Powder Mark Trails' tanks) and
   `FruP1FatebreakerLpduAiTests` (both Cyclonic Breaks in each element, every safe axis in both elements, Bound of
   Faith on both sides whoever it tethers, every element order of Fall of Faith, every tower count in both elements on
-  both sides). Soaks clear: 500 seeds from the pull, 100 from each later part. No bucket in `tools/test.ps1`.
+  both sides). Soaks clear: 500 seeds from the pull, 100 from each later part. Gate bucket `fru` (phase `Fru`).
 - In-game checks owed: the weather and track, the images' and halos' looks and facings, the raised swords' model
   state, the tethers' and markers' looks, the throws' landing, his swings, and the menu's order.
 
@@ -4782,7 +4782,7 @@ FFLogs clears on a clock whose 10.30 is the first Quadruple Slap's cast (cactbot
 - Tests: `FruP2UsurperScenarioTests` (each rule) and `FruP2UsurperLpduAiTests` (every first icicle and both kicks with
   either role marked, every reflection eighth with both Twin cleaves, every mirror layout with both Banishes on either
   role, all 28 hammer baiter pairs with either orb order, every weight slot, every crystal fall order). Soaks clear: 500
-  seeds from the pull, 100 from each later part. No bucket in `tools/test.ps1`.
+  seeds from the pull, 100 from each later part. Gate bucket `fru` (phase `Fru`).
 - In-game checks owed: the voice lines with their chat lines (and whether a bubble shows), the mirrors' and crystals'
   looks and the veil, her dashes and turns, the light form, the Swelling Frost throw, her swings, and the menu's order.
 
@@ -4836,7 +4836,7 @@ own) and upstream's `FruActions`; the rest, and her swings, are the medians of p
   leaving, a later start's Oracle) and `FruP3OracleLpduAiTests` (Ultimate Relativity from every north with four sweep
   masks and either ice, every long and medium holder in each group; Apocalypse from every first lights both ways with
   Spirit Taker on each seat, every way the supports can hold the waters either way round). Soaks clear: 500 seeds from
-  the pull, 100 from each later part. No bucket in `tools/test.ps1`.
+  the pull, 100 from each later part. Gate bucket `fru` (phase `Fru`).
 - In-game checks owed: Junction's scene and her showing, the dash, Black Halo's marker and fan, time coming back
   (weather, floor, hourglasses), the Pulsar voice line, her swings, and the menu's order.
 
@@ -4894,7 +4894,7 @@ routes and priority (H2 H1 OT MT | M1 M2 R1 R2, west to east) are upstream's NA 
   windows, the wyrm's coming and going, a later start's bosses) and `FruP4UsurperOracleLpduAiTests` (Darklit whoever
   the chains bind, wherever the waters fall and whoever Spirit Taker jumps on, either wing; every Somber Dance and Akh
   Morn tank pick; Crystallize Time from every last corner and every debuff the player can hold). Soaks clear: 500
-  seeds from the pull, 100 from each later part. No bucket in `tools/test.ps1`.
+  seeds from the pull, 100 from each later part. Gate bucket `fru` (phase `Fru`).
 - In-game checks owed: Materialization and the Fragment, her dragon form and wyrm, the Oracle showing, the wings'
   facing, both Akh Morns and Morn Afahs, the wyrm through Crystallize Time, both falling, and the menu's order.
 
@@ -4954,7 +4954,7 @@ G1 on her left), so the strat plays their spots and times, shifted.
   the swings, bars and hits against the clears', the gauge, her fall, a later start's Pandora and gauge) and
   `FruP5PandoraLpduAiTests` (every exaline pattern and Akh Morn pick, the third cycle's, every tower turn, side and
   wing in both cycles, either tank and melee, the human in every seat). Soaks clear: 500 seeds from the pull, 100 from
-  each later part. No bucket in `tools/test.ps1`.
+  each later part. Gate bucket `fru` (phase `Fru`).
 - In-game checks owed: the exalines and Akh Morn in each cycle, the towers and wings, her facing through Polarizing
   Strikes, Pandora's Box with a tank's limit break 3, Paradise Lost's bar filling the gauge, her fall, and the menu's
   order.
