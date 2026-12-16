@@ -291,10 +291,17 @@ public static class TeaP4Constants
         // press comes before that line by the client's round trip, which nobody measured. Nothing in the part hangs on it
         // closer than 0.3 s.
         public const float ProvokeTakesHold = 0.38f;
-        // His auto-attacks: one every AutoAttackEvery while he can reach his target, the first that long after he turns
-        // targetable and none sooner than AutoAttackAfterACast after a cast or ability of his own ends.
-        public const float AutoAttackEvery = 3.04f;
-        public const float AutoAttackAfterACast = 1.0f;
+        // His auto-attacks (TeaP4AutoAttacks): one every AutoAttackEvery while he can reach his target. A bar of his own
+        // stops the beat where it stands, and once its action lands the next swing comes when what was left of the beat
+        // has run, never sooner than AutoAttackAfterALanding. The first swing after he turns targetable is each turn's
+        // own: FirstAutoAttack as the phase opens, FirstAutoAttackAfterBetasWarpIn as he comes back from beta, and none
+        // after alpha's warp-in until Ordained Punishment has landed, AutoAttackAfterPunishment after its action.
+        public const float AutoAttackEvery = 3.03f;
+        public const float FirstAutoAttack = 5.07f;
+        public const float FirstAutoAttackAfterBetasWarpIn = 2.18f;
+        public const float NoAutoAttackUntilPunishment = float.PositiveInfinity;
+        public const float AutoAttackAfterALanding = 0.98f;
+        public const float AutoAttackAfterPunishment = 3.07f;
         // A later start's boss takes its target this long into the part.
         public const float TakeTargetsAt = 0.5f;
         // The engine's, not the fight's: a projection or a clone is spawned hidden this long before the first thing sent
