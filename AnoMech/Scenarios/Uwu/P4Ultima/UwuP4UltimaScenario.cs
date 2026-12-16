@@ -63,7 +63,7 @@ public sealed partial class UwuP4UltimaScenario : IScenario
     private SimParty party = null!;
     private UwuUtils utils = null!;
     private UwuP4UltimaState state = null!;
-    private UwuAutoAttacks autos = null!;
+    private BossAutoAttacks autos = null!;
     private SimEnemy? ultima;
     private SimEnemy? garuda;
     private SimEnemy? ifrit;
@@ -87,7 +87,7 @@ public sealed partial class UwuP4UltimaScenario : IScenario
         limitBreaks = new TopP6LimitBreaks(world);
         limitBreaks.Resolved += OnLimitBreak;
         state.LimitBreaks = limitBreaks;
-        autos = new UwuAutoAttacks(world, () => ultima, Actions.UltimaAttack);
+        autos = new BossAutoAttacks(world, () => ultima, Actions.UltimaAttack);
         var parts = state.Parts;
         DiagnosticLog.Info($"[UwuP4Ultima] Parts {parts.First} to {parts.Last}.");
 

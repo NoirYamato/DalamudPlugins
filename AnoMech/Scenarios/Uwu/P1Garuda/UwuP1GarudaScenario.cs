@@ -73,7 +73,7 @@ public sealed class UwuP1GarudaScenario : IScenario
     private SimEventObject? bubble;
     private readonly List<SimEnemy?> satins = [];
     private readonly List<SimTether> mesohighs = [];
-    private UwuAutoAttacks autos = null!;
+    private BossAutoAttacks autos = null!;
     private PhaseClock clock = null!;
 
     internal UwuP1GarudaState? State => state;
@@ -88,7 +88,7 @@ public sealed class UwuP1GarudaScenario : IScenario
         bubble = null;
         satins.Clear();
         mesohighs.Clear();
-        autos = new UwuAutoAttacks(world, () => garuda, Actions.GarudaAutoAttack, FirstSwing);
+        autos = new BossAutoAttacks(world, () => garuda, Actions.GarudaAutoAttack, FirstSwing);
 
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<UwuP1GarudaState>)AiStrats[idx]).Run(state, world);

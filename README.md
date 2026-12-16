@@ -59,6 +59,7 @@ All using default NA pf strats unless noted otherwise:
     - P5 Celestriad _by [RoarkGit](https://github.com/RoarkGit)_
     - P5 Forsaken Null _no ai or damage_
 - Futures Rewritten (Ultimate) _by [grayparser](https://github.com/grayparser)_
+    - P1 Fatebreaker _EU_ [\[LPDU\] Light PF](https://raidplan.io/plan/VDACL8AfJQ485AxD), from the pull to his fall, starting at any of its four parts (no health or enrage)
     - P2 Diamond Dust 
     - P2 Light Rampant
     - P3 Ultimate Relativity

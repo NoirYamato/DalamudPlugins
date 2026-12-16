@@ -119,8 +119,8 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   TEA phase on every TEA bucket; and in the test support, `TimelineRun`'s `LongFrames` and `EachFrame` and
   `tests/AnoMech.Tests/Core/Native/Fakes/FakePlayerPresses.cs`;
 - UWU P1 Garuda (below), in a `Garuda` phase of NoirMech's in upstream's `UwuZone.cs` ("P1", ahead of `Titan`), with its
-  "LPDU v2.0" waymark preset first: `UwuLight.cs` (a fallen primal's light), `UwuAutoAttacks.cs` (a primal's swings)
-  and one scenario, `P1Garuda/`, "Garuda", with an `[LPDU] Light PF` strat, from the pull to her fall; in upstream's
+  "LPDU v2.0" waymark preset first: `UwuLight.cs` (a fallen primal's light), a primal's swings (now
+  `Core/Game/BossAutoAttacks.cs`, which FRU's bosses share) and one scenario, `P1Garuda/`, "Garuda", with an `[LPDU] Light PF` strat, from the pull to her fall; in upstream's
   `UwuConstants.cs` the LPDU waymarks, two status ids, the bubble's and the light's EObj ids, Garuda's auto-attack and
   her lines; in `UwuActions.cs` Garuda's P1 attacks and Gigastorm's bar; in `UwuUtils.cs` `IsWoken`,
   `ChargeOrAwaken` and `ChargesToAwaken`; in `ScenarioCatalog.cs`, a `using` and one entry ahead of upstream's Titan
@@ -144,6 +144,14 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   upstream's Ultimate Predation, Annihilation and Suppression, whose files and tests stay, off the menu (upstream's
   `UltimatePredationScenarioTests` reads `ActiveScenario` for it); in upstream's `README.md`, its line under UWU in
   place of those three;
+- FRU P1 Fatebreaker (below), in a `P1` phase of NoirMech's in upstream's `FruZone.cs` (ahead of upstream's `P2`), with
+  NoirMech's "LPDU" waymark preset first: `FruLpdu.cs` (the LPDU strat's preset, spread clock, colour pairs and light
+  parties, which every FRU phase of NoirMech's reads), and one scenario, `P1Fatebreaker/`, "Fatebreaker", with an
+  `[LPDU] Light PF` strat, from the pull to his fall in four parts and a "Start from" row, its ids and actions in
+  `FruP1Constants.cs` and `FruP1Actions.cs` (kept out of upstream's `FruConstants.cs`); in `ScenarioCatalog.cs`, a
+  `using` and one entry ahead of upstream's Diamond Dust; in upstream's Core, a knockback away from a line
+  (`EnemyActionEffects.PushAwayFromLine`, through a `source` on `KnockbackEffect` and `EnemyActionContext.Knockback`);
+  in upstream's `README.md`, its line under FRU;
 - DSR P3 Nidhogg: upstream's Easthogg (LPDU) strat listed first in its `AiStrats`, so EU and it are the default pick,
   and upstream's Westhogg (NAUR) at index 1. Both are `DsrP3NidhoggAi`, which gains a `Group`: "EU" for Easthogg, "NA"
   for Westhogg. Upstream's `DsrP3NidhoggScenarioTests` pass `NaStrat = 1`. And its Start from (below):
@@ -4353,7 +4361,7 @@ Built and tested in the cloud only (Linux container), never on the PC.
   wakes and as she falls; she plays her own animations (ActionTimeline 1412 at 15.8 and 108.2, 1411 at 81.8 and 1413
   at 85.0); she warps out as she turns untargetable and lands in the middle at 36.4 and 71.5, targetable again at 38.6
   and 73.5.
-- Her auto-attacks (`UwuAutoAttacks`, shared with the later primals): `attack` (870) at her target, the main tank,
+- Her auto-attacks (`BossAutoAttacks`, shared with the later primals): `attack` (870) at her target, the main tank,
   every 3.04 s from 3.4 while she is targetable and it is within her hitbox and 3.5 y (UNVERIFIED reach). The swing
   timer stands still from a cast's start to its effect, so a cast pushes the next swing back by its own length (the
   user's pulls, to within 0.05 s), and a swing that falls due waits out the lock of the action before it: Slipstream's
@@ -4433,7 +4441,7 @@ strat, EU `[LPDU] Light PF`, from the same sources as P1's. Party-only. Built an
   south-east, south-west, north-east, north-west of relative north), his woken moves play only if he woke, and he
   falls at 166.5, after his last Flaming Crush and just before his enrage, without dying (line, untargetable, warp-out
   0.09 s on). His light is P3's: it shows as Titan's phase opens.
-- His swings (`UwuAutoAttacks`, 11089 at the main tank, the off tank holding him through the Incinerates) start at
+- His swings (`BossAutoAttacks`, 11089 at the main tank, the off tank holding him through the Incinerates) start at
   36.6, after the nail summon, and again at 84.5 and 150.3 after his landings: holds the fight plays. They match the
   user's clear (+5.12) within 0.1 s through 106.3, where his clear's fall came; the woken moves and the late fall
   carry them on.
@@ -4481,7 +4489,7 @@ strat, EU `[LPDU] Light PF`, from the same sources as P1's. Party-only. Built an
   175.0. He falls without dying (line, untargetable, warp-out 0.09 s on); his light (`UwuLight`) shows 2.02 s on, the
   arenas switch at 3.16 and four helpers go to the cardinals 18 y out and play timeline 449 at 3.25, as the logs' do
   (UNVERIFIED that it draws anything).
-- His swings (`UwuAutoAttacks`, at the main tank, the off tank holding him from 66.5 to 126.17) pause for his own
+- His swings (`BossAutoAttacks`, at the main tank, the off tank holding him from 66.5 to 126.17) pause for his own
   casts and the sets of Tumults, and wait out Boulder's lock (1.7 s, UNVERIFIED) and Rock Throw's (0.9, UNVERIFIED);
   they match the user's clear within 0.1 s through his fall.
 - The gaols are upstream's: a gaol bursts when a Burst or another gaol's Freefire hits it; its prisoner is freed 1.1 s
@@ -4540,7 +4548,7 @@ sources as P1's. Party-only. Built and tested in the cloud only.
   between 12 and 16 y). The three limit breaks the lights earned are pressed by the seats that took them (Garuda's
   healer, Ifrit's ranged, Titan's melee), the tank's by the tank the settings name; a seat the human sits in is theirs
   to press, and each one unpressed or misplaced wipes the party.
-- Ultima's swings (`UwuAutoAttacks`, 3.04 s) pause for his casts as P1-P3's do; none from Annihilation's cast until he
+- Ultima's swings (`BossAutoAttacks`, 3.04 s) pause for his casts as P1-P3's do; none from Annihilation's cast until he
   is back in the middle, none in Suppression from its cast to the Boom but at most one before it; in the Boom he
   follows his main tank, each primal call (1.7 s bar, lock 0.6 UNVERIFIED) leaves a 5.04 s gap, the Viscous none, and
   he swings no more once he steps north to fall. The clear's swings match within 0.25 s.
@@ -4582,3 +4590,64 @@ sources as P1's. Party-only. Built and tested in the cloud only.
 - In-game checks owed: weather and tracks, Lahabrea and the bits, the limit break presses, every primal's spots and
   turns, the plumes' loop and fly-in, the Light Pillar's chase, the orbs' look and pairing, the knockback, the
   roulette's visuals, Ultima's swings and fall, the arena's end beats, and the menu's order.
+
+## FRU P1 Fatebreaker
+`Scenarios/Fru/P1Fatebreaker/`, "Fatebreaker", in NoirMech's `FruZone.P1` phase (weather 35 and BGM 20134, both
+UNVERIFIED: no log carries the weather, and 20134 is the unused row before the Usurper's), first under FRU. One strat,
+EU `[LPDU] Light PF` (`FruP1FatebreakerLpduAi`), from the LPDU Discord's P1 raidplan (VDACL8AfJQ485AxD) and cheat
+sheet, with Tessan's visual guide for what they leave out. Party-only. Built and tested in the cloud only. Timings
+are the medians of public FFLogs clears, on a clock whose 7.7 is the first Cyclonic Break's cast (cactbot's).
+- `FruLpdu.cs` holds what every FRU phase of NoirMech's reads: the "LPDU" waymark preset (first in `FruZone`'s
+  presets), the spread clock (MT N, R2 NE, OT E, M2 SE, H2 S, M1 SW, H1 W, R1 NW), the colour pairs, the light
+  parties (group one MT, H1, M1, R1) and the swap priority (tanks, melee, ranged, healers).
+- Four parts (`FruP1FatebreakerParts`, Start from): the pull (0), Utopian Sky (30.5, after the first Powder Mark
+  Trail), Fall of Faith (88.0, after the first Burnished Glory) and the towers (123.5, after the second). A later
+  start spawns him in the middle on the off tank, puts the party where the strat's last beat before it sent them, and
+  carries the main tank's Powder Mark Trail and its vulnerability (Utopian Sky) or the party's Burnished Glory bleed
+  (the later two), each running from when it showed.
+- The timeline (`Run`, on `PhaseClock`): he spawns on A facing south and walks to the middle; his swings
+  (`BossAutoAttacks`, 3.03 s) go at the main tank, at the off tank from the first Powder Mark Trail and at the main
+  tank again from the second, held where the logs show none. Cyclonic Break (cast 7.7): proteans at everyone from
+  him at 14.79, then follow-up cones 2.05, 4.1 and 6.15 s on, on the proteans' bearings, between them, and on them
+  again; fire pairs the supports with a partner (Sinsmoke), lightning spreads everyone (Sinsmite). Powder Mark Trail
+  19.66 on his target; Burn Mark 40.77 on its holder and whoever stands nearest it (r 10). Utopian Sky 31.48: eight
+  images 20 y out, three raise their swords at 40.7 (model state 4, one on each unsafe axis, either end) and their
+  Blasting Zone lines go off at 49.76; Sinbound Fire III stacks the healers (fire) or Thunder III spreads everyone
+  (lightning) at 50.55. The middle image's Cyclonic Break (49.26), Turn of the Heavens from (0, -7.5), Burnt Strike
+  lightning from the west (line, then Burnout's wider one) and fire from the north (line, then Blastburn's 12 y throw
+  away from it), eight halos 15 y out (small r 5 on one side, large r 10 on the other; the small ones are of the
+  element Turn of the Heavens is not), Bound of Faith's two tethers from images at SW and SE (fettered at 75.93,
+  stacks of four at 79.32). Burnished Glory 81.89 and 117.33 (bleed 15 s). Fall of Faith: four tethers at 93.3,
+  96.5, 99.0 and 101.5 (his first, then images NW, N, NE), each fire or lightning; 9 s on each prey is fettered, then
+  hit 4.1 s on: fire, a cone stack of four out from the middle behind the prey (Sinblaze); lightning, a cone at each
+  of the three nearest it (Bow Shock), a cone that catches two killing both. The second Powder Mark Trail 125.83 on
+  the off tank; at 135.7 three towers on one side (north to south, one to four each, six in all) and his Burnt Strike
+  down the middle (fire throws everyone 12 y out from it, lightning widens it to 20 y); the second Burn Mark 146.81;
+  he falls at 150.3, just before his enrage.
+- Every mistake kills through its action: a follow-up cone, a pair or stack short (Stack), a spread or cone shared,
+  a Burn Mark on a non-tank, Blasting Zone, Burnt Strike, Burnout, a Brightfire, a tower short (it goes off and its
+  Unmitigated Explosion wipes the party).
+- The bots' spots (the raidplan's, measured against the clears where it draws none): the clock 6.5 y out (7 for a
+  lightning bait, 9.5 for its spreads), fire pairs meeting in the gap between partners (supports a half step
+  counter-clockwise, DPS clockwise), lightning a half step clockwise; Burn Mark on an 18 y clock with the off tank at
+  40° and R2 at 90°; Utopian Sky on the safe axis, group one on its western end: fire all four 14 y out, lightning
+  the healer 13 y out, the tank 19.5 y and melee and ranged 18.5° right and left of it; Bound of Faith group one
+  north and group two south, out of both west lines at (0, ∓12), then 6.5 y toward the small halos, 5.5 y off the
+  north line, a step into it (1.3 y) to be thrown 12 y between the small halos, and stacked at 12.5 y; a group
+  holding both tethers swaps the higher-priority one and the other group's tank. Fall of Faith's conga 6.5 y west, H1
+  H2 MT OT M1 M2 R1 R2 north to south; the first and third preys north of him (5.6 and 7.3 y), the second and fourth
+  south, the untethered two by two in conga order; lightning 2 y either side of the front prey (the earlier east in
+  the north, west in the south) and the back one 1.7 y behind, fire all behind it; once the front prey is hit the back
+  one steps up. Towers: H1 north, R2 middle, H2 south, M1, R1 and M2 with them, one whose tower takes one going to the
+  tower of three or four; fire waits 6.5 y out and steps in to be thrown into them, lightning walks straight in; the
+  tanks opposite, 10.8 y apart for the second Burn Mark.
+- UNVERIFIED: the weather and BGM, the cones' widths (Cyclonic Break 22.5°, Sinblaze and Bow Shock 60°), Blastburn's
+  12 y and that an anti-knockback holds it, the Burnt Strike from the middle drawn from a helper at the arena's north
+  end, which seats Sinsmoke pairs and Sinbound Fire stacks pick (supports, healers), how often each tower count comes
+  up, and every strat spot the raidplan does not draw.
+- Tests: `FruP1FatebreakerScenarioTests` (each rule, the halos' element, both Powder Mark Trails' tanks) and
+  `FruP1FatebreakerLpduAiTests` (both Cyclonic Breaks in each element, every safe axis in both elements, Bound of
+  Faith on both sides whoever it tethers, every element order of Fall of Faith, every tower count in both elements on
+  both sides). Soaks clear: 500 seeds from the pull, 100 from each later part. No bucket in `tools/test.ps1`.
+- In-game checks owed: the weather and track, the images' and halos' looks and facings, the raised swords' model
+  state, the tethers' and markers' looks, the throws' landing, his swings, and the menu's order.

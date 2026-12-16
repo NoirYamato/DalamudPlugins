@@ -101,7 +101,7 @@ public sealed class UwuP3TitanScenario : IScenario
     private SimParty party = null!;
     private UwuUtils utils = null!;
     private UwuP3TitanState state = null!;
-    private UwuAutoAttacks autos = null!;
+    private BossAutoAttacks autos = null!;
     private SimEnemy? titan;
     private readonly SimEnemy?[] bombs = new SimEnemy?[6];
     private readonly SimEnemy?[] merryGoRoundBombs = new SimEnemy?[4];
@@ -126,7 +126,7 @@ public sealed class UwuP3TitanScenario : IScenario
         party = world.Party;
         utils = new UwuUtils(world);
         state = new UwuP3TitanState(world.Rng, party, settingsWindow.Overrides);
-        autos = new UwuAutoAttacks(world, () => titan, Actions.TitanAutoAttack);
+        autos = new BossAutoAttacks(world, () => titan, Actions.TitanAutoAttack);
         titan = null;
         gaols.Clear();
         sludges.Clear();

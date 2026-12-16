@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using AnoMech.Core.Game;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 
@@ -63,6 +64,18 @@ public static class EnemyActionEffects
     // resolve; null = not pushed). Survivors only.
     public static IEnemyActionEffect Push(Func<EnemyActionContext, SimCharacter, float?> distance, float speed, float? pushDelay = null, bool ignoresKbi = true)
         => new KnockbackEffect((ctx, target) => distance(ctx, target) is { } d ? (d, speed) : null, pushDelay, ignoresKbi);
+
+    // A scripted push straight out from the line the action runs along (its origin's facing), each
+    // target to its own side: FRU Fatebreaker's Blastburn. Survivors only. `pushDelay` and `ignoresKbi`
+    // as Knockback's.
+    public static IEnemyActionEffect PushAwayFromLine(float distance, float speed, float? pushDelay = null, bool ignoresKbi = true)
+        => new KnockbackEffect((_, _) => (distance, speed), pushDelay, ignoresKbi, source: (ctx, target) => NearestOnLine(ctx.Origin, target.Position));
+
+    private static Vector3 NearestOnLine(Placement line, Vector3 point)
+    {
+        var along = new Vector3(MathF.Sin(line.Rotation), 0f, MathF.Cos(line.Rotation));
+        return line.Position + along * Vector3.Dot(point - line.Position, along);
+    }
 
     // Kills by facing alone: with `lookAway`, whoever has the origin in their front 90° arc; without,
     // whoever has it in their back 90° arc.
@@ -205,7 +218,8 @@ internal sealed class GazeEffect(bool lookAway) : IEnemyActionEffect
     }
 }
 
-internal sealed class KnockbackEffect(Func<EnemyActionContext, SimCharacter, (float Distance, float Speed)?> push, float? knockbackDelay, bool ignoresKbi, uint? knockbackRow = null) : IEnemyActionEffect
+internal sealed class KnockbackEffect(Func<EnemyActionContext, SimCharacter, (float Distance, float Speed)?> push, float? knockbackDelay, bool ignoresKbi, uint? knockbackRow = null,
+    Func<EnemyActionContext, SimCharacter, Vector3>? source = null) : IEnemyActionEffect
 {
     public void Apply(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
     {
@@ -213,7 +227,7 @@ internal sealed class KnockbackEffect(Func<EnemyActionContext, SimCharacter, (fl
         {
             if (ctx.IsKilled(target) || !target.IsAlive()) continue;
             if (push(ctx, target) is { } p)
-                ctx.Knockback(target, p.Distance, p.Speed, knockbackDelay, knockbackRow, ignoresKbi);
+                ctx.Knockback(target, p.Distance, p.Speed, knockbackDelay, knockbackRow, ignoresKbi, source?.Invoke(ctx, target));
         }
     }
 }

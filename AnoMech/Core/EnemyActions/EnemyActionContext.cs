@@ -63,12 +63,14 @@ public sealed class EnemyActionContext
 
     // Decided now; moves the character after `delay` (null = TimingSpec.DamageDelay), unless it died
     // meanwhile. knockbackRow goes into the ActionEffect; null for a push with no Knockback sheet
-    // row. The first push wins. Unless ignoresKbi, a knockback immunity status stops it.
-    public void Knockback(SimCharacter who, float distance, float speed, float? delay = null, uint? knockbackRow = null, bool ignoresKbi = true)
+    // row. The first push wins. Unless ignoresKbi, a knockback immunity status stops it. `source`, when
+    // given, is the point pushed away from in place of the one the row or the caster gives.
+    public void Knockback(SimCharacter who, float distance, float speed, float? delay = null, uint? knockbackRow = null, bool ignoresKbi = true,
+        System.Numerics.Vector3? source = null)
     {
         if (!ignoresKbi && Array.Exists(KnockbackImmunityStatuses, who.HasStatus)) return;
         var row = knockbackRow is { } id ? Natives.Data.Knockback(id) : null;
-        var from = row switch
+        var from = source ?? row switch
         {
             { AwayFromTarget: true } when Target is not null => Target.Position,
             // Pushed along the caster's facing: away from a point right behind the pushed one.

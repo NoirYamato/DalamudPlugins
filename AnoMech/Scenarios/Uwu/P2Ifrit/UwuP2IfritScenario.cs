@@ -62,7 +62,7 @@ public sealed class UwuP2IfritScenario : IScenario
     private UwuP2IfritState state = null!;
     private SimEnemy? ifrit;
     private readonly List<SimEnemy?> nails = [];
-    private UwuAutoAttacks autos = null!;
+    private BossAutoAttacks autos = null!;
     private PhaseClock clock = null!;
 
     internal UwuP2IfritState? State => state;
@@ -75,7 +75,7 @@ public sealed class UwuP2IfritScenario : IScenario
         state = new UwuP2IfritState(world.Rng, party, settingsWindow.Overrides);
         ifrit = null;
         nails.Clear();
-        autos = new UwuAutoAttacks(world, () => ifrit, Actions.IfritAutoAttack);
+        autos = new BossAutoAttacks(world, () => ifrit, Actions.IfritAutoAttack);
 
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<UwuP2IfritState>)AiStrats[idx]).Run(state, world);
