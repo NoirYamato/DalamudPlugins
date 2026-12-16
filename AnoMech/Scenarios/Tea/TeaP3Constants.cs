@@ -242,12 +242,15 @@ public static class TeaP3Constants
         public const float ProvokeTakesHold = 0.38f;
         // A later start's boss takes its target this long into the part.
         public const float TakeTargetsAt = 0.5f;
-        // His auto-attacks: one every AutoAttackEvery while he can reach his target, none sooner than AutoAttackAfterAnAction
-        // after an action of his own lands, none after his warp in before the stasis's busters until his first action, and
-        // the first FirstAutoAttackAfterAWarpIn after a later warp in.
+        // His auto-attacks (TeaP3AutoAttacks): one every AutoAttackEvery while he can reach his target, none sooner than
+        // AutoAttackAfterAnAction after an action of his own lands, a bar's from its action and not its bar's end. The first
+        // swing after he turns targetable is each warp-in's own: none after the stasis's until his first action, then
+        // FirstAutoAttackAfterInception and FirstAutoAttackAfterWormhole.
         public const float AutoAttackEvery = 3.03f;
         public const float AutoAttackAfterAnAction = 2.0f;
-        public const float FirstAutoAttackAfterAWarpIn = 1.12f;
+        public const float NoAutoAttackUntilHisFirstAction = float.PositiveInfinity;
+        public const float FirstAutoAttackAfterInception = 1.16f;
+        public const float FirstAutoAttackAfterWormhole = 0.67f;
 
         // Time stands still from Temporal Displacement's landing, 1.09 s after Temporal Stasis goes out, until the thaw, with
         // which the phase's music starts: everyone frozen where they stand.
@@ -264,7 +267,8 @@ public static class TeaP3Constants
         public const float StasisDebuffsBeforeItsBar = 0.3f;
         public const float RobotsShowIntoTheBar = 2.0f;
 
-        // Chastening Heat's Magic Vulnerability Up on its target, from the hit.
+        // Chastening Heat's Magic Vulnerability Up on the tanks it took in, landing this long after its action.
+        public const float ChasteningHeatVulnerabilityLands = 0.8f;
         public const float ChasteningHeatVulnerability = 10f;
         public const float ChasteningHeatDeathShowsAfter = 1.1f;
         public const float DivineSpearDeathShowsAfter = 0.8f;
@@ -300,6 +304,7 @@ public static class TeaP3Constants
         public const float TrueHeartGoldAfterItsFourth = 0.58f;
         public const float TrueHeartVulnerabilityDownAfterAShatter = 0.76f;
         public const float TrueHeartFallsAfterItsGift = 1.1f;
+        public const float EnigmaCodexAfterTheGift = 0.8f;
 
         public const float SacramentDeathShowsAfter = 0.6f;
         // Super Jump lands this long after its bar ends, and its deaths show as P2's do.

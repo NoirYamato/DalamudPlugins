@@ -181,7 +181,7 @@ public class UcobP5GoldenBahamutScenarioTests
         });
 
         Assert.That(run.Passed, run.ToString);
-        Assert.That(run.Elapsed, Is.GreaterThan(202.10f + 10f + 7 * 1.3f), run.ToString);
+        Assert.That(run.Elapsed, Is.GreaterThan(202.10f + 10f + 2.2f + 6 * 1.15f), run.ToString);
     }
 
     [TestCase(MainTank, UcobSpot.L1)]

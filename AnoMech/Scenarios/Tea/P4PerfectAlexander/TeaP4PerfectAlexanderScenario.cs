@@ -105,8 +105,8 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         fight.OpticalSight.Mark(start + 47.77f, state.SecondOpticalSight, state.StackOrder);
         fight.OpticalSightBar(start + 47.77f, state.SecondOpticalSight);
         fight.OpticalSight.Reprobation(start + 52.87f, state.SecondOpticalSight);
-        // UNVERIFIED: the next Fate Projection comes 2.59 to 2.82 s after this, here 2.82; the next part runs on its
-        // own clock from it.
+        // The next Fate Projection comes about 2.58 or 2.82 s after this, most often the later, here 2.82 (UNVERIFIED what
+        // picks one); the next part runs on its own clock from it.
         fight.AheadOfAFateProjection(start + 58.02f);
         if (!state.Parts.Plays(Alpha)) fight.EndsHere(start + 58.84f);
     }
@@ -147,11 +147,11 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         fight.OrdainedAlpha(start + 43.36f, state.AlphaSecond, state.SafeClone);
         fight.Clones.FireTheirCrosses(start + 43.36f, start + 43.90f, start + 44.43f, state.SafeClone);
         fight.Clones.WarpOut(start + 48.46f);
-        fight.WarpsIn(start + 49.35f);
+        fight.WarpsIn(start + 49.35f, P4Duration.NoAutoAttackUntilPunishment);
         fight.Busters.CapitalPunishment(start + 54.63f);
         fight.Busters.Punishment(start + 61.83f);
-        // UNVERIFIED: the next Fate Projection comes 2.59 to 2.82 s after this, here 2.82; the next part runs on its
-        // own clock from it.
+        // The next Fate Projection comes about 2.58 or 2.82 s after this, most often the later, here 2.82 (UNVERIFIED what
+        // picks one); the next part runs on its own clock from it.
         fight.AheadOfAFateProjection(start + 74.14f);
         if (!state.Parts.Plays(Beta)) fight.EndsHere(start + 74.96f);
     }
@@ -199,7 +199,7 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
         fight.BetaReprobation(start + 64.41f, state.BetaOpticalSight, state.BetaRoles);
         fight.Clones.RadiantSacrament(start + 69.31f, state.RadiantJumper);
         fight.Clones.WarpOut(start + 73.32f);
-        fight.WarpsIn(start + 74.31f);
+        fight.WarpsIn(start + 74.31f, P4Duration.FirstAutoAttackAfterBetasWarpIn);
         if (!state.Parts.Plays(Judgment)) fight.EndsHere(start + 75.0f);
     }
 

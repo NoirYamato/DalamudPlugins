@@ -56,8 +56,12 @@ public sealed class TeaP3DivineJudgment(TeaP3AlexanderPrime fight)
                 fight.World.Map.BattleTalk(P3ActorId.AlexanderPrimeName, P3BattleTalkId.TimeOfJudgment, 4000);
         }, file, line);
 
+    // His swings end with it.
     public void SummonAlexander(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
-        => CastOn(fight.Alexander, at, Actions.SummonAlexander, file, line);
+    {
+        CastOn(fight.Alexander, at, Actions.SummonAlexander, file, line);
+        fight.At(at, fight.AutoAttacks.Stop, file, line);
+    }
 
     // Unseen: he north, invincible, untargetable and off the list, no target shown; the robots on their spots, Brute
     // Justice shown, and the unseen Alexander and the countdown's helper spawned ahead of their casts.

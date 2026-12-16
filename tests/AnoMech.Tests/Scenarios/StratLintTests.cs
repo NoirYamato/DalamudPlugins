@@ -22,15 +22,6 @@ public partial class StratLintTests
     // Pairs a strat already has, left as they are, by strat. Fixing one fails the test until its entry goes.
     private static readonly Dictionary<string, string[]> Known = new()
     {
-        ["Futures Rewritten — P3 Apocalypse [NA priority / static spreads / OT bait]"] =
-            ["planned while walking: FruP3ApocalypseAi.cs Move@36.0 -> FruP3ApocalypseAi.cs Move@37.0"],
-        // The 33.85 move sends every bot to the banish spot the 32.9 one sent the bots without two stacks to, with the same
-        // deadline: a 32.9 departure still deferred, or a walk still on its way, heads where the later move sends it.
-        ["Futures Rewritten — P2 Light Rampant [JP · Mana]"] =
-        [
-            "leaves after its next move: FruP2LightRampantJpAi.cs Move@32.9 -> FruP2LightRampantJpAi.cs Move@33.8",
-            "planned while walking: FruP2LightRampantJpAi.cs Move@32.9 -> FruP2LightRampantJpAi.cs Move@33.8",
-        ],
         // The 75.6 move sends every bot to the counter tower its 73.8 walk still takes it to, but a tank or melee that
         // flexes to another: one still on its way as the move plans (0.82 s at most on these seeds) sets off from its own
         // tower at most that late, inside its new tower's 5 y about half a second before the tower goes off at 80.1.

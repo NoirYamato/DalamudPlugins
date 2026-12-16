@@ -11,7 +11,7 @@ internal sealed class UcobP2TimelinePullLogs : UcobTimelinePullLogs
     private const string Main = "AnoMech/Scenarios/Ucob/P2Nael/UcobP2NaelScenario.cs";
 
     private static readonly UcobPart Heavensfall = new("Heavensfall", "N", p => UcobPart.Nth(p.Uses(ActionId.Heavensfall), 1), D - N + 1);
-    private static readonly UcobPart Divebombs = new("the divebombs", "D", p => UcobPart.Nth(p.Markers(LockonId.Divebomb), 1), 27);
+    private static readonly UcobPart Divebombs = new("the divebombs", "D", p => UcobPart.Nth(BeforeP3(p, p.Markers(LockonId.Divebomb)), 1), 27);
 
     private static readonly uint[] Dragons =
         [BNpcBaseId.Firehorn, BNpcBaseId.Iceclaw, BNpcBaseId.Thunderwing, BNpcBaseId.TailOfDarkness, BNpcBaseId.FangOfLight];
@@ -19,6 +19,10 @@ internal sealed class UcobP2TimelinePullLogs : UcobTimelinePullLogs
     private static readonly uint[] QuoteMoves = [ActionId.IronChariot, ActionId.LunarDynamo, ActionId.ThermionicBeam, ActionId.RavenDive];
 
     protected override string Section => "P2 timeline";
+
+    // Grand Octet's dives take the same marker, and a pull that brings her down before her divebombs has none of hers.
+    private static List<DateTimeOffset> BeforeP3(UcobPull p, List<DateTimeOffset> times) =>
+        p.Uses(ActionId.SeventhUmbralEra) is [var p3, ..] ? times.Where(time => time < p3).ToList() : times;
 
     internal override IReadOnlyList<UcobTimelineRow> Rows { get; } = BuildRows();
 
@@ -66,7 +70,7 @@ internal sealed class UcobP2TimelinePullLogs : UcobTimelinePullLogs
         {
             rows.Add(OnN($"Thunder {thunder + 1}", ThundersAt[thunder], "public static readonly IReadOnlyList<float> ThundersAt =", Uses(ActionId.ChainLightning), thunder + 1));
             rows.Add(OnN($"Thunder {thunder + 1}'s bursts", ThundersAt[thunder] + ThunderBurstAfter, "public const float ThunderBurstAfter =",
-                         Uses(ActionId.ChainLightningBurst), thunder + 1));
+                         BurstsOfThunder(thunder)));
         }
         for (var fire = 0; fire < FiresAt.Count; fire++)
         {
@@ -94,7 +98,7 @@ internal sealed class UcobP2TimelinePullLogs : UcobTimelinePullLogs
                              Bars(ActionId.WingsOfSalvation), wings));
             }
         rows.Add(OnN("Ravensbeak's bar", RavensbeakBarAt, "public const float RavensbeakBarAt =", Bars(ActionId.Ravensbeak)));
-        rows.Add(OnN("The first divebomb marker", D, "public const float D = N + 131.25f;", p => p.Markers(LockonId.Divebomb)));
+        rows.Add(OnN("The first divebomb marker", D, "public const float D = N + 131.25f;", p => BeforeP3(p, p.Markers(LockonId.Divebomb))));
 
         for (var marker = 1; marker < DiveMarkersAt.Count; marker++)
             rows.Add(OnD($"Divebomb marker {marker + 1}", DiveMarkersAt[marker], "public static readonly IReadOnlyList<float> DiveMarkersAt =",
@@ -116,6 +120,15 @@ internal sealed class UcobP2TimelinePullLogs : UcobTimelinePullLogs
         rows.Add(OnD("The last Bahamut's Claw, first hit", ClawsAt[3], "public static readonly IReadOnlyList<float> ClawsAt =", Uses(ActionId.BahamutsClaw)));
         return rows;
     }
+
+    // A round's bursts, read from its own Chain Lightning: bursts come at other times too (the logs show some between
+    // rounds), and counted through the phase one of those would take a later round's place.
+    private const double BurstsLookFrom = 5.0, BurstsLookTo = 8.0;
+
+    private static Func<UcobPull, List<DateTimeOffset>> BurstsOfThunder(int round) => pull =>
+        UcobPart.Nth(pull.Uses(ActionId.ChainLightning), round + 1) is { } cast
+            ? pull.Uses(ActionId.ChainLightningBurst).Where(burst => PullLog.Seconds(cast, burst) is >= BurstsLookFrom and <= BurstsLookTo).ToList()
+            : [];
 
     private static List<DateTimeOffset> DalamudDivesAfterMeteorStreams(UcobPull pull)
     {

@@ -205,16 +205,16 @@ public sealed partial class UwuP4UltimaScenario : IScenario
             Engaged: false,
             Placement: new Placement(Ground(at), FacingCentre(at))));
 
-    private void TargetableOn(PartyRole role)
+    private void TargetableOn(PartyRole role, bool follow = false)
     {
         ultima?.SetTargetable(true);
-        TargetOn(role);
+        TargetOn(role, follow);
     }
 
-    private void TargetOn(PartyRole role)
+    private void TargetOn(PartyRole role, bool follow = false)
     {
         if (ultima is null || Get(role) is not { } tank) return;
-        ultima.SetTarget(tank, follow: false);
+        ultima.SetTarget(tank, follow);
         ultima.KeepFacing(tank);
     }
 

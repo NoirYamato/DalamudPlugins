@@ -13,7 +13,7 @@ using Actions = AnoMech.Scenarios.Ucob.UcobActions;
 namespace AnoMech.Scenarios.Ucob.P1Twintania;
 
 // UCoB P1, Twintania, from the pull to her third neurolink. No health is played, so the phase runs on the game's clock
-// for a party that pushes no threshold early: neurolinks at 26.93 s, then 44.50 s and 68.51 s after the one before. No
+// for a party that pushes no threshold early: neurolinks at 26.93 s, then 44.87 s and 68.51 s after the one before. No
 // enmity is played either: her target is the main tank's seat until a Provoke gives it to another.
 //
 // From the pull: Plummet on her target, a twister under four players, a Fireball five share and Death Sentence; she is
@@ -24,7 +24,7 @@ namespace AnoMech.Scenarios.Ucob.P1Twintania;
 public sealed class UcobP1TwintaniaScenario : IScenario
 {
     public const float Neurolink1 = 26.93f;
-    public const float Neurolink2 = Neurolink1 + 44.50f;
+    public const float Neurolink2 = Neurolink1 + 44.87f;
     public const float Neurolink3 = Neurolink2 + 68.51f;
     public const float SheTurnsUntargetable = Neurolink2 + 67.57f;
     public const float SheLeaves = Neurolink3 + 1.0f;

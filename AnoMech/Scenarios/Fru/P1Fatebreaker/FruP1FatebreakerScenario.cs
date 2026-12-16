@@ -30,6 +30,9 @@ public sealed class FruP1FatebreakerScenario : IScenario
     private readonly IReadOnlyList<IScenarioAi> strats = [new FruP1FatebreakerLpduAi()];
     public IReadOnlyList<IScenarioAi> AiStrats => strats;
 
+    public float BgmSecondsAtStart
+        => FruP1FatebreakerParts.FightClock(StartFromSetting.Of(settingsWindow.Overrides.StartFrom, FruP1FatebreakerParts.All));
+
     public const float ImagesRing = 20f;
     public const float HalosRing = 15f;
     public const float PreyFromTheMiddle = 5.6f;

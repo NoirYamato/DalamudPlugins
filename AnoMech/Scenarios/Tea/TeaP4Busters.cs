@@ -37,7 +37,9 @@ public sealed class TeaP4Busters(TeaP4PerfectAlexander fight)
     {
         fight.At(castAt, () =>
         {
-            if (fight.Played && fight.Alexander.Enemy is { } alexander && alexander.IsAlive()) alexander.Cast(Actions.CapitalPunishment);
+            if (!fight.Played || fight.Alexander.Enemy is not { } alexander || !alexander.IsAlive()) return;
+            fight.AutoAttacks.HoldUntilPunishment();
+            alexander.Cast(Actions.CapitalPunishment);
         }, file, line);
         var abilityAt = castAt + SheetCast(P4ActionId.CapitalPunishment);
         foreach (var after in P4Duration.CapitalPunishmentHits)
@@ -88,7 +90,9 @@ public sealed class TeaP4Busters(TeaP4PerfectAlexander fight)
     private void PunishmentLandsOn(SimCharacter target, string file, int line)
     {
         fight.Presses.CatchUp();
-        if (!fight.Played || !target.IsAlive()) return;
+        if (!fight.Played) return;
+        fight.AutoAttacks.PunishmentLanded();
+        if (!target.IsAlive()) return;
         var verdicts = new Verdicts();
         if (target.HasStatus(TeaPlaintIds.PhysicalVulnerabilityUp) && !TeaParty.Invulnerable(target))
             verdicts.Kill(target, P4ActionId.Punishment, PunishmentOnAVulnerableTarget);

@@ -403,57 +403,56 @@ detached worktree.
     born there, and `-Shards` defaults to one per CPU in the mask (4); it restores its own priority on its way
     out. The build passes `--disable-build-servers`: Roslyn starts its shared compiler server at normal priority
     whatever its parent runs at. `-Affinity 0xFF00` (8 CPUs, so 8 shards) is faster when nobody needs the PC.
-  - The shards are dealt from `$Buckets` by each bucket's single-process time, heaviest onto the lightest shard. A
-    shard takes what its buckets match that no earlier shard took and the shard holding the rest takes everything
-    else, so every test runs once, a new one included. When the shards' times drift apart, refresh the bucket
-    times or split a bucket; keep `[Explicit]` tests out of every bucket, since a filter that selects one can run
-    it. The catalog's sunny days are split by family (`catalog-top`, `catalog-dancing`, `catalog-black-hole`,
-    `catalog-fru`, `catalog-tea`, `catalog-other`), and the Wormhole human suite has a bucket of its own
-    (`tea-p3-wormhole-human`). Every bucket's time is from a full run with `-Shards 2` after the bd24935 merge, but
-    TEA P2's own (`tea-p2-jump-human`, `tea-p2-chakrams-human`, `tea-p2-missile-human`, `tea-p2-verdict-human`,
-    `tea-p2-whole-human` and `tea-p2-bjcc`) and those its parts changed (`tea-p1-human`, `catalog-tea`, `pause` and
-    `rest`), each the sum of its tests' times in a `dotnet test` process of its own, apart from the gate, which runs
-    them faster than a gate's shard beside another does (`rest` timed at the full run's seeds only: its quick time is
-    the one before). TEA P4's (`tea-p4-finalword-human`, `tea-p4-alpha-human`, `tea-p4-beta-human` and `tea-p4`, every
-    other `TeaP4` class, the report's P4 tests among them) and `catalog-tea`, which P4's sunny day joined, are timed the
-    same way; the shared pieces' tests (`TeaPlaintsTests`, `TeaTankShareTests`, `TeaBossTests`), `TeaZoneTests`' P4
-    cases and `FakePlayerPressesTests` run in `rest`, which was not retimed for them (under a second), and P4's pause
-    sweep falls to `pause` and its `StratLintTests` cases to `rest`, neither retimed. TEA P3 Alexander Prime's
-    (`tea-p3-human`, its human suite, and `tea-p3`, every other `TeaP3AlexanderPrime` class) and `catalog-tea`, which its
-    sunny day joined, were timed on a Linux cloud container, each the sum of its tests' times in a process of its own,
-    and scaled to the PC by `tea-p4`'s ratio there (the container took 1.95 times as long); its pause sweep falls to
-    `pause` and its `StratLintTests` cases to `rest`, neither retimed. Every `tea-p*` bucket carries its phase (`TeaP1`
-    to `TeaP4`) as TOP's carry theirs (`catalog-tea` carries none); only `TeaP3` and `TeaP4` are a `-Phase`, so the
-    others drop out of every phase's run.
+  - The shards are dealt from `$Buckets` by each bucket's time, heaviest onto the lightest shard. A shard takes what
+    its buckets match that no earlier shard took and the shard holding the rest takes everything else, so every test
+    runs once, a new one included. When the shards' times drift apart, refresh the bucket times or split a bucket, and
+    give a new fight's tests buckets of their own, or they pile into the rest's shard; keep `[Explicit]` tests out of
+    every bucket, since a filter that selects one can run it. The catalog's sunny days are split by family
+    (`catalog-top`, `catalog-dancing`, `catalog-black-hole`, `catalog-fru`, `catalog-tea`, `catalog-uwu`,
+    `catalog-ucob`, `catalog-other`), and the Wormhole human suite has a bucket of its own (`tea-p3-wormhole-human`).
+    UWU's tests have `uwu-p4-human` (Ultima's human suite), `uwu-human` (the other primals' human suites) and `uwu`
+    (every other `Uwu*` class), UCoB's have `ucob` (every `Ucob*` class) and FRU's `fru` (every `Fru*` class,
+    upstream's drills' and NoirMech's phases'); until UCoB and UWU had theirs, all of them fell to the rest, whose shard ran about 17 minutes past the others (the 0.5.2.17 gate: 46:25 against about 28:30). Every
+    bucket's time, and the rest's quick time (its part outside the human suites), is the sum of its tests' durations
+    with every shard busy in the PC's full gate at 3e601160 (0.5.2.17, `TestResults\gate\20261216-014019-full`), so
+    `-Plan`'s seconds are the PC gate's. A test that ran after the other shards had finished ran about 1.5 times as
+    fast there (likely as the mask's 4 CPUs are two cores' hyperthreads, so a shard left alone has a core to itself):
+    those (about 17 minutes of the rest's shard, UCoB's and UWU's tests among them) count at their time in a cloud
+    gate's busy stretch at b86ddacd, times 1.14, the PC's time over the cloud's for the tests both ran busy. To
+    refresh them, add up each bucket's `UnitTestResult` durations over a green full gate's `shard*.trx`, counting a
+    test that ran after the first shard finished as above. Every `tea-p*` bucket carries its phase (`TeaP1` to
+    `TeaP4`) as TOP's carry theirs (`catalog-tea` carries none), and UWU's, UCoB's and FRU's carry `Uwu`, `Ucob` and
+    `Fru`, their sunny days' buckets included; only `TeaP3` and `TeaP4` are a `-Phase`, so the others drop out of every
+    phase's run. `fru`'s 250 s is an estimate, from its 187 s in a cloud process of its own scaled as above, and the
+    rest's lost upstream's FRU tests' 20 s: refresh both from the next PC gate.
     Upstream's ignored `LinkInterruptionTests` (Merging) have no bucket: they fall to the rest, skipped. Upstream's DSR
     P3 Nidhogg, from v0.5.2.0, has none either: its sunny days fall to `catalog-other`, its pause sweep to `pause`,
     its `PeerParityTests` cases to `peer-parity` and its `DebugBotReplayTests` cases to `debug-bot-replay`, and its
-    own tests and its `StratLintTests`, `FallingBehindTests` and `ResultMarkTests` cases to the rest, none of those
-    buckets retimed.
-  - `-Preset full` (the default) runs everything at the run settings' seeds: about 49 minutes with `-Shards 2` (the
-    buckets give each shard about 39), the tests' own times summing to about 95, and the PC's CPU load staying under a
-    quarter. `-Preset quick` drops the `*HumanTests` suites and runs 4 sunny-day seeds and 1 pause seed, about 7 minutes
-    with `-Shards 2`; `-Phase P3` runs one TOP phase's `TopP3*` classes and the catalog-wide tests' cases for its
-    scenarios, `-Phase TeaP3` TEA P3's `TeaP3*` classes, Wormhole's and Alexander Prime's, and the catalog-wide cases
-    for Alexander Prime, and `-Phase TeaP4` TEA P4's `TeaP4*` classes and the catalog-wide cases for "Perfect Alexander" (about 3
-    minutes each with `-Shards 2`; the family pieces' own tests are not in them), with `-Preset quick` too if wanted;
-    `-SunnySeeds 2000` makes any of them a soak.
+    own tests and its `StratLintTests`, `FallingBehindTests` and `ResultMarkTests` cases to the rest.
+  - `-Preset full` (the default) runs everything at the run settings' seeds: the tests' own times sum to about 141
+    minutes on the PC with every shard busy, which the buckets deal into its 4 default shards of about 35 minutes
+    each, the PC's CPU load staying under a quarter. `-Preset quick` drops the `*HumanTests` suites and runs 4
+    sunny-day seeds and 1 pause seed (the plan gives 4 shards about 6 minutes each); `-Phase P3` runs one TOP phase's
+    `TopP3*` classes and the catalog-wide tests' cases for its scenarios, `-Phase TeaP3` TEA P3's `TeaP3*` classes,
+    Wormhole's and Alexander Prime's, and the catalog-wide cases for Alexander Prime, and `-Phase TeaP4` TEA P4's
+    `TeaP4*` classes and the catalog-wide cases for "Perfect Alexander" (about 3 minutes each with `-Shards 2`; the
+    family pieces' own tests are not in them), with `-Preset quick` too if wanted; `-SunnySeeds 2000` makes any of
+    them a soak.
 - A green full run of a clean tree writes `green <HEAD> full` to `TestResults\green-stamp.txt` (gitignored), which
   `publish.ps1` requires. A full run deletes it first, and one with uncommitted changes, `-NoBuild` or
   `-SunnySeeds`, or one HEAD moved under, writes none.
 - `test.runsettings` sets the seeds: `SunnySeeds` (40) for each catalog strat's sunny day and `PauseSeeds` (5) for
   `GamePauseTests`' sweep of every catalog strat with pauses; override either as above.
-- Every run of the gate leaves out `$LeftOut`: upstream's FRU P3 Ultimate Relativity [NA] sunny day and its pause
-  sweep, 45 fresh seeds a gate. Since upstream's `18a58e5e` (in bd24935) moved a 10 s DPS's eruption rewind toward its
-  hourglass, the first laser the long DPS baits there can catch that DPS on the bots' jitter, and with its Dark Fire's
-  Fire Resistance Down it dies to Sinbound Meltdown at 28.62: 2 sunny-day seeds of 3000, the same seeds at bd24935 and
-  before and after the v0.5.2.0 merge, so the left-out runs would fail about 1 to 3 gates in 100. Ten of upstream's
-  `FruP3UltimateRelativityScenarioTests` cases draw fresh seeds too and play the strat unchanged up to that laser, so
-  a full gate still fails on one of them about 1 run in 270 (`ThirdStackHoldsWithTheIceDpsInIt` on seed 2140715920
-  at the v0.5.2.0 merge, which fails on upstream's own code too). They stay in as the scenario's rule tests: a gate
-  that fails on one with that death is run again. A plain `dotnet test` still runs the left-out tests; its lint stays
-  in. Drop the entry once upstream fixes the strat; NoirMech doesn't fix upstream's FRU strats (an FRU sim of its own,
-  if one is made, would play LPDU's).
+- `$LeftOut` lists upstream tests every gate leaves out for a fault of upstream's own; it is empty now. It held
+  upstream's FRU P3 Ultimate Relativity [NA] sunny day and pause sweep until NoirMech's FRU phases took that drill off
+  the menu: since upstream's `18a58e5e` (in bd24935) moved a 10 s DPS's eruption rewind toward its hourglass, the first
+  laser the long DPS baits there can catch that DPS on the bots' jitter, and with its Dark Fire's Fire Resistance Down
+  it dies to Sinbound Meltdown at 28.62 (2 sunny-day seeds of 3000). Ten of upstream's
+  `FruP3UltimateRelativityScenarioTests` cases draw fresh seeds and play the strat unchanged up to that laser, so a
+  full gate still fails on one of them about 1 run in 270 (`ThirdStackHoldsWithTheIceDpsInIt` on seed 2140715920 at
+  the v0.5.2.0 merge, which fails on upstream's own code too). They stay in as that scenario's rule tests: a gate that
+  fails on one with that death is run again. NoirMech doesn't fix upstream's FRU strats; its own FRU phases play
+  LPDU's.
 - Two failures each seen once in a gate while TEA P4 was built, neither met again, looked into or left out:
   `TeaP2BjccVerdictLpduAiTests.StandsOnItsSpotsAsEachCueIsRead` on a fresh seed, and upstream's
   `UmadP3BlackHoleScenarioTests.TwoCrustsSpentTogetherWipe` on seed 1780023357.
@@ -461,15 +460,12 @@ detached worktree.
   each trace. A `Move` with an `arrivalTime` measures its bots' departures from where they stand as it fires, and
   the deferred `MoveTo` can't be cancelled, so the lint fails when a bot's deferred departure lands at or after
   that bot's next move, or when a deferred move is planned while its bot still walks from the one before (the 10s
-  Party Synergy flex), naming both sites. `Known` holds four of upstream's strats, left as they are: FRU P3
-  Apocalypse's walk at 36.05, which two bots finish up to 0.19s after the 37.0 deadline move plans their
-  departures, inside `AiManager`'s 0.25s margin; FRU P2 Light Rampant [JP · Mana], whose 33.85 move sends every
-  bot to the banish spot its 32.9 move sent some to, with the same 37.1 deadline, so a departure still deferred goes
-  to the same spot in time; and both DSR P3 Nidhogg strats, whose 75.6 deadline move is planned while the 73.8 walk to
-  each bot's own counter tower still goes. It sends every bot to that tower but a tank or melee that flexes to
+  Party Synergy flex), naming both sites. `Known` holds both of upstream's DSR P3 Nidhogg strats, left as they
+  are: their 75.6 deadline move is planned while the 73.8 walk to each bot's own counter tower still goes. It sends every bot to that tower but a tank or melee that flexes to
   another, and a flexer still on its way (0.82s at most on the lint's seeds) sets off from its own tower at most that
   late, inside its new tower's 5y about half a second before the towers go off at 80.1. An entry fails the test once
-  it's no longer found.
+  it's no longer found. Its FRU entries (upstream's P3 Apocalypse [NA] and P2 Light Rampant [JP · Mana]) went once
+  NoirMech's own FRU phases took those drills off the menu, since the lint reads only catalog strats.
 - `TimelineRun` fails a run on `HelperPoolExhausted` and on a mechanic upstream's `SimWorld.Fail` failed (its
   `MechanicFailures`), as `ScenarioRun` does, so a timeline test on a zone's pool can't drop a cast unseen and one on
   a piece that fails a mechanic without a death can't pass (`TimelineRunTests`).
@@ -769,8 +765,23 @@ anywhere, since they hold other players' names.
   P3's in `UcobP3AutosPullLogs` with none in Grand Octet) and each boss's beat, the gaps under 4 s between its swings
   with nothing else of its own between them. Unlike TEA's, UCoB's pulls are read on ACT's own stamps, the lines
   written from the client's memory (the combat flag, a neurolink's or a twister's appearing) left a few tenths of a
-  second ahead of the packets', as the scenarios' times were measured. It has not yet run on the user's logs (only
-  the UCoB-era archives, `Network_2730`, hold UCoB pulls): it runs on the PC with the release.
+  second ahead of the packets', as the scenarios' times were measured. Only the UCoB-era archives (`Network_2730`)
+  hold UCoB pulls, so it runs on the PC. A row the party's damage can bring early (`UcobTimelineRow.PlayedFirst`: P1's
+  second and third neurolinks, her leaving and the third Generate) is held only against the pulls that played the
+  row before it in its part, since the sim plays a party that pushes nothing early; the pulls pushed past it are
+  listed apart. Each Thunder's bursts are read 5 to 8 s after their own Chain Lightning, since bursts also come
+  between rounds in the logs. A row whose samples spread over 0.25 s also prints its median and quantiles.
+- Its first runs on the logs retuned what differed: P2's Hypernovas (5.21, 6.77, 8.42 and 9.98 s after the first
+  divebomb marker, each puddle a second after its cast) and P1's second neurolink (44.87 s after the first, in the
+  pulls that played that stretch's twisters before it; 44.50 was the median over pushed pulls too). Left as they
+  are: P4 Nael's first swing (A + 2.44 in two of the three pulls into P4, 1.42 in the third; public clears show both,
+  about half each), and her leaving and the third neurolink, which match the unpushed pulls (medians 67.66 and 68.61 s
+  after N2) though their spread is wide.
+- P2's divebombs (D) are timed from Nael's first divebomb marker before Seventh Umbral Era: Grand Octet's dives take
+  the same marker, and a pull that brings her down before her divebombs has none of hers.
+- The report also reads public FFLogs clears turned into ACT lines (a converter kept outside the repo, with no player
+  names). FFLogs starts a fight about 0.5 s before ACT's combat flag, so rows timed from the pull read that much late
+  there.
 - ACT's folder may hold only recent logs: older ones have been moved out of it into an archive folder and renamed,
   and the reports read the network logs in the folders they are given. Name both (`<FFXIVLogs>;<FFXIVLogs>\fflogsarchive`)
   to read every pull; the archive held 104 logs, 7.7 GB, in December 2026.
@@ -1320,7 +1331,7 @@ multiplayer.
     there); Cosmo Arrow 2 starts from the autos' spots;
   - both Unlimited Wave Cannon dodges are timed from their wave's `FirstExplosionAt` (62.4, 139.0);
   - at 119.4, after Wild Charge 2, everyone walks back to the autos' spots: the line leaves a non-tank farthest for
-    the 123.7 Flash Gale;
+    the 123.6 Flash Gale;
   - after Cosmo Dive 2 the plan's second melee, not a fixed M2, waits in the middle, and presses once the first's has
     landed, so a human first melee may use its whole window. The OT takes (16, 0) for those autos, 2y past the
     party's hold (r 14), so a melee still casting on the hold, or standing a little outward of it, is never the
@@ -1344,6 +1355,9 @@ multiplayer.
   Magic Number's mark 2.1 s after its hit (1.97 to 2.28), lasting 6 s; Run: ****mi*'s own hit at its bar's end
   harming nobody and the party dying 30.1 s after its cast (one wipe; the other pull killed Alpha Omega at 29.0 s).
   Within 0.25 s but late by about 0.1 s: Cosmo Meteor's spreads, flares and last visual, left as they are.
+- Retuned to public clears (Dec 2026, FFLogs): each pair of autos' second swing 3.12 s after the first and Flash Gale
+  0.8 s after each swing (they were 3.2 and 0.9), and Code: ****mi* on Alpha Omega 2.28 s after Cosmo Memory's action,
+  not with it. The rest of the phase's casts, markers and statuses matched them within 0.25 s.
 - A laser's Magic Vulnerability Up is upstream's 1.96 s, shown with the laser's damage 0.64 s after it hits
   (`delayToEffectResult` in upstream's `TopActions.WaveCannonProtean`, NoirMech's one edit there), so it runs 2.6 s from
   the hit and a laser of the next set, 2.0 s on, kills a player the first set hit. Applied at the hit, as upstream's
@@ -3418,9 +3432,15 @@ nobody has measured is UNVERIFIED there, with the bounds the pulls leave. One st
   and ends once his body has faded, 9.7 s later. An earlier end (`EndsHere`) is the internal `Parts` pin's alone, a
   headless run's, never shown, serialized or kept, as the P6 Gauntlet's is.
 - Script and check, as TEA's other phases: no enmity and no health are played. His auto-attacks are
-  (`TeaP4AutoAttacks`, 19083, measured in the user's Dec 2026 pulls): the first 3.04 s after he turns targetable, then
-  every 3.04 s at his target, none sooner than 1.0 s after a cast's bar ends, none while he is untargetable or his
-  target is farther than his hitbox plus 3.5 y (`AutoAttackReachPastHisHitbox`, UNVERIFIED); they deal nothing. He never walks
+  (`TeaP4AutoAttacks`, 19083, measured in the user's pulls and retuned to public clears, Dec 2026): every 3.03 s at his
+  target; a bar of his own stops the beat where it stands, and once its action lands the next swing comes when what was
+  left of the beat has run, never sooner than 0.98 s after the action; the first after he turns targetable is each
+  turn's own: 5.07 s as the phase opens, 2.18 s after beta's warp-in, and after alpha's warp-in none until Ordained
+  Punishment has landed (Capital Punishment's bar holds them), 3.07 s after its action. None from his ability ahead of
+  each Fate Projection, or from Temporal Interference, until he next turns targetable, none while he is untargetable or
+  his target is farther than his hitbox plus 3.5 y (`AutoAttackReachPastHisHitbox`, UNVERIFIED); they deal nothing. The
+  clears' other gaps (a tank out of reach after the Judgments, Grace or Optical Sight) are the party's doing and not
+  played: the bot tanks stay in reach. He never walks
   (`P4Rules.NoWalk`, UNVERIFIED), turns to his target and takes a Provoke (heard through `TeaPresses`, 0.38 s after the
   press, UNVERIFIED: P2's value; Alexander Prime in P3 takes one at most about 0.15 s after the Provoke's own line,
   which the press precedes by the client's round trip), none while he is away. A mistake kills by the fight's own rule
@@ -3486,7 +3506,8 @@ The part `FinalWord`, from 2 s before he turns targetable to 2 s before Fate Pro
   shows a timer); 19.29 the first order's bar, resolved 23.27; 26.85 the
   march ordained; 30.46 the second order's bar, resolved 34.42; 41.6 Optical Sight 1's markers and bar together, its
   Reprobation 46.7; 47.77 Optical Sight 2's, 52.87; 58.02 his ability on his own spot ahead of a Fate Projection
-  (18581; UNVERIFIED: the next Fate Projection came 2.59 to 2.82 s later, here 2.82); 58.84 the part ends when alpha
+  (18581; the next Fate Projection comes about 2.58 or 2.82 s later, most often the later, here 2.82, UNVERIFIED what
+  picks one); 58.84 the part ends when alpha
   isn't played.
 - The march (`TeaP4March`): at the Ordain each member's Final Word status gives way to its shown Ordained one (the
   light beacon's 3056 and its followers' 3055, the dark beacon's 3058 and its followers' 3057), a follower's shown as
@@ -3586,8 +3607,8 @@ The part `Alpha`, on its own clock t = P - 56.84, to 74.96 (`FateCalibrationAlph
   from the safe clone and the first Sacrament, the others 43.90 and 44.43; 48.46 the clones out for good, hidden, for
   beta; 49.35 he warps in, targetable, listed and on his target, the Plaints cleared; 54.63 Ordained Capital
   Punishment (3 s bar), its hits 3.13, 4.2 and 5.27 s after its ability, at the bar's end (60.76, 61.83 and 62.9);
-  61.83 Ordained Punishment at his target (5 s bar); 74.14 18581 (UNVERIFIED, as the Final Word's: the next Fate
-  Projection came 2.59 to 2.82 s later, here 2.82); 74.96 the end when beta isn't played.
+  61.83 Ordained Punishment at his target (5 s bar); 74.14 18581 (as the Final Word's: the next Fate Projection
+  about 2.58 or 2.82 s later, here 2.82); 74.96 the end when beta isn't played.
 - Rules, each judging where everyone stands at its moment and sparing a tank under its invulnerability (UNVERIFIED for
   the Plaints and the Sacrament, TEA's rule for a hit nobody was seen to take so):
   - the Plaints (`TeaPlaints`, deaths shown 0.7 s on): Obloquy kills everyone else within 30 y of the defamation
@@ -3863,7 +3884,11 @@ party-only, no solo or multiplayer. Upstream's "Wormhole" scenario is off the me
   tank at Inception and Judgment, the off tank at Wormhole; Enigma Codex from Wormhole on), and the strat's own `Run`
   stands the party on its spots.
 - Script and check, as TEA's other phases: no enmity is played, and no health but the True Heart's shatters (below). The
-  bosses fall on the timeline, his auto-attacks only show (`TeaP3AutoAttacks`), no boss walks (`P3Rules.NoWalk`), and
+  bosses fall on the timeline, his auto-attacks only show (`TeaP3AutoAttacks`, retuned to public clears, Dec 2026: every
+  3.03 s while he reaches his target, none sooner than 2.0 s after an action of his own lands and none between a set's
+  Divine Spears; after the Stasis's warp-in none until his first action, 1.16 s after Inception's and 0.67 s after
+  Wormhole's; none from Inception Formation, Wormhole Formation or Summon Alexander until he next turns targetable), no
+  boss walks (`P3Rules.NoWalk`), and
   a Provoke takes him 0.38 s after the press (UNVERIFIED: P2's). A mistake kills by the fight's own rule as the fight
   decides it, with the reason; Wormhole's are upstream's Wormhole's. Divine Judgment's own enrage is not played: he
   always falls before it. No run talks the player through the fight (`TeaP3AlexanderPrimeChatTests`).
@@ -3878,7 +3903,7 @@ party-only, no solo or multiplayer. Upstream's "Wormhole" scenario is off the me
   hit kills, UNVERIFIED; that a player caught beside the bait carrying nothing lives is the user's pick, most such
   living in the logs, not all); nobody can step once time stands still, and what a cone or a Plaint leaves runs its full
   time from the thaw. Chastening Heat is a tank buster shared round its target (`TeaTankShare`) leaving Magic
-  Vulnerability Up on each tank in it; each spear, a cone at his target, kills a non-tank and a tank still carrying that
+  Vulnerability Up on each tank in it, 0.8 s after its action; each spear, a cone at his target, kills a non-tank and a tank still carrying that
   vulnerability, short of an invulnerability: the tank that took the Heat hands him over or takes the spears under its
   invulnerability.
 - Inception (`InceptionIntoTheSecondHeat`, t = S - 40.03): 2.0 Inception Formation; 8.98 he warps out; 11.22 the layout
@@ -3893,7 +3918,8 @@ party-only, no solo or multiplayer. Upstream's "Wormhole" scenario is off the me
   and a player's shatters add up against its hit points at the fight's item level, `P3Rules.HitPoints`, a non-tank
   dying past them and a tank only short of mitigation, asked through `TeaParty.ShortOfMitigation` as P2's mines are;
   a crystal touching another's zone, his hitbox or his Sacrament spot goes off on its own, harder; four shatters turn
-  the heart gold and it flies to his Sacrament spot at 49.77 and gives everyone Enigma Codex at 53.17, short of four it
+  the heart gold and it flies to his Sacrament spot at 49.77 and gives everyone Enigma Codex 0.8 s after its gift at
+  53.17, short of four it
   powers him up and his Plaints kill); Brute Justice's Flarethrowers at 37.59, 39.61 and 41.63; 44.06 the Plaints dealt
   with Inception's bar and judged at 57.15 (`TeaP3Inception`, through `TeaPlaints`); 57.45 Sacrament's cross from where
   he stands; 62.50 Super Jump on the player farthest from Brute Justice as its bar ends, killing everyone else within
@@ -4025,10 +4051,11 @@ Phoenix, to the Morn Afah enrage. One strat, EU `[LPDU] Light PF`; party-only, n
 - Timeline, on the run's clock: Phoenix's Blessing (1436, on everyone, untimed, UNVERIFIED) and the gauge at 3 bars at
   0; targetable 4.95; Morn Afah 5.04, 60.14, 93.48, 143.39 and 194.00; Akh Morn 13.17 (3 hits, shared), 44.64 (4 hits,
   the main tank alone), 107.64 (5, the off tank alone) and 157.57 (6, shared); Exaflares 25.46, 74.31, 124.08 and
-  174.90; the enrage 202.10, its first hit with the 10 s bar and 7 more 1.3 s apart. An Akh Morn's second hit lands
-  2.1 s after its first and the rest 1.07 s apart. His auto-attack starts at 21.35 (after the first Akh Morn) and swings
-  every 3.04 s. Timed from one clear; the gaps between hits, the hits' 0.6 s damage delay and his auto-attack's reach
-  (3.5 y past the two hitboxes) are UNVERIFIED.
+  174.90; the enrage 202.10, its first hit with the 10 s bar, a second 2.2 s after it and the rest 1.15 s apart, 7
+  after the first in all (UNVERIFIED how many: the public clears end four in). An Akh Morn's second hit lands 2.1 s
+  after its first and the rest 1.07 s apart. His auto-attack starts at 21.35 (after the first Akh Morn) and swings
+  every 3.04 s. Timed from one clear and held against public FFLogs clears; the hits' 0.6 s damage delay and his
+  auto-attack's reach (3.5 y past the two hitboxes) are UNVERIFIED.
 - Music: the run starts 31.45 s into BGM 517 (the fight's track since Teraflare's lead-in) and switches to 499 at 3.61
   (`RunInstanceEvents`), as the game's director does.
 - Rules: Morn Afah is a 4 y stack round a rolled seat that needs all eight (fewer kills everyone in it). Akh Morn is a
@@ -4048,7 +4075,7 @@ Phoenix, to the Morn Afah enrage. One strat, EU `[LPDU] Light PF`; party-only, n
 - `UcobP5GoldenBahamutScenarioTests`: Morn Afah one short or alone, a tank leaving a shared Akh Morn, a non-tank in one,
   a human main tank without and with its invulnerability, an off tank that never Provokes, the Provoke taking him,
   Morn Afah 3 with and without the limit break and with the setting off, an Exaflare, both dodges to the enrage, the
-  seats and the preset. The gate has no bucket for UCoB: its tests fall to `rest` and its sunny day to `catalog-other`.
+  seats and the preset. The gate's UCoB buckets are `ucob` (every `Ucob*` class) and `catalog-ucob` (the sunny days).
   The soak filter is `FullyQualifiedName~ScenarioCatalogTests&Name~Golden`.
 - Start from (`UcobP5GoldenBahamutParts`): the start, and 2 s before the second, third or fourth Exaflare (72.31,
   122.08, 172.90). A later start gives everyone the blessing, puts him up on the main tank (from the third Exaflare the
@@ -4074,7 +4101,8 @@ comes at the pull): from the pull to her third neurolink, where she turns untarg
   past the two hitboxes; Plummet 6.50; the Fireball marker 10.56; Twister bar 10.63 (twisters drop 1.93 s after it
   starts); the five-man Fireball 15.81; Death Sentence 19.92; neurolink 1 at 26.93 (N1). N1 +8.57 Liquid Hell x5 1.16
   s apart on whoever stands farthest; +14.14 Generate (1 hatch); +20.79 Liquid Hell x5; +28.64 Death Sentence; +36.55
-  Generate (1); +40.94 twisters; neurolink 2 at N1+44.50 (N2). N2 +8.58 Liquid Hell x5; +14.13 Generate (2); +20.54
+  Generate (1); +40.94 twisters; neurolink 2 at N1+44.87 (N2; the pulls that played those twisters first, where a party
+  that pushes her drops it before them). N2 +8.58 Liquid Hell x5; +14.13 Generate (2); +20.54
   the late Fireball marker; +20.75 Liquid Hell x5 on a rolled player (not the main tank or a held hatch); +27.73 the
   six-man Fireball; +32.86 Death Sentence; +40.01 Plummet; +43.85 Generate (2); +48.24 twisters; +55.41 Plummet;
   +57.71 Liquid Hell x5; +63.41 Generate (2); +67.57 untargetable (the oviforms still out vanish, UNVERIFIED);
@@ -4112,7 +4140,7 @@ comes at the pull): from the pull to her third neurolink, where she turns untarg
   that it burns for as long as it shows and when it starts to burn (Burns comes about 2 s after a puddle shows, sometimes about 5 y
   from its centre, and old puddles burn nobody), Plummet's angle, the oviforms' targetability and enemy-list entry,
   the autos' damage delay, the weather.
-- Start from (`UcobP1TwintaniaParts`): the pull, First neurolink (24.1) and Second neurolink (76.88). A later start
+- Start from (`UcobP1TwintaniaParts`): the pull, First neurolink (24.1) and Second neurolink (77.25). A later start
   gives her her Neurolink and the main tank, the last Death Sentence's Slashing Resistance Down II on the tank it hit,
   and from the second neurolink both neurolinks on the floor and the second Generate's players their Mana
   Hypersensitivity, each for what is left of it.
@@ -4143,7 +4171,7 @@ the divebombs' last Bahamut's Claw. One strat, EU `[LPDU] Light PF`; party-only,
   0.64 s later; Ravensbeak's bar N + 122.11. The fourth quote at D = N + 131.25 (Meteor Streams on all at D + 14.7 and
   Dalamud Dive on her target at D + 17.7, or Dalamud Dive at D + 14.7 and the Beam at D + 16.9), dive markers at D,
   D + 4.02 and D + 8.02, Cauterize bars at D + 7.3, 11.3 and 15.4 from the dragons clockwise from north in twos, one and
-  twos, Hypernova on the farthest player at D + 5.1, 6.8, 8.5 and 10.2, its puddle 0.7 s on; she falls at D + 26, after
+  twos, Hypernova on the farthest player at D + 5.21, 6.77, 8.42 and 9.98, its puddle 1.0 s on; she falls at D + 26, after
   the last Claw's five hits (0.8 s apart, as P4's logs show them).
 - Rules (the user's strictest-rule pick): a Thermionic Burst cone (11.25 degrees either side), Iron Chariot (6 y plus
   her hitbox), Lunar Dynamo (from 5 y off her centre out), another's Meteor Stream (4 y), Dalamud Dive (5 y, but its
@@ -4411,7 +4439,8 @@ Built and tested in the cloud only (Linux container), never on the PC.
 - The sisters come in beside her, Suparna 6 y west and Chirada 6 y east (87.9, warp-in 88.1), warp out at 90.3 and in
   again 19.5 y out on two of the four cardinals at 92.5 (rolled; the Sisters setting forces a pair), out at 101.9, in
   at 15 y west and east at 118.0 for their Mesohighs, each tethered to its closest player from 120.0 (a Mesohigh on a
-  player without a Thermal Low kills), and out at 127.4.
+  player without a Thermal Low kills, and one it takes a Thermal Low off shows Thermal High (1526) for 3 s from its
+  damage), and out at 127.4.
 - She falls without dying: her line, untargetable, and a warp-out 0.09 s on. Her light (`UwuLight`, shared with the
   later primals) shows 2.2 s later where she stood, as the game's own effect (EObj 0x1EA989), and goes 2.7 s after
   someone takes it (10 s after it shows if nobody does, UNVERIFIED): the first player within 2 y of it (UNVERIFIED
@@ -4446,7 +4475,8 @@ Built and tested in the cloud only (Linux container), never on the PC.
   in every seat, walking or sprinting, 0 to 0.5 s late, over four pinned rolls; and a melee that never steps into
   the bubble fails the run at 137.0 with nobody dead). The soak filter is
   `FullyQualifiedName~ScenarioCatalogTests&Name~Garuda` (2000 seeds clear). Change bot movement only with the human
-  suite green. Its tests have no bucket in `tools/test.ps1` and fall to the rest.
+  suite green. In `tools/test.ps1` its human suite is in `uwu-human`, its other tests in `uwu`, its sunny day in
+  `catalog-uwu`.
 - In-game checks owed: the phase's weather and track, the bubble's look, the sisters' spots and warps, her animations,
   lines and swings, her fall and light, and that the menu shows her first under UWU.
 
@@ -4470,11 +4500,14 @@ strat, EU `[LPDU] Light PF`, from the same sources as P1's. Party-only. Built an
   36.6, after the nail summon, and again at 84.5 and 150.3 after his landings: holds the fight plays. They match the
   user's clear (+5.12) within 0.1 s through 106.3, where his clear's fall came; the woken moves and the late fall
   carry them on.
-- Waking him: an Eruption that catches a nail stacks it (up to two); a nail that dies on two charges him 0.4 s later,
+- Waking him: an Eruption that catches a nail stacks it (up to two), shown from its damage as a stack each of Damage Up
+  (1544) and Vulnerability Down (1545) on the nail, which do nothing here; a nail that dies on two charges him 0.4 s later,
   as its Infernal Surge reaches him, with his line on the fourth. Unwoken by the second Inferno Howl (84.74), the run
   fails ("Ifrit wasn't woken").
-- Inferno Howl marks a healer: 0.9 s after it the healer takes Searing Wind (18 s, 30 woken, UNVERIFIED), which pulses
-  5.05 s on and every 6.03 s, killing anyone else within 14 y (the user: it throws you into the wall). Eruption is his
+- Infernal Fetters tethers the off tank to the rolled DPS at 45.76 for 21 s, its cast shown on both.
+- Inferno Howl marks a healer: 1.17 s after its resolve (0.9 s after its hit shows) the healer takes Searing Wind (18 s,
+  30 woken, UNVERIFIED), which pulses 5.05 s on and every 6.03 s, killing anyone else within 14 y (the user: it throws
+  you into the wall). Eruption is his
   2.2 s bar and four waves 2 s apart under the two farthest from him without Searing Wind (8 y). Vulcan Burst throws
   nobody (the party counts as shielded, the user's call). Incinerate is a 90-degree cone (UNVERIFIED) with Fire
   Resistance Down II 1.47 s after it. Crimson Cyclone kills in an 18 y wide line; the blue woken dash leaves a cross
@@ -4495,7 +4528,8 @@ strat, EU `[LPDU] Light PF`, from the same sources as P1's. Party-only. Built an
   off the front; the crushes shared; the woken dashes (`WokenDashes`); the last wall and the last Eruptions.
 - Tests: `UwuP2IfritScenarioTests` (each rule) and `UwuP2IfritLpduHumanTests` (`UwuP2IfritHuman` in every seat,
   walking or sprinting, 0 to 0.5 s late, over four pinned rolls). Soak filter
-  `FullyQualifiedName~ScenarioCatalogTests&Name~Ifrit` (2000 seeds clear). No bucket in `tools/test.ps1`.
+  `FullyQualifiedName~ScenarioCatalogTests&Name~Ifrit` (2000 seeds clear). Gate buckets: `uwu-human`, `uwu`,
+  `catalog-uwu`.
 - In-game checks owed: weather and tracks, his warps and landings, lines, swings, the nails and their surges, the
   clones' warps, Searing Wind's look and the menu's order.
 
@@ -4552,8 +4586,8 @@ strat, EU `[LPDU] Light PF`, from the same sources as P1's. Party-only. Built an
 - Tests: `UwuP3TitanScenarioTests` (each rule, rolls pinned) and `UwuP3TitanLpduHumanTests` (`UwuP3TitanHuman` in
   every seat, walking or sprinting, 0 to 0.5 s late, over four pinned rolls; it walks round sludge as the bots do,
   runs straight out of its own gaol's, and a gaol drops the walk it was on). Soak filter
-  `FullyQualifiedName~ScenarioCatalogTests&Name~Titan&Name!~pauses&Name!~moves` (2000 seeds clear). No bucket in
-  `tools/test.ps1`.
+  `FullyQualifiedName~ScenarioCatalogTests&Name~Titan&Name!~pauses&Name!~moves` (2000 seeds clear). Gate buckets:
+  `uwu-human`, `uwu`, `catalog-uwu`.
 - In-game checks owed: weather and track, his landing reveal and jumps, lines, swings, the gaols' and sludge's look,
   the merry-go-round's bombs, the light, the fall's arena switch and helpers, and the menu's order.
 
@@ -4575,8 +4609,10 @@ sources as P1's. Party-only. Built and tested in the cloud only.
   to press, and each one unpressed or misplaced wipes the party.
 - Ultima's swings (`BossAutoAttacks`, 3.04 s) pause for his casts as P1-P3's do; none from Annihilation's cast until he
   is back in the middle, none in Suppression from its cast to the Boom but at most one before it; in the Boom he
-  follows his main tank, each primal call (1.7 s bar, lock 0.6 UNVERIFIED) leaves a 5.04 s gap, the Viscous none, and
-  he swings no more once he steps north to fall. The clear's swings match within 0.25 s.
+  follows his main tank, his first swing 5.89 s after the Boom's cast (a second later now and then in public clears,
+  UNVERIFIED why), each primal call (1.7 s bar, lock 0.6 UNVERIFIED) leaves a 5.04 s gap, the Viscous none, and he
+  swings no more once he steps north to fall. The clear's swings match within 0.25 s. From his return after Predation
+  he walks after his tank, who drags him north as the party goes there, until Annihilation's cast.
 - Annihilation: weights on players' spots, Eyes, Crush, four Aetheroplasm orbs at Ultima's east foot popped by the
   tanks and the "Annihilation melee", Searing Wind on a healer (a pulse on anyone else kills: it knocks into the wall),
   two Mesohighs that take Thermal Low off whom they land on, Ifrit turning back to the centre for his dash (when he
@@ -4584,7 +4620,7 @@ sources as P1's. Party-only. Built and tested in the cloud only.
   passes over whom Mesohigh 1 hit (why is UNVERIFIED).
 - Suppression: Garuda's Mistral Song on whoever stands nearest her at her cast (snapshot time UNVERIFIED), the sisters'
   half-plane songs on the two marked players (which sister takes which marker UNVERIFIED), Ultima turning to nothing
-  for the lasers, the Light Pillar at the centre and six puddles on spots its player stood 0.6 s before (the player it
+  for the lasers (each side its own roll, so one can come twice; UNVERIFIED that all three can be alike), the Light Pillar at the centre and six puddles on spots its player stood 0.6 s before (the player it
   chases, H1 by default, UNVERIFIED), eruptions 3/3/2/2 under the same three non-tanks, the gaol on the Rock Throw
   target's spot, four Razor Plumes looping at about 16.5 y from d+20.1 (touch ~1 y fires a lethal Featherlance), Super
   Cyclone pushing them out to fire together, or, with no Super Cyclone, flying at the stack (both played), the Mesohigh
@@ -4610,8 +4646,8 @@ sources as P1's. Party-only. Built and tested in the cloud only.
 - Tests: `UwuP4UltimaBeyondLimitsTests` (each limit break's rule) and `UwuP4UltimaLpduHumanTests` (`UwuP4UltimaHuman`
   in every seat, walking or sprinting, 0 to 0.5 s late: Beyond Limits and Predation, Annihilation, Suppression, the
   roulette in each order). Soaks clear: Suppression alone 500 seeds, the Boom alone 300, the whole phase 200.
-  Upstream's `UltimatePredationScenarioTests` reads `ActiveScenario`, as it is off the menu. No bucket in
-  `tools/test.ps1` (the human suites fall to the rest).
+  Upstream's `UltimatePredationScenarioTests` reads `ActiveScenario`, as it is off the menu. Gate buckets:
+  `uwu-p4-human` (the human suite), `uwu`, `catalog-uwu`.
 - In-game checks owed: weather and tracks, Lahabrea and the bits, the limit break presses, every primal's spots and
   turns, the plumes' loop and fly-in, the Light Pillar's chase, the orbs' look and pairing, the knockback, the
   roulette's visuals, Ultima's swings and fall, the arena's end beats, and the menu's order.
@@ -4629,7 +4665,7 @@ are the medians of public FFLogs clears, on a clock whose 7.7 is the first Cyclo
   Trail), Fall of Faith (88.0, after the first Burnished Glory) and the towers (123.5, after the second). A later
   start spawns him in the middle on the off tank, puts the party where the strat's last beat before it sent them, and
   carries the main tank's Powder Mark Trail and its vulnerability (Utopian Sky) or the party's Burnished Glory bleed
-  (the later two), each running from when it showed.
+  (the later two), each running from when it showed. The music plays from the part's moment (`BgmSecondsAtStart`).
 - The timeline (`Run`, on `PhaseClock`): he spawns on A facing south and walks to the middle; his swings
   (`BossAutoAttacks`, 3.03 s) go at the main tank, at the off tank from the first Powder Mark Trail and at the main
   tank again from the second, held where the logs show none. Cyclonic Break (cast 7.7): proteans at everyone from
@@ -4687,8 +4723,7 @@ Light Rampant's at 124.85), through their States (`FruP2DiamondDustState`, `FruP
 fork of its own), upstream's `FruActions` and `FruHolyPuddles`; the rest, and her swings, are the medians of public
 FFLogs clears on a clock whose 10.30 is the first Quadruple Slap's cast (cactbot's 0 at the Usurper's arrival).
 - Upstream's Diamond Dust and Light Rampant drills leave the menu; their files and tests stay (`ScenarioRun` builds a
-  scenario the catalog lacks), and so does the lint's `Known` entry for Light Rampant [JP · Mana], which no catalog
-  case reads now.
+  scenario the catalog lacks).
 - Five parts (`FruP2UsurperParts`, Start from): the pull (0), Diamond Dust (23.5, both Quadruple Slaps landed),
   Mirror, Mirror (86.0, after Hallowed Ray), Light Rampant (125.0, after the first Banish III) and the intermission
   (173.0, after the House of Light). A later start spawns her in the middle on the main tank, in her light form from
@@ -4760,9 +4795,7 @@ scenarios' timelines and rules shifted onto the phase's clock (Ultimate Relativi
 104.77), through their States (`FruP3UltimateRelativityState`, `FruP3ApocalypseState`, each rolled from a fork of its
 own) and upstream's `FruActions`; the rest, and her swings, are the medians of public FFLogs clears on a clock whose
 25.0 is Ultimate Relativity's cast (cactbot's time less 497.4).
-- Upstream's Ultimate Relativity and Apocalypse drills leave the menu; their files and tests stay, and so do the lint's
-  `Known` entry for Apocalypse [NA] and `tools/test.ps1`'s `$LeftOut` for Ultimate Relativity's NA strat, which no
-  catalog case reads now.
+- Upstream's Ultimate Relativity and Apocalypse drills leave the menu; their files and tests stay.
 - Three parts (`FruP3OracleParts`, Start from): the pull (0), Ultimate Relativity (24.0, her dash to the middle) and
   Apocalypse (101.0, after Black Halo). A later start puts her in the middle, targetable on the main tank, and the
   party where the strat's last beat before it sent them; her swings resume as they would (Apocalypse's first at

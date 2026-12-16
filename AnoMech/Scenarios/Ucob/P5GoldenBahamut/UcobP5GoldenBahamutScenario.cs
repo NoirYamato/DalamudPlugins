@@ -38,7 +38,9 @@ public sealed class UcobP5GoldenBahamutScenario : IScenario
     // A follow-up hit's time after the cast's own.
     public const float AkhMornSecondHitAfter = 2.1f;
     public const float AkhMornHitsApart = 1.07f;
-    public const float EnrageHitsApart = 1.3f;
+    public const float EnrageSecondHitAfter = 2.2f;
+    public const float EnrageHitsApart = 1.15f;
+    // UNVERIFIED: every clear seen ended four follow-ups in.
     public const int EnrageFollowUps = 7;
 
     public string Name => "Golden Bahamut";
@@ -195,7 +197,7 @@ public sealed class UcobP5GoldenBahamutScenario : IScenario
         });
         var firstHit = castAt + (Natives.Data.Action(Actions.MornAfahEnrage.ActionId)?.CastSeconds ?? 0f);
         for (var hit = 1; hit <= EnrageFollowUps; hit++)
-            clock.Add(firstHit + hit * EnrageHitsApart, () =>
+            clock.Add(firstHit + EnrageSecondHitAfter + (hit - 1) * EnrageHitsApart, () =>
             {
                 if (bahamut is { } boss && boss.IsAlive() && LivingOrNext(seat) is { } target) boss.Cast(Actions.MornAfahEnrageRest, target);
             });

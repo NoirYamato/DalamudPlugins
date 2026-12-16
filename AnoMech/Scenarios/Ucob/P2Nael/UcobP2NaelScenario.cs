@@ -84,8 +84,8 @@ public sealed class UcobP2NaelScenario : IScenario
     public const float DiveLocksAfterMarker = 5.2f;
     public static readonly IReadOnlyList<float> CauterizeBarsAt = [D + 7.3f, D + 11.3f, D + 15.4f];
     public static readonly IReadOnlyList<int> DragonsPerDive = [2, 1, 2];
-    public static readonly IReadOnlyList<float> HypernovasAt = [D + 5.1f, D + 6.8f, D + 8.5f, D + 10.2f];
-    public const float HypernovaPuddleAfter = 0.7f;
+    public static readonly IReadOnlyList<float> HypernovasAt = [D + 5.21f, D + 6.77f, D + 8.42f, D + 9.98f];
+    public const float HypernovaPuddleAfter = 1.0f;
     public static readonly IReadOnlyList<float> QuoteFourMovesAt = [D + 14.7f, D + 17.7f];
     public const float QuoteFourBeamAt = D + 16.9f;
 

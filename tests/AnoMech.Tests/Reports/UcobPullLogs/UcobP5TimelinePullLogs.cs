@@ -66,8 +66,10 @@ internal sealed class UcobP5TimelinePullLogs : UcobTimelinePullLogs
         rows.Add(OnM("His first swing", Main, "private const float FirstSwing = 21.35f;", p => p.Uses(ActionId.AutoAttack)));
         rows.Add(OnM("The enrage's bar", Main, "MornAfahEnrage(202.10f, state.MornAfahTargets[5]);", Bars(ActionId.MornAfahEnrage)));
         var enrage = new UcobPart("the enrage's first hit", "the enrage's first hit", p => UcobPart.Nth(p.Uses(ActionId.MornAfahEnrage), 1), 12);
-        rows.Add(new("The enrage's second hit", enrage, EnrageHitsApart, Main, "public const float EnrageHitsApart =", p => p.Uses(ActionId.MornAfahEnrageRest)));
-        rows.Add(new("The enrage's last hit", enrage, EnrageFollowUps * EnrageHitsApart, Main, "public const int EnrageFollowUps =",
+        rows.Add(new("The enrage's second hit", enrage, EnrageSecondHitAfter, Main, "public const float EnrageSecondHitAfter =", p => p.Uses(ActionId.MornAfahEnrageRest)));
+        rows.Add(new("The enrage's third hit", enrage, EnrageSecondHitAfter + EnrageHitsApart, Main, "public const float EnrageHitsApart =",
+                     p => p.Uses(ActionId.MornAfahEnrageRest), 2));
+        rows.Add(new("The enrage's last hit", enrage, EnrageSecondHitAfter + (EnrageFollowUps - 1) * EnrageHitsApart, Main, "public const int EnrageFollowUps =",
                      p => p.Uses(ActionId.MornAfahEnrageRest), EnrageFollowUps));
         return rows;
     }

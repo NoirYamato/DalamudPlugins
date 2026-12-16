@@ -83,8 +83,8 @@ public class TopP6GauntletScenarioTests
         {
             Expect(rows, "cast", ActionId.CosmoMemory, [1.9f], "Cosmo Memory's cast");
             Expect(rows, "ability", ActionId.CosmoMemory, [7.9f], "Cosmo Memory's hit");
-            Expect(rows, "ability", ActionId.AlphaOmegaAutoAttack, [12.0f, 15.2f, 46.2f, 49.4f, 89.0f, 92.2f, 122.8f, 126.0f, 160.0f, 163.2f], "the autos");
-            Expect(rows, "ability", ActionId.Unknown7ddf, Times(2, 12.9f, 16.1f, 47.1f, 50.3f, 89.9f, 93.1f, 123.7f, 126.9f, 160.9f, 164.1f), "Flash Gale");
+            Expect(rows, "ability", ActionId.AlphaOmegaAutoAttack, [12.0f, 15.12f, 46.2f, 49.32f, 89.0f, 92.12f, 122.8f, 125.92f, 160.0f, 163.12f], "the autos");
+            Expect(rows, "ability", ActionId.Unknown7ddf, Times(2, 12.8f, 15.92f, 47.0f, 50.12f, 89.8f, 92.92f, 123.6f, 126.72f, 160.8f, 163.92f), "Flash Gale");
             Expect(rows, "cast", ActionId.CosmoArrow, [16.3f, 93.2f], "Cosmo Arrow");
             Expect(rows, "cast", ActionId.CosmoDive, [31.4f, 145.2f], "Cosmo Dive's casts");
             Expect(rows, "ability", ActionId.CosmoDive, [37.0f, 150.8f], "Cosmo Dive's bar ends");

@@ -1,6 +1,7 @@
 using System.Numerics;
 using AnoMech.Core.UserActions;
 using AnoMech.Scenarios.Ucob;
+using UcobP1Scenario = AnoMech.Scenarios.Ucob.P1Twintania.UcobP1TwintaniaScenario;
 using UcobP2Scenario = AnoMech.Scenarios.Ucob.P2Nael.UcobP2NaelScenario;
 using UcobP4Scenario = AnoMech.Scenarios.Ucob.P4TwintaniaNael.UcobP4TwintaniaNaelScenario;
 using UcobP5Scenario = AnoMech.Scenarios.Ucob.P5GoldenBahamut.UcobP5GoldenBahamutScenario;
@@ -26,7 +27,7 @@ internal static class UcobTestPull
     // A time on the scenario's clock as the pull's seconds.
     public static double At(double sim) => Zero + sim;
 
-    public static UcobPull Of(IEnumerable<string> lines, double ends = 600)
+    public static UcobPull Of(IEnumerable<string> lines, double ends = 600, double p3 = Zero + T)
     {
         var pull = new ActPull
         {
@@ -38,7 +39,7 @@ internal static class UcobTestPull
                 ActLine.Parse(Enemy(-10, Helper, BNpcBaseId.Helper, Vector2.Zero, 0f))!,
             ],
         };
-        pull.Lines.AddRange(new[] { Hit(At(T), Helper, ActionId.SeventhUmbralEra, Player(1), aoe: true) }.Concat(lines).Select(l => ActLine.Parse(l)!));
+        pull.Lines.AddRange(new[] { Hit(p3, Helper, ActionId.SeventhUmbralEra, Player(1), aoe: true) }.Concat(lines).Select(l => ActLine.Parse(l)!));
         return new UcobPull(pull);
     }
 
@@ -227,6 +228,64 @@ public class UcobPullLogsTests
         });
     }
 
+    // The second neurolink is held only where N1's twisters came first: one that came before them, a party pushing her
+    // past them, is listed apart rather than held against the sim's unpushed time.
+    [TestCase(true, "Matches", "no pull left out")]
+    [TestCase(false, "NotInTheseLogs", "pushed past it: 38.00 s (n=1)")]
+    public void P1sSecondNeurolinkIsHeldOnlyWhereN1sTwistersCameFirst(bool twisters, string verdict, string leftOut)
+    {
+        const double neurolink = 26.93;
+        var lines = new List<string> { Memory(neurolink, "Add", 0x40000200, ("BNpcID", Hex(EObjId.Neurolink))) };
+        if (twisters)
+            lines.Add(Memory(neurolink + 40.94 + UcobP1Scenario.TwistersDropAfter, "Add", 0x40000201, ("BNpcID", Hex(EObjId.Twister))));
+        lines.Add(Memory(neurolink + (twisters ? 44.87 : 38.0), "Add", 0x40000202, ("BNpcID", Hex(EObjId.Neurolink))));
+
+        var finding = Findings(new UcobP1TimelinePullLogs(), Of(lines)).Called("The second neurolink");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(finding.Verdict, Is.EqualTo(Enum.Parse<Verdict>(verdict)));
+            Assert.That(finding.Details[0], Does.Contain(leftOut));
+        });
+    }
+
+    // Each Thunder's bursts are read from its own Chain Lightning: a burst between rounds takes no round's place.
+    [Test]
+    public void AThundersBurstsAreReadFromItsOwnChainLightning()
+    {
+        const double n = 20;
+        var lines = new List<string> { Hit(n, Helper, ActionId.Heavensfall, Player(1), aoe: true) };
+        foreach (var at in UcobP2Scenario.ThundersAt.Take(2))
+        {
+            var cast = n + (at - UcobP2Scenario.N);
+            lines.Add(Hit(cast, Helper, ActionId.ChainLightning, Player(3)));
+            lines.Add(Hit(cast + UcobP2Scenario.ThunderBurstAfter, Helper, ActionId.ChainLightningBurst, Player(3)));
+        }
+        lines.Add(Hit(n + (UcobP2Scenario.ThundersAt[0] - UcobP2Scenario.N) + 2.0, Helper, ActionId.ChainLightningBurst, Player(4)));
+
+        var findings = Findings(new UcobP2TimelinePullLogs(), Of(lines));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(findings.Called("Thunder 1's bursts").Verdict, Is.EqualTo(Verdict.Matches));
+            Assert.That(findings.Called("Thunder 2's bursts").Verdict, Is.EqualTo(Verdict.Matches));
+            Assert.That(findings.Called("Thunder 3's bursts").Verdict, Is.EqualTo(Verdict.NotInTheseLogs));
+        });
+    }
+
+    // A row whose samples spread wide prints where they lie: here one late pull among five.
+    [Test]
+    public void AWideRowPrintsWhereItsSamplesLie()
+    {
+        var measures = new UcobP1TimelinePullLogs();
+        foreach (var plummet in new[] { 6.50, 6.50, 6.50, 6.50, 8.50 })
+            measures.Observe(Of([Hit(plummet, Twintania, ActionId.Plummet, Player(1))]));
+
+        var finding = measures.Findings().Called("Plummet");
+
+        Assert.That(finding.Details, Does.Contain("median 6.50 s, the middle half 6.50 to 6.50 s, the middle 80 % 6.50 to 8.50 s"));
+    }
+
     // P2's fourth quote plays Meteor Streams then a Dalamud Dive, or a Dalamud Dive then a Beam: a dive is held as the
     // second move only after Meteor Streams.
     [TestCase(true)]
@@ -252,7 +311,7 @@ public class UcobPullLogsTests
             lines.Add(Hit(d + 16.9, Nael, ActionId.ThermionicBeam, Player(1), aoe: true));
         }
 
-        var findings = Findings(new UcobP2TimelinePullLogs(), Of(lines));
+        var findings = Findings(new UcobP2TimelinePullLogs(), Of(lines, p3: d + 30));
 
         Assert.Multiple(() =>
         {
@@ -261,6 +320,31 @@ public class UcobPullLogsTests
             Assert.That(findings.Called("Quote 4's first move").Verdict, Is.EqualTo(Verdict.Matches));
             Assert.That(findings.Called("Quote 4's Dalamud Dive after its Meteor Streams").Verdict, Is.EqualTo(meteors ? Verdict.Matches : Verdict.NotInTheseLogs));
             Assert.That(findings.Called("Quote 4's Thermionic Beam").Verdict, Is.EqualTo(meteors ? Verdict.NotInTheseLogs : Verdict.Matches));
+        });
+    }
+
+    // Grand Octet marks its dives as Nael's divebombs are marked: a pull that brought her down before them is held to
+    // none of P2's divebomb rows, and one that played them is held from its own first marker.
+    [TestCase(true)]
+    [TestCase(false)]
+    public void TheDivebombsAreNaelsNotGrandOctets(bool naelsDivebombs)
+    {
+        const double n = 20;
+        var d = n + (UcobP2Scenario.D - UcobP2Scenario.N);
+        var p3 = d + 30;
+        var lines = new List<string> { Hit(n, Helper, ActionId.Heavensfall, Player(1), aoe: true) };
+        if (naelsDivebombs)
+            lines.AddRange(UcobP2Scenario.DiveMarkersAt.Select((at, i) => HeadMarker(d + (at - UcobP2Scenario.D), Player(3 + i), LockonId.Divebomb)));
+        lines.AddRange(Enumerable.Range(0, 5).Select(i => HeadMarker(p3 + 60 + 2 * i, Player(1 + i), LockonId.Divebomb)));
+
+        var findings = Findings(new UcobP2TimelinePullLogs(), Of(lines, ends: p3 + 80, p3: p3));
+
+        var expected = naelsDivebombs ? Verdict.Matches : Verdict.NotInTheseLogs;
+        Assert.Multiple(() =>
+        {
+            Assert.That(findings.Called("The first divebomb marker").Verdict, Is.EqualTo(expected));
+            Assert.That(findings.Called("Divebomb marker 2").Verdict, Is.EqualTo(expected));
+            Assert.That(findings.Called("Divebomb marker 3").Verdict, Is.EqualTo(expected));
         });
     }
 

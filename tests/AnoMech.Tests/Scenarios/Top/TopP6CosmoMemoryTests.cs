@@ -16,20 +16,24 @@ public class TopP6CosmoMemoryTests
     public void InstallGame() => FakeGame.Install();
 
     [Test]
-    public void ItsHitLeavesBrilliantDynamisOnEveryoneAndCodeMiOnAlphaOmega()
+    public void ItsHitLeavesBrilliantDynamisOnEveryoneAndCodeMiOnAlphaOmegaAMomentLater()
     {
         var before = new List<bool>();
+        var atTheHit = new List<bool>();
         var after = new List<bool>();
         var run = TopP6LimitBreakRun.Execute((world, alphaOmega, limitBreaks) =>
         {
             alphaOmega.CosmoMemory(1.9f, limitBreaks);
             world.Events.Add(4.9f, () => limitBreaks.Press(MainTank, PartyPresets.Standard[(int)MainTank].ClassJob));
             world.Events.Add(7.5f, () => before.AddRange(Statuses(world, alphaOmega)));
-            world.Events.Add(8.5f, () => after.AddRange(Statuses(world, alphaOmega)));
+            world.Events.Add(8.5f, () => atTheHit.AddRange(Statuses(world, alphaOmega)));
+            world.Events.Add(10.5f, () => after.AddRange(Statuses(world, alphaOmega)));
         }, new TimelineRunOptions { PlayerRole = OffTank });
 
         Assert.That(run.Passed, run.ToString);
         Assert.That(before, Has.Count.EqualTo(9).And.All.False);
+        Assert.That(atTheHit.Take(8), Has.All.True);
+        Assert.That(atTheHit[8], Is.False);
         Assert.That(after, Has.Count.EqualTo(9).And.All.True);
     }
 

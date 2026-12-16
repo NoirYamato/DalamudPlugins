@@ -24,6 +24,8 @@ public sealed partial class UwuP4UltimaScenario
     public const float BoomCast = 3f;
     public const float BoomDecides = 3.7f;
     private const float BoomHits = 3.98f;
+    // From the Boom's cast; now and then his first swing comes a second later.
+    private const float FirstSwingAfterTheBoom = 5.89f;
     public const float RouletteViscousAt = BoomCast + 25.20f;
     // From the Viscous's cast: its statuses land 0.76 s on and run out 12, 32 and 52 s after.
     public const float RouletteViscousLands = 0.76f;
@@ -86,7 +88,11 @@ public sealed partial class UwuP4UltimaScenario
 
     private void AethericBoom(float s)
     {
-        When(s + BoomCast, () => ultima?.Cast(Actions.AethericBoom));
+        When(s + BoomCast, () =>
+        {
+            ultima?.Cast(Actions.AethericBoom);
+            autos.HoldUntil(s + BoomCast + FirstSwingAfterTheBoom);
+        });
         When(s + BoomCast + BoomHits, () =>
         {
             if (Get(PartyRole.MainTank) is { } tank) ultima?.SetTarget(tank, follow: true);
