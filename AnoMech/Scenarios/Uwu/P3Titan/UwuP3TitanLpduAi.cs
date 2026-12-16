@@ -26,6 +26,10 @@ public sealed class UwuP3TitanLpduAi : IScenarioAi<UwuP3TitanState>
     private const float RoomTie = 0.05f;
     private const float Spread = 0.6f;
     private const float TightSpread = 0.3f;
+    // Right on the wall for his landing, where the user's party stood (18 to 19 y out, the wall at 19.4): the landing
+    // kills inside 17 y.
+    private const float OnTheWall = 18.4f;
+    // How far out the planned spots reach before the first jump shrinks the floor.
     private const float WallRadius = 17.5f;
     private const float WeightStep = 8f;
     private const float OppositeTheFirstJump = 13.5f;
@@ -158,8 +162,8 @@ public sealed class UwuP3TitanLpduAi : IScenarioAi<UwuP3TitanState>
 
     private Vector2?[] OnTheNorthWall()
     {
-        var spots = Ring(At(0f, WallRadius), Spread);
-        spots[(int)state.TakesIfritsLight] = At(state.IfritFell, WallRadius);
+        var spots = Ring(At(0f, OnTheWall), Spread);
+        spots[(int)state.TakesIfritsLight] = At(state.IfritFell, OnTheWall);
         return spots;
     }
 

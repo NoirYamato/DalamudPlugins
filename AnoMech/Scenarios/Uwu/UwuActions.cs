@@ -402,14 +402,18 @@ public static class UwuActions
     };
 
     // -- Titan --
-    // UNVERIFIED: how far out the landing kills (the party lives at the wall), both busters' widths (90 degrees), and the
-    // damage delays of P3's own attacks.
+    // UNVERIFIED: both busters' widths (90 degrees) and the damage delays of P3's own attacks.
     private const float TitanBusterHalfAngle = MathF.PI / 4f;
+
+    // His landing in the middle kills all but those right on the wall (19.4 y). The user's logs (203 hits): 15.3 to
+    // 16.8 y out took 19,000 to 42,000 and died, 17.0 to 17.5 y about 10,000 to 14,000, 18 y and beyond about 4,000.
+    // A tank's HP and mitigation carry it a little closer, which the sim doesn't model.
+    public const float LandingLethalWithin = 17f;
 
     public static readonly EnemyAction GeocrushLanding = new(ActionId.GeocrushLanding)
     {
         Cast = new() { AnimationLock = 2.4f },
-        Effects = [Damage(split: Distribution.Falloff(lethalWithin: 13f))],
+        Effects = [Damage(split: Distribution.Falloff(lethalWithin: LandingLethalWithin))],
         Timing = new() { DamageDelay = 0.74f },
     };
 
@@ -455,12 +459,16 @@ public static class UwuActions
         Timing = new() { DamageDelay = 0.77f },
     };
 
-    // UNVERIFIED: the lethal radius. Retail non-tanks lived at 24y and beyond; a tank's HP and mitigation
+    // A jump kills near where he lands, 14 y out on a cardinal. The user's logs (305 hits): 19.6 to 21.5 y from him took
+    // 19,000 to 79,000 and died, 23.4 to 24 y about 8,000 to 11,000, 24.5 y and beyond 2,000 to 6,000; nobody stood
+    // between 21.5 and 23.4. The landing's curve set 5.2 y further out puts the edge at 22. A tank's HP and mitigation
     // carry it closer, which the sim doesn't model.
+    public const float JumpLethalWithin = 22f;
+
     public static readonly EnemyAction GeocrushJump = new(ActionId.GeocrushJump)
     {
         Cast = new() { AnimationLock = 2.4f },
-        Effects = [Damage(split: Distribution.Falloff(lethalWithin: 20f))],
+        Effects = [Damage(split: Distribution.Falloff(lethalWithin: JumpLethalWithin))],
         Timing = new() { DamageDelay = 0.74f },
     };
 
