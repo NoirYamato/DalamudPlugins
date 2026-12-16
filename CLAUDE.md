@@ -372,32 +372,38 @@ detached worktree.
     whatever its parent runs at. `-Affinity 0xFF00` (8 CPUs, so 8 shards) is faster when nobody needs the PC.
   - The shards are dealt from `$Buckets` by each bucket's time, heaviest onto the lightest shard. A shard takes what
     its buckets match that no earlier shard took and the shard holding the rest takes everything else, so every test
-    runs once, a new one included. When the shards' times drift apart, refresh the bucket times or split a bucket,
-    and give a new fight's tests buckets of their own, or they pile into the rest's shard; keep `[Explicit]` tests out
-    of every bucket, since a filter that selects one can run it. The catalog's sunny days are split by family
+    runs once, a new one included. When the shards' times drift apart, refresh the bucket times or split a bucket, and
+    give a new fight's tests buckets of their own, or they pile into the rest's shard; keep `[Explicit]` tests out of
+    every bucket, since a filter that selects one can run it. The catalog's sunny days are split by family
     (`catalog-top`, `catalog-dancing`, `catalog-black-hole`, `catalog-fru`, `catalog-tea`, `catalog-uwu`,
     `catalog-ucob`, `catalog-other`), and the Wormhole human suite has a bucket of its own (`tea-p3-wormhole-human`).
     UWU's tests have `uwu-p4-human` (Ultima's human suite), `uwu-human` (the other primals' human suites) and `uwu`
     (every other `Uwu*` class), and UCoB's have `ucob` (every `Ucob*` class); until they had them, all of them fell to
-    the rest, whose shard ran about 17 minutes past the others (the 0.5.2.17 gate: 46:25 against about 28:30).
-    Every bucket's time, and the rest's quick time (its part outside the human suites), is the sum of its tests'
-    durations in the trx files of the PC's full gate at 3e601160 (0.5.2.17, `TestResults\gate\20261216-014019-full`),
-    so `-Plan`'s seconds are the PC gate's. To refresh them, add up each bucket's `UnitTestResult` durations over a
-    green full gate's `shard*.trx`. Every `tea-p*` bucket carries its phase (`TeaP1` to `TeaP4`) as TOP's carry
-    theirs (`catalog-tea` carries none), and UWU's and UCoB's carry `Uwu` and `Ucob`, their sunny days' buckets
-    included; only `TeaP3` and `TeaP4` are a `-Phase`, so the others drop out of every phase's run.
+    the rest, whose shard ran about 17 minutes past the others (the 0.5.2.17 gate: 46:25 against about 28:30). Every
+    bucket's time, and the rest's quick time (its part outside the human suites), is the sum of its tests' durations
+    with every shard busy in the PC's full gate at 3e601160 (0.5.2.17, `TestResults\gate\20261216-014019-full`), so
+    `-Plan`'s seconds are the PC gate's. A test that ran after the other shards had finished ran about 1.5 times as
+    fast there (likely as the mask's 4 CPUs are two cores' hyperthreads, so a shard left alone has a core to itself):
+    those (about 17 minutes of the rest's shard, UCoB's and UWU's tests among them) count at their time in a cloud
+    gate's busy stretch at b86ddacd, times 1.14, the PC's time over the cloud's for the tests both ran busy. To
+    refresh them, add up each bucket's `UnitTestResult` durations over a green full gate's `shard*.trx`, counting a
+    test that ran after the first shard finished as above. Every `tea-p*` bucket carries its phase (`TeaP1` to
+    `TeaP4`) as TOP's carry theirs (`catalog-tea` carries none), and UWU's and UCoB's carry `Uwu` and `Ucob`, their
+    sunny days' buckets included; only `TeaP3` and `TeaP4` are a `-Phase`, so the others drop out of every phase's
+    run.
     Upstream's ignored `LinkInterruptionTests` (Merging) have no bucket: they fall to the rest, skipped. Upstream's DSR
     P3 Nidhogg, from v0.5.2.0, has none either: its sunny days fall to `catalog-other`, its pause sweep to `pause`,
     its `PeerParityTests` cases to `peer-parity` and its `DebugBotReplayTests` cases to `debug-bot-replay`, and its
     own tests and its `StratLintTests`, `FallingBehindTests` and `ResultMarkTests` cases to the rest.
-  - `-Preset full` (the default) runs everything at the run settings' seeds: the tests' own times sum to about 131
-    minutes on the PC, which the buckets deal into its 4 default shards of about 33 minutes each, the PC's CPU load
-    staying under a quarter. `-Preset quick` drops the `*HumanTests` suites and runs 4 sunny-day seeds and 1 pause
-    seed (the plan gives 4 shards about 6 minutes each); `-Phase P3` runs one TOP phase's `TopP3*` classes and the
-    catalog-wide tests' cases for its scenarios, `-Phase TeaP3` TEA P3's `TeaP3*` classes, Wormhole's and Alexander
-    Prime's, and the catalog-wide cases for Alexander Prime, and `-Phase TeaP4` TEA P4's `TeaP4*` classes and the
-    catalog-wide cases for "Perfect Alexander" (about 3 minutes each with `-Shards 2`; the family pieces' own tests
-    are not in them), with `-Preset quick` too if wanted; `-SunnySeeds 2000` makes any of them a soak.
+  - `-Preset full` (the default) runs everything at the run settings' seeds: the tests' own times sum to about 141
+    minutes on the PC with every shard busy, which the buckets deal into its 4 default shards of about 35 minutes
+    each, the PC's CPU load staying under a quarter. `-Preset quick` drops the `*HumanTests` suites and runs 4
+    sunny-day seeds and 1 pause seed (the plan gives 4 shards about 6 minutes each); `-Phase P3` runs one TOP phase's
+    `TopP3*` classes and the catalog-wide tests' cases for its scenarios, `-Phase TeaP3` TEA P3's `TeaP3*` classes,
+    Wormhole's and Alexander Prime's, and the catalog-wide cases for Alexander Prime, and `-Phase TeaP4` TEA P4's
+    `TeaP4*` classes and the catalog-wide cases for "Perfect Alexander" (about 3 minutes each with `-Shards 2`; the
+    family pieces' own tests are not in them), with `-Preset quick` too if wanted; `-SunnySeeds 2000` makes any of
+    them a soak.
 - A green full run of a clean tree writes `green <HEAD> full` to `TestResults\green-stamp.txt` (gitignored), which
   `publish.ps1` requires. A full run deletes it first, and one with uncommitted changes, `-NoBuild` or
   `-SunnySeeds`, or one HEAD moved under, writes none.
