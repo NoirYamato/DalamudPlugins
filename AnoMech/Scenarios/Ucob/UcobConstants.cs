@@ -97,6 +97,13 @@ public class UcobConstants
         public const uint Helper = 0x18D6;
     }
 
+    public static class ModelCharaId
+    {
+        // The helper's own model, which is never drawn. Nael Geminus's and Twintania's rows carry their bosses' models,
+        // and a hidden caster spawned with those stands drawn where it waits (a second Nael on Bahamut in P3).
+        public const uint Unseen = 480;
+    }
+
     public class BNpcNameId
     {
         public const uint Twintania = 1482;

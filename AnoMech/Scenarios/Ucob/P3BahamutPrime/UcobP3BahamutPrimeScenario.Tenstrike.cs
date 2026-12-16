@@ -62,5 +62,6 @@ public sealed partial class UcobP3BahamutPrimeScenario
             Targetable: false,
             EnemyList: EnemyListMode.Never,
             Visibility: SpawnVisibility.InvisibleHelper,
-            Placement: new Placement(Vector3.Zero, HeadingTo(180f))));
+            Placement: new Placement(Vector3.Zero, HeadingTo(180f)),
+            ModelCharaId: ModelCharaId.Unseen));
 }

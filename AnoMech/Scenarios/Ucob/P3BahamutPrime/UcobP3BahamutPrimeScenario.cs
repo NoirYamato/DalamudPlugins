@@ -171,7 +171,8 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
             Targetable: false,
             EnemyList: EnemyListMode.Never,
             Visibility: SpawnVisibility.InvisibleHelper,
-            Placement: new Placement(Vector3.Zero, 0f)));
+            Placement: new Placement(Vector3.Zero, 0f),
+            ModelCharaId: ModelCharaId.Unseen));
         ragnarok = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.Helper,
             NameId: BNpcNameId.Ragnarok,
