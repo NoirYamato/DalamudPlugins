@@ -61,8 +61,7 @@ All using default NA pf strats unless noted otherwise:
 - Futures Rewritten (Ultimate) _by [grayparser](https://github.com/grayparser)_
     - P1 Fatebreaker _EU_ [\[LPDU\] Light PF](https://raidplan.io/plan/VDACL8AfJQ485AxD), from the pull to his fall, starting at any of its four parts (no health or enrage)
     - P2 Usurper of Frost _EU_ [\[LPDU\] Light PF](https://raidplan.io/plan/mi0w4jnkggWnOTDT), from her arrival to the ice veil's fall, starting at any of its five parts (no health or enrage)
-    - P3 Ultimate Relativity
-    - P3 Apocalypse 
+    - P3 Oracle of Darkness _EU_ [\[LPDU\] Light PF](https://raidplan.io/plan/OCGsXXXpUHCT5QiH), from Junction to Memory's End, starting at any of its three parts (no health or enrage)
     - P4 Darklit Dragonsong
       - NA
       - NA, you take Somber Dance

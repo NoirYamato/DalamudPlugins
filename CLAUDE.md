@@ -159,6 +159,12 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   Diamond Dust and Light Rampant, whose files and tests stay, off the menu; `Scenarios/NpcYells.cs` (a boss's line
   printed in chat from the NpcYell sheet), which UCoB's `UcobQuotes.cs` now calls too; in upstream's
   `README.md`, its line under FRU in place of those two;
+- FRU P3 Oracle (below), in upstream's `FruZone.P3` phase: one scenario, `P3Oracle/`, "Oracle of Darkness", with an
+  `[LPDU] Light PF` strat, from Junction to Memory's End in three parts and a "Start from" row, playing upstream's
+  Ultimate Relativity and Apocalypse on its own clock through their States, its own ids and actions in
+  `FruP3Constants.cs` and `FruP3Actions.cs`; in `ScenarioCatalog.cs` its entry in place of upstream's Ultimate
+  Relativity and Apocalypse, whose files and tests stay, off the menu; in upstream's `README.md`, its line under FRU in
+  place of those two;
 - DSR P3 Nidhogg: upstream's Easthogg (LPDU) strat listed first in its `AiStrats`, so EU and it are the default pick,
   and upstream's Westhogg (NAUR) at index 1. Both are `DsrP3NidhoggAi`, which gains a `Group`: "EU" for Easthogg, "NA"
   for Westhogg. Upstream's `DsrP3NidhoggScenarioTests` pass `NaStrat = 1`. And its Start from (below):
@@ -4732,3 +4738,59 @@ FFLogs clears on a clock whose 10.30 is the first Quadruple Slap's cast (cactbot
   seeds from the pull, 100 from each later part. No bucket in `tools/test.ps1`.
 - In-game checks owed: the voice lines with their chat lines (and whether a bubble shows), the mirrors' and crystals'
   looks and the veil, her dashes and turns, the light form, the Swelling Frost throw, her swings, and the menu's order.
+
+## FRU P3 Oracle
+`Scenarios/Fru/P3Oracle/`, "Oracle of Darkness", in upstream's `FruZone.P3` phase (its weather and BGM), after the
+Usurper of Frost. One strat, EU `[LPDU] Light PF` (`FruP3OracleLpduAi`), from the LPDU Discord's P3 strats post, the
+macroless Ultimate Relativity slides and the Apocalypse raidplan (OCGsXXXpUHCT5QiH), with Tessan's visual guide for
+what they leave out. Party-only. Built and tested in the cloud only. Ultimate Relativity and Apocalypse play upstream's
+scenarios' timelines and rules shifted onto the phase's clock (Ultimate Relativity's 0 at 24.0, Apocalypse's at
+104.77), through their States (`FruP3UltimateRelativityState`, `FruP3ApocalypseState`, each rolled from a fork of its
+own) and upstream's `FruActions`; the rest, and her swings, are the medians of public FFLogs clears on a clock whose
+25.0 is Ultimate Relativity's cast (cactbot's time less 497.4).
+- Upstream's Ultimate Relativity and Apocalypse drills leave the menu; their files and tests stay, and so do the lint's
+  `Known` entry for Apocalypse [NA] and `tools/test.ps1`'s `$LeftOut` for Ultimate Relativity's NA strat, which no
+  catalog case reads now.
+- Three parts (`FruP3OracleParts`, Start from): the pull (0), Ultimate Relativity (24.0, her dash to the middle) and
+  Apocalypse (101.0, after Black Halo). A later start puts her in the middle, targetable on the main tank, and the
+  party where the strat's last beat before it sent them; her swings resume as they would (Apocalypse's first at
+  102.33).
+- The timeline (`Run`, on `PhaseClock`): Junction 2.41 from the middle on everyone; she shows 10 y south facing north,
+  targetable on the main tank at 16.67; Hell's Judgment's bar 16.75 (its health cut not played); she dashes to the
+  middle at 23.89 (there 24.56) and faces north. Ultimate Relativity: upstream's fires, Unholy Darkness, Dark Blizzard,
+  hourglass lasers and sweeps, the stun and rewind (Dark Eruption, Dark Water, Shadoweye); time comes back at 81.5 (the
+  weather, the thawed floor, the hourglasses hidden, then gone at 81.7); Shell Crusher's bar 79.79, the 8-share stack
+  on a rolled player at 83.17. Shockwave Pulsar 86.29 (with her voice line) and 155.85; Black Halo 94.46, its marker on
+  her, a 90° fan at her target that both tanks share (a non-tank in it dies). Apocalypse: upstream's Spirit in Waiting,
+  three Dark Waters (127.57, 146.57, 155.57), Spirit Taker (129.57), the lights from 138.07 rolling every 2 s, Dark
+  Eruption 140.77, Darkest Dance on the farthest 148.77 and its knockback from her 151.57. Memory's End's bar 164.53,
+  its hit 174.61 (every clear lives through it), and she turns untargetable at 178.08.
+- Her swings (`BossAutoAttacks`, 3.03 s) go at the main tank while she can be targeted and he is in reach, held through
+  her casts and dashes, and land within 0.3 s of the clears' 9 (86.20 to 162.80; none from 125.50 to 154.74, none after
+  162.80). Her bars' animation locks are cut to 1.1 s (Shockwave Pulsar, Spirit in Waiting, Dark Water, Apocalypse) so
+  that she swings as each bar ends, as in the logs.
+- Every mistake kills through its action, as upstream's drills do: Dark Fires stacked, Unholy Darkness or Dark Water
+  short, a fire holder baiting a laser, a laser's sweep, Dark Blizzard's ring, Dark Eruptions overlapping, a look at
+  Shadoweye, Shell Crusher short, a non-tank in Black Halo, a Dark Water stack doubled, Apocalypse's lights, Darkest
+  Dance on a non-tank, a knockback (Spirit Taker's, Darkest Dance's) into the wall.
+- The bots' spots: a ring 2 y out on the spread clock for the pull. Ultimate Relativity on the hourglass clock the
+  debuffs give (10 s fires SW to SE R1 M1 M2 R2, 30 s fires NW to NE H1 MT OT H2), fires 13.8 y out on the hourglass
+  clocks, baits 9.75 y out and 1.7 y aside, the middle 1.3 y out, eruptions and rewinds on their rings; Shell Crusher
+  together in the middle. Shockwave Pulsar and Black Halo: the tanks side by side 3.5 y north of her, the rest on a fan
+  4 y south. Apocalypse: supports NW and DPS SE as boxes, the main tank on the near ring (8.5 y) to stay in her reach;
+  the waters' swaps by LPDU's priority (M1 > M2 > R1 > R2, MT > OT > H1 > H2, the swapped take each other's spots);
+  each group on its own colour's safe spoke (supports SW to N, DPS NE to S) for the eruption spread, the lanes and the
+  two group stacks; the off tank baits Darkest Dance 16 y out off the group's spoke, the rest wait 2 y from her, 25°
+  either side of her line in to the middle by group, and stack back together once the knockback lands.
+- UNVERIFIED: when she shows during Junction's scene and how; what Black Halo's marker (lockon 259) draws; its fan's
+  width; the time-comes-back weather, floor and hourglass leave (taken from Crystallize Time's); the centre lights'
+  facing for upstream's Rotation 1; the off tank as the Darkest Dance bait (the strat's reading); the main tank staying
+  in her reach through the Apocalypse boxes (every clear swings at 110.4 and 118.5); Shockwave Pulsar's voice line on
+  both casts; and every strat spot the raidplans do not draw.
+- Tests: `FruP3OracleScenarioTests` (each rule, her swings against the clears', her targetable window, the hourglasses
+  leaving, a later start's Oracle) and `FruP3OracleLpduAiTests` (Ultimate Relativity from every north with four sweep
+  masks and either ice, every long and medium holder in each group; Apocalypse from every first lights both ways with
+  Spirit Taker on each seat, every way the supports can hold the waters either way round). Soaks clear: 500 seeds from
+  the pull, 100 from each later part. No bucket in `tools/test.ps1`.
+- In-game checks owed: Junction's scene and her showing, the dash, Black Halo's marker and fan, time coming back
+  (weather, floor, hourglasses), the Pulsar voice line, her swings, and the menu's order.

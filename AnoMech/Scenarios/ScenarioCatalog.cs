@@ -3,8 +3,7 @@ using System.Linq;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
 using AnoMech.Scenarios.Fru.P1Fatebreaker;
 using AnoMech.Scenarios.Fru.P2Usurper;
-using AnoMech.Scenarios.Fru.P3Apocalypse;
-using AnoMech.Scenarios.Fru.P3UltimateRelativity;
+using AnoMech.Scenarios.Fru.P3Oracle;
 using AnoMech.Scenarios.Fru.P4CrystallizeTime;
 using AnoMech.Scenarios.Fru.P4DarklitDragonsong;
 using AnoMech.Scenarios.Fru.P5FulgentBlade;
@@ -98,8 +97,7 @@ public sealed class ScenarioCatalog
         new UmadP5ForsakenNull(),
         new FruP1FatebreakerScenario(),
         new FruP2UsurperScenario(),
-        new FruP3UltimateRelativityScenario(),
-        new FruP3ApocalypseScenario(),
+        new FruP3OracleScenario(),
         new FruP4DarklitDragonsongScenario(),
         new FruP4CrystallizeTimeScenario(),
         new FruP5FulgentBladeScenario(),
