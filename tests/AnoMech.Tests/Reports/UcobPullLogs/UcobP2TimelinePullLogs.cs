@@ -66,7 +66,7 @@ internal sealed class UcobP2TimelinePullLogs : UcobTimelinePullLogs
         {
             rows.Add(OnN($"Thunder {thunder + 1}", ThundersAt[thunder], "public static readonly IReadOnlyList<float> ThundersAt =", Uses(ActionId.ChainLightning), thunder + 1));
             rows.Add(OnN($"Thunder {thunder + 1}'s bursts", ThundersAt[thunder] + ThunderBurstAfter, "public const float ThunderBurstAfter =",
-                         Uses(ActionId.ChainLightningBurst), thunder + 1));
+                         BurstsOfThunder(thunder)));
         }
         for (var fire = 0; fire < FiresAt.Count; fire++)
         {
@@ -116,6 +116,15 @@ internal sealed class UcobP2TimelinePullLogs : UcobTimelinePullLogs
         rows.Add(OnD("The last Bahamut's Claw, first hit", ClawsAt[3], "public static readonly IReadOnlyList<float> ClawsAt =", Uses(ActionId.BahamutsClaw)));
         return rows;
     }
+
+    // A round's bursts, read from its own Chain Lightning: bursts come at other times too (the logs show some between
+    // rounds), and counted through the phase one of those would take a later round's place.
+    private const double BurstsLookFrom = 5.0, BurstsLookTo = 8.0;
+
+    private static Func<UcobPull, List<DateTimeOffset>> BurstsOfThunder(int round) => pull =>
+        UcobPart.Nth(pull.Uses(ActionId.ChainLightning), round + 1) is { } cast
+            ? pull.Uses(ActionId.ChainLightningBurst).Where(burst => PullLog.Seconds(cast, burst) is >= BurstsLookFrom and <= BurstsLookTo).ToList()
+            : [];
 
     private static List<DateTimeOffset> DalamudDivesAfterMeteorStreams(UcobPull pull)
     {

@@ -6,7 +6,8 @@ namespace AnoMech.Tests;
 
 // P1 Twintania's timeline in three parts as the scenario counts them: the pull from the combat flag, then each stretch
 // from its neurolink's appearing (she drops one as her health crosses a threshold, so a party that pushes her early
-// brings it early and her timeline with it).
+// brings it early and her timeline with it). What ends a stretch (the next neurolink, her leaving) is held only against
+// the pulls that played the stretch's last event before it, as the sim plays a party that pushes nothing early.
 internal sealed class UcobP1TimelinePullLogs : UcobTimelinePullLogs
 {
     private const string Main = "AnoMech/Scenarios/Ucob/P1Twintania/UcobP1TwintaniaScenario.cs";
@@ -68,8 +69,10 @@ internal sealed class UcobP1TimelinePullLogs : UcobTimelinePullLogs
         rows.AddRange(LiquidHells("N1's second Liquid Hells", First, "LiquidHells(Neurolink1 + 20.79f, Farthest);", 1));
         rows.Add(Row("N1's Death Sentence's bar", First, "private const float SecondDeathSentence = Neurolink1 + 28.64f;", Bars(ActionId.DeathSentence)));
         rows.AddRange(Generate("N1's second Generate", First, "private const float SecondGenerate = Neurolink1 + 36.55f;", 2));
-        rows.AddRange(Twisters("N1's twisters", First, "Twisters(Neurolink1 + 40.94f, state.Twisters[1]);", 1));
-        rows.Add(Row("The second neurolink", First, "public const float Neurolink2 = Neurolink1 + 44.50f;", Appearing(EObjId.Neurolink), 2));
+        var firstTwisters = Twisters("N1's twisters", First, "Twisters(Neurolink1 + 40.94f, state.Twisters[1]);", 1).ToList();
+        rows.AddRange(firstTwisters);
+        rows.Add(Row("The second neurolink", First, "public const float Neurolink2 = Neurolink1 + 44.50f;", Appearing(EObjId.Neurolink), 2)
+                 with { PlayedFirst = firstTwisters[^1] });
 
         rows.AddRange(LiquidHells("N2's first Liquid Hells", Second, "LiquidHells(Neurolink2 + 8.58f, Farthest);", 0));
         rows.AddRange(Generate("N2's first Generate", Second, "clock.Add(Neurolink2 + 14.13f, () => Generate(state.Hatches[2]));", 1));
@@ -84,13 +87,17 @@ internal sealed class UcobP1TimelinePullLogs : UcobTimelinePullLogs
         rows.AddRange(Generate("N2's second Generate", Second, "clock.Add(Neurolink2 + 43.85f, () => Generate(state.Hatches[3]));", 2));
         rows.AddRange(Twisters("N2's twisters", Second, "Twisters(Neurolink2 + 48.24f, state.Twisters[2]);", 1));
         rows.Add(Row("N2's second Plummet", Second, "clock.Add(Neurolink2 + 55.41f, () => AtHerTarget(Actions.Plummet));", Uses(ActionId.Plummet), 2));
-        rows.AddRange(LiquidHells("N2's last Liquid Hells", Second, "LiquidHells(Neurolink2 + 57.71f, Farthest);", 2));
-        rows.AddRange(Generate("N2's third Generate", Second, "clock.Add(Neurolink2 + 63.41f, () => Generate(state.Hatches[4]));", 3));
+        var lastLiquidHells = LiquidHells("N2's last Liquid Hells", Second, "LiquidHells(Neurolink2 + 57.71f, Farthest);", 2).ToList();
+        rows.AddRange(lastLiquidHells);
+        var thirdGenerate = Generate("N2's third Generate", Second, "clock.Add(Neurolink2 + 63.41f, () => Generate(state.Hatches[4]));", 3)
+            .Select(row => row with { PlayedFirst = lastLiquidHells[^1] }).ToList();
+        rows.AddRange(thirdGenerate);
         rows.AddRange(
-        [
-            Row("She turns untargetable", Second, "public const float SheTurnsUntargetable = Neurolink2 + 67.57f;", p => p.Turns(BNpcBaseId.Twintania, false)),
-            Row("The third neurolink", Second, "public const float Neurolink3 = Neurolink2 + 68.51f;", Appearing(EObjId.Neurolink), 2),
-        ]);
+            new[]
+            {
+                Row("She turns untargetable", Second, "public const float SheTurnsUntargetable = Neurolink2 + 67.57f;", p => p.Turns(BNpcBaseId.Twintania, false)),
+                Row("The third neurolink", Second, "public const float Neurolink3 = Neurolink2 + 68.51f;", Appearing(EObjId.Neurolink), 2),
+            }.Select(row => row with { PlayedFirst = thirdGenerate[0] }));
         return rows;
     }
 }
