@@ -27,7 +27,7 @@ internal static class UcobTestPull
     // A time on the scenario's clock as the pull's seconds.
     public static double At(double sim) => Zero + sim;
 
-    public static UcobPull Of(IEnumerable<string> lines, double ends = 600)
+    public static UcobPull Of(IEnumerable<string> lines, double ends = 600, double p3 = Zero + T)
     {
         var pull = new ActPull
         {
@@ -39,7 +39,7 @@ internal static class UcobTestPull
                 ActLine.Parse(Enemy(-10, Helper, BNpcBaseId.Helper, Vector2.Zero, 0f))!,
             ],
         };
-        pull.Lines.AddRange(new[] { Hit(At(T), Helper, ActionId.SeventhUmbralEra, Player(1), aoe: true) }.Concat(lines).Select(l => ActLine.Parse(l)!));
+        pull.Lines.AddRange(new[] { Hit(p3, Helper, ActionId.SeventhUmbralEra, Player(1), aoe: true) }.Concat(lines).Select(l => ActLine.Parse(l)!));
         return new UcobPull(pull);
     }
 
@@ -311,7 +311,7 @@ public class UcobPullLogsTests
             lines.Add(Hit(d + 16.9, Nael, ActionId.ThermionicBeam, Player(1), aoe: true));
         }
 
-        var findings = Findings(new UcobP2TimelinePullLogs(), Of(lines));
+        var findings = Findings(new UcobP2TimelinePullLogs(), Of(lines, p3: d + 30));
 
         Assert.Multiple(() =>
         {
@@ -320,6 +320,31 @@ public class UcobPullLogsTests
             Assert.That(findings.Called("Quote 4's first move").Verdict, Is.EqualTo(Verdict.Matches));
             Assert.That(findings.Called("Quote 4's Dalamud Dive after its Meteor Streams").Verdict, Is.EqualTo(meteors ? Verdict.Matches : Verdict.NotInTheseLogs));
             Assert.That(findings.Called("Quote 4's Thermionic Beam").Verdict, Is.EqualTo(meteors ? Verdict.NotInTheseLogs : Verdict.Matches));
+        });
+    }
+
+    // Grand Octet marks its dives as Nael's divebombs are marked: a pull that brought her down before them is held to
+    // none of P2's divebomb rows, and one that played them is held from its own first marker.
+    [TestCase(true)]
+    [TestCase(false)]
+    public void TheDivebombsAreNaelsNotGrandOctets(bool naelsDivebombs)
+    {
+        const double n = 20;
+        var d = n + (UcobP2Scenario.D - UcobP2Scenario.N);
+        var p3 = d + 30;
+        var lines = new List<string> { Hit(n, Helper, ActionId.Heavensfall, Player(1), aoe: true) };
+        if (naelsDivebombs)
+            lines.AddRange(UcobP2Scenario.DiveMarkersAt.Select((at, i) => HeadMarker(d + (at - UcobP2Scenario.D), Player(3 + i), LockonId.Divebomb)));
+        lines.AddRange(Enumerable.Range(0, 5).Select(i => HeadMarker(p3 + 60 + 2 * i, Player(1 + i), LockonId.Divebomb)));
+
+        var findings = Findings(new UcobP2TimelinePullLogs(), Of(lines, ends: p3 + 80, p3: p3));
+
+        var expected = naelsDivebombs ? Verdict.Matches : Verdict.NotInTheseLogs;
+        Assert.Multiple(() =>
+        {
+            Assert.That(findings.Called("The first divebomb marker").Verdict, Is.EqualTo(expected));
+            Assert.That(findings.Called("Divebomb marker 2").Verdict, Is.EqualTo(expected));
+            Assert.That(findings.Called("Divebomb marker 3").Verdict, Is.EqualTo(expected));
         });
     }
 

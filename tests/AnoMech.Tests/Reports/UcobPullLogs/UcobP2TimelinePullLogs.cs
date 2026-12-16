@@ -11,7 +11,7 @@ internal sealed class UcobP2TimelinePullLogs : UcobTimelinePullLogs
     private const string Main = "AnoMech/Scenarios/Ucob/P2Nael/UcobP2NaelScenario.cs";
 
     private static readonly UcobPart Heavensfall = new("Heavensfall", "N", p => UcobPart.Nth(p.Uses(ActionId.Heavensfall), 1), D - N + 1);
-    private static readonly UcobPart Divebombs = new("the divebombs", "D", p => UcobPart.Nth(p.Markers(LockonId.Divebomb), 1), 27);
+    private static readonly UcobPart Divebombs = new("the divebombs", "D", p => UcobPart.Nth(BeforeP3(p, p.Markers(LockonId.Divebomb)), 1), 27);
 
     private static readonly uint[] Dragons =
         [BNpcBaseId.Firehorn, BNpcBaseId.Iceclaw, BNpcBaseId.Thunderwing, BNpcBaseId.TailOfDarkness, BNpcBaseId.FangOfLight];
@@ -19,6 +19,10 @@ internal sealed class UcobP2TimelinePullLogs : UcobTimelinePullLogs
     private static readonly uint[] QuoteMoves = [ActionId.IronChariot, ActionId.LunarDynamo, ActionId.ThermionicBeam, ActionId.RavenDive];
 
     protected override string Section => "P2 timeline";
+
+    // Grand Octet's dives take the same marker, and a pull that brings her down before her divebombs has none of hers.
+    private static List<DateTimeOffset> BeforeP3(UcobPull p, List<DateTimeOffset> times) =>
+        p.Uses(ActionId.SeventhUmbralEra) is [var p3, ..] ? times.Where(time => time < p3).ToList() : times;
 
     internal override IReadOnlyList<UcobTimelineRow> Rows { get; } = BuildRows();
 
@@ -94,7 +98,7 @@ internal sealed class UcobP2TimelinePullLogs : UcobTimelinePullLogs
                              Bars(ActionId.WingsOfSalvation), wings));
             }
         rows.Add(OnN("Ravensbeak's bar", RavensbeakBarAt, "public const float RavensbeakBarAt =", Bars(ActionId.Ravensbeak)));
-        rows.Add(OnN("The first divebomb marker", D, "public const float D = N + 131.25f;", p => p.Markers(LockonId.Divebomb)));
+        rows.Add(OnN("The first divebomb marker", D, "public const float D = N + 131.25f;", p => BeforeP3(p, p.Markers(LockonId.Divebomb))));
 
         for (var marker = 1; marker < DiveMarkersAt.Count; marker++)
             rows.Add(OnD($"Divebomb marker {marker + 1}", DiveMarkersAt[marker], "public static readonly IReadOnlyList<float> DiveMarkersAt =",
