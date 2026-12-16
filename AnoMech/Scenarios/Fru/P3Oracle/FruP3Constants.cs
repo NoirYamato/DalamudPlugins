@@ -7,8 +7,6 @@ public static class FruP3Constants
     public static class P3ActionId
     {
         public const uint AutoAttack = 40264;
-        public const uint Junction = 40226;
-        public const uint HellsJudgment = 40265;
         public const uint BlackHalo = 40290;
         public const uint MemorysEndCast = 40300;
         public const uint MemorysEnd = 40335;

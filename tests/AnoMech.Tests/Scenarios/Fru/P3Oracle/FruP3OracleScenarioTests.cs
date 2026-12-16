@@ -17,7 +17,7 @@ namespace AnoMech.Tests;
 // DPS), Unholy Darkness on H1 MT OT, its hourglasses unturned and all sweeping counterclockwise, Shell Crusher on MT;
 // Apocalypse's lights from north turning clockwise, Dark Water 1 on MT M1, 2 on H1 M2, 3 on H2 R1, Spirit Taker on M1.
 //
-//    2.42 Junction from (0, 0). 16.67 she turns targetable on MT.
+// On the phase's clock, whose 24.0 is Ultimate Relativity's cast, where a run starts.
 //   46.82 Dark Fire on MT (0.1, -13.9), M1 (-9.5, 9.7), M2 (9.8, 9.8); Unholy Darkness on H1 with H2 OT R1 R2 at
 //         (-1.1, -1.1). 51.97 wave 0 lasers from (6.7, -6.7) (-6.7, -6.7) (0, 9.5), their sweeps 54.00 on.
 //   56.82 Dark Blizzard on R2 at (0, 1.3); fires on OT (-13.8, 0), R1 (13.8, 0).
@@ -32,6 +32,10 @@ namespace AnoMech.Tests;
 //  160.57 Shockwave Pulsar. 174.62 Memory's End. 178.08 she turns untargetable.
 public class FruP3OracleScenarioTests
 {
+    private static readonly float RunStarts = FruP3OracleParts.FightClock(FruP3OraclePart.UltimateRelativity);
+
+    private static float Run(float phaseTime) => phaseTime - RunStarts;
+
     private static NegativeRun<FruP3OracleScenario> Oracle(PartyRole player, Action<FruP3OracleStateOverrides>? tweak = null)
         => Negative<FruP3OracleScenario>(player)
             .Overrides<FruP3OracleStateOverrides>(o =>
@@ -85,24 +89,24 @@ public class FruP3OracleScenarioTests
         Assert.Multiple(() =>
         {
             for (var i = 0; i < swings.Length; i++)
-                Assert.That(swings[i], Is.EqualTo(SwingsInTheClears[i]).Within(0.35f), $"swing {i + 1}");
+                Assert.That(swings[i], Is.EqualTo(Run(SwingsInTheClears[i])).Within(0.35f), $"swing {i + 1}");
         });
     }
 
     [Test]
-    public void SheIsTargetableFromHellsJudgmentUntilMemorysEndIsOver()
+    public void SheIsTargetableFromTheStartUntilMemorysEndIsOver()
     {
         var seen = new List<(float At, bool Targetable)>();
         var run = ScenarioRun.Execute(typeof(FruP3OracleScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
         {
             Probe = p =>
             {
-                foreach (var at in new[] { 16.5f, 16.9f, 177.9f, 178.3f })
-                    if (p.Crossed(at)) seen.Add((at, OracleIn(p.World)!.Targetable));
+                foreach (var at in new[] { 24.5f, 177.9f, 178.3f })
+                    if (p.Crossed(Run(at))) seen.Add((at, OracleIn(p.World)!.Targetable));
             },
         });
         Assert.That(run.Passed, run.ToString);
-        Assert.That(seen, Is.EqualTo(new[] { (16.5f, false), (16.9f, true), (177.9f, true), (178.3f, false) }));
+        Assert.That(seen, Is.EqualTo(new[] { (24.5f, true), (177.9f, true), (178.3f, false) }));
     }
 
     [Test]
@@ -111,11 +115,11 @@ public class FruP3OracleScenarioTests
         var left = new List<int>();
         var run = ScenarioRun.Execute(typeof(FruP3OracleScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
         {
-            StopAt = 83f,
+            StopAt = Run(83f),
             Probe = p =>
             {
                 foreach (var at in new[] { 81.0f, 82.0f })
-                    if (p.Crossed(at)) left.Add(p.World.Children.OfType<SimEnemy>().Count(e => e.BNpcBaseId == BNpcBaseId.SorrowsHourglassP3));
+                    if (p.Crossed(Run(at))) left.Add(p.World.Children.OfType<SimEnemy>().Count(e => e.BNpcBaseId == BNpcBaseId.SorrowsHourglassP3));
             },
         });
         Assert.That(run.Passed, run.ToString);
@@ -150,112 +154,112 @@ public class FruP3OracleScenarioTests
     [Test]
     public void DarkFiresStackedDie()
         => Oracle(MeleeDpsA)
-            .TeleportAt(46.6f, to: new(9.8f, 9.8f))
+            .TeleportAt(Run(46.6f), to: new(9.8f, 9.8f))
             .ShouldKill(ActionId.DarkFire, MeleeDpsA, MeleeDpsB);
 
     [Test]
     public void UnholyDarknessShortABodyKillsStackers()
         => Oracle(PhysRangedDps)
-            .TeleportAt(46.6f, to: new(8, -4))
+            .TeleportAt(Run(46.6f), to: new(8, -4))
             .ShouldKill(ActionId.UnholyDarkness, RegenHealer, ShieldHealer, CasterDps, OffTank);
 
     [Test]
     public void FireHolderBaitingLaserDies()
         => Oracle(MainTank)
-            .TeleportAt(51.8f, to: new(7.5f, -7.5f))
+            .TeleportAt(Run(51.8f), to: new(7.5f, -7.5f))
             .ShouldKill(ActionId.SinboundMeltdownFirst, MainTank);
 
     // On the line of the NE hourglass's first sweep, facing 1.19 at 54.0.
     [Test]
     public void StandingInLaserSweepDies()
         => Oracle(OffTank)
-            .TeleportAt(52.3f, to: new(9.5f, -5.6f))
+            .TeleportAt(Run(52.3f), to: new(9.5f, -5.6f))
             .ShouldKill(ActionId.SinboundMeltdownRest, OffTank);
 
     [Test]
     public void StandingInDarkBlizzardRingDies()
         => Oracle(MeleeDpsA)
-            .TeleportAt(56.6f, to: new(0, -5))
+            .TeleportAt(Run(56.6f), to: new(0, -5))
             .ShouldKill(ActionId.DarkBlizzard, MeleeDpsA);
 
     [Test]
     public void DarkWaterShortABodyKillsHolder()
         => Oracle(PhysRangedDps)
-            .TeleportAt(78.6f, to: new(8, -4), facing: MathF.Atan2(8, -4))
+            .TeleportAt(Run(78.6f), to: new(8, -4), facing: MathF.Atan2(8, -4))
             .ShouldKill(ActionId.DarkWater, PhysRangedDps);
 
     [Test]
     public void DarkEruptionsOverlappingDie()
         => Oracle(MeleeDpsA)
-            .TeleportAt(78.6f, to: new(6.6f, 6.6f), facing: MathF.Atan2(6.6f, 6.6f))
+            .TeleportAt(Run(78.6f), to: new(6.6f, 6.6f), facing: MathF.Atan2(6.6f, 6.6f))
             .ShouldKill(ActionId.DarkEruption, MeleeDpsA, MeleeDpsB);
 
     [Test]
     public void LookingAtShadoweyeDies()
         => Oracle(MainTank)
-            .TeleportAt(78.6f, to: new(0, -8.7f), facing: 0f)
+            .TeleportAt(Run(78.6f), to: new(0, -8.7f), facing: 0f)
             .ShouldKill(ActionId.Shadoweye, MainTank);
 
     [Test]
     public void ShellCrusherShortABodyKillsStackers()
         => Oracle(OffTank)
-            .TeleportAt(82.9f, to: new(0, -12))
+            .TeleportAt(Run(82.9f), to: new(0, -12))
             .ShouldKill(ActionId.ShellCrusher, AllBut(OffTank));
 
     [Test]
     public void StandingInBlackHaloWithoutATankDies()
         => Oracle(RegenHealer)
-            .TeleportAt(99.0f, to: new(-1, -6))
+            .TeleportAt(Run(99.0f), to: new(-1, -6))
             .ShouldKill(P3ActionId.BlackHalo, RegenHealer);
 
     // The one leaving is never a holder, whose stack would leave with them.
     [Test]
     public void TheFirstDarkWaterShortABodyKillsStackers()
         => Oracle(ShieldHealer)
-            .TeleportAt(127.4f, to: new(-5, -14))
+            .TeleportAt(Run(127.4f), to: new(-5, -14))
             .ShouldKill(ActionId.DarkWater, MainTank, RegenHealer, OffTank);
 
     [Test]
     public void SpiritTakerKnockbackIntoWallDies()
         => Oracle(MeleeDpsB)
-            .TeleportAt(129.4f, to: new(6, 8))
+            .TeleportAt(Run(129.4f), to: new(6, 8))
             .ShouldKill(TheEnvironment, MeleeDpsB);
 
     [TestCase(137.9f, 0f, -3f)]
     [TestCase(141.9f, 14f, 0f)]
     public void StandingInApocalypseDies(float at, float x, float z)
         => Oracle(MainTank)
-            .TeleportAt(at, to: new(x, z))
+            .TeleportAt(Run(at), to: new(x, z))
             .ShouldKill(ActionId.Apocalypse, MainTank);
 
     [Test]
     public void TheApocalypseDarkEruptionsOverlappingDie()
         => Oracle(MainTank)
-            .TeleportAt(140.6f, to: new(-12.0f, -3.4f))
+            .TeleportAt(Run(140.6f), to: new(-12.0f, -3.4f))
             .ShouldKill(ActionId.DarkEruption, MainTank, OffTank);
 
     // Between the two stacks, OT counts towards both, so neither runs short.
     [Test]
     public void InBothWaterStacksDies()
         => Oracle(OffTank)
-            .TeleportAt(146.4f, to: new(0, 0))
+            .TeleportAt(Run(146.4f), to: new(0, 0))
             .ShouldKill(ActionId.DarkWater, OffTank);
 
     [Test]
     public void NonTankFarthestTakesDarkestDance()
         => Oracle(MeleeDpsA)
-            .TeleportAt(148.6f, to: new(18, 5))
+            .TeleportAt(Run(148.6f), to: new(18, 5))
             .ShouldKill(ActionId.DarkestDance, MeleeDpsA);
 
     [Test]
     public void DarkestDanceKnockbackIntoWallDies()
         => Oracle(MeleeDpsA)
-            .TeleportAt(151.4f, to: new(12, 0))
+            .TeleportAt(Run(151.4f), to: new(12, 0))
             .ShouldKill(TheEnvironment, MeleeDpsA);
 
     [Test]
     public void TheLastDarkWaterShortABodyKillsStackers()
         => Oracle(OffTank)
-            .TeleportAt(155.4f, to: new(-15, 5))
+            .TeleportAt(Run(155.4f), to: new(-15, 5))
             .ShouldKill(ActionId.DarkWater, MainTank, RegenHealer, ShieldHealer);
 }

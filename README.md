@@ -61,7 +61,7 @@ All using default NA pf strats unless noted otherwise:
 - Futures Rewritten (Ultimate) _by [grayparser](https://github.com/grayparser)_
     - P1 Fatebreaker _EU_ [\[LPDU\] Light PF](https://raidplan.io/plan/VDACL8AfJQ485AxD), from the pull to his fall, starting at any of its four parts (no health or enrage)
     - P2 Usurper of Frost _EU_ [\[LPDU\] Light PF](https://raidplan.io/plan/mi0w4jnkggWnOTDT), from her arrival to the ice veil's fall, starting at any of its five parts (no health or enrage)
-    - P3 Oracle of Darkness _EU_ [\[LPDU\] Light PF](https://raidplan.io/plan/OCGsXXXpUHCT5QiH), from Junction to Memory's End, starting at any of its three parts (no health or enrage)
+    - P3 Oracle of Darkness _EU_ [\[LPDU\] Light PF](https://raidplan.io/plan/OCGsXXXpUHCT5QiH), from Ultimate Relativity to Memory's End, starting at either of its two parts (no health or enrage)
     - P4 Usurper and Oracle _EU_ [\[LPDU\] Light PF](https://raidplan.io/plan/scWeh81_SDmJyOsn), from Materialization to their fall, with [fast dragons](https://raidplan.io/plan/PPZ2sl43DYxq2vZ8) for Crystallize Time, starting at any of its three parts (no health or enrage)
     - P5 Pandora _EU_ \[LPDU\] Light PF, from Fulgent Blade to her fall, all three cycles, with the tank limit break 3 for Pandora's Box and the melee limit break 3 for Paradise Lost, starting at any of its six parts (no health)
 - The Omega Protocol (Ultimate)

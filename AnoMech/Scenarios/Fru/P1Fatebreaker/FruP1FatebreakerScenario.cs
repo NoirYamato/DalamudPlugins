@@ -37,6 +37,11 @@ public sealed class FruP1FatebreakerScenario : IScenario
     public const float HalosRing = 15f;
     public const float PreyFromTheMiddle = 5.6f;
     public static readonly Vector2[] TowerSpots = [new(13.11f, -9.18f), new(16f, 0f), new(13.11f, 9.18f)];
+    // Fog fills the arena through Utopian Sky: an image shows only to a player close to it, so each reads their own
+    // sword. UNVERIFIED: how close (the game's fog decides it), and that it fades in and out rather than warping.
+    public const float ImageShowsWithin = 7f;
+    public const float ImageHidesBeyond = 8f;
+    private const float ImageSightEvery = 0.1f;
 
     private const float FirstSwing = 0.53f;
     private const float SwingEvery = 3.03f;
@@ -62,6 +67,7 @@ public sealed class FruP1FatebreakerScenario : IScenario
     private FruP1FatebreakerState state = null!;
     private SimEnemy? fatebreaker;
     private readonly List<SimEnemy> utopianImages = [];
+    private readonly List<bool> utopianImagesShown = [];
     private readonly List<SimEnemy> halos = [];
     private readonly SimEnemy?[] boundImages = new SimEnemy?[2];
     private readonly SimEnemy?[] faithImages = new SimEnemy?[4];
@@ -77,6 +83,7 @@ public sealed class FruP1FatebreakerScenario : IScenario
         state = new FruP1FatebreakerState(world.Rng, settingsWindow.Overrides);
         fatebreaker = null;
         utopianImages.Clear();
+        utopianImagesShown.Clear();
         halos.Clear();
         Array.Clear(boundImages);
         Array.Clear(faithImages);
@@ -128,6 +135,9 @@ public sealed class FruP1FatebreakerScenario : IScenario
         clock.Add(79.32f, () => Bound((image, prey) => image.CastFromHelper(Actions.SinsmokeBoundOfFaith, prey, at: prey.Placement())));
         clock.Add(80.8f, () => { foreach (var image in boundImages) Leave(image); });
 
+        // Utopian Sky's leap takes him out of sight; he drops back into the middle as he turns targetable.
+        // UNVERIFIED: that warp_end is his return, and that it comes with his targetability.
+        clock.Add(80.64f, () => fatebreaker?.PlayActionTimeline(ActionTimelineId.WarpEnd));
         clock.Add(80.64f, () => fatebreaker?.SetTargetable(true));
         clock.Add(80.64f, () => autos.HoldUntil(clock.RunTime(81.78f)));
         clock.Add(81.89f, () => fatebreaker?.Cast(Actions.BurnishedGlory));
@@ -289,13 +299,14 @@ public sealed class FruP1FatebreakerScenario : IScenario
             fatebreaker.CastFromHelper(Actions.BurnMark, nearest, at: nearest.Placement());
     }
 
-    private SimEnemy? SpawnImage(Vector2 at, float rotation) =>
+    private SimEnemy? SpawnImage(Vector2 at, float rotation, SpawnVisibility visibility = SpawnVisibility.Visible) =>
         world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: P1BNpcBaseId.FatebreakersImage,
             NameId: P1BNpcNameId.FatebreakersImage,
             Level: Level,
             Targetable: false,
             EnemyList: EnemyListMode.Never,
+            Visibility: visibility,
             Placement: new Placement(new Vector3(at.X, 0f, at.Y), rotation)));
 
     private SimEnemy? SpawnImageFacingTheMiddle(int eighth) => SpawnImage(FruLpdu.Direction(eighth) * ImagesRing, FacingTheMiddle(eighth));
@@ -316,8 +327,31 @@ public sealed class FruP1FatebreakerScenario : IScenario
     private void SpawnUtopianImages()
     {
         utopianImages.Clear();
+        utopianImagesShown.Clear();
         for (var eighth = 0; eighth < 8; eighth++)
-            if (SpawnImageFacingTheMiddle(eighth) is { } image) utopianImages.Add(image);
+        {
+            if (SpawnImage(FruLpdu.Direction(eighth) * ImagesRing, FacingTheMiddle(eighth), SpawnVisibility.HiddenUntilShown) is not { } image)
+                continue;
+            utopianImages.Add(image);
+            utopianImagesShown.Add(false);
+        }
+        ShowTheImagesNearThePlayer();
+    }
+
+    private void ShowTheImagesNearThePlayer()
+    {
+        if (utopianImages.Count == 0) return;
+        if (party.Player is { } player)
+            for (var i = 0; i < utopianImages.Count; i++)
+            {
+                var image = utopianImages[i];
+                var apart = Vector2.Distance(new Vector2(player.Position.X, player.Position.Z), new Vector2(image.Position.X, image.Position.Z));
+                if (!utopianImagesShown[i] && apart <= ImageShowsWithin) image.PlayActionTimeline(ActionTimelineId.WarpEnd);
+                else if (utopianImagesShown[i] && apart > ImageHidesBeyond) image.PlayActionTimeline(ActionTimelineId.WarpStart);
+                else continue;
+                utopianImagesShown[i] = !utopianImagesShown[i];
+            }
+        world.Events.Add(ImageSightEvery, ShowTheImagesNearThePlayer);
     }
 
     private void RaisedSwords(Action<SimEnemy> act)

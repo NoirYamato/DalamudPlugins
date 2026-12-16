@@ -13,10 +13,11 @@ using P3Actions = AnoMech.Scenarios.Fru.P3Oracle.FruP3Actions;
 
 namespace AnoMech.Scenarios.Fru.P3Oracle;
 
-// The Oracle of Darkness's phase, from Junction to Memory's End: Hell's Judgment, Ultimate Relativity with Shell
-// Crusher, Shockwave Pulsar and Black Halo, Apocalypse with Spirit Taker and Darkest Dance, the second Shockwave Pulsar,
-// then Memory's End, which every clear lives through, and she turns untargetable. She swings at the main tank between
-// her casts from Shell Crusher to Memory's End.
+// The Oracle of Darkness's phase, from Ultimate Relativity to Memory's End: Ultimate Relativity with Shell Crusher,
+// Shockwave Pulsar and Black Halo, Apocalypse with Spirit Taker and Darkest Dance, the second Shockwave Pulsar, then
+// Memory's End, which every clear lives through, and she turns untargetable. Junction and Hell's Judgment before
+// Ultimate Relativity aren't played: a run starts as its cast does. She swings at the main tank between her casts from
+// Shell Crusher to Memory's End.
 public sealed partial class FruP3OracleScenario : IScenario
 {
     public string Name => "Oracle of Darkness";
@@ -33,11 +34,6 @@ public sealed partial class FruP3OracleScenario : IScenario
 
     private const float SwingEvery = 3.03f;
     private const float FirstSwing = 86.20f;
-    public static readonly Vector3 OracleArrives = new(0f, 0f, 10f);
-    private const float Targetable = 16.67f;
-    private const float DashAt = 23.89f;
-    // Retail puts a dashing actor on its spot ~0.67 s after the dash starts.
-    private const float DashTakes = 0.67f;
     private const float PulsarVoiceAhead = 0.1f;
     public static readonly float[] PulsarsAt = [86.29f, 155.85f];
     public const float BlackHaloAt = 94.46f;
@@ -70,16 +66,7 @@ public sealed partial class FruP3OracleScenario : IScenario
         clock = new PhaseClock(world.Events, state.StartsAt);
         world.Events.Add(0f, SpawnOracle);
         world.Events.Add(0f, () => autos.HoldUntil(clock.RunTime(FirstSwing)));
-        if (state.StartsWith != FruP3OraclePart.Pull) world.Events.Add(0f, PickUpMidPhase);
-
-        clock.Add(2.41f, () => oracle?.CastFromHelper(P3Actions.Junction, at: new Placement(Vector3.Zero, 0f)));
-        clock.Add(Targetable, () => oracle?.SetTargetable(true));
-        clock.Add(Targetable, TakesHerTarget);
-        clock.Add(16.75f, () => oracle?.Cast(P3Actions.HellsJudgment));
-        clock.Add(DashAt, () => oracle?.KeepFacing(null));
-        clock.Add(DashAt, () => DashStart(oracle, Vector3.Zero));
-        clock.Add(DashAt + DashTakes, () => DashArrive(oracle, Vector3.Zero));
-        clock.Add(DashAt + DashTakes + 0.1f, () => oracle?.TurnTo(MathF.PI));
+        world.Events.Add(0f, PickUpMidPhase);
 
         UltimateRelativity();
 
@@ -106,26 +93,23 @@ public sealed partial class FruP3OracleScenario : IScenario
 
     private List<SimCharacter> LivingMembers() => party.ActiveMembers().Where(member => member.IsAlive()).ToList();
 
-    // From the pull she stands south of the middle facing it, out of reach until Junction's scene is over. A later start
-    // finds her in the middle on the main tank, facing north through Ultimate Relativity.
-    // UNVERIFIED: when she shows during Junction's scene.
+    // She stands in the middle on the main tank, facing north through Ultimate Relativity.
     private void SpawnOracle()
     {
-        var pull = state.StartsWith == FruP3OraclePart.Pull;
         oracle = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.OracleP3,
             NameId: BNpcNameId.Oracle,
             Level: Level,
-            Targetable: !pull,
+            Targetable: true,
             EnemyList: EnemyListMode.Always,
-            Placement: new Placement(pull ? OracleArrives : Vector3.Zero, MathF.PI),
+            Placement: new Placement(Vector3.Zero, MathF.PI),
             LayoutId: LayoutId.OracleP3,
             Appearance: Appearance.Oracle));
         if (state.StartsWith == FruP3OraclePart.Apocalypse) TakesHerTarget();
-        else if (!pull) oracle?.SetTarget(Living(PartyRole.MainTank) ?? Living(PartyRole.OffTank), follow: false);
+        else oracle?.SetTarget(Living(PartyRole.MainTank) ?? Living(PartyRole.OffTank), follow: false);
     }
 
-    // A later start sets up her swings as they would come: the first after Shell Crusher, the next after Black Halo.
+    // A start sets up her swings as they would come: the first after Shell Crusher, the next after Black Halo.
     private void PickUpMidPhase()
     {
         if (state.StartsWith == FruP3OraclePart.Apocalypse) autos.HoldUntil(clock.RunTime(102.33f));
@@ -146,16 +130,4 @@ public sealed partial class FruP3OracleScenario : IScenario
         oracle.AttachLockonVfx(P3LockonId.BlackHalo);
         if (oracle.Target is { } target && target.IsAlive()) oracle.Cast(P3Actions.BlackHalo, target);
     }
-
-    // Retail's move to a spot: the actor turns to it and plays the move's action aimed there, the server puts it on the
-    // spot ~0.67 s later still facing the way it went, and it turns after.
-    private static void DashStart(SimEnemy? who, Vector3 destination)
-    {
-        if (who is null) return;
-        who.TurnTo(who.Placement().Face(destination).Rotation);
-        who.Cast(ActionId.OracleReposition, destination, animationLock: 1.1f);
-    }
-
-    private static void DashArrive(SimEnemy? who, Vector3 destination)
-        => who?.SetPosition(new Placement(destination, who.Rotation));
 }

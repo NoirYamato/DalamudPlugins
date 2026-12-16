@@ -4,7 +4,7 @@ namespace AnoMech.Scenarios.Fru.P3Oracle;
 
 public sealed class FruP3OracleSettingsWindow
 {
-    private static readonly string[] PartLabels = ["The pull", "Ultimate Relativity", "Apocalypse"];
+    private static readonly string[] PartLabels = ["Ultimate Relativity", "Apocalypse"];
     private static readonly string[] FirstLightLabels = ["Auto", "N/S", "NE/SW", "E/W", "SE/NW"];
 
     public FruP3OracleStateOverrides Overrides { get; } = new();
@@ -14,7 +14,7 @@ public sealed class FruP3OracleSettingsWindow
         if (ImGui.Button("Auto")) ResetAll();
         if (!SettingsGrid.Begin("##frup3oracle")) return;
         Overrides.StartFrom = StartFromSetting.Row("##frup3start", Overrides.StartFrom, FruP3OracleParts.All, PartLabels,
-            "The pull plays the whole phase from Junction. A later start puts the Oracle in the middle on the main tank and the party on its spots.");
+            "Ultimate Relativity plays the whole phase from its cast. Apocalypse puts the Oracle in the middle on the main tank and the party on its spots.");
         SettingsGrid.Section("Ultimate Relativity");
         Overrides.DpsIce = Either("Dark Blizzard:", "##frup3ice", Overrides.DpsIce, "Long DPS", "Short support",
             "Who holds Dark Blizzard III in place of a fire.");

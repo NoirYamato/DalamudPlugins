@@ -20,19 +20,6 @@ public static class FruP3Actions
         Timing = new() { DamageDelay = 0.8f },
     };
 
-    public static readonly EnemyAction Junction = new(P3ActionId.Junction)
-    {
-        Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
-        Effects = [Damage()],
-        Timing = new() { DamageDelay = 0.53f },
-    };
-
-    // Takes everyone down to 1 HP, which the sim doesn't play: only its bar shows.
-    public static readonly EnemyAction HellsJudgment = new(P3ActionId.HellsJudgment)
-    {
-        Cast = new() { AnimationLock = 2.1f },
-    };
-
     public static readonly EnemyAction ShockwavePulsar = new(ActionId.ShockwavePulsar)
     {
         Cast = new() { AnimationLock = 1.1f },

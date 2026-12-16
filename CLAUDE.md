@@ -4669,24 +4669,27 @@ Break's cast (cactbot's).
   carries the main tank's Powder Mark Trail and its vulnerability (Utopian Sky) or the party's Burnished Glory bleed
   (the later two), each running from when it showed. The music plays from the part's moment (`BgmSecondsAtStart`).
 - The timeline (`Run`, on `PhaseClock`): he spawns on A facing south and walks to the middle; his swings
-  (`BossAutoAttacks`, 3.03 s) go at the main tank, at the off tank from the first Powder Mark Trail and at the main
-  tank again from the second, held where the logs show none. Cyclonic Break (cast 7.7): proteans at everyone from
-  him at 14.79, then follow-up cones 2.05, 4.1 and 6.15 s on, on the proteans' bearings, between them, and on them
-  again; fire pairs the supports with a partner (Sinsmoke), lightning spreads everyone (Sinsmite). Powder Mark Trail
-  19.66 on his target; Burn Mark 40.77 on its holder and whoever stands nearest it (r 10). Utopian Sky 31.48: eight
-  images 20 y out, three raise their swords at 40.7 (model state 4, one on each unsafe axis, either end) and their
-  Blasting Zone lines go off at 49.76; Sinbound Fire III stacks the healers (fire) or Thunder III spreads everyone
-  (lightning) at 50.55. The middle image's Cyclonic Break (49.26), Turn of the Heavens from (0, -7.5), Burnt Strike
-  lightning from the west (line, then Burnout's wider one) and fire from the north (line, then Blastburn's 12 y throw
-  away from it), eight halos 15 y out (small r 5 on one side, large r 10 on the other; the small ones are of the
-  element Turn of the Heavens is not), Bound of Faith's two tethers from images at SW and SE (fettered at 75.93,
-  stacks of four at 79.32). Burnished Glory 81.89 and 117.33 (bleed 15 s). Fall of Faith: four tethers at 93.3,
-  96.5, 99.0 and 101.5 (his first, then images NW, N, NE), each fire or lightning; 9 s on each prey is fettered, then
-  hit 4.1 s on: fire, a cone stack of four out from the middle behind the prey (Sinblaze); lightning, a cone at each
-  of the three nearest it (Bow Shock), a cone that catches two killing both. The second Powder Mark Trail 125.83 on
-  the off tank; at 135.7 three towers on one side (north to south, one to four each, six in all) and his Burnt Strike
-  down the middle (fire throws everyone 12 y out from it, lightning widens it to 20 y); the second Burn Mark 146.81;
-  he falls at 150.3, just before his enrage.
+  (`BossAutoAttacks`, 3.03 s) go at the main tank, at the off tank from the first Powder Mark Trail and at the main tank
+  again from the second, held where the logs show none. Cyclonic Break (cast 7.7): proteans at everyone from him at
+  14.79, then follow-up cones 2.05, 4.1 and 6.15 s on, on the proteans' bearings, between them, and on them again; fire
+  pairs the supports with a partner (Sinsmoke), lightning spreads everyone (Sinsmite). Powder Mark Trail 19.66 on his
+  target; Burn Mark 40.77 on its holder and whoever stands nearest it (r 10). Utopian Sky 31.48: his leap takes him out
+  of sight (untargetable 35.46) and fog fills the arena; eight images come 20 y out hidden in it (`HiddenUntilShown`),
+  and each shows only while the player is within 7 y of it (warp_end), going again past 8 y (warp_start), checked every
+  0.1 s; three raise their swords at 40.7 (model state 4, one on each unsafe axis, either end) and their Blasting Zone
+  lines go off at 49.76; Sinbound Fire III stacks the healers (fire) or Thunder III spreads everyone (lightning) at
+  50.55. The middle image's Cyclonic Break (49.26), Turn of the Heavens from (0, -7.5), Burnt Strike lightning from the
+  west (line, then Burnout's wider one) and fire from the north (line, then Blastburn's 12 y throw away from it), eight
+  halos 15 y out (small r 5 on one side, large r 10 on the other; the small ones are of the element Turn of the Heavens
+  is not), Bound of Faith's two tethers from images at SW and SE (fettered at 75.93, stacks of four at 79.32). He comes
+  back into sight in the middle as he turns targetable at 80.64 (warp_end; 0.5.2.18 left him unseen through Fall of
+  Faith). Burnished Glory 81.89 and 117.33 (bleed 15 s). Fall of Faith: four tethers at 93.3, 96.5, 99.0 and 101.5 (his
+  first, then images NW, N, NE), each fire or lightning; 9 s on each prey is fettered, then hit 4.1 s on: fire, a cone
+  stack of four out from the middle behind the prey (Sinblaze); lightning, a cone at each of the three nearest it (Bow
+  Shock), a cone that catches two killing both. The second Powder Mark Trail 125.83 on the off tank; at 135.7 three
+  towers on one side (north to south, one to four each, six in all) and his Burnt Strike down the middle (fire throws
+  everyone 12 y out from it, lightning widens it to 20 y); the second Burn Mark 146.81; he falls at 150.3, just before
+  his enrage.
 - Every mistake kills through its action: a follow-up cone, a pair or stack short (Stack), a spread or cone shared,
   a Burn Mark on a non-tank, Blasting Zone, Burnt Strike, Burnout, a Brightfire, a tower short (it goes off and its
   Unmitigated Explosion wipes the party).
@@ -4704,15 +4707,19 @@ Break's cast (cactbot's).
   one steps up. Towers: H1 north, R2 middle, H2 south, M1, R1 and M2 with them, one whose tower takes one going to the
   tower of three or four; fire waits 6.5 y out and steps in to be thrown into them, lightning walks straight in; the
   tanks opposite, 10.8 y apart for the second Burn Mark.
-- UNVERIFIED: the BGM, the cones' widths (Cyclonic Break 22.5°, Sinblaze and Bow Shock 60°), Blastburn's
+- UNVERIFIED: the BGM; how close a player must be to see an image through Utopian Sky's fog (7 y), that the images
+  fade rather than warp in and out, and the fog itself (not drawn: no weather or effect for it is known); warp_end as
+  his return after Utopian Sky; the cones' widths (Cyclonic Break 22.5°, Sinblaze and Bow Shock 60°), Blastburn's
   12 y and that an anti-knockback holds it, the Burnt Strike from the middle drawn from a helper at the arena's north
   end, which seats Sinsmoke pairs and Sinbound Fire stacks pick (supports, healers), how often each tower count comes
   up, and every strat spot the raidplan does not draw.
-- Tests: `FruP1FatebreakerScenarioTests` (each rule, the halos' element, both Powder Mark Trails' tanks) and
+- Tests: `FruP1FatebreakerScenarioTests` (each rule, the halos' element, both Powder Mark Trails' tanks, only the
+  image beside the player showing, his return as he turns targetable) and
   `FruP1FatebreakerLpduAiTests` (both Cyclonic Breaks in each element, every safe axis in both elements, Bound of
   Faith on both sides whoever it tethers, every element order of Fall of Faith, every tower count in both elements on
   both sides). Soaks clear: 500 seeds from the pull, 100 from each later part. Gate bucket `fru` (phase `Fru`).
-- In-game checks owed: the weather and track, the images' and halos' looks and facings, the raised swords' model
+- In-game checks owed: the weather and track, Utopian Sky's images showing only up close and him coming back before
+  Fall of Faith, the images' and halos' looks and facings, the raised swords' model
   state, the tethers' and markers' looks, the throws' landing, his swings, and the menu's order.
 
 ## FRU P2 Usurper
@@ -4798,13 +4805,13 @@ scenarios' timelines and rules shifted onto the phase's clock (Ultimate Relativi
 own) and upstream's `FruActions`; the rest, and her swings, are the medians of public FFLogs clears on a clock whose
 25.0 is Ultimate Relativity's cast (cactbot's time less 497.4).
 - Upstream's Ultimate Relativity and Apocalypse drills leave the menu; their files and tests stay.
-- Three parts (`FruP3OracleParts`, Start from): the pull (0), Ultimate Relativity (24.0, her dash to the middle) and
-  Apocalypse (101.0, after Black Halo). A later start puts her in the middle, targetable on the main tank, and the
-  party where the strat's last beat before it sent them; her swings resume as they would (Apocalypse's first at
-  102.33).
-- The timeline (`Run`, on `PhaseClock`): Junction 2.41 from the middle on everyone; she shows 10 y south facing north,
-  targetable on the main tank at 16.67; Hell's Judgment's bar 16.75 (its health cut not played); she dashes to the
-  middle at 23.89 (there 24.56) and faces north. Ultimate Relativity: upstream's fires, Unholy Darkness, Dark Blizzard,
+- A run starts at Ultimate Relativity's cast (24.0 on the phase's clock), since 0.5.2.20: Junction,
+  Hell's Judgment and her dash to the middle before it aren't played. Two parts (`FruP3OracleParts`, Start from,
+  numbered 1 and 2 as remembered settings hold them, 0 having been the pull): Ultimate Relativity (24.0) and
+  Apocalypse (101.0, after Black Halo). Either start puts her in the middle, targetable on the main tank, and the
+  party where the strat's last beat before it sent them (a ring 2 y out on the spread clock for Ultimate
+  Relativity); her swings come as they would (Apocalypse's first at 102.33).
+- The timeline (`Run`, on `PhaseClock`): Ultimate Relativity: upstream's fires, Unholy Darkness, Dark Blizzard,
   hourglass lasers and sweeps, the stun and rewind (Dark Eruption, Dark Water, Shadoweye); time comes back at 81.5 (the
   weather, the thawed floor, the hourglasses hidden, then gone at 81.7); Shell Crusher's bar 79.79, the 8-share stack
   on a rolled player at 83.17. Shockwave Pulsar 86.29 (with her voice line) and 155.85; Black Halo 94.46, its marker on
@@ -4820,7 +4827,7 @@ own) and upstream's `FruActions`; the rest, and her swings, are the medians of p
   short, a fire holder baiting a laser, a laser's sweep, Dark Blizzard's ring, Dark Eruptions overlapping, a look at
   Shadoweye, Shell Crusher short, a non-tank in Black Halo, a Dark Water stack doubled, Apocalypse's lights, Darkest
   Dance on a non-tank, a knockback (Spirit Taker's, Darkest Dance's) into the wall.
-- The bots' spots: a ring 2 y out on the spread clock for the pull. Ultimate Relativity on the hourglass clock the
+- The bots' spots: Ultimate Relativity on the hourglass clock the
   debuffs give (10 s fires SW to SE R1 M1 M2 R2, 30 s fires NW to NE H1 MT OT H2), fires 13.8 y out on the hourglass
   clocks, baits 9.75 y out and 1.7 y aside, the middle 1.3 y out, eruptions and rewinds on their rings; Shell Crusher
   together in the middle. Shockwave Pulsar and Black Halo: the tanks side by side 3.5 y north of her, the rest on a fan
@@ -4829,17 +4836,18 @@ own) and upstream's `FruActions`; the rest, and her swings, are the medians of p
   each group on its own colour's safe spoke (supports SW to N, DPS NE to S) for the eruption spread, the lanes and the
   two group stacks; the off tank baits Darkest Dance 16 y out off the group's spoke, the rest wait 2 y from her, 25°
   either side of her line in to the middle by group, and stack back together once the knockback lands.
-- UNVERIFIED: when she shows during Junction's scene and how; what Black Halo's marker (lockon 259) draws; its fan's
+- UNVERIFIED: what Black Halo's marker (lockon 259) draws; its fan's
   width; the time-comes-back weather, floor and hourglass leave (taken from Crystallize Time's); the centre lights'
   facing for upstream's Rotation 1; the off tank as the Darkest Dance bait (the strat's reading); the main tank staying
   in her reach through the Apocalypse boxes (every clear swings at 110.4 and 118.5); Shockwave Pulsar's voice line on
   both casts; and every strat spot the raidplans do not draw.
 - Tests: `FruP3OracleScenarioTests` (each rule, her swings against the clears', her targetable window, the hourglasses
-  leaving, a later start's Oracle) and `FruP3OracleLpduAiTests` (Ultimate Relativity from every north with four sweep
+  leaving, either start's Oracle) and `FruP3OracleLpduAiTests` (Ultimate Relativity from every north with four sweep
   masks and either ice, every long and medium holder in each group; Apocalypse from every first lights both ways with
   Spirit Taker on each seat, every way the supports can hold the waters either way round). Soaks clear: 500 seeds from
-  the pull, 100 from each later part. Gate bucket `fru` (phase `Fru`).
-- In-game checks owed: Junction's scene and her showing, the dash, Black Halo's marker and fan, time coming back
+  Ultimate Relativity, 100 from Apocalypse. Gate bucket `fru` (phase `Fru`). Its tests' times are on the phase's
+  clock, turned into run times by `Run(...)`.
+- In-game checks owed: Black Halo's marker and fan, time coming back
   (weather, floor, hourglasses), the Pulsar voice line, her swings, and the menu's order.
 
 ## FRU P4 Usurper and Oracle

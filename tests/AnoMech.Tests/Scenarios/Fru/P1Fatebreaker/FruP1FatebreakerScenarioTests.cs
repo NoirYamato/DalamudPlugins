@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
@@ -173,6 +176,71 @@ public class FruP1FatebreakerScenarioTests
         Assert.That(run.Passed, Is.True, run.ToString());
         Assert.That(first, Is.EqualTo(MainTank));
         Assert.That(second, Is.EqualTo(OffTank));
+    }
+
+    // Utopian Sky's images come hidden in its fog: the player sees only the one beside them, and loses it on walking
+    // away. The caster spreads east for Burn Mark, then goes to a safe end of the north-south axis.
+    [TestCase(MainTank, 0f, 0f)]
+    [TestCase(CasterDps, 90f, 180f)]
+    public void OnlyTheImageBesideThePlayerShows(PartyRole player, float atBurnMark, float atTheSafeEnd)
+    {
+        var shown = new Dictionary<float, float[]>();
+        var run = ScenarioRun.Execute(typeof(FruP1FatebreakerScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            PlayerRole = player,
+            StopAt = 49f,
+            Overrides = o =>
+            {
+                var overrides = (FruP1FatebreakerStateOverrides)o;
+                overrides.UtopianSky = FruP1Element.Lightning;
+                overrides.SafeAxis = FruP1Axis.NorthSouth;
+            },
+            Probe = p =>
+            {
+                foreach (var at in new[] { 35.45f, 40.0f, 48.0f })
+                    if (p.Crossed(at)) shown[at] = ShownImageBearings(p.World);
+            },
+        });
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(shown[35.45f], Is.Empty, "before they come");
+            Assert.That(shown[40.0f], Is.EqualTo(new[] { atBurnMark }), "at Burn Mark");
+            Assert.That(shown[48.0f], Has.Length.EqualTo(1), "at the safe end");
+            Assert.That(shown[48.0f], Is.EqualTo(new[] { 0f }).Or.EqualTo(new[] { 180f }), "at the safe end");
+            if (atBurnMark != 0f) Assert.That(shown[48.0f], Does.Not.Contain(atBurnMark), "the Burn Mark one, left behind");
+        });
+    }
+
+    private static float[] ShownImageBearings(SimWorld world)
+        => world.Children.OfType<SimEnemy>()
+            .Where(e => e.BNpcBaseId == P1BNpcBaseId.FatebreakersImage && e.Proxy?.IsDrawObjectVisible == true)
+            .Select(e => MathF.Round((MathF.Atan2(e.Position.X, -e.Position.Z) * 180f / MathF.PI + 360f) % 360f))
+            .Order()
+            .ToArray();
+
+    // Utopian Sky's leap takes him out of sight; he comes back into it as he turns targetable for Burnished Glory.
+    [Test]
+    public void FatebreakerComesBackAsHeTurnsTargetable()
+    {
+        var rows = new List<Dictionary<string, string>>();
+        string? boss = null;
+        var run = ScenarioRun.Execute(typeof(FruP1FatebreakerScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            StopAt = 82f,
+            Probe = p =>
+            {
+                boss ??= p.World.Children.OfType<SimEnemy>().FirstOrDefault(e => e.BNpcBaseId == P1BNpcBaseId.Fatebreaker)?.EntityId.ToString("X8");
+                if (p.Crossed(81.5f)) rows.AddRange(p.Fake.Timeline.Rows);
+            },
+        });
+        Assert.That(run.Passed, run.ToString);
+        var returns = rows.Where(r => r["kind"] == "ac" && r["id"] == "0x197" && r["actor"] == boss
+                                      && r["p"].StartsWith($"0x{ActionTimelineId.WarpEnd:X}"))
+            .Select(r => float.Parse(r["t"], CultureInfo.InvariantCulture))
+            .ToArray();
+        Assert.That(returns, Has.Length.EqualTo(1));
+        Assert.That(returns[0], Is.EqualTo(80.64f).Within(0.05f));
     }
 
     private static PartyRole? Marked(ScenarioProbe p) =>

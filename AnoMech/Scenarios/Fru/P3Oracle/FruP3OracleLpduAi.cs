@@ -21,7 +21,7 @@ public sealed class FruP3OracleLpduAi : IScenarioAi<FruP3OracleState>
     public string? Group => "EU";
 
     private const float FromSim = 1f / 2.358f;
-    private const float PullRing = 2f;
+    private const float AroundHerRing = 2f;
     private const float RelativityMiddle = 3f * FromSim;
     private const float FireRing = 32.5f * FromSim;
     private const float FireOnTheWay = 20.5f * FromSim;
@@ -71,9 +71,7 @@ public sealed class FruP3OracleLpduAi : IScenarioAi<FruP3OracleState>
         var clock = new PhaseClock(world.Events, state.StartsAt);
         var startsAt = state.StartsAt;
         var beats = Beats();
-        world.Events.Add(0f, () => PutEveryoneOn(startsAt > 0f
-            ? LastSpots.Before(startsAt, beats.Select(beat => (beat.At, beat.Spots)))
-            : ThePull()));
+        world.Events.Add(0f, () => PutEveryoneOn(LastSpots.Before(startsAt, beats.Select(beat => (beat.At, beat.Spots)))));
         foreach (var beat in beats.Where(beat => clock.Plays(beat.At)))
             ai.Move(clock.RunTime(beat.At), () => AiMove.Create(beat.Spots()).NaturalOrder(), beat.Jitter,
                 beat.ArriveBy is { } by ? clock.RunTime(by) : null);
@@ -93,7 +91,7 @@ public sealed class FruP3OracleLpduAi : IScenarioAi<FruP3OracleState>
         const float aa = ApocalypseAt;
         var beats = new List<Beat>
         {
-            new(0f, ThePull),
+            new(0f, OnTheClockAroundHer),
             new(ra + AssignAt + 0.5f, () => ByRole(CenterSpot)),
             new(ra + 19.2f, () => ByRole(role => FireSpot(role, 0)), ArriveBy: ra + FireAt(0)),
             new(ra + 23.9f, () => ByRole(role => BaitSpot(role, 0)), Jitter: 0f, ArriveBy: ra + ReturnAt(earlyReturn: true)),
@@ -174,7 +172,7 @@ public sealed class FruP3OracleLpduAi : IScenarioAi<FruP3OracleState>
 
     private static Vector2?[] ByRole(Func<PartyRole, Vector2> spot) => Everyone(spot);
 
-    private static Vector2?[] ThePull() => Everyone(seat => FruLpdu.Direction(FruLpdu.Clock(seat)) * PullRing);
+    private static Vector2?[] OnTheClockAroundHer() => Everyone(seat => FruLpdu.Direction(FruLpdu.Clock(seat)) * AroundHerRing);
 
     private int HourglassClock(PartyRole role) => Relativity.Debuff(role) switch
     {
