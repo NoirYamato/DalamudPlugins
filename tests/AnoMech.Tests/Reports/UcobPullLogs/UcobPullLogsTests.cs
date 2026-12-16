@@ -238,7 +238,7 @@ public class UcobPullLogsTests
         var lines = new List<string> { Memory(neurolink, "Add", 0x40000200, ("BNpcID", Hex(EObjId.Neurolink))) };
         if (twisters)
             lines.Add(Memory(neurolink + 40.94 + UcobP1Scenario.TwistersDropAfter, "Add", 0x40000201, ("BNpcID", Hex(EObjId.Twister))));
-        lines.Add(Memory(neurolink + (twisters ? 44.50 : 38.0), "Add", 0x40000202, ("BNpcID", Hex(EObjId.Neurolink))));
+        lines.Add(Memory(neurolink + (twisters ? 44.87 : 38.0), "Add", 0x40000202, ("BNpcID", Hex(EObjId.Neurolink))));
 
         var finding = Findings(new UcobP1TimelinePullLogs(), Of(lines)).Called("The second neurolink");
 

@@ -71,7 +71,7 @@ internal sealed class UcobP1TimelinePullLogs : UcobTimelinePullLogs
         rows.AddRange(Generate("N1's second Generate", First, "private const float SecondGenerate = Neurolink1 + 36.55f;", 2));
         var firstTwisters = Twisters("N1's twisters", First, "Twisters(Neurolink1 + 40.94f, state.Twisters[1]);", 1).ToList();
         rows.AddRange(firstTwisters);
-        rows.Add(Row("The second neurolink", First, "public const float Neurolink2 = Neurolink1 + 44.50f;", Appearing(EObjId.Neurolink), 2)
+        rows.Add(Row("The second neurolink", First, "public const float Neurolink2 = Neurolink1 + 44.87f;", Appearing(EObjId.Neurolink), 2)
                  with { PlayedFirst = firstTwisters[^1] });
 
         rows.AddRange(LiquidHells("N2's first Liquid Hells", Second, "LiquidHells(Neurolink2 + 8.58f, Farthest);", 0));

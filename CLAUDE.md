@@ -736,8 +736,17 @@ anywhere, since they hold other players' names.
   P3's in `UcobP3AutosPullLogs` with none in Grand Octet) and each boss's beat, the gaps under 4 s between its swings
   with nothing else of its own between them. Unlike TEA's, UCoB's pulls are read on ACT's own stamps, the lines
   written from the client's memory (the combat flag, a neurolink's or a twister's appearing) left a few tenths of a
-  second ahead of the packets', as the scenarios' times were measured. It has not yet run on the user's logs (only
-  the UCoB-era archives, `Network_2730`, hold UCoB pulls): it runs on the PC with the release.
+  second ahead of the packets', as the scenarios' times were measured. Only the UCoB-era archives (`Network_2730`)
+  hold UCoB pulls, so it runs on the PC. A row the party's damage can bring early (`UcobTimelineRow.PlayedFirst`: P1's
+  second and third neurolinks, her leaving and the third Generate) is held only against the pulls that played the
+  row before it in its part, since the sim plays a party that pushes nothing early; the pulls pushed past it are
+  listed apart. Each Thunder's bursts are read 5 to 8 s after their own Chain Lightning, since bursts also come
+  between rounds in the logs. A row whose samples spread over 0.25 s also prints its median and quantiles.
+- Its first runs on the logs retuned what differed: P2's Hypernovas (5.21, 6.77, 8.42 and 9.98 s after the first
+  divebomb marker, each puddle a second after its cast) and P1's second neurolink (44.87 s after the first, in the
+  pulls that played that stretch's twisters before it; 44.50 was the median over pushed pulls too). Left as they
+  are: P4 Nael's first swing (A + 2.44 in two of the three pulls into P4, 1.42 in the third), and her leaving and the
+  third neurolink, which match the unpushed pulls (medians 67.66 and 68.61 s after N2) though their spread is wide.
 - ACT's folder may hold only recent logs: older ones have been moved out of it into an archive folder and renamed,
   and the reports read the network logs in the folders they are given. Name both (`<FFXIVLogs>;<FFXIVLogs>\fflogsarchive`)
   to read every pull; the archive held 104 logs, 7.7 GB, in December 2026.
@@ -4041,7 +4050,8 @@ comes at the pull): from the pull to her third neurolink, where she turns untarg
   past the two hitboxes; Plummet 6.50; the Fireball marker 10.56; Twister bar 10.63 (twisters drop 1.93 s after it
   starts); the five-man Fireball 15.81; Death Sentence 19.92; neurolink 1 at 26.93 (N1). N1 +8.57 Liquid Hell x5 1.16
   s apart on whoever stands farthest; +14.14 Generate (1 hatch); +20.79 Liquid Hell x5; +28.64 Death Sentence; +36.55
-  Generate (1); +40.94 twisters; neurolink 2 at N1+44.50 (N2). N2 +8.58 Liquid Hell x5; +14.13 Generate (2); +20.54
+  Generate (1); +40.94 twisters; neurolink 2 at N1+44.87 (N2; the pulls that played those twisters first, where a party
+  that pushes her drops it before them). N2 +8.58 Liquid Hell x5; +14.13 Generate (2); +20.54
   the late Fireball marker; +20.75 Liquid Hell x5 on a rolled player (not the main tank or a held hatch); +27.73 the
   six-man Fireball; +32.86 Death Sentence; +40.01 Plummet; +43.85 Generate (2); +48.24 twisters; +55.41 Plummet;
   +57.71 Liquid Hell x5; +63.41 Generate (2); +67.57 untargetable (the oviforms still out vanish, UNVERIFIED);
@@ -4079,7 +4089,7 @@ comes at the pull): from the pull to her third neurolink, where she turns untarg
   that it burns for as long as it shows and when it starts to burn (Burns comes about 2 s after a puddle shows, sometimes about 5 y
   from its centre, and old puddles burn nobody), Plummet's angle, the oviforms' targetability and enemy-list entry,
   the autos' damage delay, the weather.
-- Start from (`UcobP1TwintaniaParts`): the pull, First neurolink (24.1) and Second neurolink (76.88). A later start
+- Start from (`UcobP1TwintaniaParts`): the pull, First neurolink (24.1) and Second neurolink (77.25). A later start
   gives her her Neurolink and the main tank, the last Death Sentence's Slashing Resistance Down II on the tank it hit,
   and from the second neurolink both neurolinks on the floor and the second Generate's players their Mana
   Hypersensitivity, each for what is left of it.
