@@ -205,7 +205,5 @@ internal static class TeaP2Source
 
     public static string NoHealthPlayed => SimSource.Line(Scenario, "which the timeline brings: no health is played");
 
-    public static string NoAutoAttacksPlayed => SimSource.Line(Scenario, "Neither boss's auto-attacks are played.");
-
     public static string Constant(string text) => SimSource.Line(Constants, text);
 }

@@ -85,7 +85,16 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
         spinCrusher = Actions.SpinCrusher(presses);
         BruteJusticesCone = new TeaBossCone(world, BruteJustice);
         Shield = new TeaP2PlasmaShield(world);
+        autoAttacks =
+        [
+            new BossAutoAttacks(world, () => BruteJustice.Enemy, Actions.BruteJusticeAutoAttack, P2AutoAttack.FirstAfterTurningTargetable,
+                P2AutoAttack.Every),
+            new BossAutoAttacks(world, () => CruiseChaser.Enemy, Actions.CruiseChaserAutoAttack, P2AutoAttack.FirstAfterTurningTargetable,
+                P2AutoAttack.Every),
+        ];
     }
+
+    private readonly BossAutoAttacks[] autoAttacks;
 
     public TeaBoss BruteJustice { get; }
     public TeaBoss CruiseChaser { get; }
@@ -806,6 +815,7 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
         if (!Played) return;
         BruteJustice.Tick();
         CruiseChaser.Tick();
+        foreach (var swings in autoAttacks) swings.Tick();
         foreach (var tornado in tornadoes) tornado.Tick();
         Sludge.Tick();
         Ice.Tick();

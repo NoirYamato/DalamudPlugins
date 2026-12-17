@@ -43,6 +43,8 @@ public static class TeaP2Constants
     {
         public const uint JKick = TeaConstants.ActionId.JKick;                          // Brute Justice, instant raidwide
         public const uint Whirlwind = 18882;                        // Cruise Chaser, 4 s, raidwide
+        public const uint BruteJusticeAutoAttack = 18811;           // him at his target, instant
+        public const uint CruiseChaserAutoAttack = 18810;
         public const uint JudgmentNisi = 18494;                     // Brute Justice, 4 s
         public const uint LinkUp = TeaConstants.ActionId.LinkUp;                        // Brute Justice, 3 s
         public const uint EyeOfTheChakram = TeaConstants.ActionId.EyeOfTheChakram;      // a chakram->self, 6 s, line 70 x 6
@@ -110,6 +112,15 @@ public static class TeaP2Constants
         public const uint CompressedLightning = 69;
         public const uint Enumeration = TeaConstants.LockonId.Enumeration;
         public const uint IceMissile = 67;
+    }
+
+    // Each boss's auto-attacks at its target (BossAutoAttacks), which only show: one each Every while it can reach the
+    // target, the beat standing still through a bar of its own, the first FirstAfterTurningTargetable after it turns
+    // targetable.
+    public static class P2AutoAttack
+    {
+        public const float Every = 3.03f;
+        public const float FirstAfterTurningTargetable = 5.03f;
     }
 
     // InstanceContentTextData lines Cruise Chaser says: as J Kick lands, just before Verdict's bar and just after Gavel

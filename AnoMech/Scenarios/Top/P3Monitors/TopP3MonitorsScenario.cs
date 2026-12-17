@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
+using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Top.TopConstants;
 using Actions = AnoMech.Scenarios.Top.TopActions;
@@ -35,6 +36,7 @@ public sealed class TopP3MonitorsScenario : IScenario
     private SimParty party = null!;
     private TopP3MonitorsState state = null!;
     private SimEnemy? omega;
+    private BossAutoAttacks autos = null!;
     private List<SimEnemy?> monitorHelpers = [];
 
     public void Run(SimWorld worldParam, int? selectedAi)
@@ -42,15 +44,31 @@ public sealed class TopP3MonitorsScenario : IScenario
         world = worldParam;
         party = worldParam.Party;
         state = new TopP3MonitorsState(world.Rng, party, settingsWindow.Overrides);
+        autos = new BossAutoAttacks(world, () => omega, TopP3Actions.AutoAttack, TopP3Constants.P3AutoAttack.FirstInMonitors,
+            TopP3Constants.P3AutoAttack.Every);
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<TopP3MonitorsState>)AiStrats[idx]).Run(state, world);
 
         world.Events.Add(0f, SpawnOmega);
         world.Events.Add(0f, SpawnHelpers);
         world.Events.Add(0.1f, () => omega?.Cast(TopP3Actions.CriticalError));
+        world.Events.Add(TopP3Constants.P3AutoAttack.NoneInMonitorsFrom, () => autos.HoldUntil(float.PositiveInfinity));
         // Omega's teleport just before the cast (31558) would only move him onto the spot he already holds.
         world.Events.Add(19.4f, StartMonitors);
         world.Events.Add(29.5f, FireMonitors);
+    }
+
+    public void Tick(float delta, float elapsed)
+    {
+        HeTakesTheMainTank();
+        autos.Tick();
+    }
+
+    // His target is the main tank, given once the client has him so that it shows.
+    private void HeTakesTheMainTank()
+    {
+        if (omega is not { PacketSpawnPending: false, Target: null } him || !him.IsAlive()) return;
+        if (party.Get(PartyRole.MainTank) is { } tank) him.SetTarget(tank, follow: false);
     }
 
     private void SpawnOmega()

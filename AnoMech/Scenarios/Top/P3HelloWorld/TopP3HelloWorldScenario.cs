@@ -43,6 +43,7 @@ public sealed class TopP3HelloWorldScenario : IScenario
     private TopP3HelloWorldState state = null!;
 
     private SimEnemy? omega;
+    private BossAutoAttacks autos = null!;
     private readonly List<(SimEnemy? Helper, HelloWorldColour Colour)> towers = [];
     private readonly Dictionary<SimCharacter, SimEnemy?> memberHelpers = [];
     private readonly Dictionary<SimCharacter, Debuffs> debuffs = [];
@@ -78,6 +79,7 @@ public sealed class TopP3HelloWorldScenario : IScenario
         ghostTethers.Clear();
         regressions.Clear();
         rotsLive = false;
+        autos = new BossAutoAttacks(world, () => omega, Actions.AutoAttack, P3AutoAttack.FirstInHelloWorld, P3AutoAttack.Every);
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<TopP3HelloWorldState>)AiStrats[idx]).Run(state, world);
 
@@ -111,6 +113,8 @@ public sealed class TopP3HelloWorldScenario : IScenario
 
     public void Tick(float delta, float elapsed)
     {
+        HeTakesTheMainTank();
+        autos.Tick();
         if (!rotsLive) return;
         var now = world.Events.Elapsed;
         ExplodeExpiredRots(now);
@@ -133,6 +137,13 @@ public sealed class TopP3HelloWorldScenario : IScenario
             towers.Add((SpawnHelper(), HelloWorldColour.Red));
         foreach (var member in party.AllMembers())
             memberHelpers[member] = SpawnHelper();
+    }
+
+    // His target is the main tank, given once the client has him so that it shows.
+    private void HeTakesTheMainTank()
+    {
+        if (omega is not { PacketSpawnPending: false, Target: null } him || !him.IsAlive()) return;
+        if (party.Get(PartyRole.MainTank) is { } tank) him.SetTarget(tank, follow: false);
     }
 
     private SimEnemy? SpawnHelper()
@@ -206,6 +217,7 @@ public sealed class TopP3HelloWorldScenario : IScenario
     private void StartSet(int set)
     {
         omega?.Cast(P3ActionId.LatentDefect);
+        autos.Hold(P3AutoAttack.AfterLatentDefect);
         var layout = state.Layout(set);
         (float Degrees, HelloWorldColour Colour)[] spots =
         [

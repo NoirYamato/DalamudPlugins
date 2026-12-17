@@ -15,7 +15,7 @@ namespace AnoMech.Scenarios.Tea.P2Bjcc;
 // player's run plays them all, and a headless run can start at a later one. A mistake kills by the fight's own rule,
 // with the reason.
 //
-// Neither boss's auto-attacks are played.
+// Both bosses' auto-attacks show (TeaP2BruteJusticeAndCruiseChaser), harming nobody.
 //
 // What a later start finds in place, the party's and both bosses' spots among it, the strat's own Run puts there
 // through the piece. One strat instance plays every run, ticked with the scenario.

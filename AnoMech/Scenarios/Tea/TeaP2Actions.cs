@@ -12,6 +12,17 @@ namespace AnoMech.Scenarios.Tea;
 // goes out, and one cast at nobody turns him nowhere as it ends.
 public static class TeaP2Actions
 {
+    // The bosses' swings, which only show. They hold their facing, and their walk takes no lock from them.
+    public static readonly EnemyAction BruteJusticeAutoAttack = new(P2ActionId.BruteJusticeAutoAttack)
+    {
+        Cast = new() { FaceTarget = false, AnimationLock = 0f },
+    };
+
+    public static readonly EnemyAction CruiseChaserAutoAttack = new(P2ActionId.CruiseChaserAutoAttack)
+    {
+        Cast = new() { FaceTarget = false, AnimationLock = 0f },
+    };
+
     public const string CaughtInAChakramsLane =
         "Caught in a chakram's lane: each Steam Chakram cuts a line 6 y wide across the arena, laid through one player's spot as the chakram appears";
 

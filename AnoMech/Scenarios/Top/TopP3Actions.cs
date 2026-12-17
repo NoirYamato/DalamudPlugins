@@ -15,6 +15,9 @@ public static class TopP3Actions
 
     public static readonly EnemyAction CriticalError = new(P3ActionId.CriticalError) { Effects = [Damage()] };
 
+    // Final Omega's swing, which only shows; he holds his facing.
+    public static readonly EnemyAction AutoAttack = new(P3ActionId.AutoAttack) { Cast = new() { FaceTarget = false } };
+
     public static readonly EnemyAction Stack = new(P3ActionId.Stack) { Effects = [Damage()] };
 
     public static readonly EnemyAction Defamation = new(P3ActionId.Defamation) { Effects = [Damage()] };

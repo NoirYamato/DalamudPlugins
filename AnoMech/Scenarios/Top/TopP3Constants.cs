@@ -27,6 +27,7 @@ public static class TopP3Constants
         public const uint CriticalError = 31588;                    // boss->self, 8s raidwide
         public const uint OversampledWaveCannonEast = 31595;        // boss->self, 10s; monitors on the boss's right
         public const uint OversampledWaveCannonWest = 31596;        // monitors on the boss's left
+        public const uint AutoAttack = 31744;                       // him at his target, instant
 
         // -- P3 Intermission --
         public const uint WaveRepeater = 31567;                     // helper at a location, 5s, r6; the first ring
@@ -75,6 +76,20 @@ public static class TopP3Constants
 
     // InstanceContentTextData lines through the intermission, then Omega's at Hello World's bar. UNVERIFIED: that Omega-M
     // speaks the intermission's four, while she reconfigures.
+    // His auto-attacks at the main tank (BossAutoAttacks), which only show: one each Every while he can reach the
+    // tank, the beat standing still through a bar of his. Hello World's first comes 3.08 s after that raidwide's action,
+    // and after each Latent Defect the next comes AfterLatentDefect from its bar's start (UNVERIFIED: what holds it so
+    // long; it has come 10.2 to 14.1 s after). Monitors' first comes with what was left of the beat before Critical
+    // Error's bar, 1.47 s after its action, and none comes from his teleport ahead of Oversampled Wave Cannon on.
+    public static class P3AutoAttack
+    {
+        public const float Every = 3.03f;
+        public const float FirstInHelloWorld = 3.18f;
+        public const float AfterLatentDefect = 13.3f;
+        public const float FirstInMonitors = 1.57f;
+        public const float NoneInMonitorsFrom = 18.27f;
+    }
+
     public static class P3BattleTalkId
     {
         public const uint Evaluation = 35805;
