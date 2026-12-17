@@ -59,6 +59,12 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
     // faces; he turns untargetable 6.02 s in, and by 7 s the three stand on their spots.
     public const float TrioUntargetableAfter = 6.02f;
     public const float TrioOnTheirSpotsAfter = 7.0f;
+    // The three warp out from beside him a little after he turns untargetable, and back in on their spots just after
+    // they are there.
+    public const float TrioWarpsOutAfter = 6.05f;
+    public const float TrioWarpsInAfter = 7.15f;
+    // He shows in the middle as the phase begins, a second before Seventh Umbral Era.
+    public const float HeArrivesAt = T - 0.95f;
     private const float NaelBesideHimOut = 6.8f;
     private const float NaelBesideHimAt = 225f;
     private const float TwintaniaBesideHimOut = 8.2f;
@@ -123,6 +129,7 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
         strat = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<UcobP3BahamutPrimeState>)AiStrats[idx] : null;
         strat?.Run(state, world);
 
+        clock.Add(HeArrivesAt, () => Warps.Play(world, bahamut, TimelineId.BahamutArrives));
         Transition();
         Quickmarch();
         Blackfire();
@@ -158,7 +165,7 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
             Level: UcobConstants.Level,
             Targetable: false,
             EnemyList: EnemyListMode.Always,
-            Visibility: SpawnVisibility.Visible,
+            Visibility: state.StartsWith == UcobP3BahamutPrimePart.SeventhUmbralEra ? SpawnVisibility.HiddenUntilShown : SpawnVisibility.Visible,
             Placement: state.StartsWith == UcobP3BahamutPrimePart.Heavensfall
                 ? FellruinSpot(state.FellruinLinkOf(UcobP3Boss.Bahamut))
                 : new Placement(Vector3.Zero, HeadingTo(180f)),
@@ -247,20 +254,25 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
         if (LivingOrNext(seat) is { } tank) him.SetTarget(tank, follow: false);
     }
 
-    // Back from a trio to the middle, facing south.
+    // Back from a trio to the middle, facing south, by a warp. UNVERIFIED: he shows there about a second before he turns
+    // targetable, here with it.
     private void BackToTheMiddle(PartyRole seat)
     {
         bahamut?.TeleportTo(new Placement(Vector3.Zero, HeadingTo(180f)));
+        bahamut?.PlayActionTimeline(ActionTimelineId.WarpEnd);
         HeTakes(seat);
     }
 
     // -- The trios --
 
-    // The bar, then the trio's own: untargetable, the three on their spots, and the two leaving once it is played.
-    private void Trio(float at, uint trioId, Func<(Placement Bahamut, Placement Nael, Placement Twintania)> spots, float? theyLeaveAt)
+    // The bar, then the trio's own: untargetable, the three warping onto their spots, and the two leaving once it is
+    // played, warping out unless `theyFade`.
+    private void Trio(float at, uint trioId, Func<(Placement Bahamut, Placement Nael, Placement Twintania)> spots, float? theyLeaveAt,
+        bool theyFade = false)
     {
         clock.Add(at, () => TrioBar(trioId));
         clock.Add(at + TrioUntargetableAfter, HeLeavesHisTank);
+        clock.Add(at + TrioWarpsOutAfter, () => TheyWarp(ActionTimelineId.WarpStart, ActionTimelineId.WarpStart2));
         clock.Add(at + TrioOnTheirSpotsAfter, () =>
         {
             var (his, hers, twins) = spots();
@@ -268,7 +280,16 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
             nael?.TeleportTo(hers);
             twintania?.TeleportTo(twins);
         });
-        if (theyLeaveAt is { } leave) clock.Add(leave, TheyLeave);
+        clock.Add(at + TrioWarpsInAfter, () => TheyWarp(ActionTimelineId.WarpEnd, ActionTimelineId.WarpEnd2));
+        if (theyLeaveAt is { } leave) clock.Add(leave, theyFade ? TheyLeave : TheyWarpAway);
+    }
+
+    // Nael and Bahamut take the plain warps, Twintania the 2s.
+    private void TheyWarp(ushort plain, ushort twintanias)
+    {
+        bahamut?.PlayActionTimeline(plain);
+        nael?.PlayActionTimeline(plain);
+        twintania?.PlayActionTimeline(twintanias);
     }
 
     private void TrioBar(uint trioId)
@@ -279,11 +300,13 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
         var facing = BearingOf(him.Rotation);
         nael = SpawnBeside(BNpcBaseId.Nael, BNpcNameId.Nael, NaelBesideHimOut, facing + NaelBesideHimAt, him);
         twintania = SpawnBeside(BNpcBaseId.Twintania, BNpcNameId.Twintania, TwintaniaBesideHimOut, facing + TwintaniaBesideHimAt, him);
+        Warps.Play(world, nael, ActionTimelineId.WarpEnd);
+        Warps.Play(world, twintania, ActionTimelineId.WarpEnd2);
         state.Nael = nael;
         state.Twintania = twintania;
     }
 
-    // UNVERIFIED: that neither shows in the enemy list.
+    // They warp in beside him with his bar. UNVERIFIED: that neither shows in the enemy list.
     private SimEnemy? SpawnBeside(uint baseId, uint nameId, float distance, float bearing, SimEnemy him)
         => world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: baseId,
@@ -291,7 +314,7 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
             Level: UcobConstants.Level,
             Targetable: false,
             EnemyList: EnemyListMode.Never,
-            Visibility: SpawnVisibility.Visible,
+            Visibility: SpawnVisibility.HiddenUntilShown,
             Placement: new Placement(him.Position with { Y = 0f } + distance * Dir3(bearing), him.Rotation)));
 
     private void HeLeavesHisTank()
@@ -306,6 +329,12 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
     {
         nael?.FadeOut();
         twintania?.FadeOut();
+    }
+
+    private void TheyWarpAway()
+    {
+        Warps.OutAndAway(world, nael);
+        Warps.OutAndAway(world, twintania, ActionTimelineId.WarpStart2);
     }
 
     // Rim spots, 0 north and clockwise by 45 degrees, facing the middle.

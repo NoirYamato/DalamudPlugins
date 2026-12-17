@@ -544,8 +544,12 @@ public sealed class UcobP2NaelScenario : IScenario
         if (nael is not { } her) return;
         her.SetTargetable(false);
         her.SetTarget(null);
-        her.FadeOut();
-        foreach (var dragon in dragons.Values.OfType<SimEnemy>().Where(dragon => dragon.IsAlive())) dragon.FadeOut();
+        Warps.OutAndAway(world, her);
+        foreach (var dragon in dragons.Values.OfType<SimEnemy>().Where(dragon => dragon.IsAlive()))
+        {
+            dragon.PlayActionTimeline(TimelineId.SpecialDepop);
+            dragon.FadeOut();
+        }
     }
 
     // -- A later start --

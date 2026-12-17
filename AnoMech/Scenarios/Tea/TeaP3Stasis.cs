@@ -80,7 +80,7 @@ public sealed class TeaP3Stasis(TeaP3AlexanderPrime fight)
         }, file, line);
 
     // Everyone living freezes where they stand, and stays so `frozenFor`: neither a bot nor the player can move or act.
-    // At the thaw the weather and the track turn back.
+    // Two arena pieces turn with the freeze, and at the thaw they, the weather and the track turn back.
     public void Freeze(float at, float frozenFor, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         FreezesAt = at;
@@ -93,6 +93,8 @@ public sealed class TeaP3Stasis(TeaP3AlexanderPrime fight)
                 member.StopMoving();
                 member.AddStatus(P3StatusId.TemporalDisplacement, frozenFor);
             }
+            fight.World.Map.AddEffect(P3MapEffect.FrozenSlot1, P3MapEffect.StasisSlot1);
+            fight.World.Map.AddEffect(P3MapEffect.FrozenSlot2, P3MapEffect.StasisSlot2);
         }, file, line);
         fight.At(ThawsAt, () =>
         {
@@ -100,6 +102,8 @@ public sealed class TeaP3Stasis(TeaP3AlexanderPrime fight)
             if (!fight.Played) return;
             fight.World.Map.SetWeather(TeaConstants.Weather.BeyondTime);
             fight.World.SwitchBgm(P3Bgm.FromTheThaw);
+            fight.World.Map.AddEffect(P3MapEffect.ThawSlot1, P3MapEffect.StasisSlot1);
+            fight.World.Map.AddEffect(P3MapEffect.ThawSlot2, P3MapEffect.StasisSlot2);
         }, file, line);
     }
 

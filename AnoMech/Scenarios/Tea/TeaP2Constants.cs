@@ -112,6 +112,16 @@ public static class TeaP2Constants
         public const uint IceMissile = 67;
     }
 
+    // InstanceContentTextData lines Cruise Chaser says: as J Kick lands, just before Verdict's bar and just after Gavel
+    // goes off. UNVERIFIED: how long each shows.
+    public static class P2BattleTalkId
+    {
+        public const uint TemporalInterlopers = 24001;
+        public const uint CommenceFinalJudgment = 24002;
+        public const uint FinalJudgmentPassed = 24003;
+        public const uint DurationMs = 5000;
+    }
+
     // J Kick's change to the arena, which stands from J Kick on. UNVERIFIED: what it shows.
     public static class P2MapEffect
     {

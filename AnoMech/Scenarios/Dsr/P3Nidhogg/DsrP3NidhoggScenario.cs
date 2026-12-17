@@ -38,6 +38,13 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable
 
     private SimWorld world = null!;
     private PhaseClock clock = null!;
+
+    // The arena piece that comes on with him and stays on through the phase, and the yell he gives with Dive from Grace's
+    // bar. UNVERIFIED: what the piece draws.
+    private const byte NidhoggsArenaPiece = 8;
+    private const uint ArenaPieceComesOn = 0x00020001;
+    private const uint ArenaPieceIsOn = 0x00010001;
+    private const uint AllWillPerish = 13589;
     private DsrP3NidhoggState state = null!;
     public DsrP3NidhoggState? LastState { get; private set; }
     // Edge-triggers BuildMidRunUpdateMessage.
@@ -67,6 +74,7 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable
         clock.Add(0.00f, () => world.Map.BattleTalk(BNpcNameId.WanderingMinstrel, BattleTalkId.MinstrelBeforeNidhogg, 5000));
         clock.Add(0.50f, SpawnNidhogg);
         clock.Add(0.50f, SpawnClones);
+        clock.Add(1.50f, () => world.Map.AddEffect(ArenaPieceComesOn, NidhoggsArenaPiece));
         clock.Add(3.00f, () => nidhogg?.Cast(ActionId.FinalChorus, animationLock: 5.1f));
         clock.Add(3.00f, () => nidhogg?.SetVisibleInEnemyList(true));
         clock.Add(3.37f, () => nidhogg?.SetTarget(MainTank, follow: false));
@@ -81,6 +89,7 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable
         clock.Add(16.41f, AutoAttack);
 
         clock.Add(18.42f, () => nidhogg?.VoiceLine(VoiceLineId.DiveFromGrace));
+        clock.Add(18.42f, () => NpcYells.Say(AllWillPerish, BNpcNameId.Nidhogg, "Nidhogg"));
         clock.Add(18.51f, () => nidhogg?.Cast(ActionId.DiveFromGrace, animationLock: 2.1f));
         clock.Add(18.51f, MarkOrders);
         clock.Add(24.25f, MarkJumps);
@@ -157,6 +166,7 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable
                 ? new Placement(new Vector3(spot.X, 0f, spot.Y), 0f).Face(Vector3.Zero)
                 : new Placement(Vector3.Zero, MathF.PI));
         }
+        world.Map.AddEffect(ArenaPieceIsOn, NidhoggsArenaPiece);
         SpawnNidhogg();
         SpawnClones();
         foreach (var order in new[] { 1, 2, 3 }) diveClones[order] = new List<SimEnemy>();

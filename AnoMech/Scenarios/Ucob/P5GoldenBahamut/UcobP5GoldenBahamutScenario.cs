@@ -71,6 +71,7 @@ public sealed class UcobP5GoldenBahamutScenario : IScenario
         if (selectedAi is { } idx && idx < AiStrats.Count) ((IScenarioAi<UcobP5GoldenBahamutState>)AiStrats[idx]).Run(state, world);
 
         clock.Add(0f, ThePhoenixsBlessing);
+        clock.Add(HeShowsAt, () => Warps.Play(world, bahamut, TimelineId.BahamutShows));
         clock.Add(4.95f, HeTurnsTargetableOnTheMainTank);
         clock.Add(5.04f, () => MornAfah(Actions.MornAfah, state.MornAfahTargets[0]));
         AkhMorn(13.17f, Actions.AkhMornShared, Actions.AkhMornSharedRest, hits: 3);
@@ -107,6 +108,10 @@ public sealed class UcobP5GoldenBahamutScenario : IScenario
         if (bahamut is { Targetable: true } boss && boss.Target is { } target) boss.KeepFacing(target);
     }
 
+    // From the start he arrives by his own show timeline; a later start finds him standing. UNVERIFIED: that he is
+    // unseen before it.
+    private const float HeShowsAt = 1.9f;
+
     private void SpawnBahamut()
     {
         bahamut = world.SpawnEnemy(new EnemySpawnConfig(
@@ -115,7 +120,7 @@ public sealed class UcobP5GoldenBahamutScenario : IScenario
             Level: UcobConstants.Level,
             Targetable: false,
             EnemyList: EnemyListMode.Always,
-            Visibility: SpawnVisibility.Visible,
+            Visibility: state.StartsWith == UcobP5GoldenBahamutPart.Start ? SpawnVisibility.HiddenUntilShown : SpawnVisibility.Visible,
             Placement: new Placement(Vector3.Zero, 0f),
             LayoutId: BNpcLayoutId.BahamutPrime,
             Statuses: [new SpawnStatus(StatusId.LohsDaih, (ushort)LohsDaihTransformation)]));

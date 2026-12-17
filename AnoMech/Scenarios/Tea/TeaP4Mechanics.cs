@@ -151,6 +151,13 @@ public sealed partial class TeaP4PerfectAlexander
         At(at, AutoAttacks.Stop, file, line);
     }
 
+    public void Says(float at, uint textId, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (!Played) return;
+            world.Map.BattleTalk(P4ActorId.PerfectAlexanderName, textId, P4BattleTalkId.DurationMs, Alexander.Enemy?.EntityId ?? 0u);
+        }, file, line);
+
     // He turns south as he casts it, and keeps that facing on his spot until he warps out.
     public void FateProjectionAlpha(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(at, () =>

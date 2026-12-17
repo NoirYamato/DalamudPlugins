@@ -4,8 +4,13 @@ namespace AnoMech.Scenarios.Top;
 // (TopP3Constants.OmegaP3) and its Wave Repeater ids and radii.
 public static class TopP4Constants
 {
-    public const byte Weather = TopP3Constants.Weather;             // UNVERIFIED: P3's weather carries on
-    public const ushort Bgm = TopP3Constants.Bgm;                   // UNVERIFIED: P3's track carries on
+    // 176 shows the game files' "P3 latter half" object set, which 79 hides, and that set's map piece (ArenaMapEffect)
+    // is on through all of Blue Screen. UNVERIFIED in game; 89 (the "p4" boss set) is the other candidate.
+    public const byte Weather = 176;
+    // On from before Omega is targetable again until the phase ends.
+    public const byte ArenaMapEffect = 0x14;
+    // P3's track carries on: the music changes next at P5.
+    public const ushort Bgm = TopP3Constants.Bgm;
     public const uint OmegaHelper = TopP3Constants.OmegaHelper;
 
     public static class P4ActionId
@@ -19,6 +24,25 @@ public static class TopP4Constants
         public const uint WaveCannonBeam = 31614;                   // helper->self, instant, rect 100 x 6; one per player
         public const uint WaveCannonRepeat = 31616;                 // helper->self, 5.3s, rect 100 x 6; down the aimed lines
         public const uint LineStack = 31615;                        // helper->self, instant, rect 100 x 6
+    }
+
+    // Omega's form: AtStart from his return, then two more, each a little after a line stack and before one of his
+    // lines below. UNVERIFIED: whether they follow his health, which the sim doesn't track.
+    public static class OmegaModelState
+    {
+        public const byte AtStart = 0x0B;
+        public const byte Second = 0x05;
+        public const byte Third = 0x06;
+    }
+
+    public const ushort InfiniteLimit = 3450;                       // on Omega from his return
+
+    // InstanceContentTextData lines Omega says through the phase.
+    public static class P4BattleTalkId
+    {
+        public const uint DefeatUnacceptable = 35812;               // 0x8BE4, 6 s
+        public const uint StructuralLimitations = 35813;            // 0x8BE5, 4 s
+        public const uint StructuralFailure = 35814;                // 0x8BE6, 6 s
     }
 
     public static class P4Duration

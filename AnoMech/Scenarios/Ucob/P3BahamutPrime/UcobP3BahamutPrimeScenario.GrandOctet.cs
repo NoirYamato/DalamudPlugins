@@ -14,8 +14,8 @@ namespace AnoMech.Scenarios.Ucob.P3BahamutPrime;
 // middle. Every player gets one dive marker: Nael's, whose dive aims where its player stood as it came; the dragons',
 // one every 2 s, each dragon diving in turn round the rim from Bahamut at its player as its bar starts and leaving
 // after; Bahamut's, which his dive follows a second; Twintania's, which hers follows a second. Four towers 11 y out;
-// Megaflare's markers on a tank, a healer and two DPS, its stack on one of them; twisters under four players. The run
-// ends as the twisters go.
+// Megaflare's markers on a tank, a healer and two DPS, its stack on one of them; twisters under four players. Bahamut
+// warps in on the north rim facing the middle and rises out of the arena; the run ends as the twisters go.
 public sealed partial class UcobP3BahamutPrimeScenario
 {
     public const float OctetNaelMarkerAt = GO + 12.27f;
@@ -32,6 +32,8 @@ public sealed partial class UcobP3BahamutPrimeScenario
     public const float OctetStackAt = GO + 41.45f;
     public const float OctetTwistersAt = GO + 43.56f;
     public const float OctetEndsAt = OctetTwistersAt + UcobTwisters.LastsFor + 0.1f;
+    public const float OctetBahamutWarpsNorthAt = GO + 47.93f;
+    public const float OctetBahamutGoesUpAt = GO + 49.43f;
 
     // Bahamut's dive followed its player for about a second; Twintania's turned 45 degrees after its bar.
     // UNVERIFIED: how long hers follows.
@@ -80,6 +82,12 @@ public sealed partial class UcobP3BahamutPrimeScenario
         clock.Add(OctetStackAt, () => MegaflareStack(state.OctetStackOn,
             state.OctetTankLimitBreak3 ? Actions.MegaflareStackUnderTankLimitBreak3 : Actions.MegaflareStack));
         clock.Add(OctetTwistersAt, () => twisters.Drop(world, Living(state.OctetTwisters)));
+        clock.Add(OctetBahamutWarpsNorthAt, () =>
+        {
+            bahamut?.TeleportTo(OnTheRim(Geometry.P3RimRadius, 0f));
+            bahamut?.PlayActionTimeline(ActionTimelineId.WarpEnd);
+        });
+        clock.Add(OctetBahamutGoesUpAt, () => bahamut?.PlayActionTimeline(TimelineId.BahamutGoesUp));
         clock.Add(OctetEndsAt, () => { });
     }
 

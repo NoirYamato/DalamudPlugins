@@ -113,6 +113,7 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
 
     private void FateCalibrationAlphaIntoTheFirstBusters(float start)
     {
+        fight.Says(start + 1.55f, P4BattleTalkId.FutureSimulation);
         fight.FateProjectionAlpha(start + 2.0f);
         fight.SetsTheFloor(start + 8.08f, P4MapEffect.Calibrating);
         fight.Projections.Project(start + 8.12f, start + 8.12f, state.AlphaOrder);
@@ -222,6 +223,7 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
     // He falls when he did on the user's one clear: no health is played, and the enrage is not.
     private void TemporalPrisonIntoTheKill(float start)
     {
+        fight.Says(start + 1.5f, P4BattleTalkId.TemporalPrison);
         fight.Prison.TemporalInterference(start + 2.0f);
         fight.Prison.JailsReady(start + 7.01f);
         fight.TakesModelState(start + 8.13f, P4ModelState.Calibrating);

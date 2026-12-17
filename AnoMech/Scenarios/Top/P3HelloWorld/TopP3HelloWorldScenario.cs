@@ -82,6 +82,7 @@ public sealed class TopP3HelloWorldScenario : IScenario
             ((IScenarioAi<TopP3HelloWorldState>)AiStrats[idx]).Run(state, world);
 
         world.Events.Add(0f, SpawnOmegaAndHelpers);
+        world.Events.Add(0f, () => omega?.BattleTalk(P3BattleTalkId.HelloWorld, P3BattleTalkId.DurationMs));
         world.Events.Add(0.1f, () => omega?.Cast(Actions.HelloWorld));
         world.Events.Add(5f, ApplyHelloWorldDebuffs);
         world.Events.Add(8f, () => TurnSmellsIntoBugs(firstResolve: 29.1f));

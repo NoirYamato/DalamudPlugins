@@ -97,6 +97,17 @@ public class UcobConstants
         public const uint Helper = 0x18D6;
     }
 
+    // ActionTimeline rows the bosses play beside Core's warps (Twintania takes the warps' 2s, Nael and Bahamut the plain).
+    public static class TimelineId
+    {
+        public const ushort ArmourBreaks = 148;                     // battle/partsbreak, Twintania as she drops a neurolink
+        public const ushort SpecialDepop = 143;                     // specialpop/specialdepop, the dragons leaving after P2
+        public const ushort BahamutArrives = 4561;                  // mon_sp/show/mon_sp001, P3's start
+        public const ushort BahamutShows = 4562;                    // mon_sp/show/mon_sp002, Golden Bahamut's arrival
+        public const ushort BahamutGoesUp = 3216;                   // mon_sp016, after Grand Octet
+        public const ushort BahamutComesDown = 3217;                // mon_sp017, as Golden Bahamut takes over
+    }
+
     public static class ModelCharaId
     {
         // The helper's own model, which is never drawn. Nael Geminus's and Twintania's rows carry their bosses' models,

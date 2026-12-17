@@ -78,14 +78,33 @@ public sealed class TopP6GauntletScenario : IScenario
         if (parts.Plays(Exaflares1)) ExaflaresIntoWaveCannon(parts.Start(Exaflares1));
         if (parts.Plays(CosmoArrow2)) CosmoArrowIntoWaveCannon(parts.Start(CosmoArrow2));
         if (parts.Plays(Exaflares2)) ExaflaresIntoCosmoDive(parts.Start(Exaflares2));
-        if (parts.Plays(CosmoMeteor)) alphaOmega.CosmoMeteor(parts.Start(CosmoMeteor) + 1.9f, state.MeteorRolls, limitBreaks);
+        if (parts.Plays(CosmoMeteor)) CosmoMeteorWithItsLines(parts.Start(CosmoMeteor) + 1.9f);
         if (parts.Plays(MagicNumber)) MagicNumbersIntoTheEnrage(parts.Start(MagicNumber));
     }
 
     public void Tick(float delta, float elapsed) => limitBreaks?.Tick();
 
+    private void CosmoMeteorWithItsLines(float castAt)
+    {
+        Says(castAt - P6BattleTalkId.TestNearsItsEndBeforeCosmoMeteor, P6BattleTalkId.TestNearsItsEnd);
+        Says(castAt, P6BattleTalkId.ColossalImpact);
+        alphaOmega.CosmoMeteor(castAt, state.MeteorRolls, limitBreaks);
+    }
+
+    // A line due before the run's first frame isn't said.
+    private void Says(float at, uint line)
+    {
+        if (at < 0f) return;
+        world.Events.Add(at, () => alphaOmega.Enemy?.BattleTalk(line, P6BattleTalkId.DurationMs));
+    }
+
+    private void SaysBeforeTheBar(float castAt, uint line) => Says(castAt - P6BattleTalkId.BeforeTheBar, line);
+
     private void CosmoMemoryIntoCosmoDive(float start)
     {
+        SaysBeforeTheBar(start + CosmoMemoryAt, P6BattleTalkId.PathThroughTheExpanse);
+        SaysBeforeTheBar(start + 16.3f, P6BattleTalkId.TenMillionSuns);
+        SaysBeforeTheBar(start + 31.4f, P6BattleTalkId.VelocityOfAWyrm);
         alphaOmega.CosmoMemory(start + CosmoMemoryAt, limitBreaks);
         alphaOmega.Autos(start + 12.0f);
         alphaOmega.CosmoArrow(new TopP6Exasquares(state.Arrow1InFirst, start + 16.3f));
@@ -95,7 +114,9 @@ public sealed class TopP6GauntletScenario : IScenario
 
     private void ExaflaresIntoWaveCannon(float start)
     {
-        alphaOmega.UnlimitedWaveCannon(UnlimitedWaveCannon1(state));
+        var unlimitedWaveCannon = UnlimitedWaveCannon1(state);
+        SaysBeforeTheBar(unlimitedWaveCannon.CastAt, P6BattleTalkId.FlamesOfTheDragonstar);
+        alphaOmega.UnlimitedWaveCannon(unlimitedWaveCannon);
         alphaOmega.WaveCannon(start + 25.1f, state.Lasers1.List, state.WildCharge1Target);
         alphaOmega.Autos(start + 40.5f);
     }
@@ -121,9 +142,13 @@ public sealed class TopP6GauntletScenario : IScenario
     private void MagicNumbersIntoTheEnrage(float start)
     {
         var magicNumber2At = start + 18.0f;
+        var runMiAt = start + 32.1f;
+        Says(start + 1.9f, P6BattleTalkId.FeebleSpecies);
+        Says(magicNumber2At, P6BattleTalkId.IncomprehensibleStrength);
+        Says(runMiAt, P6BattleTalkId.AlphasInsight);
+        Says(runMiAt + P6BattleTalkId.ProofAfterRunMi, P6BattleTalkId.Proof);
         alphaOmega.MagicNumber(start + 1.9f, limitBreaks);
         alphaOmega.MagicNumber(magicNumber2At, limitBreaks, () => TheHumansWentAtMagicNumber1(start, magicNumber2At));
-        var runMiAt = start + 32.1f;
         alphaOmega.RunMi(runMiAt, limitBreaks);
         var runMiLands = TopP6AlphaOmega.RunMiLandsAt(runMiAt);
         HoldTheHumanTo(TopP6LimitBreakDuty.Enrage, runMiAt, runMiLands - HumansLimitBreak3Cast(), TopP6LimitBreaks.EnrageMeleeRule, landsBy: runMiLands);

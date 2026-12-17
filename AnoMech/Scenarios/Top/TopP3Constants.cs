@@ -73,6 +73,18 @@ public static class TopP3Constants
         public const uint VoidZoneArg2 = 3;
     }
 
+    // InstanceContentTextData lines through the intermission, then Omega's at Hello World's bar. UNVERIFIED: that Omega-M
+    // speaks the intermission's four, while she reconfigures.
+    public static class P3BattleTalkId
+    {
+        public const uint Evaluation = 35805;
+        public const uint FinalAnalysis = 35806;
+        public const uint Blips = 35807;
+        public const uint ExperimentConcluded = 35808;
+        public const uint HelloWorld = 35809;
+        public const uint DurationMs = 6000;
+    }
+
     public static class P3TimelineId
     {
         public const ushort OmegaShow = 4561;                       // mon_sp/show/mon_sp001, Omega's slow appearance

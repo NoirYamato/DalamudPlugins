@@ -142,6 +142,18 @@ public static class TeaP3Constants
     {
         public const uint DivineJudgment = 0x00080004;
         public const byte DivineJudgmentSlot = 3;
+
+        // Two arena pieces turn as P2 hands over to him, some seconds before Temporal Stasis's bar, then as time stands
+        // still and again at the thaw.
+        public const byte StasisSlot1 = 1;
+        public const byte StasisSlot2 = 2;
+        public const byte BeforeTheStasisSlot = 7;
+        public const uint BeforeTheStasisSlot7 = 0x00020004;
+        public const uint BeforeTheStasisSlot2 = 0x00020001;
+        public const uint FrozenSlot1 = 0x00200010;
+        public const uint FrozenSlot2 = 0x00800040;
+        public const uint ThawSlot1 = 0x00020001;
+        public const uint ThawSlot2 = 0x00200001;
     }
 
     public static class P3TetherId

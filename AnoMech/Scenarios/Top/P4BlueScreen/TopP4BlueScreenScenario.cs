@@ -59,6 +59,7 @@ public sealed class TopP4BlueScreenScenario : IScenario
             ((IScenarioAi<TopP4BlueScreenState>)AiStrats[idx]).Run(state, world);
 
         world.Events.Add(0f, SpawnOmegaAndHelpers);
+        world.Events.Add(2.9f, () => omega?.BattleTalk(P4BattleTalkId.DefeatUnacceptable, 6000));
         // Omega's teleport just before the cast (31558) would only move him onto the spot he already holds.
         world.Events.Add(3f, () => omega?.Cast(P4ActionId.WaveCannonCast));
         world.Events.Add(5.6f, () => MarkStackTargets(0));
@@ -79,16 +80,20 @@ public sealed class TopP4BlueScreenScenario : IScenario
         world.Events.Add(22.1f, () => ringHelper?.Cast(Actions.WaveRepeaterRing4));
         world.Events.Add(23.4f, () => omega?.Cast(P4ActionId.WaveCannonVisual2));
         world.Events.Add(23.71f, () => FireLineStacks(1));
+        world.Events.Add(24.1f, () => omega?.SetModelState(OmegaModelState.Second));
         world.Events.Add(25.94f, () => MarkStackTargets(2));
+        world.Events.Add(28.4f, () => omega?.BattleTalk(P4BattleTalkId.StructuralLimitations, 4000));
         world.Events.Add(28.53f, AimEveryonesLine);
         world.Events.Add(28.53f, () => ringHelper?.Cast(Actions.WaveRepeater, Vector3.Zero));
         world.Events.Add(28.53f, () => omega?.Cast(P4ActionId.WaveCannonVisual3));
         world.Events.Add(29.06f, FireBeams);
         world.Events.Add(33.65f, () => omega?.Cast(P4ActionId.WaveCannonVisual4));
         world.Events.Add(33.96f, () => FireLineStacks(2));
+        world.Events.Add(34.3f, () => omega?.SetModelState(OmegaModelState.Third));
         world.Events.Add(35.65f, () => ringHelper?.Cast(Actions.WaveRepeaterRing2));
         world.Events.Add(37.7f, () => ringHelper?.Cast(Actions.WaveRepeaterRing3));
         world.Events.Add(39.75f, () => ringHelper?.Cast(Actions.WaveRepeaterRing4));
+        world.Events.Add(40.6f, () => omega?.BattleTalk(P4BattleTalkId.StructuralFailure, 6000));
     }
 
     // Casts on an actor spawned the same frame play no animation, so everything that casts exists from the
@@ -101,7 +106,9 @@ public sealed class TopP4BlueScreenScenario : IScenario
             NameId: BNpcNameId.OmegaFinal,
             Level: 90,
             Targetable: true,
-            Placement: OmegaSpot));
+            Placement: OmegaSpot,
+            Statuses: [new(InfiniteLimit)],
+            ModelState: OmegaModelState.AtStart));
         ringHelper = SpawnHelper();
         foreach (var role in PerRole.All)
         {

@@ -162,16 +162,20 @@ public sealed class UcobP4TwintaniaNaelScenario : IScenario
             if (boss is { Targetable: true } it && it.IsAlive() && it.Target is { } target) it.KeepFacing(target);
     }
 
+    // From the favour the two warp in, Nael by the plain warp and Twintania by her own, about one and a half seconds
+    // before the run's start; here as it starts. A later start finds them standing.
     private void SpawnBothAndBahamutPrime()
     {
+        var theyWarpIn = state.StartsWith == UcobP4TwintaniaNaelPart.Favour;
+        var visibility = theyWarpIn ? SpawnVisibility.HiddenUntilShown : SpawnVisibility.Visible;
         twintania = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.Twintania,
             NameId: BNpcNameId.Twintania,
             Level: UcobConstants.Level,
             Targetable: false,
             EnemyList: EnemyListMode.Always,
-            Visibility: SpawnVisibility.Visible,
-            Placement: new Placement(state.StartsWith == UcobP4TwintaniaNaelPart.Favour ? TwintaniaComesIn : TwintaniaStands, 0f)));
+            Visibility: visibility,
+            Placement: new Placement(theyWarpIn ? TwintaniaComesIn : TwintaniaStands, 0f)));
         twintania?.SetProvokable(true);
         nael = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.Nael,
@@ -179,10 +183,15 @@ public sealed class UcobP4TwintaniaNaelScenario : IScenario
             Level: UcobConstants.Level,
             Targetable: false,
             EnemyList: EnemyListMode.Always,
-            Visibility: SpawnVisibility.Visible,
+            Visibility: visibility,
             Placement: new Placement(NaelStands, 0f)));
         nael?.SetProvokable(true);
         nael?.AddStatus(StatusId.DamageUp, 9999f);
+        if (theyWarpIn)
+        {
+            Warps.Play(world, nael, ActionTimelineId.WarpEnd);
+            Warps.Play(world, twintania, ActionTimelineId.WarpEnd2);
+        }
         bahamutPrime = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.Helper,
             NameId: BNpcNameId.BahamutPrime,

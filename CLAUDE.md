@@ -182,7 +182,8 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   for Westhogg. Upstream's `DsrP3NidhoggScenarioTests` pass `NaStrat = 1`. And its Start from (below):
   `DsrP3NidhoggParts.cs`, the part on its overrides, settings row and State (`FromNetworkReplay` takes it, defaulting
   to the first), its scenario's and strat's times on the phase's clock, the scenario's later start (`PickUpMidPhase`)
-  and the strat's `StartSpots`;
+  and the strat's `StartSpots`; and in its scenario, Nidhogg's arena piece (map effect 8) turning on as the phase
+  starts, on at once on a later start, and his yell before Dive from Grace;
 - UCoB (below), in upstream's `UcobZone` and its `P5` phase: NoirMech's "Neurolinks + Dives" waymark preset ahead of
   upstream's Aether Markers, the seats every UCoB strat places by (`UcobSeats.cs`), P5's ids and actions added to
   upstream's `UcobConstants.cs` and `UcobActions.cs`, `Core/Game/Party/TankPresses.cs` (a tank's invulnerability and
@@ -193,7 +194,9 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   each with an `[LPDU] Light PF` strat, and `UcobZone.P1`, `UcobZone.P2`, `UcobZone.P3` and `UcobZone.P4`, each on its
   own weather (`UcobZone.TwintaniasWeather` and the rest, with `UcobZone.TurnTo` and the arena objects' beats each phase
   plays, UCoB below), and in upstream's `UcobConstants.cs` the helper's model the unseen casters take
-  (`ModelCharaId.Unseen`). In upstream's `ScenarioCatalog.cs` they take the place of
+  (`ModelCharaId.Unseen`) and the bosses' own timelines (`TimelineId`: Twintania's armour breaking, the dragons
+  leaving, Bahamut Prime's arrival, rise and Golden Bahamut's show), played with the warps through
+  `Core/Game/Warps.cs`, which waits for a spawn to land before it plays one. In upstream's `ScenarioCatalog.cs` they take the place of
   upstream's P5 Exaflares drill (their `using`s and entries, P1 first); the drill's State takes its boss cast's time and its strat a spot along the lanes to hold and the run's start on Golden Bahamut's clock (`runStartsAt`), all defaulting to upstream's,
   so its files and tests stay, off the menu; and in upstream's `README.md`, their lines under UCoB in place of the
   drill's;

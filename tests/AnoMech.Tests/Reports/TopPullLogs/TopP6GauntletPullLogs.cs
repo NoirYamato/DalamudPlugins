@@ -44,7 +44,7 @@ internal sealed class TopP6GauntletPullLogs : ITopPullLogMeasures
             () => SimSource.Assigned(Scenario, "private const float UnlimitedWaveCannonAt =")),
         new("Cosmo Dive 2", ActionId.CosmoDive, 2, TopP6GauntletPart.Exaflares2, () => SimSource.PartTime(Scenario, "alphaOmega.CosmoDive(start + ", 2)),
         new("Cosmo Meteor", P6ActionId.CosmoMeteor, 1, TopP6GauntletPart.CosmoMeteor,
-            () => SimSource.FightTime(Scenario, "alphaOmega.CosmoMeteor(parts.Start(CosmoMeteor) + ")),
+            () => SimSource.FightTime(Scenario, "CosmoMeteorWithItsLines(parts.Start(CosmoMeteor) + ")),
         new("Magic Number 1", P6ActionId.MagicNumber, 1, TopP6GauntletPart.MagicNumber, () => SimSource.PartTime(Scenario, "alphaOmega.MagicNumber(start + ")),
         new("Magic Number 2", P6ActionId.MagicNumber, 2, TopP6GauntletPart.MagicNumber, () => SimSource.PartTime(Scenario, "var magicNumber2At = start + ")),
         new("Run: ****mi*", P6ActionId.RunMi, 1, TopP6GauntletPart.MagicNumber, () => SimSource.PartTime(Scenario, "var runMiAt = start + ")),

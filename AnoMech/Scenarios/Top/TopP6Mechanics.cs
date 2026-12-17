@@ -510,6 +510,7 @@ public sealed class TopP6CosmoMeteor(SimWorld world, TopP6AlphaOmega alphaOmega,
         alphaOmega.At(castAt + P6Duration.CosmoMeteorFlareMarkers, () => MarkTheFlares(rolls.Flares), file, line);
         alphaOmega.At(castAt + P6Duration.CosmoMeteorFlaresAndStack, () => LandTheFlaresAndTheStack(rolls), file, line);
         alphaOmega.At(castAt + P6Duration.CosmoMeteorFinish, () => alphaOmega.Cast(Actions.CosmoMeteorFinish), file, line);
+        ScheduleTheLook(castAt, file, line);
         limitBreaks.Resolved += KillTheAddsItHits;
         alphaOmega.At(castAt + P6Duration.CometsEnrage, () => Enrage(comets, () => CometsEnraged + WhatTheHumanCaught(cometsTheHumanCaught)), file, line);
         alphaOmega.At(castAt + P6Duration.MeteorsEnrage, () =>
@@ -517,6 +518,26 @@ public sealed class TopP6CosmoMeteor(SimWorld world, TopP6AlphaOmega alphaOmega,
             Enrage(meteors, () => MeteorsEnraged + WhatTheHumanCaught(meteorsTheHumanCaught));
             limitBreaks.Resolved -= KillTheAddsItHits;
         }, file, line);
+    }
+
+    private void ScheduleTheLook(float castAt, string file, int line)
+    {
+        alphaOmega.At(castAt + P6CosmoMeteorLook.StatusOn,
+            () => alphaOmega.Enemy?.AddStatusParam(P6CosmoMeteorLook.VisualEffectStatus, P6CosmoMeteorLook.VisualEffectParam), file, line);
+        alphaOmega.At(castAt + P6CosmoMeteorLook.ModelStateOn, () => alphaOmega.Enemy?.SetModelState(P6CosmoMeteorLook.ModelState), file, line);
+        alphaOmega.At(castAt + P6CosmoMeteorLook.PiecesOn, () =>
+        {
+            foreach (var piece in P6CosmoMeteorLook.Pieces)
+                world.Map.AddEffect(P6CosmoMeteorLook.PieceOn, piece);
+        }, file, line);
+        alphaOmega.At(castAt + P6CosmoMeteorLook.NinthPieceOnAt,
+            () => world.Map.AddEffect(P6CosmoMeteorLook.NinthPieceOn, P6CosmoMeteorLook.NinthPiece), file, line);
+        foreach (var (piece, at) in P6CosmoMeteorLook.PiecesOff)
+            alphaOmega.At(castAt + at, () => world.Map.AddEffect(P6CosmoMeteorLook.PieceOff, piece), file, line);
+        alphaOmega.At(castAt + P6CosmoMeteorLook.StatusOff,
+            () => alphaOmega.Enemy?.RemoveStatus(P6CosmoMeteorLook.VisualEffectStatus), file, line);
+        alphaOmega.At(castAt + P6CosmoMeteorLook.ModelStateOff,
+            () => alphaOmega.Enemy?.SetModelState(P6CosmoMeteorLook.ModelStateAfter), file, line);
     }
 
     private void SpawnTheAdds()

@@ -35,6 +35,8 @@ public sealed class UcobP1TwintaniaScenario : IScenario
     private const float AutoAttackEvery = 3.04f;
     private const float AutoAttackReachPastHerHitbox = 5f;
     private const float HerNeurolinkAt = 2.92f;
+    // Her armour breaks this long before each neurolink drops.
+    private const float ArmourBreaksBeforeANeurolink = 0.83f;
     private const float FirstDeathSentence = 19.92f;
     private const float SecondDeathSentence = Neurolink1 + 28.64f;
     private const float SecondGenerate = Neurolink1 + 36.55f;
@@ -94,6 +96,7 @@ public sealed class UcobP1TwintaniaScenario : IScenario
         Twisters(10.63f, state.Twisters[0]);
         clock.Add(15.81f, () => FireballOn(Actions.FireballForFive, state.FirstFireball));
         clock.Add(FirstDeathSentence, () => AtHerTarget(Actions.DeathSentence));
+        clock.Add(Neurolink1 - ArmourBreaksBeforeANeurolink, () => twintania?.PlayActionTimeline(TimelineId.ArmourBreaks));
         clock.Add(Neurolink1, LeaveANeurolink);
 
         // From the first neurolink.
@@ -103,6 +106,7 @@ public sealed class UcobP1TwintaniaScenario : IScenario
         clock.Add(SecondDeathSentence, () => AtHerTarget(Actions.DeathSentence));
         clock.Add(SecondGenerate, () => Generate(state.Hatches[1]));
         Twisters(Neurolink1 + 40.94f, state.Twisters[1]);
+        clock.Add(Neurolink2 - ArmourBreaksBeforeANeurolink, () => twintania?.PlayActionTimeline(TimelineId.ArmourBreaks));
         clock.Add(Neurolink2, LeaveANeurolink);
 
         // From the second.
@@ -119,8 +123,9 @@ public sealed class UcobP1TwintaniaScenario : IScenario
         LiquidHells(Neurolink2 + 57.71f, Farthest);
         clock.Add(Neurolink2 + 63.41f, () => Generate(state.Hatches[4]));
         clock.Add(SheTurnsUntargetable, SheGoesUntargetable);
+        clock.Add(Neurolink3 - ArmourBreaksBeforeANeurolink, () => twintania?.PlayActionTimeline(TimelineId.ArmourBreaks));
         clock.Add(Neurolink3, LeaveANeurolink);
-        clock.Add(SheLeaves, () => twintania?.FadeOut());
+        clock.Add(SheLeaves, () => Warps.OutAndAway(world, twintania, ActionTimelineId.WarpStart2));
 
         for (var swing = FirstSwing; swing < SheTurnsUntargetable; swing += AutoAttackEvery) clock.Add(swing, SwingAtHerTarget);
     }

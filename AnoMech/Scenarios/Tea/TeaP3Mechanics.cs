@@ -191,7 +191,12 @@ public sealed partial class TeaP3AlexanderPrime
 {
     // The track BJCC's fall leaves playing, from the run's start.
     public void BeforeTheStasis(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
-        => At(at, () => world.SwitchBgm(P3Bgm.BeforeTheStasis), file, line);
+        => At(at, () =>
+        {
+            world.SwitchBgm(P3Bgm.BeforeTheStasis);
+            world.Map.AddEffect(P3MapEffect.BeforeTheStasisSlot7, P3MapEffect.BeforeTheStasisSlot);
+            world.Map.AddEffect(P3MapEffect.BeforeTheStasisSlot2, P3MapEffect.StasisSlot2);
+        }, file, line);
 
     // His bar, cast facing south from his spot north of the middle, which he keeps until he warps out.
     public void TemporalStasis(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)

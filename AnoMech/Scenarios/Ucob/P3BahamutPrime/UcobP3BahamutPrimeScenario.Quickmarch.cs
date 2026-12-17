@@ -35,7 +35,7 @@ public sealed partial class UcobP3BahamutPrimeScenario
     private void Quickmarch()
     {
         var bearing = 45f * (int)state.QuickmarchSpot;
-        Trio(Q, ActionId.QuickmarchTrio, () => QuickmarchSpots(bearing), QuickmarchTheyLeaveAt);
+        Trio(Q, ActionId.QuickmarchTrio, () => QuickmarchSpots(bearing), QuickmarchTheyLeaveAt, theyFade: true);
         clock.Add(QuickmarchDiveBarsAt, () =>
         {
             bahamut?.Cast(Actions.MegaflareDive);

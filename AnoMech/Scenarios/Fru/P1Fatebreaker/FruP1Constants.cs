@@ -9,6 +9,19 @@ public static class FruP1Constants
     public const byte P1Weather = 2;
     // UNVERIFIED: BGM_EX5_Ban_13, the row before the Usurper's, taken as Fatebreaker's.
     public const ushort P1Bgm = 20134;
+    // The arena in thick fog, while Utopian Sky's images are Concealed: the fight's white-out, the zone's weather that
+    // draws the P1 arena fogged. UNVERIFIED: that the fight turns to this weather for it.
+    public const byte UtopianSkyFog = 4;
+
+    // InstanceContentTextData 41800 + index, sent through the duty director as the other phases' lines are.
+    // UNVERIFIED: when each is said, as he walks in and with Utopian Sky's bar.
+    public static class P1BattleTalk
+    {
+        public const uint Director = 0x80000027;
+        public const uint OnlyOneFitToProtectHer = 0x0;
+        public const uint ShowMeYourStrength = 0x1;
+        public const uint Shows = 0x2;
+    }
 
     public static class P1BNpcBaseId
     {
@@ -89,6 +102,12 @@ public static class FruP1Constants
         public const ushort PowderMarkTrail = 4166;
         // Burnished Glory's, not the Bleeding (3078) of later phases.
         public const ushort BurnishedGloryBleed = 2951;
+        // On Utopian Sky's images from a few seconds after they appear until just before their Blasting Zone.
+        public const ushort Concealed = 1621;
+        // On each Bound of Faith prey from just after its tether, Prey until the stack lands.
+        public const ushort Prey = 1051;
+        public const ushort FatedBurnMark = 4165;
+        public const float FatedBurnMarkLasts = 15f;
     }
 
     public static class P1TetherId

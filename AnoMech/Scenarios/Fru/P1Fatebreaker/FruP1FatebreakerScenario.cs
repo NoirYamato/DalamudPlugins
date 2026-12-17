@@ -95,6 +95,7 @@ public sealed class FruP1FatebreakerScenario : IScenario
         clock = new PhaseClock(world.Events, state.StartsAt);
         world.Events.Add(0f, SpawnFatebreaker);
         if (state.StartsWith != FruP1FatebreakerPart.Pull) world.Events.Add(0f, PickUpMidPhase);
+        clock.Add(0.3f, () => Says(P1BattleTalk.OnlyOneFitToProtectHer));
         clock.Add(0.6f, () => fatebreaker?.MoveTo(Vector3.Zero, WalksToTheMiddle));
         clock.Add(2.6f, () => TakesHisTarget(PartyRole.MainTank));
 
@@ -105,14 +106,19 @@ public sealed class FruP1FatebreakerScenario : IScenario
         clock.Add(24.7f, () => TakesHisTarget(PartyRole.OffTank));
         clock.Add(28.75f, Reposition);
 
+        clock.Add(31.4f, () => Says(P1BattleTalk.ShowMeYourStrength));
         clock.Add(31.48f, () => fatebreaker?.Cast(Fire(state.UtopianSky) ? Actions.UtopianSkyFire : Actions.UtopianSkyLightning));
         clock.Add(35.46f, () => fatebreaker?.SetTargetable(false));
         clock.Add(35.5f, SpawnUtopianImages);
+        clock.Add(38.8f, () => world.Map.SetWeather(UtopianSkyFog));
+        clock.Add(38.8f, () => { foreach (var image in utopianImages) image.AddStatus(P1StatusId.Concealed); });
         clock.Add(40.7f, () => RaisedSwords(image => image.SetModelState(SwordRaised)));
         clock.Add(40.72f, () => RaisedSwords(image => image.CastFromHelper(Actions.BlastingZoneBar)));
         clock.Add(40.77f, () => BurnMark(PartyRole.MainTank, PartyRole.OffTank));
         clock.Add(49.26f, SecondCyclonicBreak);
         clock.Add(49.76f, () => RaisedSwords(image => image.Cast(Actions.BlastingZone)));
+        clock.Add(49.9f, () => { foreach (var image in utopianImages) image.RemoveStatus(P1StatusId.Concealed); });
+        clock.Add(49.9f, () => world.Map.SetWeather(P1Weather));
         clock.Add(50.55f, Sinbound);
         clock.Add(51.5f, () => FadeAll(utopianImages));
         CyclonicBreak(() => cycloneImage, state.SecondCyclonicBreak, 56.87f);
@@ -125,6 +131,7 @@ public sealed class FruP1FatebreakerScenario : IScenario
         clock.Add(65.33f, () => Bound((image, prey) => image.Cast(Actions.BoundOfFaith, prey)));
         clock.Add(65.4f, () => Leave(cycloneImage));
         clock.Add(65.4f, () => Leave(turnImage));
+        clock.Add(65.6f, () => Bound((_, prey) => { prey.AddStatus(P1StatusId.Prey); prey.AddStatus(P1StatusId.FatedBurnMark, P1StatusId.FatedBurnMarkLasts); }));
         clock.Add(67.39f, () => Brightfire());
         clock.Add(68.5f, () => Leave(westImage));
         clock.Add(74.8f, () => Leave(northImage));
@@ -133,6 +140,7 @@ public sealed class FruP1FatebreakerScenario : IScenario
         clock.Add(76.5f, () => FadeAll(halos));
         clock.Add(77.99f, () => Bound((image, prey) => image.Cast(Actions.SolemnChargeBoundOfFaith, prey)));
         clock.Add(79.32f, () => Bound((image, prey) => image.CastFromHelper(Actions.SinsmokeBoundOfFaith, prey, at: prey.Placement())));
+        clock.Add(79.7f, () => { foreach (var member in world.Party.ActiveMembers()) member.RemoveStatus(P1StatusId.Prey); });
         clock.Add(80.8f, () => { foreach (var image in boundImages) Leave(image); });
 
         // Utopian Sky's leap takes him out of sight; he drops back into the middle as he turns targetable.
@@ -448,6 +456,12 @@ public sealed class FruP1FatebreakerScenario : IScenario
     }
 
     private readonly SimTether?[] boundTethers = new SimTether?[2];
+
+    private void Says(uint line)
+    {
+        if (fatebreaker is { } boss)
+            world.Map.DirectorUpdate(P1BattleTalk.Director, line, P1BattleTalk.Shows, P1BNpcNameId.Fatebreaker, boss.EntityId);
+    }
 
     private void TetherBoundOfFaith()
     {

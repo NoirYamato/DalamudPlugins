@@ -58,6 +58,54 @@ public static class TopP6Constants
         public const uint Flare = 346;                              // the flare lands 8.1s after it
     }
 
+    // InstanceContentTextData lines Alpha Omega says, 6 s each: the first four 0.1 s before the first Cosmo Memory,
+    // Cosmo Arrow, Cosmo Dive and Unlimited Wave Cannon bars, TestNearsItsEnd 7.6 s before Cosmo Meteor's, the next
+    // three with Cosmo Meteor, each Magic Number and Run: ****mi*, and Proof 10 s after that.
+    public static class P6BattleTalkId
+    {
+        public const uint PathThroughTheExpanse = 35828;            // 0x8BF4, Cosmo Memory
+        public const uint TenMillionSuns = 35829;                   // 0x8BF5, Cosmo Arrow
+        public const uint FlamesOfTheDragonstar = 35830;            // 0x8BF6, Unlimited Wave Cannon
+        public const uint VelocityOfAWyrm = 35831;                  // 0x8BF7, Cosmo Dive
+        public const uint TestNearsItsEnd = 35832;                  // 0x8BF8
+        public const uint ColossalImpact = 35833;                   // 0x8BF9, Cosmo Meteor
+        public const uint FeebleSpecies = 35834;                    // 0x8BFA, Magic Number 1
+        public const uint IncomprehensibleStrength = 35835;         // 0x8BFB, Magic Number 2
+        public const uint AlphasInsight = 35836;                    // 0x8BFC, Run: ****mi*
+        public const uint Proof = 35837;                            // 0x8BFD
+        public const uint DurationMs = 6000;
+        public const float BeforeTheBar = 0.1f;
+        public const float TestNearsItsEndBeforeCosmoMeteor = 7.6f;
+        public const float ProofAfterRunMi = 10.0f;
+    }
+
+    // How Cosmo Meteor looks, in seconds from its cast start: Alpha Omega takes a visual-effect status, then a form,
+    // while eight arena pieces fall in with the adds and a ninth comes on; the first six go off one by one, then the
+    // last two, and the form and the status end with the cast's last visual. UNVERIFIED: whether the pieces go off on a
+    // clock, as here, or some seconds after the adds' deaths (4.9 s after the comets', 2.6 s after the meteors' once).
+    public static class P6CosmoMeteorLook
+    {
+        public const ushort VisualEffectStatus = 2056;
+        public const int VisualEffectParam = 0x229;
+        public const float StatusOn = 5.0f;
+        public const float StatusOff = 29.3f;
+        public const byte ModelState = 0x1C;
+        public const byte ModelStateAfter = 0;
+        public const float ModelStateOn = 7.6f;
+        public const float ModelStateOff = 30.1f;
+        public const uint PieceOn = 0x00020004;
+        public const uint PieceOff = 0x00080004;
+        public const uint NinthPieceOn = 0x00020001;
+        public static readonly IReadOnlyList<byte> Pieces = [0x0C, 0x0D, 0x0E, 0x0F, 0x10, 0x11, 0x12, 0x13];
+        public const float PiecesOn = 8.1f;
+        public const byte NinthPiece = 0x15;
+        public const float NinthPieceOnAt = 8.4f;
+        public static readonly IReadOnlyList<(byte Piece, float At)> PiecesOff =
+        [
+            (0x11, 16.6f), (0x10, 16.8f), (0x0C, 16.9f), (0x0F, 17.0f), (0x0D, 17.2f), (0x0E, 17.3f), (0x12, 25.3f), (0x13, 25.6f),
+        ];
+    }
+
     public static class P6Geometry
     {
         // Each exaflare starts on a compass point this far out, so its first explosion only clips the rim, then
