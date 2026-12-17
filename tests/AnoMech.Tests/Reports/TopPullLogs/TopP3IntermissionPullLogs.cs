@@ -18,7 +18,8 @@ internal sealed class TopP3IntermissionPullLogs : ITopPullLogMeasures
 
     // Unnamed actions P2's two Omegas (31561 to 31563) and P3's Omega (31564) use on themselves as the one turns into
     // the other.
-    private static readonly uint[] MergeActions = [31561, 31562, 31563, 31564];
+    private static readonly uint[] MergeActions = [31561, 31562, 31563, ShowsOmega];
+    private const uint ShowsOmega = 31564;
 
     // The intermission's hits land within this many seconds of the first Wave Repeater's cast.
     private const double Length = 30;
@@ -41,7 +42,7 @@ internal sealed class TopP3IntermissionPullLogs : ITopPullLogMeasures
     private readonly LethalHits ringHits = new(), blowHits = new();
     private readonly List<(HitOutcome Outcome, string Detail)> doubledCannons = [], singleCannons = [], loneStacks = [];
     private readonly List<int> stackSizes = [];
-    private int omegaShows, voidZoneEffects, singleKindSets;
+    private int voidZoneEffects, singleKindSets;
 
     // While the void zone's object stood: the closest a player came to the centre and lived on, the first time one stood
     // inside the sim's radius and lived on, and who died soon after standing inside it; times from the first Wave
@@ -162,7 +163,6 @@ internal sealed class TopP3IntermissionPullLogs : ITopPullLogMeasures
         var omega = pull.Combatants.Where(c => c.Added && c.BNpcBase == OmegaP3).Cast<ActCombatant?>().FirstOrDefault();
         if (omega is not { } spawn) return;
         if (spawn.Heading is { } heading) omegaHeadings.Add(heading);
-        omegaShows += pull.Timelines.Count(t => t.Actor == spawn.Actor && t.Timeline == P3TimelineId.OmegaShow);
         foreach (var action in MergeActions)
             if (pull.FirstHit(h => h.Action == action && TopPull.Seconds(waves.Time, h.Time) is > -5 and < 15) is { } merge)
             {
@@ -301,14 +301,17 @@ internal sealed class TopP3IntermissionPullLogs : ITopPullLogMeasures
             SimSource.Line(Scenario, "UNVERIFIED: Omega facing south"), "0 rad", headings.Describe(" rad"),
             headings.Count == 0 ? Verdict.NotInTheseLogs : headings.Max - headings.Min < 0.05 && Math.Abs(headings.Mean) < 0.05 ? Verdict.Matches : Verdict.Differs);
 
-        var (showAt, _) = SimSource.EventTime(Scenario, "PlayActionTimeline(P3TimelineId.OmegaShow)");
-        var merging = string.Join("; ", MergeActions.Where(merges.ContainsKey)
+        // The fight plays his show as the last of the merge's unnamed actions, which carries it as its animation.
+        var (showAt, showSeconds) = SimSource.EventTime(Scenario, "PlayActionTimeline(P3TimelineId.OmegaShow)");
+        var simShow = showSeconds - wavesSeconds;
+        var shows = new Spread(merges.GetValueOrDefault(ShowsOmega) ?? []);
+        var merging = string.Join("; ", MergeActions.Where(a => a != ShowsOmega && merges.ContainsKey(a))
                                                     .Select(a => $"{a} at {new Spread(merges[a]).Describe(" s")}"));
-        yield return new LogFinding(Section, "Omega's appearance (his show timeline), after the first Wave Repeater's cast", showAt,
-            "plays with the first Wave Repeater's cast",
-            (omegaShows == 0 ? $"no pull of {pulls} logs the timeline on Omega" : $"logged {omegaShows} times")
-            + (merging.Length == 0 ? "" : $". The Omegas' own unnamed actions as P2's merge into P3's: {merging}"),
-            omegaShows == 0 ? Verdict.NotInTheseLogs : Verdict.Inconclusive);
+        yield return new LogFinding(Section, $"Omega's appearance (his show timeline, the merge's action {ShowsOmega}), after the first Wave Repeater's cast", showAt,
+            simShow is { } showSim ? $"{Spread.F(showSim)} s" : "not found in the scenario",
+            (shows.Count == 0 ? $"no pull of {pulls} shows the action" : shows.Describe(" s"))
+            + (merging.Length == 0 ? "" : $". P2's Omegas' own unnamed actions as they merge, not played: {merging}"),
+            shows.Count == 0 ? Verdict.NotInTheseLogs : simShow is { } simShowSeconds ? LogFinding.Compare(shows, simShowSeconds, 0.25) : Verdict.Inconclusive);
 
         var (targetableAt, targetableSeconds) = SimSource.EventTime(Scenario, "omega?.SetTargetable(true)");
         var shown = new Spread(targetable);

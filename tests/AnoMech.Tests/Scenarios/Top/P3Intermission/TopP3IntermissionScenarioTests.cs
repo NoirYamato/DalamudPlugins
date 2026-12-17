@@ -297,7 +297,7 @@ public class TopP3IntermissionScenarioTests
             Probe = p =>
             {
                 var boss = p.World.Children.OfType<SimEnemy>().SingleOrDefault(e => e.BNpcBaseId == OmegaP3);
-                foreach (var at in new[] { 0.5f, 9.2f })
+                foreach (var at in new[] { 0.5f, 15.3f })
                     if (p.Crossed(at))
                         hidden[at] = boss?.Proxy is { IsDrawObjectVisible: false };
                 if (!p.Crossed(30f) || boss is null) return;
@@ -310,9 +310,9 @@ public class TopP3IntermissionScenarioTests
         var timelines = rows.Where(r => r["kind"] == "ac" && r["id"] == "0x197" && r["actor"] == omega).ToList();
         Assert.Multiple(() =>
         {
-            Assert.That(hidden, Is.EqualTo(new Dictionary<float, bool> { [0.5f] = true, [9.2f] = true }));
+            Assert.That(hidden, Is.EqualTo(new Dictionary<float, bool> { [0.5f] = true, [15.3f] = true }));
             Assert.That(timelines.Select(r => r["p"]), Is.EqualTo(new[] { $"0x{P3TimelineId.OmegaShow:X}" }), "one show timeline");
-            Assert.That(timelines.Select(r => float.Parse(r["t"], CultureInfo.InvariantCulture)), Has.All.EqualTo(9.3f).Within(0.05f));
+            Assert.That(timelines.Select(r => float.Parse(r["t"], CultureInfo.InvariantCulture)), Has.All.EqualTo(15.35f).Within(0.05f));
         });
     }
 

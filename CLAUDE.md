@@ -1008,7 +1008,9 @@ radius, the void zone's radius and spawn args) are marked UNVERIFIED there; tune
   (the set that warps in first goes off first; the State rolls three left and three right arms onto random
   spots, so a set can be all one kind, which changes only how an arm looks and warps in), Sniper Cannon spreads
   and stacks (their 19s statuses run out 0.1s before both go off), and the void zone, shown from 5.46s after the
-  first Wave Repeater's cast until its model changes 21.4s after it (when it stops killing is UNVERIFIED). Every
+  first Wave Repeater's cast until its model changes 21.4s after it (when it stops killing is UNVERIFIED). Omega
+  stays unseen until his show 6.05s after that cast, when the fight's last merge action plays it; P2's merging
+  bosses are not played. Every
   mistake kills on the spot with a reason; the first ring's deaths show 0.6s after its bar (UNVERIFIED), ahead of
   the void zone in the same circle. Its one strat has an Automarkers On/Off setting (default On); it lives in the
   overrides and the State, and only `TopP3IntermissionLpduAi` reads it, to add signs: both settings put everyone
