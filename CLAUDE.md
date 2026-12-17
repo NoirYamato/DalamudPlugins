@@ -546,9 +546,8 @@ anywhere, since they hold other players' names.
   played (`KeepItsFacing`).
   - What both reports share is in `Reports/PullLogs/`: `PullLog` (a pull as typed events; `TopPull` and `TeaPull`
     derive from it), `LogFinding`, `SimSource`, `LethalHits` and the report's text.
-  - A fifth verdict, "measured, not in the sim", is for what the fight does that no scenario plays: the bosses' and
-    the dolls' auto-attacks, a doll killed, health (maximum hit points, the Liquid's halving at the split, Hand of
-    Pain's gap) and the like. Such a finding points at the scenario's own note that it isn't played, so building it,
+  - A fifth verdict, "measured, not in the sim", is for what the fight does that no scenario plays: a doll killed,
+    health (maximum hit points, the Liquid's halving at the split, Hand of Pain's gap) and the like. Such a finding points at the scenario's own note that it isn't played, so building it,
     which rewords the note, fails `TeaPullLogReportTests` for every finding that then has a value to check.
   - A part's literals are read from its `fight.X(start + 4.8f)` lines (`SimSource.PartTime`) and held against the
     event's time after the cast the part is timed by: the Liquid's telegraphed cast for Protean 1, Cascade 2's cast for
@@ -1842,9 +1841,12 @@ in the scenario, whose lines take no `start` since nothing comes before it, `Tea
   tornadoes, whose water kills from 20.6; the Hand glows 29.3; the tornadoes' telegraphed waves are aimed 32.4
   (decide 35.1); four Jagd Dolls appear 32.6 and turn targetable 33.4; the Hand slams 34.4; Fluid Swing 36.4 and
   Fluid Strike 36.5; the tornadoes' unseen waves 37.5; Exhaust 38.5 and every 10.64 s; Hand of Pain 38.6;
-  Pressurize 40.4, its Emboli setting off at 45.95; Fluid Swing 55.55 and Fluid Strike 55.8. Not played: both
-  bosses' and the dolls' auto-attacks (the animation of one every 3 s would stall a boss's walk), the Liquid's
+  Pressurize 40.4, its Emboli setting off at 45.95; Fluid Swing 55.55 and Fluid Strike 55.8. Not played: the Liquid's
   health halving at the split, Hand of Pain's check, a doll killed.
+- Auto-attacks (`P1AutoAttack`, `BossAutoAttacks`, only shown, with no lock so no walk stalls): every 3.03 s on the
+  swinger's target within 3.5 y past its hitbox, the beat standing still through its own bars. The Liquid's first at
+  2.97, held while it keeps its facing through a Protean sequence (`HoldWhile`) and swung as it turns back; the
+  Hand's 4.65 s after it appears; a doll's 6.05 s after it turns targetable, at its tether's holder (UNVERIFIED).
 - Rolls and settings: the pull plays the first tornadoes' layout, which Protean 1 goes on with (the Tornadoes row
   under "The pull" in the settings), and rolls its own Emboli from the fork (above): the tornado without one and
   which orb heads for which boss, six rolls. No setting forces them; tests pin them with the internal `FirstEmboli`.
@@ -2127,8 +2129,8 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   Kick (`BgmSecondsAtStart`; a later start plays it from where the fight's clock stands as its part starts, 53.5 s for
   Missile Command, 76.4 s for Verdict, 136.5 s for Super Jump). The rim kills as in P1.
 - Script and check, as P1: no enmity and no health are played. Photon hurts nobody (each hit leaves its player at
-  exactly 1 HP in the fight), both bosses fall on the timeline at K 164.8, and neither enrage nor either boss's
-  auto-attacks are played. Positions are played for real and the human's own presses are heard. A mistake kills by the
+  exactly 1 HP in the fight), both bosses fall on the timeline at K 164.8, and no enrage is played; both bosses'
+  auto-attacks only show (`P2AutoAttack`). Positions are played for real and the human's own presses are heard. A mistake kills by the
   fight's own rule as the fight decides it, with the reason, never a strat spot. One whose cost the fight plays later
   costs nothing at the mistake, not even a chat line: a Nisi colour nobody carries any more is paid for at Gavel, and a
   Compressed Lightning carrier left alone in its stack takes the lightning back and dies at its next go-off, both in the

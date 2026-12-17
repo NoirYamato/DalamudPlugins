@@ -16,8 +16,7 @@ namespace AnoMech.Scenarios.Tea.P1LivingLiquid;
 // headless run can start at a later one.
 // A mistake kills by the fight's own rule, with the reason.
 //
-// Neither boss's auto-attacks are played, nor the dolls': nothing reads them, and the animation of one every 3 s would
-// stall a boss's walk.
+// Both bosses' auto-attacks show, and the dolls' (P1AutoAttack), harming nobody and stalling no walk.
 public sealed class TeaP1LivingLiquidScenario : IScenario
 {
     public string Name => "Living Liquid";

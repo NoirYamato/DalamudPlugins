@@ -15,10 +15,11 @@ public enum TeaP1Quarter { Northeast, Southeast, Southwest, Northwest }
 
 public sealed class TeaP1JagdDoll
 {
-    internal TeaP1JagdDoll(SimEnemy enemy, Vector3 spot)
+    internal TeaP1JagdDoll(SimWorld world, SimEnemy enemy, Vector3 spot)
     {
         Enemy = enemy;
         Spot = spot;
+        Swings = new BossAutoAttacks(world, () => enemy, Actions.DollAutoAttack, P1AutoAttack.DollFirst, P1AutoAttack.Every);
     }
 
     public SimEnemy Enemy { get; }
@@ -38,6 +39,7 @@ public sealed class TeaP1JagdDoll
     internal int HealthShown { get; set; } = HealthSteps;
     internal bool Leaving { get; set; }
     internal SimTether? Tether { get; set; }
+    internal BossAutoAttacks Swings { get; }
 
     internal const int HealthSteps = 20;
 
@@ -128,7 +130,7 @@ public sealed class TeaP1JagdDolls
                     Visibility: SpawnVisibility.Visible,
                     Placement: new Placement(spot, 0f).Face(Vector3.Zero),
                     Appearance: P1Appearance.JagdDoll)) is { } enemy)
-                dolls.Add(new TeaP1JagdDoll(enemy, spot));
+                dolls.Add(new TeaP1JagdDoll(world, enemy, spot));
         }
     }
 
@@ -212,6 +214,7 @@ public sealed class TeaP1JagdDolls
             TurnTargetableOnceItIsThere(doll);
             if (!doll.IsUp) continue;
             WalkAfterItsHolder(doll);
+            doll.Swings.Tick();
             ShowItsHealth(doll);
             if (doll.HasBeenHit) FeedItToABossItHasReached(doll);
         }

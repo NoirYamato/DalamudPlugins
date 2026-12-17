@@ -28,6 +28,22 @@ public static class TeaP1Actions
     private static readonly VulnSpec WaveOnACarrier = P1StatusId.Invulnerabilities.Aggregate(
         VulnerableTo(P1StatusId.WaterResistanceDown), (spec, invulnerability) => spec.ProtectedBy(invulnerability));
 
+    // The swings, which only show. They hold the facing, and a walk takes no lock from them.
+    public static readonly EnemyAction LiquidAutoAttack = new(P1ActionId.LiquidAutoAttack)
+    {
+        Cast = new() { FaceTarget = false, AnimationLock = 0f },
+    };
+
+    public static readonly EnemyAction HandAutoAttack = new(P1ActionId.HandAutoAttack)
+    {
+        Cast = new() { FaceTarget = false, AnimationLock = 0f },
+    };
+
+    public static readonly EnemyAction DollAutoAttack = new(P1ActionId.DollAutoAttack)
+    {
+        Cast = new() { FaceTarget = false, AnimationLock = 0f },
+    };
+
     public static readonly EnemyAction HawkBlaster = new(P1ActionId.HawkBlaster)
     {
         Cast = new() { AnimationLock = P1Duration.HawkBlasterAnimationLock },

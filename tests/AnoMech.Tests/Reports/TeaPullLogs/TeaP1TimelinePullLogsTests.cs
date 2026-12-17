@@ -48,11 +48,17 @@ public class TeaP1TimelinePullLogsTests
         Assert.That(swing.Verdict, Is.EqualTo(matches ? Verdict.Matches : Verdict.Differs));
     }
 
-    [Test]
-    public void WhatThePullLeavesOutIsOnlyMeasured()
+    // The Living Liquid's first swing comes 2.97 s after the pull.
+    [TestCase(3.0, true)]
+    [TestCase(3.4, false)]
+    public void TheLiquidsFirstSwingIsHeldToItsConstant(double swingAt, bool matches)
     {
-        var auto = Findings(new TeaP1TimelinePullLogs(), Of([Hit(3, Liquid, TeaLogIds.LiquidAutoAttack, Player(1))])).Named("Opening: the Living Liquid's first auto-attack");
+        var auto = Findings(new TeaP1TimelinePullLogs(), Of([Hit(swingAt, Liquid, TeaLogIds.LiquidAutoAttack, Player(1))])).Named("Opening: the Living Liquid's first auto-attack");
 
-        Assert.That((auto.Sim, auto.Verdict), Is.EqualTo(("not played", Verdict.NotInTheSim)));
+        Assert.Multiple(() =>
+        {
+            Assert.That(auto.Sim, Does.StartWith("2.97 s from the pull"));
+            Assert.That(auto.Verdict, Is.EqualTo(matches ? Verdict.Matches : Verdict.Differs));
+        });
     }
 }

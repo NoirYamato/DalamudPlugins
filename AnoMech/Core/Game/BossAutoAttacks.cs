@@ -8,7 +8,8 @@ namespace AnoMech.Core.Game;
 // A boss's auto-attacks at its target, which only show: no health is played. It swings every `every` seconds while it
 // can be targeted and reaches its target. Its swing timer stands still from a cast's start until that cast goes off, so a cast
 // pushes the next swing back by its own length; a swing that falls due waits out the animation lock of the action
-// before it. A scripted animation holds the swing as long as the scenario says, and the swing comes as the hold ends.
+// before it. A scripted animation holds the swing as long as the scenario says, or while a stance it names lasts, and
+// the swing comes as the hold ends.
 // UNVERIFIED: the reach past the primal's hitbox.
 public sealed class BossAutoAttacks(SimWorld world, Func<SimEnemy?> boss, EnemyAction swing, float firstSwingAfter = BossAutoAttacks.Every, float every = BossAutoAttacks.Every)
 {
@@ -18,6 +19,7 @@ public sealed class BossAutoAttacks(SimWorld world, Func<SimEnemy?> boss, EnemyA
     private float left;
     private float lastTick;
     private float heldUntil = float.NegativeInfinity;
+    private Func<bool>? heldWhile;
     private bool wasTargetable;
     private bool swungYet;
     private bool held;
@@ -25,6 +27,8 @@ public sealed class BossAutoAttacks(SimWorld world, Func<SimEnemy?> boss, EnemyA
     public void HoldUntil(float time) => heldUntil = MathF.Max(heldUntil, time);
 
     public void Hold(float seconds) => HoldUntil(world.Events.Elapsed + seconds);
+
+    public void HoldWhile(Func<bool> stance) => heldWhile = stance;
 
     public void Tick()
     {
@@ -42,7 +46,7 @@ public sealed class BossAutoAttacks(SimWorld world, Func<SimEnemy?> boss, EnemyA
             left = swungYet ? every : firstSwingAfter;
             return;
         }
-        if (now < heldUntil)
+        if (now < heldUntil || heldWhile?.Invoke() == true)
         {
             held = true;
             return;

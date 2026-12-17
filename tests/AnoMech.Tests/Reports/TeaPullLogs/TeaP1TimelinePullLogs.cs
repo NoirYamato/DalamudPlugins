@@ -23,7 +23,8 @@ internal sealed class TeaP1TimelinePullLogs : ITeaPullLogMeasures
     // it.
     private static readonly (string Key, string Name, double? Community, Played? Played)[] Opening =
     [
-        ("Liquid auto 1", "the Living Liquid's first auto-attack", null, null),
+        ("Liquid auto 1", "the Living Liquid's first auto-attack", null,
+            new(() => (SimSource.Line(TeaSource.Constants, "float LiquidFirst ="), P1AutoAttack.LiquidFirst), Constant: "float LiquidFirst =")),
         ("Fluid Swing 1", "the first Fluid Swing", 11.4, On("FluidSwing")),
         ("Cascade cast 1", "Cascade's cast starts", 15.5, On("Cascade")),
         ("Cascade lands 1", "Cascade lands", 19.5, After("Cascade", 4, ", the sheet's cast time after its cast")),
@@ -32,7 +33,8 @@ internal sealed class TeaP1TimelinePullLogs : ITeaPullLogMeasures
             After("Cascade", 4 + P1Duration.TornadoesAppearAfterCascade, $", {P1Duration.TornadoesAppearAfterCascade} s after Cascade lands", "float TornadoesAppearAfterCascade =")),
         ("tornadoes appear 1", "the Liquid Rages appear", 19.5,
             After("Cascade", 4 + P1Duration.TornadoesAppearAfterCascade, $", {P1Duration.TornadoesAppearAfterCascade} s after Cascade lands", "float TornadoesAppearAfterCascade =")),
-        ("Hand auto 1", "the Liquid Hand's first auto-attack", null, null),
+        ("Hand auto 1", "the Liquid Hand's first auto-attack", null,
+            After("Cascade", 4 + P1Duration.TornadoesAppearAfterCascade + P1AutoAttack.HandFirst, $", {P1AutoAttack.HandFirst} s after it appears", "float HandFirst =")),
         ("glow 1", "the Hand glows, its model state set", 30.6, On("TheHandGlows")),
         ("tornado wave cast 1", "the tornadoes' telegraphed Protean Wave, cast", 33.7, On("TornadoWaves")),
         ("dolls appear 1", "the Jagd Dolls appear", null, On("JagdDollsAppear")),
@@ -173,7 +175,7 @@ internal sealed class TeaP1TimelinePullLogs : ITeaPullLogMeasures
             var details = PerPull(flag.Count > 0 ? Flag : Cascade1, key);
             if (played is null)
             {
-                yield return new LogFinding(Section, $"Opening: {name}", key == "split 1" ? TeaSource.NoHealthPlayed : TeaSource.NoAutoAttacksPlayed,
+                yield return new LogFinding(Section, $"Opening: {name}", TeaSource.NoHealthPlayed,
                     "not played" + timeline, measured, LogFinding.Unplayed(Math.Max(flag.Count, cascade.Count)))
                 {
                     Details = details,

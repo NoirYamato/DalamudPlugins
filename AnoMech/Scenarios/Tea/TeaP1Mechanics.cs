@@ -153,6 +153,8 @@ public sealed class TeaP1LivingLiquid
     // Not `liquid` and `hand`: the attacks hold the two enemies in locals of those names.
     private readonly TeaBoss theLiquid;
     private readonly TeaBoss theHand;
+    private readonly BossAutoAttacks liquidSwings;
+    private readonly BossAutoAttacks handSwings;
 
     private readonly List<(TeaP1Tornado From, SimTether Tether)> drainageTethers = [];
     private readonly List<SimEnemy> emboli = [];
@@ -166,6 +168,9 @@ public sealed class TeaP1LivingLiquid
         var walk = new TeaBossWalk(P1Rules.BossWalkSpeed, P1Rules.BossStopsPastTheHitboxes, P1Rules.BossSetsOffPastTheHitboxes);
         theLiquid = new TeaBoss(world, walk);
         theHand = new TeaBoss(world, walk);
+        liquidSwings = new BossAutoAttacks(world, () => theLiquid.Enemy, Actions.LiquidAutoAttack, P1AutoAttack.LiquidFirst, P1AutoAttack.Every);
+        liquidSwings.HoldWhile(() => theLiquid.KeepsItsFacing);
+        handSwings = new BossAutoAttacks(world, () => theHand.Enemy, Actions.HandAutoAttack, P1AutoAttack.HandFirst, P1AutoAttack.Every);
         this.world = world;
         this.presses = presses;
         presses.Provoked += Hear;
@@ -649,6 +654,8 @@ public sealed class TeaP1LivingLiquid
         if (!Played) return;
         theLiquid.Tick();
         theHand.Tick();
+        liquidSwings.Tick();
+        handSwings.Tick();
         Tornadoes.KillWhoeverEntersAPuddle();
         Dolls.Tick();
         BurstATouchedEmbolus();

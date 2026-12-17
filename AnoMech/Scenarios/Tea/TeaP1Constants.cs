@@ -90,6 +90,9 @@ public static class TeaP1Constants
         public const uint AlphaSword = 18484;                       // Cruise Chaser->self, instant, cone 25 + hitbox
         public const uint JKick = 18516;                            // Brute Justice, instant raidwide
         public const uint SuperBlasstyCharge = 19279;               // Cruise Chaser->self, instant, line 50 + hitbox x 10
+        public const uint LiquidAutoAttack = 18808;                 // Living Liquid at its target, instant
+        public const uint HandAutoAttack = 18809;                   // Liquid Hand at its target, instant
+        public const uint DollAutoAttack = 19278;                   // a Jagd Doll at its target, instant
     }
 
     public static class P1PlayerActionId
@@ -237,6 +240,19 @@ public static class TeaP1Constants
         public const float ExhaustEvery = 10.64f;
         public const float LuminousAetheroplasm = 4.96f;
         public const float ReducibleComplexityAfterTheFeed = 1.07f;
+    }
+
+    // Each boss's and each doll's auto-attacks at its target (BossAutoAttacks), which only show: one each Every while it
+    // can reach the target, the beat standing still through a bar of its own. The Living Liquid's first comes LiquidFirst
+    // after the pull, the Liquid Hand's HandFirst after it appears and a doll's DollFirst after it turns targetable. The
+    // Living Liquid holds its swing while it keeps its facing through a Protean sequence and swings as it turns back.
+    // UNVERIFIED: DollFirst, which the fight's dolls may pass by up to a second.
+    public static class P1AutoAttack
+    {
+        public const float Every = 3.03f;
+        public const float LiquidFirst = 2.97f;
+        public const float HandFirst = 4.65f;
+        public const float DollFirst = 6.05f;
     }
 
     public static class P1Rules

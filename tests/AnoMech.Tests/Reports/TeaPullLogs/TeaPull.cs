@@ -298,10 +298,8 @@ internal static class TeaSource
 
     public const string Dolls = "AnoMech/Scenarios/Tea/TeaP1JagdDolls.cs";
 
+    // The scenario's own note of what the pull leaves out; a finding on it points here.
     public static string NoHealthPlayed => SimSource.Line(Scenario, "which the timeline brings: no health is");
-
-    // The scenario's own notes of what the pull leaves out; a finding on either points here.
-    public static string NoAutoAttacksPlayed => SimSource.Line(Scenario, "Neither boss's auto-attacks are played");
 
     public static string NoDollDies => SimSource.Line(Dolls, "and no doll dies");
 
