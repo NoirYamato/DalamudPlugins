@@ -153,15 +153,15 @@ internal sealed class TeaP3AlexanderPrimeHuman
             Vector2 OnHisSide(Vector2 withHimNorth) => state.HeStandsNorthForInception ? withHimNorth : withHimNorth with { Y = -withHimNorth.Y };
             var orb = state.OrbHolders.ToList().IndexOf(seat);
             var crystal = CrystalSlot(seat, state.CrystalHolders);
-            GoTo("its orb or crystal spot", i + 13.9f + late, _ => OnHisSide(orb >= 0 ? OrbHolderSpot(orb) : CrystalSpot(crystal)));
+            GoTo("its spot beside him or its crystal spot", i + 13.9f + late, _ => OnHisSide(orb >= 0 ? OrbHolderBesideHim(orb) : CrystalSpot(crystal)));
+            if (orb >= 0) GoTo("its red dot once the orbs are on their way", i + 20.5f + late, _ => OnHisSide(OrbHolderSpot(orb)));
             if (orb < 0) GoTo("its run toward him", i + 26.4f + late, _ => OnHisSide(CrystalHolderRunsTo(crystal)), sprints: true);
             if (orb is 0 or 3)
                 steps.Add(new Step("its step out once its orb went off", i + 27.5f, (_, at) => WalkTo(at, sprints: false, OnHisSide(OrbHolderOnceItsOrbIsSpent(orb))),
                     p => Stage.Fight(p).Plasmaspheres.Blasts.Any(blast => ReferenceEquals(blast.SetOffBy, p.Member(seat)))));
             if (seat.IsTank())
             {
-                var first = TakesTheFirstFlame(state.OrbHolders, state.CrystalHolders);
-                GoTo("its flame", i + 32.1f + late, _ => OnHisSide(seat == first ? FirstFlameSpot : SecondFlameSpot), sprints: true);
+                GoTo("its flame", i + 32.1f + late, _ => OnHisSide(seat == TakesTheFirstFlame ? FirstFlameSpot : SecondFlameSpot), sprints: true);
             }
             else GoTo("the third flame's stack", i + 33.2f + late, _ => OnHisSide(ThirdFlameSpot(seat)), sprints: true);
             GoTo("the clump", i + 42.0f + late, _ => InceptionClumpSpot(seat));

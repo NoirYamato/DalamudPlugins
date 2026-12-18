@@ -207,14 +207,14 @@ public sealed partial class TeaP3AlexanderPrime
             alexander.Cast(TeaP3Actions.TemporalStasis);
         }, file, line);
 
-    // Brute Justice on one cardinal of west and east, Cruise Chaser on the other, each facing the middle, untargetable and
-    // off the enemy list.
+    // Brute Justice on one cardinal of west and east, Cruise Chaser on the other, each facing south as he does, untargetable
+    // and off the enemy list.
     public void TheRobotsShow(float at, bool bruteJusticeWest, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(at, () =>
         {
             if (!Played) return;
-            var west = new Placement(new Vector3(-P3Geometry.RobotsOutForTheStasis, 0f, 0f), MathF.PI / 2f);
-            var east = new Placement(new Vector3(P3Geometry.RobotsOutForTheStasis, 0f, 0f), -MathF.PI / 2f);
+            var west = new Placement(new Vector3(-P3Geometry.RobotsOutForTheStasis, 0f, 0f), P3Geometry.FacingSouth);
+            var east = new Placement(new Vector3(P3Geometry.RobotsOutForTheStasis, 0f, 0f), P3Geometry.FacingSouth);
             BruteJustice.KeepItsFacing();
             CruiseChaser.KeepItsFacing();
             BruteJustice.WarpIn(bruteJusticeWest ? west : east, targetable: false);

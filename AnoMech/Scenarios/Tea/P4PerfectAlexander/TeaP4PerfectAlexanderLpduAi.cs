@@ -35,6 +35,7 @@ public partial class TeaP4PerfectAlexanderLpduAi : IScenarioAi<TeaP4PerfectAlexa
         if (parts.Plays(Alpha)) FateCalibrationAlphaIntoTheFirstBusters(parts.Start(Alpha));
         if (parts.Plays(Beta)) FateCalibrationBetaIntoTheReturn(parts.Start(Beta));
         if (parts.Plays(Judgment)) TheBustersAndBothJudgments(parts.Start(Judgment));
+        if (parts.Plays(Prison)) EachIntoItsJailAsItLights(parts.Start(Prison));
     }
 
     public void Tick(TeaP4PerfectAlexanderState s, SimWorld w, float delta)

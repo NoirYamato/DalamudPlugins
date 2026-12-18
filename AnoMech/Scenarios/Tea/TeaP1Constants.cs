@@ -16,6 +16,8 @@ public static class TeaP1Constants
     public static readonly byte? Weather = TeaConstants.Weather.FairSkies;
     public const ushort Bgm = 706;                                  // the next phase's track, 723, takes over with J Kick
 
+    // 3 stands where Fate Calibration beta's light beacon stands, by the north-west rim, not south of the middle, where it
+    // was taken for C in the Final Word.
     public static IReadOnlyList<Waymark> EuWaymarks =>
     [
         new(WaymarkSlot.A,     new Vector3(  0.0f, 0f, -13.3f)),
@@ -24,7 +26,7 @@ public static class TeaP1Constants
         new(WaymarkSlot.D,     new Vector3(-13.8f, 0f,   0.0f)),
         new(WaymarkSlot.One,   new Vector3(  7.4f, 0f,  -0.1f)),
         new(WaymarkSlot.Two,   new Vector3( 13.8f, 0f,  -0.1f)),
-        new(WaymarkSlot.Three, new Vector3(  0.0f, 0f,   7.5f)),
+        new(WaymarkSlot.Three, new Vector3( -6.7f, 0f, -15.4f)),
         new(WaymarkSlot.Four,  new Vector3(  7.5f, 0f,   7.5f)),
     ];
 

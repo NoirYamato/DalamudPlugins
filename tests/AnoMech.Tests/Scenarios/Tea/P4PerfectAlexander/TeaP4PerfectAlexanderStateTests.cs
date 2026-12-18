@@ -40,7 +40,7 @@ public class TeaP4PerfectAlexanderStateTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(names, Is.EqualTo(new[] { "tea-p4-final-word", "tea-p4-alpha", "tea-p4-beta", "tea-p4-judgment", "tea-p4-prison" }));
+            Assert.That(names, Is.EqualTo(new[] { "tea-p4-final-word", "tea-p4-alpha", "tea-p4-beta", "tea-p4-judgment" }));
             Assert.That(names.Intersect(ForkNames(typeof(TeaP1LivingLiquidState)).Concat(ForkNames(typeof(TeaP2BjccState)))), Is.Empty);
             foreach (var name in names)
                 Assert.That(drawn.Fork(name).Next(1_000_000), Is.EqualTo(new Rng(seed).Fork(name).Next(1_000_000)), name);

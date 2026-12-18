@@ -81,7 +81,7 @@ public static class TeaP4Actions
 
     public static readonly EnemyAction TemporalInterference = new(P4ActionId.TemporalInterference);
 
-    // His fall ends its bar; the enrage itself is not played.
+    // The enrage: its whole bar, and its release harms nobody; the jails take the party (TeaP4Prison).
     public static readonly EnemyAction TemporalPrison = new(P4ActionId.TemporalPrison);
 
     public static readonly EnemyAction CloneFirstTell = new(P4ActionId.CloneFirstTell);

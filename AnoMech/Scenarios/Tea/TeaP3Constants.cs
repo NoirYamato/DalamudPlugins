@@ -197,8 +197,9 @@ public static class TeaP3Constants
         public static readonly Placement AlexanderPrimeForTheStasis = new(new Vector3(0f, 0f, -12.5f), 0f);
         public static readonly Placement AlexanderPrimeInTheMiddle = new(Vector3.Zero, 0f);
         // Brute Justice and Cruise Chaser stand this far out on the west and east cardinals for the stasis, one each,
-        // facing the middle. UNVERIFIED: from a strategy board.
+        // facing south as he does, each turning to a player only as its cone goes at it. UNVERIFIED: from a strategy board.
         public const float RobotsOutForTheStasis = 8.5f;
+        public const float FacingSouth = 0f;
         // UNVERIFIED: both cones 45 degrees either side, upstream's pick; the sheet gives no angle.
         public const float AlphaSwordHalfAngle = MathF.PI / 4f;
         public const float FlarethrowerHalfAngle = MathF.PI / 4f;

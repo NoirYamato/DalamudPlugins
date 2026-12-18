@@ -14,6 +14,9 @@ public partial class TeaP4PerfectAlexanderLpduAi
     private const float AJudgmentsSquareJitter = 0.3f;
     private const float IntoTheFirstWavesSquareAfterItGoesOff = 0.05f;
     private const float BackToTheUptimeAfterTheGrace = 0.3f;
+    private const float TemporalPrisonsBarOnThePrisonsClock = 10.14f;
+    private const float IntoItsJailAfterItLights = 0.5f;
+    private const float AJailsJitter = 0.15f;
     // The party reads the first wave off its telegraph and walks to its start this long after that telegraph shows.
     private const float AJudgmentsStartIsTakenAfterTheFirstTelegraph = 1.5f;
 
@@ -79,6 +82,18 @@ public partial class TeaP4PerfectAlexanderLpduAi
     {
         if (!NobodyPressesFor(seat) || world.Party.Get(seat) is not { } member || !member.IsAlive() || fight.Alexander.Enemy is not { } alexander) return;
         fight.Presses.Provoke(member, alexander);
+    }
+
+    private void EachIntoItsJailAsItLights(float start)
+    {
+        var prison = start + TemporalPrisonsBarOnThePrisonsClock;
+        for (var jail = 0; jail < P4Geometry.JailSpots.Length; jail++)
+        {
+            var seat = TeaP4PerfectAlexanderPlan.JailOrder[jail];
+            var spot = P4Geometry.JailSpots[jail];
+            ai.Move(prison + P4Duration.FirstJailLightsAfterThePrison + jail * P4Duration.JailsEvery + IntoItsJailAfterItLights,
+                () => Spots((seat, spot)), AJailsJitter);
+        }
     }
 
     private static float OnTheJudgmentsClock(float start, float onTheFightsClock)

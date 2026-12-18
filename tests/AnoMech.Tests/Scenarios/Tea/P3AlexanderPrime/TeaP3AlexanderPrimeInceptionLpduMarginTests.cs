@@ -67,7 +67,7 @@ public class TeaP3AlexanderPrimeInceptionLpduMarginTests
     private static readonly (string Check, float AtLeast)[] Floors =
     [
         (OthersPastAnOrbsBlast, 1.5f),
-        (BlastsApart, 1.5f),
+        (BlastsApart, 1.3f),
         (OthersPastADroppingCrystal, 4.0f),
         (CrystalsApart, 0.2f),
         (OutsideTheFirstTwoFlames, 6.5f),

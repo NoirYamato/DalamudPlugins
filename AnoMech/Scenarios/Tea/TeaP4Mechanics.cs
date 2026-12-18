@@ -55,19 +55,10 @@ public sealed partial class TeaP4PerfectAlexander
 
     public TeaP4Prison Prison { get; }
 
-    // He has fallen: nothing decides or hits from then on. Set in Temporal Prison's part, when he fell on the user's clear.
-    public bool Fallen { get; private set; }
-
-    internal void Fall()
-    {
-        Fallen = true;
-        Alexander.Enemy?.Defeat();
-    }
-
-    // The run's timeline has ended before he fell: nothing decides from then on either.
+    // The run's timeline has ended: nothing decides from then on.
     public bool Over { get; private set; }
 
-    public bool Played => !Fallen && !Over;
+    public bool Played => !Over;
 
     // Called as the run starts, before the strat's Run. In a run from the start the cutscene before the phase leaves him
     // untargetable; a later start has him targetable, which the spawn's own config carries, since the client drops a turn

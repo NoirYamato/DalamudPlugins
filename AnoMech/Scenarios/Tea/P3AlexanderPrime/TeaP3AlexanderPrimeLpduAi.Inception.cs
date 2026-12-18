@@ -20,7 +20,8 @@ public partial class TeaP3AlexanderPrimeLpduAi
 
     private void InceptionIntoTheSecondHeat(float start)
     {
-        ai.Move(start + 13.9f, EachTakesItsOrbOrCrystalSpot, AnInceptionSpotsJitter);
+        ai.Move(start + 13.9f, EachWaitsBesideHimOrOnItsCrystalSpot, AnInceptionSpotsJitter);
+        ai.Move(start + 20.5f, TheOrbHoldersTakeTheirRedDotsOnceTheOrbsAreOnTheirWay, AnInceptionSpotsJitter);
         ai.Move(start + 26.4f, TheCrystalHoldersRunTowardHimOnceTheyDropped, AnInceptionSpotsJitter, sprint: true);
         EveryLook(AnOrbHolderLooksEvery, start + 27.5f, start + 31.5f,
             at => ai.Move(at, TheCardinalOrbHoldersStepTowardHimOnceTheirOrbsWentOff, AnInceptionSpotsJitter));
@@ -36,14 +37,17 @@ public partial class TeaP3AlexanderPrimeLpduAi
 
     private Vector2 OnHisSide(Vector2 withHimNorth) => state.HeStandsNorthForInception ? withHimNorth : withHimNorth with { Y = -withHimNorth.Y };
 
-    private IAiMove EachTakesItsOrbOrCrystalSpot()
-        => Spots(PerRole.All.Select(seat => (seat, OnHisSide(OrbOrCrystalSpot(seat)))).ToArray());
+    private IAiMove EachWaitsBesideHimOrOnItsCrystalSpot()
+        => Spots(PerRole.All.Select(seat => (seat, OnHisSide(BesideHimOrOnItsCrystalSpot(seat)))).ToArray());
 
-    private Vector2 OrbOrCrystalSpot(PartyRole seat)
+    private Vector2 BesideHimOrOnItsCrystalSpot(PartyRole seat)
     {
         var orb = state.OrbHolders.ToList().IndexOf(seat);
-        return orb >= 0 ? OrbHolderSpot(orb) : CrystalSpot(CrystalSlot(seat, state.CrystalHolders));
+        return orb >= 0 ? OrbHolderBesideHim(orb) : CrystalSpot(CrystalSlot(seat, state.CrystalHolders));
     }
+
+    private IAiMove TheOrbHoldersTakeTheirRedDotsOnceTheOrbsAreOnTheirWay()
+        => Spots(state.OrbHolders.Select((seat, orb) => (seat, OnHisSide(OrbHolderSpot(orb)))).ToArray());
 
     private IAiMove TheCrystalHoldersRunTowardHimOnceTheyDropped()
         => Spots(state.CrystalHolders.Select(seat => (seat, OnHisSide(CrystalHolderRunsTo(CrystalSlot(seat, state.CrystalHolders))))).ToArray());
@@ -63,11 +67,7 @@ public partial class TeaP3AlexanderPrimeLpduAi
         => world.Party.Get(seat) is { } member && member.IsAlive() && fight.Plasmaspheres.Blasts.Any(blast => ReferenceEquals(blast.SetOffBy, member));
 
     private IAiMove TheTanksTakeTheFirstTwoFlames()
-    {
-        var first = TakesTheFirstFlame(state.OrbHolders, state.CrystalHolders);
-        var second = first == PartyRole.MainTank ? PartyRole.OffTank : PartyRole.MainTank;
-        return Spots((first, OnHisSide(FirstFlameSpot)), (second, OnHisSide(SecondFlameSpot)));
-    }
+        => Spots((TakesTheFirstFlame, OnHisSide(FirstFlameSpot)), (TakesTheSecondFlame, OnHisSide(SecondFlameSpot)));
 
     private IAiMove TheSixStackBeyondTheTanksForTheThirdFlame()
         => Spots(PerRole.All.Where(seat => !seat.IsTank()).Select(seat => (seat, OnHisSide(ThirdFlameSpot(seat)))).ToArray());

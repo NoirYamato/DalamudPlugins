@@ -222,7 +222,8 @@ internal sealed class TeaP3AlexanderPrimeStage
         if (parts.Plays(Inception))
         {
             yield return (C(Inception, 0.05f), OnTheUptimeLayout());
-            yield return (C(Inception, 14.0f), OnTheOrbAndCrystalSpots());
+            yield return (C(Inception, 14.0f), BesideHimAndOnTheCrystalSpots());
+            yield return (C(Inception, 20.55f), TheOrbHoldersOnTheirRedDots());
             yield return (C(Inception, 30.0f), TheCardinalOrbHoldersOut());
             yield return (C(Inception, 30.3f), TheCrystalHoldersNorth());
             yield return (C(Inception, 32.15f), TheTanksOnTheirFlames());
@@ -239,14 +240,17 @@ internal sealed class TeaP3AlexanderPrimeStage
 
     public Vector2 OnHisSide(Vector2 withHimNorth) => HeNorth ? withHimNorth : withHimNorth with { Y = -withHimNorth.Y };
 
-    public Vector2 OrbOrCrystalSpot(PartyRole seat)
+    public Vector2 BesideHimOrOnItsCrystalSpot(PartyRole seat)
     {
         var orb = OrbHolders.ToList().IndexOf(seat);
-        return OnHisSide(orb >= 0 ? TeaP3AlexanderPrimePlan.OrbHolderSpot(orb)
+        return OnHisSide(orb >= 0 ? TeaP3AlexanderPrimePlan.OrbHolderBesideHim(orb)
             : TeaP3AlexanderPrimePlan.CrystalSpot(TeaP3AlexanderPrimePlan.CrystalSlot(seat, CrystalHolders)));
     }
 
-    public IReadOnlyDictionary<PartyRole, Vector2> OnTheOrbAndCrystalSpots() => PerRole.All.ToDictionary(seat => seat, OrbOrCrystalSpot);
+    public IReadOnlyDictionary<PartyRole, Vector2> BesideHimAndOnTheCrystalSpots() => PerRole.All.ToDictionary(seat => seat, BesideHimOrOnItsCrystalSpot);
+
+    public IReadOnlyDictionary<PartyRole, Vector2> TheOrbHoldersOnTheirRedDots()
+        => Enumerable.Range(0, OrbHolders.Count).ToDictionary(orb => OrbHolders[orb], orb => OnHisSide(TeaP3AlexanderPrimePlan.OrbHolderSpot(orb)));
 
     public IReadOnlyDictionary<PartyRole, Vector2> TheCardinalOrbHoldersOut()
         => new[] { 0, 3 }.ToDictionary(orb => OrbHolders[orb], orb => OnHisSide(TeaP3AlexanderPrimePlan.OrbHolderOnceItsOrbIsSpent(orb)));
@@ -255,12 +259,10 @@ internal sealed class TeaP3AlexanderPrimeStage
         => CrystalHolders.ToDictionary(seat => seat,
             seat => OnHisSide(TeaP3AlexanderPrimePlan.CrystalHolderRunsTo(TeaP3AlexanderPrimePlan.CrystalSlot(seat, CrystalHolders))));
 
-    public PartyRole TakesTheFirstFlame => TeaP3AlexanderPrimePlan.TakesTheFirstFlame(OrbHolders, CrystalHolders);
-
     public IReadOnlyDictionary<PartyRole, Vector2> TheTanksOnTheirFlames() => new Dictionary<PartyRole, Vector2>
     {
-        [TakesTheFirstFlame] = OnHisSide(TeaP3AlexanderPrimePlan.FirstFlameSpot),
-        [TakesTheFirstFlame == MainTank ? OffTank : MainTank] = OnHisSide(TeaP3AlexanderPrimePlan.SecondFlameSpot),
+        [TeaP3AlexanderPrimePlan.TakesTheFirstFlame] = OnHisSide(TeaP3AlexanderPrimePlan.FirstFlameSpot),
+        [TeaP3AlexanderPrimePlan.TakesTheSecondFlame] = OnHisSide(TeaP3AlexanderPrimePlan.SecondFlameSpot),
     };
 
     public IReadOnlyDictionary<PartyRole, Vector2> TheSixBeyondThem()

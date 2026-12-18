@@ -18,14 +18,17 @@ namespace AnoMech.Tests;
 // into its bar and going off 14.13, 16.14 and 18.15 s in, each on its own squares of the 5 x 5 grid; Irresistible Grace
 // 14.19 s into it, shared at its target; the second busters 50.38 and 57.58 on the main tank under its invulnerability,
 // the off tank Provoking after; the second Judgment 69.83 and its Grace. The Prison part (t = P - 303.59): Temporal
-// Interference 2.0, the jails ready 7.01, Temporal Prison 10.14, one jail lighting every 5 s from 12.02 and jailing a
-// player 8 s after it lights, healers first, and his fall at 28.24.
+// Interference 2.0, the jails ready 7.01, Temporal Prison 10.14 for its whole 41.7 s bar, one jail lighting every 5 s from
+// 12.02, clockwise from the north-east round to the north, each shutting 8 s after it lights on whoever stands in it, the
+// eighth at 53.40, as the enrage lands, and the run's end at 65.5 with the party jailed.
 public class TeaP4PerfectAlexanderJudgmentTests
 {
     private const float AJudgment = 24.06f;
-    private const float TheFirstJailShuts = 10.14f + 1.88f + 8.0f;
-    private const float TheSecondJailShuts = TheFirstJailShuts + 5.0f;
-    private const float HisFall = 28.24f;
+    private const float TemporalPrison = 10.14f;
+    private const float TheFirstJailLights = TemporalPrison + 1.88f;
+    private const float TheFirstJailShuts = TheFirstJailLights + 8.0f;
+    private const float TheLastJailShuts = TemporalPrison + 43.26f;
+    private const float ThePrisonEnds = 65.5f;
 
     private static Stage AtJudgment(int first, int second, params PartyRole[] grace)
         => new() { First = Judgment, Last = Judgment, FirstWaves = [first, second], GraceTargets = grace.Length > 0 ? grace : [PhysRangedDps, RegenHealer] };
@@ -128,68 +131,150 @@ public class TeaP4PerfectAlexanderJudgmentTests
         Assert.That(run.Passed, () => $"{run}{Environment.NewLine}seed {seed}");
     }
 
-    // Slot 6 turns 0.58 s ahead of the second Judgment's bar, as on the clear, and his fall puts it back; nothing else
-    // touches it.
+    // Slot 6 turns 0.58 s ahead of the second Judgment's bar, as on the clear, and holds through the prison: he never
+    // falls, so nothing turns it back.
     [Test]
-    public void SlotSixTurnsAheadOfTheSecondJudgmentAndHisFallPutsItBack()
+    public void SlotSixTurnsAheadOfTheSecondJudgmentAndHoldsThroughThePrison()
     {
         var seed = Random.Shared.Next();
         IReadOnlyList<Dictionary<string, string>> rows = [];
         var run = Play(new Stage { First = Judgment, Last = Prison }, MeleeDpsA, seed, probe: p => rows = p.Fake.Timeline.Rows);
-        var prison = 303.59f - 206.8f;
-        var slotSix = rows.Where(row => row["kind"] == "map_effect" && row["id"] == "6")
-                          .Select(row => (At: float.Parse(row["t"], CultureInfo.InvariantCulture), Flags: row["detail"].Split(' ').Single(field => field.StartsWith("flags=", StringComparison.Ordinal))[6..]))
-                          .Where(row => row.At > 1f).ToList();
+        var slotSix = SlotSix(rows).Where(row => row.At > 1f).ToList();
 
         Assert.That(run.Passed, () => $"{run}{Environment.NewLine}seed {seed}");
-        Assert.That(slotSix.Select(row => row.Flags), Is.EqualTo(new[] { "0x20001", "0x40004" }), $"seed {seed}");
+        Assert.That(slotSix.Select(row => row.Flags), Is.EqualTo(new[] { "0x20001" }), $"seed {seed}");
         Assert.That(slotSix[0].At, Is.InRange(69.25f, 69.3f), "ahead of the second Judgment");
-        Assert.That(slotSix[1].At, Is.InRange(prison + HisFall + 0.1f, prison + HisFall + 0.15f), "as he falls");
     }
 
-    // A start at the Prison finds slot 6 as the second Judgment left it, and his fall puts it back.
+    // A start at the Prison finds slot 6 as the second Judgment left it, and nothing turns it back.
     [Test]
-    public void APrisonStartFindsSlotSixTurnedAndHisFallPutsItBack()
+    public void APrisonStartFindsSlotSixTurnedAndItHolds()
     {
         var seed = Random.Shared.Next();
         IReadOnlyList<Dictionary<string, string>> rows = [];
         var run = Play(new Stage { First = Prison, Last = Prison }, MeleeDpsA, seed, probe: p => rows = p.Fake.Timeline.Rows);
-        var slotSix = rows.Where(row => row["kind"] == "map_effect" && row["id"] == "6")
-                          .Select(row => (At: float.Parse(row["t"], CultureInfo.InvariantCulture), Flags: row["detail"].Split(' ').Single(field => field.StartsWith("flags=", StringComparison.Ordinal))[6..]))
-                          .ToList();
+        var slotSix = SlotSix(rows);
 
         Assert.That(run.Passed, () => $"{run}{Environment.NewLine}seed {seed}");
         Assert.That(slotSix.Where(row => row.At <= 1f).Select(row => row.Flags).LastOrDefault(), Is.EqualTo("0x20001"), $"seed {seed}");
-        Assert.That(slotSix.Where(row => row.At > 1f).Select(row => row.Flags), Is.EqualTo(new[] { "0x40004" }), $"seed {seed}");
-        Assert.That(slotSix.Last().At, Is.InRange(HisFall + 0.1f, HisFall + 0.15f), "as he falls");
+        Assert.That(slotSix.Where(row => row.At > 1f), Is.Empty, $"seed {seed}");
     }
 
+    private static List<(float At, string Flags)> SlotSix(IReadOnlyList<Dictionary<string, string>> rows)
+        => rows.Where(row => row["kind"] == "map_effect" && row["id"] == "6")
+               .Select(row => (At: Float(row["t"]), Flags: row["detail"].Split(' ').Single(field => field.StartsWith("flags=", StringComparison.Ordinal))[6..]))
+               .ToList();
+
+    // The enrage to its end: each seat walks into its jail as it lights, in the plan's order, and each jail shuts on it,
+    // the eighth as the enrage lands, nobody dying of it; his whole bar, and the run ending with the party jailed and him
+    // standing.
     [Test]
-    public void ThePrisonJailsBothHealersFirstAndLetsEveryoneGoAsHeFalls()
+    public void EachJailShutsOnTheSeatThePlanSendsIntoItAndTheLastAsTheEnrageLands()
     {
         var seed = Random.Shared.Next();
         var stage = new Stage { First = Prison, Last = Prison };
-        List<PartyRole>? afterOne = null, afterTwo = null, afterHisFall = null;
-        var fallen = false;
+        var jailedAfter = new List<PartyRole>?[8];
+        List<PartyRole>? beforeTheLast = null;
+        var standing = false;
+        IReadOnlyList<Dictionary<string, string>> rows = [];
         var run = Play(stage, MeleeDpsA, seed, probe: p =>
         {
+            rows = p.Fake.Timeline.Rows;
             List<PartyRole> Jailed() => PerRole.All.Where(seat => p.Member(seat)!.HasStatus(P4StatusId.TemporalDisplacement)).ToList();
-            if (p.Crossed(TheFirstJailShuts + 0.1f)) afterOne = Jailed();
-            if (p.Crossed(TheSecondJailShuts + 0.1f)) afterTwo = Jailed();
-            if (p.Crossed(HisFall + 0.1f))
-            {
-                afterHisFall = Jailed();
-                fallen = Stage.Fight(p).Fallen;
-            }
+            for (var jail = 0; jail < 8; jail++)
+                if (p.Crossed(TheJailShuts(jail) + 0.1f)) jailedAfter[jail] = Jailed();
+            if (p.Crossed(TheLastJailShuts - 0.1f)) beforeTheLast = Jailed();
+            standing = Stage.Fight(p).Alexander.Enemy is { } alexander && alexander.IsAlive();
         });
+        var alexanderRow = rows.First(row => row["kind"] == "spawn" && row["id"] == P4ActorId.PerfectAlexanderBase.ToString())["actor"];
+        var bar = rows.Single(row => row["kind"] == "cast" && row["actor"] == alexanderRow && row["id"] == P4ActionId.TemporalPrison.ToString());
 
         Assert.Multiple(() =>
         {
             Assert.That(run.Passed, () => $"{run}{Environment.NewLine}seed {seed}");
-            Assert.That(afterOne, Has.Count.EqualTo(1).And.One.Matches<PartyRole>(seat => seat is ShieldHealer or RegenHealer), $"seed {seed}");
-            Assert.That(afterTwo, Is.EquivalentTo(new[] { ShieldHealer, RegenHealer }), $"seed {seed}");
-            Assert.That(afterHisFall, Is.Empty, $"seed {seed}");
-            Assert.That(fallen, Is.True, $"seed {seed}");
+            Assert.That(run.Deaths, Is.Empty, $"seed {seed}");
+            for (var jail = 0; jail < 8; jail++)
+                Assert.That(jailedAfter[jail], Is.EquivalentTo(TeaP4PerfectAlexanderPlan.JailOrder.Take(jail + 1)), $"after jail {jail + 1}, seed {seed}");
+            Assert.That(beforeTheLast, Has.Count.EqualTo(7), $"seed {seed}");
+            Assert.That(Float(bar["t"]), Is.EqualTo(TemporalPrison).Within(TimelineRun.FrameLate), "the bar from 10.14");
+            Assert.That(bar["detail"], Does.StartWith("cast=41.7"), "its whole bar");
+            Assert.That(standing, Is.True, "he never falls");
+            Assert.That(run.Elapsed, Is.InRange(ThePrisonEnds + 0.9f, ThePrisonEnds + 1.1f), $"a second after the timeline ends with the party jailed, seed {seed}");
         });
     }
+
+    // A jail takes whoever stands in it, not a seat: a human standing in the first jail is taken by it, and the shield
+    // healer's bot, walking in behind it, with it.
+    [Test]
+    public void AJailTakesWhoeverStandsInIt()
+    {
+        var seed = Random.Shared.Next();
+        List<PartyRole>? afterTheFirst = null;
+        var run = Play(new Stage { First = Prison, Last = Prison }, MeleeDpsA, seed, probe: p =>
+        {
+            if (p.Crossed(TheJailShuts(0) + 0.1f))
+                afterTheFirst = PerRole.All.Where(seat => p.Member(seat)!.HasStatus(P4StatusId.TemporalDisplacement)).ToList();
+        }, stopAt: TheJailShuts(0) + 0.5f, takeovers: new Takeover(0f, P4Geometry.JailSpots[0]));
+
+        Assert.That(run.Deaths, Is.Empty, () => $"{run}{Environment.NewLine}seed {seed}");
+        Assert.That(afterTheFirst, Is.EquivalentTo(new[] { ShieldHealer, MeleeDpsA }), $"seed {seed}");
+    }
+
+    // A jail that shuts on nobody wipes the party as it shuts: here the north jail, the last, which the main melee, held
+    // in the middle, never walks into.
+    [Test]
+    public void AJailLeftEmptyWipesTheParty()
+    {
+        var seed = Random.Shared.Next();
+        var run = Play(new Stage { First = Prison, Last = Prison }, MeleeDpsA, seed, takeovers: new Takeover(0f, Vector2.Zero));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Deaths.Select(death => death.Role), Is.EquivalentTo(PerRole.All), () => $"{run}{Environment.NewLine}seed {seed}");
+            Assert.That(run.Deaths.Select(death => death.Time), Has.All.EqualTo(TheLastJailShuts).Within(0.1f), run.ToString);
+            Assert.That(run.Deaths.Select(death => death.Cause), Has.All.Contains(TeaP4Prison.AJailWasLeftEmpty), run.ToString);
+        });
+    }
+
+    // The jails light one every 5 s from 12.02 and shut 8 s after, the eighth as the enrage lands, in the order the zone
+    // spawns the arena's clocks: from its north-east clock clockwise round to its north one.
+    [Test]
+    public void TheJailsLightClockwiseFromTheNorthEastRoundToTheNorth()
+    {
+        var seed = Random.Shared.Next();
+        IReadOnlyList<Dictionary<string, string>> rows = [];
+        var run = Play(new Stage { First = Prison, Last = Prison }, MeleeDpsA, seed, probe: p => rows = p.Fake.Timeline.Rows);
+        var layoutOf = rows.Where(row => row["kind"] == "eobj_spawn" && row["id"] == $"{TeaConstants.ArenaEObjId}")
+                           .ToDictionary(row => row["actor"], row => Convert.ToUInt32(row["detail"].Split(' ').Single(field => field.StartsWith("layout=", StringComparison.Ordinal))[7..], 16));
+        List<(float At, uint Layout)> Beats(string p) => rows.Where(row => row["kind"] == "ac" && row["id"] == "0x19D" && row["p"] == p)
+                                                             .Select(row => (Float(row["t"]), layoutOf[row["actor"]])).ToList();
+        var lighting = Beats("0x400,0x840");
+        var shut = Beats("0x1000,0x2000");
+
+        Assert.That(run.Passed, () => $"{run}{Environment.NewLine}seed {seed}");
+        Assert.Multiple(() =>
+        {
+            Assert.That(lighting.Select(beat => beat.Layout), Is.EqualTo(TheClocksClockwiseFromTheNorthEast), "lighting");
+            Assert.That(shut.Select(beat => beat.Layout), Is.EqualTo(TheClocksClockwiseFromTheNorthEast), "shutting");
+            Assert.That(lighting.Select(beat => beat.At), Is.EqualTo(Enumerable.Range(0, 8).Select(k => TheFirstJailLights + 5f * k)).Within(TimelineRun.FrameLate));
+            Assert.That(shut.Select(beat => beat.At), Is.EqualTo(Enumerable.Range(0, 8).Select(TheJailShuts)).Within(TimelineRun.FrameLate));
+        });
+    }
+
+    // Each jail's floor spot, 12 y out on its clock's bearing: north-east first, clockwise, the north last.
+    [Test]
+    public void TheJailsStandOnTheirClocksBearingsFromTheNorthEastRoundToTheNorth()
+    {
+        Assert.That(P4Geometry.JailSpots.Select(spot => (MathF.Round(spot.X, 2), MathF.Round(spot.Y, 2))), Is.EqualTo(new[]
+        {
+            (8.49f, -8.49f), (12f, 0f), (8.49f, 8.49f), (0f, 12f), (-8.49f, 8.49f), (-12f, 0f), (-8.49f, -8.49f), (0f, -12f),
+        }));
+    }
+
+    private static float TheJailShuts(int jail) => jail == 7 ? TheLastJailShuts : TheFirstJailShuts + 5f * jail;
+
+    // The arena's eight clocks by their layouts, as the zone spawns them: north-east first, clockwise, the north last.
+    private static readonly uint[] TheClocksClockwiseFromTheNorthEast = [0x7C86C6, 0x7C86C8, 0x7C86C9, 0x7C86CA, 0x7C86CB, 0x7C86CC, 0x7C86CD, 0x7C86CE];
+
+    private static float Float(string value) => float.Parse(value, CultureInfo.InvariantCulture);
 }

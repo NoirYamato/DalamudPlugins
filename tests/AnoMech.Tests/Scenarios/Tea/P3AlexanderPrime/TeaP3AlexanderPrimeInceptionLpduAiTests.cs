@@ -44,11 +44,10 @@ public class TeaP3AlexanderPrimeInceptionLpduAiTests
         Assert.That(orbs.Blasts.Select(blast => blast.SetOffBy), Is.EquivalentTo(orbs.Holders), "each orb on its own player");
         Assert.That(orbs.ElectromagneticBurstWentOff, Is.False);
         Assert.That((fight.TrueHeart.Shattered, fight.TrueHeart.Gold, fight.TrueHeart.ReachedHim), Is.EqualTo((4, true, false)));
-        var firstFlame = TeaP3AlexanderPrimePlan.TakesTheFirstFlame(state!.OrbHolders, state.CrystalHolders);
-        Assert.That(burnt.Take(2), Is.EqualTo(new[] { firstFlame, firstFlame == MainTank ? OffTank : MainTank }));
+        Assert.That(burnt.Take(2), Is.EqualTo(new[] { OffTank, MainTank }), "the off tank's flame, then the main tank's");
         Assert.That(burnt, Has.Count.EqualTo(3));
         Assert.That(burnt[2].IsTank(), Is.False);
-        Assert.That(slashed, Is.EqualTo(new[] { RegenHealer, ShieldHealer, state.RestrainingOrderDps }));
+        Assert.That(slashed, Is.EqualTo(new[] { RegenHealer, ShieldHealer, state!.RestrainingOrderDps }));
         Assert.That(jumpedOn, Is.EqualTo(OffTank));
         Assert.That(hisTarget, Is.EqualTo(OffTank));
         Assert.That(offTankInvulnerableThroughTheSpears, Is.True);

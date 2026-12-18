@@ -55,6 +55,12 @@ public static class TeaP4PerfectAlexanderPlan
 
     private static readonly Vector2 OffTanksUptimeSpot = new(8.2f, -1.2f);
 
+    // -- The prison --
+
+    // Who goes into which of Temporal Prison's jails, in the order they light (P4Geometry.JailSpots): the least damage
+    // first, so the healers, the tanks, the ranged, then the melee. UNVERIFIED as LPDU's: a guide's order.
+    public static readonly PartyRole[] JailOrder = [ShieldHealer, RegenHealer, OffTank, MainTank, PhysRangedDps, CasterDps, MeleeDpsB, MeleeDpsA];
+
     // -- Beta --
 
     // Before the march: the light beacon on the dot, its three across the arena, the dark beacon on waymark 2 and its three

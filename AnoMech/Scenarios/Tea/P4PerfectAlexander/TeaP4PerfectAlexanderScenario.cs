@@ -9,10 +9,9 @@ using static AnoMech.Scenarios.Tea.TeaP4Constants;
 
 namespace AnoMech.Scenarios.Tea.P4PerfectAlexander;
 
-// The phase from Perfect Alexander turning targetable to his fall, which the timeline brings: no health is played. It
-// plays in parts (TeaP4PerfectAlexanderParts), each on its own clock from its start: a player's run plays every built
-// part, and a headless run can start at a later one. He falls 28.24 s into Temporal Prison, when he fell on the user's
-// one clear; the enrage at its bar's end is not played.
+// The phase from Perfect Alexander turning targetable to the end of his enrage, Temporal Prison: no health is played, so
+// he never falls. It plays in parts (TeaP4PerfectAlexanderParts), each on its own clock from its start: a player's run
+// plays every built part, and a headless run can start at a later one.
 // A mistake kills by the fight's own rule, with the reason.
 //
 // His auto-attacks are not played.
@@ -63,7 +62,7 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario, IStartsFromAPart
         if (parts.First == Beta) fight.Clones.SpawnHidden(P4Geometry.AlphaCloneBearings);
         // Alpha's Calibration leaves slots 4 and 5 off the thaw's states.
         if (parts.First > Alpha) fight.SetsTheFloor(0f, P4MapEffect.AfterACalibration);
-        // And the second Judgment leaves slot 6 turned until his fall.
+        // And the second Judgment leaves slot 6 turned through the prison.
         if (parts.First > Judgment) fight.SetsTheFloor(0f, [P4MapEffect.AheadOfTheSecondJudgment]);
         world.Events.Add(0f, fight.EnigmaCodex);
         ai = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<TeaP4PerfectAlexanderState>)AiStrats[idx] : null;
@@ -74,7 +73,7 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario, IStartsFromAPart
         if (parts.Plays(Alpha)) FateCalibrationAlphaIntoTheFirstBusters(parts.Start(Alpha));
         if (parts.Plays(Beta)) FateCalibrationBetaIntoTheReturn(parts.Start(Beta));
         if (parts.Plays(Judgment)) TheBustersAndBothJudgments(parts.Start(Judgment));
-        if (parts.Plays(Prison)) TemporalPrisonIntoTheKill(parts.Start(Prison));
+        if (parts.Plays(Prison)) TemporalPrisonIntoTheEnrage(parts.Start(Prison));
     }
 
     public void Tick(float delta, float elapsed)
@@ -221,14 +220,15 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario, IStartsFromAPart
         if (!state.Parts.Plays(Prison)) fight.EndsHere(start + 96.79f);
     }
 
-    // He falls when he did on the user's one clear: no health is played, and the enrage is not.
-    private void TemporalPrisonIntoTheKill(float start)
+    // The enrage to its end: the run ends with everyone jailed, as long after the last jail as the fight takes to call the
+    // wipe.
+    private void TemporalPrisonIntoTheEnrage(float start)
     {
         fight.Says(start + 1.5f, P4BattleTalkId.TemporalPrison);
         fight.Prison.TemporalInterference(start + 2.0f);
         fight.Prison.JailsReady(start + 7.01f);
         fight.TakesModelState(start + 8.13f, P4ModelState.Calibrating);
-        fight.Prison.TemporalPrison(start + 10.14f, until: start + 28.24f, state.JailOrder);
-        fight.Prison.Falls(start + 28.24f);
+        fight.Prison.TemporalPrison(start + 10.14f);
+        fight.EndsHere(start + 65.5f);
     }
 }

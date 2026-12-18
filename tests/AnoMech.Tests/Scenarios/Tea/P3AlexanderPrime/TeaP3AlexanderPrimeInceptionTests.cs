@@ -78,11 +78,11 @@ public class TeaP3AlexanderPrimeInceptionTests
 
     // -- The orbs --
 
-    // H1, its crystal dropped, waits beside M2 for M2's orb.
+    // H1, its crystal dropped, waits beside M2, on its red dot, for M2's orb.
     [Test]
     public void ASeatInAnotherSeatsPlasmasphereDiesOfIt()
     {
-        var run = AtInception.Run(MainTank, takeovers: new Takeover(26.5f, new Vector2(6f, -13f), Bot: RegenHealer));
+        var run = AtInception.Run(MainTank, takeovers: new Takeover(26.5f, TeaP3AlexanderPrimePlan.OrbHolderSpot(1) - new Vector2(2.2f, 0f), Bot: RegenHealer));
 
         var first = FirstDeaths(run);
         Assert.That(first.Select(death => (death.Role, Why(death))), Is.EqualTo(new[] { (RegenHealer, TeaP3Plasmaspheres.CaughtInAnotherPlasmasphere) }),
@@ -117,21 +117,21 @@ public class TeaP3AlexanderPrimeInceptionTests
         Assert.That(blastAt, Is.LessThan(21.18f), "its orb went off before its first shrink");
     }
 
-    // 3.5 y along the first orb's way from its spawn, past the rim, to its player's spot.
+    // 3.5 y along the first orb's way from its spawn, past the rim, to its player waiting beside him.
     private static Vector2 OnTheFirstOrbsWayIn
     {
         get
         {
             var spawn = Stage.Flat(P3Geometry.OrbSpawnsWithHimNorth[0]);
-            return spawn + Vector2.Normalize(TeaP3AlexanderPrimePlan.OrbHolderSpot(0) - spawn) * 3.5f;
+            return spawn + Vector2.Normalize(TeaP3AlexanderPrimePlan.OrbHolderBesideHim(0) - spawn) * 3.5f;
         }
     }
 
-    // R1 waits 9 y from M2: the two blasts overlap.
+    // R1, once the orbs are on their way, waits 9 y from M2's red dot rather than on its own: the two blasts overlap.
     [Test]
     public void TwoBlastsWithin12YOfEachOtherKillTheTwoWhoSetThemOff()
     {
-        var run = AtInception.Run(MainTank, takeovers: new Takeover(14.5f, new Vector2(-1f, -13f), Bot: PhysRangedDps));
+        var run = AtInception.Run(MainTank, takeovers: new Takeover(20.6f, TeaP3AlexanderPrimePlan.OrbHolderSpot(1) - new Vector2(9f, 0f), Bot: PhysRangedDps));
 
         var first = FirstDeaths(run);
         Assert.That(first.Select(death => death.Role), Is.EquivalentTo(new[] { MeleeDpsB, PhysRangedDps }), run.ToString);

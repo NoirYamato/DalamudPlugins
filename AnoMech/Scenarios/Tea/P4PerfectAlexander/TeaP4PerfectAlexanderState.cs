@@ -26,7 +26,6 @@ public sealed class TeaP4PerfectAlexanderState
     private const string AlphasRolls = "tea-p4-alpha";
     private const string BetasRolls = "tea-p4-beta";
     private const string JudgmentsRolls = "tea-p4-judgment";
-    private const string PrisonsRolls = "tea-p4-prison";
 
     // Alpha's dealing, slot by slot: three with nothing, three Aggravated Assaults, the defamation, the Shared Sentence.
     private static readonly TeaP4AlphaRole[] AlphaSlots =
@@ -100,11 +99,6 @@ public sealed class TeaP4PerfectAlexanderState
     public IReadOnlyList<int> FirstWaves { get; }
     public IReadOnlyList<PartyRole> GraceOrder { get; }
 
-    // The Prison part's: the order Temporal Prison jails the party, healers first, each pair in a rolled order, then the
-    // rest rolled. UNVERIFIED past the two seen, the shield healer then the regen healer: the order may be the enmity
-    // list's, which is not played.
-    public IReadOnlyList<PartyRole> JailOrder { get; }
-
     public TeaP4PerfectAlexanderState(Rng rng, SimParty party, TeaP4PerfectAlexanderStateOverrides overrides)
     {
         Parts = TeaP4PerfectAlexanderParts.From(overrides);
@@ -162,11 +156,6 @@ public sealed class TeaP4PerfectAlexanderState
         var graceOrder = judgment.Shuffle(PerRole.All.Where(seat => !seat.IsTank()));
         FirstWaves = overrides.FirstWaves ?? firstWaves;
         GraceOrder = overrides.GraceTargets ?? graceOrder;
-
-        var prison = rng.Fork(PrisonsRolls);
-        var healers = prison.Shuffle(new[] { PartyRole.ShieldHealer, PartyRole.RegenHealer });
-        var others = prison.Shuffle(PerRole.All.Where(seat => seat is not (PartyRole.ShieldHealer or PartyRole.RegenHealer)));
-        JailOrder = [.. healers, .. others];
     }
 
     private const float AlphaToTheRingFrom = 15.24f, AlphaToTheRingUntil = 17.0f;

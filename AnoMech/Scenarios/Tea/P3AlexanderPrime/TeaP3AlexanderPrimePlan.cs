@@ -18,13 +18,16 @@ namespace AnoMech.Scenarios.Tea.P3AlexanderPrime;
 //
 // The first Chastening Heat and its spears: the main tank holds him north and takes them all under its invulnerability.
 //
-// Inception, written with him north and mirrored north to south when he stands south. Each orb's player waits on the
-// far side of the arena from its orb, so that the orbs cross it, shrinking, and go off on their players at least 13.8 y
-// apart; the two on the cardinals then step north out of the crystals' reach. The other four stand in a box across from
-// him, by the priority MT, OT, H1, H2, M1, M2, R1, R2: inner east, outer west, outer east, inner west, so that the True
-// Heart, walking at him, shatters the outer two on its first step and the inner two on its fourth; each drops its crystal
-// and runs north. The tanks take Brute Justice's first two Flarethrowers, the one nearer the south spot first, and the six
-// stack beyond them for the third. Sacrament: the gold heart flies to where he will stand; the tanks and the Shared
+// Inception, written with him north and mirrored north to south when he stands south. Each orb's player waits beside him
+// on the side across from its orb, the two whose orbs spawned west on his right and the two whose orbs spawned east on
+// his left, and once the orbs are on their way each takes its red dot on the rim on that side: the one whose orb is
+// nearer the north-east or north-west dot, the other the east or west dot. So the orbs cross the arena north of the
+// crystals, shrinking, and go off on their players at least 13.5 y apart; the two on the cardinals then step north out of
+// the crystals' reach. The other four stand in a box across from him, by the priority MT, OT, H1, H2, M1, M2, R1, R2:
+// inner east, outer west, outer east, inner west, so that the True Heart, walking at him, shatters the outer two on its
+// first step and the inner two on its fourth; each drops its crystal and runs north. Brute Justice's Flarethrowers go
+// off tank, main tank, then the party: the off tank takes the first, the main tank the second, and the six stack beyond
+// them for the third. Sacrament: the gold heart flies to where he will stand; the tanks and the Shared
 // Sentence stack a quarter turn clockwise of it, everyone else a quarter turn counter-clockwise, so that the Restraining
 // Order's pair stand 33 y apart. The healers and the Restraining Order's damage dealer bait the swords from the middle,
 // south, north and west of Cruise Chaser, the rest stack 6 y east of him, out of every sword and 12 y from the off tank,
@@ -74,14 +77,31 @@ public static class TeaP3AlexanderPrimePlan
 
     public static readonly PartyRole[] CrystalPriority = [MainTank, OffTank, RegenHealer, ShieldHealer, MeleeDpsA, MeleeDpsB, PhysRangedDps, CasterDps];
 
-    // The k-th orb's player, with him north.
+    // The k-th orb's player, with him north: beside him while the orbs are tethered, then on its red dot on the rim.
+    public static Vector2 OrbHolderBesideHim(int orb) => orb switch
+    {
+        0 => new(5f, -12f),
+        1 => new(6f, -17.5f),
+        2 => new(-6f, -17.5f),
+        _ => new(-5f, -12f),
+    };
+
     public static Vector2 OrbHolderSpot(int orb) => orb switch
     {
-        0 => new(15f, -0.5f),
-        1 => new(8f, -13f),
-        2 => new(-8f, -13f),
-        _ => new(-15f, -0.5f),
+        0 => RedDot(90f),
+        1 => RedDot(45f),
+        2 => RedDot(315f),
+        _ => RedDot(270f),
     };
+
+    // The arena's eight red dots, on the compass from north.
+    public const float RedDotsOut = 18.7f;
+
+    public static Vector2 RedDot(float bearing)
+    {
+        var at = TeaConstants.Geometry.OnCompass(bearing, RedDotsOut);
+        return new(at.X, at.Z);
+    }
 
     // Where it stands once its orb has gone off, out of the crystals' reach.
     public static Vector2 OrbHolderOnceItsOrbIsSpent(int orb) => orb switch
@@ -112,27 +132,13 @@ public static class TeaP3AlexanderPrimePlan
     public static int CrystalSlot(PartyRole seat, IEnumerable<PartyRole> crystalHolders)
         => CrystalPriority.Where(crystalHolders.Contains).ToList().IndexOf(seat);
 
-    // With him north: where each seat stands once its orb or crystal is spent, before the Flarethrowers.
-    public static Vector2 BeforeTheFlames(PartyRole seat, IReadOnlyList<PartyRole> orbHolders, IEnumerable<PartyRole> crystalHolders)
-    {
-        var orb = orbHolders.ToList().IndexOf(seat);
-        return orb >= 0 ? OrbHolderOnceItsOrbIsSpent(orb) : CrystalHolderRunsTo(CrystalSlot(seat, crystalHolders));
-    }
-
     // Brute Justice's Flarethrowers, with him north: the first tank 6 y south-east of Brute Justice, the second 9.5 y east,
     // and the six beyond them on a line 58 degrees north of east, so that each cone keeps 10 degrees off the others' players.
     public static readonly Vector2 FirstFlameSpot = new(-18.06f, 4.91f);
     public static readonly Vector2 SecondFlameSpot = new(-12f, 0f);
 
-    // The tank nearer the first flame's spot from where it stands before the flames takes it.
-    public static PartyRole TakesTheFirstFlame(IReadOnlyList<PartyRole> orbHolders, IEnumerable<PartyRole> crystalHolders)
-    {
-        var crystals = crystalHolders.ToList();
-        return Vector2.Distance(BeforeTheFlames(OffTank, orbHolders, crystals), FirstFlameSpot)
-               < Vector2.Distance(BeforeTheFlames(MainTank, orbHolders, crystals), FirstFlameSpot)
-            ? OffTank
-            : MainTank;
-    }
+    public static readonly PartyRole TakesTheFirstFlame = OffTank;
+    public static readonly PartyRole TakesTheSecondFlame = MainTank;
 
     public static Vector2 ThirdFlameSpot(PartyRole seat)
     {

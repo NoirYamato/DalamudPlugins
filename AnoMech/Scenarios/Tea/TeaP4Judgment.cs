@@ -51,7 +51,7 @@ public sealed class TeaP4Judgment(TeaP4PerfectAlexander fight)
         }
     }
 
-    // Slot 6 as the second Judgment nears (P4MapEffect.AheadOfTheSecondJudgment), until his fall puts it back.
+    // Slot 6 as the second Judgment nears (P4MapEffect.AheadOfTheSecondJudgment), held through the prison.
     public void TheFloorAheadOfTheSecondJudgment(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => fight.At(at, () =>
         {
@@ -102,21 +102,18 @@ public sealed class TeaP4Judgment(TeaP4PerfectAlexander fight)
     private static Vector2 Flat(Vector3 position) => new(position.X, position.Z);
 }
 
-// Temporal Interference, then Temporal Prison: the jails light one after another, each jailing a player as it finishes,
-// until he falls. No health is played, so he falls when he did on the user's one clear (TeaP4PerfectAlexanderScenario);
-// the enrage at the bar's end is not played.
+// Temporal Interference, then Temporal Prison, the enrage, played to its end: the arena's eight jails light one after
+// another, clockwise from the north-east round to the north, and each shuts on whoever stands in it, the last as the bar
+// ends. No health is played, so he never falls: the run ends with the whole party jailed, as the fight's own enrage
+// leaves it.
 public sealed class TeaP4Prison(TeaP4PerfectAlexander fight)
 {
-    // The jails' ActorControl 413 (state, bitmask) on the arena's clocks (P4ArenaClock), each bit one of their timelines:
-    // ready as Interference ends (clock1_on2), one lighting (clock1_on3), one shut on its player (clock1_stop), and all
-    // put back to running as he falls (clock1_on).
-    private const uint Ready = 0x10, ReadyMask = 0x20, Lighting = 0x400, LightingMask = 0x840, Shut = 0x1000, ShutMask = 0x2000;
-    private const uint Running = 0x1, RunningMask = 0x1;
+    internal const string AJailWasLeftEmpty =
+        "A jail shut on nobody: each jail of Temporal Prison takes a player as it shuts";
 
-    // The slots as he falls.
-    private static readonly (uint State, byte Slot)[] AtHisFall = [(0x00080004, 1), (0x00040004, 4), (0x00040004, 6), (0x00010001, 5)];
-    private const float TheFloorAfterHisFall = 0.1f;
-    private const float BarRunsPastHisFall = 0.1f;
+    // The jails' ActorControl 413 (state, bitmask) on the arena's clocks (P4ArenaClock), each bit one of their timelines:
+    // ready as Interference ends (clock1_on2), one lighting (clock1_on3) and one shut on its player (clock1_stop).
+    private const uint Ready = 0x10, ReadyMask = 0x20, Lighting = 0x400, LightingMask = 0x840, Shut = 0x1000, ShutMask = 0x2000;
 
     public void TemporalInterference(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => fight.At(at, () =>
@@ -133,66 +130,61 @@ public sealed class TeaP4Prison(TeaP4PerfectAlexander fight)
             foreach (var jail in Jails()) jail.PlayBeat(Ready, ReadyMask);
         }, file, line);
 
-    // The jails light from the last of the arena's eight back, each jailing the next living seat of `order` not yet
-    // jailed as it shuts (UNVERIFIED which jail stands for whom: the jailed player is not moved to it). Nothing is
-    // scheduled past his fall, `until`: its bar, 41.7 s in the fight, runs only until just past it, since a cancelled
-    // cast's resolve stays queued and would hold the run open until the bar's end.
-    public void TemporalPrison(float at, float until, IReadOnlyList<PartyRole> order, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    // Its whole bar. The jails light in the order the zone spawns the arena's clocks (P4Geometry.JailSpots), each
+    // JailsEvery after the one before, and each shuts JailLightsFor after it lights on every free living player standing
+    // within JailReach of its spot, but the last, which shuts as the enrage lands. A jail that shuts on nobody wipes the
+    // party: the fight resets there (UNVERIFIED, the guides' word: nobody was seen to leave one empty).
+    public void TemporalPrison(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         fight.At(at, () =>
         {
-            if (fight.Played && fight.Alexander.Enemy is { } alexander && alexander.IsAlive()) alexander.Cast(Actions.TemporalPrison with { Cast = new() { CastSecondsOverride = until - at + BarRunsPastHisFall } });
+            if (fight.Played && fight.Alexander.Enemy is { } alexander && alexander.IsAlive()) alexander.Cast(Actions.TemporalPrison);
         }, file, line);
-        var jailed = new HashSet<PartyRole>();
-        for (var k = 0; k < PerRole.All.Length; k++)
+        var jailed = new HashSet<SimCharacter>();
+        for (var jail = 0; jail < P4Geometry.JailSpots.Length; jail++)
         {
-            var index = k;
-            var lights = at + P4Duration.FirstJailLightsAfterThePrison + k * P4Duration.JailsEvery;
-            if (lights >= until) break;
+            var spot = P4Geometry.JailSpots[jail];
+            var clock = jail;
+            var lights = at + P4Duration.FirstJailLightsAfterThePrison + jail * P4Duration.JailsEvery;
+            var last = jail == P4Geometry.JailSpots.Length - 1;
             fight.At(lights, () =>
             {
-                if (fight.Played && JailFrom(index) is { } jail) jail.PlayBeat(Lighting, LightingMask);
+                if (fight.Played) JailAt(clock)?.PlayBeat(Lighting, LightingMask);
             }, file, line);
-            if (lights + P4Duration.JailLightsFor >= until) continue;
-            fight.At(lights + P4Duration.JailLightsFor, () =>
-            {
-                if (!fight.Played) return;
-                JailFrom(index)?.PlayBeat(Shut, ShutMask);
-                foreach (var seat in order.Where(seat => !jailed.Contains(seat)))
-                {
-                    if (fight.World.Party.Get(seat) is not { } member || !member.IsAlive()) continue;
-                    jailed.Add(seat);
-                    member.StopMoving();
-                    member.AddStatus(P4StatusId.TemporalDisplacement);
-                    return;
-                }
-            }, file, line);
+            fight.At(last ? at + P4Duration.LastJailShutsAfterThePrison : lights + P4Duration.JailLightsFor,
+                () => Shuts(clock, spot, jailed), file, line);
         }
     }
 
-    // He falls: his bar stops, the jails go back and the jailed are let go.
-    public void Falls(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    private void Shuts(int clock, Vector2 spot, HashSet<SimCharacter> jailed)
     {
-        fight.At(at, () =>
+        if (!fight.Played) return;
+        JailAt(clock)?.PlayBeat(Shut, ShutMask);
+        var caught = fight.World.Party.ActiveMembers()
+            .Where(member => !jailed.Contains(member) && Vector2.Distance(Flat(member.Position), spot) <= P4Geometry.JailReach)
+            .ToList();
+        if (caught.Count == 0)
         {
-            if (!fight.Played) return;
-            fight.Fall();
-            foreach (var jail in Jails()) jail.PlayBeat(Running, RunningMask);
-            foreach (var member in fight.World.Party.ActiveMembers()) member.RemoveStatus(P4StatusId.TemporalDisplacement);
-        }, file, line);
-        fight.At(at + TheFloorAfterHisFall, () =>
+            fight.World.Party.WipeAllPlayers(P4ActionId.TemporalPrison, AJailWasLeftEmpty);
+            return;
+        }
+        foreach (var member in caught)
         {
-            if (!fight.Fallen) return;
-            foreach (var (state, slot) in AtHisFall) fight.World.Map.AddEffect(state, slot);
-        }, file, line);
+            jailed.Add(member);
+            member.StopMoving();
+            member.AddStatus(P4StatusId.TemporalDisplacement);
+            member.AddStatusParam(P4StatusId.Jailed, P4StatusId.JailedLook);
+        }
     }
 
-    private SimEventObject? JailFrom(int index)
+    private SimEventObject? JailAt(int index)
     {
         var jails = Jails();
-        return index < jails.Count ? jails[jails.Count - 1 - index] : null;
+        return index < jails.Count ? jails[index] : null;
     }
 
     private List<SimEventObject> Jails()
         => [.. fight.World.Children.OfType<SimEventObject>().Where(eobj => eobj.IsAlive && eobj.EObjRowId == P4ActorId.ArenaObject)];
+
+    private static Vector2 Flat(Vector3 position) => new(position.X, position.Z);
 }

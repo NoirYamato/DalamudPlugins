@@ -49,8 +49,8 @@ public static class TeaP4Constants
         // As a Fate Calibration's clones come, and as it ends.
         public static readonly (uint State, byte Slot)[] Calibrating = [(0x00800040, 1), (0x00800040, 4), (0x00800040, 5)];
         public static readonly (uint State, byte Slot)[] AfterACalibration = [(0x00020001, 1), (0x00200001, 4), (0x00200001, 5)];
-        // Slot 6, 0.58 s ahead of the second Almighty Judgment's bar, until his fall puts it back. Seen on the one clear
-        // alone; the first Judgment sends nothing.
+        // Slot 6, 0.58 s ahead of the second Almighty Judgment's bar, held through the prison (his fall, never played,
+        // puts it back). Seen on the one clear alone; the first Judgment sends nothing.
         public static readonly (uint State, byte Slot) AheadOfTheSecondJudgment = (0x00020001, 6);
     }
 
@@ -159,6 +159,10 @@ public static class TeaP4Constants
         public const ushort EscapeProhibitionOrdained = 3057;
         public const ushort EscapeDetectionOrdained = 3058;
         public const ushort TemporalDisplacement = 2165;             // a jailed player
+        // With Temporal Displacement on a jailed player, the jail's look, with param JailedLook. UNVERIFIED what the
+        // client draws for it.
+        public const ushort Jailed = 2056;
+        public const ushort JailedLook = 0x86;
         public const ushort TemporalDisplacementOfStasis = 1119;     // P3's Temporal Stasis
         public const ushort Stun = 4163;
         public const ushort MagicVulnerabilityUp = 1138;             // on whoever a Reprobation hits
@@ -282,6 +286,13 @@ public static class TeaP4Constants
         public const float AlmightyJudgmentRadius = 6f;
         // Irresistible Grace's circle round its target, the sheet's.
         public const float GraceRadius = 6f;
+        // Temporal Prison's jails: the floor spot of each of the arena's clocks, this far out, in the order the zone spawns
+        // the clocks (TeaConstants.ArenaLayouts), which is the order they light: clockwise from the north-east, the north
+        // last. A jail shuts on whoever stands within JailReach of its spot. UNVERIFIED: the reach; the jailed stood up
+        // to 2.4 y from their spots.
+        public const float JailsOut = 12f;
+        public static readonly Vector2[] JailSpots = [.. Enumerable.Range(1, 8).Select(k => OnBearing(45f * k, JailsOut))];
+        public const float JailReach = 3f;
 
         // Individual and Collective Reprobation's circles, the sheet's.
         public const float ReprobationRadius = 6.0f;
@@ -330,10 +341,13 @@ public static class TeaP4Constants
         // Irresistible Grace's bar starts this long after Almighty Judgment's.
         public const float GraceAfterAJudgment = 14.19f;
         // Temporal Prison: a jail starts lighting this long after its bar's start, the next every JailsEvery, and each
-        // jails its player JailLightsFor after it starts. UNVERIFIED past the two seen before his fall.
+        // shuts JailLightsFor after it starts, but the eighth, which shuts LastJailShutsAfterThePrison into the bar, 1.6 s
+        // after the bar's end, as the enrage lands. UNVERIFIED: the jails' lighting past the fourth, and the eighth's beat,
+        // whose jailing alone is known.
         public const float FirstJailLightsAfterThePrison = 1.88f;
         public const float JailsEvery = 5.0f;
         public const float JailLightsFor = 8.0f;
+        public const float LastJailShutsAfterThePrison = 43.26f;
 
         // The march stands still this long under the Ordained statuses, then pushes for MarchPush, at one speed, the
         // statuses running out as it ends. UNVERIFIED: that the client slides the human at one speed too, which would
