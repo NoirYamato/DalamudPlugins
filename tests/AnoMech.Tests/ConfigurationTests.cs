@@ -66,6 +66,38 @@ public class ConfigurationTests
         Assert.That(config.AutoCollapseWhileRunning, Is.False);
     }
 
+    [Test]
+    public void TheFightsBgmPlaysInANewConfig()
+    {
+        var config = new Configuration();
+        Assert.That(config.SuppressBgm, Is.False);
+        Assert.That(config.Upgrade(), Is.True);
+        Assert.That(config.SuppressBgm, Is.False);
+    }
+
+    [Test]
+    public void AnOlderConfigsSuppressedBgmIsTurnedOffOnce()
+    {
+        var config = new Configuration { NoirMechVersion = 1, SuppressBgm = true, AutoCollapseWhileRunning = false };
+        Assert.That(config.Upgrade(), Is.True);
+        Assert.That(config.SuppressBgm, Is.False);
+        Assert.That(config.AutoCollapseWhileRunning, Is.False, "version 1 already had its auto-collapse turned on once");
+        Assert.That(config.NoirMechVersion, Is.EqualTo(Configuration.CurrentNoirMechVersion));
+
+        config.SuppressBgm = true;
+        Assert.That(config.Upgrade(), Is.False);
+        Assert.That(config.SuppressBgm, Is.True);
+    }
+
+    [Test]
+    public void AConfigFromBeforeNoirMechsVersionGetsBothUpgrades()
+    {
+        var config = new Configuration { SuppressBgm = true, AutoCollapseWhileRunning = false };
+        Assert.That(config.Upgrade(), Is.True);
+        Assert.That(config.SuppressBgm, Is.False);
+        Assert.That(config.AutoCollapseWhileRunning, Is.True);
+    }
+
     // Saved as Dalamud saves a plugin's config.
     [Test]
     public void TheCompactRowsSpotIsKeptAcrossRestarts()

@@ -240,6 +240,8 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   unload, a `!mainWindow.Compact` in upstream's `ScenarioPanelWindow` and `PartyPanelWindow`, upstream's
   `AutoCollapseWhileRunning` on by default, `Configuration.CompactRunViewSpot`, and `Configuration.NoirMechVersion` with
   its `Upgrade`, which `Plugin` runs as the config loads;
+- the fight's BGM on by default (the user's ask, 2026-12-18): upstream's `SuppressBgm` defaults to off, and
+  `Configuration.Upgrade` turned it off once for every config saved before `NoirMechVersion` 2, a saved On included;
 - upstream's FRU P4 Crystallize Time settings window reads its "Your debuffs" pick back from the overrides every
   frame, as every other settings window does, so a kept setup, a replay or a host's settings show there (one line and
   a `using`);
@@ -933,6 +935,7 @@ stays through the freeze and Drill's replay.
   buttons switches it by hand during a run, and the title-bar toggle applies at once to a standing run.
 - Auto-collapse is on by default, and `Configuration.Upgrade` turned it on once for every config saved before
   `NoirMechVersion` 1, a saved Off included (the user's ask); NoirMech keeps its own version beside upstream's `Version`.
+  Version 2 did the same for the fight's BGM (`SuppressBgm` off), each step only for configs older than it.
 - ImGui's own collapse arrow still folds the window to its title bar during a run, and upstream's un-collapse on a
   freeze or the run's end brings back whichever view stands.
 - During a local run the compact row shows a "Start from" picker after the run buttons, for a scenario that offers

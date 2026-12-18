@@ -15,13 +15,15 @@ public class Configuration : IPluginConfiguration
     public int NoirMechVersion { get; set; }
 
     // 1: auto-collapse on for every install, a saved Off included, since it now leaves the run buttons showing.
-    internal const int CurrentNoirMechVersion = 1;
+    // 2: the fight's BGM on for every install (SuppressBgm off), a saved On included.
+    internal const int CurrentNoirMechVersion = 2;
 
     // True when a config saved by an older NoirMech was brought up to date, for the caller to save.
     internal bool Upgrade()
     {
         if (NoirMechVersion >= CurrentNoirMechVersion) return false;
         if (NoirMechVersion < 1) AutoCollapseWhileRunning = true;
+        if (NoirMechVersion < 2) SuppressBgm = false;
         NoirMechVersion = CurrentNoirMechVersion;
         return true;
     }
@@ -29,7 +31,7 @@ public class Configuration : IPluginConfiguration
     public bool OpenSimMenuOnInn { get; set; } = true;
     public bool OpenSimMenuOnSupportedInstanceSolo { get; set; } = false;
     public bool EnableEventLogging { get; set; } = false;
-    public bool SuppressBgm { get; set; } = true;
+    public bool SuppressBgm { get; set; }
     public bool EnableMechanicResultMarks { get; set; } = false;
     public bool AutoCollapseWhileRunning { get; set; } = true;
 
