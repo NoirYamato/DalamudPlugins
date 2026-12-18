@@ -248,6 +248,92 @@ public class FruP1FatebreakerScenarioTests
         Assert.That(returns[0], Is.EqualTo(80.64f).Within(0.05f));
     }
 
+    // The client plays a cone along its caster's facing, so each protean's helper turns to the player it is aimed at.
+    [Test]
+    public void EachCyclonicBreakProteanIsDrawnTowardItsPlayer()
+    {
+        var aims = new List<float>();
+        var run = ScenarioRun.Execute(typeof(FruP1FatebreakerScenario), 0, Random.Shared.Next(), AimsOf(P1ActionId.CyclonicBreakProtean, aims, 57.4f));
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(aims, Has.Count.EqualTo(16), "both Cyclonic Breaks' proteans");
+        Assert.That(aims, Is.All.LessThan(0.05f));
+    }
+
+    // Lightning's three cones go from the prey's spot, each toward one of the three beside it.
+    [Test]
+    public void EachBowShockIsDrawnTowardItsPlayer()
+    {
+        var aims = new List<float>();
+        var run = ScenarioRun.Execute(typeof(FruP1FatebreakerScenario), 0, Random.Shared.Next(), AimsOf(P1ActionId.BowShock, aims, 116f, o =>
+        {
+            var overrides = (FruP1FatebreakerStateOverrides)o;
+            overrides.FallOfFaithElementsPin = [FruP1Element.Lightning, FruP1Element.Lightning, FruP1Element.Lightning, FruP1Element.Lightning];
+        }));
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(aims, Has.Count.EqualTo(12));
+        Assert.That(aims, Is.All.LessThan(0.05f));
+    }
+
+    // Each ActionEffect of `actionId`, by how far its rotation is off the bearing from where it went off to the player it
+    // names, taken as it goes out.
+    private static ScenarioRunOptions AimsOf(uint actionId, List<float> aims, float stopAt, Action<object>? overrides = null)
+    {
+        var seen = 0;
+        return new ScenarioRunOptions
+        {
+            StopAt = stopAt,
+            Overrides = overrides,
+            Probe = p =>
+            {
+                var rows = p.Fake.Timeline.Rows;
+                for (; seen < rows.Count; seen++)
+                {
+                    var row = rows[seen];
+                    if (row["kind"] != "ability" || row["id"] != actionId.ToString()) continue;
+                    var member = p.World.Party.ActiveMembers().First(m => m.EntityId.ToString("X8") == row["target"]);
+                    var to = p.World.Coordinates.ToGlobal(member.Position);
+                    var bearing = MathF.Atan2(to.X - Number(row["x"]), to.Z - Number(row["z"]));
+                    aims.Add(MathF.Abs(MathF.IEEERemainder(Number(row["rot"]) - bearing, MathF.Tau)));
+                }
+            },
+        };
+    }
+
+    private static float Number(string value) => float.Parse(value, CultureInfo.InvariantCulture);
+
+    // The images after the fog bar their casts as they come: the middle one's Cyclonic Break, Turn of the Heavens' and
+    // the two Burnt Strikes', each blade lit with its element. The client has an image only some frames after its spawn.
+    [Test]
+    public void TheImagesBarsReachTheClient()
+    {
+        var bars = new Dictionary<uint, float>();
+        var run = ScenarioRun.Execute(typeof(FruP1FatebreakerScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            StopAt = 64.5f,
+            Overrides = o =>
+            {
+                var overrides = (FruP1FatebreakerStateOverrides)o;
+                overrides.SecondCyclonicBreak = FruP1Element.Fire;
+                overrides.TurnOfTheHeavens = FruP1Element.Lightning;
+                ((FakeBattleCharas)Natives.BattleCharas).PacketSpawnFrames = SpawnFrames;
+            },
+            Probe = p =>
+            {
+                if (!p.Crossed(64f)) return;
+                foreach (var row in p.Fake.Timeline.Rows.Where(r => r["kind"] == "cast"))
+                    bars.TryAdd(uint.Parse(row["id"], CultureInfo.InvariantCulture), Number(row["t"]));
+            },
+        });
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(bars, Does.ContainKey(P1ActionId.ImageCyclonicBreakFire));
+            Assert.That(bars, Does.ContainKey(P1ActionId.TurnOfTheHeavensLightning));
+            Assert.That(bars, Does.ContainKey(P1ActionId.BurntStrikeLightning));
+            Assert.That(bars, Does.ContainKey(P1ActionId.BurntStrikeFire));
+        });
+    }
+
     private static PartyRole? Marked(ScenarioProbe p) =>
         PerRole.All.Cast<PartyRole?>().FirstOrDefault(seat => p.Member(seat!.Value)?.HasStatus(P1StatusId.PowderMarkTrail) == true);
 

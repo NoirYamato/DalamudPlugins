@@ -23,6 +23,7 @@ public sealed class FruP1FatebreakerLpduAi : IScenarioAi<FruP1FatebreakerState>
     private const float BurnMarkRing = 18f;
     private const float OffTankBurnMarkBearing = 40f;
     private const float CasterBurnMarkBearing = 90f;
+    private const float RaisedSwordStepIn = 4f;
     private const float UtopianHealerRing = 13f;
     private const float UtopianOuterRing = 19.5f;
     private const float UtopianFlankEighths = 18.5f / 45f;
@@ -91,7 +92,9 @@ public sealed class FruP1FatebreakerLpduAi : IScenarioAi<FruP1FatebreakerState>
         new(19.0f, () => IntoTheGaps(state.FirstCyclonicBreak), Jitter: 0.1f),
         new(21.1f, Uptime),
         new(32.0f, SpreadForBurnMark),
-        new(41.3f, OnTheSafeEnds, Jitter: 0.1f),
+        new(41.1f, () => StepInIf(eighth => state.RaisedSwords.Contains(eighth)), Jitter: 0.1f),
+        new(41.9f, () => StepInIf(eighth => state.RaisedSwords.Contains((eighth + 4) % 8)), Jitter: 0.1f),
+        new(43.4f, OnTheSafeEnds, Jitter: 0.1f),
         new(51.3f, () => BaitTheProteans(state.SecondCyclonicBreak), Jitter: 0.1f),
         new(57.0f, () => IntoTheGaps(state.SecondCyclonicBreak), Jitter: 0.1f),
         new(59.1f, () => BackOnTheClock(state.SecondCyclonicBreak), Jitter: 0.1f),
@@ -159,12 +162,25 @@ public sealed class FruP1FatebreakerLpduAi : IScenarioAi<FruP1FatebreakerState>
         ? Everyone(seat => OnTheClock(FruLpdu.Clock(seat) + (seat.IsDps() ? HalfAGap : -HalfAGap), FirePairsRing))
         : Everyone(seat => OnTheClock(FruLpdu.Clock(seat) + HalfAGap, LightningSpreadRing));
 
-    private static Vector2?[] SpreadForBurnMark() => Everyone(seat => seat switch
+    private static Vector2 BurnMarkSpot(PartyRole seat) => seat switch
     {
         PartyRole.OffTank => AtBearing(OffTankBurnMarkBearing, BurnMarkRing),
         PartyRole.CasterDps => AtBearing(CasterBurnMarkBearing, BurnMarkRing),
         _ => OnTheClock(FruLpdu.Clock(seat), BurnMarkRing),
-    });
+    };
+
+    private static Vector2?[] SpreadForBurnMark() => Everyone(BurnMarkSpot);
+
+    internal static int ImageBeside(PartyRole seat)
+    {
+        var spot = BurnMarkSpot(seat);
+        var eighths = (int)MathF.Round(MathF.Atan2(spot.X, -spot.Y) / (MathF.PI / 4f));
+        return ((eighths % 8) + 8) % 8;
+    }
+
+    private static Vector2?[] StepInIf(Func<int, bool> imageBeside) => Only(PerRole.All
+        .Where(seat => imageBeside(ImageBeside(seat)))
+        .Select(seat => (seat, BurnMarkSpot(seat) * ((BurnMarkRing - RaisedSwordStepIn) / BurnMarkRing))));
 
     private Vector2?[] OnTheSafeEnds() => Everyone(seat =>
     {

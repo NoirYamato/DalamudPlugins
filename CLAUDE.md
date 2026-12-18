@@ -4692,6 +4692,12 @@ FRU. One strat, EU `[LPDU] Light PF` (`FruP1FatebreakerLpduAi`), from the LPDU D
 (VDACL8AfJQ485AxD) and cheat sheet, with Tessan's visual guide for what they leave out. Party-only. Built and tested
 in the cloud only. Timings are the medians of public FFLogs clears, on a clock whose 7.7 is the first Cyclonic
 Break's cast (cactbot's).
+- How the client draws a helper's cone: along the helper's own facing, not the packet's or its target's, and the
+  clears show each of these helpers turned to its player. So each Cyclonic Break protean's helper stands on the caster
+  facing the player it is aimed at, and each Bow Shock's on the prey facing its player (through 0.5.2.21 they kept the
+  caster's or the prey's facing, drawing every cone one way). An image that casts as it comes casts once the client
+  has it (`OnceThere`): a cast sent before is dropped, bar and blade glow both, which left the middle image's Cyclonic
+  Break, Turn of the Heavens' and both Burnt Strikes' images without their fire or lightning through 0.5.2.21.
 - `FruLpdu.cs` holds what every FRU phase of NoirMech's reads: the "LPDU" waymark preset (first in `FruZone`'s
   presets), the spread clock (MT N, R2 NE, OT E, M2 SE, H2 S, M1 SW, H1 W, R1 NW), the colour pairs, the light
   parties (group one MT, H1, M1, R1) and the swap priority (tanks, melee, ranged, healers).
@@ -4708,9 +4714,9 @@ Break's cast (cactbot's).
   target; Burn Mark 40.77 on its holder and whoever stands nearest it (r 10). Utopian Sky 31.48: his leap takes him out
   of sight (untargetable 35.46) and fog fills the arena; eight images come 20 y out hidden in it (`HiddenUntilShown`),
   and each shows only while the player is within 7 y of it (warp_end), going again past 8 y (warp_start), checked every
-  0.1 s once the client has it (a show sent before is dropped, leaving the player's own hidden); three raise
-  their swords at 40.7 (model state 4, one on each unsafe axis, either end) and their Blasting Zone lines go off at
-  49.76; Sinbound Fire III stacks the healers (fire) or Thunder III spreads everyone (lightning) at 50.55. The middle
+  0.1 s once the client has it (a show sent before is dropped, leaving the player's own hidden); from 38.8 to 49.9
+  the fog is weather 4 and the images carry Concealed (1621); three raise their swords at 40.7 (model state 4, one on
+  each unsafe axis, either end) and their Blasting Zone lines go off at 49.76; Sinbound Fire III stacks the healers (fire) or Thunder III spreads everyone (lightning) at 50.55. The middle
   image's Cyclonic Break (49.26), Turn of the Heavens from (0, -7.5), Burnt Strike lightning from the west (line, then
   Burnout's wider one) and fire from the north (line, then Blastburn's 12 y throw away from it), eight halos 15 y out
   (small r 5 on one side, large r 10 on the other; the small ones are of the element Turn of the Heavens is not), Bound
@@ -4728,7 +4734,9 @@ Break's cast (cactbot's).
 - The bots' spots (the raidplan's, measured against the clears where it draws none): the clock 6.5 y out (7 for a
   lightning bait, 9.5 for its spreads), fire pairs meeting in the gap between partners (supports a half step
   counter-clockwise, DPS clockwise), lightning a half step clockwise; Burn Mark on an 18 y clock with the off tank at
-  40° and R2 at 90°; Utopian Sky on the safe axis, group one on its western end: fire all four 14 y out, lightning
+  40° and R2 at 90°; once the swords rise, whoever's image raised one steps 4 y in (41.1) and waits, the one across
+  from them steps in on seeing it (41.9), so the player can read the unsafe axes, and all go at 43.4 to Utopian Sky
+  on the safe axis, group one on its western end: fire all four 14 y out, lightning
   the healer 13 y out, the tank 19.5 y and melee and ranged 18.5° right and left of it; Bound of Faith group one
   north and group two south, out of both west lines at (0, ∓12), then 6.5 y toward the small halos, 5.5 y off the
   north line, a step into it (1.3 y) to be thrown 12 y between the small halos, and stacked at 12.5 y; a group
@@ -4740,18 +4748,22 @@ Break's cast (cactbot's).
   tower of three or four; fire waits 6.5 y out and steps in to be thrown into them, lightning walks straight in; the
   tanks opposite, 10.8 y apart for the second Burn Mark.
 - UNVERIFIED: the BGM; how close a player must be to see an image through Utopian Sky's fog (7 y), that the images
-  fade rather than warp in and out, and the fog itself (not drawn: no weather or effect for it is known); warp_end as
+  fade rather than warp in and out; when the images after the fog come (the logs show only their casts); the step-in
+  for a raised sword (4 y, its timing and wait); warp_end as
   his return after Utopian Sky; the cones' widths (Cyclonic Break 22.5°, Sinblaze and Bow Shock 60°), Blastburn's
   12 y and that an anti-knockback holds it, the Burnt Strike from the middle drawn from a helper at the arena's north
   end, which seats Sinsmoke pairs and Sinbound Fire stacks pick (supports, healers), how often each tower count comes
   up, and every strat spot the raidplan does not draw.
 - Tests: `FruP1FatebreakerScenarioTests` (each rule, the halos' element, both Powder Mark Trails' tanks, only the
-  image beside the player showing, his return as he turns targetable) and
-  `FruP1FatebreakerLpduAiTests` (both Cyclonic Breaks in each element, every safe axis in both elements, Bound of
+  image beside the player showing, his return as he turns targetable, each protean and Bow Shock drawn toward its
+  player, the images' bars reaching a client that has them only frames after their spawn) and
+  `FruP1FatebreakerLpduAiTests` (both Cyclonic Breaks in each element, every safe axis in both elements, the raised
+  swords' seats and then their partners stepping in, Bound of
   Faith on both sides whoever it tethers, every element order of Fall of Faith, every tower count in both elements on
   both sides). Soaks clear: 500 seeds from the pull, 100 from each later part. Gate bucket `fru` (phase `Fru`).
 - In-game checks owed: the weather and track, Utopian Sky's images showing only up close and him coming back before
-  Fall of Faith, the images' and halos' looks and facings, the raised swords' model
+  Fall of Faith, the first protean drawn toward everyone, the after-fog images' fire or lightning, the bots' step-in,
+  Bow Shock's three cones, the images' and halos' looks and facings, the raised swords' model
   state, the tethers' and markers' looks, the throws' landing, his swings, and the menu's order.
 
 ## FRU P2 Usurper

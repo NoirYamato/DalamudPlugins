@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.SimObjects;
+using AnoMech.Scenarios;
 using AnoMech.Scenarios.Fru.P1Fatebreaker;
 using NUnit.Framework;
 using static AnoMech.Core.Game.Party.PartyRole;
@@ -47,6 +49,51 @@ public class FruP1FatebreakerLpduAiTests
                 o.UtopianSky = sky;
             }, FruP1FatebreakerPart.UtopianSky));
     }
+
+    // Under Utopian Sky's fog each sees only the image beside them. Whoever's image raises its sword steps in toward the
+    // middle and waits; the one across from them, whose end that sword's line also takes, steps in on seeing it. The
+    // two ends of the safe axis stay out, and only then does each group gather on its end of it.
+    [Test]
+    public void EachRaisedSwordsSeatStepsInThenThePartnerAcrossDoes([Values] FruP1Axis axis)
+    {
+        HashSet<int>? raised = null;
+        Dictionary<PartyRole, float>? first = null;
+        Dictionary<PartyRole, float>? second = null;
+        var run = ScenarioRun.Execute(typeof(FruP1FatebreakerScenario), Lpdu, 5, new ScenarioRunOptions
+        {
+            StopAt = 44f,
+            Overrides = o => ((FruP1FatebreakerStateOverrides)o).SafeAxis = axis,
+            Probe = p =>
+            {
+                if (p.Crossed(41.0f))
+                    raised = p.World.Children.OfType<SimEnemy>()
+                        .Where(e => e.BNpcBaseId == FruP1Constants.P1BNpcBaseId.FatebreakersImage && e.Proxy?.ModelState == FruP1Constants.SwordRaised)
+                        .Select(e => ((int)MathF.Round(MathF.Atan2(e.Position.X, -e.Position.Z) / (MathF.PI / 4f)) + 8) % 8)
+                        .ToHashSet();
+                if (p.Crossed(41.8f)) first = Rings(p);
+                if (p.Crossed(43.3f)) second = Rings(p);
+            },
+        });
+        Clears(run);
+        Assert.That(raised, Has.Count.EqualTo(3));
+        Assert.Multiple(() =>
+        {
+            foreach (var seat in PerRole.All)
+            {
+                var beside = FruP1FatebreakerLpduAi.ImageBeside(seat);
+                var own = raised!.Contains(beside);
+                var across = raised.Contains((beside + 4) % 8);
+                Assert.That(first![seat], Is.EqualTo(own ? 14f : 18f).Within(0.7f), $"{seat} as its own image raises its sword");
+                Assert.That(second![seat], Is.EqualTo(own || across ? 14f : 18f).Within(0.7f), $"{seat} once the partners across have answered");
+            }
+        });
+    }
+
+    private static Dictionary<PartyRole, float> Rings(ScenarioProbe p) => PerRole.All.ToDictionary(seat => seat, seat =>
+    {
+        var at = p.Member(seat)!.Position;
+        return MathF.Sqrt(at.X * at.X + at.Z * at.Z);
+    });
 
     private static IEnumerable<TestCaseData> BoundOfFaithPairs()
     {

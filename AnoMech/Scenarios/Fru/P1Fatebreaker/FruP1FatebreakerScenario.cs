@@ -248,7 +248,8 @@ public sealed class FruP1FatebreakerScenario : IScenario
     private SimEnemy? northImage;
 
     // Proteans from the caster at everyone at `at`, then its cones three times: on the proteans' bearings, between them,
-    // on them again. The pairs or spreads go off with the first.
+    // on them again. The pairs or spreads go off with the first. The client plays each cone along its helper's facing, so
+    // each helper faces the player its protean is aimed at.
     private void CyclonicBreak(Func<SimEnemy?> caster, FruP1Element element, float at)
     {
         var bearings = new List<float>();
@@ -258,8 +259,9 @@ public sealed class FruP1FatebreakerScenario : IScenario
             if (caster() is not { } source) return;
             foreach (var member in party.ActiveMembers().Where(member => member.IsAlive()).ToList())
             {
-                bearings.Add(source.Placement().Face(member.Position).Rotation);
-                source.CastFromHelper(Actions.CyclonicBreakProtean, member, at: source.Placement());
+                var toward = source.Placement().Face(member.Position);
+                bearings.Add(toward.Rotation);
+                source.CastFromHelper(Actions.CyclonicBreakProtean, member, at: toward);
             }
         });
         clock.Add(at + 2.05f, () => FollowUps(caster(), bearings, 0f));
@@ -384,34 +386,49 @@ public sealed class FruP1FatebreakerScenario : IScenario
             fatebreaker.CastFromHelper(Actions.SinboundThunderIII, member, at: member.Placement());
     }
 
+    // The client drops a cast sent before it has the actor, its bar and its blade's fire or lightning with it, so an
+    // image that casts as it comes casts once it is there.
+    private void OnceThere(SimEnemy? image, Action<SimEnemy> act)
+    {
+        if (image is null || image.PacketSpawnFailed || !image.IsActive) return;
+        if (image.PacketSpawnPending) world.Events.Add(LookAgainIn, () => OnceThere(image, act));
+        else act(image);
+    }
+
+    private const float LookAgainIn = 0.02f;
+
     private void SecondCyclonicBreak()
     {
         cycloneImage = SpawnImage(Vector2.Zero, MathF.PI);
-        cycloneImage?.Cast(Fire(state.SecondCyclonicBreak) ? Actions.ImageCyclonicBreakFire : Actions.ImageCyclonicBreakLightning);
+        OnceThere(cycloneImage, image => image.Cast(Fire(state.SecondCyclonicBreak) ? Actions.ImageCyclonicBreakFire : Actions.ImageCyclonicBreakLightning));
     }
 
     private void TurnOfTheHeavens()
     {
         turnImage = SpawnImage(new Vector2(0f, -7.5f), 0f);
-        turnImage?.Cast(Fire(state.TurnOfTheHeavens) ? Actions.TurnOfTheHeavensFire : Actions.TurnOfTheHeavensLightning);
+        OnceThere(turnImage, image => image.Cast(Fire(state.TurnOfTheHeavens) ? Actions.TurnOfTheHeavensFire : Actions.TurnOfTheHeavensLightning));
     }
 
     // From W, its line then Burnout's wider one.
     private void BurntStrikeLightningFromTheWest()
     {
         westImage = SpawnImage(new Vector2(-ImagesRing, 0f), MathF.PI / 2f);
-        if (westImage is null) return;
-        westImage.Cast(Actions.BurntStrikeLightning);
-        westImage.CastFromHelper(Actions.Burnout);
+        OnceThere(westImage, image =>
+        {
+            image.Cast(Actions.BurntStrikeLightning);
+            image.CastFromHelper(Actions.Burnout);
+        });
     }
 
     // From A, its line then Blastburn throwing everyone out from it.
     private void BurntStrikeFireFromTheNorth()
     {
         northImage = SpawnImage(new Vector2(0f, -ImagesRing), 0f);
-        if (northImage is null) return;
-        northImage.Cast(Actions.BurntStrikeFire);
-        northImage.CastFromHelper(Actions.Blastburn);
+        OnceThere(northImage, image =>
+        {
+            image.Cast(Actions.BurntStrikeFire);
+            image.CastFromHelper(Actions.Blastburn);
+        });
     }
 
     // Eight halos round the middle: small Brightfires on one side, large on the other. The small ones are of the element
@@ -493,7 +510,8 @@ public sealed class FruP1FatebreakerScenario : IScenario
     private readonly SimTether?[] faithTethers = new SimTether?[4];
 
     // Each tether's caster bars Fall of Faith on its prey; as the bar ends the prey is fettered, then charged, then hit
-    // by fire's cone stack out from the middle or lightning's cones at the three nearest it.
+    // by fire's cone stack out from the middle or lightning's cones from its spot at the three nearest it, each helper
+    // facing its own player.
     private void FallOfFaith(int tether)
     {
         var tetheredAt = FallOfFaithTethersAt[tether];
@@ -541,7 +559,7 @@ public sealed class FruP1FatebreakerScenario : IScenario
                 var nearest = party.ActiveMembers().Where(member => member != target && member.IsAlive())
                     .OrderBy(member => Vector3.DistanceSquared(member.Position, target.Position)).Take(3).ToList();
                 foreach (var member in nearest)
-                    source.CastFromHelper(Actions.BowShock, member, at: target.Placement());
+                    source.CastFromHelper(Actions.BowShock, member, at: target.Placement().Face(member.Position));
             });
         }
         if (tether > 0) clock.Add(resolves + 5.5f, () => Leave(faithImages[tether]));
