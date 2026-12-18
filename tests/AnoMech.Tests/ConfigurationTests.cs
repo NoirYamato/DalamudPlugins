@@ -43,6 +43,28 @@ public class ConfigurationTests
     }
 
     [Test]
+    public void AutoCollapseIsOnInANewConfig()
+    {
+        var config = new Configuration();
+        Assert.That(config.AutoCollapseWhileRunning, Is.True);
+        Assert.That(config.Upgrade(), Is.True);
+        Assert.That(config.AutoCollapseWhileRunning, Is.True);
+        Assert.That(config.NoirMechVersion, Is.EqualTo(Configuration.CurrentNoirMechVersion));
+    }
+
+    [Test]
+    public void AnOlderConfigsAutoCollapseOffIsTurnedOnOnce()
+    {
+        var config = new Configuration { AutoCollapseWhileRunning = false };
+        Assert.That(config.Upgrade(), Is.True);
+        Assert.That(config.AutoCollapseWhileRunning, Is.True);
+
+        config.AutoCollapseWhileRunning = false;
+        Assert.That(config.Upgrade(), Is.False);
+        Assert.That(config.AutoCollapseWhileRunning, Is.False);
+    }
+
+    [Test]
     public void InvalidSavedCredentialIsReplaced()
     {
         var config = new Configuration { PeerSecret = "tampered" };

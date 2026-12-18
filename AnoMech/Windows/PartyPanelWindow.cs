@@ -47,7 +47,7 @@ internal sealed unsafe class PartyPanelWindow : Window
 
     public override void PreOpenCheck()
     {
-        IsOpen = RequestedOpen && mp.InSession && mainWindow.IsOpen && !mainWindow.IsActuallyCollapsed
+        IsOpen = RequestedOpen && mp.InSession && mainWindow.IsOpen && !mainWindow.IsActuallyCollapsed && !mainWindow.Compact
                  && !mainWindow.ShowingMultiplayerSetup;
     }
 

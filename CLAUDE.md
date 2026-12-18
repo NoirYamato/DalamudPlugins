@@ -230,6 +230,12 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
 - the main window is `partial`: what Retry, Drill, the start warnings (AnoMech's and a moved install's) and the kept
   setup add sits in `MainWindow.RunControls.cs` and `MainWindow.Setup.cs`, with one-line hooks in upstream's
   `MainWindow.cs` (the older pause button sits in `MainWindow.cs` itself);
+- the compact run view (below): `MainWindow.Compact.cs` (with `CompactRunView`), hooked into upstream's
+  `MainWindow.cs` (`TrackCompact` in place of the collapse on a run's start, the scenario panel's height skipped and the
+  run buttons alone drawn while compact, the chevron after the run buttons, the title-bar toggle's tooltip and its
+  applying at once), a `!mainWindow.Compact` in upstream's `ScenarioPanelWindow` and `PartyPanelWindow`, upstream's
+  `AutoCollapseWhileRunning` on by default, and `Configuration.NoirMechVersion` with its `Upgrade`, which `Plugin` runs
+  as the config loads;
 - upstream's FRU P4 Crystallize Time settings window reads its "Your debuffs" pick back from the overrides every
   frame, as every other settings window does, so a kept setup, a replay or a host's settings show there (one line and
   a `using`);
@@ -903,6 +909,22 @@ start to it, and its end while Drill is on. `MainWindow.RunControls.cs` draws bo
   (`tests/AnoMech.Tests/Support/PracticeRun.cs`), Drill in a host's stay included; `RunControllerRetryTests` covers
   Retry's refusals and their chat lines. `ZoneControl.StartBlockedReason` can't pass headless (it reads "not logged
   in"), so no test reaches Retry's second ask, after the settings are back.
+
+## Compact run view
+Upstream's auto-collapse folded the main window to its title bar for a run; NoirMech's keeps the run buttons (the
+user's ask, 2026-12-18): while a run stands the window shows only upstream's primary row (Start or Restart, Retry this
+roll, Stop and Pause, or Leave once the run froze or ended), its scenario and party panels hidden, and the whole window
+comes back once no run stands (Stop, Leave, or a session's run ending). A frozen or cleared run still stands, so the row
+stays through the freeze and Drill's replay.
+- Each run that starts with auto-collapse on goes compact, a restart, Retry or Drill's replay of a standing run included
+  (`Game.LastRun` changing), even after the whole window was asked for in the run before. A chevron after the run
+  buttons switches it by hand during a run, and the title-bar toggle applies at once to a standing run.
+- Auto-collapse is on by default, and `Configuration.Upgrade` turned it on once for every config saved before
+  `NoirMechVersion` 1, a saved Off included (the user's ask); NoirMech keeps its own version beside upstream's `Version`.
+- ImGui's own collapse arrow still folds the window to its title bar during a run, and upstream's un-collapse on a
+  freeze or the run's end brings back whichever view stands.
+- `CompactRunViewTests` and `ConfigurationTests`. In-game checks owed: the row's width and the chevron's place beside
+  the 32-high buttons, and the panels hiding and coming back.
 
 ## AnoMech alongside
 - `AnoMechPresence` decides from plain data (`InstalledPlugin(InternalName, IsLoaded)`) whether AnoMech is loaded.
