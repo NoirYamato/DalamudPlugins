@@ -28,10 +28,8 @@ public sealed class FruP2UsurperLpduAi : IScenarioAi<FruP2UsurperState>, IFruP2L
 
     private const float MainTankReach = 3f;
     private const float UptimeRing = 6f;
-    private const float HallowedRayBearing = 310f;
-    private const float HallowedRayFront = 4f;
-    private const float HallowedRaySecondRow = 5.8f;
-    private const float HallowedRayThirdRow = 7.3f;
+    private const float HallowedRayFront = 1.2f;
+    private const float HallowedRayBack = 1.2f;
     private const float UnderTheUsurper = 2.5f;
     private const float BesideTheMirror = 2.8f;
     private const float MirrorWall = 75f;
@@ -390,19 +388,33 @@ public sealed class FruP2UsurperLpduAi : IScenarioAi<FruP2UsurperState>, IFruP2L
 
     private static Vector3 Point(float octant, float radius) => FruP2DiamondDustState.Point(octant, radius);
 
-    private static Vector2?[] HallowedRayLine()
+    private Vector2?[] HallowedRayLine()
     {
-        var along = FruLpdu.Bearing(HallowedRayBearing * MathF.PI / 180f);
+        var waymark = HallowedRayWaymark();
+        var along = Vector2.Normalize(waymark);
         var across = new Vector2(-along.Y, along.X);
         var spots = new Vector2?[8];
-        spots[(int)PartyRole.MainTank] = along * HallowedRayFront;
+        spots[(int)PartyRole.MainTank] = waymark - along * HallowedRayFront;
         float[] secondRow = [-1f, 0f, 1f];
         float[] thirdRow = [-1.2f, -0.4f, 0.4f, 1.2f];
         for (var i = 0; i < HallowedRayRows.Length; i++)
             spots[(int)HallowedRayRows[i]] = i < secondRow.Length
-                ? along * HallowedRaySecondRow + across * secondRow[i]
-                : along * HallowedRayThirdRow + across * thirdRow[i - secondRow.Length];
+                ? waymark + across * secondRow[i]
+                : waymark + along * HallowedRayBack + across * thirdRow[i - secondRow.Length];
         return spots;
+    }
+
+    private Vector2 HallowedRayWaymark()
+    {
+        var party = clock.Plays(DiamondDustAt)
+            ? world.Party.ActiveMembers().Where(member => member.IsAlive()).Select(member => Flat(member.Position)).ToList()
+            : [];
+        var toward = party.Count > 0
+            ? party.Aggregate(Vector2.Zero, (sum, at) => sum + at) / party.Count
+            : Flat(Point(Dust.Stillness ? Dust.MirrorOctant + 4 : Dust.MirrorOctant, 1));
+        if (toward.LengthSquared() < 1e-6f) toward = FruLpdu.WaymarkOne;
+        var markers = FruLpdu.Waymarks.Markers.Select(mark => Flat(mark.Offset));
+        return markers.MaxBy(mark => Vector2.Dot(Vector2.Normalize(mark), Vector2.Normalize(toward)));
     }
 
     private static float BearingOf(int eighth) => eighth * 45f;

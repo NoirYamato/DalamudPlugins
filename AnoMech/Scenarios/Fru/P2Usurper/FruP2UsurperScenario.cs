@@ -93,7 +93,9 @@ public sealed partial class FruP2UsurperScenario : IScenario
         clock.Add(78.26f, () => usurper?.AttachLockonVfx(P2LockonId.HallowedRay));
         clock.Add(78.35f, () => usurper?.Cast(P2Actions.HallowedRayCast));
         clock.Add(78.35f, () => autos.HoldUntil(clock.RunTime(86.32f)));
-        clock.Add(83.89f, HallowedRay);
+        clock.Add(HallowedRayAt - TurnBeforeTheRay, TurnToTheNearest);
+        clock.Add(HallowedRayAt, () => usurper?.Cast(P2Actions.HallowedRay));
+        clock.Add(HallowedRayAt + 1.6f, () => TakesHerTarget(follow: false));
 
         MirrorMirror();
         LightRampant();
@@ -185,13 +187,18 @@ public sealed partial class FruP2UsurperScenario : IScenario
         usurper.Cast(P2Actions.QuadrupleSlap, tank);
     }
 
-    // A line from her at whoever stands nearest her as it goes off: the whole party shares it.
-    private void HallowedRay()
+    // Hallowed Ray is her own beam, a line from her along her facing at whoever stands nearest her as it goes off: the
+    // whole party shares it. The client plays it along her model's facing, which takes a turn some frames to reach.
+    private const float HallowedRayAt = 83.89f;
+    private const float TurnBeforeTheRay = 0.1f;
+
+    private void TurnToTheNearest()
     {
         if (usurper is null) return;
         var from = usurper.Position;
         if (LivingMembers().MinBy(member => Vector3.DistanceSquared(member.Position, from)) is not { } nearest) return;
-        usurper.CastFromHelper(P2Actions.HallowedRay, nearest, at: new Placement(from, 0f).Face(nearest.Position));
+        usurper.KeepFacing(null);
+        usurper.Face(nearest.Position);
     }
 
     // Retail's move to a spot: the actor turns to it and plays the unnamed action aimed there, the server puts it on

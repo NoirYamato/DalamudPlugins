@@ -124,4 +124,36 @@ public class FruP3OracleLpduAiTests
                 o.Clockwise = i % 2 == 0;
             }, FruP3OraclePart.Apocalypse));
         }));
+
+    // Only Dark Water III's timer says who swaps: the stack markers come first and name no duration. MT and M2 hold the
+    // supports' and the DPS' first short pair, so they trade places once the timers show, and no one else moves.
+    [Test]
+    public void SwapsForDarkWaterOnlyOnceTheTimersShow()
+    {
+        const float from = 101.0f;
+        var shown = FruP3OracleState.ApocalypseAt + AnoMech.Scenarios.Fru.P3Apocalypse.FruP3ApocalypseState.WaterAppliedAt;
+        var before = new Dictionary<PartyRole, System.Numerics.Vector3>();
+        var after = new Dictionary<PartyRole, System.Numerics.Vector3>();
+        var run = ScenarioRun.Execute(typeof(FruP3OracleScenario), Lpdu, 7, new ScenarioRunOptions
+        {
+            StopAt = shown + 5.5f - from,
+            Overrides = o =>
+            {
+                var overrides = (FruP3OracleStateOverrides)o;
+                overrides.StartFrom = FruP3OraclePart.Apocalypse;
+                overrides.WaterDurationsPin = [1, 1, 2, 0, 2, 3, 3, 0];
+            },
+            Probe = p =>
+            {
+                if (p.Crossed(shown - 0.05f - from))
+                    foreach (var seat in PerRole.All) before[seat] = p.Member(seat)!.Position;
+                if (p.Crossed(shown + 5f - from))
+                    foreach (var seat in PerRole.All) after[seat] = p.Member(seat)!.Position;
+            },
+        });
+        Assert.That(run.Passed, run.ToString);
+        var moved = PerRole.All.Where(seat => System.Numerics.Vector3.Distance(before[seat], after[seat]) > 5f).ToList();
+        Assert.That(moved, Is.EquivalentTo(new[] { MainTank, MeleeDpsB }),
+            string.Join(", ", PerRole.All.Select(seat => $"{seat} {System.Numerics.Vector3.Distance(before[seat], after[seat]):F1}")));
+    }
 }

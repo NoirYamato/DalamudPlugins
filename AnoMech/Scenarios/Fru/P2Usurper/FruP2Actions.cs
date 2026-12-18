@@ -43,10 +43,11 @@ public static class FruP2Actions
 
     public static readonly EnemyAction HallowedRayCast = new(P2ActionId.HallowedRayCast) { Cast = new() { AnimationLock = 2.1f } };
 
-    // A line stack the whole party shares. UNVERIFIED: how many it needs (every clear has all eight in it).
+    // A line stack the whole party shares, from her along her facing. UNVERIFIED: how many it needs (every clear has all
+    // eight in it).
     public static readonly EnemyAction HallowedRay = new(P2ActionId.HallowedRay)
     {
-        Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
+        Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage(split: Stack(7))],
         Timing = new() { DamageDelay = 1.03f },
     };

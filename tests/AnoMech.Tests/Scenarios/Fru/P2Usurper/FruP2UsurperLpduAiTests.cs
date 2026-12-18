@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using AnoMech.Core.Game.Party;
+using AnoMech.Scenarios.Fru;
 using AnoMech.Scenarios.Fru.P2LightRampant;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Fru.P2Usurper;
@@ -54,6 +56,51 @@ public class FruP2UsurperLpduAiTests
                 o.FirstIcicle = icicle;
                 o.ReflectionOctant = reflection;
             }, FruP2UsurperPart.DiamondDust, DiamondDustEnds)));
+
+    // The party ends Diamond Dust bunched by one waymark and stacks the Hallowed Ray on it: a line from her through the
+    // waymark, the main tank in front.
+    [Test]
+    public void StacksTheHallowedRayOnTheWaymarkThePartyEndsDiamondDustBy([Values] bool stillness)
+    {
+        var failures = new List<string>();
+        foreach (var reflection in Enumerable.Range(0, 8))
+        {
+            Vector3? waymark = null;
+            var off = new List<string>();
+            var run = ScenarioRun.Execute(typeof(FruP2UsurperScenario), Lpdu, 300 + reflection, new ScenarioRunOptions
+            {
+                StopAt = 85f,
+                Overrides = o =>
+                {
+                    var overrides = (FruP2UsurperStateOverrides)o;
+                    overrides.Stillness = stillness;
+                    overrides.ReflectionOctant = reflection;
+                },
+                Probe = p =>
+                {
+                    if (p.Crossed(76.5f))
+                    {
+                        var ends = PerRole.All.Select(seat => p.Member(seat)!.Position).Aggregate(Vector3.Zero, (sum, at) => sum + at) / 8f;
+                        waymark = FruLpdu.Waymarks.Markers.Select(mark => mark.Offset)
+                            .MaxBy(mark => Vector3.Dot(Vector3.Normalize(mark), Vector3.Normalize(ends)));
+                    }
+                    if (!p.Crossed(83.8f) || waymark is not { } mark) return;
+                    var along = Vector3.Normalize(mark);
+                    foreach (var seat in PerRole.All)
+                    {
+                        var at = p.Member(seat)!.Position;
+                        var out_ = Vector3.Dot(at, along);
+                        var aside = (at - along * out_).Length();
+                        if (aside > 1.6f || MathF.Abs(out_ - mark.Length()) > 1.6f)
+                            off.Add($"{seat} ({at.X:F1}, {at.Z:F1})");
+                    }
+                },
+            });
+            if (!run.Passed || off.Count > 0)
+                failures.Add($"reflection {reflection}, waymark {waymark}: {string.Join(", ", off)} {(run.Passed ? "" : run.ToString())}");
+        }
+        Assert.That(failures, Is.Empty, string.Join(Environment.NewLine, failures));
+    }
 
     [Test]
     public void ClearsMirrorMirrorInEveryLayout([Values] FruP2Banish banish, [Values] bool onSupports)

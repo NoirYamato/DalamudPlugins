@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Numerics;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
@@ -125,6 +126,53 @@ public class FruP2UsurperScenarioTests
         => Usurper(MainTank, o => o.Stillness = stillness)
             .TeleportAt(at, to: new(x, z))
             .ShouldKill(cleave, MainTank);
+
+    // The line goes at whoever stands nearest her, so one who steps in ahead of the stack takes it alone.
+    [Test]
+    public void SteppingInAheadOfTheHallowedRayStackDies()
+        => Usurper(MainTank)
+            .TeleportAt(83.5f, to: new(0, -3))
+            .ShouldKill(P2ActionId.HallowedRay, MainTank);
+
+    // She fires it herself, her beam along her own facing (the game plays a helper's beam on a model no one sees), and
+    // it runs down the whole stack.
+    [Test]
+    public void HallowedRayIsHerOwnBeamDownTheStack()
+    {
+        string? caster = null;
+        string? usurper = null;
+        var targets = Array.Empty<string>();
+        var aim = float.NaN;
+        var seen = 0;
+        var run = ScenarioRun.Execute(typeof(FruP2UsurperScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            StopAt = 85.5f,
+            Probe = p =>
+            {
+                var rows = p.Fake.Timeline.Rows;
+                for (; seen < rows.Count; seen++)
+                {
+                    var row = rows[seen];
+                    if (row["kind"] != "ability" || row["id"] != P2ActionId.HallowedRay.ToString()) continue;
+                    var her = p.World.Children.OfType<SimEnemy>().Single(e => e.BNpcBaseId == BNpcBaseId.UsurperP2);
+                    usurper = her.EntityId.ToString("X8");
+                    caster = row["actor"];
+                    targets = row["targets"].Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                    var hit = p.World.Party.ActiveMembers().Where(m => targets.Contains(m.EntityId.ToString("X8"))).ToList();
+                    var middle = hit.Aggregate(Vector3.Zero, (sum, m) => sum + m.Position) / Math.Max(1, hit.Count);
+                    var bearing = MathF.Atan2(middle.X - her.Position.X, middle.Z - her.Position.Z);
+                    aim = MathF.Abs(MathF.IEEERemainder(her.Proxy!.Rotation - bearing, MathF.Tau));
+                }
+            },
+        });
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(caster, Is.EqualTo(usurper).And.Not.Null, "the Usurper herself fires it");
+            Assert.That(targets, Has.Length.EqualTo(8), "the whole party in it");
+            Assert.That(aim, Is.LessThan(0.15f), "her model faces down the stack as it goes out");
+        });
+    }
 
     [Test]
     public void StandingAwayFromHerForHerScytheKickDies()

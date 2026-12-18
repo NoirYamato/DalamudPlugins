@@ -4806,8 +4806,11 @@ FFLogs clears on a clock whose 10.30 is the first Quadruple Slap's cast (cactbot
   Diamond Dust: Mirror Image 25.95, Diamond Dust 31.05 with her voice line, the oracle's reflection's Axe or Scythe Kick
   38.90 with its voice line and its line in chat (`FruP2Quotes` through `NpcYells`), Frigid Stone 47.27, Heavenly Strike
   51.57, Sinbound Holy x4 from 55.67, Shining Armor 64.02, Twin Stillness or Silence 66.95 with its voice and chat lines
-  (cleaves 70.17, 72.60). Hallowed Ray 78.35, a line from her at whoever stands nearest as it goes off (83.9), which the
-  party shares. Mirror, Mirror 90.05: a blue mirror on a random eighth 20 y out and two red ones a quarter apart (five
+  (cleaves 70.17, 72.60). Hallowed Ray 78.35 (its marker, lockon 525, on her), then her own beam (83.89; every clear
+  has her, not a helper, fire it: its sheet row plays her firing animation, which a helper's unseen model would not
+  show), a line 65 y long and 6 wide along her facing at whoever stands nearest her as it goes off, which the party
+  shares: she turns to them 0.1 s before (the client plays it along her model's facing, a turn reaching the model a
+  frame or more later) and back to the main tank at 85.49. Mirror, Mirror 90.05: a blue mirror on a random eighth 20 y out and two red ones a quarter apart (five
   layouts, `FruP2RedMirrors`); she dashes 8 y out opposite the blue one, her Scythe Kick 101.22 (106.93), the blue
   mirror's at 107.28, the reds' cast then (116.98); the House of Light's cones from the blue mirror and from her at
   their four nearest (107.86, 107.94) and from each red at its four nearest (117.84); Banish III 118.38 (123.48), pairs
@@ -4835,7 +4838,10 @@ FFLogs clears on a clock whose 10.30 is the first Quadruple Slap's cast (cactbot
   Holys: clockwise unless the reflection stands one eighth clockwise of the party, then counterclockwise, so that it
   ends opposite or behind the reflection (`OctantsAroundTheRimForHoly`, d = (reflection - knockback) mod 8: 1 goes two
   eighths counterclockwise, 2, 5 and 6 two clockwise, the rest three), and waits 17 y out for the Twin cleaves, sliding
-  32 y across the ice past the reflection when it stands beside it; Hallowed Ray lined up behind the main tank.
+  32 y across the ice past the reflection when it stands beside it; Hallowed Ray stacked on the waymark the party ends
+  Diamond Dust by (the one nearest the party's middle as it leaves at 76.7; a later start, which plays no Diamond Dust,
+  takes the reflection's eighth for Twin Silence and the opposite one for Twin Stillness, where the party would end):
+  the main tank 1.2 y in front of it, three on it, four 1.2 y behind.
   Mirror, Mirror: the tanks and melee under her (the tanks 30° and the melee 90° either side of her outward bearing),
   the healers and ranged 2.8 y in from the blue mirror (the healers 40° and the ranged 70° either side); for the reds
   the tanks and melee at the one nearer her and the rest at the other, each light party on its side; the first Banish
@@ -4846,16 +4852,18 @@ FFLogs clears on a clock whose 10.30 is the first Quadruple Slap's cast (cactbot
   on those of darkness 10.5 y out, stepping 15° side to side at each Hiemal Storm and Sinbound Blizzard bar, the melee
   to the veil after the crystals fall.
 - UNVERIFIED: the NpcYell rows as the voice lines' text; when a Holy puddle arms (1.5 s after showing; no clear has
-  anyone in a live one); Hallowed Ray's count; Swelling Frost's throw speed; what Hiemal Storm and Sinbound Blizzard III
+  anyone in a live one); Hallowed Ray's count, how it picks its line (the clears all stack, so nearest and her target
+  look alike) and whether she faces it through her bar; Swelling Frost's throw speed; what Hiemal Storm and Sinbound Blizzard III
   do on a hit (nobody stands in one); the curse chain's limit (between 23 and 25.7); when the mirrors light up and go,
   when the crystals show and how the veil is drawn; how often each mirror layout comes up; the centre tower's look as
   players leave it; and every strat spot the raidplans do not draw.
-- Tests: `FruP2UsurperScenarioTests` (each rule) and `FruP2UsurperLpduAiTests` (every first icicle and both kicks with
-  either role marked, every reflection eighth with both Twin cleaves, every mirror layout with both Banishes on either
+- Tests: `FruP2UsurperScenarioTests` (each rule; Hallowed Ray her own beam down the whole stack) and
+  `FruP2UsurperLpduAiTests` (every first icicle and both kicks with either role marked, every reflection eighth with
+  both Twin cleaves and the Hallowed Ray stack on the waymark the party ends by, every mirror layout with both Banishes on either
   role, all 28 hammer baiter pairs with either orb order, every weight slot, every crystal fall order). Soaks clear: 500
   seeds from the pull, 100 from each later part. Gate bucket `fru` (phase `Fru`).
-- In-game checks owed: the voice lines with their chat lines (and whether a bubble shows), the mirrors' and crystals'
-  looks and the veil, her dashes and turns, the light form, the Swelling Frost throw, her swings, and the menu's order.
+- In-game checks owed: the voice lines with their chat lines (and whether a bubble shows), Hallowed Ray's beam from
+  her down the stack, the mirrors' and crystals' looks and the veil, her dashes and turns, the light form, the Swelling Frost throw, her swings, and the menu's order.
 
 ## FRU P3 Oracle
 `Scenarios/Fru/P3Oracle/`, "Oracle of Darkness", in upstream's `FruZone.P3` phase (its weather and BGM), after the
@@ -4894,7 +4902,8 @@ own) and upstream's `FruActions`; the rest, and her swings, are the medians of p
   clocks, baits 9.75 y out and 1.7 y aside, the middle 1.3 y out, eruptions and rewinds on their rings; Shell Crusher
   together in the middle. Shockwave Pulsar and Black Halo: the tanks side by side 3.5 y north of her, the rest on a fan
   4 y south. Apocalypse: supports NW and DPS SE as boxes, the main tank on the near ring (8.5 y) to stay in her reach;
-  the waters' swaps by LPDU's priority (M1 > M2 > R1 > R2, MT > OT > H1 > H2, the swapped take each other's spots);
+  the waters' swaps by LPDU's priority (M1 > M2 > R1 > R2, MT > OT > H1 > H2, the swapped take each other's spots),
+  made 0.5 s after Dark Water III's timers show (117.57): the stack markers before them (111.97) name no duration;
   each group on its own colour's safe spoke (supports SW to N, DPS NE to S) for the eruption spread, the lanes and the
   two group stacks; the off tank baits Darkest Dance 16 y out off the group's spoke, the rest wait 2 y from her, 25°
   either side of her line in to the middle by group, and stack back together once the knockback lands.
@@ -4906,7 +4915,8 @@ own) and upstream's `FruActions`; the rest, and her swings, are the medians of p
 - Tests: `FruP3OracleScenarioTests` (each rule, her swings against the clears', her targetable window, the hourglasses
   leaving, either start's Oracle) and `FruP3OracleLpduAiTests` (Ultimate Relativity from every north with four sweep
   masks and either ice, every long and medium holder in each group; Apocalypse from every first lights both ways with
-  Spirit Taker on each seat, every way the supports can hold the waters either way round). Soaks clear: 500 seeds from
+  Spirit Taker on each seat, every way the supports can hold the waters either way round, the swap only once the timers
+  show). Soaks clear: 500 seeds from
   Ultimate Relativity, 100 from Apocalypse. Gate bucket `fru` (phase `Fru`). Its tests' times are on the phase's
   clock, turned into run times by `Run(...)`.
 - In-game checks owed: Black Halo's marker and fan, time coming back

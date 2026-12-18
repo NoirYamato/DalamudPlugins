@@ -107,7 +107,7 @@ public sealed class FruP3OracleLpduAi : IScenarioAi<FruP3OracleState>
             new(ra + StunEndAt + 0.1f, () => ByRole(ShellCrusherSpot), ArriveBy: 83.0f),
             new(83.5f, PulsarAndBlackHaloSpots),
             new(aa + 2.2f, () => Everyone(role => BoxSpot(role, swapped: false, tanking: true))),
-            new(aa + 7.7f, () => Everyone(role => BoxSpot(role, swapped: true, tanking: true))),
+            new(aa + ApocalypseState.WaterAppliedAt + 0.5f, () => Everyone(role => BoxSpot(role, swapped: true, tanking: true))),
             new(aa + 18.0f, () => Everyone(FirstWaterSpot), ArriveBy: aa + 22.6f),
             new(aa + 22.85f, () => Everyone(role => BoxSpot(role, swapped: true)), ArriveBy: aa + 24.6f),
             new(aa + 25.0f, () => Everyone(EruptionSpot), Jitter: 0.2f, ArriveBy: aa + ApocalypseState.WaveAt(0) - 0.3f),
