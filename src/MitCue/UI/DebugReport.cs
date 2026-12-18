@@ -53,16 +53,6 @@ internal static class DebugReport
                 sb.Append(ci, $"{u.Clock,10:0.000}  {GameEvent.Hex(u.ActionId)} {plugin.GameData.ActionName(u.ActionId) ?? "?"} via {u.Source}").AppendLine();
             }
         });
-        Section(sb, "Automatic actions", () =>
-        {
-            sb.Append(ci, $"enabled {plugin.Config.AutoExecute}").AppendLine();
-            var uses = plugin.AutoExecutor.Recent;
-            for (var i = 0; i < uses.Count; i++)
-            {
-                var u = uses[i];
-                sb.Append(ci, $"{u.Clock,10:0.000}  t={u.TimelineTime,7:0.0}  {GameEvent.Hex(u.ActionId)} {u.Name} on {u.Target}{(u.Accepted ? string.Empty : " (refused)")}").AppendLine();
-            }
-        });
         Section(sb, "Problems", () =>
         {
             var problems = plugin.Errors.Snapshot();

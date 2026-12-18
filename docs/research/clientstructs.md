@@ -108,9 +108,7 @@ How to read it:
 8. **Reminder-only policy.** Never call `ActionManager.UseAction`, `ActionManager.UseActionLocation`,
    `RaptureHotbarModule.ExecuteSlot`, `RaptureHotbarModule.ExecuteSlotById` or
    `AddonActionBarBase.PulseActionBarSlot`. Everything else in this document only reads game state, apart from the
-   optional hooks. **Changed (2026-12-16):** the opt-in *Automatically execute actions* setting calls
-   `GetActionStatus` and `UseActionLocation` (adjusted action, `0xE0000000` and the player's position for a placed
-   area), as BossMod's `ActionManagerEx` does; see `src/MitCue/Game/ActionInvoker.cs`.
+   optional hooks.
 9. **Name clashes.** `FFXIVClientStructs.FFXIV.Client.Game.Character` is both a namespace and a struct
    (`…Character.Character`). Alias it: `using CsCharacter = FFXIVClientStructs.FFXIV.Client.Game.Character.Character;`.
 
