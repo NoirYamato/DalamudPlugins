@@ -7,7 +7,8 @@ namespace AnoMech.Scenarios.Fru.P4UsurperOracle;
 
 // One run's setup. Darklit Dragonsong and Crystallize Time roll as upstream's scenarios do, each from a fork of its own,
 // and play on the phase's clock from DarklitAt and CrystallizeAt. Somber Dance goes to one tank, and each Akh Morn is
-// soloed by one tank while the other takes the party's.
+// soloed by one tank while the other takes the party's. The Usurper comes on the far side of where the Oracle fell in P3:
+// on C when she fell on A, on A when she fell on C.
 public sealed class FruP4UsurperOracleState
 {
     public const float DarklitAt = 12.87f;
@@ -20,6 +21,8 @@ public sealed class FruP4UsurperOracleState
     public PartyRole SomberDanceTank { get; }
     public PartyRole FirstAkhMornTank { get; }
     public PartyRole SecondAkhMornTank { get; }
+    public bool OracleFellOnA { get; }
+    public bool UsurperOnC => OracleFellOnA;
 
     public FruP4UsurperOraclePart StartsWith { get; }
     public float StartsAt => FruP4UsurperOracleParts.FightClock(StartsWith);
@@ -32,6 +35,7 @@ public sealed class FruP4UsurperOracleState
         FirstAkhMornTank = overrides.FirstAkhMornTank is { } first && first.IsTank() ? first : OtherTank(SomberDanceTank);
         SecondAkhMornTank = overrides.SecondAkhMornTank is { } second && second.IsTank() ? second : SomberDanceTank;
         StartsWith = StartFromSetting.Of(overrides.StartFrom, FruP4UsurperOracleParts.All);
+        OracleFellOnA = overrides.OracleFellOnA ?? rng.Fork("fru-p4-oracle-fell").NextBool();
     }
 
     public static PartyRole OtherTank(PartyRole tank) => tank == PartyRole.MainTank ? PartyRole.OffTank : PartyRole.MainTank;

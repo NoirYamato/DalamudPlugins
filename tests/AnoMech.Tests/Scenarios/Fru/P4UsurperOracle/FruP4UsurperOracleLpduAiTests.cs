@@ -1,3 +1,4 @@
+using System.Numerics;
 using AnoMech.Core.Game.Party;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Fru.P4CrystallizeTime;
@@ -36,6 +37,27 @@ public class FruP4UsurperOracleLpduAiTests
            from second in Dps
            where Array.IndexOf(Dps, first) < Array.IndexOf(Dps, second)
            select new[] { first, second }.Concat(Dps.Where(d => d != first && d != second)).ToArray();
+
+    // The party stacks on 3 when she comes on C and on 1 when she comes on A, and leaves Akh Rhai's spot as it is taken.
+    [Test]
+    public void StacksOnTheWaymarkByHerForAkhRhaiAndLeavesIt([Values] bool oracleFellOnA, [Values] PartyRole player)
+    {
+        var stack = oracleFellOnA ? new Vector2(7f, 7f) : new Vector2(-7f, -7f);
+        var at19 = new List<float>();
+        var run = ScenarioRun.Execute(typeof(FruP4UsurperOracleScenario), Lpdu, (int)player * 2 + (oracleFellOnA ? 1 : 0) + 300, new ScenarioRunOptions
+        {
+            StopAt = 27f,
+            PlayerRole = player,
+            Overrides = o => ((FruP4UsurperOracleStateOverrides)o).OracleFellOnA = oracleFellOnA,
+            Probe = p =>
+            {
+                if (!p.Crossed(19.4f)) return;
+                at19.AddRange(p.World.Party.ActiveMembers().Select(m => Vector2.Distance(new Vector2(m.Position.X, m.Position.Z), stack)));
+            },
+        });
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(at19, Has.Count.EqualTo(8).And.All.LessThan(1.5f));
+    }
 
     [Test]
     public void ClearsDarklitWhoeverTheChainsBind()

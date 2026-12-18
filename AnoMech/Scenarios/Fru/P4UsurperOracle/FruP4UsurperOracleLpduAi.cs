@@ -18,7 +18,6 @@ public sealed partial class FruP4UsurperOracleLpduAi : IScenarioAi<FruP4UsurperO
     public string? Group => "EU";
 
     private const float PullRing = 4f;
-    private const float AkhRhaiSpreadRing = 7f;
     private const float AkhRhaiMiddleRing = 1.2f;
     private const float TowerAside = 1.2f;
     private const float TowerRing = 8.3f;
@@ -76,7 +75,7 @@ public sealed partial class FruP4UsurperOracleLpduAi : IScenarioAi<FruP4UsurperO
     internal IReadOnlyList<Beat> Beats() =>
     [
         new(0f, ThePull),
-        new(8.5f, () => Everyone(role => OnTheClock(role, AkhRhaiSpreadRing)), ArriveBy: 19.0f),
+        new(1.0f, () => Everyone(_ => AkhRhaiStack), ArriveBy: 6.0f),
         new(19.6f, () => Everyone(role => OnTheClock(role, AkhRhaiMiddleRing))),
         new(27.6f, () => Everyone(role => DarklitLineUp[(int)role])),
         new(35.2f, () => Everyone(TowerOrConeBait), ArriveBy: 41.0f),
@@ -97,6 +96,8 @@ public sealed partial class FruP4UsurperOracleLpduAi : IScenarioAi<FruP4UsurperO
     private float SafeSide => SafeEast ? 1f : -1f;
 
     private static Vector2?[] ThePull() => Everyone(role => OnTheClock(role, PullRing));
+
+    private Vector2 AkhRhaiStack => state.UsurperOnC ? FruLpdu.WaymarkThree : FruLpdu.WaymarkOne;
 
     private static Vector2 OnTheClock(PartyRole role, float ring) => FruLpdu.Direction(FruLpdu.Clock(role)) * ring;
 

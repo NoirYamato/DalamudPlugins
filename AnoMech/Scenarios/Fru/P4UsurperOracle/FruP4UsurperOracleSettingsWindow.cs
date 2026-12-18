@@ -28,6 +28,9 @@ public sealed class FruP4UsurperOracleSettingsWindow
         Overrides.StartFrom = StartFromSetting.Row("##frup4start", Overrides.StartFrom, FruP4UsurperOracleParts.All, PartLabels,
             "The pull plays the whole phase from Materialization. A later start puts the Usurper, her wyrm, the Oracle and the "
             + "Fragment of Fate where they stand and the party on its spots.");
+        Overrides.OracleFellOnA = Either("Oracle fell on:", "##frup4fell", Overrides.OracleFellOnA, "A", "C",
+            "Where the Oracle fell in P3. The Usurper comes on the other side: on C when she fell on A, and the party stacks "
+            + "on 3; on A when she fell on C, and the party stacks on 1.");
         SettingsGrid.Section("Darklit Dragonsong");
         Overrides.PlayerChained = Either("Your chain:", "##frup4chain", Overrides.PlayerChained, "Chained", "Free",
             "Whether you are one of the four the light chains bind.");
@@ -57,6 +60,7 @@ public sealed class FruP4UsurperOracleSettingsWindow
 
     private void ResetAll()
     {
+        Overrides.OracleFellOnA = null;
         Overrides.PlayerChained = null;
         Overrides.PlayerWater = null;
         Overrides.EastWing = null;

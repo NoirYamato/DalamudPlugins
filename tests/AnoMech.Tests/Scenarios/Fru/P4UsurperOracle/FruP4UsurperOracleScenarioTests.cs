@@ -20,7 +20,7 @@ namespace AnoMech.Tests;
 // baits Somber Dance, MT takes the first Akh Morn alone and OT the second.
 //
 //    5.21 Materialization; the Fragment of Fate at (0,-16) and the visions by it at 8.20.
-//   19.47 Akh Rhai under everyone on the clock 7 out; they step in to 1.2. 22.37, 25.40, 28.43 and 63.21 the Usurper
+//   19.47 Akh Rhai under everyone stacked on the waymark by her (3 when she comes on C, 1 on A); they step in to 1.2. 22.37, 25.40, 28.43 and 63.21 the Usurper
 //         swings at MT and her wyrm at OT.
 //   34.77 chains; 41.77 curses (break under 9.5y). 45.07 towers: H1 (-1.2,-8.3) + MT (1.2,-8.3) north, R1 (-1.2,8.3)
 //         + R2 (1.2,8.3) south. 45.92 Path of Light at OT (-5.6,-2.6), H2 (-5.6,2.6), M1 (5.6,-2.6), M2 (5.6,2.6).
@@ -173,6 +173,49 @@ public class FruP4UsurperOracleScenarioTests
         });
         Assert.That(run.Passed, run.ToString);
         Assert.That(wyrms, Is.EqualTo(new[] { 0, 1, 1, 0, 0, 1 }));
+    }
+
+    // She comes on the far side of where the Oracle fell in P3, facing the middle, turns to the main tank as she wakes,
+    // walks in after the party once Akh Rhai has its spots and stands in the middle with her wyrm for Darklit Dragonsong.
+    [TestCase(true, 1f)]
+    [TestCase(false, -1f)]
+    public void SheComesOnTheFarSideOfWhereTheOracleFellAndEndsInTheMiddle(bool oracleFellOnA, float side)
+    {
+        var read = new Dictionary<float, (Vector2 Her, float Facing, Vector2? Wyrm)>();
+        var run = ScenarioRun.Execute(typeof(FruP4UsurperOracleScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            StopAt = 30f,
+            Overrides = o => ((FruP4UsurperOracleStateOverrides)o).OracleFellOnA = oracleFellOnA,
+            Probe = p =>
+            {
+                foreach (var at in new[] { 0.5f, 11.0f, 13.0f, 22.5f, 27.5f, 28.35f })
+                {
+                    if (!p.Crossed(at)) continue;
+                    var her = Boss(p.World, BNpcBaseId.UsurperP4)!;
+                    var wyrm = Boss(p.World, BNpcBaseId.GreatWyrm);
+                    read[at] = (new(her.Position.X, her.Position.Z), her.Rotation, wyrm is null ? null : new Vector2(wyrm.Position.X, wyrm.Position.Z));
+                }
+            },
+        });
+        Assert.That(run.Passed, run.ToString);
+        var spawn = new Vector2(0f, 10f * side);
+        var walkedIn = new Vector2(0f, 3.5f * side);
+        Assert.Multiple(() =>
+        {
+            Assert.That(Vector2.Distance(read[0.5f].Her, spawn), Is.LessThan(0.1f), "where she comes");
+            Assert.That(Turn(read[0.5f].Facing, side > 0 ? MathF.PI : 0f), Is.LessThan(0.05f), "facing the middle");
+            Assert.That(Turn(read[11.0f].Facing, read[0.5f].Facing), Is.LessThan(0.05f), "before she wakes");
+            Assert.That(Turn(read[13.0f].Facing, read[0.5f].Facing), Is.GreaterThan(0.1f), "turned to the main tank");
+            Assert.That(Vector2.Distance(read[22.5f].Her, spawn), Is.LessThan(0.1f), "through Akh Rhai");
+            Assert.That(Vector2.Distance(read[22.5f].Wyrm!.Value, spawn), Is.LessThan(0.1f), "her wyrm through Akh Rhai");
+            Assert.That(Vector2.Distance(read[27.5f].Her, walkedIn), Is.LessThan(0.3f), "walked in");
+            Assert.That(Vector2.Distance(read[27.5f].Wyrm!.Value, walkedIn), Is.LessThan(0.3f), "her wyrm walked in");
+            Assert.That(read[28.35f].Her.Length(), Is.LessThan(0.1f), "in the middle");
+            Assert.That(Turn(read[28.35f].Facing, MathF.PI), Is.LessThan(0.05f), "facing north");
+            Assert.That(read[28.35f].Wyrm!.Value.Length(), Is.LessThan(0.1f), "her wyrm in the middle");
+        });
+
+        static float Turn(float a, float b) => MathF.Abs(MathF.IEEERemainder(a - b, MathF.Tau));
     }
 
     [TestCase(FruP4UsurperOraclePart.DarklitDragonsong, 0f, 0f, 3.54f, 0f)]

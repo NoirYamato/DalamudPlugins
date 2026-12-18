@@ -41,6 +41,12 @@ public sealed partial class FruP4UsurperOracleScenario : IScenario
     private const float MaterializationLands = 8.20f;
     private const float TransformsAt = 14.37f;
     private const float WyrmSpawnsAt = 14.67f;
+    // She comes on A or C facing the middle, turns to the main tank as she wakes, walks in after the party once Akh Rhai
+    // has its spots and stands in the middle as Darklit Dragonsong comes.
+    public const float UsurperTurnsAt = 11.5f;
+    public const float UsurperWalksInAt = 22.9f;
+    private const float UsurperWalksInTo = 3.5f;
+    public const float UsurperInTheMiddle = 28.27f;
     public const float OracleTargetable = 25.47f;
     public static readonly float[] AkhMornAt = [65.77f, 148.46f];
     private const float AkhMornFirstHit = 4.85f;
@@ -96,6 +102,9 @@ public sealed partial class FruP4UsurperOracleScenario : IScenario
         clock.Add(TransformsAt - 0.03f, () => BattleTalk(usurper, 0x5, UsurperBattleTalk));
         clock.Add(TransformsAt, TakeDragonForm);
         clock.Add(WyrmSpawnsAt, SpawnGreatWyrm);
+        clock.Add(UsurperTurnsAt, () => usurper?.Face(LivingTank(PartyRole.MainTank)));
+        clock.Add(UsurperWalksInAt, WalkIn);
+        clock.Add(UsurperInTheMiddle, StandInTheMiddle);
         foreach (var at in SwingsAt) clock.Add(at, Swing);
 
         Opener();
@@ -130,8 +139,8 @@ public sealed partial class FruP4UsurperOracleScenario : IScenario
 
     private SimCharacter? LivingTank(PartyRole role) => Living(role) ?? Living(FruP4UsurperOracleState.OtherTank(role));
 
-    // The Usurper stands in the middle facing north from the pull on the main tank; the Oracle waits hidden beside her
-    // until she shows. A later start finds the Usurper already in dragon form with her wyrm, the Oracle on the off
+    // The Usurper comes on A or C facing the middle, on the main tank; the Oracle waits hidden beside the middle until
+    // she shows. A later start finds the Usurper already in dragon form with her wyrm, the Oracle on the off
     // tank, and from Crystallize Time both on their Akh Morn spots.
     private void SpawnUsurperAndOracle()
     {
@@ -143,7 +152,7 @@ public sealed partial class FruP4UsurperOracleScenario : IScenario
             Level: Level,
             Targetable: true,
             EnemyList: EnemyListMode.Always,
-            Placement: crystallize ? new Placement(UsurperAkhMornSpot, -MathF.PI / 4) : new Placement(Vector3.Zero, MathF.PI),
+            Placement: crystallize ? new Placement(UsurperAkhMornSpot, -MathF.PI / 4) : pull ? UsurperComes(state) : new Placement(Vector3.Zero, MathF.PI),
             InitialModeAttributeFlags: 0xFC,
             LayoutId: LayoutId.UsurperP4,
             Statuses: pull ? null : [new(TransfigurationStatus, UsurperDragonTransformation)],
@@ -164,6 +173,24 @@ public sealed partial class FruP4UsurperOracleScenario : IScenario
         ShowsHerDragonFormOnceThere();
         SpawnGreatWyrm();
         if (crystallize) wyrm?.SetPosition(new Placement(UsurperAkhMornSpot, -0.6f));
+    }
+
+    public static Placement UsurperComes(FruP4UsurperOracleState state)
+        => state.UsurperOnC ? new Placement(new Vector3(0f, 0f, 10f), MathF.PI) : new Placement(new Vector3(0f, 0f, -10f), 0f);
+
+    private void WalkIn()
+    {
+        if (usurper is not { } boss || boss.Position.LengthSquared() < 1f) return;
+        var to = new Vector3(0f, 0f, MathF.Sign(boss.Position.Z) * UsurperWalksInTo);
+        boss.MoveTo(to);
+        wyrm?.MoveTo(to);
+    }
+
+    private void StandInTheMiddle()
+    {
+        if (usurper is not { } boss || boss.Position.LengthSquared() < 0.01f) return;
+        boss.SetPosition(new Placement(Vector3.Zero, MathF.PI));
+        MoveWyrmWithUsurper();
     }
 
     // Materialization brings the Fragment of Fate in the north and the Visions of Gaia and Ryne by it.

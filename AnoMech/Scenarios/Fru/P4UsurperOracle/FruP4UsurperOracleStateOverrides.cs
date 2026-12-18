@@ -11,6 +11,9 @@ public sealed class FruP4UsurperOracleStateOverrides
     // Where the run starts; null plays the whole phase from the pull.
     public FruP4UsurperOraclePart? StartFrom { get; set; }
 
+    // Where the Oracle fell in P3, A (true) or C: the Usurper comes on the other.
+    public bool? OracleFellOnA { get; set; }
+
     // Darklit Dragonsong: whether the player is chained and holds a Dark Water, the side Hallowed Wings cleaves and who
     // Spirit Taker jumps on.
     public bool? PlayerChained { get; set; }

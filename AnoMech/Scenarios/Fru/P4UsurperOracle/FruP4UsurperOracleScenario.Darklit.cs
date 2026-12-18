@@ -54,6 +54,7 @@ public sealed partial class FruP4UsurperOracleScenario
     private void Darklit()
     {
         clock.Add(27.67f, () => usurper?.Cast(ActionId.Unnamed, animationLock: 1.1f));
+        clock.Add(27.67f, () => { if (usurper is { } boss && boss.Position.LengthSquared() >= 0.01f) boss.Face(Vector3.Zero); });
         clock.Add(27.67f, () => oracle?.Face(OracleCenterSpot));
         clock.Add(27.67f, () => oracle?.Cast(ActionId.OracleReposition, animationLock: 1.1f));
         clock.Add(28.27f, () => oracle?.SetPosition(OracleCenterSpot));

@@ -4962,8 +4962,12 @@ routes and priority (H2 H1 OT MT | M1 M2 R1 R2, west to east) are upstream's NA 
   once the client has her) with her Great Wyrm, both bosses targetable (from Crystallize Time on their Akh Morn spots,
   3.5 y either side of the middle), the Fragment of Fate and the visions up, and the party where the strat's last beat
   before it sent them.
-- The timeline (`Run`, on `PhaseClock`): Materialization's bar 5.21, the Fragment of Fate 16 y north with the Visions of
-  Gaia and Ryne beside it as it lands (8.20); she takes dragon form at 14.37 and her Great Wyrm comes at 14.67. Akh
+- The timeline (`Run`, on `PhaseClock`): the Usurper comes on the far side of where the Oracle fell in P3 (on C when
+  she fell on A, on A when she fell on C; every clear has her 10 y out on one of the two, facing the middle), on the
+  main tank, and turns to it as she wakes (11.5). Materialization's bar 5.21, the Fragment of Fate 16 y north with the Visions of
+  Gaia and Ryne beside it as it lands (8.20); she takes dragon form at 14.37 and her Great Wyrm comes at 14.67 beside
+  her. Once the party has left Akh Rhai's spots she and the wyrm walk in to 3.5 y from the middle (22.9), and both stand
+  in the middle facing north as her unnamed cast (27.67) ends (28.27). Akh
   Rhai 19.47 (a circle under each player, ten repeats from 22.02 every 0.59 s), Drachen Armor, Edge of Oblivion
   (hits 24.2, 63.0, 101.2, 160.2, from the Fragment). The Oracle shows and turns targetable at 25.47. Darklit: upstream's
   chains, towers, Path of Light, curses, Spirit Taker (its jump hits 0.30 s after it starts, as the clears show, not
@@ -4985,26 +4989,29 @@ routes and priority (H2 H1 OT MT | M1 M2 R1 R2, west to east) are upstream's NA 
   or chain short or snapped, a tower soaked alone, Path of Light, Spirit Taker or a firework on the Fragment, the wing's
   half, Dark Water short a body, Somber Dance on a non-tank, a non-tank in a solo Akh Morn or anyone in both, Morn Afah
   short of the whole party, and every Crystallize Time rule upstream's drill has.
-- Settings (`FruP4UsurperOracleSettingsWindow`): Start from; Darklit (your chain, your Dark Water, the wings' side,
+- Settings (`FruP4UsurperOracleSettingsWindow`): Start from; where the Oracle fell (A or C); Darklit (your chain, your Dark Water, the wings' side,
   Spirit Taker's target, the Somber Dance tank); Akh Morn (which tank takes each alone); Crystallize Time (your
   debuffs, the slowed hourglasses, the last safe corner, Spirit Taker's target).
-- The bots' spots: a ring 4 y out on the spread clock for the pull, 7 y out for Akh Rhai, then the middle. Darklit's
+- The bots' spots: a ring 4 y out on the spread clock for the pull, then all eight stacked on the waymark by her for Akh
+  Rhai (3 when she comes on C, 1 on A), stepping in to the middle once its spots are taken (19.6). Darklit's
   lineup (tanks west, healers north, DPS south and east); the chained to their towers (the healer plants north, whoever
   is chained to a healer goes south); the four unchained bait the cones east and west and hold the waters north and
   south (the free water swaps within its pair to take the side away from the chained one's); Spirit Taker's spread
   around the middle clear of the Fragment; the water stacks 4 y in on the safe side, the Somber Dance tank out 17 y on
   it. Akh Morn: the solo tank 6.5 y south, the rest in the middle; Morn Afah all in the middle. Crystallize Time:
   upstream's NA routes, then LPDU's Spirit Taker spread around the rewind corner at least 9 y from the Fragment.
-- UNVERIFIED: the Fragment and visions appearing as Materialization lands; whether the scripted swings wait for reach;
+- UNVERIFIED: the Oracle's fall on A or C as what puts her on the other (the clears put her on the far half from
+  where the Oracle was last seen); the Fragment and visions appearing as Materialization lands; whether the scripted swings wait for reach;
   the Great Wyrm leaving and coming back with the Usurper through Crystallize Time; when she turns north for the wings;
   Morn Afah needing all eight (every clear has all eight in it); the unsoaked tower's punishment; and every strat spot
   the raidplans do not draw.
 - Tests: `FruP4UsurperOracleScenarioTests` (each rule, the swings, bars and hits against the clears', the targetable
-  windows, the wyrm's coming and going, a later start's bosses) and `FruP4UsurperOracleLpduAiTests` (Darklit whoever
+  windows, the wyrm's coming and going, her coming on either side and walking in, a later start's bosses) and
+  `FruP4UsurperOracleLpduAiTests` (the Akh Rhai stack on 3 or 1 from every seat, Darklit whoever
   the chains bind, wherever the waters fall and whoever Spirit Taker jumps on, either wing; every Somber Dance and Akh
   Morn tank pick; Crystallize Time from every last corner and every debuff the player can hold). Soaks clear: 500
   seeds from the pull, 100 from each later part. Gate bucket `fru` (phase `Fru`).
-- In-game checks owed: Materialization and the Fragment, her dragon form and wyrm, the Oracle showing, the wings'
+- In-game checks owed: her coming on A or C and walking in, Materialization and the Fragment, her dragon form and wyrm, the Oracle showing, the wings'
   facing, both Akh Morns and Morn Afahs, the wyrm through Crystallize Time, both falling, and the menu's order.
 
 ## FRU P5 Pandora
