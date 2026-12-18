@@ -49,6 +49,8 @@ public sealed partial class FruP4UsurperOracleScenario : IScenario
     public static readonly float[] MornAfahLands = [80.79f, 163.51f];
     private const float LastEdgeAt = 155.50f;
     public const float BothFall = 165.77f;
+    // Said as the arena turns to Pandora's; the lines that follow her coming are not played.
+    public const float YouEndureAt = 171.47f;
 
     private static readonly Vector3 OracleHides = new(3.54f, 0f, 0f);
     private static readonly Vector3 UsurperAkhMornSpot = new(-3.55f, 0f, 0f);
@@ -88,6 +90,7 @@ public sealed partial class FruP4UsurperOracleScenario : IScenario
         world.Events.Add(0f, SpawnUsurperAndOracle);
         if (!pull) world.Events.Add(0f, SpawnFragmentAndVisions);
 
+        clock.Add(5.15f, () => FruBattleTalk.Say(world, FruBattleTalk.Line.SuchImpediments, UsurperBattleTalk, usurper));
         clock.Add(MaterializationAt, () => usurper?.Cast(P4Actions.Materialization));
         clock.Add(MaterializationLands, SpawnFragmentAndVisions);
         clock.Add(TransformsAt - 0.03f, () => BattleTalk(usurper, 0x5, UsurperBattleTalk));
@@ -102,6 +105,7 @@ public sealed partial class FruP4UsurperOracleScenario : IScenario
         AkhMornAndMornAfah(1);
         clock.Add(LastEdgeAt, EdgeOfOblivion);
         clock.Add(BothFall, Fall);
+        clock.Add(YouEndureAt, () => FruBattleTalk.Say(world, FruBattleTalk.Line.YouEndure, UsurperBattleTalk));
     }
 
     public void Tick(float delta, float elapsed)

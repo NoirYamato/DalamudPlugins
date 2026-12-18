@@ -40,6 +40,8 @@ public sealed partial class FruP3OracleScenario : IScenario
     public const float MemorysEndAt = 164.53f;
     public const float MemorysEndLands = 174.61f;
     public const float Untargetable = 178.08f;
+    // The Usurper speaks from nowhere in the arena as the phase ends.
+    public const float HerAwakeningIsIncompleteAt = 180.43f;
 
     private SimWorld world = null!;
     private SimParty party = null!;
@@ -71,9 +73,11 @@ public sealed partial class FruP3OracleScenario : IScenario
         UltimateRelativity();
 
         clock.Add(83.3f, TakesHerTarget);
-        foreach (var at in PulsarsAt)
+        for (var nth = 0; nth < PulsarsAt.Length; nth++)
         {
-            clock.Add(at - PulsarVoiceAhead, () => oracle?.VoiceLine(VoiceLineId.ShockwavePulsar));
+            var at = PulsarsAt[nth];
+            var line = nth == 0 ? VoiceLineId.FirstShockwavePulsar : VoiceLineId.ShockwavePulsar;
+            clock.Add(at - PulsarVoiceAhead, () => oracle?.VoiceLine(line));
             clock.Add(at, () => oracle?.Cast(P3Actions.ShockwavePulsar));
         }
         clock.Add(BlackHaloAt, BlackHalo);
@@ -85,6 +89,7 @@ public sealed partial class FruP3OracleScenario : IScenario
         clock.Add(MemorysEndLands, () => oracle?.CastFromHelper(P3Actions.MemorysEnd, at: new Placement(Vector3.Zero, 0f)));
         clock.Add(Untargetable, () => oracle?.SetTargetable(false));
         clock.Add(Untargetable, () => oracle?.KeepFacing(null));
+        clock.Add(HerAwakeningIsIncompleteAt, () => FruBattleTalk.Say(world, FruBattleTalk.Line.HerAwakeningIsIncomplete, UsurperBattleTalk));
     }
 
     public void Tick(float delta, float elapsed) => autos.Tick();

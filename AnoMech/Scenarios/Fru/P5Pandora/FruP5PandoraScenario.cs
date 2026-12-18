@@ -109,6 +109,7 @@ public sealed partial class FruP5PandoraScenario : IScenario
         clock.Add(ParadiseLostAt, () => pandora?.Cast(FruP5Actions.ParadiseLost));
         clock.Add(GaugeFills, () => limitBreaks?.SetGauge(TopP6LimitBreaks.Bars));
         clock.Add(ParadiseLostLands, ParadiseLostLandsOnTheParty);
+        Lines();
     }
 
     public void Tick(float delta, float elapsed)

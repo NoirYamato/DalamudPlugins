@@ -414,7 +414,11 @@ public static class FruConstants
         public const uint LightRampant = 8205524;
         public const uint Banish = 8205525;
         public const uint SpellInWaitingRefrain = 8205572;
+        // "Succumb to the darkness!" at P3's first Shockwave Pulsar; "Shadows fall!" at the second.
+        public const uint FirstShockwavePulsar = 8205573;
         public const uint ShockwavePulsar = 8205574;
+        // Gaia's "My power surges!" in P2's crystals.
+        public const uint MyPowerSurges = 8205557;
         public const uint AkhMorn = 8205529;
     }
 

@@ -4718,6 +4718,15 @@ Break's cast (cactbot's).
 - `FruLpdu.cs` holds what every FRU phase of NoirMech's reads: the "LPDU" waymark preset (first in `FruZone`'s
   presets), the spread clock (MT N, R2 NE, OT E, M2 SE, H2 S, M1 SW, H1 W, R1 NW), the colour pairs, the light
   parties (group one MT, H1, M1, R1) and the swap priority (tanks, melee, ranged, healers).
+- `FruBattleTalk.cs` holds the fight's spoken lines in the box at the top of the screen: InstanceContentTextData 41800
+  + line, sent through the duty director (0x80000027), which the game voices itself. A line said by someone not in
+  the arena goes with no actor, under the name the game gives that voice (the Usurper 0x3209, Ryne 0x2483, Gaia
+  0x246E). Each phase plays every line its clears hear, at their times; the barks heard without the box go as voice
+  lines (`VoiceLineId`, sound/voice/vo_line, 8205508 to 8205581 for FRU) on their speaker. `FruLinesTests` holds each
+  phase's lines in order with their speaker and time.
+- His lines: "I'm the only one fit to protect her..." as he walks in (0.3), "Come! Show me your strength!" with
+  Utopian Sky's bar (31.4) and "Only I can protect her!" as he falls (151.1). His two barks ("You're no match for me."
+  near 14.0, "A feeble seal protects nothing." near 24.5) aren't played: no voice line for them is known.
 - Four parts (`FruP1FatebreakerParts`, Start from): the pull (0), Utopian Sky (30.5, after the first Powder Mark
   Trail), Fall of Faith (88.0, after the first Burnished Glory) and the towers (123.5, after the second). A later
   start spawns him in the middle on the off tank, puts the party where the strat's last beat before it sent them, and
@@ -4764,7 +4773,8 @@ Break's cast (cactbot's).
   one steps up. Towers: H1 north, R2 middle, H2 south, M1, R1 and M2 with them, one whose tower takes one going to the
   tower of three or four; fire waits 6.5 y out and steps in to be thrown into them, lightning walks straight in; the
   tanks opposite, 10.8 y apart for the second Burn Mark.
-- UNVERIFIED: the BGM; how close a player must be to see an image through Utopian Sky's fog (7 y), that the images
+- UNVERIFIED: the BGM; that the client voices each battle talk line itself (upstream's FRU lines send no voice line);
+  how close a player must be to see an image through Utopian Sky's fog (7 y), that the images
   fade rather than warp in and out; when the images after the fog come (the logs show only their casts); the step-in
   for a raised sword (4 y, its timing and wait); warp_end as
   his return after Utopian Sky; the cones' widths (Cyclonic Break 22.5°, Sinblaze and Bow Shock 60°), Blastburn's
@@ -4778,7 +4788,8 @@ Break's cast (cactbot's).
   swords' seats and then their partners stepping in, Bound of
   Faith on both sides whoever it tethers, every element order of Fall of Faith, every tower count in both elements on
   both sides). Soaks clear: 500 seeds from the pull, 100 from each later part. Gate bucket `fru` (phase `Fru`).
-- In-game checks owed: the weather and track, Utopian Sky's images showing only up close and him coming back before
+- In-game checks owed: each line heard (here and in every FRU phase), the weather and track, Utopian Sky's images
+  showing only up close and him coming back before
   Fall of Faith, the first protean drawn toward everyone, the after-fog images' fire or lightning, the bots' step-in,
   Bow Shock's three cones, the images' and halos' looks and facings, the raised swords' model
   state, the tethers' and markers' looks, the throws' landing, his swings, and the menu's order.
@@ -4823,6 +4834,12 @@ FFLogs clears on a clock whose 10.30 is the first Quadruple Slap's cast (cactbot
   there; each crystal of light drops Hiemal Storm where its nearest stands (222.01, 225.32, 228.66, 231.92), then tethers
   its nearest (226.97) and rays it (232.09, 234.26, 236.34). The crystals of light fall one after another (234.1 to
   237.1, in a rolled order), the veil turns vulnerable with the last and falls with Gaia's Icecrusher (256.1).
+- Her lines: "Fools... You would stoke the fires of conflict?" as she turns targetable (4.29), "The Light shall usher in
+  peace!" in Diamond Dust (58.87), her own "Reap!" bark (voice line and chat) with her Scythe Kick in Mirror,
+  Mirror (101.22). The intermission's, as the clears hear them: hers before Absolute Zero (177.61), then Ryne's and Gaia's
+  from nowhere (185.25 to 205.37), Gaia's "Hold on, Ryne!" from her vision (212.93) and her "My power surges!" bark
+  with Icecrusher's crystals (232.77), and, as the phase ends, Gaia's, Ryne's (under the Usurper's name) and Gaia's
+  (258.21, 264.33, 270.49), which the run waits out.
 - Her swings (`BossAutoAttacks`, 3.03 s) go at the main tank while she can be targeted, held through her casts and
   dashes, and land within 0.1 s of the clears' 17 (22.50 to 176.00): the logs' animation locks after a dash (0.8),
   Banish III (1.1), the House of Light (2.8), her own Scythe Kick (0.25) and Light Rampant (2.8) set when each comes.
@@ -4851,7 +4868,8 @@ FFLogs clears on a clock whose 10.30 is the first Quadruple Slap's cast (cactbot
   the House of Light on the spread clock. The intermission: the melee on the crystals of light 18.5 y out and the ranged
   on those of darkness 10.5 y out, stepping 15° side to side at each Hiemal Storm and Sinbound Blizzard bar, the melee
   to the veil after the crystals fall.
-- UNVERIFIED: the NpcYell rows as the voice lines' text; when a Holy puddle arms (1.5 s after showing; no clear has
+- UNVERIFIED: the NpcYell rows as the voice lines' text; each intermission line within half a second of the clears;
+  her "Reap!" voiced as the reflection's is; when a Holy puddle arms (1.5 s after showing; no clear has
   anyone in a live one); Hallowed Ray's count, how it picks its line (the clears all stack, so nearest and her target
   look alike) and whether she faces it through her bar; Swelling Frost's throw speed; what Hiemal Storm and Sinbound Blizzard III
   do on a hit (nobody stands in one); the curse chain's limit (between 23 and 25.7); when the mirrors light up and go,
@@ -4889,6 +4907,10 @@ own) and upstream's `FruActions`; the rest, and her swings, are the medians of p
   three Dark Waters (127.57, 146.57, 155.57), Spirit Taker (129.57), the lights from 138.07 rolling every 2 s, Dark
   Eruption 140.77, Darkest Dance on the farthest 148.77 and its knockback from her 151.57. Memory's End's bar 164.53,
   its hit 174.61 (every clear lives through it), and she turns untargetable at 178.08.
+- Her lines: Ultimate Relativity's two (24.87, 29.9), Apocalypse's "O Chaotic Dark..." (120.07),
+  "Succumb to the darkness!" with the first Shockwave Pulsar and "Shadows fall!" with the second (each its own voice
+  line; both played the second's until 0.5.2.21), and the Usurper's "Her awakening is incomplete..." from nowhere as
+  the phase ends (180.43), which the run waits out.
 - Her swings (`BossAutoAttacks`, 3.03 s) go at the main tank while she can be targeted and he is in reach, held through
   her casts and dashes, and land within 0.3 s of the clears' 9 (86.20 to 162.80; none from 125.50 to 154.74, none after
   162.80). Her bars' animation locks are cut to 1.1 s (Shockwave Pulsar, Spirit in Waiting, Dark Water, Apocalypse) so
@@ -4910,8 +4932,8 @@ own) and upstream's `FruActions`; the rest, and her swings, are the medians of p
 - UNVERIFIED: what Black Halo's marker (lockon 259) draws; its fan's
   width; the time-comes-back weather, floor and hourglass leave (taken from Crystallize Time's); the centre lights'
   facing for upstream's Rotation 1; the off tank as the Darkest Dance bait (the strat's reading); the main tank staying
-  in her reach through the Apocalypse boxes (every clear swings at 110.4 and 118.5); Shockwave Pulsar's voice line on
-  both casts; and every strat spot the raidplans do not draw.
+  in her reach through the Apocalypse boxes (every clear swings at 110.4 and 118.5); which Pulsar says which line (one
+  clear heard); and every strat spot the raidplans do not draw.
 - Tests: `FruP3OracleScenarioTests` (each rule, her swings against the clears', her targetable window, the hourglasses
   leaving, either start's Oracle) and `FruP3OracleLpduAiTests` (Ultimate Relativity from every north with four sweep
   masks and either ice, every long and medium holder in each group; Apocalypse from every first lights both ways with
@@ -4951,6 +4973,10 @@ routes and priority (H2 H1 OT MT | M1 M2 R1 R2, west to east) are upstream's NA 
   the second), the other seven share the other boss's. Morn Afah 73.92 and 156.65, its hit on the Usurper's target at
   80.79 and 163.51, shared by all eight. Crystallize Time from 84.21 as upstream's (the wyrm leaves with the Usurper
   as she hides at 98.56 and comes back at 147.76), then both to their Akh Morn spots. Both fall at 165.77.
+- The lines: the Usurper's "Such impediments..." as she comes (5.15), upstream's (her dragon form, Darklit's, the
+  visions', Crystallize Time's, "Light and Darkness, gather to me!" with each Akh Morn) and her "You endure? Another
+  approach, then..." from nowhere as the arena turns to Pandora's (171.47), which the run waits out; the lines after it
+  come in the cut scene and aren't played.
 - The swings: the Usurper on her target and the Great Wyrm on the other tank, together, at 22.37, 25.40, 28.43 and
   63.21 and no other time (every clear); the Oracle never swings in P4.
 - Any hit on the Fragment of Fate but the ones it takes in every clear (Darklit Dragonsong, Hallowed Wings, Crystallize
@@ -5007,6 +5033,11 @@ G1 on her left), so the strat plays their spots and times, shifted.
   100.20 (12 s bar, lands 114.51); Paradise Lost 250.41 (12 s bar; a helper's unseen 21.5 s bar,
   `P5ActionId.ParadiseLostEnrage`, lands at 271.91).
   Pandora keeps facing the main tank but from Paradise Regained's bar to Polarizing Strikes' last echo.
+- The lines: Pandora's "I'll never stop..." as she comes (1.2); in the first cycle only (the second plays none, as
+  the clears show), hers, Ryne's and Gaia's around Paradise Regained (42.28, 48.38, 53.51) and Gaia's at Polarizing
+  Strikes (90.47); then Ryne's "Yes, together!" (96.0), Pandora's two as her Box comes (103.8, 108.4), Ryne's, Gaia's
+  and Pandora's after it (133.96 to 146.0) and the six around Paradise Lost (234.2 to 261.36). Ryne and Gaia speak
+  from nowhere, Pandora from her.
 - The swings: hers at 3.06, the five from 14.34 to 26.96 (every 3.15 s), 41.25, 66.07, 69.23, 93.88, 97.04, the five
   from 127.52, 154.45, 157.61, 205.88, the five from 218.16, 245.07 and 248.23, and no other time (every clear). Her own
   hits no one: a helper's lands on each living tank 0.71 s later.
@@ -5029,7 +5060,8 @@ G1 on her left), so the strat plays their spots and times, shifted.
   Lost); then upstream's NA spots: the exalines' pocket and dodges, the light parties' Akh Morn stacks, the stack under
   the first tower, both wings' spots, the tanks' preposition north of her (the first cycle only: the second's last tower
   goes off after it would start) and the line spots.
-- UNVERIFIED: the gauge at the pull (full; the clears had 2.0 to 2.9 bars) and its creep; when a melee limit break 3
+- UNVERIFIED: each line within half a second of the clears; the gauge at the pull (full; the clears had 2.0 to 2.9
+  bars) and its creep; when a melee limit break 3
   lands on Pandora after its effect (UWU's Lahabrea's 2.27 s); that she holds north through Polarizing Strikes; whether
   the scripted swings wait for reach; the 1.0 s a tank limit break 3 needs before the Box; and every strat spot the
   slides do not draw.

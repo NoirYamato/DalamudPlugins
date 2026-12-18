@@ -16,7 +16,8 @@ namespace AnoMech.Scenarios.Fru.P5Pandora;
 // The first two cycles go on to Paradise Regained (three two-player towers, each of the first two going off with a wing
 // cleave on her target and a buster on the wing's bait) and Polarizing Strikes (four rounds of a light and a dark line
 // stack on the two nearest her, each echoed where it went). Upstream's Paradise Regained scenario's events and rules,
-// moved onto the phase's clock, its second wing 0.18 s sooner, as the game plays it.
+// moved onto the phase's clock, its second wing 0.18 s sooner, as the game plays it. Pandora, Ryne and Gaia speak
+// through the first cycle's only.
 public sealed partial class FruP5PandoraScenario
 {
     private const uint NoActor = 0xE0000000;
@@ -45,14 +46,14 @@ public sealed partial class FruP5PandoraScenario
         var at = ParadiseRegainedAt[cycle];
         var wings = state.ParadiseRegained[cycle];
         clock.Add(at + 1f, () => pandora?.SetTarget(Living(PartyRole.MainTank), follow: false));
-        clock.Add(at + 1.16f, PandoraBattleTalk);
+        if (cycle == 0) clock.Add(at + 1.16f, PandoraBattleTalk);
         clock.Add(at + 1.3f, () =>
         {
             pandora?.KeepFacing(null);
             pandora?.Cast(ActionId.ParadiseRegained, animationLock: 3.1f);
         });
         clock.Add(at + TowerShowAt(0), () => ShowTower(wings, 0));
-        clock.Add(at + 7.27f, () => BattleTalk(0x27, RyneBattleTalk));
+        if (cycle == 0) clock.Add(at + 7.27f, () => BattleTalk(0x27, RyneBattleTalk));
         clock.Add(at + 8.3f, () =>
         {
             pandora?.SetModelState(4);
@@ -61,7 +62,7 @@ public sealed partial class FruP5PandoraScenario
         });
         clock.Add(at + TowerShowAt(1), () => ShowTower(wings, 1));
         clock.Add(at + 12.4f, TargetWingBait);
-        clock.Add(at + 12.4f, () => BattleTalk(0x28, GaiaBattleTalk));
+        if (cycle == 0) clock.Add(at + 12.4f, () => BattleTalk(0x28, GaiaBattleTalk));
         clock.Add(at + TowerShowAt(2), () => ShowTower(wings, 2));
         clock.Add(at + 15.5f, () => FaceTank(PartyRole.MainTank));
         clock.Add(at + TowerHitAt(0), () => { ResolveTower(wings, 0); WingCleave(wings, 0); });
@@ -98,7 +99,7 @@ public sealed partial class FruP5PandoraScenario
             if (r < 3) clock.Add(at + PathsCastAt(r), () => pandora?.Cast(ActionId.PolarizingPaths, animationLock: 2.1f));
             clock.Add(at + EchoAt(r), () => Echo(cycle, r));
         }
-        clock.Add(at + 49.45f, () => BattleTalk(0x29, GaiaBattleTalk));
+        if (cycle == 0) clock.Add(at + 49.45f, () => BattleTalk(0x29, GaiaBattleTalk));
         clock.Add(at + EchoAt(3) + 0.6f, () => pandora?.KeepFacing(Living(PartyRole.MainTank)));
     }
 

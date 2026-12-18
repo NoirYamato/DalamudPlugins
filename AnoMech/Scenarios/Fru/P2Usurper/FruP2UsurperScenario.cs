@@ -100,6 +100,7 @@ public sealed partial class FruP2UsurperScenario : IScenario
         MirrorMirror();
         LightRampant();
         Intermission();
+        Lines();
     }
 
     public void OnActionResolved(ActionResolved resolved)

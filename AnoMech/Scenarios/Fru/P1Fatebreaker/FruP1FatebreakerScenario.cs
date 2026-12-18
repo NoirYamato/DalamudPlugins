@@ -166,6 +166,7 @@ public sealed class FruP1FatebreakerScenario : IScenario
         clock.Add(135.86f, () => autos.HoldUntil(clock.RunTime(146.31f)));
         clock.Add(146.81f, () => BurnMark(PartyRole.OffTank, PartyRole.MainTank));
         clock.Add(150.3f, () => fatebreaker?.Defeat(3f));
+        clock.Add(151.1f, () => Says(P1BattleTalk.OnlyICanProtectHer));
     }
 
     public void OnActionResolved(ActionResolved resolved)

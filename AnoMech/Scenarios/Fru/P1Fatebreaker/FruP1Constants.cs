@@ -14,12 +14,13 @@ public static class FruP1Constants
     public const byte UtopianSkyFog = 4;
 
     // InstanceContentTextData 41800 + index, sent through the duty director as the other phases' lines are.
-    // UNVERIFIED: when each is said, as he walks in and with Utopian Sky's bar.
+    // Said as he walks in, with Utopian Sky's bar and as he falls.
     public static class P1BattleTalk
     {
         public const uint Director = 0x80000027;
         public const uint OnlyOneFitToProtectHer = 0x0;
         public const uint ShowMeYourStrength = 0x1;
+        public const uint OnlyICanProtectHer = 0x2;
         public const uint Shows = 0x2;
     }
 
