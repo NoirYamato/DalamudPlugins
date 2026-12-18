@@ -249,8 +249,8 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   `TimelineScenario` takes settings overrides and conflicts, and `tests/AnoMech.Tests/Support/PracticeRun.cs`;
 - `tools/upstream-check.ps1`, a preview of merging an AnoMech ref (below);
 - tests for all of these;
-- the test gate (below): `tools/test.ps1`, `StratLintTests`, and a `PauseSeeds` run parameter in upstream's
-  `test.runsettings` for `GamePauseTests`' sweep;
+- the test gate (below): `tools/test.ps1`, `tools/cloud-gate.sh` (the gate in a cloud container), `StratLintTests`,
+  and a `PauseSeeds` run parameter in upstream's `test.runsettings` for `GamePauseTests`' sweep;
 - comment-only edits in six upstream files that dropped mentions of BossMod (expect comment conflicts when
   merging upstream releases).
 
@@ -298,7 +298,8 @@ alongside).
   a commit in `plugins/noirmech-stable` as last fetched (`-Fetch` fetches it). Don't bump `<Version>` by hand;
   it tracks the upstream base.
 - `publish.ps1` also refuses without `-Changelog`, without `TestResults\green-stamp.txt` saying
-  `green <HEAD> full` (below), and unless its identity scan comes back clean. The scan reads the built plugin zip
+  `green <HEAD> full` (below; since the PC runs no gate, it is the cloud gate's stamp, copied there), and unless its
+  identity scan comes back clean. The scan reads the built plugin zip
   and the source zip, entry names, DLL strings and each DLL's embedded PDB included, as ASCII, UTF-8 and UTF-16,
   for the terms in `%APPDATA%\NoirMech\identity-terms.txt` in any case (a missing or empty file refuses too), and
   must find its controls, so a scan that reads nothing can't pass: NAudio's own build path, UTF-16 strings and
@@ -442,7 +443,7 @@ detached worktree.
     `TeaP4`) as TOP's carry theirs (`catalog-tea` carries none), and UWU's, UCoB's and FRU's carry `Uwu`, `Ucob` and
     `Fru`, their sunny days' buckets included; only `TeaP3` and `TeaP4` are a `-Phase`, so the others drop out of every
     phase's run. `fru`'s 250 s is an estimate, from its 187 s in a cloud process of its own scaled as above, and the
-    rest's lost upstream's FRU tests' 20 s: refresh both from the next PC gate.
+    rest's lost upstream's FRU tests' 20 s: refresh both from a cloud gate's times scaled as above.
     Upstream's ignored `LinkInterruptionTests` (Merging) have no bucket: they fall to the rest, skipped. Upstream's DSR
     P3 Nidhogg, from v0.5.2.0, has none either: its sunny days fall to `catalog-other`, its pause sweep to `pause`,
     its `PeerParityTests` cases to `peer-parity` and its `DebugBotReplayTests` cases to `debug-bot-replay`, and its
@@ -459,6 +460,16 @@ detached worktree.
 - A green full run of a clean tree writes `green <HEAD> full` to `TestResults\green-stamp.txt` (gitignored), which
   `publish.ps1` requires. A full run deletes it first, and one with uncommitted changes, `-NoBuild` or
   `-SunnySeeds`, or one HEAD moved under, writes none.
+- The release gate runs in the cloud, never on the development PC, which hard-froze under full gates (the user's
+  ask, 2026-12-18). `tools/cloud-gate.sh`, run from the root of a clean checkout of the commit in a Linux cloud
+  container, installs what the container lacks (the .NET 10 SDK from Ubuntu's apt, pwsh 7.6.0 as a .NET tool, since
+  7.7's package doesn't run, and Dalamud's dev files as `DALAMUD_HOME`) and runs `pwsh tools/test.ps1` on every CPU,
+  passing on any arguments (`--setup` only installs). Its green full run writes the stamp in the cloud checkout; to
+  publish, that file goes unchanged into the PC checkout's `TestResults` folder, where `publish.ps1` reads it. The
+  stamp names the commit, so it gates only a `noirmech-stable` whose head is that commit (a fast-forward onto it
+  keeps it). A cloud session reaps a background process when its turn ends: start the gate in the background and
+  wait for it in the same turn. GitHub's proxy for cloud sessions refuses commit statuses, so the stamp can't travel
+  as one.
 - `test.runsettings` sets the seeds: `SunnySeeds` (40) for each catalog strat's sunny day and `PauseSeeds` (5) for
   `GamePauseTests`' sweep of every catalog strat with pauses; override either as above.
 - `$LeftOut` lists upstream tests every gate leaves out for a fault of upstream's own; it is empty now. It held
@@ -489,8 +500,9 @@ detached worktree.
   a piece that fails a mechanic without a death can't pass (`TimelineRunTests`).
 
 - Heavy runs (a 2000-seed soak, the P3 Hello World human tests) take 5-15 minutes each. Several test processes
-  at normal priority on every CPU have frozen the development PC: run them through `tools\test.ps1`, or one
-  `dotnet test` at a time at Idle priority on a few CPUs, and never two heavy runs at once.
+  at normal priority on every CPU have frozen the development PC: run them in the cloud, through
+  `tools/cloud-gate.sh` or `pwsh tools/test.ps1` there, and on the PC never more than one `dotnet test` at a time at
+  Idle priority on a few CPUs (the pull-log reports, which read the user's logs there).
 
 ## Pull-log report
 `tests/AnoMech.Tests/Reports/TopPullLogs/TopPullLogReport.cs` (`TopUnverifiedValues`, [Explicit]) reads every

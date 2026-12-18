@@ -24,7 +24,8 @@ holding the rest takes everything else, so together they run every test once, a 
 AnoMech.Relay.Tests runs as one more process, except for a phase.
 
 A green full run of a clean tree writes "green <commit> full" to TestResults\green-stamp.txt, which the release
-script requires. A full run removes it first, so one that fails or is stopped leaves none.
+script requires: the gate runs in the cloud (tools/cloud-gate.sh) and its stamp is copied to the PC. A full run
+removes it first, so one that fails or is stopped leaves none.
 #>
 [CmdletBinding()]
 param(
