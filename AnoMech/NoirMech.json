@@ -2,8 +2,8 @@
     "Author": "Anomek, Noir Yamato",
     "Name": "NoirMech",
     "MinimumDalamudVersion": "15.0.3.5",
-    "Punchline": "AnoMech with EU LPDU strats for TOP and TEA. Go to an inn and start practice.",
-    "Description": "A modified version of AnoMech by Anomek with EU LPDU strats for TOP and TEA, and a pause for studying mechanics mid-run. Disable AnoMech while using NoirMech.",
+    "Punchline": "AnoMech with extra scenarios and features with LPDU Strats. Go to an inn and start practice.",
+    "Description": "A modified version of AnoMech by Anomek with extra scenarios and features with LPDU Strats, and a pause for studying mechanics mid-run. Disable AnoMech while using NoirMech.",
     "RepoUrl": "https://github.com/NoirYamato/DalamudPlugins",
     "IconUrl": "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/icons/noirmech.png",
     "Tags": [
