@@ -393,7 +393,7 @@ public class TeaP1LivingLiquidStateTests
 
     // No setting picks where a run starts: a player's run plays the whole fight, and a headless run's pin starts one later.
     [Test]
-    public void ARunPlaysAllThreePartsUnlessAHeadlessRunPinsALaterStart()
+    public void ARunPlaysAllFourPartsUnlessAHeadlessRunPinsALaterStart()
     {
         var whole = Roll(1).Parts;
         var fromProteanOne = Roll(1, new TeaP1LivingLiquidStateOverrides { Parts = (Protean1, Cascade2) }).Parts;
@@ -402,15 +402,19 @@ public class TeaP1LivingLiquidStateTests
         Assert.Multiple(() =>
         {
             Assert.That(whole, Is.EqualTo(TeaP1LivingLiquidParts.Whole));
-            Assert.That((whole.Plays(Pull), whole.Plays(Protean1), whole.Plays(Cascade2)), Is.EqualTo((true, true, true)));
-            Assert.That((whole.Start(Pull), whole.Start(Protean1), whole.Start(Cascade2)), Is.EqualTo((0f, 60.9f, 84.8f)));
-            Assert.That(whole, Is.EqualTo(new TeaP1LivingLiquidParts(Pull, Cascade2)), "the pull to the kill");
+            Assert.That((whole.Plays(Pull), whole.Plays(Protean1), whole.Plays(Cascade2), whole.Plays(TeaP1LivingLiquidPart.LimitCut)),
+                        Is.EqualTo((true, true, true, true)));
+            Assert.That((whole.Start(Pull), whole.Start(Protean1), whole.Start(Cascade2), whole.Start(TeaP1LivingLiquidPart.LimitCut)),
+                        Is.EqualTo((0f, 60.9f, 84.8f, 121.7f)));
+            Assert.That(whole, Is.EqualTo(new TeaP1LivingLiquidParts(Pull, TeaP1LivingLiquidPart.LimitCut)), "the pull through Limit Cut to J Kick");
+            Assert.That((whole.PlaysTheLiquid, later.PlaysTheLiquid), Is.EqualTo((true, true)));
             Assert.That((fromProteanOne.Plays(Pull), fromProteanOne.Plays(Protean1), fromProteanOne.Plays(Cascade2)), Is.EqualTo((false, true, true)));
             Assert.That((fromProteanOne.Start(Protean1), fromProteanOne.Start(Cascade2)), Is.EqualTo((0f, 23.9f)).Within(0.001f));
             Assert.That((later.Plays(Pull), later.Plays(Protean1), later.Plays(Cascade2)), Is.EqualTo((false, false, true)));
             Assert.That(later.Start(Cascade2), Is.Zero);
-            Assert.That((TeaP1LivingLiquidParts.FightClock(Pull), TeaP1LivingLiquidParts.FightClock(Protean1), TeaP1LivingLiquidParts.FightClock(Cascade2)),
-                        Is.EqualTo((0f, 60.9f, 84.8f)));
+            Assert.That((TeaP1LivingLiquidParts.FightClock(Pull), TeaP1LivingLiquidParts.FightClock(Protean1), TeaP1LivingLiquidParts.FightClock(Cascade2),
+                         TeaP1LivingLiquidParts.FightClock(TeaP1LivingLiquidPart.LimitCut)),
+                        Is.EqualTo((0f, 60.9f, 84.8f, 121.7f)));
         });
     }
 
@@ -428,12 +432,23 @@ public class TeaP1LivingLiquidStateTests
         });
     }
 
-    // Start from picks the first part; the run plays on to the kill.
+    // Start from picks the first part; the run plays on through Limit Cut to J Kick.
     [TestCase(Pull)]
     [TestCase(Protean1)]
     [TestCase(Cascade2)]
-    public void StartFromPlaysFromThatPartToTheKill(TeaP1LivingLiquidPart part)
-        => Assert.That(Roll(1, new TeaP1LivingLiquidStateOverrides { StartFrom = part }).Parts, Is.EqualTo(new TeaP1LivingLiquidParts(part, Cascade2)));
+    [TestCase(TeaP1LivingLiquidPart.LimitCut)]
+    public void StartFromPlaysFromThatPartToJKick(TeaP1LivingLiquidPart part)
+        => Assert.That(Roll(1, new TeaP1LivingLiquidStateOverrides { StartFrom = part }).Parts,
+                       Is.EqualTo(new TeaP1LivingLiquidParts(part, TeaP1LivingLiquidPart.LimitCut)));
+
+    // A start at Limit Cut plays no Living Liquid: no boss is up as it begins.
+    [Test]
+    public void AStartAtLimitCutPlaysNoLiquid()
+    {
+        var parts = Roll(1, new TeaP1LivingLiquidStateOverrides { StartFrom = TeaP1LivingLiquidPart.LimitCut }).Parts;
+
+        Assert.That((parts.PlaysTheLiquid, parts.Plays(Cascade2), parts.Start(TeaP1LivingLiquidPart.LimitCut)), Is.EqualTo((false, false, 0f)));
+    }
 
     [Test]
     public void NoStartFromPlaysTheWholeFightAndAPinnedRangeWinsOverIt()
@@ -457,7 +472,8 @@ public class TeaP1LivingLiquidStateTests
     [TestCase(0, Pull)]
     [TestCase(1, Protean1)]
     [TestCase(2, Cascade2)]
-    [TestCase(3, Pull)]
+    [TestCase(3, TeaP1LivingLiquidPart.LimitCut)]
+    [TestCase(4, Pull)]
     public void AKeptStartFromComesBack(int kept, TeaP1LivingLiquidPart first)
     {
         var overrides = new TeaP1LivingLiquidStateOverrides();
@@ -466,7 +482,7 @@ public class TeaP1LivingLiquidStateTests
         {
             Assert.That(ScenarioSettingsSync.Apply(overrides, $"{{\"StartFrom\":{kept},\"Tornadoes1\":2}}"), Is.True);
             Assert.That(overrides.Tornadoes1, Is.EqualTo(TeaP1OpenQuarter.East), "the rest of the setup");
-            Assert.That(Roll(1, overrides).Parts, Is.EqualTo(new TeaP1LivingLiquidParts(first, Cascade2)));
+            Assert.That(Roll(1, overrides).Parts, Is.EqualTo(new TeaP1LivingLiquidParts(first, TeaP1LivingLiquidPart.LimitCut)));
         });
     }
 

@@ -26,6 +26,7 @@ public class TeaP1LimitCutLpduAi : IScenarioAi<TeaP1LimitCutState>
     private const float DegreesBetweenSpots = 45f;
     private const float WaitRadius = 1f;
     private const float JKickRadius = 2.5f;
+    public const float GathersAfterTheStart = 0.5f;
 
     private const int OneAndTwoAreHitOnSpot = 2;
     private const int ThreeAndFourAreHitOnSpot = 3;
@@ -38,36 +39,40 @@ public class TeaP1LimitCutLpduAi : IScenarioAi<TeaP1LimitCutState>
     private TeaP1LimitCutState state = null!;
     private SimWorld world = null!;
 
-    public void Run(TeaP1LimitCutState s, SimWorld w)
+    public void Run(TeaP1LimitCutState s, SimWorld w) => Play(s, w, 0f, GathersAfterTheStart);
+
+    public void Play(TeaP1LimitCutState s, SimWorld w, float start, float gathersAt)
     {
         state = s;
         world = w;
         var ai = new AiManager(world);
-        ai.Move(0.5f, () => EveryoneInTheMiddle(WaitRadius));
-        ai.Move(8.1f, BothGroupsRunOutWellBehindTheirFirstBlaster);
-        ai.Move(10.3f, () => BothGroupsFollowTheBlastersTheirFirstPairInsideTheirSecondOutside(1));
-        ai.Move(12.5f, OneAndTwoSprintOnToTheirHitSpot, sprint: true);
-        ai.Move(12.5f, TheOthersFollowTheBlastersOn);
-        world.Events.Add(13.95f, () => TheOddFacesClockwiseAlongTheRim(1, OneAndTwoAreHitOnSpot));
-        ai.Move(14.7f, ThreeAndFourGoOnToTheirHitSpotWithSevenAndEightOutside);
-        ai.Move(15.5f, OneWalksOnOutsideAsSoonAsItIsCleaved);
-        ai.Move(17.0f, TwoGoesOutsideOnceChargedAndFiveAndSixComeInside);
-        world.Events.Add(18.6f, () => TheOddFacesClockwiseAlongTheRim(3, ThreeAndFourAreHitOnSpot));
-        ai.Move(19.1f, () => OneAndTwoFollowTheBlastersOutsideFiveAndSixInside(4));
-        ai.Move(20.15f, ThreeWalksOnOutsideAsSoonAsItIsCleavedAndSevenAndEightComeInside);
-        ai.Move(21.3f, () => OneAndTwoFollowTheBlastersOutsideFiveAndSixInside(5));
-        ai.Move(21.65f, FourLeavesOnTheInnerLaneOnceCharged);
-        ai.Move(22.5f, ThreeSevenAndEightFollowTheBlastersOn);
-        world.Events.Add(23.25f, () => TheOddFacesClockwiseAlongTheRim(5, FiveAndSixAreHitOnSpot));
-        ai.Move(23.55f, FourGoesOutsideOnceTheNextSpotHasBlown);
-        ai.Move(24.25f, SevenAndEightGoOnToTheirHitSpot);
-        ai.Move(24.8f, FiveWalksOnOutsideAsSoonAsItIsCleavedAndThreeGoesOnToItsLastSpot);
-        ai.Move(26.3f, OneTwoAndSixGoOnToTheirLastSpotOnceSixIsCharged);
-        ai.Move(26.6f, FourGoesOnToItsLastSpot);
-        world.Events.Add(27.9f, () => TheOddFacesClockwiseAlongTheRim(7, SevenAndEightAreHitOnSpot));
-        ai.Move(29.45f, SevenWalksOutsideAsSoonAsItIsCleaved);
-        ai.Move(31.0f, () => EveryoneInTheMiddle(JKickRadius));
+        ai.Move(start + gathersAt, () => EveryoneInTheMiddle(WaitRadius));
+        ai.Move(start + 8.1f, BothGroupsRunOutWellBehindTheirFirstBlaster);
+        ai.Move(start + 10.3f, () => BothGroupsFollowTheBlastersTheirFirstPairInsideTheirSecondOutside(1));
+        ai.Move(start + 12.5f, OneAndTwoSprintOnToTheirHitSpot, sprint: true);
+        ai.Move(start + 12.5f, TheOthersFollowTheBlastersOn);
+        world.Events.Add(start + 13.95f, () => TheOddFacesClockwiseAlongTheRim(1, OneAndTwoAreHitOnSpot));
+        ai.Move(start + 14.7f, ThreeAndFourGoOnToTheirHitSpotWithSevenAndEightOutside);
+        ai.Move(start + 15.5f, OneWalksOnOutsideAsSoonAsItIsCleaved);
+        ai.Move(start + 17.0f, TwoGoesOutsideOnceChargedAndFiveAndSixComeInside);
+        world.Events.Add(start + 18.6f, () => TheOddFacesClockwiseAlongTheRim(3, ThreeAndFourAreHitOnSpot));
+        ai.Move(start + 19.1f, () => OneAndTwoFollowTheBlastersOutsideFiveAndSixInside(4));
+        ai.Move(start + 20.15f, ThreeWalksOnOutsideAsSoonAsItIsCleavedAndSevenAndEightComeInside);
+        ai.Move(start + 21.3f, () => OneAndTwoFollowTheBlastersOutsideFiveAndSixInside(5));
+        ai.Move(start + 21.65f, FourLeavesOnTheInnerLaneOnceCharged);
+        ai.Move(start + 22.5f, ThreeSevenAndEightFollowTheBlastersOn);
+        world.Events.Add(start + 23.25f, () => TheOddFacesClockwiseAlongTheRim(5, FiveAndSixAreHitOnSpot));
+        ai.Move(start + 23.55f, FourGoesOutsideOnceTheNextSpotHasBlown);
+        ai.Move(start + 24.25f, SevenAndEightGoOnToTheirHitSpot);
+        ai.Move(start + 24.8f, FiveWalksOnOutsideAsSoonAsItIsCleavedAndThreeGoesOnToItsLastSpot);
+        ai.Move(start + 26.3f, OneTwoAndSixGoOnToTheirLastSpotOnceSixIsCharged);
+        ai.Move(start + 26.6f, FourGoesOnToItsLastSpot);
+        world.Events.Add(start + 27.9f, () => TheOddFacesClockwiseAlongTheRim(7, SevenAndEightAreHitOnSpot));
+        ai.Move(start + 29.45f, SevenWalksOutsideAsSoonAsItIsCleaved);
+        ai.Move(start + 31.0f, () => EveryoneInTheMiddle(JKickRadius));
     }
+
+    public static IAiMove EveryoneWaitingInTheMiddle() => EveryoneInTheMiddle(WaitRadius);
 
     private static IAiMove EveryoneInTheMiddle(float radius)
         => AiMove.Create(ClockwiseFromNorthInTheMiddle.Select((_, i) => (Vector2?)OnRing(DegreesBetweenSpots * i, radius)).ToArray())

@@ -1002,7 +1002,7 @@ public class TeaP1LivingLiquidScenarioTests
     }
 
     [Test]
-    public void ItIsAPartyOnlyScenarioInTheP1PhaseAheadOfLimitCut()
+    public void ItIsAPartyOnlyScenarioInTheP1PhaseAheadOfBjcc()
     {
         IScenario scenario = new TeaP1LivingLiquidScenario();
         var catalog = ScenarioCatalog.Create().Scenarios.Select(s => s.FullName()).ToList();
@@ -1015,7 +1015,7 @@ public class TeaP1LivingLiquidScenarioTests
             Assert.That(scenario.SupportsMultiplayer, Is.False);
             Assert.That(scenario.AiStrats.Select(strat => (strat.Name, strat.Group)), Is.EqualTo(new[] { ("[LPDU] Light PF", "EU") }));
             Assert.That(scenario.SettingsConflicts, Is.Empty);
-            Assert.That(catalog.IndexOf("The Epic of Alexander — P1 Living Liquid"), Is.EqualTo(catalog.IndexOf("The Epic of Alexander — P1 Limit Cut") - 1));
+            Assert.That(catalog.IndexOf("The Epic of Alexander — P1 Living Liquid"), Is.EqualTo(catalog.IndexOf("The Epic of Alexander — P2 BJCC") - 1));
         });
     }
 

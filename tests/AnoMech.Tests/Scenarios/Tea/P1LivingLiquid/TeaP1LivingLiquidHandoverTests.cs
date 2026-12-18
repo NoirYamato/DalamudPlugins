@@ -159,13 +159,13 @@ public class TeaP1LivingLiquidHandoverTests
         }
     }
 
-    // As a run plays it: from the pull with no pin, and from each later start, a headless run's pin, as it played before the
-    // pull was built.
+    // From the pull, or from a later start, to the Living Liquid's fall, as each played before the pull was built: Limit
+    // Cut, which a run plays after the fall, has tests of its own (TeaP1LivingLiquidLimitCutTests).
     private static ScenarioRun Start(TeaP1LivingLiquidPart? from, int seed, Action<ScenarioProbe>? probe = null, float? stopAt = null)
         => ScenarioRun.Execute(typeof(TeaP1LivingLiquidScenario), LpduStrat, seed, new ScenarioRunOptions
         {
             StopAt = stopAt,
-            Overrides = o => ((TeaP1LivingLiquidStateOverrides)o).Parts = from is { } later ? (later, Cascade2) : null,
+            Overrides = o => ((TeaP1LivingLiquidStateOverrides)o).Parts = (from ?? Pull, Cascade2),
             Probe = probe,
         });
 

@@ -363,16 +363,16 @@ internal sealed class TeaP1LimitCutPullLogs : ITeaPullLogMeasures
 
     public IEnumerable<LogFinding> Findings()
     {
-        var firstPair = SimSource.EventTime(TeaSource.LimitCut, "() => HawkBlasterPair(0));");
-        yield return Series("The Hawk Blaster pairs, after the first", Enumerable.Range(1, 7).Select(k => ($"pair {k}", SimSource.EventTime(TeaSource.LimitCut, $"() => HawkBlasterPair({k}));"))), firstPair.Seconds);
+        var firstPair = SimSource.PartTime(TeaSource.LimitCut, "() => HawkBlasterPair(0));");
+        yield return Series("The Hawk Blaster pairs, after the first", Enumerable.Range(1, 7).Select(k => ($"pair {k}", SimSource.PartTime(TeaSource.LimitCut, $"() => HawkBlasterPair({k}));"))), firstPair.Seconds);
         yield return Series("The Hawk Blasters in the middle, after the first pair",
-                            Enumerable.Range(0, 2).Select(k => ($"middle {k}", SimSource.EventTime(TeaSource.LimitCut, "HawkBlasterInTheMiddle);", k + 1))), firstPair.Seconds);
+                            Enumerable.Range(0, 2).Select(k => ($"middle {k}", SimSource.PartTime(TeaSource.LimitCut, "HawkBlasterInTheMiddle);", k + 1))), firstPair.Seconds);
         yield return Series("Alpha Sword on the odd numbers, after the first pair",
-                            Enumerable.Range(0, Rounds).Select(k => ($"sword {k}", SimSource.EventTime(TeaSource.LimitCut, "f, AlphaSword);", k + 1))), firstPair.Seconds);
+                            Enumerable.Range(0, Rounds).Select(k => ($"sword {k}", SimSource.PartTime(TeaSource.LimitCut, "f, AlphaSword);", k + 1))), firstPair.Seconds);
         yield return Series("Super Blassty Charge on the even numbers, after the first pair",
-                            Enumerable.Range(0, Rounds).Select(k => ($"charge {k}", SimSource.EventTime(TeaSource.LimitCut, "f, SuperBlasstyCharge);", k + 1))), firstPair.Seconds);
-        yield return Series("J Kick, after the first pair", [("kick", SimSource.EventTime(TeaSource.LimitCut, "TeaP1Actions.JKick"))], firstPair.Seconds);
-        yield return Series("The numbers show, the first before the first pair", [("numbers", SimSource.EventTime(TeaSource.LimitCut, "() => ShowNumber(number));"))], firstPair.Seconds);
+                            Enumerable.Range(0, Rounds).Select(k => ($"charge {k}", SimSource.PartTime(TeaSource.LimitCut, "f, SuperBlasstyCharge);", k + 1))), firstPair.Seconds);
+        yield return Series("J Kick, after the first pair", [("kick", SimSource.PartTime(TeaSource.LimitCut, "TeaP1Actions.JKick"))], firstPair.Seconds);
+        yield return Series("The numbers show, the first before the first pair", [("numbers", SimSource.PartTime(TeaSource.LimitCut, "() => ShowNumber(number));"))], firstPair.Seconds);
 
         var (firstTwo, spacing) = (new Spread(firstTwoApart), new Spread(numberSpacing));
         yield return new LogFinding(Section, "The numbers' spacing: the first two, then each later marker after the one before",
@@ -493,7 +493,7 @@ internal sealed class TeaP1LimitCutPullLogs : ITeaPullLogMeasures
             : Verdict.Differs);
 
         var clear = Series("His vulnerabilities go from everyone, after the first pair",
-                           [("clear", SimSource.EventTime(TeaSource.LimitCut, "HisVulnerabilitiesGoAsLimitCutEnds);"))], firstPair.Seconds);
+                           [("clear", SimSource.PartTime(TeaSource.LimitCut, "HisVulnerabilitiesGoAsLimitCutEnds);"))], firstPair.Seconds);
         yield return clear with
         {
             Measured = clear.Measured + (keptPastTheClear == 0 ? "" : $"; vulnerabilities of living players that outlasted it: {keptPastTheClear}"),

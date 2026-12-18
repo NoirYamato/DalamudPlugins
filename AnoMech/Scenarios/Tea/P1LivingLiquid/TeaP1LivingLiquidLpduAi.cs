@@ -6,6 +6,7 @@ using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
+using AnoMech.Scenarios.Tea.P1LimitCut;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Tea.P1LivingLiquid.TeaP1LivingLiquidPart;
 using static AnoMech.Scenarios.Tea.TeaP1Constants;
@@ -44,6 +45,7 @@ public partial class TeaP1LivingLiquidLpduAi : IScenarioAi<TeaP1LivingLiquidStat
     private static readonly Vector2 TheMainTanksHold = Off(Middle, WellInsideTheLiquidsReach, 135f);
     private static readonly Vector2 TheOffTanksDrainageSpot = new(-5.4f, 5.4f);
 
+    private readonly TeaP1LimitCutLpduAi limitCut = new();
     private readonly HashSet<PartyRole> walkingItsTetherBack = [];
     private Vector2? theStacksWereTakenRound;
 
@@ -64,10 +66,14 @@ public partial class TeaP1LivingLiquidLpduAi : IScenarioAi<TeaP1LivingLiquidStat
         var parts = state.Parts;
         if (parts.First == Pull) world.Events.Add(0f, () => PutEveryoneOn(EveryoneBehindTheMainTankWithTheLiquidFarNorth()));
         else if (parts.First == Protean1) world.Events.Add(0f, () => PutEveryoneOn(TheTanksBesideTheBossesWithFourNorthAndTheRangedFarOut()));
-        else world.Events.Add(0f, () => PutEveryoneOn(EveryoneInsideTheReachOfAnyNewPuddle()));
+        else if (parts.First == Cascade2) world.Events.Add(0f, () => PutEveryoneOn(EveryoneInsideTheReachOfAnyNewPuddle()));
+        else world.Events.Add(0f, () => PutEveryoneOn(TeaP1LimitCutLpduAi.EveryoneWaitingInTheMiddle()));
         if (parts.Plays(Pull)) ThePullIntoTheCentre();
         if (parts.Plays(Protean1)) ProteanOneIntoDrainage(parts.Start(Protean1));
         if (parts.Plays(Cascade2)) CascadeTwoIntoTheKill(parts.Start(Cascade2), afterDrainage: parts.Plays(Protean1));
+        if (parts.Plays(TeaP1LivingLiquidPart.LimitCut))
+            limitCut.Play(state.LimitCut, world, parts.Start(TeaP1LivingLiquidPart.LimitCut),
+                parts.PlaysTheLiquid ? P1Duration.LiquidFallsIntoLimitCut : TeaP1LimitCutLpduAi.GathersAfterTheStart);
     }
 
     private void ProteanOneIntoDrainage(float start)

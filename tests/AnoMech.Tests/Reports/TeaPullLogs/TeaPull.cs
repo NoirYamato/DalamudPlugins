@@ -293,7 +293,7 @@ internal static class TeaSource
     public const string Boss = "AnoMech/Scenarios/Tea/TeaBoss.cs";
     public const string Scenario = "AnoMech/Scenarios/Tea/P1LivingLiquid/TeaP1LivingLiquidScenario.cs";
     public const string State = "AnoMech/Scenarios/Tea/P1LivingLiquid/TeaP1LivingLiquidState.cs";
-    public const string LimitCut = "AnoMech/Scenarios/Tea/P1LimitCut/TeaP1LimitCutScenario.cs";
+    public const string LimitCut = "AnoMech/Scenarios/Tea/P1LimitCut/TeaP1LimitCut.cs";
     public const string LimitCutState = "AnoMech/Scenarios/Tea/P1LimitCut/TeaP1LimitCutState.cs";
 
     public const string Dolls = "AnoMech/Scenarios/Tea/TeaP1JagdDolls.cs";
