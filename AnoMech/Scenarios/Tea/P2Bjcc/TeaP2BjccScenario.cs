@@ -19,7 +19,7 @@ namespace AnoMech.Scenarios.Tea.P2Bjcc;
 //
 // What a later start finds in place, the party's and both bosses' spots among it, the strat's own Run puts there
 // through the piece. One strat instance plays every run, ticked with the scenario.
-public sealed class TeaP2BjccScenario : IScenario
+public sealed class TeaP2BjccScenario : IScenario, IStartsFromAPart
 {
     public string Name => "BJCC";
     public IPhase Phase => TeaZone.P2;
@@ -29,6 +29,7 @@ public sealed class TeaP2BjccScenario : IScenario
     public bool HasPerPlayerSettings => true;
     public void DrawPerPlayerSettings() => settingsWindow.DrawPerPlayer();
     public object SettingsOverrides => settingsWindow.Overrides;
+    public StartFromPick StartFrom => settingsWindow.StartFromPick;
     public IReadOnlyList<string> SettingsConflicts => settingsWindow.Overrides.Validate().Problems;
     private readonly TeaP2BjccSettingsWindow settingsWindow = new();
 

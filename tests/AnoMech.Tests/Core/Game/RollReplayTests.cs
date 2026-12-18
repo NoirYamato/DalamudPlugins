@@ -1,4 +1,5 @@
 using AnoMech.Core.Game;
+using AnoMech.Scenarios;
 using static AnoMech.Core.Game.Party.PartyRole;
 
 namespace AnoMech.Tests;
@@ -11,6 +12,12 @@ public class RollReplayTests
     public sealed class Knobs
     {
         public int Value { get; set; }
+    }
+
+    public sealed class PartKnobs
+    {
+        public int Value { get; set; }
+        public int? Part { get; set; }
     }
 
     [Test]
@@ -34,6 +41,31 @@ public class RollReplayTests
         Assert.That(run.Started[1], Is.EqualTo(run.Started[0]));
         Assert.That(seen, Is.EqualTo(new[] { 1, 1 }));
         Assert.That(knobs.Value, Is.EqualTo(1));
+        Assert.That(run.Practice.Rolls.Replaying);
+    }
+
+    // Start from picked since the run, as from the compact row, stays: the roll plays again from that part.
+    [Test]
+    public void RetryPlaysTheRollFromThePartStartFromPicksNow()
+    {
+        var knobs = new PartKnobs { Value = 1 };
+        var pick = new StartFromPick(["The pull", "Later"], () => knobs.Part ?? 0, index => knobs.Part = index <= 0 ? null : index);
+        var seen = new List<(int Value, int? Part)>();
+        using var run = new PracticeRun(world =>
+        {
+            seen.Add((knobs.Value, knobs.Part));
+            PracticeRun.Clean(world);
+        }, knobs, startFrom: pick);
+        run.StartInZone(run.Params(seat: MeleeDpsB));
+        run.Until(() => run.Game.Status == SessionStatus.Succeeded);
+        knobs.Value = 2;
+        pick.Index = 1;
+
+        run.Game.StartScenario(run.Practice.Rolls.Replay());
+        run.Until(() => run.Started.Count == 2);
+
+        Assert.That(run.Started[1], Is.EqualTo(run.Started[0]));
+        Assert.That(seen, Is.EqualTo(new[] { (1, (int?)null), (1, (int?)1) }));
         Assert.That(run.Practice.Rolls.Replaying);
     }
 

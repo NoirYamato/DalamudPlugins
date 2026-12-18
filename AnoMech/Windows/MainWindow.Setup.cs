@@ -151,5 +151,6 @@ public unsafe partial class MainWindow
     {
         RememberSetup(checkSettingsNow: true);
         RememberEverySetting();
+        KeepCompactSpot();
     }
 }

@@ -1,3 +1,4 @@
+using System.Numerics;
 using AnoMech.Windows;
 
 namespace AnoMech.Tests.Windows;
@@ -66,5 +67,69 @@ public class CompactRunViewTests
         Assert.That(view.On, Is.True);
         view.SettingChanged(autoCollapse: false, runActive: true);
         Assert.That(view.On, Is.False);
+    }
+
+    private static readonly Vector2 WholeSpot = new(400f, 300f);
+    private static readonly Vector2 RowSpot = new(900f, 60f);
+
+    [Test]
+    public void TheRowGoesToItsOwnSpotAndTheWholeWindowBackToItsOwn()
+    {
+        var view = new CompactRunView(RowSpot);
+        view.Seen(WholeSpot);
+        Assert.That(view.TakeMove(), Is.Null);
+
+        view.Track(runActive: true, runJustActive: true, run: firstRun, autoCollapse: true);
+        Assert.That(view.TakeMove(), Is.EqualTo(RowSpot));
+        Assert.That(view.TakeMove(), Is.Null, "once");
+        view.Seen(RowSpot);
+        var dragged = new Vector2(950f, 80f);
+        view.Seen(dragged);
+
+        view.Track(runActive: false, runJustActive: false, run: firstRun, autoCollapse: true);
+        Assert.That(view.TakeMove(), Is.EqualTo(WholeSpot));
+        Assert.That(view.RowSpot, Is.EqualTo(dragged));
+
+        view.Seen(WholeSpot);
+        view.Track(runActive: true, runJustActive: true, run: secondRun, autoCollapse: true);
+        Assert.That(view.TakeMove(), Is.EqualTo(dragged));
+    }
+
+    [Test]
+    public void TheFirstRowStandsWhereTheWholeWindowStood()
+    {
+        var view = new CompactRunView();
+        view.Seen(WholeSpot);
+        view.Track(runActive: true, runJustActive: true, run: firstRun, autoCollapse: true);
+        Assert.That(view.TakeMove(), Is.Null);
+
+        view.Seen(WholeSpot);
+        Assert.That(view.RowSpot, Is.EqualTo(WholeSpot));
+        view.Seen(RowSpot);
+        view.Track(runActive: false, runJustActive: false, run: firstRun, autoCollapse: true);
+        Assert.That(view.TakeMove(), Is.EqualTo(WholeSpot));
+        Assert.That(view.RowSpot, Is.EqualTo(RowSpot));
+    }
+
+    [Test]
+    public void TheChevronAndTheTitleBarToggleMoveTheWindowToo()
+    {
+        var view = new CompactRunView(RowSpot);
+        view.Seen(WholeSpot);
+        view.Track(runActive: true, runJustActive: true, run: firstRun, autoCollapse: true);
+        view.TakeMove();
+        view.Seen(RowSpot);
+
+        view.Toggle();
+        Assert.That(view.TakeMove(), Is.EqualTo(WholeSpot));
+        view.Seen(WholeSpot);
+        view.Toggle();
+        Assert.That(view.TakeMove(), Is.EqualTo(RowSpot));
+        view.Seen(RowSpot);
+
+        view.SettingChanged(autoCollapse: false, runActive: true);
+        Assert.That(view.TakeMove(), Is.EqualTo(WholeSpot));
+        view.SettingChanged(autoCollapse: false, runActive: true);
+        Assert.That(view.TakeMove(), Is.Null, "no change, no move");
     }
 }

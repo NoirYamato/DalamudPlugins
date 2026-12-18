@@ -318,11 +318,13 @@ public unsafe partial class MainWindow : Window, IDisposable
     {
         var window = ImGuiP.FindWindowByName(WindowName);
         IsActuallyCollapsed = !window.IsNull && window.Collapsed;
+        LetGoOfCompactMove();
     }
 
     public override void Draw()
     {
         var windowPos = ImGui.GetWindowPos();
+        SeeCompactSpot(windowPos);
         var contentTop = windowPos.Y + ImGui.GetFrameHeight();
         ScenarioPanelAnchor = new Vector2(windowPos.X, contentTop);
         _windowChromeHeight = contentTop - windowPos.Y;
@@ -813,7 +815,7 @@ public unsafe partial class MainWindow : Window, IDisposable
         {
             DrawMultiplayerButton(actionSize);
         }
-        DrawCompactToggle();
+        DrawCompactRowEnd(inSession);
     }
 
     // Hidden with the solo Stop through the freeze after a death, which a resume must not undo.

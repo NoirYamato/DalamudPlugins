@@ -18,6 +18,8 @@ public sealed class TeaP3AlexanderPrimeSettingsWindow
 
     public TeaP3AlexanderPrimeStateOverrides Overrides { get; } = new();
 
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, TeaP3AlexanderPrimeParts.All, PartLabels);
+
     // Which seat the per-player rows are showing. UI state only; never broadcast.
     private PartyRole editingSeat = PartyRole.MainTank;
 

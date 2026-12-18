@@ -11,6 +11,8 @@ public sealed class DsrP3NidhoggSettingsWindow
 
     public DsrP3NidhoggStateOverrides Overrides { get; } = new();
 
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, DsrP3NidhoggParts.All, PartLabels);
+
     // Which seat the per-player rows are showing. UI state only; never broadcast.
     private PartyRole editingSeat = PartyRole.MainTank;
 

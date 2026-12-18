@@ -10,12 +10,15 @@ public sealed class TopP6GauntletSettingsWindow
 {
     private static readonly Vector4 WarnColor = new(1f, 0.45f, 0.35f, 1f);
 
+    private static readonly TopP6GauntletPart[] Parts = Enum.GetValues<TopP6GauntletPart>();
     private static readonly string[] PartLabels = ["Cosmo Memory", "Exaflares 1", "Cosmo Arrow 2", "Exaflares 2", "Cosmo Meteor", "Magic Number"];
     private static readonly string[] TankLabels =
         ["Auto", "Cosmo Memory and Magic Number 1", "Cosmo Memory and Magic Number 2", "Magic Number 1", "Magic Number 2"];
     private static readonly string[] MeleeLabels = ["Auto", "First and the enrage", "Second and the enrage", "First only", "Second only"];
 
     public TopP6GauntletStateOverrides Overrides { get; } = new();
+
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, Parts, PartLabels);
 
     // Which seat the per-player rows are showing. UI state only; never broadcast.
     private PartyRole editingSeat = PartyRole.MainTank;

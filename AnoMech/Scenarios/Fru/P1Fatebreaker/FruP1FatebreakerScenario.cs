@@ -18,13 +18,14 @@ namespace AnoMech.Scenarios.Fru.P1Fatebreaker;
 // Faith, then Burnt Strike from the middle with its towers. No health is played: he falls just before his enrage. He
 // swings at his target between his casts: the main tank, the off tank from the first Powder Mark Trail and the main
 // tank again from the second.
-public sealed class FruP1FatebreakerScenario : IScenario
+public sealed class FruP1FatebreakerScenario : IScenario, IStartsFromAPart
 {
     public string Name => "Fatebreaker";
     public IPhase Phase => FruZone.P1;
 
     public void DrawSettings() => settingsWindow.Draw();
     public object SettingsOverrides => settingsWindow.Overrides;
+    public StartFromPick StartFrom => settingsWindow.StartFromPick;
     private readonly FruP1FatebreakerSettingsWindow settingsWindow = new();
 
     private readonly IReadOnlyList<IScenarioAi> strats = [new FruP1FatebreakerLpduAi()];

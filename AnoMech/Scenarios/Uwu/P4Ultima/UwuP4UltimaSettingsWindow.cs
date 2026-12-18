@@ -20,6 +20,8 @@ public sealed class UwuP4UltimaSettingsWindow
 
     public UwuP4UltimaStateOverrides Overrides { get; } = new();
 
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UwuP4Parts.All, PartLabels);
+
     public void Draw()
     {
         if (ImGui.Button("Auto"))

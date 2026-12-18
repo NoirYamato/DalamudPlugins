@@ -21,7 +21,7 @@ internal sealed class PracticeRun : IDisposable
     public List<(int Seed, PartyRole Seat, int? Strat, int Waymark)> Started { get; } = [];
 
     public PracticeRun(Action<SimWorld> timeline, object? overrides = null, JobId job = JobId.Warrior,
-        Func<IReadOnlyList<string>>? conflicts = null, IPhase? phase = null)
+        Func<IReadOnlyList<string>>? conflicts = null, IPhase? phase = null, StartFromPick? startFrom = null)
     {
         Fake = FakeGame.Install();
         Fake.BattleCharas.Player.ClassJob = (byte)job;
@@ -35,7 +35,9 @@ internal sealed class PracticeRun : IDisposable
         Practice = new PracticeLoop(Game);
         DalamudServices.Install(nameof(Plugin.Practice), Practice);
         Game.RunStarted += (p, _) => Started.Add((Game.World.Rng.Seed, Game.World.Party.PlayerRole, p.SelectedAi, p.SelectedWaymark));
-        Scenario = new TimelineScenario(phase ?? TopZone.P6, timeline, overrides: overrides, conflicts: conflicts);
+        Scenario = startFrom is null
+            ? new TimelineScenario(phase ?? TopZone.P6, timeline, overrides: overrides, conflicts: conflicts)
+            : new TimelineScenarioInParts(phase ?? TopZone.P6, timeline, overrides, startFrom);
     }
 
     // A local run of the stand-in, every seat filled. No seat leaves the player's to their job, no seed draws a fresh one.

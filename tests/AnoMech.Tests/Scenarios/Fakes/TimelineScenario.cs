@@ -7,7 +7,7 @@ namespace AnoMech.Tests;
 // A scenario whose whole timeline is the test's own, for pieces no catalog scenario plays on their own. `tick` runs as a
 // scenario's Tick does, once a frame after the sim; `overrides` stands in for a scenario's settings and `conflicts` for
 // what it reports against them.
-internal sealed class TimelineScenario(IPhase phase, Action<SimWorld> timeline, Action? tick = null, object? overrides = null,
+internal class TimelineScenario(IPhase phase, Action<SimWorld> timeline, Action? tick = null, object? overrides = null,
     Func<IReadOnlyList<string>>? conflicts = null) : IScenario
 {
     public string Name => "Timeline";
@@ -19,4 +19,11 @@ internal sealed class TimelineScenario(IPhase phase, Action<SimWorld> timeline, 
     public void Run(SimWorld world, int? selectedAi) => timeline(world);
 
     public void Tick(float delta, float elapsed) => tick?.Invoke();
+}
+
+// One that offers Start from, as a whole phase does: `startFrom` reads and sets the test's own pick.
+internal sealed class TimelineScenarioInParts(IPhase phase, Action<SimWorld> timeline, object? overrides, StartFromPick startFrom)
+    : TimelineScenario(phase, timeline, overrides: overrides), IStartsFromAPart
+{
+    public StartFromPick StartFrom => startFrom;
 }

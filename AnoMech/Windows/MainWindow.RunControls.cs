@@ -43,8 +43,14 @@ public unsafe partial class MainWindow
     }
 
     private static string RetryTooltip()
-        => $"Play the last run's roll of {Plugin.Practice.Rolls.Last!.AsPlayed.Scenario.DisplayName()} again: its seed, your seat and its settings as they were.\n"
-           + "A replayed roll doesn't extend the streak. Also /noir retry.";
+    {
+        var scenario = Plugin.Practice.Rolls.Last!.AsPlayed.Scenario;
+        var settings = scenario is IStartsFromAPart
+            ? "its settings as they were, but Start from, which plays from the part picked now"
+            : "its settings as they were";
+        return $"Play the last run's roll of {scenario.DisplayName()} again: its seed, your seat and {settings}.\n"
+               + "A replayed roll doesn't extend the streak. Also /noir retry.";
+    }
 
     // The window shows the scenario the replay plays, as it does for a Start.
     internal void Retry()

@@ -17,7 +17,7 @@ namespace AnoMech.Scenarios.Uwu.P1Garuda;
 // Thermal Low taken off at two stacks charges her and the fourth charge wakes her; unwoken by her woken moves, the run
 // fails. No health is played: the plumes fall on the fight's times, and Garuda falls after her woken moves, just
 // before her enrage, leaving her light for the strat's healer. She swings at the main tank between her casts.
-public sealed class UwuP1GarudaScenario : IScenario
+public sealed class UwuP1GarudaScenario : IScenario, IStartsFromAPart
 {
     public string Name => "Garuda";
     public IPhase Phase => UwuZone.Garuda;
@@ -26,6 +26,7 @@ public sealed class UwuP1GarudaScenario : IScenario
     public bool HasPerPlayerSettings => true;
     public void DrawPerPlayerSettings() => settingsWindow.DrawPerPlayer();
     public object SettingsOverrides => settingsWindow.Overrides;
+    public StartFromPick StartFrom => settingsWindow.StartFromPick;
     public IReadOnlyList<string> SettingsConflicts => settingsWindow.Overrides.Validate().Problems;
     private readonly UwuP1GarudaSettingsWindow settingsWindow = new();
 

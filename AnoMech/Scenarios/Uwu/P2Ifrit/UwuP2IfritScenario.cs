@@ -19,7 +19,7 @@ namespace AnoMech.Scenarios.Uwu.P2Ifrit;
 // Eruption that catches a nail gives it a stack, up to two; a nail that dies on two charges Ifrit and the fourth charge
 // wakes him; unwoken by the second Searing Wind, the run fails. No health is played: the nails die on the fight's times,
 // and Ifrit falls after his last Flaming Crush, just before his enrage. He swings at the main tank between his casts.
-public sealed class UwuP2IfritScenario : IScenario
+public sealed class UwuP2IfritScenario : IScenario, IStartsFromAPart
 {
     public string Name => "Ifrit";
     public IPhase Phase => UwuZone.Ifrit;
@@ -28,6 +28,7 @@ public sealed class UwuP2IfritScenario : IScenario
     public bool HasPerPlayerSettings => true;
     public void DrawPerPlayerSettings() => settingsWindow.DrawPerPlayer();
     public object SettingsOverrides => settingsWindow.Overrides;
+    public StartFromPick StartFrom => settingsWindow.StartFromPick;
     public IReadOnlyList<string> SettingsConflicts => settingsWindow.Overrides.Validate().Problems;
     private readonly UwuP2IfritSettingsWindow settingsWindow = new();
 

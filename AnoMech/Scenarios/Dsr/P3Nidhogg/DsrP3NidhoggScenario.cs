@@ -17,7 +17,7 @@ namespace AnoMech.Scenarios.Dsr.P3Nidhogg;
 // (three rounds of jumps, the towers they leave, and the Geirskogul lines each tower's clone aims at
 // whoever is closest), the Drachenlance cleave, and the four counted towers with the Soul Tether
 // busters.
-public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable
+public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAPart
 {
     public string Name => "Nidhogg";
     public IPhase Phase => DsrZone.P3;
@@ -30,6 +30,7 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable
     public bool HasPerPlayerSettings => true;
     public void DrawPerPlayerSettings() => settingsWindow.DrawPerPlayer();
     public object SettingsOverrides => settingsWindow.Overrides;
+    public StartFromPick StartFrom => settingsWindow.StartFromPick;
     public IReadOnlyList<string> SettingsConflicts => settingsWindow.Overrides.Validate().Problems;
     private readonly DsrP3NidhoggSettingsWindow settingsWindow = new();
 

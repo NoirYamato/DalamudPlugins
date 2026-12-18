@@ -20,7 +20,7 @@ namespace AnoMech.Scenarios.Top.P6Gauntlet;
 // strat's plan (TopP6GauntletLimitBreakPlan), its only read of the strat, for three things: the windows the Gauntlet holds
 // the human's own melee limit breaks to, on a later start which seats already carry Spark of Dynamis (SparkedBefore), and
 // Magic Number 2's reason when the human whose seat holds it pressed its tank limit break 3 at Magic Number 1.
-public sealed class TopP6GauntletScenario : IScenario
+public sealed class TopP6GauntletScenario : IScenario, IStartsFromAPart
 {
     public string Name => "Gauntlet";
     public IPhase Phase => TopZone.P6;
@@ -29,6 +29,7 @@ public sealed class TopP6GauntletScenario : IScenario
     public bool HasPerPlayerSettings => true;
     public void DrawPerPlayerSettings() => settingsWindow.DrawPerPlayer();
     public object SettingsOverrides => settingsWindow.Overrides;
+    public StartFromPick StartFrom => settingsWindow.StartFromPick;
     public IReadOnlyList<string> SettingsConflicts => [.. settingsWindow.Overrides.Validate().Problems, .. ModuleProblems()];
     private readonly TopP6GauntletSettingsWindow settingsWindow = new();
 

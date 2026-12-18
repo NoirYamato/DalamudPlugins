@@ -25,7 +25,7 @@ namespace AnoMech.Scenarios.Ucob.P2Nael;
 // each Wings of Salvation to cleanse it. Ravensbeak, then the fourth quote with the divebombs: three marked players
 // draw the dragons clockwise from north in twos and ones, and Hypernova drops a puddle on the farthest player four
 // times. A last Bahamut's Claw, and she falls.
-public sealed class UcobP2NaelScenario : IScenario
+public sealed class UcobP2NaelScenario : IScenario, IStartsFromAPart
 {
     // The run's clock: Heavensfall lands at N, and the divebombs count from the fourth quote, D.
     public const float N = 6.0f;
@@ -99,6 +99,7 @@ public sealed class UcobP2NaelScenario : IScenario
 
     public void DrawSettings() => settingsWindow.Draw();
     public object SettingsOverrides => settingsWindow.Overrides;
+    public StartFromPick StartFrom => settingsWindow.StartFromPick;
     public bool HasPerPlayerSettings => true;
     public void DrawPerPlayerSettings() => settingsWindow.DrawPerPlayer();
     public IReadOnlyList<string> SettingsConflicts => settingsWindow.Overrides.Validate().Problems;

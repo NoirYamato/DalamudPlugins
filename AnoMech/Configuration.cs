@@ -1,5 +1,6 @@
 using Dalamud.Configuration;
 using System;
+using System.Numerics;
 using AnoMech.Multiplayer;
 using AnoMech.Network;
 
@@ -31,6 +32,9 @@ public class Configuration : IPluginConfiguration
     public bool SuppressBgm { get; set; } = true;
     public bool EnableMechanicResultMarks { get; set; } = false;
     public bool AutoCollapseWhileRunning { get; set; } = true;
+
+    // Where the main window's run buttons stand while it shows only them; null until they have stood anywhere.
+    public Vector2? CompactRunViewSpot { get; set; }
     public string LastSelectedScenario { get; set; } = "";
 
     // The player's own multiplayer server (see AnoMech.Relay.Host/README.md), used instead of

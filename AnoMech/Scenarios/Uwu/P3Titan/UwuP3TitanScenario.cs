@@ -23,7 +23,7 @@ namespace AnoMech.Scenarios.Uwu.P3Titan;
 // kills, and charges Titan every 3 s while he touches it; the fourth charge wakes him, and unwoken by the first woken
 // Landslide the run fails. No health is played: the party breaks the healer's gaol on the fight's time, and Titan falls
 // after the last Tumults, just before his enrage, leaving his light.
-public sealed class UwuP3TitanScenario : IScenario
+public sealed class UwuP3TitanScenario : IScenario, IStartsFromAPart
 {
     public string Name => "Titan";
     public IPhase Phase => UwuZone.Titan;
@@ -32,6 +32,7 @@ public sealed class UwuP3TitanScenario : IScenario
     public bool HasPerPlayerSettings => true;
     public void DrawPerPlayerSettings() => settingsWindow.DrawPerPlayer();
     public object SettingsOverrides => settingsWindow.Overrides;
+    public StartFromPick StartFrom => settingsWindow.StartFromPick;
     public IReadOnlyList<string> SettingsConflicts => settingsWindow.Overrides.Validate().Problems;
     private readonly UwuP3TitanSettingsWindow settingsWindow = new();
 

@@ -17,7 +17,7 @@ namespace AnoMech.Scenarios.Tea.P1LivingLiquid;
 // A mistake kills by the fight's own rule, with the reason.
 //
 // Both bosses' auto-attacks show, and the dolls' (P1AutoAttack), harming nobody and stalling no walk.
-public sealed class TeaP1LivingLiquidScenario : IScenario
+public sealed class TeaP1LivingLiquidScenario : IScenario, IStartsFromAPart
 {
     public string Name => "Living Liquid";
     public IPhase Phase => TeaZone.P1;
@@ -27,6 +27,7 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
     public bool HasPerPlayerSettings => true;
     public void DrawPerPlayerSettings() => settingsWindow.DrawPerPlayer();
     public object SettingsOverrides => settingsWindow.Overrides;
+    public StartFromPick StartFrom => settingsWindow.StartFromPick;
     public IReadOnlyList<string> SettingsConflicts => settingsWindow.Overrides.Validate().Problems;
     private readonly TeaP1LivingLiquidSettingsWindow settingsWindow = new();
 

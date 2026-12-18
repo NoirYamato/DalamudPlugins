@@ -21,7 +21,7 @@ namespace AnoMech.Scenarios.Ucob.P1Twintania;
 // Sentence and twisters; the second neurolink. Then Liquid Hell, two hatches each Generate, a Fireball everyone but the
 // tanks share while Liquid Hell chases one player, Death Sentence, two Plummets, twisters and Liquid Hell again; the
 // third neurolink.
-public sealed class UcobP1TwintaniaScenario : IScenario
+public sealed class UcobP1TwintaniaScenario : IScenario, IStartsFromAPart
 {
     public const float Neurolink1 = 26.93f;
     public const float Neurolink2 = Neurolink1 + 44.87f;
@@ -58,6 +58,7 @@ public sealed class UcobP1TwintaniaScenario : IScenario
 
     public void DrawSettings() => settingsWindow.Draw();
     public object SettingsOverrides => settingsWindow.Overrides;
+    public StartFromPick StartFrom => settingsWindow.StartFromPick;
     private readonly UcobP1TwintaniaSettingsWindow settingsWindow = new();
 
     private readonly IReadOnlyList<IScenarioAi> strats = [new UcobP1TwintaniaLpduAi()];

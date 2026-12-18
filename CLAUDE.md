@@ -206,7 +206,8 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   since v0.5.2.0: `SpawnNpcPacket` carries the spawn's `AnimationState`, and `ProtocolTests`' peer types drop
   `peerDispelled` (`RelayWire.PeerMessageTypes` still lists it, harmlessly);
 - Start from (below), every whole-phase scenario's first settings row: `Scenarios/StartFromSetting.cs` and
-  `tests/AnoMech.Tests/Scenarios/StartFromTests.cs`;
+  `tests/AnoMech.Tests/Scenarios/StartFromTests.cs`; for the compact run view's picker, each such scenario is an
+  `IStartsFromAPart` and its settings window hands out a `StartFromPick` on its own row's labels (a line each);
 - the Automarkers setting (`Scenarios/Automarkers.cs`, On/Off, default On): a party-setup option rather than a
   roll, which the P3 Intermission, P3 Monitors and both P5 Delta strats read to place signs;
 - the pull-log reports (below): three [Explicit] tests in `tests/AnoMech.Tests/Reports/`, one each for TOP, TEA and
@@ -233,9 +234,11 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
 - the compact run view (below): `MainWindow.Compact.cs` (with `CompactRunView`), hooked into upstream's
   `MainWindow.cs` (`TrackCompact` in place of the collapse on a run's start, the scenario panel's height skipped and the
   run buttons alone drawn while compact, the chevron after the run buttons, the title-bar toggle's tooltip and its
-  applying at once), a `!mainWindow.Compact` in upstream's `ScenarioPanelWindow` and `PartyPanelWindow`, upstream's
-  `AutoCollapseWhileRunning` on by default, and `Configuration.NoirMechVersion` with its `Upgrade`, which `Plugin` runs
-  as the config loads;
+  applying at once, `DrawCompactRowEnd` after the run buttons for the Start from picker and the chevron,
+  `SeeCompactSpot` in `Draw` and `LetGoOfCompactMove` in `PostDraw`), `KeepCompactSpot` in `MainWindow.Setup.cs`'s
+  unload, a `!mainWindow.Compact` in upstream's `ScenarioPanelWindow` and `PartyPanelWindow`, upstream's
+  `AutoCollapseWhileRunning` on by default, `Configuration.CompactRunViewSpot`, and `Configuration.NoirMechVersion` with
+  its `Upgrade`, which `Plugin` runs as the config loads;
 - upstream's FRU P4 Crystallize Time settings window reads its "Your debuffs" pick back from the overrides every
   frame, as every other settings window does, so a kept setup, a replay or a host's settings show there (one line and
   a `using`);
@@ -839,8 +842,13 @@ says what it puts in place.
   (`delayToEffectResult`, UCoB P2's Fire and Ice) from the resolve plus the damage delay. Timed from the hit instead,
   a carried buster vulnerability ran about 0.6 s long.
 - Upstream's TEA P3 Wormhole left the menu again for Alexander Prime's Start from at Wormhole (the user's ask).
+- The compact run view offers the same pick beside its run buttons (Compact run view): each scenario that offers it
+  is an `IStartsFromAPart`, whose `StartFrom` (a `StartFromPick`, `StartFromSetting.Pick`) reads and writes the
+  overrides' `StartFrom` by the index into its settings row's labels.
 - `StartFromTests` lists the scenarios that offer it and plays every later part with the bots alone on
-  `StartFromSeeds` seeds (2 by default; a run parameter as `SunnySeeds` is), each a sunny day of its own.
+  `StartFromSeeds` seeds (2 by default; a run parameter as `SunnySeeds` is), each a sunny day of its own;
+  `EveryWholePhaseOffersItsStartFromToTheCompactRow` holds every one of them to the compact row's pick, and
+  `TheCompactRowsPickIsTheSettingsStartFrom` the pick to the overrides both ways.
 
 ## Pause
 `/noirmech pause|resume|toggle`, the main-window Pause/Resume button and the title-bar icon toggle
@@ -879,7 +887,9 @@ start to it, and its end while Drill is on. `MainWindow.RunControls.cs` draws bo
 - `RollReplay.Last` is the last local run as it played (`PlayedRun`): `Fresh`, what it started from; `AsPlayed`, the
   same with the seed it played (`World.Rng.Seed` at `RunStarted`) and the player's seat pinned, Solo kept; `Settings`,
   its scenario's overrides as `ScenarioSettingsSync` serialized them as it started. `Replay()` puts those settings
-  back on the scenario, where its panel shows them, and returns a copy of `AsPlayed` that `RunStarted` hands back by
+  back on the scenario, where its panel shows them, but Start from, which keeps the part picked now
+  (`StartFromSetting.PutBackKeepingThePick`), so a roll can be played again from another part, which the compact row's
+  picker is for (a reading of the user's ask for it, 2026-12-18); it returns a copy of `AsPlayed` that `RunStarted` hands back by
   reference, which makes the run a replay (`Replaying`). A fresh roll after a replay starts from its `Fresh`.
 - Retry: "Retry this roll" beside Start (or Stop and Pause during a run), `/noirmech retry` and `/noir retry`, in
   `RunController.Retry.cs`. `RetryRefusal` refuses, with a chat line from the command and as the button's tooltip:
@@ -923,8 +933,21 @@ stays through the freeze and Drill's replay.
   `NoirMechVersion` 1, a saved Off included (the user's ask); NoirMech keeps its own version beside upstream's `Version`.
 - ImGui's own collapse arrow still folds the window to its title bar during a run, and upstream's un-collapse on a
   freeze or the run's end brings back whichever view stands.
-- `CompactRunViewTests` and `ConfigurationTests`. In-game checks owed: the row's width and the chevron's place beside
-  the 32-high buttons, and the panels hiding and coming back.
+- During a local run the compact row shows a "Start from" picker after the run buttons, for a scenario that offers
+  one (Start from): the same pick as its settings' row, which the next Start, Restart or Retry plays from (Retry
+  keeps the pick, Retry and Drill). It shows only in the compact view and outside a session, whose Start from is the
+  host's. The user's pick from the QoL ideas offered (2026-12-18), as is the row's own spot below.
+- The row keeps a spot on screen of its own (`CompactRunView.RowSpot`, saved in `Configuration.CompactRunViewSpot`
+  once the row is left and as the plugin unloads, not every frame of a drag), and the whole window one of its own,
+  in memory. As the view changes the window is sent, for one frame (`Position` with `ImGuiCond.Always`, let go in
+  `PostDraw`), to that view's spot once it has one; the first row ever stands where the whole window stood. Where
+  each view stands is read off the window as it is drawn (`Seen`), so a drag in either view is kept for it.
+- `CompactRunViewTests` (the views, the spots and the moves), `ConfigurationTests` (the row's spot through the
+  config's JSON as Dalamud saves it), `StartFromTests` and `RollReplayTests`
+  (`RetryPlaysTheRollFromThePartStartFromPicksNow`). In-game checks owed: the row's width and the chevron's place
+  beside the 32-high buttons, the picker's place and width there, the panels hiding and coming back, the row going to
+  its own spot and the whole window back to its own (across a game restart too), and a Retry from the part the row
+  picks.
 
 ## AnoMech alongside
 - `AnoMechPresence` decides from plain data (`InstalledPlugin(InternalName, IsLoaded)`) whether AnoMech is loaded.

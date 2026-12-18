@@ -59,6 +59,59 @@ public class StartFromTests
         Assert.That(offering, Is.EquivalentTo(WholePhases));
     }
 
+    [Test]
+    public void EveryWholePhaseOffersItsStartFromToTheCompactRow()
+    {
+        var offering = ScenarioCatalog.Create().Scenarios.OfType<IStartsFromAPart>().Select(scenario => scenario.GetType());
+
+        Assert.That(offering, Is.EquivalentTo(WholePhases));
+    }
+
+    // The compact row's pick and the settings' row are one setting: the first part is no pick, as the row stores it.
+    [TestCaseSource(nameof(WholePhases))]
+    public void TheCompactRowsPickIsTheSettingsStartFrom(Type scenarioType)
+    {
+        var scenario = (IScenario)Activator.CreateInstance(scenarioType)!;
+        var overrides = scenario.SettingsOverrides!;
+        var parts = Enum.GetValues(PartType(overrides));
+        var pick = ((IStartsFromAPart)scenario).StartFrom;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(pick.Labels, Has.Length.EqualTo(parts.Length));
+            Assert.That(pick.Index, Is.Zero);
+            for (var i = parts.Length - 1; i >= 0; i--)
+            {
+                pick.Index = i;
+                Assert.That(pick.Index, Is.EqualTo(i));
+                Assert.That(StartFromProperty(overrides)!.GetValue(overrides), Is.EqualTo(i == 0 ? null : parts.GetValue(i)));
+            }
+            StartFromProperty(overrides)!.SetValue(overrides, parts.GetValue(parts.Length - 1));
+            Assert.That(pick.Index, Is.EqualTo(parts.Length - 1), "a part the settings' row picked");
+        });
+    }
+
+    // Retry and Drill put a run's settings back but Start from, so that a roll can be played again from another part.
+    [Test]
+    public void ARunsSettingsPutBackKeepTheStartFromPickedSince()
+    {
+        var scenario = new UcobP5GoldenBahamutScenario();
+        var overrides = (UcobP5GoldenBahamutStateOverrides)scenario.SettingsOverrides!;
+        overrides.StartFrom = UcobP5GoldenBahamutPart.ThirdExaflare;
+        overrides.ExaflareDodge = UcobP5ExaflareDodge.Middle;
+        var played = ScenarioSettingsSync.Serialize(overrides)!;
+        overrides.StartFrom = null;
+        overrides.ExaflareDodge = UcobP5ExaflareDodge.Wall;
+
+        StartFromSetting.PutBackKeepingThePick(scenario, overrides, played);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(overrides.StartFrom, Is.Null);
+            Assert.That(overrides.ExaflareDodge, Is.EqualTo(UcobP5ExaflareDodge.Middle));
+        });
+    }
+
     [TestCaseSource(nameof(LaterStarts))]
     public void ALaterStartClearsWithTheBotsAlone(Type scenarioType, string part)
     {

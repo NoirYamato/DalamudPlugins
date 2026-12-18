@@ -1,5 +1,7 @@
+using System.Numerics;
 using AnoMech.Multiplayer;
 using AnoMech.Network;
+using Newtonsoft.Json;
 
 namespace AnoMech.Tests;
 
@@ -62,6 +64,22 @@ public class ConfigurationTests
         config.AutoCollapseWhileRunning = false;
         Assert.That(config.Upgrade(), Is.False);
         Assert.That(config.AutoCollapseWhileRunning, Is.False);
+    }
+
+    // Saved as Dalamud saves a plugin's config.
+    [Test]
+    public void TheCompactRowsSpotIsKeptAcrossRestarts()
+    {
+        var settings = new JsonSerializerSettings
+        {
+            TypeNameAssemblyFormatHandling = TypeNameAssemblyFormatHandling.Simple,
+            TypeNameHandling = TypeNameHandling.Objects,
+        };
+        Assert.That(new Configuration().CompactRunViewSpot, Is.Null);
+
+        var saved = JsonConvert.SerializeObject(new Configuration { CompactRunViewSpot = new Vector2(912.5f, 64f) }, Formatting.Indented, settings);
+
+        Assert.That(JsonConvert.DeserializeObject<Configuration>(saved, settings)!.CompactRunViewSpot, Is.EqualTo(new Vector2(912.5f, 64f)));
     }
 
     [Test]

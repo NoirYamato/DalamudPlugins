@@ -21,13 +21,14 @@ namespace AnoMech.Scenarios.Uwu.P4Ultima;
 // Roulette. It plays in parts (UwuP4Parts), each on its own clock from its start: a player's run starts at the "Start
 // at" row's part and plays to the end, and a headless run can also end at an earlier one. No health is played: the
 // bosses fall on the fight's times, and Ultima after the roulette. A mistake kills by the fight's own rule.
-public sealed partial class UwuP4UltimaScenario : IScenario
+public sealed partial class UwuP4UltimaScenario : IScenario, IStartsFromAPart
 {
     public string Name => "Ultima Weapon";
     public IPhase Phase => UwuZone.UltimaWeapon;
 
     public void DrawSettings() => settingsWindow.Draw();
     public object SettingsOverrides => settingsWindow.Overrides;
+    public StartFromPick StartFrom => settingsWindow.StartFromPick;
     public IReadOnlyList<string> SettingsConflicts => settingsWindow.Overrides.Validate().Problems;
     private readonly UwuP4UltimaSettingsWindow settingsWindow = new();
 
