@@ -77,8 +77,9 @@ public partial class TeaP1LivingLiquidLpduMarginTests
         (P1Telegraph, 8.2f),
         (P1Set1Pick, 6.45f),
         (P1Set1Cones, 18.5f),
-        // H1's bait is 8.2 y from where it left its own.
-        (P1Sluices, 2.5f),
+        // H1's bait is 8.2 y from where it left its own, but it hangs off the Liquid and the Sluice spot doesn't: with
+        // the Liquid half a yalm off the middle toward that spot, H1's jitter on both and a frame's walk, 7.1 y.
+        (P1Sluices, 2.1f),
         (P1Set2Pick, 1.35f),
         (P1Set2Cones, 14.2f),
         // A walker keeps outside the 7.8 y the bots give a tornado, 0.2 y off its water.
