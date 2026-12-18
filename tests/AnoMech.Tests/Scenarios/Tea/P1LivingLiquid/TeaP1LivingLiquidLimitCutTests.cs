@@ -22,6 +22,19 @@ public class TeaP1LivingLiquidLimitCutTests
     private const float FirstBlasterOnItsClock = 8.0f;
     private const float JKickOnItsClock = 34.05f;
 
+    // Multiplayer fixtures leave their hosting session installed, which would make every seat real here too.
+    private AnoMech.Multiplayer.MultiplayerManager? leftInstalled;
+
+    [SetUp]
+    public void Solo()
+    {
+        leftInstalled = Plugin.Multiplayer;
+        DalamudServices.Install(nameof(Plugin.Multiplayer), null!);
+    }
+
+    [TearDown]
+    public void PutBackWhatWasInstalled() => DalamudServices.Install(nameof(Plugin.Multiplayer), leftInstalled!);
+
     [Test]
     public void ARunFromThePullPlaysOnThroughLimitCutToJKickWithNobodyDead()
     {
