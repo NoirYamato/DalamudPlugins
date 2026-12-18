@@ -138,22 +138,22 @@ public class TeaZoneTests
         }));
     }
 
-    // Upstream's I1 Limit Cut stays off the menu beside NoirMech's own, which plays the same intermission on its own clock,
-    // and upstream's Wormhole beside Alexander Prime, which plays it as a part; the files and tests of both stay, the tests
-    // running them outside the catalog. The phases read P1, P2, P3, then P4.
+    // Limit Cut is a part of Living Liquid's, so neither NoirMech's standalone Limit Cut nor upstream's I1 Limit Cut is on
+    // the menu, nor upstream's Wormhole beside Alexander Prime, which plays it as a part; the files and tests of all three
+    // stay, the tests running them outside the catalog. The phases read P1, P2, P3, then P4.
     [Test]
-    public void TheMenuListsTheLivingLiquidLimitCutAndBjccThenAlexanderPrimeThenPerfectAlexanderAndNeitherOfUpstreamsI1LimitCutAndWormhole()
+    public void TheMenuListsTheLivingLiquidAndBjccThenAlexanderPrimeThenPerfectAlexanderAndNoStandaloneLimitCutOrWormhole()
     {
         var tea = ScenarioCatalog.Create().Scenarios.Where(scenario => scenario.Phase.Zone == TeaZone.Instance).ToList();
 
         Assert.That(tea.Select(scenario => (scenario.GetType(), scenario.Phase)), Is.EqualTo(new (Type, IPhase)[]
         {
             (typeof(TeaP1LivingLiquidScenario), TeaZone.P1),
-            (typeof(TeaP1LimitCutScenario), TeaZone.P1),
             (typeof(TeaP2BjccScenario), TeaZone.P2),
             (typeof(TeaP3AlexanderPrimeScenario), TeaZone.P3),
             (typeof(TeaP4PerfectAlexanderScenario), TeaZone.P4),
         }));
+        Assert.That(ScenarioCatalog.Create().Scenarios, Has.None.TypeOf<TeaP1LimitCutScenario>());
         Assert.That(ScenarioCatalog.Create().Scenarios, Has.None.TypeOf<TeaI1LimitCutScenario>());
         Assert.That(ScenarioCatalog.Create().Scenarios, Has.None.TypeOf<TeaP3WormholeScenario>());
     }

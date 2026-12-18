@@ -5,15 +5,16 @@ using AnoMech.Core;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.SimObjects;
+using AnoMech.Scenarios.Tea.P1LimitCut;
 using static AnoMech.Scenarios.Tea.P1LivingLiquid.TeaP1LivingLiquidPart;
 using static AnoMech.Scenarios.Tea.TeaP1Constants;
 
 namespace AnoMech.Scenarios.Tea.P1LivingLiquid;
 
 // The phase's fight from the pull to the Living Liquid's death, which the timeline brings: no health is
-// played, so the raidwides are harmless, Hand of Pain never fails and a Jagd Doll's health falls by itself. It plays
-// in parts (TeaP1LivingLiquidParts), each on its own clock from its start: a player's run plays them all, and a
-// headless run can start at a later one.
+// played, so the raidwides are harmless, Hand of Pain never fails and a Jagd Doll's health falls by itself. Limit Cut
+// (TeaP1LimitCut) follows it, to J Kick. It plays in parts (TeaP1LivingLiquidParts), each on its own clock from its
+// start, from Start from to the end; a headless run can pin both ends.
 // A mistake kills by the fight's own rule, with the reason.
 //
 // Both bosses' auto-attacks show, and the dolls' (P1AutoAttack), harming nobody and stalling no walk.
@@ -36,10 +37,12 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
     private TeaP1LivingLiquidState state = null!;
     private TeaP1LivingLiquid fight = null!;
     private TeaPresses? presses;
+    private TeaP1LimitCut? limitCut;
 
     internal TeaP1LivingLiquidState? State => state;
     internal TeaP1LivingLiquid? Fight => fight;
     internal TeaPresses? Presses => presses;
+    internal TeaP1LimitCut? Intermission => limitCut;
 
     public void Run(SimWorld worldParam, int? selectedAi)
     {
@@ -55,19 +58,23 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
                            + string.Join(", ", state.Emboli.Select(roll => $"{roll.From} to the {roll.AimsAt}"))
                            + "; the pull's Emboli " + string.Join(", ", state.FirstEmboli.Select(roll => $"{roll.From} to the {roll.AimsAt}")) + ".");
 
+        var parts = state.Parts;
+        limitCut = parts.Plays(TeaP1LivingLiquidPart.LimitCut) ? new TeaP1LimitCut(world, state.LimitCut, presses) : null;
+        if (limitCut is not null) DiagnosticLog.Info($"[TeaP1LivingLiquid] Limit Cut's roll: {limitCut.Roll}.");
+
         // Before the strat's Run: its first move reads where the Living Liquid stands, and fires ahead of anything
         // scheduled here.
-        var parts = state.Parts;
         if (parts.First == Pull) fight.SpawnTheLiquid(new Placement(P1Geometry.LiquidBeforeThePull, 0f));
-        else SpawnTheBosses(state.Tornadoes1);
+        else if (parts.PlaysTheLiquid) SpawnTheBosses(state.Tornadoes1);
         if (parts.First == Protean1) fight.Tornadoes.Appear(state.Tornadoes1);
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<TeaP1LivingLiquidState>)AiStrats[idx]).Run(state, world);
 
-        world.Events.Add(0.5f, fight.TakeTargets);
+        if (parts.PlaysTheLiquid) world.Events.Add(0.5f, fight.TakeTargets);
         if (parts.Plays(Pull)) ThePullIntoTheCentre();
         if (parts.Plays(Protean1)) ProteanOneIntoDrainage(parts.Start(Protean1));
         if (parts.Plays(Cascade2)) CascadeTwoIntoTheKill(parts.Start(Cascade2));
+        if (limitCut is not null) LimitCutIntoJKick(limitCut, parts.Start(TeaP1LivingLiquidPart.LimitCut), afterTheLiquid: parts.PlaysTheLiquid);
     }
 
     public void Tick(float delta, float elapsed) => fight?.Tick();
@@ -133,5 +140,15 @@ public sealed class TeaP1LivingLiquidScenario : IScenario
         fight.Pressurize(start + 33.2f, state.Emboli);
         fight.TheHandSlams(start + 38.25f);
         fight.TheLiquidFalls(start + 39.7f);
+    }
+
+    // On Limit Cut's own clock, from 8 s before its first Hawk Blaster. After the Liquid, Cruise Chaser and the
+    // blasters' helpers are spawned as it falls, well ahead of their first cast; a run that starts here has them from
+    // the start.
+    private void LimitCutIntoJKick(TeaP1LimitCut intermission, float start, bool afterTheLiquid)
+    {
+        if (afterTheLiquid) world.Events.Add(start + P1Duration.LiquidFallsIntoLimitCut, intermission.SpawnActors);
+        else intermission.SpawnActors();
+        intermission.Play(start);
     }
 }

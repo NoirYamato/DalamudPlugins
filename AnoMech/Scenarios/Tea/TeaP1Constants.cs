@@ -193,6 +193,8 @@ public static class TeaP1Constants
         // P1LivingLiquid's own kill, 124.5 s in. The track itself plays on from before the pull, so where it stands
         // at any point of a pull is the party's doing.
         public const float LimitCutIntoTheTrack = 121.7f;
+        // Where on Limit Cut's clock the Living Liquid falls, in a run that plays both.
+        public const float LiquidFallsIntoLimitCut = 2.8f;
         public const float NumberSpacing = 0.045f;
         // Over 0.1: his model is turned to its number again 0.1 s before each cleave, which has to come after he
         // lands.

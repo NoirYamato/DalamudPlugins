@@ -69,7 +69,7 @@ public class TeaP1LimitCutSecondRunTests
             DalamudServices.Install(nameof(Plugin.ChatGui), chat);
             game = starting = new Game();
             DalamudServices.Install(nameof(Plugin.Game), game);
-            scenario = game.Catalog.Scenarios.OfType<TeaP1LimitCutScenario>().Single();
+            scenario = new TeaP1LimitCutScenario();
             stage.Pin((TeaP1LimitCutStateOverrides)scenario.SettingsOverrides);
             game.ZoneIn(scenario.Phase.Zone, SessionMode.Local);
         }

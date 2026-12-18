@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
+using AnoMech.Scenarios.Tea.P1LimitCut;
 using static AnoMech.Scenarios.Tea.TeaP1Constants;
 
 namespace AnoMech.Scenarios.Tea.P1LivingLiquid;
@@ -11,8 +12,8 @@ namespace AnoMech.Scenarios.Tea.P1LivingLiquid;
 public enum TeaP1DrainageStartsOn { TheTanks, Others }
 
 // One run's rolls, each drawn in the order the fight shows it and whether or not it is forced, so forcing one leaves
-// the others as the seed had them. The pull's Emboli are drawn from a fork of their own: a draw added to the run's
-// stream would shift every roll after it for a seed. UNVERIFIED: that the game draws each evenly,
+// the others as the seed had them. The pull's Emboli and Limit Cut's rolls are drawn from forks of their own: a draw
+// added to the run's stream would shift every roll after it for a seed. UNVERIFIED: that the game draws each evenly,
 // and that Cascade 2's tornadoes can stand where the first did.
 public sealed class TeaP1LivingLiquidState
 {
@@ -39,6 +40,9 @@ public sealed class TeaP1LivingLiquidState
 
     // P1Rules.EmbolusSpeed; headless runs also play faster ones.
     internal float EmbolusSpeed { get; }
+
+    // Limit Cut's numbers and first blasters, drawn whether or not the run plays it.
+    public TeaP1LimitCutState LimitCut { get; }
 
     // What the strat asks of the human's seat, from the seats' jobs.
     public TeaP1LivingLiquidPlan Plan { get; }
@@ -77,11 +81,13 @@ public sealed class TeaP1LivingLiquidState
         FirstEmboli = overrides.FirstEmboli ?? EmboliFrom(rng.Fork(ThePullsRolls));
 
         EmbolusSpeed = overrides.EmbolusSpeed ?? P1Rules.EmbolusSpeed;
+        LimitCut = new TeaP1LimitCutState(rng.Fork(LimitCutsRolls), party, overrides.LimitCut);
         Plan = TeaP1LivingLiquidPlan.For(party);
         PlayerPressesItsOwnActions = overrides.PlayerPressesItsOwnActions;
     }
 
     private const string ThePullsRolls = "tea-p1-the-pull";
+    private const string LimitCutsRolls = "tea-p1-limit-cut";
 
     private static IReadOnlyList<TeaP1EmbolusRoll> EmboliFrom(Rng rng)
     {

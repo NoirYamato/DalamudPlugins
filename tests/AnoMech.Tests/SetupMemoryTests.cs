@@ -316,7 +316,7 @@ public class SetupMemoryTests
             Assert.That((liquids.Tornadoes1, liquids.DrainageStartsOn),
                 Is.EqualTo(((TeaP1OpenQuarter?)TeaP1OpenQuarter.East, (TeaP1DrainageStartsOn?)TeaP1DrainageStartsOn.Others)));
             Assert.That((bjccs.Chakrams, bjccs.IceOn), Is.EqualTo(((TeaP2ChakramAxis?)TeaP2ChakramAxis.EastWest, (TeaP2BjccIceOn?)TeaP2BjccIceOn.OffTank)));
-            Assert.That(TeaP1LivingLiquidParts.From(liquids), Is.EqualTo(new TeaP1LivingLiquidParts(TeaP1LivingLiquidPart.Cascade2, TeaP1LivingLiquidPart.Cascade2)));
+            Assert.That(TeaP1LivingLiquidParts.From(liquids), Is.EqualTo(new TeaP1LivingLiquidParts(TeaP1LivingLiquidPart.Cascade2, TeaP1LivingLiquidPart.LimitCut)));
             Assert.That(TeaP2BjccParts.From(bjccs), Is.EqualTo(new TeaP2BjccParts(TeaP2BjccPart.SuperJump, TeaP2BjccPart.SuperJump)));
             Assert.That(((IScenario)liquid).BgmSecondsAtStart, Is.EqualTo(TeaP1LivingLiquidParts.FightClock(TeaP1LivingLiquidPart.Cascade2)));
             Assert.That(((IScenario)bjcc).BgmSecondsAtStart, Is.EqualTo(TeaP2BjccParts.FightClock(TeaP2BjccPart.SuperJump)));

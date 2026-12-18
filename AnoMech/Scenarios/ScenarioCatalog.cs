@@ -6,7 +6,6 @@ using AnoMech.Scenarios.Fru.P2Usurper;
 using AnoMech.Scenarios.Fru.P3Oracle;
 using AnoMech.Scenarios.Fru.P4UsurperOracle;
 using AnoMech.Scenarios.Fru.P5Pandora;
-using AnoMech.Scenarios.Tea.P1LimitCut;
 using AnoMech.Scenarios.Tea.P1LivingLiquid;
 using AnoMech.Scenarios.Tea.P2Bjcc;
 using AnoMech.Scenarios.Tea.P3AlexanderPrime;
@@ -109,7 +108,6 @@ public sealed class ScenarioCatalog
         new TopP6GauntletScenario(),
         new DsrP3NidhoggScenario(),
         new TeaP1LivingLiquidScenario(),
-        new TeaP1LimitCutScenario(),
         new TeaP2BjccScenario(),
         new TeaP3AlexanderPrimeScenario(),
         new TeaP4PerfectAlexanderScenario(),

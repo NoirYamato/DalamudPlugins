@@ -47,8 +47,8 @@ public class TeaP1LimitCutPullLogsTests
     {
         var series = new TeaP1LimitCutPullLogs().Series("Two pairs",
         [
-            ("pair 1", SimSource.EventTime(TeaSource.LimitCut, "() => HawkBlasterPair(1));")),
-            ("pair 9", SimSource.EventTime(TeaSource.LimitCut, "() => HawkBlasterPair(9));")),
+            ("pair 1", SimSource.PartTime(TeaSource.LimitCut, "() => HawkBlasterPair(1));")),
+            ("pair 9", SimSource.PartTime(TeaSource.LimitCut, "() => HawkBlasterPair(9));")),
         ], 8f);
 
         Assert.Multiple(() =>

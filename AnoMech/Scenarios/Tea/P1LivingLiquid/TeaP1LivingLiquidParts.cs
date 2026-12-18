@@ -10,15 +10,19 @@ public enum TeaP1LivingLiquidPart
     Pull = 0,
     Protean1 = 1,
     Cascade2 = 2,
+    LimitCut = 3,
 }
 
 // The parts a run plays, First to Last, each on its own clock: Start says when on the run's clock it begins.
 public sealed record TeaP1LivingLiquidParts(TeaP1LivingLiquidPart First, TeaP1LivingLiquidPart Last)
 {
-    // What a run plays: the fight from the pull.
-    public static readonly TeaP1LivingLiquidParts Whole = new(TeaP1LivingLiquidPart.Pull, TeaP1LivingLiquidPart.Cascade2);
+    // What a run plays: the fight from the pull, through Limit Cut to J Kick.
+    public static readonly TeaP1LivingLiquidParts Whole = new(TeaP1LivingLiquidPart.Pull, TeaP1LivingLiquidPart.LimitCut);
 
     public bool Plays(TeaP1LivingLiquidPart part) => part >= First && part <= Last;
+
+    // Whether the Living Liquid is up: every part but Limit Cut, which starts with no boss up.
+    public bool PlaysTheLiquid => First < TeaP1LivingLiquidPart.LimitCut;
 
     public float Start(TeaP1LivingLiquidPart part) => FightClock(part) - FightClock(First);
 
@@ -27,6 +31,7 @@ public sealed record TeaP1LivingLiquidParts(TeaP1LivingLiquidPart First, TeaP1Li
     {
         TeaP1LivingLiquidPart.Pull => 0f,
         TeaP1LivingLiquidPart.Cascade2 => P1Duration.CascadeTwoIntoTheTrack,
+        TeaP1LivingLiquidPart.LimitCut => P1Duration.LimitCutIntoTheTrack,
         _ => P1Duration.ProteanOneIntoTheTrack,
     };
 

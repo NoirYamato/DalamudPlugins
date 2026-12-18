@@ -68,12 +68,13 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   on an enemy; `TeaBoss.cs`, a boss on its one target that walks after it out of reach and goes to whoever Provokes it;
   `TeaLiquidRage.cs`, a tornado, in its water or on none; `TeaParty.cs`, what every TEA rule reads of the party and
   whom a hit throws), and two scenarios, each with an `[LPDU] Light PF` strat: `P1LivingLiquid/`, the fight from the
-  pull to the kill (the strat's pull is in `TeaP1LivingLiquidLpduAi.Pull.cs`, and the scenario's `OnStatusLost` hears
-  a Throttle the engine takes off), and `P1LimitCut/`, the intermission, on the rules upstream's I1 Limit Cut plays
-  for where Cruise Chaser lands, whom his charge throws (the engine's `OnNotFacingCaster`) and when his
-  vulnerabilities go, on its own clock. In upstream's `ScenarioCatalog.cs` TEA comes after DSR and ahead of UWU and
-  UCoB: these two, then P2's, then NoirMech's P3 Alexander Prime, then P4's; upstream's I1 Limit Cut and P3 Wormhole
-  are left off the menu, their files and tests kept (they run through the catalog-less `ScenarioRun`);
+  pull through Limit Cut to J Kick (the strat's pull is in `TeaP1LivingLiquidLpduAi.Pull.cs`, and the scenario's
+  `OnStatusLost` hears a Throttle the engine takes off), and `P1LimitCut/`, the intermission (`TeaP1LimitCut.cs`, the
+  piece Living Liquid plays as its last part), on the rules upstream's I1 Limit Cut plays for where Cruise Chaser lands,
+  whom his charge throws (the engine's `OnNotFacingCaster`) and when his vulnerabilities go, on its own clock, its own
+  scenario off the menu. In upstream's `ScenarioCatalog.cs` TEA comes after DSR and ahead of UWU and UCoB: Living
+  Liquid, then P2's, then NoirMech's P3 Alexander Prime, then P4's; NoirMech's Limit Cut and upstream's I1 Limit Cut and
+  P3 Wormhole are left off the menu, their files and tests kept (they run through the catalog-less `ScenarioRun`);
 - TEA P2 (below), in a `P2` phase of NoirMech's in upstream's `TeaZone.cs`, between `P1` and `I1`, on upstream's
   `TeaConstants.Weather.FairSkiesP2` and `TeaConstants.Bgm.P2`: `TeaP2Constants.cs`, `TeaP2Actions.cs`,
   `TeaP2Mechanics.cs` (Brute Justice, Cruise Chaser and the attacks they play), `TeaP2Nisi.cs`, `TeaP2Compressed.cs` and
@@ -82,7 +83,7 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   mines, ice, Gelid Gaol and Enumerations), `TeaP2PlasmaShield.cs` (the Verdict part's Plasma Shield), `TeaBossCone.cs`
   (a boss's cone fired at a player, the Verdict part's Flarethrower, a piece TEA's later phases are to share) and one
   scenario, `P2Bjcc/`, "P2 BJCC", with an `[LPDU] Light PF` strat, which plays the phase from J Kick to both bosses'
-  fall in four parts; in upstream's `ScenarioCatalog.cs`, a `using` and one entry, after Limit Cut;
+  fall in four parts; in upstream's `ScenarioCatalog.cs`, a `using` and one entry, after Living Liquid;
 - the bots' contact planner (below, in TEA P2), `Core/Game/Ai/ContactTraffic.cs` with `.Human.cs` and `.Path.cs`: it
   walks the bots between their spots so that no two that a touch would hand something on between come near each other,
   beside a human it guesses. It is in Core because more than one scenario needs one, and is written generic: its user
@@ -357,7 +358,7 @@ detached worktree.
   `TeaP1LivingLiquid.CastFromHelper` can become `Liquid?.CastFromHelper(...)` and the Hawk Blasters Cruise Chaser's,
   which leaves `SpawnedHelperPool` no user. P2 and P4 cast from the zone's pool.
 - TEA P2 edits two upstream files, `TeaZone.cs` (its `P2` phase, between `P1` and `I1`) and `ScenarioCatalog.cs` (a
-  `using` and its entry after Limit Cut), and reads upstream's TEA declarations: `TeaConstants`' ids of both bosses and
+  `using` and its entry after Living Liquid), and reads upstream's TEA declarations: `TeaConstants`' ids of both bosses and
   the Steam Chakrams and of the casts upstream's Wormhole plays too (J Kick, Link-up, Eye of the Chakram, Missile
   Command, Enumeration, Super Jump and the ray, with their hits), its P2 weather and BGM, the arena's radius and the
   compass, and `TeaActions`' J Kick, Enumeration and the hits of Super Jump and the ray. A release that changes one
@@ -372,7 +373,7 @@ detached worktree.
   found as P2's are. `TeaZoneTests` holds both edits: the P4 phase's floor after the thaw on the arena's resets, its
   weather, BGM and clocks and no director update (`P4SetsTheFloorAfterTheThawOnTheArenasResets`), its rim reason (the `P4` case of
   `GoingPastTheRimKillsWithItsReasonInEveryPhase`) and the menu's order
-  (`...ThenAlexanderPrimeThenPerfectAlexanderAndNeitherOfUpstreamsI1LimitCutAndWormhole`).
+  (`...ThenAlexanderPrimeThenPerfectAlexanderAndNoStandaloneLimitCutOrWormhole`).
 - TEA P3 Alexander Prime edits one upstream file, `ScenarioCatalog.cs` (a `using` and its entry after BJCC, upstream's
   Wormhole's `using` and entry dropped), plays in
   upstream's `TeaZone.P3` phase as Wormhole does, and reads upstream's TEA declarations: `TeaConstants`' ids of the
@@ -826,13 +827,14 @@ says what it puts in place.
   strat shifts every beat at or after the start by the start and puts each seat where its last beat before the start
   sent it (`Core/Game/Ai/LastSpots.cs`). Each part's setup was checked against a whole run at the same moment (party
   statuses and stacks, the enemies up, where they stand and what they carry, tethers, the floor).
-- They are TOP P6's Gauntlet, DSR P3 Nidhogg, every TEA phase but Limit Cut (Living Liquid, BJCC, Alexander Prime,
+- They are TOP P6's Gauntlet, DSR P3 Nidhogg, every TEA phase (Living Liquid with Limit Cut, BJCC, Alexander Prime,
   Perfect Alexander), every UWU phase, every UCoB phase and every FRU phase.
 - A status carried into a later start runs from when it shows: one an action puts on as its bar releases (a buster's
   vulnerability) from the release (`EnemyAction.ReleasesAfter`), one its hit's effect result shows
   (`delayToEffectResult`, UCoB P2's Fire and Ice) from the resolve plus the damage delay. Timed from the hit instead,
   a carried buster vulnerability ran about 0.6 s long.
-- Upstream's TEA P3 Wormhole left the menu again for Alexander Prime's Start from at Wormhole (the user's ask).
+- Upstream's TEA P3 Wormhole left the menu again for Alexander Prime's Start from at Wormhole (the user's ask), and
+  NoirMech's P1 Limit Cut for Living Liquid's at Limit Cut, which plays it after the Living Liquid falls.
 - `StartFromTests` lists the scenarios that offer it and plays every later part with the bots alone on
   `StartFromSeeds` seeds (2 by default; a run parameter as `SunnySeeds` is), each a sunny day of its own.
 
@@ -1417,7 +1419,9 @@ NoirMech's strat order (above) and Start from, its one change to how the phase p
 ## TEA P1
 `Scenarios/Tea/`: upstream's `TeaZone` (The Epic of Alexander, territory 887) with NoirMech's `P1` phase beside
 upstream's `I1` and `P3`, `P1LivingLiquid/`, the phase's fight from the pull to the kill (next section), and
-`P1LimitCut/`, the intermission that ends the phase, which the rest of this section is about. Ids and tunables are in
+`P1LimitCut/`, the intermission that ends the phase, which the rest of this section is about: `TeaP1LimitCut`, the piece
+that plays it, which Living Liquid plays as its last part (Living Liquid's section), and its own scenario, off the menu
+since then, whose tests play the piece alone. Ids and tunables are in
 `TeaP1Constants.cs`, beside upstream's `TeaConstants.cs`: NoirMech's nested classes are all `P1`-prefixed and its
 fields always qualified, so the two don't collide. Both scenarios were retuned to the pull-log report (above): what
 it could not settle keeps an UNVERIFIED mark there, in `TeaP1Actions.cs` and in the scenarios, with the bounds the
@@ -1435,8 +1439,9 @@ pulls leave it.
   keeps the stay's last run's, so a stay that played Wormhole (Beyond Time) would have kept that into P1, since a
   start in the same zone starts in place. The phase's BGM is 706; the fight changes to 723 with J Kick, which ends
   the run here, so that isn't played.
-- Limit Cut starts 8 s before the first Hawk Blaster, the party in the middle and no boss up, and ends after J Kick;
-  Brute Justice and Cruise Chaser turning targetable isn't played. Party-only: no solo, no multiplayer.
+- Limit Cut's clock starts 8 s before the first Hawk Blaster, 2.8 s before the Living Liquid falls, and it ends after
+  J Kick; a start at Limit Cut, or the standalone scenario, has the party in the middle and no boss up. Brute Justice
+  and Cruise Chaser turning targetable isn't played. Party-only: no solo, no multiplayer.
   - The numbers show from 5.95, the first two together and each later one 0.045 s on.
   - Hawk Blasters (r 10, centred 14 y out, no omen, from 3 invisible 9020 helpers in a `SpawnedHelperPool`) go off in
     pairs on opposite spots at 8.0, 10.2, 12.4, 14.6 and 19.0, 21.2, 23.45, 25.6, each pair 45 degrees clockwise of
@@ -1554,22 +1559,23 @@ pulls leave it.
     along the turn it gave the odd, so one the strat's own turn overrode can't pass as measured.
   - The rule tests play no strat (`TeaP1LimitCutStage` puts every seat where the fight asks) and pin the landing
     at 3 y, whatever the constant says.
-- The gate has no `-Phase` for TEA; its human suite is the `tea-p1-human` bucket. The soak filter is
-  `FullyQualifiedName~ScenarioCatalogTests&Name~Alexander&Name~Limit&Name~Cut`.
+- The gate has no `-Phase` for TEA; its human suite is the `tea-p1-human` bucket. Off the menu, it has no sunny day
+  of its own: Living Liquid's plays it after the fall.
 - In-game checks owed: he lands 2 y behind each odd number; an even number that faces him stays put under the
   charge, and one turned away is thrown; both vulnerabilities leave the party list about a second before J Kick.
 
 ## TEA P1 Living Liquid
-`Scenarios/Tea/P1LivingLiquid/`, "Living Liquid", listed ahead of Limit Cut: the fight from the pull to the Living
-Liquid's death, in three parts (`TeaP1LivingLiquidParts`), each on its own clock: the pull (the fight's clock, from the
-first hit on the Living Liquid), Protean 1 (60.9) and Cascade 2 (84.8, so 23.9 s into a run from Protean 1). A run plays
-from Start from (Start from), the pull by default, to the kill, 124.5 s from the pull, its track from where the fight's
-clock stands as it starts. A headless run can pin both ends with the internal `Parts`, as the P6 Gauntlet's: never
+`Scenarios/Tea/P1LivingLiquid/`, "Living Liquid", first under TEA: the fight from the pull to the Living Liquid's death
+and on through Limit Cut to J Kick, in four parts (`TeaP1LivingLiquidParts`), each on its own clock: the pull (the
+fight's clock, from the first hit on the Living Liquid), Protean 1 (60.9), Cascade 2 (84.8, so 23.9 s into a run from
+Protean 1) and Limit Cut (121.7, its clock as the TEA P1 section has it, so the Liquid falls 2.8 s into it). A run plays
+from Start from (Start from), the pull by default, through the kill, 124.5 s from the pull, to J Kick, 155.75 s from
+it, its track from where the fight's clock stands as it starts. A headless run can pin both ends with the internal `Parts`, as the P6 Gauntlet's: never
 shown, never serialized and never kept by `SetupMemory`. One strat, EU `[LPDU] Light PF`; party-only, no solo or
 multiplayer. The pull has its own section below; this one is about the two later parts and what all three share.
 - Script and check: no enmity and no health are played. The raidwides (Cascade, Splash, both Hands) hurt nobody,
-  Hand of Pain never fails, and the Living Liquid falls on the timeline, 39.7 s into Cascade 2, which ends the run;
-  the enrage isn't played. Positions are played for real and the human's own presses are heard. A mistake kills by
+  Hand of Pain never fails, and the Living Liquid falls on the timeline, 39.7 s into Cascade 2, where Limit Cut takes
+  over (below); the enrage isn't played. Positions are played for real and the human's own presses are heard. A mistake kills by
   the fight's own rule, with the reason, never a strat spot. No run talks the player through the fight: nothing in
   chat names a seat's duties, and a run with nobody dead prints nothing but the session's start line, as
   `TeaP1LivingLiquidChatTests` holds with bots alone and with a human from the first frame, a damage dealer that feeds
@@ -1695,6 +1701,17 @@ multiplayer. The pull has its own section below; this one is about the two later
 - A later start puts both bosses in the middle, the Liquid turned to relative south-east and the Hand beside it to the
   south-west, in the first tornadoes' frame, which a run from Cascade 2 never shows; the strat's 0 s teleport places
   the party, the player's seat included.
+- Limit Cut, the last part, is `TeaP1LimitCut` (the TEA P1 section) on its own clock from 121.7: in a run that played
+  the Liquid, its Cruise Chaser and Brute Justice's helper spawn as the Liquid falls (2.8 s in,
+  `P1Duration.LiquidFallsIntoLimitCut`) and the bots gather in the middle then; a start at Limit Cut spawns no Liquid
+  or Hand, takes no targets and teleports the party onto the middle's 1 y ring at 0, gathering at 0.5, as the
+  standalone scenario does. Its rolls (the numbers and the first pair's axis) come from a fork of their own
+  (`"tea-p1-limit-cut"`), so a seed rolls the Liquid's parts as before and Limit Cut alike from the pull or from Limit
+  Cut. Its rows (First blasters; per seat Limit Cut number, the player's alone shown solo, two seats on one number a
+  conflict) sit under "Limit Cut" in the settings. `TeaP1LivingLiquidLimitCutTests` plays both ways in, the forks and
+  the rows; the standalone's suites (rules, margins, the human suite) play the piece. The pinned seed rows of
+  `TeaP1LivingLiquidHandoverTests` end each run at the Liquid's fall (`Parts` to Cascade 2): the gather would draw
+  from the jitter stream.
 - The strat (`TeaP1LivingLiquidLpduAi`) writes every spot with the open quarter north and turns it with the
   tornadoes standing then; a bait round the Liquid hangs off where it stands as the move is called.
   - The main tank holds the Liquid by standing 3.9 y from it, well inside its 7 y, whenever it is free to walk. Its

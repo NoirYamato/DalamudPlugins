@@ -481,7 +481,7 @@ public class TeaP1LimitCutScenarioTests
         var peak = -1;
         var run = new Stage().Run(MainTank, probe: p =>
         {
-            if (p.Crossed(35f)) peak = p.Game.Catalog.Scenarios.OfType<TeaP1LimitCutScenario>().Single().BusyHelperPeak;
+            if (p.Crossed(35f)) peak = ((TeaP1LimitCutScenario)p.Game.ActiveScenario!).BusyHelperPeak;
         });
 
         Assert.That(run.Passed, run.ToString);
