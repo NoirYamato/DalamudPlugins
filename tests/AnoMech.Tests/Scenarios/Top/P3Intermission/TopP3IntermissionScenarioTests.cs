@@ -219,7 +219,7 @@ public class TopP3IntermissionScenarioTests
                 foreach (var at in new[] { 12.2f, 12.4f, 15.3f, 15.5f })
                     if (p.Crossed(at))
                         shown[at] = Arms(p).Where(a => a.Proxy?.IsDrawObjectVisible == true).Select(a => Bearing(a.Position)).Order().ToArray();
-                if (!p.Crossed(30f)) return;
+                if (!p.Crossed(27.2f)) return;
                 foreach (var arm in Arms(p))
                     bearings[arm.EntityId.ToString("X8")] = Bearing(arm.Position);
                 rows.AddRange(p.Fake.Timeline.Rows);

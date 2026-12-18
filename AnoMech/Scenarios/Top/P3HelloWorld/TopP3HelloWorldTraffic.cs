@@ -16,7 +16,7 @@ namespace AnoMech.Scenarios.Top.P3HelloWorld;
 // part). A bot takes the straight line when it keeps clear of everyone it could swap a rot with,
 // else the earliest clear wait or detour: rot holders round the outside of the boss's hitbox, the
 // defamation rings outside the stack rings, tether players through the middle.
-internal sealed partial class TopP3HelloWorldTraffic(SimWorld world, IReadOnlyList<float> holdSpotsThrough)
+internal sealed partial class TopP3HelloWorldTraffic(SimWorld world, IReadOnlyList<float> holdSpotsThrough, float startsAt)
 {
     public enum Lane { Middle, StackRing, DefamationRing }
 
@@ -65,6 +65,9 @@ internal sealed partial class TopP3HelloWorldTraffic(SimWorld world, IReadOnlyLi
     private readonly bool[,] canSwap = new bool[8, 8];
     private readonly List<(int Holder, float Time)> explosions = [];
     private float now;
+
+    // Every time here is on Hello World's own clock, which starts as its part does.
+    private float Clock => world.Events.Elapsed - startsAt;
 
     public void Send(IReadOnlyDictionary<PartyRole, Order> orders, float deadline)
     {
@@ -285,7 +288,7 @@ internal sealed partial class TopP3HelloWorldTraffic(SimWorld world, IReadOnlyLi
     // the human is guessed again.
     private void Observe()
     {
-        now = world.Events.Elapsed;
+        now = Clock;
         unplanned.Clear();
         explosions.Clear();
         for (var r = 0; r < 8; r++)

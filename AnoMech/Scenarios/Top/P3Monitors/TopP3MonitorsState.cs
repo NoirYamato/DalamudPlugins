@@ -31,6 +31,9 @@ public sealed class TopP3MonitorsState
 
     public Automarkers Automarkers { get; }
 
+    // In Omega Reconfigured Hello World has lined the party up and cast Critical Error already.
+    public bool ComesOnFromHelloWorld { get; init; }
+
     private readonly Dictionary<PartyRole, MonitorSide> sides;
 
     public bool HasMonitor(PartyRole role) => sides.ContainsKey(role);

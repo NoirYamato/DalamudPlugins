@@ -39,19 +39,30 @@ public sealed class TopP3MonitorsScenario : IScenario
     private BossAutoAttacks autos = null!;
     private List<SimEnemy?> monitorHelpers = [];
 
-    public void Run(SimWorld worldParam, int? selectedAi)
+    private Rng rng = null!;
+
+    public void Run(SimWorld worldParam, int? selectedAi) => Play(worldParam, selectedAi, settingsWindow.Overrides, worldParam.Rng);
+
+    // Omega Reconfigured plays it on from Hello World's Critical Error, on the Omega Hello World leaves standing,
+    // whose cast is that Critical Error; every time here counts from the moment it is played.
+    internal void Play(SimWorld worldParam, int? selectedAi, TopP3MonitorsStateOverrides overrides, Rng rngParam,
+                       SimEnemy? omegaFromHelloWorld = null)
     {
         world = worldParam;
         party = worldParam.Party;
-        state = new TopP3MonitorsState(world.Rng, party, settingsWindow.Overrides);
+        rng = rngParam;
+        state = new TopP3MonitorsState(rng, party, overrides) { ComesOnFromHelloWorld = omegaFromHelloWorld is not null };
+        omega = omegaFromHelloWorld;
         autos = new BossAutoAttacks(world, () => omega, TopP3Actions.AutoAttack, TopP3Constants.P3AutoAttack.FirstInMonitors,
             TopP3Constants.P3AutoAttack.Every);
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<TopP3MonitorsState>)AiStrats[idx]).Run(state, world);
 
-        world.Events.Add(0f, SpawnOmega);
+        if (!state.ComesOnFromHelloWorld)
+            world.Events.Add(0f, SpawnOmega);
         world.Events.Add(0f, SpawnHelpers);
-        world.Events.Add(0.1f, () => omega?.Cast(TopP3Actions.CriticalError));
+        if (!state.ComesOnFromHelloWorld)
+            world.Events.Add(0.1f, () => omega?.Cast(TopP3Actions.CriticalError));
         world.Events.Add(TopP3Constants.P3AutoAttack.NoneInMonitorsFrom, () => autos.HoldUntil(float.PositiveInfinity));
         // Omega's teleport just before the cast (31558) would only move him onto the spot he already holds.
         world.Events.Add(19.4f, StartMonitors);
@@ -129,5 +140,5 @@ public sealed class TopP3MonitorsScenario : IScenario
 
     // A player's monitor takes two at random on its side, and fills up from the other side when fewer stand there.
     private IReadOnlyList<SimCharacter> MonitorTargets(Placement source, MonitorSide side, SimCharacter owner)
-        => party.Find.OnSideN(world.Rng, source, side.Mul(), TargetsPerMonitor, exclude: owner);
+        => party.Find.OnSideN(rng, source, side.Mul(), TargetsPerMonitor, exclude: owner);
 }

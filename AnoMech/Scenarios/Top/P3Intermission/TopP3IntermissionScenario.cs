@@ -52,11 +52,16 @@ public sealed class TopP3IntermissionScenario : IScenario
         public bool IsStack => Action == Actions.HighPoweredSniperCannon;
     }
 
-    public void Run(SimWorld worldParam, int? selectedAi)
+    public void Run(SimWorld worldParam, int? selectedAi) => Play(worldParam, selectedAi, settingsWindow.Overrides, worldParam.Rng);
+
+    // The Omega that Hello World takes on from here, in Omega Reconfigured.
+    internal SimEnemy? Omega => omega;
+
+    internal void Play(SimWorld worldParam, int? selectedAi, TopP3IntermissionStateOverrides overrides, Rng rng)
     {
         world = worldParam;
         party = worldParam.Party;
-        state = new TopP3IntermissionState(world.Rng, party, settingsWindow.Overrides);
+        state = new TopP3IntermissionState(rng, party, overrides);
         omega = firstWaveHelper = secondWaveHelper = null;
         arms.Clear();
         memberHelpers.Clear();
@@ -89,8 +94,10 @@ public sealed class TopP3IntermissionScenario : IScenario
         world.Events.Add(26.4f, () => world.Map.BattleTalk(BNpcNameId.OmegaM, P3BattleTalkId.ExperimentConcluded, P3BattleTalkId.DurationMs));
         world.Events.Add(26.6f, () => secondWaveHelper?.Cast(Actions.WaveRepeaterRing3));
         world.Events.Add(26.9f, () => ColossalBlows(state.SecondSetBearings));
+        world.Events.Add(27.4f, () => WarpOut(state.FirstSetBearings));
         world.Events.Add(28.3f, FireSniperCannons);
         world.Events.Add(28.7f, () => secondWaveHelper?.Cast(Actions.WaveRepeaterRing4));
+        world.Events.Add(29.9f, () => WarpOut(state.SecondSetBearings));
         world.Events.Add(30.7f, DespawnVoidZone);
         world.Events.Add(32.3f, () => omega?.SetTargetable(true));
     }
@@ -162,6 +169,22 @@ public sealed class TopP3IntermissionScenario : IScenario
     {
         foreach (var (unit, bearing) in Arms(bearings))
             unit.PlayActionTimeline(IsLeftArm(bearing) ? ActionTimelineId.WarpEnd2 : ActionTimelineId.WarpEnd);
+    }
+
+    // UNVERIFIED: that each set leaves a second after its blows land.
+    private void WarpOut(IReadOnlyList<float> bearings)
+    {
+        foreach (var (unit, bearing) in Arms(bearings))
+            Warps.OutAndAway(world, unit, IsLeftArm(bearing) ? ActionTimelineId.WarpStart2 : ActionTimelineId.WarpStart);
+    }
+
+    // As Hello World begins in Omega Reconfigured, which spawns helpers of its own.
+    internal void HelpersLeave()
+    {
+        foreach (var helper in memberHelpers.Values.Append(firstWaveHelper).Append(secondWaveHelper))
+            helper?.Despawn();
+        memberHelpers.Clear();
+        firstWaveHelper = secondWaveHelper = null;
     }
 
     private void ColossalBlows(IReadOnlyList<float> bearings)

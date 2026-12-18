@@ -33,7 +33,8 @@ public class TopP3MonitorsLpduAi : IScenarioAi<TopP3MonitorsState>
     {
         state = s;
         var ai = new AiManager(world);
-        ai.Move(0.3f, LooseStackWestOfOmega);
+        if (!state.ComesOnFromHelloWorld)
+            ai.Move(0.3f, LooseStackWestOfOmega);
         ai.Move(8.6f, WestArcLineUp);
         if (state.Automarkers == Automarkers.On)
             ai.Automarker(19.5f, MarkTheMonitorsBindAndTheOthersAttackInLineUpOrder);

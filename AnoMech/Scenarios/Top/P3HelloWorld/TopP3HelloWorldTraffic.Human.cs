@@ -55,7 +55,7 @@ internal sealed partial class TopP3HelloWorldTraffic
     {
         if (!Alive(Human)) return;
         NoteWhereTheHumanIs();
-        if (KeepsToItsGuess(Position(Human), world.Events.Elapsed)) return;
+        if (KeepsToItsGuess(Position(Human), Clock)) return;
         Observe();
         foreach (var role in InTheHumansWay(except: []))
             GetOutOfTheHumansWay(role);
@@ -82,7 +82,7 @@ internal sealed partial class TopP3HelloWorldTraffic
     // A human that stops near its spot, having walked there, has taken its own spot instead.
     private void NoteWhereTheHumanIs()
     {
-        var t = world.Events.Elapsed;
+        var t = Clock;
         var at = Position(Human);
         if (humanSeen is { } seen && t > seen.Time) humanVelocity = (at - seen.At) / (t - seen.Time);
         humanSeen = (t, at);

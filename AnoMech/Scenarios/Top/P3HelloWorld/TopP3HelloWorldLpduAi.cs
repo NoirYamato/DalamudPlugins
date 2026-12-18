@@ -85,12 +85,16 @@ public class TopP3HelloWorldLpduAi : IScenarioAi<TopP3HelloWorldState>
     private readonly HashSet<(int Set, PartyRole Role)> remotePopsSent = [], localPopsSent = [];
     private readonly Dictionary<int, float> remoteTetherBrokeAt = new();
     private bool linedUp;
+    private float startsAt;
+
+    private float Now => world.Events.Elapsed - startsAt;
 
     public void Run(TopP3HelloWorldState s, SimWorld w)
     {
         state = s;
         world = w;
-        traffic = new TopP3HelloWorldTraffic(world, holdSpotsThrough: SetCues.Select(cues => cues.Resolve).ToArray());
+        startsAt = world.Events.Elapsed;
+        traffic = new TopP3HelloWorldTraffic(world, holdSpotsThrough: SetCues.Select(cues => cues.Resolve).ToArray(), startsAt);
         onRightSide.Clear();
         stretchedSets.Clear();
         remotePopsSent.Clear();
@@ -247,12 +251,12 @@ public class TopP3HelloWorldLpduAi : IScenarioAi<TopP3HelloWorldState>
 
     private Tether? RemoteTetherHasPopped(PartyRole role)
         => new Tether(Partner(role), P3Geometry.RemoteRegressionBreakDistance + TetherBreakMargin, float.MaxValue,
-                      world.Events.Elapsed + RemotePopsWithin, world.Events.Elapsed + RemotePopsWithin);
+                      Now + RemotePopsWithin, Now + RemotePopsWithin);
 
     private Tether? LocalTetherHasPopped(int set, PartyRole role)
         => state.RoleIn(set, role) == HelloWorldRole.Local && !IsLastSet(set)
             ? new Tether(Partner(role), 0f, P3Geometry.LocalRegressionBreakDistance - TetherBreakMargin,
-                         world.Events.Elapsed + LocalPopsWithin, world.Events.Elapsed + LocalPopsWithin)
+                         Now + LocalPopsWithin, Now + LocalPopsWithin)
             : null;
 
     private bool HasDoneItsPass(int set, PartyRole role) => (state.RoleIn(set, role), IsLastSet(set)) switch
@@ -269,11 +273,11 @@ public class TopP3HelloWorldLpduAi : IScenarioAi<TopP3HelloWorldState>
     {
         if (!remoteTetherBrokeAt.ContainsKey(set)
             && state.WithRole(set, HelloWorldRole.Remote).All(role => !Member(role).IsAlive() || !Member(role).HasStatus(P3StatusId.RemoteRegression)))
-            remoteTetherBrokeAt[set] = world.Events.Elapsed;
+            remoteTetherBrokeAt[set] = Now;
     }
 
     private bool RemoteVulnHasWornOff(int set)
-        => remoteTetherBrokeAt.TryGetValue(set, out var brokeAt) && world.Events.Elapsed >= brokeAt + RemotePopVulnLasts;
+        => remoteTetherBrokeAt.TryGetValue(set, out var brokeAt) && Now >= brokeAt + RemotePopVulnLasts;
 
     private bool IsTheHuman(PartyRole role) => role == world.Party.PlayerRole;
 

@@ -43,6 +43,8 @@ public sealed class TopP3HelloWorldScenario : IScenario
     private TopP3HelloWorldState state = null!;
 
     private SimEnemy? omega;
+    private SimEnemy? omegaFromBefore;
+    private float startsAt;
     private BossAutoAttacks autos = null!;
     private readonly List<(SimEnemy? Helper, HelloWorldColour Colour)> towers = [];
     private readonly Dictionary<SimCharacter, SimEnemy?> memberHelpers = [];
@@ -67,11 +69,25 @@ public sealed class TopP3HelloWorldScenario : IScenario
 
     private sealed record Regression(SimTether Tether, bool Local, float Deadline);
 
-    public void Run(SimWorld worldParam, int? selectedAi)
+    internal SimEnemy? Omega => omega;
+
+    private float Now => world.Events.Elapsed - startsAt;
+
+    // Monitors takes his swings over as it begins.
+    internal void StopSwinging() => autos.HoldUntil(float.PositiveInfinity);
+
+    public void Run(SimWorld worldParam, int? selectedAi) => Play(worldParam, selectedAi, settingsWindow.Overrides, worldParam.Rng);
+
+    // Omega Reconfigured plays it from its own clock: every time here counts from the moment it is played, on the Omega
+    // the intermission left standing, when there is one.
+    internal void Play(SimWorld worldParam, int? selectedAi, TopP3HelloWorldStateOverrides overrides, Rng rng,
+                       SimEnemy? omegaAlreadyUp = null)
     {
         world = worldParam;
         party = worldParam.Party;
-        state = new TopP3HelloWorldState(world.Rng, party, settingsWindow.Overrides);
+        startsAt = world.Events.Elapsed;
+        state = new TopP3HelloWorldState(rng, party, overrides);
+        omegaFromBefore = omegaAlreadyUp;
         omega = null;
         towers.Clear();
         memberHelpers.Clear();
@@ -125,7 +141,7 @@ public sealed class TopP3HelloWorldScenario : IScenario
 
     private void SpawnOmegaAndHelpers()
     {
-        omega = world.SpawnEnemy(new EnemySpawnConfig(
+        omega = omegaFromBefore ?? world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: OmegaP3,
             NameId: BNpcNameId.OmegaFinal,
             Level: 90,
@@ -195,7 +211,7 @@ public sealed class TopP3HelloWorldScenario : IScenario
     private void TurnSmellsIntoBugs(float firstResolve)
     {
         rotsLive = true;
-        var untilResolve = firstResolve - world.Events.Elapsed;
+        var untilResolve = firstResolve - Now;
         foreach (var member in Members(state.WithKit(HelloWorldKit.Defamation)))
         {
             member.RemoveStatus(P3StatusId.OverflowCodeSmell);
@@ -274,7 +290,7 @@ public sealed class TopP3HelloWorldScenario : IScenario
     // Every hit is taken from what was held just before the resolve, then applied.
     private void ResolveSet(float nextResolve)
     {
-        var untilNext = nextResolve - world.Events.Elapsed;
+        var untilNext = nextResolve - Now;
         var soaks = towers.Where(t => t.Helper is not null)
                           .Select(t => (t.Helper, t.Colour, Soakers: party.Find.InsideActionAoe(t.Colour.TowerActionId, t.Helper!.Placement())))
                           .ToList();
