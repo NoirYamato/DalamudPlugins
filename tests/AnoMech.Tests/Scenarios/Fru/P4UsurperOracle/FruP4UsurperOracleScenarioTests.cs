@@ -218,6 +218,35 @@ public class FruP4UsurperOracleScenarioTests
         static float Turn(float a, float b) => MathF.Abs(MathF.IEEERemainder(a - b, MathF.Tau));
     }
 
+    // Crystallize Time's two wing knockbacks spare whoever holds a knockback immunity (Arm's Length's status here), as
+    // retail's do: a player who stands wrong for them may use one.
+    [TestCase(137.3f, false, false)]
+    [TestCase(141.5f, true, false)]
+    public void KnockbackImmunityHoldsThePlayerThroughTheWings(float pressedAt, bool firstMoves, bool secondMoves)
+    {
+        const float crystallizeTime = 84.0f;
+        var at = new Dictionary<float, Vector2>();
+        var run = ScenarioRun.Execute(typeof(FruP4UsurperOracleScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            PlayerRole = MeleeDpsA,
+            StopAt = 150f - crystallizeTime,
+            Overrides = o => ((FruP4UsurperOracleStateOverrides)o).StartFrom = FruP4UsurperOraclePart.CrystallizeTime,
+            Probe = p =>
+            {
+                var me = p.World.Party.Get(MeleeDpsA)!;
+                if (p.Crossed(pressedAt - crystallizeTime)) me.AddStatus(1209, 6f);
+                foreach (var t in new[] { 138.0f, 140.5f, 145.0f })
+                    if (p.Crossed(t - crystallizeTime)) at[t] = new(me.Position.X, me.Position.Z);
+            },
+        });
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(Vector2.Distance(at[138.0f], at[140.5f]) > 10f, Is.EqualTo(firstMoves), "the first wing");
+            Assert.That(Vector2.Distance(at[140.5f], at[145.0f]) > 10f, Is.EqualTo(secondMoves), "the second wing");
+        });
+    }
+
     [TestCase(FruP4UsurperOraclePart.DarklitDragonsong, 0f, 0f, 3.54f, 0f)]
     [TestCase(FruP4UsurperOraclePart.CrystallizeTime, -3.55f, 0f, 3.53f, 0f)]
     public void ALaterStartFindsBothUpWithTheWyrmAndTheFragment(FruP4UsurperOraclePart part, float usurperX, float usurperZ, float oracleX, float oracleZ)

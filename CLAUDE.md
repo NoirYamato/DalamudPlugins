@@ -4988,7 +4988,9 @@ routes and priority (H2 H1 OT MT | M1 M2 R1 R2, west to east) are upstream's NA 
   of P5 in the game. Every other mistake kills through its action, as upstream's drills do: Akh Rhai stood in, a curse
   or chain short or snapped, a tower soaked alone, Path of Light, Spirit Taker or a firework on the Fragment, the wing's
   half, Dark Water short a body, Somber Dance on a non-tank, a non-tank in a solo Akh Morn or anyone in both, Morn Afah
-  short of the whole party, and every Crystallize Time rule upstream's drill has.
+  short of the whole party, and every Crystallize Time rule upstream's drill has. Its two wing knockbacks at the end
+  (138.16, 142.76) spare whoever holds a knockback immunity (Arm's Length, Surecast), as retail's do, so a player who
+  stands wrong for them may use one.
 - Settings (`FruP4UsurperOracleSettingsWindow`): Start from; where the Oracle fell (A or C); Darklit (your chain, your Dark Water, the wings' side,
   Spirit Taker's target, the Somber Dance tank); Akh Morn (which tank takes each alone); Crystallize Time (your
   debuffs, the slowed hourglasses, the last safe corner, Spirit Taker's target).
@@ -5006,7 +5008,8 @@ routes and priority (H2 H1 OT MT | M1 M2 R1 R2, west to east) are upstream's NA 
   Morn Afah needing all eight (every clear has all eight in it); the unsoaked tower's punishment; and every strat spot
   the raidplans do not draw.
 - Tests: `FruP4UsurperOracleScenarioTests` (each rule, the swings, bars and hits against the clears', the targetable
-  windows, the wyrm's coming and going, her coming on either side and walking in, a later start's bosses) and
+  windows, the wyrm's coming and going, her coming on either side and walking in, knockback immunity through the
+  wings, a later start's bosses) and
   `FruP4UsurperOracleLpduAiTests` (the Akh Rhai stack on 3 or 1 from every seat, Darklit whoever
   the chains bind, wherever the waters fall and whoever Spirit Taker jumps on, either wing; every Somber Dance and Akh
   Morn tank pick; Crystallize Time from every last corner and every debuff the player can hold). Soaks clear: 500
