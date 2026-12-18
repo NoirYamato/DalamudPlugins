@@ -2,10 +2,10 @@
     {
         "Author":  "Anomek, Noir Yamato",
         "Name":  "NoirMech",
-        "Punchline":  "AnoMech with EU LPDU strats for TOP and TEA. Go to an inn and start practice.",
-        "Description":  "A modified version of AnoMech by Anomek with EU LPDU strats for TOP and TEA, and a pause for studying mechanics mid-run. Disable AnoMech while using NoirMech.",
+        "Punchline":  "AnoMech with extra scenarios and features with LPDU Strats. Go to an inn and start practice.",
+        "Description":  "A modified version of AnoMech by Anomek with extra scenarios and features with LPDU Strats, and a pause for studying mechanics mid-run. Disable AnoMech while using NoirMech.",
         "InternalName":  "NoirMech",
-        "AssemblyVersion":  "0.5.2.22",
+        "AssemblyVersion":  "0.5.2.23",
         "RepoUrl":  "https://github.com/NoirYamato/DalamudPlugins",
         "ApplicableVersion":  "any",
         "Tags":  [
@@ -24,14 +24,14 @@
                  ],
         "DalamudApiLevel":  15,
         "IconUrl":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/icons/noirmech.png",
-        "DownloadLinkInstall":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/NoirMech/NoirMech-0.5.2.22.zip",
-        "DownloadLinkTesting":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/NoirMech/NoirMech-0.5.2.22.zip",
-        "DownloadLinkUpdate":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/NoirMech/NoirMech-0.5.2.22.zip",
+        "DownloadLinkInstall":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/NoirMech/NoirMech-0.5.2.23.zip",
+        "DownloadLinkTesting":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/NoirMech/NoirMech-0.5.2.23.zip",
+        "DownloadLinkUpdate":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/NoirMech/NoirMech-0.5.2.23.zip",
         "IsHide":  false,
         "IsTestingExclusive":  false,
         "DownloadCount":  0,
-        "LastUpdate":  "1797594382",
-        "Changelog":  "Added TEA Limit Cut and bug fixes"
+        "LastUpdate":  "1797601949",
+        "Changelog":  "Bug fixes and improvements"
     },
     {
         "Author":  "Noir Yamato",
