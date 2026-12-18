@@ -37,9 +37,9 @@
         "Author":  "Noir Yamato",
         "Name":  "MitCue",
         "Punchline":  "Mitigation plan reminders, synced to the fight.",
-        "Description":  "Imports your raid\u0027s mitigation plan (Google Sheets or pasted text) and shows a small window telling you which of your actions to press next, synced to the boss. Optionally, it can use your calls\u0027 actions for you when they turn NOW (off by default).",
+        "Description":  "Imports your raid\u0027s mitigation plan (Google Sheets or pasted text) and shows a small window telling you which of your actions to press next, synced to the boss. Reminder-only: it never presses anything for you.",
         "InternalName":  "MitCue",
-        "AssemblyVersion":  "0.1.0.9",
+        "AssemblyVersion":  "0.1.0.10",
         "RepoUrl":  "https://github.com/NoirYamato/DalamudPlugins/tree/mitcue",
         "ApplicableVersion":  "any",
         "Tags":  [
@@ -52,13 +52,13 @@
                  ],
         "DalamudApiLevel":  15,
         "IconUrl":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/icons/mitcue.png",
-        "DownloadLinkInstall":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/MitCue/MitCue-0.1.0.9.zip",
-        "DownloadLinkTesting":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/MitCue/MitCue-0.1.0.9.zip",
-        "DownloadLinkUpdate":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/MitCue/MitCue-0.1.0.9.zip",
+        "DownloadLinkInstall":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/MitCue/MitCue-0.1.0.10.zip",
+        "DownloadLinkTesting":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/MitCue/MitCue-0.1.0.10.zip",
+        "DownloadLinkUpdate":  "https://raw.githubusercontent.com/NoirYamato/DalamudPlugins/main/plugins/MitCue/MitCue-0.1.0.10.zip",
         "IsHide":  false,
         "IsTestingExclusive":  false,
         "DownloadCount":  0,
-        "LastUpdate":  "1797404398",
-        "Changelog":  "New setting, off by default: General \u003e Actions \u003e Automatically execute actions. When one of your calls turns NOW in a real pull, MitCue uses the action for you, once, when you are free to act and the game would take it. Placed areas (Asylum, Sacred Soil, Liturgy of the Bell) go at your feet and Reprisal around you; calls on Tank or MT go to the tank the enemies are attacking, OT or Co-Tank to the other tank. Calls on both tanks or on other players, optional calls, limit breaks and movement stay yours to press. Never in /mitcue preview."
+        "LastUpdate":  "1797622659",
+        "Changelog":  "bug improvements and fixes"
     }
 ]

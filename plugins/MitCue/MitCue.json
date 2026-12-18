@@ -2,8 +2,8 @@
   "Author": "Noir Yamato",
   "Name": "MitCue",
   "InternalName": "MitCue",
-  "AssemblyVersion": "0.1.0.9",
-  "Description": "Imports your raid's mitigation plan (Google Sheets or pasted text) and shows a small window telling you which of your actions to press next, synced to the boss. Optionally, it can use your calls' actions for you when they turn NOW (off by default).",
+  "AssemblyVersion": "0.1.0.10",
+  "Description": "Imports your raid's mitigation plan (Google Sheets or pasted text) and shows a small window telling you which of your actions to press next, synced to the boss. Reminder-only: it never presses anything for you.",
   "ApplicableVersion": "any",
   "RepoUrl": "https://github.com/NoirYamato/DalamudPlugins/tree/mitcue",
   "Tags": [
