@@ -9,6 +9,8 @@ public sealed class UcobP1TwintaniaSettingsWindow
 
     public UcobP1TwintaniaStateOverrides Overrides { get; } = new();
 
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UcobP1TwintaniaParts.All, PartLabels);
+
     public void Draw()
     {
         if (ImGui.Button("Auto")) Overrides.FirstFireballOut = null;

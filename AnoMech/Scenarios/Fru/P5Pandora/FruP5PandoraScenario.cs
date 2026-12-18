@@ -21,13 +21,14 @@ namespace AnoMech.Scenarios.Fru.P5Pandora;
 // Her own swing hits no one: a helper's lands on each tank 0.71 s later. Pandora's Box kills whoever a tank's limit
 // break 3 doesn't cover as it lands; Paradise Lost's first bar fills the gauge as it ends, and she falls once a melee
 // limit break 3 lands on her, before the enrage under it does.
-public sealed partial class FruP5PandoraScenario : IScenario
+public sealed partial class FruP5PandoraScenario : IScenario, IStartsFromAPart
 {
     public string Name => "Pandora";
     public IPhase Phase => FruZone.P5;
 
     public void DrawSettings() => settingsWindow.Draw();
     public object SettingsOverrides => settingsWindow.Overrides;
+    public StartFromPick StartFrom => settingsWindow.StartFromPick;
     private readonly FruP5PandoraSettingsWindow settingsWindow = new();
 
     private readonly IReadOnlyList<IScenarioAi> strats = [new FruP5PandoraLpduAi()];

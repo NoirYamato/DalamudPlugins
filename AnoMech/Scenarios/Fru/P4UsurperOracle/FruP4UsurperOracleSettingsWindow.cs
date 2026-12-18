@@ -21,6 +21,8 @@ public sealed class FruP4UsurperOracleSettingsWindow
 
     public FruP4UsurperOracleStateOverrides Overrides { get; } = new();
 
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, FruP4UsurperOracleParts.All, PartLabels);
+
     public void Draw()
     {
         if (ImGui.Button("Auto")) ResetAll();

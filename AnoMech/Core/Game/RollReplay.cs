@@ -72,13 +72,13 @@ public sealed class RollReplay
         return p;
     }
 
-    // The last run's roll to start, its settings put back as they were.
+    // The last run's roll to start, its settings put back as they were but Start from, which keeps the pick as it stands.
     public RunScenarioParams Replay()
     {
         var last = Last ?? throw new InvalidOperationException("No run to replay.");
         DiagnosticLog.Info($"[RollReplay] Playing {last.AsPlayed.Scenario.Name}'s seed {last.AsPlayed.Seed} again, as {last.AsPlayed.Party}, on the settings it played.");
         if (last.Settings is { } settings && last.AsPlayed.Scenario.SettingsOverrides is { } overrides)
-            ScenarioSettingsSync.Apply(overrides, settings);
+            StartFromSetting.PutBackKeepingThePick(last.AsPlayed.Scenario, overrides, settings);
         var p = last.AsPlayed with { };
         pending[p] = last;
         return p;

@@ -17,7 +17,7 @@ namespace AnoMech.Scenarios.Fru.P2Usurper;
 // Mirror, Mirror with the first Banish III, Light Rampant with the second, the House of Light, then Absolute Zero and
 // the crystals' intermission. No health is played: the crystals of light fall on the fight's times, one after another,
 // and the veil as Gaia's Icecrusher lands. She swings at the main tank between her casts while she can be targeted.
-public sealed partial class FruP2UsurperScenario : IScenario
+public sealed partial class FruP2UsurperScenario : IScenario, IStartsFromAPart
 {
     public string Name => "Usurper of Frost";
     public IPhase Phase => FruZone.P2;
@@ -26,6 +26,7 @@ public sealed partial class FruP2UsurperScenario : IScenario
     public bool HasPerPlayerSettings => true;
     public void DrawPerPlayerSettings() => settingsWindow.DrawPerPlayer();
     public object SettingsOverrides => settingsWindow.Overrides;
+    public StartFromPick StartFrom => settingsWindow.StartFromPick;
     public IReadOnlyList<string> SettingsConflicts => settingsWindow.Overrides.Validate().Problems;
     private readonly FruP2UsurperSettingsWindow settingsWindow = new();
 

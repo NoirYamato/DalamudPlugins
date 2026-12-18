@@ -12,6 +12,8 @@ public sealed class UcobP4TwintaniaNaelSettingsWindow
 
     public UcobP4TwintaniaNaelStateOverrides Overrides { get; } = new();
 
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UcobP4TwintaniaNaelParts.All, PartLabels);
+
     // Which seat the per-player rows are showing. UI state only; never broadcast.
     private PartyRole editingSeat = PartyRole.MainTank;
 

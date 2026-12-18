@@ -15,6 +15,8 @@ public sealed class UwuP3TitanSettingsWindow
 
     public UwuP3TitanStateOverrides Overrides { get; } = new();
 
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UwuP3TitanParts.All, PartLabels);
+
     // Which seat the per-player rows are showing. UI state only; never broadcast.
     private PartyRole editingSeat = PartyRole.MeleeDpsA;
 

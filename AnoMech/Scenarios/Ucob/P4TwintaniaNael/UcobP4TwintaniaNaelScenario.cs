@@ -21,7 +21,7 @@ namespace AnoMech.Scenarios.Ucob.P4TwintaniaNael;
 // Megaflare; Death Sentence and Ravensbeak, after which the tanks swap. Then the same again with a quote that opens with
 // the other move, the busters before Megaflare and their fall: every player tethered to Nael, she falls as Twintania's
 // Twin Fury starts, which is cut short, and Twintania falls two seconds later.
-public sealed class UcobP4TwintaniaNaelScenario : IScenario
+public sealed class UcobP4TwintaniaNaelScenario : IScenario, IStartsFromAPart
 {
     // The run's clock: Bahamut Prime's favour lands at A.
     public const float A = 5.0f;
@@ -76,6 +76,7 @@ public sealed class UcobP4TwintaniaNaelScenario : IScenario
 
     public void DrawSettings() => settingsWindow.Draw();
     public object SettingsOverrides => settingsWindow.Overrides;
+    public StartFromPick StartFrom => settingsWindow.StartFromPick;
     public bool HasPerPlayerSettings => true;
     public void DrawPerPlayerSettings() => settingsWindow.DrawPerPlayer();
     public IReadOnlyList<string> SettingsConflicts => settingsWindow.Overrides.Validate().Problems;

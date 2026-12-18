@@ -19,13 +19,14 @@ namespace AnoMech.Scenarios.Fru.P4UsurperOracle;
 // Time, a second 7-1 Akh Morn, Edge of Oblivion and Morn Afah, then both fall before the enrage. The Usurper swings at
 // the main tank and her Great Wyrm at the off tank four times in the phase; the Oracle never does. Any hit on the
 // Fragment but the ones it is meant to take fails the run.
-public sealed partial class FruP4UsurperOracleScenario : IScenario
+public sealed partial class FruP4UsurperOracleScenario : IScenario, IStartsFromAPart
 {
     public string Name => "Usurper and Oracle";
     public IPhase Phase => FruZone.P4;
 
     public void DrawSettings() => settingsWindow.Draw();
     public object SettingsOverrides => settingsWindow.Overrides;
+    public StartFromPick StartFrom => settingsWindow.StartFromPick;
     private readonly FruP4UsurperOracleSettingsWindow settingsWindow = new();
 
     private readonly IReadOnlyList<IScenarioAi> strats = [new FruP4UsurperOracleLpduAi()];

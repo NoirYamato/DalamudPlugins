@@ -9,6 +9,8 @@ public sealed class FruP3OracleSettingsWindow
 
     public FruP3OracleStateOverrides Overrides { get; } = new();
 
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, FruP3OracleParts.All, PartLabels);
+
     public void Draw()
     {
         if (ImGui.Button("Auto")) ResetAll();

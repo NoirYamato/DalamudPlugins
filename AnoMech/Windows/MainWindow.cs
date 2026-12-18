@@ -147,9 +147,9 @@ public unsafe partial class MainWindow : Window, IDisposable
             {
                 Plugin.Config.AutoCollapseWhileRunning = !Plugin.Config.AutoCollapseWhileRunning;
                 Plugin.Config.Save();
+                OnAutoCollapseToggled();
             },
-            ShowTooltip = () => ImGui.SetTooltip(
-                $"Auto-collapse while running: {(Plugin.Config.AutoCollapseWhileRunning ? "On" : "Off")}"),
+            ShowTooltip = () => ImGui.SetTooltip(AutoCollapseTooltip()),
         };
         TitleBarButtons.Add(autoCollapseButton);
 
@@ -240,11 +240,7 @@ public unsafe partial class MainWindow : Window, IDisposable
         var scenarioActive = RunActive;
         var status = Plugin.Game.Status;
         WindowName = Title(Plugin.Game.LastRun is { } lastRun && IsFailed(lastRun.Status));
-        if (scenarioActive && !_wasScenarioActive)
-        {
-            if (Plugin.Config.AutoCollapseWhileRunning)
-                RequestCollapsed(true);
-        }
+        TrackCompact(scenarioActive, scenarioActive && !_wasScenarioActive);
         // Not on a failure the run plays on from: expanding mid-fight gets in the way.
         if (status >= SessionStatus.Frozen && status != _lastStatus)
         {
@@ -309,7 +305,7 @@ public unsafe partial class MainWindow : Window, IDisposable
 
         var uiScale = ImGuiHelpers.GlobalScale;
         var minimumHeight = 80f;
-        if (ScenarioPanel.RequestedOpen && ScenarioPanel.NaturalHeight > 0f)
+        if (!Compact && ScenarioPanel.RequestedOpen && ScenarioPanel.NaturalHeight > 0f)
             minimumHeight = Math.Max(minimumHeight, (_windowChromeHeight + ScenarioPanel.NaturalHeight) / uiScale);
         SizeConstraints = new WindowSizeConstraints
         {
@@ -322,11 +318,13 @@ public unsafe partial class MainWindow : Window, IDisposable
     {
         var window = ImGuiP.FindWindowByName(WindowName);
         IsActuallyCollapsed = !window.IsNull && window.Collapsed;
+        LetGoOfCompactMove();
     }
 
     public override void Draw()
     {
         var windowPos = ImGui.GetWindowPos();
+        SeeCompactSpot(windowPos);
         var contentTop = windowPos.Y + ImGui.GetFrameHeight();
         ScenarioPanelAnchor = new Vector2(windowPos.X, contentTop);
         _windowChromeHeight = contentTop - windowPos.Y;
@@ -510,6 +508,7 @@ public unsafe partial class MainWindow : Window, IDisposable
 #if DEBUG
         if (inSession) game.EventTimeScale = 1f;
 #endif
+        if (Compact) { DrawPrimaryActions(game, inSession); return; }
 
         DrawScenarioHeader(game);
         if (inSession) DrawSession();
@@ -816,6 +815,7 @@ public unsafe partial class MainWindow : Window, IDisposable
         {
             DrawMultiplayerButton(actionSize);
         }
+        DrawCompactRowEnd(inSession);
     }
 
     // Hidden with the solo Stop through the freeze after a death, which a resume must not undo.

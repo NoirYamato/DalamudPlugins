@@ -17,6 +17,8 @@ public sealed class UcobP3BahamutPrimeSettingsWindow
 
     public UcobP3BahamutPrimeStateOverrides Overrides { get; } = new();
 
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UcobP3BahamutPrimeParts.All, PartLabels);
+
     // Which seat the per-player rows are showing. UI state only; never broadcast.
     private PartyRole editingSeat = PartyRole.MainTank;
 

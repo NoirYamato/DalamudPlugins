@@ -19,7 +19,7 @@ namespace AnoMech.Scenarios.Tea.P4PerfectAlexander;
 //
 // What a later start finds in place, the party's spots among it, the strat's own Run puts there through the piece. One
 // strat instance plays every run, ticked with the scenario.
-public sealed class TeaP4PerfectAlexanderScenario : IScenario
+public sealed class TeaP4PerfectAlexanderScenario : IScenario, IStartsFromAPart
 {
     public string Name => "Perfect Alexander";
     public IPhase Phase => TeaZone.P4;
@@ -30,6 +30,7 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario
     public bool HasPerPlayerSettings => true;
     public void DrawPerPlayerSettings() => settingsWindow.DrawPerPlayer();
     public object SettingsOverrides => settingsWindow.Overrides;
+    public StartFromPick StartFrom => settingsWindow.StartFromPick;
     public IReadOnlyList<string> SettingsConflicts => settingsWindow.Overrides.Validate().Problems;
     private readonly TeaP4PerfectAlexanderSettingsWindow settingsWindow = new();
 

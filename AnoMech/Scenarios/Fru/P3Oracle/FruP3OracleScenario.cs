@@ -18,13 +18,14 @@ namespace AnoMech.Scenarios.Fru.P3Oracle;
 // Memory's End, which every clear lives through, and she turns untargetable. Junction and Hell's Judgment before
 // Ultimate Relativity aren't played: a run starts as its cast does. She swings at the main tank between her casts from
 // Shell Crusher to Memory's End.
-public sealed partial class FruP3OracleScenario : IScenario
+public sealed partial class FruP3OracleScenario : IScenario, IStartsFromAPart
 {
     public string Name => "Oracle of Darkness";
     public IPhase Phase => FruZone.P3;
 
     public void DrawSettings() => settingsWindow.Draw();
     public object SettingsOverrides => settingsWindow.Overrides;
+    public StartFromPick StartFrom => settingsWindow.StartFromPick;
     private readonly FruP3OracleSettingsWindow settingsWindow = new();
 
     private readonly IReadOnlyList<IScenarioAi> strats = [new FruP3OracleLpduAi()];

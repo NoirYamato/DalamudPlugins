@@ -22,7 +22,7 @@ namespace AnoMech.Scenarios.Ucob.P3BahamutPrime;
 // Flatten on his tank between the trios: Quickmarch, Blackfire, Fellruin, Heavensfall, Tenstrike and Grand Octet. Each
 // trio's bar brings Nael and Twintania beside him; the three take their spots for the trio as he turns untargetable, and
 // the two leave once it is played. The run ends as Grand Octet's twisters go.
-public sealed partial class UcobP3BahamutPrimeScenario : IScenario
+public sealed partial class UcobP3BahamutPrimeScenario : IScenario, IStartsFromAPart
 {
     // The run's clock: Seventh Umbral Era lands at T, and each trio's bar starts its part.
     public const float T = 5.0f;
@@ -75,6 +75,7 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario
 
     public void DrawSettings() => settingsWindow.Draw();
     public object SettingsOverrides => settingsWindow.Overrides;
+    public StartFromPick StartFrom => settingsWindow.StartFromPick;
     public bool HasPerPlayerSettings => true;
     public void DrawPerPlayerSettings() => settingsWindow.DrawPerPlayer();
     public IReadOnlyList<string> SettingsConflicts => settingsWindow.Overrides.Validate().Problems;

@@ -12,6 +12,8 @@ public sealed class FruP1FatebreakerSettingsWindow
 
     public FruP1FatebreakerStateOverrides Overrides { get; } = new();
 
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, FruP1FatebreakerParts.All, PartLabels);
+
     public void Draw()
     {
         if (ImGui.Button("Auto"))

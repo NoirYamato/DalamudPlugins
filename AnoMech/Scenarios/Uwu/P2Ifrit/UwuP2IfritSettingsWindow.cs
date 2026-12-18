@@ -16,6 +16,8 @@ public sealed class UwuP2IfritSettingsWindow
 
     public UwuP2IfritStateOverrides Overrides { get; } = new();
 
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UwuP2IfritParts.All, PartLabels);
+
     // Which seat the per-player rows are showing. UI state only; never broadcast.
     private PartyRole editingSeat = PartyRole.MeleeDpsA;
 

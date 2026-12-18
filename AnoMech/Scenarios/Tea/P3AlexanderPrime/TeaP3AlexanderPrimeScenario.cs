@@ -20,7 +20,7 @@ namespace AnoMech.Scenarios.Tea.P3AlexanderPrime;
 //
 // What a later start finds in place, the party's spots among it, the strat's own Run puts there through the piece. One
 // strat instance plays every run, ticked with the scenario.
-public sealed class TeaP3AlexanderPrimeScenario : IScenario
+public sealed class TeaP3AlexanderPrimeScenario : IScenario, IStartsFromAPart
 {
     // The phase's own track starts at the thaw: a later start plays it from where the fight's clock stands then.
     private const float TheThawOnTheFightsClock = 9.09f + P3Duration.FrozenFor;
@@ -34,6 +34,7 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario
     public bool HasPerPlayerSettings => true;
     public void DrawPerPlayerSettings() => settingsWindow.DrawPerPlayer();
     public object SettingsOverrides => settingsWindow.Overrides;
+    public StartFromPick StartFrom => settingsWindow.StartFromPick;
     public IReadOnlyList<string> SettingsConflicts => settingsWindow.Overrides.Validate().Problems;
     private readonly TeaP3AlexanderPrimeSettingsWindow settingsWindow = new();
 

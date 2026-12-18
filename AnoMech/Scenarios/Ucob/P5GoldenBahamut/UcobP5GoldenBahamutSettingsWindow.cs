@@ -8,6 +8,8 @@ public sealed class UcobP5GoldenBahamutSettingsWindow
 
     public UcobP5GoldenBahamutStateOverrides Overrides { get; } = new();
 
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UcobP5GoldenBahamutParts.All, PartLabels);
+
     public void Draw()
     {
         if (ImGui.Button("Auto"))

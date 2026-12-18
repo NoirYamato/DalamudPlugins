@@ -77,6 +77,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         try
         {
             Config = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
+            if (Config.Upgrade()) Config.Save();
 
             LogManager = new LogManager();
             if (Config.EnableEventLogging) LogManager.Open();

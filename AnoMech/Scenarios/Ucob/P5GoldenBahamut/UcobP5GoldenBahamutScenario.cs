@@ -23,7 +23,7 @@ namespace AnoMech.Scenarios.Ucob.P5GoldenBahamut;
 // the party takes it so; four Akh Morns on his target, growing a hit each time, shared by both tanks, then one tank's
 // alone under its invulnerability (the main tank's, then, after a Provoke, the off tank's), then shared again; and four
 // Exaflare sets, upstream's drill's lanes (UcobP5ExaflaresState), each rolled on its own.
-public sealed class UcobP5GoldenBahamutScenario : IScenario
+public sealed class UcobP5GoldenBahamutScenario : IScenario, IStartsFromAPart
 {
     // Retail's: his first swing after the first Akh Morn, 16.4 s after he turns targetable, then one each 3.04 s he
     // isn't casting. UNVERIFIED: his reach.
@@ -48,6 +48,7 @@ public sealed class UcobP5GoldenBahamutScenario : IScenario
 
     public void DrawSettings() => settingsWindow.Draw();
     public object SettingsOverrides => settingsWindow.Overrides;
+    public StartFromPick StartFrom => settingsWindow.StartFromPick;
     private readonly UcobP5GoldenBahamutSettingsWindow settingsWindow = new();
 
     private readonly IReadOnlyList<IScenarioAi> strats = [new UcobP5GoldenBahamutLpduAi()];

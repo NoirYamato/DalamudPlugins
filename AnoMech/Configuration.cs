@@ -1,5 +1,6 @@
 using Dalamud.Configuration;
 using System;
+using System.Numerics;
 using AnoMech.Multiplayer;
 using AnoMech.Network;
 
@@ -10,13 +11,30 @@ public class Configuration : IPluginConfiguration
 {
     public int Version { get; set; } = 0;
 
+    // NoirMech's own config version, beside upstream's Version: 0 in a config saved before it existed.
+    public int NoirMechVersion { get; set; }
+
+    // 1: auto-collapse on for every install, a saved Off included, since it now leaves the run buttons showing.
+    internal const int CurrentNoirMechVersion = 1;
+
+    // True when a config saved by an older NoirMech was brought up to date, for the caller to save.
+    internal bool Upgrade()
+    {
+        if (NoirMechVersion >= CurrentNoirMechVersion) return false;
+        if (NoirMechVersion < 1) AutoCollapseWhileRunning = true;
+        NoirMechVersion = CurrentNoirMechVersion;
+        return true;
+    }
     
     public bool OpenSimMenuOnInn { get; set; } = true;
     public bool OpenSimMenuOnSupportedInstanceSolo { get; set; } = false;
     public bool EnableEventLogging { get; set; } = false;
     public bool SuppressBgm { get; set; } = true;
     public bool EnableMechanicResultMarks { get; set; } = false;
-    public bool AutoCollapseWhileRunning { get; set; } = false;
+    public bool AutoCollapseWhileRunning { get; set; } = true;
+
+    // Where the main window's run buttons stand while it shows only them; null until they have stood anywhere.
+    public Vector2? CompactRunViewSpot { get; set; }
     public string LastSelectedScenario { get; set; } = "";
 
     // The player's own multiplayer server (see AnoMech.Relay.Host/README.md), used instead of
