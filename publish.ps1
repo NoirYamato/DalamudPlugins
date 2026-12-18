@@ -14,7 +14,8 @@ It refuses to publish unless:
 - this checkout is on main with no uncommitted or untracked file, since the publish commits to main and pushes it;
 - the AnoMech checkout is on noirmech-stable with a clean tree;
 - its TestResults\green-stamp.txt says "green <HEAD> full", which tools\test.ps1 writes after a green full
-  run of that exact commit;
+  run of that exact commit: the gate runs in the cloud (the source's tools/cloud-gate.sh), never on this PC, which
+  has frozen under it, and its stamp is copied here;
 - HEAD is in the pushed noirmech-stable: the remote-tracking ref of the remote that points at
   NoirYamato/DalamudPlugins ("plugins" in the AnoMech checkout), as last fetched;
 - %APPDATA%\NoirMech\identity-terms.txt lists the identity terms, one per line, and neither the built
@@ -229,7 +230,7 @@ try {
     $stampPath = Join-Path $Source 'TestResults\green-stamp.txt'
     $stamp = if (Test-Path $stampPath) { ([string](Get-Content -Raw $stampPath)).Trim() } else { '' }
     if ($stamp -ne "green $commit full") {
-        Stop-Publish "$stampPath $(if ($stamp) { "says '$stamp'" } else { 'is missing' }), not 'green $commit full': run tools\test.ps1 on this commit."
+        Stop-Publish "$stampPath $(if ($stamp) { "says '$stamp'" } else { 'is missing' }), not 'green $commit full': run the full gate on this commit in the cloud (tools/cloud-gate.sh) and copy its stamp here; don't run it on this PC."
     }
 
     $remoteUrl = [string](Invoke-Quiet $git @('-C', $Source, 'remote', 'get-url', $Remote))
