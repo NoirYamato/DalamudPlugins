@@ -29,6 +29,10 @@ public sealed class TopP5OmegaScenario : IMultiplayerReplayable
     TopP5OmegaState state = null!;
     private HelloWorldFailures helloWorldFailures = null!;
     private SimEnemy? omegaM, finalOmega;
+    private Rng rng = null!;
+    private bool omegaWasUp;
+
+    internal SimEnemy? Omega => omegaM;
     public void DrawSettings() => settingsWindow.Draw();
     public bool HasPerPlayerSettings => true;
     public void DrawPerPlayerSettings() => settingsWindow.DrawPerPlayer();
@@ -42,12 +46,20 @@ public sealed class TopP5OmegaScenario : IMultiplayerReplayable
     // broadcast it -- see UmadP3BlackHoleScenario.LastState for the pattern.
     public TopP5OmegaState? LastState { get; private set; }
 
-    public void Run(SimWorld worldParam, int? selectedAi)
+    public void Run(SimWorld worldParam, int? selectedAi) => Play(worldParam, selectedAi, settingsWindow.Overrides, worldParam.Rng);
+
+    // A run of its own, or Run: Dynamis's Omega part, which rolls from a fork of its own and takes on the Omega Sigma
+    // left standing.
+    internal void Play(SimWorld worldParam, int? selectedAi, TopP5OmegaStateOverrides overrides, Rng rngParam,
+        SimEnemy? omegaAlreadyUp = null)
     {
         world = worldParam;
         party = worldParam.Party;
-        state = new TopP5OmegaState(world.Rng, world.Party, settingsWindow.Overrides);
+        rng = rngParam;
+        state = new TopP5OmegaState(rng, world.Party, overrides) { StartsAt = world.Events.Elapsed };
         LastState = state;
+        omegaM = omegaAlreadyUp;
+        omegaWasUp = omegaAlreadyUp is not null;
         helloWorld2Broadcast = false;
         helloWorldFailures = new HelloWorldFailures(world, () => omegaM);
         var solo = selectedAi is null;
@@ -75,8 +87,8 @@ public sealed class TopP5OmegaScenario : IMultiplayerReplayable
     {
         world.Events.Add(0.5f, () =>
         {
-            party.ForEachActive(member => member.AddStatus(StatusId.QuickeningDynamis, stacks: 1));
-            state.DoubleDynamicTargets.ForEach(member => member.AddStatus(StatusId.QuickeningDynamis, stacks: 1));
+            party.ForEachActive(member => TopDynamis.AtLeast(member, 1));
+            state.DoubleDynamicTargets.ForEach(member => TopDynamis.AtLeast(member, 2));
         });
         world.Events.Add(9.21f, () =>
         {
@@ -117,8 +129,8 @@ public sealed class TopP5OmegaScenario : IMultiplayerReplayable
             else
                 freeAgents.Add(role);
         }
-        freeAgents = world.Rng.Shuffle(freeAgents).ToList();
-        tethers = world.Rng.Shuffle(tethers).ToList();
+        freeAgents = rng.Shuffle(freeAgents).ToList();
+        tethers = rng.Shuffle(tethers).ToList();
         // Live soak count can land short of (or over) 2 by t=46s -- borrow from the other
         // pool instead of assuming an exact 2/4 split.
         while (tethers.Count < 2) tethers.Add(Pop(freeAgents));
@@ -147,30 +159,42 @@ public sealed class TopP5OmegaScenario : IMultiplayerReplayable
 
     private void Run_Omega_M_4000A63C()
     {
-        world.Events.Add(0, () =>
+        if (omegaWasUp) world.Events.Add(0, TakeOnTheOmegaAlreadyUp);
+        else world.Events.Add(0, () =>
         {
             omegaM = world.SpawnEnemy(new EnemySpawnConfig(InitialModeAttributeFlags: 0x32, BNpcBaseId: BNpcBaseId.OmegaMDynamis, NameId: BNpcNameId.OmegaMDynamis, Level: 90, Targetable: true, EnemyList: EnemyListMode.Always, Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.OmegaMDynamis, Placement: new Placement(new Vector3(-000f, -0.000f, 0.000f), MathF.PI), Statuses: [new SpawnStatus(StatusId.OmegaF, 492)], ModelState: 0xB));
             if (omegaM is not null) omegaM.HelperName = BNpcNameId.OmegaFDynamis;
         });
         world.Events.Add(1.05f, () => omegaM?.BattleTalk(BattleTalkId.BeginHypothesis, 6000, shownAs: BNpcNameId.OmegaFDynamis));
         world.Events.Add(1.15f, () => omegaM?.Cast(Actions.RunMiOmegaVersion));
-        var target = party.Get(PartyRole.MainTank) ?? party.Get(party.PlayerRole);
-        world.Events.Add(6f, () => omegaM?.Follow(target));
-        world.Events.Add(6.60f, () => omegaM?.Cast(ActionId.Unknown7c02, target, animationLock: 0.1f));
-        world.Events.Add(9.68f, () => omegaM?.Cast(ActionId.Unknown7c02, target, animationLock: 0.1f));
-        world.Events.Add(12.72f, () => omegaM?.Cast(ActionId.Unknown7c02, target, animationLock: 0.1f));
-        world.Events.Add(15.77f, () => omegaM?.Cast(ActionId.Unknown7c02, target, animationLock: 0.1f));
-        world.Events.Add(18.73f, () => omegaM?.Cast(ActionId.Unknown7c02, target, animationLock: 0.1f));
-        world.Events.Add(21.82f, () => omegaM?.Cast(ActionId.Unknown7c02, target, animationLock: 0.1f));
-        world.Events.Add(24.84f, () => omegaM?.Cast(ActionId.Unknown7c02, target, animationLock: 0.1f));
-        world.Events.Add(27.83f, () => omegaM?.Cast(ActionId.Unknown7c02, target, animationLock: 0.1f));
-        world.Events.Add(30.89f, () => omegaM?.Cast(ActionId.Unknown7c02, target, animationLock: 0.1f));
+        var mainTank = party.Get(PartyRole.MainTank) ?? party.Get(party.PlayerRole);
+        SimCharacter? target() => omegaM?.Target ?? mainTank;
+        world.Events.Add(6f, () => omegaM?.Follow(target()));
+        world.Events.Add(6.60f, () => omegaM?.Cast(ActionId.Unknown7c02, target(), animationLock: 0.1f));
+        world.Events.Add(9.68f, () => omegaM?.Cast(ActionId.Unknown7c02, target(), animationLock: 0.1f));
+        world.Events.Add(12.72f, () => omegaM?.Cast(ActionId.Unknown7c02, target(), animationLock: 0.1f));
+        world.Events.Add(15.77f, () => omegaM?.Cast(ActionId.Unknown7c02, target(), animationLock: 0.1f));
+        world.Events.Add(18.73f, () => omegaM?.Cast(ActionId.Unknown7c02, target(), animationLock: 0.1f));
+        world.Events.Add(21.82f, () => omegaM?.Cast(ActionId.Unknown7c02, target(), animationLock: 0.1f));
+        world.Events.Add(24.84f, () => omegaM?.Cast(ActionId.Unknown7c02, target(), animationLock: 0.1f));
+        world.Events.Add(27.83f, () => omegaM?.Cast(ActionId.Unknown7c02, target(), animationLock: 0.1f));
+        world.Events.Add(30.89f, () => omegaM?.Cast(ActionId.Unknown7c02, target(), animationLock: 0.1f));
         world.Events.Add(31.54f, () => omegaM?.Follow());
         world.Events.Add(31.54f, () => omegaM?.SetTargetable(false));
         world.Events.Add(31.63f, () => omegaM?.PlayActionTimeline(ActionTimelineId.WarpStart));
         world.Events.Add(59.40f, () => omegaM?.SetPosition(new Placement(new Vector3(0.000f, 0.000f, 0.000f), 3.142f)));
         world.Events.Add(59.49f, () => omegaM?.PlayActionTimeline(ActionTimelineId.WarpEnd));
         world.Events.Add(63.59f, () => omegaM?.SetTargetable(true));
+    }
+
+    // The form its own spawn gives: F's status, name and model state (UNVERIFIED that the fight's Omega stands in that
+    // state as Run: ****mi* (Omega Version) begins).
+    private void TakeOnTheOmegaAlreadyUp()
+    {
+        if (omegaM is null) return;
+        if (!omegaM.HasStatus(StatusId.OmegaF)) omegaM.AddStatus(StatusId.OmegaF, stacks: 492, overrideStacks: true)?.ShownAsFrom(omegaM);
+        omegaM.HelperName = BNpcNameId.OmegaFDynamis;
+        omegaM.SetModelState(0x0B);
     }
 
     private void Run_Omega_F_4000A72A()
@@ -266,7 +290,7 @@ public sealed class TopP5OmegaScenario : IMultiplayerReplayable
         world.Events.Add(41.74f, () =>
         {
             // Both picked before the first circle lands, so a death can't change the second pick.
-            var targets = party.Find.OnSideN(world.Rng, new Placement(new(0, 0, 0), MathF.PI), state.MonitorSide.Mul, 2);
+            var targets = party.Find.OnSideN(rng, new Placement(new(0, 0, 0), MathF.PI), state.MonitorSide.Mul, 2);
             if (targets.Count > 0)
                 finalOmega?.CastFromHelper(Actions.OversampledWaveCannon, targets[0], at: new Placement(Vector3.Zero, 0f));
             if (targets.Count > 1)

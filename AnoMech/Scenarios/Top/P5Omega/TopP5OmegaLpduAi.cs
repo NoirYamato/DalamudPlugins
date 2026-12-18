@@ -337,10 +337,12 @@ public sealed class TopP5OmegaLpduAi : IScenarioAi<TopP5OmegaState>
                                                  && InTheLaneToTheBeetle(spot, beetle, At(role), PassesFromThisFarAhead, NearlyWithinThePassLane));
 
     private bool ThereIsTimeToWait(params Vector2[] path)
-        => world.Events.Elapsed + FetchEvery + Length(path) / AiManager.SprintSpeed < OnTheSecondSpotsBy;
+        => PieceTime + FetchEvery + Length(path) / AiManager.SprintSpeed < OnTheSecondSpotsBy;
 
     private bool MustSprintToArriveInTime(params Vector2[] path)
-        => Length(path) > RunSpeed * (OnTheSecondSpotsBy - world.Events.Elapsed);
+        => Length(path) > RunSpeed * (OnTheSecondSpotsBy - PieceTime);
+
+    private float PieceTime => world.Events.Elapsed - state.StartsAt;
 
     private static float Length(Vector2[] path) => path.Zip(path.Skip(1), Vector2.Distance).Sum();
 

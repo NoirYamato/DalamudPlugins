@@ -29,6 +29,8 @@ public sealed class TopP5SigmaStateOverrides
     internal (int First, int Second)? WaveCannonSkips { get; set; }
     internal IReadOnlyList<PartyRole>? HandBait { get; set; }
     internal IReadOnlyList<PartyRole>? HelloWorldJumpOrder { get; set; }
+    // The six who carry Delta's Dynamis stack into Sigma, when Run: Dynamis plays the two on.
+    internal IReadOnlyList<PartyRole>? DynamisPin { get; set; }
 
     // Near/Far are indices into the two-long Hello World list; None keeps the seat out of it.
     public (Dictionary<PartyRole, int[]> Slots, Dictionary<PartyRole, bool> Membership) ResolveHelloWorld(PartyRole localPlayerRole)

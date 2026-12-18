@@ -32,6 +32,9 @@ public sealed class TopP5OmegaState
 
     public MonitorSide MonitorSide { get; }
 
+    // The run's time as the piece began: Run: Dynamis plays it from its Omega part's start, not from the run's.
+    internal float StartsAt { get; init; }
+
     public TopP5OmegaState(Rng rng, SimParty party, TopP5OmegaStateOverrides overrides)
     {
         this.rng = rng;
@@ -45,11 +48,14 @@ public sealed class TopP5OmegaState
             Slots = helloSlots,
             Membership = helloMembership,
         }.Build(rng, party);
-        DoubleDynamicTargets = new RoleListBuilder
+        var doubleDynamicTargets = new RoleListBuilder
         {
             Size = 4,
             Membership = overrides.ResolveExtraDynamis(party.PlayerRole),
         }.Build(rng, party);
+        DoubleDynamicTargets = overrides.DoubleDynamisPin is { } pinnedDouble
+            ? new RoleList(party, pinnedDouble)
+            : doubleDynamicTargets;
         MonitorTargets = new RoleList(party, overrides.MonitorTargets ?? ResolveMonitorTargets());
         BettleSpawnDirection = overrides.BettleSpawnDirection ?? rng.NextCardinal();
         MonitorSide = overrides.MonitorSide ?? rng.NextObj(MonitorSide.Left, MonitorSide.Right);

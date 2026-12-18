@@ -35,6 +35,8 @@ public sealed class TopP5OmegaStateOverrides
     internal IReadOnlyList<PartyRole>? HelloWorld1JumpOrder { get; set; }
     internal IReadOnlyList<PartyRole>? BlasterTethers { get; set; }
     internal IReadOnlyList<PartyRole>? HelloWorld2 { get; set; }
+    // The four who carry Sigma's second Dynamis stack into Omega, when Run: Dynamis plays the two on.
+    internal IReadOnlyList<PartyRole>? DoubleDynamisPin { get; set; }
 
     // Order and type together pick out which of the four Hello World slots a seat may take;
     // None keeps it out. Two seats wanting the same slot: the earlier one takes it.

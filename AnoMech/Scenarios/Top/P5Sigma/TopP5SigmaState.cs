@@ -54,11 +54,12 @@ namespace AnoMech.Scenarios.Top.P5Sigma
             this.rng = rng;
             var order = RoleList.Random(rng, party);
             Order = overrides.Order is { } pinnedOrder ? new RoleList(party, pinnedOrder) : order;
-            DynamisTargets = new RoleListBuilder
+            var dynamisTargets = new RoleListBuilder
             {
                 Size = 6,
                 Membership = overrides.ResolveDynamis(party.PlayerRole),
             }.Build(rng, party);
+            DynamisTargets = overrides.DynamisPin is { } pinnedDynamis ? new RoleList(party, pinnedDynamis) : dynamisTargets;
             WaveCannonTargets = SelectWaveCannonTargets(Order, overrides.WaveCannonSkips);
 
             NewNorthA = overrides.NewNorthA ?? rng.NextDirection();

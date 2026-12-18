@@ -34,17 +34,29 @@ public sealed class TopP5SigmaScenario : IMultiplayerReplayable
     private SimParty party = null!;
     private HelloWorldFailures helloWorldFailures = null!;
     private SimEnemy? omegaM, beetle;
+    private Rng rng = null!;
+    private bool omegaWasUp;
+
+    internal SimEnemy? Omega => omegaM;
 
     // Exposed so MultiplayerManager can read the AI-relevant subset after a host Start and
     // broadcast it -- see UmadP3BlackHoleScenario.LastState for the pattern.
     public TopP5SigmaState? LastState { get; private set; }
 
-    public void Run(SimWorld worldParam, int? selectedAi)
+    public void Run(SimWorld worldParam, int? selectedAi) => Play(worldParam, selectedAi, settingsWindow.Overrides, worldParam.Rng);
+
+    // A run of its own, or Run: Dynamis's Sigma part, which rolls from a fork of its own and takes on the Omega-M Delta
+    // left standing.
+    internal void Play(SimWorld worldParam, int? selectedAi, TopP5SigmaStateOverrides overrides, Rng rngParam,
+        SimEnemy? omegaAlreadyUp = null)
     {
         world = worldParam;
         party = worldParam.Party;
-        state = new TopP5SigmaState(world.Rng, party, settingsWindow.Overrides);
+        rng = rngParam;
+        state = new TopP5SigmaState(rng, party, overrides);
         LastState = state;
+        omegaM = omegaAlreadyUp;
+        omegaWasUp = omegaAlreadyUp is not null;
         helloWorldFailures = new HelloWorldFailures(world, () => omegaM);
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<TopP5SigmaState>)AiStrats[idx]).Run(state, world);
@@ -88,7 +100,7 @@ public sealed class TopP5SigmaScenario : IMultiplayerReplayable
 
     private void Run_OtherDebuffs()
     {
-        state.DynamisTargets.ForEach(p => p.AddStatus(StatusId.QuickeningDynamis, stacks: 1));
+        state.DynamisTargets.ForEach(p => TopDynamis.AtLeast(p, 1));
         world.Events.Add(11.82f, () => state.HelloWorldTargets.Get(0)?.AddStatus(StatusId.HelloNearWorld, 56.000f));
         world.Events.Add(11.82f, () => state.HelloWorldTargets.Get(1)?.AddStatus(StatusId.HelloDistantWorld, 56.000f));
         world.Events.Add(28.39f, () => party.ForEachActive(member => member.AddStatus(StatusId.Looper, 18.000f)));
@@ -107,8 +119,8 @@ public sealed class TopP5SigmaScenario : IMultiplayerReplayable
 
     private void Run_Omega_M_4000A63C()
     {
-        world.Events.Add(0f, () => omegaM = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.OmegaMDynamis, NameId: BNpcNameId.OmegaMDynamis, Level: 90, Targetable: true, EnemyList: EnemyListMode.Always, Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.OmegaMDynamis, Placement: new Placement(new Vector3(0.000f, 0.000f, 5.000f), MathF.PI), InitialModeAttributeFlags: 0x32, Statuses: [new SpawnStatus(StatusId.OmegaM)])));
-        world.Events.Add(0.1f, () => omegaM?.SetTarget(party.Get(PartyRole.MainTank), follow: false));
+        if (!omegaWasUp) world.Events.Add(0f, () => omegaM = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.OmegaMDynamis, NameId: BNpcNameId.OmegaMDynamis, Level: 90, Targetable: true, EnemyList: EnemyListMode.Always, Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.OmegaMDynamis, Placement: new Placement(new Vector3(0.000f, 0.000f, 5.000f), MathF.PI), InitialModeAttributeFlags: 0x32, Statuses: [new SpawnStatus(StatusId.OmegaM)])));
+        if (!omegaWasUp) world.Events.Add(0.1f, () => omegaM?.SetTarget(party.Get(PartyRole.MainTank), follow: false));
         world.Events.Add(2.46f, () => omegaM?.Cast(ActionId.Teleport7b42, Vector3.Zero, animationLock: 1.1f));
         world.Events.Add(3.65f, () => omegaM?.BattleTalk(BattleTalkId.AmplificationInconsistent, 6000));
         world.Events.Add(3.75f, () => omegaM?.Cast(Actions.RunMiSigmaVersion));

@@ -42,7 +42,9 @@ public sealed class TopP5DeltaScenario : IMultiplayerReplayable
     // Edge-triggers BuildMidRunUpdateMessage -- see IMultiplayerReplayable.BuildMidRunUpdateMessage.
     private PartyRole? lastBroadcastBeyondDefenseTarget;
 
+    private Rng rng = null!;
     private SimEnemy? omega;
+    internal SimEnemy? Omega => omega;
     private SimEnemy? beetle;
     private SimEnemy? finalHelper;
     private SimEnemy? opticalUnit;
@@ -53,18 +55,25 @@ public sealed class TopP5DeltaScenario : IMultiplayerReplayable
     private HelloWorld? farSolver;
     private HelloWorldFailures helloWorldFailures = null!;
 
-    public void Run(SimWorld worldParam, int? selectedAi)
+    public void Run(SimWorld worldParam, int? selectedAi) => Play(worldParam, selectedAi, settingsWindow.Overrides, worldParam.Rng);
+
+    // A run of its own, or Run: Dynamis's Delta part, which rolls from a fork of its own and hands on the Omega-M it opened
+    // with.
+    internal void Play(SimWorld worldParam, int? selectedAi, TopP5DeltaStateOverrides overrides, Rng rngParam,
+        SimEnemy? omegaAlreadyUp = null)
     {
         world = worldParam;
         party = worldParam.Party;
-        state = new TopP5DeltaState(world.Rng, settingsWindow.Overrides, party.PlayerRole);
+        rng = rngParam;
+        state = new TopP5DeltaState(rng, overrides, party.PlayerRole);
         LastState = state;
         lastBroadcastBeyondDefenseTarget = null;
+        omega = omegaAlreadyUp;
         helloWorldFailures = new HelloWorldFailures(world, () => omega);
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<TopP5DeltaState>)AiStrats[idx]).Run(state, world);
 
-        world.Events.Add(0.1f, SpawnOmega);
+        if (omegaAlreadyUp is null) world.Events.Add(0.1f, SpawnOmega);
         world.Events.Add(1.9f, () => omega?.BattleTalk(BattleTalkId.UnknownAugmentation, 6000));
         world.Events.Add(2f, () => omega?.Cast(Actions.RunMiDeltaVersion));
         world.Events.Add(2.1f, SpawnDeltaAdds);
@@ -327,10 +336,10 @@ public sealed class TopP5DeltaScenario : IMultiplayerReplayable
             // Someone within range has to eat it, so a refusal only counts while anyone else can.
             var allowed = closest2.Where(m => !refused.Contains(m)).ToList();
             if (allowed.Count == 0) allowed = closest2.ToList();
-            target = allowed.Count > 0 ? allowed[world.Rng.Next(allowed.Count)] : null;
+            target = allowed.Count > 0 ? allowed[rng.Next(allowed.Count)] : null;
         }
         else
-            target = party.Find.RandomClosestN(world.Rng, omega.Position, 2);
+            target = party.Find.RandomClosestN(rng, omega.Position, 2);
         if (target is null) return;
         state.BeyondDefenseTarget = ((ISimPartyMember)target).Role;
         Plugin.Log.Info($"Beyond defense target {((ISimPartyMember)target).Role}");
@@ -395,7 +404,7 @@ public sealed class TopP5DeltaScenario : IMultiplayerReplayable
     }
 
     private IReadOnlyList<SimCharacter> MonitorTargets(Placement src, Side side, SimCharacter? exclude)
-        => party.Find.OnSideN(world.Rng, src, side.Mul, count: 2, exclude: exclude);
+        => party.Find.OnSideN(rng, src, side.Mul, count: 2, exclude: exclude);
 
     private void FirePilePitch()
     {
