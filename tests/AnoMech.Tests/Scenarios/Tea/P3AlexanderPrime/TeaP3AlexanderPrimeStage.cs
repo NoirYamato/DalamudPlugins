@@ -23,7 +23,7 @@ namespace AnoMech.Tests;
 //   Aggravated Assaults, H2 and R2 nothing; Brute Justice west)
 //     0.05  everyone south of him, within 2.5 y of (0, 2).
 //     1.7   the futures on their players, with no timer, House Arrest's and Restraining Order's pairs tethered.
-//     2.0   Temporal Stasis, 8 s; 4.0 the robots warp in 8.5 y out on west and east, facing the middle, untargetable.
+//     2.0   Temporal Stasis, 8 s; 4.0 the robots warp in 6 y out on west and east, facing south, untargetable.
 //     4.55  everyone on its stasis spot (the plan's).
 //     10.0  the weather and the track turn; 11.09 time stands still to 20.07: every living seat carries Temporal
 //           Displacement.

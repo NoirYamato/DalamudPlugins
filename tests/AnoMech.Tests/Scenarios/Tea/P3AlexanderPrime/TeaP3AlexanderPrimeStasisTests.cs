@@ -13,11 +13,12 @@ namespace AnoMech.Tests;
 // The Stasis part as a whole, played with no strat (TeaP3AlexanderPrimeStage, whose header has the timeline): everyone is
 // put where the fight asks, and a test moves one seat into one mistake. By the stage's default deal MT and M1 hold House
 // Arrest, OT and M2 Restraining Order, H1 and R1 the Aggravated Assaults and H2 and R2 nothing, with Brute Justice west:
-// Cruise Chaser's swords go at MT and M1 (2 y north and south of him) and then OT (5.5 y east of him), Brute Justice's
+// Cruise Chaser's swords go at MT and M1 (2 y north and south of him) and then OT (8 y east of him), Brute Justice's
 // flames at H2 and then R2 (3.5 y north and south of him).
 public class TeaP3AlexanderPrimeStasisTests
 {
     private static readonly Stage AtTheStasis = new();
+    private const float RobotsOut = P3Geometry.RobotsOutForTheStasis;
 
     private const float TheFuturesShow = 1.7f;
     private const float TheWeatherAndTheTrackTurn = 10.0f;
@@ -184,7 +185,7 @@ public class TeaP3AlexanderPrimeStasisTests
     [Test]
     public void HouseArrestPulledApartKillsBothAsThePlaintsGoOff()
     {
-        var run = AtTheStasis.Run(MainTank, takeovers: new Takeover(5f, new Vector2(8.5f, 4.0f), Bot: MeleeDpsA));
+        var run = AtTheStasis.Run(MainTank, takeovers: new Takeover(5f, new Vector2(RobotsOut, 4.0f), Bot: MeleeDpsA));
 
         var first = FirstDeaths(run);
         Assert.That(first.Select(death => death.Role), Is.EquivalentTo(new[] { MainTank, MeleeDpsA }), run.ToString);
@@ -214,7 +215,7 @@ public class TeaP3AlexanderPrimeStasisTests
         var run = AtTheStasis.Run(MainTank, probe: p =>
         {
             if (p.Crossed(SwordsGoOut[0] + 0.1f)) struck = p.Member(MeleeDpsA)!.HasStatus(P3StatusId.PhysicalVulnerabilityUp);
-        }, takeovers: new Takeover(5f, new Vector2(8.5f, -3.5f), Bot: MeleeDpsA));
+        }, takeovers: new Takeover(5f, new Vector2(RobotsOut, -3.5f), Bot: MeleeDpsA));
 
         var first = FirstDeaths(run);
         Assert.That(struck, "M1 carries the first sword's Physical Vulnerability Up");
@@ -229,7 +230,7 @@ public class TeaP3AlexanderPrimeStasisTests
     [Test]
     public void AVulnerableSeatInAnotherSeatsFlarethrowerDiesOfIt()
     {
-        var run = AtTheStasis.Run(MainTank, takeovers: new Takeover(5f, new Vector2(-8.5f, -6f), Bot: PhysRangedDps));
+        var run = AtTheStasis.Run(MainTank, takeovers: new Takeover(5f, new Vector2(-RobotsOut, -6f), Bot: PhysRangedDps));
 
         var first = run.Deaths.MinBy(death => death.Time);
         Assert.That(first, Is.Not.Null, run.ToString);
@@ -242,7 +243,7 @@ public class TeaP3AlexanderPrimeStasisTests
     [Test]
     public void AConeOnAnAggravatedAssaultSeatKillsIt()
     {
-        var run = AtTheStasis.Run(MainTank, takeovers: new Takeover(5f, new Vector2(10.5f, 0f), Bot: RegenHealer));
+        var run = AtTheStasis.Run(MainTank, takeovers: new Takeover(5f, new Vector2(RobotsOut + 2f, 0f), Bot: RegenHealer));
 
         var healer = run.Deaths.Where(death => death.Role == RegenHealer).ToList();
         Assert.That(healer, Has.Count.EqualTo(1), run.ToString);

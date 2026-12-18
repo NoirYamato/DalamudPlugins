@@ -3867,8 +3867,8 @@ read as their timelines.
   (the clear's two, both from the south square's side), and 2 east to south-east (unseen). On the clear the party left
   the south square between about 7.5 and 12 s into the first bar and stood on the start through the first wave.
   It was a 2-to-1 from the second wave's square nearest (0, 4) until Dec 2026, which started wave 1 from the north. In
-  the prison each seat of the plan's `JailOrder` (H2, H1, OT, MT, R1, R2, M2, M1: the guides' order, UNVERIFIED as
-  LPDU's) walks into its jail 0.5 s after it lights (`EachIntoItsJailAsItLights`). `TeaP4PerfectAlexanderJudgmentTests`
+  the prison each seat of the plan's `JailOrder` (H2, H1, OT, MT, R1, R2, M2, M1, LPDU's order, the user's word)
+  walks into its jail 0.5 s after it lights (`EachIntoItsJailAsItLights`). `TeaP4PerfectAlexanderJudgmentTests`
   holds the grid, every pair of first waves with bots alone, a human left on the uptime layout, a Grace target alone
   and one with the bots, slot 6 ahead of the second Judgment, and the prison: each jail shutting on its seat and the
   last as the enrage lands with nobody dead and him standing, a jail taking whoever stands in it, an empty jail wiping
@@ -3979,8 +3979,8 @@ party-only, no solo or multiplayer. Upstream's "Wormhole" scenario is off the me
   decides it, with the reason; Wormhole's are upstream's Wormhole's. Divine Judgment's own enrage is not played: he
   always falls before it. No run talks the player through the fight (`TeaP3AlexanderPrimeChatTests`).
 - Stasis (`TemporalStasisIntoTheFirstHeat`, t = S + 2): 1.7 the futures on their pairs (House Arrest, Restraining Order,
-  the two Aggravated Assaults); 2.0 Temporal Stasis; 4.0 the robots show, Brute Justice west or east, both facing south
-  as he does (the user's word; the clears show them so); 10.0 the weather
+  the two Aggravated Assaults); 2.0 Temporal Stasis; 4.0 the robots show 6 y out, Brute Justice west or east, both facing
+  south as he does (the user's word; the clears show them so); 10.0 the weather
   and the track turn (UNVERIFIED that the weather turns with the track); 11.09 time stands still for 8.98 s, to 20.07
   (Temporal Displacement on everyone), the weather and P3's music coming back at the thaw; 13.1 the Plaints judged; Cruise Chaser's Alpha Swords at 15.1, 16.1 and 17.2 and Brute Justice's
   Flarethrowers at 15.2 and 17.4; 19.0 the robots leave and he warps out; 21.25 he warps in on the main tank; 26.46
@@ -4078,8 +4078,8 @@ party-only, no solo or multiplayer. Upstream's "Wormhole" scenario is off the me
     Justice has (48.99); the main tank presses its limit break 3 at j 78.37, 4.81 s before the last blow.
   - It presses for a seat nobody presses for (`NobodyPressesFor`): the tanks' Provokes, invulnerabilities and limit break
     3; a human on a tank's job presses its own, on another job the run presses for its seat.
-  - UNVERIFIED picks, no source fixing them: every spot's distance and every time but Wormhole's (NAUR's), the robots'
-    8.5 y in Stasis, the jitters and the press's 4.8 s.
+  - UNVERIFIED picks, no source fixing them: every spot's distance and every time but Wormhole's (NAUR's), the jitters
+    and the press's 4.8 s.
 - Tests: the parts' rule tests on `TeaP3AlexanderPrimeStage` (whose header has the timeline), one mistake at a time
   (`TeaP3AlexanderPrimeStasisTests`, `...InceptionTests`, `...WormholeTests`, which play upstream's
   `TeaP3WormholeScenarioTests`' cases on the part at the same times, and `...JudgmentTests`); `...StateTests`;

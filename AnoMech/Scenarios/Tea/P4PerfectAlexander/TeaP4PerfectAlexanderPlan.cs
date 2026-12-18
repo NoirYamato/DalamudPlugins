@@ -58,7 +58,7 @@ public static class TeaP4PerfectAlexanderPlan
     // -- The prison --
 
     // Who goes into which of Temporal Prison's jails, in the order they light (P4Geometry.JailSpots): the least damage
-    // first, so the healers, the tanks, the ranged, then the melee. UNVERIFIED as LPDU's: a guide's order.
+    // first, so the healers, the tanks, the ranged, then the melee.
     public static readonly PartyRole[] JailOrder = [ShieldHealer, RegenHealer, OffTank, MainTank, PhysRangedDps, CasterDps, MeleeDpsB, MeleeDpsA];
 
     // -- Beta --
