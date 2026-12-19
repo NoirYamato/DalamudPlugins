@@ -8,6 +8,9 @@ using SigmaHelloWorldOption = AnoMech.Scenarios.Top.P5Sigma.HelloWorldOption;
 
 namespace AnoMech.Scenarios.Top.P5RunDynamis;
 
+// Sigma's glitch as an enum: upstream's GlitchType holds a predicate, which a kept setup or settings sync can't write.
+public enum TopP5SigmaGlitch { Mid, Far }
+
 // Each part's rows as its own scenario had them, flat, so that settings sync, the summary and a kept setup read them as any
 // scenario's. Both Hello World rows are named for their part, since the two parts' options differ.
 public sealed class TopP5RunDynamisStateOverrides
@@ -23,7 +26,7 @@ public sealed class TopP5RunDynamisStateOverrides
     public PerRoleSetting<bool> BeyondDefence { get; set; } = new();
 
     public Direction? NewNorthA { get; set; }
-    public GlitchType? CloseFarTether { get; set; }
+    public TopP5SigmaGlitch? CloseFarTether { get; set; }
     public bool? TowerNorthFlip { get; set; }
     public Direction? NewNorthB { get; set; }
     public Rotation? SpinnerRotation { get; set; }
@@ -86,7 +89,12 @@ public sealed class TopP5RunDynamisStateOverrides
     internal TopP5SigmaStateOverrides Sigma => new()
     {
         NewNorthA = NewNorthA,
-        CloseFarTether = CloseFarTether,
+        CloseFarTether = CloseFarTether switch
+        {
+            TopP5SigmaGlitch.Mid => GlitchType.Mid,
+            TopP5SigmaGlitch.Far => GlitchType.Far,
+            _ => null,
+        },
         TowerNorthFlip = TowerNorthFlip,
         NewNorthB = NewNorthB,
         SpinnerRotation = SpinnerRotation,

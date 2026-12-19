@@ -132,8 +132,9 @@ public class SetupMemoryTests
             foreach (var (saved, restarted) in before.Zip(after))
             {
                 loaded.Find(restarted)!.RestoreSettings(restarted);
-                Assert.That(ScenarioSettingsSync.Serialize(restarted.SettingsOverrides), Is.EqualTo(ScenarioSettingsSync.Serialize(saved.SettingsOverrides)),
-                    saved.FullName());
+                var kept = ScenarioSettingsSync.Serialize(saved.SettingsOverrides);
+                if (saved.SettingsOverrides != null) Assert.That(kept, Is.Not.Null, $"{saved.FullName()}: its settings can't be written");
+                Assert.That(ScenarioSettingsSync.Serialize(restarted.SettingsOverrides), Is.EqualTo(kept), saved.FullName());
             }
         });
     }
@@ -459,9 +460,20 @@ public class SetupMemoryTests
         if (plain == typeof(bool)) return fresh is not true;
         if (plain == typeof(int)) return fresh is 1 ? 2 : 1;
         if (plain == typeof(float)) return fresh is 1f ? 2f : 1f;
-        if (!plain.IsEnum) return null;
+        if (!plain.IsEnum) return OneOfItsOwn(plain, fresh);
         var members = Enum.GetValues(plain);
         var last = members.GetValue(members.Length - 1);
         return Equals(last, fresh) ? members.GetValue(0) : last;
+    }
+
+    // A row of a type that names its own values (Direction.N, GlitchType.Far): the settings window picks one of them.
+    private static object? OneOfItsOwn(Type type, object? fresh)
+    {
+        var values = type.GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Where(field => field.FieldType == type)
+            .Select(field => field.GetValue(null))
+            .ToList();
+        if (values.Count == 0) return null;
+        return Equals(values[^1], fresh) ? values[0] : values[^1];
     }
 }

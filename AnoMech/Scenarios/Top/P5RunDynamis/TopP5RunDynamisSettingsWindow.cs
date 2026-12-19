@@ -291,9 +291,9 @@ public sealed class TopP5RunDynamisSettingsWindow
         SettingsGrid.Row("Tether range:");
         if (ImGui.RadioButton("Auto##p5rdcf", v == null)) Overrides.CloseFarTether = null;
         ImGui.SameLine();
-        if (ImGui.RadioButton("Mid##p5rdcf", v == GlitchType.Mid)) Overrides.CloseFarTether = GlitchType.Mid;
+        if (ImGui.RadioButton("Mid##p5rdcf", v == TopP5SigmaGlitch.Mid)) Overrides.CloseFarTether = TopP5SigmaGlitch.Mid;
         ImGui.SameLine();
-        if (ImGui.RadioButton("Far##p5rdcf", v == GlitchType.Far)) Overrides.CloseFarTether = GlitchType.Far;
+        if (ImGui.RadioButton("Far##p5rdcf", v == TopP5SigmaGlitch.Far)) Overrides.CloseFarTether = TopP5SigmaGlitch.Far;
     }
 
     private void DrawTowerNorthFlip()

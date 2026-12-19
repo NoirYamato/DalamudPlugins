@@ -24,11 +24,12 @@ public record Direction
     
     public float RadiansFromNorth { get; private init; }
 
-    public Direction(float radians)
+    // The parameter is named for its property, so a kept setup or settings sync reads a Direction back.
+    public Direction(float radiansFromNorth)
     {
         var tau = 2f * MathF.PI;
-        radians %= tau;
-        RadiansFromNorth = radians < 0 ? radians + tau : radians;
+        radiansFromNorth %= tau;
+        RadiansFromNorth = radiansFromNorth < 0 ? radiansFromNorth + tau : radiansFromNorth;
     }
 
     public Placement Apply(Placement placement)
