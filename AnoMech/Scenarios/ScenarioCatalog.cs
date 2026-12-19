@@ -9,6 +9,7 @@ using AnoMech.Scenarios.Fru.P5Pandora;
 using AnoMech.Scenarios.Tea.P1LivingLiquid;
 using AnoMech.Scenarios.Tea.P2Bjcc;
 using AnoMech.Scenarios.Tea.P3AlexanderPrime;
+using AnoMech.Scenarios.Top.P1Omega;
 using AnoMech.Scenarios.Top.P2PartySynergy;
 using AnoMech.Scenarios.Top.P3HelloWorld;
 using AnoMech.Scenarios.Top.P3Intermission;
@@ -97,6 +98,7 @@ public sealed class ScenarioCatalog
         new FruP3OracleScenario(),
         new FruP4UsurperOracleScenario(),
         new FruP5PandoraScenario(),
+        new TopP1OmegaScenario(),
         new TopP2PartySynergyScenario(),
         new TopP3IntermissionScenario(),
         new TopP3HelloWorldScenario(),
