@@ -42,6 +42,7 @@ internal sealed class SetupMemory
             var loaded = JsonSerializer.Deserialize<SetupMemory>(File.ReadAllText(path), Options) ?? new SetupMemory();
             loaded.Role ??= AutoRole;
             loaded.Scenarios ??= [];
+            ScenarioRenames.MoveKeptSetups(loaded.Scenarios);
             return loaded;
         }
         catch (Exception e)

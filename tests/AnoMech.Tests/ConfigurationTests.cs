@@ -98,6 +98,27 @@ public class ConfigurationTests
         Assert.That(config.AutoCollapseWhileRunning, Is.True);
     }
 
+    [TestCase("The Omega Protocol — P6 Gauntlet", "The Omega Protocol — P6 Alpha Omega")]
+    [TestCase("The Omega Protocol — P3 Hello World", "The Omega Protocol — P3 Omega Reconfigured")]
+    [TestCase("The Omega Protocol — P5 Sigma", "The Omega Protocol — P5 Run: Dynamis")]
+    public void TheLastPickFollowsItsEntrysNewNameOnAnUpToDateConfig(string kept, string now)
+    {
+        var config = new Configuration { NoirMechVersion = Configuration.CurrentNoirMechVersion, LastSelectedScenario = kept };
+        Assert.That(config.Upgrade(), Is.True);
+        Assert.That(config.LastSelectedScenario, Is.EqualTo(now));
+        Assert.That(config.Upgrade(), Is.False);
+        Assert.That(config.LastSelectedScenario, Is.EqualTo(now));
+    }
+
+    [Test]
+    public void ALastPickNoRenameTouchesIsLeftAlone()
+    {
+        const string pick = "The Epic of Alexander (Ultimate) — P2 BJCC";
+        var config = new Configuration { NoirMechVersion = Configuration.CurrentNoirMechVersion, LastSelectedScenario = pick };
+        Assert.That(config.Upgrade(), Is.False);
+        Assert.That(config.LastSelectedScenario, Is.EqualTo(pick));
+    }
+
     // Saved as Dalamud saves a plugin's config.
     [Test]
     public void TheCompactRowsSpotIsKeptAcrossRestarts()

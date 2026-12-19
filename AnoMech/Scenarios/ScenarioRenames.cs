@@ -1,0 +1,43 @@
+using System.Collections.Generic;
+
+namespace AnoMech.Scenarios;
+
+// Menu entries whose FullName has changed, so that what a player kept under the old name follows the entry. A renamed
+// entry is the same scenario, so its kept setup moves with it; an entry folded into a whole-phase one takes only the last
+// pick there, since its settings are another scenario's.
+internal static class ScenarioRenames
+{
+    private const string Top = "The Omega Protocol — ";
+
+    internal static readonly IReadOnlyDictionary<string, string> Renamed = new Dictionary<string, string>
+    {
+        [Top + "P6 Gauntlet"] = Top + "P6 Alpha Omega",
+    };
+
+    internal static readonly IReadOnlyDictionary<string, string> FoldedInto = new Dictionary<string, string>
+    {
+        [Top + "P3 Intermission"] = Top + "P3 Omega Reconfigured",
+        [Top + "P3 Hello World"] = Top + "P3 Omega Reconfigured",
+        [Top + "P3 Monitors"] = Top + "P3 Omega Reconfigured",
+        [Top + "P5 Delta"] = Top + "P5 Run: Dynamis",
+        [Top + "P5 Sigma"] = Top + "P5 Run: Dynamis",
+        [Top + "P5 Omega"] = Top + "P5 Run: Dynamis",
+    };
+
+    // The entry a last pick saved under `fullName` now names.
+    public static string Pick(string fullName)
+        => fullName is null ? fullName! : Renamed.GetValueOrDefault(fullName) ?? FoldedInto.GetValueOrDefault(fullName) ?? fullName;
+
+    // Moves each setup kept under an old name to the new one, unless one is kept there already. True when any moved.
+    public static bool MoveKeptSetups<T>(Dictionary<string, T> kept)
+    {
+        var moved = false;
+        foreach (var (from, to) in Renamed)
+        {
+            if (!kept.Remove(from, out var setup)) continue;
+            kept.TryAdd(to, setup);
+            moved = true;
+        }
+        return moved;
+    }
+}

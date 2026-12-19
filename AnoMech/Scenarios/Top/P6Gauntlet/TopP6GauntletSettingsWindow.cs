@@ -119,7 +119,7 @@ public sealed class TopP6GauntletSettingsWindow
         var job = Natives.BattleCharas.LocalPlayer is { Exists: true } player ? (uint)player.ClassJob : 0u;
         var kind = job != 0 ? TopP6LimitBreaks.KindOf(job) : (TopP6LimitBreakKind?)null;
         if (kind is TopP6LimitBreakKind.PhysicalRanged or TopP6LimitBreakKind.Caster) return;
-        SettingsGrid.Section("Limit breaks", "Your own limit breaks 3 when you sit in that role's seat; the other seat of the pair presses the rest. Auto follows LPDU's sheet: tanks and melee by job priority, H1 and H2 by seat, and shows what it gives you on your job in your seat. The Gauntlet always counts limit breaks; Require tank mitigation decides only whether a tank's own mitigation counts at Cosmo Dive and Wild Charge.");
+        SettingsGrid.Section("Limit breaks", "Your own limit breaks 3 when you sit in that role's seat; the other seat of the pair presses the rest. Auto follows LPDU's sheet: tanks and melee by job priority, H1 and H2 by seat, and shows what it gives you on your job in your seat. P6 always counts limit breaks; Require tank mitigation decides only whether a tank's own mitigation counts at Cosmo Dive and Wild Charge.");
         var plan = YourPlan(PerRole.SeatsActive ? null : SettingsGrid.YourSeat(), job);
         if (kind is null or TopP6LimitBreakKind.Tank)
             Overrides.TankLimitBreaks = Combo("Tank:", "##p6gauntlettank", Overrides.TankLimitBreaks, WithAuto(TankLabels, AutoLabel(plan, TopP6LimitBreakKind.Tank)));

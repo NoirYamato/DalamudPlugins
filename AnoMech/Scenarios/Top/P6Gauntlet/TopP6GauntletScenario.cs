@@ -22,7 +22,7 @@ namespace AnoMech.Scenarios.Top.P6Gauntlet;
 // Magic Number 2's reason when the human whose seat holds it pressed its tank limit break 3 at Magic Number 1.
 public sealed class TopP6GauntletScenario : IScenario, IStartsFromAPart
 {
-    public string Name => "Gauntlet";
+    public string Name => "Alpha Omega";
     public IPhase Phase => TopZone.P6;
 
     public void DrawSettings() => settingsWindow.Draw();
@@ -36,7 +36,7 @@ public sealed class TopP6GauntletScenario : IScenario, IStartsFromAPart
     public IReadOnlyList<IScenarioAi> AiStrats => [new TopP6GauntletLpduAi()];
 
     internal const string ResolveYourOwnActionsIsOff =
-        "The Gauntlet needs \"Resolve your own actions\" on in the settings: only it plays your limit breaks in the sim.";
+        "P6 needs \"Resolve your own actions\" on in the settings: only it plays your limit breaks in the sim.";
 
     private const float CosmoMemoryAt = 1.9f;
     private const float UnlimitedWaveCannonAt = 1.9f;

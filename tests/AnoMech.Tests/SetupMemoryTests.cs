@@ -59,6 +59,59 @@ public class SetupMemoryTests
         });
     }
 
+    // A setup kept under a menu entry's old name comes back under its new one: P6's entry was "P6 Gauntlet".
+    [Test]
+    public void ASetupKeptUnderAnEntrysOldNameComesBackUnderItsNewOne()
+    {
+        var memory = new SetupMemory();
+        memory.Scenarios["The Omega Protocol — P6 Gauntlet"] = new ScenarioSetup
+        {
+            Region = "EU",
+            Strat = "[LPDU] Light PF",
+            Settings = ScenarioSettingsSync.Serialize(new TopP6GauntletStateOverrides { StartFrom = TopP6GauntletPart.CosmoMeteor }),
+        };
+        memory.Save(path);
+
+        var restarted = new TopP6GauntletScenario();
+        var loaded = SetupMemory.Load(path);
+        loaded.Find(restarted)!.RestoreSettings(restarted);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(restarted.FullName(), Is.EqualTo("The Omega Protocol — P6 Alpha Omega"));
+            Assert.That(loaded.Scenarios.Keys, Is.EquivalentTo(new[] { restarted.FullName() }));
+            Assert.That(((TopP6GauntletStateOverrides)restarted.SettingsOverrides).StartFrom, Is.EqualTo(TopP6GauntletPart.CosmoMeteor));
+        });
+    }
+
+    // One kept under the new name already is the newer, and stays.
+    [Test]
+    public void ASetupKeptUnderTheNewNameWinsOverTheOldOne()
+    {
+        var memory = new SetupMemory();
+        memory.Scenarios["The Omega Protocol — P6 Gauntlet"] = new ScenarioSetup { Region = "EU", Strat = "old" };
+        memory.Scenarios["The Omega Protocol — P6 Alpha Omega"] = new ScenarioSetup { Region = "EU", Strat = "new" };
+        memory.Save(path);
+
+        var loaded = SetupMemory.Load(path);
+
+        Assert.That(loaded.Scenarios.Keys, Is.EquivalentTo(new[] { "The Omega Protocol — P6 Alpha Omega" }));
+        Assert.That(loaded.Scenarios["The Omega Protocol — P6 Alpha Omega"].Strat, Is.EqualTo("new"));
+    }
+
+    // An entry folded into a whole-phase one keeps its own setup, which is another scenario's: nothing is moved.
+    [Test]
+    public void AFoldedEntrysSetupIsNotMovedOntoTheWholePhase()
+    {
+        var memory = new SetupMemory();
+        memory.Scenarios["The Omega Protocol — P5 Sigma"] = new ScenarioSetup { Region = "EU", Strat = "Standard" };
+        memory.Save(path);
+
+        var loaded = SetupMemory.Load(path);
+
+        Assert.That(loaded.Scenarios.Keys, Is.EquivalentTo(new[] { "The Omega Protocol — P5 Sigma" }));
+    }
+
     // Every scenario's settings, each set away from its default, are the same after a save and a load.
     [Test]
     public void EveryScenariosSettingsComeBackAsTheyWere()

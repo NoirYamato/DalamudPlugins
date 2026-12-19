@@ -47,7 +47,7 @@ public sealed class TopP6AlphaOmega(SimWorld world)
     internal const string MagicNumberMarkRanOut =
         "its mark kills as it runs out unless a healer's limit break 3 lands while it is on everyone";
     internal const string RunMiLanded =
-        "it kills everyone unless Alpha Omega has fallen: the Gauntlet's last melee limit break 3 finishes it, landing after the cast starts and before this damage";
+        "it kills everyone unless Alpha Omega has fallen: the phase's last melee limit break 3 finishes it, landing after the cast starts and before this damage";
 
     private const int LasersPerSet = 4;
 

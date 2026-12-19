@@ -121,7 +121,7 @@ public sealed class TopP6LimitBreaks : IDisposable
     public const string SecondDiveMeleeRule =
         "The second melee limit break 3 goes on Alpha Omega as soon as the first one's refill fills the gauge, early enough to be free before Cosmo Meteor's baits";
     public const string EnrageMeleeRule =
-        "The Gauntlet's last melee limit break 3 must land on Alpha Omega after Run: ****mi*'s cast starts and before its damage lands";
+        "The phase's last melee limit break 3 must land on Alpha Omega after Run: ****mi*'s cast starts and before its damage lands";
 
     public const string YoursWasCutOff = "; yours was cut off";
     public const string YoursMissedAlphaOmega = "; yours wasn't aimed at Alpha Omega";

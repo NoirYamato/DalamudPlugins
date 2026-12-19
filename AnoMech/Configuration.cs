@@ -3,6 +3,7 @@ using System;
 using System.Numerics;
 using AnoMech.Multiplayer;
 using AnoMech.Network;
+using AnoMech.Scenarios;
 
 namespace AnoMech;
 
@@ -18,10 +19,14 @@ public class Configuration : IPluginConfiguration
     // 2: the fight's BGM on for every install (SuppressBgm off), a saved On included.
     internal const int CurrentNoirMechVersion = 2;
 
-    // True when a config saved by an older NoirMech was brought up to date, for the caller to save.
+    // True when a config saved by an older NoirMech was brought up to date, for the caller to save. The last pick follows
+    // a menu entry's new name whatever the version (ScenarioRenames).
     internal bool Upgrade()
     {
-        if (NoirMechVersion >= CurrentNoirMechVersion) return false;
+        var pick = ScenarioRenames.Pick(LastSelectedScenario);
+        var renamed = pick != LastSelectedScenario;
+        LastSelectedScenario = pick;
+        if (NoirMechVersion >= CurrentNoirMechVersion) return renamed;
         if (NoirMechVersion < 1) AutoCollapseWhileRunning = true;
         if (NoirMechVersion < 2) SuppressBgm = false;
         NoirMechVersion = CurrentNoirMechVersion;
