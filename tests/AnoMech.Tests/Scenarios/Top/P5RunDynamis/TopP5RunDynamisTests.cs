@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Numerics;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Native.Interfaces;
+using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Top;
 using AnoMech.Scenarios.Top.P5RunDynamis;
@@ -11,15 +13,17 @@ namespace AnoMech.Tests;
 
 // The whole of P5 as one run, on the phase's clock from Omega-M's arrival: Delta, Sigma and Omega on one Omega, with the
 // Solar Rays and swings between them. A run from the start begins at 13.38 on that clock, so a time below is the
-// phase's less 13.38 for a whole run, and less the part's FightClock for a later start.
+// phase's less 13.38 for a whole run, and less the part's FightClock for a later start. With the bots' tanks, a warrior
+// main tank and a paladin off tank, the strat plays the tanks so:
 //
 //   phase  run    the strat and the fight
-//   19.59   6.21  Solar Ray 1 on the main tank (both tanks either side of the party's line)
-//   25.0   11.62  the off tank's Provoke, for the second hit (27.73)
+//   16.46   3.08  Omega-M on the main tank
+//   17.0    3.62  the off tank's Provoke ahead of Solar Ray 1 (19.59), its Hallowed Ground at 21.6 for both hits
 //   34.18  20.80  Delta
-//  100.5   87.12  the off tank under Solar Ray 2 (101.48), its invulnerability at 103.5 for both hits
+//  100.5   87.12  the tanks either side for Solar Ray 2 (101.48) on the off tank, the main tank's Provoke at 106.9 for
+//                 the second hit (109.62)
 //  114.28 100.90  Sigma
-//  187.3  173.92  the main tank's Provoke, its invulnerability at 192.5 for Solar Ray 3 (190.85)
+//  187.6  174.22  the main tank under Solar Ray 3 (190.85), its Holmgang at 192.5 for both hits
 //  206.32 192.94  Omega
 //  274.07 260.69  Solar Ray 4 on the main tank, the off tank's Provoke at 279.5 for the second hit (282.21)
 public class TopP5RunDynamisTests
@@ -29,9 +33,11 @@ public class TopP5RunDynamisTests
     private const uint SolarRaySecond = ActionId.SolarRay_81AD;
     private const uint HallowedGround = 30;
     private const uint Holmgang = 43;
+    private const uint Superbolide = 16152;
 
-    private static readonly Vector2 OffTankForTheFirstRay = new(4.5f, -4f);
-    private static readonly Vector2 OffTankUnderTheSecondRay = new(0f, -5.7f);
+    private static readonly Vector2 UnderTheRay = new(0f, -5.7f);
+    private static readonly Vector2 MainTankForASwap = new(-4.5f, -4f);
+    private static readonly Vector2 OffTankForASwap = new(4.5f, -4f);
 
     private static float Run(float phase) => phase - WholeRunStarts;
 
@@ -44,19 +50,27 @@ public class TopP5RunDynamisTests
     }
 
     // The first hit leaves its tank vulnerable, so the second goes at the other tank unless the first takes both under
-    // its invulnerability: the off tank both of the second, the main tank both of the third. Each finds its tank alone.
-    [Test]
-    public void EachSolarRayGoesAtTheTanksTheStratHandsOmegaTo()
+    // its invulnerability, which LPDU's sheet gives each pair of jobs at two of the four rays. Each finds its tank
+    // alone. A tank seat on a job with no invulnerability plays as its bot's job would, the run pressing for it.
+    [TestCase(null, null, "OT OT OT MT MT MT MT OT")]
+    [TestCase(MainTank, JobId.DarkKnight, "OT OT OT MT MT MT MT OT")]
+    [TestCase(MainTank, JobId.Gunbreaker, "OT OT MT MT MT OT OT MT")]
+    [TestCase(MainTank, JobId.Paladin, "OT OT OT MT MT MT MT OT")]
+    [TestCase(OffTank, JobId.Warrior, "MT OT OT OT MT MT MT OT")]
+    [TestCase(OffTank, JobId.DarkKnight, "MT OT OT OT MT MT MT OT")]
+    [TestCase(OffTank, JobId.Gunbreaker, "MT OT OT OT MT MT MT OT")]
+    [TestCase(MainTank, JobId.WhiteMage, "OT OT OT MT MT MT MT OT")]
+    [TestCase(OffTank, JobId.Scholar, "OT OT OT MT MT MT MT OT")]
+    public void EachSolarRayGoesAtTheTanksTheSheetGivesTheirJobs(PartyRole? player, JobId? job, string tanks)
     {
-        var run = Play(null, Random.Shared.Next());
+        var run = Play(null, Random.Shared.Next(), player: player, job: job);
         var hits = run.Rows.Where(r => r["kind"] == "ability" && (r["id"] == $"{SolarRayFirst}" || r["id"] == $"{SolarRaySecond}"))
             .OrderBy(Time).ToList();
         var shown = string.Join(", ", hits.Select(h => $"{h["id"]}@{Time(h):F2} -> {Seat(run, h["target"])} {h["detail"]}"));
 
         Assert.Multiple(() =>
         {
-            Assert.That(hits.Select(h => Seat(run, h["target"])),
-                Is.EqualTo(new[] { MainTank, OffTank, OffTank, OffTank, MainTank, MainTank, MainTank, OffTank }), shown);
+            Assert.That(string.Join(" ", hits.Select(h => Short(Seat(run, h["target"])))), Is.EqualTo(tanks), shown);
             Assert.That(hits.Where(h => h["id"] == $"{SolarRaySecond}").Select(Time),
                 Is.EqualTo(TopP5RunDynamisScenario.SolarRays.Select(r => Run(r + TopP5RunDynamisScenario.SecondRayAfter))).Within(0.05f), shown);
             Assert.That(hits.Select(h => h["detail"]), Has.All.StartWith("hits=1 "), shown);
@@ -104,13 +118,15 @@ public class TopP5RunDynamisTests
         Assert.That(dealt, Is.EquivalentTo(Gained(whole, Run(pieceStarts), Run(pieceStarts) + 20f)), $"seed {seed}");
     }
 
-    // A later start opens on the tank the next ray goes at: Omega-M on the off tank for Sigma, Omega-F on the main tank
-    // for Omega, its first Solar Ray 2 s in.
-    [TestCase(TopP5RunDynamisPart.Sigma, OffTank)]
-    [TestCase(TopP5RunDynamisPart.Omega, MainTank)]
-    public void ALaterStartOpensOnTheTankTheNextRayGoesAt(TopP5RunDynamisPart part, PartyRole tank)
+    // A later start spawns Omega-M on the off tank for Sigma and Omega-F on the main tank for Omega, as the bots' tanks
+    // leave it, and its first Solar Ray, 2 s in, goes at the tank the sheet gives it: with a gunbreaker main tank that
+    // tank Provokes it first for its Superbolide.
+    [TestCase(TopP5RunDynamisPart.Sigma, null, null, OffTank)]
+    [TestCase(TopP5RunDynamisPart.Omega, null, null, MainTank)]
+    [TestCase(TopP5RunDynamisPart.Sigma, MainTank, JobId.Gunbreaker, MainTank)]
+    public void ALaterStartsFirstRayGoesAtTheTankTheSheetGivesIt(TopP5RunDynamisPart part, PartyRole? player, JobId? job, PartyRole tank)
     {
-        var run = Play(part, Random.Shared.Next());
+        var run = Play(part, Random.Shared.Next(), player: player, job: job);
         var rays = run.Rows.Where(r => r["kind"] == "cast" && r["id"] == $"{SolarRayFirst}").ToList();
 
         Assert.Multiple(() =>
@@ -123,46 +139,80 @@ public class TopP5RunDynamisTests
 
     // ---- what the rays punish
 
-    // An off tank that holds its spot but never Provokes leaves the second hit on the main tank, still vulnerable.
     [Test]
-    public void AnOffTankThatNeverProvokesLeavesTheSecondHitOnTheVulnerableMainTank()
+    public void APaladinOffTankWithoutItsHallowedGroundDiesToTheFirstRaysSecondHit()
         => NegativeRun.Negative<TopP5RunDynamisScenario>(OffTank)
-            .TeleportAt(Run(23.0f), to: OffTankForTheFirstRay)
+            .TeleportAt(Run(18.0f), to: UnderTheRay)
+            .ShouldKill(SolarRaySecond, OffTank);
+
+    // A main tank that holds its spot but never Provokes leaves the second hit on the off tank, still vulnerable.
+    [Test]
+    public void AMainTankThatNeverProvokesLeavesTheSecondRaysSecondHitOnTheVulnerableOffTank()
+        => NegativeRun.Negative<TopP5RunDynamisScenario>(MainTank)
+            .TeleportAt(Run(100.0f), to: MainTankForASwap)
+            .ShouldKill(SolarRaySecond, OffTank);
+
+    // Beside a warrior main tank a dark knight off tank swaps at the first ray, so one that never Provokes leaves the
+    // second hit on the main tank.
+    [Test]
+    public void ADarkKnightOffTankThatNeverProvokesLeavesTheFirstRaysSecondHitOnTheMainTank()
+        => NegativeRun.Negative<TopP5RunDynamisScenario>(OffTank)
+            .Overrides<TopP5RunDynamisStateOverrides>(_ => ((FakeBattleCharas)Natives.BattleCharas).Player.ClassJob = (byte)JobId.DarkKnight)
+            .TeleportAt(Run(15.0f), to: OffTankForASwap)
             .ShouldKill(SolarRaySecond, MainTank);
 
     [Test]
-    public void AnOffTankWithoutItsInvulnerabilityDiesToTheSecondRaysSecondHit()
-        => NegativeRun.Negative<TopP5RunDynamisScenario>(OffTank)
-            .TeleportAt(Run(100.0f), to: OffTankUnderTheSecondRay)
-            .ShouldKill(SolarRaySecond, OffTank);
+    public void AMainTankWithoutItsInvulnerabilityDiesToTheThirdRaysSecondHit()
+        => NegativeRun.Negative<TopP5RunDynamisScenario>(MainTank)
+            .Overrides<TopP5RunDynamisStateOverrides>(o => o.StartFrom = TopP5RunDynamisPart.Omega)
+            .TeleportAt(1.0f, to: UnderTheRay)
+            .ShouldKill(SolarRaySecond, MainTank);
 
     [Test]
     public void ANonTankInASolarRayDies()
         => NegativeRun.Negative<TopP5RunDynamisScenario>(RegenHealer)
-            .TeleportAt(Run(100.0f), to: OffTankUnderTheSecondRay + new Vector2(0f, 0.8f))
+            .TeleportAt(Run(100.0f), to: OffTankForASwap + new Vector2(0f, 0.8f))
             .ShouldKill(SolarRayFirst, RegenHealer);
+
+    // ---- a human tank's own presses
 
     // The human's own invulnerability counts with "Resolve your own actions" on, through its JobActions row, and off,
     // heard as it is pressed.
     [TestCase(false)]
     [TestCase(true)]
-    public void AnOffTankThatPressesItsInvulnerabilityTakesBothHits(bool resolveOwnActions)
+    public void APaladinOffTankThatPressesItsHallowedGroundTakesBothOfTheFirstRaysHits(bool resolveOwnActions)
     {
         var run = ScenarioRun.Execute(typeof(TopP5RunDynamisScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
         {
             PlayerRole = OffTank,
-            StopAt = Run(113.0f),
+            StopAt = Run(32.0f),
             WriteArtifactsOnFailure = false,
             UserActionsEnabled = resolveOwnActions,
-            Takeovers = [new Takeover(Run(100.0f), OffTankUnderTheSecondRay)],
-            Probe = p => { if (p.Crossed(Run(103.5f))) TopP6HumanMitigation.PressNow(p.World, [HallowedGround]); },
+            Takeovers = [new Takeover(Run(18.0f), UnderTheRay)],
+            Probe = p => { if (p.Crossed(Run(21.6f))) TopP6HumanMitigation.PressNow(p.World, [HallowedGround]); },
         });
 
         Assert.That(run.Passed, run.ToString);
     }
 
     [Test]
-    public void AMainTankThatPressesItsInvulnerabilityTakesTheThirdRay()
+    public void AGunbreakerMainTankThatPressesItsSuperbolideTakesBothOfTheSecondRaysHits()
+    {
+        var run = ScenarioRun.Execute(typeof(TopP5RunDynamisScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            PlayerRole = MainTank,
+            StopAt = Run(113.0f),
+            WriteArtifactsOnFailure = false,
+            Overrides = _ => ((FakeBattleCharas)Natives.BattleCharas).Player.ClassJob = (byte)JobId.Gunbreaker,
+            Takeovers = [new Takeover(Run(100.6f), UnderTheRay)],
+            Probe = p => { if (p.Crossed(Run(103.5f))) TopP6HumanMitigation.PressNow(p.World, [Superbolide]); },
+        });
+
+        Assert.That(run.Passed, run.ToString);
+    }
+
+    [Test]
+    public void AMainTankThatPressesItsHolmgangTakesBothOfTheThirdRaysHits()
     {
         var run = ScenarioRun.Execute(typeof(TopP5RunDynamisScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
         {
@@ -170,19 +220,34 @@ public class TopP5RunDynamisTests
             StopAt = 14.0f,
             WriteArtifactsOnFailure = false,
             Overrides = o => ((TopP5RunDynamisStateOverrides)o).StartFrom = TopP5RunDynamisPart.Omega,
-            Takeovers = [new Takeover(1.0f, new Vector2(-2.1f, -5.08f))],
+            Takeovers = [new Takeover(1.0f, UnderTheRay)],
             Probe = p => { if (p.Crossed(3.0f)) TopP6HumanMitigation.PressNow(p.World, [Holmgang]); },
         });
 
         Assert.That(run.Passed, run.ToString);
     }
 
-    [Test]
-    public void AMainTankWithoutItsInvulnerabilityDiesToTheThirdRaysSecondHit()
-        => NegativeRun.Negative<TopP5RunDynamisScenario>(MainTank)
-            .Overrides<TopP5RunDynamisStateOverrides>(o => o.StartFrom = TopP5RunDynamisPart.Omega)
-            .TeleportAt(1.0f, to: new Vector2(-2.1f, -5.08f))
-            .ShouldKill(SolarRaySecond, MainTank);
+    // A healer the Role setting seats in the main tank's seat can press neither, so the run Provokes for it at the second
+    // ray and puts a warrior's Holmgang on it at the third, and a player who only holds the spot lives.
+    [TestCase(TopP5RunDynamisPart.Sigma, -4.5f, -4f)]
+    [TestCase(TopP5RunDynamisPart.Omega, 0f, -5.7f)]
+    public void ATankSeatOnAJobWithNoInvulnerabilityHasTheRunPressForIt(TopP5RunDynamisPart part, float x, float z)
+    {
+        var run = ScenarioRun.Execute(typeof(TopP5RunDynamisScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            PlayerRole = MainTank,
+            StopAt = 14.0f,
+            WriteArtifactsOnFailure = false,
+            Overrides = o =>
+            {
+                ((FakeBattleCharas)Natives.BattleCharas).Player.ClassJob = (byte)JobId.WhiteMage;
+                ((TopP5RunDynamisStateOverrides)o).StartFrom = part;
+            },
+            Takeovers = [new Takeover(1.5f, new Vector2(x, z))],
+        });
+
+        Assert.That(run.Passed, run.ToString);
+    }
 
     private sealed record Played(IReadOnlyList<Dictionary<string, string>> Rows, Dictionary<string, PartyRole> Seats,
         SortedDictionary<float, Dictionary<PartyRole, int>> Stacks);
@@ -190,16 +255,19 @@ public class TopP5RunDynamisTests
     // The Dynamis every seat carries, read at each of `StackReads` the run passes.
     private static readonly float[] StackReads = [Run(114.2f), Run(114.4f), Run(206.2f), Run(206.4f)];
 
-    private static Played Play(TopP5RunDynamisPart? part, int seed, Action<TopP5RunDynamisStateOverrides>? set = null)
+    private static Played Play(TopP5RunDynamisPart? part, int seed, Action<TopP5RunDynamisStateOverrides>? set = null,
+        PartyRole? player = null, JobId? job = null)
     {
         SimTimeline? timeline = null;
         var seats = new Dictionary<string, PartyRole>();
         var stacks = new SortedDictionary<float, Dictionary<PartyRole, int>>();
         var run = ScenarioRun.Execute(typeof(TopP5RunDynamisScenario), 0, seed, new ScenarioRunOptions
         {
+            PlayerRole = player,
             WriteArtifactsOnFailure = false,
             Overrides = overrides =>
             {
+                if (job is { } playersJob) ((FakeBattleCharas)Natives.BattleCharas).Player.ClassJob = (byte)playersJob;
                 var o = (TopP5RunDynamisStateOverrides)overrides;
                 o.StartFrom = part;
                 set?.Invoke(o);
@@ -221,6 +289,8 @@ public class TopP5RunDynamisTests
     private static float Time(Dictionary<string, string> row) => float.Parse(row["t"], CultureInfo.InvariantCulture);
 
     private static PartyRole? Seat(Played run, string target) => run.Seats.TryGetValue(target, out var role) ? role : null;
+
+    private static string Short(PartyRole? seat) => seat switch { MainTank => "MT", OffTank => "OT", _ => $"{seat}" };
 
     private static string Show(Dictionary<PartyRole, int> stacks) => string.Join(", ", stacks.Select(s => $"{s.Key} {s.Value}"));
 

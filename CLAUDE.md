@@ -46,7 +46,8 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   rolls from a fork of the run's stream, and in Sigma's and Omega's overrides and States a pin of the seats the part
   before left Quickening Dynamis on (`TopDynamis.cs`); upstream's three entries off the menu, their files and tests
   kept; in Core, `Core/Game/Party/HeardInvulnerabilities.cs` (a human tank's own invulnerability heard with "Resolve
-  your own actions" off) and, in `TankPresses`, a debug-driven player's invulnerability status put on as a bot's is;
+  your own actions" off) and, in `TankPresses`, a debug-driven player's invulnerability status put on as a bot's is,
+  `HasAnInvulnerability`, and a stand-in tank job whose status is put on a seat whose own job has none;
 - TOP P6 (below), in upstream's `TopZone.P6` phase:
   - the P6 Gauntlet (`Scenarios/Top/P6Gauntlet/`, shown as "Alpha Omega"), all of P6 as one scenario with an
     `[LPDU] Light PF` strat. It
@@ -1370,19 +1371,30 @@ or multiplayer.
   first's vulnerability short of a tank's invulnerability (`TopP5Actions`); and two swings after each pair of rays,
   Omega-M's (7C01) after the first two and Omega-F's (7C02) after the last two, 30.77 and 33.81, 112.66 and 115.70,
   202.02 and 205.06, 285.25 and 288.28.
-- The tanks, LPDU's plan for the rays (UNVERIFIED picks, no source fixing their spots or times): the first ray on the
-  main tank and its second hit on the off tank by its Provoke at 25.0; the second ray's both hits on the off tank under
-  its invulnerability (103.5); the main tank Provokes at 187.3 and takes the third ray's both under its own (192.5);
-  the fourth ray on the main tank and its second hit on the off tank by its Provoke at 279.5. The rest stand in two
-  columns 5.7 to 7.3 y south of Omega. The strat presses only for a seat nobody presses for; a human tank presses its
-  own, its invulnerability heard with "Resolve your own actions" off too (`HeardInvulnerabilities`).
+- The tanks: LPDU's TOP mitigation sheet by the two tanks' jobs (the user's source, 2026-12-19;
+  `TopP5RunDynamisTankPlan`). Two rays are taken whole, both hits, by one tank under its invulnerability, and the
+  other two are swapped, the second hit going to the other tank by its Provoke: with a paladin, the paladin (the off
+  tank, of two) takes the first ray under Hallowed Ground and the other tank the second if a gunbreaker, else the
+  third; with none, the lower of the two by warrior, dark knight, gunbreaker (the off tank, of two of one job) takes
+  the second and the other the third. The sheet's rows: WAR/DRK, WAR/GNB and DRK/GNB swap, invuln, invuln, swap;
+  WAR/PLD and DRK/PLD invuln, swap, invuln, swap; GNB/PLD invuln, invuln, swap, swap. Omega is on the main tank as the
+  first ray is cast, so the tank to take a ray's first hit Provokes ahead of it where needed (17.0, 99.9, 189.3,
+  272.5), a swap's other tank Provokes after the first hit (25.0, 106.9, 196.3, 279.5) and an invulnerability goes up
+  about 3 s before the first hit lands (21.6, 103.5, 192.5, 276.0). A tank seat on a job with no invulnerability (the
+  Role setting) plays as its bot's job: the run Provokes for it and puts that job's invulnerability status on it. The
+  spots and every time are UNVERIFIED picks: an invulnerable ray's tank 5.7 y north of Omega and the other 3 y north
+  and 7 y aside, a swap's two 4 y north and 4.5 y either side, and the rest in two columns 5.7 to 7.3 y south. The
+  strat presses only for a seat nobody presses for; a human tank presses its own, its invulnerability heard with
+  "Resolve your own actions" off too (`HeardInvulnerabilities`).
 - A later start spawns Omega as the part before leaves it (from Sigma Omega-M targetable on the off tank, from Omega
   Omega-F's form on the main tank) and puts the party where the strat's last move before the start sent it.
 - UNVERIFIED: that the phase's track starts with Omega-M's arrival, the rays' damage delay (0.6 s), and every strat spot
   and time between the parts.
 - Each part's bot movement is still held by its own suites (Delta's and Omega's LPDU human and margin tests);
-  `TopP5RunDynamisTests` holds the run (one Omega through the phase, each ray on the tank the strat hands Omega to, the
-  Dynamis carried on, a later start's roll and tank, each tank's mistake at the rays). The soak filter is
+  `TopP5RunDynamisTests` holds the run (one Omega through the phase, each ray on the tanks the sheet gives their jobs,
+  with the player in either tank seat on each tank job and on a non-tank job, the Dynamis carried on, a later start's
+  roll and tank, each tank's mistake at the rays, and a human tank's own invulnerability taking both hits), and
+  `TopP5RunDynamisTankPlanTests` the sheet's row for every pair of tank jobs. The soak filter is
   `FullyQualifiedName~ScenarioCatalogTests&Name~Run&Name~Dynamis`.
 - In-game checks owed: Omega-M's arrival and Omega-F's form on a later start, the rays' bars and second hits, the
   swings, the Provokes and invulnerabilities, and a start at each part.
@@ -4313,7 +4325,8 @@ tests, then UWU's, then the gate) and, if all green, the publish.
   or its tank limit break 3 as a player does. With "Resolve your own actions" off their JobActions rows play nothing,
   so a bot's statuses are put on here (an invulnerability's 10 s, a limit break 3's 8 s on every living member); the
   player's seat is pressed through `UseAction`, which only a headless run's debug bot acts on. A limit break 3 needs a
-  full gauge and empties it.
+  full gauge and empties it. Given a stand-in job (TOP's Run: Dynamis), a seat whose own job has no invulnerability
+  takes that job's status with no press.
 
 ## UCoB P5 Golden Bahamut
 `Scenarios/Ucob/P5GoldenBahamut/` in upstream's `UcobZone.P5`: from 40 s after Teraflare, the party already raised by

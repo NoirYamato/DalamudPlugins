@@ -45,11 +45,20 @@ public static class TankPresses
 
     public static bool LimitBreak3Up(SimCharacter member) => LimitBreak3Statuses.Values.Any(member.HasStatus);
 
-    // Its job's own; nothing for a seat whose job has none. A debug-driven player's press plays nothing with "Resolve your
-    // own actions" off, so its status is put on here, as a bot's is.
-    public static void Invulnerability(SimCharacter by)
+    public static bool HasAnInvulnerability(uint classJob) => Invulnerabilities.ContainsKey((JobId)classJob);
+
+    // Its job's own. A debug-driven player's press plays nothing with "Resolve your own actions" off, so its status is put
+    // on here, as a bot's is. A seat whose job has none gets nothing, or, given a stand-in tank job, that job's status, put
+    // on with no press, for a run that stands a tank's duty in for a player who can't press one.
+    public static void Invulnerability(SimCharacter by, JobId? standIn = null)
     {
-        if (by is not ISimPartyMember seat || !by.IsAlive() || !Invulnerabilities.TryGetValue((JobId)seat.ClassJob, out var invulnerability)) return;
+        if (by is not ISimPartyMember seat || !by.IsAlive()) return;
+        if (!Invulnerabilities.TryGetValue((JobId)seat.ClassJob, out var invulnerability))
+        {
+            if (standIn is { } job && Invulnerabilities.TryGetValue(job, out var stoodIn) && !by.HasStatus(stoodIn.StatusId))
+                by.AddStatus(stoodIn.StatusId, InvulnerabilityLasts);
+            return;
+        }
         seat.UseAction(invulnerability.ActionId);
         var playsNothing = by is SimPartyNpc || (by is SimPlayer && DebugBotControl.Enabled && !Natives.UserActions.Enabled);
         if (playsNothing && !by.HasStatus(invulnerability.StatusId)) by.AddStatus(invulnerability.StatusId, InvulnerabilityLasts);
