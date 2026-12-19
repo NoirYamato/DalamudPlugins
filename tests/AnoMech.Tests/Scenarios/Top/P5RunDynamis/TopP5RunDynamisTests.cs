@@ -5,7 +5,10 @@ using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Top;
+using AnoMech.Scenarios.Top.P5Delta;
+using AnoMech.Scenarios.Top.P5Omega;
 using AnoMech.Scenarios.Top.P5RunDynamis;
+using AnoMech.Scenarios.Top.P5Sigma;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Top.TopConstants;
 
@@ -47,6 +50,16 @@ public class TopP5RunDynamisTests
         var run = Play(null, Random.Shared.Next());
 
         Assert.That(run.Rows.Count(r => r["kind"] == "spawn" && r["id"] == $"{BNpcBaseId.OmegaMDynamis}"), Is.EqualTo(1));
+    }
+
+    // Each part plays its scenario's first strat, LPDU's in all three; Sigma's is upstream's under LPDU's name.
+    [Test]
+    public void EachPartPlaysItsScenariosLpduStrat()
+    {
+        var firsts = new IScenario[] { new TopP5DeltaScenario(), new TopP5SigmaScenario(), new TopP5OmegaScenario() }
+            .Select(s => (s.AiStrats[0].Name, s.AiStrats[0].Group));
+
+        Assert.That(firsts, Has.All.EqualTo(("[LPDU] Light PF", "EU")));
     }
 
     // The first hit leaves its tank vulnerable, so the second goes at the other tank unless the first takes both under

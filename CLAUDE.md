@@ -40,6 +40,9 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
 - TOP P5 Omega (below): the EU `[LPDU] Light PF` strat (`TopP5OmegaLpduAi`), listed first in `AiStrats` so EU and
   it are the default pick; upstream's strat is index 1 and gains `Group => "NA"`, and its scenario tests pass
   `NaStrat = 1`;
+- TOP P5 Sigma (below, played only in Run: Dynamis): the EU `[LPDU] Light PF` strat (`TopP5SigmaLpduAi`), upstream's
+  strat under LPDU's name and group, listed first in `AiStrats`; upstream's strat is index 1 and gains
+  `Group => "NA"`, which its Tuufless strat, a subclass at index 2, inherits;
 - TOP P5 Run: Dynamis (below): upstream's Delta, Sigma and Omega played as one, "Run: Dynamis"
   (`Scenarios/Top/P5RunDynamis/`), with Omega's Solar Rays and swings between them (`TopP5Actions.cs`, kept out of
   upstream's `TopActions.cs`); in upstream's three scenarios a `Play` that takes up the Omega the part before left and
@@ -1351,6 +1354,17 @@ Upstream's `Scenarios/Top/P5Omega/` with NoirMech's EU strat in front; tests pas
   (from 1.1s it can be caught). The human suite's walkers react up to 0.9s late and its sprinter 1.2s.
 - Change bot movement only with `TopP5OmegaLpduHumanTests` and `TopP5OmegaLpduMarginTests` green.
 
+## TOP P5 Sigma
+Upstream's `Scenarios/Top/P5Sigma/`, off the menu since Run: Dynamis plays it, with NoirMech's EU strat in front:
+`TopP5SigmaLpduAi` is upstream's strat (`TopP5SigmaAi`) under the name `[LPDU] Light PF` and the EU group, since LPDU
+plays Sigma as NA does (the user's word, 2026-12-19).
+- The LPDU strats post's two Sigma lines are what upstream's tower spots do: on a mid (close) glitch each soaker
+  stands in the middle of its tower, 17 y out as the towers are, and on a far glitch on its outer edge as far out as
+  it goes, 19 y, the towers' 3 y reaching 20. The macro the post points to for who soaks where was not read, so the
+  seats are upstream's.
+- Upstream's strat is index 1 and gains `Group => "NA"`, which its Tuufless strat, a subclass at index 2, inherits;
+  upstream's tests play the first strat, which plays as upstream's does. `TopP5SigmaLpduAiTests` holds the order.
+
 ## TOP P5 Run: Dynamis
 `Scenarios/Top/P5RunDynamis/`, "Run: Dynamis" (the fight's name for the phase), in the `TopZone.P5` phase: the whole
 phase, from Omega-M's arrival through Omega's run of the Hello Worlds, in three parts (`TopP5RunDynamisParts`, Start
@@ -1359,9 +1373,9 @@ Sigma (99.48) and Omega (188.85). The user's ask, as Omega Reconfigured's. Upstr
 off the menu, their files, NA and Tuufless strats and tests kept. One strat, EU `[LPDU] Light PF`; party-only, no solo
 or multiplayer.
 - Each part is upstream's scenario's `Play` from its own start (Delta 34.18, Sigma 114.28, Omega 206.32, each about 2 s
-  before its Run: ****mi* cast), on the run's one Omega, with that scenario's first strat (Delta's and Omega's LPDU,
-  Sigma's upstream "Standard", as no LPDU Sigma is built: the default the user left standing, 2026-12-18) and its own
-  settings rows, rolled from a fork of the run's stream (`"top-p5-delta"`, `"top-p5-sigma"`, `"top-p5-omega"`).
+  before its Run: ****mi* cast), on the run's one Omega, with that scenario's first strat, LPDU's (Sigma's is
+  upstream's under LPDU's name, TOP P5 Sigma), and its own settings rows, rolled from a fork of the run's stream
+  (`"top-p5-delta"`, `"top-p5-sigma"`, `"top-p5-omega"`).
 - Each part carries on the Quickening Dynamis the part before left (`TopDynamis`): Sigma deals its stacks to the six
   seats that carry one when six do (`DynamisPin`), and Omega its doubles to the four that carry two when four do
   (`DoubleDynamisPin`); otherwise, and on a later start, the part rolls its own.
