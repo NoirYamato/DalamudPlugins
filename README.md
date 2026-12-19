@@ -65,10 +65,7 @@ All using default NA pf strats unless noted otherwise:
     - P4 Usurper and Oracle _EU_ [\[LPDU\] Light PF](https://raidplan.io/plan/scWeh81_SDmJyOsn), from Materialization to their fall, with [fast dragons](https://raidplan.io/plan/PPZ2sl43DYxq2vZ8) for Crystallize Time, starting at any of its three parts (no health or enrage)
     - P5 Pandora _EU_ \[LPDU\] Light PF, from Fulgent Blade to her fall, all three cycles, with the tank limit break 3 for Pandora's Box and the melee limit break 3 for Paradise Lost, starting at any of its six parts (no health)
 - The Omega Protocol (Ultimate)
-    - P2 Party Synergy
-      - EU (default)
-        - [\[LPDU\] BPOG/GOPB](https://ff14.toolboxgaming.space/?id=502396712985961&preview=1)
-      - NA pf
+    - P2 Omega-M and Omega-F _EU_ \[LPDU\] Light PF: Firewall and the Solar Rays, Party Synergy ([\[LPDU\] BPOG/GOPB](https://ff14.toolboxgaming.space/?id=502396712985961&preview=1)) and Limitless Synergy into Cosmo Memory, starting at any of its three parts (no health or enrage)
     - P3 Omega Reconfigured _EU_ \[LPDU\] Light PF: the [Intermission](https://raidplan.io/plan/46r495ZATq3kCqz1), [Hello World](https://ff14.toolboxgaming.space/?id=702399575985961&preview=1) and [Monitors](https://ff14.toolboxgaming.space/?id=736282987145761&preview=1), from the end of P2 to the phase's end, starting at any of its three parts; automarkers on or off
     - P4 Blue Screen _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=595188367474761&preview=1)
     - P5 Run: Dynamis _EU_: Delta ([\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=955389449416761&preview=1)), Sigma (NA pf) and Omega ([\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=955389449416761&preview=1), with the Hello World layout of [Tessan's visual guide](https://youtu.be/qNdjZOgCU1I?t=2310)), with Omega's Solar Rays between them and Quickening Dynamis carried on, starting at any of its three parts; automarkers on or off

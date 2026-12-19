@@ -6,7 +6,12 @@ NoirMech is a fork of [AnoMech](https://github.com/anomek/AnoMech). `AGENTS.md` 
 stays byte-identical to upstream; this file adds only what NoirMech changes. NoirMech stands on upstream's release
 v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
 - the rename (below);
-- TOP P2 Party Synergy: the EU `[LPDU] BPOG/GOPB` strat (`TopP2PartySynergyLpduAi`), listed first in
+- TOP P2 (below): "Omega-M and Omega-F" (`Scenarios/Top/P2OmegaMF/`), the whole phase as one scenario in upstream's
+  `TopZone.P2` phase, upstream's Party Synergy entry off the menu, its files and tests kept; `TopP2Constants.cs` and
+  `TopP2Actions.cs` (P2 ids and actions beyond Party Synergy's, kept out of upstream's `TopConstants.cs` and
+  `TopActions.cs`); in upstream's `TopP2PartySynergyScenario.cs`, `Run` split into an internal `Play` that takes up the
+  run's two Omegas and rolls from a stream it is handed; and in upstream's Party Synergy, NoirMech's EU strat:
+  the EU `[LPDU] BPOG/GOPB` strat (`TopP2PartySynergyLpduAi`), listed first in
   `AiStrats` so EU and it are the default pick (upstream's NA strat is index 1), `Group => "NA"` on upstream's
   strat, and no Spotlight in solo runs (upstream's `Run_Spotlight` takes `solo` and returns at once; a solo stack
   target stood alone and died). Its eye-spread spots are
@@ -256,6 +261,9 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
 - upstream's FRU P4 Crystallize Time settings window reads its "Your debuffs" pick back from the overrides every
   frame, as every other settings window does, so a kept setup, a replay or a host's settings show there (one line and
   a `using`);
+- upstream's `Direction` (`Scenarios/ScenarioStates.cs`) names its constructor's parameter for its property
+  (`radiansFromNorth`), so `System.Text.Json` reads one back: a row of it (UMAD's P2 Forsaken and P4 Kefka Says, TOP's
+  Run: Dynamis) kept in a setup or sent to peers failed the whole scenario's settings as they were read;
 - test support for runs back to back: `FakeFramework` models `RunOnTick` on a clock `FakeGame.Frame` moves,
   `TimelineScenario` takes settings overrides and conflicts, and `tests/AnoMech.Tests/Support/PracticeRun.cs`;
 - `tools/upstream-check.ps1`, a preview of merging an AnoMech ref (below);
@@ -834,10 +842,11 @@ anywhere, since they hold other players' names.
   average), Provoke's 0.38 s, and the six the user kept.
 
 ## LPDU strat timing
-Moves are timed like upstream's NA strat; the symbol flex at 8.5s is the only extra step. The flex has no
-`arrivalTime` so it is done before the dodge is planned: `AiManager`'s deferred `MoveTo` can't be cancelled and
-measures its delay from where the bot stands when the move fires, so a flex still walking at 11s made the
-dodge's 14.8s deadline lose a bot in 21-29% of seeds (a 10s flex). Keep each `arrivalTime` before the next move,
+Moves are timed like upstream's NA strat; the symbol flex at 8.5s is the only extra step. The flexers sprint the flex
+alone, with no `arrivalTime`, while the rest hold their spots, so it is done before the dodge is planned (a flex across
+can be 18.4 y): `AiManager`'s deferred `MoveTo` can't be cancelled and measures its delay from where the bot stands
+when the move fires, so a flex still walking at 11s made the dodge's 14.8s deadline lose a bot in 21-29% of seeds, and
+a walk still going as the next move is planned fails the strat lint. Keep each `arrivalTime` before the next move,
 and give every strat a `Group`. `selectedAi` is an index into `AiStrats`, and the main window opens a scenario on
 the first strat and its region unless `SetupMemory` kept a pick for it, so the order sets the default. Reorder only
 after updating every test that passes a strat index (the scenario's own tests, `GamePauseTests`); the index isn't
@@ -861,9 +870,9 @@ says what it puts in place.
   strat shifts every beat at or after the start by the start and puts each seat where its last beat before the start
   sent it (`Core/Game/Ai/LastSpots.cs`). Each part's setup was checked against a whole run at the same moment (party
   statuses and stacks, the enemies up, where they stand and what they carry, tethers, the floor).
-- They are TOP P3 Omega Reconfigured, P5 Run: Dynamis and P6 Alpha Omega (the Gauntlet), DSR P3 Nidhogg, every TEA
-  phase (Living Liquid with Limit Cut, BJCC, Alexander Prime, Perfect Alexander), every UWU phase, every UCoB phase and
-  every FRU phase.
+- They are TOP P2 Omega-M and Omega-F, P3 Omega Reconfigured, P5 Run: Dynamis and P6 Alpha Omega (the Gauntlet), DSR
+  P3 Nidhogg, every TEA phase (Living Liquid with Limit Cut, BJCC, Alexander Prime, Perfect Alexander), every UWU phase,
+  every UCoB phase and every FRU phase.
 - A status carried into a later start runs from when it shows: one an action puts on as its bar releases (a buster's
   vulnerability) from the release (`EnemyAction.ReleasesAfter`), one its hit's effect result shows
   (`delayToEffectResult`, UCoB P2's Fire and Ice) from the resolve plus the damage delay. Timed from the hit instead,
@@ -1051,6 +1060,10 @@ stays through the freeze and Drill's replay.
 - Every settings window reads its picks back from the overrides every frame, so a kept setup, a replay or a host's
   settings show there. Upstream's FRU P4 Crystallize Time window alone kept its "Your debuffs" pick in a field and
   showed "Random" over restored debuffs; it reads the pick back now too.
+- A row's value must survive `ScenarioSettingsSync`'s plain JSON both ways: one that can't be written (upstream's
+  `GlitchType`, which holds a predicate) drops the scenario's kept setup and its sync, and one that can't be read back
+  drops the whole scenario's settings as they are read. NoirMech's whole phases show such a row as an enum of their
+  own (TOP P2's `TopP2Glitch`, Run: Dynamis's `TopP5SigmaGlitch`) and turn it into the part's value.
 - Rotate, a Role pick: tanks alternate MT and OT and melee M1 and M2 on each local run, from the seat Auto gives;
   healers and ranged keep their job's seat. Start seats the run through a `RotatingPartyProvider` on
   `RunController.Seats`, asked again for every run started from it, so Auto-restart and Drill's fresh rolls rotate
@@ -1073,13 +1086,72 @@ stays through the freeze and Drill's replay.
 - An entry renamed (`ScenarioRenames.Renamed`; TOP's "P6 Gauntlet" became "P6 Alpha Omega", the fight's own name for
   the phase, at the user's ask, 2026-12-18) keeps its setup: `SetupMemory.Load` moves what was kept under the old
   `FullName` to the new one, unless the new one has its own already, and `Configuration.Upgrade` moves the last pick
-  on every load, whatever `NoirMechVersion` says. An entry folded into a whole phase (`FoldedInto`: TOP's three P3
-  entries into Omega Reconfigured, its three P5 into Run: Dynamis) hands on only the last pick: its settings are the
-  part's, laid out apart, so they stay where they were and the whole phase opens on its own. Add an entry's old name
+  on every load, whatever `NoirMechVersion` says. An entry folded into a whole phase (`FoldedInto`: TOP's Party Synergy
+  into Omega-M and Omega-F, its three P3 entries into Omega Reconfigured, its three P5 into Run: Dynamis) hands on only
+  the last pick: its settings are the part's, laid out apart, so they stay where they were and the whole phase opens on
+  its own. Add an entry's old name
   whenever one is renamed or folded: `ScenarioRenamesTests` holds every old name off the menu and every new one on it.
-- `SetupMemoryTests` (every catalog scenario's settings, off their defaults, survive a save and a load; TEA P4's alpha
+- `SetupMemoryTests` (every catalog scenario's settings, off their defaults, survive a save and a load, a row of a
+  type that names its own values, such as `Direction.N`, set to one of them; TEA P4's alpha
   and beta rows come back without its pins; what a session keeps; Rotate's seat across a restart; a setup kept under a
   renamed entry's old name) and `SeatRotationTests`.
+
+## TOP P2 Omega-M and Omega-F
+`Scenarios/Top/P2OmegaMF/`, "Omega-M and Omega-F" (the fight's name for the phase), in upstream's `TopZone.P2` phase,
+first under TOP: the whole phase from 4 s before Firewall's cast (Omega-M's line, both Omegas unseen) to Omega-M's base
+leaving after Cosmo Memory, in three parts (`TopP2OmegaMFParts`, Start from) on the phase's clock: Firewall (0), Party
+Synergy (24.65, 2 s before its own run) and Limitless Synergy (70.3, 2 s before Synthetic Shield). The user's ask
+(2026-12-18): one entry a phase. Upstream's Party Synergy entry is off the menu (`ScenarioRenames.FoldedInto`), its files,
+NA strat and tests kept. One strat, EU `[LPDU] Light PF`; party-only, no solo or multiplayer.
+- Firewall (the logs and public clears, within 0.2 s): Omega-M's line 0.61, both warp in side by side 3 y either side of
+  the middle at 1.73 and turn targetable at 2.80, Omega-M on the main tank and Omega-F on the off tank; Firewall's two
+  bars 4.00 (only shown), their forms 6.59, the Packet Filters 7.75 (M on the east half's seats, F on the west's, only
+  shown); the Solar Rays 10.16, each a 5 y tank buster round its Omega's target with Magic Vulnerability Up for 4 s, so a
+  non-tank in one dies, and a tank in both (UNVERIFIED); their swings 19.79, 22.82 and 25.85.
+- Party Synergy is upstream's scenario's `Play`, from 26.65 (its own clock's zero; its bosses' casts 1.88 s later) to
+  63.15, on the run's two Omegas, with the scenario's first strat (NoirMech's `[LPDU] BPOG/GOPB`) and its settings rows,
+  rolled from a fork of its own (`"top-p2-party-synergy"`).
+- Limitless Synergy, after the swings from 65.20: Synthetic Shield 72.33 and the raised shield 77.42 on Omega-F's base;
+  Omega-F's line 78.29; five clones spawned hidden 22 y out (past the rim) at 78.40 and warped in at 86.75: Bladedance's
+  pair on opposite intercardinals, the arrow's, the shield's and the meteor's on three of the twelve multiples of 30
+  degrees; Limitless Synergy's bars 78.60; the Packet Filters off 83.58; at 86.75 Omega-F's base moves onto the middle
+  for Passage of Arms (88.60) and Omega-M's base 10 y north of it, invincible from 88.53; Laser Shower's 60 s bar 88.62,
+  only shown and cut as Omega-M's base leaves (its enrage isn't played); the Bladedance tethers (84, passable) 88.81 on
+  two non-tanks, the cones 97.03 from each clone at whoever holds its tether then (a tank buster with Physical
+  Vulnerability Up, lethal to anyone else in it, so a non-tank holder dies and so does a tank holding both; the cone's
+  45 degrees UNVERIFIED); Sagittarius Arrow 88.99, the sheet's 100 x 10 line from its clone, killing everyone in it but
+  within 5 y of the middle (UNVERIFIED: no arrow was seen to hit anyone); the meteors' markers 102.86 on three (their
+  hits at 111.01 harm nobody); Beyond Defense 103.07, which at 108.16 jumps on one of the two players closest to the
+  shield clone (rolled) and lands 5.5 y short of them 0.4 s later (upstream's `TopActions.BeyondDefense`, as P5 Delta
+  plays it); Pile Pitch 111.31, upstream's stack on whoever stands closest to the landed clone; Omega-F's base leaves
+  113.59 to 116.27; Cosmo Memory's bars 114.95 from two clones 14 y north and its hit 120.02 from an unseen Optical Unit
+  45 y north (harmless); Omega-M's base leaves at 139.16 (UNVERIFIED: the party's doing), where the run ends.
+- Rolls: the State draws from a fork of its own (`"top-p2-limitless-synergy"`), each roll whether or not it is forced:
+  Bladedance's quarter, the arrow's, shield's and meteor's twelfths, the tether's two holders (non-tanks, by the
+  "Bladedance tether" rows), whether Beyond Defense jumps on the nearer or the farther of the two closest, and the three
+  meteor targets. A later start rolls as a whole run does. Internal pins: `Parts`, `BladedanceQuarter`, `CloneTwelfths`,
+  `BladedanceHolders`, `BeyondDefenseOnTheFarther`, `MeteorTargets`, Party Synergy's `NewNorthA/B` and `AttackDirection`.
+- A later start: at Party Synergy both Omegas stand seen in their own forms on their tanks with the Packet Filters on;
+  at Limitless Synergy Omega-M's base in Omega-F's form stands in the middle on the main tank and Omega-F's base in
+  Omega-M's 4.5 y north of it walking after the off tank (UNVERIFIED where it stands), the Packet Filters on; the strat
+  puts the party where its last beat before the start sent them.
+- The strat (`TopP2OmegaMFLpduAi`, the LPDU strats post and toolbox 502396712985961's steps 14 to 22): Firewall spots
+  by seat; 63.5 the tanks in the middle and the party stacked south; 84.0 tight on the middle; 87.0 lined up across the
+  Bladedance clones' axis (MT, H1, M1, R1, R2, M2, H2, OT, a yalm apart); from 89.0 every 0.25 s to 92.0 the main tank
+  fetches the northern clone's tether and the off tank the southern's, sprinting to 2 y in front of its holder, then out
+  to 19 y at 27 degrees clockwise past its clone (40, 50 or 15 when that lies within 23 degrees of the arrow's line);
+  92.5 the rest stack on the middle (r 0.8); 99.0 the tanks bait Beyond Defense 6.3 y toward the shield clone, 3.1 y
+  either side; from 108.2 the jumped tank (Twice Come Ruin) sprints 10 y aside and 2 y back, and the other to the
+  stack; 112.5 north for Cosmo Memory, 122.0 under Omega-M. Every spot and time is an UNVERIFIED pick.
+- Tests: `TopP2OmegaMFTests` (both Omegas through the phase, each Solar Ray on its tank alone, Limitless Synergy finding
+  only whom it must, every Bladedance quarter with every arrow twelfth with bots alone, a non-tank in a Solar Ray, a
+  bystander in a cone, an off tank that never fetches its tether, the arrow on a player out of the middle, a player
+  beside the jumped tank, a player by the landed shield clone, a jumped tank that stays, each later start's opening
+  cast and rolls, the tether rows and their conflicts). Upstream's Party Synergy suites hold its part. The soak filter is
+  `FullyQualifiedName~ScenarioCatalogTests&Name~Omega-M`.
+- Owed: a human suite for Limitless Synergy; in-game checks of both Omegas' warp-in and line, the Solar Rays' markers,
+  the hand-over into Party Synergy and out of it, the clones' warp-ins from past the rim, the tethers, the shield
+  clone's leap, Cosmo Memory's clones and hit, Omega-F's and Omega-M's leaving, the music, and a start at each part.
 
 ## TOP P3
 `Scenarios/Top/P3Intermission/`, `Scenarios/Top/P3HelloWorld/` and `Scenarios/Top/P3Monitors/` in the
@@ -1132,7 +1204,7 @@ radius, the void zone's radius and spawn args) are marked UNVERIFIED there; tune
 
 ## TOP P3 Omega Reconfigured
 `Scenarios/Top/P3OmegaReconfigured/`, "Omega Reconfigured" (the fight's name for the phase), in the `TopZone.P3`
-phase, after Party Synergy: the whole phase, from the end of P2 to the Monitors' end, in three parts
+phase, after Omega-M and Omega-F: the whole phase, from the end of P2 to the Monitors' end, in three parts
 (`TopP3OmegaReconfiguredParts`, Start from), on the phase's clock from the end of P2: the Intermission (0), Hello World
 (36.45, its cast) and the Monitors (141.9, as Hello World's own clock reaches its Critical Error). The user's ask
 (2026-12-18): one entry a phase, as TEA's, FRU's, UWU's and UCoB's are. The three standalone entries are off the menu,
