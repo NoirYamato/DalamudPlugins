@@ -65,6 +65,7 @@ All using default NA pf strats unless noted otherwise:
     - P4 Usurper and Oracle _EU_ [\[LPDU\] Light PF](https://raidplan.io/plan/scWeh81_SDmJyOsn), from Materialization to their fall, with [fast dragons](https://raidplan.io/plan/PPZ2sl43DYxq2vZ8) for Crystallize Time, starting at any of its three parts (no health or enrage)
     - P5 Pandora _EU_ \[LPDU\] Light PF, from Fulgent Blade to her fall, all three cycles, with the tank limit break 3 for Pandora's Box and the melee limit break 3 for Paradise Lost, starting at any of its six parts (no health)
 - The Omega Protocol (Ultimate)
+    - P1 Omega _EU_ [\[LPDU\] Light PF](https://raidplan.io/plan/7gDX3dkkPX1kO9u2), from Program Loop to Omega's fall before Atomic Ray, starting at any of its three parts (no health or enrage)
     - P2 Party Synergy
       - EU (default)
         - [\[LPDU\] BPOG/GOPB](https://ff14.toolboxgaming.space/?id=502396712985961&preview=1)

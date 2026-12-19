@@ -107,7 +107,7 @@ public sealed class TopP1OmegaLpduAi : IScenarioAi<TopP1OmegaState>
         var now = clock.Now;
         foreach (var seat in PerRole.All)
         {
-            if (world.Party.Get(seat) is not { } member || !member.IsAlive()) continue;
+            if (world.Party.Get(seat) is not { } member || !member.IsAlive() || !world.Party.IsBotDriven(member)) continue;
             var spot = Want(seat, now);
             var from = Flat(member.Position);
             var speed = Vector2.Distance(from, spot) > SprintsFrom ? AiManager.SprintSpeed : AiManager.RunSpeed;

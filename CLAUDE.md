@@ -6,6 +6,9 @@ NoirMech is a fork of [AnoMech](https://github.com/anomek/AnoMech). `AGENTS.md` 
 stays byte-identical to upstream; this file adds only what NoirMech changes. NoirMech stands on upstream's release
 v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
 - the rename (below);
+- TOP P1 (below): the Omega scenario (`Scenarios/Top/P1Omega/`) with an `[LPDU] Light PF` strat and Start from, the
+  `TopZone.P1` phase, `TopP1Constants.cs` and `TopP1Actions.cs` (P1 ids and actions, kept out of upstream's
+  `TopConstants.cs` and `TopActions.cs`); in upstream's `ScenarioCatalog.cs`, a `using` and its entry ahead of P2;
 - TOP P2 Party Synergy: the EU `[LPDU] BPOG/GOPB` strat (`TopP2PartySynergyLpduAi`), listed first in
   `AiStrats` so EU and it are the default pick (upstream's NA strat is index 1), `Group => "NA"` on upstream's
   strat, and no Spotlight in solo runs (upstream's `Run_Spotlight` takes `solo` and returns at once; a solo stack
@@ -850,7 +853,7 @@ says what it puts in place.
   strat shifts every beat at or after the start by the start and puts each seat where its last beat before the start
   sent it (`Core/Game/Ai/LastSpots.cs`). Each part's setup was checked against a whole run at the same moment (party
   statuses and stacks, the enemies up, where they stand and what they carry, tethers, the floor).
-- They are TOP P6's Gauntlet, DSR P3 Nidhogg, every TEA phase (Living Liquid with Limit Cut, BJCC, Alexander Prime,
+- They are TOP P1 Omega, TOP P6's Gauntlet, DSR P3 Nidhogg, every TEA phase (Living Liquid with Limit Cut, BJCC, Alexander Prime,
   Perfect Alexander), every UWU phase, every UCoB phase and every FRU phase.
 - A status carried into a later start runs from when it shows: one an action puts on as its bar releases (a buster's
   vulnerability) from the release (`EnemyAction.ReleasesAfter`), one its hit's effect result shows
@@ -1061,6 +1064,49 @@ stays through the freeze and Drill's replay.
 - `SetupMemoryTests` (every catalog scenario's settings, off their defaults, survive a save and a load; TEA P4's alpha
   and beta rows come back without its pins; what a session keeps; Rotate's seat across a restart) and
   `SeatRotationTests`.
+
+## TOP P1
+`Scenarios/Top/P1Omega/`, "Omega", in NoirMech's `TopZone.P1` phase (weather 77 UNVERIFIED, BGM 962), first under TOP:
+from the pull to Omega's fall into P2, Program Loop, Pantokrator and both Wave Cannon Kyrios. One strat, EU
+`[LPDU] Light PF` (`TopP1OmegaLpduAi`), from the LPDU raidplan 7gDX3dkkPX1kO9u2 with the guides for what it leaves
+out. Party-only, no solo or multiplayer. Built and tested in the cloud only.
+- Script and check: no health or enmity. Omega stands in the middle on the main tank's seat and falls on the
+  fight's clock (117.03); Atomic Ray, the enrage, isn't played. His swings (31741) come where the logs show them,
+  before Program Loop and twice after it, at his target within his reach (3.5 y past both hitboxes, UNVERIFIED).
+- The clock runs from the pull (`TopP1OmegaParts`, Start from: Program Loop 0, Pantokrator 61.8, Wave Cannon 101.0);
+  the times are the medians of the user's logs. Program Loop's bar 10.53, the numbers 15.27 (In Line and a Looper,
+  16/25/34/43 s); round k's towers show 18.41 + about 9 s a round and go off at 28.68, 37.71, 46.70 and 55.70, two on
+  the 12.37 y ring, both from one set (14/104/194/284 or 76/166/256/346), a round's pair 90 or 180 apart, and no next
+  pair sharing exactly one spot with the last; the two closest to Omega are tethered at 20.58, and each round's
+  Blaster (15 y) goes off on whoever holds a tether at 28.78, 37.74, 46.70 and 55.66. A tower soaked ends its
+  soaker's Looper and number and leaves Twice-come Ruin; an empty tower wipes the party (Obliteration); a Looper that
+  runs out kills; a second Ruin (a tower or a Blaster on a carrier) kills.
+- Pantokrator: its bar 63.84 with Omega's line; numbers again 68.84, a missile on each #k and a beam toward each
+  #(k+2) going off at 80.94, 86.93, 92.92 and 98.92 (a beam's line, 50 x 6 from the middle, needs 3, nobody may stand
+  in two, and a missile's target in one dies); two Flame Thrower cones (30 degrees either side, UNVERIFIED) from the
+  middle every 2 s from 70.96, each pair 30 degrees on from the last, deciding 3.7 s after it shows; a Ballistic
+  Impact puddle under everyone every 2 s from 78.49, ten sets. Wave Cannon Kyrios: markers on three non-tanks at
+  102.62, lines at 107.64, the other three at 111.62 / 116.65; five Diffuse Wave Cannon cones (60 degrees either side,
+  UNVERIFIED) at the two farthest from Omega from 107.64, which kill a non-tank and a human tank without its
+  invulnerability (`MinMit(1)`, so asked only with "Require tank mitigation" and "Resolve your own actions" on).
+- Rolls (`TopP1OmegaState`), each from a fork of its own: both numberings, the tower pairs, the flames' start and
+  turn, the first Wave Cannon's three. Settings: Start from, each seat's Program Loop and Pantokrator number (at most
+  two a number) and the flames' turn; internal pins for tests (`TowerPairs`, `ProgramLoopPin`, `PantokratorPin`,
+  `FlameThrowerStart`, `WaveCannonFirst`).
+- A later start puts Omega up with the arena's piece in place and, at Pantokrator, the last round's Twice-come Ruin
+  and Blaster's HP Penalty on their holders for what is left of them.
+- The strat walks each bot every frame to its spot (`Want`, which the tests read): towers by LPDU's priority (M1, M2,
+  MT, OT, R1, R2, H1, H2; the higher of a pair clockwise from north), the tether holders out to 19 y on the free
+  cardinals before their Blaster, the next round's grabbers 3 y out, the idle pair between and behind the towers;
+  Pantokrator's two groups (MT M1 R1 H1 and OT M2 R2 H2, swapped by the fewest flexes, tanks first) on opposite sides
+  following the flames round; Wave Cannon's fan, the tanks 15 y north to take the Diffuse cones, both pressing their
+  invulnerability at 106.9. It never moves the human's seat. Every spot and time is an UNVERIFIED pick.
+- Tests: `TopP1OmegaScenarioTests` (each rule, one mistake at a time, every flame start and turn, every tower pair
+  after every other), the catalog's sunny day, pause sweep, bot-move lint and Start from. No scripted-human suite yet.
+  Gate bucket `p1` (`-Phase P1`).
+- In-game checks owed: the weather and track, Omega drawn without a layout id, the towers' EObjs and their timers,
+  the tethers and their passes, the missiles' and beams' statuses, the flames' omens and turn, the puddles, the Wave
+  Cannon markers and lines, the Diffuse cones, his lines and swings, and the menu's order.
 
 ## TOP P3
 `Scenarios/Top/P3Intermission/`, `Scenarios/Top/P3HelloWorld/` and `Scenarios/Top/P3Monitors/` in the
