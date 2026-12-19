@@ -22,7 +22,8 @@ public class TopP2PartySynergyLpduAi : IScenarioAi<TopP2PartySynergyState>
         symbolFlexers = SymbolFlexers();
         var ai = new AiManager(world);
         ai.Move(1f, LightPartyColumns);
-        ai.Move(8.5f, LightPartyColumnsAfterSymbolFlex);
+        ai.Move(8.5f, SymbolFlexersCrossingOver, sprint: true);
+        ai.Move(8.5f, TheRestKeepingTheirColumnSpots);
         ai.Move(11f, AttackDodge, arrivalTime: 14.8f);
         ai.Move(16f, SpreadPositions, arrivalTime: 21.5f);
         ai.Move(23f, KnockbackPositions, arrivalTime: 28.4f);
@@ -47,6 +48,13 @@ public class TopP2PartySynergyLpduAi : IScenarioAi<TopP2PartySynergyState>
     {
         return LightPartyColumns().ApplySwaps(TradeColumnSpotsBetweenSymbolFlexers);
     }
+
+    private IAiMove SymbolFlexersCrossingOver() => OnlyFor(symbolFlexers.Contains, LightPartyColumnsAfterSymbolFlex());
+
+    private IAiMove TheRestKeepingTheirColumnSpots() => OnlyFor(r => !symbolFlexers.Contains(r), LightPartyColumnsAfterSymbolFlex());
+
+    private static IAiMove OnlyFor(Func<PartyRole, bool> who, IAiMove move) =>
+        AiMove.Create(Enumerable.Range(0, 8).Select(i => who((PartyRole)i) ? move[i] : null).ToArray()).NaturalOrder();
 
     private IAiMove AttackDodge()
     {

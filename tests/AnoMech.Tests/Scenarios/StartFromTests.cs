@@ -10,6 +10,7 @@ using AnoMech.Scenarios.Tea.P1LivingLiquid;
 using AnoMech.Scenarios.Tea.P2Bjcc;
 using AnoMech.Scenarios.Tea.P3AlexanderPrime;
 using AnoMech.Scenarios.Tea.P4PerfectAlexander;
+using AnoMech.Scenarios.Top.P2OmegaMF;
 using AnoMech.Scenarios.Top.P3OmegaReconfigured;
 using AnoMech.Scenarios.Top.P5RunDynamis;
 using AnoMech.Scenarios.Top.P6Gauntlet;
@@ -31,6 +32,7 @@ public class StartFromTests
 {
     private static readonly Type[] WholePhases =
     [
+        typeof(TopP2OmegaMFScenario),
         typeof(TopP3OmegaReconfiguredScenario),
         typeof(TopP5RunDynamisScenario),
         typeof(TopP6GauntletScenario),

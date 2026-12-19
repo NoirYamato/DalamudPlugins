@@ -12,7 +12,7 @@ public class TopMenuTests
 
         Assert.That(top, Is.EqualTo(new[]
         {
-            "The Omega Protocol — P2 Party Synergy",
+            "The Omega Protocol — P2 Omega-M and Omega-F",
             "The Omega Protocol — P3 Omega Reconfigured",
             "The Omega Protocol — P4 Blue Screen",
             "The Omega Protocol — P5 Run: Dynamis",
