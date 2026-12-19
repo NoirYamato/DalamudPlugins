@@ -14,9 +14,10 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   middle rows 15° either side of the side shuriken, all 19.4y out; on Mid Glitch the corners are 35° off the
   eye line at the rim and the middle rows sit halfway between waymarks;
 - the user pause (below), with its `ActionsBlocked` in upstream's test fake `FakeLocalPlayerInput.cs` too;
-- TOP P3 (below): the Intermission, Hello World and Monitors scenarios with `[LPDU] Light PF` strats, the
-  `TopZone.P3` phase, `TopP3Constants.cs` and `TopP3Actions.cs` (P3 ids and actions, kept out of upstream's
-  `TopConstants.cs` and `TopActions.cs`);
+- TOP P3 (below): the Intermission, Hello World and Monitors scenarios with `[LPDU] Light PF` strats, played as one,
+  "Omega Reconfigured" (`Scenarios/Top/P3OmegaReconfigured/`), the three off the menu, the `TopZone.P3` phase,
+  `TopP3Constants.cs` and `TopP3Actions.cs` (P3 ids and actions, kept out of upstream's `TopConstants.cs` and
+  `TopActions.cs`);
 - TOP P4 (below): the Blue Screen scenario with an `[LPDU] Light PF` strat, the `TopZone.P4` phase,
   `TopP4Constants.cs` and `TopP4Actions.cs` (P4 ids and actions, kept out of upstream's `TopConstants.cs` and
   `TopActions.cs`);
@@ -34,8 +35,16 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
 - TOP P5 Omega (below): the EU `[LPDU] Light PF` strat (`TopP5OmegaLpduAi`), listed first in `AiStrats` so EU and
   it are the default pick; upstream's strat is index 1 and gains `Group => "NA"`, and its scenario tests pass
   `NaStrat = 1`;
+- TOP P5 Run: Dynamis (below): upstream's Delta, Sigma and Omega played as one, "Run: Dynamis"
+  (`Scenarios/Top/P5RunDynamis/`), with Omega's Solar Rays and swings between them (`TopP5Actions.cs`, kept out of
+  upstream's `TopActions.cs`); in upstream's three scenarios a `Play` that takes up the Omega the part before left and
+  rolls from a fork of the run's stream, and in Sigma's and Omega's overrides and States a pin of the seats the part
+  before left Quickening Dynamis on (`TopDynamis.cs`); upstream's three entries off the menu, their files and tests
+  kept; in Core, `Core/Game/Party/HeardInvulnerabilities.cs` (a human tank's own invulnerability heard with "Resolve
+  your own actions" off) and, in `TankPresses`, a debug-driven player's invulnerability status put on as a bot's is;
 - TOP P6 (below), in upstream's `TopZone.P6` phase:
-  - the P6 Gauntlet (`Scenarios/Top/P6Gauntlet/`), all of P6 as one scenario with an `[LPDU] Light PF` strat. It
+  - the P6 Gauntlet (`Scenarios/Top/P6Gauntlet/`, shown as "Alpha Omega"), all of P6 as one scenario with an
+    `[LPDU] Light PF` strat. It
     takes the place of every P6 entry in `ScenarioCatalog`, upstream's Exasquares/WC2 included: upstream's
     `P6WaveCannon2/` files are as v0.5.2.0 has them, off the menu, and their tests still run because
     `tests/AnoMech.Tests/Support/ScenarioRun.cs` constructs a scenario the catalog lacks;
@@ -229,6 +238,8 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   upstream's `RunController.Start` takes its party from. In upstream's `MainWindow.cs`: "Rotate" is `RoleLabels[1]`,
   which moves every seat's label up one (index 2 is MT; `RolePick` maps both ways), `DrawRoleSelector` goes through
   `RolePick`, `ReconcileSetup` clears Rotate in a session, and `SelectScenario` and `Dispose` keep the setup;
+- the menu's renames (Setup memory and Rotate): `Scenarios/ScenarioRenames.cs`, which `SetupMemory.Load` and
+  `Configuration.Upgrade` ask, so a setup kept under an entry's old name, and the last pick, follow it to its new one;
 - the main window is `partial`: what Retry, Drill, the start warnings (AnoMech's and a moved install's) and the kept
   setup add sits in `MainWindow.RunControls.cs` and `MainWindow.Setup.cs`, with one-line hooks in upstream's
   `MainWindow.cs` (the older pause button sits in `MainWindow.cs` itself);
@@ -850,8 +861,9 @@ says what it puts in place.
   strat shifts every beat at or after the start by the start and puts each seat where its last beat before the start
   sent it (`Core/Game/Ai/LastSpots.cs`). Each part's setup was checked against a whole run at the same moment (party
   statuses and stacks, the enemies up, where they stand and what they carry, tethers, the floor).
-- They are TOP P6's Gauntlet, DSR P3 Nidhogg, every TEA phase (Living Liquid with Limit Cut, BJCC, Alexander Prime,
-  Perfect Alexander), every UWU phase, every UCoB phase and every FRU phase.
+- They are TOP P3 Omega Reconfigured, P5 Run: Dynamis and P6 Alpha Omega (the Gauntlet), DSR P3 Nidhogg, every TEA
+  phase (Living Liquid with Limit Cut, BJCC, Alexander Prime, Perfect Alexander), every UWU phase, every UCoB phase and
+  every FRU phase.
 - A status carried into a later start runs from when it shows: one an action puts on as its bar releases (a buster's
   vulnerability) from the release (`EnemyAction.ReleasesAfter`), one its hit's effect result shows
   (`delayToEffectResult`, UCoB P2's Fire and Ice) from the resolve plus the damage delay. Timed from the hit instead,
@@ -1058,9 +1070,16 @@ stays through the freeze and Drill's replay.
 - TEA P4's rows are kept as every scenario's are, its Final Word, alpha and beta rows among them; its internal pins
   (the parts, each part's dealing, the stack's marked pair, the crosses drawn ahead, beta's north clone and Radiant
   jumper, the Judgments' waves and Grace's targets) are not.
+- An entry renamed (`ScenarioRenames.Renamed`; TOP's "P6 Gauntlet" became "P6 Alpha Omega", the fight's own name for
+  the phase, at the user's ask, 2026-12-18) keeps its setup: `SetupMemory.Load` moves what was kept under the old
+  `FullName` to the new one, unless the new one has its own already, and `Configuration.Upgrade` moves the last pick
+  on every load, whatever `NoirMechVersion` says. An entry folded into a whole phase (`FoldedInto`: TOP's three P3
+  entries into Omega Reconfigured, its three P5 into Run: Dynamis) hands on only the last pick: its settings are the
+  part's, laid out apart, so they stay where they were and the whole phase opens on its own. Add an entry's old name
+  whenever one is renamed or folded: `ScenarioRenamesTests` holds every old name off the menu and every new one on it.
 - `SetupMemoryTests` (every catalog scenario's settings, off their defaults, survive a save and a load; TEA P4's alpha
-  and beta rows come back without its pins; what a session keeps; Rotate's seat across a restart) and
-  `SeatRotationTests`.
+  and beta rows come back without its pins; what a session keeps; Rotate's seat across a restart; a setup kept under a
+  renamed entry's old name) and `SeatRotationTests`.
 
 ## TOP P3
 `Scenarios/Top/P3Intermission/`, `Scenarios/Top/P3HelloWorld/` and `Scenarios/Top/P3Monitors/` in the
@@ -1110,6 +1129,31 @@ radius, the void zone's radius and spawn args) are marked UNVERIFIED there; tune
   The run starts at Critical Error's cast, as the fight's lead-in does: bots stack west of Omega, line up on the
   west arc once it resolves, and hold the line until the monitors appear at 19.4s. With Automarkers On its strat
   marks at 19.5s: Bind 1-3 on the monitor players and Attack 1-5 on the rest, each in line-up order.
+
+## TOP P3 Omega Reconfigured
+`Scenarios/Top/P3OmegaReconfigured/`, "Omega Reconfigured" (the fight's name for the phase), in the `TopZone.P3`
+phase, after Party Synergy: the whole phase, from the end of P2 to the Monitors' end, in three parts
+(`TopP3OmegaReconfiguredParts`, Start from), on the phase's clock from the end of P2: the Intermission (0), Hello World
+(36.45, its cast) and the Monitors (141.9, as Hello World's own clock reaches its Critical Error). The user's ask
+(2026-12-18): one entry a phase, as TEA's, FRU's, UWU's and UCoB's are. The three standalone entries are off the menu,
+their files and tests kept (`ScenarioRun` builds a scenario the catalog lacks). One strat, EU `[LPDU] Light PF`;
+party-only, no solo or multiplayer.
+- Each part is its own scenario's `Play`, on that scenario's own clock, with its only strat and its own settings rows
+  (drawn under the part's name), rolled from a fork of the run's stream (`"top-p3-intermission"`,
+  `"top-p3-hello-world"`, `"top-p3-monitors"`), so a later start rolls its part as a whole run does.
+- In a whole run Hello World takes up the intermission's Omega and the Monitors Hello World's, whose Critical Error they
+  open with; the intermission's helpers leave as Hello World begins, which spawns its own, and Hello World's swings
+  stop as the Monitors begin. A later start spawns its own Omega, as the part's own scenario does.
+- The intermission's arm sets warp out a second after their blows (UNVERIFIED), so they don't stand on into Hello
+  World.
+- UNVERIFIED: that the phase's track starts with the intermission (a later start plays it from its part's place on the
+  phase's clock).
+- Each part's bot movement is still held by its own suites (the Intermission's, Hello World's and the Monitors' human
+  and margin tests); `TopP3OmegaReconfiguredTests` holds the hand-overs (one Omega casting each part's opening at its
+  time, its swings at the main tank across both, a later start's roll and its own Omega, the helpers leaving). The soak
+  filter is `FullyQualifiedName~ScenarioCatalogTests&Name~Omega&Name~Reconfigured`.
+- In-game checks owed: Omega shown through both hand-overs, the intermission's arms and helpers going, and a start at
+  each part.
 
 ## TOP P4
 `Scenarios/Top/P4BlueScreen/` in the `TopZone.P4` phase, which keeps P3's weather and BGM 950. Its ids are in
@@ -1234,8 +1278,46 @@ Upstream's `Scenarios/Top/P5Omega/` with NoirMech's EU strat in front; tests pas
   (from 1.1s it can be caught). The human suite's walkers react up to 0.9s late and its sprinter 1.2s.
 - Change bot movement only with `TopP5OmegaLpduHumanTests` and `TopP5OmegaLpduMarginTests` green.
 
+## TOP P5 Run: Dynamis
+`Scenarios/Top/P5RunDynamis/`, "Run: Dynamis" (the fight's name for the phase), in the `TopZone.P5` phase: the whole
+phase, from Omega-M's arrival through Omega's run of the Hello Worlds, in three parts (`TopP5RunDynamisParts`, Start
+from), each from 2 s before the Solar Ray ahead of it on the phase's clock (zero at Omega-M's arrival): Delta (13.38),
+Sigma (99.48) and Omega (188.85). The user's ask, as Omega Reconfigured's. Upstream's Delta, Sigma and Omega entries are
+off the menu, their files, NA and Tuufless strats and tests kept. One strat, EU `[LPDU] Light PF`; party-only, no solo
+or multiplayer.
+- Each part is upstream's scenario's `Play` from its own start (Delta 34.18, Sigma 114.28, Omega 206.32, each about 2 s
+  before its Run: ****mi* cast), on the run's one Omega, with that scenario's first strat (Delta's and Omega's LPDU,
+  Sigma's upstream "Standard", as no LPDU Sigma is built: the default the user left standing, 2026-12-18) and its own
+  settings rows, rolled from a fork of the run's stream (`"top-p5-delta"`, `"top-p5-sigma"`, `"top-p5-omega"`).
+- Each part carries on the Quickening Dynamis the part before left (`TopDynamis`): Sigma deals its stacks to the six
+  seats that carry one when six do (`DynamisPin`), and Omega its doubles to the four that carry two when four do
+  (`DoubleDynamisPin`); otherwise, and on a later start, the part rolls its own.
+- Between the parts, what upstream's three leave out: Omega-M shows at 15.38 and turns targetable on the main tank at
+  16.46; four Solar Rays (19.59, 101.48, 190.85, 274.07), each a tank buster on Omega's target with Magic Vulnerability
+  Up for 4 s, and its second hit 8.14 s on, with no bar, on whoever Omega targets then, which kills a carrier of the
+  first's vulnerability short of a tank's invulnerability (`TopP5Actions`); and two swings after each pair of rays,
+  Omega-M's (7C01) after the first two and Omega-F's (7C02) after the last two, 30.77 and 33.81, 112.66 and 115.70,
+  202.02 and 205.06, 285.25 and 288.28.
+- The tanks, LPDU's plan for the rays (UNVERIFIED picks, no source fixing their spots or times): the first ray on the
+  main tank and its second hit on the off tank by its Provoke at 25.0; the second ray's both hits on the off tank under
+  its invulnerability (103.5); the main tank Provokes at 187.3 and takes the third ray's both under its own (192.5);
+  the fourth ray on the main tank and its second hit on the off tank by its Provoke at 279.5. The rest stand in two
+  columns 5.7 to 7.3 y south of Omega. The strat presses only for a seat nobody presses for; a human tank presses its
+  own, its invulnerability heard with "Resolve your own actions" off too (`HeardInvulnerabilities`).
+- A later start spawns Omega as the part before leaves it (from Sigma Omega-M targetable on the off tank, from Omega
+  Omega-F's form on the main tank) and puts the party where the strat's last move before the start sent it.
+- UNVERIFIED: that the phase's track starts with Omega-M's arrival, the rays' damage delay (0.6 s), and every strat spot
+  and time between the parts.
+- Each part's bot movement is still held by its own suites (Delta's and Omega's LPDU human and margin tests);
+  `TopP5RunDynamisTests` holds the run (one Omega through the phase, each ray on the tank the strat hands Omega to, the
+  Dynamis carried on, a later start's roll and tank, each tank's mistake at the rays). The soak filter is
+  `FullyQualifiedName~ScenarioCatalogTests&Name~Run&Name~Dynamis`.
+- In-game checks owed: Omega-M's arrival and Omega-F's form on a later start, the rays' bars and second hits, the
+  swings, the Provokes and invulnerabilities, and a start at each part.
+
 ## TOP P6
-`Scenarios/Top/P6Gauntlet/` in upstream's `TopZone.P6` phase: all of P6 as one scenario, "P6 Gauntlet", from 1.9s
+`Scenarios/Top/P6Gauntlet/` in upstream's `TopZone.P6` phase: all of P6 as one scenario, "P6 Alpha Omega" (the
+fight's name for the phase; "P6 Gauntlet" until 2026-12-18, the name its code and this file still use), from 1.9s
 before Cosmo Memory's cast (Alpha Omega already targetable) through Run: ****mi*, the enrage. One strat, EU
 `[LPDU] Light PF` (`TopP6GauntletLpduAi`), following the raidplan mh3bX4KJ9d8rT9nk; party-only, no solo or
 multiplayer.
@@ -1458,7 +1540,7 @@ multiplayer.
   its role's jobs, pressed right, late, never, twice, at another seat's duty, at the wrong level, cut off, with the
   rows and with a job that can't press. Their scripted presses (`TopP6HumanLimitBreak`) go nowhere while another seat's
   limit break casts, as the client greys the human's out. The soak filter is
-  `FullyQualifiedName~ScenarioCatalogTests&Name~Gauntlet`.
+  `FullyQualifiedName~ScenarioCatalogTests&Name~Alpha&Name~Omega`.
 
 ## DSR P3 Nidhogg
 Upstream's `Scenarios/Dsr/P3Nidhogg/`, from Nidhogg's arrival to the auto-attack after the Soul Tethers, with

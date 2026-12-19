@@ -69,23 +69,10 @@ All using default NA pf strats unless noted otherwise:
       - EU (default)
         - [\[LPDU\] BPOG/GOPB](https://ff14.toolboxgaming.space/?id=502396712985961&preview=1)
       - NA pf
-    - P3 Intermission _EU_ [\[LPDU\] Light PF](https://raidplan.io/plan/46r495ZATq3kCqz1), automarkers on or off
-    - P3 Hello World _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=702399575985961&preview=1)
-    - P3 Monitors _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=736282987145761&preview=1), automarkers on or off
+    - P3 Omega Reconfigured _EU_ \[LPDU\] Light PF: the [Intermission](https://raidplan.io/plan/46r495ZATq3kCqz1), [Hello World](https://ff14.toolboxgaming.space/?id=702399575985961&preview=1) and [Monitors](https://ff14.toolboxgaming.space/?id=736282987145761&preview=1), from the end of P2 to the phase's end, starting at any of its three parts; automarkers on or off
     - P4 Blue Screen _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=595188367474761&preview=1)
-    - P5 Delta, automarkers on or off
-      - EU (default)
-        - [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=955389449416761&preview=1)
-      - NA pf
-      - Tuufless (Elemental) _by [AppleCronch](https://github.com/AppleCronch)_
-    - P5 Sigma
-      - NA pf
-      - Tuufless (Elemental) _by [AppleCronch](https://github.com/AppleCronch)_
-    - P5 Omega
-      - EU (default)
-        - [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=955389449416761&preview=1), with the Hello World layout of [Tessan's visual guide](https://youtu.be/qNdjZOgCU1I?t=2310)
-      - NA pf
-    - P6 Gauntlet _EU_ [\[LPDU\] Light PF](https://raidplan.io/plan/mh3bX4KJ9d8rT9nk), all of P6 through the enrage with every seat's limit breaks, yours as LPDU assigns them (tanks and melee by job priority, healers and ranged by seat); start from any part; needs Resolve your own actions on, and limit breaks count whatever Require tank mitigation says
+    - P5 Run: Dynamis _EU_: Delta ([\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=955389449416761&preview=1)), Sigma (NA pf) and Omega ([\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=955389449416761&preview=1), with the Hello World layout of [Tessan's visual guide](https://youtu.be/qNdjZOgCU1I?t=2310)), with Omega's Solar Rays between them and Quickening Dynamis carried on, starting at any of its three parts; automarkers on or off
+    - P6 Alpha Omega _EU_ [\[LPDU\] Light PF](https://raidplan.io/plan/mh3bX4KJ9d8rT9nk), all of P6 through the enrage with every seat's limit breaks, yours as LPDU assigns them (tanks and melee by job priority, healers and ranged by seat); start from any part; needs Resolve your own actions on, and limit breaks count whatever Require tank mitigation says
 - Dragonsong's Reprise (Ultimate)
     - P3 Nidhogg
       - EU (default)
