@@ -70,7 +70,7 @@ internal sealed class TopP3MonitorsPullLogs : ITopPullLogMeasures
         var explained = Rules.Select(r => (r.Name, Pulls: volleys.Count(v => Fits(v, r)))).ToList();
         yield return new LogFinding(Section, "Who the monitors hit: how many pulls each rule explains, circle for circle",
             $"{SimSource.Line(Scenario, "IEnumerable<SimCharacter> EveryoneOnOmegasSide()")}, "
-            + SimSource.Line(Scenario, "party.Find.OnSideN(world.Rng, source, side.Mul(), TargetsPerMonitor"),
+            + SimSource.Line(Scenario, "party.Find.OnSideN(rng, source, side.Mul(), TargetsPerMonitor"),
             Rules[0].Name,
             volleys.Count == 0 ? "no monitors fired"
                 : string.Join("; ", explained.Select(e => $"{e.Name}: {e.Pulls} of {volleys.Count}"))
