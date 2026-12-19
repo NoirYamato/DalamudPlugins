@@ -65,7 +65,7 @@ public class TopP5DeltaLpduAiTests
     [Test]
     public void TheEuLpduStratComesFirstSoItIsTheDefaultThenUpstreamsStandardAndTuuflessUnderNa()
     {
-        var strats = ScenarioCatalog.Create().Scenarios.OfType<TopP5DeltaScenario>().Single().AiStrats;
+        var strats = new TopP5DeltaScenario().AiStrats;
         Assert.That(strats.Select(s => (s.GetType(), s.Name, s.Group)), Is.EqualTo(new (Type, string, string?)[]
         {
             (typeof(TopP5DeltaLpduAi), "[LPDU] Light PF", "EU"),
@@ -520,7 +520,7 @@ public class TopP5DeltaLpduAiTests
 
     internal static Vector2 Flat(Vector3 position) => new(position.X, position.Z);
 
-    internal static TopP5DeltaScenario Scenario(ScenarioProbe p) => p.Game.Catalog.Scenarios.OfType<TopP5DeltaScenario>().Single();
+    internal static TopP5DeltaScenario Scenario(ScenarioProbe p) => (TopP5DeltaScenario)p.Game.ActiveScenario!;
 
     // Pins every roll the strat reads except the jobs, which the seed picks.
     internal static void Pin(TopP5DeltaStateOverrides o, PartyRole[] tetherOrder, NorthSouth eye)

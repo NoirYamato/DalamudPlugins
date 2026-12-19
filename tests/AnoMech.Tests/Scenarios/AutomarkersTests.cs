@@ -2,6 +2,7 @@ using AnoMech.Scenarios;
 using AnoMech.Scenarios.Top.P3Intermission;
 using AnoMech.Scenarios.Top.P3Monitors;
 using AnoMech.Scenarios.Top.P3OmegaReconfigured;
+using AnoMech.Scenarios.Top.P5RunDynamis;
 using AnoMech.Scenarios.Top.P5Delta;
 
 namespace AnoMech.Tests;
@@ -17,6 +18,7 @@ public class AutomarkersTests
         yield return new TestCaseData((Func<object>)(() => new TopP3MonitorsStateOverrides()), Automarkers.On).SetName("{m}(P3 Monitors)");
         yield return new TestCaseData((Func<object>)(() => new TopP3OmegaReconfiguredStateOverrides()), Automarkers.On).SetName("{m}(P3 Omega Reconfigured)");
         yield return new TestCaseData((Func<object>)(() => new TopP5DeltaStateOverrides()), Automarkers.On).SetName("{m}(P5 Delta)");
+        yield return new TestCaseData((Func<object>)(() => new TopP5RunDynamisStateOverrides()), Automarkers.On).SetName("{m}(P5 Run: Dynamis)");
     }
 
     [TestCaseSource(nameof(Overrides))]

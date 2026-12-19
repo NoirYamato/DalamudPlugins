@@ -12,9 +12,7 @@ using AnoMech.Scenarios.Tea.P3AlexanderPrime;
 using AnoMech.Scenarios.Top.P2PartySynergy;
 using AnoMech.Scenarios.Top.P3OmegaReconfigured;
 using AnoMech.Scenarios.Top.P4BlueScreen;
-using AnoMech.Scenarios.Top.P5Delta;
-using AnoMech.Scenarios.Top.P5Omega;
-using AnoMech.Scenarios.Top.P5Sigma;
+using AnoMech.Scenarios.Top.P5RunDynamis;
 using AnoMech.Scenarios.Top.P6Gauntlet;
 using AnoMech.Scenarios.Tea.P4PerfectAlexander;
 using AnoMech.Scenarios.Ucob.P1Twintania;
@@ -98,9 +96,7 @@ public sealed class ScenarioCatalog
         new TopP2PartySynergyScenario(),
         new TopP3OmegaReconfiguredScenario(),
         new TopP4BlueScreenScenario(),
-        new TopP5DeltaScenario(),
-        new TopP5SigmaScenario(),
-        new TopP5OmegaScenario(),
+        new TopP5RunDynamisScenario(),
         new TopP6GauntletScenario(),
         new DsrP3NidhoggScenario(),
         new TeaP1LivingLiquidScenario(),

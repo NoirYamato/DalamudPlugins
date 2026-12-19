@@ -252,7 +252,7 @@ public class TopP5OmegaLpduAiTests
     [Test]
     public void TheEuLpduStratComesFirstSoItIsTheDefaultAndUpstreamsIsNa()
     {
-        var strats = ScenarioCatalog.Create().Scenarios.OfType<TopP5OmegaScenario>().Single().AiStrats;
+        var strats = new TopP5OmegaScenario().AiStrats;
         Assert.That(strats.Select(s => (s.GetType(), s.Name, s.Group)), Is.EqualTo(new (Type, string, string?)[]
         {
             (typeof(TopP5OmegaLpduAi), "[LPDU] Light PF", "EU"),

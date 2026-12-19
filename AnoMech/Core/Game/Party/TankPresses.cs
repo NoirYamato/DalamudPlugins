@@ -14,7 +14,7 @@ public static class TankPresses
 {
     public const int LimitBreak3Bars = 3;
 
-    private const float InvulnerabilityLasts = 10f;
+    public const float InvulnerabilityLasts = 10f;
     private const float LimitBreak3Lasts = 8f;
 
     private static readonly IReadOnlyDictionary<JobId, (uint ActionId, ushort StatusId)> Invulnerabilities = new Dictionary<JobId, (uint, ushort)>
@@ -38,14 +38,21 @@ public static class TankPresses
 
     public static bool InvulnerabilityUp(SimCharacter member) => InvulnerabilityStatuses.Any(member.HasStatus);
 
+    // The status a tank's invulnerability press puts on, or null for any other action.
+    public static ushort? InvulnerabilityStatusOf(uint actionId)
+        => Invulnerabilities.Values.Where(invulnerability => invulnerability.ActionId == actionId)
+                            .Select(invulnerability => (ushort?)invulnerability.StatusId).FirstOrDefault();
+
     public static bool LimitBreak3Up(SimCharacter member) => LimitBreak3Statuses.Values.Any(member.HasStatus);
 
-    // Its job's own; nothing for a seat whose job has none.
+    // Its job's own; nothing for a seat whose job has none. A debug-driven player's press plays nothing with "Resolve your
+    // own actions" off, so its status is put on here, as a bot's is.
     public static void Invulnerability(SimCharacter by)
     {
         if (by is not ISimPartyMember seat || !by.IsAlive() || !Invulnerabilities.TryGetValue((JobId)seat.ClassJob, out var invulnerability)) return;
         seat.UseAction(invulnerability.ActionId);
-        if (by is SimPartyNpc && !by.HasStatus(invulnerability.StatusId)) by.AddStatus(invulnerability.StatusId, InvulnerabilityLasts);
+        var playsNothing = by is SimPartyNpc || (by is SimPlayer && DebugBotControl.Enabled && !Natives.UserActions.Enabled);
+        if (playsNothing && !by.HasStatus(invulnerability.StatusId)) by.AddStatus(invulnerability.StatusId, InvulnerabilityLasts);
     }
 
     // Its job's own, instant, a bot's shown as the server shows a player's and its status put on every living member. False
