@@ -65,6 +65,7 @@ All using default NA pf strats unless noted otherwise:
     - P4 Usurper and Oracle _EU_ [\[LPDU\] Light PF](https://raidplan.io/plan/scWeh81_SDmJyOsn), from Materialization to their fall, with [fast dragons](https://raidplan.io/plan/PPZ2sl43DYxq2vZ8) for Crystallize Time, starting at any of its three parts (no health or enrage)
     - P5 Pandora _EU_ \[LPDU\] Light PF, from Fulgent Blade to her fall, all three cycles, with the tank limit break 3 for Pandora's Box and the melee limit break 3 for Paradise Lost, starting at any of its six parts (no health)
 - The Omega Protocol (Ultimate)
+    - P1 Omega _EU_ [\[LPDU\] Light PF](https://raidplan.io/plan/7gDX3dkkPX1kO9u2), from Program Loop to Omega's fall before Atomic Ray, starting at any of its three parts (no health or enrage)
     - P2 Omega-M and Omega-F _EU_ \[LPDU\] Light PF: Firewall and the Solar Rays, Party Synergy ([\[LPDU\] BPOG/GOPB](https://ff14.toolboxgaming.space/?id=502396712985961&preview=1)) and Limitless Synergy into Cosmo Memory, starting at any of its three parts (no health or enrage)
     - P3 Omega Reconfigured _EU_ \[LPDU\] Light PF: the [Intermission](https://raidplan.io/plan/46r495ZATq3kCqz1), [Hello World](https://ff14.toolboxgaming.space/?id=702399575985961&preview=1) and [Monitors](https://ff14.toolboxgaming.space/?id=736282987145761&preview=1), from the end of P2 to the phase's end, starting at any of its three parts; automarkers on or off
     - P4 Blue Screen _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=595188367474761&preview=1)

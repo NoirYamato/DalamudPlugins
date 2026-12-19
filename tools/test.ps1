@@ -30,7 +30,7 @@ removes it first, so one that fails or is stopped leaves none.
 [CmdletBinding()]
 param(
     [ValidateSet('full', 'quick', 'phase')][string]$Preset = 'full',
-    [ValidateSet('P2', 'P3', 'P4', 'P5', 'P6', 'TeaP3', 'TeaP4')][string]$Phase,
+    [ValidateSet('P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'TeaP3', 'TeaP4')][string]$Phase,
     # A hex mask, 0x optional; a number typed in a PowerShell session arrives already parsed. Default: 0xF0 on
     # Windows, every CPU elsewhere (a cloud container has nothing else to keep responsive).
     [object]$Affinity,
@@ -69,6 +69,7 @@ $Buckets = @(
     @{ Name = 'hello-curving'; Terms = @("$HelloWorldHumans&Name~Curving"); Seconds = 368; Human = $true; Phase = 'P3' }
     @{ Name = 'hello-stretching'; Terms = @("$HelloWorldHumans&Name~Stretching"); Seconds = 364; Human = $true; Phase = 'P3' }
     @{ Name = 'p3-intermission-human'; Terms = @('FullyQualifiedName~TopP3IntermissionLpduHumanTests'); Seconds = 140; Human = $true; Phase = 'P3' }
+    @{ Name = 'p1'; Terms = @('FullyQualifiedName~AnoMech.Tests.TopP1'); Seconds = 30; Phase = 'P1' }
     @{ Name = 'p4-human'; Terms = @('FullyQualifiedName~TopP4BlueScreenLpduHumanTests'); Seconds = 136; Human = $true; Phase = 'P4' }
     @{ Name = 'p5-delta-human'; Terms = @('FullyQualifiedName~TopP5DeltaLpduHumanTests'); Seconds = 245; Human = $true; Phase = 'P5' }
     @{ Name = 'p5-delta-margin'; Terms = @('FullyQualifiedName~TopP5DeltaLpduMarginTests'); Seconds = 239; Phase = 'P5' }
@@ -128,6 +129,7 @@ $LeftOut = @()
 # theirs. TEA's other buckets carry their phase too (TeaP1, TeaP2), as UCoB's, UWU's and FRU's carry theirs (Ucob, Uwu,
 # Fru, their sunny days included), which no -Phase offers, so they drop out of every phase's run.
 $PhaseTerms = @{
+    P1 = @('FullyQualifiedName~AnoMech.Tests.TopP1', 'Name~Protocol&Name~P1')
     P2 = @('FullyQualifiedName~AnoMech.Tests.TopP2', 'Name~Protocol&Name~P2')
     P3 = @('FullyQualifiedName~AnoMech.Tests.TopP3', 'Name~Protocol&Name~P3')
     P4 = @('FullyQualifiedName~AnoMech.Tests.TopP4', 'Name~Protocol&Name~P4')
@@ -261,7 +263,7 @@ function Get-Trouble($run, [bool]$mustRunTests) {
 
 function Format-Span([TimeSpan]$span) { '{0}:{1:00}' -f [int][Math]::Floor($span.TotalMinutes), $span.Seconds }
 
-if ($Preset -eq 'phase' -and -not $Phase) { throw '-Preset phase needs -Phase P2, P3, P4, P5, P6, TeaP3 or TeaP4.' }
+if ($Preset -eq 'phase' -and -not $Phase) { throw '-Preset phase needs -Phase P1, P2, P3, P4, P5, P6, TeaP3 or TeaP4.' }
 if ($Phase -and $Preset -eq 'full') { $Preset = 'phase' }
 $quick = $Preset -eq 'quick'
 # Windows PowerShell 5.1 has no $IsWindows; pwsh has it on every platform.
