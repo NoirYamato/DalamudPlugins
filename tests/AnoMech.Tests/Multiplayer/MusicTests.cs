@@ -1,7 +1,7 @@
 using AnoMech.Core.Game.Party;
 using AnoMech.Scenarios;
+using AnoMech.Scenarios.Dsr.P3Nidhogg;
 using AnoMech.Scenarios.Umad;
-using AnoMech.Scenarios.Umad.P3BlackHole;
 
 namespace AnoMech.Tests;
 
@@ -18,13 +18,13 @@ public class MusicTests
     public void EveryClientPlaysTheSameMusic(bool music)
     {
         void Switch(TestClient client) => client.Game.World.SwitchBgm(NextTrack);
-        var run = MultiplayerRun.Play(typeof(UmadP3BlackHoleScenario), 0, 1, new PlayerSeat(PartyRole.MeleeDpsA), [new PlayerSeat(PartyRole.CasterDps)],
+        var run = MultiplayerRun.Play(typeof(DsrP3NidhoggScenario), 0, 1, new PlayerSeat(PartyRole.MeleeDpsA), [new PlayerSeat(PartyRole.CasterDps)],
             immortal: true, configure: client => client.Config.SuppressBgm = !music,
             inputs: [(SwitchAt, 0, Switch), (SwitchAt, 1, Switch)]);
         Assert.That(run.Failure, Is.Null);
         Assert.That(run.InputsLeft, Is.Zero, "changes the fight ended before");
 
-        IScenario scenario = new UmadP3BlackHoleScenario();
+        IScenario scenario = new DsrP3NidhoggScenario();
         string[] played = music
             ? [$"{scenario.Phase.Bgm} seconds_in={SimTimeline.F(scenario.BgmSecondsAtStart)}", $"{NextTrack} switch"]
             : [];
