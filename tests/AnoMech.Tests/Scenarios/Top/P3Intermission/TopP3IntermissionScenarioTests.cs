@@ -18,7 +18,8 @@ namespace AnoMech.Tests;
 // R1 (-16,4.5), MT (-11.89,11.61), OT (11.89,11.61), R2 (16,4.5), M1+H1 (-4.11,-16.11),
 // M2+H2 (4.11,-16.11) (x east, z south).
 //
-//   9.2   fodder. 9.3: Omega starts to show; the first Wave Repeater (lands 14.3, hits at 14.0, r < 6).
+//   9.2   fodder. 9.3: P2's Omegas start to merge (Omega-M's hides at 12.33, Omega shows at 15.35); the first
+//         Wave Repeater (lands 14.3, hits at 14.0, r < 6).
 //   12.3  the first arms warp in; 15.4 the second. 14.76-30.7: the void zone, r 6.
 //   16.4 / 18.4 / 20.4  rings 6-12, 12-18, 18-24. 17.4: the second Wave Repeater (hits 22.1).
 //   24.5 / 26.6 / 28.7  its rings. 26.1 / 28.6: each set's Colossal Blows hit, r 11.
@@ -314,6 +315,62 @@ public class TopP3IntermissionScenarioTests
             Assert.That(timelines.Select(r => r["p"]), Is.EqualTo(new[] { $"0x{P3TimelineId.OmegaShow:X}" }), "one show timeline");
             Assert.That(timelines.Select(r => float.Parse(r["t"], CultureInfo.InvariantCulture)), Has.All.EqualTo(15.35f).Within(0.05f));
         });
+    }
+
+    [Test]
+    public void P2sOmegasMergeFromWhereP2LeftThem()
+    {
+        var spots = new Dictionary<uint, (Vector3 At, bool Targetable, bool Superfluid)>();
+        var rows = new List<Dictionary<string, string>>();
+        var run = ScenarioRun.Execute(typeof(TopP3IntermissionScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            PlayerRole = MainTank,
+            Overrides = o => TopP3IntermissionLpduAiTests.Pin((TopP3IntermissionStateOverrides)o, FirstArms.NorthTriangle),
+            Probe = p =>
+            {
+                if (p.Crossed(0.5f))
+                    foreach (var omega in p.World.Children.OfType<SimEnemy>()
+                                 .Where(e => e.BNpcBaseId is BNpcBaseId.OmegaM or BNpcBaseId.OmegaF))
+                        spots[omega.BNpcBaseId] = (omega.Position, omega.Targetable, omega.HasStatus(StatusId.Superfluid));
+                if (p.Crossed(30f)) rows.AddRange(p.Fake.Timeline.Rows);
+            },
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        float At(uint action) => rows.Where(r => r["kind"] == "ability" && r["id"] == $"{action}")
+                                     .Select(r => float.Parse(r["t"], CultureInfo.InvariantCulture)).Single();
+        Assert.Multiple(() =>
+        {
+            Assert.That(spots.Keys, Is.EquivalentTo(new[] { BNpcBaseId.OmegaM, BNpcBaseId.OmegaF }));
+            Assert.That(spots[BNpcBaseId.OmegaM].At, Is.EqualTo(new Vector3(0f, 0f, -10f)));
+            Assert.That(spots[BNpcBaseId.OmegaF].At, Is.EqualTo(Vector3.Zero));
+            Assert.That(spots.Values.Select(v => v.Targetable), Has.All.False);
+            Assert.That(spots.Values.Select(v => v.Superfluid), Has.All.True);
+            Assert.That(At(P3ActionId.OmegaMMerges), Is.EqualTo(9.3f).Within(0.05f));
+            Assert.That(At(P3ActionId.OmegaFHides), Is.EqualTo(9.3f).Within(0.05f));
+            Assert.That(At(P3ActionId.OmegaMHides), Is.EqualTo(12.33f).Within(0.05f));
+        });
+    }
+
+    [Test]
+    public void TheCannonsLeaveMagicVulnerabilityUpOnEveryoneTheyHit()
+    {
+        var before = -1;
+        var after = -1;
+        var run = ScenarioRun.Execute(typeof(TopP3IntermissionScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            PlayerRole = MainTank,
+            Overrides = o => TopP3IntermissionLpduAiTests.Pin((TopP3IntermissionStateOverrides)o, FirstArms.NorthTriangle),
+            Probe = p =>
+            {
+                int Vulnerable() => p.World.Party.AllMembers().Count(m => m.HasStatus(StatusId.MagicVulnerabilityUp));
+                if (p.Crossed(28f)) before = Vulnerable();
+                if (p.Crossed(29.5f)) after = Vulnerable();
+            },
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That((before, after), Is.EqualTo((0, 8)), "spreads on R1 MT OT R2, stacks on M1+H1 and M2+H2");
     }
 
     [TestCase(FirstArms.NorthTriangle)]

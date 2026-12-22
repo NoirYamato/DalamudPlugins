@@ -8,6 +8,7 @@ using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Top.TopConstants;
+using static AnoMech.Scenarios.Top.TopP2Constants;
 using static AnoMech.Scenarios.Top.TopP3Constants;
 using Actions = AnoMech.Scenarios.Top.TopP3Actions;
 
@@ -38,6 +39,8 @@ public sealed class TopP3IntermissionScenario : IScenario
     private TopP3IntermissionState state = null!;
 
     private SimEnemy? omega;
+    private SimEnemy? p2OmegaM;
+    private SimEnemy? p2OmegaF;
     private SimEnemy? firstWaveHelper;
     private SimEnemy? secondWaveHelper;
     private readonly List<(SimEnemy? Unit, float Bearing)> arms = [];
@@ -62,7 +65,7 @@ public sealed class TopP3IntermissionScenario : IScenario
         world = worldParam;
         party = worldParam.Party;
         state = new TopP3IntermissionState(rng, party, overrides);
-        omega = firstWaveHelper = secondWaveHelper = null;
+        omega = firstWaveHelper = secondWaveHelper = p2OmegaM = p2OmegaF = null;
         arms.Clear();
         memberHelpers.Clear();
         spreadHolders.Clear();
@@ -73,14 +76,17 @@ public sealed class TopP3IntermissionScenario : IScenario
             ((IScenarioAi<TopP3IntermissionState>)AiStrats[idx]).Run(state, world);
 
         world.Events.Add(0f, SpawnOmegaArmsAndHelpers);
+        world.Events.Add(0f, SpawnP2sOmegas);
         world.Events.Add(6.2f, () => world.Map.BattleTalk(BNpcNameId.OmegaM, P3BattleTalkId.Evaluation, P3BattleTalkId.DurationMs));
         world.Events.Add(9.2f, ApplyFodder);
         world.Events.Add(9.3f, () => firstWaveHelper?.Cast(Actions.WaveRepeater, Vector3.Zero));
+        world.Events.Add(9.3f, () => p2OmegaM?.Cast(P3ActionId.OmegaMMerges, animationLock: 0.2f));
+        world.Events.Add(9.3f, () => p2OmegaF?.Cast(P3ActionId.OmegaFHides, animationLock: 0.2f));
         world.Events.Add(12.3f, () => world.Map.BattleTalk(BNpcNameId.OmegaM, P3BattleTalkId.FinalAnalysis, P3BattleTalkId.DurationMs));
         world.Events.Add(12.3f, () => WarpIn(state.FirstSetBearings));
+        world.Events.Add(12.33f, () => p2OmegaM?.Cast(P3ActionId.OmegaMHides, animationLock: 0.2f));
         world.Events.Add(14.76f, SpawnVoidZone);
-        // Omega appears as the last of P2's bosses' merging actions plays his show; P2's bosses themselves are not
-        // played.
+        // Omega shows as P2's two Omegas finish merging into him.
         world.Events.Add(15.35f, () => omega?.PlayActionTimeline(P3TimelineId.OmegaShow));
         world.Events.Add(15.4f, () => WarpIn(state.SecondSetBearings));
         // UNVERIFIED: whether the instant rings show anything when an invisible helper casts them.
@@ -128,6 +134,21 @@ public sealed class TopP3IntermissionScenario : IScenario
         foreach (var bearing in new[] { 0f, 60f, 120f, 180f, 240f, 300f })
             arms.Add((SpawnArm(bearing), bearing));
     }
+
+    // P2's two Omegas, where and as P2 leaves them: Omega-M's base 10 y north, Omega-F's in the middle, both facing
+    // as Omega will.
+    private void SpawnP2sOmegas()
+    {
+        p2OmegaM = SpawnP2sOmega(BNpcBaseId.OmegaM, BNpcLayoutId.OmegaM, new Vector3(0f, 0f, -P2Geometry.OmegaMStandsNorth));
+        p2OmegaF = SpawnP2sOmega(BNpcBaseId.OmegaF, BNpcLayoutId.OmegaF, Vector3.Zero);
+    }
+
+    private SimEnemy? SpawnP2sOmega(uint baseId, uint layoutId, Vector3 at)
+        => world.SpawnEnemy(new EnemySpawnConfig(
+            BNpcBaseId: baseId, NameId: BNpcNameId.OmegaM_1DD3, Level: 90, Targetable: false,
+            EnemyList: EnemyListMode.Never, LayoutId: layoutId, InitialModeAttributeFlags: OmegaAttack.SpawnAttributeFlags,
+            Placement: new Placement(at, 0f), Statuses: [new SpawnStatus(StatusId.Superfluid, SuperfluidParam)],
+            ModelState: P2ModelState.Rest));
 
     private SimEnemy? SpawnHelper()
         => world.SpawnEnemy(new EnemySpawnConfig(

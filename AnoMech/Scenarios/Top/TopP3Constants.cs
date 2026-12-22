@@ -35,6 +35,9 @@ public static class TopP3Constants
         public const uint WaveRepeaterRing3 = 31569;
         public const uint WaveRepeaterRing4 = 31570;
         public const uint ColossalBlow = 31566;                     // arm unit->self, 2s, r11
+        public const uint OmegaMMerges = 31561;                     // P2's Omega-M->self, instant, mon_sp005
+        public const uint OmegaFHides = 31562;                      // P2's Omega-F->self, instant, hide/mon_sp002
+        public const uint OmegaMHides = 31563;                      // P2's Omega-M->self, instant, hide/mon_sp001
     }
 
     public static class P3StatusId

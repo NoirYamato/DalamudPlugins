@@ -10,17 +10,27 @@ namespace AnoMech.Scenarios.Top;
 public static class TopP3Actions
 {
     // -- P3 Hello World --
-    // The scenario decides who these kill from the debuffs it tracks; the actions only show the hit.
+    // The scenario decides who these kill from the debuffs it tracks; the actions only show the hit and the Magic
+    // Vulnerability Up it leaves.
     public static readonly EnemyAction HelloWorld = new(P3ActionId.HelloWorld) { Effects = [Damage()] };
 
-    public static readonly EnemyAction CriticalError = new(P3ActionId.CriticalError) { Effects = [Damage()] };
+    public static readonly EnemyAction CriticalError = new(P3ActionId.CriticalError)
+    {
+        Effects = [Damage(), ApplyStatus(StatusId.MagicVulnerabilityUp, 1f)],
+    };
 
     // Final Omega's swing, which only shows; he holds his facing.
     public static readonly EnemyAction AutoAttack = new(P3ActionId.AutoAttack) { Cast = new() { FaceTarget = false } };
 
-    public static readonly EnemyAction Stack = new(P3ActionId.Stack) { Effects = [Damage()] };
+    public static readonly EnemyAction Stack = new(P3ActionId.Stack)
+    {
+        Effects = [Damage(), ApplyStatus(StatusId.MagicVulnerabilityUp, 0.96f)],
+    };
 
-    public static readonly EnemyAction Defamation = new(P3ActionId.Defamation) { Effects = [Damage()] };
+    public static readonly EnemyAction Defamation = new(P3ActionId.Defamation)
+    {
+        Effects = [Damage(), ApplyStatus(StatusId.MagicVulnerabilityUp, 0.96f)],
+    };
 
     public static readonly EnemyAction RedRotExplosion = new(P3ActionId.RedRotExplosion) { Effects = [Damage()] };
 
@@ -63,9 +73,15 @@ public static class TopP3Actions
     };
 
     // The scenario decides who the cannons kill.
-    public static readonly EnemyAction SniperCannon = new(ActionId.SniperCannon) { Effects = [Damage()] };
+    public static readonly EnemyAction SniperCannon = new(ActionId.SniperCannon)
+    {
+        Effects = [Damage(), ApplyStatus(StatusId.MagicVulnerabilityUp, 1.96f)],
+    };
 
-    public static readonly EnemyAction HighPoweredSniperCannon = new(ActionId.HighPoweredSniperCannon) { Effects = [Damage()] };
+    public static readonly EnemyAction HighPoweredSniperCannon = new(ActionId.HighPoweredSniperCannon)
+    {
+        Effects = [Damage(), ApplyStatus(StatusId.MagicVulnerabilityUp, 1.96f)],
+    };
 
     private static EnemyAction WaveRepeaterRing(uint actionId, float innerRadius, string deathExplanation) => new(actionId)
     {
