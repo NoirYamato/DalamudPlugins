@@ -10,11 +10,12 @@ namespace AnoMech.Scenarios.Tea;
 
 // Cruise Chaser's Plasma Shield from Limit Cut: it stands P2Geometry.ShieldAhead ahead of his centre along the facing he
 // had as Limit Cut's cast began and P2Geometry.ShieldRight to its right, turned as he was, and only its front takes
-// damage, seen from its own centre. No damage is played, so it is judged at one moment: with P2Rules.ShieldBreaksWith or
-// more living players in front of it it breaks and he loses his Invincibility; with fewer it stands, and he loses his
-// Invincibility and gains Damage Up, as the fight leaves him once an unbroken shield's time is up, and Whirlwind then kills
-// everyone. UNVERIFIED: the count, which stands in for the party's damage, and what Whirlwind does with the shield
-// standing.
+// damage, seen from its own centre. Its actor is only the target on the floor: what shows it raised in front of him is
+// his own model (P2ModelState), lit as it stands and out as his Invincibility ends. No damage is played, so it is judged
+// at one moment: with P2Rules.ShieldBreaksWith or more living players in front of it it breaks and he loses his
+// Invincibility; with fewer it stands, and he loses his Invincibility and gains Damage Up, as the fight leaves him once an
+// unbroken shield's time is up, and Whirlwind then kills everyone. UNVERIFIED: the count, which stands in for the party's
+// damage, and what Whirlwind does with the shield standing.
 public sealed class TeaP2PlasmaShield(SimWorld world)
 {
     internal const string ThePlasmaShieldStood =
@@ -32,7 +33,7 @@ public sealed class TeaP2PlasmaShield(SimWorld world)
     public void KeepTheFacing(Placement cruiseChaser) => LimitCutFacing = cruiseChaser;
 
     // Targetable and listed, with the sheet's Directional Invincibility.
-    public void Raise()
+    public void Raise(SimEnemy? cruiseChaser)
     {
         if (LimitCutFacing is not { } facing || Shield is not null) return;
         Shield = world.SpawnEnemy(new EnemySpawnConfig(
@@ -45,6 +46,7 @@ public sealed class TeaP2PlasmaShield(SimWorld world)
             Placement: facing.MoveForward(P2Geometry.ShieldAhead).MoveRight(P2Geometry.ShieldRight),
             Statuses: [new SpawnStatus(P2StatusId.DirectionalInvincibility)]));
         Shield?.SetVisibleInEnemyList(true);
+        ShowOn(cruiseChaser, raised: true);
     }
 
     // The living players within its front's half-angle of its facing, seen from its centre; one on its centre faces no
@@ -67,6 +69,7 @@ public sealed class TeaP2PlasmaShield(SimWorld world)
     public void Judge(SimEnemy? cruiseChaser)
     {
         if (Shield is not { } shield || Broke || Stood) return;
+        ShowOn(cruiseChaser, raised: false);
         if (InFront().Count >= P2Rules.ShieldBreaksWith)
         {
             Broke = true;
@@ -78,5 +81,11 @@ public sealed class TeaP2PlasmaShield(SimWorld world)
         if (cruiseChaser is not { } chaser || !chaser.IsAlive()) return;
         chaser.RemoveStatus(P2StatusId.Invincibility);
         chaser.AddStatus(P2StatusId.DamageUp);
+    }
+
+    private static void ShowOn(SimEnemy? cruiseChaser, bool raised)
+    {
+        cruiseChaser?.SetModelState(raised ? P2ModelState.Shielded : P2ModelState.Standing);
+        cruiseChaser?.SetAnimationState(P2AnimationState.ShieldSlot, raised ? P2AnimationState.On : P2AnimationState.Off);
     }
 }

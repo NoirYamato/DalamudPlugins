@@ -82,6 +82,65 @@ public class TeaP2BjccShieldTests
         });
     }
 
+    // The shield's own actor has no model and stands on the floor: what shows it raised is Cruise Chaser's own model, which
+    // is sent the states that light it as the shield stands and those that put it out as his Invincibility ends, whether
+    // the shield breaks or not.
+    [TestCase(true)]
+    [TestCase(false)]
+    public void CruiseChasersOwnModelShowsTheShieldFromItsStandingUntilHisInvincibilityEnds(bool breaks)
+    {
+        var watch = new Scenario.Watch();
+        var broke = false;
+        var run = TheStage.Run(MainTank, stopAt: 25f, probe: p =>
+        {
+            watch.See(p);
+            if (p.Crossed(19.6f) && !breaks) PutEveryoneButTheMainTankAndH2WestOfTheShield(p);
+            if (p.Crossed(19.7f)) broke = Stage.Fight(p).Shield.Broke;
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(broke, Is.EqualTo(breaks));
+        var cruiseChaser = watch.Spawned(P2BNpcBaseId.CruiseChaser).Single();
+        var shield = watch.Spawned(P2BNpcBaseId.PlasmaShield).Single();
+        Assert.Multiple(() =>
+        {
+            AssertSent(watch, cruiseChaser, ModelState, [(14.62f, 4, 0), (19.66f, 0, 0)]);
+            AssertSent(watch, cruiseChaser, AnimationState, [(12.04f, 1, 1), (14.62f, 0, 1), (19.66f, 0, 0)]);
+            Assert.That(watch.ActorControlPairs(shield, ModelState).Concat(watch.ActorControlPairs(shield, AnimationState)), Is.Empty, "nothing goes to the shield's actor");
+        });
+    }
+
+    // What came with his Invincibility stays past the shield's break, and goes just after Whirlwind.
+    [Test]
+    public void WhirlwindEndsWhatLimitCutLitOnHim()
+    {
+        var watch = new Scenario.Watch();
+        var run = TheStage.Run(MainTank, stopAt: 27f, probe: p => watch.See(p));
+
+        Assert.That(run.Passed, run.ToString);
+        var limitCuts = watch.ActorControlPairs(watch.Spawned(P2BNpcBaseId.CruiseChaser).Single(), AnimationState)
+            .Where(each => each.First == 1).ToList();
+        Assert.That(limitCuts.Select(each => each.Second), Is.EqualTo(new uint[] { 1, 0 }));
+        Assert.That(limitCuts.Select(each => each.At), Is.EqualTo(new[] { 12.04f, 26.34f }).Within(0.05f));
+    }
+
+    private const uint AnimationState = 0x3E;
+    private const uint ModelState = 0x3F;
+
+    private static void AssertSent(Scenario.Watch watch, string actor, uint category, (float At, uint First, uint Second)[] expected)
+    {
+        var sent = watch.ActorControlPairs(actor, category);
+        Assert.That(sent.Select(each => (each.First, each.Second)), Is.EqualTo(expected.Select(each => (each.First, each.Second))), $"0x{category:X}");
+        Assert.That(sent.Select(each => each.At), Is.EqualTo(expected.Select(each => each.At)).Within(0.05f), $"0x{category:X}");
+    }
+
+    private static void PutEveryoneButTheMainTankAndH2WestOfTheShield(ScenarioProbe p)
+    {
+        foreach (var (seat, spot) in new[] { (RegenHealer, (-12f, 10f)), (OffTank, (-14f, 5f)), (MeleeDpsA, (-12f, 1f)), (MeleeDpsB, (-15f, -3f)),
+                     (PhysRangedDps, (-9f, 12f)), (CasterDps, (-16f, 9f)) })
+            Scenario.Put(p, seat, spot.Item1, spot.Item2);
+    }
+
     // With everyone where the fight asks, five or more stand in front of it as it is judged: it breaks and he loses his
     // Invincibility, and Whirlwind kills nobody.
     [Test]
@@ -113,10 +172,7 @@ public class TeaP2BjccShieldTests
         {
             watch.See(p);
             var fight = Stage.Fight(p);
-            if (p.Crossed(19.6f))
-                foreach (var (seat, spot) in new[] { (RegenHealer, (-12f, 10f)), (OffTank, (-14f, 5f)), (MeleeDpsA, (-12f, 1f)), (MeleeDpsB, (-15f, -3f)),
-                             (PhysRangedDps, (-9f, 12f)), (CasterDps, (-16f, 9f)) })
-                    Scenario.Put(p, seat, spot.Item1, spot.Item2);
+            if (p.Crossed(19.6f)) PutEveryoneButTheMainTankAndH2WestOfTheShield(p);
             if (p.Crossed(19.7f))
                 judged = (fight.Shield.Stood, fight.CruiseChaser.Enemy!.HasStatus(P2StatusId.Invincibility), fight.CruiseChaser.Enemy.HasStatus(P2StatusId.DamageUp));
         });
@@ -193,7 +249,7 @@ public class TeaP2BjccShieldTests
             });
             world.Events.Add(0.5f, () =>
             {
-                shield.Raise();
+                shield.Raise(cruiseChaser);
                 TimelineRun.Place(world, MainTank, TheShieldOnThePiece.X, TheShieldOnThePiece.Y - 8f);
                 TimelineRun.Place(world, ShieldHealer, TheShieldOnThePiece.X - 2f, TheShieldOnThePiece.Y - 4.5f);
             });

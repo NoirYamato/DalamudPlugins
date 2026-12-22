@@ -197,7 +197,7 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
         }, file, line);
 
     // Cruise Chaser's raidwide, which hurts nobody, unless his Plasma Shield stood at its judgment: then everyone dies as
-    // its bar ends, whatever covers them.
+    // its bar ends, whatever covers them. It ends what Limit Cut lit on him (P2AnimationState.LimitCutSlot).
     public void Whirlwind(float castAt, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(castAt, () =>
         {
@@ -206,6 +206,10 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
             world.Events.Add(Actions.Whirlwind.ResolvesAfter(), () =>
             {
                 if (Played && Shield.Stood) world.Party.WipeAllPlayers(P2ActionId.Whirlwind, TeaP2PlasmaShield.ThePlasmaShieldStood);
+            }, file, line);
+            At(castAt + Actions.Whirlwind.ReleasesAfter() + P2Duration.LimitCutLookEndsAfterWhirlwind, () =>
+            {
+                if (Played) cruiseChaser.SetAnimationState(P2AnimationState.LimitCutSlot, P2AnimationState.Off);
             }, file, line);
         }, file, line);
 
@@ -660,11 +664,13 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
             var releasedAt = castAt + Actions.LimitCut.ReleasesAfter();
             At(releasedAt + P2Duration.InvincibleAfterLimitCut, () =>
             {
-                if (Played && cruiseChaser.IsAlive()) cruiseChaser.AddStatus(P2StatusId.Invincibility);
+                if (!Played || !cruiseChaser.IsAlive()) return;
+                cruiseChaser.AddStatus(P2StatusId.Invincibility);
+                cruiseChaser.SetAnimationState(P2AnimationState.LimitCutSlot, P2AnimationState.On);
             }, file, line);
             At(releasedAt + P2Duration.PlasmaShieldAfterLimitCut, () =>
             {
-                if (Played) Shield.Raise();
+                if (Played) Shield.Raise(cruiseChaser);
             }, file, line);
         }, file, line);
 

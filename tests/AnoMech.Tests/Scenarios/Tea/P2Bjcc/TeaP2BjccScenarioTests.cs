@@ -713,6 +713,16 @@ public class TeaP2BjccScenarioTests
                 .Select(row => (Float(row["t"]), row["p"].Split(',')[0]))
                 .ToList();
 
+        // When `actor` was sent an ActorControl of `category`, with its first two arguments.
+        public IReadOnlyList<(float At, uint First, uint Second)> ActorControlPairs(string actor, uint category)
+            => fake!.Timeline.Rows
+                .Where(row => row["kind"] is "ac" or "ac_self" && row["actor"] == actor && row["id"] == $"0x{category:X}")
+                .Select(row => (Float(row["t"]), Argument(row["p"], 0), Argument(row["p"], 1)))
+                .ToList();
+
+        private static uint Argument(string arguments, int index)
+            => arguments.Split(',') is var each && index < each.Length && each[index].Length > 0 ? Convert.ToUInt32(each[index], 16) : 0;
+
         // The name a pooled helper was last shown under and the actor it was last linked to, as of `at`: what the
         // client shows for a cast of its then.
         public (uint Name, uint Owner) ShownFor(string actor, float at)
