@@ -18,8 +18,8 @@ internal enum UmadBossStance
 // them or walking after them, swinging at them on the fight's beats.
 internal sealed class UmadBoss
 {
-    // UNVERIFIED: the auto-attacks' reach past both hitboxes.
-    private const float AutoAttackReach = 3.5f;
+    // UNVERIFIED: the auto-attacks' reach past both hitboxes, wide enough for a swing whose target has just been thrown.
+    private const float AutoAttackReach = 10f;
 
     private readonly SimWorld world;
     private readonly PartyRole startsOn;

@@ -22,8 +22,8 @@ public sealed class UmadP3ExdeathChaosStateOverrides
     // Where the run starts; null plays the whole phase from the pull.
     public UmadP3ExdeathChaosPart? StartFrom { get; set; }
 
-    // Who has Exdeath until the second Decisive Battle; null is the main tank, or the off tank if only the main tank is
-    // a paladin.
+    // Who has Exdeath until the second Decisive Battle; null is the main tank, or the off tank if the player's main tank
+    // is a paladin: a bot tank's job only stands in for one.
     public UmadP3Tank? ExdeathTank { get; set; }
 
     public UmadP3Corner? WindCrystal { get; set; }

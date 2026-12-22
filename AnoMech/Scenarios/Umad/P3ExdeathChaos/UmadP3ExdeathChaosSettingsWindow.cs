@@ -37,7 +37,7 @@ public sealed class UmadP3ExdeathChaosSettingsWindow
 
         SettingsGrid.Section("Crystals");
         Overrides.ExdeathTank = Pick("Exdeath's tank:", "##umadp3tank", Overrides.ExdeathTank, TankLabels,
-            "Who has Exdeath until the second Decisive Battle, when the tanks trade. Auto is the MT, or the OT if only the MT plays a paladin.");
+            "Who has Exdeath until the second Decisive Battle, when the tanks trade. Auto is the MT, or the OT if you play a paladin MT.");
         Overrides.WindCrystal = Pick("Wind crystal:", "##umadp3wind", Overrides.WindCrystal, CornerLabels,
             "Which corner the wind crystal takes, the party's north until Limit Cut.");
         Overrides.FirstElement = Pick("First element:", "##umadp3first", Overrides.FirstElement, ElementLabels,

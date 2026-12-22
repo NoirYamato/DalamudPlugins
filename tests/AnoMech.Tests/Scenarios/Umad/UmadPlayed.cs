@@ -9,6 +9,9 @@ internal sealed class UmadPlayed
 {
     private const float SameBeat = 0.1f;
 
+    // How far a bot has to run follows from where it stood, which a later start only places it near.
+    private const ushort Sprint = 50;
+
     private readonly IReadOnlyList<Dictionary<string, string>> rows;
 
     private UmadPlayed(IReadOnlyList<Dictionary<string, string>> rows) => this.rows = rows;
@@ -46,11 +49,12 @@ internal sealed class UmadPlayed
     public static float Time(Dictionary<string, string> row) => float.Parse(row["t"], CultureInfo.InvariantCulture);
 
     // Every cast, hit, line and status of a run that started at `startsAt` on the phase's clock against those of a whole
-    // run of the same roll, once `settles` has passed for the party to reach its places.
-    public static void SameFrom(UmadPlayed whole, UmadPlayed later, float startsAt, float settles = 0.5f)
+    // run of the same roll, once `settles` has passed for the party to reach its places. `besides` are the actions that only
+    // set a later start's stage.
+    public static void SameFrom(UmadPlayed whole, UmadPlayed later, float startsAt, float settles = 0.5f, params uint[] besides)
     {
-        var expected = whole.Beats(startsAt, settles);
-        var actual = later.Beats(0f, settles);
+        var expected = whole.Beats(startsAt, settles, []);
+        var actual = later.Beats(0f, settles, besides);
         var missing = Unmatched(expected, actual);
         var extra = Unmatched(actual, expected);
 
@@ -62,9 +66,11 @@ internal sealed class UmadPlayed
         });
     }
 
-    private List<(float At, string What)> Beats(float startsAt, float settles)
+    private List<(float At, string What)> Beats(float startsAt, float settles, uint[] besides)
         => rows.Where(r => r["kind"] is "cast" or "ability" or "director" or "status_gain" or "weather" or "map_effect")
             .Where(r => r["kind"] is "director" or "weather" or "map_effect" or "status_gain" || r.GetValueOrDefault("actor", "").StartsWith("4000", StringComparison.Ordinal))
+            .Where(r => r["kind"] != "status_gain" || r["id"] != $"{Sprint}")
+            .Where(r => r["kind"] is not ("cast" or "ability") || !besides.Contains(uint.Parse(r["id"], CultureInfo.InvariantCulture)))
             .Select(r => (At: Time(r) - startsAt, What: $"{r["kind"]} {r["id"]}{(r["kind"] == "status_gain" ? $" on {r["actor_name"]}" : "")}"))
             .Where(beat => beat.At > settles)
             .ToList();

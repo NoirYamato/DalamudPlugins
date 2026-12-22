@@ -23,14 +23,14 @@ namespace AnoMech.Scenarios.Umad.P3ExdeathChaos;
 public sealed class UmadP3ExdeathChaosScenario : IScenario, IStartsFromAPart
 {
     // Neither boss swings through its own casts.
-    private static readonly float[] ExdeathSwingsAt =
+    internal static readonly float[] ExdeathSwingsAt =
     [
         6.27f, 9.33f, 12.37f, 15.41f, 18.45f, 21.49f, 24.53f, 28.43f, 31.46f, 34.49f, 56.04f, 59.07f, 62.11f, 65.14f, 68.17f,
         71.20f, 74.23f, 77.26f, 88.34f, 91.45f, 95.47f, 99.54f, 102.58f, 110.63f, 113.67f, 119.72f, 137.77f, 140.81f, 143.85f,
         146.89f, 152.95f, 155.97f, 159.01f, 162.04f, 170.11f, 173.13f, 176.17f, 179.20f, 182.23f, 185.26f, 203.35f, 211.41f,
         214.64f, 217.66f, 246.98f, 250.00f, 253.36f, 267.46f, 273.52f, 276.48f, 279.50f, 290.65f,
     ];
-    private static readonly float[] ChaosSwingsAt =
+    internal static readonly float[] ChaosSwingsAt =
     [
         6.28f, 10.31f, 13.35f, 16.37f, 24.42f, 27.48f, 30.51f, 33.55f, 36.58f, 39.61f, 42.64f, 45.67f, 48.70f, 51.74f, 54.77f,
         57.80f, 65.86f, 68.89f, 71.92f, 74.95f, 77.98f, 89.07f, 92.11f, 95.15f, 98.19f, 101.21f, 104.25f, 108.19f, 111.22f,
@@ -41,7 +41,7 @@ public sealed class UmadP3ExdeathChaosScenario : IScenario, IStartsFromAPart
 
     private static readonly (float At, uint Line)[] LinesAt =
     [
-        // UNVERIFIED, these four: when he says them, read off a video.
+        // UNVERIFIED, these four: when he says them.
         (0.2f, P3Line.NothingICantDo), (3.2f, P3Line.OtherToys), (62.7f, P3Line.MarvelousSensation), (123.7f, P3Line.BigAmbitions),
         (131.58f, P3Line.BigBody), (147.04f, P3Line.TakeThis), (202.90f, P3Line.Kaboom), (271.13f, P3Line.DanceForMe),
     ];

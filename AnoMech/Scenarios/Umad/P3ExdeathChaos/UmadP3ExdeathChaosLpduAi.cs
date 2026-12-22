@@ -35,6 +35,7 @@ public sealed class UmadP3ExdeathChaosLpduAi : IScenarioAi<UmadP3ExdeathChaosSta
     private const float FacesFor = 86f;
     private const float Landed = 88.4f;
     private const float CyclonesDone = 91.7f;
+    private const float TanksLeaveTheMiddle = 95.6f;
     private const float ChargesDone = 103.55f;
     private const float SecondThunderHits = 109.47f;
     private const float SecondThunderDone = 112.75f;
@@ -112,6 +113,7 @@ public sealed class UmadP3ExdeathChaosLpduAi : IScenarioAi<UmadP3ExdeathChaosSta
         < ConesDone => Cones(seat, now),
         < SecondElementsDone => Elements(seat, SecondElement, late: true),
         < CyclonesDone => TheWave(seat, now),
+        < TanksLeaveTheMiddle when seat.IsTank() => FromNorth(Cyclones[seat]),
         < ChargesDone => Flat(UmadP3LimitCutState.OnCircle(state.LimitCut.SafeHeading(state.LimitCut.NumberOf(seat) - 1), 19f)),
         < SecondThunderDone => Thunder(seat, state.Thunders[1], SecondHit(now, SecondThunderHits), Exdeath, Outer),
         < SidesTakenAgain => PartsAgain(seat, now),

@@ -71,7 +71,7 @@ public sealed class UmadP3ExdeathChaosState
         {
             UmadP3Tank.MainTank => MainTank,
             UmadP3Tank.OffTank => OffTank,
-            _ => IsPaladin(world.Party, MainTank) && !IsPaladin(world.Party, OffTank) ? OffTank : MainTank,
+            _ => world.Party.PlayerRole == MainTank && IsPaladin(world.Party, MainTank) ? OffTank : MainTank,
         };
 
         WindNorth = new Direction(MathF.PI - UmadP3LimitCutState.SpotHeading(LimitCut.BossSpot));

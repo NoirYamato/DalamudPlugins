@@ -164,7 +164,7 @@ internal sealed class UmadP3ExdeathChaosLpduBlackHoleAi
     {
         var seen = Array.FindLastIndex(KefkaSeenAt, at => now >= at);
         if (seen < 0) return (Exdeath.Length() > 2f ? Vector2.Normalize(Exdeath) : Vector2.UnitX) * 8.5f;
-        return FromKefka(seen, new(-6f, -6.2f));
+        return FromKefka(seen, now >= ThirdSetDone ? new(-1.6f, -1.6f) : new(-6f, -6.2f));
     }
 
     private Vector2 Outer(float now) => Vector2.Normalize(Exdeath.Length() > 2f ? Exdeath : Park(now));
@@ -256,6 +256,12 @@ internal sealed class UmadP3ExdeathChaosLpduBlackHoleAi
         return world.Obstacles.NearestClearOnSegment(from, to, StepsAhead / length, LeastAhead / length, 1f);
     }
 
+    private Vector2 NextTo(PartyRole seat, Vector2 boss, float reach)
+    {
+        var off = world.Party.Get(seat) is { } tank ? Flat(tank.Position) - boss : Vector2.UnitX;
+        return off.Length() <= reach ? boss + off : boss + Vector2.Normalize(off) * (reach - 0.5f);
+    }
+
     private int? HeldBy(PartyRole seat)
     {
         var member = world.Party.Get(seat);
@@ -327,6 +333,8 @@ internal sealed class UmadP3ExdeathChaosLpduBlackHoleAi
 
     private Vector2 RoundTheFloor(PartyRole seat, float now)
     {
+        if (now >= StopsMoving && seat == ChaosTank) return NextTo(seat, Chaos, ChaosReach);
+        if (now >= StopsMoving && seat == ExdeathTank) return NextTo(seat, Exdeath, ExdeathReach);
         var from = leavesFrom.TryGetValue(seat, out var at) ? at : (int)seat * MathF.PI / 4f;
         return Bearing(from + (MathF.Min(now, StopsMoving) - KeepsMovingFrom) * TurnsPerSecond) * RunsRound;
     }
