@@ -1,0 +1,77 @@
+using System.Globalization;
+using AnoMech.Core.Game.Party;
+using AnoMech.Scenarios;
+
+namespace AnoMech.Tests;
+
+// What the enemies of one clean headless run did, for the checks every phase of the fight shares.
+internal sealed class UmadPlayed
+{
+    private const float SameBeat = 0.1f;
+
+    private readonly IReadOnlyList<Dictionary<string, string>> rows;
+
+    private UmadPlayed(IReadOnlyList<Dictionary<string, string>> rows) => this.rows = rows;
+
+    public static UmadPlayed Of<TScenario, TOverrides>(int seed, Action<TOverrides>? set = null, PartyRole? player = null, float? stopAt = null)
+        where TScenario : IScenario
+    {
+        SimTimeline? timeline = null;
+        var options = new ScenarioRunOptions
+        {
+            WriteArtifactsOnFailure = false,
+            StopAt = stopAt,
+            Overrides = o => set?.Invoke((TOverrides)o),
+            Probe = p => timeline ??= p.Fake.Timeline,
+        };
+        if (player is { } seat) options = options with { PlayerRole = seat };
+        var run = ScenarioRun.Execute(typeof(TScenario), 0, seed, options);
+        Assert.That(run.Passed, run.ToString);
+        return new UmadPlayed(timeline!.Rows);
+    }
+
+    public List<Dictionary<string, string>> Abilities(uint actionId) => Of("ability", actionId);
+
+    public List<Dictionary<string, string>> Casts(uint actionId) => Of("cast", actionId);
+
+    private List<Dictionary<string, string>> Of(string kind, uint id) => rows.Where(r => r["kind"] == kind && r["id"] == $"{id}").ToList();
+
+    public static float Time(Dictionary<string, string> row) => float.Parse(row["t"], CultureInfo.InvariantCulture);
+
+    // Every cast, hit, line and status of a run that started at `startsAt` on the phase's clock against those of a whole
+    // run of the same roll, once `settles` has passed for the party to reach its places.
+    public static void SameFrom(UmadPlayed whole, UmadPlayed later, float startsAt, float settles = 0.5f)
+    {
+        var expected = whole.Beats(startsAt, settles);
+        var actual = later.Beats(0f, settles);
+        var missing = Unmatched(expected, actual);
+        var extra = Unmatched(actual, expected);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(expected, Is.Not.Empty);
+            Assert.That(missing, Is.Empty, "in a whole run but not in the later start, by the time since it starts");
+            Assert.That(extra, Is.Empty, "in the later start but not in a whole run, by the time since it starts");
+        });
+    }
+
+    private List<(float At, string What)> Beats(float startsAt, float settles)
+        => rows.Where(r => r["kind"] is "cast" or "ability" or "director" or "status_gain" or "weather" or "map_effect")
+            .Where(r => r["kind"] is "director" or "weather" or "map_effect" or "status_gain" || r.GetValueOrDefault("actor", "").StartsWith("4000", StringComparison.Ordinal))
+            .Select(r => (At: Time(r) - startsAt, What: $"{r["kind"]} {r["id"]}{(r["kind"] == "status_gain" ? $" on {r["actor_name"]}" : "")}"))
+            .Where(beat => beat.At > settles)
+            .ToList();
+
+    private static List<string> Unmatched(List<(float At, string What)> beats, List<(float At, string What)> among)
+    {
+        var left = among.ToList();
+        var unmatched = new List<string>();
+        foreach (var (at, what) in beats)
+        {
+            var i = left.FindIndex(other => other.What == what && MathF.Abs(other.At - at) <= SameBeat);
+            if (i < 0) unmatched.Add($"{at:F2} {what}");
+            else left.RemoveAt(i);
+        }
+        return unmatched;
+    }
+}

@@ -39,7 +39,7 @@ public sealed class UmadP1KefkaScenario : IScenario, IStartsFromAPart
     public const float SecondRuinAfter = 8.23f;
     private static readonly float[] PoofsAt = [25.35f, 76.59f];
     private static readonly float[] GravenImagesAt = [26.97f, 78.02f];
-    private static readonly float[] LightsOfJudgmentAt = [58.45f, 128.23f];
+    public static readonly float[] LightsOfJudgmentAt = [58.45f, 128.23f];
     public static readonly float[] HyperdrivesAt = [66.59f, 68.68f, 70.77f, 136.36f, 138.49f, 140.61f];
 
     public const float PulseWaveTethersAt = 30.71f;
@@ -155,13 +155,9 @@ public sealed class UmadP1KefkaScenario : IScenario, IStartsFromAPart
     public void Tick(float delta, float elapsed)
     {
         strat?.Tick(state, world, delta);
-        if (teleTrouncingPlays)
-        {
-            teleTrouncing.Tick(delta, elapsed);
-            return;
-        }
-        FaceTheTarget();
-        TickPuddles();
+        if (!teleTrouncingPlays || target is null) FaceTheTarget();
+        if (teleTrouncingPlays) teleTrouncing.Tick(delta, elapsed);
+        else TickPuddles();
     }
 
     private void FaceTheTarget()

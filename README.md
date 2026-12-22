@@ -35,7 +35,7 @@ As this feature is still in beta, some edge cases and less common interactions m
 ## Currently implemented 
 All using default NA pf strats unless noted otherwise:
 - Dancing Mad (Ultimate)
-    - P1 Tele-trouncing _by [Evernow](https://github.com/Evernow)_
+    - P1 Kefka _EU_ \[LPDU\] Light PF: the [Graven Images](https://raidplan.io/plan/_5FyPYATLhNYkq8S) and [Tele-trouncing](https://raidplan.io/plan/saC2CjTaXmSApm6y), from the pull to his leaving, starting at any of its four parts (no health or enrage); Tele-trouncing _by [Evernow](https://github.com/Evernow)_
     - P2 Forsaken
       - NA
         - [Kroxy-Rinon 341 (Center/N Stacks) melee adjust](https://raidplan.io/plan/UATE__aDcw1-bgVv)

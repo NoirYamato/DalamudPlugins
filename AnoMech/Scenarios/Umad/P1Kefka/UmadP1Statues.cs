@@ -24,9 +24,14 @@ internal sealed class UmadP1Statues
     // UNVERIFIED for Wave Cannon's statue, taken from the cleaving ones.
     private const float WindsUpBefore = UmadP1KefkaScenario.CleaveWindUp;
 
-    // UNVERIFIED: when the colossus reaches each of its stages.
+    // It climbs a tier as Kefka starts his first Revolting Ruin and then each Light of Judgment, the last turning the sky
+    // from blue-black to olive.
     private static readonly (float At, Beat Beat)[] ColossusBeats =
-        [(29.96f, Appears), (81.0f, FiresItsTethers), (133.2f, WindsUp)];
+    [
+        (UmadP1KefkaScenario.RuinsAt[0], Appears),
+        (UmadP1KefkaScenario.LightsOfJudgmentAt[0], FiresItsTethers),
+        (UmadP1KefkaScenario.LightsOfJudgmentAt[1], WindsUp),
+    ];
 
     private readonly List<SimEventObject> standing = [];
 

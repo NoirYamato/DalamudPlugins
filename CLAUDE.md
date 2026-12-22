@@ -5004,6 +5004,36 @@ sources as P1's. Party-only. Built and tested in the cloud only.
   turns, the plumes' loop and fly-in, the Light Pillar's chase, the orbs' look and pairing, the knockback, the
   roulette's visuals, Ultima's swings and fall, the arena's end beats, and the menu's order.
 
+## DMU P1 Kefka
+Dancing Mad (DMU) is "Umad" in the code. `Scenarios/Umad/P1Kefka/`, "Kefka", in `UmadZone.P1` (weather 78, BGM 20291):
+from the pull to his leaving for P2. One strat, EU `[LPDU] Light PF` (`UmadP1KefkaLpduAi`), from the LPDU raidplans
+_5FyPYATLhNYkq8S and saC2CjTaXmSApm6y and the LPDU mitigation and tank sheets. Party-only. Upstream's Tele-trouncing
+drill left the menu and plays as this one's last part (`UmadP1TeleTrouncingScenario.Play` on the run's own Kefka,
+colossus and images); its own tests still run it alone. Built and tested in the cloud only.
+- The clock runs from the pull (`UmadP1KefkaParts`, Start from: Pull 0, Graven Image 1 25, Graven Image 2 76,
+  Tele-trouncing 145.9); the times are the medians of public clears. No health, damage totals or enmity: he stands in the middle on
+  whoever last provoked him. The tanks swap at 17 (between the two Revolting Ruins, whose second hit goes to whoever he was on before),
+  and at 99; the off tank takes the second pair of Ruins and the main tank the second Hyperdrives under an invulnerability.
+- Graven Image 1: Pulse Wave throws four of one role 13 y straight away from the north statue, Mystery Magic's
+  Blizzard with fire, Wave Cannon lines on two of each role whose spots become towers the other four take, Double-Trouble Trap on
+  one of each role, Mystery Magic's Blizzard with thunder, then the Trap's first stacks. Graven Image 2: a Blizzard, Gravitas on one role (shared by
+  all) and a Vitrophyre on each of the other, twice, each pair followed by a half-arena cleave; Gravitas leaves four puddles
+  a time which wipe the party if stepped in before 115.9 or left to 124.6, and the Trap's second stacks. A stack passes the Trap to someone it hit.
+- `MysteryMagicRoll.cs` holds the orbs: a true orb's element goes off where it shows, a fake one's where it doesn't.
+- `UmadP1Statues` plays the props' beats. The colossus climbs a tier as Revolting Ruin 1, Light of Judgment 1 and Light of Judgment 2 start
+  their casts; the third tier comes with the olive sky.
+- Bots walk every frame to `Want`, and around untouchable puddles (`world.Obstacles`). They hold still while thrown and while a stack
+  resolves.
+- Settings: Start from, Pulse Wave's role, each orb, the first fire, each Vitrophyres' role, each cleave, and
+  Tele-trouncing's rows; internal pins for tests.
+- Tests: `UmadP1KefkaScenarioTests` (each rule, one mistake at a time, every seat, each later start against a whole run of the same
+  roll), `UmadPlayed` (what every DMU phase's tests share), `UmadMenuTests`.
+- UNVERIFIED: his auto-attack's reach, when a puddle starts to punish, primes and runs out, its entity id and Arg2, how few
+  may share Gravitas, whether knockback immunity holds Pulse Wave and its speed, when Wave Cannon's statue winds up.
+- In-game checks owed: the colossus climbing at each of its three beats and the sky with the last, each statue's part, the orbs over
+  Kefka, the tethers' source, the towers, the puddles' look before and after they can be taken, the Trap's status
+  timers, his five lines, and the walk into Tele-trouncing.
+
 ## FRU P1 Fatebreaker
 `Scenarios/Fru/P1Fatebreaker/`, "Fatebreaker", in NoirMech's `FruZone.P1` phase (weather 2, Fair Skies, the only one
 in the zone's weather table, which the client draws the arena in on entering; it ran on the Usurper's 35 until
