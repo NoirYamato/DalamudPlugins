@@ -128,7 +128,7 @@ public class UmadP4KefkaSaysScenarioTests
         => KefkaSays(holder, o => Antilights(o, debuffsReal, floodReal, holder, whiteWound))
             .TeleportAt(62.4f, to: new(x, 1))
             .ShouldKill(antilight, holder)
-            .ShouldKill(ActionId.DeathSurge, AllBut(holder));
+            .ShouldKill(debuffsReal ? ActionId.DeathSurge : ActionId.DeathSurge_Lie, AllBut(holder));
 
     private static void Antilights(UmadP4KefkaSaysStateOverrides o, bool debuffsReal, bool floodReal, PartyRole holder, bool whiteWound)
     {

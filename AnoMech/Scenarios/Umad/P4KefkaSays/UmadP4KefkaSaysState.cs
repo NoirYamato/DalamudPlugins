@@ -98,8 +98,20 @@ public sealed class UmadP4KefkaSaysState
     
     public bool[] Wounds { get; }
 
+    // Wave 3 by seat: Beyond Death or Allagan Field as shown, and the wound. A lie's have ids of their own.
+    public ushort ShownBeyondDeath => Wave3True ? StatusId.BeyondDeath : StatusId.BeyondDeath_Lie;
+    public bool ShowsBeyondDeath(int wave3Index) => wave3Index % 2 == 0;
+    public ushort Wound(int wave3Index) => (Wounds[wave3Index], Wave3True) switch
+    {
+        (true, true) => StatusId.WhiteWound,
+        (true, false) => StatusId.WhiteWound_Lie,
+        (false, true) => StatusId.BlackWound,
+        (false, false) => StatusId.BlackWound_Lie,
+    };
+
+    // Which one kills its holder unless a deadly light has struck them, and which one goes off as Death Surge.
     public ushort BeyondDeathStatus => Wave3True ? StatusId.BeyondDeath : StatusId.AllaganField;
-    public ushort AllaganFieldStatus => Wave3True ? StatusId.AllaganField : StatusId.BeyondDeath;
+    public ushort AllaganFieldStatus => Wave3True ? StatusId.AllaganField : StatusId.BeyondDeath_Lie;
 
     public UmadP4KefkaSaysState(Rng rng, SimParty party, UmadP4KefkaSaysStateOverrides overrides)
     {

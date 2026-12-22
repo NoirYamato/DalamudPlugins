@@ -23,6 +23,7 @@ using AnoMech.Scenarios.Ucob.P5GoldenBahamut;
 using AnoMech.Scenarios.Umad.P1Kefka;
 using AnoMech.Scenarios.Umad.P2ForsakenKefka;
 using AnoMech.Scenarios.Umad.P3ExdeathChaos;
+using AnoMech.Scenarios.Umad.P4KefkaSaysPhase;
 using AnoMech.Scenarios.Uwu.P1Garuda;
 using AnoMech.Scenarios.Uwu.P2Ifrit;
 using AnoMech.Scenarios.Uwu.P3Titan;
@@ -63,6 +64,7 @@ public class StartFromTests
         typeof(UmadP1KefkaScenario),
         typeof(UmadP2ForsakenKefkaScenario),
         typeof(UmadP3ExdeathChaosScenario),
+        typeof(UmadP4KefkaSaysPhaseScenario),
     ];
 
     [Test]

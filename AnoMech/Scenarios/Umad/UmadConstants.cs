@@ -209,6 +209,7 @@ public static class UmadConstants
         public const uint DeathWave                    = 0xBB1AU; // circle r=8, instant
         public const uint DeathWave_Lie                = 0xBB1BU; // circle r=8, instant
         public const uint DeathSurge                   = 0xBB1CU; // circle r=100, instant
+        public const uint DeathSurge_Lie               = 0xBB1DU; // circle r=100, instant
         public const uint Inferno                      = 0xBB1EU; // single-target, cast 9.0s
         public const uint Tsunami                      = 0xBB1FU; // single-target, cast 9.0s
         public const uint Inferno_Visual               = 0xBB20U; // circle r=100, cast 9.0s
@@ -314,6 +315,10 @@ public static class UmadConstants
         public const ushort Unknown13DC               = (ushort)0x13DC;
         public const ushort Unknown13DD               = (ushort)0x13DD;
         public const ushort Unknown13DE               = (ushort)0x13DE;
+        // What a lying Grand Cross gives in their place, each looking the same as its namesake.
+        public const ushort WhiteWound_Lie            = (ushort)0x1317;
+        public const ushort BlackWound_Lie            = (ushort)0x1318;
+        public const ushort BeyondDeath_Lie           = (ushort)0x1558;
         public const ushort Unbecoming                = (ushort)0x154C;
         public const ushort MeanestExistence          = (ushort)0x154D;
         public const ushort PrimordialCrust           = (ushort)0x154E;

@@ -10,10 +10,11 @@ public class UmadMenuTests
     {
         var umad = ScenarioCatalog.Create().Scenarios.Where(s => s.Phase.Zone == UmadZone.Instance).Select(s => s.FullName());
 
-        Assert.That(umad.Take(3), Is.EqualTo(new[]
+        Assert.That(umad.Take(4), Is.EqualTo(new[]
         {
             "Dancing Mad — P1 Kefka", "Dancing Mad — P2 Forsaken Kefka", "Dancing Mad — P3 Exdeath and Chaos",
+            "Dancing Mad — P4 Kefka Says",
         }));
-        Assert.That(umad.Count(name => name.Contains(" — P1 ") || name.Contains(" — P2 ") || name.Contains(" — P3 ")), Is.EqualTo(3));
+        Assert.That(umad.Count(name => !name.Contains(" — P5 ")), Is.EqualTo(4));
     }
 }

@@ -429,32 +429,38 @@ public static class UmadActions
         Timing = new() { DamageDelay = 0.48f },
     };
 
-    public static readonly EnemyAction WhiteAntilight = Antilight(UmadConstants.ActionId.WhiteAntilight, debuffsTrue: true, UmadConstants.StatusId.WhiteWound);
-    public static readonly EnemyAction WhiteAntilightLie = Antilight(UmadConstants.ActionId.WhiteAntilight, debuffsTrue: false, UmadConstants.StatusId.WhiteWound);
-    public static readonly EnemyAction BlackAntilight = Antilight(UmadConstants.ActionId.BlackAntilight, debuffsTrue: true, UmadConstants.StatusId.BlackWound);
-    public static readonly EnemyAction BlackAntilightLie = Antilight(UmadConstants.ActionId.BlackAntilight, debuffsTrue: false, UmadConstants.StatusId.BlackWound);
+    public static readonly EnemyAction WhiteAntilight = Antilight(UmadConstants.ActionId.WhiteAntilight, UmadConstants.StatusId.WhiteWound, UmadConstants.StatusId.BlackWound);
+    public static readonly EnemyAction WhiteAntilightLie = AntilightLie(UmadConstants.ActionId.WhiteAntilight, UmadConstants.StatusId.WhiteWound, UmadConstants.StatusId.BlackWound_Lie);
+    public static readonly EnemyAction BlackAntilight = Antilight(UmadConstants.ActionId.BlackAntilight, UmadConstants.StatusId.BlackWound, UmadConstants.StatusId.WhiteWound);
+    public static readonly EnemyAction BlackAntilightLie = AntilightLie(UmadConstants.ActionId.BlackAntilight, UmadConstants.StatusId.BlackWound, UmadConstants.StatusId.WhiteWound_Lie);
 
-    private static EnemyAction Antilight(uint actionId, bool debuffsTrue, ushort wound)
+    // Its own wound under Beyond Death goes with it; the other becomes its own.
+    private static EnemyAction Antilight(uint actionId, ushort wound, ushort otherWound) => new(actionId)
     {
-        var lethalWound = debuffsTrue ? wound : OtherWound(wound);
-        var cleansedBy = debuffsTrue ? UmadConstants.StatusId.BeyondDeath : UmadConstants.StatusId.AllaganField;
-        return new(actionId)
-        {
-            Cast = new() { AnimationLock = 2.1f },
-            Effects =
-            [
-                Damage(VulnerableTo(lethalWound).ProtectedBy(cleansedBy), kindOverride: DamageKind.Typeless),
-                OnHavingStatus(lethalWound, RemoveStatus(cleansedBy)),
-                RemoveStatus(UmadConstants.StatusId.WhiteWound),
-                RemoveStatus(UmadConstants.StatusId.BlackWound),
-                ApplyStatus(wound, 0f, delayToEffectResult: true),
-            ],
-            Timing = new() { DamageDelay = 0.48f },
-        };
-    }
+        Cast = new() { AnimationLock = 2.1f },
+        Effects =
+        [
+            Damage(VulnerableTo(wound).ProtectedBy(UmadConstants.StatusId.BeyondDeath), kindOverride: DamageKind.Typeless),
+            OnHavingStatus(wound, RemoveStatus(UmadConstants.StatusId.BeyondDeath), RemoveStatus(wound)),
+            OnHavingStatus(otherWound, RemoveStatus(otherWound), ApplyStatus(wound, 0f, delayToEffectResult: true)),
+        ],
+        Timing = new() { DamageDelay = 0.48f },
+    };
 
-    private static ushort OtherWound(ushort wound)
-        => wound == UmadConstants.StatusId.WhiteWound ? UmadConstants.StatusId.BlackWound : UmadConstants.StatusId.WhiteWound;
+    // Under a lying Grand Cross's debuffs the other light is the deadly one, Allagan Field stands in for Beyond Death, and
+    // both last until they run out.
+    private static EnemyAction AntilightLie(uint actionId, ushort wound, ushort deadlyWound) => new(actionId)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects =
+        [
+            Damage(VulnerableTo(deadlyWound).ProtectedBy(UmadConstants.StatusId.AllaganField), kindOverride: DamageKind.Typeless),
+            RemoveStatus(UmadConstants.StatusId.WhiteWound_Lie),
+            RemoveStatus(UmadConstants.StatusId.BlackWound_Lie),
+            ApplyStatus(wound, 0f, delayToEffectResult: true),
+        ],
+        Timing = new() { DamageDelay = 0.48f },
+    };
 
     public static readonly EnemyAction DeathBoltStack = DeathElement(UmadConstants.ActionId.DeathBolt_Lie, stack: true);
     public static readonly EnemyAction DeathBoltSpread = DeathElement(UmadConstants.ActionId.DeathBolt, stack: false);
@@ -503,17 +509,22 @@ public static class UmadActions
         DeathExplanation = "failed Acceleration Bomb",
     };
 
-    public static readonly EnemyAction DeathSurge = new(UmadConstants.ActionId.DeathSurge)
+    public static readonly EnemyAction DeathSurge = Surge(UmadConstants.ActionId.DeathSurge);
+    public static readonly EnemyAction DeathSurgeLie = Surge(UmadConstants.ActionId.DeathSurge_Lie);
+    public static readonly EnemyAction DeathSurgeWipe = SurgeWipe(DeathSurge, "Allagan Field holder died");
+    public static readonly EnemyAction DeathSurgeLieWipe = SurgeWipe(DeathSurgeLie, "holder of a lying Beyond Death died");
+
+    private static EnemyAction Surge(uint actionId) => new(actionId)
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage(kindOverride: DamageKind.Typeless)],
         Timing = new() { DamageDelay = 0.8f },
     };
 
-    public static readonly EnemyAction DeathSurgeWipe = DeathSurge with
+    private static EnemyAction SurgeWipe(EnemyAction surge, string explanation) => surge with
     {
         Effects = [Damage(Lethal, kindOverride: DamageKind.Typeless)],
-        DeathExplanation = "Allagan Field holder died",
+        DeathExplanation = explanation,
     };
 
     // -- P5 Celestriad --

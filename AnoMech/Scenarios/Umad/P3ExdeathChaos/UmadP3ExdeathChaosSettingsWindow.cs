@@ -88,16 +88,4 @@ public sealed class UmadP3ExdeathChaosSettingsWindow
     }
 
     private static string[] Seats() => PerRole.All.Select(SettingsGrid.RoleLabel).ToArray();
-
-    // `labels` name the values from `first` on.
-    private static int? Choose(string label, string id, int? current, int first, string[] labels, string tooltip)
-    {
-        SettingsGrid.Row(label);
-        var index = current is { } picked ? Math.Clamp(picked - first + 1, 0, labels.Length) : 0;
-        SettingsGrid.ItemWidth(120);
-        string[] choices = ["Auto", .. labels];
-        if (ImGui.Combo(id, ref index, choices, choices.Length)) current = index == 0 ? null : index - 1 + first;
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
-        return current;
-    }
 }

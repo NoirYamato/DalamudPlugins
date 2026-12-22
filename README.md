@@ -38,9 +38,7 @@ All using default NA pf strats unless noted otherwise:
     - P1 Kefka _EU_ \[LPDU\] Light PF: the [Graven Images](https://raidplan.io/plan/_5FyPYATLhNYkq8S) and [Tele-trouncing](https://raidplan.io/plan/saC2CjTaXmSApm6y), from the pull to his leaving, starting at any of its four parts (no health or enrage); Tele-trouncing _by [Evernow](https://github.com/Evernow)_
     - P2 Forsaken Kefka _EU_ \[LPDU\] Light PF: [Forsaken](https://raidplan.io/plan/142oXOZpPc_jh3dd), [Trines](https://raidplan.io/plan/A0xlCay835pm5qxs) and [Wings of Destruction](https://raidplan.io/plan/9aBIH3XPTrBlP2H9), from his appearing to the throw, starting at any of its three parts (no health or enrage); Forsaken's bots _by [Wydox](https://github.com/Wydox)_
     - P3 Exdeath and Chaos _EU_ \[LPDU\] Light PF: [Bowels of Agony and Limit Cut](https://raidplan.io/plan/-j_AAEyx6yACuTve) and [Black Hole](https://raidplan.io/plan/vO5T6KpnHKV4tOXo), from the pull to the end of Stomp-a-Mole, starting at any of its five parts (no health or enrage); the Limit Cut and Black Hole drills it is built on _by [Evernow](https://github.com/Evernow)_
-    - P4 Kefka Says
-      - kefkabin
-      - kefkabin, gazes: supports N / DPS S _by [Evernow](https://github.com/Evernow)_
+    - P4 Kefka Says _EU_ [\[LPDU\] Light PF](https://raidplan.io/plan/guufe9q559evt7pj), from his appearing to his leaving, starting at either of its two parts (no health or enrage); the mechanics it is built on _by [Evernow](https://github.com/Evernow)_
     - P5 Flood _by [Evernow](https://github.com/Evernow)_
     - P5 Exaflares _by [Wydox](https://github.com/Wydox)_
     - P5 Celestriad _by [RoarkGit](https://github.com/RoarkGit)_

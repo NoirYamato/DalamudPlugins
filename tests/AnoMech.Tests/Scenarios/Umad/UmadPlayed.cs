@@ -50,7 +50,7 @@ internal sealed class UmadPlayed
 
     // Every cast, hit, line and status of a run that started at `startsAt` on the phase's clock against those of a whole
     // run of the same roll, once `settles` has passed for the party to reach its places. `besides` are the actions that only
-    // set a later start's stage.
+    // set a later start's stage, and a cast already on its bar as the later start begins isn't in it.
     public static void SameFrom(UmadPlayed whole, UmadPlayed later, float startsAt, float settles = 0.5f, params uint[] besides)
     {
         var expected = whole.Beats(startsAt, settles, []);
@@ -71,9 +71,15 @@ internal sealed class UmadPlayed
             .Where(r => r["kind"] is "director" or "weather" or "map_effect" or "status_gain" || r.GetValueOrDefault("actor", "").StartsWith("4000", StringComparison.Ordinal))
             .Where(r => r["kind"] != "status_gain" || r["id"] != $"{Sprint}")
             .Where(r => r["kind"] is not ("cast" or "ability") || !besides.Contains(uint.Parse(r["id"], CultureInfo.InvariantCulture)))
+            .Where(r => r["kind"] != "ability" || Began(r) is not { } bar || bar >= startsAt)
             .Select(r => (At: Time(r) - startsAt, What: $"{r["kind"]} {r["id"]}{(r["kind"] == "status_gain" ? $" on {r["actor_name"]}" : "")}"))
             .Where(beat => beat.At > settles)
             .ToList();
+
+    // When the bar of what lands in `ability` began; null for an instant one.
+    private float? Began(Dictionary<string, string> ability)
+        => rows.Where(r => r["kind"] == "cast" && r["id"] == ability["id"] && r["actor"] == ability["actor"] && Time(r) <= Time(ability))
+            .Select(r => (float?)Time(r)).LastOrDefault();
 
     private static List<string> Unmatched(List<(float At, string What)> beats, List<(float At, string What)> among)
     {
