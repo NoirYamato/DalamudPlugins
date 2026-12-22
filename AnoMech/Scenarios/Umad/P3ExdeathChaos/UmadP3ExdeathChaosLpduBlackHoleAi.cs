@@ -14,7 +14,7 @@ using Fight = AnoMech.Scenarios.Umad.P3ExdeathChaos.UmadP3ExdeathChaosScenario;
 
 namespace AnoMech.Scenarios.Umad.P3ExdeathChaos;
 
-internal sealed class UmadP3ExdeathChaosLpduBlackHoleAi
+internal class UmadP3ExdeathChaosLpduBlackHoleAi
 {
     public const float FirstThunderHits = 42.63f;
     public const float SecondThunderHits = 83.94f;
@@ -318,16 +318,18 @@ internal sealed class UmadP3ExdeathChaosLpduBlackHoleAi
         _ => new(1.1f, 9.6f),
     };
 
-    private static float West(PartyRole seat) => seat.IsTank() || seat is MeleeDpsA or MeleeDpsB ? -1f : 1f;
-    private static bool SecondOfPair(PartyRole seat) => seat is OffTank or ShieldHealer or MeleeDpsB or CasterDps;
+    protected virtual bool StompsWest(PartyRole seat) => seat.IsTank() || seat is MeleeDpsA or MeleeDpsB;
+    protected virtual bool SecondOfPair(PartyRole seat) => seat is OffTank or ShieldHealer or MeleeDpsB or CasterDps;
 
-    private static Vector2 Corners(PartyRole seat)
+    private float West(PartyRole seat) => StompsWest(seat) ? -1f : 1f;
+
+    private Vector2 Corners(PartyRole seat)
         => new(West(seat) * (SecondOfPair(seat) ? 8f : 10f), (seat.IsDps() ? 1f : -1f) * (SecondOfPair(seat) ? 10f : 9f));
 
     private Vector2 StacksAndTowers(PartyRole seat, float now)
     {
         var stacksFirst = Rolled.StackTargets[0].IsDps() == seat.IsDps();
-        var turned = now >= (West(seat) < 0f ? FirstTowerWestDone : FirstTowerEastDone);
+        var turned = now >= (StompsWest(seat) ? FirstTowerWestDone : FirstTowerEastDone);
         return stacksFirst != turned ? Shoulder(seat) : new Vector2(West(seat) * 10f, SecondOfPair(seat) ? 1.5f : -1.5f);
     }
 

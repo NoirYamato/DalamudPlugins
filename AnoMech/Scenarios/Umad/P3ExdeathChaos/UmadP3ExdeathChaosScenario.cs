@@ -101,7 +101,7 @@ public sealed class UmadP3ExdeathChaosScenario : IScenario, IStartsFromAPart
     public StartFromPick StartFrom => settingsWindow.StartFromPick;
 
     private readonly UmadP3ExdeathChaosSettingsWindow settingsWindow = new();
-    private readonly IReadOnlyList<IScenarioAi> strats = [new UmadP3ExdeathChaosLpduAi()];
+    private readonly IReadOnlyList<IScenarioAi> strats = [new UmadP3ExdeathChaosLpduAi(), new UmadP3ExdeathChaosBuddiesAi()];
     public IReadOnlyList<IScenarioAi> AiStrats => strats;
 
     private SimWorld world = null!;

@@ -50,13 +50,13 @@ public sealed class UmadP2ForsakenKefkaScenario : IScenario, IStartsFromAPart
     public StartFromPick StartFrom => settingsWindow.StartFromPick;
 
     private readonly UmadP2ForsakenKefkaSettingsWindow settingsWindow = new();
-    private readonly IReadOnlyList<IScenarioAi> strats = [new UmadP2ForsakenKefkaLpduAi()];
+    private readonly IReadOnlyList<UmadP2ForsakenKefkaLpduAi> strats = [new UmadP2ForsakenKefkaLpduAi(), new UmadP2ForsakenKefkaBuddiesAi()];
     public IReadOnlyList<IScenarioAi> AiStrats => strats;
 
     private SimWorld world = null!;
     private UmadP2ForsakenKefkaState state = null!;
     private PhaseClock clock = null!;
-    private IScenarioAi<UmadP2ForsakenKefkaState>? strat;
+    private UmadP2ForsakenKefkaLpduAi? strat;
     private UmadBoss boss = null!;
     private HeardInvulnerabilities? heard;
     private SimEnemy? kefka;
@@ -83,7 +83,7 @@ public sealed class UmadP2ForsakenKefkaScenario : IScenario, IStartsFromAPart
         state.Kefka = kefka;
         boss = new UmadBoss(world, kefka, PartyRole.MainTank);
 
-        strat = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<UmadP2ForsakenKefkaState>)AiStrats[idx] : null;
+        strat = selectedAi is { } idx && idx < strats.Count ? strats[idx] : null;
         strat?.Run(state, world);
 
         foreach (var at in SwingsAt) clock.Add(at, () => boss.Swing(UmadActions.AutoAttack));
@@ -116,7 +116,7 @@ public sealed class UmadP2ForsakenKefkaScenario : IScenario, IStartsFromAPart
     private void Forsaken()
     {
         state.Forsaken = new UmadP2ForsakenState(world.Rng.Fork("umad-p2-forsaken"), world.Party, settingsWindow.Overrides.Forsaken());
-        forsaken.Play(world, state.Forsaken, strat is null ? null : new UmadP2ForsakenLpduBuddiesAi(), new UmadP2ForsakenScenario.Standing(kefka));
+        forsaken.Play(world, state.Forsaken, strat?.Forsaken, new UmadP2ForsakenScenario.Standing(kefka));
     }
 
     private void Trines()

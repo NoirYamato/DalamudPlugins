@@ -63,7 +63,6 @@ public static class UmadP1Actions
     public static readonly EnemyAction UnmitigatedExplosion = Wipe(P1ActionId.UnmitigatedExplosion,
         "a Wave Cannon tower nobody took");
 
-    // UNVERIFIED: how few may share one; the whole party shares all four.
     public static readonly EnemyAction Gravitas = new(P1ActionId.Gravitas)
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },

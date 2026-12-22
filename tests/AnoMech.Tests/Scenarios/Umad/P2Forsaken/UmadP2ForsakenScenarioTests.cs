@@ -1,9 +1,13 @@
+using System.Numerics;
+using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Umad.P2Forsaken;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Tests.NegativeRun;
 using ActionId = AnoMech.Scenarios.Umad.UmadConstants.ActionId;
+using BNpcBaseId = AnoMech.Scenarios.Umad.UmadConstants.BNpcBaseId;
 using LockonId = AnoMech.Scenarios.Umad.UmadConstants.LockonId;
 
 namespace AnoMech.Tests;
@@ -19,8 +23,8 @@ namespace AnoMech.Tests;
 //          on the closest, MT (-1.8,-5.0).
 //   32.67  Tower 1 at (0,-8) MT R and (8,0) RH M1; 33.27 MT's cone onto C, RH's onto SH,
 //          R's chariot at (2.1,-11.0), M1's at (11.0,-2.1).
-//   38.37  All Things Ending turns to the player, who baits Future's End at (-11,0) and Past's End
-//          at (9.7,0); each later End's bait turns another quarter clockwise. The cones land 5s on.
+//   38.37  All Things Ending: each caster turns to a player of its own, all of them baiting Future's End at (-11,0) and
+//          Past's End at (9.7,0); each later End's bait turns another quarter clockwise. The cones land 5s on.
 //   Later towers at 43.71 53.72 64.76 74.77 85.81 95.82.
 //
 // A run pauses 5s after its first death.
@@ -149,6 +153,33 @@ public class UmadP2ForsakenScenarioTests
         => Forsaken(MainTank, o => o.EndAttacks[occurrence] = EndAttack.FuturesEnd)
             .FreezeAt(freezeAt)
             .ShouldKill(ActionId.AllThingsEnding_Future, MainTank);
+
+    [Test]
+    public void EachCasterOfAllThingsEndingTurnsToAPlayerOfItsOwn()
+    {
+        const float turns = 38.2f;
+        var spread = false;
+        List<PartyRole>? faced = null;
+        PartyRole[] rolled = [];
+        UmadPlayed.Of<UmadP2ForsakenScenario, UmadP2ForsakenStateOverrides>(Random.Shared.Next(), Pin, stopAt: turns + 0.15f, probe: p =>
+        {
+            if (p.Time < turns || faced is not null) return;
+            if (!spread)
+            {
+                spread = true;
+                foreach (var seat in PerRole.All) p.Member(seat)!.SetPosition(new Placement(Around(seat), 0f));
+            }
+            if (p.Time < turns + 0.12f) return;
+            faced = p.World.Children.OfType<SimEnemy>().Where(enemy => enemy.BNpcBaseId is BNpcBaseId.GodKefka or BNpcBaseId.KefkaClone)
+                .Select(enemy => PerRole.All.MaxBy(seat => Vector3.Dot(Vector3.Normalize(p.Member(seat)!.Position - enemy.Position), Facing(enemy.Rotation)))).ToList();
+            rolled = ((UmadP2ForsakenScenario)p.Game.ActiveScenario!).LastState!.EndsFace[0];
+        });
+
+        Assert.That(faced, Is.EquivalentTo(rolled));
+
+        static Vector3 Around(PartyRole seat) => Facing((int)seat * MathF.PI / 4f) * 11f;
+        static Vector3 Facing(float rotation) => new(MathF.Sin(rotation), 0f, MathF.Cos(rotation));
+    }
 
     // Once Kefka has turned, the player crosses to its own side of the bait.
     [TestCase(0, 38.7f, -9.7f, 0f)]

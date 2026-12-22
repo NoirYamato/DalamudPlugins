@@ -72,7 +72,7 @@ public sealed class UmadP2ForsakenRinonAiHelper
     // Future's End sits opposite the upcoming towers, Past's End between them, both on the
     // NewNorthAt(2*i+2) bisector the tower pair straddles. Future's following tower transition
     // is infeasible at any distance, so its spot is pushed out for range as well as angle (the
-    // cone tracks party.Player, who is in this stack); Past keeps the tighter margin to help its
+    // casters face players, all in this stack); Past keeps the tighter margin to help its
     // own tight transition. Both casters sit at the origin.
     private const float PastMeleeFromCenter = 9.7f;
     private const float FutureMeleeFromCenter = 11f;

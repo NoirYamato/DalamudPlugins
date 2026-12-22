@@ -10,6 +10,7 @@ using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Umad.UmadP2Constants;
 using static AnoMech.Tests.NegativeRun;
 using ActionId = AnoMech.Scenarios.Umad.UmadConstants.ActionId;
+using LockonId = AnoMech.Scenarios.Umad.UmadConstants.LockonId;
 using StatusId = AnoMech.Scenarios.Umad.UmadConstants.StatusId;
 
 namespace AnoMech.Tests;
@@ -25,6 +26,8 @@ namespace AnoMech.Tests;
 public class UmadP2ForsakenKefkaScenarioTests
 {
     private const uint Holmgang = 43;
+    private const int Lpdu = 0;
+    private const int Buddies = 1;
 
     private static void Pin(UmadP2ForsakenKefkaStateOverrides o)
     {
@@ -43,6 +46,51 @@ public class UmadP2ForsakenKefkaScenarioTests
 
     // A time on the phase's clock, on the clock of a run that starts at Trines.
     private static float At(float time) => time - UmadP2ForsakenKefkaParts.FightClock(UmadP2ForsakenKefkaPart.Trines);
+
+    // ---- Forsaken's first towers
+
+    [Test]
+    public void BuddiesTakeTheirFirstTowerTogether([Values(LockonId.ForsakenChariot, LockonId.ForsakenCone)] uint supportLockon)
+    {
+        var towers = FirstTowers(Buddies, supportLockon);
+
+        Assert.That(towers.Select(tower => tower.Seats), Is.EquivalentTo(new[] { new[] { MainTank, RegenHealer }, new[] { MeleeDpsA, PhysRangedDps } }));
+    }
+
+    // Seen from the towers' side, with Kefka ahead.
+    [Test]
+    public void TheSupportsStackTakesTheSameFirstTowerWhateverTheyDrew([Values(LockonId.ForsakenChariot, LockonId.ForsakenCone)] uint supportLockon)
+    {
+        var towers = FirstTowers(Lpdu, supportLockon);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(towers.Single(tower => tower.Seats.Contains(MainTank)).West, Is.True);
+            Assert.That(towers.Single(tower => tower.Seats.Contains(MeleeDpsA)).West, Is.False);
+        });
+    }
+
+    // With the stacks on MT and M1.
+    private static List<(bool West, PartyRole[] Seats)> FirstTowers(int strat, uint supportLockon)
+    {
+        const float justBefore = 40.4f;
+        List<(bool, PartyRole[])> towers = [];
+        UmadPlayed.Of<UmadP2ForsakenKefkaScenario, UmadP2ForsakenKefkaStateOverrides>(Random.Shared.Next(), o =>
+        {
+            o.SupportLockon = supportLockon;
+            o.SupportStackRole = MainTank;
+            o.DpsStackRole = MeleeDpsA;
+        }, stopAt: justBefore + 0.2f, strat: strat, probe: p =>
+        {
+            if (!p.Crossed(justBefore)) return;
+            var forsaken = ((UmadP2ForsakenKefkaScenario)p.Game.ActiveScenario!).State!.Forsaken!;
+            var (first, second) = forsaken.GetTowers(0);
+            var west = -Vector3.Cross(forsaken.NewNorthAt(0).Apply(Vector3.UnitZ), Vector3.UnitY);
+            foreach (var tower in new[] { first, second }.Select(towards => towards.Apply(new Vector3(0f, 0f, -8f))))
+                towers.Add((Vector3.Dot(tower, west) > 0f, PerRole.All.Where(seat => Vector3.Distance(p.Member(seat)!.Position, tower) < 4f).ToArray()));
+        });
+        return towers;
+    }
 
     // ---- Ultimate Embrace
 
@@ -262,9 +310,9 @@ public class UmadP2ForsakenKefkaScenarioTests
     // ---- the whole phase
 
     [Test]
-    public void ThePhasePlaysOutWithTheBotsInEverySeat([Values] PartyRole player)
+    public void ThePhasePlaysOutWithTheBotsInEverySeat([Values] PartyRole player, [Values(Lpdu, Buddies)] int strat)
     {
-        var played = UmadPlayed.Of<UmadP2ForsakenKefkaScenario, UmadP2ForsakenKefkaStateOverrides>(Random.Shared.Next(), player: player);
+        var played = UmadPlayed.Of<UmadP2ForsakenKefkaScenario, UmadP2ForsakenKefkaStateOverrides>(Random.Shared.Next(), player: player, strat: strat);
 
         Assert.That(played.Gains(StatusId.DamageDown), Is.Empty);
     }

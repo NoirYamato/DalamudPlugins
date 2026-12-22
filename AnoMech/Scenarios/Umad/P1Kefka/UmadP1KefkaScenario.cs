@@ -156,6 +156,7 @@ public sealed class UmadP1KefkaScenario : IScenario, IStartsFromAPart
     public void OnActionResolved(ActionResolved resolved)
     {
         Towers.ResolveTower(world, resolved, P1ActionId.Explosion, UmadP1Actions.UnmitigatedExplosion, minSoakers: 1);
+        UmadP1TeleTrouncingScenario.LoseATrapNobodyShares(world, resolved);
         if (resolved.Action.ActionId != ActionId.DoubleTroubleTrapStack) return;
         foreach (var hit in resolved.Hits.OfType<ISimPartyMember>()) trapped.Add(hit.Role);
     }

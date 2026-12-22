@@ -6,6 +6,8 @@ using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
+using AnoMech.Scenarios.Umad.P2Forsaken;
+using AnoMech.Scenarios.Umad.P2Forsaken.Ai;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Umad.UmadBots;
 using static AnoMech.Scenarios.Umad.UmadP2Constants;
@@ -13,10 +15,11 @@ using Fight = AnoMech.Scenarios.Umad.P2ForsakenKefka.UmadP2ForsakenKefkaScenario
 
 namespace AnoMech.Scenarios.Umad.P2ForsakenKefka;
 
-public sealed class UmadP2ForsakenKefkaLpduAi : IScenarioAi<UmadP2ForsakenKefkaState>
+public class UmadP2ForsakenKefkaLpduAi : IScenarioAi<UmadP2ForsakenKefkaState>
 {
-    public string Name => "[LPDU] Light PF";
+    public virtual string Name => "[LPDU] Light PF";
     public string? Group => "EU";
+    public virtual IScenarioAi<UmadP2ForsakenState> Forsaken => new UmadP2ForsakenLpduBuddiesAi();
 
     private const float ReadsIn = 0.6f;
     private const float FirstEmbraceDone = 12.4f;

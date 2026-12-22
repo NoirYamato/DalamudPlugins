@@ -41,9 +41,10 @@ public static class UmadActions
     public static readonly EnemyAction DoubleTroubleTrapStack = new(UmadConstants.ActionId.DoubleTroubleTrapStack)
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
+        // Its holder shares nothing: it takes three others.
         Effects =
         [
-            Damage(MagicVulns, split: Stack(4)),
+            OnOthers(Damage(MagicVulns, split: Stack(3))),
             OnOthers(MagicVulnerabilityUp),
             OnOthers(Knockback(UmadConstants.KnockbackId.DoubleTroubleTrapStack, knockbackDelay: 0.70f)),
         ],

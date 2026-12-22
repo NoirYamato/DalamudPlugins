@@ -155,10 +155,16 @@ public class UmadP1KefkaScenarioTests
             .ShouldKill(P1ActionId.Explosion, MainTank);
 
     [Test]
-    public void ATrapStackTakenAloneKillsItsHolder()
+    public void ATrapStackTakenAloneIsLost()
         => Kefka(MainTank)
             .TeleportAt(49.8f, to: new(0f, -12f))
-            .ShouldKill(ActionId.DoubleTroubleTrapStack, MainTank);
+            .ShouldFail();
+
+    [Test]
+    public void ATrapStackShortABodyKillsThoseWhoShareIt()
+        => Kefka(OffTank)
+            .TeleportAt(49.8f, to: new(0f, -12f))
+            .ShouldKill(ActionId.DoubleTroubleTrapStack, RegenHealer, ShieldHealer);
 
     // ---- the second Graven Image
 

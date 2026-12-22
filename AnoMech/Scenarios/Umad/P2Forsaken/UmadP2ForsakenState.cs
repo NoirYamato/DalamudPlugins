@@ -77,6 +77,10 @@ public sealed class UmadP2ForsakenState
     
     public Dictionary<PartyRole, uint> Lockons = [];
 
+    // Who each caster turns to for a round's All Things Ending: Kefka first, then the clones.
+    public PartyRole[][] EndsFace { get; } = [];
+    private const int EndCasters = 4;
+
     public UmadP2ForsakenState(Rng rng, SimParty party, UmadP2ForsakenStateOverrides overrides)
     {
         this.rng = rng;
@@ -99,6 +103,7 @@ public sealed class UmadP2ForsakenState
             .SelectMany(round => rng.Shuffle(RoundLockons(round)).Chunk(2))
             .Select((dealt, tower) => overrides.TowerLockons[tower] ?? dealt)
             .ToArray();
+        EndsFace = EndAttacks.Select(_ => Enumerable.Range(0, EndCasters).Select(_ => rng.NextObj(PerRole.All.ToArray())).ToArray()).ToArray();
     }
 
     // The four lockons a round's towers hand out between them.

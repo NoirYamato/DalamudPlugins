@@ -28,6 +28,8 @@ namespace AnoMech.Tests;
 public class UmadP3ExdeathChaosScenarioTests
 {
     private const uint Holmgang = 43;
+    private const int Lpdu = 0;
+    private const int Buddies = 1;
 
     internal static void Pin(UmadP3ExdeathChaosStateOverrides o)
     {
@@ -268,6 +270,31 @@ public class UmadP3ExdeathChaosScenarioTests
             .TeleportAt(At(UmadP3ExdeathChaosPart.BlackHole, Fight.BlackHoleClock + 22f), to: new(10f, 10f))
             .ShouldKill(ActionId.SlapHappy_Slap, CasterDps);
 
+    // ---- Stomp-a-Mole
+
+    // West as whoever faces Kefka has it.
+    [TestCase(Lpdu, MainTank, OffTank, MeleeDpsA, MeleeDpsB)]
+    [TestCase(Buddies, MainTank, RegenHealer, MeleeDpsA, PhysRangedDps)]
+    public void TheTowersInTheWestAreTakenBy(int strat, params PartyRole[] expected)
+    {
+        var west = new HashSet<PartyRole>();
+        var east = new HashSet<PartyRole>();
+        UmadPlayed.Of<UmadP3ExdeathChaosScenario, UmadP3ExdeathChaosStateOverrides>(Random.Shared.Next(), o => o.StartFrom = UmadP3ExdeathChaosPart.StompAMole,
+            stopAt: 19f, strat: strat, probe: p =>
+            {
+                if (p.Time is not (> 11.5f and < 12f or > 18f)) return;
+                var kefka = State(p).BlackHole.KefkaPosition[4];
+                foreach (var seat in PerRole.All)
+                    if (Vector3.Dot(p.Member(seat)!.Position, kefka.Apply(-Vector3.UnitX)) is var out1 && MathF.Abs(out1) > 8f) (out1 > 0f ? west : east).Add(seat);
+            });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(west, Is.EquivalentTo(expected));
+            Assert.That(east, Is.EquivalentTo(PerRole.All.Except(expected)));
+        });
+    }
+
     // ---- the end
 
     [Test]
@@ -311,8 +338,8 @@ public class UmadP3ExdeathChaosScenarioTests
     // ---- the whole phase
 
     [Test]
-    public void ThePhasePlaysOutWithTheBotsInEverySeat([Values] PartyRole player)
-        => UmadPlayed.Of<UmadP3ExdeathChaosScenario, UmadP3ExdeathChaosStateOverrides>(Random.Shared.Next(), player: player);
+    public void ThePhasePlaysOutWithTheBotsInEverySeat([Values] PartyRole player, [Values(Lpdu, Buddies)] int strat)
+        => UmadPlayed.Of<UmadP3ExdeathChaosScenario, UmadP3ExdeathChaosStateOverrides>(Random.Shared.Next(), player: player, strat: strat);
 
     [Test]
     public void ALaterStartPlaysAsAWholeRunDoes(

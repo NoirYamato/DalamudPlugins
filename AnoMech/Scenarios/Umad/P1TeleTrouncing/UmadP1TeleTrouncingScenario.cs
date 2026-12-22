@@ -729,6 +729,15 @@ public sealed class UmadP1TeleTrouncingScenario : IMultiplayerReplayable
         kefka?.CastFromHelper(UmadActions.DoubleTroubleTrapStack, holder);
     }
 
+    public void OnActionResolved(ActionResolved resolved) => LoseATrapNobodyShares(world, resolved);
+
+    // Its holder takes nothing from it, so alone they live and the Trap is gone.
+    internal static void LoseATrapNobodyShares(SimWorld world, ActionResolved resolved)
+    {
+        if (resolved.Action.ActionId == Constants.ActionId.DoubleTroubleTrapStack && resolved.Hits.Count < 2)
+            world.Fail("Double-Trouble Trap hit nobody but its holder and was lost");
+    }
+
     private SimEnemy? SpawnGravenImage(Vector3 position)
         => world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: Constants.BNpcBaseId.GravenImage, NameId: Constants.BNpcNameId.GravenImage, Level: 100,

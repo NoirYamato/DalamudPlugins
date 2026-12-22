@@ -17,7 +17,7 @@ internal sealed class UmadPlayed
     private UmadPlayed(IReadOnlyList<Dictionary<string, string>> rows) => this.rows = rows;
 
     public static UmadPlayed Of<TScenario, TOverrides>(int seed, Action<TOverrides>? set = null, PartyRole? player = null, float? stopAt = null,
-        Action<ScenarioProbe>? probe = null)
+        Action<ScenarioProbe>? probe = null, int strat = 0)
         where TScenario : IScenario
     {
         SimTimeline? timeline = null;
@@ -33,7 +33,7 @@ internal sealed class UmadPlayed
             },
         };
         if (player is { } seat) options = options with { PlayerRole = seat };
-        var run = ScenarioRun.Execute(typeof(TScenario), 0, seed, options);
+        var run = ScenarioRun.Execute(typeof(TScenario), strat, seed, options);
         Assert.That(run.Passed, run.ToString);
         return new UmadPlayed(timeline!.Rows);
     }

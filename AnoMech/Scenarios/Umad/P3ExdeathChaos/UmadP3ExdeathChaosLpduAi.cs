@@ -14,9 +14,9 @@ using Fight = AnoMech.Scenarios.Umad.P3ExdeathChaos.UmadP3ExdeathChaosScenario;
 
 namespace AnoMech.Scenarios.Umad.P3ExdeathChaos;
 
-public sealed class UmadP3ExdeathChaosLpduAi : IScenarioAi<UmadP3ExdeathChaosState>
+public class UmadP3ExdeathChaosLpduAi : IScenarioAi<UmadP3ExdeathChaosState>
 {
-    public string Name => "[LPDU] Light PF";
+    public virtual string Name => "[LPDU] Light PF";
     public string? Group => "EU";
 
     private const float ReadsIn = 0.6f;
@@ -65,12 +65,16 @@ public sealed class UmadP3ExdeathChaosLpduAi : IScenarioAi<UmadP3ExdeathChaosSta
         [MeleeDpsA] = new(0.3f, -10.6f), [MeleeDpsB] = new(-0.3f, -10.2f), [PhysRangedDps] = new(10.6f, -5.8f), [CasterDps] = new(10f, -6.6f),
     };
 
-    private readonly UmadP3ExdeathChaosLpduBlackHoleAi blackHole = new();
+    private readonly UmadP3ExdeathChaosLpduBlackHoleAi blackHole;
     private UmadP3ExdeathChaosState state = null!;
     private SimWorld world = null!;
     private PhaseClock clock = null!;
     private (Vector2 At, float Facing)? cones;
     private (Vector2 Chaos, Vector2 Exdeath)? parted;
+
+    public UmadP3ExdeathChaosLpduAi() : this(new UmadP3ExdeathChaosLpduBlackHoleAi()) { }
+
+    private protected UmadP3ExdeathChaosLpduAi(UmadP3ExdeathChaosLpduBlackHoleAi blackHole) => this.blackHole = blackHole;
 
     public void Run(UmadP3ExdeathChaosState s, SimWorld w)
     {

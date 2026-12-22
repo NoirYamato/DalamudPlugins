@@ -185,7 +185,10 @@ public sealed class UmadP2ForsakenScenario : IMultiplayerReplayable
         if (Holder is { } on) kefka?.Cast(UmadActions.AutoAttack, on);
     }
 
-   private IReadOnlyList<SimCharacter> EndAttackTargets = [];
+    private IReadOnlyList<SimCharacter> EndAttackTargets = [];
+
+    private SimCharacter? FacedBy(int caster, int round)
+        => party.Get(state.EndsFace[round][caster]) is { } member && member.IsAlive() ? member : party.Player;
     
     private void RunKefkaEndAttack(SimEnemy? kefka, int index, float start)
     {
@@ -200,7 +203,7 @@ public sealed class UmadP2ForsakenScenario : IMultiplayerReplayable
         {
             TurnedToTheParty = true;
             if (standing != null) kefka?.KeepFacing(null);
-            kefka?.Face(party.Player);
+            kefka?.Face(FacedBy(0, index));
         });
         world.Events.Add(start + 12.73f, () => kefka?.Cast(end.AllThingsEnding));
         world.Events.Add(start + 17.8f, () =>
@@ -294,7 +297,7 @@ public sealed class UmadP2ForsakenScenario : IMultiplayerReplayable
         {
             if (EndAttackTargets.Count > index + 1) enemy?.Cast(end.CloneHit, EndAttackTargets[index + 1]);
         });
-        world.Events.Add(start + 6f, () => enemy?.Face(party.Player));
+        world.Events.Add(start + 6f, () => enemy?.Face(FacedBy(index + 1, number)));
         world.Events.Add(start + 6.1f, () => enemy?.Cast(end.AllThingsEnding));
         world.Events.Add(start + 14.1f, () => enemy?.PlayActionTimeline(ActionTimelineId.WarpStart));
     }

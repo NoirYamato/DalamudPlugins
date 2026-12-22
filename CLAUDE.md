@@ -5018,7 +5018,8 @@ colossus and images); its own tests still run it alone. Built and tested in the 
   Blizzard with fire, Wave Cannon lines on two of each role whose spots become towers the other four take, Double-Trouble Trap on
   one of each role, Mystery Magic's Blizzard with thunder, then the Trap's first stacks. Graven Image 2: a Blizzard, Gravitas on one role (shared by
   all) and a Vitrophyre on each of the other, twice, each pair followed by a half-arena cleave; Gravitas leaves four puddles
-  a time which wipe the party if stepped in before 115.9 or left to 124.6, and the Trap's second stacks. A stack passes the Trap to someone it hit.
+  a time which wipe the party if stepped in before 115.9 or left to 124.6, and the Trap's second stacks. A Trap's stack takes three besides its
+  holder, whom it doesn't touch, and passes the Trap to one of them; one that hits nobody else loses it, a failed run without a death.
 - `MysteryMagicRoll.cs` holds the orbs: a true orb's element goes off where it shows, a fake one's where it doesn't.
 - `UmadP1Statues` plays the props' beats. The colossus climbs a tier as Revolting Ruin 1, Light of Judgment 1 and Light of Judgment 2 start
   their casts; the third tier comes with the olive sky.
@@ -5028,21 +5029,24 @@ colossus and images); its own tests still run it alone. Built and tested in the 
   Tele-trouncing's rows; internal pins for tests.
 - Tests: `UmadP1KefkaScenarioTests` (each rule, one mistake at a time, every seat, each later start against a whole run of the same
   roll), `UmadPlayed` (what every DMU phase's tests share), `UmadMenuTests`.
-- UNVERIFIED: his auto-attack's reach, when a puddle starts to punish, primes and runs out, its entity id and Arg2, how few
-  may share Gravitas, whether knockback immunity holds Pulse Wave and its speed, when Wave Cannon's statue winds up.
+- UNVERIFIED: his auto-attack's reach, when a puddle starts to punish, primes and runs out, its entity id and Arg2, how
+  far a Vitrophyre throws anyone else it catches (it throws no one here), whether knockback immunity holds Pulse Wave and its speed, when Wave Cannon's statue winds up.
 - In-game checks owed: the colossus climbing at each of its three beats and the sky with the last, each statue's part, the orbs over
   Kefka, the tethers' source, the towers, the puddles' look before and after they can be taken, the Trap's status
   timers, his five lines, and the walk into Tele-trouncing.
 
 ## DMU P2 Forsaken Kefka
 `Scenarios/Umad/P2ForsakenKefka/`, "Forsaken Kefka", in `UmadZone.P2` (weather 79, 89 through Forsaken, BGM 20292): from the
-six-winged Kefka's appearing to the throw that ends him. One strat, EU `[LPDU] Light PF` (`UmadP2ForsakenKefkaLpduAi`), from the
-LPDU raidplans 142oXOZpPc_jh3dd, A0xlCay835pm5qxs and 9aBIH3XPTrBlP2H9 and the LPDU tank sheet. Party-only. Upstream's
+six-winged Kefka's appearing to the throw that ends him. Two strats, both EU: `[LPDU] Light PF` (`UmadP2ForsakenKefkaLpduAi`), from the
+LPDU raidplans 142oXOZpPc_jh3dd, A0xlCay835pm5qxs and 9aBIH3XPTrBlP2H9 and the LPDU tank sheet, and `Buddies, G1/G2`
+(`UmadP2ForsakenKefkaBuddiesAi`), party finder's usual variant of it, which differs in Forsaken's first towers alone: LPDU has the supports' stack
+in the west one and the dps' in the east, the variant has each stack follow its buddy (MT H1, OT H2, M1 R1, M2 R2). Party-only. Upstream's
 Forsaken drill left the menu and plays as this one's middle (`UmadP2ForsakenScenario.Play` on the run's own Kefka, with
-its "[LPDU] Buddies" bots); its own tests still run it alone. Built and tested in the cloud only.
+its "[LPDU] Buddies" or "[Old] p3Z Buddy Meow" bots); its own tests still run it alone. Built and tested in the cloud only.
 - The clock runs from his appearing (`UmadP2ForsakenKefkaParts`, Start from: Pull 0, Forsaken 18, Trines 135); the times are
   the medians of public clears. He stays in the middle on whoever last provoked him (`UmadBoss`, shared with P1), the main tank
-  to begin with, and turns to the party only for All Things Ending. The clones hit just before Kefka's own End.
+  to begin with, and turns to the party only for All Things Ending, when he and each clone face a random player each
+  (`UmadP2ForsakenState.EndsFace`). The clones hit just before Kefka's own End.
 - Ultimate Embrace (12, 169) is shared by both tanks; one alone needs an invulnerability.
 - Trine: seven triangles (`UmadP2TrineLattice`), six on a ring and one under him, each bursting at its three corners: three
   of the ring, then one, then the last two with the middle one. A burst leaves a Damage Down and kills no one. The
@@ -5060,8 +5064,11 @@ its "[LPDU] Buddies" bots); its own tests still run it alone. Built and tested i
 
 ## DMU P3 Exdeath and Chaos
 `Scenarios/Umad/P3ExdeathChaos/`, "Exdeath and Chaos", in `UmadZone.P3` (weather 174, BGM 20293): from the pull to the end of
-Stomp-a-Mole. One strat, EU `[LPDU] Light PF` (`UmadP3ExdeathChaosLpduAi`, and `...LpduBlackHoleAi` from 130 on), from the LPDU
-raidplans -j_AAEyx6yACuTve and vO5T6KpnHKV4tOXo and the LPDU tank sheet. Party-only. Upstream's Limit Cut and Black Hole
+Stomp-a-Mole. Two strats, both EU: `[LPDU] Light PF` (`UmadP3ExdeathChaosLpduAi`, and `...LpduBlackHoleAi` from 130 on), from the LPDU
+raidplans -j_AAEyx6yACuTve and vO5T6KpnHKV4tOXo and the LPDU tank sheet, and `Buddies, G1/G2` (`UmadP3ExdeathChaosBuddiesAi`), party
+finder's usual variant of it, from ZhNPOdHVgc48yZsQ. Both open with Middeath (Exdeath held in the middle, healers at the water crystal, ranged at the
+fire one); they differ in Stomp-a-Mole alone, where LPDU has tanks and melees in the west and healers and ranged in the east, and the variant
+has G1 (MT H1 M1 R1) in the west and G2 in the east. Party-only. Upstream's Limit Cut and Black Hole
 drills left the menu and play as this one's later parts (`UmadP3LimitCutScenario.Play`, `UmadP3BlackHoleScenario.Play`, each
 handed a `Standing`: the Kefka and bosses already on the floor); their own tests still run them alone.
 - The clock runs from the pull (`UmadP3ExdeathChaosParts`, Start from: Pull 0, Crystals 15, Limit Cut 70.9, Black Hole 113.8,
