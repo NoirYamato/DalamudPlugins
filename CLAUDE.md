@@ -4662,7 +4662,8 @@ six trios, Quickmarch (Q = T + 28.45), Blackfire (B = Q + 41.14), Fellruin (F = 
   from Nael, the towers by role (tank 45, healer 135 off Nael, DPS 225 and 315); after the towers the off tank holds him
   with the party at least 75 degrees away (the guides' tank right, party left, else the most room), everyone walking
   round the Hypernova puddles on a 1 y grid (`UcobP3PuddleMap`, a breadth-first search a walker in a blocked cell joins
-  at its nearest open neighbour, its paths there as far off a puddle as the bots' steering keeps; a bot keeps to the
+  at its nearest open neighbour, its paths there as far off a puddle as the bots' steering keeps (Heavensfall's seconds are too few for the longer way
+  round, so its map keeps closer); a bot a hair over an edge walks on, one deeper in leaves first; a bot keeps to the
   side of a puddle it set off round, and to the way out of one until that closes or another gets a yalm nearer, as
   picking afresh every frame left bots turning on the spot where two were as near,
   `BotsAmongBlackfiresPuddlesKeepWalking` and `BotsLeaveAPuddleByAWayNoOtherBars`), and from B + 33 to the last breath

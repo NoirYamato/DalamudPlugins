@@ -108,9 +108,6 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
         return from;
     }
 
-    // The nearest way out no other hazard bars. A bot keeps the one it picked until it is closed or another is nearer by
-    // WayOutNearerBy: between two puddles the nearest lie on opposite sides, and a bot picking afresh every frame turned
-    // from one to the other where it stood until it died.
     private Vector2 WayOut(PartyRole seat, Vector2 from, float now)
     {
         var map = WalkMap(now);
@@ -121,8 +118,6 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
         return waysOut[seat] = nearest;
     }
 
-    // The next step of a bot's path, which keeps to the side of a puddle it set off round: with both sides as long, the path
-    // flipped from one to the other as the bot crossed between two of the map's cells, and it got nowhere.
     private Vector2 StepToward(PartyRole seat, Vector2 from, Vector2 goal, float now)
     {
         var around = WalkMap(now);
@@ -218,9 +213,6 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
         return map;
     }
 
-    // The regroup's map, whose paths keep as far off each hazard as a bot's walk does (its obstacle's margin and the
-    // steering's, KeepsClear in all): on the closer one bots made for gaps the steering would not enter, and waited there
-    // until a puddle went. Heavensfall's seconds are too few for the longer way round, so it keeps the closer one.
     private UcobP3PuddleMap WalkMap(float now)
     {
         var hazards = Hazards(now);
@@ -235,8 +227,6 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
 
     private static bool IsClear(Vector2 spot, List<(Vector2 At, float Keep)> hazards) => Margin(spot, hazards) >= 0f;
 
-    // A bot walking along a puddle's edge drifts a hair over it, and isn't caught for that: stepping it back off its path
-    // every few frames made it jitter all the way round.
     private static bool IsCaught(Vector2 spot, List<(Vector2 At, float Keep)> hazards) => Margin(spot, hazards) < -CaughtPast;
 
     private Vector2? TryClear(Vector2 want, float now, Func<Vector2, bool>? fits = null, Vector2? from = null)
