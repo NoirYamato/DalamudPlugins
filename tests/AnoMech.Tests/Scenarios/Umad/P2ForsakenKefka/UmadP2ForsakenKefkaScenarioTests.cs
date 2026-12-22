@@ -319,11 +319,12 @@ public class UmadP2ForsakenKefkaScenarioTests
 
     [Test]
     public void ALaterStartPlaysAsAWholeRunDoes(
-        [Values(UmadP2ForsakenKefkaPart.Forsaken, UmadP2ForsakenKefkaPart.Trines)] UmadP2ForsakenKefkaPart part)
+        [Values(UmadP2ForsakenKefkaPart.Forsaken, UmadP2ForsakenKefkaPart.Trines)] UmadP2ForsakenKefkaPart part,
+        [Values(Lpdu, Buddies)] int strat)
     {
         var seed = Random.Shared.Next();
-        var whole = UmadPlayed.Of<UmadP2ForsakenKefkaScenario, UmadP2ForsakenKefkaStateOverrides>(seed, player: MainTank);
-        var later = UmadPlayed.Of<UmadP2ForsakenKefkaScenario, UmadP2ForsakenKefkaStateOverrides>(seed, o => o.StartFrom = part, MainTank);
+        var whole = UmadPlayed.Of<UmadP2ForsakenKefkaScenario, UmadP2ForsakenKefkaStateOverrides>(seed, player: MainTank, strat: strat);
+        var later = UmadPlayed.Of<UmadP2ForsakenKefkaScenario, UmadP2ForsakenKefkaStateOverrides>(seed, o => o.StartFrom = part, MainTank, strat: strat);
 
         UmadPlayed.SameFrom(whole, later, UmadP2ForsakenKefkaParts.FightClock(part));
     }

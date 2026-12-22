@@ -344,11 +344,12 @@ public class UmadP3ExdeathChaosScenarioTests
     [Test]
     public void ALaterStartPlaysAsAWholeRunDoes(
         [Values(UmadP3ExdeathChaosPart.Crystals, UmadP3ExdeathChaosPart.LimitCut, UmadP3ExdeathChaosPart.BlackHole, UmadP3ExdeathChaosPart.StompAMole)]
-        UmadP3ExdeathChaosPart part)
+        UmadP3ExdeathChaosPart part,
+        [Values(Lpdu, Buddies)] int strat)
     {
         var seed = Random.Shared.Next();
-        var whole = UmadPlayed.Of<UmadP3ExdeathChaosScenario, UmadP3ExdeathChaosStateOverrides>(seed, player: MainTank);
-        var later = UmadPlayed.Of<UmadP3ExdeathChaosScenario, UmadP3ExdeathChaosStateOverrides>(seed, o => o.StartFrom = part, MainTank);
+        var whole = UmadPlayed.Of<UmadP3ExdeathChaosScenario, UmadP3ExdeathChaosStateOverrides>(seed, player: MainTank, strat: strat);
+        var later = UmadPlayed.Of<UmadP3ExdeathChaosScenario, UmadP3ExdeathChaosStateOverrides>(seed, o => o.StartFrom = part, MainTank, strat: strat);
 
         UmadPlayed.SameFrom(whole, later, UmadP3ExdeathChaosParts.FightClock(part), besides: ActionId.KefkaRest);
     }
