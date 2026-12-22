@@ -299,6 +299,31 @@ public class FruP1FatebreakerScenarioTests
         };
     }
 
+    [Test]
+    public void AHiddenHitLandsOnHisOwnFallOfFaithPreyJustBeforeHisFetters()
+    {
+        var rows = new List<Dictionary<string, string>>();
+        var run = ScenarioRun.Execute(typeof(FruP1FatebreakerScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            StopAt = 104.5f,
+            Probe = p =>
+            {
+                if (p.Crossed(104f)) rows.AddRange(p.Fake.Timeline.Rows);
+            },
+        });
+        Assert.That(run.Passed, run.ToString);
+        var hits = rows.Where(r => r["kind"] == "ability" && r["id"] == $"{P1ActionId.FettersHit}").ToList();
+        var fetters = rows.Where(r => r["kind"] == "ability" && r["id"] == $"{P1ActionId.FloatingFetters}" && Number(r["t"]) > 100f)
+                          .MinBy(r => Number(r["t"]));
+        Assert.That(hits, Has.Count.EqualTo(1));
+        Assert.That(fetters, Is.Not.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(hits[0]["target"], Is.EqualTo(fetters!["target"]));
+            Assert.That(Number(fetters["t"]) - Number(hits[0]["t"]), Is.EqualTo(0.07f).Within(0.02f));
+        });
+    }
+
     private static float Number(string value) => float.Parse(value, CultureInfo.InvariantCulture);
 
     // The images after the fog bar their casts as they come: the middle one's Cyclonic Break, Turn of the Heavens' and

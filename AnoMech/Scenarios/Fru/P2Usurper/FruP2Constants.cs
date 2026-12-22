@@ -49,8 +49,10 @@ public static class FruP2Constants
         public const ushort SlapVulnerability = 4162;
         public const ushort DeepFreeze = 1150;
         public const ushort Invincibility = 775;
-        // Hidden; the Usurper holds it while the ice veil covers her.
+        // Unnamed and without an icon; the Usurper holds it while the ice veil covers her.
         public const ushort Encased = 2056;
+        // The ice veil's, once its invincibility is gone.
+        public const ushort VulnerabilityDown = 2198;
     }
 
     public static class P2TetherId

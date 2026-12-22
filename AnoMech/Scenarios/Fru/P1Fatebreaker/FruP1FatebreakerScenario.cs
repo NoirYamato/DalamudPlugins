@@ -531,6 +531,12 @@ public sealed class FruP1FatebreakerScenario : IScenario, IStartsFromAPart
             if (caster() is { } source && prey() is { } target)
                 source.Cast(fire ? Actions.FallOfFaithFire : Actions.FallOfFaithLightning, target);
         });
+        if (tether == 0)
+            clock.Add(resolves + 0.66f, () =>
+            {
+                if (fatebreaker is { } source && prey() is { } target)
+                    source.CastFromHelper(P1ActionId.FettersHit, target, at: new Placement(Vector3.Zero, 0f));
+            });
         clock.Add(resolves + 0.73f, () =>
         {
             faithTethers[tether]?.Despawn();

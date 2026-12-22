@@ -91,6 +91,8 @@ public static class FruP1Constants
         public const uint BurnMark = 40169;
         public const uint BurnishedGlory = 40170;
         public const uint FloatingFetters = 40171;
+        // Unnamed; a hidden helper's hit on Fatebreaker's own Fall of Faith prey, just before his fetters.
+        public const uint FettersHit = 40172;
         // Unnamed; Fatebreaker's snap back to the middle before his towers.
         public const uint Reposition = 40173;
         public const uint ImageCyclonicBreakFire = 40329;
