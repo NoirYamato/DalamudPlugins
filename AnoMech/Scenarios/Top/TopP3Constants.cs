@@ -101,6 +101,7 @@ public static class TopP3Constants
         public const uint ExperimentConcluded = 35808;
         public const uint HelloWorld = 35809;
         public const uint DurationMs = 6000;
+        public const uint FirstThreeDurationMs = 5000;
     }
 
     public static class P3TimelineId

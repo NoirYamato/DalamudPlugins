@@ -102,8 +102,11 @@ public sealed class FruP1FatebreakerScenario : IScenario, IStartsFromAPart
 
         clock.Add(7.7f, () => autos.HoldUntil(clock.RunTime(27.05f)));
         clock.Add(7.7f, () => fatebreaker?.Cast(Fire(state.FirstCyclonicBreak) ? Actions.CyclonicBreakFire : Actions.CyclonicBreakLightning));
+        // UNVERIFIED to better than half a second: when each of his two barks comes.
+        clock.Add(14.0f, () => fatebreaker?.VoiceLine(VoiceLineId.NoMatchForMe));
         CyclonicBreak(() => fatebreaker, state.FirstCyclonicBreak, 14.79f);
         clock.Add(19.66f, PowderMarkTrail);
+        clock.Add(24.5f, () => fatebreaker?.VoiceLine(VoiceLineId.AFeebleSeal));
         clock.Add(24.7f, () => TakesHisTarget(PartyRole.OffTank));
         clock.Add(28.75f, Reposition);
 

@@ -62,7 +62,7 @@ namespace AnoMech.Tests;
 //
 //   Judgment (j = S - 185.17; nothing rolled)
 //     0.0   the party's gauge full; 0.05 everyone on the uptime layout; 0.5 he takes the off tank.
-//     2.00, 9.14 Mega Holy; 19.53 "Time of judgment"; 19.65 Summon Alexander, 3 s; 26.64 his warp starts, he still
+//     2.00, 9.14 Mega Holy; 19.56 "Time of judgment"; 19.65 Summon Alexander, 3 s; 26.64 his warp starts, he still
 //           targetable.
 //     28.84 the add phase's layout: he north (0, -12), invincible and untargetable, Brute Justice (-9, 6) shown, Cruise Chaser (9, 6), all
 //           facing south; 28.96 J Storm, he and Cruise Chaser shown; 30.00 both targetable; 30.09 Divine Judgment, 75 s,

@@ -90,7 +90,7 @@ public sealed class UmadP5ExaflaresScenario : IMultiplayerReplayable
         rollingHits.AddRange(LaunchExaflareLine(15.5f, state.RightOrder[4], isLeft: false));
         rollingHits.AddRange(LaunchExaflareLine(15.5f, state.RightOrder[5], isLeft: false));
 
-        clock.Add(19.10f, () => kefka?.VoiceLine(8206500));
+        clock.Add(19.10f, () => UmadBoss.Shout(kefka, UmadP5Constants.P5Shout.NoEscape));
         clock.Add(19.2f, () => kefka?.Cast(ActionId.ChaosEnd2, animationLock: KefkaAnimationLock));
         var spreadSpots = LastRollingHitSpots(rollingHits, 8);
         clock.Add(SpreadT, () => ResolveSpread(spreadSpots));

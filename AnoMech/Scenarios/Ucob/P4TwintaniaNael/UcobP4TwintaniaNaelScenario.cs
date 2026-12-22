@@ -67,8 +67,21 @@ public sealed class UcobP4TwintaniaNaelScenario : IScenario, IStartsFromAPart
     private const float TwinFuryCutAt = A + 134.13f;
     public const float TwintaniaFalls = A + 136.18f;
 
-    // UNVERIFIED: how long the battle talk shows, and how long each corpse lies before it fades.
-    private const uint BattleTalkMs = 4000;
+    // The count to the Teraflare that ends the phase, which no one is seen to say. The Teraflare itself isn't played.
+    public static readonly IReadOnlyList<(float At, uint Line, uint Ms)> TeraflareCount =
+    [
+        (OnYourKneesAt + 6.16f, BattleTalkId.TenSecondsToTeraflare, BattleTalkMs),
+        (OnYourKneesAt + 11.16f, BattleTalkId.FiveSecondsToTeraflare, CountMs),
+        (OnYourKneesAt + 12.14f, BattleTalkId.FourSecondsToTeraflare, CountMs),
+        (OnYourKneesAt + 13.12f, BattleTalkId.ThreeSeconds, CountMs),
+        (OnYourKneesAt + 14.15f, BattleTalkId.TwoSeconds, CountMs),
+        (OnYourKneesAt + 15.13f, BattleTalkId.OneSecond, CountMs),
+    ];
+
+    private const uint BattleTalkMs = 3000;
+    private const uint CountMs = 1000;
+
+    // UNVERIFIED: how long each corpse lies before it fades.
     private const float CorpseFadesAfter = 3f;
 
     public string Name => "Twintania and Nael";
@@ -143,6 +156,7 @@ public sealed class UcobP4TwintaniaNaelScenario : IScenario, IStartsFromAPart
         clock.Add(TwinFuryAt, () => twintania?.Cast(Actions.TwinFury));
         clock.Add(OnYourKneesAt, () => nael?.BattleTalk(BattleTalkId.OnYourKnees, BattleTalkMs));
         clock.Add(NaelFalls, () => nael?.Defeat(CorpseFadesAfter));
+        foreach (var (at, line, ms) in TeraflareCount) clock.Add(at, () => world.Map.BattleTalk(BNpcNameId.TeraflareCount, line, ms));
         clock.Add(TwinFuryCutAt, () => twintania?.CancelCast(CastCancelReason.Interrupted));
         clock.Add(TwintaniaFalls, () => twintania?.Defeat(CorpseFadesAfter));
 

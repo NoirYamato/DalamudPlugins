@@ -205,7 +205,11 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   `DsrP3NidhoggParts.cs`, the part on its overrides, settings row and State (`FromNetworkReplay` takes it, defaulting
   to the first), its scenario's and strat's times on the phase's clock, the scenario's later start (`PickUpMidPhase`)
   and the strat's `StartSpots`; and in its scenario, Nidhogg's arena piece (map effect 8) turning on as the phase
-  starts, on at once on a later start, and his yell before Dive from Grace;
+  starts, on at once on a later start, his yell before Dive from Grace, and the dark box of the narrator's line;
+- the spoken lines (below): in upstream's `IInstanceContentDirector` and what stands behind it (`InstanceContentDirector.cs`,
+  `InstanceContentDirectorHelper.cs`, `PacketDispatcherPointers.cs`, `MapController.BattleTalk`), a battle talk's
+  `BattleTalkStyle` and `NpcYell`, whose print is `NpcYellHelper.cs`; and in multiplayer `BattleTalkPacket`'s style and
+  `NpcYellPacket` (`GamePackets.cs`, `PacketRecorder.cs`, `PacketReplay.cs`, `PeerNatives.cs`);
 - UCoB (below), in upstream's `UcobZone` and its `P5` phase: NoirMech's "Neurolinks + Dives" waymark preset ahead of
   upstream's Aether Markers, the seats every UCoB strat places by (`UcobSeats.cs`), P5's ids and actions added to
   upstream's `UcobConstants.cs` and `UcobActions.cs`, `Core/Game/Party/TankPresses.cs` (a tank's invulnerability and
@@ -859,6 +863,26 @@ the first strat and its region unless `SetupMemory` kept a pick for it, so the o
 after updating every test that passes a strat index (the scenario's own tests, `GamePauseTests`); the index isn't
 saved across sessions (a kept pick goes by name), but it is sent to multiplayer peers, so both sides need the same
 build.
+
+## Spoken lines
+Every phase speaks the lines its fight does, by the right speaker, for as long and when the fight shows them (the user's ask,
+2026-12-18 and 2026-12-22), checked against the user's ACT logs (lines 267 and 266), public clears and, for DMU, clear videos.
+- Three ways. The box at the top of the screen: the server's BattleTalk packet (`IInstanceContentDirector.BattleTalk`, a row
+  of InstanceContentTextData, the speaker's BNpcName, a length) in TEA, TOP, UCoB, UWU and DSR, or in FRU and DMU a
+  DirectorUpdate 0x80000027 whose line the client looks up, shows and voices itself. A line in chat: NpcYell
+  (`NpcYells.Say`, `IInstanceContentDirector.NpcYell`). A bark without a box: the actor control `VoiceLine` (0x46).
+  All three reach multiplayer peers (`BattleTalkPacket`, `NpcYellPacket`).
+- The older fights' boxes have no recording: none of about 600 voice files listened to, over ids 8201000 to 8203683, says a line
+  of TEA, TOP, UCoB or UWU. DSR's Nidhogg speaks dragonspeak, so which file goes with which line can't be told by ear.
+- `BattleTalkStyle.Dark` is the narrator's box (the Wandering Minstrel's in DSR): his packet is the one that differs in the
+  logs. UNVERIFIED what it looks like.
+- `SpokenLinesTests` holds every phase's lines in order with their speaker, length and time; `FruLinesTests` FRU's. A line that moves
+  or is added goes into its table.
+- Not played, since the fight says them outside what the sims play: TEA 24013 to 24015 (between P3 and P4), TOP 35810 and 35811
+  (after P3), 35815 and 35816 (after P4), 35820 (after P5), 35821 (5 s before P6 opens), Kefka's 45520 (7 s before
+  DMU P3), 45534 to 45536 (between DMU P4 and P5), 45546 (after the end of our P3), 45545 (after the end of our P5), and what only an
+  enrage or a wipe draws.
+- In-game checks owed: that the boxes, chat lines and barks come once each, the narrator's box, the barks' voices.
 
 ## Start from
 Every scenario that plays a whole phase offers "Start from" as the first row of its settings (the user's ask,
@@ -1688,7 +1712,8 @@ multiplayer.
 
 ## DSR P3 Nidhogg
 Upstream's `Scenarios/Dsr/P3Nidhogg/`, from Nidhogg's arrival to the auto-attack after the Soul Tethers, with
-NoirMech's strat order (above) and Start from, its one change to how the phase plays.
+NoirMech's strat order (above) and Start from, its one change to how the phase plays beside his yell and the narrator's box
+(Spoken lines).
 - Start from (`DsrP3NidhoggParts`): Dive from Grace (the whole phase) and Drachenlance (68.07, 2 s before his cast,
   after the third round's Geirskogul lines). A later start spawns him in already, targetable and listed, on the main
   tank and facing it, spawns his clones unseen for the counted towers, and teleports every seat where the strat's last
@@ -4263,11 +4288,11 @@ party-only, no solo or multiplayer. Upstream's "Wormhole" scenario is off the me
   at random as the fight plays (a chakram's aim, Incinerating Heat's target, a dead number's hit), it takes the first
   living seat of an order the State rolled.
 - Judgment (`MegaHolyIntoDivineJudgment`, j; `TeaP3DivineJudgment`): the gauge full from the part's start; Mega Holy
-  2.00 and 9.14; Time of Judgment 19.53 and Summon Alexander 19.65; 26.64 his warp starts, him still targetable;
+  2.00 and 9.14; Time of Judgment 19.56 and Summon Alexander 19.65; 26.64 his warp starts, him still targetable;
   28.84 the add phase's layout and J Storm, he north and untargetable, invincible while Brute Justice stands,
   Brute Justice south-west and Cruise Chaser south-east, each tethered to him; 30.09 Divine Judgment's bar; J Waves every
   3.03 s from 34.09 to 46.21, stacking Brute Justice's Damage Up (only shown); Cruise Chaser falls 42.59, Brute Justice
-  48.49 and he 67.59, the countdown 68.47 to 77.34, and the last blow at 83.18. When each falls is the party's doing,
+  48.49 and he 67.59, the countdown 68.47 to 77.40, and the last blow at 83.18. When each falls is the party's doing,
   cut short by the user's ask (2026-12-10) to about half of what the slowest clear upstream measured took: Cruise
   Chaser and he each fall as his enrage's bar is half done (Eternal Darkness, 25 s, and Divine Judgment, 75 s), Brute
   Justice at half the time he took. Divine Judgment's bar is only shown (`SimCast.NativeCast`, not an `EnemyAction`):
@@ -4704,7 +4729,7 @@ strat, EU `[LPDU] Light PF`; party-only, no solo or multiplayer.
 - Not played: health (both fall on cue), enmity (Twintania takes the main tank's seat and Nael the off tank's as they
   turn targetable, until a Provoke gives either to another), Bahamut Prime himself (an unseen helper under his name
   casts the favour) and his 0x43 tethers to both before it, and what comes after their fall (Down for the Count and
-  Vulnerability Up on the party, his battle talks 46B6 to 46BB).
+  Vulnerability Up on the party, the Teraflare). The count to that Teraflare is spoken, so the run ends with it, at 154.1.
 - Timeline, on the run's clock (medians of the user's three pulls into P4, which agree within about 0.2 s): Nael's
   battle talk 46B4 at A - 3.60; the favour at A; Damage Up on Twintania A + 0.18 and on Nael again A + 0.31; both
   targetable A + 1.42, Twintania walking from (-5.5, -11) to (-1.4, -13.4), where PF tanks hold her, and Nael staying at
@@ -4715,7 +4740,8 @@ strat, EU `[LPDU] Light PF`; party-only, no solo or multiplayer.
   103.81, the twisters 1.96 s on; quotes A + 28.56 and 91.31, their moves 5.12, 8.20 and 11.35 s on; Megaflare's bar A +
   49.08 and 125.99; Death Sentence A + 58.11 and 113.97 and Ravensbeak A + 58.22 and 114.87. Their fall: Nael's Damage
   Up off A + 131.85, every living player tethered to her (0x13) A + 131.89, Twin Fury's bar A + 131.98, her battle talk
-  46B5 A + 132.92, she falls A + 133.90, Twin Fury is cut short A + 134.13 and Twintania falls A + 136.18.
+  46B5 A + 132.92, she falls A + 133.90, Twin Fury is cut short A + 134.13 and Twintania falls A + 136.18. The count
+  (46B6 to 46BB, `TeraflareCount`, under the blank name 2664) runs from A + 139.08 to 148.05.
 - Rules: P1's and P2's pieces and kills (twisters, Liquid Hell puddles, hatches in the neurolinks at waymarks A, B and C,
   Plummet's cone on Twintania's target, the vulnerabilities Death Sentence and Ravensbeak leave, the Claws on Nael's
   target, and her moves). Each quote names three moves (NpcYell 0x1968 to 0x196B, a chat line as in P2): Chariot, Beam,
@@ -4740,7 +4766,7 @@ strat, EU `[LPDU] Light PF`; party-only, no solo or multiplayer.
   random seeds passed. `UcobP4TwintaniaNaelStateTests`: the quotes' rolls and lines, the hatches' rolls, picks and
   conflicts, and the caster's neurolink. The soak filter is
   `FullyQualifiedName~ScenarioCatalogTests&Name~Twintania&Name~and&Name~Nael`.
-- UNVERIFIED for the user: the music (P3's track playing on) and where in it the run starts, the battle talks' 4 s,
+- UNVERIFIED for the user: the music (P3's track playing on) and where in it the run starts,
   the corpses' 3 s, when the tethers to Nael go, the favour's helper spot (unseen, and it moved between pulls), Nael's
   first auto (A + 2.44 in two pulls, A + 1.42 in one), the last move's time (11.27 to 11.51 s), Megaflare's damage delay.
 - Start from (`UcobP4TwintaniaNaelParts`): Bahamut Prime's favour and the second round (A + 62.5, just before the
@@ -4960,7 +4986,8 @@ sources as P1's. Party-only. Built and tested in the cloud only.
   (`StartSpots`) and their statuses where the phase so far leaves them.
 - Timings are the medians of the user's pulls (71 reached P4, 48 Annihilation, 22 Suppression, 2 the Boom: the clear
   and a Sabik wipe), within about 0.2 s. Freefire kills nearer than 15 y (no HP: everyone under 12 y died, 3 of 7
-  between 12 and 16 y). The three limit breaks the lights earned are pressed by the seats that took them (Garuda's
+  between 12 and 16 y). Lahabrea's lines after his fall run from Ultima's cast, not from his fall (`BeyondLimits`), as every
+  pull has them. The three limit breaks the lights earned are pressed by the seats that took them (Garuda's
   healer, Ifrit's ranged, Titan's melee), the tank's by the tank the settings name; a seat the human sits in is theirs
   to press, and each one unpressed or misplaced wipes the party.
 - Ultima's swings (`BossAutoAttacks`, 3.04 s) pause for his casts as P1-P3's do; none from Annihilation's cast until he
@@ -5095,8 +5122,9 @@ handed a `Standing`: the Kefka and bosses already on the floor); their own tests
 - Tests: `UmadP3ExdeathChaosScenarioTests` (each rule, the tanks' plans, every seat, each later start against a whole run of the same roll).
 - UNVERIFIED: the crystals' layout ids and Arg2 and when they stand (a wrong layout id could leave them undrawn), what a crystal's
   answer does to a bystander's wind, when the circle's damage lands, where Exdeath's tether to his big casts ends, how long Deep Freeze lasts
-  and when it hits, the auto-attacks' reach, the pose Trance leaves Kefka in, how he leaves for Max, how the bosses leave, when four of his
-  twelve lines come. Left out: the enrages, and Kefka's short barks.
+  and when it hits, the auto-attacks' reach, the pose Trance leaves Kefka in, how he leaves for Max, how the bosses leave.
+  Four of his eleven lines (21, 22, 23 and 26) are timed from one clear's video, where the four others looked at come within 0.1 s of theirs.
+  Left out: the enrages.
 - In-game checks owed: first that the three crystals show on the corners the hits come from, then the elements' timers, the bosses' looks
   while Kefka rests and rises, Trance and Max, Exdeath's tethers, the walls of Decisive Battle, both Implosions, the floor
   effect at 282, the freeze, Big Bang.
@@ -5157,10 +5185,12 @@ alone. The Forsaken Null stub left the menu too, its effects played here.
   run of the same roll).
 - UNVERIFIED: how he arrives, whom the baited circle is aimed at, that Ground's corners and edges are even rolls, when Ground's and the baited
   circle's damage lands and that it kills, how near a hole's edge the floor holds and the fall itself, the fewest that live through Chaotic Flood,
-  when an unsoaked tower goes off, how long Forsaken's casts hold him still, what the stage's effects 0x1D to 0x21 look like. Left out: his
-  last line, and the action 0xC61A, which hits no one.
+  when an unsoaked tower goes off, how long Forsaken's casts hold him still, what the stage's effects 0x1D to 0x21 look like, and
+  which of his four shouts' voices goes with which line (`P5Shout`: paired in the order of their ids, timed from one clear's video). Left out:
+  his last line, which comes after the run's end, and the action 0xC61A, which hits no one.
 - In-game checks owed: first that the holes show where the circles were and stay, then his arrival and facing, the Surprise icons and
-  their timers, the Orchestra's flashes, the nine towers and their elements, the exaflares' arrows, Bonds' marker, the stage's lights through Forsaken, his six lines.
+  their timers, the Orchestra's flashes, the nine towers and their elements, the exaflares' arrows, Bonds' marker, the stage's lights through Forsaken, his six lines and
+  four shouts.
 
 ## FRU P1 Fatebreaker
 `Scenarios/Fru/P1Fatebreaker/`, "Fatebreaker", in NoirMech's `FruZone.P1` phase (weather 2, Fair Skies, the only one
@@ -5183,11 +5213,12 @@ Break's cast (cactbot's).
   + line, sent through the duty director (0x80000027), which the game voices itself. A line said by someone not in
   the arena goes with no actor, under the name the game gives that voice (the Usurper 0x3209, Ryne 0x2483, Gaia
   0x246E). Each phase plays every line its clears hear, at their times; the barks heard without the box go as voice
-  lines (`VoiceLineId`, sound/voice/vo_line, 8205508 to 8205581 for FRU) on their speaker. `FruLinesTests` holds each
+  lines (`VoiceLineId`, sound/voice/vo_line, 8205508 to 8205581 for FRU, 8202400 and 8202401 for the Fatebreaker) on their speaker. `FruLinesTests` holds each
   phase's lines in order with their speaker and time.
 - His lines: "I'm the only one fit to protect her..." as he walks in (0.3), "Come! Show me your strength!" with
-  Utopian Sky's bar (31.4) and "Only I can protect her!" as he falls (151.1). His two barks ("You're no match for me."
-  near 14.0, "A feeble seal protects nothing." near 24.5) aren't played: no voice line for them is known.
+  Utopian Sky's bar (31.4) and "Only I can protect her!" as he falls (151.1). His two barks, "You're no match for me."
+  (14.0, voice 8202400) and "A feeble seal protects nothing." (24.5, voice 8202401), were found by listening to the
+  voice files; their times are UNVERIFIED to better than half a second.
 - Four parts (`FruP1FatebreakerParts`, Start from): the pull (0), Utopian Sky (30.5, after the first Powder Mark
   Trail), Fall of Faith (88.0, after the first Burnished Glory) and the towers (123.5, after the second). A later
   start spawns him in the middle on the off tank, puts the party where the strat's last beat before it sent them, and

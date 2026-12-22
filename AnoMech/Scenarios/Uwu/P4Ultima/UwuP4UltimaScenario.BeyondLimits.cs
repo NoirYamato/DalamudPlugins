@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -72,14 +73,14 @@ public sealed partial class UwuP4UltimaScenario
     public const float FirstAutoAfterTargetable = 6.11f;
     public const float ViscousAt = 93.98f;
     public const float HomingLasersAt = 97.14f;
-    // From his fall: he drops (knockout loop), gets up, speaks twice, warps out and goes; his last line comes as he goes.
+    // From his fall: he drops (knockout loop) and gets up. The rest runs from Ultima's cast, which follows his fall by
+    // 5.13 s in every pull: he speaks as it starts, warps out, speaks again and goes; his last line comes as he goes.
     private const float LahabreaDropsAfterHisFall = 0.09f;
     private const float LahabreaRisesAfterHisFall = 3.15f;
-    private const float LahabreaSpeaksAfterHisFall = 5.12f;
-    private const float LahabreaWarpsOutAfterHisFall = 10.19f;
-    private const float LahabreaSpeaksAgainAfterHisFall = 15.18f;
-    private const float LahabreaLeavesAfterHisFall = 16.98f;
-    private const float LahabreasLastWordsAfterHisFall = 17.23f;
+    private const float LahabreaWarpsOutAfterUltima = 5.06f;
+    private const float LahabreaSpeaksAgainAfterUltima = 10.06f;
+    private const float LahabreaLeavesAfterUltima = 11.85f;
+    private const float LahabreasLastWordsAfterUltima = 12.07f;
     private const ushort KnockoutLoop = 3783;
     private const ushort LahabreaRises = 6439;
 
@@ -88,6 +89,7 @@ public sealed partial class UwuP4UltimaScenario
     private SimEnemy? lahabrea;
     private bool lahabreaDown;
     private float bitsDecide;
+    private float ultimaCastsAt;
 
     internal TopP6LimitBreaks? LimitBreaks => limitBreaks;
 
@@ -98,6 +100,7 @@ public sealed partial class UwuP4UltimaScenario
         lahabrea = null;
         lahabreaDown = false;
         bitsDecide = f + BitsCast + SelfDetonateDecides;
+        ultimaCastsAt = f + UltimaCast;
         When(s, () =>
         {
             limitBreaks?.SetGauge(TopP6LimitBreaks.Bars);
@@ -263,11 +266,12 @@ public sealed partial class UwuP4UltimaScenario
         world.SwitchBgm(UltimasTrack);
         When(LahabreaDropsAfterHisFall, () => boss.PlayActionTimeline(KnockoutLoop));
         When(LahabreaRisesAfterHisFall, () => boss.PlayActionTimeline(LahabreaRises));
-        When(LahabreaSpeaksAfterHisFall, () => boss.BattleTalk(BattleTalkId.LahabreaYields, 4000));
-        When(LahabreaWarpsOutAfterHisFall, () => FliesOff(boss));
-        When(LahabreaSpeaksAgainAfterHisFall, () => boss.BattleTalk(BattleTalkId.LahabreaLeaves, 4000));
-        When(LahabreaLeavesAfterHisFall, boss.Despawn);
-        When(LahabreasLastWordsAfterHisFall, () => ultima?.BattleTalk(BattleTalkId.LahabreasLastWords, 4000, shownAs: BNpcNameId.Lahabrea));
+        var untilUltima = MathF.Max(0f, ultimaCastsAt - world.Events.Elapsed);
+        When(untilUltima, () => boss.BattleTalk(BattleTalkId.LahabreaYields, 4000));
+        When(untilUltima + LahabreaWarpsOutAfterUltima, () => FliesOff(boss));
+        When(untilUltima + LahabreaSpeaksAgainAfterUltima, () => boss.BattleTalk(BattleTalkId.LahabreaLeaves, 4000));
+        When(untilUltima + LahabreaLeavesAfterUltima, boss.Despawn);
+        When(untilUltima + LahabreasLastWordsAfterUltima, () => ultima?.BattleTalk(BattleTalkId.LahabreasLastWords, 4000, shownAs: BNpcNameId.Lahabrea));
     }
 
     private void UltimaLands()
