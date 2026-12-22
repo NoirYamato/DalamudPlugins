@@ -509,9 +509,8 @@ detached worktree.
   the v0.5.2.0 merge, which fails on upstream's own code too). They stay in as that scenario's rule tests: a gate that
   fails on one with that death is run again. NoirMech doesn't fix upstream's FRU strats; its own FRU phases play
   LPDU's.
-- Two failures each seen once in a gate while TEA P4 was built, neither met again, looked into or left out:
-  `TeaP2BjccVerdictLpduAiTests.StandsOnItsSpotsAsEachCueIsRead` on a fresh seed, and upstream's
-  `UmadP3BlackHoleScenarioTests.TwoCrustsSpentTogetherWipe` on seed 1780023357.
+- A failure met in a gate while TEA P4 was built, not looked into or left out:
+  `TeaP2BjccVerdictLpduAiTests.StandsOnItsSpotsAsEachCueIsRead` on a fresh seed.
 - `StratLintTests` runs every catalog strat on 3 fixed seeds (`LintSeeds`) and reads `AiManager`'s move lines in
   each trace. A `Move` with an `arrivalTime` measures its bots' departures from where they stand as it fires, and
   the deferred `MoveTo` can't be cancelled, so the lint fails when a bot's deferred departure lands at or after

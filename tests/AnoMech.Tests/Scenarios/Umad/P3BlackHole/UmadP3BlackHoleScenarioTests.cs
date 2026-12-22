@@ -1,3 +1,4 @@
+using System.Numerics;
 using AnoMech.Core.Game.Party;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Umad.P3BlackHole;
@@ -116,12 +117,19 @@ public class UmadP3BlackHoleScenarioTests
             .FreezeAt(63f)
             .ShouldKill(ActionId.Nothingness, MeleeDpsA);
 
-    // C steps to the far end of OT's beam, beside its own hole so its own beam misses OT, and
-    // OT's shot spends C's crust in the same frame as OT's.
+    // C steps to the far end of OT's beam, south of its own hole so its own beam misses OT, and
+    // OT's shot spends C's crust in the same frame as OT's. OT waits on either side of the passive
+    // hole beside its spot, so the beam's far end is read from where it stands.
     [Test]
     public void TwoCrustsSpentTogetherWipe()
         => BlackHole(CasterDps)
-            .TeleportAt(101.9f, to: new(-16.5f, 2.5f))
+            .FreezeAt(101.9f)
+            .At(101.9f, p =>
+            {
+                var ot = p.Member(OffTank)!.Position;
+                var beam = ot - new Vector3(0f, 0f, 17f);
+                p.Member(CasterDps)!.SetPosition(ot + beam * ((-17f - ot.X) / beam.X) + new Vector3(0f, 0f, 2f));
+            })
             .ShouldKill(ActionId.Earthquake_Cleanse, PerRole.All);
 
     // Set back one Nothingness step just before the shot that would spend the crust, as if a
