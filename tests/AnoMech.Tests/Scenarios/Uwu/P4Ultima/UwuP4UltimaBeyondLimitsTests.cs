@@ -31,6 +31,33 @@ public class UwuP4UltimaBeyondLimitsTests
     private static uint LimitBreak3(PartyRole seat) => LimitBreakHandler.ActionId(PartyPresets.Standard[(int)seat].ClassJob, 3);
 
     [Test]
+    public void LahabreaAndUltimaTakeTheirFormsAndFlagsOnTheLogsTimes()
+    {
+        IReadOnlyList<Dictionary<string, string>>? rows = null;
+        var run = ScenarioRun.Execute(typeof(UwuP4UltimaScenario), 0, 7, new ScenarioRunOptions
+        {
+            Probe = p => rows ??= p.Fake.Timeline.Rows,
+        });
+        Assert.That(run.Passed, run.ToString);
+        static float Time(Dictionary<string, string> row) => float.Parse(row["t"], System.Globalization.CultureInfo.InvariantCulture);
+        float[] Sent(string actor, string id, string p)
+            => rows!.Where(r => r["kind"] == "ac" && r["actor_name"] == actor && r["id"] == id && r["p"] == p).Select(Time).ToArray();
+        const string ultima = "the Ultima Weapon";
+        var rises = Sent("Lahabrea", "0x197", "0x1927");
+        var stirs = Sent(ultima, "0x3E", "0x1,0x1");
+        var afterTheRoulette = rows!.Where(r => r["kind"] == "ability" && r["id"] == $"{ActionId.UltimaAfterRoulette}").Select(Time).ToArray();
+        Assert.Multiple(() =>
+        {
+            Assert.That(rises, Has.Length.EqualTo(1));
+            Assert.That(Sent("Lahabrea", "0x3F", "0x5"), Is.EqualTo(rises.Select(at => at + 1.07f)).Within(0.05f));
+            Assert.That(stirs, Has.Length.EqualTo(1));
+            Assert.That(Sent(ultima, "0x31", "0x11"), Is.EqualTo(stirs.Select(at => at + 16.0f)).Within(0.05f));
+            Assert.That(afterTheRoulette, Has.Length.EqualTo(1));
+            Assert.That(Sent(ultima, "0x3F", "0x5"), Is.EqualTo(afterTheRoulette.Select(at => at + 1.56f)).Within(0.05f));
+        });
+    }
+
+    [Test]
     public void StandingNearAPillarDiesToFreefire()
         => Negative<UwuP4UltimaScenario>(MeleeDpsA)
             .Overrides<UwuP4UltimaStateOverrides>(o => o.Parts = (UwuP4Part.BeyondLimits, UwuP4Part.BeyondLimits))

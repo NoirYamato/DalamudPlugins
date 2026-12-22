@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Collections.Generic;
 using System.Numerics;
 using AnoMech.Core.Game.Party;
@@ -292,6 +293,40 @@ public class FruP2UsurperScenarioTests
 
     // A later start finds her in her form, which comes in her spawn: the client has her only some frames after it, as
     // in game, and drops what is sent to her before.
+    [Test]
+    public void SheIsEncasedUnderTheVeilAndTheVeilTurnsVulnerableWithTheLastCrystal()
+    {
+        IReadOnlyList<Dictionary<string, string>>? rows = null;
+        string? usurper = null;
+        string? veil = null;
+        var run = ScenarioRun.Execute(typeof(FruP2UsurperScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            Overrides = o => ((FruP2UsurperStateOverrides)o).StartFrom = FruP2UsurperPart.Intermission,
+            Probe = p =>
+            {
+                rows ??= p.Fake.Timeline.Rows;
+                foreach (var enemy in p.World.Children.OfType<SimEnemy>())
+                {
+                    if (enemy.BNpcBaseId == BNpcBaseId.UsurperP2) usurper ??= enemy.EntityId.ToString("X8");
+                    if (enemy.BNpcBaseId == P2BNpcBaseId.IceVeil) veil ??= enemy.EntityId.ToString("X8");
+                }
+            },
+        });
+        Assert.That(run.Passed, run.ToString);
+        float At(string kind, string? actor, ushort status)
+            => rows!.Where(r => r["kind"] == kind && r["actor"] == actor && r["id"] == $"{status}")
+                    .Select(r => float.Parse(r["t"], CultureInfo.InvariantCulture)).Single();
+        var shielded = At("status_gain", veil, P2StatusId.Invincibility);
+        var vulnerable = At("status_gain", veil, P2StatusId.VulnerabilityDown);
+        Assert.Multiple(() =>
+        {
+            Assert.That(At("status_gain", usurper, P2StatusId.Encased), Is.EqualTo(shielded - 9.64f).Within(0.05f));
+            Assert.That(At("status_lose", usurper, P2StatusId.Encased), Is.EqualTo(shielded + 39.22f).Within(0.05f));
+            Assert.That(vulnerable, Is.EqualTo(At("status_lose", veil, P2StatusId.Invincibility)).Within(0.01f));
+            Assert.That(At("status_lose", veil, P2StatusId.VulnerabilityDown), Is.EqualTo(shielded + 39.18f).Within(0.05f));
+        });
+    }
+
     [TestCase(FruP2UsurperPart.DiamondDust, false)]
     [TestCase(FruP2UsurperPart.MirrorMirror, true)]
     public void ALaterStartBringsHerFormInHerSpawn(FruP2UsurperPart part, bool light)

@@ -59,7 +59,7 @@ public sealed partial class FruP2UsurperScenario
         clock.Add(190.14f, () => usurper?.Cast(P2Actions.AbsoluteZero));
         clock.Add(190.14f, () => world.Map.AddEffect(P2MapEffect.IntermissionIceShow, P2MapEffect.IntermissionIce));
         clock.Add(192.46f, () => usurper?.Cast(P2Actions.SwellingFrost));
-        clock.Add(205.24f, () => usurper?.AddStatus(P2StatusId.Encased, EncasedSeconds, hidden: true));
+        clock.Add(205.24f, () => usurper?.AddStatus(P2StatusId.Encased, EncasedSeconds));
         clock.Add(CrystalsShow, SpawnCrystals);
         clock.Add(212.78f, () => TetherToTheVeil(gaia, P2TetherId.GaiaToVeil));
         clock.Add(214.88f, VeilTurnsTargetable);
@@ -94,6 +94,7 @@ public sealed partial class FruP2UsurperScenario
         {
             if (veil is not null) gaia?.Cast(P2Actions.Icecrusher, veil);
         });
+        clock.Add(254.06f, () => veil?.RemoveStatus(P2StatusId.VulnerabilityDown));
         clock.Add(254.07f, () => veil?.CancelCast(CastCancelReason.Cancelled));
         clock.Add(256.1f, () => veil?.Defeat(3f));
         clock.Add(256.1f, () =>
@@ -190,9 +191,12 @@ public sealed partial class FruP2UsurperScenario
                 crystal.CastFromHelper(P2Actions.HiemalRay, target, at: target.Placement());
     }
 
+    // With the last crystal of light the veil's invincibility gives way to a Vulnerability Down.
     private void LightCrystalFalls(int quarter)
     {
         lightCrystals[quarter]?.Defeat();
-        if (LivingLightCrystals().Count == 0) veil?.RemoveStatus(P2StatusId.Invincibility);
+        if (LivingLightCrystals().Count > 0) return;
+        veil?.RemoveStatus(P2StatusId.Invincibility);
+        veil?.AddStatus(P2StatusId.VulnerabilityDown);
     }
 }

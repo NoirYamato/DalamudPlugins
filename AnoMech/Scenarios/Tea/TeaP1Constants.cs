@@ -148,6 +148,14 @@ public static class TeaP1Constants
         public const byte HandPalm = 20;
     }
 
+    // Slot 0 of the Living Liquid's and the Liquid Hand's animation state. UNVERIFIED: what it shows.
+    public static class P1AnimationState
+    {
+        public const byte Slot = 0;
+        public const byte On = 1;
+        public const byte Off = 0;
+    }
+
     public static class P1LockonId
     {
         public static readonly uint[] LimitCutNumbers = [79, 80, 81, 82, 83, 84, 85, 86];
@@ -228,6 +236,7 @@ public static class TeaP1Constants
         public const float LiquidHoldsItsFacingAfterTheLastWave = 3f;   // it turns back as its next auto-attack goes off
         // The client is shown a new set of Liquid Rages 1.2 to 1.6 s after the Cascade that brings it lands.
         public const float TornadoesAppearAfterCascade = 1.4f;
+        public const float LiquidAnimationStateAfterCascade = 1.19f;
         public const float EmbolusAfterPressurize = 0.7f;
         public const float EmbolusSetsOffAfterPressurize = 5.55f;
         public const float HandLeavesAfterTheLiquid = 1.3f;

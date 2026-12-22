@@ -1236,8 +1236,9 @@ radius, the void zone's radius and spawn args) are marked UNVERIFIED there; tune
   spots, so a set can be all one kind, which changes only how an arm looks and warps in), Sniper Cannon spreads
   and stacks (their 19s statuses run out 0.1s before both go off), and the void zone, shown from 5.46s after the
   first Wave Repeater's cast until its model changes 21.4s after it (when it stops killing is UNVERIFIED). Omega
-  stays unseen until his show 6.05s after that cast, when the fight's last merge action plays it; P2's merging
-  bosses are not played. Every
+  stays unseen until his show 6.05s after that cast, when the fight's last merge action plays it. P2's two Omegas
+  stand where P2 leaves them (Omega-M's base 10y north, Omega-F's in the middle, both Superfluid and at rest) and
+  play the merge from that cast: Omega-M's and Omega-F's at it, Omega-M's hide 3.03s after it. Every
   mistake kills on the spot with a reason; the first ring's deaths show 0.6s after its bar (UNVERIFIED), ahead of
   the void zone in the same circle. Its one strat has an Automarkers On/Off setting (default On); it lives in the
   overrides and the State, and only `TopP3IntermissionLpduAi` reads it, to add signs: both settings put everyone
@@ -1245,7 +1246,9 @@ radius, the void zone's radius and spawn args) are marked UNVERIFIED there; tune
   `TopP3IntermissionLpduMarginTests` green.
 - Hello World tracks each player's debuffs itself (pairs rotating through defamation, remote tether, stack and
   local tether; rots spreading on contact; Debuggers as immunity) and decides every kill with a death
-  explanation. Fixed events are absolute time literals in `Run`, except the tower debuffs, which `ResolveSet`
+  explanation. Its stacks and defamations leave Magic Vulnerability Up (0.96s) and Critical Error 1s, as the Intermission's
+  Sniper Cannons leave 1.96s; the towers and a tether's break leave none. Fixed events are absolute time literals in
+  `Run`, except the tower debuffs, which `ResolveSet`
   schedules `TowerDebuffDelay` after each resolve for that set's soakers; expiries that depend on play run from
   `IScenario.Tick`.
 - Each set's four towers stand 14y out, each colour's two side by side, on the cardinals or on the
@@ -1987,7 +1990,9 @@ multiplayer. The pull has its own section below; this one is about the two later
   unless the bosses are within 6.4 y by then (UNVERIFIED where between 5.58 and 7.15 y the fight's line lies: of 390
   palms, none past 5.58 y killed nobody and none from 7.15 y spared anyone, Dec 2026; the middle taken); the close
   form, its fist, slams as Hand of Prayer and kills everyone within 16 y (UNVERIFIED: all 12 seen killed, the
-  farthest 15.75 y apart). Which model state looks a fist and which a palm is UNVERIFIED. With the Living Liquid on
+  farthest 15.75 y apart). Which model state looks a fist and which a palm is UNVERIFIED. The Hand sends animation
+  state (0,1) with its form and (0,0) with the slam, and the Living Liquid (0,1) 1.19 s after each Cascade lands; what
+  either shows is UNVERIFIED (only the palm's was seen). With the Living Liquid on
   the middle no off tank alone can take the Hand 16 y from it: a fist needs both tanks to part the bosses.
 - Emboli: two pairs, one from the pull's Pressurize and one from Cascade 2's. Two orbs show on two tornadoes 0.7 s
   after Pressurize, wait there, and set off 5.55 s after it (the fight's first move line of one comes at 5.67 s, with
@@ -4992,7 +4997,8 @@ sources as P1's. Party-only. Built and tested in the cloud only.
 - Timings are the medians of the user's pulls (71 reached P4, 48 Annihilation, 22 Suppression, 2 the Boom: the clear
   and a Sabik wipe), within about 0.2 s. Freefire kills nearer than 15 y (no HP: everyone under 12 y died, 3 of 7
   between 12 and 16 y). Lahabrea's lines after his fall run from Ultima's cast, not from his fall (`BeyondLimits`), as every
-  pull has them. The three limit breaks the lights earned are pressed by the seats that took them (Garuda's
+  pull has them. Lahabrea takes form 5 4.22 s after his fall; Ultima sends mode flags 0x11 21.93 s after the absorb and
+  takes form 5 1.56 s after his last action (11148); what each looks like is UNVERIFIED. The three limit breaks the lights earned are pressed by the seats that took them (Garuda's
   healer, Ifrit's ranged, Titan's melee), the tank's by the tank the settings name; a seat the human sits in is theirs
   to press, and each one unpressed or misplaced wipes the party.
 - Ultima's swings (`BossAutoAttacks`, 3.04 s) pause for his casts as P1-P3's do; none from Annihilation's cast until he
@@ -5246,7 +5252,8 @@ Break's cast (cactbot's).
   of Faith's two tethers from images at SW and SE (fettered at 75.93, stacks of four at 79.32). He comes back into sight
   in the middle as he turns targetable at 80.64 (warp_end; 0.5.2.18 left him unseen through Fall of Faith). Burnished
   Glory 81.89 and 117.33 (bleed 15 s). Fall of Faith: four tethers at 93.3, 96.5, 99.0 and 101.5 (his first, then images
-  NW, N, NE), each fire or lightning; 9 s on each prey is fettered, then hit 4.1 s on: fire, a cone stack of four out
+  NW, N, NE), each fire or lightning; 9 s on each prey is fettered (his own first prey takes the fight's unnamed hidden
+  hit 40172 just before), then hit 4.1 s on: fire, a cone stack of four out
   from the middle behind the prey (Sinblaze); lightning, a cone at each of the three nearest it (Bow Shock), a cone that
   catches two killing both. The second Powder Mark Trail 125.83 on the off tank; at 135.7 three towers on one side
   (north to south, one to four each, six in all) and his Burnt Strike down the middle (fire throws everyone 12 y out
@@ -5330,7 +5337,9 @@ FFLogs clears on a clock whose 10.30 is the first Quadruple Slap's cast (cactbot
   Sinbound Blizzard III's 20° fan at its nearest as its bar starts (221.0, then every ~5.4 s) and the fan stays aimed
   there; each crystal of light drops Hiemal Storm where its nearest stands (222.01, 225.32, 228.66, 231.92), then tethers
   its nearest (226.97) and rays it (232.09, 234.26, 236.34). The crystals of light fall one after another (234.1 to
-  237.1, in a rolled order), the veil turns vulnerable with the last and falls with Gaia's Icecrusher (256.1).
+  237.1, in a rolled order), the veil turns vulnerable with the last (its Invincibility gives way to Vulnerability
+  Down, off at 254.06) and falls with Gaia's Icecrusher (256.1). She holds the unnamed Encased (2056, no icon) from
+  205.24 to 254.10, sent as the fight sends it.
 - Her lines: "Fools... You would stoke the fires of conflict?" as she turns targetable (4.29), "The Light shall usher in
   peace!" in Diamond Dust (58.87), her own "Reap!" bark (voice line and chat) with her Scythe Kick in Mirror,
   Mirror (101.22). The intermission's, as the clears hear them: hers before Absolute Zero (177.61), then Ryne's and Gaia's
