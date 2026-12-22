@@ -120,6 +120,17 @@ public class FruLinesTests
     }
 
     [Test]
+    public void TheFatebreakerBarksTwice()
+    {
+        var voices = Voices(typeof(FruP1FatebreakerScenario));
+        Assert.Multiple(() =>
+        {
+            Assert.That(voices.Select(v => v.Id), Is.EqualTo(new[] { VoiceLineId.NoMatchForMe, VoiceLineId.AFeebleSeal }));
+            Assert.That(voices.Select(v => v.At), Is.EqualTo(new[] { 14.0f, 24.5f }).Within(0.05f));
+        });
+    }
+
+    [Test]
     public void TheUsurperCallsHerReapAndGaiaHerSurge()
     {
         var voices = Voices(typeof(FruP2UsurperScenario));

@@ -90,6 +90,7 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario, IStartsFromAPart
     private void TemporalStasisIntoTheFirstHeat(float start)
     {
         fight.BeforeTheStasis(start);
+        fight.HeAnnouncesHimself(start + 0.1f);
         // UNVERIFIED: the futures come out before his bar, and the robots show 2 s into it.
         fight.Stasis.Deal(start + 1.7f, state.StasisDebuffs, judgedAt: start + 13.1f);
         fight.TemporalStasis(start + 2.0f);
@@ -138,8 +139,10 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario, IStartsFromAPart
         fight.Plasmaspheres.Shrink(start + 27.17f, 3);
         fight.TrueHeart.SetOffThoseTouching(start + 27.94f);
         fight.TrueHeart.Walk(start + 31.77f);
+        fight.ShanoaMeows(start + 31.95f, P3Yell.Meow);
         fight.TrueHeart.SetOffThoseByHim(start + 32.22f);
         fight.Plasmaspheres.BurstTheRest(start + 32.32f);
+        fight.ShanoaMeows(start + 32.90f, P3Yell.MeowPurr);
         fight.Inception.Flarethrower(start + 37.59f);
         fight.Inception.Flarethrower(start + 39.61f);
         fight.Inception.Flarethrower(start + 41.63f);
@@ -246,7 +249,7 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario, IStartsFromAPart
         judgment.TheGaugeStandsFull(start + 0f);
         judgment.MegaHoly(start + 2.00f);
         judgment.MegaHoly(start + 9.14f);
-        judgment.TimeOfJudgment(start + 19.53f);
+        judgment.TimeOfJudgment(start + 19.56f);
         judgment.SummonAlexander(start + 19.65f);
         fight.StartsAWarp(start + 26.64f);
         judgment.TheAddPhaseLayout(start + 28.84f);
@@ -267,11 +270,11 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario, IStartsFromAPart
         judgment.Success(start + 67.72f);
         judgment.CountdownBegins(start + 68.47f);
         judgment.HeVanishes(start + 69.72f);
-        judgment.Counts(start + 73.41f, P3BattleTalkId.FiveSeconds);
-        judgment.Counts(start + 74.42f, P3BattleTalkId.FourSeconds);
-        judgment.Counts(start + 75.32f, P3BattleTalkId.ThreeSeconds);
-        judgment.Counts(start + 76.41f, P3BattleTalkId.TwoSeconds);
-        judgment.Counts(start + 77.34f, P3BattleTalkId.OneSecond);
+        judgment.Counts(start + 73.42f, P3BattleTalkId.FiveSeconds);
+        judgment.Counts(start + 74.40f, P3BattleTalkId.FourSeconds);
+        judgment.Counts(start + 75.40f, P3BattleTalkId.ThreeSeconds);
+        judgment.Counts(start + 76.40f, P3BattleTalkId.TwoSeconds);
+        judgment.Counts(start + 77.40f, P3BattleTalkId.OneSecond);
         judgment.LastBlow(start + 83.18f);
     }
 }

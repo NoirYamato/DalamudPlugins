@@ -58,9 +58,9 @@ public static class TopP6Constants
         public const uint Flare = 346;                              // the flare lands 8.1s after it
     }
 
-    // InstanceContentTextData lines Alpha Omega says, 6 s each: the first four 0.1 s before the first Cosmo Memory,
-    // Cosmo Arrow, Cosmo Dive and Unlimited Wave Cannon bars, TestNearsItsEnd 7.6 s before Cosmo Meteor's, the next
-    // three with Cosmo Meteor, each Magic Number and Run: ****mi*, and Proof 10 s after that.
+    // InstanceContentTextData lines Alpha Omega says, 6 s each: 0.1 s before the bars of the first Cosmo Memory, Cosmo
+    // Arrow, Cosmo Dive and Unlimited Wave Cannon, of Cosmo Meteor, each Magic Number and Run: ****mi*, TestNearsItsEnd
+    // 7.6 s before Cosmo Meteor's and Proof 10 s after Run: ****mi*'s.
     public static class P6BattleTalkId
     {
         public const uint PathThroughTheExpanse = 35828;            // 0x8BF4, Cosmo Memory

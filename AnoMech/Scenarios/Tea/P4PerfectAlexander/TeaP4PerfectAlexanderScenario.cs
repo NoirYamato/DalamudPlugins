@@ -91,6 +91,8 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario, IStartsFromAPart
 
     private void TheFinalWordIntoOpticalSight(float start)
     {
+        // The fight speaks it 1.65 s before the run opens, so it comes as the run opens.
+        fight.Says(start + 0.1f, P4BattleTalkId.IAmAlexanderTheAssembled);
         fight.TurnsTargetable(start + 2.0f);
         fight.TheFinalWord(start + 12.1f);
         fight.March.DealTheFinalWord(start + 16.9f, state.FinalWord);
@@ -113,7 +115,7 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario, IStartsFromAPart
 
     private void FateCalibrationAlphaIntoTheFirstBusters(float start)
     {
-        fight.Says(start + 1.55f, P4BattleTalkId.FutureSimulation);
+        fight.Says(start + 1.91f, P4BattleTalkId.FutureSimulation);
         fight.FateProjectionAlpha(start + 2.0f);
         fight.SetsTheFloor(start + 8.08f, P4MapEffect.Calibrating);
         fight.Projections.Project(start + 8.12f, start + 8.12f, state.AlphaOrder);
@@ -224,7 +226,7 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario, IStartsFromAPart
     // wipe.
     private void TemporalPrisonIntoTheEnrage(float start)
     {
-        fight.Says(start + 1.5f, P4BattleTalkId.TemporalPrison);
+        fight.Says(start + 1.91f, P4BattleTalkId.TemporalPrison);
         fight.Prison.TemporalInterference(start + 2.0f);
         fight.Prison.JailsReady(start + 7.01f);
         fight.TakesModelState(start + 8.13f, P4ModelState.Calibrating);

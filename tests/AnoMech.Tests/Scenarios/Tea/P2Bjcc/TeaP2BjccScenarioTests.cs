@@ -686,6 +686,9 @@ public class TeaP2BjccScenarioTests
                 .ToList();
         }
 
+        public IReadOnlyList<(float At, uint Line)> Spoken()
+            => fake!.Timeline.Rows.Where(row => row["kind"] == "battle_talk").Select(row => (Float(row["t"]), uint.Parse(row["id"]))).ToList();
+
         public IReadOnlyList<string> Spawned(uint bnpcBaseId)
             => fake!.Timeline.Rows.Where(row => row["kind"] == "spawn" && row["id"] == bnpcBaseId.ToString()).Select(row => row["actor"]).ToList();
 

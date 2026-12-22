@@ -73,10 +73,10 @@ public sealed class TopP3IntermissionScenario : IScenario
             ((IScenarioAi<TopP3IntermissionState>)AiStrats[idx]).Run(state, world);
 
         world.Events.Add(0f, SpawnOmegaArmsAndHelpers);
-        world.Events.Add(6.2f, () => world.Map.BattleTalk(BNpcNameId.OmegaM, P3BattleTalkId.Evaluation, P3BattleTalkId.DurationMs));
+        world.Events.Add(6.2f, () => world.Map.BattleTalk(BNpcNameId.OmegaMerging, P3BattleTalkId.Evaluation, P3BattleTalkId.FirstThreeDurationMs));
         world.Events.Add(9.2f, ApplyFodder);
         world.Events.Add(9.3f, () => firstWaveHelper?.Cast(Actions.WaveRepeater, Vector3.Zero));
-        world.Events.Add(12.3f, () => world.Map.BattleTalk(BNpcNameId.OmegaM, P3BattleTalkId.FinalAnalysis, P3BattleTalkId.DurationMs));
+        world.Events.Add(12.3f, () => world.Map.BattleTalk(BNpcNameId.OmegaMerging, P3BattleTalkId.FinalAnalysis, P3BattleTalkId.FirstThreeDurationMs));
         world.Events.Add(12.3f, () => WarpIn(state.FirstSetBearings));
         world.Events.Add(14.76f, SpawnVoidZone);
         // Omega appears as the last of P2's bosses' merging actions plays his show; P2's bosses themselves are not
@@ -86,12 +86,12 @@ public sealed class TopP3IntermissionScenario : IScenario
         // UNVERIFIED: whether the instant rings show anything when an invisible helper casts them.
         world.Events.Add(16.4f, () => firstWaveHelper?.Cast(Actions.WaveRepeaterRing2));
         world.Events.Add(17.4f, () => secondWaveHelper?.Cast(Actions.WaveRepeater, Vector3.Zero));
-        world.Events.Add(18.3f, () => world.Map.BattleTalk(BNpcNameId.OmegaM, P3BattleTalkId.Blips, P3BattleTalkId.DurationMs));
+        world.Events.Add(18.3f, () => world.Map.BattleTalk(BNpcNameId.OmegaMerging, P3BattleTalkId.Blips, P3BattleTalkId.FirstThreeDurationMs));
         world.Events.Add(18.4f, () => firstWaveHelper?.Cast(Actions.WaveRepeaterRing3));
         world.Events.Add(20.4f, () => firstWaveHelper?.Cast(Actions.WaveRepeaterRing4));
         world.Events.Add(24.4f, () => ColossalBlows(state.FirstSetBearings));
         world.Events.Add(24.5f, () => secondWaveHelper?.Cast(Actions.WaveRepeaterRing2));
-        world.Events.Add(26.4f, () => world.Map.BattleTalk(BNpcNameId.OmegaM, P3BattleTalkId.ExperimentConcluded, P3BattleTalkId.DurationMs));
+        world.Events.Add(26.4f, () => omega?.BattleTalk(P3BattleTalkId.ExperimentConcluded, P3BattleTalkId.DurationMs));
         world.Events.Add(26.6f, () => secondWaveHelper?.Cast(Actions.WaveRepeaterRing3));
         world.Events.Add(26.9f, () => ColossalBlows(state.SecondSetBearings));
         world.Events.Add(27.4f, () => WarpOut(state.FirstSetBearings));

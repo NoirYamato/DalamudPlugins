@@ -321,10 +321,10 @@ internal sealed class PacketRecorder
 
     private void RecordWorld(GamePacket packet) => Add(packet);
 
-    private void RecordBattleTalk(uint speakerNameId, uint textId, uint durationMs, uint speakerEntityId)
+    private void RecordBattleTalk(uint speakerNameId, uint textId, uint durationMs, uint speakerEntityId, uint style)
     {
         if (Recording) SimAssets.WarnIfUnknown(SimAssetKind.BattleTalk, textId, "BattleTalk");
-        Add(new BattleTalkPacket(speakerNameId, textId, durationMs, ActorOf(speakerEntityId)));
+        Add(new BattleTalkPacket(speakerNameId, textId, durationMs, ActorOf(speakerEntityId), style));
     }
 
     private void RecordHaters(IReadOnlyList<Hater> haters)
@@ -528,11 +528,17 @@ internal sealed class PacketRecorder
             recorder.RecordWorld(new CommencePacket());
         }
 
-        public bool BattleTalk(uint speakerNameId, uint textId, uint durationMs, uint speakerEntityId)
+        public bool BattleTalk(uint speakerNameId, uint textId, uint durationMs, uint speakerEntityId, uint style = BattleTalkStyle.Plain)
         {
-            if (!recorder.realDirector.BattleTalk(speakerNameId, textId, durationMs, speakerEntityId)) return false;
-            recorder.RecordBattleTalk(speakerNameId, textId, durationMs, speakerEntityId);
+            if (!recorder.realDirector.BattleTalk(speakerNameId, textId, durationMs, speakerEntityId, style)) return false;
+            recorder.RecordBattleTalk(speakerNameId, textId, durationMs, speakerEntityId, style);
             return true;
+        }
+
+        public void NpcYell(uint yell, uint speakerNameId, string fallbackSpeaker)
+        {
+            recorder.realDirector.NpcYell(yell, speakerNameId, fallbackSpeaker);
+            recorder.RecordWorld(new NpcYellPacket(yell, speakerNameId));
         }
     }
 

@@ -41,8 +41,8 @@ public sealed class UmadP3ExdeathChaosScenario : IScenario, IStartsFromAPart
 
     private static readonly (float At, uint Line)[] LinesAt =
     [
-        // UNVERIFIED, these four: when he says them.
-        (0.2f, P3Line.NothingICantDo), (3.2f, P3Line.OtherToys), (62.7f, P3Line.MarvelousSensation), (123.7f, P3Line.BigAmbitions),
+        // The first of these is said 0.16 s before the clock's 0.
+        (0.1f, P3Line.NothingICantDo), (3.94f, P3Line.OtherToys), (63.84f, P3Line.MarvelousSensation), (123.48f, P3Line.BigAmbitions),
         (131.58f, P3Line.BigBody), (147.04f, P3Line.TakeThis), (202.90f, P3Line.Kaboom), (271.13f, P3Line.DanceForMe),
     ];
 

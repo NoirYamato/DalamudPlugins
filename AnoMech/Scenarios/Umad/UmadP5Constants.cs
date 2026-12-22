@@ -48,6 +48,16 @@ public static class UmadP5Constants
         public const uint AllWorthless = 0x2C;
     }
 
+    // Kefka's shouts, which show in the chat alone: each an NpcYell row and its voice line. UNVERIFIED: which voice line
+    // is whose, paired in the order both sheets keep; upstream plays NoEscape's with Chaos End.
+    public static class P5Shout
+    {
+        public static readonly (uint Yell, uint Voice) Laugh = (19494, 8206499);
+        public static readonly (uint Yell, uint Voice) NoEscape = (19495, 8206500);
+        public static readonly (uint Yell, uint Voice) ThatAllYouGot = (19496, 8206501);
+        public static readonly (uint Yell, uint Voice) LetsDestroyEverything = (19497, 8206502);
+    }
+
     public static class P5Duration
     {
         public const float Surprise = 6f;

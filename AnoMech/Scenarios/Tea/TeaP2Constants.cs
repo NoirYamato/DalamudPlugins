@@ -123,14 +123,15 @@ public static class TeaP2Constants
         public const float FirstAfterTurningTargetable = 5.03f;
     }
 
-    // InstanceContentTextData lines Cruise Chaser says: as J Kick lands, just before Verdict's bar and just after Gavel
-    // goes off. UNVERIFIED: how long each shows.
+    // InstanceContentTextData lines Brute Justice says, each shown 4 s: just before J Kick, just before Verdict's bar and
+    // 5 s into Gavel's bar, where a player without the Nisi it was judged for draws the last in place of the third.
     public static class P2BattleTalkId
     {
         public const uint TemporalInterlopers = 24001;
         public const uint CommenceFinalJudgment = 24002;
         public const uint FinalJudgmentPassed = 24003;
-        public const uint DurationMs = 5000;
+        public const uint FinalJudgmentFailed = 24004;
+        public const uint DurationMs = 4000;
     }
 
     // J Kick's change to the arena, which stands from J Kick on. UNVERIFIED: what it shows.
@@ -307,6 +308,7 @@ public static class TeaP2Constants
         public const float FlarethrowerConeAfterItsBar = 0.36f;
         public const float BurntTornadoLeavesAfter = 1.24f;
         public const float GavelClearsAfter = 2.2f;
+        public const float FinalJudgmentAfterGavelsCast = 4.98f;
         // Limit Cut holds Cruise Chaser on into Whirlwind's bar, as Optical Sight holds him into Photon's. UNVERIFIED: that
         // the hold is the bar's own.
         public const float CruiseChaserHoldsAfterLimitCut = 10.2f;

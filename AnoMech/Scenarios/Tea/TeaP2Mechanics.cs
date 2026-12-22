@@ -768,9 +768,11 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
                 if (!Played) return;
                 if (world.Party.ActiveMembers().Any(Nisi.MissesItsJudgment))
                 {
+                    At(castAt + P2Duration.FinalJudgmentAfterGavelsCast, () => BruteJusticeSays(P2BattleTalkId.FinalJudgmentFailed), file, line);
                     world.Party.WipeAllPlayers(P2ActionId.FinalSentenceInstant, TeaP2Nisi.NotHeldAsJudged);
                     return;
                 }
+                BruteJusticeSays(castAt + P2Duration.FinalJudgmentAfterGavelsCast, P2BattleTalkId.FinalJudgmentPassed, file, line);
                 At(castAt + Actions.Gavel.ReleasesAfter() + P2Duration.GavelClearsAfter, TheClearing, file, line);
             }, file, line);
         }, file, line);
@@ -826,12 +828,11 @@ public sealed class TeaP2BruteJusticeAndCruiseChaser
 
     private static float SheetRange(uint actionId) => Natives.Data.Action(actionId)?.EffectRange ?? 0f;
 
-    public void CruiseChaserSays(float at, uint textId, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
-        => At(at, () =>
-        {
-            if (!Played) return;
-            world.Map.BattleTalk(P2BNpcNameId.CruiseChaser, textId, P2BattleTalkId.DurationMs, CruiseChaser.Enemy?.EntityId ?? 0u);
-        }, file, line);
+    public void BruteJusticeSays(float at, uint textId, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () => { if (Played) BruteJusticeSays(textId); }, file, line);
+
+    private void BruteJusticeSays(uint textId)
+        => world.Map.BattleTalk(P2BNpcNameId.BruteJustice, textId, P2BattleTalkId.DurationMs, BruteJustice.Enemy?.EntityId ?? 0u);
 
     // On the run's clock, whenever it is called.
     internal void At(float time, Action action, string file, int line)
