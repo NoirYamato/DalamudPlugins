@@ -128,6 +128,7 @@ public class UcobConstants
         public const uint FangOfLight = 6957;
         public const uint TailOfDarkness = 6958;
         public const uint BahamutPrime = 3210;
+        public const uint TeraflareCount = 2664;
     }
 
     public class BNpcLayoutId
@@ -177,11 +178,17 @@ public class UcobConstants
         public const ushort NaelsFall = 0x13;
     }
 
-    // InstanceContentTextData rows Nael says.
+    // InstanceContentTextData rows: Nael's two, then the count to the Teraflare, under a name that is blank.
     public class BattleTalkId
     {
         public const uint StandGuard = 0x46B4;     // before Bahamut Prime's favour: she and Twintania stand guard for him
         public const uint OnYourKnees = 0x46B5;    // as she falls, ordering the party to its knees
+        public const uint TenSecondsToTeraflare = 0x46B6;
+        public const uint FiveSecondsToTeraflare = 0x46B7;
+        public const uint FourSecondsToTeraflare = 0x46B8;
+        public const uint ThreeSeconds = 0x46B9;
+        public const uint TwoSeconds = 0x46BA;
+        public const uint OneSecond = 0x46BB;
     }
 
     public class LockonId

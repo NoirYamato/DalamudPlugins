@@ -18,10 +18,13 @@ internal sealed class FakeInstanceContentDirector(FakeZoneControl zone, SimTimel
 
     public void Commence() => timeline.Add("commence");
 
-    public bool BattleTalk(uint speakerNameId, uint textId, uint durationMs, uint speakerEntityId)
+    public bool BattleTalk(uint speakerNameId, uint textId, uint durationMs, uint speakerEntityId, uint style = BattleTalkStyle.Plain)
     {
         if (zone.IsActive)
-            timeline.Add("battle_talk", actor: speakerEntityId, id: textId.ToString(), name: "BattleTalk", detail: $"speaker={speakerNameId} duration_ms={durationMs}");
+            timeline.Add("battle_talk", actor: speakerEntityId, id: textId.ToString(), name: "BattleTalk", detail: $"speaker={speakerNameId} duration_ms={durationMs}{(style == BattleTalkStyle.Plain ? "" : $" style={style}")}");
         return zone.IsActive;
     }
+
+    public void NpcYell(uint yell, uint speakerNameId, string fallbackSpeaker)
+        => timeline.Add("npc_yell", id: yell.ToString(), name: fallbackSpeaker, detail: $"speaker={speakerNameId}");
 }

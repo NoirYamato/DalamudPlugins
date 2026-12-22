@@ -128,6 +128,7 @@ public static class TeaP3Constants
     // InstanceContentTextData rows.
     public static class P3BattleTalkId
     {
+        public const uint IAmAlexanderTheCreator = 24005;
         public const uint TimeOfJudgment = 24006;
         public const uint ExecutingJudgment = 24007;
         public const uint FiveSeconds = 24008;
@@ -135,6 +136,13 @@ public static class TeaP3Constants
         public const uint ThreeSeconds = 24010;
         public const uint TwoSeconds = 24011;
         public const uint OneSecond = 24012;
+    }
+
+    // NpcYell rows Shanoa meows as she lays the True Heart, a second apart.
+    public static class P3Yell
+    {
+        public const uint Meow = 9430;
+        public const uint MeowPurr = 9431;
     }
 
     // The floor Summon Alexander's add phase sets as the robots turn targetable.

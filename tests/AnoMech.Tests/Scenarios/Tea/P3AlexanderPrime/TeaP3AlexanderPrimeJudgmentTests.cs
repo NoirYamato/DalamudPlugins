@@ -96,7 +96,7 @@ public class TeaP3AlexanderPrimeJudgmentTests
             (P3BattleTalkId.TwoSeconds, $"speaker={P3ActorId.CountdownSpeaker}"),
             (P3BattleTalkId.OneSecond, $"speaker={P3ActorId.CountdownSpeaker}"),
         }));
-        Assert.That(lines.Select(line => line.At), Is.EqualTo(new[] { 19.53f, TheCountdown, 73.41f, 74.42f, 75.32f, 76.41f, 77.34f }).Within(0.05f));
+        Assert.That(lines.Select(line => line.At), Is.EqualTo(new[] { 19.56f, TheCountdown, 73.42f, 74.40f, 75.40f, 76.40f, 77.40f }).Within(0.05f));
     }
 
     // -- The add phase --

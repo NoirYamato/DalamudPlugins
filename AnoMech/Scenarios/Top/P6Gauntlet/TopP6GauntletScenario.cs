@@ -88,7 +88,7 @@ public sealed class TopP6GauntletScenario : IScenario, IStartsFromAPart
     private void CosmoMeteorWithItsLines(float castAt)
     {
         Says(castAt - P6BattleTalkId.TestNearsItsEndBeforeCosmoMeteor, P6BattleTalkId.TestNearsItsEnd);
-        Says(castAt, P6BattleTalkId.ColossalImpact);
+        SaysBeforeTheBar(castAt, P6BattleTalkId.ColossalImpact);
         alphaOmega.CosmoMeteor(castAt, state.MeteorRolls, limitBreaks);
     }
 
@@ -144,9 +144,9 @@ public sealed class TopP6GauntletScenario : IScenario, IStartsFromAPart
     {
         var magicNumber2At = start + 18.0f;
         var runMiAt = start + 32.1f;
-        Says(start + 1.9f, P6BattleTalkId.FeebleSpecies);
-        Says(magicNumber2At, P6BattleTalkId.IncomprehensibleStrength);
-        Says(runMiAt, P6BattleTalkId.AlphasInsight);
+        SaysBeforeTheBar(start + 1.9f, P6BattleTalkId.FeebleSpecies);
+        SaysBeforeTheBar(magicNumber2At, P6BattleTalkId.IncomprehensibleStrength);
+        SaysBeforeTheBar(runMiAt, P6BattleTalkId.AlphasInsight);
         Says(runMiAt + P6BattleTalkId.ProofAfterRunMi, P6BattleTalkId.Proof);
         alphaOmega.MagicNumber(start + 1.9f, limitBreaks);
         alphaOmega.MagicNumber(magicNumber2At, limitBreaks, () => TheHumansWentAtMagicNumber1(start, magicNumber2At));

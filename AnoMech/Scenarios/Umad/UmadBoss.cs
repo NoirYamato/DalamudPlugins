@@ -89,6 +89,13 @@ internal sealed class UmadBoss
         if (Enemy is { } it) world.Map.DirectorUpdate(0x80000027U, line, 0x2U, UmadConstants.BNpcNameId.Kefka, it.EntityId);
     }
 
+    public static void Shout(SimEnemy? kefka, (uint Yell, uint Voice) shout)
+    {
+        if (kefka is null) return;
+        kefka.VoiceLine(shout.Voice);
+        NpcYells.Say(shout.Yell, UmadConstants.BNpcNameId.Kefka, "Kefka");
+    }
+
     public static SimCharacter? Living(SimCharacter? character) => character is not null && character.IsAlive() ? character : null;
 
     private SimCharacter? Next()

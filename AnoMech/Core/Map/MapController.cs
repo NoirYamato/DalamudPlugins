@@ -115,10 +115,10 @@ public sealed class MapController
 
     // A line no actor says (IInstanceContentDirector.BattleTalk); an enemy's own goes through
     // SimEnemy.BattleTalk.
-    public void BattleTalk(uint speakerNameId, uint textId, uint durationMs, uint speakerEntityId = 0)
+    public void BattleTalk(uint speakerNameId, uint textId, uint durationMs, uint speakerEntityId = 0, uint style = BattleTalkStyle.Plain)
     {
         if (!InSim(nameof(BattleTalk))) return;
-        if (!Natives.Director.BattleTalk(speakerNameId, textId, durationMs, speakerEntityId))
+        if (!Natives.Director.BattleTalk(speakerNameId, textId, durationMs, speakerEntityId, style))
             DiagnosticLog.Warn($"[MapEffect] BattleTalk text={textId} refused by the zone.");
     }
 }

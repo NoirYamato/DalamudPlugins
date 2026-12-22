@@ -52,6 +52,10 @@ public sealed class UmadP5UltimaKefkaScenario : IScenario, IStartsFromAPart
     private const float LastLightAt = 195.11f;
     private const float EndsAt = 202f;
 
+    // His fourth, "There's no escape!", is the exaflares' own.
+    private static readonly (float At, (uint Yell, uint Voice) Shout)[] ShoutsAt =
+        [(19.6f, P5Shout.Laugh), (32.8f, P5Shout.ThatAllYouGot), (85.0f, P5Shout.LetsDestroyEverything)];
+
     // UNVERIFIED: P5Line's last, "Better luck next time, kids!", which no clear of the phase hears.
     private static readonly (float At, uint Line)[] LinesAt =
     [
@@ -111,6 +115,7 @@ public sealed class UmadP5UltimaKefkaScenario : IScenario, IStartsFromAPart
         strat?.Run(state, world);
 
         foreach (var (at, line) in LinesAt) clock.Add(at, () => kefka.Say(line));
+        foreach (var (at, shout) in ShoutsAt) clock.Add(at, () => UmadBoss.Shout(kefka.Enemy, shout));
         foreach (var (from, until) in FacesNorth)
         {
             clock.Add(from, () =>

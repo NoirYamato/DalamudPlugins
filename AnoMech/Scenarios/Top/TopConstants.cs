@@ -104,6 +104,7 @@ public static class TopConstants
         public const uint OmegaM = 7633;         // P2 Omega-M
         public const uint OmegaF = 7634;         // P2 Omega-F
         public const uint OmegaM_1DD3 = 7635;          // P2 Omega
+        public const uint OmegaMerging = 7666;        // speaks as P2's bosses merge into P3's Omega
         public const uint OmegaBeetle = 7695;
         public const uint OmegaFinal = 7636;
         public const uint RightArmUnit = 7638;        // 0x1DD6 — log name for BNpc 0x3D67

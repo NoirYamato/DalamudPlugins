@@ -89,7 +89,7 @@ public sealed class TeaP2BjccScenario : IScenario, IStartsFromAPart
     // From the fight's clock at P2Duration.ChakramsPartStartsAt, 2 s before J Kick.
     private void JKickIntoTheFirstWater(float start)
     {
-        fight.CruiseChaserSays(start + 1.9f, P2BattleTalkId.TemporalInterlopers);
+        fight.BruteJusticeSays(start + 1.9f, P2BattleTalkId.TemporalInterlopers);
         fight.JKick(start + 2.0f);
         fight.BothTurnTargetable(start + 5.0f);
         fight.Whirlwind(start + 10.2f);
@@ -127,7 +127,7 @@ public sealed class TeaP2BjccScenario : IScenario, IStartsFromAPart
     {
         DiagnosticLog.Info($"[TeaP2Bjcc] The Verdict: {string.Join(" ", state.Verdict.Select(judged => $"{judged.Seat}={judged.Colour}"))}, "
                            + $"the second water moves to {string.Join(">", state.SecondWaterMovesTo)}, the third to {string.Join(">", state.ThirdWaterMovesTo)}.");
-        fight.CruiseChaserSays(start + 2.2f, P2BattleTalkId.CommenceFinalJudgment);
+        fight.BruteJusticeSays(start + 2.2f, P2BattleTalkId.CommenceFinalJudgment);
         fight.Verdict(start + 2.3f, state.Verdict);
         fight.WaterAndLightningGoOff(start + 4.53f, state.SecondWaterMovesTo);
         fight.LimitCut(start + 9.42f);
@@ -137,7 +137,6 @@ public sealed class TeaP2BjccScenario : IScenario, IStartsFromAPart
         fight.WaterAndLightningGoOff(start + 34.26f, state.ThirdWaterMovesTo);
         fight.PropellerWind(start + 46.69f);
         fight.Gavel(start + 49.81f);
-        fight.CruiseChaserSays(start + 54.7f, P2BattleTalkId.FinalJudgmentPassed);
         if (!state.Parts.Plays(SuperJump)) fight.EndsHere(start + (P2Duration.SuperJumpPartStartsAt - P2Duration.VerdictPartStartsAt));
     }
 

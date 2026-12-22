@@ -64,6 +64,7 @@ public sealed class TeaP1LimitCut
     public void Play(float start)
     {
         landedBehind = aimedAt = null;
+        world.Events.Add(start + 2.87f, () => cruiseChaser?.BattleTalk(TeaConstants.BattleTalkId.DesignationBlassty, P1Duration.LineShowsForMs));
         // The first two show together.
         for (var k = 0; k < state.Numbers.Count; k++)
         {
@@ -103,6 +104,7 @@ public sealed class TeaP1LimitCut
         world.Events.Add(start + 30.75f, () => AimAt(8));
         world.Events.Add(start + 30.85f, SuperBlasstyCharge);
         world.Events.Add(start + 32.85f, HisVulnerabilitiesGoAsLimitCutEnds);
+        world.Events.Add(start + 33.95f, () => bruteJustice?.BattleTalk(TeaConstants.BattleTalkId.BruteJusticeArrives, P1Duration.LineShowsForMs));
         world.Events.Add(start + 34.05f, () => bruteJustice?.Cast(TeaP1Actions.JKick));
     }
 

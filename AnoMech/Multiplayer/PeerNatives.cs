@@ -190,8 +190,13 @@ internal sealed class PeerNatives
             if (!natives.HostOwnsArena) natives.RealDirector.Commence();
         }
 
-        public bool BattleTalk(uint speakerNameId, uint textId, uint durationMs, uint speakerEntityId)
-            => natives.HostOwnsArena || natives.RealDirector.BattleTalk(speakerNameId, textId, durationMs, speakerEntityId);
+        public bool BattleTalk(uint speakerNameId, uint textId, uint durationMs, uint speakerEntityId, uint style = BattleTalkStyle.Plain)
+            => natives.HostOwnsArena || natives.RealDirector.BattleTalk(speakerNameId, textId, durationMs, speakerEntityId, style);
+
+        public void NpcYell(uint yell, uint speakerNameId, string fallbackSpeaker)
+        {
+            if (!natives.HostOwnsArena) natives.RealDirector.NpcYell(yell, speakerNameId, fallbackSpeaker);
+        }
     }
 
     private sealed class PeerHaterList(PeerNatives natives) : IHaterList

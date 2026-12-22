@@ -84,6 +84,8 @@ public class TeaP2BjccGavelTests
                 Is.All.EqualTo(((uint?)P2ActionId.FinalSentenceInstant, true)), "each death named Final Sentence");
             Assert.That(watch.Sent("cast", P2ActionId.FinalSentenceInstant).Concat(watch.Sent("ability", P2ActionId.FinalSentenceInstant)), Is.Empty, "nothing cast");
             Assert.That(watch.Sent("ability", P2ActionId.Gavel).Single().Hits, Is.EquivalentTo(PerRole.All), "Gavel's own hit shows on everyone");
+            Assert.That(watch.Spoken()[^1].Line, Is.EqualTo(P2BattleTalkId.FinalJudgmentFailed), "Brute Justice's other line");
+            Assert.That(watch.Spoken()[^1].At, Is.EqualTo(54.79f).Within(0.05f));
         });
     }
 

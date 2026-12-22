@@ -99,7 +99,7 @@ internal sealed class PacketReplay(PeerNatives natives, SimWorld world, PartyRol
         {
             case SpawnNpcPacket p: SpawnNpc(p); return;
             case SpawnObjPacket p: SpawnObject(p); return;
-            case MapEffectPacket or MapEffectSnapshotPacket or DirectorUpdatePacket or BattleTalkPacket:
+            case MapEffectPacket or MapEffectSnapshotPacket or DirectorUpdatePacket or BattleTalkPacket or NpcYellPacket:
                 ApplyArena(packet);
                 return;
             case DirectorDataPacket p:
@@ -506,13 +506,17 @@ internal sealed class PacketReplay(PeerNatives natives, SimWorld world, PartyRol
                 DiagnosticLog.Warn($"[Multiplayer] Peer: BattleTalk text {t.TextId} asked for {t.DurationMs} ms -- shown for {MaxBattleTalkMilliseconds}.");
                 packet = t with { DurationMs = MaxBattleTalkMilliseconds };
                 break;
+            case NpcYellPacket y:
+                if (Natives.Data.BNpcName(y.SpeakerNameId) is { } speaker) natives.RealDirector.NpcYell(y.Yell, y.SpeakerNameId, speaker);
+                else DiagnosticLog.Warn($"[Multiplayer] Peer: dropped NpcYell {y.Yell} -- no BNpcName {y.SpeakerNameId}.");
+                return;
         }
         var taken = packet switch
         {
             MapEffectPacket m => natives.RealMap.Apply(m.PacketFlags, m.Index),
             MapEffectSnapshotPacket s => natives.RealMap.ApplySnapshot(s.States, s.ZoneIn),
             DirectorUpdatePacket d => natives.RealDirector.ProcessDirectorUpdate(d.Category, d.Arg1, d.Arg2, d.Arg3, d.Arg4, d.Arg5, d.Arg6),
-            BattleTalkPacket t => natives.RealDirector.BattleTalk(t.SpeakerNameId, t.TextId, t.DurationMs, SpeakerOf(t.Speaker)),
+            BattleTalkPacket t => natives.RealDirector.BattleTalk(t.SpeakerNameId, t.TextId, t.DurationMs, SpeakerOf(t.Speaker), t.Style == BattleTalkStyle.Dark ? BattleTalkStyle.Dark : BattleTalkStyle.Plain),
             _ => true,
         };
         if (!taken) DiagnosticLog.Warn($"[Multiplayer] Peer: the zone refused the host's {packet.GetType().Name}.");

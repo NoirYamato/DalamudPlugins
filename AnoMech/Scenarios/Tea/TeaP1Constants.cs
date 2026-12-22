@@ -198,6 +198,7 @@ public static class TeaP1Constants
         // Where on Limit Cut's clock the Living Liquid falls, in a run that plays both.
         public const float LiquidFallsIntoLimitCut = 2.8f;
         public const float NumberSpacing = 0.045f;
+        public const uint LineShowsForMs = 4000;
         // Over 0.1: his model is turned to its number again 0.1 s before each cleave, which has to come after he
         // lands.
         public const float CruiseChaserLandsBeforeAlphaSword = 1.17f;

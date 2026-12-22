@@ -406,6 +406,9 @@ public static class FruConstants
 
     public static class VoiceLineId
     {
+        // Fatebreaker's barks: "You're no match for me!" and "A feeble seal protects nothing!"
+        public const uint NoMatchForMe = 8202400;
+        public const uint AFeebleSeal = 8202401;
         public const uint DiamondDust = 8205523;
         public const uint AxeKick = 8205519;
         public const uint ScytheKick = 8205520;

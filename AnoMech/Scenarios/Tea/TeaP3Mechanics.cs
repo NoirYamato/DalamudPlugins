@@ -198,6 +198,13 @@ public sealed partial class TeaP3AlexanderPrime
             world.Map.AddEffect(P3MapEffect.BeforeTheStasisSlot2, P3MapEffect.StasisSlot2);
         }, file, line);
 
+    // The fight speaks it 4.33 s ahead of Temporal Stasis's bar, before the run opens, so it comes as the run opens.
+    public void HeAnnouncesHimself(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (Played) world.Map.BattleTalk(P3ActorId.AlexanderPrimeName, P3BattleTalkId.IAmAlexanderTheCreator, 4000, Alexander.Enemy?.EntityId ?? 0u);
+        }, file, line);
+
     // His bar, cast facing south from his spot north of the middle, which he keeps until he warps out.
     public void TemporalStasis(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
         => At(at, () =>
@@ -313,6 +320,12 @@ public sealed partial class TeaP3AlexanderPrime
         => At(at, () =>
         {
             if (Played && Shanoa is { IsActive: true } shanoa) shanoa.Cast(TeaP3Actions.UndyingAffection);
+        }, file, line);
+
+    public void ShanoaMeows(float at, uint yell, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        => At(at, () =>
+        {
+            if (Played && Shanoa is { IsActive: true }) NpcYells.Say(yell, P3ActorId.ShanoaName, "Shanoa");
         }, file, line);
 
     public void CruiseChasersInception(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)

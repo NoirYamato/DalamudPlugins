@@ -69,13 +69,14 @@ public static class TeaP4Constants
         public const uint ArenaObject = TeaConstants.ArenaEObjId;    // each jail is one of the arena's eight
     }
 
-    // InstanceContentTextData lines he says half a second before Fate Projection alpha's bar and Temporal Interference's.
-    // UNVERIFIED: how long each shows.
+    // InstanceContentTextData lines he says, each shown 4 s: 13.75 s before the Final Word, and just before Fate
+    // Projection alpha's bar and Temporal Interference's.
     public static class P4BattleTalkId
     {
+        public const uint IAmAlexanderTheAssembled = 24016;
         public const uint FutureSimulation = 24017;
         public const uint TemporalPrison = 24018;
-        public const uint DurationMs = 5000;
+        public const uint DurationMs = 4000;
     }
 
     public static class P4ActionId
