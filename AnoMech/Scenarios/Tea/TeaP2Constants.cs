@@ -133,6 +133,23 @@ public static class TeaP2Constants
         public const uint DurationMs = 5000;
     }
 
+    // What shows Cruise Chaser's Plasma Shield raised in front of him: his own model lights it, from these two states of
+    // his, while the shield's actor, which has no model, stands on the floor below. UNVERIFIED: which of the two lights
+    // it.
+    public static class P2ModelState
+    {
+        public const byte Standing = 0;
+        public const byte Shielded = 4;
+    }
+
+    public static class P2AnimationState
+    {
+        public const byte ShieldSlot = 0;
+        public const byte LimitCutSlot = 1;                         // from his Invincibility until Whirlwind. UNVERIFIED: what it shows
+        public const byte Off = 0;
+        public const byte On = 1;
+    }
+
     // J Kick's change to the arena, which stands from J Kick on. UNVERIFIED: what it shows.
     public static class P2MapEffect
     {
@@ -299,11 +316,12 @@ public static class TeaP2Constants
         public const float TornadoFloodsAfterItsWave = 25.73f;
 
         // Each counted from when the action named goes out: the Final Judgments after Verdict; Cruise Chaser's
-        // Invincibility and his Plasma Shield after Limit Cut; Flarethrower's cone after its bar, and a tornado it burnt
-        // leaving after the cone; Gavel's clearing. UNVERIFIED: that the clearing takes the statuses with it.
+        // Invincibility and his Plasma Shield after Limit Cut, and the end of what Limit Cut lit on him after Whirlwind;
+        // Flarethrower's cone after its bar, and a tornado it burnt leaving after the cone; Gavel's clearing. UNVERIFIED: that the clearing takes the statuses with it.
         public const float FinalJudgmentAfterVerdict = 0.8f;
         public const float InvincibleAfterLimitCut = 0.62f;
         public const float PlasmaShieldAfterLimitCut = 3.2f;
+        public const float LimitCutLookEndsAfterWhirlwind = 0.8f;
         public const float FlarethrowerConeAfterItsBar = 0.36f;
         public const float BurntTornadoLeavesAfter = 1.24f;
         public const float GavelClearsAfter = 2.2f;

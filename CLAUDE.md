@@ -2711,12 +2711,12 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   - 9.42 Limit Cut, Cruise Chaser's 2 s bar at nobody: the placement he has as it begins (facing his tank) is kept for
     the shield, and the bar's hold, 10.2 s from its release (UNVERIFIED that the hold is the bar's own), keeps his spot
     and facing on into Whirlwind's bar and its hold, to 28.64, whatever his tank does; Invincibility (775) 0.62 s after
-    it goes out, the Plasma Shield 3.2 s after it (14.62);
+    it goes out, with his animation slot 1 (`P2AnimationState.LimitCutSlot`), the Plasma Shield 3.2 s after it (14.62);
   - 9.44 Flarethrower, Brute Justice's 3.9 s bar at nobody: as it ends (13.04) he picks the closest living player, and
     0.36 s after it goes out (13.70) fires the cone toward where that player stands then (below); he is held to 15.8;
   - 19.66 the shield is judged, at the moment the fight's invincibility ended as it broke (below);
   - 21.54 Whirlwind, Cruise Chaser's raidwide, harmless, unless the shield stood: then everyone dies as its bar ends
-    (25.24), no invulnerability sparing them;
+    (25.24), no invulnerability sparing them; his slot 1 goes off 0.8 s after it goes out (26.34);
   - 34.26 the third water (on its carrier just west of B, four in it) and lightning (on the first water's healer, with
     the off tank) go off; neither debuff they move on goes off again before Gavel's clearing; tornado 3 rises at 35.26
     and checks from 38.95 until the clearing;
@@ -2727,7 +2727,10 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   - 60.1 (K 136.5) the Super Jump part begins, or in a run pinned to end with the part the timeline ends (`EndsHere`).
 - `TeaP2PlasmaShield`: 3.2 s after Limit Cut goes out the shield (BNpc 11343, named 8658) stands 4.25 y ahead of Cruise
   Chaser's centre along his Limit Cut facing and 0.3 y to its right, turned as he was, targetable, listed and carrying
-  Directional Invincibility (1125). No damage is played, so it is judged at 19.66: with three or more living players in
+  Directional Invincibility (1125). That actor has no model, only its name plate and target ring on the floor, as in the
+  fight: what shows the shield raised in front of him is his own model, lit by model state 4 and animation slot 0 on him
+  (`P2ModelState`, `P2AnimationState.ShieldSlot`; UNVERIFIED which of the two lights it) as it stands and put out as his
+  Invincibility ends, so never raise the actor. No damage is played, so it is judged at 19.66: with three or more living players in
   front of it (within 45 degrees of its facing, seen from its own centre, and half a yalm or more from it: one on its
   centre faces no side of it) it breaks (`Defeat`) and he loses his Invincibility; with fewer it stands, he loses his
   Invincibility and gains Damage Up (290), as the fight leaves him once an unbroken shield's time is up, and Whirlwind
@@ -3690,8 +3693,9 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   look; Enumeration's release round each marked player, with no hit shown; the bots' baits, trades, passes and
   splits through the planner, whether its waits and step-asides read as natural at its 2 y. For the Verdict part:
   Verdict's bar, and the Final Judgment icons (2224, 2225, 2139, 2140) and Penalty III (1035) on the party list
-  with no timer; Limit Cut's bar, Invincibility on Cruise Chaser and the Plasma Shield 4.25 y ahead of him (its
-  model, name and enemy list entry, with Directional Invincibility), its death as it breaks and Damage Up on
+  with no timer; Limit Cut's bar, Invincibility on Cruise Chaser and the Plasma Shield raised in front of him by
+  his own model, over its target ring 4.25 y ahead of him (its name and enemy list entry, with Directional
+  Invincibility), its death and his model's shield going out as it breaks, and Damage Up on
   him when it stands; Flarethrower's bar, Brute Justice's turn and the cone from his own spot toward the main
   tank, his stillness after it, Fire Resistance Down II on whom it covers and tornado 2 leaving 1.24 s after it;
   tornadoes 2 and 3 tethering and draining a seat too near; Cruise Chaser's walk behind the gaol and how his
