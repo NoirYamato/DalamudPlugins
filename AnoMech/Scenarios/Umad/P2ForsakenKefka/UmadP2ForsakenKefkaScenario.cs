@@ -58,6 +58,7 @@ public sealed class UmadP2ForsakenKefkaScenario : IScenario, IStartsFromAPart
     private PhaseClock clock = null!;
     private IScenarioAi<UmadP2ForsakenKefkaState>? strat;
     private UmadBoss boss = null!;
+    private HeardInvulnerabilities? heard;
     private SimEnemy? kefka;
     private SimEnemy? jester;
     private readonly List<SimEventObject> trines = [];
@@ -72,6 +73,8 @@ public sealed class UmadP2ForsakenKefkaScenario : IScenario, IStartsFromAPart
         clock = new PhaseClock(world.Events, state.StartsAt);
         foreach (var trine in trines) trine.Despawn();
         trines.Clear();
+        heard?.Dispose();
+        heard = new HeardInvulnerabilities(world);
 
         kefka = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.GodKefka, NameId: BNpcNameId.Kefka, Level: 100, Targetable: true,

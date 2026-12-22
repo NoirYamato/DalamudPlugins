@@ -38,7 +38,9 @@ public sealed class UmadP5ExaflaresScenario : IMultiplayerReplayable
     private SimWorld world = null!;
     private SimParty party = null!;
     private SimEnemy? kefka;
+    private PhaseClock clock = null!;
 
+    internal const float CastStart = 3.0f;
     private const float ExaflareFirstHitDelay = 4.582f; // first rolling hit, after the line launch
     private const float ExaflareHitInterval   = 0.513f; // between rolling hits
     private const int   ExaflareHitCount      = 6;
@@ -54,18 +56,24 @@ public sealed class UmadP5ExaflaresScenario : IMultiplayerReplayable
     public UmadP5ExaflaresState? LastState { get; private set; }
 
     public void Run(SimWorld worldParam, int? selectedAi)
+        => Play(worldParam, new UmadP5ExaflaresState(worldParam.Rng, settingsWindow.Overrides),
+            selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<UmadP5ExaflaresState>)AiStrats[idx] : null, null);
+
+    // Plays from the moment it is called, `startsAt` being where on its own clock that is; without `standing` it sets its
+    // own stage.
+    internal void Play(SimWorld worldParam, UmadP5ExaflaresState rolled, IScenarioAi<UmadP5ExaflaresState>? ai, SimEnemy? standing, float startsAt = 0f)
     {
         world = worldParam;
         party = worldParam.Party;
-        state = new UmadP5ExaflaresState(world.Rng, settingsWindow.Overrides);
+        state = rolled;
         LastState = state;
+        kefka = standing;
+        clock = new PhaseClock(world.Events, startsAt);
+        ai?.Run(state, world);
 
-        if (selectedAi is { } idx && idx < AiStrats.Count)
-            ((IScenarioAi<UmadP5ExaflaresState>)AiStrats[idx]).Run(state, world);
-
-        world.Events.Add(0f, SpawnKefka);
-        world.Events.Add(2.89f, () => { if (kefka is { } boss) world.Map.DirectorUpdate(0x80000027U, 0x25U, 0x2U, 0x1BDBU, boss.EntityId); });
-        world.Events.Add(3.0f, () => kefka?.Cast(ActionId.ChaosEnd1, animationLock: KefkaAnimationLock));
+        if (standing is null) clock.Add(0f, SpawnKefka);
+        clock.Add(2.89f, () => { if (kefka is { } boss) world.Map.DirectorUpdate(0x80000027U, 0x25U, 0x2U, 0x1BDBU, boss.EntityId); });
+        clock.Add(CastStart, () => kefka?.Cast(ActionId.ChaosEnd1, animationLock: KefkaAnimationLock));
 
         // Rolling exaflares: left/right pairs every 2.5s, columns from the chosen order.
         var rollingHits = new List<(float T, Vector3 Position)>();
@@ -82,10 +90,10 @@ public sealed class UmadP5ExaflaresScenario : IMultiplayerReplayable
         rollingHits.AddRange(LaunchExaflareLine(15.5f, state.RightOrder[4], isLeft: false));
         rollingHits.AddRange(LaunchExaflareLine(15.5f, state.RightOrder[5], isLeft: false));
 
-        world.Events.Add(19.10f, () => kefka?.VoiceLine(8206500));
-        world.Events.Add(19.2f, () => kefka?.Cast(ActionId.ChaosEnd2, animationLock: KefkaAnimationLock));
+        clock.Add(19.10f, () => kefka?.VoiceLine(8206500));
+        clock.Add(19.2f, () => kefka?.Cast(ActionId.ChaosEnd2, animationLock: KefkaAnimationLock));
         var spreadSpots = LastRollingHitSpots(rollingHits, 8);
-        world.Events.Add(SpreadT, () => ResolveSpread(spreadSpots));
+        clock.Add(SpreadT, () => ResolveSpread(spreadSpots));
     }
 
     public void Tick(float delta, float elapsed)
@@ -116,7 +124,7 @@ public sealed class UmadP5ExaflaresScenario : IMultiplayerReplayable
         var dPos = isLeft ? new Vector3(5f, 0f, 5f) : new Vector3(-5f, 0f, 5f);
         var heading = MathF.PI * (isLeft ? 1f : -1f) / 4f;
 
-        world.Events.Add(startT, () =>
+        clock.Add(startT, () =>
             kefka?.CastFromHelper(ActionId.ExaflareOmen, at: new Placement(initPos, heading), animationLock: HelperAnimationLock));
 
         var hits = new List<(float T, Vector3 Position)>();
@@ -125,7 +133,7 @@ public sealed class UmadP5ExaflaresScenario : IMultiplayerReplayable
             var pos = initPos + dPos * (i + 1);
             var tErupt = startT + ExaflareFirstHitDelay + ExaflareHitInterval * i;
             hits.Add((tErupt, pos));
-            world.Events.Add(tErupt, () => kefka?.CastFromHelper(UmadActions.ExaflareHit, at: new Placement(pos, 0f)));
+            clock.Add(tErupt, () => kefka?.CastFromHelper(UmadActions.ExaflareHit, at: new Placement(pos, 0f)));
         }
         return hits;
     }

@@ -53,14 +53,14 @@ public class UmadP2ForsakenKefkaScenarioTests
             .ShouldKill(ActionId.UltimateEmbrace, MainTank);
 
     [Test]
-    public void ATankAloneUnderItsInvulnerabilityLivesThroughUltimateEmbrace()
+    public void ATankAloneUnderItsInvulnerabilityLivesThroughUltimateEmbrace([Values] bool resolvesItsOwnActions)
     {
         var run = ScenarioRun.Execute(typeof(UmadP2ForsakenKefkaScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
         {
             PlayerRole = MainTank,
             StopAt = 14f,
             WriteArtifactsOnFailure = false,
-            UserActionsEnabled = true,
+            UserActionsEnabled = resolvesItsOwnActions,
             Probe = p => { if (p.Crossed(11f)) TopP6HumanMitigation.PressNow(p.World, [Holmgang]); },
             Takeovers = [new Takeover(11.5f, new(0f, -12f))],
         });

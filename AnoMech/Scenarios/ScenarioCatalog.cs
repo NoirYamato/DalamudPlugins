@@ -26,9 +26,7 @@ using AnoMech.Scenarios.Umad.P1Kefka;
 using AnoMech.Scenarios.Umad.P2ForsakenKefka;
 using AnoMech.Scenarios.Umad.P3ExdeathChaos;
 using AnoMech.Scenarios.Umad.P4KefkaSaysPhase;
-using AnoMech.Scenarios.Umad.P5Celestriad;
-using AnoMech.Scenarios.Umad.P5Exaflares;
-using AnoMech.Scenarios.Umad.P5Flood;
+using AnoMech.Scenarios.Umad.P5UltimaKefka;
 using AnoMech.Scenarios.Uwu.P1Garuda;
 using AnoMech.Scenarios.Uwu.P2Ifrit;
 using AnoMech.Scenarios.Uwu.P3Titan;
@@ -83,10 +81,7 @@ public sealed class ScenarioCatalog
         new UmadP2ForsakenKefkaScenario(),
         new UmadP3ExdeathChaosScenario(),
         new UmadP4KefkaSaysPhaseScenario(),
-        new UmadP5FloodScenario(),
-        new UmadP5CelestriadScenario(),
-        new UmadP5ExaflaresScenario(),
-        new UmadP5ForsakenNull(),
+        new UmadP5UltimaKefkaScenario(),
         new FruP1FatebreakerScenario(),
         new FruP2UsurperScenario(),
         new FruP3OracleScenario(),

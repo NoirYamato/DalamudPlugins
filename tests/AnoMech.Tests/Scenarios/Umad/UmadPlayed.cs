@@ -44,6 +44,10 @@ internal sealed class UmadPlayed
 
     public List<Dictionary<string, string>> Gains(ushort statusId) => Of("status_gain", statusId);
 
+    // The slots set to `flags` while it ran, in order.
+    public List<byte> MapEffects(uint flags) => rows.Where(r => r["kind"] == "map_effect" && r["detail"].EndsWith($"flags=0x{flags:X}", StringComparison.Ordinal))
+        .Select(r => byte.Parse(r["id"], CultureInfo.InvariantCulture)).ToList();
+
     private List<Dictionary<string, string>> Of(string kind, uint id) => rows.Where(r => r["kind"] == kind && r["id"] == $"{id}").ToList();
 
     public static float Time(Dictionary<string, string> row) => float.Parse(row["t"], CultureInfo.InvariantCulture);

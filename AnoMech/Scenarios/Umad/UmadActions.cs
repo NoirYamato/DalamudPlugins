@@ -604,10 +604,11 @@ public static class UmadActions
         Timing = new() { DamageDelay = 0.62f },
     };
 
+    // UNVERIFIED: the fewest that live through it, taken from what it deals against a player's health.
     public static readonly EnemyAction ChaoticFlood = new(UmadConstants.ActionId.ChaoticFlood)
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
-        Effects = [Damage(MagicVulns, split: Stack(8))],
+        Effects = [Damage(MagicVulns, split: Stack(3))],
         Timing = new() { DamageDelay = 0.64f },
     };
 

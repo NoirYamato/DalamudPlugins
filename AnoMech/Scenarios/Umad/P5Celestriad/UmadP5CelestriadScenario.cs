@@ -44,38 +44,47 @@ public sealed class UmadP5CelestriadScenario : IMultiplayerReplayable
     private SimWorld world = null!;
     private SimParty party = null!;
     private SimEnemy? kefka;
+    private PhaseClock clock = null!;
     // Aligned with state.AllTowers: active-tower selections use those indices.
     private readonly List<SimEventObject?> towers = [];
 
+    internal const float CastStart = 1.0f;
+
     public void Run(SimWorld worldParam, int? selectedAi)
+        => Play(worldParam, new UmadP5CelestriadState(worldParam.Rng, worldParam.Party, settingsWindow.Overrides),
+            selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<UmadP5CelestriadState>)AiStrats[idx] : null, null);
+
+    // Plays from the moment it is called, `startsAt` being where on its own clock that is; without `standing` it sets its
+    // own stage.
+    internal void Play(SimWorld worldParam, UmadP5CelestriadState rolled, IScenarioAi<UmadP5CelestriadState>? ai, SimEnemy? standing, float startsAt = 0f)
     {
         world = worldParam;
         party = worldParam.Party;
-        state = new UmadP5CelestriadState(world.Rng, party, settingsWindow.Overrides);
+        state = rolled;
         LastState = state;
+        kefka = standing;
+        clock = new PhaseClock(world.Events, startsAt);
         towers.Clear();
+        ai?.Run(state, world);
 
-        if (selectedAi is { } idx && idx < AiStrats.Count)
-            ((IScenarioAi<UmadP5CelestriadState>)AiStrats[idx]).Run(state, world);
-
-        world.Events.Add(0f, SpawnKefka);
-        world.Events.Add(0.93f, () => PlayKefkaLine(0x27));
-        world.Events.Add(1.0f, () => kefka?.Cast(ActionId.Celestriad, animationLock: 3.1f));
-        world.Events.Add(6.1f, ApplyDebuffs);
-        world.Events.Add(6.22f, SpawnAllTowers);
-        world.Events.Add(9.05f, () => LightTowers(0));
-        world.Events.Add(10.17f, () => LaunchChoice(0));
-        world.Events.Add(15.06f, () => SpendTowers(0));
-        world.Events.Add(15.06f, () => ResolveTowers(0));
-        world.Events.Add(15.06f, () => LightTowers(1));
-        world.Events.Add(15.26f, () => ResolveChoice(0));
-        world.Events.Add(21.01f, () => SpendTowers(1));
-        world.Events.Add(21.01f, () => LightTowers(2));
-        world.Events.Add(21.11f, () => ResolveTowers(1));
-        world.Events.Add(22.30f, () => LaunchChoice(2));
-        world.Events.Add(27.10f, () => SpendTowers(2));
-        world.Events.Add(27.10f, () => ResolveTowers(2));
-        world.Events.Add(27.39f, () => ResolveChoice(2));
+        if (standing is null) clock.Add(0f, SpawnKefka);
+        clock.Add(0.93f, () => PlayKefkaLine(0x27));
+        clock.Add(CastStart, () => kefka?.Cast(ActionId.Celestriad, animationLock: 3.1f));
+        clock.Add(6.1f, ApplyDebuffs);
+        clock.Add(6.22f, SpawnAllTowers);
+        clock.Add(9.05f, () => LightTowers(0));
+        clock.Add(10.17f, () => LaunchChoice(0));
+        clock.Add(15.06f, () => SpendTowers(0));
+        clock.Add(15.06f, () => ResolveTowers(0));
+        clock.Add(15.06f, () => LightTowers(1));
+        clock.Add(15.26f, () => ResolveChoice(0));
+        clock.Add(21.01f, () => SpendTowers(1));
+        clock.Add(21.01f, () => LightTowers(2));
+        clock.Add(21.11f, () => ResolveTowers(1));
+        clock.Add(22.30f, () => LaunchChoice(2));
+        clock.Add(27.10f, () => SpendTowers(2));
+        clock.Add(27.10f, () => ResolveTowers(2));
+        clock.Add(27.39f, () => ResolveChoice(2));
     }
 
     // UNVERIFIED delay: no pull leaves a Celestriad tower unsoaked.

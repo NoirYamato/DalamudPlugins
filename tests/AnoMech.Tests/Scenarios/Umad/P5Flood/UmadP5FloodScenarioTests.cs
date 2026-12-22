@@ -9,8 +9,7 @@ namespace AnoMech.Tests;
 // Pinned: NE-SW leads, both lines march Forward, the stack always on RH. Every lane is 40 x 10,
 // running from its wall anchor at +-45 deg; the party clumps at r=4 off a cardinal, MT at the
 // quadrant centre + (0,1.2), and only rotates after tick 1. Each tick's stack picks its targets
-// 0.12s before the waves and kills ~0.5s later, the waves 1s later: tests pull the player out of
-// the stack between the two, or the stack kills the rest first.
+// 0.12s before the waves and kills ~0.5s later, the waves 1s later.
 //
 //   5.85   Party converges South.
 //   7.03   Tick 0's stack takes its targets; ticks 1-3 at 8.05, 9.07, 10.09.
@@ -85,16 +84,11 @@ public class UmadP5FloodScenarioTests
 
     // West, 9y from the stack and clear of tick 0's lanes.
     [Test]
-    public void LeavingStackKillsTheRest()
-        => Flood(MainTank)
-            .TeleportAt(6.95f, to: new(-8f, 0f))
-            .ShouldKill(ActionId.ChaoticFlood, AllBut(MainTank));
-
-    [Test]
     public void StackTargetLeavingStackDies()
         => Flood(RegenHealer)
             .TeleportAt(6.95f, to: new(-8f, 0f))
-            .ShouldKill(ActionId.ChaoticFlood, RegenHealer);
+            .ShouldKill(ActionId.ChaoticFlood, RegenHealer)
+            .ShouldKillNoOneElse();
 
     [Test]
     public void StayingAfterThirdWaveDies()

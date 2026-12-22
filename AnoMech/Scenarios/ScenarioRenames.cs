@@ -28,6 +28,10 @@ internal static class ScenarioRenames
         [Umad + "P2 Forsaken"] = Umad + "P2 Forsaken Kefka",
         [Umad + "P3 Limit Cut"] = Umad + "P3 Exdeath and Chaos",
         [Umad + "P3 Black Hole"] = Umad + "P3 Exdeath and Chaos",
+        [Umad + "P5 Flood"] = Umad + "P5 Ultima Kefka",
+        [Umad + "P5 Celestriad"] = Umad + "P5 Ultima Kefka",
+        [Umad + "P5 Exaflares"] = Umad + "P5 Ultima Kefka",
+        [Umad + "P5 Forsaken Null"] = Umad + "P5 Ultima Kefka",
     };
 
     // The entry a last pick saved under `fullName` now names.

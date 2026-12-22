@@ -37,9 +37,10 @@ public sealed class UmadP5FloodScenario : IMultiplayerReplayable
     private SimWorld world = null!;
     private SimParty party = null!;
     private SimEnemy? kefka;
+    private PhaseClock clock = null!;
 
     // Kefka spawns at t=0; anything it does in its first 0.5s is dropped.
-    private const float FloodCastStart = 1.0f;
+    internal const float FloodCastStart = 1.0f;
     // internal: UmadP5FloodAi schedules against these, and hand-copied duplicates rotted once.
     internal const float FirstTelegraphAt = 1.1f;
     internal const float TelegraphStagger = 1.02f;
@@ -99,18 +100,23 @@ public sealed class UmadP5FloodScenario : IMultiplayerReplayable
     public UmadP5FloodState? LastState { get; private set; }
 
     public void Run(SimWorld worldParam, int? selectedAi)
+        => Play(worldParam, new UmadP5FloodState(worldParam.Rng, settingsWindow.Overrides),
+            selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<UmadP5FloodState>)AiStrats[idx] : null, null, !selectedAi.HasValue);
+
+    // Plays from the moment it is called, `startsAt` being where on its own clock that is; without `standing` it sets its
+    // own stage.
+    internal void Play(SimWorld worldParam, UmadP5FloodState rolled, IScenarioAi<UmadP5FloodState>? ai, SimEnemy? standing, bool solo, float startsAt = 0f)
     {
         world = worldParam;
         party = worldParam.Party;
-        state = new UmadP5FloodState(world.Rng, settingsWindow.Overrides);
+        state = rolled;
         LastState = state;
-        var solo = !selectedAi.HasValue;
+        kefka = standing;
+        clock = new PhaseClock(world.Events, startsAt);
+        ai?.Run(state, world);
 
-        if (selectedAi is { } idx && idx < AiStrats.Count)
-            ((IScenarioAi<UmadP5FloodState>)AiStrats[idx]).Run(state, world);
-
-        world.Events.Add(0f, SpawnKefka);
-        world.Events.Add(FloodCastStart, () => kefka?.Cast(ActionId.FloodCast, animationLock: FloodCastAnimationLock));
+        if (standing is null) clock.Add(0f, SpawnKefka);
+        clock.Add(FloodCastStart, () => kefka?.Cast(ActionId.FloodCast, animationLock: FloodCastAnimationLock));
 
         var neSw = MarchPairs(NeSwMarch, state.NeSwReversed);
         var nwSe = MarchPairs(NwSeMarch, state.NwSeReversed);
@@ -131,9 +137,9 @@ public sealed class UmadP5FloodScenario : IMultiplayerReplayable
             var tTelegraph = FirstTelegraphAt + tick * TelegraphStagger;
             var tResolve = tTelegraph + ResolveDelayAfterTelegraph;
             var (a, b, rotation) = ticks[tick];
-            world.Events.Add(tTelegraph, () => TelegraphTick(a, b, rotation));
-            if (!solo) world.Events.Add(tResolve - StackLeadBeforeWaves, ResolveChaoticFlood);
-            world.Events.Add(tResolve, () => ResolveWaves(a, b, rotation));
+            clock.Add(tTelegraph, () => TelegraphTick(a, b, rotation));
+            if (!solo) clock.Add(tResolve - StackLeadBeforeWaves, ResolveChaoticFlood);
+            clock.Add(tResolve, () => ResolveWaves(a, b, rotation));
         }
     }
 

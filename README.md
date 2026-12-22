@@ -39,10 +39,7 @@ All using default NA pf strats unless noted otherwise:
     - P2 Forsaken Kefka _EU_ \[LPDU\] Light PF: [Forsaken](https://raidplan.io/plan/142oXOZpPc_jh3dd), [Trines](https://raidplan.io/plan/A0xlCay835pm5qxs) and [Wings of Destruction](https://raidplan.io/plan/9aBIH3XPTrBlP2H9), from his appearing to the throw, starting at any of its three parts (no health or enrage); Forsaken's bots _by [Wydox](https://github.com/Wydox)_
     - P3 Exdeath and Chaos _EU_ \[LPDU\] Light PF: [Bowels of Agony and Limit Cut](https://raidplan.io/plan/-j_AAEyx6yACuTve) and [Black Hole](https://raidplan.io/plan/vO5T6KpnHKV4tOXo), from the pull to the end of Stomp-a-Mole, starting at any of its five parts (no health or enrage); the Limit Cut and Black Hole drills it is built on _by [Evernow](https://github.com/Evernow)_
     - P4 Kefka Says _EU_ [\[LPDU\] Light PF](https://raidplan.io/plan/guufe9q559evt7pj), from his appearing to his leaving, starting at either of its two parts (no health or enrage); the mechanics it is built on _by [Evernow](https://github.com/Evernow)_
-    - P5 Flood _by [Evernow](https://github.com/Evernow)_
-    - P5 Exaflares _by [Wydox](https://github.com/Wydox)_
-    - P5 Celestriad _by [RoarkGit](https://github.com/RoarkGit)_
-    - P5 Forsaken Null _no ai or damage_
+    - P5 Ultima Kefka _EU_ [\[LPDU\] Light PF](https://raidplan.io/plan/oUzw_Lko7EgVVn4a), from his appearing to Forsaken Null, starting at any of its six parts (no health or enrage); Flood _by [Evernow](https://github.com/Evernow)_, Celestriad _by [RoarkGit](https://github.com/RoarkGit)_ and the exaflares _by [Wydox](https://github.com/Wydox)_
 - Futures Rewritten (Ultimate) _by [grayparser](https://github.com/grayparser)_
     - P1 Fatebreaker _EU_ [\[LPDU\] Light PF](https://raidplan.io/plan/VDACL8AfJQ485AxD), from the pull to his fall, starting at any of its four parts (no health or enrage)
     - P2 Usurper of Frost _EU_ [\[LPDU\] Light PF](https://raidplan.io/plan/mi0w4jnkggWnOTDT), from her arrival to the ice veil's fall, starting at any of its five parts (no health or enrage)
