@@ -36,6 +36,8 @@ public sealed partial class UwuP4UltimaScenario
     public const float UltimaLeavesForHisFall = BoomCast + 87.63f;
     public const float UltimaFalls = BoomCast + 106.05f;
     private const float ArenaDims = BoomCast + 93.53f;
+    // UNVERIFIED: what this form looks like.
+    private const byte UltimasLastForm = 5;
     private const float ArenaClears = BoomCast + 106.04f;
 
     public const float UltimaplasmAt = BoomCast + 5.80f;
@@ -126,6 +128,7 @@ public sealed partial class UwuP4UltimaScenario
         When(s + UltimaLeavesForHisFall + 2.24f, () => WarpIn(ultima));
         When(s + UltimaLeavesForHisFall + 4.30f, () => TargetableOn(PartyRole.MainTank));
         When(s + UltimaLeavesForHisFall + 4.39f, () => ultima?.Cast(ActionId.UltimaAfterRoulette, animationLock: 0.6f));
+        When(s + UltimaLeavesForHisFall + 5.95f, () => ultima?.SetModelState(UltimasLastForm));
         When(s + ArenaDims, () => arenaFloor?.PlayBeat(1, 2));
         When(s + ArenaClears, () => arenaFloor?.PlayBeat(4, 8));
         When(s + UltimaFalls, () => ultima?.Defeat());

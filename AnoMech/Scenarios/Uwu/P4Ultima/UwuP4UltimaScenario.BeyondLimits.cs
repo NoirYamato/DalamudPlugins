@@ -66,6 +66,9 @@ public sealed partial class UwuP4UltimaScenario
     // Ultima's model settles as he takes them in: his animation state steps, then the Woken look.
     public const float UltimaStirsAfterTheAbsorb = 5.93f;
     public const float UltimaStirsAgainAfterTheAbsorb = 13.94f;
+    // UNVERIFIED: what these flags change, as he spawns with the same 0x11.
+    public const float UltimaFlagsAfterTheAbsorb = 21.93f;
+    private const byte UltimasFlags = 0x11;
     public const float UltimaWakesAfterTheAbsorb = 25.93f;
     public const float UltimaTargetable = 87.77f;
     public const float TankPurgeAt = 87.86f;
@@ -73,16 +76,20 @@ public sealed partial class UwuP4UltimaScenario
     public const float FirstAutoAfterTargetable = 6.11f;
     public const float ViscousAt = 93.98f;
     public const float HomingLasersAt = 97.14f;
-    // From his fall: he drops (knockout loop) and gets up. The rest runs from Ultima's cast, which follows his fall by
-    // 5.13 s in every pull: he speaks as it starts, warps out, speaks again and goes; his last line comes as he goes.
+    // From his fall: he drops (knockout loop), gets up and takes a form. The rest runs from Ultima's cast, which follows
+    // his fall by 5.13 s in every pull: he speaks as it starts, warps out, speaks again and goes; his last line comes as
+    // he goes.
     private const float LahabreaDropsAfterHisFall = 0.09f;
     private const float LahabreaRisesAfterHisFall = 3.15f;
+    private const float LahabreaTakesHisFormAfterHisFall = 4.22f;
     private const float LahabreaWarpsOutAfterUltima = 5.06f;
     private const float LahabreaSpeaksAgainAfterUltima = 10.06f;
     private const float LahabreaLeavesAfterUltima = 11.85f;
     private const float LahabreasLastWordsAfterUltima = 12.07f;
     private const ushort KnockoutLoop = 3783;
     private const ushort LahabreaRises = 6439;
+    // UNVERIFIED: what this form looks like.
+    private const byte LahabreasRisenForm = 5;
 
     private TopP6LimitBreaks? limitBreaks;
     private readonly List<SimEnemy> bits = [];
@@ -147,6 +154,7 @@ public sealed partial class UwuP4UltimaScenario
         When(f + Absorbs, Absorb);
         When(f + Absorbs + UltimaStirsAfterTheAbsorb, () => ultima?.ActorControl.SetAnimationState(1, 1));
         When(f + Absorbs + UltimaStirsAgainAfterTheAbsorb, () => ultima?.ActorControl.SetAnimationState(1, 2));
+        When(f + Absorbs + UltimaFlagsAfterTheAbsorb, () => ultima?.SetModeAttributeFlags(UltimasFlags));
         When(f + Absorbs + AbsorbedLeaveAfterTheAbsorb, () =>
         {
             foreach (var primal in new[] { garuda, titan, ifrit }) WarpOut(primal);
@@ -266,6 +274,7 @@ public sealed partial class UwuP4UltimaScenario
         world.SwitchBgm(UltimasTrack);
         When(LahabreaDropsAfterHisFall, () => boss.PlayActionTimeline(KnockoutLoop));
         When(LahabreaRisesAfterHisFall, () => boss.PlayActionTimeline(LahabreaRises));
+        When(LahabreaTakesHisFormAfterHisFall, () => boss.SetModelState(LahabreasRisenForm));
         var untilUltima = MathF.Max(0f, ultimaCastsAt - world.Events.Elapsed);
         When(untilUltima, () => boss.BattleTalk(BattleTalkId.LahabreaYields, 4000));
         When(untilUltima + LahabreaWarpsOutAfterUltima, () => FliesOff(boss));

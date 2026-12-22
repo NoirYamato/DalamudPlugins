@@ -345,10 +345,12 @@ public sealed class TeaP1LivingLiquid
 
     // -- The raidwides --
     // Cascade; `newTornadoes` appear P1Duration.TornadoesAppearAfterCascade after it lands, and with them, at the
-    // pull's, the Liquid Hand splits off the Living Liquid.
+    // pull's, the Liquid Hand splits off the Living Liquid. The Living Liquid's animation state turns on after each.
     public void Cascade(float castAt, TeaP1TornadoLayout? newTornadoes, bool theLiquidSplits = false, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         At(castAt, () => Liquid?.Cast(Actions.Cascade), file, line);
+        At(castAt + Actions.Cascade.ReleasesAfter() + P1Duration.LiquidAnimationStateAfterCascade,
+            () => Liquid?.SetAnimationState(P1AnimationState.Slot, P1AnimationState.On), file, line);
         if (newTornadoes is null && !theLiquidSplits) return;
         At(castAt + Actions.Cascade.ReleasesAfter() + P1Duration.TornadoesAppearAfterCascade, () =>
         {
@@ -481,7 +483,8 @@ public sealed class TeaP1LivingLiquid
     public bool IsThrottled(SimCharacter member) => throttle.Carriers.Contains(member);
 
     // -- The Liquid Hand's slam --
-    // The form it shows from its glow to its slam: a palm when the bosses stand far apart as it glows, else a fist.
+    // The form it shows from its glow to its slam: a palm when the bosses stand far apart as it glows, else a fist. Its
+    // animation state turns on and off with the form; UNVERIFIED with the fist, seen only with the palm.
     public bool? HandShowsAPalm { get; private set; }
 
     public void TheHandGlows(float at, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
@@ -491,6 +494,7 @@ public sealed class TeaP1LivingLiquid
             var palm = BossesApart() > P1Rules.HandShowsAPalmBeyond;
             HandShowsAPalm = palm;
             hand.SetModelState(palm ? P1ModelState.HandPalm : P1ModelState.HandFist);
+            hand.SetAnimationState(P1AnimationState.Slot, P1AnimationState.On);
         }, file, line);
 
     // The slam has no cast bar: it goes out and is judged at once. A palm, which slams with Hand of Parting, kills
@@ -508,6 +512,7 @@ public sealed class TeaP1LivingLiquid
                 world.Party.WipeAllPlayers(P1ActionId.HandOfPrayer, FistFoundThemTogether);
 
             hand.SetModelState(0);
+            hand.SetAnimationState(P1AnimationState.Slot, P1AnimationState.Off);
             HandShowsAPalm = null;
         }, file, line);
 

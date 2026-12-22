@@ -26,6 +26,29 @@ public class TeaP1LivingLiquidScenarioTests
     private static readonly Stage CascadeTwo = new() { First = Cascade2 };
 
     [Test]
+    public void TheBossesAnimationStatesComeWithCascadeAndTheHandsForms()
+    {
+        IReadOnlyList<Dictionary<string, string>>? rows = null;
+        var run = ScenarioRun.Execute(typeof(TeaP1LivingLiquidScenario), 0, 7, new ScenarioRunOptions
+        {
+            Probe = p => rows ??= p.Fake.Timeline.Rows,
+        });
+        Assert.That(run.Passed, run.ToString);
+        static float Time(Dictionary<string, string> row) => float.Parse(row["t"], CultureInfo.InvariantCulture);
+        float[] Sent(string actor, string id, string p)
+            => rows!.Where(r => r["kind"] == "ac" && r["actor_name"] == actor && r["id"] == id && r["p"] == p).Select(Time).ToArray();
+        var cascades = rows!.Where(r => r["kind"] == "ability" && r["id"] == $"{P1ActionId.Cascade}").Select(Time).ToArray();
+        Assert.Multiple(() =>
+        {
+            Assert.That(cascades, Has.Length.EqualTo(2));
+            Assert.That(Sent("living liquid", "0x3E", "0x0,0x1"), Is.EqualTo(cascades.Select(at => at + 1.16f)).Within(0.05f));
+            Assert.That(Sent("liquid hand", "0x3E", "0x0,0x1"), Is.EqualTo(Sent("liquid hand", "0x3F", $"0x{P1ModelState.HandPalm:X}")
+                                                                         .Concat(Sent("liquid hand", "0x3F", $"0x{P1ModelState.HandFist:X}")).Order()));
+            Assert.That(Sent("liquid hand", "0x3E", ""), Is.EqualTo(Sent("liquid hand", "0x3F", "")));
+        });
+    }
+
+    [Test]
     public void EveryoneWhereTheFightAsksSurvives([Values] TeaP1OpenQuarter open1, [Values] TeaP1OpenQuarter open2)
     {
         var run = new Stage { Open1 = open1, Open2 = open2 }.Run(MainTank);
