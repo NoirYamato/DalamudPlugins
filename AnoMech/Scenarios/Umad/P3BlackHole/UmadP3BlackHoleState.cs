@@ -40,9 +40,10 @@ public sealed class UmadP3BlackHoleState
     private readonly PartyRole subject;
     private readonly bool slapAllOnSubject;
 
-    public UmadP3BlackHoleState(SimWorld world, UmadP3BlackHoleStateOverrides overrides)
+    // `dice` is a whole phase's own fork; the scenario alone rolls the run's.
+    public UmadP3BlackHoleState(SimWorld world, UmadP3BlackHoleStateOverrides overrides, Rng? dice = null)
     {
-        rng = world.Rng;
+        rng = dice ?? world.Rng;
         var party = world.Party;
         // Only the debug "aim every cone at me" option needs a single subject; the first seat
         // asking for it wins.

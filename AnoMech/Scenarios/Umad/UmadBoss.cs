@@ -7,8 +7,15 @@ using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Scenarios.Umad;
 
+internal enum UmadBossStance
+{
+    Stands, // keeps its place, turned to its target
+    Follows, // walks after its target
+    Fixed, // keeps its place and the way it faces
+}
+
 // A boss of the fight as a whole phase holds it: on whichever tank last provoked it, or on the next one alive, turned to
-// them, swinging at them on the fight's beats.
+// them or walking after them, swinging at them on the fight's beats.
 internal sealed class UmadBoss
 {
     // UNVERIFIED: the auto-attacks' reach past both hitboxes.
@@ -17,6 +24,8 @@ internal sealed class UmadBoss
     private readonly SimWorld world;
     private readonly PartyRole startsOn;
     private SimCharacter? held;
+    private SimCharacter? followed;
+    private UmadBossStance stance = UmadBossStance.Stands;
 
     public UmadBoss(SimWorld world, SimEnemy? enemy, PartyRole startsOn)
     {
@@ -33,6 +42,17 @@ internal sealed class UmadBoss
     // Whom it was on before its current target.
     public SimCharacter? LastTarget { get; private set; }
 
+    public UmadBossStance Stance
+    {
+        get => stance;
+        set
+        {
+            stance = value;
+            if (value != UmadBossStance.Follows) FollowOnly(null);
+            if (value == UmadBossStance.Fixed) Enemy?.KeepFacing(null);
+        }
+    }
+
     // Without `turns` its facing is the caller's.
     public void Tick(bool turns = true)
     {
@@ -43,7 +63,16 @@ internal sealed class UmadBoss
             return;
         }
         if (on != held) (LastTarget, held) = (held, on);
-        if (turns) it.KeepFacing(on);
+        if (stance == UmadBossStance.Follows) FollowOnly(on);
+        if (turns && stance != UmadBossStance.Fixed) it.KeepFacing(on);
+    }
+
+    // A follow asked for again starts over, so only a change of target asks.
+    private void FollowOnly(SimCharacter? target)
+    {
+        if (target == followed) return;
+        followed = target;
+        Enemy?.Follow(target);
     }
 
     public void Swing(EnemyAction swing, byte animationVariation = 0)

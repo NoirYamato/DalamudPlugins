@@ -55,6 +55,26 @@ public sealed class UmadP3BlackHoleScenario : IMultiplayerReplayable
     private int PrimodialCrustsToResolve;
     private float CleanseCooldown;
     private SimEnemy? kefka;
+    private PhaseClock clock = null!;
+
+    // What the phase leaves standing as this part starts: Kefka, and both bosses on whichever tank holds them.
+    internal sealed record Standing(SimEnemy? Kefka, UmadBoss Chaos, UmadBoss Exdeath);
+
+    private Standing? standing;
+
+    // Both bosses stop swinging for their own casts.
+    private static readonly float[] ChaosAutoAt =
+    [
+        12.07f, 15.09f, 18.13f, 21.16f, 24.19f, 27.22f, 30.25f, 33.29f, 36.34f, 39.37f, 42.41f, 53.48f, 56.51f, 59.54f,
+        80.90f, 83.94f, 86.97f, 90.00f, 93.02f, 124.41f, 141.47f, 144.50f, 152.53f, 155.57f,
+    ];
+    private static readonly float[] ExdeathAutoAt =
+    [
+        12.07f, 15.09f, 18.13f, 21.16f, 27.22f, 30.25f, 33.29f, 36.34f, 44.37f, 47.41f, 50.45f, 53.48f, 56.51f, 59.54f,
+        77.78f, 85.85f, 88.89f, 91.91f, 122.45f, 125.48f, 141.51f,
+    ];
+    // The off tank is off him by then.
+    private static readonly float[] LastExdeathAutoAt = [150.66f, 153.69f];
 
     // Where the earth crystal's cleanses come from.
     private static readonly Placement CleanseSpot = new(new Vector3(0.000f, 0.000f, 4.000f), 0.000f);
@@ -65,16 +85,26 @@ public sealed class UmadP3BlackHoleScenario : IMultiplayerReplayable
     public void Run(SimWorld worldParam, int? selectedAi)
     {
         AnoMech.Core.DiagnosticLog.Clear();
+        Play(worldParam, new UmadP3BlackHoleState(worldParam, settingsWindow.Overrides),
+            selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<UmadP3BlackHoleState>)AiStrats[idx] : null, null);
+    }
+
+    // Plays the part from `startsAt` on its own clock, from the moment it is called; without `standingParam` it sets its
+    // own stage.
+    internal void Play(SimWorld worldParam, UmadP3BlackHoleState rolled, IScenarioAi<UmadP3BlackHoleState>? ai, Standing? standingParam, float startsAt = 0f)
+    {
         world = worldParam;
         party = worldParam.Party;
-        state = new UmadP3BlackHoleState(world, settingsWindow.Overrides);
+        state = rolled;
         LastState = state;
-        if (selectedAi is { } idx && idx < AiStrats.Count)
-            ((IScenarioAi<UmadP3BlackHoleState>)AiStrats[idx]).Run(state, world);
+        standing = standingParam;
+        kefka = standing?.Kefka;
+        clock = new PhaseClock(world.Events, startsAt - world.Events.Elapsed);
+        ai?.Run(state, world);
 
         PrimodialCrustsToResolve = 0;
+        CleanseCooldown = 0f;
 
-       
         BlackHolePositions = Enumerable.Range(0, 4).Select(GenerateBlackHolePositions).ToArray();
         
         Run_Chaos_4000414D();
@@ -116,7 +146,7 @@ public sealed class UmadP3BlackHoleScenario : IMultiplayerReplayable
     private void Run_OtherDebuffs()
     {
         // [8.37s] 26|644|Accretion|14.00|E0000000||10066D86|ShieldHealer|00|205177||b8d3fdddc1c1161c
-        world.Events.Add(8.37f, () =>
+        clock.Add(8.37f, () =>
         {
             state.Roles.Get(0)?.AddStatus(StatusId.FirstInLine);
             state.Roles.Get(0)?.AddStatus(StatusId.PrimordialCrust, 72);
@@ -137,6 +167,7 @@ public sealed class UmadP3BlackHoleScenario : IMultiplayerReplayable
             state.Roles.Get(7)?.AddStatus(StatusId.PrimordialCrust, 106);
             state.Roles.Get(7)?.AddStatus(StatusId.Accretion, 14.000f);
         });
+        if (standing is not null) return;
         party.Get(PartyRole.MainTank)?.AddStatus(StatusId.EpicHero);
         party.Get(PartyRole.RegenHealer)?.AddStatus(StatusId.EpicHero);
         party.Get(PartyRole.MeleeDpsA)?.AddStatus(StatusId.EpicHero);
@@ -149,8 +180,8 @@ public sealed class UmadP3BlackHoleScenario : IMultiplayerReplayable
 
     private void Run_PlayerLockons()
     {
-        world.Events.Add(147.09f, () => state.StackTargets.Get(0)?.AttachLockonVfx(LockonId.Stack));
-        world.Events.Add(152.58f, () => state.StackTargets.Get(1)?.AttachLockonVfx(LockonId.Stack));
+        clock.Add(147.09f, () => state.StackTargets.Get(0)?.AttachLockonVfx(LockonId.Stack));
+        clock.Add(152.58f, () => state.StackTargets.Get(1)?.AttachLockonVfx(LockonId.Stack));
     }
 
     public void OnActionResolved(ActionResolved resolved)
@@ -179,7 +210,7 @@ public sealed class UmadP3BlackHoleScenario : IMultiplayerReplayable
            state.ScenarioObjects.Chaos?.CastFromHelper(UmadActions.EarthquakeCleanse, at: CleanseSpot);
        }
        
-       int wave = elapsed switch
+       int wave = clock.Now switch
        {
             >28.17f and <41.33f => 0,
             >58.79f and <75.07f => 1,
@@ -217,110 +248,88 @@ public sealed class UmadP3BlackHoleScenario : IMultiplayerReplayable
 
     private void RunEdict(SimEnemy? enemy, float offset)
     {
-        
-        world.Events.Add(offset - 0.5f, () => enemy?.Follow());
-        world.Events.Add(offset - 0.5f, () => enemy?.Face(state.EdictTargets.Get(0)));
-        world.Events.Add(offset, () => enemy?.Cast(UmadActions.DamningEdict));
-        world.Events.Add(offset + 6, () => enemy?.Follow(party.Get(PartyRole.MainTank)));
+        clock.Add(offset - 0.5f, () =>
+        {
+            if (standing is { } held) held.Chaos.Stance = UmadBossStance.Fixed;
+            else enemy?.Follow();
+            enemy?.Face(state.EdictTargets.Get(0));
+        });
+        clock.Add(offset, () => enemy?.Cast(UmadActions.DamningEdict));
+        clock.Add(offset + 6, () =>
+        {
+            if (standing is { } held) held.Chaos.Stance = UmadBossStance.Follows;
+            else enemy?.Follow(party.Get(PartyRole.MainTank));
+        });
     }
     
     private void Run_Chaos_4000414D()
     {
-        SimEnemy? chaos_4000414D = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.ChaosP3, NameId: BNpcNameId.Chaos, Level: 100, Targetable: true, EnemyList: EnemyListMode.Always, Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.ChaosP3, Placement: new Placement(new Vector3(-8.000f, 0.000f, 0.000f), 0.000f), Statuses: [new SpawnStatus(StatusId.EpicVillain)]));
+        SimEnemy? chaos_4000414D = standing is { } left ? left.Chaos.Enemy : world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.ChaosP3, NameId: BNpcNameId.Chaos, Level: 100, Targetable: true, EnemyList: EnemyListMode.Always, Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.ChaosP3, Placement: new Placement(new Vector3(-8.000f, 0.000f, 0.000f), 0.000f), Statuses: [new SpawnStatus(StatusId.EpicVillain)]));
         state.ScenarioObjects.Chaos = chaos_4000414D;
-        world.Events.Add(0.98f, () => chaos_4000414D?.Cast(ActionId.Earthquake, animationLock: 3.1f));
-        world.Events.Add(1f, () => chaos_4000414D?.Follow(party.Get(PartyRole.MainTank)));
-        world.Events.Add(12.07f, () => chaos_4000414D?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
-        world.Events.Add(15.09f, () => chaos_4000414D?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
-        world.Events.Add(18.13f, () => chaos_4000414D?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
-        world.Events.Add(21.16f, () => chaos_4000414D?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
-        world.Events.Add(24.19f, () => chaos_4000414D?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
-        world.Events.Add(27.22f, () => chaos_4000414D?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
-        world.Events.Add(30.25f, () => chaos_4000414D?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
-        world.Events.Add(32.40f, () => chaos_4000414D?.Cast(ActionId.Aetherlink_Chaos, animationLock: 3.1f));
-        world.Events.Add(33.29f, () => chaos_4000414D?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
-        world.Events.Add(36.34f, () => chaos_4000414D?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
-        world.Events.Add(39.37f, () => chaos_4000414D?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
-        world.Events.Add(42.41f, () => chaos_4000414D?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
+        clock.Add(0.98f, () => chaos_4000414D?.Cast(ActionId.Earthquake, animationLock: 3.1f));
+        if (standing is null)
+        {
+            clock.Add(1f, () => chaos_4000414D?.Follow(party.Get(PartyRole.MainTank)));
+            foreach (var at in ChaosAutoAt)
+                clock.Add(at, () => chaos_4000414D?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
+        }
+        clock.Add(32.40f, () => chaos_4000414D?.Cast(ActionId.Aetherlink_Chaos, animationLock: 3.1f));
         RunEdict(chaos_4000414D, 45.58f);
-        world.Events.Add(53.48f, () => chaos_4000414D?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
-        world.Events.Add(56.51f, () => chaos_4000414D?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
-        world.Events.Add(59.54f, () => chaos_4000414D?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
         RunEdict(chaos_4000414D, 72.87f);
-        world.Events.Add(80.90f, () => chaos_4000414D?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
-        world.Events.Add(83.94f, () => chaos_4000414D?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
-        world.Events.Add(86.97f, () => chaos_4000414D?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
-        world.Events.Add(90.00f, () => chaos_4000414D?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
-        world.Events.Add(93.02f, () => chaos_4000414D?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
-        world.Events.Add(99.18f, () => chaos_4000414D?.Cast(ActionId.Aetherlink_Chaos, animationLock: 3.1f));
+        clock.Add(99.18f, () => chaos_4000414D?.Cast(ActionId.Aetherlink_Chaos, animationLock: 3.1f));
         // The shockwaves keep the facing Chaos casts Implosion with, not wherever it turns after.
         var implosionFrom = new Placement();
-        world.Events.Add(113.38f, () =>
+        clock.Add(113.38f, () =>
         {
             if (chaos_4000414D is null) return;
             implosionFrom = chaos_4000414D.Placement();
             chaos_4000414D.Cast(state.ImplosionAttack, animationLock: 6.1f);
         });
-        world.Events.Add(124.41f, () => chaos_4000414D?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
-        world.Events.Add(141.47f, () => chaos_4000414D?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
-        world.Events.Add(144.50f, () => chaos_4000414D?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
-        world.Events.Add(147.09f, () => chaos_4000414D?.Cast(ActionId.KnockDown_Cast, animationLock: 3.1f));
-        world.Events.Add(152.53f, () => chaos_4000414D?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
-        world.Events.Add(155.57f, () => chaos_4000414D?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
-        world.Events.Add(157.22f, () => chaos_4000414D?.Cast(ActionId.BigBang_Cast, animationLock: 3.1f));
+        clock.Add(147.09f, () => chaos_4000414D?.Cast(ActionId.KnockDown_Cast, animationLock: 3.1f));
+        clock.Add(157.22f, () => chaos_4000414D?.Cast(ActionId.BigBang_Cast, animationLock: 3.1f));
         
         for (int i = 0; i < 2; i++)
         {
             var rotationAdjustment = i * MathF.PI + (state.ImplosionAttack == ActionId.LongitudinalImplosion ? 0 : MathF.PI / 2);
-            world.Events.Add(119.09f, () => chaos_4000414D?.CastFromHelper(UmadActions.ImplosionShockwave, at: implosionFrom.AddToRotation(rotationAdjustment)));
-            world.Events.Add(121.11f, () => chaos_4000414D?.CastFromHelper(UmadActions.ImplosionShockwave, at: implosionFrom.AddToRotation(rotationAdjustment + MathF.PI / 2)));
+            clock.Add(119.09f, () => chaos_4000414D?.CastFromHelper(UmadActions.ImplosionShockwave, at: implosionFrom.AddToRotation(rotationAdjustment)));
+            clock.Add(121.11f, () => chaos_4000414D?.CastFromHelper(UmadActions.ImplosionShockwave, at: implosionFrom.AddToRotation(rotationAdjustment + MathF.PI / 2)));
         }
     }
     
     private void RunThunder(int setNumber, float time, SimEnemy? exdeath)
     {
-        world.Events.Add(time - 0.2f, () => exdeath?.Follow());
-        world.Events.Add(time, () => exdeath?.CastFromHelper(UmadActions.ThunderIII, party.Find.Closest(exdeath.Position)));
-        world.Events.Add(time + 3f, () => exdeath?.CastFromHelper(UmadActions.ThunderIII, party.Find.Closest(exdeath.Position)));
-        world.Events.Add(time + 3.5f, () => exdeath?.Follow(party.Get(PartyRole.OffTank)));
+        clock.Add(time - 0.2f, () => ExdeathWalks(exdeath, false));
+        clock.Add(time, () => exdeath?.CastFromHelper(UmadActions.ThunderIII, party.Find.Closest(exdeath.Position)));
+        clock.Add(time + 3f, () => exdeath?.CastFromHelper(UmadActions.ThunderIII, party.Find.Closest(exdeath.Position)));
+        clock.Add(time + 3.5f, () => ExdeathWalks(exdeath, true));
+    }
+
+    private void ExdeathWalks(SimEnemy? exdeath, bool walks)
+    {
+        if (standing is { } held) held.Exdeath.Stance = walks ? UmadBossStance.Follows : UmadBossStance.Stands;
+        else exdeath?.Follow(walks ? party.Get(PartyRole.OffTank) : null);
     }
 
     private void Run_Exdeath_4000414C()
     {
-        SimEnemy? exdeath_4000414C = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.Exdeath, NameId: BNpcNameId.Exdeath, Level: 100, Targetable: true, EnemyList: EnemyListMode.Always, Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.Exdeath, Placement: new Placement(new Vector3(8.000f, 0.000f, 0.000f), 0.000f), Statuses: [new SpawnStatus(StatusId.FatedVillain)]));
+        SimEnemy? exdeath_4000414C = standing is { } left ? left.Exdeath.Enemy : world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.Exdeath, NameId: BNpcNameId.Exdeath, Level: 100, Targetable: true, EnemyList: EnemyListMode.Always, Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.Exdeath, Placement: new Placement(new Vector3(8.000f, 0.000f, 0.000f), 0.000f), Statuses: [new SpawnStatus(StatusId.FatedVillain)]));
         state.ScenarioObjects.Exdeath = exdeath_4000414C;
-        world.Events.Add(1f, () => exdeath_4000414C?.Follow(party.Get(PartyRole.OffTank)));
-        world.Events.Add(12.07f, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.OffTank)));
-        world.Events.Add(15.09f, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.OffTank)));
-        world.Events.Add(18.13f, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.OffTank)));
-        world.Events.Add(21.16f, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.OffTank)));
-        world.Events.Add(22.18f, () => exdeath_4000414C?.Cast(ActionId.BlackHole, animationLock: 3.1f));
-        world.Events.Add(27.22f, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.OffTank)));
-        world.Events.Add(30.25f, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.OffTank)));
-        world.Events.Add(32.40f, () => exdeath_4000414C?.Cast(ActionId.Aetherlink_Exdeath, animationLock: 3.1f));
-        world.Events.Add(33.29f, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.OffTank)));
-        world.Events.Add(36.34f, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.OffTank)));
-        world.Events.Add(37.59f, () => exdeath_4000414C?.Cast(ActionId.ThunderIII_Cast, animationLock: 3.1f));
-        world.Events.Add(44.37f, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.OffTank)));
-        world.Events.Add(47.41f, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.OffTank)));
-        world.Events.Add(50.45f, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.OffTank)));
-        world.Events.Add(53.48f, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.OffTank)));
-        world.Events.Add(56.51f, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.OffTank)));
-        world.Events.Add(59.54f, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.OffTank)));
-        world.Events.Add(77.78f, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.OffTank)));
-        world.Events.Add(78.85f, () => exdeath_4000414C?.Cast(ActionId.ThunderIII_Cast, animationLock: 3.1f));
-        world.Events.Add(85.85f, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.OffTank)));
-        world.Events.Add(88.89f, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.OffTank)));
-        world.Events.Add(91.91f, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.OffTank)));
-        world.Events.Add(99.18f, () => exdeath_4000414C?.Cast(ActionId.Aetherlink_Exdeath, animationLock: 3.1f));
-        world.Events.Add(113.38f, () => exdeath_4000414C?.Cast(UmadActions.WhiteHole));
-        world.Events.Add(122.45f, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.OffTank)));
-        world.Events.Add(125.48f, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.OffTank)));
-        world.Events.Add(141.51f, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.OffTank)));
-        world.Events.Add(143.61f, () => exdeath_4000414C?.Cast(ActionId.BlizzardIII_Cast, animationLock: 3.1f));
-        world.Events.Add(150.66f, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.RegenHealer)));
-        world.Events.Add(153.69f, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.RegenHealer)));
-        world.Events.Add(157.13f, () => exdeath_4000414C?.Cast(ActionId.BlizzardIII_Raidwide, animationLock: 4.1f));
+        if (standing is null)
+        {
+            clock.Add(1f, () => exdeath_4000414C?.Follow(party.Get(PartyRole.OffTank)));
+            foreach (var at in ExdeathAutoAt)
+                clock.Add(at, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.OffTank)));
+            foreach (var at in LastExdeathAutoAt)
+                clock.Add(at, () => exdeath_4000414C?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.RegenHealer)));
+        }
+        clock.Add(22.18f, () => exdeath_4000414C?.Cast(ActionId.BlackHole, animationLock: 3.1f));
+        clock.Add(32.40f, () => exdeath_4000414C?.Cast(ActionId.Aetherlink_Exdeath, animationLock: 3.1f));
+        clock.Add(37.59f, () => exdeath_4000414C?.Cast(ActionId.ThunderIII_Cast, animationLock: 3.1f));
+        clock.Add(78.85f, () => exdeath_4000414C?.Cast(ActionId.ThunderIII_Cast, animationLock: 3.1f));
+        clock.Add(99.18f, () => exdeath_4000414C?.Cast(ActionId.Aetherlink_Exdeath, animationLock: 3.1f));
+        clock.Add(113.38f, () => exdeath_4000414C?.Cast(UmadActions.WhiteHole));
+        clock.Add(143.61f, () => exdeath_4000414C?.Cast(ActionId.BlizzardIII_Cast, animationLock: 3.1f));
+        clock.Add(157.13f, () => exdeath_4000414C?.Cast(ActionId.BlizzardIII_Raidwide, animationLock: 4.1f));
         
         RunThunder(1, 42.63f, exdeath_4000414C);
         RunThunder(2, 83.94f, exdeath_4000414C);
@@ -329,76 +338,76 @@ public sealed class UmadP3BlackHoleScenario : IMultiplayerReplayable
     private void Run_Chaos_400040E9_1()
     {
         var chaos = state.ScenarioObjects.Chaos;
-        world.Events.Add(0.98f, () => chaos?.CastFromHelper(ActionId.Earthquake_Visual, at: new Placement(Vector3.Zero, 0f), animationLock: 1.1f));
-        world.Events.Add(12.38f, () => state.Roles.Get(7)?.RemoveStatus(StatusId.Accretion));
-        world.Events.Add(13.40f, () => chaos?.CastFromHelper(UmadActions.EarthquakeCleanse, state.Roles.Get(7), at: CleanseSpot));
-        world.Events.Add(16.30f, () => state.Roles.Get(3)?.RemoveStatus(StatusId.Accretion));
-        world.Events.Add(17.32f, () => chaos?.CastFromHelper(UmadActions.EarthquakeCleanse, state.Roles.Get(3), at: CleanseSpot));
+        clock.Add(0.98f, () => chaos?.CastFromHelper(ActionId.Earthquake_Visual, at: new Placement(Vector3.Zero, 0f), animationLock: 1.1f));
+        clock.Add(12.38f, () => state.Roles.Get(7)?.RemoveStatus(StatusId.Accretion));
+        clock.Add(13.40f, () => chaos?.CastFromHelper(UmadActions.EarthquakeCleanse, state.Roles.Get(7), at: CleanseSpot));
+        clock.Add(16.30f, () => state.Roles.Get(3)?.RemoveStatus(StatusId.Accretion));
+        clock.Add(17.32f, () => chaos?.CastFromHelper(UmadActions.EarthquakeCleanse, state.Roles.Get(3), at: CleanseSpot));
     }
 
     private void Run_Kefka_40004141()
     {
         var kefkaPos = new Placement(new Vector3(0.000f, 0.000f, 0.000f), 0);
-        world.Events.Add(0f, () => kefka = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.KefkaP3, NameId: BNpcNameId.Kefka, Level: 100, Targetable: false, EnemyList: EnemyListMode.Always, Visibility: SpawnVisibility.HiddenUntilShown, LayoutId: BNpcLayoutId.KefkaP3, Placement: new Placement(new Vector3(0.000f, 0.000f, 0.000f), 0.000f))));
-        world.Events.Add(5.88f, () => kefka?.AddStatus(StatusId.Max, stacks: (ushort)506, overrideStacks: true));
-        world.Events.Add(5.88f, () => kefka?.SetModelState((byte)0x05));
-        world.Events.Add(5.88f, () => kefka?.SetPosition(kefkaPos));
-        world.Events.Add(6.05f, () => kefka?.PlayActionTimeline(TimelineId.KefkaP3Show));
+        if (standing is null) clock.Add(0f, () => kefka = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.KefkaP3, NameId: BNpcNameId.Kefka, Level: 100, Targetable: false, EnemyList: EnemyListMode.Always, Visibility: SpawnVisibility.HiddenUntilShown, LayoutId: BNpcLayoutId.KefkaP3, Placement: new Placement(new Vector3(0.000f, 0.000f, 0.000f), 0.000f))));
+        clock.Add(5.88f, () => kefka?.AddStatus(StatusId.Max, stacks: (ushort)506, overrideStacks: true));
+        clock.Add(5.88f, () => kefka?.SetModelState((byte)0x05));
+        clock.Add(5.88f, () => kefka?.SetPosition(kefkaPos));
+        clock.Add(6.05f, () => kefka?.PlayActionTimeline(TimelineId.KefkaP3Show));
         
-        world.Events.Add(12.21f, () => kefka?.PlayActionTimeline(ActionTimelineId.WarpStart2));
-        world.Events.Add(14.16f, () => kefka?.SetPosition(state.KefkaPosition[0].Apply(kefkaPos)));
-        world.Events.Add(14.33f, () => kefka?.PlayActionTimeline(ActionTimelineId.WarpEnd2));
+        clock.Add(12.21f, () => kefka?.PlayActionTimeline(ActionTimelineId.WarpStart2));
+        clock.Add(14.16f, () => kefka?.SetPosition(state.KefkaPosition[0].Apply(kefkaPos)));
+        clock.Add(14.33f, () => kefka?.PlayActionTimeline(ActionTimelineId.WarpEnd2));
         
-        world.Events.Add(16.39f, () => kefka?.Cast(state.SlapAttacks[0], animationLock: 6.1f));
+        clock.Add(16.39f, () => kefka?.Cast(state.SlapAttacks[0], animationLock: 6.1f));
         
-        world.Events.Add(42.64f, () => kefka?.PlayActionTimeline(ActionTimelineId.WarpStart2));
-        world.Events.Add(44.60f, () => kefka?.SetPosition(state.KefkaPosition[1].Apply(kefkaPos)));
-        world.Events.Add(44.76f, () => kefka?.PlayActionTimeline(ActionTimelineId.WarpEnd2));
+        clock.Add(42.64f, () => kefka?.PlayActionTimeline(ActionTimelineId.WarpStart2));
+        clock.Add(44.60f, () => kefka?.SetPosition(state.KefkaPosition[1].Apply(kefkaPos)));
+        clock.Add(44.76f, () => kefka?.PlayActionTimeline(ActionTimelineId.WarpEnd2));
         
-        world.Events.Add(46.83f, () => kefka?.Cast(state.SlapAttacks[1], animationLock: 6.1f));
+        clock.Add(46.83f, () => kefka?.Cast(state.SlapAttacks[1], animationLock: 6.1f));
         
-        world.Events.Add(70.06f, () => kefka?.PlayActionTimeline(ActionTimelineId.WarpStart2));
-        world.Events.Add(72.02f, () => kefka?.SetPosition(state.KefkaPosition[2].Apply(kefkaPos)));
-        world.Events.Add(72.21f, () => kefka?.PlayActionTimeline(ActionTimelineId.WarpEnd2));
+        clock.Add(70.06f, () => kefka?.PlayActionTimeline(ActionTimelineId.WarpStart2));
+        clock.Add(72.02f, () => kefka?.SetPosition(state.KefkaPosition[2].Apply(kefkaPos)));
+        clock.Add(72.21f, () => kefka?.PlayActionTimeline(ActionTimelineId.WarpEnd2));
         
-        world.Events.Add(74.25f, () => kefka?.Cast(ActionId.LookUponMeAndDespair, animationLock: 3.1f));
-        world.Events.Add(79.38f, () => kefka?.SetModelState((byte)0x07));
-        world.Events.Add(81.39f, () => kefka?.Cast(ActionId.StandUp_ToWall, animationLock: 4.1f));
-        world.Events.Add(82.20f, () => kefka?.SetModelState((byte)0x05));
+        clock.Add(74.25f, () => kefka?.Cast(ActionId.LookUponMeAndDespair, animationLock: 3.1f));
+        clock.Add(79.38f, () => kefka?.SetModelState((byte)0x07));
+        clock.Add(81.39f, () => kefka?.Cast(ActionId.StandUp_ToWall, animationLock: 4.1f));
+        clock.Add(82.20f, () => kefka?.SetModelState((byte)0x05));
         
-        world.Events.Add(106.61f, () => kefka?.PlayActionTimeline(ActionTimelineId.WarpStart2));
-        world.Events.Add(108.56f, () => kefka?.SetPosition(state.KefkaPosition[3].Apply(kefkaPos)));
-        world.Events.Add(108.75f, () => kefka?.PlayActionTimeline(ActionTimelineId.WarpEnd2));
+        clock.Add(106.61f, () => kefka?.PlayActionTimeline(ActionTimelineId.WarpStart2));
+        clock.Add(108.56f, () => kefka?.SetPosition(state.KefkaPosition[3].Apply(kefkaPos)));
+        clock.Add(108.75f, () => kefka?.PlayActionTimeline(ActionTimelineId.WarpEnd2));
         
-        world.Events.Add(114.81f, () => kefka?.Cast(state.SlapAttacks[2], animationLock: 6.1f));
+        clock.Add(114.81f, () => kefka?.Cast(state.SlapAttacks[2], animationLock: 6.1f));
         
-        world.Events.Add(127.98f, () => kefka?.PlayActionTimeline(ActionTimelineId.WarpStart2));
-        world.Events.Add(130.02f, () => kefka?.SetPosition(state.KefkaPosition[4].Apply(kefkaPos)));
-        world.Events.Add(130.18f, () => kefka?.PlayActionTimeline(ActionTimelineId.WarpEnd2));
+        clock.Add(127.98f, () => kefka?.PlayActionTimeline(ActionTimelineId.WarpStart2));
+        clock.Add(130.02f, () => kefka?.SetPosition(state.KefkaPosition[4].Apply(kefkaPos)));
+        clock.Add(130.18f, () => kefka?.PlayActionTimeline(ActionTimelineId.WarpEnd2));
         
-        world.Events.Add(132.26f, () => kefka?.Cast(ActionId.LookUponMeAndDespair2, animationLock: 3.1f));
-        world.Events.Add(137.40f, () => kefka?.SetModelState((byte)0x07));
-        world.Events.Add(139.41f, () => kefka?.Cast(ActionId.StandUp_Levitate, animationLock: 4.1f));
-        world.Events.Add(140.22f, () => kefka?.SetModelState((byte)0x06));
+        clock.Add(132.26f, () => kefka?.Cast(ActionId.LookUponMeAndDespair2, animationLock: 3.1f));
+        clock.Add(137.40f, () => kefka?.SetModelState((byte)0x07));
+        clock.Add(139.41f, () => kefka?.Cast(ActionId.StandUp_Levitate, animationLock: 4.1f));
+        clock.Add(140.22f, () => kefka?.SetModelState((byte)0x06));
         
-        world.Events.Add(145.52f, () => kefka?.Cast(ActionId.StompAMole_Cast, animationLock: 8.1f));
-        world.Events.Add(152.13f, () => kefka?.SetModelState((byte)0x05));
+        clock.Add(145.52f, () => kefka?.Cast(ActionId.StompAMole_Cast, animationLock: 8.1f));
+        clock.Add(152.13f, () => kefka?.SetModelState((byte)0x05));
     }
 
     private void Run_EventObj_1EC03D_40004163()
     {
         SimEventObject? eventObj_1EC03D_40004163 = null;
-        world.Events.Add(6.04f, () => eventObj_1EC03D_40004163 = world.SpawnEventObject(new EventObjectSpawnConfig { EObjId = EObjId.EarthCore, LayoutId = EObjId.EarthCoreLayoutId, TargetableStatus = 5, Arg2 = EObjId.EarthCoreArg2, Placement = new Placement(new Vector3(0f, 0f, 4f), 0.000f) }));
-        world.Events.Add(140.13f, () => eventObj_1EC03D_40004163?.Despawn());
+        clock.Add(6.04f, () => eventObj_1EC03D_40004163 = world.SpawnEventObject(new EventObjectSpawnConfig { EObjId = EObjId.EarthCore, LayoutId = EObjId.EarthCoreLayoutId, TargetableStatus = 5, Arg2 = EObjId.EarthCoreArg2, Placement = new Placement(new Vector3(0f, 0f, 4f), 0.000f) }));
+        clock.Add(140.13f, () => eventObj_1EC03D_40004163?.Despawn());
     }
 
 
     private void Run_Kefka_400040E5_1()
     {
         var center = new Placement(Vector3.Zero, 0f);
-        world.Events.Add(23.25f, () => kefka?.CastFromHelper(UmadActions.SlapHappyFinalSlap, at: center));
-        world.Events.Add(53.71f, () => kefka?.CastFromHelper(UmadActions.SlapHappyFinalSlap, at: center));
-        world.Events.Add(121.69f, () => kefka?.CastFromHelper(UmadActions.SlapHappyFinalSlap, at: center));
+        clock.Add(23.25f, () => kefka?.CastFromHelper(UmadActions.SlapHappyFinalSlap, at: center));
+        clock.Add(53.71f, () => kefka?.CastFromHelper(UmadActions.SlapHappyFinalSlap, at: center));
+        clock.Add(121.69f, () => kefka?.CastFromHelper(UmadActions.SlapHappyFinalSlap, at: center));
     }
 
     private void RunSlapAttack(float time, int slapIndex, int kefkaIndex, int row)
@@ -406,7 +415,7 @@ public sealed class UmadP3BlackHoleScenario : IMultiplayerReplayable
         var mul = state.SlapAttacks[slapIndex] == ActionId.SlapHappy_Left ? -1 : 1;
         var dir = state.KefkaPosition[kefkaIndex];
         var pos = dir.Apply(new Placement(new(10 * mul, 0, -10 + row*10), 0));
-        world.Events.Add(time + row * 0.65f, () => kefka?.CastFromHelper(UmadActions.SlapHappySlap, at: pos));
+        clock.Add(time + row * 0.65f, () => kefka?.CastFromHelper(UmadActions.SlapHappySlap, at: pos));
     }
 
     private void Run_Kefka_400040E6_1()
@@ -427,7 +436,7 @@ public sealed class UmadP3BlackHoleScenario : IMultiplayerReplayable
         {
             var target = targets.Get(row);
             var action = targets.List.Length == 1 ? UmadActions.ShockingImpact : UmadActions.ShockwaveCone;
-            world.Events.Add(time, () => kefka?.CastFromHelper(action, LiveConeTarget(target), at: new Placement(Vector3.Zero, 0f)));
+            clock.Add(time, () => kefka?.CastFromHelper(action, LiveConeTarget(target), at: new Placement(Vector3.Zero, 0f)));
         }
     }
 
@@ -484,17 +493,17 @@ public sealed class UmadP3BlackHoleScenario : IMultiplayerReplayable
         {
             var index = i + 3; // skip active bh
             SimEnemy? black_Hole_40004169 = null;
-            world.Events.Add(25.38f, () => black_Hole_40004169 = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.BlackHole, NameId: BNpcNameId.BlackHole, Level: 100, Targetable: false, EnemyList: EnemyListMode.Never, Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.BlackHole, Placement: FacingCentre(BlackHolePositions[0][index]))));
-            world.Events.Add(40.41f, () => black_Hole_40004169?.FadeOut());
+            clock.Add(25.38f, () => black_Hole_40004169 = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.BlackHole, NameId: BNpcNameId.BlackHole, Level: 100, Targetable: false, EnemyList: EnemyListMode.Never, Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.BlackHole, Placement: FacingCentre(BlackHolePositions[0][index]))));
+            clock.Add(40.41f, () => black_Hole_40004169?.FadeOut());
             
-            world.Events.Add(55.86f, () => black_Hole_40004169 = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.BlackHole, NameId: BNpcNameId.BlackHole, Level: 100, Targetable: false, EnemyList: EnemyListMode.Never, Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.BlackHole, Placement: FacingCentre(BlackHolePositions[1][index]))));
-            world.Events.Add(74.02f, () => black_Hole_40004169?.FadeOut());
+            clock.Add(55.86f, () => black_Hole_40004169 = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.BlackHole, NameId: BNpcNameId.BlackHole, Level: 100, Targetable: false, EnemyList: EnemyListMode.Never, Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.BlackHole, Placement: FacingCentre(BlackHolePositions[1][index]))));
+            clock.Add(74.02f, () => black_Hole_40004169?.FadeOut());
             
-            world.Events.Add(90.07f, () => black_Hole_40004169 = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.BlackHole, NameId: BNpcNameId.BlackHole, Level: 100, Targetable: false, EnemyList: EnemyListMode.Never, Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.BlackHole, Placement: FacingCentre(BlackHolePositions[2][index]))));
-            world.Events.Add(108.27f, () => black_Hole_40004169?.FadeOut());
+            clock.Add(90.07f, () => black_Hole_40004169 = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.BlackHole, NameId: BNpcNameId.BlackHole, Level: 100, Targetable: false, EnemyList: EnemyListMode.Never, Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.BlackHole, Placement: FacingCentre(BlackHolePositions[2][index]))));
+            clock.Add(108.27f, () => black_Hole_40004169?.FadeOut());
             
-            world.Events.Add(123.83f, () => black_Hole_40004169 = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.BlackHole, NameId: BNpcNameId.BlackHole, Level: 100, Targetable: false, EnemyList: EnemyListMode.Never, Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.BlackHole, Placement: FacingCentre(BlackHolePositions[3][index]))));
-            world.Events.Add(138.79f, () => black_Hole_40004169?.FadeOut());
+            clock.Add(123.83f, () => black_Hole_40004169 = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.BlackHole, NameId: BNpcNameId.BlackHole, Level: 100, Targetable: false, EnemyList: EnemyListMode.Never, Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.BlackHole, Placement: FacingCentre(BlackHolePositions[3][index]))));
+            clock.Add(138.79f, () => black_Hole_40004169?.FadeOut());
         }
     }
     
@@ -502,8 +511,8 @@ public sealed class UmadP3BlackHoleScenario : IMultiplayerReplayable
     {
         SimEnemy? black_Hole_40004166 = null;
         SimTether? tether = null;
-        world.Events.Add(spawnTime, () => black_Hole_40004166 = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.BlackHole, NameId: BNpcNameId.BlackHole, Level: 100, Targetable: false, EnemyList: EnemyListMode.Never, Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.BlackHole, Placement: FacingCentre(pos))));
-        world.Events.Add(tetherTime, () => tether = world.Tether(black_Hole_40004166!, End.Passable(), TetherId.GrabbyTether));
+        clock.Add(spawnTime, () => black_Hole_40004166 = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.BlackHole, NameId: BNpcNameId.BlackHole, Level: 100, Targetable: false, EnemyList: EnemyListMode.Never, Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.BlackHole, Placement: FacingCentre(pos))));
+        clock.Add(tetherTime, () => tether = world.Tether(black_Hole_40004166!, End.Passable(), TetherId.GrabbyTether));
         
         var fadeOutDelay = 1.05f;
         var shootCooldown = 5.1f;
@@ -512,15 +521,15 @@ public sealed class UmadP3BlackHoleScenario : IMultiplayerReplayable
             var shotTime = firstShotTime + i * shootCooldown;
             // A snap, not a turn: the beam follows the model's facing, and a turn at the boss rate
             // isn't done in 0.1 s.
-            world.Events.Add(shotTime - 0.1f, () =>
+            clock.Add(shotTime - 0.1f, () =>
             {
                 if (black_Hole_40004166 is { } hole && tether?.B is { } holder)
                     hole.SetRotation(hole.Placement().Face(holder.Position).Rotation);
             });
-            world.Events.Add(shotTime, () => ShootNothingness(black_Hole_40004166, tether?.B));
+            clock.Add(shotTime, () => ShootNothingness(black_Hole_40004166, tether?.B));
         }
-        world.Events.Add(firstShotTime + shootCooldown * (numberOfShots - 1), () => tether?.Despawn());
-        world.Events.Add(firstShotTime + shootCooldown * (numberOfShots - 1) + fadeOutDelay, () => black_Hole_40004166?.FadeOut());
+        clock.Add(firstShotTime + shootCooldown * (numberOfShots - 1), () => tether?.Despawn());
+        clock.Add(firstShotTime + shootCooldown * (numberOfShots - 1) + fadeOutDelay, () => black_Hole_40004166?.FadeOut());
     }
 
     private static Placement FacingCentre(Vector3 position) => new Placement(position, 0f).Face(Vector3.Zero);
@@ -570,12 +579,12 @@ public sealed class UmadP3BlackHoleScenario : IMultiplayerReplayable
 
     private void RunBlackHoleObstacleWave(int wave, float avoidStart, float avoidEnd)
     {
-        world.Events.Add(avoidStart, () =>
+        clock.Add(avoidStart, () =>
         {
             foreach (var bh in BlackHolePositions[wave])
                 world.Obstacles.Add(new CircleObstacle(new Vector2(bh.X, bh.Z), BlackHoleAvoidRadius));
         });
-        world.Events.Add(avoidEnd, () => world.Obstacles.Clear());
+        clock.Add(avoidEnd, () => world.Obstacles.Clear());
     }
 
 
@@ -583,15 +592,15 @@ public sealed class UmadP3BlackHoleScenario : IMultiplayerReplayable
     {
         // The caster stays at the centre, facing across the arena; the cast's ground location is
         // where the 100-long rect starts, half its length behind the caster.
-        world.Events.Add(74.29f, () => kefka?.CastFromHelper(UmadActions.LookUponMeAndDespair, state.KefkaPosition[2].Apply(new Vector3(0.000f, 0.000f, -50.000f)),
+        clock.Add(74.29f, () => kefka?.CastFromHelper(UmadActions.LookUponMeAndDespair, state.KefkaPosition[2].Apply(new Vector3(0.000f, 0.000f, -50.000f)),
             at: state.KefkaPosition[2].Apply(new Placement(Vector3.Zero, 0))));
-        world.Events.Add(132.35f, () => kefka?.CastFromHelper(UmadActions.LookUponMeAndDespair, state.KefkaPosition[4].Apply(new Vector3(0.000f, 0.000f, -50.000f)),
+        clock.Add(132.35f, () => kefka?.CastFromHelper(UmadActions.LookUponMeAndDespair, state.KefkaPosition[4].Apply(new Vector3(0.000f, 0.000f, -50.000f)),
             at: state.KefkaPosition[4].Apply(new Placement(Vector3.Zero, 0))));
     }
 
     private void RunBlizzard(Vector3 from, float offset, PartyRole role)
     {
-        world.Events.Add(offset, () =>
+        clock.Add(offset, () =>
         {
             if (party.Get(role) is { } member)
                 state.ScenarioObjects.Exdeath?.CastFromHelper(UmadActions.BlizzardIII, member.Position, at: new Placement(from, 0f));
@@ -607,8 +616,8 @@ public sealed class UmadP3BlackHoleScenario : IMultiplayerReplayable
     private void Run_Chaos_400040E1()
     {
         var from = new Placement(new Vector3(-4.452f, 0.200f, -5.299f), -2.220f);
-        world.Events.Add(152.13f, () => state.ScenarioObjects.Chaos?.CastFromHelper(UmadActions.KnockDown, state.StackTargets.Get(0), at: from));
-        world.Events.Add(157.67f, () => state.ScenarioObjects.Chaos?.CastFromHelper(UmadActions.KnockDown, state.StackTargets.Get(1), at: from));
+        clock.Add(152.13f, () => state.ScenarioObjects.Chaos?.CastFromHelper(UmadActions.KnockDown, state.StackTargets.Get(0), at: from));
+        clock.Add(157.67f, () => state.ScenarioObjects.Chaos?.CastFromHelper(UmadActions.KnockDown, state.StackTargets.Get(1), at: from));
     }
 
 
@@ -619,7 +628,7 @@ public sealed class UmadP3BlackHoleScenario : IMultiplayerReplayable
     }
 
     private void RunStomp(float offset, int mul)
-        => world.Events.Add(offset, () => kefka?.CastFromHelper(UmadActions.StompAMole, at: state.KefkaPosition[4].Apply(new Placement(new Vector3(mul * 10, 0, 0), 0))));
+        => clock.Add(offset, () => kefka?.CastFromHelper(UmadActions.StompAMole, at: state.KefkaPosition[4].Apply(new Placement(new Vector3(mul * 10, 0, 0), 0))));
 
     private void Run_Kefka_400040D6()
     {

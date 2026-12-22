@@ -54,6 +54,12 @@ public sealed class UmadP3LimitCutScenario : IMultiplayerReplayable
 
     public UmadP3LimitCutState? LastState { get; private set; }
 
+    // What the phase leaves standing as this part starts: Kefka at the north wall, both bosses on whichever tank holds
+    // them, and the wind crystal.
+    internal sealed record Standing(SimEnemy? Kefka, UmadBoss Chaos, UmadBoss Exdeath, SimEventObject? WindCrystal);
+
+    private Standing? standing;
+
     public void OnActionResolved(ActionResolved resolved) => QueueCyclonesForWinds(resolved);
 
     public void OnStatusLost(StatusLost lost)
@@ -63,33 +69,40 @@ public sealed class UmadP3LimitCutScenario : IMultiplayerReplayable
     }
 
     public void Run(SimWorld worldParam, int? selectedAi)
+        => Play(worldParam, new UmadP3LimitCutState(worldParam.Rng, worldParam.Party, settingsWindow.Overrides),
+            selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<UmadP3LimitCutState>)AiStrats[idx] : null, null);
+
+    // Plays the part from the moment it is called; without `standingParam` it sets its own stage.
+    internal void Play(SimWorld worldParam, UmadP3LimitCutState rolled, IScenarioAi<UmadP3LimitCutState>? ai, Standing? standingParam)
     {
         world = worldParam;
         party = world.Party;
-        state = new UmadP3LimitCutState(world.Rng, party, settingsWindow.Overrides);
+        state = rolled;
         LastState = state;
+        standing = standingParam;
         DiagnosticLog.Info(
             $"[UmadP3LimitCut] Roll: clones start {SpotName(state.StartSpot)} going {(state.Clockwise ? "clockwise" : "counter-clockwise")}, "
             + $"bosses held {SpotName(state.BossSpot)}, bait {state.BaitRole}, numbers "
             + string.Join(" ", state.Numbers.Select((r, k) => $"{k + 1}={r}")) + ", winds "
             + string.Join(" ", state.Winds.Select(kv => $"{kv.Key}={kv.Value}")) + ".");
 
-        if (selectedAi is { } idx && idx < AiStrats.Count)
-            ((IScenarioAi<UmadP3LimitCutState>)AiStrats[idx]).Run(state, world);
+        ai?.Run(state, world);
 
         SpawnActors();
-        ApplyStartingStatuses();
-
-        world.Events.Add(1.0f, () =>
+        if (standing is null)
         {
-            state.Objects.Chaos?.Follow(party.Get(PartyRole.MainTank));
-            state.Objects.Exdeath?.Follow(party.Get(PartyRole.OffTank));
-        });
+            ApplyStartingStatuses();
+            world.Events.Add(1.0f, () =>
+            {
+                ChaosWalks(true);
+                ExdeathWalks(true);
+            });
+            foreach (var at in ChaosAutoAt)
+                world.Events.Add(at, () => state.Objects.Chaos?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
+            foreach (var at in ExdeathAutoAt)
+                world.Events.Add(at, () => state.Objects.Exdeath?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.OffTank)));
+        }
         world.Events.Add(1.988f, () => PlayKefkaLine(0x18));
-        foreach (var at in ChaosAutoAt)
-            world.Events.Add(at, () => state.Objects.Chaos?.Cast(UmadActions.ChaosAutoAttack, party.Get(PartyRole.MainTank)));
-        foreach (var at in ExdeathAutoAt)
-            world.Events.Add(at, () => state.Objects.Exdeath?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.OffTank)));
         // The real packet refreshes Kefka's trance aura in place; AddStatusParam adds a slot, so
         // drop the first or Kefka wears two auras at once.
         world.Events.Add(6.915f, () =>
@@ -101,8 +114,8 @@ public sealed class UmadP3LimitCutScenario : IMultiplayerReplayable
 
         // Both bosses stand still for their casts, which lets the tanks step into the stack (at
         // every real wave both tanks were inside it, Exdeath frozen 5.5y further out).
-        world.Events.Add(7.8f, () => state.Objects.Chaos?.Follow());
-        world.Events.Add(7.928f, () => state.Objects.Exdeath?.Follow());
+        world.Events.Add(7.8f, () => ChaosWalks(false));
+        world.Events.Add(7.928f, () => ExdeathWalks(false));
         world.Events.Add(8.22f, StartUmbraSmash);
         world.Events.Add(8.128f, () => state.Objects.Exdeath?.Cast(UmadActions.VacuumWave));
         world.Events.Add(8.981f, () => PlayKefkaLine(0x2F));
@@ -113,7 +126,7 @@ public sealed class UmadP3LimitCutScenario : IMultiplayerReplayable
             world.Events.Add(CloneAppearAt[k], () => CloneAppear(clone));
         }
         world.Events.Add(14.799f, ChaosLands);
-        world.Events.Add(17.56f, () => state.Objects.Exdeath?.Follow(party.Get(PartyRole.OffTank)));
+        world.Events.Add(17.56f, () => ExdeathWalks(true));
         world.Events.Add(NumbersAt, AttachNumbers);
         world.Events.Add(20.934f, () => windCrystal?.Despawn());
         world.Events.Add(21.379f, () =>
@@ -128,11 +141,21 @@ public sealed class UmadP3LimitCutScenario : IMultiplayerReplayable
             world.Events.Add(ChargeAt[k], () => ResolveCharge(clone));
         }
         world.Events.Add(31.059f, () => PlayKefkaLine(0x19));
-        world.Events.Add(33.29f, () => state.Objects.Exdeath?.Follow());
+        world.Events.Add(33.29f, () => ExdeathWalks(false));
         world.Events.Add(33.49f, () => state.Objects.Exdeath?.Cast(ActionId.ThunderIII_Cast, animationLock: 3.1f));
         world.Events.Add(38.57f, ResolveThunder);
         world.Events.Add(41.60f, ResolveThunder);
-        world.Events.Add(42.10f, () => state.Objects.Exdeath?.Follow(party.Get(PartyRole.OffTank)));
+        world.Events.Add(42.10f, () => ExdeathWalks(true));
+    }
+
+    private void ChaosWalks(bool walks) => Walks(state.Objects.Chaos, standing?.Chaos, PartyRole.MainTank, walks);
+
+    private void ExdeathWalks(bool walks) => Walks(state.Objects.Exdeath, standing?.Exdeath, PartyRole.OffTank, walks);
+
+    private void Walks(SimEnemy? boss, UmadBoss? held, PartyRole tank, bool walks)
+    {
+        if (held is not null) held.Stance = walks ? UmadBossStance.Follows : UmadBossStance.Stands;
+        else boss?.Follow(walks ? party.Get(tank) : null);
     }
 
     public void RunInstanceEvents(SimWorld instanceWorld)
@@ -171,7 +194,7 @@ public sealed class UmadP3LimitCutScenario : IMultiplayerReplayable
     // The bosses are held at the wind crystal, and the cyclone and thunder helpers sit on it.
     private Vector3 WindCrystalPos => OnCircle(SpotHeading(state.BossSpot), 14f);
 
-    private uint WindCrystalLayoutId => state.BossSpot switch
+    internal static uint WindCrystalLayoutId(int spot) => spot switch
     {
         1 => EObjId.WindCrystalSeLayoutId,
         3 => EObjId.WindCrystalNeLayoutId,
@@ -183,6 +206,27 @@ public sealed class UmadP3LimitCutScenario : IMultiplayerReplayable
     {
         var objects = state.Objects;
         var hold = SpotHeading(state.BossSpot);
+        if (standing is { } left)
+            (objects.Kefka, objects.Chaos, objects.Exdeath, windCrystal) = (left.Kefka, left.Chaos.Enemy, left.Exdeath.Enemy, left.WindCrystal);
+        else SetTheStage(hold);
+        for (var k = 0; k < 8; k++)
+            objects.Clones[k] = world.SpawnEnemy(new EnemySpawnConfig(
+                BNpcBaseId: BNpcBaseId.KefkaCloneP3, NameId: BNpcNameId.Kefka, Level: 100,
+                Targetable: false, EnemyList: EnemyListMode.Never, Visibility: SpawnVisibility.HiddenUntilShown,
+                LayoutId: BNpcLayoutId.KefkaCloneP3,
+                Placement: new Placement(Vector3.Zero, 0f),
+                AnimationState: 1));
+        // Cyclone's caster-side VFX needs a real skeleton; the real 9020 helpers have none.
+        for (var i = 0; i < 8; i++)
+            cycloneHelpers[i] = world.SpawnEnemy(new EnemySpawnConfig(
+                BNpcBaseId: BNpcBaseId.Chaos, NameId: BNpcNameId.Chaos, Level: 1,
+                Targetable: false, EnemyList: EnemyListMode.Never, Visibility: SpawnVisibility.HiddenUntilShown,
+                Placement: new Placement(WindCrystalPos, 0f)));
+    }
+
+    private void SetTheStage(float hold)
+    {
+        var objects = state.Objects;
         objects.Kefka = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.KefkaP3, NameId: BNpcNameId.Kefka, Level: 100,
             Targetable: false, EnemyList: EnemyListMode.Always, Visibility: SpawnVisibility.Visible,
@@ -202,23 +246,10 @@ public sealed class UmadP3LimitCutScenario : IMultiplayerReplayable
             Placement: new Placement(
                 OnCircle(hold, 10.6f) + OnCircle(hold + MathF.PI / 2f, 1.6f),
                 hold + MathF.PI)));
-        for (var k = 0; k < 8; k++)
-            objects.Clones[k] = world.SpawnEnemy(new EnemySpawnConfig(
-                BNpcBaseId: BNpcBaseId.KefkaCloneP3, NameId: BNpcNameId.Kefka, Level: 100,
-                Targetable: false, EnemyList: EnemyListMode.Never, Visibility: SpawnVisibility.HiddenUntilShown,
-                LayoutId: BNpcLayoutId.KefkaCloneP3,
-                Placement: new Placement(Vector3.Zero, 0f),
-                AnimationState: 1));
-        // Cyclone's caster-side VFX needs a real skeleton; the real 9020 helpers have none.
-        for (var i = 0; i < 8; i++)
-            cycloneHelpers[i] = world.SpawnEnemy(new EnemySpawnConfig(
-                BNpcBaseId: BNpcBaseId.Chaos, NameId: BNpcNameId.Chaos, Level: 1,
-                Targetable: false, EnemyList: EnemyListMode.Never, Visibility: SpawnVisibility.HiddenUntilShown,
-                Placement: new Placement(WindCrystalPos, 0f)));
         // The fire and water crystals faded when their elements resolved, before this window.
         windCrystal = world.SpawnEventObject(new EventObjectSpawnConfig
         {
-            EObjId = EObjId.WindCrystal, LayoutId = WindCrystalLayoutId, TargetableStatus = 5, Arg2 = EObjId.WindCrystalArg2,
+            EObjId = EObjId.WindCrystal, LayoutId = WindCrystalLayoutId(state.BossSpot), TargetableStatus = 5, Arg2 = EObjId.WindCrystalArg2,
             Placement = new Placement(WindCrystalPos, hold + MathF.PI),
         });
     }
@@ -257,7 +288,7 @@ public sealed class UmadP3LimitCutScenario : IMultiplayerReplayable
     {
         if (state.Objects.Chaos is not { } chaos) return;
         chaos.SetPosition(new Placement(umbraImpact, chaos.Rotation));
-        chaos.Follow(party.Get(PartyRole.MainTank));
+        ChaosWalks(true);
     }
 
     private void PlaceClone(int k)

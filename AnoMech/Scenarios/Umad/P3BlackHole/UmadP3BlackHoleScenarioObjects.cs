@@ -31,9 +31,12 @@ public sealed class UmadP3BlackHoleScenarioObjects
              .OrderBy(t => ClockwiseFrom(TetherSortFrom.RadiansFromNorth, t.A!.Position))
              .ToList();
 
+    // A hole straight along `north` can come out a rounding step short of it, which would make it the last of the circle.
+    private const float AlongNorth = 1e-3f;
+
     private static float ClockwiseFrom(float north, Vector3 p)
     {
         var d = (MathF.Atan2(p.X, -p.Z) - north) % MathF.Tau;
-        return d < 0f ? d + MathF.Tau : d;
+        return d < -AlongNorth ? d + MathF.Tau : d;
     }
 }
