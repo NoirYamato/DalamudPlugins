@@ -452,6 +452,95 @@ public class UcobP3BahamutPrimeScenarioTests
         Assert.That(pressed, Is.False, "no limit break 3 as the stack lands");
     }
 
+    // Seeds whose Blackfire puddles once left bots standing: turning every frame from one way out of two Hypernovas to the
+    // other, until dead (the first) or adrift (the next three); at a puddle with both ways round as long, half the party in
+    // the fifth and the off tank in the sixth; and at a gap the map let paths into and the steering did not (the last three).
+    [TestCase(2017762471, PhysRangedDps, UcobP3BahamutPrimePart.SeventhUmbralEra)]
+    [TestCase(1000, MainTank, UcobP3BahamutPrimePart.Blackfire)]
+    [TestCase(1028, MeleeDpsA, UcobP3BahamutPrimePart.Blackfire)]
+    [TestCase(2001014, PhysRangedDps, UcobP3BahamutPrimePart.Blackfire)]
+    [TestCase(1001257, OffTank, UcobP3BahamutPrimePart.Blackfire)]
+    [TestCase(4001201, OffTank, UcobP3BahamutPrimePart.Blackfire)]
+    [TestCase(1006, PhysRangedDps, UcobP3BahamutPrimePart.Blackfire)]
+    [TestCase(2001071, CasterDps, UcobP3BahamutPrimePart.Blackfire)]
+    [TestCase(3001105, OffTank, UcobP3BahamutPrimePart.Blackfire)]
+    public void BotsAmongBlackfiresPuddlesKeepWalking(int seed, PartyRole player, UcobP3BahamutPrimePart part)
+    {
+        const int turnsRoundAtMost = 5;
+        const float standsAtMost = 1f;
+        const float withFarToGo = 1.5f;
+        const float standsWithin = 0.75f;
+        var startsAt = UcobP3BahamutPrimeParts.FightClock(part);
+        var turns = PerRole.All.ToDictionary(role => role, _ => 0);
+        var stood = PerRole.All.ToDictionary(role => role, _ => 0f);
+        var heading = new Dictionary<PartyRole, Vector2>();
+        var stands = new Dictionary<PartyRole, (Vector2 At, float Since)>();
+        var run = ScenarioRun.Execute(typeof(UcobP3BahamutPrimeScenario), 0, seed, new ScenarioRunOptions
+        {
+            PlayerRole = player,
+            WriteArtifactsOnFailure = false,
+            StopAt = B + 33f - startsAt,
+            Overrides = o => ((UcobP3BahamutPrimeStateOverrides)o).StartFrom = part,
+            Probe = p =>
+            {
+                if (p.Time + startsAt < BlackfireTowerBarsAt + 8f) return;
+                foreach (var role in PerRole.All)
+                {
+                    if (p.Member(role) is not { } member) continue;
+                    var at = new Vector2(member.Position.X, member.Position.Z);
+                    var walks = member.MoveDestination is { } to ? new Vector2(to.X, to.Z) - at : Vector2.Zero;
+                    if (heading.TryGetValue(role, out var before) && Vector2.Dot(before, walks) < 0f) turns[role]++;
+                    heading[role] = walks;
+                    if (walks.Length() < withFarToGo || !stands.TryGetValue(role, out var since) || Vector2.Distance(since.At, at) > standsWithin)
+                        stands[role] = (at, p.Time);
+                    else stood[role] = MathF.Max(stood[role], p.Time - since.Since);
+                }
+            },
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            foreach (var role in PerRole.All)
+            {
+                Assert.That(turns[role], Is.LessThanOrEqualTo(turnsRoundAtMost), $"{role}'s turns round");
+                Assert.That(stood[role], Is.LessThanOrEqualTo(standsAtMost), $"seconds {role} stood with far to go");
+            }
+        });
+    }
+
+    // Three puddles down and a fourth landing on the party, set by hand once Blackfire's own are gone. The nearest clear spot
+    // lies past a gap between two of them that the bots' steering won't enter.
+    [Test]
+    public void BotsLeaveAPuddleByAWayNoOtherBars()
+    {
+        const float landsAt = F - 1.5f;
+        Vector3[] down = [new(-0.11f, 0f, -2.40f), new(7.67f, 0f, 0.70f), new(-5.35f, 0f, 6.99f)];
+        Vector3 lands = new(-0.71f, 0f, 5.48f);
+        var startsAt = UcobP3BahamutPrimeParts.FightClock(UcobP3BahamutPrimePart.Fellruin);
+        var run = ScenarioRun.Execute(typeof(UcobP3BahamutPrimeScenario), 0, 1, new ScenarioRunOptions
+        {
+            WriteArtifactsOnFailure = false,
+            StopAt = landsAt + 5f - startsAt,
+            Overrides = o => ((UcobP3BahamutPrimeStateOverrides)o).StartFrom = UcobP3BahamutPrimePart.Fellruin,
+            Probe = p =>
+            {
+                if (!p.Crossed(landsAt - startsAt)) return;
+                var state = State(p);
+                foreach (var at in down)
+                {
+                    state.HypernovaAims.Add((at, landsAt - HypernovaPuddleAfter));
+                    state.Hypernovas.Show(p.World, at);
+                }
+                state.HypernovaAims.Add((lands, landsAt));
+                p.World.Events.Add(HypernovaPuddleAfter, () => state.Hypernovas.Show(p.World, lands));
+                foreach (var role in PerRole.All) Stand(p, role, new(-0.37f, 0f, 3.69f));
+            },
+        });
+
+        Assert.That(run.Passed, run.ToString);
+    }
+
     // ---- The whole phase
 
     [TestCase(MainTank)]
