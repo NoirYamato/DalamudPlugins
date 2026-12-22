@@ -24,8 +24,7 @@ using AnoMech.Scenarios.Ucob.P5GoldenBahamut;
 using AnoMech.Scenarios.Umad;
 using AnoMech.Scenarios.Umad.P1Kefka;
 using AnoMech.Scenarios.Umad.P2ForsakenKefka;
-using AnoMech.Scenarios.Umad.P3BlackHole;
-using AnoMech.Scenarios.Umad.P3LimitCut;
+using AnoMech.Scenarios.Umad.P3ExdeathChaos;
 using AnoMech.Scenarios.Umad.P4KefkaSays;
 using AnoMech.Scenarios.Umad.P5Celestriad;
 using AnoMech.Scenarios.Umad.P5Exaflares;
@@ -82,8 +81,7 @@ public sealed class ScenarioCatalog
     [
         new UmadP1KefkaScenario(),
         new UmadP2ForsakenKefkaScenario(),
-        new UmadP3LimitCutScenario(),
-        new UmadP3BlackHoleScenario(),
+        new UmadP3ExdeathChaosScenario(),
         new UmadP4KefkaSaysScenario(),
         new UmadP5FloodScenario(),
         new UmadP5CelestriadScenario(),

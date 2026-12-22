@@ -65,6 +65,10 @@ public static class EnemyActionEffects
     public static IEnemyActionEffect Push(Func<EnemyActionContext, SimCharacter, float?> distance, float speed, float? pushDelay = null, bool ignoresKbi = true)
         => new KnockbackEffect((ctx, target) => distance(ctx, target) is { } d ? (d, speed) : null, pushDelay, ignoresKbi);
 
+    // As the Push above, away from where the action's target stands instead of from the caster.
+    public static IEnemyActionEffect PushFromTarget(Func<EnemyActionContext, SimCharacter, float?> distance, float speed, float? pushDelay = null, bool ignoresKbi = true)
+        => new KnockbackEffect((ctx, target) => distance(ctx, target) is { } d ? (d, speed) : null, pushDelay, ignoresKbi, source: (ctx, _) => ctx.Origin.Position);
+
     // A scripted push straight out from the line the action runs along (its origin's facing), each
     // target to its own side: FRU Fatebreaker's Blastburn. Survivors only. `pushDelay` and `ignoresKbi`
     // as Knockback's.

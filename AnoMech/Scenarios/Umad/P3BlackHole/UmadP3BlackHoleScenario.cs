@@ -329,7 +329,11 @@ public sealed class UmadP3BlackHoleScenario : IMultiplayerReplayable
         clock.Add(99.18f, () => exdeath_4000414C?.Cast(ActionId.Aetherlink_Exdeath, animationLock: 3.1f));
         clock.Add(113.38f, () => exdeath_4000414C?.Cast(UmadActions.WhiteHole));
         clock.Add(143.61f, () => exdeath_4000414C?.Cast(ActionId.BlizzardIII_Cast, animationLock: 3.1f));
-        clock.Add(157.13f, () => exdeath_4000414C?.Cast(ActionId.BlizzardIII_Raidwide, animationLock: 4.1f));
+        clock.Add(157.13f, () =>
+        {
+            if (standing is not null) exdeath_4000414C?.Cast(UmadP3Actions.BlizzardIIIFreeze);
+            else exdeath_4000414C?.Cast(ActionId.BlizzardIII_Raidwide, animationLock: 4.1f);
+        });
         
         RunThunder(1, 42.63f, exdeath_4000414C);
         RunThunder(2, 83.94f, exdeath_4000414C);

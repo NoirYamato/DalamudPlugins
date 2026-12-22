@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using AnoMech.Core;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.SimObjects;
@@ -212,7 +213,7 @@ public static class UmadActions
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
         Effects =
         [
-            Damage(MagicVulns.VulnerableTo(UmadConstants.StatusId.LightningResistanceDownII, 1f), TankBuster.MinMit(0.60f)),
+            Damage(MagicVulns.VulnerableTo(UmadConstants.StatusId.LightningResistanceDownII, 1f), TankBuster.MinMit(UmadP3Constants.P3Mitigation.ThunderIII)),
             ApplyStatus(UmadConstants.StatusId.LightningResistanceDownII, 3.96f),
         ],
         Timing = new() { DamageDelay = 0.22f },
@@ -307,8 +308,8 @@ public static class UmadActions
         Cast = new() { AnimationLock = 3.1f },
         Effects =
         [
-            Push(VacuumWavePush, 40f, pushDelay: 1.06f),
-            new ConsumeWindEffect(),
+            Push((ctx, target) => WindPush(ctx.Caster.Position, target), 40f, pushDelay: 1.06f),
+            new ConsumeWindEffect(ctx => ctx.Caster.Position),
         ],
         Timing = new() { DamageDelay = 1.06f },
     };
@@ -317,12 +318,11 @@ public static class UmadActions
 
     // UNVERIFIED: Sideways. Players left with their wind after Vacuum Wave fly ~20y, as if windless,
     // and die to Stray Gusts when it runs out; facing sideways is the inferred cause, never observed.
-    private static WindFacing ClassifyWindFacing(EnemyActionContext ctx, SimCharacter target)
+    private static WindFacing ClassifyWindFacing(Vector3 from, SimCharacter target)
     {
         var headwind = target.HasStatus(UmadConstants.StatusId.Headwind);
         if (!headwind && !target.HasStatus(UmadConstants.StatusId.Tailwind)) return WindFacing.NoWind;
         var facing = target.Placement();
-        var from = ctx.Caster.Position;
         var toward = facing.IsLookingAt(from);
         var away = facing.IsLookingAwayFrom(from);
         if (headwind ? away : toward) return WindFacing.Correct;
@@ -330,7 +330,7 @@ public static class UmadActions
         return WindFacing.Sideways;
     }
 
-    private static float? VacuumWavePush(EnemyActionContext ctx, SimCharacter target) => ClassifyWindFacing(ctx, target) switch
+    internal static float WindPush(Vector3 from, SimCharacter target) => ClassifyWindFacing(from, target) switch
     {
         WindFacing.Correct => 10f,
         WindFacing.Opposite => 40f,
@@ -600,14 +600,15 @@ public static class UmadActions
         Timing = new() { DamageDelay = 0.64f },
     };
 
-    private sealed class ConsumeWindEffect : IEnemyActionEffect
+    // Takes the wind of whoever stood it from the point the action pushes from.
+    internal sealed class ConsumeWindEffect(Func<EnemyActionContext, Vector3> pushesFrom) : IEnemyActionEffect
     {
         public void Apply(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
         {
             foreach (var target in hits)
             {
                 if (ctx.IsKilled(target) || !target.IsAlive()) continue;
-                if (ClassifyWindFacing(ctx, target) is not (WindFacing.Correct or WindFacing.Opposite)) continue;
+                if (ClassifyWindFacing(pushesFrom(ctx), target) is not (WindFacing.Correct or WindFacing.Opposite)) continue;
                 ctx.RemoveStatusAtImpact(target, UmadConstants.StatusId.Headwind);
                 ctx.RemoveStatusAtImpact(target, UmadConstants.StatusId.Tailwind);
             }
