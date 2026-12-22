@@ -100,10 +100,10 @@ $Buckets = @(
     @{ Name = 'uwu'; Terms = @('FullyQualifiedName~AnoMech.Tests.Uwu&FullyQualifiedName!~HumanTests'); Seconds = 9; Phase = 'Uwu' }
     @{ Name = 'ucob'; Terms = @('FullyQualifiedName~AnoMech.Tests.Ucob'); Seconds = 218; Phase = 'Ucob' }
     @{ Name = 'fru'; Terms = @('FullyQualifiedName~AnoMech.Tests.Fru'); Seconds = 250; Phase = 'Fru' }
+    @{ Name = 'dmu'; Terms = @('FullyQualifiedName~AnoMech.Tests.Umad'); Seconds = 135; Phase = 'Dmu' }
     @{ Name = 'debug-bot-replay'; Terms = @('FullyQualifiedName~DebugBotReplayTests'); Seconds = 90 }
     @{ Name = 'peer-parity'; Terms = @('FullyQualifiedName~PeerParityTests'); Seconds = 49 }
-    @{ Name = 'catalog-black-hole'; Terms = @("$Catalog&Name~Dancing&Name~Black"); Seconds = 35; Seeds = 'SunnySeeds' }
-    @{ Name = 'catalog-dancing'; Terms = @("$Catalog&Name~Dancing&Name!~Black"); Seconds = 74; Seeds = 'SunnySeeds' }
+    @{ Name = 'catalog-dmu'; Terms = @("$Catalog&Name~Dancing"); Seconds = 125; Seeds = 'SunnySeeds'; Phase = 'Dmu' }
     @{ Name = 'catalog-top'; Terms = @("$Catalog&Name~Protocol"); Seconds = 78; Seeds = 'SunnySeeds' }
     @{ Name = 'catalog-fru'; Terms = @("$Catalog&Name~Futures&Name!~Replay"); Seconds = 47; Seeds = 'SunnySeeds'; Phase = 'Fru' }
     @{ Name = 'catalog-tea'; Terms = @("$Catalog&Name~Alexander&Name!~Replay"); Seconds = 52; Seeds = 'SunnySeeds' }
@@ -111,7 +111,7 @@ $Buckets = @(
     @{ Name = 'catalog-ucob'; Terms = @("$Catalog&Name~Unending&Name!~Replay"); Seconds = 80; Seeds = 'SunnySeeds'; Phase = 'Ucob' }
     @{ Name = 'catalog-other'; Terms = @("$Catalog&Name!~Dancing&Name!~Protocol&Name!~Futures&Name!~Alexander&Name!~Refrain&Name!~Unending&Name!~Replay"); Seconds = 9; Seeds = 'SunnySeeds' }
     @{ Name = 'pause'; Terms = @('FullyQualifiedName~GamePauseTests'); Seconds = 79; Seeds = 'PauseSeeds' }
-    @{ Name = 'rest'; Terms = @(); Seconds = 353; QuickSeconds = 329 }
+    @{ Name = 'rest'; Terms = @(); Seconds = 325; QuickSeconds = 301 }
 )
 
 # Heavy human suites: every seat scripted through every roll.
@@ -126,8 +126,8 @@ $LeftOut = @()
 # A phase's own classes, and the catalog-wide tests' cases for its scenarios ("The Omega Protocol - P3 ..."). TEA's P3 and
 # P4 have their own: their classes are TeaP3* (upstream Wormhole's, off the menu, and Alexander Prime's) and TeaP4*, the family pieces'
 # (TeaPlaintsTests and the like) left out, and each tea-p3-* and tea-p4-* bucket carries its phase as TOP's buckets carry
-# theirs. TEA's other buckets carry their phase too (TeaP1, TeaP2), as UCoB's, UWU's and FRU's carry theirs (Ucob, Uwu,
-# Fru, their sunny days included), which no -Phase offers, so they drop out of every phase's run.
+# theirs. TEA's other buckets carry their phase too (TeaP1, TeaP2), as UCoB's, UWU's, FRU's and DMU's carry theirs (Ucob, Uwu,
+# Fru, Dmu, their sunny days included), which no -Phase offers, so they drop out of every phase's run.
 $PhaseTerms = @{
     P1 = @('FullyQualifiedName~AnoMech.Tests.TopP1', 'Name~Protocol&Name~P1')
     P2 = @('FullyQualifiedName~AnoMech.Tests.TopP2', 'Name~Protocol&Name~P2')

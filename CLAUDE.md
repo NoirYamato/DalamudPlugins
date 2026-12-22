@@ -453,11 +453,11 @@ detached worktree.
     runs once, a new one included. When the shards' times drift apart, refresh the bucket times or split a bucket, and
     give a new fight's tests buckets of their own, or they pile into the rest's shard; keep `[Explicit]` tests out of
     every bucket, since a filter that selects one can run it. The catalog's sunny days are split by family
-    (`catalog-top`, `catalog-dancing`, `catalog-black-hole`, `catalog-fru`, `catalog-tea`, `catalog-uwu`,
+    (`catalog-top`, `catalog-dmu`, `catalog-fru`, `catalog-tea`, `catalog-uwu`,
     `catalog-ucob`, `catalog-other`), and the Wormhole human suite has a bucket of its own (`tea-p3-wormhole-human`).
     UWU's tests have `uwu-p4-human` (Ultima's human suite), `uwu-human` (the other primals' human suites) and `uwu`
     (every other `Uwu*` class), UCoB's have `ucob` (every `Ucob*` class) and FRU's `fru` (every `Fru*` class,
-    upstream's drills' and NoirMech's phases'); until UCoB and UWU had theirs, all of them fell to the rest, whose shard ran about 17 minutes past the others (the 0.5.2.17 gate: 46:25 against about 28:30). Every
+    upstream's drills' and NoirMech's phases') and DMU's `dmu` (every `Umad*` class); until UCoB and UWU had theirs, all of them fell to the rest, whose shard ran about 17 minutes past the others (the 0.5.2.17 gate: 46:25 against about 28:30). Every
     bucket's time, and the rest's quick time (its part outside the human suites), is the sum of its tests' durations
     with every shard busy in the PC's full gate at 3e601160 (0.5.2.17, `TestResults\gate\20261216-014019-full`), so
     `-Plan`'s seconds are the PC gate's. A test that ran after the other shards had finished ran about 1.5 times as
@@ -466,10 +466,11 @@ detached worktree.
     gate's busy stretch at b86ddacd, times 1.14, the PC's time over the cloud's for the tests both ran busy. To
     refresh them, add up each bucket's `UnitTestResult` durations over a green full gate's `shard*.trx`, counting a
     test that ran after the first shard finished as above. Every `tea-p*` bucket carries its phase (`TeaP1` to
-    `TeaP4`) as TOP's carry theirs (`catalog-tea` carries none), and UWU's, UCoB's and FRU's carry `Uwu`, `Ucob` and
-    `Fru`, their sunny days' buckets included; only `TeaP3` and `TeaP4` are a `-Phase`, so the others drop out of every
+    `TeaP4`) as TOP's carry theirs (`catalog-tea` carries none), and UWU's, UCoB's, FRU's and DMU's carry `Uwu`, `Ucob`,
+    `Fru` and `Dmu`, their sunny days' buckets included; only `TeaP3` and `TeaP4` are a `-Phase`, so the others drop out of every
     phase's run. `fru`'s 250 s is an estimate, from its 187 s in a cloud process of its own scaled as above, and the
-    rest's lost upstream's FRU tests' 20 s: refresh both from a cloud gate's times scaled as above.
+    rest's lost upstream's FRU tests' 20 s; `dmu`'s and `catalog-dmu`'s are their times beside `fru`'s in the cloud, scaled as it
+    was, and the rest's lost the DMU drills' 28 s: refresh all of them from a cloud gate's times scaled as above.
     Upstream's ignored `LinkInterruptionTests` (Merging) have no bucket: they fall to the rest, skipped. Upstream's DSR
     P3 Nidhogg, from v0.5.2.0, has none either: its sunny days fall to `catalog-other`, its pause sweep to `pause`,
     its `PeerParityTests` cases to `peer-parity` and its `DebugBotReplayTests` cases to `debug-bot-replay`, and its
