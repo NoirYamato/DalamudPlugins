@@ -4662,8 +4662,12 @@ six trios, Quickmarch (Q = T + 28.45), Blackfire (B = Q + 41.14), Fellruin (F = 
   from Nael, the towers by role (tank 45, healer 135 off Nael, DPS 225 and 315); after the towers the off tank holds him
   with the party at least 75 degrees away (the guides' tank right, party left, else the most room), everyone walking
   round the Hypernova puddles on a 1 y grid (`UcobP3PuddleMap`, a breadth-first search a walker in a blocked cell joins
-  at its nearest open neighbour), and from B + 33 to the last breath the party neither stands nor walks within 60
-  degrees of the tank. Fellruin by the guides' spots round Nael and the neurolinks.
+  at its nearest open neighbour, its paths there as far off a puddle as the bots' steering keeps; a bot keeps to the
+  side of a puddle it set off round, and to the way out of one until that closes or another gets a yalm nearer, as
+  picking afresh every frame left bots turning on the spot where two were as near,
+  `BotsAmongBlackfiresPuddlesKeepWalking` and `BotsLeaveAPuddleByAWayNoOtherBars`), and from B + 33 to the last breath
+  the party neither stands nor walks within 60 degrees of the tank. Fellruin by the guides' spots round Nael and the
+  neurolinks.
   Heavensfall: the party in the middle until the markers, then 19 y out (16 y if crowded) by seat, clear of both dive
   lines; twisters step 3.5 y in; each seat rides the knockback from 7.5 y out on its tower's line (left seats take the
   towers left of Nael from L1 down, right seats the right ones from R1 up) and stands 20.5 y out in it. The cone dance

@@ -26,6 +26,9 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
     private const int SearchDirections = 24;
     private const float SidesApart = 1.5f;
     private const float PathsGraze = 0.2f;
+    private const float CaughtPast = 0.2f;
+    private const float WayOutNearerBy = 1f;
+    private const float StepReached = 0.5f;
     private static readonly Vector2 HoldsHimAfterBlackfire = new(3.5f, 1f);
     private static readonly Vector2 PartyAfterBlackfire = new(-5f, 1f);
     private const float TurnsHimFrom = 75f;
@@ -44,8 +47,11 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
     private float hazardsAt = float.NaN;
     private List<(Vector2 At, float Keep)>? hazards;
     private UcobP3PuddleMap? map;
+    private UcobP3PuddleMap? walkMap;
     private readonly Dictionary<PartyRole, Vector2> goals = [];
     private readonly Dictionary<PartyRole, Vector2> settledGoals = [];
+    private readonly Dictionary<PartyRole, Vector2> waysOut = [];
+    private readonly Dictionary<PartyRole, (UcobP3PuddleMap Map, Vector2 Goal, Vector2 Step)> steps = [];
     private Vector2? heldFrom;
     private Stretch? stretch;
 
@@ -77,23 +83,55 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
             stretch = along;
             goals.Clear();
             settledGoals.Clear();
+            waysOut.Clear();
+            steps.Clear();
             heldFrom = null;
         }
         var holder = Holder(holderBefore);
         if (Member(seat) is not { } me) return Middle;
         var from = Flat(me.Position);
-        if (!IsClear(from, Hazards(now))) return Clear(from, now);
-        if (seat == holder) return Map(now).NextStep(from, TankGoal(holder, now));
-        var step = Map(now).NextStep(from, PartyGoal(seat, now));
+        if (IsCaught(from, Hazards(now))) return WayOut(seat, from, now);
+        waysOut.Remove(seat);
+        if (seat == holder) return StepToward(seat, from, TankGoal(holder, now), now);
+        var step = StepToward(seat, from, PartyGoal(seat, now), now);
         if (now < along.BreathsFrom || now >= along.BreathsUntil || Member(holder) is not { } tank) return step;
         var faces = new List<Vector2> { Flat(tank.Position) - Bahamut };
         if (heldFrom is { } held && world.Party.IsBotDriven(tank)) faces.Add(held - Bahamut);
         bool InTheBreath(Vector2 spot) => faces.Any(face => AngleBetween(spot - Bahamut, face) < StaysOutOfTheBreath);
         if (InTheBreath(from)) return TryClear(from, now, spot => !InTheBreath(spot), from) ?? step;
         var length = Vector2.Distance(from, step);
-        for (var walked = SearchStep; walked < length; walked += SearchStep)
-            if (InTheBreath(Vector2.Lerp(from, step, walked / length))) return from;
-        return InTheBreath(step) ? from : step;
+        var breathed = InTheBreath(step);
+        for (var walked = SearchStep; walked < length && !breathed; walked += SearchStep)
+            breathed = InTheBreath(Vector2.Lerp(from, step, walked / length));
+        if (!breathed) return step;
+        steps.Remove(seat);
+        return from;
+    }
+
+    // The nearest way out no other hazard bars. A bot keeps the one it picked until it is closed or another is nearer by
+    // WayOutNearerBy: between two puddles the nearest lie on opposite sides, and a bot picking afresh every frame turned
+    // from one to the other where it stood until it died.
+    private Vector2 WayOut(PartyRole seat, Vector2 from, float now)
+    {
+        var map = WalkMap(now);
+        var nearest = TryClear(from, now, spot => map.InSight(from, spot)) ?? Clear(from, now);
+        if (waysOut.TryGetValue(seat, out var picked) && IsClear(picked, Hazards(now))
+            && Vector2.Distance(from, picked) < Vector2.Distance(from, nearest) + WayOutNearerBy)
+            return picked;
+        return waysOut[seat] = nearest;
+    }
+
+    // The next step of a bot's path, which keeps to the side of a puddle it set off round: with both sides as long, the path
+    // flipped from one to the other as the bot crossed between two of the map's cells, and it got nowhere.
+    private Vector2 StepToward(PartyRole seat, Vector2 from, Vector2 goal, float now)
+    {
+        var around = WalkMap(now);
+        var step = around.NextStep(from, goal);
+        if (steps.TryGetValue(seat, out var last) && last.Map == around && last.Goal == goal && Vector2.Dot(last.Step - from, step - from) < 0f
+            && Vector2.Distance(from, last.Step) > StepReached && around.InSight(from, last.Step))
+            return last.Step;
+        steps[seat] = (around, goal, step);
+        return step;
     }
 
     private Vector2 PartyGoal(PartyRole seat, float now)
@@ -119,7 +157,7 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
                 ? now < breathsFrom ? new[] { PartyGoal(seat, now) } : new[] { PartyGoal(seat, now), Flat(Member(seat)!.Position) }
                 : new[] { Flat(Member(seat)!.Position) }).ToList();
         float Clearance(Vector2 spot) => others.Count == 0 ? 180f : others.Min(other => AngleBetween(spot, other));
-        var reached = Map(now).From(from);
+        var reached = WalkMap(now).From(from);
         if (heldFrom is { } kept && IsClear(kept, hazards) && UcobP3PuddleMap.Reaches(reached, kept) && Clearance(kept) >= KeepsHisSpotWhile)
             return kept;
         if (TryClear(frame.At(HoldsHimAfterBlackfire), now, spot => frame.X(spot) >= SidesApart && Clearance(spot) >= TurnsHimFrom, from) is { } preferred)
@@ -180,6 +218,16 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
         return map;
     }
 
+    // The regroup's map, whose paths keep as far off each hazard as a bot's walk does (its obstacle's margin and the
+    // steering's, KeepsClear in all): on the closer one bots made for gaps the steering would not enter, and waited there
+    // until a puddle went. Heavensfall's seconds are too few for the longer way round, so it keeps the closer one.
+    private UcobP3PuddleMap WalkMap(float now)
+    {
+        var hazards = Hazards(now);
+        if (walkMap is null || !walkMap.Hazards.SequenceEqual(hazards)) walkMap = new UcobP3PuddleMap(hazards, WallKeepsOff, noDeeper: true);
+        return walkMap;
+    }
+
     private Vector2 Clear(Vector2 want, float now, Func<Vector2, bool>? fits = null) => TryClear(want, now, fits) ?? InsideTheWall(want);
 
     private static float Margin(Vector2 spot, List<(Vector2 At, float Keep)> hazards)
@@ -187,11 +235,15 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
 
     private static bool IsClear(Vector2 spot, List<(Vector2 At, float Keep)> hazards) => Margin(spot, hazards) >= 0f;
 
+    // A bot walking along a puddle's edge drifts a hair over it, and isn't caught for that: stepping it back off its path
+    // every few frames made it jitter all the way round.
+    private static bool IsCaught(Vector2 spot, List<(Vector2 At, float Keep)> hazards) => Margin(spot, hazards) < -CaughtPast;
+
     private Vector2? TryClear(Vector2 want, float now, Func<Vector2, bool>? fits = null, Vector2? from = null)
     {
         var hazards = Hazards(now);
-        if (from is { } inside && !IsClear(inside, hazards)) return Clear(inside, now);
-        var reached = from is { } start ? Map(now).From(start) : null;
+        if (from is { } inside && IsCaught(inside, hazards)) return Clear(inside, now);
+        var reached = from is { } start ? WalkMap(now).From(start) : null;
         bool Fits(Vector2 spot) => spot.Length() <= WallKeepsOff && (fits?.Invoke(spot) ?? true) && (reached is null || UcobP3PuddleMap.Reaches(reached, spot));
         want = InsideTheWall(want);
         if (IsClear(want, hazards) && Fits(want)) return want;

@@ -42,8 +42,11 @@ public sealed partial class UcobP3BahamutPrimeLpduAi : IScenarioAi<UcobP3Bahamut
         hazardsAt = float.NaN;
         hazards = null;
         map = null;
+        walkMap = null;
         goals.Clear();
         settledGoals.Clear();
+        waysOut.Clear();
+        steps.Clear();
         heldFrom = null;
         stretch = null;
         diveSpread = null;

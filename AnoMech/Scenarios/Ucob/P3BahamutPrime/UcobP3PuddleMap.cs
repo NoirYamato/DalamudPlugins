@@ -15,19 +15,23 @@ internal sealed class UcobP3PuddleMap
 
     private const float SightStep = 0.5f;
     private const float StepsOutWithin = 3f;
+    private const float EdgeSlack = 0.05f;
 
     private readonly IReadOnlyList<(Vector2 At, float Keep)> hazards;
     private readonly Func<Vector2, bool>? alsoBlocks;
+    private readonly bool noDeeper;
     private readonly bool[] blocked = new bool[Size * Size];
     private readonly Dictionary<int, int[]> fromCell = [];
 
     public IReadOnlyList<(Vector2 At, float Keep)> Hazards => hazards;
 
-    // `alsoBlocks` shuts more floor than the hazards' circles, such as a stretch about to be struck.
-    public UcobP3PuddleMap(IReadOnlyList<(Vector2 At, float Keep)> hazards, float wall, Func<Vector2, bool>? alsoBlocks = null)
+    // `alsoBlocks` shuts more floor than the hazards' circles, such as a stretch about to be struck. With `noDeeper` a
+    // walker inside a hazard, or a hair over its edge, may walk out of it or along it but no deeper in.
+    public UcobP3PuddleMap(IReadOnlyList<(Vector2 At, float Keep)> hazards, float wall, Func<Vector2, bool>? alsoBlocks = null, bool noDeeper = false)
     {
         this.hazards = hazards;
         this.alsoBlocks = alsoBlocks;
+        this.noDeeper = noDeeper;
         for (var y = 0; y < Size; y++)
             for (var x = 0; x < Size; x++)
             {
@@ -117,8 +121,9 @@ internal sealed class UcobP3PuddleMap
     {
         foreach (var (at, keep) in hazards)
         {
-            if (Vector2.Distance(from, at) < keep) continue;
-            if (DistanceToSegment(at, from, to) < keep) return false;
+            var off = Vector2.Distance(from, at);
+            if (off < keep && !noDeeper) continue;
+            if (DistanceToSegment(at, from, to) < MathF.Min(keep, off - EdgeSlack)) return false;
         }
         if (alsoBlocks is null) return true;
         var length = Vector2.Distance(from, to);
