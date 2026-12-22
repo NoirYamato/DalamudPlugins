@@ -13,7 +13,8 @@ internal sealed class UmadPlayed
 
     private UmadPlayed(IReadOnlyList<Dictionary<string, string>> rows) => this.rows = rows;
 
-    public static UmadPlayed Of<TScenario, TOverrides>(int seed, Action<TOverrides>? set = null, PartyRole? player = null, float? stopAt = null)
+    public static UmadPlayed Of<TScenario, TOverrides>(int seed, Action<TOverrides>? set = null, PartyRole? player = null, float? stopAt = null,
+        Action<ScenarioProbe>? probe = null)
         where TScenario : IScenario
     {
         SimTimeline? timeline = null;
@@ -22,7 +23,11 @@ internal sealed class UmadPlayed
             WriteArtifactsOnFailure = false,
             StopAt = stopAt,
             Overrides = o => set?.Invoke((TOverrides)o),
-            Probe = p => timeline ??= p.Fake.Timeline,
+            Probe = p =>
+            {
+                timeline ??= p.Fake.Timeline;
+                probe?.Invoke(p);
+            },
         };
         if (player is { } seat) options = options with { PlayerRole = seat };
         var run = ScenarioRun.Execute(typeof(TScenario), 0, seed, options);
@@ -33,6 +38,8 @@ internal sealed class UmadPlayed
     public List<Dictionary<string, string>> Abilities(uint actionId) => Of("ability", actionId);
 
     public List<Dictionary<string, string>> Casts(uint actionId) => Of("cast", actionId);
+
+    public List<Dictionary<string, string>> Gains(ushort statusId) => Of("status_gain", statusId);
 
     private List<Dictionary<string, string>> Of(string kind, uint id) => rows.Where(r => r["kind"] == kind && r["id"] == $"{id}").ToList();
 

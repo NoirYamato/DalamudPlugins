@@ -25,6 +25,7 @@ internal static class ScenarioRenames
         [Top + "P5 Sigma"] = Top + "P5 Run: Dynamis",
         [Top + "P5 Omega"] = Top + "P5 Run: Dynamis",
         [Umad + "P1 Tele-trouncing"] = Umad + "P1 Kefka",
+        [Umad + "P2 Forsaken"] = Umad + "P2 Forsaken Kefka",
     };
 
     // The entry a last pick saved under `fullName` now names.

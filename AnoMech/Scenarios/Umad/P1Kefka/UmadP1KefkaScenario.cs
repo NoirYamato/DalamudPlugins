@@ -26,8 +26,6 @@ public sealed class UmadP1KefkaScenario : IScenario, IStartsFromAPart
         75.49f, 81.56f, 89.63f, 92.67f, 100.75f, 103.78f, 106.85f, 109.87f, 112.90f, 115.93f, 118.96f, 121.99f, 125.02f,
         128.05f, 136.11f, 139.14f, 142.17f, 146.91f,
     ];
-    // UNVERIFIED: his auto-attack's reach past both hitboxes.
-    private const float AutoAttackReach = 3.5f;
 
     private static readonly (float At, uint Line)[] LinesAt =
     [
@@ -98,9 +96,7 @@ public sealed class UmadP1KefkaScenario : IScenario, IStartsFromAPart
     private PhaseClock clock = null!;
     private IScenarioAi<UmadP1KefkaState>? strat;
     private SimEnemy? kefka;
-    // Whom he was on before his current target, which Revolting Ruin's second hit goes to.
-    private SimCharacter? lastTarget;
-    private SimCharacter? target;
+    private UmadBoss boss = null!;
     // Invisible Graven Images, a statue's part each: they hold its tethers and cast from where it stands.
     private readonly List<SimEnemy> images = [];
     private readonly UmadP1Statues statues = new();
@@ -121,7 +117,6 @@ public sealed class UmadP1KefkaScenario : IScenario, IStartsFromAPart
         puddles.Clear();
         puddlesDropped = 0;
         trapped.Clear();
-        lastTarget = target = null;
         teleTrouncingPlays = false;
         teleTrouncing.Clear();
 
@@ -129,7 +124,7 @@ public sealed class UmadP1KefkaScenario : IScenario, IStartsFromAPart
             BNpcBaseId: BNpcBaseId.KefkaP3, NameId: BNpcNameId.Kefka, Level: 100, Targetable: true,
             EnemyList: EnemyListMode.Always, Visibility: SpawnVisibility.Visible,
             Placement: new Placement(Vector3.Zero, MathF.PI), LayoutId: BNpcLayoutId.KefkaP3));
-        kefka?.SetProvokable(true);
+        boss = new UmadBoss(world, kefka, UmadP1KefkaParts.StartsOn(state.StartsWith));
         state.Kefka = kefka;
         for (var i = 0; i < PerRole.All.Count(); i++)
             if (SpawnGravenImage() is { } image) images.Add(image);
@@ -145,8 +140,6 @@ public sealed class UmadP1KefkaScenario : IScenario, IStartsFromAPart
         clock.Add(UmadP1KefkaParts.FightClock(UmadP1KefkaPart.TeleTrouncing), TeleTrouncing);
     }
 
-    private static SimCharacter? Living(SimCharacter? character) => character is not null && character.IsAlive() ? character : null;
-
     private SimEnemy? SpawnGravenImage() => world.SpawnEnemy(new EnemySpawnConfig(
         BNpcBaseId: BNpcBaseId.GravenImage, NameId: BNpcNameId.GravenImage, Level: 100, Targetable: false,
         EnemyList: EnemyListMode.Never, Visibility: SpawnVisibility.InvisibleHelper,
@@ -155,21 +148,9 @@ public sealed class UmadP1KefkaScenario : IScenario, IStartsFromAPart
     public void Tick(float delta, float elapsed)
     {
         strat?.Tick(state, world, delta);
-        if (!teleTrouncingPlays || target is null) FaceTheTarget();
+        boss.Tick(turns: !teleTrouncingPlays);
         if (teleTrouncingPlays) teleTrouncing.Tick(delta, elapsed);
         else TickPuddles();
-    }
-
-    private void FaceTheTarget()
-    {
-        if (kefka is not { Targetable: true } it || it.PacketSpawnPending) return;
-        if (Living(it.Target) is not { } on)
-        {
-            if (LivingOrNext(UmadP1KefkaParts.StartsOn(state.StartsWith)) is { } next) it.SetTarget(next, follow: false);
-            return;
-        }
-        if (on != target) (lastTarget, target) = (target, on);
-        it.KeepFacing(on);
     }
 
     public void OnActionResolved(ActionResolved resolved)
@@ -181,8 +162,8 @@ public sealed class UmadP1KefkaScenario : IScenario, IStartsFromAPart
 
     private void TheBoss()
     {
-        foreach (var at in SwingsAt) clock.Add(at, Swing);
-        foreach (var (at, line) in LinesAt) clock.Add(at, () => Say(line));
+        foreach (var at in SwingsAt) clock.Add(at, () => boss.Swing(UmadActions.AutoAttack, animationVariation: 1));
+        foreach (var (at, line) in LinesAt) clock.Add(at, () => boss.Say(line));
         foreach (var at in RuinsAt)
         {
             clock.Add(at, Ruin);
@@ -194,37 +175,24 @@ public sealed class UmadP1KefkaScenario : IScenario, IStartsFromAPart
         foreach (var at in HyperdrivesAt)
             clock.Add(at, () =>
             {
-                if (Living(kefka?.Target) is { } on) kefka?.Cast(UmadP1Actions.Hyperdrive, on);
+                if (boss.Target is { } on) kefka?.Cast(UmadP1Actions.Hyperdrive, on);
             });
-    }
-
-    // The battle talk names its speaker by entity id.
-    private void Say(uint line)
-    {
-        if (kefka is { } it) world.Map.DirectorUpdate(0x80000027U, line, 0x2U, 0x1BDBU, it.EntityId);
-    }
-
-    private void Swing()
-    {
-        if (kefka is not { Targetable: true } it || Living(it.Target) is not { } on) return;
-        if (Vector2.Distance(Flat(it.Position), Flat(on.Position)) > it.HitboxRadius + on.HitboxRadius + AutoAttackReach) return;
-        it.Cast(UmadActions.AutoAttack, on, animationVariation: 1);
     }
 
     private void Ruin()
     {
-        if (kefka is not { } it || Living(it.Target) is not { } on) return;
+        if (kefka is not { } it || boss.Target is not { } on) return;
         on.AttachLockonVfx(P1LockonId.TankBuster);
         it.Cast(UmadP1Actions.RevoltingRuin, on);
     }
 
+    // To whoever he was on before his current target.
     private void SecondRuin()
     {
-        if (kefka is not { } it) return;
-        var second = Living(lastTarget != it.Target ? lastTarget : null)
-            ?? new[] { PartyRole.MainTank, PartyRole.OffTank }.Select(world.Party.Get).FirstOrDefault(tank => tank != it.Target && tank.IsAlive())
-            ?? Living(it.Target);
-        if (second is not null) it.Cast(UmadP1Actions.RevoltingRuinSecond, second);
+        var second = UmadBoss.Living(boss.LastTarget != kefka?.Target ? boss.LastTarget : null)
+            ?? new[] { PartyRole.MainTank, PartyRole.OffTank }.Select(world.Party.Get).FirstOrDefault(tank => tank != kefka?.Target && tank.IsAlive())
+            ?? boss.Target;
+        if (second is not null) kefka?.Cast(UmadP1Actions.RevoltingRuinSecond, second);
     }
 
     private void GravenImageOne()
@@ -514,9 +482,6 @@ public sealed class UmadP1KefkaScenario : IScenario, IStartsFromAPart
 
     private IEnumerable<SimCharacter> Members(IEnumerable<PartyRole> seats)
         => seats.Select(world.Party.Get).OfType<SimCharacter>().Where(member => member.IsAlive());
-
-    private SimCharacter? LivingOrNext(PartyRole seat)
-        => Living(world.Party.Get(seat)) ?? Members(PerRole.All).FirstOrDefault();
 
     private static Vector2 Flat(Vector3 v) => new(v.X, v.Z);
 

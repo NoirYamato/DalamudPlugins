@@ -5034,6 +5034,30 @@ colossus and images); its own tests still run it alone. Built and tested in the 
   Kefka, the tethers' source, the towers, the puddles' look before and after they can be taken, the Trap's status
   timers, his five lines, and the walk into Tele-trouncing.
 
+## DMU P2 Forsaken Kefka
+`Scenarios/Umad/P2ForsakenKefka/`, "Forsaken Kefka", in `UmadZone.P2` (weather 79, 89 through Forsaken, BGM 20292): from the
+six-winged Kefka's appearing to the throw that ends him. One strat, EU `[LPDU] Light PF` (`UmadP2ForsakenKefkaLpduAi`), from the
+LPDU raidplans 142oXOZpPc_jh3dd, A0xlCay835pm5qxs and 9aBIH3XPTrBlP2H9 and the LPDU tank sheet. Party-only. Upstream's
+Forsaken drill left the menu and plays as this one's middle (`UmadP2ForsakenScenario.Play` on the run's own Kefka, with
+its "[LPDU] Buddies" bots); its own tests still run it alone. Built and tested in the cloud only.
+- The clock runs from his appearing (`UmadP2ForsakenKefkaParts`, Start from: Pull 0, Forsaken 18, Trines 135); the times are
+  the medians of public clears. He stays in the middle on whoever last provoked him (`UmadBoss`, shared with P1), the main tank
+  to begin with, and turns to the party only for All Things Ending. The clones hit just before Kefka's own End.
+- Ultimate Embrace (12, 169) is shared by both tanks; one alone needs an invulnerability.
+- Trine: seven triangles (`UmadP2TrineLattice`), six on a ring and one under him, each bursting at its three corners: three
+  of the ring, then one, then the last two with the middle one. A burst leaves a Damage Down and kills no one. The
+  north-west one is laid as if it pointed the other way, as in the game.
+- Wings of Destruction: the half under the glowing wing (152), then a buster each on the nearest and the furthest (162.34).
+- Bots: everyone waits in the middle for the first burst; the party takes the first burst Trine clockwise from A, the far tank the
+  wall at the first counterclockwise from 1, and the near tank the closest spot to the middle Trine clear of every burst and of the others.
+- Settings: Start from, Forsaken's three rows, the first Trines' pattern, the glowing wing, the close tank; internal pins for tests.
+- Tests: `UmadP2ForsakenKefkaScenarioTests` (each rule, every seat, each later start against a whole run of the same roll).
+- UNVERIFIED: the Trines' layout, entity and Arg2 ids and when they are laid (a wrong layout id could leave them
+  undrawn), how likely each pattern is, Aero III Assault's throw speed, how the two Kefkas change places at 174.5, his
+  arrival, his auto-attack's reach. Left out: Down for the Count and the cut-scene's arena.
+- In-game checks owed: first that the Trines show and burst where the hits are, then the wing's glow and side, the Embrace marker,
+  his two lines, the flash as he leaves and the jester's throw.
+
 ## FRU P1 Fatebreaker
 `Scenarios/Fru/P1Fatebreaker/`, "Fatebreaker", in NoirMech's `FruZone.P1` phase (weather 2, Fair Skies, the only one
 in the zone's weather table, which the client draws the arena in on entering; it ran on the Usurper's 35 until

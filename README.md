@@ -36,17 +36,7 @@ As this feature is still in beta, some edge cases and less common interactions m
 All using default NA pf strats unless noted otherwise:
 - Dancing Mad (Ultimate)
     - P1 Kefka _EU_ \[LPDU\] Light PF: the [Graven Images](https://raidplan.io/plan/_5FyPYATLhNYkq8S) and [Tele-trouncing](https://raidplan.io/plan/saC2CjTaXmSApm6y), from the pull to his leaving, starting at any of its four parts (no health or enrage); Tele-trouncing _by [Evernow](https://github.com/Evernow)_
-    - P2 Forsaken
-      - NA
-        - [Kroxy-Rinon 341 (Center/N Stacks) melee adjust](https://raidplan.io/plan/UATE__aDcw1-bgVv)
-        - [South Adjust 341](https://raidplan.io/plan/uq7zdjvuu7uuw8fj)
-        - diamond markers or week one positions
-      - EU _by [Wydox](https://github.com/Wydox)_
-        - [\[LPDU\] Buddies](https://raidplan.io/plan/142oXOZpPc_jh3dd)
-        - [\[Old\] p3Z Buddy Meow](https://raidplan.io/plan/lZWqxfxvyhF9sp3Z)
-        - [\[Old\] zP6 South adjust](https://raidplan.io/plan/rtc1FcuZFMuyBzP6)
-      - JP _by [altair9x](https://github.com/altair9x)_
-        - [Yan](https://yan-flash.com/ultimate/yosei-ranbu#ult-phase-2)
+    - P2 Forsaken Kefka _EU_ \[LPDU\] Light PF: [Forsaken](https://raidplan.io/plan/142oXOZpPc_jh3dd), [Trines](https://raidplan.io/plan/A0xlCay835pm5qxs) and [Wings of Destruction](https://raidplan.io/plan/9aBIH3XPTrBlP2H9), from his appearing to the throw, starting at any of its three parts (no health or enrage); Forsaken's bots _by [Wydox](https://github.com/Wydox)_
     - P3 Limit Cut _by [Evernow](https://github.com/Evernow)_
     - P3 Black Hole _old bh (single tethers, n/s stomps)_
       - D>S>A

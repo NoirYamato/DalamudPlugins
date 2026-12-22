@@ -21,6 +21,7 @@ using AnoMech.Scenarios.Ucob.P3BahamutPrime;
 using AnoMech.Scenarios.Ucob.P4TwintaniaNael;
 using AnoMech.Scenarios.Ucob.P5GoldenBahamut;
 using AnoMech.Scenarios.Umad.P1Kefka;
+using AnoMech.Scenarios.Umad.P2ForsakenKefka;
 using AnoMech.Scenarios.Uwu.P1Garuda;
 using AnoMech.Scenarios.Uwu.P2Ifrit;
 using AnoMech.Scenarios.Uwu.P3Titan;
@@ -59,6 +60,7 @@ public class StartFromTests
         typeof(FruP4UsurperOracleScenario),
         typeof(FruP5PandoraScenario),
         typeof(UmadP1KefkaScenario),
+        typeof(UmadP2ForsakenKefkaScenario),
     ];
 
     [Test]

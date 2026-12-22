@@ -74,10 +74,10 @@ public static class UmadP1Constants
         public static readonly Vector3 VitrophyreStatue = new(26f, 7f, -58.5f);
     }
 
-    // How much of each tank hit has to go for a tank at full health to live it.
+    // How much of each tank hit the tank's own presses have to take, the party's usual mitigation and shields counted in.
     public static class P1Mitigation
     {
-        public const float Ruin = 0.67f;
-        public const float Hyperdrive = 0.42f;
+        public const float Ruin = 0.44f;
+        public const float Hyperdrive = 0.2f;
     }
 }

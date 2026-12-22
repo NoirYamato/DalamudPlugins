@@ -67,15 +67,29 @@ public sealed class UmadP2ForsakenScenario : IMultiplayerReplayable
     // Edge-triggers BuildMidRunUpdateMessage -- see IMultiplayerReplayable.BuildMidRunUpdateMessage.
     private string? lastBroadcastLockonsKey;
 
+    // What the phase leaves standing as this part starts: Kefka in the middle on whichever tank holds him.
+    internal sealed record Standing(SimEnemy? Kefka);
+
+    private Standing? standing;
+
+    // He is turned to the party for All Things Ending, or still ending it, and not to the tank who holds him.
+    internal bool TurnedToTheParty { get; private set; }
+
     public void Run(SimWorld worldParam, int? selectedAi)
+        => Play(worldParam, new UmadP2ForsakenState(worldParam.Rng, worldParam.Party, settingsWindow.Overrides),
+            selectedAi is { } idx && idx >= 0 && idx < AiStrats.Count ? (IScenarioAi<UmadP2ForsakenState>)AiStrats[idx] : null, null);
+
+    // Plays the part from the moment it is called; without `standingParam` it sets its own stage.
+    internal void Play(SimWorld worldParam, UmadP2ForsakenState rolled, IScenarioAi<UmadP2ForsakenState>? ai, Standing? standingParam)
     {
         world = worldParam;
         party = worldParam.Party;
-        state = new UmadP2ForsakenState(world.Rng, party, settingsWindow.Overrides);
+        state = rolled;
+        standing = standingParam;
+        TurnedToTheParty = false;
         LastState = state;
         lastBroadcastLockonsKey = null;
-        if (selectedAi is { } idx && idx >= 0 && idx < AiStrats.Count)
-            ((IScenarioAi<UmadP2ForsakenState>)AiStrats[idx]).Run(state, world);
+        ai?.Run(state, world);
         Run_Kefka_40004FD3();
         Run_Kefka_40004FAC();
         Run_Kefka_40004FD0();
@@ -146,39 +160,54 @@ public sealed class UmadP2ForsakenScenario : IMultiplayerReplayable
     
     private SimEnemy? kefka;
 
+    private SimCharacter? Holder => standing != null ? kefka?.Target : party.Get(PartyRole.OffTank);
+
     private void Run_Kefka_40004FD3()
     {
-        kefka = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.GodKefka, NameId: BNpcNameId.Kefka, Level: 100, Targetable: true, EnemyList: EnemyListMode.Always, Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.GodKefka, Placement: new Placement(new Vector3(0.000f, 0.000f, 0.000f), 0.000f)));
+        kefka = standing != null ? standing.Kefka : world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.GodKefka, NameId: BNpcNameId.Kefka, Level: 100, Targetable: true, EnemyList: EnemyListMode.Always, Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.GodKefka, Placement: new Placement(new Vector3(0.000f, 0.000f, 0.000f), 0.000f)));
         foreach (var at in new[] { 1.30f, 11.35f, 14.39f, 17.43f, 20.47f, 24.50f })
-            world.Events.Add(at, () => kefka?.Cast(UmadActions.AutoAttack, party.Get(PartyRole.OffTank)));
+            world.Events.Add(at, Swing);
         world.Events.Add(2.46f, () => kefka?.Cast(UmadActions.Forsaken));
         world.Events.Add(10.38f, () => world.Map.SetWeather(89, transition: 2f));
         
-        RunKefkaEndAttack(kefka, 0, 25.61f);
-        RunKefkaEndAttack(kefka, 1, 46.75f);
-        RunKefkaEndAttack(kefka, 2, 67.76f);
-        RunKefkaEndAttack(kefka, 3, 88.81f);
+        RunKefkaEndAttack(kefka, 0, 25.64f);
+        RunKefkaEndAttack(kefka, 1, 46.66f);
+        RunKefkaEndAttack(kefka, 2, 67.73f);
+        RunKefkaEndAttack(kefka, 3, 88.74f);
         
-        world.Events.Add(109.47f, () => kefka?.Cast(UmadActions.AutoAttack, party.Get(PartyRole.OffTank)));
+        world.Events.Add(109.47f, Swing);
         world.Events.Add(110.84f, () => kefka?.Cast(UmadActions.LightOfJudgment));
         world.Events.Add(116.40f, () => world.Map.SetWeather(79, transition: 0f));
     }
     
+    private void Swing()
+    {
+        if (Holder is { } on) kefka?.Cast(UmadActions.AutoAttack, on);
+    }
+
    private IReadOnlyList<SimCharacter> EndAttackTargets = [];
     
     private void RunKefkaEndAttack(SimEnemy? kefka, int index, float start)
     {
         var end = state.EndAttacks[index];
         world.Events.Add(start, () => kefka?.Cast(end.CastBarAction, animationLock: 0.2f));
-        world.Events.Add(start + 6.7f, () =>
+        world.Events.Add(start + 6.6f, () => EndAttackTargets = kefka == null ? [] : party.Find.ClosestN(kefka.Position, 4));
+        world.Events.Add(start + 6.74f, () =>
         {
-            if (kefka == null) return;
-            EndAttackTargets = party.Find.ClosestN(kefka.Position, 4);
-            if (EndAttackTargets.Count > 0) kefka.Cast(end.KefkaHit, EndAttackTargets[0]);
+            if (EndAttackTargets.Count > 0) kefka?.Cast(end.KefkaHit, EndAttackTargets[0]);
         });
-        world.Events.Add(start + 12.8f, () => kefka?.Face(party.Player));
-        world.Events.Add(start + 12.9f, () => kefka?.Cast(end.AllThingsEnding));
-        world.Events.Add(start + 18f, () => kefka?.Face(party.Get(PartyRole.OffTank)));
+        world.Events.Add(start + 12.63f, () =>
+        {
+            TurnedToTheParty = true;
+            if (standing != null) kefka?.KeepFacing(null);
+            kefka?.Face(party.Player);
+        });
+        world.Events.Add(start + 12.73f, () => kefka?.Cast(end.AllThingsEnding));
+        world.Events.Add(start + 17.8f, () =>
+        {
+            TurnedToTheParty = false;
+            kefka?.Face(Holder);
+        });
     }
 
     private void RunTower(float start, int index)
@@ -276,10 +305,10 @@ public sealed class UmadP2ForsakenScenario : IMultiplayerReplayable
         for (int i = 0; i < 3; i++)
         {
             SimEnemy? kefka_40004FD0 = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.KefkaClone, NameId: BNpcNameId.Kefka, Level: 100, Targetable: false, EnemyList: EnemyListMode.Never, Visibility: SpawnVisibility.HiddenUntilShown, LayoutId: BNpcLayoutId.KefkaClone, Placement: new Placement(new Vector3(0.000f, 0.000f, 0.000f), 0.000f)));
-            RunCloneEndAttack(kefka_40004FD0, 32.35f, 0, i);
-            RunCloneEndAttack(kefka_40004FD0, 53.59f, 1, i);
-            RunCloneEndAttack(kefka_40004FD0, 74.61f, 2, i);
-            RunCloneEndAttack(kefka_40004FD0, 95.51f, 3, i);
+            RunCloneEndAttack(kefka_40004FD0, 32.30f, 0, i);
+            RunCloneEndAttack(kefka_40004FD0, 53.29f, 1, i);
+            RunCloneEndAttack(kefka_40004FD0, 74.38f, 2, i);
+            RunCloneEndAttack(kefka_40004FD0, 95.40f, 3, i);
         }
     }
 

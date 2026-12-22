@@ -7,6 +7,7 @@ using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Core.Game.Party.PartyRole;
+using static AnoMech.Scenarios.Umad.UmadBots;
 using static AnoMech.Scenarios.Umad.UmadP1Constants;
 using Fight = AnoMech.Scenarios.Umad.P1Kefka.UmadP1KefkaScenario;
 
@@ -17,7 +18,6 @@ public sealed class UmadP1KefkaLpduAi : IScenarioAi<UmadP1KefkaState>
     public string Name => "[LPDU] Light PF";
     public string? Group => "EU";
 
-    private const float SprintsFrom = 12f;
     private const float ReadsOrbsIn = 0.6f;
     private const float FirstSwapAt = 17f;
     private const float SecondSwapAt = 99f;
@@ -101,7 +101,7 @@ public sealed class UmadP1KefkaLpduAi : IScenarioAi<UmadP1KefkaState>
         clock = new PhaseClock(world.Events, state.StartsAt);
         dodges.Clear();
         carried = [];
-        world.Events.Add(0f, PlaceEveryone);
+        world.Events.Add(0f, () => Place(world, StartsAt));
         Provoke(FirstSwapAt, OffTank);
         Provoke(SecondSwapAt, MainTank);
         clock.Add(SecondStackHold, () => carried = [.. state.TrapHolders]);
@@ -115,12 +115,11 @@ public sealed class UmadP1KefkaLpduAi : IScenarioAi<UmadP1KefkaState>
         if (state.TeleTrouncing is not null) return;
         if (now is >= Fight.PulseWaveAt - 0.05f and < ThrownUntil or >= FirstStackHold and < FirstStackDone
             or >= SecondStackHold and < SecondStackDone) return;
-        foreach (var seat in PerRole.All)
-        {
-            if (world.Party.Get(seat) is not { } member || !member.IsAlive() || !world.Party.IsBotDriven(member)) continue;
-            Go(member, Want(seat, now, Flat(member.Position)));
-        }
+        Drive(world, (seat, member) => Want(seat, now, Flat(member.Position)));
     }
+
+    private Vector2 StartsAt(PartyRole seat)
+        => state.StartsWith == UmadP1KefkaPart.TeleTrouncing ? Rest(seat, MainTank) : Want(seat, clock.StartsAt, Vector2.Zero);
 
     public Vector2 Want(PartyRole seat, float now, Vector2 from) => now switch
     {
@@ -210,9 +209,6 @@ public sealed class UmadP1KefkaLpduAi : IScenarioAi<UmadP1KefkaState>
     private Vector2 FirstNorth(PartyRole seat, float now)
         => new Vector2(now < Fight.ThirdIceAt + ReadsOrbsIn ? 0f : state.Ice[2].NorthWestAndSouthEast ? 1.4f : -1.4f, -9.6f) + Shoulder(seat);
 
-    private static Vector2 Shoulder(PartyRole seat)
-        => new Vector2(MathF.Sin((int)seat * MathF.PI / 4f), MathF.Cos((int)seat * MathF.PI / 4f)) * 0.35f;
-
     private Vector2 Meteors(PartyRole seat, int set)
         => UmadP1KefkaState.In(state.Meteors[set], seat) ? (set == 0 ? FirstMeteorSpots : SecondMeteorSpots)[seat]
             : new Vector2((int)seat % 2 == 0 ? 0.5f : -0.5f, set == 0 ? 0.5f : -0.5f);
@@ -255,29 +251,4 @@ public sealed class UmadP1KefkaLpduAi : IScenarioAi<UmadP1KefkaState>
     {
         if (world.Party.Get(seat) is { } tank && tank.IsAlive()) TankPresses.Invulnerability(tank);
     }
-
-    private void PlaceEveryone()
-    {
-        foreach (var seat in PerRole.All)
-        {
-            if (world.Party.Get(seat) is not { } member) continue;
-            var spot = state.StartsWith == UmadP1KefkaPart.TeleTrouncing ? Rest(seat, MainTank) : Want(seat, clock.StartsAt, Vector2.Zero);
-            member.StopMoving();
-            member.SetPosition(new Placement(Lift(spot), 0f).Face(Vector3.Zero));
-        }
-    }
-
-    private static void Go(SimCharacter member, Vector2 spot)
-    {
-        var from = Flat(member.Position);
-        var heading = member.MoveDestination is { } dest ? Flat(dest) : from;
-        if (Vector2.Distance(heading, spot) < 0.2f || Vector2.Distance(from, spot) < 0.15f) return;
-        var sprints = Vector2.Distance(from, spot) > SprintsFrom;
-        if (sprints && member is ISimPartyMember partyMember) partyMember.UseAction(Core.UserActions.JobActions.Sprint);
-        member.MoveTo(Lift(spot), sprints ? AiManager.SprintSpeed : AiManager.RunSpeed);
-    }
-
-    private static Vector2 Flat(Vector3 v) => new(v.X, v.Z);
-
-    private static Vector3 Lift(Vector2 v) => new(v.X, 0f, v.Y);
 }
