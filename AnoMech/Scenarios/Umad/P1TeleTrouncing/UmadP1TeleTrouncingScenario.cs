@@ -37,6 +37,7 @@ public sealed class UmadP1TeleTrouncingScenario : IMultiplayerReplayable
     private SimParty party = null!;
     private UmadP1TeleTrouncingState state = null!;
     private SimEnemy? kefka;
+    private SimCharacter? tank;
     // One invisible Graven Image per player, at the statue that tethers them: it holds the tether,
     // casts that player's Will, and one on the gazing side is moved to the eye point for the gaze.
     private readonly Dictionary<PartyRole, SimEnemy> tetherStatues = [];
@@ -92,7 +93,7 @@ public sealed class UmadP1TeleTrouncingScenario : IMultiplayerReplayable
     private const ushort StatueStage3State = 0x0040;
     private static readonly (uint State, uint Bitmask) EObjAnimStatueCollapse = (0x0004, 0x0200);
     // The earlier P1 statues: where they stand and the beat they last played before Tele-trouncing.
-    private static readonly (uint EObjId, uint LayoutId, Vector3 Position, ushort State, uint Arg2)[] EarlierStatues =
+    internal static readonly (uint EObjId, uint LayoutId, Vector3 Position, ushort State, uint Arg2)[] EarlierStatues =
     [
         (Constants.EObjId.EarlierStatueA, Constants.EObjId.EarlierStatueA1LayoutId, new(0f, 18.5f, -44f), 0x0010, 0x00420003U),
         (Constants.EObjId.EarlierStatueA, Constants.EObjId.EarlierStatueA2LayoutId, new(0f, 0f, -35f), 0x0100, 0x00410003U),
@@ -105,57 +106,49 @@ public sealed class UmadP1TeleTrouncingScenario : IMultiplayerReplayable
 
     public void DrawSettings() => settingsWindow.Draw(FireAppearNow, FireWindUpNow);
 
+    // What the phase leaves standing as this part starts: Kefka in the middle on the main tank, the colossus in its last
+    // stage, and eight Graven Images to tether and cast from.
+    internal sealed record Standing(SimEnemy? Kefka, SimEventObject? Colossus, IReadOnlyList<SimEnemy> Images);
+
     public void Run(SimWorld worldParam, int? selectedAi)
+        => Play(worldParam, new UmadP1TeleTrouncingState(worldParam.Rng, settingsWindow.Overrides),
+            selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<UmadP1TeleTrouncingState>)AiStrats[idx] : null, null);
+
+    // Plays the part from the moment it is called; without `standing` it sets its own stage.
+    internal void Play(SimWorld worldParam, UmadP1TeleTrouncingState rolled, IScenarioAi<UmadP1TeleTrouncingState>? ai, Standing? standing)
     {
         world = worldParam;
         party = world.Party;
-        state = new UmadP1TeleTrouncingState(world.Rng, settingsWindow.Overrides);
+        state = rolled;
         LastState = state;
 
-        // Game.Catalog reuses one instance across runs; a stopped run's arrow wrappers still
-        // hold their frozen positions, and TickArrows would bind someone against them on the
-        // first tick.
-        foreach (var staleArrow in activeArrows.ToArray()) RemoveArrow(staleArrow);
-        arrowPushLock.Clear();
-        arrowDwell.Clear();
-        pendingArrowPlacements.Clear();
-        arrowsPlaced = 0;
-        arrowsSoakedByConfused = 0;
-        arrowSoakFailures.Clear();
-        // The props' SharedGroups outlive the EObj actor, so park each back in the hidden state
-        // or a mid-scenario Reset leaves a statue standing until the zone reloads.
-        DespawnProp(ref gazeStatueNormal);
-        DespawnProp(ref gazeStatueInverted);
-        DespawnProp(ref gazeAnimStatueNormal);
-        DespawnProp(ref gazeAnimStatueInverted);
-        DespawnProp(ref gravenStatue);
-        for (var i = 0; i < earlierStatues.Count; i++)
-        {
-            var prop = earlierStatues[i];
-            DespawnProp(ref prop);
-        }
-        earlierStatues.Clear();
-        tetherStatues.Clear();
+        Clear();
 
         world.Events.Add(0f, () =>
         {
-            kefka = world.SpawnEnemy(new EnemySpawnConfig(
+            kefka = standing != null ? standing.Kefka : world.SpawnEnemy(new EnemySpawnConfig(
                 BNpcBaseId: Constants.BNpcBaseId.KefkaP3, NameId: Constants.BNpcNameId.Kefka, Level: 100,
                 Targetable: true, EnemyList: EnemyListMode.Always, Visibility: SpawnVisibility.Visible,
                 Placement: new Placement(Vector3.Zero, -float.Pi), LayoutId: Constants.BNpcLayoutId.KefkaP3));
-            kefka?.KeepFacing(party.Get(PartyRole.MainTank));
+            tank = standing?.Kefka?.Target ?? party.Get(PartyRole.MainTank);
+            kefka?.KeepFacing(tank);
             // Applied here rather than resolved from the earlier, unmodeled wave, so the
             // duration is what's left until the real expiry (0.09s before the stack lands).
-            var support = party.Get(state.ConfettiStackSupport);
-            support?.AddStatus(Constants.StatusId.DoubleTroubleTrap, 22.69f);
-            var dps = party.Get(state.ConfettiStackDps);
-            dps?.AddStatus(Constants.StatusId.DoubleTroubleTrap, 22.69f);
+            if (standing == null)
+            {
+                var support = party.Get(state.ConfettiStackSupport);
+                support?.AddStatus(Constants.StatusId.DoubleTroubleTrap, 22.69f);
+                var dps = party.Get(state.ConfettiStackDps);
+                dps?.AddStatus(Constants.StatusId.DoubleTroubleTrap, 22.69f);
+            }
 
             foreach (var role in state.Debuffs.Keys)
             {
                 var confused = UmadP1TeleTrouncingState.IsDps(role) == state.DpsGetsConfused;
-                if (SpawnGravenImage(confused ? ConfusedStatuePos : SleepStatuePos) is { } statue)
-                    tetherStatues[role] = statue;
+                var position = confused ? ConfusedStatuePos : SleepStatuePos;
+                var image = standing?.Images.ElementAtOrDefault(tetherStatues.Count);
+                image?.SetPosition(new Placement(position, 0f));
+                if ((image ?? SpawnGravenImage(position)) is { } statue) tetherStatues[role] = statue;
             }
 
             // The props, spawned as the real 0x00F5 packets spawn them: EObjId, LayoutId,
@@ -211,7 +204,7 @@ public sealed class UmadP1TeleTrouncingScenario : IMultiplayerReplayable
                 TimelineState = Constants.EObjId.GazeStatueSpawnState,
             });
             // The colossus, already standing in the state its pre-Tele-trouncing beats leave it in.
-            gravenStatue = world.SpawnEventObject(new EventObjectSpawnConfig
+            gravenStatue = standing != null ? standing.Colossus : world.SpawnEventObject(new EventObjectSpawnConfig
             {
                 EObjId = Constants.EObjId.GravenStatue,
                 LayoutId = Constants.EObjId.GravenStatueLayoutId,
@@ -224,7 +217,7 @@ public sealed class UmadP1TeleTrouncingScenario : IMultiplayerReplayable
             });
             if (gravenStatue == null)
                 DiagnosticLog.Warn("[UmadP1TeleTrouncing] The colossus (0x1EBFB4) failed to spawn -- EObj pool full?");
-            for (var i = 0; i < EarlierStatues.Length; i++)
+            for (var i = 0; i < EarlierStatues.Length && standing == null; i++)
             {
                 var (eobjId, layoutId, position, timelineState, arg2) = EarlierStatues[i];
                 var prop = world.SpawnEventObject(new EventObjectSpawnConfig
@@ -259,10 +252,10 @@ public sealed class UmadP1TeleTrouncingScenario : IMultiplayerReplayable
         // [1.59s] Tele-trouncing cast start; resolves at 6.58s.
         world.Events.Add(1.59f, () => kefka?.Cast(Constants.ActionId.TeleTrouncing, animationLock: 3.1f));
 
-        // Auto-attacks on the main tank at their real beats: none through the Confused window
+        // Auto-attacks on the tank at their real beats: none through the Confused window
         // and Mystery Magic.
         foreach (var at in new[] { 8.90f, 11.93f, 19.01f, 44.48f, 48.62f, 51.65f })
-            world.Events.Add(at, () => kefka?.Cast(UmadActions.AutoAttack, party.Get(PartyRole.MainTank), animationVariation: 1));
+            world.Events.Add(at, () => kefka?.Cast(UmadActions.AutoAttack, tank, animationVariation: 1));
 
         // [7.34s] Every role gets its 2 debuffs (the EffectResult lands 0.76s after the resolve).
         world.Events.Add(7.34f, ApplyDebuffs);
@@ -322,7 +315,7 @@ public sealed class UmadP1TeleTrouncingScenario : IMultiplayerReplayable
         // [36.41s] Mystery Magic (4.7s bar), resolves 41.40s with the thunder lines.
             
             
-        world.Events.Add(36, () => kefka?.KeepFacing(party.Get(PartyRole.MainTank)));
+        world.Events.Add(36, () => kefka?.KeepFacing(tank));
         world.Events.Add(36.41f, () => kefka?.Cast(Constants.ActionId.MysteryMagic, animationLock: 3.1f));
 
         // Mystery Magic's three resolves land in a ~1s window (thunder 41.40s, gaze 41.49s, fire
@@ -362,8 +355,36 @@ public sealed class UmadP1TeleTrouncingScenario : IMultiplayerReplayable
         // [52.68s] Boss goes untargetable; the P2 actors spawn 2.2s later in the real fight.
         world.Events.Add(52.68f, EndP1);
 
-        if (selectedAi is { } idx && idx < AiStrats.Count)
-            ((IScenarioAi<UmadP1TeleTrouncingState>)AiStrats[idx]).Run(state, world);
+        ai?.Run(state, world);
+    }
+
+    // Puts away what a stopped run left behind.
+    internal void Clear()
+    {
+        // Game.Catalog reuses one instance across runs; a stopped run's arrow wrappers still
+        // hold their frozen positions, and TickArrows would bind someone against them on the
+        // first tick.
+        foreach (var staleArrow in activeArrows.ToArray()) RemoveArrow(staleArrow);
+        arrowPushLock.Clear();
+        arrowDwell.Clear();
+        pendingArrowPlacements.Clear();
+        arrowsPlaced = 0;
+        arrowsSoakedByConfused = 0;
+        arrowSoakFailures.Clear();
+        // The props' SharedGroups outlive the EObj actor, so park each back in the hidden state
+        // or a mid-scenario Reset leaves a statue standing until the zone reloads.
+        DespawnProp(ref gazeStatueNormal);
+        DespawnProp(ref gazeStatueInverted);
+        DespawnProp(ref gazeAnimStatueNormal);
+        DespawnProp(ref gazeAnimStatueInverted);
+        DespawnProp(ref gravenStatue);
+        for (var i = 0; i < earlierStatues.Count; i++)
+        {
+            var prop = earlierStatues[i];
+            DespawnProp(ref prop);
+        }
+        earlierStatues.Clear();
+        tetherStatues.Clear();
     }
 
     public void RunInstanceEvents(SimWorld instanceWorld)

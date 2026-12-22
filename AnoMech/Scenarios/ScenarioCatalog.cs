@@ -22,7 +22,7 @@ using AnoMech.Scenarios.Ucob.P3BahamutPrime;
 using AnoMech.Scenarios.Ucob.P4TwintaniaNael;
 using AnoMech.Scenarios.Ucob.P5GoldenBahamut;
 using AnoMech.Scenarios.Umad;
-using AnoMech.Scenarios.Umad.P1TeleTrouncing;
+using AnoMech.Scenarios.Umad.P1Kefka;
 using AnoMech.Scenarios.Umad.P2Forsaken;
 using AnoMech.Scenarios.Umad.P3BlackHole;
 using AnoMech.Scenarios.Umad.P3LimitCut;
@@ -80,7 +80,7 @@ public sealed class ScenarioCatalog
 
     public static ScenarioCatalog Create() => new(
     [
-        new UmadP1TeleTrouncingScenario(),
+        new UmadP1KefkaScenario(),
         new UmadP2ForsakenScenario(),
         new UmadP3LimitCutScenario(),
         new UmadP3BlackHoleScenario(),

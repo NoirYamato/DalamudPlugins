@@ -8,6 +8,7 @@ namespace AnoMech.Scenarios;
 internal static class ScenarioRenames
 {
     private const string Top = "The Omega Protocol — ";
+    private const string Umad = "Dancing Mad — ";
 
     internal static readonly IReadOnlyDictionary<string, string> Renamed = new Dictionary<string, string>
     {
@@ -23,6 +24,7 @@ internal static class ScenarioRenames
         [Top + "P5 Delta"] = Top + "P5 Run: Dynamis",
         [Top + "P5 Sigma"] = Top + "P5 Run: Dynamis",
         [Top + "P5 Omega"] = Top + "P5 Run: Dynamis",
+        [Umad + "P1 Tele-trouncing"] = Umad + "P1 Kefka",
     };
 
     // The entry a last pick saved under `fullName` now names.
