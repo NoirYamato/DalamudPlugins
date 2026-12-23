@@ -9,11 +9,18 @@ public sealed class DsrP7ExaflaresEdgeSettingsWindow
 
     public void Draw()
     {
-        if (ImGui.Button("Auto")) Overrides.FlamesOfAscalon = null;
+        if (ImGui.Button("Auto"))
+        {
+            Overrides.FlamesOfAscalon = null;
+            Overrides.SafeCorner = null;
+        }
         if (SettingsGrid.Begin("##dsrp7exaflares"))
         {
             SettingsGrid.Row("Sword:");
             DrawChoices("ascalon", ["Flames (out)", "Ice (in)"], [true, false], Overrides.FlamesOfAscalon, v => Overrides.FlamesOfAscalon = v);
+            SettingsGrid.Row("Safe exaflare:");
+            DrawChoices("safe", ["Rear", "Front left", "Front right"], [DsrP7Corner.Rear, DsrP7Corner.FrontLeft, DsrP7Corner.FrontRight],
+                Overrides.SafeCorner, v => Overrides.SafeCorner = v);
             SettingsGrid.End();
         }
     }

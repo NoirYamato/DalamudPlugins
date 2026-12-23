@@ -10,44 +10,94 @@ namespace AnoMech.Scenarios.Dsr.P7ExaflaresEdge;
 public sealed record ExaflareLine(float Rotation, IReadOnlyList<Vector3> Steps);
 
 // Erupts once where it starts, then rolls out forward and to both sides, never back.
-public sealed record Exaflare(Placement Start, IReadOnlyList<ExaflareLine> Lines);
+public sealed record Exaflare(Placement Start, IReadOnlyList<ExaflareLine> Lines)
+{
+    // Turned clockwise about the arena's middle, seen from above.
+    public Exaflare Turned(float radians)
+        => new(Start.RotateAroundOrigin(radians), [.. Lines.Select(line => new ExaflareLine(line.Rotation - radians,
+            [.. line.Steps.Select(step => new Placement(step, 0f).RotateAroundOrigin(radians).Position)]))]);
+}
 
-// Thordan's sword glows red (Flames of Ascalon, get out) or blue (Ice of Ascalon, get in). Three
-// exaflares sit on an 8y triangle with one corner behind Thordan, each heading one of the eight
-// ways, and their lines roll 7y a step until they're past the arena. Exactly one start is never
-// reached by another exaflare's lines, and that exaflare's own lines reach one of the other
-// starts; every layout that does so is equally likely.
+// The three places round Thordan that all his Edges use, seen from him.
+public enum DsrP7Corner
+{
+    Rear,
+    FrontLeft,
+    FrontRight,
+}
+
+public static class DsrP7Corners
+{
+    public static IReadOnlyList<DsrP7Corner> All { get; } = Enum.GetValues<DsrP7Corner>();
+
+    // Clockwise from his facing, seen from above.
+    public static float Bearing(this DsrP7Corner corner) => MathF.PI + (int)corner * 2f * MathF.PI / 3f;
+
+    public static Vector3 At(this DsrP7Corner corner, float radius, float thordansRotation)
+        => Compass.AtBearing(MathF.PI - thordansRotation + corner.Bearing(), radius);
+}
+
+// Thordan's sword glows red (Flames of Ascalon, get out) or blue (Ice of Ascalon, get in). Three exaflares sit on an 8y
+// triangle with one corner behind Thordan, each heading one of the eight ways from his facing, and their lines roll 7y a
+// step until they're past the arena. Exactly one start is never reached by another exaflare's lines, and never do all
+// three head square to him: 212 layouts of the 512.
 public sealed class DsrP7ExaflaresEdgeState
 {
-    private const float StartRadius = 8f;
+    public const float StartRadius = 8f;
     private const float StepLength = 7f;
-    private const float LastStepRadius = 33f;
+    // Nothing erupts further from the middle than this, give or take 0.5.
+    private const float LastStepRadius = 32.3f;
     private const float SafeClearance = 7f;
 
     public static readonly Direction ThordanFacing = Direction.N;
 
-    private static readonly IReadOnlyList<IReadOnlyList<Exaflare>> Layouts =
-        [.. Direction.All.SelectMany(a => Direction.All.SelectMany(b => Direction.All.Select(c => BuildLayout([a, b, c]))))
-            .Where(IsValid)];
+    private sealed record Layout(IReadOnlyList<Exaflare> Exaflares, DsrP7Corner Safe, float Weight);
+
+    private static readonly IReadOnlyList<Layout> Layouts =
+        [.. Direction.All.SelectMany(rear => Direction.All.SelectMany(left => Direction.All.Select(right => BuildLayout([rear, left, right]))))
+            .OfType<Layout>()];
+
+    internal static int LayoutCount => Layouts.Count;
 
     public bool FlamesOfAscalon { get; }
+    // As they lie with Thordan facing north.
     public IReadOnlyList<Exaflare> Exaflares { get; }
-    public Exaflare SafeExaflare => Exaflares.Single(e => IsSafe(Exaflares, e));
+    public DsrP7Corner SafeCorner { get; }
+    public Exaflare SafeExaflare => Exaflares[(int)SafeCorner];
 
     public DsrP7ExaflaresEdgeState(Rng rng, DsrP7ExaflaresEdgeStateOverrides overrides)
     {
         FlamesOfAscalon = overrides.FlamesOfAscalon ?? rng.NextBool();
-        Exaflares = Layouts[rng.Next(Layouts.Count)];
+        var layout = overrides.LayoutPin is { } pin ? Layouts[pin] : Draw(rng, [.. Layouts.Where(l => overrides.SafeCorner is not { } safe || l.Safe == safe)]);
+        Exaflares = layout.Exaflares;
+        SafeCorner = layout.Safe;
     }
 
-    private static IReadOnlyList<Exaflare> BuildLayout(Direction[] headings)
+    // As they lie with Thordan turned to `rotation`.
+    public IReadOnlyList<Exaflare> ExaflaresFacing(float rotation) => [.. Exaflares.Select(e => e.Turned(MathF.PI - rotation))];
+
+    private static Layout Draw(Rng rng, IReadOnlyList<Layout> layouts)
     {
-        var behind = ThordanFacing.Flip();
-        return [.. headings.Select((heading, i) => BuildExaflare(behind.RotateRad(i * 2f * MathF.PI / 3f), heading))];
+        var at = rng.NextSingle() * layouts.Sum(l => l.Weight);
+        foreach (var layout in layouts)
+            if ((at -= layout.Weight) < 0f) return layout;
+        return layouts[^1];
     }
 
-    private static bool IsValid(IReadOnlyList<Exaflare> layout) =>
-        layout.Where(e => IsSafe(layout, e)).ToList() is [var safe] && layout.Any(other => other != safe && Reaches(safe, other));
+    // Null for one the fight never deals.
+    private static Layout? BuildLayout(Direction[] headings)
+    {
+        if (headings.All(IsSquare)) return null;
+        IReadOnlyList<Exaflare> exaflares = [.. DsrP7Corners.All.Select(corner => BuildExaflare(corner, headings[(int)corner]))];
+        var safe = Enumerable.Range(0, exaflares.Count).Where(i => IsSafe(exaflares, exaflares[i])).ToList();
+        return safe is [var only] ? new Layout(exaflares, (DsrP7Corner)only, Weight((DsrP7Corner)only, IsSquare(headings[0]))) : null;
+    }
+
+    // Layouts with a front one safe and the rear one heading askew are the rarest. UNVERIFIED: how the fight weighs them.
+    private static float Weight(DsrP7Corner safe, bool rearIsSquare)
+        => safe == DsrP7Corner.Rear ? 0.86f : rearIsSquare ? 1f : 0.32f;
+
+    private static bool IsSquare(Direction heading) => ThordanFacing.ClockwiseSteps(heading) % 2 == 0;
 
     private static bool IsSafe(IReadOnlyList<Exaflare> layout, Exaflare exaflare) =>
         !layout.Any(other => other != exaflare && Reaches(other, exaflare));
@@ -55,9 +105,9 @@ public sealed class DsrP7ExaflaresEdgeState
     private static bool Reaches(Exaflare from, Exaflare to) =>
         from.Lines.SelectMany(line => line.Steps).Any(step => Vector3.Distance(step, to.Start.Position) <= SafeClearance);
 
-    private static Exaflare BuildExaflare(Direction corner, Direction heading)
+    private static Exaflare BuildExaflare(DsrP7Corner corner, Direction heading)
     {
-        var start = corner.Apply(new Vector3(0f, 0f, -StartRadius));
+        var start = corner.At(StartRadius, RotationOf(ThordanFacing));
         var lines = new[] { heading, heading.Rotate(-2), heading.Rotate(2) }.Select(line => BuildLine(start, line));
         return new Exaflare(new Placement(start, RotationOf(heading)), [.. lines]);
     }
