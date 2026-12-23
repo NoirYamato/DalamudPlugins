@@ -47,10 +47,7 @@ public sealed class DsrP5WrathOfTheHeavensAi : IScenarioAi<DsrP5WrathOfTheHeaven
     private Vector3 Rel(Vector2 spot) => Rel(spot.X, spot.Y);
 
     private static Vector2 AtBearing(float degrees, float radius)
-    {
-        var p = Compass.AtBearing(degrees * MathF.PI / 180f, radius);
-        return p.Flat();
-    }
+        => Compass.AtBearing(degrees * MathF.PI / 180f, radius).Flat();
 
     private static IEnumerable<PartyRole> Lineup => Enum.GetValues<PartyRole>();
 
@@ -58,12 +55,8 @@ public sealed class DsrP5WrathOfTheHeavensAi : IScenarioAi<DsrP5WrathOfTheHeaven
 
     private List<PartyRole> ProteansOnVidofnirsSide() => StackedOnVidofnirsSide().Where(r => r != state.Cauterize).ToList();
 
-    private static Vector3? TankInFrontPartyBehindThordan(PartyRole role)
-    {
-        if (role == PartyRole.MainTank) return new Vector3(0f, 0f, ThordanHitboxRadius);
-        var p = AtBearing(((int)role - 4) * 15f, ThordanHitboxRadius);
-        return p.OnTheFloor();
-    }
+    internal static Vector2? TankInFrontPartyBehindThordan(PartyRole role)
+        => role == PartyRole.MainTank ? new Vector2(0f, ThordanHitboxRadius) : AtBearing(((int)role - 4) * 15f, ThordanHitboxRadius);
 
     private Vector3? WrathSpot(PartyRole role)
     {

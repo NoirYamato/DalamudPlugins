@@ -53,18 +53,17 @@ public sealed partial class DsrP5KingThordanScenario
     {
         world.Events.Add(0f, () =>
         {
-            foreach (var (here, knight) in new[] { (court.Grinnaux, DsrKnights.Grinnaux), (court.Charibert, DsrKnights.Charibert),
-                         (court.Noudenet, DsrKnights.Noudenet), (court.Vidofnir, DsrKnights.Vidofnir) })
-                if (Standing(knight) is not null) here?.SetVisibleInEnemyList(true);
+            foreach (var knight in new[] { DsrKnights.Grinnaux, DsrKnights.Charibert, DsrKnights.Noudenet, DsrKnights.Vidofnir })
+                if (Standing(knight) is not null) court[knight]?.SetVisibleInEnemyList(true);
         });
         switch (state.StartsWith)
         {
             case Part.Quaga when hostsWrath:
                 wrath.FindPuddles([.. P5Geometry.LiquidHeavens.Select(at => state.Wrath.Vedrfolnir.Apply(at.OnTheFloor()))], state.StartsAt - WrathClock);
                 var flare = state.Wrath.Vedrfolnir.Apply(P5Geometry.LastAltarFlare.OnTheFloor());
-                OnceThere(court.Charibert, knight => knight.CastFromHelper(DsrP5Actions.AltarFlareUnderWay, flare, at: new Placement(flare, 0f)));
+                Warps.OnceThere(world, court.Charibert, () => court.Charibert?.CastFromHelper(DsrP5Actions.AltarFlareUnderWay, flare, at: new Placement(flare, 0f)));
                 // The dragons are gone from sight, and from the enemy list a little later.
-                world.Events.Add(0f, () => Each([court.Vedrfolnir, court.Vidofnir, court.Darkscale], dragon => dragon.SetVisibleInEnemyList(true)));
+                world.Events.Add(0f, () => DsrP5Court.ListInEnemyList([court.Vedrfolnir, court.Vidofnir, court.Darkscale], true));
                 break;
             case Part.Death:
                 Give(MainTank, StatusId.SlashingResistanceDown, HeelLandedAt + DsrActions.SlashedFor - state.StartsAt);
@@ -76,24 +75,14 @@ public sealed partial class DsrP5KingThordanScenario
                 {
                     var spot = state.Death.Guerrique.Apply(at.OnTheFloor());
                     death.Wings.Add(spot);
-                    OnceThere(court.Vidofnir, dragon => dragon.CastFromHelper(DsrP5Actions.WingsOfSalvationUnderWay, spot, at: new Placement(spot, MathF.PI)));
+                    Warps.OnceThere(world, court.Vidofnir, () => court.Vidofnir?.CastFromHelper(DsrP5Actions.WingsOfSalvationUnderWay, spot, at: new Placement(spot, MathF.PI)));
                 }
                 break;
             case Part.Meteors:
                 foreach (var seat in PerRole.All) Give(seat, StatusId.FireResistanceDownII, HeavensflameAt + DsrActions.HeavensflameLeavesFor - state.StartsAt);
-                OnceThere(court.Noudenet, knight => knight.Cast(DsrP5Actions.HolyMeteorUnderWay));
+                Warps.OnceThere(world, court.Noudenet, () => court.Noudenet?.Cast(DsrP5Actions.HolyMeteorUnderWay));
                 break;
         }
-    }
-
-    private const float LookAgainIn = 0.05f;
-
-    // The client drops a cast sent before it has whoever casts it, and has the zone's helpers no later than the court.
-    private void OnceThere(SimEnemy? caster, Action<SimEnemy> act)
-    {
-        if (caster is null || caster.PacketSpawnFailed || !caster.IsActive) return;
-        if (caster.PacketSpawnPending) world.Events.Add(LookAgainIn, () => OnceThere(caster, act));
-        else act(caster);
     }
 
     private const float HeelLandedAt = 72.4f;

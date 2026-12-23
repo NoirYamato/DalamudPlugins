@@ -8,6 +8,7 @@ using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios.Dsr.P5KingThordan;
 using static AnoMech.Scenarios.Dsr.DsrConstants;
+using static AnoMech.Scenarios.Dsr.P5KingThordan.DsrP5Court;
 using Actions = AnoMech.Scenarios.Dsr.DsrActions;
 
 namespace AnoMech.Scenarios.Dsr.P5WrathOfTheHeavens;
@@ -47,6 +48,7 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario
 
     // The whole phase's actors when it hosts this one (P5 King Thordan II), which has the Quaga and all after it.
     private DsrP5Court? court;
+    private static readonly IReadOnlyDictionary<DsrActor, Placement> LinedUp = RoundTheKing(DsrKnights.Ignasse, DsrKnights.Paulecrain, DsrKnights.Vellguine);
 
     public void Run(SimWorld worldParam, int? selectedAi)
         => Play(worldParam, new DsrP5WrathOfTheHeavensState(worldParam.Rng, worldParam.Party.PlayerRole, settingsWindow.Overrides),
@@ -58,28 +60,27 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario
     {
         world = worldParam;
         state = rolled;
-        court = hosting;
         var clock = new PhaseClock(world.Events, startsAt);
         burningPuddles.Clear();
         burning = [];
         twisters = new Twisters(world, EObjId.Twister, DirectorEventId, TwisterSpec.ShowsAfterSnapshot, TwisterSpec.Reach, TwisterSpec.AvoidRadius);
         ai?.Run(state, world);
 
-        if (court is null)
+        if (hosting is null)
         {
             world.Events.Add(0.00f, () => world.Map.DirectorUpdate(DirectorCheckpoint, 0x1, 0xF));
-            world.Events.Add(0.00f, SpawnActors);
+            world.Events.Add(0.00f, () => TakeOver(DsrP5Court.Spawn(world, LinedUp)));
             world.Events.Add(32.24f, () => thordan?.SetTargetable(true));
             world.Events.Add(32.31f, () => thordan?.Cast(Actions.AncientQuaga));
         }
         else
         {
-            TakeOver(court);
-            clock.Add(0.00f, LineUp);
+            TakeOver(hosting);
+            clock.Add(0.00f, () => hosting.LineUp(LinedUp));
             clock.Add(25.00f, DragonsTurnToTheMarkedPlayer);
         }
         clock.Add(0.00f, DesignateThunderstruck);
-        clock.Add(0.87f, KnightsAppear);
+        clock.Add(0.87f, () => court?.Appear(LinedUp));
         clock.Add(2.00f, () => thordan?.Cast(ActionId.WrathOfTheHeavens, animationLock: 3.1f));
         clock.Add(6.71f, () => thordan?.VoiceLine(VoiceLineId.WrathOfTheHeavens));
         clock.Add(9.00f, () => thordan?.SetTargetable(false));
@@ -150,62 +151,9 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario
             world.Party.Get(role)?.Designate(Designations.Thunderstruck);
     }
 
-    private void SpawnActors()
-    {
-        thordan = world.SpawnEnemy(DsrKnights.KingThordanInTheLight(new Placement(Vector3.Zero, 0f)) with { Targetable = true });
-        grinnaux = SpawnHidden(DsrKnights.Grinnaux, new Placement(new Vector3(-8.49f, 0f, -8.49f), 0.79f));
-        charibert = SpawnHidden(DsrKnights.Charibert, new Placement(new Vector3(8.49f, 0f, -8.49f), -0.79f));
-        ignasse = SpawnHidden(DsrKnights.Ignasse, new Placement(new Vector3(-8.49f, 0f, 8.49f), 2.36f));
-        paulecrain = SpawnHidden(DsrKnights.Paulecrain, new Placement(new Vector3(0f, 0f, 12f), MathF.PI));
-        vellguine = SpawnHidden(DsrKnights.Vellguine, new Placement(new Vector3(8.49f, 0f, 8.49f), -2.36f));
-        vidofnir = SpawnHidden(DsrKnights.Vidofnir, new Placement(new Vector3(-15f, 0f, 0f), MathF.PI / 2f));
-        darkscale = SpawnHidden(DsrKnights.Darkscale, new Placement(new Vector3(0f, 0f, -15f), 0f));
-        vedrfolnir = SpawnHidden(DsrKnights.Vedrfolnir, new Placement(new Vector3(15f, 0f, 0f), -MathF.PI / 2f));
-    }
-
     private void TakeOver(DsrP5Court of)
-        => (thordan, grinnaux, charibert, ignasse, paulecrain, vellguine, vedrfolnir, vidofnir, darkscale)
-            = (of.Thordan, of.Grinnaux, of.Charibert, of.Ignasse, of.Paulecrain, of.Vellguine, of.Vedrfolnir, of.Vidofnir, of.Darkscale);
-
-    // Where SpawnActors has them, for actors the hosting phase spawned elsewhere.
-    private void LineUp()
-    {
-        grinnaux?.TeleportTo(new Placement(new Vector3(-8.49f, 0f, -8.49f), 0.79f));
-        charibert?.TeleportTo(new Placement(new Vector3(8.49f, 0f, -8.49f), -0.79f));
-        ignasse?.TeleportTo(new Placement(new Vector3(-8.49f, 0f, 8.49f), 2.36f));
-        paulecrain?.TeleportTo(new Placement(new Vector3(0f, 0f, 12f), MathF.PI));
-        vellguine?.TeleportTo(new Placement(new Vector3(8.49f, 0f, 8.49f), -2.36f));
-        vidofnir?.TeleportTo(new Placement(new Vector3(-15f, 0f, 0f), MathF.PI / 2f));
-        darkscale?.TeleportTo(new Placement(new Vector3(0f, 0f, -15f), 0f));
-        vedrfolnir?.TeleportTo(new Placement(new Vector3(15f, 0f, 0f), -MathF.PI / 2f));
-    }
-
-    private SimEnemy? SpawnHidden(DsrActor knight, Placement at)
-        => knight.Spawn(world, at, SpawnVisibility.HiddenUntilShown, enemyList: EnemyListMode.Manual);
-
-    private void KnightsAppear()
-    {
-        foreach (var knight in new[] { paulecrain, vellguine, charibert, grinnaux, ignasse })
-            knight?.PlayActionTimeline(TimelineId.Rises);
-        Warp([vedrfolnir], ActionTimelineId.WarpEnd);
-        Warp([vidofnir, darkscale], ActionTimelineId.WarpEnd2);
-    }
-
-    private static void Warp(SimEnemy?[] actors, ushort timeline)
-    {
-        foreach (var actor in actors) actor?.PlayActionTimeline(timeline);
-    }
-
-    private static void ListInEnemyList(IEnumerable<SimEnemy?> actors, bool listed)
-    {
-        foreach (var actor in actors) actor?.SetVisibleInEnemyList(listed);
-    }
-
-    private static void Leave(SimEnemy? knight)
-    {
-        knight?.SetVisibleInEnemyList(false);
-        knight?.PlayActionTimeline(TimelineId.KnightLeaves);
-    }
+        => (court, thordan, grinnaux, charibert, ignasse, paulecrain, vellguine, vedrfolnir, vidofnir, darkscale)
+            = (of, of.Thordan, of.Grinnaux, of.Charibert, of.Ignasse, of.Paulecrain, of.Vellguine, of.Vedrfolnir, of.Vidofnir, of.Darkscale);
 
     // Everyone as Vedrfolnir north: the knights tethering from either side of him, Darkscale west and
     // Vidofnir east, Grinnaux and Charibert north and south of Thordan.

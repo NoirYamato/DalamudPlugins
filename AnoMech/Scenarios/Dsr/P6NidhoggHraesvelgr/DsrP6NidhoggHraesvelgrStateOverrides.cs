@@ -82,6 +82,6 @@ public sealed class DsrP6NidhoggHraesvelgrStateOverrides
         return conflicts;
 
         List<PartyRole> Wanting(WrothFlame flame) => PerRole.All.Where(seat => Flame[seat] == flame).ToList();
-        static bool NotAHealer(PartyRole? seat) => seat is not (null or PartyRole.RegenHealer or PartyRole.ShieldHealer);
+        static bool NotAHealer(PartyRole? seat) => seat?.IsHealer() == false;
     }
 }

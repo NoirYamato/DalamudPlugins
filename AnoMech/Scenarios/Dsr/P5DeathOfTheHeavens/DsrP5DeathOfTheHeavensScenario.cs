@@ -8,6 +8,7 @@ using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios.Dsr.P5KingThordan;
 using static AnoMech.Scenarios.Dsr.DsrConstants;
+using static AnoMech.Scenarios.Dsr.P5KingThordan.DsrP5Court;
 using Actions = AnoMech.Scenarios.Dsr.DsrActions;
 
 namespace AnoMech.Scenarios.Dsr.P5DeathOfTheHeavens;
@@ -43,6 +44,7 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
 
     // The whole phase's actors when it hosts this one (P5 King Thordan II), which has the Meteor Circles and all after.
     private DsrP5Court? court;
+    private static readonly IReadOnlyDictionary<DsrActor, Placement> LinedUp = RoundTheKing(DsrKnights.Noudenet, DsrKnights.Zephirin, DsrKnights.Guerrique);
 
     // Where Wings of Salvation's circles were put down, and each player's symbol once they are out.
     internal List<Vector3> Wings { get; } = [];
@@ -58,7 +60,6 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
     {
         world = worldParam;
         state = rolled;
-        court = hosting;
         var clock = new PhaseClock(world.Events, startsAt);
         Wings.Clear();
         Symbols = new Dictionary<PartyRole, PlaystationMarker>();
@@ -67,19 +68,19 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
         twisters = new Twisters(world, EObjId.Twister, DirectorEventId, TwisterSpec.ShowsAfterSnapshot, TwisterSpec.Reach, TwisterSpec.AvoidRadius);
         ai?.Run(state, world);
 
-        if (court is null)
+        if (hosting is null)
         {
-            world.Events.Add(0.00f, SpawnActors);
+            world.Events.Add(0.00f, () => TakeOver(DsrP5Court.Spawn(world, LinedUp)));
             world.Events.Add(41.28f, SpawnMeteorCircles);
             world.Events.Add(43.28f, () => ListInEnemyList(meteorCircles, true));
         }
         else
         {
-            TakeOver(court);
-            clock.Add(0.00f, LineUp);
+            TakeOver(hosting);
+            clock.Add(0.00f, () => hosting.LineUp(LinedUp));
         }
         clock.Add(0.00f, DesignateDoomed);
-        clock.Add(0.92f, KnightsAppear);
+        clock.Add(0.92f, () => court?.Appear(LinedUp));
         clock.Add(2.00f, () => thordan?.Cast(ActionId.DeathOfTheHeavens, animationLock: 3.1f));
         clock.Add(6.73f, () => thordan?.VoiceLine(VoiceLineId.DeathOfTheHeavens));
         clock.Add(9.07f, () => thordan?.SetTargetable(false));
@@ -150,62 +151,9 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
             world.Party.Get(role)?.Designate(Designations.Doomed);
     }
 
-    private void SpawnActors()
-    {
-        thordan = world.SpawnEnemy(DsrKnights.KingThordanInTheLight(new Placement(Vector3.Zero, 0f)) with { Targetable = true });
-        grinnaux = SpawnHidden(DsrKnights.Grinnaux, new Placement(new Vector3(-8.49f, 0f, -8.49f), 0.79f));
-        charibert = SpawnHidden(DsrKnights.Charibert, new Placement(new Vector3(8.49f, 0f, -8.49f), -0.79f));
-        noudenet = SpawnHidden(DsrKnights.Noudenet, new Placement(new Vector3(-8.49f, 0f, 8.49f), 2.36f));
-        zephirin = SpawnHidden(DsrKnights.Zephirin, new Placement(new Vector3(0f, 0f, 12f), MathF.PI));
-        guerrique = SpawnHidden(DsrKnights.Guerrique, new Placement(new Vector3(8.49f, 0f, 8.49f), -2.36f));
-        vidofnir = SpawnHidden(DsrKnights.Vidofnir, new Placement(new Vector3(-15f, 0f, 0f), MathF.PI / 2f));
-        darkscale = SpawnHidden(DsrKnights.Darkscale, new Placement(new Vector3(0f, 0f, -15f), 0f));
-        vedrfolnir = SpawnHidden(DsrKnights.Vedrfolnir, new Placement(new Vector3(15f, 0f, 0f), -MathF.PI / 2f));
-    }
-
     private void TakeOver(DsrP5Court of)
-        => (thordan, grinnaux, charibert, noudenet, guerrique, zephirin, vedrfolnir, vidofnir, darkscale)
-            = (of.Thordan, of.Grinnaux, of.Charibert, of.Noudenet, of.Guerrique, of.Zephirin, of.Vedrfolnir, of.Vidofnir, of.Darkscale);
-
-    // Where SpawnActors has them, for actors the hosting phase spawned elsewhere.
-    private void LineUp()
-    {
-        grinnaux?.TeleportTo(new Placement(new Vector3(-8.49f, 0f, -8.49f), 0.79f));
-        charibert?.TeleportTo(new Placement(new Vector3(8.49f, 0f, -8.49f), -0.79f));
-        noudenet?.TeleportTo(new Placement(new Vector3(-8.49f, 0f, 8.49f), 2.36f));
-        zephirin?.TeleportTo(new Placement(new Vector3(0f, 0f, 12f), MathF.PI));
-        guerrique?.TeleportTo(new Placement(new Vector3(8.49f, 0f, 8.49f), -2.36f));
-        vidofnir?.TeleportTo(new Placement(new Vector3(-15f, 0f, 0f), MathF.PI / 2f));
-        darkscale?.TeleportTo(new Placement(new Vector3(0f, 0f, -15f), 0f));
-        vedrfolnir?.TeleportTo(new Placement(new Vector3(15f, 0f, 0f), -MathF.PI / 2f));
-    }
-
-    private SimEnemy? SpawnHidden(DsrActor knight, Placement at)
-        => knight.Spawn(world, at, SpawnVisibility.HiddenUntilShown, enemyList: EnemyListMode.Manual);
-
-    private void KnightsAppear()
-    {
-        foreach (var knight in new[] { noudenet, guerrique, zephirin, charibert, grinnaux })
-            knight?.PlayActionTimeline(TimelineId.Rises);
-        Warp([vedrfolnir], ActionTimelineId.WarpEnd);
-        Warp([vidofnir, darkscale], ActionTimelineId.WarpEnd2);
-    }
-
-    private static void Warp(SimEnemy?[] actors, ushort timeline)
-    {
-        foreach (var actor in actors) actor?.PlayActionTimeline(timeline);
-    }
-
-    private static void ListInEnemyList(IEnumerable<SimEnemy?> actors, bool listed)
-    {
-        foreach (var actor in actors) actor?.SetVisibleInEnemyList(listed);
-    }
-
-    private static void Leave(SimEnemy? knight)
-    {
-        knight?.SetVisibleInEnemyList(false);
-        knight?.PlayActionTimeline(TimelineId.KnightLeaves);
-    }
+        => (court, thordan, grinnaux, charibert, noudenet, guerrique, zephirin, vedrfolnir, vidofnir, darkscale)
+            = (of, of.Thordan, of.Grinnaux, of.Charibert, of.Noudenet, of.Guerrique, of.Zephirin, of.Vedrfolnir, of.Vidofnir, of.Darkscale);
 
     // The knights as Guerrique north, the dragons as Darkscale north.
     private void LandForDeathOfTheHeavens()

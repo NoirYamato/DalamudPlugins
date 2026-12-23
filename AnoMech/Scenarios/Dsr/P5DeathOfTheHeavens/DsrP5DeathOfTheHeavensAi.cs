@@ -6,6 +6,7 @@ using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Game;
 using AnoMech.Core.SimObjects;
+using AnoMech.Scenarios.Dsr.P5WrathOfTheHeavens;
 
 namespace AnoMech.Scenarios.Dsr.P5DeathOfTheHeavens;
 
@@ -19,7 +20,6 @@ public sealed class DsrP5DeathOfTheHeavensAi : IScenarioAi<DsrP5DeathOfTheHeaven
         PartyRole.OffTank, PartyRole.MeleeDpsB, PartyRole.CasterDps, PartyRole.ShieldHealer,
     ];
 
-    private const float ThordanHitboxRadius = 5f;
     private const float KnockbackStartRadius = 2.5f;
     private const float AfterKnockbackRadius = 18.5f;
     private const float MeteorStackRadius = 4f;
@@ -37,7 +37,7 @@ public sealed class DsrP5DeathOfTheHeavensAi : IScenarioAi<DsrP5DeathOfTheHeaven
         markers = new Dictionary<PartyRole, PlaystationMarker>();
         var ai = new AiManager(world);
 
-        ai.Move(0.5f, () => AiMove.BySeat(TankInFrontPartyBehindThordan));
+        ai.Move(0.5f, () => AiMove.BySeat(DsrP5WrathOfTheHeavensAi.TankInFrontPartyBehindThordan));
         ai.Move(10.8f, () => AiMove.BySeat(LineupSpot), arrivalTime: 13.0f);
         ai.Move(14.1f, () => AiMove.BySeat(DoomsStepNorth), arrivalTime: 15.0f);
         ai.Move(15.3f, () => AiMove.BySeat(LightningStormSpot), arrivalTime: 20.5f);
@@ -69,11 +69,6 @@ public sealed class DsrP5DeathOfTheHeavensAi : IScenarioAi<DsrP5DeathOfTheHeaven
 
     private int LineNumber(PartyRole role) =>
         Lineup.Where(r => IsDoomed(r) == IsDoomed(role)).ToList().IndexOf(role);
-
-    private static Vector3? TankInFrontPartyBehindThordan(PartyRole role) =>
-        role == PartyRole.MainTank
-            ? new Vector3(0f, 0f, ThordanHitboxRadius)
-            : Compass.AtBearing(((int)role - 4) * 15f * MathF.PI / 180f, ThordanHitboxRadius);
 
     private Vector3? LineupSpot(PartyRole role) => Rel((LineupIndex(role) - 3.5f) * 2.4f, 0f);
 
