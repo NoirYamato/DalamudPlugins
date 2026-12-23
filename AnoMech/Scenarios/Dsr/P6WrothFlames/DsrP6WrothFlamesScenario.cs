@@ -38,17 +38,18 @@ public sealed class DsrP6WrothFlamesScenario : IScenario
     private const float HotWingOffset = 14.5f;
     private const float CauterizeLaneSpacing = 11f;
     private const float FlamesGoOffAfterLoss = 0.07f;
+    internal const float AtonementLasts = 100f;
 
     private SimWorld world = null!;
     private DsrP6WrothFlamesState state = null!;
     private SimEnemy? nidhogg, hraesvelgr;
     private readonly List<Vector3> burningFires = new();
 
-    // The whole phase plays this drill's orbs, fires, flames and Hot Wing or Tail as its own: from Attach on, on its
-    // dragons and its roll, with its own Flame Blast and Entangled Pyre, and its own reach for the fires.
+    // The whole phase plays this drill's orbs, Akh Morn, fires, flames and Hot Wing or Tail as its own: from Attach on, on
+    // its dragons and its roll, with its own Flame Blast and Entangled Pyre, and its own time for a fire to start to burn.
     internal EnemyAction FlameBlastAction { get; init; } = Actions.FlameBlast;
     internal EnemyAction EntangledPyreAction { get; init; } = Actions.EntangledPyre;
-    internal float FiresReach { get; init; } = FireReach;
+    internal float FiresBurnAfter { get; init; } = FireBurnsAfterShowing;
 
     internal void Attach(SimWorld itsWorld, DsrP6WrothFlamesState itsState, SimEnemy? itsNidhogg)
     {
@@ -140,11 +141,19 @@ public sealed class DsrP6WrothFlamesScenario : IScenario
 
     private void HraesvelgrToItsDive()
     {
-        var lane = state.CauterizeLane * CauterizeLaneSpacing;
-        hraesvelgr?.TeleportTo(state.CauterizeFromNorth
-            ? new Placement(new Vector3(lane, 0f, -34f), 0f)
-            : new Placement(new Vector3(lane, 0f, 34f), MathF.PI));
+        hraesvelgr?.TeleportTo(DiveStart);
         hraesvelgr?.SetTargetable(true);
+    }
+
+    internal Placement DiveStart
+    {
+        get
+        {
+            var lane = state.CauterizeLane * CauterizeLaneSpacing;
+            return state.CauterizeFromNorth
+                ? new Placement(new Vector3(lane, 0f, -34f), 0f)
+                : new Placement(new Vector3(lane, 0f, 34f), MathF.PI);
+        }
     }
 
     private void HraesvelgrBackToItsSpot()
@@ -153,7 +162,7 @@ public sealed class DsrP6WrothFlamesScenario : IScenario
         hraesvelgr?.SetTargetable(true);
     }
 
-    private SimCharacter? AkhMornTarget(int hit) =>
+    internal SimCharacter? AkhMornTarget(int hit) =>
         world.Party.Get(state.AkhMornTargets[hit]) is { } target && target.IsAlive()
             ? target
             : world.Party.ActiveMembers().FirstOrDefault(m => m.IsAlive());
@@ -197,7 +206,7 @@ public sealed class DsrP6WrothFlamesScenario : IScenario
                 TargetableStatus = 5,
                 Arg2 = (0x50u + index) << 16 | 3,
             }) is not { } fire) return;
-        world.Events.Add(FireBurnsAfterShowing, () => burningFires.Add(spot));
+        world.Events.Add(FiresBurnAfter, () => burningFires.Add(spot));
         world.Events.Add(FireFadesAfterShowing, () =>
         {
             burningFires.Remove(spot);
@@ -206,9 +215,11 @@ public sealed class DsrP6WrothFlamesScenario : IScenario
         });
     }
 
+    // Once: with god mode on, the one it bleeds stands on in it.
     internal void BleedWhoeverStandsInAFire()
     {
-        foreach (var member in world.Party.ActiveMembers().Where(m => m.IsAlive() && burningFires.Any(f => Vector3.Distance(m.Position, f) <= FiresReach)).ToList())
+        foreach (var member in world.Party.ActiveMembers().Where(m => m.IsAlive() && !m.HasStatus(StatusId.Bleeding)
+                     && burningFires.Any(f => Vector3.Distance(m.Position, f) <= FireReach)).ToList())
         {
             member.AddStatus(StatusId.Bleeding, 30f);
             member.DieOfStatus(StatusId.Bleeding, "stood in an Akh Morn fire; keep walking after each hit");
@@ -254,23 +265,26 @@ public sealed class DsrP6WrothFlamesScenario : IScenario
     {
         // A dead holder still passes it on, from where they fell.
         if (world.Party.Get(PartyRole.MainTank) is not { } holder) return;
-        if (holder.IsAlive())
-        {
-            holder.RemoveStatus(StatusId.MortalVow);
-            holder.AddStatus(StatusId.MortalAtonement, 100f);
-        }
+        MortalVowLeaves(holder);
         nidhogg?.CastFromHelper(Actions.MortalVowPass, originator: holder);
     }
 
+    internal static void MortalVowLeaves(SimCharacter holder)
+    {
+        if (!holder.IsAlive()) return;
+        holder.RemoveStatus(StatusId.MortalVow);
+        holder.AddStatus(StatusId.MortalAtonement, AtonementLasts);
+    }
+
     // Nobody to take it, and Nidhogg grows stronger.
-    private void PunishMortalVowPass(ActionResolved resolved)
+    internal void PunishMortalVowPass(ActionResolved resolved)
     {
         if (resolved.Action.ActionId != ActionId.MortalVowPass) return;
         if (resolved.Hits.Count == 0)
         {
             nidhogg?.AddStatus(StatusId.DamageUp);
             nidhogg?.AddStatus(StatusId.VulnerabilityDown);
-            nidhogg?.CastFromHelper(ActionId.EmpowerOnFailure);
+            nidhogg?.CastFromHelper(ActionId.EmpowerOnFailure, animationLock: 1.1f);
             world.Fail("Mortal Vow ran out with nobody without Mortal Atonement within 5y to take it");
         }
         else if (resolved.Hits.Count > 1)

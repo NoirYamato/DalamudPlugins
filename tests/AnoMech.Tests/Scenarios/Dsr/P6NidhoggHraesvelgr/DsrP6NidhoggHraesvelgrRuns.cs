@@ -78,7 +78,7 @@ internal static class DsrP6Runs
 
     // A run with the bots alone that has to clear.
     public static Played Clears(Action<DsrP6NidhoggHraesvelgrStateOverrides>? set, int? seed = null, PartyRole? player = null,
-        Action<ScenarioProbe>? probe = null, float? stopAt = null)
+        Action<ScenarioProbe>? probe = null, float? stopAt = null, (int Min, int Max) spawnFrames = default)
     {
         SimTimeline? timeline = null;
         DsrP6NidhoggHraesvelgrState? state = null;
@@ -88,6 +88,7 @@ internal static class DsrP6Runs
             WriteArtifactsOnFailure = false,
             PlayerRole = player,
             StopAt = stopAt,
+            SpawnFrames = spawnFrames,
             Overrides = o => set?.Invoke((DsrP6NidhoggHraesvelgrStateOverrides)o),
             Probe = p =>
             {

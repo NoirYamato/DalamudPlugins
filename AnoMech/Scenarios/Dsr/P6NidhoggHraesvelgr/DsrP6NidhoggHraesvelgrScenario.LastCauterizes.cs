@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game;
+using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
 using static AnoMech.Scenarios.Dsr.P6NidhoggHraesvelgr.DsrP6Constants;
 using Actions = AnoMech.Scenarios.Dsr.P6NidhoggHraesvelgr.DsrP6Actions;
 
@@ -24,7 +26,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
     // UNVERIFIED: that a step sets it off as an action does; it is said to come of every action.
     private const float StepCountsFrom = 0.1f;
 
-    private sealed record UnderPyretic(Vector3 At, float BurnsFrom, int Burns);
+    private sealed record UnderPyretic(Vector3 At, float BurnsFrom, int Burns, bool Swung);
 
     private readonly Dictionary<SimCharacter, UnderPyretic> underPyretic = [];
 
@@ -45,7 +47,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
         clock.Add(146.50f, () =>
         {
             nidhogg?.Cast(Actions.NidhoggLastCauterize);
-            hraesvelgr?.Cast(By(hraesvelgr, Actions.HraesvelgrLastCauterize));
+            hraesvelgr?.Cast(OathBroken ? Actions.ForswornLastCauterize : Actions.HraesvelgrLastCauterize);
         });
         clock.Add(151.47f, () => BothDragons(dragon => dragon.SetTargetable(false)));
 
@@ -58,14 +60,14 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
         clock.Add(158.49f, () =>
         {
             nidhogg?.CastFromHelper(Actions.TouchdownOfNidhogg);
-            hraesvelgr?.CastFromHelper(By(hraesvelgr, Actions.TouchdownOfHraesvelgr));
+            hraesvelgr?.CastFromHelper(OathBroken ? Actions.ForswornTouchdown : Actions.TouchdownOfHraesvelgr);
         });
         clock.Add(158.53f, () => BothDragons(dragon => dragon.SetTargetable(true)));
         clock.Add(EnrageBarAt, () => BothDragons(dragon => dragon.Cast(P6ActionId.RevengeOfTheHorde)));
     }
 
-    // The first action under it burns half a player away, the second kills. A bot does nothing under it; a human's own
-    // input tells here, another player's by where they stand.
+    // The first action under it burns half a player away, the second kills. A human's own input tells here, another
+    // player's by where they stand.
     private void BurnWhoeverActsUnderPyretic(float elapsed)
     {
         foreach (var member in TheLiving())
@@ -76,17 +78,24 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
                 continue;
             }
             if (!underPyretic.TryGetValue(member, out var before))
-                before = new UnderPyretic(member.Position, elapsed + PyreticBurnsAfter, 0);
+                before = new UnderPyretic(member.Position, elapsed + PyreticBurnsAfter, 0, false);
             if (elapsed < before.BurnsFrom)
             {
                 underPyretic[member] = before with { At = member.Position };
                 continue;
             }
-            var acts = member is SimPlayer { IsActing: true } || Vector3.Distance(member.Position, before.At) > StepCountsFrom;
-            if (!acts) continue;
-            underPyretic[member] = new UnderPyretic(member.Position, elapsed + PyreticBurnsEvery, before.Burns + 1);
+            var swings = !before.Swung && member is SimPlayer attacker && SwingsAtADragon(attacker);
+            if (!swings && member is not SimPlayer { IsMoving: true } and not SimPlayer { Proxy.IsCasting: true }
+                && Vector3.Distance(member.Position, before.At) <= StepCountsFrom) continue;
+            underPyretic[member] = new UnderPyretic(member.Position, elapsed + PyreticBurnsEvery, before.Burns + 1, before.Swung || swings);
             if (before.Burns > 0) member.DieOfStatus(P6StatusId.Pyretic, "acted or moved twice under it");
-            else world.Fail($"{Seats([member])}: acted or moved under Pyretic; from Boiling's end until Hraesvelgr's Cauterize do nothing at all");
+            else world.Fail($"{Seats([member])}: acted or moved under Pyretic; from Boiling's end until Hraesvelgr's Cauterize do nothing at all, auto-attack off too");
         }
     }
+
+    // Auto-attack left on: once, as Pyretic lasts no longer than a weapon's delay before the dive, and only at a dragon in
+    // reach.
+    private bool SwingsAtADragon(SimPlayer player)
+        => Natives.PlayerInput.IsAutoAttacking && new[] { nidhogg, hraesvelgr }.Any(dragon => dragon is { Dead: false, Targetable: true }
+            && Between(player, dragon) <= AutoAttackHandler.ReachOf((JobId)player.ClassJob) + player.HitboxRadius + dragon.HitboxRadius);
 }

@@ -34,10 +34,23 @@ public class DsrP6NidhoggHraesvelgrLpduHumanTests
     public void AHumanPassingTheVowOffTheSpotLosesNobody([Values(MainTank, OffTank, MeleeDpsB)] PartyRole seat)
         => Sweep(HumanSeeds, (late, k) => new DsrP6HumanPlay(seat, late, PassOff: new Vector2(k % 2 == 0 ? 3f : -2.5f, 1.5f)), o => o.FirstMortalVow = MeleeDpsA);
 
-    // The bot whose place it is takes the human's.
+    // The bots in the line move up one, and elsewhere the one whose place it is takes the human's. (Half a second late and
+    // walking, a player doesn't get out of the first fire.)
     [Test]
     public void AHumanInAnothersPlaceLosesNobody([ValueSource(typeof(PerRole), nameof(PerRole.All))] PartyRole seat)
-        => Sweep(HumanSeeds, (late, _) => new DsrP6HumanPlay(seat, late, InAnothersPlace: true), o => o.StartFrom = DsrP6NidhoggHraesvelgrPart.WrothFlames);
+        => Sweep(HumanSeeds, (late, k) => new DsrP6HumanPlay(seat, late, InAnothersPlace: true, NeverSprints: k % 2 == 1 && late < 0.5f),
+            o => o.StartFrom = DsrP6NidhoggHraesvelgrPart.WrothFlames);
+
+    // Walking all the way to the line's far end, which takes until a second before the flames.
+    [TestCase(1055449, OffTank, 0.1f)]
+    [TestCase(1174234, OffTank, 0.47f)]
+    [TestCase(3095050, ShieldHealer, 0.05f)]
+    public void AHumanWalkingToAnothersPlaceInTheLineLosesNobody(int seed, PartyRole seat, float late)
+    {
+        var (run, human) = Play(new DsrP6HumanPlay(seat, late, InAnothersPlace: true, NeverSprints: true), seed);
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(human.Problems, Is.Empty);
+    }
 
     // One the strat has nobody take from, whose Mortal Atonement is none: the bot whose turn it was stays out.
     [Test]
@@ -68,6 +81,41 @@ public class DsrP6NidhoggHraesvelgrLpduHumanTests
             o.Parts = (DsrP6NidhoggHraesvelgrPart.Wyrmsbreath, DsrP6NidhoggHraesvelgrPart.Wyrmsbreath);
         });
     }
+
+    // Under both glowing mouths the tanks share the middle, near where such a melee stands: no tank takes its breath. M2, who
+    // may have to trade pairs, can't wait as long.
+    [Test]
+    public void AMeleeWhoWaitsInTheMiddleForItsBreathLosesNobody([Values(MeleeDpsA, MeleeDpsB)] PartyRole seat, [Values] DsrP6Breath breath)
+        => Sweep(HumanSeeds, (late, _) => new DsrP6HumanPlay(seat, late, Dawdles: (seat == MeleeDpsA ? 5.3f : 3.5f, 3.4f)), o =>
+        {
+            o.FirstGlow = o.SecondGlow = DsrP6Glow.Both;
+            o.FirstTether[seat] = o.SecondTether[seat] = breath;
+        });
+
+    // The stacks don't trade sides for a healer who has yet to leave its spot for the Vow.
+    [Test]
+    public void AHealerStillOnItsSpotForTheVowMovesNobody()
+    {
+        var stood = new HashSet<Vector2>();
+        var run = ScenarioRun.Execute(typeof(DsrP6NidhoggHraesvelgrScenario), LpduStrat, 41, new ScenarioRunOptions
+        {
+            WriteArtifactsOnFailure = false, PlayerRole = RegenHealer, StopAt = 34.4f + 3.5f,
+            Overrides = o => DsrP6Runs.Pin((DsrP6NidhoggHraesvelgrStateOverrides)o),
+            Takeovers = [new Takeover(26f + 3.5f, new Vector2(-0.5f, 5.2f))],
+            Probe = p =>
+            {
+                if (p.Time > 30f + 3.5f) stood.Add(DsrP6Runs.Flat(p.Member(MainTank)!.Position));
+            },
+        });
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(stood, Has.Count.EqualTo(1));
+        Assert.That(stood.Single().Y, Is.LessThan(-3f));
+    }
+
+    [Test]
+    public void AHumanHealerComingLateToAkhAfahLosesNobody([ValueSource(nameof(Healers))] PartyRole seat, [Values(4.5f, 3.2f, 2.6f)] float before)
+        => Sweep(HumanSeeds / 2, (late, _) => new DsrP6HumanPlay(seat, late, StacksFor: before),
+            o => o.Parts = (DsrP6NidhoggHraesvelgrPart.Wyrmsbreath, DsrP6NidhoggHraesvelgrPart.AkhAfahAndHallowedWings));
 
     // Akh Afah follows a human healer who holds the stack off its spot.
     [Test]

@@ -99,10 +99,13 @@ public static class DsrP6Constants
         // UNVERIFIED: that a breath kills from here in. It grows with every yalm the tether is short, past what a
         // non-tank who also takes the other element lives through.
         public const float TetherKillsUnder = 21f;
-        // UNVERIFIED: nobody stood between 3 and 16 y from a landing; out from 16 the hit no longer grows.
+        // UNVERIFIED: how near a landing kills.
         public const float TouchdownKillsWithin = 10f;
         public const float HraesvelgrLandsAt = 25f;
     }
+
+    // DirectorCheckpoint's step as the dragons come.
+    public const uint TheDragonsStep = 0x2D;
 
     // The silent track: the fight stops P5's music as the dragons come and starts theirs as they show.
     public const ushort SilentBgm = 1;

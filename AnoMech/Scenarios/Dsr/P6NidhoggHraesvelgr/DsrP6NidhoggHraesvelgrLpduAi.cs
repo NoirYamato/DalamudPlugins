@@ -27,6 +27,8 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
     private const float StacksApart = 10.9f;
     private const float ClearlyElsewhere = 3f;
     private const float SprintsFrom = 5f;
+    private const float HealerIsAtTheirStack = 6f;
+    private const float Anywhere = float.MaxValue;
     private const float InsideTheWalls = 20.5f;
 
     private static readonly Vector2 PairSouthWest = new(-5.4f, 17.8f);
@@ -69,8 +71,9 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
         Follow(16.0f, 17.6f, () => MakingWayForHumans(FirstWyrmsbreath(), role => BreathOf(0, role)));
         Go(moves, 19.6f, SpreadForTheVow);
 
-        Go(moves, 27.3f, () => AkhAfah(followingHumans: false));
-        Follow(30.0f, 36.6f, () => AkhAfah(followingHumans: true));
+        Go(moves, 27.3f, () => AkhAfah(followingWithin: 0f));
+        Follow(30.0f, 34.4f, () => AkhAfah(HealerIsAtTheirStack));
+        Follow(34.5f, 36.6f, () => AkhAfah(Anywhere));
 
         Go(moves, 43.4f, FirstHallowedWings);
         Follow(46.5f, 50.6f, () => MakingWayForHumans(FirstHallowedWings(), role => role.IsTank()));
@@ -80,18 +83,19 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
 
         Go(moves, 61.0f, () => Stacked(Vector2.Zero));
         Go(moves, 69.9f, () => Stacked(AkhMornSpot(20f, 14.1f)), jitter: 0.05f);
-        Go(moves, 77.6f, () => Stacked(ClearOfFires(AkhMornSpot(11.5f, 14.2f))), jitter: 0.05f);
-        Go(moves, 79.15f, () => Stacked(ClearOfFires(AkhMornSpot(3f, 12.5f))), jitter: 0.05f);
-        Go(moves, 80.7f, () => Stacked(ClearOfFires(AkhMornSpot(-2.5f, 12f))), jitter: 0.05f);
+        Go(moves, 77.85f, () => Stacked(ClearOfFires(AkhMornSpot(11.5f, 14.2f))), jitter: 0.05f);
+        Go(moves, 79.41f, () => Stacked(ClearOfFires(AkhMornSpot(3f, 12.5f))), jitter: 0.05f);
+        Go(moves, 80.97f, () => Stacked(ClearOfFires(AkhMornSpot(-2.5f, 12f))), jitter: 0.05f);
         Go(moves, 81.95f, () => Stacked(ClearOfFires(AkhMornSpot(-0.4f, 1.6f))), jitter: 0.05f);
         Go(moves, 84.4f, FlameLine, sprint: true);
-        Follow(86.4f, 88.3f, () => MakingWayForHumans(FlameLine(), role => state.WrothFlames.Flame[role]));
+        Follow(86.4f, 88.9f, FlameLineRoundTheHuman);
 
         Go(moves, 90.3f, () => RoundTheVow(1), sprint: true);
         PassTheVow(1);
 
-        Go(moves, 96.3f, () => AkhAfah(followingHumans: false));
-        Follow(99.0f, 105.8f, () => AkhAfah(followingHumans: true));
+        Go(moves, 96.3f, () => AkhAfah(followingWithin: 0f));
+        Follow(99.0f, 103.6f, () => AkhAfah(HealerIsAtTheirStack));
+        Follow(103.7f, 105.8f, () => AkhAfah(Anywhere));
 
         Go(moves, 113.4f, SecondHallowedWings);
         Follow(116.0f, 118.6f, () => MakingWayForHumans(SecondHallowedWings(), role => role.IsTank()));
@@ -110,13 +114,13 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
         Go(moves, 152.9f, () => RoundTheVow(3));
         PassTheVow(3);
 
-        if (state.StartsWith != DsrP6NidhoggHraesvelgrPart.Wyrmsbreath) world.Events.Add(0f, () => PlaceForALaterStart(moves));
+        if (state.StartsWith != DsrP6NidhoggHraesvelgrPart.Wyrmsbreath) world.Events.Add(0f, () => moves.PutEveryoneOnTheirStartSpots(world));
     }
 
     private void Go(PhaseMoves moves, float at, Func<Plan> plan, float jitter = 0.2f, bool sprint = false)
         => moves.Move(at, () =>
         {
-            var spots = plan();
+            var spots = plan().Where(one => !HoldsStill(one.Key)).ToDictionary(one => one.Key, one => one.Value);
             foreach (var (role, spot) in spots) sentTo[role] = spot;
             return AiMove.Create(PerRole.All.Select(role => spots.TryGetValue(role, out var spot) ? spot : (Vector2?)null).ToArray()).NaturalOrder();
         }, jitter, sprint: sprint);
@@ -132,37 +136,32 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
 
     private void Send(PartyRole role, Vector2 to)
     {
-        if (sentTo.TryGetValue(role, out var last) && Vector2.Distance(last, to) < 0.3f) return;
+        if (HoldsStill(role) || (sentTo.TryGetValue(role, out var last) && Vector2.Distance(last, to) < 0.3f)) return;
         sentTo[role] = to;
         ai.Move(0f, () => AiMove.Single(role, to), jitter: 0f, sprint: Vector2.Distance(Stands(role), to) > SprintsFrom);
     }
 
-    private void PlaceForALaterStart(PhaseMoves moves)
-    {
-        var spots = moves.StartSpots();
-        foreach (var role in PerRole.All)
-        {
-            if (world.Party.Get(role) is not { } member || spots[(int)role] is not { } spot) continue;
-            member.StopMoving();
-            member.SetPosition(new Placement(new Vector3(spot.X, 0f, spot.Y), 0f).Face(Vector3.Zero));
-        }
-    }
+    private bool HoldsStill(PartyRole role) => world.Party.Get(role) is { } member && member.HasStatus(P6StatusId.Pyretic);
 
     private bool Human(PartyRole role) => world.Party.Get(role) is { } member && member.IsAlive() && !world.Party.IsBotDriven(member);
 
     private Vector2 Stands(PartyRole role) => world.Party.Get(role) is { } member ? Flat(member.Position) : Vector2.Zero;
 
-    private Plan MakingWayForHumans(Plan plan, Func<PartyRole, object> kind)
+    private Plan MakingWayForHumans(Plan plan, Func<PartyRole, object?> kind)
     {
         foreach (var human in plan.Keys.Where(Human).ToList())
-        {
-            var stands = Stands(human);
-            var nearest = plan.Keys.Where(role => kind(role).Equals(kind(human))).OrderBy(role => Vector2.Distance(plan[role], stands)).First();
-            if (nearest == human || Human(nearest)) continue;
-            if (Vector2.Distance(plan[human], stands) < Vector2.Distance(plan[nearest], stands) + ClearlyElsewhere) continue;
-            (plan[human], plan[nearest]) = (plan[nearest], plan[human]);
-        }
+            if (InWhosePlace(human, plan, plan.Keys.Where(role => Equals(kind(role), kind(human)))) is { } other)
+                (plan[human], plan[other]) = (plan[other], plan[human]);
         return plan;
+    }
+
+    private PartyRole? InWhosePlace(PartyRole human, Plan plan, IEnumerable<PartyRole> alike)
+    {
+        var stands = Stands(human);
+        var nearest = alike.MinBy(role => Vector2.Distance(plan[role], stands));
+        return nearest == human || Human(nearest) || Vector2.Distance(plan[human], stands) < Vector2.Distance(plan[nearest], stands) + ClearlyElsewhere
+            ? null
+            : nearest;
     }
 
     private static Plan Gather() => new()
@@ -173,7 +172,7 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
         [PartyRole.PhysRangedDps] = new(3f, 9f), [PartyRole.CasterDps] = new(1f, 11f),
     };
 
-    private DsrP6Breath BreathOf(int turn, PartyRole role) => state.Tethers[turn].GetValueOrDefault(role);
+    private DsrP6Breath? BreathOf(int turn, PartyRole role) => state.Tethers[turn].TryGetValue(role, out var breath) ? breath : null;
 
     private Plan FirstWyrmsbreath()
     {
@@ -206,10 +205,11 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
         [PartyRole.PhysRangedDps] = new(-6.5f, 11f), [PartyRole.CasterDps] = new(8.5f, 12f),
     };
 
-    private Plan AkhAfah(bool followingHumans)
+    private Plan AkhAfah(float followingWithin)
     {
         var centres = new Plan { [PartyRole.RegenHealer] = new(0f, -4.8f), [PartyRole.ShieldHealer] = new(0f, 6.1f) };
-        if (followingHumans && Healers.Where(Human).Cast<PartyRole?>().FirstOrDefault() is { } human)
+        if (Healers.Where(healer => Human(healer) && Vector2.Distance(Stands(healer), centres[healer]) < followingWithin).Cast<PartyRole?>()
+                .FirstOrDefault() is { } human)
         {
             var stands = Stands(human);
             var other = DsrLpdu.RolePartner(human);
@@ -275,14 +275,17 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
 
     private Vector2 ClearOfFires(Vector2 spot)
     {
-        foreach (var fire in world.Children.OfType<SimEventObject>().Where(o => o.IsAlive && o.EObjRowId == EObjId.AkhMornFire))
+        foreach (var fire in Fires())
         {
-            var away = spot - Flat(fire.Position);
+            var away = spot - fire;
             if (away.Length() < FireClearance)
                 spot += (away.LengthSquared() > 0.01f ? Vector2.Normalize(away) : Vector2.UnitX) * (FireClearance - away.Length());
         }
         return spot;
     }
+
+    private IEnumerable<Vector2> Fires()
+        => world.Children.OfType<SimEventObject>().Where(o => o.IsAlive && o.EObjRowId == EObjId.AkhMornFire).Select(fire => Flat(fire.Position));
 
     private Plan FlameLine()
     {
@@ -293,6 +296,23 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
         foreach (var (role, x) in FlameOrder.Where(role => Holds(role, WrothFlame.Spreading)).Zip([-19f, -12.5f, -6f, 0f])) plan[role] = new(x, line);
         foreach (var (role, x) in FlameOrder.Where(role => Holds(role, WrothFlame.Entangled)).Zip(pairs)) plan[role] = new(x - 0.4f, line);
         foreach (var (role, x) in FlameOrder.Where(role => Holds(role, WrothFlame.None)).Zip(pairs)) plan[role] = new(x + 0.4f, line);
+        return plan;
+    }
+
+    private Plan FlameLineRoundTheHuman()
+    {
+        var plan = FlameLine();
+        if (FlameOrder.Count(Human) > 1) return MakingWayForHumans(plan, role => state.WrothFlames.Flame[role]);
+        foreach (var human in FlameOrder.Where(Human))
+        {
+            var alike = FlameOrder.Where(role => Holds(role, state.WrothFlames.Flame[human])).ToList();
+            if (InWhosePlace(human, plan, alike) is not { } other) continue;
+            var spots = alike.Select(role => plan[role]).ToList();
+            var place = alike.IndexOf(other);
+            alike.Remove(human);
+            alike.Insert(place, human);
+            foreach (var (role, spot) in alike.Zip(spots)) plan[role] = spot;
+        }
         return plan;
     }
 
@@ -439,9 +459,10 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
         return Human(role) && away < 6f && stoodAt.TryGetValue(role, out var before) && away < Vector2.Distance(before, at) + 0.05f;
     }
 
-    private static Vector2 SteppedOff(Vector2 bound, Vector2 at, float away)
+    private Vector2 SteppedOff(Vector2 bound, Vector2 at, float away)
         => Enumerable.Range(0, 24).Select(nth => at + Around(nth, 24) * away)
-            .Where(spot => MathF.Max(MathF.Abs(spot.X), MathF.Abs(spot.Y)) < InsideTheWalls).MinBy(spot => Vector2.Distance(spot, bound));
+            .Where(spot => MathF.Max(MathF.Abs(spot.X), MathF.Abs(spot.Y)) < InsideTheWalls)
+            .OrderBy(spot => Fires().Count(fire => Vector2.Distance(fire, spot) < FireClearance)).ThenBy(spot => Vector2.Distance(spot, bound)).First();
 
     private static Vector2 Side(Vector2 spot, float south) => spot with { Y = spot.Y * south };
 

@@ -22,7 +22,7 @@ public static class DsrP6Actions
 
     public static readonly EnemyAction NidhoggSwing = new(P6ActionId.NidhoggSwing)
     {
-        Cast = new() { FaceTarget = false },
+        Cast = new() { AnimationLock = 2.1f, FaceTarget = false },
         Effects = [Damage(TankBuster)],
         Timing = new() { ImpactDelay = 0.80f },
     };
@@ -31,6 +31,7 @@ public static class DsrP6Actions
 
     public static readonly EnemyAction FlameBreath = new(P6ActionId.FlameBreath)
     {
+        Cast = new() { AnimationLock = 2.1f },
         Area = new() { Size = 5f * MathF.PI / 180f },
         Effects =
         [
@@ -60,9 +61,10 @@ public static class DsrP6Actions
     public static readonly EnemyAction FlameBreathUpClose = FlameBreath with { Effects = [Damage(Lethal)], DeathExplanation = TetherTooShort };
     public static readonly EnemyAction IceBreathUpClose = IceBreath with { Effects = [Damage(Lethal)], DeathExplanation = TetherTooShort };
 
-    // UNVERIFIED: the impact delay and that it kills; nobody was ever caught by it.
+    // UNVERIFIED: the impact delay and that it kills.
     public static readonly EnemyAction SwirlingBlizzard = new(P6ActionId.SwirlingBlizzard)
     {
+        Cast = new() { AnimationLock = 2.1f },
         Area = new() { Size = 20f },
         Effects = [Damage(Lethal)],
         Timing = new() { ImpactDelay = 0.9f },
@@ -81,6 +83,7 @@ public static class DsrP6Actions
 
     public static readonly EnemyAction DarkBreath = new(P6ActionId.DarkBreath)
     {
+        Cast = new() { AnimationLock = 2.1f },
         Area = new() { Size = 15f * MathF.PI / 180f },
         Effects = [Damage(Lethal)],
         Timing = new() { ImpactDelay = 0.67f },
@@ -91,6 +94,7 @@ public static class DsrP6Actions
 
     public static readonly EnemyAction StaggeringBreathOfNidhogg = new(P6ActionId.StaggeringBreath)
     {
+        Cast = new() { AnimationLock = 2.1f, FaceTarget = false },
         Effects = [Damage(Invulnerable, TankBuster.MinMit(P6Mitigation.StaggeringBreath))],
         Timing = new() { ImpactDelay = 0.40f },
         DeathExplanation = "Staggering Breath comes from Nidhogg when only Hraesvelgr's mouth glows; his tank takes it 15y from everyone",
@@ -104,7 +108,7 @@ public static class DsrP6Actions
     // UNVERIFIED: what anyone else in it gets; as on a pass.
     public static readonly EnemyAction MortalVow = new(P6ActionId.MortalVow)
     {
-        Cast = new() { FaceTarget = false },
+        Cast = new() { AnimationLock = 3.1f, FaceTarget = false },
         Effects =
         [
             Damage(),
@@ -117,7 +121,7 @@ public static class DsrP6Actions
     // Three live through one, two don't. A player in both dies to the second.
     public static readonly EnemyAction HraesvelgrAkhAfahHit = new(P6ActionId.HraesvelgrAkhAfahHit)
     {
-        Cast = new() { FaceTarget = false },
+        Cast = new() { AnimationLock = 3.0f, FaceTarget = false },
         Effects =
         [
             Damage(VulnerableTo(StatusId.MagicVulnerabilityUp), split: Stack(3)),
@@ -129,7 +133,7 @@ public static class DsrP6Actions
 
     public static readonly EnemyAction NidhoggAkhAfahHit = HraesvelgrAkhAfahHit with { ActionId = P6ActionId.NidhoggAkhAfahHit };
 
-    // UNVERIFIED: the impact delay and that it kills; nobody was ever caught by either.
+    // UNVERIFIED: the impact delay and that it kills.
     public static readonly EnemyAction LeftWingHit = new(P6ActionId.LeftWingHit)
     {
         Effects = [Damage(Lethal)],
@@ -151,7 +155,7 @@ public static class DsrP6Actions
         DeathExplanation = "Hallowed Plumes go to the tanks, 10y apart and from the party: nearest Hraesvelgr with his head down, farthest with it up",
     };
 
-    // UNVERIFIED: that it kills; nobody was ever caught by this one.
+    // UNVERIFIED: that it kills.
     public static readonly EnemyAction NidhoggCauterize = new(P6ActionId.NidhoggCauterize)
     {
         Cast = new() { AnimationLock = 3.1f },
@@ -160,7 +164,7 @@ public static class DsrP6Actions
         DeathExplanation = "in Nidhogg's Cauterize; its lane runs from where he lands",
     };
 
-    private const string NoOppositeDebuff = "Freezing goes under Nidhogg's Cauterize and Boiling under Hraesvelgr's, each behind a tank";
+    private const string NoOppositeDebuff = "Freezing goes under Nidhogg's Cauterize and Boiling under Hraesvelgr's, each behind a tank who takes it with his invulnerability";
 
     // The front body of each lane has no use for a debuff; anyone behind it without the other element dies. The dive
     // cleanses that one, and leaves whoever lacks it burning, or frostbitten.
@@ -192,21 +196,23 @@ public static class DsrP6Actions
 
     private const string OathWasBroken = "one of Hraesvelgr's hits killed someone, which broke his oath; they hit six times as hard from then on";
 
-    // A hit of his once the oath is broken. A tank lives through his swing and his Touchdown, everyone else through the
-    // Touchdown behind a tank limit break. UNVERIFIED: every other hit; nobody was seen taking one.
-    public static EnemyAction Forsworn(EnemyAction hit) => hit.ActionId switch
+    // His hits once the oath is broken. A tank lives through his Touchdown, and through his swing as before; everyone else
+    // through the Touchdown behind a tank limit break. UNVERIFIED: every other hit.
+    private static readonly VulnSpec OnlyBehindABigOne = new() { Protections = [.. TankPresses.InvulnerabilityStatuses, .. P6StatusId.TankLimitBreak3s] };
+    private static readonly VulnSpec OnlyBehindALimitBreak = new() { Protections = P6StatusId.TankLimitBreaks };
+
+    public static readonly EnemyAction ForswornIceBreath = Forsworn(IceBreath, OnlyBehindABigOne, Lethal);
+    public static readonly EnemyAction ForswornHolyOrb = Forsworn(HolyOrb, OnlyBehindABigOne, Lethal);
+    public static readonly EnemyAction ForswornStaggeringBreath = Forsworn(StaggeringBreathOfHraesvelgr, OnlyBehindABigOne, Lethal);
+    public static readonly EnemyAction ForswornAkhAfahHit = Forsworn(HraesvelgrAkhAfahHit, OnlyBehindABigOne, Lethal);
+    public static readonly EnemyAction ForswornPlume = Forsworn(HallowedPlume, OnlyBehindABigOne, Lethal);
+    public static readonly EnemyAction ForswornLastCauterize = Forsworn(HraesvelgrLastCauterize, OnlyBehindABigOne, Lethal);
+    public static readonly EnemyAction ForswornTouchdown = Forsworn(TouchdownOfHraesvelgr, OnlyBehindALimitBreak, TankBuster);
+
+    private static EnemyAction Forsworn(EnemyAction hit, VulnSpec livesBehind, Severity severity) => hit with
     {
-        P6ActionId.HraesvelgrSwing => hit,
-        P6ActionId.TouchdownHit => hit with
-        {
-            Effects = [Damage(new() { Protections = P6StatusId.TankLimitBreaks }, TankBuster)],
-            DeathExplanation = OathWasBroken,
-        },
-        _ => hit with
-        {
-            Effects = [Damage(new() { Protections = [.. TankPresses.InvulnerabilityStatuses, .. P6StatusId.TankLimitBreak3s] }, Lethal)],
-            DeathExplanation = OathWasBroken,
-        },
+        Effects = [Damage(livesBehind, severity)],
+        DeathExplanation = OathWasBroken,
     };
 
     public static readonly EnemyAction FlameBlast = DsrActions.FlameBlast with

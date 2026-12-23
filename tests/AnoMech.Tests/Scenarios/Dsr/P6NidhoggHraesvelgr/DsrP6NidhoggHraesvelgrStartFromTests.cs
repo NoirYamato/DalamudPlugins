@@ -16,6 +16,9 @@ public class DsrP6NidhoggHraesvelgrStartFromTests
     private sealed record Moment(IReadOnlyList<string> Dragons, IReadOnlyList<float> Health, IReadOnlyList<Vector2> Party, IReadOnlyList<string> Statuses,
         IReadOnlyList<float> Left, string? Holder, float Gauge, int Tethers);
 
+    // A dragon a later start has just spawned is a few frames in coming.
+    private static readonly (int, int) SpawnsTake = (2, 6);
+
     [Test]
     public void ALaterStartIsSetUpAsAWholeRunIsThen([Values(DsrP6NidhoggHraesvelgrPart.AkhAfahAndHallowedWings, DsrP6NidhoggHraesvelgrPart.WrothFlames,
         DsrP6NidhoggHraesvelgrPart.SecondAkhAfah, DsrP6NidhoggHraesvelgrPart.SecondWyrmsbreath)] DsrP6NidhoggHraesvelgrPart part)
@@ -49,12 +52,12 @@ public class DsrP6NidhoggHraesvelgrStartFromTests
         {
             Pin(o);
             o.StartFrom = from;
-        }, seed: 41, stopAt: at + 0.5f - DsrP6NidhoggHraesvelgrParts.FightClock(from ?? DsrP6NidhoggHraesvelgrPart.Wyrmsbreath), probe: p =>
+        }, seed: 41, spawnFrames: SpawnsTake, stopAt: at + 0.5f - DsrP6NidhoggHraesvelgrParts.FightClock(from ?? DsrP6NidhoggHraesvelgrPart.Wyrmsbreath), probe: p =>
         {
             var state = Scenario(p).State!;
             if (!p.Crossed(at - state.StartsAt)) return;
             var held = PerRole.All.SelectMany(role => p.Member(role)!.ActiveStatuses.Where(status => !LeftOut.Contains(status.StatusId))
-                .OrderBy(status => status.StatusId).Select(status => (Says: $"{role} {status.StatusId} {status.StatusParam}", status.RemainingTime))).ToList();
+                .OrderBy(status => status.StatusId).Select(status => (Says: $"{role} {status.StatusId} {status.StatusParam} from {From(status)}", status.RemainingTime))).ToList();
             moment = new Moment(
                 new[] { state.Nidhogg!, state.Hraesvelgr! }.Select(Describe).ToList(),
                 [Health(state.Nidhogg!), Health(state.Hraesvelgr!)],
@@ -62,6 +65,10 @@ public class DsrP6NidhoggHraesvelgrStartFromTests
                 held.Select(one => one.Says).ToList(), held.Select(one => one.RemainingTime).ToList(),
                 (state.VowHolder as ISimPartyMember)?.Role.ToString(), Scenario(p).LimitBreaks!.Gauge,
                 p.World.Children.OfType<SimTether>().Count(tether => tether.IsActive));
+
+            // A pass is a helper's, a carried Vow Nidhogg's own.
+            string From(SimStatus status)
+                => p.World.Children.OfType<SimEnemy>().Any(enemy => enemy.GameObjectId == (status.ShownSource ?? status.SourceObject)) ? "an enemy" : "nobody";
         });
         return moment!;
     }

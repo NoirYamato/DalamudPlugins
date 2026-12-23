@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
-using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Dsr.P6NidhoggHraesvelgr.DsrP6Constants;
 using Actions = AnoMech.Scenarios.Dsr.P6NidhoggHraesvelgr.DsrP6Actions;
@@ -51,14 +50,14 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
         clock.Add(barsAt - ModelStateBeforeBars, () => BothDragons(dragon => dragon.SetModelState(AkhAfahModelState)));
         clock.Add(barsAt, () =>
         {
-            hraesvelgr?.Cast(P6ActionId.HraesvelgrAkhAfah, animationLock: 0.1f);
-            nidhogg?.Cast(P6ActionId.NidhoggAkhAfah, animationLock: 0.1f);
+            hraesvelgr?.Cast(P6ActionId.HraesvelgrAkhAfah, animationLock: 0.2f);
+            nidhogg?.Cast(P6ActionId.NidhoggAkhAfah, animationLock: 0.2f);
         });
         clock.Add(barsAt + AkhAfahHitsAfterBars, () =>
         {
             var nidhoggs = StackOn(state.NidhoggStack[turn], null);
             var hraesvelgrs = StackOn(DsrLpdu.RolePartner(state.NidhoggStack[turn]), nidhoggs);
-            if (hraesvelgrs is not null) hraesvelgr?.Cast(By(hraesvelgr, Actions.HraesvelgrAkhAfahHit), hraesvelgrs);
+            if (hraesvelgrs is not null) hraesvelgr?.Cast(OathBroken ? Actions.ForswornAkhAfahHit : Actions.HraesvelgrAkhAfahHit, hraesvelgrs);
             if (nidhoggs is not null) nidhogg?.Cast(Actions.NidhoggAkhAfahHit, nidhoggs);
         });
         clock.Add(barsAt + AkhAfahHitsAfterBars + ModelStateAfterHits, () => BothDragons(dragon => dragon.SetModelState(0)));
@@ -119,22 +118,10 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
 
     private void ShowHealth(float elapsed)
     {
-        if (elapsed < nextHealthAt) return;
+        if (elapsed < nextHealthAt || nidhogg is { PacketSpawnPending: true } || hraesvelgr is { PacketSpawnPending: true }) return;
         nextHealthAt = elapsed + HealthEvery;
         var (nidhoggs, hraesvelgrs) = Health(clock.Now);
-        ShowHealth(nidhogg, nidhoggs);
-        ShowHealth(hraesvelgr, hraesvelgrs);
-    }
-
-    // The status list is the one packet that carries an actor's health, so it goes out with the statuses the dragon has.
-    // UNVERIFIED: that the client's bar follows.
-    private static void ShowHealth(SimEnemy? dragon, float percent)
-    {
-        if (dragon is not { Dead: false, PacketSpawnPending: false } || dragon.Proxy is not { Exists: true } proxy) return;
-        var held = dragon.ActiveStatuses.Where(status => status.Slot >= 0 && !status.Hidden).ToList();
-        var slots = new StatusSlot[held.Count == 0 ? 0 : held.Max(status => status.Slot) + 1];
-        foreach (var status in held)
-            slots[status.Slot] = new StatusSlot(status.StatusId, status.StatusParam, status.RemainingTime, (status.ShownSource ?? status.SourceObject).ObjectId);
-        proxy.ReceiveStatusList(slots, (uint)(proxy.MaxHealth * (double)percent / 100d), proxy.Mana, 0);
+        nidhogg?.ShowHealth(nidhoggs / 100f);
+        hraesvelgr?.ShowHealth(hraesvelgrs / 100f);
     }
 }

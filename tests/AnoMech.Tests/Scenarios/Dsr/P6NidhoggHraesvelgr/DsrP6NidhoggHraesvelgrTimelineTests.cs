@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
@@ -163,6 +164,56 @@ public class DsrP6NidhoggHraesvelgrTimelineTests
         });
     }
 
+    // The Vow and its Atonement go with Nidhogg, Hraesvelgr's form and neurolink as he is beaten, his oath with himself; and
+    // nothing is left to wait for but the bodies' fading, not the last bars that never ended.
+    [Test]
+    public void TheEndTakesWhatTheDragonsGave()
+    {
+        var gone = new Dictionary<ushort, float>();
+        var beaten = "";
+        var run = Clears(Pin, probe: p =>
+        {
+            var state = Scenario(p).State!;
+            var now = p.Time + state.StartsAt;
+            if (now < 160f) return;
+            var party = PerRole.All.Select(role => p.Member(role)!).ToList();
+            foreach (var status in new[] { StatusId.MortalVow, StatusId.MortalAtonement })
+                if (now > 162.5f && !party.Any(member => member.HasStatus(status))) gone.TryAdd(status, now);
+            foreach (var status in new[] { P6StatusId.HraesvelgrsForm, P6StatusId.Neurolink })
+                if (!state.Hraesvelgr!.HasStatus(status)) gone.TryAdd(status, now);
+            if (p.Crossed(169f - state.StartsAt)) beaten = string.Join(" ", state.Hraesvelgr!.ActiveStatuses.Select(status => status.StatusId));
+        });
+
+        Assert.Multiple(() =>
+        {
+            foreach (var (status, at) in new[]
+                     {
+                         (StatusId.MortalVow, 166.60f), (StatusId.MortalAtonement, 166.60f),
+                         (P6StatusId.HraesvelgrsForm, 168.46f), (P6StatusId.Neurolink, 168.46f),
+                     })
+                Assert.That(gone.GetValueOrDefault(status), Is.EqualTo(at).Within(Slack), $"{status}");
+            Assert.That(beaten, Is.EqualTo($"{P6StatusId.SolemnVow}"));
+            Assert.That(run.Run.Elapsed + run.State.StartsAt, Is.InRange(173f, 177f));
+        });
+    }
+
+    [Test]
+    public void TheStaggeringBreathsLeaveStraightAhead()
+    {
+        var run = Clears(Pin);
+        Assert.That(run.Of("ability", P6ActionId.StaggeringBreath).Select(row => MathF.Round(float.Parse(row["rot"], CultureInfo.InvariantCulture), 2)),
+            Is.EqualTo(new[] { 1.57f, -1.57f }));
+    }
+
+    [Test]
+    public void TheDirectorIsToldThePhaseHasCome()
+    {
+        var run = Clears(Pin, stopAt: 2f);
+        var checkpoint = run.Rows.Single(row => row["kind"] == "director" && row["id"] == $"0x{DirectorCheckpoint:X}");
+        Assert.That(checkpoint["detail"], Does.StartWith($"values={SimTimeline.Params(1, 0x2D)}"));
+        Assert.That(run.At(checkpoint), Is.EqualTo(-3.19f).Within(Slack));
+    }
+
     [Test]
     public void BothShowAkhAfahsModelStateFromItsBarToItsHits()
     {
@@ -251,7 +302,7 @@ public class DsrP6NidhoggHraesvelgrTimelineTests
 
     // Nidhogg's and Hraesvelgr's percents along the fight's clock, where no roll of Akh Afah's moves them.
     [Test]
-    public void TheDragonsHealthFallsOnTheClearsClock()
+    public void TheDragonsHealthFallsOnTheClock()
     {
         (float At, float Nidhogg, float Hraesvelgr)[] onTheClock =
         [

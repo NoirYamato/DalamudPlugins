@@ -105,7 +105,7 @@ public class DsrP6NidhoggHraesvelgrStateTests
         static string Rest(DsrP6NidhoggHraesvelgrState roll)
             => $"{roll.Glow[1]} {string.Join(",", roll.Tethers.SelectMany(deal => deal.OrderBy(one => one.Key)))} {roll.FirstMortalVow} {string.Join(",", roll.NidhoggStack)} "
                + $"{string.Join(",", roll.Wing)} {string.Join(",", roll.Plumes)} {roll.NidhoggDives} {roll.NidhoggDivesFrom} {roll.WrothFlames.CauterizeLane} "
-               + $"{roll.WrothFlames.ThirdWave} {string.Join(",", roll.Band)} {roll.NidhoggDivesLast} {string.Join(",", roll.AkhMornTargets)}";
+               + $"{roll.WrothFlames.ThirdWave} {string.Join(",", roll.Band)} {roll.NidhoggDivesLast} {string.Join(",", roll.WrothFlames.AkhMornTargets)}";
     }
 
     // LPDU's orders by job: the first Vow a tank takes WAR, GNB, PLD, DRK, and the plume by the middle GNB, DRK, PLD, WAR;
@@ -181,7 +181,7 @@ public class DsrP6NidhoggHraesvelgrStateTests
             Assert.That(read.StartFrom, Is.EqualTo(DsrP6NidhoggHraesvelgrPart.WrothFlames));
             Assert.That(read.SecondWave, Is.EqualTo(Direction.NW));
             Assert.That(read.FirstBand, Is.EqualTo(DsrP6Band.HotTail));
-            Assert.That(JsonSerializer.Serialize(new DsrP6NidhoggHraesvelgrStateOverrides()), Does.Not.Contain("AkhMornTargets").And.Not.Contain("Parts"));
+            Assert.That(JsonSerializer.Serialize(new DsrP6NidhoggHraesvelgrStateOverrides()), Does.Not.Contain("Parts"));
         });
     }
 }

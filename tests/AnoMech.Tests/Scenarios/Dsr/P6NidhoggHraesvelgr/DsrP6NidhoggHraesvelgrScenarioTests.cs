@@ -183,6 +183,38 @@ public class DsrP6NidhoggHraesvelgrScenarioTests
         => new Mistake(CasterDps, Part.WrothFlames).StopsAt(76.5f)
             .Run.ShouldDieOfStatus(StatusId.Bleeding, CasterDps);
 
+    // The first fire shows at 77.1 and burns 6 y round from 2.2 s later; the last shows at 81.9.
+    [Test]
+    public void AnAkhMornFireHurtsNobodyWhileItsNew()
+    {
+        var run = Broken(CasterDps, Part.WrothFlames, 76.5f, null, stopAt: 79.4f, probe: p =>
+        {
+            if (p.Crossed(79.2f - 60.9f)) Joins(p, CasterDps, MeleeDpsB);
+        });
+        Assert.That(run.Passed, run.ToString);
+    }
+
+    [TestCase(6.2f, false)]
+    [TestCase(5.8f, true)]
+    public void AnAkhMornFireReaches6Yalms(float away, bool burns)
+    {
+        var run = Broken(CasterDps, Part.WrothFlames, 84.6f, null, stopAt: 85.4f, probe: p =>
+        {
+            if (!p.Crossed(84.8f - 60.9f)) return;
+            var last = p.World.Children.OfType<SimEventObject>().Last(fire => fire.EObjRowId == EObjId.AkhMornFire).Position;
+            p.Member(CasterDps)!.SetPosition(new Placement(last + new Vector3(0f, 0f, -MathF.Sign(last.Z) * away), 0f));
+        });
+        Assert.That(run.Deaths.Select(death => (death.Role, death.StatusId)),
+            Is.EqualTo(burns ? new[] { (CasterDps, (ushort?)StatusId.Bleeding) } : []), run.ToString);
+    }
+
+    [Test]
+    public void GodModeCountsAFireOnce()
+    {
+        var run = Broken(CasterDps, Part.WrothFlames, 76.5f, null, stopAt: 83f, godMode: true);
+        Assert.That(run.Warnings.Count(warning => warning.Contains($"Kill: {CasterDps}") && warning.Contains("Akh Morn fire")), Is.EqualTo(1), run.ToString);
+    }
+
     [Test]
     public void AkhMornShortOfOneKills()
         => new Mistake(CasterDps, Part.WrothFlames).Stands(75.7f, -14f, 0f)
@@ -274,6 +306,47 @@ public class DsrP6NidhoggHraesvelgrScenarioTests
         => new Mistake(PhysRangedDps, Part.SecondWyrmsbreath).Stands(158.3f, 0f, -4f)
             .Run.ShouldKill(P6ActionId.TouchdownHit, PhysRangedDps).ShouldKillNoOneElse();
 
+    // Hraesvelgr is 25 y up the lane: a melee's auto-attack doesn't reach him, a bard's does and swings once.
+    [TestCase(MeleeDpsA, false)]
+    [TestCase(PhysRangedDps, true)]
+    public void AutoAttackLeftOnUnderPyreticCountsWhenItReachesADragon(PartyRole seat, bool swings)
+    {
+        FakePlayerPresses? presses = null;
+        var run = Broken(seat, Part.SecondWyrmsbreath, 149.9f, null, stopAt: 151.4f, tweak: o =>
+        {
+            o.SecondTether[MeleeDpsB] = DsrP6Breath.Ice;
+            o.SecondTether[PhysRangedDps] = DsrP6Breath.Fire;
+        }, probe: p =>
+        {
+            presses ??= FakePlayerPresses.Install();
+            presses.IsAutoAttacking = p.Time > 150f - DsrP6NidhoggHraesvelgrParts.FightClock(Part.SecondWyrmsbreath);
+        });
+        Assert.That(run.Deaths, Is.Empty, run.ToString);
+        Assert.That(run.MechanicFailures.Any(failure => failure.Reason.Contains("Pyretic")), Is.EqualTo(swings), run.ToString);
+    }
+
+    // The strat sends the others under the dives at 145.9.
+    [Test]
+    public void ABotHoldsStillUnderPyretic()
+    {
+        var held = new List<Vector2>();
+        Clears(Only(Part.SecondWyrmsbreath), stopAt: 148f - DsrP6NidhoggHraesvelgrParts.FightClock(Part.SecondWyrmsbreath), probe: p =>
+        {
+            var startsAt = Scenario(p).State!.StartsAt;
+            if (p.Crossed(145f - startsAt)) p.Member(MeleeDpsB)!.AddStatus(P6StatusId.Pyretic, 10f);
+            if (p.Time > 145f - startsAt) held.Add(Flat(p.Member(MeleeDpsB)!.Position));
+        });
+        Assert.That(held.Distinct().Count(), Is.EqualTo(1));
+    }
+
+    [Test]
+    public void OnlyATankIsToldOfTheInvulnerabilityItLacked()
+    {
+        var causes = Broken(PhysRangedDps, Part.SecondWyrmsbreath, 149.7f, new Vector2(-9f, -21.5f), stopAt: 153f).Deaths.Select(death => death.Cause).ToList();
+        Assert.That(causes, Is.Not.Empty);
+        Assert.That(causes, Has.None.Contains("no Hallowed Ground"));
+    }
+
     // With "Require tank mitigation" on, a human tank who presses nothing.
     [Test]
     public void StaggeringBreathAPlumeAndTheFrontOfADiveWantMitigation()
@@ -308,10 +381,16 @@ public class DsrP6NidhoggHraesvelgrScenarioTests
         });
     }
 
+    // Two in one ice cone at 18.63, his Staggering Breath 0.02 s behind: nobody has died yet as it goes out.
+    [Test]
+    public void AHitAlreadyOnItsWayIsTheOneHeSworeToGive()
+        => new Mistake(MeleeDpsB, Part.Wyrmsbreath, o => o.FirstGlow = DsrP6Glow.Nidhogg).When(18.4f, p => Joins(p, MeleeDpsB, ShieldHealer))
+            .Run.ShouldKill(P6ActionId.IceBreath, RegenHealer, ShieldHealer, MeleeDpsB).ShouldKillNoOneElse();
+
     private static void Joins(ScenarioProbe p, PartyRole role, PartyRole other)
         => p.Member(role)!.SetPosition(new Placement(p.Member(other)!.Position, 0f));
 
-    private static ScenarioRun Broken(PartyRole player, Part part, float at, Vector2 to, float stopAt, Action<ScenarioProbe>? probe = null,
+    private static ScenarioRun Broken(PartyRole player, Part part, float at, Vector2? to, float stopAt, Action<ScenarioProbe>? probe = null,
         Action<DsrP6NidhoggHraesvelgrStateOverrides>? tweak = null, bool godMode = false)
     {
         var startsAt = DsrP6NidhoggHraesvelgrParts.FightClock(part);

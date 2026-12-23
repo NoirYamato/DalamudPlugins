@@ -16,10 +16,13 @@ namespace AnoMech.Tests;
 // it stands, toward `AsideBearing`. Then what else than the strat's bot it does: as a tank, it takes the plume the other
 // tank would; as an adjusting player of the first Wyrmsbreath, it stays with its own pair; as a healer, it holds its
 // stack `StackOff` its spot; as Mortal Vow's holder, it waits for its taker `PassOff` the spot; it takes the Vow at the pass
-// `StandsInAt`, whoever's turn it is; and in Wroth Flames' line, the second Wyrmsbreath and the last dives it stands where
-// another with its flame, its breath or its job would (`InAnothersPlace`).
+// `StandsInAt`, whoever's turn it is; in Wroth Flames' line, the second Wyrmsbreath and the last dives it stands where
+// another with its flame, its breath or its job would (`InAnothersPlace`); it waits in the middle for `Dawdles` seconds after
+// each Wyrmsbreath's tethers, and on its spot for the Vow until `StacksFor` seconds before the first Akh Afah's hits; or it
+// never sprints.
 internal sealed record DsrP6HumanPlay(PartyRole Seat, float Late = 0f, float Aside = 0f, float AsideBearing = 0f, bool TakesTheOtherPlume = false,
-    bool KeepsItsPair = false, Vector2 StackOff = default, Vector2 PassOff = default, int? StandsInAt = null, bool InAnothersPlace = false);
+    bool KeepsItsPair = false, Vector2 StackOff = default, Vector2 PassOff = default, int? StandsInAt = null, bool InAnothersPlace = false,
+    (float First, float Second) Dawdles = default, float? StacksFor = null, bool NeverSprints = false);
 
 // The scripted human the suite seats in the dragons' phase. It plays LPDU's steps from what a player sees, on spots of its
 // own, walking, and sprinting when it has far to go.
@@ -29,7 +32,8 @@ internal sealed class DsrP6NidhoggHraesvelgrHuman
 
     private const float WalkSpeed = 6f, SprintSpeed = 7.8f, SprintsWalksOf = 7f;
 
-    private static readonly float[] AkhMornLeaves = [77.6f, 79.15f, 80.7f, 81.95f];
+    // On Akh Morn's second, third and fourth hit, and as the last fire shows.
+    private static readonly float[] AkhMornLeaves = [77.82f, 79.38f, 80.94f, 81.95f];
 
     private readonly DsrP6HumanPlay play;
     private readonly HashSet<string> problems = [];
@@ -82,11 +86,12 @@ internal sealed class DsrP6NidhoggHraesvelgrHuman
     private Vector2 Goal(SimCharacter me)
     {
         var seen = clock.Now - play.Late;
+        var leavesItsVowSpot = play.StacksFor is { } before ? 37.16f - before : 25.9f;
         return seen switch
         {
-            < 12.0f => Aside(Gathers()),
+            _ when seen < MathF.Max(12.0f, 11.45f + play.Dawdles.First) => Aside(Gathers()),
             < 18.7f => Aside(Tank ? UnderTheMouths(0) : InItsPair()),
-            < 25.9f => Aside(SpreadOut()),
+            _ when seen < leavesItsVowSpot => Aside(SpreadOut()),
             < 37.3f => InItsStack(),
             < 43.3f => Aside(Gathers()),
             < 51.5f => Aside(UnderTheFirstWing()),
@@ -99,7 +104,7 @@ internal sealed class DsrP6NidhoggHraesvelgrHuman
             < 113.3f => Aside(Gathers()),
             < 119.6f => Aside(UnderTheSecondWing()),
             < 128.1f => RoundTheVow(me, 2),
-            < 132.4f => Aside(Gathers()),
+            _ when seen < MathF.Max(132.4f, 131.78f + play.Dawdles.Second) => Aside(Gathers()),
             < 139.1f => Aside(Tank ? UnderTheMouths(1) : InItsOwnBreath(), 0.5f),
             < 145.8f => Aside(new Vector2(Tank ? play.Seat == MainTank ? -5f : 5f : 0f, Tank ? -16f : -9f)),
             < 152.5f => Aside(UnderItsDive(me)),
@@ -244,6 +249,8 @@ internal sealed class DsrP6NidhoggHraesvelgrHuman
         if (play.StandsInAt == pass || (play.StandsInAt is null && state.VowTakers[pass] == play.Seat && !me.HasStatus(StatusId.MortalAtonement)))
             return Aside(middle + new Vector2(1.5f, 0f));
         var west = PerRole.All.ToList().IndexOf(play.Seat) % 2 == 0 ? -1f : 1f;
+        // Not through the middle from the line's far end.
+        if (pass == 1 && OnTheFlameLine().X is not 0f and var x) west = MathF.Sign(x);
         if (pass == 3) return new Vector2(9f * west, -19.6f);
         return tail ? OnTheFlameLine() : new Vector2(8f * west, pass == 1 ? -2f * ThirdWaveSide : 2f);
     }
@@ -254,7 +261,7 @@ internal sealed class DsrP6NidhoggHraesvelgrHuman
         var far = Vector2.Distance(at, to);
         if (far < 0.01f) return;
         var next = at + (to - at) / far * MathF.Min(far, (sprints ? SprintSpeed : WalkSpeed) * delta);
-        if (far >= SprintsWalksOf) sprints = true;
+        if (far >= SprintsWalksOf && !play.NeverSprints) sprints = true;
         else if (far < 0.5f) sprints = false;
         me.SetPosition(new Placement(new Vector3(next.X, 0f, next.Y), MathF.Atan2(to.X - at.X, to.Y - at.Y)));
     }

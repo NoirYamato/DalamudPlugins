@@ -1,7 +1,7 @@
 using System.Linq;
-using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game;
 using AnoMech.Core.SimObjects;
+using AnoMech.Scenarios.Dsr.P6WrothFlames;
 using static AnoMech.Scenarios.Dsr.DsrConstants;
 using static AnoMech.Scenarios.Dsr.P6NidhoggHraesvelgr.DsrP6Constants;
 using Actions = AnoMech.Scenarios.Dsr.P6NidhoggHraesvelgr.DsrP6Actions;
@@ -17,11 +17,9 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
     public static readonly float[] VowPassesAt = [59.87f, 93.93f, 127.99f, 162.06f];
     private const float VowLeavesBefore = 0.09f;
     private const float VowLasts = 33.96f;
-    private const float AtonementLasts = 100f;
+    private const float LookForNidhoggEvery = 0.05f;
 
-    private bool oathBroken;
-
-    private void ResetTheVow() => oathBroken = false;
+    private bool OathBroken => hraesvelgr?.HasStatus(StatusId.DamageUp) == true;
 
     private void TheMortalVow()
     {
@@ -31,7 +29,10 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
         });
         foreach (var at in VowPassesAt)
         {
-            clock.Add(at - VowLeavesBefore, TheVowLeavesItsHolder);
+            clock.Add(at - VowLeavesBefore, () =>
+            {
+                if (state.VowHolder is { } giver) DsrP6WrothFlamesScenario.MortalVowLeaves(giver);
+            });
             // Out of a dead holder too, from where they fell.
             clock.Add(at, () =>
             {
@@ -41,16 +42,15 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
         if (state.StartsAt > VowLands) world.Events.Add(0f, CarryTheVowOver);
     }
 
-    private void TheVowLeavesItsHolder()
-    {
-        if (state.VowHolder is not { } holder || !holder.IsAlive()) return;
-        holder.RemoveStatus(StatusId.MortalVow);
-        holder.AddStatus(StatusId.MortalAtonement, AtonementLasts);
-    }
-
-    // Where LPDU's order has it by the time a later start begins, the ones before still atoning.
+    // Where LPDU's order has it by the time a later start begins, the ones before still atoning. It is Nidhogg's, so it
+    // waits until the client has him.
     private void CarryTheVowOver()
     {
+        if (nidhogg is { PacketSpawnPending: true })
+        {
+            world.Events.Add(LookForNidhoggEvery, CarryTheVowOver);
+            return;
+        }
         var givenAt = VowPassesAt.Prepend(VowLands).Where(at => at < state.StartsAt).ToList();
         var holders = state.VowTakers.Prepend(state.FirstMortalVow).Take(givenAt.Count).ToList();
         for (var nth = 0; nth < holders.Count; nth++)
@@ -58,12 +58,12 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
             if (Living(holders[nth]) is not { } member) continue;
             if (nth == holders.Count - 1)
             {
-                member.AddStatus(StatusId.MortalVow, givenAt[nth] + VowLasts - state.StartsAt, StatusId.MortalVowParam);
+                member.AddStatus(StatusId.MortalVow, givenAt[nth] + VowLasts - clock.Now, StatusId.MortalVowParam).ShownSource = nidhogg?.GameObjectId;
                 state.VowHolder = member;
             }
             else
             {
-                member.AddStatus(StatusId.MortalAtonement, givenAt[nth + 1] - VowLeavesBefore + AtonementLasts - state.StartsAt);
+                member.AddStatus(StatusId.MortalAtonement, givenAt[nth + 1] - VowLeavesBefore + DsrP6WrothFlamesScenario.AtonementLasts - clock.Now);
             }
         }
     }
@@ -72,25 +72,18 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
     {
         if (resolved.Action.ActionId is not (P6ActionId.MortalVow or ActionId.MortalVowPass)) return;
         state.VowHolder = resolved.Hits.FirstOrDefault();
-        if (resolved.Hits.Count > 1)
-            world.Fail($"Mortal Vow caught {resolved.Hits.Count} players ({Seats(resolved.Hits)}); all but one got Suppuration");
-        if (resolved.Hits.Count > 0) return;
-        nidhogg?.AddStatus(StatusId.DamageUp);
-        nidhogg?.AddStatus(StatusId.VulnerabilityDown);
-        nidhogg?.CastFromHelper(ActionId.EmpowerOnFailure);
-        world.Fail("Mortal Vow ran out with nobody without Mortal Atonement within 5y to take it");
+        if (resolved.Action.ActionId == P6ActionId.MortalVow && resolved.Hits.Count > 1)
+            world.Fail($"Mortal Vow caught {Seats(resolved.Hits)}; all but the one it was for got Suppuration");
     }
 
-    private EnemyAction By(SimEnemy dragon, EnemyAction hit) => oathBroken && dragon == hraesvelgr ? Actions.Forsworn(hit) : hit;
-
+    // As the killing hit's damage lands, and not before: what else goes out with it is still his oath's.
     private void BreakTheOath(ActionResolved resolved)
     {
-        if (oathBroken || resolved.Killed.Count == 0 || !Actions.Hraesvelgrs.Contains(resolved.Action)) return;
-        oathBroken = true;
+        if (OathBroken || resolved.Killed.Count == 0 || !Actions.Hraesvelgrs.Contains(resolved.Action)) return;
         world.Events.Add(resolved.Action.Timing.ImpactDelay, () =>
         {
-            if (hraesvelgr is not { Dead: false } him) return;
-            him.CastFromHelper(ActionId.EmpowerOnFailure);
+            if (OathBroken || hraesvelgr is not { Dead: false } him) return;
+            him.CastFromHelper(ActionId.EmpowerOnFailure, animationLock: 1.1f);
             him.RemoveStatus(P6StatusId.SolemnVow);
             him.AddStatus(StatusId.DamageUp);
             him.AddStatus(StatusId.VulnerabilityDown);

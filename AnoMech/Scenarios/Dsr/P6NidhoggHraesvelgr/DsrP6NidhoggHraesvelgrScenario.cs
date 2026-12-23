@@ -56,6 +56,8 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario : IScenario, IStartsF
     public const float NidhoggFalls = 166.60f;
     public const float HraesvelgrBeaten = 168.46f;
     public const float HraesvelgrFalls = 170.51f;
+    // UNVERIFIED.
+    private const float CorpsesFadeAfter = 3f;
 
     private static readonly Placement NidhoggsPlace = new(new Vector3(-P6Geometry.DragonsStand, 0f, 0f), MathF.PI / 2f);
     private static readonly Placement HraesvelgrsPlace = new(new Vector3(P6Geometry.DragonsStand, 0f, 0f), -MathF.PI / 2f);
@@ -64,8 +66,8 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario : IScenario, IStartsF
     {
         FlameBlastAction = Actions.FlameBlast,
         EntangledPyreAction = Actions.EntangledPyre,
-        // UNVERIFIED: players leave with little more than this between them and a fire that burns, and take nothing.
-        FiresReach = 5f,
+        // UNVERIFIED.
+        FiresBurnAfter = 2.2f,
     };
 
     private SimWorld world = null!;
@@ -93,7 +95,6 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario : IScenario, IStartsF
         limitBreaks?.Dispose();
         limitBreaks = new TopP6LimitBreaks(world);
         ResetTheBreaths();
-        ResetTheVow();
         ResetHealth();
         ResetTheLastCauterizes();
 
@@ -106,17 +107,18 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario : IScenario, IStartsF
             limitBreaks?.Rebuild(clock.RunTime(GaugeEmptyAt), clock.RunTime(GaugeFullAt));
             limitBreaks?.SetGauge(TopP6LimitBreaks.RebuiltBars(state.StartsAt, GaugeEmptyAt, GaugeFullAt));
         });
+        clock.Add(-3.19f, () => world.Map.DirectorUpdate(DirectorCheckpoint, 0x1, TheDragonsStep));
         Lines();
         foreach (var at in NidhoggSwingsAt) clock.Add(at, () => Swing(nidhogg, Actions.NidhoggSwing, PartyRole.MainTank));
         foreach (var at in HraesvelgrSwingsAt) clock.Add(at, () => Swing(hraesvelgr, Actions.HraesvelgrSwing, PartyRole.OffTank));
 
         Wyrmsbreath(0, tethersAt: 11.45f);
         TheMortalVow();
-        AkhAfah(0, barsAt: 28.96f);
+        AkhAfah(0, AkhAfahBarsAt[0]);
         HallowedWings(0, barAt: 42.79f);
         NidhoggDivesUnderTheFirstWings();
         WrothFlames();
-        AkhAfah(1, barsAt: 98.18f);
+        AkhAfah(1, AkhAfahBarsAt[1]);
         HallowedWings(1, barAt: 110.85f);
         clock.Add(112.85f, () => HotWingOrHotTail(1));
         Wyrmsbreath(1, tethersAt: 131.78f);
@@ -149,6 +151,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario : IScenario, IStartsF
     {
         CountTheBreaths(resolved);
         FollowTheVow(resolved);
+        wrothFlames.PunishMortalVowPass(resolved);
         BreakTheOath(resolved);
         wrothFlames.LeaveFireWhereAkhMornLanded(resolved);
         wrothFlames.EntangledPyreOnALoneHolder(resolved);
@@ -171,7 +174,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario : IScenario, IStartsF
         // UNVERIFIED: that he says it, and as Hraesvelgr, only while his oath holds.
         clock.Add(28.90f, () =>
         {
-            if (!oathBroken) hraesvelgr?.BattleTalk(P6BattleTalkId.ISworeToShiva, 4000);
+            if (!OathBroken) hraesvelgr?.BattleTalk(P6BattleTalkId.ISworeToShiva, 4000);
         });
         clock.Add(HraesvelgrBeaten, () => hraesvelgr?.BattleTalk(P6BattleTalkId.IThankThee, 4000));
     }
@@ -257,10 +260,8 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario : IScenario, IStartsF
 
     private void WrothFlames()
     {
-        var roll = state.WrothFlames;
         clock.Add(62.88f, () => nidhogg?.Cast(ActionId.WrothFlames, animationLock: 2.6f));
-        Flies(() => hraesvelgr, 65.86f, 67.02f,
-            () => DiveStart(roll.CauterizeLane * P6Geometry.LaneCentre, roll.CauterizeFromNorth ? DsrP6Half.North : DsrP6Half.South));
+        Flies(() => hraesvelgr, 65.86f, 67.02f, () => wrothFlames.DiveStart);
         clock.Add(66.89f, wrothFlames.HandOutFlames);
         // UNVERIFIED: the three waves' arrivals.
         clock.Add(67.51f, () => wrothFlames.SpawnOrbs(0));
@@ -280,7 +281,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario : IScenario, IStartsF
     }
 
     private void AkhMorn(EnemyAction hit, int nth)
-        => nidhogg?.Cast(hit, Living(state.AkhMornTargets[nth]) ?? TheLiving().FirstOrDefault());
+        => nidhogg?.Cast(hit, wrothFlames.AkhMornTarget(nth));
 
     private void HotWingOrHotTail(int turn)
     {
@@ -288,16 +289,26 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario : IScenario, IStartsF
         else wrothFlames.HotTail();
     }
 
-    // Mortal Vow goes with Nidhogg. UNVERIFIED: that Hraesvelgr stands beaten for these 2 s and only then goes down.
+    // Mortal Vow goes with Nidhogg, and so does its Atonement. UNVERIFIED: that Hraesvelgr stands beaten for these 2 s and
+    // only then goes down.
     private void TheDragonsFall()
     {
         clock.Add(NidhoggFalls, () =>
         {
-            nidhogg?.Defeat();
-            state.VowHolder?.RemoveStatus(StatusId.MortalVow);
+            nidhogg?.Defeat(CorpsesFadeAfter);
+            foreach (var member in party.ActiveMembers())
+            {
+                member.RemoveStatus(StatusId.MortalVow);
+                member.RemoveStatus(StatusId.MortalAtonement);
+            }
         });
-        clock.Add(HraesvelgrBeaten, () => hraesvelgr?.CancelCast(CastCancelReason.Interrupted));
-        clock.Add(HraesvelgrFalls, () => hraesvelgr?.Defeat());
+        clock.Add(HraesvelgrBeaten, () =>
+        {
+            hraesvelgr?.CancelCast(CastCancelReason.Interrupted);
+            hraesvelgr?.RemoveStatus(P6StatusId.HraesvelgrsForm);
+            hraesvelgr?.RemoveStatus(P6StatusId.Neurolink);
+        });
+        clock.Add(HraesvelgrFalls, () => hraesvelgr?.Defeat(CorpsesFadeAfter));
     }
 
     private static string Seats(IEnumerable<SimCharacter> members)

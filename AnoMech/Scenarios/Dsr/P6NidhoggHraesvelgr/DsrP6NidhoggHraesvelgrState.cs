@@ -48,7 +48,6 @@ public sealed class DsrP6NidhoggHraesvelgrState
     public DsrP6Half NidhoggDivesFrom { get; }
 
     public DsrP6WrothFlamesState WrothFlames { get; }
-    public IReadOnlyList<PartyRole> AkhMornTargets { get; }
     public IReadOnlyList<DsrP6Band> Band { get; }
 
     public DsrP6Side NidhoggDivesLast { get; }
@@ -90,7 +89,6 @@ public sealed class DsrP6NidhoggHraesvelgrState
         NidhoggDivesFrom = Rolled(rng, overrides.NidhoggDivesFrom);
 
         WrothFlames = new DsrP6WrothFlamesState(rng.Fork("dsr-p6-wroth-flames"), party.PlayerRole, overrides.WrothFlames(FirstMortalVow));
-        AkhMornTargets = overrides.AkhMornTargets ?? WrothFlames.AkhMornTargets;
         Band = [WrothFlames.HotWing ? DsrP6Band.HotWing : DsrP6Band.HotTail, Rolled(rng, overrides.SecondBand)];
 
         NidhoggDivesLast = Rolled(rng, overrides.NidhoggDivesLast);
