@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
 using AnoMech.Core.Native.Interfaces;
+using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Tests;
 
@@ -104,6 +105,12 @@ internal sealed class DataminingGameData(FakeRsvFunctions rsv) : IGameData
            && category.Bool(job.Text("Abbreviation"));
 
     public string? BNpcName(uint nameId) => NonEmpty(Resolve(BNpcNames.Value.Row(nameId)?.Text("Singular")));
+
+    // Not among the sheets here.
+    public NpcAppearance? BNpcLooks(uint bnpcBaseId) => null;
+
+    // Not among the sheets here either: a stand-in row that tells the scales apart, in tenths.
+    public byte? ModelScaleRow(float scale) => (byte)MathF.Round(scale * 10f);
 
     public bool WeatherExists(byte weatherId) => Weathers.Value.Row(weatherId) is not null;
 

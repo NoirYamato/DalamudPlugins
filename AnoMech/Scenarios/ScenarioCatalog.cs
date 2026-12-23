@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
+using AnoMech.Scenarios.Dsr.P4Eyes;
 using AnoMech.Scenarios.Dsr.P5DeathOfTheHeavens;
 using AnoMech.Scenarios.Dsr.P5WrathOfTheHeavens;
 using AnoMech.Scenarios.Dsr.P6WrothFlames;
@@ -98,6 +99,7 @@ public sealed class ScenarioCatalog
         new TopP5RunDynamisScenario(),
         new TopP6GauntletScenario(),
         new DsrP3NidhoggScenario(),
+        new DsrP4EyesScenario(),
         new DsrP5WrathOfTheHeavensScenario(),
         new DsrP5DeathOfTheHeavensScenario(),
         new DsrP6WrothFlamesScenario(),
