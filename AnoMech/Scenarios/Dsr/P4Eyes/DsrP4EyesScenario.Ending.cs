@@ -55,9 +55,10 @@ public sealed partial class DsrP4EyesScenario
     private void TheLastEyeFalls()
     {
         leaving = true;
-        world.SwitchBgm(P4BgmId.Silence);
         world.Events.Add(0.05f, () =>
         {
+            world.SwitchBgm(P4BgmId.Silence);
+            SetGauge(P4Gauge.Gone);
             state.Chains.Drop();
             foreach (var member in party.ActiveMembers().ToList())
             {
@@ -65,12 +66,14 @@ public sealed partial class DsrP4EyesScenario
                 member.RemoveStatus(P4StatusId.SoulOfDevotion);
             }
             alphinaud?.SetModelState(P4ModelState.AlphinaudAtTheEnd);
-            alphinaud?.PlayActionTimeline(P4TimelineId.AlphinaudAsTheEyesFall);
         });
-        world.Events.Add(0.65f, () => SetGauge(P4Gauge.Gone));
+        world.Events.Add(0.14f, () =>
+        {
+            alphinaud?.PlayActionTimeline(P4TimelineId.AlphinaudAsTheEyesFall);
+            estinien?.PlayActionTimeline(P4TimelineId.EstinienFreed);
+        });
         world.Events.Add(EyesDieAfter, () =>
         {
-            estinien?.PlayActionTimeline(P4TimelineId.EstinienFreed);
             foreach (var tether in eyeTethers) tether.Despawn();
             leftEye?.Defeat(corpseFadeDelay: 1.5f);
             rightEye?.Defeat(corpseFadeDelay: 1.5f);
@@ -98,6 +101,7 @@ public sealed partial class DsrP4EyesScenario
             }
             alphinaud?.SetModelState(P4ModelState.AlphinaudAtTheEnd);
             world.SwitchBgm(P4BgmId.Silence);
+            state.Chains.Drop();
             At(GaugeFullAt, () => SetGauge(P4Gauge.Full));
             At(78.00f, () => alphinaud?.PlayActionTimeline(P4TimelineId.AlphinaudAsTheEyesFall));
             At(79.50f, SpawnNidhoggRisen);
@@ -105,8 +109,6 @@ public sealed partial class DsrP4EyesScenario
             {
                 foreach (var tether in eyeTethers) tether.Despawn();
                 foreach (var gone in new[] { leftEye, rightEye, estinien }) gone?.FadeOut();
-                state.Chains.Drop();
-                SetGauge(P4Gauge.Gone);
             });
             At(81.03f, () => world.SwitchBgm(P4BgmId.Enrage));
             At(81.04f, () => Warps.Play(world, risen, P4TimelineId.NidhoggRises));
@@ -137,7 +139,7 @@ public sealed partial class DsrP4EyesScenario
     {
         SpawnEyes(P4Geometry.LeftEye, MathF.PI / 2f, P4Geometry.RightEye, -MathF.PI / 2f, SpawnVisibility.Visible, modelState: 0);
         SpawnEstinien(SpawnVisibility.Visible, P4ModelState.EstinienInPain);
-        SpawnAlphinaud(new Placement(P4Geometry.Alphinaud, HeadingTo(P4Geometry.Alphinaud, health.LeftUp ? P4Geometry.LeftEye : P4Geometry.RightEye)),
+        SpawnAlphinaud(new Placement(P4Geometry.Alphinaud, 0f).Face(health.LeftUp ? P4Geometry.LeftEye : P4Geometry.RightEye),
             SpawnVisibility.Visible, targetable: false);
         EyesCanBeTargeted();
         EyesTakeTheirTanks();
@@ -149,10 +151,10 @@ public sealed partial class DsrP4EyesScenario
         {
             if (Living(role) is not { } member) continue;
             var spot = spots?[(int)role] is { } at ? new Vector3(at.X, 0f, at.Y) : Compass.Point((int)role, 6f);
-            member.TeleportTo(new Placement(spot, HeadingTo(spot, spot.X < -4f ? P4Geometry.RightEye : P4Geometry.LeftEye)));
+            member.TeleportTo(new Placement(spot, 0f).Face(spot.X < -4f ? P4Geometry.RightEye : P4Geometry.LeftEye));
             Carry(member, P4StatusId.SoulOfFriendship, SoulsAt + P4Duration.Soul);
             Carry(member, P4StatusId.SoulOfDevotion, SoulsAt + P4Duration.Soul);
-            Carry(member, StatusId.Bleeding, ResentmentAt + DsrP4Actions.Resentment.Timing.ImpactDelay + P4Duration.Bleeding);
+            Carry(member, StatusId.Bleeding, ResentmentAt + DsrP4Actions.Resentment.Timing.ImpactDelay + P4Duration.Bleeding, estinien);
         }
         switch (state.StartsWith)
         {
@@ -165,8 +167,9 @@ public sealed partial class DsrP4EyesScenario
             case DsrP4EyesPart.SteepInRage:
                 state.DivesTaken.AddRange(dived);
                 for (var dive = 0; dive < DivesAt.Length; dive++)
-                    foreach (var role in dived[dive])
-                        if (Living(role) is { } member) Carry(member, P4StatusId.PiercingResistanceDown, DivesAt[dive] + P4Duration.PiercingResistanceDown);
+                    for (var i = 0; i < dived[dive].Count; i++)
+                        if (Living(dived[dive][i]) is { } member)
+                            Carry(member, P4StatusId.PiercingResistanceDown, DivesAt[dive] + P4Duration.PiercingResistanceDown, clones.ElementAtOrDefault(i));
                 OnceTheEyesAreThere(() => DealChains(seats.Take(DsrP4EyesState.RedChains).ToList(), 0f));
                 break;
         }
@@ -176,16 +179,24 @@ public sealed partial class DsrP4EyesScenario
             ShowHealth();
         });
 
-        void Carry(SimCharacter member, ushort statusId, float until)
+        // `from`: who gave it, if they are still about.
+        void Carry(SimCharacter member, ushort statusId, float until, SimEnemy? from = null)
         {
-            if (until > clock.StartsAt) member.AddStatus(statusId, until - clock.StartsAt);
+            if (until <= clock.StartsAt) return;
+            var status = member.AddStatus(statusId, until - clock.StartsAt);
+            if (from is null) return;
+            OnceTheEyesAreThere(() =>
+            {
+                status.ShownAsFrom(from);
+                member.StatusListChanged();
+            });
         }
     }
 
     // What the client is sent about an actor before it has it is lost.
     private void OnceTheEyesAreThere(Action what, int looks = 40)
     {
-        if (looks > 0 && new[] { leftEye, rightEye, estinien }.Any(one => one is { PacketSpawnPending: true }))
+        if (looks > 0 && new[] { leftEye, rightEye, estinien }.Concat(clones).Any(one => one is { PacketSpawnPending: true }))
             world.Events.Add(0.05f, () => OnceTheEyesAreThere(what, looks - 1));
         else
             what();

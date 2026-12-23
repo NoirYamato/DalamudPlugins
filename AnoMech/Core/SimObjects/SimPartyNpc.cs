@@ -38,7 +38,12 @@ public sealed class SimPartyNpc : SimNpc, ISimPartyMember
         base.Despawn();
     }
 
-    protected override void OnPacketSpawned(IBattleCharaProxy chara) => ActorControl.ZoneIn();
+    // The client drops a status list sent before it has the bot, as for one seated on a later start's first frame.
+    protected override void OnPacketSpawned(IBattleCharaProxy chara)
+    {
+        ActorControl.ZoneIn();
+        if (ActiveStatuses.Count > 0) StatusListChanged();
+    }
 
     public void OnKilled(bool byEnvironment)
     {

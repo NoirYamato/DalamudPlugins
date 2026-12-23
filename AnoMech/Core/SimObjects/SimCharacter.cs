@@ -334,6 +334,13 @@ public abstract class SimCharacter : ISimObject, IPositioned
         chara.ReceiveStatusList(slots, health, mana, (byte)Math.Clamp(shield * 100f, 0f, 100f));
     }
 
+    // An enemy's health as its bar has it, in parts of the whole. The status list is the one packet that carries an actor's
+    // health, so it goes out with the statuses held. UNVERIFIED: that the client's bar follows.
+    public void ShowHealth(float share)
+    {
+        if (!Dead && Proxy is { Exists: true } chara) SendStatusList((uint)(chara.MaxHealth * (double)share), chara.Mana);
+    }
+
     // The whole status, or `stacks` of it; a non-stacking status, or its last stack, ends it.
     public void RemoveStatus(ushort statusId, int? stacks = null, GameObjectId sourceObject = default)
     {

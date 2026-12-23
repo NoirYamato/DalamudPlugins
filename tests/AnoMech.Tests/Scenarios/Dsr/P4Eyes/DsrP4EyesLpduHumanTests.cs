@@ -6,8 +6,9 @@ using static AnoMech.Tests.DsrP4EyesHuman;
 namespace AnoMech.Tests;
 
 // The LPDU strat beside a human in the player's seat (DsrP4EyesHuman has how it plays): from the pull and from each later
-// start, across the rolls, on its spots or a yalm off them, up to half a second late. Nobody dies, nobody heals the blue
-// eye, and every hand-over between two pairs of dives is done before the next.
+// start, across the rolls, on its spots or a yalm off them, up to half a second late, and going its own way where the bots
+// can make up for it. Nobody dies, nobody heals the blue eye, and every hand-over between two pairs of dives is done
+// before the next.
 public class DsrP4EyesLpduHumanTests
 {
     private static int HumanSeeds => TestContext.Parameters.Get("HumanSeeds", 6);
@@ -68,14 +69,35 @@ public class DsrP4EyesLpduHumanTests
         [Values(DsrP4EyesPart.Hatebound, DsrP4EyesPart.MirageDive, DsrP4EyesPart.SteepInRage)] DsrP4EyesPart from)
         => Sweep(seat, 0.5f, 43, from);
 
-    private static void Sweep(PartyRole seat, float late, int salt, DsrP4EyesPart? from)
+    // It goes to the tanks' orb with a melee's seat, or the melee's with a tank's, so one of them has to cross over.
+    [Test]
+    public void AHumanAtTheOtherSidesYellowOrbLosesNobody([Values(PartyRole.MainTank, PartyRole.OffTank, PartyRole.MeleeDpsA, PartyRole.MeleeDpsB)] PartyRole seat,
+        [Values(0f, 0.25f, 0.5f)] float late)
+        => Sweep(seat, late, 23, DsrP4EyesPart.Hatebound, DsrP4HumanWay.PopsAcross);
+
+    // Dealt the wrong colour, it stays on its opening spot for a bot to come and trade.
+    [Test]
+    public void AHumanWaitingForItsTradeLosesNobody([ValueSource(typeof(PerRole), nameof(PerRole.All))] PartyRole seat, [Values(0f, 0.25f, 0.5f)] float late)
+        => Sweep(seat, late, 29, DsrP4EyesPart.Hatebound, DsrP4HumanWay.WaitsForItsTrade,
+            o => o.FirstChain[seat] = DsrP4EyesState.PopsYellow(seat) ? DsrP4Chain.Blue : DsrP4Chain.Red);
+
+    [Test]
+    public void AHumanRelievingTheOtherOfTheTwoLosesNobody([ValueSource(typeof(PerRole), nameof(PerRole.All))] PartyRole seat, [Values(0f, 0.25f, 0.5f)] float late)
+        => Sweep(seat, late, 31, DsrP4EyesPart.MirageDive, DsrP4HumanWay.RelievesTheOther);
+
+    private static void Sweep(PartyRole seat, float late, int salt, DsrP4EyesPart? from, DsrP4HumanWay way = DsrP4HumanWay.ByTheStrat,
+        Action<DsrP4EyesStateOverrides>? pin = null)
     {
         var runs = new TeaP1HumanRuns();
         foreach (var k in Enumerable.Range(0, HumanSeeds))
         {
             var seed = 101 * k + salt;
-            var play = new DsrP4HumanPlay(seat, late, k % 2, 90f * k + 45f, Sprinting: k % 3 == 2);
-            var (run, human) = Play(play, seed, o => o.StartFrom = from);
+            var play = new DsrP4HumanPlay(seat, late, k % 2, 90f * k + 45f, Sprinting: k % 3 == 2, Way: way);
+            var (run, human) = Play(play, seed, o =>
+            {
+                o.StartFrom = from;
+                pin?.Invoke(o);
+            });
             runs.Add($"seed {seed}, {play}", run, human.Problems);
         }
         runs.AssertNoneLostBut();

@@ -10,9 +10,14 @@ using static AnoMech.Scenarios.Dsr.P4Eyes.DsrP4Constants;
 
 namespace AnoMech.Tests;
 
+// What a scripted human does its own way: takes the yellow orb on the other side and passes its red on there, waits on its
+// opening spot for whoever has the chain it needs, or relieves the other of the two a pair of dives hit.
+internal enum DsrP4HumanWay { ByTheStrat, PopsAcross, WaitsForItsTrade, RelievesTheOther }
+
 // How a scripted human plays its seat in the Eyes: how late it reacts to what it sees, how far off its spots it stands
 // (a yalm toward `AsideBearing` when `Aside` is one), and whether it sprints.
-internal sealed record DsrP4HumanPlay(PartyRole Seat, float Late, float Aside = 0f, float AsideBearing = 0f, bool Sprinting = false);
+internal sealed record DsrP4HumanPlay(PartyRole Seat, float Late, float Aside = 0f, float AsideBearing = 0f, bool Sprinting = false,
+    DsrP4HumanWay Way = DsrP4HumanWay.ByTheStrat);
 
 // The scripted human the suite seats. It plays LPDU's steps from what a player sees: the clock, everyone's chains and
 // burns, the orbs still up, and whom each pair of dives hit, on spots of its own.
@@ -125,20 +130,26 @@ internal sealed class DsrP4EyesHuman
     {
         var red = chain == DsrP4Chain.Red;
         var yellowsUp = state.Orbs.Up(yellow: true).Any();
-        if (yellowsUp && red != PopsYellow) return Aside(Vector2.Zero);
+        if (yellowsUp && red != PopsYellow) return Aside(play.Way == DsrP4HumanWay.WaitsForItsTrade ? Opening[(int)play.Seat] : Vector2.Zero);
         if (yellowsUp && seen < DsrP4EyesLpduAi.LeaveForTheOrbsAt && !me.HasStatus(P4StatusId.BoundAndDetermined)) return Aside(Opening[(int)play.Seat]);
         var burning = me.HasStatus(StatusId.FireResistanceDownII);
         if (burning && !burned) poppedAt = scenario.Clock.Now;
         burned = burning;
         if (!red) return burning || seen >= DsrP4EyesLpduAi.StepIntoBlueAt ? Aside(new Vector2(-3.5f, Corner % 2 == 0 ? -1.6f : 1.6f)) : Aside(PassOn[Corner]);
-        if (burning) return poppedAt < DsrP4EyesScenario.BlueReadyAt - 1f && seen >= poppedAt + 1.1f ? Aside(PassOn[Corner]) : Flat(me.Position);
+        if (burning)
+            return poppedAt >= DsrP4EyesScenario.BlueReadyAt - 1f || seen < poppedAt + 1.1f ? Flat(me.Position)
+                : play.Way == DsrP4HumanWay.PopsAcross && NearestTaker(p, me) is { } taker ? taker : Aside(PassOn[Corner]);
         if (yellowsUp && PopsYellow)
         {
-            var side = Corner < 2 ? 1f : -1f;
+            var side = Corner < 2 == (play.Way != DsrP4HumanWay.PopsAcross) ? 1f : -1f;
             return Aside(new Vector2(side * (seen < DsrP4EyesLpduAi.StepIntoYellowAt ? 13.4f : 15.2f), Corner % 2 == 0 ? -0.8f : 1.5f));
         }
         return Aside(seen < DsrP4EyesLpduAi.StepIntoBlueAt ? BlueOrbWait[Corner] : BlueOrb[Corner]);
     }
+
+    private Vector2? NearestTaker(ScenarioProbe p, SimCharacter me)
+        => state.Chains.With(DsrP4Chain.Blue).Select(p.Member).OfType<SimCharacter>().Where(blue => !blue.HasStatus(StatusId.FireResistanceDownII))
+            .Select(blue => (Vector2?)Flat(blue.Position)).MinBy(at => Vector2.Distance(at!.Value, Flat(me.Position)));
 
     private float poppedAt = float.PositiveInfinity;
     private bool burned;
@@ -159,6 +170,7 @@ internal sealed class DsrP4EyesHuman
         }
         var turn = Array.IndexOf(Turns(dive), play.Seat);
         if (turn < 0) return Aside(home);
+        if (play.Way == DsrP4HumanWay.RelievesTheOther) turn = 1 - turn;
         if (chain == DsrP4Chain.Red)
         {
             home = Red.MinBy(spot => Vector2.Distance(spot, where[turn]));

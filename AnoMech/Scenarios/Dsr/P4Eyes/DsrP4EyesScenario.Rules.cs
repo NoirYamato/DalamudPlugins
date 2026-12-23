@@ -6,6 +6,7 @@ using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
+using static AnoMech.Scenarios.Dsr.DsrConstants;
 using static AnoMech.Scenarios.Dsr.P4Eyes.DsrP4Constants;
 
 namespace AnoMech.Scenarios.Dsr.P4Eyes;
@@ -86,6 +87,22 @@ public sealed partial class DsrP4EyesScenario
             foreach (var member in party.ActiveMembers().ToList()) member.Die(P4ActionId.SteepInRage, "both eyes finished Steep in Rage");
         });
 
+    // Who should have been on it, since whoever it hits need not be who left it.
+    private void OrbsLeftUpGoOff(bool yellow)
+    {
+        foreach (var orb in state.Orbs.Up(yellow))
+        {
+            var reds = state.Chains.With(DsrP4Chain.Red).Where(role => Living(role) is not null).ToList();
+            var burning = reds.Where(role => Living(role)!.HasStatus(StatusId.FireResistanceDownII)).ToList();
+            var free = reds.Except(burning).Where(role => DsrP4Orbs.Apart(orb, Living(role)!.Position) > P4Geometry.OrbRadius).ToList();
+            var why = free.Count > 0 ? $"; {Names(free)} had red and no burn, and stood elsewhere"
+                : !yellow && burning.Count > 0 ? $"; {Names(burning)} still burned and had passed the red chain to nobody"
+                : "";
+            world.Announce($"The {orb.Name} was left up. It takes {(yellow ? "two red players" : "one red player")} without a burn{why}.");
+        }
+        state.Orbs.GoOffByThemselves(yellow);
+    }
+
     // Without both Souls a player's hits do nothing to one of the eyes.
     private void WhoMissedTheSouls()
     {
@@ -116,10 +133,22 @@ public sealed partial class DsrP4EyesScenario
 
     private void Dive()
     {
+        foreach (var (_, target) in diving)
+            if (target is ISimPartyMember member && target.HasStatus(P4StatusId.PiercingResistanceDown)) WhyRedAgain(member.Role);
         state.DivesTaken.Add(diving.Select(one => one.Target).OfType<ISimPartyMember>().Select(member => member.Role).ToList());
         foreach (var (clone, target) in diving)
             if (target.IsAlive()) clone.Cast(DsrP4Actions.MirageDive, target);
         diving.Clear();
+    }
+
+    // Dived on a second time while the first still tells.
+    private void WhyRedAgain(PartyRole role)
+    {
+        var pair = state.DivesTaken.FindLastIndex(taken => taken.Contains(role));
+        if (pair < 0) return;
+        var relieved = state.Chains.Trades.Any(trade => trade.NowBlue == role && trade.At > DivesAt[pair] - clock.StartsAt);
+        world.Announce($"{SettingsGrid.RoleLabel(role)} was hit by pair {pair + 1} of the dives "
+                       + (relieved ? "and took a red chain again too soon." : "and nobody took the red chain from them."));
     }
 
     // The rolled spots among the reds as they stand: the two farthest north and the two farthest south, of each two the
@@ -179,9 +208,7 @@ public sealed partial class DsrP4EyesScenario
 
         static void Show(SimEnemy? eye, float percent)
         {
-            if (eye is not { PacketSpawnPending: false, Dead: false } || eye.Proxy is not { Exists: true } proxy) return;
-            proxy.ReceiveStatusList([], Math.Max(1u, (uint)(proxy.MaxHealth * percent / 100f)), proxy.Mana, 0);
-            eye.StatusListChanged();
+            if (eye is { PacketSpawnPending: false, Proxy: { } proxy }) eye.ShowHealth(MathF.Max(percent / 100f, 1.5f / proxy.MaxHealth));
         }
     }
 }

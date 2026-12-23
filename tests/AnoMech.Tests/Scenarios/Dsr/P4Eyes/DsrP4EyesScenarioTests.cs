@@ -131,14 +131,16 @@ public class DsrP4EyesScenarioTests
             Assert.That(gauge.Skip(1).Take(8).Select(one => one.Value), Is.EqualTo(Enumerable.Range(1, 8).Select(step => (uint)(138 * step))));
             Assert.That(gauge.Skip(1).Take(8).Select(one => one.At), Is.EqualTo(new[] { 3.97f, 4.95f, 5.98f, 6.96f, 7.98f, 8.96f, 9.97f, 10.97f }).Within(0.05f));
             Assert.That(gauge[^1].Value, Is.EqualTo(P4Gauge.Gone));
-            Assert.That(gauge[^1].At, Is.EqualTo(72.45f).Within(0.1f));
+            Assert.That(gauge[^1].At, Is.EqualTo(71.85f).Within(0.05f));
             Assert.That(Tethers(P4TetherId.LeftEyeToEstinien).Concat(Tethers(P4TetherId.RightEyeToEstinien)), Is.All.EqualTo(-9.32f).Within(0.05f));
             Assert.That(Tethers(P4TetherId.Blessing), Is.EqualTo(new[] { -2.10f, -2.10f }).Within(0.05f));
             Assert.That(Tethers(P4TetherId.Clawbound).Take(4).Concat(Tethers(P4TetherId.Fangbound).Take(4)), Is.All.EqualTo(19.39f).Within(0.05f));
             Assert.That(Timelines(P4TimelineId.BoundOnesAppear), Is.EqualTo(new[] { -9.23f, -9.23f, -9.23f }).Within(0.05f));
             Assert.That(Timelines(P4TimelineId.AlliesAppear), Is.EqualTo(new[] { -8.18f, -2.01f, -2.01f }).Within(0.05f));
-            Assert.That(Timelines(P4TimelineId.AlphinaudAsTheEyesFall), Is.EqualTo(new[] { 71.85f }).Within(0.1f));
-            Assert.That(Timelines(P4TimelineId.EstinienFreed), Is.EqualTo(new[] { 73.85f }).Within(0.1f));
+            Assert.That(Timelines(P4TimelineId.AlphinaudAsTheEyesFall), Is.EqualTo(new[] { 71.94f }).Within(0.05f));
+            Assert.That(Timelines(P4TimelineId.EstinienFreed), Is.EqualTo(new[] { 71.94f }).Within(0.05f));
+            Assert.That(rows.Where(row => row["kind"] == "ac" && row["id"] == "0x30").Select(row => (Math.Round(At(row), 1), Param(row, 0))).Distinct(),
+                Is.EqualTo(new[] { (22d, 15u), (25d, 20u), (25d, 15u), (31d, 20u) }), "the yellow orbs grow, then both kinds, then the blue ones");
             Assert.That(rows.Where(row => row["kind"] == "map_effect").Select(row => (row["id"], row["detail"].Contains("flags=0x10001"))), Is.EqualTo(new[] { ("8", true) }));
         });
 
@@ -253,7 +255,7 @@ public class DsrP4EyesScenarioTests
     public void TheBotsTradeExactlyAsOftenAsTheyHaveTo()
     {
         var wrong = new List<string>();
-        for (var seed = 0; seed < TestContext.Parameters.Get("TradeSeeds", 24); seed++)
+        for (var seed = 0; seed < TestContext.Parameters.Get("TradeSeeds", 48); seed++)
         {
             DsrP4EyesState? state = null;
             var dived = new List<float>();
@@ -350,13 +352,13 @@ public class DsrP4EyesScenarioTests
         Assert.That(reasons, Has.All.StartsWith("M1: missed Soul of"));
     }
 
-    // R2 is dealt blue: it walks onto the yellow orb at (-17,0) before anyone waits there. The orb takes it alone, which
-    // only a tank survives, and its chain heals the blue eye by 30%.
+    // OT is dealt blue and stands on the yellow orb at (17,0) before anyone waits there. The orb takes it alone, which only a
+    // tank survives, and its chain heals the blue eye by 30%.
     [Test]
     public void ABluePlayerWhoPopsAnOrbHealsTheBlueEye()
     {
         float before = 0f, after = 0f;
-        var (reasons, run) = Mistakes(OffTank, [new Takeover(RunZero + 21f, new Vector2(16f, 0f))], stopAt: 24f, each: (p, now) =>
+        var (reasons, run) = Mistakes(OffTank, [new Takeover(RunZero + 21f, new Vector2(16.5f, 0f))], stopAt: 24f, each: (p, now) =>
         {
             if (now < 21f) before = Scenario(p).Health.Right;
             if (now is > 22f and < 22.1f) after = Scenario(p).Health.Right;
@@ -367,6 +369,44 @@ public class DsrP4EyesScenarioTests
             Assert.That(reasons, Is.EqualTo(new[] { "OT: took Flare Nova on a blue chain, which heals the blue eye by 30%" }));
             Assert.That(after - before, Is.EqualTo(30f).Within(0.7f));
         });
+    }
+
+    // MT, dealt red, stands beside an orb from the moment it is up: 1 y away pops it at once, and farther off only once it
+    // has grown to there.
+    [TestCase(true, 0.9f, 20f)]
+    [TestCase(true, 1.3f, DsrP4EyesScenario.YellowGrowsAt)]
+    [TestCase(true, 1.7f, DsrP4EyesScenario.YellowReadyAt)]
+    [TestCase(false, 0.9f, 20f)]
+    [TestCase(false, 1.3f, DsrP4EyesScenario.BlueGrowsAt)]
+    [TestCase(false, 1.7f, DsrP4EyesScenario.BlueReadyAt)]
+    [TestCase(false, 2.2f, null)]
+    public void AnOrbPopsAsFarOutAsItHasGrown(bool yellow, float from, float? due)
+    {
+        float? popped = null;
+        var orb = yellow ? new Vector2(17f, 0f) : new Vector2(10f, -7f);
+        Mistakes(MainTank, [new Takeover(RunZero + 20f, orb + from * new Vector2(0.6f, yellow ? 0.8f : -0.8f))], stopAt: yellow ? 25.5f : 32f, each: (p, now) =>
+        {
+            if (Scenario(p).State!.Orbs.All.Any(one => one.Spent && one.At.X == orb.X && one.At.Z == orb.Y)) popped ??= now;
+        });
+        Assert.That(popped, due is null ? Is.Null : Is.EqualTo(due).Within(0.05f));
+    }
+
+    // The client drops a cast by an actor it doesn't have yet, so the orb waits for that before it pops.
+    [Test]
+    public void AnOrbOnSomeoneAlreadyStandingThereIsSeenToPop()
+    {
+        List<Dictionary<string, string>> rows = [];
+        ScenarioRun.Execute(typeof(DsrP4EyesScenario), 0, 11, new ScenarioRunOptions
+        {
+            WriteArtifactsOnFailure = false,
+            SpawnFrames = (6, 6),
+            PlayerRole = MainTank,
+            Overrides = o => Pin((DsrP4EyesStateOverrides)o),
+            Takeovers = [new Takeover(RunZero + 19f, new Vector2(17f, 0f))],
+            StopAt = RunZero + 21f,
+            Probe = p => rows = [.. rows, .. p.Fake.Timeline.Rows.Skip(rows.Count)],
+        });
+        Assert.That(Times(rows, "ability", P4ActionId.FlareNova), Is.EqualTo(new[] { 19.36f }).Within(0.05f));
     }
 
     private static (List<string> Reasons, ScenarioRun Run) Mistakes(PartyRole player, IReadOnlyList<Takeover> takeovers, float stopAt,
@@ -392,10 +432,10 @@ public class DsrP4EyesScenarioTests
     [Test]
     public void ALoneYellowOrbKillsAllButATank()
     {
-        P4(MeleeDpsA).TeleportAt(RunZero + 21f, new Vector2(-16f, 0f)).ShouldKill(P4ActionId.FlareNova, MeleeDpsA).ShouldKillNoOneElse();
+        P4(MeleeDpsA).TeleportAt(RunZero + 21f, new Vector2(-16.5f, 0f)).ShouldKill(P4ActionId.FlareNova, MeleeDpsA).ShouldKillNoOneElse();
 
         float before = 0f, after = 0f;
-        var (reasons, run) = Mistakes(MainTank, [new Takeover(RunZero + 21f, new Vector2(16f, 0f))], stopAt: 24f, each: (p, now) =>
+        var (reasons, run) = Mistakes(MainTank, [new Takeover(RunZero + 21f, new Vector2(16.5f, 0f))], stopAt: 24f, each: (p, now) =>
         {
             if (now < 21f) before = Scenario(p).Health.Left;
             if (now is > 22f and < 22.1f) after = Scenario(p).Health.Left;
@@ -419,10 +459,11 @@ public class DsrP4EyesScenarioTests
     public void ABlueOrbLeftUpKillsWhoeverBurnsAndCostsTheRestADamageDown()
     {
         var down = false;
-        List<(float At, PartyRole Role)> dead = [];
+        IReadOnlyList<string> chat = [];
         var (reasons, run) = Mistakes(RegenHealer, [new Takeover(RunZero + 30.5f, new Vector2(3f, -8f))], stopAt: 36f, each: (p, now) =>
         {
             down |= p.Member(RegenHealer)!.HasStatus(StatusId.DamageDown);
+            chat = [.. p.Chat];
         });
         Assert.Multiple(() =>
         {
@@ -430,6 +471,8 @@ public class DsrP4EyesScenarioTests
             Assert.That(run.Deaths.Select(death => death.ActionId), Is.All.EqualTo(P4ActionId.FlareStarFailed));
             Assert.That(run.Deaths.Select(death => death.Time - RunZero), Is.All.EqualTo(35.39f).Within(0.1f));
             Assert.That(down, Is.True);
+            Assert.That(chat, Has.One.EndsWith(
+                "The north-east blue orb was left up. It takes one red player without a burn; H1 had red and no burn, and stood elsewhere."));
             Assert.That(reasons, Is.EqualTo(new[] { "H1: a blue orb was left to go off by itself" }));
         });
     }
@@ -438,9 +481,12 @@ public class DsrP4EyesScenarioTests
     [Test]
     public void AYellowOrbLeftUpGoesOffToo()
     {
-        var (reasons, run) = Mistakes(MeleeDpsB, [new Takeover(RunZero + 24.5f, new Vector2(-4f, 9f))], stopAt: 30f);
+        IReadOnlyList<string> chat = [];
+        var (reasons, run) = Mistakes(MeleeDpsB, [new Takeover(RunZero + 24.5f, new Vector2(-4f, 9f))], stopAt: 30f, each: (p, _) => chat = [.. p.Chat]);
         Assert.Multiple(() =>
         {
+            Assert.That(chat, Has.One.EndsWith(
+                "The west yellow orb was left up. It takes two red players without a burn; M2 had red and no burn, and stood elsewhere."));
             Assert.That(run.Deaths.Select(death => death.Role), Is.EquivalentTo(new[] { MainTank, OffTank }), "the two still burning from the eastern one");
             Assert.That(run.Deaths.Select(death => death.ActionId), Is.All.EqualTo(P4ActionId.FlareNovaFailed));
             Assert.That(reasons, Has.Count.EqualTo(1).And.All.EndWith("a yellow orb was left to go off by itself"));
@@ -454,6 +500,24 @@ public class DsrP4EyesScenarioTests
             .At(5f, p => p.Member(PhysRangedDps)!.AddStatus(P4StatusId.PiercingResistanceDown, 13f))
             .ShouldKill(P4ActionId.MirageDiveHit, PhysRangedDps)
             .ShouldKillNoOneElse();
+
+    // The first pair goes to R1 and H1; MT doesn't come, so R1 or H1 keeps its red chain and is hit again.
+    [Test]
+    public void WhoeverIsLeftRedIsToldThatNobodyRelievedThem()
+    {
+        IReadOnlyList<string> chat = [];
+        var (_, run) = Mistakes(MainTank, [new Takeover(0.5f, new Vector2(12f, 12f))], stopAt: 0f, tweak: o =>
+        {
+            o.StartFrom = DsrP4EyesPart.MirageDive;
+            o.SecondDive = DsrP4DivePair.BothNorth;
+        }, each: (p, _) => chat = [.. p.Chat]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Deaths, Has.Count.GreaterThanOrEqualTo(1));
+            Assert.That(run.Deaths[0].ActionId, Is.EqualTo(P4ActionId.MirageDiveHit));
+            Assert.That(chat, Has.Some.EndsWith("was hit by pair 1 of the dives and nobody took the red chain from them."));
+        });
+    }
 
     // MT stands 3 y from R1 as it is dived on: the same hit, and the throw carries it into the wall.
     [Test]
@@ -511,6 +575,10 @@ public class DsrP4EyesScenarioTests
             Assert.That(rows.Where(row => row["kind"] == "cast" && row["id"] == $"{P4ActionId.RevengeOfTheHorde}").Select(clock), Is.EqualTo(new[] { 84.1f }).Within(0.1f));
             Assert.That(rows.Where(row => row["kind"] == "battle_talk").Select(row => (row["id"], MathF.Round(clock(row), 1))), Is.EqualTo(new[] { ("32614", 84.1f) }));
             Assert.That(rows.Count(row => row["kind"] == "ability" && row["id"] == $"{P4ActionId.CreepingShadows}"), Is.EqualTo(2), "both eyes pour into Estinien");
+            Assert.That(rows.Where(row => row["kind"] == "status_lose" && (row["id"] == $"{P4StatusId.Clawbound}" || row["id"] == $"{P4StatusId.Fangbound}")).Select(clock).ToArray(),
+                Has.Length.EqualTo(8).And.All.EqualTo(77.93f).Within(0.05f), "the chains go as the eyes do");
+            Assert.That(rows.Where(row => row["kind"] == "director" && row["id"] == $"0x{P4Gauge.Category:X}").Select(row => Param(row, 2)).Last(), Is.EqualTo(P4Gauge.Full),
+                "the gauge stays full");
         });
     }
 
@@ -602,6 +670,37 @@ public class DsrP4EyesScenarioTests
         });
     }
 
+    // A bot seated as the run starts reaches the client frames later than the statuses it carries.
+    [TestCase(DsrP4EyesPart.Hatebound)]
+    [TestCase(DsrP4EyesPart.MirageDive)]
+    [TestCase(DsrP4EyesPart.SteepInRage)]
+    public void TheClientShowsWhatALaterStartsPartyCarries(DsrP4EyesPart part)
+    {
+        var wrong = new List<string>();
+        ScenarioRun.Execute(typeof(DsrP4EyesScenario), 0, 3, new ScenarioRunOptions
+        {
+            SpawnFrames = (3, 3),
+            Overrides = o =>
+            {
+                Pin((DsrP4EyesStateOverrides)o);
+                ((DsrP4EyesStateOverrides)o).StartFrom = part;
+            },
+            StopAt = 1f,
+            Probe = p =>
+            {
+                if (!p.Crossed(0.5f)) return;
+                foreach (var role in PerRole.All)
+                {
+                    var member = p.Member(role)!;
+                    var shown = p.Fake.BattleCharas.ActorAt(member.Proxy!.Slot)!.StatusSlots.Select(slot => slot.StatusId).Where(id => id != 0).ToList();
+                    var held = member.ActiveStatuses.Where(status => status.Slot >= 0).Select(status => status.StatusId).ToList();
+                    if (held.Count == 0 || held.Except(shown).Any()) wrong.Add($"{role} holds {string.Join(", ", held)}, shown {string.Join(", ", shown)}");
+                }
+            },
+        });
+        Assert.That(wrong, Is.Empty, () => string.Join(Environment.NewLine, wrong));
+    }
+
     private static Dictionary<string, float> Looks(Action<DsrP4EyesStateOverrides> tweak, float moment)
     {
         var looks = new Dictionary<string, float>();
@@ -624,7 +723,13 @@ public class DsrP4EyesScenarioTests
                 looks[$"{role} chain"] = state.Chains.Of(role) is { } chain ? (int)chain : -1;
                 looks[$"{role} x place"] = member.Position.X;
                 looks[$"{role} z place"] = member.Position.Z;
-                foreach (var status in member.ActiveStatusSnapshot) looks[$"{role} status {status.StatusId}"] = status.RemainingTime;
+                foreach (var status in member.ActiveStatuses)
+                {
+                    looks[$"{role} status {status.StatusId}"] = status.RemainingTime;
+                    if (status.StatusId is StatusId.Bleeding or P4StatusId.PiercingResistanceDown)
+                        looks[$"{role} status {status.StatusId} given by"] = p.World.Children.OfType<SimEnemy>()
+                            .FirstOrDefault(enemy => enemy.GameObjectId == status.ShownSource)?.BNpcBaseId ?? 0;
+                }
             }
             foreach (var enemy in p.World.Children.OfType<SimEnemy>().Where(enemy => enemy.BNpcBaseId != AnoMech.Scenarios.Dsr.DsrConstants.BNpcBaseId.NidhoggClone))
             {

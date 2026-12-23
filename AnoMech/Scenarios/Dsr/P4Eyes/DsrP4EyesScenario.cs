@@ -43,12 +43,12 @@ public sealed partial class DsrP4EyesScenario : IScenario, IStartsFromAPart
     public const float HateboundAt = 15.64f;
     public const float OrbsAppearAt = 19.26f;
     public const float ChainsAt = 19.39f;
-    public const float YellowGrowsAt = 22.4f;
-    public const float YellowReadyAt = 25.44f;
+    public const float YellowGrowsAt = 21.95f;
+    public const float YellowReadyAt = 24.97f;
     // UNVERIFIED: as long after its last growth as the blue orbs' is after theirs.
-    public const float YellowGoesOffAt = 28.5f;
-    public const float BlueGrowsAt = 25.44f;
-    public const float BlueReadyAt = 31.43f;
+    public const float YellowGoesOffAt = 28.55f;
+    public const float BlueGrowsAt = 24.97f;
+    public const float BlueReadyAt = 30.97f;
     public const float BlueGoesOffAt = 34.55f;
     public const float MirageDiveAt = 41.71f;
     public static readonly float[] DivesAt = [45.50f, 50.63f, 55.76f, 60.88f];
@@ -109,7 +109,7 @@ public sealed partial class DsrP4EyesScenario : IScenario, IStartsFromAPart
         clock.Add(0.76f, () => EachEye(eye => eye.SetModelState(0)));
         clock.Add(2.90f, () => alphinaud?.SetTargetable(false));
         clock.Add(GaugeStartsAt, EyesCanBeTargeted);
-        clock.Add(2.98f, () => alphinaud?.MoveTo(P4Geometry.Alphinaud, P4Geometry.AlphinaudRuns, HeadingTo(P4Geometry.Alphinaud, P4Geometry.LeftEye)));
+        clock.Add(2.98f, () => alphinaud?.MoveTo(P4Geometry.Alphinaud, P4Geometry.AlphinaudRuns, new Placement(P4Geometry.Alphinaud, 0f).Face(P4Geometry.LeftEye).Rotation));
         clock.Add(SoulsAt, Souls);
         clock.Add(SoulsAt + 0.1f, WhoMissedTheSouls);
         clock.Add(3.90f, SpiritsLeave);
@@ -131,8 +131,8 @@ public sealed partial class DsrP4EyesScenario : IScenario, IStartsFromAPart
         clock.Add(YellowReadyAt, () => state.Orbs.Grow(yellow: true, P4OrbScale.FullyGrown));
         clock.Add(BlueGrowsAt, () => state.Orbs.Grow(yellow: false, P4OrbScale.Grown));
         clock.Add(BlueReadyAt, () => state.Orbs.Grow(yellow: false, P4OrbScale.FullyGrown));
-        clock.Add(YellowGoesOffAt, () => state.Orbs.GoOffByThemselves(yellow: true));
-        clock.Add(BlueGoesOffAt, () => state.Orbs.GoOffByThemselves(yellow: false));
+        clock.Add(YellowGoesOffAt, () => OrbsLeftUpGoOff(yellow: true));
+        clock.Add(BlueGoesOffAt, () => OrbsLeftUpGoOff(yellow: false));
 
         clock.Add(MirageDiveAt, () => EachEye(eye => eye.Cast(P4ActionId.MirageDive)));
         for (var i = 0; i < DivesAt.Length; i++)
@@ -169,8 +169,6 @@ public sealed partial class DsrP4EyesScenario : IScenario, IStartsFromAPart
     public void OnStatusAdded(StatusAdded added) => mistakes.Hear(added);
 
     private SimCharacter? Living(PartyRole role) => party.Get(role) is { } member && member.IsAlive() ? member : null;
-
-    private static float HeadingTo(Vector3 from, Vector3 to) => MathF.Atan2(to.X - from.X, to.Z - from.Z);
 
     // Both eyes, but one that has fallen.
     private void EachEye(Action<SimEnemy> what)

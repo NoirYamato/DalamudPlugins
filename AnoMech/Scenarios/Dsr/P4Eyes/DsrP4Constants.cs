@@ -25,6 +25,8 @@ public static class DsrP4Constants
         public const float AlphinaudRuns = 6f;
         public const float BlessingRadius = 5f;
         public const float OrbRadius = 6f;
+        // As it appears.
+        public const float OrbHitboxRadius = 1f;
         public const float DiveRadius = 4f;
     }
 
@@ -173,6 +175,7 @@ public static class DsrP4Constants
     // How many times its size an orb is as it grows.
     public static class P4OrbScale
     {
+        public const float AsItAppears = 1f;
         public const float Grown = 1.5f;
         public const float FullyGrown = 2f;
     }

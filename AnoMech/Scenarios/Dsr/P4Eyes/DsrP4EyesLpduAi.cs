@@ -20,23 +20,40 @@ public sealed class DsrP4EyesLpduAi : IScenarioAi<DsrP4EyesState>
     public const float LeaveTheStackAt = 3.6f;
     public const float SortChainsAt = 20.9f;
     public const float LeaveForTheOrbsAt = 22.4f;
-    public const float GiveUpSortingAt = 23.8f;
+    public const float GiveUpSortingAt = 25.6f;
     public const float StepIntoYellowAt = 26.55f;
     public const float StopWaitingForAPartnerAt = 28.0f;
     public const float StepIntoBlueAt = 32.55f;
+    public const float StopWaitingForRoomAt = 33.9f;
     public const float FormUpForDivesAt = 34.2f;
     public const float GatherAt = 62.4f;
 
     private const float PassAfterThePop = 1.1f;
     private const float WalkToAnUnpassedHumanAfter = 2.6f;
     private const float HandOverAfterTheDive = 1.4f;
+    private const float ChooseForTheHumanAfter = 2.4f;
     private const float WalkToALateHumanAfter = 3.1f;
     private const float HumanNearlyHere = 3.5f;
     private const float HumanHasSetOff = 1.5f;
-    private const float ClearOfTheHuman = 1.8f;
-    private const float LooksAhead = 1f;
+    private const float HumanWalks = 1f;
+    private const float HumanHasPickedASide = 6f;
+    private const float ApartFromBots = 1.8f;
+    private const float ApartFromTheHuman = 2.2f;
+    private const float FreeToTradeWithin = 1.5f;
     private const float PiercingEndsBeforeTheNextDive = 4.8f;
     private const float InReachOfAnOrb = 5.6f;
+    private const float ClearOfAnOrb = 2.4f;
+    private const float ClearOfAPop = 6.3f;
+    private const float ClearOfADive = 4.6f;
+    private const float RoundTheEye = 1.4f;
+    private const float SamePairOfOrbs = 10f;
+    private const float WalksInside = 20f;
+    private const float LooksForRoomInside = 18.5f;
+    private const float SpotHasMoved = 0.25f;
+    private const float OffItsSpot = 0.8f;
+    private const float LooksAgainAfter = 1f;
+    private const float WalksTakeAtMost = 3f;
+    private const float WorthASprint = 1f;
 
     private static readonly Vector2 Stack = new(0f, 9.2f);
     private static readonly Vector2 Middle = Vector2.Zero;
@@ -70,7 +87,8 @@ public sealed class DsrP4EyesLpduAi : IScenarioAi<DsrP4EyesState>
 
     private DsrP4EyesState state = null!;
     private SimWorld world = null!;
-    private readonly Dictionary<PartyRole, (Vector2 Spot, Vector2 Going)> orders = [];
+    private ContactTraffic traffic = null!;
+    private readonly Dictionary<PartyRole, (Goal Goal, float At)> sent = [];
     private readonly Dictionary<PartyRole, float> lags = [];
     private readonly List<HandOver> handOvers = [];
     private PartyRole[] slots = [];
@@ -87,7 +105,9 @@ public sealed class DsrP4EyesLpduAi : IScenarioAi<DsrP4EyesState>
     {
         state = s;
         world = w;
-        orders.Clear();
+        traffic = new ContactTraffic(w, new ContactRules("DSR P4", MustNotMeet, ApartFromBots, ApartFromTheHuman, DsrP4Chains.TouchDistance,
+            WalksInside, OrbsNotToTouch) { KeepsApartOnceApart = true });
+        sent.Clear();
         lags.Clear();
         handOvers.Clear();
         poppedAt = new float?[2];
@@ -107,7 +127,7 @@ public sealed class DsrP4EyesLpduAi : IScenarioAi<DsrP4EyesState>
         {
             var spot = s.StartsWith == DsrP4EyesPart.Hatebound ? OpeningSpots[(int)role] : DiveSpots[Array.IndexOf(slots, role)];
             spots[(int)role] = spot;
-            orders[role] = (spot, spot);
+            sent[role] = (new Goal(spot), 0f);
         }
         return spots;
     }
@@ -116,9 +136,28 @@ public sealed class DsrP4EyesLpduAi : IScenarioAi<DsrP4EyesState>
     {
         WatchTheHuman(delta);
         if (Now >= FormUpForDivesAt) KeepTheDiveSlots();
+        var orders = new Dictionary<PartyRole, ContactTraffic.Order>();
         foreach (var role in PerRole.All)
-            if (Bot(role) is { } member && GoalOf(role) is { } goal)
-                Send(role, member, ClearOf(role, member, goal));
+        {
+            if (Living(role) is not { } member || GoalOf(role) is not { } goal) continue;
+            goal = BesideAHumanStandingThere(role, goal);
+            if (!IsNew(role, member, goal)) continue;
+            sent[role] = (goal, Now);
+            var walk = Vector2.Distance(Flat(member), goal.Spot) / AiManager.RunSpeed;
+            orders[role] = new ContactTraffic.Order(goal.Spot, goal.Jitter, Sprint: walk > WorthASprint && Now + walk > goal.By, Follows: goal.Onto);
+        }
+        if (orders.Count > 0) traffic.Send(orders, w.Events.Elapsed + WalksTakeAtMost);
+        traffic.KeepWatchingTheHuman();
+        traffic.Tick();
+    }
+
+    private bool IsNew(PartyRole role, SimCharacter member, Goal goal)
+    {
+        if (!sent.TryGetValue(role, out var before) || before.Goal.Onto != goal.Onto) return true;
+        if (goal.Onto is not null) return false;
+        if (Vector2.Distance(before.Goal.Spot, goal.Spot) >= SpotHasMoved) return true;
+        return IsBot(role) && Now - before.At > LooksAgainAfter && !traffic.IsOnItsWay(role)
+               && traffic.Destination(role) is { } spot && Vector2.Distance(Flat(member), spot) > OffItsSpot;
     }
 
     private void WatchTheHuman(float delta)
@@ -134,55 +173,44 @@ public sealed class DsrP4EyesLpduAi : IScenarioAi<DsrP4EyesState>
         humanAt = here;
     }
 
-    private Goal ClearOf(PartyRole role, SimCharacter member, Goal goal)
+    private bool HumanStands => humanAt is not null && humanGoing.Length() < HumanWalks;
+
+    private Goal BesideAHumanStandingThere(PartyRole role, Goal goal)
     {
-        if (goal.Chasing || humanAt is not { } him || Human is not { } human || WantsATrade(role, human) || !CouldTrade(role, human)) return goal;
-        var here = Flat(member);
-        var way = goal.Spot - here;
-        var length = way.Length();
-        if (length < 0.4f) return StepAside(here, him) ?? goal;
-        var going = way / length * AiManager.RunSpeed;
-        if (Closest(here, going, length / AiManager.RunSpeed, him) > ClearOfTheHuman) return goal;
-        if (humanGoing.Length() > 1f) return StepAside(here, him) ?? new Goal(here, 0f);
-        if (Vector2.Distance(goal.Spot, him) < ClearOfTheHuman) return new Goal(him + Outward(goal.Spot - him, way) * ClearOfTheHuman, 0f);
-        var across = new Vector2(-way.Y, way.X) / length;
-        var side = Vector2.Dot(here - him, across) >= 0f ? 1f : -1f;
-        return new Goal(him + across * side * (ClearOfTheHuman + 0.5f), 0f);
+        if (goal.Onto is not null || !HumanStands || humanAt is not { } him || Human is not { } human || role == human) return goal;
+        if (Vector2.Distance(goal.Spot, him) >= ApartFromTheHuman || !MustNotMeet(role, human)) return goal;
+        var away = goal.Spot - him;
+        return goal with { Spot = him + Vector2.Normalize(away.Length() > 0.05f ? away : Vector2.UnitX) * ApartFromTheHuman, Jitter = 0f };
     }
 
-    private Goal? StepAside(Vector2 here, Vector2 him)
+    private bool MustNotMeet(SimCharacter one, SimCharacter other)
+        => one is ISimPartyMember { Role: var a } && other is ISimPartyMember { Role: var b } && MustNotMeet(a, b);
+
+    private bool MustNotMeet(PartyRole one, PartyRole other)
+        => state.Chains.Of(one) is { } mine && state.Chains.Of(other) is { } theirs && mine != theirs
+           && FreeSoon(one) && FreeSoon(other) && !ShouldTrade(mine == DsrP4Chain.Red ? one : other, mine == DsrP4Chain.Red ? other : one);
+
+    private bool FreeSoon(PartyRole role) => (Living(role)?.FindStatus(P4StatusId.BoundAndDetermined)?.RemainingTime ?? 0f) < FreeToTradeWithin;
+
+    private bool ShouldTrade(PartyRole red, PartyRole blue)
     {
-        if (Closest(here, Vector2.Zero, 0f, him) > ClearOfTheHuman) return null;
-        if (humanGoing.Length() <= 1f) return new Goal(him + Outward(here - him, Vector2.UnitX) * (ClearOfTheHuman + 0.2f), 0f);
-        var across = Vector2.Normalize(new Vector2(-humanGoing.Y, humanGoing.X));
-        var side = Vector2.Dot(here - him, across) >= 0f ? 1f : -1f;
-        return new Goal(here + across * side * 2f, 0f);
-    }
-
-    private static Vector2 Outward(Vector2 from, Vector2 otherwise) => Vector2.Normalize(from.Length() > 0.05f ? from : otherwise);
-
-    private float Closest(Vector2 here, Vector2 going, float arrivesIn, Vector2 him)
-    {
-        var closest = float.MaxValue;
-        for (var ahead = 0f; ahead <= LooksAhead; ahead += 0.1f)
-            closest = MathF.Min(closest, Vector2.Distance(here + going * MathF.Min(ahead, arrivesIn), him + humanGoing * ahead));
-        return closest;
-    }
-
-    private bool CouldTrade(PartyRole role, PartyRole human)
-        => state.Chains.Of(role) is { } mine && state.Chains.Of(human) is { } his && mine != his && FreeSoon(role) && FreeSoon(human);
-
-    private bool FreeSoon(PartyRole role) => (Living(role)?.FindStatus(P4StatusId.BoundAndDetermined)?.RemainingTime ?? 0f) < LooksAhead;
-
-    private bool WantsATrade(PartyRole role, PartyRole human)
-    {
-        if (formedUp) return handOvers.Any(one => (one.Hit, one.Relief) == (role, human) || (one.Hit, one.Relief) == (human, role));
-        if (poppedAt.All(at => at is null)) return Misplaced(role) && Misplaced(human);
-        var (red, blue) = state.Chains.Of(role) == DsrP4Chain.Red ? (role, human) : (human, role);
+        if (formedUp) return handOvers.Any(one => one.Hit == red && (one.Relief == blue || blue == Human && IsRelief(blue)));
+        if (NothingPopped) return Misplaced(red) && Misplaced(blue);
         return Burning(red) && !Burning(blue) && Now < StepIntoBlueAt;
     }
 
-    private readonly record struct Goal(Vector2 Spot, float Jitter = 0.2f, bool Chasing = false);
+    private bool IsRelief(PartyRole role) => handOvers.Any(one => one.Relief == role);
+
+    private IReadOnlyList<TrafficHazard> OrbsNotToTouch()
+        => state.Orbs.All.Where(orb => !orb.Spent)
+            .Select(orb => TrafficHazard.Circle(new Vector2(orb.At.X, orb.At.Z), ClearOfAnOrb, 0f, float.PositiveInfinity, TakersOf(orb))).ToList();
+
+    private List<PartyRole> TakersOf(DsrP4Orbs.Orb orb)
+        => sent.Where(one => Vector2.Distance(one.Value.Goal.Spot, new Vector2(orb.At.X, orb.At.Z)) < ClearOfAnOrb).Select(one => one.Key).ToList();
+
+    private readonly record struct Goal(Vector2 Spot, float Jitter = 0.2f, PartyRole? Onto = null, float? By = null);
+
+    private Goal WalkOnto(PartyRole partner) => new(Flat(Living(partner)!), Onto: partner);
 
     private Goal? GoalOf(PartyRole role)
     {
@@ -211,12 +239,11 @@ public sealed class DsrP4EyesLpduAi : IScenarioAi<DsrP4EyesState>
     private Goal? OrbGoal(PartyRole role, float now)
     {
         if (state.Chains.Of(role) is not { } chain) return null;
-        if (now < GiveUpSortingAt && poppedAt.All(at => at is null))
+        if (now < GiveUpSortingAt && NothingPopped)
         {
             if (Misplaced(role))
             {
-                if (now >= LeaveForTheOrbsAt && Human is { } human && Misplaced(human) && state.Chains.Of(human) != chain && Living(human) is { } other)
-                    return new Goal(Flat(other), Chasing: true);
+                if (now >= LeaveForTheOrbsAt && Human is { } human && Misplaced(human) && state.Chains.Of(human) != chain) return WalkOnto(human);
                 return new Goal(Middle, 0.3f);
             }
             if (now < LeaveForTheOrbsAt && !Locked(role)) return new Goal(OpeningSpots[(int)role]);
@@ -224,6 +251,8 @@ public sealed class DsrP4EyesLpduAi : IScenarioAi<DsrP4EyesState>
         NoteThePops();
         return chain == DsrP4Chain.Red ? RedOrbGoal(role, now) : BlueOrbGoal(role, now);
     }
+
+    private bool NothingPopped => poppedAt.All(at => at is null);
 
     private bool Misplaced(PartyRole role) => state.Chains.Of(role) is { } chain && DsrP4EyesState.PopsYellow(role) != (chain == DsrP4Chain.Red);
 
@@ -248,36 +277,43 @@ public sealed class DsrP4EyesLpduAi : IScenarioAi<DsrP4EyesState>
     {
         if (Burning(role)) return PassOnGoal(role, now);
         if (!YellowsAreDone && YellowSideOf(role) is { } side) return YellowGoal(role, side, now);
-        return BlueOrbOf(role) is { } orb
-            ? new Goal(now >= StepIntoBlueAt ? BlueOrbSpots[orb] : BlueOrbWaits[orb], 0.15f)
-            : null;
+        if (BlueOrbOf(role) is not { } orb) return null;
+        var steps = now >= StopWaitingForRoomAt || now >= StepIntoBlueAt && !SomeoneElseIsNear(role, BlueOrbSpots[orb]);
+        return new Goal(steps ? BlueOrbSpots[orb] : BlueOrbWaits[orb], 0.15f, By: StepIntoBlueAt);
     }
+
+    private bool SomeoneElseIsNear(PartyRole role, Vector2 orb)
+        => PerRole.All.Any(other => other != role && Living(other) is { } member && Vector2.Distance(Flat(member), orb) < ClearOfAPop);
 
     private int? YellowSideOf(PartyRole role)
     {
         var teams = YellowTeams();
-        for (var side = 0; side < teams.Length; side++)
-            if (teams[side].Contains(role))
-                return poppedAt[side] is null ? side : null;
-        return null;
+        return teams[East].Contains(role) ? East : teams[1 - East].Contains(role) ? 1 - East : null;
     }
+
+    private IEnumerable<PartyRole> YellowTakers()
+        => Now < GiveUpSortingAt && NothingPopped && PerRole.All.Any(Misplaced)
+            ? PerRole.All.Where(role => DsrP4EyesState.PopsYellow(role) && Living(role) is not null)
+            : state.Chains.With(DsrP4Chain.Red).Where(red => !Burning(red));
 
     private List<PartyRole>[] YellowTeams()
     {
         List<PartyRole>[] teams = [[], []];
-        var reds = state.Chains.With(DsrP4Chain.Red).Where(red => !Burning(red)).ToList();
-        foreach (var red in reds.OrderBy(red => red == Human ? 0 : DsrP4EyesState.PopsYellow(red) ? 1 : 2).ThenBy(red => red))
+        foreach (var red in YellowTakers().OrderBy(red => red == Human ? 0 : DsrP4EyesState.PopsYellow(red) ? 1 : 2).ThenBy(red => red))
         {
             var wanted = SideWantedBy(red);
-            teams[teams[wanted].Count < 2 || teams[1 - wanted].Count >= 2 ? wanted : 1 - wanted].Add(red);
+            if (HasRoom(wanted)) teams[wanted].Add(red);
+            else if (HasRoom(1 - wanted)) teams[1 - wanted].Add(red);
         }
         foreach (var team in teams) team.Sort();
         return teams;
+
+        bool HasRoom(int side) => poppedAt[side] is null && teams[side].Count < 2;
     }
 
     private int SideWantedBy(PartyRole role)
     {
-        if (role == Human && Living(role) is { } human && MathF.Abs(human.Position.X) > 7f) return human.Position.X > 0f ? East : 1 - East;
+        if (role == Human && humanAt is { } him && him.X + humanGoing.X is var soon && MathF.Abs(soon) > HumanHasPickedASide) return soon > 0f ? East : 1 - East;
         return role is MainTank or OffTank or RegenHealer or ShieldHealer ? East : 1 - East;
     }
 
@@ -289,9 +325,9 @@ public sealed class DsrP4EyesLpduAi : IScenarioAi<DsrP4EyesState>
         var ready = partner != role && Living(partner) is { } other && Vector2.Distance(Flat(other), orb) <= InReachOfAnOrb;
         var alone = now >= StopWaitingForAPartnerAt && role is MainTank or OffTank;
         var steps = now >= StepIntoYellowAt && (ready || alone);
-        var reach = steps ? 15.4f : 13.4f;
+        var reach = steps ? 16f : 13.4f;
         var north = team.Count < 2 ? DsrLpdu.InGroupOne(role) : team[0] == role;
-        return new Goal(new Vector2(side == East ? reach : -reach, north ? -0.8f : steps ? 1.2f : 1.5f), 0.12f);
+        return new Goal(new Vector2(side == East ? reach : -reach, north ? -0.8f : steps ? 1f : 1.5f), 0.12f, By: StepIntoYellowAt);
     }
 
     private Goal? PassOnGoal(PartyRole red, float now)
@@ -299,7 +335,7 @@ public sealed class DsrP4EyesLpduAi : IScenarioAi<DsrP4EyesState>
         if (now < LastPop() + PassAfterThePop) return null;
         var blue = Pairs().FirstOrDefault(pair => pair.Red == red);
         if (blue.Blue is not { } partner) return null;
-        return PassSpotOf(partner) is { } spot && IsBot(partner) ? new Goal(spot, 0.1f) : new Goal(Flat(Living(partner)!), Chasing: true);
+        return PassSpotOf(partner) is { } spot && IsBot(partner) ? new Goal(spot, 0.1f) : WalkOnto(partner);
     }
 
     private float LastPop() => poppedAt.Max() ?? float.MaxValue;
@@ -308,8 +344,8 @@ public sealed class DsrP4EyesLpduAi : IScenarioAi<DsrP4EyesState>
     {
         if (Burning(role) || now >= StepIntoBlueAt) return Rest(role);
         var red = Pairs().FirstOrDefault(pair => pair.Blue == role).Red;
-        if (red is { } human && !IsBot(human) && poppedAt.Any(at => at is not null) && now >= LastPop() + WalkToAnUnpassedHumanAfter)
-            return new Goal(Flat(Living(human)!), Chasing: true);
+        if (red is null && YellowsAreDone) return Rest(role);
+        if (red is { } human && !IsBot(human) && now >= LastPop() + WalkToAnUnpassedHumanAfter) return WalkOnto(human);
         return PassSpotOf(role) is { } spot ? new Goal(spot) : Rest(role);
     }
 
@@ -344,10 +380,10 @@ public sealed class DsrP4EyesLpduAi : IScenarioAi<DsrP4EyesState>
         var blues = state.Chains.With(DsrP4Chain.Blue).Where(blue => !Burning(blue)).ToList();
         var pairs = new List<(PartyRole? Red, PartyRole? Blue)>();
         foreach (var red in reds.ToList())
-            if (blues.Where(blue => Corner(blue) == Corner(red)).Cast<PartyRole?>().FirstOrDefault() is { } partner)
+            if (blues.Where(blue => Corner(blue) == Corner(red) && Apart(blue, red) < SamePairOfOrbs).Cast<PartyRole?>().FirstOrDefault() is { } partner)
                 Pair(red, partner);
         foreach (var red in reds.ToList())
-            if (blues.OrderBy(blue => Vector2.Distance(Flat(Living(blue)!), Flat(Living(red)!))).Cast<PartyRole?>().FirstOrDefault() is { } nearest)
+            if (blues.OrderBy(blue => Apart(blue, red)).Cast<PartyRole?>().FirstOrDefault() is { } nearest)
                 Pair(red, nearest);
         return pairs;
 
@@ -391,7 +427,7 @@ public sealed class DsrP4EyesLpduAi : IScenarioAi<DsrP4EyesState>
         handOvers.RemoveAll(one => Living(one.Hit) is null || state.Chains.Of(one.Hit) != DsrP4Chain.Red);
         PairTheHandOvers();
         MatchSlotsToChains();
-        if (handOvers.Count == 0) FollowTheHumansSpot();
+        FollowTheHumansSpot();
     }
 
     private void SeeTheDives()
@@ -454,53 +490,65 @@ public sealed class DsrP4EyesLpduAi : IScenarioAi<DsrP4EyesState>
 
     private void FollowTheHumansSpot()
     {
-        if (Human is not { } human || humanAt is not { } him || state.Chains.Of(human) != DsrP4Chain.Red) return;
+        if (Human is not { } human || humanAt is not { } him || state.Chains.Of(human) != DsrP4Chain.Red || IsHandingOver(human)) return;
         var his = SlotOf(human);
         var soon = him + humanGoing * 0.6f;
         if (his >= DsrP4EyesState.RedChains || Now < 38f || Vector2.Distance(soon, DiveSpots[his]) < 3.5f) return;
         var nearest = Enumerable.Range(0, DsrP4EyesState.RedChains).OrderBy(slot => Vector2.Distance(soon, DiveSpots[slot])).First();
         if (nearest == his || Vector2.Distance(soon, DiveSpots[nearest]) > 2f) return;
+        if (Living(slots[nearest]) is not { } bot || IsHandingOver(slots[nearest])) return;
+        if (Now + RoundTheEye * Vector2.Distance(Flat(bot), DiveSpots[his]) / AiManager.RunSpeed + 0.3f > NextDiveAt) return;
         (slots[his], slots[nearest]) = (slots[nearest], slots[his]);
+    }
+
+    private float NextDiveAt => DsrP4EyesScenario.DivesAt.Where(at => at > Now).DefaultIfEmpty(float.PositiveInfinity).Min();
+
+    private bool IsHandingOver(PartyRole role) => handOvers.Any(one => one.Hit == role || one.Relief == role);
+
+    private Vector2 RoomBeside(PartyRole role, Vector2 him)
+    {
+        var spot = DiveSpots[SlotOf(role)];
+        var others = PerRole.All.Where(other => other != role && other != Human && Living(other) is not null).Select(other => DiveSpots[SlotOf(other)]).Append(him).ToList();
+        for (var farther = 1f; farther <= 12f; farther++)
+            for (var bearing = 0; bearing < 24; bearing++)
+            {
+                var room = spot + farther * new Vector2(MathF.Cos(bearing * MathF.Tau / 24f), MathF.Sin(bearing * MathF.Tau / 24f));
+                if (room.Length() < LooksForRoomInside && others.All(other => Vector2.Distance(room, other) >= ClearOfADive)) return room;
+            }
+        return spot;
     }
 
     private int SlotOf(PartyRole role) => Array.IndexOf(slots, role);
 
     private Goal DiveGoal(PartyRole role, float now)
     {
-        if (handOvers.Find(one => one.Hit == role || one.Relief == role) is not { } handOver || now < handOver.DivedAt + HandOverAfterTheDive)
-            return new Goal(DiveSpots[SlotOf(role)]);
+        if (handOvers.Find(one => one.Hit == role || one.Relief == role) is not { } handOver || now < handOver.DivedAt + HandOverAfterTheDive
+            || role == handOver.Relief && IsBot(role) && TheHumanHasYetToChoose(handOver.DivedAt))
+            return DiveSpotGoal(role);
         var spot = HandOverSpots[SlotOf(handOver.Hit)];
         var other = role == handOver.Hit ? handOver.Relief : handOver.Hit;
-        if (IsBot(other) || Living(other) is not { } human) return new Goal(spot, 0.1f);
-        var chases = role == handOver.Relief || now >= handOver.DivedAt + WalkToALateHumanAfter
-                     || Vector2.Distance(Flat(human), Flat(Living(role)!)) < HumanNearlyHere;
-        return chases ? new Goal(Flat(human), Chasing: true) : new Goal(spot, 0.1f);
+        if (IsBot(other) || humanAt is not { } him) return new Goal(spot, 0.1f);
+        var walksOnto = role == handOver.Relief || now >= handOver.DivedAt + WalkToALateHumanAfter || Vector2.Distance(him, Flat(Living(role)!)) < HumanNearlyHere;
+        return walksOnto ? WalkOnto(other) : new Goal(spot, 0.1f);
     }
+
+    private Goal DiveSpotGoal(PartyRole role)
+    {
+        var slot = SlotOf(role);
+        var spot = DiveSpots[slot];
+        var taken = slot < DsrP4EyesState.RedChains && role != Human && HumanStands && Human is { } human && state.Chains.Of(human) == DsrP4Chain.Red
+                    && !IsHandingOver(human);
+        return new Goal(taken && humanAt is { } him && Vector2.Distance(him, spot) < ClearOfADive ? RoomBeside(role, him) : spot, By: NextDiveAt - 0.5f);
+    }
+
+    private bool TheHumanHasYetToChoose(float divedAt)
+        => handOvers.Count == 2 && Human is { } human && IsRelief(human) && Now < divedAt + ChooseForTheHumanAfter
+           && humanAt is { } him && Vector2.Distance(him, humanSetsOffFrom) < HumanHasSetOff;
 
     private Goal GatherGoal(PartyRole role)
     {
         var slot = SlotOf(role);
         return new Goal(slot < GatherSpots.Length ? GatherSpots[slot] : DiveSpots[slot]);
-    }
-
-    private void Send(PartyRole role, SimCharacter member, Goal goal)
-    {
-        if (orders.TryGetValue(role, out var before))
-        {
-            var same = Vector2.Distance(before.Spot, goal.Spot) < (goal.Chasing ? 0.4f : 0.05f);
-            var stranded = member.MoveDestination is null && Vector2.Distance(Flat(member), before.Going) > 0.6f;
-            if (same && !stranded) return;
-        }
-        var going = goal.Chasing ? goal.Spot : Jittered(goal.Spot, goal.Jitter);
-        orders[role] = (goal.Spot, going);
-        member.MoveTo(new Vector3(going.X, 0f, going.Y), AiManager.RunSpeed);
-    }
-
-    private Vector2 Jittered(Vector2 spot, float by)
-    {
-        var rng = world.Stream("ai-jitter");
-        var angle = MathF.Tau * rng.NextSingle();
-        return spot + by * MathF.Sqrt(rng.NextSingle()) * new Vector2(MathF.Cos(angle), MathF.Sin(angle));
     }
 
     private PartyRole? Human => PerRole.All.Where(role => Living(role) is not null && !IsBot(role)).Cast<PartyRole?>().FirstOrDefault();
@@ -510,6 +558,8 @@ public sealed class DsrP4EyesLpduAi : IScenarioAi<DsrP4EyesState>
     private SimCharacter? Bot(PartyRole role) => Living(role) is { } member && world.Party.IsBotDriven(member) ? member : null;
 
     private SimCharacter? Living(PartyRole role) => world.Party.Get(role) is { } member && member.IsAlive() ? member : null;
+
+    private float Apart(PartyRole one, PartyRole other) => Vector2.Distance(Flat(Living(one)!), Flat(Living(other)!));
 
     private static Vector2 Flat(SimCharacter member) => new(member.Position.X, member.Position.Z);
 }
