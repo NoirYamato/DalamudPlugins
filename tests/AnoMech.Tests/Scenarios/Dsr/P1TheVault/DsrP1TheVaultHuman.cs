@@ -7,7 +7,6 @@ using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Dsr;
 using AnoMech.Scenarios.Dsr.P1TheVault;
-using AnoMech.Scenarios.Dsr.P5DeathOfTheHeavens;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Dsr.DsrConstants;

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Core.Game.Party;
-using AnoMech.Scenarios.Dsr.P5DeathOfTheHeavens;
 using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Dsr.P1TheVault;

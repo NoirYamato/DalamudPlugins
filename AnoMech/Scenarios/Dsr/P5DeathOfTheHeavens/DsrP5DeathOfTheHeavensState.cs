@@ -5,14 +5,6 @@ using AnoMech.Core.Game.Party;
 
 namespace AnoMech.Scenarios.Dsr.P5DeathOfTheHeavens;
 
-public enum PlaystationMarker
-{
-    Circle,
-    Triangle,
-    Square,
-    Cross,
-}
-
 // The dragons land in one shape turned to Darkscale's cardinal, the knights in another turned to
 // Guerrique's. Thordan lands on any of the eight points, the eye across from him or 45° off that.
 // Any four take Doom. The two Dooms standing farthest apart get the circles, the other two a

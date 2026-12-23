@@ -1,6 +1,5 @@
 using System;
 using AnoMech.Core.Game.Party;
-using AnoMech.Scenarios.Dsr.P5DeathOfTheHeavens;
 using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Dsr.P5KingThordan;

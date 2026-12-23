@@ -1,8 +1,8 @@
 using System.Text.Json;
 using AnoMech.Core.Game.Party;
 using AnoMech.Scenarios;
+using AnoMech.Scenarios.Dsr;
 using AnoMech.Scenarios.Dsr.P1TheVault;
-using AnoMech.Scenarios.Dsr.P5DeathOfTheHeavens;
 using static AnoMech.Core.Game.Party.PartyRole;
 
 namespace AnoMech.Tests;

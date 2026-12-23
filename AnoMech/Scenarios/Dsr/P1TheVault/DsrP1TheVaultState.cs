@@ -5,7 +5,6 @@ using System.Numerics;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Game;
 using AnoMech.Core.SimObjects;
-using AnoMech.Scenarios.Dsr.P5DeathOfTheHeavens;
 
 namespace AnoMech.Scenarios.Dsr.P1TheVault;
 
