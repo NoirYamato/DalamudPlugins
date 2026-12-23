@@ -32,6 +32,7 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
     private const float CauterizeFixed = 47.9f;
     private const float LiquidHeavenOver = 51.7f;
     private const float AltarFlareOver = 51.6f;
+    private const float FirstPuddlePassed = 49.2f;
     private const float LightningReadUntil = 52.9f;
     private const float WrathOver = 55.6f;
 
@@ -109,6 +110,7 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
 
     private static readonly Vector2 InTheHole = new(0f, 5.9f);
     private static readonly Vector2 LightningSpot = new(3.8f, 11.9f);
+    private static readonly Vector2 InsideTheFirstPuddle = new(4f, -2f);
 
     private static readonly float[] LineX = [-13.2f, -10.2f, -6.9f, -4f, 4.1f, 7.1f, 10.2f, 13.3f];
     private static readonly Vector2[] DoomStorm = [new(-13f, 0.3f), new(-12.4f, -15.6f), new(12.7f, -15.6f), new(13f, -0.1f)];
@@ -235,7 +237,8 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
         if (seat == wrath.AltarFlare && now < AltarFlareOver) return Chased(seat, now);
         if (seat == wrath.Cauterize && now < CauterizeFixed) return ConeOf(seat);
         var struck = lightning.IndexOf(seat);
-        return struck >= 0 ? Lightning(struck) : TowardsGrinnaux(InTheHole) + Shoulder(seat);
+        if (struck < 0) return TowardsGrinnaux(InTheHole) + Shoulder(seat);
+        return now < FirstPuddlePassed && ComesPastLiquidHeaven(seat) ? TowardsGrinnaux(InsideTheFirstPuddle) : Lightning(struck);
     }
 
     private Vector2 OffTheDive(PartyRole seat, float now)
@@ -260,11 +263,15 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
 
     private Vector2 Dropping(PartyRole seat, float now)
     {
-        var from = cones.IndexOf(seat);
-        var walk = LiquidHeavenWalks[state.Wrath.GrinnauxNearVedrfolnir ? EastCones.Length - 1 - from : from];
+        var walk = LiquidHeavenWalks[ConesFromTheFarSide(seat)];
         var next = LiquidHeavenAt.Count(at => at < now);
         return next == 0 ? ConeOf(seat) : TowardsGrinnaux(walk[Math.Min(next, walk.Length) - 1]);
     }
+
+    private bool ComesPastLiquidHeaven(PartyRole seat) => cones.Contains(seat) && ConesFromTheFarSide(seat) < EastCones.Length / 2;
+
+    private int ConesFromTheFarSide(PartyRole seat)
+        => state.Wrath.GrinnauxNearVedrfolnir ? EastCones.Length - 1 - cones.IndexOf(seat) : cones.IndexOf(seat);
 
     private Vector2 Chased(PartyRole seat, float now)
     {

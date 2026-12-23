@@ -3,6 +3,7 @@ using AnoMech.Core.Game.Party;
 using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Dsr.P5KingThordan;
+using AnoMech.Scenarios.Dsr.P5WrathOfTheHeavens;
 using static AnoMech.Core.Game.Party.PartyRole;
 using Human = AnoMech.Tests.DsrP5KingThordanHuman;
 
@@ -83,6 +84,23 @@ public class DsrP5KingThordanLpduHumanTests
                 (o.WrathJob[seat], o.GrinnauxNearVedrfolnir) = (job, near);
                 if (job < DsrP5WrathJob.LiquidHeaven) o.AltarFlare[seat] = k / 2 % 2 == 0;
             }), $"{job}, Grinnaux {(near ? "near" : "far")}, run {k}")), Is.Empty);
+
+    // From each cone in the east to the places behind Ser Grinnaux, past the puddles of whoever has Liquid Heaven on each other
+    // cone there.
+    [Test]
+    public void AThunderstruckHumanWhoNeverSprintsPassesLiquidHeaven([Values(MainTank, OffTank, MeleeDpsA, MeleeDpsB)] PartyRole seat, [Values(0f, 0.5f)] float late)
+        => Assert.That(Lost(
+            from drops in new[] { MainTank, OffTank, MeleeDpsA, MeleeDpsB }
+            where drops != seat
+            from struck in new[] { MainTank, MeleeDpsA, MeleeDpsB, PhysRangedDps }
+            where struck != seat && struck != drops
+            from near in new[] { true, false }
+            from aside in new[] { 0f, 1f }
+            select (new DsrP5HumanPlay(seat, late, aside, AsideBearing: 90f, Sprints: false), 7, (Action<DsrP5KingThordanStateOverrides>)(o =>
+            {
+                o.Parts = (DsrP5KingThordanPart.Wrath, DsrP5KingThordanPart.Wrath);
+                o.WrathPin = new DsrP5WrathOfTheHeavensState(Direction.N, near, PhysRangedDps, CasterDps, ShieldHealer, [seat, struck], RegenHealer, drops, CasterDps);
+            }), $"Liquid Heaven on {drops}, {struck} Thunderstruck too, Grinnaux {(near ? "near" : "far")}, {Secs(aside)}y off")), Is.Empty);
 
     // Which of the two places behind Ser Grinnaux is whose nobody can always tell by eye, so either is the human's to take.
     [TestCaseSource(nameof(EverySeatOnTimeOrLate))]

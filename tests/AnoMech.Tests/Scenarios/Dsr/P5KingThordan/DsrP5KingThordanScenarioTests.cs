@@ -6,6 +6,7 @@ using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using AnoMech.Core.UserActions;
+using AnoMech.Multiplayer;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Dsr;
 using AnoMech.Scenarios.Dsr.P5DeathOfTheHeavens;
@@ -39,6 +40,19 @@ namespace AnoMech.Tests;
 // A death pauses the run 5 s later.
 public class DsrP5KingThordanScenarioTests
 {
+    // Multiplayer fixtures leave their hosting session installed, which would make every seat real here too.
+    private MultiplayerManager? leftInstalled;
+
+    [SetUp]
+    public void Alone()
+    {
+        leftInstalled = Plugin.Multiplayer;
+        DalamudServices.Install(nameof(Plugin.Multiplayer), null!);
+    }
+
+    [TearDown]
+    public void PutBackWhatWasInstalled() => DalamudServices.Install(nameof(Plugin.Multiplayer), leftInstalled!);
+
     private static void Dealt(Overrides o)
     {
         o.WrathPin = new DsrP5WrathOfTheHeavensState(Direction.N, false, MainTank, OffTank, PhysRangedDps, [MeleeDpsA, ShieldHealer], CasterDps, MeleeDpsB,
