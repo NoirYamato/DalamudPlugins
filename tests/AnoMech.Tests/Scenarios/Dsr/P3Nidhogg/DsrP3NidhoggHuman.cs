@@ -51,6 +51,7 @@ internal sealed class DsrP3NidhoggHuman
     private float lastTick;
     private int? side;
     private bool invulnerable;
+    private bool tookItsTether;
 
     private DsrP3NidhoggHuman(DsrP3HumanPlay play) => this.play = play;
 
@@ -178,17 +179,17 @@ internal sealed class DsrP3NidhoggHuman
     private Vector2 SoaksThenBaits(ScenarioProbe p, int order, Vector2 near, int wheel, float seen, float first, float second, float line)
     {
         var tower = TowerOf(order, near);
-        if (seen < first) return Aside(InTheTower(tower, Out(wheel), order == 3 && near.Y > 1f));
+        if (seen < first) return Aside(InTheTower(tower, Out(wheel), near.Y > 1f));
         if (seen < second) return Aside(InTheTower(tower, Out(wheel + 1), false));
         if (seen < line) return Aside(tower + Vector2.Normalize(tower) * 2.4f);
         return Swings(tower);
     }
 
-    // The south tower is on the far side of him from the stack, so the first "out" waits beside it.
+    // The south tower is on the far side of him from the stack, so the first "out" waits half way round to it.
     private static Vector2 InTheTower(Vector2 tower, bool outside, bool fromTheStack)
     {
         var far = tower.Length();
-        if (outside && fromTheStack) return new(6.6f, 7.4f);
+        if (outside && fromTheStack) return new(9.6f, 2.2f);
         var at = outside ? MathF.Min(10.3f, far + 3.2f) : MathF.Min(6f, far + 3.5f);
         return Vector2.Normalize(tower) * at;
     }
@@ -258,8 +259,10 @@ internal sealed class DsrP3NidhoggHuman
             invulnerable = true;
             p.Fake.UserActions.Act(new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, index == 0 ? Holmgang : HallowedGround, me.GameObjectId));
         }
-        if (tether.B == me)
-            return Aside(index == 0 ? new(0.2f, 2.6f) : play.SoulTether == DsrP3HumanSoulTether.Invulnerable ? new(-1.2f, -2.1f) : from);
+        // In the middle both tanks are in both circles, so it no longer matters which of them holds which.
+        if (play.SoulTether == DsrP3HumanSoulTether.Invulnerable && (tookItsTether |= tether.B == me) && tether.B is ISimPartyMember { Role: var role } && role.IsTank())
+            return Aside(index == 0 ? new(0.2f, 2.6f) : new(-1.2f, -2.1f));
+        if (tether.B == me) return Aside(index == 0 ? new(0.2f, 2.6f) : from);
         if (seen > SoulTethers - 2f) problems.Add("the human never got its Soul Tether");
         if (tether.B is not { } holder) return from;
         return from + Vector2.Normalize(Flat(holder.Position) - from) * 1.5f;

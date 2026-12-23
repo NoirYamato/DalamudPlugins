@@ -447,13 +447,6 @@ public class DsrP3NidhoggScenarioTests
         Assert.That(Times(timeline, "map_effect", 8), Is.EqualTo(new[] { 1.13f }).Within(0.05f));
     }
 
-    private sealed record Standing(Vector2[] Spots, float[] Burns, float Rotation, bool Targetable);
-
-    private static Standing AsItStands(ScenarioProbe p) => new(
-        PerRole.All.Select(role => At(p.Member(role)!)).ToArray(),
-        PerRole.All.Select(role => p.Member(role)!.ActiveStatusSnapshot.Where(s => s.StatusId == StatusId.FireResistanceDownII).Select(s => s.RemainingTime).FirstOrDefault()).ToArray(),
-        Nidhogg(p)!.Rotation, Nidhogg(p)!.Targetable);
-
     [TestCase(DsrP3NidhoggPart.DiveFromGrace)]
     [TestCase(DsrP3NidhoggPart.LastStand)]
     public void TwoPairsOfDragonsFightEachOtherFarToTheSouthOutOfReach(DsrP3NidhoggPart part)
@@ -469,6 +462,13 @@ public class DsrP3NidhoggScenarioTests
             Is.EqualTo(new[] { (13564u, false, false), (13564u, false, false), (13568u, false, false), (13569u, false, false) }));
         Assert.That(dragons.Select(dragon => dragon.Position.Z), Is.All.GreaterThan(70f));
     }
+
+    private sealed record Standing(Vector2[] Spots, float[] Burns, float Rotation, bool Targetable);
+
+    private static Standing AsItStands(ScenarioProbe p) => new(
+        PerRole.All.Select(role => At(p.Member(role)!)).ToArray(),
+        PerRole.All.Select(role => p.Member(role)!.ActiveStatusSnapshot.Where(s => s.StatusId == StatusId.FireResistanceDownII).Select(s => s.RemainingTime).FirstOrDefault()).ToArray(),
+        Nidhogg(p)!.Rotation, Nidhogg(p)!.Targetable);
 
     [Test]
     public void ALaterStartStandsAsAWholeRunDoesThen([Values(DsrP3NidhoggPart.Drachenlance, DsrP3NidhoggPart.LastStand)] DsrP3NidhoggPart part,
