@@ -113,7 +113,7 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
 
     private void ThordanAppears(Placement at, bool fights)
     {
-        thordan = P2Knights.Thordan.Spawn(world, at, SpawnVisibility.Visible, targetable: fights, EnemyListMode.Manual);
+        thordan = DsrKnights.KingThordan.Spawn(world, at, SpawnVisibility.Visible, targetable: fights, EnemyListMode.Manual);
         thordan?.SetProvokable(true);
         state.Thordan = thordan;
     }
@@ -145,37 +145,37 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
             world.Events.Add(0f, () => world.Party.Get(PartyRole.OffTank)?.AddStatus(P2StatusId.SlashingResistanceDown, SlashedUntil - clock.StartsAt));
     }
 
-    private void Stands(DsrKnight knight, Placement at)
+    private void Stands(DsrActor knight, Placement at)
     {
         if (knight.Spawn(world, at, enemyList: EnemyListMode.Manual) is not { } here) return;
         here.SetVisibleInEnemyList(true);
         knights[knight.Name] = here;
     }
 
-    private SimEnemy? Here(DsrKnight knight) => knights.GetValueOrDefault(knight.Name);
+    private SimEnemy? Here(DsrActor knight) => knights.GetValueOrDefault(knight.Name);
 
-    private void Comes(DsrKnight knight, Placement at)
+    private void Comes(DsrActor knight, Placement at)
     {
         if (knight.Spawn(world, at, SpawnVisibility.HiddenUntilShown, enemyList: EnemyListMode.Manual) is { } here) knights[knight.Name] = here;
     }
 
-    private void Moves(DsrKnight knight, Placement to) => Here(knight)?.SetPosition(to);
+    private void Moves(DsrActor knight, Placement to) => Here(knight)?.SetPosition(to);
 
     // UNVERIFIED: that a knight nobody can target is listed while he stands there, as P5's are.
-    private void WarpsIn(DsrKnight knight)
+    private void WarpsIn(DsrActor knight)
     {
         if (Here(knight) is not { } here) return;
         DsrKnights.WarpIn(world, here);
         world.Events.Add(ListedAfterLanding, () => here.SetVisibleInEnemyList(true));
     }
 
-    private void WarpsOut(DsrKnight knight)
+    private void WarpsOut(DsrActor knight)
     {
         Here(knight)?.SetVisibleInEnemyList(false);
         DsrKnights.WarpOut(Here(knight));
     }
 
-    private void Leaves(DsrKnight knight)
+    private void Leaves(DsrActor knight)
     {
         if (!knights.Remove(knight.Name, out var here)) return;
         here.CancelCast(CastCancelReason.Cancelled);
@@ -184,7 +184,7 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
     }
 
     // Eight of them at his side: hidden first, then rising together.
-    private void Called(IReadOnlyList<DsrKnight> called, float at, float riseAt)
+    private void Called(IReadOnlyList<DsrActor> called, float at, float riseAt)
     {
         clock.Add(at, () =>
         {

@@ -145,8 +145,8 @@ public sealed partial class DsrP5KingThordanScenario : IScenario, IStartsFromAPa
     {
         SimEnemy?[] dragons =
         [
-            Dragon(P5BNpcBaseId.OpeningDarkscale, BNpcNameId.Darkscale, new Placement(new Vector3(-15f, 0f, 0f), MathF.PI / 2f)),
-            Dragon(P5BNpcBaseId.OpeningVidofnir, BNpcNameId.Vidofnir, new Placement(new Vector3(11f, 0f, 0f), -MathF.PI / 2f)),
+            HisOtherSelf(DsrKnights.Darkscale, P5BNpcBaseId.OpeningDarkscale, new Placement(new Vector3(-15f, 0f, 0f), MathF.PI / 2f)),
+            HisOtherSelf(DsrKnights.Vidofnir, P5BNpcBaseId.OpeningVidofnir, new Placement(new Vector3(11f, 0f, 0f), -MathF.PI / 2f)),
             court.Vedrfolnir,
         ];
         clock.Add(-2.11f, () => Warps.Play(world, king.Enemy, ActionTimelineId.WarpEnd));
@@ -169,13 +169,8 @@ public sealed partial class DsrP5KingThordanScenario : IScenario, IStartsFromAPa
     }
 
     // UNVERIFIED: no layout instance is known for these two, and whether the enemy list has them.
-    private SimEnemy? Dragon(uint baseId, uint nameId, Placement placement) => world.SpawnEnemy(new EnemySpawnConfig(
-        BNpcBaseId: baseId,
-        NameId: nameId,
-        Level: Level,
-        Targetable: true,
-        EnemyList: EnemyListMode.Manual,
-        Placement: placement));
+    private SimEnemy? HisOtherSelf(DsrActor dragon, uint baseId, Placement at)
+        => (dragon with { BNpcBaseId = baseId, LayoutId = 0 }).Spawn(world, at, targetable: true, enemyList: EnemyListMode.Manual);
 
     private static void Each(IEnumerable<SimEnemy?> enemies, Action<SimEnemy> act)
     {

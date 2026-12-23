@@ -175,7 +175,7 @@ public sealed class DsrRewindScenario : IScenario, IStartsFromAPart
         }));
         clock.Add(At.SpearBreaks + 0.1f, () => IfHeldUp(() => underTheSpear.Haurchefant?.Cast(DsrRewindActions.HaurchefantIsFreed)));
         clock.Add(At.SpearBreaks + 0.9f, () => IfHeldUp(() => underTheSpear.Haurchefant?.SetModelState(HaurchefantStandsFree)));
-        clock.Add(At.SpearBreaks + 2.95f, () => IfHeldUp(() => underTheSpear.Says(RewindYell.YouAreUnharmed)));
+        clock.Add(At.SpearBreaks + 2.95f, () => IfHeldUp(() => DsrActors.Haurchefant.Says(RewindYell.YouAreUnharmed)));
     }
 
     private void IfHeldUp(Action act)

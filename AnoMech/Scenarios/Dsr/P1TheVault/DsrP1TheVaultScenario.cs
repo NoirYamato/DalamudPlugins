@@ -112,7 +112,7 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
 
     private Placement AtTheWall => new Placement(state.At(0f, P1Geometry.Wall), 0f).Face(Vector3.Zero);
 
-    private SimEnemy? Knight(DsrKnight knight, Placement at, bool here, bool fights)
+    private SimEnemy? Knight(DsrActor knight, Placement at, bool here, bool fights)
     {
         var spawned = knight.Spawn(world, at, here ? SpawnVisibility.Visible : SpawnVisibility.HiddenUntilShown, targetable: here && fights, EnemyListMode.Manual);
         spawned?.SetVisibleInEnemyList(here && fights);

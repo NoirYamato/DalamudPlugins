@@ -3,7 +3,6 @@ using System.Linq;
 using System.Numerics;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game;
-using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
 
@@ -19,8 +18,6 @@ public sealed class DsrHaurchefant(SimWorld world)
     public static readonly Placement Stands = new(Vector3.Zero, MathF.PI / 2f);
     public static readonly Placement SpearStands = new(new Vector3(1f, 0f, 0f), -MathF.PI / 2f);
 
-    public const uint BNpcBaseId = 13117;
-    public const uint NameId = 1455;
     public const uint SpearBNpcBaseId = 11810;
     public const uint SpearNameId = 11320;
 
@@ -72,7 +69,7 @@ public sealed class DsrHaurchefant(SimWorld world)
     public static readonly EnemyAction SpearOfTheFury = new(SpearOfTheFuryId)
     {
         Cast = new() { AnimationLock = 4.1f },
-        Effects = [Damage(Severity.Lethal), OnNpcs(BNpcBaseId, Damage())],
+        Effects = [Damage(Severity.Lethal), OnNpcs(DsrActors.Haurchefant.BNpcBaseId, Damage())],
         Timing = new() { ImpactDelay = 1.06f },
         DeathExplanation = "in Ser Zephirin's Spear of the Fury line",
     };
@@ -80,7 +77,7 @@ public sealed class DsrHaurchefant(SimWorld world)
     public static readonly EnemyAction Shockwave = new(ShockwaveId)
     {
         Cast = new() { AnimationLock = 1.1f },
-        Effects = [Damage(), OnNpcs(BNpcBaseId, Damage())],
+        Effects = [Damage(), OnNpcs(DsrActors.Haurchefant.BNpcBaseId, Damage())],
         Timing = new() { ImpactDelay = 0.58f },
     };
 
@@ -104,7 +101,7 @@ public sealed class DsrHaurchefant(SimWorld world)
         clock.Add(at + haurchefantComes, () => SpawnHaurchefant(SpawnVisibility.HiddenUntilShown));
         clock.Add(at + KneelsAt, () => Haurchefant?.SetModelState(Kneels));
         clock.Add(at + RunsInAt, () => Haurchefant?.PlayActionTimeline(RunsIn));
-        clock.Add(at + SaysLookOutAt, () => Says(LookOut));
+        clock.Add(at + SaysLookOutAt, () => DsrActors.Haurchefant.Says(LookOut));
         clock.Add(at + TargetableAt, () => Haurchefant?.SetTargetable(true));
         clock.Add(at + SpearHitsAt, () => DsrKnights.Zephirin.Says(Fall));
         clock.Add(at + StruckAt, () =>
@@ -117,8 +114,6 @@ public sealed class DsrHaurchefant(SimWorld world)
 
         PickUp(clock, at, zephirinComes, haurchefantComes);
     }
-
-    public void Says(uint yell) => NpcYells.Say(yell, NameId, "Haurchefant");
 
     private void PickUp(PhaseClock clock, float at, float zephirinComes, float haurchefantComes)
     {
@@ -142,10 +137,10 @@ public sealed class DsrHaurchefant(SimWorld world)
         Level: DsrConstants.Level, EnemyList: EnemyListMode.Manual, Placement: SpearStands));
 
     private void SpawnHaurchefant(SpawnVisibility visibility, byte modelState = 0, bool targetable = false)
-        => Haurchefant = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId, NameId: NameId, Level: DsrConstants.Level,
-            Targetable: targetable, EnemyList: EnemyListMode.Never, Visibility: visibility, Placement: Stands, IsHostile: false,
-            Appearance: Natives.Data.BNpcBase(BNpcBaseId)?.Looks,
-            ModelState: modelState));
+        => Haurchefant = world.SpawnEnemy(DsrActors.Haurchefant.At(Stands) with
+        {
+            Targetable = targetable, EnemyList = EnemyListMode.Never, Visibility = visibility, IsHostile = false, ModelState = modelState,
+        });
 
     private void Struck(float recoveryDownLasts)
     {

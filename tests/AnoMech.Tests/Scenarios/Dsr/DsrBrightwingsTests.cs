@@ -181,7 +181,7 @@ public class DsrBrightwingsTests
         ulong lender = 0;
         Run(startsAt, waves: false, more: (world, clock) => clock.Add(startsAt + (startsAt > 0f ? looksAt : CastAt + looksAt), () =>
         {
-            SimEnemy Of(DsrKnight knight) => world.Children.OfType<SimEnemy>().First(enemy => enemy.BNpcBaseId == knight.BNpcBaseId);
+            SimEnemy Of(DsrActor knight) => world.Children.OfType<SimEnemy>().First(enemy => enemy.BNpcBaseId == knight.BNpcBaseId);
             lender = (ulong)Of(DsrKnights.Adelphel).GameObjectId;
             from = [.. new ushort[] { 2660, 2664 }.Select(wing => (ulong?)Of(DsrKnights.Charibert).FindStatus(wing)?.ShownSource)];
         }));
@@ -198,7 +198,7 @@ public class DsrBrightwingsTests
         var tethered = 0;
         var run = Run(startsAt, (world, clock) => clock.Add(startsAt + 0.3f, () =>
         {
-            SimEnemy Of(DsrKnight knight) => world.Children.OfType<SimEnemy>().First(enemy => enemy.BNpcBaseId == knight.BNpcBaseId);
+            SimEnemy Of(DsrActor knight) => world.Children.OfType<SimEnemy>().First(enemy => enemy.BNpcBaseId == knight.BNpcBaseId);
             bows = Of(DsrKnights.Adelphel).HasStatus(2056);
             casts = Of(DsrKnights.Charibert) is { IsCasting: true } charibert ? charibert.CastActionId : 0u;
             tethered = world.Children.OfType<SimTether>().Count(tether => tether.IsActive);
@@ -243,22 +243,6 @@ public class DsrBrightwingsTests
                 Assert.That(left[role].Skyblind, Is.EqualTo(skyblind).Within(0.1f), $"{role}");
             }
             Assert.That(run.Sent("ability", Skyblind).Select(puddle => puddle.Time + startsAt).Take(2), Is.EqualTo(new[] { CastAt + 28.87f, CastAt + 28.87f }).Within(0.1f));
-        });
-    }
-
-    // What the game's sheet has goes over the stand-ins, and what it leaves empty keeps them.
-    [Test]
-    public void AKnightWithNoLookOfItsOwnWearsTheSheetsGear()
-    {
-        var standIn = new NpcAppearance(MainHand: 1, OffHand: 2, Equipment: [3, 4], Customize: [5]);
-        Assert.Multiple(() =>
-        {
-            Assert.That(DsrKnights.Dressed(null, standIn), Is.SameAs(standIn));
-            var dressed = DsrKnights.Dressed(new NpcAppearance(MainHand: 7, Equipment: [0, 8]), standIn);
-            Assert.That((dressed.MainHand, dressed.OffHand), Is.EqualTo((7ul, 2ul)));
-            Assert.That(dressed.Equipment, Is.EqualTo(new uint[] { 0, 8 }));
-            Assert.That(dressed.Customize, Is.EqualTo(new byte[] { 5 }));
-            Assert.That(DsrKnights.Dressed(new NpcAppearance(OffHand: 9, Equipment: [0, 0]), standIn).Equipment, Is.EqualTo(new uint[] { 3, 4 }));
         });
     }
 }

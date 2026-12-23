@@ -75,11 +75,11 @@ public sealed partial class DsrP5KingThordanScenario
         king.Stance = UmadBossStance.Fixed;
         thordan.CancelCast(CastCancelReason.Interrupted);
         thordan.Cast(P5ActionId.Yields);
-        Yell(P5Yell.IYield, BNpcNameId.KingThordan);
+        DsrKnights.KingThordanP5.Says(P5Yell.IYield);
         clock.Add(at + 1f, () => thordan.ActorControl.SetModelState(Kneels));
         clock.Add(at + 6.9f, () => thordan.SetTargetable(false));
         clock.Add(at + 8f, () => thordan.PlayActionTimeline(ActionTimelineId.WarpStart2));
-        clock.Add(at + 9f, () => Yell(P5Yell.YourCompassion, BNpcNameId.KingThordan));
+        clock.Add(at + 9f, () => DsrKnights.KingThordanP5.Says(P5Yell.YourCompassion));
         clock.Add(at + 14.1f, () =>
         {
             world.Map.DirectorUpdate(DirectorCheckpoint, 0x1, 0x2D);

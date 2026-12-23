@@ -184,13 +184,7 @@ public sealed partial class DsrP4EyesScenario : IScenario, IStartsFromAPart
     private void TheCutscene()
     {
         SimEnemy? nidhogg = null;
-        clock.Add(-12f, () => nidhogg = world.SpawnEnemy(new EnemySpawnConfig(
-            BNpcBaseId: DsrConstants.BNpcBaseId.NidhoggP3,
-            NameId: DsrConstants.BNpcNameId.Nidhogg,
-            Level: Level,
-            EnemyList: EnemyListMode.Never,
-            LayoutId: LayoutId.NidhoggP3,
-            Appearance: Appearance.Nidhogg)));
+        clock.Add(-12f, () => nidhogg = DsrActors.Nidhogg.Spawn(world, default));
         clock.Add(-11.6f, () => nidhogg?.Defeat(corpseFadeDelay: 2.2f));
         clock.Add(-12f, () =>
         {
@@ -233,49 +227,25 @@ public sealed partial class DsrP4EyesScenario : IScenario, IStartsFromAPart
             ModelState: modelState));
 
     private void SpawnEstinien(SpawnVisibility visibility, byte modelState)
-        => estinien = world.SpawnEnemy(new EnemySpawnConfig(
-            BNpcBaseId: P4BNpcBaseId.Estinien,
-            NameId: P4BNpcNameId.Estinien,
-            Level: Level,
-            EnemyList: EnemyListMode.Never,
-            Visibility: visibility,
-            Appearance: Natives.Data.BNpcBase(P4BNpcBaseId.Estinien)?.Looks,
-            ModelState: modelState));
+        => estinien = world.SpawnEnemy(DsrActors.Estinien.At(default) with { EnemyList = EnemyListMode.Never, Visibility = visibility, ModelState = modelState });
 
     private void SpawnAlphinaud(Placement placement, SpawnVisibility visibility, bool targetable)
-        => state.Alphinaud = alphinaud = SpawnAlly(P4BNpcBaseId.Alphinaud, P4BNpcNameId.Alphinaud, placement, visibility, targetable);
+        => state.Alphinaud = alphinaud = SpawnAlly(DsrActors.Alphinaud, placement, visibility, targetable);
 
     private void SpawnSpirits()
     {
-        haurchefant = SpawnAlly(P4BNpcBaseId.Haurchefant, P4BNpcNameId.Haurchefant, new Placement(P4Geometry.Haurchefant, 0f), SpawnVisibility.HiddenUntilShown, targetable: false);
-        ysayle = SpawnAlly(P4BNpcBaseId.Ysayle, P4BNpcNameId.Ysayle, new Placement(P4Geometry.Ysayle, 0f), SpawnVisibility.HiddenUntilShown, targetable: false);
+        haurchefant = SpawnAlly(DsrActors.Haurchefant, new Placement(P4Geometry.Haurchefant, 0f), SpawnVisibility.HiddenUntilShown, targetable: false);
+        ysayle = SpawnAlly(Ysayle, new Placement(P4Geometry.Ysayle, 0f), SpawnVisibility.HiddenUntilShown, targetable: false);
     }
 
-    private SimEnemy? SpawnAlly(uint bnpcBaseId, uint nameId, Placement placement, SpawnVisibility visibility, bool targetable)
-        => world.SpawnEnemy(new EnemySpawnConfig(
-            BNpcBaseId: bnpcBaseId,
-            NameId: nameId,
-            Level: Level,
-            Targetable: targetable,
-            EnemyList: EnemyListMode.Never,
-            Visibility: visibility,
-            Placement: placement,
-            IsHostile: false,
-            Appearance: Natives.Data.BNpcBase(bnpcBaseId)?.Looks));
+    private SimEnemy? SpawnAlly(DsrActor ally, Placement at, SpawnVisibility visibility, bool targetable)
+        => world.SpawnEnemy(ally.At(at) with { Targetable = targetable, EnemyList = EnemyListMode.Never, Visibility = visibility, IsHostile = false });
 
     // The dives' two, unseen but in the dive's own animation.
     private void SpawnClones()
     {
         for (var i = 0; i < 2; i++)
-            if (world.SpawnEnemy(new EnemySpawnConfig(
-                    BNpcBaseId: DsrConstants.BNpcBaseId.NidhoggClone,
-                    NameId: DsrConstants.BNpcNameId.Nidhogg,
-                    Level: Level,
-                    EnemyList: EnemyListMode.Never,
-                    Visibility: SpawnVisibility.HiddenUntilShown,
-                    Placement: new Placement(P4Geometry.ParkedClone, 0f),
-                    LayoutId: LayoutId.NidhoggClone,
-                    Appearance: Appearance.Nidhogg)) is { } clone)
+            if (DsrActors.NidhoggClone.Spawn(world, new Placement(P4Geometry.ParkedClone, 0f), SpawnVisibility.HiddenUntilShown) is { } clone)
                 clones.Add(clone);
     }
 
@@ -370,12 +340,12 @@ public sealed partial class DsrP4EyesScenario : IScenario, IStartsFromAPart
 
     private void Lines()
     {
-        clock.Add(-7.24f, () => NpcYells.Say(P4YellId.Estinien, P4BNpcNameId.Alphinaud, "Alphinaud"));
+        clock.Add(-7.24f, () => DsrActors.Alphinaud.Says(P4YellId.Estinien));
         clock.Add(-4.20f, () => EstinienSays(P4YellId.OneLastFavor));
         clock.Add(-0.09f, () => EstinienSays(P4YellId.FinishMe));
         clock.Add(3.97f, () => EstinienSays(P4YellId.BeastSubdued));
         clock.Add(10.17f, () => EstinienSays(P4YellId.Scream));
     }
 
-    private static void EstinienSays(uint yell) => NpcYells.Say(yell, P4BNpcNameId.Estinien, "Estinien");
+    private static void EstinienSays(uint yell) => DsrActors.Estinien.Says(yell);
 }

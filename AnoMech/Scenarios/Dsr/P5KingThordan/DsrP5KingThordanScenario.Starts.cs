@@ -16,18 +16,12 @@ namespace AnoMech.Scenarios.Dsr.P5KingThordan;
 // as a run from his arrival has them by then.
 public sealed partial class DsrP5KingThordanScenario
 {
-    private static EnemySpawnConfig King(Part part, Placement at) => new(
-        BNpcBaseId: BNpcBaseId.KingThordanP5,
-        NameId: BNpcNameId.KingThordan,
-        Level: Level,
-        Targetable: part is Part.Wrath or Part.Death,
-        Visibility: part is Part.Opening or Part.Meteors or Part.SecondBusters ? SpawnVisibility.HiddenUntilShown : SpawnVisibility.Visible,
-        Placement: at,
-        InitialModeAttributeFlags: 0x10,
-        LayoutId: LayoutId.KingThordanP5,
-        Appearance: Appearance.KingThordan,
-        Statuses: part == Part.Opening ? null : [new SpawnStatus(StatusId.LightOfAscalon, 1)],
-        AnimationState: part == Part.Opening ? (byte)0 : (byte)0x11);
+    private static EnemySpawnConfig King(Part part, Placement at)
+        => (part == Part.Opening ? DsrKnights.KingThordanP5.At(at) : DsrKnights.KingThordanInTheLight(at)) with
+        {
+            Targetable = part is Part.Wrath or Part.Death,
+            Visibility = part is Part.Opening or Part.Meteors or Part.SecondBusters ? SpawnVisibility.HiddenUntilShown : SpawnVisibility.Visible,
+        };
 
     private Placement KingStands() => state.StartsWith is Part.Doom or Part.Meteors
         ? state.Death.Thordan.Apply(new Placement(new Vector3(0f, 0f, -25f), 0f))
@@ -36,21 +30,21 @@ public sealed partial class DsrP5KingThordanScenario
     // The off tank has him by the end of the first Mights, whichever way the tanks took them.
     private PartyRole HeldFirstBy() => state.StartsWith <= Part.Quaga ? MainTank : OffTank;
 
-    // The knights and dragons in sight as the run starts, by BNpcBase.
-    private Placement? Standing(uint baseId)
+    // The knights and dragons in sight as the run starts.
+    private Placement? Standing(DsrActor knight)
     {
         var north = new Placement(new Vector3(0f, 0f, -9f), 0f);
         var south = new Placement(new Vector3(0f, 0f, 9f), MathF.PI);
         return state.StartsWith switch
         {
-            Part.Opening when baseId == BNpcBaseId.Vedrfolnir => new Placement(new Vector3(0f, 0f, 14f), MathF.PI),
-            Part.Quaga when baseId == BNpcBaseId.SerGrinnaux => state.Wrath.Vedrfolnir.Apply(state.Wrath.GrinnauxNearVedrfolnir ? north : south),
-            Part.Quaga when baseId == BNpcBaseId.SerCharibert => state.Wrath.Vedrfolnir.Apply(state.Wrath.GrinnauxNearVedrfolnir ? south : north),
-            Part.Doom or Part.Meteors when baseId == BNpcBaseId.SerGrinnaux => state.Death.Guerrique.Apply(new Placement(Vector3.Zero, 0f)),
-            Part.Doom or Part.Meteors when baseId == BNpcBaseId.SerCharibert
+            Part.Opening when knight == DsrKnights.Vedrfolnir => new Placement(new Vector3(0f, 0f, 14f), MathF.PI),
+            Part.Quaga when knight == DsrKnights.Grinnaux => state.Wrath.Vedrfolnir.Apply(state.Wrath.GrinnauxNearVedrfolnir ? north : south),
+            Part.Quaga when knight == DsrKnights.Charibert => state.Wrath.Vedrfolnir.Apply(state.Wrath.GrinnauxNearVedrfolnir ? south : north),
+            Part.Doom or Part.Meteors when knight == DsrKnights.Grinnaux => state.Death.Guerrique.Apply(new Placement(Vector3.Zero, 0f)),
+            Part.Doom or Part.Meteors when knight == DsrKnights.Charibert
                 => state.Death.Guerrique.Apply(new Placement(new Vector3(9f, 0f, 0f), -MathF.PI / 2f)),
-            Part.Doom or Part.Meteors when baseId == BNpcBaseId.SerNoudenet => state.Death.Guerrique.Apply(south),
-            Part.Doom when baseId == BNpcBaseId.VidofnirP5 => state.Death.Darkscale.Apply(new Placement(new Vector3(-23f, 0f, 0f), MathF.PI / 2f)),
+            Part.Doom or Part.Meteors when knight == DsrKnights.Noudenet => state.Death.Guerrique.Apply(south),
+            Part.Doom when knight == DsrKnights.Vidofnir => state.Death.Darkscale.Apply(new Placement(new Vector3(-23f, 0f, 0f), MathF.PI / 2f)),
             _ => null,
         };
     }
@@ -59,9 +53,9 @@ public sealed partial class DsrP5KingThordanScenario
     {
         world.Events.Add(0f, () =>
         {
-            foreach (var knight in new[] { court.Grinnaux, court.Charibert, court.Noudenet, court.Vidofnir })
-                if (knight is not null && state.StartsWith != Part.Opening && Standing(knight.BNpcBaseId) is not null)
-                    knight.SetVisibleInEnemyList(true);
+            foreach (var (here, knight) in new[] { (court.Grinnaux, DsrKnights.Grinnaux), (court.Charibert, DsrKnights.Charibert),
+                         (court.Noudenet, DsrKnights.Noudenet), (court.Vidofnir, DsrKnights.Vidofnir) })
+                if (Standing(knight) is not null) here?.SetVisibleInEnemyList(true);
         });
         switch (state.StartsWith)
         {

@@ -4,6 +4,7 @@ using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
+using AnoMech.Scenarios.Dsr;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using static AnoMech.Core.Game.Party.PartyRole;
@@ -622,9 +623,9 @@ public class DsrP3NidhoggScenarioTests
 
     private static IReadOnlyList<SimTether> Tethers(ScenarioProbe p) => State(p).SoulTethers.Select(tether => tether.Tether).ToList();
 
-    private static SimEnemy? Nidhogg(ScenarioProbe p) => p.World.Children.OfType<SimEnemy>().FirstOrDefault(enemy => enemy.BNpcBaseId == BNpcBaseId.NidhoggP3);
+    private static SimEnemy? Nidhogg(ScenarioProbe p) => p.World.Children.OfType<SimEnemy>().FirstOrDefault(enemy => enemy.BNpcBaseId == DsrActors.Nidhogg.BNpcBaseId);
 
-    private static IEnumerable<SimEnemy> Clones(ScenarioProbe p) => p.World.Children.OfType<SimEnemy>().Where(enemy => enemy.BNpcBaseId == BNpcBaseId.NidhoggClone);
+    private static IEnumerable<SimEnemy> Clones(ScenarioProbe p) => p.World.Children.OfType<SimEnemy>().Where(enemy => enemy.BNpcBaseId == DsrActors.NidhoggClone.BNpcBaseId);
 
     private static Vector2 At(SimCharacter who) => new(who.Position.X, who.Position.Z);
 

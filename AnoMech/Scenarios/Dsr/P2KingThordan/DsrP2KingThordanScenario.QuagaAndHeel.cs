@@ -13,10 +13,10 @@ public sealed partial class DsrP2KingThordanScenario
     private const float SlashedUntil = 96.05f;
 
     // Where the towers find those who are still on the field: each paladin where his bash left him, by the far tank.
-    private IEnumerable<(DsrKnight Knight, Placement At)> PlacesAfterTheBash()
+    private IEnumerable<(DsrActor Knight, Placement At)> PlacesAfterTheBash()
     {
-        yield return (P2Knights.Hermenost, AtFacingTheMiddle(state.HermenostAt, P2Geometry.LeapOut));
-        foreach (var (knight, from) in new[] { (DsrKnights.Adelphel, state.AdelphelAt), (P2Knights.Janlenoux, state.JanlenouxAt) })
+        yield return (DsrKnights.Hermenost, AtFacingTheMiddle(state.HermenostAt, P2Geometry.LeapOut));
+        foreach (var (knight, from) in new[] { (DsrKnights.Adelphel, state.AdelphelAt), (DsrKnights.Janlenoux, state.JanlenouxAt) })
         {
             var holder = At(state.LandsAt - 17f * float.Sign(Turn(state.LandsAt, from)), 20.2f);
             yield return (knight, new Placement(BashLands(At(from, P2Geometry.PaladinsOut), holder), 0f).Face(holder));
@@ -34,11 +34,11 @@ public sealed partial class DsrP2KingThordanScenario
             thordan.SetTarget(MainTank, follow: false, ThordanRunsAt);
         });
         clock.Add(64.01f, () => thordan?.Cast(DsrP2Actions.AncientQuaga));
-        clock.Add(64.56f, () => Leaves(P2Knights.Hermenost));
+        clock.Add(64.56f, () => Leaves(DsrKnights.Hermenost));
         clock.Add(66.05f, () =>
         {
             Leaves(DsrKnights.Adelphel);
-            Leaves(P2Knights.Janlenoux);
+            Leaves(DsrKnights.Janlenoux);
         });
         clock.Add(73.2f, () =>
         {

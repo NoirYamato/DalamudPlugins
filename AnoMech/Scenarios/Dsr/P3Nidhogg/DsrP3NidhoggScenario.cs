@@ -237,17 +237,12 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
     {
         var inAlready = state.StartsWith != DsrP3NidhoggPart.DiveFromGrace;
         var middle = new Placement(Vector3.Zero, DueSouth);
-        nidhogg = world.SpawnEnemy(new EnemySpawnConfig(
-            BNpcBaseId: BNpcBaseId.NidhoggP3,
-            NameId: BNpcNameId.Nidhogg,
-            Level: Level,
-            Targetable: false,
-            EnemyList: EnemyListMode.Manual,
-            Visibility: inAlready ? SpawnVisibility.Visible : SpawnVisibility.HiddenUntilShown,
-            Placement: inAlready && MainTank is { } tank ? middle.Face(tank.Position) : middle,
-            LayoutId: LayoutId.NidhoggP3,
-            Appearance: Appearance.Nidhogg,
-            Statuses: [new SpawnStatus(StatusId.HeartOfMan)]));
+        nidhogg = world.SpawnEnemy(DsrActors.Nidhogg.At(inAlready && MainTank is { } tank ? middle.Face(tank.Position) : middle) with
+        {
+            EnemyList = EnemyListMode.Manual,
+            Visibility = inAlready ? SpawnVisibility.Visible : SpawnVisibility.HiddenUntilShown,
+            Statuses = [new SpawnStatus(StatusId.HeartOfMan)],
+        });
     }
 
     // Every jump and tower is one of these seven, teleported into place: the client drops what a
@@ -258,16 +253,9 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
         for (var i = 0; i < 7; i++)
         {
             Vector3? at = i < standing.Count ? standing[i] : null;
-            if (world.SpawnEnemy(new EnemySpawnConfig(
-                    BNpcBaseId: BNpcBaseId.NidhoggClone,
-                    NameId: BNpcNameId.Nidhogg,
-                    Level: Level,
-                    Targetable: false,
-                    EnemyList: EnemyListMode.Manual,
-                    Visibility: at is null ? SpawnVisibility.HiddenUntilShown : SpawnVisibility.Visible,
-                    Placement: at is { } tower ? new Placement(tower, 0f).Face(2f * tower) : new Placement(new Vector3(23f, 0f, 4f), 0f),
-                    LayoutId: LayoutId.NidhoggClone,
-                    Appearance: Appearance.Nidhogg)) is { } clone)
+            var stands = at is { } tower ? new Placement(tower, 0f).Face(2f * tower) : new Placement(new Vector3(23f, 0f, 4f), 0f);
+            var visibility = at is null ? SpawnVisibility.HiddenUntilShown : SpawnVisibility.Visible;
+            if (DsrActors.NidhoggClone.Spawn(world, stands, visibility, enemyList: EnemyListMode.Manual) is { } clone)
                 clones.Add(clone);
         }
     }
@@ -514,6 +502,6 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
         shadowState.SoulTethers.AddRange(world.Children.OfType<SimTether>()
             .Where(t => t.IsActive && t.TetherId == TetherId.SoulTether && t.A is SimEnemy)
             .Select(t => ((SimEnemy)t.A!, t))
-            .OrderBy(t => t.Item1.BNpcBaseId == BNpcBaseId.NidhoggP3 ? 0 : 1));
+            .OrderBy(t => t.Item1.BNpcBaseId == DsrActors.Nidhogg.BNpcBaseId ? 0 : 1));
     }
 }

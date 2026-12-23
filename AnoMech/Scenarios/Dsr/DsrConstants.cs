@@ -67,20 +67,7 @@ public static class DsrConstants
 
     public static class BNpcBaseId
     {
-        public const uint NidhoggP3 = 12605;
-        public const uint NidhoggClone = 12606;
         public const uint KingThordanP5 = 12611;
-        public const uint SerGrinnaux = 12602;
-        public const uint SerCharibert = 12603;
-        public const uint SerNoudenet = 12639;
-        public const uint SerGuerrique = 12637;
-        public const uint SerIgnasse = 12635;
-        public const uint SerPaulecrain = 12634;
-        public const uint SerVellguine = 12633;
-        public const uint SerZephirin = 12592;
-        public const uint Vedrfolnir = 12646;
-        public const uint VidofnirP5 = 12631;
-        public const uint DarkscaleP5 = 12630;
         public const uint MeteorCircle = 13920;
         public const uint NidhoggP6 = 12612;
         public const uint HraesvelgrP6 = 12613;
@@ -94,14 +81,6 @@ public static class DsrConstants
         public const uint Nidhogg = 3458;
         public const uint WanderingMinstrel = 4494;
         public const uint KingThordan = 3632;
-        public const uint SerGrinnaux = 3639;
-        public const uint SerCharibert = 3642;
-        public const uint SerNoudenet = 3644;
-        public const uint SerGuerrique = 3641;
-        public const uint SerIgnasse = 3638;
-        public const uint SerPaulecrain = 3637;
-        public const uint SerVellguine = 3636;
-        public const uint SerZephirin = 3633;
         public const uint Vedrfolnir = 3984;
         public const uint Vidofnir = 11314;
         public const uint Darkscale = 3983;
@@ -113,39 +92,11 @@ public static class DsrConstants
 
     public static class LayoutId
     {
-        public const uint NidhoggP3 = 0x87DFFD;
-        public const uint NidhoggClone = 0x87DFFF;
-        public const uint KingThordanP5 = 0x87E014;
-        public const uint SerGrinnaux = 0x875BF5;
-        public const uint SerCharibert = 0x875BF1;
-        public const uint SerNoudenet = 0x87C991;
-        public const uint SerGuerrique = 0x87C98F;
-        public const uint SerIgnasse = 0x87C98E;
-        public const uint SerPaulecrain = 0x87C98D;
-        public const uint SerVellguine = 0x87C994;
-        public const uint SerZephirin = 0x875C22;
-        public const uint Vedrfolnir = 0x88AD0A;
-        public const uint VidofnirP5 = 0x88AD11;
-        public const uint DarkscaleP5 = 0x88AD10;
         public const uint MeteorCircle = 0x88AD13;
         public const uint NidhoggP6 = 0x890A49;
         public const uint HraesvelgrP6 = 0x87E015;
         public const uint ScarletPrice = 0x87DFFE;
         public const uint DragonKingThordan = 0x88A3CF;
-    }
-
-    public static class Appearance
-    {
-        public static readonly NpcAppearance Nidhogg = new(MainHand: 0x100011F49);
-        public static readonly NpcAppearance KingThordan = new(MainHand: 0x1002805DD, Equipment: [0x0, 0x20001]);
-        public static readonly NpcAppearance SerGrinnaux = new(MainHand: 0x500010194, Equipment: [0x10002, 0x10002, 0x0, 0x40001]);
-        public static readonly NpcAppearance SerCharibert = new(MainHand: 0x4000E03E9, Equipment: [0x10004, 0x10004, 0x0, 0xA0001]);
-        public static readonly NpcAppearance SerNoudenet = new(MainHand: 0x400160321, Equipment: [0x30004, 0x30004, 0x0, 0xC0001]);
-        public static readonly NpcAppearance SerGuerrique = new(MainHand: 0x200300191, Equipment: [0x30002, 0x30002, 0x0, 0x60001]);
-        public static readonly NpcAppearance SerIgnasse = new(MainHand: 0x3000901F5, Equipment: [0x30003, 0x30003, 0x0, 0x90001]);
-        public static readonly NpcAppearance SerPaulecrain = new(MainHand: 0x8000501F5, Equipment: [0x20003, 0x20003, 0x0, 0x80001]);
-        public static readonly NpcAppearance SerVellguine = new(MainHand: 0x4001401F5, Equipment: [0x10003, 0x10003, 0x0, 0x70001]);
-        public static readonly NpcAppearance SerZephirin = new(MainHand: 0x3002305DD, Equipment: [0x10001, 0x10001, 0x0, 0x10001]);
     }
 
     public static class VoiceLineId

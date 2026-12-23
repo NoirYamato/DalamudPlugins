@@ -669,7 +669,7 @@ public class DsrP5KingThordanScenarioTests
     private static readonly Part[] LaterParts = [.. DsrP5KingThordanParts.All.Skip(1)];
 
     // Out of sight after Wrath, and in the enemy list 2 s longer.
-    private static readonly string[] Dragons = [$"{BNpcBaseId.Vedrfolnir}", $"{BNpcBaseId.VidofnirP5}", $"{BNpcBaseId.DarkscaleP5}"];
+    private static readonly string[] Dragons = [$"{DsrKnights.Vedrfolnir.BNpcBaseId}", $"{DsrKnights.Vidofnir.BNpcBaseId}", $"{DsrKnights.Darkscale.BNpcBaseId}"];
 
     // Compared 0.4 s in: who can be targeted and where they stand, whom he is on, the statuses, the gauge, the puddles, the
     // enemy list, his music and the Eye, with the party within a few steps of where the whole run has it then.

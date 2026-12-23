@@ -42,12 +42,12 @@ public sealed partial class DsrP2KingThordanScenario
         public bool Lit { get; set; }
     }
 
-    private static IEnumerable<(DsrKnight Knight, Placement At)> MeteorPlaces()
+    private static IEnumerable<(DsrActor Knight, Placement At)> MeteorPlaces()
     {
         yield return (DsrKnights.Charibert, AtFacingTheMiddle(0f, P2Geometry.MeteorKnightsOut));
-        yield return (P2Knights.Noudenet, AtFacingTheMiddle(90f, P2Geometry.MeteorKnightsOut));
-        yield return (P2Knights.Hermenost, AtFacingTheMiddle(180f, P2Geometry.MeteorKnightsOut));
-        yield return (P2Knights.Haumeric, AtFacingTheMiddle(270f, P2Geometry.MeteorKnightsOut));
+        yield return (DsrKnights.Noudenet, AtFacingTheMiddle(90f, P2Geometry.MeteorKnightsOut));
+        yield return (DsrKnights.Hermenost, AtFacingTheMiddle(180f, P2Geometry.MeteorKnightsOut));
+        yield return (DsrKnights.Haumeric, AtFacingTheMiddle(270f, P2Geometry.MeteorKnightsOut));
     }
 
     private static readonly IReadOnlyList<float> Corners = [45f, 135f, 225f, 315f];
@@ -61,10 +61,10 @@ public sealed partial class DsrP2KingThordanScenario
             thordan?.SetVisibleInEnemyList(false);
             thordan?.PlayActionTimeline(P2TimelineId.ThordanLeaves);
         });
-        clock.Add(121.56f, () => P2Knights.Hermenost.Says(P2Yell.YourJudgmentIsNigh));
-        clock.Add(121.61f, () => P2Knights.Noudenet.Says(P2Yell.HeavensRainDeath));
+        clock.Add(121.56f, () => DsrKnights.Hermenost.Says(P2Yell.YourJudgmentIsNigh));
+        clock.Add(121.61f, () => DsrKnights.Noudenet.Says(P2Yell.HeavensRainDeath));
         clock.Add(121.65f, () => DsrKnights.Charibert.Says(P2Yell.IWillTurnYouIntoAsh));
-        clock.Add(121.70f, () => P2Knights.Haumeric.Says(P2Yell.BeFrozen));
+        clock.Add(121.70f, () => DsrKnights.Haumeric.Says(P2Yell.BeFrozen));
         clock.Add(121.59f, () =>
         {
             foreach (var member in state.Prey.Order().Select(Living).OfType<SimCharacter>())
@@ -76,11 +76,11 @@ public sealed partial class DsrP2KingThordanScenario
 
         clock.Add(121.64f, () =>
         {
-            Here(P2Knights.Hermenost)?.Cast(P2ActionId.FirstConviction, animationLock: 1.1f);
+            Here(DsrKnights.Hermenost)?.Cast(P2ActionId.FirstConviction, animationLock: 1.1f);
             foreach (var tower in state.Towers)
-                Here(P2Knights.Hermenost)?.CastFromHelper(DsrP2Actions.FirstConvictionTower, at: new Placement(tower.Position, 0f));
+                Here(DsrKnights.Hermenost)?.CastFromHelper(DsrP2Actions.FirstConvictionTower, at: new Placement(tower.Position, 0f));
         });
-        clock.Add(121.68f, () => Here(P2Knights.Noudenet)?.Cast(P2ActionId.HolyComet, animationLock: 1.1f));
+        clock.Add(121.68f, () => Here(DsrKnights.Noudenet)?.Cast(P2ActionId.HolyComet, animationLock: 1.1f));
         clock.Add(121.73f, () =>
         {
             Here(DsrKnights.Charibert)?.Cast(P2ActionId.HeavensStake, animationLock: 1.1f);
@@ -88,7 +88,7 @@ public sealed partial class DsrP2KingThordanScenario
                 Here(DsrKnights.Charibert)?.CastFromHelper(DsrP2Actions.HeavensStakeCircle, at: new Placement(At(corner, CornersOut), 0f));
             Here(DsrKnights.Charibert)?.CastFromHelper(DsrP2Actions.HeavensStakeDonut, at: InTheMiddleFacingSouth);
         });
-        clock.Add(121.77f, () => Here(P2Knights.Haumeric)?.Cast(P2ActionId.HiemalStorm, animationLock: 1.1f));
+        clock.Add(121.77f, () => Here(DsrKnights.Haumeric)?.Cast(P2ActionId.HiemalStorm, animationLock: 1.1f));
         clock.Add(129.11f, () =>
         {
             foreach (var corner in Corners) puddles.Fire(At(corner, CornersOut));
@@ -99,15 +99,15 @@ public sealed partial class DsrP2KingThordanScenario
         });
         clock.Add(129.37f, () =>
         {
-            foreach (var member in UnderHiemalStorm()) Here(P2Knights.Haumeric)?.CastFromHelper(DsrP2Actions.HiemalStormHit, member);
+            foreach (var member in UnderHiemalStorm()) Here(DsrKnights.Haumeric)?.CastFromHelper(DsrP2Actions.HiemalStormHit, member);
             var preys = state.Prey.Select(Living).OfType<SimCharacter>().Select(member => DegreesOf(member.Position)).ToList();
             preysBeganTooClose = preys.Count == 2 && Math.Abs(Turn(preys[0], preys[1])) < PreysTooCloseUnder;
         });
 
         clock.Add(130.77f, () => WarpsIn(DsrKnights.Grinnaux));
         clock.Add(130.76f, () => Leaves(DsrKnights.Charibert));
-        clock.Add(130.88f, () => Leaves(P2Knights.Haumeric));
-        clock.Add(135.72f, () => Leaves(P2Knights.Noudenet));
+        clock.Add(130.88f, () => Leaves(DsrKnights.Haumeric));
+        clock.Add(135.72f, () => Leaves(DsrKnights.Noudenet));
         for (var wave = 0; wave < CometsAppearAt.Count; wave++)
         {
             var which = wave;
@@ -121,9 +121,9 @@ public sealed partial class DsrP2KingThordanScenario
 
         clock.Add(136.00f, () =>
         {
-            Here(P2Knights.Hermenost)?.Cast(P2ActionId.SecondConviction, animationLock: 1.1f);
+            Here(DsrKnights.Hermenost)?.Cast(P2ActionId.SecondConviction, animationLock: 1.1f);
             for (var way = 0; way < 8; way++)
-                Here(P2Knights.Hermenost)?.CastFromHelper(DsrP2Actions.SecondConvictionTower,
+                Here(DsrKnights.Hermenost)?.CastFromHelper(DsrP2Actions.SecondConvictionTower,
                     at: new Placement(At(way * 45f, P2Geometry.SecondTowersOut), 0f));
         });
         clock.Add(140.05f, () => Here(DsrKnights.Grinnaux)?.Cast(DsrP1Actions.FaithUnmoving));
@@ -132,7 +132,7 @@ public sealed partial class DsrP2KingThordanScenario
         clock.Add(FireFadesAt, puddles.FireFades);
         clock.Add(IceFadesAt, puddles.IceFades);
         clock.Add(146.14f, () => Leaves(DsrKnights.Grinnaux));
-        clock.Add(150.20f, () => Leaves(P2Knights.Hermenost));
+        clock.Add(150.20f, () => Leaves(DsrKnights.Hermenost));
         clock.Add(128.04f, () =>
         {
             thordan?.FadeOut();

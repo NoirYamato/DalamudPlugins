@@ -6,33 +6,9 @@ using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Scenarios.Dsr.P2KingThordan;
 
-// P2's own ids and measures. What it shares with the other phases is DsrConstants', the knights P1 shares DsrKnights'.
+// P2's own ids and measures. What it shares with the other phases is DsrConstants' and DsrKnights'.
 public static class DsrP2Constants
 {
-    // King Thordan and the knights P1 never shows. UNVERIFIED: the layout instances left out (Thordan's, Janlenoux's,
-    // Hermenost's and Haumeric's), and those three's gear, which the game's sheet gives; what it leaves out is built as the
-    // others' is, with stand-in weapons.
-    public static class P2Knights
-    {
-        public static readonly DsrKnight Thordan = new("King Thordan", 12604, DsrConstants.BNpcNameId.KingThordan, 0, DsrConstants.Appearance.KingThordan);
-        public static readonly DsrKnight Janlenoux = new("Ser Janlenoux", 12632, 3635, 0,
-            new NpcAppearance(MainHand: 0x1000100C9, OffHand: 0x100010065, Equipment: [0x30001, 0x30001, 0x0, 0x30001]), DressedByTheSheet: true);
-        public static readonly DsrKnight Hermenost = new("Ser Hermenost", 12636, 3640, 0,
-            new NpcAppearance(MainHand: 0x200300191, Equipment: [0x20002, 0x20002, 0x0, 0x50001]), DressedByTheSheet: true);
-        public static readonly DsrKnight Haumeric = new("Ser Haumeric", 12638, 3643, 0,
-            new NpcAppearance(MainHand: 0x400160321, Equipment: [0x20004, 0x20004, 0x0, 0xB0001]), DressedByTheSheet: true);
-        public static readonly DsrKnight Vellguine = new("Ser Vellguine", DsrConstants.BNpcBaseId.SerVellguine, DsrConstants.BNpcNameId.SerVellguine,
-            DsrConstants.LayoutId.SerVellguine, DsrConstants.Appearance.SerVellguine);
-        public static readonly DsrKnight Paulecrain = new("Ser Paulecrain", DsrConstants.BNpcBaseId.SerPaulecrain, DsrConstants.BNpcNameId.SerPaulecrain,
-            DsrConstants.LayoutId.SerPaulecrain, DsrConstants.Appearance.SerPaulecrain);
-        public static readonly DsrKnight Ignasse = new("Ser Ignasse", DsrConstants.BNpcBaseId.SerIgnasse, DsrConstants.BNpcNameId.SerIgnasse,
-            DsrConstants.LayoutId.SerIgnasse, DsrConstants.Appearance.SerIgnasse);
-        public static readonly DsrKnight Guerrique = new("Ser Guerrique", DsrConstants.BNpcBaseId.SerGuerrique, DsrConstants.BNpcNameId.SerGuerrique,
-            DsrConstants.LayoutId.SerGuerrique, DsrConstants.Appearance.SerGuerrique);
-        public static readonly DsrKnight Noudenet = new("Ser Noudenet", DsrConstants.BNpcBaseId.SerNoudenet, DsrConstants.BNpcNameId.SerNoudenet,
-            DsrConstants.LayoutId.SerNoudenet, DsrConstants.Appearance.SerNoudenet);
-    }
-
     public static class P2BNpcBaseId
     {
         public const uint Brightsphere = 13070;
@@ -249,27 +225,27 @@ public static class DsrP2Constants
     }
 
     // The eight called to Thordan's side, from north round to north-west.
-    public static readonly IReadOnlyList<DsrKnight> StrengthKnights =
+    public static readonly IReadOnlyList<DsrActor> StrengthKnights =
     [
-        P2Knights.Paulecrain, P2Knights.Ignasse, P2Knights.Janlenoux, P2Knights.Guerrique,
-        DsrKnights.Grinnaux, P2Knights.Hermenost, DsrKnights.Adelphel, P2Knights.Vellguine,
+        DsrKnights.Paulecrain, DsrKnights.Ignasse, DsrKnights.Janlenoux, DsrKnights.Guerrique,
+        DsrKnights.Grinnaux, DsrKnights.Hermenost, DsrKnights.Adelphel, DsrKnights.Vellguine,
     ];
 
-    public static readonly IReadOnlyList<DsrKnight> SanctityKnights =
+    public static readonly IReadOnlyList<DsrActor> SanctityKnights =
     [
-        P2Knights.Hermenost, DsrKnights.Grinnaux, P2Knights.Noudenet, P2Knights.Janlenoux,
-        DsrKnights.Adelphel, DsrKnights.Charibert, DsrKnights.Zephirin, P2Knights.Haumeric,
+        DsrKnights.Hermenost, DsrKnights.Grinnaux, DsrKnights.Noudenet, DsrKnights.Janlenoux,
+        DsrKnights.Adelphel, DsrKnights.Charibert, DsrKnights.Zephirin, DsrKnights.Haumeric,
     ];
 
     // All twelve round the wall for Ultimate End.
-    public static readonly IReadOnlyList<(DsrKnight Knight, Vector3 Stands)> UltimateEndKnights =
+    public static readonly IReadOnlyList<(DsrActor Knight, Vector3 Stands)> UltimateEndKnights =
     [
-        (DsrKnights.Zephirin, new(-8.6f, 0f, -16.9f)), (P2Knights.Vellguine, new(8.6f, 0f, -16.9f)),
+        (DsrKnights.Zephirin, new(-8.6f, 0f, -16.9f)), (DsrKnights.Vellguine, new(8.6f, 0f, -16.9f)),
         (DsrKnights.Charibert, new(-15.4f, 0f, -11.2f)), (DsrKnights.Grinnaux, new(15.4f, 0f, -11.2f)),
-        (DsrKnights.Adelphel, new(-18.8f, 0f, -3.0f)), (P2Knights.Paulecrain, new(18.8f, 0f, -3.0f)),
-        (P2Knights.Haumeric, new(-18.1f, 0f, 5.9f)), (P2Knights.Guerrique, new(18.1f, 0f, 5.9f)),
-        (P2Knights.Hermenost, new(-13.4f, 0f, 13.4f)), (P2Knights.Noudenet, new(13.4f, 0f, 13.4f)),
-        (P2Knights.Janlenoux, new(-5.9f, 0f, 18.1f)), (P2Knights.Ignasse, new(5.9f, 0f, 18.1f)),
+        (DsrKnights.Adelphel, new(-18.8f, 0f, -3.0f)), (DsrKnights.Paulecrain, new(18.8f, 0f, -3.0f)),
+        (DsrKnights.Haumeric, new(-18.1f, 0f, 5.9f)), (DsrKnights.Guerrique, new(18.1f, 0f, 5.9f)),
+        (DsrKnights.Hermenost, new(-13.4f, 0f, 13.4f)), (DsrKnights.Noudenet, new(13.4f, 0f, 13.4f)),
+        (DsrKnights.Janlenoux, new(-5.9f, 0f, 18.1f)), (DsrKnights.Ignasse, new(5.9f, 0f, 18.1f)),
     ];
 
     // Shining Blade's charges: when each starts, and when each sphere it leaves starts its bar, in the order they burst.

@@ -285,7 +285,7 @@ public class DsrP1TheVaultScenarioTests
         List<(float At, float Share)> shares = [];
         Play(null, Random.Shared.Next(), probe: p =>
         {
-            if (Enemies(p).FirstOrDefault(e => e.BNpcBaseId == DsrHaurchefant.BNpcBaseId)?.Proxy is { Exists: true } proxy)
+            if (Enemies(p).FirstOrDefault(e => e.BNpcBaseId == DsrActors.Haurchefant.BNpcBaseId)?.Proxy is { Exists: true } proxy)
                 shares.Add((p.Time, proxy.Health / (float)proxy.MaxHealth));
         });
 

@@ -2,6 +2,7 @@ using System.Numerics;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
+using AnoMech.Scenarios.Dsr;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using static AnoMech.Scenarios.Dsr.DsrConstants;
@@ -26,7 +27,7 @@ public class DsrP3NidhoggPeerTankTests
         void Stand(double clock, float x, float z) => At(clock, (me, _) => me.SetPosition(new Vector3(x, 0f, z)));
         void Cross(double clock, bool nidhoggs) => At(clock, (me, c) =>
         {
-            var tether = SoulTethers(c).Single(t => ((SimEnemy)t.A!).BNpcBaseId == BNpcBaseId.NidhoggP3 == nidhoggs);
+            var tether = SoulTethers(c).Single(t => ((SimEnemy)t.A!).BNpcBaseId == DsrActors.Nidhogg.BNpcBaseId == nidhoggs);
             me.SetPosition(Vector3.Lerp(tether.A!.Position, tether.B!.Position, 0.3f));
         });
 

@@ -46,7 +46,7 @@ public class DsrZoneTests
                 foreach (var far in new[] { OffTank, ShieldHealer, MeleeDpsA, MeleeDpsB, PhysRangedDps, CasterDps })
                     TimelineRun.Place(world, far, 0f, 18f);
             });
-            world.Events.Add(1.5f, () => world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.NidhoggP3, Level: Level,
+            world.Events.Add(1.5f, () => world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: DsrActors.Nidhogg.BNpcBaseId, Level: Level,
                 Placement: new Placement(Vector3.Zero, 0f)))?.Cast(CostsADamageDown));
             world.Events.Add(12f, () => Assert.That(world.Party.Get(MainTank)!.HasStatus(StatusId.DamageDown), Is.True));
         }, new TimelineRunOptions { Phase = DsrZone.P3, Tick = () => hears.Mistakes?.Tick(), Listener = hears });

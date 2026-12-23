@@ -34,18 +34,6 @@ public static class DsrP7Constants
         public static readonly uint[] GigaflaresEdgeBlasts = [0x6D9A, 0x6DD2, 0x6DD3];
     }
 
-    public static class P7BNpcBaseId
-    {
-        public const uint Estinien = 13119;
-        public const uint Alphinaud = 13769;
-    }
-
-    public static class P7BNpcNameId
-    {
-        public const uint Estinien = 11312;
-        public const uint Alphinaud = 4130;
-    }
-
     public static class P7StatusId
     {
         public const ushort LightResistanceDown = 3135;

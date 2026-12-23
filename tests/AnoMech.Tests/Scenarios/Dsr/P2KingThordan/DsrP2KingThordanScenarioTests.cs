@@ -268,32 +268,32 @@ public class DsrP2KingThordanScenarioTests
             {
                 Stands(StrengthKnights[i], 25, At(i * 45f, 8f));
             }
-            Stands(P2Knights.Ignasse, 36, At(state.Divers[0], 23f));
-            Stands(P2Knights.Paulecrain, 36, At(state.Divers[1], 23f));
-            Stands(P2Knights.Vellguine, 36, At(state.Divers[2], 23f));
-            Stands(P2Knights.Guerrique, 36, At(state.GuerriqueAt, 7f));
+            Stands(DsrKnights.Ignasse, 36, At(state.Divers[0], 23f));
+            Stands(DsrKnights.Paulecrain, 36, At(state.Divers[1], 23f));
+            Stands(DsrKnights.Vellguine, 36, At(state.Divers[2], 23f));
+            Stands(DsrKnights.Guerrique, 36, At(state.GuerriqueAt, 7f));
             Stands(DsrKnights.Adelphel, 47, At(state.AdelphelAt, 10f));
-            Stands(P2Knights.Janlenoux, 47, At(state.JanlenouxAt, 10f));
+            Stands(DsrKnights.Janlenoux, 47, At(state.JanlenouxAt, 10f));
             Stands(DsrKnights.Grinnaux, 47, At(state.GrinnauxAt, 15f));
-            Stands(P2Knights.Hermenost, 47, At(state.HermenostAt, 23f));
-            Stands(P2Knights.Thordan, 51, At(state.LandsAt, 23f));
-            Stands(P2Knights.Thordan, 63, Vector3.Zero, RotationOf(state.HermenostAt));
+            Stands(DsrKnights.Hermenost, 47, At(state.HermenostAt, 23f));
+            Stands(DsrKnights.KingThordan, 51, At(state.LandsAt, 23f));
+            Stands(DsrKnights.KingThordan, 63, Vector3.Zero, RotationOf(state.HermenostAt));
             Stands(DsrKnights.Zephirin, 103, At(state.ZephirinAt, 15f));
-            Stands(P2Knights.Janlenoux, 103, new(-5f * state.BladesTurn, 0f, 0f), MathF.PI);
+            Stands(DsrKnights.Janlenoux, 103, new(-5f * state.BladesTurn, 0f, 0f), MathF.PI);
             Stands(DsrKnights.Adelphel, 103, new(5f * state.BladesTurn, 0f, 0f), 0f);
-            Stands(P2Knights.Thordan, 105, At(state.GazeAt, 25f));
+            Stands(DsrKnights.KingThordan, 105, At(state.GazeAt, 25f));
             Stands(DsrKnights.Charibert, 118.5f, new(0f, 0f, -6f));
-            Stands(P2Knights.Noudenet, 118.5f, new(6f, 0f, 0f));
-            Stands(P2Knights.Hermenost, 118.5f, new(0f, 0f, 6f));
-            Stands(P2Knights.Haumeric, 118.5f, new(-6f, 0f, 0f));
+            Stands(DsrKnights.Noudenet, 118.5f, new(6f, 0f, 0f));
+            Stands(DsrKnights.Hermenost, 118.5f, new(0f, 0f, 6f));
+            Stands(DsrKnights.Haumeric, 118.5f, new(-6f, 0f, 0f));
             Stands(DsrKnights.Grinnaux, 135, Vector3.Zero, 0f);
-            Stands(P2Knights.Thordan, 155, new(0f, 0f, -19f), 0f);
+            Stands(DsrKnights.KingThordan, 155, new(0f, 0f, -19f), 0f);
             foreach (var (knight, stands) in UltimateEndKnights) Stands(knight, 160, stands);
             Assert.That(Vector2.Distance(seen["12604 174"].At, new(0f, -9f)), Is.LessThan(0.05f));
         });
 
         // Facing the middle unless it says otherwise.
-        void Stands(DsrKnight knight, float at, Vector3 spot, float? facing = null)
+        void Stands(DsrActor knight, float at, Vector3 spot, float? facing = null)
         {
             var key = $"{knight.BNpcBaseId} {at:0}";
             Assert.That(seen, Contains.Key(key), knight.Name);

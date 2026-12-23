@@ -129,13 +129,8 @@ public sealed partial class DsrP4EyesScenario
         void At(float time, Action what) => world.Events.Add(time - clock.Now, what);
     }
 
-    private void SpawnNidhoggRisen() => risen = world.SpawnEnemy(new EnemySpawnConfig(
-        BNpcBaseId: P4BNpcBaseId.NidhoggRisen,
-        NameId: DsrConstants.BNpcNameId.Nidhogg,
-        Level: Level,
-        EnemyList: EnemyListMode.Manual,
-        Visibility: SpawnVisibility.HiddenUntilShown,
-        Appearance: Appearance.Nidhogg));
+    private void SpawnNidhoggRisen()
+        => risen = NidhoggRisen.Spawn(world, default, SpawnVisibility.HiddenUntilShown, enemyList: EnemyListMode.Manual);
 
     // A later start: the eyes out and up on their tanks with their health where a whole run has it, Alphinaud and Estinien
     // in their places, the blessings and burns still running, and past Hatebound the chains as a clean run has traded them.

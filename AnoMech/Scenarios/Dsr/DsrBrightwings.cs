@@ -84,7 +84,7 @@ public sealed class DsrBrightwings(SimWorld world)
     public static readonly EnemyAction PureOfHeart = new(PureOfHeartId)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [Damage(), OnNpcs(DsrHaurchefant.BNpcBaseId, Damage())],
+        Effects = [Damage(), OnNpcs(DsrActors.Haurchefant.BNpcBaseId, Damage())],
         Timing = new() { ImpactDelay = 1.06f },
     };
 

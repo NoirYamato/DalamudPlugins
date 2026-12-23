@@ -4,6 +4,7 @@ using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
+using AnoMech.Scenarios.Dsr;
 using AnoMech.Scenarios.Dsr.P4Eyes;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Dsr.DsrConstants;
@@ -206,13 +207,13 @@ public class DsrP4EyesScenarioTests
         {
             Is_($"{P4BNpcBaseId.LeftEye} first", 2f, 0f);
             Is_($"{P4BNpcBaseId.RightEye} first", -2f, 0f);
-            Is_($"{P4BNpcBaseId.Estinien} first", 0f, 0f);
-            Is_($"{P4BNpcBaseId.Alphinaud} first", 0f, 10f);
-            Is_($"{P4BNpcBaseId.Haurchefant} spirits", -3f, 2f);
-            Is_($"{P4BNpcBaseId.Ysayle} spirits", 3f, 2f);
+            Is_($"{DsrActors.Estinien.BNpcBaseId} first", 0f, 0f);
+            Is_($"{DsrActors.Alphinaud.BNpcBaseId} first", 0f, 10f);
+            Is_($"{DsrActors.Haurchefant.BNpcBaseId} spirits", -3f, 2f);
+            Is_($"{DsrP4Constants.Ysayle.BNpcBaseId} spirits", 3f, 2f);
             Is_($"{P4BNpcBaseId.LeftEye} out", 10f, 0f);
             Is_($"{P4BNpcBaseId.RightEye} out", -10f, 0f);
-            Is_($"{P4BNpcBaseId.Alphinaud} out", 7f, 8f);
+            Is_($"{DsrActors.Alphinaud.BNpcBaseId} out", 7f, 8f);
             Is_("orbs", 2f, 4f);
         });
 
@@ -604,7 +605,7 @@ public class DsrP4EyesScenarioTests
         {
             Assert.That(rows.Where(row => row["kind"] == "bgm").Select(row => (row["id"], MathF.Round(clock(row), 1))),
                 Is.EqualTo(new[] { ("923", 63.5f), ("1", 77.9f), ("927", 81f) }));
-            Assert.That(rows.Where(row => row["kind"] == "spawn" && row["id"] == $"{P4BNpcBaseId.NidhoggRisen}").ToList(), Has.Count.EqualTo(1));
+            Assert.That(rows.Where(row => row["kind"] == "spawn" && row["id"] == $"{NidhoggRisen.BNpcBaseId}").ToList(), Has.Count.EqualTo(1));
             Assert.That(rows.Where(row => row["kind"] == "cast" && row["id"] == $"{P4ActionId.RevengeOfTheHorde}").Select(clock), Is.EqualTo(new[] { 84.1f }).Within(0.1f));
             Assert.That(rows.Where(row => row["kind"] == "battle_talk").Select(row => (row["id"], MathF.Round(clock(row), 1))), Is.EqualTo(new[] { ("32614", 84.1f) }));
             Assert.That(rows.Count(row => row["kind"] == "ability" && row["id"] == $"{P4ActionId.CreepingShadows}"), Is.EqualTo(2), "both eyes pour into Estinien");
@@ -765,7 +766,7 @@ public class DsrP4EyesScenarioTests
                             .FirstOrDefault(enemy => enemy.GameObjectId == status.ShownSource)?.BNpcBaseId ?? 0;
                 }
             }
-            foreach (var enemy in p.World.Children.OfType<SimEnemy>().Where(enemy => enemy.BNpcBaseId != AnoMech.Scenarios.Dsr.DsrConstants.BNpcBaseId.NidhoggClone))
+            foreach (var enemy in p.World.Children.OfType<SimEnemy>().Where(enemy => enemy.BNpcBaseId != DsrActors.NidhoggClone.BNpcBaseId))
             {
                 looks[$"{enemy.BNpcBaseId} x place"] = enemy.Position.X;
                 looks[$"{enemy.BNpcBaseId} z place"] = enemy.Position.Z;

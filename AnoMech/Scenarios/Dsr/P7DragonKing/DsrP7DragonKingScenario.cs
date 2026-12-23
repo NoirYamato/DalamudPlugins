@@ -133,20 +133,10 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
         world.Events.Add(0f, () =>
         {
             world.Map.SetWeather(TheEndOfTheWorldsWeather, 0f);
-            estinien = SpawnOnlooker(P7BNpcBaseId.Estinien, P7BNpcNameId.Estinien, default, EstinienKneels);
-            alphinaud = SpawnOnlooker(P7BNpcBaseId.Alphinaud, P7BNpcNameId.Alphinaud, AlphinaudsPlace);
+            estinien = SpawnOnlooker(DsrActors.Estinien, default, EstinienKneels);
+            alphinaud = SpawnOnlooker(DsrActors.Alphinaud, AlphinaudsPlace);
         });
-        world.Events.Add(0f, () => king = world.SpawnEnemy(new EnemySpawnConfig(
-            BNpcBaseId: BNpcBaseId.KingThordanP5,
-            NameId: BNpcNameId.KingThordan,
-            Level: Level,
-            EnemyList: EnemyListMode.Never,
-            Placement: KingsPlace,
-            InitialModeAttributeFlags: 0x10,
-            LayoutId: LayoutId.KingThordanP5,
-            Appearance: Appearance.KingThordan,
-            Statuses: [new SpawnStatus(StatusId.LightOfAscalon, 1)],
-            AnimationState: 0x11)));
+        world.Events.Add(0f, () => king = world.SpawnEnemy(DsrKnights.KingThordanInTheLight(KingsPlace) with { EnemyList = EnemyListMode.Never }));
         clock.Add(AlternativeEndAt, () => king?.CastFromHelper(Actions.AlternativeEnd));
         clock.Add(WhiteFlashAt, () =>
         {
@@ -159,16 +149,8 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
     }
 
     // UNVERIFIED: how either holds himself.
-    private SimEnemy? SpawnOnlooker(uint bnpcBaseId, uint nameId, Placement at, byte modelState = 0)
-        => world.SpawnEnemy(new EnemySpawnConfig(
-            BNpcBaseId: bnpcBaseId,
-            NameId: nameId,
-            Level: Level,
-            EnemyList: EnemyListMode.Never,
-            Placement: at,
-            IsHostile: false,
-            Appearance: Natives.Data.BNpcBase(bnpcBaseId)?.Looks,
-            ModelState: modelState));
+    private SimEnemy? SpawnOnlooker(DsrActor onlooker, Placement at, byte modelState = 0)
+        => world.SpawnEnemy(onlooker.At(at) with { EnemyList = EnemyListMode.Never, IsHostile = false, ModelState = modelState });
 
     private void StandWhereTheRunStarts()
     {

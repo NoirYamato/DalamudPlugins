@@ -156,25 +156,15 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario
 
     private void SpawnActors()
     {
-        thordan = world.SpawnEnemy(new EnemySpawnConfig(
-            BNpcBaseId: BNpcBaseId.KingThordanP5,
-            NameId: BNpcNameId.KingThordan,
-            Level: Level,
-            Targetable: true,
-            Placement: new Placement(Vector3.Zero, 0f),
-            InitialModeAttributeFlags: 0x10,
-            LayoutId: LayoutId.KingThordanP5,
-            Appearance: Appearance.KingThordan,
-            Statuses: [new SpawnStatus(StatusId.LightOfAscalon, 1)],
-            AnimationState: 0x11));
-        grinnaux = SpawnHidden(BNpcBaseId.SerGrinnaux, BNpcNameId.SerGrinnaux, LayoutId.SerGrinnaux, Appearance.SerGrinnaux, new Placement(new Vector3(-8.49f, 0f, -8.49f), 0.79f));
-        charibert = SpawnHidden(BNpcBaseId.SerCharibert, BNpcNameId.SerCharibert, LayoutId.SerCharibert, Appearance.SerCharibert, new Placement(new Vector3(8.49f, 0f, -8.49f), -0.79f));
-        ignasse = SpawnHidden(BNpcBaseId.SerIgnasse, BNpcNameId.SerIgnasse, LayoutId.SerIgnasse, Appearance.SerIgnasse, new Placement(new Vector3(-8.49f, 0f, 8.49f), 2.36f));
-        paulecrain = SpawnHidden(BNpcBaseId.SerPaulecrain, BNpcNameId.SerPaulecrain, LayoutId.SerPaulecrain, Appearance.SerPaulecrain, new Placement(new Vector3(0f, 0f, 12f), MathF.PI));
-        vellguine = SpawnHidden(BNpcBaseId.SerVellguine, BNpcNameId.SerVellguine, LayoutId.SerVellguine, Appearance.SerVellguine, new Placement(new Vector3(8.49f, 0f, 8.49f), -2.36f));
-        vidofnir = SpawnHidden(BNpcBaseId.VidofnirP5, BNpcNameId.Vidofnir, LayoutId.VidofnirP5, null, new Placement(new Vector3(-15f, 0f, 0f), MathF.PI / 2f));
-        darkscale = SpawnHidden(BNpcBaseId.DarkscaleP5, BNpcNameId.Darkscale, LayoutId.DarkscaleP5, null, new Placement(new Vector3(0f, 0f, -15f), 0f));
-        vedrfolnir = SpawnHidden(BNpcBaseId.Vedrfolnir, BNpcNameId.Vedrfolnir, LayoutId.Vedrfolnir, null, new Placement(new Vector3(15f, 0f, 0f), -MathF.PI / 2f), modeAttributeFlags: 0x10);
+        thordan = world.SpawnEnemy(DsrKnights.KingThordanInTheLight(new Placement(Vector3.Zero, 0f)) with { Targetable = true });
+        grinnaux = SpawnHidden(DsrKnights.Grinnaux, new Placement(new Vector3(-8.49f, 0f, -8.49f), 0.79f));
+        charibert = SpawnHidden(DsrKnights.Charibert, new Placement(new Vector3(8.49f, 0f, -8.49f), -0.79f));
+        ignasse = SpawnHidden(DsrKnights.Ignasse, new Placement(new Vector3(-8.49f, 0f, 8.49f), 2.36f));
+        paulecrain = SpawnHidden(DsrKnights.Paulecrain, new Placement(new Vector3(0f, 0f, 12f), MathF.PI));
+        vellguine = SpawnHidden(DsrKnights.Vellguine, new Placement(new Vector3(8.49f, 0f, 8.49f), -2.36f));
+        vidofnir = SpawnHidden(DsrKnights.Vidofnir, new Placement(new Vector3(-15f, 0f, 0f), MathF.PI / 2f));
+        darkscale = SpawnHidden(DsrKnights.Darkscale, new Placement(new Vector3(0f, 0f, -15f), 0f));
+        vedrfolnir = SpawnHidden(DsrKnights.Vedrfolnir, new Placement(new Vector3(15f, 0f, 0f), -MathF.PI / 2f));
     }
 
     private void TakeOver(DsrP5Court of)
@@ -194,17 +184,8 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario
         vedrfolnir?.TeleportTo(new Placement(new Vector3(15f, 0f, 0f), -MathF.PI / 2f));
     }
 
-    private SimEnemy? SpawnHidden(uint bnpcBaseId, uint nameId, uint layoutId, NpcAppearance? appearance, Placement placement, byte? modeAttributeFlags = null)
-        => world.SpawnEnemy(new EnemySpawnConfig(
-            BNpcBaseId: bnpcBaseId,
-            NameId: nameId,
-            Level: Level,
-            EnemyList: EnemyListMode.Manual,
-            Visibility: SpawnVisibility.HiddenUntilShown,
-            Placement: placement,
-            InitialModeAttributeFlags: modeAttributeFlags,
-            LayoutId: layoutId,
-            Appearance: appearance));
+    private SimEnemy? SpawnHidden(DsrActor knight, Placement at)
+        => knight.Spawn(world, at, SpawnVisibility.HiddenUntilShown, enemyList: EnemyListMode.Manual);
 
     private void KnightsAppear()
     {

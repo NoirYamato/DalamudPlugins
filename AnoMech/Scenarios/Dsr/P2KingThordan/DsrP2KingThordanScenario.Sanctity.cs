@@ -24,12 +24,12 @@ public sealed partial class DsrP2KingThordanScenario
     private void SanctityOfTheWard()
     {
         clock.Add(89.23f, () => world.Map.DirectorUpdate(DirectorCheckpoint, 0x0, P2DirectorStep.SanctityOfTheWard));
-        clock.Add(89.35f, () => P2Knights.Thordan.Says(P2Yell.MyKnightsToArms));
+        clock.Add(89.35f, () => DsrKnights.KingThordan.Says(P2Yell.MyKnightsToArms));
         ThordanJumps(89.47f, () => new Placement(Vector3.Zero, thordan?.Rotation ?? MathF.PI));
         clock.Add(90.58f, () => thordan?.Cast(P2ActionId.KnightsOfTheRound, animationLock: 2.1f));
         Called(SanctityKnights, 92.20f, 92.59f);
         clock.Add(93.70f, () => thordan?.Cast(P2ActionId.SanctityOfTheWard, animationLock: 2.1f));
-        clock.Add(98.43f, () => P2Knights.Thordan.Says(P2Yell.TheGloryIsMine));
+        clock.Add(98.43f, () => DsrKnights.KingThordan.Says(P2Yell.TheGloryIsMine));
         ThordanLeavesTheFight(100.73f, 100.80f);
         clock.Add(100.84f, () =>
         {
@@ -40,7 +40,7 @@ public sealed partial class DsrP2KingThordanScenario
         {
             thordan?.SetPosition(AtFacingTheMiddle(state.GazeAt, P2Geometry.GazeOut));
             Moves(DsrKnights.Zephirin, AtFacingTheMiddle(state.ZephirinAt, P2Geometry.ZephirinOut));
-            Moves(P2Knights.Janlenoux, new Placement(state.JanlenouxCharges, RotationOf(DsrP2KingThordanState.JanlenouxFaces)));
+            Moves(DsrKnights.Janlenoux, new Placement(state.JanlenouxCharges, RotationOf(DsrP2KingThordanState.JanlenouxFaces)));
             Moves(DsrKnights.Adelphel, new Placement(state.AdelphelCharges, RotationOf(DsrP2KingThordanState.AdelphelFaces)));
             foreach (var (knight, at) in MeteorPlaces()) Moves(knight, at);
             Moves(DsrKnights.Grinnaux, InTheMiddleFacingSouth);
@@ -51,7 +51,7 @@ public sealed partial class DsrP2KingThordanScenario
         {
             WarpsIn(DsrKnights.Zephirin);
             WarpsIn(DsrKnights.Adelphel);
-            WarpsIn(P2Knights.Janlenoux);
+            WarpsIn(DsrKnights.Janlenoux);
         });
         clock.Add(103.14f, () =>
         {
@@ -65,7 +65,7 @@ public sealed partial class DsrP2KingThordanScenario
         clock.Add(110.27f, () =>
         {
             DsrKnights.Adelphel.Says(P2Yell.ShineForMe);
-            P2Knights.Janlenoux.Says(P2Yell.SingForMe);
+            DsrKnights.Janlenoux.Says(P2Yell.SingForMe);
         });
         clock.Add(111.40f, () =>
         {
@@ -81,12 +81,12 @@ public sealed partial class DsrP2KingThordanScenario
             var which = sever;
             clock.Add(SeversAt[sever], () => Sever(which % 2 == 0 ? firstSword : secondSword));
         }
-        Charges(P2Knights.Janlenoux, state.ChargesBy(state.JanlenouxCharges, DsrP2KingThordanState.JanlenouxFaces));
+        Charges(DsrKnights.Janlenoux, state.ChargesBy(state.JanlenouxCharges, DsrP2KingThordanState.JanlenouxFaces));
         Charges(DsrKnights.Adelphel, state.ChargesBy(state.AdelphelCharges, DsrP2KingThordanState.AdelphelFaces));
         clock.Add(116.07f, () =>
         {
             Leaves(DsrKnights.Adelphel);
-            Leaves(P2Knights.Janlenoux);
+            Leaves(DsrKnights.Janlenoux);
         });
         ThordanJumps(117.40f, () => P2Geometry.ThordanAtTheEdge);
         clock.Add(117.42f, () =>
@@ -112,7 +112,7 @@ public sealed partial class DsrP2KingThordanScenario
         clock.Add(clock.Now + LandsAfter, () => zephirin.SetPosition(lands));
     }
 
-    private void Charges(DsrKnight knight, IReadOnlyList<Vector3> path)
+    private void Charges(DsrActor knight, IReadOnlyList<Vector3> path)
     {
         for (var i = 0; i < BladesChargeAt.Count; i++)
         {

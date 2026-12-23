@@ -4,6 +4,7 @@ using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
+using AnoMech.Scenarios.Dsr;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using static AnoMech.Core.Game.Party.PartyRole;
@@ -298,7 +299,7 @@ internal sealed class DsrP3NidhoggHuman
 
     private Vector2 Aside(Vector2 spot) => play.Aside == 0f ? spot : spot + Bearing(play.AsideBearing) * play.Aside;
 
-    private static SimEnemy? Nidhogg(ScenarioProbe p) => p.World.Children.OfType<SimEnemy>().FirstOrDefault(enemy => enemy.BNpcBaseId == BNpcBaseId.NidhoggP3);
+    private static SimEnemy? Nidhogg(ScenarioProbe p) => p.World.Children.OfType<SimEnemy>().FirstOrDefault(enemy => enemy.BNpcBaseId == DsrActors.Nidhogg.BNpcBaseId);
 
     private static Vector2 Bearing(float degrees)
     {

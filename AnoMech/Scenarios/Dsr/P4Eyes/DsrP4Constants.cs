@@ -30,28 +30,22 @@ public static class DsrP4Constants
         public const float DiveRadius = 4f;
     }
 
+    public static readonly DsrActor Ysayle = new("Ysayle", 13118, 11313);
+    // Of the enrage.
+    public static readonly DsrActor NidhoggRisen = DsrActors.Nidhogg with { BNpcBaseId = 12615, LayoutId = 0 };
+
     public static class P4BNpcBaseId
     {
         public const uint LeftEye = 12609;
         public const uint RightEye = 12610;
-        public const uint Estinien = 13119;
-        public const uint Alphinaud = 13769;
-        public const uint Haurchefant = 13117;
-        public const uint Ysayle = 13118;
         public const uint YellowOrb = 12608;
         public const uint BlueOrb = 12607;
-        // Of the enrage.
-        public const uint NidhoggRisen = 12615;
     }
 
     public static class P4BNpcNameId
     {
         public const uint LeftEye = 11317;
         public const uint RightEye = 11318;
-        public const uint Estinien = 11312;
-        public const uint Alphinaud = 4130;
-        public const uint Haurchefant = 1455;
-        public const uint Ysayle = 11313;
         public const uint TheGildedPrice = 11316;
         public const uint TheAzurePrice = 11315;
     }
