@@ -34,11 +34,17 @@ public sealed class DsrBrightwingsLpdu(SimWorld world, PhaseMoves moves)
     private const float InTheCircle = 2.2f;
     // The shackles slow the walk in.
     private const float StepsInBefore = 1.8f;
-    private const float LooksAgainBefore = 1f;
+    private const float LooksEvery = 0.1f;
+    private const float LooksUntil = 0.15f;
     private const float StepsOutAfter = 0.2f;
     private const float BackAfterTheDrop = 0.2f;
     private const float ASideTaken = 1f;
+    private const float ASideTakenBesideHim = 0.5f;
+    private const float BesideHim = 1f;
     private const float InReachOfCharibert = 5f;
+
+    // Whether the pair stepping in stands with its sides changed over.
+    private bool swapped;
 
     public void Play(float at)
     {
@@ -49,30 +55,35 @@ public sealed class DsrBrightwingsLpdu(SimWorld world, PhaseMoves moves)
             var drop = Drops[cut];
             var cutAt = at + DsrBrightwings.CutsAt[cut];
             moves.Move(cutAt - StepsInBefore, () => Baits(pair), jitter: 0.15f);
-            moves.Move(cutAt - LooksAgainBefore, () => Baits(pair, onlyIfAHumanPicked: true), jitter: 0.15f);
+            for (var before = StepsInBefore - LooksEvery; before >= LooksUntil; before -= LooksEvery)
+                moves.Move(cutAt - before, () => ChangesSides(pair), jitter: 0f);
             moves.Move(cutAt + StepsOutAfter, () => Two(pair, drop, drop), jitter: 0.3f);
             moves.Move(cutAt + DsrBrightwings.SkyblindShowsAfterACut + DsrBrightwings.SkyblindLasts + BackAfterTheDrop,
                 () => Two(pair, Waits, Waits), jitter: 0.25f);
         }
     }
 
-    private IAiMove Baits((PartyRole East, PartyRole West) pair, bool onlyIfAHumanPicked = false)
+    private IAiMove Baits((PartyRole East, PartyRole West) pair)
     {
-        var eastsPick = SideOf(pair.East);
-        var westsPick = SideOf(pair.West);
-        if (onlyIfAHumanPicked && eastsPick is null && westsPick is null) return Everyone(_ => null);
-        var swapped = eastsPick < 0f || westsPick > 0f;
+        swapped = TakesTheOthersSide(pair);
         return swapped ? Two(pair, WestBait, EastBait) : Two(pair, EastBait, WestBait);
     }
 
-    // Which side of Charibert a human has clearly stepped in on: east above zero, west below.
+    // As a human of the pair steps in on a side, which can come late: only when it is not the side it was left.
+    private IAiMove ChangesSides((PartyRole East, PartyRole West) pair)
+        => TakesTheOthersSide(pair) == swapped ? Everyone(_ => null) : Baits(pair);
+
+    private bool TakesTheOthersSide((PartyRole East, PartyRole West) pair) => SideOf(pair.East) < 0f || SideOf(pair.West) > 0f;
+
+    // Which side of Charibert a human steps in on: east above zero, west below. Null while it could still be either.
     private float? SideOf(PartyRole role)
     {
         if (world.Party.Get(role) is not { } member || world.Party.IsBotDriven(member)) return null;
         var charibert = DsrBrightwings.CharibertStands.Position2;
         var stands = new Vector2(member.Position.X, member.Position.Z);
         var side = stands.X - charibert.X;
-        return Vector2.Distance(stands, charibert) < InReachOfCharibert && MathF.Abs(side) >= ASideTaken ? side : null;
+        if (Vector2.Distance(stands, charibert) > InReachOfCharibert) return null;
+        return MathF.Abs(side) >= (stands.Y > charibert.Y - BesideHim ? ASideTakenBesideHim : ASideTaken) ? side : null;
     }
 
     private static IAiMove Everyone(Func<PartyRole, Vector2?> spot) => AiMove.Create(PerRole.All.Select(spot).ToArray()).NaturalOrder();

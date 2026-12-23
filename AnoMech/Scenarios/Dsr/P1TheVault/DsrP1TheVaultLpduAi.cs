@@ -27,6 +27,7 @@ public sealed class DsrP1TheVaultLpduAi : IScenarioAi<DsrP1TheVaultState>
     private const float SpokesOut = 2.5f;
     private const float ASideTaken = 1f;
     private const float OutOfFullDimension = 8f;
+    private const float AdelphelIsInterruptedBy = 73.2f;
 
     private static readonly Vector2 MainTankNorth = new(0.5f, -3.5f);
     private static readonly Vector2 OffTankNorth = new(-0.5f, -3.5f);
@@ -161,13 +162,13 @@ public sealed class DsrP1TheVaultLpduAi : IScenarioAi<DsrP1TheVaultState>
             if (Living(HoldsAdelphel()) is { } tank) TankPresses.Invulnerability(tank);
         });
         moves.Move(69.9f, () => Everyone(role => IsATank(role) ? null : PartySouth));
-        DragTheKnightsToTheMiddle(70f, 76.5f);
+        DragTheKnightsToTheMiddle(70f, 76.5f, adelphelFrom: AdelphelIsInterruptedBy);
         clock.Add(73.1f, () => Interrupt(PartyRole.OffTank, PartyRole.PhysRangedDps, PartyRole.MainTank));
     }
 
     private PartyRole HoldsAdelphel() => state.Adelphel?.Target is ISimPartyMember holder && Living(holder.Role) is not null ? holder.Role : PartyRole.OffTank;
 
-    private void DragTheKnightsToTheMiddle(float from, float until)
+    private void DragTheKnightsToTheMiddle(float from, float until, float adelphelFrom = 0f)
     {
         for (var at = from; at <= until; at += 0.5f)
         {
@@ -175,7 +176,7 @@ public sealed class DsrP1TheVaultLpduAi : IScenarioAi<DsrP1TheVaultState>
             clock.Add(at, () =>
             {
                 Drag(PartyRole.MainTank, state.Grinnaux);
-                Drag(PartyRole.OffTank, state.Adelphel);
+                if (clock.Now >= adelphelFrom) Drag(PartyRole.OffTank, state.Adelphel);
             });
         }
     }

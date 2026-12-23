@@ -52,6 +52,7 @@ public static class DsrPlanarPrison
 
     public static readonly EnemyAction Ring = new(RingId)
     {
+        Cast = new() { AnimationLock = 0.4f },
         Area = new() { Size = SafeRadius },
         Effects = [Instakill()],
         Timing = new() { ImpactDelay = 0.1f },
@@ -72,7 +73,7 @@ public static class DsrPlanarPrison
         clock.Add(at + PullStarts, () => Pull(world, grinnaux()?.Position ?? Centre));
         for (var tick = 0; tick < RingTicks; tick++)
             clock.Add(at + RingStarts + tick * (RingEnds - RingStarts) / (RingTicks - 1),
-                () => grinnaux()?.CastFromHelper(Ring, at: new Placement(Centre, 0f)));
+                () => grinnaux()?.CastFromHelper(Ring, at: GrinnauxStands));
         clock.Add(at + Lasts, () =>
         {
             foreach (var tether in tethers) tether.Despawn();

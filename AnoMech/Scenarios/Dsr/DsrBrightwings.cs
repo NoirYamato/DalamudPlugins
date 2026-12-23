@@ -49,6 +49,9 @@ public sealed class DsrBrightwings(SimWorld world)
     private const float WingsLast = 33f;
     private const float PuddleAfterSkyblind = 0.08f;
 
+    // He keeps his back to Charibert.
+    private static readonly EnemyAction BrightwingedFlight = new(BrightwingedFlightId) { Cast = new() { AnimationLock = 3.1f, FaceTarget = false } };
+
     // The thirty degrees each cut spans.
     private const float HalfAngle = MathF.PI / 12f;
 
@@ -89,7 +92,7 @@ public sealed class DsrBrightwings(SimWorld world)
     public void Play(PhaseClock clock, float at, Func<SimEnemy?> cutter, Func<SimEnemy?> adelphel)
     {
         charibert = cutter;
-        clock.Add(at, () => adelphel()?.Cast(BrightwingedFlightId, cutter()));
+        clock.Add(at, () => adelphel()?.Cast(BrightwingedFlight, cutter()));
         clock.Add(at + PureOfHeartAt, () => cutter()?.Cast(PureOfHeart));
         clock.Add(at + AdelphelBowsAt, () => Bows(adelphel()));
         clock.Add(at + WingsLentAt, () => LendsHisWings(cutter(), WingsLast));

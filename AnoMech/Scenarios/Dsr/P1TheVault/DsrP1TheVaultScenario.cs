@@ -77,7 +77,6 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
         TheKnightsRunIn();
         PickUpTheStart();
         Speak();
-        Swing();
         ShieldBashAndBladedance();
         HyperdimensionalSlash();
         KnockbackAndShiningBlade();
@@ -87,6 +86,7 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
         TheLastRaidwideAndDimension();
         TheKnightsFall();
         Intermission();
+        Swing();
     }
 
     // Where a run that starts here finds the three: in sight at the pull, on their tanks in the middle after it, Adelphel
@@ -97,8 +97,9 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
         var (adelphelAt, grinnauxAt, charibertAt) = state.StartsWith switch
         {
             DsrP1TheVaultPart.Pull => (P1Geometry.AdelphelPull, P1Geometry.GrinnauxPull, P1Geometry.CharibertPull),
+            // Where Holy Shield Bash left him.
+            DsrP1TheVaultPart.HyperdimensionalSlash => (new Placement(new Vector3(0f, 0f, -2f), MathF.PI), middle, P1Geometry.CharibertPull),
             DsrP1TheVaultPart.ShiningBlade => (AtTheWall, middle, P1Geometry.CharibertPull),
-            DsrP1TheVaultPart.PureOfHeart => (DsrBrightwings.AdelphelStands, DsrPlanarPrison.GrinnauxStands, DsrBrightwings.CharibertStands),
             _ => (middle, middle, P1Geometry.CharibertPull),
         };
         var fallen = state.StartsWith == DsrP1TheVaultPart.PureOfHeart;
@@ -208,7 +209,7 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
         {
             if (bashed is not null) adelphel?.CastFromHelper(DsrP1Actions.HolyShieldBashCone, bashed, at: adelphel.Placement().Face(bashed.Position));
         });
-        clock.Add(25.22f, () => adelphel?.Cast(P1ActionId.HolyBladedance, animationLock: 3.6f));
+        clock.Add(25.22f, () => adelphel?.Cast(P1ActionId.HolyBladedance, animationLock: 5.1f));
         foreach (var at in new[] { 26.15f, 26.61f, 27.07f, 27.52f, 27.98f, 28.42f })
             clock.Add(at, () =>
             {
@@ -253,7 +254,7 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
         {
             if (grinnaux is null) return;
             StandStill(grinnaux);
-            grinnaux.Cast(P1ActionId.GrinnauxLeaps, Vector3.Zero);
+            grinnaux.Cast(P1ActionId.GrinnauxLeaps, Vector3.Zero, animationLock: 1.1f);
         });
         clock.Add(36.89f, () =>
         {
@@ -262,8 +263,8 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
         });
         clock.Add(38.44f, () => Vanishes(adelphel));
         clock.Add(38.53f, () => DsrKnights.WarpOut(adelphel));
-        clock.Add(38.53f, () => grinnaux?.Cast(P1ActionId.HyperdimensionalSlash, animationLock: 2.1f));
-        clock.Add(50.59f, () => grinnaux?.Cast(P1ActionId.HyperdimensionalSlashAgain, animationLock: 2.1f));
+        clock.Add(38.53f, () => grinnaux?.Cast(P1ActionId.HyperdimensionalSlash, animationLock: 3.1f));
+        clock.Add(50.59f, () => grinnaux?.Cast(P1ActionId.HyperdimensionalSlashAgain, animationLock: 3.1f));
         for (var set = 0; set < 2; set++)
         {
             var which = set;
@@ -341,7 +342,7 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
         clock.Add(67.46f, () => DsrKnights.WarpOut(adelphel));
         clock.Add(68.54f, () =>
         {
-            if (ExecutionsTarget() is { } target) adelphel?.SetPosition(target.Position);
+            if (ExecutionsTarget() is { } target) adelphel?.SetPosition(new Placement(target.Position, 0f));
         });
         clock.Add(68.65f, () =>
         {
@@ -351,8 +352,9 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
         {
             adelphel?.SetTargetable(true);
             adelphel?.SetVisibleInEnemyList(true);
-            Follow(adelphel);
         });
+        // He stays where he landed until his heal is over.
+        clock.Add(71.95f, () => Follow(adelphel));
         clock.Add(TearsCloseAt, () => tears.Close());
     }
 
