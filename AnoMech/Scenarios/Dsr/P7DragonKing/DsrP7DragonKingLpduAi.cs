@@ -181,11 +181,8 @@ public sealed class DsrP7DragonKingLpduAi : IScenarioAi<DsrP7DragonKingState>
         return Enumerable.Range(0, 6).Select(i => world.Party.Get(DsrP7DragonKingState.Baiter(turn + i)))
             .FirstOrDefault(member => member.IsAlive() && member != first && member != second && !Holds(member!));
 
-        bool Holds(SimCharacter member) => member.HasStatus(StatusId.PhysicalVulnerabilityUp) && StillThen(member, hitsAt[which] - now);
+        bool Holds(SimCharacter member) => member.FindStatus(StatusId.PhysicalVulnerabilityUp) is { } status && status.RemainingTime > hitsAt[which] - now;
     }
-
-    private static bool StillThen(SimCharacter member, float after)
-        => member.FindStatus(StatusId.PhysicalVulnerabilityUp) is not { } status || status.RemainingTime > after;
 
     private void WatchHisFacing(float now)
     {
