@@ -28,7 +28,8 @@ public sealed partial class TopP1OmegaLpduAi
     private const float ArenasEdge = 18.5f;
     private const float WalksOutToTheEdgeBefore = 2.4f;
     private const float GivesUpWaitingBefore = 3.2f;
-    private const float FarthestOut = 19.6f;
+    private const float FarthestOut = 19.85f;
+    private const float FarthestHolderPassedBehind = 19.9f;
     private const float RunsOutsideTheRingAt = 13.4f;
     private const float InsideTheRing = 9f;
 
@@ -168,7 +169,7 @@ public sealed partial class TopP1OmegaLpduAi
 
     private void Round(SimCharacter member, Vector2 spot, SimTether? its, bool inside)
     {
-        const float step = 26f, outOfItsWayFrom = 13f, clearOfItAfter = 4f, tooCloseToStepOut = 5f, behindIt = 1.2f, justBehindIt = 0.35f;
+        const float step = 26f, stepBehindIt = 9f, outOfItsWayFrom = 13f, clearOfItAfter = 4f, tooCloseToStepOut = 5f, behindIt = 1.2f, justBehindIt = 0.35f;
         var from = Flat(member.Position);
         var bearing = Bearing(from);
         var lines = state.Tethers.Where(tether => tether.IsActive && tether != its && tether.A is not null)
@@ -189,7 +190,9 @@ public sealed partial class TopP1OmegaLpduAi
         {
             var farthest = inTheWay.Max(line => line.Out);
             var behind = MathF.Min(FarthestOut, farthest + behindIt);
-            var onward = from.Length() >= farthest + justBehindIt ? MathF.Min(step, gap)
+            var isBehind = from.Length() >= MathF.Min(farthest + justBehindIt, behind - 0.15f)
+                           || (from.Length() >= farthest && inTheWay.Any(line => MathF.Abs(line.Ahead) < clearOfItAfter));
+            var onward = isBehind ? MathF.Min(stepBehindIt, gap)
                 : inTheWay.Any(line => MathF.Abs(line.Ahead) < tooCloseToStepOut) ? -clearOfItAfter
                 : 0f;
             Go(member, Polar(behind, bearing + turn * onward), speed);
@@ -204,6 +207,6 @@ public sealed partial class TopP1OmegaLpduAi
         if (!inside && gap > 40f) radius = MathF.Max(radius, MathF.Min(RunsOutsideTheRingAt, from.Length() + 3f));
         Go(member, Polar(radius, bearing + turn * step), speed);
 
-        bool PassesBehind(float holderOut) => holderOut + justBehindIt <= (inside ? InsideTheRing : FarthestOut);
+        bool PassesBehind(float holderOut) => inside ? holderOut + justBehindIt <= InsideTheRing : holderOut <= FarthestHolderPassedBehind;
     }
 }

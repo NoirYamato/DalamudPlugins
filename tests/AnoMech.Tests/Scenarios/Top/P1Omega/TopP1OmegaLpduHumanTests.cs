@@ -32,6 +32,22 @@ public class TopP1OmegaLpduHumanTests
         runs.AssertNoneLostBut();
     }
 
+    // At the wall the bots have the least room to pass behind it: nobody lives past 20 y.
+    [TestCaseSource(nameof(EverySeatAndNumber))]
+    public void AHumanHoldingItsTetherAtTheWallInProgramLoopLosesNobody(PartyRole seat, TopP1Number number)
+    {
+        var runs = new TeaP1HumanRuns();
+        foreach (var (holdsOut, onlyForTheBlaster) in new[] { (18.8f, false), (19.3f, false), (19.7f, false), (19.7f, true) })
+        foreach (var k in Enumerable.Range(0, HumanSeeds))
+        {
+            var seed = 101 * k + 19;
+            var play = new TopP1HumanPlay(seat, TopP1HumanPace.Sprinting, 0.25f * (k % 3), HoldsOut: holdsOut, OutOnlyForTheBlaster: onlyForTheBlaster);
+            var (run, human) = Play(play, seed, o => o.ProgramLoopNumber[seat] = number, stopAt: 58f);
+            runs.Add($"seed {seed}, {seat} #{(int)number + 1} {F(play.Late)}s late, {F(holdsOut)} y out{(onlyForTheBlaster ? " for the Blaster alone" : "")}", run, human.Problems);
+        }
+        runs.AssertNoneLostBut();
+    }
+
     [TestCaseSource(nameof(EverySeatAndNumber))]
     public void AHumanPlayingPantokratorAndTheWaveCannonsLosesNobody(PartyRole seat, TopP1Number number)
     {

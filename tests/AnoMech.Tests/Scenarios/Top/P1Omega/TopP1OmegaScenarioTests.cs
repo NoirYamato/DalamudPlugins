@@ -81,11 +81,22 @@ public class TopP1OmegaScenarioTests
         Assert.That(run.Passed, run.ToString);
     }
 
+    // H1 soaks round 1's tower beside its own player, then holds its own of round 2 alone, its Looper gone.
     [Test]
     public void ATowerHeldOnlyByAPlayerWhoAlreadySoakedOneWipesTheParty()
-        => Omega(RegenHealer)
-            .TeleportAt(33f, to: new(0f, 13f))
+    {
+        var alone = false;
+        Omega(RegenHealer)
+            .TeleportAt(26f, to: OnTheRing(14f, 12.37f))
+            .TeleportAt(33f, to: OnTheRing(104f, 12.37f))
+            .At(37.6f, p =>
+            {
+                var inIt = PerRole.All.Where(role => Vector2.Distance(Flat(p.Member(role)!.Position), OnTheRing(104f, 12.37f)) < 3f).ToList();
+                alone = inIt.SequenceEqual([RegenHealer]) && !p.Member(RegenHealer)!.HasStatus(StatusId.Looper);
+            })
             .ShouldKill(ActionId.StorageViolationObliteration, PerRole.All);
+        Assert.That(alone, Is.True);
+    }
 
     [Test]
     public void ATowerSoakedOnABlastersRuinKills()

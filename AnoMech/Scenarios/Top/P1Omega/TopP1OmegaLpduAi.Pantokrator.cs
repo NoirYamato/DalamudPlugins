@@ -55,8 +55,10 @@ public sealed partial class TopP1OmegaLpduAi
 
     public static bool GroupOneStandsAcross(float flameStart)
     {
+        const float nearlyLevel = 15f;
         var side = Norm(flameStart + 90f);
-        return MathF.Min(side, 360f - side) > 90.5f;
+        var fromNorth = MathF.Min(side, 360f - side);
+        return MathF.Abs(fromNorth - 90f) < nearlyLevel ? side > 180f : fromNorth > 90f;
     }
 
     private static float WithTheGroup(int spot) => spot switch

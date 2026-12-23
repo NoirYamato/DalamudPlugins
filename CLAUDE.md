@@ -1169,7 +1169,8 @@ videos.
 - A later start puts Omega up targetable, facing north, with the arena's piece in place and, at Pantokrator, the last
   round's Twice-come Ruin and Blaster's HP Penalty on their holders for what is left of them.
 - The strat walks each bot every frame to its spot (`Want`, which the tests read) and never moves the human's seat:
-  - the pull: the main tank at waymark 3, so the melee have their positionals, and everyone else at C until the numbers;
+  - the pull: the main tank at waymark 3, so the melee have their positionals, and everyone else at C, as the logs' parties, until both
+    first tethers are on the #3s (about 21 s; at the latest 23.6);
   - Program Loop: towers by LPDU's priority (M1, M2, MT, OT, R1, R2, H1, H2; the higher of a pair clockwise from
     north). The #3s step in to the boss and take the first tethers off whoever got them. A holder stands on his hitbox
     ring (11.6 y), goes out to the edge (18.5 y) 2.4 s before its Blaster on a free cardinal, so the others pass behind
@@ -1178,17 +1179,20 @@ videos.
     the ring the way no tether crosses, or behind its holder;
   - after it the main tank stands north at (0, -8), so Omega faces north for Pantokrator;
   - Pantokrator's two groups (MT M1 R1 H1 and OT M2 R2 H2; of two with one number in a group the tank flexes before the
-    melee before the ranged) follow the flames round on opposite sides, the missiles' targets running ahead of theirs;
+    melee before the ranged) follow the flames round on opposite sides, group one from the side nearer
+    north, or the east when the first flames lie north and south, the missiles' targets running ahead of theirs;
   - Wave Cannon: both tanks 15 y out in the north, at 358 and 2 degrees, take all five pairs of Diffuse cones, each
     under its own invulnerability from 106.9, on every tank job alike. A tank seat on a job with none presses as a
     warrior (MT) or paladin (OT). The rest fan out round Omega's south.
   Every spot and time the plan and the logs don't give is an UNVERIFIED pick.
 - Tests: `TopP1OmegaScenarioTests` (each rule, one mistake at a time, every flame start and turn, every deal of the
-  eight tower spots, both tanks on every tank job through the cones), and the human suite `TopP1OmegaLpduHumanTests` on
-  `TopP1OmegaHuman`: a human in every seat with every number through Program Loop (up to a second late), through
-  Pantokrator and the Wave Cannons, and through the whole phase (up to half a second late), walking or sprinting, on its
-  spots or a yalm off them; nobody may die. `HumanSeeds` (4) asks for more. Change bot movement only with it green. Gate
-  buckets `p1-loop-human`, `p1-pantokrator-human`, `p1-whole-human` and `p1` (`-Phase P1`).
+  eight tower spots, both tanks on every tank job through the cones), and the human suite `TopP1OmegaLpduHumanTests`
+  on `TopP1OmegaHuman`: a human in every seat with every number through Program Loop (up to a second late, and holding
+  its tether at the wall, up to 19.7 y out, where the bots pass level with it), through Pantokrator and the Wave
+  Cannons, and through the whole phase (up to half a second late, but its missile's run, which goes by the beat: a
+  quarter second at most, since half a second behind it the puddles catch the runner), walking or sprinting, on its
+  spots or a yalm off them; nobody may die. `HumanSeeds` (4) asks for more. Change bot movement only with it green.
+  Gate buckets `p1-loop-human`, `p1-pantokrator-human`, `p1-whole-human` and `p1` (`-Phase P1`).
 - In-game checks owed: the weather and track, Omega drawn without a layout id, his walk in at the pull, his form through
   Pantokrator and his warp-out, the arena's pieces changing at the end, the towers' EObjs and their timers (and how a
   tower looks with only an already-soaked player in it), the tethers and their passes, the missiles' and beams'

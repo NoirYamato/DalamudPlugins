@@ -14,8 +14,10 @@ namespace AnoMech.Tests;
 public enum TopP1HumanPace { Walking, Sprinting }
 
 // How a scripted human plays its seat: its pace, how late it reacts to what it sees, and how far off its spots it
-// stands, a yalm toward `AsideBearing` when `Aside` is one.
-internal sealed record TopP1HumanPlay(PartyRole Seat, TopP1HumanPace Pace, float Late, float Aside = 0f, float AsideBearing = 0f);
+// stands, a yalm toward `AsideBearing` when `Aside` is one. It holds a tether `HoldsOut` from the middle, or on Omega's
+// ring until just before the Blaster and again after it when `OutOnlyForTheBlaster`.
+internal sealed record TopP1HumanPlay(PartyRole Seat, TopP1HumanPace Pace, float Late, float Aside = 0f, float AsideBearing = 0f,
+    float HoldsOut = 16f, bool OutOnlyForTheBlaster = false);
 
 // The scripted human the P1 suite seats. It plays LPDU's raidplan (7gDX3dkkPX1kO9u2) from what a player sees, on spots
 // of its own read off the plan's pictures, never the bot strat's: its number, the towers, who holds which tether, and
@@ -29,8 +31,10 @@ internal sealed class TopP1OmegaHuman
 
     // The plan's pictures, in yalms: the #3s at the boss before the tethers with everyone else behind them, the
     // tethers held near the rim, and the idle pairs between two towers or behind one.
-    private const float ThirdsStandOut = 7f, StackStandsOut = 11f, HoldersStandOut = 16f, IdleBetween = 12f, IdleBehind = 17f;
+    private const float ThirdsStandOut = 7f, StackStandsOut = 11f, OmegasRing = 11.6f, IdleBetween = 12f, IdleBehind = 17f;
     private const float RunsRoundTheBossAt = 9f;
+    // A missile's run goes by the beat, not by what shows, and half a second behind it the puddles catch its runner.
+    private const float RunsItsMissileAtMostLate = 0.25f;
     private const float LoopIsOver = 57f, TheMarksComeAt = 101.2f;
 
     private static readonly PartyRole[] Priority =
@@ -105,12 +109,17 @@ internal sealed class TopP1OmegaHuman
         if (round == 0 && FirstTethersOnTheWay(p, seen)) return number == 3 && !holds ? OntoTheTether(p, me, round, Higher(number) ? 0 : 1) : Flat(me.Position);
         var duty = ((number - 1 - round) % TopP1OmegaState.Rounds + TopP1OmegaState.Rounds) % TopP1OmegaState.Rounds;
 
-        if (duty == 2) return holds ? Aside(Polar(HoldersStandOut, FreeCardinals(towers)[index])) : OntoTheTether(p, me, round, index);
+        if (duty == 2)
+        {
+            var isOut = !play.OutOnlyForTheBlaster || seen >= TopP1OmegaScenario.BlastersAt[round] - 2.5f;
+            return holds ? Aside(Polar(isOut ? play.HoldsOut : OmegasRing, FreeCardinals(towers)[index])) : OntoTheTether(p, me, round, index);
+        }
         // Its tether is still on it: it stays put until the next pair takes it.
         if (holds)
         {
             if (seen > TopP1OmegaScenario.BlastersAt[round] - 2f) problems.Add($"nobody took the human's tether after round {round}");
-            return Flat(me.Position);
+            var at = Flat(me.Position);
+            return play.OutOnlyForTheBlaster && at.Length() > OmegasRing ? Polar(OmegasRing, Bearing(at)) : at;
         }
         return RoundOmega(p, me, duty == 0 ? Aside(OnTheRing(towers[index], P1Geometry.TowerRing)) : Aside(Idle(towers, Bearing(Flat(me.Position)))));
     }
@@ -193,7 +202,7 @@ internal sealed class TopP1OmegaHuman
         var group = LightParty();
         if (seen < TopP1OmegaScenario.FlamePairsFrom + 0.2f) return Aside(Polar(8f, 180f * group));
 
-        var since = seen + play.Late * 0.5f - TopP1OmegaScenario.SnapsAt[state.PantokratorNumber(play.Seat) - 1];
+        var since = clock.Now - MathF.Min(play.Late, RunsItsMissileAtMostLate) - TopP1OmegaScenario.SnapsAt[state.PantokratorNumber(play.Seat) - 1];
         var gap = 90f * state.PantokratorNumber(play.Seat);
         return since switch
         {
@@ -227,6 +236,7 @@ internal sealed class TopP1OmegaHuman
     {
         var side = Norm(state.FlameStart + 90f);
         var nearerNorth = MathF.Min(side, 360f - side) <= 90f ? side : Norm(side + 180f);
+        if (MathF.Abs(MathF.Min(side, 360f - side) - 90f) < 15f) nearerNorth = side < 180f ? side : side - 180f;
         var half = nearerNorth + 180f * group;
         return Polar(radius, half + state.FlameTurn * (ahead - 90f));
     }
