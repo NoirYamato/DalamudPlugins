@@ -322,7 +322,7 @@ public sealed class DsrP4EyesLpduAi : IScenarioAi<DsrP4EyesState>
     private int SideWantedBy(PartyRole role)
     {
         if (role == world.Party.FirstHuman && humanAt is { } him && him.X + humanGoing.X is var soon && MathF.Abs(soon) > HumanHasPickedASide) return soon > 0f ? East : 1 - East;
-        return role is MainTank or OffTank or RegenHealer or ShieldHealer ? East : 1 - East;
+        return role.IsDps() ? 1 - East : East;
     }
 
     private Goal YellowGoal(PartyRole role, int side, float now)
@@ -331,7 +331,7 @@ public sealed class DsrP4EyesLpduAi : IScenarioAi<DsrP4EyesState>
         var orb = new Vector2(side == East ? 17f : -17f, 0f);
         var partner = team.FirstOrDefault(other => other != role, role);
         var ready = partner != role && world.Party.Living(partner) is { } other && Vector2.Distance(other.Position.Flat(), orb) <= InReachOfAnOrb;
-        var alone = now >= StopWaitingForAPartnerAt && role is MainTank or OffTank;
+        var alone = now >= StopWaitingForAPartnerAt && role.IsTank();
         var steps = now >= StepIntoYellowAt && (ready || alone);
         var reach = steps ? 16f : 13.4f;
         var north = team.Count < 2 ? DsrLpdu.InGroupOne(role) : team[0] == role;

@@ -28,16 +28,16 @@ public sealed class DsrP5WrathOfTheHeavensAi : IScenarioAi<DsrP5WrathOfTheHeaven
         state = stateParam;
         var ai = new AiManager(world);
 
-        ai.Move(0.5f, () => ByRole(TankInFrontPartyBehindThordan));
-        ai.Move(12.75f, () => ByRole(WrathSpot));
-        ai.Move(18.5f, () => ByRole(ProteanSpot), jitter: 0.1f);
-        ai.Move(24.3f, () => ByRole(role => role == state.AltarFlare ? RelTowardGrinnaux(new Vector2(-4f, 6f)) : null), jitter: 0.1f, arrivalTime: 28.0f);
-        ai.Move(24.3f, () => ByRole(EmptyDimensionSpotUnlessBusy));
-        ai.Move(25.5f, () => ByRole(role => role == state.LiquidHeaven ? FirstPuddleLaneSpot() : null), jitter: 0.1f);
-        ai.Move(26.7f, () => ByRole(role => role == state.LiquidHeaven ? SecondPuddleLaneSpot() : null), jitter: 0.1f);
-        ai.Move(27.8f, () => ByRole(role => role == state.LiquidHeaven ? LastPuddleSpot() : null), jitter: 0.1f);
-        ai.Move(28.7f, () => ByRole(role => role == state.AltarFlare ? EmptyDimensionSpot(role) : null));
-        ai.Move(28.95f, () => ByRole(role => role == state.LiquidHeaven ? EmptyDimensionSpot(role) : null));
+        ai.Move(0.5f, () => AiMove.BySeat(TankInFrontPartyBehindThordan));
+        ai.Move(12.75f, () => AiMove.BySeat(WrathSpot));
+        ai.Move(18.5f, () => AiMove.BySeat(ProteanSpot), jitter: 0.1f);
+        ai.Move(24.3f, () => AiMove.BySeat(role => role == state.AltarFlare ? RelTowardGrinnaux(new Vector2(-4f, 6f)) : null), jitter: 0.1f, arrivalTime: 28.0f);
+        ai.Move(24.3f, () => AiMove.BySeat(EmptyDimensionSpotUnlessBusy));
+        ai.Move(25.5f, () => AiMove.BySeat(role => role == state.LiquidHeaven ? FirstPuddleLaneSpot() : null), jitter: 0.1f);
+        ai.Move(26.7f, () => AiMove.BySeat(role => role == state.LiquidHeaven ? SecondPuddleLaneSpot() : null), jitter: 0.1f);
+        ai.Move(27.8f, () => AiMove.BySeat(role => role == state.LiquidHeaven ? LastPuddleSpot() : null), jitter: 0.1f);
+        ai.Move(28.7f, () => AiMove.BySeat(role => role == state.AltarFlare ? EmptyDimensionSpot(role) : null));
+        ai.Move(28.95f, () => AiMove.BySeat(role => role == state.LiquidHeaven ? EmptyDimensionSpot(role) : null));
     }
 
     private Vector3 Rel(float east, float south) => state.Vedrfolnir.Apply(new Vector3(east, 0f, south));
@@ -102,7 +102,4 @@ public sealed class DsrP5WrathOfTheHeavensAi : IScenarioAi<DsrP5WrathOfTheHeaven
         var west = Lineup.First(state.IsThunderstruck) == role;
         return RelTowardGrinnaux(west ? new Vector2(-3f, -12.5f) : new Vector2(4.5f, -11.5f));
     }
-
-    private static IAiMove ByRole(Func<PartyRole, Vector3?> at) =>
-        AiMove.Create(Enum.GetValues<PartyRole>().Select(role => at(role) is { } p ? p.Flat() : (Vector2?)null).ToArray()).NaturalOrder();
 }

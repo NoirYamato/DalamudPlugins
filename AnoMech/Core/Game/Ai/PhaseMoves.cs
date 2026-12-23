@@ -56,16 +56,10 @@ public sealed class PhaseMoves(AiManager ai, PhaseClock clock)
     // Where each seat stands as the run starts: its last spot before the start.
     public Vector2?[] StartSpots() => LastSpots.Before(clock.StartsAt, before);
 
-    // A later start: every seat, the player's too, on its own, facing the middle.
     public void PutEveryoneOnTheirStartSpots(SimWorld world)
     {
         var spots = StartSpots();
-        for (var seat = 0; seat < spots.Length; seat++)
-        {
-            if (world.Party.Get(seat) is not { } member || spots[seat] is not { } spot) continue;
-            member.StopMoving();
-            member.SetPosition(new Placement(new Vector3(spot.X, 0f, spot.Y), 0f).Face(Vector3.Zero));
-        }
+        LastSpots.Put(world, role => spots[(int)role]);
     }
 
     private static Vector2?[] Slots(IAiMove move) => Enumerable.Range(0, 8).Select(slot => move[slot]).ToArray();

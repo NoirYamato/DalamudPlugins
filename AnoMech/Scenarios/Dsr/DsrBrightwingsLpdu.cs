@@ -83,7 +83,7 @@ public sealed class DsrBrightwingsLpdu(SimWorld world, PhaseMoves moves)
     }
 
     private IAiMove FollowsItsHuman((PartyRole East, PartyRole West) pair)
-        => ChangedOver(pair) is { } now && now != changedOver ? StepsIn(pair) : AiMove.BySeat(_ => null);
+        => ChangedOver(pair) is { } now && now != changedOver ? StepsIn(pair) : AiMove.BySeat(_ => (Vector2?)null);
 
     private bool? ChangedOver((PartyRole East, PartyRole West) pair)
     {

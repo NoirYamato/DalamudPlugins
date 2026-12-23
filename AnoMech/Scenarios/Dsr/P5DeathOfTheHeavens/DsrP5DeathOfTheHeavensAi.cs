@@ -37,18 +37,18 @@ public sealed class DsrP5DeathOfTheHeavensAi : IScenarioAi<DsrP5DeathOfTheHeaven
         markers = new Dictionary<PartyRole, PlaystationMarker>();
         var ai = new AiManager(world);
 
-        ai.Move(0.5f, () => ByRole(TankInFrontPartyBehindThordan));
-        ai.Move(10.8f, () => ByRole(LineupSpot), arrivalTime: 13.0f);
-        ai.Move(14.1f, () => ByRole(DoomsStepNorth), arrivalTime: 15.0f);
-        ai.Move(15.3f, () => ByRole(LightningStormSpot), arrivalTime: 20.5f);
-        ai.Move(23.3f, () => ByRole(StepBehindTheSecondRing), jitter: 0.1f);
-        ai.Move(25.1f, () => ByRole(WaitForMarkersSpot));
+        ai.Move(0.5f, () => AiMove.BySeat(TankInFrontPartyBehindThordan));
+        ai.Move(10.8f, () => AiMove.BySeat(LineupSpot), arrivalTime: 13.0f);
+        ai.Move(14.1f, () => AiMove.BySeat(DoomsStepNorth), arrivalTime: 15.0f);
+        ai.Move(15.3f, () => AiMove.BySeat(LightningStormSpot), arrivalTime: 20.5f);
+        ai.Move(23.3f, () => AiMove.BySeat(StepBehindTheSecondRing), jitter: 0.1f);
+        ai.Move(25.1f, () => AiMove.BySeat(WaitForMarkersSpot));
         world.Events.Add(31.23f, ReadMarkers);
-        ai.Move(31.75f, () => ByRole(DoomAnchorSpot), jitter: 0f);
-        ai.Move(31.75f, () => ByRole(SparedSpotAcrossPartner), jitter: 0f);
+        ai.Move(31.75f, () => AiMove.BySeat(DoomAnchorSpot), jitter: 0f);
+        ai.Move(31.75f, () => AiMove.BySeat(SparedSpotAcrossPartner), jitter: 0f);
         world.Events.Add(35.9f, () => FaceAwayFromBothGazes(world, Enemy(DsrConstants.BNpcBaseId.KingThordanP5)?.Position ?? Vector3.Zero, state.Eye));
-        ai.Move(37.5f, () => ByRole(PuddleOrOwnSpokeAfterKnockback), jitter: 0f);
-        ai.Move(39.4f, () => ByRole(MeteorStackSpot));
+        ai.Move(37.5f, () => AiMove.BySeat(PuddleOrOwnSpokeAfterKnockback), jitter: 0f);
+        ai.Move(39.4f, () => AiMove.BySeat(MeteorStackSpot));
     }
 
     private Vector3 Rel(float east, float south)
@@ -173,7 +173,4 @@ public sealed class DsrP5DeathOfTheHeavensAi : IScenarioAi<DsrP5DeathOfTheHeaven
         world.Party.Get(role) is { } member && member.Position.LengthSquared() > 1f
             ? Vector3.Normalize(member.Position with { Y = 0f }) * MeteorStackRadius
             : null;
-
-    private static IAiMove ByRole(Func<PartyRole, Vector3?> at) =>
-        AiMove.Create(Enum.GetValues<PartyRole>().Select(role => at(role) is { } p ? p.Flat() : (Vector2?)null).ToArray()).NaturalOrder();
 }

@@ -662,9 +662,9 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
 
     private IAiMove ByRole(Func<PartyRole, Vector3?> at)
     {
-        var spots = Enum.GetValues<PartyRole>().Select(role => (role, spot: at(role))).ToList();
+        var spots = PerRole.All.ToDictionary(role => role, at);
         foreach (var (role, spot) in spots)
             if (spot is { } p) planned[role] = p;
-        return AiMove.Create(spots.Select(e => e.spot is { } p ? p.Flat() : (Vector2?)null).ToArray()).NaturalOrder();
+        return AiMove.BySeat(role => spots[role]);
     }
 }

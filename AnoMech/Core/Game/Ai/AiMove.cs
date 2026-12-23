@@ -46,6 +46,12 @@ public sealed class AiMove : IAssignStep, ISwapStep, IAiRoles, IAiPositions
     // Every seat to the spot `spot` gives it; null leaves it where it is.
     public static ISwapStep BySeat(Func<PartyRole, Vector2?> spot) => Create(Enumerable.Range(0, Size).Select(seat => spot((PartyRole)seat)).ToArray()).NaturalOrder();
 
+    public static ISwapStep BySeat(Func<PartyRole, Vector3?> spot) => BySeat(role => spot(role)?.Flat());
+
+    // Everyone at one spot, each a step of `spread` off it, so that none stand inside each other.
+    public static ISwapStep Stack(Vector2 centre, float spread)
+        => BySeat(role => (Vector2?)(centre + new Vector2(MathF.Cos((int)role * MathF.PI / 4f), MathF.Sin((int)role * MathF.PI / 4f)) * spread));
+
     public static ISwapStep Single(PartyRole role, Vector2? position)
     {
         var coords = new Vector2?[Size];

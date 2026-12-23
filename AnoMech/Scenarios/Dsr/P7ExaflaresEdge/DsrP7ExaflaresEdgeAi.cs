@@ -20,8 +20,8 @@ public sealed class DsrP7ExaflaresEdgeAi : IScenarioAi<DsrP7ExaflaresEdgeState>
         var ai = new AiManager(world);
         var safeStart = state.SafeExaflare.Start.Position;
 
-        ai.Move(0.5f, () => StackAt(state.FlamesOfAscalon ? OutOfFlamesBesideSafeExaflare(safeStart) : Vector2.Zero), jitter: Jitter);
-        ai.Move(9.15f, () => StackAt(safeStart.Flat()), jitter: Jitter, arrivalTime: 10.87f);
+        ai.Move(0.5f, () => AiMove.Stack(state.FlamesOfAscalon ? OutOfFlamesBesideSafeExaflare(safeStart) : Vector2.Zero, StackSpread), jitter: Jitter);
+        ai.Move(9.15f, () => AiMove.Stack(safeStart.Flat(), StackSpread), jitter: Jitter, arrivalTime: 10.87f);
     }
 
     private static Vector2 OutOfFlamesBesideSafeExaflare(Vector3 safeStart)
@@ -29,9 +29,4 @@ public sealed class DsrP7ExaflaresEdgeAi : IScenarioAi<DsrP7ExaflaresEdgeState>
         var gap = new Direction(MathF.PI / 3f).Apply(Vector3.Normalize(safeStart) * OutOfFlamesRadius);
         return gap.Flat();
     }
-
-    private static IAiMove StackAt(Vector2 centre) =>
-        AiMove.Create(Enumerable.Range(0, 8)
-            .Select(slot => (Vector2?)(centre + new Vector2(MathF.Cos(slot * MathF.PI / 4f), MathF.Sin(slot * MathF.PI / 4f)) * StackSpread))
-            .ToArray()).NaturalOrder();
 }

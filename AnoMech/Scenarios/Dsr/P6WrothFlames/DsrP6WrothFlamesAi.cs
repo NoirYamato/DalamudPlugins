@@ -55,13 +55,13 @@ public sealed class DsrP6WrothFlamesAi : IScenarioAi<DsrP6WrothFlamesState>
         signs = MarkFlames();
         var ai = new AiManager(world);
 
-        ai.Move(0.5f, () => StackAt(Vector2.Zero), jitter: Jitter);
+        ai.Move(0.5f, () => AiMove.Stack(Vector2.Zero, StackSpread), jitter: Jitter);
         ai.Automarker(7.0f, () => signs);
-        ai.Move(8.0f, () => StackAt(AkhMornSpot(-20.5f, 15f)), jitter: Jitter, arrivalTime: 14.7f);
-        ai.Move(16.45f, () => StackAt(ClearOfFires(AkhMornSpot(-13f, 15f))), jitter: Jitter);
-        ai.Move(18.08f, () => StackAt(ClearOfFires(AkhMornSpot(-5.6f, 13.6f))), jitter: Jitter);
-        ai.Move(19.65f, () => StackAt(ClearOfFires(AkhMornSpot(0.4f, 9.1f))), jitter: Jitter, sprint: true);
-        ai.Move(21.18f, () => StackAt(ClearOfFires(AkhMornSpot(0.4f, 1.6f))), jitter: Jitter);
+        ai.Move(8.0f, () => AiMove.Stack(AkhMornSpot(-20.5f, 15f), StackSpread), jitter: Jitter, arrivalTime: 14.7f);
+        ai.Move(16.45f, () => AiMove.Stack(ClearOfFires(AkhMornSpot(-13f, 15f)), StackSpread), jitter: Jitter);
+        ai.Move(18.08f, () => AiMove.Stack(ClearOfFires(AkhMornSpot(-5.6f, 13.6f)), StackSpread), jitter: Jitter);
+        ai.Move(19.65f, () => AiMove.Stack(ClearOfFires(AkhMornSpot(0.4f, 9.1f)), StackSpread), jitter: Jitter, sprint: true);
+        ai.Move(21.18f, () => AiMove.Stack(ClearOfFires(AkhMornSpot(0.4f, 1.6f)), StackSpread), jitter: Jitter);
         ai.Move(23.4f, FlameSpots, jitter: Jitter, arrivalTime: 27.4f);
         ai.Automarker(29.1f, () => []);
         ai.Move(29.3f, TanksPassMortalVowInTheMiddle, jitter: Jitter, arrivalTime: 32.6f);
@@ -99,19 +99,14 @@ public sealed class DsrP6WrothFlamesAi : IScenarioAi<DsrP6WrothFlamesState>
         return spot;
     }
 
-    private static IAiMove StackAt(Vector2 centre) =>
-        AiMove.Create(Enumerable.Range(0, 8)
-            .Select(slot => (Vector2?)(centre + new Vector2(MathF.Cos(slot * MathF.PI / 4f), MathF.Sin(slot * MathF.PI / 4f)) * StackSpread))
-            .ToArray()).NaturalOrder();
-
     private IAiMove FlameSpots()
     {
-        if (state.HotWing) return ByRole(role => HotWingSpots[signs[role]]);
-        return ByRole(role => OnThirdOrbsSide(HotTailSpots[signs[role]].X, HotTailSpots[signs[role]].Y));
+        if (state.HotWing) return AiMove.BySeat(role => HotWingSpots[signs[role]]);
+        return AiMove.BySeat(role => OnThirdOrbsSide(HotTailSpots[signs[role]].X, HotTailSpots[signs[role]].Y));
     }
 
     private IAiMove TanksPassMortalVowInTheMiddle() =>
-        ByRole(role => role is PartyRole.MainTank or PartyRole.OffTank ? Vector2.Zero : ClearOfTheMiddle(role));
+        AiMove.BySeat(role => role.IsTank() ? Vector2.Zero : ClearOfTheMiddle(role));
 
     // West, away from the last fires.
     private Vector2? ClearOfTheMiddle(PartyRole role)
@@ -120,7 +115,4 @@ public sealed class DsrP6WrothFlamesAi : IScenarioAi<DsrP6WrothFlamesState>
         var at = member.Position.Flat();
         return at.Length() >= MiddleClearRadius ? null : new Vector2(-(MiddleClearRadius + 0.5f), at.Y);
     }
-
-    private static IAiMove ByRole(Func<PartyRole, Vector2?> at) =>
-        AiMove.Create(Enum.GetValues<PartyRole>().Select(at).ToArray()).NaturalOrder();
 }

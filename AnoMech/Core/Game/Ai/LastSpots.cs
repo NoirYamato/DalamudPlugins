@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using AnoMech.Core.Game.Party;
+using AnoMech.Core.SimObjects;
+using AnoMech.Scenarios;
 
 namespace AnoMech.Core.Game.Ai;
 
@@ -19,5 +22,16 @@ public static class LastSpots
             for (var slot = 0; slot < spots.Length && slot < those.Length; slot++) spots[slot] ??= those[slot];
         }
         return spots;
+    }
+
+    // A later start: every seat, the player's too, on its own spot, facing the middle. Null leaves it where it is.
+    public static void Put(SimWorld world, Func<PartyRole, Vector2?> spotOf)
+    {
+        foreach (var role in PerRole.All)
+        {
+            if (world.Party.Get(role) is not { } member || spotOf(role) is not { } spot) continue;
+            member.StopMoving();
+            member.SetPosition(new Placement(spot.OnTheFloor(), 0f).Face(Vector3.Zero));
+        }
     }
 }

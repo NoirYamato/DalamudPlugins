@@ -105,7 +105,7 @@ public sealed class DsrP6NidhoggHraesvelgrState
     private static PartyRole Healer(Rng rng, PartyRole? picked)
     {
         var rolled = rng.NextHealerRole();
-        return picked is PartyRole.RegenHealer or PartyRole.ShieldHealer ? picked.Value : rolled;
+        return picked?.IsHealer() == true ? picked.Value : rolled;
     }
 
     private static IReadOnlyDictionary<PartyRole, DsrP6Breath> Deal(Rng rng, IReadOnlyList<(PartyRole Role, DsrP6Breath Breath)> picked)

@@ -71,7 +71,7 @@ public sealed partial class DsrP2KingThordanLpduAi : IScenarioAi<DsrP2KingThorda
         ForgetSanctity();
         ForgetThePrey();
 
-        world.Events.Add(0f, PutEveryoneOnTheirSpots);
+        world.Events.Add(0f, () => LastSpots.Put(world, role => StartSpot(role)));
         Opening();
         FirstHalfOfStrength();
         SecondHalfOfStrength();
@@ -79,17 +79,6 @@ public sealed partial class DsrP2KingThordanLpduAi : IScenarioAi<DsrP2KingThorda
         FirstHalfOfSanctity();
         SecondHalfOfSanctity();
         UltimateEnd();
-    }
-
-    private void PutEveryoneOnTheirSpots()
-    {
-        foreach (var role in PerRole.All)
-        {
-            if (world.Party.Get(role) is not { } member) continue;
-            var spot = StartSpot(role);
-            member.StopMoving();
-            member.SetPosition(new Placement(spot.OnTheFloor(), 0f).Face(Vector3.Zero));
-        }
     }
 
     private Vector2 StartSpot(PartyRole role) => state.StartsWith switch
