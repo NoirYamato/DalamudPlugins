@@ -1,9 +1,11 @@
 using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
+using FFXIVClientStructs.FFXIV.Client.Game;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Dsr.DsrConstants;
 
@@ -11,10 +13,17 @@ namespace AnoMech.Tests;
 
 public enum DsrP3HumanPace { Walking, Sprinting }
 
+// Where a tank takes the Soul Tether its bot would: the main tank's under Nidhogg and the off tank's under the add, or
+// either of them in the middle under its invulnerability.
+public enum DsrP3HumanSoulTether { Apart, Invulnerable }
+
 // How a scripted human plays its seat against Nidhogg: its pace, how late it reacts to what it sees, how far off its spots
 // it stands, a yalm toward `AsideBearing` when `Aside` is one, which of its number's sides it goes to while the numbers
 // are all it knows, and how far off due east it faces for an arrow.
-internal sealed record DsrP3HumanPlay(PartyRole Seat, DsrP3HumanPace Pace, float Late, float Aside = 0f, float AsideBearing = 0f, int Side = 0, float TurnedOff = 0f);
+internal sealed record DsrP3HumanPlay(PartyRole Seat, DsrP3HumanPace Pace, float Late, float Aside = 0f, float AsideBearing = 0f, int Side = 0, float TurnedOff = 0f)
+{
+    public DsrP3HumanSoulTether SoulTether { get; init; }
+}
 
 // The scripted human the suite seats from Nidhogg's arrival to his fall, playing LPDU's steps from what a player sees, on
 // spots of its own: its number, its jump, the wheels' bar, each tower and count, each line's bar, the tethers.
@@ -30,6 +39,8 @@ internal sealed class DsrP3NidhoggHuman
     private const float Jumps2 = 43.4f, Lines2 = 52.54f, Jumps3 = 54.4f, Eye2 = 55.0f, Wheel3 = 58.46f, Wheel4 = 61.47f, Lines3 = 63.54f;
     private const float Cone1 = 70.08f, Cone1Lands = 73.7f, Counts = 75.11f, CountsHit = 80.05f, Lines4 = 82.72f, SoulTethers = 87.25f, Cone2 = 108.09f;
 
+    private const uint HallowedGround = 30, Holmgang = 43;
+
     private static readonly Vector2 Stack = new(0f, -9f);
     private static readonly Vector2 InNorth = new(0f, -4.5f), OutNorth = new(0f, -10.3f);
 
@@ -39,7 +50,7 @@ internal sealed class DsrP3NidhoggHuman
     private PhaseClock clock = null!;
     private float lastTick;
     private int? side;
-    private Vector2? holds;
+    private bool invulnerable;
 
     private DsrP3NidhoggHuman(DsrP3HumanPlay play) => this.play = play;
 
@@ -242,7 +253,13 @@ internal sealed class DsrP3NidhoggHuman
         if (state.SoulTethers.Count < 2) return Flat(me.Position);
         var (source, tether) = state.SoulTethers[index];
         var from = Flat(source.Position);
-        if (tether.B == me) return Aside(index == 0 ? new(0.2f, 2.6f) : from);
+        if (play.SoulTether == DsrP3HumanSoulTether.Invulnerable && seen > 81.5f && !invulnerable)
+        {
+            invulnerable = true;
+            p.Fake.UserActions.Act(new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, index == 0 ? Holmgang : HallowedGround, me.GameObjectId));
+        }
+        if (tether.B == me)
+            return Aside(index == 0 ? new(0.2f, 2.6f) : play.SoulTether == DsrP3HumanSoulTether.Invulnerable ? new(-1.2f, -2.1f) : from);
         if (seen > SoulTethers - 2f) problems.Add("the human never got its Soul Tether");
         if (tether.B is not { } holder) return from;
         return from + Vector2.Normalize(Flat(holder.Position) - from) * 1.5f;
@@ -265,7 +282,6 @@ internal sealed class DsrP3NidhoggHuman
         var at = Flat(me.Position);
         var far = Vector2.Distance(at, to);
         if (far < 0.01f) return;
-        if (holds is not { } going || Vector2.Distance(going, to) > 0.5f) holds = to;
         var speed = play.Pace == DsrP3HumanPace.Sprinting && far >= SprintsWalksOf ? SprintSpeed : WalkSpeed;
         var next = at + (to - at) / far * MathF.Min(far, speed * delta);
         me.SetPosition(new Placement(new Vector3(next.X, 0f, next.Y), MathF.Atan2(to.X - at.X, to.Y - at.Y)));
