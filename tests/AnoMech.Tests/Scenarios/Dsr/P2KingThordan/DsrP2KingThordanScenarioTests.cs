@@ -422,6 +422,23 @@ public class DsrP2KingThordanScenarioTests
     public void ABashOnWhoeverIsNoTankKills()
         => Phase(MainTank).TeleportAt(53f, to: new(5.9f, -19.3f)).ShouldKillSomeone(P2ActionId.HolyShieldBash);
 
+    // The other tether's holder stands in the line a hair in front of this one's, as two who stand under him do.
+    [Test]
+    public void ATankTakesATetherPastWhoeverHoldsTheOther()
+    {
+        PartyRole? holder = null;
+        var stand = new Vector2(0f, -20f);
+        var hairAhead = stand + 0.3f * Vector2.Normalize(new Vector2(8.66f, 5f) - stand);
+        var pinned = Enumerable.Range(0, 50).Select(i => (53.6f + 0.02f * i, (Action<ScenarioProbe>)(p =>
+        {
+            Put(p, RegenHealer, stand);
+            Put(p, ShieldHealer, hairAhead);
+        })));
+        var run = Broken(CasterDps, new Takeover(53.5f, new(0f, 6f)), 55f,
+            at: [.. pinned, (54.7f, p => holder = PerRole.All.First(role => p.Member(role) == Scenario(p).LastState!.AdelphelsTether!.B))]);
+        Assert.That(holder, Is.EqualTo(OffTank), run.ToString);
+    }
+
     // Taken by King Thordan and not run across: 22 y long.
     [Test]
     public void ABashUnderTwentyFourYalmsKillsATankWithNothingUp()

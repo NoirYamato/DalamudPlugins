@@ -106,21 +106,21 @@ public sealed partial class DsrP2KingThordanScenario
         if (Here(knight) is not { } paladin) return null;
         var spared = PerRole.All.Where(seat => !DsrP2KingThordanState.IsATank(seat) && !state.Leapt.Contains(seat)).Select(Living);
         var first = new[] { Living(role) }.Concat(spared).Concat(PerRole.All.Select(Living)).FirstOrDefault(member => member is not null && member != taken);
-        return first is null ? null : world.Tether(paladin, new OneEach(End.Passable(first), HoldsATether), P2TetherId.HolyShieldBash).SetAutoFaceTarget(true);
+        return first is null ? null : world.Tether(paladin, new OneEach(End.Passable(first), WithoutATether), P2TetherId.HolyShieldBash).SetAutoFaceTarget(true);
     }
 
-    private bool HoldsATether(SimCharacter member)
-        => new[] { state.AdelphelsTether, state.JanlenouxsTether }.Any(tether => tether is { IsActive: true } && tether.B == member);
+    private List<SimCharacter> WithoutATether()
+    {
+        var holders = new[] { state.AdelphelsTether, state.JanlenouxsTether }.Where(tether => tether is { IsActive: true }).Select(tether => tether!.B).ToList();
+        return PerRole.All.Select(Living).OfType<SimCharacter>().Where(member => !holders.Contains(member)).ToList();
+    }
 
-    // Passes to whoever steps into the line, unless they hold the other paladin's: the tanks run through each other's to
-    // cross over. UNVERIFIED: that nobody can be made to take both.
-    private sealed class OneEach(DynamicEnd passes, Predicate<SimCharacter> holdsOne) : DynamicEnd
+    // Passes to whoever steps into the line, looking past whoever holds the other paladin's: the tanks run through each
+    // other's to cross over, and the first two holders stand on one spot. UNVERIFIED: that nobody can be made to take both.
+    private sealed class OneEach(DynamicEnd passes, Func<List<SimCharacter>> withoutOne) : DynamicEnd
     {
         public override SimCharacter? Resolve(SimCharacter? self, SimCharacter? other, TetherContext ctx)
-        {
-            var next = passes.Resolve(self, other, ctx);
-            return self is not null && next is not null && next != self && holdsOne(next) ? self : next;
-        }
+            => passes.Resolve(self, other, ctx with { Party = new CharacterFind<SimCharacter>(withoutOne()) });
     }
 
     private void TheDiversLeap()
