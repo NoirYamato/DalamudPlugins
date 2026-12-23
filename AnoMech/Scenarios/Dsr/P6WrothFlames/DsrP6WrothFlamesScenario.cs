@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
@@ -42,6 +43,19 @@ public sealed class DsrP6WrothFlamesScenario : IScenario
     private DsrP6WrothFlamesState state = null!;
     private SimEnemy? nidhogg, hraesvelgr;
     private readonly List<Vector3> burningFires = new();
+
+    // The whole phase plays this drill's orbs, fires, flames and Hot Wing or Tail as its own: from Attach on, on its
+    // dragons and its roll, with its own Flame Blast and Entangled Pyre.
+    internal EnemyAction FlameBlastAction { get; init; } = Actions.FlameBlast;
+    internal EnemyAction EntangledPyreAction { get; init; } = Actions.EntangledPyre;
+
+    internal void Attach(SimWorld itsWorld, DsrP6WrothFlamesState itsState, SimEnemy? itsNidhogg)
+    {
+        world = itsWorld;
+        state = itsState;
+        nidhogg = itsNidhogg;
+        burningFires.Clear();
+    }
 
     public void Run(SimWorld worldParam, int? selectedAi)
     {
@@ -115,7 +129,7 @@ public sealed class DsrP6WrothFlamesScenario : IScenario
         world.Party.Get(state.Atonement)?.AddStatus(StatusId.MortalAtonement, 98.9f);
     }
 
-    private void HandOutFlames()
+    internal void HandOutFlames()
     {
         foreach (var role in state.Holding(WrothFlame.Spreading))
             world.Party.Get(role)?.AddStatus(StatusId.SpreadingFlames, 23f);
@@ -143,7 +157,7 @@ public sealed class DsrP6WrothFlamesScenario : IScenario
             ? target
             : world.Party.ActiveMembers().FirstOrDefault(m => m.IsAlive());
 
-    private void SpawnOrbs(int wave)
+    internal void SpawnOrbs(int wave)
     {
         foreach (var spot in state.Orbs(wave))
             world.SpawnEnemy(new EnemySpawnConfig(
@@ -155,16 +169,16 @@ public sealed class DsrP6WrothFlamesScenario : IScenario
                 LayoutId: LayoutId.ScarletPrice));
     }
 
-    private void FlameBlast(int wave)
+    internal void FlameBlast(int wave)
     {
         var spots = state.Orbs(wave);
         foreach (var orb in world.Children.OfType<SimEnemy>().Where(e => e.BNpcBaseId == BNpcBaseId.ScarletPrice && e.IsAlive()).ToList())
             if (spots.Any(spot => Vector3.Distance(spot, orb.Position) < 1f))
-                orb.Cast(Actions.FlameBlast);
+                orb.Cast(FlameBlastAction);
     }
 
     // Each hit drops a fire under its target about a second later, wherever they have walked to.
-    private void LeaveFireWhereAkhMornLanded(ActionResolved resolved)
+    internal void LeaveFireWhereAkhMornLanded(ActionResolved resolved)
     {
         if (resolved.Action.ActionId is not (ActionId.AkhMorn or ActionId.AkhMornFollowUp)) return;
         if (resolved.Hits.FirstOrDefault() is not { } target) return;
@@ -191,7 +205,7 @@ public sealed class DsrP6WrothFlamesScenario : IScenario
         });
     }
 
-    private void BleedWhoeverStandsInAFire()
+    internal void BleedWhoeverStandsInAFire()
     {
         foreach (var member in world.Party.ActiveMembers().Where(m => m.IsAlive() && burningFires.Any(f => Vector3.Distance(m.Position, f) <= FireReach)).ToList())
         {
@@ -200,13 +214,13 @@ public sealed class DsrP6WrothFlamesScenario : IScenario
         }
     }
 
-    private void HotTail()
+    internal void HotTail()
     {
         nidhogg?.Cast(ActionId.HotTail, animationLock: 3.6f);
         nidhogg?.CastFromHelper(Actions.HotTailHit);
     }
 
-    private void HotWing()
+    internal void HotWing()
     {
         nidhogg?.Cast(ActionId.HotWing, animationLock: 3.6f);
         foreach (var side in new[] { -1f, 1f })
@@ -214,7 +228,7 @@ public sealed class DsrP6WrothFlamesScenario : IScenario
     }
 
     // As they run out, or at once when their holder dies; a dead Entangled holder sets off the Pyre.
-    private void FlamesGoOff(StatusLost lost)
+    internal void FlamesGoOff(StatusLost lost)
     {
         if (lost.Reason is not (StatusLossReason.Expired or StatusLossReason.Died)) return;
         var holder = lost.Holder;
@@ -222,17 +236,17 @@ public sealed class DsrP6WrothFlamesScenario : IScenario
         {
             (StatusId.SpreadingFlames, _) => Actions.SpreadingFlames,
             (StatusId.EntangledFlames, StatusLossReason.Expired) => Actions.EntangledFlames,
-            (StatusId.EntangledFlames, _) => Actions.EntangledPyre,
+            (StatusId.EntangledFlames, _) => EntangledPyreAction,
             _ => null,
         };
         if (action is null) return;
         world.Events.Add(FlamesGoOffAfterLoss, () => nidhogg?.CastFromHelper(action, originator: holder));
     }
 
-    private void EntangledPyreOnALoneHolder(ActionResolved resolved)
+    internal void EntangledPyreOnALoneHolder(ActionResolved resolved)
     {
         if (resolved.Action.ActionId == ActionId.EntangledFlames && resolved.Hits.Count == 1)
-            nidhogg?.CastFromHelper(Actions.EntangledPyre, at: resolved.Origin);
+            nidhogg?.CastFromHelper(EntangledPyreAction, at: resolved.Origin);
     }
 
     private void MortalVowRunsOut()

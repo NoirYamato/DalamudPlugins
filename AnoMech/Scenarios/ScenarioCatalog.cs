@@ -3,7 +3,7 @@ using System.Linq;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
 using AnoMech.Scenarios.Dsr.P5DeathOfTheHeavens;
 using AnoMech.Scenarios.Dsr.P5WrathOfTheHeavens;
-using AnoMech.Scenarios.Dsr.P6WrothFlames;
+using AnoMech.Scenarios.Dsr.P6NidhoggHraesvelgr;
 using AnoMech.Scenarios.Dsr.P7ExaflaresEdge;
 using AnoMech.Scenarios.Fru.P1Fatebreaker;
 using AnoMech.Scenarios.Fru.P2Usurper;
@@ -100,7 +100,7 @@ public sealed class ScenarioCatalog
         new DsrP3NidhoggScenario(),
         new DsrP5WrathOfTheHeavensScenario(),
         new DsrP5DeathOfTheHeavensScenario(),
-        new DsrP6WrothFlamesScenario(),
+        new DsrP6NidhoggHraesvelgrScenario(),
         new DsrP7ExaflaresEdgeScenario(),
         new TeaP1LivingLiquidScenario(),
         new TeaP2BjccScenario(),

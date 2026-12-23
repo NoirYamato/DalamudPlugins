@@ -7,6 +7,7 @@ namespace AnoMech.Scenarios;
 // pick there, since its settings are another scenario's.
 internal static class ScenarioRenames
 {
+    private const string Dsr = "Dragonsong's Reprise — ";
     private const string Top = "The Omega Protocol — ";
     private const string Umad = "Dancing Mad — ";
 
@@ -17,6 +18,7 @@ internal static class ScenarioRenames
 
     internal static readonly IReadOnlyDictionary<string, string> FoldedInto = new Dictionary<string, string>
     {
+        [Dsr + "P6 Wroth Flames"] = Dsr + "P6 Nidhogg and Hraesvelgr",
         [Top + "P2 Party Synergy"] = Top + "P2 Omega-M and Omega-F",
         [Top + "P3 Intermission"] = Top + "P3 Omega Reconfigured",
         [Top + "P3 Hello World"] = Top + "P3 Omega Reconfigured",
