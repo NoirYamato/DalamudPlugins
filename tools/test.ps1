@@ -115,7 +115,7 @@ $Buckets = @(
     @{ Name = 'catalog-ucob'; Terms = @("$Catalog&Name~Unending&Name!~Replay"); Seconds = 80; Seeds = 'SunnySeeds'; Phase = 'Ucob' }
     @{ Name = 'catalog-other'; Terms = @("$Catalog&Name!~Dancing&Name!~Protocol&Name!~Futures&Name!~Alexander&Name!~Refrain&Name!~Unending&Name!~Replay"); Seconds = 9; Seeds = 'SunnySeeds' }
     @{ Name = 'pause'; Terms = @('FullyQualifiedName~GamePauseTests'); Seconds = 79; Seeds = 'PauseSeeds' }
-    @{ Name = 'rest'; Terms = @(); Seconds = 325; QuickSeconds = 301 }
+    @{ Name = 'rest'; Terms = @(); Seconds = 405; QuickSeconds = 381 }
 )
 
 # Heavy human suites: every seat scripted through every roll.

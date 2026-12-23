@@ -276,6 +276,10 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
 - upstream's `Direction` (`Scenarios/ScenarioStates.cs`) names its constructor's parameter for its property
   (`radiansFromNorth`), so `System.Text.Json` reads one back: a row of it (UMAD's P2 Forsaken and P4 Kefka Says, TOP's
   Run: Dynamis) kept in a setup or sent to peers failed the whole scenario's settings as they were read;
+- upstream's `ScenarioSettingsSync` leaves out only the rows it can't read, not the whole scenario's settings (Setup
+  memory and Rotate);
+- in upstream's `SimEnemy`, a target or a `SetTargetable` given before the client has the enemy, or the target, goes out
+  once it does (Sent before a spawn lands, below);
 - test support for runs back to back: `FakeFramework` models `RunOnTick` on a clock `FakeGame.Frame` moves,
   `TimelineScenario` takes settings overrides and conflicts, and `tests/AnoMech.Tests/Support/PracticeRun.cs`;
 - `tools/upstream-check.ps1`, a preview of merging an AnoMech ref (below);
@@ -475,7 +479,7 @@ detached worktree.
     `Fru` and `Dmu`, their sunny days' buckets included; only `TeaP3` and `TeaP4` are a `-Phase`, so the others drop out of every
     phase's run. `fru`'s 250 s is an estimate, from its 187 s in a cloud process of its own scaled as above, and the
     rest's lost upstream's FRU tests' 20 s; `dmu`'s and `catalog-dmu`'s are their times beside `fru`'s in the cloud, scaled as it
-    was, and the rest's lost the DMU drills' 28 s: refresh all of them from a cloud gate's times scaled as above.
+    was, and the rest's lost the DMU drills' 28 s and gained `ShownEnemiesTests`' 80 s: refresh all of them from a cloud gate's times scaled as above.
     Upstream's ignored `LinkInterruptionTests` (Merging) have no bucket: they fall to the rest, skipped. Upstream's DSR
     P3 Nidhogg, from v0.5.2.0, has none either: its sunny days fall to `catalog-other`, its pause sweep to `pause`,
     its `PeerParityTests` cases to `peer-parity` and its `DebugBotReplayTests` cases to `debug-bot-replay`, and its
@@ -1094,8 +1098,10 @@ stays through the freeze and Drill's replay.
   showed "Random" over restored debuffs; it reads the pick back now too.
 - A row's value must survive `ScenarioSettingsSync`'s plain JSON both ways: one that can't be written (upstream's
   `GlitchType`, which holds a predicate) drops the scenario's kept setup and its sync, and one that can't be read back
-  drops the whole scenario's settings as they are read. NoirMech's whole phases show such a row as an enum of their
+  is left as it is while the rest are read. NoirMech's whole phases show such a row as an enum of their
   own (TOP P2's `TopP2Glitch`, Run: Dynamis's `TopP5SigmaGlitch`) and turn it into the part's value.
+- A row whose type changes under a kept name (DMU P4's `BlizzardReal`, a list in the drill and one pick in the phase) is
+  lost from the setups kept before, that row alone (`ScenarioSettingsSyncTests`, `SetupMemoryTests`).
 - Rotate, a Role pick: tanks alternate MT and OT and melee M1 and M2 on each local run, from the seat Auto gives;
   healers and ranged keep their job's seat. Start seats the run through a `RotatingPartyProvider` on
   `RunController.Seats`, asked again for every run started from it, so Auto-restart and Drill's fresh rolls rotate
@@ -1127,6 +1133,19 @@ stays through the freeze and Drill's replay.
   type that names its own values, such as `Direction.N`, set to one of them; TEA P4's alpha
   and beta rows come back without its pins; what a session keeps; Rotate's seat across a restart; a setup kept under a
   renamed entry's old name) and `SeatRotationTests`.
+
+## Sent before a spawn lands
+The client has a spawned actor only 2 to 6 frames after its spawn packet, and drops every actor control and cast sent to
+it before (`SimNpc.PacketSpawnPending`; `FakeBattleCharas.PacketSpawnFrames` models it, 0 frames unless a test asks).
+- `SimEnemy` holds back its target and whether it can be targeted until the client has it, so a scenario may give both on
+  the spawn's own frame. `ShownEnemiesTests` plays every strat on the menu and every later start with spawns landing
+  late, and holds what each enemy shows to what the sim has. The `OnceThere` calls and the looks for a landed boss that
+  some phases still wrap a target in are no longer needed for it.
+- Anything else sent that early is still dropped, so wait for the spawn: a timeline through `Warps.Play` (a model spawned
+  `HiddenUntilShown` stays unseen without its warp in, as Ifrit's dashing clones in UWU P2 and P4 did,
+  `UwuIfritsClonesTests`), a cast or a model state through an `OnceThere`, or give it in the spawn itself.
+- Left dropped: the warp in of TOP P5 Delta's arm units (upstream's; they are spawned visible) and timeline 449 on UWU
+  P3's four helpers (0.09 s after their spawn, as the logs have it, UNVERIFIED that it draws anything).
 
 ## TOP P1
 `Scenarios/Top/P1Omega/`, "Omega", in NoirMech's `TopZone.P1` phase (weather 77 UNVERIFIED, BGM 962), first under TOP:

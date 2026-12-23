@@ -106,8 +106,8 @@ public sealed class SimEnemy : SimNpc
     private readonly SimulatedMotion motion;
 
     // SpawnConfig.Targetable is only the spawn-time default.
-    private bool desiredTargetable;
-    public bool Targetable => desiredTargetable;
+    private bool? desiredTargetable;
+    public bool Targetable => desiredTargetable ?? false;
 
     // Diagnostic: EnableDraw/IsVisible don't say whether each equipment/body model slot
     // finished streaming; logged shortly after spawn and again a few seconds later.
@@ -195,8 +195,8 @@ public sealed class SimEnemy : SimNpc
     protected override void OnPacketSpawned(IBattleCharaProxy chara)
     {
         var targetableBefore = chara.TargetableStatus;
-        if (SpawnConfig.Targetable) // enemies spawn untargettable
-            SetTargetable(SpawnConfig.Targetable);
+        // Enemies spawn untargetable, and the client drops a change sent before it has them.
+        if (desiredTargetable ?? SpawnConfig.Targetable) SetTargetable(true);
         // Retail engages enemies ~0.8s into the pull and adds on arrival; the sim has no pre-pull,
         // so they are engaged from their spawn.
         if (SpawnConfig.Engaged)
@@ -254,19 +254,20 @@ public sealed class SimEnemy : SimNpc
         Target = target;
         followsTarget = follow;
         followSpeed = speed;
-        if (target == null)
-        {
-            ActorControl.ClearTarget();
-        }
-        else
-        {
-            ActorControl.SetTarget(target.GameObjectId);
+        ShowTarget();
+        if (target != null && follow) Follow(target, speed);
+    }
 
-            if (follow)
-            {
-                Follow(target, speed);
-            }
-        }
+    // The client drops a target sent before it has this actor or the one it is on, so one given that early goes out
+    // once it has both.
+    private bool targetUnshown;
+
+    private void ShowTarget()
+    {
+        targetUnshown = PacketSpawnPending || Target is SimNpc { PacketSpawnPending: true };
+        if (targetUnshown) return;
+        if (Target is { } target) ActorControl.SetTarget(target.GameObjectId);
+        else ActorControl.ClearTarget();
     }
 
     // Off by default: the scenario picks every target itself.
@@ -420,6 +421,7 @@ public sealed class SimEnemy : SimNpc
     public override void Tick(float deltaSeconds)
     {
         base.Tick(deltaSeconds);
+        if (targetUnshown) ShowTarget();
         TickTimelineWatch(deltaSeconds);
         TickPacketSpawnCheckpoints();
 

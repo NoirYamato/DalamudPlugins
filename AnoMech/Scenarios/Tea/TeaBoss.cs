@@ -151,13 +151,13 @@ public sealed class TeaBoss(SimWorld world, TeaBossWalk walk)
         WalkAfterATargetOutOfReach();
     }
 
-    // The client has a spawned actor only some frames after its spawn and drops what is written to it before: a boss
-    // turned to its target that early is shown it again once it is there.
+    // A target given before the client has the boss waits here for it: the enemy itself would show it as the boss comes,
+    // held by then or not.
     private void TurnToItsTarget()
     {
         if (Enemy is not { } enemy || !enemy.IsAlive() || Target is not { } target || !target.IsAlive()) return;
         hasYetToBeShownItsTarget = enemy.PacketSpawnPending;
-        enemy.SetTarget(target, follow: false);
+        if (!hasYetToBeShownItsTarget) enemy.SetTarget(target, follow: false);
         enemy.KeepFacing(target);
     }
 

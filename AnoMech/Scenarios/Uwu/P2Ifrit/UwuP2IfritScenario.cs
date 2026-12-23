@@ -386,7 +386,7 @@ public sealed class UwuP2IfritScenario : IScenario, IStartsFromAPart
         foreach (var bearing in new[] { 180f, 90f })
         {
             if (SpawnClone(bearing, blue: false) is not { } clone) continue;
-            clone.PlayActionTimeline(ActionTimelineId.WarpEnd);
+            Warps.Play(world, clone, ActionTimelineId.WarpEnd);
             world.Events.Add(DashCloneCastsAfterItsWarp, () => clone.Cast(Actions.CrimsonCyclone));
             world.Events.Add(DashCloneCastsAfterItsWarp + DashCloneLeavesAfterItsCast, () => clone.Despawn());
         }
@@ -400,7 +400,7 @@ public sealed class UwuP2IfritScenario : IScenario, IStartsFromAPart
             var bearing = state.NailBearings[dash];
             var blue = dash == state.BlueDash;
             if (SpawnClone(bearing, blue) is not { } clone) continue;
-            clone.PlayActionTimeline(ActionTimelineId.WarpEnd);
+            Warps.Play(world, clone, ActionTimelineId.WarpEnd);
             var castIn = WokenDashCasts[dash] - clock.Now;
             world.Events.Add(castIn, () => clone.Cast(Actions.CrimsonCyclone));
             world.Events.Add(castIn + DashCloneLeavesAfterItsCast, () => clone.Despawn());

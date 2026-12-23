@@ -214,7 +214,7 @@ public sealed partial class UwuP4UltimaScenario
             foreach (var edge in RouletteDashes)
             {
                 if (SpawnIfritsClone(edge) is not { } clone) continue;
-                clone.PlayActionTimeline(ActionTimelineId.WarpEnd);
+                Warps.Play(world, clone, ActionTimelineId.WarpEnd);
                 When(IfritDashes - PrimalArrives, () => clone.Cast(Actions.CrimsonCyclone));
                 When(IfritsClonesHide - PrimalArrives, () => clone.Despawn());
             }

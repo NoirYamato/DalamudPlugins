@@ -5,7 +5,7 @@ namespace AnoMech.Tests;
 
 public class ScenarioCatalogTests
 {
-    private static IEnumerable<TestCaseData> ScenarioStrats()
+    internal static IEnumerable<TestCaseData> ScenarioStrats()
         => from scenario in ScenarioCatalog.Create().Scenarios
            from strat in scenario.AiStrats.Select((ai, index) => (ai, index))
            select new TestCaseData(scenario.GetType(), strat.index)

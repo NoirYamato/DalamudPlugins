@@ -54,6 +54,10 @@ internal sealed record ScenarioRunOptions
     // The run goes on past its finish and the freeze, until a probe calls Stop.
     public bool RunUntilStopped { get; init; }
 
+    // How many frames each spawned actor takes to arrive (FakeBattleCharas.PacketSpawnFrames), the run's first ones
+    // included; none by default.
+    public (int Min, int Max) SpawnFrames { get; init; }
+
     // Host runs the sim as a multiplayer host does, with no peers.
     public SessionMode Mode { get; init; } = SessionMode.Local;
 }
@@ -81,6 +85,7 @@ internal sealed record ScenarioRun(
         options ??= new ScenarioRunOptions();
         var fake = FakeGame.Install();
         fake.UserActions.Enabled = options.UserActionsEnabled;
+        fake.BattleCharas.PacketSpawnFrames = options.SpawnFrames;
         Game? game = null;
         var log = TraceLog.Create(() => game?.World.Events.Elapsed ?? 0f);
         fake.Timeline.Clock = () => game?.World.Events.Elapsed ?? 0f;

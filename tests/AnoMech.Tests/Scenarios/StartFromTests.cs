@@ -137,7 +137,7 @@ public class StartFromTests
         var failures = Enumerable.Range(0, seeds)
             .Select(_ => ScenarioRun.Execute(scenarioType, 0, Random.Shared.Next(), new ScenarioRunOptions
             {
-                Overrides = overrides => StartFromProperty(overrides)!.SetValue(overrides, Enum.Parse(PartType(overrides), part)),
+                Overrides = From(part),
             }))
             .Where(run => !run.Passed)
             .ToList();
@@ -161,12 +161,16 @@ public class StartFromTests
         });
     }
 
-    private static IEnumerable<TestCaseData> LaterStarts()
+    internal static IEnumerable<TestCaseData> LaterStarts()
         => from scenario in ScenarioCatalog.Create().Scenarios
            let property = StartFromOf(scenario)
            where property is not null
            from part in Enum.GetNames(Nullable.GetUnderlyingType(property.PropertyType)!).Skip(1)
            select new TestCaseData(scenario.GetType(), part).SetName($"{scenario.FullName()} from {part}");
+
+    // ScenarioRunOptions.Overrides for a run from the part so named.
+    internal static Action<object> From(string part)
+        => overrides => StartFromProperty(overrides)!.SetValue(overrides, Enum.Parse(PartType(overrides), part));
 
     private static PropertyInfo? StartFromOf(IScenario scenario)
         => scenario.SettingsOverrides is { } overrides ? StartFromProperty(overrides) : null;
