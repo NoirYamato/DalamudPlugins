@@ -277,6 +277,22 @@ public class DsrP3NidhoggScenarioTests
         else Assert.That(run.Deaths.Select(death => (death.Role, death.ActionId)), Does.Contain((OffTank, (uint?)ActionId.SoulTether)), run.ToString);
     }
 
+    // With "Require tank mitigation", which only holds a human tank to it.
+    [TestCase(false, new uint[0])]
+    [TestCase(false, new[] { Rampart })]
+    [TestCase(true, new[] { Rampart, Sentinel })]
+    [TestCase(true, new[] { HallowedGround })]
+    public void AHumanTankNeedsHalfOfASoulTetherMitigated(bool lives, uint[] pressed)
+    {
+        var run = Play(OffTank, p =>
+        {
+            if (p.Crossed(86f)) TopP6HumanMitigation.PressNow(p.World, pressed);
+            if (p.Crossed(88f)) p.Member(OffTank)!.SetPosition(NorthOfHim);
+        }, takeovers: [new Takeover(84.4f, null)], mitigationChecks: true);
+
+        Assert.That(run.Deaths.Select(death => (death.Role, death.ActionId)), lives ? Is.Empty : Is.EqualTo(new[] { (OffTank, (uint?)ActionId.SoulTether) }), run.ToString);
+    }
+
     // A bot stays off both while the human tank keeps them under its invulnerability, wherever in the middle it stands.
     [TestCase(MainTank)]
     [TestCase(OffTank)]
@@ -438,6 +454,22 @@ public class DsrP3NidhoggScenarioTests
         PerRole.All.Select(role => p.Member(role)!.ActiveStatusSnapshot.Where(s => s.StatusId == StatusId.FireResistanceDownII).Select(s => s.RemainingTime).FirstOrDefault()).ToArray(),
         Nidhogg(p)!.Rotation, Nidhogg(p)!.Targetable);
 
+    [TestCase(DsrP3NidhoggPart.DiveFromGrace)]
+    [TestCase(DsrP3NidhoggPart.LastStand)]
+    public void TwoPairsOfDragonsFightEachOtherFarToTheSouthOutOfReach(DsrP3NidhoggPart part)
+    {
+        List<SimEnemy> dragons = [];
+        var run = Play(CasterDps, p =>
+        {
+            if (p.Crossed(9f)) dragons = p.World.Children.OfType<SimEnemy>().Where(enemy => enemy.BNpcBaseId is 13564 or 13568 or 13569).ToList();
+        }, o => o.StartFrom = part);
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(dragons.Select(dragon => (dragon.BNpcBaseId, dragon.Targetable, dragon.InEnemyList)).Order(),
+            Is.EqualTo(new[] { (13564u, false, false), (13564u, false, false), (13568u, false, false), (13569u, false, false) }));
+        Assert.That(dragons.Select(dragon => dragon.Position.Z), Is.All.GreaterThan(70f));
+    }
+
     [Test]
     public void ALaterStartStandsAsAWholeRunDoesThen([Values(DsrP3NidhoggPart.Drachenlance, DsrP3NidhoggPart.LastStand)] DsrP3NidhoggPart part,
         [Values(LpduStrat, NaStrat)] int strat)
@@ -461,7 +493,7 @@ public class DsrP3NidhoggScenarioTests
     }
 
     private static ScenarioRun Play(PartyRole player, Action<ScenarioProbe> probe, Action<DsrP3NidhoggStateOverrides>? tweak = null, int strat = NaStrat,
-        IReadOnlyList<Takeover>? takeovers = null, float? stopAt = null)
+        IReadOnlyList<Takeover>? takeovers = null, float? stopAt = null, bool mitigationChecks = false)
         => ScenarioRun.Execute(typeof(DsrP3NidhoggScenario), strat, 7, new ScenarioRunOptions
         {
             PlayerRole = player,
@@ -474,9 +506,10 @@ public class DsrP3NidhoggScenarioTests
             StopAt = stopAt,
             Probe = probe,
             WriteArtifactsOnFailure = false,
+            UserActionsEnabled = mitigationChecks,
         });
 
-    private const uint HallowedGround = 30, Holmgang = 43;
+    private const uint HallowedGround = 30, Holmgang = 43, Rampart = 7531, Sentinel = 17;
     private static readonly Vector3 NorthOfHim = new(4f, 0f, -10f);
 
     private static void Press(ScenarioProbe p, uint actionId)

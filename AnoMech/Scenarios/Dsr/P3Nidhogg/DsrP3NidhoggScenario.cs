@@ -66,6 +66,8 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
     private const float LastDiveBurnsUntil = 72.92f;
     private const float CountedTowersBurnUntil = 92.11f;
 
+    private const float FallsAt = 115.15f;
+
     private const float DueSouth = 0f;
     // UNVERIFIED: how his fall looks. He is out of sight 4.2 s after it.
     private const float CorpseFadesAfter = 2.5f;
@@ -76,6 +78,7 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
     private int broadcastDiveTowerRounds;
     private DsrMistakes mistakes = null!;
     private HeardInvulnerabilities? heard;
+    private DsrP3BackgroundBattle background = null!;
     private SimEnemy? nidhogg;
     private readonly List<SimEnemy> clones = new();
     private readonly Dictionary<PartyRole, SimEnemy> jumpClones = new();
@@ -92,6 +95,7 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
         heard?.Dispose();
         heard = new HeardInvulnerabilities(world);
         broadcastDiveTowerRounds = 0;
+        background = new DsrP3BackgroundBattle(world);
         clones.Clear();
         jumpClones.Clear();
         diveClones.Clear();
@@ -104,6 +108,8 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
         clock.Add(0.50f, SpawnNidhogg);
         clock.Add(0.50f, SpawnClones);
         clock.Add(1.13f, () => world.Map.AddEffect(HraesvelgrAppears, Hraesvelgr));
+        clock.Add(1.13f, background.Arrive);
+        background.SwingUntil(clock, FallsAt);
         clock.Add(3.00f, () => nidhogg?.Cast(ActionId.FinalChorus, animationLock: 5.1f));
         clock.Add(3.00f, () => nidhogg?.SetVisibleInEnemyList(true));
         clock.Add(3.37f, () => nidhogg?.SetTarget(MainTank, follow: false));
@@ -163,7 +169,7 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
         clock.Add(108.09f, () => nidhogg?.Cast(ActionId.Drachenlance, animationLock: 2.1f));
         clock.Add(108.16f, () => nidhogg?.CastFromHelper(Actions.DrachenlanceCleave, at: new Placement(nidhogg.Position, DueSouth)));
         clock.Add(113.10f, () => nidhogg?.Cast(ActionId.RevengeOfTheHorde));
-        clock.Add(115.15f, () => nidhogg?.Defeat(CorpseFadesAfter));
+        clock.Add(FallsAt, () => nidhogg?.Defeat(CorpseFadesAfter));
     }
 
     // Each player's own client stops its music, on its own setting of where the run starts.
@@ -195,6 +201,7 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
                 : new Placement(Vector3.Zero, MathF.PI));
         }
         world.Map.AddEffect(HraesvelgrIsThere, Hraesvelgr);
+        background.Arrive();
         SpawnNidhogg();
         SpawnClones();
         foreach (var order in new[] { 1, 2, 3 }) diveClones[order] = new List<SimEnemy>();

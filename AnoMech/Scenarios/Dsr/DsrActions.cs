@@ -387,10 +387,13 @@ public static class DsrActions
     private static readonly VulnSpec OneSoulTether =
         VulnerableTo(StatusId.SoulTetherTaken) with { Protections = TankPresses.InvulnerabilityStatuses };
 
+    // 249,000 unmitigated on a tank's 97,500 health. UNVERIFIED: how much of it is left to the healers.
+    private const float SoulTetherMitigation = 0.5f;
+
     public static readonly EnemyAction SoulTether = new(ActionId.SoulTether)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [Damage(OneSoulTether, TankBuster), ApplyStatus(StatusId.SoulTetherTaken, 1f)],
+        Effects = [Damage(OneSoulTether, TankBuster.MinMit(SoulTetherMitigation)), ApplyStatus(StatusId.SoulTetherTaken, 1f)],
         Timing = new() { ImpactDelay = 1.16f },
         DeathExplanation = "Soul Tether is a tank buster on whoever holds the tether; one tank takes both only under its invulnerability",
     };
