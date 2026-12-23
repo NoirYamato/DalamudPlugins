@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using AnoMech.Core;
 
 namespace AnoMech.Scenarios;
@@ -35,13 +38,14 @@ public static class ScenarioSettingsSync
     public static bool Apply(object target, string json)
     {
         object? parsed;
+        HashSet<string> unreadable = [];
         try
         {
-            parsed = JsonSerializer.Deserialize(json, target.GetType(), Options);
+            parsed = Read(json, target.GetType(), unreadable);
         }
         catch (Exception e)
         {
-            DiagnosticLog.Warn($"[ScenarioSettingsSync] Could not read {target.GetType().Name} settings from the host: {e.Message}");
+            DiagnosticLog.Warn($"[ScenarioSettingsSync] Could not read {target.GetType().Name} settings: {e.Message}");
             return false;
         }
         if (parsed == null) return false;
@@ -49,7 +53,7 @@ public static class ScenarioSettingsSync
         var applied = 0;
         foreach (var property in target.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
-            if (!property.CanRead || !property.CanWrite || property.GetIndexParameters().Length > 0) continue;
+            if (!property.CanRead || !property.CanWrite || property.GetIndexParameters().Length > 0 || unreadable.Contains(property.Name)) continue;
             object? value;
             try { value = property.GetValue(parsed); }
             catch { continue; }
@@ -70,6 +74,33 @@ public static class ScenarioSettingsSync
         }
         DiagnosticLog.Info($"[ScenarioSettingsSync] Applied {applied} setting(s) from the host to {target.GetType().Name}.");
         return true;
+    }
+
+    // A row whose type has changed since its value was kept fails the read of them all, so then each is tried on its own
+    // and only those that fail are left out.
+    private static object? Read(string json, Type type, HashSet<string> unreadable)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize(json, type, Options);
+        }
+        catch (JsonException) when (JsonNode.Parse(json) is JsonObject values)
+        {
+            foreach (var (name, value) in values.ToList())
+            {
+                try
+                {
+                    new JsonObject { [name] = value?.DeepClone() }.Deserialize(type, Options);
+                }
+                catch (JsonException e)
+                {
+                    DiagnosticLog.Warn($"[ScenarioSettingsSync] Could not read {type.Name}.{name} -- keeping ours: {e.Message}");
+                    unreadable.Add(name);
+                    values.Remove(name);
+                }
+            }
+            return values.Deserialize(type, Options);
+        }
     }
 
     // System.Text.Json takes any number for an enum, defined or not.

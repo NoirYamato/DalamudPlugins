@@ -10,6 +10,8 @@ using AnoMech.Scenarios.Tea.P2Bjcc;
 using AnoMech.Scenarios.Tea.P4PerfectAlexander;
 using AnoMech.Scenarios.Top.P5Delta;
 using AnoMech.Scenarios.Top.P6Gauntlet;
+using AnoMech.Scenarios.Umad.P4KefkaSays;
+using AnoMech.Scenarios.Umad.P4KefkaSaysPhase;
 
 namespace AnoMech.Tests;
 
@@ -110,6 +112,29 @@ public class SetupMemoryTests
         var loaded = SetupMemory.Load(path);
 
         Assert.That(loaded.Scenarios.Keys, Is.EquivalentTo(new[] { "The Omega Protocol — P5 Sigma" }));
+    }
+
+    // DMU P4 took over the name of upstream's drill, whose Blizzard row held each of the five casts. A setup kept for the
+    // drill gives the phase every other row they share.
+    [Test]
+    public void ASetupKeptWhileP4KefkaSaysWasADrillComesBackButForTheRowThatChanged()
+    {
+        var drill = new UmadP4KefkaSaysStateOverrides { ExdeathCast1Real = false, ExdeathCast2 = ExdeathCast2Mode.OppositeTo1, InfernoFirst = true };
+        drill.BlizzardReal[0] = true;
+        var restarted = new UmadP4KefkaSaysPhaseScenario();
+        var memory = new SetupMemory();
+        memory.Scenarios["Dancing Mad — P4 Kefka Says"] = new ScenarioSetup { Settings = ScenarioSettingsSync.Serialize(drill) };
+        memory.Save(path);
+
+        SetupMemory.Load(path).Find(restarted)!.RestoreSettings(restarted);
+
+        var back = (UmadP4KefkaSaysPhaseStateOverrides)restarted.SettingsOverrides!;
+        Assert.Multiple(() =>
+        {
+            Assert.That((back.ExdeathCast1Real, back.ExdeathCast2, back.InfernoFirst),
+                Is.EqualTo(((bool?)false, ExdeathCast2Mode.OppositeTo1, (bool?)true)));
+            Assert.That(back.BlizzardReal, Is.Null);
+        });
     }
 
     // Every scenario's settings, each set away from its default, are the same after a save and a load.
