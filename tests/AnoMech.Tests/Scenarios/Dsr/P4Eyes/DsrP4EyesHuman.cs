@@ -123,10 +123,11 @@ internal sealed class DsrP4EyesHuman
         if (yellowsUp && red != PopsYellow) return Aside(Vector2.Zero);
         if (yellowsUp && seen < DsrP4EyesLpduAi.LeaveForTheOrbsAt && !me.HasStatus(P4StatusId.BoundAndDetermined)) return Aside(Opening[(int)play.Seat]);
         var burning = me.HasStatus(StatusId.FireResistanceDownII);
+        if (burning && !burned) poppedAt = scenario.Clock.Now;
+        burned = burning;
         if (!red) return burning || seen >= DsrP4EyesLpduAi.StepIntoBlueAt ? Aside(new Vector2(-3.5f, Corner % 2 == 0 ? -1.6f : 1.6f)) : Aside(PassOn[Corner]);
-        if (burning && PopsYellow) return seen >= PoppedAt(p) + 1.1f ? Aside(PassOn[Corner]) : Flat(me.Position);
-        if (burning) return Flat(me.Position);
-        if (PopsYellow)
+        if (burning) return poppedAt < DsrP4EyesScenario.BlueReadyAt - 1f && seen >= poppedAt + 1.1f ? Aside(PassOn[Corner]) : Flat(me.Position);
+        if (yellowsUp && PopsYellow)
         {
             var side = Corner < 2 ? 1f : -1f;
             return Aside(new Vector2(side * (seen < DsrP4EyesLpduAi.StepIntoYellowAt ? 13.4f : 15.2f), Corner % 2 == 0 ? -0.8f : 1.5f));
@@ -135,12 +136,7 @@ internal sealed class DsrP4EyesHuman
     }
 
     private float poppedAt = float.PositiveInfinity;
-
-    private float PoppedAt(ScenarioProbe p)
-    {
-        if (float.IsPositiveInfinity(poppedAt) && p.Member(play.Seat)!.HasStatus(StatusId.FireResistanceDownII)) poppedAt = scenario.Clock.Now;
-        return poppedAt;
-    }
+    private bool burned;
 
     // Red players hold a spot of the column, blue ones a place at the blue eye. After each of the first three pairs the two
     // hit step into the eye as the two whose turn it is step out to them, the more northern to the more northern.
