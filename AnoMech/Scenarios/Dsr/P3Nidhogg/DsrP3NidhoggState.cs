@@ -39,6 +39,9 @@ public sealed class DsrP3NidhoggState
     public int TetherTower { get; }
     // Who the first Drachenlance is aimed at. Only the host reads it, so a peer's copy keeps the default.
     public PartyRole FirstDrachenlanceTarget { get; }
+    // Whom Nidhogg's Soul Tether and the clone's start on. Only the host reads them, as above.
+    public PartyRole NidhoggsTetherOn { get; }
+    public PartyRole ClonesTetherOn { get; }
 
     // Where the run starts (Start from), and when that is on the phase's clock. A peer's copy takes its own synced
     // setting.
@@ -71,6 +74,7 @@ public sealed class DsrP3NidhoggState
         CounterTowerSoakers = rng.Shuffle(CounterTowerShapes[overrides.CounterTowerShape ?? rng.Next(CounterTowerShapes.Length)]).ToList();
         TetherTower = overrides.TetherTower ?? rng.Next(4);
         FirstDrachenlanceTarget = overrides.FirstDrachenlanceTarget ?? rng.NextRole();
+        (NidhoggsTetherOn, ClonesTetherOn) = RollTethered(rng, overrides);
         StartsWith = StartFromSetting.Of(overrides.StartFrom, DsrP3NidhoggParts.All);
     }
 
@@ -103,6 +107,27 @@ public sealed class DsrP3NidhoggState
         return new DsrP3NidhoggState(
             new Dictionary<PartyRole, int>(order), new Dictionary<PartyRole, JumpKind>(jump), arrows,
             outFirst.ToList(), counterTowerSoakers.ToList(), tetherTower, startsWith);
+    }
+
+    private static (PartyRole Nidhoggs, PartyRole Clones) RollTethered(Rng rng, DsrP3NidhoggStateOverrides overrides)
+    {
+        var rolled = rng.Shuffle(PerRole.All.Where(CanStartTethered).ToList()).ToList();
+        var nidhoggs = overrides.NidhoggsTetherOn is { } first && CanStartTethered(first) ? first
+            : rolled.First(role => role != overrides.ClonesTetherOn);
+        var clones = overrides.ClonesTetherOn is { } second && CanStartTethered(second) && second != nidhoggs ? second
+            : rolled.First(role => role != nidhoggs);
+        return (nidhoggs, clones);
+    }
+
+    public static bool CanStartTethered(PartyRole role) => !role.IsTank();
+
+    // Whom a Soul Tether starts on, given who holds the other: the rolled player; dead, another who is no tank, or a tank
+    // when nobody else is left.
+    public static SimCharacter? TetheredIn(SimParty party, PartyRole rolled, SimCharacter? holdsTheOther)
+    {
+        var free = PerRole.All.Where(role => party.Get(role) is { } member && member.IsAlive() && member != holdsTheOther).ToList();
+        return free.Count == 0 ? holdsTheOther
+            : party.Get(free.Contains(rolled) ? rolled : free.OrderBy(role => role.IsTank()).First());
     }
 
     // The rolled player, or whoever stands closest to Nidhogg if they're dead.
@@ -193,8 +218,7 @@ public sealed class DsrP3NidhoggState
 
     // Each order flips a coin for arrows. When all three land the same, the Thirds' flip is inverted,
     // so all-arrows becomes 1 & 2 and no-arrows becomes 3. That makes 1 & 2 and 3 each 2/8 and the
-    // other four 1/8, which matches 1,850 FFLogs pulls: 3 24.6%, 1 & 2 24.5%, 1 14.2%, 2 & 3 13.3%,
-    // 2 12.6%, 1 & 3 10.8%. Each order gets arrows half the time.
+    // other four 1/8, and gives each order arrows half the time.
     private static int[] RollOrdersWithArrows(Rng rng)
     {
         var first = rng.NextBool();

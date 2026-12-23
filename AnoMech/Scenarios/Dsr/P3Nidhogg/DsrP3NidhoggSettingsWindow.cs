@@ -7,7 +7,8 @@ namespace AnoMech.Scenarios.Dsr.P3Nidhogg;
 
 public sealed class DsrP3NidhoggSettingsWindow
 {
-    private static readonly string[] PartLabels = ["Dive from Grace", "Drachenlance"];
+    private static readonly string[] PartLabels = ["Dive from Grace", "Drachenlance", "Last stand"];
+    private static readonly PartyRole[] MayStartTethered = PerRole.All.Where(DsrP3NidhoggState.CanStartTethered).ToArray();
 
     public DsrP3NidhoggStateOverrides Overrides { get; } = new();
 
@@ -27,7 +28,7 @@ public sealed class DsrP3NidhoggSettingsWindow
         if (SettingsGrid.Begin("##dsrp3nidhogg"))
         {
             Overrides.StartFrom = StartFromSetting.Row("##dsrp3start", Overrides.StartFrom, DsrP3NidhoggParts.All, PartLabels,
-                "Dive from Grace plays the whole phase. Drachenlance begins 2 s before his cleave, after the last Geirskogul lines: him up on the main tank, the party in the north stack and the main tank at its spot, and plays the counted towers and Soul Tethers after it.");
+                "Dive from Grace plays the whole phase. Drachenlance begins 2 s before his cleave, after the last Geirskogul lines: him up on the main tank, the party in the north stack and the main tank at its spot, and plays all that follows. Last stand begins 2 s before his first swing after the Soul Tethers: the main tank holding him south, the party north and the last burns running out, and plays his swings, the second Drachenlance and his fall.");
             SettingsGrid.Row("Arrows on:");
             DrawChoices("arrows", ["1 & 2", "3", "2 & 3", "1", "1 & 3", "2"], [0, 1, 2, 3, 4, 5], Overrides.ArrowPattern, v => Overrides.ArrowPattern = v);
             SettingsGrid.Row("First wheels:");
@@ -40,6 +41,10 @@ public sealed class DsrP3NidhoggSettingsWindow
             DrawChoices("tether", ["NE", "SE", "SW", "NW"], [0, 1, 2, 3], Overrides.TetherTower, v => Overrides.TetherTower = v);
             SettingsGrid.Row("Drachenlance on:");
             DrawChoices("lance", PerRole.All.Select(SettingsGrid.RoleLabel).ToArray(), PerRole.All, Overrides.FirstDrachenlanceTarget, v => Overrides.FirstDrachenlanceTarget = v);
+            SettingsGrid.Row("Nidhogg's tether on:");
+            DrawChoices("tetherboss", MayStartTethered.Select(SettingsGrid.RoleLabel).ToArray(), MayStartTethered, Overrides.NidhoggsTetherOn, v => Overrides.NidhoggsTetherOn = v);
+            SettingsGrid.Row("Clone's tether on:");
+            DrawChoices("tetherclone", MayStartTethered.Select(SettingsGrid.RoleLabel).ToArray(), MayStartTethered, Overrides.ClonesTetherOn, v => Overrides.ClonesTetherOn = v);
             if (solo) DrawPlayerRows();
             SettingsGrid.End();
         }
@@ -78,6 +83,8 @@ public sealed class DsrP3NidhoggSettingsWindow
         Overrides.CounterTowerShape = null;
         Overrides.TetherTower = null;
         Overrides.FirstDrachenlanceTarget = null;
+        Overrides.NidhoggsTetherOn = null;
+        Overrides.ClonesTetherOn = null;
     }
 
     private void ResetPerPlayer()

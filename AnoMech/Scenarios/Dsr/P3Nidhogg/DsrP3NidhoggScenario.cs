@@ -6,6 +6,7 @@ using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Map;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using AnoMech.Multiplayer;
@@ -14,10 +15,10 @@ using Actions = AnoMech.Scenarios.Dsr.DsrActions;
 
 namespace AnoMech.Scenarios.Dsr.P3Nidhogg;
 
-// DSR P3 from Nidhogg's arrival to the auto-attack after the Soul Tether busters: Dive from Grace
-// (three rounds of jumps, the towers they leave, and the Geirskogul lines each tower's clone aims at
-// whoever is closest), the Drachenlance cleave, and the four counted towers with the Soul Tether
-// busters.
+// DSR P3 from Nidhogg's arrival to his fall: Dive from Grace (three rounds of jumps, the towers they
+// leave, and the Geirskogul lines each tower's clone aims at whoever is closest), the Drachenlance
+// cleave, the four counted towers with the Soul Tether busters, then five swings, a second
+// Drachenlance that always goes south, and the enrage he falls two seconds into.
 public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAPart
 {
     public string Name => "Nidhogg";
@@ -35,22 +36,54 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
     public IReadOnlyList<string> SettingsConflicts => settingsWindow.Overrides.Validate().Problems;
     private readonly DsrP3NidhoggSettingsWindow settingsWindow = new();
 
+    // His track begins this long before the run does, and stops as he falls.
+    private const float MusicBeginsBefore = 0.84f;
+    private const ushort NoMusic = 1;
+    private float StartsAt => DsrP3NidhoggParts.FightClock(StartFromSetting.Of(settingsWindow.Overrides.StartFrom, DsrP3NidhoggParts.All));
+    public float BgmSecondsAtStart => StartsAt + MusicBeginsBefore;
+
     private static readonly ushort[] OrderStatus = [StatusId.FirstInLine, StatusId.SecondInLine, StatusId.ThirdInLine];
     private static readonly uint[] OrderLockon = [LockonId.FirstInLine, LockonId.SecondInLine, LockonId.ThirdInLine];
 
     private SimWorld world = null!;
     private PhaseClock clock = null!;
 
-    // The arena piece that comes on with him and stays on through the phase, and the yell he gives with Dive from Grace's
-    // bar. UNVERIFIED: what the piece draws.
-    private const byte NidhoggsArenaPiece = 8;
-    private const uint ArenaPieceComesOn = 0x00020001;
-    private const uint ArenaPieceIsOn = 0x00010001;
+    // The map effect that shows Hraesvelgr, lying in the background to the south from Nidhogg's arrival on, and the yell
+    // Nidhogg gives with Dive from Grace's bar.
+    private const byte Hraesvelgr = 8;
+    private const uint HraesvelgrAppears = 0x00020001;
+    private const uint HraesvelgrIsThere = 0x00010001;
     private const uint AllWillPerish = 13589;
+
+    // Each clone turns to whoever is closest this long before its Geirskogul's bar, and for the last time this long before.
+    private const float LinesTurnBefore = 1f;
+    private const float LinesAimedBefore = 0.6f;
+
+    private static readonly float[] SwingsAt =
+        [10.13f, 13.25f, 16.37f, 65.68f, 68.80f, DsrP3NidhoggParts.LastSwingsAt, 95.43f, 98.56f, 101.68f, 104.80f];
+
+    // When the burns of the last dive's towers and of the counted towers run out.
+    private const float LastDiveBurnsUntil = 72.92f;
+    private const float CountedTowersBurnUntil = 92.11f;
+
+    private const float FallsAt = 115.15f;
+
+    private const float DueSouth = 0f;
+    // Out of sight 6.3 s after he falls. UNVERIFIED: how it looks.
+    private const float CorpseFadesAfter = 4.6f;
+
+    // Where the last dive's towers stand, and its clones after them, when a run starts past it.
+    private static readonly Vector3[] LastDiveTowers = [new(-7.5f, 0f, 0f), new(0f, 0f, 7.5f), new(7.5f, 0f, 0f)];
+
+    private const string ClippedByAJump = "clipped by someone else's jump and thrown into the wall; keep 5 y away from anyone jumping";
+
     private DsrP3NidhoggState state = null!;
     public DsrP3NidhoggState? LastState { get; private set; }
     // Edge-triggers BuildMidRunUpdateMessage.
     private int broadcastDiveTowerRounds;
+    private DsrMistakes mistakes = null!;
+    private HeardInvulnerabilities? heard;
+    private DsrP3BackgroundBattle background = null!;
     private SimEnemy? nidhogg;
     private readonly List<SimEnemy> clones = new();
     private readonly Dictionary<PartyRole, SimEnemy> jumpClones = new();
@@ -63,93 +96,119 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
         state = new DsrP3NidhoggState(world.Rng, world.Party.PlayerRole, settingsWindow.Overrides);
         clock = new PhaseClock(world.Events, state.StartsAt);
         LastState = state;
+        mistakes = new DsrMistakes(world);
+        heard?.Dispose();
+        heard = new HeardInvulnerabilities(world);
         broadcastDiveTowerRounds = 0;
+        background = new DsrP3BackgroundBattle(world);
         clones.Clear();
         jumpClones.Clear();
         diveClones.Clear();
         counterClones.Clear();
+        world.EnforceArenaBoundary(new SquareArena(DsrConstants.Geometry.ArenaHalfWidth),
+            who => who.HasStatus(StatusId.ThrownByAJump) ? ClippedByAJump : DsrZone.PastTheEdge);
         var strat = selectedAi is { } idx && idx < AiStrats.Count ? (DsrP3NidhoggAi)AiStrats[idx] : null;
         strat?.Run(state, world);
         if (state.StartsWith != DsrP3NidhoggPart.DiveFromGrace) world.Events.Add(0f, () => PickUpMidPhase(strat));
 
         clock.Add(0.00f, () => world.Map.BattleTalk(BNpcNameId.WanderingMinstrel, BattleTalkId.MinstrelBeforeNidhogg, 5000, style: BattleTalkStyle.Dark));
         clock.Add(0.50f, SpawnNidhogg);
-        clock.Add(0.50f, SpawnClones);
-        clock.Add(1.50f, () => world.Map.AddEffect(ArenaPieceComesOn, NidhoggsArenaPiece));
+        clock.Add(0.50f, () => SpawnClones([]));
+        clock.Add(1.13f, () => world.Map.AddEffect(HraesvelgrAppears, Hraesvelgr));
+        clock.Add(1.13f, background.Arrive);
+        background.SwingUntil(clock, FallsAt);
         clock.Add(3.00f, () => nidhogg?.Cast(ActionId.FinalChorus, animationLock: 5.1f));
         clock.Add(3.00f, () => nidhogg?.SetVisibleInEnemyList(true));
         clock.Add(3.37f, () => nidhogg?.SetTarget(MainTank, follow: false));
-        clock.Add(3.97f, () => nidhogg?.VoiceLine(VoiceLineId.NidhoggArrives));
-        clock.Add(3.97f, () => nidhogg?.BattleTalk(BattleTalkId.NidhoggArrives, 4000));
+        clock.Add(3.98f, () => nidhogg?.VoiceLine(VoiceLineId.NidhoggArrives));
+        clock.Add(3.98f, () => nidhogg?.BattleTalk(BattleTalkId.NidhoggArrives, 4000));
         clock.Add(5.28f, () => nidhogg?.SetTargetable(true));
         clock.Add(5.32f, () => nidhogg?.CastFromHelper(Actions.FinalChorus));
         clock.Add(8.05f, () => nidhogg?.Face(MainTank));
-        clock.Add(10.02f, () => nidhogg?.BattleTalk(BattleTalkId.NidhoggTaunt, 4000));
-        clock.Add(10.17f, AutoAttack);
-        clock.Add(13.29f, AutoAttack);
-        clock.Add(16.41f, AutoAttack);
+        clock.Add(10.00f, () => nidhogg?.BattleTalk(BattleTalkId.NidhoggTaunt, 4000));
+        foreach (var at in SwingsAt) clock.Add(at, AutoAttack);
 
         clock.Add(18.42f, () => nidhogg?.VoiceLine(VoiceLineId.DiveFromGrace));
         clock.Add(18.42f, () => NpcYells.Say(AllWillPerish, BNpcNameId.Nidhogg, "Nidhogg"));
         clock.Add(18.51f, () => nidhogg?.Cast(ActionId.DiveFromGrace, animationLock: 2.1f));
         clock.Add(18.51f, MarkOrders);
-        clock.Add(24.25f, MarkJumps);
-        clock.Add(25.64f, () => CastGnashAndLash(0));
+        clock.Add(24.27f, MarkJumps);
+        clock.Add(25.65f, () => CastGnashAndLash(0));
         clock.Add(33.16f, () => PlaceJumpClones(1));
         clock.Add(33.32f, () => Jump(1));
         clock.Add(33.48f, () => EyeOfTheTyrant(1));
         clock.Add(36.94f, () => Wheel(0));
         clock.Add(37.28f, () => MoveDiveClonesToTowers(1));
         clock.Add(37.42f, () => RaiseDiveTowers(1));
-        clock.Add(39.99f, () => Wheel(1));
-        clock.Add(41.63f, () => AimGeirskogul(diveClones[1]));
-        clock.Add(42.53f, () => Geirskogul(diveClones[1]));
+        clock.Add(39.98f, () => Wheel(1));
+        GeirskogulFrom(42.53f, () => diveClones[1]);
         clock.Add(43.23f, () => PlaceJumpClones(2));
         clock.Add(43.33f, () => Jump(2));
         clock.Add(47.15f, () => CastGnashAndLash(1));
         clock.Add(47.29f, () => MoveDiveClonesToTowers(2));
         clock.Add(47.43f, () => RaiseDiveTowers(2));
         clock.Add(49.13f, () => Hide(diveClones[1]));
-        clock.Add(51.64f, () => AimGeirskogul(diveClones[2]));
-        clock.Add(52.54f, () => Geirskogul(diveClones[2]));
+        GeirskogulFrom(52.54f, () => diveClones[2]);
         clock.Add(54.22f, () => PlaceJumpClones(3));
-        clock.Add(54.31f, () => Jump(3));
+        clock.Add(54.33f, () => Jump(3));
         clock.Add(54.99f, () => EyeOfTheTyrant(3));
         clock.Add(58.28f, () => MoveDiveClonesToTowers(3));
         clock.Add(58.42f, () => RaiseDiveTowers(3));
-        clock.Add(58.45f, () => Wheel(2));
+        clock.Add(58.46f, () => Wheel(2));
         clock.Add(59.14f, () => Hide(diveClones[2]));
-        clock.Add(61.48f, () => Wheel(3));
-        clock.Add(62.64f, () => AimGeirskogul(diveClones[3]));
-        clock.Add(63.54f, () => Geirskogul(diveClones[3]));
-        clock.Add(65.70f, AutoAttack);
-        clock.Add(68.82f, AutoAttack);
+        clock.Add(61.47f, () => Wheel(3));
+        GeirskogulFrom(63.54f, () => diveClones[3]);
 
-        clock.Add(69.60f, FaceFirstDrachenlanceTarget);
-        clock.Add(DsrP3NidhoggParts.DrachenlanceAt, Drachenlance);
+        clock.Add(64.63f, () => nidhogg?.KeepFacing(MainTank));
+        clock.Add(69.88f, FaceFirstDrachenlanceTarget);
+        clock.Add(DsrP3NidhoggParts.DrachenlanceAt, () => nidhogg?.Cast(ActionId.Drachenlance, animationLock: 2.1f));
         clock.Add(70.09f, () => Hide(diveClones[3]));
+        clock.Add(70.17f, () => nidhogg?.CastFromHelper(Actions.DrachenlanceCleave));
         clock.Add(74.93f, PlaceCounterClones);
-        clock.Add(75.10f, RaiseCounterTowers);
-        clock.Add(75.20f, () => nidhogg?.Face(MainTank));
-        clock.Add(79.80f, TetherSouls);
+        clock.Add(75.11f, RaiseCounterTowers);
+        clock.Add(75.20f, () => nidhogg?.KeepFacing(MainTank));
+        clock.Add(80.05f, TetherSouls);
         clock.Add(81.72f, () => ListInEnemyList(counterClones));
-        clock.Add(81.72f, () => AimGeirskogul(UntetheredCounterClones()));
-        clock.Add(82.72f, () => Geirskogul(UntetheredCounterClones()));
-        clock.Add(87.16f, SoulTether);
+        GeirskogulFrom(82.72f, UntetheredCounterClones);
+        clock.Add(87.18f, SoulTether);
         clock.Add(89.25f, () => Hide(counterClones));
-        clock.Add(92.28f, AutoAttack);
+
+        clock.Add(108.00f, TurnSouth);
+        clock.Add(108.09f, () => nidhogg?.Cast(ActionId.Drachenlance, animationLock: 2.1f));
+        clock.Add(108.16f, () => nidhogg?.CastFromHelper(Actions.DrachenlanceCleaveDueSouth, at: new Placement(nidhogg.Position, DueSouth)));
+        clock.Add(113.10f, () => nidhogg?.Cast(ActionId.RevengeOfTheHorde));
+        clock.Add(FallsAt, () => nidhogg?.Defeat(CorpseFadesAfter));
     }
+
+    // Each player's own client stops its music, on its own setting of where the run starts.
+    public void RunInstanceEvents(SimWorld instanceWorld)
+        => instanceWorld.Events.Add(FallsAt - StartsAt, () => instanceWorld.SwitchBgm(NoMusic));
+
+    public void Tick(float delta, float elapsed) => mistakes.Tick();
+
+    public void OnStatusAdded(StatusAdded added) => mistakes.Hear(added);
 
     public void OnActionResolved(ActionResolved resolved)
     {
-        Towers.ResolveTower(world, resolved, ActionId.DarkdragonDive, Actions.DarkdragonDiveFail, minSoakers: 1);
-        for (var i = 0; i < ActionId.DarkdragonDiveForSoakers.Length; i++)
-            Towers.ResolveTower(world, resolved, ActionId.DarkdragonDiveForSoakers[i], Actions.DarkdragonDiveFail, minSoakers: i + 1);
+        if (resolved.Action.ActionId == ActionId.DarkdragonDive) TakeTower(resolved, needs: 1);
+        else if (Array.IndexOf(ActionId.DarkdragonDiveForSoakers, resolved.Action.ActionId) is >= 0 and var i) TakeTower(resolved, needs: i + 1);
     }
 
+    private void TakeTower(ActionResolved tower, int needs)
+    {
+        Towers.ResolveTower(world, tower, tower.Action.ActionId, Actions.DarkdragonDiveFail, needs);
+        if (tower.Hits.Count < needs)
+            world.Fail($"the {Side(tower.Origin.Position)} tower needed {needs} and had {(tower.Hits.Count == 0 ? "nobody" : tower.Hits.Count)} in it");
+    }
+
+    private static readonly string[] Sides = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
+
+    private static string Side(Vector3 spot) => Sides[((int)MathF.Round(Compass.BearingOf(spot) / (MathF.PI / 4f)) + 8) % 8];
+
     // Start from (a NoirMech addition) past Dive from Grace: each seat where the strat's last move before the start sent
-    // it, Nidhogg in and up on the main tank, facing it, and his clones waiting unseen for the counted towers. Dive from
-    // Grace's burns are left off: they lapse before anything they would count for.
+    // it, Nidhogg in and up on the main tank, facing it, his clones unseen but for the last dive's, which have yet to leave
+    // their towers, and the burns not yet run out: of that dive's towers on who soaked them, or of the counted towers on
+    // everybody.
     private void PickUpMidPhase(DsrP3NidhoggAi? strat)
     {
         var spots = strat?.StartSpots();
@@ -160,48 +219,63 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
                 ? new Placement(new Vector3(spot.X, 0f, spot.Y), 0f).Face(Vector3.Zero)
                 : new Placement(Vector3.Zero, MathF.PI));
         }
-        world.Map.AddEffect(ArenaPieceIsOn, NidhoggsArenaPiece);
+        world.Map.AddEffect(HraesvelgrIsThere, Hraesvelgr);
+        background.Arrive();
         SpawnNidhogg();
-        SpawnClones();
-        foreach (var order in new[] { 1, 2, 3 }) diveClones[order] = new List<SimEnemy>();
+        IReadOnlyList<Vector3> standing = state.StartsWith == DsrP3NidhoggPart.Drachenlance ? LastDiveTowers : [];
+        SpawnClones(standing);
+        foreach (var order in new[] { 1, 2, 3 }) diveClones[order] = order == 3 ? clones.Take(standing.Count).ToList() : [];
+        ListInEnemyList(diveClones[3]);
         nidhogg?.SetVisibleInEnemyList(true);
         nidhogg?.SetTarget(MainTank, follow: false);
         nidhogg?.SetTargetable(true);
-        nidhogg?.Face(MainTank);
+        nidhogg?.KeepFacing(MainTank);
+        var (burning, until) = state.StartsWith == DsrP3NidhoggPart.LastStand
+            ? (PerRole.All, CountedTowersBurnUntil)
+            : (strat?.LastDiveSoakers() ?? [], LastDiveBurnsUntil);
+        foreach (var role in burning)
+            if (world.Party.Get(role) is { } member && member.IsAlive())
+                member.AddStatus(StatusId.FireResistanceDownII, until - state.StartsAt);
     }
 
     // Hidden until Final Chorus's own animation brings him in; a later start (Start from) finds him in already.
     private void SpawnNidhogg()
     {
+        var inAlready = state.StartsWith != DsrP3NidhoggPart.DiveFromGrace;
+        var middle = new Placement(Vector3.Zero, DueSouth);
         nidhogg = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.NidhoggP3,
             NameId: BNpcNameId.Nidhogg,
             Level: Level,
             Targetable: false,
             EnemyList: EnemyListMode.Manual,
-            Visibility: state.StartsWith == DsrP3NidhoggPart.DiveFromGrace ? SpawnVisibility.HiddenUntilShown : SpawnVisibility.Visible,
-            Placement: new Placement(Vector3.Zero, 0f),
+            Visibility: inAlready ? SpawnVisibility.Visible : SpawnVisibility.HiddenUntilShown,
+            Placement: inAlready && MainTank is { } tank ? middle.Face(tank.Position) : middle,
             LayoutId: LayoutId.NidhoggP3,
             Appearance: Appearance.Nidhogg,
             Statuses: [new SpawnStatus(StatusId.HeartOfMan)]));
     }
 
     // Every jump and tower is one of these seven, teleported into place: the client drops what a
-    // freshly spawned actor is sent. Each is seen only in its own actions' animations.
-    private void SpawnClones()
+    // freshly spawned actor is sent. Each is seen only in its own actions' animations, but for one `standing` at a tower
+    // already, whose line went off outwards.
+    private void SpawnClones(IReadOnlyList<Vector3> standing)
     {
         for (var i = 0; i < 7; i++)
+        {
+            Vector3? at = i < standing.Count ? standing[i] : null;
             if (world.SpawnEnemy(new EnemySpawnConfig(
                     BNpcBaseId: BNpcBaseId.NidhoggClone,
                     NameId: BNpcNameId.Nidhogg,
                     Level: Level,
                     Targetable: false,
                     EnemyList: EnemyListMode.Manual,
-                    Visibility: SpawnVisibility.HiddenUntilShown,
-                    Placement: new Placement(new Vector3(23f, 0f, 4f), 0f),
+                    Visibility: at is null ? SpawnVisibility.HiddenUntilShown : SpawnVisibility.Visible,
+                    Placement: at is { } tower ? new Placement(tower, 0f).Face(2f * tower) : new Placement(new Vector3(23f, 0f, 4f), 0f),
                     LayoutId: LayoutId.NidhoggClone,
                     Appearance: Appearance.Nidhogg)) is { } clone)
                 clones.Add(clone);
+        }
     }
 
     // The highest-numbered clone not already out, as retail picks them.
@@ -312,17 +386,25 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
         nidhogg?.Cast(gnashing ? Actions.GnashingWheel : Actions.LashingWheel);
     }
 
-    // Each line is aimed at whoever is closest to its clone just under a second before the cast.
-    private void AimGeirskogul(IReadOnlyList<SimEnemy> aimers)
+    // Each line goes at whoever is closest to its clone as it takes aim, just before the bar.
+    private void GeirskogulFrom(float bar, Func<IReadOnlyList<SimEnemy>> aimers)
     {
-        ListInEnemyList(aimers);
-        foreach (var clone in aimers)
-            if (world.Party.Find.Closest(clone.Position) is { } bait) clone.Face(bait);
+        clock.Add(bar - LinesTurnBefore, () =>
+        {
+            ListInEnemyList(aimers());
+            FaceTheClosest(aimers());
+        });
+        clock.Add(bar - LinesAimedBefore, () => FaceTheClosest(aimers()));
+        clock.Add(bar, () =>
+        {
+            foreach (var clone in aimers()) clone.Cast(Actions.Geirskogul);
+        });
     }
 
-    private static void Geirskogul(IReadOnlyList<SimEnemy> aimers)
+    private void FaceTheClosest(IReadOnlyList<SimEnemy> aimers)
     {
-        foreach (var clone in aimers) clone.Cast(Actions.Geirskogul);
+        foreach (var clone in aimers)
+            if (world.Party.Find.Closest(clone.Position) is { } bait) clone.Face(bait);
     }
 
     private static void ListInEnemyList(IEnumerable<SimEnemy> listed)
@@ -344,13 +426,16 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
 
     private void FaceFirstDrachenlanceTarget()
     {
-        if (nidhogg is { } boss && state.FirstDrachenlanceTargetIn(world.Party, boss.Position) is { } target) boss.Face(target);
+        if (nidhogg is not { } boss || state.FirstDrachenlanceTargetIn(world.Party, boss.Position) is not { } target) return;
+        boss.KeepFacing(null);
+        boss.Face(target);
     }
 
-    private void Drachenlance()
+    // The second Drachenlance goes south wherever the main tank stands.
+    private void TurnSouth()
     {
-        nidhogg?.Cast(ActionId.Drachenlance, animationLock: 2.1f);
-        nidhogg?.CastFromHelper(Actions.DrachenlanceCleave);
+        nidhogg?.KeepFacing(null);
+        nidhogg?.TurnTo(DueSouth);
     }
 
     private void PlaceCounterClones()
@@ -369,12 +454,14 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
             counterClones[i].Cast(Actions.DarkdragonDiveForSoakers[state.CounterTowerSoakers[i] - 1]);
     }
 
-    // They appear as the towers go off, each on a random player; tanks take them over by crossing.
+    // They appear as the towers go off, on two players who are no tanks; tanks take them over by crossing.
     private void TetherSouls()
     {
-        if (nidhogg is { } boss) state.SoulTethers.Add((boss, world.Tether(boss, End.Passable(), TetherId.SoulTether)));
+        var first = DsrP3NidhoggState.TetheredIn(world.Party, state.NidhoggsTetherOn, null);
+        var second = DsrP3NidhoggState.TetheredIn(world.Party, state.ClonesTetherOn, first);
+        if (nidhogg is { } boss) state.SoulTethers.Add((boss, world.Tether(boss, End.Passable(first), TetherId.SoulTether)));
         if (counterClones.ElementAtOrDefault(state.TetherTower) is { } clone)
-            state.SoulTethers.Add((clone, world.Tether(clone, End.Passable(), TetherId.SoulTether)));
+            state.SoulTethers.Add((clone, world.Tether(clone, End.Passable(second), TetherId.SoulTether)));
     }
 
     private void SoulTether()

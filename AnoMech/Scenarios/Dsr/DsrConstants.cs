@@ -262,7 +262,10 @@ public static class DsrConstants
         public const ushort Thunderstruck = 2833;
         public const ushort Burns = 2945;
         public const ushort HeartOfMan = 2746;
-        public const ushort SoulTetherVuln = SimOnlyStatus.First + 0;
+        // Marks a tank one Soul Tether has gone off on: the fight's leaves nothing behind.
+        public const ushort SoulTetherTaken = SimOnlyStatus.First + 0;
+        // Marks whoever another player's jump throws at the wall, until they reach it.
+        public const ushort ThrownByAJump = SimOnlyStatus.First + 1;
         public const ushort Doom = 2976;
         public const ushort LightningResistanceDownII = 2998;
         public const ushort BurningChains = 769;
@@ -303,9 +306,8 @@ public static class DsrConstants
 
     public static class KnockbackId
     {
-        // UNVERIFIED: a stand-in row with the right feel (a very fast push far past the arena's edge).
-        // Retail's row has never been captured.
-        public const uint DiveFromGraceJump = 6;
+        public const uint GnashAndLashWheel = 1;
+        public const uint DiveFromGraceJump = 111;
         public const uint FaithUnmoving = 169;
         // UNVERIFIED: UCOB's Twister row, the same 50y at 50y/s throw; no DSR twister has been seen to go off.
         public const uint Twister = 111;

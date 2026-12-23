@@ -20,16 +20,7 @@ public partial class StratLintTests
     private static IEnumerable<int> Seeds => Enumerable.Range(1, Math.Max(1, TestContext.Parameters.Get("LintSeeds", 3)));
 
     // Pairs a strat already has, left as they are, by strat. Fixing one fails the test until its entry goes.
-    private static readonly Dictionary<string, string[]> Known = new()
-    {
-        // The 75.6 move sends every bot to the counter tower its 73.8 walk still takes it to, but a tank or melee that
-        // flexes to another: one still on its way as the move plans (0.82 s at most on these seeds) sets off from its own
-        // tower at most that late, inside its new tower's 5 y about half a second before the tower goes off at 80.1.
-        ["Dragonsong's Reprise — P3 Nidhogg [Westhogg (NAUR): stack N; circle S, up E, down W, face west; towers H1-M1 NW, MT-R1 NE, OT-R2 SW, H2-M2 SE]"] =
-            ["planned while walking: DsrP3NidhoggAi.cs Move@73.8 -> DsrP3NidhoggAi.cs Move@75.6"],
-        ["Dragonsong's Reprise — P3 Nidhogg [Easthogg (LPDU): stack N; circle S, up W, down E, face east; towers H1-M1 NW, MT-R1 NE, OT-R2 SW, H2-M2 SE]"] =
-            ["planned while walking: DsrP3NidhoggAi.cs Move@73.8 -> DsrP3NidhoggAi.cs Move@75.6"],
-    };
+    private static readonly Dictionary<string, string[]> Known = new();
 
     private static IEnumerable<TestCaseData> ScenarioStrats()
         => from scenario in ScenarioCatalog.Create().Scenarios

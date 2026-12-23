@@ -114,7 +114,7 @@ public class SpokenLinesTests
         ]);
         yield return Phase<DsrP3NidhoggScenario>("DSR P3",
         [
-            Box(0f, 32624, WanderingMinstrel, 5000), Voice(3.97f, 8201236), Box(3.97f, 32607, Nidhogg, 4000), Box(10.02f, 32608, Nidhogg, 4000),
+            Box(0f, 32624, WanderingMinstrel, 5000), Voice(3.98f, 8201236), Box(3.98f, 32607, Nidhogg, 4000), Box(10f, 32608, Nidhogg, 4000),
             Voice(18.42f, 8201234), Chat(18.42f, Nidhogg, 13589),
         ]);
         yield return Phase<DsrP4EyesScenario>("DSR P4",

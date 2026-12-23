@@ -105,6 +105,46 @@ public class DsrP3NidhoggStateTests
     }
 
     [Test]
+    public void TheSoulTethersFallOnEveryPairOfNonTanksAndNeverOnATank()
+    {
+        var pairs = Seeds.Select(seed => new DsrP3NidhoggState(new Rng(seed), MainTank, new DsrP3NidhoggStateOverrides()))
+            .Select(state => (state.NidhoggsTetherOn, state.ClonesTetherOn)).ToList();
+
+        Assert.That(pairs.Where(pair => pair.NidhoggsTetherOn == pair.ClonesTetherOn || pair.NidhoggsTetherOn.IsTank() || pair.ClonesTetherOn.IsTank()), Is.Empty);
+        Assert.That(pairs.Distinct().Count(), Is.EqualTo(30));
+    }
+
+    [Test]
+    public void APickedSoulTetherStartsOnItsPickAndMovesNoOtherRoll()
+    {
+        foreach (var seed in Seeds)
+        {
+            var rolled = new DsrP3NidhoggState(new Rng(seed), MainTank, new DsrP3NidhoggStateOverrides());
+            var picked = new DsrP3NidhoggState(new Rng(seed), MainTank, new DsrP3NidhoggStateOverrides { NidhoggsTetherOn = CasterDps });
+            var clones = new DsrP3NidhoggState(new Rng(seed), MainTank, new DsrP3NidhoggStateOverrides { ClonesTetherOn = CasterDps });
+            Assert.That((picked.NidhoggsTetherOn, clones.ClonesTetherOn), Is.EqualTo((CasterDps, CasterDps)), $"seed {seed}");
+            Assert.That(picked.ClonesTetherOn, Is.Not.EqualTo(CasterDps), $"seed {seed}");
+            Assert.That(clones.NidhoggsTetherOn, Is.Not.EqualTo(CasterDps), $"seed {seed}");
+            foreach (var state in new[] { picked, clones })
+            {
+                Assert.That(state.Order, Is.EquivalentTo(rolled.Order), $"seed {seed}");
+                Assert.That(state.Jump, Is.EquivalentTo(rolled.Jump), $"seed {seed}");
+                Assert.That(state.OutFirst, Is.EqualTo(rolled.OutFirst), $"seed {seed}");
+                Assert.That(state.CounterTowerSoakers, Is.EqualTo(rolled.CounterTowerSoakers), $"seed {seed}");
+                Assert.That(state.TetherTower, Is.EqualTo(rolled.TetherTower), $"seed {seed}");
+            }
+        }
+    }
+
+    [Test]
+    public void SoulTethersOnOnePlayerOrOnATankAreConflicts()
+    {
+        Assert.That(new DsrP3NidhoggStateOverrides { NidhoggsTetherOn = CasterDps, ClonesTetherOn = CasterDps }.Validate().Problems, Has.Count.EqualTo(1));
+        Assert.That(new DsrP3NidhoggStateOverrides { ClonesTetherOn = OffTank }.Validate().Problems, Has.Count.EqualTo(1));
+        Assert.That(new DsrP3NidhoggStateOverrides { NidhoggsTetherOn = MeleeDpsA, ClonesTetherOn = CasterDps }.Validate().Problems, Is.Empty);
+    }
+
+    [Test]
     public void HostRollSurvivesTheWireAndReplaysAsDealt()
     {
         foreach (var seed in Seeds.Take(20))

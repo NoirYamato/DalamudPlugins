@@ -18,6 +18,9 @@ public sealed class DsrP3NidhoggStateOverrides
     // Which counted tower's clone tethers instead of aiming a line: 0 NE, 1 SE, 2 SW, 3 NW.
     public int? TetherTower { get; set; }
     public PartyRole? FirstDrachenlanceTarget { get; set; }
+    // Whom each Soul Tether starts on: two different players, never a tank.
+    public PartyRole? NidhoggsTetherOn { get; set; }
+    public PartyRole? ClonesTetherOn { get; set; }
 
     // Dive from Grace number, 1 to 3.
     public PerRoleSetting<int> Order { get; set; } = new();
@@ -34,6 +37,10 @@ public sealed class DsrP3NidhoggStateOverrides
             conflicts.Add(ArrowPattern == null
                 ? "no Dive from Grace roll gives every pick its number and jump."
                 : "the forced arrows can't give every pick its number and jump.");
+        if (NidhoggsTetherOn is { } first && ClonesTetherOn == first)
+            conflicts.Add($"both Soul Tethers start on {SettingsGrid.RoleLabel(first)}.");
+        foreach (var tank in new[] { NidhoggsTetherOn, ClonesTetherOn }.OfType<PartyRole>().Where(role => role.IsTank()).Distinct())
+            conflicts.Add($"a Soul Tether starts on a tank, {SettingsGrid.RoleLabel(tank)}.");
         return conflicts;
     }
 }

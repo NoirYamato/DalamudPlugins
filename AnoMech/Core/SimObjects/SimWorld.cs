@@ -153,6 +153,10 @@ public sealed class SimWorld : ISimObject, IDisposable
     // Per-frame arena fence centered on ScenarioOrigin. Kills any active
     // party member (player included) who leaves `shape`.
     public void EnforceArenaBoundary(IArenaShape shape, string cause = "Walked out of arena")
+        => EnforceArenaBoundary(shape, _ => cause);
+
+    // `cause` for each who leaves it: one an attack threw out is told of the attack.
+    public void EnforceArenaBoundary(IArenaShape shape, Func<SimCharacter, string> cause)
         => children.SetSingleton(new SimArenaBoundary(Party, shape, cause));
 
     // Where the server stops an NPC a knockback pushes: a circle this far from ScenarioOrigin. Set by
