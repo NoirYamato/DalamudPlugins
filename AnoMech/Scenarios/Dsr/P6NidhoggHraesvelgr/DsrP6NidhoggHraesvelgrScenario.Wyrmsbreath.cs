@@ -19,6 +19,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
     private const float BarsAfterTethers = 0.09f;
     private const float BreathsAfterTethers = 7.18f;
     private const float BlastAfterBreaths = 0.02f;
+    private const float DebuffAfterBreaths = 0.02f;
     private const float DebuffLasts = 10.96f;
 
     private sealed class BreathTether(SimCharacter member, DsrP6Breath breath)
@@ -112,7 +113,8 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
         }
         foreach (var tether in breathTethers) tether.Shown?.Despawn();
         breathTethers.Clear();
-        BoilOrFreezeWhoeverTookOne(turn);
+        // Once CountTheBreaths has heard what they hit.
+        world.Events.Add(DebuffAfterBreaths, () => BoilOrFreezeWhoeverTookOne(turn));
     }
 
     private void CountTheBreaths(ActionResolved resolved)
