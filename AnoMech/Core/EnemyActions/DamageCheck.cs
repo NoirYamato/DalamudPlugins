@@ -13,7 +13,7 @@ internal static class DamageCheck
     public static string? LethalCause(SimCharacter target, VulnSpec spec, Severity severity, DamageType type, SimParty party)
     {
         if (spec.Protections.Any(id => target.FindStatus(id) != null)) return null;
-        if (severity.Kind is SeverityKind.Lethal or SeverityKind.InstantDeath) return MissingProtection(spec) ?? "";
+        if (severity.Kind is SeverityKind.Lethal or SeverityKind.InstantDeath) return MissingProtection(target, spec) ?? "";
         var vuln = CarriedVulnerability(target, spec);
         if (vuln is { RequiredMitigation: null }) return "had vuln up debuff";
         if (severity.Kind == SeverityKind.TankBuster && !IsTank(target)) return "tank buster";
@@ -21,8 +21,13 @@ internal static class DamageCheck
         return vuln != null ? "not enough mitigation for a hit with vuln up" : "not enough mitigation";
     }
 
-    private static string? MissingProtection(VulnSpec spec)
-        => spec.Protections.Count > 0 ? $"no {Natives.Data.StatusName(spec.Protections[0])}" : null;
+    // Of the tanks' own, only the one its job could have pressed.
+    private static string? MissingProtection(SimCharacter target, VulnSpec spec)
+    {
+        var own = target is ISimPartyMember seat ? TankPresses.InvulnerabilityStatus(seat.ClassJob) : null;
+        var missing = spec.Protections.Where(id => id == own || !TankPresses.OnlyATankGives(id)).ToList();
+        return missing.Count > 0 ? $"no {Natives.Data.StatusName(missing[0])}" : null;
+    }
 
     public static bool IsTank(SimCharacter target) => target is ISimPartyMember { Role: PartyRole.OffTank or PartyRole.MainTank };
 
