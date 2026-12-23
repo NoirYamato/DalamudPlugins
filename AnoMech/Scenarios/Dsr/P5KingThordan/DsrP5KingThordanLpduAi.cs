@@ -460,12 +460,7 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
         if (Holder() is { } tank) Provoke(Seat(tank) == MainTank ? OffTank : MainTank);
     }
 
-    private void Provoke(PartyRole seat)
-    {
-        if (world.Party.Get(seat) is not { } tank || !tank.IsAlive() || state.King?.Enemy is not { } king || king.Target == tank) return;
-        if (tank is ISimPartyMember member && !TankPresses.HasAnInvulnerability(member.ClassJob)) king.Provoke(tank);
-        else (tank as ISimPartyMember)?.UseAction(JobActions.Provoke, king);
-    }
+    private void Provoke(PartyRole seat) => TankPresses.Provoke(world.Party.Get(seat), state.King?.Enemy);
 
     private SimCharacter? Holder() => state.King?.Target;
 

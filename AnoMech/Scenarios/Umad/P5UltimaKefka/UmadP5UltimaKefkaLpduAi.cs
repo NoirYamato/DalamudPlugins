@@ -172,19 +172,12 @@ public sealed class UmadP5UltimaKefkaLpduAi : IScenarioAi<UmadP5UltimaKefkaState
             if (state.Kefka?.Target is ISimPartyMember { Role: MainTank or OffTank } first) surprisedByHoly[nth] = first.Role == MainTank ? OffTank : MainTank;
             holyFirst[nth].UnionWith(state.Holies[nth].Where(seat => world.Party.Get(seat) is { } member && member.IsAlive()).Take(3));
         });
-        clock.Add(at + Fight.FirstHoliesAfter + Provokes, () =>
-        {
-            if (world.Party.Get(surprisedByHoly[nth]) is not { } tank || !tank.IsAlive() || state.Kefka is not { } kefka || kefka.Target == tank) return;
-            if (StandsIn(tank)) kefka.Provoke(tank);
-            else (tank as ISimPartyMember)?.UseAction(JobActions.Provoke, kefka);
-        });
+        clock.Add(at + Fight.FirstHoliesAfter + Provokes, () => TankPresses.Provoke(world.Party.Get(surprisedByHoly[nth]), state.Kefka));
         clock.Add(at + Fight.SurprisesAfter - InvulnerableBefore, () =>
         {
             if (world.Party.Get(surprisedByHoly[nth]) is { } tank) TankPresses.Invulnerability(tank, JobId.Paladin);
         });
     }
-
-    private static bool StandsIn(SimCharacter tank) => tank is ISimPartyMember member && !TankPresses.HasAnInvulnerability(member.ClassJob);
 
     private Vector2 InTheTowers(PartyRole seat, float now)
     {

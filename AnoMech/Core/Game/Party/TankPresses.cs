@@ -6,7 +6,7 @@ using AnoMech.Core.UserActions;
 
 namespace AnoMech.Core.Game.Party;
 
-// A tank's invulnerability and its limit break 3, pressed by a strat for a seat as a player presses them, with the
+// A tank's invulnerability, its Provoke and its limit break 3, pressed by a strat for a seat as a player presses them, with the
 // statuses the game gives. With "Resolve your own actions" on, the press's own JobActions row puts them on; with it off
 // that row plays nothing, so they are put on here, where a bot's press shows them. The local player's seat presses its
 // own: a press for it goes through UseAction, which only the debug bot that drives it in a headless run acts on.
@@ -76,6 +76,15 @@ public static class TankPresses
         seat.UseAction(invulnerability.ActionId);
         var playsNothing = by is SimPartyNpc || (by is SimPlayer && DebugBotControl.Enabled && !Natives.UserActions.Enabled);
         if (playsNothing && !by.HasStatus(invulnerability.StatusId)) by.AddStatus(invulnerability.StatusId, InvulnerabilityLasts);
+    }
+
+    // Takes `enemy` for `tank`, if he is up and not on it already. A seat whose job has no Provoke takes it with no press, as
+    // a stand-in.
+    public static void Provoke(SimCharacter? tank, SimEnemy? enemy)
+    {
+        if (tank is not ISimPartyMember seat || !tank.IsAlive() || enemy is null || enemy.Target == tank) return;
+        if (HasAnInvulnerability(seat.ClassJob)) seat.UseAction(JobActions.Provoke, enemy);
+        else enemy.Provoke(tank);
     }
 
     // Its job's own, instant, a bot's shown as the server shows a player's and its status put on every living member. False

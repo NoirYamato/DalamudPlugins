@@ -6,7 +6,6 @@ using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
-using AnoMech.Core.UserActions;
 using AnoMech.Scenarios.Dsr.P7ExaflaresEdge;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Dsr.DsrConstants;
@@ -84,7 +83,7 @@ public sealed class DsrP7DragonKingLpduAi : IScenarioAi<DsrP7DragonKingState>
         for (var i = 1; i < Edges.Count; i++)
         {
             var taker = DsrP7DragonKingState.FirstAfter(i);
-            clock.Add(Edges[i].At + Provokes, () => TakesHim(taker));
+            clock.Add(Edges[i].At + Provokes, () => TankPresses.Provoke(world.Party.Get(taker), state.Thordan));
         }
     }
 
@@ -96,13 +95,6 @@ public sealed class DsrP7DragonKingLpduAi : IScenarioAi<DsrP7DragonKingState>
             var now = clock.Now - (int)seat * Reacts;
             return Walk(Flat(member.Position), Want(seat, now), now);
         });
-    }
-
-    private void TakesHim(PartyRole seat)
-    {
-        if (world.Party.Get(seat) is not { } tank || !tank.IsAlive() || state.Thordan is not { } thordan || thordan.Target == tank) return;
-        if (tank is ISimPartyMember member && TankPresses.HasAnInvulnerability(member.ClassJob)) member.UseAction(JobActions.Provoke, thordan);
-        else thordan.Provoke(tank);
     }
 
     private Vector2 Want(PartyRole seat, float now)
