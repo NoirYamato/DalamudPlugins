@@ -1244,30 +1244,31 @@ NA strat and tests kept. One strat, EU `[LPDU] Light PF`; party-only, no solo or
   Omega-M's walking after the main tank, the Packet Filters on; the strat puts the party where its last beat before the
   start sent them.
 - The strat (`TopP2OmegaMFLpduAi`, the LPDU strats post and toolbox 502396712985961's steps 14 to 22, its spots the
-  logs' medians): Firewall spots by seat, the same on every tank job; 63.5 the tanks on the bosses in the middle and the
-  party behind at C; 82.5 all eight stacked at C, (0, 5.5), where the arrow is baited; from 89.0, every 0.25 s to 96.5,
-  the main tank fetches the northern clone's tether and the off tank the southern's, sprinting to 1.6 y in front of its
-  holder, then out to 19 y, about 27 degrees clockwise past its clone; a tank that loses its tether fetches it again,
-  and one that holds both waits for the other. The two angles are picked together (14 to 54 degrees), so that both tanks
-  stand 6.5 y off the arrow's line and the party has a spot clear of it and of both cones; a human tank out with its
-  tether is taken where it stands. From 95.0, every 0.25 s, the other six step to the spot nearest the middle 5.7 y off
-  the arrow's line and clear of both cones; 98.0 the middle (r 0.8); from 99.0 the tanks bait Beyond Defense 6.9 y toward
-  the shield clone, 4.2 y either side, a bot taking the side a human tank isn't on; from 108.2 the jumped tank (Twice Come
-  Ruin) sprints 10 y aside on its own side and 2 y back, and the other to the stack; 112.5 north for Cosmo Memory, 122.0
-  under Omega-M. Party Synergy's strat dodges Staff and Sword at the two sides of the middle, 11 y out, and stacks
-  16.2 y out on Mid Glitch, both as the logs have them.
+  logs' medians): Firewall spots by seat, the same on every tank job; 63.5 the tanks on the bosses in the middle and
+  the party behind at C; 82.5 all eight stacked at C, (0, 5.5), where the arrow is baited; from 89.0, every 0.25 s to
+  96.5, the main tank fetches the northern clone's tether and the off tank the southern's, sprinting to 1.6 y in front
+  of its holder, then out to 19 y, about 27 degrees clockwise past its clone; a tank that loses its tether fetches it
+  again, the bot tank takes the other clone's when a human tank runs out with its own, and one that holds both waits
+  for the other. The two angles are picked together (14 to 54 degrees), so that both tanks stand 6.5 y off the arrow's
+  line and the party has a spot clear of it and of both cones; a human tank out with its tether is taken where it
+  stands. From 95.0, every 0.25 s, the other six step to the spot nearest the middle 5.7 y off the arrow's line and
+  clear of both cones; 98.0 the middle (r 0.8); from 99.0 the tanks bait Beyond Defense 6.9 y toward the shield clone,
+  4.2 y either side, a bot taking the side a human tank isn't on; from 108.2 the jumped tank (Twice Come Ruin) sprints
+  10 y aside on its own side and 2 y back, and the other to the stack; 112.5 north for Cosmo Memory, 122.0 under
+  Omega-M. Party Synergy's strat dodges Staff and Sword at the two sides of the middle, 11 y out, and stacks 16.2 y
+  out on Mid Glitch, both as the logs have them.
 - Tests: `TopP2OmegaMFTests` (both Omegas through the phase, the opening the same on every tank job, each Solar Ray on
   its tank alone, Omega-M on the middle facing south with Omega-F behind him at A, Limitless Synergy finding only whom
   it must, every Bladedance quarter with every arrow twelfth with bots alone, a player that stays at C and one in the
   middle dying to the arrow, its line and when it shows, a non-tank in a Solar Ray, a bystander in a cone, an off tank
-  that never fetches its tether, a player beside the jumped tank, a player by the landed shield clone, a jumped tank that
-  stays, each later start's opening cast and rolls, the tether rows and their conflicts), and the human suite
-  `TopP2OmegaMFLpduHumanTests` on `TopP2OmegaMFHuman`, from Limitless Synergy's start: a human in every seat, holding a
-  tether from the start or not, walking or sprinting, up to half a second late, on its spots or a yalm off them, and
+  that never fetches its tether, a player beside the jumped tank, a player by the landed shield clone, a jumped tank
+  that stays, each later start's opening cast and rolls, the tether rows and their conflicts), and the human suite
+  `TopP2OmegaMFLpduHumanTests` on `TopP2OmegaMFHuman`, from Limitless Synergy's start: a human in every seat, holding
+  a tether from the start or not, walking or sprinting, up to half a second late, on its spots or a yalm off them, and
   either tank on either side of the shield clone with the jump and Pile Pitch on either of the two closest, or holding
-  its tether 20 or 40 degrees past its clone; nobody may die. `HumanSeeds` (6) asks for more. Change bot movement only
-  with it green (gate bucket `p2-human`). Upstream's Party Synergy suites hold its part. The soak filter is
-  `FullyQualifiedName~ScenarioCatalogTests&Name~Omega-M`.
+  its tether 20 or 40 degrees past its clone, or keeping the tether it was dealt from the other tank's clone; nobody
+  may die. `HumanSeeds` (6) asks for more. Change bot movement only with it green (gate bucket `p2-human`). Upstream's
+  Party Synergy suites hold its part. The soak filter is `FullyQualifiedName~ScenarioCatalogTests&Name~Omega-M`.
 - In-game checks owed: both Omegas' warp-in facing south and their line, the Solar Rays' markers, the hand-over into
   Party Synergy and out of it, the eye's laser coming out of the eye, Omega-M's shield drawn facing south with Omega-F
   behind him on her bar, the clones' warp-ins from past the rim and their strikes, the tethers, the arrow's strip 5 s in,

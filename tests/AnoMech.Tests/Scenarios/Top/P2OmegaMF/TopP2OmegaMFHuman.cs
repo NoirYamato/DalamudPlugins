@@ -13,9 +13,10 @@ public enum TopP2HumanPace { Walking, Sprinting }
 
 // How a scripted human plays its seat in Limitless Synergy: its pace, how late it reacts to what it sees, how far off its
 // spots it stands, a yalm toward `AsideBearing` when `Aside` is one, and as a tank which side of the shield clone it
-// baits Beyond Defense on (clockwise of it from the middle, or not) and how far past its clone it takes its tether.
+// baits Beyond Defense on (clockwise of it from the middle, or not), how far past its clone it takes its tether, and
+// whether it keeps the tether it is dealt, or takes the one the other tank leaves, rather than its own clone's.
 internal sealed record TopP2HumanPlay(PartyRole Seat, TopP2HumanPace Pace, float Late, float Aside = 0f, float AsideBearing = 0f,
-    bool Clockwise = true, float PastItsClone = 27f);
+    bool Clockwise = true, float PastItsClone = 27f, bool KeepsEither = false);
 
 // The scripted human the suite seats from the start of Limitless Synergy. It plays LPDU's steps from what a player sees,
 // on spots of its own: the bar, the tethers, the arrow once its strip shows, the cones going off, the jump.
@@ -98,7 +99,10 @@ internal sealed class TopP2OmegaMFHuman
     private Vector2 TheTether(ScenarioProbe p, SimCharacter me, float seen)
     {
         var ofMIsNorthern = Bearing(state.BladedanceMBearing).Y < 0f;
-        var takesOfM = ofMIsNorthern == (play.Seat == MainTank);
+        var otherTank = p.Member(play.Seat == MainTank ? OffTank : MainTank);
+        var takesOfM = play.KeepsEither && (state.TetherOfM?.B == me || state.TetherOfF?.B == me) ? state.TetherOfM?.B == me
+            : play.KeepsEither && (state.TetherOfM?.B == otherTank || state.TetherOfF?.B == otherTank) ? state.TetherOfF?.B == otherTank
+            : ofMIsNorthern == (play.Seat == MainTank);
         var (mine, other) = takesOfM ? (state.TetherOfM, state.TetherOfF) : (state.TetherOfF, state.TetherOfM);
         var bearing = takesOfM ? state.BladedanceMBearing : state.BladedanceFBearing;
         if (mine is not { IsActive: true, A: { } clone, B: { } holder }) return Flat(me.Position);

@@ -28,6 +28,8 @@ public sealed class TopP2OmegaMFLpduAi : IScenarioAi<TopP2OmegaMFState>
     private const float TankOffTheArrow = 6.5f;
     private const float PartyStepsInWithin = 10f;
     private const float HumanTankIsOutPast = 14f;
+    private const float HumanTankKeepsTheOtherPast = 5f;
+    private const float InsideTheRim = 19.3f;
     private static readonly float[] DegreesOffTheCones = [6f, 3f, 1f];
     private static readonly float[] TankAnglesPastTheirClone = [27f, 33f, 20f, 40f, 47f, 14f, 54f];
 
@@ -36,6 +38,7 @@ public sealed class TopP2OmegaMFLpduAi : IScenarioAi<TopP2OmegaMFState>
     private PhaseClock clock = null!;
     private AiManager ai = null!;
     private Dictionary<PartyRole, float>? coneBearings;
+    private bool tradedClones;
     private readonly Dictionary<PartyRole, Vector2> sentTo = [];
     private bool jumpedTankSent;
 
@@ -44,6 +47,7 @@ public sealed class TopP2OmegaMFLpduAi : IScenarioAi<TopP2OmegaMFState>
         state = s;
         world = w;
         coneBearings = null;
+        tradedClones = false;
         sentTo.Clear();
         jumpedTankSent = false;
         ai = new AiManager(world);
@@ -104,10 +108,21 @@ public sealed class TopP2OmegaMFLpduAi : IScenarioAi<TopP2OmegaMFState>
 
     private void FetchTheTethers()
     {
+        var traded = AHumanTankKeepsTheOthersTether();
+        if (coneBearings is null || traded != tradedClones || TankRoles.Any(IsOutWithItsTether))
+        {
+            tradedClones = traded;
+            coneBearings = PlanTheCones();
+        }
+        var (mainTanks, offTanks) = ClonesOfTheTanks();
+        Fetch(PartyRole.MainTank, mainTanks.Tether, offTanks.Tether);
+        Fetch(PartyRole.OffTank, offTanks.Tether, mainTanks.Tether);
+    }
+
+    private ((SimTether? Tether, float Bearing) MainTanks, (SimTether? Tether, float Bearing) OffTanks) ClonesOfTheTanks()
+    {
         var (northern, southern) = ClonesNorthAndSouth();
-        if (coneBearings is null || TankRoles.Any(IsOutWithItsTether)) coneBearings = PlanTheCones();
-        Fetch(PartyRole.MainTank, northern.Tether, southern.Tether);
-        Fetch(PartyRole.OffTank, southern.Tether, northern.Tether);
+        return tradedClones ? (southern, northern) : (northern, southern);
     }
 
     private ((SimTether? Tether, float Bearing) North, (SimTether? Tether, float Bearing) South) ClonesNorthAndSouth()
@@ -115,6 +130,16 @@ public sealed class TopP2OmegaMFLpduAi : IScenarioAi<TopP2OmegaMFState>
         var ofM = (state.TetherOfM, state.BladedanceMBearing);
         var ofF = (state.TetherOfF, state.BladedanceFBearing);
         return Bearing(state.BladedanceMBearing).Y < 0f ? (ofM, ofF) : (ofF, ofM);
+    }
+
+    private bool AHumanTankKeepsTheOthersTether()
+    {
+        var (northern, southern) = ClonesNorthAndSouth();
+        return Keeps(PartyRole.MainTank, southern.Tether, northern.Tether) || Keeps(PartyRole.OffTank, northern.Tether, southern.Tether);
+
+        bool Keeps(PartyRole role, SimTether? theOthers, SimTether? its)
+            => Human(role) && world.Party.Get(role) is { } tank && theOthers?.B == tank && its?.B != tank
+               && Vector2.Distance(Flat(tank.Position), AtC) > HumanTankKeepsTheOtherPast;
     }
 
     private void Fetch(PartyRole tankRole, SimTether? its, SimTether? theOther)
@@ -128,7 +153,8 @@ public sealed class TopP2OmegaMFLpduAi : IScenarioAi<TopP2OmegaMFState>
         }
         var toward = Flat(clone.Position) - Flat(holder.Position);
         if (toward.LengthSquared() < 1e-4f) return;
-        Send(tankRole, Flat(holder.Position) + Vector2.Normalize(toward) * FetchAheadOfTheHolder);
+        var ahead = Flat(holder.Position) + Vector2.Normalize(toward) * FetchAheadOfTheHolder;
+        Send(tankRole, ahead.Length() > InsideTheRim ? Vector2.Normalize(ahead) * InsideTheRim : ahead);
     }
 
     private void Send(PartyRole role, Vector2 to)
@@ -140,21 +166,21 @@ public sealed class TopP2OmegaMFLpduAi : IScenarioAi<TopP2OmegaMFState>
 
     private Dictionary<PartyRole, float> PlanTheCones()
     {
-        var (northern, southern) = ClonesNorthAndSouth();
+        var (mainTanks, offTanks) = ClonesOfTheTanks();
         var plans =
-            from main in AnglesPast(PartyRole.MainTank, northern.Bearing)
-            from off in AnglesPast(PartyRole.OffTank, southern.Bearing)
-            let mainAt = Bearing(northern.Bearing + main) * TanksStandOut
-            let offAt = Bearing(southern.Bearing + off) * TanksStandOut
-            let party = BesideTheArrow([(northern.Bearing, mainAt), (southern.Bearing, offAt)], DegreesOffTheCones[0])
+            from main in AnglesPast(PartyRole.MainTank, mainTanks.Bearing)
+            from off in AnglesPast(PartyRole.OffTank, offTanks.Bearing)
+            let mainAt = Bearing(mainTanks.Bearing + main) * TanksStandOut
+            let offAt = Bearing(offTanks.Bearing + off) * TanksStandOut
+            let party = BesideTheArrow([(mainTanks.Bearing, mainAt), (offTanks.Bearing, offAt)], DegreesOffTheCones[0])
             let tanksShort = MathF.Max(0f, TankOffTheArrow - OffTheArrow(mainAt)) + MathF.Max(0f, TankOffTheArrow - OffTheArrow(offAt))
             orderby tanksShort * 100f + (party is { } spot ? spot.Length() * 10f : 1000f) + MathF.Abs(main - 27f) + MathF.Abs(off - 27f)
             select (main, off);
         var (mainAngle, offAngle) = plans.First();
         return new()
         {
-            [PartyRole.MainTank] = northern.Bearing + mainAngle,
-            [PartyRole.OffTank] = southern.Bearing + offAngle,
+            [PartyRole.MainTank] = mainTanks.Bearing + mainAngle,
+            [PartyRole.OffTank] = offTanks.Bearing + offAngle,
         };
     }
 

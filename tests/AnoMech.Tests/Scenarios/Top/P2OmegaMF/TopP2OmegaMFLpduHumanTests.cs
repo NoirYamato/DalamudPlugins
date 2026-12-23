@@ -58,6 +58,29 @@ public class TopP2OmegaMFLpduHumanTests
         runs.AssertNoneLostBut();
     }
 
+    // A tank dealt the other tank's tether that runs out with it, and the bot tank taking the one it left.
+    [Test]
+    public void AHumanTankKeepingTheOthersTetherLosesNobody([ValueSource(nameof(Tanks))] PartyRole seat, [Values(0f, 0.25f, 0.5f)] float late,
+        [Values] TopP2HumanPace pace)
+    {
+        var runs = new TeaP1HumanRuns();
+        foreach (var k in Enumerable.Range(0, 2 * HumanSeeds))
+        {
+            var seed = 101 * k + 31;
+            var play = new TopP2HumanPlay(seat, pace, late, k % 2, 90f * k + 45f, k % 4 < 2, KeepsEither: true);
+            var (run, human) = Play(play, seed, o =>
+            {
+                var quarter = k % 4;
+                var ofMIsNorthern = quarter is 0 or 3;
+                var others = PerRole.All.Where(role => role != seat).ToList()[k % 7];
+                o.BladedanceQuarter = quarter;
+                o.BladedanceHolders = ofMIsNorthern == (seat == OffTank) ? [seat, others] : [others, seat];
+            });
+            runs.Add($"seed {seed}, {seat} {pace} {late}s late, {play.Aside} y aside", run, human.Problems);
+        }
+        runs.AssertNoneLostBut();
+    }
+
     private static void Sweep(PartyRole seat, PartyRole? holds)
     {
         var runs = new TeaP1HumanRuns();
