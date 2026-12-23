@@ -51,7 +51,7 @@ public class DsrP2KingThordanStateTests
                 Assert.That(state.Prey.Select(role => Supports.Contains(role)), Has.All.EqualTo(state.PreyOn == DsrP2PreyOn.Supports));
                 Assert.That(state.Towers, Has.Count.EqualTo(8).And.Unique);
                 Assert.That(state.Towers.Count(tower => tower.Quadrant is not null), Is.EqualTo(5).Or.EqualTo(6));
-                Assert.That(state.Towers.Where(tower => tower.Quadrant is not null).CountBy(tower => tower.Quadrant).Select(quadrant => quadrant.Value).ToList(),
+                Assert.That(state.Towers.Select(tower => tower.Quadrant).OfType<int>().CountBy(quadrant => quadrant).Select(towers => towers.Value).ToList(),
                     Has.Count.EqualTo(4).And.All.InRange(1, 2));
             }
             Assert.That(rolled.Select(s => (s.SafeLine, s.HeavyImpact)).Distinct().Count(), Is.EqualTo(16));
