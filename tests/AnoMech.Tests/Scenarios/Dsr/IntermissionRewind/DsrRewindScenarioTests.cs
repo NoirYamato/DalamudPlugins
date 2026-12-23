@@ -167,6 +167,33 @@ public class DsrRewindScenarioTests
         }
     }
 
+    // When each comes, warps in, runs in, takes its pose and leaves: model controls (0x3F) and timelines (0x197).
+    private static readonly (string Who, string Control, string What, float At)[] Looks =
+    [
+        ("Ser Grinnaux", "0x197", "0x1E43", 15.41f), ("Ser Charibert", "0x197", "0x1E43", 15.41f), ("Ser Adelphel", "0x197", "0x1E43", 15.41f),
+        ("Ser Zephirin", "0x197", "0x11D2", 15.41f),
+        ("Ser Adelphel", "0x3F", "0x5", 18.40f), ("Ser Adelphel", "0x3F", "", 50.65f),
+        ("Haurchefant", "0x3F", "0x1B", 24.68f), ("Haurchefant", "0x197", "0x11D3", 24.77f), ("Haurchefant", "0x3F", "0x1C", 67.90f),
+        ("Ser Grinnaux", "0x197", "0x11DD", 50.73f), ("Ser Adelphel", "0x197", "0x11DD", 50.73f), ("Ser Zephirin", "0x197", "0x11DD", 50.73f),
+        ("Ser Charibert", "0x197", "0x11DD", 55.80f),
+    ];
+
+    [Test]
+    public void EveryoneComesPosesAndLeavesAtTheirTimes()
+    {
+        var run = Play(null, Random.Shared.Next());
+        var looks = run.Rows.Where(r => r["kind"] == "ac" && r["id"] is "0x3F" or "0x197" && !r["actor_name"].StartsWith("BNpc")).ToList();
+
+        Assert.Multiple(() =>
+        {
+            foreach (var (who, control, what, at) in Looks)
+                Assert.That(looks.Where(r => r["actor_name"] == who && r["id"] == control && r["p"] == what).Select(Time), Is.EqualTo(new[] { at }).Within(0.07f), $"{who} {control} {what}");
+            Assert.That(looks, Has.Count.EqualTo(Looks.Length), "nothing else moves any of them");
+            foreach (var (id, at) in new[] { (12601, 13.91f), (12602, 13.91f), (12603, 13.91f), (12592, 13.91f), (13117, 13.91f), (11810, 17.36f) })
+                Assert.That(run.Rows.Where(r => r["kind"] == "spawn" && r["id"] == $"{id}").Select(Time), Is.EqualTo(new[] { at }).Within(0.07f), $"{id} comes");
+        });
+    }
+
     // The music of the phase before is over as the party comes back, and the rewind's own starts with the knights.
     [TestCase(null, new[] { 13f, 17.1f })]
     [TestCase(DsrRewindPart.Haurchefant, new float[0])]

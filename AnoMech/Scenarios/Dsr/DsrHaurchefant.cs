@@ -56,6 +56,7 @@ public sealed class DsrHaurchefant(SimWorld world)
     public const float ZephirinLeavesAt = 33.09f;
     private const float SpearBar = 9.7f;
     private const float ZephirinRisesAt = -2.23f;
+    private const float SpearComesAt = -0.28f;
     private const float KneelsAt = 7.04f;
     private const float RunsInAt = 7.13f;
     private const float SaysLookOutAt = 7.17f;
@@ -103,7 +104,7 @@ public sealed class DsrHaurchefant(SimWorld world)
         clock.Add(at + zephirinComes, () => Zephirin = DsrKnights.Zephirin.Spawn(world, ZephirinStands, SpawnVisibility.HiddenUntilShown));
         clock.Add(at + ZephirinRisesAt, () => DsrKnights.Rises(world, Zephirin));
         clock.Add(at, () => Zephirin?.Cast(SpearOfTheFury));
-        clock.Add(at, SpawnTheSpear);
+        clock.Add(at + SpearComesAt, SpawnTheSpear);
         clock.Add(at + haurchefantComes, () => SpawnHaurchefant(SpawnVisibility.HiddenUntilShown));
         clock.Add(at + KneelsAt, () => Haurchefant?.SetModelState(Kneels));
         clock.Add(at + RunsInAt, () => Haurchefant?.PlayActionTimeline(RunsIn));
@@ -132,7 +133,7 @@ public sealed class DsrHaurchefant(SimWorld world)
                 world.Events.Add(0f, () => DsrKnights.OnceThere(world, Zephirin,
                     () => Zephirin?.Cast(SpearOfTheFury with { Cast = SpearOfTheFury.Cast with { CastSecondsOverride = at + SpearBar - clock.Now } })));
         }
-        if (!clock.Plays(at)) SpawnTheSpear();
+        if (!clock.Plays(at + SpearComesAt)) SpawnTheSpear();
         if (clock.Plays(at + haurchefantComes)) return;
         SpawnHaurchefant(clock.Plays(at + RunsInAt) ? SpawnVisibility.HiddenUntilShown : SpawnVisibility.Visible,
             clock.Plays(at + KneelsAt) ? (byte)0 : Kneels, targetable: !clock.Plays(at + TargetableAt));
