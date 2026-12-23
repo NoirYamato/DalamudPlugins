@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using AnoMech.Core.EnemyActions;
+using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Core.EnemyActions.Distribution;
@@ -494,10 +495,13 @@ public static class DsrActions
         Timing = new() { ImpactDelay = 0.27f },
     };
 
+    // Only an invulnerability lives through either.
+    private static readonly IEnemyActionEffect AscalonKills = On(new OnlyThose(member => !TankPresses.InvulnerabilityUp(member)), Damage(Lethal));
+
     public static readonly EnemyAction FlamesOfAscalon = new(ActionId.FlamesOfAscalon)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [Damage(Lethal)],
+        Effects = [AscalonKills, DsrMistakes.DamageDown],
         Timing = new() { ImpactDelay = 0.62f },
         DeathExplanation = "inside Flames of Ascalon; a red sword means get away from Thordan",
     };
@@ -506,7 +510,7 @@ public static class DsrActions
     {
         Cast = new() { AnimationLock = 2.1f },
         Area = new() { Size = 8f },
-        Effects = [Damage(Lethal)],
+        Effects = [AscalonKills, DsrMistakes.DamageDown],
         Timing = new() { ImpactDelay = 0.62f },
         DeathExplanation = "outside Ice of Ascalon; a blue sword means get under Thordan",
     };

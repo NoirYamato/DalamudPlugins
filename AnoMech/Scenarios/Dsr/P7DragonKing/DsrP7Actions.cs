@@ -14,8 +14,10 @@ namespace AnoMech.Scenarios.Dsr.P7DragonKing;
 
 internal static class DsrP7Actions
 {
-    private static readonly ITargetAdjustment Tanks = new OnlyThose(DamageCheck.IsTank);
-    private static readonly ITargetAdjustment NotTanks = new OnlyThose(member => !DamageCheck.IsTank(member));
+    private static readonly ITargetAdjustment Invulnerable = new OnlyThose(TankPresses.InvulnerabilityUp);
+    private static readonly ITargetAdjustment Mortal = new OnlyThose(member => !TankPresses.InvulnerabilityUp(member));
+    private static readonly ITargetAdjustment Tanks = new OnlyThose(member => DamageCheck.IsTank(member) && !TankPresses.InvulnerabilityUp(member));
+    private static readonly ITargetAdjustment NotTanks = new OnlyThose(member => !DamageCheck.IsTank(member) && !TankPresses.InvulnerabilityUp(member));
 
     // Kills a party with no cooldowns up, which are pressed before the run starts: nothing is asked for here.
     public static readonly EnemyAction AlternativeEnd = new(P7ActionId.AlternativeEnd)
@@ -79,7 +81,8 @@ internal static class DsrP7Actions
             Cast = new() { AnimationLock = 2.1f },
             Effects =
             [
-                Damage(split: Distribution.Falloff(GigaflareKills)),
+                On(Mortal, Damage(split: Distribution.Falloff(GigaflareKills))),
+                On(Invulnerable, Damage()),
                 On(new Within(GigaflareKills, GigaflareSafe), Damage(Normal.MinMit(0.3f))),
             ],
             Timing = new() { ImpactDelay = CastSpec.ActionEffectOffset + 0.57f },
@@ -96,6 +99,7 @@ internal static class DsrP7Actions
         [
             On(Tanks, Damage(VulnerableTo(own, minStacks: 4).VulnerableTo(own, requiredMitigation: 0.2f, minStacks: 3))),
             On(NotTanks, Damage(VulnerableTo(own))),
+            On(Invulnerable, Damage()),
             ApplyStatus(own, DsrP7Timeline.ResistanceDownLasts, atImpact: true),
         ],
         Timing = new() { ImpactDelay = DsrP7Timeline.TrinityLandsAfter },
@@ -113,7 +117,8 @@ internal static class DsrP7Actions
         Cast = new() { AnimationLock = 1.1f },
         Effects =
         [
-            Damage(VulnerableTo(StatusId.PhysicalVulnerabilityUp)),
+            On(Mortal, Damage(VulnerableTo(StatusId.PhysicalVulnerabilityUp))),
+            On(Invulnerable, Damage()),
             ApplyStatus(P7StatusId.DarkResistanceDown, DsrP7Timeline.ResistanceDownLasts, atImpact: true),
             ApplyStatus(P7StatusId.LightResistanceDown, DsrP7Timeline.ResistanceDownLasts, atImpact: true),
             ApplyStatus(StatusId.PhysicalVulnerabilityUp, DsrP7Timeline.VulnerabilityUpLasts, atImpact: true),

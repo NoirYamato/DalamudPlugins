@@ -53,6 +53,7 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
     private DsrP7DragonKingState state = null!;
     private PhaseClock clock = null!;
     private HeardInvulnerabilities? invulnerabilities;
+    private DsrMistakes mistakes = null!;
     private IScenarioAi<DsrP7DragonKingState>? ai;
     private SimEnemy? king;
     private SimEnemy? thordan;
@@ -68,6 +69,7 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
         clock = new PhaseClock(world.Events, state.StartsAt);
         invulnerabilities?.Dispose();
         invulnerabilities = new HeardInvulnerabilities(world);
+        mistakes = new DsrMistakes(world);
         ai = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<DsrP7DragonKingState>)AiStrats[idx] : null;
         ai?.Run(state, world);
 
@@ -101,9 +103,12 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
 
     public void Tick(float delta, float elapsed)
     {
+        mistakes.Tick();
         enmity?.Tick();
         ai?.Tick(state, world, delta);
     }
+
+    public void OnStatusAdded(StatusAdded added) => mistakes.Hear(added);
 
     public void OnActionResolved(ActionResolved resolved)
     {

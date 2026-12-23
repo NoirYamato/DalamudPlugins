@@ -95,6 +95,13 @@ public class DsrP7DragonKingScenarioTests
         => new[] { 4.01f, 82.94f, 162.92f }.Any(bar => FightTime(row) - bar is > 0f and < 13.5f);
 
     [Test]
+    public void EveryExaflareRollsOnForFiveWaves()
+        => Assert.That(Whole.Abilities(ActionId.ExaflaresEdgeFollowUp).Select(FightTime).Order().Distinct(), Is.EqualTo(new[]
+        {
+            12.81f, 14.68f, 16.55f, 18.42f, 20.30f, 91.74f, 93.61f, 95.49f, 97.36f, 99.23f, 171.71f, 173.59f, 175.46f, 177.34f, 179.21f,
+        }).Within(0.1f));
+
+    [Test]
     public void HisSwordGlowsFromTheSameMomentOfEveryEdge()
         => AssertBeats(Whole.Gains(StatusId.AscalonGlow), [4.95f, 26.16f, 50.64f, 83.87f, 105.09f, 130.64f, 163.86f, 185.08f], 1);
 
@@ -300,6 +307,28 @@ public class DsrP7DragonKingScenarioTests
     public void ARedSwordKillsWhoeverSoaksTheInnerHalfOfATower()
         => From(DsrP7DragonKingPart.FirstAkhMorn, RegenHealer, o => o.AkhMornFlames = true)
             .TeleportAt(AkhMorn(5f), to: new(-6f, -3.4f)).ShouldKill(ActionId.FlamesOfAscalon, RegenHealer);
+
+    // It leaves whoever's invulnerability it meets with a Damage Down, and the run failed.
+    [Test]
+    public void ASwordCostsAnInvulnerableTankADamageDown([Values] bool flames)
+    {
+        var at = AkhMorn(6.78f);
+        var run = ScenarioRun.Execute(typeof(DsrP7DragonKingScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            PlayerRole = MainTank,
+            StopAt = at + 1.5f,
+            WriteArtifactsOnFailure = false,
+            Overrides = o => (((DsrP7DragonKingStateOverrides)o).StartFrom, ((DsrP7DragonKingStateOverrides)o).AkhMornFlames) = (DsrP7DragonKingPart.FirstAkhMorn, flames),
+            Probe = p =>
+            {
+                if (p.Crossed(at - 1f)) PressNow(p.World, [Holmgang]);
+                if (p.Crossed(at + 1f)) Assert.That(p.Member(MainTank)!.HasStatus(StatusId.DamageDown), Is.True);
+            },
+            Takeovers = [new Takeover(at - 1.5f, new(0f, flames ? 7f : 9f))],
+        });
+
+        Assert.That((run.Deaths.Count, run.MechanicFailures.Count), Is.EqualTo((0, 1)), run.ToString);
+    }
 
     [Test]
     public void ABlueSwordKillsWhoeverSoaksTheOuterHalf()
