@@ -185,13 +185,13 @@ public sealed partial class DsrP5KingThordanScenario : IScenario, IStartsFromAPa
     private void FirstSwings()
     {
         foreach (var at in FirstSwingsAt) clock.Add(at, () => king.Swing(DsrP5Actions.AutoAttack));
-        if (state.EndsWith >= Part.Wrath) CallsHisKnights(at: 20.55f, step: 0xF);
+        if (state.EndsWith >= Part.Wrath) CallsHisKnights(at: 20.55f, checkpointAt: 20.36f, step: 0xF);
     }
 
     // From the middle of the floor, and not turning to anyone until the Heavens he calls for are over.
-    private void CallsHisKnights(float at, uint step)
+    private void CallsHisKnights(float at, float checkpointAt, uint step)
     {
-        clock.Add(at - 0.19f, () => world.Map.DirectorUpdate(DirectorCheckpoint, 0x1, step));
+        clock.Add(checkpointAt, () => world.Map.DirectorUpdate(DirectorCheckpoint, 0x1, step));
         clock.Add(at, () =>
         {
             king.Stance = UmadBossStance.Fixed;

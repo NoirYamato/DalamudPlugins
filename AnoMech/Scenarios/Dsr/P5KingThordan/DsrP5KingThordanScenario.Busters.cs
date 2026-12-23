@@ -44,7 +44,7 @@ public sealed partial class DsrP5KingThordanScenario
         clock.Add(SwingBetweenBustersAt, () => king.Swing(DsrP5Actions.AutoAttack));
         clock.Add(FirstHeelAt, () => AtHisTarget(DsrP5Actions.HeavenlyHeel));
         foreach (var at in FirstMightsAt) clock.Add(at, () => AtHisTarget(DsrP5Actions.AscalonsMight));
-        if (state.EndsWith >= Part.Death) CallsHisKnights(at: 80.84f, step: 0x1E);
+        if (state.EndsWith >= Part.Death) CallsHisKnights(at: 80.84f, checkpointAt: 81.72f, step: 0x1E);
     }
 
     // The way back from the meteors, once the last of them is gone: everything after it counts from here.

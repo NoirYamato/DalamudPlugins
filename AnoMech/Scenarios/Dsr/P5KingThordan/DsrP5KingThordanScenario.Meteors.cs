@@ -30,6 +30,7 @@ public sealed partial class DsrP5KingThordanScenario
     // Clockwise from the east, which leaves the north three for last: they are the limit break's.
     public static readonly int[] MeteorOrder = [Compass.E, Compass.SE, Compass.S, Compass.SW, Compass.W, Compass.NW, Compass.N, Compass.NE];
 
+    private static readonly Vector3 MeteorSpot = new(0f, 0f, -P5Geometry.MeteorCircles);
     private const float CasterLimitBreakRadius = 15f;
     private const float RangedLimitBreakLength = 30f;
     private const float RangedLimitBreakHalfWidth = 4f;
@@ -69,9 +70,10 @@ public sealed partial class DsrP5KingThordanScenario
                 Destroy(point);
     }
 
+    // A human's client that reports no point for it is taken to have put it on the north one.
     private static bool Reaches(TopP6LimitBreakPress press, SimEnemy meteor) => press.Kind switch
     {
-        TopP6LimitBreakKind.Caster => press.GroundPoint is { } centre && Flat(centre, meteor.Position) <= CasterLimitBreakRadius + meteor.HitboxRadius,
+        TopP6LimitBreakKind.Caster => Flat(press.GroundPoint ?? Direction.N.Apply(MeteorSpot), meteor.Position) <= CasterLimitBreakRadius + meteor.HitboxRadius,
         TopP6LimitBreakKind.PhysicalRanged => press.ResolvedFrom is { } from && InLine(from, meteor),
         TopP6LimitBreakKind.Melee => press.TargetId == (ulong)meteor.GameObjectId,
         _ => false,

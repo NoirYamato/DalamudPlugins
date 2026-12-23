@@ -88,17 +88,17 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
     private static readonly float[] LiquidHeavenAt = [46.99f, 48.14f, 49.34f, 50.44f, 51.64f];
     private static readonly Vector2[][] LiquidHeavenWalks =
     [
-        [new(13.6f, -8.6f), new(14f, -4.4f), new(14f, -0.2f), new(13.6f, 4f)],
-        [new(14.8f, 0f), new(14.4f, 3.8f), new(13.4f, 7.4f), new(11.9f, 10.7f)],
-        [new(14.5f, 6.6f), new(12.2f, 10.6f), new(11.5f, 14.3f), new(9f, 16.3f)],
-        [new(14.6f, 8.7f), new(15.3f, 5.4f), new(14.2f, 2.4f), new(12.4f, -0.4f)],
+        [new(13.6f, -8.6f), new(14.5f, -4.4f), new(15f, 0f), new(13.2f, 4.6f)],
+        [new(15f, 0f), new(15.8f, 4.4f), new(15.6f, 8f), new(12.6f, 12.5f)],
+        [new(14f, 6.4f), new(14f, 10.7f), new(13.7f, 13.2f), new(10.2f, 16.4f)],
+        [new(14.5f, 9.9f), new(17f, 6.5f), new(15.8f, 1.5f), new(12.3f, 1f)],
     ];
 
     private static readonly float[] AltarFlareAt = [46.94f, 48.40f, 49.92f, 51.44f];
-    private static readonly Vector2[] FlareFromTheRim = [new(1.5f, -16.5f), new(3.1f, -9f), new(-1.1f, -4f)];
-    private static readonly Vector2[] FlareFromTheFarSide = [new(-13f, -7f), new(-11.8f, -3f), new(-10f, -1f)];
-    private static readonly Vector2[] FlareFromTheWest = [new(-15f, -3.5f), new(-11.5f, -4.5f), new(-10f, -1f)];
-    private static readonly Vector2[] FlareFromTheNearSide = [new(-14.5f, 5f), new(-12.5f, 0f), new(-10f, -1f)];
+    private static readonly Vector2[] FlareFromTheRim = [new(0f, -13.5f), new(5f, -6f), new(-2f, -4.5f)];
+    private static readonly Vector2[] FlareFromTheFarSide = [new(-15.7f, -9.8f), new(-9.8f, -2.9f), new(-10.3f, -1.4f)];
+    private static readonly Vector2[] FlareFromTheWest = [new(-18.5f, -5f), new(-11.5f, -9f), new(-7f, -4.5f)];
+    private static readonly Vector2[] FlareFromTheNearSide = [new(-16f, 6.5f), new(-12.6f, -0.5f), new(-10.4f, -1.4f)];
 
     private static readonly Vector2 InTheHole = new(0f, 5.9f);
     private static readonly Vector2 LightningSpot = new(3.8f, 11.9f);
@@ -115,7 +115,7 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
     private static readonly Vector2 MainTankHolds = new(0f, 5.3f);
     private static readonly Vector2 OffTankHolds = new(5.3f, 0f);
 
-    private static readonly Vector2[] LimitBreakLines = [new(-17f, -13f), new(17f, -13f)];
+    private static readonly Vector2[] LimitBreakLines = [new(-15f, -12.6f), new(15f, -12.6f)];
 
     private DsrP5KingThordanState state = null!;
     private SimWorld world = null!;
@@ -190,6 +190,14 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
         if (now is >= LooksAway and < Landed) return;
         Drive(world, (seat, _) => Want(seat, now));
     }
+
+    internal Vector2 SpotOf(PartyRole seat, float now) => Want(seat, now);
+
+    internal bool PressesTheLimitBreak(PartyRole seat, float now)
+        => now is >= MeteorsRead and <= MeteorPressUntil && seat == LimitBreakSeat()
+           && (seat != PhysRangedDps || Standing(seat) is { } at && Vector2.Distance(at, LimitBreakLine()) <= 1.5f);
+
+    internal SimEnemy? LimitBreakTarget(PartyRole seat) => state.Meteors[seat != PhysRangedDps ? 0 : side < 0 ? 1 : 7];
 
     private Vector2 Want(PartyRole seat, float now) => now switch
     {
@@ -279,10 +287,10 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
 
     private Vector2 AroundHim(PartyRole seat)
     {
-        var axis = Holding(MainTank) + Holding(OffTank);
-        var away = axis.LengthSquared() < 1f ? new Vector2(-Holding(MainTank).Y, Holding(MainTank).X) : -axis;
-        away = Vector2.Normalize(away);
-        if (seat.IsTank()) return Holding(seat);
+        if (seat.IsTank()) return Holds(seat);
+        var (main, off) = (StandsAt(MainTank), StandsAt(OffTank));
+        var axis = Vector2.Normalize(main) + Vector2.Normalize(off);
+        var away = Vector2.Normalize(axis.Length() < 0.4f ? new Vector2(-main.Y, main.X) : -axis);
         var aside = new Vector2(-away.Y, away.X);
         var (outward, across) = seat switch
         {
@@ -298,16 +306,19 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
 
     private static Vector2 CloseBy(Vector2 spot) => spot * MathF.Min(1f, 4.3f / spot.Length());
 
-    private Vector2 Holding(PartyRole tank)
+    private Vector2 Holds(PartyRole tank)
     {
         var usual = tank == MainTank ? MainTankHolds : OffTankHolds;
-        var other = tank == MainTank ? OffTank : MainTank;
-        if (Human(tank) is { } human) return Flat(human.Position).Length() is > 2f and < 9f ? Flat(human.Position) : usual;
-        if (Human(other) is not { } theirs || Flat(theirs.Position).Length() is not (> 2f and < 9f)) return usual;
-        var at = Vector2.Normalize(Flat(theirs.Position));
+        if (HumanBesideHim(tank == MainTank ? OffTank : MainTank) is not { } theirs) return usual;
+        var at = Vector2.Normalize(theirs);
         Vector2[] beside = [new(-at.Y, at.X), new(at.Y, -at.X)];
         return beside.MinBy(way => Vector2.Distance(way * usual.Length(), usual)) * usual.Length();
     }
+
+    private Vector2 StandsAt(PartyRole tank) => HumanBesideHim(tank) ?? Holds(tank);
+
+    private Vector2? HumanBesideHim(PartyRole tank)
+        => Human(tank) is { } human && Flat(human.Position) is var at && at.Length() is > 2f and < 9f ? at : null;
 
     private Vector2 AtTheMeteors(PartyRole seat, float now)
     {
@@ -460,17 +471,14 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
 
     private void PressTheLimitBreak(float now)
     {
-        if (pressed || now is < MeteorsRead or > MeteorPressUntil || state.LimitBreaks is not { } limitBreaks) return;
+        if (pressed || state.LimitBreaks is not { } limitBreaks) return;
         var seat = LimitBreakSeat();
-        if (world.Party.Get(seat) is not { } member || !member.IsAlive()) return;
-        var lined = seat == PhysRangedDps;
-        if (lined && Vector2.Distance(Flat(member.Position), LimitBreakLine()) > 0.6f) return;
+        if (!PressesTheLimitBreak(seat, now) || world.Party.Get(seat) is not { } member || !member.IsAlive()) return;
         pressed = true;
         var job = JobOf(member, seat);
         var fits = Fits(seat, job);
         if (fits && member is SimPlayer && (state.PlayerPressesItsOwnLimitBreaks || !world.Party.IsBotDriven(member))) return;
-        var at = lined ? side < 0 ? 1 : 7 : 0;
-        limitBreaks.Press(seat, fits ? job : BotJob(seat), state.Meteors[at], clock.RunTime(MeteorPressUntil));
+        limitBreaks.Press(seat, fits ? job : BotJob(seat), LimitBreakTarget(seat), clock.RunTime(MeteorPressUntil));
     }
 
     private static uint JobOf(SimCharacter member, PartyRole seat) => member switch
