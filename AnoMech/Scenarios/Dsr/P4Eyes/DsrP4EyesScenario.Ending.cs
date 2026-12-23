@@ -79,7 +79,8 @@ public sealed partial class DsrP4EyesScenario
             () => world.Map.BattleTalk(DsrConstants.BNpcNameId.Nidhogg, P4BattleTalkId.UndoneByMortalWill, 4000, style: BattleTalkStyle.Dark));
     }
 
-    // With an eye still up as the gauge fills, both pour into Estinien and Nidhogg rises where he stood.
+    // With an eye still up as the gauge fills, both pour into Estinien and Nidhogg rises where he stood. UNVERIFIED that
+    // one already fallen does too.
     private void Enrage()
     {
         clock.Add(77.91f, () =>

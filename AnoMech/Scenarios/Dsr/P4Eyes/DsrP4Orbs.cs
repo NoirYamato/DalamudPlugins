@@ -69,7 +69,7 @@ public sealed class DsrP4Orbs(SimWorld world)
             }
     }
 
-    // Each one still up hits everybody.
+    // Each one still up hits everybody. UNVERIFIED for several at once.
     internal void GoOffByThemselves(bool yellow)
     {
         foreach (var orb in Up(yellow).ToList())

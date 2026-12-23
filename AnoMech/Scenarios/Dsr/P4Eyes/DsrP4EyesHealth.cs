@@ -11,6 +11,7 @@ public sealed class DsrP4EyesHealth
     public const float OrbCutsLeft = 4f;
     public const float DiveCutsLeft = 5f;
     public const float RaidwideCutsLeft = 0.5f;
+    // UNVERIFIED for the yellow orbs: taken as the blue ones'.
     public const float OrbHealsRight = 30f;
     public const float DiveHealsRight = 10f;
     public const float RaidwideHealsRight = 0.1f;

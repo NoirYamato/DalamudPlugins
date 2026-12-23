@@ -164,7 +164,7 @@ public sealed partial class DsrP4EyesScenario
         ShowHealth();
     }
 
-    // It stays up at 1 of its health, past being targeted.
+    // It stays up at 1 of its health, past being targeted. UNVERIFIED that it leaves the enemy list at once.
     private static void Fall(SimEnemy? eye)
     {
         eye?.CancelCast(CastCancelReason.Interrupted);
