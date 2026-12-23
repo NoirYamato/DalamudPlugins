@@ -37,6 +37,12 @@ public sealed class SimParty : ISimObject
 
     public LimitBreakGauge LimitBreak { get; }
 
+    // An action that went off for a seat another client plays, whose own game played it: this one's IUserActions.Acted
+    // only tells of the local player's.
+    public event Action<SimCharacter, uint>? ActedElsewhere;
+
+    internal void HearActing(SimCharacter member, uint actionId) => ActedElsewhere?.Invoke(member, actionId);
+
     // The bot in `role` uses its job's limit break at the level the gauge allows. Skipped for a
     // slot that is not a bot (humans press their own), with no bar filled, or while mitigation is
     // not required: the limit break is mitigation, and nothing would check it.
