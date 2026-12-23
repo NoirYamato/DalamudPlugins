@@ -1,12 +1,15 @@
 using System;
+using System.Linq;
 using AnoMech.Core.Game;
+using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Dsr.DsrConstants;
 
 namespace AnoMech.Scenarios.Dsr;
 
-// One knight of the Heavens' Ward as the fight spawns him, and what he says in chat.
-public sealed record DsrKnight(string Name, uint BNpcBaseId, uint NameId, uint LayoutId, NpcAppearance Appearance)
+// One knight of the Heavens' Ward as the fight spawns him, and what he says in chat. `DressedByTheSheet` is for one whose
+// gear no replay shows.
+public sealed record DsrKnight(string Name, uint BNpcBaseId, uint NameId, uint LayoutId, NpcAppearance Appearance, bool DressedByTheSheet = false)
 {
     public SimEnemy? Spawn(SimWorld world, Placement at, SpawnVisibility visibility = SpawnVisibility.Visible, bool targetable = false,
         EnemyListMode enemyList = EnemyListMode.Never)
@@ -19,7 +22,7 @@ public sealed record DsrKnight(string Name, uint BNpcBaseId, uint NameId, uint L
             Visibility: visibility,
             Placement: at,
             LayoutId: LayoutId,
-            Appearance: Appearance));
+            Appearance: DressedByTheSheet ? DsrKnights.DressedByTheSheet(BNpcBaseId, Appearance) : Appearance));
 
     public void Says(uint yell) => NpcYells.Say(yell, NameId, Name);
 }
@@ -31,16 +34,27 @@ public static class DsrKnights
     private const float LookEvery = 0.02f;
     private const int Looks = 100;
 
-    // UNVERIFIED: his layout instance (left out), and his gear, built as the others' is; his sword and shield are
-    // Paladin stand-ins.
+    // UNVERIFIED: his layout instance (left out), and his gear, which the game's sheet gives; what it leaves out is built
+    // as the others' is, with a Paladin's sword and shield.
     public static readonly DsrKnight Adelphel = new("Ser Adelphel", 12601, 3634, 0,
-        new NpcAppearance(MainHand: 0x1000100C9, OffHand: 0x100010065, Equipment: [0x20001, 0x20001, 0x0, 0x20001]));
+        new NpcAppearance(MainHand: 0x1000100C9, OffHand: 0x100010065, Equipment: [0x20001, 0x20001, 0x0, 0x20001]),
+        DressedByTheSheet: true);
     public static readonly DsrKnight Grinnaux = new("Ser Grinnaux", DsrConstants.BNpcBaseId.SerGrinnaux, BNpcNameId.SerGrinnaux,
         DsrConstants.LayoutId.SerGrinnaux, DsrConstants.Appearance.SerGrinnaux);
     public static readonly DsrKnight Charibert = new("Ser Charibert", DsrConstants.BNpcBaseId.SerCharibert, BNpcNameId.SerCharibert,
         DsrConstants.LayoutId.SerCharibert, DsrConstants.Appearance.SerCharibert);
     public static readonly DsrKnight Zephirin = new("Ser Zephirin", DsrConstants.BNpcBaseId.SerZephirin, BNpcNameId.SerZephirin,
         DsrConstants.LayoutId.SerZephirin, DsrConstants.Appearance.SerZephirin);
+
+    // `known` in the weapons and gear the game's sheet has for the NPC, but for what the sheet leaves empty.
+    public static NpcAppearance DressedByTheSheet(uint bnpcBaseId, NpcAppearance known) => Dressed(Natives.Data.BNpcBase(bnpcBaseId)?.Gear, known);
+
+    internal static NpcAppearance Dressed(NpcAppearance? gear, NpcAppearance known) => gear is null ? known : known with
+    {
+        MainHand = gear.MainHand != 0 ? gear.MainHand : known.MainHand,
+        OffHand = gear.OffHand != 0 ? gear.OffHand : known.OffHand,
+        Equipment = gear.Equipment?.Any(piece => piece != 0) == true ? gear.Equipment : known.Equipment,
+    };
 
     // Hidden but still there: a later WarpIn shows him wherever he has been put.
     public static void WarpOut(SimEnemy? knight) => knight?.PlayActionTimeline(ActionTimelineId.WarpStart);

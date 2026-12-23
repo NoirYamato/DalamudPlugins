@@ -1,4 +1,5 @@
 using AnoMech.Core.Native.Interfaces;
+using AnoMech.Core.SimObjects;
 using Lumina.Excel;
 using LuminaAction = Lumina.Excel.Sheets.Action;
 using LuminaBNpcBase = Lumina.Excel.Sheets.BNpcBase;
@@ -7,6 +8,7 @@ using LuminaClassJob = Lumina.Excel.Sheets.ClassJob;
 using LuminaKnockback = Lumina.Excel.Sheets.Knockback;
 using LuminaModelChara = Lumina.Excel.Sheets.ModelChara;
 using LuminaModelSkeleton = Lumina.Excel.Sheets.ModelSkeleton;
+using LuminaNpcEquip = Lumina.Excel.Sheets.NpcEquip;
 using LuminaStatus = Lumina.Excel.Sheets.Status;
 using LuminaTerritoryType = Lumina.Excel.Sheets.TerritoryType;
 using LuminaTransformation = Lumina.Excel.Sheets.Transformation;
@@ -52,8 +54,19 @@ internal sealed class GameData : IGameData
 
     public BNpcBaseRow? BNpcBase(uint bnpcBaseId)
         => Plugin.DataManager.GetExcelSheet<LuminaBNpcBase>().TryGetRow(bnpcBaseId, out var row)
-            ? new BNpcBaseRow(bnpcBaseId, row.Scale, row.ModelChara.RowId)
+            ? new BNpcBaseRow(bnpcBaseId, row.Scale, row.ModelChara.RowId, row.NpcEquip.ValueNullable is { RowId: not 0 } equip ? Gear(equip) : null)
             : null;
+
+    // A weapon's stain goes above its variant, any other piece's above its own.
+    private static NpcAppearance Gear(LuminaNpcEquip equip) => new(
+        MainHand: equip.ModelMainHand | (ulong)equip.DyeMainHand.RowId << 48,
+        OffHand: equip.ModelOffHand | (ulong)equip.DyeOffHand.RowId << 48,
+        Equipment:
+        [
+            equip.ModelHead | equip.DyeHead.RowId << 24, equip.ModelBody | equip.DyeBody.RowId << 24, equip.ModelHands | equip.DyeHands.RowId << 24,
+            equip.ModelLegs | equip.DyeLegs.RowId << 24, equip.ModelFeet | equip.DyeFeet.RowId << 24, equip.ModelEars, equip.ModelNeck,
+            equip.ModelWrists, equip.ModelRightRing, equip.ModelLeftRing,
+        ]);
 
     public ModelCharaRow? ModelChara(uint modelCharaId)
         => Plugin.DataManager.GetExcelSheet<LuminaModelChara>().TryGetRow(modelCharaId, out var row)

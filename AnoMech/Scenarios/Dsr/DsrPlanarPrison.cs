@@ -28,11 +28,14 @@ public static class DsrPlanarPrison
     // Its param is the slow in percent.
     private const ushort PlanarImprisonmentParam = 10;
     private const ushort TetherToGrinnaux = 53;
+    private const uint ChainsEObjId = 2012801;
 
     private const float StunnedAt = 0.39f;
     private const float StunLasts = 1f;
     private const float TetheredAt = 0.4f;
     private const float ImprisonedAt = 0.49f;
+    private const float ChainsShowAt = 0.5f;
+    private const float ChainsFadeFor = 3f;
     private const float RingStarts = 1.96f;
     private const float RingEnds = 32.97f;
     private const int RingTicks = 88;
@@ -63,6 +66,7 @@ public static class DsrPlanarPrison
     public static void Play(SimWorld world, PhaseClock clock, float at, Func<SimEnemy?> grinnaux)
     {
         var tethers = new List<SimTether>();
+        SimEventObject? chains = null;
         clock.Add(at, () => grinnaux()?.Cast(PlanarPrison));
         clock.Add(at + StunnedAt, () =>
         {
@@ -70,6 +74,7 @@ public static class DsrPlanarPrison
         });
         clock.Add(at + TetheredAt, () => Tether(world, grinnaux(), tethers));
         clock.Add(at + ImprisonedAt, () => Imprison(world, Lasts - ImprisonedAt));
+        clock.Add(at + ChainsShowAt, () => chains = ShowTheChains(world));
         clock.Add(at + PullStarts, () => Pull(world, grinnaux()?.Position ?? Centre));
         for (var tick = 0; tick < RingTicks; tick++)
             clock.Add(at + RingStarts + tick * (RingEnds - RingStarts) / (RingTicks - 1),
@@ -77,15 +82,29 @@ public static class DsrPlanarPrison
         clock.Add(at + Lasts, () =>
         {
             foreach (var tether in tethers) tether.Despawn();
+            if (chains is null) return;
+            chains.DirectorEObjMod(7);
+            world.Events.Add(ChainsFadeFor, chains.Despawn);
         });
 
         if (clock.Plays(at + ImprisonedAt) || !clock.Plays(at + Lasts)) return;
         world.Events.Add(0f, () =>
         {
             Imprison(world, at + Lasts - clock.StartsAt);
+            chains = ShowTheChains(world);
             DsrKnights.OnceThere(world, grinnaux(), () => Tether(world, grinnaux(), tethers));
         });
     }
+
+    // The ring of chains round him that shows how far everyone may go.
+    private static SimEventObject? ShowTheChains(SimWorld world) => world.SpawnEventObject(new EventObjectSpawnConfig
+    {
+        EObjId = ChainsEObjId,
+        Placement = GrinnauxStands,
+        EventId = DsrConstants.DirectorEventId,
+        TargetableStatus = 5,
+        Arg2 = 0x50 << 16 | 3,
+    });
 
     private static List<SimCharacter> Living(SimWorld world) => world.Party.ActiveMembers().Where(member => member.IsAlive()).ToList();
 

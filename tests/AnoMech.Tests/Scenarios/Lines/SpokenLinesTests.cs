@@ -1,4 +1,5 @@
 using System.Globalization;
+using AnoMech.Scenarios.Dsr.IntermissionRewind;
 using AnoMech.Scenarios.Dsr.P1TheVault;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
 using AnoMech.Scenarios.Tea.P1LivingLiquid;
@@ -79,6 +80,11 @@ public class SpokenLinesTests
             Chat(45.47f, Grinnaux, 3107), Chat(50.51f, Grinnaux, 3105), Chat(61.74f, Adelphel, 2523), Chat(77.66f, Charibert, 3464),
             Chat(86.75f, Charibert, 3466), Chat(108.21f, Grinnaux, 3106), Chat(112.48f, Charibert, 3467), Chat(116.67f, Haurchefant, 13578),
             Chat(119.48f, Zephirin, 13579),
+        ]);
+        yield return Phase<DsrRewindScenario>("DSR Rewind",
+        [
+            Chat(3.35f, Grinnaux, 3106), Chat(7.62f, Charibert, 3467), Chat(11.81f, Haurchefant, 13578), Chat(14.62f, Zephirin, 13579),
+            Chat(56.95f, Haurchefant, 13580),
         ]);
         yield return Phase<DsrP3NidhoggScenario>("DSR P3",
         [

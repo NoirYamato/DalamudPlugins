@@ -11,8 +11,9 @@ namespace AnoMech.Scenarios.Dsr;
 
 // LPDU's Brightwings, for P1's intermission and the rewind: the party stacks by Grinnaux, out of Charibert's reach, and
 // steps in by pairs, healers, melee, ranged and tanks, group one on the east side of him and group two on the west. Both
-// of a pair drop their puddles on one spot: east, west, east, and the last pair west again. A human who takes the other
-// side of Charibert is left it, and the partner takes the free one. One per run.
+// of a pair drop their puddles on one spot: east, west, east, and the last pair west again, or, with nobody left to come
+// in after them, where they stand. A human who takes the other side of Charibert is left it, and the partner takes the
+// free one. One per run.
 public sealed class DsrBrightwingsLpdu(SimWorld world, PhaseMoves moves)
 {
     public static readonly Vector2 Waits = new(-11f, -1.1f);
@@ -26,6 +27,8 @@ public sealed class DsrBrightwingsLpdu(SimWorld world, PhaseMoves moves)
         (PartyRole.PhysRangedDps, PartyRole.CasterDps),
         (PartyRole.MainTank, PartyRole.OffTank),
     ];
+
+    public static readonly Vector2 BetweenTheBaits = new(-11f, 7.3f);
 
     private static readonly Vector2 EastDrop = new(-4.4f, 0.1f);
     private static readonly Vector2 WestDrop = new(-17f, 2.8f);
@@ -43,6 +46,9 @@ public sealed class DsrBrightwingsLpdu(SimWorld world, PhaseMoves moves)
     private const float BesideHim = 1f;
     private const float InReachOfCharibert = 5f;
 
+    public bool GroupOneGoesWest { get; init; }
+    public bool TheLastPairStays { get; init; }
+
     // Whether the pair stepping in stands with its sides changed over.
     private bool swapped;
 
@@ -51,13 +57,15 @@ public sealed class DsrBrightwingsLpdu(SimWorld world, PhaseMoves moves)
         moves.Move(at + InTheCircle, () => Everyone(_ => Waits), jitter: 0.25f);
         for (var cut = 0; cut < Pairs.Count; cut++)
         {
-            var pair = Pairs[cut];
-            var drop = Drops[cut];
+            var pair = GroupOneGoesWest ? (East: Pairs[cut].West, West: Pairs[cut].East) : Pairs[cut];
+            var stays = TheLastPairStays && cut == Pairs.Count - 1;
+            var drop = stays ? BetweenTheBaits : Drops[cut];
             var cutAt = at + DsrBrightwings.CutsAt[cut];
             moves.Move(cutAt - StepsInBefore, () => Baits(pair), jitter: 0.15f);
             for (var before = StepsInBefore - LooksEvery; before >= LooksUntil; before -= LooksEvery)
                 moves.Move(cutAt - before, () => ChangesSides(pair), jitter: 0f);
             moves.Move(cutAt + StepsOutAfter, () => Two(pair, drop, drop), jitter: 0.3f);
+            if (stays) continue;
             moves.Move(cutAt + DsrBrightwings.SkyblindShowsAfterACut + DsrBrightwings.SkyblindLasts + BackAfterTheDrop,
                 () => Two(pair, Waits, Waits), jitter: 0.25f);
         }

@@ -40,7 +40,7 @@ public static class DsrP1Actions
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage()],
-        Timing = new() { ImpactDelay = 0.81f },
+        Timing = new() { ImpactDelay = 1.11f },
     };
 
     // Only a tank's invulnerability lives through it, and shows for it.
@@ -56,7 +56,7 @@ public static class DsrP1Actions
         Cast = new() { OmenDelay = 4.0f, AnimationLock = 3.1f },
         Area = new() { Size = P1Geometry.DimensionRadius },
         Effects = DimensionHit,
-        Timing = new() { ImpactDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.9f },
         DeathExplanation = "outside Empty Dimension's safe centre; stand under Ser Grinnaux",
     };
 
@@ -64,7 +64,7 @@ public static class DsrP1Actions
     {
         Cast = new() { OmenDelay = 4.0f, AnimationLock = 3.1f },
         Effects = DimensionHit,
-        Timing = new() { ImpactDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.9f },
         DeathExplanation = "inside Full Dimension; stand clear of Ser Grinnaux",
     };
 
@@ -101,7 +101,7 @@ public static class DsrP1Actions
     {
         Cast = new() { AnimationLock = 2.1f, FaceTarget = false },
         Effects = [Damage(split: Stack(HeavensblazeNeeds))],
-        Timing = new() { ImpactDelay = 0.89f },
+        Timing = new() { ImpactDelay = 1.19f },
         DeathExplanation = "Heavensblaze is a stack for everyone but the floored tank",
     };
 
@@ -150,7 +150,7 @@ public static class DsrP1Actions
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(), Knockback(KnockbackId.FaithUnmoving, knockbackDelay: 0.54f, ignoresKbi: false)],
-        Timing = new() { ImpactDelay = 0.76f },
+        Timing = new() { ImpactDelay = 1.06f },
     };
 
     // A dash goes at a place, where its area then starts: it runs back the way he came.
@@ -170,7 +170,7 @@ public static class DsrP1Actions
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Deadly, DsrMistakes.DamageDown],
-        Timing = new() { ImpactDelay = 0.36f },
+        Timing = new() { ImpactDelay = 0.66f },
         DeathExplanation = "in a Brightsphere's burst; the diagonal between the first dash's wall and the one across from the start stays clear",
     };
 
@@ -211,22 +211,6 @@ public static class DsrP1Actions
         ],
         Timing = new() { ImpactDelay = 0.62f },
         DeathExplanation = "two Heavensflames overlapped, or one came on top of Holy Chain; each reaches 10y round its player",
-    };
-
-    // The spear crosses the arena to Haurchefant, who alone takes it.
-    public static readonly EnemyAction SpearOfTheFury = new(P1ActionId.SpearOfTheFury)
-    {
-        Cast = new() { AnimationLock = 4.1f },
-        Effects = [Damage(Lethal), OnNpcs(P1BNpcBaseId.Haurchefant, Damage())],
-        Timing = new() { ImpactDelay = 0.7f },
-        DeathExplanation = "in Ser Zephirin's Spear of the Fury line",
-    };
-
-    public static readonly EnemyAction Shockwave = new(P1ActionId.Shockwave)
-    {
-        Cast = new() { AnimationLock = 1.1f },
-        Effects = [Damage()],
-        Timing = new() { ImpactDelay = 0.58f },
     };
 
     private sealed class ButTheInvulnerable : ITargetAdjustment

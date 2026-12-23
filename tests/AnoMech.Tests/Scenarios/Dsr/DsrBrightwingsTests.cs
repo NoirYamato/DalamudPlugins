@@ -157,4 +157,91 @@ public class DsrBrightwingsTests
             Assert.That(run.Sent("ability", PureOfHeart).Single().Time + startsAt, Is.EqualTo(CastAt + 36.0f).Within(0.1f));
         });
     }
+
+    // The ring of chains comes with the shackles and fades for three seconds once the prison is over.
+    [Test]
+    public void ARingOfChainsShowsThePrisonsEdgeWhileItLasts()
+    {
+        Dictionary<float, int> rings = [];
+        Run(more: (world, clock) =>
+        {
+            foreach (var at in new[] { 0.3f, 0.6f, 33.2f, 35.8f, 36.2f })
+                clock.Add(CastAt + at, () => rings[at] = world.Children.OfType<SimEventObject>().Count(ring => ring.IsAlive && ring.EObjRowId == 2012801));
+        });
+        Assert.That(rings, Is.EqualTo(new Dictionary<float, int> { [0.3f] = 0, [0.6f] = 1, [33.2f] = 1, [35.8f] = 1, [36.2f] = 0 }));
+    }
+
+    // Started once the prison is over and Adelphel has his wings back: only the end of Pure of Heart's bar is left.
+    [Test]
+    public void AStartAfterThePrisonFindsPureOfHeartStillCasting()
+    {
+        const float startsAt = CastAt + 34f;
+        var bows = true;
+        var casts = 0u;
+        var tethered = 0;
+        var run = Run(startsAt, (world, clock) => clock.Add(startsAt + 0.3f, () =>
+        {
+            SimEnemy Of(DsrKnight knight) => world.Children.OfType<SimEnemy>().First(enemy => enemy.BNpcBaseId == knight.BNpcBaseId);
+            bows = Of(DsrKnights.Adelphel).HasStatus(2056);
+            casts = Of(DsrKnights.Charibert) is { IsCasting: true } charibert ? charibert.CastActionId : 0u;
+            tethered = world.Children.OfType<SimTether>().Count(tether => tether.IsActive);
+        }), waves: false);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((bows, casts, tethered), Is.EqualTo((false, PureOfHeart, 0)));
+            Assert.That(run.Sent("ability", PureOfHeart).Single().Time + startsAt, Is.EqualTo(CastAt + 36.0f).Within(0.1f));
+            Assert.That(run.Sent("ability", Brightwing).Concat(run.Sent("ability", Ring)), Is.Empty);
+        });
+    }
+
+    // The first pair keeps what is left of its Light Resistance Down, the second its Skyblind as well, whose puddles
+    // still come.
+    [Test]
+    public void ALaterStartLeavesWhoWasCutWithWhatTheyWouldHave()
+    {
+        const float startsAt = CastAt + 21.5f;
+        Dictionary<PartyRole, (float Resistance, float Skyblind)> left = [];
+        var run = Run(startsAt, (world, clock) =>
+        {
+            new DsrBrightwings(world).CutAlready(clock, CastAt, DsrBrightwingsLpdu.Pairs);
+            clock.Add(startsAt + 0.3f, () =>
+            {
+                foreach (var role in PerRole.All)
+                    left[role] = (world.Party.Get(role)!.FindStatus(2278)?.RemainingTime ?? 0f, world.Party.Get(role)!.FindStatus(2661)?.RemainingTime ?? 0f);
+            });
+        });
+
+        Assert.Multiple(() =>
+        {
+            foreach (var role in PerRole.All)
+            {
+                var (resistance, skyblind) = role switch
+                {
+                    RegenHealer or ShieldHealer => (12.02f, 0f),
+                    MeleeDpsA or MeleeDpsB => (17.06f, 4.5f),
+                    _ => (0f, 0f),
+                };
+                Assert.That(left[role].Resistance, Is.EqualTo(resistance).Within(0.1f), $"{role}");
+                Assert.That(left[role].Skyblind, Is.EqualTo(skyblind).Within(0.1f), $"{role}");
+            }
+            Assert.That(run.Sent("ability", Skyblind).Select(puddle => puddle.Time + startsAt).Take(2), Is.EqualTo(new[] { CastAt + 28.87f, CastAt + 28.87f }).Within(0.1f));
+        });
+    }
+
+    // What the game's sheet has goes over the stand-ins, and what it leaves empty keeps them.
+    [Test]
+    public void AKnightNoReplayShowsWearsTheSheetsGear()
+    {
+        var standIn = new NpcAppearance(MainHand: 1, OffHand: 2, Equipment: [3, 4], Customize: [5]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(DsrKnights.Dressed(null, standIn), Is.SameAs(standIn));
+            var dressed = DsrKnights.Dressed(new NpcAppearance(MainHand: 7, Equipment: [0, 8]), standIn);
+            Assert.That((dressed.MainHand, dressed.OffHand), Is.EqualTo((7ul, 2ul)));
+            Assert.That(dressed.Equipment, Is.EqualTo(new uint[] { 0, 8 }));
+            Assert.That(dressed.Customize, Is.EqualTo(new byte[] { 5 }));
+            Assert.That(DsrKnights.Dressed(new NpcAppearance(OffHand: 9, Equipment: [0, 0]), standIn).Equipment, Is.EqualTo(new uint[] { 3, 4 }));
+        });
+    }
 }

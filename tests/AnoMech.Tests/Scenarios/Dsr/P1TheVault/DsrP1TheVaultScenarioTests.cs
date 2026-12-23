@@ -79,9 +79,9 @@ public class DsrP1TheVaultScenarioTests
         (P1ActionId.TheBullsSteel, true, [104.79f]),
         (0x62E1, false, [109.50f]),
         (0x6316, false, [109.50f]),
-        (P1ActionId.SpearOfTheFury, true, [109.50f]),
+        (DsrHaurchefant.SpearOfTheFury.ActionId, true, [109.50f]),
         (0x62E4, true, [110.04f]),
-        (P1ActionId.Shockwave, false, [121.31f, 122.38f, 123.45f, 124.51f, 125.58f, 126.65f, 127.72f]),
+        (DsrHaurchefant.Shockwave.ActionId, false, [121.31f, 122.38f, 123.45f, 124.51f, 125.58f, 126.65f, 127.72f]),
         (0x6319, false, [125.36f, 125.36f, 130.40f, 130.40f, 135.43f, 135.43f, 140.46f, 140.46f]),
         (0x631A, true, [130.84f, 130.84f, 135.88f, 135.88f, 140.91f, 140.91f, 145.94f, 145.94f]),
         (P1ActionId.AdelphelAttack, false, [3.82f, 10.86f, 13.89f, 31.27f, 34.30f, 70.66f, 77.85f, 80.90f, 83.96f, 88.00f, 95.98f, 103.02f]),
@@ -100,7 +100,7 @@ public class DsrP1TheVaultScenarioTests
         (P1ActionId.FaithUnmoving, [59.65f, 85.80f]),
         (P1ActionId.BrightFlare, [65.25f, 65.57f, 65.92f, 66.37f, 66.68f, 67.04f, 67.44f, 67.75f, 68.50f, 68.82f, 69.17f]),
         (P1ActionId.Heavensflame, [87.80f]),
-        (P1ActionId.SpearOfTheFury, [119.48f]),
+        (DsrHaurchefant.SpearOfTheFury.ActionId, [119.48f]),
         (0x62E4, [145.50f]),
         (0x631A, [133.34f, 133.34f, 138.37f, 138.37f, 143.40f, 143.40f, 148.43f, 148.43f]),
     ];
@@ -140,7 +140,7 @@ public class DsrP1TheVaultScenarioTests
         (2661, 140.86f, 5f, 2),
         (2660, 110.30f, 33f, 1),
         (2664, 110.30f, 33f, 1),
-        (P1StatusId.HpRecoveryDown, 120.24f, 60f, 1),
+        (DsrHaurchefant.StatusId.HpRecoveryDown, 120.24f, 60f, 1),
     ];
 
     [Test]
@@ -258,6 +258,28 @@ public class DsrP1TheVaultScenarioTests
             Assert.That(Vector2.Distance(seen[id].Spot, spot), Is.LessThan(0.05f), id);
             Assert.That(MathF.Abs(MathF.IEEERemainder(seen[id].Facing - facing, MathF.Tau)), Is.LessThan(0.05f), id);
         }
+    }
+
+    // Each shockwave after the spear takes a share of Haurchefant, and the seventh all that is left.
+    [Test]
+    public void HaurchefantsHealthRunsOutWithTheSeventhShockwave()
+    {
+        List<(float At, float Share)> shares = [];
+        Play(null, Random.Shared.Next(), probe: p =>
+        {
+            if (Enemies(p).FirstOrDefault(e => e.BNpcBaseId == DsrHaurchefant.BNpcBaseId)?.Proxy is { Exists: true } proxy)
+                shares.Add((p.Time, proxy.Health / (float)proxy.MaxHealth));
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(At(121.2f), Is.EqualTo(1f));
+            for (var wave = 0; wave < 6; wave++)
+                Assert.That(At(121.31f + wave * 1.069f + 0.6f), Is.EqualTo(0.85f - wave * 0.15f).Within(0.01f), $"after shockwave {wave + 1}");
+            Assert.That(At(128.4f), Is.Zero);
+        });
+
+        float At(float at) => shares.Last(share => share.At <= at).Share;
     }
 
     // ---- what each mechanic punishes, one mistake at a time
