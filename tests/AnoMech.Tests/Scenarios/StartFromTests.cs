@@ -1,5 +1,6 @@
 using System.Reflection;
 using AnoMech.Scenarios;
+using AnoMech.Scenarios.Dsr.P1TheVault;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
 using AnoMech.Scenarios.Fru.P1Fatebreaker;
 using AnoMech.Scenarios.Fru.P2Usurper;
@@ -43,6 +44,7 @@ public class StartFromTests
         typeof(TopP3OmegaReconfiguredScenario),
         typeof(TopP5RunDynamisScenario),
         typeof(TopP6GauntletScenario),
+        typeof(DsrP1TheVaultScenario),
         typeof(DsrP3NidhoggScenario),
         typeof(TeaP1LivingLiquidScenario),
         typeof(TeaP2BjccScenario),

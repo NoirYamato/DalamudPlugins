@@ -39,6 +39,9 @@ public sealed record CastSpec
     // Turns the omen, the animation and the area from the caster's facing, in radians.
     public float Rotation { get; init; }
 
+    // The bar shows as one an interrupt stops (Interject, Head Graze); whoever hears the press calls CancelCast.
+    public bool Interruptible { get; init; }
+
     // False for an action retail fires at a target without turning the caster to it.
     public bool FaceTarget { get; init; } = true;
 }
