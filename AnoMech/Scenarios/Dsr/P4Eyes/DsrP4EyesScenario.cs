@@ -236,7 +236,7 @@ public sealed partial class DsrP4EyesScenario : IScenario, IStartsFromAPart
             Level: Level,
             EnemyList: EnemyListMode.Never,
             Visibility: visibility,
-            Appearance: Natives.Data.BNpcLooks(P4BNpcBaseId.Estinien),
+            Appearance: Natives.Data.BNpcBase(P4BNpcBaseId.Estinien)?.Looks,
             ModelState: modelState));
 
     private void SpawnAlphinaud(Placement placement, SpawnVisibility visibility, bool targetable)
@@ -258,7 +258,7 @@ public sealed partial class DsrP4EyesScenario : IScenario, IStartsFromAPart
             Visibility: visibility,
             Placement: placement,
             IsHostile: false,
-            Appearance: Natives.Data.BNpcLooks(bnpcBaseId)));
+            Appearance: Natives.Data.BNpcBase(bnpcBaseId)?.Looks));
 
     // The dives' two, unseen but in the dive's own animation.
     private void SpawnClones()

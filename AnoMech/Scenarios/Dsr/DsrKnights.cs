@@ -43,7 +43,7 @@ public static class DsrKnights
         DsrConstants.LayoutId.SerZephirin, DsrConstants.Appearance.SerZephirin);
 
     // `known` in the weapons and gear the game's sheet has for the NPC, but for what the sheet leaves empty.
-    public static NpcAppearance DressedByTheSheet(uint bnpcBaseId, NpcAppearance known) => Dressed(Natives.Data.BNpcBase(bnpcBaseId)?.Gear, known);
+    public static NpcAppearance DressedByTheSheet(uint bnpcBaseId, NpcAppearance known) => Dressed(Natives.Data.BNpcBase(bnpcBaseId)?.Looks, known);
 
     internal static NpcAppearance Dressed(NpcAppearance? gear, NpcAppearance known) => gear is null ? known : known with
     {

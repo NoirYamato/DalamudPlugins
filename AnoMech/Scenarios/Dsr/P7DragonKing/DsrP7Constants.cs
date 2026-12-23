@@ -66,10 +66,6 @@ public static class DsrP7Constants
     // The last phase's arena under a storm. UNVERIFIED.
     public const byte TheEndOfTheWorldsWeather = 170;
 
-    // Their CustomizeData bytes.
-    public static readonly byte[] EstiniensLooks = [2, 0, 1, 50, 3, 208, 5, 1, 74, 6, 161, 0, 0, 1, 2, 6, 129, 4, 0, 1, 0, 50, 1, 50, 0, 1];
-    public static readonly byte[] AlphinaudsLooks = [2, 0, 4, 50, 3, 201, 201, 1, 0, 146, 0, 0, 0, 0, 0, 146, 0, 0, 0, 0, 0, 50, 1, 50, 0, 0];
-
     // A model state.
     public const byte EstinienKneels = 0x1B;
 }

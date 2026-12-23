@@ -56,19 +56,42 @@ internal sealed class GameData : IGameData
 
     public BNpcBaseRow? BNpcBase(uint bnpcBaseId)
         => Plugin.DataManager.GetExcelSheet<LuminaBNpcBase>().TryGetRow(bnpcBaseId, out var row)
-            ? new BNpcBaseRow(bnpcBaseId, row.Scale, row.ModelChara.RowId, row.NpcEquip.ValueNullable is { RowId: not 0 } equip ? Gear(equip) : null)
+            ? new BNpcBaseRow(bnpcBaseId, row.Scale, row.ModelChara.RowId, Looks(row))
             : null;
 
+    private static NpcAppearance? Looks(LuminaBNpcBase npc)
+    {
+        var gear = npc.NpcEquip.ValueNullable is { RowId: not 0 } equip ? Gear(equip) : null;
+        return Body(npc.BNpcCustomize.RowId) is { } body ? (gear ?? new NpcAppearance()) with { Customize = body } : gear;
+    }
+
     // A weapon's stain goes above its variant, any other piece's above its own.
-    private static NpcAppearance Gear(LuminaNpcEquip equip) => new(
-        MainHand: equip.ModelMainHand | (ulong)equip.DyeMainHand.RowId << 48,
-        OffHand: equip.ModelOffHand | (ulong)equip.DyeOffHand.RowId << 48,
-        Equipment:
-        [
-            equip.ModelHead | equip.DyeHead.RowId << 24, equip.ModelBody | equip.DyeBody.RowId << 24, equip.ModelHands | equip.DyeHands.RowId << 24,
-            equip.ModelLegs | equip.DyeLegs.RowId << 24, equip.ModelFeet | equip.DyeFeet.RowId << 24, equip.ModelEars, equip.ModelNeck,
-            equip.ModelWrists, equip.ModelRightRing, equip.ModelLeftRing,
-        ]);
+    private static NpcAppearance Gear(LuminaNpcEquip equip)
+    {
+        return new NpcAppearance(
+            MainHand: equip.ModelMainHand | (ulong)equip.DyeMainHand.RowId << 48,
+            OffHand: equip.ModelOffHand | (ulong)equip.DyeOffHand.RowId << 48,
+            Equipment:
+            [
+                Dyed(equip.ModelHead, equip.DyeHead.RowId), Dyed(equip.ModelBody, equip.DyeBody.RowId), Dyed(equip.ModelHands, equip.DyeHands.RowId),
+                Dyed(equip.ModelLegs, equip.DyeLegs.RowId), Dyed(equip.ModelFeet, equip.DyeFeet.RowId), Dyed(equip.ModelEars, equip.DyeEars.RowId),
+                Dyed(equip.ModelNeck, equip.DyeNeck.RowId), Dyed(equip.ModelWrists, equip.DyeWrists.RowId),
+                Dyed(equip.ModelRightRing, equip.DyeRightRing.RowId), Dyed(equip.ModelLeftRing, equip.DyeLeftRing.RowId),
+            ]);
+
+        static uint Dyed(uint model, uint stain) => model | stain << 24;
+    }
+
+    private const int CustomizeColumns = 26;
+
+    // BNpcCustomize's columns are the customize bytes, in the packet's order.
+    private static byte[]? Body(uint customizeId)
+    {
+        if (customizeId == 0 || !Plugin.DataManager.GetExcelSheet<RawRow>(name: "BNpcCustomize").TryGetRow(customizeId, out var row)) return null;
+        var body = new byte[CustomizeColumns];
+        for (var i = 0; i < CustomizeColumns; i++) body[i] = row.ReadUInt8Column(i);
+        return body;
+    }
 
     public ModelCharaRow? ModelChara(uint modelCharaId)
         => Plugin.DataManager.GetExcelSheet<LuminaModelChara>().TryGetRow(modelCharaId, out var row)
@@ -109,27 +132,6 @@ internal sealed class GameData : IGameData
 
     public string? BNpcName(uint nameId)
         => Plugin.DataManager.GetExcelSheet<LuminaBNpcName>().TryGetRow(nameId, out var row) ? NonEmpty(row.Singular.ExtractText()) : null;
-
-    private const int CustomizeColumns = 26;
-
-    // BNpcCustomize's columns are the customize bytes, in the packet's order.
-    public NpcAppearance? BNpcLooks(uint bnpcBaseId)
-    {
-        if (!Plugin.DataManager.GetExcelSheet<LuminaBNpcBase>().TryGetRow(bnpcBaseId, out var npc)) return null;
-        if (!Plugin.DataManager.GetExcelSheet<RawRow>(name: "BNpcCustomize").TryGetRow(npc.BNpcCustomize.RowId, out var body)) return null;
-        if (npc.BNpcCustomize.RowId == 0 || npc.NpcEquip.ValueNullable is not { } gear) return null;
-        var customize = new byte[CustomizeColumns];
-        for (var i = 0; i < CustomizeColumns; i++) customize[i] = body.ReadUInt8Column(i);
-        return new NpcAppearance(gear.ModelMainHand, gear.ModelOffHand,
-        [
-            Dyed(gear.ModelHead, gear.DyeHead.RowId), Dyed(gear.ModelBody, gear.DyeBody.RowId), Dyed(gear.ModelHands, gear.DyeHands.RowId),
-            Dyed(gear.ModelLegs, gear.DyeLegs.RowId), Dyed(gear.ModelFeet, gear.DyeFeet.RowId), Dyed(gear.ModelEars, gear.DyeEars.RowId),
-            Dyed(gear.ModelNeck, gear.DyeNeck.RowId), Dyed(gear.ModelWrists, gear.DyeWrists.RowId),
-            Dyed(gear.ModelRightRing, gear.DyeRightRing.RowId), Dyed(gear.ModelLeftRing, gear.DyeLeftRing.RowId),
-        ], customize);
-
-        static uint Dyed(uint model, uint stain) => model | stain << 24;
-    }
 
     // Lumina names the sheet's one column Unknown0.
     public byte? ModelScaleRow(float scale)

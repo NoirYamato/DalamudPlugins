@@ -12,12 +12,14 @@ internal sealed class DataminingGameData(FakeRsvFunctions rsv) : IGameData
 {
     private static readonly Lazy<Sheet> Actions = Load("Action");
     private static readonly Lazy<Sheet> BNpcBases = Load("BNpcBase");
+    private static readonly Lazy<Sheet> BNpcCustomizes = Load("BNpcCustomize");
     private static readonly Lazy<Sheet> BNpcNames = Load("BNpcName");
     private static readonly Lazy<Sheet> ClassJobs = Load("ClassJob");
     private static readonly Lazy<Sheet> ClassJobCategories = Load("ClassJobCategory");
     private static readonly Lazy<Sheet> Knockbacks = Load("Knockback");
     private static readonly Lazy<Sheet> ModelCharas = Load("ModelChara");
     private static readonly Lazy<Sheet> ModelSkeletons = Load("ModelSkeleton");
+    private static readonly Lazy<Sheet> NpcEquips = Load("NpcEquip");
     private static readonly Lazy<Sheet> Omens = Load("Omen");
     private static readonly Lazy<Sheet> Statuses = Load("Status");
     private static readonly Lazy<Sheet> TerritoryTypes = Load("TerritoryType");
@@ -64,8 +66,25 @@ internal sealed class DataminingGameData(FakeRsvFunctions rsv) : IGameData
 
     public BNpcBaseRow? BNpcBase(uint bnpcBaseId)
         => BNpcBases.Value.Row(bnpcBaseId) is { } row
-            ? new BNpcBaseRow(bnpcBaseId, row.Float("Scale"), row.UInt("ModelChara"))
+            ? new BNpcBaseRow(bnpcBaseId, row.Float("Scale"), row.UInt("ModelChara"), Looks(row.UInt("NpcEquip"), row.UInt("BNpcCustomize")))
             : null;
+
+    private static NpcAppearance? Looks(uint npcEquip, uint customize)
+    {
+        var gear = npcEquip != 0 && NpcEquips.Value.Row(npcEquip) is { } equip ? Gear(equip) : null;
+        return customize != 0 && BNpcCustomizes.Value.Row(customize) is { } body
+            ? (gear ?? new NpcAppearance()) with { Customize = body.BytesAfterTheId() }
+            : gear;
+    }
+
+    private static NpcAppearance Gear(SheetRow equip)
+    {
+        return new NpcAppearance(
+            MainHand: equip.ULong("ModelMainHand") | (ulong)equip.UInt("DyeMainHand") << 48,
+            OffHand: equip.ULong("ModelOffHand") | (ulong)equip.UInt("DyeOffHand") << 48,
+            Equipment: [.. "Head Body Hands Legs Feet Ears Neck Wrists RightRing LeftRing".Split(' ')
+                .Select(piece => equip.UInt($"Model{piece}") | equip.UInt($"Dye{piece}") << 24)]);
+    }
 
     public ModelCharaRow? ModelChara(uint modelCharaId)
         => ModelCharas.Value.Row(modelCharaId) is { } row
@@ -106,10 +125,7 @@ internal sealed class DataminingGameData(FakeRsvFunctions rsv) : IGameData
 
     public string? BNpcName(uint nameId) => NonEmpty(Resolve(BNpcNames.Value.Row(nameId)?.Text("Singular")));
 
-    // Not among the sheets here.
-    public NpcAppearance? BNpcLooks(uint bnpcBaseId) => null;
-
-    // Not among the sheets here either: a stand-in row that tells the scales apart, in tenths.
+    // Not among the sheets here: a stand-in row that tells the scales apart, in tenths.
     public byte? ModelScaleRow(float scale) => (byte)MathF.Round(scale * 10f);
 
     public bool WeatherExists(byte weatherId) => Weathers.Value.Row(weatherId) is not null;
@@ -230,5 +246,7 @@ internal sealed class DataminingGameData(FakeRsvFunctions rsv) : IGameData
         public ushort UShort(string column) => ushort.Parse(Text(column), CultureInfo.InvariantCulture);
         public float Float(string column) => float.Parse(Text(column), CultureInfo.InvariantCulture);
         public bool Bool(string column) => bool.Parse(Text(column));
+        public ulong ULong(string column) => ulong.Parse(Text(column), CultureInfo.InvariantCulture);
+        public byte[] BytesAfterTheId() => [.. fields.Skip(1).Select(field => byte.Parse(field, CultureInfo.InvariantCulture))];
     }
 }

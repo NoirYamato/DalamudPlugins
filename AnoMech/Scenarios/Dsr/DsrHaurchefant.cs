@@ -3,6 +3,7 @@ using System.Linq;
 using System.Numerics;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game;
+using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
 
@@ -22,10 +23,6 @@ public sealed class DsrHaurchefant(SimWorld world)
     public const uint NameId = 1455;
     public const uint SpearBNpcBaseId = 11810;
     public const uint SpearNameId = 11320;
-
-    // UNVERIFIED: his armour, sword and shield, which the game's sheet gives.
-    private static readonly NpcAppearance Looks = new(Customize:
-        [2, 0, 1, 75, 3, 2, 2, 1, 0, 146, 154, 25, 96, 6, 2, 146, 2, 5, 3, 0, 0, 50, 1, 50, 0, 0]);
 
     public const uint LookOut = 13578;
     public const uint Fall = 13579;
@@ -147,7 +144,7 @@ public sealed class DsrHaurchefant(SimWorld world)
     private void SpawnHaurchefant(SpawnVisibility visibility, byte modelState = 0, bool targetable = false)
         => Haurchefant = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId, NameId: NameId, Level: DsrConstants.Level,
             Targetable: targetable, EnemyList: EnemyListMode.Never, Visibility: visibility, Placement: Stands, IsHostile: false,
-            Appearance: DsrKnights.DressedByTheSheet(BNpcBaseId, Looks),
+            Appearance: Natives.Data.BNpcBase(BNpcBaseId)?.Looks,
             ModelState: modelState));
 
     private void Struck(float recoveryDownLasts)

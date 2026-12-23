@@ -133,8 +133,8 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
         world.Events.Add(0f, () =>
         {
             world.Map.SetWeather(TheEndOfTheWorldsWeather, 0f);
-            estinien = SpawnOnlooker(P7BNpcBaseId.Estinien, P7BNpcNameId.Estinien, default, EstiniensLooks, EstinienKneels);
-            alphinaud = SpawnOnlooker(P7BNpcBaseId.Alphinaud, P7BNpcNameId.Alphinaud, AlphinaudsPlace, AlphinaudsLooks);
+            estinien = SpawnOnlooker(P7BNpcBaseId.Estinien, P7BNpcNameId.Estinien, default, EstinienKneels);
+            alphinaud = SpawnOnlooker(P7BNpcBaseId.Alphinaud, P7BNpcNameId.Alphinaud, AlphinaudsPlace);
         });
         world.Events.Add(0f, () => king = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.KingThordanP5,
@@ -158,8 +158,8 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
         clock.Add(TargetableAt, () => thordan?.SetTargetable(true));
     }
 
-    // `body` in the gear the game's sheet gives him. UNVERIFIED: how either holds himself.
-    private SimEnemy? SpawnOnlooker(uint bnpcBaseId, uint nameId, Placement at, byte[] body, byte modelState = 0)
+    // UNVERIFIED: how either holds himself.
+    private SimEnemy? SpawnOnlooker(uint bnpcBaseId, uint nameId, Placement at, byte modelState = 0)
         => world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: bnpcBaseId,
             NameId: nameId,
@@ -167,7 +167,7 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
             EnemyList: EnemyListMode.Never,
             Placement: at,
             IsHostile: false,
-            Appearance: (Natives.Data.BNpcBase(bnpcBaseId)?.Gear ?? new NpcAppearance()) with { Customize = body },
+            Appearance: Natives.Data.BNpcBase(bnpcBaseId)?.Looks,
             ModelState: modelState));
 
     private void StandWhereTheRunStarts()
