@@ -5487,8 +5487,10 @@ FFLogs clears on a clock whose 10.30 is the first Quadruple Slap's cast (cactbot
   the healers and ranged 2.8 y in from the blue mirror (the healers 40° and the ranged 70° either side); for the reds
   the tanks and melee at the one nearer her and the rest at the other, each light party on its side; the first Banish
   III's pair or spread spots. Light Rampant: the
-  line-up on her hitbox's edge (6.1 y out, LPDU's post: a curve round the hitbox, so nobody chains wrong), where each
-  chain links a player to the nearest one not yet chained as they go on (`FruP2UsurperChainTests`), the towers by LPDU's table, the baiters stepping their puddles clockwise, the chained walking the rim
+  line-up just outside her hitbox (LPDU's post: a curve round the hitbox, so nobody chains wrong; 7.6 y out, the median
+  of 30 public EU clears, whose seats stand at the same bearings), where each chain links a player to the nearest one not
+  yet chained as they go on (as in all 30; `FruP2UsurperChainTests`), the towers by LPDU's table, the baiters stepping
+  their puddles clockwise, the chained walking the rim
   (18.5 y) to the stacks, north side NNE and south SSW, the orbs' safe spots, the centre tower for those on two stacks;
   the House of Light on the spread clock. The intermission: the melee on the crystals of light 18.5 y out and the ranged
   on those of darkness 10.5 y out, stepping 15° side to side at each Hiemal Storm and Sinbound Blizzard bar, the melee
