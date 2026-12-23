@@ -46,10 +46,23 @@ public static class DsrConstants
 
     public static class BgmId
     {
+        // P1 plays the duty's own track.
+        public const ushort DragonsongPrelude = 920;
+        public const ushort KnightsOfTheRound = 921;
         public const ushort Freefall = 922;
+        public const ushort TheEyes = 923;
+        public const ushort Rewind = 924;
         public const ushort AlternativeEnd = 925;
         public const ushort RevengeTwofold = 926;
         public const ushort Dragonsong = 907;
+    }
+
+    public static class WeatherId
+    {
+        public const byte TheVault = 2;
+        public const byte ThordansSphere = 45;
+        // UNVERIFIED: 170 draws the same floor under a darker sky; P4 and P6 share whichever it is.
+        public const byte TheEyes = 3;
     }
 
     public static class BNpcBaseId
@@ -236,6 +249,7 @@ public static class DsrConstants
 
     public static class StatusId
     {
+        public const ushort DamageDown = 3166;
         public const ushort FirstInLine = 3004;
         public const ushort SecondInLine = 3005;
         public const ushort ThirdInLine = 3006;

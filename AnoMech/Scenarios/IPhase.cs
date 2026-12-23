@@ -14,6 +14,9 @@ public interface IPhase
     byte? Weather => null;
     ushort Bgm => 0;
 
+    // The index into the zone's WaymarkPresets this phase opens on, for a strat that moves its markers mid-fight.
+    int DefaultWaymarks => 0;
+
     // Slot -> resting state where the phase's start differs from DutyInitData.MapEffectSnapshot,
     // aggregated from the replay's single MapEffect packets between the snapshot and the phase
     // start.
@@ -29,13 +32,14 @@ public sealed class Phase : IPhase
     private readonly Action<SimWorld>? init;
 
     public Phase(IZone zone, string name, byte? weather, ushort bgm, Action<SimWorld>? init = null,
-        IReadOnlyDictionary<byte, ushort>? arenaMapEffectOverrides = null)
+        IReadOnlyDictionary<byte, ushort>? arenaMapEffectOverrides = null, int defaultWaymarks = 0)
     {
         Zone = zone;
         Name = name;
         Weather = weather;
         Bgm = bgm;
         ArenaMapEffectOverrides = arenaMapEffectOverrides ?? ImmutableDictionary<byte, ushort>.Empty;
+        DefaultWaymarks = defaultWaymarks;
         this.init = init;
     }
 
@@ -43,6 +47,7 @@ public sealed class Phase : IPhase
     public string Name { get; }
     public byte? Weather { get; }
     public ushort Bgm { get; }
+    public int DefaultWaymarks { get; }
     public IReadOnlyDictionary<byte, ushort> ArenaMapEffectOverrides { get; }
 
     public void Run(SimWorld world) => init?.Invoke(world);

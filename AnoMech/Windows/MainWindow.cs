@@ -71,9 +71,12 @@ public unsafe partial class MainWindow : Window, IDisposable
     private int _selectedStrat;
 
     // Index into the selected zone's WaymarkPresets. Remembered per zone so switching between
-    // scenarios in the same encounter keeps the chosen layout.
+    // scenarios in the same encounter keeps the chosen layout, apart for its phases that open on
+    // another preset (IPhase.DefaultWaymarks).
     private int _selectedWaymark;
-    private readonly Dictionary<IZone, int> _waymarkMemory = new();
+    private readonly Dictionary<(IZone, int), int> _waymarkMemory = new();
+
+    private static (IZone, int) WaymarkKey(IScenario scenario) => (scenario.Phase.Zone, scenario.Phase.DefaultWaymarks);
 
     // Seed for the next Start: empty rolls a fresh one each time, a number replays it every time.
 #if DEBUG
@@ -456,13 +459,13 @@ public unsafe partial class MainWindow : Window, IDisposable
     {
         RememberSetup(checkSettingsNow: true);
         if (_selectedScenario is { } previousScenario)
-            _waymarkMemory[previousScenario.Phase.Zone] = _selectedWaymark;
+            _waymarkMemory[WaymarkKey(previousScenario)] = _selectedWaymark;
 
         _selectedScenario = scenario;
         _openZone = scenario.Phase.Zone;
         _soloMode = false;
         _selectedStrat = 0;
-        _selectedWaymark = _waymarkMemory.GetValueOrDefault(scenario.Phase.Zone);
+        _selectedWaymark = _waymarkMemory.GetValueOrDefault(WaymarkKey(scenario), scenario.Phase.DefaultWaymarks);
         if (_selectedWaymark < 0 || _selectedWaymark >= scenario.Phase.Zone.WaymarkPresets.Count)
             _selectedWaymark = 0;
         // Restore the last region picked for this scenario; ReconcileStrat snaps null to its first region.
@@ -989,7 +992,7 @@ public unsafe partial class MainWindow : Window, IDisposable
         ImGui.SetNextItemWidth(SetupDropdownWidth * ImGuiHelpers.GlobalScale);
         if (ImGui.Combo("##waymarks", ref _selectedWaymark, labels, labels.Length))
         {
-            _waymarkMemory[_selectedScenario.Phase.Zone] = _selectedWaymark;
+            _waymarkMemory[WaymarkKey(_selectedScenario)] = _selectedWaymark;
             if (Plugin.Game.World.Map.IsInInstance)
                 Plugin.Game.World.PlaceWaymarks(presets[_selectedWaymark].Markers);
         }

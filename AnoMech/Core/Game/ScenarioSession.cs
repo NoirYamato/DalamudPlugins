@@ -160,7 +160,7 @@ public sealed class ScenarioSession
         world.Events.Clear();
         var phase = Scenario.Phase;
         var zone = phase.Zone;
-        world.PlaceWaymarks(ResolveWaymarks(zone, run.SelectedWaymark));
+        world.PlaceWaymarks(ResolveWaymarks(phase, run.SelectedWaymark));
         var seed = run.Seed ?? Random.Shared.Next();
         world.Reseed(seed);
         world.Failed += OnMechanicFailed;
@@ -310,13 +310,13 @@ public sealed class ScenarioSession
             world.PlayBgm(phase.Bgm, Scenario.BgmSecondsAtStart);
     }
 
-    // The selected preset, or [0] as the default.
-    private static IReadOnlyList<Waymark> ResolveWaymarks(IZone zone, int selectedWaymark)
+    // The selected preset, or the phase's own default.
+    private static IReadOnlyList<Waymark> ResolveWaymarks(IPhase phase, int selectedWaymark)
     {
-        var presets = zone.WaymarkPresets;
+        var presets = phase.Zone.WaymarkPresets;
         if (selectedWaymark >= 0 && selectedWaymark < presets.Count)
             return presets[selectedWaymark].Markers;
-        return presets[0].Markers;
+        return presets[phase.DefaultWaymarks].Markers;
     }
 }
 

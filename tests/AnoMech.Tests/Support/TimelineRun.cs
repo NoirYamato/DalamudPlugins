@@ -31,6 +31,9 @@ internal sealed record TimelineRunOptions
     // Runs each frame as the scenario's Tick.
     public Action? Tick { get; init; }
 
+    // Hears the sim's events as the scenario's own hooks do.
+    public IWorldEventListener? Listener { get; init; }
+
     // Frames of their own length, as a hitch makes one: each the first frame that starts at or after its `At` on the run's
     // clock. Every other frame is ScenarioRun.FrameSeconds.
     public IReadOnlyList<(float At, float Seconds)> LongFrames { get; init; } = [];
@@ -119,7 +122,7 @@ internal static class TimelineRun
             game.MechanicFailed += reason => mechanicFailures.Add(new MechanicFailure(reason, game.World.Events.Elapsed));
             game.World.HelperPoolExhausted += actionId => failure ??=
                 $"helper pool exhausted at t={game.World.Events.Elapsed:F2}: {Natives.Data.ActionName(actionId)} ({actionId}) dropped";
-            var scenario = new TimelineScenario(options.Phase, timeline, options.Tick);
+            var scenario = new TimelineScenario(options.Phase, timeline, options.Tick, listener: options.Listener);
             game.ZoneIn(scenario.Phase.Zone, SessionMode.Local);
             game.StartScenario(new RunScenarioParams(scenario, new LocalPartyProvider { RoleOverride = options.PlayerRole }, null, 0, options.Seed));
             fake.Frame(ScenarioRun.FrameSeconds, game.Tick);
