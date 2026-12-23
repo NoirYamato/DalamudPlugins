@@ -27,7 +27,7 @@ public partial class StratLintTests
         // tower at most that late, inside its new tower's 5 y about half a second before the tower goes off at 80.1.
         ["Dragonsong's Reprise — P3 Nidhogg [Westhogg (NAUR): stack N; circle S, up E, down W, face west; towers H1-M1 NW, MT-R1 NE, OT-R2 SW, H2-M2 SE]"] =
             ["planned while walking: DsrP3NidhoggAi.cs Move@73.8 -> DsrP3NidhoggAi.cs Move@75.6"],
-        ["Dragonsong's Reprise — P3 Nidhogg [Easthogg (LPDU): stack N; circle S, up W, down E, face east; towers H1-M1 NW, MT-R1 NE, OT-R2 SW, H2-M2 SE]"] =
+        ["Dragonsong's Reprise — P3 Nidhogg [[LPDU] Light PF]"] =
             ["planned while walking: DsrP3NidhoggAi.cs Move@73.8 -> DsrP3NidhoggAi.cs Move@75.6"],
     };
 

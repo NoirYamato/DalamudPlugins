@@ -26,7 +26,7 @@ public class MusicTests
 
         IScenario scenario = new DsrP3NidhoggScenario();
         string[] played = music
-            ? [$"{scenario.Phase.Bgm} seconds_in={SimTimeline.F(scenario.BgmSecondsAtStart)}", $"{NextTrack} switch"]
+            ? [$"{scenario.Phase.Bgm} seconds_in={SimTimeline.F(scenario.BgmSecondsAtStart)}", $"{NextTrack} switch", "1 switch"]
             : [];
         Assert.That(Music(run.Host), Is.EqualTo(played), "the host's");
         Assert.That(Music(run.Peers[0]), Is.EqualTo(played), "the peer's");
