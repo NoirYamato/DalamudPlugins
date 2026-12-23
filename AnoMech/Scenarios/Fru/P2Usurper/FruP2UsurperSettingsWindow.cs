@@ -28,11 +28,11 @@ public sealed class FruP2UsurperSettingsWindow
         Overrides.StartFrom = StartFromSetting.Row("##frup2start", Overrides.StartFrom, FruP2UsurperParts.All, PartLabels,
             "The pull plays the whole phase. A later start puts the Usurper on the main tank (turned to light from Mirror, Mirror on), the party on its spots, the slap's vulnerability on the main tank (Diamond Dust) or Light Rampant's four Lightsteeped stacks on everyone (Crystals).");
         SettingsGrid.Section("Diamond Dust");
-        Overrides.Axe = Either("Kick:", "##frup2kick", Overrides.Axe, "Axe (out)", "Scythe (in)",
+        Overrides.Axe = SettingsGrid.Either("Kick:", "##frup2kick", Overrides.Axe, "Axe (out)", "Scythe (in)",
             "The oracle's reflection's opening kick, which its voice line names.");
-        Overrides.Stillness = Either("Twin:", "##frup2twin", Overrides.Stillness, "Stillness", "Silence",
+        Overrides.Stillness = SettingsGrid.Either("Twin:", "##frup2twin", Overrides.Stillness, "Stillness", "Silence",
             "Stillness cleaves the front first, Silence the back.");
-        Overrides.SupportsMarked = Either("Frigid Stone:", "##frup2stone", Overrides.SupportsMarked, "Supports", "DPS",
+        Overrides.SupportsMarked = SettingsGrid.Either("Frigid Stone:", "##frup2stone", Overrides.SupportsMarked, "Supports", "DPS",
             "Who carries the Frigid Stone markers; the others bait the House of Light.");
         Overrides.FirstIcicle = Index("First icicles:", "##frup2icicle", Overrides.FirstIcicle, IcicleLabels,
             "The axis the first icicles fall on.");
@@ -49,7 +49,7 @@ public sealed class FruP2UsurperSettingsWindow
             "Pairs on the supports or the DPS, or a spread on everyone.");
         SettingsGrid.Section("Light Rampant");
         if (!PerRole.SeatsActive) DrawDuty();
-        Overrides.NorthOrbsFirst = Either("First orbs:", "##frup2orbs", Overrides.NorthOrbsFirst, "North", "South",
+        Overrides.NorthOrbsFirst = SettingsGrid.Either("First orbs:", "##frup2orbs", Overrides.NorthOrbsFirst, "North", "South",
             "The side whose three orbs burst first.");
         Overrides.SecondBanish = Pick<FruP2Banish>("Banish III:", "##frup2banish2", Overrides.SecondBanish, BanishLabels,
             "Light Rampant's own Banish III.");
@@ -95,18 +95,6 @@ public sealed class FruP2UsurperSettingsWindow
         if (ImGui.RadioButton("Tether##frup2duty", v == LightRampantDuty.Tether)) Overrides.Duty.Set(editingSeat, LightRampantDuty.Tether);
         ImGui.SameLine();
         if (ImGui.RadioButton("Bait##frup2duty", v == LightRampantDuty.Bait)) Overrides.Duty.Set(editingSeat, LightRampantDuty.Bait);
-    }
-
-    private static bool? Either(string label, string id, bool? current, string yes, string no, string tooltip)
-    {
-        SettingsGrid.Row(label);
-        if (ImGui.RadioButton($"Auto{id}", current == null)) current = null;
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
-        ImGui.SameLine();
-        if (ImGui.RadioButton($"{yes}{id}", current == true)) current = true;
-        ImGui.SameLine();
-        if (ImGui.RadioButton($"{no}{id}", current == false)) current = false;
-        return current;
     }
 
     private static int? Index(string label, string id, int? current, string[] labels, string tooltip)

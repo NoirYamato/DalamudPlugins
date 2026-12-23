@@ -1,7 +1,6 @@
 using System;
 using AnoMech.Core.Game.Party;
 using AnoMech.Scenarios.Dsr.P5DeathOfTheHeavens;
-using AnoMech.Scenarios.Umad;
 using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Dsr.P5KingThordan;
@@ -44,18 +43,18 @@ public sealed class DsrP5KingThordanSettingsWindow
                 + "symbols just before the symbols, Meteors just before the Meteor Circles, and Second busters as he comes back from them.");
             SettingsGrid.Section("Wrath of the Heavens");
             HowToTellWhoHasNoMarker();
-            Overrides.Vedrfolnir = UmadSettings.Pick("Vedrfolnir lands:", "##dsrp5vedrfolnir", Overrides.Vedrfolnir, Cardinals,
+            Overrides.Vedrfolnir = SettingsGrid.Combo("Vedrfolnir lands:", "##dsrp5vedrfolnir", Overrides.Vedrfolnir, Cardinals,
                 "Where he dives from. The party calls that north for all of Wrath of the Heavens.");
-            Overrides.GrinnauxNearVedrfolnir = UmadSettings.Either("Ser Grinnaux:", "##dsrp5grinnaux", Overrides.GrinnauxNearVedrfolnir,
+            Overrides.GrinnauxNearVedrfolnir = SettingsGrid.Either("Ser Grinnaux:", "##dsrp5grinnaux", Overrides.GrinnauxNearVedrfolnir,
                 "Vedrfolnir's side", "Far side", "The side whose half stays free of both Cauterizes, and where his Empty Dimension leaves its hole.");
             SettingsGrid.Section("Death of the Heavens");
-            Overrides.Darkscale = UmadSettings.Pick("Darkscale lands:", "##dsrp5darkscale", Overrides.Darkscale, Cardinals,
+            Overrides.Darkscale = SettingsGrid.Combo("Darkscale lands:", "##dsrp5darkscale", Overrides.Darkscale, Cardinals,
                 "Where his Cauterize comes from; the other three dive round him the same way every time.");
-            Overrides.GuerriqueNearDarkscale = UmadSettings.Either("Ser Guerrique lands:", "##dsrp5guerrique", Overrides.GuerriqueNearDarkscale,
+            Overrides.GuerriqueNearDarkscale = SettingsGrid.Either("Ser Guerrique lands:", "##dsrp5guerrique", Overrides.GuerriqueNearDarkscale,
                 "Darkscale's side", "Far side", "The party calls his side north for all of Death of the Heavens.");
-            Overrides.Thordan = UmadSettings.Pick("King Thordan lands:", "##dsrp5thordan", Overrides.Thordan, Compass,
+            Overrides.Thordan = SettingsGrid.Combo("King Thordan lands:", "##dsrp5thordan", Overrides.Thordan, Compass,
                 "Where The Dragon's Gaze comes from.");
-            Overrides.Eye = UmadSettings.Pick("The Dragon's Eye:", "##dsrp5eye", Overrides.Eye, Eyes, "Where the second gaze comes from.");
+            Overrides.Eye = SettingsGrid.Combo("The Dragon's Eye:", "##dsrp5eye", Overrides.Eye, Eyes, "Where the second gaze comes from.");
             SettingsGrid.Section("The party");
             Overrides.TankPlan = Pick("Heavenly Heel:", "##dsrp5tanks", Overrides.TankPlan, TankPlans,
                 "Invulnerability: whoever takes the first Heavenly Heel takes the three Ascalon's Mights after it too, under an invulnerability. "

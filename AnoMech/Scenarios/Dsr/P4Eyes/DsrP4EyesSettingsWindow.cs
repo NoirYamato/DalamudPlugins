@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using AnoMech.Core.Game.Party;
 using Dalamud.Bindings.ImGui;
 
@@ -33,10 +32,10 @@ public sealed class DsrP4EyesSettingsWindow
                 + "chains passed on: healers and ranged red on their spots, tanks and melee blue on the blue eye. Steep in Rage begins "
                 + "1 s before its bar, the red eye down and the chains where the dives' hand-overs left them.");
             SettingsGrid.Section("The blessing");
-            Overrides.MarkedForFriendship = Choices("Marked for Friendship:", "marked", PerRole.All.Select(SettingsGrid.RoleLabel).ToArray(), PerRole.All,
-                Overrides.MarkedForFriendship, "Whom Haurchefant's circle lands round. Ysayle's always lands round Alphinaud.");
+            Overrides.MarkedForFriendship = SettingsGrid.Seat("Marked for Friendship:", "##dsrp4marked", Overrides.MarkedForFriendship, PerRole.All,
+                "Whom Haurchefant's circle lands round. Ysayle's always lands round Alphinaud.");
             SettingsGrid.Section("Hatebound");
-            Overrides.TradesBeforeTheOrbs = Choices("Trades before the orbs:", "trades", ["0", "1", "2", "3", "4"], [0, 1, 2, 3, 4], Overrides.TradesBeforeTheOrbs,
+            Overrides.TradesBeforeTheOrbs = SettingsGrid.Radios("Trades before the orbs:", "##dsrp4trades", Overrides.TradesBeforeTheOrbs, [0, 1, 2, 3, 4], ["0", "1", "2", "3", "4"],
                 "How many of the tanks and melee are dealt blue: as many pairs have to trade in the middle.");
             if (solo) DrawPlayerRows();
             SettingsGrid.Section("Mirage Dive");
@@ -65,13 +64,8 @@ public sealed class DsrP4EyesSettingsWindow
     }
 
     private void DrawPlayerRows()
-    {
-        SettingsGrid.PlayerRow("first chain:");
-        var chain = Overrides.FirstChain.Effective(editingSeat);
-        var picked = Radios("chain", ["Red", "Blue"], [DsrP4Chain.Red, DsrP4Chain.Blue], chain,
+        => SettingsGrid.PlayerRadios("first chain:", "##dsrp4chain", Overrides.FirstChain, editingSeat, [DsrP4Chain.Red, DsrP4Chain.Blue], ["Red", "Blue"],
             "The chain dealt with Hatebound. Tanks and melee want red for the yellow orbs, healers and ranged blue.");
-        if (picked != chain) Overrides.FirstChain.Set(editingSeat, picked);
-    }
 
     // One landing is the pick a run with nothing set plays.
     private void DrawSteepInRage()
@@ -100,24 +94,6 @@ public sealed class DsrP4EyesSettingsWindow
     }
 
     private static DsrP4DivePair? Dive(string label, int dive, DsrP4DivePair? current)
-        => Choices(label, $"dive{dive}", PairLabels, Enum.GetValues<DsrP4DivePair>(), current,
+        => SettingsGrid.Radios(label, $"##dsrp4dive{dive}", current, Enum.GetValues<DsrP4DivePair>(), PairLabels,
             "Of the four red players, two north and two south of the middle: the far one of each two stands by the blue eye, the near one towards the middle.");
-
-    private static T? Choices<T>(string label, string id, string[] labels, T[] values, T? current, string tooltip) where T : struct
-    {
-        SettingsGrid.Row(label);
-        return Radios(id, labels, values, current, tooltip);
-    }
-
-    private static T? Radios<T>(string id, string[] labels, T[] values, T? current, string tooltip) where T : struct
-    {
-        if (ImGui.RadioButton($"Auto##{id}", current == null)) current = null;
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
-        for (var i = 0; i < labels.Length; i++)
-        {
-            ImGui.SameLine();
-            if (ImGui.RadioButton($"{labels[i]}##{id}{i}", current is { } c && c.Equals(values[i]))) current = values[i];
-        }
-        return current;
-    }
 }

@@ -18,12 +18,12 @@ public sealed class FruP3OracleSettingsWindow
         Overrides.StartFrom = StartFromSetting.Row("##frup3start", Overrides.StartFrom, FruP3OracleParts.All, PartLabels,
             "Ultimate Relativity plays the whole phase from its cast. Apocalypse puts the Oracle in the middle on the main tank and the party on its spots.");
         SettingsGrid.Section("Ultimate Relativity");
-        Overrides.DpsIce = Either("Dark Blizzard:", "##frup3ice", Overrides.DpsIce, "Long DPS", "Short support",
+        Overrides.DpsIce = SettingsGrid.Either("Dark Blizzard:", "##frup3ice", Overrides.DpsIce, "Long DPS", "Short support",
             "Who holds Dark Blizzard III in place of a fire.");
         SettingsGrid.Section("Apocalypse");
         Overrides.FirstLights = Index("First lights:", "##frup3lights", Overrides.FirstLights, FirstLightLabels,
             "The pair of spokes whose lights go up first.");
-        Overrides.Clockwise = Either("Rotation:", "##frup3turn", Overrides.Clockwise, "Clockwise", "Counterclockwise",
+        Overrides.Clockwise = SettingsGrid.Either("Rotation:", "##frup3turn", Overrides.Clockwise, "Clockwise", "Counterclockwise",
             "The way the lights roll around the ring.");
         DrawSpiritTaker();
         SettingsGrid.End();
@@ -48,18 +48,6 @@ public sealed class FruP3OracleSettingsWindow
             if (ImGui.RadioButton($"{SettingsGrid.RoleLabel(role)}##frup3spirit", Overrides.SpiritTaker == role))
                 Overrides.SpiritTaker = role;
         }
-    }
-
-    private static bool? Either(string label, string id, bool? current, string yes, string no, string tooltip)
-    {
-        SettingsGrid.Row(label);
-        if (ImGui.RadioButton($"Auto{id}", current == null)) current = null;
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
-        ImGui.SameLine();
-        if (ImGui.RadioButton($"{yes}{id}", current == true)) current = true;
-        ImGui.SameLine();
-        if (ImGui.RadioButton($"{no}{id}", current == false)) current = false;
-        return current;
     }
 
     private static int? Index(string label, string id, int? current, string[] labels, string tooltip)

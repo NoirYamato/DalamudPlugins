@@ -34,38 +34,43 @@ public sealed class DsrP6NidhoggHraesvelgrSettingsWindow
             + "the health the fight has them at, and Mortal Vow and Mortal Atonement on whoever would carry them by then.");
 
         SettingsGrid.Section("Wyrmsbreath 1");
-        Glow("dsrp6glow1", Overrides.FirstGlow, v => Overrides.FirstGlow = v);
-        if (solo) Tether("dsrp6tether1", Overrides.FirstTether);
+        Overrides.FirstGlow = Glow("1", Overrides.FirstGlow);
+        if (solo) Tether("1", Overrides.FirstTether);
 
         SettingsGrid.Section("Mortal Vow and Akh Afah 1");
-        Seat("First Mortal Vow:", "dsrp6vow", Dps, Overrides.FirstMortalVow, v => Overrides.FirstMortalVow = v,
+        Overrides.FirstMortalVow = SettingsGrid.Seat("First Mortal Vow:", "##dsrp6vow", Overrides.FirstMortalVow, Dps,
             "The DPS it lands on. LPDU passes it on to a tank, the other tank, M1 (M2 if M1 had it) and the caster.");
-        AkhAfah("1", Overrides.FirstNidhoggStack, v => Overrides.FirstNidhoggStack = v, Overrides.FirstHealthLead, v => Overrides.FirstHealthLead = v);
+        Overrides.FirstNidhoggStack = Stack("1", Overrides.FirstNidhoggStack);
+        Overrides.FirstHealthLead = HealthLead("1", Overrides.FirstHealthLead);
 
         SettingsGrid.Section("Hallowed Wings 1");
-        Wings("1", Overrides.FirstWing, v => Overrides.FirstWing = v, Overrides.FirstPlumes, v => Overrides.FirstPlumes = v);
-        Choice("Nidhogg dives:", "dsrp6dive1", Overrides.NidhoggDives, v => Overrides.NidhoggDives = v, ["West", "East"], "The half his Cauterize takes.");
-        Choice("Nidhogg from:", "dsrp6from1", Overrides.NidhoggDivesFrom, v => Overrides.NidhoggDivesFrom = v, ["North", "South"]);
+        Overrides.FirstWing = Wing("1", Overrides.FirstWing);
+        Overrides.FirstPlumes = Plumes("1", Overrides.FirstPlumes);
+        Overrides.NidhoggDives = Choice("Nidhogg dives:", "##dsrp6dive1", Overrides.NidhoggDives, ["West", "East"], "The half his Cauterize takes.");
+        Overrides.NidhoggDivesFrom = Choice("Nidhogg from:", "##dsrp6from1", Overrides.NidhoggDivesFrom, ["North", "South"]);
 
         SettingsGrid.Section("Wroth Flames");
-        if (solo) Flame("dsrp6flame");
-        Orbs();
-        Choice("Hraesvelgr dives:", "dsrp6lane", Overrides.HraesvelgrDives, v => Overrides.HraesvelgrDives = v, ["West", "Centre", "East"],
+        if (solo) Flame();
+        Overrides.SecondWave = SettingsGrid.Directions("Second orbs:", "##dsrp6orbs", Overrides.SecondWave, Direction.Intercardinal,
+            "The corner the second wave comes in; the third comes in the opposite one.");
+        Overrides.HraesvelgrDives = Choice("Hraesvelgr dives:", "##dsrp6lane", Overrides.HraesvelgrDives, ["West", "Centre", "East"],
             "The party starts Akh Morn against the west wall, or the east one when he dives down the west.");
-        Choice("Hraesvelgr from:", "dsrp6from2", Overrides.HraesvelgrDivesFrom, v => Overrides.HraesvelgrDivesFrom = v, ["North", "South"]);
-        Choice("Nidhogg:", "dsrp6band1", Overrides.FirstBand, v => Overrides.FirstBand = v, ["Hot Tail", "Hot Wing"]);
+        Overrides.HraesvelgrDivesFrom = Choice("Hraesvelgr from:", "##dsrp6from2", Overrides.HraesvelgrDivesFrom, ["North", "South"]);
+        Overrides.FirstBand = Choice("Nidhogg:", "##dsrp6band1", Overrides.FirstBand, ["Hot Tail", "Hot Wing"]);
 
         SettingsGrid.Section("Akh Afah 2");
-        AkhAfah("2", Overrides.SecondNidhoggStack, v => Overrides.SecondNidhoggStack = v, Overrides.SecondHealthLead, v => Overrides.SecondHealthLead = v);
+        Overrides.SecondNidhoggStack = Stack("2", Overrides.SecondNidhoggStack);
+        Overrides.SecondHealthLead = HealthLead("2", Overrides.SecondHealthLead);
 
         SettingsGrid.Section("Hallowed Wings 2");
-        Wings("2", Overrides.SecondWing, v => Overrides.SecondWing = v, Overrides.SecondPlumes, v => Overrides.SecondPlumes = v);
-        Choice("Nidhogg:", "dsrp6band2", Overrides.SecondBand, v => Overrides.SecondBand = v, ["Hot Tail", "Hot Wing"]);
+        Overrides.SecondWing = Wing("2", Overrides.SecondWing);
+        Overrides.SecondPlumes = Plumes("2", Overrides.SecondPlumes);
+        Overrides.SecondBand = Choice("Nidhogg:", "##dsrp6band2", Overrides.SecondBand, ["Hot Tail", "Hot Wing"]);
 
         SettingsGrid.Section("Wyrmsbreath 2");
-        Glow("dsrp6glow2", Overrides.SecondGlow, v => Overrides.SecondGlow = v);
-        if (solo) Tether("dsrp6tether2", Overrides.SecondTether);
-        Choice("Nidhogg dives last:", "dsrp6last", Overrides.NidhoggDivesLast, v => Overrides.NidhoggDivesLast = v, ["West", "East"],
+        Overrides.SecondGlow = Glow("2", Overrides.SecondGlow);
+        if (solo) Tether("2", Overrides.SecondTether);
+        Overrides.NidhoggDivesLast = Choice("Nidhogg dives last:", "##dsrp6last", Overrides.NidhoggDivesLast, ["West", "East"],
             "The half his last Cauterize takes; Hraesvelgr takes the other. Freezing goes under Nidhogg, Boiling under Hraesvelgr.");
         SettingsGrid.End();
         SettingsGrid.ConflictRows(Overrides.Validate());
@@ -83,11 +88,11 @@ public sealed class DsrP6NidhoggHraesvelgrSettingsWindow
         {
             editingSeat = SettingsGrid.SeatRow("##dsrp6seat", editingSeat);
             SettingsGrid.Section("Wyrmsbreath 1");
-            Tether("dsrp6tether1", Overrides.FirstTether);
+            Tether("1", Overrides.FirstTether);
             SettingsGrid.Section("Wroth Flames");
-            Flame("dsrp6flame");
+            Flame();
             SettingsGrid.Section("Wyrmsbreath 2");
-            Tether("dsrp6tether2", Overrides.SecondTether);
+            Tether("2", Overrides.SecondTether);
             SettingsGrid.ForcedRecapRow("First tethers set:", Overrides.FirstTether);
             SettingsGrid.ForcedRecapRow("Flames set:", Overrides.Flame);
             SettingsGrid.ForcedRecapRow("Second tethers set:", Overrides.SecondTether);
@@ -118,73 +123,30 @@ public sealed class DsrP6NidhoggHraesvelgrSettingsWindow
         Overrides.Flame.Mine = null;
     }
 
-    private static void Glow(string id, DsrP6Glow? current, Action<DsrP6Glow?> set)
-        => Choice("Mouths glowing:", id, current, set, ["Both", "Nidhogg's", "Hraesvelgr's"],
+    private static DsrP6Glow? Glow(string turn, DsrP6Glow? current)
+        => Choice("Mouths glowing:", $"##dsrp6glow{turn}", current, ["Both", "Nidhogg's", "Hraesvelgr's"],
             "Both: the tanks share an orb from each. One: that dragon breathes straight ahead and the other's tank takes a blast away from everyone.");
 
-    private void Tether(string id, PerRoleSetting<DsrP6Breath> setting)
-        => PlayerChoice("tether:", id, setting, ["Fire", "Ice"], "Fire from Nidhogg, ice from Hraesvelgr. Tanks get neither.");
+    private void Tether(string turn, PerRoleSetting<DsrP6Breath> setting)
+        => SettingsGrid.PlayerRadios("tether:", $"##dsrp6tether{turn}", setting, editingSeat, Enum.GetValues<DsrP6Breath>(), ["Fire", "Ice"],
+            "Fire from Nidhogg, ice from Hraesvelgr. Tanks get neither.");
 
-    private void Flame(string id) => PlayerChoice("flames:", id, Overrides.Flame, ["Spreading", "Entangled", "None"]);
+    private void Flame()
+        => SettingsGrid.PlayerRadios("flames:", "##dsrp6flame", Overrides.Flame, editingSeat, Enum.GetValues<WrothFlame>(), ["Spreading", "Entangled", "None"]);
 
-    private static void AkhAfah(string turn, PartyRole? stack, Action<PartyRole?> setStack, DsrP6HealthLead? lead, Action<DsrP6HealthLead?> setLead)
-    {
-        Seat("Nidhogg's stack:", $"dsrp6stack{turn}", Healers, stack, setStack, "The healer Nidhogg's Akh Afah goes to; Hraesvelgr's goes to the other.");
-        Choice("Health tether:", $"dsrp6lead{turn}", lead, setLead, ["None", "Hit Nidhogg", "Hit Hraesvelgr"],
+    private static PartyRole? Stack(string turn, PartyRole? current)
+        => SettingsGrid.Seat("Nidhogg's stack:", $"##dsrp6stack{turn}", current, Healers, "The healer Nidhogg's Akh Afah goes to; Hraesvelgr's goes to the other.");
+
+    private static DsrP6HealthLead? HealthLead(string turn, DsrP6HealthLead? current)
+        => Choice("Health tether:", $"##dsrp6lead{turn}", current, ["None", "Hit Nidhogg", "Hit Hraesvelgr"],
             "The tether between the dragons during Akh Afah: dark says Nidhogg has too much health, light Hraesvelgr. It shows and never fails a run.");
-    }
 
-    private static void Wings(string turn, DsrP6Half? wing, Action<DsrP6Half?> setWing, DsrP6Plumes? plumes, Action<DsrP6Plumes?> setPlumes)
-    {
-        Choice("Half struck:", $"dsrp6wing{turn}", wing, setWing, ["North", "South"], "His right wing strikes the north half, his left the south.");
-        Choice("Plumes:", $"dsrp6plumes{turn}", plumes, setPlumes, ["Near", "Far"], "Near with his head down, far with it up.");
-    }
+    private static DsrP6Half? Wing(string turn, DsrP6Half? current)
+        => Choice("Half struck:", $"##dsrp6wing{turn}", current, ["North", "South"], "His right wing strikes the north half, his left the south.");
 
-    private static void Seat(string label, string id, PartyRole[] seats, PartyRole? current, Action<PartyRole?> set, string tooltip)
-    {
-        SettingsGrid.Row(label);
-        if (ImGui.RadioButton($"Auto##{id}", current == null)) set(null);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
-        foreach (var seat in seats)
-        {
-            ImGui.SameLine();
-            if (ImGui.RadioButton($"{SettingsGrid.RoleLabel(seat)}##{id}", current == seat)) set(seat);
-        }
-    }
+    private static DsrP6Plumes? Plumes(string turn, DsrP6Plumes? current)
+        => Choice("Plumes:", $"##dsrp6plumes{turn}", current, ["Near", "Far"], "Near with his head down, far with it up.");
 
-    private void Orbs()
-    {
-        SettingsGrid.Row("Second orbs:");
-        if (ImGui.RadioButton("Auto##dsrp6orbs", Overrides.SecondWave == null)) Overrides.SecondWave = null;
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("The corner the second wave comes in; the third comes in the opposite one.");
-        foreach (var corner in Direction.Intercardinal)
-        {
-            ImGui.SameLine();
-            if (ImGui.RadioButton($"{corner.Name()}##dsrp6orbs", Overrides.SecondWave == corner)) Overrides.SecondWave = corner;
-        }
-    }
-
-    private static void Choice<T>(string label, string id, T? current, Action<T?> set, string[] names, string? tooltip = null) where T : struct, Enum
-    {
-        SettingsGrid.Row(label);
-        Options(id, current, set, names, tooltip);
-    }
-
-    private void PlayerChoice<T>(string label, string id, PerRoleSetting<T> setting, string[] names, string? tooltip = null) where T : struct, Enum
-    {
-        SettingsGrid.PlayerRow(label);
-        Options(id, setting.Effective(editingSeat), v => setting.Set(editingSeat, v), names, tooltip);
-    }
-
-    private static void Options<T>(string id, T? current, Action<T?> set, string[] names, string? tooltip) where T : struct, Enum
-    {
-        if (ImGui.RadioButton($"Auto##{id}", current == null)) set(null);
-        if (tooltip is not null && ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
-        var values = Enum.GetValues<T>();
-        for (var i = 0; i < values.Length; i++)
-        {
-            ImGui.SameLine();
-            if (ImGui.RadioButton($"{names[i]}##{id}", current is { } picked && picked.Equals(values[i]))) set(values[i]);
-        }
-    }
+    private static T? Choice<T>(string label, string id, T? current, string[] names, string? tooltip = null) where T : struct, Enum
+        => SettingsGrid.Radios(label, id, current, Enum.GetValues<T>(), names, tooltip);
 }

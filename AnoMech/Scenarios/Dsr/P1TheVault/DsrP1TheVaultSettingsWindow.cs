@@ -11,10 +11,6 @@ public sealed class DsrP1TheVaultSettingsWindow
 {
     private static readonly string[] PartLabels =
         ["The pull", "Hyperdimensional Slash", "Knockback and Shining Blade", "Heavensflame", "The last raidwide", "Pure of Heart"];
-    private static readonly PartyRole?[] Targets =
-        [null, PartyRole.RegenHealer, PartyRole.ShieldHealer, PartyRole.MeleeDpsA, PartyRole.MeleeDpsB, PartyRole.PhysRangedDps, PartyRole.CasterDps];
-    private static readonly string[] TargetLabels =
-        [.. Targets.Select(role => role is { } seat ? SettingsGrid.RoleLabel(seat) : "Random")];
     private static readonly string[] WallLabels = ["Random", "North", "East", "South", "West"];
     private static readonly string[] DashLabels = ["Random", "Clockwise", "Counter-clockwise"];
     private static readonly string[] DimensionLabels = ["Random", "Empty Dimension", "Full Dimension"];
@@ -41,10 +37,10 @@ public sealed class DsrP1TheVaultSettingsWindow
             Overrides.StartFrom = StartFromSetting.Row("##dsrp1start", Overrides.StartFrom, DsrP1TheVaultParts.All, PartLabels,
                 "The pull plays the whole phase. A later start puts the knights, the party, the Aetherial Tears and the Magic Vulnerability Up where they are by then; Pure of Heart starts as both knights have fallen.");
             SettingsGrid.Section("Rolls");
-            Overrides.TetherTarget = Target("Shield Bash tether:", "##dsrp1tether", Overrides.TetherTarget,
+            Overrides.TetherTarget = DsrSettings.Target("Shield Bash tether:", "##dsrp1tether", Overrides.TetherTarget,
                 "Whom Ser Adelphel's tether starts on, never a tank. A tank takes it from them.");
             if (solo) DrawFirstBeams();
-            Overrides.HeavensblazeTarget = Target("Heavensblaze:", "##dsrp1blaze", Overrides.HeavensblazeTarget,
+            Overrides.HeavensblazeTarget = DsrSettings.Target("Heavensblaze:", "##dsrp1blaze", Overrides.HeavensblazeTarget,
                 "Whom the stack goes at, never a tank.");
             Overrides.Wall = SettingsGrid.Combo("Adelphel returns:", "##dsrp1wall", Overrides.Wall, WallLabels,
                 "The wall Ser Adelphel comes back at, where his dashes start and end.");
@@ -98,40 +94,16 @@ public sealed class DsrP1TheVaultSettingsWindow
     }
 
     private void DrawFirstBeams()
-    {
-        var picked = Overrides.FirstBeams.Effective(editingSeat);
-        SettingsGrid.PlayerRow("slash line:");
-        if (ImGui.RadioButton("Random##dsrp1beam", picked == null)) Overrides.FirstBeams.Set(editingSeat, null);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("First set##dsrp1beam", picked == true)) Overrides.FirstBeams.Set(editingSeat, true);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Second set##dsrp1beam", picked == false)) Overrides.FirstBeams.Set(editingSeat, false);
-    }
+        => SettingsGrid.PlayerRadios("slash line:", "##dsrp1beam", Overrides.FirstBeams, editingSeat, [true, false], ["First set", "Second set"], unset: "Random");
 
     // Only the markers the seat's role can be given.
     private void DrawMarker()
     {
-        PartyRole? seat = PerRole.SeatsActive ? editingSeat : SettingsGrid.YourSeat();
-        var picked = Overrides.Marker.Effective(editingSeat);
-        SettingsGrid.PlayerRow("marker:");
-        if (ImGui.RadioButton("Random##dsrp1marker", picked == null)) Overrides.Marker.Set(editingSeat, null);
-        foreach (var marker in Offered(seat))
-        {
-            ImGui.SameLine();
-            if (ImGui.RadioButton($"{marker}##dsrp1marker", picked == marker)) Overrides.Marker.Set(editingSeat, marker);
-        }
+        var offered = Offered(PerRole.SeatsActive ? editingSeat : SettingsGrid.YourSeat());
+        SettingsGrid.PlayerRadios("marker:", "##dsrp1marker", Overrides.Marker, editingSeat, offered,
+            [.. offered.Select(marker => marker.ToString())], unset: "Random");
     }
 
     internal static IReadOnlyList<PlaystationMarker> Offered(PartyRole? seat)
         => Enum.GetValues<PlaystationMarker>().Where(marker => seat is not { } role || DsrP1TheVaultState.CanHold(role, marker)).ToList();
-
-    private static PartyRole? Target(string label, string id, PartyRole? current, string tooltip)
-    {
-        SettingsGrid.Row(label);
-        var index = Math.Max(0, Array.IndexOf(Targets, current));
-        SettingsGrid.ItemWidth(170);
-        var changed = ImGui.Combo(id, ref index, TargetLabels, TargetLabels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
-        return changed ? Targets[index] : current;
-    }
 }

@@ -24,17 +24,17 @@ public sealed class FruP5PandoraSettingsWindow
             + "party on its spots and the limit break gauge where the fight has it by then.");
         SettingsGrid.Section("Fulgent Blade");
         DrawPocket();
-        Overrides.Mirrored = Either("Mirrored:", "##frup5mirror", Overrides.Mirrored, "Yes", "No",
+        Overrides.Mirrored = SettingsGrid.Either("Mirrored:", "##frup5mirror", Overrides.Mirrored, "Yes", "No",
             "Whether the exalines' pattern is mirrored, in every cycle.");
         SettingsGrid.Section("Paradise Regained");
-        Overrides.DarkFirst = Either("First wing:", "##frup5wing", Overrides.DarkFirst, "Dark", "Light",
+        Overrides.DarkFirst = SettingsGrid.Either("First wing:", "##frup5wing", Overrides.DarkFirst, "Dark", "Light",
             "The first wing, in both cycles: a dark one's buster goes to the nearest player, a light one's to the farthest.");
-        Overrides.EastSecond = Either("Second tower:", "##frup5tower", Overrides.EastSecond, "East", "West",
+        Overrides.EastSecond = SettingsGrid.Either("Second tower:", "##frup5tower", Overrides.EastSecond, "East", "West",
             "The side the second tower stands on, taking the first tower as south, in both cycles.");
         SettingsGrid.Section("Limit breaks");
-        Overrides.BoxTank = Seat("Pandora's Box:", "##frup5box", Overrides.BoxTank, Tanks,
+        Overrides.BoxTank = SettingsGrid.Seat("Pandora's Box:", "##frup5box", Overrides.BoxTank, Tanks,
             "The tank who presses limit break 3 on the D of \"Pandora's Box\". Auto: the main tank.");
-        Overrides.LastLimitBreak = Seat("Paradise Lost:", "##frup5lost", Overrides.LastLimitBreak, Melee,
+        Overrides.LastLimitBreak = SettingsGrid.Seat("Paradise Lost:", "##frup5lost", Overrides.LastLimitBreak, Melee,
             "The melee who presses limit break 3 on Pandora as soon as Paradise Lost's bar fills the gauge. Auto: M1.");
         SettingsGrid.End();
     }
@@ -59,30 +59,5 @@ public sealed class FruP5PandoraSettingsWindow
             ImGui.SameLine();
             if (ImGui.RadioButton($"{Pockets[i]}##frup5pocket", Overrides.PocketIndex == i)) Overrides.PocketIndex = i;
         }
-    }
-
-    private static PartyRole? Seat(string label, string id, PartyRole? current, PartyRole[] seats, string tooltip)
-    {
-        SettingsGrid.Row(label);
-        if (ImGui.RadioButton($"Auto{id}", current == null)) current = null;
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
-        foreach (var role in seats)
-        {
-            ImGui.SameLine();
-            if (ImGui.RadioButton($"{SettingsGrid.RoleLabel(role)}{id}", current == role)) current = role;
-        }
-        return current;
-    }
-
-    private static bool? Either(string label, string id, bool? current, string yes, string no, string tooltip)
-    {
-        SettingsGrid.Row(label);
-        if (ImGui.RadioButton($"Auto{id}", current == null)) current = null;
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
-        ImGui.SameLine();
-        if (ImGui.RadioButton($"{yes}{id}", current == true)) current = true;
-        ImGui.SameLine();
-        if (ImGui.RadioButton($"{no}{id}", current == false)) current = false;
-        return current;
     }
 }

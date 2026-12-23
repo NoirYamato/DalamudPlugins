@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game.Party;
 using Dalamud.Bindings.ImGui;
@@ -119,6 +121,51 @@ internal static class SettingsGrid
         if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
         if (!changed) return current;
         return index == 0 ? null : (T)Enum.ToObject(typeof(T), index - 1);
+    }
+
+    // A row of radio buttons: the fight's own pick first, which carries the tooltip, then one for each of `values`.
+    public static T? Radios<T>(string label, string id, T? current, IReadOnlyList<T> values, IReadOnlyList<string> labels,
+        string? tooltip = null) where T : struct
+    {
+        Row(label);
+        return RadioButtons(id, current, values, labels, "Auto", tooltip);
+    }
+
+    // The same as a per-player row, for `seat`. `unset` names the fight's own pick.
+    public static void PlayerRadios<T>(string label, string id, PerRoleSetting<T> setting, PartyRole seat, IReadOnlyList<T> values,
+        IReadOnlyList<string> labels, string? tooltip = null, string unset = "Auto") where T : struct
+    {
+        PlayerRow(label);
+        var current = setting.Effective(seat);
+        var picked = RadioButtons(id, current, values, labels, unset, tooltip);
+        if (!Nullable.Equals(picked, current)) setting.Set(seat, picked);
+    }
+
+    // A yes-or-no roll by the names of its two sides.
+    public static bool? Either(string label, string id, bool? current, string yes, string no, string tooltip)
+        => Radios(label, id, current, [true, false], [yes, no], tooltip);
+
+    public static PartyRole? Seat(string label, string id, PartyRole? current, PartyRole[] seats, string? tooltip = null)
+        => Radios(label, id, current, seats, Array.ConvertAll(seats, RoleLabel), tooltip);
+
+    public static Direction? Directions(string label, string id, Direction? current, IReadOnlyList<Direction> directions, string? tooltip = null)
+    {
+        var names = directions.Select(direction => direction.Name()).ToList();
+        int? index = current is not null && names.IndexOf(current.Name()) is >= 0 and var at ? at : null;
+        return Radios(label, id, index, Enumerable.Range(0, names.Count).ToList(), names, tooltip) is { } picked ? directions[picked] : null;
+    }
+
+    private static T? RadioButtons<T>(string id, T? current, IReadOnlyList<T> values, IReadOnlyList<string> labels, string unset,
+        string? tooltip) where T : struct
+    {
+        if (ImGui.RadioButton($"{unset}{id}", current == null)) current = null;
+        if (tooltip != null && ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        for (var i = 0; i < values.Count; i++)
+        {
+            ImGui.SameLine();
+            if (ImGui.RadioButton($"{labels[i]}{id}", current is { } picked && picked.Equals(values[i]))) current = values[i];
+        }
+        return current;
     }
 
     public static void End() => ImGui.EndTable();

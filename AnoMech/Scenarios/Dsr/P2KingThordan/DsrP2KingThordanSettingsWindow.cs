@@ -1,5 +1,3 @@
-using System;
-using System.Linq;
 using AnoMech.Core.Game.Party;
 using Dalamud.Bindings.ImGui;
 
@@ -9,10 +7,6 @@ public sealed class DsrP2KingThordanSettingsWindow
 {
     private static readonly string[] PartLabels =
         ["The pull", "Strength of the Ward", "Skyward Leap", "Quaga and Heavenly Heel", "Sanctity of the Ward", "Prey and comets", "Ultimate End"];
-    private static readonly PartyRole?[] Targets =
-        [null, PartyRole.RegenHealer, PartyRole.ShieldHealer, PartyRole.MeleeDpsA, PartyRole.MeleeDpsB, PartyRole.PhysRangedDps, PartyRole.CasterDps];
-    private static readonly string[] TargetLabels =
-        [.. Targets.Select(role => role is { } seat ? SettingsGrid.RoleLabel(seat) : "Random")];
     private static readonly string[] LineLabels = ["Random", "North and south", "Northeast and southwest", "East and west", "Northwest and southeast"];
     private static readonly string[] CardinalLabels = ["Random", "North", "East", "South", "West"];
     private static readonly string[] DirectionLabels =
@@ -54,9 +48,9 @@ public sealed class DsrP2KingThordanSettingsWindow
             Overrides.LeapSide = SettingsGrid.Combo("Thordan lands:", "##dsrp2leap", Overrides.LeapSide, DirectionLabels,
                 "Where King Thordan jumps to; the pools, the towers and the paladins are laid out from it.");
             if (solo) DrawLeap();
-            Overrides.AdelphelTether = Target("Adelphel's tether:", "##dsrp2adelphel", Overrides.AdelphelTether,
+            Overrides.AdelphelTether = DsrSettings.Target("Adelphel's tether:", "##dsrp2adelphel", Overrides.AdelphelTether,
                 "Whom Ser Adelphel's tether starts on: a non-tank with no Skyward Leap. A tank takes it from them.");
-            Overrides.JanlenouxTether = Target("Janlenoux's tether:", "##dsrp2janlenoux", Overrides.JanlenouxTether,
+            Overrides.JanlenouxTether = DsrSettings.Target("Janlenoux's tether:", "##dsrp2janlenoux", Overrides.JanlenouxTether,
                 "Whom Ser Janlenoux's tether starts on: a non-tank with no Skyward Leap. A tank takes it from them.");
             Overrides.Bladedance = SettingsGrid.Combo("Holy Bladedance:", "##dsrp2dance", Overrides.Bladedance, BladedanceLabels,
                 "How often it hits the two tanks the bashes floored.");
@@ -137,62 +131,24 @@ public sealed class DsrP2KingThordanSettingsWindow
     private void DrawLeap()
     {
         PartyRole? seat = PerRole.SeatsActive ? editingSeat : SettingsGrid.YourSeat();
-        SettingsGrid.PlayerRow("Skyward Leap:");
-        if (seat is { } tank && tank.IsTank())
+        if (seat is not { } tank || !tank.IsTank())
         {
-            if (Overrides.Leap.Effective(editingSeat) is not null) Overrides.Leap.Set(editingSeat, null);
-            ImGui.TextDisabled("Never on a tank");
+            SettingsGrid.PlayerRadios("Skyward Leap:", "##dsrp2myleap", Overrides.Leap, editingSeat, [true, false], ["Marked", "Not marked"], unset: "Random");
             return;
         }
-        YesOrNo("##dsrp2myleap", Overrides.Leap, "Marked", "Not marked");
+        SettingsGrid.PlayerRow("Skyward Leap:");
+        if (Overrides.Leap.Effective(editingSeat) is not null) Overrides.Leap.Set(editingSeat, null);
+        ImGui.TextDisabled("Never on a tank");
     }
 
     private void DrawSword()
-    {
-        var picked = Overrides.Sword.Effective(editingSeat);
-        SettingsGrid.PlayerRow("sword:");
-        if (ImGui.RadioButton("Random##dsrp2sword", picked == null)) Overrides.Sword.Set(editingSeat, null);
-        foreach (var (sword, label) in new[] { (DsrP2Sword.None, "None"), (DsrP2Sword.First, "First"), (DsrP2Sword.Second, "Second") })
-        {
-            ImGui.SameLine();
-            if (ImGui.RadioButton($"{label}##dsrp2sword", picked == sword)) Overrides.Sword.Set(editingSeat, sword);
-        }
-    }
+        => SettingsGrid.PlayerRadios("sword:", "##dsrp2sword", Overrides.Sword, editingSeat,
+            [DsrP2Sword.None, DsrP2Sword.First, DsrP2Sword.Second], ["None", "First", "Second"], unset: "Random");
 
     private void DrawPrey()
-    {
-        SettingsGrid.PlayerRow("Prey:");
-        YesOrNo("##dsrp2myprey", Overrides.Prey, "Yes", "No");
-    }
+        => SettingsGrid.PlayerRadios("Prey:", "##dsrp2myprey", Overrides.Prey, editingSeat, [true, false], ["Yes", "No"], unset: "Random");
 
     private void DrawQuadrant()
-    {
-        var picked = Overrides.Quadrant.Effective(editingSeat);
-        SettingsGrid.PlayerRow("quadrant's outer towers:");
-        if (ImGui.RadioButton("Random##dsrp2quadrant", picked == null)) Overrides.Quadrant.Set(editingSeat, null);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("One##dsrp2quadrant", picked == DsrP2QuadrantTowers.One)) Overrides.Quadrant.Set(editingSeat, DsrP2QuadrantTowers.One);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Two##dsrp2quadrant", picked == DsrP2QuadrantTowers.Two)) Overrides.Quadrant.Set(editingSeat, DsrP2QuadrantTowers.Two);
-    }
-
-    private void YesOrNo(string id, PerRoleSetting<bool> setting, string yes, string no)
-    {
-        var picked = setting.Effective(editingSeat);
-        if (ImGui.RadioButton($"Random{id}", picked == null)) setting.Set(editingSeat, null);
-        ImGui.SameLine();
-        if (ImGui.RadioButton($"{yes}{id}", picked == true)) setting.Set(editingSeat, true);
-        ImGui.SameLine();
-        if (ImGui.RadioButton($"{no}{id}", picked == false)) setting.Set(editingSeat, false);
-    }
-
-    private static PartyRole? Target(string label, string id, PartyRole? current, string tooltip)
-    {
-        SettingsGrid.Row(label);
-        var index = Math.Max(0, Array.IndexOf(Targets, current));
-        SettingsGrid.ItemWidth(170);
-        var changed = ImGui.Combo(id, ref index, TargetLabels, TargetLabels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
-        return changed ? Targets[index] : current;
-    }
+        => SettingsGrid.PlayerRadios("quadrant's outer towers:", "##dsrp2quadrant", Overrides.Quadrant, editingSeat,
+            [DsrP2QuadrantTowers.One, DsrP2QuadrantTowers.Two], ["One", "Two"], unset: "Random");
 }

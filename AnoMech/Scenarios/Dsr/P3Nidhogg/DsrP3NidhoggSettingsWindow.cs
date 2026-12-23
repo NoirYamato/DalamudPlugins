@@ -1,4 +1,3 @@
-using System;
 using System.Linq;
 using AnoMech.Core.Game.Party;
 using Dalamud.Bindings.ImGui;
@@ -29,22 +28,14 @@ public sealed class DsrP3NidhoggSettingsWindow
         {
             Overrides.StartFrom = StartFromSetting.Row("##dsrp3start", Overrides.StartFrom, DsrP3NidhoggParts.All, PartLabels,
                 "Dive from Grace plays the whole phase. Drachenlance begins 2 s before his cleave, after the last Geirskogul lines: him up on the main tank, the party in the north stack and the main tank at its spot, and plays all that follows. Last stand begins 2 s before his first swing after the Soul Tethers: the main tank holding him south, the party north and the last burns running out, and plays his swings, the second Drachenlance and his fall.");
-            SettingsGrid.Row("Arrows on:");
-            DrawChoices("arrows", ["1 & 2", "3", "2 & 3", "1", "1 & 3", "2"], [0, 1, 2, 3, 4, 5], Overrides.ArrowPattern, v => Overrides.ArrowPattern = v);
-            SettingsGrid.Row("First wheels:");
-            DrawChoices("wheel1", ["Out first", "In first"], [true, false], Overrides.FirstOutFirst, v => Overrides.FirstOutFirst = v);
-            SettingsGrid.Row("Second wheels:");
-            DrawChoices("wheel2", ["Out first", "In first"], [true, false], Overrides.SecondOutFirst, v => Overrides.SecondOutFirst = v);
-            SettingsGrid.Row("Tower counts:");
-            DrawChoices("towers", ["2-2-2-2", "1-1-2-4", "1-1-3-3", "1-2-2-3"], [0, 1, 2, 3], Overrides.CounterTowerShape, v => Overrides.CounterTowerShape = v);
-            SettingsGrid.Row("Tethered tower:");
-            DrawChoices("tether", ["NE", "SE", "SW", "NW"], [0, 1, 2, 3], Overrides.TetherTower, v => Overrides.TetherTower = v);
-            SettingsGrid.Row("Drachenlance on:");
-            DrawChoices("lance", PerRole.All.Select(SettingsGrid.RoleLabel).ToArray(), PerRole.All, Overrides.FirstDrachenlanceTarget, v => Overrides.FirstDrachenlanceTarget = v);
-            SettingsGrid.Row("Nidhogg's tether on:");
-            DrawChoices("tetherboss", MayStartTethered.Select(SettingsGrid.RoleLabel).ToArray(), MayStartTethered, Overrides.NidhoggsTetherOn, v => Overrides.NidhoggsTetherOn = v);
-            SettingsGrid.Row("Clone's tether on:");
-            DrawChoices("tetherclone", MayStartTethered.Select(SettingsGrid.RoleLabel).ToArray(), MayStartTethered, Overrides.ClonesTetherOn, v => Overrides.ClonesTetherOn = v);
+            Overrides.ArrowPattern = SettingsGrid.Radios("Arrows on:", "##dsrp3arrows", Overrides.ArrowPattern, [0, 1, 2, 3, 4, 5], ["1 & 2", "3", "2 & 3", "1", "1 & 3", "2"]);
+            Overrides.FirstOutFirst = SettingsGrid.Radios("First wheels:", "##dsrp3wheel1", Overrides.FirstOutFirst, [true, false], ["Out first", "In first"]);
+            Overrides.SecondOutFirst = SettingsGrid.Radios("Second wheels:", "##dsrp3wheel2", Overrides.SecondOutFirst, [true, false], ["Out first", "In first"]);
+            Overrides.CounterTowerShape = SettingsGrid.Radios("Tower counts:", "##dsrp3towers", Overrides.CounterTowerShape, [0, 1, 2, 3], ["2-2-2-2", "1-1-2-4", "1-1-3-3", "1-2-2-3"]);
+            Overrides.TetherTower = SettingsGrid.Radios("Tethered tower:", "##dsrp3tether", Overrides.TetherTower, [0, 1, 2, 3], ["NE", "SE", "SW", "NW"]);
+            Overrides.FirstDrachenlanceTarget = SettingsGrid.Seat("Drachenlance on:", "##dsrp3lance", Overrides.FirstDrachenlanceTarget, PerRole.All);
+            Overrides.NidhoggsTetherOn = SettingsGrid.Seat("Nidhogg's tether on:", "##dsrp3tetherboss", Overrides.NidhoggsTetherOn, MayStartTethered);
+            Overrides.ClonesTetherOn = SettingsGrid.Seat("Clone's tether on:", "##dsrp3tetherclone", Overrides.ClonesTetherOn, MayStartTethered);
             if (solo) DrawPlayerRows();
             SettingsGrid.End();
         }
@@ -67,11 +58,8 @@ public sealed class DsrP3NidhoggSettingsWindow
 
     private void DrawPlayerRows()
     {
-        SettingsGrid.PlayerRow("number:");
-        DrawChoices("order", ["1", "2", "3"], [1, 2, 3], Overrides.Order.Effective(editingSeat), v => Overrides.Order.Set(editingSeat, v));
-        SettingsGrid.PlayerRow("jump:");
-        DrawChoices("jump", ["High Jump", "Up arrow", "Down arrow"], [JumpKind.High, JumpKind.Forward, JumpKind.Backward],
-            Overrides.Jump.Effective(editingSeat), v => Overrides.Jump.Set(editingSeat, v));
+        SettingsGrid.PlayerRadios("number:", "##dsrp3order", Overrides.Order, editingSeat, [1, 2, 3], ["1", "2", "3"]);
+        SettingsGrid.PlayerRadios("jump:", "##dsrp3jump", Overrides.Jump, editingSeat, [JumpKind.High, JumpKind.Forward, JumpKind.Backward], ["High Jump", "Up arrow", "Down arrow"]);
     }
 
     private void ResetAll()
@@ -98,15 +86,5 @@ public sealed class DsrP3NidhoggSettingsWindow
     {
         Overrides.Order.Mine = null;
         Overrides.Jump.Mine = null;
-    }
-
-    private static void DrawChoices<T>(string id, string[] labels, T[] values, T? current, Action<T?> set) where T : struct
-    {
-        if (ImGui.RadioButton($"Auto##{id}", current == null)) set(null);
-        for (var i = 0; i < labels.Length; i++)
-        {
-            ImGui.SameLine();
-            if (ImGui.RadioButton($"{labels[i]}##{id}{i}", current is { } c && c.Equals(values[i]))) set(values[i]);
-        }
     }
 }

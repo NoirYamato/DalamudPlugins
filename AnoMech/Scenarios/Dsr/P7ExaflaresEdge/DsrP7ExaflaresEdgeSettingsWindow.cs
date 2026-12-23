@@ -1,4 +1,3 @@
-using System;
 using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Dsr.P7ExaflaresEdge;
@@ -16,22 +15,11 @@ public sealed class DsrP7ExaflaresEdgeSettingsWindow
         }
         if (SettingsGrid.Begin("##dsrp7exaflares"))
         {
-            SettingsGrid.Row("Sword:");
-            DrawChoices("ascalon", ["Flames (out)", "Ice (in)"], [true, false], Overrides.FlamesOfAscalon, v => Overrides.FlamesOfAscalon = v);
-            SettingsGrid.Row("Safe exaflare:");
-            DrawChoices("safe", ["Rear", "Front left", "Front right"], [DsrP7Corner.Rear, DsrP7Corner.FrontLeft, DsrP7Corner.FrontRight],
-                Overrides.SafeCorner, v => Overrides.SafeCorner = v);
+            Overrides.FlamesOfAscalon = SettingsGrid.Radios("Sword:", "##dsrp7exaflaresascalon", Overrides.FlamesOfAscalon,
+                [true, false], ["Flames (out)", "Ice (in)"]);
+            Overrides.SafeCorner = SettingsGrid.Radios("Safe exaflare:", "##dsrp7exaflaressafe", Overrides.SafeCorner,
+                [DsrP7Corner.Rear, DsrP7Corner.FrontLeft, DsrP7Corner.FrontRight], ["Rear", "Front left", "Front right"]);
             SettingsGrid.End();
-        }
-    }
-
-    private static void DrawChoices<T>(string id, string[] labels, T[] values, T? current, Action<T?> set) where T : struct
-    {
-        if (ImGui.RadioButton($"Auto##{id}", current == null)) set(null);
-        for (var i = 0; i < labels.Length; i++)
-        {
-            ImGui.SameLine();
-            if (ImGui.RadioButton($"{labels[i]}##{id}{i}", current is { } c && c.Equals(values[i]))) set(values[i]);
         }
     }
 }
