@@ -24,6 +24,8 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
         (98f, 33f, 36f), (106f, 31f, 30f), (118f, 26f, 24f), (130f, 21f, 16f), (142f, 12f, 6f), (151f, 7f, 3f), (NidhoggFalls, 1f, 1f),
         (HraesvelgrBeaten, 0f, 0f),
     ];
+    private static readonly (float At, float Percent)[] NidhoggsHealth = [.. HealthOnTheClock.Select(point => (point.At, point.Nidhogg))];
+    private static readonly (float At, float Percent)[] HraesvelgrsHealth = [.. HealthOnTheClock.Select(point => (point.At, point.Hraesvelgr))];
 
     private const float HealthEvery = 1f;
     // UNVERIFIED: exactly where the tether comes and goes.
@@ -89,13 +91,8 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
     // apart as its roll says, closing until the hits as the party answers it.
     private (float Nidhogg, float Hraesvelgr) Health(float now)
     {
-        var next = Array.FindIndex(HealthOnTheClock, point => point.At > now);
-        if (next == 0) return (100f, 100f);
-        if (next < 0) return (0f, 0f);
-        var (from, to) = (HealthOnTheClock[next - 1], HealthOnTheClock[next]);
-        var along = (now - from.At) / (to.At - from.At);
-        var nidhoggs = float.Lerp(from.Nidhogg, to.Nidhogg, along);
-        var hraesvelgrs = float.Lerp(from.Hraesvelgr, to.Hraesvelgr, along);
+        var nidhoggs = NidhoggsHealth.ValueAt(now);
+        var hraesvelgrs = HraesvelgrsHealth.ValueAt(now);
         for (var turn = 0; turn < AkhAfahBarsAt.Length; turn++)
         {
             var bars = AkhAfahBarsAt[turn];

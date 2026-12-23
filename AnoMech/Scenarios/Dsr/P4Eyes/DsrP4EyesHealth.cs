@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Generic;
+using AnoMech.Core.Game;
 
 namespace AnoMech.Scenarios.Dsr.P4Eyes;
 
@@ -64,8 +64,8 @@ public sealed class DsrP4EyesHealth
         LeftUp = LeftNow > 0f;
     }
 
-    private float LeftNow => 100f - Read(LeftWorn, at) - cut - wornLate;
-    private float RightNow => Read(rightTable, rightAt) + healed - wornOff;
+    private float LeftNow => 100f - LeftWorn.ValueAt(at) - cut - wornLate;
+    private float RightNow => rightTable.ValueAt(rightAt) + healed - wornOff;
 
     // On to `time`. Returns whether either eye fell.
     public bool Tick(float time)
@@ -94,17 +94,5 @@ public sealed class DsrP4EyesHealth
         LeftUp = LeftUp && LeftNow > 0f;
         RightUp = RightUp && RightNow > 0f;
         return before != (LeftUp, RightUp);
-    }
-
-    private static float Read(IReadOnlyList<(float At, float Percent)> table, float time)
-    {
-        if (time <= table[0].At) return table[0].Percent;
-        for (var i = 1; i < table.Count; i++)
-            if (time < table[i].At)
-            {
-                var (from, to) = (table[i - 1], table[i]);
-                return from.Percent + (to.Percent - from.Percent) * (time - from.At) / (to.At - from.At);
-            }
-        return table[^1].Percent;
     }
 }

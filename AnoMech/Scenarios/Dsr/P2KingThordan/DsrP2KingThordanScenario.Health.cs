@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using AnoMech.Core.Game;
 
 namespace AnoMech.Scenarios.Dsr.P2KingThordan;
@@ -22,14 +21,5 @@ public sealed partial class DsrP2KingThordanScenario
         clock.Add(151.36f, () => Warps.OnceThere(world, thordan, ShowHisHealthNow));
     }
 
-    private void ShowHisHealthNow() => thordan?.ShowHealth(HisShare(clock.Now));
-
-    internal static float HisShare(float at)
-    {
-        var next = HisHealth.TakeWhile(point => point.At <= at).Count();
-        if (next == 0) return HisHealth[0].Share;
-        if (next == HisHealth.Count) return HisHealth[^1].Share;
-        var (from, to) = (HisHealth[next - 1], HisHealth[next]);
-        return from.Share + (to.Share - from.Share) * (at - from.At) / (to.At - from.At);
-    }
+    private void ShowHisHealthNow() => thordan?.ShowHealth(HisHealth.ValueAt(clock.Now));
 }

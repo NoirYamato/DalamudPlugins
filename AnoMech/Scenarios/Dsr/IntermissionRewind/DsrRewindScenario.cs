@@ -204,14 +204,7 @@ public sealed class DsrRewindScenario : IScenario, IStartsFromAPart
 
     private void ShowHaurchefants() => IfHeldUp(() => underTheSpear.Haurchefant?.ShowHealth(HaurchefantsShare(clock.Now)));
 
-    internal static float HaurchefantsShare(float at)
-    {
-        var next = HaurchefantsHealth.TakeWhile(point => point.At <= at).Count();
-        if (next == 0) return HaurchefantsHealth[0].Share;
-        if (next == HaurchefantsHealth.Count) return HaurchefantsHealth[^1].Share;
-        var (from, to) = (HaurchefantsHealth[next - 1], HaurchefantsHealth[next]);
-        return from.Share + (to.Share - from.Share) * (at - from.At) / (to.At - from.At);
-    }
+    internal static float HaurchefantsShare(float at) => HaurchefantsHealth.ValueAt(at);
 
     // A seat whose player isn't on a tank's job is pressed for with the job its bot would have.
     internal static bool PlaysATank(uint job) => TopP6LimitBreaks.KindOf(job) == TopP6LimitBreakKind.Tank
