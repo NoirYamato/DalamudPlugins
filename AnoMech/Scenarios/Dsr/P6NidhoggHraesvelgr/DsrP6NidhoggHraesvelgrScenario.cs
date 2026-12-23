@@ -37,9 +37,9 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario : IScenario, IStartsF
     private readonly DsrP6NidhoggHraesvelgrSettingsWindow settingsWindow = new();
 
     // The dragons' track starts as they show.
-    private const float TracksStart = -0.16f;
+    private static readonly DsrMusic Music = new(BgmId.RevengeTwofold, -0.16f);
     private float StartsAt => DsrP6NidhoggHraesvelgrParts.FightClock(settingsWindow.Overrides.StartsWith);
-    public float BgmSecondsAtStart => MathF.Max(0f, StartsAt - TracksStart);
+    public float BgmSecondsAtStart => Music.SecondsIn(StartsAt);
 
     // Each dragon swings at its main target at these moments and no other.
     public static readonly float[] NidhoggSwingsAt =
@@ -127,13 +127,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario : IScenario, IStartsF
     }
 
     // P5's music stops just before the dragons come.
-    public void RunInstanceEvents(SimWorld instanceWorld)
-    {
-        if (StartsAt >= TracksStart) return;
-        var startsAt = StartsAt;
-        instanceWorld.Events.Add(0f, () => instanceWorld.SwitchBgm(BgmId.Silence));
-        instanceWorld.Events.Add(TracksStart - startsAt, () => instanceWorld.SwitchBgm(BgmId.RevengeTwofold));
-    }
+    public void RunInstanceEvents(SimWorld instanceWorld) => Music.Play(instanceWorld, StartsAt);
 
     public void Tick(float delta, float elapsed)
     {

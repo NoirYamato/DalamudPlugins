@@ -19,7 +19,9 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
 {
     public string Name => "King Thordan";
     public IPhase Phase => DsrZone.P2;
-    public float BgmSecondsAtStart => MathF.Max(0f, DsrP2KingThordanParts.FightClock(settingsWindow.Overrides.Part) - MusicStartsAt);
+    private static readonly DsrMusic Music = new(BgmId.KnightsOfTheRound, 1.12f);
+    public float BgmSecondsAtStart => Music.SecondsIn(StartsAt);
+    private float StartsAt => DsrP2KingThordanParts.FightClock(settingsWindow.Overrides.Part);
 
     public void DrawSettings() => settingsWindow.Draw();
     public bool HasPerPlayerSettings => true;
@@ -31,7 +33,6 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
 
     public IReadOnlyList<IScenarioAi> AiStrats => [new DsrP2KingThordanLpduAi()];
 
-    private const float MusicStartsAt = 1.12f;
     private const float ThordanRunsAt = 12f;
     // How long a jump or a charge takes to put its caster where it goes.
     private const float LandsAfter = 0.6f;
@@ -86,12 +87,7 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
     }
 
     // Silent until he is pulled.
-    public void RunInstanceEvents(SimWorld instanceWorld)
-    {
-        if (settingsWindow.Overrides.Part != DsrP2KingThordanPart.Pull) return;
-        instanceWorld.Events.Add(0f, () => instanceWorld.SwitchBgm(BgmId.Silence));
-        instanceWorld.Events.Add(MusicStartsAt, () => instanceWorld.SwitchBgm(BgmId.KnightsOfTheRound));
-    }
+    public void RunInstanceEvents(SimWorld instanceWorld) => Music.Play(instanceWorld, StartsAt);
 
     // Where a run that starts here finds him: in the middle to fight, in the middle and out of reach, or at the north edge
     // on his way out. He is gone altogether before Ultimate End.

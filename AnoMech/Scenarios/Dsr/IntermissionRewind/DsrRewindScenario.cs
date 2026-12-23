@@ -23,7 +23,8 @@ public sealed class DsrRewindScenario : IScenario, IStartsFromAPart
     public string Name => "Rewind";
     public IPhase Phase => DsrZone.Intermission;
 
-    public float BgmSecondsAtStart => MathF.Max(0f, StartsAt - At.Music);
+    private static readonly DsrMusic Music = new(BgmId.Rewind, 17.10f);
+    public float BgmSecondsAtStart => Music.SecondsIn(StartsAt);
 
     public void DrawSettings() => settingsWindow.Draw();
     public object SettingsOverrides => settingsWindow.Overrides;
@@ -79,12 +80,7 @@ public sealed class DsrRewindScenario : IScenario, IStartsFromAPart
         ShowTheirHealth();
     }
 
-    public void RunInstanceEvents(SimWorld instanceWorld)
-    {
-        if (StartsAt >= At.Music) return;
-        instanceWorld.Events.Add(0f, () => instanceWorld.SwitchBgm(BgmId.Silence));
-        instanceWorld.Events.Add(At.Music - StartsAt, () => instanceWorld.SwitchBgm(BgmId.Rewind));
-    }
+    public void RunInstanceEvents(SimWorld instanceWorld) => Music.Play(instanceWorld, StartsAt);
 
     // The three of the prison: out of sight on their spots, in at 15.41 and gone as the prison ends, all but Charibert, who
     // stays for his Pure of Heart. A later start finds them standing there.

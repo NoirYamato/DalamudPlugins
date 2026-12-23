@@ -34,8 +34,8 @@ public sealed partial class DsrP4EyesScenario : IScenario, IStartsFromAPart
     public IReadOnlyList<IScenarioAi> AiStrats => strats;
 
     // The track comes in 3.65 s into a whole run, after a silence.
-    public const float MusicAt = -8.35f;
-    public float BgmSecondsAtStart => MathF.Max(0f, StartsAt - MusicAt);
+    private static readonly DsrMusic Music = new(BgmId.TheEyes, -8.35f);
+    public float BgmSecondsAtStart => Music.SecondsIn(StartsAt);
     private float StartsAt => DsrP4EyesParts.FightClock(settingsWindow.Overrides.Parts ?? StartFromSetting.Of(settingsWindow.Overrides.StartFrom, DsrP4EyesParts.All));
 
     public const float SoulsAt = 3.03f;
@@ -152,12 +152,7 @@ public sealed partial class DsrP4EyesScenario : IScenario, IStartsFromAPart
     }
 
     // The phase's silences and tracks that come at a set time; the last eye's fall and the enrage bring their own.
-    public void RunInstanceEvents(SimWorld instanceWorld)
-    {
-        if (StartsAt >= MusicAt) return;
-        instanceWorld.Events.Add(0f, () => instanceWorld.SwitchBgm(BgmId.Silence));
-        instanceWorld.Events.Add(MusicAt - StartsAt, () => instanceWorld.SwitchBgm(BgmId.TheEyes));
-    }
+    public void RunInstanceEvents(SimWorld instanceWorld) => Music.Play(instanceWorld, StartsAt);
 
     public void Tick(float delta, float elapsed)
     {

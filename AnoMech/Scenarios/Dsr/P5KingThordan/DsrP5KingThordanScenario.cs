@@ -29,12 +29,12 @@ public sealed partial class DsrP5KingThordanScenario : IScenario, IStartsFromAPa
     public const float DeathClock = 83f;
 
     // His music comes in as he lands.
-    private const float MusicFrom = -1.27f;
+    private static readonly DsrMusic Music = new(BgmId.AlternativeEnd, -1.27f);
 
     public string Name => "King Thordan II";
     public IPhase Phase => DsrZone.P5;
 
-    public float BgmSecondsAtStart => MathF.Max(0f, StartsAt - MusicFrom);
+    public float BgmSecondsAtStart => Music.SecondsIn(StartsAt);
 
     public void DrawSettings() => settingsWindow.Draw();
     public bool HasPerPlayerSettings => true;
@@ -102,12 +102,7 @@ public sealed partial class DsrP5KingThordanScenario : IScenario, IStartsFromAPa
         FindTheFightAsItIs();
     }
 
-    public void RunInstanceEvents(SimWorld instanceWorld)
-    {
-        if (StartsAt >= MusicFrom) return;
-        instanceWorld.Events.Add(0f, () => instanceWorld.SwitchBgm(BgmId.Silence));
-        instanceWorld.Events.Add(MusicFrom - StartsAt, () => instanceWorld.SwitchBgm(BgmId.AlternativeEnd));
-    }
+    public void RunInstanceEvents(SimWorld instanceWorld) => Music.Play(instanceWorld, StartsAt);
 
     public void Tick(float delta, float elapsed)
     {

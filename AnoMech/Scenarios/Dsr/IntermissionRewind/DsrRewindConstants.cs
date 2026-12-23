@@ -22,7 +22,6 @@ public static class DsrRewindConstants
 
     public static class At
     {
-        public const float Music = 17.10f;
         public const float PlanarPrison = 17.64f;
         // On Haurchefant, whom it leaves below half his health.
         public const float PureOfHeartLands = 54.46f;

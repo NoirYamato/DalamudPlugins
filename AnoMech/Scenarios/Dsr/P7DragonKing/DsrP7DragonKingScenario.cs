@@ -34,10 +34,10 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
     public IReadOnlyList<IScenarioAi> AiStrats => strats;
 
     // His track starts as he turns targetable. UNVERIFIED: taken from the phase before, whose own does.
-    private const float MusicAt = -0.47f;
+    private static readonly DsrMusic Music = new(BgmId.Dragonsong, -0.47f);
     private const float LastTrackStopsAt = -3.51f;
     private float StartsAt => DsrP7DragonKingParts.FightClock(StartFromSetting.Of(settingsWindow.Overrides.StartFrom, DsrP7DragonKingParts.All));
-    public float BgmSecondsAtStart => MathF.Max(0f, StartsAt - MusicAt);
+    public float BgmSecondsAtStart => Music.SecondsIn(StartsAt);
 
     // What he calls out with each kind's first Edge starts this much before its bar.
     private const float SpeaksBefore = 0.07f;
@@ -102,10 +102,8 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
     // UNVERIFIED: that the track of the phase before still plays, and when it stops, as his own.
     public void RunInstanceEvents(SimWorld instanceWorld)
     {
-        if (StartsAt >= MusicAt) return;
-        instanceWorld.Events.Add(0f, () => instanceWorld.SwitchBgm(BgmId.RevengeTwofold));
-        instanceWorld.Events.Add(LastTrackStopsAt - StartsAt, () => instanceWorld.SwitchBgm(BgmId.Silence));
-        instanceWorld.Events.Add(MusicAt - StartsAt, () => instanceWorld.SwitchBgm(BgmId.Dragonsong));
+        Music.Play(instanceWorld, StartsAt, before: BgmId.RevengeTwofold);
+        if (StartsAt < LastTrackStopsAt) instanceWorld.Events.Add(LastTrackStopsAt - StartsAt, () => instanceWorld.SwitchBgm(BgmId.Silence));
     }
 
     public void Tick(float delta, float elapsed)
