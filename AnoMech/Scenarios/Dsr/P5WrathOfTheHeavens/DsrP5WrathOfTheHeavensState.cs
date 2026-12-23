@@ -68,6 +68,17 @@ public sealed class DsrP5WrathOfTheHeavensState
         };
     }
 
+    // The roll as P5 King Thordan II draws it: Thunderstruck may fall on a marked player, and Altar Flare on the
+    // Cauterize marker.
+    internal DsrP5WrathOfTheHeavensState(Direction vedrfolnir, bool grinnauxNearVedrfolnir, PartyRole ignasseTether, PartyRole vellguineTether,
+        PartyRole skywardLeap, IReadOnlyList<PartyRole> thunderstruck, PartyRole cauterize, PartyRole liquidHeaven, PartyRole altarFlare)
+    {
+        (forced, drawOrder) = (new Dictionary<PartyRole, WrathPick>(), []);
+        (Vedrfolnir, GrinnauxNearVedrfolnir) = (vedrfolnir, grinnauxNearVedrfolnir);
+        (IgnasseTether, VellguineTether, SkywardLeap, Cauterize) = (ignasseTether, vellguineTether, skywardLeap, cauterize);
+        (Thunderstruck, LiquidHeaven, AltarFlare) = (thunderstruck, liquidHeaven, altarFlare);
+    }
+
     // A role forced to `pick` first, else the first in draw order not forced to anything but `alsoFree`.
     private PartyRole Deal(WrathPick pick, IReadOnlySet<PartyRole> taken, params WrathPick[] alsoFree)
     {
