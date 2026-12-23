@@ -25,6 +25,7 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
     private const float VowSteppedOff = 7.2f;
     private const float StacksApart = 10.9f;
     private const float ClearlyElsewhere = 3f;
+    private const float SprintsFrom = 5f;
 
     private static readonly Vector2 PairSouthWest = new(-5.4f, 17.8f);
     private static readonly Vector2 PairSouthEast = new(5.3f, 17.8f);
@@ -55,7 +56,7 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
         world = itsWorld;
         sentTo.Clear();
         ai = new AiManager(world);
-        clock = new PhaseClock(world.Events, state.StartsAt);
+        clock = new PhaseClock(world.Events, state.StartsAt, state.EndsAt);
         var moves = new PhaseMoves(ai, clock);
 
         Go(moves, -3.3f, Gather);
@@ -73,7 +74,7 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
         Go(moves, 52.0f, () => RoundTheVow(0));
         PassTheVow(0);
 
-        Go(moves, 60.4f, () => Stacked(Vector2.Zero));
+        Go(moves, 61.0f, () => Stacked(Vector2.Zero));
         Go(moves, 69.9f, () => Stacked(AkhMornSpot(20f, 14.1f)), jitter: 0.05f);
         Go(moves, 77.95f, () => Stacked(ClearOfFires(AkhMornSpot(12.5f, 14.2f))), jitter: 0.05f);
         Go(moves, 79.45f, () => Stacked(ClearOfFires(AkhMornSpot(-1f, 9.5f))), jitter: 0.05f, sprint: true);
@@ -84,7 +85,7 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
         Go(moves, 90.3f, () => RoundTheVow(1), sprint: true);
         PassTheVow(1);
 
-        Go(moves, 96.0f, () => AkhAfah(followingHumans: false));
+        Go(moves, 96.3f, () => AkhAfah(followingHumans: false));
         Follow(99.0f, 105.8f, () => AkhAfah(followingHumans: true));
 
         Go(moves, 113.4f, SecondHallowedWings);
@@ -128,7 +129,7 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
     {
         if (sentTo.TryGetValue(role, out var last) && Vector2.Distance(last, to) < 0.3f) return;
         sentTo[role] = to;
-        ai.Move(0f, () => AiMove.Single(role, to), jitter: 0f, sprint: true);
+        ai.Move(0f, () => AiMove.Single(role, to), jitter: 0f, sprint: Vector2.Distance(Stands(role), to) > SprintsFrom);
     }
 
     private void PlaceForALaterStart(PhaseMoves moves)
@@ -354,8 +355,9 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
 
     private Plan RoundTheVow(int pass)
     {
-        var holder = (state.VowHolder as ISimPartyMember)?.Role ?? PlannedHolder(pass);
-        var taker = Taker(pass, holder);
+        var passed = clock.Now > DsrP6NidhoggHraesvelgrScenario.VowPassesAt[pass];
+        var holder = passed ? PlannedHolder(pass) : (state.VowHolder as ISimPartyMember)?.Role ?? PlannedHolder(pass);
+        var taker = passed ? state.VowTakers[pass] : Taker(pass, holder);
         var at = WhereTheVowPasses(pass);
         var plan = new Plan { [holder] = at, [taker] = at + new Vector2(1.2f, 0f) };
         var others = PerRole.All.Where(role => role != holder && role != taker).ToList();
@@ -384,8 +386,12 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
     {
         return VowOrder.Prepend(state.VowTakers[pass]).FirstOrDefault(CanTake, state.VowTakers[pass]);
 
-        bool CanTake(PartyRole role) => role != holder && world.Party.Get(role) is { } member && member.IsAlive() && !member.HasStatus(StatusId.MortalAtonement);
+        bool CanTake(PartyRole role) => role != holder && world.Party.Get(role) is { } member && member.IsAlive() && !StillAtones(member, pass);
     }
+
+    private bool StillAtones(SimCharacter member, int pass)
+        => member.FindStatus(StatusId.MortalAtonement) is { } atonement
+           && atonement.RemainingTime > DsrP6NidhoggHraesvelgrScenario.VowPassesAt[pass] - clock.Now;
 
     private void PassTheVow(int pass)
     {
@@ -405,7 +411,7 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
             Send(holder, at);
         }
         var stoodInFor = clock.Now > passesAt - 1.3f && PerRole.All.Any(role => role != holder && role != taker && Human(role)
-            && world.Party.Get(role) is { } human && !human.HasStatus(StatusId.MortalAtonement) && Vector2.Distance(Stands(role), at) < 4.5f);
+            && world.Party.Get(role) is { } human && !StillAtones(human, pass) && Vector2.Distance(Stands(role), at) < 4.5f);
         foreach (var role in PerRole.All)
         {
             if (role == holder || Human(role)) continue;

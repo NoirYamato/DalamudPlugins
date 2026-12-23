@@ -28,4 +28,7 @@ public static class DsrP6NidhoggHraesvelgrParts
         DsrP6NidhoggHraesvelgrPart.SecondWyrmsbreath => 129.8f,
         _ => throw new ArgumentOutOfRangeException(nameof(part), part, "no time for this part"),
     };
+
+    // Where a run whose last part is `last` stops: the next part's start.
+    public static float EndsAt(DsrP6NidhoggHraesvelgrPart last) => last == All[^1] ? float.PositiveInfinity : FightClock(last + 1);
 }

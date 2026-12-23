@@ -58,8 +58,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
         {
             var nidhoggs = StackOn(state.NidhoggStack[turn], null);
             var hraesvelgrs = StackOn(DsrLpdu.RolePartner(state.NidhoggStack[turn]), nidhoggs);
-            if (hraesvelgrs is not null)
-                hraesvelgr?.Cast(oathBroken ? Actions.HraesvelgrAkhAfahHitForsworn : Actions.HraesvelgrAkhAfahHit, hraesvelgrs);
+            if (hraesvelgrs is not null) hraesvelgr?.Cast(By(hraesvelgr, Actions.HraesvelgrAkhAfahHit), hraesvelgrs);
             if (nidhoggs is not null) nidhogg?.Cast(Actions.NidhoggAkhAfahHit, nidhoggs);
         });
         clock.Add(barsAt + AkhAfahHitsAfterBars + ModelStateAfterHits, () => BothDragons(dragon => dragon.SetModelState(0)));

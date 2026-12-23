@@ -66,6 +66,8 @@ public static class DsrP6Constants
 
         // Last Bastion, Land Waker, Dark Force and Gunmetal Soul.
         public static readonly ushort[] TankLimitBreak3s = [196, 863, 864, 1931];
+        // Stronghold too.
+        public static readonly ushort[] TankLimitBreaks = [195, .. TankLimitBreak3s];
     }
 
     public static class P6TetherId

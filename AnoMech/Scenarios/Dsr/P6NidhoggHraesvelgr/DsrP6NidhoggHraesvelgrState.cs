@@ -27,6 +27,7 @@ public sealed class DsrP6NidhoggHraesvelgrState
 
     public DsrP6NidhoggHraesvelgrPart StartsWith { get; }
     public float StartsAt => DsrP6NidhoggHraesvelgrParts.FightClock(StartsWith);
+    public float EndsAt { get; }
 
     public IReadOnlyList<DsrP6Glow> Glow { get; }
     // The six non-tanks', three of each.
@@ -60,7 +61,8 @@ public sealed class DsrP6NidhoggHraesvelgrState
 
     public DsrP6NidhoggHraesvelgrState(Rng rng, SimParty party, DsrP6NidhoggHraesvelgrStateOverrides overrides)
     {
-        StartsWith = StartFromSetting.Of(overrides.StartFrom, DsrP6NidhoggHraesvelgrParts.All);
+        StartsWith = overrides.StartsWith;
+        EndsAt = overrides.Parts is { } parts ? DsrP6NidhoggHraesvelgrParts.EndsAt(parts.Last) : float.PositiveInfinity;
 
         Glow = [Rolled(rng, overrides.FirstGlow), Rolled(rng, overrides.SecondGlow)];
         Tethers =

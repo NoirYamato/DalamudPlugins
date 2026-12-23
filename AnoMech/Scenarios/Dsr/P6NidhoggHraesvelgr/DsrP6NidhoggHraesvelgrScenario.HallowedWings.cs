@@ -35,7 +35,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
         var marked = plumes == DsrP6Plumes.Near ? nearestFirst.Take(2) : nearestFirst.TakeLast(2);
         him.CastFromHelper(north ? Actions.RightWingHit : Actions.LeftWingHit,
             at: new Placement(new Vector3(P6Geometry.DragonsStand, 0f, north ? -P6Geometry.LaneCentre : P6Geometry.LaneCentre), -MathF.PI / 2f));
-        foreach (var target in marked.ToList()) him.CastFromHelper(Actions.HallowedPlume, target);
+        foreach (var target in marked.ToList()) him.CastFromHelper(By(him, Actions.HallowedPlume), target);
     }
 
     private void NidhoggDivesUnderTheFirstWings()

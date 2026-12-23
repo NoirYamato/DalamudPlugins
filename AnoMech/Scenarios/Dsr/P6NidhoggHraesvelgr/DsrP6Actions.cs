@@ -129,15 +129,6 @@ public static class DsrP6Actions
 
     public static readonly EnemyAction NidhoggAkhAfahHit = HraesvelgrAkhAfahHit with { ActionId = P6ActionId.NidhoggAkhAfahHit };
 
-    private const string OathWasBroken = "Hraesvelgr's oath was broken, and his hits take a tank limit break 3 from then on";
-
-    // Six times the damage, as his Damage Up gives.
-    public static readonly EnemyAction HraesvelgrAkhAfahHitForsworn = HraesvelgrAkhAfahHit with
-    {
-        Effects = [Damage(Lethal)],
-        DeathExplanation = OathWasBroken,
-    };
-
     // UNVERIFIED: the impact delay and that it kills; nobody was ever caught by either.
     public static readonly EnemyAction LeftWingHit = new(P6ActionId.LeftWingHit)
     {
@@ -199,10 +190,23 @@ public static class DsrP6Actions
 
     public static readonly EnemyAction TouchdownOfHraesvelgr = TouchdownOfNidhogg with { DeathExplanation = "too near Hraesvelgr's Touchdown; wait for both at the north wall" };
 
-    public static readonly EnemyAction TouchdownOfHraesvelgrForsworn = TouchdownOfNidhogg with
+    private const string OathWasBroken = "one of Hraesvelgr's hits killed someone, which broke his oath; they hit six times as hard from then on";
+
+    // A hit of his once the oath is broken. A tank lives through his swing and his Touchdown, everyone else through the
+    // Touchdown behind a tank limit break. UNVERIFIED: every other hit; nobody was seen taking one.
+    public static EnemyAction Forsworn(EnemyAction hit) => hit.ActionId switch
     {
-        Effects = [Damage(new() { Protections = P6StatusId.TankLimitBreak3s }, Lethal)],
-        DeathExplanation = OathWasBroken,
+        P6ActionId.HraesvelgrSwing => hit,
+        P6ActionId.TouchdownHit => hit with
+        {
+            Effects = [Damage(new() { Protections = P6StatusId.TankLimitBreaks }, TankBuster)],
+            DeathExplanation = OathWasBroken,
+        },
+        _ => hit with
+        {
+            Effects = [Damage(new() { Protections = [.. TankPresses.InvulnerabilityStatuses, .. P6StatusId.TankLimitBreak3s] }, Lethal)],
+            DeathExplanation = OathWasBroken,
+        },
     };
 
     public static readonly EnemyAction FlameBlast = DsrActions.FlameBlast with

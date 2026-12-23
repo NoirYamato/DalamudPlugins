@@ -33,8 +33,8 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
     private void TurnTheDebuffs(StatusLost lost)
     {
         if (lost.Reason != StatusLossReason.Expired || !lost.Holder.IsAlive()) return;
-        if (lost.StatusId == P6StatusId.Boiling) lost.Holder.AddStatus(P6StatusId.Pyretic, DebuffsTurnFor);
-        if (lost.StatusId == P6StatusId.Freezing) lost.Holder.AddStatus(P6StatusId.DeepFreeze, DebuffsTurnFor);
+        if (lost.StatusId == P6StatusId.Boiling) lost.Holder.AddStatus(P6StatusId.Pyretic, DebuffsTurnFor).ShownSource = nidhogg?.GameObjectId;
+        if (lost.StatusId == P6StatusId.Freezing) lost.Holder.AddStatus(P6StatusId.DeepFreeze, DebuffsTurnFor).ShownSource = hraesvelgr?.GameObjectId;
     }
 
     private void TheLastCauterizes()
@@ -45,7 +45,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
         clock.Add(146.50f, () =>
         {
             nidhogg?.Cast(Actions.NidhoggLastCauterize);
-            hraesvelgr?.Cast(Actions.HraesvelgrLastCauterize);
+            hraesvelgr?.Cast(By(hraesvelgr, Actions.HraesvelgrLastCauterize));
         });
         clock.Add(151.47f, () => BothDragons(dragon => dragon.SetTargetable(false)));
 
@@ -58,7 +58,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
         clock.Add(158.49f, () =>
         {
             nidhogg?.CastFromHelper(Actions.TouchdownOfNidhogg);
-            hraesvelgr?.CastFromHelper(oathBroken ? Actions.TouchdownOfHraesvelgrForsworn : Actions.TouchdownOfHraesvelgr);
+            hraesvelgr?.CastFromHelper(By(hraesvelgr, Actions.TouchdownOfHraesvelgr));
         });
         clock.Add(158.53f, () => BothDragons(dragon => dragon.SetTargetable(true)));
         clock.Add(EnrageBarAt, () => BothDragons(dragon => dragon.Cast(P6ActionId.RevengeOfTheHorde)));
@@ -82,7 +82,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
                 underPyretic[member] = before with { At = member.Position };
                 continue;
             }
-            var acts = member is SimPlayer { IsMoving: true } || Vector3.Distance(member.Position, before.At) > StepCountsFrom;
+            var acts = member is SimPlayer { IsActing: true } || Vector3.Distance(member.Position, before.At) > StepCountsFrom;
             if (!acts) continue;
             underPyretic[member] = new UnderPyretic(member.Position, elapsed + PyreticBurnsEvery, before.Burns + 1);
             if (before.Burns > 0) member.DieOfStatus(P6StatusId.Pyretic, "acted or moved twice under it");

@@ -103,13 +103,13 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
         {
             if (Breather(tether.Breath) is not { } dragon) continue;
             var upClose = Between(tether.Member, dragon) < P6Geometry.TetherKillsUnder;
-            dragon.CastFromHelper((tether.Breath, upClose) switch
+            dragon.CastFromHelper(By(dragon, (tether.Breath, upClose) switch
             {
                 (DsrP6Breath.Fire, false) => Actions.FlameBreath,
                 (DsrP6Breath.Fire, true) => Actions.FlameBreathUpClose,
                 (_, false) => Actions.IceBreath,
                 _ => Actions.IceBreathUpClose,
-            }, tether.Member);
+            }), tether.Member);
         }
         foreach (var tether in breathTethers) tether.Shown?.Despawn();
         breathTethers.Clear();
@@ -134,8 +134,8 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
     {
         var boiling = inFire.Except(inIce).Except(deadToABreath).ToList();
         var freezing = inIce.Except(inFire).Except(deadToABreath).ToList();
-        foreach (var member in boiling) member.AddStatus(P6StatusId.Boiling, DebuffLasts);
-        foreach (var member in freezing) member.AddStatus(P6StatusId.Freezing, DebuffLasts);
+        foreach (var member in boiling) member.AddStatus(P6StatusId.Boiling, DebuffLasts).ShownSource = nidhogg?.GameObjectId;
+        foreach (var member in freezing) member.AddStatus(P6StatusId.Freezing, DebuffLasts).ShownSource = hraesvelgr?.GameObjectId;
         if (turn == 0 && boiling.Count + freezing.Count > 0)
             world.Fail($"{Seats(boiling.Concat(freezing))}: took one breath alone; each pair stands in one fire and one ice, which cancel");
     }
@@ -143,7 +143,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
     private void BothOrbs()
     {
         if (MainTarget(PartyRole.MainTank) is { } nidhoggsTank) nidhogg?.CastFromHelper(Actions.DarkOrb, nidhoggsTank);
-        if (MainTarget(PartyRole.OffTank) is { } hraesvelgrsTank) hraesvelgr?.CastFromHelper(Actions.HolyOrb, hraesvelgrsTank);
+        if (MainTarget(PartyRole.OffTank) is { } hraesvelgrsTank) hraesvelgr?.CastFromHelper(By(hraesvelgr, Actions.HolyOrb), hraesvelgrsTank);
     }
 
     private void OneGlowsAndTheOtherBlasts(DsrP6Glow glow)
@@ -151,7 +151,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
         if (glow == DsrP6Glow.Nidhogg)
         {
             nidhogg?.CastFromHelper(Actions.DarkBreath);
-            if (MainTarget(PartyRole.OffTank) is { } tank) hraesvelgr?.CastFromHelper(Actions.StaggeringBreathOfHraesvelgr, tank);
+            if (MainTarget(PartyRole.OffTank) is { } tank) hraesvelgr?.CastFromHelper(By(hraesvelgr, Actions.StaggeringBreathOfHraesvelgr), tank);
         }
         else
         {

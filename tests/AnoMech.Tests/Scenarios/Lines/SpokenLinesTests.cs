@@ -1,5 +1,6 @@
 using System.Globalization;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
+using AnoMech.Scenarios.Dsr.P6NidhoggHraesvelgr;
 using AnoMech.Scenarios.Tea.P1LivingLiquid;
 using AnoMech.Scenarios.Tea.P2Bjcc;
 using AnoMech.Scenarios.Tea.P3AlexanderPrime;
@@ -43,6 +44,7 @@ public class SpokenLinesTests
 
     private const uint WanderingMinstrel = 4494;
     private const uint Nidhogg = 3458;
+    private const uint Hraesvelgr = 4954;
     private const uint BruteJustice = 9216;
     private const uint CruiseChaser = 9218;
     private const uint AlexanderPrime = 9220;
@@ -71,6 +73,11 @@ public class SpokenLinesTests
         [
             Box(0f, 32624, WanderingMinstrel, 5000), Voice(3.97f, 8201236), Box(3.97f, 32607, Nidhogg, 4000), Box(10.02f, 32608, Nidhogg, 4000),
             Voice(18.42f, 8201234), Chat(18.42f, Nidhogg, 13589),
+        ]);
+        yield return Phase<DsrP6NidhoggHraesvelgrScenario>("DSR P6",
+        [
+            Box(0.35f, 32625, WanderingMinstrel, 5000), Box(5.57f, 32610, Nidhogg, 4000), Box(32.4f, 32611, Hraesvelgr, 4000),
+            Box(171.96f, 32612, Hraesvelgr, 4000),
         ]);
         yield return Phase<TeaP1LivingLiquidScenario>("TEA P1", [Box(124.57f, 24000, CruiseChaser, 4000), Box(155.65f, 24001, BruteJustice, 4000)]);
         yield return Phase<TeaP2BjccScenario>("TEA P2",

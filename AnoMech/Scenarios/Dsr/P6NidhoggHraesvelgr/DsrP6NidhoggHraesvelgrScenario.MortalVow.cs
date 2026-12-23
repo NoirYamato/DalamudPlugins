@@ -10,7 +10,7 @@ namespace AnoMech.Scenarios.Dsr.P6NidhoggHraesvelgr;
 
 // Mortal Vow and Hraesvelgr's own. Nidhogg's lands on a DPS and goes to whoever stands within 5 y as it runs out, the
 // giver keeping Mortal Atonement; with nobody there it goes back to Nidhogg, who grows stronger for good. Hraesvelgr's
-// ends the moment one of his hits kills, and his hits take a tank limit break 3 from then on.
+// ends the moment one of his hits kills, and they hit about six times as hard from then on.
 public sealed partial class DsrP6NidhoggHraesvelgrScenario
 {
     public const float VowLands = 25.80f;
@@ -80,6 +80,8 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
         nidhogg?.CastFromHelper(ActionId.EmpowerOnFailure);
         world.Fail("Mortal Vow ran out with nobody without Mortal Atonement within 5y to take it");
     }
+
+    private EnemyAction By(SimEnemy dragon, EnemyAction hit) => oathBroken && dragon == hraesvelgr ? Actions.Forsworn(hit) : hit;
 
     private void BreakTheOath(ActionResolved resolved)
     {

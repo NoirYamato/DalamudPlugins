@@ -38,7 +38,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario : IScenario, IStartsF
 
     // The dragons' track starts as they show.
     private const float TracksStart = -0.16f;
-    private float StartsAt => DsrP6NidhoggHraesvelgrParts.FightClock(StartFromSetting.Of(settingsWindow.Overrides.StartFrom, DsrP6NidhoggHraesvelgrParts.All));
+    private float StartsAt => DsrP6NidhoggHraesvelgrParts.FightClock(settingsWindow.Overrides.StartsWith);
     public float BgmSecondsAtStart => MathF.Max(0f, StartsAt - TracksStart);
 
     // Each dragon swings at its main target at these moments and no other.
@@ -77,13 +77,14 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario : IScenario, IStartsF
     private TopP6LimitBreaks? limitBreaks;
 
     internal DsrP6NidhoggHraesvelgrState? State => state;
+    internal TopP6LimitBreaks? LimitBreaks => limitBreaks;
 
     public void Run(SimWorld worldParam, int? selectedAi)
     {
         world = worldParam;
         party = world.Party;
         state = new DsrP6NidhoggHraesvelgrState(world.Rng, party, settingsWindow.Overrides);
-        clock = new PhaseClock(world.Events, state.StartsAt);
+        clock = new PhaseClock(world.Events, state.StartsAt, state.EndsAt);
         mistakes = new DsrMistakes(world);
         invulnerabilities?.Dispose();
         invulnerabilities = new HeardInvulnerabilities(world);

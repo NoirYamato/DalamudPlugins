@@ -49,6 +49,11 @@ public sealed class DsrP6NidhoggHraesvelgrStateOverrides
     // Headless runs pin the rolls no row shows. Internal, so settings sync, the summary and a kept setup skip them.
     internal PartyRole[]? AkhMornTargets { get; set; }
 
+    // The parts a headless run plays, first to last, whatever Start from says.
+    internal (DsrP6NidhoggHraesvelgrPart First, DsrP6NidhoggHraesvelgrPart Last)? Parts { get; set; }
+
+    internal DsrP6NidhoggHraesvelgrPart StartsWith => Parts?.First ?? StartFromSetting.Of(StartFrom, DsrP6NidhoggHraesvelgrParts.All);
+
     internal DsrP6WrothFlamesStateOverrides WrothFlames(PartyRole atonement) => new()
     {
         Flame = Flame,
