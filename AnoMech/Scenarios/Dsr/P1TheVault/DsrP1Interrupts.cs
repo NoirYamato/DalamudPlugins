@@ -5,6 +5,7 @@ using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
 using FFXIVClientStructs.FFXIV.Client.Game;
 
 namespace AnoMech.Scenarios.Dsr.P1TheVault;
@@ -16,9 +17,6 @@ public sealed class DsrP1Interrupts : IDisposable
 {
     public const uint Interject = 7538;
     public const uint HeadGraze = 7551;
-
-    // What the client reports a press aimed at when it went to "the current target". UNVERIFIED that one arrives so.
-    private const uint CurrentTarget = 0xE0000000;
 
     private readonly SimWorld world;
     private readonly Rng itsRun;
@@ -80,7 +78,6 @@ public sealed class DsrP1Interrupts : IDisposable
         }
         if (action is not { Step: PlayerActionStep.Resolved, ActionType: ActionType.Action, ActionId: Interject or HeadGraze }) return;
         if (caster() is not { } adelphel || world.Party.Player is not { } player || !player.IsAlive()) return;
-        var target = (uint)action.TargetId == CurrentTarget ? Plugin.TargetManager?.Target?.GameObjectId ?? 0ul : action.TargetId;
-        if (target == (ulong)adelphel.GameObjectId) pressed = true;
+        if (PressTarget.Of(action) == (ulong)adelphel.GameObjectId) pressed = true;
     }
 }

@@ -137,7 +137,7 @@ public sealed partial class DsrP2KingThordanScenario
             clock.Add(LeapsAt[i], () =>
             {
                 if (which >= leapt.Count || Here(DivingKnights[which]) is not { } diver) return;
-                DsrKnights.OnceThere(world, diver, () =>
+                Warps.OnceThere(world, diver, () =>
                 {
                     if (leapt[which].IsAlive()) diver.Cast(DsrP2Actions.SkywardLeap, leapt[which]);
                 });

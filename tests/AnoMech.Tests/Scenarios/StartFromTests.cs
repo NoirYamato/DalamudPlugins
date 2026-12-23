@@ -1,5 +1,6 @@
 using System.Reflection;
 using AnoMech.Scenarios;
+using AnoMech.Scenarios.Dsr.IntermissionRewind;
 using AnoMech.Scenarios.Dsr.P1TheVault;
 using AnoMech.Scenarios.Dsr.P2KingThordan;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
@@ -47,6 +48,7 @@ public class StartFromTests
         typeof(TopP6GauntletScenario),
         typeof(DsrP1TheVaultScenario),
         typeof(DsrP2KingThordanScenario),
+        typeof(DsrRewindScenario),
         typeof(DsrP3NidhoggScenario),
         typeof(TeaP1LivingLiquidScenario),
         typeof(TeaP2BjccScenario),

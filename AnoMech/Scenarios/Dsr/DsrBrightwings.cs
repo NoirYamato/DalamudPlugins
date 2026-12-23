@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game;
+using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
 
@@ -21,6 +23,7 @@ public sealed class DsrBrightwings(SimWorld world)
     public const int BaitsPerCut = 2;
     public const float SkyblindShowsAfterACut = 0.4f;
     public const float SkyblindLasts = 5f;
+    private const float LightResistanceDownLasts = 17.96f;
     public const float PuddleRadius = 3f;
     public const float PuddleHitsAfterItsDrop = 2.5f + PuddleAfterSkyblind;
 
@@ -49,6 +52,9 @@ public sealed class DsrBrightwings(SimWorld world)
     private const float WingsLast = 33f;
     private const float PuddleAfterSkyblind = 0.08f;
 
+    // He keeps his back to Charibert.
+    private static readonly EnemyAction BrightwingedFlight = new(BrightwingedFlightId) { Cast = new() { AnimationLock = 3.1f, FaceTarget = false } };
+
     // The thirty degrees each cut spans.
     private const float HalfAngle = MathF.PI / 12f;
 
@@ -59,7 +65,7 @@ public sealed class DsrBrightwings(SimWorld world)
         Effects =
         [
             Damage(VulnerableTo(LightResistanceDown)),
-            ApplyStatus(LightResistanceDown, 17.96f),
+            ApplyStatus(LightResistanceDown, LightResistanceDownLasts),
             ApplyStatus(Skyblind, SkyblindLasts, atImpact: true),
         ],
         Timing = new() { ImpactDelay = SkyblindShowsAfterACut },
@@ -70,7 +76,7 @@ public sealed class DsrBrightwings(SimWorld world)
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage(Severity.Lethal), DsrMistakes.DamageDown],
-        Timing = new() { ImpactDelay = 0.4f },
+        Timing = new() { ImpactDelay = 0.7f },
         DeathExplanation = "in a Skyblind puddle; it drops where its holder stands as Skyblind runs out",
     };
 
@@ -78,21 +84,21 @@ public sealed class DsrBrightwings(SimWorld world)
     public static readonly EnemyAction PureOfHeart = new(PureOfHeartId)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [Damage()],
-        Timing = new() { ImpactDelay = 0.76f },
+        Effects = [Damage(), OnNpcs(DsrHaurchefant.BNpcBaseId, Damage())],
+        Timing = new() { ImpactDelay = 1.06f },
     };
 
     private Func<SimEnemy?> charibert = () => null;
 
-    // The whole of it on the phase's clock, with the prison cast at `at`. A run that starts between Pure of Heart's bar and
-    // the first cut finds the bar as far along as it would be, and both knights as they stand by then.
+    // The whole of it on the phase's clock, with the prison cast at `at`. A run that starts inside Pure of Heart's bar finds
+    // it as far along as it would be, and both knights as they stand by then.
     public void Play(PhaseClock clock, float at, Func<SimEnemy?> cutter, Func<SimEnemy?> adelphel)
     {
         charibert = cutter;
-        clock.Add(at, () => adelphel()?.Cast(BrightwingedFlightId, cutter()));
+        clock.Add(at, () => adelphel()?.Cast(BrightwingedFlight, cutter()));
         clock.Add(at + PureOfHeartAt, () => cutter()?.Cast(PureOfHeart));
         clock.Add(at + AdelphelBowsAt, () => Bows(adelphel()));
-        clock.Add(at + WingsLentAt, () => LendsHisWings(cutter(), WingsLast));
+        clock.Add(at + WingsLentAt, () => LendsHisWings(adelphel(), cutter(), WingsLast));
         foreach (var cut in CutsAt) clock.Add(at + cut, CutTheTwoNearest);
         clock.Add(at + AdelphelRisesAt, () =>
         {
@@ -100,18 +106,33 @@ public sealed class DsrBrightwings(SimWorld world)
             adelphel()?.RemoveStatus(Transfigured);
         });
 
-        if (clock.Plays(at + WingsLentAt) || !clock.Plays(at + AdelphelRisesAt)) return;
+        if (clock.Plays(at + WingsLentAt) || !clock.Plays(at + PureOfHeartAt + PureOfHeartBar)) return;
         world.Events.Add(0f, () =>
         {
-            DsrKnights.OnceThere(world, adelphel(), () => Bows(adelphel()));
-            DsrKnights.OnceThere(world, cutter(), () =>
+            if (clock.Plays(at + AdelphelRisesAt)) Warps.OnceThere(world, adelphel(), () => Bows(adelphel()));
+            Warps.OnceThere(world, cutter(), () =>
             {
-                LendsHisWings(cutter(), at + WingsLentAt + WingsLast - clock.Now);
-                var left = at + PureOfHeartAt + PureOfHeartBar - clock.Now - CastSpec.ActionEffectOffset;
-                cutter()?.Cast(PureOfHeart with { Cast = PureOfHeart.Cast with { CastSecondsOverride = left } });
+                if (at + WingsLentAt + WingsLast - clock.Now is > 0f and var wings) LendsHisWings(adelphel(), cutter(), wings);
+                cutter()?.Cast(PureOfHeart, secondsLeft: at + PureOfHeartAt + PureOfHeartBar - clock.Now - CastSpec.ActionEffectOffset);
             });
         });
     }
+
+    // What the cuts before a later start left on whom each went at: Light Resistance Down, and a Skyblind still to run out.
+    public void CutAlready(PhaseClock clock, float at, IReadOnlyList<(PartyRole, PartyRole)> pairs) => world.Events.Add(0f, () =>
+    {
+        for (var cut = 0; cut < CutsAt.Length; cut++)
+        {
+            if (clock.Plays(at + CutsAt[cut])) continue;
+            var since = clock.StartsAt - at - CutsAt[cut];
+            var (one, other) = pairs[cut];
+            foreach (var member in new[] { world.Party.Get(one), world.Party.Get(other) }.OfType<SimCharacter>())
+            {
+                if (LightResistanceDownLasts > since) member.AddStatus(LightResistanceDown, LightResistanceDownLasts - since);
+                if (SkyblindShowsAfterACut + SkyblindLasts > since) member.AddStatus(Skyblind, SkyblindShowsAfterACut + SkyblindLasts - since);
+            }
+        }
+    });
 
     public void Hear(StatusLost lost)
     {
@@ -128,10 +149,13 @@ public sealed class DsrBrightwings(SimWorld world)
         adelphel?.AddStatus(Transfigured, statusParam: AdelphelBows);
     }
 
-    private static void LendsHisWings(SimEnemy? charibert, float seconds)
+    private static void LendsHisWings(SimEnemy? adelphel, SimEnemy? charibert, float seconds)
     {
-        charibert?.AddStatus(BrightwingedFortitude, seconds);
-        charibert?.AddStatus(BrightwingedFury, seconds);
+        foreach (var status in new[] { BrightwingedFortitude, BrightwingedFury })
+        {
+            var lent = charibert?.AddStatus(status, seconds);
+            if (adelphel is not null) lent?.ShownAsFrom(adelphel);
+        }
     }
 
     private void CutTheTwoNearest()

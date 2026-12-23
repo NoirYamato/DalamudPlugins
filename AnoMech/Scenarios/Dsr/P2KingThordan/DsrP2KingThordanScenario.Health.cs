@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using AnoMech.Core.Game;
 
 namespace AnoMech.Scenarios.Dsr.P2KingThordan;
 
@@ -16,9 +17,9 @@ public sealed partial class DsrP2KingThordanScenario
 
     private void ShowHisHealth()
     {
-        if (state.StartsWith != DsrP2KingThordanPart.Pull) world.Events.Add(0f, () => DsrKnights.OnceThere(world, thordan, ShowHisHealthNow));
+        if (state.StartsWith != DsrP2KingThordanPart.Pull) world.Events.Add(0f, () => Warps.OnceThere(world, thordan, ShowHisHealthNow));
         for (var at = HisHealth[0].At; at < DsrP2KingThordanParts.Ends; at += HealthEvery) clock.Add(at, ShowHisHealthNow);
-        clock.Add(151.36f, () => DsrKnights.OnceThere(world, thordan, ShowHisHealthNow));
+        clock.Add(151.36f, () => Warps.OnceThere(world, thordan, ShowHisHealthNow));
     }
 
     private void ShowHisHealthNow() => DsrHealth.Show(world, thordan, HisShare(clock.Now));

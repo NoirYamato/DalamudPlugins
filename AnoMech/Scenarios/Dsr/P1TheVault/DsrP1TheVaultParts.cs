@@ -19,9 +19,9 @@ public static class DsrP1TheVaultParts
 {
     public static IReadOnlyList<DsrP1TheVaultPart> All { get; } = Enum.GetValues<DsrP1TheVaultPart>();
 
-    // The second knight's fall, and Planar Prison, which the intermission counts from.
     public const float FirstFall = 104.7f;
     public const float LastFall = 105.9f;
+    // What the intermission's times count from.
     public const float PlanarPrison = 109.5f;
 
     // Where `part` starts on the phase's clock, which runs from the pull.

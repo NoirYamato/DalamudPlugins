@@ -104,10 +104,6 @@ public sealed class TopP6LimitBreaks : IDisposable
     // How often an open melee window looks whether it has been filled.
     private const float WindowWatchStep = 1f;
 
-    // The client's stand-in for "the player's current target". UNVERIFIED that a press reaches Acted with it rather than
-    // its target's own id; one that does is read as aimed at the player's target as it is heard.
-    private const uint CurrentTarget = 0xE0000000;
-
     // A caster's limit break goes down within 25 y of its user. UNVERIFIED: whether the client measures that from the
     // player's centre; the extra yalm covers its hitbox and a frame's walk since the sim last read where it stands.
     private const float GroundPointReach = 26f;
@@ -286,10 +282,8 @@ public sealed class TopP6LimitBreaks : IDisposable
     private void Hear(PlayerAction action)
     {
         if (action.ActionType != ActionType.Action || !LimitBreakHandler.IsLimitBreak(action.ActionId)) return;
-        heard.Add(((uint)action.TargetId == CurrentTarget ? action with { TargetId = ClientsTarget() } : action, Now, PlacedOnTheGround(action.ActionId)));
+        heard.Add((action with { TargetId = PressTarget.Of(action) }, Now, PlacedOnTheGround(action.ActionId)));
     }
-
-    private static ulong ClientsTarget() => Plugin.TargetManager?.Target?.GameObjectId ?? 0ul;
 
     // Where the player's client put its cast of a ground-targeted action, read as the cast is heard. A point farther from
     // the player than the action reaches is none the client placed for it. UNVERIFIED: that the client fills its own

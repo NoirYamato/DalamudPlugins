@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using AnoMech.Scenarios.Dsr.IntermissionRewind;
 using AnoMech.Scenarios.Dsr.P1TheVault;
 using AnoMech.Scenarios.Dsr.P2KingThordan;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
@@ -102,6 +103,7 @@ public sealed class ScenarioCatalog
         new DsrP1TheVaultScenario(),
         new DsrP2KingThordanScenario(),
         new DsrP3NidhoggScenario(),
+        new DsrRewindScenario(),
         new DsrP5WrathOfTheHeavensScenario(),
         new DsrP5DeathOfTheHeavensScenario(),
         new DsrP6WrothFlamesScenario(),

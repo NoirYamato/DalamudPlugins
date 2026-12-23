@@ -75,15 +75,17 @@ public sealed class PassableEnd : DynamicEnd
     // forward ≈ 0 and isn't intercepting the beam — without this floor, two
     // co-located members hand the tether back and forth every frame (a visible
     // flicker), since each sits at the start of the other's corridor.
-    private const float MinInterceptForward = 0.1f;
+    internal const float MinInterceptForward = 0.1f;
 
     private readonly SimCharacter? initial;
     private readonly float halfWidth;
+    private readonly float interceptForward;
 
-    internal PassableEnd(SimCharacter? initial, float halfWidth)
+    internal PassableEnd(SimCharacter? initial, float halfWidth, float interceptForward)
     {
         this.initial = initial;
         this.halfWidth = halfWidth;
+        this.interceptForward = interceptForward;
     }
 
     public override SimCharacter? Resolve(SimCharacter? self, SimCharacter? other, TetherContext ctx)
@@ -105,6 +107,8 @@ public sealed class PassableEnd : DynamicEnd
         var fwdX = dx / len;
         var fwdZ = dz / len;
 
+        // A short beam leaves less room to step in.
+        var needsForward = MathF.Max(MinInterceptForward, MathF.Min(interceptForward, len / 3f));
         var placement = new Placement(holderPos, MathF.Atan2(dx, dz));
         SimCharacter? best = null;
         var bestDistSq = float.MaxValue;
@@ -114,7 +118,7 @@ public sealed class PassableEnd : DynamicEnd
             if (c.HasTetherInSlot0(ctx.TetherId)) continue;
             var ddx = c.Position.X - holderPos.X;
             var ddz = c.Position.Z - holderPos.Z;
-            if (ddx * fwdX + ddz * fwdZ < MinInterceptForward) continue;  // stacked on holder → not intercepting
+            if (ddx * fwdX + ddz * fwdZ < needsForward) continue;  // stacked on holder → not intercepting
             var d = ddx * ddx + ddz * ddz;
             if (d < bestDistSq) { bestDistSq = d; best = c; }
         }
@@ -149,7 +153,10 @@ public static class End
 {
     internal static FixedEnd Fixed(SimCharacter? character) => new(character);
     // initial = null → a random alive party member is chosen on the first resolve.
-    public static PassableEnd Passable(SimCharacter? initial = null, float halfWidth = 0.5f) => new(initial, halfWidth);
+    // interceptForward: how far ahead of its holder someone has to stand to take it, for a tether that starts on one of
+    // a stack.
+    public static PassableEnd Passable(SimCharacter? initial = null, float halfWidth = 0.5f, float interceptForward = PassableEnd.MinInterceptForward)
+        => new(initial, halfWidth, interceptForward);
     public static FarthestPlayerEnd FarthestPlayer() => new();
     public static ClosestPlayerEnd ClosestPlayer() => new();
 }

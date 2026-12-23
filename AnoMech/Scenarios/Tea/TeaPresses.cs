@@ -33,9 +33,6 @@ public sealed record TeaStrike(SimCharacter By, ulong TargetId, float At, bool B
 // party's gauge, as that resolving does, so a second can't follow it with the setting on or off.
 public sealed class TeaPresses : IDisposable
 {
-    // What the client reports a press aimed at when it went to "the current target". UNVERIFIED that one arrives so.
-    private const uint CurrentTarget = 0xE0000000;
-
     private enum Kind { Cleanse, Provoke, Strike }
 
     private readonly SimWorld world;
@@ -201,7 +198,7 @@ public sealed class TeaPresses : IDisposable
             return;
         }
         if (action is not { Step: PlayerActionStep.Resolved, ActionType: ActionType.Action }) return;
-        var targetId = (uint)action.TargetId == CurrentTarget ? ClientsTarget() : action.TargetId;
+        var targetId = PressTarget.Of(action);
         if (P3PlayerActionId.TankLimitBreak3.TryGetValue(action.ActionId, out var cover) && world.Party.Player is { } presser && presser.IsAlive())
             CoverTheParty(cover);
         switch (action.ActionId)
@@ -273,6 +270,4 @@ public sealed class TeaPresses : IDisposable
     {
         if (world.Party.Player is { } player && player.IsAlive()) player.AddStatus(statusId, P1Duration.TankInvulnerability);
     }
-
-    private static ulong ClientsTarget() => Plugin.TargetManager?.Target?.GameObjectId ?? 0ul;
 }

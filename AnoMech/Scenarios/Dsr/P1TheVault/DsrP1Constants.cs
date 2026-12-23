@@ -6,28 +6,21 @@ using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Scenarios.Dsr.P1TheVault;
 
-// P1's own ids and measures. The knights are DsrKnights', the prison DsrPlanarPrison's, Charibert's cuts DsrBrightwings'.
+// P1's own ids and measures. The knights are DsrKnights', the prison DsrPlanarPrison's, Charibert's cuts DsrBrightwings',
+// Haurchefant and the spear DsrHaurchefant's.
 public static class DsrP1Constants
 {
     public static class P1BNpcBaseId
     {
         public const uint AetherialTear = 13071;
         public const uint Brightsphere = 13070;
-        public const uint Haurchefant = 13117;
-        public const uint SpearOfTheFury = 11810;
     }
 
     public static class P1BNpcNameId
     {
         public const uint AetherialTear = 3293;
         public const uint Brightsphere = 4385;
-        public const uint Haurchefant = 1455;
-        public const uint SpearOfTheFury = 11320;
     }
-
-    // UNVERIFIED: his armour and shield, which the client draws from the parts of his spawn, are left out.
-    public static readonly NpcAppearance HaurchefantLooks = new(Customize:
-        [2, 0, 1, 75, 3, 2, 2, 1, 0, 146, 154, 25, 96, 6, 2, 146, 2, 5, 3, 0, 0, 50, 1, 50, 0, 0]);
 
     public static class P1ActionId
     {
@@ -53,8 +46,6 @@ public static class DsrP1Constants
         public const uint Heavensblaze = 0x62DD;
         public const uint Heavensflame = 0x62DE;
         public const uint HolyChain = 0x62E0;
-        public const uint SpearOfTheFury = 0x62E2;
-        public const uint Shockwave = 0x62E3;
         public const uint GrinnauxLeaps = 0x62E9;
         public const uint HyperdimensionalSlashAgain = 0x6315;
         public const uint HolyShieldBashCone = 0x63EB;
@@ -64,18 +55,13 @@ public static class DsrP1Constants
     public static class P1StatusId
     {
         public const ushort DownForTheCount = 3165;
+        // Lies flat on the floor.
+        public const ushort DownForTheCountParam = 3783;
         public const ushort Heavy = 240;
+        // The slow in percent.
+        public const ushort HeavyParam = 75;
         // Held between Holy Chain and Heavensflame, which together kill.
         public const ushort SearedByHolyChain = SimOnlyStatus.First + 10;
-
-        // Haurchefant under the spear: the poses his params pick, and what stops his healing.
-        public const ushort HaurchefantHolds = 2193;
-        public const ushort HaurchefantHoldsParam = 294;
-        public const ushort HaurchefantPose = 2056;
-        public const ushort HaurchefantPoseParam = 295;
-        public const ushort HaurchefantFalls = 2659;
-        public const ushort HaurchefantFallsParam = 2228;
-        public const ushort HpRecoveryDown = 2978;
     }
 
     public static class P1LockonId
@@ -88,13 +74,6 @@ public static class DsrP1Constants
         public const ushort Tear = 1;
     }
 
-    public static class P1TimelineId
-    {
-        public const ushort HaurchefantRises = 4563;
-    }
-
-    public const byte HaurchefantKneels = 0x1B;
-
     public static class P1Yell
     {
         public const uint IllCutYouToPieces = 3103;
@@ -106,10 +85,6 @@ public static class DsrP1Constants
         public const uint LetUsSeeHowYouHandleThis = 2523;
         public const uint FilthyRats = 3464;
         public const uint BegoneWithYou = 3466;
-        public const uint ThisEndsHere = 3106;
-        public const uint AndNowTheFinalCurtain = 3467;
-        public const uint LookOut = 13578;
-        public const uint Fall = 13579;
     }
 
     public static class P1Geometry
@@ -118,9 +93,6 @@ public static class DsrP1Constants
         public static readonly Placement AdelphelPull = new(new Vector3(-8f, 0f, -17f), 0f);
         public static readonly Placement GrinnauxPull = new(new Vector3(8f, 0f, -17f), 0f);
         public static readonly Placement CharibertPull = new(new Vector3(0f, 0f, -30f), 0f);
-        public static readonly Placement ZephirinStands = new(new Vector3(22f, 0f, 0f), -MathF.PI / 2f);
-        public static readonly Placement HaurchefantStands = new(Vector3.Zero, MathF.PI / 2f);
-        public static readonly Placement SpearStands = new(new Vector3(1f, 0f, 0f), -MathF.PI / 2f);
 
         // Empty Dimension spares whoever is within it of Grinnaux, Full Dimension whoever is outside it.
         public const float DimensionRadius = 6f;
@@ -159,8 +131,7 @@ public static class DsrP1Constants
 
     public static class P1Mitigation
     {
-        // Shares of the hit a human tank has to take off with Require tank mitigation on. UNVERIFIED: worked out from the
-        // hits' size against a tank's health at the duty's level sync.
+        // Shares of the hit a human tank has to take off with Require tank mitigation on. UNVERIFIED.
         public const float HolyShieldBash = 0.7f;
         public const float Execution = 0.4f;
     }

@@ -43,6 +43,9 @@ public sealed class AiMove : IAssignStep, ISwapStep, IAiRoles, IAiPositions
     public static IPositionStep All(Vector2 position) =>
         new AiMove(Enumerable.Range(0, Size).Select(_ => new Vector2?(position)).ToArray());
 
+    // Every seat to the spot `spot` gives it; null leaves it where it is.
+    public static ISwapStep BySeat(Func<PartyRole, Vector2?> spot) => Create(Enumerable.Range(0, Size).Select(seat => spot((PartyRole)seat)).ToArray()).NaturalOrder();
+
     public static ISwapStep Single(PartyRole role, Vector2? position)
     {
         var coords = new Vector2?[Size];

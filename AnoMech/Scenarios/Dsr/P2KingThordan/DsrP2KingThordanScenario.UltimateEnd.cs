@@ -26,14 +26,14 @@ public sealed partial class DsrP2KingThordanScenario
             ThordanAppears(P2Geometry.ThordanAtTheEdge, fights: false);
         });
         clock.Add(151.30f, () => world.Map.DirectorUpdate(DirectorCheckpoint, 0x0, P2DirectorStep.UltimateEnd));
-        clock.Add(151.38f, () => DsrKnights.OnceThere(world, thordan, () =>
+        clock.Add(151.38f, () => Warps.OnceThere(world, thordan, () =>
         {
             thordan?.SetTargetable(true);
             thordan?.SetVisibleInEnemyList(true);
             thordan?.SetTarget(MainTank, follow: false, ThordanRunsAt);
             thordan?.SetModelState(P2ModelState.ThordanPrays);
         }));
-        clock.Add(151.47f, () => DsrKnights.OnceThere(world, thordan, () => thordan?.Cast(P2ActionId.ThordanReappears, animationLock: 2.1f)));
+        clock.Add(151.47f, () => Warps.OnceThere(world, thordan, () => thordan?.Cast(P2ActionId.ThordanReappears, animationLock: 2.1f)));
 
         clock.Add(156.21f, () =>
         {
@@ -41,7 +41,7 @@ public sealed partial class DsrP2KingThordanScenario
         });
         clock.Add(156.44f, () =>
         {
-            foreach (var knight in RoundTheWall()) DsrKnights.OnceThere(world, knight, () => knight.SetModelState(P2ModelState.KnightPrays));
+            foreach (var knight in RoundTheWall()) Warps.OnceThere(world, knight, () => knight.SetModelState(P2ModelState.KnightPrays));
         });
         clock.Add(156.53f, () =>
         {

@@ -28,9 +28,11 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
     // the caster stays put through that gap.
     public bool AwaitingRelease => releasing is not null;
 
-    public void Start(EnemyAction action, CastTarget at, byte animationVariation)
+    // `secondsLeft` puts up only that much of the bar, for a run that begins inside it.
+    public void Start(EnemyAction action, CastTarget at, byte animationVariation, float? secondsLeft = null)
     {
         if (caster.Dead) return;
+        if (secondsLeft is { } left) action = action with { Cast = action.Cast with { CastSecondsOverride = MathF.Max(0f, left) } };
         var handle = new EnemyActionCast();
         var id = action.ActionId;
         var target = at.Character;

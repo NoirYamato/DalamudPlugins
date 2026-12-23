@@ -141,9 +141,9 @@ public sealed partial class DsrP2KingThordanScenario
         var links = comets.Any(other => other.Wave != wave && Vector3.Distance(other.Position, at) <= P2Geometry.CometsLinkWithin);
         comets.Add((comet, at, wave));
         state.Comets.Add((at, wave));
-        world.Events.Add(CometShowsAfter, () => DsrKnights.OnceThere(world, comet, () => comet.ActorControl.PopIn(0)));
+        world.Events.Add(CometShowsAfter, () => Warps.OnceThere(world, comet, () => comet.ActorControl.PopIn(0)));
         world.Events.Add(CometIsLostAfter, () => comet.SetTargetable(false));
         world.Events.Add(CometLandsAfter, () => comet.Cast(DsrP2Actions.HolyCometLands));
-        if (links) world.Events.Add(CometsLinkAfter, () => DsrKnights.OnceThere(world, comet, () => comet.Cast(DsrP2Actions.HolyImpact)));
+        if (links) world.Events.Add(CometsLinkAfter, () => Warps.OnceThere(world, comet, () => comet.Cast(DsrP2Actions.HolyImpact)));
     }
 }
