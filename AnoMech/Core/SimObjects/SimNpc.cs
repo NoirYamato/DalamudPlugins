@@ -76,6 +76,14 @@ public class SimNpc : SimCharacter
         this.proxy = proxy;
     }
 
+    // An enemy's or an ally's health as its bar has it, in parts of the whole. The sim holds none: whatever hangs on it comes
+    // at its own time. The status list is the one packet that carries an actor's health, so it goes out with the statuses
+    // held, and not before the client has the actor, which would lose both. UNVERIFIED: that the client's bar follows.
+    public void ShowHealth(float share)
+    {
+        if (!Dead && !PacketSpawnPending && proxy is { Exists: true } chara) SendStatusList((uint)(chara.MaxHealth * (double)share), chara.Mana);
+    }
+
     public void SetModelState(byte value) => ActorControl.SetModelState(value);
 
     // Which sub-meshes show, e.g. Omega-M's shield.

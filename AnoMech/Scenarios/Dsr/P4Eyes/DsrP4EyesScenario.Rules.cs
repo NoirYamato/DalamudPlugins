@@ -208,7 +208,7 @@ public sealed partial class DsrP4EyesScenario
 
         static void Show(SimEnemy? eye, float percent)
         {
-            if (eye is { PacketSpawnPending: false, Proxy: { } proxy }) eye.ShowHealth(MathF.Max(percent / 100f, 1.5f / proxy.MaxHealth));
+            if (eye?.Proxy is { } proxy) eye.ShowHealth(MathF.Max(percent / 100f, 1.5f / proxy.MaxHealth));
         }
     }
 }

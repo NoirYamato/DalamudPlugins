@@ -197,11 +197,11 @@ public sealed class DsrRewindScenario : IScenario, IStartsFromAPart
         for (var at = SpearHurtFrom; at < At.SpearBreaks; at += SpearHurtEvery)
         {
             var left = (At.SpearBreaks - at) / (At.SpearBreaks - SpearHurtFrom + SpearHurtEvery);
-            clock.Add(at, () => IfHeldUp(() => DsrHealth.Show(world, underTheSpear.Spear, left)));
+            clock.Add(at, () => IfHeldUp(() => underTheSpear.Spear?.ShowHealth(left)));
         }
     }
 
-    private void ShowHaurchefants() => IfHeldUp(() => DsrHealth.Show(world, underTheSpear.Haurchefant, HaurchefantsShare(clock.Now)));
+    private void ShowHaurchefants() => IfHeldUp(() => underTheSpear.Haurchefant?.ShowHealth(HaurchefantsShare(clock.Now)));
 
     internal static float HaurchefantsShare(float at)
     {

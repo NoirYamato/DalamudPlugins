@@ -164,7 +164,7 @@ public sealed class DsrHaurchefant(SimWorld world)
         {
             var hits = at + ShockwavesFrom + wave * ShockwavesEvery;
             clock.Add(hits, () => Spear?.Cast(HeldUp ? ShockwaveWhileHeldUp : Shockwave));
-            if (!HeldUp) clock.Add(hits + HealthFollowsAShockwave, () => DsrHealth.Show(world, Haurchefant, MathF.Max(0f, 1f - (wave + 1) * ShockwaveTakes)));
+            if (!HeldUp) clock.Add(hits + HealthFollowsAShockwave, () => Haurchefant?.ShowHealth(MathF.Max(0f, 1f - (wave + 1) * ShockwaveTakes)));
         }
         if (HeldUp) return;
 

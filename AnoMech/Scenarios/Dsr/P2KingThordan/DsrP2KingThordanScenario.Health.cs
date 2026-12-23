@@ -22,7 +22,7 @@ public sealed partial class DsrP2KingThordanScenario
         clock.Add(151.36f, () => Warps.OnceThere(world, thordan, ShowHisHealthNow));
     }
 
-    private void ShowHisHealthNow() => DsrHealth.Show(world, thordan, HisShare(clock.Now));
+    private void ShowHisHealthNow() => thordan?.ShowHealth(HisShare(clock.Now));
 
     internal static float HisShare(float at)
     {
