@@ -148,6 +148,39 @@ public class DsrP4EyesScenarioTests
         float[] Timelines(ushort id) => rows.Where(row => row["kind"] == "ac" && row["id"] == "0x197" && Param(row, 0) == id).Select(At).ToArray();
     }
 
+    // P3's battle goes on to the south, out of reach, from every start's first frame until the run is over.
+    [Test]
+    public void TheBattleToTheSouthGoesOnFromTheFirstFrameToTheEnd([Values] DsrP4EyesPart part)
+    {
+        List<SimEnemy> fighters = [];
+        var end = 0f;
+        var (run, rows) = Play(o =>
+        {
+            Pin(o);
+            o.StartFrom = part;
+        }, (p, _) =>
+        {
+            if (fighters.Count == 0) fighters = p.World.Children.OfType<SimEnemy>().Where(enemy => enemy.BNpcBaseId is >= 13563 and <= 13570).ToList();
+            end = p.Time;
+        });
+        Assert.That(run.Passed, run.ToString);
+        var swings = rows.Where(row => row["kind"] == "ability" && row["id"] == "870").GroupBy(row => row["actor"])
+            .Select(fighter => fighter.Select(row => At(row) + RunZero).ToArray()).ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(fighters, Has.Count.EqualTo(12));
+            Assert.That(fighters.Select(fighter => fighter.SpawnConfig.Targetable || fighter.InEnemyList), Is.All.False);
+            Assert.That(fighters.Select(fighter => fighter.SpawnConfig.Placement.Position.Z), Is.All.GreaterThan(35f));
+            Assert.That(swings, Has.Count.EqualTo(10));
+            foreach (var fighter in swings)
+            {
+                Assert.That(fighter[0], Is.LessThan(4f));
+                Assert.That(fighter[^1], Is.GreaterThan(end - 4f));
+                Assert.That(fighter.Zip(fighter.Skip(1), (one, next) => next - one), Is.All.EqualTo(3.03f).Within(0.04f));
+            }
+        });
+    }
+
     private static uint Param(Dictionary<string, string> row, int index)
         => row["p"].Split(',') is var values && index < values.Length && values[index].Length > 0 ? Convert.ToUInt32(values[index], 16) : 0;
 
@@ -579,6 +612,7 @@ public class DsrP4EyesScenarioTests
                 Has.Length.EqualTo(8).And.All.EqualTo(77.93f).Within(0.05f), "the chains go as the eyes do");
             Assert.That(rows.Where(row => row["kind"] == "director" && row["id"] == $"0x{P4Gauge.Category:X}").Select(row => Param(row, 2)).Last(), Is.EqualTo(P4Gauge.Full),
                 "the gauge stays full");
+            Assert.That(rows.Count(row => row["kind"] == "ability" && row["id"] == "870" && clock(row) > 85f), Is.InRange(15, 20), "the battle to the south goes on");
         });
     }
 

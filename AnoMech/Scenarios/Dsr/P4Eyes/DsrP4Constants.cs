@@ -165,13 +165,6 @@ public static class DsrP4Constants
         public const uint Gone = 0xFFFFFFFF;
     }
 
-    // Lying in the background to the south since P3.
-    public static class P4MapEffect
-    {
-        public const byte Hraesvelgr = 8;
-        public const uint IsThere = 0x00010001;
-    }
-
     // How many times its size an orb is as it grows.
     public static class P4OrbScale
     {

@@ -17,6 +17,9 @@ public sealed partial class DsrP4EyesScenario
 {
     private const float GaugeStep = 1.0003f;
     private const int GaugeSteps = 72;
+    // When an eye still up brings Nidhogg back, and when that kills everybody.
+    private const float GaugeFills = 77.91f;
+    private const float RevengeLands = 91f;
     private const float EyesDieAfter = 2.05f;
     private const float NidhoggSpeaksAfter = 5.05f;
     private const float OrbHitsWerePoppedAt = 32.65f;
@@ -86,7 +89,7 @@ public sealed partial class DsrP4EyesScenario
     // one already fallen does too.
     private void Enrage()
     {
-        clock.Add(77.91f, () =>
+        clock.Add(GaugeFills, () =>
         {
             if (leaving) return;
             leaving = true;
@@ -120,6 +123,7 @@ public sealed partial class DsrP4EyesScenario
             });
             At(84.05f, () => risen?.BattleTalk(P4BattleTalkId.NidhoggRises, 4000));
             At(84.10f, () => risen?.Cast(DsrP4Actions.RevengeOfTheHorde));
+            background.Swing(GaugeFills, RevengeLands);
         });
 
         void At(float time, Action what) => world.Events.Add(time - clock.Now, what);

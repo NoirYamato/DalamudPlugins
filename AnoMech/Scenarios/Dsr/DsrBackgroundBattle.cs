@@ -1,18 +1,24 @@
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 
-namespace AnoMech.Scenarios.Dsr.P3Nidhogg;
+namespace AnoMech.Scenarios.Dsr;
 
-// The battle to the south, out of reach, for as long as Nidhogg stands: six pairs of dragons and soldiers, all but the
-// nearest fighting each other.
-internal sealed class DsrP3BackgroundBattle(SimWorld world)
+// The battle to the south, out of reach, from Nidhogg's arrival to the end of the Eyes: Hraesvelgr lying there, and six
+// pairs of dragons and soldiers, all but the nearest fighting each other. One per run; `beatsFrom`, on the phase's clock,
+// is what their swings are counted from.
+internal sealed class DsrBackgroundBattle(SimWorld world, PhaseClock clock, float beatsFrom = 0f)
 {
     private const uint Attack = 870;
     private const uint NameId = 108;
     private const float SwingsEvery = 3.03f;
+
+    private const byte Hraesvelgr = 8;
+    private const uint HraesvelgrAppears = 0x00020001;
+    private const uint HraesvelgrIsThere = 0x00010001;
 
     // The one pair with no first swing never fights.
     private readonly record struct Fighter(uint BNpcBaseId, Vector3 At, float Facing, bool IsHostile, float? FirstSwingAt);
@@ -36,8 +42,10 @@ internal sealed class DsrP3BackgroundBattle(SimWorld world)
 
     private readonly List<SimEnemy?> spawned = [];
 
-    public void Arrive()
+    // `alreadyThere`: for a run that starts after they have come, with Hraesvelgr lying there from its first frame.
+    public void Arrive(bool alreadyThere = false)
     {
+        world.Map.AddEffect(alreadyThere ? HraesvelgrIsThere : HraesvelgrAppears, Hraesvelgr);
         foreach (var fighter in Fighters)
             spawned.Add(world.SpawnEnemy(new EnemySpawnConfig(
                 BNpcBaseId: fighter.BNpcBaseId,
@@ -49,13 +57,15 @@ internal sealed class DsrP3BackgroundBattle(SimWorld world)
                 Appearance: Natives.Data.BNpcBase(fighter.BNpcBaseId)?.Looks)));
     }
 
-    public void SwingUntil(PhaseClock clock, float end)
+    // Their swings between two times on the phase's clock, on the one beat however many times it is asked.
+    public void Swing(float from, float until)
     {
         for (var i = 0; i < Fighters.Length; i++)
         {
             if (Fighters[i].FirstSwingAt is not { } first) continue;
             var (swinger, other) = (i, i ^ 1);
-            for (var at = first; at < end; at += SwingsEvery)
+            var beats = MathF.Max(0f, MathF.Ceiling((from - beatsFrom - first) / SwingsEvery));
+            for (var at = beatsFrom + first + beats * SwingsEvery; at < until; at += SwingsEvery)
                 clock.Add(at, () =>
                 {
                     if (spawned.Count == Fighters.Length) spawned[swinger]?.Cast(Attack, spawned[other]);

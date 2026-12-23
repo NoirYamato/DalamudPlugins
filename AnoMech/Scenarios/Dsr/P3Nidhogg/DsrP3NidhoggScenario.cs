@@ -48,11 +48,7 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
     private SimWorld world = null!;
     private PhaseClock clock = null!;
 
-    // The map effect that shows Hraesvelgr, lying in the background to the south from Nidhogg's arrival on, and the yell
-    // Nidhogg gives with Dive from Grace's bar.
-    private const byte Hraesvelgr = 8;
-    private const uint HraesvelgrAppears = 0x00020001;
-    private const uint HraesvelgrIsThere = 0x00010001;
+    // The yell Nidhogg gives with Dive from Grace's bar.
     private const uint AllWillPerish = 13589;
 
     // Each clone turns to whoever is closest this long before its Geirskogul's bar, and for the last time this long before.
@@ -83,7 +79,7 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
     private int broadcastDiveTowerRounds;
     private DsrMistakes mistakes = null!;
     private HeardInvulnerabilities? heard;
-    private DsrP3BackgroundBattle background = null!;
+    private DsrBackgroundBattle background = null!;
     private SimEnemy? nidhogg;
     private readonly List<SimEnemy> clones = new();
     private readonly Dictionary<PartyRole, SimEnemy> jumpClones = new();
@@ -100,7 +96,7 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
         heard?.Dispose();
         heard = new HeardInvulnerabilities(world);
         broadcastDiveTowerRounds = 0;
-        background = new DsrP3BackgroundBattle(world);
+        background = new DsrBackgroundBattle(world, clock);
         clones.Clear();
         jumpClones.Clear();
         diveClones.Clear();
@@ -114,9 +110,8 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
         clock.Add(0.00f, () => world.Map.BattleTalk(BNpcNameId.WanderingMinstrel, BattleTalkId.MinstrelBeforeNidhogg, 5000, style: BattleTalkStyle.Dark));
         clock.Add(0.50f, SpawnNidhogg);
         clock.Add(0.50f, () => SpawnClones([]));
-        clock.Add(1.13f, () => world.Map.AddEffect(HraesvelgrAppears, Hraesvelgr));
-        clock.Add(1.13f, background.Arrive);
-        background.SwingUntil(clock, FallsAt);
+        clock.Add(1.13f, () => background.Arrive());
+        background.Swing(0f, FallsAt);
         clock.Add(3.00f, () => nidhogg?.Cast(ActionId.FinalChorus, animationLock: 5.1f));
         clock.Add(3.00f, () => nidhogg?.SetVisibleInEnemyList(true));
         clock.Add(3.37f, () => nidhogg?.SetTarget(MainTank, follow: false));
@@ -219,8 +214,7 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
                 ? new Placement(new Vector3(spot.X, 0f, spot.Y), 0f).Face(Vector3.Zero)
                 : new Placement(Vector3.Zero, MathF.PI));
         }
-        world.Map.AddEffect(HraesvelgrIsThere, Hraesvelgr);
-        background.Arrive();
+        background.Arrive(alreadyThere: true);
         SpawnNidhogg();
         IReadOnlyList<Vector3> standing = state.StartsWith == DsrP3NidhoggPart.Drachenlance ? LastDiveTowers : [];
         SpawnClones(standing);

@@ -77,6 +77,7 @@ public sealed partial class DsrP4EyesScenario : IScenario, IStartsFromAPart
     private SimEnemy? ysayle;
     private readonly List<SimEnemy> clones = [];
     private readonly List<SimTether> blessings = [];
+    private DsrBackgroundBattle background = null!;
 
     internal DsrP4EyesState? State => state;
     internal DsrP4EyesHealth Health => health;
@@ -100,7 +101,9 @@ public sealed partial class DsrP4EyesScenario : IScenario, IStartsFromAPart
         ai = strat;
         strat?.Run(state, world);
 
-        world.Events.Add(0f, () => world.Map.AddEffect(P4MapEffect.IsThere, P4MapEffect.Hraesvelgr));
+        background = new DsrBackgroundBattle(world, clock, beatsFrom: clock.StartsAt);
+        world.Events.Add(0f, () => background.Arrive(alreadyThere: true));
+        background.Swing(clock.StartsAt, GaugeFills);
         world.Events.Add(0f, SpawnClones);
         if (state.StartsWith == DsrP4EyesPart.TheEyes) TheCutscene();
         else world.Events.Add(0f, () => PickUpMidPhase(strat));
