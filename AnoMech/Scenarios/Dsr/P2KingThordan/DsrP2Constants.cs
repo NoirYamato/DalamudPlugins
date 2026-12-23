@@ -10,16 +10,17 @@ namespace AnoMech.Scenarios.Dsr.P2KingThordan;
 public static class DsrP2Constants
 {
     // King Thordan and the knights P1 never shows. UNVERIFIED: the layout instances left out (Thordan's, Janlenoux's,
-    // Hermenost's and Haumeric's), and those three's gear, built as the others' is, with stand-in weapons.
+    // Hermenost's and Haumeric's), and those three's gear, which the game's sheet gives; what it leaves out is built as the
+    // others' is, with stand-in weapons.
     public static class P2Knights
     {
         public static readonly DsrKnight Thordan = new("King Thordan", 12604, DsrConstants.BNpcNameId.KingThordan, 0, DsrConstants.Appearance.KingThordan);
         public static readonly DsrKnight Janlenoux = new("Ser Janlenoux", 12632, 3635, 0,
-            new NpcAppearance(MainHand: 0x1000100C9, OffHand: 0x100010065, Equipment: [0x30001, 0x30001, 0x0, 0x30001]));
+            new NpcAppearance(MainHand: 0x1000100C9, OffHand: 0x100010065, Equipment: [0x30001, 0x30001, 0x0, 0x30001]), DressedByTheSheet: true);
         public static readonly DsrKnight Hermenost = new("Ser Hermenost", 12636, 3640, 0,
-            new NpcAppearance(MainHand: 0x200300191, Equipment: [0x20002, 0x20002, 0x0, 0x50001]));
+            new NpcAppearance(MainHand: 0x200300191, Equipment: [0x20002, 0x20002, 0x0, 0x50001]), DressedByTheSheet: true);
         public static readonly DsrKnight Haumeric = new("Ser Haumeric", 12638, 3643, 0,
-            new NpcAppearance(MainHand: 0x400160321, Equipment: [0x20004, 0x20004, 0x0, 0xB0001]));
+            new NpcAppearance(MainHand: 0x400160321, Equipment: [0x20004, 0x20004, 0x0, 0xB0001]), DressedByTheSheet: true);
         public static readonly DsrKnight Vellguine = new("Ser Vellguine", DsrConstants.BNpcBaseId.SerVellguine, DsrConstants.BNpcNameId.SerVellguine,
             DsrConstants.LayoutId.SerVellguine, DsrConstants.Appearance.SerVellguine);
         public static readonly DsrKnight Paulecrain = new("Ser Paulecrain", DsrConstants.BNpcBaseId.SerPaulecrain, DsrConstants.BNpcNameId.SerPaulecrain,

@@ -295,7 +295,7 @@ internal sealed class DsrP2KingThordanHuman
         }
         var wave = CometsAppearAt.Count(at => seen >= at + 0.04f);
         if (wave >= RunTurns.Length) return AlongTheWall(here, Cardinal * 90f + 180f);
-        return Spot(ranFrom + (runTurn >= RunTurns[^1] ? RunTurns[wave] : runTurn * wave / (RunTurns.Length - 1)), 19.6f);
+        return AlongTheWall(here, ranFrom + (runTurn >= RunTurns[^1] ? RunTurns[wave] : runTurn * wave / (RunTurns.Length - 1)));
     }
 
     private Vector2 ForTheLastTowers(Vector2 here, float seen)

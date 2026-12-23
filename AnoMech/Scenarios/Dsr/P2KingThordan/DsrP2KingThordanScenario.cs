@@ -32,6 +32,7 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
     public IReadOnlyList<IScenarioAi> AiStrats => [new DsrP2KingThordanLpduAi()];
 
     private const float MusicStartsAt = 1.12f;
+    private const ushort NoBgm = 1;
     private const float ThordanRunsAt = 12f;
     // How long a jump or a charge takes to put its caster where it goes.
     private const float LandsAfter = 0.6f;
@@ -80,7 +81,16 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
         SanctityOfTheWard();
         PreyAndComets();
         UltimateEnd();
+        ShowHisHealth();
         clock.Add(DsrP2KingThordanParts.Ends, () => { });
+    }
+
+    // Silent until he is pulled.
+    public void RunInstanceEvents(SimWorld instanceWorld)
+    {
+        if (settingsWindow.Overrides.Part != DsrP2KingThordanPart.Pull) return;
+        instanceWorld.Events.Add(0f, () => instanceWorld.SwitchBgm(NoBgm));
+        instanceWorld.Events.Add(MusicStartsAt, () => instanceWorld.SwitchBgm(BgmId.KnightsOfTheRound));
     }
 
     // Where a run that starts here finds him: in the middle to fight, in the middle and out of reach, or at the north edge

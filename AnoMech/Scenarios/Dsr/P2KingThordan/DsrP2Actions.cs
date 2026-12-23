@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Core.EnemyActions;
+using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios.Dsr.P1TheVault;
 using static AnoMech.Core.EnemyActions.Distribution;
@@ -22,8 +23,12 @@ public static class DsrP2Actions
     public const float StunLasts = 6f;
     public const float SlashingResistanceDownLasts = 15f;
 
-    // Shared by the actions whose impact has never been seen on anyone.
+    // Shared by the actions whose impact has never been seen on anyone. Elsewhere a hit with a bar lands as long after its
+    // ActionEffect as one without.
     private const float UnverifiedImpact = 0.6f;
+
+    // Only a tank's invulnerability lives through it.
+    private static readonly IEnemyActionEffect Deadly = On(new ButTheInvulnerable(), Damage(Lethal));
 
     // UNVERIFIED: its cone, 30 degrees either side.
     public static readonly EnemyAction Attack = new(P2ActionId.Attack)
@@ -39,7 +44,7 @@ public static class DsrP2Actions
         Cast = new() { AnimationLock = 1.1f },
         Area = new() { Size = MathF.PI / 12f },
         Effects = [Damage(TankBuster), DsrMistakes.DamageDown],
-        Timing = new() { ImpactDelay = 0.4f },
+        Timing = new() { ImpactDelay = CastSpec.ActionEffectOffset + 0.4f },
         DeathExplanation = "in Ascalon's Mercy Concealed; each cone goes where a player stood as the bar ended",
     };
 
@@ -63,7 +68,7 @@ public static class DsrP2Actions
     public static readonly EnemyAction SpiralThrust = new(P2ActionId.SpiralThrust)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [Damage(Lethal), DsrMistakes.DamageDown, Knockback(P2KnockbackId.SpiralThrust)],
+        Effects = [Deadly, DsrMistakes.DamageDown, Knockback(P2KnockbackId.SpiralThrust)],
         Timing = new() { ImpactDelay = UnverifiedImpact },
         DeathExplanation = "in a Spiral Thrust; one line through the middle stays clear of all three",
     };
@@ -78,7 +83,7 @@ public static class DsrP2Actions
     {
         Cast = new() { AnimationLock = 1.9f },
         Effects = RingHit,
-        Timing = new() { ImpactDelay = 0.7f },
+        Timing = new() { ImpactDelay = CastSpec.ActionEffectOffset + 0.4f },
         DeathExplanation = RingExplanation,
     };
 
@@ -135,7 +140,7 @@ public static class DsrP2Actions
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage()],
-        Timing = new() { ImpactDelay = 0.22f },
+        Timing = new() { ImpactDelay = CastSpec.ActionEffectOffset + 0.22f },
     };
 
     public static readonly EnemyAction ConvictionTower = Tower(P2ActionId.ConvictionTower);
@@ -182,7 +187,7 @@ public static class DsrP2Actions
     {
         Cast = new() { AnimationLock = 3.1f },
         Effects = [Damage()],
-        Timing = new() { ImpactDelay = 1.34f },
+        Timing = new() { ImpactDelay = CastSpec.ActionEffectOffset + 1.34f },
     };
 
     public static readonly EnemyAction HeavenlyHeel = new(P2ActionId.HeavenlyHeel)
@@ -193,7 +198,7 @@ public static class DsrP2Actions
             Damage(TankBuster.MinMit(P2Mitigation.HeavenlyHeel)),
             ApplyStatus(P2StatusId.SlashingResistanceDown, SlashingResistanceDownLasts, atImpact: true),
         ],
-        Timing = new() { ImpactDelay = 0.89f },
+        Timing = new() { ImpactDelay = CastSpec.ActionEffectOffset + 0.89f },
         DeathExplanation = "Heavenly Heel lands on King Thordan's target, a tank",
     };
 
@@ -226,7 +231,7 @@ public static class DsrP2Actions
     {
         Cast = new() { AnimationLock = 0.8f },
         Area = new() { Size = length, Rotation = MathF.PI },
-        Effects = [Damage(Lethal), DsrMistakes.DamageDown],
+        Effects = [Deadly, DsrMistakes.DamageDown],
         Timing = new() { ImpactDelay = 0.36f },
         DeathExplanation = "in Shining Blade's way; both paladins charge out to north and south, then round the way they face",
     };
@@ -239,7 +244,7 @@ public static class DsrP2Actions
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage(TankBuster), DsrMistakes.DamageDown],
-        Timing = new() { ImpactDelay = 0.36f },
+        Timing = new() { ImpactDelay = CastSpec.ActionEffectOffset + 0.36f },
         DeathExplanation = "in a Brightsphere's burst; step on to the spot the sphere in front has cleared",
     };
 
@@ -247,7 +252,7 @@ public static class DsrP2Actions
     public static readonly EnemyAction HeavensStakeCircle = new(P2ActionId.HeavensStakeCircle)
     {
         Cast = new() { AnimationLock = 1.1f },
-        Effects = [Damage(Lethal), DsrMistakes.DamageDown],
+        Effects = [Deadly, DsrMistakes.DamageDown],
         Timing = new() { ImpactDelay = UnverifiedImpact },
         DeathExplanation = "in one of Heavens' Stake's four corner circles; the cardinals stay clear",
     };
@@ -256,7 +261,7 @@ public static class DsrP2Actions
     {
         Cast = new() { AnimationLock = 1.1f },
         Area = new() { Size = P2Geometry.FireSafeWithin },
-        Effects = [Damage(Lethal), DsrMistakes.DamageDown],
+        Effects = [Deadly, DsrMistakes.DamageDown],
         Timing = new() { ImpactDelay = UnverifiedImpact },
         DeathExplanation = "in Heavens' Stake's outer ring; stay within 15y of the middle",
     };
@@ -289,7 +294,10 @@ public static class DsrP2Actions
         DeathExplanation = "two Holy Comets landed within 5y of each other; keep running between drops",
     };
 
-    public static readonly EnemyAction FaithUnmoving = DsrP1Actions.FaithUnmoving;
+    public static readonly EnemyAction FaithUnmoving = DsrP1Actions.FaithUnmoving with
+    {
+        Timing = new() { ImpactDelay = CastSpec.ActionEffectOffset + 0.76f },
+    };
 
     public static readonly EnemyAction UltimateEnd = new(P2ActionId.UltimateEndHit)
     {
@@ -306,6 +314,12 @@ public static class DsrP2Actions
         Timing = new() { ImpactDelay = 0.4f },
         DeathExplanation = "in a Broad Swing; wait behind him, then step to the side he swung first",
     };
+
+    private sealed class ButTheInvulnerable : ITargetAdjustment
+    {
+        public IReadOnlyList<SimCharacter> Adjust(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
+            => hits.Where(hit => !TankPresses.InvulnerabilityUp(hit)).ToList();
+    }
 
     // Whoever is within `radius` of the area's middle, however small the sheet draws it.
     private sealed class Within(float radius) : ITargetAdjustment

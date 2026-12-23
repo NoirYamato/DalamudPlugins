@@ -220,6 +220,34 @@ public class DsrP2KingThordanScenarioTests
         static bool Same((float At, PartyRole Role) a, (float At, PartyRole Role) b) => MathF.Abs(a.At - b.At) < 0.07f && a.Role == b.Role;
     }
 
+    [Test]
+    public void HisHealthGoesDownAsAClearTakesIt()
+    {
+        var shares = new Dictionary<float, float>();
+        Play(null, Random.Shared.Next(), probe: p =>
+        {
+            foreach (var at in new[] { 1f, 24f, 65f, 89f, 152f, 189f })
+                if (p.Crossed(at)) shares[at] = ShareOf(Scenario(p).LastState!.Thordan!);
+        });
+        Assert.That(shares.OrderBy(one => one.Key).Select(one => one.Value), Is.EqualTo(new[] { 1f, 0.71f, 0.62f, 0.42f, 0.31f, 0.01f }).Within(0.02f));
+    }
+
+    private static float ShareOf(SimEnemy enemy) => enemy.Proxy!.Health / (float)enemy.Proxy.MaxHealth;
+
+    [Test]
+    public void TheMusicStartsOnceHeIsPulledAndPlaysOnFromThereOnALaterStart()
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(Switches(Play(null, Random.Shared.Next(), stopAt: 5f)), Is.EqualTo(new[] { (0f, 1), (1.12f, (int)DsrConstants.BgmId.KnightsOfTheRound) }).Using<(float, int)>(
+                (a, b) => MathF.Abs(a.Item1 - b.Item1) < 0.07f && a.Item2 == b.Item2));
+            Assert.That(Switches(Play(DsrP2KingThordanPart.StrengthOfTheWard, Random.Shared.Next(), stopAt: 5f)), Is.Empty);
+        });
+
+        static List<(float, int)> Switches(Played run)
+            => run.Rows.Where(r => r["kind"] == "bgm" && r["detail"] == "switch").Select(r => (Time(r), int.Parse(r["id"]))).ToList();
+    }
+
     // Where each stands, on a run's own rolls.
     [Test]
     public void EveryKnightStandsWhereHeShould()
@@ -486,6 +514,13 @@ public class DsrP2KingThordanScenarioTests
         => Phase(MeleeDpsA).TeleportAt(113.2f, to: new(-5f, 4f)).ShouldKill(P2ActionId.BrightFlare, MeleeDpsA);
 
     [Test]
+    public void ATankUnderItsInvulnerabilityLivesThroughACornerCircle()
+    {
+        var run = Broken(MainTank, new Takeover(128.6f, new(8.5f, -8.5f)), 131f, at: [(128.7f, p => p.Member(MainTank)!.AddStatus(82, 10f))]);
+        Assert.That(run.Deaths.Select(d => d.Role), Does.Not.Contain(MainTank), run.ToString);
+    }
+
+    [Test]
     public void TheCornerCirclesKill()
         => Phase(CasterDps).TeleportAt(128.6f, to: new(8.5f, -8.5f)).ShouldKill(P2ActionId.HeavensStakeCircle, CasterDps);
 
@@ -615,7 +650,7 @@ public class DsrP2KingThordanScenarioTests
     {
         var seed = Random.Shared.Next();
         var starts = DsrP2KingThordanParts.FightClock(part);
-        var there = part is DsrP2KingThordanPart.QuagaAndHeel or DsrP2KingThordanPart.PreyAndComets or DsrP2KingThordanPart.UltimateEnd ? 4f : 0.3f;
+        var there = part is DsrP2KingThordanPart.QuagaAndHeel or DsrP2KingThordanPart.PreyAndComets or DsrP2KingThordanPart.UltimateEnd ? 6f : 0.3f;
         Stood? whole = null, later = null, wholeThere = null, laterThere = null;
         var wholeRun = Play(null, seed, stopAt: starts + there + 0.1f, probe: p =>
         {
@@ -632,6 +667,7 @@ public class DsrP2KingThordanScenarioTests
         {
             Assert.That(Rolls(laterRun.State), Is.EqualTo(Rolls(wholeRun.State)));
             Assert.That(later!.Boss, Is.EqualTo(whole!.Boss), "whether he can be targeted, and whom he is on");
+            Assert.That(later.Health, Is.EqualTo(whole.Health).Within(0.02f), "his health");
             Assert.That(later.Knights.Keys, Is.EquivalentTo(whole.Knights.Keys));
             foreach (var (who, spot) in whole.Knights) Assert.That(Vector2.Distance(later.Knights[who], spot), Is.LessThan(1.5f), $"{who} at {later.Knights[who]} for {spot}");
             foreach (var role in PerRole.All)
@@ -659,7 +695,7 @@ public class DsrP2KingThordanScenarioTests
 
     private const ushort Sprint = 50;
 
-    private sealed record Stood(string Boss, Dictionary<string, Vector2> Knights, Dictionary<PartyRole, Vector2> Party, List<string> Statuses);
+    private sealed record Stood(string Boss, float Health, Dictionary<string, Vector2> Knights, Dictionary<PartyRole, Vector2> Party, List<string> Statuses);
 
     // The knights in sight; one the client still hides stands wherever he left. A Sprint, a tank's invulnerability and what
     // the leaps and the bashes leave are not carried over.
@@ -668,6 +704,7 @@ public class DsrP2KingThordanScenarioTests
         var boss = Scenario(p).LastState!.Thordan;
         return new Stood(
             boss is null ? "gone" : $"{boss.Targetable} {(boss.Targetable ? (boss.Target as ISimPartyMember)?.Role : null)}",
+            boss is null ? 0f : ShareOf(boss),
             Enemies(p).Where(enemy => enemy.BNpcBaseId is > 12590 and < 12640 && enemy.InEnemyList).ToDictionary(enemy => enemy.DisplayName, enemy => Flat(enemy.Position)),
             PerRole.All.ToDictionary(role => role, role => Flat(p.Member(role)!.Position)),
             PerRole.All.SelectMany(role => p.Member(role)!.ActiveStatusSnapshot.Where(s => s.StatusId is not (P2StatusId.DownForTheCount or StatusId.PhysicalVulnerabilityUp or Sprint or 82 or 409 or 810 or 811 or 1836))
