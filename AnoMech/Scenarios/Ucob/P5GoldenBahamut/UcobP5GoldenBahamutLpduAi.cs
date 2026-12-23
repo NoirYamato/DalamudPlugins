@@ -59,13 +59,7 @@ public sealed class UcobP5GoldenBahamutLpduAi : IScenarioAi<UcobP5GoldenBahamutS
     {
         if (!clock.Plays(SwapsAt) && state.Bahamut is { } him && world.Party.Get(PartyRole.OffTank) is { } tank && tank.IsAlive())
             him.SetTarget(tank, follow: false);
-        var spots = moves.StartSpots();
-        foreach (var (seat, slot) in PerRole.All.Select((seat, slot) => (seat, slot)))
-        {
-            if (world.Party.Get(seat) is not { } member || spots[slot] is not { } spot) continue;
-            member.StopMoving();
-            member.SetPosition(new Placement(new Vector3(spot.X, 0f, spot.Y), 0f).Face(Vector3.Zero));
-        }
+        moves.PutEveryoneOnTheirStartSpots(world);
     }
 
     private void PutEveryoneUnderHim()

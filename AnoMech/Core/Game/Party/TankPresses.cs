@@ -43,6 +43,11 @@ public static class TankPresses
         => Invulnerabilities.Values.Where(invulnerability => invulnerability.ActionId == actionId)
                             .Select(invulnerability => (ushort?)invulnerability.StatusId).FirstOrDefault();
 
+    public static ushort? InvulnerabilityStatus(uint classJob)
+        => Invulnerabilities.TryGetValue((JobId)classJob, out var invulnerability) ? invulnerability.StatusId : null;
+
+    public static bool OnlyATankGives(ushort statusId) => InvulnerabilityStatuses.Contains(statusId) || LimitBreak3Statuses.Values.Contains(statusId);
+
     public static bool LimitBreak3Up(SimCharacter member) => LimitBreak3Statuses.Values.Any(member.HasStatus);
 
     public static bool HasAnInvulnerability(uint classJob) => Invulnerabilities.ContainsKey((JobId)classJob);

@@ -2,6 +2,7 @@ using System.Globalization;
 using AnoMech.Scenarios.Dsr.IntermissionRewind;
 using AnoMech.Scenarios.Dsr.P1TheVault;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
+using AnoMech.Scenarios.Dsr.P6NidhoggHraesvelgr;
 using AnoMech.Scenarios.Dsr.P7DragonKing;
 using AnoMech.Scenarios.Tea.P1LivingLiquid;
 using AnoMech.Scenarios.Tea.P2Bjcc;
@@ -47,6 +48,7 @@ public class SpokenLinesTests
     private const uint WanderingMinstrel = 4494;
     private const uint DragonKingThordan = 11319;
     private const uint Nidhogg = 3458;
+    private const uint Hraesvelgr = 4954;
     private const uint Adelphel = 3634;
     private const uint Grinnaux = 3639;
     private const uint Charibert = 3642;
@@ -92,6 +94,11 @@ public class SpokenLinesTests
         [
             Box(0f, 32624, WanderingMinstrel, 5000), Voice(3.97f, 8201236), Box(3.97f, 32607, Nidhogg, 4000), Box(10.02f, 32608, Nidhogg, 4000),
             Voice(18.42f, 8201234), Chat(18.42f, Nidhogg, 13589),
+        ]);
+        yield return Phase<DsrP6NidhoggHraesvelgrScenario>("DSR P6",
+        [
+            Box(0.35f, 32625, WanderingMinstrel, 5000), Box(5.57f, 32610, Nidhogg, 4000), Box(32.4f, 32611, Hraesvelgr, 4000),
+            Box(171.96f, 32612, Hraesvelgr, 4000),
         ]);
         // As his first Edge of each kind starts, and the enrage.
         yield return Phase<DsrP7DragonKingScenario>("DSR P7",

@@ -90,7 +90,7 @@ internal sealed unsafe class AutoAttackHandler : IUserActionHandler
         => job is JobId.Archer or JobId.Bard or JobId.Machinist ? ShotActionId : AttackActionId;
 
     // Casters and healers swing in melee like everyone else.
-    private static float ReachOf(JobId job)
+    internal static float ReachOf(JobId job)
         => job is JobId.Archer or JobId.Bard or JobId.Machinist or JobId.Dancer ? RangedRange : MeleeRange;
 
     // SimEnemy.Position is scenario-local; compare world positions.

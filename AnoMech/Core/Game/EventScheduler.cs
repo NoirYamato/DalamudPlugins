@@ -52,6 +52,9 @@ public sealed class EventScheduler
         else entries.Insert(index, entry);
     }
 
+    // Takes back what was added as this very `action`, if it is still to come.
+    public void Remove(Action action) => entries.RemoveAll(entry => entry.Action == action);
+
     public void Tick(float deltaSeconds)
     {
         elapsed += deltaSeconds;

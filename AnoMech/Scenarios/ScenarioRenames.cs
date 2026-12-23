@@ -33,6 +33,7 @@ internal static class ScenarioRenames
         [Umad + "P5 Celestriad"] = Umad + "P5 Ultima Kefka",
         [Umad + "P5 Exaflares"] = Umad + "P5 Ultima Kefka",
         [Umad + "P5 Forsaken Null"] = Umad + "P5 Ultima Kefka",
+        [Dsr + "P6 Wroth Flames"] = Dsr + "P6 Nidhogg and Hraesvelgr",
         [Dsr + "P7 Exaflare's Edge"] = Dsr + "P7 Dragon-king Thordan",
     };
 

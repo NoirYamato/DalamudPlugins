@@ -70,21 +70,10 @@ public sealed class TopP2OmegaMFLpduAi : IScenarioAi<TopP2OmegaMFState>
             moves.Move(122.0f, UnderOmegaM, jitter: 0.2f);
         }
 
-        if (state.StartsWith != TopP2OmegaMFPart.Firewall) world.Events.Add(0f, () => PlaceForALaterStart(moves));
+        if (state.StartsWith != TopP2OmegaMFPart.Firewall) world.Events.Add(0f, () => moves.PutEveryoneOnTheirStartSpots(world));
     }
 
     private bool Reaches(TopP2OmegaMFPart part) => part <= state.Parts.Last;
-
-    private void PlaceForALaterStart(PhaseMoves moves)
-    {
-        var spots = moves.StartSpots();
-        foreach (var (seat, slot) in PerRole.All.Select((seat, slot) => (seat, slot)))
-        {
-            if (world.Party.Get(seat) is not { } member || spots[slot] is not { } spot) continue;
-            member.StopMoving();
-            member.SetPosition(new Placement(new Vector3(spot.X, 0f, spot.Y), 0f).Face(Vector3.Zero));
-        }
-    }
 
     private static IAiMove FirewallSpots()
         => AiMove.Create(

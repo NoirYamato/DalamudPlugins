@@ -64,13 +64,13 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
         var delivery = new Delivery();
         var resolveAt = castTime + action.Timing.ResolveSnapshotOffset;
         var releaseAt = action.Cast.CastSecondsOverride is { } bar ? bar + CastSpec.ActionEffectOffset : sheetCastTime;
-        Schedule(resolveAt, () =>
+        Step(handle, resolveAt, () =>
         {
             if (handle.IsCancelled) return;
             if (casting == handle) casting = null;
             Resolve(action, target, at.Originator, location, delivery, MathF.Max(0f, releaseAt - resolveAt));
         });
-        Schedule(releaseAt, () =>
+        Step(handle, releaseAt, () =>
         {
             if (releasing == handle) releasing = null;
             if (handle.IsCancelled) return;
@@ -86,6 +86,8 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
         casting = null;
         if (releasing == handle) releasing = null;
         handle.Cancelled();
+        // Left in the queue, a long bar's would keep a finished run from ending until the bar would have.
+        foreach (var step in handle.Steps) world.Events.Remove(step);
         cast.Cancel(reason);
         return true;
     }
@@ -317,6 +319,12 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
         public IReadOnlyList<(SimCharacter Target, byte Index)> Confirmations = [];
         public IReadOnlyList<(SimCharacter Target, byte Index)> StatusConfirmations = [];
         public bool ImpactDue;
+    }
+
+    private void Step(EnemyActionCast handle, float delay, Action run)
+    {
+        if (delay > 0f) handle.Steps.Add(run);
+        Schedule(delay, run);
     }
 
     // Anything due now runs inline: an instant action resolves inside the Cast() call, so casts

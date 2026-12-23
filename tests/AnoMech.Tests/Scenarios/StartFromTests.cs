@@ -3,6 +3,7 @@ using AnoMech.Scenarios;
 using AnoMech.Scenarios.Dsr.IntermissionRewind;
 using AnoMech.Scenarios.Dsr.P1TheVault;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
+using AnoMech.Scenarios.Dsr.P6NidhoggHraesvelgr;
 using AnoMech.Scenarios.Dsr.P7DragonKing;
 using AnoMech.Scenarios.Fru.P1Fatebreaker;
 using AnoMech.Scenarios.Fru.P2Usurper;
@@ -49,6 +50,7 @@ public class StartFromTests
         typeof(DsrP1TheVaultScenario),
         typeof(DsrRewindScenario),
         typeof(DsrP3NidhoggScenario),
+        typeof(DsrP6NidhoggHraesvelgrScenario),
         typeof(DsrP7DragonKingScenario),
         typeof(TeaP1LivingLiquidScenario),
         typeof(TeaP2BjccScenario),
