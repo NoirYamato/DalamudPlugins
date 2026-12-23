@@ -1,5 +1,7 @@
 using System.Text.Json;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Native.Interfaces;
+using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Dsr.P6NidhoggHraesvelgr;
 using AnoMech.Scenarios.Dsr.P6WrothFlames;
@@ -106,18 +108,27 @@ public class DsrP6NidhoggHraesvelgrStateTests
                + $"{roll.WrothFlames.ThirdWave} {string.Join(",", roll.Band)} {roll.NidhoggDivesLast} {string.Join(",", roll.AkhMornTargets)}";
     }
 
-    // LPDU's orders by job: the first Vow a tank takes WAR, GNB, PLD, DRK, and the plume by the middle GNB, DRK, PLD, WAR.
-    [Test]
-    public void TheTanksJobsSayWhoTakesTheFirstVowAndTheMiddlePlume()
+    // LPDU's orders by job: the first Vow a tank takes WAR, GNB, PLD, DRK, and the plume by the middle GNB, DRK, PLD, WAR;
+    // the main and the off tank when their jobs say nothing. The other tank here is the party's own warrior or paladin.
+    [TestCase(MainTank, JobId.Warrior, MainTank, OffTank)]
+    [TestCase(MainTank, JobId.Gunbreaker, MainTank, MainTank)]
+    [TestCase(MainTank, JobId.DarkKnight, OffTank, MainTank)]
+    [TestCase(OffTank, JobId.Warrior, MainTank, OffTank)]
+    [TestCase(OffTank, JobId.DarkKnight, MainTank, OffTank)]
+    public void TheTanksJobsSayWhoTakesTheFirstVowAndTheMiddlePlume(PartyRole player, JobId job, PartyRole firstVow, PartyRole middlePlume)
     {
-        var (warrior, paladin) = (PartyRole.MainTank, PartyRole.OffTank);
-        var roll = Rolls(1).Single();
+        var roll = Rolls(1, _ => ((FakeBattleCharas)Natives.BattleCharas).Player.ClassJob = (byte)job, player).Single();
         Assert.Multiple(() =>
         {
-            Assert.That(roll.VowTakers.Take(2), Is.EqualTo(new[] { warrior, paladin }));
-            Assert.That(roll.MiddlePlume, Is.EqualTo(paladin));
+            Assert.That(roll.VowTakers.Take(2), Is.EqualTo(new[] { firstVow, firstVow == MainTank ? OffTank : MainTank }));
+            Assert.That(roll.MiddlePlume, Is.EqualTo(middlePlume));
         });
     }
+
+    // Both orders the other way round play to the end too.
+    [Test]
+    public void TheTanksCanTradeTheVowAndThePlumes()
+        => Clears(_ => ((FakeBattleCharas)Natives.BattleCharas).Player.ClassJob = (byte)JobId.DarkKnight, player: MainTank);
 
     [Test]
     public void NothingPickedIsNoConflictAndNorIsAPlayableDeal()

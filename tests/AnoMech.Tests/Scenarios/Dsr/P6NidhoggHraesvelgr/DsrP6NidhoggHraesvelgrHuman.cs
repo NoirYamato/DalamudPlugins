@@ -15,10 +15,11 @@ namespace AnoMech.Tests;
 // How a scripted human plays its seat against both dragons: how late it reacts to what it sees, and how far off its spots
 // it stands, toward `AsideBearing`. Then what else than the strat's bot it does: as a tank, it takes the plume the other
 // tank would; as an adjusting player of the first Wyrmsbreath, it stays with its own pair; as a healer, it holds its
-// stack `StackOff` its spot; as Mortal Vow's holder, it waits for its taker `PassOff` the spot; and it takes the Vow at the
-// pass `StandsInAt`, whoever's turn it is.
+// stack `StackOff` its spot; as Mortal Vow's holder, it waits for its taker `PassOff` the spot; it takes the Vow at the pass
+// `StandsInAt`, whoever's turn it is; and in Wroth Flames' line, the second Wyrmsbreath and the last dives it stands where
+// another with its flame, its breath or its job would (`InAnothersPlace`).
 internal sealed record DsrP6HumanPlay(PartyRole Seat, float Late = 0f, float Aside = 0f, float AsideBearing = 0f, bool TakesTheOtherPlume = false,
-    bool KeepsItsPair = false, Vector2 StackOff = default, Vector2 PassOff = default, int? StandsInAt = null);
+    bool KeepsItsPair = false, Vector2 StackOff = default, Vector2 PassOff = default, int? StandsInAt = null, bool InAnothersPlace = false);
 
 // The scripted human the suite seats in the dragons' phase. It plays LPDU's steps from what a player sees, on spots of its
 // own, walking, and sprinting when it has far to go.
@@ -209,7 +210,8 @@ internal sealed class DsrP6NidhoggHraesvelgrHuman
         var tail = state.Band[0] == DsrP6Band.HotTail;
         var flame = state.WrothFlames.Flame[play.Seat];
         var place = FlameOrder.Where(role => state.WrothFlames.Flame[role] == flame).ToList().IndexOf(play.Seat);
-        var x = flame == WrothFlame.Spreading ? new[] { -19f, -12.5f, -6f, 0f }[place] : new[] { 7f, 18f }[place];
+        var places = flame == WrothFlame.Spreading ? new[] { -19f, -12.5f, -6f, 0f } : [7f, 18f];
+        var x = places[play.InAnothersPlace ? (place + 1) % places.Length : place];
         return new Vector2(x, tail ? -14f * ThirdWaveSide : 0f);
     }
 
@@ -222,13 +224,13 @@ internal sealed class DsrP6NidhoggHraesvelgrHuman
         if (play.Seat == north) return new Vector2(0f, -18.6f);
         var first = FlameOrder.First(role => !role.IsTank() && role != RegenHealer && role != north && state.Tethers[1][role] == breath) == play.Seat;
         var side = breath == DsrP6Breath.Ice ? -1f : 1f;
-        return first ? new Vector2(13.4f * side, -13f) : new Vector2(7.3f * side, -17.3f);
+        return first != play.InAnothersPlace ? new Vector2(13.4f * side, -13f) : new Vector2(7.3f * side, -17.3f);
     }
 
     private Vector2 UnderItsDive(SimCharacter me)
     {
         var nidhoggs = state.NidhoggDivesLast == DsrP6Side.West ? -1f : 1f;
-        if (Tank) return new Vector2(play.Seat == MainTank ? -9f : 9f, -19.5f);
+        if (Tank) return new Vector2(play.Seat == MainTank != play.InAnothersPlace ? -9f : 9f, -19.5f);
         var freezes = me.HasStatus(P6StatusId.Freezing) || me.HasStatus(P6StatusId.DeepFreeze);
         return new Vector2(nidhoggs * (freezes ? 7.4f : -7.4f), -8.5f);
     }

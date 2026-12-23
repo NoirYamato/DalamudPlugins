@@ -29,6 +29,16 @@ public class DsrP6NidhoggHraesvelgrLpduHumanTests
             o.Parts = (DsrP6NidhoggHraesvelgrPart.Wyrmsbreath, DsrP6NidhoggHraesvelgrPart.AkhAfahAndHallowedWings);
         });
 
+    // Whoever holds it next does the same, the last pass at the north wall.
+    [Test]
+    public void AHumanPassingTheVowOffTheSpotLosesNobody([Values(MainTank, OffTank, MeleeDpsB)] PartyRole seat)
+        => Sweep(HumanSeeds, (late, k) => new DsrP6HumanPlay(seat, late, PassOff: new Vector2(k % 2 == 0 ? 3f : -2.5f, 1.5f)), o => o.FirstMortalVow = MeleeDpsA);
+
+    // The bot whose place it is takes the human's.
+    [Test]
+    public void AHumanInAnothersPlaceLosesNobody([ValueSource(typeof(PerRole), nameof(PerRole.All))] PartyRole seat)
+        => Sweep(HumanSeeds, (late, _) => new DsrP6HumanPlay(seat, late, InAnothersPlace: true), o => o.StartFrom = DsrP6NidhoggHraesvelgrPart.WrothFlames);
+
     // One the strat has nobody take from, whose Mortal Atonement is none: the bot whose turn it was stays out.
     [Test]
     public void AHumanTakingTheVowOutOfTurnLosesNobody([Values(ShieldHealer, PhysRangedDps, RegenHealer)] PartyRole seat, [Values(0, 1, 2, 3)] int pass)

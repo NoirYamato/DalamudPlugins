@@ -10,7 +10,7 @@ using static AnoMech.Tests.DsrP6Runs;
 
 namespace AnoMech.Tests;
 
-// The whole phase as the clears have it, on the clock from both dragons turning targetable (DsrP6Runs has the pinned roll).
+// The whole phase at the times the fight has it, on the clock from both dragons turning targetable (DsrP6Runs has the pinned roll).
 public class DsrP6NidhoggHraesvelgrTimelineTests
 {
     private const float Slack = 0.07f;
@@ -68,7 +68,7 @@ public class DsrP6NidhoggHraesvelgrTimelineTests
     ];
 
     [Test]
-    public void EveryBarStartsAndEveryHitGoesOutAsInTheClears()
+    public void EveryBarStartsAndEveryHitGoesOutOnTime()
     {
         var run = Clears(Pin);
 
@@ -249,7 +249,7 @@ public class DsrP6NidhoggHraesvelgrTimelineTests
         Assert.That(shown[id].Last, Is.InRange(30f, 37.2f), "the party answers it before the hits");
     }
 
-    // Nidhogg's and Hraesvelgr's percents on the clears' clock, where no roll of Akh Afah's moves them.
+    // Nidhogg's and Hraesvelgr's percents along the fight's clock, where no roll of Akh Afah's moves them.
     [Test]
     public void TheDragonsHealthFallsOnTheClearsClock()
     {
@@ -302,6 +302,32 @@ public class DsrP6NidhoggHraesvelgrTimelineTests
         static ushort Debuff(SimCharacter member)
             => new[] { P6StatusId.Boiling, P6StatusId.Freezing, P6StatusId.Pyretic, P6StatusId.DeepFreeze, StatusId.Burns, P6StatusId.Frostbite }
                 .FirstOrDefault(member.HasStatus);
+    }
+
+    // Whose each debuff is, as its icon says.
+    [Test]
+    public void TheDebuffsAreTheDragonsThatGaveThem()
+    {
+        var run = Clears(Pin);
+        Assert.Multiple(() =>
+        {
+            foreach (var status in new[] { P6StatusId.Boiling, P6StatusId.Pyretic })
+                Assert.That(run.Of("status_gain", status).Select(row => row["target_name"]).Distinct(), Is.EqualTo(new[] { "Nidhogg" }), $"{status}");
+            foreach (var status in new[] { P6StatusId.Freezing, P6StatusId.DeepFreeze })
+                Assert.That(run.Of("status_gain", status).Select(row => row["target_name"]).Distinct(), Is.EqualTo(new[] { "Hraesvelgr" }), $"{status}");
+        });
+    }
+
+    // One part alone, as a headless run pins it, ends as the next begins.
+    [Test]
+    public void APartAloneStopsAtTheNextOnesStart()
+    {
+        var run = Clears(Only(DsrP6NidhoggHraesvelgrPart.SecondAkhAfah));
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Rows.Where(row => row["kind"] == "cast").Select(run.At).Min(), Is.GreaterThan(96.2f));
+            Assert.That(run.Rows.Where(row => row["kind"] is "cast" or "ability").Select(run.At).Max(), Is.InRange(127f, 131f));
+        });
     }
 
     // To the DPS rolled, the main tank, the off tank, the melee who hasn't had it and the caster, each leaving Mortal

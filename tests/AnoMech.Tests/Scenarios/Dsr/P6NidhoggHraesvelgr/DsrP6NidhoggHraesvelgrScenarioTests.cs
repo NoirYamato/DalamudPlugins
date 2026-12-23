@@ -274,6 +274,18 @@ public class DsrP6NidhoggHraesvelgrScenarioTests
         => new Mistake(PhysRangedDps, Part.SecondWyrmsbreath).Stands(158.3f, 0f, -4f)
             .Run.ShouldKill(P6ActionId.TouchdownHit, PhysRangedDps).ShouldKillNoOneElse();
 
+    // With "Require tank mitigation" on, a human tank who presses nothing.
+    [Test]
+    public void StaggeringBreathAPlumeAndTheFrontOfADiveWantMitigation()
+    {
+        new Mistake(MainTank, Part.Wyrmsbreath).Stands(18.4f, -13.2f, -13.2f).Run.WithMitigationChecks()
+            .ShouldKill(P6ActionId.StaggeringBreath, MainTank);
+        new Mistake(OffTank, Part.AkhAfahAndHallowedWings).Stands(50.9f, 20.2f, 2.4f).Run.WithMitigationChecks()
+            .ShouldKill(P6ActionId.HallowedPlume, OffTank);
+        new Mistake(MainTank, Part.SecondWyrmsbreath).Stands(149.4f, -9f, -19.7f).Run.WithMitigationChecks()
+            .ShouldKill(P6ActionId.NidhoggCauterize, MainTank).ShouldKillNoOneElse();
+    }
+
     // A kill of Hraesvelgr's own breaks his oath, and his Akh Afah then kills its whole light party. In god mode, since a
     // real death ends the run before that.
     [Test]
