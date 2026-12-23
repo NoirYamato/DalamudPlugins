@@ -15,8 +15,7 @@ public sealed partial class DsrP2KingThordanScenario
     private const float ThordanWalksAt = 6.2f;
     private const float SwingTurn = 60f;
     private static readonly IReadOnlyList<float> SwingsAfterTheBar = [3.83f, 4.77f, 5.79f];
-    private static readonly IReadOnlyList<float> RightFirstAt = [174.30f, 182.82f];
-    private static readonly IReadOnlyList<float> LeftFirstAt = [174.60f, 182.82f];
+    private static readonly IReadOnlyList<float> SwingsAt = [174.40f, 182.82f];
 
     private void UltimateEnd()
     {
@@ -69,8 +68,8 @@ public sealed partial class DsrP2KingThordanScenario
         });
         clock.Add(172.90f, () => keepsHisFacing = false);
 
-        BroadSwing(state.FirstSwing == DsrP2Swing.RightFirst ? RightFirstAt[0] : LeftFirstAt[0], state.FirstSwing);
-        BroadSwing(state.SecondSwing == DsrP2Swing.RightFirst ? RightFirstAt[1] : LeftFirstAt[1], state.SecondSwing);
+        BroadSwing(SwingsAt[0], state.FirstSwing);
+        BroadSwing(SwingsAt[1], state.SecondSwing);
     }
 
     private IEnumerable<SimEnemy> RoundTheWall()

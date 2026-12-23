@@ -59,7 +59,7 @@ public sealed class DsrP2KingThordanState
 
     private static readonly PartyRole[] Supports = PerRole.All.Where(IsASupport).ToArray();
     private static readonly PartyRole[] Dps = PerRole.All.Where(role => !IsASupport(role)).ToArray();
-    private static readonly PartyRole[] NotTanks = PerRole.All.Where(role => !IsATank(role)).ToArray();
+    private static readonly PartyRole[] NotTanks = PerRole.All.Where(role => !role.IsTank()).ToArray();
 
     // Six and two over five and three.
     private const float SixAndTwoOf = 0.57f;
@@ -89,18 +89,18 @@ public sealed class DsrP2KingThordanState
         (FirstSword, SecondSword) = SwordsFor(rng.Shuffle(PerRole.All), overrides.Sword.Resolve(playerRole));
 
         var preyPicks = overrides.Prey.Resolve(playerRole);
-        PreyOn = PreyGoesTo(Roll<DsrP2PreyOn>(rng, null), overrides.PreyOn, preyPicks);
-        Prey = Ranked(rng.Shuffle(PerRole.All).Where(role => IsASupport(role) == (PreyOn == DsrP2PreyOn.Supports)), preyPicks).Take(2).ToHashSet();
+        var quadrantPicks = overrides.Quadrant.Resolve(playerRole);
+        bool Deals(IReadOnlySet<PartyRole> pair) => CanDealQuadrants(pair, quadrantPicks.ToDictionary(pick => pick.Role, pick => pick.Value), overrides.Towers);
+        PreyOn = PreyGoesTo(Roll<DsrP2PreyOn>(rng, null), overrides.PreyOn, preyPicks, Deals);
+        Prey = TwoOf(rng.Shuffle(PerRole.All).Where(role => IsASupport(role) == (PreyOn == DsrP2PreyOn.Supports)).ToList(), preyPicks, Deals);
         HiemalOn = Roll<DsrP2PreyOn>(rng, null);
-        Towers = TowersFor(rng, overrides.Towers, overrides.Quadrant.Resolve(playerRole));
+        Towers = TowersFor(rng, overrides.Towers, quadrantPicks);
 
         FirstSwing = Roll(rng, overrides.FirstSwing);
         SecondSwing = Roll(rng, overrides.SecondSwing);
     }
 
-    public static bool IsATank(PartyRole role) => role is PartyRole.MainTank or PartyRole.OffTank;
-    public static bool IsAHealer(PartyRole role) => role is PartyRole.RegenHealer or PartyRole.ShieldHealer;
-    public static bool IsASupport(PartyRole role) => IsATank(role) || IsAHealer(role);
+    public static bool IsASupport(PartyRole role) => !role.IsDps();
     public static IReadOnlyList<PartyRole> PreyGroup(DsrP2PreyOn on) => on == DsrP2PreyOn.Supports ? Supports : Dps;
 
     // The safe line's end at one of the letter waymarks, north round to south-east; the other end is across.
@@ -246,11 +246,28 @@ public sealed class DsrP2KingThordanState
         return (first, second);
     }
 
-    private static DsrP2PreyOn PreyGoesTo(DsrP2PreyOn rolled, DsrP2PreyOn? picked, IReadOnlyList<(PartyRole Role, bool Wanted)> picks)
+    // The other group than the one rolled only where the picks rule that one out: those of Prey first, then the quadrants'.
+    private static DsrP2PreyOn PreyGoesTo(DsrP2PreyOn rolled, DsrP2PreyOn? picked, IReadOnlyList<(PartyRole Role, bool Wanted)> picks,
+        Func<IReadOnlySet<PartyRole>, bool> deals)
     {
         if (picked is { } on) return on;
-        return PreyPairs(rolled, picks).Any() || !PreyPairs(null, picks).Any() ? rolled
-            : rolled == DsrP2PreyOn.Supports ? DsrP2PreyOn.Dps : DsrP2PreyOn.Supports;
+        var other = rolled == DsrP2PreyOn.Supports ? DsrP2PreyOn.Dps : DsrP2PreyOn.Supports;
+        if (PreyPairs(null, picks).Any(deals)) return PreyPairs(rolled, picks).Any(deals) ? rolled : other;
+        return PreyPairs(rolled, picks).Any() || !PreyPairs(null, picks).Any() ? rolled : other;
+    }
+
+    // The first two as rolled and picked, or the first pair after them that lets every quadrant have the towers it is picked.
+    private static IReadOnlySet<PartyRole> TwoOf(IReadOnlyList<PartyRole> order, IReadOnlyList<(PartyRole Role, bool Wanted)> picks,
+        Func<IReadOnlySet<PartyRole>, bool> deals)
+    {
+        var ranked = Ranked(order, picks).ToList();
+        var pairs = from one in ranked
+                    from other in ranked.SkipWhile(role => role != one).Skip(1)
+                    let pair = new HashSet<PartyRole> { one, other }
+                    where picks.All(pick => pair.Contains(pick.Role) == pick.Wanted)
+                    where deals(pair)
+                    select pair;
+        return pairs.FirstOrDefault() ?? ranked.Take(2).ToHashSet();
     }
 
     private static T Roll<T>(Rng rng, T? picked) where T : struct, Enum

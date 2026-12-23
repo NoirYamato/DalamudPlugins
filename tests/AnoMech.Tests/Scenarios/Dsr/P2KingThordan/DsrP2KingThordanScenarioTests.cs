@@ -114,9 +114,9 @@ public class DsrP2KingThordanScenarioTests
         (P2ActionId.UltimateEnd, false, [156.54f]),
         (P2ActionId.UltimateEndHit, false, [164.95f]),
         (P2ActionId.ThordanWalks, false, [170.72f]),
-        (P2ActionId.BroadSwingRight, true, [174.30f]),
+        (P2ActionId.BroadSwingRight, true, [174.40f]),
         (P2ActionId.BroadSwingLeft, true, [182.82f]),
-        (P2ActionId.BroadSwingHit, false, [178.13f, 179.07f, 180.09f, 186.65f, 187.59f, 188.61f]),
+        (P2ActionId.BroadSwingHit, false, [178.23f, 179.17f, 180.19f, 186.65f, 187.59f, 188.61f]),
     ];
 
     private static readonly (uint Action, float[] At)[] Hits =
@@ -172,10 +172,10 @@ public class DsrP2KingThordanScenarioTests
         (StatusId.MagicVulnerabilityUp, 58.51f, 3f, 3),
         (P2StatusId.DownForTheCount, 58.86f, 6f, 2),
         (P2StatusId.SlashingResistanceDown, 81.05f, 15f, 1),
-        (StatusId.PhysicalVulnerabilityUp, 111.25f, 2f, 4),
-        (StatusId.PhysicalVulnerabilityUp, 113.03f, 2f, 4),
-        (StatusId.PhysicalVulnerabilityUp, 114.81f, 2f, 4),
-        (StatusId.PhysicalVulnerabilityUp, 116.60f, 2f, 4),
+        (StatusId.PhysicalVulnerabilityUp, 111.96f, 2f, 4),
+        (StatusId.PhysicalVulnerabilityUp, 113.74f, 2f, 4),
+        (StatusId.PhysicalVulnerabilityUp, 115.52f, 2f, 4),
+        (StatusId.PhysicalVulnerabilityUp, 117.31f, 2f, 4),
         (P2StatusId.Prey, 121.59f, 23f, 2),
         (P2StatusId.IceResistanceDownII, 129.37f, 3f, 8),
         (P2StatusId.Discomposed, 168.54f, 0f, 1),
@@ -195,6 +195,7 @@ public class DsrP2KingThordanScenarioTests
                 Assert.That(given, Has.Count.EqualTo(holders), $"{status} at {at}, given at {string.Join(" ", gains.Where(r => r["id"] == $"{status}").Select(Time))}");
                 Assert.That(given.Select(Lasts), Has.All.EqualTo(lasts).Within(0.1f), $"{status} at {at}");
             }
+            Assert.That(gains.Where(r => r["id"] == $"{P2StatusId.DownForTheCount}").Select(r => r["detail"]), Has.All.Contains("param=3783"), "floored, not merely stunned");
             foreach (var mistake in new[] { StatusId.DamageDown, P2StatusId.Hysteria, P2StatusId.Heavy, P2StatusId.Paralysis, P2StatusId.Stun, P2StatusId.Burns, P2StatusId.Frostbite })
                 Assert.That(gains.Where(r => r["id"] == $"{mistake}"), Is.Empty, $"{mistake}");
         });
@@ -329,7 +330,7 @@ public class DsrP2KingThordanScenarioTests
         {
             Assert.That(puddles, Has.Count.EqualTo(2));
             Assert.That((puddles[$"{P2EObjId.FirePuddle}"].First, puddles[$"{P2EObjId.IcePuddle}"].First), Is.EqualTo((129.11f, 129.30f)).Using<(float, float)>(Close));
-            Assert.That((puddles[$"{P2EObjId.FirePuddle}"].Last, puddles[$"{P2EObjId.IcePuddle}"].Last), Is.EqualTo((146.06f, 146.06f)).Using<(float, float)>(Close));
+            Assert.That((puddles[$"{P2EObjId.FirePuddle}"].Last, puddles[$"{P2EObjId.IcePuddle}"].Last), Is.EqualTo((146.30f, 146.47f)).Using<(float, float)>(Close));
             Assert.That(puddles.Values.Select(kind => kind.Most), Has.All.EqualTo(4));
             Assert.That(Director(run), Is.EqualTo(new[] { (21.26f, "0x25"), (89.23f, "0x2F"), (151.30f, "0x39") }).Using<(float At, string Step)>((a, b) => MathF.Abs(a.At - b.At) < 0.07f && a.Step == b.Step));
             Assert.That(EyeEffects(run).Select(effect => effect.At), Is.EqualTo(new[] { 101.95f, 111.40f, 112.35f }).Within(0.07f));
@@ -356,9 +357,42 @@ public class DsrP2KingThordanScenarioTests
     public void StandingBesideTheTankInAscalonsMightKills()
         => Kills(P2ActionId.AscalonsMight, CasterDps, Broken(CasterDps, new Takeover(14.9f, null), 17f, at: [(15.2f, p => Beside(p, CasterDps, MainTank))]), CasterDps);
 
-    [Test]
-    public void StandingInFrontOfHisAutoAttackKills()
-        => Kills(P2ActionId.Attack, CasterDps, Broken(CasterDps, new Takeover(6.5f, null), 8.5f, at: [(7.1f, p => Beside(p, CasterDps, MainTank))]), CasterDps);
+    // One swing leaves a non-tank alive and fails the run; the next one kills.
+    [TestCase(7.1f, false)]
+    [TestCase(3.98f, true)]
+    public void StandingInFrontOfHisAutoAttacksKillsAtTheSecond(float from, bool kills)
+    {
+        var run = Broken(CasterDps, new Takeover(3.9f, null), 9f, at: [.. Pinned(from, 7.2f, p => Beside(p, CasterDps, MainTank))]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Deaths.Select(d => (d.Role, d.ActionId)), kills ? Is.EqualTo(new[] { (CasterDps, (uint?)P2ActionId.Attack) }) : Is.Empty, run.ToString);
+            Assert.That(run.MechanicFailures.Select(f => f.Reason), Has.Some.Contains("in front of King Thordan"), run.ToString);
+        });
+    }
+
+    // One cone more than its own reaches it, or two.
+    [TestCase(1)]
+    [TestCase(2)]
+    public void OnlyASecondConeOfAscalonsMercyKillsATank(int cones)
+    {
+        var weak = false;
+        var run = Broken(MainTank, new Takeover(12.1f, null), 14.6f, at:
+        [
+            (12.24f, p =>
+            {
+                var state = Scenario(p).LastState!;
+                var from = Degrees(Flat(p.Member(MainTank)!.Position) - Flat(state.Thordan!.Position));
+                state.LockedCones.Clear();
+                state.LockedCones.AddRange(Enumerable.Repeat(from, cones));
+            }),
+            (14.55f, p => weak = p.Member(MainTank)!.HasStatus(StatusId.DamageDown)),
+        ]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Deaths.Select(d => (d.Role, d.ActionId)), cones == 1 ? Is.Empty : Is.EqualTo(new[] { (MainTank, (uint?)P2ActionId.AscalonsMercyConcealedHit) }), run.ToString);
+            if (cones == 1) Assert.That(weak, "a Damage Down at least");
+        });
+    }
 
     [Test]
     public void AHumanTankTakesAscalonsMightWithSomethingUp()
@@ -456,15 +490,25 @@ public class DsrP2KingThordanScenarioTests
         => Kills(P2ActionId.HolyShieldBashCone, CasterDps, Broken(CasterDps, new Takeover(59.3f, null), 61f, at: [(59.45f, p => Beside(p, CasterDps, MainTank))]), CasterDps);
 
     [Test]
-    public void AnUnsoakedTowerParalysesAndWeakensEveryone()
+    public void AnUnsoakedTowerKillsAllButTheTanksAndParalysesAndWeakensThem()
     {
         var held = new List<PartyRole>();
-        var run = Broken(PhysRangedDps, new Takeover(59.3f, null), 65f, at: [(64.8f, p => held.AddRange(Holding(p, P2StatusId.Paralysis)))]);
+        var weak = new List<PartyRole>();
+        var run = Broken(PhysRangedDps, new Takeover(59.3f, null), 65f, at:
+        [
+            (64.8f, p =>
+            {
+                held.AddRange(Holding(p, P2StatusId.Paralysis));
+                weak.AddRange(Holding(p, StatusId.DamageDown));
+            }),
+        ]);
         Assert.Multiple(() =>
         {
-            Assert.That(run.Deaths, Is.Empty, run.ToString);
+            Assert.That(run.Deaths.Select(d => (d.Role, d.ActionId)),
+                Is.EquivalentTo(PerRole.All.Where(role => !role.IsTank()).Select(role => (role, (uint?)P2ActionId.EternalConviction))), run.ToString);
             Assert.That(run.MechanicFailures.Select(f => f.Reason), Has.Some.Contains("Conviction tower"), run.ToString);
-            Assert.That(held, Is.EquivalentTo(PerRole.All));
+            Assert.That(held, Is.SupersetOf(new[] { MainTank, OffTank }));
+            Assert.That(weak, Is.SupersetOf(new[] { MainTank, OffTank }));
         });
     }
 
@@ -533,7 +577,7 @@ public class DsrP2KingThordanScenarioTests
     [Test]
     public void ATankUnderItsInvulnerabilityLivesThroughACornerCircle()
     {
-        var run = Broken(MainTank, new Takeover(128.6f, new(8.5f, -8.5f)), 131f, at: [(128.7f, p => p.Member(MainTank)!.AddStatus(82, 10f))]);
+        var run = Broken(MainTank, new Takeover(128.6f, new(8.5f, -8.5f)), 129.65f, at: [(128.7f, p => p.Member(MainTank)!.AddStatus(82, 10f))]);
         Assert.That(run.Deaths.Select(d => d.Role), Does.Not.Contain(MainTank), run.ToString);
     }
 
@@ -571,16 +615,26 @@ public class DsrP2KingThordanScenarioTests
         Assert.That(run.MechanicFailures.Select(f => f.Reason), Has.None.Contains("the ice"), run.ToString);
     }
 
-    // The runner stands still for one drop.
+    // The runner stands still for one drop: both comets burst, and a tank lives through one alone.
     [Test]
-    public void TwoCometsOnOneSpotKillEveryNonTank()
+    public void TwoCometsOnOneSpotBurstAndKillEveryone()
     {
-        var run = Broken(PhysRangedDps, new Takeover(134.2f, null), 137.5f);
+        SimTimeline? timeline = null;
+        var run = Broken(PhysRangedDps, new Takeover(134.2f, null), 140.5f, takeovers: [new Takeover(135.4f, new(16f, -11f))], at: [(134f, p => timeline = p.Fake.Timeline)]);
+        var bursts = timeline!.Rows.Where(r => r["kind"] == "ability" && r["id"] == $"{P2ActionId.HolyImpact}").Select(Time).ToList();
         Assert.Multiple(() =>
         {
-            Assert.That(run.Deaths.Select(d => d.ActionId).Distinct(), Is.EqualTo(new uint?[] { P2ActionId.HolyImpact }), run.ToString);
-            Assert.That(run.Deaths.Select(d => d.Role), Is.EquivalentTo(PerRole.All.Where(role => !role.IsTank())), run.ToString);
+            Assert.That(run.Deaths.Select(d => (d.Role, d.ActionId)), Is.EquivalentTo(PerRole.All.Select(role => (role, (uint?)P2ActionId.HolyImpact))), run.ToString);
+            Assert.That(bursts, Is.EqualTo(new[] { 138.55f, 138.55f }).Within(0.09f));
         });
+    }
+
+    // Together they drop both of a wave's comets on one spot.
+    [Test]
+    public void BothPreysTogetherLinkTheirOwnComets()
+    {
+        var run = Broken(PhysRangedDps, new Takeover(133.0f, null), 138.5f, at: [.. Pinned(133.7f, 134.0f, p => Beside(p, PhysRangedDps, CasterDps))]);
+        Assert.That(run.Deaths.Select(d => d.ActionId), Has.Some.EqualTo((uint?)P2ActionId.HolyImpact), run.ToString);
     }
 
     // 5.4 y a step is enough, and 4.6 is not.
@@ -589,12 +643,25 @@ public class DsrP2KingThordanScenarioTests
     public void CometsLinkWithinFiveYalms(float step, bool clean)
     {
         var from = Vector2.Zero;
-        var run = Broken(PhysRangedDps, new Takeover(133.7f, null), 136.6f, at:
+        var run = Broken(PhysRangedDps, new Takeover(133.7f, null), 139.6f, at:
         [
             (133.8f, p => from = Flat(p.Member(PhysRangedDps)!.Position)),
             (134.6f, p => Put(p, PhysRangedDps, from * ((from.Length() - step) / from.Length()))),
         ]);
         Assert.That(run.Deaths.Any(d => d.ActionId == P2ActionId.HolyImpact), Is.EqualTo(!clean), run.ToString);
+    }
+
+    // M1 keeps the west with Prey while R1 has it in the north.
+    [Test]
+    public void PreysWhoBeganBesideEachOtherAreToldToSwap()
+    {
+        var (run, _) = DsrP2KingThordanHuman.Play(new DsrP2HumanPlay(MeleeDpsA, DsrP2HumanPace.Walking, 0f, StaysHome: true), 7, o =>
+        {
+            o.Prey[MeleeDpsA] = true;
+            o.Prey[PhysRangedDps] = true;
+            o.Parts = DsrP2KingThordanPart.PreyAndComets;
+        });
+        Assert.That(run.Deaths.Select(d => d.Cause).Concat(run.MechanicFailures.Select(f => f.Reason)), Has.Some.Contains("changes places with the north or south"), run.ToString);
     }
 
     // At the wall with nothing up against the push: over the edge.
@@ -607,7 +674,54 @@ public class DsrP2KingThordanScenarioTests
             Put(p, OffTank, new Vector2(-13.8f, 13.8f));
             if (armsLength) p.Member(OffTank)!.AddStatus(1209, 6f);
         })]);
-        Assert.That(run.Deaths.Any(d => d.Role == OffTank), Is.EqualTo(!armsLength), run.ToString);
+        Assert.That(run.Deaths.Where(d => d.Role == OffTank).Select(d => d.Cause), armsLength ? Is.Empty : Has.One.Contains("Faith Unmoving pushes 16y"), run.ToString);
+    }
+
+    // Each runner has the one Sprint for its last stretch.
+    [Test]
+    public void ABotPressesSprintOnceAfterItsComets()
+    {
+        var run = Play(DsrP2KingThordanPart.PreyAndComets, Random.Shared.Next(), Rolled);
+        var presses = run.Rows.Where(r => r["kind"] == "ability" && r["id"] == "3" && run.Seats.ContainsKey(r["actor"])).Select(r => run.Seats[r["actor"]]).ToList();
+        Assert.That(presses, Is.EquivalentTo(new[] { PhysRangedDps, CasterDps }));
+    }
+
+    // R1 took the side R2 had left it, and stays there once R2 is dead.
+    [Test]
+    public void ABotKeepsTheSideItsPartnerLeftItOnceTheyDie()
+    {
+        Vector2 before = default, after = default;
+        var state = (DsrP2KingThordanState?)null;
+        Broken(CasterDps, new Takeover(103.8f, null), 117f, at:
+        [
+            (104.5f, p => Put(p, CasterDps, Bearing(45f + 180f) * 14f)),
+            (112.5f, p =>
+            {
+                state = Scenario(p).LastState;
+                before = Flat(p.Member(PhysRangedDps)!.Position);
+                p.Member(CasterDps)!.Die(SimCharacterDeathExtensions.Environment, "the test");
+            }),
+            (116.9f, p => after = Flat(p.Member(PhysRangedDps)!.Position)),
+        ]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(Vector2.Dot(before, Bearing(45f)), Is.GreaterThan(0f), "with Ser Zephirin, where R2 should have been");
+            Assert.That(Vector2.Dot(after, Bearing(45f)), Is.GreaterThan(0f), "still there");
+        });
+    }
+
+    [Test]
+    public void TheCometsLieThereUntilHeIsBack()
+    {
+        var counts = new Dictionary<DsrP2KingThordanPart, List<int>>();
+        foreach (var part in new[] { DsrP2KingThordanPart.PreyAndComets, DsrP2KingThordanPart.UltimateEnd })
+            Play(part, Random.Shared.Next(), probe: p =>
+            {
+                foreach (var at in new[] { 151.2f, 152.0f, 152.15f })
+                    if (p.Crossed(at - DsrP2KingThordanParts.FightClock(part)))
+                        (counts.TryGetValue(part, out var seen) ? seen : counts[part] = []).Add(Enemies(p).Count(enemy => enemy.BNpcBaseId == P2BNpcBaseId.HolyComet && enemy.IsActive));
+            });
+        Assert.That(counts.Values, Has.Count.EqualTo(2).And.All.EqualTo(new[] { 14, 14, 0 }));
     }
 
     // The ride from 2.3 y ends on the tower, and the puddles under it no longer hurt.
@@ -687,6 +801,12 @@ public class DsrP2KingThordanScenarioTests
             Assert.That(later.Health, Is.EqualTo(whole.Health).Within(0.02f), "his health");
             Assert.That(later.Knights.Keys, Is.EquivalentTo(whole.Knights.Keys));
             foreach (var (who, spot) in whole.Knights) Assert.That(Vector2.Distance(later.Knights[who], spot), Is.LessThan(1.5f), $"{who} at {later.Knights[who]} for {spot}");
+            // Until he lands, the way he jumped to the middle, which hangs on where his tank held him: north, from a hair south of it.
+            if (part is DsrP2KingThordanPart.SkywardLeap or DsrP2KingThordanPart.QuagaAndHeel or DsrP2KingThordanPart.PreyAndComets)
+                Assert.That(MathF.Abs(MathF.IEEERemainder(later.Facing - (part == DsrP2KingThordanPart.SkywardLeap ? MathF.PI : whole.Facing), MathF.Tau)), Is.LessThan(0.1f), "the way he faces");
+            if (part == DsrP2KingThordanPart.QuagaAndHeel)
+                foreach (var role in PerRole.All.Where(role => !role.IsTank()))
+                    Assert.That(Vector2.Distance(later.Party[role], whole.Party[role]), Is.LessThan(7f), $"{role} at {later.Party[role]} for {whole.Party[role]} as it starts");
             foreach (var role in PerRole.All)
                 Assert.That(Vector2.Distance(laterThere!.Party[role], wholeThere!.Party[role]), Is.LessThan(5f), $"{role} at {laterThere.Party[role]} for {wholeThere.Party[role]}");
             Assert.That(later.Statuses, Is.EqualTo(whole.Statuses), "statuses");
@@ -712,7 +832,7 @@ public class DsrP2KingThordanScenarioTests
 
     private const ushort Sprint = 50;
 
-    private sealed record Stood(string Boss, float Health, Dictionary<string, Vector2> Knights, Dictionary<PartyRole, Vector2> Party, List<string> Statuses);
+    private sealed record Stood(string Boss, float Facing, float Health, Dictionary<string, Vector2> Knights, Dictionary<PartyRole, Vector2> Party, List<string> Statuses);
 
     // The knights in sight; one the client still hides stands wherever he left. A Sprint, a tank's invulnerability and what
     // the leaps and the bashes leave are not carried over.
@@ -721,6 +841,7 @@ public class DsrP2KingThordanScenarioTests
         var boss = Scenario(p).LastState!.Thordan;
         return new Stood(
             boss is null ? "gone" : $"{boss.Targetable} {(boss.Targetable ? (boss.Target as ISimPartyMember)?.Role : null)}",
+            boss?.Rotation ?? 0f,
             boss is null ? 0f : ShareOf(boss),
             Enemies(p).Where(enemy => enemy.BNpcBaseId is > 12590 and < 12640 && enemy.InEnemyList).ToDictionary(enemy => enemy.DisplayName, enemy => Flat(enemy.Position)),
             PerRole.All.ToDictionary(role => role, role => Flat(p.Member(role)!.Position)),
@@ -788,6 +909,9 @@ public class DsrP2KingThordanScenarioTests
             },
         });
 
+    private static IEnumerable<(float At, Action<ScenarioProbe> Do)> Pinned(float from, float until, Action<ScenarioProbe> act)
+        => Enumerable.Range(0, (int)((until - from) / 0.02f) + 1).Select(i => (from + 0.02f * i, act));
+
     // `dead` and nobody else die, `by` this action.
     private static void Kills(uint by, PartyRole human, ScenarioRun run, params PartyRole[] dead)
         => Assert.That(run.Deaths.Select(d => (d.Role, d.ActionId)), Is.EquivalentTo(dead.Select(role => (role, (uint?)by))), $"{human} out of place: {run}");
@@ -824,4 +948,6 @@ public class DsrP2KingThordanScenarioTests
     private static Vector2 Flat(Vector3 position) => new(position.X, position.Z);
 
     private static Vector2 Bearing(float degrees) => Flat(At(degrees, 1f));
+
+    private static float Degrees(Vector2 spot) => DegreesOf(new Vector3(spot.X, 0f, spot.Y));
 }

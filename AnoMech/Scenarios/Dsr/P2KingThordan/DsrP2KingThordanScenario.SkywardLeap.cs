@@ -5,7 +5,6 @@ using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
-using AnoMech.Scenarios.Dsr.P1TheVault;
 using static AnoMech.Scenarios.Dsr.P2KingThordan.DsrP2Constants;
 
 namespace AnoMech.Scenarios.Dsr.P2KingThordan;
@@ -104,7 +103,7 @@ public sealed partial class DsrP2KingThordanScenario
     private SimTether? TetherFrom(DsrKnight knight, PartyRole role, SimCharacter? taken)
     {
         if (Here(knight) is not { } paladin) return null;
-        var spared = PerRole.All.Where(seat => !DsrP2KingThordanState.IsATank(seat) && !state.Leapt.Contains(seat)).Select(Living);
+        var spared = PerRole.All.Where(seat => !seat.IsTank() && !state.Leapt.Contains(seat)).Select(Living);
         var first = new[] { Living(role) }.Concat(spared).Concat(PerRole.All.Select(Living)).FirstOrDefault(member => member is not null && member != taken);
         return first is null ? null : world.Tether(paladin, new OneEach(End.Passable(first), WithoutATether), P2TetherId.HolyShieldBash).SetAutoFaceTarget(true);
     }
@@ -157,8 +156,8 @@ public sealed partial class DsrP2KingThordanScenario
         });
         clock.Add(59.57f, () =>
         {
-            AtTheBashed(DsrKnights.Adelphel, (paladin, holder, facing) => paladin.CastFromHelper(DsrP1Actions.HolyShieldBashCone, holder, at: facing));
-            AtTheBashed(P2Knights.Janlenoux, (paladin, holder, facing) => paladin.CastFromHelper(DsrP1Actions.HolyShieldBashCone, holder, at: facing));
+            AtTheBashed(DsrKnights.Adelphel, (paladin, holder, facing) => paladin.CastFromHelper(DsrP2Actions.HolyShieldBashCone, holder, at: facing));
+            AtTheBashed(P2Knights.Janlenoux, (paladin, holder, facing) => paladin.CastFromHelper(DsrP2Actions.HolyShieldBashCone, holder, at: facing));
         });
         clock.Add(60.95f, () =>
         {

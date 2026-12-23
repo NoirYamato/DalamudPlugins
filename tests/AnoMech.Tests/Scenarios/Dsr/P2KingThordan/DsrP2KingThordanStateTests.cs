@@ -201,6 +201,28 @@ public class DsrP2KingThordanStateTests
         }
     }
 
+    // Neither Prey nor its group is picked, and only some pairs give every seat what it asks for.
+    [Test]
+    public void SeveralSeatsQuadrantsAreDealtTogether([Values] bool northsPairSplits)
+    {
+        PerRole.ForceSeats = true;
+        var dealt = new HashSet<string>();
+        foreach (var seed in Enumerable.Range(0, 120))
+        {
+            var overrides = new DsrP2KingThordanStateOverrides();
+            if (northsPairSplits) (overrides.Quadrant[MainTank], overrides.Quadrant[PhysRangedDps]) = (DsrP2QuadrantTowers.Two, DsrP2QuadrantTowers.One);
+            else (overrides.Quadrant[ShieldHealer], overrides.Quadrant[MeleeDpsB], overrides.Quadrant[RegenHealer]) = (DsrP2QuadrantTowers.One, DsrP2QuadrantTowers.Two, DsrP2QuadrantTowers.Two);
+            Assert.That(overrides.Validate().Problems, Is.Empty);
+            var state = Roll(seed, overrides);
+            var at = DsrP2KingThordanState.CardinalsFor(state.Prey);
+            foreach (var role in PerRole.All)
+                if (overrides.Quadrant[role] is { } wants)
+                    Assert.That(state.Towers.Count(tower => tower.Quadrant == at[role]), Is.EqualTo(wants == DsrP2QuadrantTowers.Two ? 2 : 1), $"{role} with Prey on {string.Join(" ", state.Prey)}");
+            dealt.Add(string.Join(" ", state.Prey.Order()));
+        }
+        Assert.That(dealt, Has.Count.GreaterThan(2), "whichever pairs allow it");
+    }
+
     private static readonly TestCaseData[] Impossible =
     [
         Case("a tank marked for a leap", o => o.Leap[MainTank] = true),

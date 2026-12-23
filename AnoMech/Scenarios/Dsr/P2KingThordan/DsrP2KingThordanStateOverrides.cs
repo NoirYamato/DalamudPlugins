@@ -68,7 +68,7 @@ public sealed class DsrP2KingThordanStateOverrides
 
     internal DsrP2KingThordanPart Part => Parts ?? StartFromSetting.Of(StartFrom, DsrP2KingThordanParts.All);
 
-    private static readonly PartyRole[] NotTanks = PerRole.All.Where(role => !DsrP2KingThordanState.IsATank(role)).ToArray();
+    private static readonly PartyRole[] NotTanks = PerRole.All.Where(role => !role.IsTank()).ToArray();
 
     public SettingsConflicts Validate()
     {
@@ -80,7 +80,7 @@ public sealed class DsrP2KingThordanStateOverrides
             return conflicts;
         }
 
-        conflicts.Forbidden(PerRole.All.Where(role => DsrP2KingThordanState.IsATank(role) && Leap[role] == true).ToList(), "be marked for a Skyward Leap");
+        conflicts.Forbidden(PerRole.All.Where(role => role.IsTank() && Leap[role] == true).ToList(), "be marked for a Skyward Leap");
         conflicts.AtMost(3, NotTanks.Where(role => Leap[role] == true).ToList(), "a Skyward Leap");
         conflicts.AtLeast(3, NotTanks.Where(role => Leap[role] == false).ToList(), NotTanks.Length, "a Skyward Leap");
         foreach (var tethered in new[] { AdelphelTether, JanlenouxTether })
@@ -113,7 +113,7 @@ public sealed class DsrP2KingThordanStateOverrides
     private void CheckMine(SettingsConflicts conflicts)
     {
         if (SettingsGrid.YourSeat() is not { } you) return;
-        if (Leap.Mine == true && DsrP2KingThordanState.IsATank(you)) conflicts.Forbidden([you], "be marked for a Skyward Leap");
+        if (Leap.Mine == true && you.IsTank()) conflicts.Forbidden([you], "be marked for a Skyward Leap");
         if (Leap.Mine == true && (AdelphelTether == you || JanlenouxTether == you))
             conflicts.Add("You can't hold both a paladin's tether and a Skyward Leap.");
         if (Prey.Mine == true && PreyOn is { } on && DsrP2KingThordanState.IsASupport(you) != (on == DsrP2PreyOn.Supports))
@@ -150,5 +150,5 @@ public sealed class DsrP2KingThordanStateOverrides
 
     internal static string Label(DsrP2PreyOn on) => on == DsrP2PreyOn.Supports ? "the supports" : "the DPS";
 
-    private static bool IsATank(PartyRole? role) => role is { } seat && DsrP2KingThordanState.IsATank(seat);
+    private static bool IsATank(PartyRole? role) => role is { } seat && seat.IsTank();
 }

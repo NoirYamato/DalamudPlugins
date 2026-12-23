@@ -3,26 +3,24 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game.Party;
-using static AnoMech.Scenarios.Dsr.P2KingThordan.DsrP2KingThordanState;
+using static AnoMech.Scenarios.Dsr.P2KingThordan.DsrP2Constants;
 
 namespace AnoMech.Scenarios.Dsr.P2KingThordan;
 
 public sealed partial class DsrP2KingThordanLpduAi
 {
-    private const float GazesFrom = 25f;
-    private const float EyeOut = 40f;
     private const float SidesOut = 12f;
     private const float WallSpotOut = 20f;
     private const float FirstBladeSpot = 12f;
     private const float SecondBladeSpot = 33f;
 
     private Vector2? humanWas;
-    private bool? humanStaysAway;
+    private (PartyRole Seat, bool Away)? humanStays;
 
     private void ForgetSanctity()
     {
         humanWas = null;
-        humanStaysAway = null;
+        humanStays = null;
     }
 
     private void FirstHalfOfSanctity()
@@ -46,7 +44,7 @@ public sealed partial class DsrP2KingThordanLpduAi
         {
             var stands = At(Living(human));
             if (humanWas is { } was && Vector2.Distance(was, stands) < 0.4f && stands.Length() > 8f)
-                humanStaysAway = Vector2.Dot(stands, Polar(Axis(true), 1f)) > 0f;
+                humanStays = (human, Vector2.Dot(stands, Polar(Axis(true), 1f)) > 0f);
             humanWas = stands;
         }
         Everyone(role => Polar(Axis(GoesAway(role)) + FirstBladeSpot * state.BladesTurn, WallSpotOut), 0.15f);
@@ -61,7 +59,7 @@ public sealed partial class DsrP2KingThordanLpduAi
     {
         var partner = DsrLpdu.RolePartner(role);
         var planned = DsrLpdu.InGroupOne(role) != (OnTheWrongSide(role) || OnTheWrongSide(partner));
-        var follows = !HasASword(role) && IsABot(role) && Human == partner && humanStaysAway is { } theirs && theirs == planned;
+        var follows = !HasASword(role) && IsABot(role) && humanStays is { } human && human.Seat == partner && human.Away == planned;
         return planned != follows;
     }
 
@@ -70,8 +68,8 @@ public sealed partial class DsrP2KingThordanLpduAi
         foreach (var role in PerRole.All)
         {
             if (!IsABot(role) || Living(role) is not { } member) continue;
-            var thordan = Vector2.Normalize(Polar(state.GazeAt, GazesFrom) - At(member));
-            var eye = Vector2.Normalize(Polar(state.EyeAt, EyeOut) - At(member));
+            var thordan = Vector2.Normalize(Polar(state.GazeAt, P2Geometry.GazeOut) - At(member));
+            var eye = Vector2.Normalize(Polar(state.EyeAt, P2Geometry.EyeOut) - At(member));
             var between = thordan + eye;
             var away = between.Length() < 0.05f ? new Vector2(-thordan.Y, thordan.X) : -between;
             member.TurnTo(MathF.Atan2(away.X, away.Y));

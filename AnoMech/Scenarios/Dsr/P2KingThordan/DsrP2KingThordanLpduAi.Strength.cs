@@ -59,7 +59,7 @@ public sealed partial class DsrP2KingThordanLpduAi
 
     private float GoesInAt(PartyRole role) => GuerriqueFrom(role) switch
     {
-        <= 45 => IsAHealer(role) ? 42.65f : 44.35f,
+        <= 45 => role.IsHealer() ? 42.65f : 44.35f,
         <= 90 => 44.35f,
         _ => 46.22f,
     };
@@ -75,7 +75,7 @@ public sealed partial class DsrP2KingThordanLpduAi
 
     private void SecondHalfOfStrength()
     {
-        clock.Add(50.30f, () => Everyone(role => IsATank(role) ? WaitsForItsTether(role) : state.Leapt.Contains(role) ? null : FromHim(0f, UnderHimOut), 0.12f));
+        clock.Add(50.30f, () => Everyone(role => role.IsTank() ? WaitsForItsTether(role) : state.Leapt.Contains(role) ? null : FromHim(0f, UnderHimOut), 0.12f));
         Look(50.30f, 57.90f, 0.3f, TakeTheLeaps);
         Look(53.80f, 58.60f, 0.2f, () =>
         {
@@ -87,15 +87,7 @@ public sealed partial class DsrP2KingThordanLpduAi
 
     private Vector2 FromHim(float turn, float radius) => Polar(state.LandsAt + turn, radius);
 
-    private Vector2 AsTheTowersLand(PartyRole role)
-    {
-        if (IsATank(role)) return FromHim(role == PartyRole.MainTank ? TankEndTurn : -TankEndTurn, TankEndOut);
-        var marked = LeapOrder.Where(state.Leapt.Contains).ToList();
-        var spared = LeapOrder.Where(one => !state.Leapt.Contains(one)).ToList();
-        return state.Leapt.Contains(role)
-            ? FromHim(TowerOf(LeapTurns[marked.IndexOf(role)]), TowersOut)
-            : FromHim(SharedTowers[spared.IndexOf(role)], TowersOut);
-    }
+    private Vector2 AsTheBashLeftIt(PartyRole tank) => FromHim(tank == PartyRole.MainTank ? TankEndTurn : -TankEndTurn, TankEndOut);
 
     private static float TowerOf(float leap) => leap is 180f ? 180f : MathF.Sign(leap) * 90f;
 
@@ -173,7 +165,7 @@ public sealed partial class DsrP2KingThordanLpduAi
             var past = clock.Now < 59.6f ? 4.5f : 12f;
             if (At(Living(human)).Length() > 8f) Swap(sharesAt, human, leans > past ? 45f : leans < -past ? -45f : 0f);
         }
-        Everyone(role => IsATank(role) ? null
+        Everyone(role => role.IsTank() ? null
             : leapsAt.TryGetValue(role, out var leap) ? FromHim(TowerOf(leap), TowersOut)
             : sharesAt.TryGetValue(role, out var turn) ? FromHim(turn, TowersOut) : null, 0.12f);
     }

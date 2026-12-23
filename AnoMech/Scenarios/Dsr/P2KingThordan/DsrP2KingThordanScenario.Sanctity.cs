@@ -70,7 +70,7 @@ public sealed partial class DsrP2KingThordanScenario
         clock.Add(111.40f, () =>
         {
             world.Map.AddEffect(MapEffect.EyeGlares, (byte)state.EyeSlot);
-            var eye = At(state.EyeAt, P5EyeOut) + new Vector3(0f, EyeHeight, 0f);
+            var eye = At(state.EyeAt, P2Geometry.EyeOut) + new Vector3(0f, EyeHeight, 0f);
             thordan?.CastFromHelper(DsrP2Actions.DragonsGaze);
             thordan?.CastFromHelper(DsrP2Actions.DragonsGlory, at: new Placement(eye, 0f).Face(Vector3.Zero));
         });
@@ -95,8 +95,6 @@ public sealed partial class DsrP2KingThordanScenario
         });
         clock.Add(118.16f, () => Leaves(DsrKnights.Zephirin));
     }
-
-    private const float P5EyeOut = 40f;
 
     private static Placement InTheMiddleFacingSouth => new(Vector3.Zero, 0f);
 

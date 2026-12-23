@@ -44,7 +44,7 @@ public static class DsrP1Actions
     };
 
     // Only a tank's invulnerability lives through it, and shows for it.
-    private static readonly IEnemyActionEffect Deadly = On(new ButTheInvulnerable(), Damage(Lethal));
+    internal static readonly IEnemyActionEffect Deadly = On(new ButTheInvulnerable(), Damage(Lethal));
 
     private static readonly IEnemyActionEffect[] DimensionHit =
         [Deadly, DsrMistakes.DamageDown, ApplyStatus(P1StatusId.Heavy, 30f, atImpact: true, statusParam: P1StatusId.HeavyParam)];
@@ -67,7 +67,7 @@ public static class DsrP1Actions
         DeathExplanation = "inside Full Dimension; stand clear of Ser Grinnaux",
     };
 
-    private static readonly IEnemyActionEffect Floored =
+    internal static readonly IEnemyActionEffect Floored =
         ApplyStatus(P1StatusId.DownForTheCount, DownForTheCountLasts, statusParam: P1StatusId.DownForTheCountParam);
 
     // The charge stops at its target, so it runs over only those in between.
@@ -215,7 +215,7 @@ public static class DsrP1Actions
         DeathExplanation = "two Heavensflames overlapped, or one came on top of Holy Chain; each reaches 10y round its player",
     };
 
-    private sealed class ButTheInvulnerable : ITargetAdjustment
+    internal sealed class ButTheInvulnerable : ITargetAdjustment
     {
         public IReadOnlyList<SimCharacter> Adjust(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
             => hits.Where(hit => !TankPresses.InvulnerabilityUp(hit)).ToList();

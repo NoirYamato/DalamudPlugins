@@ -16,9 +16,12 @@ public enum DsrP2HumanPace { Walking, Sprinting }
 // stands, toward `AsideBearing` (less where a spot leaves less room), and what it picks where the strat leaves the pick
 // to the players, each the likeliest by default: where it takes its Skyward Leap (97, -97 or 180 degrees from King
 // Thordan), which tower under him it soaks (0, 45, -45), which end it takes a paladin's tether to (17 or -17 degrees) and
-// whether it crosses over with it, which inner tower and which corner of the last eight it takes.
+// whether it crosses over with it, which inner tower and which corner of the last eight it takes. `TakesTheOther`: the
+// tower of its quadrant that was its partner's. `StaysHome`: on its own cardinal with Prey, without the swap.
+// `TankBearing`: which side of King Thordan it holds him on, degrees from north.
 internal sealed record DsrP2HumanPlay(PartyRole Seat, DsrP2HumanPace Pace, float Late, float Aside = 0f, float AsideBearing = 0f,
-    float? Leaps = null, float? Shares = null, float? TankEnd = null, bool StaysUncrossed = false, float? Inner = null, int? Corner = null);
+    float? Leaps = null, float? Shares = null, float? TankEnd = null, bool StaysUncrossed = false, float? Inner = null, int? Corner = null,
+    bool TakesTheOther = false, bool StaysHome = false, float TankBearing = 0f);
 
 // The scripted human the suite seats from P2's first moment, or a later start's. It plays LPDU's steps from what a player
 // sees, on spots of its own, and presses its own Provoke, cooldowns, and Arm's Length or Surecast.
@@ -100,7 +103,7 @@ internal sealed class DsrP2KingThordanHuman
         return seen switch
         {
             < 0.4f => here,
-            < TheFirstMercyLocks => play.Seat == MainTank ? Aside(Boss + new Vector2(0f, -4f)) : seen < 2.6f ? here : Aside(AcrossFromHisTarget()),
+            < TheFirstMercyLocks => play.Seat == MainTank ? Aside(Boss + Spot(play.TankBearing, 4f)) : seen < 2.6f ? here : Aside(AcrossFromHisTarget()),
             < HeJumpsBack => StepsAside(here),
             < TheDiversAreHere => Forget(Aside(Middle)),
             < TheStormStrikes => Aside(OnTheLine, 0.4f),
@@ -108,8 +111,9 @@ internal sealed class DsrP2KingThordanHuman
             < TheLeapsAreMarked + 0.6f => StepsAside(here),
             < TheRageHits + 0.1f => ForTheLeaps(me, seen),
             < TheTowersLand + 0.1f => play.Seat.IsTank() ? here : Aside(StrengthTower, 1f),
-            < TheHeelIsNext => Aside(Middle),
+            < TheHeelIsNext => Aside(play.Seat == MainTank ? Spot(play.TankBearing, 4f) : Middle),
             < HeavensHeelHit + 2f when play.Seat == OffTank => new(4.8f, 0f),
+            < TheMightsAreDone when play.Seat == MainTank => Aside(Spot(play.TankBearing, 4f)),
             < TheMightsAreDone => Aside(Middle),
             < ZephirinIsHere => Aside(Middle),
             < TheSwordsAreMarked + 0.6f => Spot(state.ZephirinAt + (InGroupOne ? 180f : 0f), 12f),
@@ -239,7 +243,18 @@ internal sealed class DsrP2KingThordanHuman
         me.SetRotation(MathF.Atan2(away.X, away.Y));
     }
 
-    private int Cardinal => DsrP2KingThordanState.CardinalsFor(state.Prey)[play.Seat];
+    private int Cardinal => Cardinals()[play.Seat];
+
+    // LPDU's, but for a human who stays home and leaves its place in the swap to whoever would have had its own.
+    private IReadOnlyDictionary<PartyRole, int> Cardinals()
+    {
+        var at = DsrP2KingThordanState.CardinalsFor(state.Prey).ToDictionary(one => one.Key, one => one.Value);
+        var home = DsrP2KingThordanState.Home(play.Seat);
+        if (!play.StaysHome || at[play.Seat] == home) return at;
+        var other = at.First(one => one.Value == home && DsrP2KingThordanState.IsASupport(one.Key) == DsrP2KingThordanState.IsASupport(play.Seat)).Key;
+        (at[other], at[play.Seat]) = (at[play.Seat], home);
+        return at;
+    }
 
     private Vector2 FirstTower(ScenarioProbe p, Vector2 here)
     {
@@ -247,6 +262,8 @@ internal sealed class DsrP2KingThordanHuman
         {
             pressed.Add("a tower");
             tower = PickATower();
+            var both = state.Towers.Where(one => one.Quadrant == Cardinal).ToList();
+            if (play.TakesTheOther && both.Count == 2) tower = both.First(one => one != tower);
         }
         if (tower.Quadrant is not { } quadrant) return Aside(Spot(tower.Degrees, 3.6f), 0.4f);
         if (here.Length() < 12.4f) return Aside(Spot(quadrant * 90f, 13f), 0.3f);
@@ -255,7 +272,7 @@ internal sealed class DsrP2KingThordanHuman
 
     private DsrP2Tower PickATower()
     {
-        var cardinals = DsrP2KingThordanState.CardinalsFor(state.Prey);
+        var cardinals = Cardinals();
         List<DsrP2Tower> Outer(PartyRole role) => state.Towers.Where(one => one.Quadrant == cardinals[role]).ToList();
         int Rank(PartyRole role, DsrP2Tower one) => MathF.Round(Turn(cardinals[role] * 90f, one.Degrees)) switch { 0f => 0, < 0f => 1, _ => 2 };
         var partner = PerRole.All.First(role => role != play.Seat && cardinals[role] == cardinals[play.Seat]);

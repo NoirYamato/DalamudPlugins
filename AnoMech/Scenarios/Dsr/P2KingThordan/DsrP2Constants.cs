@@ -116,7 +116,9 @@ public static class DsrP2Constants
         public const ushort Burns = DsrConstants.StatusId.Burns;
         public const ushort Frostbite = 2946;
         public const ushort SlashingResistanceDown = 3130;
-        public const ushort DownForTheCount = 3165;
+        public const ushort DownForTheCount = P1TheVault.DsrP1Constants.P1StatusId.DownForTheCount;
+        // Held by whoever a hit has left too low for another like it.
+        public const ushort BadlyHurt = SimOnlyStatus.First + 20;
     }
 
     public static class P2LockonId
@@ -224,6 +226,7 @@ public static class DsrP2Constants
         public const float ZephirinOut = 15f;
         public const float ZephirinStopsShortBy = 4.5f;
         public const float GazeOut = 25f;
+        public const float EyeOut = 40f;
         public const float BladesStartOut = 5f;
         public const float BladeTurns = 112.5f;
 
@@ -235,7 +238,7 @@ public static class DsrP2Constants
         public const float InnerTowersOut = 6f;
         public const float TowerRadius = 3f;
         public const float SecondTowersOut = 18f;
-        // UNVERIFIED: the floor a puddle covers, taken from the hits that leave them.
+        // UNVERIFIED: the floor a puddle covers.
         public const float PuddleRadius = 7f;
         // UNVERIFIED to the tenth of a yalm.
         public const float CometsLinkWithin = 5f;
@@ -281,10 +284,10 @@ public static class DsrP2Constants
 
     public static class P2Mitigation
     {
-        // Shares of the hit a human tank has to take off with Require tank mitigation on. UNVERIFIED: worked out from the
-        // hits' size against a tank's health at the duty's level sync.
+        // Shares of the hit a human tank has to take off with Require tank mitigation on. UNVERIFIED.
+        public const float AscalonsMercy = 0.25f;
         public const float AscalonsMight = 0.25f;
-        public const float HeavenlyHeel = 0.25f;
+        public const float HeavenlyHeel = 0.43f;
         public const float HolyShieldBash = 0.35f;
     }
 

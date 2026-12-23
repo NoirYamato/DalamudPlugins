@@ -47,36 +47,36 @@ public sealed class DsrP2KingThordanSettingsWindow
             Overrides.StartFrom = StartFromSetting.Row("##dsrp2start", Overrides.StartFrom, DsrP2KingThordanParts.All, PartLabels,
                 "The pull plays the whole phase. A later start puts King Thordan, his knights and the party where they are by then; Sanctity of the Ward starts with Heavenly Heel's Slashing Resistance Down still on the off tank.");
             SettingsGrid.Section("Strength of the Ward");
-            Overrides.SafeLine = Combo("Safe line:", "##dsrp2line", Overrides.SafeLine, LineLabels,
+            Overrides.SafeLine = SettingsGrid.Combo("Safe line:", "##dsrp2line", Overrides.SafeLine, LineLabels,
                 "The line the three Spiral Thrusts leave clear. The first light party takes its number waymark, the second its letter.");
-            Overrides.HeavyImpact = Combo("Heavy Impact:", "##dsrp2impact", Overrides.HeavyImpact, CardinalLabels,
+            Overrides.HeavyImpact = SettingsGrid.Combo("Heavy Impact:", "##dsrp2impact", Overrides.HeavyImpact, CardinalLabels,
                 "The cardinal Ser Guerrique's rings start from.");
-            Overrides.LeapSide = Combo("Thordan lands:", "##dsrp2leap", Overrides.LeapSide, DirectionLabels,
+            Overrides.LeapSide = SettingsGrid.Combo("Thordan lands:", "##dsrp2leap", Overrides.LeapSide, DirectionLabels,
                 "Where King Thordan jumps to; the pools, the towers and the paladins are laid out from it.");
             if (solo) DrawLeap();
             Overrides.AdelphelTether = Target("Adelphel's tether:", "##dsrp2adelphel", Overrides.AdelphelTether,
                 "Whom Ser Adelphel's tether starts on: a non-tank with no Skyward Leap. A tank takes it from them.");
             Overrides.JanlenouxTether = Target("Janlenoux's tether:", "##dsrp2janlenoux", Overrides.JanlenouxTether,
                 "Whom Ser Janlenoux's tether starts on: a non-tank with no Skyward Leap. A tank takes it from them.");
-            Overrides.Bladedance = Combo("Holy Bladedance:", "##dsrp2dance", Overrides.Bladedance, BladedanceLabels,
+            Overrides.Bladedance = SettingsGrid.Combo("Holy Bladedance:", "##dsrp2dance", Overrides.Bladedance, BladedanceLabels,
                 "How often it hits the two tanks the bashes floored.");
             SettingsGrid.Section("Sanctity of the Ward");
-            Overrides.GazeSide = Combo("Thordan's gaze:", "##dsrp2gaze", Overrides.GazeSide, DirectionLabels,
+            Overrides.GazeSide = SettingsGrid.Combo("Thordan's gaze:", "##dsrp2gaze", Overrides.GazeSide, DirectionLabels,
                 "Where King Thordan stands for The Dragon's Gaze.");
-            Overrides.Eye = Combo("The eye:", "##dsrp2eye", Overrides.Eye, EyeLabels,
+            Overrides.Eye = SettingsGrid.Combo("The eye:", "##dsrp2eye", Overrides.Eye, EyeLabels,
                 "Where the second gaze comes from, counted from King Thordan.");
-            Overrides.Zephirin = Combo("Ser Zephirin:", "##dsrp2zephirin", Overrides.Zephirin, CornerLabels,
+            Overrides.Zephirin = SettingsGrid.Combo("Ser Zephirin:", "##dsrp2zephirin", Overrides.Zephirin, CornerLabels,
                 "His corner. The second light party goes towards him, the first away.");
-            Overrides.Blades = Combo("Shining Blade:", "##dsrp2blades", Overrides.Blades, TurnLabels,
+            Overrides.Blades = SettingsGrid.Combo("Shining Blade:", "##dsrp2blades", Overrides.Blades, TurnLabels,
                 "Which way round both paladins charge.");
             if (solo) DrawSword();
-            Overrides.PreyOn = Combo("Prey:", "##dsrp2preyon", Overrides.PreyOn, PreyLabels, "Which role group has the two Preys.");
+            Overrides.PreyOn = SettingsGrid.Combo("Prey:", "##dsrp2preyon", Overrides.PreyOn, PreyLabels, "Which role group has the two Preys.");
             if (solo) DrawPrey();
-            Overrides.Towers = Combo("First towers:", "##dsrp2towers", Overrides.Towers, TowerLabels, "How many of the first eight towers are at the edge.");
+            Overrides.Towers = SettingsGrid.Combo("First towers:", "##dsrp2towers", Overrides.Towers, TowerLabels, "How many of the first eight towers are at the edge.");
             if (solo) DrawQuadrant();
             SettingsGrid.Section("After Ultimate End");
-            Overrides.FirstSwing = Combo("First Broad Swing:", "##dsrp2swing1", Overrides.FirstSwing, SwingLabels, "Which side King Thordan swings first.");
-            Overrides.SecondSwing = Combo("Second Broad Swing:", "##dsrp2swing2", Overrides.SecondSwing, SwingLabels, "Which side King Thordan swings first.");
+            Overrides.FirstSwing = SettingsGrid.Combo("First Broad Swing:", "##dsrp2swing1", Overrides.FirstSwing, SwingLabels, "Which side King Thordan swings first.");
+            Overrides.SecondSwing = SettingsGrid.Combo("Second Broad Swing:", "##dsrp2swing2", Overrides.SecondSwing, SwingLabels, "Which side King Thordan swings first.");
             SettingsGrid.End();
         }
         if (solo) SettingsGrid.ConflictRows(Overrides.Validate());
@@ -138,7 +138,7 @@ public sealed class DsrP2KingThordanSettingsWindow
     {
         PartyRole? seat = PerRole.SeatsActive ? editingSeat : SettingsGrid.YourSeat();
         SettingsGrid.PlayerRow("Skyward Leap:");
-        if (seat is { } tank && DsrP2KingThordanState.IsATank(tank))
+        if (seat is { } tank && tank.IsTank())
         {
             if (Overrides.Leap.Effective(editingSeat) is not null) Overrides.Leap.Set(editingSeat, null);
             ImGui.TextDisabled("Never on a tank");
@@ -194,16 +194,5 @@ public sealed class DsrP2KingThordanSettingsWindow
         var changed = ImGui.Combo(id, ref index, TargetLabels, TargetLabels.Length);
         if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
         return changed ? Targets[index] : current;
-    }
-
-    private static T? Combo<T>(string label, string id, T? current, string[] labels, string tooltip) where T : struct, Enum
-    {
-        SettingsGrid.Row(label);
-        var index = current is { } forced ? Convert.ToInt32(forced) + 1 : 0;
-        SettingsGrid.ItemWidth(170);
-        var changed = ImGui.Combo(id, ref index, labels, labels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
-        if (!changed) return current;
-        return index == 0 ? null : (T)Enum.ToObject(typeof(T), index - 1);
     }
 }

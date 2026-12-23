@@ -4,7 +4,7 @@ using AnoMech.Core.Game;
 
 namespace AnoMech.Scenarios.Dsr.P2KingThordan;
 
-// King Thordan's health as a clear takes it down. Only shown: nothing in the phase hangs on it.
+// King Thordan's health. Only shown: nothing in the phase hangs on it.
 public sealed partial class DsrP2KingThordanScenario
 {
     private const float HealthEvery = 1.5f;

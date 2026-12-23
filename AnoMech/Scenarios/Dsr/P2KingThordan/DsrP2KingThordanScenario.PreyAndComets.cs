@@ -1,9 +1,12 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game;
+using AnoMech.Core.Map;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
+using AnoMech.Scenarios.Dsr.P1TheVault;
 using static AnoMech.Scenarios.Dsr.DsrConstants;
 using static AnoMech.Scenarios.Dsr.P2KingThordan.DsrP2Constants;
 
@@ -14,13 +17,30 @@ namespace AnoMech.Scenarios.Dsr.P2KingThordan;
 public sealed partial class DsrP2KingThordanScenario
 {
     private const float PreyLasts = 23f;
-    private const float PuddlesFadeAt = 143.06f;
+    private const float FireFadesAt = 143.10f;
+    private const float IceFadesAt = 143.27f;
     private const float CometShowsAfter = 0.7f;
     private const float CometIsLostAfter = 1.14f;
-    private const float CometsLinkAfter = 0.4f;
-    private const float CometsFadeAt = 150.90f;
+    private const float LinkedCometsBurstAfter = 3.23f;
+    private const float CometsAreGoneAt = 152.06f;
+    private const float PreysTooCloseUnder = 135f;
+    private const float PreyRunsRound = 142f;
+    private const float PreyRunsOut = 19.5f;
+    // The player's own client slides them from the ActionEffect on, a bot goes at the impact.
+    private const float PushStartsAt = 143.95f;
+    private const float PushIsOverAt = 146.0f;
+    private const string OverTheEdgeByThePush =
+        "Faith Unmoving pushes 16y; press Arm's Length or Surecast at the wall, or stand 2 to 3y from the middle.";
 
-    private readonly List<(SimEnemy Actor, Vector3 Position, int Wave)> comets = [];
+    private readonly List<Comet> comets = [];
+    private bool preysBeganTooClose;
+
+    private sealed class Comet(SimEnemy actor, Vector3 position)
+    {
+        public SimEnemy Actor { get; } = actor;
+        public Vector3 Position { get; } = position;
+        public bool Lit { get; set; }
+    }
 
     private static IEnumerable<(DsrKnight Knight, Placement At)> MeteorPlaces()
     {
@@ -80,21 +100,22 @@ public sealed partial class DsrP2KingThordanScenario
         clock.Add(129.37f, () =>
         {
             foreach (var member in UnderHiemalStorm()) Here(P2Knights.Haumeric)?.CastFromHelper(DsrP2Actions.HiemalStormHit, member);
+            var preys = state.Prey.Select(Living).OfType<SimCharacter>().Select(member => DegreesOf(member.Position)).ToList();
+            preysBeganTooClose = preys.Count == 2 && Math.Abs(Turn(preys[0], preys[1])) < PreysTooCloseUnder;
         });
 
         clock.Add(130.77f, () => WarpsIn(DsrKnights.Grinnaux));
         clock.Add(130.76f, () => Leaves(DsrKnights.Charibert));
         clock.Add(130.88f, () => Leaves(P2Knights.Haumeric));
         clock.Add(135.72f, () => Leaves(P2Knights.Noudenet));
-        clock.Add(CometsAppearAt[0], comets.Clear);
         for (var wave = 0; wave < CometsAppearAt.Count; wave++)
         {
             var which = wave;
             clock.Add(CometsAppearAt[wave], () => CometsFall(which));
         }
-        clock.Add(CometsFadeAt, () =>
+        clock.Add(CometsAreGoneAt, () =>
         {
-            foreach (var comet in comets) comet.Actor.FadeOut();
+            foreach (var comet in comets) comet.Actor.Despawn();
             comets.Clear();
         });
 
@@ -105,8 +126,11 @@ public sealed partial class DsrP2KingThordanScenario
                 Here(P2Knights.Hermenost)?.CastFromHelper(DsrP2Actions.SecondConvictionTower,
                     at: new Placement(At(way * 45f, P2Geometry.SecondTowersOut), 0f));
         });
-        clock.Add(140.05f, () => Here(DsrKnights.Grinnaux)?.Cast(DsrP2Actions.FaithUnmoving));
-        clock.Add(PuddlesFadeAt, puddles.Fade);
+        clock.Add(140.05f, () => Here(DsrKnights.Grinnaux)?.Cast(DsrP1Actions.FaithUnmoving));
+        clock.Add(PushStartsAt, () => world.EnforceArenaBoundary(new CircleArena(P2Geometry.Wall), OverTheEdgeByThePush));
+        clock.Add(PushIsOverAt, () => world.EnforceArenaBoundary(new CircleArena(P2Geometry.Wall), DsrZone.PastTheEdge));
+        clock.Add(FireFadesAt, puddles.FireFades);
+        clock.Add(IceFadesAt, puddles.IceFades);
         clock.Add(146.14f, () => Leaves(DsrKnights.Grinnaux));
         clock.Add(150.20f, () => Leaves(P2Knights.Hermenost));
         clock.Add(128.04f, () =>
@@ -128,22 +152,46 @@ public sealed partial class DsrP2KingThordanScenario
         foreach (var member in marked) CometFalls((member ?? left).Position with { Y = 0f }, wave);
     }
 
+    // One that lands within reach of another sets both off, its own drop's too. Each bursts once, and one that has still
+    // sets off the next.
     private void CometFalls(Vector3 at, int wave)
+    {
+        if (SpawnComet(at, SpawnVisibility.HiddenUntilPopIn) is not { } fallen) return;
+        state.Comets.Add((at, wave));
+        var actor = fallen.Actor;
+        world.Events.Add(CometShowsAfter, () => Warps.OnceThere(world, actor, () => actor.ActorControl.PopIn(0)));
+        world.Events.Add(CometIsLostAfter, () => actor.SetTargetable(false));
+        world.Events.Add(CometLandsAfter, () => actor.Cast(DsrP2Actions.HolyCometLands));
+        var linked = comets.Where(other => Vector3.Distance(other.Position, at) <= P2Geometry.CometsLinkWithin).ToList();
+        if (linked.Count < 2) return;
+        foreach (var comet in linked.Where(comet => !comet.Lit))
+        {
+            comet.Lit = true;
+            world.Events.Add(LinkedCometsBurstAfter, () => comet.Actor.Cast(preysBeganTooClose ? DsrP2Actions.HolyImpactBetweenThePreys : DsrP2Actions.HolyImpact));
+        }
+    }
+
+    private Comet? SpawnComet(Vector3 at, SpawnVisibility visibility)
     {
         if (world.SpawnEnemy(new EnemySpawnConfig(
                 BNpcBaseId: P2BNpcBaseId.HolyComet,
                 NameId: P2BNpcNameId.HolyComet,
                 Level: Level,
-                Targetable: true,
+                Targetable: visibility == SpawnVisibility.HiddenUntilPopIn,
                 EnemyList: EnemyListMode.Never,
-                Visibility: SpawnVisibility.HiddenUntilPopIn,
-                Placement: new Placement(at, 0f))) is not { } comet) return;
-        var links = comets.Any(other => other.Wave != wave && Vector3.Distance(other.Position, at) <= P2Geometry.CometsLinkWithin);
-        comets.Add((comet, at, wave));
-        state.Comets.Add((at, wave));
-        world.Events.Add(CometShowsAfter, () => Warps.OnceThere(world, comet, () => comet.ActorControl.PopIn(0)));
-        world.Events.Add(CometIsLostAfter, () => comet.SetTargetable(false));
-        world.Events.Add(CometLandsAfter, () => comet.Cast(DsrP2Actions.HolyCometLands));
-        if (links) world.Events.Add(CometsLinkAfter, () => Warps.OnceThere(world, comet, () => comet.Cast(DsrP2Actions.HolyImpact)));
+                Visibility: visibility,
+                Placement: new Placement(at, 0f))) is not { } actor) return null;
+        var comet = new Comet(actor, at);
+        comets.Add(comet);
+        return comet;
+    }
+
+    // Seven behind each Prey, from its own cardinal most of the way to the one across.
+    private void TheCometsStillLie()
+    {
+        var cardinals = DsrP2KingThordanState.CardinalsFor(state.Prey);
+        foreach (var role in state.Prey.Order())
+            for (var drop = 0; drop < CometsAppearAt.Count; drop++)
+                SpawnComet(At(cardinals[role] * 90f + PreyRunsRound * drop / (CometsAppearAt.Count - 1), PreyRunsOut), SpawnVisibility.Visible);
     }
 }

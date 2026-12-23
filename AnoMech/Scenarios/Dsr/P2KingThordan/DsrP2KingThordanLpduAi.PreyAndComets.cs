@@ -16,6 +16,8 @@ public sealed partial class DsrP2KingThordanLpduAi
     private const float InnerTowerSpotOut = 3.6f;
     private const float OuterTowerSpotOut = 18.8f;
     private const float PastTheFire = 13f;
+    private const float PastTheIce = 19.5f;
+    private const float OnTheFarSideBy = 2f;
     private const float KeepsBehindTheOtherBy = 38f;
     private const float ShortestRun = 96f;
     private const float ClearOfAComet = 5.35f;
@@ -118,7 +120,13 @@ public sealed partial class DsrP2KingThordanLpduAi
     }
 
     private static Vector2 OnTheWayTo(DsrP2Tower tower, Vector2 stands)
-        => tower.Quadrant is { } quadrant && stands.Length() < PastTheFire - 0.4f ? Polar(quadrant * 90f, PastTheFire) : TowerSpot(tower);
+    {
+        if (tower.Quadrant is not { } quadrant) return TowerSpot(tower);
+        var cardinal = quadrant * 90f;
+        if (stands.Length() < PastTheFire - 0.4f) return Polar(cardinal, PastTheFire);
+        var acrossTheIce = MathF.Sign(MathF.Round(Turn(cardinal, tower.Degrees))) * Turn(cardinal, Bearing(stands)) < -OnTheFarSideBy;
+        return acrossTheIce ? Polar(cardinal, PastTheIce) : TowerSpot(tower);
+    }
 
     private DsrP2Tower? HeadsFor(PartyRole human)
     {

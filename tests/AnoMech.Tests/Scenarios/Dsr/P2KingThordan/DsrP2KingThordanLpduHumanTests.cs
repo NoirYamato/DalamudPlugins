@@ -130,6 +130,33 @@ public class DsrP2KingThordanLpduHumanTests
         runs.AssertNoneLostBut();
     }
 
+    // Both of its quadrant's towers are outer ones, and it takes the one meant for whoever shares the quadrant.
+    [Test]
+    public void AHumanTakingItsPartnersTowerLosesNobody([ValueSource(typeof(PerRole), nameof(PerRole.All))] PartyRole seat, [Values] bool prey)
+    {
+        var runs = new TeaP1HumanRuns();
+        foreach (var late in new[] { 0f, 0.25f, 0.5f })
+        foreach (var k in Enumerable.Range(0, HumanSeeds))
+            Add(runs, new DsrP2HumanPlay(seat, DsrP2HumanPace.Walking, late, TakesTheOther: true), 1103 + k, o =>
+            {
+                o.Prey[seat] = prey;
+                o.Quadrant[seat] = DsrP2QuadrantTowers.Two;
+                o.Parts = DsrP2KingThordanPart.PreyAndComets;
+            });
+        runs.AssertNoneLostBut();
+    }
+
+    // The main tank holds him on any side: the party stands across from it at the pull and before the Heel.
+    [Test]
+    public void AHumanTankHoldsHimOnAnySide([Values(0f, 45f, 90f, 135f, 180f, 225f, 270f, 315f)] float bearing, [Values(0f, 0.5f)] float late)
+    {
+        var runs = new TeaP1HumanRuns();
+        foreach (var part in new[] { DsrP2KingThordanPart.Pull, DsrP2KingThordanPart.QuagaAndHeel })
+        foreach (var k in Enumerable.Range(0, HumanSeeds))
+            Add(runs, new DsrP2HumanPlay(MainTank, DsrP2HumanPace.Walking, late, TankBearing: bearing), 1201 + k, o => o.Parts = part);
+        runs.AssertNoneLostBut();
+    }
+
     // Without Prey, on any inner tower that is there and in any corner after it.
     [Test]
     public void AHumanOnAnyInnerTowerAndInAnyCornerLosesNobody([ValueSource(typeof(PerRole), nameof(PerRole.All))] PartyRole seat, [Values(45f, -45f, 135f, -135f)] float inner)

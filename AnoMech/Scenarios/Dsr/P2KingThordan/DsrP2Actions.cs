@@ -10,31 +10,27 @@ using static AnoMech.Core.EnemyActions.EnemyActionEffects;
 using static AnoMech.Core.EnemyActions.Severity;
 using static AnoMech.Core.EnemyActions.Targets;
 using static AnoMech.Scenarios.Dsr.DsrConstants;
+using static AnoMech.Scenarios.Dsr.P1TheVault.DsrP1Constants;
 using static AnoMech.Scenarios.Dsr.P2KingThordan.DsrP2Constants;
 
 namespace AnoMech.Scenarios.Dsr.P2KingThordan;
 
 public static class DsrP2Actions
 {
-    // UNVERIFIED: the fewest The Dragon's Rage and a Sacred Sever can be shared by.
     public const int RageNeeds = 4;
     public const int SeverNeeds = 3;
 
     public const float StunLasts = 6f;
     public const float SlashingResistanceDownLasts = 15f;
 
-    // Shared by the actions whose impact has never been seen on anyone. Elsewhere a hit with a bar lands as long after its
-    // ActionEffect as one without.
-    private const float UnverifiedImpact = 0.6f;
+    // As long as the pull's second swing comes after the first.
+    private const float HurtByASwingFor = 3.5f;
 
-    // Only a tank's invulnerability lives through it.
-    private static readonly IEnemyActionEffect Deadly = On(new ButTheInvulnerable(), Damage(Lethal));
-
-    // UNVERIFIED: its cone, 30 degrees either side.
+    // UNVERIFIED: its cone, 30 degrees either side. One swing leaves anyone but a tank short of living through the next.
     public static readonly EnemyAction Attack = new(P2ActionId.Attack)
     {
         Area = new() { Size = MathF.PI / 6f },
-        Effects = [Damage(TankBuster)],
+        Effects = [Damage(VulnerableTo(P2StatusId.BadlyHurt)), On(new OnlyThose(hit => !IsATank(hit)), ApplyStatus(P2StatusId.BadlyHurt, HurtByASwingFor))],
         Timing = new() { ImpactDelay = 0.8f },
         DeathExplanation = "in front of King Thordan; his attacks sweep a cone at his target",
     };
@@ -43,7 +39,12 @@ public static class DsrP2Actions
     {
         Cast = new() { AnimationLock = 1.1f },
         Area = new() { Size = MathF.PI / 12f },
-        Effects = [Damage(TankBuster), DsrMistakes.DamageDown],
+        Effects =
+        [
+            Damage(VulnerableTo(P2StatusId.BadlyHurt), TankBuster.MinMit(P2Mitigation.AscalonsMercy)),
+            DsrMistakes.DamageDown,
+            On(new DsrP1Actions.ButTheInvulnerable(), ApplyStatus(P2StatusId.BadlyHurt, 0.5f)),
+        ],
         Timing = new() { ImpactDelay = CastSpec.ActionEffectOffset + 0.4f },
         DeathExplanation = "in Ascalon's Mercy Concealed; each cone goes where a player stood as the bar ended",
     };
@@ -64,16 +65,15 @@ public static class DsrP2Actions
         DeathExplanation = "Ascalon's Might on whoever took Heavenly Heel; the other tank takes King Thordan back before it",
     };
 
-    // UNVERIFIED: its impact.
     public static readonly EnemyAction SpiralThrust = new(P2ActionId.SpiralThrust)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [Deadly, DsrMistakes.DamageDown, Knockback(P2KnockbackId.SpiralThrust)],
-        Timing = new() { ImpactDelay = UnverifiedImpact },
+        Effects = [DsrP1Actions.Deadly, DsrMistakes.DamageDown, Knockback(P2KnockbackId.SpiralThrust)],
+        Timing = new() { ImpactDelay = CastSpec.ActionEffectOffset + 1.61f },
         DeathExplanation = "in a Spiral Thrust; one line through the middle stays clear of all three",
     };
 
-    // What every Heavy Impact ring costs: no death, but six seconds on the floor and the damage. UNVERIFIED: its impact.
+    // What every Heavy Impact ring costs: no death, but six seconds on the floor and the damage.
     private static readonly IEnemyActionEffect[] RingHit =
         [Damage(), ApplyStatus(P2StatusId.Stun, StunLasts), DsrMistakes.DamageDown];
 
@@ -103,15 +103,14 @@ public static class DsrP2Actions
 
     private static readonly VulnSpec Leapt = VulnerableTo(StatusId.PhysicalVulnerabilityUp).VulnerableTo(StatusId.MagicVulnerabilityUp);
 
-    // The amplitudes are UNVERIFIED.
     public static readonly EnemyAction SkywardLeap = new(P2ActionId.SkywardLeap)
     {
         Cast = new() { AnimationLock = 2.1f, FaceTarget = false },
         Effects =
         [
             Damage(Leapt),
-            ApplyStatus(StatusId.PhysicalVulnerabilityUp, 6f, amplitude: 3000),
-            ApplyStatus(StatusId.MagicVulnerabilityUp, 3f, amplitude: 3000),
+            ApplyStatus(StatusId.PhysicalVulnerabilityUp, 6f, amplitude: 1000),
+            ApplyStatus(StatusId.MagicVulnerabilityUp, 3f, amplitude: 1000),
         ],
         Timing = new() { ImpactDelay = 0.49f },
         DeathExplanation = "caught by a second Skyward Leap; each reaches 24y round its player",
@@ -126,13 +125,12 @@ public static class DsrP2Actions
     };
 
     // The pool grows while its bar runs, so it hits at what it has grown to and not at the size it started with.
-    // UNVERIFIED: its impact and how much Heavy slows.
     public static readonly EnemyAction DimensionalCollapse = new(P2ActionId.DimensionalCollapsePool)
     {
         Cast = new() { AnimationLock = 1.1f },
         Area = new() { AdjustTargets = new Within(P2Geometry.PoolEnds) },
-        Effects = [Damage(), DsrMistakes.DamageDown, ApplyStatus(P2StatusId.Heavy, 30f, atImpact: true, statusParam: 50)],
-        Timing = new() { ImpactDelay = UnverifiedImpact },
+        Effects = [Damage(), DsrMistakes.DamageDown, ApplyStatus(P2StatusId.Heavy, 30f, atImpact: true, statusParam: P1StatusId.HeavyParam)],
+        Timing = new() { ImpactDelay = CastSpec.ActionEffectOffset + 0.62f },
         DeathExplanation = "in a Dimensional Collapse pool, which grows to 9y",
     };
 
@@ -147,13 +145,18 @@ public static class DsrP2Actions
     public static readonly EnemyAction FirstConvictionTower = Tower(P2ActionId.FirstConvictionTower);
     public static readonly EnemyAction SecondConvictionTower = Tower(P2ActionId.SecondConvictionTower);
 
-    // UNVERIFIED: its impact.
+    // On everyone, and only the tanks live through it.
     public static readonly EnemyAction EternalConviction = new(P2ActionId.EternalConviction)
     {
         Cast = new() { AnimationLock = 1.1f },
-        Effects = [Damage(), DsrMistakes.DamageDown, ApplyStatus(P2StatusId.Paralysis, 30f, atImpact: true)],
-        Timing = new() { ImpactDelay = UnverifiedImpact },
+        Effects = [Damage(TankBuster), DsrMistakes.DamageDown, ApplyStatus(P2StatusId.Paralysis, 30f, atImpact: true, amplitude: 75)],
+        Timing = new() { ImpactDelay = 0.36f },
         DeathExplanation = "a Conviction tower went unsoaked",
+    };
+
+    public static readonly EnemyAction EternalConvictionBetweenThePreys = EternalConviction with
+    {
+        DeathExplanation = $"{EternalConviction.DeathExplanation}; {PreysTooClose}",
     };
 
     // The charge runs over whoever is between the two, and what it does to its target falls with the tether's length.
@@ -162,7 +165,7 @@ public static class DsrP2Actions
         Effects =
         [
             Damage(TankBuster.MinMit(P2Mitigation.HolyShieldBash)),
-            ApplyStatus(P2StatusId.DownForTheCount, StunLasts),
+            DsrP1Actions.Floored,
         ],
         DeathExplanation = "Holy Shield Bash goes at whoever holds the paladin's tether; a tank takes each",
     };
@@ -172,10 +175,12 @@ public static class DsrP2Actions
         Effects =
         [
             On(OnlyCastTarget, Damage(Lethal)),
-            On(ExceptCastTarget, Damage(TankBuster), ApplyStatus(P2StatusId.DownForTheCount, StunLasts)),
+            On(ExceptCastTarget, Damage(TankBuster), DsrP1Actions.Floored),
         ],
         DeathExplanation = "Holy Shield Bash with its tether under 24y; run it across to the paladin's far side",
     };
+
+    public static readonly EnemyAction HolyShieldBashCone = DsrP1Actions.HolyShieldBashCone with { Timing = new() { ImpactDelay = 0.18f } };
 
     public static readonly EnemyAction HolyBladedanceHit = DsrP1Actions.HolyBladedanceHit with
     {
@@ -196,7 +201,7 @@ public static class DsrP2Actions
         Effects =
         [
             Damage(TankBuster.MinMit(P2Mitigation.HeavenlyHeel)),
-            ApplyStatus(P2StatusId.SlashingResistanceDown, SlashingResistanceDownLasts, atImpact: true),
+            ApplyStatus(P2StatusId.SlashingResistanceDown, SlashingResistanceDownLasts, atImpact: true, amplitude: -100),
         ],
         Timing = new() { ImpactDelay = CastSpec.ActionEffectOffset + 0.89f },
         DeathExplanation = "Heavenly Heel lands on King Thordan's target, a tank",
@@ -205,13 +210,13 @@ public static class DsrP2Actions
     private static EnemyAction Gazed(uint actionId, float impactDelay, string from) => new(actionId)
     {
         Cast = new() { AnimationLock = 1.1f },
-        Effects = [Gaze(lookAway: true, Damage(), ApplyStatus(P2StatusId.Hysteria, 7f), DsrMistakes.DamageDown)],
+        Effects = [Gaze(lookAway: true, Damage(), ApplyStatus(P2StatusId.Hysteria, 7f, atImpact: true), DsrMistakes.DamageDown)],
         Timing = new() { ImpactDelay = impactDelay },
         DeathExplanation = $"looked at {from}; turn away from both gazes at once",
     };
 
-    public static readonly EnemyAction DragonsGaze = Gazed(P2ActionId.DragonsGazeHit, 0.45f, "King Thordan");
-    public static readonly EnemyAction DragonsGlory = Gazed(P2ActionId.DragonsGlory, 1.29f, "the eye");
+    public static readonly EnemyAction DragonsGaze = Gazed(P2ActionId.DragonsGazeHit, 0.27f, "King Thordan");
+    public static readonly EnemyAction DragonsGlory = Gazed(P2ActionId.DragonsGlory, 0.89f, "the eye");
 
     // One group's two hits are far enough apart for the first one's vulnerability to run out.
     public static readonly EnemyAction SacredSever = new(P2ActionId.SacredSever)
@@ -220,18 +225,18 @@ public static class DsrP2Actions
         Effects =
         [
             Damage(VulnerableTo(StatusId.PhysicalVulnerabilityUp), split: Stack(SeverNeeds)),
-            ApplyStatus(StatusId.PhysicalVulnerabilityUp, 2f, amplitude: 3000),
+            ApplyStatus(StatusId.PhysicalVulnerabilityUp, 2f, atImpact: true, amplitude: 1000),
         ],
         Timing = new() { ImpactDelay = 0.71f },
         DeathExplanation = "Sacred Sever hits each sword's group in turn; four to a group and nobody in both",
     };
 
-    // A charge goes at a place, where its area then starts: it runs back the way the paladin came. UNVERIFIED: its impact.
+    // A charge goes at a place, where its area then starts: it runs back the way the paladin came.
     private static EnemyAction Blade(float length) => new(P2ActionId.ShiningBlade)
     {
         Cast = new() { AnimationLock = 0.8f },
         Area = new() { Size = length, Rotation = MathF.PI },
-        Effects = [Deadly, DsrMistakes.DamageDown],
+        Effects = [DsrP1Actions.Deadly, DsrMistakes.DamageDown],
         Timing = new() { ImpactDelay = 0.36f },
         DeathExplanation = "in Shining Blade's way; both paladins charge out to north and south, then round the way they face",
     };
@@ -248,12 +253,11 @@ public static class DsrP2Actions
         DeathExplanation = "in a Brightsphere's burst; step on to the spot the sphere in front has cleared",
     };
 
-    // UNVERIFIED: both impacts.
     public static readonly EnemyAction HeavensStakeCircle = new(P2ActionId.HeavensStakeCircle)
     {
         Cast = new() { AnimationLock = 1.1f },
-        Effects = [Deadly, DsrMistakes.DamageDown],
-        Timing = new() { ImpactDelay = UnverifiedImpact },
+        Effects = [DsrP1Actions.Deadly, DsrMistakes.DamageDown],
+        Timing = new() { ImpactDelay = CastSpec.ActionEffectOffset + 0.31f },
         DeathExplanation = "in one of Heavens' Stake's four corner circles; the cardinals stay clear",
     };
 
@@ -261,19 +265,18 @@ public static class DsrP2Actions
     {
         Cast = new() { AnimationLock = 1.1f },
         Area = new() { Size = P2Geometry.FireSafeWithin },
-        Effects = [Deadly, DsrMistakes.DamageDown],
-        Timing = new() { ImpactDelay = UnverifiedImpact },
+        Effects = [DsrP1Actions.Deadly, DsrMistakes.DamageDown],
+        Timing = new() { ImpactDelay = CastSpec.ActionEffectOffset + 0.62f },
         DeathExplanation = "in Heavens' Stake's outer ring; stay within 15y of the middle",
     };
 
-    // The amplitude is UNVERIFIED.
     public static readonly EnemyAction HiemalStormHit = new(P2ActionId.HiemalStormHit)
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
         Effects =
         [
             Damage(VulnerableTo(P2StatusId.IceResistanceDownII), split: Stack(2)),
-            ApplyStatus(P2StatusId.IceResistanceDownII, 3f, amplitude: 24),
+            ApplyStatus(P2StatusId.IceResistanceDownII, 3f, amplitude: 72),
         ],
         Timing = new() { ImpactDelay = 0.34f },
         DeathExplanation = "Hiemal Storm is a stack of two on each cardinal",
@@ -285,19 +288,26 @@ public static class DsrP2Actions
         Timing = new() { ImpactDelay = 0.76f },
     };
 
-    // UNVERIFIED: its impact.
+    // Every comet of a link bursts, on everyone: a tank lives through one of them.
     public static readonly EnemyAction HolyImpact = new(P2ActionId.HolyImpact)
     {
         Cast = new() { AnimationLock = 1.1f },
-        Effects = [Damage(TankBuster), DsrMistakes.DamageDown],
-        Timing = new() { ImpactDelay = UnverifiedImpact },
+        Effects =
+        [
+            On(new DsrP1Actions.ButTheInvulnerable(), Damage(VulnerableTo(P2StatusId.BadlyHurt), TankBuster), ApplyStatus(P2StatusId.BadlyHurt, 3f)),
+            DsrMistakes.DamageDown,
+        ],
+        Timing = new() { ImpactDelay = 0.9f },
         DeathExplanation = "two Holy Comets landed within 5y of each other; keep running between drops",
     };
 
-    public static readonly EnemyAction FaithUnmoving = DsrP1Actions.FaithUnmoving with
+    public static readonly EnemyAction HolyImpactBetweenThePreys = HolyImpact with
     {
-        Timing = new() { ImpactDelay = CastSpec.ActionEffectOffset + 0.76f },
+        DeathExplanation = $"{HolyImpact.DeathExplanation}; {PreysTooClose}",
     };
+
+    private const string PreysTooClose =
+        "the two with Prey began beside each other: one on the east or west changes places with the north or south of its group, clockwise first";
 
     public static readonly EnemyAction UltimateEnd = new(P2ActionId.UltimateEndHit)
     {
@@ -315,11 +325,7 @@ public static class DsrP2Actions
         DeathExplanation = "in a Broad Swing; wait behind him, then step to the side he swung first",
     };
 
-    private sealed class ButTheInvulnerable : ITargetAdjustment
-    {
-        public IReadOnlyList<SimCharacter> Adjust(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
-            => hits.Where(hit => !TankPresses.InvulnerabilityUp(hit)).ToList();
-    }
+    private static bool IsATank(SimCharacter hit) => hit is ISimPartyMember member && member.Role.IsTank();
 
     // Whoever is within `radius` of the area's middle, however small the sheet draws it.
     private sealed class Within(float radius) : ITargetAdjustment

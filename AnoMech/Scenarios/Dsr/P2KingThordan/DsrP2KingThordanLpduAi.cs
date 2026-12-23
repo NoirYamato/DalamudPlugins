@@ -18,8 +18,12 @@ public sealed partial class DsrP2KingThordanLpduAi : IScenarioAi<DsrP2KingThorda
 
     private const float TankInFront = 4f;
     private const float PartyBehind = 5.5f;
+    private const float InFrontOfHim = 75f;
+    private const float RoundHimAt = 8f;
     private const float ClearsAConeBy = 26f;
     private const float WorthAStep = 0.5f;
+    private const float WorthATurn = 20f;
+    private const float OffTankSpotOut = TankInFront + 0.8f;
 
     private static readonly IReadOnlyDictionary<PartyRole, Vector2> BeforeThePull = new Dictionary<PartyRole, Vector2>
     {
@@ -50,6 +54,8 @@ public sealed partial class DsrP2KingThordanLpduAi : IScenarioAi<DsrP2KingThorda
     private PhaseClock clock = null!;
     private AiManager ai = null!;
     private readonly Dictionary<PartyRole, Vector2> sentTo = [];
+    private readonly HashSet<PartyRole> sprinted = [];
+    private float tanksBearing;
 
     public void Run(DsrP2KingThordanState s, SimWorld w)
     {
@@ -58,6 +64,8 @@ public sealed partial class DsrP2KingThordanLpduAi : IScenarioAi<DsrP2KingThorda
         ai = new AiManager(world);
         clock = new PhaseClock(world.Events, state.StartsAt);
         sentTo.Clear();
+        sprinted.Clear();
+        tanksBearing = 0f;
         ForgetStrength();
         ForgetSanctity();
         ForgetThePrey();
@@ -88,7 +96,7 @@ public sealed partial class DsrP2KingThordanLpduAi : IScenarioAi<DsrP2KingThorda
         DsrP2KingThordanPart.Pull => BeforeThePull[role],
         DsrP2KingThordanPart.StrengthOfTheWard or DsrP2KingThordanPart.SanctityOfTheWard => InTheMiddle[role],
         DsrP2KingThordanPart.SkywardLeap => Polar(OwnEnd(role), WalkedIn),
-        DsrP2KingThordanPart.QuagaAndHeel => AsTheTowersLand(role),
+        DsrP2KingThordanPart.QuagaAndHeel => role.IsTank() ? AsTheBashLeftIt(role) : InTheMiddle[role],
         DsrP2KingThordanPart.PreyAndComets => Polar(Home(role) * 90f, PairsOut),
         _ => BeforeUltimateEnd(role),
     };
@@ -98,7 +106,7 @@ public sealed partial class DsrP2KingThordanLpduAi : IScenarioAi<DsrP2KingThorda
         for (var at = 0.3f; at < 12f; at += 0.4f)
         {
             var now = at;
-            clock.Add(at, () => Everyone(role => role == PartyRole.MainTank ? BehindHim() : now < 2.4f ? null : AcrossFromHisTarget(), 0.25f));
+            clock.Add(at, () => Everyone(role => role == PartyRole.MainTank ? BehindHim() : now < 2.4f ? null : AcrossFromHisTarget(role), 0.25f));
         }
         clock.Add(12.45f, () => Everyone(role => AsideFromTheCones(role, 1), 0.1f));
         clock.Add(14.90f, () =>
@@ -110,11 +118,16 @@ public sealed partial class DsrP2KingThordanLpduAi : IScenarioAi<DsrP2KingThorda
 
     private Vector2? BehindHim() => At(state.Thordan) + new Vector2(0f, -TankInFront);
 
-    private Vector2? AcrossFromHisTarget()
+    private Vector2? AcrossFromHisTarget(PartyRole role)
     {
         var boss = At(state.Thordan);
-        var away = boss - At(state.Thordan?.Target);
-        return boss + (away.Length() < 0.5f ? new Vector2(0f, 1f) : Vector2.Normalize(away)) * PartyBehind;
+        var tank = At(state.Thordan?.Target) - boss;
+        if (tank.Length() < 0.5f) return boss + new Vector2(0f, PartyBehind);
+        var front = Bearing(tank);
+        var turn = Turn(front, Bearing(At(Living(role)) - boss));
+        return Human == PartyRole.MainTank && MathF.Abs(turn) < InFrontOfHim
+            ? boss + Polar(front + (turn < 0f ? -90f : 90f), RoundHimAt)
+            : boss + Polar(front + 180f, PartyBehind);
     }
 
     private Vector2? AsideFromTheCones(PartyRole role, int way)
@@ -138,16 +151,30 @@ public sealed partial class DsrP2KingThordanLpduAi : IScenarioAi<DsrP2KingThorda
 
     private void QuagaAndHeel()
     {
-        Look(62.05f, 72f, 0.4f, () => Everyone(role => InTheMiddle[role], 0.25f));
-        clock.Add(73.40f, () => Everyone(role => role == PartyRole.OffTank ? new Vector2(TankInFront + 0.8f, 0f) : null, 0.1f));
+        Look(62.05f, 73.2f, 0.4f, () => Everyone(RoundHim, 0.25f));
+        Look(73.40f, 81.9f, 0.3f, () => Everyone(role => role == PartyRole.OffTank ? FromTheTank(90f, OffTankSpotOut) : RoundHim(role), 0.1f));
         clock.Add(75.00f, () => Provoke(PartyRole.OffTank));
         clock.Add(82.00f, () =>
         {
             if (Living(PartyRole.MainTank) is { } tank && !tank.ActiveStatuses.Any(status => status.StatusId == P2StatusId.SlashingResistanceDown))
                 Provoke(PartyRole.MainTank);
         });
-        Look(82.30f, 88.50f, 0.3f, () => Everyone(role => role == PartyRole.OffTank && state.Thordan?.Target != Living(role) ? InTheMiddle[role] : null, 0.1f));
+        Look(82.30f, 88.50f, 0.3f, () => Everyone(role => role == PartyRole.OffTank && state.Thordan?.Target == Living(role) ? null : RoundHim(role), 0.1f));
     }
+
+    private Vector2? RoundHim(PartyRole role) => FromTheTank(Bearing(InTheMiddle[role]), InTheMiddle[role].Length());
+
+    private Vector2? FromTheTank(float turn, float radius)
+    {
+        if (!HasAHumanMainTank) return Polar(turn, radius);
+        var boss = At(state.Thordan);
+        var tank = At(state.Thordan?.Target) - boss;
+        if (state.Thordan!.Target == Living(PartyRole.MainTank) && tank.Length() > 1f && MathF.Abs(Turn(tanksBearing, Bearing(tank))) > WorthATurn)
+            tanksBearing = Bearing(tank);
+        return boss + Polar(tanksBearing + turn, radius);
+    }
+
+    private bool HasAHumanMainTank => Human == PartyRole.MainTank && state.Thordan is { Targetable: true };
 
     private void Provoke(PartyRole role)
     {
@@ -218,7 +245,8 @@ public sealed partial class DsrP2KingThordanLpduAi : IScenarioAi<DsrP2KingThorda
     private void Send(PartyRole role, Vector2 spot, float jitter, bool sprint = false)
     {
         sentTo[role] = spot;
-        ai.Move(0f, () => AiMove.Single(role, spot), jitter, sprint: sprint);
+        if (sprint && !sprinted.Add(role)) Living(role)?.MoveTo(new Vector3(spot.X, 0f, spot.Y), AiManager.SprintSpeed);
+        else ai.Move(0f, () => AiMove.Single(role, spot), jitter, sprint: sprint);
     }
 
     private void Look(float from, float until, float every, Action look)

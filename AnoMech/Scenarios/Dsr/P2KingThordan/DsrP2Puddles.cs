@@ -10,15 +10,20 @@ namespace AnoMech.Scenarios.Dsr.P2KingThordan;
 
 // The fire Heavens' Stake leaves on the floor and the ice Hiemal Storm does. Whoever stands in one takes its Burns or its
 // Frostbite: no death, but it fails the run. One per run.
-public sealed class DsrP2Puddles(SimWorld world)
+public sealed class DsrP2Puddles(SimWorld world, DsrMistakes mistakes)
 {
     // UNVERIFIED: how soon each hurts. The ice leaves long enough to walk out of what has just come up under one's own feet.
     private const float FireHurtsAfter = 1.4f;
     private const float IceHurtsAfter = 2.3f;
     private const float Lasts = 60f;
-    private const float FadesFor = 3.0f;
+    private const float FadesFor = 3.2f;
+    // UNVERIFIED: how long into its fading.
+    private const float StillHurtsFor = 0.35f;
 
-    private sealed record Puddle(SimEventObject Object, Vector3 Position, float HurtsFrom, ushort StatusId);
+    private sealed record Puddle(SimEventObject Object, Vector3 Position, float HurtsFrom, ushort StatusId)
+    {
+        public float HurtsUntil { get; set; } = float.MaxValue;
+    }
 
     private readonly List<Puddle> puddles = [];
 
@@ -39,20 +44,23 @@ public sealed class DsrP2Puddles(SimWorld world)
             puddles.Add(new Puddle(opened, at, world.Events.Elapsed + hurtsAfter, statusId));
     }
 
-    // They stop hurting as they start to fade.
-    public void Fade()
+    public void FireFades() => Fade(P2StatusId.Burns);
+
+    public void IceFades() => Fade(P2StatusId.Frostbite);
+
+    private void Fade(ushort statusId)
     {
-        foreach (var puddle in puddles)
+        foreach (var puddle in puddles.Where(puddle => puddle.StatusId == statusId))
         {
+            puddle.HurtsUntil = world.Events.Elapsed + StillHurtsFor;
             puddle.Object.DirectorEObjMod(7);
             world.Events.Add(FadesFor, puddle.Object.Despawn);
         }
-        puddles.Clear();
     }
 
     public void Tick()
     {
-        var hurting = puddles.Where(puddle => world.Events.Elapsed >= puddle.HurtsFrom).ToList();
+        var hurting = puddles.Where(puddle => world.Events.Elapsed >= puddle.HurtsFrom && world.Events.Elapsed < puddle.HurtsUntil).ToList();
         if (hurting.Count == 0) return;
         foreach (var kind in hurting.GroupBy(puddle => puddle.StatusId))
         {
@@ -61,10 +69,9 @@ public sealed class DsrP2Puddles(SimWorld world)
                 .ToList();
             if (caught.Count == 0) continue;
             foreach (var member in caught) member.AddStatus(kind.Key, Lasts);
-            var seats = string.Join(", ", caught.OfType<ISimPartyMember>().Select(member => member.Role).Order().Select(SettingsGrid.RoleLabel));
-            world.Fail(kind.Key == P2StatusId.Burns
-                ? $"{seats}: in the fire Heavens' Stake left on the floor"
-                : $"{seats}: in the ice Hiemal Storm left on the floor; take it on the cardinal and leave at once");
+            mistakes.Tell(caught, kind.Key == P2StatusId.Burns
+                ? "in the fire Heavens' Stake left on the floor"
+                : "in the ice Hiemal Storm left on the floor; take it on the cardinal and leave at once");
         }
     }
 

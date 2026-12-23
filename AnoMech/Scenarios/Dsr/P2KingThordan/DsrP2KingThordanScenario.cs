@@ -59,7 +59,7 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
         LastState = state;
         clock = new PhaseClock(world.Events, state.StartsAt);
         mistakes = new DsrMistakes(world);
-        puddles = new DsrP2Puddles(world);
+        puddles = new DsrP2Puddles(world, mistakes);
         invulnerabilities = new HeardInvulnerabilities(world);
         knights.Clear();
         bashed.Clear();
@@ -68,6 +68,7 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
         (firstSword, secondSword) = (null, null);
         followsHisTarget = false;
         keepsHisFacing = false;
+        preysBeganTooClose = false;
         thordan = null;
 
         SpawnThordan();
@@ -101,7 +102,7 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
         var fights = state.StartsWith is DsrP2KingThordanPart.Pull or DsrP2KingThordanPart.StrengthOfTheWard or DsrP2KingThordanPart.SanctityOfTheWard;
         var at = state.StartsWith switch
         {
-            DsrP2KingThordanPart.Pull or DsrP2KingThordanPart.SkywardLeap => new Placement(Vector3.Zero, 0f),
+            DsrP2KingThordanPart.Pull => new Placement(Vector3.Zero, 0f),
             DsrP2KingThordanPart.QuagaAndHeel => BackInTheMiddle,
             DsrP2KingThordanPart.PreyAndComets => P2Geometry.ThordanAtTheEdge,
             _ => new Placement(Vector3.Zero, MathF.PI),
@@ -117,8 +118,8 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
         state.Thordan = thordan;
     }
 
-    // What a later start finds already going: him on his tank, the knights of Strength's second half at their places, and
-    // the resistance Heavenly Heel took off whoever stood for it.
+    // What a later start finds already going: him on his tank, the knights of Strength's second half at their places, the
+    // resistance Heavenly Heel took off whoever stood for it, and the comets where the Preys ran.
     private void PickUpTheStart()
     {
         switch (state.StartsWith)
@@ -135,6 +136,9 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
             case DsrP2KingThordanPart.PreyAndComets:
                 foreach (var (knight, at) in MeteorPlaces()) Stands(knight, at);
                 Comes(DsrKnights.Grinnaux, InTheMiddleFacingSouth);
+                break;
+            case DsrP2KingThordanPart.UltimateEnd:
+                TheCometsStillLie();
                 break;
         }
         if (state.StartsWith == DsrP2KingThordanPart.SanctityOfTheWard)
@@ -290,8 +294,11 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
 
     public void OnActionResolved(ActionResolved resolved)
     {
-        foreach (var tower in new[] { P2ActionId.ConvictionTower, P2ActionId.FirstConvictionTower, P2ActionId.SecondConvictionTower })
+        foreach (var tower in new[] { P2ActionId.ConvictionTower, P2ActionId.FirstConvictionTower })
             Towers.ResolveTower(world, resolved, tower, DsrP2Actions.EternalConviction, 1);
+        Towers.ResolveTower(world, resolved, P2ActionId.SecondConvictionTower,
+            preysBeganTooClose ? DsrP2Actions.EternalConvictionBetweenThePreys : DsrP2Actions.EternalConviction, 1);
+        if (resolved.Action.ActionId == P2ActionId.Attack) TellWhoStoodInHisSwing(resolved);
     }
 
     public void OnStatusAdded(StatusAdded added) => mistakes.Hear(added);
