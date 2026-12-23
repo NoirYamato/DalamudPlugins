@@ -73,7 +73,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
         if (resolved.Action.ActionId is not (P6ActionId.MortalVow or ActionId.MortalVowPass)) return;
         state.VowHolder = resolved.Hits.FirstOrDefault();
         if (resolved.Action.ActionId == P6ActionId.MortalVow && resolved.Hits.Count > 1)
-            world.Fail($"Mortal Vow caught {Seats(resolved.Hits)}; all but the one it was for got Suppuration");
+            world.Fail($"Mortal Vow caught {DsrMistakes.Names(resolved.Hits)}; all but the one it was for got Suppuration");
     }
 
     // As the killing hit's damage lands, and not before: what else goes out with it is still his oath's.

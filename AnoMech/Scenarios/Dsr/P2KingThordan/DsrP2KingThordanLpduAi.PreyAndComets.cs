@@ -45,17 +45,17 @@ public sealed partial class DsrP2KingThordanLpduAi
 
     private void SecondHalfOfSanctity()
     {
-        clock.Add(117.75f, () => Everyone(role => Polar(Home(role) * 90f, PairsOut), 0.2f));
-        Look(122.10f, 129.20f, 0.3f, TakeTheCardinals);
+        clock.Add(117.75f, () => Everyone(role => Compass.Polar(Home(role) * 90f, PairsOut), 0.2f));
+        clock.Every(0.3f, 122.10f, 129.20f, TakeTheCardinals);
         clock.Add(129.50f, DealTheTowers);
-        Look(129.55f, 133.30f, 0.2f, TakeTheFirstTowers);
+        clock.Every(0.2f, 129.55f, 133.30f, TakeTheFirstTowers);
         clock.Add(133.70f, DealTheSecondTowers);
         for (var wave = 0; wave < CometsAppearAt.Count; wave++)
         {
             var which = wave;
             clock.Add(CometsAppearAt[wave] + 0.06f, () => RunOn(which));
         }
-        Look(133.75f, 146.60f, 0.2f, TakeTheSecondTowers);
+        clock.Every(0.2f, 133.75f, 146.60f, TakeTheSecondTowers);
         clock.Add(142.90f, () => ai.Kbi(0f, PerRole.All.Where(role => world.Party.IsBotDriven(role) && At(world.Party.Living(role)).Length() > 10f).ToList()));
     }
 
@@ -65,14 +65,14 @@ public sealed partial class DsrP2KingThordanLpduAi
         if (world.Party.FirstHuman is { } human)
         {
             var stands = At(world.Party.Living(human));
-            var cardinal = Enumerable.Range(0, 4).OrderBy(one => Vector2.Distance(stands, Polar(one * 90f, PairsOut))).First();
-            if (cardinal != iceAt[human] && Vector2.Distance(stands, Polar(cardinal * 90f, PairsOut)) < 5f)
+            var cardinal = Enumerable.Range(0, 4).OrderBy(one => Vector2.Distance(stands, Compass.Polar(one * 90f, PairsOut))).First();
+            if (cardinal != iceAt[human] && Vector2.Distance(stands, Compass.Polar(cardinal * 90f, PairsOut)) < 5f)
             {
                 var other = iceAt.First(one => one.Key != human && IsASupport(one.Key) == IsASupport(human) && one.Value == cardinal).Key;
                 (iceAt[other], iceAt[human]) = (iceAt[human], cardinal);
             }
         }
-        Everyone(role => Polar(iceAt[role] * 90f, PairsOut), 0.2f);
+        Everyone(role => Compass.Polar(iceAt[role] * 90f, PairsOut), 0.2f);
     }
 
     private float FromTheCardinal(PartyRole role, DsrP2Tower tower) => MathF.Round(Turn(iceAt[role] * 90f, tower.Degrees));
@@ -109,9 +109,9 @@ public sealed partial class DsrP2KingThordanLpduAi
 
     private static Vector2 TowerSpot(DsrP2Tower tower)
     {
-        if (tower.Quadrant is not { } quadrant) return Polar(tower.Degrees, InnerTowerSpotOut);
+        if (tower.Quadrant is not { } quadrant) return Compass.Polar(tower.Degrees, InnerTowerSpotOut);
         var turn = MathF.Round(Turn(quadrant * 90f, tower.Degrees));
-        return Polar(quadrant * 90f + MathF.Sign(turn) * 25f, OuterTowerSpotOut);
+        return Compass.Polar(quadrant * 90f + MathF.Sign(turn) * 25f, OuterTowerSpotOut);
     }
 
     private void TakeTheFirstTowers()
@@ -124,9 +124,9 @@ public sealed partial class DsrP2KingThordanLpduAi
     {
         if (tower.Quadrant is not { } quadrant) return TowerSpot(tower);
         var cardinal = quadrant * 90f;
-        if (stands.Length() < PastTheFire - 0.4f) return Polar(cardinal, PastTheFire);
+        if (stands.Length() < PastTheFire - 0.4f) return Compass.Polar(cardinal, PastTheFire);
         var acrossTheIce = MathF.Sign(MathF.Round(Turn(cardinal, tower.Degrees))) * Turn(cardinal, Bearing(stands)) < -OnTheFarSideBy;
-        return acrossTheIce ? Polar(cardinal, PastTheIce) : TowerSpot(tower);
+        return acrossTheIce ? Compass.Polar(cardinal, PastTheIce) : TowerSpot(tower);
     }
 
     private DsrP2Tower? HeadsFor(PartyRole human)
@@ -178,14 +178,14 @@ public sealed partial class DsrP2KingThordanLpduAi
             }
             if (wave + 1 >= RunTurns.Count || !runs.TryGetValue(role, out var run)) continue;
             var turn = run.Turn >= RunTurns[^1] ? RunTurns[wave + 1] : run.Turn * (wave + 1) / (RunTurns.Count - 1);
-            Send(role, Polar(NextStop(run.From + turn, wave + 1), WallRun), 0.04f);
+            Send(role, Compass.Polar(NextStop(run.From + turn, wave + 1), WallRun), 0.04f);
         }
     }
 
     private float NextStop(float planned, int wave)
     {
         foreach (var turn in new[] { 0f, 4f, -4f, 8f, -8f, 12f, 16f, 20f })
-            if (state.Comets.All(comet => comet.Wave == wave || Vector2.Distance(comet.Position.Flat(), Polar(planned + turn, WallRun)) >= ClearOfAComet))
+            if (state.Comets.All(comet => comet.Wave == wave || Vector2.Distance(comet.Position.Flat(), Compass.Polar(planned + turn, WallRun)) >= ClearOfAComet))
                 return planned + turn;
         return planned;
     }
@@ -199,7 +199,7 @@ public sealed partial class DsrP2KingThordanLpduAi
             if (!world.Party.IsBotDriven(role) || world.Party.Living(role) is not { } member || !secondAt.TryGetValue(role, out var way)) continue;
             if (state.Prey.Contains(role) && wavesRun < CometsAppearAt.Count) continue;
             if (At(member).Length() > 10f) AlongTheWall(role, way * 45f, sprint: state.Prey.Contains(role));
-            else SendTo(role, Polar(way * 45f, RidesFrom), 0.1f);
+            else SendTo(role, Compass.Polar(way * 45f, RidesFrom), 0.1f);
         }
     }
 
@@ -216,6 +216,6 @@ public sealed partial class DsrP2KingThordanLpduAi
     {
         var from = Bearing(At(world.Party.Living(role)));
         var turn = Turn(from, degrees);
-        SendTo(role, Polar(from + Math.Clamp(turn, -AStepRound, AStepRound), WallRun), 0.08f, sprint);
+        SendTo(role, Compass.Polar(from + Math.Clamp(turn, -AStepRound, AStepRound), WallRun), 0.08f, sprint);
     }
 }

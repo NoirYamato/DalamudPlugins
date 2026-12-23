@@ -46,9 +46,6 @@ public sealed class DsrP5WrathOfTheHeavensAi : IScenarioAi<DsrP5WrathOfTheHeaven
 
     private Vector3 Rel(Vector2 spot) => Rel(spot.X, spot.Y);
 
-    private static Vector2 AtBearing(float degrees, float radius)
-        => Compass.AtBearing(degrees * MathF.PI / 180f, radius).Flat();
-
     private static IEnumerable<PartyRole> Lineup => Enum.GetValues<PartyRole>();
 
     private List<PartyRole> StackedOnVidofnirsSide() => Lineup.Where(r => !state.IsOuter(r)).ToList();
@@ -56,32 +53,32 @@ public sealed class DsrP5WrathOfTheHeavensAi : IScenarioAi<DsrP5WrathOfTheHeaven
     private List<PartyRole> ProteansOnVidofnirsSide() => StackedOnVidofnirsSide().Where(r => r != state.Cauterize).ToList();
 
     internal static Vector2? TankInFrontPartyBehindThordan(PartyRole role)
-        => role == PartyRole.MainTank ? new Vector2(0f, ThordanHitboxRadius) : AtBearing(((int)role - 4) * 15f, ThordanHitboxRadius);
+        => role == PartyRole.MainTank ? new Vector2(0f, ThordanHitboxRadius) : Compass.Polar(((int)role - 4) * 15f, ThordanHitboxRadius);
 
     private Vector3? WrathSpot(PartyRole role)
     {
-        if (role == state.IgnasseTether) return Rel(AtBearing(210f, WallRadius));
-        if (role == state.VellguineTether) return Rel(AtBearing(150f, WallRadius));
-        if (role == state.SkywardLeap) return Rel(AtBearing(295f, WallRadius));
+        if (role == state.IgnasseTether) return Rel(Compass.Polar(210f, WallRadius));
+        if (role == state.VellguineTether) return Rel(Compass.Polar(150f, WallRadius));
+        if (role == state.SkywardLeap) return Rel(Compass.Polar(295f, WallRadius));
         return Rel(19f, -3f + 1.5f * StackedOnVidofnirsSide().IndexOf(role));
     }
 
     private Vector3? ProteanSpot(PartyRole role)
     {
-        if (role == state.IgnasseTether) return Rel(AtBearing(270f, OuterProteanRadius));
-        if (role == state.VellguineTether) return Rel(AtBearing(225f, OuterProteanRadius));
-        if (role == state.SkywardLeap) return Rel(AtBearing(300f, OuterProteanRadius));
+        if (role == state.IgnasseTether) return Rel(Compass.Polar(270f, OuterProteanRadius));
+        if (role == state.VellguineTether) return Rel(Compass.Polar(225f, OuterProteanRadius));
+        if (role == state.SkywardLeap) return Rel(Compass.Polar(300f, OuterProteanRadius));
         if (role == state.Cauterize) return RelTowardGrinnaux(new Vector2(0f, 19.5f));
-        return RelTowardGrinnaux(AtBearing(ProteanBearing(role), PartyProteanRadius));
+        return RelTowardGrinnaux(Compass.Polar(ProteanBearing(role), PartyProteanRadius));
     }
 
     private float ProteanBearing(PartyRole role) => PartyProteanBearings[ProteansOnVidofnirsSide().IndexOf(role)];
 
-    private Vector3 FirstPuddleLaneSpot() => RelTowardGrinnaux(AtBearing(ProteanBearing(state.LiquidHeaven), PuddleLaneRadius));
+    private Vector3 FirstPuddleLaneSpot() => RelTowardGrinnaux(Compass.Polar(ProteanBearing(state.LiquidHeaven), PuddleLaneRadius));
 
     private Vector3 SecondPuddleLaneSpot() => RelTowardGrinnaux(SecondPuddleLanePoint());
 
-    private Vector2 SecondPuddleLanePoint() => AtBearing(ProteanBearing(state.LiquidHeaven) - 25f, PuddleLaneRadius);
+    private Vector2 SecondPuddleLanePoint() => Compass.Polar(ProteanBearing(state.LiquidHeaven) - 25f, PuddleLaneRadius);
 
     private Vector3 LastPuddleSpot() =>
         RelTowardGrinnaux(EmptyDimensionGroup + Vector2.Normalize(SecondPuddleLanePoint() - EmptyDimensionGroup) * 11f);

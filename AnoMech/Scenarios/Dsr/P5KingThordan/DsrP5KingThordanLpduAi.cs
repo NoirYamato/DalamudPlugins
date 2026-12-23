@@ -87,10 +87,10 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
     private static readonly Vector2[] East = [new(17.3f, -9.5f), new(18.7f, -5.5f), new(18.7f, 0.1f), new(18.3f, 4.2f), new(16.7f, 8.9f)];
     private static readonly Vector2[] EastStep = [new(14.2f, -6.8f), new(15.4f, -3.2f), new(14.6f, 0.6f), new(14.4f, 4.4f), new(13.6f, 7.5f)];
 
-    private static readonly Vector2 IgnasseCone = AtBearing(269f, 18.3f);
-    private static readonly Vector2 VellguineCone = AtBearing(232f, 18.1f);
-    private static readonly Vector2 BlueCone = AtBearing(313f, 18.9f);
-    private static readonly Vector2[] EastCones = [AtBearing(45f, 18f), AtBearing(74f, 15f), AtBearing(103f, 14f), AtBearing(134f, 17f)];
+    private static readonly Vector2 IgnasseCone = Compass.Polar(269f, 18.3f);
+    private static readonly Vector2 VellguineCone = Compass.Polar(232f, 18.1f);
+    private static readonly Vector2 BlueCone = Compass.Polar(313f, 18.9f);
+    private static readonly Vector2[] EastCones = [Compass.Polar(45f, 18f), Compass.Polar(74f, 15f), Compass.Polar(103f, 14f), Compass.Polar(134f, 17f)];
     private static readonly Vector2 CauterizeCone = new(0f, -19.4f);
 
     private static readonly float[] LiquidHeavenAt = [46.99f, 48.14f, 49.34f, 50.44f, 51.64f];
@@ -587,11 +587,5 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
         var east = Flat(north.Apply(Vector3.UnitX));
         var south = Flat(north.Apply(Vector3.UnitZ));
         return new Vector2(Vector2.Dot(spot, east), Vector2.Dot(spot, south));
-    }
-
-    private static Vector2 AtBearing(float degrees, float radius)
-    {
-        var angle = degrees * MathF.PI / 180f;
-        return new Vector2(MathF.Sin(angle), -MathF.Cos(angle)) * radius;
     }
 }

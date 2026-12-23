@@ -23,4 +23,10 @@ public sealed class PhaseClock(EventScheduler events, float startsAt = 0f, float
     {
         if (Plays(time)) events.Add(time - Now, action, file, line);
     }
+
+    // `action` again and again from one time to the other, `every` seconds apart.
+    public void Every(float every, float from, float until, Action action, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    {
+        for (var at = from; at <= until; at += every) Add(at, action, file, line);
+    }
 }

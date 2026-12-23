@@ -133,21 +133,12 @@ public sealed class DsrP5DeathOfTheHeavensAi : IScenarioAi<DsrP5DeathOfTheHeaven
 
     internal static void FaceAwayFromBothGazes(SimWorld world, Vector3 thordan, Direction eye)
     {
-        var gazes = new[] { thordan, eye.Apply(new Vector3(0f, 0f, -DsrConstants.Geometry.P5EyeRadius)) };
+        var eyeStands = eye.Apply(new Vector3(0f, 0f, -DsrConstants.Geometry.P5EyeRadius));
         foreach (var bot in world.Party.ActiveMembers().Where(world.Party.IsBotDriven))
         {
             bot.StopMoving();
-            var facing = Enumerable.Range(0, 72).Select(step => step * MathF.PI / 36f)
-                .MaxBy(angle => gazes.Min(gaze => AngleFrom(bot.Position, angle, gaze)));
-            bot.Face(bot.Position + new Vector3(MathF.Sin(facing), 0f, MathF.Cos(facing)));
+            bot.TurnTo(DsrGazes.AwayFromBoth(bot.Position, thordan, eyeStands));
         }
-    }
-
-    private static float AngleFrom(Vector3 from, float facing, Vector3 target)
-    {
-        var toTarget = MathF.Atan2(target.X - from.X, target.Z - from.Z);
-        var delta = MathF.Abs(toTarget - facing) % (2f * MathF.PI);
-        return delta > MathF.PI ? 2f * MathF.PI - delta : delta;
     }
 
     private Vector3? PuddleOrOwnSpokeAfterKnockback(PartyRole role)

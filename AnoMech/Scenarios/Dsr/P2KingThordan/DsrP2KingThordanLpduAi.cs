@@ -85,9 +85,9 @@ public sealed partial class DsrP2KingThordanLpduAi : IScenarioAi<DsrP2KingThorda
     {
         DsrP2KingThordanPart.Pull => BeforeThePull[role],
         DsrP2KingThordanPart.StrengthOfTheWard or DsrP2KingThordanPart.SanctityOfTheWard => InTheMiddle[role],
-        DsrP2KingThordanPart.SkywardLeap => Polar(OwnEnd(role), WalkedIn),
+        DsrP2KingThordanPart.SkywardLeap => Compass.Polar(OwnEnd(role), WalkedIn),
         DsrP2KingThordanPart.QuagaAndHeel => role.IsTank() ? AsTheBashLeftIt(role) : InTheMiddle[role],
-        DsrP2KingThordanPart.PreyAndComets => Polar(Home(role) * 90f, PairsOut),
+        DsrP2KingThordanPart.PreyAndComets => Compass.Polar(Home(role) * 90f, PairsOut),
         _ => BeforeUltimateEnd(role),
     };
 
@@ -116,8 +116,8 @@ public sealed partial class DsrP2KingThordanLpduAi : IScenarioAi<DsrP2KingThorda
         var front = Bearing(tank);
         var turn = Turn(front, Bearing(At(world.Party.Living(role)) - boss));
         return world.Party.FirstHuman == PartyRole.MainTank && MathF.Abs(turn) < InFrontOfHim
-            ? boss + Polar(front + (turn < 0f ? -90f : 90f), RoundHimAt)
-            : boss + Polar(front + 180f, PartyBehind);
+            ? boss + Compass.Polar(front + (turn < 0f ? -90f : 90f), RoundHimAt)
+            : boss + Compass.Polar(front + 180f, PartyBehind);
     }
 
     private Vector2? AsideFromTheCones(PartyRole role, int way)
@@ -125,7 +125,7 @@ public sealed partial class DsrP2KingThordanLpduAi : IScenarioAi<DsrP2KingThorda
         if (world.Party.Living(role) is not { } member || state.LockedCones.Count == 0) return null;
         var boss = At(state.Thordan);
         var from = At(member) - boss;
-        return boss + Polar(ClearBearing(Bearing(from), way), MathF.Max(from.Length(), TankInFront));
+        return boss + Compass.Polar(ClearBearing(Bearing(from), way), MathF.Max(from.Length(), TankInFront));
     }
 
     private float ClearBearing(float from, int way)
@@ -141,27 +141,27 @@ public sealed partial class DsrP2KingThordanLpduAi : IScenarioAi<DsrP2KingThorda
 
     private void QuagaAndHeel()
     {
-        Look(62.05f, 73.2f, 0.4f, () => Everyone(RoundHim, 0.25f));
-        Look(73.40f, 81.9f, 0.3f, () => Everyone(role => role == PartyRole.OffTank ? FromTheTank(90f, OffTankSpotOut) : RoundHim(role), 0.1f));
+        clock.Every(0.4f, 62.05f, 73.2f, () => Everyone(RoundHim, 0.25f));
+        clock.Every(0.3f, 73.40f, 81.9f, () => Everyone(role => role == PartyRole.OffTank ? FromTheTank(90f, OffTankSpotOut) : RoundHim(role), 0.1f));
         clock.Add(75.00f, () => Provoke(PartyRole.OffTank));
         clock.Add(82.00f, () =>
         {
             if (world.Party.Living(PartyRole.MainTank) is { } tank && !tank.ActiveStatuses.Any(status => status.StatusId == StatusId.SlashingResistanceDown))
                 Provoke(PartyRole.MainTank);
         });
-        Look(82.30f, 88.50f, 0.3f, () => Everyone(role => role == PartyRole.OffTank && state.Thordan?.Target == world.Party.Living(role) ? null : RoundHim(role), 0.1f));
+        clock.Every(0.3f, 82.30f, 88.50f, () => Everyone(role => role == PartyRole.OffTank && state.Thordan?.Target == world.Party.Living(role) ? null : RoundHim(role), 0.1f));
     }
 
     private Vector2? RoundHim(PartyRole role) => FromTheTank(Bearing(InTheMiddle[role]), InTheMiddle[role].Length());
 
     private Vector2? FromTheTank(float turn, float radius)
     {
-        if (!HasAHumanMainTank) return Polar(turn, radius);
+        if (!HasAHumanMainTank) return Compass.Polar(turn, radius);
         var boss = At(state.Thordan);
         var tank = At(state.Thordan?.Target) - boss;
         if (state.Thordan!.Target == world.Party.Living(PartyRole.MainTank) && tank.Length() > 1f && MathF.Abs(Turn(tanksBearing, Bearing(tank))) > WorthATurn)
             tanksBearing = Bearing(tank);
-        return boss + Polar(tanksBearing + turn, radius);
+        return boss + Compass.Polar(tanksBearing + turn, radius);
     }
 
     private bool HasAHumanMainTank => world.Party.FirstHuman == PartyRole.MainTank && state.Thordan is { Targetable: true };
@@ -211,7 +211,7 @@ public sealed partial class DsrP2KingThordanLpduAi : IScenarioAi<DsrP2KingThorda
                 var side = swing == DsrP2Swing.RightFirst ? 1f : -1f;
                 var round = clock.Now - barStarted < FirstSwingLandsAfter ? SwingWaitsAt : SwingStepsTo;
                 var front = Bearing(new Vector2(MathF.Sin(thordan.Rotation), MathF.Cos(thordan.Rotation)));
-                Everyone(_ => At(thordan) + Polar(front + side * round, SwingStandsOut), 0.15f);
+                Everyone(_ => At(thordan) + Compass.Polar(front + side * round, SwingStandsOut), 0.15f);
             });
         }
     }
@@ -237,11 +237,6 @@ public sealed partial class DsrP2KingThordanLpduAi : IScenarioAi<DsrP2KingThorda
         sentTo[role] = spot;
         if (sprint && !sprinted.Add(role)) world.Party.Living(role)?.MoveTo(spot.OnTheFloor(), AiManager.SprintSpeed);
         else ai.Move(0f, () => AiMove.Single(role, spot), jitter, sprint: sprint);
-    }
-
-    private void Look(float from, float until, float every, Action look)
-    {
-        for (var at = from; at <= until; at += every) clock.Add(at, look);
     }
 
     private static Dictionary<PartyRole, T> Cheapest<T>(IReadOnlyList<PartyRole> roles, IReadOnlyList<T> spots, Func<PartyRole, T, float> cost) where T : notnull
@@ -271,8 +266,6 @@ public sealed partial class DsrP2KingThordanLpduAi : IScenarioAi<DsrP2KingThorda
             if (had is not null) given[other] = had;
         given[role] = to;
     }
-
-    private static Vector2 Polar(float degrees, float radius) => DsrP2Constants.At(degrees, radius).Flat();
 
     private static float Bearing(Vector2 spot) => DegreesOf(spot.OnTheFloor());
 

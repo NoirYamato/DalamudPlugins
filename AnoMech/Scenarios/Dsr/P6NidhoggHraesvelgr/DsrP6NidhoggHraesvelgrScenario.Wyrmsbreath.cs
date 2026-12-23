@@ -134,7 +134,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
         foreach (var member in boiling) member.AddStatus(P6StatusId.Boiling, DebuffLasts).ShownSource = nidhogg?.GameObjectId;
         foreach (var member in freezing) member.AddStatus(P6StatusId.Freezing, DebuffLasts).ShownSource = hraesvelgr?.GameObjectId;
         if (turn == 0 && boiling.Count + freezing.Count > 0)
-            world.Fail($"{Seats(boiling.Concat(freezing))}: took one breath alone; each pair stands in one fire and one ice, which cancel");
+            world.Fail($"{DsrMistakes.Names(boiling.Concat(freezing))}: took one breath alone; each pair stands in one fire and one ice, which cancel");
     }
 
     private void BothOrbs()

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Core.EnemyActions;
+using AnoMech.Core.Game.Party;
 using AnoMech.Core.Game;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
@@ -44,6 +45,8 @@ public sealed class DsrMistakes(SimWorld world)
         caught.Clear();
     }
 
-    private static string Names(IEnumerable<SimCharacter> members)
-        => string.Join(", ", members.OfType<ISimPartyMember>().Select(member => member.Role).Distinct().Order().Select(SettingsGrid.RoleLabel));
+    // As a failed run names them.
+    public static string Names(IEnumerable<SimCharacter> members) => Names(members.OfType<ISimPartyMember>().Select(member => member.Role));
+
+    public static string Names(IEnumerable<PartyRole> seats) => string.Join(", ", seats.Distinct().Order().Select(SettingsGrid.RoleLabel));
 }

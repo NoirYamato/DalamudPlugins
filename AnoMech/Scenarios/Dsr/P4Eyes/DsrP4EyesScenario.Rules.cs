@@ -77,7 +77,7 @@ public sealed partial class DsrP4EyesScenario
             if (reds.Count + blues.Count > 0) ShowHealth();
         });
         if (blueMayNot is not null && blues.Count > 0)
-            world.Fail($"{Names(blues)}: took {blueMayNot} on a blue chain, which heals the blue eye by {heals * blues.Count:0}%");
+            world.Fail($"{DsrMistakes.Names(blues)}: took {blueMayNot} on a blue chain, which heals the blue eye by {heals * blues.Count:0}%");
     }
 
     // One can be healed through, two at once can't.
@@ -95,8 +95,8 @@ public sealed partial class DsrP4EyesScenario
             var reds = state.Chains.With(DsrP4Chain.Red).Where(role => party.Living(role) is not null).ToList();
             var burning = reds.Where(role => party.Living(role)!.HasStatus(StatusId.FireResistanceDownII)).ToList();
             var free = reds.Except(burning).Where(role => orb.At.FlatDistance(party.Living(role)!.Position) > P4Geometry.OrbRadius).ToList();
-            var why = free.Count > 0 ? $"; {Names(free)} had red and no burn, and stood elsewhere"
-                : !yellow && burning.Count > 0 ? $"; {Names(burning)} still burned and had passed the red chain to nobody"
+            var why = free.Count > 0 ? $"; {DsrMistakes.Names(free)} had red and no burn, and stood elsewhere"
+                : !yellow && burning.Count > 0 ? $"; {DsrMistakes.Names(burning)} still burned and had passed the red chain to nobody"
                 : "";
             world.Announce($"The {orb.Name} was left up. It takes {(yellow ? "two red players" : "one red player")} without a burn{why}.");
         }
@@ -112,11 +112,9 @@ public sealed partial class DsrP4EyesScenario
         void Missed(ushort status, string what)
         {
             var missing = PerRole.All.Where(role => party.Living(role) is { } member && !member.HasStatus(status)).ToList();
-            if (missing.Count > 0) world.Fail($"{Names(missing)}: missed {what}");
+            if (missing.Count > 0) world.Fail($"{DsrMistakes.Names(missing)}: missed {what}");
         }
     }
-
-    private static string Names(IEnumerable<PartyRole> roles) => string.Join(", ", roles.Order().Select(SettingsGrid.RoleLabel));
 
     // Two different red players, each clone on top of its own and turned as it is.
     private void PlaceClones(int dive)

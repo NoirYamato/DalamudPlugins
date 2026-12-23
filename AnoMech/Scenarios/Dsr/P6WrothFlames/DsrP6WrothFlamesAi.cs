@@ -16,7 +16,7 @@ public sealed class DsrP6WrothFlamesAi : IScenarioAi<DsrP6WrothFlamesState>
 
     private const float StackSpread = 0.3f;
     private const float Jitter = 0.05f;
-    private const float FireClearance = 7f;
+    internal const float FireClearance = 7f;
     private const float MiddleClearRadius = 7f;
 
     // As for a stack on the south edge: away from its fires, so mirrored when it went north.
@@ -58,10 +58,10 @@ public sealed class DsrP6WrothFlamesAi : IScenarioAi<DsrP6WrothFlamesState>
         ai.Move(0.5f, () => AiMove.Stack(Vector2.Zero, StackSpread), jitter: Jitter);
         ai.Automarker(7.0f, () => signs);
         ai.Move(8.0f, () => AiMove.Stack(AkhMornSpot(-20.5f, 15f), StackSpread), jitter: Jitter, arrivalTime: 14.7f);
-        ai.Move(16.45f, () => AiMove.Stack(ClearOfFires(AkhMornSpot(-13f, 15f)), StackSpread), jitter: Jitter);
-        ai.Move(18.08f, () => AiMove.Stack(ClearOfFires(AkhMornSpot(-5.6f, 13.6f)), StackSpread), jitter: Jitter);
-        ai.Move(19.65f, () => AiMove.Stack(ClearOfFires(AkhMornSpot(0.4f, 9.1f)), StackSpread), jitter: Jitter, sprint: true);
-        ai.Move(21.18f, () => AiMove.Stack(ClearOfFires(AkhMornSpot(0.4f, 1.6f)), StackSpread), jitter: Jitter);
+        ai.Move(16.45f, () => AiMove.Stack(ClearOfFires(world, AkhMornSpot(-13f, 15f)), StackSpread), jitter: Jitter);
+        ai.Move(18.08f, () => AiMove.Stack(ClearOfFires(world, AkhMornSpot(-5.6f, 13.6f)), StackSpread), jitter: Jitter);
+        ai.Move(19.65f, () => AiMove.Stack(ClearOfFires(world, AkhMornSpot(0.4f, 9.1f)), StackSpread), jitter: Jitter, sprint: true);
+        ai.Move(21.18f, () => AiMove.Stack(ClearOfFires(world, AkhMornSpot(0.4f, 1.6f)), StackSpread), jitter: Jitter);
         ai.Move(23.4f, FlameSpots, jitter: Jitter, arrivalTime: 27.4f);
         ai.Automarker(29.1f, () => []);
         ai.Move(29.3f, TanksPassMortalVowInTheMiddle, jitter: Jitter, arrivalTime: 32.6f);
@@ -87,12 +87,15 @@ public sealed class DsrP6WrothFlamesAi : IScenarioAi<DsrP6WrothFlamesState>
         return marks;
     }
 
+    internal static IEnumerable<Vector2> Fires(SimWorld world)
+        => world.Children.OfType<SimEventObject>().Where(o => o.IsAlive && o.EObjRowId == DsrConstants.EObjId.AkhMornFire).Select(fire => fire.Position.Flat());
+
     // A fire drops under whoever Akh Morn targeted, the player included, wherever they stand.
-    private Vector2 ClearOfFires(Vector2 spot)
+    internal static Vector2 ClearOfFires(SimWorld world, Vector2 spot)
     {
-        foreach (var fire in world.Children.OfType<SimEventObject>().Where(o => o.IsAlive && o.EObjRowId == DsrConstants.EObjId.AkhMornFire))
+        foreach (var fire in Fires(world))
         {
-            var away = spot - fire.Position.Flat();
+            var away = spot - fire;
             if (away.Length() < FireClearance)
                 spot += (away.LengthSquared() > 0.01f ? Vector2.Normalize(away) : Vector2.UnitX) * (FireClearance - away.Length());
         }

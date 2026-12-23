@@ -41,18 +41,18 @@ public sealed partial class DsrP2KingThordanLpduAi
     private void FirstHalfOfStrength()
     {
         clock.Add(34.75f, () => Everyone(role => OnTheLine(role), 0.12f));
-        clock.Add(42.68f, () => Everyone(role => GoesInAt(role) < 43f ? Polar(OwnEnd(role), WalkedIn) : WaitsForItsRing(role), 0.1f));
-        clock.Add(44.36f, () => Everyone(role => GoesInAt(role) < 45f ? Polar(OwnEnd(role), WalkedIn) : null, 0.1f));
-        clock.Add(46.23f, () => Everyone(role => Polar(OwnEnd(role), WalkedIn), 0.1f));
+        clock.Add(42.68f, () => Everyone(role => GoesInAt(role) < 43f ? Compass.Polar(OwnEnd(role), WalkedIn) : WaitsForItsRing(role), 0.1f));
+        clock.Add(44.36f, () => Everyone(role => GoesInAt(role) < 45f ? Compass.Polar(OwnEnd(role), WalkedIn) : null, 0.1f));
+        clock.Add(46.23f, () => Everyone(role => Compass.Polar(OwnEnd(role), WalkedIn), 0.1f));
         clock.Add(47.72f, () => Everyone(role => AsideFromTheCones(role, role is PartyRole.PhysRangedDps or PartyRole.CasterDps ? -1 : 1), 0.1f));
     }
 
     private Vector2 OnTheLine(PartyRole role) => role switch
     {
-        PartyRole.MainTank or PartyRole.OffTank => Polar(OwnEnd(role), 20.2f),
-        PartyRole.RegenHealer or PartyRole.ShieldHealer => Polar(OwnEnd(role), 13.7f),
-        PartyRole.MeleeDpsA or PartyRole.MeleeDpsB => Polar(OwnEnd(role) + 18f, 19.7f),
-        _ => Polar(OwnEnd(role) - 18f, 20f),
+        PartyRole.MainTank or PartyRole.OffTank => Compass.Polar(OwnEnd(role), 20.2f),
+        PartyRole.RegenHealer or PartyRole.ShieldHealer => Compass.Polar(OwnEnd(role), 13.7f),
+        PartyRole.MeleeDpsA or PartyRole.MeleeDpsB => Compass.Polar(OwnEnd(role) + 18f, 19.7f),
+        _ => Compass.Polar(OwnEnd(role) - 18f, 20f),
     };
 
     private int GuerriqueFrom(PartyRole role) => (int)MathF.Round(MathF.Abs(Turn(OwnEnd(role), state.GuerriqueAt)));
@@ -67,25 +67,25 @@ public sealed partial class DsrP2KingThordanLpduAi
     private Vector2 WaitsForItsRing(PartyRole role) => GuerriqueFrom(role) switch
     {
         0 => OnTheLine(role),
-        <= 45 => Polar(OwnEnd(role), 17.5f),
-        <= 90 => Polar(OwnEnd(role), 13.5f),
-        <= 135 => Polar(OwnEnd(role), 12.8f),
-        _ => Polar(OwnEnd(role), 11.6f),
+        <= 45 => Compass.Polar(OwnEnd(role), 17.5f),
+        <= 90 => Compass.Polar(OwnEnd(role), 13.5f),
+        <= 135 => Compass.Polar(OwnEnd(role), 12.8f),
+        _ => Compass.Polar(OwnEnd(role), 11.6f),
     };
 
     private void SecondHalfOfStrength()
     {
         clock.Add(50.30f, () => Everyone(role => role.IsTank() ? WaitsForItsTether(role) : state.Leapt.Contains(role) ? null : FromHim(0f, UnderHimOut), 0.12f));
-        Look(50.30f, 57.90f, 0.3f, TakeTheLeaps);
-        Look(53.80f, 58.60f, 0.2f, () =>
+        clock.Every(0.3f, 50.30f, 57.90f, TakeTheLeaps);
+        clock.Every(0.2f, 53.80f, 58.60f, () =>
         {
             TakeATether(PartyRole.MainTank);
             TakeATether(PartyRole.OffTank);
         });
-        Look(59.15f, 61.70f, 0.2f, TakeTheTowers);
+        clock.Every(0.2f, 59.15f, 61.70f, TakeTheTowers);
     }
 
-    private Vector2 FromHim(float turn, float radius) => Polar(state.LandsAt + turn, radius);
+    private Vector2 FromHim(float turn, float radius) => Compass.Polar(state.LandsAt + turn, radius);
 
     private Vector2 AsTheBashLeftIt(PartyRole tank) => FromHim(tank == PartyRole.MainTank ? TankEndTurn : -TankEndTurn, TankEndOut);
 

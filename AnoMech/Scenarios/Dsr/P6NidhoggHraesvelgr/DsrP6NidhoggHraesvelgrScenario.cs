@@ -300,7 +300,4 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario : IScenario, IStartsF
         });
         clock.Add(HraesvelgrFalls, () => hraesvelgr?.Defeat(CorpsesFadeAfter));
     }
-
-    private static string Seats(IEnumerable<SimCharacter> members)
-        => string.Join(", ", members.OfType<ISimPartyMember>().Select(member => member.Role).Order().Select(SettingsGrid.RoleLabel));
 }

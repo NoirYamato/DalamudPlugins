@@ -20,7 +20,6 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
     public string? Group => "EU";
 
     private const float LookEvery = 0.25f;
-    private const float FireClearance = 7f;
     private const float VowClearance = 6.5f;
     private const float VowSteppedOff = 7.2f;
     private const float TakerSteppedOff = 5.9f;
@@ -83,10 +82,10 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
 
         Go(moves, 61.0f, () => Stacked(Vector2.Zero));
         Go(moves, 69.9f, () => Stacked(AkhMornSpot(20f, 14.1f)), jitter: 0.05f);
-        Go(moves, 77.85f, () => Stacked(ClearOfFires(AkhMornSpot(11.5f, 14.2f))), jitter: 0.05f);
-        Go(moves, 79.41f, () => Stacked(ClearOfFires(AkhMornSpot(3f, 12.5f))), jitter: 0.05f);
-        Go(moves, 80.97f, () => Stacked(ClearOfFires(AkhMornSpot(-2.5f, 12f))), jitter: 0.05f);
-        Go(moves, 81.95f, () => Stacked(ClearOfFires(AkhMornSpot(-0.4f, 1.6f))), jitter: 0.05f);
+        Go(moves, 77.85f, () => Stacked(DsrP6WrothFlamesAi.ClearOfFires(world, AkhMornSpot(11.5f, 14.2f))), jitter: 0.05f);
+        Go(moves, 79.41f, () => Stacked(DsrP6WrothFlamesAi.ClearOfFires(world, AkhMornSpot(3f, 12.5f))), jitter: 0.05f);
+        Go(moves, 80.97f, () => Stacked(DsrP6WrothFlamesAi.ClearOfFires(world, AkhMornSpot(-2.5f, 12f))), jitter: 0.05f);
+        Go(moves, 81.95f, () => Stacked(DsrP6WrothFlamesAi.ClearOfFires(world, AkhMornSpot(-0.4f, 1.6f))), jitter: 0.05f);
         Go(moves, 84.4f, FlameLine, sprint: true);
         Follow(86.4f, 88.9f, FlameLineRoundTheHuman);
 
@@ -127,11 +126,10 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
 
     private void Follow(float from, float until, Func<Plan> plan)
     {
-        for (var at = from; at <= until; at += LookEvery)
-            clock.Add(at, () =>
-            {
-                foreach (var (role, spot) in plan()) Send(role, spot);
-            });
+        clock.Every(LookEvery, from, until, () =>
+        {
+            foreach (var (role, spot) in plan()) Send(role, spot);
+        });
     }
 
     private void Send(PartyRole role, Vector2 to)
@@ -270,20 +268,6 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
 
     private static Plan Stacked(Vector2 centre)
         => PerRole.All.Select((role, slot) => (role, slot)).ToDictionary(one => one.role, one => centre + Around(one.slot, 8) * 0.3f);
-
-    private Vector2 ClearOfFires(Vector2 spot)
-    {
-        foreach (var fire in Fires())
-        {
-            var away = spot - fire;
-            if (away.Length() < FireClearance)
-                spot += (away.LengthSquared() > 0.01f ? Vector2.Normalize(away) : Vector2.UnitX) * (FireClearance - away.Length());
-        }
-        return spot;
-    }
-
-    private IEnumerable<Vector2> Fires()
-        => world.Children.OfType<SimEventObject>().Where(o => o.IsAlive && o.EObjRowId == EObjId.AkhMornFire).Select(fire => fire.Position.Flat());
 
     private Plan FlameLine()
     {
@@ -460,7 +444,7 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
     private Vector2 SteppedOff(Vector2 bound, Vector2 at, float away)
         => Enumerable.Range(0, 24).Select(nth => at + Around(nth, 24) * away)
             .Where(spot => MathF.Max(MathF.Abs(spot.X), MathF.Abs(spot.Y)) < InsideTheWalls)
-            .OrderBy(spot => Fires().Count(fire => Vector2.Distance(fire, spot) < FireClearance)).ThenBy(spot => Vector2.Distance(spot, bound)).First();
+            .OrderBy(spot => DsrP6WrothFlamesAi.Fires(world).Count(fire => Vector2.Distance(fire, spot) < DsrP6WrothFlamesAi.FireClearance)).ThenBy(spot => Vector2.Distance(spot, bound)).First();
 
     private static Vector2 Side(Vector2 spot, float south) => spot with { Y = spot.Y * south };
 

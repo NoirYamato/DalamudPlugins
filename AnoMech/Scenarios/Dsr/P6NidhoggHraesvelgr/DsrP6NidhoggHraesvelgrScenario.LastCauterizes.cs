@@ -89,7 +89,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
                 && Vector3.Distance(member.Position, before.At) <= StepCountsFrom) continue;
             underPyretic[member] = new UnderPyretic(member.Position, elapsed + PyreticBurnsEvery, before.Burns + 1, before.Swung || swings);
             if (before.Burns > 0) member.DieOfStatus(P6StatusId.Pyretic, "acted or moved twice under it");
-            else world.Fail($"{Seats([member])}: acted or moved under Pyretic; from Boiling's end until Hraesvelgr's Cauterize do nothing at all, auto-attack off too");
+            else world.Fail($"{DsrMistakes.Names([member])}: acted or moved under Pyretic; from Boiling's end until Hraesvelgr's Cauterize do nothing at all, auto-attack off too");
         }
     }
 

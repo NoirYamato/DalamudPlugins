@@ -345,5 +345,8 @@ public static class Compass
     public static Vector3 AtBearing(float bearing, float radius) =>
         new(MathF.Sin(bearing) * radius, 0f, -MathF.Cos(bearing) * radius);
 
+    // `degrees` from north, clockwise.
+    public static Vector2 Polar(float degrees, float radius) => AtBearing(degrees * MathF.PI / 180f, radius).Flat();
+
     public static float BearingOf(Vector3 position) => MathF.Atan2(position.X, -position.Z);
 }

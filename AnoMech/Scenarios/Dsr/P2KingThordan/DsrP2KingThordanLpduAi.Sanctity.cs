@@ -26,11 +26,11 @@ public sealed partial class DsrP2KingThordanLpduAi
     private void FirstHalfOfSanctity()
     {
         clock.Add(88.90f, () => Everyone(role => InTheMiddle[role], 0.2f));
-        clock.Add(102.60f, () => Everyone(role => Polar(Axis(DsrLpdu.InGroupOne(role)), SidesOut), 0.3f));
-        Look(103.90f, 110.00f, 0.3f, TakeTheSides);
+        clock.Add(102.60f, () => Everyone(role => Compass.Polar(Axis(DsrLpdu.InGroupOne(role)), SidesOut), 0.3f));
+        clock.Every(0.3f, 103.90f, 110.00f, TakeTheSides);
         foreach (var at in new[] { 110.40f, 110.90f, 111.25f }) clock.Add(at, LookAwayFromBoth);
         clock.Add(TheSphereInFrontBurstsEarly ? 114.55f : 115.70f,
-            () => Everyone(role => Polar(Axis(GoesAway(role)) + SecondBladeSpot * state.BladesTurn, WallSpotOut), 0.15f));
+            () => Everyone(role => Compass.Polar(Axis(GoesAway(role)) + SecondBladeSpot * state.BladesTurn, WallSpotOut), 0.15f));
     }
 
     private bool TheSphereInFrontBurstsEarly
@@ -44,10 +44,10 @@ public sealed partial class DsrP2KingThordanLpduAi
         {
             var stands = At(world.Party.Living(human));
             if (humanWas is { } was && Vector2.Distance(was, stands) < 0.4f && stands.Length() > 8f)
-                humanStays = (human, Vector2.Dot(stands, Polar(Axis(true), 1f)) > 0f);
+                humanStays = (human, Vector2.Dot(stands, Compass.Polar(Axis(true), 1f)) > 0f);
             humanWas = stands;
         }
-        Everyone(role => Polar(Axis(GoesAway(role)) + FirstBladeSpot * state.BladesTurn, WallSpotOut), 0.15f);
+        Everyone(role => Compass.Polar(Axis(GoesAway(role)) + FirstBladeSpot * state.BladesTurn, WallSpotOut), 0.15f);
     }
 
     private bool HasASword(PartyRole role) => role == state.FirstSword || role == state.SecondSword;
@@ -68,11 +68,7 @@ public sealed partial class DsrP2KingThordanLpduAi
         foreach (var role in PerRole.All)
         {
             if (!world.Party.IsBotDriven(role) || world.Party.Living(role) is not { } member) continue;
-            var thordan = Vector2.Normalize(Polar(state.GazeAt, P2Geometry.GazeOut) - At(member));
-            var eye = Vector2.Normalize(Polar(state.EyeAt, P2Geometry.EyeOut) - At(member));
-            var between = thordan + eye;
-            var away = between.Length() < 0.05f ? new Vector2(-thordan.Y, thordan.X) : -between;
-            member.TurnTo(MathF.Atan2(away.X, away.Y));
+            member.TurnTo(DsrGazes.AwayFromBoth(member.Position, DsrP2Constants.At(state.GazeAt, P2Geometry.GazeOut), DsrP2Constants.At(state.EyeAt, P2Geometry.EyeOut)));
         }
     }
 }
