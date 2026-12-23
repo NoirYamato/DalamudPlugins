@@ -1,9 +1,11 @@
 using System.Globalization;
 using System.Numerics;
 using AnoMech.Core;
+using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Dsr;
 using AnoMech.Scenarios.Dsr.P5DeathOfTheHeavens;
@@ -143,7 +145,7 @@ public class DsrP5KingThordanScenarioTests
             Assert.That(Gains(run, StatusId.LightOfAscalon), Is.EqualTo(new[] { 10.70f }).Within(0.1f));
             Assert.That(Gains(run, StatusId.Thunderstruck), Is.EqualTo(new[] { 39.2f, 39.2f }).Within(0.1f));
             Assert.That(Gains(run, StatusId.MagicVulnerabilityUp), Is.EqualTo(new[] { 40.68f, 40.68f, 40.68f }).Within(0.1f));
-            Assert.That(Gains(run, StatusId.Doom), Has.Count.EqualTo(4).And.All.InRange(96.56f, 98.7f));
+            Assert.That(Gains(run, StatusId.Doom), Has.Count.EqualTo(4).And.All.EqualTo(97.09f).Within(0.1f));
             Assert.That(Gains(run, P5StatusId.SlashingResistanceDown), Is.EqualTo(new[] { 72.4f, 155.1f }).Within(0.15f));
             Assert.That(Losses(run, StatusId.Thunderstruck), Is.EqualTo(new[] { 54.28f, 54.28f }).Within(0.15f));
             Assert.That(Losses(run, StatusId.BurningChains), Has.Count.EqualTo(8).And.All.InRange(119.5f, 122.5f), "broken by walking out");
@@ -154,6 +156,22 @@ public class DsrP5KingThordanScenarioTests
             Assert.That(run.Rows.Where(r => r["kind"] == "bgm").Select(r => (r["id"], MathF.Round(Time(r) + run.StartsAt))).Skip(2),
                 Is.EqualTo(new[] { ("925", -1f), ("1", 183f) }), "his music in as he lands and out after he yields");
         });
+    }
+
+    // He turns to nobody from the moment he calls his knights, the first time or the second, until the Heavens are over.
+    [Test]
+    public void HeFacesTheTankHeWasOnAsHeCallsHisKnights([Values] DsrP5TankPlan plan)
+    {
+        var tanks = new List<Vector2>();
+        var faces = new List<Vector2>();
+        Play(null, Random.Shared.Next(), o => o.TankPlan = plan, Part.Death, stopAt: 85.5f, probe: p =>
+        {
+            var king = Scenario(p).State!.King!;
+            if (new[] { 20.5f, 80.8f }.Any(at => p.Crossed(In(Part.Opening, at)))) tanks.Add(Vector2.Normalize(Flat(king.Target!.Position)));
+            if (new[] { 24.7f, 85f }.Any(at => p.Crossed(In(Part.Opening, at)))) faces.Add(new(MathF.Sin(king.Enemy!.Rotation), MathF.Cos(king.Enemy!.Rotation)));
+        });
+        Assert.That(tanks, Has.Count.EqualTo(2));
+        Assert.That(faces.Zip(tanks, Vector2.Dot), Is.All.GreaterThan(MathF.Cos(15f * MathF.PI / 180f)));
     }
 
     // ---- LPDU's spots at each hit
@@ -339,6 +357,15 @@ public class DsrP5KingThordanScenarioTests
             .FreezeAt(In(Part.Wrath, 47.5f))
             .ShouldDieOfStatus(StatusId.Burns, MeleeDpsB);
 
+    // Where nobody can die: once for each stay in one, not on every frame of it.
+    [Test]
+    public void LiquidHeavenIsSaidOnceOfAStayInItsPuddle()
+    {
+        var run = Broken(Part.Wrath, MeleeDpsB, until: 57f, godMode: true,
+            moves: [(47.5f, null, null), (52f, new(-14f, 0f), null), (53f, Bearing(74f) * 15f, null), (54f, new(-14f, 0f), null)]);
+        Assert.That(run.Warnings.Count(warning => warning.Contains($"{MeleeDpsB}") && warning.Contains("Liquid Heaven puddle")), Is.EqualTo(2), run.ToString);
+    }
+
     // Both dragons aim at where the marked player stands at 47.83.
     [Test]
     public void TheMarkedPlayerStayingAtTheRimDies()
@@ -364,6 +391,24 @@ public class DsrP5KingThordanScenarioTests
             .WithMitigationChecks()
             .FreezeAt(In(Part.Quaga, 63.5f))
             .ShouldKill(P5ActionId.HeavenlyHeel, MainTank);
+
+    // Its status ids, for Heavenly Heel and then for the Mights, which a shield is spent on the first of.
+    private static readonly TestCaseData[] LpdusTankSheet =
+    [
+        new TestCaseData(new ushort[] { 3829, 2674, 2675 }, Array.Empty<ushort>()).SetName("{m}(Sentinel and Holy Sheltron)"),
+        new TestCaseData(new ushort[] { 1832, 2683, 2684 }, Array.Empty<ushort>()).SetName("{m}(Camouflage and Heart of Corundum)"),
+        new TestCaseData(new ushort[] { 1191, 2678, 2679 }, new ushort[] { 2680 }).SetName("{m}(Rampart and Bloodwhetting)"),
+        new TestCaseData(new ushort[] { 87, 2678, 2679 }, new ushort[] { 2680 }).SetName("{m}(Thrill of Battle and Bloodwhetting)"),
+        new TestCaseData(new ushort[] { 1191, 2682 }, new ushort[] { 1178 }).SetName("{m}(Rampart, Oblation and The Blackest Night)"),
+    ];
+
+    [TestCaseSource(nameof(LpdusTankSheet))]
+    public void EachSetOfLpdusTankSheetLivesThroughTheBusters(ushort[] cooldowns, ushort[] shields)
+        => Assert.Multiple(() =>
+        {
+            Assert.That(Mitigation.Effective([.. cooldowns, .. shields], new DamageType(1, 0)), Is.GreaterThan(DsrP5Actions.HeavenlyHeelMitigation));
+            Assert.That(Mitigation.Effective(cooldowns, new DamageType(1, 0)), Is.GreaterThan(DsrP5Actions.AscalonsMightMitigation));
+        });
 
     [Test]
     public void WithoutASwapTheTankWhoTookHeavenlyHeelDiesToTheMights()
@@ -445,6 +490,8 @@ public class DsrP5KingThordanScenarioTests
     public void EveryDealKeepsToTheFightsLimits()
     {
         var struckAndMarked = 0;
+        var struckAndCauterized = 0;
+        var struck = PerRole.All.ToDictionary(seat => seat, _ => 0);
         var altarOnTheMarkedPlayer = 0;
         var eyes = new HashSet<int>();
         for (var seed = 0; seed < 1500; seed++)
@@ -458,6 +505,8 @@ public class DsrP5KingThordanScenarioTests
             Assert.That(outer.Append(wrath.Cauterize), Does.Contain(wrath.AltarFlare));
             Assert.That(wrath.Thunderstruck, Does.Not.Contain(wrath.AltarFlare).And.Not.Contain(wrath.LiquidHeaven));
             if (wrath.Thunderstruck.Any(outer.Contains)) struckAndMarked++;
+            if (wrath.Thunderstruck.Contains(wrath.Cauterize)) struckAndCauterized++;
+            foreach (var seat in wrath.Thunderstruck) struck[seat]++;
             if (wrath.AltarFlare == wrath.Cauterize) altarOnTheMarkedPlayer++;
 
             var line = DsrP5Deal.Line(MainTank, new Overrides());
@@ -477,8 +526,11 @@ public class DsrP5KingThordanScenarioTests
         }
         Assert.Multiple(() =>
         {
-            Assert.That(struckAndMarked / 1500f, Is.InRange(0.5f, 0.75f), "Thunderstruck on a tether or the blue marker as often as chance has it");
-            Assert.That(altarOnTheMarkedPlayer / 1500f, Is.InRange(0.15f, 0.4f), "Altar Flare on the Cauterize player");
+            // Any two of the eight: 1 - C(5,2)/C(8,2), and 2 in 8.
+            Assert.That(struckAndMarked / 1500f, Is.EqualTo(0.643f).Within(0.04f), "Thunderstruck on a tether or the blue marker");
+            Assert.That(struckAndCauterized / 1500f, Is.EqualTo(0.25f).Within(0.04f), "Thunderstruck on the Cauterize player");
+            Assert.That(struck.Values.Select(times => times / 1500f), Is.All.EqualTo(0.25f).Within(0.04f), "Thunderstruck on each seat");
+            Assert.That(altarOnTheMarkedPlayer / 1500f, Is.EqualTo(0.25f).Within(0.04f), "Altar Flare on the Cauterize player");
             Assert.That(eyes, Has.Count.EqualTo(3));
         });
     }
@@ -521,6 +573,47 @@ public class DsrP5KingThordanScenarioTests
         }
     }
 
+    // Alone, whatever the player asks for of its own is reported or holds, on every seat.
+    [Test]
+    public void WhateverOnePlayerAsksForHoldsUnlessItIsReported()
+    {
+        static T?[] OrAuto<T>(params T[] values) where T : struct => [null, .. values.Select(value => (T?)value)];
+        var broken = new List<string>();
+        foreach (var job in OrAuto(Enum.GetValues<DsrP5WrathJob>()))
+            foreach (var struck in OrAuto(true, false))
+                foreach (var altar in OrAuto(true, false))
+                {
+                    var o = new Overrides();
+                    (o.WrathJob.Mine, o.Thunderstruck.Mine, o.AltarFlare.Mine) = (job, struck, altar);
+                    var reported = o.Validate().Any;
+                    foreach (var seat in PerRole.All)
+                    {
+                        var wrath = DsrP5Deal.Wrath(new Rng(5), seat, o, out var held);
+                        var holds = held && (job is null || JobOf(wrath, seat) == job) && (struck is null || wrath.IsThunderstruck(seat) == struck)
+                            && (altar is null || wrath.AltarFlare == seat == altar);
+                        if (holds == reported) broken.Add($"{seat}: {job}, Thunderstruck {struck}, Altar Flare {altar}: {(reported ? "reported, yet it holds" : "lost and not said")}");
+                    }
+                }
+        foreach (var doomed in OrAuto(true, false))
+            foreach (var symbol in OrAuto(PlaystationMarker.Circle, PlaystationMarker.Triangle, PlaystationMarker.Square, PlaystationMarker.Cross))
+                foreach (var place in OrAuto(1, 2, 3, 4, 5, 6, 7, 8))
+                {
+                    var o = new Overrides();
+                    (o.Doomed.Mine, o.Symbol.Mine, o.LinePlace.Mine) = (doomed, symbol, place);
+                    var reported = o.Validate().Any;
+                    foreach (var seat in PerRole.All)
+                    {
+                        var line = DsrP5Deal.Line(seat, o);
+                        var death = DsrP5Deal.Death(new Rng(5), seat, o, line, out var held);
+                        var dooms = line.Where(death.IsDoomed).ToList();
+                        var holds = held && line.Distinct().Count() == 8 && (doomed is null || death.IsDoomed(seat) == doomed) && (place is null || line[place.Value - 1] == seat)
+                            && (symbol is null || death.Markers([dooms[0], dooms[^1]])[seat] == symbol);
+                        if (holds == reported) broken.Add($"{seat}: Doom {doomed}, {symbol}, place {place}: {(reported ? "reported, yet it holds" : "lost and not said")}");
+                    }
+                }
+        Assert.That(broken, Is.Empty);
+    }
+
     private static readonly (string What, Action<Overrides> Pick)[] Impossible =
     [
         ("two blue markers", o => (o.WrathJob[MainTank], o.WrathJob[OffTank]) = (DsrP5WrathJob.SkywardLeap, DsrP5WrathJob.SkywardLeap)),
@@ -548,8 +641,12 @@ public class DsrP5KingThordanScenarioTests
             foreach (var (what, pick) in Impossible)
             {
                 var o = new Overrides();
+                Assert.That(WithSeats(o.Validate).Any, Is.False);
                 pick(o);
                 Assert.That(WithSeats(o.Validate).Any, what);
+                Assert.That(WithSeats(o.Validate).Any, $"{what}, asked again");
+                foreach (var setting in new IPerRoleSetting[] { o.WrathJob, o.Thunderstruck, o.AltarFlare, o.Doomed, o.Symbol, o.LinePlace }) setting.Clear();
+                Assert.That(WithSeats(o.Validate).Any, Is.False, $"{what}, taken back");
             }
         });
 
@@ -581,6 +678,8 @@ public class DsrP5KingThordanScenarioTests
             Assert.That(later.HisStatuses, Is.EqualTo(whole.HisStatuses), "his statuses");
             Assert.That(later.Puddles, Is.EqualTo(whole.Puddles), "puddles");
             Assert.That(later.Bars, Is.EqualTo(whole.Bars), "bars");
+            Assert.That(later.Left, Is.EqualTo(whole.Left).Within(0.15f), "how long the party's statuses still run");
+            Assert.That(Vector2.Dot(later.Faces, whole.Faces), Is.GreaterThan(MathF.Cos(20f * MathF.PI / 180f)), $"he faces {later.Faces} for {whole.Faces}");
             Assert.That(later.Music, Is.EqualTo(whole.Music), "his music");
             foreach (var (who, spot) in whole.Shown.Where(entry => part != Part.Quaga || !Dragons.Contains(entry.Key)))
                 Assert.That(later.Shown.TryGetValue(who, out var at) ? Vector2.Distance(at, spot) : 99f, Is.LessThan(1f), $"{who} for {spot}");
@@ -598,17 +697,33 @@ public class DsrP5KingThordanScenarioTests
         {
             foreach (var (action, bar, at) in Casts)
             {
-                // Found under way, their bars started before the run did; Altar Flare's last circle, half a second from going off, isn't found.
-                if (bar && (part == Part.Doom && action == ActionId.WingsOfSalvationHit || part == Part.Meteors && action == ActionId.HolyMeteor)) continue;
-                if (part == Part.Quaga && action == ActionId.AltarFlareHit) continue;
+                // Found under way, their bars started before the run did.
+                if (bar && UnderWay.Contains((part, action))) continue;
                 Assert.That(Times(run, bar ? "cast" : "ability", action), Is.EqualTo(at.Where(t => t >= starts)).Within(0.1f),
                     $"{Natives.Data.ActionName(action)} {action:X}, {(bar ? "bar" : "hit")}");
             }
         });
     }
 
+    private static readonly (Part Part, uint Action)[] UnderWay =
+        [(Part.Quaga, ActionId.AltarFlareHit), (Part.Doom, ActionId.WingsOfSalvationHit), (Part.Meteors, ActionId.HolyMeteor)];
+
+    // The client has each actor some frames after its spawn packet and drops a cast sent before.
+    [TestCase(Part.Quaga, ActionId.AltarFlareHit, 1, 55.46f)]
+    [TestCase(Part.Doom, ActionId.WingsOfSalvationHit, 4, 116.16f)]
+    [TestCase(Part.Meteors, ActionId.HolyMeteor, 1, 123.34f)]
+    public void WhatALaterStartFindsUnderWayShowsWithTheClientsSpawnsLanding(Part part, uint action, int bars, float hitAt)
+    {
+        var shown = Play(part, Random.Shared.Next(), stopAt: hitAt + 0.5f, spawnFrames: (2, 6));
+        Assert.Multiple(() =>
+        {
+            Assert.That(Times(shown, "cast", action), Has.Count.EqualTo(bars).And.All.LessThan(shown.StartsAt + 0.4f));
+            Assert.That(Times(shown, "ability", action), Has.Count.EqualTo(bars).And.All.EqualTo(hitAt).Within(0.3f));
+        });
+    }
+
     private sealed record Stood(List<string> Targetable, List<string> Listed, PartyRole? Holder, float Gauge, List<string> Statuses, List<string> HisStatuses,
-        string Puddles, List<string> Bars, string Music, Dictionary<string, Vector2> Shown, Dictionary<PartyRole, Vector2> Party);
+        List<float> Left, Vector2 Faces, string Puddles, List<string> Bars, string Music, Dictionary<string, Vector2> Shown, Dictionary<PartyRole, Vector2> Party);
 
     private static Stood Look(ScenarioProbe p, Part part)
     {
@@ -623,6 +738,8 @@ public class DsrP5KingThordanScenarioTests
             state.LimitBreaks!.Gauge,
             PerRole.All.SelectMany(role => p.Member(role)!.ActiveStatusSnapshot.Where(s => s.StatusId != Sprint).Select(s => $"{role} {s.StatusId}")).Order().ToList(),
             state.King.Enemy!.ActiveStatusSnapshot.Select(s => $"{s.StatusId}").Order().ToList(),
+            PerRole.All.SelectMany(role => p.Member(role)!.ActiveStatusSnapshot.Where(s => s.StatusId != Sprint).OrderBy(s => s.StatusId).Select(s => s.RemainingTime)).ToList(),
+            new Vector2(MathF.Sin(state.King.Enemy.Rotation), MathF.Cos(state.King.Enemy.Rotation)),
             string.Join(", ", p.World.Children.OfType<SimEventObject>().Where(o => o.IsAlive && o.EObjRowId != Spent(part)).GroupBy(o => o.EObjRowId).OrderBy(g => g.Key).Select(g => $"{g.Count()} of {g.Key}")),
             enemies.Where(e => e.IsCasting).Select(Named).Order().ToList(),
             p.Fake.Timeline.Rows.Last(r => r["kind"] == "bgm")["id"],
@@ -648,7 +765,7 @@ public class DsrP5KingThordanScenarioTests
 
     // `probe` and `stopAt` run with the phase's clock where they name a time through In.
     private static Played Play(Part? from, int seed, Action<Overrides>? set = null, Part last = Part.SecondBusters, float? stopAt = null, Action<ScenarioProbe>? probe = null,
-        PartyRole? seat = null)
+        PartyRole? seat = null, (int, int) spawnFrames = default)
     {
         SimTimeline? timeline = null;
         DsrP5KingThordanState? state = null;
@@ -658,6 +775,7 @@ public class DsrP5KingThordanScenarioTests
             PlayerRole = seat,
             WriteArtifactsOnFailure = false,
             StopAt = stopAt - starts,
+            SpawnFrames = spawnFrames,
             Overrides = overrides =>
             {
                 var o = (Overrides)overrides;
@@ -685,12 +803,13 @@ public class DsrP5KingThordanScenarioTests
         });
 
     // The player put wrong on purpose, on the phase's clock: a move without a place takes it off the strat where it stands.
-    private static ScenarioRun Broken(Part part, PartyRole seat, float until, (float At, Vector2? To, float? Facing)[] moves)
+    private static ScenarioRun Broken(Part part, PartyRole seat, float until, (float At, Vector2? To, float? Facing)[] moves, bool godMode = false)
         => ScenarioRun.Execute(typeof(DsrP5KingThordanScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
         {
             PlayerRole = seat,
             WriteArtifactsOnFailure = false,
             StopAt = In(part, until),
+            GodMode = godMode,
             Overrides = overrides =>
             {
                 Dealt((Overrides)overrides);

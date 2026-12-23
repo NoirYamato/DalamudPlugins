@@ -1,5 +1,6 @@
 using System.Globalization;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Dsr.P5KingThordan;
 using static AnoMech.Core.Game.Party.PartyRole;
@@ -68,6 +69,60 @@ public class DsrP5KingThordanLpduHumanTests
         Assert.That(run.Passed, run.ToString);
         Assert.That(human.Pressed, Does.Contain("limit break"));
     }
+
+    // The long ways on foot: with four Altar Flares behind it or five Liquid Heavens, and then into Ser Grinnaux's ring.
+    [TestCaseSource(nameof(EverySeatOnTimeOrLate))]
+    public void AHumanWhoNeverSprintsGetsThroughWrath(PartyRole seat, float late)
+        => Assert.That(Lost(
+            from job in Enum.GetValues<DsrP5WrathJob>()
+            from k in Enumerable.Range(0, HumanSeeds)
+            let near = k % 2 == 0
+            select (new DsrP5HumanPlay(seat, late, k % 3 == 0 ? 0f : 1f, 45f * ((k * 3 + (int)seat) % 8), Sprints: false), 31 * k + (int)job, (Action<DsrP5KingThordanStateOverrides>)(o =>
+            {
+                o.Parts = (DsrP5KingThordanPart.Wrath, DsrP5KingThordanPart.Wrath);
+                (o.WrathJob[seat], o.GrinnauxNearVedrfolnir) = (job, near);
+                if (job < DsrP5WrathJob.LiquidHeaven) o.AltarFlare[seat] = k / 2 % 2 == 0;
+            }), $"{job}, Grinnaux {(near ? "near" : "far")}, run {k}")), Is.Empty);
+
+    // Which of the two places behind Ser Grinnaux is whose nobody can always tell by eye, so either is the human's to take.
+    [TestCaseSource(nameof(EverySeatOnTimeOrLate))]
+    public void AThunderstruckHumanMayTakeEitherPlace(PartyRole seat, float late)
+        => Assert.That(Lost(
+            from job in Enum.GetValues<DsrP5WrathJob>().Where(job => job != DsrP5WrathJob.LiquidHeaven)
+            from k in Enumerable.Range(0, HumanSeeds)
+            let place = k / 2 % 2
+            select (new DsrP5HumanPlay(seat, late, LightningPlace: place), 17 * k + (int)job, (Action<DsrP5KingThordanStateOverrides>)(o =>
+            {
+                o.Parts = (DsrP5KingThordanPart.Wrath, DsrP5KingThordanPart.Wrath);
+                (o.WrathJob[seat], o.Thunderstruck[seat], o.GrinnauxNearVedrfolnir) = (job, true, k % 2 == 0);
+            }), $"{job}, the {(place == 0 ? "west" : "east")} place, run {k}")), Is.Empty);
+
+    // LPDU gives nobody a storm spot by role, so the bots take the three the human leaves of its four.
+    [TestCaseSource(nameof(EverySeatOnTimeOrLate))]
+    public void AHumanMayTakeAnyStormSpotOfItsKind(PartyRole seat, float late)
+        => Assert.That(Lost(
+            from place in Enumerable.Range(0, 4)
+            from k in Enumerable.Range(0, HumanSeeds)
+            let doom = k % 2 == 0
+            select (new DsrP5HumanPlay(seat, late, StormPlace: place), 13 * k + place, (Action<DsrP5KingThordanStateOverrides>)(o =>
+            {
+                o.Parts = (DsrP5KingThordanPart.Death, DsrP5KingThordanPart.Doom);
+                o.Doomed[seat] = doom;
+            }), $"{(doom ? "Doom" : "no Doom")}, storm spot {place + 1}, run {k}")), Is.Empty);
+
+    // With the player's own actions on: it has no invulnerability, Provoke or cooldown to press, and is asked for none.
+    [Test]
+    public void ATanksSeatOnAnotherJobLivesThroughEveryBuster([Values(MainTank, OffTank)] PartyRole seat, [Values] DsrP5TankPlan plan)
+    {
+        var (run, _) = Human.Play(new DsrP5HumanPlay(seat, 0.25f, Job: JobId.Dragoon), 7, o => (o.StartFrom, o.TankPlan) = (DsrP5KingThordanPart.Quaga, plan));
+        Assert.That(run.Passed, run.ToString);
+    }
+
+    private static IEnumerable<TestCaseData> EverySeatOnTimeOrLate()
+        => from seat in PerRole.All from late in new[] { 0f, 0.5f } select new TestCaseData(seat, late).SetName($"{{m}}({seat}, {Secs(late)}s late)");
+
+    private static List<string> Lost(IEnumerable<(DsrP5HumanPlay Play, int Seed, Action<DsrP5KingThordanStateOverrides> Pin, string What)> runs)
+        => runs.Select(run => (run.What, Human.Play(run.Play, run.Seed, run.Pin).Run)).Where(played => !played.Run.Passed).Select(played => $"{played.What}: {played.Run}").ToList();
 
     private static DsrP5WrathJob Job(int k, PartyRole seat) => (DsrP5WrathJob)((k + (int)seat) % 6);
 

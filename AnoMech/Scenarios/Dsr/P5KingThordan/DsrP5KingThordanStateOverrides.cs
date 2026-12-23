@@ -60,9 +60,21 @@ public sealed class DsrP5KingThordanStateOverrides
         if (PerRole.SeatsActive) Between(conflicts);
         foreach (var seat in PerRole.SeatsActive ? PerRole.All : [PartyRole.MainTank]) Within(conflicts, seat);
         if (conflicts.Any) return conflicts;
-        if (!DsrP5Deal.CanDealWrath(this)) conflicts.Add("no Wrath of the Heavens gives every pick its job.");
-        if (!DsrP5Deal.CanDealDeath(this)) conflicts.Add("no Death of the Heavens gives every pick its Doom, symbol and place.");
+        var (wrath, death) = CanDeal();
+        if (!wrath) conflicts.Add("no Wrath of the Heavens gives every pick its job.");
+        if (!death) conflicts.Add("no Death of the Heavens gives every pick its Doom, symbol and place.");
         return conflicts;
+    }
+
+    private (string Picks, bool Wrath, bool Death)? asked;
+
+    // The settings ask on every frame they are drawn, and a deal that can't hold takes every draw it has to say so.
+    private (bool Wrath, bool Death) CanDeal()
+    {
+        IPerRoleSetting[] settings = [WrathJob, Thunderstruck, AltarFlare, Doomed, Symbol, LinePlace];
+        var picks = string.Join('|', settings.Select(setting => setting.Describe()));
+        if (asked?.Picks != picks) asked = (picks, DsrP5Deal.CanDealWrath(this), DsrP5Deal.CanDealDeath(this));
+        return (asked.Value.Wrath, asked.Value.Death);
     }
 
     private void Between(SettingsConflicts conflicts)

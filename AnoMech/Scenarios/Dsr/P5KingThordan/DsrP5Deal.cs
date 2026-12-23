@@ -18,20 +18,17 @@ internal static class DsrP5Deal
     private static readonly PartyRole[] UsualLine =
         [RegenHealer, PhysRangedDps, MeleeDpsA, MainTank, OffTank, MeleeDpsB, CasterDps, ShieldHealer];
 
-    private static readonly DsrP5WrathJob[] Jobs =
-    [
-        DsrP5WrathJob.IgnasseTether, DsrP5WrathJob.VellguineTether, DsrP5WrathJob.SkywardLeap, DsrP5WrathJob.Cauterize, DsrP5WrathJob.LiquidHeaven,
-        DsrP5WrathJob.Nothing, DsrP5WrathJob.Nothing, DsrP5WrathJob.Nothing,
-    ];
+    private static readonly DsrP5WrathJob[] Marks =
+        [DsrP5WrathJob.IgnasseTether, DsrP5WrathJob.VellguineTether, DsrP5WrathJob.SkywardLeap, DsrP5WrathJob.Cauterize];
 
     public static bool CanDealWrath(DsrP5KingThordanStateOverrides overrides) => Wrath(new Rng(1), MainTank, overrides, out var held) is not null && held;
 
     public static bool CanDealDeath(DsrP5KingThordanStateOverrides overrides)
         => Death(new Rng(1), MainTank, overrides, Line(MainTank, overrides), out var held) is not null && held;
 
-    // Three different players take the two tethers and the blue marker, and one of the other five the Cauterize marker.
-    // Thunderstruck falls on any two of the eight, those four among them; Liquid Heaven on one without a marker or
-    // Thunderstruck, and Altar Flare on one of the four without it.
+    // Four different players take the two tethers, the blue marker and the Cauterize marker, and Thunderstruck falls on any
+    // two of the eight, those four among them. Liquid Heaven is then for one of those without a mark and Altar Flare for
+    // one of those with, neither of them Thunderstruck.
     public static DsrP5WrathOfTheHeavensState Wrath(Rng rng, PartyRole player, DsrP5KingThordanStateOverrides overrides, out bool held)
     {
         var jobs = Picks(overrides.WrathJob, player);
@@ -49,24 +46,23 @@ internal static class DsrP5Deal
                 struckPicks = [];
                 altarPicks = [];
             }
-            var open = rng.Shuffle(Jobs).ToList();
-            var dealt = new Dictionary<PartyRole, DsrP5WrathJob>();
+            var holders = new Dictionary<DsrP5WrathJob, PartyRole>();
             foreach (var (seat, job) in jobs)
-                if (open.Remove(job)) dealt[seat] = job;
-            foreach (var seat in rng.Shuffle(PerRole.All).Where(seat => !dealt.ContainsKey(seat)))
-            {
-                dealt[seat] = open[0];
-                open.RemoveAt(0);
-            }
+                if (Marks.Contains(job)) holders.TryAdd(job, seat);
+            var open = new Queue<PartyRole>(rng.Shuffle(PerRole.All).Where(seat => !holders.ContainsValue(seat)).OrderBy(jobs.ContainsKey));
+            foreach (var job in Marks)
+                if (!holders.ContainsKey(job)) holders[job] = open.Dequeue();
+            var marked = Marks.Select(job => holders[job]).ToList();
             var struck = FirstPicked(rng, struckPicks).Take(2).ToList();
-            var holders = dealt.ToLookup(entry => entry.Value, entry => entry.Key);
-            var markers = Jobs.Take(4).Select(job => holders[job].Single()).ToList();
-            var chased = FirstPicked(rng, altarPicks).Where(seat => markers.Contains(seat) && !struck.Contains(seat)).ToList();
-            var drops = holders[DsrP5WrathJob.LiquidHeaven].Single();
-            if (chased.Count == 0 || struck.Contains(drops)) continue;
-            var holds = jobs.All(pick => dealt[pick.Key] == pick.Value) && struckPicks.All(pick => struck.Contains(pick.Key) == pick.Value)
-                && altarPicks.All(pick => (chased[0] == pick.Key) == pick.Value);
-            if (holds) return new DsrP5WrathOfTheHeavensState(vedrfolnir, near, markers[0], markers[1], markers[2], struck, markers[3], drops, chased[0]);
+            var drops = FirstPicked(rng, jobs.ToDictionary(pick => pick.Key, pick => pick.Value == DsrP5WrathJob.LiquidHeaven))
+                .First(seat => !marked.Contains(seat) && !struck.Contains(seat));
+            var chased = FirstPicked(rng, altarPicks).First(seat => marked.Contains(seat) && !struck.Contains(seat));
+            var holds = jobs.All(pick => JobOf(pick.Key) == pick.Value) && struckPicks.All(pick => struck.Contains(pick.Key) == pick.Value)
+                && altarPicks.All(pick => (chased == pick.Key) == pick.Value);
+            if (holds) return new DsrP5WrathOfTheHeavensState(vedrfolnir, near, marked[0], marked[1], marked[2], struck, marked[3], drops, chased);
+
+            DsrP5WrathJob JobOf(PartyRole seat)
+                => marked.IndexOf(seat) is var mark and >= 0 ? Marks[mark] : seat == drops ? DsrP5WrathJob.LiquidHeaven : DsrP5WrathJob.Nothing;
         }
     }
 
@@ -105,13 +101,25 @@ internal static class DsrP5Deal
         }
     }
 
+    // A seat that asks for a Doom with a triangle or a square and for no place stands one in from the end it would have
+    // had, where its Doom would bring it a circle.
     public static IReadOnlyList<PartyRole> Line(PartyRole player, DsrP5KingThordanStateOverrides overrides)
     {
         var places = new PartyRole?[8];
         foreach (var (seat, place) in Picks(overrides.LinePlace, player))
             if (place is >= 1 and <= 8 && places[place - 1] is null) places[place - 1] = seat;
+        var open = Enumerable.Range(0, places.Length).Where(place => places[place] is null).ToList();
         var rest = new Queue<PartyRole>(UsualLine.Where(seat => !places.Contains(seat)));
-        return places.Select(seat => seat ?? rest.Dequeue()).ToList();
+        foreach (var place in open) places[place] = rest.Dequeue();
+        var line = places.OfType<PartyRole>().ToList();
+        var (doomed, symbols) = (Picks(overrides.Doomed, player), Picks(overrides.Symbol, player));
+        foreach (var end in open.Where(place => place is 0 or 7 && IsForWithin(line[place])).ToList())
+            if (open.Where(place => place is not (0 or 7) && !IsForWithin(line[place])).OrderBy(place => Math.Abs(place - end)).Select(place => (int?)place).FirstOrDefault() is { } within)
+                (line[end], line[within]) = (line[within], line[end]);
+        return line;
+
+        bool IsForWithin(PartyRole seat)
+            => doomed.GetValueOrDefault(seat) && symbols.GetValueOrDefault(seat, PlaystationMarker.Circle) is PlaystationMarker.Triangle or PlaystationMarker.Square;
     }
 
     private static Dictionary<PartyRole, T> Picks<T>(PerRoleSetting<T> setting, PartyRole player) where T : struct

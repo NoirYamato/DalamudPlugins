@@ -32,7 +32,7 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
     private const float CauterizeFixed = 47.9f;
     private const float LiquidHeavenOver = 51.7f;
     private const float AltarFlareOver = 51.6f;
-    private const float LightningSettles = 50.5f;
+    private const float LightningReadUntil = 52.9f;
     private const float WrathOver = 55.6f;
 
     private const float PuddlesGone = 63.2f;
@@ -41,7 +41,8 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
     private const float DoomsRead = 97.6f;
     private const float OrderSettles = 98.2f;
     private const float ToTheStorm = 98.7f;
-    private const float StormSettles = 104.2f;
+    private const float StormRead = 100.2f;
+    private const float StormDives = 105.7f;
     private const float OffTheNextTwisters = 106.87f;
     private const float ThirdRingOver = 108.15f;
     private const float SymbolsOut = 114.3f;
@@ -62,8 +63,13 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
 
     private const float KnockbackRing = 2.1f;
     private const float RimSpot = 19.6f;
-    private const float SecondGazeFrom = 40f;
     private const float Level = 1f;
+
+    private const float StrideSmoothing = 0.15f;
+    private const float FasterThanAnyoneRuns = 12f;
+    private const float Walking = 2.5f;
+    private const float OnAPlace = 2.5f;
+    private const float HeadedWithin = 45f, HeadedApart = 4f;
 
     private static readonly PartyRole[] EastOrder = [MainTank, OffTank, MeleeDpsA, MeleeDpsB, RegenHealer, ShieldHealer, CasterDps, PhysRangedDps];
 
@@ -88,17 +94,18 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
     private static readonly float[] LiquidHeavenAt = [46.99f, 48.14f, 49.34f, 50.44f, 51.64f];
     private static readonly Vector2[][] LiquidHeavenWalks =
     [
-        [new(13.6f, -8.6f), new(14.5f, -4.4f), new(15f, 0f), new(13.2f, 4.6f)],
-        [new(15f, 0f), new(15.8f, 4.4f), new(15.6f, 8f), new(12.6f, 12.5f)],
-        [new(14f, 6.4f), new(14f, 10.7f), new(13.7f, 13.2f), new(10.2f, 16.4f)],
-        [new(14.5f, 9.9f), new(17f, 6.5f), new(15.8f, 1.5f), new(12.3f, 1f)],
+        [new(15.5f, -7.5f), new(16.5f, -2f), new(15.5f, 3.8f), new(10.5f, 6.5f)],
+        [new(17.5f, 0.5f), new(17.5f, 5.5f), new(14f, 9.5f), new(9.8f, 6f)],
+        [new(16.5f, -1.8f), new(15.2f, -7.6f), new(10.4f, -6.3f), new(8.6f, -1.1f)],
+        [new(17f, 8.5f), new(18f, 3f), new(14.5f, -1.5f), new(9.8f, 2.7f)],
     ];
+    private static readonly Vector2 AwayFromThePuddles = new(-4f, 0f);
 
     private static readonly float[] AltarFlareAt = [46.94f, 48.40f, 49.92f, 51.44f];
     private static readonly Vector2[] FlareFromTheRim = [new(0f, -13.5f), new(5f, -6f), new(-2f, -4.5f)];
-    private static readonly Vector2[] FlareFromTheFarSide = [new(-15.7f, -9.8f), new(-9.8f, -2.9f), new(-10.3f, -1.4f)];
-    private static readonly Vector2[] FlareFromTheWest = [new(-18.5f, -5f), new(-11.5f, -9f), new(-7f, -4.5f)];
-    private static readonly Vector2[] FlareFromTheNearSide = [new(-16f, 6.5f), new(-12.6f, -0.5f), new(-10.4f, -1.4f)];
+    private static readonly Vector2[] FlareFromTheFarSide = [new(-15.5f, -7f), new(-12.5f, -1.2f), new(-8.5f, -0.2f)];
+    private static readonly Vector2[] FlareFromTheWest = [new(-17.5f, -6f), new(-11.5f, -6.5f), new(-8.5f, -0.2f)];
+    private static readonly Vector2[] FlareFromTheNearSide = [new(-16.5f, 5f), new(-12.5f, -0.8f), new(-8.5f, -0.2f)];
 
     private static readonly Vector2 InTheHole = new(0f, 5.9f);
     private static readonly Vector2 LightningSpot = new(3.8f, 11.9f);
@@ -129,6 +136,8 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
     private bool pressed;
     private bool swapped;
     private int side;
+    private Vector2? humanWasAt;
+    private Vector2 humansStride;
 
     public void Run(DsrP5KingThordanState s, SimWorld w)
     {
@@ -145,23 +154,19 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
         pressed = false;
         swapped = false;
         side = 0;
+        humanWasAt = null;
+        humansStride = Vector2.Zero;
         if (state.StartsAt > SymbolsOut) ReadTheSymbols(AtTheMiddle);
 
         world.Events.Add(0f, () => Place(world, seat => Want(seat, state.StartsWith == DsrP5KingThordanPart.Meteors ? Landed : clock.StartsAt)));
         clock.Add(EastSettles, () => MakeRoom(east, East, InWrath));
         clock.Add(ConesSettle, () => MakeRoom(cones, EastCones, InWrath));
         clock.Add(ConesOver, () => lightning = [.. wrath.Thunderstruck.OrderBy(seat => Standing(seat) is { } at ? InWrath(at).X : ConeOf(seat).X)]);
-        clock.Add(LightningSettles, () => MakeRoom(lightning, [Lightning(0), Lightning(1)], InWrath, onlyWithin: 4f));
         clock.Add(OrderSettles, SortTheLine);
-        clock.Add(StormSettles, () =>
-        {
-            MakeRoom(doomed, DoomStorm, InDeath, onlyWithin: 8f);
-            MakeRoom(spared, SparedStorm, InDeath, onlyWithin: 8f);
-        });
         clock.Add(SymbolsOut, () => ReadTheSymbols(StandingInDeath));
         clock.Add(SymbolsSettle, RoomForTheHumansRay);
         clock.Add(KnockbackSettles, RoomForTheHumansRay);
-        clock.Add(LooksAway, FaceAwayFromBothGazes);
+        clock.Add(LooksAway, () => DsrP5DeathOfTheHeavensAi.FaceAwayFromBothGazes(world, state.King?.Enemy?.Position ?? Vector3.Zero, state.Death.Eye));
 
         clock.Add(FirstInvulnerabilityAt, () =>
         {
@@ -185,6 +190,13 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
     public void Tick(DsrP5KingThordanState s, SimWorld w, float delta)
     {
         var now = clock.Now;
+        WatchTheHumansStride(delta);
+        if (now is >= ConesOver and < LightningReadUntil) LeaveTheHumanItsLightning();
+        if (now is >= StormRead and < StormDives)
+        {
+            LeaveTheHumanItsStorm(doomed, DoomStorm, now);
+            LeaveTheHumanItsStorm(spared, SparedStorm, now);
+        }
         SwapForTheLastMights(now);
         PressTheLimitBreak(now);
         if (now is >= LooksAway and < Landed) return;
@@ -192,6 +204,10 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
     }
 
     internal Vector2 SpotOf(PartyRole seat, float now) => Want(seat, now);
+
+    internal Vector2 LightningPlace(int place) => Dive(Lightning(place));
+
+    internal Vector2 StormPlace(PartyRole seat, int place) => War((state.Death.IsDoomed(seat) ? DoomStorm : SparedStorm)[place]);
 
     internal bool PressesTheLimitBreak(PartyRole seat, float now)
         => now is >= MeteorsRead and <= MeteorPressUntil && seat == LimitBreakSeat()
@@ -204,7 +220,7 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
         < ToTheMiddle => Arrival[seat],
         < TethersRead => Shoulder(seat) * 3.4f,
         < WrathOver => Dive(InWrath(seat, now)),
-        < PuddlesGone => CloseBy(AroundHim(seat)),
+        < PuddlesGone => CloseBy(AroundHim(seat)) + Dive(AwayFromThePuddles),
         < LineForms => AroundHim(seat),
         < SpreadsOver => War(InDeath(seat, now)),
         _ => state.ReturnedAt is null ? AtTheMeteors(seat, now) : AroundHim(seat),
@@ -424,24 +440,6 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
         return live.MinBy(puddle => Vector2.Distance(puddle, usual));
     }
 
-    private void FaceAwayFromBothGazes()
-    {
-        Vector3[] gazes = [state.King?.Enemy?.Position ?? Vector3.Zero, state.Death.Eye.Apply(new Vector3(0f, 0f, -SecondGazeFrom))];
-        foreach (var seat in PerRole.All)
-        {
-            if (world.Party.Get(seat) is not { } bot || !bot.IsAlive() || !world.Party.IsBotDriven(bot)) continue;
-            bot.StopMoving();
-            var facing = Enumerable.Range(0, 72).Select(step => step * MathF.PI / 36f).MaxBy(angle => gazes.Min(gaze => AngleFrom(bot.Position, angle, gaze)));
-            bot.Face(bot.Position + new Vector3(MathF.Sin(facing), 0f, MathF.Cos(facing)));
-        }
-    }
-
-    private static float AngleFrom(Vector3 from, float facing, Vector3 target)
-    {
-        var delta = MathF.Abs(MathF.Atan2(target.X - from.X, target.Z - from.Z) - facing) % MathF.Tau;
-        return delta > MathF.PI ? MathF.Tau - delta : delta;
-    }
-
     private void SwapForTheLastMights(float now)
     {
         if (swapped || state.ReturnedAt is not { } back || now < back + Fight.SecondQuagaAfterReturn + SecondSwapAfter) return;
@@ -504,6 +502,59 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
         if (nearest == held || Vector2.Distance(spots[nearest], at) > onlyWithin) return;
         order.RemoveAt(held);
         order.Insert(nearest, human.Seat);
+    }
+
+    private void LeaveTheHumanItsLightning()
+    {
+        if (Human() is not { } human || lightning.IndexOf(human.Seat) is var held && held < 0) return;
+        if (LightningHeadedFor(InWrath(human.At), InWrath(humansStride)) is { } place && place != held) lightning.Reverse();
+    }
+
+    private int? LightningHeadedFor(Vector2 at, Vector2 stride)
+    {
+        Vector2[] places = [Lightning(0), Lightning(1)];
+        for (var place = 0; place < places.Length; place++)
+            if (Vector2.Distance(places[place], at) < OnAPlace) return place;
+        if (stride.Length() < Walking) return null;
+        var (west, east) = (DegreesOff(stride, places[0] - at), DegreesOff(stride, places[1] - at));
+        return MathF.Min(west, east) > HeadedWithin || MathF.Abs(west - east) < HeadedApart ? null : west < east ? 0 : 1;
+    }
+
+    private static float DegreesOff(Vector2 stride, Vector2 way)
+        => MathF.Acos(Math.Clamp(Vector2.Dot(Vector2.Normalize(stride), Vector2.Normalize(way)), -1f, 1f)) * 180f / MathF.PI;
+
+    private void LeaveTheHumanItsStorm(List<PartyRole> order, IReadOnlyList<Vector2> spots, float now)
+    {
+        if (Human() is not { } human || order.IndexOf(human.Seat) is var held && held < 0) return;
+        var soon = InDeath(human.At + humansStride);
+        var taken = Enumerable.Range(0, order.Count).MinBy(i => Vector2.Distance(spots[i], soon));
+        if (taken == held || Vector2.Distance(spots[taken], soon) > 8f) return;
+        var bots = order.Where(seat => seat != human.Seat).ToList();
+        var (others, walk) = Orders(bots)
+            .Select(others => (others, Walk: Enumerable.Range(0, others.Count).Max(i => Vector2.Distance(spots[i < taken ? i : i + 1], StandingInDeath(others[i])))))
+            .MinBy(way => way.Walk);
+        if (walk > (StormDives - now) * AiManager.SprintSpeed) return;
+        order.Clear();
+        order.AddRange(others);
+        order.Insert(taken, human.Seat);
+    }
+
+    private static IEnumerable<List<PartyRole>> Orders(List<PartyRole> seats)
+        => seats.Count == 0 ? [[]] : seats.SelectMany(first => Orders(seats.Where(seat => seat != first).ToList()).Select(rest => (List<PartyRole>)[first, .. rest]));
+
+    private void WatchTheHumansStride(float delta)
+    {
+        if (Human() is not { } human)
+        {
+            (humanWasAt, humansStride) = (null, Vector2.Zero);
+            return;
+        }
+        if (humanWasAt is { } before && delta > 0f)
+        {
+            var stride = (human.At - before) / delta;
+            humansStride = stride.Length() > FasterThanAnyoneRuns ? Vector2.Zero : Vector2.Lerp(humansStride, stride, MathF.Min(1f, delta / StrideSmoothing));
+        }
+        humanWasAt = human.At;
     }
 
     private (PartyRole Seat, Vector2 At)? Human()

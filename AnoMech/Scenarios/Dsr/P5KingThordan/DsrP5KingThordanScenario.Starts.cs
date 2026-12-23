@@ -67,6 +67,8 @@ public sealed partial class DsrP5KingThordanScenario
         {
             case Part.Quaga when hostsWrath:
                 wrath.FindPuddles([.. P5Geometry.LiquidHeavens.Select(at => state.Wrath.Vedrfolnir.Apply(new Vector3(at.X, 0f, at.Y)))], state.StartsAt - WrathClock);
+                var flare = state.Wrath.Vedrfolnir.Apply(new Vector3(P5Geometry.LastAltarFlare.X, 0f, P5Geometry.LastAltarFlare.Y));
+                OnceThere(court.Charibert, knight => knight.CastFromHelper(DsrP5Actions.AltarFlareUnderWay, flare, at: new Placement(flare, 0f)));
                 // The dragons are gone from sight, and from the enemy list a little later.
                 world.Events.Add(0f, () => Each([court.Vedrfolnir, court.Vidofnir, court.Darkscale], dragon => dragon.SetVisibleInEnemyList(true)));
                 break;
@@ -80,14 +82,24 @@ public sealed partial class DsrP5KingThordanScenario
                 {
                     var spot = state.Death.Guerrique.Apply(new Vector3(at.X, 0f, at.Y));
                     death.Wings.Add(spot);
-                    world.Events.Add(0f, () => court.Vidofnir?.CastFromHelper(DsrP5Actions.WingsOfSalvationUnderWay, spot, at: new Placement(spot, MathF.PI)));
+                    OnceThere(court.Vidofnir, dragon => dragon.CastFromHelper(DsrP5Actions.WingsOfSalvationUnderWay, spot, at: new Placement(spot, MathF.PI)));
                 }
                 break;
             case Part.Meteors:
                 foreach (var seat in PerRole.All) Give(seat, StatusId.FireResistanceDownII, HeavensflameAt + P5Duration.FireResistanceDown - state.StartsAt);
-                world.Events.Add(0f, () => court.Noudenet?.Cast(DsrP5Actions.HolyMeteorUnderWay));
+                OnceThere(court.Noudenet, knight => knight.Cast(DsrP5Actions.HolyMeteorUnderWay));
                 break;
         }
+    }
+
+    private const float LookAgainIn = 0.05f;
+
+    // The client drops a cast sent before it has whoever casts it, and has the zone's helpers no later than the court.
+    private void OnceThere(SimEnemy? caster, Action<SimEnemy> act)
+    {
+        if (caster is null || caster.PacketSpawnFailed || !caster.IsActive) return;
+        if (caster.PacketSpawnPending) world.Events.Add(LookAgainIn, () => OnceThere(caster, act));
+        else act(caster);
     }
 
     private const float HeelLandedAt = 72.4f;

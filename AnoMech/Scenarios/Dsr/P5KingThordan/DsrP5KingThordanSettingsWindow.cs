@@ -43,6 +43,7 @@ public sealed class DsrP5KingThordanSettingsWindow
                 + "the limit break gauge where the fight has them by then. Quaga and busters begins as the first Ancient Quaga goes up, Doom and "
                 + "symbols just before the symbols, Meteors just before the Meteor Circles, and Second busters as he comes back from them.");
             SettingsGrid.Section("Wrath of the Heavens");
+            HowToTellWhoHasNoMarker();
             Overrides.Vedrfolnir = UmadSettings.Pick("Vedrfolnir lands:", "##dsrp5vedrfolnir", Overrides.Vedrfolnir, Cardinals,
                 "Where he dives from. The party calls that north for all of Wrath of the Heavens.");
             Overrides.GrinnauxNearVedrfolnir = UmadSettings.Either("Ser Grinnaux:", "##dsrp5grinnaux", Overrides.GrinnauxNearVedrfolnir,
@@ -57,14 +58,22 @@ public sealed class DsrP5KingThordanSettingsWindow
             Overrides.Eye = UmadSettings.Pick("The Dragon's Eye:", "##dsrp5eye", Overrides.Eye, Eyes, "Where the second gaze comes from.");
             SettingsGrid.Section("The party");
             Overrides.TankPlan = Pick("Heavenly Heel:", "##dsrp5tanks", Overrides.TankPlan, TankPlans,
-                "Invulnerability: whoever takes Heavenly Heel takes the three Ascalon's Mights after it too, under an invulnerability. "
-                + "Swap: the other tank provokes between Heavenly Heel and the first of them. A human tank may play either way.");
+                "Invulnerability: whoever takes the first Heavenly Heel takes the three Ascalon's Mights after it too, under an invulnerability. "
+                + "Swap: the other tank provokes between Heavenly Heel and the first of them. A human tank may play either way. "
+                + "After the meteors it is a swap on both: the tank he is not on provokes once the second Heavenly Heel has landed.");
             Overrides.MeteorLimitBreak = Pick("Meteor limit break:", "##dsrp5lb", Overrides.MeteorLimitBreak, LimitBreaks,
                 "Who presses limit break 3 on the north three Meteor Circles. The physical ranged does too when the caster is dead.");
             if (solo) DrawPlayerRows();
             SettingsGrid.End();
         }
         if (solo) SettingsGrid.ConflictRows(Overrides.Validate());
+    }
+
+    private static void HowToTellWhoHasNoMarker()
+    {
+        SettingsGrid.Row("Without a marker:");
+        ImGui.TextDisabled("Altar Flare follows one of the four with a tether or\na marker: whoever its first circle comes up under.\n"
+            + "Liquid Heaven drops on one of the four without:\nwhoever its first puddle shows under. Both walk on.");
     }
 
     public void DrawPerPlayer()
@@ -98,8 +107,8 @@ public sealed class DsrP5KingThordanSettingsWindow
             [PlaystationMarker.Circle, PlaystationMarker.Triangle, PlaystationMarker.Square, PlaystationMarker.Cross], Symbols,
             "Circles go to the two Dooms standing farthest apart and crosses to two without Doom; a triangle and a square each join one of either.");
         PlayerPick("place in the line:", "##dsrp5place", Overrides.LinePlace, [1, 2, 3, 4, 5, 6, 7, 8], Places,
-            "Where you stand in Death of the Heavens' line, taking Ser Guerrique as north. Auto: H1 R1 M1 MT OT M2 R2 H2 from west to east; "
-            + "the bots fill the places you leave.");
+            "Where you stand in Death of the Heavens' line, taking Ser Guerrique as north. Auto: H1 R1 M1 MT OT M2 R2 H2 from west to east, "
+            + "one place further in for a healer set to a Doom with a triangle or a square; the bots fill the places you leave.");
     }
 
     private void PlayerPick<T>(string label, string id, PerRoleSetting<T> setting, T[] values, string[] labels, string tooltip) where T : struct

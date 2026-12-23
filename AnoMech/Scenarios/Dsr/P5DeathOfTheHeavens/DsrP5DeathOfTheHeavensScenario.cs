@@ -31,7 +31,7 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
     // UNVERIFIED: both only bounded; a chain holds at 34y and is gone by 36y, set to the strict end,
     // and a puddle cleanses somewhere between 1y and 1.5y.
     private const float ChainBreakDistance = 36f;
-    // UNVERIFIED: the whole phase's own, between the 32y and the 36y given for it.
+    // UNVERIFIED: the whole phase's own; it breaks somewhere from 32y to 36y.
     private const float PhaseChainBreakDistance = 34f;
     private const float PuddleReach = 1.5f;
     private const float PuddleShowsAfterResolve = 0.78f;
@@ -95,7 +95,7 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
         clock.Add(10.67f, () => Warp([vidofnir, darkscale], ActionTimelineId.WarpEnd2));
         clock.Add(10.78f, () => ListInEnemyList([vidofnir, zephirin, darkscale, vedrfolnir, guerrique], true));
         clock.Add(12.88f, () => world.Map.AddEffect(MapEffect.EyeOpens, (byte)state.Eye.Index()));
-        clock.Add(13.00f, () => darkscale?.Cast(Actions.Deathstorm));
+        clock.Add(13.00f, () => darkscale?.Cast(court is null ? Actions.Deathstorm : DsrP5Actions.Deathstorm));
         clock.Add(15.20f, () => guerrique?.Cast(ActionId.HeavyImpact, animationLock: 3.1f));
         clock.Add(15.20f, () => guerrique?.CastFromHelper(court is null ? Actions.HeavyImpactHit : DsrP5Actions.HeavyImpactHit));
         clock.Add(17.10f, () => zephirin?.Cast(Actions.SpearOfTheFury));

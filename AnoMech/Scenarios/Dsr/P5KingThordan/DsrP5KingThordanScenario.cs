@@ -188,14 +188,14 @@ public sealed partial class DsrP5KingThordanScenario : IScenario, IStartsFromAPa
         if (state.EndsWith >= Part.Wrath) CallsHisKnights(at: 20.55f, checkpointAt: 20.36f, step: 0xF);
     }
 
-    // From the middle of the floor, and not turning to anyone until the Heavens he calls for are over.
+    // From the middle of the floor, still turned to the tank he was on, and to no one else until the Heavens he calls for
+    // are over.
     private void CallsHisKnights(float at, float checkpointAt, uint step)
     {
         clock.Add(checkpointAt, () => world.Map.DirectorUpdate(DirectorCheckpoint, 0x1, step));
         clock.Add(at, () =>
         {
             king.Stance = UmadBossStance.Fixed;
-            king.Enemy?.TurnTo(0f);
             king.Enemy?.Cast(P5ActionId.JumpToTheCentre, Vector3.Zero, animationLock: 0.6f);
         });
         clock.Add(at + 1.12f, () => king.Enemy?.Cast(P5ActionId.KnightsOfTheRound, animationLock: 1.6f));

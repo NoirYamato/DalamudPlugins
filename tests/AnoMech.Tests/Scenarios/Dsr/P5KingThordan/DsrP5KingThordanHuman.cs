@@ -14,8 +14,11 @@ namespace AnoMech.Tests;
 
 // How a scripted human plays its seat: how late it sets off after each cue, how far off the strat's spots it stands and
 // toward which bearing, and, as a tank, whether it takes Heavenly Heel's Mights under its own invulnerability whatever the
-// plan says.
-internal sealed record DsrP5HumanPlay(PartyRole Seat, float Late, float Aside = 0f, float AsideBearing = 0f, bool AlwaysInvulnerable = false);
+// plan says. Without `Sprints` it walks every way. `LightningPlace` (0 or 1, west to east with Ser Grinnaux south) and
+// `StormPlace` (0 to 3, west to east among those with a Doom or those without) are places of its own choice instead of
+// the strat's. On a `Job` it is asked for its own mitigation, as with its own actions on, and presses nothing as a tank.
+internal sealed record DsrP5HumanPlay(PartyRole Seat, float Late, float Aside = 0f, float AsideBearing = 0f, bool AlwaysInvulnerable = false,
+    bool Sprints = true, int? LightningPlace = null, int? StormPlace = null, JobId? Job = null);
 
 // The scripted human the suite seats from the first frame. It walks at 6 y/s, or sprints a long walk whole at 7.8, to the
 // spot the strat gives its seat, as late as it plays, and presses what the strat has its seat press: a tank's
@@ -55,7 +58,12 @@ internal sealed class DsrP5KingThordanHuman
         var run = ScenarioRun.Execute(typeof(DsrP5KingThordanScenario), LpduStrat, seed, new ScenarioRunOptions
         {
             PlayerRole = play.Seat,
-            Overrides = o => pin?.Invoke((DsrP5KingThordanStateOverrides)o),
+            UserActionsEnabled = play.Job is not null,
+            Overrides = o =>
+            {
+                if (play.Job is { } job) ((FakeBattleCharas)Natives.BattleCharas).Player.ClassJob = (byte)job;
+                pin?.Invoke((DsrP5KingThordanStateOverrides)o);
+            },
             Takeovers = [new Takeover(0f, null)],
             Probe = p =>
             {
@@ -79,7 +87,7 @@ internal sealed class DsrP5KingThordanHuman
         }
         var now = clock.Now;
         var strat = (DsrP5KingThordanLpduAi)scenario.AiStrats[LpduStrat];
-        if (play.Seat.IsTank()) TankPresses(p, me, now - play.Late);
+        if (play.Seat.IsTank() && play.Job is null) TankPresses(p, me, now - play.Late);
         if (strat.PressesTheLimitBreak(play.Seat, now - play.Late) && pressed.Add("limit break"))
             TopP6HumanLimitBreak.Press(p.World, 0f, LimitBreakHandler.ActionId(PartyPresets.Standard[(int)play.Seat].ClassJob, 3),
                 () => strat.LimitBreakTarget(play.Seat));
@@ -91,7 +99,15 @@ internal sealed class DsrP5KingThordanHuman
         }
         var late = TwistersLaid.Any(laid => now >= laid.From && now < laid.To) ? MathF.Min(play.Late, LeavesATwisterWithin) : play.Late;
         var aside = now is >= KnockbackSetsUp and < Lands ? KnockbackAside : 1f;
-        Walk(me, OnTheFloor(strat.SpotOf(play.Seat, MathF.Max(state.StartsAt, now - late)) + Bearing(play.AsideBearing) * play.Aside * aside), delta);
+        Walk(me, OnTheFloor(SpotOf(strat, MathF.Max(state.StartsAt, now - late)) + Bearing(play.AsideBearing) * play.Aside * aside), delta);
+    }
+
+    private Vector2 SpotOf(DsrP5KingThordanLpduAi strat, float seen)
+    {
+        var spot = strat.SpotOf(play.Seat, seen);
+        if (play.LightningPlace is { } lightning && seen is >= 47f and < 55f && Enumerable.Range(0, 2).Any(place => Vector2.Distance(strat.LightningPlace(place), spot) < 0.01f))
+            return strat.LightningPlace(lightning);
+        return play.StormPlace is { } storm && seen is >= 98.7f and < 106.87f ? strat.StormPlace(play.Seat, storm) : spot;
     }
 
     // Never as far as the wall, which kills at 21.
@@ -135,7 +151,7 @@ internal sealed class DsrP5KingThordanHuman
     {
         var at = new Vector2(me.Position.X, me.Position.Z);
         var far = Vector2.Distance(at, to);
-        if (Vector2.Distance(goal, to) > 0.5f) speed = far >= SprintsWalksOf ? SprintSpeed : WalkSpeed;
+        if (Vector2.Distance(goal, to) > 0.5f) speed = play.Sprints && far >= SprintsWalksOf ? SprintSpeed : WalkSpeed;
         goal = to;
         if (far < 0.01f) return;
         var next = at + (to - at) / far * MathF.Min(far, speed * delta);

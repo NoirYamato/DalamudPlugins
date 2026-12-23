@@ -46,6 +46,7 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario
     private DsrP5WrathOfTheHeavensState state = null!;
     private Twisters twisters = null!;
     private readonly List<Vector3> burningPuddles = new();
+    private List<SimCharacter> burning = [];
     private SimEnemy? thordan, grinnaux, charibert, ignasse, paulecrain, vellguine, vedrfolnir, vidofnir, darkscale;
 
     // The whole phase's actors when it hosts this one (P5 King Thordan II), which has the Quaga and all after it.
@@ -64,6 +65,7 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario
         court = hosting;
         var clock = new PhaseClock(world.Events, startsAt);
         burningPuddles.Clear();
+        burning = [];
         twisters = new Twisters(world, EObjId.Twister, DirectorEventId, TwisterSpec.ShowsAfterSnapshot, TwisterSpec.Reach, TwisterSpec.AvoidRadius);
         ai?.Run(state, world);
 
@@ -328,10 +330,13 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario
         });
     }
 
-    // Burns kills on its first tick.
+    // Burns kills on its first tick, or, where nobody can die, is said once of whoever stands in one until they walk out.
     private void BurnWhoeverStandsInAPuddle()
     {
-        foreach (var member in world.Party.ActiveMembers().Where(m => m.IsAlive() && burningPuddles.Any(p => Vector3.Distance(m.Position, p) <= (court is null ? PuddleReach : PhasePuddleReach))).ToList())
+        var inOne = world.Party.ActiveMembers().Where(m => m.IsAlive() && burningPuddles.Any(p => Vector3.Distance(m.Position, p) <= (court is null ? PuddleReach : PhasePuddleReach))).ToList();
+        var steppedIn = inOne.Except(burning).ToList();
+        burning = inOne;
+        foreach (var member in steppedIn)
         {
             member.AddStatus(StatusId.Burns, 30f);
             member.DieOfStatus(StatusId.Burns, "stood in a Liquid Heaven puddle; whoever it drops on walks them away from everyone");

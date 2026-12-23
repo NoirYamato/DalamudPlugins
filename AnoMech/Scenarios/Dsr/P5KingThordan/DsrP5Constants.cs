@@ -52,6 +52,8 @@ public static class DsrP5Constants
         public const float MeteorCircles = 14f;
         // Where Liquid Heaven's five usually drop, as Vedrfolnir north, for a run starting after them.
         public static readonly Vector2[] LiquidHeavens = [new(13f, 1.5f), new(13f, 1.5f), new(15f, 1f), new(15f, 1f), new(12f, 1f)];
+        // Where Altar Flare's last circle lies, likewise.
+        public static readonly Vector2 LastAltarFlare = new(-8.5f, -0.2f);
         // Where Wings of Salvation's circles lie, as Guerrique north, for a run starting after they were cast.
         public static readonly Vector2[] Wings = [new(-20.1f, 0f), new(-12.5f, 15.6f), new(12.5f, 15.6f), new(20.1f, 0f)];
     }
