@@ -5,7 +5,6 @@ using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
-using AnoMech.Scenarios.Dsr.P1TheVault;
 using static AnoMech.Scenarios.Dsr.DsrConstants;
 using static AnoMech.Scenarios.Dsr.P2KingThordan.DsrP2Constants;
 
@@ -158,8 +157,8 @@ public sealed partial class DsrP2KingThordanScenario
         });
         clock.Add(59.57f, () =>
         {
-            AtTheBashed(DsrKnights.Adelphel, (paladin, holder, facing) => paladin.CastFromHelper(DsrP1Actions.HolyShieldBashCone, holder, at: facing));
-            AtTheBashed(DsrKnights.Janlenoux, (paladin, holder, facing) => paladin.CastFromHelper(DsrP1Actions.HolyShieldBashCone, holder, at: facing));
+            AtTheBashed(DsrKnights.Adelphel, (paladin, holder, facing) => paladin.CastFromHelper(DsrActions.HolyShieldBashCone, holder, at: facing));
+            AtTheBashed(DsrKnights.Janlenoux, (paladin, holder, facing) => paladin.CastFromHelper(DsrActions.HolyShieldBashCone, holder, at: facing));
         });
         clock.Add(60.95f, () =>
         {
@@ -175,7 +174,7 @@ public sealed partial class DsrP2KingThordanScenario
 
     // Aimed at a floored tank, so a run that starts past the bash has none.
     private void BladedanceHit(DsrActor knight, float at) => clock.Add(at, () =>
-        AtTheBashed(knight, (paladin, holder, facing) => paladin.CastFromHelper(DsrP1Actions.HolyBladedanceHit, holder, at: facing)));
+        AtTheBashed(knight, (paladin, holder, facing) => paladin.CastFromHelper(DsrActions.HolyBladedanceHit, holder, at: facing)));
 
     private void AtTheBashed(DsrActor knight, Action<SimEnemy, SimCharacter, Placement> act)
     {

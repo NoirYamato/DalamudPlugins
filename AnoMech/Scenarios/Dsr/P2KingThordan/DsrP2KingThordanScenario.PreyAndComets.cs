@@ -6,7 +6,6 @@ using AnoMech.Core.Game;
 using AnoMech.Core.Map;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
-using AnoMech.Scenarios.Dsr.P1TheVault;
 using static AnoMech.Scenarios.Dsr.DsrConstants;
 using static AnoMech.Scenarios.Dsr.P2KingThordan.DsrP2Constants;
 

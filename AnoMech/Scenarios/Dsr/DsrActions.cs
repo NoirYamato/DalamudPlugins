@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Core.EnemyActions;
+using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
@@ -396,6 +397,37 @@ public static class DsrActions
         DeathExplanation = "outside Empty Dimension's safe centre; stand under Ser Grinnaux",
     };
 
+    internal static readonly IEnemyActionEffect Floored =
+        ApplyStatus(StatusId.DownForTheCount, 5.95f, statusParam: StatusId.DownForTheCountParam);
+
+    // The charge stops at its target, so it runs over only those in between. What it does to them is each phase's: its hit
+    // falls with the tether's length.
+    public static readonly EnemyAction HolyShieldBash = new(ActionId.HolyShieldBash)
+    {
+        Cast = new() { AnimationLock = 1.6f },
+        Area = new() { AdjustTargets = new UpToTheTarget() },
+        Timing = new() { ImpactDelay = 0.62f },
+    };
+
+    // UNVERIFIED: its half-angle.
+    public static readonly EnemyAction HolyShieldBashCone = new(ActionId.HolyShieldBashCone)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Area = new() { Size = MathF.PI / 8f, AdjustTargets = ExceptCastTarget },
+        Effects = [Damage(TankBuster), Floored],
+        Timing = new() { ImpactDelay = 0.18f },
+        DeathExplanation = "beside whoever took Holy Shield Bash; keep clear of the tether's holder",
+    };
+
+    public static readonly EnemyAction HolyBladedanceHit = new(ActionId.HolyBladedanceHit)
+    {
+        Cast = new() { AnimationLock = 0.5f },
+        Area = new() { Size = MathF.PI / 4f },
+        Effects = [Damage(TankBuster)],
+        Timing = new() { ImpactDelay = 0.18f },
+        DeathExplanation = "in Holy Bladedance's cone; it goes at the tank Holy Shield Bash floored",
+    };
+
     // Longer than from one of his swings to the next.
     private const float HurtByASwingFor = 3.5f;
 
@@ -591,4 +623,16 @@ public static class DsrActions
         Timing = new() { ImpactDelay = 0.62f },
         DeathExplanation = "outside Ice of Ascalon; a blue sword means get inside Thordan's ring, though for a Gigaflare only just",
     };
+
+    private sealed class UpToTheTarget : ITargetAdjustment
+    {
+        private const float Past = 0.5f;
+
+        public IReadOnlyList<SimCharacter> Adjust(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
+        {
+            if (ctx.Target is not { } target) return hits;
+            var reach = ctx.Caster.Position.FlatDistance(target.Position) + Past;
+            return hits.Where(hit => hit == target || ctx.Caster.Position.FlatDistance(hit.Position) <= reach).ToList();
+        }
+    }
 }

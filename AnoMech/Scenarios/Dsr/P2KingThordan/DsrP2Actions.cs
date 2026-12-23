@@ -4,13 +4,11 @@ using System.Linq;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
-using AnoMech.Scenarios.Dsr.P1TheVault;
 using static AnoMech.Core.EnemyActions.Distribution;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
 using static AnoMech.Core.EnemyActions.Severity;
 using static AnoMech.Core.EnemyActions.Targets;
 using static AnoMech.Scenarios.Dsr.DsrConstants;
-using static AnoMech.Scenarios.Dsr.P1TheVault.DsrP1Constants;
 using static AnoMech.Scenarios.Dsr.P2KingThordan.DsrP2Constants;
 
 namespace AnoMech.Scenarios.Dsr.P2KingThordan;
@@ -101,12 +99,12 @@ public static class DsrP2Actions
     };
 
     // The charge runs over whoever is between the two, and what it does to its target falls with the tether's length.
-    public static readonly EnemyAction HolyShieldBash = DsrP1Actions.HolyShieldBash with
+    public static readonly EnemyAction HolyShieldBash = DsrActions.HolyShieldBash with
     {
         Effects =
         [
             Damage(TankBuster, DsrActions.Buster(P2Mitigation.HolyShieldBash)),
-            DsrP1Actions.Floored,
+            DsrActions.Floored,
         ],
         DeathExplanation = "Holy Shield Bash goes at whoever holds the paladin's tether; a tank takes each",
     };
@@ -116,7 +114,7 @@ public static class DsrP2Actions
         Effects =
         [
             On(OnlyCastTarget, Damage(Lethal)),
-            On(ExceptCastTarget, Damage(TankBuster), DsrP1Actions.Floored),
+            On(ExceptCastTarget, Damage(TankBuster), DsrActions.Floored),
         ],
         DeathExplanation = "Holy Shield Bash with its tether under 24y; run it across to the paladin's far side",
     };

@@ -1,12 +1,5 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Numerics;
 using AnoMech.Core.EnemyActions;
-using AnoMech.Core.Game.Party;
-using AnoMech.Core.Game;
-using AnoMech.Core.Native.Interfaces;
-using AnoMech.Core.SimObjects;
 using static AnoMech.Core.EnemyActions.Distribution;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
 using static AnoMech.Core.EnemyActions.Severity;
@@ -18,7 +11,6 @@ namespace AnoMech.Scenarios.Dsr.P1TheVault;
 
 public static class DsrP1Actions
 {
-    public const float DownForTheCountLasts = 5.95f;
     public const float SlashVulnerabilityLasts = 3.96f;
     public const int HeavensblazeNeeds = 6;
     // Meant for four; three take a third more each and can live through it.
@@ -53,36 +45,10 @@ public static class DsrP1Actions
         DeathExplanation = "inside Full Dimension; stand clear of Ser Grinnaux",
     };
 
-    internal static readonly IEnemyActionEffect Floored =
-        ApplyStatus(StatusId.DownForTheCount, DownForTheCountLasts, statusParam: StatusId.DownForTheCountParam);
-
-    // The charge stops at its target, so it runs over only those in between.
-    public static readonly EnemyAction HolyShieldBash = new(ActionId.HolyShieldBash)
+    public static readonly EnemyAction HolyShieldBash = DsrActions.HolyShieldBash with
     {
-        Cast = new() { AnimationLock = 1.6f },
-        Area = new() { AdjustTargets = new UpToTheTarget() },
-        Effects = [Damage(TankBuster, DsrActions.Buster(P1Mitigation.HolyShieldBash)), Floored],
-        Timing = new() { ImpactDelay = 0.62f },
+        Effects = [Damage(TankBuster, DsrActions.Buster(P1Mitigation.HolyShieldBash)), DsrActions.Floored],
         DeathExplanation = "Holy Shield Bash goes at whoever holds Ser Adelphel's tether; a tank takes it, under an invulnerability",
-    };
-
-    // UNVERIFIED: its half-angle.
-    public static readonly EnemyAction HolyShieldBashCone = new(ActionId.HolyShieldBashCone)
-    {
-        Cast = new() { AnimationLock = 1.1f },
-        Area = new() { Size = MathF.PI / 8f, AdjustTargets = ExceptCastTarget },
-        Effects = [Damage(TankBuster), Floored],
-        Timing = new() { ImpactDelay = 0.18f },
-        DeathExplanation = "beside whoever took Holy Shield Bash; keep clear of the tether's holder",
-    };
-
-    public static readonly EnemyAction HolyBladedanceHit = new(ActionId.HolyBladedanceHit)
-    {
-        Cast = new() { AnimationLock = 0.5f },
-        Area = new() { Size = MathF.PI / 4f },
-        Effects = [Damage(TankBuster)],
-        Timing = new() { ImpactDelay = 0.18f },
-        DeathExplanation = "in Holy Bladedance's cone; it goes at the tank Holy Shield Bash floored",
     };
 
     public static readonly EnemyAction Heavensblaze = new(P1ActionId.Heavensblaze)
@@ -172,17 +138,4 @@ public static class DsrP1Actions
     {
         Cast = new() { AnimationLock = 1.1f, Interruptible = true, FaceTarget = false },
     };
-
-    private sealed class UpToTheTarget : ITargetAdjustment
-    {
-        private const float Past = 0.5f;
-
-        public IReadOnlyList<SimCharacter> Adjust(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
-        {
-            if (ctx.Target is not { } target) return hits;
-            var from = ctx.Caster.Position.Flat();
-            var reach = Vector2.Distance(from, target.Position.Flat()) + Past;
-            return hits.Where(hit => hit == target || Vector2.Distance(from, hit.Position.Flat()) <= reach).ToList();
-        }
-    }
 }

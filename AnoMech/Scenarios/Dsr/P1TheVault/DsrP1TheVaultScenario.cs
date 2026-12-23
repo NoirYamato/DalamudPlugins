@@ -211,13 +211,13 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
         clock.Add(23.12f, Bash);
         clock.Add(23.84f, () =>
         {
-            if (bashed is not null) adelphel?.CastFromHelper(DsrP1Actions.HolyShieldBashCone, bashed, at: adelphel.Placement().Face(bashed.Position));
+            if (bashed is not null) adelphel?.CastFromHelper(DsrActions.HolyShieldBashCone, bashed, at: adelphel.Placement().Face(bashed.Position));
         });
         clock.Add(25.22f, () => adelphel?.Cast(ActionId.HolyBladedance, animationLock: 5.1f));
         foreach (var at in new[] { 26.15f, 26.61f, 27.07f, 27.52f, 27.98f, 28.42f })
             clock.Add(at, () =>
             {
-                if (bashed is not null) adelphel?.CastFromHelper(DsrP1Actions.HolyBladedanceHit, bashed, at: adelphel.Placement().Face(bashed.Position));
+                if (bashed is not null) adelphel?.CastFromHelper(DsrActions.HolyBladedanceHit, bashed, at: adelphel.Placement().Face(bashed.Position));
             });
         clock.Add(29.10f, () =>
         {
