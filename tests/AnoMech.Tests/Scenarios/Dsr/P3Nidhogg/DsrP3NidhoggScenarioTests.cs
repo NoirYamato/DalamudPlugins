@@ -365,7 +365,7 @@ public class DsrP3NidhoggScenarioTests
             .TeleportAt(20f, to: new(0, 25))
             .ShouldKill(TheEnvironment, MainTank);
 
-    private static readonly (uint Id, float[] At)[] BarsInTheClears =
+    private static readonly (uint Id, float[] At)[] BarsAt =
     [
         (ActionId.DiveFromGrace, [18.51f]),
         (ActionId.LashAndGnash, [25.65f]),
@@ -378,7 +378,7 @@ public class DsrP3NidhoggScenarioTests
         (ActionId.RevengeOfTheHorde, [113.10f]),
     ];
 
-    private static readonly (uint Id, float[] At)[] HitsInTheClears =
+    private static readonly (uint Id, float[] At)[] HitsAt =
     [
         (ActionId.FinalChorus, [3.00f]),
         (ActionId.FinalChorusRaidwide, [5.32f]),
@@ -398,15 +398,15 @@ public class DsrP3NidhoggScenarioTests
     ];
 
     [Test]
-    public void EveryBarAndHitComesWhereTheClearsHaveIt([Values(LpduStrat, NaStrat)] int strat)
+    public void EveryBarAndHitComesAtItsTime([Values(LpduStrat, NaStrat)] int strat)
     {
         SimTimeline timeline = null!;
         var run = Play(ShieldHealer, p => timeline = p.Fake.Timeline, strat: strat);
         Assert.That(run.Passed, run.ToString);
         Assert.Multiple(() =>
         {
-            foreach (var (id, at) in BarsInTheClears) Assert.That(Times(timeline, "cast", id), Is.EqualTo(at).Within(0.06f), $"the bars of {id:X}");
-            foreach (var (id, at) in HitsInTheClears) Assert.That(Times(timeline, "ability", id), Is.EqualTo(at).Within(0.06f), $"the hits of {id:X}");
+            foreach (var (id, at) in BarsAt) Assert.That(Times(timeline, "cast", id), Is.EqualTo(at).Within(0.06f), $"the bars of {id:X}");
+            foreach (var (id, at) in HitsAt) Assert.That(Times(timeline, "ability", id), Is.EqualTo(at).Within(0.06f), $"the hits of {id:X}");
             Assert.That(Times(timeline, "ability", ActionId.DarkdragonDiveFail, ActionId.RevengeOfTheHorde), Is.Empty);
         });
     }

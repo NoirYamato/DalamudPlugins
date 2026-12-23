@@ -16,7 +16,7 @@ internal sealed class DsrP3BackgroundBattle(SimWorld world)
 
     private readonly record struct Dragon(uint BNpcBaseId, Vector3 At, float Facing, bool IsHostile, float FirstSwingAt);
 
-    // Each beside the one it fights. UNVERIFIED: which beat each swings on; it differs from pull to pull.
+    // Each beside the one it fights. UNVERIFIED: which beat each swings on.
     private static readonly Dragon[] Dragons =
     [
         new(13569, new(9.74f, 0f, 87.86f), 2.6332f, IsHostile: false, FirstSwingAt: 1.7f),
