@@ -1,6 +1,7 @@
 using System.Globalization;
 using AnoMech.Scenarios.Dsr.IntermissionRewind;
 using AnoMech.Scenarios.Dsr.P1TheVault;
+using AnoMech.Scenarios.Dsr.P2KingThordan;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
 using AnoMech.Scenarios.Dsr.P4Eyes;
 using AnoMech.Scenarios.Dsr.P6NidhoggHraesvelgr;
@@ -56,6 +57,15 @@ public class SpokenLinesTests
     private const uint Grinnaux = 3639;
     private const uint Charibert = 3642;
     private const uint Zephirin = 3633;
+    private const uint KingThordan = 3632;
+    private const uint Janlenoux = 3635;
+    private const uint Vellguine = 3636;
+    private const uint Paulecrain = 3637;
+    private const uint Ignasse = 3638;
+    private const uint Hermenost = 3640;
+    private const uint Guerrique = 3641;
+    private const uint Haumeric = 3643;
+    private const uint Noudenet = 3644;
     private const uint Haurchefant = 1455;
     private const uint BruteJustice = 9216;
     private const uint CruiseChaser = 9218;
@@ -87,6 +97,15 @@ public class SpokenLinesTests
             Chat(45.47f, Grinnaux, 3107), Chat(50.51f, Grinnaux, 3105), Chat(61.74f, Adelphel, 2523), Chat(77.66f, Charibert, 3464),
             Chat(86.75f, Charibert, 3466), Chat(108.21f, Grinnaux, 3106), Chat(112.48f, Charibert, 3467), Chat(116.67f, Haurchefant, 13578),
             Chat(119.48f, Zephirin, 13579),
+        ]);
+        yield return Phase<DsrP2KingThordanScenario>("DSR P2",
+        [
+            Box(0.61f, 32623, WanderingMinstrel, 5000), Box(5.97f, 32601, KingThordan, 5000), Chat(21.36f, KingThordan, 2545), Chat(30.46f, KingThordan, 13584),
+            Chat(34.07f, Ignasse, 3782), Chat(34.07f, Paulecrain, 3781), Chat(34.07f, Vellguine, 3783), Chat(38.32f, Guerrique, 2567), Chat(49.41f, Grinnaux, 2563),
+            Chat(52.71f, Adelphel, 2550), Chat(52.71f, Janlenoux, 2551), Chat(58.79f, Grinnaux, 2564), Chat(59.82f, Hermenost, 2559), Chat(89.35f, KingThordan, 2545),
+            Chat(98.43f, KingThordan, 13585), Chat(102.01f, Zephirin, 2549), Chat(110.27f, Adelphel, 2547), Chat(110.27f, Janlenoux, 2548),
+            Box(119.53f, 32604, KingThordan, 5000), Chat(121.56f, Hermenost, 2558), Chat(121.61f, Noudenet, 2565), Chat(121.65f, Charibert, 2557),
+            Chat(121.70f, Haumeric, 2561), Box(169.50f, 32605, KingThordan, 6000),
         ]);
         yield return Phase<DsrRewindScenario>("DSR Rewind",
         [

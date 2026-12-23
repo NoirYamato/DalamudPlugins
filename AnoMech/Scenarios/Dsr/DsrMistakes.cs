@@ -15,7 +15,7 @@ public sealed class DsrMistakes(SimWorld world)
 {
     public const float DamageDownLasts = 180f;
 
-    public static readonly IEnemyActionEffect DamageDown = ApplyStatus(StatusId.DamageDown, DamageDownLasts, atImpact: true);
+    public static readonly IEnemyActionEffect DamageDown = ApplyStatus(StatusId.DamageDown, DamageDownLasts, atImpact: true, amplitude: -50);
 
     private readonly List<(SimCharacter Member, EnemyAction Action)> caught = [];
 
@@ -30,14 +30,17 @@ public sealed class DsrMistakes(SimWorld world)
         var living = members.Where(member => member.IsAlive()).ToList();
         if (living.Count == 0) return;
         foreach (var member in living) member.AddStatus(StatusId.DamageDown, DamageDownLasts);
-        world.Fail($"{Names(living)}: {why}");
+        Tell(living, why);
     }
+
+    // A mistake that costs no Damage Down: only the run.
+    public void Tell(IEnumerable<SimCharacter> members, string why) => world.Fail($"{Names(members)}: {why}");
 
     public void Tick()
     {
         if (caught.Count == 0) return;
         foreach (var hit in caught.GroupBy(one => one.Action.ActionId))
-            world.Fail($"{Names(hit.Select(one => one.Member))}: {hit.First().Action.DeathExplanation ?? "Damage Down"}");
+            Tell(hit.Select(one => one.Member), hit.First().Action.DeathExplanation ?? "Damage Down");
         caught.Clear();
     }
 

@@ -2,6 +2,7 @@ using System.Reflection;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Dsr.IntermissionRewind;
 using AnoMech.Scenarios.Dsr.P1TheVault;
+using AnoMech.Scenarios.Dsr.P2KingThordan;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
 using AnoMech.Scenarios.Dsr.P4Eyes;
 using AnoMech.Scenarios.Dsr.P6NidhoggHraesvelgr;
@@ -49,6 +50,7 @@ public class StartFromTests
         typeof(TopP5RunDynamisScenario),
         typeof(TopP6GauntletScenario),
         typeof(DsrP1TheVaultScenario),
+        typeof(DsrP2KingThordanScenario),
         typeof(DsrP3NidhoggScenario),
         typeof(DsrP4EyesScenario),
         typeof(DsrRewindScenario),
