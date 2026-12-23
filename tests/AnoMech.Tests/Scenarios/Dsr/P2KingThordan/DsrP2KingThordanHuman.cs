@@ -352,11 +352,11 @@ internal sealed class DsrP2KingThordanHuman
 
     private void Provokes(SimCharacter me) => state.Thordan?.Provoke(me);
 
-    // Rampart and Vengeance.
+    // Rampart and Damnation.
     private static void Mitigates(SimCharacter me)
     {
         me.AddStatus(1191, 20f);
-        me.AddStatus(89, 15f);
+        me.AddStatus(3832, 15f);
     }
 
     private void Once(string what, Action press)

@@ -192,7 +192,7 @@ public class DsrP2KingThordanScenarioTests
             foreach (var (status, at, lasts, holders) in Statuses)
             {
                 var given = gains.Where(r => r["id"] == $"{status}" && MathF.Abs(Time(r) - at) < 0.09f).ToList();
-                Assert.That(given, Has.Count.EqualTo(holders), $"{status} at {at}");
+                Assert.That(given, Has.Count.EqualTo(holders), $"{status} at {at}, given at {string.Join(" ", gains.Where(r => r["id"] == $"{status}").Select(Time))}");
                 Assert.That(given.Select(Lasts), Has.All.EqualTo(lasts).Within(0.1f), $"{status} at {at}");
             }
             foreach (var mistake in new[] { StatusId.DamageDown, P2StatusId.Hysteria, P2StatusId.Heavy, P2StatusId.Paralysis, P2StatusId.Stun, P2StatusId.Burns, P2StatusId.Frostbite })
@@ -214,7 +214,7 @@ public class DsrP2KingThordanScenarioTests
             var tethers = Tethers(run, P2TetherId.HolyShieldBash);
             Assert.That(tethers.Take(2).Select(t => t.At), Has.All.EqualTo(53.75f).Within(0.07f));
             Assert.That(tethers.Take(2).Select(t => t.To), Is.EquivalentTo(new PartyRole?[] { RegenHealer, ShieldHealer }));
-            Assert.That(tethers.TakeLast(2).Select(t => t.To), Is.EquivalentTo(new PartyRole?[] { MainTank, OffTank }), "a tank ends with each");
+            Assert.That(tethers.GroupBy(t => t.From).Select(own => own.Last().To), Is.EquivalentTo(new PartyRole?[] { MainTank, OffTank }), "a tank ends with each");
         });
 
         static bool Same((float At, PartyRole Role) a, (float At, PartyRole Role) b) => MathF.Abs(a.At - b.At) < 0.07f && a.Role == b.Role;
@@ -440,16 +440,20 @@ public class DsrP2KingThordanScenarioTests
         Assert.That(run.Passed, run.ToString);
     }
 
-    // Facing him, facing the eye, and facing neither.
-    [TestCase(0f, "King Thordan")]
-    [TestCase(180f, "the eye")]
-    [TestCase(90f, null)]
-    public void LookingAtEitherGazeCostsHysteria(float faces, string? caught)
+    // Facing him in the north, facing the eye in the south, and facing neither.
+    [TestCase(-25f, "King Thordan")]
+    [TestCase(40f, "the eye")]
+    [TestCase(null, null)]
+    public void LookingAtEitherGazeCostsHysteria(float? facesTheOneAt, string? caught)
     {
         var held = false;
         var run = Broken(CasterDps, new Takeover(111.0f, null), 113.2f, at:
         [
-            (111.3f, p => p.Member(CasterDps)!.SetRotation(RotationOf(faces))),
+            (111.3f, p =>
+            {
+                var caster = p.Member(CasterDps)!;
+                caster.SetRotation(facesTheOneAt is { } south ? MathF.Atan2(-caster.Position.X, south - caster.Position.Z) : RotationOf(90f));
+            }),
             (113.1f, p => held = p.Member(CasterDps)!.ActiveStatusSnapshot.Any(s => s.StatusId == P2StatusId.Hysteria)),
         ]);
         Assert.Multiple(() =>
@@ -483,11 +487,11 @@ public class DsrP2KingThordanScenarioTests
 
     [Test]
     public void TheCornerCirclesKill()
-        => Kills(P2ActionId.HeavensStakeCircle, CasterDps, Broken(CasterDps, new Takeover(128.6f, new(8.5f, -8.5f)), 131f), CasterDps);
+        => Phase(CasterDps).TeleportAt(128.6f, to: new(8.5f, -8.5f)).ShouldKill(P2ActionId.HeavensStakeCircle, CasterDps);
 
     [Test]
     public void TheOuterRingKills()
-        => Kills(P2ActionId.HeavensStakeDonut, CasterDps, Broken(CasterDps, new Takeover(128.6f, new(0f, 16.5f)), 131f), CasterDps);
+        => Phase(CasterDps).TeleportAt(128.6f, to: new(0f, 16.5f)).ShouldKill(P2ActionId.HeavensStakeDonut, CasterDps);
 
     [Test]
     public void HiemalStormAloneKills()
@@ -605,15 +609,24 @@ public class DsrP2KingThordanScenarioTests
     private static readonly DsrP2KingThordanPart[] LaterParts = [.. DsrP2KingThordanParts.All.Skip(1)];
 
     // A later start on the same seed rolls the same phase, and finds the knights, the party and the statuses within a few
-    // steps of where the whole run has them then.
+    // steps of where the whole run has them then. A party still on its way as the part begins is looked at once it is there.
     [Test]
     public void ALaterStartIsSetUpAsTheWholeRunIsByThen([ValueSource(nameof(LaterParts))] DsrP2KingThordanPart part)
     {
         var seed = Random.Shared.Next();
         var starts = DsrP2KingThordanParts.FightClock(part);
-        Stood? whole = null, later = null;
-        var wholeRun = Play(null, seed, probe: p => { if (p.Crossed(starts + 0.3f)) whole = Look(p); }, stopAt: starts + 0.4f);
-        var laterRun = Play(part, seed, probe: p => { if (p.Crossed(0.3f)) later = Look(p); });
+        var there = part is DsrP2KingThordanPart.QuagaAndHeel or DsrP2KingThordanPart.PreyAndComets or DsrP2KingThordanPart.UltimateEnd ? 4f : 0.3f;
+        Stood? whole = null, later = null, wholeThere = null, laterThere = null;
+        var wholeRun = Play(null, seed, stopAt: starts + there + 0.1f, probe: p =>
+        {
+            if (p.Crossed(starts + 0.3f)) whole = Look(p);
+            if (p.Crossed(starts + there)) wholeThere = Look(p);
+        });
+        var laterRun = Play(part, seed, probe: p =>
+        {
+            if (p.Crossed(0.3f)) later = Look(p);
+            if (p.Crossed(there)) laterThere = Look(p);
+        });
 
         Assert.Multiple(() =>
         {
@@ -622,7 +635,7 @@ public class DsrP2KingThordanScenarioTests
             Assert.That(later.Knights.Keys, Is.EquivalentTo(whole.Knights.Keys));
             foreach (var (who, spot) in whole.Knights) Assert.That(Vector2.Distance(later.Knights[who], spot), Is.LessThan(1.5f), $"{who} at {later.Knights[who]} for {spot}");
             foreach (var role in PerRole.All)
-                Assert.That(Vector2.Distance(later.Party[role], whole.Party[role]), Is.LessThan(5f), $"{role} at {later.Party[role]} for {whole.Party[role]}");
+                Assert.That(Vector2.Distance(laterThere!.Party[role], wholeThere!.Party[role]), Is.LessThan(5f), $"{role} at {laterThere.Party[role]} for {wholeThere.Party[role]}");
             Assert.That(later.Statuses, Is.EqualTo(whole.Statuses), "statuses");
         });
     }
@@ -644,10 +657,12 @@ public class DsrP2KingThordanScenarioTests
         });
     }
 
+    private const ushort Sprint = 50;
+
     private sealed record Stood(string Boss, Dictionary<string, Vector2> Knights, Dictionary<PartyRole, Vector2> Party, List<string> Statuses);
 
-    // The knights in sight; one the client still hides stands wherever he left. A tank's invulnerability and what the
-    // leaps and the bashes leave are not carried over.
+    // The knights in sight; one the client still hides stands wherever he left. A Sprint, a tank's invulnerability and what
+    // the leaps and the bashes leave are not carried over.
     private static Stood Look(ScenarioProbe p)
     {
         var boss = Scenario(p).LastState!.Thordan;
@@ -655,7 +670,7 @@ public class DsrP2KingThordanScenarioTests
             boss is null ? "gone" : $"{boss.Targetable} {(boss.Targetable ? (boss.Target as ISimPartyMember)?.Role : null)}",
             Enemies(p).Where(enemy => enemy.BNpcBaseId is > 12590 and < 12640 && enemy.InEnemyList).ToDictionary(enemy => enemy.DisplayName, enemy => Flat(enemy.Position)),
             PerRole.All.ToDictionary(role => role, role => Flat(p.Member(role)!.Position)),
-            PerRole.All.SelectMany(role => p.Member(role)!.ActiveStatusSnapshot.Where(s => s.StatusId is not (P2StatusId.DownForTheCount or StatusId.PhysicalVulnerabilityUp or 82 or 409 or 810 or 811 or 1836))
+            PerRole.All.SelectMany(role => p.Member(role)!.ActiveStatusSnapshot.Where(s => s.StatusId is not (P2StatusId.DownForTheCount or StatusId.PhysicalVulnerabilityUp or Sprint or 82 or 409 or 810 or 811 or 1836))
                 .Select(s => $"{role} {s.StatusId}")).Order().ToList());
     }
 
@@ -743,9 +758,9 @@ public class DsrP2KingThordanScenarioTests
             .Select(r => (Time(r), run.Seats[r["actor"]])).OrderBy(mark => mark.Item1).ThenBy(mark => mark.Item2).ToList();
 
     // Each tether 0x23 draws: when, and to whom.
-    private static List<(float At, PartyRole? To)> Tethers(Played run, uint tether)
+    private static List<(float At, string From, PartyRole? To)> Tethers(Played run, uint tether)
         => run.Rows.Where(r => r["kind"] is "ac" or "ac_self" && r["id"] == "0x23" && r["p"].Split(',')[1] == $"0x{tether:X}")
-            .Select(r => (Time(r), run.Seats.TryGetValue(r["p"].Split(',')[2][2..], out var role) ? role : (PartyRole?)null)).ToList();
+            .Select(r => (Time(r), r["actor"], run.Seats.TryGetValue(r["p"].Split(',')[2][2..], out var role) ? role : (PartyRole?)null)).ToList();
 
     private static float Time(Dictionary<string, string> row) => float.Parse(row["t"], CultureInfo.InvariantCulture);
 

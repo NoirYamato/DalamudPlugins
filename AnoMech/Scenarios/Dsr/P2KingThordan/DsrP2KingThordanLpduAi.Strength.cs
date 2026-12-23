@@ -33,6 +33,7 @@ public sealed partial class DsrP2KingThordanLpduAi
     {
         leapsAt = [];
         sharesAt = [];
+        humanStood = null;
     }
 
     private float OwnEnd(PartyRole role) => DsrLpdu.InGroupOne(role) ? state.SafeEnd + 180f : state.SafeEnd;
@@ -104,13 +105,22 @@ public sealed partial class DsrP2KingThordanLpduAi
         if (marked.Count == 0) return;
         if (leapsAt.Count == 0)
             leapsAt = Cheapest(marked, LeapTurns, (role, turn) => Vector2.DistanceSquared(At(Living(role)), FromHim(turn, LeapsOut)));
-        if (Human is { } human && marked.Contains(human) && At(Living(human)) is var stands && stands.Length() > 11f)
-        {
-            var own = LeapTurns.OrderBy(turn => MathF.Abs(Turn(state.LandsAt + turn, Bearing(stands)))).First();
-            if (MathF.Abs(Turn(state.LandsAt + own, Bearing(stands))) < 40f) Swap(leapsAt, human, own);
-        }
+        if (Human is { } human && marked.Contains(human) && LeapHeadedFor(At(Living(human))) is { } own) Swap(leapsAt, human, own);
         Everyone(role => leapsAt.TryGetValue(role, out var turn) ? FromHim(turn, LeapsOut) : null, 0.12f);
     }
+
+    private float? LeapHeadedFor(Vector2 stands)
+    {
+        var way = humanStood is { } stood ? stands - stood : Vector2.Zero;
+        humanStood = stands;
+        var nearest = LeapTurns.OrderBy(turn => Vector2.Distance(stands, FromHim(turn, LeapsOut))).First();
+        if (Vector2.Distance(stands, FromHim(nearest, LeapsOut)) < 9f) return nearest;
+        if (way.Length() < 0.9f) return null;
+        var ahead = LeapTurns.OrderByDescending(turn => Along(way, FromHim(turn, LeapsOut) - stands)).First();
+        return Along(way, FromHim(ahead, LeapsOut) - stands) > 0.96f ? ahead : null;
+    }
+
+    private static float Along(Vector2 way, Vector2 to) => Vector2.Dot(Vector2.Normalize(way), Vector2.Normalize(to));
 
     private float SideOf(SimTether tether) => MathF.Sign(Turn(state.LandsAt, Bearing(At(tether.A))));
 

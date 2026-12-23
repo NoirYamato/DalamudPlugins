@@ -18,7 +18,7 @@ public sealed partial class DsrP2KingThordanLpduAi
     private const float PastTheFire = 13f;
     private const float KeepsBehindTheOtherBy = 38f;
     private const float ShortestRun = 96f;
-    private const float ClearOfAComet = 5.9f;
+    private const float ClearOfAComet = 5.35f;
     private const float AStepRound = 15f;
 
     private static readonly IReadOnlyList<float> RunTurns = [0f, 22f, 45f, 69f, 94f, 118f, 142f];
@@ -82,6 +82,7 @@ public sealed partial class DsrP2KingThordanLpduAi
     private void DealTheTowers()
     {
         towerOf = [];
+        humanStood = null;
         var prey = state.Prey.Order().ToList();
         var pairs = from one in OuterTowersOf(prey[0]) from other in OuterTowersOf(prey[1]) where one != other select (one, other);
         if (pairs.OrderByDescending(pair => MathF.Round(MathF.Abs(Turn(pair.one.Degrees, pair.other.Degrees)))).Cast<(DsrP2Tower, DsrP2Tower)?>().FirstOrDefault() is { } apart)
