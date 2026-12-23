@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using AnoMech.Core.EnemyActions;
+using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Core.EnemyActions.Distribution;
@@ -17,9 +18,13 @@ public static class DsrActions
     private static readonly VulnSpec Burning =
         VulnerableTo(StatusId.FireResistanceDownII).VulnerableTo(StatusId.PhysicalVulnerabilityUp);
 
+    private static readonly ITargetAdjustment Tanks = new OnlyThose(DamageCheck.IsTank);
+    private static readonly ITargetAdjustment AllButTanks = new OnlyThose(who => !DamageCheck.IsTank(who));
+
+    // A line at the main tank, which anyone lives through.
     public static readonly EnemyAction AutoAttack = new(ActionId.NidhoggAutoAttack)
     {
-        Effects = [Damage(TankBuster)],
+        Effects = [Damage()],
         Timing = new() { ImpactDelay = 0.8f },
     };
 
@@ -78,10 +83,11 @@ public static class DsrActions
         }),
     ];
 
+    // It kills whoever still burns from a jump or a tower; the rest live with a Damage Down.
     public static readonly EnemyAction DarkdragonDiveFail = new(ActionId.DarkdragonDiveFail)
     {
         Cast = new() { AnimationLock = 1.1f },
-        Effects = [Damage(Lethal)],
+        Effects = [Damage(VulnerableTo(StatusId.FireResistanceDownII)), DsrMistakes.DamageDown],
         Timing = new() { ImpactDelay = 0.63f },
         DeathExplanation = "a tower went unsoaked",
     };
@@ -90,13 +96,17 @@ public static class DsrActions
     {
         Cast = new() { AnimationLock = 3.4f, FaceTarget = false },
         Effects = [Damage(split: Stack(5))],
-        Timing = new() { ImpactDelay = 0.8f },
+        Timing = new() { ImpactDelay = 0.89f },
     };
+
+    // Neither wheel kills: whoever it catches is pushed and takes a Damage Down.
+    private static readonly IEnemyActionEffect[] WheelEffects =
+        [Damage(), DsrMistakes.DamageDown, Knockback(KnockbackId.GnashAndLashWheel)];
 
     public static readonly EnemyAction GnashingWheel = new(ActionId.GnashingWheel)
     {
         Cast = new() { AnimationLock = 3.1f },
-        Effects = [Damage(Lethal)],
+        Effects = WheelEffects,
         Timing = new() { ImpactDelay = 0.88f },
         DeathExplanation = "inside Gnashing Wheel; get out",
     };
@@ -105,19 +115,21 @@ public static class DsrActions
     {
         Cast = new() { AnimationLock = 3.1f },
         Area = new() { Size = 8f },
-        Effects = [Damage(Lethal)],
+        Effects = WheelEffects,
         Timing = new() { ImpactDelay = 0.88f },
         DeathExplanation = "outside Lashing Wheel; get in",
     };
 
+    // A tank lives through one, with a Damage Down.
     public static readonly EnemyAction Geirskogul = new(ActionId.Geirskogul)
     {
-        Effects = [Damage(Lethal)],
+        Effects = [On(AllButTanks, Damage(Lethal)), On(Tanks, Damage(), DsrMistakes.DamageDown)],
         Timing = new() { ImpactDelay = 1.19f },
         Cast = new() { OmenDelay = 3.5f, AnimationLock = 2.1f },
         DeathExplanation = "in a Geirskogul line; each is aimed at whoever is closest to its clone when it starts",
     };
 
+    // UNVERIFIED that it kills a tank too: worked out from what it does to the others.
     public static readonly EnemyAction DrachenlanceCleave = new(ActionId.DrachenlanceCleave)
     {
         Cast = new() { OmenDelay = 2.5f, AnimationLock = 1.1f },
@@ -371,13 +383,16 @@ public static class DsrActions
         DeathExplanation = "Burning Chains held; the knockback has to carry you 36y from your partner",
     };
 
-    // Both go off together: one tank holding both tethers takes the second on the first's vuln.
+    // Both go off together, each more than a tank's health: two on one tank take its invulnerability.
+    private static readonly VulnSpec OneSoulTether =
+        VulnerableTo(StatusId.SoulTetherTaken) with { Protections = TankPresses.InvulnerabilityStatuses };
+
     public static readonly EnemyAction SoulTether = new(ActionId.SoulTether)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [Damage(VulnerableTo(StatusId.SoulTetherVuln), TankBuster), ApplyStatus(StatusId.SoulTetherVuln, 1f)],
+        Effects = [Damage(OneSoulTether, TankBuster), ApplyStatus(StatusId.SoulTetherTaken, 1f)],
         Timing = new() { ImpactDelay = 1.16f },
-        DeathExplanation = "Soul Tether is a tank buster on whoever holds the tether; one tank can't take both",
+        DeathExplanation = "Soul Tether is a tank buster on whoever holds the tether; one tank takes both only under its invulnerability",
     };
 
     // Retail only splits the damage, and six have lived through it; held to all eight here.
