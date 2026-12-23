@@ -1,5 +1,6 @@
 using AnoMech.Core.Game;
 using AnoMech.Scenarios;
+using AnoMech.Scenarios.Dsr;
 
 namespace AnoMech.Tests;
 
@@ -22,6 +23,14 @@ public class ScenarioCatalogTests
 
         Assert.That(failures, Is.Empty, () => $"{failures.Count}/{seeds} seeds failed:{Environment.NewLine}" + string.Join(Environment.NewLine,
             failures.Select(run => $"{run}{Environment.NewLine}  replay: {run.ReplayTestCase}")));
+    }
+
+    [Test]
+    public void TheMenuListsDragonsongsRepriseInTheFightsOrder()
+    {
+        var catalog = ScenarioCatalog.Create();
+        var phases = catalog.PhasesOf(DsrZone.Instance).SelectMany(catalog.ScenariosOf).Select(scenario => scenario.Phase);
+        Assert.That(phases, Is.EqualTo(new[] { DsrZone.P1, DsrZone.P2, DsrZone.P3, DsrZone.P4, DsrZone.Intermission, DsrZone.P5, DsrZone.P6, DsrZone.P7 }));
     }
 
     // Paste the replay line of a failing seed here to debug it.
