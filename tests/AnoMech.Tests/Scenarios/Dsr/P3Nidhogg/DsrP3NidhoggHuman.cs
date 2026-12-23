@@ -270,8 +270,8 @@ internal sealed class DsrP3NidhoggHuman
             return Aside(index == 0 ? new(0.2f, 2.6f) : new(-1.2f, -2.1f));
         if (tether.B == me) return Aside(index == 0 ? new(0.2f, 2.6f) : from);
         if (seen > MathF.Max(SoulTethers - 2f, play.TetherFrom + 2f)) problems.Add("the human never got its Soul Tether");
-        if (tether.B is not { } holder) return from;
-        return from + Vector2.Normalize(Flat(holder.Position) - from) * 1.5f;
+        var toHolder = tether.B is { } holder ? Flat(holder.Position) - from : Vector2.Zero;
+        return toHolder.Length() < 0.1f ? from : from + Vector2.Normalize(toHolder) * 1.5f;
     }
 
     private Vector2 LastStand() => play.Seat switch

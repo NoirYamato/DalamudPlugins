@@ -47,6 +47,7 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
     private const float OffAnInvulnerableTank = 7.5f;
     private const float SwapsTethersFrom = 83.7f;
     private const float SeesWhereATankStandsFrom = 82.5f;
+    private const float SeesWhereATankStandsUntil = 84.5f;
     private const float AtATethersSource = 4f;
     private const float WatchesTethersFrom = 80.9f;
     private const float WatchesTethersUntil = 87f;
@@ -500,7 +501,7 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
 
     private bool ComesFor(SimCharacter human, int tether)
     {
-        if (clock.Now < SeesWhereATankStandsFrom || Holds(human, 1 - tether)) return false;
+        if (clock.Now is < SeesWhereATankStandsFrom or > SeesWhereATankStandsUntil || Holds(human, 1 - tether) || TankPresses.InvulnerabilityUp(human)) return false;
         var from = Vector3.Distance(human.Position, state.SoulTethers[tether].Source.Position);
         return from < AtATethersSource && from < Vector3.Distance(human.Position, state.SoulTethers[1 - tether].Source.Position);
     }
@@ -553,7 +554,7 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
     }
 
     private Vector3 HeadingFor(SimCharacter member) =>
-        member is ISimPartyMember { Role: var role } && !IsHumanDriven(role) && sentTo.TryGetValue(role, out var spot) ? spot : member.Position;
+        member is ISimPartyMember { Role: var role } && !IsHumanDriven(role) && !heldOutOfLines.Contains(role) && sentTo.TryGetValue(role, out var spot) ? spot : member.Position;
 
     private IEnumerable<Vector3> DiveTowers(int order) => state.DiveTowers.GetValueOrDefault(order) ?? [];
 
@@ -580,16 +581,16 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
             if (world.Party.Get(role) is not { } bot || !bot.IsAlive() || !world.Party.IsBotDriven(bot)) continue;
             var here = bot.Position;
             var destination = planned.GetValueOrDefault(role, here);
-            var freeToGo = Clear(destination) && (InLine(live, here, LineMargin) is not null || !PathCrossesLine(live, here, destination));
+            var inLine = InLine(live, here, LineMargin) is not null;
+            var freeToGo = InLine(live, destination, LineMargin) is null && (inLine || !PathCrossesLine(live, here, destination))
+                           && (role.IsTank() || ClearOfSoulTethers(destination, role));
             if (live.Count == 0 || freeToGo || GoesForASoulTether(role, bot)) ResumeIfHeld(role, bot, destination);
-            else if (Clear(here))
+            else if (!inLine && ClearOfSoulTethers(here, role))
             {
                 heldOutOfLines.Add(role);
                 bot.StopMoving();
             }
             else HoldAt(role, bot, ClearSpot(here, live, role));
-
-            bool Clear(Vector3 spot) => InLine(live, spot, LineMargin) is null && (role.IsTank() || ClearOfSoulTethers(spot, role));
         }
 
         if (clock.Now + DodgeCheckInterval < DodgeUntil) world.Events.Add(DodgeCheckInterval, DodgeGeirskogulLines);
