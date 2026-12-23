@@ -4,4 +4,10 @@ namespace AnoMech.Scenarios.Dsr.P7ExaflaresEdge;
 public sealed class DsrP7ExaflaresEdgeStateOverrides
 {
     public bool? FlamesOfAscalon { get; set; }
+
+    // The exaflare neither of the others reaches.
+    public DsrP7Corner? SafeCorner { get; set; }
+
+    // Tests walk every layout with it.
+    internal int? LayoutPin { get; set; }
 }

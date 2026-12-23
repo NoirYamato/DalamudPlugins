@@ -9,6 +9,7 @@ internal static class ScenarioRenames
 {
     private const string Top = "The Omega Protocol — ";
     private const string Umad = "Dancing Mad — ";
+    private const string Dsr = "Dragonsong's Reprise — ";
 
     internal static readonly IReadOnlyDictionary<string, string> Renamed = new Dictionary<string, string>
     {
@@ -32,6 +33,7 @@ internal static class ScenarioRenames
         [Umad + "P5 Celestriad"] = Umad + "P5 Ultima Kefka",
         [Umad + "P5 Exaflares"] = Umad + "P5 Ultima Kefka",
         [Umad + "P5 Forsaken Null"] = Umad + "P5 Ultima Kefka",
+        [Dsr + "P7 Exaflare's Edge"] = Dsr + "P7 Dragon-king Thordan",
     };
 
     // The entry a last pick saved under `fullName` now names.
