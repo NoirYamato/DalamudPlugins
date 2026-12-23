@@ -85,11 +85,21 @@ public class DsrP4EyesLpduHumanTests
     public void AHumanRelievingTheOtherOfTheTwoLosesNobody([ValueSource(typeof(PerRole), nameof(PerRole.All))] PartyRole seat, [Values(0f, 0.25f, 0.5f)] float late)
         => Sweep(seat, late, 31, DsrP4EyesPart.MirageDive, DsrP4HumanWay.RelievesTheOther);
 
+    // The blue bot making way for the human stands beside a yellow orb about to be popped.
+    [Test]
+    public void ABotMakingWayForTheHumanKeepsOutOfTheBlast()
+        => Sweep(PartyRole.OffTank, 0.5f, 23, DsrP4EyesPart.Hatebound, DsrP4HumanWay.PopsAcross, rolls: [9]);
+
+    // The two hit stand nearly in line from where the human sets off.
+    [Test]
+    public void AHumanSettingOffForEitherOfTwoNearlyInLineIsReadRight()
+        => Sweep(PartyRole.MeleeDpsB, 0.25f, 31, DsrP4EyesPart.MirageDive, DsrP4HumanWay.RelievesTheOther, rolls: [7]);
+
     private static void Sweep(PartyRole seat, float late, int salt, DsrP4EyesPart? from, DsrP4HumanWay way = DsrP4HumanWay.ByTheStrat,
-        Action<DsrP4EyesStateOverrides>? pin = null)
+        Action<DsrP4EyesStateOverrides>? pin = null, IEnumerable<int>? rolls = null)
     {
         var runs = new TeaP1HumanRuns();
-        foreach (var k in Enumerable.Range(0, HumanSeeds))
+        foreach (var k in rolls ?? Enumerable.Range(0, HumanSeeds))
         {
             var seed = 101 * k + salt;
             var play = new DsrP4HumanPlay(seat, late, k % 2, 90f * k + 45f, Sprinting: k % 3 == 2, Way: way);
