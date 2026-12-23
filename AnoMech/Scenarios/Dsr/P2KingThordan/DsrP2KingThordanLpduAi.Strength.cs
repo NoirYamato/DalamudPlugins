@@ -93,11 +93,11 @@ public sealed partial class DsrP2KingThordanLpduAi
 
     private void TakeTheLeaps()
     {
-        var marked = LeapOrder.Where(role => state.Leapt.Contains(role) && Living(role) is not null).ToList();
+        var marked = LeapOrder.Where(role => state.Leapt.Contains(role) && world.Party.Living(role) is not null).ToList();
         if (marked.Count == 0) return;
         if (leapsAt.Count == 0)
-            leapsAt = Cheapest(marked, LeapTurns, (role, turn) => Vector2.DistanceSquared(At(Living(role)), FromHim(turn, LeapsOut)));
-        if (Human is { } human && marked.Contains(human) && LeapHeadedFor(At(Living(human))) is { } own) Swap(leapsAt, human, own);
+            leapsAt = Cheapest(marked, LeapTurns, (role, turn) => Vector2.DistanceSquared(At(world.Party.Living(role)), FromHim(turn, LeapsOut)));
+        if (world.Party.FirstHuman is { } human && marked.Contains(human) && LeapHeadedFor(At(world.Party.Living(human))) is { } own) Swap(leapsAt, human, own);
         Everyone(role => leapsAt.TryGetValue(role, out var turn) ? FromHim(turn, LeapsOut) : null, 0.12f);
     }
 
@@ -128,8 +128,8 @@ public sealed partial class DsrP2KingThordanLpduAi
 
     private void TakeATether(PartyRole role)
     {
-        if (!IsABot(role) || Living(role) is not { } tank) return;
-        var other = Living(DsrLpdu.RolePartner(role));
+        if (!world.Party.IsBotDriven(role) || world.Party.Living(role) is not { } tank) return;
+        var other = world.Party.Living(DsrLpdu.RolePartner(role));
         if (Tethers().FirstOrDefault(tether => tether.B == tank) is { } mine)
         {
             SendTo(role, TankEnd(mine, other), 0.08f);
@@ -146,24 +146,22 @@ public sealed partial class DsrP2KingThordanLpduAi
     {
         var across = -SideOf(mine);
         var theirs = Tethers().FirstOrDefault(tether => tether != mine && tether.B == other);
-        if (other is null || theirs is null || IsBotDriven(other)) return FromHim(across * TankEndTurn, TankEndOut);
+        if (other is null || theirs is null || world.Party.IsBotDriven(other)) return FromHim(across * TankEndTurn, TankEndOut);
         var stands = Turn(state.LandsAt, Bearing(At(other)));
         var takesMyEnd = At(other).Length() > 17f && MathF.Abs(stands) is > 6f and < 40f && MathF.Sign(stands) == (int)across;
         return takesMyEnd ? FromHim(-across * UncrossedTurn, UncrossedOut) : FromHim(across * TankEndTurn, TankEndOut);
     }
 
-    private bool IsBotDriven(SimCharacter member) => world.Party.IsBotDriven(member);
-
     private void TakeTheTowers()
     {
-        var spared = LeapOrder.Where(role => !state.Leapt.Contains(role) && Living(role) is not null).ToList();
+        var spared = LeapOrder.Where(role => !state.Leapt.Contains(role) && world.Party.Living(role) is not null).ToList();
         if (sharesAt.Count == 0)
-            sharesAt = Cheapest(spared, SharedTowers, (role, turn) => Vector2.DistanceSquared(At(Living(role)), FromHim(turn, TowersOut)));
-        if (Human is { } human && sharesAt.ContainsKey(human))
+            sharesAt = Cheapest(spared, SharedTowers, (role, turn) => Vector2.DistanceSquared(At(world.Party.Living(role)), FromHim(turn, TowersOut)));
+        if (world.Party.FirstHuman is { } human && sharesAt.ContainsKey(human))
         {
-            var leans = Turn(state.LandsAt, Bearing(At(Living(human))));
+            var leans = Turn(state.LandsAt, Bearing(At(world.Party.Living(human))));
             var past = clock.Now < 59.6f ? 4.5f : 12f;
-            if (At(Living(human)).Length() > 8f) Swap(sharesAt, human, leans > past ? 45f : leans < -past ? -45f : 0f);
+            if (At(world.Party.Living(human)).Length() > 8f) Swap(sharesAt, human, leans > past ? 45f : leans < -past ? -45f : 0f);
         }
         Everyone(role => role.IsTank() ? null
             : leapsAt.TryGetValue(role, out var leap) ? FromHim(TowerOf(leap), TowersOut)

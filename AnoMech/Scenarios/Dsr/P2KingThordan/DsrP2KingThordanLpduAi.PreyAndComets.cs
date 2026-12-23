@@ -55,15 +55,15 @@ public sealed partial class DsrP2KingThordanLpduAi
             clock.Add(CometsAppearAt[wave] + 0.06f, () => RunOn(which));
         }
         Look(133.75f, 146.60f, 0.2f, TakeTheSecondTowers);
-        clock.Add(142.90f, () => ai.Kbi(0f, PerRole.All.Where(role => IsABot(role) && At(Living(role)).Length() > 10f).ToList()));
+        clock.Add(142.90f, () => ai.Kbi(0f, PerRole.All.Where(role => world.Party.IsBotDriven(role) && At(world.Party.Living(role)).Length() > 10f).ToList()));
     }
 
     private void TakeTheCardinals()
     {
         iceAt = CardinalsFor(state.Prey).ToDictionary(one => one.Key, one => one.Value);
-        if (Human is { } human)
+        if (world.Party.FirstHuman is { } human)
         {
-            var stands = At(Living(human));
+            var stands = At(world.Party.Living(human));
             var cardinal = Enumerable.Range(0, 4).OrderBy(one => Vector2.Distance(stands, Polar(one * 90f, PairsOut))).First();
             if (cardinal != iceAt[human] && Vector2.Distance(stands, Polar(cardinal * 90f, PairsOut)) < 5f)
             {
@@ -115,8 +115,8 @@ public sealed partial class DsrP2KingThordanLpduAi
 
     private void TakeTheFirstTowers()
     {
-        if (Human is { } human && towerOf.ContainsKey(human) && HeadsFor(human) is { } theirs) Swap(towerOf, human, theirs);
-        Everyone(role => towerOf.TryGetValue(role, out var tower) ? OnTheWayTo(tower, At(Living(role))) : null, 0.12f);
+        if (world.Party.FirstHuman is { } human && towerOf.ContainsKey(human) && HeadsFor(human) is { } theirs) Swap(towerOf, human, theirs);
+        Everyone(role => towerOf.TryGetValue(role, out var tower) ? OnTheWayTo(tower, At(world.Party.Living(role))) : null, 0.12f);
     }
 
     private static Vector2 OnTheWayTo(DsrP2Tower tower, Vector2 stands)
@@ -130,7 +130,7 @@ public sealed partial class DsrP2KingThordanLpduAi
 
     private DsrP2Tower? HeadsFor(PartyRole human)
     {
-        var stands = At(Living(human));
+        var stands = At(world.Party.Living(human));
         var way = humanStood is { } stood ? stands - stood : Vector2.Zero;
         var stopped = StoppedSinceTheLastLook(stands);
         var nearest = state.Towers.OrderBy(tower => Vector2.Distance(stands, Flat(tower.Position))).First();
@@ -167,11 +167,11 @@ public sealed partial class DsrP2KingThordanLpduAi
         var prey = state.Prey.Order().ToList();
         foreach (var role in prey)
         {
-            if (!IsABot(role) || Living(role) is not { } member) continue;
+            if (!world.Party.IsBotDriven(role) || world.Party.Living(role) is not { } member) continue;
             if (wave == 0)
             {
                 var from = Bearing(At(member));
-                var other = Living(prey.First(one => one != role));
+                var other = world.Party.Living(prey.First(one => one != role));
                 var ahead = other is null ? 360f : (Turn(from, Bearing(At(other))) + 360f) % 360f;
                 runs[role] = (from, MathF.Max(ShortestRun, ahead - KeepsBehindTheOtherBy));
             }
@@ -191,11 +191,11 @@ public sealed partial class DsrP2KingThordanLpduAi
 
     private void TakeTheSecondTowers()
     {
-        if (Human is { } human && secondAt.ContainsKey(human) && !state.Prey.Contains(human) && SecondTowerOf(human) is { } theirs)
+        if (world.Party.FirstHuman is { } human && secondAt.ContainsKey(human) && !state.Prey.Contains(human) && SecondTowerOf(human) is { } theirs)
             Swap(secondAt, human, theirs);
         foreach (var role in PerRole.All)
         {
-            if (!IsABot(role) || Living(role) is not { } member || !secondAt.TryGetValue(role, out var way)) continue;
+            if (!world.Party.IsBotDriven(role) || world.Party.Living(role) is not { } member || !secondAt.TryGetValue(role, out var way)) continue;
             if (state.Prey.Contains(role) && wavesRun < CometsAppearAt.Count) continue;
             if (At(member).Length() > 10f) AlongTheWall(role, way * 45f, sprint: state.Prey.Contains(role));
             else SendTo(role, Polar(way * 45f, RidesFrom), 0.1f);
@@ -204,7 +204,7 @@ public sealed partial class DsrP2KingThordanLpduAi
 
     private int? SecondTowerOf(PartyRole human)
     {
-        var stands = At(Living(human));
+        var stands = At(world.Party.Living(human));
         if (!StoppedSinceTheLastLook(stands) || clock.Now < 137.5f || stands.Length() < 1.2f) return null;
         var way = (int)MathF.Round(Bearing(stands) / 45f) % 8;
         if (stands.Length() is > 6f and < 15f) return null;
@@ -213,7 +213,7 @@ public sealed partial class DsrP2KingThordanLpduAi
 
     private void AlongTheWall(PartyRole role, float degrees, bool sprint)
     {
-        var from = Bearing(At(Living(role)));
+        var from = Bearing(At(world.Party.Living(role)));
         var turn = Turn(from, degrees);
         SendTo(role, Polar(from + Math.Clamp(turn, -AStepRound, AStepRound), WallRun), 0.08f, sprint);
     }

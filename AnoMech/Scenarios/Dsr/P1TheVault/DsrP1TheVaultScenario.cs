@@ -153,7 +153,7 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
         world.Events.Add(0f, () =>
         {
             foreach (var spot in NorthBeams.Concat(SouthBeams)) tears.Open(OnTheWall(new Vector3(spot.X, 0f, spot.Y)), armed: true);
-            foreach (var member in Living())
+            foreach (var member in world.Party.ActiveMembers())
                 member.AddStatus(StatusId.MagicVulnerabilityUp, SlashesHitAt[1] + DsrP1Actions.SlashVulnerabilityLasts - clock.StartsAt);
         });
     }
@@ -200,13 +200,13 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
         clock.Add(5.96f, () => adelphel?.Cast(DsrP1Actions.HoliestOfHoly));
         clock.Add(17.99f, () =>
         {
-            bashTether = world.Tether(adelphel, End.Passable(FirstLiving(state.TetherOrder), interceptForward: TetherIsTakenFrom), TetherId.SoulTether);
+            bashTether = world.Tether(adelphel, End.Passable(world.Party.FirstLiving(state.TetherOrder), interceptForward: TetherIsTakenFrom), TetherId.SoulTether);
             state.BashTether = bashTether;
         });
         clock.Add(18.08f, () => grinnaux?.Cast(DsrActions.EmptyDimension));
         clock.Add(23.12f, () =>
         {
-            if (FirstLiving(state.HeavensblazeOrder) is { } target) charibert?.Cast(DsrP1Actions.Heavensblaze, target);
+            if (world.Party.FirstLiving(state.HeavensblazeOrder) is { } target) charibert?.Cast(DsrP1Actions.Heavensblaze, target);
         });
         clock.Add(23.12f, Bash);
         clock.Add(23.84f, () =>
@@ -281,14 +281,14 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
         }
     }
 
-    private List<SimCharacter> Marked(int set) => state.Marked(set).Select(role => world.Party.Get(role)).OfType<SimCharacter>().Where(member => member.IsAlive()).ToList();
+    private List<SimCharacter> Marked(int set) => state.Marked(set).Select(world.Party.Living).OfType<SimCharacter>().ToList();
 
     private void Slash(int set)
     {
         if (grinnaux is null) return;
         var middle = new Placement(Vector3.Zero, 0f);
         var marked = Marked(set);
-        var cone = FirstLiving(state.ConeOrder.Where(role => !state.MarkedIn(set, role)));
+        var cone = world.Party.FirstLiving(state.ConeOrder.Where(role => !state.MarkedIn(set, role)));
         var opens = marked.Select(member => OnTheWall(member.Position)).ToList();
         foreach (var member in marked) grinnaux.CastFromHelper(DsrP1Actions.HyperdimensionalSlashLine, member, at: middle.Face(member.Position));
         if (cone is not null) grinnaux.CastFromHelper(DsrP1Actions.HyperdimensionalSlashCone, cone, at: middle.Face(cone.Position));
@@ -370,26 +370,26 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
     {
         clock.Add(80.72f, () =>
         {
-            foreach (var member in Living())
+            foreach (var member in world.Party.ActiveMembers())
                 if (member is ISimPartyMember seat) member.AttachLockonVfx(LockonId.Circle + (uint)state.Markers[seat.Role]);
         });
         clock.Add(80.81f, () => charibert?.Cast(ActionId.Heavensflame, animationLock: 2.1f));
         clock.Add(81.84f, () => grinnaux?.Cast(DsrActions.FaithUnmoving));
         clock.Add(80.72f + ChainsAfterMarkers, () =>
         {
-            foreach (var pair in Living().GroupBy(member => state.Markers[((ISimPartyMember)member).Role]).Select(pair => pair.ToList()))
+            foreach (var pair in world.Party.ActiveMembers().GroupBy(member => state.Markers[((ISimPartyMember)member).Role]).Select(pair => pair.ToList()))
                 if (pair.Count == 2)
                     world.Tether(pair[0], pair[1], TetherId.BurningChains, ChainsLast, StatusId.BurningChains)
                         .BreaksWhen(chain => chain.StretchGt(Geometry.ChainsBreakPast));
         });
         clock.Add(87.83f, () =>
         {
-            if (Living().Any(member => member.HasStatus(StatusId.BurningChains)))
+            if (world.Party.ActiveMembers().Any(member => member.HasStatus(StatusId.BurningChains)))
                 charibert?.CastFromHelper(DsrActions.HolyChain, at: new Placement(Vector3.Zero, 0f));
         });
         clock.Add(88.43f, () =>
         {
-            foreach (var member in Living()) charibert?.CastFromHelper(DsrActions.HeavensflameHit, member);
+            foreach (var member in world.Party.ActiveMembers()) charibert?.CastFromHelper(DsrActions.HeavensflameHit, member);
         });
     }
 
@@ -455,18 +455,13 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
         knight.StopMoving();
     }
 
-    private List<SimCharacter> Living() => world.Party.ActiveMembers().Where(member => member.IsAlive()).ToList();
-
-    private SimCharacter? FirstLiving(IEnumerable<PartyRole> order)
-        => order.Select(role => world.Party.Get(role)).FirstOrDefault(member => member is not null && member.IsAlive());
-
     // A knight whose tank is down turns on the other one, and with neither left on whoever is nearest.
     private void FindTanksForTheKnights()
     {
         foreach (var knight in new[] { adelphel, grinnaux })
         {
             if (knight is not { Targetable: true, Target: { } target } || target.IsAlive()) continue;
-            var next = FirstLiving([PartyRole.MainTank, PartyRole.OffTank]) ?? world.Party.Find.Closest(knight.Position);
+            var next = world.Party.FirstLiving([PartyRole.MainTank, PartyRole.OffTank]) ?? world.Party.Find.Closest(knight.Position);
             if (next is null) continue;
             On(knight, next, following.Contains(knight));
         }

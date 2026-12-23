@@ -208,7 +208,7 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
         var spots = strat?.StartSpots();
         foreach (var (role, slot) in PerRole.All.Select((role, slot) => (role, slot)))
         {
-            if (world.Party.Get(role) is not { } member || !member.IsAlive()) continue;
+            if (world.Party.Living(role) is not { } member) continue;
             member.TeleportTo(spots?[slot] is { } spot
                 ? new Placement(new Vector3(spot.X, 0f, spot.Y), 0f).Face(Vector3.Zero)
                 : new Placement(Vector3.Zero, MathF.PI));
@@ -227,7 +227,7 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
             ? (PerRole.All, CountedTowersBurnUntil)
             : (strat?.LastDiveSoakers() ?? [], LastDiveBurnsUntil);
         foreach (var role in burning)
-            if (world.Party.Get(role) is { } member && member.IsAlive())
+            if (world.Party.Living(role) is { } member)
                 member.AddStatus(StatusId.FireResistanceDownII, until - state.StartsAt);
     }
 
@@ -274,7 +274,7 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
     {
         foreach (var (role, order) in state.Order)
         {
-            if (world.Party.Get(role) is not { } member || !member.IsAlive()) continue;
+            if (world.Party.Living(role) is not { } member) continue;
             member.AddStatus(OrderStatus[order - 1]);
             member.AttachLockonVfx(OrderLockon[order - 1]);
         }
@@ -284,7 +284,7 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
     {
         foreach (var (role, kind) in state.Jump)
         {
-            if (world.Party.Get(role) is not { } member || !member.IsAlive()) continue;
+            if (world.Party.Living(role) is not { } member) continue;
             member.AddStatus(JumpStatus(kind), state.Order[role] switch { 1 => 9f, 2 => 19f, _ => 30f });
         }
     }
@@ -311,7 +311,7 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
     private void PlaceJumpClones(int order)
     {
         foreach (var role in state.InOrder(order))
-            if (world.Party.Get(role) is { } member && member.IsAlive() && FreeClone() is { } clone)
+            if (world.Party.Living(role) is { } member && FreeClone() is { } clone)
             {
                 var turn = state.Jump[role] == JumpKind.Backward ? MathF.PI : 0f;
                 clone.TeleportTo(new Placement(member.Position, member.Rotation + turn));
@@ -355,8 +355,7 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
     // A random survivor outside the round's jumpers.
     private void EyeOfTheTyrant(int jumpers)
     {
-        var candidates = state.Order.Where(e => e.Value != jumpers).Select(e => world.Party.Get(e.Key))
-            .Where(m => m.IsAlive()).Cast<SimCharacter>().ToList();
+        var candidates = state.Order.Where(e => e.Value != jumpers).Select(e => world.Party.Living(e.Key)).OfType<SimCharacter>().ToList();
         if (candidates.Count == 0) return;
         nidhogg?.Cast(Actions.EyeOfTheTyrant, candidates[world.Rng.Next(candidates.Count)]);
     }

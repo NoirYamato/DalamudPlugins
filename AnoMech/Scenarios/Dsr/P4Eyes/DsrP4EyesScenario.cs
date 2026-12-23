@@ -171,8 +171,6 @@ public sealed partial class DsrP4EyesScenario : IScenario, IStartsFromAPart
 
     public void OnStatusAdded(StatusAdded added) => mistakes.Hear(added);
 
-    private SimCharacter? Living(PartyRole role) => party.Get(role) is { } member && member.IsAlive() ? member : null;
-
     // Both eyes, but one that has fallen.
     private void EachEye(Action<SimEnemy> what)
     {
@@ -257,7 +255,7 @@ public sealed partial class DsrP4EyesScenario : IScenario, IStartsFromAPart
 
     private void Bless()
     {
-        if (Living(state.MarkedForFriendship) is { } marked)
+        if (party.Living(state.MarkedForFriendship) is { } marked)
         {
             blessings.Add(world.Tether(haurchefant, marked, P4TetherId.Blessing));
             marked.AttachLockonVfx(P4LockonId.Friendship);
@@ -286,7 +284,7 @@ public sealed partial class DsrP4EyesScenario : IScenario, IStartsFromAPart
     {
         foreach (var tether in blessings) tether.Despawn();
         blessings.Clear();
-        if (Living(state.MarkedForFriendship) is { } marked) haurchefant?.Cast(DsrP4Actions.SoulOfFriendship, marked);
+        if (party.Living(state.MarkedForFriendship) is { } marked) haurchefant?.Cast(DsrP4Actions.SoulOfFriendship, marked);
         if (alphinaud is { } boy) ysayle?.Cast(DsrP4Actions.SoulOfDevotion, boy);
     }
 
@@ -299,8 +297,8 @@ public sealed partial class DsrP4EyesScenario : IScenario, IStartsFromAPart
     // Each its own tank, and no nearer to it: they stay where they are and only turn. A tank can take either by provoking.
     private void EyesTakeTheirTanks()
     {
-        leftEye?.SetTarget(Living(PartyRole.MainTank), follow: false);
-        rightEye?.SetTarget(Living(PartyRole.OffTank), follow: false);
+        leftEye?.SetTarget(party.Living(PartyRole.MainTank), follow: false);
+        rightEye?.SetTarget(party.Living(PartyRole.OffTank), follow: false);
         leftEye?.SetProvokable(true);
         rightEye?.SetProvokable(true);
     }
@@ -321,9 +319,9 @@ public sealed partial class DsrP4EyesScenario : IScenario, IStartsFromAPart
     }
 
     private SimCharacter? NextFor(SimEnemy eye)
-        => Living(eye == leftEye ? PartyRole.MainTank : PartyRole.OffTank)
-           ?? Living(eye == leftEye ? PartyRole.OffTank : PartyRole.MainTank)
-           ?? PerRole.All.Select(Living).FirstOrDefault(member => member is not null);
+        => party.Living(eye == leftEye ? PartyRole.MainTank : PartyRole.OffTank)
+           ?? party.Living(eye == leftEye ? PartyRole.OffTank : PartyRole.MainTank)
+           ?? PerRole.All.Select(party.Living).FirstOrDefault(member => member is not null);
 
     private void Swing() => EachEye(eye =>
     {

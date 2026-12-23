@@ -40,9 +40,9 @@ public sealed partial class DsrP2KingThordanLpduAi
 
     private void TakeTheSides()
     {
-        if (clock.Now is > 105.7f and < 107.8f && Human is { } human)
+        if (clock.Now is > 105.7f and < 107.8f && world.Party.FirstHuman is { } human)
         {
-            var stands = At(Living(human));
+            var stands = At(world.Party.Living(human));
             if (humanWas is { } was && Vector2.Distance(was, stands) < 0.4f && stands.Length() > 8f)
                 humanStays = (human, Vector2.Dot(stands, Polar(Axis(true), 1f)) > 0f);
             humanWas = stands;
@@ -59,7 +59,7 @@ public sealed partial class DsrP2KingThordanLpduAi
     {
         var partner = DsrLpdu.RolePartner(role);
         var planned = DsrLpdu.InGroupOne(role) != (OnTheWrongSide(role) || OnTheWrongSide(partner));
-        var follows = !HasASword(role) && IsABot(role) && humanStays is { } human && human.Seat == partner && human.Away == planned;
+        var follows = !HasASword(role) && world.Party.IsBotDriven(role) && humanStays is { } human && human.Seat == partner && human.Away == planned;
         return planned != follows;
     }
 
@@ -67,7 +67,7 @@ public sealed partial class DsrP2KingThordanLpduAi
     {
         foreach (var role in PerRole.All)
         {
-            if (!IsABot(role) || Living(role) is not { } member) continue;
+            if (!world.Party.IsBotDriven(role) || world.Party.Living(role) is not { } member) continue;
             var thordan = Vector2.Normalize(Polar(state.GazeAt, P2Geometry.GazeOut) - At(member));
             var eye = Vector2.Normalize(Polar(state.EyeAt, P2Geometry.EyeOut) - At(member));
             var between = thordan + eye;

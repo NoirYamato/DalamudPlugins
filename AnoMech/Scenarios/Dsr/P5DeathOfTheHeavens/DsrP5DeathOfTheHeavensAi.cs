@@ -138,7 +138,7 @@ public sealed class DsrP5DeathOfTheHeavensAi : IScenarioAi<DsrP5DeathOfTheHeaven
     internal static void FaceAwayFromBothGazes(SimWorld world, Vector3 thordan, Direction eye)
     {
         var gazes = new[] { thordan, eye.Apply(new Vector3(0f, 0f, -DsrConstants.Geometry.P5EyeRadius)) };
-        foreach (var bot in world.Party.ActiveMembers().Where(member => member.IsAlive() && world.Party.IsBotDriven(member)).ToList())
+        foreach (var bot in world.Party.ActiveMembers().Where(world.Party.IsBotDriven))
         {
             bot.StopMoving();
             var facing = Enumerable.Range(0, 72).Select(step => step * MathF.PI / 36f)

@@ -46,7 +46,7 @@ public sealed partial class DsrP2KingThordanScenario
         clock.Add(at + MercyLocksAfter, () =>
         {
             state.LockedCones.Clear();
-            if (thordan is not null) state.LockedCones.AddRange(Living().Select(member => DegreesOf(member.Position - thordan.Position)));
+            if (thordan is not null) state.LockedCones.AddRange(world.Party.ActiveMembers().Select(member => DegreesOf(member.Position - thordan.Position)));
         });
         clock.Add(at + MercyConesAfter, () =>
         {

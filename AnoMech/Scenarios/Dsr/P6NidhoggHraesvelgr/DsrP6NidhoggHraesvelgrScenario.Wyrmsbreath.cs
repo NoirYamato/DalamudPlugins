@@ -70,7 +70,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
     {
         breathTethers.Clear();
         foreach (var (role, breath) in state.Tethers[turn].OrderBy(tether => tether.Key))
-            if (Living(role) is { } member) breathTethers.Add(new BreathTether(member, breath));
+            if (party.Living(role) is { } member) breathTethers.Add(new BreathTether(member, breath));
         StretchTheTethers();
     }
 

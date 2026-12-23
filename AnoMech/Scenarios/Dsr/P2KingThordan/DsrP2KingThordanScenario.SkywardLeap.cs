@@ -39,7 +39,7 @@ public sealed partial class DsrP2KingThordanScenario
         clock.Add(49.39f, () =>
         {
             leapt.Clear();
-            leapt.AddRange(state.Leapt.Order().Select(Living).OfType<SimCharacter>());
+            leapt.AddRange(state.Leapt.Order().Select(world.Party.Living).OfType<SimCharacter>());
             foreach (var member in leapt) member.AttachLockonVfx(P2LockonId.SkywardLeap);
         });
         clock.Add(49.41f, () => DsrKnights.Grinnaux.Says(P2Yell.PrepareYourselves));
@@ -105,15 +105,15 @@ public sealed partial class DsrP2KingThordanScenario
     private SimTether? TetherFrom(DsrActor knight, PartyRole role, SimCharacter? taken)
     {
         if (Here(knight) is not { } paladin) return null;
-        var spared = PerRole.All.Where(seat => !seat.IsTank() && !state.Leapt.Contains(seat)).Select(Living);
-        var first = new[] { Living(role) }.Concat(spared).Concat(PerRole.All.Select(Living)).FirstOrDefault(member => member is not null && member != taken);
+        var spared = PerRole.All.Where(seat => !seat.IsTank() && !state.Leapt.Contains(seat)).Select(world.Party.Living);
+        var first = new[] { world.Party.Living(role) }.Concat(spared).Concat(PerRole.All.Select(world.Party.Living)).FirstOrDefault(member => member is not null && member != taken);
         return first is null ? null : world.Tether(paladin, new OneEach(End.Passable(first), WithoutATether), P2TetherId.HolyShieldBash).SetAutoFaceTarget(true);
     }
 
     private List<SimCharacter> WithoutATether()
     {
         var holders = new[] { state.AdelphelsTether, state.JanlenouxsTether }.Where(tether => tether is { IsActive: true }).Select(tether => tether!.B).ToList();
-        return PerRole.All.Select(Living).OfType<SimCharacter>().Where(member => !holders.Contains(member)).ToList();
+        return PerRole.All.Select(world.Party.Living).OfType<SimCharacter>().Where(member => !holders.Contains(member)).ToList();
     }
 
     // Passes to whoever steps into the line, looking past whoever holds the other paladin's: the tanks run through each

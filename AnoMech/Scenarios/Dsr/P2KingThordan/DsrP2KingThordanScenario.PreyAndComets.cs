@@ -67,7 +67,7 @@ public sealed partial class DsrP2KingThordanScenario
         clock.Add(121.70f, () => DsrKnights.Haumeric.Says(P2Yell.BeFrozen));
         clock.Add(121.59f, () =>
         {
-            foreach (var member in state.Prey.Order().Select(Living).OfType<SimCharacter>())
+            foreach (var member in state.Prey.Order().Select(world.Party.Living).OfType<SimCharacter>())
             {
                 member.AttachLockonVfx(P2LockonId.Prey);
                 member.AddStatus(P2StatusId.Prey, PreyLasts);
@@ -100,7 +100,7 @@ public sealed partial class DsrP2KingThordanScenario
         clock.Add(129.37f, () =>
         {
             foreach (var member in UnderHiemalStorm()) Here(DsrKnights.Haumeric)?.CastFromHelper(DsrP2Actions.HiemalStormHit, member);
-            var preys = state.Prey.Select(Living).OfType<SimCharacter>().Select(member => DegreesOf(member.Position)).ToList();
+            var preys = state.Prey.Select(world.Party.Living).OfType<SimCharacter>().Select(member => DegreesOf(member.Position)).ToList();
             preysBeganTooClose = preys.Count == 2 && Math.Abs(Turn(preys[0], preys[1])) < PreysTooCloseUnder;
         });
 
@@ -142,12 +142,12 @@ public sealed partial class DsrP2KingThordanScenario
     }
 
     private List<SimCharacter> UnderHiemalStorm()
-        => DsrP2KingThordanState.PreyGroup(state.HiemalOn).Select(Living).OfType<SimCharacter>().ToList();
+        => DsrP2KingThordanState.PreyGroup(state.HiemalOn).Select(world.Party.Living).OfType<SimCharacter>().ToList();
 
     // One at each Prey's feet, both at the other's once one of them is down.
     private void CometsFall(int wave)
     {
-        var marked = state.Prey.Order().Select(Living).ToList();
+        var marked = state.Prey.Order().Select(world.Party.Living).ToList();
         if (marked.OfType<SimCharacter>().FirstOrDefault() is not { } left) return;
         foreach (var member in marked) CometFalls((member ?? left).Position with { Y = 0f }, wave);
     }

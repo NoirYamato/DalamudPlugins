@@ -231,7 +231,7 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
     private void TrinityHits(int trinity)
     {
         if (thordan is not { } boss || enmity is null) return;
-        var nearest = world.Party.ActiveMembers().Where(member => member.IsAlive()).MinBy(member => member.Placement().DistanceSq(boss.Position));
+        var nearest = world.Party.Find.Closest(boss.Position);
         (EnemyAction Hit, SimCharacter? On)[] hits =
             [(Actions.TrinityDark, enmity.First), (Actions.TrinityLight, enmity.Second), (Actions.TrinityNearest(DsrP7DragonKingState.Baiter(trinity)), nearest)];
         foreach (var (hit, on) in hits)

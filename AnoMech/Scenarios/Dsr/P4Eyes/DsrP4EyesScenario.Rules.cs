@@ -92,9 +92,9 @@ public sealed partial class DsrP4EyesScenario
     {
         foreach (var orb in state.Orbs.Up(yellow))
         {
-            var reds = state.Chains.With(DsrP4Chain.Red).Where(role => Living(role) is not null).ToList();
-            var burning = reds.Where(role => Living(role)!.HasStatus(StatusId.FireResistanceDownII)).ToList();
-            var free = reds.Except(burning).Where(role => DsrP4Orbs.Apart(orb, Living(role)!.Position) > P4Geometry.OrbRadius).ToList();
+            var reds = state.Chains.With(DsrP4Chain.Red).Where(role => party.Living(role) is not null).ToList();
+            var burning = reds.Where(role => party.Living(role)!.HasStatus(StatusId.FireResistanceDownII)).ToList();
+            var free = reds.Except(burning).Where(role => DsrP4Orbs.Apart(orb, party.Living(role)!.Position) > P4Geometry.OrbRadius).ToList();
             var why = free.Count > 0 ? $"; {Names(free)} had red and no burn, and stood elsewhere"
                 : !yellow && burning.Count > 0 ? $"; {Names(burning)} still burned and had passed the red chain to nobody"
                 : "";
@@ -111,7 +111,7 @@ public sealed partial class DsrP4EyesScenario
 
         void Missed(ushort status, string what)
         {
-            var missing = PerRole.All.Where(role => Living(role) is { } member && !member.HasStatus(status)).ToList();
+            var missing = PerRole.All.Where(role => party.Living(role) is { } member && !member.HasStatus(status)).ToList();
             if (missing.Count > 0) world.Fail($"{Names(missing)}: missed {what}");
         }
     }
@@ -156,7 +156,7 @@ public sealed partial class DsrP4EyesScenario
     // blue players once there is no red one.
     internal IReadOnlyList<SimCharacter> TargetsOf(int dive)
     {
-        var reds = state.Chains.With(DsrP4Chain.Red).Select(Living).OfType<SimCharacter>().OrderBy(member => member.Position.Z).ToList();
+        var reds = state.Chains.With(DsrP4Chain.Red).Select(party.Living).OfType<SimCharacter>().OrderBy(member => member.Position.Z).ToList();
         var spots = new SimCharacter?[RedSpots.Length];
         var north = reds.Take((reds.Count + 1) / 2).OrderByDescending(FromTheMiddle).ToList();
         var south = reds.Skip(north.Count).OrderBy(FromTheMiddle).ToList();
@@ -168,7 +168,7 @@ public sealed partial class DsrP4EyesScenario
         foreach (var spot in new[] { first, second })
             if (spots[(int)spot] is { } target) targets.Add(target);
         targets.AddRange(reds.Except(targets).Take(2 - targets.Count).ToList());
-        var others = PerRole.All.Select(Living).OfType<SimCharacter>().Except(reds).ToList();
+        var others = PerRole.All.Select(party.Living).OfType<SimCharacter>().Except(reds).ToList();
         while (targets.Count < 2 && others.Count > 0)
         {
             var other = others[world.Rng.Next(others.Count)];

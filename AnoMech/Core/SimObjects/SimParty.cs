@@ -63,6 +63,10 @@ public sealed class SimParty : ISimObject
 
     public SimCharacter? Get(PartyRole role) => Get((int)role);
 
+    public SimCharacter? Living(PartyRole role) => Get(role) is { } member && member.IsAlive() ? member : null;
+
+    public SimCharacter? FirstLiving(IEnumerable<PartyRole> order) => order.Select(Living).FirstOrDefault(member => member is not null);
+
     // The role of the slot currently holding the SimPlayer — set by SetSlot
     // when it receives one. Falls back to MainTank if no SimPlayer has been
     // placed (no scenario hits this today).
@@ -146,6 +150,13 @@ public sealed class SimParty : ISimObject
     // drives movement only), or a remote seat a bot plays on its own client.
     public bool IsBotDriven(SimCharacter member)
         => member is SimNetworkPuppet puppet ? puppet.BotDriven : !ReferenceEquals(member, Player) || DebugBotControl.Enabled;
+
+    public bool IsBotDriven(PartyRole role) => Get(role) is { } member && IsBotDriven(member);
+
+    // Someone living whom a person moves.
+    public bool IsHuman(PartyRole role) => Living(role) is { } member && !IsBotDriven(member);
+
+    public PartyRole? FirstHuman => PerRole.All.Where(IsHuman).Cast<PartyRole?>().FirstOrDefault();
 
     internal IEnumerable<SimCharacter> ActiveMembers()
     {

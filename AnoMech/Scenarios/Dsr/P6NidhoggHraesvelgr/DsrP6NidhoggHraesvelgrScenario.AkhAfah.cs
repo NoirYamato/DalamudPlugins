@@ -64,7 +64,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
     }
 
     private SimCharacter? StackOn(PartyRole healer, SimCharacter? taken)
-        => Living(healer) ?? TheLiving().FirstOrDefault(member => member != taken);
+        => party.Living(healer) ?? party.ActiveMembers().FirstOrDefault(member => member != taken);
 
     private void BothDragons(Action<SimEnemy> act)
     {

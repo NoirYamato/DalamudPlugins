@@ -70,7 +70,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
     // player's by where they stand.
     private void BurnWhoeverActsUnderPyretic(float elapsed)
     {
-        foreach (var member in TheLiving())
+        foreach (var member in party.ActiveMembers())
         {
             if (!member.HasStatus(P6StatusId.Pyretic))
             {

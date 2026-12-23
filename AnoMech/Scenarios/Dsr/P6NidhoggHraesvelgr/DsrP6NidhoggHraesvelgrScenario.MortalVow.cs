@@ -25,7 +25,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
     {
         clock.Add(VowLands, () =>
         {
-            if ((Living(state.FirstMortalVow) ?? TheLiving().FirstOrDefault()) is { } target) nidhogg?.Cast(Actions.MortalVow, target);
+            if ((party.Living(state.FirstMortalVow) ?? party.ActiveMembers().FirstOrDefault()) is { } target) nidhogg?.Cast(Actions.MortalVow, target);
         });
         foreach (var at in VowPassesAt)
         {
@@ -55,7 +55,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
         var holders = state.VowTakers.Prepend(state.FirstMortalVow).Take(givenAt.Count).ToList();
         for (var nth = 0; nth < holders.Count; nth++)
         {
-            if (Living(holders[nth]) is not { } member) continue;
+            if (party.Living(holders[nth]) is not { } member) continue;
             if (nth == holders.Count - 1)
             {
                 member.AddStatus(StatusId.MortalVow, givenAt[nth] + VowLasts - clock.Now, StatusId.MortalVowParam).ShownSource = nidhogg?.GameObjectId;

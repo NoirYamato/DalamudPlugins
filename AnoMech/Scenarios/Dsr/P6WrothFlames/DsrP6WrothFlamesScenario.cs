@@ -163,7 +163,7 @@ public sealed class DsrP6WrothFlamesScenario : IScenario
     }
 
     internal SimCharacter? AkhMornTarget(int hit) =>
-        world.Party.Get(state.AkhMornTargets[hit]) is { } target && target.IsAlive()
+        world.Party.Living(state.AkhMornTargets[hit]) is { } target
             ? target
             : world.Party.ActiveMembers().FirstOrDefault(m => m.IsAlive());
 
@@ -218,7 +218,7 @@ public sealed class DsrP6WrothFlamesScenario : IScenario
     // Once: with god mode on, the one it bleeds stands on in it.
     internal void BleedWhoeverStandsInAFire()
     {
-        foreach (var member in world.Party.ActiveMembers().Where(m => m.IsAlive() && !m.HasStatus(StatusId.Bleeding)
+        foreach (var member in world.Party.ActiveMembers().Where(m => !m.HasStatus(StatusId.Bleeding)
                      && burningFires.Any(f => Vector3.Distance(m.Position, f) <= FireReach)).ToList())
         {
             member.AddStatus(StatusId.Bleeding, 30f);

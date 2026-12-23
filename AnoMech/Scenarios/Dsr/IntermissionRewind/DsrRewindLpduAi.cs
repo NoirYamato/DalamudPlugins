@@ -67,13 +67,10 @@ public sealed class DsrRewindLpduAi : IScenarioAi<DsrRewindState>
 
     private void PressTheLimitBreak()
     {
-        var seat = IsUp(state.LimitBreakTank) ? state.LimitBreakTank : DsrLpdu.RolePartner(state.LimitBreakTank);
-        if (!IsUp(seat) || world.Party.Get(seat) is not { } member) return;
-        var job = (uint)((ISimPartyMember)member).ClassJob;
+        if (world.Party.FirstLiving([state.LimitBreakTank, DsrLpdu.RolePartner(state.LimitBreakTank)]) is not ISimPartyMember { Role: var seat, ClassJob: var classJob } member) return;
+        var job = (uint)classJob;
         var itsOwn = DsrRewindScenario.PlaysATank(job);
-        if (itsOwn && member is SimPlayer && (state.PlayerPressesItsOwnLimitBreak || !world.Party.IsBotDriven(member))) return;
+        if (itsOwn && member is SimPlayer && (state.PlayerPressesItsOwnLimitBreak || !world.Party.IsBotDriven(seat))) return;
         state.LimitBreaks?.Press(seat, itsOwn ? job : PartyPresets.Standard[(int)seat].ClassJob, until: clock.RunTime(At.PlanarPrison + DsrHaurchefant.StruckAt));
     }
-
-    private bool IsUp(PartyRole role) => world.Party.Get(role) is { } member && member.IsAlive();
 }

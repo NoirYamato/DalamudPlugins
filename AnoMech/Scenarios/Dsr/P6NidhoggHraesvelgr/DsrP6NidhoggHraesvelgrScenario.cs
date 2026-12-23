@@ -221,12 +221,8 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario : IScenario, IStartsF
             Visibility: arrives ? SpawnVisibility.HiddenUntilShown : SpawnVisibility.Visible,
             Placement: at, InitialModeAttributeFlags: attributeFlags, LayoutId: layoutId, Statuses: statuses));
 
-    private SimCharacter? Living(PartyRole role) => party.Get(role) is { } member && member.IsAlive() ? member : null;
-
-    private List<SimCharacter> TheLiving() => party.ActiveMembers().Where(member => member.IsAlive()).ToList();
-
     // Its tank, or the other one once he is down.
-    private SimCharacter? MainTarget(PartyRole tank) => Living(tank) ?? Living(DsrLpdu.RolePartner(tank)) ?? TheLiving().FirstOrDefault();
+    private SimCharacter? MainTarget(PartyRole tank) => party.Living(tank) ?? party.Living(DsrLpdu.RolePartner(tank)) ?? party.ActiveMembers().FirstOrDefault();
 
     private void Swing(SimEnemy? dragon, EnemyAction swing, PartyRole tank)
     {

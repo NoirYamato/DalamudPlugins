@@ -222,35 +222,33 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario
         charibert?.TeleportTo(state.Vedrfolnir.Apply(state.GrinnauxNearVedrfolnir ? south : north));
     }
 
-    private SimCharacter? Living(PartyRole role) => world.Party.Get(role) is { } member && member.IsAlive() ? member : null;
-
     private void TetherSpiralPierces()
     {
-        if (Living(state.IgnasseTether) is { } ignasseTarget) world.Tether(ignasse, ignasseTarget, TetherId.SpiralPierce, duration: 6f);
-        if (Living(state.VellguineTether) is { } vellguineTarget) world.Tether(vellguine, vellguineTarget, TetherId.SpiralPierce, duration: 6f);
+        if (world.Party.Living(state.IgnasseTether) is { } ignasseTarget) world.Tether(ignasse, ignasseTarget, TetherId.SpiralPierce, duration: 6f);
+        if (world.Party.Living(state.VellguineTether) is { } vellguineTarget) world.Tether(vellguine, vellguineTarget, TetherId.SpiralPierce, duration: 6f);
     }
 
     private void SpiralPierce()
     {
-        if (Living(state.IgnasseTether) is { } ignasseTarget) ignasse?.Cast(Actions.SpiralPierce, ignasseTarget);
-        if (Living(state.VellguineTether) is { } vellguineTarget) vellguine?.Cast(Actions.SpiralPierce, vellguineTarget);
+        if (world.Party.Living(state.IgnasseTether) is { } ignasseTarget) ignasse?.Cast(Actions.SpiralPierce, ignasseTarget);
+        if (world.Party.Living(state.VellguineTether) is { } vellguineTarget) vellguine?.Cast(Actions.SpiralPierce, vellguineTarget);
     }
 
     private void PaulecrainOntoTheBlueMarker()
     {
-        if (Living(state.SkywardLeap) is not { } marked) return;
+        if (world.Party.Living(state.SkywardLeap) is not { } marked) return;
         var spot = marked.Position with { Y = 0f };
         paulecrain?.TeleportTo(new Placement(spot, MathF.Atan2(spot.X, spot.Z)));
     }
 
     private void SkywardLeap()
     {
-        if (Living(state.SkywardLeap) is { } marked) paulecrain?.Cast(Actions.SkywardLeap, marked);
+        if (world.Party.Living(state.SkywardLeap) is { } marked) paulecrain?.Cast(Actions.SkywardLeap, marked);
     }
 
     private void DragonsTurnToTheMarkedPlayer()
     {
-        if (Living(state.Cauterize) is not { } marked) return;
+        if (world.Party.Living(state.Cauterize) is not { } marked) return;
         darkscale?.Face(marked.Position);
         vidofnir?.Face(marked.Position);
     }
@@ -258,19 +256,19 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario
     private void AscalonsMercyRevealed()
     {
         var centre = thordan?.Placement() ?? new Placement(Vector3.Zero, 0f);
-        foreach (var member in world.Party.ActiveMembers().Where(m => m.IsAlive()).ToList())
+        foreach (var member in world.Party.ActiveMembers().ToList())
             thordan?.CastFromHelper(Actions.AscalonsMercyRevealedHit, at: centre.Face(member.Position));
     }
 
     private void AltarFlare()
     {
-        if (Living(state.AltarFlare) is { } chased)
+        if (world.Party.Living(state.AltarFlare) is { } chased)
             charibert?.CastFromHelper(Actions.AltarFlareHit, chased.Position, at: new Placement(chased.Position, 0f));
     }
 
     private void LiquidHeaven()
     {
-        if (Living(state.LiquidHeaven) is { } target) vedrfolnir?.Cast(Actions.LiquidHeaven, target);
+        if (world.Party.Living(state.LiquidHeaven) is { } target) vedrfolnir?.Cast(Actions.LiquidHeaven, target);
     }
 
     private void LeavePuddleWhereLiquidHeavenLanded(ActionResolved resolved)
@@ -310,7 +308,7 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario
     // Burns kills on its first tick, or, where nobody can die, is said once of whoever stands in one until they walk out.
     private void BurnWhoeverStandsInAPuddle()
     {
-        var inOne = world.Party.ActiveMembers().Where(m => m.IsAlive() && burningPuddles.Any(p => Vector3.Distance(m.Position, p) <= PuddleReach)).ToList();
+        var inOne = world.Party.ActiveMembers().Where(m => burningPuddles.Any(p => Vector3.Distance(m.Position, p) <= PuddleReach)).ToList();
         var steppedIn = inOne.Except(burning).ToList();
         burning = inOne;
         foreach (var member in steppedIn)
@@ -323,7 +321,7 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario
     private void ThunderstruckRunsOut()
     {
         foreach (var role in state.Thunderstruck)
-            if (Living(role) is { } holder)
+            if (world.Party.Living(role) is { } holder)
                 darkscale?.CastFromHelper(Actions.ChainLightningHit, originator: holder);
     }
 }

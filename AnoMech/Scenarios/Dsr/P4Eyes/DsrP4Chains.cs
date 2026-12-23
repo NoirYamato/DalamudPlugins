@@ -43,13 +43,13 @@ public sealed class DsrP4Chains(SimWorld world)
         rightEye = right;
         tradesFrom = world.Events.Elapsed + lockedFor;
         foreach (var role in PerRole.All)
-            if (world.Party.Get(role) is { } member && member.IsAlive())
+            if (world.Party.Living(role) is { } member)
                 Give(role, member, reds.Contains(role) ? DsrP4Chain.Red : DsrP4Chain.Blue);
     }
 
     internal void Tick()
     {
-        foreach (var role in held.Keys.Where(role => !world.Party.Get(role).IsAlive()).ToList())
+        foreach (var role in held.Keys.Where(role => world.Party.Living(role) is null).ToList())
         {
             held[role].Tether.Despawn();
             held.Remove(role);

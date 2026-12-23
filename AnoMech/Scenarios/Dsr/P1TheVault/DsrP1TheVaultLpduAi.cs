@@ -110,7 +110,7 @@ public sealed class DsrP1TheVaultLpduAi : IScenarioAi<DsrP1TheVaultState>
 
     private void TakeTheTether()
     {
-        if (state.BashTether is not { IsActive: true } tether || Living(PartyRole.MainTank) is not { } tank) return;
+        if (state.BashTether is not { IsActive: true } tether || world.Party.Living(PartyRole.MainTank) is not { } tank) return;
         if (tether.B != tank) tank.Intercept(tether);
         else if (!sentTo.TryGetValue(PartyRole.MainTank, out var spot) || spot != BashedNorth) Send(PartyRole.MainTank, BashedNorth, 0.1f);
     }
@@ -128,18 +128,18 @@ public sealed class DsrP1TheVaultLpduAi : IScenarioAi<DsrP1TheVaultState>
     private void TakeTheBeams(int set)
     {
         foreach (var (role, spot) in BeamSpots(set))
-            if (IsABot(role) && (!sentTo.TryGetValue(role, out var last) || last != spot)) Send(role, spot, 0.2f);
+            if (world.Party.IsBotDriven(role) && (!sentTo.TryGetValue(role, out var last) || last != spot)) Send(role, spot, 0.2f);
     }
 
     private Dictionary<PartyRole, Vector2> BeamSpots(int set)
     {
         var free = (set == 0 ? NorthBeams : SouthBeams).ToList();
         var taken = new Dictionary<PartyRole, Vector2>();
-        var marked = state.Marked(set).Where(role => Living(role) is not null).ToList();
+        var marked = state.Marked(set).Where(role => world.Party.Living(role) is not null).ToList();
         var humans = new List<Vector2>();
-        foreach (var role in marked.Where(role => !IsABot(role)))
+        foreach (var role in marked.Where(role => !world.Party.IsBotDriven(role)))
         {
-            var stands = At(Living(role)!);
+            var stands = At(world.Party.Living(role)!);
             if (stands.Length() < ABeamIsPickedPast) continue;
             var spot = free.MaxBy(one => Vector2.Dot(Vector2.Normalize(one), stands));
             free.Remove(spot);
@@ -174,14 +174,14 @@ public sealed class DsrP1TheVaultLpduAi : IScenarioAi<DsrP1TheVaultState>
         moves.Move(66.5f, () => AiMove.BySeat(role => role == HoldsAdelphel() ? state.SpotAt(ExecutionBearing, ExecutionOut) : null));
         clock.Add(67.5f, () =>
         {
-            if (Living(HoldsAdelphel()) is { } tank) TankPresses.Invulnerability(tank);
+            if (world.Party.Living(HoldsAdelphel()) is { } tank) TankPresses.Invulnerability(tank);
         });
         moves.Move(69.9f, () => AiMove.BySeat(role => role.IsTank() ? null : PartySouth));
         DragTheKnightsToTheMiddle(70f, 76.5f, adelphelFrom: AdelphelIsInterruptedBy);
         clock.Add(73.1f, () => Interrupt(PartyRole.OffTank, PartyRole.PhysRangedDps, PartyRole.MainTank));
     }
 
-    private PartyRole HoldsAdelphel() => state.Adelphel?.Target is ISimPartyMember holder && Living(holder.Role) is not null ? holder.Role : PartyRole.OffTank;
+    private PartyRole HoldsAdelphel() => state.Adelphel?.Target is ISimPartyMember holder && world.Party.Living(holder.Role) is not null ? holder.Role : PartyRole.OffTank;
 
     private void DragTheKnightsToTheMiddle(float from, float until, float adelphelFrom = 0f)
     {
@@ -198,7 +198,7 @@ public sealed class DsrP1TheVaultLpduAi : IScenarioAi<DsrP1TheVaultState>
 
     private void Drag(PartyRole role, SimEnemy? theirs)
     {
-        if (!IsABot(role) || Living(role) is not { } tank) return;
+        if (!world.Party.IsBotDriven(role) || world.Party.Living(role) is not { } tank) return;
         var knight = new[] { theirs, state.Grinnaux, state.Adelphel }.FirstOrDefault(one => one?.Target == tank);
         var spot = OnTheHitbox(role)!.Value;
         if (knight is not null && At(knight).Length() > InTheMiddle) spot = -Vector2.Normalize(At(knight)) * PullsAKnightFrom;
@@ -207,7 +207,7 @@ public sealed class DsrP1TheVaultLpduAi : IScenarioAi<DsrP1TheVaultState>
 
     private void Interrupt(params PartyRole[] order)
     {
-        var owes = order.Select(Living).FirstOrDefault(member => DsrP1Interrupts.InterruptOf(member) is not null);
+        var owes = order.Select(world.Party.Living).FirstOrDefault(member => DsrP1Interrupts.InterruptOf(member) is not null);
         if (owes is not null && state.Interrupts is { } interrupts && interrupts.PressesFor(owes)) interrupts.Press(owes);
     }
 
@@ -224,7 +224,7 @@ public sealed class DsrP1TheVaultLpduAi : IScenarioAi<DsrP1TheVaultState>
 
     private void TakeTheirSpokes()
     {
-        foreach (var role in PerRole.All.Where(IsABot))
+        foreach (var role in PerRole.All.Where(world.Party.IsBotDriven))
         {
             var spot = Spoke(role);
             if (!sentTo.TryGetValue(role, out var last) || Vector2.Distance(last, spot) > ASpokeChangesBy) Send(role, spot, 0.1f);
@@ -265,7 +265,7 @@ public sealed class DsrP1TheVaultLpduAi : IScenarioAi<DsrP1TheVaultState>
 
     private float? SideTaken(PartyRole role)
     {
-        if (IsABot(role) || Living(role) is not { } member) return null;
+        if (world.Party.IsBotDriven(role) || world.Party.Living(role) is not { } member) return null;
         var side = member.Position.X - At(state.Grinnaux).X;
         return MathF.Abs(side) >= ASideTaken ? side : null;
     }
@@ -296,8 +296,4 @@ public sealed class DsrP1TheVaultLpduAi : IScenarioAi<DsrP1TheVaultState>
     }
 
     private static Vector2 At(IPositioned? who) => who is null ? Vector2.Zero : new Vector2(who.Position.X, who.Position.Z);
-
-    private SimCharacter? Living(PartyRole role) => world.Party.Get(role) is { } member && member.IsAlive() ? member : null;
-
-    private bool IsABot(PartyRole role) => world.Party.Get(role) is { } member && world.Party.IsBotDriven(member);
 }

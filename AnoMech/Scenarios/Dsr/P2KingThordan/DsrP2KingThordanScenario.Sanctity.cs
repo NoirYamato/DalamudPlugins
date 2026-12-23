@@ -55,8 +55,8 @@ public sealed partial class DsrP2KingThordanScenario
         });
         clock.Add(103.14f, () =>
         {
-            firstSword = Living(state.FirstSword) ?? Living().FirstOrDefault(member => member != Living(state.SecondSword));
-            secondSword = Living(state.SecondSword) ?? Living().LastOrDefault(member => member != firstSword);
+            firstSword = world.Party.Living(state.FirstSword) ?? world.Party.ActiveMembers().FirstOrDefault(member => member != world.Party.Living(state.SecondSword));
+            secondSword = world.Party.Living(state.SecondSword) ?? world.Party.ActiveMembers().LastOrDefault(member => member != firstSword);
             firstSword?.AttachLockonVfx(P2LockonId.FirstSword);
             secondSword?.AttachLockonVfx(P2LockonId.SecondSword);
         });

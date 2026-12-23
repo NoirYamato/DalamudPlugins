@@ -31,7 +31,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
     private void TheWingStrikes(bool north, DsrP6Plumes plumes)
     {
         if (hraesvelgr is not { } him) return;
-        var nearestFirst = TheLiving().OrderBy(member => Between(member, him)).ToList();
+        var nearestFirst = party.ActiveMembers().OrderBy(member => Between(member, him)).ToList();
         var marked = plumes == DsrP6Plumes.Near ? nearestFirst.Take(2) : nearestFirst.TakeLast(2);
         him.CastFromHelper(north ? Actions.RightWingHit : Actions.LeftWingHit,
             at: new Placement(new Vector3(P6Geometry.DragonsStand, 0f, north ? -P6Geometry.LaneCentre : P6Geometry.LaneCentre), -MathF.PI / 2f));

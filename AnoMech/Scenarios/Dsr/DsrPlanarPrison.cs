@@ -75,7 +75,7 @@ public static class DsrPlanarPrison
         clock.Add(at, () => grinnaux()?.Cast(PlanarPrison));
         clock.Add(at + StunnedAt, () =>
         {
-            foreach (var member in Living(world)) member.AddStatus(Stun, StunLasts);
+            foreach (var member in world.Party.ActiveMembers()) member.AddStatus(Stun, StunLasts);
         });
         clock.Add(at + TetheredAt, () => Tether(world, grinnaux(), tethers));
         clock.Add(at + ImprisonedAt, () => Imprison(world));
@@ -132,23 +132,21 @@ public static class DsrPlanarPrison
         Arg2 = 0x50 << 16 | 3,
     });
 
-    private static List<SimCharacter> Living(SimWorld world) => world.Party.ActiveMembers().Where(member => member.IsAlive()).ToList();
-
     private static void Tether(SimWorld world, SimEnemy? grinnaux, List<SimTether> tethers)
     {
         if (grinnaux is null) return;
-        foreach (var member in Living(world)) tethers.Add(world.Tether(member, grinnaux, TetherToGrinnaux));
+        foreach (var member in world.Party.ActiveMembers()) tethers.Add(world.Tether(member, grinnaux, TetherToGrinnaux));
     }
 
     // It has no countdown: it goes when the prison does.
     private static void Imprison(SimWorld world)
     {
-        foreach (var member in Living(world)) member.AddStatus(PlanarImprisonment, statusParam: PlanarImprisonmentParam);
+        foreach (var member in world.Party.ActiveMembers()) member.AddStatus(PlanarImprisonment, statusParam: PlanarImprisonmentParam);
     }
 
     private static void Pull(SimWorld world, Vector3 to)
     {
-        foreach (var member in Living(world))
+        foreach (var member in world.Party.ActiveMembers())
         {
             var away = Vector2.Distance(new(member.Position.X, member.Position.Z), new(to.X, to.Z));
             if (away > PulledTo) member.Push(member.Placement().Face(to).Rotation, away - PulledTo, PullLasts);

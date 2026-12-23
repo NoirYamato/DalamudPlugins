@@ -62,7 +62,7 @@ public sealed partial class DsrP2KingThordanScenario
         });
         clock.Add(42.55f, () =>
         {
-            foreach (var member in Living()) thordan?.CastFromHelper(DsrActions.LightningStormHit, member);
+            foreach (var member in world.Party.ActiveMembers()) thordan?.CastFromHelper(DsrActions.LightningStormHit, member);
         });
         clock.Add(43.81f, () => Leaves(DsrKnights.Guerrique));
         clock.Add(44.30f, () =>

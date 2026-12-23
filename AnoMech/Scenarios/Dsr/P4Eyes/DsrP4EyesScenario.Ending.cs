@@ -148,7 +148,7 @@ public sealed partial class DsrP4EyesScenario
         var spots = strat?.StartSpots(state);
         foreach (var role in PerRole.All)
         {
-            if (Living(role) is not { } member) continue;
+            if (party.Living(role) is not { } member) continue;
             var spot = spots?[(int)role] is { } at ? new Vector3(at.X, 0f, at.Y) : Compass.Point((int)role, 6f);
             member.TeleportTo(new Placement(spot, 0f).Face(spot.X < -4f ? P4Geometry.RightEye : P4Geometry.LeftEye));
             Carry(member, P4StatusId.SoulOfFriendship, SoulsAt + P4Duration.Soul);
@@ -160,14 +160,14 @@ public sealed partial class DsrP4EyesScenario
             case DsrP4EyesPart.MirageDive:
                 IReadOnlyList<PartyRole> blueOrbs = [.. DsrP4EyesState.DiveSeats.Take(DsrP4EyesState.RedChains)];
                 foreach (var role in blueOrbs)
-                    if (Living(role) is { } member) Carry(member, StatusId.FireResistanceDownII, OrbHitsWerePoppedAt + P4Duration.FireResistanceDown);
+                    if (party.Living(role) is { } member) Carry(member, StatusId.FireResistanceDownII, OrbHitsWerePoppedAt + P4Duration.FireResistanceDown);
                 OnceTheEyesAreThere(() => DealChains(blueOrbs, 0f));
                 break;
             case DsrP4EyesPart.SteepInRage:
                 state.DivesTaken.AddRange(dived);
                 for (var dive = 0; dive < DivesAt.Length; dive++)
                     for (var i = 0; i < dived[dive].Count; i++)
-                        if (Living(dived[dive][i]) is { } member)
+                        if (party.Living(dived[dive][i]) is { } member)
                             Carry(member, P4StatusId.PiercingResistanceDown, DivesAt[dive] + P4Duration.PiercingResistanceDown, clones.ElementAtOrDefault(i));
                 OnceTheEyesAreThere(() => DealChains(seats.Take(DsrP4EyesState.RedChains).ToList(), 0f));
                 break;

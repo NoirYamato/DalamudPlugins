@@ -223,11 +223,9 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
 
     private void HeavyImpactRing(int ring) => guerrique?.CastFromHelper(Actions.HeavyImpactRings[ring]);
 
-    private IEnumerable<SimCharacter> Alive() => world.Party.ActiveMembers().Where(m => m.IsAlive());
-
     private void WingsOfSalvation()
     {
-        foreach (var member in Alive())
+        foreach (var member in world.Party.ActiveMembers())
             if (member is ISimPartyMember { Role: var role } && !state.IsDoomed(role))
             {
                 Wings.Add(member.Position);
@@ -260,7 +258,7 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
     {
         foreach (var puddle in livePuddles.ToList())
         {
-            var stepper = Alive().FirstOrDefault(m => Vector3.Distance(m.Position, puddle.Position) <= PuddleReach);
+            var stepper = world.Party.ActiveMembers().FirstOrDefault(m => Vector3.Distance(m.Position, puddle.Position) <= PuddleReach);
             if (stepper is null) continue;
             stepper.RemoveStatus(StatusId.Doom);
             puddle.DirectorEObjMod(7);
@@ -277,7 +275,7 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
 
     private void LightningStorm()
     {
-        foreach (var member in Alive().ToList())
+        foreach (var member in world.Party.ActiveMembers())
             thordan?.CastFromHelper(Actions.LightningStormHit, member);
     }
 
@@ -285,7 +283,7 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
     {
         var markers = state.Markers(Circles(world, state));
         Symbols = markers;
-        foreach (var member in Alive())
+        foreach (var member in world.Party.ActiveMembers())
             if (markers.TryGetValue(((ISimPartyMember)member).Role, out var marker))
                 member.AttachLockonVfx(LockonId.Circle + (uint)marker);
         world.Events.Add(ChainsAfterMarkers, () => ChainMarkedPairs(markers));
@@ -295,7 +293,7 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
     public static IReadOnlyCollection<PartyRole> Circles(SimWorld world, DsrP5DeathOfTheHeavensState state)
     {
         var doomed = world.Party.ActiveMembers()
-            .Where(m => m.IsAlive() && m is ISimPartyMember { Role: var role } && state.IsDoomed(role))
+            .Where(m => m is ISimPartyMember { Role: var role } && state.IsDoomed(role))
             .Cast<ISimPartyMember>().ToList();
         return doomed.SelectMany(a => doomed.Where(b => a.Role < b.Role).Select(b => (a, b)))
             .OrderByDescending(pair => Vector3.DistanceSquared(pair.a.Position, pair.b.Position))
@@ -307,7 +305,7 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
     {
         foreach (var pair in markers.GroupBy(e => e.Value))
         {
-            var members = pair.Select(e => world.Party.Get(e.Key)).Where(m => m is not null && m.IsAlive()).ToList();
+            var members = pair.Select(e => world.Party.Living(e.Key)).OfType<SimCharacter>().ToList();
             if (members.Count != 2) continue;
             world.Tether(members[0], members[1], TetherId.BurningChains, duration: 15f, debuffStatusId: StatusId.BurningChains)
                 .BreaksWhen(t => t.StretchGt(Geometry.ChainsBreakPast));
@@ -330,7 +328,7 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
 
     private void Heavensflame()
     {
-        foreach (var member in Alive().ToList())
+        foreach (var member in world.Party.ActiveMembers())
             charibert?.CastFromHelper(Actions.HeavensflameHit, member);
     }
 

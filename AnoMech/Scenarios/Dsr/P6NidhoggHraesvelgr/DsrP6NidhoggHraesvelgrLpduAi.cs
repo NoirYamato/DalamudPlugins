@@ -143,13 +143,11 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
 
     private bool HoldsStill(PartyRole role) => world.Party.Get(role) is { } member && member.HasStatus(P6StatusId.Pyretic);
 
-    private bool Human(PartyRole role) => world.Party.Get(role) is { } member && member.IsAlive() && !world.Party.IsBotDriven(member);
-
     private Vector2 Stands(PartyRole role) => world.Party.Get(role) is { } member ? Flat(member.Position) : Vector2.Zero;
 
     private Plan MakingWayForHumans(Plan plan, Func<PartyRole, object?> kind)
     {
-        foreach (var human in plan.Keys.Where(Human).ToList())
+        foreach (var human in plan.Keys.Where(world.Party.IsHuman).ToList())
             if (InWhosePlace(human, plan, plan.Keys.Where(role => Equals(kind(role), kind(human)))) is { } other)
                 (plan[human], plan[other]) = (plan[other], plan[human]);
         return plan;
@@ -159,7 +157,7 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
     {
         var stands = Stands(human);
         var nearest = alike.MinBy(role => Vector2.Distance(plan[role], stands));
-        return nearest == human || Human(nearest) || Vector2.Distance(plan[human], stands) < Vector2.Distance(plan[nearest], stands) + ClearlyElsewhere
+        return nearest == human || world.Party.IsHuman(nearest) || Vector2.Distance(plan[human], stands) < Vector2.Distance(plan[nearest], stands) + ClearlyElsewhere
             ? null
             : nearest;
     }
@@ -208,7 +206,7 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
     private Plan AkhAfah(float followingWithin)
     {
         var centres = new Plan { [PartyRole.RegenHealer] = new(0f, -4.8f), [PartyRole.ShieldHealer] = new(0f, 6.1f) };
-        if (Healers.Where(healer => Human(healer) && Vector2.Distance(Stands(healer), centres[healer]) < followingWithin).Cast<PartyRole?>()
+        if (Healers.Where(healer => world.Party.IsHuman(healer) && Vector2.Distance(Stands(healer), centres[healer]) < followingWithin).Cast<PartyRole?>()
                 .FirstOrDefault() is { } human)
         {
             var stands = Stands(human);
@@ -216,7 +214,7 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
             var far = stands.Y < 0.6f ? new Vector2(0f, 6.1f) : new Vector2(0f, -4.8f);
             if (Vector2.Distance(far, stands) < StacksApart - 1.5f) far = stands + Vector2.Normalize(far - stands) * StacksApart;
             centres[human] = stands;
-            centres[other] = Human(other) ? Stands(other) : far;
+            centres[other] = world.Party.IsHuman(other) ? Stands(other) : far;
         }
         var plan = new Plan();
         foreach (var (group, healer) in new[] { (DsrLpdu.GroupOne, PartyRole.RegenHealer), (DsrLpdu.GroupTwo, PartyRole.ShieldHealer) })
@@ -302,8 +300,8 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
     private Plan FlameLineRoundTheHuman()
     {
         var plan = FlameLine();
-        if (FlameOrder.Count(Human) > 1) return MakingWayForHumans(plan, role => state.WrothFlames.Flame[role]);
-        foreach (var human in FlameOrder.Where(Human))
+        if (FlameOrder.Count(world.Party.IsHuman) > 1) return MakingWayForHumans(plan, role => state.WrothFlames.Flame[role]);
+        foreach (var human in FlameOrder.Where(world.Party.IsHuman))
         {
             var alike = FlameOrder.Where(role => Holds(role, state.WrothFlames.Flame[human])).ToList();
             if (InWhosePlace(human, plan, alike) is not { } other) continue;
@@ -366,7 +364,7 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
 
     private void Invulnerability(PartyRole tank)
     {
-        if (world.Party.Get(tank) is { } member && member.IsAlive()) TankPresses.Invulnerability(member);
+        if (world.Party.Living(tank) is { } member) TankPresses.Invulnerability(member);
     }
 
     private PartyRole PlannedHolder(int pass) => pass == 0 ? state.FirstMortalVow : state.VowTakers[pass - 1];
@@ -411,7 +409,7 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
     {
         return VowOrder.Prepend(state.VowTakers[pass]).FirstOrDefault(CanTake, state.VowTakers[pass]);
 
-        bool CanTake(PartyRole role) => role != holder && world.Party.Get(role) is { } member && member.IsAlive() && !StillAtones(member, pass);
+        bool CanTake(PartyRole role) => role != holder && world.Party.Living(role) is { } member && !StillAtones(member, pass);
     }
 
     private bool StillAtones(SimCharacter member, int pass)
@@ -429,8 +427,8 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
         if (state.VowHolder is not { } giver || !giver.IsAlive() || giver is not ISimPartyMember { Role: var holder }) return;
         var taker = Taker(pass, holder);
         var planned = WhereTheVowPasses(pass);
-        var at = Human(holder) ? Stands(holder) : planned;
-        if (Human(taker) && !Human(holder) && clock.Now > passesAt - 1.6f && Vector2.Distance(Stands(taker), Stands(holder)) > 3.5f)
+        var at = world.Party.IsHuman(holder) ? Stands(holder) : planned;
+        if (world.Party.IsHuman(taker) && !world.Party.IsHuman(holder) && clock.Now > passesAt - 1.6f && Vector2.Distance(Stands(taker), Stands(holder)) > 3.5f)
         {
             at = Stands(taker);
             Send(holder, at);
@@ -440,7 +438,7 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
         foreach (var role in PerRole.All) stoodAt[role] = Stands(role);
         foreach (var role in PerRole.All)
         {
-            if (role == holder || Human(role)) continue;
+            if (role == holder || world.Party.IsHuman(role)) continue;
             if (role == taker && !stoodInFor)
             {
                 if (Vector2.Distance(sentTo.GetValueOrDefault(role, Stands(role)), at) > 1.5f) Send(role, at + new Vector2(0.8f, 0f));
@@ -456,7 +454,7 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
     private bool GoesTo(PartyRole role, Vector2 at)
     {
         var away = Vector2.Distance(Stands(role), at);
-        return Human(role) && away < 6f && stoodAt.TryGetValue(role, out var before) && away < Vector2.Distance(before, at) + 0.05f;
+        return world.Party.IsHuman(role) && away < 6f && stoodAt.TryGetValue(role, out var before) && away < Vector2.Distance(before, at) + 0.05f;
     }
 
     private Vector2 SteppedOff(Vector2 bound, Vector2 at, float away)

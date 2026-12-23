@@ -125,14 +125,14 @@ public sealed class DsrP3NidhoggState
     // when nobody else is left.
     public static SimCharacter? TetheredIn(SimParty party, PartyRole rolled, SimCharacter? holdsTheOther)
     {
-        var free = PerRole.All.Where(role => party.Get(role) is { } member && member.IsAlive() && member != holdsTheOther).ToList();
+        var free = PerRole.All.Where(role => party.Living(role) is { } member && member != holdsTheOther).ToList();
         return free.Count == 0 ? holdsTheOther
             : party.Get(free.Contains(rolled) ? rolled : free.OrderBy(role => role.IsTank()).First());
     }
 
     // The rolled player, or whoever stands closest to Nidhogg if they're dead.
     public SimCharacter? FirstDrachenlanceTargetIn(SimParty party, Vector3 nidhogg) =>
-        party.Get(FirstDrachenlanceTarget) is { } rolled && rolled.IsAlive() ? rolled : party.Find.Closest(nidhogg);
+        party.Living(FirstDrachenlanceTarget) is { } rolled ? rolled : party.Find.Closest(nidhogg);
 
     public static int OrderSize(int order) => order == 2 ? 2 : 3;
 

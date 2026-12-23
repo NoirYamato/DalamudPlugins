@@ -469,15 +469,14 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
     private PartyRole LimitBreakSeat()
     {
         var first = state.MeteorLimitBreak == DsrP5MeteorLimitBreak.Caster ? CasterDps : PhysRangedDps;
-        var second = first == CasterDps ? PhysRangedDps : CasterDps;
-        return world.Party.Get(first)?.IsAlive() == true ? first : second;
+        return world.Party.Living(first) is not null ? first : DsrLpdu.RolePartner(first);
     }
 
     private void PressTheLimitBreak(float now)
     {
         if (pressed || state.LimitBreaks is not { } limitBreaks) return;
         var seat = LimitBreakSeat();
-        if (!PressesTheLimitBreak(seat, now) || world.Party.Get(seat) is not { } member || !member.IsAlive()) return;
+        if (!PressesTheLimitBreak(seat, now) || world.Party.Living(seat) is not { } member) return;
         pressed = true;
         var job = JobOf(member, seat);
         var fits = Fits(seat, job);
@@ -566,7 +565,7 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
     private SimCharacter? Human(PartyRole seat)
         => world.Party.Get(seat) is SimPlayer player && player.IsAlive() && !world.Party.IsBotDriven(player) ? player : null;
 
-    private Vector2? Standing(PartyRole seat) => world.Party.Get(seat) is { } member && member.IsAlive() ? Flat(member.Position) : null;
+    private Vector2? Standing(PartyRole seat) => world.Party.Living(seat) is { } member ? Flat(member.Position) : null;
 
     private static int IndexOf(IReadOnlyList<PartyRole> line, PartyRole seat)
     {

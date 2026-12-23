@@ -232,7 +232,7 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
 
     private Placement BackInTheMiddle => new Placement(At(state.HermenostAt, 1f), 0f).Face(At(state.HermenostAt, 2f)) with { Position = Vector3.Zero };
 
-    private SimCharacter? MainTank => FirstLiving([PartyRole.MainTank, PartyRole.OffTank]) ?? world.Party.Find.Closest(Vector3.Zero);
+    private SimCharacter? MainTank => world.Party.FirstLiving([PartyRole.MainTank, PartyRole.OffTank]) ?? world.Party.Find.Closest(Vector3.Zero);
 
     // On `target` without walking after them.
     private void Hold(SimCharacter? target)
@@ -260,17 +260,11 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
         thordan.StopMoving();
     }
 
-    private List<SimCharacter> Living() => world.Party.ActiveMembers().Where(member => member.IsAlive()).ToList();
-
-    private SimCharacter? Living(PartyRole role) => world.Party.Get(role) is { } member && member.IsAlive() ? member : null;
-
-    private SimCharacter? FirstLiving(IEnumerable<PartyRole> order) => order.Select(Living).FirstOrDefault(member => member is not null);
-
     // With his tank down he turns on the other one, and with neither left on whoever is nearest.
     private void FindATankForThordan()
     {
         if (thordan is not { Targetable: true, Target: { } target } || target.IsAlive()) return;
-        var next = FirstLiving([PartyRole.MainTank, PartyRole.OffTank]) ?? world.Party.Find.Closest(thordan.Position);
+        var next = world.Party.FirstLiving([PartyRole.MainTank, PartyRole.OffTank]) ?? world.Party.Find.Closest(thordan.Position);
         if (next is null) return;
         if (followsHisTarget) Follow(next);
         else thordan.SetTarget(next, follow: false, ThordanRunsAt);
