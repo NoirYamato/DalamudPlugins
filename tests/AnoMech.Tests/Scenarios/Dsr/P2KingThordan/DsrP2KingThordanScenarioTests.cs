@@ -677,11 +677,11 @@ public class DsrP2KingThordanScenarioTests
         Assert.That(run.Deaths.Where(d => d.Role == OffTank).Select(d => d.Cause), armsLength ? Is.Empty : Has.One.Contains("Faith Unmoving pushes 16y"), run.ToString);
     }
 
-    // Each runner has the one Sprint for its last stretch.
+    // Each runner has the one Sprint for its last stretch. The player's own presses go out another way, so it is neither.
     [Test]
     public void ABotPressesSprintOnceAfterItsComets()
     {
-        var run = Play(DsrP2KingThordanPart.PreyAndComets, Random.Shared.Next(), Rolled);
+        var run = Play(DsrP2KingThordanPart.PreyAndComets, Random.Shared.Next(), Rolled, player: MainTank);
         var presses = run.Rows.Where(r => r["kind"] == "ability" && r["id"] == "3" && run.Seats.ContainsKey(r["actor"])).Select(r => run.Seats[r["actor"]]).ToList();
         Assert.That(presses, Is.EquivalentTo(new[] { PhysRangedDps, CasterDps }));
     }
@@ -858,13 +858,14 @@ public class DsrP2KingThordanScenarioTests
     private sealed record Played(IReadOnlyList<Dictionary<string, string>> Rows, Dictionary<string, PartyRole> Seats, DsrP2KingThordanState State);
 
     private static Played Play(DsrP2KingThordanPart? part, int seed, Action<DsrP2KingThordanStateOverrides>? set = null, Action<ScenarioProbe>? probe = null,
-        float? stopAt = null)
+        float? stopAt = null, PartyRole? player = null)
     {
         SimTimeline? timeline = null;
         DsrP2KingThordanState? state = null;
         var seats = new Dictionary<string, PartyRole>();
         var run = ScenarioRun.Execute(typeof(DsrP2KingThordanScenario), 0, seed, new ScenarioRunOptions
         {
+            PlayerRole = player,
             WriteArtifactsOnFailure = false,
             StopAt = stopAt,
             Overrides = overrides =>
