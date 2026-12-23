@@ -53,7 +53,7 @@ public partial class TeaP3AlexanderPrimeLpduAi : IScenarioAi<TeaP3AlexanderPrime
     {
         if (world.Party.Get(seat) is not { } member || !ReferenceEquals(member, world.Party.Player)) return true;
         if (world.Party.IsBotDriven(member) && !state.PlayerPressesItsOwnActions) return true;
-        return seat.IsTank() && !TeaParty.OnATankJob(member);
+        return seat.IsTank() && !TankPresses.OnATankJob(member);
     }
 
     private void PutEveryoneOn(IAiMove spots)

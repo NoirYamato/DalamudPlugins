@@ -209,7 +209,7 @@ internal sealed class TeaP3AlexanderPrimeHuman
         if (play.Skips.Contains(name)) return;
         steps.Add(new Step(name, at, (p, _) =>
         {
-            if (TeaParty.OnATankJob(p.Member(play.Seat)!)) press(p);
+            if (TankPresses.OnATankJob(p.Member(play.Seat)!)) press(p);
         }));
     }
 

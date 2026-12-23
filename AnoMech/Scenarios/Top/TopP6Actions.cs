@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using AnoMech.Core.EnemyActions;
+using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
 using static AnoMech.Core.EnemyActions.Severity;
@@ -121,14 +122,14 @@ public static class TopP6Actions
     // Cast by each add still alive at its kind's enrage; TopP6CosmoMeteor decides that everyone dies.
     public static readonly EnemyAction CosmoMeteorEnrage = new(P6ActionId.CosmoMeteorEnrage) { Effects = [Damage()] };
 
-    // `Split`, the MinMit of its hits asked only of a player on a tank's job (TopP6AlphaOmega.OnATankJob). The engine asks
+    // `Split`, the MinMit of its hits asked only of a player on a tank's job (TankPresses.OnATankJob). The engine asks
     // it of the human whatever its job, and the Role setting can seat a human on another job in a tank seat.
     private sealed record MinMitOnTankJobsOnly(Distribution Split) : Distribution
     {
         internal override (Hit? Hit, string? Reason) Assign(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits, int index, SimCharacter target)
         {
             var (hit, reason) = Split.Assign(ctx, hits, index, target);
-            if (hit is null || TopP6AlphaOmega.OnATankJob(target)) return (hit, reason);
+            if (hit is null || TankPresses.OnATankJob(target)) return (hit, reason);
             return (hit with { Severity = hit.Severity with { MinMitigation = 0f } }, reason);
         }
     }

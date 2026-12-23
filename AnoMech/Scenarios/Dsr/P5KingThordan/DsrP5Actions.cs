@@ -4,7 +4,6 @@ using System.Linq;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
-using AnoMech.Scenarios.Top;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
 using static AnoMech.Core.EnemyActions.Severity;
 using static AnoMech.Core.EnemyActions.Targets;
@@ -119,6 +118,6 @@ public static class DsrP5Actions
     private sealed record Buster(float Mitigation) : Distribution
     {
         internal override (Hit? Hit, string? Reason) Assign(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits, int index, SimCharacter target)
-            => (TopP6AlphaOmega.OnATankJob(target) ? TankBuster.MinMit(Mitigation) : TankBuster, null);
+            => (TankPresses.OnATankJob(target) ? TankBuster.MinMit(Mitigation) : TankBuster, null);
     }
 }

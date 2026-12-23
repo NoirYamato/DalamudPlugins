@@ -62,7 +62,7 @@ public partial class TeaP4PerfectAlexanderLpduAi : IScenarioAi<TeaP4PerfectAlexa
     {
         if (world.Party.Get(seat) is not { } member || !ReferenceEquals(member, world.Party.Player)) return true;
         if (world.Party.IsBotDriven(member) && !state.PlayerPressesItsOwnActions) return true;
-        return seat.IsTank() && !TeaParty.OnATankJob(member);
+        return seat.IsTank() && !TankPresses.OnATankJob(member);
     }
 
     private bool IsABot(PartyRole seat) => world.Party.Get(seat) is { } member && world.Party.IsBotDriven(member);

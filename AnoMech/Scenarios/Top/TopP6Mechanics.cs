@@ -357,19 +357,10 @@ public sealed class TopP6AlphaOmega(SimWorld world)
 
     private static bool IsTank(SimCharacter member) => member is ISimPartyMember { Role: var role } && role.IsTank();
 
-    // Only a tank's job has a tank's cooldowns, and the Role setting can seat a human on any job in a tank seat. The
-    // human's job is its client's.
-    internal static bool OnATankJob(SimCharacter member) => PartyPresets.SkipRoleForJob(member switch
-    {
-        SimPlayer => Natives.BattleCharas.LocalPlayer.ClassJob,
-        SimPartyNpc bot => bot.ClassJob,
-        _ => 0,
-    }).IsTank();
-
     // As an EnemyAction's MinMit checks it, against the hit's own damage type: the human's alone, only while
     // Mitigation.Required, and the shields it counts are spent. A tank seat's human on another job passes, as a bot does.
     private bool ShortOfMitigation(SimCharacter tank, uint actionId, float required)
-        => OnATankJob(tank) && DamageCheck.LethalCause(tank, VulnSpec.None, Severity.TankBuster.MinMit(required),
+        => TankPresses.OnATankJob(tank) && DamageCheck.LethalCause(tank, VulnSpec.None, Severity.TankBuster.MinMit(required),
             DamageType.Of(Natives.Data.Action(actionId)), world.Party) is not null;
 
     private void KillWhoeverLacksATankLimitBreak3(TopP6LimitBreaks limitBreaks, uint actionId, string rule, Func<string>? whyNoneWasUp = null)

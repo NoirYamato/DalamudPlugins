@@ -454,7 +454,7 @@ public sealed class TeaP1LivingLiquid
     // As an EnemyAction's MinMit checks it: the human's alone, only while Mitigation.Required, and the shields it
     // counts are spent. A tank seat's human on another job has none of a tank's cooldowns and passes, as a bot does.
     private bool ShortOfMitigation(SimCharacter tank)
-        => TeaParty.OnATankJob(tank) && DamageCheck.LethalCause(tank, VulnSpec.None, Severity.TankBuster.MinMit(P1Rules.DrainageMitigation),
+        => TankPresses.OnATankJob(tank) && DamageCheck.LethalCause(tank, VulnSpec.None, Severity.TankBuster.MinMit(P1Rules.DrainageMitigation),
             DamageType.Of(Natives.Data.Action(P1ActionId.Drainage)), world.Party) is not null;
 
     // -- Throttle --

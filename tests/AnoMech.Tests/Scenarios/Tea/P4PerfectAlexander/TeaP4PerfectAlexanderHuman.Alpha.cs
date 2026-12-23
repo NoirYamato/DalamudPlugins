@@ -258,5 +258,5 @@ internal sealed partial class TeaP4PerfectAlexanderHuman
         p.Fake.UserActions.Act(new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, TeaP1Constants.P1PlayerActionId.Provoke, (ulong)alexander.GameObjectId));
     }
 
-    private bool OnATanksJob(ScenarioProbe p) => p.Member(seat) is { } me && TeaParty.OnATankJob(me);
+    private bool OnATanksJob(ScenarioProbe p) => p.Member(seat) is { } me && TankPresses.OnATankJob(me);
 }

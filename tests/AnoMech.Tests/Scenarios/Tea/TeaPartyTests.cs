@@ -52,7 +52,7 @@ public class TeaPartyTests
         var jobs = new Dictionary<PartyRole, bool>();
         var run = Seated(seat, job, world => world.Events.Add(1f, () =>
         {
-            foreach (var role in PerRole.All) jobs[role] = TeaParty.OnATankJob(world.Party.Get(role)!);
+            foreach (var role in PerRole.All) jobs[role] = TankPresses.OnATankJob(world.Party.Get(role)!);
         }));
 
         Assert.That(run.Passed, run.ToString);

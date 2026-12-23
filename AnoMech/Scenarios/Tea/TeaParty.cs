@@ -19,15 +19,6 @@ public static class TeaParty
 
     public static bool OnATankSeat(SimCharacter member) => member is ISimPartyMember { Role: var role } && role.IsTank();
 
-    // Only a tank's job has a tank's cooldowns, and the Role setting can seat a human on any job in a tank seat. The
-    // human's job is its client's.
-    public static bool OnATankJob(SimCharacter member) => PartyPresets.SkipRoleForJob(member switch
-    {
-        SimPlayer => Natives.BattleCharas.LocalPlayer.ClassJob,
-        SimPartyNpc bot => bot.ClassJob,
-        _ => 0,
-    }).IsTank();
-
     // A tank's invulnerability takes it through a hit that kills on its own. Its four statuses, one per tank job, are the
     // same in every phase and stay where the first phase declared them.
     public static bool Invulnerable(SimCharacter member) => P1StatusId.Invulnerabilities.Any(member.HasStatus);
@@ -39,7 +30,7 @@ public static class TeaParty
     // and passes, as a bot does; who may take the hit at all is the caller's to say.
     public static bool ShortOfMitigation(SimCharacter tank, float required, uint actionId, SimParty party)
     {
-        if (required <= 0f || !Mitigation.Required || tank is not ISimPartyMember seat || party.IsBotDriven(tank) || !OnATankJob(tank)) return false;
+        if (required <= 0f || !Mitigation.Required || tank is not ISimPartyMember seat || party.IsBotDriven(tank) || !TankPresses.OnATankJob(tank)) return false;
         var counted = tank.ActiveStatusSnapshot.Select(status => status.StatusId).Where(id => !P1StatusId.Invulnerabilities.Contains(id)).ToList();
         var effective = Mitigation.Effective(counted, DamageType.Of(Natives.Data.Action(actionId)));
         Mitigation.SpendShields(tank);

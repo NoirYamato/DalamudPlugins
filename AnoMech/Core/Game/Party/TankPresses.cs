@@ -50,6 +50,15 @@ public static class TankPresses
 
     public static bool LimitBreak3Up(SimCharacter member) => LimitBreak3Statuses.Values.Any(member.HasStatus);
 
+    // Only a tank's job has a tank's cooldowns, and the Role setting can seat a human on any job in a tank seat. The
+    // human's job is its client's.
+    public static bool OnATankJob(SimCharacter member) => PartyPresets.SkipRoleForJob(member switch
+    {
+        SimPlayer => Natives.BattleCharas.LocalPlayer.ClassJob,
+        SimPartyNpc bot => bot.ClassJob,
+        _ => 0,
+    }).IsTank();
+
     public static bool HasAnInvulnerability(uint classJob) => Invulnerabilities.ContainsKey((JobId)classJob);
 
     // Its job's own. A debug-driven player's press plays nothing with "Resolve your own actions" off, so its status is put
