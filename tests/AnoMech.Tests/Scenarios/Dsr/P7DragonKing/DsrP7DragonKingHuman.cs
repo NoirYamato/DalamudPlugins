@@ -14,9 +14,9 @@ namespace AnoMech.Tests;
 // How a scripted human plays its seat in P7: how late it reacts to what it sees, how far off its spots it stands, a yalm
 // toward `AsideBearing` when `Aside` is one, whether it sprints the long runs, and which side of him it waits on for an
 // Exaflare. As a tank: whether it turns him the other way about than the strat does, on which flank it stands as his
-// second, and whether it takes him over at all.
+// second, whether it takes him over at all, and whether it does so before the next bar has locked his facing.
 internal sealed record DsrP7HumanPlay(PartyRole Seat, float Late, float Aside = 0f, float AsideBearing = 0f, bool Sprints = true, bool WaitsWest = false,
-    bool HoldsHimTheOtherWay = false, bool SecondOnHisLeft = false, bool Provokes = true);
+    bool HoldsHimTheOtherWay = false, bool SecondOnHisLeft = false, bool Provokes = true, bool ProvokesEarly = false);
 
 // The scripted human the suite seats for the whole phase. It plays LPDU's steps from what a player sees, on spots of its
 // own: his bars, his sword's colour, the blasts' places and their order, and which way he faces as a bar starts.
@@ -25,7 +25,7 @@ internal sealed class DsrP7DragonKingHuman
     internal const int LpduStrat = 0;
 
     private const float WalkSpeed = 6f, SprintSpeed = 7.8f, SprintsRunsOf = 10f;
-    private const float SeesTheGlowAfter = 1f, TakesHimOverAfter = 0.7f;
+    private const float SeesTheGlowAfter = 1f, TakesHimOverAfter = 0.7f, TooEarly = -0.8f;
     private const uint Provoke = 7533;
 
     // Exaflare's, Akh Morn's and Gigaflare's Edges as its bars start, and the hits of the two Trinities after each.
@@ -87,7 +87,7 @@ internal sealed class DsrP7DragonKingHuman
         if (!play.Provokes || !play.Seat.IsTank() || state.Thordan is not { } thordan) return;
         for (var i = 1; i < Edges.Length; i++)
         {
-            if (clock.Now < Edges[i].At + TakesHimOverAfter + play.Late || clock.Now > Edges[i].At + 5f || HoldsHimAfter(i) != play.Seat || !takenOver.Add(i)) continue;
+            if (clock.Now < Edges[i].At + (play.ProvokesEarly ? TooEarly : TakesHimOverAfter + play.Late) || clock.Now > Edges[i].At + 5f || HoldsHimAfter(i) != play.Seat || !takenOver.Add(i)) continue;
             JobActions.ApplyEffects(me, Provoke, (ulong)thordan.GameObjectId, new Random(1));
             if (thordan.Target != me) problems.Add($"its Provoke on Edge {i + 1} did not take him");
         }

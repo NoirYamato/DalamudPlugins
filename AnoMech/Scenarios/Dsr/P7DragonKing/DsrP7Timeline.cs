@@ -61,6 +61,6 @@ public static class DsrP7Timeline
     public const float GigaflareRadius = 14f;
 
     public const float MornAfahAt = 210.78f;
-    // Where most parties that see Morn Afah's bar kill him: under it, before its first towers go off at 221.47.
+    // He is beaten under Morn Afah's bar, before its first towers go off at 221.47.
     public const float FallsAt = 214.6f;
 }

@@ -19,7 +19,7 @@ namespace AnoMech.Scenarios.Dsr.P7DragonKing;
 // Dragon-king Thordan, from Alternative End and his arrival to his sixteenth Trinity and the enrage's bar he falls under.
 // He stands in the middle and only turns: eight Edges, each with a red or blue sword, and two Trinities after each. His
 // facing as an Edge's bar starts lays out its three places, so the tanks pass him over just after. Exaflare's Edge and
-// the sword play upstream's drill's pieces; the rest, and all of it, on a clock whose 0 is 0.27 s after he can be targeted.
+// the sword are the Exaflare's Edge drill's own pieces.
 public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
 {
     public string Name => "Dragon-king Thordan";
@@ -33,7 +33,7 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
     private readonly IReadOnlyList<IScenarioAi> strats = [new DsrP7DragonKingLpduAi()];
     public IReadOnlyList<IScenarioAi> AiStrats => strats;
 
-    // His track starts as he turns targetable. UNVERIFIED: measured on the phase before, whose own starts so.
+    // His track starts as he turns targetable. UNVERIFIED: taken from the phase before, whose own does.
     private const float MusicAt = -0.47f;
     private float StartsAt => DsrP7DragonKingParts.FightClock(StartFromSetting.Of(settingsWindow.Overrides.StartFrom, DsrP7DragonKingParts.All));
     public float BgmSecondsAtStart => MathF.Max(0f, StartsAt - MusicAt);

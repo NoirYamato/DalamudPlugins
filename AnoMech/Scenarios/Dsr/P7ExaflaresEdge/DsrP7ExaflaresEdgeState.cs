@@ -93,8 +93,7 @@ public sealed class DsrP7ExaflaresEdgeState
         return safe is [var only] ? new Layout(exaflares, (DsrP7Corner)only, Weight((DsrP7Corner)only, IsSquare(headings[0]))) : null;
     }
 
-    // UNVERIFIED: how the fight deals them. A flat draw deals too many with a front one safe and the rear one heading
-    // askew.
+    // Layouts with a front one safe and the rear one heading askew are the rarest. UNVERIFIED: how the fight weighs them.
     private static float Weight(DsrP7Corner safe, bool rearIsSquare)
         => safe == DsrP7Corner.Rear ? 0.86f : rearIsSquare ? 1f : 0.32f;
 

@@ -51,6 +51,16 @@ public class DsrP7DragonKingLpduHumanTests
         runs.AssertNoneLostBut();
     }
 
+    // His Edge comes laid out from wherever he looks as its bar starts: the flank that tank stood on.
+    [Test]
+    public void AHumanTankTakingHimOverTooEarlyLosesNobody([ValueSource(nameof(Tanks))] PartyRole seat, [Values] bool secondOnHisLeft)
+    {
+        var runs = new TeaP1HumanRuns();
+        foreach (var k in Enumerable.Range(0, HumanSeeds))
+            Add(runs, new DsrP7HumanPlay(seat, 0.25f, k % 2, 90f * k + 45f, SecondOnHisLeft: secondOnHisLeft, ProvokesEarly: true), 101 * k + 29);
+        runs.AssertNoneLostBut();
+    }
+
     [Test]
     public void AHumanStartingFromAnyPartLosesNobody([ValueSource(typeof(PerRole), nameof(PerRole.All))] PartyRole seat)
     {
