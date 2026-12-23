@@ -95,12 +95,7 @@ public static class TopP2Constants
         public const float CosmoMemoryClonesAside = 4f;
         public const float CosmoMemoryClonesNorth = 14f;
         public const float OpticalUnitNorth = 45f;
-        // UNVERIFIED: no Sagittarius Arrow was seen to hit anyone. The sheet's 10 y wide line, sparing whoever stands
-        // within this of the middle, where every guide stacks the party.
-        public const float ArrowSparesWithin = 5f;
-        // UNVERIFIED: the sheet gives no angle for the Bladedance cones.
         public const float BladedanceHalfAngleDegrees = 45f;
-        // UNVERIFIED which way it faces as it lands there: no log line turns it.
         public const float OmegaMStandsNorth = 10f;
         public const float ShieldCloneLandsShort = 5.5f;
     }
@@ -110,8 +105,9 @@ public static class TopP2Constants
         public const float PhysicalVulnerability = 1.96f;
         public const float MeteorMarker = 8f;
         public const float SolarRayVulnerability = 4f;
-        // UNVERIFIED: its leap shows no move line, only where it stands at Pile Pitch.
-        public const float ShieldCloneLandsAfter = 0.4f;
+        public const float ShieldCloneLandsAfter = 0.67f;
+        // Its bar runs this long before its line shows.
+        public const float ArrowShowsAfter = 5f;
         public const float LaserShowersBar = 60f;
     }
 }

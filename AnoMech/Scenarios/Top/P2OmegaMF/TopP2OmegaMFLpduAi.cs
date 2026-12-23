@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game;
@@ -6,6 +7,7 @@ using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Top.TopConstants;
+using static AnoMech.Scenarios.Top.TopP2Constants;
 
 namespace AnoMech.Scenarios.Top.P2OmegaMF;
 
@@ -15,33 +17,34 @@ public sealed class TopP2OmegaMFLpduAi : IScenarioAi<TopP2OmegaMFState>
     public string? Group => "EU";
 
     private const float TanksStandOut = 19f;
-    private const float FetchAheadOfTheHolder = 2f;
-    private const float BeyondDefenseBaitOut = 6.3f;
-    private const float BeyondDefenseBaitAside = 3.1f;
+    private const float FetchAheadOfTheHolder = 1.6f;
+    private const float WaitsToBeRelievedUntil = 93f;
+    private const float BeyondDefenseBaitOut = 6.9f;
+    private const float BeyondDefenseBaitAside = 4.2f;
+    private const float ClearlyOnItsSide = 1f;
     private const float JumpedTankBack = 2f;
     private const float JumpedTankAside = 10f;
-    private const float AngleOffTheArrowAtLeast = 23f;
-    private static readonly float[] TankAnglesPastTheirClone = [27f, 40f, 50f, 15f];
-    private static readonly PartyRole[] LineUpOrder =
-    [
-        PartyRole.MainTank, PartyRole.RegenHealer, PartyRole.MeleeDpsA, PartyRole.PhysRangedDps,
-        PartyRole.CasterDps, PartyRole.MeleeDpsB, PartyRole.ShieldHealer, PartyRole.OffTank,
-    ];
+    private const float PartyOffTheArrow = 5.7f;
+    private const float TankOffTheArrow = 6.5f;
+    private const float PartyStepsInWithin = 10f;
+    private const float HumanTankIsOutPast = 14f;
+    private static readonly float[] DegreesOffTheCones = [6f, 3f, 1f];
+    private static readonly float[] TankAnglesPastTheirClone = [27f, 33f, 20f, 40f, 47f, 14f, 54f];
 
     private TopP2OmegaMFState state = null!;
     private SimWorld world = null!;
     private PhaseClock clock = null!;
     private AiManager ai = null!;
-    private bool mainTankHolds;
-    private bool offTankHolds;
+    private Dictionary<PartyRole, float>? coneBearings;
+    private readonly Dictionary<PartyRole, Vector2> sentTo = [];
     private bool jumpedTankSent;
 
     public void Run(TopP2OmegaMFState s, SimWorld w)
     {
         state = s;
         world = w;
-        mainTankHolds = false;
-        offTankHolds = false;
+        coneBearings = null;
+        sentTo.Clear();
         jumpedTankSent = false;
         ai = new AiManager(world);
         clock = new PhaseClock(world.Events, state.StartsAt);
@@ -53,11 +56,11 @@ public sealed class TopP2OmegaMFLpduAi : IScenarioAi<TopP2OmegaMFState>
 
         if (Reaches(TopP2OmegaMFPart.LimitlessSynergy))
         {
-            moves.Move(84.0f, TightOnTheMiddle, jitter: 0.1f);
-            moves.Move(87.0f, LinedUpAcrossTheBladedance, jitter: 0f);
-            for (var look = 0; look <= 12; look++) clock.Add(89.0f + 0.25f * look, FetchTheTethers);
-            moves.Move(92.5f, TheRestOnTheMiddle, jitter: 0.1f);
-            moves.Move(99.0f, TanksBaitBeyondDefense, jitter: 0.15f);
+            moves.Move(82.5f, StackedAtC, jitter: 0f);
+            for (var look = 0; look <= 30; look++) clock.Add(89.0f + 0.25f * look, FetchTheTethers);
+            for (var look = 0; look <= 6; look++) clock.Add(95.0f + 0.25f * look, StepInBesideTheArrow);
+            moves.Move(98.0f, TheRestOnTheMiddle, jitter: 0.1f);
+            for (var look = 0; look <= 34; look++) clock.Add(99.0f + 0.25f * look, TanksBaitBeyondDefense);
             for (var look = 0; look <= 8; look++) clock.Add(108.2f + 0.25f * look, LeaveTheLandedShield);
             moves.Move(112.5f, NorthForCosmoMemory, jitter: 0.2f);
             moves.Move(122.0f, UnderOmegaM, jitter: 0.2f);
@@ -89,29 +92,22 @@ public sealed class TopP2OmegaMFLpduAi : IScenarioAi<TopP2OmegaMFState>
 
     private static IAiMove BeforeLimitlessSynergy()
         => AiMove.Create(
-                new(-1.3f, -1.8f), new(0.2f, -2.3f),
-                new(-1.2f, 7.5f), new(1.2f, 7.5f),
-                new(-1.2f, 9.5f), new(1.2f, 9.5f),
-                new(-2.4f, 8.5f), new(2.4f, 8.5f))
+                new(0.2f, -0.6f), new(0f, -3.0f),
+                new(-1.0f, 6.0f), new(1.0f, 6.0f),
+                new(-1.0f, 3.6f), new(1.0f, 3.6f),
+                new(-1.6f, 5.0f), new(1.6f, 5.0f))
             .NaturalOrder();
 
-    private static IAiMove TightOnTheMiddle()
-        => AiMove.Create(Enumerable.Range(0, 8).Select(slot => (Vector2?)AroundTheMiddle(slot, 8)).ToArray())
+    private static IAiMove StackedAtC()
+        => AiMove.Create(Enumerable.Range(0, 8).Select(slot => (Vector2?)(AtC + AroundTheMiddle(slot, 8) * 0.5f)).ToArray())
             .NaturalOrder();
-
-    private IAiMove LinedUpAcrossTheBladedance()
-    {
-        var across = Bearing(state.BladedanceMBearing + 90f);
-        var spots = new Vector2?[8];
-        for (var i = 0; i < LineUpOrder.Length; i++) spots[(int)LineUpOrder[i]] = across * (i - 3.5f);
-        return AiMove.Create(spots).NaturalOrder();
-    }
 
     private void FetchTheTethers()
     {
         var (northern, southern) = ClonesNorthAndSouth();
-        Fetch(PartyRole.MainTank, northern.Tether, northern.Bearing, ref mainTankHolds);
-        Fetch(PartyRole.OffTank, southern.Tether, southern.Bearing, ref offTankHolds);
+        if (coneBearings is null || TankRoles.Any(IsOutWithItsTether)) coneBearings = PlanTheCones();
+        Fetch(PartyRole.MainTank, northern.Tether, southern.Tether);
+        Fetch(PartyRole.OffTank, southern.Tether, northern.Tether);
     }
 
     private ((SimTether? Tether, float Bearing) North, (SimTether? Tether, float Bearing) South) ClonesNorthAndSouth()
@@ -121,31 +117,101 @@ public sealed class TopP2OmegaMFLpduAi : IScenarioAi<TopP2OmegaMFState>
         return Bearing(state.BladedanceMBearing).Y < 0f ? (ofM, ofF) : (ofF, ofM);
     }
 
-    private void Fetch(PartyRole tankRole, SimTether? tether, float cloneBearing, ref bool holds)
+    private void Fetch(PartyRole tankRole, SimTether? its, SimTether? theOther)
     {
-        if (holds || tether is not { IsActive: true, A: { } clone, B: { } holder }) return;
-        if (world.Party.Get(tankRole) is not { } tank) return;
+        if (its is not { IsActive: true, A: { } clone, B: { } holder } || world.Party.Get(tankRole) is not { } tank || !tank.IsAlive()) return;
         if (holder == tank)
         {
-            holds = true;
-            var outThere = Bearing(cloneBearing + TankAngleOffTheirClone()) * TanksStandOut;
-            ai.Move(0f, () => AiMove.Single(tankRole, outThere), jitter: 0f, sprint: clock.Now >= 91.5f);
+            if (theOther?.B == tank && clock.Now < WaitsToBeRelievedUntil) return;
+            Send(tankRole, Bearing(coneBearings![tankRole]) * TanksStandOut);
             return;
         }
         var toward = Flat(clone.Position) - Flat(holder.Position);
         if (toward.LengthSquared() < 1e-4f) return;
-        var ahead = Flat(holder.Position) + Vector2.Normalize(toward) * FetchAheadOfTheHolder;
-        ai.Move(0f, () => AiMove.Single(tankRole, ahead), jitter: 0f, sprint: true);
+        Send(tankRole, Flat(holder.Position) + Vector2.Normalize(toward) * FetchAheadOfTheHolder);
     }
 
-    private float TankAngleOffTheirClone()
+    private void Send(PartyRole role, Vector2 to)
     {
-        foreach (var angle in TankAnglesPastTheirClone)
+        if (sentTo.TryGetValue(role, out var last) && Vector2.Distance(last, to) < 0.3f) return;
+        sentTo[role] = to;
+        ai.Move(0f, () => AiMove.Single(role, to), jitter: 0f, sprint: true);
+    }
+
+    private Dictionary<PartyRole, float> PlanTheCones()
+    {
+        var (northern, southern) = ClonesNorthAndSouth();
+        var plans =
+            from main in AnglesPast(PartyRole.MainTank, northern.Bearing)
+            from off in AnglesPast(PartyRole.OffTank, southern.Bearing)
+            let mainAt = Bearing(northern.Bearing + main) * TanksStandOut
+            let offAt = Bearing(southern.Bearing + off) * TanksStandOut
+            let party = BesideTheArrow([(northern.Bearing, mainAt), (southern.Bearing, offAt)], DegreesOffTheCones[0])
+            let tanksShort = MathF.Max(0f, TankOffTheArrow - OffTheArrow(mainAt)) + MathF.Max(0f, TankOffTheArrow - OffTheArrow(offAt))
+            orderby tanksShort * 100f + (party is { } spot ? spot.Length() * 10f : 1000f) + MathF.Abs(main - 27f) + MathF.Abs(off - 27f)
+            select (main, off);
+        var (mainAngle, offAngle) = plans.First();
+        return new()
         {
-            var apart = Mod(state.BladedanceMBearing + angle - state.ArrowBearing, 180f);
-            if (MathF.Min(apart, 180f - apart) >= AngleOffTheArrowAtLeast) return angle;
+            [PartyRole.MainTank] = northern.Bearing + mainAngle,
+            [PartyRole.OffTank] = southern.Bearing + offAngle,
+        };
+    }
+
+    private IEnumerable<float> AnglesPast(PartyRole role, float cloneBearing)
+    {
+        if (!IsOutWithItsTether(role)) return TankAnglesPastTheirClone;
+        var stands = Flat(world.Party.Get(role)!.Position);
+        return [MathF.IEEERemainder(MathF.Atan2(stands.X, -stands.Y) * 180f / MathF.PI - cloneBearing, 360f)];
+    }
+
+    private bool IsOutWithItsTether(PartyRole role)
+        => Human(role) && world.Party.Get(role) is { } tank && Flat(tank.Position).Length() > HumanTankIsOutPast
+           && (state.TetherOfM?.B == tank || state.TetherOfF?.B == tank);
+
+    private void StepInBesideTheArrow()
+    {
+        var cones = new List<(float Clone, Vector2 Holder)>();
+        foreach (var (tether, clone) in new[] { (state.TetherOfM, state.BladedanceMBearing), (state.TetherOfF, state.BladedanceFBearing) })
+        {
+            if (tether is not { IsActive: true, B: { } holder }) continue;
+            var tank = TankRoles.Where(role => world.Party.Get(role) == holder).Cast<PartyRole?>().FirstOrDefault();
+            cones.Add((clone, tank is { } role && world.Party.IsBotDriven(holder) && coneBearings is { } planned
+                ? Bearing(planned[role]) * TanksStandOut
+                : Flat(holder.Position)));
         }
-        return TankAnglesPastTheirClone[0];
+        var spot = DegreesOffTheCones.Select(degrees => BesideTheArrow(cones, degrees)).FirstOrDefault(found => found is not null)
+                   ?? BesideTheArrow([], 0f) ?? Vector2.Zero;
+        foreach (var (role, slot) in NonTanks.Select((role, slot) => (role, slot)))
+            Send(role, spot + AroundTheMiddle(slot, 6) * 0.3f);
+    }
+
+    private Vector2? BesideTheArrow(IReadOnlyList<(float Clone, Vector2 Holder)> cones, float degreesOffTheCones)
+    {
+        var spots = from out_ in Enumerable.Range(0, 25)
+            from turn in Enumerable.Range(0, 24)
+            let spot = Bearing(15f * turn) * (0.5f * out_)
+            where OffTheArrow(spot) >= PartyOffTheArrow && Vector2.Distance(spot, AtC) <= PartyStepsInWithin
+                  && cones.All(cone => DegreesOffTheAxis(cone, spot) >= P2Geometry.BladedanceHalfAngleDegrees + degreesOffTheCones)
+            orderby spot.LengthSquared()
+            select (Vector2?)spot;
+        return spots.FirstOrDefault();
+    }
+
+    private float OffTheArrow(Vector2 spot)
+    {
+        if (state.ArrowLine is not { } line) return float.MaxValue;
+        var along = new Vector2(MathF.Sin(line.Rotation), MathF.Cos(line.Rotation));
+        var from = spot - Flat(line.Position);
+        return MathF.Abs(from.X * along.Y - from.Y * along.X);
+    }
+
+    private static float DegreesOffTheAxis((float Clone, Vector2 Holder) cone, Vector2 spot)
+    {
+        var clone = Bearing(cone.Clone) * P2Geometry.ClonesStand;
+        var axis = Vector2.Normalize(cone.Holder - clone);
+        var toSpot = Vector2.Normalize(spot - clone);
+        return MathF.Acos(Math.Clamp(Vector2.Dot(axis, toSpot), -1f, 1f)) * 180f / MathF.PI;
     }
 
     private static IAiMove TheRestOnTheMiddle()
@@ -154,32 +220,35 @@ public sealed class TopP2OmegaMFLpduAi : IScenarioAi<TopP2OmegaMFState>
                 .ToArray())
             .NaturalOrder();
 
-    private IAiMove TanksBaitBeyondDefense()
+    private void TanksBaitBeyondDefense()
     {
         var toTheShield = Bearing(state.ShieldBearing);
         var aside = Clockwise(toTheShield);
-        var spots = new Vector2?[8];
-        spots[(int)PartyRole.MainTank] = toTheShield * BeyondDefenseBaitOut + aside * BeyondDefenseBaitAside;
-        spots[(int)PartyRole.OffTank] = toTheShield * BeyondDefenseBaitOut - aside * BeyondDefenseBaitAside;
-        return AiMove.Create(spots).NaturalOrder();
+        float Side(PartyRole role) => world.Party.Get(role) is { } tank && tank.IsAlive() ? Vector2.Dot(Flat(tank.Position), aside) : 0f;
+        float mainTanks;
+        if (Human(PartyRole.OffTank) && MathF.Abs(Side(PartyRole.OffTank)) > ClearlyOnItsSide) mainTanks = -MathF.Sign(Side(PartyRole.OffTank));
+        else if (Human(PartyRole.MainTank) && MathF.Abs(Side(PartyRole.MainTank)) > ClearlyOnItsSide) mainTanks = MathF.Sign(Side(PartyRole.MainTank));
+        else if (sentTo.TryGetValue(PartyRole.MainTank, out var kept) && MathF.Abs(kept.Length() - TanksStandOut) > 1f)
+            mainTanks = MathF.Sign(Vector2.Dot(kept, aside));
+        else mainTanks = Side(PartyRole.MainTank) >= Side(PartyRole.OffTank) ? 1f : -1f;
+        Send(PartyRole.MainTank, toTheShield * BeyondDefenseBaitOut + aside * (mainTanks * BeyondDefenseBaitAside));
+        Send(PartyRole.OffTank, toTheShield * BeyondDefenseBaitOut - aside * (mainTanks * BeyondDefenseBaitAside));
     }
+
+    private bool Human(PartyRole role) => world.Party.Get(role) is { } member && member.IsAlive() && !world.Party.IsBotDriven(member);
 
     private void LeaveTheLandedShield()
     {
         if (jumpedTankSent) return;
         var toTheShield = Bearing(state.ShieldBearing);
         var aside = Clockwise(toTheShield);
-        foreach (var (jumped, other, side) in new[]
-                 {
-                     (PartyRole.MainTank, PartyRole.OffTank, 1f),
-                     (PartyRole.OffTank, PartyRole.MainTank, -1f),
-                 })
+        foreach (var (jumped, other) in new[] { (PartyRole.MainTank, PartyRole.OffTank), (PartyRole.OffTank, PartyRole.MainTank) })
         {
             if (world.Party.Get(jumped) is not { } tank || !tank.HasStatus(StatusId.TwiceComeRuin)) continue;
             jumpedTankSent = true;
-            var away = -toTheShield * JumpedTankBack - aside * (side * JumpedTankAside);
-            ai.Move(0f, () => AiMove.Single(jumped, away), jitter: 0f, sprint: true);
-            ai.Move(0f, () => AiMove.Single(other, Vector2.Zero), jitter: 0.2f, sprint: true);
+            var side = Vector2.Dot(Flat(tank.Position), aside) >= 0f ? 1f : -1f;
+            Send(jumped, -toTheShield * JumpedTankBack + aside * (side * JumpedTankAside));
+            Send(other, Vector2.Zero);
             return;
         }
     }
@@ -191,6 +260,10 @@ public sealed class TopP2OmegaMFLpduAi : IScenarioAi<TopP2OmegaMFState>
     private static IAiMove UnderOmegaM()
         => AiMove.Create(Enumerable.Range(0, 8).Select(slot => (Vector2?)(new Vector2(0f, -10.5f) + AroundTheMiddle(slot, 8) * 1.5f)).ToArray())
             .NaturalOrder();
+
+    private static readonly Vector2 AtC = new(0f, 5.5f);
+    private static readonly PartyRole[] TankRoles = [PartyRole.MainTank, PartyRole.OffTank];
+    private static readonly IReadOnlyList<PartyRole> NonTanks = PerRole.All.Except(TankRoles).ToList();
 
     private static Vector2 AroundTheMiddle(int slot, int of)
     {
@@ -207,6 +280,4 @@ public sealed class TopP2OmegaMFLpduAi : IScenarioAi<TopP2OmegaMFState>
     private static Vector2 Clockwise(Vector2 v) => new(-v.Y, v.X);
 
     private static Vector2 Flat(Vector3 v) => new(v.X, v.Z);
-
-    private static float Mod(float value, float by) => ((value % by) + by) % by;
 }

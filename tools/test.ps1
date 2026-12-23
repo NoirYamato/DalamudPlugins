@@ -69,7 +69,11 @@ $Buckets = @(
     @{ Name = 'hello-curving'; Terms = @("$HelloWorldHumans&Name~Curving"); Seconds = 368; Human = $true; Phase = 'P3' }
     @{ Name = 'hello-stretching'; Terms = @("$HelloWorldHumans&Name~Stretching"); Seconds = 364; Human = $true; Phase = 'P3' }
     @{ Name = 'p3-intermission-human'; Terms = @('FullyQualifiedName~TopP3IntermissionLpduHumanTests'); Seconds = 140; Human = $true; Phase = 'P3' }
-    @{ Name = 'p1'; Terms = @('FullyQualifiedName~AnoMech.Tests.TopP1'); Seconds = 30; Phase = 'P1' }
+    @{ Name = 'p1-loop-human'; Terms = @('FullyQualifiedName~TopP1OmegaLpduHumanTests&Name~ProgramLoop'); Seconds = 300; Human = $true; Phase = 'P1' }
+    @{ Name = 'p1-pantokrator-human'; Terms = @('FullyQualifiedName~TopP1OmegaLpduHumanTests&Name~Pantokrator'); Seconds = 235; Human = $true; Phase = 'P1' }
+    @{ Name = 'p1-whole-human'; Terms = @('FullyQualifiedName~TopP1OmegaLpduHumanTests&Name~WholePhase'); Seconds = 110; Human = $true; Phase = 'P1' }
+    @{ Name = 'p1'; Terms = @('FullyQualifiedName~AnoMech.Tests.TopP1&FullyQualifiedName!~HumanTests'); Seconds = 45; Phase = 'P1' }
+    @{ Name = 'p2-human'; Terms = @('FullyQualifiedName~TopP2OmegaMFLpduHumanTests'); Seconds = 95; Human = $true; Phase = 'P2' }
     @{ Name = 'p4-human'; Terms = @('FullyQualifiedName~TopP4BlueScreenLpduHumanTests'); Seconds = 136; Human = $true; Phase = 'P4' }
     @{ Name = 'p5-delta-human'; Terms = @('FullyQualifiedName~TopP5DeltaLpduHumanTests'); Seconds = 245; Human = $true; Phase = 'P5' }
     @{ Name = 'p5-delta-margin'; Terms = @('FullyQualifiedName~TopP5DeltaLpduMarginTests'); Seconds = 239; Phase = 'P5' }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Top.TopP2Constants;
@@ -22,9 +23,7 @@ public sealed class TopP2OmegaMFState
         var twelfths = rng.Shuffle(Enumerable.Range(0, 12));
         CloneTwelfths = overrides.CloneTwelfths ?? (twelfths[0], twelfths[1], twelfths[2]);
 
-        var membership = PerRole.All.Where(role => role.IsTank()).ToDictionary(role => role, _ => false);
-        foreach (var (role, holds) in overrides.BladedanceTether.Resolve(party.PlayerRole))
-            if (!role.IsTank()) membership[role] = holds;
+        var membership = overrides.BladedanceTether.Resolve(party.PlayerRole).ToDictionary(pick => pick.Role, pick => pick.Value);
         var holders = new RoleListBuilder { Size = 2, Membership = membership }.Build(rng, party);
         BladedanceHolders = overrides.BladedanceHolders ?? [holders[0], holders[1]];
 
@@ -33,6 +32,12 @@ public sealed class TopP2OmegaMFState
 
         var marked = rng.Shuffle(PerRole.All);
         MeteorTargets = overrides.MeteorTargets ?? marked.Take(3).ToList();
+
+        var arrow = rng.Shuffle(PerRole.All).ToList();
+        ArrowGoesAt = overrides.ArrowGoesAt is { } pinned ? [pinned, .. arrow.Where(role => role != pinned)] : arrow;
+
+        var pitch = rng.NextBool();
+        PilePitchOnTheFarther = overrides.PilePitchOnTheFarther ?? pitch;
     }
 
     public TopP2OmegaMFParts Parts { get; }
@@ -51,6 +56,12 @@ public sealed class TopP2OmegaMFState
 
     public IReadOnlyList<PartyRole> MeteorTargets { get; }
 
+    // The arrow takes its line from its clone to the first of these still up.
+    public IReadOnlyList<PartyRole> ArrowGoesAt { get; }
+
+    // UNVERIFIED: Pile Pitch goes at the nearer or the farther of the two closest to the landed clone, as its jump does.
+    public bool PilePitchOnTheFarther { get; }
+
     // Each clone's bearing from north, clockwise, in degrees.
     public float BladedanceMBearing => 45f + 90f * BladedanceQuarter;
     public float BladedanceFBearing => BladedanceMBearing + 180f;
@@ -64,9 +75,11 @@ public sealed class TopP2OmegaMFState
         return new Vector3(radius * MathF.Sin(radians), 0f, -radius * MathF.Cos(radians));
     }
 
-    // The run's two Omegas and Bladedance's tethers, which the strat reads; the scenario sets them.
+    // The run's two Omegas, Bladedance's tethers and the arrow's line once it has taken it, which the strat reads; the
+    // scenario sets them.
     internal SimEnemy? OmegaM { get; set; }
     internal SimEnemy? OmegaF { get; set; }
     internal SimTether? TetherOfM { get; set; }
     internal SimTether? TetherOfF { get; set; }
+    internal Placement? ArrowLine { get; set; }
 }

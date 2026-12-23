@@ -22,7 +22,7 @@ public sealed class TopP2OmegaMFStateOverrides
     public PerRoleSetting<PlaystationSymbol> Symbol { get; set; } = new();
     public PerRoleSetting<bool> Stack { get; set; } = new();
 
-    // A tank never holds one at the start: the tanks fetch both.
+    // Whom Bladedance's two tethers start on, tanks too.
     public PerRoleSetting<bool> BladedanceTether { get; set; } = new();
 
     // Headless runs pin both ends and the rolls. Internal, so settings sync, the summary and a kept setup skip them.
@@ -39,6 +39,8 @@ public sealed class TopP2OmegaMFStateOverrides
     internal IReadOnlyList<PartyRole>? BladedanceHolders { get; set; }
     internal bool? BeyondDefenseOnTheFarther { get; set; }
     internal IReadOnlyList<PartyRole>? MeteorTargets { get; set; }
+    internal PartyRole? ArrowGoesAt { get; set; }
+    internal bool? PilePitchOnTheFarther { get; set; }
 
     internal TopP2PartySynergyStateOverrides PartySynergy => new()
     {
@@ -73,9 +75,8 @@ public sealed class TopP2OmegaMFStateOverrides
         foreach (var problem in PartySynergy.Validate().Problems)
             conflicts.Add(problem);
         if (!PerRole.SeatsActive) return conflicts;
-        conflicts.Forbidden(PerRole.All.Where(r => r.IsTank() && BladedanceTether[r] == true).ToList(), "hold a Bladedance tether at the start");
         conflicts.AtMost(2, PerRole.All.Where(r => BladedanceTether[r] == true).ToList(), "a Bladedance tether");
-        conflicts.AtLeast(2, PerRole.All.Where(r => !r.IsTank() && BladedanceTether[r] == false).ToList(), 6, "a Bladedance tether");
+        conflicts.AtLeast(2, PerRole.All.Where(r => BladedanceTether[r] == false).ToList(), 8, "a Bladedance tether");
         return conflicts;
     }
 }

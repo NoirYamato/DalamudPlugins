@@ -13,7 +13,8 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   `TopZone.P2` phase, upstream's Party Synergy entry off the menu, its files and tests kept; `TopP2Constants.cs` and
   `TopP2Actions.cs` (P2 ids and actions beyond Party Synergy's, kept out of upstream's `TopConstants.cs` and
   `TopActions.cs`); in upstream's `TopP2PartySynergyScenario.cs`, `Run` split into an internal `Play` that takes up the
-  run's two Omegas and rolls from a stream it is handed; and in upstream's Party Synergy, NoirMech's EU strat:
+  run's two Omegas and rolls from a stream it is handed, and its Optical Laser's unseen caster on the eye's own side; and
+  in upstream's Party Synergy, NoirMech's EU strat:
   the EU `[LPDU] BPOG/GOPB` strat (`TopP2PartySynergyLpduAi`), listed first in
   `AiStrats` so EU and it are the default pick (upstream's NA strat is index 1), `Group => "NA"` on upstream's
   strat, and no Spotlight in solo runs (upstream's `Run_Spotlight` takes `solo` and returns at once; a solo stack
@@ -1129,46 +1130,70 @@ stays through the freeze and Drill's replay.
 
 ## TOP P1
 `Scenarios/Top/P1Omega/`, "Omega", in NoirMech's `TopZone.P1` phase (weather 77 UNVERIFIED, BGM 962), first under TOP:
-from the pull to Omega's fall into P2, Program Loop, Pantokrator and both Wave Cannon Kyrios. One strat, EU
-`[LPDU] Light PF` (`TopP1OmegaLpduAi`), from the LPDU raidplan 7gDX3dkkPX1kO9u2 with the guides for what it leaves
-out. Party-only, no solo or multiplayer. Built and tested in the cloud only.
-- Script and check: no health or enmity. Omega stands in the middle on the main tank's seat and falls on the
-  fight's clock (117.03); Atomic Ray, the enrage, isn't played. His swings (31741) come where the logs show them,
-  before Program Loop and twice after it, at his target within his reach (3.5 y past both hitboxes, UNVERIFIED).
+from the pull to Omega's leaving for P2, Program Loop, Pantokrator and both Wave Cannon Kyrios. One strat, EU
+`[LPDU] Light PF` (`TopP1OmegaLpduAi`, with `.ProgramLoop.cs` and `.Pantokrator.cs`), from the LPDU raidplan
+7gDX3dkkPX1kO9u2 with the guides for what it leaves out. Party-only, no solo or multiplayer. Built and tested in the
+cloud only. Reworked in December 2026 against the user's own list of what looked wrong, the user's logs and two clear
+videos.
+- Script and check: no health or enmity. Omega waits at (0, -10) facing south, walks to the middle at the pull and
+  leaves on the fight's clock (117.03: untargetable, a warp-out and the arena's pieces changing, the look in game
+  unconfirmed); Atomic Ray, the enrage, isn't played. His swings (31741) come where the logs show them, before Program
+  Loop and twice after it, at his target within his reach (3.5 y past both hitboxes, UNVERIFIED). He turns with his
+  target only up to his last swing (19.7) and again from Program Loop's end (58.8) to Pantokrator's bar (63.84), and
+  keeps his facing otherwise.
 - The clock runs from the pull (`TopP1OmegaParts`, Start from: Program Loop 0, Pantokrator 61.8, Wave Cannon 101.0);
   the times are the medians of the user's logs. Program Loop's bar 10.53, the numbers 15.27 (In Line and a Looper,
-  16/25/34/43 s); round k's towers show 18.41 + about 9 s a round and go off at 28.68, 37.71, 46.70 and 55.70, two on
-  the 12.37 y ring, both from one set (14/104/194/284 or 76/166/256/346), a round's pair 90 or 180 apart, and no next
-  pair sharing exactly one spot with the last; the two closest to Omega are tethered at 20.58, and each round's
-  Blaster (15 y) goes off on whoever holds a tether at 28.78, 37.74, 46.70 and 55.66. A tower soaked ends its
-  soaker's Looper and number and leaves Twice-come Ruin; an empty tower wipes the party (Obliteration); a Looper that
-  runs out kills; a second Ruin (a tower or a Blaster on a carrier) kills.
-- Pantokrator: its bar 63.84 with Omega's line; numbers again 68.84, a missile on each #k and a beam toward each
-  #(k+2) going off at 80.94, 86.93, 92.92 and 98.92 (a beam's line, 50 x 6 from the middle, needs 3, nobody may stand
-  in two, and a missile's target in one dies); two Flame Thrower cones (30 degrees either side, UNVERIFIED) from the
-  middle every 2 s from 70.96, each pair 30 degrees on from the last, deciding 3.7 s after it shows; a Ballistic
-  Impact puddle under everyone every 2 s from 78.49, ten sets. Wave Cannon Kyrios: markers on three non-tanks at
-  102.62, lines at 107.64, the other three at 111.62 / 116.65; five Diffuse Wave Cannon cones (60 degrees either side,
-  UNVERIFIED) at the two farthest from Omega from 107.64, which kill a non-tank and a human tank without its
-  invulnerability (`MinMit(1)`, so asked only with "Require tank mitigation" and "Resolve your own actions" on).
-- Rolls (`TopP1OmegaState`), each from a fork of its own: both numberings, the tower pairs, the flames' start and
-  turn, the first Wave Cannon's three. Settings: Start from, each seat's Program Loop and Pantokrator number (at most
-  two a number) and the flames' turn; internal pins for tests (`TowerPairs`, `ProgramLoopPin`, `PantokratorPin`,
-  `FlameThrowerStart`, `WaveCannonFirst`).
-- A later start puts Omega up with the arena's piece in place and, at Pantokrator, the last round's Twice-come Ruin
-  and Blaster's HP Penalty on their holders for what is left of them.
-- The strat walks each bot every frame to its spot (`Want`, which the tests read): towers by LPDU's priority (M1, M2,
-  MT, OT, R1, R2, H1, H2; the higher of a pair clockwise from north), the tether holders out to 19 y on the free
-  cardinals before their Blaster, the next round's grabbers 3 y out, the idle pair between and behind the towers;
-  Pantokrator's two groups (MT M1 R1 H1 and OT M2 R2 H2, swapped by the fewest flexes, tanks first) on opposite sides
-  following the flames round; Wave Cannon's fan, the tanks 15 y north to take the Diffuse cones, both pressing their
-  invulnerability at 106.9. It never moves the human's seat. Every spot and time is an UNVERIFIED pick.
-- Tests: `TopP1OmegaScenarioTests` (each rule, one mistake at a time, every flame start and turn, every tower pair
-  after every other), the catalog's sunny day, pause sweep, bot-move lint and Start from. No scripted-human suite yet.
-  Gate bucket `p1` (`-Phase P1`).
-- In-game checks owed: the weather and track, Omega drawn without a layout id, the towers' EObjs and their timers,
-  the tethers and their passes, the missiles' and beams' statuses, the flames' omens and turn, the puddles, the Wave
-  Cannon markers and lines, the Diffuse cones, his lines and swings, and the menu's order.
+  16/25/34/43 s); round k's towers show at 18.81, 27.89, 36.84 and 45.87, each round after the first about 0.8 s before
+  the round before it goes off, and go off at 28.68, 37.71, 46.70 and 55.70, two on the 12.37 y ring, both from one set
+  (14/104/194/284 or 76/166/256/346), a round's pair 90 or 180 apart, and each of the eight spots once. Two rolled seats
+  are tethered at 20.58, a tether passes to whoever stands in its line, and each round's Blaster (15 y) goes off on
+  whoever holds one at 28.78, 37.74, 46.70 and 55.66. A tower sees only those who still carry their Looper: its soak
+  ends the Looper and leaves Twice-come Ruin, whoever has already soaked theirs stands in another unharmed and doesn't
+  count for it, and a tower with no Looper in it wipes the party (Obliteration). A Looper that runs out kills, and so
+  does a second Ruin.
+- Pantokrator: its bar 63.84 with Omega's line, his form 69.30 (model state 5, its look UNVERIFIED), numbers again
+  68.84. The #k take the missile and the #(k+2) the beam that go off at 80.94, 86.93, 92.92 and 98.92 (a beam's line,
+  50 x 6 from the middle, needs 3, nobody may stand in two, and a missile's target in one dies). Two opposite Flame
+  Thrower cones (30 degrees either side, UNVERIFIED) from the middle every 2 s from 70.96, each pair 30 degrees on from
+  the last, starting on a multiple of 30 degrees from his facing, and deciding 3.7 s after its bar starts: the first
+  pair's omen shows with its bar, each later one's 2 s in (`FlameShowsAfter`), as the pair before goes off, so one pair
+  shows at a time. A Ballistic Impact puddle under everyone every 2 s from 78.49, ten sets. A tank lives through one
+  flame or puddle with a Damage Down (2911). Wave Cannon Kyrios: markers on three non-tanks at 102.62, lines at 107.64,
+  the other three at 111.62 / 116.65; five Diffuse Wave Cannon cones (60 degrees either side, UNVERIFIED) at the two
+  farthest from Omega from 107.64, which kill a non-tank and a human tank without its invulnerability (`MinMit(1)`, so
+  asked only with "Require tank mitigation" and "Resolve your own actions" on).
+- Rolls (`TopP1OmegaState`), each from a fork of its own: both numberings, the tower pairs, the two first tethers, the
+  flames' start and turn, the first Wave Cannon's three. Settings: Start from, each seat's Program Loop and Pantokrator
+  number (at most two a number) and the flames' turn; internal pins for tests (`TowerPairs`, `ProgramLoopPin`,
+  `TethersGoTo`, `PantokratorPin`, `FlameThrowerStart`, `WaveCannonFirst`).
+- A later start puts Omega up targetable, facing north, with the arena's piece in place and, at Pantokrator, the last
+  round's Twice-come Ruin and Blaster's HP Penalty on their holders for what is left of them.
+- The strat walks each bot every frame to its spot (`Want`, which the tests read) and never moves the human's seat:
+  - the pull: the main tank at waymark 3, so the melee have their positionals, and everyone else at C until the numbers;
+  - Program Loop: towers by LPDU's priority (M1, M2, MT, OT, R1, R2, H1, H2; the higher of a pair clockwise from
+    north). The #3s step in to the boss and take the first tethers off whoever got them. A holder stands on his hitbox
+    ring (11.6 y), goes out to the edge (18.5 y) 2.4 s before its Blaster on a free cardinal, so the others pass behind
+    it, and comes back in to the ring until the next pair takes the tether. The next takers come through the middle, and
+    the idle pair stands between two towers or beside the nearer. Nobody walks through a tether's line: a bot goes round
+    the ring the way no tether crosses, or behind its holder;
+  - after it the main tank stands north at (0, -8), so Omega faces north for Pantokrator;
+  - Pantokrator's two groups (MT M1 R1 H1 and OT M2 R2 H2; of two with one number in a group the tank flexes before the
+    melee before the ranged) follow the flames round on opposite sides, the missiles' targets running ahead of theirs;
+  - Wave Cannon: both tanks 15 y out in the north, at 358 and 2 degrees, take all five pairs of Diffuse cones, each
+    under its own invulnerability from 106.9, on every tank job alike. A tank seat on a job with none presses as a
+    warrior (MT) or paladin (OT). The rest fan out round Omega's south.
+  Every spot and time the plan and the logs don't give is an UNVERIFIED pick.
+- Tests: `TopP1OmegaScenarioTests` (each rule, one mistake at a time, every flame start and turn, every deal of the
+  eight tower spots, both tanks on every tank job through the cones), and the human suite `TopP1OmegaLpduHumanTests` on
+  `TopP1OmegaHuman`: a human in every seat with every number through Program Loop (up to a second late), through
+  Pantokrator and the Wave Cannons, and through the whole phase (up to half a second late), walking or sprinting, on its
+  spots or a yalm off them; nobody may die. `HumanSeeds` (4) asks for more. Change bot movement only with it green. Gate
+  buckets `p1-loop-human`, `p1-pantokrator-human`, `p1-whole-human` and `p1` (`-Phase P1`).
+- In-game checks owed: the weather and track, Omega drawn without a layout id, his walk in at the pull, his form through
+  Pantokrator and his warp-out, the arena's pieces changing at the end, the towers' EObjs and their timers (and how a
+  tower looks with only an already-soaked player in it), the tethers and their passes, the missiles' and beams'
+  statuses, one pair of flames showing at a time, the puddles, the Wave Cannon markers and lines, the Diffuse cones, his
+  lines and swings, and the menu's order.
 
 ## TOP P2 Omega-M and Omega-F
 `Scenarios/Top/P2OmegaMF/`, "Omega-M and Omega-F" (the fight's name for the phase), in upstream's `TopZone.P2` phase,
@@ -1178,54 +1203,75 @@ Synergy (24.65, 2 s before its own run) and Limitless Synergy (70.3, 2 s before 
 (2026-12-18): one entry a phase. Upstream's Party Synergy entry is off the menu (`ScenarioRenames.FoldedInto`), its files,
 NA strat and tests kept. One strat, EU `[LPDU] Light PF`; party-only, no solo or multiplayer.
 - Firewall (the logs and public clears, within 0.2 s): Omega-M's line 0.61, both warp in side by side 3 y either side of
-  the middle at 1.73 and turn targetable at 2.80, Omega-M on the main tank and Omega-F on the off tank; Firewall's two
-  bars 4.00 (only shown), their forms 6.59, the Packet Filters 7.75 (M on the east half's seats, F on the west's, only
-  shown); the Solar Rays 10.16, each a 5 y tank buster round its Omega's target with Magic Vulnerability Up for 4 s, so a
-  non-tank in one dies, and a tank in both (UNVERIFIED); their swings 19.79, 22.82 and 25.85.
+  the middle at 1.73, facing south, and turn targetable at 2.80; Firewall's two bars 4.00, their forms 6.59, the Packet
+  Filters 7.75 (only shown: F on the four who stood nearer Omega-M at 6.99 and M on the other four); at 9.13 Omega-M
+  turns to the main tank and Omega-F to the off tank; the Solar Rays 10.16, each a 5 y tank buster
+  round its Omega's target with Magic Vulnerability Up for 4 s, so a non-tank in one dies, and a tank in both
+  (UNVERIFIED); their swings 19.79, 22.82 and 25.85.
 - Party Synergy is upstream's scenario's `Play`, from 26.65 (its own clock's zero; its bosses' casts 1.88 s later) to
   63.15, on the run's two Omegas, with the scenario's first strat (NoirMech's `[LPDU] BPOG/GOPB`) and its settings rows,
   rolled from a fork of its own (`"top-p2-party-synergy"`).
-- Limitless Synergy, after the swings from 65.20: Synthetic Shield 72.33 and the raised shield 77.42 on Omega-F's base;
-  Omega-F's line 78.29; five clones spawned hidden 22 y out (past the rim) at 78.40 and warped in at 86.75: Bladedance's
-  pair on opposite intercardinals, the arrow's, the shield's and the meteor's on three of the twelve multiples of 30
-  degrees; Limitless Synergy's bars 78.60; the Packet Filters off 83.58; at 86.75 Omega-F's base moves onto the middle
-  for Passage of Arms (88.60) and Omega-M's base 10 y north of it, invincible from 88.53; Laser Shower's 60 s bar 88.62,
-  only shown and cut as Omega-M's base leaves (its enrage isn't played); the Bladedance tethers (84, passable) 88.81 on
-  two non-tanks, the cones 97.03 from each clone at whoever holds its tether then (a tank buster with Physical
-  Vulnerability Up, lethal to anyone else in it, so a non-tank holder dies and so does a tank holding both; the cone's
-  45 degrees UNVERIFIED); Sagittarius Arrow 88.99, the sheet's 100 x 10 line from its clone, killing everyone in it but
-  within 5 y of the middle (UNVERIFIED: no arrow was seen to hit anyone); the meteors' markers 102.86 on three (their
-  hits at 111.01 harm nobody); Beyond Defense 103.07, which at 108.16 jumps on one of the two players closest to the
-  shield clone (rolled) and lands 5.5 y short of them 0.4 s later (upstream's `TopActions.BeyondDefense`, as P5 Delta
-  plays it); Pile Pitch 111.31, upstream's stack on whoever stands closest to the landed clone; Omega-F's base leaves
-  113.59 to 116.27; Cosmo Memory's bars 114.95 from two clones 14 y north and its hit 120.02 from an unseen Optical Unit
-  45 y north (harmless); Omega-M's base leaves at 139.16 (UNVERIFIED: the party's doing), where the run ends.
+- Party Synergy's Optical Laser comes from the eye's own side: upstream stood its unseen caster across from the eye
+  (one line in upstream's scenario).
+- Limitless Synergy, from the logs and a clear's video. At 63.15 each tank keeps the form it had: Omega-F's base, now in
+  Omega-M's form, walks after the main tank and Omega-M's base, in Omega-F's, stands on the off tank. Synthetic Shield
+  72.33 and the raised shield 77.42 on the one in Omega-M's form; Omega-F's line 78.29; five clones spawned hidden 22 y
+  out (past the rim) at 78.40 and warped in at 86.75: Bladedance's pair on opposite intercardinals, the arrow's, the
+  shield's and the meteor's on three of the twelve multiples of 30 degrees; Limitless Synergy's bars 78.60; the Packet
+  Filters off 83.58. At 86.75 the one in Omega-M's form takes the middle facing south, his shield with him, for Passage
+  of Arms (88.60), and the one in Omega-F's stands behind him at A, 10 y north, facing south, invincible from 88.53, on
+  Laser Shower's 60 s bar (88.62, only shown and cut as she leaves: the enrage isn't played).
+  - The Bladedance tethers (84, passable) 88.81 on two rolled seats, tanks too, the cones 97.03 from each clone at
+    whoever holds its tether then (45 degrees either side; a tank buster with Physical Vulnerability Up, lethal to anyone
+    else in it, so a non-tank holder dies and so does a tank holding both), the clones striking with them.
+  - Sagittarius Arrow 88.99: it takes its line from its clone through where one rolled player stands as its bar starts
+    and keeps it, 100 x 10; its strip shows 5 s into the 8 s bar, and it kills everyone in it. Nothing shields from it,
+    the middle and Passage of Arms included.
+  - The meteors' markers 102.86 on three (their hits at 111.01 harm nobody); Beyond Defense 103.07, which at 108.16
+    jumps on one of the two players closest to the shield clone (rolled) and lands 5.5 y short of them 0.67 s later
+    (upstream's `TopActions.BeyondDefense`, as P5 Delta plays it); Pile Pitch 111.31, upstream's stack on one of the two
+    closest to the landed clone (which of them UNVERIFIED, rolled).
+  - Omega-F's base leaves 113.59 to 116.27; Cosmo Memory's bars 114.95 from two clones 14 y north and its hit 120.02
+    from an unseen Optical Unit 45 y north (harmless); Omega-M's base leaves at 139.16 (UNVERIFIED: the party's doing),
+    where the run ends.
 - Rolls: the State draws from a fork of its own (`"top-p2-limitless-synergy"`), each roll whether or not it is forced:
-  Bladedance's quarter, the arrow's, shield's and meteor's twelfths, the tether's two holders (non-tanks, by the
-  "Bladedance tether" rows), whether Beyond Defense jumps on the nearer or the farther of the two closest, and the three
-  meteor targets. A later start rolls as a whole run does. Internal pins: `Parts`, `BladedanceQuarter`, `CloneTwelfths`,
-  `BladedanceHolders`, `BeyondDefenseOnTheFarther`, `MeteorTargets`, Party Synergy's `NewNorthA/B` and `AttackDirection`.
+  Bladedance's quarter, the arrow's, shield's and meteor's twelfths, the tether's two holders (by the
+  "Bladedance tether" rows, tanks too), whether Beyond Defense jumps on the nearer or the farther of the two closest, the
+  three meteor targets, whom the arrow is aimed at, and which of the two Pile Pitch goes at. A later start rolls as a whole run does. Internal pins: `Parts`, `BladedanceQuarter`, `CloneTwelfths`,
+  `BladedanceHolders`, `BeyondDefenseOnTheFarther`, `MeteorTargets`, `ArrowGoesAt`, `PilePitchOnTheFarther`, Party Synergy's `NewNorthA/B` and `AttackDirection`.
 - A later start: at Party Synergy both Omegas stand seen in their own forms on their tanks with the Packet Filters on;
-  at Limitless Synergy Omega-M's base in Omega-F's form stands in the middle on the main tank and Omega-F's base in
-  Omega-M's 4.5 y north of it walking after the off tank (UNVERIFIED where it stands), the Packet Filters on; the strat
-  puts the party where its last beat before the start sent them.
-- The strat (`TopP2OmegaMFLpduAi`, the LPDU strats post and toolbox 502396712985961's steps 14 to 22): Firewall spots
-  by seat; 63.5 the tanks in the middle and the party stacked south; 84.0 tight on the middle; 87.0 lined up across the
-  Bladedance clones' axis (MT, H1, M1, R1, R2, M2, H2, OT, a yalm apart); from 89.0 every 0.25 s to 92.0 the main tank
-  fetches the northern clone's tether and the off tank the southern's, sprinting to 2 y in front of its holder, then out
-  to 19 y at 27 degrees clockwise past its clone (40, 50 or 15 when that lies within 23 degrees of the arrow's line);
-  92.5 the rest stack on the middle (r 0.8); 99.0 the tanks bait Beyond Defense 6.3 y toward the shield clone, 3.1 y
-  either side; from 108.2 the jumped tank (Twice Come Ruin) sprints 10 y aside and 2 y back, and the other to the
-  stack; 112.5 north for Cosmo Memory, 122.0 under Omega-M. Every spot and time is an UNVERIFIED pick.
-- Tests: `TopP2OmegaMFTests` (both Omegas through the phase, each Solar Ray on its tank alone, Limitless Synergy finding
-  only whom it must, every Bladedance quarter with every arrow twelfth with bots alone, a non-tank in a Solar Ray, a
-  bystander in a cone, an off tank that never fetches its tether, the arrow on a player out of the middle, a player
-  beside the jumped tank, a player by the landed shield clone, a jumped tank that stays, each later start's opening
-  cast and rolls, the tether rows and their conflicts). Upstream's Party Synergy suites hold its part. The soak filter is
+  at Limitless Synergy both in the middle, Omega-M's base in Omega-F's form on the off tank and Omega-F's base in
+  Omega-M's walking after the main tank, the Packet Filters on; the strat puts the party where its last beat before the
+  start sent them.
+- The strat (`TopP2OmegaMFLpduAi`, the LPDU strats post and toolbox 502396712985961's steps 14 to 22, its spots the
+  logs' medians): Firewall spots by seat, the same on every tank job; 63.5 the tanks on the bosses in the middle and the
+  party behind at C; 82.5 all eight stacked at C, (0, 5.5), where the arrow is baited; from 89.0, every 0.25 s to 96.5,
+  the main tank fetches the northern clone's tether and the off tank the southern's, sprinting to 1.6 y in front of its
+  holder, then out to 19 y, about 27 degrees clockwise past its clone; a tank that loses its tether fetches it again,
+  and one that holds both waits for the other. The two angles are picked together (14 to 54 degrees), so that both tanks
+  stand 6.5 y off the arrow's line and the party has a spot clear of it and of both cones; a human tank out with its
+  tether is taken where it stands. From 95.0, every 0.25 s, the other six step to the spot nearest the middle 5.7 y off
+  the arrow's line and clear of both cones; 98.0 the middle (r 0.8); from 99.0 the tanks bait Beyond Defense 6.9 y toward
+  the shield clone, 4.2 y either side, a bot taking the side a human tank isn't on; from 108.2 the jumped tank (Twice Come
+  Ruin) sprints 10 y aside on its own side and 2 y back, and the other to the stack; 112.5 north for Cosmo Memory, 122.0
+  under Omega-M. Party Synergy's strat dodges Staff and Sword at the two sides of the middle, 11 y out, and stacks
+  16.2 y out on Mid Glitch, both as the logs have them.
+- Tests: `TopP2OmegaMFTests` (both Omegas through the phase, the opening the same on every tank job, each Solar Ray on
+  its tank alone, Omega-M on the middle facing south with Omega-F behind him at A, Limitless Synergy finding only whom
+  it must, every Bladedance quarter with every arrow twelfth with bots alone, a player that stays at C and one in the
+  middle dying to the arrow, its line and when it shows, a non-tank in a Solar Ray, a bystander in a cone, an off tank
+  that never fetches its tether, a player beside the jumped tank, a player by the landed shield clone, a jumped tank that
+  stays, each later start's opening cast and rolls, the tether rows and their conflicts), and the human suite
+  `TopP2OmegaMFLpduHumanTests` on `TopP2OmegaMFHuman`, from Limitless Synergy's start: a human in every seat, holding a
+  tether from the start or not, walking or sprinting, up to half a second late, on its spots or a yalm off them, and
+  either tank on either side of the shield clone with the jump and Pile Pitch on either of the two closest, or holding
+  its tether 20 or 40 degrees past its clone; nobody may die. `HumanSeeds` (6) asks for more. Change bot movement only
+  with it green (gate bucket `p2-human`). Upstream's Party Synergy suites hold its part. The soak filter is
   `FullyQualifiedName~ScenarioCatalogTests&Name~Omega-M`.
-- Owed: a human suite for Limitless Synergy; in-game checks of both Omegas' warp-in and line, the Solar Rays' markers,
-  the hand-over into Party Synergy and out of it, the clones' warp-ins from past the rim, the tethers, the shield
-  clone's leap, Cosmo Memory's clones and hit, Omega-F's and Omega-M's leaving, the music, and a start at each part.
+- In-game checks owed: both Omegas' warp-in facing south and their line, the Solar Rays' markers, the hand-over into
+  Party Synergy and out of it, the eye's laser coming out of the eye, Omega-M's shield drawn facing south with Omega-F
+  behind him on her bar, the clones' warp-ins from past the rim and their strikes, the tethers, the arrow's strip 5 s in,
+  the shield clone's leap, Cosmo Memory's clones and hit, both Omegas' leaving, the music, and a start at each part.
 
 ## TOP P3
 `Scenarios/Top/P3Intermission/`, `Scenarios/Top/P3HelloWorld/` and `Scenarios/Top/P3Monitors/` in the

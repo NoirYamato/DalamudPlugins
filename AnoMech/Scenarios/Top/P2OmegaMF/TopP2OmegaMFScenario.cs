@@ -35,11 +35,10 @@ public sealed partial class TopP2OmegaMFScenario : IScenario, IStartsFromAPart
 
     public IReadOnlyList<IScenarioAi> AiStrats => [new TopP2OmegaMFLpduAi()];
 
-    // Packet Filter F on the west half's seats, M on the east half's, as Firewall gives them.
+    // Who carries Packet Filter F and M on a later start: the west half's seats and the east half's. A run through
+    // Firewall gives them by where everyone stands.
     private static readonly PartyRole[] FilteredByF =
         [PartyRole.MainTank, PartyRole.RegenHealer, PartyRole.MeleeDpsA, PartyRole.PhysRangedDps];
-    private static readonly PartyRole[] FilteredByM =
-        [PartyRole.OffTank, PartyRole.ShieldHealer, PartyRole.MeleeDpsB, PartyRole.CasterDps];
 
     private const float LookAgainIn = 0.02f;
 
@@ -80,8 +79,8 @@ public sealed partial class TopP2OmegaMFScenario : IScenario, IStartsFromAPart
                 world.Events.Add(0f, FilterTheParty);
                 break;
             default:
-                OnceThere(omegaM, them => them.SetTarget(world.Party.Get(PartyRole.MainTank), follow: false));
-                OnceThere(omegaF, them => them.SetTarget(world.Party.Get(PartyRole.OffTank), follow: true));
+                OnceThere(omegaM, them => them.SetTarget(world.Party.Get(PartyRole.OffTank), follow: false));
+                OnceThere(omegaF, them => them.SetTarget(world.Party.Get(PartyRole.MainTank), follow: true));
                 world.Events.Add(0f, FilterTheParty);
                 break;
         }
@@ -110,8 +109,9 @@ public sealed partial class TopP2OmegaMFScenario : IScenario, IStartsFromAPart
         LimitlessSynergyIntoCosmoMemory(state);
     }
 
-    // Both arrive unseen side by side and show together; Firewall's bar only shows, and each Solar Ray is a tank buster
-    // on its Omega's target.
+    // Both arrive unseen side by side facing south and show together, and turn to their tanks only as Solar Ray nears.
+    // Firewall gives the four nearest Omega-M Packet Filter F and the other four M, and each Solar Ray is a tank buster on
+    // its Omega's target.
     private void TheOmegasArriveIntoTheSolarRays()
     {
         At(0.61f, () => OnceThere(omegaM, them =>
@@ -122,14 +122,21 @@ public sealed partial class TopP2OmegaMFScenario : IScenario, IStartsFromAPart
         {
             omegaM?.SetTargetable(true);
             omegaF?.SetTargetable(true);
-            omegaM?.SetTarget(world.Party.Get(PartyRole.MainTank), follow: false);
-            omegaF?.SetTarget(world.Party.Get(PartyRole.OffTank), follow: false);
         });
         At(4.00f, () => omegaM?.Cast(ActionId.Firewall, animationLock: 0.2f));
         At(4.00f, () => omegaF?.Cast(ActionId.Firewall_7B41, animationLock: 0.2f));
         At(6.59f, () => omegaF?.AddStatus(StatusId.OmegaF, stacks: OmegaFFormParam, overrideStacks: true));
         At(6.59f, () => omegaM?.AddStatus(StatusId.OmegaM_D7E, stacks: OmegaMFormParam, overrideStacks: true));
-        At(7.75f, FilterTheParty);
+        At(6.99f, () =>
+        {
+            var nearestOmegaM = FirewallHits();
+            At(7.75f, () => FilterTheParty(nearestOmegaM));
+        });
+        At(9.13f, () =>
+        {
+            omegaM?.SetTarget(world.Party.Get(PartyRole.MainTank), follow: false);
+            omegaF?.SetTarget(world.Party.Get(PartyRole.OffTank), follow: false);
+        });
         At(10.16f, () => SolarRay(omegaM, TopP2Actions.SolarRayOfM));
         At(10.16f, () => SolarRay(omegaF, TopP2Actions.SolarRayOfF));
     }
@@ -141,17 +148,31 @@ public sealed partial class TopP2OmegaMFScenario : IScenario, IStartsFromAPart
         omega.Cast(ray, target);
     }
 
-    // Packet Filters only show: the Omegas' damage isn't played.
-    private void FilterTheParty()
+    private IReadOnlyList<PartyRole> FirewallHits()
     {
-        foreach (var role in FilteredByF) world.Party.Get(role)?.AddStatus(P2StatusId.PacketFilterF);
-        foreach (var role in FilteredByM) world.Party.Get(role)?.AddStatus(P2StatusId.PacketFilterM);
+        float Lean(SimCharacter member) => Vector3.Distance(member.Position, omegaM?.Position ?? Vector3.Zero)
+            - Vector3.Distance(member.Position, omegaF?.Position ?? Vector3.Zero);
+        return PerRole.All.Where(role => world.Party.Get(role)?.IsAlive() == true)
+            .OrderBy(role => Lean(world.Party.Get(role)!)).Take(4).ToList();
+    }
+
+    // Packet Filters only show: the Omegas' damage isn't played.
+    private void FilterTheParty() => FilterTheParty(FilteredByF);
+
+    private void FilterTheParty(IReadOnlyList<PartyRole> byF)
+    {
+        foreach (var role in PerRole.All)
+            if (world.Party.Get(role) is { } member && member.IsAlive())
+                member.AddStatus(byF.Contains(role) ? P2StatusId.PacketFilterF : P2StatusId.PacketFilterM);
     }
 
     private void TakeThePacketFiltersOff()
     {
-        foreach (var role in FilteredByF) world.Party.Get(role)?.RemoveStatus(P2StatusId.PacketFilterF);
-        foreach (var role in FilteredByM) world.Party.Get(role)?.RemoveStatus(P2StatusId.PacketFilterM);
+        foreach (var role in PerRole.All)
+        {
+            world.Party.Get(role)?.RemoveStatus(P2StatusId.PacketFilterF);
+            world.Party.Get(role)?.RemoveStatus(P2StatusId.PacketFilterM);
+        }
     }
 
     private static void SwingAtTheTarget(SimEnemy? omega, uint actionId)
@@ -167,8 +188,7 @@ public sealed partial class TopP2OmegaMFScenario : IScenario, IStartsFromAPart
         if (first == TopP2OmegaMFPart.LimitlessSynergy)
             return (
                 Omega(BNpcBaseId.OmegaM, BNpcLayoutId.OmegaM, Vector3.Zero, new SpawnStatus(StatusId.OmegaF, OmegaFFormParam), seen, P2ModelState.Rest),
-                // UNVERIFIED: where Omega-F's base stands as Limitless Synergy begins, on the off tank.
-                Omega(BNpcBaseId.OmegaF, BNpcLayoutId.OmegaF, new Vector3(0f, 0f, -4.5f), new SpawnStatus(StatusId.OmegaM_D7E, OmegaMFormParam), seen, P2ModelState.Rest));
+                Omega(BNpcBaseId.OmegaF, BNpcLayoutId.OmegaF, new Vector3(-0.6f, 0f, 0.5f), new SpawnStatus(StatusId.OmegaM_D7E, OmegaMFormParam), seen, P2ModelState.Rest));
         return (
             Omega(BNpcBaseId.OmegaM, BNpcLayoutId.OmegaM, new Vector3(-P2Geometry.BossesApart, 0f, 0f),
                 seen ? new SpawnStatus(StatusId.OmegaM_D7E, OmegaMFormParam) : null, seen, 0),
@@ -181,7 +201,7 @@ public sealed partial class TopP2OmegaMFScenario : IScenario, IStartsFromAPart
             BNpcBaseId: baseId, NameId: BNpcNameId.OmegaM_1DD3, Level: 90, Targetable: seen,
             EnemyList: EnemyListMode.Always, Visibility: seen ? SpawnVisibility.Visible : SpawnVisibility.HiddenUntilShown,
             LayoutId: layoutId, InitialModeAttributeFlags: OmegaAttack.SpawnAttributeFlags,
-            Placement: new Placement(at, MathF.PI), Statuses: status is { } s ? [s] : null, ModelState: modelState));
+            Placement: new Placement(at, seen ? MathF.PI : 0f), Statuses: status is { } s ? [s] : null, ModelState: modelState));
 
     // A step of the timeline, played if the run has started by then and not yet stopped.
     private void At(float time, Action action, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)

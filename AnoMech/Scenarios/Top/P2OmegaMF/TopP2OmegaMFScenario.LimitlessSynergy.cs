@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
@@ -53,7 +54,7 @@ public sealed partial class TopP2OmegaMFScenario
         At(78.60f, () => omegaM?.Cast(P2ActionId.LimitlessSynergyOfM, animationLock: 0.2f));
         At(83.58f, TakeThePacketFiltersOff);
         At(86.66f, () => world.Map.AddEffect(P2MapEffect.AsTheClonesComeIn, P2MapEffect.Index));
-        At(86.75f, () => TheOmegasTakeTheirPlaces());
+        At(86.75f, TheOmegasTakeTheirPlaces);
         At(86.75f, () =>
         {
             foreach (var clone in new[] { clones.BladedanceM, clones.BladedanceF, clones.Arrow, clones.Shield, clones.Meteor })
@@ -72,7 +73,7 @@ public sealed partial class TopP2OmegaMFScenario
         At(88.90f, () => clones.BladedanceM?.Cast(P2ActionId.BladedanceM, animationLock: 0.2f));
         At(88.90f, () => clones.BladedanceF?.Cast(P2ActionId.BladedanceF, animationLock: 0.2f));
         At(88.91f, () => clones.Shield?.Cast(P2ActionId.SyntheticShield, animationLock: 0.2f));
-        At(88.99f, () => clones.Arrow?.Cast(TopP2Actions.SagittariusArrow));
+        At(88.99f, () => AimTheArrow(clones.Arrow, state));
         At(89.89f, () => clones.Shield?.SetModeAttributeFlags(P2ModeAttributeFlags.Shield));
         At(90.02f, () =>
         {
@@ -84,6 +85,8 @@ public sealed partial class TopP2OmegaMFScenario
         {
             BladedanceAtItsHolder(clones.BladedanceM, state.TetherOfM);
             BladedanceAtItsHolder(clones.BladedanceF, state.TetherOfF);
+            clones.BladedanceM?.Cast(P2ActionId.BladedanceShowM, animationLock: 2.1f);
+            clones.BladedanceF?.Cast(P2ActionId.BladedanceShowF, animationLock: 2.1f);
         });
         At(102.13f, () => Warps.OutAndAway(world, clones.BladedanceM));
         At(102.13f, () => Warps.OutAndAway(world, clones.BladedanceF));
@@ -117,8 +120,8 @@ public sealed partial class TopP2OmegaMFScenario
         });
         At(111.31f, () =>
         {
-            if (clones.Shield is { } shield && world.Party.Find.Closest(shield.Position) is { } closest)
-                shield.Cast(TopActions.PilePitch, closest);
+            if (clones.Shield is { } shield && OneOfTheTwoClosest(shield, state.PilePitchOnTheFarther) is { } target)
+                shield.Cast(TopActions.PilePitch, target);
         });
         At(113.59f, () =>
         {
@@ -131,6 +134,7 @@ public sealed partial class TopP2OmegaMFScenario
             omegaF?.RemoveStatus(P2StatusId.Unknown95D);
         });
         At(114.45f, () => Warps.OutAndAway(world, clones.Shield));
+        At(114.66f, () => omegaF?.CastFromHelper(ActionId.SuperfluidAnimationM, animationLock: 2.1f));
         At(114.75f, () =>
         {
             omegaF?.SetModelState(P2ModelState.OmegaMSuperfluid);
@@ -155,6 +159,7 @@ public sealed partial class TopP2OmegaMFScenario
             omegaM?.Casting.Cancel(CastCancelReason.Interrupted);
         });
         At(OmegaMFalls + 0.09f, () => omegaM?.Cast(P2ActionId.OmegaMLeaves, animationLock: 0.2f));
+        At(OmegaMFalls + 1.57f, () => omegaM?.CastFromHelper(ActionId.SuperfluidAnimationF, animationLock: 2.1f));
         At(OmegaMFalls + 1.75f, () =>
         {
             omegaM?.SetModelState(P2ModelState.OmegaFSuperfluid);
@@ -165,12 +170,12 @@ public sealed partial class TopP2OmegaMFScenario
         At(OmegaMFalls + 2.78f, () => omegaM?.SetModelState(P2ModelState.Rest));
     }
 
-    // Omega-M's base, in Omega-F's form, holds still on the main tank; Omega-F's base, in Omega-M's, walks after the
-    // off tank.
+    // Each tank keeps the form it held before, whose Packet Filter it is: Omega-F's base, now in Omega-M's, walks after
+    // the main tank, and Omega-M's base, now in Omega-F's, holds still on the off tank.
     private void TakeTheTanks()
     {
-        omegaM?.SetTarget(world.Party.Get(PartyRole.MainTank), follow: false);
-        omegaF?.SetTarget(world.Party.Get(PartyRole.OffTank), follow: true);
+        omegaM?.SetTarget(world.Party.Get(PartyRole.OffTank), follow: false);
+        omegaF?.SetTarget(world.Party.Get(PartyRole.MainTank), follow: true);
     }
 
     // Model state first, then the raised shield's flags, then the shield's own.
@@ -181,8 +186,8 @@ public sealed partial class TopP2OmegaMFScenario
         omega?.SetModeAttributeFlags(P2ModeAttributeFlags.Shield);
     }
 
-    // Both let go of their tanks: Omega-F's base onto the middle for Passage of Arms, Omega-M's base north of it.
-    // UNVERIFIED: where Omega-M's base faces there, and that Omega-F's base keeps its facing.
+    // Both let go of their tanks and face south: Omega-F's base, in Omega-M's form, onto the middle for Passage of Arms,
+    // and Omega-M's base, in Omega-F's, north of it, behind the shield.
     private void TheOmegasTakeTheirPlaces()
     {
         foreach (var omega in new[] { omegaM, omegaF })
@@ -196,7 +201,7 @@ public sealed partial class TopP2OmegaMFScenario
         if (omegaF is { } f)
         {
             f.Cast(P2ActionId.OmegaFMoves, Vector3.Zero, animationLock: 0.2f);
-            f.SetPosition(new Placement(Vector3.Zero, f.Rotation));
+            f.SetPosition(new Placement(Vector3.Zero, 0f));
         }
         if (omegaM is { } m)
         {
@@ -213,6 +218,16 @@ public sealed partial class TopP2OmegaMFScenario
             interruptible: false, rotation: boss.Rotation, targetId: boss.GameObjectId);
     }
 
+    // As its bar starts it takes its line from its clone to where one player stands then, and keeps it.
+    private void AimTheArrow(SimEnemy? archer, TopP2OmegaMFState state)
+    {
+        if (archer is null) return;
+        var at = state.ArrowGoesAt.Select(world.Party.Get).OfType<SimCharacter>().FirstOrDefault(member => member.IsAlive());
+        var line = at is null ? archer.Placement() : archer.Placement().Face(at.Position);
+        state.ArrowLine = line;
+        archer.Cast(TopP2Actions.SagittariusArrow(line.Rotation - archer.Rotation));
+    }
+
     // Each clone cleaves at whoever holds its tether as it goes off, from a helper on the clone facing the holder.
     private static void BladedanceAtItsHolder(SimEnemy? clone, SimTether? tether)
     {
@@ -227,9 +242,7 @@ public sealed partial class TopP2OmegaMFScenario
     private void BeyondDefense(SimEnemy? shield, bool onTheFarther)
     {
         if (shield is null) return;
-        var closest = world.Party.Find.ClosestN(shield.Position, 2);
-        if (closest.Count == 0) return;
-        var target = onTheFarther && closest.Count > 1 ? closest[1] : closest[0];
+        if (OneOfTheTwoClosest(shield, onTheFarther) is not { } target) return;
         var from = shield.Position;
         var toward = target.Position - from;
         shield.Cast(TopActions.BeyondDefense, target);
@@ -238,6 +251,12 @@ public sealed partial class TopP2OmegaMFScenario
         var facing = target.Position;
         world.Events.Add(P2Duration.ShieldCloneLandsAfter, () =>
             shield.SetPosition(new Placement(lands, 0f).Face(facing)));
+    }
+
+    private SimCharacter? OneOfTheTwoClosest(SimEnemy shield, bool theFarther)
+    {
+        var closest = world.Party.Find.ClosestN(shield.Position, 2);
+        return theFarther && closest.Count > 1 ? closest[1] : closest.FirstOrDefault();
     }
 
     private static Placement OnTheRingFacingTheMiddle(float bearingDegrees)

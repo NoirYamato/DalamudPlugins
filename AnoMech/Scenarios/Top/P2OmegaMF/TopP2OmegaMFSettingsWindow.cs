@@ -63,7 +63,7 @@ public sealed class TopP2OmegaMFSettingsWindow
     }
 
     private const string LimitlessSynergyTooltip =
-        "Optimized Bladedance tethers two players who are not tanks; the tanks take both tethers off them.";
+        "Optimized Bladedance tethers two players, tanks too; the main tank takes the northern clone's and the off tank the southern's.";
 
     private void ResetFight()
     {
@@ -82,7 +82,7 @@ public sealed class TopP2OmegaMFSettingsWindow
 
     private void DrawStartFrom()
         => Overrides.StartFrom = StartFromSetting.Row("##p2omfstart", Overrides.StartFrom, TopP2OmegaMFParts.All, PartLabels,
-            "Firewall plays the whole phase, from both Omegas' arrival through Party Synergy, Limitless Synergy and Cosmo Memory. Party Synergy starts with both Omegas up on their tanks, and Limitless Synergy with Omega-M in Omega-F's form in the middle on the main tank and Omega-F in Omega-M's form beside it on the off tank; both carry the Packet Filters, a light party each.");
+            "Firewall plays the whole phase, from both Omegas' arrival through Party Synergy, Limitless Synergy and Cosmo Memory. Party Synergy starts with both Omegas up on their tanks, and Limitless Synergy with both in the middle, the one in Omega-M's form on the main tank and the one in Omega-F's on the off tank; both carry the Packet Filters, a light party each.");
 
     private static void DrawChoice<T>(string label, string id, Func<T?> current, Action<T?> set) where T : struct, Enum
     {
@@ -111,8 +111,6 @@ public sealed class TopP2OmegaMFSettingsWindow
 
     private void DrawLimitlessSynergyPlayerRows()
     {
-        if (!PerRole.SeatsActive && SettingsGrid.YourSeat() is { } seat && seat.IsTank()) return;
-        if (PerRole.SeatsActive && editingSeat.IsTank()) return;
         DrawYesNo("Bladedance tether:", "p2omfblade", Overrides.BladedanceTether);
     }
 

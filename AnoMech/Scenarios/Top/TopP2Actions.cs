@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using System.Numerics;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game.Party;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
@@ -34,7 +33,7 @@ public static class TopP2Actions
     public static readonly EnemyAction SolarRayOfF = SolarRay(ActionId.SolarRay_7E6B);
 
     // Both cones go off together, so the vulnerability goes on as each hits, where the other one still finds it: a tank
-    // holding both tethers dies. UNVERIFIED: the cone's width and its damage delay.
+    // holding both tethers dies. UNVERIFIED: its damage delay.
     public static readonly EnemyAction BladedanceHit = new(P2ActionId.BladedanceHit)
     {
         Area = new() { Size = P2Geometry.BladedanceHalfAngleDegrees * MathF.PI / 180f },
@@ -48,16 +47,14 @@ public static class TopP2Actions
         DeathExplanation = "Optimized Bladedance cleaves at its tether's holder: only a tank may hold one, and nobody else may stand in its cone",
     };
 
-    public static readonly EnemyAction SagittariusArrow = new(P2ActionId.SagittariusArrow)
+    // Its clone keeps facing the middle; `turn` is its line's, which shows only late into its bar.
+    public static EnemyAction SagittariusArrow(float turn) => new(P2ActionId.SagittariusArrow)
     {
-        Area = new() { AdjustTargets = (_, hits) => hits.Where(hit => !ShieldedByPassageOfArms(hit.Position)).ToList() },
+        Cast = new() { Rotation = turn, OmenDelay = P2Duration.ArrowShowsAfter },
         Effects = [Damage(Lethal)],
         Timing = new() { DamageDelay = 0.6f },
-        DeathExplanation = "Optimized Sagittarius Arrow crosses the arena: only Omega-M's Passage of Arms, in the middle, shields from it",
+        DeathExplanation = "Optimized Sagittarius Arrow kills everyone in the line it took toward one player as its cast began",
     };
-
-    internal static bool ShieldedByPassageOfArms(Vector3 position) =>
-        new Vector2(position.X, position.Z).Length() <= P2Geometry.ArrowSparesWithin;
 
     public static readonly EnemyAction OptimizedMeteorHit = new(P2ActionId.OptimizedMeteorHit)
     {

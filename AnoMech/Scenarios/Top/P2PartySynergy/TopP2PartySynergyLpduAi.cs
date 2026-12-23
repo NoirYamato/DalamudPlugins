@@ -136,7 +136,7 @@ public class TopP2PartySynergyLpduAi : IScenarioAi<TopP2PartySynergyState>
                      )
                      .Assignments(state.Order.List)
                      .ApplySwaps(SwapIntoLightPartySides, ReverseRightColumnOnFarGlitch, SwapSouthernmostStackWithPartner)
-                     .ApplyPositions(SendRightGroupBehindOnMidGlitch, StretchToWallOnFarGlitch, state.NewNorthB.Apply);
+                     .ApplyPositions(SendRightGroupBehindOnMidGlitch, StretchToWallOnFarGlitch, StepOutOnMidGlitch, state.NewNorthB.Apply);
     }
 
     private void TradeColumnSpotsBetweenSymbolFlexers(IAiRoles s)
@@ -178,8 +178,13 @@ public class TopP2PartySynergyLpduAi : IScenarioAi<TopP2PartySynergyState>
             if (state.AttackM == OmegaAttack.Sword)
                 move.MultiplyY(-1f);
         }
+        else if (state.AttackM == OmegaAttack.Sword)
+        {
+            move.MultiplyY(0f);
+            move.Multiply(11f);
+        }
         else
-            move.Multiply(state.AttackM == OmegaAttack.Sword ? 12f : 7.07f);
+            move.Multiply(7.07f);
     }
 
     private void KeepLightPartyOneInWesternPocket(IAiPositions move)
@@ -199,6 +204,12 @@ public class TopP2PartySynergyLpduAi : IScenarioAi<TopP2PartySynergyState>
     {
         if (state.Glitch == GlitchType.Far)
             move.Multiply(19f / 15);
+    }
+
+    private void StepOutOnMidGlitch(IAiPositions move)
+    {
+        if (state.Glitch == GlitchType.Mid)
+            move.Multiply(16.2f / 15);
     }
 
     private List<PartyRole> SymbolFlexers()

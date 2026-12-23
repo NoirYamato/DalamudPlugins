@@ -37,6 +37,20 @@ public class TopP2PartySynergyLpduAiTests
             [OffTank] = new(8, -6), [ShieldHealer] = new(8, -3), [PhysRangedDps] = new(8, 0), [CasterDps] = new(8, 3),
         }, destinations: true);
 
+    // Between Omega-M's sword and Omega-F's staff the light parties stand at the two sides of the middle.
+    [Test]
+    public void StaffAndSwordIsDodgedAtTheSidesOfTheMiddle()
+        => AssertSpots(GlitchType.Mid, [MeleeDpsA, CasterDps], at: 14.9f, new()
+        {
+            [MainTank] = new(-11, 0), [MeleeDpsA] = new(-11, 0), [RegenHealer] = new(-11, 0), [MeleeDpsB] = new(-11, 0),
+            [CasterDps] = new(11, 0), [OffTank] = new(11, 0), [PhysRangedDps] = new(11, 0), [ShieldHealer] = new(11, 0),
+        }, pin: o =>
+        {
+            o.AttackDir = Direction.N;
+            o.AttackM = OmegaAttack.Sword;
+            o.AttackF = OmegaAttack.Staff;
+        });
+
     [Test]
     public void MidSpreadIsBpogOnBothSides()
         => AssertSpots(GlitchType.Mid, [MeleeDpsA, CasterDps], at: 21.6f, new()
@@ -58,8 +72,8 @@ public class TopP2PartySynergyLpduAiTests
     public void StacksOnBothSidesNeedNoFlex()
         => AssertSpots(GlitchType.Mid, [MeleeDpsA, CasterDps], at: 33.1f, new()
         {
-            [MainTank] = new(-15, 0), [MeleeDpsA] = new(-15, 0), [RegenHealer] = new(-15, 0), [MeleeDpsB] = new(-15, 0),
-            [CasterDps] = new(0, 15), [OffTank] = new(0, 15), [PhysRangedDps] = new(0, 15), [ShieldHealer] = new(0, 15),
+            [MainTank] = new(-16.2f, 0), [MeleeDpsA] = new(-16.2f, 0), [RegenHealer] = new(-16.2f, 0), [MeleeDpsB] = new(-16.2f, 0),
+            [CasterDps] = new(0, 16.2f), [OffTank] = new(0, 16.2f), [PhysRangedDps] = new(0, 16.2f), [ShieldHealer] = new(0, 16.2f),
         });
 
     // Square and Triangle stacks both left: Triangle is further from the eye, so M2 trades with H2.
@@ -67,8 +81,8 @@ public class TopP2PartySynergyLpduAiTests
     public void MidStackFlexMovesTheStackFurthestFromTheEye()
         => AssertSpots(GlitchType.Mid, [MeleeDpsA, MeleeDpsB], at: 33.1f, new()
         {
-            [MainTank] = new(-15, 0), [MeleeDpsA] = new(-15, 0), [RegenHealer] = new(-15, 0), [ShieldHealer] = new(-15, 0),
-            [CasterDps] = new(0, 15), [OffTank] = new(0, 15), [PhysRangedDps] = new(0, 15), [MeleeDpsB] = new(0, 15),
+            [MainTank] = new(-16.2f, 0), [MeleeDpsA] = new(-16.2f, 0), [RegenHealer] = new(-16.2f, 0), [ShieldHealer] = new(-16.2f, 0),
+            [CasterDps] = new(0, 16.2f), [OffTank] = new(0, 16.2f), [PhysRangedDps] = new(0, 16.2f), [MeleeDpsB] = new(0, 16.2f),
         });
 
     // The reversed right column puts Cross furthest from the eye, so R2 trades with MT, not H2.
@@ -81,14 +95,18 @@ public class TopP2PartySynergyLpduAiTests
         });
 
     private static void AssertSpots(GlitchType glitch, PartyRole[] stacks, float at, Dictionary<PartyRole, Vector2> expected,
-                                    bool destinations = false)
+                                    bool destinations = false, Action<TopP2PartySynergyStateOverrides>? pin = null)
     {
         var seen = new Dictionary<PartyRole, Vector2>();
         var run = ScenarioRun.Execute(typeof(TopP2PartySynergyScenario), LpduStrat, Random.Shared.Next(), new ScenarioRunOptions
         {
             PlayerRole = MainTank,
             StopAt = at + 0.1f,
-            Overrides = o => Pin((TopP2PartySynergyStateOverrides)o, glitch, stacks),
+            Overrides = o =>
+            {
+                Pin((TopP2PartySynergyStateOverrides)o, glitch, stacks);
+                pin?.Invoke((TopP2PartySynergyStateOverrides)o);
+            },
             Probe = p =>
             {
                 if (!p.Crossed(at)) return;
