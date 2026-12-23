@@ -39,6 +39,36 @@ public class DsrP1TheVaultLpduHumanTests
         runs.AssertNoneLostBut();
     }
 
+    // Closer in than the bots go, where a line on the next spot passes under 5 y from it.
+    [Test]
+    public void AHumanTakingItsSlashSpotCloseInLosesNobody([ValueSource(typeof(PerRole), nameof(PerRole.All))] PartyRole seat, [Values] bool firstSet)
+    {
+        var runs = new TeaP1HumanRuns();
+        foreach (var beam in Enumerable.Range(0, 4))
+        foreach (var late in new[] { 0f, 0.25f, 0.5f })
+            Add(runs, new DsrP1HumanPlay(seat, DsrP1HumanPace.Walking, late, late, 90f * beam + 45f, Beam: beam, CloseIn: true), 223 * beam + (int)seat, o =>
+            {
+                o.FirstBeams[seat] = firstSet;
+                o.Parts = DsrP1TheVaultPart.HyperdimensionalSlash;
+            });
+        runs.AssertNoneLostBut();
+    }
+
+    // Grinnaux casts the second Faith Unmoving wherever his tank left him, and the bots aim their landing from there.
+    [Test]
+    public void AMainTankLeavingGrinnauxOffTheMiddleLosesNobody([Values(3f, 5f, 6f)] float off, [Values(0f, 45f, 90f, 135f, 180f, 225f, 270f, 315f)] float bearing)
+    {
+        var runs = new TeaP1HumanRuns();
+        foreach (var marker in new[] { PlaystationMarker.Square, PlaystationMarker.Cross })
+        foreach (var late in new[] { 0f, 0.5f })
+            Add(runs, new DsrP1HumanPlay(MainTank, DsrP1HumanPace.Walking, late, GrinnauxOff: off, GrinnauxBearing: bearing), 601 + (int)bearing, o =>
+            {
+                o.Marker[MainTank] = marker;
+                o.Parts = DsrP1TheVaultPart.Heavensflame;
+            });
+        runs.AssertNoneLostBut();
+    }
+
     // The two circles are nobody's by seat: it goes to either side and its partner to the other.
     [Test]
     public void AHumanWithACircleOnEitherSideLosesNobody([ValueSource(nameof(Dps))] PartyRole seat, [Values] bool west, [Values(0f, 0.5f)] float late)
@@ -54,15 +84,14 @@ public class DsrP1TheVaultLpduHumanTests
         runs.AssertNoneLostBut();
     }
 
-    // It steps in on either side of Charibert, and its partner on the other. Half a second late and a yalm toward the
-    // partner's own side at once leaves the partner no time to cross.
+    // It steps in on either side of Charibert, and its partner on the other.
     [Test]
     public void AHumanBaitingOnEitherSideLosesNobody([ValueSource(typeof(PerRole), nameof(PerRole.All))] PartyRole seat, [Values] bool west)
     {
         var runs = new TeaP1HumanRuns();
         foreach (var late in new[] { 0f, 0.25f, 0.5f })
         foreach (var k in Enumerable.Range(0, HumanSeeds))
-            Add(runs, new DsrP1HumanPlay(seat, DsrP1HumanPace.Walking, late, late < 0.5f ? k % 2 : 0f, 90f * k, BaitsWest: west), 401 + k,
+            Add(runs, new DsrP1HumanPlay(seat, DsrP1HumanPace.Walking, late, k % 2, 90f * k, BaitsWest: west), 401 + k,
                 o => o.Parts = DsrP1TheVaultPart.PureOfHeart);
         runs.AssertNoneLostBut();
     }

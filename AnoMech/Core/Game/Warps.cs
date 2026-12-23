@@ -1,3 +1,4 @@
+using System;
 using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Core.Game;
@@ -10,10 +11,12 @@ public static class Warps
     // The warp's own animation has hidden the model by then; the fade takes the actor away.
     private const float FadesAfterItsWarp = 1.0f;
 
-    // Plays `timeline` once the client has the actor: it drops an actor control sent before it has made one, so this
-    // looks every 0.05 s for up to 2 s until the spawn has landed. A warp's end then shows a model spawned
-    // HiddenUntilShown as it lands.
-    public static void Play(SimWorld world, SimEnemy? enemy, ushort timeline) => Play(world, enemy, timeline, Looks);
+    // Plays `timeline` once the client has the actor. A warp's end then shows a model spawned HiddenUntilShown as it lands.
+    public static void Play(SimWorld world, SimEnemy? enemy, ushort timeline) => OnceThere(world, enemy, () => enemy!.PlayActionTimeline(timeline));
+
+    // `act` once the client has the actor, now if it has: it drops an actor control or a cast sent before it has made
+    // one, so this looks every 0.05 s for up to 2 s until the spawn has landed.
+    public static void OnceThere(SimWorld world, SimEnemy? enemy, Action act) => OnceThere(world, enemy, act, Looks);
 
     // Warps out where it stands, and fades away once the warp has hidden it.
     public static void OutAndAway(SimWorld world, SimEnemy? enemy, ushort timeline = ActionTimelineId.WarpStart)
@@ -23,14 +26,10 @@ public static class Warps
         world.Events.Add(FadesAfterItsWarp, enemy.FadeOut);
     }
 
-    private static void Play(SimWorld world, SimEnemy? enemy, ushort timeline, int looksLeft)
+    private static void OnceThere(SimWorld world, SimEnemy? enemy, Action act, int looksLeft)
     {
         if (enemy is null || enemy.PacketSpawnFailed || !enemy.IsActive) return;
-        if (enemy.PacketSpawnPending)
-        {
-            if (looksLeft > 0) world.Events.Add(LookEvery, () => Play(world, enemy, timeline, looksLeft - 1));
-            return;
-        }
-        enemy.PlayActionTimeline(timeline);
+        if (!enemy.PacketSpawnPending) act();
+        else if (looksLeft > 0) world.Events.Add(LookEvery, () => OnceThere(world, enemy, act, looksLeft - 1));
     }
 }

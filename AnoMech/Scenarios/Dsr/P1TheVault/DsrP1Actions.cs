@@ -20,7 +20,7 @@ public static class DsrP1Actions
     public const float DownForTheCountLasts = 5.95f;
     public const float SlashVulnerabilityLasts = 3.96f;
     public const int HeavensblazeNeeds = 6;
-    // UNVERIFIED: how few can share the cone; three take a third more each than the four it is meant for.
+    // Meant for four; three take a third more each and can live through it.
     public const int SlashConeNeeds = 3;
 
     private static readonly float CornerDash = P1Geometry.Wall * MathF.Sqrt(2f);
@@ -46,11 +46,10 @@ public static class DsrP1Actions
     // Only a tank's invulnerability lives through it, and shows for it.
     private static readonly IEnemyActionEffect Deadly = On(new ButTheInvulnerable(), Damage(Lethal));
 
-    // UNVERIFIED: how much Heavy slows.
     private static readonly IEnemyActionEffect[] DimensionHit =
-        [Deadly, DsrMistakes.DamageDown, ApplyStatus(P1StatusId.Heavy, 30f, atImpact: true, statusParam: 50)];
+        [Deadly, DsrMistakes.DamageDown, ApplyStatus(P1StatusId.Heavy, 30f, atImpact: true, statusParam: P1StatusId.HeavyParam)];
 
-    // UNVERIFIED: when its omen comes up, taken from the same cast in P5, and its impact.
+    // UNVERIFIED: when its omen comes up, and its impact.
     public static readonly EnemyAction EmptyDimension = new(P1ActionId.EmptyDimension)
     {
         Cast = new() { OmenDelay = 4.0f, AnimationLock = 3.1f },
@@ -68,22 +67,25 @@ public static class DsrP1Actions
         DeathExplanation = "inside Full Dimension; stand clear of Ser Grinnaux",
     };
 
+    private static readonly IEnemyActionEffect Floored =
+        ApplyStatus(P1StatusId.DownForTheCount, DownForTheCountLasts, statusParam: P1StatusId.DownForTheCountParam);
+
     // The charge stops at its target, so it runs over only those in between.
     public static readonly EnemyAction HolyShieldBash = new(P1ActionId.HolyShieldBash)
     {
         Cast = new() { AnimationLock = 1.6f },
         Area = new() { AdjustTargets = new UpToTheTarget() },
-        Effects = [Damage(TankBuster.MinMit(P1Mitigation.HolyShieldBash)), ApplyStatus(P1StatusId.DownForTheCount, DownForTheCountLasts)],
+        Effects = [Damage(TankBuster.MinMit(P1Mitigation.HolyShieldBash)), Floored],
         Timing = new() { ImpactDelay = 0.62f },
         DeathExplanation = "Holy Shield Bash goes at whoever holds Ser Adelphel's tether; a tank takes it, under an invulnerability",
     };
 
-    // UNVERIFIED: its half-angle; it has caught people up to about 22 degrees off its axis.
+    // UNVERIFIED: its half-angle.
     public static readonly EnemyAction HolyShieldBashCone = new(P1ActionId.HolyShieldBashCone)
     {
         Cast = new() { AnimationLock = 1.1f },
         Area = new() { Size = MathF.PI / 8f, AdjustTargets = ExceptCastTarget },
-        Effects = [Damage(TankBuster), ApplyStatus(P1StatusId.DownForTheCount, DownForTheCountLasts)],
+        Effects = [Damage(TankBuster), Floored],
         Timing = new() { ImpactDelay = 0.62f },
         DeathExplanation = "beside whoever took Holy Shield Bash; keep clear of the tether's holder",
     };
@@ -149,7 +151,7 @@ public static class DsrP1Actions
     public static readonly EnemyAction FaithUnmoving = new(P1ActionId.FaithUnmoving)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [Damage(), Knockback(KnockbackId.FaithUnmoving, knockbackDelay: 0.54f, ignoresKbi: false)],
+        Effects = [Damage(), Knockback(KnockbackId.FaithUnmoving, ignoresKbi: false)],
         Timing = new() { ImpactDelay = 1.06f },
     };
 

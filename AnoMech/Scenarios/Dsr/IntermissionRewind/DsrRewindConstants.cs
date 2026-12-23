@@ -15,8 +15,6 @@ public static class DsrRewindConstants
 
     public static class RewindYell
     {
-        public const uint ThisEndsHere = 3106;
-        public const uint AndNowTheFinalCurtain = 3467;
         public const uint YouAreUnharmed = 13580;
     }
 
@@ -31,15 +29,16 @@ public static class DsrRewindConstants
         public const float PureOfHeartLands = 54.46f;
         public const float HaurchefantFalters = 54.6f;
         public const float SpearTargetable = 55.65f;
-        public const float CharibertLeaves = 55.71f;
+        public const float CharibertLeaves = PlanarPrison + DsrPlanarPrison.CharibertLeavesAt;
         public const float Pierce = 58.33f;
         // The spear falls at a set time, since the sim holds no health. Pierce would land at 69.3.
         public const float SpearBreaks = 67.0f;
     }
 
-    // From a tank's press to its limit break 3 on Haurchefant, and the latest that saved him.
-    // UNVERIFIED: whether one a moment later still would.
+    // From a tank's press to its limit break 3 on Haurchefant, who has to be there for it to reach, and the latest that
+    // saves him. UNVERIFIED: whether one before he runs in finds him, and one a moment later still counts.
     public const float LimitBreakReachesHimAfter = 1.2f;
+    public const float LimitBreakFindsHimFrom = At.PlanarPrison + DsrHaurchefant.RunsInAt;
     public const float LimitBreakOnHimBy = 27.94f;
     // A spent gauge fills this slowly from the party alone: 110 of its 30,000 every 3 s.
     public const float GaugeFillsIn = 818f;

@@ -75,7 +75,6 @@ public class DsrRewindScenarioTests
     private static readonly (ushort Status, float At, float Lasts, int Holders)[] Statuses =
     [
         (149, 18.03f, 1f, 8),
-        (2662, 18.13f, 32.51f, 8),
         (2660, 18.44f, 33f, 1),
         (2664, 18.44f, 33f, 1),
         (863, 25.25f, 8f, 8),
@@ -105,7 +104,10 @@ public class DsrRewindScenarioTests
                 Assert.That(given, Has.Count.EqualTo(holders), $"{status} at {at}");
                 Assert.That(given.Select(Lasts), Has.All.EqualTo(lasts).Within(0.1f), $"{status} at {at}");
             }
-            // With no end of their own: Adelphel's bow, Haurchefant holding on, and his falter as Pure of Heart lands.
+            // With no end of their own: the prison's shackles, Adelphel's bow, Haurchefant holding on, and his falter as
+            // Pure of Heart lands.
+            Assert.That(gains.Where(r => r["id"] == "2662").Select(Time), Is.EqualTo(Enumerable.Repeat(18.13f, 8)).Within(0.07f));
+            Assert.That(run.Rows.Where(r => r["kind"] == "status_lose" && r["id"] == "2662").Select(Time), Is.EqualTo(Enumerable.Repeat(50.64f, 8)).Within(0.07f));
             Assert.That(gains.Where(r => r["id"] == "2056").Select(Time), Is.EqualTo(new[] { 18.40f, 54.6f }).Within(0.07f));
             Assert.That(gains.Where(r => r["id"] == "2193").Select(Time), Is.EqualTo(new[] { 28.38f }).Within(0.07f));
             Assert.That(run.Rows.Where(r => r["kind"] == "status_lose" && r["id"] == "2193").Select(Time), Is.EqualTo(new[] { 67.0f }).Within(0.07f));
@@ -124,7 +126,7 @@ public class DsrRewindScenarioTests
         {
             Assert.That(tethers.Select(r => run.Seats[r["actor"]]), Is.EquivalentTo(PerRole.All));
             Assert.That(tethers.Select(Time), Has.All.EqualTo(18.04f).Within(0.07f));
-            Assert.That(Time(chains), Is.EqualTo(18.14f).Within(0.07f));
+            Assert.That(Time(chains), Is.EqualTo(17.89f).Within(0.07f));
             Assert.That(Spot(chains), Is.EqualTo(new Vector2(-11f, 0f)).Using<Vector2>((a, b) => Vector2.Distance(a, b) < 0.01f));
         });
     }
@@ -295,7 +297,8 @@ public class DsrRewindScenarioTests
 
     [TestCase(26.9f, "came too late")]
     [TestCase(30f, "no tank limit break 3 was on him")]
-    [TestCase(18f, "had run out")]
+    [TestCase(18f, "before he had run in")]
+    [TestCase(23.4f, "before he had run in")]
     public void ALimitBreakPressedAtTheWrongTimeLosesHaurchefant(float at, string why)
         => Assert.That(Failed(MainTank, press: at).Result.MechanicFailures.Single().Reason, Does.Contain(why));
 
@@ -430,7 +433,7 @@ public class DsrRewindScenarioTests
         static void Same(Dictionary<ushort, float> later, Dictionary<ushort, float> whole, string who)
         {
             Assert.That(later.Keys, Is.EquivalentTo(whole.Keys), $"{who}'s statuses");
-            foreach (var (status, left) in whole) Assert.That(later.GetValueOrDefault(status), Is.EqualTo(left).Within(1.3f), $"what is left of {who}'s {status}");
+            foreach (var (status, left) in whole) Assert.That(later.GetValueOrDefault(status), Is.EqualTo(left).Within(0.1f), $"what is left of {who}'s {status}");
         }
     }
 

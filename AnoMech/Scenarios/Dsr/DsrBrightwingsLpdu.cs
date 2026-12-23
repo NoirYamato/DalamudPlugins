@@ -12,8 +12,8 @@ namespace AnoMech.Scenarios.Dsr;
 // LPDU's Brightwings, for P1's intermission and the rewind: the party stacks by Grinnaux, out of Charibert's reach, and
 // steps in by pairs, healers, melee, ranged and tanks, group one on the east side of him and group two on the west. Both
 // of a pair drop their puddles on one spot: east, west, east, and the last pair west again, or, with nobody left to come
-// in after them, where they stand. A human who takes the other side of Charibert is left it, and the partner takes the
-// free one. One per run.
+// in after them, where they stand. A human may take either side of Charibert: the partner steps in between the two and on
+// to the free one. One per run.
 public sealed class DsrBrightwingsLpdu(SimWorld world, PhaseMoves moves)
 {
     public static readonly Vector2 Waits = new(-11f, -1.1f);
@@ -49,21 +49,21 @@ public sealed class DsrBrightwingsLpdu(SimWorld world, PhaseMoves moves)
     public bool GroupOneGoesWest { get; init; }
     public bool TheLastPairStays { get; init; }
 
-    // Whether the pair stepping in stands with its sides changed over.
-    private bool swapped;
+    // Whether the pair stepping in stands with its sides changed over; null while its human has taken neither.
+    private bool? changedOver;
 
     public void Play(float at)
     {
-        moves.Move(at + InTheCircle, () => Everyone(_ => Waits), jitter: 0.25f);
+        moves.Move(at + InTheCircle, () => AiMove.BySeat(_ => Waits), jitter: 0.25f);
         for (var cut = 0; cut < Pairs.Count; cut++)
         {
             var pair = GroupOneGoesWest ? (East: Pairs[cut].West, West: Pairs[cut].East) : Pairs[cut];
             var stays = TheLastPairStays && cut == Pairs.Count - 1;
             var drop = stays ? BetweenTheBaits : Drops[cut];
             var cutAt = at + DsrBrightwings.CutsAt[cut];
-            moves.Move(cutAt - StepsInBefore, () => Baits(pair), jitter: 0.15f);
+            moves.Move(cutAt - StepsInBefore, () => StepsIn(pair), jitter: 0.15f);
             for (var before = StepsInBefore - LooksEvery; before >= LooksUntil; before -= LooksEvery)
-                moves.Move(cutAt - before, () => ChangesSides(pair), jitter: 0f);
+                moves.Move(cutAt - before, () => FollowsItsHuman(pair), jitter: 0f);
             moves.Move(cutAt + StepsOutAfter, () => Two(pair, drop, drop), jitter: 0.3f);
             if (stays) continue;
             moves.Move(cutAt + DsrBrightwings.SkyblindShowsAfterACut + DsrBrightwings.SkyblindLasts + BackAfterTheDrop,
@@ -71,22 +71,33 @@ public sealed class DsrBrightwingsLpdu(SimWorld world, PhaseMoves moves)
         }
     }
 
-    private IAiMove Baits((PartyRole East, PartyRole West) pair)
+    private IAiMove StepsIn((PartyRole East, PartyRole West) pair)
     {
-        swapped = TakesTheOthersSide(pair);
-        return swapped ? Two(pair, WestBait, EastBait) : Two(pair, EastBait, WestBait);
+        changedOver = ChangedOver(pair);
+        return changedOver switch
+        {
+            null => Two(pair, BetweenTheBaits, BetweenTheBaits),
+            true => Two(pair, WestBait, EastBait),
+            false => Two(pair, EastBait, WestBait),
+        };
     }
 
-    // As a human of the pair steps in on a side, which can come late: only when it is not the side it was left.
-    private IAiMove ChangesSides((PartyRole East, PartyRole West) pair)
-        => TakesTheOthersSide(pair) == swapped ? Everyone(_ => null) : Baits(pair);
+    private IAiMove FollowsItsHuman((PartyRole East, PartyRole West) pair)
+        => ChangedOver(pair) is { } now && now != changedOver ? StepsIn(pair) : AiMove.BySeat(_ => null);
 
-    private bool TakesTheOthersSide((PartyRole East, PartyRole West) pair) => SideOf(pair.East) < 0f || SideOf(pair.West) > 0f;
+    private bool? ChangedOver((PartyRole East, PartyRole West) pair)
+    {
+        if (SideOf(pair.East) is { } easts) return easts < 0f;
+        if (SideOf(pair.West) is { } wests) return wests > 0f;
+        return IsAHuman(pair.East) || IsAHuman(pair.West) ? null : false;
+    }
+
+    private bool IsAHuman(PartyRole role) => world.Party.Get(role) is { } member && !world.Party.IsBotDriven(member);
 
     // Which side of Charibert a human steps in on: east above zero, west below. Null while it could still be either.
     private float? SideOf(PartyRole role)
     {
-        if (world.Party.Get(role) is not { } member || world.Party.IsBotDriven(member)) return null;
+        if (!IsAHuman(role) || world.Party.Get(role) is not { } member) return null;
         var charibert = DsrBrightwings.CharibertStands.Position2;
         var stands = new Vector2(member.Position.X, member.Position.Z);
         var side = stands.X - charibert.X;
@@ -94,8 +105,6 @@ public sealed class DsrBrightwingsLpdu(SimWorld world, PhaseMoves moves)
         return MathF.Abs(side) >= (stands.Y > charibert.Y - BesideHim ? ASideTakenBesideHim : ASideTaken) ? side : null;
     }
 
-    private static IAiMove Everyone(Func<PartyRole, Vector2?> spot) => AiMove.Create(PerRole.All.Select(spot).ToArray()).NaturalOrder();
-
     private static IAiMove Two((PartyRole East, PartyRole West) pair, Vector2 easts, Vector2 wests)
-        => Everyone(role => role == pair.East ? easts : role == pair.West ? wests : null);
+        => AiMove.BySeat(role => role == pair.East ? easts : role == pair.West ? wests : null);
 }

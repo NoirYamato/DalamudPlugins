@@ -53,12 +53,11 @@ public sealed class DsrHaurchefant(SimWorld world)
 
     public const float SpearHitsAt = 9.98f;
     public const float StruckAt = 10.74f;
-    public const float ZephirinLeavesAt = 33.09f;
     private const float SpearBar = 9.7f;
     private const float ZephirinRisesAt = -2.23f;
     private const float SpearComesAt = -0.28f;
     private const float KneelsAt = 7.04f;
-    private const float RunsInAt = 7.13f;
+    public const float RunsInAt = 7.13f;
     private const float SaysLookOutAt = 7.17f;
     private const float TargetableAt = 9.09f;
     public const float FallsAt = 18.62f;
@@ -117,7 +116,7 @@ public sealed class DsrHaurchefant(SimWorld world)
             Struck(StatusId.HpRecoveryDownLasts);
             HoldsTheSpearOff(clock, at);
         });
-        clock.Add(at + ZephirinLeavesAt, () => DsrKnights.Leaves(world, Zephirin));
+        clock.Add(at + DsrPlanarPrison.KnightsLeaveAt, () => DsrKnights.Leaves(world, Zephirin));
 
         PickUp(clock, at, zephirinComes, haurchefantComes);
     }
@@ -126,12 +125,11 @@ public sealed class DsrHaurchefant(SimWorld world)
 
     private void PickUp(PhaseClock clock, float at, float zephirinComes, float haurchefantComes)
     {
-        if (!clock.Plays(at + zephirinComes) && clock.Plays(at + ZephirinLeavesAt))
+        if (!clock.Plays(at + zephirinComes) && clock.Plays(at + DsrPlanarPrison.KnightsLeaveAt))
         {
             Zephirin = DsrKnights.Zephirin.Spawn(world, ZephirinStands);
             if (!clock.Plays(at) && clock.Plays(at + SpearBar))
-                world.Events.Add(0f, () => DsrKnights.OnceThere(world, Zephirin,
-                    () => Zephirin?.Cast(SpearOfTheFury with { Cast = SpearOfTheFury.Cast with { CastSecondsOverride = at + SpearBar - clock.Now } })));
+                world.Events.Add(0f, () => Warps.OnceThere(world, Zephirin, () => Zephirin?.Cast(SpearOfTheFury, secondsLeft: at + SpearBar - clock.Now)));
         }
         if (!clock.Plays(at + SpearComesAt)) SpawnTheSpear();
         if (clock.Plays(at + haurchefantComes)) return;

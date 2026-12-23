@@ -134,24 +134,25 @@ public class DsrBrightwingsTests
         });
     }
 
-    // Started ten seconds after the cast, everyone is shackled for what is left of it, and the bar and the cuts end when
-    // they would have.
+    // Started ten seconds after the cast, everyone is shackled until it is over, and the bar and the cuts end when they
+    // would have.
     [Test]
     public void AStartInsideItFindsEveryoneShackled()
     {
         const float startsAt = CastAt + 10f;
-        List<float> left = [];
+        List<(float At, int Shackled)> shackles = [];
         var tethered = 0;
-        var run = Run(startsAt, (world, clock) => clock.Add(startsAt + 0.3f, () =>
+        var run = Run(startsAt, (world, clock) =>
         {
-            left = PerRole.All.Select(role => world.Party.Get(role)!.FindStatus(Imprisoned)?.RemainingTime ?? 0f).ToList();
-            tethered = world.Children.OfType<SimTether>().Count(tether => tether.IsActive);
-        }));
+            clock.Add(startsAt + 0.3f, () => tethered = world.Children.OfType<SimTether>().Count(tether => tether.IsActive));
+            foreach (var at in new[] { startsAt + 0.3f, CastAt + DsrPlanarPrison.Lasts - 0.1f, CastAt + DsrPlanarPrison.Lasts + 0.1f })
+                clock.Add(at, () => shackles.Add((at, PerRole.All.Count(role => world.Party.Get(role)!.HasStatus(Imprisoned)))));
+        });
 
         Assert.Multiple(() =>
         {
             Assert.That(run.Passed, run.ToString);
-            Assert.That(left, Has.All.EqualTo(DsrPlanarPrison.Lasts - 10.3f).Within(0.1f));
+            Assert.That(shackles.Select(look => look.Shackled), Is.EqualTo(new[] { 8, 8, 0 }));
             Assert.That(tethered, Is.EqualTo(8));
             Assert.That(run.Sent("ability", Brightwing).Select(cut => cut.Time + startsAt), Is.EqualTo(DsrBrightwings.CutsAt.SelectMany(at => new[] { CastAt + at, CastAt + at })).Within(0.05f));
             Assert.That(run.Sent("ability", PureOfHeart).Single().Time + startsAt, Is.EqualTo(CastAt + 36.0f).Within(0.1f));
@@ -165,10 +166,26 @@ public class DsrBrightwingsTests
         Dictionary<float, int> rings = [];
         Run(more: (world, clock) =>
         {
-            foreach (var at in new[] { 0.3f, 0.6f, 33.2f, 35.8f, 36.2f })
+            foreach (var at in new[] { 0.2f, 0.3f, 33.2f, 35.8f, 36.2f })
                 clock.Add(CastAt + at, () => rings[at] = world.Children.OfType<SimEventObject>().Count(ring => ring.IsAlive && ring.EObjRowId == 2012801));
         });
-        Assert.That(rings, Is.EqualTo(new Dictionary<float, int> { [0.3f] = 0, [0.6f] = 1, [33.2f] = 1, [35.8f] = 1, [36.2f] = 0 }));
+        Assert.That(rings, Is.EqualTo(new Dictionary<float, int> { [0.2f] = 0, [0.3f] = 1, [33.2f] = 1, [35.8f] = 1, [36.2f] = 0 }));
+    }
+
+    // The wings Charibert is lent show as Adelphel's, from the cast on and from inside it.
+    [TestCase(0f, 1f)]
+    [TestCase(10f, 0.3f)]
+    public void TheWingsShowAsLentByAdelphel(float startsAt, float looksAt)
+    {
+        List<ulong?> from = [];
+        ulong lender = 0;
+        Run(startsAt, waves: false, more: (world, clock) => clock.Add(startsAt + (startsAt > 0f ? looksAt : CastAt + looksAt), () =>
+        {
+            SimEnemy Of(DsrKnight knight) => world.Children.OfType<SimEnemy>().First(enemy => enemy.BNpcBaseId == knight.BNpcBaseId);
+            lender = (ulong)Of(DsrKnights.Adelphel).GameObjectId;
+            from = [.. new ushort[] { 2660, 2664 }.Select(wing => (ulong?)Of(DsrKnights.Charibert).FindStatus(wing)?.ShownSource)];
+        }));
+        Assert.That(from, Is.EqualTo(new ulong?[] { lender, lender }));
     }
 
     // Started once the prison is over and Adelphel has his wings back: only the end of Pure of Heart's bar is left.
@@ -231,7 +248,7 @@ public class DsrBrightwingsTests
 
     // What the game's sheet has goes over the stand-ins, and what it leaves empty keeps them.
     [Test]
-    public void AKnightNoReplayShowsWearsTheSheetsGear()
+    public void AKnightWithNoLookOfItsOwnWearsTheSheetsGear()
     {
         var standIn = new NpcAppearance(MainHand: 1, OffHand: 2, Equipment: [3, 4], Customize: [5]);
         Assert.Multiple(() =>

@@ -1,4 +1,3 @@
-using System;
 using System.Linq;
 using AnoMech.Core.Game;
 using AnoMech.Core.Native.Interfaces;
@@ -7,8 +6,8 @@ using static AnoMech.Scenarios.Dsr.DsrConstants;
 
 namespace AnoMech.Scenarios.Dsr;
 
-// One knight of the Heavens' Ward as the fight spawns him, and what he says in chat. `DressedByTheSheet` is for one whose
-// gear no replay shows.
+// One knight of the Heavens' Ward as the fight spawns him, and what he says in chat. `DressedByTheSheet`: in the gear the
+// game's sheet has for him, with `Appearance` for what it leaves empty.
 public sealed record DsrKnight(string Name, uint BNpcBaseId, uint NameId, uint LayoutId, NpcAppearance Appearance, bool DressedByTheSheet = false)
 {
     public SimEnemy? Spawn(SimWorld world, Placement at, SpawnVisibility visibility = SpawnVisibility.Visible, bool targetable = false,
@@ -31,9 +30,6 @@ public sealed record DsrKnight(string Name, uint BNpcBaseId, uint NameId, uint L
 // arrives from nowhere rises, and one who leaves for good fades with his own timeline.
 public static class DsrKnights
 {
-    private const float LookEvery = 0.02f;
-    private const int Looks = 100;
-
     // UNVERIFIED: his layout instance (left out), and his gear, which the game's sheet gives; what it leaves out is built
     // as the others' is, with a Paladin's sword and shield.
     public static readonly DsrKnight Adelphel = new("Ser Adelphel", 12601, 3634, 0,
@@ -65,13 +61,10 @@ public static class DsrKnights
 
     public static void Leaves(SimWorld world, SimEnemy? knight) => Warps.OutAndAway(world, knight, TimelineId.KnightLeaves);
 
-    // `act` once the client has the actor, now if it has: it drops an actor control or a cast sent before.
-    public static void OnceThere(SimWorld world, SimEnemy? enemy, Action act) => OnceThere(world, enemy, act, Looks);
-
-    private static void OnceThere(SimWorld world, SimEnemy? enemy, Action act, int looksLeft)
+    // Whether the party can target him and has him on its enemy list.
+    public static void InTheFight(SimEnemy? knight, bool inIt)
     {
-        if (enemy is null || enemy.PacketSpawnFailed || !enemy.IsActive) return;
-        if (!enemy.PacketSpawnPending) act();
-        else if (looksLeft > 0) world.Events.Add(LookEvery, () => OnceThere(world, enemy, act, looksLeft - 1));
+        knight?.SetTargetable(inIt);
+        knight?.SetVisibleInEnemyList(inIt);
     }
 }

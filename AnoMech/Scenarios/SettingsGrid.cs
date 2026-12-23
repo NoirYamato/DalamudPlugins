@@ -109,5 +109,17 @@ internal static class SettingsGrid
     public static void PlayerRow(string label) =>
         Row(PerRole.SeatsActive ? label : char.ToUpperInvariant(label[0]) + label[1..]);
 
+    // A roll's row: Random first in `labels`, then T's values in their order.
+    public static T? Combo<T>(string label, string id, T? current, string[] labels, string tooltip, float width = 170f) where T : struct, Enum
+    {
+        Row(label);
+        var index = current is { } forced ? Convert.ToInt32(forced) + 1 : 0;
+        ItemWidth(width);
+        var changed = ImGui.Combo(id, ref index, labels, labels.Length);
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        if (!changed) return current;
+        return index == 0 ? null : (T)Enum.ToObject(typeof(T), index - 1);
+    }
+
     public static void End() => ImGui.EndTable();
 }

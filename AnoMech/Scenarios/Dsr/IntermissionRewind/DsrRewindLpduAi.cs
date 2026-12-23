@@ -56,24 +56,13 @@ public sealed class DsrRewindLpduAi : IScenarioAi<DsrRewindState>
         clock = new PhaseClock(world.Events, state.StartsAt);
         moves = new PhaseMoves(new AiManager(world), clock);
 
-        world.Events.Add(0f, PutEveryoneOnTheirSpots);
-        moves.Move(13.6f, () => Everyone(_ => DsrBrightwingsLpdu.Waits), jitter: 0.5f);
+        moves.Before(-1f, () => AiMove.BySeat(role => AfterTheCutscene[role]));
+        world.Events.Add(0f, () => moves.PutEveryoneOnTheirStartSpots(world));
+        moves.Move(13.6f, () => AiMove.BySeat(_ => DsrBrightwingsLpdu.Waits), jitter: 0.5f);
         clock.Add(PressesAt, PressTheLimitBreak);
         new DsrBrightwingsLpdu(world, moves) { GroupOneGoesWest = state.GroupOneBaits == DsrRewindSide.West, TheLastPairStays = true }.Play(At.PlanarPrison);
-        moves.Move(TheTanksPuddlesAreDown, () => Everyone(role => role.IsTank() ? OnTheSpear[role] : null), jitter: 0.2f);
-        moves.Move(At.CharibertLeaves, () => Everyone(role => role.IsTank() ? null : OnTheSpear[role]), jitter: 0.4f);
-    }
-
-    private void PutEveryoneOnTheirSpots()
-    {
-        var spots = moves.StartSpots();
-        foreach (var role in PerRole.All)
-        {
-            if (world.Party.Get(role) is not { } member) continue;
-            var spot = spots[(int)role] ?? AfterTheCutscene[role];
-            member.StopMoving();
-            member.SetPosition(new Placement(new Vector3(spot.X, 0f, spot.Y), 0f).Face(Vector3.Zero));
-        }
+        moves.Move(TheTanksPuddlesAreDown, () => AiMove.BySeat(role => role.IsTank() ? OnTheSpear[role] : null), jitter: 0.2f);
+        moves.Move(At.CharibertLeaves, () => AiMove.BySeat(role => role.IsTank() ? null : OnTheSpear[role]), jitter: 0.4f);
     }
 
     private void PressTheLimitBreak()
@@ -87,6 +76,4 @@ public sealed class DsrRewindLpduAi : IScenarioAi<DsrRewindState>
     }
 
     private bool IsUp(PartyRole role) => world.Party.Get(role) is { } member && member.IsAlive();
-
-    private static IAiMove Everyone(Func<PartyRole, Vector2?> spot) => AiMove.Create(PerRole.All.Select(spot).ToArray()).NaturalOrder();
 }

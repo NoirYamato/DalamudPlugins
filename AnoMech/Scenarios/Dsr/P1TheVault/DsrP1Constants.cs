@@ -55,7 +55,11 @@ public static class DsrP1Constants
     public static class P1StatusId
     {
         public const ushort DownForTheCount = 3165;
+        // Lies flat on the floor.
+        public const ushort DownForTheCountParam = 3783;
         public const ushort Heavy = 240;
+        // The slow in percent.
+        public const ushort HeavyParam = 75;
         // Held between Holy Chain and Heavensflame, which together kill.
         public const ushort SearedByHolyChain = SimOnlyStatus.First + 10;
     }
@@ -81,8 +85,6 @@ public static class DsrP1Constants
         public const uint LetUsSeeHowYouHandleThis = 2523;
         public const uint FilthyRats = 3464;
         public const uint BegoneWithYou = 3466;
-        public const uint ThisEndsHere = 3106;
-        public const uint AndNowTheFinalCurtain = 3467;
     }
 
     public static class P1Geometry
@@ -129,8 +131,7 @@ public static class DsrP1Constants
 
     public static class P1Mitigation
     {
-        // Shares of the hit a human tank has to take off with Require tank mitigation on. UNVERIFIED: worked out from the
-        // hits' size against a tank's health at the duty's level sync.
+        // Shares of the hit a human tank has to take off with Require tank mitigation on. UNVERIFIED.
         public const float HolyShieldBash = 0.7f;
         public const float Execution = 0.4f;
     }

@@ -133,7 +133,6 @@ public class DsrP1TheVaultScenarioTests
         (StatusId.BurningChains, 84.73f, 15f, 8),
         (StatusId.FireResistanceDownII, 88.43f, 2.96f, 8),
         (149, 109.89f, 1f, 8),
-        (2662, 109.99f, 32.51f, 8),
         (2278, 125.36f, 17.96f, 2),
         (2661, 125.76f, 5f, 2),
         (2278, 140.46f, 17.96f, 2),
@@ -158,6 +157,13 @@ public class DsrP1TheVaultScenarioTests
                 Assert.That(given.Select(Lasts), Has.All.EqualTo(lasts).Within(0.1f), $"{status} at {at}");
             }
             Assert.That(gains.Where(r => r["id"] == $"{StatusId.DamageDown}"), Is.Empty);
+            Assert.That(gains.Single(r => r["id"] == $"{P1StatusId.DownForTheCount}")["detail"], Does.EndWith("param=3783"));
+            // Planar Imprisonment has no countdown and goes as the prison does.
+            Assert.That(gains.Where(r => r["id"] == "2662").Select(Time), Is.EqualTo(Enumerable.Repeat(109.99f, 8)).Within(0.07f));
+            Assert.That(run.Rows.Where(r => r["kind"] == "status_lose" && r["id"] == "2662").Select(Time), Is.EqualTo(Enumerable.Repeat(142.50f, 8)).Within(0.07f));
+            // The second Faith Unmoving has everyone 36 y from their partner this late.
+            Assert.That(run.Rows.Where(r => r["kind"] == "status_lose" && r["id"] == $"{StatusId.BurningChains}").Select(Time),
+                Has.Exactly(8).Items.And.All.InRange(87.05f, 87.5f));
         });
     }
 
@@ -174,13 +180,25 @@ public class DsrP1TheVaultScenarioTests
             Assert.That(Marks(run, 0x11A), Is.EqualTo(new[] { (80.72f, ShieldHealer), (80.72f, CasterDps) }).Using<(float At, PartyRole Role)>(Same));
             Assert.That(Marks(run, 0x11B), Is.EqualTo(new[] { (80.72f, MainTank), (80.72f, PhysRangedDps) }).Using<(float At, PartyRole Role)>(Same));
             Assert.That(Marks(run, 0x11C), Is.EqualTo(new[] { (80.72f, OffTank), (80.72f, RegenHealer) }).Using<(float At, PartyRole Role)>(Same));
-            Assert.That(Tethers(run, 0x54)[0], Is.EqualTo((17.99f, (PartyRole?)MeleeDpsA)).Using<(float At, PartyRole? Role)>((a, b) => MathF.Abs(a.At - b.At) < 0.07f && a.Role == b.Role));
-            Assert.That(Tethers(run, 0x54)[^1].To, Is.EqualTo(MainTank));
             Assert.That(Tethers(run, 0x09).Select(t => t.At), Is.EqualTo(new[] { 84.73f, 84.73f, 84.73f, 84.73f }).Within(0.07f));
             Assert.That(Tethers(run, 0x35).Select(t => t.At).ToList(), Has.Count.EqualTo(8).And.All.EqualTo(109.90f).Within(0.07f));
         });
 
         static bool Same((float At, PartyRole Role) a, (float At, PartyRole Role) b) => MathF.Abs(a.At - b.At) < 0.07f && a.Role == b.Role;
+    }
+
+    // Rolled out of a stack of seven, the one it is on keeps it until the main tank steps out in front.
+    [Test]
+    public void TheTetherStaysOnItsPickUntilTheTankTakesIt([Values(RegenHealer, ShieldHealer, MeleeDpsA, MeleeDpsB, PhysRangedDps, CasterDps)] PartyRole pick)
+    {
+        var tethers = Tethers(Play(null, Random.Shared.Next(), o => o.TetherTarget = pick, stopAt: 24f), 0x54);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(tethers.Select(tether => tether.To), Is.EqualTo(new PartyRole?[] { pick, MainTank }));
+            Assert.That(tethers[0].At, Is.EqualTo(17.99f).Within(0.07f));
+            Assert.That(tethers[^1].At, Is.InRange(18.4f, 21f));
+        });
     }
 
     // Every wall and both ways round: the spheres on their eleven spots in their order, and the four dashes over them.
@@ -300,6 +318,46 @@ public class DsrP1TheVaultScenarioTests
         Assert.That(run.Passed, run.ToString);
     }
 
+    // He charges up to 4.5 y from whoever holds the tether, and strikes from where he is if he is nearer.
+    [TestCase(-9f, 4.5f)]
+    [TestCase(-3f, null)]
+    public void AdelphelEndsHisChargeShortOfItsTarget(float tankZ, float? endsFrom)
+    {
+        Vector2 before = default, after = default, tank = default;
+        var run = Broken(MainTank, new Takeover(22.9f, new(0f, tankZ)), 24.5f, at:
+        [
+            (23.0f, p =>
+            {
+                p.Member(MainTank)!.AddStatus(82, 10f);
+                before = Flat(Adelphel(p).Position);
+            }),
+            (24.4f, p => (after, tank) = (Flat(Adelphel(p).Position), Flat(p.Member(MainTank)!.Position))),
+        ]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Deaths, Is.Empty, run.ToString);
+            if (endsFrom is { } apart) Assert.That(Vector2.Distance(after, tank), Is.EqualTo(apart).Within(0.05f));
+            else Assert.That(Vector2.Distance(after, before), Is.LessThan(0.05f), $"from {before} to {after}, the tank at {tank}");
+        });
+    }
+
+    // An invulnerability lives through a Dimension on the wrong side of it, weakened and slowed.
+    [Test]
+    public void AnInvulnerableTankOutsideEmptyDimensionIsSlowed()
+    {
+        ushort? slowed = null;
+        var run = Broken(OffTank, new Takeover(22.5f, new(0f, -9f)), 24.5f, at:
+        [
+            (22.6f, p => p.Member(OffTank)!.AddStatus(82, 10f)),
+            (24.4f, p => slowed = p.Member(OffTank)!.FindStatus(P1StatusId.Heavy)?.StatusParam),
+        ]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Deaths, Is.Empty, run.ToString);
+            Assert.That(slowed, Is.EqualTo(75));
+        });
+    }
+
     [Test]
     public void StandingBesideTheFlooredTankDies()
         => Vault(RegenHealer).TeleportAt(23.5f, to: new(0.3f, -4f)).ShouldKill(P1ActionId.HolyShieldBashCone, RegenHealer).ShouldKillNoOneElse();
@@ -410,6 +468,30 @@ public class DsrP1TheVaultScenarioTests
         {
             Assert.That(run.Passed, run.ToString);
             Assert.That(stood!.Value.Y, Is.EqualTo(ends).Within(0.3f));
+        });
+    }
+
+    // Everyone stays on their spoke for the 0.76 s after the cast, and is down 16 y farther out before the flames. The
+    // player's own client slides it, on the harness from the cast.
+    [Test]
+    public void TheSecondPushComesAfterItsCastAndLandsBeforeTheFlames()
+    {
+        Dictionary<PartyRole, Vector2> cast = [], before = [], landed = [];
+        PartyRole? player = null;
+        Play(null, Random.Shared.Next(), Rolled, probe: p =>
+        {
+            player = p.World.Party.PlayerRole;
+            foreach (var (at, stood) in new[] { (85.75f, cast), (86.5f, before), (87.39f, landed) })
+                if (p.Crossed(at))
+                    foreach (var role in PerRole.All) stood[role] = Flat(p.Member(role)!.Position);
+        });
+        Assert.Multiple(() =>
+        {
+            foreach (var role in PerRole.All)
+            {
+                if (role != player) Assert.That(Vector2.Distance(before[role], cast[role]), Is.LessThan(0.05f), $"{role} before the push");
+                Assert.That(Vector2.Distance(landed[role], cast[role]), Is.EqualTo(16f).Within(0.1f), $"{role} after it");
+            }
         });
     }
 
@@ -524,6 +606,7 @@ public class DsrP1TheVaultScenarioTests
             Assert.That(later!.Shown, Is.EqualTo(whole!.Shown), "who can be targeted");
             Assert.That(later.Targets, Is.EqualTo(whole.Targets), "whom the knights are on");
             foreach (var (who, spot) in whole.Knights) Assert.That(Vector2.Distance(later.Knights[who], spot), Is.LessThan(1.5f), $"{who} at {later.Knights[who]} for {spot}");
+            if (part == DsrP1TheVaultPart.HyperdimensionalSlash) Assert.That(Vector2.Distance(later.Knights["Adelphel"], whole.Knights["Adelphel"]), Is.LessThan(0.3f));
             foreach (var role in PerRole.All)
                 Assert.That(Vector2.Distance(later.Party[role], whole.Party[role]), Is.LessThan(3f), $"{role} at {later.Party[role]} for {whole.Party[role]}");
             Assert.That(later.Tears.Count, Is.EqualTo(whole.Tears.Count));

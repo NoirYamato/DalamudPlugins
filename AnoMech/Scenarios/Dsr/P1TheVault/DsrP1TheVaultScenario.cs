@@ -34,6 +34,8 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
     public IReadOnlyList<IScenarioAi> AiStrats => [new DsrP1TheVaultLpduAi()];
 
     private const float KnightsRunAt = 12f;
+    // Holy Shield Bash leaves him there too, with the tank on LPDU's spot within its reach.
+    private static readonly Vector3 AdelphelRunsTo = new(0f, 0f, 0.5f);
 
     private SimWorld world = null!;
     private PhaseClock clock = null!;
@@ -97,8 +99,7 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
         var (adelphelAt, grinnauxAt, charibertAt) = state.StartsWith switch
         {
             DsrP1TheVaultPart.Pull => (P1Geometry.AdelphelPull, P1Geometry.GrinnauxPull, P1Geometry.CharibertPull),
-            // Where Holy Shield Bash left him.
-            DsrP1TheVaultPart.HyperdimensionalSlash => (new Placement(new Vector3(0f, 0f, -2f), MathF.PI), middle, P1Geometry.CharibertPull),
+            DsrP1TheVaultPart.HyperdimensionalSlash => (new Placement(AdelphelRunsTo, MathF.PI), middle, P1Geometry.CharibertPull),
             DsrP1TheVaultPart.ShiningBlade => (AtTheWall, middle, P1Geometry.CharibertPull),
             _ => (middle, middle, P1Geometry.CharibertPull),
         };
@@ -128,7 +129,7 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
             Hold(adelphel, world.Party.Get(PartyRole.OffTank));
         });
         clock.Add(0.79f, () => grinnaux?.MoveTo(new Vector3(0.1f, 0f, 0.3f), KnightsRunAt));
-        clock.Add(1.01f, () => adelphel?.MoveTo(new Vector3(0f, 0f, 0.5f), KnightsRunAt));
+        clock.Add(1.01f, () => adelphel?.MoveTo(AdelphelRunsTo, KnightsRunAt));
         clock.Add(2.9f, () =>
         {
             Follow(grinnaux);
@@ -189,6 +190,9 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
         if (knight is { Targetable: true, IsCasting: false, Target: { } target } && target.IsAlive()) knight.Cast(attack, target);
     }
 
+    // It starts on one of a stack, and leaves them for whoever steps out in front.
+    private const float TetherIsTakenFrom = 1f;
+
     // The first Dimension is always the empty one, under the bash. The bash goes at whoever holds Adelphel's tether, his
     // landing strikes whoever stands beside them, and Bladedance's six cones follow at the same player, on the floor.
     private void ShieldBashAndBladedance()
@@ -196,7 +200,7 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
         clock.Add(5.96f, () => adelphel?.Cast(DsrP1Actions.HoliestOfHoly));
         clock.Add(17.99f, () =>
         {
-            bashTether = world.Tether(adelphel, End.Passable(FirstLiving(state.TetherOrder)), TetherId.SoulTether);
+            bashTether = world.Tether(adelphel, End.Passable(FirstLiving(state.TetherOrder), interceptForward: TetherIsTakenFrom), TetherId.SoulTether);
             state.BashTether = bashTether;
         });
         clock.Add(18.08f, () => grinnaux?.Cast(DsrP1Actions.EmptyDimension));
@@ -222,7 +226,8 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
         });
     }
 
-    private const float BashLandsShortBy = 1f;
+    // From middle to middle; from nearer he strikes where he stands.
+    private const float BashLandsShortBy = 4.5f;
     private const float BashLandsAfter = 0.45f;
 
     private void Bash()
@@ -302,11 +307,7 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
     private void KnockbackAndShiningBlade()
     {
         clock.Add(54.43f, () => adelphel?.SetPosition(AtTheWall));
-        clock.Add(54.51f, () =>
-        {
-            adelphel?.SetTargetable(true);
-            adelphel?.SetVisibleInEnemyList(true);
-        });
+        clock.Add(54.51f, () => DsrKnights.InTheFight(adelphel, true));
         clock.Add(54.61f, () => DsrKnights.WarpIn(world, adelphel));
         clock.Add(55.68f, () => grinnaux?.Cast(DsrP1Actions.FaithUnmoving));
         clock.Add(56.75f, () => adelphel?.Cast(DsrP1Actions.HoliestOfHoly));
@@ -333,7 +334,7 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
             {
                 sphere = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: P1BNpcBaseId.Brightsphere, NameId: P1BNpcNameId.Brightsphere, Level: Level,
                     EnemyList: EnemyListMode.Never, Placement: new Placement(state.At(bearing, radius), 0f)));
-                DsrKnights.OnceThere(world, sphere, () => tears.MeetASphere(sphere!));
+                Warps.OnceThere(world, sphere, () => tears.MeetASphere(sphere!));
             });
             clock.Add(bar, () => sphere?.Cast(DsrP1Actions.BrightFlare));
             clock.Add(bar + SphereFadesAfterItsBar, () => sphere?.FadeOut());
@@ -348,11 +349,7 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
         {
             if (ExecutionsTarget() is { } target) adelphel?.Cast(DsrP1Actions.Execution, target);
         });
-        clock.Add(70.66f, () =>
-        {
-            adelphel?.SetTargetable(true);
-            adelphel?.SetVisibleInEnemyList(true);
-        });
+        clock.Add(70.66f, () => DsrKnights.InTheFight(adelphel, true));
         // He stays where he landed until his heal is over.
         clock.Add(71.95f, () => Follow(adelphel));
         clock.Add(TearsCloseAt, () => tears.Close());
@@ -435,8 +432,7 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
         knight.CancelCast(CastCancelReason.Cancelled);
         StandStill(knight);
         knight.KeepFacing(null);
-        knight.SetTargetable(false);
-        knight.SetVisibleInEnemyList(false);
+        DsrKnights.InTheFight(knight, false);
     }
 
     private void Hold(SimEnemy? knight, SimCharacter? target) => On(knight, target, follow: false);

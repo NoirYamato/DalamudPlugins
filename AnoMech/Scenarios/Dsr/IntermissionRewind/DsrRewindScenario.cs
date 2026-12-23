@@ -44,7 +44,8 @@ public sealed class DsrRewindScenario : IScenario, IStartsFromAPart
     private SimEnemy? grinnaux;
     private SimEnemy? charibert;
     private SimEnemy? adelphel;
-    private float? limitBreakOnHimFrom;
+    // When it reached where he stands, there or not.
+    private float? limitBreakReachedHim;
 
     internal DsrRewindState? LastState { get; private set; }
     internal TopP6LimitBreaks? LimitBreaks => limitBreaks;
@@ -64,7 +65,7 @@ public sealed class DsrRewindScenario : IScenario, IStartsFromAPart
         limitBreaks.Resolved += OnLimitBreak;
         state.LimitBreaks = limitBreaks;
         (grinnaux, charibert, adelphel) = (null, null, null);
-        limitBreakOnHimFrom = null;
+        limitBreakReachedHim = null;
 
         TheKnights();
         if (selectedAi is { } strat) ((IScenarioAi<DsrRewindState>)AiStrats[strat]).Run(state, world);
@@ -88,32 +89,12 @@ public sealed class DsrRewindScenario : IScenario, IStartsFromAPart
     // stays for his Pure of Heart. A later start finds them standing there.
     private void TheKnights()
     {
-        const float prison = At.PlanarPrison;
-        clock.Add(prison - 3.73f, () => SpawnTheKnights(SpawnVisibility.HiddenUntilShown));
-        clock.Add(prison - 2.23f, () =>
-        {
-            DsrKnights.WarpIn(world, grinnaux);
-            DsrKnights.WarpIn(world, charibert);
-            DsrKnights.WarpIn(world, adelphel);
-        });
-        clock.Add(prison - 1.29f, () => DsrKnights.Grinnaux.Says(RewindYell.ThisEndsHere));
-        clock.Add(prison + 0.45f, () => InTheFight(true));
-        clock.Add(prison + 2.98f, () => DsrKnights.Charibert.Says(RewindYell.AndNowTheFinalCurtain));
-        clock.Add(prison + DsrHaurchefant.ZephirinLeavesAt, () =>
-        {
-            DsrKnights.Leaves(world, grinnaux);
-            DsrKnights.Leaves(world, adelphel);
-        });
-        clock.Add(At.CharibertLeaves, () =>
-        {
-            charibert?.CancelCast(CastCancelReason.Cancelled);
-            InTheFight(false);
-        });
-        clock.Add(At.CharibertLeaves + 0.09f, () => DsrKnights.Leaves(world, charibert));
+        clock.Add(At.PlanarPrison - 3.73f, () => SpawnTheKnights(SpawnVisibility.HiddenUntilShown));
+        DsrPlanarPrison.TheKnightsComeAndGo(world, clock, At.PlanarPrison, () => grinnaux, () => charibert, () => adelphel);
 
-        if (clock.Plays(prison)) return;
+        if (clock.Plays(At.PlanarPrison)) return;
         SpawnTheKnights(SpawnVisibility.Visible);
-        InTheFight(true);
+        DsrKnights.InTheFight(charibert, true);
     }
 
     private void SpawnTheKnights(SpawnVisibility visibility)
@@ -122,12 +103,6 @@ public sealed class DsrRewindScenario : IScenario, IStartsFromAPart
         if (!clock.Plays(At.PlanarPrison + DsrPlanarPrison.Lasts)) return;
         grinnaux = DsrKnights.Grinnaux.Spawn(world, DsrPlanarPrison.GrinnauxStands, visibility);
         adelphel = DsrKnights.Adelphel.Spawn(world, DsrBrightwings.AdelphelStands, visibility);
-    }
-
-    private void InTheFight(bool inIt)
-    {
-        charibert?.SetTargetable(inIt);
-        charibert?.SetVisibleInEnemyList(inIt);
     }
 
     // The gauge comes full out of P4, and one limit break spends it for good. A start past the press finds it spent and
@@ -142,25 +117,24 @@ public sealed class DsrRewindScenario : IScenario, IStartsFromAPart
         }
         limitBreaks!.Rebuild(clock.RunTime(spentAt), clock.RunTime(spentAt) + GaugeFillsIn);
         limitBreaks.SetGauge(TopP6LimitBreaks.RebuiltBars(state.StartsAt, spentAt, spentAt + GaugeFillsIn));
-        var left = spentAt + LimitBreakReachesHimAfter + P6Duration.TankLimitBreak3Lasts - state.StartsAt;
+        var left = spentAt + P6Duration.TankLimitBreak3Lasts - state.StartsAt;
         if (left <= 0f || LimitBreakStatusOf(LimitBreakHandler.ActionId(JobOf(state.LimitBreakTank), TopP6LimitBreaks.Bars)) is not { } status) return;
         world.Events.Add(0f, () =>
         {
             foreach (var member in world.Party.ActiveMembers()) member.AddStatus(status, left);
-            underTheSpear.Haurchefant?.AddStatus(status, left);
+            underTheSpear.Haurchefant?.AddStatus(status, left + LimitBreakReachesHimAfter);
         });
     }
 
-    // The party has it from TopP6LimitBreaks; Haurchefant, whom that doesn't know, is given it here.
+    // The party has it from TopP6LimitBreaks; Haurchefant, whom that doesn't know, is given it here if he has run in.
     private void OnLimitBreak(TopP6LimitBreakPress press)
     {
         limitBreaks?.Rebuild(world.Events.Elapsed, world.Events.Elapsed + GaugeFillsIn);
         if (!press.Is(TopP6LimitBreakKind.Tank) || LimitBreakStatusOf(press.ActionId) is not { } status) return;
         world.Events.Add(LimitBreakReachesHimAfter, () =>
         {
-            if (underTheSpear.Haurchefant is not { } haurchefant) return;
-            limitBreakOnHimFrom = clock.Now;
-            haurchefant.AddStatus(status, P6Duration.TankLimitBreak3Lasts);
+            limitBreakReachedHim = clock.Now;
+            if (clock.Now >= LimitBreakFindsHimFrom) underTheSpear.Haurchefant?.AddStatus(status, P6Duration.TankLimitBreak3Lasts);
         });
     }
 
@@ -170,18 +144,18 @@ public sealed class DsrRewindScenario : IScenario, IStartsFromAPart
     private bool HeldUp()
     {
         limitBreaks?.CatchUp();
-        if (limitBreakOnHimFrom is { } from && from <= LimitBreakOnHimBy && clock.Now < from + P6Duration.TankLimitBreak3Lasts) return true;
+        if (limitBreakReachedHim is >= LimitBreakFindsHimFrom and <= LimitBreakOnHimBy) return true;
         var why = WhyHeFalls();
         clock.Add(At.PlanarPrison + DsrHaurchefant.FallsAt, () => world.Fail($"Haurchefant fell to the Spear of the Fury: {why}"));
         return false;
     }
 
-    private string WhyHeFalls() => limitBreakOnHimFrom switch
+    private string WhyHeFalls() => limitBreakReachedHim switch
     {
         null when limitBreaks is { StarvedOfGauge: true } => "another limit break had spent the gauge, and a tank's limit break 3 has to be on him as the spear lands",
         null => "no tank limit break 3 was on him; press it as the spear's bar runs out, about a second before it lands",
         > LimitBreakOnHimBy => "the tank limit break 3 came too late; press it about a second before the spear lands",
-        _ => "the tank limit break 3 had run out as the spear landed; it lasts 8 s, so hold it until the spear's bar runs out",
+        _ => "the tank limit break 3 went out before he had run in; hold it until he is there",
     };
 
     // With Charibert gone the spear itself can be broken, under a Pierce that would be Haurchefant's end.
@@ -217,7 +191,7 @@ public sealed class DsrRewindScenario : IScenario, IStartsFromAPart
     private void ShowTheirHealth()
     {
         if (!clock.Plays(HealthFrom))
-            world.Events.Add(0f, () => DsrKnights.OnceThere(world, underTheSpear.Haurchefant, ShowHaurchefants));
+            world.Events.Add(0f, () => Warps.OnceThere(world, underTheSpear.Haurchefant, ShowHaurchefants));
         for (var at = HealthFrom; at < HaurchefantsHealth[^1].At; at += HealthEvery) clock.Add(at, ShowHaurchefants);
         clock.Add(At.PureOfHeartLands + 0.01f, ShowHaurchefants);
         for (var at = SpearHurtFrom; at < At.SpearBreaks; at += SpearHurtEvery)

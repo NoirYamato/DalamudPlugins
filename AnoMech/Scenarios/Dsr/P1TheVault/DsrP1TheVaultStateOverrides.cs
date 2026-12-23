@@ -39,8 +39,8 @@ public sealed class DsrP1TheVaultStateOverrides
     public SettingsConflicts Validate()
     {
         var conflicts = new SettingsConflicts();
-        if (IsATank(TetherTarget)) conflicts.Add("Ser Adelphel's tether never starts on a tank.");
-        if (IsATank(HeavensblazeTarget)) conflicts.Add("Heavensblaze never goes at a tank.");
+        if (TetherTarget?.IsTank() == true) conflicts.Add("Ser Adelphel's tether never starts on a tank.");
+        if (HeavensblazeTarget?.IsTank() == true) conflicts.Add("Heavensblaze never goes at a tank.");
         if (!PerRole.SeatsActive)
         {
             if (Marker.Mine is { } mine && SettingsGrid.YourSeat() is { } you && !DsrP1TheVaultState.CanHold(you, mine))
@@ -59,8 +59,6 @@ public sealed class DsrP1TheVaultStateOverrides
                 + "circle goes to two DPS, triangle to a healer and a DPS, square to a tank and a DPS, cross to a tank and a healer.");
         return conflicts;
     }
-
-    private static bool IsATank(PartyRole? role) => role is PartyRole.MainTank or PartyRole.OffTank;
 
     private static string Label(PlaystationMarker marker) => marker.ToString().ToLowerInvariant();
 }

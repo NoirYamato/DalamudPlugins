@@ -46,14 +46,14 @@ public sealed class DsrP1TheVaultSettingsWindow
             if (solo) DrawFirstBeams();
             Overrides.HeavensblazeTarget = Target("Heavensblaze:", "##dsrp1blaze", Overrides.HeavensblazeTarget,
                 "Whom the stack goes at, never a tank.");
-            Overrides.Wall = Combo("Adelphel returns:", "##dsrp1wall", Overrides.Wall, WallLabels,
+            Overrides.Wall = SettingsGrid.Combo("Adelphel returns:", "##dsrp1wall", Overrides.Wall, WallLabels,
                 "The wall Ser Adelphel comes back at, where his dashes start and end.");
-            Overrides.Dashes = Combo("His first dash:", "##dsrp1dash", Overrides.Dashes, DashLabels,
+            Overrides.Dashes = SettingsGrid.Combo("His first dash:", "##dsrp1dash", Overrides.Dashes, DashLabels,
                 "Which neighbouring wall he dashes to first; the party's safe corner is on that side, past it.");
             if (solo) DrawMarker();
-            Overrides.LastDimension = Combo("Last Dimension:", "##dsrp1dimension", Overrides.LastDimension, DimensionLabels,
+            Overrides.LastDimension = SettingsGrid.Combo("Last Dimension:", "##dsrp1dimension", Overrides.LastDimension, DimensionLabels,
                 "Empty Dimension is safe under Ser Grinnaux, Full Dimension away from him.");
-            Overrides.FirstToFall = Combo("First to fall:", "##dsrp1fall", Overrides.FirstToFall, KnightLabels,
+            Overrides.FirstToFall = SettingsGrid.Combo("First to fall:", "##dsrp1fall", Overrides.FirstToFall, KnightLabels,
                 "The knight who falls first; the other starts his Steel and falls before it ends.");
             SettingsGrid.End();
         }
@@ -133,16 +133,5 @@ public sealed class DsrP1TheVaultSettingsWindow
         var changed = ImGui.Combo(id, ref index, TargetLabels, TargetLabels.Length);
         if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
         return changed ? Targets[index] : current;
-    }
-
-    private static T? Combo<T>(string label, string id, T? current, string[] labels, string tooltip) where T : struct, Enum
-    {
-        SettingsGrid.Row(label);
-        var index = current is { } forced ? Convert.ToInt32(forced) + 1 : 0;
-        SettingsGrid.ItemWidth(170);
-        var changed = ImGui.Combo(id, ref index, labels, labels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
-        if (!changed) return current;
-        return index == 0 ? null : (T)Enum.ToObject(typeof(T), index - 1);
     }
 }

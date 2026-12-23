@@ -20,6 +20,8 @@ public static class DsrPlanarPrison
     // UNVERIFIED to better than half a yalm: standing 8.9 and 9.3 y out in game would settle it.
     public const float SafeRadius = 9f;
     public const float Lasts = 33f;
+    public const float KnightsLeaveAt = 33.09f;
+    public const float CharibertLeavesAt = 38.08f;
 
     private const uint PlanarPrisonId = 0x62E1;
     private const uint RingId = 0x63EC;
@@ -34,7 +36,7 @@ public static class DsrPlanarPrison
     private const float StunLasts = 1f;
     private const float TetheredAt = 0.4f;
     private const float ImprisonedAt = 0.49f;
-    private const float ChainsShowAt = 0.5f;
+    private const float ChainsShowAt = 0.25f;
     private const float ChainsFadeFor = 3f;
     private const float RingStarts = 1.96f;
     private const float RingEnds = 32.97f;
@@ -45,6 +47,9 @@ public static class DsrPlanarPrison
     // UNVERIFIED: how long the pull takes; everyone is in before the ring starts.
     private const float PullStarts = 0.58f;
     private const float PullLasts = 1.3f;
+
+    private const uint ThisEndsHere = 3106;
+    private const uint AndNowTheFinalCurtain = 3467;
 
     public static readonly EnemyAction PlanarPrison = new(PlanarPrisonId)
     {
@@ -73,7 +78,7 @@ public static class DsrPlanarPrison
             foreach (var member in Living(world)) member.AddStatus(Stun, StunLasts);
         });
         clock.Add(at + TetheredAt, () => Tether(world, grinnaux(), tethers));
-        clock.Add(at + ImprisonedAt, () => Imprison(world, Lasts - ImprisonedAt));
+        clock.Add(at + ImprisonedAt, () => Imprison(world));
         clock.Add(at + ChainsShowAt, () => chains = ShowTheChains(world));
         clock.Add(at + PullStarts, () => Pull(world, grinnaux()?.Position ?? Centre));
         for (var tick = 0; tick < RingTicks; tick++)
@@ -82,6 +87,7 @@ public static class DsrPlanarPrison
         clock.Add(at + Lasts, () =>
         {
             foreach (var tether in tethers) tether.Despawn();
+            foreach (var member in world.Party.ActiveMembers()) member.RemoveStatus(PlanarImprisonment);
             if (chains is null) return;
             chains.DirectorEObjMod(7);
             world.Events.Add(ChainsFadeFor, chains.Despawn);
@@ -90,10 +96,30 @@ public static class DsrPlanarPrison
         if (clock.Plays(at + ImprisonedAt) || !clock.Plays(at + Lasts)) return;
         world.Events.Add(0f, () =>
         {
-            Imprison(world, at + Lasts - clock.StartsAt);
+            Imprison(world);
             chains = ShowTheChains(world);
-            DsrKnights.OnceThere(world, grinnaux(), () => Tether(world, grinnaux(), tethers));
+            Warps.OnceThere(world, grinnaux(), () => Tether(world, grinnaux(), tethers));
         });
+    }
+
+    // The three knights round it, already on their spots out of sight: they warp in, Charibert is in the fight from just
+    // after the cast until he leaves, and the other two leave as it ends.
+    public static void TheKnightsComeAndGo(SimWorld world, PhaseClock clock, float at, Func<SimEnemy?> grinnaux, Func<SimEnemy?> charibert, Func<SimEnemy?> adelphel)
+    {
+        clock.Add(at - 2.23f, () =>
+        {
+            foreach (var knight in new[] { grinnaux(), charibert(), adelphel() }) DsrKnights.WarpIn(world, knight);
+        });
+        clock.Add(at - 1.29f, () => DsrKnights.Grinnaux.Says(ThisEndsHere));
+        clock.Add(at + 0.45f, () => DsrKnights.InTheFight(charibert(), true));
+        clock.Add(at + 2.98f, () => DsrKnights.Charibert.Says(AndNowTheFinalCurtain));
+        clock.Add(at + KnightsLeaveAt, () =>
+        {
+            DsrKnights.Leaves(world, grinnaux());
+            DsrKnights.Leaves(world, adelphel());
+        });
+        clock.Add(at + CharibertLeavesAt, () => DsrKnights.InTheFight(charibert(), false));
+        clock.Add(at + CharibertLeavesAt + 0.09f, () => DsrKnights.Leaves(world, charibert()));
     }
 
     // The ring of chains round him that shows how far everyone may go.
@@ -114,9 +140,10 @@ public static class DsrPlanarPrison
         foreach (var member in Living(world)) tethers.Add(world.Tether(member, grinnaux, TetherToGrinnaux));
     }
 
-    private static void Imprison(SimWorld world, float seconds)
+    // It has no countdown: it goes when the prison does.
+    private static void Imprison(SimWorld world)
     {
-        foreach (var member in Living(world)) member.AddStatus(PlanarImprisonment, seconds, PlanarImprisonmentParam);
+        foreach (var member in Living(world)) member.AddStatus(PlanarImprisonment, statusParam: PlanarImprisonmentParam);
     }
 
     private static void Pull(SimWorld world, Vector3 to)

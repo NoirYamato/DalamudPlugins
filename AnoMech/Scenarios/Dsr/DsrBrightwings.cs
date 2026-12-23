@@ -98,7 +98,7 @@ public sealed class DsrBrightwings(SimWorld world)
         clock.Add(at, () => adelphel()?.Cast(BrightwingedFlight, cutter()));
         clock.Add(at + PureOfHeartAt, () => cutter()?.Cast(PureOfHeart));
         clock.Add(at + AdelphelBowsAt, () => Bows(adelphel()));
-        clock.Add(at + WingsLentAt, () => LendsHisWings(cutter(), WingsLast));
+        clock.Add(at + WingsLentAt, () => LendsHisWings(adelphel(), cutter(), WingsLast));
         foreach (var cut in CutsAt) clock.Add(at + cut, CutTheTwoNearest);
         clock.Add(at + AdelphelRisesAt, () =>
         {
@@ -109,12 +109,11 @@ public sealed class DsrBrightwings(SimWorld world)
         if (clock.Plays(at + WingsLentAt) || !clock.Plays(at + PureOfHeartAt + PureOfHeartBar)) return;
         world.Events.Add(0f, () =>
         {
-            if (clock.Plays(at + AdelphelRisesAt)) DsrKnights.OnceThere(world, adelphel(), () => Bows(adelphel()));
-            DsrKnights.OnceThere(world, cutter(), () =>
+            if (clock.Plays(at + AdelphelRisesAt)) Warps.OnceThere(world, adelphel(), () => Bows(adelphel()));
+            Warps.OnceThere(world, cutter(), () =>
             {
-                if (at + WingsLentAt + WingsLast - clock.Now is > 0f and var wings) LendsHisWings(cutter(), wings);
-                var left = at + PureOfHeartAt + PureOfHeartBar - clock.Now - CastSpec.ActionEffectOffset;
-                cutter()?.Cast(PureOfHeart with { Cast = PureOfHeart.Cast with { CastSecondsOverride = MathF.Max(0f, left) } });
+                if (at + WingsLentAt + WingsLast - clock.Now is > 0f and var wings) LendsHisWings(adelphel(), cutter(), wings);
+                cutter()?.Cast(PureOfHeart, secondsLeft: at + PureOfHeartAt + PureOfHeartBar - clock.Now - CastSpec.ActionEffectOffset);
             });
         });
     }
@@ -150,10 +149,13 @@ public sealed class DsrBrightwings(SimWorld world)
         adelphel?.AddStatus(Transfigured, statusParam: AdelphelBows);
     }
 
-    private static void LendsHisWings(SimEnemy? charibert, float seconds)
+    private static void LendsHisWings(SimEnemy? adelphel, SimEnemy? charibert, float seconds)
     {
-        charibert?.AddStatus(BrightwingedFortitude, seconds);
-        charibert?.AddStatus(BrightwingedFury, seconds);
+        foreach (var status in new[] { BrightwingedFortitude, BrightwingedFury })
+        {
+            var lent = charibert?.AddStatus(status, seconds);
+            if (adelphel is not null) lent?.ShownAsFrom(adelphel);
+        }
     }
 
     private void CutTheTwoNearest()

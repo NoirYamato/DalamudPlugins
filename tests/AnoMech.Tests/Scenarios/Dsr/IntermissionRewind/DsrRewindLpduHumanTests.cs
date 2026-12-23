@@ -21,21 +21,20 @@ public class DsrRewindLpduHumanTests
         runs.AssertNoneLostBut();
     }
 
-    // It steps in on either side of Charibert, and its partner on the other. Half a second late and a yalm toward the
-    // partner's own side at once leaves the partner no time to cross.
+    // It steps in on either side of Charibert, and its partner on the other.
     [Test]
     public void AHumanBaitingOnEitherSideLosesNobody([ValueSource(typeof(PerRole), nameof(PerRole.All))] PartyRole seat, [Values] bool west)
     {
         var runs = new TeaP1HumanRuns();
         foreach (var late in new[] { 0f, 0.25f, 0.5f })
         foreach (var k in Enumerable.Range(0, HumanSeeds))
-            Add(runs, new DsrRewindHumanPlay(seat, DsrRewindHumanPace.Walking, late, late < 0.5f ? k % 2 : 0f, 90f * k, BaitsWest: west), 401 + k);
+            Add(runs, new DsrRewindHumanPlay(seat, DsrRewindHumanPace.Walking, late, k % 2, 90f * k, BaitsWest: west), 401 + k);
         runs.AssertNoneLostBut();
     }
 
     // Either tank picked to press it presses anywhere in the time it saves Haurchefant, with its own actions resolved or not.
     [Test]
-    public void AHumanTankPressingItsLimitBreakLosesNobody([Values(MainTank, OffTank)] PartyRole seat, [Values(19.5f, 23.6f, 25f, 26.2f, 26.6f)] float at,
+    public void AHumanTankPressingItsLimitBreakLosesNobody([Values(MainTank, OffTank)] PartyRole seat, [Values(23.65f, 24.4f, 25f, 26.2f, 26.6f)] float at,
         [Values] bool userActions)
     {
         var runs = new TeaP1HumanRuns();
