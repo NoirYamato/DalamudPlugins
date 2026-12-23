@@ -42,7 +42,7 @@ public sealed class DsrP2KingThordanState
 
     public DsrP2PreyOn PreyOn { get; }
     public IReadOnlySet<PartyRole> Prey { get; }
-    // Whose feet Hiemal Storm goes to: all four DPS or all four supports.
+    // Whose feet Hiemal Storm goes to: all four DPS or all four supports. UNVERIFIED: that it never mixes them.
     public DsrP2PreyOn HiemalOn { get; }
     public IReadOnlyList<DsrP2Tower> Towers { get; }
 

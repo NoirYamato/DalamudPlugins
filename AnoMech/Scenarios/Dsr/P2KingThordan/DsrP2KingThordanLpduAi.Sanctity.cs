@@ -31,8 +31,12 @@ public sealed partial class DsrP2KingThordanLpduAi
         clock.Add(102.60f, () => Everyone(role => Polar(Axis(DsrLpdu.InGroupOne(role)), SidesOut), 0.3f));
         Look(103.90f, 110.00f, 0.3f, TakeTheSides);
         foreach (var at in new[] { 110.40f, 110.90f, 111.25f }) clock.Add(at, LookAwayFromBoth);
-        clock.Add(115.65f, () => Everyone(role => Polar(Axis(GoesAway(role)) + SecondBladeSpot * state.BladesTurn, WallSpotOut), 0.15f));
+        clock.Add(TheSphereInFrontBurstsEarly ? 114.55f : 115.70f,
+            () => Everyone(role => Polar(Axis(GoesAway(role)) + SecondBladeSpot * state.BladesTurn, WallSpotOut), 0.15f));
     }
+
+    private bool TheSphereInFrontBurstsEarly
+        => (state.Zephirin is DsrP2Corner.Northeast or DsrP2Corner.Southwest) == (state.Blades == DsrP2Turn.CounterClockwise);
 
     private float Axis(bool away) => state.ZephirinAt + (away ? 180f : 0f);
 

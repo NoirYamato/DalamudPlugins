@@ -150,7 +150,7 @@ public class DsrP2KingThordanScenarioTests
             Assert.That(Times(run, "ability", P2ActionId.EternalConviction), Is.Empty, "every tower is soaked");
             Assert.That(Times(run, "ability", P2ActionId.HolyImpact), Is.Empty, "no two comets link");
             var known = Casts.Select(cast => cast.Action).ToHashSet();
-            Assert.That(run.Rows.Where(r => r["kind"] is "cast" or "ability").Select(r => uint.Parse(r["id"])).Where(id => !known.Contains(id)).Distinct(), Is.Empty,
+            Assert.That(run.Rows.Where(r => r["kind"] is "cast" or "ability" && !run.Seats.ContainsKey(r["actor"])).Select(r => uint.Parse(r["id"])).Where(id => !known.Contains(id)).Distinct(), Is.Empty,
                 "nothing else is cast");
         });
     }
@@ -341,8 +341,8 @@ public class DsrP2KingThordanScenarioTests
     public void StandingInASpiralThrustKills()
         => Phase(MeleeDpsA).TeleportAt(41.8f, to: new(13f, -13f)).ShouldKill(P2ActionId.SpiralThrust, MeleeDpsA).ShouldKillNoOneElse();
 
-    // Beside Ser Guerrique, clear of all three lines: only the ring reaches there.
-    [TestCase(43.5f, 9f, 0f, 44.29f)]
+    // Out of Lightning Storm's way by then: only the ring reaches there.
+    [TestCase(43.5f, 9f, -9f, 44.29f)]
     [TestCase(45.5f, -7.5f, 0f, 46.16f)]
     public void AHeavyImpactRingFloorsAndWeakensButKillsNobody(float moves, float x, float z, float hits)
     {
@@ -376,11 +376,12 @@ public class DsrP2KingThordanScenarioTests
             .MoveBotAt(58.6f, RegenHealer, new(0f, 6f))
             .ShouldKillSomeone(P2ActionId.DragonsRageHit);
 
+    // Reached by one leap there, which nobody dies to.
     [Test]
     public void ADimensionalCollapsePoolSlowsAndWeakensOutToNineYalms()
     {
         var held = new List<ushort>();
-        var run = Broken(CasterDps, new Takeover(57.9f, new(4f, 8f)), 59.5f, at: [(59.4f, p => held.AddRange(p.Member(CasterDps)!.ActiveStatusSnapshot.Select(s => s.StatusId)))]);
+        var run = Broken(CasterDps, new Takeover(57.9f, new(12.7f, -12.7f)), 59.5f, at: [(59.4f, p => held.AddRange(p.Member(CasterDps)!.ActiveStatusSnapshot.Select(s => s.StatusId)))]);
         Assert.Multiple(() =>
         {
             Assert.That(run.MechanicFailures.Select(f => f.Reason), Has.Some.Contains("Dimensional Collapse"), run.ToString);
@@ -388,20 +389,20 @@ public class DsrP2KingThordanScenarioTests
         });
     }
 
-    // Both tanks fetch them; with the main tank gone one stays on a healer.
+    // Both tanks fetch them; with the main tank already at its end one stays on a healer.
     [Test]
     public void ABashOnWhoeverIsNoTankKills()
-        => Phase(MainTank).TeleportAt(53f, to: new(-14f, 14f)).ShouldKillSomeone(P2ActionId.HolyShieldBash);
+        => Phase(MainTank).TeleportAt(53f, to: new(5.9f, -19.3f)).ShouldKillSomeone(P2ActionId.HolyShieldBash);
 
     // Taken by King Thordan and not run across: 22 y long.
     [Test]
     public void ABashUnderTwentyFourYalmsKillsATankWithNothingUp()
-        => Kills(P2ActionId.HolyShieldBash, MainTank, Broken(MainTank, new Takeover(54.6f, null), 60f), MainTank);
+        => Kills(P2ActionId.HolyShieldBash, MainTank, Broken(MainTank, new Takeover(53.95f, null), 60f), MainTank);
 
     [Test]
     public void AShortBashSparesATankUnderItsInvulnerability()
     {
-        var run = Broken(MainTank, new Takeover(54.6f, null), 60f, at: [(57f, p => p.Member(MainTank)!.AddStatus(82, 10f))]);
+        var run = Broken(MainTank, new Takeover(53.95f, null), 60f, at: [(57f, p => p.Member(MainTank)!.AddStatus(82, 10f))]);
         Assert.That(run.Deaths.Select(d => d.Role), Does.Not.Contain(MainTank), run.ToString);
     }
 
@@ -468,7 +469,7 @@ public class DsrP2KingThordanScenarioTests
     public void ASeverSharedByTwoKills()
         => Phase(MeleeDpsA)
             .TeleportAt(111f, to: new(-14f, -14f))
-            .MoveBotAt(110.4f, RegenHealer, new(-2f, 0f))
+            .MoveBotAt(109.0f, RegenHealer, new(-10f, 6.5f))
             .ShouldKillSomeone(P2ActionId.SacredSever);
 
     // Clear of every sphere yet on the way of the first charge.
@@ -566,11 +567,11 @@ public class DsrP2KingThordanScenarioTests
         });
     }
 
-    // In front of him for the first side, on that side again for his back.
-    [TestCase(177.8f, 60f)]
-    [TestCase(178.8f, -60f)]
-    [TestCase(179.8f, 180f)]
-    public void ABroadSwingThrowsAndWeakens(float moves, float side)
+    // He faces the main tank at A, so either side throws over the edge and only his back throws across the arena.
+    [TestCase(177.8f, 60f, false)]
+    [TestCase(178.8f, -60f, false)]
+    [TestCase(179.8f, 180f, true)]
+    public void ABroadSwingThrowsAndWeakens(float moves, float side, bool stays)
     {
         var held = new List<ushort>();
         var from = Vector2.Zero;
@@ -593,7 +594,8 @@ public class DsrP2KingThordanScenarioTests
         Assert.Multiple(() =>
         {
             Assert.That(run.MechanicFailures.Select(f => f.Reason), Has.Some.Contains("Broad Swing"), run.ToString);
-            Assert.That(held, Has.Member(StatusId.DamageDown));
+            Assert.That(run.Deaths.Select(d => d.Role), stays ? Is.Empty : Is.EqualTo(new[] { CasterDps }), run.ToString);
+            if (stays) Assert.That(held, Has.Member(StatusId.DamageDown));
             Assert.That(Vector2.Distance(from, ends), Is.GreaterThan(10f));
         });
     }
@@ -644,7 +646,8 @@ public class DsrP2KingThordanScenarioTests
 
     private sealed record Stood(string Boss, Dictionary<string, Vector2> Knights, Dictionary<PartyRole, Vector2> Party, List<string> Statuses);
 
-    // The knights in sight; one the client still hides stands wherever he left.
+    // The knights in sight; one the client still hides stands wherever he left. A tank's invulnerability and what the
+    // leaps and the bashes leave are not carried over.
     private static Stood Look(ScenarioProbe p)
     {
         var boss = Scenario(p).LastState!.Thordan;
@@ -652,7 +655,7 @@ public class DsrP2KingThordanScenarioTests
             boss is null ? "gone" : $"{boss.Targetable} {(boss.Targetable ? (boss.Target as ISimPartyMember)?.Role : null)}",
             Enemies(p).Where(enemy => enemy.BNpcBaseId is > 12590 and < 12640 && enemy.InEnemyList).ToDictionary(enemy => enemy.DisplayName, enemy => Flat(enemy.Position)),
             PerRole.All.ToDictionary(role => role, role => Flat(p.Member(role)!.Position)),
-            PerRole.All.SelectMany(role => p.Member(role)!.ActiveStatusSnapshot.Where(s => s.StatusId is not (P2StatusId.DownForTheCount or StatusId.PhysicalVulnerabilityUp))
+            PerRole.All.SelectMany(role => p.Member(role)!.ActiveStatusSnapshot.Where(s => s.StatusId is not (P2StatusId.DownForTheCount or StatusId.PhysicalVulnerabilityUp or 82 or 409 or 810 or 811 or 1836))
                 .Select(s => $"{role} {s.StatusId}")).Order().ToList());
     }
 

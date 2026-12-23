@@ -31,7 +31,7 @@ internal sealed class DsrP2KingThordanHuman
     private const float TheFirstMercyLocks = 12.20f, HeJumpsBack = 21.5f, TheDiversAreHere = 34.4f, TheStormStrikes = 42.55f;
     private const float TheSecondMercyLocks = 47.47f, TheLeapsAreMarked = 49.39f, TheTethersShow = 53.75f, TheRageHits = 59.0f, TheTowersLand = 62.23f;
     private const float TheHeelIsNext = 74.2f, HeavensHeelHit = 80.2f, TheMightsAreDone = 87f, ZephirinIsHere = 102.4f, TheSwordsAreMarked = 103.14f;
-    private const float BothGazesAreClose = 110.3f, TheOrbInFrontHasBurst = 115.4f, TheLastOrbHasBurst = 117.7f, PreyIsMarked = 121.59f;
+    private const float BothGazesAreClose = 110.3f, TheLastOrbHasBurst = 117.7f, PreyIsMarked = 121.59f;
     private const float TheIceHits = 129.37f, TheFirstTowersLand = 133.64f, ThePushComes = 143.75f, ThePushLands = 144.7f, TheLastTowersLand = 146.97f;
     private const float HeWalksIn = 171.0f;
 
@@ -47,7 +47,7 @@ internal sealed class DsrP2KingThordanHuman
     private float? clearBearing;
     private float leapTurn;
     private DsrP2Tower tower;
-    private float ranFrom, runScale;
+    private float ranFrom, runTurn;
     private float? swingStarted;
     private float swingFront;
 
@@ -113,11 +113,11 @@ internal sealed class DsrP2KingThordanHuman
             < TheMightsAreDone => Aside(Middle),
             < ZephirinIsHere => Aside(Middle),
             < TheSwordsAreMarked + 0.6f => Spot(state.ZephirinAt + (InGroupOne ? 180f : 0f), 12f),
-            < TheOrbInFrontHasBurst => Aside(Spot(Axis + 12f * state.BladesTurn, 20f), 0.4f),
+            _ when seen < TheOrbInFrontHasBurst => Aside(Spot(Axis + 12f * state.BladesTurn, 20f), 0.4f),
             < TheLastOrbHasBurst => Aside(Spot(Axis + 33f * state.BladesTurn, 20f), 0.4f),
             < PreyIsMarked + 0.6f => Aside(Spot(DsrP2KingThordanState.Home(play.Seat) * 90f, 10.9f), 0.5f),
             < TheIceHits + 0.1f => Aside(Spot(Cardinal * 90f, 10.9f), 0.5f),
-            < TheFirstTowersLand => FirstTower(p),
+            < TheFirstTowersLand => FirstTower(p, here),
             _ when clock.Now < TheLastTowersLand + 0.2f => HasPrey ? Runs(p, here, seen) : ForTheLastTowers(here, seen),
             < HeWalksIn => Aside(play.Seat.IsTank() ? new(-0.5f, -13f) : Heals ? new(0f, -9f) : new(0f, -5.5f)),
             _ => RoundTheSwings(seen),
@@ -215,6 +215,10 @@ internal sealed class DsrP2KingThordanHuman
 
     // ---- Sanctity of the Ward
 
+    // The sphere at the end of a charge that was in the way of its second spot.
+    private float TheOrbInFrontHasBurst
+        => (state.Zephirin is DsrP2Corner.Northeast or DsrP2Corner.Southwest) == (state.Blades == DsrP2Turn.CounterClockwise) ? 114.2f : 115.45f;
+
     // A sword on the wrong side changes places with its role partner.
     private float Axis
     {
@@ -237,14 +241,15 @@ internal sealed class DsrP2KingThordanHuman
 
     private int Cardinal => DsrP2KingThordanState.CardinalsFor(state.Prey)[play.Seat];
 
-    private Vector2 FirstTower(ScenarioProbe p)
+    private Vector2 FirstTower(ScenarioProbe p, Vector2 here)
     {
         if (!pressed.Contains("a tower"))
         {
             pressed.Add("a tower");
             tower = PickATower();
         }
-        if (tower.Quadrant is not { } quadrant) return Aside(Spot(tower.Degrees, 4.2f), 0.4f);
+        if (tower.Quadrant is not { } quadrant) return Aside(Spot(tower.Degrees, 3.6f), 0.4f);
+        if (here.Length() < 12.4f) return Aside(Spot(quadrant * 90f, 13f), 0.3f);
         return Aside(Spot(quadrant * 90f + MathF.Sign(MathF.Round(Turn(quadrant * 90f, tower.Degrees))) * 25f, 18.8f), 0.4f);
     }
 
@@ -281,15 +286,16 @@ internal sealed class DsrP2KingThordanHuman
     private Vector2 Runs(ScenarioProbe p, Vector2 here, float seen)
     {
         if (seen < CometsAppearAt[0] + 0.04f) return here;
-        if (runScale == 0f)
+        if (runTurn == 0f)
         {
             ranFrom = Degrees(here);
             var other = p.Member(state.Prey.First(role => role != play.Seat));
             var ahead = other is null || !other.IsAlive() ? 360f : (Turn(ranFrom, Degrees(Flat(other.Position))) + 360f) % 360f;
-            runScale = MathF.Min(1f, (ahead - 38f) / RunTurns[^1]);
+            runTurn = MathF.Max(96f, ahead - 38f);
         }
         var wave = CometsAppearAt.Count(at => seen >= at + 0.04f);
-        return wave < RunTurns.Length ? Spot(ranFrom + RunTurns[wave] * runScale, 19.6f) : AlongTheWall(here, Cardinal * 90f + 180f);
+        if (wave >= RunTurns.Length) return AlongTheWall(here, Cardinal * 90f + 180f);
+        return Spot(ranFrom + (runTurn >= RunTurns[^1] ? RunTurns[wave] : runTurn * wave / (RunTurns.Length - 1)), 19.6f);
     }
 
     private Vector2 ForTheLastTowers(Vector2 here, float seen)

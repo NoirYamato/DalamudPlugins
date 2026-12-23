@@ -96,13 +96,13 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
             DsrP2KingThordanPart.PreyAndComets => P2Geometry.ThordanAtTheEdge,
             _ => new Placement(Vector3.Zero, MathF.PI),
         };
-        ThordanAppears(at, SpawnVisibility.Visible, fights);
+        ThordanAppears(at, fights);
+        thordan?.SetVisibleInEnemyList(true);
     }
 
-    private void ThordanAppears(Placement at, SpawnVisibility visibility, bool fights)
+    private void ThordanAppears(Placement at, bool fights)
     {
-        thordan = P2Knights.Thordan.Spawn(world, at, visibility, targetable: fights, EnemyListMode.Manual);
-        thordan?.SetVisibleInEnemyList(fights);
+        thordan = P2Knights.Thordan.Spawn(world, at, SpawnVisibility.Visible, targetable: fights, EnemyListMode.Manual);
         thordan?.SetProvokable(true);
         state.Thordan = thordan;
     }

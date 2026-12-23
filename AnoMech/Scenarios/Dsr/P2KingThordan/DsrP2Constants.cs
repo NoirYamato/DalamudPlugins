@@ -217,7 +217,7 @@ public static class DsrP2Constants
         public const float LeapRadius = 24f;
         public const float RageRadius = 8f;
 
-        // UNVERIFIED: the tether's length a bare tank lives from; those a little shorter have killed and spared.
+        // UNVERIFIED: the tether's length a bare tank lives from; a little shorter it sometimes spares one.
         public const float BashKillsUnder = 24f;
 
         public const float ZephirinOut = 15f;
@@ -274,6 +274,7 @@ public static class DsrP2Constants
     public const float FirstSeverAt = 111.25f;
     public static readonly IReadOnlyList<float> SeversAt = [111.25f, 113.03f, 114.81f, 116.60f];
 
+    // UNVERIFIED to the tenth of a second: when each drop takes its spot, from when it lands.
     public static readonly IReadOnlyList<float> CometsAppearAt = [133.89f, 135.32f, 136.74f, 138.16f, 139.59f, 141.02f, 142.44f];
     public const float CometLandsAfter = 1.17f;
 

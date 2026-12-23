@@ -138,7 +138,7 @@ public sealed partial class DsrP2KingThordanLpduAi : IScenarioAi<DsrP2KingThorda
 
     private void QuagaAndHeel()
     {
-        clock.Add(62.05f, () => Everyone(role => InTheMiddle[role], 0.25f));
+        Look(62.05f, 72f, 0.4f, () => Everyone(role => InTheMiddle[role], 0.25f));
         clock.Add(73.40f, () => Everyone(role => role == PartyRole.OffTank ? new Vector2(TankInFront + 0.8f, 0f) : null, 0.1f));
         clock.Add(75.00f, () => Provoke(PartyRole.OffTank));
         clock.Add(82.00f, () =>
@@ -146,7 +146,7 @@ public sealed partial class DsrP2KingThordanLpduAi : IScenarioAi<DsrP2KingThorda
             if (Living(PartyRole.MainTank) is { } tank && !tank.ActiveStatuses.Any(status => status.StatusId == P2StatusId.SlashingResistanceDown))
                 Provoke(PartyRole.MainTank);
         });
-        clock.Add(82.30f, () => Everyone(role => role == PartyRole.OffTank ? InTheMiddle[role] : null, 0.1f));
+        Look(82.30f, 88.50f, 0.3f, () => Everyone(role => role == PartyRole.OffTank && state.Thordan?.Target != Living(role) ? InTheMiddle[role] : null, 0.1f));
     }
 
     private void Provoke(PartyRole role)
@@ -202,7 +202,11 @@ public sealed partial class DsrP2KingThordanLpduAi : IScenarioAi<DsrP2KingThorda
     private void Everyone(Func<PartyRole, Vector2?> spot, float jitter, bool sprint = false)
     {
         foreach (var role in PerRole.All)
-            if (IsABot(role) && Living(role) is not null && spot(role) is { } to) SendTo(role, to, jitter, sprint);
+        {
+            if (!IsABot(role) || Living(role) is not { } member) continue;
+            if (member.MovementLocked) sentTo.Remove(role);
+            else if (spot(role) is { } to) SendTo(role, to, jitter, sprint);
+        }
     }
 
     private void SendTo(PartyRole role, Vector2 spot, float jitter, bool sprint = false)

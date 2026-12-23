@@ -13,9 +13,11 @@ public sealed partial class DsrP2KingThordanLpduAi
     private const float PairsOut = 10.9f;
     private const float WallRun = 19.7f;
     private const float RidesFrom = 2.3f;
-    private const float InnerTowerSpotOut = 4.2f;
+    private const float InnerTowerSpotOut = 3.6f;
     private const float OuterTowerSpotOut = 18.8f;
+    private const float PastTheFire = 13f;
     private const float KeepsBehindTheOtherBy = 38f;
+    private const float ShortestRun = 96f;
     private const float ClearOfAComet = 5.9f;
     private const float AStepRound = 15f;
 
@@ -24,7 +26,7 @@ public sealed partial class DsrP2KingThordanLpduAi
     private Dictionary<PartyRole, int> iceAt = [];
     private Dictionary<PartyRole, DsrP2Tower> towerOf = [];
     private Dictionary<PartyRole, int> secondAt = [];
-    private readonly Dictionary<PartyRole, (float From, float Scale)> runs = [];
+    private readonly Dictionary<PartyRole, (float From, float Turn)> runs = [];
     private Vector2? humanStood;
     private int wavesRun;
 
@@ -111,20 +113,30 @@ public sealed partial class DsrP2KingThordanLpduAi
     private void TakeTheFirstTowers()
     {
         if (Human is { } human && towerOf.ContainsKey(human) && HeadsFor(human) is { } theirs) Swap(towerOf, human, theirs);
-        Everyone(role => towerOf.TryGetValue(role, out var tower) ? TowerSpot(tower) : null, 0.12f);
+        Everyone(role => towerOf.TryGetValue(role, out var tower) ? OnTheWayTo(tower, At(Living(role))) : null, 0.12f);
     }
+
+    private static Vector2 OnTheWayTo(DsrP2Tower tower, Vector2 stands)
+        => tower.Quadrant is { } quadrant && stands.Length() < PastTheFire - 0.4f ? Polar(quadrant * 90f, PastTheFire) : TowerSpot(tower);
 
     private DsrP2Tower? HeadsFor(PartyRole human)
     {
         var stands = At(Living(human));
+        var way = humanStood is { } stood ? stands - stood : Vector2.Zero;
         var stopped = StoppedSinceTheLastLook(stands);
         var nearest = state.Towers.OrderBy(tower => Vector2.Distance(stands, Flat(tower.Position))).First();
-        if (stopped && Vector2.Distance(stands, Flat(nearest.Position)) < 3.2f) return nearest;
-        var from = Polar(iceAt[human] * 90f, PairsOut);
-        var went = stands - from;
-        if (went.Length() is < 2.5f or > 9.5f || Vector2.Dot(went, from) <= 0f) return null;
-        return OuterTowersOf(human).Where(tower => Vector2.Dot(Vector2.Normalize(went), Vector2.Normalize(TowerSpot(tower) - from)) > 0.9f)
-            .Cast<DsrP2Tower?>().FirstOrDefault();
+        if (stopped) return Vector2.Distance(stands, Flat(nearest.Position)) < 3.2f ? nearest : null;
+        var outward = Vector2.Dot(way, stands) > 0f && stands.Length() > PastTheFire - 0.5f;
+        var candidates = state.Towers.Where(tower => (tower.Quadrant is not null) == outward).ToList();
+        if (candidates.Count == 0 || way.Length() < 0.6f || !outward && Vector2.Dot(way, stands) > 0f && stands.Length() > 5f) return null;
+        var heads = candidates.OrderByDescending(tower => Towards(tower, stands, way)).First();
+        return Towards(heads, stands, way) > 0.985f ? heads : null;
+    }
+
+    private static float Towards(DsrP2Tower tower, Vector2 stands, Vector2 way)
+    {
+        var to = TowerSpot(tower) - stands;
+        return to.Length() < 0.3f ? 1f : Vector2.Dot(Vector2.Normalize(to), Vector2.Normalize(way));
     }
 
     private bool StoppedSinceTheLastLook(Vector2 stands)
@@ -152,10 +164,11 @@ public sealed partial class DsrP2KingThordanLpduAi
                 var from = Bearing(At(member));
                 var other = Living(prey.First(one => one != role));
                 var ahead = other is null ? 360f : (Turn(from, Bearing(At(other))) + 360f) % 360f;
-                runs[role] = (from, MathF.Min(1f, (ahead - KeepsBehindTheOtherBy) / RunTurns[^1]));
+                runs[role] = (from, MathF.Max(ShortestRun, ahead - KeepsBehindTheOtherBy));
             }
             if (wave + 1 >= RunTurns.Count || !runs.TryGetValue(role, out var run)) continue;
-            Send(role, Polar(NextStop(run.From + RunTurns[wave + 1] * run.Scale, wave + 1), WallRun), 0.04f);
+            var turn = run.Turn >= RunTurns[^1] ? RunTurns[wave + 1] : run.Turn * (wave + 1) / (RunTurns.Count - 1);
+            Send(role, Polar(NextStop(run.From + turn, wave + 1), WallRun), 0.04f);
         }
     }
 

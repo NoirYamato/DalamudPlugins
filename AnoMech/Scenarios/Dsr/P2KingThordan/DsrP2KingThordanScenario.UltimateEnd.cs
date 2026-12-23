@@ -23,7 +23,7 @@ public sealed partial class DsrP2KingThordanScenario
         clock.Add(151.05f, () =>
         {
             keepsHisFacing = true;
-            ThordanAppears(P2Geometry.ThordanAtTheEdge, SpawnVisibility.Visible, fights: false);
+            ThordanAppears(P2Geometry.ThordanAtTheEdge, fights: false);
         });
         clock.Add(151.30f, () => world.Map.DirectorUpdate(DirectorCheckpoint, 0x0, P2DirectorStep.UltimateEnd));
         clock.Add(151.38f, () => DsrKnights.OnceThere(world, thordan, () =>

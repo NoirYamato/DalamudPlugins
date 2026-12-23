@@ -12,7 +12,7 @@ namespace AnoMech.Scenarios.Dsr.P2KingThordan;
 // Frostbite: no death, but it fails the run. One per run.
 public sealed class DsrP2Puddles(SimWorld world)
 {
-    // Long enough to walk out of the ice that has just come up under one's own feet.
+    // UNVERIFIED: how soon each hurts. The ice leaves long enough to walk out of what has just come up under one's own feet.
     private const float FireHurtsAfter = 1.4f;
     private const float IceHurtsAfter = 2.3f;
     private const float Lasts = 60f;
