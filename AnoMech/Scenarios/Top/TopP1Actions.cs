@@ -10,8 +10,7 @@ using static AnoMech.Scenarios.Top.TopP1Constants;
 namespace AnoMech.Scenarios.Top;
 
 // NoirMech's TOP P1 actions, kept out of TopActions so upstream release merges stay clean. Death reasons describe the
-// fight, never a strat's spots. UNVERIFIED: no damage values are known, so the flames, the puddles and the lines kill
-// on their own.
+// fight, never a strat's spots.
 public static class TopP1Actions
 {
     private static readonly VulnSpec MagicVulns = VulnSpec.None
@@ -26,11 +25,12 @@ public static class TopP1Actions
 
     public static readonly EnemyAction AutoAttack = new(P1ActionId.AutoAttack) { Cast = new() { FaceTarget = false } };
 
-    // A tower takes whoever stands in it and leaves Twice-come Ruin; a second Ruin hit while it lasts kills. A soak
-    // also ends its player's Looper and number.
+    // A tower takes only whoever still carries a Looper, leaves Twice-come Ruin and ends the Looper and the number; a
+    // second Ruin hit while it lasts kills. Anyone else in it is not hit.
     public static readonly EnemyAction StorageViolation = new(ActionId.StorageViolationSolo)
     {
         Cast = new() { AnimationLock = 1.1f },
+        Area = new() { AdjustTargets = (_, hits) => hits.Where(hit => hit.HasStatus(StatusId.Looper)).ToList() },
         Timing = new() { DamageDelay = 0.63f },
         Effects =
         [
@@ -39,7 +39,7 @@ public static class TopP1Actions
             RemoveStatus(StatusId.Looper),
             .. P1StatusId.InLine.Select(id => RemoveStatus(id)),
         ],
-        DeathExplanation = "Soaked a tower while still carrying Twice-come Ruin from a tower or a Blaster",
+        DeathExplanation = "Soaked a tower while still carrying Twice-come Ruin from a Blaster",
     };
 
     public static readonly EnemyAction Obliteration = new(ActionId.StorageViolationObliteration)
@@ -47,11 +47,10 @@ public static class TopP1Actions
         Cast = new() { AnimationLock = 1.1f },
         Timing = new() { DamageDelay = 0.67f },
         Effects = [Damage(MagicVulns, Lethal)],
-        DeathExplanation = "A tower went off with nobody in it",
+        DeathExplanation = "A tower went off with nobody in it who still carried a Looper",
     };
 
-    // Each tether's holder is blasted 15 y round as its tower round goes off. UNVERIFIED that the fight's Blaster
-    // leaves no Magic Vulnerability Up here: only Twice-come Ruin and HP Penalty show.
+    // Each tether's holder is blasted 15 y round as its tower round goes off.
     public static readonly EnemyAction Blaster = new(ActionId.Blaster_7B0A)
     {
         Cast = new() { AnimationLock = 1.1f },
@@ -65,28 +64,36 @@ public static class TopP1Actions
         DeathExplanation = "Hit by Blaster while still carrying Twice-come Ruin from a tower or a Blaster",
     };
 
-    // The first pair of flames, then every pair after it 30 degrees on.
-    public static readonly EnemyAction FlameThrowerFirst = FlameThrowerPair(ActionId.FlameThrower_7B0D);
+    // A flame or a puddle kills anyone but a tank, and a tank still carrying a missile's or a beam's vulnerability; a
+    // tank who lives is left with Damage Down.
+    private static IEnemyActionEffect[] ATankLivesThroughOne =>
+    [
+        Damage(MagicVulns, TankBuster),
+        ApplyStatus(P1StatusId.DamageDown, P1Duration.DamageDown, delayToEffectResult: true),
+    ];
 
-    public static readonly EnemyAction FlameThrower = FlameThrowerPair(ActionId.FlameThrower);
+    // The first pair of flames shows for its whole bar, and every pair after it, 30 degrees on, only as the last goes off.
+    public static readonly EnemyAction FlameThrowerFirst = FlameThrowerPair(ActionId.FlameThrower_7B0D, showsAfter: 0f);
 
-    private static EnemyAction FlameThrowerPair(uint actionId) => new(actionId)
+    public static readonly EnemyAction FlameThrower = FlameThrowerPair(ActionId.FlameThrower, P1Duration.FlameShowsAfter);
+
+    private static EnemyAction FlameThrowerPair(uint actionId, float showsAfter) => new(actionId)
     {
+        Cast = new() { OmenDelay = showsAfter },
         Area = new() { Size = MathF.PI / 6f },
-        Effects = [Damage(Lethal)],
+        Effects = ATankLivesThroughOne,
         DeathExplanation = "Hit by Flame Thrower: each pair goes off along the cones shown, 30 degrees on from the last",
     };
 
-    // UNVERIFIED that one puddle kills: it hurts, and the fight drops one under everyone every two seconds.
     public static readonly EnemyAction BallisticImpact = new(ActionId.BallisticImpact)
     {
-        Effects = [Damage(Lethal)],
+        Effects = ATankLivesThroughOne,
         DeathExplanation = "Stood in a Ballistic Impact puddle: one drops under everyone every two seconds",
     };
 
-    // UNVERIFIED: the missile's and the beam's damage delays.
     public static readonly EnemyAction GuidedMissile = new(ActionId.GuidedMissileKyrios)
     {
+        Timing = new() { DamageDelay = 0.62f },
         Effects =
         [
             OnTarget(
@@ -103,6 +110,7 @@ public static class TopP1Actions
     // Who a beam kills is the scenario's: too few in it, a player in two, or a missile's target in one.
     public static readonly EnemyAction CondensedBeam = new(ActionId.CondensedWaveCannonKyrios)
     {
+        Timing = new() { DamageDelay = 0.36f },
         Effects =
         [
             Damage(),
@@ -112,6 +120,7 @@ public static class TopP1Actions
 
     public static readonly EnemyAction WaveCannonKyrios = new(ActionId.WaveCannonKyrios)
     {
+        Timing = new() { DamageDelay = 0.49f },
         Effects =
         [
             OnTarget(
@@ -123,10 +132,10 @@ public static class TopP1Actions
     };
 
     // Its cones go at the two farthest from Omega, five in a row: only a tank lives through them, under its
-    // invulnerability, asked of a human tank only with "Require tank mitigation" on. UNVERIFIED: the cones' 60-degree
-    // half-angle (the sheet has no omen for them).
+    // invulnerability, whichever tank job it is, asked of a human tank only with "Require tank mitigation" on.
     public static readonly EnemyAction DiffuseWaveCannon = new(ActionId.DiffuseWaveCannonKyrios)
     {
+        Timing = new() { DamageDelay = 0.53f },
         Area = new() { Size = MathF.PI / 3f },
         Effects = [Damage(Invulnerable, TankBuster.MinMit(1f))],
         DeathExplanation = "Diffuse Wave Cannon Kyrios goes at the two farthest from Omega: only a tank takes it, under its invulnerability",

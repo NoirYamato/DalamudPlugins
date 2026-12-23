@@ -14,6 +14,27 @@ public static class TopP1Constants
     public const byte ArenaMapEffect = 0x09;
     public const uint ArenaMapEffectState = 0x00020001;
 
+    public static class P1MapEffect
+    {
+        // As he leaves for P2.
+        public const uint TheArenaPieceGoes = 0x00080004;
+        public const byte PhaseTwosPiece = 0x0A;
+        public const uint PhaseTwosPieceComes = 0x00020001;
+    }
+
+    // UNVERIFIED what either looks like: his form from Pantokrator until he leaves.
+    public static class P1ModelState
+    {
+        public const byte Pantokrator = 5;
+    }
+
+    public static class P1AnimationState
+    {
+        public const byte Slot = 0;
+        public const byte Pantokrator = 1;
+        public const byte PantokratorAtSpawn = 1;                   // a spawn packs 4 bits a slot
+    }
+
     public static class P1ActionId
     {
         public const uint AutoAttack = 31741;
@@ -28,6 +49,7 @@ public static class TopP1Constants
     {
         public const ushort ThirdInLine = 3006;
         public const ushort FourthInLine = 3451;
+        public const ushort DamageDown = 2911;
 
         public static readonly ushort[] InLine =
             [TopConstants.StatusId.FirstInLine, TopConstants.StatusId.SecondInLine, ThirdInLine, FourthInLine];
@@ -56,6 +78,8 @@ public static class TopP1Constants
         public static readonly float[] TowerSetB = [76f, 166f, 256f, 346f];
         public const float MissileRadius = 5f;
         public const float BallisticImpactRadius = 5f;
+        // Where he stands facing south until the pull.
+        public static readonly System.Numerics.Vector3 OmegaWaits = new(0f, 0f, -10f);
     }
 
     public static class P1Duration
@@ -66,6 +90,9 @@ public static class TopP1Constants
         public const float HpPenalty = 9f;
         public const float WaveCannonVulnerability = 9.96f;
         public const float BeamVulnerability = 1.96f;
+        public const float DamageDown = 180f;
+        // Each flame pair but the first shows only this long into its bar, as the pair before it goes off.
+        public const float FlameShowsAfter = 2f;
     }
 
     public static class P1Rules

@@ -23,6 +23,9 @@ public sealed class TopP1OmegaStateOverrides
     // Each Program Loop round's two tower bearings, degrees clockwise from north.
     internal IReadOnlyList<(float A, float B)>? TowerPairs { get; set; }
 
+    // Every seat in the order Program Loop's tethers go to them, the first two as they appear.
+    internal IReadOnlyList<PartyRole>? TethersGoTo { get; set; }
+
     // Each seat's number, 1 to 4, in PerRole.All's order.
     internal IReadOnlyList<int>? ProgramLoopPin { get; set; }
     internal IReadOnlyList<int>? PantokratorPin { get; set; }

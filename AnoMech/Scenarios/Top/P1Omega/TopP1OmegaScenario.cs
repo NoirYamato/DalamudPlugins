@@ -13,13 +13,14 @@ using Actions = AnoMech.Scenarios.Top.TopP1Actions;
 
 namespace AnoMech.Scenarios.Top.P1Omega;
 
-// TOP P1, Omega, from the pull to his fall into P2: Program Loop, Pantokrator and the two Wave Cannons. No health or
-// enmity is played: he stands in the middle on the main tank's seat and falls on the fight's clock, and Atomic Ray,
+// TOP P1, Omega, from the pull to his leaving for P2: Program Loop, Pantokrator and the two Wave Cannons. No health or
+// enmity is played: he walks to the middle on the main tank's seat and leaves on the fight's clock, and Atomic Ray,
 // the enrage, isn't played. The phase's clock runs from the pull; Program Loop's bar is cast 10.53 s in.
 //
-// Program Loop gives each player a number, two of each, with a Looper that runs out a little after its tower round:
-// round k's two towers take the #k players, whose soak ends their Looper, and the two tethers to Omega Blast whoever
-// holds them as the round goes off, round 1's on the #3s and each next on whoever took it off the last. Pantokrator
+// Program Loop gives each player a number, two of each, with a Looper that runs out a little after its tower round.
+// Round k's two towers take the #k players: a tower sees only those who still carry their Looper, and the soak ends it.
+// The two tethers to Omega start on two random players and pass to whoever steps into them, and Blast whoever holds
+// them as each round goes off. He keeps the way he faced from his last swing until the last round is over. Pantokrator
 // gives each a number again: a missile on the #k and a beam on the #(k+2) every six seconds, under two flames from the
 // middle turning 30 degrees every two seconds and a puddle under everyone every two seconds. Then Wave Cannon Kyrios
 // lines on three non-tanks and the other three, with five Diffuse Wave Cannon cones at the two farthest from him.
@@ -30,13 +31,19 @@ public sealed class TopP1OmegaScenario : IScenario, IStartsFromAPart
     private const float TargetableAt = 0.5f;
     public const float NumbersAt = 15.27f;
     private const float ArenaPieceAt = 16.56f;
+    private const float WalksInAt = 0.6f;
+    private const float WalksInAtSpeed = 3f;
+
+    // He turns with his target only outside these: from his last swing to Program Loop's end, and from Pantokrator's bar on.
+    private const float KeepsHisFacingFrom = 19.7f;
+    private const float TurnsToHisTargetFrom = 58.8f;
 
     // He swings at his target from before Program Loop, holds through its bar and swings twice after it.
     private static readonly float[] SwingsAt = [3.41f, 6.44f, 9.47f, 16.52f, 19.55f];
     // UNVERIFIED: his auto-attack's reach past both hitboxes.
     private const float AutoAttackReach = 3.5f;
 
-    public static readonly float[] TowersShownAt = [18.41f, 27.48f, 36.42f, 45.47f];
+    public static readonly float[] TowersShownAt = [18.81f, 27.89f, 36.84f, 45.87f];
     public static readonly float[] TowersGoOffAt = [28.68f, 37.71f, 46.70f, 55.70f];
     public const float TethersAt = 20.58f;
     private const float BlasterBarAt = 20.67f;
@@ -46,6 +53,7 @@ public sealed class TopP1OmegaScenario : IScenario, IStartsFromAPart
     private const float PantokratorAt = 63.84f;
     private const float PantokratorNumbersAt = 68.84f;
     private const float MissilesAndBeamsAt = 68.94f;
+    private const float PantokratorFormAt = 69.30f;
     public static readonly float[] SnapsAt = [80.94f, 86.93f, 92.92f, 98.92f];
     public const float FlamePairsFrom = 70.96f;
     public const float FlamePairsApart = 2f;
@@ -56,7 +64,8 @@ public sealed class TopP1OmegaScenario : IScenario, IStartsFromAPart
     public static readonly float[] WaveCannonMarksAt = [102.62f, 111.62f];
     public static readonly float[] WaveCannonsAt = [107.64f, 116.65f];
     public static readonly float[] DiffuseConesAt = [107.64f, 109.70f, 111.80f, 113.85f, 115.93f];
-    public const float OmegaFalls = 117.03f;
+    // UNVERIFIED: when he leaves is the party's doing; the sim's pick is the middle of the logs'.
+    public const float OmegaLeaves = 117.03f;
 
     // A beam's line: the fight's 50 x 6 from the middle toward its player.
     private const float BeamHalfWidth = 3f;
@@ -95,18 +104,25 @@ public sealed class TopP1OmegaScenario : IScenario, IStartsFromAPart
         clock = new PhaseClock(world.Events, state.StartsAt);
         tethers.Clear();
 
+        // A later start has him targetable, turned and in his form from the spawn itself: the client drops an actor
+        // control sent before it has the actor.
+        var pull = state.StartsWith == TopP1OmegaPart.ProgramLoop;
+        var inHisForm = state.StartsWith == TopP1OmegaPart.WaveCannon;
         omega = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: OmegaBase,
             NameId: BNpcNameId.OmegaBeetle,
             Level: 90,
-            Targetable: false,
+            Targetable: !pull,
             EnemyList: EnemyListMode.Always,
             Visibility: SpawnVisibility.Visible,
-            Placement: new Placement(Vector3.Zero, 0f)));
+            Placement: pull ? new Placement(P1Geometry.OmegaWaits, 0f) : new Placement(Vector3.Zero, MathF.PI),
+            ModelState: inHisForm ? P1ModelState.Pantokrator : (byte)0,
+            AnimationState: inHisForm ? P1AnimationState.PantokratorAtSpawn : (byte)0));
         omega?.SetProvokable(true);
         state.Omega = omega;
+        state.Tethers = tethers;
 
-        if (state.StartsWith != TopP1OmegaPart.ProgramLoop) world.Events.Add(0f, PickUpMidPhase);
+        if (!pull) world.Events.Add(0f, PickUpMidPhase);
 
         strat = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<TopP1OmegaState>)AiStrats[idx] : null;
         strat?.Run(state, world);
@@ -125,8 +141,11 @@ public sealed class TopP1OmegaScenario : IScenario, IStartsFromAPart
             if (LivingOrNext(PartyRole.MainTank) is { } next) it.SetTarget(next, follow: false);
             return;
         }
-        it.KeepFacing(target);
+        it.KeepFacing(TurnsWithHisTarget(clock.Now) ? target : null);
     }
+
+    private static bool TurnsWithHisTarget(float now)
+        => now < KeepsHisFacingFrom || (now >= TurnsToHisTargetFrom && now < PantokratorAt);
 
     public void OnStatusLost(StatusLost lost)
     {
@@ -138,6 +157,7 @@ public sealed class TopP1OmegaScenario : IScenario, IStartsFromAPart
     {
         clock.Add(OpeningTalkAt, () => omega?.BattleTalk(P1BattleTalkId.Opening, P1BattleTalkId.DurationMs));
         clock.Add(TargetableAt, () => omega?.SetTargetable(true));
+        clock.Add(WalksInAt, () => omega?.MoveTo(Vector3.Zero, WalksInAtSpeed));
         foreach (var at in SwingsAt) clock.Add(at, Swing);
         clock.Add(ProgramLoopCast, () => omega?.Cast(P1ActionId.ProgramLoop));
         clock.Add(NumbersAt, GiveProgramLoopNumbers);
@@ -149,7 +169,7 @@ public sealed class TopP1OmegaScenario : IScenario, IStartsFromAPart
             foreach (var bearing in new[] { a, b }) Tower(bearing, TowersShownAt[k], TowersGoOffAt[k]);
             clock.Add(BlastersAt[k], () => Blast(k));
         }
-        clock.Add(TethersAt, TetherTheTwoClosest);
+        clock.Add(TethersAt, TetherTheFirstTwo);
         clock.Add(BlasterBarAt, () => omega?.Cast(P1ActionId.BlasterBar));
     }
 
@@ -183,17 +203,22 @@ public sealed class TopP1OmegaScenario : IScenario, IStartsFromAPart
         clock.Add(goesOffAt, () =>
         {
             if (tower is { } it)
-                omega?.CastFromHelper(it.Occupants < 1 ? Actions.Obliteration : Actions.StorageViolation,
+            {
+                var soaked = world.Party.Find.InsideCircle(it.Position, P1Geometry.TowerRadius)
+                    .Any(member => member.HasStatus(StatusId.Looper));
+                omega?.CastFromHelper(soaked ? Actions.StorageViolation : Actions.Obliteration,
                     at: new Placement(it.Position, 0f));
+            }
             tower?.Despawn();
             timer?.Despawn();
         });
     }
 
-    private void TetherTheTwoClosest()
+    // Whoever stands in one's line takes it from there.
+    private void TetherTheFirstTwo()
     {
         if (omega is not { } it) return;
-        foreach (var member in world.Party.Find.ClosestN(it.Position, 2))
+        foreach (var member in state.TethersGoTo.Select(world.Party.Get).OfType<SimCharacter>().Where(member => member.IsAlive()).Take(2))
             tethers.Add(world.Tether(End.Passable(member), it, TetherId.PassableTether));
     }
 
@@ -213,9 +238,18 @@ public sealed class TopP1OmegaScenario : IScenario, IStartsFromAPart
     private void Pantokrator()
     {
         clock.Add(PantokratorTalkAt, () => omega?.BattleTalk(P1BattleTalkId.Pantokrator, P1BattleTalkId.DurationMs));
-        clock.Add(PantokratorAt, () => omega?.Cast(P1ActionId.Pantokrator));
+        clock.Add(PantokratorAt, () =>
+        {
+            omega?.Cast(P1ActionId.Pantokrator);
+            if (omega is { } it) state.FlamesFollow(BearingOf(it.Rotation));
+        });
         clock.Add(PantokratorNumbersAt, GivePantokratorNumbers);
         clock.Add(MissilesAndBeamsAt, GiveMissilesAndBeams);
+        clock.Add(PantokratorFormAt, () =>
+        {
+            omega?.SetModelState(P1ModelState.Pantokrator);
+            omega?.SetAnimationState(P1AnimationState.Slot, P1AnimationState.Pantokrator);
+        });
         for (var pair = 0; pair < TopP1OmegaState.FlamePairs; pair++)
         {
             var m = pair;
@@ -243,7 +277,7 @@ public sealed class TopP1OmegaScenario : IScenario, IStartsFromAPart
         {
             if (world.Party.Get(seat) is not { } member || !member.IsAlive()) continue;
             var n = state.PantokratorNumber(seat);
-            var beam = n % 4;
+            var beam = (n + 1) % 4;
             member.AddStatus(P1StatusId.Missile[n - 1], 12f + 6f * (n - 1));
             member.AddStatus(P1StatusId.Beam[beam], 12f + 6f * beam);
         }
@@ -306,7 +340,15 @@ public sealed class TopP1OmegaScenario : IScenario, IStartsFromAPart
         clock.Add(WaveCannonMarksAt[1], () => Mark(state.WaveCannonSecond));
         clock.Add(WaveCannonsAt[1], () => WaveCannons(state.WaveCannonSecond));
         foreach (var at in DiffuseConesAt) clock.Add(at, DiffuseCones);
-        clock.Add(OmegaFalls, () => omega?.Defeat(3f));
+        clock.Add(OmegaLeaves, () =>
+        {
+            omega?.SetTargetable(false);
+            omega?.SetModelState(0);
+            omega?.SetAnimationState(P1AnimationState.Slot, 0);
+            world.Map.AddEffect(P1MapEffect.TheArenaPieceGoes, ArenaMapEffect);
+        });
+        clock.Add(OmegaLeaves + 0.09f, () => Warps.OutAndAway(world, omega));
+        clock.Add(OmegaLeaves + 1.16f, () => world.Map.AddEffect(P1MapEffect.PhaseTwosPieceComes, P1MapEffect.PhaseTwosPiece));
     }
 
     private void Mark(IReadOnlyList<PartyRole> seats)
@@ -340,11 +382,10 @@ public sealed class TopP1OmegaScenario : IScenario, IStartsFromAPart
         it.Cast(Actions.AutoAttack, target);
     }
 
-    // A later start: Omega up on the main tank with the arena's piece in place, and at Pantokrator the last tower
-    // round's Twice-come Ruin on its soakers and Blaster's Ruin and HP Penalty on the last tethers' holders.
+    // A later start: the arena's piece in place, and at Pantokrator the last tower round's Twice-come Ruin on its
+    // soakers and Blaster's Ruin and HP Penalty on the last tethers' holders.
     private void PickUpMidPhase()
     {
-        omega?.SetTargetable(true);
         SetTheArenaPiece();
         if (state.StartsWith != TopP1OmegaPart.Pantokrator) return;
         var lastRound = TopP1OmegaState.Rounds - 1;
@@ -372,8 +413,10 @@ public sealed class TopP1OmegaScenario : IScenario, IStartsFromAPart
         return PerRole.All.Select(world.Party.Get).OfType<SimCharacter>().FirstOrDefault(other => other.IsAlive());
     }
 
-    // A bearing in degrees clockwise from north, as the rotation that faces it (rotation 0 faces south).
+    // A bearing in degrees clockwise from north, as the rotation that faces it (rotation 0 faces south), and back.
     private static float FacingTo(float bearing) => MathF.PI - bearing * MathF.PI / 180f;
+
+    private static float BearingOf(float rotation) => 180f - rotation * 180f / MathF.PI;
 
     public static Vector3 OnTheRing(float bearing, float radius)
     {
