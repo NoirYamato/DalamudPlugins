@@ -45,9 +45,10 @@ public sealed class DsrP6WrothFlamesScenario : IScenario
     private readonly List<Vector3> burningFires = new();
 
     // The whole phase plays this drill's orbs, fires, flames and Hot Wing or Tail as its own: from Attach on, on its
-    // dragons and its roll, with its own Flame Blast and Entangled Pyre.
+    // dragons and its roll, with its own Flame Blast and Entangled Pyre, and its own reach for the fires.
     internal EnemyAction FlameBlastAction { get; init; } = Actions.FlameBlast;
     internal EnemyAction EntangledPyreAction { get; init; } = Actions.EntangledPyre;
+    internal float FiresReach { get; init; } = FireReach;
 
     internal void Attach(SimWorld itsWorld, DsrP6WrothFlamesState itsState, SimEnemy? itsNidhogg)
     {
@@ -207,7 +208,7 @@ public sealed class DsrP6WrothFlamesScenario : IScenario
 
     internal void BleedWhoeverStandsInAFire()
     {
-        foreach (var member in world.Party.ActiveMembers().Where(m => m.IsAlive() && burningFires.Any(f => Vector3.Distance(m.Position, f) <= FireReach)).ToList())
+        foreach (var member in world.Party.ActiveMembers().Where(m => m.IsAlive() && burningFires.Any(f => Vector3.Distance(m.Position, f) <= FiresReach)).ToList())
         {
             member.AddStatus(StatusId.Bleeding, 30f);
             member.DieOfStatus(StatusId.Bleeding, "stood in an Akh Morn fire; keep walking after each hit");

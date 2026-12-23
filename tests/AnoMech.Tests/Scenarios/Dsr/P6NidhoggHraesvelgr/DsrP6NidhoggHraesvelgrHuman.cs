@@ -28,7 +28,7 @@ internal sealed class DsrP6NidhoggHraesvelgrHuman
 
     private const float WalkSpeed = 6f, SprintSpeed = 7.8f, SprintsWalksOf = 7f;
 
-    private static readonly float[] AkhMornLeaves = [77.9f, 79.4f, 82.0f];
+    private static readonly float[] AkhMornLeaves = [77.6f, 79.15f, 80.7f, 81.95f];
 
     private readonly DsrP6HumanPlay play;
     private readonly HashSet<string> problems = [];
@@ -91,9 +91,9 @@ internal sealed class DsrP6NidhoggHraesvelgrHuman
             < 51.5f => Aside(UnderTheFirstWing()),
             < 60.0f => RoundTheVow(me, 0),
             < 69.8f => Aside(Vector2.Zero, 0.5f),
-            < 82.6f => Aside(AkhMorn(seen), 0.5f),
+            < 84.4f => Aside(AkhMorn(seen), 0.5f),
             < 90.1f => Aside(OnTheFlameLine(), 0.5f),
-            < 94.0f => RoundTheVow(me, 1),
+            < 96.2f => RoundTheVow(me, 1),
             < 106.5f => InItsStack(),
             < 113.3f => Aside(Gathers()),
             < 119.6f => Aside(UnderTheSecondWing()),
@@ -193,8 +193,9 @@ internal sealed class DsrP6NidhoggHraesvelgrHuman
         var (x, z) = AkhMornLeaves.Count(leaves => seen >= leaves) switch
         {
             0 => (20f, 14f),
-            1 => (12.5f, 14f),
-            2 => (-1f, 9.5f),
+            1 => (11.5f, 14f),
+            2 => (3f, 12.5f),
+            3 => (-2.5f, 12f),
             _ => (-0.4f, 1.6f),
         };
         return new Vector2(state.WrothFlames.CauterizeLane < 0 ? x : -x, z * ThirdWaveSide);

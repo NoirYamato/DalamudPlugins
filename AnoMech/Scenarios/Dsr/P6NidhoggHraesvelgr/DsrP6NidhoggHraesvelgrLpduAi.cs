@@ -23,9 +23,11 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
     private const float FireClearance = 7f;
     private const float VowClearance = 6.5f;
     private const float VowSteppedOff = 7.2f;
+    private const float TakerSteppedOff = 5.9f;
     private const float StacksApart = 10.9f;
     private const float ClearlyElsewhere = 3f;
     private const float SprintsFrom = 5f;
+    private const float InsideTheWalls = 20.5f;
 
     private static readonly Vector2 PairSouthWest = new(-5.4f, 17.8f);
     private static readonly Vector2 PairSouthEast = new(5.3f, 17.8f);
@@ -49,12 +51,14 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
     private PhaseClock clock = null!;
     private AiManager ai = null!;
     private readonly Plan sentTo = [];
+    private readonly Plan stoodAt = [];
 
     public void Run(DsrP6NidhoggHraesvelgrState itsState, SimWorld itsWorld)
     {
         state = itsState;
         world = itsWorld;
         sentTo.Clear();
+        stoodAt.Clear();
         ai = new AiManager(world);
         clock = new PhaseClock(world.Events, state.StartsAt, state.EndsAt);
         var moves = new PhaseMoves(ai, clock);
@@ -76,9 +80,10 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
 
         Go(moves, 61.0f, () => Stacked(Vector2.Zero));
         Go(moves, 69.9f, () => Stacked(AkhMornSpot(20f, 14.1f)), jitter: 0.05f);
-        Go(moves, 77.95f, () => Stacked(ClearOfFires(AkhMornSpot(12.5f, 14.2f))), jitter: 0.05f);
-        Go(moves, 79.45f, () => Stacked(ClearOfFires(AkhMornSpot(-1f, 9.5f))), jitter: 0.05f, sprint: true);
-        Go(moves, 82.05f, () => Stacked(ClearOfFires(AkhMornSpot(-0.4f, 1.6f))), jitter: 0.05f, sprint: true);
+        Go(moves, 77.6f, () => Stacked(ClearOfFires(AkhMornSpot(11.5f, 14.2f))), jitter: 0.05f);
+        Go(moves, 79.15f, () => Stacked(ClearOfFires(AkhMornSpot(3f, 12.5f))), jitter: 0.05f);
+        Go(moves, 80.7f, () => Stacked(ClearOfFires(AkhMornSpot(-2.5f, 12f))), jitter: 0.05f);
+        Go(moves, 81.95f, () => Stacked(ClearOfFires(AkhMornSpot(-0.4f, 1.6f))), jitter: 0.05f);
         Go(moves, 84.4f, FlameLine, sprint: true);
         Follow(86.4f, 88.3f, () => MakingWayForHumans(FlameLine(), role => state.WrothFlames.Flame[role]));
 
@@ -410,8 +415,9 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
             at = Stands(taker);
             Send(holder, at);
         }
-        var stoodInFor = clock.Now > passesAt - 1.3f && PerRole.All.Any(role => role != holder && role != taker && Human(role)
-            && world.Party.Get(role) is { } human && !StillAtones(human, pass) && Vector2.Distance(Stands(role), at) < 4.5f);
+        var stoodInFor = clock.Now > passesAt - 1.6f && PerRole.All.Any(role => role != holder && role != taker && GoesTo(role, at)
+            && world.Party.Get(role) is { } human && !StillAtones(human, pass));
+        foreach (var role in PerRole.All) stoodAt[role] = Stands(role);
         foreach (var role in PerRole.All)
         {
             if (role == holder || Human(role)) continue;
@@ -422,10 +428,20 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
             }
             var bound = sentTo.GetValueOrDefault(role, Stands(role));
             var off = bound - at;
-            if (off.Length() >= VowClearance) continue;
-            Send(role, at + (off.LengthSquared() > 0.01f ? Vector2.Normalize(off) : Vector2.UnitY) * VowSteppedOff);
+            if (off.Length() >= (role == taker ? TakerSteppedOff - 0.1f : VowClearance)) continue;
+            Send(role, SteppedOff(bound, at, role == taker ? TakerSteppedOff : VowSteppedOff));
         }
     }
+
+    private bool GoesTo(PartyRole role, Vector2 at)
+    {
+        var away = Vector2.Distance(Stands(role), at);
+        return Human(role) && away < 6f && stoodAt.TryGetValue(role, out var before) && away < Vector2.Distance(before, at) + 0.05f;
+    }
+
+    private static Vector2 SteppedOff(Vector2 bound, Vector2 at, float away)
+        => Enumerable.Range(0, 24).Select(nth => at + Around(nth, 24) * away)
+            .Where(spot => MathF.Max(MathF.Abs(spot.X), MathF.Abs(spot.Y)) < InsideTheWalls).MinBy(spot => Vector2.Distance(spot, bound));
 
     private static Vector2 Side(Vector2 spot, float south) => spot with { Y = spot.Y * south };
 

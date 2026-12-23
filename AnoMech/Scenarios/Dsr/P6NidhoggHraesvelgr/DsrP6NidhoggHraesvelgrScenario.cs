@@ -64,6 +64,8 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario : IScenario, IStartsF
     {
         FlameBlastAction = Actions.FlameBlast,
         EntangledPyreAction = Actions.EntangledPyre,
+        // UNVERIFIED: players leave with little more than this between them and a fire that burns, and take nothing.
+        FiresReach = 5f,
     };
 
     private SimWorld world = null!;
