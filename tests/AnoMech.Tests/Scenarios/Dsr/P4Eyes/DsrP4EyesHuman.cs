@@ -101,7 +101,12 @@ internal sealed class DsrP4EyesHuman
         var hit = state.DivesTaken[^1].ToArray();
         var dive = dives.Count;
         dives.Add((now, hit, hit.Select(role => Flat(p.Member(role)!.Position)).ToArray()));
-        if (dive == 0) tradesAtTheDives = Trades;
+        if (dive == 0)
+        {
+            tradesAtTheDives = Trades;
+            var wanted = state.FirstReds.Count(role => !DsrP4EyesState.PopsYellow(role)) + DsrP4EyesState.RedChains;
+            if (state.StartsWith <= DsrP4EyesPart.Hatebound && Trades != wanted) problems.Add($"{Trades} trades by the first dives where {wanted} were needed");
+        }
         else if (Trades - tradesAtTheDives != 2 * dive) problems.Add($"{Trades - tradesAtTheDives} trades between the first pair of dives and pair {dive + 1}");
         if (state.Chains.With(DsrP4Chain.Red).Count != DsrP4EyesState.RedChains) problems.Add($"not four red at pair {dive + 1}");
     }

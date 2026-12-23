@@ -95,7 +95,7 @@ public class DsrP4EyesScenarioTests
     ];
 
     [Test]
-    public void EveryBarAndHitComesWhereTheClearsHaveIt()
+    public void EveryBarAndHitComesAtItsTime()
     {
         var (run, rows) = Play(Pin);
         Assert.That(run.Passed, run.ToString);
@@ -188,15 +188,15 @@ public class DsrP4EyesScenarioTests
         }
     }
 
-    // The medians of the clears: how much of its health each eye has left.
-    private static readonly (float At, float Left, float Right)[] HealthInTheClears =
+    // How much of its health each eye has left at a time on the phase's clock.
+    private static readonly (float At, float Left, float Right)[] HealthByTheClock =
     [
         (7.2f, 97.9f, 48.1f), (10.3f, 95.7f, 46.3f), (18.6f, 89.2f, 41.5f), (22.8f, 86.0f, 39.4f), (26f, 83.5f, 37.6f), (29.1f, 64.9f, 35.8f),
         (32.2f, 62.1f, 33.7f), (35.4f, 44.0f, 31.8f), (38.5f, 42.3f, 29.5f), (46.3f, 30.3f, 21.8f), (51.4f, 20.1f, 16.8f), (56.5f, 9.9f, 12.4f),
     ];
 
     [Test]
-    public void TheEyesLoseHealthAsInTheClears()
+    public void TheEyesLoseHealthAtTheFightsPace()
     {
         var read = new List<(float At, float Left, float Right)>();
         var bars = new List<(float At, float Left, float Right)>();
@@ -204,7 +204,7 @@ public class DsrP4EyesScenarioTests
         var (run, _) = Play(Pin, (p, now) =>
         {
             var health = Scenario(p).Health;
-            if (read.Count < HealthInTheClears.Length && now >= HealthInTheClears[read.Count].At)
+            if (read.Count < HealthByTheClock.Length && now >= HealthByTheClock[read.Count].At)
             {
                 read.Add((now, health.Left, health.Right));
                 bars.Add((now, Bar(Scenario(p).State!.LeftEye), Bar(Scenario(p).State!.RightEye)));
@@ -215,7 +215,7 @@ public class DsrP4EyesScenarioTests
         Assert.That(run.Passed, run.ToString);
         Assert.Multiple(() =>
         {
-            foreach (var (seen, due) in read.Zip(HealthInTheClears))
+            foreach (var (seen, due) in read.Zip(HealthByTheClock))
             {
                 Assert.That(seen.Left, Is.EqualTo(due.Left).Within(0.6f), $"red eye at {due.At}");
                 Assert.That(seen.Right, Is.EqualTo(due.Right).Within(0.6f), $"blue eye at {due.At}");
