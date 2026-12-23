@@ -1,3 +1,4 @@
+using System;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using Lumina.Excel;
@@ -7,6 +8,7 @@ using LuminaBNpcName = Lumina.Excel.Sheets.BNpcName;
 using LuminaClassJob = Lumina.Excel.Sheets.ClassJob;
 using LuminaKnockback = Lumina.Excel.Sheets.Knockback;
 using LuminaModelChara = Lumina.Excel.Sheets.ModelChara;
+using LuminaModelScale = Lumina.Excel.Sheets.ModelScale;
 using LuminaModelSkeleton = Lumina.Excel.Sheets.ModelSkeleton;
 using LuminaNpcEquip = Lumina.Excel.Sheets.NpcEquip;
 using LuminaStatus = Lumina.Excel.Sheets.Status;
@@ -107,6 +109,36 @@ internal sealed class GameData : IGameData
 
     public string? BNpcName(uint nameId)
         => Plugin.DataManager.GetExcelSheet<LuminaBNpcName>().TryGetRow(nameId, out var row) ? NonEmpty(row.Singular.ExtractText()) : null;
+
+    private const int CustomizeColumns = 26;
+
+    // BNpcCustomize's columns are the customize bytes, in the packet's order.
+    public NpcAppearance? BNpcLooks(uint bnpcBaseId)
+    {
+        if (!Plugin.DataManager.GetExcelSheet<LuminaBNpcBase>().TryGetRow(bnpcBaseId, out var npc)) return null;
+        if (!Plugin.DataManager.GetExcelSheet<RawRow>(name: "BNpcCustomize").TryGetRow(npc.BNpcCustomize.RowId, out var body)) return null;
+        if (npc.BNpcCustomize.RowId == 0 || npc.NpcEquip.ValueNullable is not { } gear) return null;
+        var customize = new byte[CustomizeColumns];
+        for (var i = 0; i < CustomizeColumns; i++) customize[i] = body.ReadUInt8Column(i);
+        return new NpcAppearance(gear.ModelMainHand, gear.ModelOffHand,
+        [
+            Dyed(gear.ModelHead, gear.DyeHead.RowId), Dyed(gear.ModelBody, gear.DyeBody.RowId), Dyed(gear.ModelHands, gear.DyeHands.RowId),
+            Dyed(gear.ModelLegs, gear.DyeLegs.RowId), Dyed(gear.ModelFeet, gear.DyeFeet.RowId), Dyed(gear.ModelEars, gear.DyeEars.RowId),
+            Dyed(gear.ModelNeck, gear.DyeNeck.RowId), Dyed(gear.ModelWrists, gear.DyeWrists.RowId),
+            Dyed(gear.ModelRightRing, gear.DyeRightRing.RowId), Dyed(gear.ModelLeftRing, gear.DyeLeftRing.RowId),
+        ], customize);
+
+        static uint Dyed(uint model, uint stain) => model | stain << 24;
+    }
+
+    // Lumina names the sheet's one column Unknown0.
+    public byte? ModelScaleRow(float scale)
+    {
+        foreach (var row in Plugin.DataManager.GetExcelSheet<LuminaModelScale>())
+            if (row.RowId is > 0 and <= byte.MaxValue && MathF.Abs(row.Unknown0 - scale) < 0.001f)
+                return (byte)row.RowId;
+        return null;
+    }
 
     public bool WeatherExists(byte weatherId) => Plugin.DataManager.GetExcelSheet<LuminaWeather>().HasRow(weatherId);
 

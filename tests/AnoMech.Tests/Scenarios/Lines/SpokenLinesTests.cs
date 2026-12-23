@@ -2,6 +2,7 @@ using System.Globalization;
 using AnoMech.Scenarios.Dsr.IntermissionRewind;
 using AnoMech.Scenarios.Dsr.P1TheVault;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
+using AnoMech.Scenarios.Dsr.P4Eyes;
 using AnoMech.Scenarios.Dsr.P6NidhoggHraesvelgr;
 using AnoMech.Scenarios.Dsr.P7DragonKing;
 using AnoMech.Scenarios.Tea.P1LivingLiquid;
@@ -48,6 +49,8 @@ public class SpokenLinesTests
     private const uint WanderingMinstrel = 4494;
     private const uint DragonKingThordan = 11319;
     private const uint Nidhogg = 3458;
+    private const uint Estinien = 11312;
+    private const uint Alphinaud = 4130;
     private const uint Hraesvelgr = 4954;
     private const uint Adelphel = 3634;
     private const uint Grinnaux = 3639;
@@ -94,6 +97,11 @@ public class SpokenLinesTests
         [
             Box(0f, 32624, WanderingMinstrel, 5000), Voice(3.97f, 8201236), Box(3.97f, 32607, Nidhogg, 4000), Box(10.02f, 32608, Nidhogg, 4000),
             Voice(18.42f, 8201234), Chat(18.42f, Nidhogg, 13589),
+        ]);
+        yield return Phase<DsrP4EyesScenario>("DSR P4",
+        [
+            Chat(4.76f, Alphinaud, 13590), Chat(7.8f, Estinien, 13593), Chat(11.91f, Estinien, 13594), Chat(15.97f, Estinien, 13595),
+            Chat(22.17f, Estinien, 13592), Box(88.85f, 32602, Nidhogg, 4000),
         ]);
         yield return Phase<DsrP6NidhoggHraesvelgrScenario>("DSR P6",
         [

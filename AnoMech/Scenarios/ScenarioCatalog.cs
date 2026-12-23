@@ -3,6 +3,7 @@ using System.Linq;
 using AnoMech.Scenarios.Dsr.IntermissionRewind;
 using AnoMech.Scenarios.Dsr.P1TheVault;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
+using AnoMech.Scenarios.Dsr.P4Eyes;
 using AnoMech.Scenarios.Dsr.P5DeathOfTheHeavens;
 using AnoMech.Scenarios.Dsr.P5WrathOfTheHeavens;
 using AnoMech.Scenarios.Dsr.P6NidhoggHraesvelgr;
@@ -100,8 +101,9 @@ public sealed class ScenarioCatalog
         new TopP5RunDynamisScenario(),
         new TopP6GauntletScenario(),
         new DsrP1TheVaultScenario(),
-        new DsrRewindScenario(),
         new DsrP3NidhoggScenario(),
+        new DsrP4EyesScenario(),
+        new DsrRewindScenario(),
         new DsrP5WrathOfTheHeavensScenario(),
         new DsrP5DeathOfTheHeavensScenario(),
         new DsrP6NidhoggHraesvelgrScenario(),

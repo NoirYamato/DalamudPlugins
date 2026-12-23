@@ -1,3 +1,5 @@
+using AnoMech.Core.SimObjects;
+
 namespace AnoMech.Core.Native.Interfaces;
 
 // Excel sheets and game files. Rows are our own records, not Lumina's: tests have no game files.
@@ -19,6 +21,13 @@ public interface IGameData
 
     // Null for a missing row or an empty name.
     string? BNpcName(uint nameId);
+
+    // The body, gear and weapons an NPC of people's shape is drawn with, which the client takes from its spawn packet;
+    // null for one that has none of its own.
+    NpcAppearance? BNpcLooks(uint bnpcBaseId);
+
+    // The ModelScale row that draws a model at `scale` times its size (SimEnemy.Activate); null when no row does.
+    byte? ModelScaleRow(float scale);
 
     bool WeatherExists(byte weatherId);
 
