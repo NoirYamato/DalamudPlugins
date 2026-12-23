@@ -347,11 +347,11 @@ public class DsrP6NidhoggHraesvelgrTimelineTests
             Assert.That(held[149.8f], Is.EqualTo(Both(P6StatusId.Boiling, P6StatusId.Freezing)));
             Assert.That(held[150.05f], Is.EqualTo(Both(P6StatusId.Pyretic, P6StatusId.DeepFreeze)));
             Assert.That(held[151.1f], Is.EqualTo(Both(P6StatusId.Pyretic, P6StatusId.DeepFreeze)));
-            Assert.That(held[152.6f], Is.EqualTo($"{MainTank}:{StatusId.Burns} {OffTank}:{P6StatusId.Frostbite}"));
+            Assert.That(held[152.6f], Is.EqualTo($"{MainTank}:{StatusId.Burns} {OffTank}:{StatusId.Frostbite}"));
         });
 
         static ushort Debuff(SimCharacter member)
-            => new[] { P6StatusId.Boiling, P6StatusId.Freezing, P6StatusId.Pyretic, P6StatusId.DeepFreeze, StatusId.Burns, P6StatusId.Frostbite }
+            => new[] { P6StatusId.Boiling, P6StatusId.Freezing, P6StatusId.Pyretic, P6StatusId.DeepFreeze, StatusId.Burns, StatusId.Frostbite }
                 .FirstOrDefault(member.HasStatus);
     }
 
@@ -416,7 +416,7 @@ public class DsrP6NidhoggHraesvelgrTimelineTests
         var switches = timeline!.Rows.Where(row => row["kind"] == "bgm" && row["detail"] == "switch").Select(row => (row["id"], float.Parse(row["t"]) - 3.5f)).ToList();
 
         Assert.That(run.Passed, run.ToString);
-        Assert.That(switches.Select(one => one.Item1), Is.EqualTo(new[] { $"{SilentBgm}", $"{BgmId.RevengeTwofold}" }));
+        Assert.That(switches.Select(one => one.Item1), Is.EqualTo(new[] { $"{BgmId.Silence}", $"{BgmId.RevengeTwofold}" }));
         Assert.That(switches[0].Item2, Is.LessThan(-3.1f));
         Assert.That(switches[1].Item2, Is.EqualTo(-0.16f).Within(Slack));
     }

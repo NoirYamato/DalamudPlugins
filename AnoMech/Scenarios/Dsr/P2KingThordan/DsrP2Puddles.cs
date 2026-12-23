@@ -27,9 +27,9 @@ public sealed class DsrP2Puddles(SimWorld world, DsrMistakes mistakes)
 
     private readonly List<Puddle> puddles = [];
 
-    public void Fire(Vector3 at) => Open(at, P2EObjId.FirePuddle, P2StatusId.Burns, FireHurtsAfter);
+    public void Fire(Vector3 at) => Open(at, P2EObjId.FirePuddle, StatusId.Burns, FireHurtsAfter);
 
-    public void Ice(Vector3 at) => Open(at, P2EObjId.IcePuddle, P2StatusId.Frostbite, IceHurtsAfter);
+    public void Ice(Vector3 at) => Open(at, P2EObjId.IcePuddle, StatusId.Frostbite, IceHurtsAfter);
 
     private void Open(Vector3 at, uint eventObject, ushort statusId, float hurtsAfter)
     {
@@ -44,9 +44,9 @@ public sealed class DsrP2Puddles(SimWorld world, DsrMistakes mistakes)
             puddles.Add(new Puddle(opened, at, world.Events.Elapsed + hurtsAfter, statusId));
     }
 
-    public void FireFades() => Fade(P2StatusId.Burns);
+    public void FireFades() => Fade(StatusId.Burns);
 
-    public void IceFades() => Fade(P2StatusId.Frostbite);
+    public void IceFades() => Fade(StatusId.Frostbite);
 
     private void Fade(ushort statusId)
     {
@@ -69,7 +69,7 @@ public sealed class DsrP2Puddles(SimWorld world, DsrMistakes mistakes)
                 .ToList();
             if (caught.Count == 0) continue;
             foreach (var member in caught) member.AddStatus(kind.Key, Lasts);
-            mistakes.Tell(caught, kind.Key == P2StatusId.Burns
+            mistakes.Tell(caught, kind.Key == StatusId.Burns
                 ? "in the fire Heavens' Stake left on the floor"
                 : "in the ice Hiemal Storm left on the floor; take it on the cardinal and leave at once");
         }

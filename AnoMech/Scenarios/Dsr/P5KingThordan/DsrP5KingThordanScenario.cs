@@ -105,7 +105,7 @@ public sealed partial class DsrP5KingThordanScenario : IScenario, IStartsFromAPa
     public void RunInstanceEvents(SimWorld instanceWorld)
     {
         if (StartsAt >= MusicFrom) return;
-        instanceWorld.Events.Add(0f, () => instanceWorld.SwitchBgm(NoMusic));
+        instanceWorld.Events.Add(0f, () => instanceWorld.SwitchBgm(BgmId.Silence));
         instanceWorld.Events.Add(MusicFrom - StartsAt, () => instanceWorld.SwitchBgm(BgmId.AlternativeEnd));
     }
 
@@ -179,7 +179,7 @@ public sealed partial class DsrP5KingThordanScenario : IScenario, IStartsFromAPa
 
     private void FirstSwings()
     {
-        foreach (var at in FirstSwingsAt) clock.Add(at, () => king.Swing(DsrP5Actions.AutoAttack));
+        foreach (var at in FirstSwingsAt) clock.Add(at, () => king.Swing(DsrActions.ThordanAttack));
         if (state.EndsWith >= Part.Wrath) CallsHisKnights(at: 20.55f, checkpointAt: 20.36f, step: 0xF);
     }
 
@@ -191,8 +191,8 @@ public sealed partial class DsrP5KingThordanScenario : IScenario, IStartsFromAPa
         clock.Add(at, () =>
         {
             king.Stance = UmadBossStance.Fixed;
-            king.Enemy?.Cast(P5ActionId.JumpToTheCentre, Vector3.Zero, animationLock: 0.6f);
+            king.Enemy?.Cast(ActionId.ThordanJumps, Vector3.Zero, animationLock: 0.6f);
         });
-        clock.Add(at + 1.12f, () => king.Enemy?.Cast(P5ActionId.KnightsOfTheRound, animationLock: 1.6f));
+        clock.Add(at + 1.12f, () => king.Enemy?.Cast(ActionId.KnightsOfTheRound, animationLock: 1.6f));
     }
 }

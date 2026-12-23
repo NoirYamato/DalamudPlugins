@@ -26,7 +26,7 @@ public sealed partial class DsrP2KingThordanScenario
         clock.Add(89.23f, () => world.Map.DirectorUpdate(DirectorCheckpoint, 0x0, P2DirectorStep.SanctityOfTheWard));
         clock.Add(89.35f, () => DsrKnights.KingThordan.Says(P2Yell.MyKnightsToArms));
         ThordanJumps(89.47f, () => new Placement(Vector3.Zero, thordan?.Rotation ?? MathF.PI));
-        clock.Add(90.58f, () => thordan?.Cast(P2ActionId.KnightsOfTheRound, animationLock: 2.1f));
+        clock.Add(90.58f, () => thordan?.Cast(ActionId.KnightsOfTheRound, animationLock: 2.1f));
         Called(SanctityKnights, 92.20f, 92.59f);
         clock.Add(93.70f, () => thordan?.Cast(P2ActionId.SanctityOfTheWard, animationLock: 2.1f));
         clock.Add(98.43f, () => DsrKnights.KingThordan.Says(P2Yell.TheGloryIsMine));
@@ -61,7 +61,7 @@ public sealed partial class DsrP2KingThordanScenario
             secondSword?.AttachLockonVfx(P2LockonId.SecondSword);
         });
         clock.Add(104.29f, ThordanWarpsIn);
-        clock.Add(106.31f, () => thordan?.Cast(P2ActionId.DragonsGaze, animationLock: 1.1f));
+        clock.Add(106.31f, () => thordan?.Cast(ActionId.DragonsGaze, animationLock: 1.1f));
         clock.Add(110.27f, () =>
         {
             DsrKnights.Adelphel.Says(P2Yell.ShineForMe);
@@ -71,8 +71,8 @@ public sealed partial class DsrP2KingThordanScenario
         {
             world.Map.AddEffect(MapEffect.EyeGlares, (byte)state.EyeSlot);
             var eye = At(state.EyeAt, P2Geometry.EyeOut) + new Vector3(0f, EyeHeight, 0f);
-            thordan?.CastFromHelper(DsrP2Actions.DragonsGaze);
-            thordan?.CastFromHelper(DsrP2Actions.DragonsGlory, at: new Placement(eye, 0f).Face(Vector3.Zero));
+            thordan?.CastFromHelper(DsrActions.DragonsGazeHit);
+            thordan?.CastFromHelper(DsrActions.DragonsGlory, at: new Placement(eye, 0f).Face(Vector3.Zero));
         });
         clock.Add(112.35f, () => world.Map.AddEffect(MapEffect.EyeCloses, (byte)state.EyeSlot));
 
@@ -135,8 +135,7 @@ public sealed partial class DsrP2KingThordanScenario
     {
         SimEnemy? sphere = null;
         clock.Add(bar - SphereShowsBeforeItsBar, () => sphere = world.SpawnEnemy(new EnemySpawnConfig(
-            BNpcBaseId: P2BNpcBaseId.Brightsphere,
-            NameId: P2BNpcNameId.Brightsphere,
+            BNpcBaseId: BNpcBaseId.Brightsphere, NameId: BNpcNameId.Brightsphere,
             Level: Level,
             EnemyList: EnemyListMode.Never,
             Placement: new Placement(at, 0f))));

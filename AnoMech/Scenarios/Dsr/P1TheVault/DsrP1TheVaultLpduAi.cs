@@ -7,6 +7,7 @@ using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios.Dsr.P5DeathOfTheHeavens;
+using static AnoMech.Scenarios.Dsr.DsrConstants;
 using static AnoMech.Scenarios.Dsr.P1TheVault.DsrP1Constants;
 
 namespace AnoMech.Scenarios.Dsr.P1TheVault;
@@ -241,7 +242,7 @@ public sealed class DsrP1TheVaultLpduAi : IScenarioAi<DsrP1TheVaultState>
             from turn in SpokesTurn
             from far in steps.Select(step => farthest - step * SpokesStep)
             let along = Vector2.Transform(toward, Matrix3x2.CreateRotation(turn * MathF.PI / 180f))
-            select (Stands: grinnaux + along * far, Lands: grinnaux + along * (far + P1Geometry.FaithUnmovingPush));
+            select (Stands: grinnaux + along * far, Lands: grinnaux + along * (far + Geometry.FaithUnmovingPush));
         return spokes.OrderBy(spoke => MathF.Max(MathF.Abs(spoke.Lands.X), MathF.Abs(spoke.Lands.Y)) > InsideTheWall)
             .ThenBy(spoke => Vector2.Distance(spoke.Lands, flame)).First().Stands;
     }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game.Party;
@@ -18,8 +19,25 @@ public static class DsrActions
     private static readonly VulnSpec Burning =
         VulnerableTo(StatusId.FireResistanceDownII).VulnerableTo(StatusId.PhysicalVulnerabilityUp);
 
-    private static readonly ITargetAdjustment Tanks = new OnlyThose(DamageCheck.IsTank);
-    private static readonly ITargetAdjustment AllButTanks = new OnlyThose(who => !DamageCheck.IsTank(who));
+    internal static readonly ITargetAdjustment Tanks = new OnlyThose(DamageCheck.IsTank);
+    internal static readonly ITargetAdjustment AllButTanks = new OnlyThose(who => !DamageCheck.IsTank(who));
+    internal static readonly ITargetAdjustment Invulnerable = new OnlyThose(TankPresses.InvulnerabilityUp);
+    internal static readonly ITargetAdjustment Mortal = new OnlyThose(who => !TankPresses.InvulnerabilityUp(who));
+
+    // Only a tank's invulnerability lives through it, and shows for it.
+    internal static readonly IEnemyActionEffect KillsTheMortal = On(Mortal, Damage(Lethal));
+
+    internal static readonly VulnSpec ThroughAnInvulnerability = VulnSpec.None with { Protections = TankPresses.InvulnerabilityStatuses };
+
+    // A tank buster that asks `mitigation` only of a player on a tank's job: a human seated as a tank on another has none
+    // of its cooldowns.
+    internal static Distribution Buster(float mitigation) => new BusterDistribution(mitigation);
+
+    private sealed record BusterDistribution(float Mitigation) : Distribution
+    {
+        internal override (Hit? Hit, string? Reason) Assign(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits, int index, SimCharacter target)
+            => (TankPresses.OnATankJob(target) ? TankBuster.MinMit(Mitigation) : TankBuster, null);
+    }
 
     // A line at the main tank, which anyone lives through.
     public static readonly EnemyAction AutoAttack = new(ActionId.NidhoggAutoAttack)
@@ -146,6 +164,8 @@ public static class DsrActions
         DeathExplanation = "south of Nidhogg for the second Drachenlance; it always goes due south",
     };
 
+    public const float DoomLasts = 26f;
+
     // Only the four the server picked at random.
     public static readonly EnemyAction Deathstorm = new(ActionId.Deathstorm)
     {
@@ -155,31 +175,23 @@ public static class DsrActions
             CastTypeOverride = CastType.Circle,
             AdjustTargets = Designated(Designations.Doomed),
         },
-        Effects = [ApplyStatus(StatusId.Doom, 25.9f, atImpact: true)],
-        Timing = new() { ImpactDelay = 0.75f },
+        Effects = [ApplyStatus(StatusId.Doom, DoomLasts, atImpact: true)],
+        Timing = new() { ImpactDelay = 1.08f },
     };
 
-    // A ring hit is Damage Down and a stun. UNVERIFIED: the first circle's delay; only a later ring
-    // was ever seen to hit.
-    public static readonly EnemyAction HeavyImpactHit = new(ActionId.HeavyImpactHit)
+    // UNVERIFIED: the first circle's delay; only a later ring was ever seen to hit.
+    private static EnemyAction HeavyImpact(uint actionId, float impactDelay) => new(actionId)
     {
         Cast = new() { AnimationLock = 1.9f },
-        Effects = [Damage(Lethal)],
-        Timing = new() { ImpactDelay = 0.7f },
-        DeathExplanation = "caught by a Heavy Impact ring; follow behind the wave",
+        Effects = [Damage(), ApplyStatus(StatusId.Stun, 6f, atImpact: true), DsrMistakes.DamageDown],
+        Timing = new() { ImpactDelay = impactDelay },
+        DeathExplanation = "caught by a Heavy Impact ring; let each one pass and step in behind it",
     };
 
-    public static readonly EnemyAction[] HeavyImpactRings =
-    [
-        .. ActionId.HeavyImpactRings.Select((id, i) => new EnemyAction(id)
-        {
-            Cast = new() { AnimationLock = 1.9f },
-            Area = new() { Size = 6f * (i + 1) },
-            Effects = [Damage(Lethal)],
-            Timing = new() { ImpactDelay = 0.4f },
-            DeathExplanation = "caught by a Heavy Impact ring; follow behind the wave",
-        }),
-    ];
+    public static readonly EnemyAction HeavyImpactHit = HeavyImpact(ActionId.HeavyImpactHit, CastSpec.ActionEffectOffset + 0.4f);
+
+    public static readonly IReadOnlyList<EnemyAction> HeavyImpactRings =
+        [.. ActionId.HeavyImpactRings.Select((id, i) => HeavyImpact(id, 0.4f) with { Area = new() { Size = 6f * (i + 1) } })];
 
     public static readonly EnemyAction SpearOfTheFury = new(ActionId.SpearOfTheFury)
     {
@@ -225,7 +237,7 @@ public static class DsrActions
             // amplitude UNVERIFIED: retail's byte; resistance downs don't decode like vulns.
             ApplyStatus(StatusId.LightningResistanceDownII, 3f, amplitude: 24),
         ],
-        Timing = new() { ImpactDelay = 0.21f },
+        Timing = new() { ImpactDelay = 0.22f },
         DeathExplanation = "Lightning Storm spreads overlapped",
     };
 
@@ -236,17 +248,16 @@ public static class DsrActions
         Cast = new() { AnimationLock = 1.1f },
     };
 
-    // Looking at either is Damage Down.
-    private static EnemyAction DragonsGaze(uint actionId, float impactDelay) => new(actionId)
+    private static EnemyAction DragonsGaze(uint actionId, float impactDelay, string from) => new(actionId)
     {
         Cast = new() { AnimationLock = 1.1f },
-        Effects = [Gaze(lookAway: true)],
+        Effects = [Gaze(lookAway: true, Damage(), ApplyStatus(StatusId.Hysteria, 7f, atImpact: true), DsrMistakes.DamageDown)],
         Timing = new() { ImpactDelay = impactDelay },
-        DeathExplanation = "looked at the gaze",
+        DeathExplanation = $"looked at {from}; turn away from both gazes at once",
     };
 
-    public static readonly EnemyAction DragonsGazeHit = DragonsGaze(ActionId.DragonsGazeHit, 0.45f);
-    public static readonly EnemyAction DragonsGlory = DragonsGaze(ActionId.DragonsGlory, 1.29f);
+    public static readonly EnemyAction DragonsGazeHit = DragonsGaze(ActionId.DragonsGazeHit, 0.27f, "King Thordan");
+    public static readonly EnemyAction DragonsGlory = DragonsGaze(ActionId.DragonsGlory, 0.89f, "the eye");
 
     public static readonly EnemyAction FaithUnmoving = new(ActionId.FaithUnmoving)
     {
@@ -255,18 +266,30 @@ public static class DsrActions
         Timing = new() { ImpactDelay = CastSpec.ActionEffectOffset + 0.76f },
     };
 
+    // One raidwide on whoever still holds Burning Chains. On its own it hurts; with Heavensflame right behind it, it kills.
+    public static readonly EnemyAction HolyChain = new(ActionId.HolyChain)
+    {
+        Cast = new() { AnimationLock = 2.3f },
+        Area = new() { CastTypeOverride = CastType.Circle, AdjustTargets = HavingStatus(StatusId.BurningChains) },
+        Effects = [Damage(), DsrMistakes.DamageDown, On(AllButTanks, ApplyStatus(StatusId.SearedByHolyChain, 1.5f))],
+        Timing = new() { ImpactDelay = 0.87f },
+        DeathExplanation = "Burning Chains held; the knockback has to carry you 34y from your partner",
+    };
+
     public static readonly EnemyAction HeavensflameHit = new(ActionId.HeavensflameHit)
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
         Effects =
         [
-            Damage(VulnerableTo(StatusId.FireResistanceDownII)),
+            Damage(VulnerableTo(StatusId.FireResistanceDownII).VulnerableTo(StatusId.SearedByHolyChain)),
             // amplitude UNVERIFIED: retail's byte; resistance downs don't decode like vulns.
-            ApplyStatus(StatusId.FireResistanceDownII, 3f, amplitude: 24),
+            ApplyStatus(StatusId.FireResistanceDownII, HeavensflameLeavesFor, amplitude: 24),
         ],
-        Timing = new() { ImpactDelay = 0.66f },
-        DeathExplanation = "Heavensflame spreads overlapped",
+        Timing = new() { ImpactDelay = 0.62f },
+        DeathExplanation = "two Heavensflames overlapped, or one came on top of Holy Chain; each reaches 10y round its player",
     };
+
+    public const float HeavensflameLeavesFor = 2.96f;
 
     // Falls off with distance from the knight. A second Spiral Pierce or Skyward Leap on anyone kills,
     // through the Magic Vulnerability Up the first one left. UNVERIFIED: the lethal range; the tethered
@@ -337,11 +360,11 @@ public static class DsrActions
         DeathExplanation = "caught in two of Ascalon's Mercy Revealed's cones; one goes at each player",
     };
 
-    // A hit is Damage Down.
+    // UNVERIFIED: that it takes no life.
     public static readonly EnemyAction AltarFlareHit = new(ActionId.AltarFlareHit)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [Damage(Lethal)],
+        Effects = [Damage(), DsrMistakes.DamageDown],
         Timing = new() { ImpactDelay = 1.1f },
         DeathExplanation = "in an Altar Flare circle; each lands where its target stood four seconds before",
     };
@@ -360,39 +383,71 @@ public static class DsrActions
         DeathExplanation = "in Vidofnir's Cauterize line",
     };
 
+    internal static readonly IEnemyActionEffect[] DimensionHit =
+        [KillsTheMortal, DsrMistakes.DamageDown, ApplyStatus(StatusId.Heavy, 30f, atImpact: true, statusParam: StatusId.HeavyParam)];
+
+    // UNVERIFIED: when its omen comes up.
     public static readonly EnemyAction EmptyDimension = new(ActionId.EmptyDimension)
     {
         Cast = new() { OmenDelay = 4.0f, AnimationLock = 3.1f },
         Area = new() { Size = 6f },
-        Effects = [Damage(Lethal)],
-        Timing = new() { ImpactDelay = 1.46f },
+        Effects = DimensionHit,
+        Timing = new() { ImpactDelay = CastSpec.ActionEffectOffset + 1.16f },
         DeathExplanation = "outside Empty Dimension's safe centre; stand under Ser Grinnaux",
+    };
+
+    // Longer than from one of his swings to the next.
+    private const float HurtByASwingFor = 3.5f;
+
+    // UNVERIFIED: its cone, 30 degrees either side. One swing leaves anyone but a tank short of living through the next.
+    public static readonly EnemyAction ThordanAttack = new(ActionId.ThordanAttack)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Area = new() { Size = MathF.PI / 6f },
+        Effects = [Damage(VulnerableTo(StatusId.BadlyHurt)), On(AllButTanks, ApplyStatus(StatusId.BadlyHurt, HurtByASwingFor))],
+        Timing = new() { ImpactDelay = 0.8f },
+        DeathExplanation = "in front of King Thordan; his attacks sweep a cone at his target",
+    };
+
+    // UNVERIFIED: how much of each buster a tank's own presses have to take with Require tank mitigation on, the party's
+    // mitigation and shields covering the rest. Every set of LPDU's sheet reaches it, for the Mights with a shield spent on
+    // the first of them.
+    public const float HeavenlyHeelMitigation = 0.3f;
+    public const float AscalonsMightMitigation = 0.25f;
+
+    public const float SlashedFor = 15f;
+
+    public static readonly EnemyAction HeavenlyHeel = new(ActionId.HeavenlyHeel)
+    {
+        Cast = new() { AnimationLock = 2.1f },
+        Effects =
+        [
+            Damage(TankBuster, Buster(HeavenlyHeelMitigation)),
+            ApplyStatus(StatusId.SlashingResistanceDown, SlashedFor, atImpact: true, amplitude: -100),
+        ],
+        Timing = new() { ImpactDelay = CastSpec.ActionEffectOffset + 0.89f },
+        DeathExplanation = "Heavenly Heel kills a tank without a cooldown, and anyone else",
+    };
+
+    // UNVERIFIED: its cone, 30 degrees either side; only the tank ever stands in front of him.
+    public static readonly EnemyAction AscalonsMight = new(ActionId.AscalonsMight)
+    {
+        Cast = new() { AnimationLock = 1.7f },
+        Area = new() { Size = MathF.PI / 6f },
+        Effects = [Damage(ThroughAnInvulnerability.VulnerableTo(StatusId.SlashingResistanceDown), TankBuster, Buster(AscalonsMightMitigation))],
+        Timing = new() { ImpactDelay = 0.8f },
+        DeathExplanation = "Ascalon's Might needs an invulnerability on whoever took Heavenly Heel, or the other tank to provoke; it kills anyone else in front of him",
     };
 
     public static readonly EnemyAction AncientQuaga = new(ActionId.AncientQuaga)
     {
         Cast = new() { AnimationLock = 3.1f },
         Effects = [Damage()],
-        Timing = new() { ImpactDelay = 1.5f },
-    };
-
-    // One raidwide on whoever still holds Burning Chains about three seconds after they went out:
-    public static readonly EnemyAction HolyChain = new(ActionId.HolyChain)
-    {
-        Cast = new() { AnimationLock = 1.1f },
-        Area = new()
-        {
-            CastTypeOverride = CastType.Circle,
-            AdjustTargets = HavingStatus(StatusId.BurningChains),
-        },
-        Effects = [Damage(Lethal)],
-        Timing = new() { ImpactDelay = 0.8f },
-        DeathExplanation = "Burning Chains held; the knockback has to carry you 36y from your partner",
+        Timing = new() { ImpactDelay = CastSpec.ActionEffectOffset + 1.34f },
     };
 
     // Both go off together, each more than a tank's health: two on one tank take its invulnerability.
-    private static readonly VulnSpec OneSoulTether =
-        VulnerableTo(StatusId.SoulTetherTaken) with { Protections = TankPresses.InvulnerabilityStatuses };
+    private static readonly VulnSpec OneSoulTether = ThroughAnInvulnerability.VulnerableTo(StatusId.SoulTetherTaken);
 
     // 249,000 unmitigated on a tank's 97,500 health. UNVERIFIED: how much of it is left to the healers.
     private const float SoulTetherMitigation = 0.5f;
@@ -505,9 +560,7 @@ public static class DsrActions
         Timing = new() { ImpactDelay = 0.3f },
     };
 
-    // Only an invulnerability lives through an exaflare or either sword. UNVERIFIED: that an exaflare then leaves nothing.
-    private static readonly IEnemyActionEffect KillsTheMortal = On(new OnlyThose(member => !TankPresses.InvulnerabilityUp(member)), Damage(Lethal));
-
+    // UNVERIFIED: that it leaves an invulnerable tank nothing.
     public static readonly EnemyAction ExaflaresEdgeHit = new(ActionId.ExaflaresEdgeHit)
     {
         Cast = new() { AnimationLock = 1.9f },

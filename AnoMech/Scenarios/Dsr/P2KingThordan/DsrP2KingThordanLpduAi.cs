@@ -6,6 +6,7 @@ using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
+using static AnoMech.Scenarios.Dsr.DsrConstants;
 using static AnoMech.Scenarios.Dsr.P2KingThordan.DsrP2Constants;
 using static AnoMech.Scenarios.Dsr.P2KingThordan.DsrP2KingThordanState;
 
@@ -156,7 +157,7 @@ public sealed partial class DsrP2KingThordanLpduAi : IScenarioAi<DsrP2KingThorda
         clock.Add(75.00f, () => Provoke(PartyRole.OffTank));
         clock.Add(82.00f, () =>
         {
-            if (Living(PartyRole.MainTank) is { } tank && !tank.ActiveStatuses.Any(status => status.StatusId == P2StatusId.SlashingResistanceDown))
+            if (Living(PartyRole.MainTank) is { } tank && !tank.ActiveStatuses.Any(status => status.StatusId == StatusId.SlashingResistanceDown))
                 Provoke(PartyRole.MainTank);
         });
         Look(82.30f, 88.50f, 0.3f, () => Everyone(role => role == PartyRole.OffTank && state.Thordan?.Target == Living(role) ? null : RoundHim(role), 0.1f));

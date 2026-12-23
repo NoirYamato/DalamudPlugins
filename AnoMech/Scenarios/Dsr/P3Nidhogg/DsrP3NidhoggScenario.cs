@@ -38,7 +38,6 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
 
     // His track begins this long before the run does, and stops as he falls.
     private const float MusicBeginsBefore = 0.84f;
-    private const ushort NoMusic = 1;
     private float StartsAt => DsrP3NidhoggParts.FightClock(StartFromSetting.Of(settingsWindow.Overrides.StartFrom, DsrP3NidhoggParts.All));
     public float BgmSecondsAtStart => StartsAt + MusicBeginsBefore;
 
@@ -177,7 +176,7 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
 
     // Each player's own client stops its music, on its own setting of where the run starts.
     public void RunInstanceEvents(SimWorld instanceWorld)
-        => instanceWorld.Events.Add(FallsAt - StartsAt, () => instanceWorld.SwitchBgm(NoMusic));
+        => instanceWorld.Events.Add(FallsAt - StartsAt, () => instanceWorld.SwitchBgm(BgmId.Silence));
 
     public void Tick(float delta, float elapsed) => mistakes.Tick();
 

@@ -33,7 +33,7 @@ public sealed partial class DsrP2KingThordanScenario
             thordan.SetVisibleInEnemyList(true);
             thordan.SetTarget(MainTank, follow: false, ThordanRunsAt);
         });
-        clock.Add(64.01f, () => thordan?.Cast(DsrP2Actions.AncientQuaga));
+        clock.Add(64.01f, () => thordan?.Cast(DsrActions.AncientQuaga));
         clock.Add(64.56f, () => Leaves(DsrKnights.Hermenost));
         clock.Add(66.05f, () =>
         {
@@ -48,7 +48,7 @@ public sealed partial class DsrP2KingThordanScenario
         Swing(74.13f);
         clock.Add(76.19f, () =>
         {
-            if (thordan is { Targetable: true, Target: { } target } && target.IsAlive()) thordan.Cast(DsrP2Actions.HeavenlyHeel, target);
+            if (thordan is { Targetable: true, Target: { } target } && target.IsAlive()) thordan.Cast(DsrActions.HeavenlyHeel, target);
         });
         Might(83.29f);
         Might(84.97f);

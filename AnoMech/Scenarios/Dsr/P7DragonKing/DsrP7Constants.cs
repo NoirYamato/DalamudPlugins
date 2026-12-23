@@ -48,9 +48,6 @@ public static class DsrP7Constants
         public const uint TheDragonKingArises = 32626;
     }
 
-    // The empty track.
-    public const ushort NoBgm = 1;
-
     // The last phase's arena under a storm. UNVERIFIED.
     public const byte TheEndOfTheWorldsWeather = 170;
 

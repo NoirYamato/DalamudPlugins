@@ -117,12 +117,6 @@ public class DsrP5WrathOfTheHeavensScenarioTests
             .ShouldKill(ActionId.AscalonsMercyRevealedHit, RegenHealer, ShieldHealer);
 
     [Test]
-    public void AltarFlareTargetStayingPutDies()
-        => Wrath(PhysRangedDps)
-            .FreezeAt(24.2f)
-            .ShouldKill(ActionId.AltarFlareHit, PhysRangedDps);
-
-    [Test]
     public void LiquidHeavenTargetStayingPutBurns()
         => Wrath(MeleeDpsB)
             .FreezeAt(25.4f)

@@ -190,7 +190,7 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario
     private void KnightsAppear()
     {
         foreach (var knight in new[] { paulecrain, vellguine, charibert, grinnaux, ignasse })
-            knight?.PlayActionTimeline(TimelineId.KnightAppears);
+            knight?.PlayActionTimeline(TimelineId.Rises);
         Warp([vedrfolnir], ActionTimelineId.WarpEnd);
         Warp([vidofnir, darkscale], ActionTimelineId.WarpEnd2);
     }
@@ -269,7 +269,7 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario
     private void AltarFlare()
     {
         if (Living(state.AltarFlare) is { } chased)
-            charibert?.CastFromHelper(court is null ? Actions.AltarFlareHit : DsrP5Actions.AltarFlareHit, chased.Position, at: new Placement(chased.Position, 0f));
+            charibert?.CastFromHelper(Actions.AltarFlareHit, chased.Position, at: new Placement(chased.Position, 0f));
     }
 
     private void LiquidHeaven()

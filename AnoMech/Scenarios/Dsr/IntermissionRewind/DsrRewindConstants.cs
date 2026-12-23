@@ -19,7 +19,6 @@ public static class DsrRewindConstants
     }
 
     public const byte HaurchefantStandsFree = 0x1C;
-    public const ushort NoBgm = 1;
 
     public static class At
     {

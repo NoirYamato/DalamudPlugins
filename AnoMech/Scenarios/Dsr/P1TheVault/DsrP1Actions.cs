@@ -43,59 +43,44 @@ public static class DsrP1Actions
         Timing = new() { ImpactDelay = 1.11f },
     };
 
-    // Only a tank's invulnerability lives through it, and shows for it.
-    internal static readonly IEnemyActionEffect Deadly = On(new ButTheInvulnerable(), Damage(Lethal));
-
-    private static readonly IEnemyActionEffect[] DimensionHit =
-        [Deadly, DsrMistakes.DamageDown, ApplyStatus(P1StatusId.Heavy, 30f, atImpact: true, statusParam: P1StatusId.HeavyParam)];
-
-    // UNVERIFIED: when its omen comes up, and its impact.
-    public static readonly EnemyAction EmptyDimension = new(P1ActionId.EmptyDimension)
-    {
-        Cast = new() { OmenDelay = 4.0f, AnimationLock = 3.1f },
-        Area = new() { Size = P1Geometry.DimensionRadius },
-        Effects = DimensionHit,
-        Timing = new() { ImpactDelay = 0.9f },
-        DeathExplanation = "outside Empty Dimension's safe centre; stand under Ser Grinnaux",
-    };
-
+    // UNVERIFIED: when its omen comes up.
     public static readonly EnemyAction FullDimension = new(P1ActionId.FullDimension)
     {
         Cast = new() { OmenDelay = 4.0f, AnimationLock = 3.1f },
-        Effects = DimensionHit,
-        Timing = new() { ImpactDelay = 0.9f },
+        Effects = DsrActions.DimensionHit,
+        Timing = new() { ImpactDelay = CastSpec.ActionEffectOffset + 1.16f },
         DeathExplanation = "inside Full Dimension; stand clear of Ser Grinnaux",
     };
 
     internal static readonly IEnemyActionEffect Floored =
-        ApplyStatus(P1StatusId.DownForTheCount, DownForTheCountLasts, statusParam: P1StatusId.DownForTheCountParam);
+        ApplyStatus(StatusId.DownForTheCount, DownForTheCountLasts, statusParam: StatusId.DownForTheCountParam);
 
     // The charge stops at its target, so it runs over only those in between.
-    public static readonly EnemyAction HolyShieldBash = new(P1ActionId.HolyShieldBash)
+    public static readonly EnemyAction HolyShieldBash = new(ActionId.HolyShieldBash)
     {
         Cast = new() { AnimationLock = 1.6f },
         Area = new() { AdjustTargets = new UpToTheTarget() },
-        Effects = [Damage(TankBuster.MinMit(P1Mitigation.HolyShieldBash)), Floored],
+        Effects = [Damage(TankBuster, DsrActions.Buster(P1Mitigation.HolyShieldBash)), Floored],
         Timing = new() { ImpactDelay = 0.62f },
         DeathExplanation = "Holy Shield Bash goes at whoever holds Ser Adelphel's tether; a tank takes it, under an invulnerability",
     };
 
     // UNVERIFIED: its half-angle.
-    public static readonly EnemyAction HolyShieldBashCone = new(P1ActionId.HolyShieldBashCone)
+    public static readonly EnemyAction HolyShieldBashCone = new(ActionId.HolyShieldBashCone)
     {
         Cast = new() { AnimationLock = 1.1f },
         Area = new() { Size = MathF.PI / 8f, AdjustTargets = ExceptCastTarget },
         Effects = [Damage(TankBuster), Floored],
-        Timing = new() { ImpactDelay = 0.62f },
+        Timing = new() { ImpactDelay = 0.18f },
         DeathExplanation = "beside whoever took Holy Shield Bash; keep clear of the tether's holder",
     };
 
-    public static readonly EnemyAction HolyBladedanceHit = new(P1ActionId.HolyBladedanceHit)
+    public static readonly EnemyAction HolyBladedanceHit = new(ActionId.HolyBladedanceHit)
     {
         Cast = new() { AnimationLock = 0.5f },
         Area = new() { Size = MathF.PI / 4f },
         Effects = [Damage(TankBuster)],
-        Timing = new() { ImpactDelay = 0.62f },
+        Timing = new() { ImpactDelay = 0.18f },
         DeathExplanation = "in Holy Bladedance's cone; it goes at the tank Holy Shield Bash floored",
     };
 
@@ -129,14 +114,14 @@ public static class DsrP1Actions
 
     public static readonly EnemyAction DimensionalTorsion = new(P1ActionId.DimensionalTorsion)
     {
-        Effects = [Deadly, DsrMistakes.DamageDown],
+        Effects = [DsrActions.KillsTheMortal, DsrMistakes.DamageDown],
         Timing = new() { ImpactDelay = 0.18f },
         DeathExplanation = "too close to an Aetherial Tear; it reaches 9y",
     };
 
     public static readonly EnemyAction PurgationOfTwoTears = new(P1ActionId.DimensionalPurgation)
     {
-        Effects = [Deadly, DsrMistakes.DamageDown],
+        Effects = [DsrActions.KillsTheMortal, DsrMistakes.DamageDown],
         Timing = new() { ImpactDelay = 0.62f },
         DeathExplanation = "two Aetherial Tears opened within 10y of each other; spread the lines wider",
     };
@@ -148,19 +133,12 @@ public static class DsrP1Actions
         DeathExplanation = "an Aetherial Tear within 9y of a wall's middle met one of Shining Blade's Brightspheres; keep the lines off the cardinals",
     };
 
-    public static readonly EnemyAction FaithUnmoving = new(P1ActionId.FaithUnmoving)
-    {
-        Cast = new() { AnimationLock = 2.1f },
-        Effects = [Damage(), Knockback(KnockbackId.FaithUnmoving, ignoresKbi: false)],
-        Timing = new() { ImpactDelay = 1.06f },
-    };
-
     // A dash goes at a place, where its area then starts: it runs back the way he came.
     private static EnemyAction Dash(float length) => new(P1ActionId.ShiningBlade)
     {
         Cast = new() { AnimationLock = 1.1f },
         Area = new() { Size = length, Rotation = MathF.PI },
-        Effects = [Deadly, DsrMistakes.DamageDown],
+        Effects = [DsrActions.KillsTheMortal, DsrMistakes.DamageDown],
         Timing = new() { ImpactDelay = 0.36f },
         DeathExplanation = "in Ser Adelphel's way; he dashes to the next cardinal, across, on to the last one and back",
     };
@@ -168,10 +146,10 @@ public static class DsrP1Actions
     public static readonly EnemyAction ShiningBladeToTheNextWall = Dash(CornerDash);
     public static readonly EnemyAction ShiningBladeAcross = Dash(DashAcross);
 
-    public static readonly EnemyAction BrightFlare = new(P1ActionId.BrightFlare)
+    public static readonly EnemyAction BrightFlare = new(ActionId.BrightFlare)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [Deadly, DsrMistakes.DamageDown],
+        Effects = [DsrActions.KillsTheMortal, DsrMistakes.DamageDown],
         Timing = new() { ImpactDelay = 0.66f },
         DeathExplanation = "in a Brightsphere's burst; the diagonal between the first dash's wall and the one across from the start stays clear",
     };
@@ -181,7 +159,7 @@ public static class DsrP1Actions
         Cast = new() { AnimationLock = 2.1f, FaceTarget = false },
         Effects =
         [
-            On(OnlyCastTarget, Damage(TankBuster.MinMit(P1Mitigation.Execution))),
+            On(OnlyCastTarget, Damage(TankBuster, DsrActions.Buster(P1Mitigation.Execution))),
             On(ExceptCastTarget, Damage(TankBuster), Knockback(KnockbackId.Twister)),
         ],
         Timing = new() { ImpactDelay = 0.84f },
@@ -193,33 +171,6 @@ public static class DsrP1Actions
     {
         Cast = new() { AnimationLock = 1.1f, Interruptible = true, FaceTarget = false },
     };
-
-    // On its own it hurts; with Heavensflame right behind it, it kills.
-    public static readonly EnemyAction HolyChain = new(P1ActionId.HolyChain)
-    {
-        Cast = new() { AnimationLock = 1.1f },
-        Area = new() { CastTypeOverride = CastType.Circle, AdjustTargets = HavingStatus(StatusId.BurningChains) },
-        Effects = [Damage(), DsrMistakes.DamageDown, ApplyStatus(P1StatusId.SearedByHolyChain, 1.5f)],
-        Timing = new() { ImpactDelay = 0.87f },
-        DeathExplanation = "Burning Chains held; the knockback has to carry you 36y from your partner",
-    };
-
-    public static readonly EnemyAction HeavensflameHit = DsrActions.HeavensflameHit with
-    {
-        Effects =
-        [
-            Damage(VulnerableTo(StatusId.FireResistanceDownII).VulnerableTo(P1StatusId.SearedByHolyChain)),
-            ApplyStatus(StatusId.FireResistanceDownII, 2.96f, amplitude: 24),
-        ],
-        Timing = new() { ImpactDelay = 0.62f },
-        DeathExplanation = "two Heavensflames overlapped, or one came on top of Holy Chain; each reaches 10y round its player",
-    };
-
-    internal sealed class ButTheInvulnerable : ITargetAdjustment
-    {
-        public IReadOnlyList<SimCharacter> Adjust(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
-            => hits.Where(hit => !TankPresses.InvulnerabilityUp(hit)).ToList();
-    }
 
     private sealed class UpToTheTarget : ITargetAdjustment
     {

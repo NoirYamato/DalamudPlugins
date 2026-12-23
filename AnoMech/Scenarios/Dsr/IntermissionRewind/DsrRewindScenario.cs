@@ -9,6 +9,7 @@ using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using AnoMech.Core.UserActions;
 using AnoMech.Scenarios.Top;
+using static AnoMech.Scenarios.Dsr.DsrConstants;
 using static AnoMech.Scenarios.Dsr.IntermissionRewind.DsrRewindConstants;
 using static AnoMech.Scenarios.Top.TopP6Constants;
 
@@ -81,8 +82,8 @@ public sealed class DsrRewindScenario : IScenario, IStartsFromAPart
     public void RunInstanceEvents(SimWorld instanceWorld)
     {
         if (StartsAt >= At.Music) return;
-        instanceWorld.Events.Add(0f, () => instanceWorld.SwitchBgm(NoBgm));
-        instanceWorld.Events.Add(At.Music - StartsAt, () => instanceWorld.SwitchBgm(DsrConstants.BgmId.Rewind));
+        instanceWorld.Events.Add(0f, () => instanceWorld.SwitchBgm(BgmId.Silence));
+        instanceWorld.Events.Add(At.Music - StartsAt, () => instanceWorld.SwitchBgm(BgmId.Rewind));
     }
 
     // The three of the prison: out of sight on their spots, in at 15.41 and gone as the prison ends, all but Charibert, who

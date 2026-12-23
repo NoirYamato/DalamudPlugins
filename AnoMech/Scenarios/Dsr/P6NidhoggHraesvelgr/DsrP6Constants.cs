@@ -59,8 +59,6 @@ public static class DsrP6Constants
         public const ushort Freezing = 2899;
         public const ushort Pyretic = 960;
         public const ushort DeepFreeze = 3480;
-        public const ushort IceResistanceDownII = 2903;
-        public const ushort Frostbite = 2946;
 
         public const ushort CaughtByAPlume = SimOnlyStatus.First + 0x20;
 
@@ -81,7 +79,6 @@ public static class DsrP6Constants
 
     public static class P6BattleTalkId
     {
-        public const uint MinstrelBeforeTheDragons = 32625;
         public const uint WrigglingMaggots = 32610;
         public const uint ISworeToShiva = 32611;
         public const uint IThankThee = 32612;
@@ -106,9 +103,6 @@ public static class DsrP6Constants
 
     // DirectorCheckpoint's step as the dragons come.
     public const uint TheDragonsStep = 0x2D;
-
-    // The silent track: the fight stops P5's music as the dragons come and starts theirs as they show.
-    public const ushort SilentBgm = 1;
 
     // The model state both show from Akh Afah's bar to its hits.
     public const byte AkhAfahModelState = 0x1C;

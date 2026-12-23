@@ -22,7 +22,7 @@ public sealed partial class DsrP2KingThordanScenario
         clock.Add(21.26f, () => world.Map.DirectorUpdate(DirectorCheckpoint, 0x0, P2DirectorStep.StrengthOfTheWard));
         clock.Add(21.36f, () => DsrKnights.KingThordan.Says(P2Yell.MyKnightsToArms));
         ThordanJumps(21.47f, () => new Placement(Vector3.Zero, thordan?.Rotation ?? MathF.PI));
-        clock.Add(22.58f, () => thordan?.Cast(P2ActionId.KnightsOfTheRound, animationLock: 2.1f));
+        clock.Add(22.58f, () => thordan?.Cast(ActionId.KnightsOfTheRound, animationLock: 2.1f));
         Called(StrengthKnights, 24.24f, 24.61f);
         clock.Add(25.70f, () => thordan?.Cast(P2ActionId.StrengthOfTheWard, animationLock: 2.1f));
         clock.Add(30.46f, () => DsrKnights.KingThordan.Says(P2Yell.ThePowerIsMine));
@@ -51,18 +51,18 @@ public sealed partial class DsrP2KingThordanScenario
             foreach (var knight in DivingKnights) WarpsIn(knight);
             WarpsIn(DsrKnights.Guerrique);
         });
-        clock.Add(38.32f, () => DsrKnights.Guerrique.Says(P2Yell.Yah));
+        clock.Add(38.32f, () => DsrKnights.Guerrique.Says(KnightYell.Yah));
 
         clock.Add(36.38f, () =>
         {
-            thordan?.Cast(P2ActionId.LightningStorm, animationLock: 1.1f);
+            thordan?.Cast(ActionId.LightningStorm, animationLock: 1.1f);
             foreach (var knight in DivingKnights) Here(knight)?.Cast(DsrP2Actions.SpiralThrust);
-            Here(DsrKnights.Guerrique)?.Cast(P2ActionId.HeavyImpact, animationLock: 1.1f);
-            thordan?.CastFromHelper(DsrP2Actions.HeavyImpactFirstRing, at: WhereGuerriqueStands);
+            Here(DsrKnights.Guerrique)?.Cast(ActionId.HeavyImpact, animationLock: 1.1f);
+            thordan?.CastFromHelper(DsrActions.HeavyImpactHit, at: WhereGuerriqueStands);
         });
         clock.Add(42.55f, () =>
         {
-            foreach (var member in Living()) thordan?.CastFromHelper(DsrP2Actions.LightningStormHit, member);
+            foreach (var member in Living()) thordan?.CastFromHelper(DsrActions.LightningStormHit, member);
         });
         clock.Add(43.81f, () => Leaves(DsrKnights.Guerrique));
         clock.Add(44.30f, () =>
@@ -73,7 +73,7 @@ public sealed partial class DsrP2KingThordanScenario
         if (state.StartsWith != DsrP2KingThordanPart.SkywardLeap)
             for (var i = 0; i < RingsAt.Count; i++)
             {
-                var ring = DsrP2Actions.HeavyImpactRings[i];
+                var ring = DsrActions.HeavyImpactRings[i];
                 clock.Add(RingsAt[i], () => thordan?.CastFromHelper(ring, at: WhereGuerriqueStands));
             }
         Mercy(44.47f);

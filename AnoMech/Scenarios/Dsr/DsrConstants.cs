@@ -19,6 +19,9 @@ public static class DsrConstants
         public const float ArenaRadius = 21f;
         public const float ArenaHalfWidth = 22f;
         public const float P5EyeRadius = 40f;
+        public const float FaithUnmovingPush = 16f;
+        // UNVERIFIED: only bounded; a chain holds at 33.5y and is gone by 34.5y.
+        public const float ChainsBreakPast = 34f;
     }
 
     // The twisters Twisting Dive leaves where each player stood.
@@ -46,6 +49,7 @@ public static class DsrConstants
 
     public static class BgmId
     {
+        public const ushort Silence = 1;
         // P1 plays the duty's own track.
         public const ushort DragonsongPrelude = 920;
         public const ushort KnightsOfTheRound = 921;
@@ -69,6 +73,7 @@ public static class DsrConstants
     {
         public const uint KingThordanP5 = 12611;
         public const uint MeteorCircle = 13920;
+        public const uint Brightsphere = 13070;
         public const uint NidhoggP6 = 12612;
         public const uint HraesvelgrP6 = 12613;
         public const uint ScarletPrice = 13238;
@@ -85,6 +90,7 @@ public static class DsrConstants
         public const uint Vidofnir = 11314;
         public const uint Darkscale = 3983;
         public const uint MeteorCircle = 4386;
+        public const uint Brightsphere = 4385;
         public const uint Hraesvelgr = 4954;
         public const uint ScarletPrice = 3459;
         public const uint DragonKingThordan = 11319;
@@ -113,6 +119,17 @@ public static class DsrConstants
         public const uint NidhoggArrives = 32607;
         public const uint NidhoggTaunt = 32608;
         public const uint ExaflaresEdge = 32617;
+        public const uint MinstrelBeforeTheDragons = 32625;
+    }
+
+    // What a knight says in more than one phase, by NpcYell row.
+    public static class KnightYell
+    {
+        public const uint FilthyRats = 3464;
+        public const uint BegoneWithYou = 3466;
+        public const uint IntoAsh = 2557;
+        public const uint HeavensRainDeath = 2565;
+        public const uint Yah = 2567;
     }
 
     public static class ActionId
@@ -190,6 +207,16 @@ public static class DsrConstants
         public const uint ExaflaresEdge = 0x6D9B;
         public const uint ExaflaresEdgeHit = 0x6D9C;
         public const uint ExaflaresEdgeFollowUp = 0x6D9D;
+        public const uint BrightFlare = 0x62CF;
+        public const uint HolyShieldBash = 0x62D1;
+        public const uint HolyShieldBashCone = 0x63EB;
+        public const uint HolyBladedance = 0x62D2;
+        public const uint HolyBladedanceHit = 0x62D3;
+        public const uint ThordanAttack = 0x63BB;
+        public const uint ThordanJumps = 0x63C4;
+        public const uint AscalonsMight = 0x63C5;
+        public const uint HeavenlyHeel = 0x63C7;
+        public const uint KnightsOfTheRound = 0x63ED;
     }
 
     public static class Designations
@@ -217,7 +244,22 @@ public static class DsrConstants
         public const ushort SoulTetherTaken = SimOnlyStatus.First + 0;
         // Marks whoever another player's jump throws at the wall, until they reach it.
         public const ushort ThrownByAJump = SimOnlyStatus.First + 1;
+        // Held between Holy Chain and Heavensflame, which together kill.
+        public const ushort SearedByHolyChain = SimOnlyStatus.First + 10;
+        // Held by whoever a hit has left too low for another like it.
+        public const ushort BadlyHurt = SimOnlyStatus.First + 20;
         public const ushort Doom = 2976;
+        public const ushort DownForTheCount = 3165;
+        // Lies flat on the floor.
+        public const ushort DownForTheCountParam = 3783;
+        public const ushort Heavy = 240;
+        // The slow in percent.
+        public const ushort HeavyParam = 75;
+        public const ushort Hysteria = 296;
+        public const ushort Stun = 2656;
+        public const ushort SlashingResistanceDown = 3130;
+        public const ushort IceResistanceDownII = 2903;
+        public const ushort Frostbite = 2946;
         public const ushort LightningResistanceDownII = 2998;
         public const ushort BurningChains = 769;
         public const ushort LightOfAscalon = 943;
@@ -283,7 +325,7 @@ public static class DsrConstants
 
     public static class TimelineId
     {
-        public const ushort KnightAppears = 4562;
+        public const ushort Rises = 4562;
         public const ushort KnightLeaves = 4573;
         public const ushort HraesvelgrTakesOff = 7737;
         public const ushort HraesvelgrLands = 7747;

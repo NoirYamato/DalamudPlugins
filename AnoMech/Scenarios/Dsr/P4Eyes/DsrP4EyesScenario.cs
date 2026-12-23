@@ -155,7 +155,7 @@ public sealed partial class DsrP4EyesScenario : IScenario, IStartsFromAPart
     public void RunInstanceEvents(SimWorld instanceWorld)
     {
         if (StartsAt >= MusicAt) return;
-        instanceWorld.Events.Add(0f, () => instanceWorld.SwitchBgm(P4BgmId.Silence));
+        instanceWorld.Events.Add(0f, () => instanceWorld.SwitchBgm(BgmId.Silence));
         instanceWorld.Events.Add(MusicAt - StartsAt, () => instanceWorld.SwitchBgm(BgmId.TheEyes));
     }
 

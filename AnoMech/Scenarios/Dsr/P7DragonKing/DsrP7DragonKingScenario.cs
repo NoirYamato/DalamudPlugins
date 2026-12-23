@@ -104,7 +104,7 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
     {
         if (StartsAt >= MusicAt) return;
         instanceWorld.Events.Add(0f, () => instanceWorld.SwitchBgm(BgmId.RevengeTwofold));
-        instanceWorld.Events.Add(LastTrackStopsAt - StartsAt, () => instanceWorld.SwitchBgm(NoBgm));
+        instanceWorld.Events.Add(LastTrackStopsAt - StartsAt, () => instanceWorld.SwitchBgm(BgmId.Silence));
         instanceWorld.Events.Add(MusicAt - StartsAt, () => instanceWorld.SwitchBgm(BgmId.Dragonsong));
     }
 

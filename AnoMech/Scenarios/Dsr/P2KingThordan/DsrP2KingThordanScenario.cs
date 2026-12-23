@@ -32,7 +32,6 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
     public IReadOnlyList<IScenarioAi> AiStrats => [new DsrP2KingThordanLpduAi()];
 
     private const float MusicStartsAt = 1.12f;
-    private const ushort NoBgm = 1;
     private const float ThordanRunsAt = 12f;
     // How long a jump or a charge takes to put its caster where it goes.
     private const float LandsAfter = 0.6f;
@@ -90,7 +89,7 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
     public void RunInstanceEvents(SimWorld instanceWorld)
     {
         if (settingsWindow.Overrides.Part != DsrP2KingThordanPart.Pull) return;
-        instanceWorld.Events.Add(0f, () => instanceWorld.SwitchBgm(NoBgm));
+        instanceWorld.Events.Add(0f, () => instanceWorld.SwitchBgm(BgmId.Silence));
         instanceWorld.Events.Add(MusicStartsAt, () => instanceWorld.SwitchBgm(BgmId.KnightsOfTheRound));
     }
 
@@ -142,7 +141,7 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
                 break;
         }
         if (state.StartsWith == DsrP2KingThordanPart.SanctityOfTheWard)
-            world.Events.Add(0f, () => world.Party.Get(PartyRole.OffTank)?.AddStatus(P2StatusId.SlashingResistanceDown, SlashedUntil - clock.StartsAt));
+            world.Events.Add(0f, () => world.Party.Get(PartyRole.OffTank)?.AddStatus(StatusId.SlashingResistanceDown, SlashedUntil - clock.StartsAt));
     }
 
     private void Stands(DsrActor knight, Placement at)
@@ -222,7 +221,7 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
         {
             StandStill();
             thordan?.KeepFacing(null);
-            thordan?.Cast(P2ActionId.ThordanJumps, lands().Position);
+            thordan?.Cast(ActionId.ThordanJumps, lands().Position);
         });
         clock.Add(at + LandsAfter, () =>
         {
@@ -298,7 +297,7 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
             Towers.ResolveTower(world, resolved, tower, DsrP2Actions.EternalConviction, 1);
         Towers.ResolveTower(world, resolved, P2ActionId.SecondConvictionTower,
             preysBeganTooClose ? DsrP2Actions.EternalConvictionBetweenThePreys : DsrP2Actions.EternalConviction, 1);
-        if (resolved.Action.ActionId == P2ActionId.Attack) TellWhoStoodInHisSwing(resolved);
+        if (resolved.Action.ActionId == ActionId.ThordanAttack) TellWhoStoodInHisSwing(resolved);
     }
 
     public void OnStatusAdded(StatusAdded added) => mistakes.Hear(added);

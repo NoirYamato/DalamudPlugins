@@ -13,13 +13,11 @@ public static class DsrP1Constants
     public static class P1BNpcBaseId
     {
         public const uint AetherialTear = 13071;
-        public const uint Brightsphere = 13070;
     }
 
     public static class P1BNpcNameId
     {
         public const uint AetherialTear = 3293;
-        public const uint Brightsphere = 4385;
     }
 
     public static class P1ActionId
@@ -29,39 +27,18 @@ public static class DsrP1Constants
         public const uint BrightbladesSteel = 0x62CC;
         public const uint TheBullsSteel = 0x62CD;
         public const uint ShiningBlade = 0x62CE;
-        public const uint BrightFlare = 0x62CF;
         public const uint HoliestHallowing = 0x62D0;
-        public const uint HolyShieldBash = 0x62D1;
-        public const uint HolyBladedance = 0x62D2;
-        public const uint HolyBladedanceHit = 0x62D3;
         public const uint HoliestOfHoly = 0x62D4;
         public const uint Execution = 0x62D5;
         public const uint HyperdimensionalSlash = 0x62D6;
         public const uint HyperdimensionalSlashLine = 0x62D7;
         public const uint DimensionalTorsion = 0x62D8;
         public const uint DimensionalPurgation = 0x62D9;
-        public const uint EmptyDimension = 0x62DA;
         public const uint FullDimension = 0x62DB;
-        public const uint FaithUnmoving = 0x62DC;
         public const uint Heavensblaze = 0x62DD;
-        public const uint Heavensflame = 0x62DE;
-        public const uint HolyChain = 0x62E0;
         public const uint GrinnauxLeaps = 0x62E9;
         public const uint HyperdimensionalSlashAgain = 0x6315;
-        public const uint HolyShieldBashCone = 0x63EB;
         public const uint HyperdimensionalSlashCone = 0x63EE;
-    }
-
-    public static class P1StatusId
-    {
-        public const ushort DownForTheCount = 3165;
-        // Lies flat on the floor.
-        public const ushort DownForTheCountParam = 3783;
-        public const ushort Heavy = 240;
-        // The slow in percent.
-        public const ushort HeavyParam = 75;
-        // Held between Holy Chain and Heavensflame, which together kill.
-        public const ushort SearedByHolyChain = SimOnlyStatus.First + 10;
     }
 
     public static class P1LockonId
@@ -83,8 +60,6 @@ public static class DsrP1Constants
         public const uint DownWithYou = 3107;
         public const uint Hahaha = 3105;
         public const uint LetUsSeeHowYouHandleThis = 2523;
-        public const uint FilthyRats = 3464;
-        public const uint BegoneWithYou = 3466;
     }
 
     public static class P1Geometry
@@ -96,8 +71,6 @@ public static class DsrP1Constants
 
         // Empty Dimension spares whoever is within it of Grinnaux, Full Dimension whoever is outside it.
         public const float DimensionRadius = 6f;
-        public const float FaithUnmovingPush = 16f;
-        public const float ChainsBreakPast = 36f;
 
         public const float TearReach = 9f;
         public const float TearsLinkWithin = 10f;

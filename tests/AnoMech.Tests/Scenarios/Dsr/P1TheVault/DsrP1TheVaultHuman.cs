@@ -10,6 +10,7 @@ using AnoMech.Scenarios.Dsr.P1TheVault;
 using AnoMech.Scenarios.Dsr.P5DeathOfTheHeavens;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using static AnoMech.Core.Game.Party.PartyRole;
+using static AnoMech.Scenarios.Dsr.DsrConstants;
 using static AnoMech.Scenarios.Dsr.P1TheVault.DsrP1Constants;
 
 namespace AnoMech.Tests;
@@ -150,12 +151,12 @@ internal sealed class DsrP1TheVaultHuman
         const float inside = 21f;
         var grinnaux = Flat(state.Grinnaux!.Position);
         var toward = Vector2.Normalize(FlameSpot() - grinnaux);
-        var beside = Math.Clamp(Vector2.Distance(FlameSpot(), grinnaux) - P1Geometry.FaithUnmovingPush, 1f, 2.5f + play.GrinnauxOff);
+        var beside = Math.Clamp(Vector2.Distance(FlameSpot(), grinnaux) - Geometry.FaithUnmovingPush, 1f, 2.5f + play.GrinnauxOff);
         for (var turn = 0f; ; turn += 5f)
             foreach (var way in new[] { turn, -turn })
             {
                 var along = Vector2.Transform(toward, Matrix3x2.CreateRotation(way * MathF.PI / 180f));
-                var lands = grinnaux + along * (beside + P1Geometry.FaithUnmovingPush);
+                var lands = grinnaux + along * (beside + Geometry.FaithUnmovingPush);
                 if (turn >= 90f || MathF.Max(MathF.Abs(lands.X), MathF.Abs(lands.Y)) <= inside) return grinnaux + along * beside;
             }
     }

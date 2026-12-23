@@ -29,7 +29,7 @@ public sealed partial class DsrP2KingThordanScenario
 
     private void Swing(float at) => clock.Add(at, () =>
     {
-        if (thordan is { Targetable: true, IsCasting: false, Target: { } target } && target.IsAlive()) thordan.Cast(DsrP2Actions.Attack, target);
+        if (thordan is { Targetable: true, IsCasting: false, Target: { } target } && target.IsAlive()) thordan.Cast(DsrActions.ThordanAttack, target);
     });
 
     // It takes most of what a non-tank has and costs no Damage Down.
@@ -58,10 +58,6 @@ public sealed partial class DsrP2KingThordanScenario
     private void Might(float at) => clock.Add(at, () =>
     {
         if (thordan is not { Targetable: true, Target: { } target } || !target.IsAlive()) return;
-        var slashed = Carries(target, P2StatusId.SlashingResistanceDown) && !TankPresses.InvulnerabilityUp(target);
-        thordan.Cast(slashed ? DsrP2Actions.AscalonsMightOnASlashedTank : DsrP2Actions.AscalonsMight, target);
+        thordan.Cast(DsrActions.AscalonsMight, target);
     });
-
-    // Whoever put it there.
-    private static bool Carries(SimCharacter member, ushort statusId) => member.ActiveStatuses.Any(status => status.StatusId == statusId);
 }

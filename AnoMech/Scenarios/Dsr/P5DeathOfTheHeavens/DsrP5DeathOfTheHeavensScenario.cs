@@ -28,11 +28,7 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
     public object SettingsOverrides => settingsWindow.Overrides;
     private readonly DsrP5DeathOfTheHeavensSettingsWindow settingsWindow = new();
 
-    // UNVERIFIED: both only bounded; a chain holds at 34y and is gone by 36y, set to the strict end,
-    // and a puddle cleanses somewhere between 1y and 1.5y.
-    private const float ChainBreakDistance = 36f;
-    // UNVERIFIED: the whole phase's own; it breaks somewhere from 32y to 36y.
-    private const float PhaseChainBreakDistance = 34f;
+    // UNVERIFIED: only bounded; a puddle cleanses somewhere between 1y and 1.5y.
     private const float PuddleReach = 1.5f;
     private const float PuddleShowsAfterResolve = 0.78f;
     private const float SpentPuddleFadeOut = 3.2f;
@@ -95,9 +91,9 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
         clock.Add(10.67f, () => Warp([vidofnir, darkscale], ActionTimelineId.WarpEnd2));
         clock.Add(10.78f, () => ListInEnemyList([vidofnir, zephirin, darkscale, vedrfolnir, guerrique], true));
         clock.Add(12.88f, () => world.Map.AddEffect(MapEffect.EyeOpens, (byte)state.Eye.Index()));
-        clock.Add(13.00f, () => darkscale?.Cast(court is null ? Actions.Deathstorm : DsrP5Actions.Deathstorm));
+        clock.Add(13.00f, () => darkscale?.Cast(Actions.Deathstorm));
         clock.Add(15.20f, () => guerrique?.Cast(ActionId.HeavyImpact, animationLock: 3.1f));
-        clock.Add(15.20f, () => guerrique?.CastFromHelper(court is null ? Actions.HeavyImpactHit : DsrP5Actions.HeavyImpactHit));
+        clock.Add(15.20f, () => guerrique?.CastFromHelper(Actions.HeavyImpactHit));
         clock.Add(17.10f, () => zephirin?.Cast(Actions.SpearOfTheFury));
         clock.Add(17.10f, () => vedrfolnir?.Cast(Actions.TwistingDive));
         clock.Add(17.10f, () => darkscale?.Cast(Actions.Cauterize));
@@ -190,7 +186,7 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
     private void KnightsAppear()
     {
         foreach (var knight in new[] { noudenet, guerrique, zephirin, charibert, grinnaux })
-            knight?.PlayActionTimeline(TimelineId.KnightAppears);
+            knight?.PlayActionTimeline(TimelineId.Rises);
         Warp([vedrfolnir], ActionTimelineId.WarpEnd);
         Warp([vidofnir, darkscale], ActionTimelineId.WarpEnd2);
     }
@@ -225,7 +221,7 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
         thordan?.TeleportTo(state.Thordan.Apply(new Placement(new Vector3(0f, 0f, -25f), 0f)));
     }
 
-    private void HeavyImpactRing(int ring) => guerrique?.CastFromHelper((court is null ? Actions.HeavyImpactRings : DsrP5Actions.HeavyImpactRings)[ring]);
+    private void HeavyImpactRing(int ring) => guerrique?.CastFromHelper(Actions.HeavyImpactRings[ring]);
 
     private IEnumerable<SimCharacter> Alive() => world.Party.ActiveMembers().Where(m => m.IsAlive());
 
@@ -314,7 +310,7 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
             var members = pair.Select(e => world.Party.Get(e.Key)).Where(m => m is not null && m.IsAlive()).ToList();
             if (members.Count != 2) continue;
             world.Tether(members[0], members[1], TetherId.BurningChains, duration: 15f, debuffStatusId: StatusId.BurningChains)
-                .BreaksWhen(t => t.StretchGt(court is null ? ChainBreakDistance : PhaseChainBreakDistance));
+                .BreaksWhen(t => t.StretchGt(Geometry.ChainsBreakPast));
         }
     }
 
@@ -322,14 +318,14 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
     {
         var unbroken = world.Children.OfType<SimTether>().Where(t => t.IsActive && t.TetherId == TetherId.BurningChains).ToList();
         if (unbroken.Count == 0) return;
-        thordan?.CastFromHelper(court is null ? Actions.HolyChain : DsrP5Actions.HolyChain);
+        thordan?.CastFromHelper(Actions.HolyChain);
         foreach (var chain in unbroken) chain.Despawn();
     }
 
     private void Gazes()
     {
-        thordan?.CastFromHelper(court is null ? Actions.DragonsGazeHit : DsrP5Actions.DragonsGazeHit);
-        thordan?.CastFromHelper(court is null ? Actions.DragonsGlory : DsrP5Actions.DragonsGlory, at: state.Eye.Apply(new Placement(new Vector3(0f, 6.5f, -Geometry.P5EyeRadius), 0f)));
+        thordan?.CastFromHelper(Actions.DragonsGazeHit);
+        thordan?.CastFromHelper(Actions.DragonsGlory, at: state.Eye.Apply(new Placement(new Vector3(0f, 6.5f, -Geometry.P5EyeRadius), 0f)));
     }
 
     private void Heavensflame()

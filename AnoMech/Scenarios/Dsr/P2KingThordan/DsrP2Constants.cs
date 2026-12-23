@@ -11,24 +11,16 @@ public static class DsrP2Constants
 {
     public static class P2BNpcBaseId
     {
-        public const uint Brightsphere = 13070;
         public const uint HolyComet = 12591;
     }
 
     public static class P2BNpcNameId
     {
-        public const uint Brightsphere = 4385;
         public const uint HolyComet = 11321;
     }
 
     public static class P2ActionId
     {
-        public const uint BrightFlare = 0x62CF;
-        public const uint HolyShieldBash = 0x62D1;
-        public const uint HolyBladedance = 0x62D2;
-        public const uint HolyBladedanceHit = 0x62D3;
-        public const uint FaithUnmoving = 0x62DC;
-        public const uint Attack = 0x63BB;
         public const uint ThordanReappears = 0x63BC;
         public const uint UltimateEnd = 0x63BD;
         public const uint UltimateEndHit = 0x63BE;
@@ -36,24 +28,12 @@ public static class DsrP2Constants
         public const uint BroadSwingRight = 0x63C0;
         public const uint BroadSwingLeft = 0x63C1;
         public const uint BroadSwingHit = 0x63C2;
-        public const uint ThordanJumps = 0x63C4;
-        public const uint AscalonsMight = 0x63C5;
-        public const uint AncientQuaga = 0x63C6;
-        public const uint HeavenlyHeel = 0x63C7;
         public const uint AscalonsMercyConcealed = 0x63C8;
         public const uint AscalonsMercyConcealedHit = 0x63C9;
-        public const uint LightningStorm = 0x63CC;
-        public const uint LightningStormHit = 0x63CD;
         public const uint DragonsRage = 0x63CE;
         public const uint DragonsRageHit = 0x63CF;
-        public const uint DragonsGaze = 0x63D0;
-        public const uint DragonsGazeHit = 0x63D1;
-        public const uint DragonsGlory = 0x63D2;
         public const uint StrengthOfTheWard = 0x63D3;
         public const uint SpiralThrust = 0x63D4;
-        public const uint HeavyImpact = 0x63D5;
-        public const uint HeavyImpactFirstRing = 0x63D6;
-        public static readonly uint[] HeavyImpactRings = [0x63D7, 0x63D8, 0x63D9, 0x63DA];
         public const uint DimensionalCollapse = 0x63DB;
         public const uint DimensionalCollapsePool = 0x63DC;
         public const uint SkywardLeap = 0x63DD;
@@ -68,8 +48,6 @@ public static class DsrP2Constants
         public const uint HolyComet = 0x63E8;
         public const uint HolyCometLands = 0x63E9;
         public const uint HolyImpact = 0x63EA;
-        public const uint HolyShieldBashCone = 0x63EB;
-        public const uint KnightsOfTheRound = 0x63ED;
         public const uint HeavensStake = 0x6FAE;
         public const uint HeavensStakeCircle = 0x6FAF;
         public const uint HeavensStakeDonut = 0x6FB0;
@@ -82,19 +60,9 @@ public static class DsrP2Constants
     public static class P2StatusId
     {
         public const ushort Paralysis = 216;
-        public const ushort Heavy = 240;
-        public const ushort Hysteria = 296;
         public const ushort Prey = 562;
         public const ushort AreaOfInfluenceUp = 1749;
-        public const ushort Stun = 2656;
         public const ushort Discomposed = 2733;
-        public const ushort IceResistanceDownII = 2903;
-        public const ushort Burns = DsrConstants.StatusId.Burns;
-        public const ushort Frostbite = 2946;
-        public const ushort SlashingResistanceDown = 3130;
-        public const ushort DownForTheCount = P1TheVault.DsrP1Constants.P1StatusId.DownForTheCount;
-        // Held by whoever a hit has left too low for another like it.
-        public const ushort BadlyHurt = SimOnlyStatus.First + 20;
     }
 
     public static class P2LockonId
@@ -152,7 +120,6 @@ public static class DsrP2Constants
         public const uint SerVellguineOnYourMark = 3782;
         public const uint ScamperAllYouWill = 3781;
         public const uint Charge = 3783;
-        public const uint Yah = 2567;
         public const uint PrepareYourselves = 2563;
         public const uint Gahahaha = 2564;
         public const uint WithMeSerJanlenoux = 2550;
@@ -162,8 +129,6 @@ public static class DsrP2Constants
         public const uint ShineForMe = 2547;
         public const uint SingForMe = 2548;
         public const uint YourJudgmentIsNigh = 2558;
-        public const uint HeavensRainDeath = 2565;
-        public const uint IWillTurnYouIntoAsh = 2557;
         public const uint BeFrozen = 2561;
     }
 
@@ -218,7 +183,6 @@ public static class DsrP2Constants
         public const float PuddleRadius = 7f;
         // UNVERIFIED to the tenth of a yalm.
         public const float CometsLinkWithin = 5f;
-        public const float FaithUnmovingPush = 16f;
 
         public static readonly Placement ThordanAtTheEdge = new(new Vector3(0f, 0f, -19f), 0f);
         public static readonly Vector3 ThordanSwingsAt = new(0f, 0f, -9f);
@@ -262,8 +226,6 @@ public static class DsrP2Constants
     {
         // Shares of the hit a human tank has to take off with Require tank mitigation on. UNVERIFIED.
         public const float AscalonsMercy = 0.25f;
-        public const float AscalonsMight = 0.25f;
-        public const float HeavenlyHeel = 0.43f;
         public const float HolyShieldBash = 0.35f;
     }
 

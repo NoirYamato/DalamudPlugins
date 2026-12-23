@@ -60,7 +60,7 @@ public sealed partial class DsrP4EyesScenario
         leaving = true;
         world.Events.Add(0.05f, () =>
         {
-            world.SwitchBgm(P4BgmId.Silence);
+            world.SwitchBgm(BgmId.Silence);
             SetGauge(P4Gauge.Gone);
             state.Chains.Drop();
             foreach (var member in party.ActiveMembers().ToList())
@@ -82,7 +82,7 @@ public sealed partial class DsrP4EyesScenario
             rightEye?.Defeat(corpseFadeDelay: 1.5f);
         });
         world.Events.Add(NidhoggSpeaksAfter,
-            () => world.Map.BattleTalk(DsrConstants.BNpcNameId.Nidhogg, P4BattleTalkId.UndoneByMortalWill, 4000, style: BattleTalkStyle.Dark));
+            () => world.Map.BattleTalk(BNpcNameId.Nidhogg, P4BattleTalkId.UndoneByMortalWill, 4000, style: BattleTalkStyle.Dark));
     }
 
     // With an eye still up as the gauge fills, both pour into Estinien and Nidhogg rises where he stood. UNVERIFIED that
@@ -103,7 +103,7 @@ public sealed partial class DsrP4EyesScenario
                 eye?.Cast(P4ActionId.CreepingShadows, estinien);
             }
             alphinaud?.SetModelState(P4ModelState.AlphinaudAtTheEnd);
-            world.SwitchBgm(P4BgmId.Silence);
+            world.SwitchBgm(BgmId.Silence);
             state.Chains.Drop();
             At(GaugeFullAt, () => SetGauge(P4Gauge.Full));
             At(78.00f, () => alphinaud?.PlayActionTimeline(P4TimelineId.AlphinaudAsTheEyesFall));
@@ -114,7 +114,7 @@ public sealed partial class DsrP4EyesScenario
                 foreach (var gone in new[] { leftEye, rightEye, estinien }) gone?.FadeOut();
             });
             At(81.03f, () => world.SwitchBgm(P4BgmId.Enrage));
-            At(81.04f, () => Warps.Play(world, risen, P4TimelineId.NidhoggRises));
+            At(81.04f, () => Warps.Play(world, risen, TimelineId.Rises));
             At(84.00f, () =>
             {
                 risen?.SetVisibleInEnemyList(true);

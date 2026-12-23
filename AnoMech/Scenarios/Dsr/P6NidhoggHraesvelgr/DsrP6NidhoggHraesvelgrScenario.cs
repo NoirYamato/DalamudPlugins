@@ -131,7 +131,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario : IScenario, IStartsF
     {
         if (StartsAt >= TracksStart) return;
         var startsAt = StartsAt;
-        instanceWorld.Events.Add(0f, () => instanceWorld.SwitchBgm(SilentBgm));
+        instanceWorld.Events.Add(0f, () => instanceWorld.SwitchBgm(BgmId.Silence));
         instanceWorld.Events.Add(TracksStart - startsAt, () => instanceWorld.SwitchBgm(BgmId.RevengeTwofold));
     }
 
@@ -169,7 +169,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario : IScenario, IStartsF
 
     private void Lines()
     {
-        clock.Add(-3.15f, () => world.Map.BattleTalk(BNpcNameId.WanderingMinstrel, P6BattleTalkId.MinstrelBeforeTheDragons, 5000, style: BattleTalkStyle.Dark));
+        clock.Add(-3.15f, () => world.Map.BattleTalk(BNpcNameId.WanderingMinstrel, BattleTalkId.MinstrelBeforeTheDragons, 5000, style: BattleTalkStyle.Dark));
         clock.Add(2.07f, () => nidhogg?.BattleTalk(P6BattleTalkId.WrigglingMaggots, 4000));
         // UNVERIFIED: that he says it, and as Hraesvelgr, only while his oath holds.
         clock.Add(28.90f, () =>

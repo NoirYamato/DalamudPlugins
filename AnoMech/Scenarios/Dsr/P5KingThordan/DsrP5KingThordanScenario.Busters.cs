@@ -42,9 +42,9 @@ public sealed partial class DsrP5KingThordanScenario
         clock.Add(FirstQuagaAt, () => king.Enemy?.Cast(DsrActions.AncientQuaga));
         // UNVERIFIED: said by the clock and not by his health.
         clock.Add(65.32f, () => king.Enemy?.BattleTalk(P5Line.HowDoYouPropose, P5Line.LastsMs));
-        clock.Add(SwingBetweenBustersAt, () => king.Swing(DsrP5Actions.AutoAttack));
-        clock.Add(FirstHeelAt, () => AtHisTarget(DsrP5Actions.HeavenlyHeel));
-        foreach (var at in FirstMightsAt) clock.Add(at, () => AtHisTarget(DsrP5Actions.AscalonsMight));
+        clock.Add(SwingBetweenBustersAt, () => king.Swing(DsrActions.ThordanAttack));
+        clock.Add(FirstHeelAt, () => AtHisTarget(DsrActions.HeavenlyHeel));
+        foreach (var at in FirstMightsAt) clock.Add(at, () => AtHisTarget(DsrActions.AscalonsMight));
         if (state.EndsWith >= Part.Death) CallsHisKnights(at: 80.84f, checkpointAt: 81.72f, step: 0x1E);
     }
 
@@ -60,10 +60,10 @@ public sealed partial class DsrP5KingThordanScenario
         clock.Add(clock.Now + 0.09f, () => Warps.Play(world, thordan, ActionTimelineId.WarpEnd));
         clock.Add(quaga, () => thordan.Cast(DsrActions.AncientQuaga));
         clock.Add(quaga + NearlyDoneAfter, () => thordan.BattleTalk(P5Line.YouAreAFool, P5Line.LastsMs));
-        clock.Add(quaga + SecondSwingAfter, () => king.Swing(DsrP5Actions.AutoAttack));
-        clock.Add(quaga + SecondHeelAfter, () => AtHisTarget(DsrP5Actions.HeavenlyHeel));
-        foreach (var after in SecondMightsAfter) clock.Add(quaga + after, () => AtHisTarget(DsrP5Actions.AscalonsMight));
-        clock.Add(quaga + LastSwingAfter, () => king.Swing(DsrP5Actions.AutoAttack));
+        clock.Add(quaga + SecondSwingAfter, () => king.Swing(DsrActions.ThordanAttack));
+        clock.Add(quaga + SecondHeelAfter, () => AtHisTarget(DsrActions.HeavenlyHeel));
+        foreach (var after in SecondMightsAfter) clock.Add(quaga + after, () => AtHisTarget(DsrActions.AscalonsMight));
+        clock.Add(quaga + LastSwingAfter, () => king.Swing(DsrActions.ThordanAttack));
         clock.Add(quaga + AethericBurstAfter, () => thordan.Cast(DsrP5Actions.AethericBurst));
         clock.Add(quaga + YieldsAfter, Yields);
     }
@@ -83,8 +83,8 @@ public sealed partial class DsrP5KingThordanScenario
         clock.Add(at + 14.1f, () =>
         {
             world.Map.DirectorUpdate(DirectorCheckpoint, 0x1, 0x2D);
-            world.SwitchBgm(NoMusic);
-            world.Map.BattleTalk(BNpcNameId.WanderingMinstrel, P5Line.TheMinstrel, P5Line.LastsMs, style: BattleTalkStyle.Dark);
+            world.SwitchBgm(BgmId.Silence);
+            world.Map.BattleTalk(BNpcNameId.WanderingMinstrel, BattleTalkId.MinstrelBeforeTheDragons, P5Line.LastsMs, style: BattleTalkStyle.Dark);
         });
         clock.Add(at + 17f, () => { });
     }

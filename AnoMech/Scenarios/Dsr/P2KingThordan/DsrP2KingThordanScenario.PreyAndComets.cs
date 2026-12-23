@@ -62,8 +62,8 @@ public sealed partial class DsrP2KingThordanScenario
             thordan?.PlayActionTimeline(P2TimelineId.ThordanLeaves);
         });
         clock.Add(121.56f, () => DsrKnights.Hermenost.Says(P2Yell.YourJudgmentIsNigh));
-        clock.Add(121.61f, () => DsrKnights.Noudenet.Says(P2Yell.HeavensRainDeath));
-        clock.Add(121.65f, () => DsrKnights.Charibert.Says(P2Yell.IWillTurnYouIntoAsh));
+        clock.Add(121.61f, () => DsrKnights.Noudenet.Says(KnightYell.HeavensRainDeath));
+        clock.Add(121.65f, () => DsrKnights.Charibert.Says(KnightYell.IntoAsh));
         clock.Add(121.70f, () => DsrKnights.Haumeric.Says(P2Yell.BeFrozen));
         clock.Add(121.59f, () =>
         {
@@ -126,7 +126,7 @@ public sealed partial class DsrP2KingThordanScenario
                 Here(DsrKnights.Hermenost)?.CastFromHelper(DsrP2Actions.SecondConvictionTower,
                     at: new Placement(At(way * 45f, P2Geometry.SecondTowersOut), 0f));
         });
-        clock.Add(140.05f, () => Here(DsrKnights.Grinnaux)?.Cast(DsrP1Actions.FaithUnmoving));
+        clock.Add(140.05f, () => Here(DsrKnights.Grinnaux)?.Cast(DsrActions.FaithUnmoving));
         clock.Add(PushStartsAt, () => world.EnforceArenaBoundary(new CircleArena(P2Geometry.Wall), OverTheEdgeByThePush));
         clock.Add(PushIsOverAt, () => world.EnforceArenaBoundary(new CircleArena(P2Geometry.Wall), DsrZone.PastTheEdge));
         clock.Add(FireFadesAt, puddles.FireFades);

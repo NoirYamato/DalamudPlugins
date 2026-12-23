@@ -8,6 +8,7 @@ using AnoMech.Scenarios.Dsr;
 using AnoMech.Scenarios.Dsr.P5KingThordan;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using static AnoMech.Core.Game.Party.PartyRole;
+using static AnoMech.Scenarios.Dsr.DsrConstants;
 using static AnoMech.Scenarios.Dsr.P5KingThordan.DsrP5Constants;
 
 namespace AnoMech.Tests;
@@ -122,7 +123,7 @@ internal sealed class DsrP5KingThordanHuman
         var invulnerable = state.TankPlan == DsrP5TankPlan.Invulnerability || play.AlwaysInvulnerable;
         if (seen >= 70.4f && seen < 72f && holds && invulnerable && pressed.Add("invulnerability"))
             Act(play.Seat == MainTank ? 43u : 30u, me);
-        var needed = !holds && king.Target is { } holder && holder.HasStatus(P5StatusId.SlashingResistanceDown)
+        var needed = !holds && king.Target is { } holder && holder.HasStatus(StatusId.SlashingResistanceDown)
             && !AnoMech.Core.Game.Party.TankPresses.InvulnerabilityUp(holder);
         if (needed && seen >= 73f && seen < 74f && state.TankPlan == DsrP5TankPlan.Swap) Provoke(me, king, "the first swap");
         if (seen >= 79.6f && seen < 80.5f && !holds && play.Seat == OffTank && state.TankPlan == DsrP5TankPlan.Invulnerability) Provoke(me, king, "the off tank's turn");
@@ -140,7 +141,7 @@ internal sealed class DsrP5KingThordanHuman
 
     private float AwayFromBoth(Vector3 at)
     {
-        var gazes = new[] { state!.King!.Enemy!.Position, state.Death.Eye.Apply(new Vector3(0f, 0f, -DsrConstants.Geometry.P5EyeRadius)) };
+        var gazes = new[] { state!.King!.Enemy!.Position, state.Death.Eye.Apply(new Vector3(0f, 0f, -Geometry.P5EyeRadius)) };
         var towards = gazes.Select(gaze => Vector2.Normalize(new(gaze.X - at.X, gaze.Z - at.Z))).ToArray();
         var between = towards[0] + towards[1];
         var away = between.Length() < 0.05f ? new Vector2(-towards[0].Y, towards[0].X) : -between;

@@ -49,8 +49,8 @@ public static class DsrP6Actions
         ActionId = P6ActionId.IceBreath,
         Effects =
         [
-            Damage(VulnerableTo(P6StatusId.IceResistanceDownII)),
-            ApplyStatus(P6StatusId.IceResistanceDownII, VulnerabilityLasts),
+            Damage(VulnerableTo(StatusId.IceResistanceDownII)),
+            ApplyStatus(StatusId.IceResistanceDownII, VulnerabilityLasts),
             ApplyStatus(StatusId.PhysicalVulnerabilityUp, BreathVulnerabilityLasts, atImpact: true, amplitude: 10),
         ],
         DeathExplanation = "caught in two Ice Breaths",
@@ -169,7 +169,7 @@ public static class DsrP6Actions
     // The front body of each lane has no use for a debuff; anyone behind it without the other element dies. The dive
     // cleanses that one, and leaves whoever lacks it burning, or frostbitten.
     public static readonly EnemyAction NidhoggLastCauterize = LastCauterize(P6ActionId.NidhoggCauterize, P6StatusId.DeepFreeze, StatusId.Burns);
-    public static readonly EnemyAction HraesvelgrLastCauterize = LastCauterize(ActionId.HraesvelgrCauterize, P6StatusId.Pyretic, P6StatusId.Frostbite);
+    public static readonly EnemyAction HraesvelgrLastCauterize = LastCauterize(ActionId.HraesvelgrCauterize, P6StatusId.Pyretic, StatusId.Frostbite);
 
     private static EnemyAction LastCauterize(uint actionId, ushort cleansed, ushort leaves) => new(actionId)
     {

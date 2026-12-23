@@ -70,8 +70,8 @@ public class DsrP5KingThordanScenarioTests
         (P5ActionId.Incarnation, false, [3.92f]),
         (P5ActionId.TheDragonsEye, true, [7.09f]),
         (P5ActionId.TheDragonsEye, false, [10.07f]),
-        (P5ActionId.JumpToTheCentre, false, [20.55f, 80.84f]),
-        (P5ActionId.KnightsOfTheRound, false, [21.67f, 81.95f]),
+        (ActionId.ThordanJumps, false, [20.55f, 80.84f]),
+        (ActionId.KnightsOfTheRound, false, [21.67f, 81.95f]),
         (ActionId.WrathOfTheHeavens, true, [24.78f]),
         (ActionId.WrathOfTheHeavens, false, [28.76f]),
         (ActionId.TwistingDive, true, [34.64f, 100.11f]),
@@ -118,10 +118,10 @@ public class DsrP5KingThordanScenarioTests
         // The second round comes on his return, 2.19 s before its Quaga.
         (ActionId.AncientQuaga, true, [55.11f, 138.05f]),
         (ActionId.AncientQuaga, false, [61.08f, 144.04f]),
-        (P5ActionId.AutoAttack, false, [14.29f, 17.40f, 65.50f, 148.15f, 163.45f]),
-        (P5ActionId.HeavenlyHeel, true, [67.54f, 150.25f]),
-        (P5ActionId.HeavenlyHeel, false, [71.50f, 154.25f]),
-        (P5ActionId.AscalonsMight, false, [74.66f, 76.31f, 77.96f, 157.35f, 158.95f, 160.65f]),
+        (ActionId.ThordanAttack, false, [14.29f, 17.40f, 65.50f, 148.15f, 163.45f]),
+        (ActionId.HeavenlyHeel, true, [67.54f, 150.25f]),
+        (ActionId.HeavenlyHeel, false, [71.50f, 154.25f]),
+        (ActionId.AscalonsMight, false, [74.66f, 76.31f, 77.96f, 157.35f, 158.95f, 160.65f]),
         (P5ActionId.AethericBurst, true, [165.49f]),
         (P5ActionId.Yields, false, [169.05f]),
     ];
@@ -160,7 +160,7 @@ public class DsrP5KingThordanScenarioTests
             Assert.That(Gains(run, StatusId.Thunderstruck), Is.EqualTo(new[] { 39.2f, 39.2f }).Within(0.1f));
             Assert.That(Gains(run, StatusId.MagicVulnerabilityUp), Is.EqualTo(new[] { 40.68f, 40.68f, 40.68f }).Within(0.1f));
             Assert.That(Gains(run, StatusId.Doom), Has.Count.EqualTo(4).And.All.EqualTo(97.09f).Within(0.1f));
-            Assert.That(Gains(run, P5StatusId.SlashingResistanceDown), Is.EqualTo(new[] { 72.4f, 155.1f }).Within(0.15f));
+            Assert.That(Gains(run, StatusId.SlashingResistanceDown), Is.EqualTo(new[] { 72.4f, 155.1f }).Within(0.15f));
             Assert.That(Losses(run, StatusId.Thunderstruck), Is.EqualTo(new[] { 54.28f, 54.28f }).Within(0.15f));
             Assert.That(Losses(run, StatusId.BurningChains), Has.Count.EqualTo(8).And.All.InRange(119.5f, 122.5f), "broken by walking out");
             Assert.That(Losses(run, StatusId.Doom), Has.Count.EqualTo(4).And.All.InRange(119.5f, 122.5f), "washed off");
@@ -404,7 +404,7 @@ public class DsrP5KingThordanScenarioTests
         => From(Part.Quaga, MainTank)
             .WithMitigationChecks()
             .FreezeAt(In(Part.Quaga, 63.5f))
-            .ShouldKill(P5ActionId.HeavenlyHeel, MainTank);
+            .ShouldKill(ActionId.HeavenlyHeel, MainTank);
 
     // Its status ids, for Heavenly Heel and then for the Mights, which a shield is spent on the first of.
     private static readonly TestCaseData[] LpdusTankSheet =
@@ -420,27 +420,27 @@ public class DsrP5KingThordanScenarioTests
     public void EachSetOfLpdusTankSheetLivesThroughTheBusters(ushort[] cooldowns, ushort[] shields)
         => Assert.Multiple(() =>
         {
-            Assert.That(Mitigation.Effective([.. cooldowns, .. shields], new DamageType(1, 0)), Is.GreaterThan(DsrP5Actions.HeavenlyHeelMitigation));
-            Assert.That(Mitigation.Effective(cooldowns, new DamageType(1, 0)), Is.GreaterThan(DsrP5Actions.AscalonsMightMitigation));
+            Assert.That(Mitigation.Effective([.. cooldowns, .. shields], new DamageType(1, 0)), Is.GreaterThan(DsrActions.HeavenlyHeelMitigation));
+            Assert.That(Mitigation.Effective(cooldowns, new DamageType(1, 0)), Is.GreaterThan(DsrActions.AscalonsMightMitigation));
         });
 
     [Test]
     public void WithoutASwapTheTankWhoTookHeavenlyHeelDiesToTheMights()
         => From(Part.Quaga, OffTank, o => o.TankPlan = DsrP5TankPlan.Swap)
             .FreezeAt(In(Part.Quaga, 64f))
-            .ShouldKill(P5ActionId.AscalonsMight, MainTank);
+            .ShouldKill(ActionId.AscalonsMight, MainTank);
 
     [Test]
     public void TheSecondMightsNeedASwapToo()
         => From(Part.SecondBusters, MainTank)
             .FreezeAt(In(Part.SecondBusters, 147f))
-            .ShouldKill(P5ActionId.AscalonsMight, OffTank);
+            .ShouldKill(ActionId.AscalonsMight, OffTank);
 
     [Test]
     public void StandingInFrontOfAMightDies()
         => From(Part.Quaga, MeleeDpsA)
             .TeleportAt(In(Part.Quaga, 74f), to: new(0f, 8f))
-            .ShouldKill(P5ActionId.AscalonsMight, MeleeDpsA);
+            .ShouldKill(ActionId.AscalonsMight, MeleeDpsA);
 
     [Test]
     public void HisSwingHurtsWhoeverStandsInFrontButKillsNobody()
@@ -466,7 +466,7 @@ public class DsrP5KingThordanScenarioTests
     [Test]
     public void ADoomNotWashedOffKills()
         => From(Part.Doom, RegenHealer)
-            .TeleportAt(In(Part.Doom, 120.2f), to: new(-15.5f, 0f))
+            .TeleportAt(In(Part.Doom, 120.2f), to: new(-18.5f, 3f))
             .ShouldDieOfStatus(StatusId.Doom, RegenHealer);
 
     [Test]
@@ -474,6 +474,19 @@ public class DsrP5KingThordanScenarioTests
         => From(Part.Doom, MeleeDpsB)
             .TeleportAt(In(Part.Doom, 121.4f), to: new(0.5f, 19f))
             .ShouldKill(ActionId.HeavensflameHit, MeleeDpsB, ShieldHealer);
+
+    // Holy Chain weakens both and Heavensflame kills them.
+    [Test]
+    public void AChainHeldThroughTheKnockbackKillsThePair()
+    {
+        var run = Broken(Part.Doom, MeleeDpsB, until: 122.6f, moves: [(118.5f, new(0f, 2.1f), 1.5f), (121f, Vector2.Zero, null)]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.MechanicFailures.Select(failure => failure.Reason), Has.Some.StartsWith("H2, M2: Burning Chains"), run.ToString);
+            Assert.That(run.Deaths.Select(death => (death.Role, death.ActionId)), Is.EquivalentTo(new (PartyRole, uint?)[]
+                { (MeleeDpsB, ActionId.HeavensflameHit), (ShieldHealer, ActionId.HeavensflameHit) }), run.ToString);
+        });
+    }
 
     // ---- mistakes that cost a Damage Down and no life
 
@@ -493,10 +506,6 @@ public class DsrP5KingThordanScenarioTests
     [TestCase(MathF.PI)]
     public void LookingAtEitherGazeCostsADamageDown(float facing)
         => CostsADamageDown(Broken(Part.Doom, CasterDps, until: 121f, moves: [(119f, new(2.1f, 0f), facing)]), "R2", "gaze");
-
-    [Test]
-    public void AChainStillWholeCostsBothADamageDown()
-        => CostsADamageDown(Broken(Part.Doom, MeleeDpsB, until: 122.6f, moves: [(118.5f, new(0f, 2.1f), 1.5f), (121f, Vector2.Zero, null)]), "H2, M2", "Burning Chains");
 
     // ---- what is rolled
 

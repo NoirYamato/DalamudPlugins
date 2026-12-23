@@ -14,32 +14,11 @@ public static class DsrP5Constants
 
     public static class P5ActionId
     {
-        public const uint AutoAttack = 0x63BB;
-        public const uint JumpToTheCentre = 0x63C4;
-        public const uint AscalonsMight = 0x63C5;
-        public const uint HeavenlyHeel = 0x63C7;
-        public const uint KnightsOfTheRound = 0x63ED;
         public const uint Yields = 0x6667;
         public const uint Incarnation = 0x6B86;
         public const uint TheDragonsEye = 0x6B87;
         public const uint AethericBurst = 0x6B88;
         public const uint MeteorImpact = 0x6B98;
-    }
-
-    public static class P5StatusId
-    {
-        public const ushort SlashingResistanceDown = 3130;
-        public const ushort Stun = 2656;
-        public const ushort Hysteria = 296;
-    }
-
-    public static class P5Duration
-    {
-        public const float SlashingResistanceDown = 15f;
-        public const float Stun = 6f;
-        public const float Hysteria = 7f;
-        public const float Doom = 26f;
-        public const float FireResistanceDown = 3f;
     }
 
     public static class P5TetherId
@@ -73,9 +52,6 @@ public static class DsrP5Constants
     // King Thordan's model state as he yields.
     public const byte Kneels = 6;
 
-    // Row 1 of the BGM sheet is silence.
-    public const ushort NoMusic = 1;
-
     // NpcYell rows, printed in chat.
     public static class P5Yell
     {
@@ -90,21 +66,15 @@ public static class DsrP5Constants
         public const uint YourCompassion = 13588;
         public const uint NoneShallEscape = 3786;
         public const uint YouAreMine = 3785;
-        public const uint IntoAsh = 2557;
         public const uint BloodAndSteel = 3803;
         public const uint YouDefy = 3788;
-        public const uint Yah = 2567;
-        public const uint FilthyRats = 3464;
         public const uint BegonePests = 3787;
-        public const uint HeavensRainDeath = 2565;
-        public const uint BegoneWithYou = 3466;
     }
 
     public static class P5Line
     {
         public const uint HowDoYouPropose = 32627;
         public const uint YouAreAFool = 32628;
-        public const uint TheMinstrel = 32625;
         public const uint LastsMs = 5000;
     }
 }

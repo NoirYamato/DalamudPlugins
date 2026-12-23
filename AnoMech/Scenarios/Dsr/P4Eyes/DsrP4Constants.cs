@@ -115,7 +115,6 @@ public static class DsrP4Constants
         public const ushort AlliesAppear = 7756;
         public const ushort EstinienFreed = 4580;
         public const ushort AlphinaudAsTheEyesFall = 8956;
-        public const ushort NidhoggRises = 4562;
     }
 
     public static class P4ModelState
@@ -143,7 +142,6 @@ public static class DsrP4Constants
 
     public static class P4BgmId
     {
-        public const ushort Silence = 1;
         public const ushort Enrage = 927;
     }
 

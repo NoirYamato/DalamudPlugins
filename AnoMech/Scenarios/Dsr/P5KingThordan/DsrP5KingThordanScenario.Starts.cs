@@ -67,11 +67,11 @@ public sealed partial class DsrP5KingThordanScenario
                 world.Events.Add(0f, () => Each([court.Vedrfolnir, court.Vidofnir, court.Darkscale], dragon => dragon.SetVisibleInEnemyList(true)));
                 break;
             case Part.Death:
-                Give(MainTank, P5StatusId.SlashingResistanceDown, HeelLandedAt + P5Duration.SlashingResistanceDown - state.StartsAt);
+                Give(MainTank, StatusId.SlashingResistanceDown, HeelLandedAt + DsrActions.SlashedFor - state.StartsAt);
                 break;
             case Part.Doom:
                 world.Map.AddEffect(MapEffect.EyeOpens, (byte)state.Death.Eye.Index());
-                foreach (var seat in state.Death.Doomed) Give(seat, StatusId.Doom, DoomedAt + P5Duration.Doom - state.StartsAt);
+                foreach (var seat in state.Death.Doomed) Give(seat, StatusId.Doom, DoomedAt + DsrActions.DoomLasts - state.StartsAt);
                 foreach (var at in P5Geometry.Wings)
                 {
                     var spot = state.Death.Guerrique.Apply(new Vector3(at.X, 0f, at.Y));
@@ -80,7 +80,7 @@ public sealed partial class DsrP5KingThordanScenario
                 }
                 break;
             case Part.Meteors:
-                foreach (var seat in PerRole.All) Give(seat, StatusId.FireResistanceDownII, HeavensflameAt + P5Duration.FireResistanceDown - state.StartsAt);
+                foreach (var seat in PerRole.All) Give(seat, StatusId.FireResistanceDownII, HeavensflameAt + DsrActions.HeavensflameLeavesFor - state.StartsAt);
                 OnceThere(court.Noudenet, knight => knight.Cast(DsrP5Actions.HolyMeteorUnderWay));
                 break;
         }

@@ -6,9 +6,9 @@ using AnoMech.Scenarios;
 using AnoMech.Scenarios.Dsr;
 using AnoMech.Scenarios.Dsr.P2KingThordan;
 using static AnoMech.Core.Game.Party.PartyRole;
+using static AnoMech.Scenarios.Dsr.DsrConstants;
 using static AnoMech.Scenarios.Dsr.P2KingThordan.DsrP2Constants;
 using static AnoMech.Tests.NegativeRun;
-using StatusId = AnoMech.Scenarios.Dsr.DsrConstants.StatusId;
 
 namespace AnoMech.Tests;
 
@@ -62,42 +62,42 @@ public class DsrP2KingThordanScenarioTests
 
     private static readonly (uint Action, bool Bar, float[] At)[] Casts =
     [
-        (P2ActionId.Attack, false, [4.03f, 7.15f, 74.13f]),
+        (ActionId.ThordanAttack, false, [4.03f, 7.15f, 74.13f]),
         (P2ActionId.AscalonsMercyConcealed, true, [9.20f, 44.47f]),
         (P2ActionId.AscalonsMercyConcealedHit, true, Each(8, 12.28f, 47.54f)),
-        (P2ActionId.AscalonsMight, false, [15.31f, 16.97f, 18.62f, 83.29f, 84.97f, 86.62f]),
-        (P2ActionId.ThordanJumps, false, [21.47f, 49.61f, 61.94f, 89.47f, 117.40f]),
-        (P2ActionId.KnightsOfTheRound, false, [22.58f, 90.58f]),
+        (ActionId.AscalonsMight, false, [15.31f, 16.97f, 18.62f, 83.29f, 84.97f, 86.62f]),
+        (ActionId.ThordanJumps, false, [21.47f, 49.61f, 61.94f, 89.47f, 117.40f]),
+        (ActionId.KnightsOfTheRound, false, [22.58f, 90.58f]),
         (P2ActionId.StrengthOfTheWard, true, [25.70f]),
-        (P2ActionId.LightningStorm, true, [36.38f]),
+        (ActionId.LightningStorm, true, [36.38f]),
         (P2ActionId.SpiralThrust, true, Each(3, 36.38f)),
-        (P2ActionId.HeavyImpact, true, [36.38f]),
-        (P2ActionId.HeavyImpactFirstRing, true, [36.38f]),
-        (P2ActionId.LightningStormHit, false, Each(8, 42.55f)),
-        (P2ActionId.HeavyImpactRings[0], false, [44.29f]),
-        (P2ActionId.HeavyImpactRings[1], false, [46.16f]),
-        (P2ActionId.HeavyImpactRings[2], false, [48.04f]),
-        (P2ActionId.HeavyImpactRings[3], false, [49.91f]),
+        (ActionId.HeavyImpact, true, [36.38f]),
+        (ActionId.HeavyImpactHit, true, [36.38f]),
+        (ActionId.LightningStormHit, false, Each(8, 42.55f)),
+        (ActionId.HeavyImpactRings[0], false, [44.29f]),
+        (ActionId.HeavyImpactRings[1], false, [46.16f]),
+        (ActionId.HeavyImpactRings[2], false, [48.04f]),
+        (ActionId.HeavyImpactRings[3], false, [49.91f]),
         (P2ActionId.DimensionalCollapse, true, [49.48f]),
         (P2ActionId.DimensionalCollapsePool, true, Each(8, 49.48f)),
         (P2ActionId.Conviction, true, [51.25f]),
         (P2ActionId.ConvictionTower, true, Each(6, 51.25f)),
         (P2ActionId.DragonsRage, true, [52.81f]),
         (P2ActionId.SkywardLeap, false, [58.49f, 58.51f, 58.53f]),
-        (P2ActionId.HolyShieldBash, false, Each(2, 58.86f)),
+        (ActionId.HolyShieldBash, false, Each(2, 58.86f)),
         (P2ActionId.DragonsRageHit, false, [59.00f]),
-        (P2ActionId.HolyShieldBashCone, false, Each(2, 59.57f)),
-        (P2ActionId.HolyBladedance, false, Each(2, 60.95f)),
-        (P2ActionId.HolyBladedanceHit, false, Bladedances),
-        (P2ActionId.AncientQuaga, true, [64.01f]),
-        (P2ActionId.HeavenlyHeel, true, [76.19f]),
+        (ActionId.HolyShieldBashCone, false, Each(2, 59.57f)),
+        (ActionId.HolyBladedance, false, Each(2, 60.95f)),
+        (ActionId.HolyBladedanceHit, false, Bladedances),
+        (ActionId.AncientQuaga, true, [64.01f]),
+        (ActionId.HeavenlyHeel, true, [76.19f]),
         (P2ActionId.SanctityOfTheWard, true, [93.70f]),
-        (P2ActionId.DragonsGaze, true, [106.31f]),
+        (ActionId.DragonsGaze, true, [106.31f]),
         (P2ActionId.SacredSever, false, [111.25f, 113.03f, 114.81f, 116.60f]),
         (P2ActionId.ShiningBlade, false, Each(2, 111.34f, 112.90f, 114.46f)),
-        (P2ActionId.DragonsGazeHit, false, [111.40f]),
-        (P2ActionId.DragonsGlory, false, [111.40f]),
-        (P2ActionId.BrightFlare, true, Spheres(-1f)),
+        (ActionId.DragonsGazeHit, false, [111.40f]),
+        (ActionId.DragonsGlory, false, [111.40f]),
+        (ActionId.BrightFlare, true, Spheres(-1f)),
         (P2ActionId.FirstConviction, true, [121.64f]),
         (P2ActionId.FirstConvictionTower, true, Each(8, 121.64f)),
         (P2ActionId.HolyComet, true, [121.68f]),
@@ -109,7 +109,7 @@ public class DsrP2KingThordanScenarioTests
         (P2ActionId.HolyCometLands, false, Each(2, 135.06f, 136.49f, 137.91f, 139.33f, 140.76f, 142.19f, 143.61f)),
         (P2ActionId.SecondConviction, true, [136.00f]),
         (P2ActionId.SecondConvictionTower, true, Each(8, 136.00f)),
-        (P2ActionId.FaithUnmoving, true, [140.05f]),
+        (ActionId.FaithUnmoving, true, [140.05f]),
         (P2ActionId.ThordanReappears, false, [151.47f]),
         (P2ActionId.UltimateEnd, false, [156.54f]),
         (P2ActionId.UltimateEndHit, false, [164.95f]),
@@ -123,17 +123,17 @@ public class DsrP2KingThordanScenarioTests
     [
         (P2ActionId.AscalonsMercyConcealedHit, Each(8, 13.78f, 49.05f)),
         (P2ActionId.SpiralThrust, Each(3, 42.37f)),
-        (P2ActionId.HeavyImpactFirstRing, [42.37f]),
+        (ActionId.HeavyImpactHit, [42.37f]),
         (P2ActionId.DimensionalCollapsePool, Each(8, 58.44f)),
         (P2ActionId.ConvictionTower, Each(6, 62.23f)),
-        (P2ActionId.AncientQuaga, [69.99f]),
-        (P2ActionId.HeavenlyHeel, [80.17f]),
-        (P2ActionId.BrightFlare, Spheres(0f)),
+        (ActionId.AncientQuaga, [69.99f]),
+        (ActionId.HeavenlyHeel, [80.17f]),
+        (ActionId.BrightFlare, Spheres(0f)),
         (P2ActionId.FirstConvictionTower, Each(8, 133.63f)),
         (P2ActionId.HeavensStakeCircle, Each(4, 129.22f)),
         (P2ActionId.HeavensStakeDonut, [129.22f]),
         (P2ActionId.SecondConvictionTower, Each(8, 146.97f)),
-        (P2ActionId.FaithUnmoving, [144.02f]),
+        (ActionId.FaithUnmoving, [144.02f]),
     ];
 
     [Test]
@@ -160,7 +160,7 @@ public class DsrP2KingThordanScenarioTests
     public void TheShortBladedanceStartsSoonerAndHitsSevenTimes()
     {
         var run = Play(DsrP2KingThordanPart.SkywardLeap, Random.Shared.Next(), o => o.Bladedance = DsrP2Bladedance.Short);
-        Assert.That(Times(run, "ability", P2ActionId.HolyBladedanceHit).Select(at => at + 47.5f), Is.EqualTo(new[]
+        Assert.That(Times(run, "ability", ActionId.HolyBladedanceHit).Select(at => at + 47.5f), Is.EqualTo(new[]
             { 61.88f, 61.88f, 62.33f, 62.33f, 62.78f, 62.78f, 63.23f }).Within(0.08f));
     }
 
@@ -170,14 +170,14 @@ public class DsrP2KingThordanScenarioTests
         (P2StatusId.AreaOfInfluenceUp, 52.40f, 7f, 8),
         (StatusId.PhysicalVulnerabilityUp, 58.51f, 6f, 3),
         (StatusId.MagicVulnerabilityUp, 58.51f, 3f, 3),
-        (P2StatusId.DownForTheCount, 58.86f, 6f, 2),
-        (P2StatusId.SlashingResistanceDown, 81.05f, 15f, 1),
+        (StatusId.DownForTheCount, 58.86f, 6f, 2),
+        (StatusId.SlashingResistanceDown, 81.05f, 15f, 1),
         (StatusId.PhysicalVulnerabilityUp, 111.96f, 2f, 4),
         (StatusId.PhysicalVulnerabilityUp, 113.74f, 2f, 4),
         (StatusId.PhysicalVulnerabilityUp, 115.52f, 2f, 4),
         (StatusId.PhysicalVulnerabilityUp, 117.31f, 2f, 4),
         (P2StatusId.Prey, 121.59f, 23f, 2),
-        (P2StatusId.IceResistanceDownII, 129.37f, 3f, 8),
+        (StatusId.IceResistanceDownII, 129.37f, 3f, 8),
         (P2StatusId.Discomposed, 168.54f, 0f, 1),
     ];
 
@@ -195,8 +195,8 @@ public class DsrP2KingThordanScenarioTests
                 Assert.That(given, Has.Count.EqualTo(holders), $"{status} at {at}, given at {string.Join(" ", gains.Where(r => r["id"] == $"{status}").Select(Time))}");
                 Assert.That(given.Select(Lasts), Has.All.EqualTo(lasts).Within(0.1f), $"{status} at {at}");
             }
-            Assert.That(gains.Where(r => r["id"] == $"{P2StatusId.DownForTheCount}").Select(r => r["detail"]), Has.All.Contains("param=3783"), "floored, not merely stunned");
-            foreach (var mistake in new[] { StatusId.DamageDown, P2StatusId.Hysteria, P2StatusId.Heavy, P2StatusId.Paralysis, P2StatusId.Stun, P2StatusId.Burns, P2StatusId.Frostbite })
+            Assert.That(gains.Where(r => r["id"] == $"{StatusId.DownForTheCount}").Select(r => r["detail"]), Has.All.Contains("param=3783"), "floored, not merely stunned");
+            foreach (var mistake in new[] { StatusId.DamageDown, StatusId.Hysteria, StatusId.Heavy, P2StatusId.Paralysis, StatusId.Stun, StatusId.Burns, StatusId.Frostbite })
                 Assert.That(gains.Where(r => r["id"] == $"{mistake}"), Is.Empty, $"{mistake}");
         });
     }
@@ -240,7 +240,7 @@ public class DsrP2KingThordanScenarioTests
     {
         Assert.Multiple(() =>
         {
-            Assert.That(Switches(Play(null, Random.Shared.Next(), stopAt: 5f)), Is.EqualTo(new[] { (0f, 1), (1.12f, (int)DsrConstants.BgmId.KnightsOfTheRound) }).Using<(float, int)>(
+            Assert.That(Switches(Play(null, Random.Shared.Next(), stopAt: 5f)), Is.EqualTo(new[] { (0f, 1), (1.12f, (int)BgmId.KnightsOfTheRound) }).Using<(float, int)>(
                 (a, b) => MathF.Abs(a.Item1 - b.Item1) < 0.07f && a.Item2 == b.Item2));
             Assert.That(Switches(Play(DsrP2KingThordanPart.StrengthOfTheWard, Random.Shared.Next(), stopAt: 5f)), Is.Empty);
         });
@@ -355,7 +355,7 @@ public class DsrP2KingThordanScenarioTests
 
     [Test]
     public void StandingBesideTheTankInAscalonsMightKills()
-        => Kills(P2ActionId.AscalonsMight, CasterDps, Broken(CasterDps, new Takeover(14.9f, null), 17f, at: [(15.2f, p => Beside(p, CasterDps, MainTank))]), CasterDps);
+        => Kills(ActionId.AscalonsMight, CasterDps, Broken(CasterDps, new Takeover(14.9f, null), 17f, at: [(15.2f, p => Beside(p, CasterDps, MainTank))]), CasterDps);
 
     // One swing leaves a non-tank alive and fails the run; the next one kills.
     [TestCase(7.1f, false)]
@@ -365,7 +365,7 @@ public class DsrP2KingThordanScenarioTests
         var run = Broken(CasterDps, new Takeover(3.9f, null), 9f, at: [.. Pinned(from, 7.2f, p => Beside(p, CasterDps, MainTank))]);
         Assert.Multiple(() =>
         {
-            Assert.That(run.Deaths.Select(d => (d.Role, d.ActionId)), kills ? Is.EqualTo(new[] { (CasterDps, (uint?)P2ActionId.Attack) }) : Is.Empty, run.ToString);
+            Assert.That(run.Deaths.Select(d => (d.Role, d.ActionId)), kills ? Is.EqualTo(new[] { (CasterDps, (uint?)ActionId.ThordanAttack) }) : Is.Empty, run.ToString);
             Assert.That(run.MechanicFailures.Select(f => f.Reason), Has.Some.Contains("in front of King Thordan"), run.ToString);
         });
     }
@@ -396,7 +396,7 @@ public class DsrP2KingThordanScenarioTests
 
     [Test]
     public void AHumanTankTakesAscalonsMightWithSomethingUp()
-        => Phase(MainTank).FreezeAt(14.5f).WithMitigationChecks().ShouldKill(P2ActionId.AscalonsMight, MainTank);
+        => Phase(MainTank).FreezeAt(14.5f).WithMitigationChecks().ShouldKill(ActionId.AscalonsMight, MainTank);
 
     // On the diver's own line, 23 y in front of him.
     [Test]
@@ -414,13 +414,13 @@ public class DsrP2KingThordanScenarioTests
         {
             Assert.That(run.Deaths, Is.Empty, run.ToString);
             Assert.That(run.MechanicFailures.Select(f => f.Reason), Has.Some.Contains("Heavy Impact"), run.ToString);
-            Assert.That(held, Has.Member(P2StatusId.Stun).And.Member(StatusId.DamageDown));
+            Assert.That(held, Has.Member(StatusId.Stun).And.Member(StatusId.DamageDown));
         });
     }
 
     [Test]
     public void OverlappingLightningStormsKill()
-        => Phase(MeleeDpsA).TeleportAt(42.45f, to: new(0f, 17.5f)).ShouldKillSomeone(P2ActionId.LightningStormHit);
+        => Phase(MeleeDpsA).TeleportAt(42.45f, to: new(0f, 17.5f)).ShouldKillSomeone(ActionId.LightningStormHit);
 
     [Test]
     public void ALeapReachingAnotherMarkedPlayerKills()
@@ -447,14 +447,14 @@ public class DsrP2KingThordanScenarioTests
         Assert.Multiple(() =>
         {
             Assert.That(run.MechanicFailures.Select(f => f.Reason), Has.Some.Contains("Dimensional Collapse"), run.ToString);
-            Assert.That(held, Has.Member(P2StatusId.Heavy).And.Member(StatusId.DamageDown));
+            Assert.That(held, Has.Member(StatusId.Heavy).And.Member(StatusId.DamageDown));
         });
     }
 
     // Both tanks fetch them; with the main tank already at its end one stays on a healer.
     [Test]
     public void ABashOnWhoeverIsNoTankKills()
-        => Phase(MainTank).TeleportAt(53f, to: new(5.9f, -19.3f)).ShouldKillSomeone(P2ActionId.HolyShieldBash);
+        => Phase(MainTank).TeleportAt(53f, to: new(5.9f, -19.3f)).ShouldKillSomeone(ActionId.HolyShieldBash);
 
     // The other tether's holder stands in the line a hair in front of this one's, as two who stand under him do.
     [Test]
@@ -476,7 +476,7 @@ public class DsrP2KingThordanScenarioTests
     // Taken by King Thordan and not run across: 22 y long.
     [Test]
     public void ABashUnderTwentyFourYalmsKillsATankWithNothingUp()
-        => Kills(P2ActionId.HolyShieldBash, MainTank, Broken(MainTank, new Takeover(53.95f, null), 60f), MainTank);
+        => Kills(ActionId.HolyShieldBash, MainTank, Broken(MainTank, new Takeover(53.95f, null), 60f), MainTank);
 
     [Test]
     public void AShortBashSparesATankUnderItsInvulnerability()
@@ -487,7 +487,7 @@ public class DsrP2KingThordanScenarioTests
 
     [Test]
     public void StandingBesideTheBashedTankKills()
-        => Kills(P2ActionId.HolyShieldBashCone, CasterDps, Broken(CasterDps, new Takeover(59.3f, null), 61f, at: [(59.45f, p => Beside(p, CasterDps, MainTank))]), CasterDps);
+        => Kills(ActionId.HolyShieldBashCone, CasterDps, Broken(CasterDps, new Takeover(59.3f, null), 61f, at: [(59.45f, p => Beside(p, CasterDps, MainTank))]), CasterDps);
 
     [Test]
     public void AnUnsoakedTowerKillsAllButTheTanksAndParalysesAndWeakensThem()
@@ -515,12 +515,12 @@ public class DsrP2KingThordanScenarioTests
     // Nobody takes him back from the off tank, and the first Might meets the slashing resistance the Heel took.
     [Test]
     public void AscalonsMightKillsTheTankWhoTookHeavenlyHeel()
-        => Kills(P2ActionId.AscalonsMight, MainTank, Broken(MainTank, new Takeover(81f, null), 84.5f), OffTank);
+        => Kills(ActionId.AscalonsMight, MainTank, Broken(MainTank, new Takeover(81f, null), 84.5f), OffTank);
 
     // The off tank never provokes: the Heel lands on the main tank, who dies to the Might after it.
     [Test]
     public void ATankWhoKeepsHimThroughBothDies()
-        => Kills(P2ActionId.AscalonsMight, OffTank, Broken(OffTank, new Takeover(74.5f, null), 84.5f), MainTank);
+        => Kills(ActionId.AscalonsMight, OffTank, Broken(OffTank, new Takeover(74.5f, null), 84.5f), MainTank);
 
     [Test]
     public void TheHeelLeavesTheTankAliveUnderItsInvulnerabilityThroughTheMights()
@@ -543,7 +543,7 @@ public class DsrP2KingThordanScenarioTests
                 var caster = p.Member(CasterDps)!;
                 caster.SetRotation(facesTheOneAt is { } south ? MathF.Atan2(-caster.Position.X, south - caster.Position.Z) : RotationOf(90f));
             }),
-            (113.1f, p => held = p.Member(CasterDps)!.ActiveStatusSnapshot.Any(s => s.StatusId == P2StatusId.Hysteria)),
+            (113.1f, p => held = p.Member(CasterDps)!.ActiveStatusSnapshot.Any(s => s.StatusId == StatusId.Hysteria)),
         ]);
         Assert.Multiple(() =>
         {
@@ -572,7 +572,7 @@ public class DsrP2KingThordanScenarioTests
 
     [Test]
     public void StandingInABrightspheresBurstKills()
-        => Phase(MeleeDpsA).TeleportAt(113.2f, to: new(-5f, 4f)).ShouldKill(P2ActionId.BrightFlare, MeleeDpsA);
+        => Phase(MeleeDpsA).TeleportAt(113.2f, to: new(-5f, 4f)).ShouldKill(ActionId.BrightFlare, MeleeDpsA);
 
     [Test]
     public void ATankUnderItsInvulnerabilityLivesThroughACornerCircle()
@@ -593,8 +593,8 @@ public class DsrP2KingThordanScenarioTests
     public void HiemalStormAloneKills()
         => Phase(CasterDps).TeleportAt(129.3f, to: new(0f, 0f)).ShouldKillSomeone(P2ActionId.HiemalStormHit);
 
-    [TestCase(8.5f, -8.5f, P2StatusId.Burns, "the fire")]
-    [TestCase(0f, 10.9f, P2StatusId.Frostbite, "the ice")]
+    [TestCase(8.5f, -8.5f, StatusId.Burns, "the fire")]
+    [TestCase(0f, 10.9f, StatusId.Frostbite, "the ice")]
     public void StandingInAPuddleBurnsOrFreezes(float x, float z, ushort status, string why)
     {
         var held = false;
@@ -820,7 +820,7 @@ public class DsrP2KingThordanScenarioTests
     {
         var starts = DsrP2KingThordanParts.FightClock(part);
         uint[] leftOut = part == DsrP2KingThordanPart.SkywardLeap
-            ? [P2ActionId.AscalonsMercyConcealedHit, .. P2ActionId.HeavyImpactRings] : part == DsrP2KingThordanPart.QuagaAndHeel ? [P2ActionId.HolyBladedanceHit] : [];
+            ? [P2ActionId.AscalonsMercyConcealedHit, .. ActionId.HeavyImpactRings] : part == DsrP2KingThordanPart.QuagaAndHeel ? [ActionId.HolyBladedanceHit] : [];
         var run = Play(part, Random.Shared.Next(), Rolled);
         Assert.Multiple(() =>
         {
@@ -845,7 +845,7 @@ public class DsrP2KingThordanScenarioTests
             boss is null ? 0f : ShareOf(boss),
             Enemies(p).Where(enemy => enemy.BNpcBaseId is > 12590 and < 12640 && enemy.InEnemyList).ToDictionary(enemy => enemy.DisplayName, enemy => Flat(enemy.Position)),
             PerRole.All.ToDictionary(role => role, role => Flat(p.Member(role)!.Position)),
-            PerRole.All.SelectMany(role => p.Member(role)!.ActiveStatusSnapshot.Where(s => s.StatusId is not (P2StatusId.DownForTheCount or StatusId.PhysicalVulnerabilityUp or Sprint or 82 or 409 or 810 or 811 or 1836))
+            PerRole.All.SelectMany(role => p.Member(role)!.ActiveStatusSnapshot.Where(s => s.StatusId is not (StatusId.DownForTheCount or StatusId.PhysicalVulnerabilityUp or Sprint or 82 or 409 or 810 or 811 or 1836))
                 .Select(s => $"{role} {s.StatusId}")).Order().ToList());
     }
 

@@ -38,7 +38,7 @@ public static class DsrKnights
 
     public static void WarpIn(SimWorld world, SimEnemy? knight) => Warps.Play(world, knight, ActionTimelineId.WarpEnd);
 
-    public static void Rises(SimWorld world, SimEnemy? knight) => Warps.Play(world, knight, TimelineId.KnightAppears);
+    public static void Rises(SimWorld world, SimEnemy? knight) => Warps.Play(world, knight, TimelineId.Rises);
 
     public static void Leaves(SimWorld world, SimEnemy? knight) => Warps.OutAndAway(world, knight, TimelineId.KnightLeaves);
 

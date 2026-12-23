@@ -167,8 +167,8 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
         clock.Add(45.47f, () => DsrKnights.Grinnaux.Says(P1Yell.DownWithYou));
         clock.Add(50.51f, () => DsrKnights.Grinnaux.Says(P1Yell.Hahaha));
         clock.Add(61.74f, () => DsrKnights.Adelphel.Says(P1Yell.LetUsSeeHowYouHandleThis));
-        clock.Add(77.66f, () => DsrKnights.Charibert.Says(P1Yell.FilthyRats));
-        clock.Add(86.75f, () => DsrKnights.Charibert.Says(P1Yell.BegoneWithYou));
+        clock.Add(77.66f, () => DsrKnights.Charibert.Says(KnightYell.FilthyRats));
+        clock.Add(86.75f, () => DsrKnights.Charibert.Says(KnightYell.BegoneWithYou));
     }
 
     private static readonly float[] AdelphelSwings =
@@ -203,7 +203,7 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
             bashTether = world.Tether(adelphel, End.Passable(FirstLiving(state.TetherOrder), interceptForward: TetherIsTakenFrom), TetherId.SoulTether);
             state.BashTether = bashTether;
         });
-        clock.Add(18.08f, () => grinnaux?.Cast(DsrP1Actions.EmptyDimension));
+        clock.Add(18.08f, () => grinnaux?.Cast(DsrActions.EmptyDimension));
         clock.Add(23.12f, () =>
         {
             if (FirstLiving(state.HeavensblazeOrder) is { } target) charibert?.Cast(DsrP1Actions.Heavensblaze, target);
@@ -213,7 +213,7 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
         {
             if (bashed is not null) adelphel?.CastFromHelper(DsrP1Actions.HolyShieldBashCone, bashed, at: adelphel.Placement().Face(bashed.Position));
         });
-        clock.Add(25.22f, () => adelphel?.Cast(P1ActionId.HolyBladedance, animationLock: 5.1f));
+        clock.Add(25.22f, () => adelphel?.Cast(ActionId.HolyBladedance, animationLock: 5.1f));
         foreach (var at in new[] { 26.15f, 26.61f, 27.07f, 27.52f, 27.98f, 28.42f })
             clock.Add(at, () =>
             {
@@ -309,7 +309,7 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
         clock.Add(54.43f, () => adelphel?.SetPosition(AtTheWall));
         clock.Add(54.51f, () => DsrKnights.InTheFight(adelphel, true));
         clock.Add(54.61f, () => DsrKnights.WarpIn(world, adelphel));
-        clock.Add(55.68f, () => grinnaux?.Cast(DsrP1Actions.FaithUnmoving));
+        clock.Add(55.68f, () => grinnaux?.Cast(DsrActions.FaithUnmoving));
         clock.Add(56.75f, () => adelphel?.Cast(DsrP1Actions.HoliestOfHoly));
         clock.Add(62.30f, () =>
         {
@@ -332,7 +332,7 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
             SimEnemy? sphere = null;
             clock.Add(bar - SphereShowsBeforeItsBar, () =>
             {
-                sphere = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: P1BNpcBaseId.Brightsphere, NameId: P1BNpcNameId.Brightsphere, Level: Level,
+                sphere = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.Brightsphere, NameId: BNpcNameId.Brightsphere, Level: Level,
                     EnemyList: EnemyListMode.Never, Placement: new Placement(state.At(bearing, radius), 0f)));
                 Warps.OnceThere(world, sphere, () => tears.MeetASphere(sphere!));
             });
@@ -364,7 +364,7 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
     private const float ChainsAfterMarkers = 4.01f;
     private const float ChainsLast = 15f;
 
-    // Four pairs by marker, chained until 36 y part them: the knockback does it. A pair still chained takes Holy Chain
+    // Four pairs by marker, chained until 34 y part them: the knockback does it. A pair still chained takes Holy Chain
     // right before everyone's Heavensflame.
     private void ChainsAndHeavensflame()
     {
@@ -374,29 +374,29 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
                 if (member is ISimPartyMember seat) member.AttachLockonVfx(LockonId.Circle + (uint)state.Markers[seat.Role]);
         });
         clock.Add(80.81f, () => charibert?.Cast(ActionId.Heavensflame, animationLock: 2.1f));
-        clock.Add(81.84f, () => grinnaux?.Cast(DsrP1Actions.FaithUnmoving));
+        clock.Add(81.84f, () => grinnaux?.Cast(DsrActions.FaithUnmoving));
         clock.Add(80.72f + ChainsAfterMarkers, () =>
         {
             foreach (var pair in Living().GroupBy(member => state.Markers[((ISimPartyMember)member).Role]).Select(pair => pair.ToList()))
                 if (pair.Count == 2)
                     world.Tether(pair[0], pair[1], TetherId.BurningChains, ChainsLast, StatusId.BurningChains)
-                        .BreaksWhen(chain => chain.StretchGt(P1Geometry.ChainsBreakPast));
+                        .BreaksWhen(chain => chain.StretchGt(Geometry.ChainsBreakPast));
         });
         clock.Add(87.83f, () =>
         {
             if (Living().Any(member => member.HasStatus(StatusId.BurningChains)))
-                charibert?.CastFromHelper(DsrP1Actions.HolyChain, at: new Placement(Vector3.Zero, 0f));
+                charibert?.CastFromHelper(DsrActions.HolyChain, at: new Placement(Vector3.Zero, 0f));
         });
         clock.Add(88.43f, () =>
         {
-            foreach (var member in Living()) charibert?.CastFromHelper(DsrP1Actions.HeavensflameHit, member);
+            foreach (var member in Living()) charibert?.CastFromHelper(DsrActions.HeavensflameHit, member);
         });
     }
 
     private void TheLastRaidwideAndDimension()
     {
         clock.Add(98.00f, () => adelphel?.Cast(DsrP1Actions.HoliestOfHoly));
-        if (state.LastDimension == DsrP1Dimension.Empty) clock.Add(99.00f, () => grinnaux?.Cast(DsrP1Actions.EmptyDimension));
+        if (state.LastDimension == DsrP1Dimension.Empty) clock.Add(99.00f, () => grinnaux?.Cast(DsrActions.EmptyDimension));
         else clock.Add(99.04f, () => grinnaux?.Cast(DsrP1Actions.FullDimension));
     }
 

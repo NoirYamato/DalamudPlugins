@@ -11,6 +11,7 @@ using AnoMech.Core.UserActions;
 using AnoMech.Scenarios.Dsr.P5DeathOfTheHeavens;
 using AnoMech.Scenarios.Top;
 using static AnoMech.Core.Game.Party.PartyRole;
+using static AnoMech.Scenarios.Dsr.DsrConstants;
 using static AnoMech.Scenarios.Dsr.P5KingThordan.DsrP5Constants;
 using static AnoMech.Scenarios.Umad.UmadBots;
 using Fight = AnoMech.Scenarios.Dsr.P5KingThordan.DsrP5KingThordanScenario;
@@ -180,7 +181,7 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
         });
         clock.Add(LateSwapAt, () =>
         {
-            if (Holder() is { } tank && TankPresses.InvulnerabilityUp(tank) || Holder()?.HasStatus(P5StatusId.SlashingResistanceDown) != true) return;
+            if (Holder() is { } tank && TankPresses.InvulnerabilityUp(tank) || Holder()?.HasStatus(StatusId.SlashingResistanceDown) != true) return;
             TakeOver();
         });
         clock.Add(OffTankTakesOverAt, () =>
@@ -441,9 +442,9 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
     private Vector2 OnThePuddle(PartyRole seat)
     {
         var usual = Ray(seat) * RimSpot;
-        var live = world.Children.OfType<SimEventObject>().Where(o => o.IsAlive && o.EObjRowId == DsrConstants.EObjId.WingsOfSalvationPuddle)
+        var live = world.Children.OfType<SimEventObject>().Where(o => o.IsAlive && o.EObjRowId == EObjId.WingsOfSalvationPuddle)
             .Select(o => InDeath(Flat(o.Position))).ToList();
-        if (live.Count == 0 || world.Party.Get(seat)?.HasStatus(DsrConstants.StatusId.Doom) != true) return PuddleBy(usual);
+        if (live.Count == 0 || world.Party.Get(seat)?.HasStatus(StatusId.Doom) != true) return PuddleBy(usual);
         return live.MinBy(puddle => Vector2.Distance(puddle, usual));
     }
 

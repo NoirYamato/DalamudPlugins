@@ -10,9 +10,9 @@ using AnoMech.Scenarios.Dsr.P1TheVault;
 using AnoMech.Scenarios.Dsr.P5DeathOfTheHeavens;
 using FFXIVClientStructs.FFXIV.Client.Game;
 using static AnoMech.Core.Game.Party.PartyRole;
+using static AnoMech.Scenarios.Dsr.DsrConstants;
 using static AnoMech.Scenarios.Dsr.P1TheVault.DsrP1Constants;
 using static AnoMech.Tests.NegativeRun;
-using StatusId = AnoMech.Scenarios.Dsr.DsrConstants.StatusId;
 
 namespace AnoMech.Tests;
 
@@ -58,24 +58,24 @@ public class DsrP1TheVaultScenarioTests
     private static readonly (uint Action, bool Bar, float[] At)[] Casts =
     [
         (P1ActionId.HoliestOfHoly, true, [5.96f, 56.75f, 98.00f]),
-        (P1ActionId.EmptyDimension, true, [18.08f, 99.00f]),
+        (ActionId.EmptyDimension, true, [18.08f, 99.00f]),
         (P1ActionId.Heavensblaze, true, [23.12f]),
-        (P1ActionId.HolyShieldBash, false, [23.12f]),
-        (P1ActionId.HolyShieldBashCone, false, [23.84f]),
-        (P1ActionId.HolyBladedance, false, [25.22f]),
-        (P1ActionId.HolyBladedanceHit, false, [26.15f, 26.61f, 27.07f, 27.52f, 27.98f, 28.42f]),
+        (ActionId.HolyShieldBash, false, [23.12f]),
+        (ActionId.HolyShieldBashCone, false, [23.84f]),
+        (ActionId.HolyBladedance, false, [25.22f]),
+        (ActionId.HolyBladedanceHit, false, [26.15f, 26.61f, 27.07f, 27.52f, 27.98f, 28.42f]),
         (P1ActionId.GrinnauxLeaps, false, [36.39f]),
         (P1ActionId.HyperdimensionalSlash, true, [38.53f]),
         (P1ActionId.HyperdimensionalSlashLine, false, [44.68f, 44.68f, 44.68f, 44.68f, 51.75f, 51.75f, 51.75f, 51.75f]),
         (P1ActionId.HyperdimensionalSlashCone, false, [44.68f, 51.75f]),
         (P1ActionId.HyperdimensionalSlashAgain, false, [50.59f]),
-        (P1ActionId.FaithUnmoving, true, [55.68f, 81.84f]),
+        (ActionId.FaithUnmoving, true, [55.68f, 81.84f]),
         (P1ActionId.ShiningBlade, false, [62.90f, 63.96f, 65.03f, 66.10f]),
-        (P1ActionId.BrightFlare, true, [64.27f, 64.58f, 64.94f, 65.39f, 65.70f, 66.06f, 66.46f, 66.77f, 67.53f, 67.84f, 68.19f]),
+        (ActionId.BrightFlare, true, [64.27f, 64.58f, 64.94f, 65.39f, 65.70f, 66.06f, 66.46f, 66.77f, 67.53f, 67.84f, 68.19f]),
         (P1ActionId.Execution, false, [68.65f]),
         (P1ActionId.HoliestHallowing, true, [71.87f, 90.02f]),
-        (P1ActionId.Heavensflame, true, [80.81f]),
-        (DsrConstants.ActionId.HeavensflameHit, false, [88.43f, 88.43f, 88.43f, 88.43f, 88.43f, 88.43f, 88.43f, 88.43f]),
+        (ActionId.Heavensflame, true, [80.81f]),
+        (ActionId.HeavensflameHit, false, [88.43f, 88.43f, 88.43f, 88.43f, 88.43f, 88.43f, 88.43f, 88.43f]),
         (P1ActionId.TheBullsSteel, true, [104.79f]),
         (0x62E1, false, [109.50f]),
         (0x6316, false, [109.50f]),
@@ -95,11 +95,11 @@ public class DsrP1TheVaultScenarioTests
     private static readonly (uint Action, float[] At)[] Hits =
     [
         (P1ActionId.HoliestOfHoly, [9.93f, 60.71f, 101.96f]),
-        (P1ActionId.EmptyDimension, [23.07f, 104.00f]),
+        (ActionId.EmptyDimension, [23.07f, 104.00f]),
         (P1ActionId.Heavensblaze, [28.11f]),
-        (P1ActionId.FaithUnmoving, [59.65f, 85.80f]),
-        (P1ActionId.BrightFlare, [65.25f, 65.57f, 65.92f, 66.37f, 66.68f, 67.04f, 67.44f, 67.75f, 68.50f, 68.82f, 69.17f]),
-        (P1ActionId.Heavensflame, [87.80f]),
+        (ActionId.FaithUnmoving, [59.65f, 85.80f]),
+        (ActionId.BrightFlare, [65.25f, 65.57f, 65.92f, 66.37f, 66.68f, 67.04f, 67.44f, 67.75f, 68.50f, 68.82f, 69.17f]),
+        (ActionId.Heavensflame, [87.80f]),
         (DsrHaurchefant.SpearOfTheFury.ActionId, [119.48f]),
         (0x62E4, [145.50f]),
         (0x631A, [133.34f, 133.34f, 138.37f, 138.37f, 143.40f, 143.40f, 148.43f, 148.43f]),
@@ -118,7 +118,7 @@ public class DsrP1TheVaultScenarioTests
                 Assert.That(Times(run, "ability", action), Is.EqualTo(at).Within(0.09f), Natives.Data.ActionName(action) + $" {action:X} hits");
             Assert.That(Times(run, "ability", P1ActionId.HoliestHallowing), Is.Empty, "both heals are interrupted");
             Assert.That(Times(run, "ability", P1ActionId.TheBullsSteel), Is.Empty, "Ser Grinnaux falls before his Steel");
-            Assert.That(Times(run, "ability", P1ActionId.HolyChain), Is.Empty, "the knockback broke every chain");
+            Assert.That(Times(run, "ability", ActionId.HolyChain), Is.Empty, "the knockback broke every chain");
             var ring = Times(run, "ability", 0x63EC);
             Assert.That((ring.Count, ring[0], ring[^1]), Is.EqualTo((88, 111.46f, 142.47f)).Using<(int Count, float First, float Last)>(
                 (a, b) => a.Count == b.Count && MathF.Abs(a.First - b.First) < 0.07f && MathF.Abs(a.Last - b.Last) < 0.07f));
@@ -127,7 +127,7 @@ public class DsrP1TheVaultScenarioTests
 
     private static readonly (ushort Status, float At, float Lasts, int Holders)[] Statuses =
     [
-        (P1StatusId.DownForTheCount, 23.12f, 5.95f, 1),
+        (StatusId.DownForTheCount, 23.12f, 5.95f, 1),
         (StatusId.MagicVulnerabilityUp, 44.68f, 3.96f, 8),
         (StatusId.MagicVulnerabilityUp, 51.75f, 3.96f, 8),
         (StatusId.BurningChains, 84.73f, 15f, 8),
@@ -157,7 +157,7 @@ public class DsrP1TheVaultScenarioTests
                 Assert.That(given.Select(Lasts), Has.All.EqualTo(lasts).Within(0.1f), $"{status} at {at}");
             }
             Assert.That(gains.Where(r => r["id"] == $"{StatusId.DamageDown}"), Is.Empty);
-            Assert.That(gains.Single(r => r["id"] == $"{P1StatusId.DownForTheCount}")["detail"], Does.EndWith("param=3783"));
+            Assert.That(gains.Single(r => r["id"] == $"{StatusId.DownForTheCount}")["detail"], Does.EndWith("param=3783"));
             // Planar Imprisonment has no countdown and goes as the prison does.
             Assert.That(gains.Where(r => r["id"] == "2662").Select(Time), Is.EqualTo(Enumerable.Repeat(109.99f, 8)).Within(0.07f));
             Assert.That(run.Rows.Where(r => r["kind"] == "status_lose" && r["id"] == "2662").Select(Time), Is.EqualTo(Enumerable.Repeat(142.50f, 8)).Within(0.07f));
@@ -213,7 +213,7 @@ public class DsrP1TheVaultScenarioTests
         Vector2 On(float bearing, float radius)
             => Bearing((int)wall * 90f + (dashes == DsrP1Turn.Clockwise ? bearing : -bearing)) * radius;
 
-        var spheres = run.Rows.Where(r => r["kind"] == "spawn" && r["id"] == $"{P1BNpcBaseId.Brightsphere}").ToList();
+        var spheres = run.Rows.Where(r => r["kind"] == "spawn" && r["id"] == $"{BNpcBaseId.Brightsphere}").ToList();
         var landed = run.Rows.Where(r => r["kind"] == "ability" && r["id"] == $"{P1ActionId.ShiningBlade}").ToList();
 
         Assert.Multiple(() =>
@@ -304,11 +304,11 @@ public class DsrP1TheVaultScenarioTests
 
     [Test]
     public void ATetherNoTankTakesKillsWhoeverHoldsIt()
-        => Vault(MainTank).FreezeAt(17.5f).ShouldKillSomeone(P1ActionId.HolyShieldBash);
+        => Vault(MainTank).FreezeAt(17.5f).ShouldKillSomeone(ActionId.HolyShieldBash);
 
     [Test]
     public void ATankOnTheTetherWithNothingUpDies()
-        => Vault(MainTank).FreezeAt(21.8f).WithMitigationChecks().ShouldKill(P1ActionId.HolyShieldBash, MainTank);
+        => Vault(MainTank).FreezeAt(21.8f).WithMitigationChecks().ShouldKill(ActionId.HolyShieldBash, MainTank);
 
     [Test]
     public void ATankOnTheTetherUnderItsInvulnerabilityLives()
@@ -349,7 +349,7 @@ public class DsrP1TheVaultScenarioTests
         var run = Broken(OffTank, new Takeover(22.5f, new(0f, -9f)), 24.5f, at:
         [
             (22.6f, p => p.Member(OffTank)!.AddStatus(82, 10f)),
-            (24.4f, p => slowed = p.Member(OffTank)!.FindStatus(P1StatusId.Heavy)?.StatusParam),
+            (24.4f, p => slowed = p.Member(OffTank)!.FindStatus(StatusId.Heavy)?.StatusParam),
         ]);
         Assert.Multiple(() =>
         {
@@ -360,15 +360,15 @@ public class DsrP1TheVaultScenarioTests
 
     [Test]
     public void StandingBesideTheFlooredTankDies()
-        => Vault(RegenHealer).TeleportAt(23.5f, to: new(0.3f, -4f)).ShouldKill(P1ActionId.HolyShieldBashCone, RegenHealer).ShouldKillNoOneElse();
+        => Vault(RegenHealer).TeleportAt(23.5f, to: new(0.3f, -4f)).ShouldKill(ActionId.HolyShieldBashCone, RegenHealer).ShouldKillNoOneElse();
 
     [Test]
     public void StandingInHolyBladedanceDies()
-        => Vault(RegenHealer).TeleportAt(25.5f, to: new(0.5f, -5f)).ShouldKill(P1ActionId.HolyBladedanceHit, RegenHealer).ShouldKillNoOneElse();
+        => Vault(RegenHealer).TeleportAt(25.5f, to: new(0.5f, -5f)).ShouldKill(ActionId.HolyBladedanceHit, RegenHealer).ShouldKillNoOneElse();
 
     [Test]
     public void StandingOutsideEmptyDimensionDies()
-        => Vault(RegenHealer).TeleportAt(22.5f, to: new(0f, 8f)).ShouldKill(P1ActionId.EmptyDimension, RegenHealer).ShouldKillNoOneElse();
+        => Vault(RegenHealer).TeleportAt(22.5f, to: new(0f, 8f)).ShouldKill(ActionId.EmptyDimension, RegenHealer).ShouldKillNoOneElse();
 
     [Test]
     public void HeavensblazeOnFiveKillsAllFive()
@@ -443,7 +443,7 @@ public class DsrP1TheVaultScenarioTests
 
     [Test]
     public void StandingInABrightspheresBurstDies()
-        => Vault(RegenHealer).TeleportAt(64.0f, to: new(8f, -11f)).ShouldKill(P1ActionId.BrightFlare, RegenHealer).ShouldKillNoOneElse();
+        => Vault(RegenHealer).TeleportAt(64.0f, to: new(8f, -11f)).ShouldKill(ActionId.BrightFlare, RegenHealer).ShouldKillNoOneElse();
 
     [Test]
     public void AHealerBesideExecutionsTankDies()
@@ -504,17 +504,17 @@ public class DsrP1TheVaultScenarioTests
         {
             Assert.That(run.MechanicFailures.Select(f => f.Reason), Has.Some.Contains("Burning Chains"), run.ToString);
             Assert.That(run.Deaths.Select(d => (d.Role, d.ActionId)), Is.EquivalentTo(new (PartyRole, uint?)[]
-                { (MeleeDpsA, DsrConstants.ActionId.HeavensflameHit), (MeleeDpsB, DsrConstants.ActionId.HeavensflameHit) }), run.ToString);
+                { (MeleeDpsA, ActionId.HeavensflameHit), (MeleeDpsB, ActionId.HeavensflameHit) }), run.ToString);
         });
     }
 
     [Test]
     public void OverlappingHeavensflamesKillBoth()
-        => Vault(MeleeDpsA).TeleportAt(88.2f, to: new(8f, -19f)).ShouldKillSomeone(DsrConstants.ActionId.HeavensflameHit);
+        => Vault(MeleeDpsA).TeleportAt(88.2f, to: new(8f, -19f)).ShouldKillSomeone(ActionId.HeavensflameHit);
 
     [Test]
     public void StandingOutsideTheLastEmptyDimensionDies()
-        => Vault(CasterDps).TeleportAt(102.5f, to: new(0f, 9f)).ShouldKill(P1ActionId.EmptyDimension, CasterDps).ShouldKillNoOneElse();
+        => Vault(CasterDps).TeleportAt(102.5f, to: new(0f, 9f)).ShouldKill(ActionId.EmptyDimension, CasterDps).ShouldKillNoOneElse();
 
     [Test]
     public void StandingUnderFullDimensionDies()

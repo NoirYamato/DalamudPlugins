@@ -1,3 +1,4 @@
+using static AnoMech.Scenarios.Dsr.DsrConstants;
 using static AnoMech.Scenarios.Dsr.P5KingThordan.DsrP5Constants;
 
 namespace AnoMech.Scenarios.Dsr.P5KingThordan;
@@ -16,16 +17,16 @@ public sealed partial class DsrP5KingThordanScenario
         (29.52f, P5Yell.ThePowerIsMine, DsrKnights.KingThordanP5),
         (33.32f, P5Yell.NoneShallEscape, DsrKnights.Ignasse),
         (33.32f, P5Yell.YouAreMine, DsrKnights.Vellguine),
-        (46.82f, P5Yell.IntoAsh, DsrKnights.Charibert),
+        (46.82f, KnightYell.IntoAsh, DsrKnights.Charibert),
         (48.92f, P5Yell.BloodAndSteel, DsrKnights.Grinnaux),
         (81.81f, P5Yell.ToMe, DsrKnights.KingThordanP5),
         (89.81f, P5Yell.TheGloryIsMine, DsrKnights.KingThordanP5),
         (100.05f, P5Yell.YouDefy, DsrKnights.Zephirin),
-        (103.09f, P5Yell.Yah, DsrKnights.Guerrique),
-        (109.18f, P5Yell.FilthyRats, DsrKnights.Charibert),
+        (103.09f, KnightYell.Yah, DsrKnights.Guerrique),
+        (109.18f, KnightYell.FilthyRats, DsrKnights.Charibert),
         (115.31f, P5Yell.BegonePests, DsrKnights.Grinnaux),
-        (115.35f, P5Yell.HeavensRainDeath, DsrKnights.Noudenet),
-        (120.45f, P5Yell.BegoneWithYou, DsrKnights.Charibert),
+        (115.35f, KnightYell.HeavensRainDeath, DsrKnights.Noudenet),
+        (120.45f, KnightYell.BegoneWithYou, DsrKnights.Charibert),
     ];
 
     private void Lines()
