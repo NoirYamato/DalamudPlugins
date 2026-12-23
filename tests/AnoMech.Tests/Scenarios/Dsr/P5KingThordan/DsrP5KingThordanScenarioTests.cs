@@ -156,7 +156,7 @@ public class DsrP5KingThordanScenarioTests
         });
     }
 
-    // ---- LPDU's spots, as public clears stand at each hit
+    // ---- LPDU's spots at each hit
 
     [Test]
     public void ThePartyStandsOnItsSpotsForWrath()
@@ -277,6 +277,22 @@ public class DsrP5KingThordanScenarioTests
             Assert.That(left, Is.EqualTo(new[] { "01234567", "..23456.", "...3456.", "....456.", ".....56.", "......6.", "........" }), "north first, then one by one");
             Assert.That(Times(run, "ability", 205), Is.EqualTo(new[] { 128.73f }).Within(0.1f), "the caster's Meteor");
         });
+    }
+
+    // The picks the menu doesn't open on: a swap for the Mights, and the physical ranged's limit break.
+    [Test]
+    public void ASwapAndTheRangedsLimitBreakLoseNobodyEither()
+    {
+        for (var seed = 0; seed < 12; seed++)
+        {
+            var landed = 0f;
+            var run = Play(null, seed, o => (o.TankPlan, o.MeteorLimitBreak) = (DsrP5TankPlan.Swap, DsrP5MeteorLimitBreak.PhysicalRanged), probe: p =>
+            {
+                if (landed == 0f && Scenario(p).State!.Meteors is [null, null, _, _, _, not null, _, null]) landed = p.World.Events.Elapsed - 2.5f;
+            });
+            Assert.That(landed, Is.InRange(127f, 133.5f), $"seed {seed}: all three at once");
+            Assert.That(run.State.ReturnedAt, Is.EqualTo(135.87f).Within(0.1f), $"seed {seed}");
+        }
     }
 
     [Test]

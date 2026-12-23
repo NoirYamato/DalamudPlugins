@@ -24,7 +24,7 @@ public sealed partial class DsrP5KingThordanScenario
     private const float ReturnsAfterTheLast = 0.05f;
     private const float ReturnsAt = 135.87f;
 
-    // UNVERIFIED: when it comes, as far after Holy Meteor's bar as other public sources have it.
+    // UNVERIFIED: when it comes.
     public const float MeteorImpactAt = 139.0f;
 
     // Clockwise from the east, which leaves the north three for last: they are the limit break's.

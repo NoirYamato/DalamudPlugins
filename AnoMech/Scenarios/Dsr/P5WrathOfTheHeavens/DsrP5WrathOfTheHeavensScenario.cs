@@ -35,8 +35,8 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario
     // one, lived 3y inside it 0.6s after it showed.
     private const float PuddleBurnsAfterShowing = 0.6f;
     private const float PuddleReach = 2.5f;
-    // UNVERIFIED: the whole phase's own two. In the clears someone still stood within 1.4y of a drop 2.3s after it, and
-    // nobody within 5.8y after 3.5s, so there a puddle burns as far as the drop reached, from soon after the first.
+    // UNVERIFIED: the whole phase's own two. There a puddle burns as far as the drop that left it reached, once whoever
+    // it dropped on has had time to walk off.
     private const float PhasePuddleBurnsAfterShowing = 1.07f;
     private const float PhasePuddleReach = 6f;
     private const float PuddleFadesAfterShowing = 9.8f;

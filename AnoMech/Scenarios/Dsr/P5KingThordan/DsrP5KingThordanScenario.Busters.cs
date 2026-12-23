@@ -27,8 +27,8 @@ public sealed partial class DsrP5KingThordanScenario
     public static readonly float[] SecondMightsAfter = [19.3f, 20.9f, 22.6f];
     public const float LastSwingAfter = 25.4f;
     public const float AethericBurstAfter = 27.44f;
-    // The fight goes by his health, which nothing here takes: he falls to 3% under Aetheric Burst's bar, as the slower
-    // clears have it, so that all he has is played. 10% comes where it usually does.
+    // The fight goes by his health, which nothing here takes: he yields at 3% of it, here under Aetheric Burst's bar so that
+    // all he has is played, and says the other line at 10%.
     public const float YieldsAfter = 31f;
     private const float NearlyDoneAfter = 8.29f;
 
@@ -40,6 +40,7 @@ public sealed partial class DsrP5KingThordanScenario
             king.Enemy?.SetTargetable(true);
         });
         clock.Add(FirstQuagaAt, () => king.Enemy?.Cast(DsrActions.AncientQuaga));
+        // UNVERIFIED: said by the clock and not by his health.
         clock.Add(65.32f, () => king.Enemy?.BattleTalk(P5Line.HowDoYouPropose, P5Line.LastsMs));
         clock.Add(SwingBetweenBustersAt, () => king.Swing(DsrP5Actions.AutoAttack));
         clock.Add(FirstHeelAt, () => AtHisTarget(DsrP5Actions.HeavenlyHeel));
