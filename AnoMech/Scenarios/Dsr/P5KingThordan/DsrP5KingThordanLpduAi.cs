@@ -145,7 +145,7 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
         pressed = false;
         swapped = false;
         side = 0;
-        if (state.StartsAt > SymbolsOut) ReadTheSymbols();
+        if (state.StartsAt > SymbolsOut) ReadTheSymbols(AtTheMiddle);
 
         world.Events.Add(0f, () => Place(world, seat => Want(seat, state.StartsWith == DsrP5KingThordanPart.Meteors ? Landed : clock.StartsAt)));
         clock.Add(EastSettles, () => MakeRoom(east, East, InWrath));
@@ -158,7 +158,7 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
             MakeRoom(doomed, DoomStorm, InDeath, onlyWithin: 8f);
             MakeRoom(spared, SparedStorm, InDeath, onlyWithin: 8f);
         });
-        clock.Add(SymbolsOut, ReadTheSymbols);
+        clock.Add(SymbolsOut, () => ReadTheSymbols(StandingInDeath));
         clock.Add(SymbolsSettle, RoomForTheHumansRay);
         clock.Add(KnockbackSettles, RoomForTheHumansRay);
         clock.Add(LooksAway, FaceAwayFromBothGazes);
@@ -323,7 +323,7 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
     private Vector2 AtTheMeteors(PartyRole seat, float now)
     {
         if (seat == PhysRangedDps && LimitBreakSeat() == PhysRangedDps && !Landing()) return LimitBreakLine();
-        var next = Fight.MeteorOrder.FirstOrDefault(point => state.Meteors[point] is not null, Fight.MeteorOrder[0]);
+        var next = Fight.MeteorOrder.FirstOrDefault(point => state.Meteors[point] is not null, now < Fight.MeteorsFallAt[^1] ? Fight.MeteorOrder[0] : Fight.MeteorOrder[Fight.MeteorsFallAt.Length - 1]);
         var towards = Flat(Direction.All[next].Apply(new Vector3(0f, 0f, -1f)));
         var aside = new Vector2(-towards.Y, towards.X);
         var (outward, across) = seat switch
@@ -357,28 +357,31 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
     private IEnumerable<PartyRole> WestToEast(IEnumerable<PartyRole> seats)
         => seats.OrderBy(seat => Standing(seat) is { } at ? InDeath(at).X : LineX[IndexOf(state.Line, seat)]);
 
-    private void ReadTheSymbols()
+    private Vector2 AtTheMiddle(PartyRole seat)
+        => state.Death.IsDoomed(seat) ? DoomMiddle[Math.Max(0, doomed.IndexOf(seat))] : SparedMiddle[Math.Max(0, spared.IndexOf(seat))];
+
+    private Vector2 StandingInDeath(PartyRole seat) => Standing(seat) is { } at ? InDeath(at) : AtTheMiddle(seat);
+
+    private void ReadTheSymbols(Func<PartyRole, Vector2> stands)
     {
         rays.Clear();
         var symbols = state.Symbols.Count > 0 ? state.Symbols : state.Death.Markers([doomed[0], doomed[^1]]);
-        var circles = WestToEast(doomed.Where(seat => symbols.GetValueOrDefault(seat) == PlaystationMarker.Circle)).ToList();
-        var anchors = WestToEast(doomed.Except(circles)).ToList();
+        var circles = doomed.Where(seat => symbols.GetValueOrDefault(seat) == PlaystationMarker.Circle).OrderBy(seat => stands(seat).X).ToList();
+        var anchors = doomed.Except(circles).OrderBy(seat => stands(seat).X).ToList();
         for (var i = 0; i < circles.Count; i++) rays[circles[i]] = Ray(i == 0 ? 0 : 3);
         for (var i = 0; i < anchors.Count; i++) rays[anchors[i]] = Ray(i == 0 ? 1 : 2);
-        foreach (var seat in spared) rays[seat] = Across(seat, symbols);
+        foreach (var seat in spared) rays[seat] = Across(seat, symbols, stands);
     }
 
-    private Vector2 Across(PartyRole seat, IReadOnlyDictionary<PartyRole, PlaystationMarker> symbols)
+    private Vector2 Across(PartyRole seat, IReadOnlyDictionary<PartyRole, PlaystationMarker> symbols, Func<PartyRole, Vector2> stands)
     {
         if (!symbols.TryGetValue(seat, out var symbol)) return -Vector2.UnitY;
         var partner = symbols.Where(entry => entry.Value == symbol && entry.Key != seat).Select(entry => (PartyRole?)entry.Key).FirstOrDefault();
         if (partner is { } doom && state.Death.IsDoomed(doom)) return -rays[doom];
         if (partner is not { } other) return -Vector2.UnitY;
-        var (mine, theirs) = (Place(seat), Place(other));
+        var (mine, theirs) = (stands(seat), stands(other));
         var north = MathF.Abs(mine.Y - theirs.Y) > Level ? mine.Y < theirs.Y : mine.X < theirs.X;
         return north ? -Vector2.UnitY : Vector2.UnitY;
-
-        Vector2 Place(PartyRole who) => Standing(who) is { } at ? InDeath(at) : SparedMiddle[Math.Max(0, spared.IndexOf(who))];
     }
 
     private void RoomForTheHumansRay()
@@ -391,7 +394,7 @@ public sealed class DsrP5KingThordanLpduAi : IScenarioAi<DsrP5KingThordanState>
         var holder = (dooms ? doomed : spared.Where(IsCross)).Where(rays.ContainsKey).MaxBy(seat => Vector2.Dot(rays[seat], Vector2.Normalize(at)));
         if (holder == human.Seat) return;
         (rays[human.Seat], rays[holder]) = (rays[holder], theirs);
-        foreach (var seat in spared.Where(seat => !IsCross(seat))) rays[seat] = Across(seat, state.Symbols);
+        foreach (var seat in spared.Where(seat => !IsCross(seat))) rays[seat] = Across(seat, state.Symbols, StandingInDeath);
     }
 
     private bool IsCross(PartyRole seat) => state.Symbols.TryGetValue(seat, out var symbol) && symbol == PlaystationMarker.Cross;

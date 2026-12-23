@@ -112,12 +112,16 @@ public sealed partial class DsrP5KingThordanScenario
     // Limit break units at `time`, everyone alive.
     private static float UnitsAt(float time)
     {
-        if (time > HeavensflameAt) return time < MeteorsFallAt[0] ? TopP6LimitBreaks.Bars * P5Gauge.UnitsPerBar : 0f;
-        return P5Gauge.AsHeArrives + P5Gauge.EveryTick * MathF.Floor(MathF.Max(time, 0f) / P5Gauge.TickSeconds)
+        if (time > LimitBreakLandsAt) return P5Gauge.EveryTick * (TicksBy(time) - TicksBy(LimitBreakLandsAt));
+        if (time > HeavensflameAt) return TopP6LimitBreaks.Bars * P5Gauge.UnitsPerBar;
+        return P5Gauge.AsHeArrives + P5Gauge.EveryTick * TicksBy(time)
             + (time > WrathSurvivedAt ? P5Gauge.WrathSurvived : 0f) + P5Gauge.HeavyHit * HeavyHitsAt.Count(at => at <= time);
     }
 
+    private static float TicksBy(float time) => MathF.Floor(MathF.Max(time, 0f) / P5Gauge.TickSeconds);
+
     private const float HeavensflameAt = 121.9f;
+    private const float LimitBreakLandsAt = 128.7f;
     private const float WrathSurvivedAt = 53.8f;
     private static readonly float[] HeavyHitsAt = [61.08f, 71.5f, 74.7f, 76.4f, 78f];
 

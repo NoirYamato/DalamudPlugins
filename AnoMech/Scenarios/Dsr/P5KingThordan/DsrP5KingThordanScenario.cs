@@ -26,7 +26,7 @@ public sealed partial class DsrP5KingThordanScenario : IScenario, IStartsFromAPa
 {
     // Where each hosted scenario's own clock starts.
     public const float WrathClock = 22.78f;
-    public const float DeathClock = 83.04f;
+    public const float DeathClock = 83f;
 
     // His music comes in as he lands.
     private const float MusicFrom = -1.27f;

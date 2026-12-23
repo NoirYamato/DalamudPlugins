@@ -29,17 +29,12 @@ public sealed partial class DsrP5KingThordanScenario
         Statuses: part == Part.Opening ? null : [new SpawnStatus(StatusId.LightOfAscalon, 1)],
         AnimationState: part == Part.Opening ? (byte)0 : (byte)0x11);
 
-    private Placement KingStands() => state.StartsWith == Part.Doom
+    private Placement KingStands() => state.StartsWith is Part.Doom or Part.Meteors
         ? state.Death.Thordan.Apply(new Placement(new Vector3(0f, 0f, -25f), 0f))
         : new Placement(Vector3.Zero, 0f);
 
-    // The off tank has him from the end of the first Mights, or from the first Heel when the tanks swap for them.
-    private PartyRole HeldFirstBy() => state.StartsWith switch
-    {
-        <= Part.Quaga => MainTank,
-        Part.Death when state.TankPlan == DsrP5TankPlan.Invulnerability => MainTank,
-        _ => OffTank,
-    };
+    // The off tank has him by the end of the first Mights, whichever way the tanks took them.
+    private PartyRole HeldFirstBy() => state.StartsWith <= Part.Quaga ? MainTank : OffTank;
 
     // The knights and dragons in sight as the run starts, by BNpcBase.
     private Placement? Standing(uint baseId)
@@ -72,6 +67,8 @@ public sealed partial class DsrP5KingThordanScenario
         {
             case Part.Quaga when hostsWrath:
                 wrath.FindPuddles([.. P5Geometry.LiquidHeavens.Select(at => state.Wrath.Vedrfolnir.Apply(new Vector3(at.X, 0f, at.Y)))], state.StartsAt - WrathClock);
+                // The dragons are gone from sight, and from the enemy list a little later.
+                world.Events.Add(0f, () => Each([court.Vedrfolnir, court.Vidofnir, court.Darkscale], dragon => dragon.SetVisibleInEnemyList(true)));
                 break;
             case Part.Death:
                 Give(MainTank, P5StatusId.SlashingResistanceDown, HeelLandedAt + P5Duration.SlashingResistanceDown - state.StartsAt);
