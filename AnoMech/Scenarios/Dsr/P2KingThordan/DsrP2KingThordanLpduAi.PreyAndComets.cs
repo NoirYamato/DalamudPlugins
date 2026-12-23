@@ -1,0 +1,198 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using AnoMech.Core.Game.Party;
+using static AnoMech.Scenarios.Dsr.P2KingThordan.DsrP2Constants;
+using static AnoMech.Scenarios.Dsr.P2KingThordan.DsrP2KingThordanState;
+
+namespace AnoMech.Scenarios.Dsr.P2KingThordan;
+
+public sealed partial class DsrP2KingThordanLpduAi
+{
+    private const float PairsOut = 10.9f;
+    private const float WallRun = 19.7f;
+    private const float RidesFrom = 2.3f;
+    private const float InnerTowerSpotOut = 4.2f;
+    private const float OuterTowerSpotOut = 18.8f;
+    private const float KeepsBehindTheOtherBy = 38f;
+    private const float ClearOfAComet = 5.9f;
+    private const float AStepRound = 15f;
+
+    private static readonly IReadOnlyList<float> RunTurns = [0f, 22f, 45f, 69f, 94f, 118f, 142f];
+
+    private Dictionary<PartyRole, int> iceAt = [];
+    private Dictionary<PartyRole, DsrP2Tower> towerOf = [];
+    private Dictionary<PartyRole, int> secondAt = [];
+    private readonly Dictionary<PartyRole, (float From, float Scale)> runs = [];
+    private Vector2? humanStood;
+    private int wavesRun;
+
+    private void ForgetThePrey()
+    {
+        iceAt = PerRole.All.ToDictionary(role => role, Home);
+        towerOf = [];
+        secondAt = [];
+        runs.Clear();
+        humanStood = null;
+        wavesRun = 0;
+    }
+
+    private void SecondHalfOfSanctity()
+    {
+        clock.Add(117.75f, () => Everyone(role => Polar(Home(role) * 90f, PairsOut), 0.2f));
+        Look(122.10f, 129.20f, 0.3f, TakeTheCardinals);
+        clock.Add(129.50f, DealTheTowers);
+        Look(129.55f, 133.30f, 0.2f, TakeTheFirstTowers);
+        clock.Add(133.70f, DealTheSecondTowers);
+        for (var wave = 0; wave < CometsAppearAt.Count; wave++)
+        {
+            var which = wave;
+            clock.Add(CometsAppearAt[wave] + 0.06f, () => RunOn(which));
+        }
+        Look(133.75f, 146.60f, 0.2f, TakeTheSecondTowers);
+        clock.Add(142.90f, () => ai.Kbi(0f, PerRole.All.Where(role => IsABot(role) && At(Living(role)).Length() > 10f).ToList()));
+    }
+
+    private void TakeTheCardinals()
+    {
+        iceAt = CardinalsFor(state.Prey).ToDictionary(one => one.Key, one => one.Value);
+        if (Human is { } human)
+        {
+            var stands = At(Living(human));
+            var cardinal = Enumerable.Range(0, 4).OrderBy(one => Vector2.Distance(stands, Polar(one * 90f, PairsOut))).First();
+            if (cardinal != iceAt[human] && Vector2.Distance(stands, Polar(cardinal * 90f, PairsOut)) < 5f)
+            {
+                var other = iceAt.First(one => one.Key != human && IsASupport(one.Key) == IsASupport(human) && one.Value == cardinal).Key;
+                (iceAt[other], iceAt[human]) = (iceAt[human], cardinal);
+            }
+        }
+        Everyone(role => Polar(iceAt[role] * 90f, PairsOut), 0.2f);
+    }
+
+    private float FromTheCardinal(PartyRole role, DsrP2Tower tower) => MathF.Round(Turn(iceAt[role] * 90f, tower.Degrees));
+
+    private List<DsrP2Tower> OuterTowersOf(PartyRole role)
+        => state.Towers.Where(tower => tower.Quadrant == iceAt[role]).OrderBy(tower => FromTheCardinal(role, tower) switch { 0f => 0, < 0f => 1, _ => 2 }).ToList();
+
+    private bool WithThePrey(PartyRole role) => IsASupport(role) == (state.PreyOn == DsrP2PreyOn.Supports);
+
+    private void DealTheTowers()
+    {
+        towerOf = [];
+        var prey = state.Prey.Order().ToList();
+        var pairs = from one in OuterTowersOf(prey[0]) from other in OuterTowersOf(prey[1]) where one != other select (one, other);
+        if (pairs.OrderByDescending(pair => MathF.Round(MathF.Abs(Turn(pair.one.Degrees, pair.other.Degrees)))).Cast<(DsrP2Tower, DsrP2Tower)?>().FirstOrDefault() is { } apart)
+            (towerOf[prey[0]], towerOf[prey[1]]) = apart;
+        foreach (var role in PerRole.All.Where(role => !towerOf.ContainsKey(role)).OrderBy(role => WithThePrey(role) ? 0 : 1))
+            if (OuterTowersOf(role).Where(tower => !towerOf.ContainsValue(tower)).Cast<DsrP2Tower?>().FirstOrDefault() is { } outer)
+                towerOf[role] = outer;
+        var inside = PerRole.All.Where(role => !towerOf.ContainsKey(role)).ToList();
+        var left = state.Towers.Where(tower => !towerOf.ContainsValue(tower)).ToList();
+        foreach (var (role, tower) in Cheapest(inside, left, InnerCost)) towerOf[role] = tower;
+    }
+
+    private float InnerCost(PartyRole role, DsrP2Tower tower) => FromTheCardinal(role, tower) switch
+    {
+        45f => 0f,
+        -45f => 1f,
+        135f => 1.6f,
+        -135f => 2.5f,
+        _ => 6f,
+    };
+
+    private static Vector2 TowerSpot(DsrP2Tower tower)
+    {
+        if (tower.Quadrant is not { } quadrant) return Polar(tower.Degrees, InnerTowerSpotOut);
+        var turn = MathF.Round(Turn(quadrant * 90f, tower.Degrees));
+        return Polar(quadrant * 90f + MathF.Sign(turn) * 25f, OuterTowerSpotOut);
+    }
+
+    private void TakeTheFirstTowers()
+    {
+        if (Human is { } human && towerOf.ContainsKey(human) && HeadsFor(human) is { } theirs) Swap(towerOf, human, theirs);
+        Everyone(role => towerOf.TryGetValue(role, out var tower) ? TowerSpot(tower) : null, 0.12f);
+    }
+
+    private DsrP2Tower? HeadsFor(PartyRole human)
+    {
+        var stands = At(Living(human));
+        var stopped = StoppedSinceTheLastLook(stands);
+        var nearest = state.Towers.OrderBy(tower => Vector2.Distance(stands, Flat(tower.Position))).First();
+        if (stopped && Vector2.Distance(stands, Flat(nearest.Position)) < 3.2f) return nearest;
+        var from = Polar(iceAt[human] * 90f, PairsOut);
+        var went = stands - from;
+        if (went.Length() is < 2.5f or > 9.5f || Vector2.Dot(went, from) <= 0f) return null;
+        return OuterTowersOf(human).Where(tower => Vector2.Dot(Vector2.Normalize(went), Vector2.Normalize(TowerSpot(tower) - from)) > 0.9f)
+            .Cast<DsrP2Tower?>().FirstOrDefault();
+    }
+
+    private bool StoppedSinceTheLastLook(Vector2 stands)
+    {
+        var stopped = humanStood is { } stood && Vector2.Distance(stood, stands) < 0.4f;
+        humanStood = stands;
+        return stopped;
+    }
+
+    private void DealTheSecondTowers()
+    {
+        foreach (var role in PerRole.All)
+            secondAt[role] = state.Prey.Contains(role) ? (iceAt[role] * 2 + 4) % 8 : WithThePrey(role) ? iceAt[role] * 2 : iceAt[role] * 2 + 1;
+    }
+
+    private void RunOn(int wave)
+    {
+        wavesRun = wave + 1;
+        var prey = state.Prey.Order().ToList();
+        foreach (var role in prey)
+        {
+            if (!IsABot(role) || Living(role) is not { } member) continue;
+            if (wave == 0)
+            {
+                var from = Bearing(At(member));
+                var other = Living(prey.First(one => one != role));
+                var ahead = other is null ? 360f : (Turn(from, Bearing(At(other))) + 360f) % 360f;
+                runs[role] = (from, MathF.Min(1f, (ahead - KeepsBehindTheOtherBy) / RunTurns[^1]));
+            }
+            if (wave + 1 >= RunTurns.Count || !runs.TryGetValue(role, out var run)) continue;
+            Send(role, Polar(NextStop(run.From + RunTurns[wave + 1] * run.Scale, wave + 1), WallRun), 0.04f);
+        }
+    }
+
+    private float NextStop(float planned, int wave)
+    {
+        foreach (var turn in new[] { 0f, 4f, -4f, 8f, -8f, 12f, 16f, 20f })
+            if (state.Comets.All(comet => comet.Wave == wave || Vector2.Distance(Flat(comet.Position), Polar(planned + turn, WallRun)) >= ClearOfAComet))
+                return planned + turn;
+        return planned;
+    }
+
+    private void TakeTheSecondTowers()
+    {
+        if (Human is { } human && secondAt.ContainsKey(human) && !state.Prey.Contains(human) && SecondTowerOf(human) is { } theirs)
+            Swap(secondAt, human, theirs);
+        foreach (var role in PerRole.All)
+        {
+            if (!IsABot(role) || Living(role) is not { } member || !secondAt.TryGetValue(role, out var way)) continue;
+            if (state.Prey.Contains(role) && wavesRun < CometsAppearAt.Count) continue;
+            if (At(member).Length() > 10f) AlongTheWall(role, way * 45f, sprint: state.Prey.Contains(role));
+            else SendTo(role, Polar(way * 45f, RidesFrom), 0.1f);
+        }
+    }
+
+    private int? SecondTowerOf(PartyRole human)
+    {
+        var stands = At(Living(human));
+        if (!StoppedSinceTheLastLook(stands) || clock.Now < 137.5f || stands.Length() < 1.2f) return null;
+        var way = (int)MathF.Round(Bearing(stands) / 45f) % 8;
+        if (stands.Length() is > 6f and < 15f) return null;
+        return secondAt.Any(one => one.Value == way && WithThePrey(one.Key) == WithThePrey(human) && !state.Prey.Contains(one.Key)) ? way : null;
+    }
+
+    private void AlongTheWall(PartyRole role, float degrees, bool sprint)
+    {
+        var from = Bearing(At(Living(role)));
+        var turn = Turn(from, degrees);
+        SendTo(role, Polar(from + Math.Clamp(turn, -AStepRound, AStepRound), WallRun), 0.08f, sprint);
+    }
+}
