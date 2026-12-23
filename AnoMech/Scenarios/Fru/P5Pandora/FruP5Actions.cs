@@ -13,7 +13,7 @@ public static class FruP5Actions
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 2.31f },
+        Timing = new() { ImpactDelay = 2.31f },
     };
 
     // Her own bar; its end fills the limit break gauge. The enrage itself (P5ActionId.ParadiseLostEnrage) is a helper's

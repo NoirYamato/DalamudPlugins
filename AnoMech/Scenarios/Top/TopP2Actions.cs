@@ -3,6 +3,7 @@ using System.Linq;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game.Party;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
+using static AnoMech.Core.EnemyActions.Targets;
 using static AnoMech.Core.EnemyActions.Severity;
 using static AnoMech.Scenarios.Top.TopConstants;
 using static AnoMech.Scenarios.Top.TopP2Constants;
@@ -25,7 +26,7 @@ public static class TopP2Actions
             Damage(SolarRayVulnerability, TankBuster),
             ApplyStatus(StatusId.MagicVulnerabilityUp, P2Duration.SolarRayVulnerability),
         ],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "Solar Ray is a tank buster round each Omega's target: only a tank may stand in one, and only in one",
     };
 
@@ -39,11 +40,11 @@ public static class TopP2Actions
         Area = new() { Size = P2Geometry.BladedanceHalfAngleDegrees * MathF.PI / 180f },
         Effects =
         [
-            OnTarget(Damage(VulnSpec.None.VulnerableTo(P2StatusId.PhysicalVulnerabilityUp), TankBuster)),
-            OnTarget(ApplyStatus(P2StatusId.PhysicalVulnerabilityUp, P2Duration.PhysicalVulnerability)),
-            OnOthers(Damage(Lethal)),
+            On(OnlyCastTarget, Damage(VulnSpec.None.VulnerableTo(P2StatusId.PhysicalVulnerabilityUp), TankBuster)),
+            On(OnlyCastTarget, ApplyStatus(P2StatusId.PhysicalVulnerabilityUp, P2Duration.PhysicalVulnerability)),
+            On(ExceptCastTarget, Damage(Lethal)),
         ],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "Optimized Bladedance cleaves at its tether's holder: only a tank may hold one, and nobody else may stand in its cone",
     };
 
@@ -52,7 +53,7 @@ public static class TopP2Actions
     {
         Cast = new() { Rotation = turn, OmenDelay = P2Duration.ArrowShowsAfter },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "Optimized Sagittarius Arrow kills everyone in the line it took toward one player as its cast began",
     };
 

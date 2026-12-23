@@ -163,7 +163,7 @@ public sealed partial class UwuP4UltimaScenario
         var dps = Get(state.FettersDps);
         world.Tether(tank, dps, TetherId.InfernalFetters, FettersLast, StatusId.InfernalFetters);
         foreach (var member in new[] { tank, dps })
-            if (member is not null && member.IsAlive()) ifrit?.CastFromHelper(ActionId.InfernalFetters, member);
+            if (member is not null && member.IsAlive()) ifrit?.CastFromHelper(Actions.InfernalFetters, member);
     }
 
     private void RadiantPlumes()

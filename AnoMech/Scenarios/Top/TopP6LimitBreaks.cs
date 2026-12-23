@@ -380,7 +380,7 @@ public sealed class TopP6LimitBreaks : IDisposable
             foreach (var member in Party.ActiveMembers())
             {
                 member.RemoveStatus(status);
-                member.AddStatusParam(status, 0, P6Duration.TankLimitBreak3Lasts);
+                member.AddStatus(status, P6Duration.TankLimitBreak3Lasts);
             }
         foreach (var member in Party.AllMembers().Where(m => P6StatusId.TankLimitBreak3.Any(m.HasStatus)))
             tankLimitBreak3Since.TryAdd(member, Now);

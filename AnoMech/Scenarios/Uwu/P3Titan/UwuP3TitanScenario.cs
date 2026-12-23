@@ -238,7 +238,7 @@ public sealed class UwuP3TitanScenario : IScenario, IStartsFromAPart
     {
         if (resolved.Action.ActionId is not (ActionId.Burst or ActionId.Freefire)) return;
         foreach (var gaol in resolved.NpcHits.Where(npc => npc.BNpcBaseId == BNpcBaseId.GraniteGaol))
-            world.Events.Add(resolved.Action.Timing.DamageDelay, () => BreakGaol((SimEnemy)gaol));
+            world.Events.Add(resolved.Action.Timing.ImpactDelay, () => BreakGaol((SimEnemy)gaol));
     }
 
     public void Tick(float delta, float elapsed)

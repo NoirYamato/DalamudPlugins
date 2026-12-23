@@ -83,7 +83,7 @@ public class TeaP2BjccPropellerWindTests
         Assert.That(run.Deaths, Has.Count.EqualTo(1), run.ToString);
     }
 
-    // With no gaol standing he sees everyone, and everyone dies as the bar ends; the wind shows no hit on anyone.
+    // With no gaol standing he sees everyone, and everyone dies as the bar ends; the wind shows no damage on anyone.
     [Test]
     public void WithNoGaolHeSeesEveryone()
     {
@@ -97,7 +97,7 @@ public class TeaP2BjccPropellerWindTests
             Assert.That(run.Deaths.Select(death => (death.Time, death.ActionId, death.Cause.Contains(TeaP2GelidGaol.SeenByCruiseChaser))),
                 Is.All.EqualTo((52.39f, (uint?)P2ActionId.PropellerWind, true))
                     .Using<(float, uint?, bool)>((a, b) => MathF.Abs(a.Item1 - b.Item1) < 0.05f && a.Item2 == b.Item2 && a.Item3 == b.Item3));
-            Assert.That(watch.Sent("ability", P2ActionId.PropellerWind).Single().Hits, Is.Empty);
+            Assert.That(watch.DamageShown(P2ActionId.PropellerWind), Is.Empty);
         });
     }
 

@@ -20,21 +20,21 @@ public static class UmadP1Actions
         Cast = new() { AnimationLock = 2.1f },
         Area = new() { Size = P1Geometry.RuinHalfAngle },
         Effects = [Damage(MagicVulns, TankBuster.MinMit(P1Mitigation.Ruin))],
-        Timing = new() { DamageDelay = damageDelay },
+        Timing = new() { ImpactDelay = damageDelay },
     };
 
     public static readonly EnemyAction Hyperdrive = new(P1ActionId.Hyperdrive)
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage(MagicVulns, TankBuster.MinMit(P1Mitigation.Hyperdrive))],
-        Timing = new() { DamageDelay = 0.8f },
+        Timing = new() { ImpactDelay = 0.8f },
     };
 
     public static readonly EnemyAction LightOfJudgment = new(P1ActionId.LightOfJudgment)
     {
         Cast = new() { AnimationLock = 3.1f },
         Effects = [Damage(MagicVulns)],
-        Timing = new() { DamageDelay = 1.1f },
+        Timing = new() { ImpactDelay = 1.1f },
     };
 
     // UNVERIFIED: whether knockback immunity holds it; nobody in the logs tries.
@@ -42,14 +42,14 @@ public static class UmadP1Actions
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
         Effects = [Push(P1Geometry.PulseWaveThrow, P1Geometry.PulseWaveSpeed, pushDelay: 0.5f)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
     };
 
     public static readonly EnemyAction WaveCannon = new(P1ActionId.WaveCannon)
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage(MagicVulns), ApplyStatus(StatusId.MagicVulnerabilityUp, P1Duration.WaveCannonVulnerability)],
-        Timing = new() { DamageDelay = 0.63f },
+        Timing = new() { ImpactDelay = 0.63f },
         DeathExplanation = "one Wave Cannon line each",
     };
 
@@ -57,7 +57,7 @@ public static class UmadP1Actions
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage(MagicVulns)],
-        Timing = new() { DamageDelay = 0.7f },
+        Timing = new() { ImpactDelay = 0.7f },
     };
 
     public static readonly EnemyAction UnmitigatedExplosion = Wipe(P1ActionId.UnmitigatedExplosion,
@@ -67,14 +67,14 @@ public static class UmadP1Actions
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
         Effects = [Damage(MagicVulns, split: Stack(2))],
-        Timing = new() { DamageDelay = 0.63f },
+        Timing = new() { ImpactDelay = 0.63f },
     };
 
     public static readonly EnemyAction Vitrophyre = new(P1ActionId.Vitrophyre)
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
         Effects = [Damage(MagicVulns)],
-        Timing = new() { DamageDelay = 0.63f },
+        Timing = new() { ImpactDelay = 0.63f },
     };
 
     public static readonly EnemyAction GravitationalWave = HalfCleave(P1ActionId.GravitationalWave);
@@ -85,7 +85,7 @@ public static class UmadP1Actions
         Cast = new() { AnimationLock = 1.1f },
         Area = new() { Size = MathF.PI / 2f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.63f },
+        Timing = new() { ImpactDelay = 0.63f },
         DeathExplanation = "the half of the arena the statue's orb was over",
     };
 
@@ -93,7 +93,7 @@ public static class UmadP1Actions
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 0.53f },
+        Timing = new() { ImpactDelay = 0.53f },
     };
 
     public static readonly EnemyAction GravitationalExplosionEarly = Wipe(P1ActionId.GravitationalExplosionEarly,
@@ -106,7 +106,7 @@ public static class UmadP1Actions
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.63f },
+        Timing = new() { ImpactDelay = 0.63f },
         DeathExplanation = why,
     };
 }

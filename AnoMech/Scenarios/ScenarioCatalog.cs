@@ -1,6 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
+using AnoMech.Scenarios.Dsr.P5DeathOfTheHeavens;
+using AnoMech.Scenarios.Dsr.P5WrathOfTheHeavens;
+using AnoMech.Scenarios.Dsr.P6WrothFlames;
+using AnoMech.Scenarios.Dsr.P7ExaflaresEdge;
 using AnoMech.Scenarios.Fru.P1Fatebreaker;
 using AnoMech.Scenarios.Fru.P2Usurper;
 using AnoMech.Scenarios.Fru.P3Oracle;
@@ -94,6 +98,10 @@ public sealed class ScenarioCatalog
         new TopP5RunDynamisScenario(),
         new TopP6GauntletScenario(),
         new DsrP3NidhoggScenario(),
+        new DsrP5WrathOfTheHeavensScenario(),
+        new DsrP5DeathOfTheHeavensScenario(),
+        new DsrP6WrothFlamesScenario(),
+        new DsrP7ExaflaresEdgeScenario(),
         new TeaP1LivingLiquidScenario(),
         new TeaP2BjccScenario(),
         new TeaP3AlexanderPrimeScenario(),

@@ -173,7 +173,7 @@ public sealed class TeaP4Prison(TeaP4PerfectAlexander fight)
             jailed.Add(member);
             member.StopMoving();
             member.AddStatus(P4StatusId.TemporalDisplacement);
-            member.AddStatusParam(P4StatusId.Jailed, P4StatusId.JailedLook);
+            member.AddStatus(P4StatusId.Jailed, statusParam: P4StatusId.JailedLook);
         }
     }
 

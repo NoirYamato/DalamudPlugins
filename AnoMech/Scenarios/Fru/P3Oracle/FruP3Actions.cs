@@ -17,14 +17,14 @@ public static class FruP3Actions
     public static readonly EnemyAction AutoAttack = new(P3ActionId.AutoAttack)
     {
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 0.8f },
+        Timing = new() { ImpactDelay = 0.8f },
     };
 
     public static readonly EnemyAction ShockwavePulsar = new(ActionId.ShockwavePulsar)
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 0.8f },
+        Timing = new() { ImpactDelay = 0.8f },
     };
 
     // At her target and shared: both tanks may stand in it, anyone else dies to it.
@@ -33,7 +33,7 @@ public static class FruP3Actions
         Cast = new() { AnimationLock = 2.1f },
         Area = new() { Size = BlackHaloHalfAngle },
         Effects = [Damage(TankBuster)],
-        Timing = new() { DamageDelay = 0.76f },
+        Timing = new() { ImpactDelay = 0.76f },
     };
 
     public static readonly EnemyAction MemorysEndCast = new(P3ActionId.MemorysEndCast)
@@ -46,6 +46,6 @@ public static class FruP3Actions
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 0.18f },
+        Timing = new() { ImpactDelay = 0.18f },
     };
 }

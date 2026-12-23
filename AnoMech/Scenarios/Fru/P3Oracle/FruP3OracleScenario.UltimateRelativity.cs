@@ -173,7 +173,7 @@ public sealed partial class FruP3OracleScenario
         {
             if (Wave(clock) != wave) continue;
             var param = Relativity.Clockwise(clock) ? HourglassClockwiseParam : HourglassCounterclockwiseParam;
-            hourglasses[clock]?.AddStatusParam(StatusId.HourglassRotation, param, 4f);
+            hourglasses[clock]?.AddStatus(StatusId.HourglassRotation, 4f, statusParam: param);
             hourglasses[clock]?.Cast(ActionId.SinboundMeltdownCast, animationLock: 0.2f);
         }
         SetHourglasses(MapEffect.RelativityHourglassEmptying, clock => Wave(clock) == wave);
@@ -232,7 +232,7 @@ public sealed partial class FruP3OracleScenario
             if (!Relativity.Shadoweye(role))
                 CastOn(Relativity.DarkWater(role) ? Actions.DarkWater : Actions.DarkEruption, role);
             else if (Living(role) is { } holder)
-                oracle?.CastFromHelper(Actions.Shadoweye, at: holder.Placement());
+                oracle?.CastFromHelper(Actions.Shadoweye, originator: holder);
         }
     }
 

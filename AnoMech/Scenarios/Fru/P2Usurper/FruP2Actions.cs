@@ -23,14 +23,14 @@ public static class FruP2Actions
     public static readonly EnemyAction AutoAttack = new(P2ActionId.AutoAttack)
     {
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 0.8f },
+        Timing = new() { ImpactDelay = 0.8f },
     };
 
     public static readonly EnemyAction QuadrupleSlap = new(P2ActionId.QuadrupleSlap)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [Damage(TankBuster), ApplyStatus(P2StatusId.SlapVulnerability, SlapVulnerabilitySeconds, delayToEffectResult: true)],
-        Timing = new() { DamageDelay = 0.76f },
+        Effects = [Damage(TankBuster), ApplyStatus(P2StatusId.SlapVulnerability, SlapVulnerabilitySeconds, atImpact: true)],
+        Timing = new() { ImpactDelay = 0.76f },
     };
 
     // Lethal on its vulnerability short of an invulnerability, or a provoke taking it.
@@ -38,7 +38,7 @@ public static class FruP2Actions
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(VulnerableTo(P2StatusId.SlapVulnerability, requiredMitigation: 1f), TankBuster)],
-        Timing = new() { DamageDelay = 0.8f },
+        Timing = new() { ImpactDelay = 0.8f },
     };
 
     public static readonly EnemyAction HallowedRayCast = new(P2ActionId.HallowedRayCast) { Cast = new() { AnimationLock = 2.1f } };
@@ -49,7 +49,7 @@ public static class FruP2Actions
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage(split: Stack(7))],
-        Timing = new() { DamageDelay = 1.03f },
+        Timing = new() { ImpactDelay = 1.03f },
     };
 
     public static readonly EnemyAction MirrorMirror = new(P2ActionId.MirrorMirror) { Cast = new() { AnimationLock = 2.1f } };
@@ -72,7 +72,7 @@ public static class FruP2Actions
         Cast = new() { AnimationLock = 2.1f },
         Area = new() { Size = 4f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 1.09f },
+        Timing = new() { ImpactDelay = 1.09f },
         DeathExplanation = "the blue mirror's Reflected Scythe Kick, safe only beside the mirror",
     };
 
@@ -81,7 +81,7 @@ public static class FruP2Actions
         Cast = new() { AnimationLock = 2.1f },
         Area = new() { Size = 4f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 1.09f },
+        Timing = new() { ImpactDelay = 1.09f },
         DeathExplanation = "a red mirror's Reflected Scythe Kick, safe only beside the mirror",
     };
 
@@ -91,7 +91,7 @@ public static class FruP2Actions
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 0.33f },
+        Timing = new() { ImpactDelay = 0.33f },
     };
 
     public static readonly EnemyAction SwellingFrost = new(P2ActionId.SwellingFrost)
@@ -100,9 +100,9 @@ public static class FruP2Actions
         Effects =
         [
             Push(SwellingFrostThrow, SwellingFrostThrowSpeed, pushDelay: 0.17f),
-            ApplyStatus(P2StatusId.DeepFreeze, DeepFreezeSeconds, delayToEffectResult: true),
+            ApplyStatus(P2StatusId.DeepFreeze, DeepFreezeSeconds, atImpact: true),
         ],
-        Timing = new() { DamageDelay = 0.67f },
+        Timing = new() { ImpactDelay = 0.67f },
     };
 
     public static readonly EnemyAction HiemalStormCrystal = new(P2ActionId.HiemalStormCrystal) { Cast = new() { AnimationLock = 1.1f } };
@@ -112,7 +112,7 @@ public static class FruP2Actions
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.62f },
+        Timing = new() { ImpactDelay = 0.62f },
         DeathExplanation = "Hiemal Storm, the circle a crystal of light drops where its nearest player stood",
     };
 
@@ -120,7 +120,7 @@ public static class FruP2Actions
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 0.4f },
+        Timing = new() { ImpactDelay = 0.4f },
     };
 
     public static readonly EnemyAction SinboundBlizzardCast = new(P2ActionId.SinboundBlizzardCast) { Cast = new() { AnimationLock = 1.1f } };
@@ -131,7 +131,7 @@ public static class FruP2Actions
         Cast = new() { AnimationLock = 1.1f },
         Area = new() { Size = SinboundBlizzardHalfAngle },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.62f },
+        Timing = new() { ImpactDelay = 0.62f },
         DeathExplanation = "Sinbound Blizzard III, the cone a crystal of darkness aims at its nearest player",
     };
 

@@ -680,7 +680,8 @@ public class TeaP4PerfectAlexanderBetaTests
         Assert.That(run.Deaths.Select(death => death.Role), Is.EqualTo(new[] { killed }), run.ToString);
         var stacks = watch.Sent("ability", P4ActionId.CollectiveReprobation);
         Assert.That(stacks.Select(stack => stack.At), Is.EqualTo(new[] { Reprobation }).Within(0.05f), "one stack");
-        Assert.That(stacks.Single().Hits, Is.EqualTo(new[] { living }), "on the living beacon");
+        Assert.That(stacks.Single().Hits[0], Is.EqualTo(living), "on the living beacon");
+        Assert.That(stacks.Single().Hits, Is.EquivalentTo(inTheStack), "and the four in it");
         Assert.That(vulnerable, Is.EquivalentTo(inTheStack), "its four in it");
         Assert.That(watch.Sent("ability", P4ActionId.Faithlessness), Is.Empty, "no Faithlessness");
     }

@@ -276,7 +276,7 @@ public sealed class TeaP3TrueHeart(TeaP3AlexanderPrime fight)
     {
         if (!fight.Played || Heart is not { IsActive: true } heart) return;
         Gold = true;
-        heart.AddStatusParam(P3StatusId.EnigmaCodexHeart, GoldHeartParam);
+        heart.AddStatus(P3StatusId.EnigmaCodexHeart, statusParam: GoldHeartParam);
     }
 
     private void Shatter(Crystal crystal)

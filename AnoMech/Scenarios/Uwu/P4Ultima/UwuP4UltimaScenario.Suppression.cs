@@ -229,7 +229,7 @@ public sealed partial class UwuP4UltimaScenario
     {
         if (Get(state.Gaoled) is not { } jailed) return;
         jailed.SetTargetable(false);
-        jailed.AddStatusParam(StatusId.Fetters, 0);
+        jailed.AddStatus(StatusId.Fetters);
         jailed.StopMoving();
     }
 

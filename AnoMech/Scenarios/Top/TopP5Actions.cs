@@ -17,8 +17,8 @@ public static class TopP5Actions
     // UNVERIFIED: both hits' damage delay.
     public static readonly EnemyAction SolarRay = new(ActionId.SolarRay)
     {
-        Effects = [Damage(FirstRaysVulnerability, TankBuster), ApplyStatus(StatusId.MagicVulnerabilityUp, 4f, delayToEffectResult: true)],
-        Timing = new() { DamageDelay = 0.6f },
+        Effects = [Damage(FirstRaysVulnerability, TankBuster), ApplyStatus(StatusId.MagicVulnerabilityUp, 4f, atImpact: true)],
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "Solar Ray is a tank buster round Omega's target: only tanks may stand in it",
     };
 
@@ -27,7 +27,7 @@ public static class TopP5Actions
     {
         Cast = new() { CastSecondsOverride = 0f },
         Effects = [Damage(FirstRaysVulnerability, TankBuster)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "Solar Ray hits twice: the tank the first hit left vulnerable hands Omega to the other tank, or takes both under its invulnerability",
     };
 }

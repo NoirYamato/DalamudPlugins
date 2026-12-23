@@ -370,7 +370,7 @@ public sealed class TopP6AlphaOmega(SimWorld world)
     // Mitigation.Required, and the shields it counts are spent. A tank seat's human on another job passes, as a bot does.
     private bool ShortOfMitigation(SimCharacter tank, uint actionId, float required)
         => OnATankJob(tank) && DamageCheck.LethalCause(tank, VulnSpec.None, Severity.TankBuster.MinMit(required),
-            DamageKinds.FromAttackType(Natives.Data.Action(actionId)?.AttackType ?? 0), world.Party) is not null;
+            DamageType.Of(Natives.Data.Action(actionId)), world.Party) is not null;
 
     private void KillWhoeverLacksATankLimitBreak3(TopP6LimitBreaks limitBreaks, uint actionId, string rule, Func<string>? whyNoneWasUp = null)
     {
@@ -523,7 +523,7 @@ public sealed class TopP6CosmoMeteor(SimWorld world, TopP6AlphaOmega alphaOmega,
     private void ScheduleTheLook(float castAt, string file, int line)
     {
         alphaOmega.At(castAt + P6CosmoMeteorLook.StatusOn,
-            () => alphaOmega.Enemy?.AddStatusParam(P6CosmoMeteorLook.VisualEffectStatus, P6CosmoMeteorLook.VisualEffectParam), file, line);
+            () => alphaOmega.Enemy?.AddStatus(P6CosmoMeteorLook.VisualEffectStatus, statusParam: P6CosmoMeteorLook.VisualEffectParam), file, line);
         alphaOmega.At(castAt + P6CosmoMeteorLook.ModelStateOn, () => alphaOmega.Enemy?.SetModelState(P6CosmoMeteorLook.ModelState), file, line);
         alphaOmega.At(castAt + P6CosmoMeteorLook.PiecesOn, () =>
         {

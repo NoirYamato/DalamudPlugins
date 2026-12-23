@@ -10,7 +10,7 @@ internal static class TopDynamis
     public static void AtLeast(SimCharacter member, int stacks)
     {
         var current = member.FindStatus(StatusId.QuickeningDynamis)?.Stacks ?? 0;
-        if (current < stacks) member.AddStatus(StatusId.QuickeningDynamis, stacks: stacks, overrideStacks: true);
+        if (current < stacks) member.AddStatus(StatusId.QuickeningDynamis, statusParam: (ushort)(stacks - current));
     }
 
     public static int Of(SimCharacter member) => member.FindStatus(StatusId.QuickeningDynamis)?.Stacks ?? 0;

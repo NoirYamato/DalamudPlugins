@@ -59,6 +59,10 @@ All using default NA pf strats unless noted otherwise:
         - Easthogg (LPDU)
       - NA
         - Westhogg (NAUR)
+    - P5 Wrath of the Heavens: stack on Vidofnir's side, blue NW, Altar Flare kited south
+    - P5 Death of the Heavens: NAUR, HRMTTMRH lineup, Dooms north
+    - P6 Wroth Flames: automarkers, Attack spreads, Bind and Ignore pairs
+    - P7 Exaflare's Edge: in or out beside the safe exaflare, then into it
 - The Epic of Alexander (Ultimate)
     - P1 Living Liquid _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=898892004518371&preview=1), from the pull through Limit Cut ([\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=729899133478371&preview=1)) to J Kick
     - P2 BJCC _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=329896150768371&preview=1), the split strat, from J Kick to both bosses' fall

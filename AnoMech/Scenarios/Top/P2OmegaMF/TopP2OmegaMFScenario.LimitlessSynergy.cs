@@ -40,7 +40,7 @@ public sealed partial class TopP2OmegaMFScenario
         At(75.28f, () => SwingAtTheTarget(omegaM, P2ActionId.SwingInFForm));
         At(77.42f, () => RaiseTheShield(omegaF));
         At(78.29f, () => OnceThere(omegaM, them =>
-            them.BattleTalk(P2BattleTalkId.ImprobablePerformance, 6000, shownAs: BNpcNameId.OmegaF)));
+            them.BattleTalk(P2BattleTalkId.ImprobablePerformance, 6000)));
         At(78.31f, () => SwingAtTheTarget(omegaM, P2ActionId.SwingInFForm));
         At(78.40f, () =>
         {
@@ -78,7 +78,7 @@ public sealed partial class TopP2OmegaMFScenario
         At(90.02f, () =>
         {
             omegaF?.SetModelState(P2ModelState.Bladedance);
-            omegaF?.AddStatusParam(P2StatusId.Unknown95D, Unknown95DParam);
+            omegaF?.AddStatus(P2StatusId.Unknown95D, statusParam: Unknown95DParam);
         });
         At(94.02f, () => RaiseTheShield(clones.Shield));
         At(97.03f, () =>
@@ -139,7 +139,7 @@ public sealed partial class TopP2OmegaMFScenario
         {
             omegaF?.SetModelState(P2ModelState.OmegaMSuperfluid);
             omegaF?.RemoveStatus(StatusId.OmegaM_D7E);
-            omegaF?.AddStatus(StatusId.Superfluid, stacks: SuperfluidParam, overrideStacks: true);
+            omegaF?.AddStatus(StatusId.Superfluid, statusParam: SuperfluidParam);
         });
         At(114.86f, () => world.Map.AddEffect(P2MapEffect.AsCosmoMemoryCasts, P2MapEffect.Index));
         At(114.95f, () => clones.CosmoMemoryM?.Cast(P2ActionId.CosmoMemoryM, animationLock: 0.2f));
@@ -164,7 +164,7 @@ public sealed partial class TopP2OmegaMFScenario
         {
             omegaM?.SetModelState(P2ModelState.OmegaFSuperfluid);
             omegaM?.RemoveStatus(StatusId.OmegaF);
-            omegaM?.AddStatus(StatusId.Superfluid, stacks: SuperfluidParam, overrideStacks: true);
+            omegaM?.AddStatus(StatusId.Superfluid, statusParam: SuperfluidParam);
         });
         At(OmegaMFalls + 2.15f, () => omegaM?.Cast(P2ActionId.OmegaMAside, animationLock: 0.2f));
         At(OmegaMFalls + 2.78f, () => omegaM?.SetModelState(P2ModelState.Rest));

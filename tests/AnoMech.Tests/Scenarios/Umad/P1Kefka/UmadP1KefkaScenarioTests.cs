@@ -166,6 +166,26 @@ public class UmadP1KefkaScenarioTests
             .TeleportAt(49.8f, to: new(0f, -12f))
             .ShouldKill(ActionId.DoubleTroubleTrapStack, RegenHealer, ShieldHealer);
 
+    // One sharer dies to the short stack; the Trap did hit somebody, so it isn't lost.
+    [Test]
+    public void ATrapStackOnePlayerSharesKillsThemAndIsNotLost()
+    {
+        var run = ScenarioRun.Execute(typeof(UmadP1KefkaScenario), 0, 1, new ScenarioRunOptions
+        {
+            PlayerRole = OffTank,
+            StopAt = 52f,
+            WriteArtifactsOnFailure = false,
+            Overrides = o => Pin((UmadP1KefkaStateOverrides)o),
+            Takeovers = [new(49.8f, new(0f, -12f)), new(50.35f, new(0f, 0f), Bot: ShieldHealer)],
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Deaths.Select(death => (death.Role, death.ActionId)), Is.EqualTo(new[] { (RegenHealer, (uint?)ActionId.DoubleTroubleTrapStack) }), run.ToString);
+            Assert.That(run.MechanicFailures, Is.Empty);
+        });
+    }
+
     // ---- the second Graven Image
 
     [Test]

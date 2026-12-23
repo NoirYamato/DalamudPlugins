@@ -70,7 +70,7 @@ public static class TeaP3Actions
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 1.19f },
+        Timing = new() { ImpactDelay = 1.19f },
     };
 
     public static readonly EnemyAction SummonAlexander = new(P3ActionId.SummonAlexander) { Cast = new() { AnimationLock = 4.1f } };
@@ -79,14 +79,14 @@ public static class TeaP3Actions
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 1.16f },
+        Timing = new() { ImpactDelay = 1.16f },
     };
 
     public static readonly EnemyAction JWave = new(P3ActionId.JWave)
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
     };
 
     public static readonly EnemyAction EternalDarkness = new(P3ActionId.EternalDarkness) { Cast = new() { AnimationLock = 3.1f } };
@@ -98,7 +98,7 @@ public static class TeaP3Actions
     {
         Cast = new() { AnimationLock = 3.1f },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = P3Duration.LastBlowDeathShowsAfter },
+        Timing = new() { ImpactDelay = P3Duration.LastBlowDeathShowsAfter },
     };
 
     // Each damage kills nobody, naming each player its area takes in; the Inception pieces decide.
@@ -114,6 +114,6 @@ public static class TeaP3Actions
     public static readonly EnemyAction SuperJumpLanding = new(P3ActionId.SuperJumpLanding)
     {
         Effects = [Damage()],
-        Timing = new() { DamageDelay = P3Duration.SuperJumpDeathShowsAfter },
+        Timing = new() { ImpactDelay = P3Duration.SuperJumpDeathShowsAfter },
     };
 }

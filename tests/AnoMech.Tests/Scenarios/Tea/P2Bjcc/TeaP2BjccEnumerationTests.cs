@@ -35,7 +35,7 @@ public class TeaP2BjccEnumerationTests
         {
             Assert.That(enumerations.Select(each => each.Position), Is.EquivalentTo(new[] { moved, Stage.RightCentre })
                 .Using<Vector2>((a, b) => Vector2.Distance(a, b) < 0.05f));
-            Assert.That(enumerations.Select(each => each.Hits), Is.All.Empty, "a right count shows no hit, nor does a wrong one");
+            Assert.That(watch.DamageShown(P2ActionId.Enumeration), Is.Empty, "a right count shows no damage, nor does a wrong one");
             foreach (var marked in new[] { MeleeDpsB, CasterDps })
                 Assert.That(watch.ActorControls(watch.ActorOf(marked), 0x22).Where(marker => marker.At > 1f).Select(marker => marker.At), Is.EqualTo(new[] { 8.08f }).Within(0.05f));
         });

@@ -257,7 +257,7 @@ public sealed class TeaPresses : IDisposable
         foreach (var member in world.Party.ActiveMembers().Where(member => member.IsAlive()))
         {
             member.RemoveStatus(statusId);
-            member.AddStatusParam(statusId, 0, P3Duration.TankLimitBreak3Lasts);
+            member.AddStatus(statusId, P3Duration.TankLimitBreak3Lasts);
         }
         world.Party.LimitBreak.Spend();
     }

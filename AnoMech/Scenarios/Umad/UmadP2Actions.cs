@@ -21,7 +21,7 @@ public static class UmadP2Actions
     {
         Cast = new() { AnimationLock = 3.1f },
         Effects = [Damage(MagicVulns, TankBuster.MinMit(P2Mitigation.Embrace), split: Stack(2, new Hit(Invulnerable, Lethal)))],
-        Timing = new() { DamageDelay = 1.1f },
+        Timing = new() { ImpactDelay = 1.1f },
     };
 
     public static readonly EnemyAction WingsLeft = HalfRoom(P2ActionId.WingsLeft, MathF.PI / 2f);
@@ -32,7 +32,7 @@ public static class UmadP2Actions
         Cast = new() { AnimationLock = 3.1f },
         Area = new() { Rotation = side },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 1f },
+        Timing = new() { ImpactDelay = 1f },
         DeathExplanation = "the half of the arena under the wing that glowed",
     };
 
@@ -44,20 +44,20 @@ public static class UmadP2Actions
             Damage(MagicVulns, TankBuster.MinMit(P2Mitigation.WingsBuster)),
             ApplyStatus(StatusId.MagicVulnerabilityUp, 0.96f),
         ],
-        Timing = new() { DamageDelay = 0.62f },
+        Timing = new() { ImpactDelay = 0.62f },
     };
 
     public static readonly EnemyAction TrineBurst = new(P2ActionId.TrineBurst)
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage(MagicVulns), ApplyStatus(StatusId.DamageDown, P2Duration.TrineDamageDown)],
-        Timing = new() { DamageDelay = 0.36f },
+        Timing = new() { ImpactDelay = 0.36f },
     };
 
     public static readonly EnemyAction AeroIIIAssault = new(P2ActionId.AeroIIIAssault)
     {
         Cast = new() { AnimationLock = 3.1f },
         Effects = [Push(P2Geometry.AeroThrow, P2Geometry.AeroSpeed, pushDelay: 0.7f)],
-        Timing = new() { DamageDelay = 0.7f },
+        Timing = new() { ImpactDelay = 0.7f },
     };
 }

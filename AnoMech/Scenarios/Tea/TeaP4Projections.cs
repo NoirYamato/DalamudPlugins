@@ -195,8 +195,7 @@ public sealed class TeaP4Projections(TeaP4PerfectAlexander fight)
             if (!fight.Played) return;
             foreach (var (seat, role) in roles)
                 if (ProjectionOf(seat) is { } projection)
-                    projection.AddStatusParam(P4StatusId.ProjectionColour, role.IsLight() ? P4StatusId.ProjectionLight : P4StatusId.ProjectionDark,
-                        P4Duration.ProjectionColourLasts);
+                    projection.AddStatus(P4StatusId.ProjectionColour, P4Duration.ProjectionColourLasts, statusParam: role.IsLight() ? P4StatusId.ProjectionLight : P4StatusId.ProjectionDark);
         }, file, line);
 
     public void ShowDarkResolve(float at, TeaP4BetaRole role, IReadOnlyDictionary<PartyRole, TeaP4BetaRole> roles,

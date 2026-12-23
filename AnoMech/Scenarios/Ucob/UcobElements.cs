@@ -40,7 +40,7 @@ public static class UcobElements
             if (ctx.IsKilled(hit) || !hit.IsAlive()) continue;
             if (hit.HasStatus(own)) ctx.Kill(hit, death);
             else if (hit.HasStatus(other)) ctx.RemoveStatusAtImpact(hit, other);
-            else ctx.AddStatus(hit, own, ElementFor, delayToEffectResult: true);
+            else ctx.AddStatus(hit, own, ElementFor, atImpact: true);
         }
     }
 }

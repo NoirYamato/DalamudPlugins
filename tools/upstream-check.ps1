@@ -28,7 +28,7 @@
     powershell -ExecutionPolicy Bypass -File tools\upstream-check.ps1
 
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File tools\upstream-check.ps1 -Ref v0.5.2.0
+    powershell -ExecutionPolicy Bypass -File tools\upstream-check.ps1 -Ref v0.5.3.0
 #>
 param(
     [string]$Ref = 'upstream/master',

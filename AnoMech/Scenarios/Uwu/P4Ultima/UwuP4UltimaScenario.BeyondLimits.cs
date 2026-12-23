@@ -137,7 +137,7 @@ public sealed partial class UwuP4UltimaScenario
         });
         When(f + LahabreaWokenAt, () =>
         {
-            if (!lahabreaDown) lahabrea?.AddStatusParam(StatusId.WokenLahabrea, 0, 9999f);
+            if (!lahabreaDown) lahabrea?.AddStatus(StatusId.WokenLahabrea, 9999f);
         });
         When(f + UltimaArrives, () => Place(ultima, UltimaActiveOne, 0f));
         When(f + UltimaArrives + UltimaWarpsInAfterHisArrival, () => WarpIn(ultima));
@@ -162,7 +162,7 @@ public sealed partial class UwuP4UltimaScenario
         When(f + Absorbs + UltimaWakesAfterTheAbsorb, () =>
         {
             ultima?.ActorControl.SetAnimationState(0, AwakenedAnimationState);
-            foreach (var woken in WokenAtSpawn(isUltima: true)) ultima?.AddStatusParam(woken.StatusId, woken.Param, 9999f);
+            foreach (var woken in WokenAtSpawn(isUltima: true)) ultima?.AddStatus(woken.StatusId, 9999f, statusParam: woken.StatusParam);
         });
         When(f + UltimaTargetable, () =>
         {
@@ -280,7 +280,7 @@ public sealed partial class UwuP4UltimaScenario
         When(untilUltima + LahabreaWarpsOutAfterUltima, () => FliesOff(boss));
         When(untilUltima + LahabreaSpeaksAgainAfterUltima, () => boss.BattleTalk(BattleTalkId.LahabreaLeaves, 4000));
         When(untilUltima + LahabreaLeavesAfterUltima, boss.Despawn);
-        When(untilUltima + LahabreasLastWordsAfterUltima, () => ultima?.BattleTalk(BattleTalkId.LahabreasLastWords, 4000, shownAs: BNpcNameId.Lahabrea));
+        When(untilUltima + LahabreasLastWordsAfterUltima, () => world.Map.BattleTalk(BNpcNameId.Lahabrea, BattleTalkId.LahabreasLastWords, 4000, ultima?.EntityId ?? 0));
     }
 
     private void UltimaLands()

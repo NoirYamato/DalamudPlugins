@@ -682,9 +682,13 @@ public class TeaP2BjccScenarioTests
                 .Where(row => row["kind"] == kind && actionIds.Any(id => row["id"] == id.ToString()))
                 .Select(row => new Sent(Float(row["t"]), row["actor"], uint.Parse(row["id"]),
                     new Vector2(Float(row["x"]) - origin.X, Float(row["z"]) - origin.Z), Float(row["rot"]),
-                    row.GetValueOrDefault("targets", "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(id => seats[id]).ToList()))
+                    row.GetValueOrDefault("targets", "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(seats.ContainsKey).Select(id => seats[id]).ToList()))
                 .ToList();
         }
+
+        // When each target of `actionId` was shown its damage.
+        public IReadOnlyList<float> DamageShown(uint actionId)
+            => fake!.Timeline.Rows.Where(row => row["kind"] == "impact" && row["id"] == actionId.ToString()).Select(row => Float(row["t"])).ToList();
 
         public IReadOnlyList<(float At, uint Line)> Spoken()
             => fake!.Timeline.Rows.Where(row => row["kind"] == "battle_talk").Select(row => (Float(row["t"]), uint.Parse(row["id"]))).ToList();

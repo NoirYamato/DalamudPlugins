@@ -35,26 +35,24 @@ internal sealed class FakeCharacter(uint entityId, string name)
     // By id and source: one id applied by two sources is two entries, as in the status list. The spawn
     // packet names no source as 0xE0000000, the status list as 0.
     public static uint StatusSource(uint entityId) => entityId == 0xE0000000 ? 0 : entityId;
-
-    // As the last status list had them.
     public Dictionary<(ushort StatusId, uint Source), AnoMech.Core.Native.Interfaces.StatusSlot> Statuses
-    {
-        get;
-        set
-        {
-            field = value;
-            sinceStatusList = 0f;
-        }
-    } = new();
+        => StatusSlots.Where(s => s.StatusId != 0).GroupBy(s => (s.StatusId, StatusSource(s.SourceEntityId))).ToDictionary(g => g.Key, g => g.First());
 
-    // The client counts every timer down itself from the last status list.
-    private float sinceStatusList;
+    // The StatusManager's slots, as status lists and EffectResults write them.
+    public AnoMech.Core.Native.Interfaces.StatusSlot[] StatusSlots { get; } = new AnoMech.Core.Native.Interfaces.StatusSlot[60];
+
+    // The client counts every slot's timer down itself from the last time one was written there.
+    private readonly float[] sinceSlotWritten = new float[60];
+
+    public void WriteStatusSlot(int slot, AnoMech.Core.Native.Interfaces.StatusSlot status)
+    {
+        StatusSlots[slot] = status;
+        sinceSlotWritten[slot] = 0f;
+    }
 
     public float ShownRemainingTime(ushort statusId)
-        => Statuses.Where(s => s.Key.StatusId == statusId && s.Value.RemainingTime > 0f)
-                   .Select(s => MathF.Max(0f, s.Value.RemainingTime - sinceStatusList))
-                   .DefaultIfEmpty(0f)
-                   .Max();
+        => StatusSlots.Select((s, slot) => s.StatusId == statusId && s.RemainingTime > 0f ? MathF.Max(0f, s.RemainingTime - sinceSlotWritten[slot]) : 0f)
+                      .Max();
 
     public bool IsCasting { get; set; }
     public uint CastActionId { get; set; }
@@ -157,7 +155,7 @@ internal sealed class FakeCharacter(uint entityId, string name)
             if (CurrentCastTime >= TotalCastTime) IsCasting = false;
         }
 
-        sinceStatusList += deltaSeconds;
+        for (var slot = 0; slot < sinceSlotWritten.Length; slot++) sinceSlotWritten[slot] += deltaSeconds;
 
         if (pushDuration > 0f)
         {

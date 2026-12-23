@@ -5,6 +5,7 @@ using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
+using static AnoMech.Core.EnemyActions.Targets;
 using static AnoMech.Core.EnemyActions.Severity;
 using static AnoMech.Scenarios.Ucob.UcobConstants;
 
@@ -17,7 +18,7 @@ public static class UcobActions
     {
         Cast = new() { AnimationLock = 0.1f },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 1.03f },
+        Timing = new() { ImpactDelay = 1.03f },
     };
 
     // -- Twintania --
@@ -27,7 +28,7 @@ public static class UcobActions
     {
         Cast = new() { AnimationLock = 0.1f },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 1.03f },
+        Timing = new() { ImpactDelay = 1.03f },
     };
 
     private static readonly VulnSpec SlashingVulnerable = VulnerableTo(StatusId.SlashingResistanceDownII);
@@ -37,7 +38,7 @@ public static class UcobActions
     {
         Area = new() { Size = 45f * System.MathF.PI / 180f },
         Effects = [Damage(SlashingVulnerable, TankBuster)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "Plummet is taken by the tank she faces, without Death Sentence's vulnerability",
     };
 
@@ -45,7 +46,7 @@ public static class UcobActions
     public static readonly EnemyAction DeathSentence = new(ActionId.DeathSentence)
     {
         Effects = [Damage(SlashingVulnerable, TankBuster), ApplyStatus(StatusId.SlashingResistanceDownII, DeathSentenceVulnerability)],
-        Timing = new() { DamageDelay = 0.9f },
+        Timing = new() { ImpactDelay = 0.9f },
         DeathExplanation = "Death Sentence is taken by the tank she faces, without its vulnerability from the last one",
     };
 
@@ -61,8 +62,8 @@ public static class UcobActions
     public static readonly EnemyAction TwisterSetOff = new(ActionId.TwisterSetOff)
     {
         Area = new() { CastTypeOverride = CastType.Circle },
-        Effects = [OnTarget(Damage(Lethal)), OnOthers(Damage())],
-        Timing = new() { DamageDelay = 2.4f },
+        Effects = [On(OnlyCastTarget, Damage(Lethal)), On(ExceptCastTarget, Damage())],
+        Timing = new() { ImpactDelay = 2.4f },
         DeathExplanation = "walked into a twister",
     };
 
@@ -70,7 +71,7 @@ public static class UcobActions
     {
         Cast = new() { FaceTarget = false },
         Effects = [Damage(split: Distribution.Stack(5))],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "the first Fireball is shared by five",
     };
 
@@ -84,7 +85,7 @@ public static class UcobActions
     {
         Cast = new() { FaceTarget = false },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
     };
 
     // The bar only, on herself: the marked players get the hatch markers.
@@ -101,7 +102,7 @@ public static class UcobActions
             ApplyStatus(StatusId.ManaHypersensitivity, ManaHypersensitivity),
             DefeatCaster(),
         ],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "a hatch is taken in a neurolink, once until its Mana Hypersensitivity wears off",
     };
 
@@ -113,7 +114,7 @@ public static class UcobActions
     {
         Area = new() { CastTypeOverride = CastType.Circle },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "an oviform set off outside a neurolink",
     };
 
@@ -124,7 +125,7 @@ public static class UcobActions
     {
         Cast = new() { AnimationLock = 0.1f },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 1.03f },
+        Timing = new() { ImpactDelay = 1.03f },
     };
 
     private static readonly VulnSpec PiercingVulnerable = VulnerableTo(StatusId.PiercingResistanceDownII);
@@ -134,7 +135,7 @@ public static class UcobActions
     {
         Cast = new() { AnimationLock = 0.1f },
         Effects = [Damage(PiercingVulnerable, TankBuster)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "Bahamut's Claw is taken by a tank without Ravensbeak's vulnerability",
     };
 
@@ -142,7 +143,7 @@ public static class UcobActions
     public static readonly EnemyAction Ravensbeak = new(ActionId.Ravensbeak)
     {
         Effects = [Damage(PiercingVulnerable, TankBuster), ApplyStatus(StatusId.PiercingResistanceDownII, RavensbeakVulnerability)],
-        Timing = new() { DamageDelay = 0.9f },
+        Timing = new() { ImpactDelay = 0.9f },
         DeathExplanation = "Ravensbeak is taken by a tank without its vulnerability",
     };
 
@@ -161,7 +162,7 @@ public static class UcobActions
     {
         Cast = new() { FaceTarget = false },
         Effects = [Damage(), Push(knockback, HeavensfallSpeed)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
     };
 
     private const float HeavensfallSpeed = 20f;
@@ -173,7 +174,7 @@ public static class UcobActions
         Cast = new() { FaceTarget = false },
         Area = new() { Size = ThermionicBurstHalfAngle * System.MathF.PI / 180f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "stood in a Thermionic Burst cone",
     };
 
@@ -182,8 +183,8 @@ public static class UcobActions
     public static readonly EnemyAction MeteorStream = new(ActionId.MeteorStream)
     {
         Cast = new() { FaceTarget = false },
-        Effects = [OnOthers(Damage(Lethal)), OnTarget(Damage())],
-        Timing = new() { DamageDelay = 0.6f },
+        Effects = [On(ExceptCastTarget, Damage(Lethal)), On(OnlyCastTarget, Damage())],
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "Meteor Streams are taken one each",
     };
 
@@ -191,8 +192,8 @@ public static class UcobActions
     public static readonly EnemyAction DalamudDive = new(ActionId.DalamudDive)
     {
         Cast = new() { FaceTarget = false },
-        Effects = [OnOthers(Damage(Lethal)), OnTarget(Damage(TankBuster))],
-        Timing = new() { DamageDelay = 0.6f },
+        Effects = [On(ExceptCastTarget, Damage(Lethal)), On(OnlyCastTarget, Damage(TankBuster))],
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "Dalamud Dive is taken by its tank alone",
     };
 
@@ -204,7 +205,7 @@ public static class UcobActions
     {
         Cast = new() { AnimationLock = 0.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "caught by Iron Chariot",
     };
 
@@ -214,7 +215,7 @@ public static class UcobActions
         Cast = new() { AnimationLock = 0.1f },
         Area = new() { Size = DynamoSafeWithin },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "caught by Lunar Dynamo",
     };
 
@@ -225,7 +226,7 @@ public static class UcobActions
     {
         Cast = new() { AnimationLock = 0.1f },
         Effects = [Damage(split: Distribution.Stack(8))],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "Thermionic Beam is shared by the whole party",
     };
 
@@ -233,8 +234,8 @@ public static class UcobActions
     public static readonly EnemyAction RavenDive = new(ActionId.RavenDive)
     {
         Cast = new() { AnimationLock = 0.1f },
-        Effects = [OnOthers(Damage(Lethal)), OnTarget(Damage())],
-        Timing = new() { DamageDelay = 0.6f },
+        Effects = [On(ExceptCastTarget, Damage(Lethal)), On(OnlyCastTarget, Damage())],
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "caught in another player's Raven Dive",
     };
 
@@ -243,7 +244,7 @@ public static class UcobActions
     {
         Cast = new() { FaceTarget = false },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
     };
 
     // Fire, Ice, Thunder and Doom: their rules are UcobElements'.
@@ -251,7 +252,7 @@ public static class UcobActions
     {
         Cast = new() { FaceTarget = false },
         Effects = [new UcobElements.Fire(), Damage()],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "a Fireball on a Firescorched player",
     };
 
@@ -259,7 +260,7 @@ public static class UcobActions
     {
         Cast = new() { FaceTarget = false },
         Effects = [new UcobElements.Ice(), Damage()],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "an Iceball on an Icebitten player",
     };
 
@@ -276,8 +277,8 @@ public static class UcobActions
     {
         Cast = new() { FaceTarget = false },
         Area = new() { CastTypeOverride = CastType.Circle },
-        Effects = [Damage(), OnOthers(ApplyStatus(StatusId.Paralysis, UcobElements.ParalysisFor))],
-        Timing = new() { DamageDelay = 0.6f },
+        Effects = [Damage(), On(ExceptCastTarget, ApplyStatus(StatusId.Paralysis, UcobElements.ParalysisFor))],
+        Timing = new() { ImpactDelay = 0.6f },
     };
 
     public static readonly EnemyAction Deathstorm = new(ActionId.Deathstorm)
@@ -292,7 +293,7 @@ public static class UcobActions
     {
         Cast = new() { FaceTarget = false },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "stood in Wings of Salvation as it landed",
     };
 
@@ -303,7 +304,7 @@ public static class UcobActions
     {
         Cast = new() { FaceTarget = true },
         Effects = [Damage(), new SparesItsBaiter(baiter)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "caught by another player's divebomb",
     };
 
@@ -324,7 +325,7 @@ public static class UcobActions
     {
         Cast = new() { FaceTarget = false },
         Effects = [Damage(), Push(knockback, SeventhUmbralEraSpeed)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
     };
 
     public const float SeventhUmbralEraPush = 11f;
@@ -335,7 +336,7 @@ public static class UcobActions
     {
         Cast = new() { FaceTarget = false },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
     };
 
     // The transition's last hit, which a human takes under a tank's limit break 3 when "Require tank mitigation" is on.
@@ -343,7 +344,7 @@ public static class UcobActions
     {
         Cast = new() { FaceTarget = false },
         Effects = [Damage(Normal.MinMit(0.8f))],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "Calamitous Blaze is taken under a tank's limit break 3",
     };
 
@@ -352,7 +353,7 @@ public static class UcobActions
     {
         Area = new() { Size = FlareBreathHalfAngle * System.MathF.PI / 180f },
         Effects = [Damage(TankBuster)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "Flare Breath is taken by the tank he faces",
     };
 
@@ -362,7 +363,7 @@ public static class UcobActions
     public static readonly EnemyAction Flatten = new(ActionId.Flatten)
     {
         Effects = [Damage(TankBuster)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "Flatten is taken by a tank",
     };
 
@@ -370,7 +371,7 @@ public static class UcobActions
     {
         Cast = new() { FaceTarget = false },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
     };
 
     // A trio's bar, on himself: what follows is the scenario's.
@@ -380,7 +381,7 @@ public static class UcobActions
     public static readonly EnemyAction MegaflareDive = new(ActionId.MegaflareDive)
     {
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "caught in Megaflare Dive's line",
     };
 
@@ -400,19 +401,19 @@ public static class UcobActions
     public static EnemyAction TempestWing(IReadOnlyCollection<SimCharacter> holders) => new(ActionId.TempestWing)
     {
         Cast = new() { FaceTarget = false },
-        Area = new() { CastTypeOverride = CastType.Circle, AdjustTargets = (_, hits) => hits.Where(holders.Contains).ToList() },
+        Area = new() { CastTypeOverride = CastType.Circle, AdjustTargets = new OnlyThose(holders.Contains) },
         Effects = [Damage(TankBuster)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "Tempest Wing is taken by a tank holding its tether",
     };
 
     // A burst round a holder a second later, which spares the holder: anyone else in it dies. UNVERIFIED: that it kills.
-    public static EnemyAction TempestWingBlast(SimCharacter? holder) => new(ActionId.TempestWingBlast)
+    public static readonly EnemyAction TempestWingBlast = new(ActionId.TempestWingBlast)
     {
         Cast = new() { FaceTarget = false },
-        Area = new() { CastTypeOverride = CastType.Circle, AdjustTargets = (_, hits) => hits.Where(hit => hit != holder).ToList() },
+        Area = new() { CastTypeOverride = CastType.Circle, AdjustTargets = ExceptOriginator },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "stood by a Tempest Wing tether's holder",
     };
 
@@ -435,7 +436,7 @@ public static class UcobActions
             Damage(VulnerableTo(StatusId.EarthResistanceDownII)),
             ApplyStatus(StatusId.EarthResistanceDownII, EarthResistanceDownFor),
         ],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "an Earth Shaker on a player still under Earth Resistance Down II",
     };
 
@@ -446,8 +447,8 @@ public static class UcobActions
     public static readonly EnemyAction MegaflareSpread = new(ActionId.MegaflareSpread)
     {
         Cast = new() { FaceTarget = false },
-        Effects = [OnOthers(Damage(Lethal)), OnTarget(Damage())],
-        Timing = new() { DamageDelay = 0.6f },
+        Effects = [On(ExceptCastTarget, Damage(Lethal)), On(OnlyCastTarget, Damage())],
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "Megaflare's spread circles are taken one each",
     };
 
@@ -456,7 +457,7 @@ public static class UcobActions
     {
         Cast = new() { FaceTarget = false },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "stood where a Megaflare puddle landed",
     };
 
@@ -466,7 +467,7 @@ public static class UcobActions
         Cast = new() { FaceTarget = false },
         Area = new() { CastTypeOverride = CastType.Circle },
         Effects = [Damage(split: Distribution.Stack(MegaflareStackAtLeast))],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "Megaflare's stack is shared",
     };
 
@@ -494,7 +495,7 @@ public static class UcobActions
     {
         Cast = new() { FaceTarget = false },
         Effects = [Damage(), new WhenEmpty(whenEmpty)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
     };
 
     private sealed class WhenEmpty(System.Action then) : IEnemyActionEffect
@@ -509,7 +510,7 @@ public static class UcobActions
     {
         Cast = new() { FaceTarget = false },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "a Megaflare tower was left empty",
     };
 
@@ -518,7 +519,7 @@ public static class UcobActions
     {
         Cast = new() { FaceTarget = false },
         Effects = [new OutsideANeurolinkDies("caught outside a neurolink by Aetheric Profusion"), Damage()],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
     };
 
     private sealed class OutsideANeurolinkDies(string why) : IEnemyActionEffect
@@ -544,7 +545,7 @@ public static class UcobActions
     {
         Cast = new() { FaceTarget = false },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
     };
 
     // Twintania's bar as Nael falls, cut short when she does.
@@ -555,20 +556,21 @@ public static class UcobActions
     public static readonly EnemyAction Exaflare = new(ActionId.Exaflare)
     {
         Cast = new() { AnimationLock = 3.1f },
+        Effects = [Unknown3D()],
     };
 
     public static readonly EnemyAction ExaflareFirst = new(ActionId.ExaflareFirst)
     {
         Cast = new() { AnimationLock = 1.6f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.52f },
+        Timing = new() { ImpactDelay = 0.52f },
     };
 
     public static readonly EnemyAction ExaflareRest = new(ActionId.ExaflareRest)
     {
         Cast = new() { AnimationLock = 1.5f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.22f },
+        Timing = new() { ImpactDelay = 0.22f },
     };
 
     // -- Golden Bahamut --
@@ -583,7 +585,7 @@ public static class UcobActions
     public static readonly EnemyAction AkhMornShared = new(ActionId.AkhMorn)
     {
         Effects = [Damage(Invulnerable, TankBuster, split: Distribution.Stack(2))],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "Akh Morn is shared by both tanks",
     };
 
@@ -592,7 +594,7 @@ public static class UcobActions
     public static readonly EnemyAction AkhMornAlone = new(ActionId.AkhMorn)
     {
         Effects = [Damage(Invulnerable, TankBuster.MinMit(1f))],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "this Akh Morn is taken by one tank under its invulnerability",
     };
 
@@ -604,7 +606,7 @@ public static class UcobActions
     {
         Area = new() { CastTypeOverride = CastType.Circle },
         Effects = [Damage(split: Distribution.Stack(8))],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "Morn Afah is shared by the whole party",
     };
 
@@ -619,7 +621,7 @@ public static class UcobActions
     public static readonly EnemyAction MornAfahEnrage = new(ActionId.MornAfahEnrage)
     {
         Effects = [Damage(Normal)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
     };
 
     public static readonly EnemyAction MornAfahEnrageRest = MornAfahEnrage with { ActionId = ActionId.MornAfahEnrageRest };

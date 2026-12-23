@@ -68,6 +68,7 @@ public sealed partial class FruP4UsurperOracleScenario : IScenario, IStartsFromA
     [
         ActionId.DarklitDragonsong, ActionId.HallowedWingsLeft, ActionId.HallowedWingsRight, ActionId.CrystallizeTimeOracle,
         ActionId.Maelstrom, ActionId.TidalLightFirst, ActionId.TidalLightRest, ActionId.Quietus, ActionId.HallowedWingsKnockback,
+        ActionId.EdgeOfOblivion,
     ];
 
     private SimWorld world = null!;
@@ -244,7 +245,7 @@ public sealed partial class FruP4UsurperOracleScenario : IScenario, IStartsFromA
     private void TakeDragonForm()
     {
         usurper?.ActorControl.Transform(UsurperDragonBNpcState);
-        usurper?.AddStatusParam(TransfigurationStatus, UsurperDragonTransformation);
+        usurper?.AddStatus(TransfigurationStatus, statusParam: UsurperDragonTransformation);
         usurper?.SetModelState(4);
     }
 

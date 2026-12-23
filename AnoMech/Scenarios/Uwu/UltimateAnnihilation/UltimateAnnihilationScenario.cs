@@ -30,7 +30,6 @@ public sealed class UltimateAnnihilationScenario : IScenario
     private const float OrbChaseAfter = 3.2f;
     private const float OrbChaseSpeed = 1.9f;
     private const float OrbBurstAfter = 5.85f;
-    private const float ThermalHighSeconds = 3f;
 
     private static readonly PartyRole[] ThermalLowHolders = [PartyRole.MainTank, PartyRole.RegenHealer, PartyRole.ShieldHealer, PartyRole.PhysRangedDps];
     private static readonly Vector3 OrbSpawn = new(2f, 0f, -4f);
@@ -105,7 +104,6 @@ public sealed class UltimateAnnihilationScenario : IScenario
         world.Events.Add(20.80f, () => SpawnOrb(soakers: 2));
         world.Events.Add(21.43f, InfernoHowl);
         world.Events.Add(22.50f, ResolveMesohigh);
-        world.Events.Add(24.29f, () => Get(state.SearingWindTarget)?.AddStatus(StatusId.SearingWind, 30f, sourceObject: ifrit?.GameObjectId ?? default));
         world.Events.Add(24.45f, UltimaSelf);
         world.Events.Add(24.60f, () => garuda?.PlayActionTimeline(ActionTimelineId.WarpStart2));
         world.Events.Add(25.57f, () => ifrit?.SetPosition(IfritCorner));
@@ -147,7 +145,6 @@ public sealed class UltimateAnnihilationScenario : IScenario
     {
         SuperCyclone.FollowMesohigh(world, lost, garuda);
         if (lost is not { StatusId: StatusId.ThermalLow, Reason: StatusLossReason.Removed }) return;
-        lost.Holder.AddStatus(StatusId.ThermalHigh, ThermalHighSeconds, sourceObject: garuda?.GameObjectId ?? default);
         if (!party.ActiveMembers().Any(m => m != lost.Holder && m.IsAlive() && m.FindStatus(StatusId.ThermalLow) != null))
             world.Fail("Every Thermal Low was cleansed");
     }
@@ -274,7 +271,7 @@ public sealed class UltimateAnnihilationScenario : IScenario
     private void SearingWind()
     {
         if (Get(state.SearingWindTarget) is not { } holder || !holder.IsAlive()) return;
-        ifrit?.CastFromHelper(Actions.SearingWind, holder, at: holder.Placement());
+        ifrit?.CastFromHelper(Actions.SearingWind, holder.Position, originator: holder);
     }
 
     private void CrimsonCycloneAwaken()

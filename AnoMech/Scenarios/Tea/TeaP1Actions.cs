@@ -5,6 +5,7 @@ using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
+using static AnoMech.Core.EnemyActions.Targets;
 using static AnoMech.Core.EnemyActions.Severity;
 using static AnoMech.Scenarios.Tea.TeaP1Constants;
 
@@ -48,28 +49,28 @@ public static class TeaP1Actions
     {
         Cast = new() { AnimationLock = P1Duration.HawkBlasterAnimationLock },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = P1Duration.HawkBlasterDamageDelay },
+        Timing = new() { ImpactDelay = P1Duration.HawkBlasterDamageDelay },
         DeathExplanation = "Caught in the blast: Hawk Blasters go off unmarked, two opposite each other, each pair 45 degrees clockwise of the last, and one in the middle after every fourth pair",
     };
 
     public static readonly EnemyAction JKick = new(P1ActionId.JKick)
     {
         Effects = [Damage()],
-        Timing = new() { DamageDelay = P1Duration.JKickDamageDelay },
+        Timing = new() { ImpactDelay = P1Duration.JKickDamageDelay },
     };
 
     public static EnemyAction AlphaSword(TeaPresses presses) => new(P1ActionId.AlphaSword)
     {
         Area = new() { Size = P1Geometry.AlphaSwordHalfAngle },
         Effects = CruiseChaserHit(presses, P1Rules.AlphaSwordKnockback, P1Rules.AlphaSwordKnockbackSpeed),
-        Timing = new() { DamageDelay = P1Duration.CruiseChaserDamageDelay },
+        Timing = new() { ImpactDelay = P1Duration.CruiseChaserDamageDelay },
         DeathExplanation = SecondCruiseChaserHit,
     };
 
     public static EnemyAction SuperBlasstyCharge(TeaPresses presses) => new(P1ActionId.SuperBlasstyCharge)
     {
         Effects = CruiseChaserHit(presses, P1Rules.SuperBlasstyChargeKnockback, P1Rules.SuperBlasstyChargeKnockbackSpeed, sparesWhoeverFacesHim: true),
-        Timing = new() { DamageDelay = P1Duration.CruiseChaserDamageDelay },
+        Timing = new() { ImpactDelay = P1Duration.CruiseChaserDamageDelay },
         DeathExplanation = SecondCruiseChaserHit,
     };
 
@@ -88,7 +89,7 @@ public static class TeaP1Actions
     {
         Area = new() { Size = P1Geometry.ProteanWaveHalfAngle },
         Effects = [Damage(Lethal, split: new TeaParty.SparesTheInvulnerable()), ApplyStatus(P1StatusId.WaterResistanceDown, P1Duration.WaterResistanceDown)],
-        Timing = new() { DamageDelay = P1Duration.LivingLiquidDamageDelay },
+        Timing = new() { ImpactDelay = P1Duration.LivingLiquidDamageDelay },
         DeathExplanation = StoodAheadOfTheLiquid,
     };
 
@@ -104,7 +105,7 @@ public static class TeaP1Actions
     {
         Area = new() { Size = P1Geometry.ProteanWaveHalfAngle },
         Effects = [Damage(WaveOnACarrier), ApplyStatus(P1StatusId.WaterResistanceDown, P1Duration.WaterResistanceDown), .. more],
-        Timing = new() { DamageDelay = P1Duration.LivingLiquidDamageDelay },
+        Timing = new() { ImpactDelay = P1Duration.LivingLiquidDamageDelay },
         DeathExplanation = SecondWave,
     };
 
@@ -133,7 +134,7 @@ public static class TeaP1Actions
     public static readonly EnemyAction Sluice = new(P1ActionId.Sluice)
     {
         Effects = [Damage(Lethal, split: new TeaParty.SparesTheInvulnerable())],
-        Timing = new() { DamageDelay = P1Duration.LivingLiquidDamageDelay },
+        Timing = new() { ImpactDelay = P1Duration.LivingLiquidDamageDelay },
         DeathExplanation = "Stood in a Sluice as it went off: one drops under each of the four players farthest from the Living Liquid and goes off 3 s later",
     };
 
@@ -153,7 +154,7 @@ public static class TeaP1Actions
     public static readonly EnemyAction Drainage = new(P1ActionId.Drainage)
     {
         Effects = [Damage()],
-        Timing = new() { DamageDelay = P1Duration.LivingLiquidDamageDelay },
+        Timing = new() { ImpactDelay = P1Duration.LivingLiquidDamageDelay },
     };
 
     public static readonly EnemyAction Outburst = new(P1ActionId.Outburst) { Effects = [Damage()] };
@@ -183,7 +184,7 @@ public static class TeaP1Actions
             Damage(TankBuster),
             ApplyStatus(P1StatusId.WaterResistanceDown, P1Duration.WaterResistanceDown),
         ],
-        Timing = new() { DamageDelay = P1Duration.LivingLiquidDamageDelay },
+        Timing = new() { ImpactDelay = P1Duration.LivingLiquidDamageDelay },
         DeathExplanation = "Caught in Fluid Swing: the Living Liquid cleaves a quarter circle at its target, 11.5 y deep",
     };
 
@@ -195,7 +196,7 @@ public static class TeaP1Actions
             Damage(TankBuster),
             ApplyStatus(P1StatusId.WaterResistanceDown, P1Duration.WaterResistanceDown),
         ],
-        Timing = new() { DamageDelay = P1Duration.LivingLiquidDamageDelay },
+        Timing = new() { ImpactDelay = P1Duration.LivingLiquidDamageDelay },
         DeathExplanation = "Caught in Fluid Strike: the Liquid Hand cleaves a quarter circle at its target, 11.6 y deep",
     };
 
@@ -211,7 +212,7 @@ public static class TeaP1Actions
             Damage(VulnerableTo(P1StatusId.PhysicalVulnerabilityUp)),
             ApplyStatus(P1StatusId.MagicVulnerabilityUp, P1Duration.MagicVulnerabilityUp),
             ApplyStatus(P1StatusId.PhysicalVulnerabilityUp, P1Duration.PhysicalVulnerabilityUp),
-            sparesWhoeverFacesHim ? OnNotFacingCaster(thrown) : thrown,
+            sparesWhoeverFacesHim ? On(NotFacingCaster, thrown) : thrown,
         ];
     }
 }

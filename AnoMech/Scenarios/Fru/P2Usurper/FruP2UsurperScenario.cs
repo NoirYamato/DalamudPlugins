@@ -166,9 +166,10 @@ public sealed partial class FruP2UsurperScenario : IScenario, IStartsFromAPart
                 break;
             case FruP2UsurperPart.Intermission:
                 foreach (var member in LivingMembers())
-                    if (member.AddStatus(StatusId.Lightsteeped, LastLightsteepedShowed + LightsteepedSeconds - now, StacksAfterLightRampant, overrideStacks: true) is { } stacks
-                        && usurper is not null)
-                        stacks.ShownAsFrom(usurper);
+                {
+                    var stacks = member.AddStatus(StatusId.Lightsteeped, LastLightsteepedShowed + LightsteepedSeconds - now, statusParam: StacksAfterLightRampant);
+                    if (usurper is not null) stacks.ShownAsFrom(usurper);
+                }
                 autos.HoldUntil(clock.RunTime(175.98f));
                 break;
         }

@@ -66,7 +66,7 @@ public sealed class TeaP2Sludge(SimWorld world)
             {
                 inSince[member] = now;
                 member.AddStatus(P2StatusId.Sludge);
-                member.AddStatusParam(P2StatusId.Heavy, P2Rules.SludgeSlowsBy);
+                member.AddStatus(P2StatusId.Heavy, statusParam: P2Rules.SludgeSlowsBy);
             }
             else if (now - since >= P2Duration.SludgeKillsAfter && !TeaParty.Invulnerable(member) && dealt.Add(member))
                 verdicts.Kill(member, P2ActionId.EarthMissile, StoodInSludge);

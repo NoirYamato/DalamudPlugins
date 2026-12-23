@@ -43,7 +43,7 @@ public sealed class FruP2UsurperLpduAi : IScenarioAi<FruP2UsurperState>, IFruP2L
     private const float FirstBanishOuterSpread = 11f;
     private const float FirstBanishInnerRing = 10f;
     private const float FirstBanishInnerSpread = 19f;
-    private const float LightRampantRing = 4.5f;
+    private const float LightRampantRing = 6.1f;
     private const float TowerEdge = 18.5f;
     private const float HammerRing = 10f;
     private const float HammerStep = 32f;

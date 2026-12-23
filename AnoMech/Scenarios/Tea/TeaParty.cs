@@ -41,7 +41,7 @@ public static class TeaParty
     {
         if (required <= 0f || !Mitigation.Required || tank is not ISimPartyMember seat || party.IsBotDriven(tank) || !OnATankJob(tank)) return false;
         var counted = tank.ActiveStatusSnapshot.Select(status => status.StatusId).Where(id => !P1StatusId.Invulnerabilities.Contains(id)).ToList();
-        var effective = Mitigation.Effective(counted, DamageKinds.FromAttackType(Natives.Data.Action(actionId)?.AttackType ?? 0));
+        var effective = Mitigation.Effective(counted, DamageType.Of(Natives.Data.Action(actionId)));
         Mitigation.SpendShields(tank);
         var isShort = effective < required - FloatErrorLetPass;
         Core.DiagnosticLog.Info($"[TeaParty] Mitigation check: {seat.Role} has {effective:P1}, needs {required:P1} -- {(isShort ? "short" : "enough")}.");

@@ -3,6 +3,7 @@ using System.Linq;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game.Party;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
+using static AnoMech.Core.EnemyActions.Targets;
 using static AnoMech.Core.EnemyActions.Severity;
 using static AnoMech.Scenarios.Top.TopConstants;
 using static AnoMech.Scenarios.Top.TopP1Constants;
@@ -30,8 +31,8 @@ public static class TopP1Actions
     public static readonly EnemyAction StorageViolation = new(ActionId.StorageViolationSolo)
     {
         Cast = new() { AnimationLock = 1.1f },
-        Area = new() { AdjustTargets = (_, hits) => hits.Where(hit => hit.HasStatus(StatusId.Looper)).ToList() },
-        Timing = new() { DamageDelay = 0.63f },
+        Area = new() { AdjustTargets = HavingStatus(StatusId.Looper) },
+        Timing = new() { ImpactDelay = 0.63f },
         Effects =
         [
             Damage(MagicVulns),
@@ -45,7 +46,7 @@ public static class TopP1Actions
     public static readonly EnemyAction Obliteration = new(ActionId.StorageViolationObliteration)
     {
         Cast = new() { AnimationLock = 1.1f },
-        Timing = new() { DamageDelay = 0.67f },
+        Timing = new() { ImpactDelay = 0.67f },
         Effects = [Damage(MagicVulns, Lethal)],
         DeathExplanation = "A tower went off with nobody in it who still carried a Looper",
     };
@@ -54,12 +55,12 @@ public static class TopP1Actions
     public static readonly EnemyAction Blaster = new(ActionId.Blaster_7B0A)
     {
         Cast = new() { AnimationLock = 1.1f },
-        Timing = new() { DamageDelay = 0.64f },
+        Timing = new() { ImpactDelay = 0.64f },
         Effects =
         [
             Damage(MagicVulns),
             ApplyRuin(ComeRuin, 2, P1Duration.Ruin),
-            ApplyStatus(StatusId.HPPenalty, P1Duration.HpPenalty, delayToEffectResult: true),
+            ApplyStatus(StatusId.HPPenalty, P1Duration.HpPenalty, atImpact: true),
         ],
         DeathExplanation = "Hit by Blaster while still carrying Twice-come Ruin from a tower or a Blaster",
     };
@@ -69,7 +70,7 @@ public static class TopP1Actions
     private static IEnemyActionEffect[] ATankLivesThroughOne =>
     [
         Damage(MagicVulns, TankBuster),
-        ApplyStatus(P1StatusId.DamageDown, P1Duration.DamageDown, delayToEffectResult: true),
+        ApplyStatus(P1StatusId.DamageDown, P1Duration.DamageDown, atImpact: true),
     ];
 
     // The first pair of flames shows for its whole bar, and every pair after it, 30 degrees on, only as the last goes off.
@@ -93,16 +94,16 @@ public static class TopP1Actions
 
     public static readonly EnemyAction GuidedMissile = new(ActionId.GuidedMissileKyrios)
     {
-        Timing = new() { DamageDelay = 0.62f },
+        Timing = new() { ImpactDelay = 0.62f },
         Effects =
         [
-            OnTarget(
+            On(OnlyCastTarget,
             [
                 Damage(),
-                ApplyStatus(StatusId.MagicVulnerabilityUp, P1Duration.BeamVulnerability, delayToEffectResult: true),
+                ApplyStatus(StatusId.MagicVulnerabilityUp, P1Duration.BeamVulnerability, atImpact: true),
                 .. P1StatusId.InLine.Select(id => RemoveStatus(id)),
             ]),
-            OnOthers(Damage(Lethal)),
+            On(ExceptCastTarget, Damage(Lethal)),
         ],
         DeathExplanation = "Caught in another player's Guided Missile Kyrios",
     };
@@ -110,23 +111,23 @@ public static class TopP1Actions
     // Who a beam kills is the scenario's: too few in it, a player in two, or a missile's target in one.
     public static readonly EnemyAction CondensedBeam = new(ActionId.CondensedWaveCannonKyrios)
     {
-        Timing = new() { DamageDelay = 0.36f },
+        Timing = new() { ImpactDelay = 0.36f },
         Effects =
         [
             Damage(),
-            ApplyStatus(StatusId.MagicVulnerabilityUp, P1Duration.BeamVulnerability, delayToEffectResult: true),
+            ApplyStatus(StatusId.MagicVulnerabilityUp, P1Duration.BeamVulnerability, atImpact: true),
         ],
     };
 
     public static readonly EnemyAction WaveCannonKyrios = new(ActionId.WaveCannonKyrios)
     {
-        Timing = new() { DamageDelay = 0.49f },
+        Timing = new() { ImpactDelay = 0.49f },
         Effects =
         [
-            OnTarget(
+            On(OnlyCastTarget,
                 Damage(),
-                ApplyStatus(StatusId.MagicVulnerabilityUp, P1Duration.WaveCannonVulnerability, delayToEffectResult: true)),
-            OnOthers(Damage(Lethal)),
+                ApplyStatus(StatusId.MagicVulnerabilityUp, P1Duration.WaveCannonVulnerability, atImpact: true)),
+            On(ExceptCastTarget, Damage(Lethal)),
         ],
         DeathExplanation = "Caught in another player's Wave Cannon Kyrios line",
     };
@@ -135,7 +136,7 @@ public static class TopP1Actions
     // invulnerability, whichever tank job it is, asked of a human tank only with "Require tank mitigation" on.
     public static readonly EnemyAction DiffuseWaveCannon = new(ActionId.DiffuseWaveCannonKyrios)
     {
-        Timing = new() { DamageDelay = 0.53f },
+        Timing = new() { ImpactDelay = 0.53f },
         Area = new() { Size = MathF.PI / 3f },
         Effects = [Damage(Invulnerable, TankBuster.MinMit(1f))],
         DeathExplanation = "Diffuse Wave Cannon Kyrios goes at the two farthest from Omega: only a tank takes it, under its invulnerability",

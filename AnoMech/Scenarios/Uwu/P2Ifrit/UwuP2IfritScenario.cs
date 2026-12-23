@@ -41,8 +41,6 @@ public sealed class UwuP2IfritScenario : IScenario, IStartsFromAPart
     public const float CrossHalfWidth = 5f;
     // From the Howl's resolve, which comes 0.3 s before its hit shows.
     public const float SearingWindShowsAfterTheHowl = 1.17f;
-    public const float SearingWindLasts = 18f;
-    // UNVERIFIED: that woken it runs 12 s longer.
     public const float SearingWindLastsWoken = 30f;
     public const float SearingWindFirstPulse = 5.05f;
     public const float SearingWindEvery = 6.03f;
@@ -154,7 +152,7 @@ public sealed class UwuP2IfritScenario : IScenario, IStartsFromAPart
     public void OnActionResolved(ActionResolved resolved)
     {
         if (resolved.Action.ActionId == ActionId.InfernoHowl && resolved.Hits is [var holder, ..])
-            SearingWind(holder);
+            world.Events.Add(SearingWindShowsAfterTheHowl + SearingWindFirstPulse, () => Pulse(holder));
         else if (resolved.Action.ActionId == ActionId.EruptionPuddle)
             foreach (var hit in resolved.NpcHits)
                 if (hit is SimEnemy nail && nails.IndexOf(nail) is var index and >= 0)
@@ -222,7 +220,8 @@ public sealed class UwuP2IfritScenario : IScenario, IStartsFromAPart
     private void CarrySearingWind(SimCharacter holder, float cameAt)
     {
         var now = clock.Now;
-        holder.AddStatus(StatusId.SearingWind, cameAt + SearingWindLastsWoken - now, sourceObject: ifrit?.GameObjectId ?? default);
+        var wind = holder.AddStatus(StatusId.SearingWind, cameAt + SearingWindLastsWoken - now);
+        if (ifrit is not null) wind.ShownAsFrom(ifrit);
         var pulse = cameAt + SearingWindFirstPulse;
         while (pulse < now) pulse += SearingWindEvery;
         world.Events.Add(pulse - now, () => Pulse(holder));
@@ -302,33 +301,20 @@ public sealed class UwuP2IfritScenario : IScenario, IStartsFromAPart
         var dps = Get(state.FettersDps);
         world.Tether(tank, dps, TetherId.InfernalFetters, InfernalFettersLasts, StatusId.InfernalFetters);
         foreach (var member in new[] { tank, dps })
-            if (member is not null && member.IsAlive()) ifrit?.CastFromHelper(ActionId.InfernalFetters, member);
+            if (member is not null && member.IsAlive()) ifrit?.CastFromHelper(Actions.InfernalFetters, member);
     }
 
     private void InfernoHowl(PartyRole healer)
     {
         if (ifrit is not { Dead: false } || Get(healer) is not { } target || !target.IsAlive()) return;
-        ifrit.Cast(Actions.InfernoHowl, target);
+        ifrit.Cast(IsWoken(ifrit) ? Actions.InfernoHowl : Actions.InfernoHowlUnwoken, target);
     }
 
     // It pulses round its holder while the holder keeps it, sparing the holder.
-    private void SearingWind(SimCharacter holder)
-    {
-        var lasts = IsWoken(ifrit) ? SearingWindLastsWoken : SearingWindLasts;
-        world.Events.Add(SearingWindShowsAfterTheHowl, () =>
-        {
-            if (!holder.IsAlive()) return;
-            holder.AddStatus(StatusId.SearingWind, lasts, sourceObject: ifrit?.GameObjectId ?? default);
-            world.Events.Add(SearingWindFirstPulse, () => Pulse(holder));
-        });
-    }
-
-    private bool HoldsSearingWind(SimCharacter member) => member.FindStatus(StatusId.SearingWind, ifrit?.GameObjectId ?? default) is not null;
-
     private void Pulse(SimCharacter holder)
     {
-        if (!holder.IsAlive() || !HoldsSearingWind(holder)) return;
-        ifrit?.CastFromHelper(Actions.SearingWind, holder, at: holder.Placement());
+        if (!holder.IsAlive() || !holder.HasStatus(StatusId.SearingWind)) return;
+        ifrit?.CastFromHelper(Actions.SearingWind, holder.Position, originator: holder);
         world.Events.Add(SearingWindEvery, () => Pulse(holder));
     }
 
@@ -355,7 +341,7 @@ public sealed class UwuP2IfritScenario : IScenario, IStartsFromAPart
         if (ifrit is null) return [];
         var from = ifrit.Position;
         return party.ActiveMembers()
-            .Where(member => member.IsAlive() && !HoldsSearingWind(member))
+            .Where(member => member.IsAlive() && !member.HasStatus(StatusId.SearingWind))
             .OrderByDescending(member => Vector3.DistanceSquared(member.Position, from))
             .Take(2)
             .ToList<SimCharacter>();

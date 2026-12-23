@@ -298,12 +298,12 @@ public sealed class UmadP3ExdeathChaosScenario : IScenario, IStartsFromAPart
     {
         // A run that starts while he rests has him sit down first.
         var restsAt = state.StartsWith == UmadP3ExdeathChaosPart.Crystals ? state.StartsAt + 0.3f : KefkaRestsAt;
-        clock.Add(restsAt, () => kefka?.Cast(ActionId.KefkaRest, animationLock: 3.1f));
-        clock.Add(KefkaRisesAt, () => kefka?.Cast(ActionId.KefkaUnrest, animationLock: 1.1f));
+        clock.Add(restsAt, () => kefka?.Cast(UmadActions.KefkaRest));
+        clock.Add(KefkaRisesAt, () => kefka?.Cast(UmadActions.KefkaUnrest));
         clock.Add(TranceAt, () => kefka?.Cast(P3ActionId.Trance, animationLock: 3.1f));
         clock.Add(TrancedAt, () =>
         {
-            kefka?.AddStatusParam(StatusId.KefkaTrance, 0x1FF);
+            kefka?.AddStatus(StatusId.KefkaTrance, statusParam: 0x1FF);
             kefka?.SetAnimationState(0, 1);
         });
         clock.Add(MaxAt, () => kefka?.Cast(P3ActionId.Max, animationLock: 3.1f));

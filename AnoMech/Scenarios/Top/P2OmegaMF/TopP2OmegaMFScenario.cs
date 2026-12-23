@@ -115,7 +115,7 @@ public sealed partial class TopP2OmegaMFScenario : IScenario, IStartsFromAPart
     private void TheOmegasArriveIntoTheSolarRays()
     {
         At(0.61f, () => OnceThere(omegaM, them =>
-            them.BattleTalk(P2BattleTalkId.OmegaAndTheAlpha, 6000, shownAs: BNpcNameId.OmegaM)));
+            world.Map.BattleTalk(BNpcNameId.OmegaM, P2BattleTalkId.OmegaAndTheAlpha, 6000, them.EntityId)));
         At(1.73f, () => Warps.Play(world, omegaM, ActionTimelineId.WarpEnd));
         At(1.73f, () => Warps.Play(world, omegaF, ActionTimelineId.WarpEnd));
         At(2.80f, () =>
@@ -125,8 +125,8 @@ public sealed partial class TopP2OmegaMFScenario : IScenario, IStartsFromAPart
         });
         At(4.00f, () => omegaM?.Cast(ActionId.Firewall, animationLock: 0.2f));
         At(4.00f, () => omegaF?.Cast(ActionId.Firewall_7B41, animationLock: 0.2f));
-        At(6.59f, () => omegaF?.AddStatus(StatusId.OmegaF, stacks: OmegaFFormParam, overrideStacks: true));
-        At(6.59f, () => omegaM?.AddStatus(StatusId.OmegaM_D7E, stacks: OmegaMFormParam, overrideStacks: true));
+        At(6.59f, () => omegaF?.AddStatus(StatusId.OmegaF, statusParam: OmegaFFormParam));
+        At(6.59f, () => omegaM?.AddStatus(StatusId.OmegaM_D7E, statusParam: OmegaMFormParam));
         At(6.99f, () =>
         {
             var nearestOmegaM = FirewallHits();

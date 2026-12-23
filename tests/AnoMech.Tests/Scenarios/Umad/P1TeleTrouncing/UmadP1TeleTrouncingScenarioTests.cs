@@ -91,7 +91,7 @@ public class UmadP1TeleTrouncingScenarioTests
             .TeleportAt(36f, to: new(-18.3f, 0), facing: FacingSouth)
             .ShouldFail();
 
-    // The holder takes nothing from it.
+    // The two who stayed die; the holder isn't hit.
     [Test]
     public void ConfettiStackShortABodyKillsTheTwoWhoStayed()
         => TeleTrouncing(OffTank)

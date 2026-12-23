@@ -4,7 +4,7 @@
 
 NoirMech is a fork of [AnoMech](https://github.com/anomek/AnoMech). `AGENTS.md` above is upstream's guide and
 stays byte-identical to upstream; this file adds only what NoirMech changes. NoirMech stands on upstream's release
-v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
+v0.5.3.0 (`75bbf5e`), so `git diff v0.5.3.0` shows every NoirMech change:
 - the rename (below);
 - TOP P1 (below): the Omega scenario (`Scenarios/Top/P1Omega/`) with an `[LPDU] Light PF` strat and Start from, the
   `TopZone.P1` phase, `TopP1Constants.cs` and `TopP1Actions.cs` (P1 ids and actions, kept out of upstream's
@@ -16,9 +16,8 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   run's two Omegas and rolls from a stream it is handed, and its Optical Laser's unseen caster on the eye's own side; and
   in upstream's Party Synergy, NoirMech's EU strat:
   the EU `[LPDU] BPOG/GOPB` strat (`TopP2PartySynergyLpduAi`), listed first in
-  `AiStrats` so EU and it are the default pick (upstream's NA strat is index 1), `Group => "NA"` on upstream's
-  strat, and no Spotlight in solo runs (upstream's `Run_Spotlight` takes `solo` and returns at once; a solo stack
-  target stood alone and died). Its eye-spread spots are
+  `AiStrats` so EU and it are the default pick (upstream's NA strat is index 1), and `Group => "NA"` on upstream's
+  strat. Its eye-spread spots are
   Alninio's: on Remote Glitch the corners stand on the diagonal shurikens (45° and 135° from the eye) and the
   middle rows 15° either side of the side shuriken, all 19.4y out; on Mid Glitch the corners are 35° off the
   eye line at the rim and the middle rows sit halfway between waymarks;
@@ -59,10 +58,10 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   - the P6 Gauntlet (`Scenarios/Top/P6Gauntlet/`, shown as "Alpha Omega"), all of P6 as one scenario with an
     `[LPDU] Light PF` strat. It
     takes the place of every P6 entry in `ScenarioCatalog`, upstream's Exasquares/WC2 included: upstream's
-    `P6WaveCannon2/` files are as v0.5.2.0 has them, off the menu, and their tests still run because
+    `P6WaveCannon2/` files are as v0.5.3.0 has them, off the menu, and their tests still run because
     `tests/AnoMech.Tests/Support/ScenarioRun.cs` constructs a scenario the catalog lacks;
-  - in upstream's `TopActions.WaveCannonProtean`, `delayToEffectResult` on the lasers' Magic Vulnerability Up, so a
-    laser of the next set still finds it (below);
+  - in upstream's `TopActions.WaveCannonProtean`, `atImpact` on the lasers' Magic Vulnerability Up, so a laser of the
+    next set still finds it (below);
   - `TopP6Constants.cs` and `TopP6Actions.cs` (P6 ids and actions, kept out of upstream's `TopConstants.cs` and
     `TopActions.cs`), `TopP6Mechanics.cs` (Alpha Omega and the attacks it plays), `TopP6LimitBreaks.cs` (a run's
     limit breaks and their gauge), `TopP6LpduAi.cs` (strat pieces) and `TopP6UnlimitedWaveCannonRows.cs` (settings
@@ -93,7 +92,7 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   pull through Limit Cut to J Kick (the strat's pull is in `TeaP1LivingLiquidLpduAi.Pull.cs`, and the scenario's
   `OnStatusLost` hears a Throttle the engine takes off), and `P1LimitCut/`, the intermission (`TeaP1LimitCut.cs`, the
   piece Living Liquid plays as its last part), on the rules upstream's I1 Limit Cut plays for where Cruise Chaser lands,
-  whom his charge throws (the engine's `OnNotFacingCaster`) and when his vulnerabilities go, on its own clock, its own
+  whom his charge throws (the engine's `On(NotFacingCaster, …)`) and when his vulnerabilities go, on its own clock, its own
   scenario off the menu. In upstream's `ScenarioCatalog.cs` TEA comes after DSR and ahead of UWU and UCoB: Living
   Liquid, then P2's, then NoirMech's P3 Alexander Prime, then P4's; NoirMech's Limit Cut and upstream's I1 Limit Cut and
   P3 Wormhole are left off the menu, their files and tests kept (they run through the catalog-less `ScenarioRun`);
@@ -112,6 +111,8 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   hands it the rule of who must not meet whom, the clearances, the hazards (each with the seats it spares) and each
   order's lane. TEA P2's strat is its
   first user; TOP P3 Hello World's own planner, of the same shape, is to move onto it in a job of its own;
+- `Core/EnemyActions/OnlyThose.cs`, an `ITargetAdjustment` for an area that hits only whom the scenario knows (UCoB's
+  Tempest Wing on its tethers' holders, TEA P4's Surety on one pair of several);
 - TEA P3 Wormhole (below), off the menu since Alexander Prime plays it: the EU `[LPDU] Light PF` strat
   (`TeaP3WormholeLpduAi`), listed first in upstream's `AiStrats`; upstream's NAUR strat is index 1 and gains
   `Group => "NA"`, and upstream's `TeaP3WormholeScenarioTests` pass `NaStrat = 1` and read the run's scenario off
@@ -151,7 +152,7 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
 - UWU P2 Ifrit (below), in NoirMech's `Ifrit` phase of upstream's `UwuZone.cs` ("P2", after Garuda's): one scenario,
   `P2Ifrit/`, "Ifrit", with an `[LPDU] Light PF` strat, from his first dash to his fall; in upstream's
   `UwuConstants.cs` his lines, auto-attack and nail summon; in `UwuActions.cs` his P2 attacks, his swing and nail
-  summon, Incinerate's effect delay and Inferno Howl's lock; in `ScenarioCatalog.cs`, a `using` and one entry after
+  summon, Incinerate's impact delay, Inferno Howl's lock and its form before he is woken; in `ScenarioCatalog.cs`, a `using` and one entry after
   Garuda's; in upstream's `README.md`, its line under UWU;
 - UWU P3 Titan (below), in upstream's `Titan` phase of `UwuZone.cs` ("P3"), with `ArenasSwitchedAfterTitan` there (the
   arenas his fall switches): one scenario, `P3Titan/`, "Titan", with an `[LPDU] Light PF` strat, from his landing to
@@ -200,6 +201,8 @@ v0.5.2.0 (`edfe74f`), so `git diff v0.5.2.0` shows every NoirMech change:
   `TopP6LimitBreaks` for the gauge and the limit breaks, its own ids and actions in `FruP5Constants.cs` and
   `FruP5Actions.cs`; in `ScenarioCatalog.cs` its entry in place of upstream's Fulgent Blade and Paradise Regained,
   whose files and tests stay, off the menu; in upstream's `README.md`, its line under FRU in place of those two;
+- DSR: upstream's four drills of v0.5.3.0 (P5 Wrath of the Heavens and Death of the Heavens, P6 Wroth Flames, P7
+  Exaflare's Edge) stand on the menu after P3 as upstream ships them, on its own strats with no `Group`;
 - DSR P3 Nidhogg: upstream's Easthogg (LPDU) strat listed first in its `AiStrats`, so EU and it are the default pick,
   and upstream's Westhogg (NAUR) at index 1. Both are `DsrP3NidhoggAi`, which gains a `Group`: "EU" for Easthogg, "NA"
   for Westhogg. Upstream's `DsrP3NidhoggScenarioTests` pass `NaStrat = 1`. And its Start from (below):
@@ -320,7 +323,8 @@ alongside).
   `Merge AnoMech v0.5.0.0` commit). One recorded exception: at the user's request (2026-11-26), `master` at
   `bd24935`, 74 commits past v0.5.1.0, was merged ahead of a release to ship upstream's TEA Wormhole in 0.5.1.15
   (`Merge AnoMech master at bd24935 ahead of its release`). Its release, v0.5.2.0 (`edfe74f`, 11 commits past
-  bd24935), then merged as usual (`Merge AnoMech v0.5.2.0`), so NoirMech stands on a release tag again.
+  bd24935), then merged as usual (`Merge AnoMech v0.5.2.0`), as did v0.5.3.0 (`75bbf5e`, 22 commits on;
+  `Merge AnoMech v0.5.3.0`), so NoirMech stands on a release tag.
 - `noirmech-stable` lives on `NoirYamato/DalamudPlugins` as its own branch. The private fork
   `NoirYamato/AnoMech` holds `master` and old PR branches only; never push `noirmech-stable` there.
 - Both are public through the plugin repo, so commits use the GitHub noreply address
@@ -350,11 +354,29 @@ alongside).
 `powershell -ExecutionPolicy Bypass -File tools\upstream-check.ps1 [-Ref <tag>] [-Base <commit>]` (default
 `upstream/master`) previews a merge without making one: the files that would conflict, and NoirMech's own lines
 (changed or added since the AnoMech commit last merged) that use a declaration the ref deletes. Its base defaults to
-the merge base of HEAD and the ref, v0.5.2.0 (`edfe74f`) for any ref that contains it, which is also the newest tag
-HEAD contains (`-Base v0.5.2.0` says so outright). It greps, so also build and test a trial merge in a throwaway
+the merge base of HEAD and the ref, v0.5.3.0 (`75bbf5e`) for any ref that contains it, which is also the newest tag
+HEAD contains (`-Base v0.5.3.0` says so outright). It greps, so also build and test a trial merge in a throwaway
 detached worktree.
-- Conflicts come wherever upstream edits, after v0.5.2.0, the NoirMech lines in its files (the list above). The
-  v0.5.2.0 merge settled its five so, the record for the next:
+- Conflicts come wherever upstream edits, after v0.5.3.0, the NoirMech lines in its files (the list above). The
+  v0.5.3.0 merge settled its twenty so, the record for the next:
+  - `Configuration.cs`, `EnemyActionEffect.cs`, `ScenarioSession.cs`, `SimStatus.cs`, `MainWindow.cs` and
+    `FakeCharacter.cs`: both sides. NoirMech's `PushFromTarget` and `PushAwayFromLine` beside upstream's `Gaze` with an
+    `onFail`; upstream's "(Solo)" condition and `FailureSettled` with `Plugin.DisplayName`; NoirMech's `ShowsTimer`
+    beside upstream's `replaces` and `listed`; Drill's row after upstream's auto-restart tooltip; NoirMech's per-slot
+    timers on upstream's `StatusSlots`;
+  - `PracticeLoop.cs`: NoirMech's streak rule and Drill, with upstream's new `RunFailed` heard by `OnRunFailed`, which
+    leaves the restart to Drill while Drill is on;
+  - `ScenarioCatalog.cs`: NoirMech's list, with upstream's four new DSR drills after its P3;
+  - `TopP2PartySynergyScenario.cs`: upstream's `Run_*(solo)` calls and its own solo Spotlight skip, NoirMech's `??=`
+    spawns; `TopP5OmegaScenario.cs`: upstream's spawn when Omega isn't already up, NoirMech's fields and Dynamis pin;
+    `TopP5SigmaScenario.cs`, `UmadP3LimitCutScenario.cs` and `DsrP3NidhoggScenario.cs`: NoirMech's, the last without
+    `PlacePlayersInCenter` (upstream now spawns the player at `DutyInitData.PlayerSpawn`);
+  - `TopActions.cs`: the lasers' `atImpact`; `UwuActions.cs`: Inferno Howl on NoirMech's lock with upstream's Searing
+    Wind, Geocrush on `JumpLethalWithin`, the woken Landslide sparing the gaoled; `UmadActions.cs`: both sides;
+  - `UmadP3BlackHoleScenario.cs` and `UmadP4KefkaSaysScenario.cs`: NoirMech's clocks with upstream's new actions
+    (`KefkaRest`, `KefkaUnrest`, `ManaCharge`); `UmadP3BlackHoleScenarioObjects.cs` and
+    `UmadP1TeleTrouncingScenarioTests.cs`: upstream's.
+- The v0.5.2.0 merge settled its five so:
   - `Game.cs`: v0.5.2.0's `EnterAndStart`, which draws no seed before a zone-in now that the party's ring is no longer
     jittered, so `RunStarted` hands on the params as asked by itself and NoirMech's `asked` went; NoirMech's pause,
     holds and fall check (`!UserPaused`) stay;
@@ -382,7 +404,31 @@ detached worktree.
   - `README.md`: NoirMech's blocks with upstream's credits; `ScenarioRun.cs`: NoirMech's catalog-less construction,
     `RunUntilStopped` and `probe.Stopped` beside upstream's four-argument `PartyMemberKilled`, `MechanicFailed`,
     `HelperPoolExhausted` and `CompletedFailed`.
-- What merged clean but needed NoirMech's hand, each in its section. In v0.5.2.0: the lint's `Known`, for the finding
+- What v0.5.3.0's engine changed under scenarios that still compiled or needed only a rename, each found by a failing
+  test and worth looking for in any code written before it:
+  - `DamageDelay` is `ImpactDelay`, `delayToEffectResult` is `atImpact` (in effect at once, its full time from when it
+    shows) and `AddStatusParam` is `AddStatus` with a `statusParam`. A status holds its param apart from its stacks: a
+    status that doesn't stack reads `Stacks` 1 and keeps the rest (Heavy's 40) in `StatusParam`, and a `statusParam` on
+    one that stacks adds that many;
+  - `FindStatus` and `HasStatus` find a status only by its own source (none unless given), and a status takes the place of
+    one in its `ExclusionGroup`;
+  - a cast with neither target nor place goes at its caster, and a single-target one then hits it: name whoever a pulse
+    comes from as its `originator` (UWU's Searing Wind and FRU P3's Shadoweye killed their own holder);
+  - an action hits the NPCs that can be hit (FRU P4's Fragment of Fate, the Granite Gaols), so each one the Fragment
+    outlives is in `FragmentSurvives`;
+  - an ActionEffect names everyone its area caught, unhurt ones too, so a test reads harm off the damage shown and not
+    off the list; whom an `AreaSpec.AdjustTargets` drops (a stack's own holder) is in neither it nor `ActionResolved.Hits`,
+    so a count of those hit no longer counts them (Double-Trouble Trap's lost check);
+  - adding a status its holder already carries announces it again, so a part that takes up the bosses of the part before
+    leaves their forms alone (Party Synergy's Omegas);
+  - a helper's name and a line's speaker follow the caster's form (`SimEnemy.FormName`), so another speaker is named
+    outright through `world.Map.BattleTalk`;
+  - every cast raises `ActionResolved`, one without effects too.
+- What merged clean but needed NoirMech's hand, each in its section. In v0.5.3.0: FRU P2's chains, which link from where
+  the players stand as upstream's Light Rampant now does, and its line-up; UWU's Searing Wind and Thermal High, now
+  upstream's own actions' (`InfernoHowlUnwoken` for the 18 s before he is woken); Omega's changes of form in Sigma, now
+  its own actions', and the pull-log reports' lines for them; and DMU P3's Kefka, who takes his resting pose from
+  upstream's `KefkaRest`. In v0.5.2.0: the lint's `Known`, for the finding
   both of upstream's DSR P3 Nidhogg strats have, and its read of `AiManager.RunSpeed`, which v0.5.2.0 makes public;
   `PracticeLoopTests`' note on a Start from the inn, which draws no seed now; and README's list, which gains DSR P3
   Nidhogg after TOP. Checked and left as merged: Retry and Drill on upstream's `EnterAndStart` (Auto-restart rolls
@@ -483,7 +529,8 @@ detached worktree.
     Upstream's ignored `LinkInterruptionTests` (Merging) have no bucket: they fall to the rest, skipped. Upstream's DSR
     P3 Nidhogg, from v0.5.2.0, has none either: its sunny days fall to `catalog-other`, its pause sweep to `pause`,
     its `PeerParityTests` cases to `peer-parity` and its `DebugBotReplayTests` cases to `debug-bot-replay`, and its
-    own tests and its `StratLintTests`, `FallingBehindTests` and `ResultMarkTests` cases to the rest.
+    own tests and its `StratLintTests`, `FallingBehindTests` and `ResultMarkTests` cases to the rest. Its four drills of
+    v0.5.3.0 fall the same way, their own tests to the rest.
   - `-Preset full` (the default) runs everything at the run settings' seeds: the tests' own times sum to about 141
     minutes on the PC with every shard busy, which the buckets deal into its 4 default shards of about 35 minutes
     each, the PC's CPU load staying under a quarter. `-Preset quick` drops the `*HumanTests` suites and runs 4
@@ -911,7 +958,7 @@ says what it puts in place.
   Alexander), every UWU phase, every UCoB phase and every FRU phase.
 - A status carried into a later start runs from when it shows: one an action puts on as its bar releases (a buster's
   vulnerability) from the release (`EnemyAction.ReleasesAfter`), one its hit's effect result shows
-  (`delayToEffectResult`, UCoB P2's Fire and Ice) from the resolve plus the damage delay. Timed from the hit instead,
+  (`atImpact`, UCoB P2's Fire and Ice) from the resolve plus the impact delay. Timed from the hit instead,
   a carried buster vulnerability ran about 0.6 s long.
 - Upstream's TEA P3 Wormhole left the menu again for Alexander Prime's Start from at Wormhole (the user's ask), and
   NoirMech's P1 Limit Cut for Living Liquid's at Limit Cut, which plays it after the Living Liquid falls.
@@ -1751,7 +1798,7 @@ multiplayer.
   0.8 s after each swing (they were 3.2 and 0.9), and Code: ****mi* on Alpha Omega 2.28 s after Cosmo Memory's action,
   not with it. The rest of the phase's casts, markers and statuses matched them within 0.25 s.
 - A laser's Magic Vulnerability Up is upstream's 1.96 s, shown with the laser's damage 0.64 s after it hits
-  (`delayToEffectResult` in upstream's `TopActions.WaveCannonProtean`, NoirMech's one edit there), so it runs 2.6 s from
+  (`atImpact` in upstream's `TopActions.WaveCannonProtean`, NoirMech's one edit there), so it runs 2.6 s from
   the hit and a laser of the next set, 2.0 s on, kills a player the first set hit. Applied at the hit, as upstream's
   line has it, it ran out 0.04 s before the next set: `ALaserTargetInTheNextSetsLineDies` holds it. Upstream's own
   Wave Cannon 2 fires its second set at 21.00 since v0.5.2.0, 1.93 s after the first, so its two cases
@@ -1857,7 +1904,7 @@ pulls leave it.
 - Both of his hits knock back straight away from him, the cleave 5 y at 10 y/s and the charge 20 y at 40 y/s (the
   Knockback sheet's rows 2 and 3), the whole distance: a throw that ends past the rim kills there. The charge throws
   only whoever does not face him as it goes off: one with his centre within 45 degrees of its own facing is not
-  thrown, whatever it holds (the engine's `OnNotFacingCaster` round the charge's push; UNVERIFIED where the edge lies,
+  thrown, whatever it holds (the engine's `On(NotFacingCaster, …)` round the charge's push; UNVERIFIED where the edge lies,
   between about 43 and 45 degrees). The cleave pushes its odd number whichever way it faces. From the strat's spots a
   charge throws an even number that faces away from him out of the arena, so an even number faces him or holds the
   charge off; one that walked straight onto its spot already faces him. Bots are taken to be immune and hold their
@@ -5078,7 +5125,8 @@ sources as P1's. Party-only. Built and tested in the cloud only.
   swings no more once he steps north to fall. The clear's swings match within 0.25 s. From his return after Predation
   he walks after his tank, who drags him north as the party goes there, until Annihilation's cast.
 - Annihilation: weights on players' spots, Eyes, Crush, four Aetheroplasm orbs at Ultima's east foot popped by the
-  tanks and the "Annihilation melee", Searing Wind on a healer (a pulse on anyone else kills: it knocks into the wall),
+  tanks and the "Annihilation melee", Searing Wind on a healer (a pulse on anyone else kills: it knocks into the wall; its
+  holder keeps south until the pulse 0.5 s into the off tank's walk east for the Homing Lasers, which passes it by 14 y),
   two Mesohighs that take Thermal Low off whom they land on, Ifrit turning back to the centre for his dash (when he
   turns is UNVERIFIED), Titan's Landslides, Tank Purge. Weights never land on the Mesohigh holder; Feather Rain 1
   passes over whom Mesohigh 1 hit (why is UNVERIFIED).
@@ -5439,7 +5487,8 @@ FFLogs clears on a clock whose 10.30 is the first Quadruple Slap's cast (cactbot
   the healers and ranged 2.8 y in from the blue mirror (the healers 40° and the ranged 70° either side); for the reds
   the tanks and melee at the one nearer her and the rest at the other, each light party on its side; the first Banish
   III's pair or spread spots. Light Rampant: the
-  line-up ring, the towers by LPDU's table, the baiters stepping their puddles clockwise, the chained walking the rim
+  line-up on her hitbox's edge (6.1 y out, LPDU's post: a curve round the hitbox, so nobody chains wrong), where each
+  chain links a player to the nearest one not yet chained as they go on (`FruP2UsurperChainTests`), the towers by LPDU's table, the baiters stepping their puddles clockwise, the chained walking the rim
   (18.5 y) to the stacks, north side NNE and south SSW, the orbs' safe spots, the centre tower for those on two stacks;
   the House of Light on the spread clock. The intermission: the melee on the crystals of light 18.5 y out and the ranged
   on those of darkness 10.5 y out, stepping 15° side to side at each Hiemal Storm and Sinbound Blizzard bar, the melee

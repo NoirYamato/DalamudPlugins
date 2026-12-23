@@ -381,7 +381,7 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario, IStartsFromA
         foreach (var holder in holders)
         {
             var spot = new Placement(holder.Position with { Y = 0f }, 0f);
-            world.Events.Add(TempestWingBlastAfter, () => bahamut?.CastFromHelper(Actions.TempestWingBlast(holder), at: spot));
+            world.Events.Add(TempestWingBlastAfter, () => bahamut?.CastFromHelper(Actions.TempestWingBlast, at: spot, originator: holder));
         }
     }
 

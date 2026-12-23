@@ -523,7 +523,7 @@ internal sealed class TeaP1LimitCutPullLogs : ITeaPullLogMeasures
         var spared = faced.Where(f => !f.Thrown).Select(f => Math.Min(f.OnTheHit, f.Then ?? f.OnTheHit)).ToList();
         var thrownOff = faced.Where(f => f.Thrown).Select(f => Math.Max(f.OnTheHit, f.Then ?? f.OnTheHit)).ToList();
         yield return new LogFinding(Section, "Super Blassty Charge throws only whoever does not face him",
-            SimSource.Line(TeaSource.Actions, "OnNotFacingCaster("),
+            SimSource.Line(TeaSource.Actions, "On(NotFacingCaster, "),
             $"a player with his centre within {FacesHimWithin} degrees of its facing as the charge goes off is not thrown; another is, unless an anti-knockback holds it",
             faced.Count == 0 ? "no player the charge hit lived holding nothing"
                 : $"{spared.Count} of the {faced.Count} players the charge hit who lived and held nothing were not thrown"

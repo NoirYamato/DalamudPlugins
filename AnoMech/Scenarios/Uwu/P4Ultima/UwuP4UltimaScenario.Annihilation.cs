@@ -39,8 +39,6 @@ public sealed partial class UwuP4UltimaScenario
     private const float OrbChasesAfter = 3.2f;
     private const float OrbChaseSpeed = 1.9f;
     private const float OrbBurstsAfter = 5.85f;
-    private const float ThermalHighLasts = 3f;
-    private const float SearingWindLasts = 30f;
     // The pulls show no swing from his cast until he leaves the north, and his first as he turns targetable in the middle.
     private const float AnnihilationUltimaLeaves = 47.23f;
     private const float SwingsAsHeReturns = 0.02f;
@@ -103,11 +101,6 @@ public sealed partial class UwuP4UltimaScenario
         When(s + 20.72f, () => Orb(0));
         When(s + 21.93f, InfernoHowl);
         When(s + 23.00f, ResolveMesohigh);
-        When(s + 24.79f, () =>
-        {
-            if (Get(state.SearingWindHealer) is { } healer && healer.IsAlive())
-                healer.AddStatus(StatusId.SearingWind, SearingWindLasts, sourceObject: ifrit?.GameObjectId ?? default);
-        });
         When(s + 24.95f, UltimaSelf);
         When(s + 25.10f, () => FliesOff(garuda));
         FeatherRain(() => garuda, s + 25.10f, s + 26.61f, state.AnnihilationFeatherRains[0], spared: () => mesohighLanded);
@@ -225,7 +218,7 @@ public sealed partial class UwuP4UltimaScenario
     private void SearingWind()
     {
         if (Get(state.SearingWindHealer) is not { } holder || !holder.IsAlive() || !holder.HasStatus(StatusId.SearingWind)) return;
-        ifrit?.CastFromHelper(Actions.SearingWind, holder, at: holder.Placement());
+        ifrit?.CastFromHelper(Actions.SearingWind, holder.Position, originator: holder);
     }
 
     private void Orb(int index)
@@ -274,7 +267,6 @@ public sealed partial class UwuP4UltimaScenario
 
     private void ThermalLowCleansed(StatusLost lost)
     {
-        lost.Holder.AddStatus(StatusId.ThermalHigh, ThermalHighLasts, sourceObject: garuda?.GameObjectId ?? default);
         if (!party.ActiveMembers().Any(member => member != lost.Holder && member.IsAlive() && member.HasStatus(StatusId.ThermalLow)))
             world.Fail("Every Thermal Low was cleansed");
     }

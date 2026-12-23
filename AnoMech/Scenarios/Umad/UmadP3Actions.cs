@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
+using static AnoMech.Core.EnemyActions.Targets;
 using static AnoMech.Core.EnemyActions.Severity;
 using static AnoMech.Scenarios.Umad.UmadActions;
 using static AnoMech.Scenarios.Umad.UmadConstants;
@@ -19,7 +20,7 @@ public static class UmadP3Actions
     {
         Cast = new() { AnimationLock = 3.1f },
         Effects = [Damage(MagicVulns)],
-        Timing = new() { DamageDelay = 1.45f },
+        Timing = new() { ImpactDelay = 1.45f },
     };
 
     // UNVERIFIED: when its damage lands; it has caught no one.
@@ -27,7 +28,7 @@ public static class UmadP3Actions
     {
         Cast = new() { AnimationLock = 3.1f },
         Effects = [Damage(MagicVulns, Lethal)],
-        Timing = new() { DamageDelay = 0.52f },
+        Timing = new() { ImpactDelay = 0.52f },
         DeathExplanation = "the circle around Exdeath",
     };
 
@@ -41,7 +42,7 @@ public static class UmadP3Actions
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
         Area = new() { Size = donut ? P3Geometry.DonutHole : null },
         Effects = [Damage(MagicVulns), ElementVuln],
-        Timing = new() { DamageDelay = damageDelay },
+        Timing = new() { ImpactDelay = damageDelay },
     };
 
     // UNVERIFIED: what it does to a bystander's wind, spent here as Vacuum Wave spends it, from where its target stands.
@@ -50,8 +51,8 @@ public static class UmadP3Actions
         Effects =
         [
             Damage(MagicVulns), ElementVuln,
-            OnOthers(OnHavingStatus(StatusId.Headwind, Blown), OnHavingStatus(StatusId.Tailwind, Blown)),
-            OnOthers(new ConsumeWindEffect(ctx => ctx.Origin.Position)),
+            On(ExceptCastTarget, On(HavingStatus(StatusId.Headwind), Blown), On(HavingStatus(StatusId.Tailwind), Blown)),
+            On(ExceptCastTarget, new ConsumeWindEffect(ctx => ctx.Origin.Position)),
         ],
     };
 
@@ -59,7 +60,7 @@ public static class UmadP3Actions
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage(MagicVulns, Lethal)],
-        Timing = new() { DamageDelay = 0.49f },
+        Timing = new() { ImpactDelay = 0.49f },
         DeathExplanation = "what Knock Down left where it was taken",
     };
 
@@ -68,7 +69,7 @@ public static class UmadP3Actions
     {
         Cast = new() { AnimationLock = 4.1f },
         Effects = [Damage(MagicVulns), new FreezeTheStillEffect()],
-        Timing = new() { DamageDelay = 1f },
+        Timing = new() { ImpactDelay = 1f },
     };
 
     private sealed class FreezeTheStillEffect : IEnemyActionEffect

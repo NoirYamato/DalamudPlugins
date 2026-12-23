@@ -58,7 +58,7 @@ public static class TeaPlaintActions
     // One a pair, naming its living members alone: the sheet's area takes in everyone.
     public static EnemyAction SuretyOn(TeaPlaint pair) => Surety with
     {
-        Area = new AreaSpec { AdjustTargets = (_, hits) => hits.Where(hit => ReferenceEquals(hit, pair.First) || ReferenceEquals(hit, pair.Second)).ToList() },
+        Area = new AreaSpec { AdjustTargets = new OnlyThose(hit => ReferenceEquals(hit, pair.First) || ReferenceEquals(hit, pair.Second)) },
     };
 }
 

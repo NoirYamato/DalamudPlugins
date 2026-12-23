@@ -11,6 +11,8 @@ public sealed class PracticeLoop
     private IScenario? lastScenario;
 
     public bool AutoRestart { get; set; }
+    // Off: a failed run restarts like a clean one instead of turning AutoRestart off.
+    public bool AutoDisableAutoRestart { get; set; } = true;
     public int Streak { get; private set; }
     public RollReplay Rolls { get; }
 
@@ -20,6 +22,7 @@ public sealed class PracticeLoop
         Rolls = new RollReplay(game);
         game.RunStarted += OnRunStarted;
         game.RunFinished += OnRunFinished;
+        game.RunFailed += OnRunFailed;
         game.PartyMemberKilled += OnPartyMemberKilled;
         game.MechanicFailed += _ => EndStreak();
     }
@@ -39,7 +42,18 @@ public sealed class PracticeLoop
         // A run paused to think it through proves less than one played straight, and a replayed roll was seen before.
         if (clean && !game.RunWasPaused && !Rolls.Replaying) Streak++;
         if (Rolls.Drill) Rolls.RestartAfter(clean);
-        else if (AutoRestart && lastRun is { } p)
+        else RestartIfStillOn();
+    }
+
+    // Drill plays a failed run's roll again itself.
+    private void OnRunFailed()
+    {
+        if (!Rolls.Drill) RestartIfStillOn();
+    }
+
+    private void RestartIfStillOn()
+    {
+        if (AutoRestart && lastRun is { } p)
             game.StartScenario(p);
     }
 
@@ -48,6 +62,6 @@ public sealed class PracticeLoop
     private void EndStreak()
     {
         Streak = 0;
-        AutoRestart = false;
+        if (AutoDisableAutoRestart) AutoRestart = false;
     }
 }

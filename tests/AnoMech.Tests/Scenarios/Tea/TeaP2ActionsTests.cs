@@ -36,7 +36,7 @@ public class TeaP2ActionsTests
             var release = run.Sent("ability", P2ActionId.Photon).Single();
             Assert.That(release.Time, Is.EqualTo(4f).Within(TimelineRun.FrameLate), "3 s after its start");
             Assert.That(release.Rotation, Is.Zero.Within(0.001f));
-            Assert.That(release.Hits, Is.Empty);
+            Assert.That(release.Hits, Is.EqualTo(new[] { release.Actor }), "nobody but itself");
             Assert.That(facesAfter, Is.Zero.Within(0.001f));
         });
     }
@@ -419,10 +419,10 @@ public class TeaP2ActionsTests
         });
     }
 
-    // From a helper at the middle, cast at its spot at 1.0, with M1 on it and M2 4 y off: it goes out, with nobody hit
-    // and no damage shown, and kills nobody.
+    // From a helper at the middle, cast at its spot at 1.0, with M1 on it and M2 4 y off: it goes out on both, with no
+    // damage shown, and kills nobody.
     [Test]
-    public void EnumerationGoesOutWithNoHitAndKillsNobody()
+    public void EnumerationGoesOutWithNoDamageAndKillsNobody()
     {
         var run = Run(world =>
         {
@@ -434,7 +434,7 @@ public class TeaP2ActionsTests
 
         Assert.That(run.Passed, run.ToString);
         Assert.That(run.Sent("ability", P2ActionId.Enumeration).Single().Time, Is.EqualTo(1f).Within(TimelineRun.FrameLate));
-        Assert.That(hit(P2ActionId.Enumeration), Is.Empty);
+        Assert.That(hit(P2ActionId.Enumeration), Is.EquivalentTo(new[] { MeleeDpsA, MeleeDpsB }));
         Assert.That(Impacts(run, P2ActionId.Enumeration), Is.Empty, "no damage shown");
     }
 
@@ -524,7 +524,7 @@ public class TeaP2ActionsTests
 
     // Cruise Chaser on the middle; everyone within 50 y.
     [Test]
-    public void PropellerWindShowsNoHitOnAnyoneAndKillsNobody()
+    public void PropellerWindShowsNoDamageOnAnyoneAndKillsNobody()
     {
         var run = Run(world =>
         {
@@ -535,7 +535,8 @@ public class TeaP2ActionsTests
 
         Assert.That(run.Passed, run.ToString);
         Assert.That(run.Sent("ability", P2ActionId.PropellerWind).Single().Time, Is.EqualTo(7f).Within(TimelineRun.FrameLate));
-        Assert.That(hit(P2ActionId.PropellerWind), Is.Empty);
+        Assert.That(hit(P2ActionId.PropellerWind), Is.EquivalentTo(PerRole.All));
+        Assert.That(Impacts(run, P2ActionId.PropellerWind), Is.Empty, "no damage shown");
     }
 
     [Test]

@@ -42,7 +42,6 @@ public sealed class UwuP1GarudaScenario : IScenario, IStartsFromAPart
     public const float SistersAppearFrom = 6f;
     // A charge lands as its Super Cyclone reaches her.
     private const float ChargeAfterThermalLowLost = 0.7f;
-    private const float MesohighLeavesThermalHigh = 3f;
     private const float FirstSwing = 3.4f;
     private const float HerAnimationHoldsTheSwing = 4.1f;
     private const float LightShowsAfterHerFall = 2.2f;
@@ -252,10 +251,10 @@ public sealed class UwuP1GarudaScenario : IScenario, IStartsFromAPart
     {
         var part = state.StartsWith;
         if (part is UwuP1GarudaPart.Sisters or UwuP1GarudaPart.Mesohigh)
-            garuda?.AddStatus(StatusId.AetheriallyCharged, stacks: UwuUtils.ChargesToAwaken - 1);
+            garuda?.AddStatus(StatusId.AetheriallyCharged, statusParam: UwuUtils.ChargesToAwaken - 1);
         foreach (var seat in PerRole.All)
             if (ThermalLowsAt(part, seat) is > 0 and var stacks && Get(seat) is { } member && member.IsAlive())
-                member.AddStatus(StatusId.ThermalLow, stacks: stacks);
+                member.AddStatus(StatusId.ThermalLow, statusParam: (ushort)stacks);
         switch (part)
         {
             case UwuP1GarudaPart.MistralShriek:
@@ -505,19 +504,12 @@ public sealed class UwuP1GarudaScenario : IScenario, IStartsFromAPart
         Sisters(sister => mesohighs.Add(world.Tether(sister, End.ClosestPlayer(), TetherId.Mesohigh)));
     }
 
-    // Thermal Low comes off in Super Cyclone (OnStatusLost); whom it took it off shows Thermal High with its damage.
+    // Thermal Low comes off in Super Cyclone (OnStatusLost).
     private void Mesohighs()
     {
         foreach (var tether in mesohighs)
         {
-            if (tether is { A: SimEnemy sister, B: { } holder })
-            {
-                sister.Cast(Actions.Mesohigh, holder);
-                world.Events.Add(Actions.Mesohigh.Timing.DamageDelay, () =>
-                {
-                    if (holder.IsAlive()) holder.AddStatus(StatusId.ThermalHigh, MesohighLeavesThermalHigh, sourceObject: sister.GameObjectId);
-                });
-            }
+            if (tether is { A: SimEnemy sister, B: { } holder }) sister.Cast(Actions.Mesohigh, holder);
             tether.Despawn();
         }
         mesohighs.Clear();

@@ -69,7 +69,8 @@ public sealed partial class UwuP4UltimaLpduAi
             new(c + 37.0f, () => Only(PartyRole.MainTank, MainTankAtTheOrb), Jitter: 0.1f),
             new(c + 38.75f, () => Only(PartyRole.MainTank, MainTankAfterTheOrbs), Plans: true, Until: c + 42.1f),
             new(c + 39.65f, OutOfTheSecondFeatherRain, Plans: true, Until: c + 42.1f),
-            new(c + 44.4f, ActiveThree, Plans: true, Until: c + 51.9f),
+            new(c + 44.4f, ActiveThreeButTheSearingWind, Plans: true, Until: c + 51.9f),
+            new(c + 45.0f, () => Only(state.SearingWindHealer, SearingWindActiveThree), Plans: true, Until: c + 51.9f),
             new(c + 52.0f, () => Only(state.SearingWindHealer, ActiveThreeParty + SpreadOffset((int)state.SearingWindHealer, Spread)), Plans: true, Until: c + 56f),
         ];
     }
@@ -148,17 +149,17 @@ public sealed partial class UwuP4UltimaLpduAi
 
     private Vector2?[] AfterAnnihilation()
     {
-        var spots = ActiveThree();
+        var spots = ActiveThreeButTheSearingWind();
         spots[(int)state.SearingWindHealer] = ActiveThreeParty + SpreadOffset((int)state.SearingWindHealer, Spread);
         return spots;
     }
 
-    private Vector2?[] ActiveThree()
+    private Vector2?[] ActiveThreeButTheSearingWind()
     {
         var spots = Ring(ActiveThreeParty, Spread);
         spots[(int)PartyRole.MainTank] = MainTankActiveThree;
         spots[(int)PartyRole.OffTank] = OffTankHomingLasers;
-        spots[(int)state.SearingWindHealer] = SearingWindActiveThree;
+        spots[(int)state.SearingWindHealer] = null;
         return spots;
     }
 }

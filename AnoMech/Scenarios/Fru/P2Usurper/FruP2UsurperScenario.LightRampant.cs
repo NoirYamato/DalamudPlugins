@@ -43,6 +43,8 @@ public sealed partial class FruP2UsurperScenario
 
     private readonly List<SimEnemy?>[] orbs = [[], []];
     private readonly List<SimTether> links = [];
+    // The chained players in the order the chains go on, each linked to the next and the last to the first.
+    private readonly List<PartyRole> loop = [];
     private readonly FruHolyPuddles hammerPuddles = new();
     private readonly List<MapEffectTower> towers = [];
     private MapEffectTower? centerTower;
@@ -53,6 +55,7 @@ public sealed partial class FruP2UsurperScenario
     {
         foreach (var wave in orbs) wave.Clear();
         links.Clear();
+        loop.Clear();
         hammerPuddles.Clear();
         towers.Clear();
         centerTower = null;
@@ -66,6 +69,7 @@ public sealed partial class FruP2UsurperScenario
         clock.Add(127.64f, () => usurper?.SetPosition(new Placement(Vector3.Zero, MathF.PI)));
         clock.Add(127.85f, () => usurper?.Cast(P2Actions.LightRampant));
         clock.Add(127.85f, () => usurper?.VoiceLine(VoiceLineId.LightRampant));
+        clock.Add(133.60f, LoopTheUnmarkedFromWhereTheyStand);
         clock.Add(133.60f, AssignDebuffs);
         clock.Add(133.60f, () => Chain(StatusId.ChainsOfEverlastingLight, TetherId.ChainsOfEverlastingLight, CursesAt - 8.75f));
         clock.Add(135.85f, () => usurper?.SetTargetable(false));
@@ -111,21 +115,42 @@ public sealed partial class FruP2UsurperScenario
         {
             if (Living(role) is not { } member) continue;
             if (Rampant.InitialStacks(role) is > 0 and var stacks && usurper is not null)
-                member.AddStatus(StatusId.Lightsteeped, 36f, stacks, overrideStacks: true)?.ShownAsFrom(usurper);
+                member.AddStatus(StatusId.Lightsteeped, 36f, statusParam: (ushort)stacks).ShownAsFrom(usurper);
             if (Rampant.BaitsHammer(role)) member.AttachLockonVfx(LockonId.LuminousHammer);
         }
-        foreach (var role in Rampant.Weights)
+        foreach (var role in WeightOfLightPair())
             party.Get(role)?.AddStatus(StatusId.WeightOfLight, 16f);
     }
+
+    // Starts at the unmarked player nearest one hammer target, then links each to the nearest
+    // unmarked player not yet in the loop; the last closes it back to the first.
+    private void LoopTheUnmarkedFromWhereTheyStand()
+    {
+        loop.Clear();
+        var unmarked = PerRole.All.Where(role => !Rampant.BaitsHammer(role) && Living(role) is not null).ToList();
+        var from = party.Get(Rampant.ChainStartsBeside)?.Position ?? Vector3.Zero;
+        while (unmarked.Count > 0)
+        {
+            var nearest = unmarked.MinBy(role => FlatDistance(party.Get(role)!.Position, from));
+            loop.Add(nearest);
+            unmarked.Remove(nearest);
+            from = party.Get(nearest)!.Position;
+        }
+    }
+
+    private static float FlatDistance(Vector3 a, Vector3 b) => Vector2.Distance(new(a.X, a.Z), new(b.X, b.Z));
+
+    private IEnumerable<PartyRole> WeightOfLightPair()
+        => loop.Count < 2 ? [] : [loop[Rampant.WeightSlot % loop.Count], loop[(Rampant.WeightSlot + 1) % loop.Count]];
 
     private List<SimTether> Chain(ushort statusId, ushort tetherId, float duration)
     {
         var chain = new List<SimTether>();
-        for (var i = 0; i < 6; i++)
+        for (var i = 0; i < loop.Count; i++)
         {
-            var (from, to) = Rampant.ChainLink(i);
-            party.Get(from)?.AddStatus(statusId, duration);
-            chain.Add(world.Tether(party.Get(from), party.Get(to), tetherId, duration));
+            var from = party.Get(loop[i]);
+            from?.AddStatus(statusId, duration);
+            chain.Add(world.Tether(from, party.Get(loop[(i + 1) % loop.Count]), tetherId, duration));
         }
         links.AddRange(chain);
         return chain;
@@ -215,7 +240,7 @@ public sealed partial class FruP2UsurperScenario
     private void PowerfulLight()
     {
         var i = HammerHelper;
-        foreach (var role in Rampant.Weights)
+        foreach (var role in WeightOfLightPair())
             if (Living(role) is { } target)
                 usurper?.CastFromHelper(Actions.PowerfulLight, target, at: HelperRests[i++]);
     }

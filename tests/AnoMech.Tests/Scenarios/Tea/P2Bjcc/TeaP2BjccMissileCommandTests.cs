@@ -408,7 +408,7 @@ public class TeaP2BjccMissileCommandTests
 
     // Whether a seat carries the sludge's two statuses, and Heavy's param.
     internal static (bool Sludge, int? Heavy) Carries(SimCharacter member)
-        => (member.HasStatus(P2StatusId.Sludge), member.FindStatus(P2StatusId.Heavy) is { } heavy ? (int?)heavy.Stacks : null);
+        => (member.HasStatus(P2StatusId.Sludge), member.FindStatus(P2StatusId.Heavy) is { } heavy ? (int?)heavy.StatusParam : null);
 
     private static bool Near(Vector2 a, Vector2 b) => Vector2.Distance(a, b) < 0.05f;
 

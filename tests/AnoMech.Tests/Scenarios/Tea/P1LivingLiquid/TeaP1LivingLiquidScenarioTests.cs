@@ -1103,7 +1103,7 @@ public class TeaP1LivingLiquidScenarioTests
                 .Where(row => row["kind"] == kind && actionIds.Any(id => row["id"] == id.ToString()))
                 .Select(row => new Sent(Float(row["t"]), uint.Parse(row["id"]),
                     new Vector2(Float(row["x"]) - origin.X, Float(row["z"]) - origin.Z), Float(row["rot"]),
-                    row.GetValueOrDefault("targets", "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(id => seats[id]).ToList()))
+                    row.GetValueOrDefault("targets", "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(seats.ContainsKey).Select(id => seats[id]).ToList()))
                 .ToList();
         }
 

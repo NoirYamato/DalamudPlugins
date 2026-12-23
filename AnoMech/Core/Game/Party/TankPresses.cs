@@ -82,7 +82,7 @@ public static class TankPresses
         foreach (var member in party.ActiveMembers().Where(member => member.IsAlive()))
         {
             member.RemoveStatus(statusId);
-            member.AddStatusParam(statusId, 0, LimitBreak3Lasts);
+            member.AddStatus(statusId, LimitBreak3Lasts);
         }
         return true;
     }

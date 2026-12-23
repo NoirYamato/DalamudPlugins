@@ -45,7 +45,7 @@ public class TeaP2BjccVerdictTests
             AssertBars(watch.Bars(P2ActionId.PropellerWind), [(46.69f, cruiseChaser, 5.7f)]);
             AssertBars(watch.Bars(P2ActionId.Gavel), [(49.81f, bruteJustice, 4.7f)]);
             foreach (var bar in new[] { P2ActionId.Verdict, P2ActionId.LimitCut, P2ActionId.Flarethrower, P2ActionId.PropellerWind })
-                Assert.That(watch.Sent("ability", bar).Single().Hits, Is.Empty, $"{bar} goes out at nobody");
+                Assert.That(watch.DamageShown(bar), Is.Empty, $"{bar} hurts nobody");
             Assert.That(watch.Sent("ability", P2ActionId.FlarethrowerCone).Select(cone => (cone.At, cone.Actor)), Is.EqualTo(new[] { (13.7f, bruteJustice) })
                 .Using<(float, string)>((a, b) => MathF.Abs(a.Item1 - b.Item1) < 0.05f && a.Item2 == b.Item2), "the cone, from Brute Justice himself");
             Assert.That(watch.Sent("ability", P2ActionId.CrashingWave, P2ActionId.CrashingThunder).Select(stack => stack.At),

@@ -72,7 +72,6 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
         strat?.Run(state, world);
         if (state.StartsWith != DsrP3NidhoggPart.DiveFromGrace) world.Events.Add(0f, () => PickUpMidPhase(strat));
 
-        clock.Add(0.00f, PlacePlayersInCenter);
         clock.Add(0.00f, () => world.Map.BattleTalk(BNpcNameId.WanderingMinstrel, BattleTalkId.MinstrelBeforeNidhogg, 5000, style: BattleTalkStyle.Dark));
         clock.Add(0.50f, SpawnNidhogg);
         clock.Add(0.50f, SpawnClones);
@@ -146,13 +145,6 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
         Towers.ResolveTower(world, resolved, ActionId.DarkdragonDive, Actions.DarkdragonDiveFail, minSoakers: 1);
         for (var i = 0; i < ActionId.DarkdragonDiveForSoakers.Length; i++)
             Towers.ResolveTower(world, resolved, ActionId.DarkdragonDiveForSoakers[i], Actions.DarkdragonDiveFail, minSoakers: i + 1);
-    }
-
-    // P3 opens with the party in the middle, where P2 left it, not at the entrance.
-    private void PlacePlayersInCenter()
-    {
-        foreach (var player in world.Party.Players().ToList())
-            if (player.IsAlive()) player.TeleportTo(new Placement(Vector3.Zero, MathF.PI));
     }
 
     // Start from (a NoirMech addition) past Dive from Grace: each seat where the strat's last move before the start sent

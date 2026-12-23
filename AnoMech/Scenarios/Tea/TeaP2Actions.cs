@@ -1,5 +1,6 @@
 using AnoMech.Core.EnemyActions;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
+using static AnoMech.Core.EnemyActions.Targets;
 using static AnoMech.Core.EnemyActions.Severity;
 using static AnoMech.Scenarios.Tea.TeaP2Constants;
 
@@ -48,7 +49,7 @@ public static class TeaP2Actions
     {
         Cast = new() { AnimationLock = P2Duration.JKickHolds },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = TeaActions.JKick.Timing.DamageDelay },
+        Timing = new() { ImpactDelay = TeaActions.JKick.Timing.ImpactDelay },
     };
 
     public static readonly EnemyAction Whirlwind = new(P2ActionId.Whirlwind)
@@ -72,7 +73,7 @@ public static class TeaP2Actions
             Damage(Lethal, split: new TeaParty.SparesTheInvulnerable()),
             Push(TeaParty.Thrown(presses, P2Rules.ChakramKnockback), P2Rules.ChakramKnockbackSpeed, pushDelay: CastSpec.ActionEffectOffset),
         ],
-        Timing = new() { DamageDelay = P2Duration.ChakramDamageDelay },
+        Timing = new() { ImpactDelay = P2Duration.ChakramDamageDelay },
         DeathExplanation = CaughtInAChakramsLane,
     };
 
@@ -87,7 +88,7 @@ public static class TeaP2Actions
     {
         Cast = new() { AnimationLock = P2Duration.HawkBlasterAnimationLock },
         Effects = [Damage(Lethal, split: new TeaParty.SparesTheInvulnerable())],
-        Timing = new() { DamageDelay = P2Duration.HawkBlasterDamageDelay },
+        Timing = new() { ImpactDelay = P2Duration.HawkBlasterDamageDelay },
         DeathExplanation = CaughtInAHawkBlaster,
     };
 
@@ -103,7 +104,7 @@ public static class TeaP2Actions
             Damage(TankBuster),
             Push(TeaParty.Thrown(presses, P2Rules.SpinCrusherKnockback), P2Rules.SpinCrusherKnockbackSpeed, pushDelay: CastSpec.ActionEffectOffset),
         ],
-        Timing = new() { DamageDelay = P2Duration.CruiseChaserDamageDelay },
+        Timing = new() { ImpactDelay = P2Duration.CruiseChaserDamageDelay },
         DeathExplanation = CaughtInSpinCrusher,
     };
 
@@ -129,7 +130,7 @@ public static class TeaP2Actions
     {
         Cast = new() { AnimationLock = P2Duration.BruteJusticeHolds },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = P2Duration.DoubleRocketPunchDamageDelay },
+        Timing = new() { ImpactDelay = P2Duration.DoubleRocketPunchDamageDelay },
     };
 
     public static readonly EnemyAction SuperJump = new(P2ActionId.SuperJump);
@@ -139,7 +140,7 @@ public static class TeaP2Actions
     public static readonly EnemyAction SuperJumpLanding = new(P2ActionId.SuperJumpLanding)
     {
         Effects = [Damage()],
-        Timing = new() { DamageDelay = TeaActions.SuperJumpHit.Timing.DamageDelay },
+        Timing = new() { ImpactDelay = TeaActions.SuperJumpHit.Timing.ImpactDelay },
     };
 
     public static readonly EnemyAction ApocalypticRay = new(P2ActionId.ApocalypticRay);
@@ -151,7 +152,7 @@ public static class TeaP2Actions
     {
         Area = new() { Size = P2Geometry.ApocalypticRayHalfAngle },
         Effects = [Damage(Lethal, split: new TeaParty.SparesTheInvulnerable())],
-        Timing = new() { DamageDelay = TeaActions.ApocalypticRayHit.Timing.DamageDelay },
+        Timing = new() { ImpactDelay = TeaActions.ApocalypticRayHit.Timing.ImpactDelay },
         DeathExplanation = CaughtInTheRay,
     };
 
@@ -165,14 +166,14 @@ public static class TeaP2Actions
     public static readonly EnemyAction EarthMissile = new(P2ActionId.EarthMissile)
     {
         Effects = [Damage(Lethal, split: new TeaParty.SparesTheInvulnerable())],
-        Timing = new() { DamageDelay = P2Duration.EarthMissileDamageDelay },
+        Timing = new() { ImpactDelay = P2Duration.EarthMissileDamageDelay },
         DeathExplanation = CaughtInAnEarthMissile,
     };
 
     public static readonly EnemyAction HiddenMinefield = new(P2ActionId.HiddenMinefield)
     {
         Effects = [Damage(Lethal, split: new TeaParty.SparesTheInvulnerable())],
-        Timing = new() { DamageDelay = P2Duration.EarthMissileDamageDelay },
+        Timing = new() { ImpactDelay = P2Duration.EarthMissileDamageDelay },
         DeathExplanation = CaughtInHiddenMinefield,
     };
 
@@ -180,8 +181,8 @@ public static class TeaP2Actions
     // it catches dies, short of a tank's invulnerability. UNVERIFIED: that a second player in it dies.
     public static readonly EnemyAction IceMissile = new(P2ActionId.EarthMissileIce)
     {
-        Effects = [OnTarget(Damage()), OnOthers(Damage(Lethal, split: new TeaParty.SparesTheInvulnerable()))],
-        Timing = new() { DamageDelay = P2Duration.IceMissileDamageDelay },
+        Effects = [On(OnlyCastTarget, Damage()), On(ExceptCastTarget, Damage(Lethal, split: new TeaParty.SparesTheInvulnerable()))],
+        Timing = new() { ImpactDelay = P2Duration.IceMissileDamageDelay },
         DeathExplanation = CaughtInTheIceMissile,
     };
 

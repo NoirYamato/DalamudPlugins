@@ -186,11 +186,11 @@ public sealed partial class FruP2UsurperScenario
     private void TurnUsurperToLightAndReflectionToIce()
     {
         reflection?.ActorControl.Transform(MirrorIceBNpcState);
-        reflection?.AddStatusParam(TransfigurationStatus, MirrorIceTransformation);
+        reflection?.AddStatus(TransfigurationStatus, statusParam: MirrorIceTransformation);
         if (usurper is { } boss) world.Map.DirectorUpdate(0x80000027U, 0x4U, 0x2U, UsurperBattleTalk, boss.EntityId);
         usurper?.SetModeAttributeFlags(0xFC);
         usurper?.ActorControl.Transform(UsurperLightBNpcState);
-        usurper?.AddStatusParam(TransfigurationStatus, UsurperLightTransformation);
+        usurper?.AddStatus(TransfigurationStatus, statusParam: UsurperLightTransformation);
     }
 
     // The player slides on their own, by Thin Ice's param; the strat slides the bots.
@@ -198,7 +198,7 @@ public sealed partial class FruP2UsurperScenario
     {
         world.Map.AddEffect(MapEffect.FreezeFloor, MapEffect.P2Platform);
         foreach (var member in party.ActiveMembers())
-            member.AddStatusParam(StatusId.ThinIce, ThinIceSlideParam, IceEnd - IceStart);
+            member.AddStatus(StatusId.ThinIce, IceEnd - IceStart, statusParam: ThinIceSlideParam);
     }
 
     private void TickDiamondDust(float elapsed) => holyPuddles.BleedWhoeverStandsIn(world, elapsed, "stepped in a Sinbound Holy puddle");

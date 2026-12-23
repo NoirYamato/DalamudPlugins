@@ -52,7 +52,7 @@ public sealed partial class FruP3OracleScenario
         clock.Add(111.97f, () => MarkWaterHolders(LockonId.Stack, 1, 2, 3));
         clock.Add(117.07f, TargetWaterHolders);
         clock.Add(ApocalypseAt + WaterAppliedAt, ApplyDarkWater);
-        clock.Add(117.77f, () => oracle?.RemoveStatus(StatusId.SpellInWaitingRefrain, oracle.GameObjectId));
+        clock.Add(117.77f, () => oracle?.RemoveStatus(StatusId.SpellInWaitingRefrain, sourceObject: oracle.GameObjectId));
         clock.Add(120.07f, () => OracleBattleTalk(0xB));
         clock.Add(120.07f, () => oracle?.Cast(ActionId.ApocalypseCast, animationLock: BarLock));
         clock.Add(120.57f, SpawnLights);

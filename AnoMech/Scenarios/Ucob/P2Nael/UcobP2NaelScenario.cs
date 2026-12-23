@@ -607,7 +607,7 @@ public sealed class UcobP2NaelScenario : IScenario, IStartsFromAPart
     }
 
     // Fire and Ice show with their damage.
-    private static float LandsAfter(EnemyAction action) => action.ResolvesAfter() + action.Timing.DamageDelay;
+    private static float LandsAfter(EnemyAction action) => action.ResolvesAfter() + action.Timing.ImpactDelay;
 
     private SimEnemy? Dragon(UcobDragon kind) => dragons.GetValueOrDefault(kind);
 

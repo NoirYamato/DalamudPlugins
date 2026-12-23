@@ -69,7 +69,7 @@ public sealed partial class FruP4UsurperOracleScenario
         clock.Add(32.07f, () => ryne?.SetModelState(0x05));
         clock.Add(33.97f, () => Waters().ForEach(m => m.AddStatus(StatusId.DarkWaterWaiting, DarklitAt + DarkWaterAt - 33.97f)));
         clock.Add(33.97f, () => Waters().ForEach(m => m.AddStatus(StatusId.DarkWaterMarkerDelay, 47.97f - 33.97f)));
-        clock.Add(DarklitAt + ChainsAt, () => LivingMembers().ForEach(m => m.AddStatus(StatusId.Lightsteeped, 12f, 3, overrideStacks: true)));
+        clock.Add(DarklitAt + ChainsAt, () => LivingMembers().ForEach(m => m.AddStatus(StatusId.Lightsteeped, 12f, statusParam: 3)));
         clock.Add(DarklitAt + ChainsAt, () => Chain(StatusId.RefulgentChain, TetherId.ChainsOfEverlastingLight, CursesAt - ChainsAt));
         clock.Add(36.97f, ShowTowers);
         clock.Add(36.97f, () => BattleTalk(gaia, 0x7, BNpcNameId.Gaia));

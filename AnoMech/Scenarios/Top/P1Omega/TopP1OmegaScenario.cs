@@ -293,7 +293,8 @@ public sealed class TopP1OmegaScenario : IScenario, IStartsFromAPart
 
     private void DropPuddles()
     {
-        if (omega is { } it) BaitedPuddles.Drop(world.Party, Actions.BallisticImpact, it.CastFromHelper);
+        if (omega is { } it) BaitedPuddles.Drop(world.Party, Actions.BallisticImpact,
+            (action, target, at, animationVariation) => it.CastFromHelper(action, target, at, animationVariation));
     }
 
     // The missile on each #(j+1) and the beam toward each #(j+3): a beam needs three in its line, nobody may stand in
@@ -395,7 +396,7 @@ public sealed class TopP1OmegaScenario : IScenario, IStartsFromAPart
             if (n == 4) Carry(seat, StatusId.TwiceComeRuin, TowersGoOffAt[lastRound], P1Duration.Ruin);
             if (n != 2) continue;
             Carry(seat, StatusId.TwiceComeRuin, BlastersAt[lastRound], P1Duration.Ruin);
-            Carry(seat, StatusId.HPPenalty, BlastersAt[lastRound] + Actions.Blaster.Timing.DamageDelay, P1Duration.HpPenalty);
+            Carry(seat, StatusId.HPPenalty, BlastersAt[lastRound] + Actions.Blaster.Timing.ImpactDelay, P1Duration.HpPenalty);
         }
     }
 

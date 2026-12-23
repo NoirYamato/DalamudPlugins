@@ -455,7 +455,7 @@ public sealed class TeaP1LivingLiquid
     // counts are spent. A tank seat's human on another job has none of a tank's cooldowns and passes, as a bot does.
     private bool ShortOfMitigation(SimCharacter tank)
         => TeaParty.OnATankJob(tank) && DamageCheck.LethalCause(tank, VulnSpec.None, Severity.TankBuster.MinMit(P1Rules.DrainageMitigation),
-            DamageKinds.FromAttackType(Natives.Data.Action(P1ActionId.Drainage)?.AttackType ?? 0), world.Party) is not null;
+            DamageType.Of(Natives.Data.Action(P1ActionId.Drainage)), world.Party) is not null;
 
     // -- Throttle --
     // Liquid Gaol: Throttle lands on the `throttled` seats P1Duration.ThrottleAfterLiquidGaol later, but for one under

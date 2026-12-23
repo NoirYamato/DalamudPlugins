@@ -4,6 +4,7 @@ using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game.Party;
 using static AnoMech.Core.EnemyActions.Distribution;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
+using static AnoMech.Core.EnemyActions.Targets;
 using static AnoMech.Core.EnemyActions.Severity;
 using static AnoMech.Scenarios.Umad.UmadActions;
 using static AnoMech.Scenarios.Umad.UmadConstants;
@@ -26,7 +27,7 @@ public static class UmadP5Actions
     {
         Cast = new() { AnimationLock = 3.1f },
         Effects = [Damage(MagicVulns)],
-        Timing = new() { DamageDelay = damageDelay },
+        Timing = new() { ImpactDelay = damageDelay },
     };
 
     // Two tanks share it; one alone needs an invulnerability.
@@ -45,7 +46,7 @@ public static class UmadP5Actions
     public static readonly EnemyAction FlareOnSecond = Flare(P5StatusId.SurpriseHoly);
 
     private static EnemyAction Flare(ushort surprise) => OnOne(P5ActionId.Flare, 0.63f,
-        Damage(TankVulns, TankBuster), MagicVuln, OnTarget(ApplyStatus(surprise, P5Duration.Surprise, delayToEffectResult: true)));
+        Damage(TankVulns, TankBuster), MagicVuln, On(OnlyCastTarget, ApplyStatus(surprise, P5Duration.Surprise, atImpact: true)));
 
     public static readonly EnemyAction ChaoticFlare = OnOne(P5ActionId.ChaoticFlare, 0.67f,
         Damage(TankVulns, TankBuster, Stack(2, new Hit(Invulnerable, Lethal))), MagicVuln);
@@ -62,7 +63,7 @@ public static class UmadP5Actions
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
         Effects = effects,
-        Timing = new() { DamageDelay = damageDelay },
+        Timing = new() { ImpactDelay = damageDelay },
     };
 
     // Seven only just live through it; six don't.
@@ -76,6 +77,6 @@ public static class UmadP5Actions
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage(MagicVulns, Lethal)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
     };
 }

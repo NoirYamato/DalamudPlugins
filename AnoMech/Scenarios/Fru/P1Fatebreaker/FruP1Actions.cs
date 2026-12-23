@@ -2,6 +2,7 @@ using System;
 using AnoMech.Core.EnemyActions;
 using static AnoMech.Core.EnemyActions.Distribution;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
+using static AnoMech.Core.EnemyActions.Targets;
 using static AnoMech.Core.EnemyActions.Severity;
 using static AnoMech.Scenarios.Fru.FruConstants;
 using static AnoMech.Scenarios.Fru.P1Fatebreaker.FruP1Constants;
@@ -31,7 +32,7 @@ public static class FruP1Actions
     public static readonly EnemyAction AutoAttack = new(P1ActionId.AutoAttack)
     {
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 0.8f },
+        Timing = new() { ImpactDelay = 0.8f },
     };
 
     public static readonly EnemyAction CyclonicBreakFire = new(P1ActionId.CyclonicBreakFire) { Cast = new() { AnimationLock = 2.1f } };
@@ -44,7 +45,7 @@ public static class FruP1Actions
         Cast = new() { FaceTarget = false },
         Area = new() { Size = CycloneHalfAngle },
         Effects = [Damage(VulnToPhysical), ApplyStatus(StatusId.PhysicalVulnerabilityUp, 2f)],
-        Timing = new() { DamageDelay = 0.62f },
+        Timing = new() { ImpactDelay = 0.62f },
     };
 
     // A cone after the bait is a failed dodge.
@@ -53,7 +54,7 @@ public static class FruP1Actions
         Cast = new() { FaceTarget = false },
         Area = new() { Size = CycloneHalfAngle },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.62f },
+        Timing = new() { ImpactDelay = 0.62f },
         DeathExplanation = "a Cyclonic Break cone after the first",
     };
 
@@ -61,14 +62,14 @@ public static class FruP1Actions
     {
         Cast = new() { FaceTarget = false },
         Effects = [Damage(VulnToMagic, split: Stack(2)), ApplyStatus(StatusId.MagicVulnerabilityUp, 2f)],
-        Timing = new() { DamageDelay = 0.67f },
+        Timing = new() { ImpactDelay = 0.67f },
     };
 
     public static readonly EnemyAction SinsmiteSpread = new(P1ActionId.SinsmiteSpread)
     {
         Cast = new() { FaceTarget = false },
         Effects = [Damage(VulnToMagic), ApplyStatus(StatusId.MagicVulnerabilityUp, 2f)],
-        Timing = new() { DamageDelay = 0.63f },
+        Timing = new() { ImpactDelay = 0.63f },
     };
 
     public static readonly EnemyAction PowderMarkTrail = new(P1ActionId.PowderMarkTrail)
@@ -78,16 +79,16 @@ public static class FruP1Actions
         [
             Damage(VulnToPhysical, TankBuster),
             ApplyStatus(P1StatusId.PowderMarkTrail, PowderMarkSeconds),
-            ApplyStatus(StatusId.PhysicalVulnerabilityUp, 14f, delayToEffectResult: true),
+            ApplyStatus(StatusId.PhysicalVulnerabilityUp, 14f, atImpact: true),
         ],
-        Timing = new() { DamageDelay = 0.8f },
+        Timing = new() { ImpactDelay = 0.8f },
     };
 
     public static readonly EnemyAction BurnMark = new(P1ActionId.BurnMark)
     {
         Cast = new() { FaceTarget = false },
         Effects = [Damage(TankBuster)],
-        Timing = new() { DamageDelay = 0.63f },
+        Timing = new() { ImpactDelay = 0.63f },
         DeathExplanation = "Burn Mark, the Powder Mark Trail tank's and the one nearest it",
     };
 
@@ -99,7 +100,7 @@ public static class FruP1Actions
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "Blasting Zone, an image that raised its sword",
     };
 
@@ -107,14 +108,14 @@ public static class FruP1Actions
     {
         Cast = new() { FaceTarget = false },
         Effects = [Damage(VulnToMagic, split: Stack(4)), ApplyStatus(StatusId.MagicVulnerabilityUp, 2f)],
-        Timing = new() { DamageDelay = 0.71f },
+        Timing = new() { ImpactDelay = 0.71f },
     };
 
     public static readonly EnemyAction SinboundThunderIII = new(P1ActionId.SinboundThunderIII)
     {
         Cast = new() { FaceTarget = false },
         Effects = [Damage(VulnToMagic), ApplyStatus(StatusId.MagicVulnerabilityUp, 2f)],
-        Timing = new() { DamageDelay = 0.63f },
+        Timing = new() { ImpactDelay = 0.63f },
     };
 
     public static readonly EnemyAction TurnOfTheHeavensFire = new(P1ActionId.TurnOfTheHeavensFire) { Cast = new() { AnimationLock = 2.1f } };
@@ -124,7 +125,7 @@ public static class FruP1Actions
     {
         Cast = new() { AnimationLock = 2.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
     };
 
     public static readonly EnemyAction BurntStrikeLightning = BurntStrikeFire with { ActionId = P1ActionId.BurntStrikeLightning };
@@ -135,7 +136,7 @@ public static class FruP1Actions
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
         Effects = [Damage(), PushAwayFromLine(BlastburnPush, BlastburnPushSpeed, ignoresKbi: false)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
     };
 
     public static readonly EnemyAction BlastburnCentre = Blastburn with { ActionId = P1ActionId.BlastburnCentre };
@@ -144,7 +145,7 @@ public static class FruP1Actions
     {
         Cast = new() { AnimationLock = 0.1f, FaceTarget = false },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "Burnout, the wide line after a lightning Burnt Strike",
     };
 
@@ -154,7 +155,7 @@ public static class FruP1Actions
     {
         Cast = new() { AnimationLock = 0.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "a halo's Brightfire",
     };
 
@@ -166,7 +167,7 @@ public static class FruP1Actions
     {
         Cast = new() { AnimationLock = 0.6f },
         Effects = [ApplyStatus(P1StatusId.FloatingFetters, FettersSeconds)],
-        Timing = new() { DamageDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.6f },
     };
 
     public static readonly EnemyAction SolemnChargeBoundOfFaith = new(P1ActionId.SolemnChargeBoundOfFaith) { Cast = new() { AnimationLock = 1.1f } };
@@ -177,14 +178,14 @@ public static class FruP1Actions
     {
         Cast = new() { FaceTarget = false },
         Effects = [Damage(VulnToMagic, split: Stack(4)), ApplyStatus(StatusId.MagicVulnerabilityUp, 2f)],
-        Timing = new() { DamageDelay = 0.61f },
+        Timing = new() { ImpactDelay = 0.61f },
     };
 
     public static readonly EnemyAction BurnishedGlory = new(P1ActionId.BurnishedGlory)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [Damage(), ApplyStatus(P1StatusId.BurnishedGloryBleed, BleedSeconds, delayToEffectResult: true)],
-        Timing = new() { DamageDelay = 0.94f },
+        Effects = [Damage(), ApplyStatus(P1StatusId.BurnishedGloryBleed, BleedSeconds, atImpact: true)],
+        Timing = new() { ImpactDelay = 0.94f },
     };
 
     public static readonly EnemyAction FallOfFaithFire = new(P1ActionId.FallOfFaithFire) { Cast = new() { AnimationLock = 2.1f } };
@@ -196,23 +197,23 @@ public static class FruP1Actions
         Cast = new() { FaceTarget = false },
         Area = new() { Size = SinblazeHalfAngle },
         Effects = [Damage(VulnToMagic, split: Stack(4)), ApplyStatus(StatusId.MagicVulnerabilityUp, 2f)],
-        Timing = new() { DamageDelay = 0.71f },
+        Timing = new() { ImpactDelay = 0.71f },
     };
 
     public static readonly EnemyAction SinsmiteFallOfFaith = new(P1ActionId.SinsmiteFallOfFaith)
     {
         Cast = new() { FaceTarget = false },
         Effects = [Damage()],
-        Timing = new() { DamageDelay = 0.54f },
+        Timing = new() { ImpactDelay = 0.54f },
     };
 
     // One cone from the prey at each of the three nearest it, sparing the prey; a cone that catches two kills both.
     public static readonly EnemyAction BowShock = new(P1ActionId.BowShock)
     {
         Cast = new() { FaceTarget = false },
-        Area = new() { Size = BowShockHalfAngle, ExcludeCaster = true },
+        Area = new() { Size = BowShockHalfAngle, AdjustTargets = ExceptOriginator },
         Effects = [Damage(VulnToPhysical, split: Exactly(1)), ApplyStatus(StatusId.PhysicalVulnerabilityUp, 2f)],
-        Timing = new() { DamageDelay = 0.63f },
+        Timing = new() { ImpactDelay = 0.63f },
     };
 
     public static EnemyAction Tower(int needs, bool fire) => (needs, fire) switch
@@ -244,7 +245,7 @@ public static class FruP1Actions
     {
         Cast = new() { AnimationLock = 0.1f },
         Effects = [Damage(split: Stack(needs))],
-        Timing = new() { DamageDelay = 0.67f },
+        Timing = new() { ImpactDelay = 0.67f },
         DeathExplanation = $"a tower that needed {needs}",
     };
 
@@ -261,7 +262,7 @@ public static class FruP1Actions
     {
         Cast = new() { AnimationLock = 0.1f },
         Effects = [Damage(Lethal)],
-        Timing = new() { DamageDelay = 0.7f },
+        Timing = new() { ImpactDelay = 0.7f },
         DeathExplanation = "Unmitigated Explosion: a tower went off short of players",
     };
 

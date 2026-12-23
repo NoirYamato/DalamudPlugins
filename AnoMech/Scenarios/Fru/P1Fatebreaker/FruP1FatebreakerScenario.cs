@@ -570,7 +570,7 @@ public sealed class FruP1FatebreakerScenario : IScenario, IStartsFromAPart
                 var nearest = party.ActiveMembers().Where(member => member != target && member.IsAlive())
                     .OrderBy(member => Vector3.DistanceSquared(member.Position, target.Position)).Take(3).ToList();
                 foreach (var member in nearest)
-                    source.CastFromHelper(Actions.BowShock, member, at: target.Placement().Face(member.Position));
+                    source.CastFromHelper(Actions.BowShock, member, at: target.Placement().Face(member.Position), originator: target);
             });
         }
         if (tether > 0) clock.Add(resolves + 5.5f, () => Leave(faithImages[tether]));

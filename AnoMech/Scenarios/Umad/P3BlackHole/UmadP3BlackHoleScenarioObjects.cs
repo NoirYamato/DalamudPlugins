@@ -28,15 +28,6 @@ public sealed class UmadP3BlackHoleScenarioObjects
     public IReadOnlyList<SimTether> Tethers =>
         world.Children.OfType<SimTether>()
              .Where(t => t.IsActive && t.TetherId == TetherId.GrabbyTether && t.A is not null)
-             .OrderBy(t => ClockwiseFrom(TetherSortFrom.RadiansFromNorth, t.A!.Position))
+             .OrderBy(t => TetherSortFrom.ClockwiseSteps(Direction.Snap(t.A!.Position)))
              .ToList();
-
-    // A hole straight along `north` can come out a rounding step short of it, which would make it the last of the circle.
-    private const float AlongNorth = 1e-3f;
-
-    private static float ClockwiseFrom(float north, Vector3 p)
-    {
-        var d = (MathF.Atan2(p.X, -p.Z) - north) % MathF.Tau;
-        return d < -AlongNorth ? d + MathF.Tau : d;
-    }
 }

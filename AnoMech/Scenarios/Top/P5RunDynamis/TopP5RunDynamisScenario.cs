@@ -161,18 +161,12 @@ public sealed class TopP5RunDynamisScenario : IScenario, IStartsFromAPart
             EnemyList: EnemyListMode.Always, Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.OmegaMDynamis,
             InitialModeAttributeFlags: 0x32, Placement: new Placement(Vector3.Zero, MathF.PI),
             Statuses: [new SpawnStatus(StatusId.OmegaM)])),
-        _ => OmegaF(world.SpawnEnemy(new EnemySpawnConfig(
+        _ => world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.OmegaMDynamis, NameId: BNpcNameId.OmegaMDynamis, Level: 90, Targetable: true,
             EnemyList: EnemyListMode.Always, Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.OmegaMDynamis,
             InitialModeAttributeFlags: 0x32, Placement: new Placement(Vector3.Zero, MathF.PI),
-            Statuses: [new SpawnStatus(StatusId.OmegaF, 492)], ModelState: 0xB))),
+            Statuses: [new SpawnStatus(StatusId.OmegaF, 492)], ModelState: 0xB)),
     };
-
-    private static SimEnemy? OmegaF(SimEnemy? spawned)
-    {
-        if (spawned is not null) spawned.HelperName = BNpcNameId.OmegaFDynamis;
-        return spawned;
-    }
 
     // The client drops an actor control sent before it has the actor.
     private void OnceThere(SimEnemy? enemy, Action<SimEnemy> act)

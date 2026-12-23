@@ -234,7 +234,7 @@ public sealed class TeaP3Plasmaspheres(TeaP3AlexanderPrime fight)
             slowed.Remove(member);
             member.RemoveStatus(P3StatusId.Heavy);
         }
-        foreach (var member in inside.Where(slowed.Add)) member.AddStatusParam(P3StatusId.Heavy, P3Rules.OrbZoneSlowsBy);
+        foreach (var member in inside.Where(slowed.Add)) member.AddStatus(P3StatusId.Heavy, statusParam: P3Rules.OrbZoneSlowsBy);
     }
 
     private static void Spend(Orb orb)

@@ -103,13 +103,10 @@ public sealed class UmadP3LimitCutScenario : IMultiplayerReplayable
                 world.Events.Add(at, () => state.Objects.Exdeath?.Cast(UmadActions.ExdeathAutoAttack, party.Get(PartyRole.OffTank)));
         }
         world.Events.Add(1.988f, () => PlayKefkaLine(0x18));
-        // The real packet refreshes Kefka's trance aura in place; AddStatusParam adds a slot, so
-        // drop the first or Kefka wears two auras at once.
         world.Events.Add(6.915f, () =>
         {
             state.Objects.Kefka?.ActorControl.Transform(BNpcStateId.KefkaLimitCut);
-            state.Objects.Kefka?.RemoveStatus(StatusId.KefkaTrance);
-            state.Objects.Kefka?.AddStatusParam(StatusId.KefkaTrance, 0x22B);
+            state.Objects.Kefka?.AddStatus(StatusId.KefkaTrance, statusParam: 0x22B);
         });
 
         // Both bosses stand still for their casts, which lets the tanks step into the stack (at

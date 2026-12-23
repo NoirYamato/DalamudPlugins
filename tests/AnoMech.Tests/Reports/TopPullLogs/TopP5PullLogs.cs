@@ -42,9 +42,9 @@ internal sealed class TopP5PullLogs : ITopPullLogMeasures
         new("Sigma", ActionId.RunMiSigmaVersion, Sigma, "omegaM?.Cast(Actions.RunMiSigmaVersion)",
         [
             ("Omega's Wave Cannon", [ActionId.WaveCannon], "omega_4000A690?.Cast(ActionId.WaveCannon,", 1),
-            ("Subject Simulation F", [ActionId.SubjectSimulationFDynamis], "omegaM?.Cast(ActionId.SubjectSimulationFDynamis", 1),
+            ("Subject Simulation F", [ActionId.SubjectSimulationFDynamis], "omegaM?.Cast(Actions.SubjectSimulationFDynamis)", 1),
             ("Program Loop", [ActionId.ProgramLoop], "beetle?.Cast(ActionId.ProgramLoop", 1),
-            ("Omega-F's warp down", [ActionId.SubjectSimulationFWarpDown], "omegaM?.Cast(ActionId.SubjectSimulationFWarpDown", 1),
+            ("Omega-F's warp down", [ActionId.SubjectSimulationFWarpDown], "omegaM?.Cast(Actions.SubjectSimulationFWarpDown)", 1),
             ("Discharger", [ActionId.Discharger], "omegaM?.Cast(Actions.Discharger)", 1),
         ]),
         new("Omega", ActionId.RunMiOmegaVersion, Omega, "omegaM?.Cast(Actions.RunMiOmegaVersion)",

@@ -228,7 +228,7 @@ public class FruP2UsurperScenarioTests
     [Test]
     public void AFifthLightsteepedStackWipes()
         => Usurper(MainTank)
-            .At(143.7f, p => p.Member(MainTank)!.AddStatus(StatusId.Lightsteeped, 30f, 4, overrideStacks: true))
+            .At(143.7f, p => p.Member(MainTank)!.AddStatus(StatusId.Lightsteeped, 30f, statusParam: (ushort)(4 - (p.Member(MainTank)!.FindStatus(StatusId.Lightsteeped)?.Stacks ?? 0))))
             .ShouldKill(ActionId.Lightsteep, PerRole.All);
 
     [Test]
