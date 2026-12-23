@@ -63,7 +63,7 @@ public sealed class DsrP6NidhoggHraesvelgrState
         StartsWith = overrides.StartsWith;
         EndsAt = overrides.Parts is { } parts ? DsrP6NidhoggHraesvelgrParts.EndsAt(parts.Last) : float.PositiveInfinity;
 
-        Glow = [Rolled(rng, overrides.FirstGlow), Rolled(rng, overrides.SecondGlow)];
+        Glow = [rng.NextValue(overrides.FirstGlow), rng.NextValue(overrides.SecondGlow)];
         Tethers =
         [
             Deal(rng.Fork("dsr-p6-first-tethers"), overrides.FirstTether.Resolve(party.PlayerRole)),
@@ -81,25 +81,17 @@ public sealed class DsrP6NidhoggHraesvelgrState
         MiddlePlume = FirstBy(MiddlePlumeOrder, party, PartyRole.OffTank);
 
         NidhoggStack = [Healer(rng, overrides.FirstNidhoggStack), Healer(rng, overrides.SecondNidhoggStack)];
-        HealthLead = [Rolled(rng, overrides.FirstHealthLead), Rolled(rng, overrides.SecondHealthLead)];
+        HealthLead = [rng.NextValue(overrides.FirstHealthLead), rng.NextValue(overrides.SecondHealthLead)];
 
-        Wing = [Rolled(rng, overrides.FirstWing), Rolled(rng, overrides.SecondWing)];
-        Plumes = [Rolled(rng, overrides.FirstPlumes), Rolled(rng, overrides.SecondPlumes)];
-        NidhoggDives = Rolled(rng, overrides.NidhoggDives);
-        NidhoggDivesFrom = Rolled(rng, overrides.NidhoggDivesFrom);
+        Wing = [rng.NextValue(overrides.FirstWing), rng.NextValue(overrides.SecondWing)];
+        Plumes = [rng.NextValue(overrides.FirstPlumes), rng.NextValue(overrides.SecondPlumes)];
+        NidhoggDives = rng.NextValue(overrides.NidhoggDives);
+        NidhoggDivesFrom = rng.NextValue(overrides.NidhoggDivesFrom);
 
         WrothFlames = new DsrP6WrothFlamesState(rng.Fork("dsr-p6-wroth-flames"), party.PlayerRole, overrides.WrothFlames(FirstMortalVow));
-        Band = [WrothFlames.HotWing ? DsrP6Band.HotWing : DsrP6Band.HotTail, Rolled(rng, overrides.SecondBand)];
+        Band = [WrothFlames.HotWing ? DsrP6Band.HotWing : DsrP6Band.HotTail, rng.NextValue(overrides.SecondBand)];
 
-        NidhoggDivesLast = Rolled(rng, overrides.NidhoggDivesLast);
-    }
-
-    // Drawn either way, so that a pick moves no other roll.
-    private static T Rolled<T>(Rng rng, T? picked) where T : struct, Enum
-    {
-        var values = Enum.GetValues<T>();
-        var rolled = values[rng.Next(values.Length)];
-        return picked ?? rolled;
+        NidhoggDivesLast = rng.NextValue(overrides.NidhoggDivesLast);
     }
 
     private static PartyRole Healer(Rng rng, PartyRole? picked)

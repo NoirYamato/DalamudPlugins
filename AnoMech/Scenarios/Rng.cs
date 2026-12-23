@@ -57,6 +57,14 @@ public class Rng
         return Direction.All[rng.Next(8)];
     }
 
+    // One of an enum's values, or the one picked. Drawn either way, so that a pick moves no other roll.
+    public T NextValue<T>(T? picked = null) where T : struct, Enum
+    {
+        var values = Enum.GetValues<T>();
+        var rolled = values[rng.Next(values.Length)];
+        return picked ?? rolled;
+    }
+
     public int NextSign()
     {
         return rng.Next(2) * 2 - 1;

@@ -69,35 +69,35 @@ public sealed class DsrP2KingThordanState
         StartsWith = overrides.Part;
         StartsAt = DsrP2KingThordanParts.FightClock(StartsWith);
 
-        SafeLine = Roll(rng, overrides.SafeLine);
-        HeavyImpact = Roll(rng, overrides.HeavyImpact);
+        SafeLine = rng.NextValue(overrides.SafeLine);
+        HeavyImpact = rng.NextValue(overrides.HeavyImpact);
         Divers = DiversFrom(rng, SafeLine);
 
-        LeapSide = Roll(rng, overrides.LeapSide);
+        LeapSide = rng.NextValue(overrides.LeapSide);
         PartyRole?[] tethered = [overrides.AdelphelTether, overrides.JanlenouxTether];
         Leapt = ThreeOf(rng.Shuffle(NotTanks), overrides.Leap.Resolve(playerRole), tethered);
         var unmarked = rng.Shuffle(NotTanks).Where(role => !Leapt.Contains(role)).ToList();
         AdelphelTether = overrides.AdelphelTether is { } his && unmarked.Contains(his) ? his : unmarked.First(role => role != overrides.JanlenouxTether);
         JanlenouxTether = overrides.JanlenouxTether is { } other && other != AdelphelTether && unmarked.Contains(other)
             ? other : unmarked.First(role => role != AdelphelTether);
-        Bladedance = Roll(rng, overrides.Bladedance);
+        Bladedance = rng.NextValue(overrides.Bladedance);
 
-        GazeSide = Roll(rng, overrides.GazeSide);
-        Eye = Roll(rng, overrides.Eye);
-        Zephirin = Roll(rng, overrides.Zephirin);
-        Blades = Roll(rng, overrides.Blades);
+        GazeSide = rng.NextValue(overrides.GazeSide);
+        Eye = rng.NextValue(overrides.Eye);
+        Zephirin = rng.NextValue(overrides.Zephirin);
+        Blades = rng.NextValue(overrides.Blades);
         (FirstSword, SecondSword) = SwordsFor(rng.Shuffle(PerRole.All), overrides.Sword.Resolve(playerRole));
 
         var preyPicks = overrides.Prey.Resolve(playerRole);
         var quadrantPicks = overrides.Quadrant.Resolve(playerRole);
         bool Deals(IReadOnlySet<PartyRole> pair) => CanDealQuadrants(pair, quadrantPicks.ToDictionary(pick => pick.Role, pick => pick.Value), overrides.Towers);
-        PreyOn = PreyGoesTo(Roll<DsrP2PreyOn>(rng, null), overrides.PreyOn, preyPicks, Deals);
+        PreyOn = PreyGoesTo(rng.NextValue<DsrP2PreyOn>(), overrides.PreyOn, preyPicks, Deals);
         Prey = TwoOf(rng.Shuffle(PerRole.All).Where(role => IsASupport(role) == (PreyOn == DsrP2PreyOn.Supports)).ToList(), preyPicks, Deals);
-        HiemalOn = Roll<DsrP2PreyOn>(rng, null);
+        HiemalOn = rng.NextValue<DsrP2PreyOn>();
         Towers = TowersFor(rng, overrides.Towers, quadrantPicks);
 
-        FirstSwing = Roll(rng, overrides.FirstSwing);
-        SecondSwing = Roll(rng, overrides.SecondSwing);
+        FirstSwing = rng.NextValue(overrides.FirstSwing);
+        SecondSwing = rng.NextValue(overrides.SecondSwing);
     }
 
     public static bool IsASupport(PartyRole role) => !role.IsDps();
@@ -268,12 +268,5 @@ public sealed class DsrP2KingThordanState
                     where deals(pair)
                     select pair;
         return pairs.FirstOrDefault() ?? ranked.Take(2).ToHashSet();
-    }
-
-    private static T Roll<T>(Rng rng, T? picked) where T : struct, Enum
-    {
-        var values = Enum.GetValues<T>();
-        var rolled = values[rng.Next(values.Length)];
-        return picked ?? rolled;
     }
 }
