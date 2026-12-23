@@ -59,7 +59,7 @@ internal static class DsrP7Actions
 
     public static bool IsAkhMornTower(EnemyAction action) => action == FrontAgain || action == RearAgain || AkhMornFirstHit.Values.Contains(action);
 
-    // UNVERIFIED: that it kills everyone; no party that lived has shown one.
+    // UNVERIFIED: that it kills everyone.
     public static readonly EnemyAction AkhMornEmpty = new(P7ActionId.AkhMornsEdgeEmpty)
     {
         Cast = new() { AnimationLock = 2.1f },
@@ -68,8 +68,7 @@ internal static class DsrP7Actions
         DeathExplanation = "an empty tower of Akh Morn's Edge",
     };
 
-    // Everyone takes about 60k past 20.8, up to half as much again nearer; nobody has lived inside 19, whose own damage is
-    // UNVERIFIED.
+    // Everyone takes about 60k past 20.8, and up to half as much again by 19. UNVERIFIED: that it kills nearer than that.
     private const float GigaflareSafe = 20.8f;
     private const float GigaflareKills = 19f;
 

@@ -149,7 +149,7 @@ public sealed class DsrP7DragonKingLpduAi : IScenarioAi<DsrP7DragonKingState>
 
     private Vector2 AroundHim(PartyRole seat, int nth, float now)
     {
-        var facing = state.FacingAt(nth + 1) + (turnedAbout ? MathF.PI : 0f);
+        var facing = PlannedAfter(nth) + (turnedAbout ? MathF.PI : 0f);
         var member = world.Party.Get(seat);
         var first = state.Enmity?.First ?? world.Party.Get(DsrP7DragonKingState.FirstAfter(nth));
         var second = state.Enmity?.Second ?? world.Party.Get(DsrLpdu.RolePartner(DsrP7DragonKingState.FirstAfter(nth)));
@@ -158,6 +158,8 @@ public sealed class DsrP7DragonKingLpduAi : IScenarioAi<DsrP7DragonKingState>
         if (member == second) return Turned(Aside(wayRound ? Flank : FrontFlank, SideOf(seat, first, facing)), facing);
         return Turned(member is not null && member == BaiterAsOf(nth, now, first, second) ? Nearest : Behind[seat], facing);
     }
+
+    private float PlannedAfter(int nth) => nth >= 0 && Edges[nth].Kind == DsrP7EdgeKind.Exaflare ? state.EdgeFacing : state.FacingAt(nth + 1);
 
     private float SideOf(PartyRole seat, SimCharacter? other, float facing)
     {
@@ -195,7 +197,7 @@ public sealed class DsrP7DragonKingLpduAi : IScenarioAi<DsrP7DragonKingState>
         if (now < settles || state.Enmity?.First is not { } first || world.Party.IsBotDriven(first)) return;
         var at = Flat(first.Position);
         if (at.Length() < HeldElsewhere) return;
-        var ahead = Turned(at, 2f * MathF.PI - state.FacingAt(nth + 1)).Y;
+        var ahead = Turned(at, 2f * MathF.PI - PlannedAfter(nth)).Y;
         if (MathF.Abs(ahead) > HeldElsewhere) turnedAbout = ahead > 0f;
     }
 

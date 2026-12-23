@@ -1,5 +1,6 @@
 using System.Globalization;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
+using AnoMech.Scenarios.Dsr.P7DragonKing;
 using AnoMech.Scenarios.Tea.P1LivingLiquid;
 using AnoMech.Scenarios.Tea.P2Bjcc;
 using AnoMech.Scenarios.Tea.P3AlexanderPrime;
@@ -42,6 +43,7 @@ public class SpokenLinesTests
     private static Said Voice(float at, uint line) => new(at, Way.Voice, [line]);
 
     private const uint WanderingMinstrel = 4494;
+    private const uint DragonKingThordan = 11319;
     private const uint Nidhogg = 3458;
     private const uint BruteJustice = 9216;
     private const uint CruiseChaser = 9218;
@@ -72,6 +74,10 @@ public class SpokenLinesTests
             Box(0f, 32624, WanderingMinstrel, 5000), Voice(3.97f, 8201236), Box(3.97f, 32607, Nidhogg, 4000), Box(10.02f, 32608, Nidhogg, 4000),
             Voice(18.42f, 8201234), Chat(18.42f, Nidhogg, 13589),
         ]);
+        // As his first Edge of each kind starts, and the enrage.
+        yield return Phase<DsrP7DragonKingScenario>("DSR P7",
+            [Box(7.95f, 32626, WanderingMinstrel, 5000), Box(14.94f, 32617, DragonKingThordan, 4000), Box(36.16f, 32618, DragonKingThordan, 4000),
+            Box(60.63f, 32619, DragonKingThordan, 4000), Box(221.71f, 32620, DragonKingThordan, 4000)]);
         yield return Phase<TeaP1LivingLiquidScenario>("TEA P1", [Box(124.57f, 24000, CruiseChaser, 4000), Box(155.65f, 24001, BruteJustice, 4000)]);
         yield return Phase<TeaP2BjccScenario>("TEA P2",
             [Box(1.9f, 24001, BruteJustice, 4000), Box(80.59f, 24002, BruteJustice, 4000), Box(133.18f, 24003, BruteJustice, 4000)]);

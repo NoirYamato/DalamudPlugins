@@ -40,10 +40,10 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
 
     // What he calls out with each kind's first Edge starts this much before its bar.
     private const float SpeaksBefore = 0.07f;
-    // UNVERIFIED: how long he holds still after each; only his turns after a swap show it.
+    // How long he holds still after each: through Akh Morn's last hit, for its Edge. UNVERIFIED beyond that.
     private const float BarLock = 4.1f;
-    private const float AkhMornBarLock = 2.1f;
-    private const float AkhMornSwingLock = 1f;
+    private const float AkhMornBarLock = 2.3f;
+    private const float AkhMornSwingLock = 1.5f;
     private const float TrinityLock = 1.5f;
     private const float TowerRadius = 8f;
 
