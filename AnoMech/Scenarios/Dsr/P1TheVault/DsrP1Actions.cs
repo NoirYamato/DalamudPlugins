@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Game;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Core.EnemyActions.Distribution;
@@ -179,11 +180,9 @@ public static class DsrP1Actions
         public IReadOnlyList<SimCharacter> Adjust(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
         {
             if (ctx.Target is not { } target) return hits;
-            var from = Flat(ctx.Caster.Position);
-            var reach = Vector2.Distance(from, Flat(target.Position)) + Past;
-            return hits.Where(hit => hit == target || Vector2.Distance(from, Flat(hit.Position)) <= reach).ToList();
+            var from = ctx.Caster.Position.Flat();
+            var reach = Vector2.Distance(from, target.Position.Flat()) + Past;
+            return hits.Where(hit => hit == target || Vector2.Distance(from, hit.Position.Flat()) <= reach).ToList();
         }
-
-        private static Vector2 Flat(Vector3 position) => new(position.X, position.Z);
     }
 }

@@ -60,8 +60,8 @@ public sealed partial class DsrP5KingThordanScenario
         switch (state.StartsWith)
         {
             case Part.Quaga when hostsWrath:
-                wrath.FindPuddles([.. P5Geometry.LiquidHeavens.Select(at => state.Wrath.Vedrfolnir.Apply(new Vector3(at.X, 0f, at.Y)))], state.StartsAt - WrathClock);
-                var flare = state.Wrath.Vedrfolnir.Apply(new Vector3(P5Geometry.LastAltarFlare.X, 0f, P5Geometry.LastAltarFlare.Y));
+                wrath.FindPuddles([.. P5Geometry.LiquidHeavens.Select(at => state.Wrath.Vedrfolnir.Apply(at.OnTheFloor()))], state.StartsAt - WrathClock);
+                var flare = state.Wrath.Vedrfolnir.Apply(P5Geometry.LastAltarFlare.OnTheFloor());
                 OnceThere(court.Charibert, knight => knight.CastFromHelper(DsrP5Actions.AltarFlareUnderWay, flare, at: new Placement(flare, 0f)));
                 // The dragons are gone from sight, and from the enemy list a little later.
                 world.Events.Add(0f, () => Each([court.Vedrfolnir, court.Vidofnir, court.Darkscale], dragon => dragon.SetVisibleInEnemyList(true)));
@@ -74,7 +74,7 @@ public sealed partial class DsrP5KingThordanScenario
                 foreach (var seat in state.Death.Doomed) Give(seat, StatusId.Doom, DoomedAt + DsrActions.DoomLasts - state.StartsAt);
                 foreach (var at in P5Geometry.Wings)
                 {
-                    var spot = state.Death.Guerrique.Apply(new Vector3(at.X, 0f, at.Y));
+                    var spot = state.Death.Guerrique.Apply(at.OnTheFloor());
                     death.Wings.Add(spot);
                     OnceThere(court.Vidofnir, dragon => dragon.CastFromHelper(DsrP5Actions.WingsOfSalvationUnderWay, spot, at: new Placement(spot, MathF.PI)));
                 }

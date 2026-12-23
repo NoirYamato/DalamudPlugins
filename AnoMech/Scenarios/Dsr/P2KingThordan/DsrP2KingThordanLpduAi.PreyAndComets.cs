@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Game;
 using static AnoMech.Scenarios.Dsr.P2KingThordan.DsrP2Constants;
 using static AnoMech.Scenarios.Dsr.P2KingThordan.DsrP2KingThordanState;
 
@@ -133,8 +134,8 @@ public sealed partial class DsrP2KingThordanLpduAi
         var stands = At(world.Party.Living(human));
         var way = humanStood is { } stood ? stands - stood : Vector2.Zero;
         var stopped = StoppedSinceTheLastLook(stands);
-        var nearest = state.Towers.OrderBy(tower => Vector2.Distance(stands, Flat(tower.Position))).First();
-        if (stopped) return Vector2.Distance(stands, Flat(nearest.Position)) < 3.2f ? nearest : null;
+        var nearest = state.Towers.OrderBy(tower => Vector2.Distance(stands, tower.Position.Flat())).First();
+        if (stopped) return Vector2.Distance(stands, nearest.Position.Flat()) < 3.2f ? nearest : null;
         var outward = Vector2.Dot(way, stands) > 0f && stands.Length() > PastTheFire - 0.5f;
         var candidates = state.Towers.Where(tower => (tower.Quadrant is not null) == outward).ToList();
         if (candidates.Count == 0 || way.Length() < 0.6f || !outward && Vector2.Dot(way, stands) > 0f && stands.Length() > 5f) return null;
@@ -184,7 +185,7 @@ public sealed partial class DsrP2KingThordanLpduAi
     private float NextStop(float planned, int wave)
     {
         foreach (var turn in new[] { 0f, 4f, -4f, 8f, -8f, 12f, 16f, 20f })
-            if (state.Comets.All(comet => comet.Wave == wave || Vector2.Distance(Flat(comet.Position), Polar(planned + turn, WallRun)) >= ClearOfAComet))
+            if (state.Comets.All(comet => comet.Wave == wave || Vector2.Distance(comet.Position.Flat(), Polar(planned + turn, WallRun)) >= ClearOfAComet))
                 return planned + turn;
         return planned;
     }

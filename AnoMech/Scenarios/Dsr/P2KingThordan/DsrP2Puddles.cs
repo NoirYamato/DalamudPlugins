@@ -65,7 +65,7 @@ public sealed class DsrP2Puddles(SimWorld world, DsrMistakes mistakes)
         foreach (var kind in hurting.GroupBy(puddle => puddle.StatusId))
         {
             var caught = world.Party.ActiveMembers()
-                .Where(member => member.IsAlive() && !member.HasStatus(kind.Key) && kind.Any(puddle => Apart(member.Position, puddle.Position) <= P2Geometry.PuddleRadius))
+                .Where(member => member.IsAlive() && !member.HasStatus(kind.Key) && kind.Any(puddle => member.Position.FlatDistance(puddle.Position) <= P2Geometry.PuddleRadius))
                 .ToList();
             if (caught.Count == 0) continue;
             foreach (var member in caught) member.AddStatus(kind.Key, Lasts);
@@ -74,6 +74,4 @@ public sealed class DsrP2Puddles(SimWorld world, DsrMistakes mistakes)
                 : "in the ice Hiemal Storm left on the floor; take it on the cardinal and leave at once");
         }
     }
-
-    private static float Apart(Vector3 a, Vector3 b) => Vector2.Distance(new(a.X, a.Z), new(b.X, b.Z));
 }

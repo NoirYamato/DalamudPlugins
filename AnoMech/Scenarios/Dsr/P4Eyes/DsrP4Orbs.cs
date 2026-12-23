@@ -97,10 +97,7 @@ public sealed class DsrP4Orbs(SimWorld world)
         }
     }
 
-    private static bool Touches(Orb orb, Vector3 position) => Apart(orb, position) <= orb.Reach;
-
-    internal static float Apart(Orb orb, Vector3 position)
-        => Vector2.Distance(new Vector2(orb.At.X, orb.At.Z), new Vector2(position.X, position.Z));
+    private static bool Touches(Orb orb, Vector3 position) => orb.At.FlatDistance(position) <= orb.Reach;
 
     private void Fade(Orb orb) => world.Events.Add(FadesAfterThePop, () => orb.Enemy?.FadeOut());
 }

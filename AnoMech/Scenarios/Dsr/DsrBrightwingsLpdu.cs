@@ -99,7 +99,7 @@ public sealed class DsrBrightwingsLpdu(SimWorld world, PhaseMoves moves)
     {
         if (!IsAHuman(role) || world.Party.Get(role) is not { } member) return null;
         var charibert = DsrBrightwings.CharibertStands.Position2;
-        var stands = new Vector2(member.Position.X, member.Position.Z);
+        var stands = member.Position.Flat();
         var side = stands.X - charibert.X;
         if (Vector2.Distance(stands, charibert) > InReachOfCharibert) return null;
         return MathF.Abs(side) >= (stands.Y > charibert.Y - BesideHim ? ASideTakenBesideHim : ASideTaken) ? side : null;

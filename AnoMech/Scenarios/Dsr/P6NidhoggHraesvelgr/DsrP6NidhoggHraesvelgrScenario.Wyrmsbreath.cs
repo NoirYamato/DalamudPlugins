@@ -76,16 +76,13 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
 
     private SimEnemy? Breather(DsrP6Breath breath) => breath == DsrP6Breath.Fire ? nidhogg : hraesvelgr;
 
-    private static float Between(SimCharacter a, SimCharacter b)
-        => Vector2.Distance(new Vector2(a.Position.X, a.Position.Z), new Vector2(b.Position.X, b.Position.Z));
-
     // Each shows arrows while its holder is too near its dragon, and its own element beyond.
     private void StretchTheTethers()
     {
         foreach (var tether in breathTethers)
         {
             if (Breather(tether.Breath) is not { } dragon || tether.Shown is { IsActive: false }) continue;
-            var looks = Between(tether.Member, dragon) < P6Geometry.TetherLongerThan ? P6TetherId.TooShort
+            var looks = tether.Member.Position.FlatDistance(dragon.Position) < P6Geometry.TetherLongerThan ? P6TetherId.TooShort
                 : tether.Breath == DsrP6Breath.Fire ? P6TetherId.Fire
                 : P6TetherId.Ice;
             if (tether.Shown?.TetherId == looks) continue;
@@ -102,7 +99,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
         foreach (var tether in tethers)
         {
             if (Breather(tether.Breath) is not { } dragon) continue;
-            var upClose = Between(tether.Member, dragon) < P6Geometry.TetherKillsUnder;
+            var upClose = tether.Member.Position.FlatDistance(dragon.Position) < P6Geometry.TetherKillsUnder;
             dragon.CastFromHelper((tether.Breath, upClose) switch
             {
                 (DsrP6Breath.Fire, false) => Actions.FlameBreath,

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Game;
 using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Scenarios.Dsr.P5WrathOfTheHeavens;
@@ -48,7 +49,7 @@ public sealed class DsrP5WrathOfTheHeavensAi : IScenarioAi<DsrP5WrathOfTheHeaven
     private static Vector2 AtBearing(float degrees, float radius)
     {
         var p = Compass.AtBearing(degrees * MathF.PI / 180f, radius);
-        return new Vector2(p.X, p.Z);
+        return p.Flat();
     }
 
     private static IEnumerable<PartyRole> Lineup => Enum.GetValues<PartyRole>();
@@ -61,7 +62,7 @@ public sealed class DsrP5WrathOfTheHeavensAi : IScenarioAi<DsrP5WrathOfTheHeaven
     {
         if (role == PartyRole.MainTank) return new Vector3(0f, 0f, ThordanHitboxRadius);
         var p = AtBearing(((int)role - 4) * 15f, ThordanHitboxRadius);
-        return new Vector3(p.X, 0f, p.Y);
+        return p.OnTheFloor();
     }
 
     private Vector3? WrathSpot(PartyRole role)
@@ -103,5 +104,5 @@ public sealed class DsrP5WrathOfTheHeavensAi : IScenarioAi<DsrP5WrathOfTheHeaven
     }
 
     private static IAiMove ByRole(Func<PartyRole, Vector3?> at) =>
-        AiMove.Create(Enum.GetValues<PartyRole>().Select(role => at(role) is { } p ? new Vector2(p.X, p.Z) : (Vector2?)null).ToArray()).NaturalOrder();
+        AiMove.Create(Enum.GetValues<PartyRole>().Select(role => at(role) is { } p ? p.Flat() : (Vector2?)null).ToArray()).NaturalOrder();
 }

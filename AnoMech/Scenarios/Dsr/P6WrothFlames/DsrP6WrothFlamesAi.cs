@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Game;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 
@@ -91,7 +92,7 @@ public sealed class DsrP6WrothFlamesAi : IScenarioAi<DsrP6WrothFlamesState>
     {
         foreach (var fire in world.Children.OfType<SimEventObject>().Where(o => o.IsAlive && o.EObjRowId == DsrConstants.EObjId.AkhMornFire))
         {
-            var away = spot - new Vector2(fire.Position.X, fire.Position.Z);
+            var away = spot - fire.Position.Flat();
             if (away.Length() < FireClearance)
                 spot += (away.LengthSquared() > 0.01f ? Vector2.Normalize(away) : Vector2.UnitX) * (FireClearance - away.Length());
         }
@@ -116,7 +117,7 @@ public sealed class DsrP6WrothFlamesAi : IScenarioAi<DsrP6WrothFlamesState>
     private Vector2? ClearOfTheMiddle(PartyRole role)
     {
         if (world.Party.Get(role) is not { } member) return null;
-        var at = new Vector2(member.Position.X, member.Position.Z);
+        var at = member.Position.Flat();
         return at.Length() >= MiddleClearRadius ? null : new Vector2(-(MiddleClearRadius + 0.5f), at.Y);
     }
 

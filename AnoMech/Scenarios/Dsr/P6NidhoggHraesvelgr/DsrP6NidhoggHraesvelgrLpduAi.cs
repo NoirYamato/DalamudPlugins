@@ -143,7 +143,7 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
 
     private bool HoldsStill(PartyRole role) => world.Party.Get(role) is { } member && member.HasStatus(P6StatusId.Pyretic);
 
-    private Vector2 Stands(PartyRole role) => world.Party.Get(role) is { } member ? Flat(member.Position) : Vector2.Zero;
+    private Vector2 Stands(PartyRole role) => world.Party.Get(role) is { } member ? member.Position.Flat() : Vector2.Zero;
 
     private Plan MakingWayForHumans(Plan plan, Func<PartyRole, object?> kind)
     {
@@ -283,7 +283,7 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
     }
 
     private IEnumerable<Vector2> Fires()
-        => world.Children.OfType<SimEventObject>().Where(o => o.IsAlive && o.EObjRowId == EObjId.AkhMornFire).Select(fire => Flat(fire.Position));
+        => world.Children.OfType<SimEventObject>().Where(o => o.IsAlive && o.EObjRowId == EObjId.AkhMornFire).Select(fire => fire.Position.Flat());
 
     private Plan FlameLine()
     {
@@ -469,6 +469,4 @@ public sealed class DsrP6NidhoggHraesvelgrLpduAi : IScenarioAi<DsrP6NidhoggHraes
         var radians = 2f * MathF.PI * nth / of;
         return new Vector2(MathF.Sin(radians), -MathF.Cos(radians));
     }
-
-    private static Vector2 Flat(Vector3 at) => new(at.X, at.Z);
 }

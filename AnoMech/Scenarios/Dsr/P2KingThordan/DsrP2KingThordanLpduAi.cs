@@ -88,7 +88,7 @@ public sealed partial class DsrP2KingThordanLpduAi : IScenarioAi<DsrP2KingThorda
             if (world.Party.Get(role) is not { } member) continue;
             var spot = StartSpot(role);
             member.StopMoving();
-            member.SetPosition(new Placement(new Vector3(spot.X, 0f, spot.Y), 0f).Face(Vector3.Zero));
+            member.SetPosition(new Placement(spot.OnTheFloor(), 0f).Face(Vector3.Zero));
         }
     }
 
@@ -246,7 +246,7 @@ public sealed partial class DsrP2KingThordanLpduAi : IScenarioAi<DsrP2KingThorda
     private void Send(PartyRole role, Vector2 spot, float jitter, bool sprint = false)
     {
         sentTo[role] = spot;
-        if (sprint && !sprinted.Add(role)) world.Party.Living(role)?.MoveTo(new Vector3(spot.X, 0f, spot.Y), AiManager.SprintSpeed);
+        if (sprint && !sprinted.Add(role)) world.Party.Living(role)?.MoveTo(spot.OnTheFloor(), AiManager.SprintSpeed);
         else ai.Move(0f, () => AiMove.Single(role, spot), jitter, sprint: sprint);
     }
 
@@ -283,11 +283,9 @@ public sealed partial class DsrP2KingThordanLpduAi : IScenarioAi<DsrP2KingThorda
         given[role] = to;
     }
 
-    private static Vector2 Polar(float degrees, float radius) => Flat(DsrP2Constants.At(degrees, radius));
+    private static Vector2 Polar(float degrees, float radius) => DsrP2Constants.At(degrees, radius).Flat();
 
-    private static float Bearing(Vector2 spot) => DegreesOf(new Vector3(spot.X, 0f, spot.Y));
+    private static float Bearing(Vector2 spot) => DegreesOf(spot.OnTheFloor());
 
-    private static Vector2 Flat(Vector3 position) => new(position.X, position.Z);
-
-    private static Vector2 At(IPositioned? who) => who is null ? Vector2.Zero : Flat(who.Position);
+    private static Vector2 At(IPositioned? who) => who is null ? Vector2.Zero : who.Position.Flat();
 }

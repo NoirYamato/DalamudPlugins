@@ -73,7 +73,7 @@ public sealed partial class DsrP5KingThordanScenario
     // A human's client that reports no point for it is taken to have put it on the north one.
     private static bool Reaches(TopP6LimitBreakPress press, SimEnemy meteor) => press.Kind switch
     {
-        TopP6LimitBreakKind.Caster => Flat(press.GroundPoint ?? Direction.N.Apply(MeteorSpot), meteor.Position) <= CasterLimitBreakRadius + meteor.HitboxRadius,
+        TopP6LimitBreakKind.Caster => (press.GroundPoint ?? Direction.N.Apply(MeteorSpot)).FlatDistance(meteor.Position) <= CasterLimitBreakRadius + meteor.HitboxRadius,
         TopP6LimitBreakKind.PhysicalRanged => press.ResolvedFrom is { } from && InLine(from, meteor),
         TopP6LimitBreakKind.Melee => press.TargetId == (ulong)meteor.GameObjectId,
         _ => false,
@@ -87,8 +87,6 @@ public sealed partial class DsrP5KingThordanScenario
         var aside = MathF.Abs(to.X * ahead.Z - to.Z * ahead.X);
         return along >= -meteor.HitboxRadius && along <= RangedLimitBreakLength + meteor.HitboxRadius && aside <= RangedLimitBreakHalfWidth + meteor.HitboxRadius;
     }
-
-    private static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new(a.X, a.Z), new(b.X, b.Z));
 
     private void Destroy(int point)
     {

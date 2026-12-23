@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Game;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios.Dsr.P5DeathOfTheHeavens;
 
@@ -77,7 +78,7 @@ public sealed class DsrP1TheVaultState
     public Vector2 SpotAt(float degreesFromTheWall, float radius)
     {
         var at = At(degreesFromTheWall, radius);
-        return new Vector2(at.X, at.Z);
+        return at.Flat();
     }
 
     public PartyRole PartnerOf(PartyRole role) => PerRole.All.First(other => other != role && Markers[other] == Markers[role]);

@@ -258,7 +258,7 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
     private int? SideSignalledBy(PartyRole role, int order, IEnumerable<int> openSides)
     {
         if (world.Party.Get(role) is not { } member) return null;
-        var at = new Vector2(member.Position.X, member.Position.Z);
+        var at = member.Position.Flat();
         float DistanceTo(int side) => Vector2.Distance(at, new Vector2(SignalSpot(order, side).X, SignalSpot(order, side).Z));
         return openSides.Where(side => DistanceTo(side) <= ClaimRadius).OrderBy(DistanceTo).Cast<int?>().FirstOrDefault();
     }
@@ -326,7 +326,7 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
 
     private static Vector3 SoakForWheel(Vector3 tower, bool outside, bool fromNorthStack)
     {
-        var towerRadius = new Vector2(tower.X, tower.Z).Length();
+        var towerRadius = tower.Flat().Length();
         var radius = Math.Clamp(outside ? OutRadius : InRadius, towerRadius - TowerReach, towerRadius + TowerReach);
         var safe = outside ? radius > WheelEdge + WheelMargin : radius < WheelEdge - WheelMargin;
         var bearing = outside && fromNorthStack ? Math.Clamp(Compass.BearingOf(tower), -3f * MathF.PI / 4f, 3f * MathF.PI / 4f) : Compass.BearingOf(tower);
@@ -334,7 +334,7 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
     }
 
     private static Vector3 Beyond(Vector3 tower, float distance)
-        => At(Compass.BearingOf(tower), new Vector2(tower.X, tower.Z).Length() + distance);
+        => At(Compass.BearingOf(tower), tower.Flat().Length() + distance);
 
     private Vector3? FirstRoundWheel(PartyRole role, int wheel)
         => Order(role) == 3 && FirstRoundTower(role) is { } tower ? SoakForWheel(tower, OutAt(wheel), wheel == 0) : StackForWheel(wheel);
@@ -665,6 +665,6 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
         var spots = Enum.GetValues<PartyRole>().Select(role => (role, spot: at(role))).ToList();
         foreach (var (role, spot) in spots)
             if (spot is { } p) planned[role] = p;
-        return AiMove.Create(spots.Select(e => e.spot is { } p ? new Vector2(p.X, p.Z) : (Vector2?)null).ToArray()).NaturalOrder();
+        return AiMove.Create(spots.Select(e => e.spot is { } p ? p.Flat() : (Vector2?)null).ToArray()).NaturalOrder();
     }
 }

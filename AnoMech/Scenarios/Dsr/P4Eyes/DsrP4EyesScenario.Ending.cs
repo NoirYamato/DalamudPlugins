@@ -149,7 +149,7 @@ public sealed partial class DsrP4EyesScenario
         foreach (var role in PerRole.All)
         {
             if (party.Living(role) is not { } member) continue;
-            var spot = spots?[(int)role] is { } at ? new Vector3(at.X, 0f, at.Y) : Compass.Point((int)role, 6f);
+            var spot = spots?[(int)role] is { } at ? at.OnTheFloor() : Compass.Point((int)role, 6f);
             member.TeleportTo(new Placement(spot, 0f).Face(spot.X < -4f ? P4Geometry.RightEye : P4Geometry.LeftEye));
             Carry(member, P4StatusId.SoulOfFriendship, SoulsAt + P4Duration.Soul);
             Carry(member, P4StatusId.SoulOfDevotion, SoulsAt + P4Duration.Soul);

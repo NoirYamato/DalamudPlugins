@@ -110,6 +110,6 @@ public sealed class DsrP4Chains(SimWorld world)
 
     private float Apart(PartyRole one, PartyRole other)
         => world.Party.Get(one) is { } a && world.Party.Get(other) is { } b
-            ? Vector2.Distance(new Vector2(a.Position.X, a.Position.Z), new Vector2(b.Position.X, b.Position.Z))
+            ? a.Position.FlatDistance(b.Position)
             : MathF.Sqrt(float.MaxValue);
 }

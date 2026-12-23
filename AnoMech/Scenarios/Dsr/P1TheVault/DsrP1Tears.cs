@@ -51,19 +51,19 @@ public sealed class DsrP1Tears(SimWorld world)
         if (armed.Count == 0) return;
         for (var i = 0; i < armed.Count; i++)
             for (var j = i + 1; j < armed.Count; j++)
-                if (Apart(armed[i], armed[j]) <= P1Geometry.TearsLinkWithin && linked.Add((armed[i], armed[j])))
+                if (armed[i].Position.FlatDistance(armed[j].Position) <= P1Geometry.TearsLinkWithin && linked.Add((armed[i], armed[j])))
                     SetEachOtherOff(armed[i], armed[j]);
         foreach (var member in world.Party.ActiveMembers().ToList())
         {
             if (restingUntil.TryGetValue(member, out var until) && world.Events.Elapsed < until) continue;
-            if (armed.FirstOrDefault(tear => Apart(tear, member) <= P1Geometry.TearReach) is { } tear) ReachFor(member, tear);
+            if (armed.FirstOrDefault(tear => tear.Position.FlatDistance(member.Position) <= P1Geometry.TearReach) is { } tear) ReachFor(member, tear);
         }
     }
 
     // A Brightsphere as it appears; `sphere` is where it stands.
     public void MeetASphere(SimEnemy sphere)
     {
-        foreach (var tear in tears.Select(tear => tear.Actor).Where(tear => Apart(tear, sphere) <= P1Geometry.TearReach).ToList())
+        foreach (var tear in tears.Select(tear => tear.Actor).Where(tear => tear.Position.FlatDistance(sphere.Position) <= P1Geometry.TearReach).ToList())
         {
             world.Tether(tear, sphere, P1TetherId.Tear, duration: 1f);
             world.Events.Add(SphereSetsItOffAfter, () => tear.Cast(DsrP1Actions.PurgationOfABrightsphere));
@@ -82,7 +82,4 @@ public sealed class DsrP1Tears(SimWorld world)
         world.Tether(tear, member, P1TetherId.Tear, duration: 1f);
         world.Events.Add(StrikesAfterItsTether, () => tear.Cast(DsrP1Actions.DimensionalTorsion, member));
     }
-
-    private static float Apart(SimCharacter a, SimCharacter b)
-        => Vector2.Distance(new(a.Position.X, a.Position.Z), new(b.Position.X, b.Position.Z));
 }

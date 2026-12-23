@@ -152,7 +152,7 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
         if (state.StartsWith != DsrP1TheVaultPart.ShiningBlade) return;
         world.Events.Add(0f, () =>
         {
-            foreach (var spot in NorthBeams.Concat(SouthBeams)) tears.Open(OnTheWall(new Vector3(spot.X, 0f, spot.Y)), armed: true);
+            foreach (var spot in NorthBeams.Concat(SouthBeams)) tears.Open(OnTheWall(spot.OnTheFloor()), armed: true);
             foreach (var member in world.Party.ActiveMembers())
                 member.AddStatus(StatusId.MagicVulnerabilityUp, SlashesHitAt[1] + DsrP1Actions.SlashVulnerabilityLasts - clock.StartsAt);
         });

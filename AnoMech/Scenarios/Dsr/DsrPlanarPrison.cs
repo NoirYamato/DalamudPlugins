@@ -148,7 +148,7 @@ public static class DsrPlanarPrison
     {
         foreach (var member in world.Party.ActiveMembers())
         {
-            var away = Vector2.Distance(new(member.Position.X, member.Position.Z), new(to.X, to.Z));
+            var away = member.Position.FlatDistance(to);
             if (away > PulledTo) member.Push(member.Placement().Face(to).Rotation, away - PulledTo, PullLasts);
         }
     }

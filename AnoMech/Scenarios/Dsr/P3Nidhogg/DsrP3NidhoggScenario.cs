@@ -210,7 +210,7 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
         {
             if (world.Party.Living(role) is not { } member) continue;
             member.TeleportTo(spots?[slot] is { } spot
-                ? new Placement(new Vector3(spot.X, 0f, spot.Y), 0f).Face(Vector3.Zero)
+                ? new Placement(spot.OnTheFloor(), 0f).Face(Vector3.Zero)
                 : new Placement(Vector3.Zero, MathF.PI));
         }
         background.Arrive(alreadyThere: true);

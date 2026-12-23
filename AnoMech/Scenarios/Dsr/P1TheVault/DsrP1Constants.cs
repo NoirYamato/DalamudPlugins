@@ -96,10 +96,10 @@ public static class DsrP1Constants
     // Where a line from the middle through `player` meets the wall, which is where its tear opens.
     public static Vector3 OnTheWall(Vector3 player)
     {
-        var out_ = new Vector2(player.X, player.Z);
+        var out_ = player.Flat();
         if (out_.LengthSquared() < 1e-4f) out_ = new Vector2(0f, 1f);
         var spot = out_ * (P1Geometry.Wall / MathF.Max(MathF.Abs(out_.X), MathF.Abs(out_.Y)));
-        return new Vector3(spot.X, 0f, spot.Y);
+        return spot.OnTheFloor();
     }
 
     public static class P1Mitigation

@@ -97,5 +97,5 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
     // reach.
     private bool SwingsAtADragon(SimPlayer player)
         => Natives.PlayerInput.IsAutoAttacking && new[] { nidhogg, hraesvelgr }.Any(dragon => dragon is { Dead: false, Targetable: true }
-            && Between(player, dragon) <= AutoAttackHandler.ReachOf((JobId)player.ClassJob) + player.HitboxRadius + dragon.HitboxRadius);
+            && player.Position.FlatDistance(dragon.Position) <= AutoAttackHandler.ReachOf((JobId)player.ClassJob) + player.HitboxRadius + dragon.HitboxRadius);
 }

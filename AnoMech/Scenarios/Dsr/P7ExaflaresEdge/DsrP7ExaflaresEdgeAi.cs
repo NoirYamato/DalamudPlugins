@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game.Ai;
+using AnoMech.Core.Game;
 using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Scenarios.Dsr.P7ExaflaresEdge;
@@ -20,13 +21,13 @@ public sealed class DsrP7ExaflaresEdgeAi : IScenarioAi<DsrP7ExaflaresEdgeState>
         var safeStart = state.SafeExaflare.Start.Position;
 
         ai.Move(0.5f, () => StackAt(state.FlamesOfAscalon ? OutOfFlamesBesideSafeExaflare(safeStart) : Vector2.Zero), jitter: Jitter);
-        ai.Move(9.15f, () => StackAt(new Vector2(safeStart.X, safeStart.Z)), jitter: Jitter, arrivalTime: 10.87f);
+        ai.Move(9.15f, () => StackAt(safeStart.Flat()), jitter: Jitter, arrivalTime: 10.87f);
     }
 
     private static Vector2 OutOfFlamesBesideSafeExaflare(Vector3 safeStart)
     {
         var gap = new Direction(MathF.PI / 3f).Apply(Vector3.Normalize(safeStart) * OutOfFlamesRadius);
-        return new Vector2(gap.X, gap.Z);
+        return gap.Flat();
     }
 
     private static IAiMove StackAt(Vector2 centre) =>

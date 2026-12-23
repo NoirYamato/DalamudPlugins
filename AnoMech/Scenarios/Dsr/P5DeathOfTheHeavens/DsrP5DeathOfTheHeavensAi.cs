@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Game;
 using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Scenarios.Dsr.P5DeathOfTheHeavens;
@@ -174,5 +175,5 @@ public sealed class DsrP5DeathOfTheHeavensAi : IScenarioAi<DsrP5DeathOfTheHeaven
             : null;
 
     private static IAiMove ByRole(Func<PartyRole, Vector3?> at) =>
-        AiMove.Create(Enum.GetValues<PartyRole>().Select(role => at(role) is { } p ? new Vector2(p.X, p.Z) : (Vector2?)null).ToArray()).NaturalOrder();
+        AiMove.Create(Enum.GetValues<PartyRole>().Select(role => at(role) is { } p ? p.Flat() : (Vector2?)null).ToArray()).NaturalOrder();
 }

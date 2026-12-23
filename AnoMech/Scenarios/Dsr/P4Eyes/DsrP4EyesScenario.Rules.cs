@@ -94,7 +94,7 @@ public sealed partial class DsrP4EyesScenario
         {
             var reds = state.Chains.With(DsrP4Chain.Red).Where(role => party.Living(role) is not null).ToList();
             var burning = reds.Where(role => party.Living(role)!.HasStatus(StatusId.FireResistanceDownII)).ToList();
-            var free = reds.Except(burning).Where(role => DsrP4Orbs.Apart(orb, party.Living(role)!.Position) > P4Geometry.OrbRadius).ToList();
+            var free = reds.Except(burning).Where(role => orb.At.FlatDistance(party.Living(role)!.Position) > P4Geometry.OrbRadius).ToList();
             var why = free.Count > 0 ? $"; {Names(free)} had red and no burn, and stood elsewhere"
                 : !yellow && burning.Count > 0 ? $"; {Names(burning)} still burned and had passed the red chain to nobody"
                 : "";
@@ -178,7 +178,7 @@ public sealed partial class DsrP4EyesScenario
         return targets.OrderBy(target => target.Position.Z).ToList();
     }
 
-    private static float FromTheMiddle(SimCharacter member) => new Vector2(member.Position.X, member.Position.Z).Length();
+    private static float FromTheMiddle(SimCharacter member) => member.Position.Flat().Length();
 
     private void TickHealth()
     {

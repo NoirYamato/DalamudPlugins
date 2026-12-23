@@ -295,5 +295,5 @@ public sealed class DsrP1TheVaultLpduAi : IScenarioAi<DsrP1TheVaultState>
         ai.Move(0f, () => AiMove.Single(role, spot), jitter);
     }
 
-    private static Vector2 At(IPositioned? who) => who is null ? Vector2.Zero : new Vector2(who.Position.X, who.Position.Z);
+    private static Vector2 At(IPositioned? who) => who is null ? Vector2.Zero : who.Position.Flat();
 }
