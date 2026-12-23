@@ -312,16 +312,16 @@ public sealed class TopP1OmegaScenario : IScenario, IStartsFromAPart
         {
             var line = new Placement(Vector3.Zero, 0f).Face(target.Position);
             it.CastFromHelper(Actions.CondensedBeam, target, at: line);
-            var inIt = world.Party.Find.InsideRect(line, BeamHalfWidth, BeamLength).Where(Vulnerable).ToList();
+            var inIt = world.Party.Find.InsideRect(line, BeamHalfWidth, BeamLength);
             lines.Add(inIt);
             if (inIt.Count < P1Rules.BeamStack)
-                foreach (var member in inIt)
+                foreach (var member in inIt.Where(Vulnerable))
                     verdicts.Kill(member, Actions.CondensedBeam.ActionId,
                         $"each Condensed Wave Cannon Kyrios needs {P1Rules.BeamStack} in its line");
         }
-        foreach (var member in lines.SelectMany(line => line).GroupBy(m => m).Where(g => g.Count() > 1).Select(g => g.Key))
+        foreach (var member in lines.SelectMany(line => line.Where(Vulnerable)).GroupBy(m => m).Where(g => g.Count() > 1).Select(g => g.Key))
             verdicts.Kill(member, Actions.CondensedBeam.ActionId, "caught in two Condensed Wave Cannon Kyrios lines");
-        foreach (var member in lines.SelectMany(line => line).Where(holders.Contains))
+        foreach (var member in lines.SelectMany(line => line.Where(Vulnerable)).Where(holders.Contains))
             verdicts.Kill(member, Actions.CondensedBeam.ActionId,
                 "a Guided Missile Kyrios target in a Condensed Wave Cannon Kyrios line");
         verdicts.Deal();
@@ -389,15 +389,13 @@ public sealed class TopP1OmegaScenario : IScenario, IStartsFromAPart
         SetTheArenaPiece();
         if (state.StartsWith != TopP1OmegaPart.Pantokrator) return;
         var lastRound = TopP1OmegaState.Rounds - 1;
-        var lastSoak = TowersGoOffAt[lastRound] + Actions.StorageViolation.Timing.DamageDelay;
-        var lastBlast = BlastersAt[lastRound] + Actions.Blaster.Timing.DamageDelay;
         foreach (var seat in PerRole.All)
         {
             var n = state.ProgramLoopNumber(seat);
-            if (n == 4) Carry(seat, StatusId.TwiceComeRuin, lastSoak, P1Duration.Ruin);
+            if (n == 4) Carry(seat, StatusId.TwiceComeRuin, TowersGoOffAt[lastRound], P1Duration.Ruin);
             if (n != 2) continue;
-            Carry(seat, StatusId.TwiceComeRuin, lastBlast, P1Duration.Ruin);
-            Carry(seat, StatusId.HPPenalty, lastBlast, P1Duration.HpPenalty);
+            Carry(seat, StatusId.TwiceComeRuin, BlastersAt[lastRound], P1Duration.Ruin);
+            Carry(seat, StatusId.HPPenalty, BlastersAt[lastRound] + Actions.Blaster.Timing.DamageDelay, P1Duration.HpPenalty);
         }
     }
 

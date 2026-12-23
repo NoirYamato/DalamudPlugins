@@ -254,6 +254,18 @@ public class TopP1OmegaScenarioTests
             .TeleportAt(79.2f, to: new(0f, -18f))
             .ShouldKill(ActionId.CondensedWaveCannonKyrios, MeleeDpsA);
 
+    // A tank its invulnerability spares still makes up the three each beam's line needs.
+    [Test]
+    public void ATankUnderItsInvulnerabilityStillCountsInItsBeamsLine()
+    {
+        var run = Run(MainTank, stopAt: 100f, probe: p =>
+        {
+            if (p.Crossed(80f)) p.Member(MainTank)!.AddStatus(TankPresses.InvulnerabilityStatusOf(Holmgang)!.Value, 20f);
+        });
+
+        Assert.That(run.Passed, run.ToString);
+    }
+
     // ---- Wave Cannon
 
     [Test]
