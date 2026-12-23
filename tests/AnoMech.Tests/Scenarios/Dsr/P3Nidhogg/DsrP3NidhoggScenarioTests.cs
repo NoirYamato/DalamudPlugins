@@ -28,7 +28,7 @@ namespace AnoMech.Tests;
 //          (0,-8.6).
 //   58.46  Gnashing Wheel; 60.65 towers soaked by MT H1 H2; 61.47 Lashing Wheel. The round-3 lines
 //          are last aimed at 62.94 at MT (-8.1,-0.1), H1 (0,8.6), H2 (8.1,0.1), who leave at 63.0.
-//   69.60  Nidhogg faces M2 in the north stack; Drachenlance snapshots at 73.38.
+//   69.88  Nidhogg faces M2 in the north stack; Drachenlance snapshots at 73.38.
 //   79.82  Counted towers: NE (8,-8) R1 MT, SE (8,8) H2 M2, SW (-8,8) R2 OT, NW (-8,-8) M1 H1.
 //          Lines are last aimed at 82.12 at H1 (-9,-8.8), H2 (8.6,8.6), R2 (-8.4,8.7), who leave at 82.2.
 //   87.18  Soul Tether snapshots on MT (0.2,2.6), under Nidhogg, and OT (8,-8), under the clone.
@@ -128,6 +128,15 @@ public class DsrP3NidhoggScenarioTests
         Assert.That(marked, Is.EquivalentTo(AllBut(burning)));
     }
 
+    // R1 leaves the first round's east tower, and R2 its counted tower to the off tank alone.
+    [TestCase(39.50f, PhysRangedDps, 0f, -12f, "the east tower needed 1 and had nobody in it")]
+    [TestCase(79.60f, CasterDps, 0f, 0f, "the south-west tower needed 2 and had 1 in it")]
+    public void AShortTowerIsNamedWithWhatItNeeded(float leave, PartyRole soaker, float x, float z, string told)
+    {
+        var run = Play(soaker, _ => { }, takeovers: [new Takeover(leave, new(x, z))], stopAt: leave + 5f);
+        Assert.That(run.MechanicFailures.Select(failure => failure.Reason).Where(reason => reason.Contains("tower needed")), Is.EqualTo(new[] { told }));
+    }
+
     // Each jumper stays on the tower their own jump leaves, clear of the wheel before it.
     [TestCase(34.0f, RegenHealer, 0f, 6f)]
     [TestCase(43.4f, ShieldHealer, 7.8f, -7.9f)]
@@ -152,10 +161,20 @@ public class DsrP3NidhoggScenarioTests
     // H1 is the one bystander no longer burning by round 3. The stack it leaves is short for Eye,
     // but those deaths land after the wall.
     [Test]
-    public void ClippedByJumpIsThrownIntoTheWall()
-        => Nidhogg(RegenHealer)
-            .TeleportAt(54.2f, to: new(-7.2f, -1.5f))
-            .ShouldKill(TheEnvironment, RegenHealer);
+    public void ClippedByJumpIsThrownIntoTheWallAndToldOfTheJump()
+        => Assert.That(ToTheWall(RegenHealer, new Takeover(54.2f, new(-7.2f, -1.5f))), Does.Contain("clipped by someone else's jump"));
+
+    [Test]
+    public void AWalkOverTheEdgeIsNotPutDownToAJump()
+        => Assert.That(ToTheWall(RegenHealer, new Takeover(54.2f, new(-25f, 0f))), Does.Contain("Went past the arena's edge").And.Not.Contain("jump"));
+
+    private static string ToTheWall(PartyRole who, Takeover takeover)
+    {
+        var run = Play(who, _ => { }, takeovers: [takeover]);
+        var first = run.Deaths.FirstOrDefault() ?? throw new InvalidOperationException($"nobody died: {run}");
+        Assert.That((first.Role, first.ActionId), Is.EqualTo((who, (uint?)TheEnvironment)), run.ToString);
+        return first.Cause;
+    }
 
     // The player's knockback starts as the jump resolves, so the wall takes them before either hit
     // lands; H1 takes the second jump on the first one's vuln.
@@ -232,6 +251,31 @@ public class DsrP3NidhoggScenarioTests
             .FreezeAt(69.5f)
             .ShouldKill(ActionId.DrachenlanceCleave, MeleeDpsB);
 
+    // North from the third jumps' Eye on, then on the main tank from before his fourth swing until the cone's bar.
+    [Test]
+    public void HeTurnsToTheMainTankAfterTheDivesAndToTheConesTargetAtItsBar()
+    {
+        var off = new Dictionary<float, (float Tank, float Target)>();
+        Play(ShieldHealer, p =>
+        {
+            foreach (var at in new[] { 64.5f, 64.8f, 69.8f, 70f })
+                if (p.Crossed(at)) off[at] = (OffHeading(p, MainTank), OffHeading(p, MeleeDpsB));
+        }, stopAt: 70.1f);
+        Assert.Multiple(() =>
+        {
+            Assert.That(off[64.5f].Tank, Is.GreaterThan(0.5f), "before he turns");
+            Assert.That(off[64.8f].Tank, Is.LessThan(0.05f), "once he has");
+            Assert.That(off[69.8f].Tank, Is.LessThan(0.05f), "until the cone");
+            Assert.That(off[70f].Target, Is.LessThan(0.05f), "at the cone's bar");
+        });
+    }
+
+    private static float OffHeading(ScenarioProbe p, PartyRole role)
+    {
+        var to = At(p.Member(role)!) - At(Nidhogg(p)!);
+        return MathF.Abs(MathF.IEEERemainder(MathF.Atan2(to.X, to.Y) - Nidhogg(p)!.Rotation, MathF.Tau));
+    }
+
     // Everyone who soaked burns; the one who left lives with the Damage Down.
     [Test]
     public void AnUnderSoakedCountedTowerKillsEverySoaker()
@@ -257,7 +301,8 @@ public class DsrP3NidhoggScenarioTests
             .TeleportAt(87.1f, to: new(1f, 4f))
             .ShouldKill(ActionId.SoulTether, MainTank, OffTank);
 
-    // The off tank has the clone's tether from its strat, then crosses the other in front of the main tank.
+    // The off tank has the clone's tether from its strat, then crosses the other in front of the main tank, who would have
+    // it back given the time.
     [TestCase(false)]
     [TestCase(true)]
     public void ATankHoldingBothSoulTethersLivesOnlyUnderItsInvulnerability(bool invulnerable)
@@ -267,8 +312,8 @@ public class DsrP3NidhoggScenarioTests
         {
             var tank = p.Member(OffTank)!;
             if (invulnerable && p.Crossed(84.5f)) Press(p, HallowedGround);
-            if (p.Crossed(86.1f)) tank.SetPosition(new Vector3(0.1f, 0f, 1f));
-            if (p.Crossed(87.1f)) holds = Tethers(p).Count(tether => tether.B == tank);
+            if (p.Crossed(invulnerable ? 86.1f : 87.05f)) tank.SetPosition(new Vector3(0.1f, 0f, 1f));
+            if (p.Crossed(87.13f)) holds = Tethers(p).Count(tether => tether.B == tank);
             if (p.Crossed(88f)) tank.SetPosition(NorthOfHim);
         }, takeovers: [new Takeover(84.4f, null)]);
 
@@ -336,11 +381,45 @@ public class DsrP3NidhoggScenarioTests
         Assert.That(seats.Select(seat => seat.IsTank()), Is.All.False);
     }
 
+    // Nobody soaks where a tether's line would run, whichever tower it comes from and whoever it is on, so it stays there
+    // until somebody crosses it.
+    [Test]
+    public void ASoulTetherComesUpOnTheOneRolledWithNobodyInItsWay([Values(LpduStrat, NaStrat)] int strat, [Range(0, 3)] int shape)
+    {
+        var lost = new List<string>();
+        foreach (var seed in Enumerable.Range(1, 12))
+            ScenarioRun.Execute(typeof(DsrP3NidhoggScenario), strat, seed, new ScenarioRunOptions
+            {
+                StopAt = 13f,
+                Overrides = o =>
+                {
+                    ((DsrP3NidhoggStateOverrides)o).StartFrom = DsrP3NidhoggPart.Drachenlance;
+                    ((DsrP3NidhoggStateOverrides)o).CounterTowerShape = shape;
+                },
+                Probe = p =>
+                {
+                    if (!p.Crossed(80.2f - DsrP3NidhoggParts.FightClock(DsrP3NidhoggPart.Drachenlance))) return;
+                    foreach (var (tether, rolled) in Tethers(p).Zip([State(p).NidhoggsTetherOn, State(p).ClonesTetherOn]))
+                        if (tether.B != p.Member(rolled)) lost.Add($"seed {seed}: {rolled}'s, tower {State(p).TetherTower}, {string.Join("-", State(p).CounterTowerSoakers)}");
+                },
+            });
+        Assert.That(lost, Is.Empty, () => string.Join(Environment.NewLine, lost));
+    }
+
     [Test]
     public void TheSecondDrachenlanceKillsAMainTankWhoStaysSouth()
         => Nidhogg(MainTank)
             .FreezeAt(107.9f)
             .ShouldKill(ActionId.DrachenlanceCleave, MainTank);
+
+    [TestCase(MeleeDpsB, 69.5f, "in front of Nidhogg for Drachenlance")]
+    [TestCase(MainTank, 107.9f, "it always goes due south")]
+    public void EachDrachenlanceSaysWhereItGoes(PartyRole caught, float freeze, string told)
+    {
+        var run = Play(caught, _ => { }, takeovers: [new Takeover(freeze, null)]);
+        Assert.That(run.Deaths.Select(death => death.Role), Is.EqualTo(new[] { caught }), run.ToString);
+        Assert.That(run.Deaths[0].Cause, Does.Contain(told));
+    }
 
     // A main tank who holds him north turns him north, but not for the second Drachenlance.
     [Test]
@@ -411,7 +490,7 @@ public class DsrP3NidhoggScenarioTests
         });
     }
 
-    // His bar shows for the two seconds before he falls, and his music stops as he is about to.
+    // His bar shows for the two seconds before he falls, and his music stops with it.
     [Test]
     public void HeFallsTwoSecondsIntoHisEnrage()
     {
@@ -431,7 +510,7 @@ public class DsrP3NidhoggScenarioTests
             Assert.That(up, Is.EqualTo(new[] { true, false }));
             Assert.That(timeline.Rows.Where(r => r["kind"] == "bgm").Select(r => (r["id"], r["detail"])),
                 Is.EqualTo(new[] { ("922", "seconds_in=0.84"), ("1", "switch") }));
-            Assert.That(Times(timeline, "bgm", 1), Is.EqualTo(new[] { 113.14f }).Within(0.06f));
+            Assert.That(Times(timeline, "bgm", 1), Is.EqualTo(new[] { 115.15f }).Within(0.06f));
         });
     }
 
@@ -449,26 +528,31 @@ public class DsrP3NidhoggScenarioTests
 
     [TestCase(DsrP3NidhoggPart.DiveFromGrace)]
     [TestCase(DsrP3NidhoggPart.LastStand)]
-    public void TwoPairsOfDragonsFightEachOtherFarToTheSouthOutOfReach(DsrP3NidhoggPart part)
+    public void SixPairsStandToTheSouthOutOfReachAndAllButTheNearestFight(DsrP3NidhoggPart part)
     {
-        List<SimEnemy> dragons = [];
+        List<SimEnemy> fighters = [];
+        HashSet<string> swung = [];
         var run = Play(CasterDps, p =>
         {
-            if (p.Crossed(9f)) dragons = p.World.Children.OfType<SimEnemy>().Where(enemy => enemy.BNpcBaseId is 13564 or 13568 or 13569).ToList();
+            if (p.Crossed(9f)) fighters = p.World.Children.OfType<SimEnemy>().Where(enemy => enemy.BNpcBaseId is >= 13563 and <= 13570).ToList();
+            if (p.Crossed(9f)) swung = p.Fake.Timeline.Rows.Where(r => r["kind"] == "ability" && r["id"] == "870").Select(r => r["actor"]).ToHashSet();
         }, o => o.StartFrom = part);
 
         Assert.That(run.Passed, run.ToString);
-        Assert.That(dragons.Select(dragon => (dragon.BNpcBaseId, dragon.Targetable, dragon.InEnemyList)).Order(),
-            Is.EqualTo(new[] { (13564u, false, false), (13564u, false, false), (13568u, false, false), (13569u, false, false) }));
-        Assert.That(dragons.Select(dragon => dragon.Position.Z), Is.All.GreaterThan(70f));
+        Assert.That(fighters.Select(fighter => fighter.BNpcBaseId).Order(),
+            Is.EqualTo(new uint[] { 13563, 13563, 13563, 13564, 13564, 13564, 13565, 13566, 13567, 13568, 13569, 13570 }));
+        Assert.That(fighters.Select(fighter => fighter.Targetable || fighter.InEnemyList), Is.All.False);
+        Assert.That(fighters.Select(fighter => fighter.Position.Z), Is.All.GreaterThan(35f));
+        Assert.That(swung, Has.Count.EqualTo(10));
     }
 
-    private sealed record Standing(Vector2[] Spots, float[] Burns, float Rotation, bool Targetable);
+    private sealed record Standing(Vector2[] Spots, float[] Burns, float Rotation, bool Targetable, (Vector2 At, float Facing)[] Clones);
 
     private static Standing AsItStands(ScenarioProbe p) => new(
         PerRole.All.Select(role => At(p.Member(role)!)).ToArray(),
         PerRole.All.Select(role => p.Member(role)!.ActiveStatusSnapshot.Where(s => s.StatusId == StatusId.FireResistanceDownII).Select(s => s.RemainingTime).FirstOrDefault()).ToArray(),
-        Nidhogg(p)!.Rotation, Nidhogg(p)!.Targetable);
+        Nidhogg(p)!.Rotation, Nidhogg(p)!.Targetable,
+        Clones(p).Where(clone => clone.InEnemyList).OrderBy(clone => At(clone).X).Select(clone => (At(clone), clone.Rotation)).ToArray());
 
     [Test]
     public void ALaterStartStandsAsAWholeRunDoesThen([Values(DsrP3NidhoggPart.Drachenlance, DsrP3NidhoggPart.LastStand)] DsrP3NidhoggPart part,
@@ -489,7 +573,26 @@ public class DsrP3NidhoggScenarioTests
             }
             Assert.That(MathF.IEEERemainder(later.Rotation - whole.Rotation, MathF.Tau), Is.Zero.Within(0.1f), "Nidhogg's heading");
             Assert.That((later.Targetable, whole.Targetable), Is.EqualTo((true, true)));
+            Assert.That(later.Clones, Has.Length.EqualTo(whole.Clones.Length), "clones standing");
+            foreach (var (mine, theirs) in later.Clones.Zip(whole.Clones))
+            {
+                Assert.That(Vector2.Distance(mine.At, theirs.At), Is.LessThan(0.5f), "where a clone stands");
+                Assert.That(MathF.IEEERemainder(mine.Facing - theirs.Facing, MathF.Tau), Is.Zero.Within(0.35f), "a clone's heading");
+            }
         });
+    }
+
+    // The third dive's, seen at its towers until they leave as Drachenlance begins.
+    [Test]
+    public void TheDrachenlanceStartShowsTheThreeClonesYetToLeaveTheirTowers()
+    {
+        var (shown, listed) = (0, -1);
+        Play(ShieldHealer, p =>
+        {
+            if (p.Crossed(1.9f)) shown = Clones(p).Count(clone => clone.InEnemyList && clone.Proxy is { IsDrawObjectVisible: true });
+            if (p.Crossed(2.1f)) listed = Clones(p).Count(clone => clone.InEnemyList);
+        }, o => o.StartFrom = DsrP3NidhoggPart.Drachenlance, stopAt: 2.2f);
+        Assert.That((shown, listed), Is.EqualTo((3, 0)));
     }
 
     private static ScenarioRun Play(PartyRole player, Action<ScenarioProbe> probe, Action<DsrP3NidhoggStateOverrides>? tweak = null, int strat = NaStrat,

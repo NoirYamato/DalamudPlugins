@@ -30,9 +30,15 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
     private const float JumpRadius = 7.5f;
     private const float SecondJumpRadius = 11f;
     private const float TowerReach = 4f;
+    private const float ClearOfSoakedTower = 5.6f;
+    private const float ClearSpotRings = 0.25f;
+    private const float WholeStackWithin = 6f;
     private const float DiveBaitBeyondTower = 1f;
     private const float SecondTowerSoakBeyond = 3f;
     private const float CounterBaitBeyondTower = 1f;
+    private const float HomeSoakBeyondTower = 1.2f;
+    private const float SoakBesideTower = 3f;
+    private const float FourthSoakAskew = 2.4f;
     private const float NorthSwingRadius = 7.5f;
     private const float IdleRadius = 4f;
     private const float CleaveDodgeRadius = 6f;
@@ -40,8 +46,16 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
     private const float BothCirclesWithin = 6f;
     private const float OffAnInvulnerableTank = 7.5f;
     private const float SwapsTethersFrom = 83.7f;
+    private const float SeesWhereATankStandsFrom = 82.5f;
+    private const float AtATethersSource = 4f;
+    private const float WatchesTethersFrom = 80.9f;
+    private const float WatchesTethersUntil = 87f;
+    private const float WatchesTethersEvery = 0.3f;
+    private const float SameSpotWithin = 0.4f;
+    private const float ClearOfSoulTether = 5.6f;
     private const float AfterDivesRadius = 7f;
-    private const float SideIdleRadius = 8f;
+    private const float SideIdleRadius = 9.5f;
+    private const float TetherCarrierRadius = 7f;
     private const float FirstSignalRadius = 6f;
     private const float SecondSignalRadius = 8f;
     private const float ThirdSignalRadius = 11f;
@@ -52,6 +66,7 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
     private const float BaiterLeavesWithin = 0.3f;
     private const float LineMargin = 0.5f;
     private const float LineExitMargin = 1.5f;
+    private const float DodgesWithin = 12f;
     private const float DodgeCheckInterval = 0.2f;
     private const float DodgeUntil = 90f;
     private const float ArenaHalfWidth = 20f;
@@ -137,6 +152,7 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
         clock.Add(42.9f, () => FaceArrowJumpers(2));
         moves.Move(43.5f, () => ByRole(SecondRoundSoaks), arrivalTime: 49.6f);
         moves.Move(47.1f, () => ByRole(role => Order(role) == 3 ? JumpSpot(role) : null), arrivalTime: 53.7f);
+        moves.Move(50.2f, () => ByRole(role => WaitsOutSecondTowers(role) && StackClearOfSecondTowers() != Stack() ? Stack() : null));
         moves.Move(52.7f, () => ByRole(role => IsSideFirst(role) ? Stack() : null), arrivalTime: 54.8f);
         clock.Add(53.9f, () => FaceArrowJumpers(3));
         moves.Move(55.1f, () => ByRole(role => ThirdRoundWheel(role, 2)), arrivalTime: 58.2f);
@@ -147,19 +163,21 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
         moves.Move(63.7f, () => ByRole(role => role == PartyRole.MainTank && ThirdRoundTower(role) is null ? EastSwingSpot : null), arrivalTime: 65.6f);
         moves.Move(63.7f, () => ByRole(role => role != PartyRole.MainTank && ThirdRoundTower(role) is null ? Stack() : null), arrivalTime: 67.5f);
 
-        moves.Move(70.1f, () => ByRole(role => role == PartyRole.MainTank ? null : BehindNidhogg()), arrivalTime: 73.0f);
-        moves.Move(70.2f, () => ByRole(role => role == PartyRole.MainTank ? BehindNidhogg() : null), arrivalTime: 73.0f);
+        moves.Move(70.6f, () => ByRole(role => role == PartyRole.MainTank ? null : BehindNidhogg()), arrivalTime: 73.0f);
+        moves.Move(70.7f, () => ByRole(role => role == PartyRole.MainTank ? BehindNidhogg() : null), arrivalTime: 73.0f);
         moves.Move(73.8f, () => ByRole(HomeCounterTowerSpot));
-        moves.Move(75.6f, () => ByRole(CounterTowerSoak), arrivalTime: 79.8f);
+        moves.Move(75.6f, () => ByRole(GoToAnotherCounterTower), sprint: true);
         moves.Move(80.2f, () => ByRole(CounterBait), arrivalTime: 81.7f);
-        moves.Move(80.2f, () => ByRole(CarryTetherOrWait));
-        moves.Move(80.6f, () => ByRole(TanksTakeTethers));
+        moves.Move(80.2f, () => ByRole(role => HoldsASoulTether(world.Party.Get(role)) ? WaitAtOwnSide(role) : null));
+        moves.Move(80.7f, () => ByRole(TanksTakeTethers));
+        moves.Move(81.0f, () => ByRole(WaitAtOwnSide));
         moves.Move(81.4f, () => ByRole(TanksTakeTethers));
         moves.Move(82.2f, () => ByRole(LeaveCounterBait));
         moves.Move(82.6f, () => ByRole(TanksTakeTethers));
         moves.Move(83.8f, () => ByRole(TanksTakeTethers));
         moves.Move(85.0f, () => ByRole(TanksTakeTethers));
         moves.Move(86.0f, () => ByRole(TanksTakeTethers));
+        clock.Add(WatchesTethersFrom, KeepUpWithAHumanTank);
         clock.Add(86.8f, InvulnerableInBothCircles);
         moves.Move(87.4f, () => ByRole(role => LastStandSpots[role]));
         moves.Move(108.1f, () => ByRole(role => role == PartyRole.MainTank ? OutOfTheSouth : null));
@@ -170,8 +188,6 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
     public IReadOnlyList<PartyRole> LastDiveSoakers() => PerRole.All.Where(role => ThirdRoundTower(role) is not null).ToList();
 
     private int Order(PartyRole role) => state.Order[role];
-
-    private static bool IsTank(PartyRole role) => role is PartyRole.MainTank or PartyRole.OffTank;
 
     private static Vector3 At(float bearing, float radius) => Compass.AtBearing(bearing, radius);
 
@@ -331,8 +347,20 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
     private Vector3? SecondRoundSoaks(PartyRole role)
     {
         if (IsSideFirst(role)) return SecondRoundTower(role) is { } tower ? Beyond(tower, SecondTowerSoakBeyond) : Stack();
-        return Order(role) == 2 ? Stack() : null;
+        var clear = StackClearOfSecondTowers();
+        return Order(role) == 2 || (WaitsOutSecondTowers(role) && clear != Stack()) ? clear : null;
     }
+
+    private bool WaitsOutSecondTowers(PartyRole role) => Order(role) == 2 || (Order(role) == 1 && !IsSideFirst(role));
+
+    private Vector3 StackClearOfSecondTowers()
+    {
+        var towers = DiveTowers(2).ToList();
+        return NearestFirst(Stack(), WholeStackWithin).Where(spot => towers.All(tower => Vector3.Distance(spot, tower) >= ClearOfSoakedTower)).Cast<Vector3?>().FirstOrDefault() ?? Stack();
+    }
+
+    private static IEnumerable<Vector3> NearestFirst(Vector3 center, float within)
+        => Enumerable.Range(0, (int)(within / ClearSpotRings)).SelectMany(ring => Enumerable.Range(0, 16).Select(way => center + At(way * MathF.PI / 8f, ring * ClearSpotRings)));
 
     private Vector3? ThirdRoundWheel(PartyRole role, int wheel)
         => ThirdRoundTower(role) is { } tower ? SoakForWheel(tower, OutAt(wheel), wheel == 2) : StackForWheel(wheel);
@@ -351,13 +379,26 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
         }
     }
 
-    private Vector3? CounterTowerSoak(PartyRole role)
+    private Vector3? GoToAnotherCounterTower(PartyRole role)
     {
         if (counterTower.Count == 0) AssignCounterTowers();
-        return DsrP3NidhoggState.CounterTower(counterTower[role]);
+        var tower = counterTower[role];
+        if (tower == HomeCounterTower[role]) return null;
+        var fourth = counterTower.Any(other => other.Value == tower && other.Key < role && HomeCounterTower[other.Key] != tower);
+        return SoakSpot(role, tower, fourth);
     }
 
-    private static Vector3? HomeCounterTowerSpot(PartyRole role) => DsrP3NidhoggState.CounterTower(HomeCounterTower[role]);
+    private static Vector3? HomeCounterTowerSpot(PartyRole role) => SoakSpot(role, HomeCounterTower[role], fourth: false);
+
+    private static Vector3 SoakSpot(PartyRole role, int tower, bool fourth)
+    {
+        var center = DsrP3NidhoggState.CounterTower(tower);
+        var outward = Vector3.Normalize(center);
+        var towardOwnSide = new Vector3(MathF.Sign(center.X), 0f, -MathF.Sign(center.Z)) / MathF.Sqrt(2f);
+        if (fourth) return center + (outward - towardOwnSide) * FourthSoakAskew;
+        if (HomeCounterTower[role] != tower) return center - towardOwnSide * SoakBesideTower;
+        return role.IsTank() || IsMelee(role) ? center + towardOwnSide * SoakBesideTower : center + outward * HomeSoakBeyondTower;
+    }
 
     private static int NearestCounterTower(Vector3 position)
         => Enumerable.Range(0, 4).MinBy(i => Vector3.DistanceSquared(DsrP3NidhoggState.CounterTower(i), position));
@@ -369,7 +410,7 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
         var leavers = new List<PartyRole>();
         for (var tower = 0; tower < 4; tower++)
             if (soakers[tower] == 1)
-                leavers.Add(HomeCounterTower.First(e => e.Value == tower && (IsTank(e.Key) || IsMelee(e.Key))).Key);
+                leavers.Add(HomeCounterTower.First(e => e.Value == tower && (e.Key.IsTank() || IsMelee(e.Key))).Key);
         var openings = Enumerable.Range(0, 4).SelectMany(t => Enumerable.Repeat(t, Math.Max(0, soakers[t] - 2))).ToList();
         foreach (var leaver in leavers)
         {
@@ -386,7 +427,7 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
 
     private Vector3? CounterBait(PartyRole role)
     {
-        if (IsTank(role)) return null;
+        if (role.IsTank()) return null;
         if (counterBait.Count == 0) AssignCounterBaits();
         if (!counterBait.TryGetValue(role, out var bait)) return null;
         sentTo[role] = bait;
@@ -401,12 +442,14 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
         return spot;
     }
 
-    private Vector3? CarryTetherOrWait(PartyRole role)
+    private Vector3? WaitAtOwnSide(PartyRole role)
     {
-        if (IsTank(role)) return null;
+        if (role.IsTank()) return null;
         if (counterBait.Count == 0) AssignCounterBaits();
         if (counterBait.ContainsKey(role)) return null;
-        var spot = OwnCounterTowerSide(role);
+        var side = OwnCounterTowerSide(role);
+        var spot = HoldsASoulTether(world.Party.Get(role)) ? side * (TetherCarrierRadius / SideIdleRadius) : side;
+        if (sentTo.TryGetValue(role, out var sent) && sent == spot) return null;
         sentTo[role] = spot;
         return spot;
     }
@@ -418,9 +461,9 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
         var spots = Enumerable.Range(0, 4).Where(t => t != tethered)
             .Select(t => At(Compass.BearingOf(DsrP3NidhoggState.CounterTower(t)), DsrP3NidhoggState.CounterTowerRadius + CounterBaitBeyondTower)).ToList();
         foreach (var (role, home) in HomeCounterTower)
-            if (!IsTank(role) && !IsMelee(role) && home != tethered && world.Party.Get(role) is { } member && member.IsAlive())
+            if (!role.IsTank() && !IsMelee(role) && home != tethered && world.Party.Get(role) is { } member && member.IsAlive())
                 counterBait[role] = spots.MinBy(spot => Vector3.Distance(spot, DsrP3NidhoggState.CounterTower(home)));
-        var candidates = Enum.GetValues<PartyRole>().Where(r => !IsTank(r) && world.Party.Get(r) is { } m && m.IsAlive()).ToList();
+        var candidates = Enum.GetValues<PartyRole>().Where(r => !r.IsTank() && world.Party.Get(r) is { } m && m.IsAlive()).ToList();
         var pairs = spots.SelectMany(spot => candidates.Select(role => (spot, role, distance: Vector3.Distance(SoakingAt(role), spot))))
             .OrderBy(p => p.distance).ThenBy(p => p.role);
         foreach (var (spot, role, _) in pairs)
@@ -431,26 +474,63 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
     private Vector3 SoakingAt(PartyRole role)
         => IsHumanDriven(role) ? world.Party.Get(role)!.Position : DsrP3NidhoggState.CounterTower(counterTower[role]);
 
-    private Vector3? TanksTakeTethers(PartyRole role) => IsTank(role) ? TakeTether(role) : null;
+    private Vector3? TanksTakeTethers(PartyRole role)
+        => role.IsTank() && !(heldOutOfLines.Contains(role) && HoldsASoulTether(world.Party.Get(role))) ? TakeTether(role) : null;
+
+    private static PartyRole OtherTank(PartyRole tank) => tank == PartyRole.MainTank ? PartyRole.OffTank : PartyRole.MainTank;
 
     private Vector3? TakeTether(PartyRole role)
     {
-        if (state.SoulTethers.Count < 2) return role == PartyRole.MainTank ? UnderNidhogg : null;
-        var other = role == PartyRole.MainTank ? PartyRole.OffTank : PartyRole.MainTank;
-        var human = IsHumanDriven(other) ? world.Party.Get(other) : null;
+        if (state.SoulTethers.Count < 2 || world.Party.Get(role) is not { } tank) return role == PartyRole.MainTank ? UnderNidhogg : null;
+        var other = OtherTank(role);
         var mine = role == PartyRole.MainTank ? 0 : 1;
-        if (human is not null && Holds(human, mine))
+        if (IsHumanDriven(other) && world.Party.Get(other) is { } human)
         {
-            var both = Holds(human, 1 - mine);
-            if (both && TankPresses.InvulnerabilityUp(human)) return OffFrom(human, role);
-            if (!both && clock.Now >= SwapsTethersFrom) mine = 1 - mine;
+            if (Holds(human, 0) && Holds(human, 1))
+            {
+                if (TankPresses.InvulnerabilityUp(human)) return OffFrom(human, role);
+                mine = FromHere(0) <= FromHere(1) ? 0 : 1;
+            }
+            else if (Holds(human, mine) ? Holds(tank, 1 - mine) || clock.Now >= SwapsTethersFrom : ComesFor(human, mine)) mine = 1 - mine;
         }
-        var (source, tether) = state.SoulTethers[mine];
-        if (tether.B is { } holder && ReferenceEquals(holder, world.Party.Get(role))) return mine == 0 ? UnderNidhogg : source.Position;
-        var toward = tether.B is { } current ? HeadingFor(current) - source.Position : Vector3.Zero;
-        toward.Y = 0f;
-        return toward.LengthSquared() < 0.01f ? source.Position : source.Position + Vector3.Normalize(toward) * InterceptDistance;
+        return Holds(tank, mine) ? WhereItIsTaken(mine) : InterceptSpot(mine);
+
+        float FromHere(int tether) => Vector3.Distance(tank.Position, InterceptSpot(tether));
     }
+
+    private bool ComesFor(SimCharacter human, int tether)
+    {
+        if (clock.Now < SeesWhereATankStandsFrom || Holds(human, 1 - tether)) return false;
+        var from = Vector3.Distance(human.Position, state.SoulTethers[tether].Source.Position);
+        return from < AtATethersSource && from < Vector3.Distance(human.Position, state.SoulTethers[1 - tether].Source.Position);
+    }
+
+    private Vector3 InterceptSpot(int index)
+    {
+        var (source, tether) = state.SoulTethers[index];
+        var toward = tether.B is { } holder ? HeadingFor(holder) - source.Position : Vector3.Zero;
+        toward.Y = 0f;
+        var length = toward.Length();
+        return length < 0.1f ? source.Position : source.Position + toward / length * MathF.Min(InterceptDistance, length / 2f);
+    }
+
+    private void KeepUpWithAHumanTank()
+    {
+        foreach (var role in new[] { PartyRole.MainTank, PartyRole.OffTank })
+        {
+            if (world.Party.Get(role) is not { } tank || !tank.IsAlive() || !world.Party.IsBotDriven(tank) || !IsHumanDriven(OtherTank(role))) continue;
+            if (TakeTether(role) is not { } spot || Vector3.Distance(planned.GetValueOrDefault(role), spot) < SameSpotWithin) continue;
+            planned[role] = spot;
+            if (!heldOutOfLines.Contains(role)) tank.MoveTo(spot, AiManager.SprintSpeed);
+        }
+        if (clock.Now + WatchesTethersEvery < WatchesTethersUntil) world.Events.Add(WatchesTethersEvery, KeepUpWithAHumanTank);
+    }
+
+    private bool HoldsASoulTether(SimCharacter? member) => member is not null && state.SoulTethers.Any(tether => ReferenceEquals(tether.Tether.B, member));
+
+    private bool GoesForASoulTether(PartyRole role, SimCharacter bot)
+        => role.IsTank() && state.SoulTethers.Count == 2 && !HoldsASoulTether(bot)
+           && !(world.Party.Get(OtherTank(role)) is { } other && Holds(other, 0) && Holds(other, 1) && TankPresses.InvulnerabilityUp(other));
 
     private bool Holds(SimCharacter member, int tether) => ReferenceEquals(state.SoulTethers[tether].Tether.B, member);
 
@@ -500,17 +580,16 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
             if (world.Party.Get(role) is not { } bot || !bot.IsAlive() || !world.Party.IsBotDriven(bot)) continue;
             var here = bot.Position;
             var destination = planned.GetValueOrDefault(role, here);
-            if (InLine(live, here, LineMargin) is { } standingIn)
-            {
-                if (InLine(live, destination, LineMargin) is null) ResumeIfHeld(role, bot, destination);
-                else HoldAt(role, bot, ClearOfLine(standingIn, here));
-            }
-            else if (InLine(live, destination, LineMargin) is not null || PathCrossesLine(live, here, destination))
+            var freeToGo = Clear(destination) && (InLine(live, here, LineMargin) is not null || !PathCrossesLine(live, here, destination));
+            if (live.Count == 0 || freeToGo || GoesForASoulTether(role, bot)) ResumeIfHeld(role, bot, destination);
+            else if (Clear(here))
             {
                 heldOutOfLines.Add(role);
                 bot.StopMoving();
             }
-            else ResumeIfHeld(role, bot, destination);
+            else HoldAt(role, bot, ClearSpot(here, live, role));
+
+            bool Clear(Vector3 spot) => InLine(live, spot, LineMargin) is null && (role.IsTank() || ClearOfSoulTethers(spot, role));
         }
 
         if (clock.Now + DodgeCheckInterval < DodgeUntil) world.Events.Add(DodgeCheckInterval, DodgeGeirskogulLines);
@@ -547,15 +626,43 @@ public sealed class DsrP3NidhoggAi(DsrP3NidhoggAi.ArrowFacing arrowFacing) : ISc
         return false;
     }
 
-    private static Vector3 ClearOfLine((Vector3 Origin, Vector3 Direction) line, Vector3 point)
+    private Vector3 ClearSpot(Vector3 here, List<(Vector3 Origin, Vector3 Direction)> lines, PartyRole role)
+    {
+        var standingIn = InLine(lines, here, LineMargin);
+        var beside = standingIn is { } line ? ClearOfLine(line, here, lines) : here;
+        if (InLine(lines, beside, LineMargin) is null && ClearOfSoulTethers(beside, role)) return beside;
+        return NearestFirst(here, DodgesWithin)
+            .Where(spot => MathF.Max(MathF.Abs(spot.X), MathF.Abs(spot.Z)) <= ArenaHalfWidth && InLine(lines, spot, LineExitMargin) is null
+                           && ClearOfSoulTethers(spot, role) && (standingIn is not null || !PathCrossesLine(lines, here, spot)))
+            .Cast<Vector3?>().FirstOrDefault() ?? beside;
+    }
+
+    private static Vector3 ClearOfLine((Vector3 Origin, Vector3 Direction) line, Vector3 point, List<(Vector3 Origin, Vector3 Direction)> lines)
     {
         var offset = point - line.Origin;
         var along = offset.X * line.Direction.X + offset.Z * line.Direction.Z;
-        var side = offset.X * line.Direction.Z - offset.Z * line.Direction.X >= 0f ? 1f : -1f;
-        var normal = new Vector3(line.Direction.Z, 0f, -line.Direction.X) * side;
-        var spot = line.Origin + line.Direction * along + normal * (GeirskogulHalfWidth + LineExitMargin);
-        return new Vector3(Math.Clamp(spot.X, -ArenaHalfWidth, ArenaHalfWidth), 0f, Math.Clamp(spot.Z, -ArenaHalfWidth, ArenaHalfWidth));
+        var nearer = offset.X * line.Direction.Z - offset.Z * line.Direction.X >= 0f ? 1f : -1f;
+        return new[] { Beside(nearer), Beside(-nearer) }.OrderBy(spot => InLine(lines, spot, LineMargin) is null ? 0 : 1).First();
+
+        Vector3 Beside(float side)
+        {
+            var spot = line.Origin + line.Direction * along + new Vector3(line.Direction.Z, 0f, -line.Direction.X) * (side * (GeirskogulHalfWidth + LineExitMargin));
+            return new Vector3(Math.Clamp(spot.X, -ArenaHalfWidth, ArenaHalfWidth), 0f, Math.Clamp(spot.Z, -ArenaHalfWidth, ArenaHalfWidth));
+        }
     }
+
+    private bool ClearOfSoulTethers(Vector3 spot, PartyRole role)
+    {
+        if (state.SoulTethers.Count < 2) return true;
+        return Enumerable.Range(0, 2).All(tether => (role.IsTank() ? HeldBy(OtherTank(role), tether) : TankHolding(tether) ?? WhereItIsTaken(tether)) is not { } goesOff
+                                                    || Vector3.Distance(spot, goesOff) >= ClearOfSoulTether);
+    }
+
+    private Vector3? TankHolding(int tether) => HeldBy(PartyRole.MainTank, tether) ?? HeldBy(PartyRole.OffTank, tether);
+
+    private Vector3? HeldBy(PartyRole role, int tether) => world.Party.Get(role) is { } member && Holds(member, tether) ? member.Position : null;
+
+    private Vector3 WhereItIsTaken(int tether) => tether == 0 ? UnderNidhogg : state.SoulTethers[tether].Source.Position;
 
     private IAiMove ByRole(Func<PartyRole, Vector3?> at)
     {

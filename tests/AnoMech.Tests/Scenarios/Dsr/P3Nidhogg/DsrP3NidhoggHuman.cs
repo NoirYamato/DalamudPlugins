@@ -14,8 +14,8 @@ namespace AnoMech.Tests;
 public enum DsrP3HumanPace { Walking, Sprinting }
 
 // Where a tank takes the Soul Tether its bot would: the main tank's under Nidhogg and the off tank's under the add, or
-// either of them in the middle under its invulnerability.
-public enum DsrP3HumanSoulTether { Apart, Invulnerable }
+// each the other's, or either of them in the middle under its invulnerability.
+public enum DsrP3HumanSoulTether { Apart, Swapped, Invulnerable }
 
 // How a scripted human plays its seat against Nidhogg: its pace, how late it reacts to what it sees, how far off its spots
 // it stands, a yalm toward `AsideBearing` when `Aside` is one, which of its number's sides it goes to while the numbers
@@ -23,6 +23,10 @@ public enum DsrP3HumanSoulTether { Apart, Invulnerable }
 internal sealed record DsrP3HumanPlay(PartyRole Seat, DsrP3HumanPace Pace, float Late, float Aside = 0f, float AsideBearing = 0f, int Side = 0, float TurnedOff = 0f)
 {
     public DsrP3HumanSoulTether SoulTether { get; init; }
+    // When a tank leaves its counted tower for its tether, on the phase's clock.
+    public float TetherFrom { get; init; }
+    // It waits at its side's cardinal instead of drawing the last line off its tower.
+    public bool SkipsItsLine { get; init; }
 }
 
 // The scripted human the suite seats from Nidhogg's arrival to his fall, playing LPDU's steps from what a player sees, on
@@ -115,7 +119,7 @@ internal sealed class DsrP3NidhoggHuman
             < Cone1Lands => BesideTheCone(p, me),
             < Counts => Aside(Tower(HomeTower)),
             < CountsHit => Aside(Tower(MyCountedTower())),
-            < SoulTethers when play.Seat.IsTank() => TheTether(p, me, seen),
+            < SoulTethers when play.Seat.IsTank() => seen < play.TetherFrom ? Aside(Tower(MyCountedTower())) : TheTether(p, me, seen),
             < Lines4 when BaitsTheLastLine => Aside(Tower(HomeTower) + Vector2.Normalize(Tower(HomeTower)) * 2.5f),
             < SoulTethers => Aside(Cardinal()),
             < Cone2 => Aside(LastStand()),
@@ -243,27 +247,29 @@ internal sealed class DsrP3NidhoggHuman
         return new[] { 1, 3, 2 }.Select(step => (HomeTower + step) % 4).First(tower => wants[tower] > 2);
     }
 
-    private bool BaitsTheLastLine => StaysHome && state.TetherTower != HomeTower;
+    private bool BaitsTheLastLine => !play.SkipsItsLine && StaysHome && state.TetherTower != HomeTower;
 
     private Vector2 Cardinal() => new(Tower(MyCountedTower()).X > 0f ? 8f : -8f, 0f);
 
-    // The main tank Nidhogg's and the off tank the clone's: onto its line by the source, then to its spot.
+    // The main tank Nidhogg's and the off tank the clone's, unless swapped: onto its line by the source, then to its spot.
+    // Whichever it has, it keeps once the other tank has the other.
     private Vector2 TheTether(ScenarioProbe p, SimCharacter me, float seen)
     {
-        var index = play.Seat == MainTank ? 0 : 1;
+        var index = play.Seat == MainTank == (play.SoulTether != DsrP3HumanSoulTether.Swapped) ? 0 : 1;
         if (state.SoulTethers.Count < 2) return Flat(me.Position);
+        if (state.SoulTethers[1 - index].Tether.B == me && state.SoulTethers[index].Tether.B == p.Member(play.Seat == MainTank ? OffTank : MainTank)) index = 1 - index;
         var (source, tether) = state.SoulTethers[index];
         var from = Flat(source.Position);
         if (play.SoulTether == DsrP3HumanSoulTether.Invulnerable && seen > 81.5f && !invulnerable)
         {
             invulnerable = true;
-            p.Fake.UserActions.Act(new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, index == 0 ? Holmgang : HallowedGround, me.GameObjectId));
+            p.Fake.UserActions.Act(new PlayerAction(PlayerActionStep.Resolved, ActionType.Action, play.Seat == MainTank ? Holmgang : HallowedGround, me.GameObjectId));
         }
         // In the middle both tanks are in both circles, so it no longer matters which of them holds which.
         if (play.SoulTether == DsrP3HumanSoulTether.Invulnerable && (tookItsTether |= tether.B == me) && tether.B is ISimPartyMember { Role: var role } && role.IsTank())
             return Aside(index == 0 ? new(0.2f, 2.6f) : new(-1.2f, -2.1f));
         if (tether.B == me) return Aside(index == 0 ? new(0.2f, 2.6f) : from);
-        if (seen > SoulTethers - 2f) problems.Add("the human never got its Soul Tether");
+        if (seen > MathF.Max(SoulTethers - 2f, play.TetherFrom + 2f)) problems.Add("the human never got its Soul Tether");
         if (tether.B is not { } holder) return from;
         return from + Vector2.Normalize(Flat(holder.Position) - from) * 1.5f;
     }
