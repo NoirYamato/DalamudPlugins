@@ -14,9 +14,10 @@ namespace AnoMech.Tests;
 // How a scripted human plays its seat in P7: how late it reacts to what it sees, how far off its spots it stands, a yalm
 // toward `AsideBearing` when `Aside` is one, whether it sprints the long runs, and which side of him it waits on for an
 // Exaflare. As a tank: whether it turns him the other way about than the strat does, on which flank it stands as his
-// second, whether it takes him over at all, and whether it does so before the next bar has locked his facing.
+// second, whether it takes him over at all, whether it does so before the next bar has locked his facing, and where it
+// holds him for the two Trinities after an Exaflare, in degrees round from the way he faced for it.
 internal sealed record DsrP7HumanPlay(PartyRole Seat, float Late, float Aside = 0f, float AsideBearing = 0f, bool Sprints = true, bool WaitsWest = false,
-    bool HoldsHimTheOtherWay = false, bool SecondOnHisLeft = false, bool Provokes = true, bool ProvokesEarly = false);
+    bool HoldsHimTheOtherWay = false, bool SecondOnHisLeft = false, bool Provokes = true, bool ProvokesEarly = false, (float First, float Second) AfterAnExaflare = default);
 
 // The scripted human the suite seats for the whole phase. It plays LPDU's steps from what a player sees, on spots of its
 // own: his bars, his sword's colour, the blasts' places and their order, and which way he faces as a bar starts.
@@ -57,6 +58,7 @@ internal sealed class DsrP7DragonKingHuman
         {
             PlayerRole = play.Seat,
             WriteArtifactsOnFailure = false,
+            UserActionsEnabled = true,
             Overrides = o => pin?.Invoke((DsrP7DragonKingStateOverrides)o),
             Takeovers = [new Takeover(0f, null)],
             Probe = human.Tick,
@@ -159,6 +161,8 @@ internal sealed class DsrP7DragonKingHuman
         {
             var side = play.Seat == MainTank ? -1f : 1f;
             if (state.Enmity?.First != me) return Turned(runsRound ? new(8f * side, 0.8f) : new(play.SecondOnHisLeft ? -7.6f : 7.6f, -5.8f), facing);
+            var round = seen < Edges[Math.Max(after, 0)].FirstHits + 0.1f ? play.AfterAnExaflare.First : play.AfterAnExaflare.Second;
+            if (afterAnExaflare && round != 0f) return Turned(Bearing(round * MathF.PI / 180f) * 9.2f, facing);
             var turnsHim = play.HoldsHimTheOtherWay && after >= 0 && !afterAnExaflare;
             return Turned(runsRound ? new(7.8f * side, -4.8f) : new(0f, -9.2f), turnsHim ? facing + MathF.PI : facing);
         }

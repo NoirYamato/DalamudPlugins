@@ -12,6 +12,7 @@ using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Dsr.DsrConstants;
 using static AnoMech.Scenarios.Dsr.P7DragonKing.DsrP7Timeline;
 using static AnoMech.Scenarios.Umad.UmadBots;
+using Dodge = AnoMech.Scenarios.Dsr.P7ExaflaresEdge.DsrP7ExaflaresEdgeLpduAi;
 
 namespace AnoMech.Scenarios.Dsr.P7DragonKing;
 
@@ -20,22 +21,26 @@ public sealed class DsrP7DragonKingLpduAi : IScenarioAi<DsrP7DragonKingState>
     public string Name => "[LPDU] Light PF";
     public string? Group => "EU";
 
-    private const float BarRead = 0.4f;
-    private const float SwordRead = 1.5f;
     private const float Done = 0.1f;
     private const float Reacts = 0.04f;
     private const float Provokes = 0.7f;
     private const float AlternativeEndOver = -8.6f;
 
     private const float BlastedOut = 10.3f;
-    private const float BlastedIn = 7f;
+    private const float BlastedIn = 7.2f;
+    private const float CloseTogether = 0.6f;
     private const float BeforeTheSword = 8.6f;
     private const float SecondBlastAt = 10.8f;
     private const float ThirdBlastAt = 11f;
     private const float ShortOfOpposite = 10f * MathF.PI / 180f;
 
+    private const float SwordGone = 0.7f;
+
     private const float HeldElsewhere = 4f;
     private const float SettlesAfter = 2.5f;
+    private const float TooLateToCross = 2.5f;
+    private const float WatchesTheTanks = 1.5f;
+    private const float OutOfATanksReach = 4.2f;
     private const float ClearsTheMiddle = 4.5f;
     private const float RoundAt = 8.8f;
     private const float Step = MathF.PI / 6f;
@@ -110,17 +115,17 @@ public sealed class DsrP7DragonKingLpduAi : IScenarioAi<DsrP7DragonKingState>
         if (after >= OverAfter(edge)) return AroundHim(seat, nth, now);
         return Turned(edge.Kind switch
         {
-            DsrP7EdgeKind.Exaflare => DsrP7ExaflaresEdgeLpduAi.Spot(after, flames),
-            DsrP7EdgeKind.AkhMorn => InTheTower(TowerOf(seat), after, flames),
+            DsrP7EdgeKind.Exaflare => Dodge.Spot(after, flames),
+            DsrP7EdgeKind.AkhMorn => InTheTower(TowerOf(seat), after, flames && after < edge.SwordAfter + SwordGone),
             _ => RoundHim(state.Gigaflares[edge.Nth], after, flames),
-        }, state.EdgeFacing) + Shoulder(seat);
+        }, state.EdgeFacing) + Shoulder(seat) * (edge.Kind == DsrP7EdgeKind.Gigaflare ? CloseTogether : 1f);
     }
 
-    private static int EdgeAsOf(float now) => Edges.Count(edge => now >= edge.At + BarRead) - 1;
+    private static int EdgeAsOf(float now) => Edges.Count(edge => now >= edge.At + Dodge.BarRead) - 1;
 
     private static float OverAfter(DsrP7Edge edge) => edge.Kind switch
     {
-        DsrP7EdgeKind.Exaflare => DsrP7ExaflaresEdgeLpduAi.Over,
+        DsrP7EdgeKind.Exaflare => Dodge.Over,
         DsrP7EdgeKind.AkhMorn => AkhMornHitsAgainAfter + (edge.Hits - 2) * AkhMornEvery + Done,
         _ => GigaflareBlastsAfter[^1] + Done,
     };
@@ -131,13 +136,13 @@ public sealed class DsrP7DragonKingLpduAi : IScenarioAi<DsrP7DragonKingState>
         _ => DsrLpdu.InGroupOne(seat) ? DsrP7Corner.FrontLeft : DsrP7Corner.FrontRight,
     };
 
-    private static Vector2 InTheTower(DsrP7Corner tower, float after, bool flames)
-        => after < SwordRead ? Flat(tower.At(8f, MathF.PI)) : (flames ? TowersOut : TowersIn)[tower];
+    private static Vector2 InTheTower(DsrP7Corner tower, float after, bool outOfTheFlames)
+        => after < Dodge.SwordRead ? Flat(tower.At(8f, MathF.PI)) : (outOfTheFlames ? TowersOut : TowersIn)[tower];
 
     private static Vector2 RoundHim(DsrP7Gigaflare gigaflare, float after, bool flames)
     {
         var way = gigaflare.Clockwise ? 1f : -1f;
-        if (after < SwordRead) return Opposite(0, BeforeTheSword);
+        if (after < Dodge.SwordRead) return Opposite(0, BeforeTheSword);
         if (after < SwordLands + Done) return Opposite(0, flames ? BlastedOut : BlastedIn);
         return after < GigaflareBlastsAfter[1] + Done ? Opposite(1, SecondBlastAt, ShortOfOpposite) : Opposite(2, ThirdBlastAt);
 
@@ -154,19 +159,38 @@ public sealed class DsrP7DragonKingLpduAi : IScenarioAi<DsrP7DragonKingState>
         var first = state.Enmity?.First ?? world.Party.Get(DsrP7DragonKingState.FirstAfter(nth));
         var second = state.Enmity?.Second ?? world.Party.Get(DsrLpdu.RolePartner(DsrP7DragonKingState.FirstAfter(nth)));
         var wayRound = nth >= 0 && Edges[nth].Kind == DsrP7EdgeKind.Exaflare && now < Edges[nth].FirstTrinityAt + TrinityHitsAfter + Done;
-        if (member == first) return Turned(wayRound ? Aside(OnTheWayRound, SideOf(seat, second, facing)) : InFront, facing);
-        if (member == second) return Turned(Aside(wayRound ? Flank : FrontFlank, SideOf(seat, first, facing)), facing);
-        return Turned(member is not null && member == BaiterAsOf(nth, now, first, second) ? Nearest : Behind[seat], facing);
+        var spot = member == first ? wayRound ? Aside(OnTheWayRound, SideOf(seat)) : InFront
+            : member == second ? wayRound ? Aside(Flank, SideOf(seat)) : Aside(FrontFlank, SideAcrossFrom(first, seat, facing))
+            : member is not null && member == BaiterAsOf(nth, now, first, second) ? Nearest : Behind[seat];
+        var at = Turned(spot, facing);
+        return spot == Nearest || !TheTrinitiesAreOn(nth, now) ? at : OutOfReachOf(first, OutOfReachOf(second, at));
+    }
+
+    private static bool TheTrinitiesAreOn(int nth, float now)
+        => nth >= 0 && HitsAfter(Edges[nth]) is [var firstHits, var secondHits] && now >= firstHits - WatchesTheTanks && now < secondHits + Done;
+
+    private static float[] HitsAfter(DsrP7Edge edge) => [edge.FirstTrinityAt + TrinityHitsAfter, edge.SecondTrinityAt + TrinityHitsAfter];
+
+    private Vector2 OutOfReachOf(SimCharacter? tank, Vector2 spot)
+    {
+        if (tank is null || world.Party.IsBotDriven(tank)) return spot;
+        var at = Flat(tank.Position);
+        if (Vector2.Distance(at, spot) >= OutOfATanksReach) return spot;
+        var (tankAt, spotAt) = (at.Length(), spot.Length());
+        var apart = MathF.Acos(Math.Clamp((tankAt * tankAt + spotAt * spotAt - OutOfATanksReach * OutOfATanksReach) / MathF.Max(2f * tankAt * spotAt, 0.01f), -1f, 1f));
+        var side = MathF.IEEERemainder(BearingOf(spot) - BearingOf(at), 2f * MathF.PI) < 0f ? -1f : 1f;
+        return Flat(Compass.AtBearing(BearingOf(at) + side * apart, spotAt));
     }
 
     private float PlannedAfter(int nth) => nth >= 0 && Edges[nth].Kind == DsrP7EdgeKind.Exaflare ? state.EdgeFacing : state.FacingAt(nth + 1);
 
-    private float SideOf(PartyRole seat, SimCharacter? other, float facing)
+    private static float SideOf(PartyRole seat) => seat == MainTank ? -1f : 1f;
+
+    private float SideAcrossFrom(SimCharacter? first, PartyRole seat, float facing)
     {
-        var side = seat == MainTank ? -1f : 1f;
-        if (other is null || world.Party.IsBotDriven(other)) return side;
-        var across = Turned(Flat(other.Position), 2f * MathF.PI - facing).X;
-        return MathF.Abs(across) > HeldElsewhere ? -MathF.Sign(across) : side;
+        if (first is null || world.Party.IsBotDriven(first)) return SideOf(seat);
+        var across = Turned(Flat(first.Position), 2f * MathF.PI - facing).X;
+        return MathF.Abs(across) > HeldElsewhere ? -MathF.Sign(across) : SideOf(seat);
     }
 
     private static Vector2 Aside(Vector2 spot, float side) => new(spot.X * side, spot.Y);
@@ -174,14 +198,14 @@ public sealed class DsrP7DragonKingLpduAi : IScenarioAi<DsrP7DragonKingState>
     private SimCharacter? BaiterAsOf(int nth, float now, SimCharacter? first, SimCharacter? second)
     {
         if (nth < 0) return null;
-        var hitsAt = new[] { Edges[nth].FirstTrinityAt + TrinityHitsAfter + Done, Edges[nth].SecondTrinityAt + TrinityHitsAfter + Done };
-        var which = now < hitsAt[0] ? 0 : now < hitsAt[1] ? 1 : -1;
+        var hitsAt = HitsAfter(Edges[nth]);
+        var which = Array.FindIndex(hitsAt, hits => now < hits + Done);
         if (which < 0) return null;
         var turn = nth * 2 + which;
         return Enumerable.Range(0, 6).Select(i => world.Party.Get(DsrP7DragonKingState.Baiter(turn + i)))
             .FirstOrDefault(member => member.IsAlive() && member != first && member != second && !Holds(member!));
 
-        bool Holds(SimCharacter member) => member.FindStatus(StatusId.PhysicalVulnerabilityUp) is { } status && status.RemainingTime > hitsAt[which] - now;
+        bool Holds(SimCharacter member) => member.FindStatus(StatusId.PhysicalVulnerabilityUp) is { } status && status.RemainingTime > hitsAt[which] + Done - now;
     }
 
     private void WatchHisFacing(float now)
@@ -190,8 +214,8 @@ public sealed class DsrP7DragonKingLpduAi : IScenarioAi<DsrP7DragonKingState>
         if (nth != turnsAsked) (turnsAsked, turnedAbout) = (nth, false);
         if (nth < 0) return;
         var edge = Edges[nth];
-        var settles = edge.Kind == DsrP7EdgeKind.Exaflare ? edge.FirstTrinityAt + TrinityHitsAfter + Done : edge.At + OverAfter(edge) + SettlesAfter;
-        if (now < settles || state.Enmity?.First is not { } first || world.Party.IsBotDriven(first)) return;
+        if (now < edge.At + OverAfter(edge) + SettlesAfter || now > HitsAfter(edge)[0] - TooLateToCross) return;
+        if (state.Enmity?.First is not { } first || world.Party.IsBotDriven(first)) return;
         var at = Flat(first.Position);
         if (at.Length() < HeldElsewhere) return;
         var ahead = Turned(at, 2f * MathF.PI - PlannedAfter(nth)).Y;
@@ -216,7 +240,7 @@ public sealed class DsrP7DragonKingLpduAi : IScenarioAi<DsrP7DragonKingState>
         return Flat(Compass.AtBearing(BearingOf(to) - way * steps * Step, MathF.Max(RoundAt, to.Length())));
     }
 
-    private static float BearingOf(Vector2 at) => MathF.Atan2(at.X, -at.Y);
+    private static float BearingOf(Vector2 at) => Compass.BearingOf(Lift(at));
 
     private static float PassesBy(Vector2 from, Vector2 to)
     {

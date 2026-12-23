@@ -1,3 +1,4 @@
+using System.Numerics;
 using AnoMech.Core.Game.Party;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Dsr.P7DragonKing;
@@ -51,6 +52,17 @@ public class DsrP7DragonKingLpduHumanTests
         runs.AssertNoneLostBut();
     }
 
+    // An Exaflare leaves the party no time to change sides, so it steps out of that tank's reach.
+    [Test]
+    public void AHumanTankHoldingHimAmongThePartyAfterAnExaflareLosesNobody([ValueSource(nameof(Tanks))] PartyRole seat,
+        [Values(0f, 135f, 180f, 225f)] float first, [Values(135f, 180f, 225f)] float second, [Values(0f, 0.5f)] float late)
+    {
+        var runs = new TeaP1HumanRuns();
+        foreach (var k in Enumerable.Range(0, HumanSeeds))
+            Add(runs, new DsrP7HumanPlay(seat, late, k % 2, 90f * k + 45f, WaitsWest: k % 4 > 1, AfterAnExaflare: (first, second)), 101 * k + 41);
+        runs.AssertNoneLostBut();
+    }
+
     // His Edge comes laid out from wherever he looks as its bar starts: the flank that tank stood on.
     [Test]
     public void AHumanTankTakingHimOverTooEarlyLosesNobody([ValueSource(nameof(Tanks))] PartyRole seat, [Values] bool secondOnHisLeft)
@@ -68,6 +80,32 @@ public class DsrP7DragonKingLpduHumanTests
         foreach (var part in DsrP7DragonKingParts.All.Skip(1))
             Add(runs, new DsrP7HumanPlay(seat, 0.3f, 1f, 45f * (int)part), 31 * (int)part + 5, o => o.StartFrom = part);
         runs.AssertNoneLostBut();
+    }
+
+    // Beside the human: far enough out for a red sword and back in for the healers once it has landed, or just inside his ring
+    // and as far from a Gigaflare's first blast as that allows.
+    [Test]
+    public void BotsKeepToThePlacesASwordLeaves([Values] bool flames)
+    {
+        const float akhMorn = 25.23f, gigaflare = 49.70f;
+        ScenarioRun.Execute(typeof(DsrP7DragonKingScenario), LpduStrat, 3, new ScenarioRunOptions
+        {
+            WriteArtifactsOnFailure = false,
+            Overrides = o => ((DsrP7DragonKingStateOverrides)o).AkhMornFlames = ((DsrP7DragonKingStateOverrides)o).GigaflareFlames = flames,
+            Probe = p =>
+            {
+                if (p.Crossed(akhMorn + 6.78f + 11f)) AssertOut(p, flames ? 8.4f : 6.3f, flames ? 9.8f : 7.6f);
+                foreach (var hit in Enumerable.Range(0, 4))
+                    if (p.Crossed(akhMorn + 8.88f + hit * 1.07f + 11f)) AssertOut(p, 6.3f, 7.6f);
+                if (p.Crossed(gigaflare + 8.97f + 11f)) AssertOut(p, flames ? 9.6f : 6.8f, flames ? 10.8f : 7.7f);
+            },
+        });
+
+        static void AssertOut(ScenarioProbe p, float from, float to)
+        {
+            foreach (var seat in PerRole.All)
+                Assert.That(new Vector2(p.Member(seat)!.Position.X, p.Member(seat)!.Position.Z).Length(), Is.InRange(from, to), $"{seat} at {p.Time - 11f:F2}");
+        }
     }
 
     private static void Add(TeaP1HumanRuns runs, DsrP7HumanPlay play, int seed, Action<DsrP7DragonKingStateOverrides>? pin = null)

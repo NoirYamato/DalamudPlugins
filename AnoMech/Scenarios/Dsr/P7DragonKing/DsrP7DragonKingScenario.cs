@@ -35,6 +35,7 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
 
     // His track starts as he turns targetable. UNVERIFIED: taken from the phase before, whose own does.
     private const float MusicAt = -0.47f;
+    private const float LastTrackStopsAt = -3.51f;
     private float StartsAt => DsrP7DragonKingParts.FightClock(StartFromSetting.Of(settingsWindow.Overrides.StartFrom, DsrP7DragonKingParts.All));
     public float BgmSecondsAtStart => MathF.Max(0f, StartsAt - MusicAt);
 
@@ -48,6 +49,10 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
     private const float TowerRadius = 8f;
 
     private static readonly Placement KingsPlace = new(new Vector3(0f, 0f, -12f), 0f);
+    private static readonly Placement AlphinaudsPlace = new(new Vector3(7f, 0f, 8f), 2.78f);
+
+    // Whichever way he faces himself.
+    private const float TowersAndBlastsFace = 0f;
 
     private SimWorld world = null!;
     private DsrP7DragonKingState state = null!;
@@ -80,10 +85,11 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
             var (edge, flames) = (Edges[i], state.Flames[i]);
             clock.Add(edge.At, () => StartEdge(edge, flames));
         }
-        foreach (var at in TrinitiesAt)
+        for (var i = 0; i < TrinitiesAt.Count; i++)
         {
-            clock.Add(at, () => thordan?.Cast(P7ActionId.Trinity, animationLock: TrinityLock));
-            clock.Add(at + TrinityHitsAfter, TrinityHits);
+            var trinity = i;
+            clock.Add(TrinitiesAt[i], () => thordan?.Cast(P7ActionId.Trinity, animationLock: TrinityLock));
+            clock.Add(TrinitiesAt[i] + TrinityHitsAfter, () => TrinityHits(trinity));
         }
         Speaks(BattleTalkId.ExaflaresEdge, Edges[0].At);
         Speaks(P7BattleTalkId.AkhMornsEdge, Edges[1].At);
@@ -93,11 +99,12 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
         clock.Add(FallsAt, Fall);
     }
 
-    // The run starts before his track; the music of the phase before has faded by then. UNVERIFIED: when.
+    // UNVERIFIED: that the track of the phase before still plays, and when it stops, as his own.
     public void RunInstanceEvents(SimWorld instanceWorld)
     {
         if (StartsAt >= MusicAt) return;
-        instanceWorld.Events.Add(0f, () => instanceWorld.SwitchBgm(NoBgm));
+        instanceWorld.Events.Add(0f, () => instanceWorld.SwitchBgm(BgmId.RevengeTwofold));
+        instanceWorld.Events.Add(LastTrackStopsAt - StartsAt, () => instanceWorld.SwitchBgm(NoBgm));
         instanceWorld.Events.Add(MusicAt - StartsAt, () => instanceWorld.SwitchBgm(BgmId.Dragonsong));
     }
 
@@ -115,11 +122,20 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
         if (Actions.IsAkhMornTower(resolved.Action) && resolved.Hits.Count == 0) thordan?.CastFromHelper(Actions.AkhMornEmpty);
     }
 
-    // The king ends the world from the arena's north and is gone in a white flash, which breaks the floor and hides the
-    // dragon-king until about 0.9; the flash and the floor are map effects not known. UNVERIFIED: that he stands there
-    // before he can be targeted, and which way he first faces.
+    // The king ends the world from the north of the last phase's arena and is gone with it in a white flash, out of which
+    // the new floor breaks open at -4.8; a second flash hides the dragon-king until about 0.9. The flashes and the floor
+    // are map effects not known, so the arenas change at once and he is seen as soon as he stands there. UNVERIFIED: when
+    // behind the first flash the arena changes, that he stands there before he can be targeted, and which way he first
+    // faces.
     private void Arrival()
     {
+        SimEnemy? estinien = null, alphinaud = null;
+        world.Events.Add(0f, () =>
+        {
+            world.Map.SetWeather(TheEndOfTheWorldsWeather, 0f);
+            estinien = SpawnOnlooker(P7BNpcBaseId.Estinien, P7BNpcNameId.Estinien, default, EstiniensLooks, EstinienKneels);
+            alphinaud = SpawnOnlooker(P7BNpcBaseId.Alphinaud, P7BNpcNameId.Alphinaud, AlphinaudsPlace, AlphinaudsLooks);
+        });
         world.Events.Add(0f, () => king = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.KingThordanP5,
             NameId: BNpcNameId.KingThordan,
@@ -132,11 +148,27 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
             Statuses: [new SpawnStatus(StatusId.LightOfAscalon, 1)],
             AnimationState: 0x11)));
         clock.Add(AlternativeEndAt, () => king?.CastFromHelper(Actions.AlternativeEnd));
-        clock.Add(WhiteFlashAt, () => king?.FadeOut());
+        clock.Add(WhiteFlashAt, () =>
+        {
+            foreach (var gone in new[] { king, estinien, alphinaud }) gone?.FadeOut();
+            world.Map.SetPhaseWeather(Phase.Weather, freshLoad: false);
+        });
         clock.Add(-3.05f, () => world.Map.BattleTalk(BNpcNameId.WanderingMinstrel, P7BattleTalkId.TheDragonKingArises, 5000, style: BattleTalkStyle.Dark));
         clock.Add(SpawnsAt, () => SpawnThordan(targetable: false));
         clock.Add(TargetableAt, () => thordan?.SetTargetable(true));
     }
+
+    // `body` in the gear the game's sheet gives him. UNVERIFIED: how either holds himself.
+    private SimEnemy? SpawnOnlooker(uint bnpcBaseId, uint nameId, Placement at, byte[] body, byte modelState = 0)
+        => world.SpawnEnemy(new EnemySpawnConfig(
+            BNpcBaseId: bnpcBaseId,
+            NameId: nameId,
+            Level: Level,
+            EnemyList: EnemyListMode.Never,
+            Placement: at,
+            IsHostile: false,
+            Appearance: (Natives.Data.BNpcBase(bnpcBaseId)?.Gear ?? new NpcAppearance()) with { Customize = body },
+            ModelState: modelState));
 
     private void StandWhereTheRunStarts()
     {
@@ -190,7 +222,7 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
         var facing = state.EdgeFacing;
         boss.Cast(P7ActionId.AkhMornsEdge, animationLock: AkhMornBarLock);
         foreach (var corner in DsrP7Corners.All)
-            boss.CastFromHelper(Actions.AkhMornFirstHit[corner], at: new Placement(corner.At(TowerRadius, facing), facing));
+            boss.CastFromHelper(Actions.AkhMornFirstHit[corner], at: new Placement(corner.At(TowerRadius, facing), TowersAndBlastsFace));
         DsrP7ExaflaresEdgePlay.Sword(world, boss, flames, edge.SwordAfter);
         for (var again = 0; again < edge.Hits - 1; again++)
         {
@@ -200,7 +232,7 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
             world.Events.Add(AkhMornHitsAgainAfter + again * AkhMornEvery, () =>
             {
                 foreach (var corner in DsrP7Corners.All)
-                    boss.CastFromHelper(Actions.AkhMornHitsAgain(corner), at: new Placement(corner.At(TowerRadius, facing), facing));
+                    boss.CastFromHelper(Actions.AkhMornHitsAgain(corner), at: new Placement(corner.At(TowerRadius, facing), TowersAndBlastsFace));
             });
         }
     }
@@ -209,17 +241,17 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
     {
         boss.Cast(P7ActionId.GigaflaresEdge, animationLock: BarLock);
         for (var blast = 0; blast < Actions.GigaflareBlasts.Count; blast++)
-            boss.CastFromHelper(Actions.GigaflareBlasts[blast], at: new Placement(state.Gigaflares[edge.Nth].At(blast, state.EdgeFacing), state.EdgeFacing));
+            boss.CastFromHelper(Actions.GigaflareBlasts[blast], at: new Placement(state.Gigaflares[edge.Nth].At(blast, state.EdgeFacing), TowersAndBlastsFace));
         DsrP7ExaflaresEdgePlay.Sword(world, boss, flames, edge.SwordAfter);
     }
 
     // On whoever is first, second and nearest as they land, not as he swings.
-    private void TrinityHits()
+    private void TrinityHits(int trinity)
     {
         if (thordan is not { } boss || enmity is null) return;
         var nearest = world.Party.ActiveMembers().Where(member => member.IsAlive()).MinBy(member => member.Placement().DistanceSq(boss.Position));
         (EnemyAction Hit, SimCharacter? On)[] hits =
-            [(Actions.TrinityDark, enmity.First), (Actions.TrinityLight, enmity.Second), (Actions.TrinityNearest, nearest)];
+            [(Actions.TrinityDark, enmity.First), (Actions.TrinityLight, enmity.Second), (Actions.TrinityNearest(DsrP7DragonKingState.Baiter(trinity)), nearest)];
         foreach (var (hit, on) in hits)
             if (on is not null) boss.CastFromHelper(hit, on, at: on.Placement());
     }
@@ -229,7 +261,7 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
         if (thordan is not { } boss) return;
         boss.Cast(P7ActionId.MornAfahsEdge, animationLock: BarLock);
         foreach (var corner in DsrP7Corners.All)
-            boss.CastFromHelper(P7ActionId.MornAfahsEdgeTower[corner], at: new Placement(corner.At(TowerRadius, boss.Rotation), boss.Rotation));
+            boss.CastFromHelper(P7ActionId.MornAfahsEdgeTower[corner], at: new Placement(corner.At(TowerRadius, boss.Rotation), TowersAndBlastsFace));
     }
 
     // His towers go with him.

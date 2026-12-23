@@ -118,6 +118,35 @@ public class DsrP7DragonKingScenarioTests
         for (var i = 0; i < times.Count; i++) Assert.That(times[i], Is.EqualTo(expected[i]).Within(0.1f));
     }
 
+    // Whichever way he faces: north for the first and third Akh Morn and the second Gigaflare, south for the others.
+    [Test]
+    public void TheTowersAndTheBlastsFaceSouth()
+        => Assert.That(new uint[] { 0x730C, 0x730D, 0x730E, 0x6D96, 0x6D97, 0x6D9A, 0x6DD2, 0x6DD3, 0x730F, 0x7310, 0x7311 }
+            .SelectMany(action => Whole.Casts(action).Concat(Whole.Abilities(action))).Select(row => row["rot"]).Distinct(), Is.EqualTo(new[] { "0.00" }));
+
+    // ---- his arrival
+
+    // The storm over the last phase's arena, with the king, Estinien and Alphinaud, all gone at the first flash.
+    [Test]
+    public void TheLastArenaAndItsThreeAreGoneWithTheWhiteFlash()
+    {
+        SimTimeline? timeline = null;
+        List<int> there = [];
+        Played(stopAt: 6f, probe: p =>
+        {
+            timeline ??= p.Fake.Timeline;
+            foreach (var at in new[] { 1f, 1.9f, 4f })
+                if (p.Crossed(at)) there.Add(p.World.Children.OfType<SimEnemy>().Count(e => e is { IsActive: true, BNpcBaseId: 12611 or 13119 or 13769 }));
+        });
+        var weathers = timeline!.Rows.Where(row => row["kind"] == "weather").ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(there, Is.EqualTo(new[] { 3, 3, 0 }));
+            Assert.That(weathers.Select(row => row["id"]), Is.EqualTo(new[] { "47", "170", "47" }));
+            Assert.That(weathers.Skip(1).Select(FightTime), Is.EqualTo(new[] { -11f, -9f }).Within(0.05f));
+        });
+    }
+
     // ---- him and the two he is on
 
     // The tanks pass him over on every Edge's bar but the first; six players bait him in turn.
@@ -282,7 +311,7 @@ public class DsrP7DragonKingScenarioTests
         Assert.That(scenario.BgmSecondsAtStart, Is.EqualTo(part == DsrP7DragonKingPart.FirstExaflare ? 0f : StartOf(part) + 0.47f).Within(0.001f));
     }
 
-    // Silent until he can be targeted, then his own track.
+    // The last phase's track until the narrator speaks, silence, and his own as he can be targeted.
     [Test]
     public void HisTrackStartsAsHeArrives()
     {
@@ -295,9 +324,8 @@ public class DsrP7DragonKingScenarioTests
         var tracks = timeline!.Rows.Where(row => row["kind"] == "bgm").Select(row => (row["id"], UmadPlayed.Time(row))).ToList();
         Assert.Multiple(() =>
         {
-            Assert.That(tracks.Select(track => track.Item1), Is.EqualTo(new[] { "907", "1", "907" }));
-            Assert.That(tracks[1].Item2, Is.LessThan(0.1f));
-            Assert.That(tracks[2].Item2, Is.EqualTo(10.53f).Within(0.05f));
+            Assert.That(tracks.Select(track => track.Item1), Is.EqualTo(new[] { "907", "926", "1", "907" }));
+            Assert.That(tracks.Skip(1).Select(track => track.Item2), Is.EqualTo(new[] { 0f, 7.49f, 10.53f }).Within(0.05f));
         });
     }
 
@@ -339,6 +367,31 @@ public class DsrP7DragonKingScenarioTests
     public void ABlueSwordKillsWhoeverKeepsFarFromAGigaflare()
         => From(DsrP7DragonKingPart.FirstGigaflare, CasterDps, o => (o.GigaflareFlames, o.GigaflareFirst) = (false, DsrP7Corner.Rear))
             .TeleportAt(Gigaflare(5f), to: new(0f, 10f)).ShouldKill(ActionId.IceOfAscalon, CasterDps).ShouldKillNoOneElse();
+
+    // ---- an exaflare
+
+    [Test]
+    public void AnInvulnerableTankLivesThroughAnExaflare([Values] bool itsFirstBlast)
+    {
+        var at = 4.01f + (itsFirstBlast ? 6.88f : 8.80f) - WholeStartsAt;
+        var run = ScenarioRun.Execute(typeof(DsrP7DragonKingScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            PlayerRole = MainTank,
+            StopAt = at + 1f,
+            WriteArtifactsOnFailure = false,
+            Overrides = o => ((DsrP7DragonKingStateOverrides)o).ExaflareFlames = true,
+            Takeovers = [new Takeover(at - 1f, null)],
+            Probe = p =>
+            {
+                if (p.Crossed(at - 0.9f)) PressNow(p.World, [Holmgang]);
+                if (!p.Crossed(at - 0.3f)) return;
+                var line = StateOf(p).Exaflares[0].ExaflaresFacing(MathF.PI)[(int)DsrP7Corner.Rear].Lines[0];
+                p.Member(MainTank)!.SetPosition(new Placement(itsFirstBlast ? new(0f, 0f, 8.5f) : line.Steps[0], 0f));
+            },
+        });
+
+        Assert.That(run.Passed, run.ToString);
+    }
 
     // ---- Akh Morn's towers: whoever a thin one kills leaves it thinner still, and an empty one kills the rest
 
@@ -390,12 +443,13 @@ public class DsrP7DragonKingScenarioTests
         => From(DsrP7DragonKingPart.FirstGigaflare, CasterDps, o => (o.GigaflareFlames, o.GigaflareFirst) = (true, DsrP7Corner.Rear))
             .TeleportAt(Gigaflare(5f), to: new(10f, 0f)).ShouldKill(P7ActionId.GigaflaresEdgeBlasts[0], CasterDps).ShouldKillNoOneElse();
 
+    // 20 y from the first blast, which hurts more than it does across him and no worse.
     [Test]
-    public void NearerAGigaflareThanAcrossHimAHumanNeedsMitigation([Values] bool mitigates)
+    public void AHumanNearerAGigaflareThanAcrossHimNeedsNoMitigation([Values(MainTank, RegenHealer, CasterDps)] PartyRole seat)
     {
         var run = ScenarioRun.Execute(typeof(DsrP7DragonKingScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
         {
-            PlayerRole = MainTank,
+            PlayerRole = seat,
             StopAt = Gigaflare(10.5f),
             WriteArtifactsOnFailure = false,
             UserActionsEnabled = true,
@@ -404,11 +458,10 @@ public class DsrP7DragonKingScenarioTests
                 var overrides = (DsrP7DragonKingStateOverrides)o;
                 (overrides.StartFrom, overrides.GigaflareFlames, overrides.GigaflareFirst) = (DsrP7DragonKingPart.FirstGigaflare, true, DsrP7Corner.Rear);
             },
-            Probe = p => { if (mitigates && p.Crossed(Gigaflare(5.5f))) PressNow(p.World, [Vengeance]); },
             Takeovers = [new Takeover(Gigaflare(5f), new(10.5f, 3f))],
         });
 
-        Assert.That(run.Deaths.Select(death => death.Role), Is.EqualTo(mitigates ? [] : new[] { MainTank }), run.ToString);
+        Assert.That(run.Passed, run.ToString);
     }
 
     // ---- Trinity
@@ -452,19 +505,42 @@ public class DsrP7DragonKingScenarioTests
         static List<PartyRole> Hit(ScenarioProbe p) => [.. PerRole.All.Where(seat => p.Member(seat)!.HasStatus(StatusId.PhysicalVulnerabilityUp))];
     }
 
-    // Neither tank passes him over: each takes its own hit a fifth time.
+    // The run's messages name whose turn it was when somebody else takes it.
+    [Test]
+    public void ADeathToASkippedBaitNamesWhoSkippedIt()
+    {
+        var run = ScenarioRun.Execute(typeof(DsrP7DragonKingScenario), 0, 3, new ScenarioRunOptions
+        {
+            PlayerRole = MeleeDpsB,
+            WriteArtifactsOnFailure = false,
+            Takeovers = [new Takeover(17f - WholeStartsAt, new(-3f, 8f))],
+            Probe = p =>
+            {
+                if (p.Crossed(22f - WholeStartsAt)) p.Member(PhysRangedDps)!.AddStatus(StatusId.PhysicalVulnerabilityUp, 60f);
+                if (p.Crossed(23.2f - WholeStartsAt)) p.Member(PhysRangedDps)!.SetPosition(new Placement(new Vector3(0f, 0f, 0.1f), 0f));
+            },
+        });
+
+        var death = run.Deaths.First(death => death.ActionId == P7ActionId.TrinityNearest);
+        Assert.That(death.Cause, Does.Contain("this one was M2's"));
+    }
+
+    // Neither tank passes him over: the human needs a cooldown on its fifth hit and has none, the bot lives until its sixth.
     [Test]
     public void AnOffTankWhoNeverProvokesCostsBothTanks()
     {
         var (run, _) = DsrP7DragonKingHuman.Play(new DsrP7HumanPlay(OffTank, 0f, Provokes: false), 5);
 
-        Assert.That(run.Deaths.Take(2).Select(death => (death.Role, death.ActionId)), Is.EquivalentTo(new (PartyRole, uint?)[]
-            { (MainTank, P7ActionId.TrinityDark), (OffTank, P7ActionId.TrinityLight) }), run.ToString);
-        Assert.That(run.Deaths[0].Time + WholeStartsAt, Is.EqualTo(76.94f + 0.31f).Within(0.4f));
+        Assert.That(run.Deaths.Take(2).Select(death => (death.Role, death.ActionId)), Is.EqualTo(new (PartyRole, uint?)[]
+            { (OffTank, P7ActionId.TrinityLight), (MainTank, P7ActionId.TrinityDark) }), run.ToString);
+        Assert.That(run.Deaths.Take(2).Select(death => death.Time + WholeStartsAt), Is.EqualTo(new[] { 77.25f, 81.29f }).Within(0.4f));
     }
 
-    [Test]
-    public void AHumanTankNeedsMitigationOnThreeStacks([Values] bool mitigates)
+    [TestCase(3, false, true)]
+    [TestCase(4, false, false)]
+    [TestCase(4, true, true)]
+    [TestCase(5, true, false)]
+    public void AHumanTankNeedsMitigationOnFourStacksAndDiesOnFive(int stacks, bool mitigates, bool lives)
     {
         const float hitsAt = 43.70f;
         var run = ScenarioRun.Execute(typeof(DsrP7DragonKingScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
@@ -477,13 +553,13 @@ public class DsrP7DragonKingScenarioTests
             Probe = p =>
             {
                 if (!p.Crossed(hitsAt - 2f - StartOf(DsrP7DragonKingPart.FirstAkhMorn))) return;
-                p.Member(MainTank)!.AddStatus(P7StatusId.LightResistanceDown, 37f, statusParam: 3);
+                p.Member(MainTank)!.AddStatus(P7StatusId.LightResistanceDown, 37f, statusParam: (ushort)stacks);
                 if (mitigates) PressNow(p.World, [Rampart]);
             },
             Takeovers = [new Takeover(hitsAt - 2f - StartOf(DsrP7DragonKingPart.FirstAkhMorn), null)],
         });
 
-        Assert.That(run.Deaths.Select(death => death.Role), Is.EqualTo(mitigates ? [] : new[] { MainTank }), run.ToString);
+        Assert.That(run.Deaths.Select(death => death.Role), Is.EqualTo(lives ? [] : new[] { MainTank }), run.ToString);
     }
 
     // A main tank out of the fight: the next seat alive takes the hit he would have.

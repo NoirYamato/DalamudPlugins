@@ -481,10 +481,13 @@ public static class DsrActions
         Timing = new() { ImpactDelay = 0.3f },
     };
 
+    // Only an invulnerability lives through an exaflare or either sword. UNVERIFIED: that an exaflare then leaves nothing.
+    private static readonly IEnemyActionEffect KillsTheMortal = On(new OnlyThose(member => !TankPresses.InvulnerabilityUp(member)), Damage(Lethal));
+
     public static readonly EnemyAction ExaflaresEdgeHit = new(ActionId.ExaflaresEdgeHit)
     {
         Cast = new() { AnimationLock = 1.9f },
-        Effects = [Damage(Lethal)],
+        Effects = [KillsTheMortal],
         Timing = new() { ImpactDelay = CastSpec.ActionEffectOffset + 0.27f },
         DeathExplanation = "in an Exaflare's Edge eruption; each rolls forward and to both sides, never back",
     };
@@ -495,13 +498,10 @@ public static class DsrActions
         Timing = new() { ImpactDelay = 0.27f },
     };
 
-    // Only an invulnerability lives through either.
-    private static readonly IEnemyActionEffect AscalonKills = On(new OnlyThose(member => !TankPresses.InvulnerabilityUp(member)), Damage(Lethal));
-
     public static readonly EnemyAction FlamesOfAscalon = new(ActionId.FlamesOfAscalon)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [AscalonKills, DsrMistakes.DamageDown],
+        Effects = [KillsTheMortal, DsrMistakes.DamageDown],
         Timing = new() { ImpactDelay = 0.62f },
         DeathExplanation = "inside Flames of Ascalon; a red sword means get away from Thordan",
     };
@@ -510,8 +510,8 @@ public static class DsrActions
     {
         Cast = new() { AnimationLock = 2.1f },
         Area = new() { Size = 8f },
-        Effects = [AscalonKills, DsrMistakes.DamageDown],
+        Effects = [KillsTheMortal, DsrMistakes.DamageDown],
         Timing = new() { ImpactDelay = 0.62f },
-        DeathExplanation = "outside Ice of Ascalon; a blue sword means get under Thordan",
+        DeathExplanation = "outside Ice of Ascalon; a blue sword means get inside Thordan's ring, though for a Gigaflare only just",
     };
 }

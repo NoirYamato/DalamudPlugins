@@ -86,11 +86,11 @@ public sealed class DsrP7DragonKingState
     // one's bar; -1 is before the first.
     public static PartyRole FirstAfter(int edge) => edge % 2 == 1 ? PartyRole.OffTank : PartyRole.MainTank;
 
-    private static readonly PartyRole[] BaitOrder =
+    public static readonly IReadOnlyList<PartyRole> BaitOrder =
         [PartyRole.MeleeDpsA, PartyRole.MeleeDpsB, PartyRole.PhysRangedDps, PartyRole.CasterDps, PartyRole.RegenHealer, PartyRole.ShieldHealer];
 
     // Who stands nearest for the nth Trinity, counted from 0: each once in six.
-    public static PartyRole Baiter(int trinity) => BaitOrder[trinity % BaitOrder.Length];
+    public static PartyRole Baiter(int trinity) => BaitOrder[trinity % BaitOrder.Count];
 
     // What the Trinities before the run's start have left on the party, as taken in their turns.
     public IReadOnlyList<DsrP7Left> LeftByTheTrinities()
