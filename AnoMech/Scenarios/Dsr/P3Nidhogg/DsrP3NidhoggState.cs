@@ -218,8 +218,7 @@ public sealed class DsrP3NidhoggState
 
     // Each order flips a coin for arrows. When all three land the same, the Thirds' flip is inverted,
     // so all-arrows becomes 1 & 2 and no-arrows becomes 3. That makes 1 & 2 and 3 each 2/8 and the
-    // other four 1/8, which matches 1,850 FFLogs pulls: 3 24.6%, 1 & 2 24.5%, 1 14.2%, 2 & 3 13.3%,
-    // 2 12.6%, 1 & 3 10.8%. Each order gets arrows half the time.
+    // other four 1/8, and gives each order arrows half the time.
     private static int[] RollOrdersWithArrows(Rng rng)
     {
         var first = rng.NextBool();

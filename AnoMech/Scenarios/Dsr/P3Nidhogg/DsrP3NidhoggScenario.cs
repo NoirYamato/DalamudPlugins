@@ -6,6 +6,7 @@ using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Map;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using AnoMech.Multiplayer;
@@ -35,9 +36,8 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
     public IReadOnlyList<string> SettingsConflicts => settingsWindow.Overrides.Validate().Problems;
     private readonly DsrP3NidhoggSettingsWindow settingsWindow = new();
 
-    // His track begins this long before the run does, and stops as he is about to fall.
+    // His track begins this long before the run does, and stops as he falls.
     private const float MusicBeginsBefore = 0.84f;
-    private const float MusicStops = 113.14f;
     private const ushort NoMusic = 1;
     private float StartsAt => DsrP3NidhoggParts.FightClock(StartFromSetting.Of(settingsWindow.Overrides.StartFrom, DsrP3NidhoggParts.All));
     public float BgmSecondsAtStart => StartsAt + MusicBeginsBefore;
@@ -69,8 +69,13 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
     private const float FallsAt = 115.15f;
 
     private const float DueSouth = 0f;
-    // UNVERIFIED: how his fall looks. He is out of sight 4.2 s after it.
-    private const float CorpseFadesAfter = 2.5f;
+    // Out of sight 6.3 s after he falls. UNVERIFIED: how it looks.
+    private const float CorpseFadesAfter = 4.6f;
+
+    // Where the last dive's towers stand, and its clones after them, when a run starts past it.
+    private static readonly Vector3[] LastDiveTowers = [new(-7.5f, 0f, 0f), new(0f, 0f, 7.5f), new(7.5f, 0f, 0f)];
+
+    private const string ClippedByAJump = "clipped by someone else's jump and thrown into the wall; keep 5 y away from anyone jumping";
 
     private DsrP3NidhoggState state = null!;
     public DsrP3NidhoggState? LastState { get; private set; }
@@ -100,13 +105,15 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
         jumpClones.Clear();
         diveClones.Clear();
         counterClones.Clear();
+        world.EnforceArenaBoundary(new SquareArena(DsrConstants.Geometry.ArenaHalfWidth),
+            who => who.HasStatus(StatusId.ThrownByAJump) ? ClippedByAJump : DsrZone.PastTheEdge);
         var strat = selectedAi is { } idx && idx < AiStrats.Count ? (DsrP3NidhoggAi)AiStrats[idx] : null;
         strat?.Run(state, world);
         if (state.StartsWith != DsrP3NidhoggPart.DiveFromGrace) world.Events.Add(0f, () => PickUpMidPhase(strat));
 
         clock.Add(0.00f, () => world.Map.BattleTalk(BNpcNameId.WanderingMinstrel, BattleTalkId.MinstrelBeforeNidhogg, 5000, style: BattleTalkStyle.Dark));
         clock.Add(0.50f, SpawnNidhogg);
-        clock.Add(0.50f, SpawnClones);
+        clock.Add(0.50f, () => SpawnClones([]));
         clock.Add(1.13f, () => world.Map.AddEffect(HraesvelgrAppears, Hraesvelgr));
         clock.Add(1.13f, background.Arrive);
         background.SwingUntil(clock, FallsAt);
@@ -152,7 +159,8 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
         clock.Add(61.47f, () => Wheel(3));
         GeirskogulFrom(63.54f, () => diveClones[3]);
 
-        clock.Add(69.60f, FaceFirstDrachenlanceTarget);
+        clock.Add(64.63f, () => nidhogg?.KeepFacing(MainTank));
+        clock.Add(69.88f, FaceFirstDrachenlanceTarget);
         clock.Add(DsrP3NidhoggParts.DrachenlanceAt, () => nidhogg?.Cast(ActionId.Drachenlance, animationLock: 2.1f));
         clock.Add(70.09f, () => Hide(diveClones[3]));
         clock.Add(70.17f, () => nidhogg?.CastFromHelper(Actions.DrachenlanceCleave));
@@ -167,14 +175,14 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
 
         clock.Add(108.00f, TurnSouth);
         clock.Add(108.09f, () => nidhogg?.Cast(ActionId.Drachenlance, animationLock: 2.1f));
-        clock.Add(108.16f, () => nidhogg?.CastFromHelper(Actions.DrachenlanceCleave, at: new Placement(nidhogg.Position, DueSouth)));
+        clock.Add(108.16f, () => nidhogg?.CastFromHelper(Actions.DrachenlanceCleaveDueSouth, at: new Placement(nidhogg.Position, DueSouth)));
         clock.Add(113.10f, () => nidhogg?.Cast(ActionId.RevengeOfTheHorde));
         clock.Add(FallsAt, () => nidhogg?.Defeat(CorpseFadesAfter));
     }
 
     // Each player's own client stops its music, on its own setting of where the run starts.
     public void RunInstanceEvents(SimWorld instanceWorld)
-        => instanceWorld.Events.Add(MusicStops - StartsAt, () => instanceWorld.SwitchBgm(NoMusic));
+        => instanceWorld.Events.Add(FallsAt - StartsAt, () => instanceWorld.SwitchBgm(NoMusic));
 
     public void Tick(float delta, float elapsed) => mistakes.Tick();
 
@@ -182,14 +190,25 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
 
     public void OnActionResolved(ActionResolved resolved)
     {
-        Towers.ResolveTower(world, resolved, ActionId.DarkdragonDive, Actions.DarkdragonDiveFail, minSoakers: 1);
-        for (var i = 0; i < ActionId.DarkdragonDiveForSoakers.Length; i++)
-            Towers.ResolveTower(world, resolved, ActionId.DarkdragonDiveForSoakers[i], Actions.DarkdragonDiveFail, minSoakers: i + 1);
+        if (resolved.Action.ActionId == ActionId.DarkdragonDive) TakeTower(resolved, needs: 1);
+        else if (Array.IndexOf(ActionId.DarkdragonDiveForSoakers, resolved.Action.ActionId) is >= 0 and var i) TakeTower(resolved, needs: i + 1);
     }
 
+    private void TakeTower(ActionResolved tower, int needs)
+    {
+        Towers.ResolveTower(world, tower, tower.Action.ActionId, Actions.DarkdragonDiveFail, needs);
+        if (tower.Hits.Count < needs)
+            world.Fail($"the {Side(tower.Origin.Position)} tower needed {needs} and had {(tower.Hits.Count == 0 ? "nobody" : tower.Hits.Count)} in it");
+    }
+
+    private static readonly string[] Sides = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
+
+    private static string Side(Vector3 spot) => Sides[((int)MathF.Round(Compass.BearingOf(spot) / (MathF.PI / 4f)) + 8) % 8];
+
     // Start from (a NoirMech addition) past Dive from Grace: each seat where the strat's last move before the start sent
-    // it, Nidhogg in and up on the main tank, facing it, his clones unseen, and the burns not yet run out: of the last
-    // dive's towers on who soaked them, or of the counted towers on everybody.
+    // it, Nidhogg in and up on the main tank, facing it, his clones unseen but for the last dive's, which have yet to leave
+    // their towers, and the burns not yet run out: of that dive's towers on who soaked them, or of the counted towers on
+    // everybody.
     private void PickUpMidPhase(DsrP3NidhoggAi? strat)
     {
         var spots = strat?.StartSpots();
@@ -203,12 +222,14 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
         world.Map.AddEffect(HraesvelgrIsThere, Hraesvelgr);
         background.Arrive();
         SpawnNidhogg();
-        SpawnClones();
-        foreach (var order in new[] { 1, 2, 3 }) diveClones[order] = new List<SimEnemy>();
+        IReadOnlyList<Vector3> standing = state.StartsWith == DsrP3NidhoggPart.Drachenlance ? LastDiveTowers : [];
+        SpawnClones(standing);
+        foreach (var order in new[] { 1, 2, 3 }) diveClones[order] = order == 3 ? clones.Take(standing.Count).ToList() : [];
+        ListInEnemyList(diveClones[3]);
         nidhogg?.SetVisibleInEnemyList(true);
         nidhogg?.SetTarget(MainTank, follow: false);
         nidhogg?.SetTargetable(true);
-        nidhogg?.KeepFacing(state.StartsWith == DsrP3NidhoggPart.LastStand ? MainTank : null);
+        nidhogg?.KeepFacing(MainTank);
         var (burning, until) = state.StartsWith == DsrP3NidhoggPart.LastStand
             ? (PerRole.All, CountedTowersBurnUntil)
             : (strat?.LastDiveSoakers() ?? [], LastDiveBurnsUntil);
@@ -236,21 +257,25 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
     }
 
     // Every jump and tower is one of these seven, teleported into place: the client drops what a
-    // freshly spawned actor is sent. Each is seen only in its own actions' animations.
-    private void SpawnClones()
+    // freshly spawned actor is sent. Each is seen only in its own actions' animations, but for one `standing` at a tower
+    // already, whose line went off outwards.
+    private void SpawnClones(IReadOnlyList<Vector3> standing)
     {
         for (var i = 0; i < 7; i++)
+        {
+            Vector3? at = i < standing.Count ? standing[i] : null;
             if (world.SpawnEnemy(new EnemySpawnConfig(
                     BNpcBaseId: BNpcBaseId.NidhoggClone,
                     NameId: BNpcNameId.Nidhogg,
                     Level: Level,
                     Targetable: false,
                     EnemyList: EnemyListMode.Manual,
-                    Visibility: SpawnVisibility.HiddenUntilShown,
-                    Placement: new Placement(new Vector3(23f, 0f, 4f), 0f),
+                    Visibility: at is null ? SpawnVisibility.HiddenUntilShown : SpawnVisibility.Visible,
+                    Placement: at is { } tower ? new Placement(tower, 0f).Face(2f * tower) : new Placement(new Vector3(23f, 0f, 4f), 0f),
                     LayoutId: LayoutId.NidhoggClone,
                     Appearance: Appearance.Nidhogg)) is { } clone)
                 clones.Add(clone);
+        }
     }
 
     // The highest-numbered clone not already out, as retail picks them.
@@ -401,7 +426,9 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
 
     private void FaceFirstDrachenlanceTarget()
     {
-        if (nidhogg is { } boss && state.FirstDrachenlanceTargetIn(world.Party, boss.Position) is { } target) boss.Face(target);
+        if (nidhogg is not { } boss || state.FirstDrachenlanceTargetIn(world.Party, boss.Position) is not { } target) return;
+        boss.KeepFacing(null);
+        boss.Face(target);
     }
 
     // The second Drachenlance goes south wherever the main tank stands.

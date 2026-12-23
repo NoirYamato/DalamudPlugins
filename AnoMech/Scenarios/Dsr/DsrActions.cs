@@ -46,7 +46,7 @@ public static class DsrActions
             // amplitudes UNVERIFIED: the vuln assumed 3000 like FRU's same byte; the resistance down is retail's byte.
             ApplyStatus(StatusId.FireResistanceDownII, 12f, amplitude: 84),
             ApplyStatus(StatusId.PhysicalVulnerabilityUp, 3f, amplitude: 3000),
-            On(ExceptCastTarget, Knockback(KnockbackId.DiveFromGraceJump)),
+            On(ExceptCastTarget, Knockback(KnockbackId.DiveFromGraceJump), ApplyStatus(StatusId.ThrownByAJump, 3f)),
         ],
         Timing = new() { ImpactDelay = 0.58f },
         DeathExplanation = "hit by a jump while still burning from a jump or tower",
@@ -89,7 +89,7 @@ public static class DsrActions
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage(VulnerableTo(StatusId.FireResistanceDownII)), DsrMistakes.DamageDown],
         Timing = new() { ImpactDelay = 0.63f },
-        DeathExplanation = "a tower went unsoaked",
+        DeathExplanation = "hit by a tower that went short of players",
     };
 
     public static readonly EnemyAction EyeOfTheTyrant = new(ActionId.EyeOfTheTyrant)
@@ -97,6 +97,7 @@ public static class DsrActions
         Cast = new() { AnimationLock = 3.4f, FaceTarget = false },
         Effects = [Damage(split: Stack(5))],
         Timing = new() { ImpactDelay = 0.89f },
+        DeathExplanation = "needs the five who aren't jumping, all in one stack",
     };
 
     // Neither wheel kills: whoever it catches is pushed and takes a Damage Down.
@@ -137,6 +138,12 @@ public static class DsrActions
         Effects = [Damage(Lethal)],
         Timing = new() { ImpactDelay = 0.52f },
         DeathExplanation = "in front of Nidhogg for Drachenlance",
+    };
+
+    // The second, which goes south wherever the main tank has him.
+    public static readonly EnemyAction DrachenlanceCleaveDueSouth = DrachenlanceCleave with
+    {
+        DeathExplanation = "south of Nidhogg for the second Drachenlance; it always goes due south",
     };
 
     // Only the four the server picked at random.

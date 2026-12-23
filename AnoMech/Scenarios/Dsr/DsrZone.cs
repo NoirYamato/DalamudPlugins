@@ -9,7 +9,7 @@ namespace AnoMech.Scenarios.Dsr;
 public sealed class DsrZone : IZone
 {
     public static readonly DsrZone Instance = new();
-    private const string PastTheEdge = "Went past the arena's edge.";
+    internal const string PastTheEdge = "Went past the arena's edge.";
 
     // The weather picks the arena: every phase's floor is in the one layout, each in an OB set shown
     // only under its own weathers. 66 shows P3's square r1fz_e00 floor.

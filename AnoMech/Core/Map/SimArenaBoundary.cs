@@ -1,3 +1,4 @@
+using System;
 using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Core.Map;
@@ -11,12 +12,12 @@ internal sealed class SimArenaBoundary : ISimObject
 {
     private readonly SimParty party;
     private readonly IArenaShape shape;
-    private readonly string cause;
+    private readonly Func<SimCharacter, string> cause;
 
     public bool IsAlive => true;
     public bool IsActive => true;
 
-    internal SimArenaBoundary(SimParty party, IArenaShape shape, string cause)
+    internal SimArenaBoundary(SimParty party, IArenaShape shape, Func<SimCharacter, string> cause)
     {
         this.party = party;
         this.shape = shape;
@@ -31,7 +32,7 @@ internal sealed class SimArenaBoundary : ISimObject
         foreach (var member in party.ActiveMembers())
         {
             if (!shape.IsOutside(member.Position)) continue;
-            member.Die(SimCharacterDeathExtensions.Environment, cause);
+            member.Die(SimCharacterDeathExtensions.Environment, cause(member));
         }
     }
 
