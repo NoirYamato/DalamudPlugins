@@ -45,7 +45,7 @@ public sealed class DsrP5DeathOfTheHeavensAi : IScenarioAi<DsrP5DeathOfTheHeaven
         world.Events.Add(31.23f, ReadMarkers);
         ai.Move(31.75f, () => ByRole(DoomAnchorSpot), jitter: 0f);
         ai.Move(31.75f, () => ByRole(SparedSpotAcrossPartner), jitter: 0f);
-        world.Events.Add(35.9f, FaceAwayFromBothGazes);
+        world.Events.Add(35.9f, () => FaceAwayFromBothGazes(world, Enemy(DsrConstants.BNpcBaseId.KingThordanP5)?.Position ?? Vector3.Zero, state.Eye));
         ai.Move(37.5f, () => ByRole(PuddleOrOwnSpokeAfterKnockback), jitter: 0f);
         ai.Move(39.4f, () => ByRole(MeteorStackSpot));
     }
@@ -135,11 +135,10 @@ public sealed class DsrP5DeathOfTheHeavensAi : IScenarioAi<DsrP5DeathOfTheHeaven
         return -Vector3.Normalize(Rel(DoomAnchorDirection(partner))) * KnockbackStartRadius;
     }
 
-    private void FaceAwayFromBothGazes()
+    internal static void FaceAwayFromBothGazes(SimWorld world, Vector3 thordan, Direction eye)
     {
-        var thordan = Enemy(DsrConstants.BNpcBaseId.KingThordanP5)?.Position ?? Vector3.Zero;
-        var gazes = new[] { thordan, state.Eye.Apply(new Vector3(0f, 0f, -DsrConstants.Geometry.P5EyeRadius)) };
-        foreach (var bot in world.Party.ActiveMembers().Where(world.Party.IsBotDriven).ToList())
+        var gazes = new[] { thordan, eye.Apply(new Vector3(0f, 0f, -DsrConstants.Geometry.P5EyeRadius)) };
+        foreach (var bot in world.Party.ActiveMembers().Where(member => member.IsAlive() && world.Party.IsBotDriven(member)).ToList())
         {
             bot.StopMoving();
             var facing = Enumerable.Range(0, 72).Select(step => step * MathF.PI / 36f)

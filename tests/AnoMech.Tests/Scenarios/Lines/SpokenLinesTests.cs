@@ -4,6 +4,7 @@ using AnoMech.Scenarios.Dsr.P1TheVault;
 using AnoMech.Scenarios.Dsr.P2KingThordan;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
 using AnoMech.Scenarios.Dsr.P4Eyes;
+using AnoMech.Scenarios.Dsr.P5KingThordan;
 using AnoMech.Scenarios.Dsr.P6NidhoggHraesvelgr;
 using AnoMech.Scenarios.Dsr.P7DragonKing;
 using AnoMech.Scenarios.Tea.P1LivingLiquid;
@@ -67,6 +68,9 @@ public class SpokenLinesTests
     private const uint Haumeric = 3643;
     private const uint Noudenet = 3644;
     private const uint Haurchefant = 1455;
+    private const uint Vedrfolnir = 3984;
+    private const uint Vidofnir = 11314;
+    private const uint Darkscale = 3983;
     private const uint BruteJustice = 9216;
     private const uint CruiseChaser = 9218;
     private const uint AlexanderPrime = 9220;
@@ -121,6 +125,16 @@ public class SpokenLinesTests
         [
             Chat(4.76f, Alphinaud, 13590), Chat(7.8f, Estinien, 13593), Chat(11.91f, Estinien, 13594), Chat(15.97f, Estinien, 13595),
             Chat(22.17f, Estinien, 13592), Box(88.85f, 32602, Nidhogg, 4000),
+        ]);
+        yield return Phase<DsrP5KingThordanScenario>("DSR P5",
+        [
+            Chat(6.37f, KingThordan, 13599), Chat(7.18f, Darkscale, 13600), Chat(7.18f, Vidofnir, 13601), Chat(7.18f, Vedrfolnir, 13602),
+            Chat(22.95f, KingThordan, 13581), Voice(31.99f, 8201185), Chat(32.02f, KingThordan, 13582), Chat(35.82f, Ignasse, 3786),
+            Chat(35.82f, Vellguine, 3785), Chat(49.32f, Charibert, 2557), Chat(51.42f, Grinnaux, 3803), Box(67.82f, 32627, KingThordan, 5000),
+            Chat(84.31f, KingThordan, 13581), Voice(92.23f, 8201187), Chat(92.31f, KingThordan, 13583), Chat(102.55f, Zephirin, 3788),
+            Chat(105.59f, Guerrique, 2567), Chat(111.68f, Charibert, 3464), Chat(117.81f, Grinnaux, 3787), Chat(117.85f, Noudenet, 2565),
+            Chat(122.95f, Charibert, 3466), Box(148.85f, 32628, KingThordan, 5000), Chat(171.56f, KingThordan, 13586), Chat(180.56f, KingThordan, 13588),
+            Box(185.66f, 32625, WanderingMinstrel, 5000),
         ]);
         yield return Phase<DsrP6NidhoggHraesvelgrScenario>("DSR P6",
         [

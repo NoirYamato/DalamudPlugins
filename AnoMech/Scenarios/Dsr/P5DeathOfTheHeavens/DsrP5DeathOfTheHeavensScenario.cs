@@ -6,6 +6,7 @@ using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
+using AnoMech.Scenarios.Dsr.P5KingThordan;
 using static AnoMech.Scenarios.Dsr.DsrConstants;
 using Actions = AnoMech.Scenarios.Dsr.DsrActions;
 
@@ -30,6 +31,8 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
     // UNVERIFIED: both only bounded; a chain holds at 34y and is gone by 36y, set to the strict end,
     // and a puddle cleanses somewhere between 1y and 1.5y.
     private const float ChainBreakDistance = 36f;
+    // UNVERIFIED: the whole phase's own; it breaks somewhere from 32y to 36y.
+    private const float PhaseChainBreakDistance = 34f;
     private const float PuddleReach = 1.5f;
     private const float PuddleShowsAfterResolve = 0.78f;
     private const float SpentPuddleFadeOut = 3.2f;
@@ -42,71 +45,95 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
     private readonly List<SimEventObject> livePuddles = new();
     private Twisters twisters = null!;
 
+    // The whole phase's actors when it hosts this one (P5 King Thordan II), which has the Meteor Circles and all after.
+    private DsrP5Court? court;
+
+    // Where Wings of Salvation's circles were put down, and each player's symbol once they are out.
+    internal List<Vector3> Wings { get; } = [];
+    internal IReadOnlyDictionary<PartyRole, PlaystationMarker> Symbols { get; private set; } = new Dictionary<PartyRole, PlaystationMarker>();
+
     public void Run(SimWorld worldParam, int? selectedAi)
+        => Play(worldParam, new DsrP5DeathOfTheHeavensState(worldParam.Rng, worldParam.Party.PlayerRole, settingsWindow.Overrides),
+            selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<DsrP5DeathOfTheHeavensState>)AiStrats[idx] : null, null);
+
+    // Plays `rolled` from `startsAt` on this scenario's own clock, on the actors of the phase hosting it when there is one.
+    internal void Play(SimWorld worldParam, DsrP5DeathOfTheHeavensState rolled, IScenarioAi<DsrP5DeathOfTheHeavensState>? ai, DsrP5Court? hosting,
+        float startsAt = 0f)
     {
         world = worldParam;
-        state = new DsrP5DeathOfTheHeavensState(world.Rng, world.Party.PlayerRole, settingsWindow.Overrides);
+        state = rolled;
+        court = hosting;
+        var clock = new PhaseClock(world.Events, startsAt);
+        Wings.Clear();
+        Symbols = new Dictionary<PartyRole, PlaystationMarker>();
         meteorCircles.Clear();
         livePuddles.Clear();
         twisters = new Twisters(world, EObjId.Twister, DirectorEventId, TwisterSpec.ShowsAfterSnapshot, TwisterSpec.Reach, TwisterSpec.AvoidRadius);
-        if (selectedAi is { } idx && idx < AiStrats.Count)
-            ((IScenarioAi<DsrP5DeathOfTheHeavensState>)AiStrats[idx]).Run(state, world);
+        ai?.Run(state, world);
 
-        world.Events.Add(0.00f, SpawnActors);
-        world.Events.Add(0.00f, DesignateDoomed);
-        world.Events.Add(0.92f, KnightsAppear);
-        world.Events.Add(2.00f, () => thordan?.Cast(ActionId.DeathOfTheHeavens, animationLock: 3.1f));
-        world.Events.Add(6.73f, () => thordan?.VoiceLine(VoiceLineId.DeathOfTheHeavens));
-        world.Events.Add(9.07f, () => thordan?.SetTargetable(false));
-        world.Events.Add(9.10f, () => Warp([thordan, vedrfolnir], ActionTimelineId.WarpStart));
-        world.Events.Add(9.10f, () => Warp([vidofnir, darkscale], ActionTimelineId.WarpStart2));
-        world.Events.Add(9.17f, () => Warp([noudenet, guerrique, zephirin, charibert, grinnaux], ActionTimelineId.WarpStart));
-        world.Events.Add(10.60f, LandForDeathOfTheHeavens);
-        world.Events.Add(10.67f, () => Warp([guerrique, zephirin, thordan, vedrfolnir], ActionTimelineId.WarpEnd));
-        world.Events.Add(10.67f, () => Warp([vidofnir, darkscale], ActionTimelineId.WarpEnd2));
-        world.Events.Add(10.78f, () => ListInEnemyList([vidofnir, zephirin, darkscale, vedrfolnir, guerrique], true));
-        world.Events.Add(12.88f, () => world.Map.AddEffect(MapEffect.EyeOpens, (byte)state.Eye.Index()));
-        world.Events.Add(13.00f, () => darkscale?.Cast(Actions.Deathstorm));
-        world.Events.Add(15.20f, () => guerrique?.Cast(ActionId.HeavyImpact, animationLock: 3.1f));
-        world.Events.Add(15.20f, () => guerrique?.CastFromHelper(Actions.HeavyImpactHit));
-        world.Events.Add(17.10f, () => zephirin?.Cast(Actions.SpearOfTheFury));
-        world.Events.Add(17.10f, () => vedrfolnir?.Cast(Actions.TwistingDive));
-        world.Events.Add(17.10f, () => darkscale?.Cast(Actions.Cauterize));
-        world.Events.Add(17.10f, () => thordan?.Cast(ActionId.LightningStorm, animationLock: 2.1f));
-        world.Events.Add(17.10f, () => vidofnir?.Cast(ActionId.WingsOfSalvation, animationLock: 3.1f));
-        world.Events.Add(22.13f, () => Warp([noudenet, charibert, grinnaux], ActionTimelineId.WarpEnd));
-        world.Events.Add(22.57f, () => Leave(guerrique));
-        world.Events.Add(22.82f, () => ListInEnemyList([charibert, grinnaux, noudenet], true));
-        world.Events.Add(23.13f, () => HeavyImpactRing(0));
-        world.Events.Add(23.20f, WingsOfSalvation);
-        world.Events.Add(23.25f, LightningStorm);
-        world.Events.Add(23.75f, twisters.LeaveWhereEveryoneStands);
-        world.Events.Add(25.00f, () => HeavyImpactRing(1));
-        world.Events.Add(26.87f, () => HeavyImpactRing(2));
-        world.Events.Add(27.18f, () => Leave(zephirin));
-        world.Events.Add(28.13f, twisters.Fade);
-        world.Events.Add(28.77f, () => HeavyImpactRing(3));
-        world.Events.Add(29.20f, twisters.Despawn);
-        world.Events.Add(29.21f, () => ListInEnemyList([darkscale, vedrfolnir], false));
-        world.Events.Add(31.23f, MarkPlaystationAndChainPairs);
-        world.Events.Add(31.28f, () => charibert?.Cast(ActionId.Heavensflame, animationLock: 2.1f));
-        world.Events.Add(31.28f, () => thordan?.Cast(ActionId.DragonsGaze, animationLock: 2.1f));
-        world.Events.Add(32.37f, () => noudenet?.Cast(ActionId.HolyMeteor, animationLock: 2.1f));
-        world.Events.Add(32.37f, () => grinnaux?.Cast(Actions.FaithUnmoving));
-        world.Events.Add(35.42f, () => ListInEnemyList([vidofnir], false));
-        world.Events.Add(35.48f, () => Warp([vidofnir], ActionTimelineId.WarpStart2));
-        world.Events.Add(36.37f, () => world.Map.AddEffect(MapEffect.EyeGlares, (byte)state.Eye.Index()));
-        world.Events.Add(36.43f, Gazes);
-        world.Events.Add(37.30f, () => world.Map.AddEffect(MapEffect.EyeCloses, (byte)state.Eye.Index()));
-        world.Events.Add(38.33f, HolyChainOnUnbrokenChains);
-        world.Events.Add(38.57f, () => Warp([thordan], ActionTimelineId.WarpStart));
-        world.Events.Add(38.85f, Heavensflame);
-        world.Events.Add(40.97f, PulseMeteorCircleMarks);
-        world.Events.Add(41.28f, SpawnMeteorCircles);
-        world.Events.Add(41.63f, () => Leave(grinnaux));
-        world.Events.Add(41.70f, () => Leave(charibert));
-        world.Events.Add(42.47f, () => Leave(noudenet));
-        world.Events.Add(43.28f, () => ListInEnemyList(meteorCircles, true));
+        if (court is null)
+        {
+            world.Events.Add(0.00f, SpawnActors);
+            world.Events.Add(41.28f, SpawnMeteorCircles);
+            world.Events.Add(43.28f, () => ListInEnemyList(meteorCircles, true));
+        }
+        else
+        {
+            TakeOver(court);
+            clock.Add(0.00f, LineUp);
+        }
+        clock.Add(0.00f, DesignateDoomed);
+        clock.Add(0.92f, KnightsAppear);
+        clock.Add(2.00f, () => thordan?.Cast(ActionId.DeathOfTheHeavens, animationLock: 3.1f));
+        clock.Add(6.73f, () => thordan?.VoiceLine(VoiceLineId.DeathOfTheHeavens));
+        clock.Add(9.07f, () => thordan?.SetTargetable(false));
+        clock.Add(9.10f, () => Warp([thordan, vedrfolnir], ActionTimelineId.WarpStart));
+        clock.Add(9.10f, () => Warp([vidofnir, darkscale], ActionTimelineId.WarpStart2));
+        clock.Add(9.17f, () => Warp([noudenet, guerrique, zephirin, charibert, grinnaux], ActionTimelineId.WarpStart));
+        clock.Add(10.60f, LandForDeathOfTheHeavens);
+        clock.Add(10.67f, () => Warp([guerrique, zephirin, thordan, vedrfolnir], ActionTimelineId.WarpEnd));
+        clock.Add(10.67f, () => Warp([vidofnir, darkscale], ActionTimelineId.WarpEnd2));
+        clock.Add(10.78f, () => ListInEnemyList([vidofnir, zephirin, darkscale, vedrfolnir, guerrique], true));
+        clock.Add(12.88f, () => world.Map.AddEffect(MapEffect.EyeOpens, (byte)state.Eye.Index()));
+        clock.Add(13.00f, () => darkscale?.Cast(court is null ? Actions.Deathstorm : DsrP5Actions.Deathstorm));
+        clock.Add(15.20f, () => guerrique?.Cast(ActionId.HeavyImpact, animationLock: 3.1f));
+        clock.Add(15.20f, () => guerrique?.CastFromHelper(court is null ? Actions.HeavyImpactHit : DsrP5Actions.HeavyImpactHit));
+        clock.Add(17.10f, () => zephirin?.Cast(Actions.SpearOfTheFury));
+        clock.Add(17.10f, () => vedrfolnir?.Cast(Actions.TwistingDive));
+        clock.Add(17.10f, () => darkscale?.Cast(Actions.Cauterize));
+        clock.Add(17.10f, () => thordan?.Cast(ActionId.LightningStorm, animationLock: 2.1f));
+        clock.Add(17.10f, () => vidofnir?.Cast(ActionId.WingsOfSalvation, animationLock: 3.1f));
+        clock.Add(22.13f, () => Warp([noudenet, charibert, grinnaux], ActionTimelineId.WarpEnd));
+        clock.Add(22.57f, () => Leave(guerrique));
+        clock.Add(22.82f, () => ListInEnemyList([charibert, grinnaux, noudenet], true));
+        clock.Add(23.13f, () => HeavyImpactRing(0));
+        clock.Add(23.20f, WingsOfSalvation);
+        clock.Add(23.25f, LightningStorm);
+        clock.Add(23.75f, twisters.LeaveWhereEveryoneStands);
+        clock.Add(25.00f, () => HeavyImpactRing(1));
+        clock.Add(26.87f, () => HeavyImpactRing(2));
+        clock.Add(27.18f, () => Leave(zephirin));
+        clock.Add(28.13f, twisters.Fade);
+        clock.Add(28.77f, () => HeavyImpactRing(3));
+        clock.Add(29.20f, twisters.Despawn);
+        clock.Add(29.21f, () => ListInEnemyList([darkscale, vedrfolnir], false));
+        clock.Add(31.23f, MarkPlaystationAndChainPairs);
+        clock.Add(31.28f, () => charibert?.Cast(ActionId.Heavensflame, animationLock: 2.1f));
+        clock.Add(31.28f, () => thordan?.Cast(ActionId.DragonsGaze, animationLock: 2.1f));
+        clock.Add(32.37f, () => noudenet?.Cast(ActionId.HolyMeteor, animationLock: 2.1f));
+        clock.Add(32.37f, () => grinnaux?.Cast(Actions.FaithUnmoving));
+        clock.Add(35.42f, () => ListInEnemyList([vidofnir], false));
+        clock.Add(35.48f, () => Warp([vidofnir], ActionTimelineId.WarpStart2));
+        clock.Add(36.37f, () => world.Map.AddEffect(MapEffect.EyeGlares, (byte)state.Eye.Index()));
+        clock.Add(36.43f, Gazes);
+        clock.Add(37.30f, () => world.Map.AddEffect(MapEffect.EyeCloses, (byte)state.Eye.Index()));
+        clock.Add(38.33f, HolyChainOnUnbrokenChains);
+        clock.Add(38.57f, () => Warp([thordan], ActionTimelineId.WarpStart));
+        clock.Add(38.85f, Heavensflame);
+        clock.Add(40.97f, PulseMeteorCircleMarks);
+        clock.Add(41.63f, () => Leave(grinnaux));
+        clock.Add(41.70f, () => Leave(charibert));
+        clock.Add(42.47f, () => Leave(noudenet));
     }
 
     public void RunInstanceEvents(SimWorld instanceWorld) => instanceWorld.Party.LimitBreak.Set(2f);
@@ -150,6 +177,23 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
         vedrfolnir = SpawnHidden(BNpcBaseId.Vedrfolnir, BNpcNameId.Vedrfolnir, LayoutId.Vedrfolnir, null, new Placement(new Vector3(15f, 0f, 0f), -MathF.PI / 2f), modeAttributeFlags: 0x10);
     }
 
+    private void TakeOver(DsrP5Court of)
+        => (thordan, grinnaux, charibert, noudenet, guerrique, zephirin, vedrfolnir, vidofnir, darkscale)
+            = (of.Thordan, of.Grinnaux, of.Charibert, of.Noudenet, of.Guerrique, of.Zephirin, of.Vedrfolnir, of.Vidofnir, of.Darkscale);
+
+    // Where SpawnActors has them, for actors the hosting phase spawned elsewhere.
+    private void LineUp()
+    {
+        grinnaux?.TeleportTo(new Placement(new Vector3(-8.49f, 0f, -8.49f), 0.79f));
+        charibert?.TeleportTo(new Placement(new Vector3(8.49f, 0f, -8.49f), -0.79f));
+        noudenet?.TeleportTo(new Placement(new Vector3(-8.49f, 0f, 8.49f), 2.36f));
+        zephirin?.TeleportTo(new Placement(new Vector3(0f, 0f, 12f), MathF.PI));
+        guerrique?.TeleportTo(new Placement(new Vector3(8.49f, 0f, 8.49f), -2.36f));
+        vidofnir?.TeleportTo(new Placement(new Vector3(-15f, 0f, 0f), MathF.PI / 2f));
+        darkscale?.TeleportTo(new Placement(new Vector3(0f, 0f, -15f), 0f));
+        vedrfolnir?.TeleportTo(new Placement(new Vector3(15f, 0f, 0f), -MathF.PI / 2f));
+    }
+
     private SimEnemy? SpawnHidden(uint bnpcBaseId, uint nameId, uint layoutId, NpcAppearance? appearance, Placement placement, byte? modeAttributeFlags = null)
         => world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: bnpcBaseId,
@@ -186,8 +230,7 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
         knight?.PlayActionTimeline(TimelineId.KnightLeaves);
     }
 
-    // The knights as Guerrique north, the dragons as Darkscale north. UNVERIFIED: Noudenet turning
-    // with Guerrique; FFLogs shows only Guerrique, Charibert and Grinnaux doing so.
+    // The knights as Guerrique north, the dragons as Darkscale north.
     private void LandForDeathOfTheHeavens()
     {
         guerrique?.TeleportTo(state.Guerrique.Apply(new Placement(new Vector3(0f, 0f, -9f), 0f)));
@@ -201,7 +244,7 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
         thordan?.TeleportTo(state.Thordan.Apply(new Placement(new Vector3(0f, 0f, -25f), 0f)));
     }
 
-    private void HeavyImpactRing(int ring) => guerrique?.CastFromHelper(Actions.HeavyImpactRings[ring]);
+    private void HeavyImpactRing(int ring) => guerrique?.CastFromHelper((court is null ? Actions.HeavyImpactRings : DsrP5Actions.HeavyImpactRings)[ring]);
 
     private IEnumerable<SimCharacter> Alive() => world.Party.ActiveMembers().Where(m => m.IsAlive());
 
@@ -209,7 +252,10 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
     {
         foreach (var member in Alive())
             if (member is ISimPartyMember { Role: var role } && !state.IsDoomed(role))
+            {
+                Wings.Add(member.Position);
                 vidofnir?.CastFromHelper(Actions.WingsOfSalvationHit, member.Position, at: new Placement(member.Position, MathF.PI));
+            }
     }
 
     private void LeavePuddleWhereWingsLanded(ActionResolved resolved)
@@ -261,6 +307,7 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
     private void MarkPlaystationAndChainPairs()
     {
         var markers = state.Markers(Circles(world, state));
+        Symbols = markers;
         foreach (var member in Alive())
             if (markers.TryGetValue(((ISimPartyMember)member).Role, out var marker))
                 member.AttachLockonVfx(LockonId.Circle + (uint)marker);
@@ -286,7 +333,7 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
             var members = pair.Select(e => world.Party.Get(e.Key)).Where(m => m is not null && m.IsAlive()).ToList();
             if (members.Count != 2) continue;
             world.Tether(members[0], members[1], TetherId.BurningChains, duration: 15f, debuffStatusId: StatusId.BurningChains)
-                .BreaksWhen(t => t.StretchGt(ChainBreakDistance));
+                .BreaksWhen(t => t.StretchGt(court is null ? ChainBreakDistance : PhaseChainBreakDistance));
         }
     }
 
@@ -294,14 +341,14 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
     {
         var unbroken = world.Children.OfType<SimTether>().Where(t => t.IsActive && t.TetherId == TetherId.BurningChains).ToList();
         if (unbroken.Count == 0) return;
-        thordan?.CastFromHelper(Actions.HolyChain);
+        thordan?.CastFromHelper(court is null ? Actions.HolyChain : DsrP5Actions.HolyChain);
         foreach (var chain in unbroken) chain.Despawn();
     }
 
     private void Gazes()
     {
-        thordan?.CastFromHelper(Actions.DragonsGazeHit);
-        thordan?.CastFromHelper(Actions.DragonsGlory, at: state.Eye.Apply(new Placement(new Vector3(0f, 6.5f, -Geometry.P5EyeRadius), 0f)));
+        thordan?.CastFromHelper(court is null ? Actions.DragonsGazeHit : DsrP5Actions.DragonsGazeHit);
+        thordan?.CastFromHelper(court is null ? Actions.DragonsGlory : DsrP5Actions.DragonsGlory, at: state.Eye.Apply(new Placement(new Vector3(0f, 6.5f, -Geometry.P5EyeRadius), 0f)));
     }
 
     private void Heavensflame()
@@ -319,16 +366,18 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
     private void SpawnMeteorCircles()
     {
         foreach (var point in Direction.All)
-            if (world.SpawnEnemy(new EnemySpawnConfig(
-                    BNpcBaseId: BNpcBaseId.MeteorCircle,
-                    NameId: BNpcNameId.MeteorCircle,
-                    Level: Level,
-                    Targetable: true,
-                    EnemyList: EnemyListMode.Manual,
-                    Placement: point.Apply(new Placement(new Vector3(0f, 0f, -14f), 0f)),
-                    DisplayFlags: 0x40003,
-                    Engaged: false,
-                    LayoutId: LayoutId.MeteorCircle)) is { } meteor)
+            if (SpawnMeteorCircle(world, point) is { } meteor)
                 meteorCircles.Add(meteor);
     }
+
+    internal static SimEnemy? SpawnMeteorCircle(SimWorld world, Direction point) => world.SpawnEnemy(new EnemySpawnConfig(
+        BNpcBaseId: BNpcBaseId.MeteorCircle,
+        NameId: BNpcNameId.MeteorCircle,
+        Level: Level,
+        Targetable: true,
+        EnemyList: EnemyListMode.Manual,
+        Placement: point.Apply(new Placement(new Vector3(0f, 0f, -14f), 0f)),
+        DisplayFlags: 0x40003,
+        Engaged: false,
+        LayoutId: LayoutId.MeteorCircle));
 }

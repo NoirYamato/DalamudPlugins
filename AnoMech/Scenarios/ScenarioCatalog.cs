@@ -5,8 +5,7 @@ using AnoMech.Scenarios.Dsr.P1TheVault;
 using AnoMech.Scenarios.Dsr.P2KingThordan;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
 using AnoMech.Scenarios.Dsr.P4Eyes;
-using AnoMech.Scenarios.Dsr.P5DeathOfTheHeavens;
-using AnoMech.Scenarios.Dsr.P5WrathOfTheHeavens;
+using AnoMech.Scenarios.Dsr.P5KingThordan;
 using AnoMech.Scenarios.Dsr.P6NidhoggHraesvelgr;
 using AnoMech.Scenarios.Dsr.P7DragonKing;
 using AnoMech.Scenarios.Fru.P1Fatebreaker;
@@ -106,8 +105,7 @@ public sealed class ScenarioCatalog
         new DsrP3NidhoggScenario(),
         new DsrP4EyesScenario(),
         new DsrRewindScenario(),
-        new DsrP5WrathOfTheHeavensScenario(),
-        new DsrP5DeathOfTheHeavensScenario(),
+        new DsrP5KingThordanScenario(),
         new DsrP6NidhoggHraesvelgrScenario(),
         new DsrP7DragonKingScenario(),
         new TeaP1LivingLiquidScenario(),

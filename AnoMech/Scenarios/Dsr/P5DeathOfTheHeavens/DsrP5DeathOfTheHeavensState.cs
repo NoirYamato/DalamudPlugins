@@ -36,6 +36,10 @@ public sealed class DsrP5DeathOfTheHeavensState
         Order = Shuffle(rng, overrides.Doomed.Resolve(playerRole));
     }
 
+    // The roll as P5 King Thordan II draws it.
+    internal DsrP5DeathOfTheHeavensState(Direction darkscale, Direction guerrique, Direction thordan, Direction eye, IReadOnlyList<PartyRole> order)
+        => (Darkscale, Guerrique, Thordan, Eye, Order) = (darkscale, guerrique, thordan, eye, order);
+
     private static readonly PlaystationMarker[] SparedMarkers =
         [PlaystationMarker.Triangle, PlaystationMarker.Square, PlaystationMarker.Cross, PlaystationMarker.Cross];
     private static readonly PlaystationMarker[] DoomedMarkers = [PlaystationMarker.Triangle, PlaystationMarker.Square];

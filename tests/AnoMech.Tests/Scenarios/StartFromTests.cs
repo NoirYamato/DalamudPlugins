@@ -5,6 +5,7 @@ using AnoMech.Scenarios.Dsr.P1TheVault;
 using AnoMech.Scenarios.Dsr.P2KingThordan;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
 using AnoMech.Scenarios.Dsr.P4Eyes;
+using AnoMech.Scenarios.Dsr.P5KingThordan;
 using AnoMech.Scenarios.Dsr.P6NidhoggHraesvelgr;
 using AnoMech.Scenarios.Dsr.P7DragonKing;
 using AnoMech.Scenarios.Fru.P1Fatebreaker;
@@ -54,6 +55,7 @@ public class StartFromTests
         typeof(DsrP3NidhoggScenario),
         typeof(DsrP4EyesScenario),
         typeof(DsrRewindScenario),
+        typeof(DsrP5KingThordanScenario),
         typeof(DsrP6NidhoggHraesvelgrScenario),
         typeof(DsrP7DragonKingScenario),
         typeof(TeaP1LivingLiquidScenario),
