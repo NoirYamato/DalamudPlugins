@@ -17,7 +17,7 @@ public sealed class DsrP5WrathOfTheHeavensAi : IScenarioAi<DsrP5WrathOfTheHeaven
     private const float PartyProteanRadius = 12f;
     private const float OuterProteanRadius = 18f;
     private const float WallRadius = 20f;
-    private const float PuddleLaneRadius = 17f;
+    private const float PuddleLaneRadius = 18.5f;
     private static readonly Vector2 EmptyDimensionGroup = new(2f, -5f);
 
     private DsrP5WrathOfTheHeavensState state = null!;
@@ -32,7 +32,6 @@ public sealed class DsrP5WrathOfTheHeavensAi : IScenarioAi<DsrP5WrathOfTheHeaven
         ai.Move(18.5f, () => ByRole(ProteanSpot), jitter: 0.1f);
         ai.Move(24.3f, () => ByRole(role => role == state.AltarFlare ? RelTowardGrinnaux(new Vector2(-4f, 6f)) : null), jitter: 0.1f, arrivalTime: 28.0f);
         ai.Move(24.3f, () => ByRole(EmptyDimensionSpotUnlessBusy));
-        ai.Move(24.3f, () => ByRole(role => role == state.Cauterize ? EmptyDimensionSpot(role) : null), arrivalTime: 29.5f);
         ai.Move(25.5f, () => ByRole(role => role == state.LiquidHeaven ? FirstPuddleLaneSpot() : null), jitter: 0.1f);
         ai.Move(26.7f, () => ByRole(role => role == state.LiquidHeaven ? SecondPuddleLaneSpot() : null), jitter: 0.1f);
         ai.Move(27.8f, () => ByRole(role => role == state.LiquidHeaven ? LastPuddleSpot() : null), jitter: 0.1f);
@@ -91,10 +90,10 @@ public sealed class DsrP5WrathOfTheHeavensAi : IScenarioAi<DsrP5WrathOfTheHeaven
     private Vector2 SecondPuddleLanePoint() => AtBearing(ProteanBearing(state.LiquidHeaven) - 25f, PuddleLaneRadius);
 
     private Vector3 LastPuddleSpot() =>
-        RelTowardGrinnaux(EmptyDimensionGroup + Vector2.Normalize(SecondPuddleLanePoint() - EmptyDimensionGroup) * 8f);
+        RelTowardGrinnaux(EmptyDimensionGroup + Vector2.Normalize(SecondPuddleLanePoint() - EmptyDimensionGroup) * 11f);
 
     private Vector3? EmptyDimensionSpotUnlessBusy(PartyRole role) =>
-        role == state.AltarFlare || role == state.LiquidHeaven || role == state.Cauterize ? null : EmptyDimensionSpot(role);
+        role == state.AltarFlare || role == state.LiquidHeaven ? null : EmptyDimensionSpot(role);
 
     private Vector3? EmptyDimensionSpot(PartyRole role)
     {

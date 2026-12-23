@@ -31,14 +31,10 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario
 
     private static readonly float[] LiquidHeavenAt = [24.21f, 25.36f, 26.56f, 27.66f, 28.86f];
     private const float PuddleShowsAfterDrop = 1.33f;
-    // UNVERIFIED: both. The earliest Burns came 0.6s after its puddle showed; the dropper, walking out of
-    // one, lived 3y inside it 0.6s after it showed.
-    private const float PuddleBurnsAfterShowing = 0.6f;
-    private const float PuddleReach = 2.5f;
-    // UNVERIFIED: the whole phase's own two. There a puddle burns as far as the drop that left it reached, once whoever
-    // it dropped on has had time to walk off.
-    private const float PhasePuddleBurnsAfterShowing = 1.07f;
-    private const float PhasePuddleReach = 6f;
+    // UNVERIFIED: both. A puddle burns as far as the drop that left it reached, once whoever it dropped on has had time to
+    // walk off.
+    private const float PuddleBurnsAfterShowing = 1.07f;
+    private const float PuddleReach = 6f;
     private const float PuddleFadesAfterShowing = 9.8f;
     private const float SpentPuddleFadeOut = 3.4f;
 
@@ -302,7 +298,7 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario
                 TargetableStatus = 5,
                 Arg2 = (0x50u + index) << 16 | 3,
             }) is not { } puddle) return;
-        world.Events.Add(MathF.Max(0f, (court is null ? PuddleBurnsAfterShowing : PhasePuddleBurnsAfterShowing) - age), () => burningPuddles.Add(spot));
+        world.Events.Add(MathF.Max(0f, PuddleBurnsAfterShowing - age), () => burningPuddles.Add(spot));
         world.Events.Add(PuddleFadesAfterShowing - age, () =>
         {
             burningPuddles.Remove(spot);
@@ -314,7 +310,7 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario
     // Burns kills on its first tick, or, where nobody can die, is said once of whoever stands in one until they walk out.
     private void BurnWhoeverStandsInAPuddle()
     {
-        var inOne = world.Party.ActiveMembers().Where(m => m.IsAlive() && burningPuddles.Any(p => Vector3.Distance(m.Position, p) <= (court is null ? PuddleReach : PhasePuddleReach))).ToList();
+        var inOne = world.Party.ActiveMembers().Where(m => m.IsAlive() && burningPuddles.Any(p => Vector3.Distance(m.Position, p) <= PuddleReach)).ToList();
         var steppedIn = inOne.Except(burning).ToList();
         burning = inOne;
         foreach (var member in steppedIn)

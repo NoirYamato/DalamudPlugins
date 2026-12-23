@@ -137,11 +137,11 @@ public class DsrP5WrathOfTheHeavensScenarioTests
             .ShouldKill(ActionId.Cauterize, PerRole.All);
 
     // Off the other dragon's line and clear of Liquid Heaven's puddles.
-    [TestCase(ActionId.Cauterize, -16.1f)]
-    [TestCase(ActionId.VidofnirCauterize, 16.1f)]
-    public void StandingInCauterizeLineDies(uint cauterize, float x)
+    [TestCase(ActionId.Cauterize, -16.1f, 5.85f)]
+    [TestCase(ActionId.VidofnirCauterize, 20f, -3f)]
+    public void StandingInCauterizeLineDies(uint cauterize, float x, float z)
         => Wrath(RegenHealer)
-            .TeleportAt(30.5f, to: new(x, 5.85f))
+            .TeleportAt(30.5f, to: new(x, z))
             .ShouldKill(cauterize, RegenHealer);
 
     // North of Grinnaux, out of the Thunderstruck players' reach.
