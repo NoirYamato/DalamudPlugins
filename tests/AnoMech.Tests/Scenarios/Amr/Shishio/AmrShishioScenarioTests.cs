@@ -158,9 +158,19 @@ public class AmrShishioScenarioTests
     public void SplittingCryMarksTheTankAsItsBarStarts()
     {
         var run = Play(null, Random.Shared.Next(), Rolled);
-        var marked = run.Rows.Where(r => r["kind"] == "ac" && r["id"] == "0x22" && r["p"].Split(',')[0] == $"0x{LockonId.SplittingCry:X}").ToList();
+        var marked = run.Rows.Where(r => r["kind"] is "ac" or "ac_self" && r["id"] == "0x22" && r["p"].Split(',')[0] == $"0x{LockonId.SplittingCry:X}").ToList();
         Assert.That(marked.Select(r => run.Seats[r["actor"]]), Is.EqualTo(new[] { MainTank, MainTank }));
         Assert.That(marked.Select(Time), Is.EqualTo(new[] { 46.71f, 221.55f }).Within(0.08f));
+    }
+
+    [Test]
+    public void EveryDashRunsOverWhoStandsInItsWay([Values] AmrPursuit pursuit, [Values(0, 1, 2, 3)] int dash)
+    {
+        const float firstGoes = 71.46f, apart = 1.425f, showsAfter = 0.8f;
+        var goes = firstGoes + dash * apart;
+        Vector2 Middle(AmrShishioState state) => (state.NoblePursuit[dash].From + state.NoblePursuit[dash].To) / 2f;
+        var run = Broken(PhysRangedDps, AmrShishioPart.NoblePursuit, dash == 0 ? goes - 0.6f : goes - 0.1f, Middle, goes + showsAfter + 0.4f, tweak: o => o.NoblePursuit = pursuit);
+        Assert.That(run.Failures.Count(reason => reason.Contains(AmrShishioActions.NoblePursuit.DeathExplanation!)), Is.EqualTo(1));
     }
 
     private static bool OutOfTurn(float at) => !SwingsWhile.Any(stretch => stretch.From <= at && at <= stretch.Until);
@@ -304,7 +314,7 @@ public class AmrShishioScenarioTests
             o => (o.LastLines, o.LastClouds) = (AmrBreaths.Three, AmrBreaths.Two)),
         Lived("behind him at Slither", AmrShishioPart.NoblePursuit, 55.3f, state => (state.Shishio!.Placement() with { Rotation = state.Shishio.Rotation + MathF.PI }).MoveForward(6f).Position.Flat(),
             57.2f, AmrShishioActions.Slither),
-        Lived("in the way of Noble Pursuit", AmrShishioPart.NoblePursuit, 70.9f, _ => Vector2.Zero, 72.8f, AmrShishioActions.NoblePursuit),
+        Lived("in the way of Noble Pursuit", AmrShishioPart.NoblePursuit, 70.9f, _ => Vector2.Zero, 72.6f, AmrShishioActions.NoblePursuit),
         Lived("beside a ring he ran through", AmrShishioPart.NoblePursuit, 71.8f, _ => new(-12f, -13f), 72.8f, AmrShishioActions.Levinburst),
         Lived("on a thrall's arm", AmrShishioPart.FirstThralls, 106.0f, state => AmrRevel.Bearing(state.Thralls[0].Safe) * 16f + AmrRevel.Bearing(state.Thralls[0].Safe + 90f) * 9f, 107.75f,
             AmrShishioActions.LeftSwipe),

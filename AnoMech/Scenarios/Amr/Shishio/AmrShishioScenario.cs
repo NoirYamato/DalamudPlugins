@@ -320,14 +320,13 @@ public sealed class AmrShishioScenario : IScenario, IStartsFromAPart
                 foreach (var ring in state.NoblePursuit[dash].Rings)
                     rings.Add((world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.Rairin, NameId: BNpcNameId.Rairin, Level: Level,
                         EnemyList: EnemyListMode.Never, Placement: Along(state.NoblePursuit[dash]) with { Position = ring.OnTheFloor() })), dash));
-            shishio?.Cast(AmrShishioActions.NoblePursuit, state.NoblePursuit[0].To.OnTheFloor());
+            Dash(AmrShishioActions.NoblePursuit, state.NoblePursuit[0]);
         });
         for (var dash = 0; dash < state.NoblePursuit.Count; dash++)
         {
             var (now, goes) = (dash, at + PursuitBarLasts + dash * DashesApart);
             if (dash > 0)
-                clock.Add(goes, () => shishio?.Cast(now == 1 ? AmrShishioActions.NoblePursuitAlongTheSouth : AmrShishioActions.NoblePursuitAgain,
-                    state.NoblePursuit[now].To.OnTheFloor()));
+                clock.Add(goes, () => Dash(now == 1 ? AmrShishioActions.NoblePursuitAlongTheSouth : AmrShishioActions.NoblePursuitAgain, state.NoblePursuit[now]));
             clock.Add(goes + SetsOffAfter, () => RunTo(state.NoblePursuit[now].To.OnTheFloor(), DashTakes));
             clock.Add(goes + RingsGoOffAfter, () =>
             {
@@ -338,6 +337,13 @@ public sealed class AmrShishioScenario : IScenario, IStartsFromAPart
                 foreach (var (ring, _) in rings.Where(one => one.Dash == now)) ring?.FadeOut();
             });
         }
+    }
+
+    // What it runs over lies behind him, so he has to face the way he goes.
+    private void Dash(EnemyAction action, AmrDash dash)
+    {
+        shishio?.TurnTo(Along(dash).Rotation);
+        shishio?.Cast(action, dash.To.OnTheFloor());
     }
 
     private static Placement Along(AmrDash dash) => new Placement(dash.From.OnTheFloor(), 0f).Face(dash.To.OnTheFloor());
