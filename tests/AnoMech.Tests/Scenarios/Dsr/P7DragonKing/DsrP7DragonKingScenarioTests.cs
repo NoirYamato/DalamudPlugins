@@ -137,7 +137,7 @@ public class DsrP7DragonKingScenarioTests
         {
             timeline ??= p.Fake.Timeline;
             foreach (var at in new[] { 1f, 1.9f, 4f })
-                if (p.Crossed(at)) there.Add(p.World.Children.OfType<SimEnemy>().Count(e => e is { IsActive: true, BNpcBaseId: 12611 or 13119 or 13769 }));
+                if (p.Crossed(at)) there.Add(p.World.Children.OfType<SimEnemy>().Count(e => e is { IsActive: true, BNpcBaseId: 12611 or 13119 or 13769, Position.Y: > -50f }));
         });
         var weathers = timeline!.Rows.Where(row => row["kind"] == "weather").ToList();
         Assert.Multiple(() =>

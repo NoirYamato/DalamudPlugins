@@ -465,7 +465,8 @@ public class DsrP6NidhoggHraesvelgrScenarioTests
             for (var i = 0; i < South.Length; i++)
             {
                 var one = South[i];
-                var does = run.Rows.Where(row => row["kind"] is "cast" or "ability" && row["actor"] == ids[i]).ToList();
+                // An id can have been a stand-in's of the phases before.
+                var does = run.Rows.Where(row => row["kind"] is "cast" or "ability" && row["actor"] == ids[i] && run.At(row) >= came).ToList();
                 if (one.Opposite is not { } opposite)
                 {
                     Assert.That(does, Is.Empty);
