@@ -1,0 +1,493 @@
+using System.Globalization;
+using System.Numerics;
+using AnoMech.Core;
+using AnoMech.Core.EnemyActions;
+using AnoMech.Core.Game;
+using AnoMech.Core.Game.Party;
+using AnoMech.Core.Native.Interfaces;
+using AnoMech.Core.SimObjects;
+using AnoMech.Scenarios;
+using AnoMech.Scenarios.Amr.Gorai;
+using static AnoMech.Core.Game.Party.PartyRole;
+using static AnoMech.Scenarios.Amr.Gorai.AmrGoraiConstants;
+using static AnoMech.Tests.NegativeRun;
+
+namespace AnoMech.Tests;
+
+// The whole fight from the pull, whose clock every time below is on. `Rolled` pins what a player can pick and where the rocks and
+// the lanes lie: red then blue; the tank and the ranged with every seal's stacks, the tank and the melee with Cloud to Ground's;
+// the lone ball in the north-west; the tank and the healer first at the towers; spreads before stacks; numbers one to four going
+// tank, healer, melee, ranged; the orange half in the north, two hands of each colour.
+public class AmrGoraiScenarioTests
+{
+    internal static readonly PartyRole[] All = [.. PartySeats.Light.Roles];
+
+    internal static void Rolled(AmrGoraiStateOverrides o)
+    {
+        (o.FirstRocks, o.FirstBallad, o.LastRocks, o.LastBallad) = (AmrRocks.First, AmrBallad.Red, AmrRocks.Second, AmrBallad.Blue);
+        o.FirstSparks[MainTank] = o.FirstSparks[PhysRangedDps] = o.LastSparks[MainTank] = o.LastSparks[PhysRangedDps] = AmrSpark.Stack;
+        o.LoneBall = AmrCorner.NorthWest;
+        for (var seat = 0; seat < All.Length; seat++) (o.FirstHands[All[seat]], o.Numbers[All[seat]]) = ((AmrFirstHand)seat, (AmrNumber)seat);
+        (o.Lanes, o.LanesMirrored, o.FirstToGoOff) = (AmrLanes.WestAndEast, false, AmrFirstSparks.Spreads);
+        o.LaterSparks[MainTank] = o.LaterSparks[MeleeDpsA] = AmrSpark.Stack;
+        (o.OrangeHalf, o.LastHandsMix) = (AmrSide.North, AmrHandsMix.Full);
+        (o.LastHands[MainTank], o.LastHands[RegenHealer]) = (AmrLastHand.OrangeOrangeBlue, AmrLastHand.BlueBlueOrange);
+        (o.LastHands[MeleeDpsA], o.LastHands[PhysRangedDps]) = (AmrLastHand.OrangeOrangeBlue, AmrLastHand.BlueBlueOrange);
+    }
+
+    // ---- the timeline
+
+    private static readonly (uint Action, bool Bar, float[] At)[] Casts =
+    [
+        (ActionId.Unenlightenment, true, [9.30f, 150.99f, 314.14f]),
+        (ActionId.UnenlightenmentHit, false, [14.86f, 156.53f, 319.70f]),
+        (ActionId.ToTheMiddle, false, [21.70f, 63.57f, 100.90f, 163.37f, 193.87f, 239.12f, 283.28f]),
+        (ActionId.SealOfScurryingSparks, true, [24.05f, 165.59f, 285.51f]),
+        (ActionId.TheSealTakesHold, false, [28.61f, 170.16f, 290.07f]),
+        (ActionId.FlameAndSulphur, true, [30.38f, 291.85f]),
+        (ActionId.BrazenBalladRed, true, [39.77f]),
+        (ActionId.GrownRock, false, Times(6, 47.81f)),
+        (ActionId.WideFireSpread, false, Times(4, 47.81f)),
+        (ActionId.StackOfFire, false, [.. Times(2, 48.28f), .. Times(2, 185.81f), .. Times(2, 309.65f)]),
+        (ActionId.ImpurePurgation, true, [51.59f]),
+        (ActionId.FirstImpureCone, false, Times(4, 55.75f)),
+        (ActionId.SecondImpureCone, true, Times(4, 55.75f)),
+        (ActionId.Thundercall, true, [65.79f]),
+        (ActionId.HumbleHammer, true, [74.66f]),
+        (ActionId.HumbleHammerHit, true, [74.66f]),
+        (ActionId.ShockBar, true, Times(6, 76.66f)),
+        (ActionId.Flintlock, false, [83.14f]),
+        (ActionId.FlintlockLine, false, [83.72f]),
+        (ActionId.SmallShock, false, [83.86f]),
+        (ActionId.LargeShock, false, Times(5, 83.86f)),
+        (ActionId.TorchingTorment, true, [89.49f, 227.70f]),
+        (ActionId.TorchingTormentHit, false, [95.05f, 233.26f]),
+        (ActionId.RousingReincarnation, true, [103.12f]),
+        (ActionId.TheHandsTakeHold, false, [108.68f]),
+        (ActionId.MalformedPrayer, true, [110.46f, 248.68f]),
+        (ActionId.PointedPurgation, true, [117.81f]),
+        (ActionId.PointedPurgationAgain, false, [131.88f, 137.91f, 143.94f]),
+        (ActionId.PurgationCone, false, [.. Times(2, 126.36f), .. Times(2, 132.45f), .. Times(2, 138.49f), .. Times(2, 144.52f)]),
+        (ActionId.OrangeBurst, false, [126.50f, 132.53f, 138.55f, 144.57f, .. Times(2, 267.72f), .. Times(2, 270.22f), .. Times(2, 272.14f)]),
+        (ActionId.BlueBurst, false, [126.50f, 132.53f, 138.55f, 144.57f, .. Times(2, 267.72f), .. Times(2, 270.22f), .. Times(2, 272.14f)]),
+        (ActionId.CloudToGround, true, [171.94f]),
+        (ActionId.FirstBolt, true, Times(8, 171.94f)),
+        (ActionId.NextBolt, false, [.. Times(8, 180.03f), .. Times(8, 181.10f), .. Times(4, 182.17f), .. Times(4, 183.24f), .. Times(4, 184.31f), .. Times(4, 185.38f)]),
+        (ActionId.SpreadOfFire, false, Times(4, 180.81f)),
+        (ActionId.FightingSpirits, true, [196.09f]),
+        (ActionId.FightingSpiritsHit, true, [196.09f]),
+        (ActionId.WorldlyPursuitJump, false, [205.07f, 208.19f, 211.31f, 214.44f, 217.56f]),
+        (ActionId.WorldlyPursuitCross, true, [205.07f, 208.19f, 211.31f, 214.44f, 217.56f]),
+        (ActionId.MalformedReincarnation, true, [241.34f]),
+        (ActionId.TheLastHandsTakeHold, false, [246.89f]),
+        (ActionId.FlickeringFlame, true, [262.85f]),
+        (ActionId.FlickeringLine, true, [.. Times(8, 269.44f), .. Times(8, 271.47f)]),
+        (ActionId.BrazenBalladBlue, true, [301.13f]),
+        (ActionId.SplitRock, false, Times(6, 309.20f)),
+        (ActionId.SplitFireSpread, false, Times(8, 309.20f)),
+        (ActionId.OrangeDramaticBurst, false, []),
+        (ActionId.BlueDramaticBurst, false, []),
+    ];
+
+    private static float[] Times(int count, float at) => [.. Enumerable.Repeat(at, count)];
+
+    [Test]
+    public void EveryCastComesAtItsTime([Values(0, 1)] int strat)
+    {
+        var run = Play(null, Random.Shared.Next(), Rolled, strat: strat);
+
+        Assert.Multiple(() =>
+        {
+            foreach (var (action, bar, at) in Casts)
+                Assert.That(Times(run, bar ? "cast" : "ability", action), Is.EqualTo(at).Within(0.07f), $"{Natives.Data.ActionName(action)} {action}");
+        });
+    }
+
+    // What a bar releases comes when it is over, and the second hits of the pairs when the players expect them.
+    [Test]
+    public void EveryHitWithABarOfItsOwnComesAtItsTime()
+    {
+        var run = Play(null, Random.Shared.Next(), Rolled);
+
+        Assert.Multiple(() =>
+        {
+            foreach (var (action, at) in new (uint, float[])[]
+                     {
+                         (ActionId.SecondImpureCone, Times(4, 57.45f)), (ActionId.HumbleHammerHit, [79.36f]), (ActionId.FirstBolt, Times(8, 178.64f)),
+                         (ActionId.FightingSpiritsHit, [201.99f]), (ActionId.FlickeringLine, [.. Times(8, 272.64f), .. Times(8, 274.67f)]),
+                     })
+                Assert.That(Times(run, "ability", action), Is.EqualTo(at).Within(0.35f), $"{Natives.Data.ActionName(action)} {action}");
+        });
+    }
+
+    private static readonly (ushort Status, float At, float Lasts, int Holders)[] Statuses =
+    [
+        (StatusId.Burns, 15.49f, 12f, 4),
+        (StatusId.LiveBrazier, 29.20f, 19f, 2),
+        (StatusId.FireResistanceDown, 48.28f, 1.96f, 4),
+        (StatusId.MagicVulnerabilityUp, 55.75f, 2.96f, 4),
+        (StatusId.Minimum, 80.3f, 6f, 1),
+        (StatusId.Burns, 95.67f, 12f, 1),
+        .. Enumerable.Range(0, 4).SelectMany(wave => new (ushort, float, float, int)[]
+        {
+            ((ushort)(StatusId.FirstOrangeHand + wave), 108.81f, 20f + 6f * wave, 1), ((ushort)(StatusId.FirstBlueHand + wave), 108.81f, 20f + 6f * wave, 1),
+        }),
+        .. new[] { 126.36f, 132.45f, 138.49f, 144.52f }.Select(at => (StatusId.MagicVulnerabilityUp, at, 2.96f, 2)),
+        (StatusId.Burns, 157.16f, 12f, 4),
+        (StatusId.LiveCandle, 170.74f, 10f, 4),
+        (StatusId.LiveBrazier, 170.74f, 15f, 2),
+        (StatusId.FireResistanceDown, 180.81f, 1.96f, 4),
+        (StatusId.FireResistanceDown, 185.81f, 1.96f, 4),
+        (StatusId.DrunkWithPower, 202.37f, 18f, 4),
+        .. new[] { 205.66f, 208.77f, 211.89f, 215.02f }.Select(at => (StatusId.BluntResistanceDown, at, 13f, 1)),
+        (StatusId.Burns, 233.88f, 12f, 1),
+        (StatusId.FirstOrangeHand, 247.03f, 23f, 2),
+        (StatusId.FirstOrangeHand + 1, 247.03f, 25f, 2),
+        (StatusId.FirstOrangeHand + 2, 247.03f, 27f, 2),
+        (StatusId.FirstBlueHand, 247.03f, 23f, 2),
+        (StatusId.FirstBlueHand + 1, 247.03f, 25f, 2),
+        (StatusId.FirstBlueHand + 2, 247.03f, 27f, 2),
+        (StatusId.OrangePrayer, 247.03f, 16f, 2),
+        (StatusId.BluePrayer, 247.03f, 16f, 2),
+        (StatusId.MagicVulnerabilityUp, 267.72f, 0.96f, 4),
+        (StatusId.MagicVulnerabilityUp, 270.22f, 0.96f, 4),
+        (StatusId.MagicVulnerabilityUp, 272.14f, 0.96f, 4),
+        (StatusId.LiveBrazier, 290.65f, 19f, 2),
+        (StatusId.FireResistanceDown, 309.65f, 1.96f, 4),
+        (StatusId.Burns, 320.33f, 12f, 4),
+    ];
+
+    [Test]
+    public void EveryStatusComesAtItsTimeForAsLong()
+    {
+        var run = Play(null, Random.Shared.Next(), Rolled);
+        var gains = run.Rows.Where(r => r["kind"] == "status_gain" && run.Seats.ContainsKey(r["actor"])).ToList();
+
+        Assert.Multiple(() =>
+        {
+            foreach (var (status, at, lasts, holders) in Statuses)
+            {
+                var given = gains.Where(r => r["id"] == $"{status}" && MathF.Abs(Time(r) - at) < 0.08f && MathF.Abs(Lasts(r) - lasts) < 0.1f).ToList();
+                Assert.That(given, Has.Count.EqualTo(holders), $"{status} at {at} for {lasts}: " + string.Join(", ", gains.Where(r => r["id"] == $"{status}").Select(r => $"{Time(r)} for {Lasts(r)}")));
+            }
+        });
+    }
+
+    // A hand goes as its own tower's burst shows.
+    [Test]
+    public void AHandGoesWithItsTower()
+    {
+        var run = Play(null, Random.Shared.Next(), Rolled);
+
+        Assert.Multiple(() =>
+        {
+            for (var wave = 0; wave < 4; wave++)
+                foreach (var first in new[] { StatusId.FirstOrangeHand, StatusId.FirstBlueHand })
+                {
+                    float[] at = wave == 3 ? [145.22f] : [127.14f + new[] { 0f, 6.03f, 12.05f }[wave], .. Times(2, new[] { 268.36f, 270.86f, 272.78f }[wave])];
+                    Assert.That(run.Rows.Where(r => r["kind"] == "status_lose" && r["id"] == $"{first + wave}").Select(Time), Is.EqualTo(at).Within(0.08f), $"{first + wave}");
+                }
+        });
+    }
+
+    // Only while he is up and the tank is in his reach.
+    [Test]
+    public void HeSwingsOnHisBeat()
+    {
+        var swings = Times(Play(null, Random.Shared.Next(), Rolled), "ability", ActionId.Attack);
+
+        Assert.That(swings, Is.EqualTo(new[]
+        {
+            4.18f, 7.21f, 16.55f, 19.57f, 22.60f, 29.65f, 35.70f, 38.73f, 60.47f, 63.49f, 69.55f, 72.56f, 84.6f, 87.7f, 96.7f, 99.7f, 148.8f, 158.2f, 161.2f,
+            188.6f, 191.6f, 222.5f, 225.5f, 234.8f, 237.9f, 278.0f, 281.0f, 284.0f, 291.1f, 297.2f, 300.2f, 321.3f, 324.3f,
+        }).Within(0.07f));
+    }
+
+    private static readonly AmrGoraiPart[] LaterParts = [.. AmrGoraiParts.All.Skip(1)];
+
+    // Every cast of a later start comes at the whole fight's time for it.
+    [Test]
+    public void ALaterStartPlaysOnTheWholeFightsTimes([ValueSource(nameof(LaterParts))] AmrGoraiPart part)
+    {
+        var starts = AmrGoraiParts.FightClock(part);
+        var run = Play(part, Random.Shared.Next(), Rolled);
+
+        Assert.Multiple(() =>
+        {
+            foreach (var (action, bar, at) in Casts)
+                Assert.That(Times(run, bar ? "cast" : "ability", action).Select(t => t + starts), Is.EqualTo(at.Where(t => t >= starts)).Within(0.08f),
+                    $"{Natives.Data.ActionName(action)} {action}");
+        });
+    }
+
+    // Six seconds in, and before Cloud to Ground's Burns run out, a later start stands as the whole fight does then.
+    [Test]
+    public void ALaterStartStandsAsTheWholeFightDoes([ValueSource(nameof(LaterParts))] AmrGoraiPart part)
+    {
+        var seed = Random.Shared.Next();
+        var at = AmrGoraiParts.FightClock(part) + 6f;
+        Stood? whole = null, later = null;
+        Play(null, seed, Rolled, stopAt: at + 0.1f, probe: p => { if (p.Crossed(at)) whole = Look(p); });
+        Play(part, seed, Rolled, stopAt: 6.1f, probe: p => { if (p.Crossed(6f)) later = Look(p); });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Vector2.Distance(later!.Gorai, whole!.Gorai), Is.LessThan(1.5f), $"him at {later.Gorai} for {whole.Gorai}");
+            Assert.That(later.Target, Is.EqualTo(whole.Target));
+            foreach (var role in All)
+                Assert.That(Vector2.Distance(later.Party[role], whole.Party[role]), Is.LessThan(1.5f), $"{role} at {later.Party[role]} for {whole.Party[role]}");
+            Assert.That(later.Statuses, Is.EqualTo(whole.Statuses));
+        });
+    }
+
+    private sealed record Stood(Vector2 Gorai, PartyRole? Target, Dictionary<PartyRole, Vector2> Party, List<string> Statuses);
+
+    private static Stood Look(ScenarioProbe p)
+    {
+        var him = State(p).Gorai!;
+        return new Stood(him.Position.Flat(), (him.Target as ISimPartyMember)?.Role, All.ToDictionary(role => role, role => At(p, role)),
+            All.SelectMany(role => p.Member(role)!.ActiveStatusSnapshot.Select(s => $"{role} {s.StatusId}")).Order().ToList());
+    }
+
+    internal static AmrGoraiState State(ScenarioProbe p) => ((AmrGoraiScenario)p.Game.ActiveScenario!).LastState!;
+
+    internal static Vector2 At(ScenarioProbe p, PartyRole role) => p.Member(role)!.Position.Flat();
+
+    // ---- the bots' clean run, whatever is rolled
+
+    // He jumps to each number where it stands and back to the middle, and one cross hits each of them.
+    [Test]
+    public void HeJumpsAtTheNumbersInTurn([Values(0, 1)] int strat)
+    {
+        var starts = AmrGoraiParts.FightClock(AmrGoraiPart.FightingSpirits);
+        float[] jumps = [205.07f, 208.19f, 211.31f, 214.44f, 217.56f];
+        var stood = new Vector2[5];
+        var landed = new Vector2[5];
+        var run = Play(AmrGoraiPart.FightingSpirits, Random.Shared.Next(), strat: strat, stopAt: 221f - starts, probe: p =>
+        {
+            for (var jump = 0; jump < jumps.Length; jump++)
+            {
+                if (jump < 4 && p.Crossed(jumps[jump] - starts)) stood[jump] = At(p, State(p).Numbers.Single(held => held.Value == (AmrNumber)jump).Key);
+                if (p.Crossed(jumps[jump] - starts + 0.4f)) landed[jump] = State(p).Gorai!.Position.Flat();
+            }
+        });
+
+        Assert.Multiple(() =>
+        {
+            for (var jump = 0; jump < jumps.Length; jump++) Assert.That(Vector2.Distance(landed[jump], stood[jump]), Is.LessThan(0.3f), $"jump {jump + 1}");
+            Assert.That(run.Rows.Count(r => r["kind"] == "status_gain" && r["id"] == $"{StatusId.BluntResistanceDown}"), Is.EqualTo(4));
+        });
+    }
+
+    // ---- what each mechanic punishes, one mistake at a time
+
+    private static NegativeRun<AmrGoraiScenario> Fight(PartyRole player, AmrGoraiPart part, Action<AmrGoraiStateOverrides>? tweak = null)
+        => Negative<AmrGoraiScenario>(player).Overrides<AmrGoraiStateOverrides>(o =>
+        {
+            Rolled(o);
+            o.Parts = part;
+            tweak?.Invoke(o);
+        });
+
+    private static NegativeRun<AmrGoraiScenario> InsideThePart(PartyRole player, AmrGoraiPart part, float at, Vector2 to, Action<AmrGoraiStateOverrides>? tweak = null)
+        => Fight(player, part, tweak).TeleportAt(at - AmrGoraiParts.FightClock(part), to);
+
+    // Beside whoever it is, from `at` on.
+    private static NegativeRun<AmrGoraiScenario> Beside(PartyRole other, PartyRole player, AmrGoraiPart part, float at)
+    {
+        var starts = AmrGoraiParts.FightClock(part);
+        return Fight(player, part).FreezeAt(at - 0.1f - starts).At(at - starts, p => Stand(p, player, At(p, other)));
+    }
+
+    [Test]
+    public void TwoRocksAtOnceKill()
+        => InsideThePart(PhysRangedDps, AmrGoraiPart.Pull, 47.5f, new(12f, 9f)).ShouldKill(ActionId.GrownRock, PhysRangedDps);
+
+    [Test]
+    public void AStackTakenAloneKills()
+        => InsideThePart(PhysRangedDps, AmrGoraiPart.Pull, 48.1f, Vector2.Zero).ShouldKill(ActionId.StackOfFire, PhysRangedDps);
+
+    [Test]
+    public void BothStacksInOnePlaceKill()
+        => Beside(MainTank, PhysRangedDps, AmrGoraiPart.Pull, 48.1f).ShouldKill(ActionId.StackOfFire, MainTank, MeleeDpsA, PhysRangedDps);
+
+    [Test]
+    public void TwoConesOfImpurePurgationOnOnePlayerKill()
+        => Beside(MainTank, PhysRangedDps, AmrGoraiPart.Pull, 55.6f).ShouldKill(ActionId.FirstImpureCone, MainTank, PhysRangedDps);
+
+    [Test]
+    public void StandingStillInImpurePurgationKills()
+        => Fight(PhysRangedDps, AmrGoraiPart.Pull).FreezeAt(55.6f).ShouldKill(ActionId.SecondImpureCone, PhysRangedDps);
+
+    [Test]
+    public void FlintlockKillsAHealerWithNoTankInFront()
+        => InsideThePart(MainTank, AmrGoraiPart.Thundercall, 83.5f, new(-19f, 1f)).ShouldKill(ActionId.FlintlockLine, RegenHealer);
+
+    [Test]
+    public void TorchingTormentKillsWhoeverStandsByTheTank()
+        => Beside(MainTank, MeleeDpsA, AmrGoraiPart.Thundercall, 94.9f).ShouldKill(ActionId.TorchingTormentHit, MeleeDpsA);
+
+    [Test]
+    public void AnUncoveredTorchingTormentKillsTheTank()
+        => Fight(MainTank, AmrGoraiPart.Thundercall).FreezeAt(89f - AmrGoraiParts.FightClock(AmrGoraiPart.Thundercall)).WithMitigationChecks()
+            .ShouldKill(ActionId.TorchingTormentHit, MainTank);
+
+    // The tank's hand is orange one.
+    [Test]
+    public void ATowerLeftEmptyWipesTheParty()
+        => InsideThePart(MainTank, AmrGoraiPart.FirstReincarnation, 126.2f, Vector2.Zero).ShouldKill(ActionId.OrangeDramaticBurst, All);
+
+    // The melee stands in it with a hand that is due in the next.
+    [Test]
+    public void AHandThatIsNotDueDoesNotTakeATower()
+        => Fight(MainTank, AmrGoraiPart.FirstReincarnation).FreezeAt(126.1f - AmrGoraiParts.FightClock(AmrGoraiPart.FirstReincarnation))
+            .At(126.4f - AmrGoraiParts.FightClock(AmrGoraiPart.FirstReincarnation), p =>
+            {
+                var tower = At(p, MainTank);
+                Stand(p, MainTank, Vector2.Zero);
+                Stand(p, MeleeDpsA, tower);
+            }).ShouldKill(ActionId.OrangeDramaticBurst, RegenHealer, PhysRangedDps, MainTank, MeleeDpsA);
+
+    // Whoever holds a tether stands with the healer in its tower.
+    [Test]
+    public void AConeOverATowerKillsItsHolder()
+        => Fight(MeleeDpsA, AmrGoraiPart.FirstReincarnation).FreezeAt(126.1f - AmrGoraiParts.FightClock(AmrGoraiPart.FirstReincarnation))
+            .At(126.2f - AmrGoraiParts.FightClock(AmrGoraiPart.FirstReincarnation), p => Stand(p, MeleeDpsA, At(p, RegenHealer))).ShouldKill(ActionId.BlueBurst, RegenHealer, MeleeDpsA);
+
+    [Test]
+    public void TwoSpreadsOnOnePlayerKill()
+        => Beside(MainTank, RegenHealer, AmrGoraiPart.CloudToGround, 180.7f).ShouldKill(ActionId.SpreadOfFire, MainTank, RegenHealer);
+
+    // Number four stands by number one and stays there.
+    [Test]
+    public void ASecondCrossKills()
+        => Beside(MainTank, PhysRangedDps, AmrGoraiPart.FightingSpirits, 205.2f).ShouldKill(ActionId.WorldlyPursuitCross, PhysRangedDps);
+
+    [Test]
+    public void TwoDroppedTowersThatOverlapWipeTheParty()
+        => Beside(MainTank, RegenHealer, AmrGoraiPart.LastReincarnation, 262.8f).ShouldKill(ActionId.OrangeDramaticBurst, All);
+
+    private static void Stand(ScenarioProbe p, PartyRole role, Vector2 at) => p.Member(role)!.SetPosition(new Placement(at.OnTheFloor(), 0f));
+
+    // Who stands where the hit comes takes a Damage Down and nobody else does.
+    private static readonly TestCaseData[] LivedThrough =
+    [
+        Lived("a grown rock", PhysRangedDps, AmrGoraiPart.Pull, 47.5f, new(15f, 15f), 48.2f, AmrGoraiActions.GrownRock),
+        Lived("a red flame's line", PhysRangedDps, AmrGoraiPart.Pull, 47.5f, new(-6f, 18f), 48.2f, AmrGoraiActions.WideFireSpread),
+        Lived("a rock's ring", PhysRangedDps, AmrGoraiPart.LastSeal, 309f, new(7f, 17f), 309.6f, AmrGoraiActions.SplitRock),
+        Lived("a blue flame's line", PhysRangedDps, AmrGoraiPart.LastSeal, 309f, new(18.5f, -12.5f), 309.6f, AmrGoraiActions.SplitFireSpread),
+        Lived("the shrunken ball's shock", PhysRangedDps, AmrGoraiPart.Thundercall, 83.5f, new(-14f, -19f), 84.5f, AmrGoraiActions.SmallShock),
+        Lived("a ball's shock", PhysRangedDps, AmrGoraiPart.Thundercall, 83.5f, new(19f, 15f), 84.5f, AmrGoraiActions.LargeShock),
+        Lived("a bolt", PhysRangedDps, AmrGoraiPart.CloudToGround, 178.4f, new(6f, 0f), 179.9f, AmrGoraiActions.FirstBolt),
+        Lived("a bolt further on", PhysRangedDps, AmrGoraiPart.CloudToGround, 179.4f, new(-19f, 1f), 180.7f, AmrGoraiActions.NextBolt),
+    ];
+
+    private static TestCaseData Lived(string name, PartyRole player, AmrGoraiPart part, float at, Vector2 to, float until, EnemyAction action)
+        => new TestCaseData(player, part, at, to, until, action).SetArgDisplayNames(name);
+
+    [TestCaseSource(nameof(LivedThrough))]
+    public void AMistakeLivedThroughLeavesADamageDown(PartyRole player, AmrGoraiPart part, float at, Vector2 to, float until, EnemyAction action)
+        => TakesADamageDown(Broken(player, part, at, to, until), player, action);
+
+    // In a cell that only one of the first lines crosses.
+    [Test]
+    public void AFlickeringLineLeavesADamageDown()
+    {
+        var starts = AmrGoraiParts.FightClock(AmrGoraiPart.LastReincarnation);
+        var run = Play(AmrGoraiPart.LastReincarnation, Random.Shared.Next(), Rolled, PhysRangedDps, [new Takeover(272.2f - starts, null)], 273.3f - starts, passes: false, probe: p =>
+        {
+            if (!p.Crossed(272.3f - starts)) return;
+            var lines = State(p).Flicker.FirstLines;
+            Stand(p, PhysRangedDps, new[] { -12.5f, -7.5f, -2.5f, 2.5f, 7.5f, 12.5f }.SelectMany(x => new[] { -12.5f, -7.5f, -2.5f, 2.5f, 7.5f, 12.5f }.Select(z => new Vector2(x, z)))
+                .First(spot => lines.Count(line => MathF.Abs(MathF.Abs(MathF.Cos(line.Rotation)) > 0.5f ? spot.X - line.Position.X : spot.Y - line.Position.Z) < 2.5f) == 1));
+        });
+        TakesADamageDown(run, PhysRangedDps, AmrGoraiActions.FlickeringLine);
+    }
+
+    private static void TakesADamageDown(Played run, PartyRole player, EnemyAction action)
+    {
+        var given = run.Rows.Where(r => r["kind"] == "status_gain" && r["id"] == $"{StatusId.DamageDown}").ToList();
+        Assert.That(given.Select(r => run.Seats[r["actor"]]).ToList(), Is.EqualTo(new[] { player }), "who takes a Damage Down");
+        Assert.That(given.Select(Lasts), Has.All.EqualTo(AmrGoraiActions.DamageDownLasts).Within(0.1f));
+        Assert.That(run.Failures, Is.EqualTo(new[] { $"{SettingsGrid.RoleLabel(player, PartySeats.Light)}: {action.DeathExplanation}" }));
+    }
+
+    // Seven yalms from the middle and more, Fighting Spirits throws a player into the fire round the floor.
+    [Test]
+    public void FightingSpiritsThrowsSixteenYalms([Values(3f, 6f)] float from)
+    {
+        var starts = AmrGoraiParts.FightClock(AmrGoraiPart.FightingSpirits);
+        var landed = Vector2.Zero;
+        var run = Play(AmrGoraiPart.FightingSpirits, Random.Shared.Next(), Rolled, PhysRangedDps, [new Takeover(201f - starts, new(from, 0f))], 204.5f - starts, passes: from < 4f,
+            probe: p => { if (p.Crossed(204.4f - starts)) landed = At(p, PhysRangedDps); });
+
+        Assert.That(landed.X, Is.EqualTo(MathF.Min(from + AmrGoraiActions.FightingSpiritsThrows, 20.4f)).Within(0.5f));
+        Assert.That(run.Failures, Is.EqualTo(from < 4f ? [] : new[] { "Ranged: burned in the fire round the floor" }));
+    }
+
+    // It kills nobody: it burns while stood in and for a while after, and the run is failed.
+    [Test]
+    public void TheFireRoundTheFloorBurnsWhoeverStandsInIt()
+    {
+        var run = Broken(PhysRangedDps, AmrGoraiPart.Pull, 6f, new(21f, 0f), 9f, back: 8f);
+        List<float> Rows(string kind, ushort status) => run.Rows.Where(r => r["kind"] == kind && r["id"] == $"{status}").Select(Time).ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(Rows("status_gain", StatusId.BurnsInTheFire), Is.EqualTo(new[] { 6f }).Within(0.1f));
+            Assert.That(Rows("status_lose", StatusId.BurnsInTheFire), Is.EqualTo(new[] { 8f }).Within(0.1f));
+            Assert.That(Rows("status_gain", StatusId.BurnsOutOfTheFire), Is.EqualTo(new[] { 8f }).Within(0.1f));
+            Assert.That(run.Failures, Is.EqualTo(new[] { "Ranged: burned in the fire round the floor" }));
+        });
+    }
+
+    // ---- helpers
+
+    private static Played Broken(PartyRole player, AmrGoraiPart part, float at, Vector2 to, float until, float? back = null)
+    {
+        var starts = AmrGoraiParts.FightClock(part);
+        List<Takeover> takeovers = [new Takeover(at - starts, to)];
+        if (back is { } again) takeovers.Add(new Takeover(again - starts, new Vector2(3f, 8f)));
+        return Play(part, Random.Shared.Next(), Rolled, player, takeovers, until - starts, passes: false);
+    }
+
+    internal sealed record Played(IReadOnlyList<Dictionary<string, string>> Rows, Dictionary<string, PartyRole> Seats, IReadOnlyList<string> Failures);
+
+    internal static Played Play(AmrGoraiPart? part, int seed, Action<AmrGoraiStateOverrides>? set = null, PartyRole? player = null,
+        IReadOnlyList<Takeover>? takeovers = null, float? stopAt = null, Action<ScenarioProbe>? probe = null, bool passes = true, int strat = 0)
+    {
+        SimTimeline? timeline = null;
+        var seats = new Dictionary<string, PartyRole>();
+        var run = ScenarioRun.Execute(typeof(AmrGoraiScenario), strat, seed, new ScenarioRunOptions
+        {
+            WriteArtifactsOnFailure = false,
+            PlayerRole = player,
+            Takeovers = takeovers ?? [],
+            StopAt = stopAt,
+            GodMode = !passes,
+            Overrides = overrides =>
+            {
+                var o = (AmrGoraiStateOverrides)overrides;
+                set?.Invoke(o);
+                o.StartFrom = part;
+            },
+            Probe = p =>
+            {
+                timeline ??= p.Fake.Timeline;
+                foreach (var role in All)
+                    if (p.Member(role) is { } member) seats.TryAdd($"{(ulong)member.GameObjectId:X8}", role);
+                probe?.Invoke(p);
+            },
+        });
+        if (passes) Assert.That(run.Passed, run.ToString);
+        else Assert.That(run.Failure, Is.Null, run.ToString);
+        return new Played(timeline!.Rows, seats, [.. run.MechanicFailures.Select(failure => failure.Reason)]);
+    }
+
+    internal static List<float> Times(Played run, string kind, uint actionId)
+        => run.Rows.Where(r => r["kind"] == kind && r["id"] == $"{actionId}").Select(Time).Order().ToList();
+
+    internal static float Time(Dictionary<string, string> row) => float.Parse(row["t"], CultureInfo.InvariantCulture);
+
+    private static float Lasts(Dictionary<string, string> row)
+        => float.Parse(row["detail"].Split(' ')[0]["dur=".Length..], CultureInfo.InvariantCulture);
+}

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using AnoMech.Core;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
@@ -15,6 +16,7 @@ public abstract partial class AmrGoraiPartyFinderAi
     private const float HoldsATetherAt = 7f;
     private const float TakesATetherFrom = 3.5f, TakesATetherTo = 9f;
     private const float InsideTheHolder = 1.5f;
+    private const float StepsRoundHimBy = MathF.PI / 4f;
     private const float ConesNeedApart = MathF.PI / 4f - 0.05f;
 
     private static readonly float[] LeansInATower = [0f, 0.1f, -0.1f, 0.2f, -0.2f];
@@ -38,7 +40,7 @@ public abstract partial class AmrGoraiPartyFinderAi
         var soakers = state.FirstHands.Where(held => WaveOf(held.Value, one => one == wave) == wave).Select(held => held.Key).ToList();
         var takers = state.FirstHands.Keys.Except(soakers).ToList();
         var spots = soakers.ToDictionary(role => role, role => TowerOf(role, wave).Spot);
-        foreach (var (taker, holder) in WhoTakesFromWhom(takers)) spots[taker] = OnTheWay(taker, holder);
+        foreach (var (taker, holder) in WhoTakesFromWhom(takers)) spots[taker] = RoundHim(taker, OnTheWay(taker, holder), takers.Where(HoldsATether).Select(SpotOf));
         foreach (var taker in takers.Where(role => !spots.ContainsKey(role)))
             if (WhereItHolds(taker, wave, soakers, takers, spots) is { } spot) spots[taker] = spot;
         return AiMove.BySeat(role => spots.TryGetValue(role, out var spot) ? spot : (Vector2?)null);
@@ -84,6 +86,24 @@ public abstract partial class AmrGoraiPartyFinderAi
         return from + beam * along;
     }
 
+    private Vector2 RoundHim(PartyRole taker, Vector2 to, IEnumerable<Vector2> pastNoneOf)
+    {
+        var from = SpotOf(taker) - Himself;
+        if (from.Length() < StandsOnASide || Apart(from, to - Himself) < StepsRoundHimBy) return to;
+        var tethered = pastNoneOf.Select(spot => spot - Himself).ToList();
+        if (tethered.Count == 0) return to;
+        var way = tethered.Any(spot => AngleOnTo(from, spot) < AngleOnTo(from, to - Himself)) ? -1f : 1f;
+        return Himself + Turned(Vector2.Normalize(from), way * StepsRoundHimBy) * HoldsATetherAt;
+    }
+
+    private static float AngleOnTo(Vector2 from, Vector2 to)
+    {
+        var angle = MathUtil.NormalizeRotation(Bearing(to) - Bearing(from));
+        return angle < 0f ? angle + MathF.Tau : angle;
+    }
+
+    private bool HoldsATether(PartyRole role) => state.Purgations.Any(tether => ReferenceEquals(AmrGoraiScenario.HolderOf(tether), world.Party.Get(role)));
+
     private Vector2? WhereItHolds(PartyRole taker, int wave, List<PartyRole> soakers, List<PartyRole> takers, Dictionary<PartyRole, Vector2> spots)
     {
         var next = WaveOf(state.FirstHands[taker], one => one > wave);
@@ -95,7 +115,7 @@ public abstract partial class AmrGoraiPartyFinderAi
             var keepOff = soakers.Select(role => world.Party.IsHuman(role) && SpotOf(role).Length() > StandsOnASide ? SpotOf(role) : TowerOf(role, wave).Spot).Concat(others).ToList();
             return LeansInATower.Select(lean => Turned(tower, lean)).MaxBy(spot => MathF.Min(ConesNeedApart, keepOff.Min(one => Apart(one, spot))));
         }
-        if (!state.Purgations.Any(tether => ReferenceEquals(AmrGoraiScenario.HolderOf(tether), world.Party.Get(taker)))) return null;
+        if (!HoldsATether(taker)) return null;
         var clearOf = soakers.Select(role => TowerOf(role, wave).Spot).Concat(others).ToList();
         return Enumerable.Range(0, 8).Select(way => Turned(South * HoldsATetherAt, way * MathF.PI / 4f))
             .Where(spot => clearOf.All(one => Apart(one, spot) > ConesNeedApart)).OrderBy(spot => Vector2.Distance(spot, SpotOf(taker))).Cast<Vector2?>().FirstOrDefault();
