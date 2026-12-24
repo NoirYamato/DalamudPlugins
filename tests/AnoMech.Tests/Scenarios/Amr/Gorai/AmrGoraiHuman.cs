@@ -243,6 +243,7 @@ internal sealed class AmrGoraiHuman
 
     // Round him rather than past his feet, where every tether runs, and not through `tether`.
     private float goesRound;
+    private Vector2 goesRoundTo;
 
     private Vector2 Round(Vector2 at, Vector2 to, Vector2? tether)
     {
@@ -253,9 +254,10 @@ internal sealed class AmrGoraiHuman
             goesRound = 0f;
             return to;
         }
-        // The way it set out it goes on.
-        if (goesRound == 0f)
+        // The way it set out it goes on, until it is to be somewhere else.
+        if (goesRound == 0f || Vector2.Distance(to, goesRoundTo) > 4f)
         {
+            goesRoundTo = to;
             goesRound = turn < 0f ? -1f : 1f;
             if (tether is { } held && MathUtil.NormalizeRotation(Bearing(held - Him) - Bearing(from)) * goesRound is var on && on > 0f && on < MathF.Abs(turn))
                 goesRound = -goesRound;
