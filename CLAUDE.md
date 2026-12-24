@@ -1415,8 +1415,10 @@ enrage isn't played.
   and so on. At the second and the fourth (`AmrCrossfire`) each cloud shoots a line at a spot it locks as its bar begins, some at
   a player. How long he stands in the middle after either hangs on how many he ate (`FreeAfterRevel`, `FreeAfterCrossfire`).
 - Both, and nothing else yet, are walked by `Core/Game/Ai/WalkPlan.cs`: a way over the floor past areas that go off one after
-  another, worked out backwards over a grid from the last, one plan for every bot. It is made anew as each bar shows, about 25 ms
-  in a debug build.
+  another, worked out backwards over a grid from the last, one plan for every bot. It is made anew as another bar shows its
+  area, about 12 ms in a release build and 70 the first time, and each bot asks it where to run ten times a second. Being
+  inside at the very moment one goes off costs far more than being inside just before or after it, since a sweep of lanes may
+  leave no other way.
 - Haunting Cry's thralls leave one square (`AmrThrallSet`), the second always 135 degrees on from the first. A Wail's stack is
   always on the healer and one of the DPS, never the tank.
 - The ghosts: four, each after its own player at 2 y a second, go off 6 y round themselves eight times, 2.05 s apart, and then
