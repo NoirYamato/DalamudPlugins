@@ -44,6 +44,19 @@ public class ClearFloorTests
         Assert.That(areas.Select(area => area.SignedDistance(spot.OnTheFloor())), Has.All.GreaterThan(3.2f));
     }
 
+    // Every spot of the donut's hole is in the cross that covers it, the least deep by its edge.
+    [Test]
+    public void WithEverySpotInsideAnAreaTheLeastDeepAreTaken()
+    {
+        AoeQuery[] areas = [DonutRound(Vector2.Zero), Cross(new Vector2(12f, 0f))];
+        var floor = new ClearFloor(areas, Square, new Vector2(0f, 0f), 4f, Step, Margin);
+        float Clear(Vector2 at) => areas.Min(area => area.SignedDistance(at.OnTheFloor()) ?? float.PositiveInfinity);
+        var spots = Enumerable.Range(-8, 17).SelectMany(x => Enumerable.Range(-8, 17).Select(z => new Vector2(x, z) * Step)).ToList();
+        Assume.That(spots.Max(Clear), Is.LessThan(0f));
+
+        Assert.That(Clear(floor.Nearest(Vector2.Zero)), Is.EqualTo(spots.Max(Clear)).Within(0.11f));
+    }
+
     [Test]
     public void ItKeepsOffTheEdge()
     {

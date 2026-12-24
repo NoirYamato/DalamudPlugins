@@ -1,7 +1,9 @@
 using System;
+using System.Linq;
 using System.Numerics;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game;
+using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Core.EnemyActions.Distribution;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
@@ -27,6 +29,10 @@ public static class AssZelessGahActions
     private const float AfterTheBar = CastSpec.ActionEffectOffset;
 
     private static readonly VulnSpec OnTheVulnerable = VulnerableTo(StatusId.MagicVulnerabilityUp);
+
+    // What goes at one player: a tank lives through it on its invulnerability, vulnerable or not.
+    private static readonly VulnSpec OnTheVulnerableButATanksInvulnerability =
+        TankPresses.InvulnerabilityStatuses.Aggregate(OnTheVulnerable, (spec, statusId) => spec.ProtectedBy(statusId));
 
     private static readonly IEnemyActionEffect DamageDown = ApplyStatus(StatusId.DamageDown, DamageDownLasts, atImpact: true, amplitude: -10);
 
@@ -57,16 +63,16 @@ public static class AssZelessGahActions
         DeathExplanation = "Firesteel Fracture is a tank buster in a cone at the tank; the tank turns it away from the rest",
     };
 
-    private const string StrikeRule = "Firesteel Strike jumps on two players and throws whoever else is within 10y to the wall";
+    private const string StrikeRule = "Firesteel Strike jumps on two players and throws whoever else is within 10y into the fire past the wall";
 
     private static EnemyAction Strike(uint actionId) => new(actionId)
     {
         Cast = new() { AnimationLock = 1.0f },
         Effects =
         [
-            Damage(OnTheVulnerable),
-            On(OnlyCastTarget, ApplyStatus(StatusId.MagicVulnerabilityUp, VulnerableAfterAStrike, atImpact: true)),
-            On(ExceptCastTarget, PushFromTarget((ctx, thrown) => UpToTheWall(ctx.Origin.Position.Flat(), thrown.Position.Flat()), StrikeThrowsAt)),
+            Damage(OnTheVulnerableButATanksInvulnerability),
+            ApplyStatus(StatusId.MagicVulnerabilityUp, VulnerableAfterAStrike, atImpact: true),
+            On(ExceptCastTarget, PushFromTarget((ctx, thrown) => IntoTheFire(ctx.Origin.Position.Flat(), thrown.Position.Flat()), StrikeThrowsAt)),
         ],
         Timing = new() { ImpactDelay = 1.3f },
         DeathExplanation = StrikeRule,
@@ -75,15 +81,10 @@ public static class AssZelessGahActions
     public static readonly EnemyAction FirstStrike = Strike(ActionId.FirstStrike);
     public static readonly EnemyAction SecondStrike = Strike(ActionId.SecondStrike);
 
-    private const float ShortOfTheWall = 0.5f;
+    private const float PastTheWall = 0.5f;
 
-    private static float? UpToTheWall(Vector2 strike, Vector2 thrown)
-    {
-        var away = thrown == strike ? Vector2.UnitY : Vector2.Normalize(thrown - strike);
-        var sideways = away.X == 0f ? float.PositiveInfinity : (MathF.CopySign(Geometry.EastWall, away.X) - thrown.X) / away.X;
-        var upright = away.Y == 0f ? float.PositiveInfinity : (MathF.CopySign(Geometry.SouthWall, away.Y) - thrown.Y) / away.Y;
-        return MathF.Max(0f, MathF.Min(sideways, upright) - ShortOfTheWall);
-    }
+    private static float? IntoTheFire(Vector2 strike, Vector2 thrown)
+        => thrown.ToTheWall(thrown == strike ? Vector2.UnitY : Vector2.Normalize(thrown - strike), Geometry.EastWall, Geometry.SouthWall) + PastTheWall;
 
     // Whoever stands first takes the hit for those behind.
     private static EnemyAction Beacon(uint actionId) => new(actionId)
@@ -91,8 +92,8 @@ public static class AssZelessGahActions
         Cast = new() { AnimationLock = 1.0f },
         Effects =
         [
-            Damage(split: WildCharge(1, frontHit: new Hit(OnTheVulnerable, Normal))),
-            ApplyStatus(StatusId.MagicVulnerabilityUp, VulnerableAfterABeacon, atImpact: true),
+            Damage(split: WildCharge(1, frontHit: new Hit(OnTheVulnerableButATanksInvulnerability, Normal))),
+            On(new OnlyThose(hit => !hit.HasStatus(StatusId.MagicVulnerabilityUp)), ApplyStatus(StatusId.MagicVulnerabilityUp, VulnerableAfterABeacon, atImpact: true)),
         ],
         Timing = new() { ImpactDelay = 0.8f },
         DeathExplanation = "Blessed Beacon goes at the two he jumped on, who are vulnerable; someone else has to stand in front of each",

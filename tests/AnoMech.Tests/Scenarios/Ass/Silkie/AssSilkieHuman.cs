@@ -68,8 +68,9 @@ internal sealed class AssSilkieHuman
             < 43.4f => Aside(Loose),
             < 52.7f => Aside(Bearing(state.FirstSweep == AssSide.East ? 247.5f : 112.5f) * 6.5f),
             < 61.6f => Aside(Loose),
-            < 66.7f => Moving(InTheLine(p, 0, SoapGoesTo)),
-            < 70.8f => Dodge(at, FirstGreen, reach: 6f, hers: HerSoap),
+            < 67.0f => Moving(InTheLine(p, 0, SoapGoesTo)),
+            < 68.4f when ImMarked(0) => Moving(InTheLine(p, 0, SoapGoesTo)),
+            < 70.8f => ImMarked(0) ? Dodge(at, Her, reach: 9f, HerSoap(p, 0), thePuffsToo: false) : Dodge(at, FirstGreen, reach: 6f, HerSoap(p, 0), thePuffsToo: false),
             < 87.3f => Dodge(at, FirstGreen, reach: 6f, hers: null),
             < 106.4f => Aside(Loose),
             < 112.8f => Vector2.Zero,
@@ -77,14 +78,14 @@ internal sealed class AssSilkieHuman
             < 127.2f => Dodge(at, state.TethersTail == AssSuds.Green ? Vector2.Zero : BesideMyPuff, reach: 20f, hers: HerSpree),
             < 134.4f => Aside(Loose),
             < 139.5f => InTheLine(p, 1, state.SecondSoap == AssSuds.Yellow ? new(0f, 7.5f) : Bearing(135f) * 6f),
-            < 140.9f when state.SecondSoap == AssSuds.Green => at,
+            < 141.2f => state.SecondSoap == AssSuds.Green ? at : InTheLine(p, 1, new(0f, 7.5f)),
             < 144.2f => state.SecondSoap == AssSuds.Yellow ? Her + MySide * 7.5f : Her,
             < 170.8f => Aside(Loose),
             < 187.1f => InTheDryColumn(at, seen),
             < 201.9f => AtTheRows,
             < 207.75f => Moving(InTheLine(p, 2, new Vector2(-Side(Her.X) * 17.3f, 0f))),
-            < 208.7f => play.Seat == RegenHealer ? new(Side(Her.X) * -17.3f, 0f) : new(Math.Clamp(at.X, -10.5f, 10.5f), -6.8f),
-            < 211.6f => Dodge(at, new(Math.Clamp(at.X, -10.5f, 10.5f), -6.8f), reach: 5f, hers: HerSoap),
+            < 209.4f => play.Seat == RegenHealer ? at : new(Math.Clamp(at.X, -10.5f, 10.5f), -6.8f),
+            < 211.6f => Dodge(at, new(Math.Clamp(at.X, -10.5f, 10.5f), -6.8f), reach: 5f, HerSoap(p, 2), thePuffsToo: false),
             < 226.3f => InTheNorthCorner,
             < 231.7f => Dodge(at, InTheNorthCorner, reach: 7f, hers: HerSpree),
             < 237.4f => InTheNorthCorner,
@@ -202,18 +203,25 @@ internal sealed class AssSilkieHuman
 
     private (AssSuds Colour, Vector2 At, float Facing)? HerSpree => state.Tail is { } tail ? (tail, Her, state.Silkie!.Rotation) : null;
 
-    private (AssSuds Colour, Vector2 At, float Facing)? HerSoap => (AssSuds.Blue, Her, state.Silkie!.Rotation);
+    private bool ImMarked(int soap) => state.SoapsOn[soap] == play.Seat;
+
+    // She lands on the marked player, so the others read her there before she is.
+    private (AssSuds Colour, Vector2 At, float Facing)? HerSoap(ScenarioProbe p, int soap)
+    {
+        var landed = clock.Now >= (soap == 0 ? 68.4f : 209.4f);
+        return (AssSuds.Blue, landed || p.Member(state.SoapsOn[soap]) is not { } marked ? Her : Flat(marked.Position), state.Silkie!.Rotation);
+    }
 
     private const float LooksEvery = 0.1f;
     private float lookedAt = float.NegativeInfinity;
     private Vector2 goes;
 
     // Nearest to where it stands, among the places near `there` with room to spare, or with the most room there is.
-    private Vector2 Dodge(Vector2 at, Vector2 there, float reach, (AssSuds Colour, Vector2 At, float Facing)? hers)
+    private Vector2 Dodge(Vector2 at, Vector2 there, float reach, (AssSuds Colour, Vector2 At, float Facing)? hers, bool thePuffsToo = true)
     {
         if (clock.Now - lookedAt < LooksEvery) return goes;
         lookedAt = clock.Now;
-        var what = state.Puffs.Where(puff => puff.Colour is not null).Select(puff => (puff.Colour!.Value, Flat(puff.Stands.Position), puff.Stands.Rotation)).ToList();
+        var what = state.Puffs.Where(puff => thePuffsToo && puff.Colour is not null).Select(puff => (puff.Colour!.Value, Flat(puff.Stands.Position), puff.Stands.Rotation)).ToList();
         if (hers is { } her) what.Add(her);
         var places = new List<(Vector2 Spot, float Room)>();
         var step = reach > 10f ? 1f : 0.5f;

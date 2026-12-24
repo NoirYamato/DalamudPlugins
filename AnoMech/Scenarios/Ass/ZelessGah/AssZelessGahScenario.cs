@@ -90,7 +90,7 @@ public sealed class AssZelessGahScenario : IScenario, IStartsFromAPart
         ArcaneFonts(state.FirstFonts, come: 84.2f, fire: 105.87f);
         clock.Add(95.11f, () => firstWires.Light(flamesLast: 22f));
         ArcaneFonts(state.FirstFonts == AssFontSide.North ? AssFontSide.West : AssFontSide.North, come: 96.2f, fire: 117.84f);
-        WarpToTheMiddle(99.35f);
+        WarpToTheMiddle(99.35f, swingsAgainAt: 109.6f);
         CastShadow(101.76f, state.ShadowsTurnBy[0]);
         FiresteelFracture(114.94f);
         clock.Add(117.5f, firstWires.Leave);
@@ -103,7 +103,7 @@ public sealed class AssZelessGahScenario : IScenario, IStartsFromAPart
         FloorPortals(come: 141.9f, turn: 158.9f, carry: 169.46f);
         Bar(145.75f, ActionId.InfernWave);
         RodsOfTheThirdBrand(come: 141.9f, shown: 150.48f, firstWave: 174.10f, secondWave: 182.08f);
-        WarpToTheMiddle(152.89f);
+        WarpToTheMiddle(152.89f, swingsAgainAt: 191f);
         Bar(154.09f, ActionId.Banishment);
         clock.Add(158.07f, Banish);
         Bar(162.27f, ActionId.InfernWard);
@@ -170,9 +170,10 @@ public sealed class AssZelessGahScenario : IScenario, IStartsFromAPart
         zelessGah?.KeepFacing(null);
     }
 
-    private void WarpToTheMiddle(float at) => clock.Add(at, () =>
+    private void WarpToTheMiddle(float at, float? swingsAgainAt = null) => clock.Add(at, () =>
     {
         StandStill();
+        if (swingsAgainAt is { } again) swings.HoldUntil(clock.RunTime(again));
         zelessGah?.Cast(ActionId.WarpToTheMiddle, InTheMiddle.Position);
         zelessGah?.SetPosition(InTheMiddle);
     });
@@ -199,12 +200,20 @@ public sealed class AssZelessGahScenario : IScenario, IStartsFromAPart
 
     // -- Portals --
 
-    private const float ForbiddenFor = 12.37f;
+    // It goes before it has run out.
+    private const float ForbiddenLasts = 14f, ForbiddenFor = 12.37f;
 
-    private void ForbidPassage(float at) => clock.Add(at, () =>
+    private void ForbidPassage(float at)
     {
-        foreach (var member in world.Party.ActiveMembers()) member.AddStatus(StatusId.ForbiddenPassage, ForbiddenFor);
-    });
+        clock.Add(at, () =>
+        {
+            foreach (var member in world.Party.ActiveMembers()) member.AddStatus(StatusId.ForbiddenPassage, ForbiddenLasts);
+        });
+        clock.Add(at + ForbiddenFor, () =>
+        {
+            foreach (var member in world.Party.ActiveMembers()) member.RemoveStatus(StatusId.ForbiddenPassage);
+        });
+    }
 
     // UNVERIFIED: when they go.
     private const float PortalsGoAfter = 1.2f;
@@ -373,7 +382,13 @@ public sealed class AssZelessGahScenario : IScenario, IStartsFromAPart
             rod?.Cast(ActionId.LightUp);
         }));
         clock.Add(lightUp, () => rods.ForEach(rod => rod?.SetAnimationState(0, 1)));
-        if (wave is { } goesOff) clock.Add(goesOff, () => rods.ForEach(InfernWave));
+        if (wave is { } goesOff)
+            clock.Add(goesOff, () => rods.ForEach(rod =>
+            {
+                InfernWave(rod);
+                rod?.RemoveStatus(StatusId.InfernBrand);
+                rod?.SetAnimationState(0, 0);
+            }));
         if (leave is { } leaves) clock.Add(leaves, () => rods.ForEach(rod => rod?.FadeOut()));
     }
 

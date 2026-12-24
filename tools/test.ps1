@@ -117,8 +117,10 @@ $Buckets = @(
     @{ Name = 'dsr-p6-human'; Terms = @('FullyQualifiedName~DsrP6NidhoggHraesvelgrLpduHumanTests'); Seconds = 172; Human = $true; Phase = 'DsrP6' }
     @{ Name = 'dsr-p7-human'; Terms = @('FullyQualifiedName~DsrP7DragonKingLpduHumanTests'); Seconds = 195; Human = $true; Phase = 'DsrP7' }
     @{ Name = 'dsr'; Terms = @('FullyQualifiedName~AnoMech.Tests.Dsr&FullyQualifiedName!~HumanTests'); Seconds = 129; Phase = 'Dsr' }
-    @{ Name = 'ass-human'; Terms = @('FullyQualifiedName~AnoMech.Tests.Ass&FullyQualifiedName~HumanTests'); Seconds = 60; Human = $true; Phase = 'Ass' }
-    @{ Name = 'ass'; Terms = @('FullyQualifiedName~AnoMech.Tests.Ass&FullyQualifiedName!~HumanTests'); Seconds = 8; Phase = 'Ass' }
+    @{ Name = 'ass-silkie-human'; Terms = @('FullyQualifiedName~AssSilkiePartyFinderHumanTests'); Seconds = 116; Human = $true; Phase = 'Ass' }
+    @{ Name = 'ass-gladiator-human'; Terms = @('FullyQualifiedName~AssGladiatorPartyFinderHumanTests'); Seconds = 61; Human = $true; Phase = 'Ass' }
+    @{ Name = 'ass-zeless-human'; Terms = @('FullyQualifiedName~AssZelessGahPartyFinderHumanTests'); Seconds = 700; Human = $true; Phase = 'Ass' }
+    @{ Name = 'ass'; Terms = @('FullyQualifiedName~AnoMech.Tests.Ass&FullyQualifiedName!~HumanTests'); Seconds = 26; Phase = 'Ass' }
     @{ Name = 'debug-bot-replay'; Terms = @('FullyQualifiedName~DebugBotReplayTests'); Seconds = 90 }
     @{ Name = 'peer-parity'; Terms = @('FullyQualifiedName~PeerParityTests'); Seconds = 49 }
     @{ Name = 'catalog-dmu'; Terms = @("$Catalog&Name~Dancing"); Seconds = 125; Seeds = 'SunnySeeds'; Phase = 'Dmu' }
@@ -128,7 +130,7 @@ $Buckets = @(
     @{ Name = 'catalog-uwu'; Terms = @("$Catalog&Name~Refrain&Name!~Replay"); Seconds = 129; Seeds = 'SunnySeeds'; Phase = 'Uwu' }
     @{ Name = 'catalog-ucob'; Terms = @("$Catalog&Name~Unending&Name!~Replay"); Seconds = 80; Seeds = 'SunnySeeds'; Phase = 'Ucob' }
     @{ Name = 'catalog-dsr'; Terms = @("$Catalog&Name~Reprise&Name!~Replay"); Seconds = 95; Seeds = 'SunnySeeds' }
-    @{ Name = 'catalog-ass'; Terms = @("$Catalog&Name~Subterrane&Name!~Replay"); Seconds = 8; Seeds = 'SunnySeeds'; Phase = 'Ass' }
+    @{ Name = 'catalog-ass'; Terms = @("$Catalog&Name~Subterrane&Name!~Replay"); Seconds = 33; Seeds = 'SunnySeeds'; Phase = 'Ass' }
     @{ Name = 'catalog-other'; Terms = @("$Catalog&Name!~Dancing&Name!~Protocol&Name!~Futures&Name!~Alexander&Name!~Refrain&Name!~Unending&Name!~Reprise&Name!~Subterrane&Name!~Replay"); Seconds = 0; Seeds = 'SunnySeeds' }
     @{ Name = 'pause'; Terms = @('FullyQualifiedName~GamePauseTests'); Seconds = 91; Seeds = 'PauseSeeds' }
     @{ Name = 'rest'; Terms = @(); Seconds = 420; QuickSeconds = 396 }

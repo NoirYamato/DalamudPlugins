@@ -21,6 +21,8 @@ public sealed class AssSilkiePartyFinderAi : IScenarioAi<AssSilkieState>
     private const float RightByHer = 1.2f;
     private const float BesideThePuff = 4.5f;
     private const float SpreadsOut = 7f;
+    private const float InsideTheWall = 19.3f;
+    private const float MarkedSquaresAt = 6.6f;
     private const float EndsOfTheRows = 17.3f;
     private const float AwayFromHer = 3f;
     private const float StepsSideways = 1f;
@@ -50,7 +52,7 @@ public sealed class AssSilkiePartyFinderAi : IScenarioAi<AssSilkieState>
         moves.Move(5.0f, AroundHer);
         moves.Move(14.9f, AheadAndBehindHer);
         moves.Move(19.7f, AroundHer);
-        moves.Move(24.9f, CloseToHer);
+        moves.Move(24.9f, CloseToHer, jitter: 0f);
         moves.Move(32.0f, AroundHer);
         moves.Move(43.9f, () => GatheredAt(Bearing(state.FirstSweep == AssSide.East ? 247.5f : 112.5f) * 6f));
         moves.Move(52.8f, AroundHer);
@@ -127,8 +129,9 @@ public sealed class AssSilkiePartyFinderAi : IScenarioAi<AssSilkieState>
         moves.Move(62.2f, () => InLine(soap: 0, end));
         Look(63.5f, 66.0f, () => InLine(soap: 0, end));
         KeepMovingInLine(soap: 0, () => end, 66.2f);
-        moves.Move(66.9f, () => GatheredAt(hides), jitter: 0.1f);
-        Look(67.8f, 69.9f, () => ClearOf(SoapGoesOffAs(AssSuds.Blue), hides, reach: 10f));
+        moves.Move(66.9f, () => Spots(role => role == state.SoapsOn[0] ? null : hides + Quarter(role) * 0.5f), jitter: 0.1f);
+        Look(68.4f, 69.9f, () => ClearOf(SoapGoesOffAs(AssSuds.Blue), Vector2.Zero, reach: 19f, step: 1f,
+            wish: role => role == state.SoapsOn[0] ? Spot(role) : hides + Quarter(role) * 0.5f));
         Look(70.8f, 85.5f, () => ClearOf(SpreeGoesOffAs(), hides, reach: 10f));
     }
 
@@ -142,14 +145,15 @@ public sealed class AssSilkiePartyFinderAi : IScenarioAi<AssSilkieState>
 
     private void KeepMovingInLine(int soap, Func<Vector2> end, float from)
     {
-        for (var step = 0; step < 5; step++)
+        for (var step = 0; step < 9; step++)
         {
             var sideways = step % 2 == 0 ? StepsSideways : -StepsSideways;
+            var theOthersAreOff = step >= 5;
             clock.Add(from + step * 0.15f, () =>
             {
                 var line = InLine(soap, end());
                 var across = Vector2.Normalize(end() - Her);
-                looks.Send(Spots(role => line[(int)role] + new Vector2(-across.Y, across.X) * sideways));
+                looks.Send(Spots(role => theOthersAreOff && role != state.SoapsOn[soap] ? null : line[(int)role] + new Vector2(-across.Y, across.X) * sideways));
             });
         }
     }
@@ -200,7 +204,17 @@ public sealed class AssSilkiePartyFinderAi : IScenarioAi<AssSilkieState>
     }
 
     private IAiMove OutOfTheSecondSpree() => ClearOf(SpreeGoesOffAs(), Vector2.Zero, reach: 19f, step: 1f,
-        wish: role => state.TethersTail == AssSuds.Green ? Quarter(role) : BesideTheirPuff(role)!.Value);
+        wish: role => (state.TethersTail == AssSuds.Green ? Vector2.Zero : TheMarkedSquareNearest(BesideTheirPuff(role)!.Value)) + Quarter(role) * 0.5f);
+
+    private Vector2 TheMarkedSquareNearest(Vector2 spot) => state.TetheredPuffs.Where(puff => puff.Colour == AssSuds.Yellow)
+        .Select(TheMarkedSquare).MinBy(square => Vector2.Distance(square, spot));
+
+    private Vector2 TheMarkedSquare(AssPuffComes yellow)
+    {
+        var way = JumpsToward(yellow);
+        var toward = yellow.Stands is { X: not 0f, Y: not 0f } ? way : Vector2.Normalize(yellow.Stands) - way;
+        return new Vector2(MathF.Sign(toward.X), MathF.Sign(toward.Y)) * MarkedSquaresAt;
+    }
 
     private void SecondSoap()
     {
@@ -208,7 +222,7 @@ public sealed class AssSilkiePartyFinderAi : IScenarioAi<AssSilkieState>
         var end = yellow ? South * 7f : Bearing(135f) * 6f;
         moves.Move(134.8f, () => InLine(soap: 1, end));
         Look(135.8f, 138.9f, () => InLine(soap: 1, end));
-        Look(140.5f, 142.6f, yellow ? SpreadRoundHer : UnderHer);
+        Look(141.15f, 142.65f, yellow ? SpreadRoundHer : UnderHer);
     }
 
     private IAiMove UnderHer() => GatheredAt(Her);
@@ -229,7 +243,7 @@ public sealed class AssSilkiePartyFinderAi : IScenarioAi<AssSilkieState>
             var taken = sides.MaxBy(side => Vector2.Dot(side.Value, stands)).Key;
             (sides[human], sides[taken]) = (sides[taken], sides[human]);
         }
-        return Spots(role => Her + sides[role] * SpreadsOut);
+        return Spots(role => Her + sides[role] * MathF.Min(SpreadsOut, Her.ToTheWall(sides[role], InsideTheWall, InsideTheWall)));
     }
 
     private float DryColumn => AssSilkieState.ColumnsAt[(int)state.DryColumn];
@@ -250,8 +264,8 @@ public sealed class AssSilkiePartyFinderAi : IScenarioAi<AssSilkieState>
         Look(188.5f, 200.0f, AtBothEnds);
         Look(201.6f, 206.6f, () => InLine(soap: 2, AcrossTheRows()));
         KeepMovingInLine(soap: 2, AcrossTheRows, 207.2f);
-        moves.Move(207.85f, () => Spots(role => role == PartyRole.RegenHealer ? AcrossTheRows() : BesideTheRows(role)), jitter: 0.15f);
-        Look(208.8f, 210.6f, () => ClearOf(SoapGoesOffAs(AssSuds.Blue), Her, reach: 14f, step: 1f, wish: BesideTheRows));
+        moves.Move(207.85f, () => Spots(role => role == state.SoapsOn[2] ? null : BesideTheRows(role)), jitter: 0.15f);
+        Look(209.4f, 210.9f, () => ClearOf(SoapGoesOffAs(AssSuds.Blue), Her, reach: 14f, step: 1f, wish: BesideTheRows));
     }
 
     private Vector2 AcrossTheRows() => East * EndsOfTheRows * -Side(Her.X);
@@ -275,9 +289,13 @@ public sealed class AssSilkiePartyFinderAi : IScenarioAi<AssSilkieState>
         moves.Move(211.9f, () => Spots(role => role == PartyRole.MainTank
             ? new Vector2(Side(Her.X) * 18.3f, -16.7f)
             : new Vector2(Side(Her.X) * 18.3f, -11f) + Quarter(role) * 0.4f));
-        Look(226.5f, 229.6f, () => ClearOf(SpreeGoesOffAs(), new Vector2(Side(Her.X) * 18.3f, -12f), reach: 7f));
-        Look(237.7f, 241.0f, CloseToHer);
+        Look(215.5f, 226.2f, () => world.Party.IsHuman(PartyRole.MainTank) ? BesideHerInTheNorth() : Spots(_ => null));
+        Look(226.5f, 229.6f, BesideHerInTheNorth);
+        moves.Move(237.7f, CloseToHer, jitter: 0f);
     }
+
+    private IAiMove BesideHerInTheNorth()
+        => ClearOf(SpreeGoesOffAs(), world.Party.IsHuman(PartyRole.MainTank) ? Her : new Vector2(Side(Her.X) * 18.3f, -12f), reach: 7f);
 
     private void LastTethers()
     {

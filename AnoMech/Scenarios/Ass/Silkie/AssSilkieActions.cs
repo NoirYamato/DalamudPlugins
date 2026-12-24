@@ -20,8 +20,8 @@ public static class AssSilkieActions
     public const float DeepFreezeLasts = 6f;
 
     public const float SoapLandsAfter = 0.85f;
-    // UNVERIFIED: how fast it throws.
-    public const float GreenSoapThrows = 15f, GreenSoapThrowsAt = 25f;
+    // UNVERIFIED: how fast it throws, and from when.
+    public const float GreenSoapThrows = 15f, GreenSoapThrowsAt = 25f, GreenSoapThrowsAfter = 0.65f;
 
     // UNVERIFIED: the share of the hit a human tank has to take off with Require tank mitigation on.
     public const float BeaterMitigation = 0.2f;
@@ -67,14 +67,18 @@ public static class AssSilkieActions
         Timing = new() { ImpactDelay = AfterTheBar + 1.1f },
     };
 
+    // UNVERIFIED: that a player one of the three has hit does not live through the next.
+    private const float SweptFor = 4f;
+
     private static EnemyAction Sweep(uint actionId, float wide, float impactDelay) => new(actionId)
     {
         Area = new() { Size = wide / 2f },
-        Effects = AMistake,
+        Effects = [Damage(VulnerableTo(StatusId.JustStruck)), ApplyStatus(StatusId.JustStruck, SweptFor), DamageDown],
         Timing = new() { ImpactDelay = AfterTheBar + impactDelay },
         DeathExplanation = "Squeaky Clean sweeps the quarter ahead of her twice, then goes on round the side it is named for until all but three eighths are wet",
     };
 
+    // UNVERIFIED: how wide the first two are.
     public static readonly EnemyAction FirstSweep = Sweep(ActionId.FirstSweep, MathF.PI / 2f, 0.6f);
     public static readonly EnemyAction SecondSweep = Sweep(ActionId.SecondSweep, MathF.PI / 2f, 0.6f);
     public static readonly EnemyAction LastSweepEast = Sweep(ActionId.LastSweepEast, MathF.PI * 1.25f, 0.45f);
@@ -128,14 +132,14 @@ public static class AssSilkieActions
 
     public static readonly IReadOnlyDictionary<AssSuds, EnemyAction> SlipperySoap = new Dictionary<AssSuds, EnemyAction>
     {
-        [AssSuds.Green] = Soap(ActionId.SlipperySoapGreen, Push(GreenSoapThrows, GreenSoapThrowsAt, ignoresKbi: false)),
+        [AssSuds.Green] = Soap(ActionId.SlipperySoapGreen, Push(GreenSoapThrows, GreenSoapThrowsAt, GreenSoapThrowsAfter, ignoresKbi: false)),
         [AssSuds.Blue] = Soap(ActionId.SlipperySoapBlue, new FreezesTheStill()),
         [AssSuds.Yellow] = Soap(ActionId.SlipperySoapYellow, ApplyStatus(StatusId.ForkedLightning, ForkedLightningLasts, atImpact: true)),
     };
 
     public static readonly EnemyAction SoapsudStatic = new(ActionId.SoapsudStatic)
     {
-        Effects = [Damage(), On(ExceptCastTarget, DamageDown)],
+        Effects = [On(ExceptCastTarget, Damage(), DamageDown)],
         Timing = new() { ImpactDelay = 0.6f },
         DeathExplanation = "Soapsud Static goes 5y round each player a yellow soap hit; spread",
     };

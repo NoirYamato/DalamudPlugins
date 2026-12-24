@@ -182,6 +182,50 @@ public class AssSilkieScenarioTests
         });
     }
 
+    // The sweep as its bar ends, the soap and the water as they go.
+    [Test]
+    public void APuffChangesColourAsItIsHit()
+    {
+        var run = Play(null, Random.Shared.Next(), Rolled);
+        List<float> Rows(string kind, ushort status, float from, float until)
+            => run.Rows.Where(r => r["kind"] == kind && r["id"] == $"{status}" && Time(r) > from && Time(r) < until).Select(Time).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Rows("status_gain", StatusId.PuffGreen, 40f, 60f), Is.EqualTo(new[] { 48.92f, 52.12f }).Within(0.07f), "the first and the last sweep");
+            Assert.That(Rows("status_gain", StatusId.PuffBlue, 60f, 75f), Is.EqualTo(new[] { 66.70f }).Within(0.07f), "the soap");
+            Assert.That(Rows("status_gain", StatusId.PuffBlue, 205f, 212f), Is.Not.Empty.And.All.EqualTo(207.70f).Within(0.07f), "the last soap");
+        });
+    }
+
+    // She comes down where the marked player has got to by then, not where the soap hit it.
+    [Test]
+    public void SheLandsWhereTheMarkedPlayerHasGot()
+    {
+        var starts = AssSilkieParts.FightClock(AssSilkiePart.FirstPuffs);
+        var landed = Vector2.Zero;
+        Play(AssSilkiePart.FirstPuffs, Random.Shared.Next(), Rolled, RegenHealer, [new Takeover(67.8f - starts, null)], 68.6f - starts, passes: false, probe: p =>
+        {
+            if (p.Crossed(68.0f - starts)) p.Member(RegenHealer)!.SetPosition(new Placement(new Vector3(9f, 0f, 9f), 0f));
+            if (p.Crossed(68.5f - starts)) landed = Flat(Her(p).Position);
+        });
+        Assert.That(Vector2.Distance(landed, new(9f, 9f)), Is.LessThan(0.1f), $"landed at {landed}");
+    }
+
+    // The clears have it far on its way before the hit shows.
+    [Test]
+    public void TheGreenSoapThrowsTheLineBeforeItsHitShows()
+    {
+        var starts = AssSilkieParts.FightClock(AssSilkiePart.FirstTethers);
+        Dictionary<PartyRole, Vector2> before = [], after = [];
+        Play(AssSilkiePart.FirstTethers, Random.Shared.Next(), o => { Rolled(o); o.SecondSoap = AssSuds.Green; }, stopAt: 141f - starts, probe: p =>
+        {
+            if (p.Crossed(139.46f - starts)) before = All.ToDictionary(role => role, role => Flat(p.Member(role)!.Position));
+            if (p.Crossed(140.31f - starts)) after = All.ToDictionary(role => role, role => Flat(p.Member(role)!.Position));
+        });
+        Assert.That(All.Select(role => Vector2.Distance(before[role], after[role])), Has.All.InRange(7f, 11f));
+    }
+
     private static readonly AssSilkiePart[] LaterParts = [.. AssSilkieParts.All.Skip(1)];
 
     // Every cast of a later start comes at the whole fight's time for it.
@@ -266,6 +310,10 @@ public class AssSilkieScenarioTests
     [Test]
     public void TwoDustersAtOnceKill()
         => InsideThePart(PhysRangedDps, AssSilkiePart.FirstPuffs, 86f, new(12.5f, 7f)).ShouldKill(ActionId.SpreeCross, PhysRangedDps);
+
+    [Test]
+    public void ASecondSweepKillsWhoTheFirstHit()
+        => InsideThePart(PhysRangedDps, AssSilkiePart.FirstPuffs, 46f, new(0f, -6f)).ShouldKill(ActionId.SecondSweep, PhysRangedDps);
 
     // The eastern and the western puff meet in the middle, each drawn at a player past it.
     [Test]

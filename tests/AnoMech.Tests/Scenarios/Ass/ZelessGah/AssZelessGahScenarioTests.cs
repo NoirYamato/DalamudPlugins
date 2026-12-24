@@ -96,7 +96,7 @@ public class AssZelessGahScenarioTests
 
     private static readonly (ushort Status, float At, float Lasts, int Holders)[] Statuses =
     [
-        (StatusId.ForbiddenPassage, 35.98f, 12.37f, 4),
+        (StatusId.ForbiddenPassage, 35.98f, 14f, 4),
         (StatusId.MagicVulnerabilityUp, 47.86f, 12f, 1),
         (StatusId.MagicVulnerabilityUp, 49.37f, 12f, 1),
         (StatusId.MagicVulnerabilityUp, 57.28f, 5f, 1),
@@ -109,7 +109,7 @@ public class AssZelessGahScenarioTests
         (StatusId.Stun, 175.08f, 5.04f, 4),
         (StatusId.ForbiddenPassageFromTheStart, 178.11f, 3f, 4),
         (StatusId.MagicVulnerabilityUp, 182.08f, 2f, 4),
-        (StatusId.ForbiddenPassage, 210.62f, 12.37f, 4),
+        (StatusId.ForbiddenPassage, 210.62f, 14f, 4),
         .. Enumerable.Range(0, 4).SelectMany(number => new (ushort, float, float, int)[]
         {
             ((ushort)(StatusId.FirstBrand + number), 84.10f, 11f, 1), ((ushort)(StatusId.FirstFlame + number), 95.11f, 22f, 1),
@@ -132,6 +132,33 @@ public class AssZelessGahScenarioTests
                 Assert.That(given.Select(Lasts), Has.All.EqualTo(lasts).Within(0.1f), $"{status} at {at}");
             }
         });
+    }
+
+    // A Forbidden Passage goes before it has run out, a struck player keeps the time it was struck with whatever hits it next, and
+    // a rod's light goes with its wave.
+    [Test]
+    public void WhatGoesBeforeItsTime()
+    {
+        var run = Play(null, Random.Shared.Next(), Rolled);
+        List<float> Gone(ushort status, Func<string, bool> holder) => run.Rows.Where(r => r["kind"] == "status_lose" && r["id"] == $"{status}" && holder(r["actor"])).Select(Time).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Gone(StatusId.ForbiddenPassage, run.Seats.ContainsKey), Is.EqualTo(new[] { 48.35f, 48.35f, 48.35f, 48.35f, 222.99f, 222.99f, 222.99f, 222.99f }).Within(0.07f));
+            Assert.That(Gone(StatusId.MagicVulnerabilityUp, actor => run.Seats.GetValueOrDefault(actor, MeleeDpsA) == MainTank).First(), Is.EqualTo(59.86f).Within(0.07f), "the first struck");
+            Assert.That(Gone(StatusId.MagicVulnerabilityUp, actor => run.Seats.GetValueOrDefault(actor, MeleeDpsA) == PhysRangedDps).First(), Is.EqualTo(61.37f).Within(0.07f), "the second");
+            Assert.That(Gone(StatusId.InfernBrand, actor => !run.Seats.ContainsKey(actor)).Where(at => at is > 120f and < 182.3f), Is.EqualTo(new[] { 174.10f, 174.10f, 182.08f, 182.08f }).Within(0.07f), "the rods");
+        });
+    }
+
+    // He stands in the middle for Cast Shadow and through Banishment, whoever is in reach.
+    [Test]
+    public void HeDoesNotSwingAsHeStandsInTheMiddle()
+    {
+        var swings = Times(Play(null, Random.Shared.Next(), Rolled), "ability", ActionId.Attack);
+
+        Assert.That(swings.Where(at => at is > 99.35f and < 109.5f or > 152.89f and < 190.9f), Is.Empty);
+        Assert.That(swings, Has.Some.InRange(109.5f, 114.9f).And.Some.InRange(191f, 198f));
     }
 
     private static readonly AssZelessGahPart[] LaterParts = [.. AssZelessGahParts.All.Skip(1)];
@@ -181,7 +208,7 @@ public class AssZelessGahScenarioTests
             All.SelectMany(role => p.Member(role)!.ActiveStatusSnapshot.Select(s => $"{role} {s.StatusId}")).Order().ToList());
     }
 
-    private static AssZelessGahState State(ScenarioProbe p) => ((AssZelessGahScenario)p.Game.ActiveScenario!).LastState!;
+    internal static AssZelessGahState State(ScenarioProbe p) => ((AssZelessGahScenario)p.Game.ActiveScenario!).LastState!;
 
     // ---- the bots' clean run, whatever is rolled
 
@@ -225,11 +252,48 @@ public class AssZelessGahScenarioTests
     public void AnUncoveredFractureKillsTheTank()
         => Fight(MainTank, AssZelessGahPart.FirstBrand).FreezeAt(64f - 22.5f).WithMitigationChecks().ShouldKill(ActionId.FiresteelFracture, MainTank);
 
-    // The melee leaves the ranged on its own.
+    // The healer leaves the ranged on its own.
     [Test]
     public void ABeaconWithNobodyInFrontKillsWhoeverHeJumpedOn()
-        => Fight(MeleeDpsA, AssZelessGahPart.FirstBrand).FreezeAt(58.4f - 22.5f)
-            .At(58.4f - 22.5f, p => Stand(p, MeleeDpsA, -Flat(p.Member(PhysRangedDps)!.Position))).ShouldKill(ActionId.SecondBeacon, PhysRangedDps);
+        => Fight(RegenHealer, AssZelessGahPart.FirstBrand).FreezeAt(58.4f - 22.5f)
+            .At(58.4f - 22.5f, p => Stand(p, RegenHealer, -Flat(p.Member(PhysRangedDps)!.Position))).ShouldKill(ActionId.SecondBeacon, PhysRangedDps);
+
+    // Caught in the first strike, the melee is as vulnerable as the one he jumped on, whom it then stands in front of.
+    [Test]
+    public void WhoeverWasCaughtInAStrikeDoesNotLiveThroughABeacon()
+    {
+        var clearOfTheBalls = Vector2.Zero;
+        Fight(MeleeDpsA, AssZelessGahPart.FirstBrand).FreezeAt(46f - 22.5f)
+            .At(46.5f - 22.5f, p =>
+            {
+                clearOfTheBalls = Flat(p.Member(MeleeDpsA)!.Position);
+                Stand(p, MeleeDpsA, Flat(p.Member(MainTank)!.Position) + new Vector2(0f, 6f));
+            })
+            .At(47f - 22.5f, p => Stand(p, MeleeDpsA, clearOfTheBalls))
+            .At(56.3f - 22.5f, p => Stand(p, MeleeDpsA, Vector2.Lerp(Flat(State(p).ZelessGah!.Position), Flat(p.Member(MainTank)!.Position), 0.7f)))
+            .ShouldKill(ActionId.FirstBeacon, MeleeDpsA);
+    }
+
+    // The melee and the healer both behind it.
+    [Test]
+    public void ATankInFrontOfBothBeaconsDies()
+        => Fight(MainTank, AssZelessGahPart.FourthBrand).FreezeAt(231.1f - 197.3f)
+            .At(231.1f - 197.3f, BothBehindTheTank).At(233.35f - 197.3f, BothBehindTheTank).ShouldKill(ActionId.SecondBeacon, MainTank);
+
+    [Test]
+    public void ATankUnderItsInvulnerabilityTakesBothBeacons()
+        => Play(AssZelessGahPart.FourthBrand, Random.Shared.Next(), Rolled, MainTank, [new Takeover(231f - 197.3f, null)], 234.5f - 197.3f, probe: p =>
+        {
+            if (p.Crossed(231.1f - 197.3f)) p.Member(MainTank)!.AddStatus(TankPresses.InvulnerabilityStatuses[0], 10f);
+            if (p.Crossed(231.1f - 197.3f) || p.Crossed(233.35f - 197.3f)) BothBehindTheTank(p);
+        });
+
+    private static void BothBehindTheTank(ScenarioProbe p)
+    {
+        var him = Flat(State(p).ZelessGah!.Position);
+        var way = Vector2.Normalize(-him);
+        foreach (var (role, far) in new[] { (MainTank, 7f), (MeleeDpsA, 10f), (RegenHealer, 11f), (PhysRangedDps, 14f) }) Stand(p, role, him + way * far);
+    }
 
     [Test]
     public void ARodsTwoConesOnOnePlayerKill()
@@ -289,7 +353,7 @@ public class AssZelessGahScenarioTests
     }
 
     [Test]
-    public void WhoeverStandsByAFiresteelStrikeIsThrownToTheWall()
+    public void WhoeverStandsByAFiresteelStrikeIsThrownIntoTheFire()
     {
         var landed = Vector2.Zero;
         var starts = AssZelessGahParts.FightClock(AssZelessGahPart.FirstBrand);
@@ -299,7 +363,19 @@ public class AssZelessGahScenarioTests
             if (p.Crossed(49.4f - starts)) landed = Flat(p.Member(MeleeDpsA)!.Position);
         });
         Assert.That(run.Failures, Does.Contain($"Melee: {AssZelessGahActions.FirstStrike.DeathExplanation}"));
-        Assert.That(MathF.Min(15f - MathF.Abs(landed.X), 20f - MathF.Abs(landed.Y)), Is.EqualTo(0.5f).Within(0.1f), $"landed at {landed}");
+        Assert.That(MathF.Min(15f - MathF.Abs(landed.X), 20f - MathF.Abs(landed.Y)), Is.InRange(-0.6f, 0f), $"landed at {landed}");
+        Assert.That(run.Rows.Where(r => r["kind"] == "status_gain" && r["id"] == $"{StatusId.BurnsInTheFire}").Select(r => run.Seats[r["actor"]]), Is.EqualTo(new[] { MeleeDpsA }));
+        Assert.That(run.Rows.Where(r => r["kind"] == "status_gain" && r["id"] == $"{StatusId.MagicVulnerabilityUp}" && Time(r) < 47.9f - starts).Select(r => run.Seats[r["actor"]]),
+            Is.EquivalentTo(new[] { MainTank, MeleeDpsA }));
+    }
+
+    // One Flame runs out, on the ranged who never cut its blue wire.
+    [Test]
+    public void AFlameThatRunsOutBurstsOnce()
+    {
+        var starts = AssZelessGahParts.FightClock(AssZelessGahPart.SecondBrand);
+        var run = Play(AssZelessGahPart.SecondBrand, Random.Shared.Next(), Rolled, PhysRangedDps, [new Takeover(109.4f - starts, null)], 118.5f - starts, passes: false);
+        Assert.That(Times(run, "ability", ActionId.BigBurst), Is.EqualTo(new[] { 117.11f - starts }).Within(0.1f));
     }
 
     [Test]

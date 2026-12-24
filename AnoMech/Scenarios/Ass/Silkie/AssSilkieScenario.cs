@@ -243,8 +243,8 @@ public sealed class AssSilkieScenario : IScenario, IStartsFromAPart
 
     private const float LastSweepTurns = MathF.PI * 3f / 8f;
 
-    // She lands where the marked player then stands; behind a green soap that is once it has thrown them.
-    private const float SheLandsAfter = 0.9f, SheLandsBehindGreenAfter = 1.5f;
+    // She lands where the marked player then stands, behind a green soap once it has thrown them. UNVERIFIED to a few tenths.
+    private const float SheLandsAfterASoap = 1.6f;
 
     private void SlipperySoap(int soap, AssSuds colour, float bar, float charge, float duster)
     {
@@ -261,7 +261,7 @@ public sealed class AssSilkieScenario : IScenario, IStartsFromAPart
         {
             if (Marked() is { } target) silkie?.Cast(AssSilkieActions.SlipperySoap[colour], target);
         });
-        clock.Add(charge + (colour == AssSuds.Green ? SheLandsBehindGreenAfter : SheLandsAfter), () =>
+        clock.Add(charge + SheLandsAfterASoap, () =>
         {
             if (Marked() is { } target) silkie?.SetPosition(target.Position);
         });
@@ -271,6 +271,8 @@ public sealed class AssSilkieScenario : IScenario, IStartsFromAPart
             Tail(null);
         });
     }
+
+    private const float SheLandsAfterCarpetBeater = 0.9f;
 
     private void CarpetBeater(float at)
     {
@@ -282,7 +284,7 @@ public sealed class AssSilkieScenario : IScenario, IStartsFromAPart
             beaten.AttachLockonVfx(LockonId.TankBuster);
             silkie?.Cast(AssSilkieActions.CarpetBeater, beaten);
         });
-        clock.Add(at + 5f + SheLandsAfter, () =>
+        clock.Add(at + 5f + SheLandsAfterCarpetBeater, () =>
         {
             StandStill();
             if (beaten is { } tank && tank.IsAlive()) silkie?.SetPosition(tank.Position);
@@ -427,14 +429,11 @@ public sealed class AssSilkieScenario : IScenario, IStartsFromAPart
         mistakes.Tick();
     }
 
-    // UNVERIFIED for the ewers' water.
-    private const float WashedAfter = 0.9f;
-
     // A sweep and a soap give each puff they go over her colour, and the ewers' water takes any off it.
     public void OnActionResolved(ActionResolved resolved)
     {
         if (resolved.Action.ActionId is ActionId.FirstSweep or ActionId.SecondSweep or ActionId.LastSweepEast or ActionId.LastSweepWest)
-            Wash(resolved.NpcHits, state.Tail);
+            Wash(resolved.NpcHits, state.Tail, CastSpec.ActionEffectOffset);
         if (resolved.Action.ActionId is ActionId.SlipperySoapBlue or ActionId.SlipperySoapGreen or ActionId.SlipperySoapYellow)
             Wash(resolved.NpcHits.Where(puff => RunOver(resolved, puff)), state.Tail);
         if (resolved.Action.ActionId == ActionId.Rinse) Wash(resolved.NpcHits, null);
@@ -445,11 +444,11 @@ public sealed class AssSilkieScenario : IScenario, IStartsFromAPart
         => soap.Hits.Count > 0
             && soap.Origin.Position.FlatDistance(puff.Position) <= soap.Hits.Max(hit => soap.Origin.Position.FlatDistance(hit.Position)) + puff.HitboxRadius;
 
-    private void Wash(IEnumerable<SimEnemy> hit, AssSuds? colour)
+    private void Wash(IEnumerable<SimEnemy> hit, AssSuds? colour, float after = 0f)
     {
         var washed = state.Puffs.Where(puff => puff.Enemy is { } enemy && hit.Contains(enemy) && puff.Colour != colour).ToList();
         if (washed.Count > 0)
-            world.Events.Add(WashedAfter, () =>
+            world.Events.Add(after, () =>
             {
                 foreach (var puff in washed) Colour(puff, colour);
             });

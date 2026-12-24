@@ -19,7 +19,7 @@ internal sealed class AssWires(SimWorld world, SimEnemy? zelessGah, Mistakes mis
     private const float BurstsAfterTheStun = AssZelessGahActions.StunnedByAWire;
 
     private readonly Dictionary<SimCharacter, Vector2> stood = [];
-    private bool burn;
+    private bool areOut, burn;
 
     public void Come()
     {
@@ -30,6 +30,7 @@ internal sealed class AssWires(SimWorld world, SimEnemy? zelessGah, Mistakes mis
 
     public void ShowTheirNumbers()
     {
+        areOut = true;
         foreach (var wire in wires) wire.Enemy?.AddStatus(StatusId.InfernBrand, statusParam: wire.Param);
         foreach (var (role, number) in numbers) world.Party.Living(role)?.AddStatus((ushort)(StatusId.FirstBrand + (int)number), BrandsLast);
     }
@@ -42,7 +43,7 @@ internal sealed class AssWires(SimWorld world, SimEnemy? zelessGah, Mistakes mis
 
     public void Leave()
     {
-        burn = false;
+        areOut = burn = false;
         foreach (var wire in wires) wire.Enemy?.FadeOut();
     }
 
@@ -92,7 +93,7 @@ internal sealed class AssWires(SimWorld world, SimEnemy? zelessGah, Mistakes mis
 
     public void Hear(StatusLost lost)
     {
-        if (lost.Holder is not ISimPartyMember) return;
+        if (!areOut || lost.Holder is not ISimPartyMember) return;
         var flame = lost.StatusId is >= StatusId.FirstFlame and < StatusId.FirstFlame + 4;
         var brand = lost.StatusId is >= StatusId.FirstBrand and < StatusId.FirstBrand + 4;
         if (flame && lost.Reason == StatusLossReason.Expired || (flame || brand) && lost.Reason == StatusLossReason.Died) Burst(lost.Holder);

@@ -61,9 +61,12 @@ public sealed partial class AssZelessGahPartyFinderAi : IScenarioAi<AssZelessGah
 
     private void Look(float from, float until, Func<IAiMove> spots, float every = 0.5f) => clock.Every(every, from, until, () => looks.Send(spots()));
 
-    private IAiMove HeIsBroughtToTheMiddle()
+    private static Vector2 WayFromTheMiddle(Vector2 spot) => spot.Length() < 1f ? Vector2.UnitY : Vector2.Normalize(spot);
+
+    private IAiMove HeIsBroughtToTheMiddle() => HeIsBroughtToTheMiddleFrom(WayFromTheMiddle(Him));
+
+    private IAiMove HeIsBroughtToTheMiddleFrom(Vector2 comesFrom)
     {
-        var comesFrom = Him.Length() < 1f ? Vector2.UnitY : Vector2.Normalize(Him);
         var aside = new Vector2(-comesFrom.Y, comesFrom.X);
         return Spots(role => role switch
         {
@@ -73,6 +76,8 @@ public sealed partial class AssZelessGahPartyFinderAi : IScenarioAi<AssZelessGah
             _ => comesFrom * 10f + aside * 2f,
         });
     }
+
+    private IAiMove OppositeTheTank() => HeIsBroughtToTheMiddleFrom(-WayFromTheMiddle(Spot(PartyRole.MainTank)));
 
     private AoeQuery TheFracture() => new(ActionId.FiresteelFracture, new Placement(Him.OnTheFloor(), 0f).Face(Spot(PartyRole.MainTank).OnTheFloor()));
 
@@ -92,7 +97,7 @@ public sealed partial class AssZelessGahPartyFinderAi : IScenarioAi<AssZelessGah
         moves.Move(37.5f, AwayFromTheBalls);
         Beacons(state.FirstStrikes, from: 49.4f, first: 56.48f, second: 58.67f);
         moves.Move(60.1f, HeIsBroughtToTheMiddle);
-        Look(64.4f, 68.5f, () => OutOfTheFracture(role => role == PartyRole.MainTank ? Spot(role) : HeIsBroughtToTheMiddle()[(int)role]!.Value));
+        Look(64.4f, 68.5f, () => OutOfTheFracture(role => role == PartyRole.MainTank ? Spot(role) : OppositeTheTank()[(int)role]!.Value));
         moves.Move(70.0f, AroundHim);
     }
 
@@ -116,21 +121,24 @@ public sealed partial class AssZelessGahPartyFinderAi : IScenarioAi<AssZelessGah
         Look(first - HumanHasSettled, second - 0.1f, () => BehindTheirBlockers(strikes, followHumans: true), every: 0.25f);
     }
 
-    private static PartyRole Partner(PartyRole role, IReadOnlyList<PartyRole> strikes) => IsADps(strikes[0]) == IsADps(strikes[1])
-        ? role switch
-        {
-            PartyRole.MainTank => PartyRole.MeleeDpsA,
-            PartyRole.MeleeDpsA => PartyRole.MainTank,
-            PartyRole.RegenHealer => PartyRole.PhysRangedDps,
-            _ => PartyRole.RegenHealer,
-        }
-        : role switch
-        {
-            PartyRole.MainTank => PartyRole.RegenHealer,
-            PartyRole.RegenHealer => PartyRole.MainTank,
-            PartyRole.MeleeDpsA => PartyRole.PhysRangedDps,
-            _ => PartyRole.MeleeDpsA,
-        };
+    private static PartyRole Partner(PartyRole role, IReadOnlyList<PartyRole> strikes)
+        => strikes.Contains(NormalPartner(role)) ? PartnerByRole(role) : NormalPartner(role);
+
+    private static PartyRole NormalPartner(PartyRole role) => role switch
+    {
+        PartyRole.MainTank => PartyRole.MeleeDpsA,
+        PartyRole.MeleeDpsA => PartyRole.MainTank,
+        PartyRole.RegenHealer => PartyRole.PhysRangedDps,
+        _ => PartyRole.RegenHealer,
+    };
+
+    private static PartyRole PartnerByRole(PartyRole role) => role switch
+    {
+        PartyRole.MainTank => PartyRole.RegenHealer,
+        PartyRole.RegenHealer => PartyRole.MainTank,
+        PartyRole.MeleeDpsA => PartyRole.PhysRangedDps,
+        _ => PartyRole.MeleeDpsA,
+    };
 
     private IAiMove BehindTheirBlockers(IReadOnlyList<PartyRole> strikes, bool followHumans)
     {
@@ -144,7 +152,7 @@ public sealed partial class AssZelessGahPartyFinderAi : IScenarioAi<AssZelessGah
         {
             var (blocks, hides) = Distances(struck, blocker, followHumans);
             spots[blocker] = Him + way * blocks;
-            spots[struck] = Him + way * hides;
+            spots[struck] = Him + way * MathF.Min(hides, Him.ToTheWall(way, 14.7f, 19.7f));
         }
         return Spots(role => spots[role]);
     }
