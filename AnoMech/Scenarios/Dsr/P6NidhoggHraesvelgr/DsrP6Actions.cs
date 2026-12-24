@@ -95,7 +95,7 @@ public static class DsrP6Actions
     public static readonly EnemyAction StaggeringBreathOfNidhogg = new(P6ActionId.StaggeringBreath)
     {
         Cast = new() { AnimationLock = 2.1f, FaceTarget = false },
-        Effects = [Damage(Invulnerable, TankBuster.MinMit(P6Mitigation.StaggeringBreath))],
+        Effects = [Damage(Invulnerable, TankBuster, DsrActions.Buster(P6Mitigation.StaggeringBreath))],
         Timing = new() { ImpactDelay = 0.40f },
         DeathExplanation = "Staggering Breath comes from Nidhogg when only Hraesvelgr's mouth glows; his tank takes it 15y from everyone",
     };
@@ -148,7 +148,7 @@ public static class DsrP6Actions
     {
         Effects =
         [
-            Damage(Invulnerable.VulnerableTo(P6StatusId.CaughtByAPlume), TankBuster.MinMit(P6Mitigation.Plume)),
+            Damage(Invulnerable.VulnerableTo(P6StatusId.CaughtByAPlume), TankBuster, DsrActions.Buster(P6Mitigation.Plume)),
             ApplyStatus(P6StatusId.CaughtByAPlume, 0.5f),
         ],
         Timing = new() { ImpactDelay = 0.62f },
@@ -176,7 +176,7 @@ public static class DsrP6Actions
         Cast = new() { AnimationLock = 3.1f },
         Effects =
         [
-            On(Front(1), Damage(Invulnerable, TankBuster.MinMit(P6Mitigation.FrontOfADive))),
+            On(Front(1), Damage(Invulnerable, TankBuster, DsrActions.Buster(P6Mitigation.FrontOfADive))),
             On(BehindFront(1), On(NotHavingStatus(cleansed), Damage(Lethal)), On(HavingStatus(cleansed), Damage())),
             On(NotHavingStatus(cleansed), ApplyStatus(leaves, 27f, atImpact: true, amplitude: DamageOverTimeAmplitude)),
             RemoveStatus(cleansed, atImpact: true),

@@ -3,6 +3,7 @@ using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Dsr;
 using AnoMech.Scenarios.Dsr.P7DragonKing;
@@ -540,7 +541,9 @@ public class DsrP7DragonKingScenarioTests
     [TestCase(4, false, false)]
     [TestCase(4, true, true)]
     [TestCase(5, true, false)]
-    public void AHumanTankNeedsMitigationOnFourStacksAndDiesOnFive(int stacks, bool mitigates, bool lives)
+    [TestCase(4, false, true, JobId.WhiteMage)]
+    [TestCase(5, false, false, JobId.WhiteMage)]
+    public void AHumanTankNeedsMitigationOnFourStacksAndDiesOnFive(int stacks, bool mitigates, bool lives, JobId? job = null)
     {
         const float hitsAt = 43.70f;
         var run = ScenarioRun.Execute(typeof(DsrP7DragonKingScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
@@ -553,6 +556,7 @@ public class DsrP7DragonKingScenarioTests
             Probe = p =>
             {
                 if (!p.Crossed(hitsAt - 2f - StartOf(DsrP7DragonKingPart.FirstAkhMorn))) return;
+                if (job is { } other) p.Fake.BattleCharas.Player.ClassJob = (byte)other;
                 p.Member(MainTank)!.AddStatus(P7StatusId.LightResistanceDown, 37f, statusParam: (ushort)stacks);
                 if (mitigates) PressNow(p.World, [Rampart]);
             },

@@ -2,6 +2,7 @@ using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
 using AnoMech.Scenarios.Dsr.P6NidhoggHraesvelgr;
 using AnoMech.Scenarios.Dsr.P6WrothFlames;
 using static AnoMech.Core.Game.Party.PartyRole;
@@ -347,16 +348,15 @@ public class DsrP6NidhoggHraesvelgrScenarioTests
         Assert.That(causes, Has.None.Contains("no Hallowed Ground"));
     }
 
-    // With "Require tank mitigation" on, a human tank who presses nothing.
-    [Test]
-    public void StaggeringBreathAPlumeAndTheFrontOfADiveWantMitigation()
+    // With "Require tank mitigation" on, a human tank who presses nothing, and one on a healer's job who has nothing to press.
+    [TestCase(MainTank, Part.Wyrmsbreath, 18.4f, -13.2f, -13.2f, P6ActionId.StaggeringBreath)]
+    [TestCase(OffTank, Part.AkhAfahAndHallowedWings, 50.9f, 20.2f, 2.4f, P6ActionId.HallowedPlume)]
+    [TestCase(MainTank, Part.SecondWyrmsbreath, 149.4f, -9f, -19.7f, P6ActionId.NidhoggCauterize)]
+    public void StaggeringBreathAPlumeAndTheFrontOfADiveWantMitigationOfATanksJob(PartyRole seat, Part part, float at, float x, float z, uint buster)
     {
-        new Mistake(MainTank, Part.Wyrmsbreath).Stands(18.4f, -13.2f, -13.2f).Run.WithMitigationChecks()
-            .ShouldKill(P6ActionId.StaggeringBreath, MainTank);
-        new Mistake(OffTank, Part.AkhAfahAndHallowedWings).Stands(50.9f, 20.2f, 2.4f).Run.WithMitigationChecks()
-            .ShouldKill(P6ActionId.HallowedPlume, OffTank);
-        new Mistake(MainTank, Part.SecondWyrmsbreath).Stands(149.4f, -9f, -19.7f).Run.WithMitigationChecks()
-            .ShouldKill(P6ActionId.NidhoggCauterize, MainTank).ShouldKillNoOneElse();
+        new Mistake(seat, part).Stands(at, x, z).Run.WithMitigationChecks().ShouldKill(buster, seat).ShouldKillNoOneElse();
+        new Mistake(seat, part).Stands(at, x, z).When(DsrP6NidhoggHraesvelgrParts.FightClock(part) + 0.1f, p => p.Fake.BattleCharas.Player.ClassJob = (byte)JobId.WhiteMage)
+            .Run.WithMitigationChecks().ShouldKillNoOneElse();
     }
 
     // A kill of Hraesvelgr's own breaks his oath, and his Akh Afah then kills its whole light party. In god mode, since a

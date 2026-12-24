@@ -3,6 +3,7 @@ using System.Numerics;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Dsr;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
@@ -328,10 +329,12 @@ public class DsrP3NidhoggScenarioTests
     [TestCase(false, new[] { Rampart })]
     [TestCase(true, new[] { Rampart, Sentinel })]
     [TestCase(true, new[] { HallowedGround })]
-    public void AHumanTankNeedsHalfOfASoulTetherMitigated(bool lives, uint[] pressed)
+    [TestCase(true, new uint[0], JobId.WhiteMage)]
+    public void AHumanTankNeedsHalfOfASoulTetherMitigatedOnATanksJob(bool lives, uint[] pressed, JobId? job = null)
     {
         var run = Play(OffTank, p =>
         {
+            if (job is { } other) p.Fake.BattleCharas.Player.ClassJob = (byte)other;
             if (p.Crossed(86f)) TopP6HumanMitigation.PressNow(p.World, pressed);
             if (p.Crossed(88f)) p.Member(OffTank)!.SetPosition(NorthOfHim);
         }, takeovers: [new Takeover(84.4f, null)], mitigationChecks: true);

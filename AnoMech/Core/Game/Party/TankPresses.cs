@@ -56,6 +56,7 @@ public static class TankPresses
     {
         SimPlayer => Natives.BattleCharas.LocalPlayer.ClassJob,
         SimPartyNpc bot => bot.ClassJob,
+        SimNetworkPuppet player => player.ClassJob,
         _ => 0,
     }).IsTank();
 

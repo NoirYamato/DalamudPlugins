@@ -2,6 +2,7 @@ using System.Numerics;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
 using AnoMech.Scenarios.Dsr;
 using AnoMech.Scenarios.Dsr.P3Nidhogg;
 using FFXIVClientStructs.FFXIV.Client.Game;
@@ -55,6 +56,22 @@ public class DsrP3NidhoggPeerTankTests
         Assert.That(run.Failure, Is.Null);
         Assert.That(run.Deaths, Is.Empty, () => string.Join(", ", run.Deaths.Select(d => $"{d.Role}: {d.Cause} at {d.Time:F1}s")));
         Assert.That(holders, Is.EqualTo(new[] { PartyRole.MainTank, presses ? PartyRole.MainTank : PartyRole.OffTank }), "who holds them as they go off");
+    }
+
+    // Nobody starts in a tank's seat off a tank's job.
+    [Test]
+    public void TheHostWantsMitigationOfAPeerOnATanksJob()
+    {
+        bool? told = null;
+        MultiplayerRun.Play(typeof(DsrP3NidhoggScenario), 0, 1, new PlayerSeat(PartyRole.MeleeDpsA), [new PlayerSeat(PartyRole.MainTank)],
+            inputs: [(1, 0, c =>
+            {
+                var peer = c.Game.World.Party.Get(PartyRole.MainTank);
+                Assert.That(peer, Is.InstanceOf<SimNetworkPuppet>());
+                told = TankPresses.OnATankJob(peer!);
+            })],
+            configure: c => ((DsrP3NidhoggStateOverrides)c.Game.Catalog.Scenarios.OfType<DsrP3NidhoggScenario>().Single().SettingsOverrides!).StartFrom = DsrP3NidhoggPart.LastStand);
+        Assert.That(told, Is.True);
     }
 
     private static IEnumerable<SimTether> SoulTethers(TestClient client)

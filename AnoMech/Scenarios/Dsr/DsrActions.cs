@@ -487,7 +487,7 @@ public static class DsrActions
     public static readonly EnemyAction SoulTether = new(ActionId.SoulTether)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [Damage(OneSoulTether, TankBuster.MinMit(SoulTetherMitigation)), ApplyStatus(StatusId.SoulTetherTaken, 1f)],
+        Effects = [Damage(OneSoulTether, TankBuster, Buster(SoulTetherMitigation)), ApplyStatus(StatusId.SoulTetherTaken, 1f)],
         Timing = new() { ImpactDelay = 1.16f },
         DeathExplanation = "Soul Tether is a tank buster on whoever holds the tether; one tank takes both only under its invulnerability",
     };

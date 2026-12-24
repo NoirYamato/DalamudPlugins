@@ -17,6 +17,7 @@ internal static class DsrP7Actions
     private static readonly ITargetAdjustment Invulnerable = new OnlyThose(TankPresses.InvulnerabilityUp);
     private static readonly ITargetAdjustment Mortal = new OnlyThose(member => !TankPresses.InvulnerabilityUp(member));
     private static readonly ITargetAdjustment Tanks = new OnlyThose(member => DamageCheck.IsTank(member) && !TankPresses.InvulnerabilityUp(member));
+    private static readonly ITargetAdjustment OnATanksJob = new OnlyThose(TankPresses.OnATankJob);
     private static readonly ITargetAdjustment NotTanks = new OnlyThose(member => !DamageCheck.IsTank(member) && !TankPresses.InvulnerabilityUp(member));
 
     // Kills a party with no cooldowns up, which are pressed before the run starts: nothing is asked for here.
@@ -91,12 +92,14 @@ internal static class DsrP7Actions
 
     // Each tank's own element hits for 40k with no stacks of its Resistance Down, 62k on two, 77k on three and 91k on four, of
     // a tank's 98k; a player who is no tank takes 57k once and nothing more. UNVERIFIED: that a fifth kills whatever is up.
+    // The mitigation four want is asked only of a player on a tank's job, as a buster's.
     private static EnemyAction Trinity(uint actionId, ushort own, string which) => new(actionId)
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects =
         [
-            On(Tanks, Damage(VulnerableTo(own, minStacks: 5).VulnerableTo(own, requiredMitigation: 0.2f, minStacks: 4))),
+            On(Tanks, Damage(VulnerableTo(own, minStacks: 5)),
+                On(OnATanksJob, Damage(VulnerableTo(own, requiredMitigation: 0.2f, minStacks: 4)))),
             On(NotTanks, Damage(VulnerableTo(own))),
             On(Invulnerable, Damage()),
             ApplyStatus(own, DsrP7Timeline.ResistanceDownLasts, atImpact: true),
