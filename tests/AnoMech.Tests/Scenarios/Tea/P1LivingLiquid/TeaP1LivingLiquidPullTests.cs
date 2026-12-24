@@ -162,11 +162,11 @@ public class TeaP1LivingLiquidPullTests
 
     // A tornado can land on any side, and its water reaches in to 7.4 y from the middle.
     [Test]
-    public void TheNewTornadoesWaterKillsWhoeverIsStillInItASecondOn([Values(TeaP1OpenQuarter.South, TeaP1OpenQuarter.East, TeaP1OpenQuarter.West)] TeaP1OpenQuarter open)
+    public void TheNewTornadoesWaterKillsWhoeverIsStillInItAtDropsysFirstTick([Values(TeaP1OpenQuarter.South, TeaP1OpenQuarter.East, TeaP1OpenQuarter.West)] TeaP1OpenQuarter open)
     {
-        var run = new Stage { First = Pull, Last = Pull, Open1 = open }.Run(MainTank, stopAt: 22f, takeovers: new Takeover(14.5f, new Vector2(0f, -8f)));
+        var run = new Stage { First = Pull, Last = Pull, Open1 = open, DropsyTicks = 2f }.Run(MainTank, stopAt: 23.5f, takeovers: new Takeover(14.5f, new Vector2(0f, -8f)));
 
-        TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MainTank, SimCharacterDeathExtensions.Environment, 20.6f, TeaP1Tornadoes.StoodInThePuddle);
+        TeaP1LivingLiquidScenarioTests.AssertDropsyKillsFirst(run, MainTank, 23f);
     }
 
     // -- The glow, the Provoke and the slam --
