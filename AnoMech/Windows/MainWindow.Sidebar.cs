@@ -12,7 +12,7 @@ namespace AnoMech.Windows;
 // The duties, on a pane of their own over the banner.
 internal partial class MainWindow
 {
-    private const float SidebarSpan = 226f;
+    private const float SidebarSpan = 236f;
     private const float DutyHeight = 46f;
 
     internal bool ShowSidebar { get; set; } = true;
@@ -40,43 +40,49 @@ internal partial class MainWindow
         _ => "Ultimates",
     };
 
-    // The room the sidebar takes, easing as it opens and closes.
-    private float SidebarWidth() => MathF.Round(Motion.Ease(ImGui.GetID("sidebar-width"), ShowSidebar ? Px(SidebarSpan + Inset) : 0f, 18f));
+    // How far in the duties are, easing from 0 to 1 as they open and back as they close.
+    private float _sidebarShown;
 
+    // The room they take beside the page.
+    private float SidebarWidth()
+    {
+        _sidebarShown = Motion.Ease(ImGui.GetID("sidebar-shown"), ShowSidebar, 18f);
+        return MathF.Round(_sidebarShown * Px(SidebarSpan + Inset));
+    }
+
+    // The pane closes into its button: it narrows from the right, the duties going under its left edge, and fades as it
+    // gets no wider than the button. It never leaves the window, whose edge would cut its words but not its blur.
     private void DrawSidebar(float width, Vector2 window)
     {
         var button = Px(ControlHeight);
-        if (width > Px(Inset) + 1f)
+        var pane = width - Px(Inset);
+        if (pane > 1f)
         {
-            var left = width - Px(SidebarSpan);
-            ImGui.SetCursorPos(new Vector2(left, Px(Inset)));
-            using (new StyleScope().Var(ImGuiStyleVar.WindowPadding, Vector2.Zero))
-                ImGui.BeginChild("sidebar", new Vector2(Px(SidebarSpan), window.Y - Px(Inset) * 2f), false, ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoScrollWithMouse);
+            var under = Px(SidebarSpan) - pane;
+            var shown = Math.Clamp(pane / Px(80f), 0f, 1f);
+            ImGui.SetCursorPos(Px(Inset, Inset));
+            using var fading = new StyleScope().Var(ImGuiStyleVar.WindowPadding, Vector2.Zero).Var(ImGuiStyleVar.Alpha, ImGui.GetStyle().Alpha * shown);
+            ImGui.BeginChild("sidebar", new Vector2(pane, window.Y - Px(Inset) * 2f), false, ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoScrollWithMouse);
             var min = ImGui.GetWindowPos();
-            Paint.Frost(min, min + ImGui.GetWindowSize(), Px(Radius - Inset), new Vector4(0.10f, 0.10f, 0.11f, 0.42f));
-            Paint.TextOnLine(Fonts.Strong, min.X + Px(13f), min.Y + Px(21f), Plugin.DisplayName, Text);
-            DrawDuties(min, window);
-            ImGui.SetCursorPos(new Vector2(Px(SidebarSpan) - button - Px(7f), Px(7f)));
-            if (Ui.Round("hide-sidebar", Icon.Sidebar)) ShowSidebar = false;
-            Ui.Tooltip("Hide the duties");
+            Paint.Frost(min, min + ImGui.GetWindowSize(), Px(Radius - Inset), new Vector4(0.10f, 0.10f, 0.11f, 0.42f), shown);
+            Paint.TextOnLine(Fonts.Strong, min.X - under + Px(13f), min.Y + Px(21f), Plugin.DisplayName, Text);
+            DrawDuties(under, window);
             ImGui.EndChild();
         }
-        else
-        {
-            ImGui.SetCursorPos(Px(Inset + 7f, Inset + 7f));
-            using var bare = new StyleScope().Var(ImGuiStyleVar.WindowPadding, Vector2.Zero);
-            ImGui.BeginChild("sidebar-button", new Vector2(button), false, ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoBackground);
-            if (Ui.Round("show-sidebar", Icon.Sidebar)) ShowSidebar = true;
-            Ui.Tooltip("Show the duties");
-            ImGui.EndChild();
-        }
+        ImGui.SetCursorPos(new Vector2(MathF.Max(Px(Inset + 7f), width - Px(7f) - button), Px(Inset + 7f)));
+        using var bare = new StyleScope().Var(ImGuiStyleVar.WindowPadding, Vector2.Zero);
+        ImGui.BeginChild("sidebar-button", new Vector2(button), false, ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoBackground);
+        if (Ui.Round("sidebar", Icon.Sidebar)) ShowSidebar = !ShowSidebar;
+        Ui.Tooltip(ShowSidebar ? "Hide the duties" : "Show the duties");
+        ImGui.EndChild();
     }
 
-    private void DrawDuties(Vector2 pane, Vector2 window)
+    // `under`: how much of them the pane's left edge hides.
+    private void DrawDuties(float under, Vector2 window)
     {
         var catalog = Plugin.Game.Catalog;
         var selected = _selectedScenario is { } picked ? catalog.DutyOf(picked) : null;
-        ImGui.SetCursorPos(new Vector2(0f, Px(42f)));
+        ImGui.SetCursorPos(new Vector2(-under, Px(42f)));
         using (new StyleScope().Var(ImGuiStyleVar.WindowPadding, Px(7f, 0f)).Var(ImGuiStyleVar.ItemSpacing, Vector2.Zero))
         {
             ImGui.BeginChild("duties", new Vector2(Px(SidebarSpan), window.Y - Px(Inset * 2f + 42f + 28f)), false,
@@ -96,7 +102,7 @@ internal partial class MainWindow
             Ui.ScrollThumb();
             ImGui.EndChild();
         }
-        Paint.TextOnLine(Fonts.Caption, pane.X + Px(13f), pane.Y + ImGui.GetWindowSize().Y - Px(16f), VersionText, Secondary);
+        Paint.TextOnLine(Fonts.Caption, ImGui.GetWindowPos().X - under + Px(13f), ImGui.GetWindowPos().Y + ImGui.GetWindowSize().Y - Px(16f), VersionText, Secondary);
     }
 
     private void DrawDuty(Duty duty, bool selected)

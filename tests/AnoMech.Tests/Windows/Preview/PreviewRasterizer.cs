@@ -21,6 +21,27 @@ internal sealed unsafe class PreviewRasterizer(PreviewImage target, IReadOnlyLis
     }
 #pragma warning restore CS0649
 
+    // Dalamud blurs the whole of the box it is given, whatever the window clips.
+    public static List<string> BlursPastTheirWindow(ImDrawDataPtr data)
+    {
+        var spills = new List<string>();
+        for (var l = 0; l < data.CmdListsCount; l++)
+        {
+            ref var list = ref *data.CmdLists[l];
+            for (var c = 0; c < list.CmdBuffer.Size; c++)
+            {
+                ref var command = ref list.CmdBuffer.Data[c];
+                if ((nint)command.UserCallback != BlurCallback) continue;
+                var window = ImGuiP.FindWindowByName(list.OwnerName).RootWindow;
+                Vector2 min = window.Pos, max = window.Pos + window.Size;
+                var box = command.ClipRect;
+                if (box.X < min.X - 0.5f || box.Y < min.Y - 0.5f || box.Z > max.X + 0.5f || box.W > max.Y + 0.5f)
+                    spills.Add($"A blur of {System.Runtime.InteropServices.Marshal.PtrToStringUTF8((nint)list.OwnerName)} runs past its window: {box} beyond {min} to {max}");
+            }
+        }
+        return spills;
+    }
+
     public void Draw(ImDrawDataPtr data)
     {
         for (var l = 0; l < data.CmdListsCount; l++)

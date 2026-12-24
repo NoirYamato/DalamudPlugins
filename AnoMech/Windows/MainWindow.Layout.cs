@@ -23,8 +23,8 @@ internal partial class MainWindow
     private const float BarHeight = 56f;
     private const float Inset = 8f;
 
-    private static readonly Vector2 DefaultSize = new(810f, 664f);
-    private Vector2 LeastSize => new(ShowSidebar ? 700f : 480f, 420f);
+    private static readonly Vector2 DefaultSize = new(820f, 664f);
+    private Vector2 LeastSize => new(float.Lerp(480f, 710f, _sidebarShown), 420f);
 
     internal bool ShowSettings { get; set; }
     private float _scrolled;
@@ -80,7 +80,7 @@ internal partial class MainWindow
         var min = ImGui.GetWindowPos();
         var max = min + ImGui.GetWindowSize();
         Paint.Frost(min, max, Px(TitleHeight / 2f), new Vector4(0.13f, 0.13f, 0.14f, 0.50f), shown);
-        Paint.TextOnLine(Fonts.Strong, min.X + Px(ShowSidebar ? 18f : 48f), (min.Y + max.Y) / 2f, scenario.DisplayName(), Text, max.X - min.X - Px(150f));
+        Paint.TextOnLine(Fonts.Strong, min.X + Px(float.Lerp(48f, 18f, _sidebarShown)), (min.Y + max.Y) / 2f, scenario.DisplayName(), Text, max.X - min.X - Px(150f));
         ImGui.EndChild();
     }
 
@@ -143,7 +143,7 @@ internal partial class MainWindow
     {
         var from = ImGui.GetCursorScreenPos();
         var width = ImGui.GetContentRegionAvail().X;
-        DrawPills(scenario, from + new Vector2(ShowSidebar ? 0f : Px(Inset + 7f + ControlHeight + Gap - Margin), Px(Inset + 7f)));
+        DrawPills(scenario, from + new Vector2(Px(Inset + 7f + ControlHeight + Gap - Margin) * (1f - _sidebarShown), Px(Inset + 7f)));
         var phase = scenario.Phase;
         var caption = phase.Name.Length > 0 && phase.Name != scenario.Name ? $"{phase.Zone.Name}  ·  {phase.Name}" : phase.Zone.Name;
         Paint.TextOnLine(Fonts.StrongCaption, from.X, from.Y + Px(HeroHeight - 100f), caption, Text, width);

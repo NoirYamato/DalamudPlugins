@@ -1105,6 +1105,8 @@ keeping in mind simplicity of use"). The windows look the same whatever Dalamud 
 - `tools/ui-preview.sh` draws the real windows to PNGs, headless on Linux, over a stand-in backdrop
   (`tests/AnoMech.Tests/Windows/Preview/`, [Explicit], in no gate): Dalamud's own ImGui, fonts and window host, drawn by
   a software rasterizer, failing on any ImGui assert or exception a window raises. Look at its pictures after any change here.
+- `Paint.Frost`'s blur ignores clipping, so what it frosts has to lie within its window at every frame of an animation (the
+  sidebar closes into its button for that); the previews fail on a blur past its window.
 - `DutySidebarTests` holds each duty's short name and that it has a banner.
 - In-game checks owed: the glass over the game (its blur, tint and shadow), the fonts at the player's scale, the banners,
   dragging and resizing with no title bar, menus and tooltips, the run bar's place and its way back, the failure
