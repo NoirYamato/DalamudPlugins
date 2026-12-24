@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Numerics;
+using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Dsr;
 using AnoMech.Scenarios.Dsr.P2KingThordan;
@@ -684,6 +686,28 @@ public class DsrP2KingThordanScenarioTests
         });
         Assert.That(run.Deaths.Select(d => d.Cause).Concat(run.MechanicFailures.Select(f => f.Reason)), Has.Some.Contains("changes places with the north or south"), run.ToString);
     }
+
+    // The status ids of each set, as they stand on the last hit: a shield and the 4 s halves are spent on the first.
+    private static readonly TestCaseData[] LpdusTankSheet =
+    [
+        new TestCaseData(P2Mitigation.AscalonsMercy, new ushort[] { 1191, 77, 2674 }).SetName("{m}(The first Mights on Rampart, Bulwark and Holy Sheltron)"),
+        new TestCaseData(P2Mitigation.AscalonsMercy, new ushort[] { 1191, 2682 }).SetName("{m}(The first Mights on Rampart, The Blackest Night and Oblation)"),
+        new TestCaseData(P2Mitigation.AscalonsMercy, new ushort[] { 1191, 1832, 2683 }).SetName("{m}(The first Mights on Rampart, Camouflage and Heart of Corundum)"),
+        new TestCaseData(P2Mitigation.HolyShieldBash, new ushort[] { 1191, 2678, 2679, 2680, 87 }).SetName("{m}(Holy Shield Bash on Rampart, Bloodwhetting and Thrill of Battle)"),
+        new TestCaseData(P2Mitigation.HolyShieldBash, new ushort[] { 3829, 2674, 2675 }).SetName("{m}(Holy Shield Bash on Sentinel and Holy Sheltron)"),
+        new TestCaseData(P2Mitigation.HolyShieldBash, new ushort[] { 3835, 1178, 2682 }).SetName("{m}(Holy Shield Bash on Shadow Wall, The Blackest Night and Oblation)"),
+        new TestCaseData(P2Mitigation.HolyShieldBash, new ushort[] { 3838, 2683, 2684 }).SetName("{m}(Holy Shield Bash on Nebula and Heart of Corundum)"),
+        new TestCaseData(DsrActions.HeavenlyHeelMitigation, new ushort[] { 1191, 77, 2674, 2675 }).SetName("{m}(Heavenly Heel on Rampart, Bulwark and Holy Sheltron)"),
+        new TestCaseData(DsrActions.HeavenlyHeelMitigation, new ushort[] { 1191, 1178, 2682 }).SetName("{m}(Heavenly Heel on Rampart, The Blackest Night and Oblation)"),
+        new TestCaseData(DsrActions.HeavenlyHeelMitigation, new ushort[] { 1191, 1832, 2683, 2684 }).SetName("{m}(Heavenly Heel on Rampart, Camouflage and Heart of Corundum)"),
+        new TestCaseData(DsrActions.AscalonsMightMitigation, new ushort[] { 3832, 2678 }).SetName("{m}(The Mights after it on Vengeance and Bloodwhetting)"),
+        new TestCaseData(DsrActions.AscalonsMightMitigation, new ushort[] { 1191, 2682 }).SetName("{m}(The Mights after it on Rampart, The Blackest Night and Oblation)"),
+        new TestCaseData(DsrActions.AscalonsMightMitigation, new ushort[] { 1191, 1832, 2683 }).SetName("{m}(The Mights after it on Rampart, Camouflage and Heart of Corundum)"),
+    ];
+
+    [TestCaseSource(nameof(LpdusTankSheet))]
+    public void EachSetOfLpdusTankSheetLivesThroughItsBuster(float asked, ushort[] up)
+        => Assert.That(Mitigation.Effective(up, new DamageType(1, 0)), Is.GreaterThan(asked));
 
     // At the wall with nothing up against the push: over the edge.
     [TestCase(false)]
