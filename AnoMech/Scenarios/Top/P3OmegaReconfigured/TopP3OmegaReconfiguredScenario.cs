@@ -1,9 +1,11 @@
 using System.Collections.Generic;
+using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios.Top.P3HelloWorld;
 using AnoMech.Scenarios.Top.P3Intermission;
 using AnoMech.Scenarios.Top.P3Monitors;
+using static AnoMech.Scenarios.Top.TopConstants;
 
 namespace AnoMech.Scenarios.Top.P3OmegaReconfigured;
 
@@ -67,6 +69,8 @@ public sealed class TopP3OmegaReconfiguredScenario : IScenario, IStartsFromAPart
                 intermission = new TopP3IntermissionScenario();
                 intermission.Play(world, strat, overrides.Intermission, world.Rng.Fork("top-p3-intermission"));
                 var before = intermission;
+                world.Events.Add(0f, () => new FightSoFar(world, TopP1Constants.OmegaBase) { Throughout = BNpcBaseId.OpticalUnit }
+                    .Show([before.Omega, .. before.P2sOmegas], spent: before.P2sOmegas));
                 if (parts.Plays(TopP3OmegaReconfiguredPart.HelloWorld))
                     world.Events.Add(parts.Start(TopP3OmegaReconfiguredPart.HelloWorld), () => PlayHelloWorld(before.Omega));
                 break;

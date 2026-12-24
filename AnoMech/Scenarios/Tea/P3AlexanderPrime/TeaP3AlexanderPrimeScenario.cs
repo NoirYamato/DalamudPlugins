@@ -64,6 +64,11 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario, IStartsFromAPart
 
         // Before the strat's Run, which reads where he stands.
         fight.Spawn(fromTheStasis: parts.First == Stasis);
+        if (parts.First == Stasis)
+        {
+            SimEnemy?[] robots = [fight.BruteJustice.Enemy, fight.CruiseChaser.Enemy];
+            new FightSoFar(world, TeaP1Constants.P1BNpcBaseId.LivingLiquid).Show([fight.Alexander.Enemy, .. robots], spent: robots);
+        }
         fight.Wormhole.Deal(state.LimitCutNumbers, state.DeadNumbersHitsGoTo, state.WormholesMirrored);
         ai = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<TeaP3AlexanderPrimeState>)AiStrats[idx] : null;
         ai?.Run(state, world);

@@ -311,6 +311,7 @@ change:
   memory and Rotate);
 - in upstream's `SimEnemy`, a target or a `SetTargetable` given before the client has the enemy, or the target, goes out
   once it does (Sent before a spawn lands, below);
+- `Core/Game/FightSoFar.cs` (The fight so far, below), what a later phase's start shows of the phases before it;
 - test support for runs back to back: `FakeFramework` models `RunOnTick` on a clock `FakeGame.Frame` moves,
   `TimelineScenario` takes settings overrides and conflicts, and `tests/AnoMech.Tests/Support/PracticeRun.cs`;
 - `tools/upstream-check.ps1`, a preview of merging an AnoMech ref (below);
@@ -1349,6 +1350,21 @@ multiplayer; the enrage isn't played.
   `ass-human`, `ass` and `catalog-ass`.
 - In-game checks owed: the room and its music, the mirages' glows and their run, the ring's glows, the heads' colours and which
   way each burns, the lines from the walls, the markers, the chains, the towers and the statuses' icons.
+
+## The fight so far
+Whatever follows a fight by its actors, a plugin the player runs beside NoirMech, starts at the pull, so it saw nothing in a run
+that starts on a later phase. `Core/Game/FightSoFar.cs` shows it what the phases before would have left (the user's ask,
+2026-12-24): stand-ins for the enemy the pull is on, targetable for half a second and gone, for each boss that fell since, on its
+last point of health, and for one that is there throughout. It then takes up the phase the run starts in.
+- Played from the start of TEA P3 and P4 and of TOP P2, P3 and P4, tried on these two fights first. The phase's own bosses
+  that end the phase before (P3's robots, P2's two Omegas, P3's Omega) show their last point of health with it and are healed.
+- The stand-ins have no model, no name and no place on the enemy list, and stand 60 y beneath the floor. The sim reads nothing of
+  them. The one thing that waits for them is TOP P4's Omega, who turns targetable about 0.8 s into the run rather than at once.
+- Not played where it would mislead rather than help: a later part of a phase (Start from), since the follower would count from the
+  phase's start; TEA P2, whose phase opens with Limit Cut, which our P2 leaves out; TOP P5 and P6, which open on what P4 and P5 cast.
+- `FightSoFarTests` holds the order, the health, the leaving and which starts play it.
+- In-game checks owed: that nothing of the stand-ins shows and no key or click targets the one that stands for the half second,
+  that the client counts it as targetable by then, and that `ShowHealth` reaches the client.
 
 ## Sent before a spawn lands
 The client has a spawned actor only 2 to 6 frames after its spawn packet, and drops every actor control and cast sent to

@@ -105,10 +105,11 @@ public sealed class TopP4BlueScreenScenario : IScenario
             BNpcBaseId: TopP3Constants.OmegaP3,
             NameId: BNpcNameId.OmegaFinal,
             Level: 90,
-            Targetable: true,
             Placement: OmegaSpot,
             Statuses: [new(InfiniteLimit)],
             ModelState: OmegaModelState.AtStart));
+        new FightSoFar(world, TopP1Constants.OmegaBase) { Fallen = [BNpcBaseId.OmegaM, BNpcBaseId.OmegaF], Throughout = BNpcBaseId.OpticalUnit }
+            .Show([omega], spent: [omega], then: () => omega?.SetTargetable(true));
         ringHelper = SpawnHelper();
         foreach (var role in PerRole.All)
         {

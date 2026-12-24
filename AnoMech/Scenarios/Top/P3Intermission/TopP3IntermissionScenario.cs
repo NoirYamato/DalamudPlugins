@@ -60,6 +60,9 @@ public sealed class TopP3IntermissionScenario : IScenario
     // The Omega that Hello World takes on from here, in Omega Reconfigured.
     internal SimEnemy? Omega => omega;
 
+    // P2's two, until they merge into him.
+    internal IReadOnlyList<SimEnemy?> P2sOmegas => [p2OmegaM, p2OmegaF];
+
     internal void Play(SimWorld worldParam, int? selectedAi, TopP3IntermissionStateOverrides overrides, Rng rng)
     {
         world = worldParam;
