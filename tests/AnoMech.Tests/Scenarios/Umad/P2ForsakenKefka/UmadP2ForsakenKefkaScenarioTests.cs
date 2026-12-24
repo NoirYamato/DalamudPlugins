@@ -235,6 +235,27 @@ public class UmadP2ForsakenKefkaScenarioTests
             .TeleportAt(At(151.6f), to: new(x, 1f))
             .ShouldKill(action, CasterDps);
 
+    [TestCase(UmadP2Wing.Left, P2ActionId.WingsLeft, MathF.PI / 2f)]
+    [TestCase(UmadP2Wing.Right, P2ActionId.WingsRight, -MathF.PI / 2f)]
+    public void TheWingsCastGoesTheWayOfItsHalf(UmadP2Wing wing, uint action, float turned)
+    {
+        SimTimeline? timeline = null;
+        var run = ScenarioRun.Execute(typeof(UmadP2ForsakenKefkaScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            StopAt = At(165f),
+            WriteArtifactsOnFailure = false,
+            Overrides = o =>
+            {
+                var picks = (UmadP2ForsakenKefkaStateOverrides)o;
+                (picks.StartFrom, picks.Wing) = (UmadP2ForsakenKefkaPart.Trines, wing);
+            },
+            Probe = p => timeline ??= p.Fake.Timeline,
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(timeline!.Rows.TurnedFromTheFacing(action), Is.EqualTo(new[] { turned }).Within(0.01f));
+    }
+
     [Test]
     public void ADpsNearerThanTheCloseTankTakesTheBuster()
         => Trines(CasterDps)

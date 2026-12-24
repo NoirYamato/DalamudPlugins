@@ -253,6 +253,7 @@ public sealed partial class AmrGoraiScenario : IScenario, IStartsFromAPart
 
     // UNVERIFIED: how long after they burn.
     private const float PropsLeaveAfter = 1.5f;
+    private const float PropsFadeFor = 1f;
 
     private void FlamesAndRocks(AmrSeal seal, float come, float ballad, float goOff, float stacks)
     {
@@ -277,6 +278,8 @@ public sealed partial class AmrGoraiScenario : IScenario, IStartsFromAPart
         });
         clock.Add(stacks, () => GoOff(seal.Stacks, AmrGoraiActions.StackOfFire));
         clock.Add(goOff + PropsLeaveAfter, () => props.ForEach(prop => prop?.FadeOut()));
+        // Faded out they are still there, and the last seal has its own.
+        clock.Add(goOff + PropsLeaveAfter + PropsFadeFor, () => props.ForEach(prop => prop?.Despawn()));
     }
 
     private SimEventObject? SpawnProp(uint baseId, Placement stands) =>

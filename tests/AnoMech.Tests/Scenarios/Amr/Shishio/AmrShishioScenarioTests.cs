@@ -99,6 +99,30 @@ public class AmrShishioScenarioTests
         });
     }
 
+    // What shows where a cast hits goes by the cast, not by the facing.
+    [Test]
+    public void EveryCastGoesTheWayItHits()
+    {
+        var rows = Play(null, Random.Shared.Next(), Rolled).Rows;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(rows.TurnedFromTheFacing(ActionId.Slither), Is.Not.Empty.And.All.EqualTo(MathF.PI).Within(0.01f));
+            Assert.That(rows.TurnedFromTheFacing(ActionId.RightSwipe), Is.Not.Empty.And.All.EqualTo(-MathF.PI / 2f).Within(0.01f));
+            Assert.That(rows.TurnedFromTheFacing(ActionId.LeftSwipe), Is.Not.Empty.And.All.EqualTo(MathF.PI / 2f).Within(0.01f));
+        });
+    }
+
+    [Test]
+    public void TheRingsComeInTheOrderHeRunsThroughThem()
+    {
+        AmrShishioState? state = null;
+        var run = Play(AmrShishioPart.NoblePursuit, Random.Shared.Next(), stopAt: 25f, probe: p => state ??= StateOf(p));
+        var rings = run.Rows.Where(r => r["kind"] == "spawn" && r["id"] == $"{BNpcBaseId.Rairin}").ToList();
+
+        Assert.That(rings.GroupBy(Time).Select(dash => dash.Count()), Is.EqualTo(state!.NoblePursuit.Select(dash => dash.Rings.Count)));
+    }
+
     private static readonly (ushort Status, float At, float Lasts, PartyRole[] Holders)[] Statuses =
     [
         (StatusId.ScatteredWailing, 90.32f, 17f, [.. PartySeats.Light.Roles]),

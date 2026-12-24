@@ -202,6 +202,17 @@ public class FightSoFarTests
     public void TheOneThereThroughoutStays()
         => Assert.That(Play(new PhaseBefore(Opener)).Of(Throughout).Max(look => look.Time), Is.GreaterThan(3.9f));
 
+    // Whatever follows the fight takes the first of them for the scenario's own.
+    [Test]
+    public void TheOneThereThroughoutKeepsBeneathTheScenariosOwn()
+    {
+        var there = Play(world => world.Events.Add(2.5f, () => world.SpawnEnemy(new EnemySpawnConfig(Throughout, Placement: new Placement(new Vector3(-7f, 0f, 2f), 0f)))),
+            null, new PhaseBefore(Opener)).Of(Throughout);
+
+        Assert.That(there.Where(look => look.Time < 2.5f).Select(look => look.Position), Is.Not.Empty.And.All.EqualTo(new Vector3(0f, -60f, 0f)));
+        Assert.That(there.Where(look => look.Time > 3.9f && look.Position.Y < 0f).Select(look => look.Position), Is.Not.Empty.And.All.EqualTo(new Vector3(-7f, -60f, 2f)));
+    }
+
     [Test]
     public void ThePhasesOwnBossIsOnItsLastPointAndThenWhole()
     {

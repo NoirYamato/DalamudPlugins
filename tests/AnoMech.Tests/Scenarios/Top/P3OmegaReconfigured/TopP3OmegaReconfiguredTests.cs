@@ -33,6 +33,19 @@ public class TopP3OmegaReconfiguredTests
         });
     }
 
+    // East is his right and west his left only then; six clears cast it so.
+    [TestCase(null)]
+    [TestCase(TopP3OmegaReconfiguredPart.HelloWorld)]
+    [TestCase(TopP3OmegaReconfiguredPart.Monitors)]
+    public void HeFacesNorthForHisMonitors(TopP3OmegaReconfiguredPart? part)
+    {
+        var casts = Play(part, Random.Shared.Next()).Rows
+            .Where(r => r["kind"] == "cast" && r["id"] is var id && (id == $"{P3ActionId.OversampledWaveCannonEast}" || id == $"{P3ActionId.OversampledWaveCannonWest}")).ToList();
+
+        Assert.That(casts, Has.Count.EqualTo(1));
+        Assert.That(MathF.Cos(float.Parse(casts[0]["rot"], CultureInfo.InvariantCulture)), Is.EqualTo(-1f).Within(0.001f));
+    }
+
     [Test]
     public void HeSwingsAtTheMainTankAsTheClearsDoAcrossBothHandovers()
     {

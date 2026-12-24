@@ -74,7 +74,8 @@ public sealed class FightSoFar(SimWorld world, params PhaseBefore[] before)
     private readonly List<(SimEnemy Enemy, Func<SimEnemy?> Over)> beneath = [];
     private readonly List<(Action Does, float Lasts)> steps = [];
 
-    // One that is there from the pull to the end of the fight, whatever the phase.
+    // One that is there from the pull to the end of the fight, whatever the phase. Where the scenario spawns one of its own for
+    // a mechanic, it keeps beneath that.
     public uint? Throughout { get; init; }
 
     // Spawns the phase's own actor of a boss that also has a stand-in, once the client has that: whichever comes first is
@@ -85,7 +86,8 @@ public sealed class FightSoFar(SimWorld world, params PhaseBefore[] before)
     // of health and are healed for this one. `then` runs once it is all over.
     public void Show(IReadOnlyList<SimEnemy?> here, IReadOnlyList<SimEnemy?>? spent = null, Action? then = null)
     {
-        if (Throughout is { } always) StandIn(always);
+        if (Throughout is { } always && StandIn(always) is { } marker)
+            beneath.Add((marker, () => world.Children.OfType<SimEnemy>().LastOrDefault(enemy => enemy.BNpcBaseId == always && enemy != marker)));
         var staying = new Dictionary<uint, SimEnemy>();
         var phases = before.Select(phase => (Phase: phase, Bosses: BossesOf(phase, staying))).ToList();
         var enemies = phases.SelectMany(phase => phase.Bosses).Select(boss => boss.Enemy).ToList();
@@ -149,7 +151,7 @@ public sealed class FightSoFar(SimWorld world, params PhaseBefore[] before)
         else if (phase.Leaving != Leaving.Stays) boss.Enemy.Despawn();
     }
 
-    // For a phase whose stand-ins keep beneath its own actors.
+    // For a phase whose actors a stand-in keeps beneath.
     public void Tick()
     {
         foreach (var (enemy, over) in beneath)

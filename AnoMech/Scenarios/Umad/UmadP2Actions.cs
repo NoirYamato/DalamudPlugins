@@ -29,8 +29,7 @@ public static class UmadP2Actions
 
     private static EnemyAction HalfRoom(uint actionId, float side) => new(actionId)
     {
-        Cast = new() { AnimationLock = 3.1f },
-        Area = new() { Rotation = side },
+        Cast = new() { AnimationLock = 3.1f, Rotation = side },
         Effects = [Damage(Lethal)],
         Timing = new() { ImpactDelay = 1f },
         DeathExplanation = "the half of the arena under the wing that glowed",

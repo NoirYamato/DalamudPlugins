@@ -86,6 +86,12 @@ public class AssGladiatorScenarioTests
 
     private static float[] Eight(float at) => [.. Enumerable.Repeat(at, 8)];
 
+    // What shows where a cast hits goes by the cast, not by the facing.
+    [Test]
+    public void WhatHitsBehindGoesOutThatWay()
+        => Assert.That(Play(null, Random.Shared.Next()).Rows.TurnedFromTheFacing(ActionId.RushOfMightBehind, ActionId.SilverFlame),
+            Is.Not.Empty.And.All.EqualTo(MathF.PI).Within(0.01f));
+
     [Test]
     public void EveryCastComesAtItsTime()
     {

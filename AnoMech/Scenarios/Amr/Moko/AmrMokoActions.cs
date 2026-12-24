@@ -67,13 +67,14 @@ public static class AmrMokoActions
 
     private const string CutRule = "a cut covers all but the quarter behind the blade over his head, and he turns to that blade's side for the next";
 
-    private static EnemyAction Cut(uint actionId, AmrBlade blade) => new(actionId)
+    // The cast goes the way he cuts, not the way he faces, and a marker lies along it.
+    private static EnemyAction Cut(uint actionId, AmrBlade blade, string rule = CutRule) => new(actionId)
     {
-        Cast = new() { AnimationLock = 1.0f },
-        Area = new() { Size = CutsCover, Rotation = blade.Turn() },
+        Cast = new() { AnimationLock = 1.0f, Rotation = blade.Turn() },
+        Area = new() { Size = CutsCover },
         Effects = AMistake,
         Timing = new() { ImpactDelay = AfterTheBar + 0.6f },
-        DeathExplanation = CutRule,
+        DeathExplanation = rule,
     };
 
     private static Dictionary<AmrCut, EnemyAction> Cuts(uint orange, uint blue) => Enum.GetValues<AmrBlade>().SelectMany(blade => new[]
@@ -100,33 +101,23 @@ public static class AmrMokoActions
         [AmrForm.Blue] = WithACut(ActionId.AzureCoil, Geometry.CoilReaches, "a blue cut goes off everywhere but 6y round his feet; stand under him"),
     };
 
-    // Their markers lie along the cast.
-    private static EnemyAction MarkedCut(uint actionId, AmrBlade blade, string rule) => new(actionId)
-    {
-        Cast = new() { AnimationLock = 1.0f, Rotation = blade.Turn() },
-        Area = new() { Size = CutsCover },
-        Effects = AMistake,
-        Timing = new() { ImpactDelay = AfterTheBar + 0.6f },
-        DeathExplanation = rule,
-    };
-
     private const string FleetingRule = "Fleeting Iai-giri lands behind the tethered player, facing as the player does, and cuts as the blade over his head shows";
     private const string TwinRule = "a shadow lands behind its player, facing as the player does, and cuts ahead first, then as its second blade shows";
 
     public static readonly IReadOnlyDictionary<AmrBlade, EnemyAction> FleetingCuts = new Dictionary<AmrBlade, EnemyAction>
     {
-        [AmrBlade.Front] = MarkedCut(34294, AmrBlade.Front, FleetingRule),
-        [AmrBlade.Right] = MarkedCut(34295, AmrBlade.Right, FleetingRule),
-        [AmrBlade.Left] = MarkedCut(34296, AmrBlade.Left, FleetingRule),
+        [AmrBlade.Front] = Cut(34294, AmrBlade.Front, FleetingRule),
+        [AmrBlade.Right] = Cut(34295, AmrBlade.Right, FleetingRule),
+        [AmrBlade.Left] = Cut(34296, AmrBlade.Left, FleetingRule),
     };
 
-    public static readonly EnemyAction TwinsFirstCut = MarkedCut(ActionId.TwinsFirstCut, AmrBlade.Front, TwinRule);
+    public static readonly EnemyAction TwinsFirstCut = Cut(ActionId.TwinsFirstCut, AmrBlade.Front, TwinRule);
 
     public static readonly IReadOnlyDictionary<AmrBlade, EnemyAction> TwinsSecondCuts = new Dictionary<AmrBlade, EnemyAction>
     {
-        [AmrBlade.Right] = Cut(34508, AmrBlade.Right) with { DeathExplanation = TwinRule },
-        [AmrBlade.Back] = Cut(34509, AmrBlade.Back) with { DeathExplanation = TwinRule },
-        [AmrBlade.Left] = Cut(34510, AmrBlade.Left) with { DeathExplanation = TwinRule },
+        [AmrBlade.Right] = Cut(34508, AmrBlade.Right, TwinRule),
+        [AmrBlade.Back] = Cut(34509, AmrBlade.Back, TwinRule),
+        [AmrBlade.Left] = Cut(34510, AmrBlade.Left, TwinRule),
     };
 
     // UNVERIFIED at Shadow-twin, where only the tether between the two was seen.

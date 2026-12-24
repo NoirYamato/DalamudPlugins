@@ -36,7 +36,7 @@ public sealed record CastSpec
     // shows. The ActionEffect still follows it by ActionEffectOffset.
     public float? CastSecondsOverride { get; init; }
 
-    // Turns the omen, the animation and the area from the caster's facing, in radians.
+    // Turns the cast, its omen, the animation and the area from the caster's facing, in radians.
     public float Rotation { get; init; }
 
     // The bar shows as one an interrupt stops (Interject, Head Graze); whoever hears the press calls CancelCast.
@@ -56,7 +56,8 @@ public sealed record AreaSpec
     public float? Size { get; init; }
 
     // Turns only the area from the caster's facing, in radians, for an action that hits away from
-    // where it faces and leaves the packet's rotation alone (FRU Twin Stillness' rear half).
+    // where it faces and leaves the packet's rotation alone (FRU Twin Stillness' rear half). Most that hit to a side
+    // go out that way: CastSpec.Rotation.
     public float Rotation { get; init; }
 
     // How far behind the caster the area starts, for a line that goes off to both sides of whoever casts it.

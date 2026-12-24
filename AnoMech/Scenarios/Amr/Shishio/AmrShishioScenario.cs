@@ -237,7 +237,6 @@ public sealed class AmrShishioScenario : IScenario, IStartsFromAPart
         world.EnforceArenaBoundary(AmrZone.ShishiosRoom.Arena);
     });
 
-    internal const float LinesComeFrom = 30f;
     private const float LineBarLasts = 8f, LevinBarLasts = 1f;
 
     // By how many clouds he ate: when the first line hits, from Stormcloud Summons' bar on.
@@ -259,8 +258,8 @@ public sealed class AmrShishioScenario : IScenario, IStartsFromAPart
         for (var line = 0; line < revel.Lines.Count; line++)
         {
             var hits = firstLine + line * AmrRevel.LinesApart;
-            var from = new Placement((-AmrRevel.Bearing(revel.Lines[line]) * LinesComeFrom).OnTheFloor(), 0f).Face(Vector3.Zero);
-            clock.Add(hits - LineBarLasts, () => shishio?.CastFromHelper(AmrShishioActions.RokujoRevel, at: from));
+            var along = new Placement(Vector3.Zero, 0f).Face(AmrRevel.Bearing(revel.Lines[line]).OnTheFloor());
+            clock.Add(hits - LineBarLasts, () => shishio?.CastFromHelper(AmrShishioActions.RokujoRevel, at: along));
             if (line > 0) clock.Add(hits - RevelGoesOutBeforeItsLine[line], () => shishio?.Cast(ActionId.RokujoRevelAgain, animationLock: 1.1f));
         }
         foreach (var (stands, after) in revel.Blasts)
@@ -310,21 +309,20 @@ public sealed class AmrShishioScenario : IScenario, IStartsFromAPart
     private const float SetsOffAfter = 0.5f, DashTakes = 0.75f;
     private const float RingsLeaveAfter = 1f;
 
-    // UNVERIFIED: that the rings come with the bar.
+    // Far enough apart that each dash's rings are there before the next one's.
+    private const float RingsComeApart = 0.2f;
+
+    // UNVERIFIED: that the rings come with the bar, and how far apart; in the clears they come in the order he runs through them.
     private void NoblePursuit(float at)
     {
         var rings = new List<(SimEnemy? Ring, int Dash)>();
-        clock.Add(at, () =>
-        {
-            for (var dash = 0; dash < state.NoblePursuit.Count; dash++)
-                foreach (var ring in state.NoblePursuit[dash].Rings)
-                    rings.Add((world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.Rairin, NameId: BNpcNameId.Rairin, Level: Level,
-                        EnemyList: EnemyListMode.Never, Placement: Along(state.NoblePursuit[dash]) with { Position = ring.OnTheFloor() })), dash));
-            Dash(AmrShishioActions.NoblePursuit, state.NoblePursuit[0]);
-        });
+        clock.Add(at, () => Dash(AmrShishioActions.NoblePursuit, state.NoblePursuit[0]));
         for (var dash = 0; dash < state.NoblePursuit.Count; dash++)
         {
             var (now, goes) = (dash, at + PursuitBarLasts + dash * DashesApart);
+            clock.Add(at + dash * RingsComeApart, () => rings.AddRange(state.NoblePursuit[now].Rings.Select(ring =>
+                (world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.Rairin, NameId: BNpcNameId.Rairin, Level: Level,
+                    EnemyList: EnemyListMode.Never, Placement: Along(state.NoblePursuit[now]) with { Position = ring.OnTheFloor() })), now))));
             if (dash > 0)
                 clock.Add(goes, () => Dash(now == 1 ? AmrShishioActions.NoblePursuitAlongTheSouth : AmrShishioActions.NoblePursuitAgain, state.NoblePursuit[now]));
             clock.Add(goes + SetsOffAfter, () => RunTo(state.NoblePursuit[now].To.OnTheFloor(), DashTakes));
