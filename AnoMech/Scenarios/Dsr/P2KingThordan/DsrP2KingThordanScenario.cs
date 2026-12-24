@@ -70,6 +70,7 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
         keepsHisFacing = false;
         preysBeganTooClose = false;
         thordan = null;
+        inHisPlace = null;
 
         SpawnThordan();
         if (selectedAi is { } strat) ((IScenarioAi<DsrP2KingThordanState>)AiStrats[strat]).Run(state, world);
@@ -133,6 +134,7 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
                 Comes(DsrKnights.Grinnaux, InTheMiddleFacingSouth);
                 break;
             case DsrP2KingThordanPart.UltimateEnd:
+                TakesHisPlace(SpawnVisibility.Visible);
                 TheCometsStillLie();
                 break;
         }

@@ -38,6 +38,7 @@ public sealed partial class DsrP2KingThordanScenario
         {
             foreach (var (knight, stands) in UltimateEndKnights) Comes(knight, new Placement(stands, 0f).Face(Vector3.Zero));
         });
+        clock.Add(156.40f, () => inHisPlace?.Despawn());
         clock.Add(156.44f, () =>
         {
             foreach (var knight in RoundTheWall()) Warps.OnceThere(world, knight, () => knight.SetModelState(P2ModelState.KnightPrays));

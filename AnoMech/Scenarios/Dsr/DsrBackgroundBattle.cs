@@ -13,7 +13,6 @@ namespace AnoMech.Scenarios.Dsr;
 internal sealed class DsrBackgroundBattle(SimWorld world, PhaseClock clock, float beatsFrom = 0f)
 {
     private const uint Attack = 870;
-    private const uint NameId = 108;
     private const float SwingsEvery = 3.03f;
 
     private const byte Hraesvelgr = 8;
@@ -49,7 +48,7 @@ internal sealed class DsrBackgroundBattle(SimWorld world, PhaseClock clock, floa
         foreach (var fighter in Fighters)
             spawned.Add(world.SpawnEnemy(new EnemySpawnConfig(
                 BNpcBaseId: fighter.BNpcBaseId,
-                NameId: NameId,
+                NameId: DsrConstants.BNpcNameId.Unnamed,
                 Level: 1,
                 EnemyList: EnemyListMode.Never,
                 Placement: new Placement(fighter.At, fighter.Facing),

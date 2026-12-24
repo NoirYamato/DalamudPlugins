@@ -25,6 +25,7 @@ public sealed partial class DsrP2KingThordanScenario
     private const float PreyRunsRound = 142f;
     private const float PreyRunsOut = 19.5f;
 
+    private SimEnemy? inHisPlace;
     private readonly List<Comet> comets = [];
     private bool preysBeganTooClose;
 
@@ -54,6 +55,8 @@ public sealed partial class DsrP2KingThordanScenario
             thordan?.SetVisibleInEnemyList(false);
             thordan?.PlayActionTimeline(P2TimelineId.ThordanLeaves);
         });
+        clock.Add(120.72f, () => TakesHisPlace(SpawnVisibility.HiddenUntilShown));
+        clock.Add(121.06f, () => Warps.Play(world, inHisPlace, P2TimelineId.TakesThordansPlace));
         clock.Add(121.56f, () => DsrKnights.Hermenost.Says(P2Yell.YourJudgmentIsNigh));
         clock.Add(121.61f, () => DsrKnights.Noudenet.Says(KnightYell.HeavensRainDeath));
         clock.Add(121.65f, () => DsrKnights.Charibert.Says(KnightYell.IntoAsh));
@@ -178,6 +181,17 @@ public sealed partial class DsrP2KingThordanScenario
     }
 
     // Seven behind each Prey, from its own cardinal most of the way to the one across.
+    // Stands at the edge where he went, on nobody's list, until he has prayed there again.
+    private void TakesHisPlace(SpawnVisibility visibility)
+        => inHisPlace = world.SpawnEnemy(new EnemySpawnConfig(
+            BNpcBaseId: P2BNpcBaseId.TakesThordansPlace,
+            NameId: BNpcNameId.Unnamed,
+            Level: Level,
+            EnemyList: EnemyListMode.Never,
+            Visibility: visibility,
+            Placement: P2Geometry.ThordanAtTheEdge,
+            Appearance: Natives.Data.BNpcBase(P2BNpcBaseId.TakesThordansPlace)?.Looks));
+
     private void TheCometsStillLie()
     {
         var cardinals = DsrP2KingThordanState.CardinalsFor(state.Prey);

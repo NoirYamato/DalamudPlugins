@@ -745,6 +745,26 @@ public class DsrP2KingThordanScenarioTests
         Assert.That(counts.Values, Has.Count.EqualTo(2).And.All.EqualTo(new[] { 14, 14, 0 }));
     }
 
+    // Off everyone's list at the north edge, from where he went to well after he is back, whichever part a run starts at.
+    [TestCase(DsrP2KingThordanPart.PreyAndComets)]
+    [TestCase(DsrP2KingThordanPart.UltimateEnd)]
+    public void AnotherStandsWhereHeWentUntilHeCastsAgain(DsrP2KingThordanPart part)
+    {
+        List<(float At, Vector2 Stands, bool Listed)> seen = [];
+        var looks = new[] { 120.5f, 121.5f, 140f, 151.2f, 156.3f, 156.6f }.Where(at => at > DsrP2KingThordanParts.FightClock(part)).ToList();
+        Play(part, Random.Shared.Next(), probe: p =>
+        {
+            foreach (var at in looks.Where(at => p.Crossed(at - DsrP2KingThordanParts.FightClock(part))))
+                foreach (var enemy in Enemies(p).Where(enemy => enemy.BNpcBaseId == P2BNpcBaseId.TakesThordansPlace && enemy.IsActive))
+                    seen.Add((at, Flat(enemy.Position), enemy.InEnemyList));
+        });
+        Assert.Multiple(() =>
+        {
+            Assert.That(seen.Select(look => look.At), Is.EqualTo(looks.Where(at => at is > 121f and < 156.4f)));
+            Assert.That(seen.Select(look => (look.Stands, look.Listed)), Is.All.EqualTo((new Vector2(0f, -19f), false)));
+        });
+    }
+
     // The ride from 2.3 y ends on the tower, and the puddles under it no longer hurt.
     [Test]
     public void RidingTheKnockbackLandsOnTheTower()

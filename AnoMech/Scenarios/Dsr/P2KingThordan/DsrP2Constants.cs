@@ -12,6 +12,8 @@ public static class DsrP2Constants
     public static class P2BNpcBaseId
     {
         public const uint HolyComet = 12591;
+        // UNVERIFIED: what it looks like.
+        public const uint TakesThordansPlace = 13078;
     }
 
     public static class P2BNpcNameId
@@ -92,6 +94,7 @@ public static class DsrP2Constants
     public static class P2TimelineId
     {
         public const ushort ThordanLeaves = 4575;
+        public const ushort TakesThordansPlace = 7750;
         public const ushort UltimateEndPose = 3216;
     }
 

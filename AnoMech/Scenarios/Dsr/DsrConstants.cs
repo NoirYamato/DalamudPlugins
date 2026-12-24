@@ -91,6 +91,8 @@ public static class DsrConstants
 
     public static class BNpcNameId
     {
+        // Blank: nobody the party fights.
+        public const uint Unnamed = 108;
         // The boss and its clones are both named Nidhogg.
         public const uint Nidhogg = 3458;
         public const uint WanderingMinstrel = 4494;
