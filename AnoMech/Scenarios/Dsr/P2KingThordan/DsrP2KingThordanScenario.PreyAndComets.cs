@@ -180,7 +180,6 @@ public sealed partial class DsrP2KingThordanScenario
         return comet;
     }
 
-    // Seven behind each Prey, from its own cardinal most of the way to the one across.
     // Stands at the edge where he went, on nobody's list, until he has prayed there again.
     private void TakesHisPlace(SpawnVisibility visibility)
         => inHisPlace = world.SpawnEnemy(new EnemySpawnConfig(
@@ -192,6 +191,7 @@ public sealed partial class DsrP2KingThordanScenario
             Placement: P2Geometry.ThordanAtTheEdge,
             Appearance: Natives.Data.BNpcBase(P2BNpcBaseId.TakesThordansPlace)?.Looks));
 
+    // Seven behind each Prey, from its own cardinal most of the way to the one across.
     private void TheCometsStillLie()
     {
         var cardinals = DsrP2KingThordanState.CardinalsFor(state.Prey);
