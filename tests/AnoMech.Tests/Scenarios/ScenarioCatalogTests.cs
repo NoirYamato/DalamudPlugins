@@ -46,6 +46,7 @@ public class ScenarioCatalogTests
             Assert.That(catalog.Duties.Where(duty => duty.Kind != ZoneKind.Ultimate).Select(duty => (duty.Kind, duty.Name)), Is.EqualTo(new[]
             {
                 (ZoneKind.Criterion, "Another Sil'dihn Subterrane"),
+                (ZoneKind.Criterion, "Another Mount Rokkon"),
                 (ZoneKind.Criterion, "Another Aloalo Island"),
                 (ZoneKind.Quantum, "The Final Verse (Quantum)"),
             }));

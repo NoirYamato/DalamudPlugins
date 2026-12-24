@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using AnoMech.Scenarios.Amr.Gorai;
 using AnoMech.Scenarios.Ass.Gladiator;
 using AnoMech.Scenarios.Ass.Silkie;
 using AnoMech.Scenarios.Ass.ZelessGah;
@@ -139,6 +140,7 @@ public sealed class ScenarioCatalog
         new AssSilkieScenario(),
         new AssGladiatorScenario(),
         new AssZelessGahScenario(),
+        new AmrGoraiScenario(),
         new LalaRoomScenario(),
         new FinalVerseRoomScenario(),
     ]);
