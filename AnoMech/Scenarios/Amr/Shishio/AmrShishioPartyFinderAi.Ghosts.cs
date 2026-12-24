@@ -18,10 +18,12 @@ public abstract partial class AmrShishioPartyFinderAi
     private const float SoulsAreShown = 197.8f, SoulsGoOff = 211.9f;
     private const float RightAfterIt = 0.08f;
     private const float InTheCorner = 18f;
+    private const float NoWayThere = 500f, OutOfPlace = 10f;
+    private static readonly Vector2[] Corners = [new(InTheCorner, -InTheCorner), new(InTheCorner, InTheCorner), new(-InTheCorner, InTheCorner), new(-InTheCorner, -InTheCorner)];
     private const float FarFromTheAura = Geometry.StygianAuraReaches + 1.5f;
 
     private const float StepLasts = ReishosApart / 5f;
-    private const float AHumanWalksOnFor = 0.6f, AHumanHeadsFor = 1.5f, FarFromAHuman = 3f, LessSureEachReisho = 0.7f;
+    private const float AHumanWalksOnFor = 0.8f, AHumanHeadsFor = 1.5f, FarFromAHuman = 3f, LessSureEachReisho = 0.85f;
     private const float AYalm = 0.05f;
     private const float InsideAReisho = 1000f, CloseToAReisho = 60f, CloseBy = 2.2f, GoodEnough = 10f;
     private const float TooLate = 2000f;
@@ -34,7 +36,9 @@ public abstract partial class AmrShishioPartyFinderAi
         new(17f, 17f), new(17f, -17f), new(-17f, 17f), new(-17f, -17f),
     ];
 
-    private const int Rounds = 4, WaysWorthALook = 40;
+    private const int Rounds = 3, WaysWorthALook = 24;
+    public static readonly List<double> Took = [];
+    private static readonly Vector2[] ShortSteps = [.. Enumerable.Range(0, 8).SelectMany(way => new[] { Bearing(way * 45f) * 4f, Bearing(way * 45f) * 8f })];
     private const float EarlyAtTheCorner = 2f, InsideTheTower = 1.5f;
     private static readonly Vector2 FarAway = new(0f, 100f);
 
@@ -94,11 +98,23 @@ public abstract partial class AmrShishioPartyFinderAi
 
     private void PlanTheRoutes()
     {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        PlanThem();
+        lock (Took) Took.Add(watch.Elapsed.TotalMilliseconds);
+    }
+
+    private void PlanThem()
+    {
         var seen = world.Party.Seats.Roles.Where(role => world.Party.Living(role) is not null)
             .ToDictionary(role => role, role => new Seen(world.Party.Living(role)!.Position.Flat(), State.Ghosts.GetValueOrDefault(role)?.Position.Flat() ?? FarAway));
         if (clock.Now >= SoulsAreShown - 0.05f) WhereTheyEnd(seen);
         var bots = seen.Keys.Where(world.Party.IsBotDriven).ToList();
         var walks = seen.ToDictionary(one => one.Key, one => Walk(one.Value, bots.Contains(one.Key) && routes.TryGetValue(one.Key, out var route) ? route : [new(clock.Now, InAWhile(one.Key, one.Value.Player, AHumanWalksOnFor))], !bots.Contains(one.Key)));
+        foreach (var human in seen.Keys.Except(bots).ToList())
+        {
+            var sensible = BestRoute(seen[human], OthersThan(human), EndOf(human)).Where(leg => leg.Leaves > clock.Now + 0.01f);
+            walks[human] = Walk(seen[human], [new(clock.Now, InAWhile(human, seen[human].Player, AHumanWalksOnFor)), .. sensible], aHuman: true);
+        }
         for (var round = 0; round < Rounds; round++)
         {
             var inTrouble = bots.Select(role => (Role: role, Costs: TroubleNow(role))).Where(one => one.Costs >= GoodEnough).OrderByDescending(one => one.Costs).ToList();
@@ -111,6 +127,27 @@ public abstract partial class AmrShishioPartyFinderAi
                 if (routes.ContainsKey(role) && Costs(walk, OthersThan(role), EndOf(role)) >= Costs(walks[role], OthersThan(role), EndOf(role))) continue;
                 (routes[role], walks[role]) = (route, walk);
             }
+        }
+        foreach (var role in bots.Where(ends.ContainsKey).Where(role => TroubleNow(role) >= NoWayThere).ToList())
+        foreach (var spot in SpotsFor(State.Souls[role]).Where(spot => spot != ends[role]).ToList())
+            if (TroubleNow(role) >= NoWayThere) TryAnotherEnd(role, spot);
+
+        void TryAnotherEnd(PartyRole role, Vector2 spot)
+        {
+            var holder = ends.Where(end => end.Value == spot).Select(end => (PartyRole?)end.Key).FirstOrDefault();
+            if (holder is { } someone && !bots.Contains(someone)) return;
+            PartyRole[] both = holder is { } other ? [role, other] : [role];
+            var before = both.Select(one => (Role: one, End: ends[one], Route: routes[one], Walk: walks[one])).ToList();
+            var trouble = both.Sum(TroubleNow);
+            if (holder is { } swaps) ends[swaps] = ends[role];
+            ends[role] = spot;
+            foreach (var one in both)
+            {
+                routes[one] = BestRoute(seen[one], OthersThan(one), EndOf(one));
+                walks[one] = Walk(seen[one], routes[one]);
+            }
+            if (both.Sum(TroubleNow) < trouble - NoWayThere / 2f) return;
+            foreach (var one in before) (ends[one.Role], routes[one.Role], walks[one.Role]) = (one.End, one.Route, one.Walk);
         }
 
         float TroubleNow(PartyRole role) => routes.ContainsKey(role) ? Trouble(walks[role], OthersThan(role), EndOf(role)) : float.PositiveInfinity;
@@ -127,7 +164,7 @@ public abstract partial class AmrShishioPartyFinderAi
         for (var reisho = NextReisho(now); reisho < Reishos; reisho++)
         {
             var falls = FirstReisho + reisho * ReishosApart;
-            ways = ways.SelectMany(way => GhostSpots.Append(way.At.Player).Select(spot => Goes(way, now, falls, spot, reisho)))
+            ways = ways.SelectMany(way => SpotsFrom(way.At.Player, now == clock.Now).Select(spot => Goes(way, now, falls, spot, reisho)))
                 .OrderBy(way => way.Costs).DistinctBy(way => Roughly(way.At)).Take(WaysWorthALook).ToList();
             now = falls;
         }
@@ -141,12 +178,27 @@ public abstract partial class AmrShishioPartyFinderAi
             var (at, far) = Chase(way.At, leaves, falls, [leg]);
             var costs = way.Costs + far * AYalm + Dangers(at, reisho, others);
             if (end is { } last && LateBy(at.Player, last, SoulsGoOff - falls) is > 0f and var late) costs += TooLate + 100f * late;
+            if (end is { } its && MathF.Max(0f, Vector2.Distance(at.Player, its) - NearBy(its, reisho)) is > 0f and var off) costs += OutOfPlace * off;
             return new(at, costs, way, leg);
         }
     }
 
+    private static IEnumerable<Vector2> SpotsFrom(Vector2 from, bool withShortSteps) => GhostSpots.Append(from)
+        .Concat(withShortSteps ? ShortSteps.Select(step => from + step).Where(to => MathF.Abs(to.X) < 17.5f && MathF.Abs(to.Y) < 17.5f) : []);
+
     private static float LateBy(Vector2 from, Vector2 end, float left) =>
         Vector2.Distance(from, end) - left * AiManager.RunSpeed - (InATower(end) ? InsideTheTower : -EarlyAtTheCorner);
+
+    private static float NearBy(Vector2 end, int reisho) => (InATower(end), reisho) switch
+    {
+        (_, < 5) => 100f,
+        (true, 5) => 17f,
+        (true, 6) => 13f,
+        (true, _) => 7f,
+        (_, 5) => 20f,
+        (_, 6) => 8f,
+        _ => 4f,
+    };
 
     private static bool InATower(Vector2 end) => end.Length() < InTheCorner - 1f;
 
@@ -226,10 +278,11 @@ public abstract partial class AmrShishioPartyFinderAi
 
     private void WhereTheyEnd(Dictionary<PartyRole, Seen> seen)
     {
-        Vector2[] corners = [new(InTheCorner, -InTheCorner), new(InTheCorner, InTheCorner), new(-InTheCorner, InTheCorner), new(-InTheCorner, -InTheCorner)];
-        Deal(AmrSouls.Tower, State.Towers, seen);
-        Deal(AmrSouls.Aura, corners.Where(corner => State.Towers.All(tower => Vector2.Distance(corner, tower) > FarFromTheAura)).ToList(), seen);
+        foreach (var soul in Enum.GetValues<AmrSouls>()) Deal(soul, SpotsFor(soul), seen);
     }
+
+    private IReadOnlyList<Vector2> SpotsFor(AmrSouls soul) => soul == AmrSouls.Tower ? State.Towers
+        : Corners.Where(corner => State.Towers.All(tower => Vector2.Distance(corner, tower) > FarFromTheAura)).ToList();
 
     private void Deal(AmrSouls soul, IReadOnlyList<Vector2> spots, Dictionary<PartyRole, Seen> seen)
     {

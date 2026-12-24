@@ -312,12 +312,25 @@ internal sealed class AmrShishioHuman
             if (ends is { } end)
             {
                 costs += 0.3f * Vector2.Distance(me, end);
+                costs += 40f * MathF.Max(0f, Vector2.Distance(me, end) - NearBy(until));
                 if (until > ShowsItsEndFrom) costs += 100f * Math.Clamp((Vector2.Distance(me, end) - Ends().Min(spot => Vector2.Distance(me, spot))) / 4f, 0f, 1f);
                 if (Vector2.Distance(me, end) - (SoulsGoOff - until) * WalkSpeed - (state.Souls[play.Seat] == AmrSouls.Tower ? 3f : -1f) is > 0f and var late) costs += 2000f + 100f * late;
             }
             return new(me, ghost, leg.Costs + costs, [.. leg.Way, to]);
         }
     }
+
+    // How near its end each kind of player is by the last three Reishos.
+    private float NearBy(float time) => (state.Souls[play.Seat], time) switch
+    {
+        (_, < 206f) => 100f,
+        (AmrSouls.Tower, < 208f) => 17f,
+        (AmrSouls.Tower, < 210f) => 13f,
+        (AmrSouls.Tower, _) => 7f,
+        (_, < 208f) => 20f,
+        (_, < 210f) => 8f,
+        _ => 4f,
+    };
 
     private static bool TooClose(Vector2 player, Vector2 ghost) => Vector2.Distance(player, ghost) < StepsOutWithin;
 
