@@ -526,6 +526,27 @@ public class DsrP7DragonKingScenarioTests
         Assert.That(death.Cause, Does.Contain("this one was M2's"));
     }
 
+    // At once, and not of a turn passed on by someone who is down.
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ABaitTakenOutOfTurnIsToldAtOnce(bool takenOutOfTurn)
+    {
+        IReadOnlyList<string> chat = [];
+        ScenarioRun.Execute(typeof(DsrP7DragonKingScenario), 0, 3, new ScenarioRunOptions
+        {
+            PlayerRole = MeleeDpsB,
+            WriteArtifactsOnFailure = false,
+            Takeovers = takenOutOfTurn ? [new Takeover(17f - WholeStartsAt, new(-3f, 8f))] : [],
+            Probe = p =>
+            {
+                if (!takenOutOfTurn && p.Crossed(20f - WholeStartsAt)) p.Member(MeleeDpsB)!.Die(SimCharacterDeathExtensions.Environment, "test");
+                if (p.Crossed(23.6f - WholeStartsAt)) chat = p.Chat.ToList();
+            },
+        });
+
+        Assert.That(chat.Where(line => line.Contains("This Trinity was")), takenOutOfTurn ? Has.One.Contains("M2's to take") : Is.Empty);
+    }
+
     // Neither tank passes him over: the human needs a cooldown on its fifth hit and has none, the bot lives until its sixth.
     [Test]
     public void AnOffTankWhoNeverProvokesCostsBothTanks()

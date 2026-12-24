@@ -234,6 +234,14 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
             [(Actions.TrinityDark, enmity.First), (Actions.TrinityLight, enmity.Second), (Actions.TrinityNearest(DsrP7DragonKingState.Baiter(trinity)), nearest)];
         foreach (var (hit, on) in hits)
             if (on is not null) boss.CastFromHelper(hit, on, at: on.Placement());
+        TellWhoTookAnothersBait(DsrP7DragonKingState.Baiter(trinity), nearest);
+    }
+
+    // The death it ends in comes a Trinity or more later. One whose turn it was but who is down passes it on.
+    private void TellWhoTookAnothersBait(PartyRole whose, SimCharacter? took)
+    {
+        if (took is not ISimPartyMember { Role: var role } || role == whose || world.Party.Living(whose) is null) return;
+        world.Announce($"This Trinity was {SettingsGrid.RoleLabel(whose)}'s to take, as the one closest to him; {SettingsGrid.RoleLabel(role)} stood closer and took it.");
     }
 
     private void MornAfah()
