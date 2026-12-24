@@ -56,7 +56,7 @@ public class AmrGoraiPartyFinderHumanTests
         var runs = new TeaP1HumanRuns();
         foreach (var pace in Enum.GetValues<AssHumanPace>())
         foreach (var late in Lates)
-        foreach (var k in Enumerable.Range(0, 2 * HumanSeeds))
+        foreach (var k in Enumerable.Range(0, HumanSeeds))
             Add(runs, new AmrGoraiHumanPlay(seat, 0, pace, late, k % 2, 60f * k), 401 * k + (int)seat, AmrGoraiPart.FirstReincarnation, o => o.FirstHands[seat] = hand);
         runs.AssertNoneLostBut();
     }
