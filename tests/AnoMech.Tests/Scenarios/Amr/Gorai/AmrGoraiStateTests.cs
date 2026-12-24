@@ -57,6 +57,7 @@ public class AmrGoraiStateTests
             foreach (var state in rolled)
             {
                 Assert.That(state.LastSeal.Rocks, Is.Not.EqualTo(state.FirstSeal.Rocks));
+                Assert.That(state.LastSeal.Ballad, Is.Not.EqualTo(state.FirstSeal.Ballad));
                 foreach (var stacks in new[] { state.FirstSeal.Stacks, state.LaterStacks, state.LastSeal.Stacks, state.FirstTethers })
                     Assert.That((stacks.Count, stacks.Distinct().Count()), Is.EqualTo((2, 2)));
                 foreach (var seal in new[] { state.FirstSeal, state.LastSeal })
@@ -70,6 +71,24 @@ public class AmrGoraiStateTests
             Assert.That(rolled.Select(s => s.ToTheOrangeHalf).Distinct().Count(), Is.EqualTo(4));
             Assert.That(rolled.Select(s => s.LoneBall).Distinct().Count(), Is.EqualTo(4));
         });
+    }
+
+    [Test]
+    public void EitherBalladsPickDecidesTheOthersColour([Values] AmrBallad ballad)
+    {
+        Assert.That(Roll(20, new() { FirstBallad = ballad }).Select(s => (s.FirstSeal.Ballad, s.LastSeal.Ballad == ballad)), Has.All.EqualTo((ballad, false)));
+        Assert.That(Roll(20, new() { LastBallad = ballad }).Select(s => (s.FirstSeal.Ballad == ballad, s.LastSeal.Ballad)), Has.All.EqualTo((false, ballad)));
+    }
+
+    // Two of them are laid twice over, which nobody lives through.
+    [Test]
+    public void TheBlueLinesComeFromTheNorthAndTheWest()
+    {
+        var lines = new AmrSeal(AmrRocks.First, AmrBallad.Blue, []).Lines;
+        Assert.That(lines.Where(line => line.Rotation == AmrGoraiConstants.Geometry.South).Select(line => (line.Position.X, line.Position.Z)),
+            Is.EqualTo(new[] { (-12.5f, -23f), (-2.5f, -23f), (2.5f, -23f), (12.5f, -23f), (12.5f, -23f) }));
+        Assert.That(lines.Where(line => line.Rotation == AmrGoraiConstants.Geometry.East).Select(line => (line.Position.X, line.Position.Z)),
+            Is.EqualTo(new[] { (-23f, -12.5f), (-23f, -12.5f), (-23f, 2.5f) }));
     }
 
     // The healer's own is the one with no other near it, so that shrinking it leaves room beside it.
@@ -216,6 +235,7 @@ public class AmrGoraiStateTests
     [
         Case("three stacks at the first seal", o => o.FirstSparks[MainTank] = o.FirstSparks[RegenHealer] = o.FirstSparks[MeleeDpsA] = AmrSpark.Stack),
         Case("three without one at the last", o => o.LastSparks[MainTank] = o.LastSparks[RegenHealer] = o.LastSparks[MeleeDpsA] = AmrSpark.None),
+        Case("both ballads of one colour", o => o.FirstBallad = o.LastBallad = AmrBallad.Blue),
         Case("two with the same first hands", o => o.FirstHands[MainTank] = o.FirstHands[RegenHealer] = AmrFirstHand.OrangeOneBlueThree),
         Case("two with one number", o => o.Numbers[MainTank] = o.Numbers[RegenHealer] = AmrNumber.Third),
         Case("two all of one colour", o => o.LastHands[MainTank] = o.LastHands[RegenHealer] = AmrLastHand.BlueBlueBlue),

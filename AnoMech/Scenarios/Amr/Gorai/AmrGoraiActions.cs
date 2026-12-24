@@ -28,7 +28,7 @@ public static class AmrGoraiActions
 
     private const float AfterTheBar = CastSpec.ActionEffectOffset;
 
-    // UNVERIFIED: that a magic hit with it on always kills.
+    // UNVERIFIED: that a magic hit with it on kills a tank every time.
     private static readonly VulnSpec OnTheVulnerable = VulnerableTo(StatusId.MagicVulnerabilityUp);
 
     private static readonly IEnemyActionEffect DamageDown = ApplyStatus(StatusId.DamageDown, DamageDownLasts, atImpact: true, amplitude: -10);
@@ -53,9 +53,14 @@ public static class AmrGoraiActions
 
     // -- The seals --
 
+    // What gives each player its hands.
+    private static EnemyAction HandsTakeHold(uint actionId) => new(actionId) { Effects = [Damage()], Timing = new() { ImpactDelay = 0.18f } };
+
+    public static readonly EnemyAction TheHandsTakeHold = HandsTakeHold(ActionId.TheHandsTakeHold);
+    public static readonly EnemyAction TheLastHandsTakeHold = HandsTakeHold(ActionId.TheLastHandsTakeHold);
+
     private static readonly VulnSpec OnTheBurnt = VulnerableTo(StatusId.FireResistanceDown);
 
-    // UNVERIFIED: that a stack kills whoever takes it alone.
     public static readonly EnemyAction StackOfFire = new(ActionId.StackOfFire)
     {
         Effects = [Damage(OnTheBurnt, split: Stack(2)), ApplyStatus(StatusId.FireResistanceDown, VulnerableToFireFor)],
@@ -118,18 +123,25 @@ public static class AmrGoraiActions
         Effects =
         [
             Damage(),
-            ApplyStatus(StatusId.Minimum, ShrunkFor, atImpact: true),
+            ApplyStatus(StatusId.Minimum, ShrunkFor, atImpact: true, statusParam: StatusParam.Minimum),
             OnNpcs(BNpcBaseId.BallOfLevin, ApplyStatus(StatusId.Shrunk, TheOrbIsShrunkFor, statusParam: StatusParam.Shrunk)),
         ],
         Timing = new() { ImpactDelay = AfterTheBar + 0.6f },
     };
 
-    // UNVERIFIED: that whoever takes it in front has to be a tank.
+    // Only the one it goes at is spared the whole of it, behind somebody else. UNVERIFIED: seen once, that a third player in the
+    // line takes the whole of it too, and that whoever stands in front has to be a tank.
+    private sealed record SparesItsTargetBehindAnother : Distribution
+    {
+        internal override (Hit? Hit, string? Reason) Assign(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits, int index, SimCharacter target)
+            => (index > 0 && target == ctx.Target ? null : TankBuster, null);
+    }
+
     public static readonly EnemyAction Flintlock = new(ActionId.FlintlockLine)
     {
-        Effects = [Damage(split: WildCharge(1, frontHit: TankBuster))],
-        Timing = new() { ImpactDelay = 0.6f },
-        DeathExplanation = "Flintlock is a line at the healer; the tank stands in it, in front",
+        Effects = [Damage(split: new SparesItsTargetBehindAnother())],
+        Timing = new() { ImpactDelay = 0.27f },
+        DeathExplanation = "Flintlock is a line at the healer; the tank stands in it, in front, and nobody else does",
     };
 
     // UNVERIFIED: that one is lived through.
@@ -182,7 +194,7 @@ public static class AmrGoraiActions
     private static EnemyAction DramaticBurst(uint actionId) => new(actionId)
     {
         Effects = [Damage(Lethal)],
-        Timing = new() { ImpactDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.62f },
         DeathExplanation = "Dramatic Burst: a tower needs someone in it whose hand of its colour is due, and two dropped towers must not overlap",
     };
 
@@ -209,8 +221,8 @@ public static class AmrGoraiActions
 
     public static readonly EnemyAction WorldlyPursuit = new(ActionId.WorldlyPursuitCross)
     {
-        Effects = [Damage(VulnerableTo(StatusId.BluntResistanceDown)), ApplyStatus(StatusId.BluntResistanceDown, VulnerableAfterACross)],
-        Timing = new() { ImpactDelay = AfterTheBar + 0.4f },
+        Effects = [Damage(VulnerableTo(StatusId.BluntResistanceDown)), ApplyStatus(StatusId.BluntResistanceDown, VulnerableAfterACross, atImpact: true)],
+        Timing = new() { ImpactDelay = AfterTheBar + 0.53f },
         DeathExplanation = "Worldly Pursuit's cross hits its own number; a second one kills",
     };
 }

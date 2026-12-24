@@ -68,6 +68,49 @@ public class AmrGoraiPartyFinderAiTests
         });
     }
 
+    // A player deep in its own open corner is out of a stack at the plan's spot, which the bot leaves for its side.
+    [Test]
+    public void ThePartnerGoesToAPlayerDeepInItsCorner([Values(MainTank, RegenHealer, MeleeDpsA, PhysRangedDps)] PartyRole player, [Values] AmrRocks rocks)
+    {
+        var starts = AmrGoraiParts.FightClock(AmrGoraiPart.LastSeal);
+        IReadOnlyList<PartyRole> beside = [];
+        AmrGoraiScenarioTests.Play(AmrGoraiPart.LastSeal, Random.Shared.Next(), o => (o.LastRocks, o.LastBallad) = (rocks, AmrBallad.Red), player,
+            [new Takeover(305f - starts, null)], 310.6f - starts, p =>
+            {
+                if (p.Crossed(305.1f - starts)) p.Member(player)!.SetPosition(new Placement((Sign(Spot(p, player)) * 19f).OnTheFloor(), 0f));
+                if (p.Crossed(309.6f - starts)) beside = AmrGoraiScenarioTests.All.Where(role => role != player && Vector2.Distance(Spot(p, role), Spot(p, player)) < 5f).ToList();
+            });
+
+        Assert.That(beside, Has.Count.EqualTo(1));
+
+        static Vector2 Sign(Vector2 spot) => new(MathF.Sign(spot.X), MathF.Sign(spot.Y));
+    }
+
+    // Cloud to Ground's stack goes off with a player and its partner in one place, wherever between the lanes the player waits for it.
+    [TestCase(AmrFirstSparks.Stacks, 18.5f, -7.4f, 180.81f)]
+    [TestCase(AmrFirstSparks.Stacks, 14f, -7.4f, 180.81f)]
+    [TestCase(AmrFirstSparks.Spreads, 14f, -14.6f, 185.81f)]
+    [TestCase(AmrFirstSparks.Spreads, 12.8f, 2.4f, 185.81f)]
+    public void ThePartnerGoesToAPlayerAmongTheLanes(AmrFirstSparks first, float x, float z, float stack)
+    {
+        var starts = AmrGoraiParts.FightClock(AmrGoraiPart.CloudToGround);
+        var goes = (first == AmrFirstSparks.Stacks ? 177f : 181.9f) - starts;
+        foreach (var player in AmrGoraiScenarioTests.All)
+        {
+            IReadOnlyList<PartyRole> beside = [];
+            AmrGoraiScenarioTests.Play(AmrGoraiPart.CloudToGround, Random.Shared.Next(), o => o.FirstToGoOff = first, player, [new Takeover(goes, null)], stack + 0.7f - starts, p =>
+            {
+                if (p.Crossed(goes + 0.05f))
+                {
+                    var isNorthern = Vector2.Dot(Spot(p, player), State(p).Bolts.Turned(new(1f, -0.3f))) > 0f;
+                    p.Member(player)!.SetPosition(new Placement(State(p).Bolts.Turned(isNorthern ? new(x, z) : -new Vector2(x, z)).OnTheFloor(), 0f));
+                }
+                if (p.Crossed(stack - starts)) beside = AmrGoraiScenarioTests.All.Where(role => role != player && Vector2.Distance(Spot(p, role), Spot(p, player)) < 5f).ToList();
+            });
+            Assert.That(beside, Has.Count.EqualTo(1), $"{player}");
+        }
+    }
+
     // Whichever side of him a player takes at Impure Purgation, the bots stand on the other three.
     [Test]
     public void EverySideOfHimHasSomeoneWhereverAPlayerStands([Values(MainTank, RegenHealer, MeleeDpsA, PhysRangedDps)] PartyRole player, [Values(0, 1, 2, 3)] int side)

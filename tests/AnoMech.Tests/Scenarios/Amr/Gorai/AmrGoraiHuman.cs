@@ -12,8 +12,9 @@ namespace AnoMech.Tests;
 
 // How a scripted human plays its seat against Gorai: the strat it plays, its pace, how late it reacts to what it sees and how far off
 // its spots it stands, toward `AsideBearing`, where there is room for it. A contrary one takes the other side wherever two are as good.
+// One by the wall takes its stacks far from where the bots' plan has them, for its partner to come to it.
 internal sealed record AmrGoraiHumanPlay(PartyRole Seat, int Strat, AssHumanPace Pace, float Late, float Aside = 0f, float AsideBearing = 0f,
-    bool IsContrary = false)
+    bool IsContrary = false, bool ByTheWall = false)
 {
     public bool IsEu => Strat == 0;
 }
@@ -137,10 +138,12 @@ internal sealed class AmrGoraiHuman
     {
         var isRed = seal.Ballad == AmrBallad.Red;
         var rocks = seal.RockSpots.Min(rock => Vector2.Distance(rock, spot) is var far && isRed ? far - 11f : MathF.Max(6f - far, far - 16f));
-        float[] lines = isRed ? [-5f, 5f] : [-12.5f, -2.5f, 2.5f, 12.5f];
-        var halfWide = isRed ? 5f : 2.5f;
-        return MathF.Min(rocks, lines.Min(line => MathF.Min(MathF.Abs(spot.X - line), MathF.Abs(spot.Y - line)) - halfWide));
+        float[] fromTheNorth = isRed ? [-5f, 5f] : [-12.5f, -2.5f, 2.5f, 12.5f], fromTheSides = isRed ? [-5f, 5f] : [-12.5f, 2.5f];
+        var lines = MathF.Min(fromTheNorth.Min(line => MathF.Abs(spot.X - line)), fromTheSides.Min(line => MathF.Abs(spot.Y - line)));
+        return MathF.Min(rocks, lines - (isRed ? 5f : 2.5f));
     }
+
+    private readonly Dictionary<AmrSeal, Vector2> farOff = [];
 
     // Beside its partner once that one stands somewhere open, on the tank's half in the north or the healer's in the south.
     private Vector2 InTheOpenCorner(Vector2 at, AmrSeal seal)
@@ -149,8 +152,13 @@ internal sealed class AmrGoraiHuman
         var half = (play.Seat == MainTank || partner == MainTank ? -1f : 1f) * (play.IsContrary ? -1f : 1f);
         var others = Where(partner);
         var open = Floor().Where(spot => spot.Y * half > 5f && RoomFrom(seal, spot) >= Clear).ToList();
-        var there = others.Y * half > 5f && RoomFrom(seal, others) >= 1f ? others : open.MaxBy(spot => MathF.Min(1.9f, RoomFrom(seal, spot)) - spot.Length() * 0.01f);
-        var wish = Aside(there);
+        var own = open.MaxBy(spot => MathF.Min(1.9f, RoomFrom(seal, spot)) - spot.Length() * 0.01f);
+        if (play.ByTheWall)
+        {
+            if (!farOff.TryGetValue(seal, out var far)) farOff[seal] = far = open.Where(spot => Vector2.Distance(spot, own) < 8.5f).MaxBy(spot => spot.Length());
+            return far;
+        }
+        var wish = Aside(others.Y * half > 5f && RoomFrom(seal, others) >= 1f ? others : own);
         return Dodge(at, wish, reach: 3f, spot => RoomFrom(seal, spot));
     }
 
@@ -225,7 +233,7 @@ internal sealed class AmrGoraiHuman
         var seats = PartySeats.Light.Roles;
         var soakers = seats.Where(role => Soaks(role, wave)).ToList();
         var other = seats.Single(role => role != play.Seat && !soakers.Contains(role));
-        var holders = state.Purgations.Select(AmrGoraiScenario.HolderOf).Select(holder => seats.Single(role => ReferenceEquals(probe.Member(role), holder))).ToList();
+        var holders = state.Purgations.Select(AmrGoraiScenario.HolderOf).OfType<SimCharacter>().Select(holder => seats.Single(role => ReferenceEquals(probe.Member(role), holder))).ToList();
         if (!holders.Contains(play.Seat))
         {
             var from = holders.Where(soakers.Contains).OrderBy(role => Vector2.Distance(at, Where(role))).ToList();
@@ -273,9 +281,10 @@ internal sealed class AmrGoraiHuman
         var isInner = play.Seat is MainTank or MeleeDpsA;
         var isNorthern = play.Seat == RegenHealer || play.Seat == (changed ? MeleeDpsA : MainTank);
         var first = state.SpreadsGoOffFirst ? isInner ? new Vector2(7.4f, -7.3f) : new(18.7f, -7.4f) : isInner ? new(7.2f, -7.4f) : new(8.9f, -7.2f);
-        var second = state.SpreadsGoOffFirst || isInner ? new Vector2(8.5f, 2.2f) : new(18f, -15.8f);
-        // The lanes come to the wall a little later than to the middle.
-        var spot = seen < (isInner ? 180.95f : 181.15f) ? first : second;
+        var second = state.SpreadsGoOffFirst || isInner != (play.ByTheWall && play.IsContrary) ? new Vector2(8.5f, 2.2f) : new(18f, -15.8f);
+        if (play.ByTheWall && state.SpreadsGoOffFirst) second = play.IsContrary ? new(12.8f, 2.4f) : new(14f, -14.6f);
+        else if (play.ByTheWall) first = new(18.5f, -7.4f);
+        var spot = seen < 181.2f ? first : second;
         return Aside(state.Bolts.Turned(isNorthern ? spot : -spot), atMost: 0.6f);
     }
 
@@ -382,7 +391,7 @@ internal sealed class AmrGoraiHuman
         var far = Vector2.Distance(at, to);
         ((FakeLocalPlayerInput)Natives.PlayerInput).MovementInputActive = far >= 0.01f;
         if (far < 0.01f) return;
-        var speed = play.Pace == AssHumanPace.Sprinting && far >= SprintsWalksOf ? SprintSpeed : WalkSpeed;
+        var speed = (play.Pace == AssHumanPace.Sprinting && far >= SprintsWalksOf ? SprintSpeed : WalkSpeed) * (me.HasStatus(StatusId.Minimum) ? 0.75f : 1f);
         var next = at + (to - at) / far * MathF.Min(far, speed * delta);
         me.SetPosition(new Placement(new Vector3(next.X, 0f, next.Y), MathF.Atan2(to.X - at.X, to.Y - at.Y)));
     }

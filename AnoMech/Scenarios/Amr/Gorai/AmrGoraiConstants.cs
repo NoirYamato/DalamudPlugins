@@ -109,6 +109,8 @@ public static class AmrGoraiConstants
 
     public static class StatusParam
     {
+        // Percent off the walk.
+        public const ushort Minimum = 25;
         public const ushort Shrunk = 609;
     }
 
@@ -154,7 +156,6 @@ public static class AmrGoraiConstants
         public const float Wall = 20f;
         public const float LinesStartAt = 23f;
         public const float FlameAxis = 5f;
-        public const float SplitFlamesGoAside = 7.5f;
         public const float FirstTowersStandOut = 11f;
         public const float InnerTowers = 5f;
         public const float OuterTowers = 15f;

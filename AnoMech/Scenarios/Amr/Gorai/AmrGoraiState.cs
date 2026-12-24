@@ -55,7 +55,7 @@ public sealed class AmrGoraiState
         StartsWith = overrides.Part;
         StartsAt = AmrGoraiParts.FightClock(StartsWith);
 
-        FirstSeal = Seal(rng, party, overrides.FirstRocks, overrides.FirstBallad, overrides.FirstSparks);
+        FirstSeal = Seal(rng, party, overrides.FirstRocks, overrides.FirstBallad ?? Other(overrides.LastBallad), overrides.FirstSparks);
         LoneBall = rng.NextValue(overrides.LoneBall);
 
         FirstHands = SeatDeal.Of(rng, party.Seats, Enum.GetValues<AmrFirstHand>(), overrides.FirstHands.Resolve(party));
@@ -73,11 +73,19 @@ public sealed class AmrGoraiState
         LastTowers = [.. SetTowers(InnerTowersOf, 0), .. SetTowers(CornerTowersOf, 1)];
         Flicker = new AmrFlicker(rng.Next(2) == 0, rng.Next(2) == 0);
 
-        // The two seals never bring the same rocks. UNVERIFIED: that each other layout is as likely.
+        // UNVERIFIED: that the two seals never bring the same rocks, and that each other layout is as likely.
         var others = Enum.GetValues<AmrRocks>().Where(rocks => rocks != FirstSeal.Rocks).ToList();
         var lastRocks = others[rng.Next(others.Count)];
-        LastSeal = Seal(rng, party, overrides.LastRocks ?? lastRocks, overrides.LastBallad, overrides.LastSparks);
+        LastSeal = Seal(rng, party, overrides.LastRocks ?? lastRocks, Other(FirstSeal.Ballad), overrides.LastSparks);
     }
+
+    // The two seals never bring the same ballad.
+    private static AmrBallad? Other(AmrBallad? ballad) => ballad switch
+    {
+        AmrBallad.Red => AmrBallad.Blue,
+        AmrBallad.Blue => AmrBallad.Red,
+        _ => null,
+    };
 
     private static AmrSeal Seal(Rng rng, SimParty party, AmrRocks? rocks, AmrBallad? ballad, PerRoleSetting<AmrSpark> sparks) =>
         new(rng.NextValue(rocks), rng.NextValue(ballad), Stacks(rng, party, sparks));

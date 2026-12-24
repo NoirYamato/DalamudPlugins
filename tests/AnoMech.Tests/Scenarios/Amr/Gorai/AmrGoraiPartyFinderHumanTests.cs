@@ -39,6 +39,24 @@ public class AmrGoraiPartyFinderHumanTests
         runs.AssertNoneLostBut();
     }
 
+    // Its stacks go off as deep in its corner and as near the wall between the lanes as it can stand: its partner comes to it.
+    [Test]
+    public void AHumanWhoWaitsByTheWallLosesNobody([ValueSource(nameof(Seats))] PartyRole seat, [Values] AmrBallad ballad, [Values] AmrFirstSparks first)
+    {
+        var runs = new TeaP1HumanRuns();
+        foreach (var rocks in Enum.GetValues<AmrRocks>())
+        foreach (var pace in Enum.GetValues<AssHumanPace>())
+        foreach (var isContrary in new[] { false, true })
+        foreach (var k in Enumerable.Range(0, HumanSeeds))
+        {
+            var play = new AmrGoraiHumanPlay(seat, 0, pace, Lates[k % 3], k % 2, 60f * k, isContrary, ByTheWall: true);
+            Add(runs, play, 809 * k + (int)seat, AmrGoraiPart.LastSeal, o => (o.LastRocks, o.LastBallad) = (rocks, ballad));
+            Add(runs, play, 811 * k + (int)seat, AmrGoraiPart.CloudToGround,
+                o => (o.Lanes, o.LanesMirrored, o.FirstToGoOff) = ((AmrLanes)((int)rocks / 2), (int)rocks % 2 == 0, first));
+        }
+        runs.AssertNoneLostBut();
+    }
+
     [Test]
     public void AHumanByAnyLoneBallLosesNobody([ValueSource(nameof(Seats))] PartyRole seat, [Values] AmrCorner ball)
     {
