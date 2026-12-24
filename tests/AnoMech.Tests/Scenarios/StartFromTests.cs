@@ -1,5 +1,6 @@
 using System.Reflection;
 using AnoMech.Scenarios;
+using AnoMech.Scenarios.Ass.Gladiator;
 using AnoMech.Scenarios.Dsr.IntermissionRewind;
 using AnoMech.Scenarios.Dsr.P1TheVault;
 using AnoMech.Scenarios.Dsr.P2KingThordan;
@@ -81,6 +82,7 @@ public class StartFromTests
         typeof(UmadP3ExdeathChaosScenario),
         typeof(UmadP4KefkaSaysPhaseScenario),
         typeof(UmadP5UltimaKefkaScenario),
+        typeof(AssGladiatorScenario),
     ];
 
     [Test]

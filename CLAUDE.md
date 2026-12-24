@@ -239,7 +239,7 @@ change:
 - the four-player duties (below): a zone's kind, room and seats on upstream's `IZone`, the party's seats
   (`Core/Game/Party/PartySeats.cs`) through upstream's roster, party, rolls and strat moves, `RectangleArena`,
   `Scenarios/BossRoom.cs`, the menu by kind and duty and the light Role pick in `MainWindow`, and the move between a
-  dungeon's rooms in `RunController`;
+  dungeon's rooms in `RunController`; and their fights, so far Another Sil'dihn Subterrane's Gladiator (below), in `Scenarios/Ass/`;
 - the spoken lines (below): in upstream's `IInstanceContentDirector` and what stands behind it (`InstanceContentDirector.cs`,
   `InstanceContentDirectorHelper.cs`, `PacketDispatcherPointers.cs`, `MapController.BattleTalk`), a battle talk's
   `BattleTalkStyle` and `NpcYell`, whose print is `NpcYellHelper.cs`; and in multiplayer `BattleTalkPacket`'s style and
@@ -547,7 +547,7 @@ detached worktree.
     17 minutes past the others at 0.5.2.17); keep `[Explicit]` tests out of every bucket, since a filter that selects
     one can run it.
   - The catalog's sunny days are split by family: `catalog-top`, `catalog-dmu`, `catalog-fru`, `catalog-tea`,
-    `catalog-uwu`, `catalog-ucob` and `catalog-dsr`. `catalog-other` is for a family without one, the empty rooms now, so its 0 s
+    `catalog-uwu`, `catalog-ucob`, `catalog-dsr` and `catalog-ass`. `catalog-other` is for a family without one, the empty rooms now, so its 0 s
     leaves it to the rest. TOP's and TEA's phases have a bucket or more for each human suite, the Wormhole's included
     (`tea-p3-wormhole-human`), and most have one for their other classes. UWU's tests have `uwu-p4-human` (Ultima's
     human suite), `uwu-human` (the other primals') and `uwu` (every other `Uwu*` class), UCoB's `ucob`, FRU's `fru`
@@ -1001,7 +1001,7 @@ says what it puts in place.
   statuses and stacks, the enemies up, where they stand and what they carry, tethers, the floor).
 - They are TOP P1 Omega, P2 Omega-M and Omega-F, P3 Omega Reconfigured, P5 Run: Dynamis and P6 Alpha Omega (the
   Gauntlet), every DSR phase and its Rewind, every TEA phase (Living Liquid with Limit Cut, BJCC, Alexander Prime,
-  Perfect Alexander), every UWU, UCoB, DMU and FRU phase.
+  Perfect Alexander), every UWU, UCoB, DMU and FRU phase, and ASS's Gladiator.
 - A status carried into a later start runs from when it shows: one an action puts on as its bar releases (a buster's
   vulnerability) from the release (`EnemyAction.ReleasesAfter`), one its hit's effect result shows
   (`atImpact`, UCoB P2's Fire and Ice) from the resolve plus the impact delay. Timed from the hit instead,
@@ -1253,6 +1253,40 @@ helper pool and an arena belong to one room.
   at once, so nothing headless shows that the client opens one.
 - In-game checks owed: that both kinds open and the room is loaded round the player, Leave and a start after it, the
   floor's height for casts, markers, bots and event objects, the arena's look, the party list with four, and the menu.
+
+## ASS Gladiator
+`Scenarios/Ass/Gladiator/`, "Gladiator of Sil'dih", in `AssZone`'s own room (territory 1076, floor height 521, map 805, BGM 936;
+each UNVERIFIED until seen in game): the whole fight from the pull to his last Flash of Steel in six parts
+(`AssGladiatorParts`, Start from), on the fight's clock from the pull. Savage's ids and timings, the medians of ten public
+clears. One strat, EU/NA `Party finder` (`AssGladiatorPartyFinderAi`, https://pastebin.com/htyvm36x). Party-only, no solo or
+multiplayer; the enrage isn't played.
+- He follows the tank but for four warps to the middle, facing north, and goes on to the next living when the tank is down. His
+  swings (870) come every 3.02 s.
+- A mistake that is lived through once gives a Damage Down for 30 s and fails the run (`Scenarios/Mistakes.cs`, which DSR's
+  `DsrMistakes` stands on too); a second hit in the same moment kills (`JustStruck`, a status of the sim's own). Only a tank
+  lives through a rush or a ring.
+- Specters of Might, four times, two from the north corners and two from the south: a mirage runs past the middle by its glows
+  (`RunsPast`), and its halves come from the unseen caster at its end. The two glow counts are never the same.
+- Curse of the Fallen: an Echo on all four, the stack on one who is never the tank (UNVERIFIED) and the puddle on another. The
+  stack is lived through alone and five puddle hits in a row too, so neither asks for anything.
+- Hateful and Accursed Visage bring eight heads in one of four ways (`AssVisages.All`), the two casts never the same way. A gold
+  head burns out of its face and a silver one out of its back. Every quarter has one cell no flame crosses and one that two do.
+  A Fate goes stack by stack to the other colour's flame, and kills as it runs out.
+- Curse of the Monument: the chains always bind tank with healer and melee with ranged and break past 25 y (UNVERIFIED); nine
+  circles, the middle first, then pairs turning clockwise; the towers wipe when left empty, and Scream's vulnerability kills
+  whoever soaks with it on.
+- UNVERIFIED besides: when the mirages, heads and Regrets come and go, that Sculptor's Passion takes all four, what Mighty Smite
+  asks of a tank, and that he says nothing (no line is known).
+- The strat keeps each seat in its own quarter (tank north-west, melee north-east, healer south-west, ranged south-east). Where
+  a choice is anyone's, a bot looks where the human goes and takes the other: the two mixed cells, and the two sides of a pair's
+  axis at the towers. The line at Sculptor's Passion turns toward a human healer.
+- Tests: `AssGladiatorScenarioTests` (every cast and status at its time, each later start against the whole fight, one mistake
+  at a time), `AssGladiatorStateTests`, `AssVisagesTests` and the human suite `AssGladiatorPartyFinderHumanTests` on
+  `AssGladiatorHuman` (every seat, walking or sprinting, up to half a second late, on its spots or a yalm off; the step in
+  between two circles goes by the beat, a quarter second late at most). `HumanSeeds` (6) asks for more. Gate buckets
+  `ass-human`, `ass` and `catalog-ass`.
+- In-game checks owed: the room and its music, the mirages' glows and their run, the ring's glows, the heads' colours and which
+  way each burns, the lines from the walls, the markers, the chains, the towers and the statuses' icons.
 
 ## Sent before a spawn lands
 The client has a spawned actor only 2 to 6 frames after its spawn packet, and drops every actor control and cast sent to

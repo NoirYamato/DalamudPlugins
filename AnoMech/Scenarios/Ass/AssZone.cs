@@ -10,6 +10,22 @@ public static class AssZone
     private const uint SavageTerritory = 1076;
     private const int MapEffectSlots = 5;
 
+    public static readonly BossRoom GladiatorsRoom = new()
+    {
+        Name = Name,
+        Room = "Gladiator",
+        TerritoryId = SavageTerritory,
+        Origin = new Vector3(-35f, 521f, -271f),
+        Arena = new SquareArena(20f),
+        Map = 805,
+        Helpers = 18,
+        MapEffectSlots = MapEffectSlots,
+        // Party finder marks nothing here.
+        WaymarkPresets = [new WaymarkLayout("None", [])],
+    };
+
+    public static readonly IPhase Gladiator = new Phase(GladiatorsRoom, "", 2, 936);
+
     public static readonly BossRoom ZelessGah = new()
     {
         Name = Name,
