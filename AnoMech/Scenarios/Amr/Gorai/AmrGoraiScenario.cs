@@ -70,6 +70,7 @@ public sealed partial class AmrGoraiScenario : IScenario, IStartsFromAPart
         foreach (var swing in Swings) clock.Add(swing, Swing);
 
         Unenlightenment(bar: 9.30f, hit: 14.86f);
+        ChangeTheFloor(at: 14.78f);
         ToTheMiddle(21.70f);
         Bar(24.05f, ActionId.SealOfScurryingSparks);
         clock.Add(28.61f, () => gorai?.Cast(ActionId.TheSealTakesHold));
@@ -159,6 +160,10 @@ public sealed partial class AmrGoraiScenario : IScenario, IStartsFromAPart
         Bar(bar, ActionId.Unenlightenment);
         clock.Add(hit, () => gorai?.Cast(AmrGoraiActions.Unenlightenment));
     }
+
+    // It stays so to the end of the fight.
+    private void ChangeTheFloor(float at) =>
+        world.Events.Add(MathF.Max(0f, clock.RunTime(at)), () => world.Map.AddEffect(MapEffect.FloorChanges, MapEffect.Floor));
 
     // Until when the Burns of a Torching Torment and of an Unenlightenment run past a later start.
     private const float FirstTormentBurnsTill = 107.67f, LastTormentBurnsTill = 245.84f, UnenlightenmentBurnsTill = 169.16f;

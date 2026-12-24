@@ -190,6 +190,50 @@ public class AmrGoraiScenarioTests
         });
     }
 
+    // After the first Unenlightenment, and at once in a run that starts past it.
+    [Test]
+    public void TheFloorChangesOnce([Values] AmrGoraiPart part)
+    {
+        var run = Play(part, Random.Shared.Next(), stopAt: 20f);
+        Assert.That(MapEffects(run, MapEffect.Floor), Is.EqualTo(new[] { (part == AmrGoraiPart.Pull ? 14.78f : 0f, MapEffect.FloorChanges) }).Using(SameBeat));
+    }
+
+    // Each set tower comes up at its own place, and goes with its burst.
+    [Test]
+    public void TheArenaShowsEverySetTower()
+    {
+        AmrGoraiState? state = null;
+        var run = Play(null, Random.Shared.Next(), probe: p => state ??= State(p));
+
+        Assert.Multiple(() =>
+        {
+            foreach (var tower in state!.FirstTowers)
+            {
+                var place = tower.Takes.Colour == AmrColour.Orange ? Corner(tower.Spot) : 4 + Array.IndexOf([new(0f, -11f), new(-11f, 0f), new(11f, 0f), new Vector2(0f, 11f)], tower.Spot);
+                var bursts = new[] { 126.50f, 132.53f, 138.55f, 144.57f }[tower.Takes.Wave];
+                foreach (var slot in new[] { MapEffect.FirstTowerIcon, MapEffect.FirstTowerCircle })
+                    Assert.That(MapEffects(run, slot + place), Has.Some.EqualTo((bursts - AmrGoraiScenario.TowersShowFor, MapEffect.Appears)).Using(SameBeat)
+                        .And.Some.EqualTo((bursts, MapEffect.Goes)).Using(SameBeat), $"{tower}");
+            }
+            foreach (var tower in state.LastTowers)
+            {
+                var isOrange = tower.Takes.Colour == AmrColour.Orange;
+                var first = tower.Takes.Wave == 0 ? isOrange ? MapEffect.InnerOrange : MapEffect.InnerBlue : isOrange ? MapEffect.CornerOrange : MapEffect.CornerBlue;
+                Assert.That(MapEffects(run, first + Corner(tower.Spot)), Is.EqualTo(new[]
+                {
+                    (tower.Takes.Wave == 0 ? 254.7f : 255.0f, MapEffect.Appears), (tower.Takes.Wave == 0 ? 267.72f : 270.22f, MapEffect.Goes),
+                }).Using(SameBeat), $"{tower}");
+            }
+        });
+
+        static int Corner(Vector2 spot) => (spot.X, spot.Y) switch { (< 0f, < 0f) => 0, (> 0f, < 0f) => 1, (< 0f, _) => 2, _ => 3 };
+    }
+
+    private static List<(float At, uint Flags)> MapEffects(Played run, int slot) => run.Rows.Where(r => r["kind"] == "map_effect" && r["id"] == $"{slot}")
+        .Select(r => (Time(r), Convert.ToUInt32(r["detail"].Split("flags=0x")[1], 16))).ToList();
+
+    private static readonly Comparison<(float At, uint Flags)> SameBeat = (one, other) => one.Flags == other.Flags && MathF.Abs(one.At - other.At) < 0.07f ? 0 : 1;
+
     // Only while he is up and the tank is in his reach.
     [Test]
     public void HeSwingsOnHisBeat()
@@ -332,10 +376,11 @@ public class AmrGoraiScenarioTests
         => Fight(MainTank, AmrGoraiPart.Thundercall).FreezeAt(89f - AmrGoraiParts.FightClock(AmrGoraiPart.Thundercall)).WithMitigationChecks()
             .ShouldKill(ActionId.TorchingTormentHit, MainTank);
 
-    // The tank's hand is orange one.
+    // The tank's hand is orange one. It stands past its tower, out of both cones.
     [Test]
     public void ATowerLeftEmptyWipesTheParty()
-        => InsideThePart(MainTank, AmrGoraiPart.FirstReincarnation, 126.2f, Vector2.Zero).ShouldKill(ActionId.OrangeDramaticBurst, All);
+        => Fight(MainTank, AmrGoraiPart.FirstReincarnation).FreezeAt(126.1f - AmrGoraiParts.FightClock(AmrGoraiPart.FirstReincarnation))
+            .At(126.2f - AmrGoraiParts.FightClock(AmrGoraiPart.FirstReincarnation), p => Stand(p, MainTank, At(p, MainTank) * 1.6f)).ShouldKill(ActionId.OrangeDramaticBurst, All);
 
     // The melee stands in it with a hand that is due in the next.
     [Test]
@@ -372,14 +417,14 @@ public class AmrGoraiScenarioTests
     // Who stands where the hit comes takes a Damage Down and nobody else does.
     private static readonly TestCaseData[] LivedThrough =
     [
-        Lived("a grown rock", PhysRangedDps, AmrGoraiPart.Pull, 47.5f, new(15f, 15f), 48.2f, AmrGoraiActions.GrownRock),
-        Lived("a red flame's line", PhysRangedDps, AmrGoraiPart.Pull, 47.5f, new(-6f, 18f), 48.2f, AmrGoraiActions.WideFireSpread),
-        Lived("a rock's ring", PhysRangedDps, AmrGoraiPart.LastSeal, 309f, new(7f, 17f), 309.6f, AmrGoraiActions.SplitRock),
-        Lived("a blue flame's line", PhysRangedDps, AmrGoraiPart.LastSeal, 309f, new(18.5f, -12.5f), 309.6f, AmrGoraiActions.SplitFireSpread),
+        Lived("a grown rock", PhysRangedDps, AmrGoraiPart.Pull, 47.5f, new(15f, 15f), 48.5f, AmrGoraiActions.GrownRock),
+        Lived("a red flame's line", PhysRangedDps, AmrGoraiPart.Pull, 47.5f, new(-6f, 18f), 48.5f, AmrGoraiActions.WideFireSpread),
+        Lived("a rock's ring", PhysRangedDps, AmrGoraiPart.LastSeal, 309f, new(8f, 17.5f), 309.9f, AmrGoraiActions.SplitRock),
+        Lived("a blue flame's line", PhysRangedDps, AmrGoraiPart.LastSeal, 309f, new(17.5f, 2.5f), 309.9f, AmrGoraiActions.SplitFireSpread),
         Lived("the shrunken ball's shock", PhysRangedDps, AmrGoraiPart.Thundercall, 83.5f, new(-14f, -19f), 84.5f, AmrGoraiActions.SmallShock),
         Lived("a ball's shock", PhysRangedDps, AmrGoraiPart.Thundercall, 83.5f, new(19f, 15f), 84.5f, AmrGoraiActions.LargeShock),
         Lived("a bolt", PhysRangedDps, AmrGoraiPart.CloudToGround, 178.4f, new(6f, 0f), 179.9f, AmrGoraiActions.FirstBolt),
-        Lived("a bolt further on", PhysRangedDps, AmrGoraiPart.CloudToGround, 179.4f, new(-19f, 1f), 180.7f, AmrGoraiActions.NextBolt),
+        Lived("a bolt further on", PhysRangedDps, AmrGoraiPart.CloudToGround, 179.4f, new(-16f, 15f), 180.7f, AmrGoraiActions.NextBolt),
     ];
 
     private static TestCaseData Lived(string name, PartyRole player, AmrGoraiPart part, float at, Vector2 to, float until, EnemyAction action)
@@ -394,9 +439,9 @@ public class AmrGoraiScenarioTests
     public void AFlickeringLineLeavesADamageDown()
     {
         var starts = AmrGoraiParts.FightClock(AmrGoraiPart.LastReincarnation);
-        var run = Play(AmrGoraiPart.LastReincarnation, Random.Shared.Next(), Rolled, PhysRangedDps, [new Takeover(272.2f - starts, null)], 273.3f - starts, passes: false, probe: p =>
+        var run = Play(AmrGoraiPart.LastReincarnation, Random.Shared.Next(), Rolled, PhysRangedDps, [new Takeover(271.8f - starts, null)], 273.8f - starts, passes: false, probe: p =>
         {
-            if (!p.Crossed(272.3f - starts)) return;
+            if (!p.Crossed(271.9f - starts)) return;
             var lines = State(p).Flicker.FirstLines;
             Stand(p, PhysRangedDps, new[] { -12.5f, -7.5f, -2.5f, 2.5f, 7.5f, 12.5f }.SelectMany(x => new[] { -12.5f, -7.5f, -2.5f, 2.5f, 7.5f, 12.5f }.Select(z => new Vector2(x, z)))
                 .First(spot => lines.Count(line => MathF.Abs(MathF.Abs(MathF.Cos(line.Rotation)) > 0.5f ? spot.X - line.Position.X : spot.Y - line.Position.Z) < 2.5f) == 1));
@@ -412,7 +457,7 @@ public class AmrGoraiScenarioTests
         Assert.That(run.Failures, Is.EqualTo(new[] { $"{SettingsGrid.RoleLabel(player, PartySeats.Light)}: {action.DeathExplanation}" }));
     }
 
-    // Seven yalms from the middle and more, Fighting Spirits throws a player into the fire round the floor.
+    // From more than four yalms off the middle it ends in the fire round the floor.
     [Test]
     public void FightingSpiritsThrowsSixteenYalms([Values(3f, 6f)] float from)
     {
@@ -421,7 +466,7 @@ public class AmrGoraiScenarioTests
         var run = Play(AmrGoraiPart.FightingSpirits, Random.Shared.Next(), Rolled, PhysRangedDps, [new Takeover(201f - starts, new(from, 0f))], 204.5f - starts, passes: from < 4f,
             probe: p => { if (p.Crossed(204.4f - starts)) landed = At(p, PhysRangedDps); });
 
-        Assert.That(landed.X, Is.EqualTo(MathF.Min(from + AmrGoraiActions.FightingSpiritsThrows, 20.4f)).Within(0.5f));
+        Assert.That(landed.X, Is.EqualTo(from + AmrGoraiActions.FightingSpiritsThrows).Within(0.1f));
         Assert.That(run.Failures, Is.EqualTo(from < 4f ? [] : new[] { "Ranged: burned in the fire round the floor" }));
     }
 

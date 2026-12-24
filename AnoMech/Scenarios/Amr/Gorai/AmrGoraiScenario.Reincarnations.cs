@@ -39,11 +39,11 @@ public sealed partial class AmrGoraiScenario
         for (var wave = 0; wave < FirstBursts.Length; wave++)
         {
             var towers = state.FirstTowers.Where(tower => tower.Takes.Wave == wave).ToList();
-            clock.Add(FirstBursts[wave] - TowersShowFor, () => Show(towers, ArenaSlot.Appears));
+            clock.Add(FirstBursts[wave] - TowersShowFor, () => Show(towers, MapEffect.Appears));
             clock.Add(Purgations[wave], PointedPurgation);
             clock.Add(FirstBursts[wave], () =>
             {
-                Show(towers, ArenaSlot.Goes);
+                Show(towers, MapEffect.Goes);
                 Burst(towers);
             });
         }
@@ -74,14 +74,14 @@ public sealed partial class AmrGoraiScenario
         foreach (var tower in towers)
         {
             var place = tower.Takes.Colour == AmrColour.Orange ? Corner(tower.Spot) : 4 + Side(tower.Spot);
-            world.Map.AddEffect(beat, (byte)(ArenaSlot.FirstTowerIcon + place));
-            world.Map.AddEffect(beat, (byte)(ArenaSlot.FirstTowerCircle + place));
+            world.Map.AddEffect(beat, (byte)(MapEffect.FirstTowerIcon + place));
+            world.Map.AddEffect(beat, (byte)(MapEffect.FirstTowerCircle + place));
         }
     }
 
     private void ShowSetTowers(int wave, uint beat)
     {
-        var (orange, blue) = wave == 0 ? (ArenaSlot.InnerOrange, ArenaSlot.InnerBlue) : (ArenaSlot.CornerOrange, ArenaSlot.CornerBlue);
+        var (orange, blue) = wave == 0 ? (MapEffect.InnerOrange, MapEffect.InnerBlue) : (MapEffect.CornerOrange, MapEffect.CornerBlue);
         foreach (var tower in SetTowers(wave))
             world.Map.AddEffect(beat, (byte)((tower.Takes.Colour == AmrColour.Orange ? orange : blue) + Corner(tower.Spot)));
     }
@@ -138,8 +138,8 @@ public sealed partial class AmrGoraiScenario
         });
         Bar(248.68f, ActionId.MalformedPrayer);
         // UNVERIFIED: when each four show.
-        clock.Add(254.7f, () => ShowSetTowers(0, ArenaSlot.Appears));
-        clock.Add(255.0f, () => ShowSetTowers(1, ArenaSlot.Appears));
+        clock.Add(254.7f, () => ShowSetTowers(0, MapEffect.Appears));
+        clock.Add(255.0f, () => ShowSetTowers(1, MapEffect.Appears));
         Bar(262.85f, ActionId.FlickeringFlame);
         var dropped = new List<SimEventObject?>();
         clock.Add(263.00f, () => dropped.AddRange(DropTowers()));
@@ -148,7 +148,7 @@ public sealed partial class AmrGoraiScenario
             var set = wave;
             clock.Add(LastBursts[set], () =>
             {
-                ShowSetTowers(set, ArenaSlot.Goes);
+                ShowSetTowers(set, MapEffect.Goes);
                 Burst(SetTowers(set));
             });
         }

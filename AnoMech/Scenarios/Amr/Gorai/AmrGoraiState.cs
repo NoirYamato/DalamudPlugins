@@ -75,7 +75,8 @@ public sealed class AmrGoraiState
 
         // The two seals never bring the same rocks. UNVERIFIED: that each other layout is as likely.
         var others = Enum.GetValues<AmrRocks>().Where(rocks => rocks != FirstSeal.Rocks).ToList();
-        LastSeal = Seal(rng, party, overrides.LastRocks ?? others[rng.Next(others.Count)], overrides.LastBallad, overrides.LastSparks);
+        var lastRocks = others[rng.Next(others.Count)];
+        LastSeal = Seal(rng, party, overrides.LastRocks ?? lastRocks, overrides.LastBallad, overrides.LastSparks);
     }
 
     private static AmrSeal Seal(Rng rng, SimParty party, AmrRocks? rocks, AmrBallad? ballad, PerRoleSetting<AmrSpark> sparks) =>
@@ -167,16 +168,16 @@ public sealed class AmrGoraiState
         [AmrHandsMix.Half] = Enum.GetValues<AmrLastHand>(),
     };
 
-    // How many may hold each hand under a mix, or under either.
-    public static IEnumerable<(AmrLastHand Hand, int Held)> LastHandsHeldBy(AmrHandsMix? mix) => Enum.GetValues<AmrLastHand>()
-        .Select(hand => (hand, Mixes.Where(one => mix is null || one.Key == mix).Max(one => one.Value.Count(held => held == hand))));
+    // Whether these can be held at once under a mix, or under either.
+    public static bool Deals(AmrHandsMix? mix, IReadOnlyCollection<AmrLastHand> hands) => Mixes.Any(one => (mix is null || one.Key == mix)
+        && hands.Distinct().All(hand => one.Value.Count(held => held == hand) >= hands.Count(held => held == hand)));
 
     private static IReadOnlyDictionary<PartyRole, AmrLastHand> RollLastHands(Rng rng, SimParty party, AmrGoraiStateOverrides overrides)
     {
         var picks = overrides.LastHands.Resolve(party);
-        var mix = rng.NextValue<AmrHandsMix>();
-        if (overrides.LastHandsMix is { } picked) mix = picked;
-        else if (picks.Any(pick => !Mixes[mix].Contains(pick.Value))) mix = AmrHandsMix.Half;
+        var rolled = rng.NextValue<AmrHandsMix>();
+        var held = picks.Select(pick => pick.Value).ToList();
+        var mix = overrides.LastHandsMix ?? (Deals(rolled, held) ? rolled : Enum.GetValues<AmrHandsMix>().Where(one => Deals(one, held)).Append(rolled).First());
         return SeatDeal.Of(rng, party.Seats, Mixes[mix], picks);
     }
 

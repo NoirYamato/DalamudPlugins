@@ -125,9 +125,12 @@ public static class AmrGoraiConstants
         public const uint FirstNumber = 336;
     }
 
-    // UNVERIFIED: every slot and beat of the towers.
-    public static class ArenaSlot
+    // UNVERIFIED: every slot and beat, the floor's and the towers'.
+    public static class MapEffect
     {
+        public const byte Floor = 0x02;
+        public const uint FloorChanges = 0x00020001;
+
         public const uint Appears = 0x00020001;
         public const uint Goes = 0x00080004;
         // Blue and orange together: north-west, north-east, south-west, south-east, north, west, east, south.

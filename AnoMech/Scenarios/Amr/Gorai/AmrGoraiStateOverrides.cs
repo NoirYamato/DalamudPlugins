@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using AnoMech.Core.Game.Party;
 
 namespace AnoMech.Scenarios.Amr.Gorai;
@@ -62,6 +63,9 @@ public sealed class AmrGoraiStateOverrides
     public SettingsConflicts Validate()
     {
         var conflicts = new SettingsConflicts();
+        var lastHands = PerRole.SeatsActive ? PartySeats.Light.Roles.Select(role => LastHands[role]) : [LastHands.Mine];
+        if (!AmrGoraiState.Deals(LastHandsMix, lastHands.OfType<AmrLastHand>().ToList()))
+            conflicts.Add("No roll deals those last hands: full mixed has two players on each of its two, half mixed one player on each of all four.");
         if (!PerRole.SeatsActive) return conflicts;
         foreach (var (sparks, what) in new[] { (FirstSparks, "the first seal"), (LaterSparks, "Cloud to Ground"), (LastSparks, "the last seal") })
         {
@@ -72,8 +76,6 @@ public sealed class AmrGoraiStateOverrides
             conflicts.AtMost(1, FirstHands.Held(PartySeats.Light, hand), "the same hands at the first Reincarnation");
         foreach (var number in Enum.GetValues<AmrNumber>())
             conflicts.AtMost(1, Numbers.Held(PartySeats.Light, number), $"number {(int)number + 1}");
-        foreach (var (hand, held) in AmrGoraiState.LastHandsHeldBy(LastHandsMix))
-            conflicts.AtMost(held, LastHands.Held(PartySeats.Light, hand), "the same hands at the last Reincarnation");
         return conflicts;
     }
 }
