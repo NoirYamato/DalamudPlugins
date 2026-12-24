@@ -483,6 +483,7 @@ public class DsrP7DragonKingScenarioTests
     public void ABaiterWhoHoldsTheVulnerabilityAlreadyIsStoodInFor()
     {
         List<PartyRole> before = [], after = [];
+        IReadOnlyList<string> chat = [];
         var run = ScenarioRun.Execute(typeof(DsrP7DragonKingScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
         {
             PlayerRole = MeleeDpsA,
@@ -492,7 +493,7 @@ public class DsrP7DragonKingScenarioTests
             Probe = p =>
             {
                 if (p.Crossed(19.8f - WholeStartsAt)) before = Hit(p);
-                if (p.Crossed(23.8f - WholeStartsAt)) after = Hit(p);
+                if (p.Crossed(23.8f - WholeStartsAt)) (after, chat) = (Hit(p), p.Chat.ToList());
             },
         });
 
@@ -501,6 +502,7 @@ public class DsrP7DragonKingScenarioTests
         {
             Assert.That(before, Does.Contain(MeleeDpsB));
             Assert.That(after.Except(before), Is.EqualTo(new[] { PhysRangedDps }));
+            Assert.That(chat.Count(line => line.Contains("This Trinity was")), Is.EqualTo(1));
         });
 
         static List<PartyRole> Hit(ScenarioProbe p) => [.. PerRole.All.Where(seat => p.Member(seat)!.HasStatus(StatusId.PhysicalVulnerabilityUp))];

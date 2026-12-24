@@ -230,17 +230,19 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
     {
         if (thordan is not { } boss || enmity is null) return;
         var nearest = world.Party.Find.Closest(boss.Position);
+        TellWhoTookAnothersBait(DsrP7DragonKingState.Baiter(trinity), nearest);
         (EnemyAction Hit, SimCharacter? On)[] hits =
             [(Actions.TrinityDark, enmity.First), (Actions.TrinityLight, enmity.Second), (Actions.TrinityNearest(DsrP7DragonKingState.Baiter(trinity)), nearest)];
         foreach (var (hit, on) in hits)
             if (on is not null) boss.CastFromHelper(hit, on, at: on.Placement());
-        TellWhoTookAnothersBait(DsrP7DragonKingState.Baiter(trinity), nearest);
     }
 
-    // The death it ends in comes a Trinity or more later. One whose turn it was but who is down passes it on.
+    // The death it ends in comes a Trinity or more later. One whose turn it was but who is down, or vulnerable from another's,
+    // passes it on.
     private void TellWhoTookAnothersBait(PartyRole whose, SimCharacter? took)
     {
-        if (took is not ISimPartyMember { Role: var role } || role == whose || world.Party.Living(whose) is null) return;
+        if (took is not ISimPartyMember { Role: var role } || role == whose) return;
+        if (world.Party.Living(whose) is not { } due || due.HasStatus(StatusId.PhysicalVulnerabilityUp)) return;
         world.Announce($"This Trinity was {SettingsGrid.RoleLabel(whose)}'s to take, as the one closest to him; {SettingsGrid.RoleLabel(role)} stood closer and took it.");
     }
 
