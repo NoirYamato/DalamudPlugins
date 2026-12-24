@@ -240,7 +240,7 @@ change:
   (`Core/Game/Party/PartySeats.cs`) through upstream's roster, party, rolls and strat moves, `RectangleArena`,
   `Scenarios/BossRoom.cs`, the menu by kind and duty and the light Role pick in `MainWindow`, and the move between a
   dungeon's rooms in `RunController`; and their fights, so far Another Sil'dihn Subterrane's Silkie, Gladiator and
-  Zeless Gah (below), in `Scenarios/Ass/`;
+  Zeless Gah (below), in `Scenarios/Ass/`, and Another Mount Rokkon's Gorai (below), in `Scenarios/Amr/`;
 - the spoken lines (below): in upstream's `IInstanceContentDirector` and what stands behind it (`InstanceContentDirector.cs`,
   `InstanceContentDirectorHelper.cs`, `PacketDispatcherPointers.cs`, `MapController.BattleTalk`), a battle talk's
   `BattleTalkStyle` and `NpcYell`, whose print is `NpcYellHelper.cs`; and in multiplayer `BattleTalkPacket`'s style and
@@ -546,14 +546,15 @@ detached worktree.
     17 minutes past the others at 0.5.2.17); keep `[Explicit]` tests out of every bucket, since a filter that selects
     one can run it.
   - The catalog's sunny days are split by family: `catalog-top`, `catalog-dmu`, `catalog-fru`, `catalog-tea`,
-    `catalog-uwu`, `catalog-ucob`, `catalog-dsr` and `catalog-ass`. `catalog-other` is for a family without one, the empty rooms now, so its 0 s
-    leaves it to the rest. TOP's and TEA's phases have a bucket or more for each human suite, the Wormhole's included
+    `catalog-uwu`, `catalog-ucob`, `catalog-dsr`, `catalog-ass` and `catalog-amr`. `catalog-other` is for a family
+    without one, the empty rooms now, so its 0 s leaves it to the rest. TOP's and TEA's phases have a bucket or more for
+    each human suite, the Wormhole's included
     (`tea-p3-wormhole-human`), and most have one for their other classes. UWU's tests have `uwu-p4-human` (Ultima's
     human suite), `uwu-human` (the other primals') and `uwu` (every other `Uwu*` class), UCoB's `ucob`, FRU's `fru`
     (upstream's drills' and NoirMech's phases') and DMU's `dmu` (every `Umad*` class). DSR's have `dsr-p1-human` to
     `dsr-p7-human` and `dsr-rewind-human`, a phase's human suite each, and `dsr`, every other `Dsr*` class. ASS's have one for
-    each boss's human suite (`ass-silkie-human` and the like) and `ass`, every other `Ass*` class. The tests
-    that play every fight's scenarios aren't split by fight: `pause`, `peer-parity`, `debug-bot-replay`, and in the
+    each boss's human suite (`ass-silkie-human` and the like) and `ass`, every other `Ass*` class; AMR's go the same way.
+    The tests that play every fight's scenarios aren't split by fight: `pause`, `peer-parity`, `debug-bot-replay`, and in the
     rest `StratLintTests`, `StartFromTests`, `ShownEnemiesTests`, `FallingBehindTests` and `ResultMarkTests`.
     Upstream's ignored `LinkInterruptionTests` (Merging) fall to the rest too, skipped.
   - A bucket that carries a phase stays out of any other phase's run (what that run wants of it, as a DSR phase does
@@ -1001,7 +1002,7 @@ says what it puts in place.
   statuses and stacks, the enemies up, where they stand and what they carry, tethers, the floor).
 - They are TOP P1 Omega, P2 Omega-M and Omega-F, P3 Omega Reconfigured, P5 Run: Dynamis and P6 Alpha Omega (the
   Gauntlet), every DSR phase and its Rewind, every TEA phase (Living Liquid with Limit Cut, BJCC, Alexander Prime,
-  Perfect Alexander), every UWU, UCoB, DMU and FRU phase, and ASS's Silkie, Gladiator and Zeless Gah.
+  Perfect Alexander), every UWU, UCoB, DMU and FRU phase, ASS's Silkie, Gladiator and Zeless Gah, and AMR's Gorai.
 - A status carried into a later start runs from when it shows: one an action puts on as its bar releases (a buster's
   vulnerability) from the release (`EnemyAction.ReleasesAfter`), one its hit's effect result shows
   (`atImpact`, UCoB P2's Fire and Ice) from the resolve plus the impact delay. Timed from the hit instead,
@@ -1397,6 +1398,44 @@ clears. One strat, EU/NA `Party finder` (`AssZelessGahPartyFinderAi`, https://pa
 - In-game checks owed: the portals and their arrows, the wires' and the rods' colours and numbers, the numbers and Flames over the
   players, the lasers before and after they light, the carries and the stun, the jumps, the cones' and the fonts' omens, the
   edge's Burns, his warps and the room's music.
+
+## AMR Gorai
+`Scenarios/Amr/Gorai/`, "Gorai the Uncaged", in `AmrZone.GoraisRoom` (territory 1156, 40 by 40; UNVERIFIED until seen in game):
+the whole fight from the pull to the last Unenlightenment before the enrage in seven parts (`AmrGoraiParts`, Start from), on the
+fight's clock from the pull. Savage's ids and timings, the medians of ten public clears. Two `Party finder` strats on one base
+(`AmrGoraiPartyFinderAi`, both Reincarnations in its `.Reincarnations.cs`): EU (https://raidplan.io/plan/JskbCtbstgovJQu6), the
+default, and NA (https://pastebin.com/wZups8t2). They part at Fighting Spirits' numbers alone. Party-only, no solo or multiplayer;
+the enrage isn't played.
+- A seal (`AmrSeal`): six rocks in one of four layouts, a red ballad (big rocks, one wide line a flame) or a blue one (rings, two
+  narrow lines), and a stack on two of the four. The two seals never have the same rocks. Each leaves two open corners across from
+  each other, a pair and a stack in each.
+- The first towers (`AmrFirstHand`): a colour and a turn for each, a second tower two turns on in the other colour, and a tether
+  on the two who don't soak, which goes to whoever stands in its way. Its cone leaves the vulnerability a tower kills on, 0.1 s
+  before the towers go off, so a cone over a tower kills. An empty tower wipes, and so does one a hand not due stands in alone.
+- The last towers: half the room is one colour's. Each drops a tower of its first colour on the other half, and takes an inner, a
+  corner and a dropped one on its own, with the walls' lines right behind them (`AmrFlicker`). Two dropped towers within 8 y of
+  each other wipe the party (UNVERIFIED).
+- Fighting Spirits throws everyone 16 y, so EU's number one, by the middle, needs its knockback immunity. He jumps at one to four
+  and the middle, and his cross is turned the way he jumped. Out of one cross and clear of the next is 2.4 s of the 2.6 there are
+  on foot, so a player has to go at once.
+- The set towers and the floor are sent as map effects and the dropped towers as event objects, as the fight does it. The floor
+  changes once the first Unenlightenment's bar is over (14.78, UNVERIFIED), and at once in a later start.
+- The room's edge burns and doesn't kill, as at Zeless Gah's (`BossRoom.EdgeKills` false). It fails the run, as does every mistake
+  that is lived through (`Scenarios/Mistakes.cs`).
+- The bots look where a player goes. At a seal the pairs change corners with it, at Impure Purgation and the last towers they take
+  what it leaves, and at the first towers each takes the tether the player doesn't go to and passes the player's own outside its
+  holder, never between it and him.
+- UNVERIFIED besides what the code marks: when the rocks, flames, orbs and towers come and go, that the four rock layouts and the
+  two of the flickering lines are all there are, that Shock is lived through, and that he says nothing (no line is known).
+- Tests: `AmrGoraiScenarioTests` (every cast and status at its time for both strats, the map effects, each later start against the
+  whole fight, one mistake at a time), `AmrGoraiStateTests`, `AmrGoraiPartyFinderAiTests` (each strat's numbers, and the bots
+  beside a player who takes another's place) and the human suite `AmrGoraiPartyFinderHumanTests` on `AmrGoraiHuman` (every seat,
+  walking or sprinting, up to half a second late but a quarter at the crosses, on its spots or a yalm off where there is room;
+  every seal, lone ball, hand, set of lanes and number). It works out what is clear with geometry of its own. `HumanSeeds` (6)
+  asks for more. Gate buckets `amr-gorai-human`, `amr` and `catalog-amr`.
+- In-game checks owed: the room, its floor's change and its music, the rocks and the flames in either colour, the orbs and the
+  shrunk one, the hands over the players, the towers' looks and when they show, the tethers, the exaflares' arrows, the numbers
+  and his jumps, the lines from the walls, the edge's Burns and the statuses' icons.
 
 ## The fight so far
 Whatever follows a fight by its actors, a plugin the player runs beside NoirMech, starts at the pull, so it saw nothing in a run

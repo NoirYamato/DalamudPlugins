@@ -17,7 +17,7 @@ public abstract partial class AmrGoraiPartyFinderAi
     private const float GoesRoundHimAt = 4.5f;
     private const float PassesOutsideBy = 1.5f, StepsOutsideBy = 0.35f, KeepsOutsideWithin = 1f;
     private const float TakesATetherFrom = 3.5f, TakesATetherTo = 9f;
-    private const float InsideTheHolder = 1.5f;
+    private const float InsideTheHolder = 1.5f, StepsOverItsLine = 0.2f;
     private const float StepsRoundHimBy = MathF.PI / 4f;
     private const float ConesNeedApart = MathF.PI / 4f - 0.05f;
 
@@ -95,7 +95,8 @@ public abstract partial class AmrGoraiPartyFinderAi
         var beam = AwayFrom(from, holder, otherwise: South);
         var most = MathF.Max(1f, MathF.Min(TakesATetherTo, Vector2.Distance(from, holder) - InsideTheHolder));
         var along = Math.Clamp(Vector2.Dot(SpotOf(taker) - from, beam), MathF.Min(TakesATetherFrom, most), most);
-        return from + beam * along;
+        var onItsLine = from + beam * along;
+        return onItsLine + AwayFrom(SpotOf(taker), onItsLine, otherwise: Vector2.Zero, StepsOverItsLine) * StepsOverItsLine;
     }
 
     private Vector2 RoundHim(PartyRole taker, Vector2 to, IEnumerable<Vector2> pastNoneOf)

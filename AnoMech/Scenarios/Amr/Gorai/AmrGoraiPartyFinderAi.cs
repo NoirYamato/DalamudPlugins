@@ -74,10 +74,10 @@ public abstract partial class AmrGoraiPartyFinderAi : IScenarioAi<AmrGoraiState>
 
     private Vector2 Himself => state.Gorai?.Position.Flat() ?? Vector2.Zero;
 
-    private static Vector2 AwayFrom(Vector2 from, Vector2 to, Vector2 otherwise)
+    private static Vector2 AwayFrom(Vector2 from, Vector2 to, Vector2 otherwise, float unlessWithin = StandsOnASide)
     {
         var way = to - from;
-        return way.Length() < StandsOnASide ? otherwise : Vector2.Normalize(way);
+        return way.Length() < unlessWithin ? otherwise : Vector2.Normalize(way);
     }
 
     private static float Bearing(Vector2 way) => MathF.Atan2(way.X, way.Y);
