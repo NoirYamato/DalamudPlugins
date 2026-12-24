@@ -310,6 +310,7 @@ change:
   Run: Dynamis) kept in a setup or sent to peers failed the whole scenario's settings as they were read;
 - upstream's `ScenarioSettingsSync` leaves out only the rows it can't read, not the whole scenario's settings (Setup
   memory and Rotate);
+- in upstream's `SimEventObject`, `FadeAway`, a fade that also takes the object off (What a hit shows before it lands);
 - in upstream's `SimEnemy`, a target or a `SetTargetable` given before the client has the enemy, or the target, goes out
   once it does (Sent before a spawn lands, below);
 - `Core/Game/FightSoFar.cs` and each family's `<Family>FightSoFar.cs` (The fight so far, below), what a later phase's start
@@ -1587,8 +1588,8 @@ agree with where we hit (every fight checked on 2026-12-24).
   Gladiator's halves, DMU P2's wings). `AreaSpec.Rotation` turns the area alone, for the few whose cast keeps the facing
   (FRU Twin Stillness' rear half, the line a dash leaves behind it).
 - A line through its caster is cast from there with `AreaSpec.StartsBehind`, not from its far end.
-- An event object that has gone off is despawned once it has faded: `SimEventObject.FadeOut` alone leaves it standing, and the
-  next set is read with it. A `SimEnemy` leaves by itself.
+- An event object that has gone off goes with `SimEventObject.FadeAway`: `FadeOut` alone leaves it standing unseen, and the next
+  set is read with it. A `SimEnemy` leaves by itself.
 - What goes off one after another is spawned in that order. Two that spawn on one frame reach the client in either.
 - `CastRows.TurnedFromTheFacing` gives a test how far each cast went out from its caster's facing.
 

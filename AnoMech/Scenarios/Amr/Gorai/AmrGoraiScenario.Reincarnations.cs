@@ -174,7 +174,7 @@ public sealed partial class AmrGoraiScenario
         clock.Add(LastBursts[2], () =>
         {
             Burst(state.DroppedTowers);
-            dropped.ForEach(prop => prop?.FadeOut());
+            dropped.ForEach(prop => prop?.FadeAway());
         });
     }
 
