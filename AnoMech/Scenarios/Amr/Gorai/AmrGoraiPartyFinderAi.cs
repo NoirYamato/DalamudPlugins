@@ -26,6 +26,7 @@ public abstract partial class AmrGoraiPartyFinderAi : IScenarioAi<AmrGoraiState>
     private const float ConeMargin = 1.5f;
     private const float ShockMargin = 0.3f;
     private const float StandsOnASide = 2.5f;
+    private const float HasMadeForIt = 8f;
     private const float HammerIsDown = 79.9f;
 
     private static readonly float[] AheadOfTheHealer = [1.2f, 0.8f, 0.5f];
@@ -85,8 +86,17 @@ public abstract partial class AmrGoraiPartyFinderAi : IScenarioAi<AmrGoraiState>
 
     private void Seal(AmrSeal seal, float ballad, float goesOff)
     {
-        moves.Move(ballad + 0.5f, () => InTheOpenCorners(seal));
-        clock.Every(0.5f, ballad + 2f, goesOff - 0.4f, () => looks.Send(InTheOpenCorners(seal)));
+        var humanStood = Vector2.Zero;
+        clock.Add(ballad, () => humanStood = HumansSpot ?? Vector2.Zero);
+        moves.Move(ballad + 0.5f, () => InTheOpenCorners(seal, humanStood));
+        clock.Every(0.5f, ballad + 1.5f, goesOff - 0.4f, () => looks.Send(InTheOpenCorners(seal, humanStood)));
+    }
+
+    private bool HumanGoesTo(Vector2 other, Vector2 ratherThan, Vector2 from)
+    {
+        if (HumansSpot is not { } at) return false;
+        float Nearer(Vector2 spot) => Vector2.Distance(spot, ratherThan) - Vector2.Distance(spot, other);
+        return Nearer(at) > other.Length() || Nearer(at) > Nearer(from) + HasMadeForIt;
     }
 
     private static Vector2 NorthernOpenCorner(AmrSeal seal)
@@ -105,14 +115,13 @@ public abstract partial class AmrGoraiPartyFinderAi : IScenarioAi<AmrGoraiState>
         return mirrored ? spot with { X = -spot.X } : spot;
     }
 
-    private IAiMove InTheOpenCorners(AmrSeal seal)
+    private IAiMove InTheOpenCorners(AmrSeal seal, Vector2 humanStood)
     {
         var north = NorthernOpenCorner(seal);
         PartyRole[] northern = StacksAreInOnePair(seal.Stacks, [PartyRole.MainTank, PartyRole.MeleeDpsA])
             ? [PartyRole.MainTank, PartyRole.PhysRangedDps]
             : [PartyRole.MainTank, PartyRole.MeleeDpsA];
-        if (world.Party.FirstHuman is { } human && HumansSpot is { } at
-            && Vector2.Distance(at, northern.Contains(human) ? -north : north) < Vector2.Distance(at, northern.Contains(human) ? north : -north) - north.Length())
+        if (world.Party.FirstHuman is { } human && HumanGoesTo(northern.Contains(human) ? -north : north, ratherThan: northern.Contains(human) ? north : -north, humanStood))
             north = -north;
         return AiMove.BySeat(role => (northern.Contains(role) ? north : -north)
             + (role is PartyRole.MainTank or PartyRole.RegenHealer ? West : East) * BesideEachOther);

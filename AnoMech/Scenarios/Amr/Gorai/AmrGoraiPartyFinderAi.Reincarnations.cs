@@ -14,6 +14,8 @@ public abstract partial class AmrGoraiPartyFinderAi
 {
     private const float LooksEvery = 0.3f;
     private const float HoldsATetherAt = 7f;
+    private const float GoesRoundHimAt = 4.5f;
+    private const float PassesOutsideBy = 1.5f, StepsOutsideBy = 0.35f, KeepsOutsideWithin = 1f;
     private const float TakesATetherFrom = 3.5f, TakesATetherTo = 9f;
     private const float InsideTheHolder = 1.5f;
     private const float StepsRoundHimBy = MathF.PI / 4f;
@@ -40,7 +42,11 @@ public abstract partial class AmrGoraiPartyFinderAi
         var soakers = state.FirstHands.Where(held => WaveOf(held.Value, one => one == wave) == wave).Select(held => held.Key).ToList();
         var takers = state.FirstHands.Keys.Except(soakers).ToList();
         var spots = soakers.ToDictionary(role => role, role => TowerOf(role, wave).Spot);
-        foreach (var (taker, holder) in WhoTakesFromWhom(takers)) spots[taker] = RoundHim(taker, OnTheWay(taker, holder), takers.Where(HoldsATether).Select(SpotOf));
+        var taking = WhoTakesFromWhom(takers);
+        foreach (var (taker, holder) in taking)
+            spots[taker] = HumansTether(besides: taker, takers, taking) is { } theirs
+                ? OutsideOf(theirs, taker, OnTheWay(taker, holder))
+                : RoundHim(taker, OnTheWay(taker, holder), takers.Where(HoldsATether).Select(SpotOf));
         foreach (var taker in takers.Where(role => !spots.ContainsKey(role)))
             if (WhereItHolds(taker, wave, soakers, takers, spots) is { } spot) spots[taker] = spot;
         return AiMove.BySeat(role => spots.TryGetValue(role, out var spot) ? spot : (Vector2?)null);
@@ -75,6 +81,12 @@ public abstract partial class AmrGoraiPartyFinderAi
         return taking;
     }
 
+    private Vector2? HumansTether(PartyRole besides, List<PartyRole> takers, Dictionary<PartyRole, Vector2> taking)
+    {
+        if (world.Party.FirstHuman is not { } human || human == besides || !takers.Contains(human)) return null;
+        return HoldsATether(human) ? SpotOf(human) : taking.TryGetValue(human, out var theirs) ? theirs : null;
+    }
+
     private float HowFar(PartyRole taker, Vector2 holder) => Vector2.Distance(SpotOf(taker), OnTheWay(taker, holder));
 
     private Vector2 OnTheWay(PartyRole taker, Vector2 holder)
@@ -93,7 +105,21 @@ public abstract partial class AmrGoraiPartyFinderAi
         var tethered = pastNoneOf.Select(spot => spot - Himself).ToList();
         if (tethered.Count == 0) return to;
         var way = tethered.Any(spot => AngleOnTo(from, spot) < AngleOnTo(from, to - Himself)) ? -1f : 1f;
-        return Himself + Turned(Vector2.Normalize(from), way * StepsRoundHimBy) * HoldsATetherAt;
+        return Himself + Turned(Vector2.Normalize(from), way * StepsRoundHimBy) * GoesRoundHimAt;
+    }
+
+    private Vector2 OutsideOf(Vector2 humansTether, PartyRole taker, Vector2 to)
+    {
+        var from = SpotOf(taker) - Himself;
+        if (from.Length() < StandsOnASide) return to;
+        var outside = Vector2.Distance(humansTether, Himself) + PassesOutsideBy;
+        var (on, tetherOn) = (AngleOnTo(from, to - Himself), AngleOnTo(from, humansTether - Himself));
+        var (radius, back) = tetherOn < on ? (outside, GoesRoundHimAt) : (GoesRoundHimAt, outside);
+        var turn = on * radius <= (MathF.Tau - on) * back ? on : on - MathF.Tau;
+        var isBeside = Apart(from, humansTether - Himself) < KeepsOutsideWithin;
+        var step = isBeside ? StepsOutsideBy : StepsRoundHimBy;
+        if (MathF.Abs(turn) < step) return to;
+        return Himself + Turned(Vector2.Normalize(from), MathF.Sign(turn) * step) * (isBeside ? outside : GoesRoundHimAt);
     }
 
     private static float AngleOnTo(Vector2 from, Vector2 to)

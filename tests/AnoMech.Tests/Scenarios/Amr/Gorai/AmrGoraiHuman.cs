@@ -11,10 +11,9 @@ using static AnoMech.Scenarios.Amr.Gorai.AmrGoraiConstants;
 namespace AnoMech.Tests;
 
 // How a scripted human plays its seat against Gorai: the strat it plays, its pace, how late it reacts to what it sees and how far off
-// its spots it stands, toward `AsideBearing`, where there is room for it. A contrary one takes the other side wherever two are as good,
-// and `KeepsItsFooting` is whether number one of the EU strat has its anti-knockback for Fighting Spirits.
+// its spots it stands, toward `AsideBearing`, where there is room for it. A contrary one takes the other side wherever two are as good.
 internal sealed record AmrGoraiHumanPlay(PartyRole Seat, int Strat, AssHumanPace Pace, float Late, float Aside = 0f, float AsideBearing = 0f,
-    bool IsContrary = false, bool KeepsItsFooting = true)
+    bool IsContrary = false)
 {
     public bool IsEu => Strat == 0;
 }
@@ -38,14 +37,18 @@ internal sealed class AmrGoraiHuman
 
     private AmrGoraiHuman(AmrGoraiHumanPlay play) => this.play = play;
 
-    public static ScenarioRun Play(AmrGoraiHumanPlay play, int seed, Action<AmrGoraiStateOverrides>? pin = null)
-        => ScenarioRun.Execute(typeof(AmrGoraiScenario), play.Strat, seed, new ScenarioRunOptions
+    public static ScenarioRun Play(AmrGoraiHumanPlay play, int seed, Action<AmrGoraiStateOverrides>? pin = null, float? stopAt = null, Action<ScenarioProbe>? look = null)
+    {
+        var human = new AmrGoraiHuman(play);
+        return ScenarioRun.Execute(typeof(AmrGoraiScenario), play.Strat, seed, new ScenarioRunOptions
         {
             PlayerRole = play.Seat,
             Overrides = o => pin?.Invoke((AmrGoraiStateOverrides)o),
             Takeovers = [new Takeover(0f, null)],
-            Probe = new AmrGoraiHuman(play).Tick,
+            StopAt = stopAt,
+            Probe = look is null ? human.Tick : human.Tick + look,
         });
+    }
 
     private void Tick(ScenarioProbe p)
     {
@@ -90,11 +93,11 @@ internal sealed class AmrGoraiHuman
             < 84.5f => AtTheBalls(at),
             < 100.9f => Aside(Loose with { X = play.IsContrary && IsTheTank ? 7.5f : Loose.X, Y = play.IsContrary && IsTheTank ? 0f : Loose.Y }),
             < 117.2f => Aside(Loose),
-            < 144.6f => AtTheTowers(at, seen),
+            < 144.55f => AtTheTowers(at, seen),
             < 172.8f => Aside(Loose),
             < 186.6f => AmongTheLanes(seen),
             < 197.2f => Aside(Loose),
-            < 218.5f => WithMyNumber(seen),
+            < 218.5f => WithMyNumber(clock.Now - MathF.Min(play.Late, MostLateForTheCrosses)),
             < 255.8f => Aside(Loose),
             < 263.1f => WhereMyTowerDrops,
             < 267.8f => InMyQuarter(6.7f),
@@ -239,14 +242,25 @@ internal sealed class AmrGoraiHuman
     }
 
     // Round him rather than past his feet, where every tether runs, and not through `tether`.
+    private float goesRound;
+
     private Vector2 Round(Vector2 at, Vector2 to, Vector2? tether)
     {
         var from = at - Him;
         var turn = MathUtil.NormalizeRotation(Bearing(to - Him) - Bearing(from));
-        if (from.Length() < 2f || MathF.Abs(turn) < 0.7f) return to;
-        var way = turn < 0f ? -1f : 1f;
-        if (tether is { } held && MathUtil.NormalizeRotation(Bearing(held - Him) - Bearing(from)) * way is var on && on > 0f && on < MathF.Abs(turn)) way = -way;
-        return Him + Turned(Vector2.Normalize(from), way * 0.6f) * 7f;
+        if (from.Length() < 2f || MathF.Abs(turn) < 0.7f)
+        {
+            goesRound = 0f;
+            return to;
+        }
+        // The way it set out it goes on.
+        if (goesRound == 0f)
+        {
+            goesRound = turn < 0f ? -1f : 1f;
+            if (tether is { } held && MathUtil.NormalizeRotation(Bearing(held - Him) - Bearing(from)) * goesRound is var on && on > 0f && on < MathF.Abs(turn))
+                goesRound = -goesRound;
+        }
+        return Him + Turned(Vector2.Normalize(from), goesRound * 0.6f) * 5f;
     }
 
     // ---- Cloud to Ground
@@ -258,15 +272,18 @@ internal sealed class AmrGoraiHuman
         var isNorthern = play.Seat == RegenHealer || play.Seat == (changed ? MeleeDpsA : MainTank);
         var first = state.SpreadsGoOffFirst ? isInner ? new Vector2(7.4f, -7.3f) : new(18.7f, -7.4f) : isInner ? new(7.2f, -7.4f) : new(8.9f, -7.2f);
         var second = state.SpreadsGoOffFirst || isInner ? new Vector2(8.5f, 2.2f) : new(18f, -15.8f);
-        var spot = seen < 180.95f ? first : second;
+        // The lanes come to the wall a little later than to the middle.
+        var spot = seen < (isInner ? 180.95f : 181.15f) ? first : second;
         return Aside(state.Bolts.Turned(isNorthern ? spot : -spot), atMost: 0.6f);
     }
 
     // ---- Fighting Spirits
 
+    // Out of the next cross's way takes a walk of 2.4 s of the 2.6 there are.
+    private const float MostLateForTheCrosses = 0.25f;
     private static readonly float[] CrossesHit = [205.7f, 208.85f, 211.95f, 215.05f];
 
-    private bool NeedsItsFooting => play is { IsEu: true, KeepsItsFooting: true } && state.Numbers[play.Seat] == AmrNumber.First;
+    private bool NeedsItsFooting => play.IsEu && state.Numbers[play.Seat] == AmrNumber.First;
 
     private Vector2 WithMyNumber(float seen)
     {
@@ -274,7 +291,7 @@ internal sealed class AmrGoraiHuman
         if (seen < 202.4f)
             return Aside((play.IsEu, number) switch
             {
-                (true, AmrNumber.First) => play.KeepsItsFooting ? new(5f, 0f) : new(2.2f, 0f),
+                (true, AmrNumber.First) => new(5f, 0f),
                 (true, AmrNumber.Second) => new(6.8f, -6.8f),
                 (true, AmrNumber.Third) => new(-6.8f, -6.8f),
                 (true, _) => new(6.8f, 6.8f),
@@ -284,8 +301,7 @@ internal sealed class AmrGoraiHuman
                 _ => new(-2.4f, 0f),
             }, atMost: 0.4f);
         if (!play.IsEu && number == AmrNumber.Fourth && seen > CrossesHit[1] && seen < CrossesHit[3]) return new(-18f, 18f);
-        if (seen < CrossesHit[(int)number])
-            return play is { IsEu: true, KeepsItsFooting: false } && number == AmrNumber.First ? new(6f, 0f) : Flat(probe.Member(play.Seat)!.Position);
+        if (seen < CrossesHit[(int)number]) return Flat(probe.Member(play.Seat)!.Position);
         return (play.IsEu, number) switch
         {
             (true, AmrNumber.First) => new(18.5f, 1f),
