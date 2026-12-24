@@ -37,7 +37,6 @@ public abstract partial class AmrShishioPartyFinderAi
     ];
 
     private const int Rounds = 3, WaysWorthALook = 24;
-    public static readonly List<double> Took = [];
     private static readonly Vector2[] ShortSteps = [.. Enumerable.Range(0, 8).SelectMany(way => new[] { Bearing(way * 45f) * 4f, Bearing(way * 45f) * 8f })];
     private const float EarlyAtTheCorner = 2f, InsideTheTower = 1.5f;
     private static readonly Vector2 FarAway = new(0f, 100f);
@@ -97,13 +96,6 @@ public abstract partial class AmrShishioPartyFinderAi
     private Vector2 InAWhile(PartyRole role, Vector2 from, float seconds) => humans.TryGetValue(role, out var human) ? from + human.Pace * seconds : from;
 
     private void PlanTheRoutes()
-    {
-        var watch = System.Diagnostics.Stopwatch.StartNew();
-        PlanThem();
-        lock (Took) Took.Add(watch.Elapsed.TotalMilliseconds);
-    }
-
-    private void PlanThem()
     {
         var seen = world.Party.Seats.Roles.Where(role => world.Party.Living(role) is not null)
             .ToDictionary(role => role, role => new Seen(world.Party.Living(role)!.Position.Flat(), State.Ghosts.GetValueOrDefault(role)?.Position.Flat() ?? FarAway));
