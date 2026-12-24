@@ -126,7 +126,7 @@ public class TeaZoneTests
     [Test]
     public void TheMenuListsTeaAfterDsrAndAheadOfUwuAndUcob()
     {
-        Assert.That(ScenarioCatalog.Create().Zones.Select(zone => zone.Name), Is.EqualTo(new[]
+        Assert.That(ScenarioCatalog.Create().Duties.Select(duty => duty.Name), Is.EqualTo(new[]
         {
             "Dancing Mad",
             "Futures Rewritten",
