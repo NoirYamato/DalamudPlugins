@@ -60,9 +60,11 @@ public class AmrShishioStateTests
                     Assert.That(wail.StacksOn, Has.Count.EqualTo(2).And.Contains(RegenHealer).And.None.EqualTo(MainTank));
                 Assert.That(state.GhostsAt.Keys, Is.EquivalentTo(Seats));
                 Assert.That(state.GhostsAt.Values, Is.Unique);
-                Assert.That(Vector2.Distance(state.Towers[0], state.Towers[1]), Is.GreaterThan(11f), "two towers beside each other");
+                Assert.That((state.Towers.Any(InACorner), Vector2.Distance(state.Towers[0], state.Towers[1])),
+                    Is.EqualTo((true, state.Towers.All(InACorner) ? 16f : 17.9f)).Within(0.05f), "a tower in a corner, and the next corner's or the cardinal's beyond it");
                 Assert.That(state.Souls.Values.Order(), Is.EqualTo(new[] { AmrSouls.Tower, AmrSouls.Tower, AmrSouls.Aura, AmrSouls.Aura }));
             }
+            Assert.That(rolled.Select(s => string.Join(" ", s.Towers.OrderBy(tower => tower.X).ThenBy(tower => tower.Y))).Distinct().Count(), Is.EqualTo(12));
             Assert.That(rolled.Select(s => (s.FirstClouds.Breaths, s.LastClouds.Breaths, s.LastLines.Breaths)).Distinct().Count(), Is.EqualTo(12));
             Assert.That(rolled.Select(s => (s.FirstWail.Order, s.SecondWail.Order, s.LastWail.Order)).Distinct().Count(), Is.EqualTo(8));
             Assert.That(rolled.Select(s => (s.SecondVortex, s.LastVortex)).Distinct().Count(), Is.EqualTo(4));
@@ -70,6 +72,8 @@ public class AmrShishioStateTests
             Assert.That(rolled.Select(s => string.Join(" ", s.Souls.OrderBy(soul => soul.Key).Select(soul => soul.Value))).Distinct().Count(), Is.EqualTo(6));
         });
     }
+
+    private static bool InACorner(Vector2 tower) => tower.X != 0f && tower.Y != 0f;
 
     // ---- the thralls
 
@@ -159,7 +163,28 @@ public class AmrShishioStateTests
         }
     }
 
-    // Each quarter of the rim loses as many clouds as the next.
+    // Straight across as often as one place to either side.
+    [Test]
+    public void EveryThirdRoundGoesNearlyStraightAcross()
+    {
+        var off = Roll(200).SelectMany(state => state.FirstLines.Lines.Where((_, line) => line / 20 % 3 == 0))
+            .Select(line => (line.Toward - line.From + AmrCrossfire.Places + AmrCrossfire.Places / 2) % AmrCrossfire.Places).ToLookup(places => places);
+        Assert.That(off.Select(one => one.Key), Is.EquivalentTo(new[] { 0, 1, 23 }));
+        Assert.That(off.Select(one => one.Count() * 3f / (200 * 40)), Has.All.InRange(0.93f, 1.07f));
+    }
+
+    [Test]
+    public void WithTwoBreathsTwoQuartersOfTheRimGoAtPlayers()
+    {
+        foreach (var lines in Roll(100).Select(state => state.LastLines).Where(lines => lines.Breaths == AmrBreaths.Two))
+        {
+            var quarters = lines.Lines.ToLookup(line => line.Aimed is not null, line => line.From / 6);
+            Assert.That((quarters[true].Distinct().Count(), quarters[false].Distinct().Count(), quarters[true].Intersect(quarters[false]).Count()), Is.EqualTo((2, 2, 0)));
+            Assert.That(lines.Lines.Chunk(3).Select(volley => volley.Count(line => line.Aimed is not null)).Take(4), Is.EqualTo(new[] { 1, 2, 1, 2 }));
+        }
+    }
+
+    // Every breath eats one or two of each quarter, and each quarter of the rim loses as many clouds as the next.
     [Test]
     public void ABreathTakesFromEveryQuarterOfTheRim()
     {
@@ -168,6 +193,9 @@ public class AmrShishioStateTests
         {
             var left = Enumerable.Range(0, 4).Select(quarter => crossfire.Clouds.Skip(quarter * 6).Take(6).Count(cloud => cloud.Eaten is null)).Order();
             Assert.That(left, Is.EqualTo(crossfire.Breaths switch { AmrBreaths.One => new[] { 5, 5, 5, 5 }, AmrBreaths.Two => [3, 3, 3, 3], _ => [1, 1, 2, 2] }));
+            for (var breath = 0; breath <= (int)crossfire.Breaths; breath++)
+                Assert.That(Enumerable.Range(0, 4).Select(quarter => crossfire.Clouds.Skip(quarter * 6).Take(6).Count(cloud => cloud.Eaten == breath)).Order(),
+                    Is.EqualTo(crossfire.Breaths == AmrBreaths.One ? new[] { 1, 1, 1, 1 } : [1, 1, 2, 2]));
         }
     }
 

@@ -12,8 +12,8 @@ public sealed class Danger(float at, Func<Vector2, float> distance)
 {
     public float At => at;
 
-    // What it costs each spot of the last plan's floor, for the plan after it.
-    internal float[]? Measured { get; set; }
+    // What it costs on each spot of the last plan's floor, and each way of a step from there, for the plan after it.
+    internal (int Side, float Into, float[] Near, float[]?[] Hits)? Measured { get; set; }
 
     public float Distance(Vector2 spot) => distance(spot);
 
@@ -38,8 +38,13 @@ public sealed class WalkPlan
     private const float Speed = AiManager.RunSpeed - 0.3f;
     private const float OffTheEdge = 0.8f;
 
-    private const float Inside = 1000f, Deeper = 100f, Close = 12f, CloseBy = 1.3f, AYalm = 0.12f;
+    // Being inside as it goes off costs the most, and next to that being inside on either side of the moment: a bot is a little
+    // ahead of its plan or behind it, but through a sweep of lanes there may be no other way.
+    private const float Hit = 1000f, Deeper = 100f, Hair = 0.15f;
+    private const float Inside = 40f, FurtherIn = 10f, Close = 12f, CloseBy = 1.3f, AYalm = 0.12f;
     private const float AsGoodAsThePath = 0.8f, AsGoodAPlace = 0.2f;
+    // A bot asks again within this.
+    private const float AsksAgain = 0.1f;
     // The most cells a step crosses, and so how much of the grid's rim is kept off the floor.
     private const int Stride = 2;
 
@@ -48,6 +53,7 @@ public sealed class WalkPlan
     private readonly float start;
     private readonly int steps;
     private readonly int side;
+    private readonly int middle;
     private readonly int[] floor;
     private readonly float[][] cost;
     private readonly (int By, float Far)[] ways;
@@ -56,10 +62,11 @@ public sealed class WalkPlan
     public WalkPlan(IReadOnlyList<Danger> dangers, IArenaShape arena, float reach, float start, Func<Vector2, float> wish, Func<Vector2, float>? rather = null)
     {
         this.dangers = dangers.Where(danger => danger.At >= start).ToList();
-        this.start = start;
+        this.start = MathF.Floor(start / StepLasts) * StepLasts;
         this.rather = rather;
         side = 2 * ((int)MathF.Ceiling(reach / Cell) + Stride) + 1;
-        steps = this.dangers.Count == 0 ? 1 : (int)MathF.Ceiling((this.dangers.Max(danger => danger.At) - start) / StepLasts) + 1;
+        middle = side / 2 * side + side / 2;
+        steps = this.dangers.Count == 0 ? 1 : (int)MathF.Ceiling((this.dangers.Max(danger => danger.At) - this.start) / StepLasts) + 1;
         cost = new float[steps + 1][];
         floor = Enumerable.Range(0, side * side).Where(cell => !OnTheRim(cell) && OnTheFloor(arena, Spot(cell))).ToArray();
         ways =
@@ -92,9 +99,13 @@ public sealed class WalkPlan
         cost[steps] = after;
         for (var step = steps; step >= 0; step--)
         {
-            var here = step == steps ? after : Walked(cost[step + 1]);
+            var here = step == steps ? after : Walked(cost[step + 1], dangers.Where(danger => danger.At >= At(step) && danger.At < At(step + 1)).Select(danger => Measure(danger).Hits).ToList());
             foreach (var danger in dangers)
-                if (MathF.Abs(danger.At - At(step)) < StepLasts) Add(here, danger);
+                if (MathF.Abs(danger.At - At(step)) < StepLasts)
+                {
+                    var near = Measure(danger).Near;
+                    foreach (var cell in floor) here[cell] += near[cell];
+                }
             if (standing is not null)
                 foreach (var cell in floor) here[cell] += standing[cell];
             cost[step] = here;
@@ -109,29 +120,52 @@ public sealed class WalkPlan
         return each;
     }
 
-    private float[] Walked(float[] next)
+    private float[] Walked(float[] next, List<float[]?[]> hits)
     {
         var here = new float[next.Length];
         Array.Fill(here, float.PositiveInfinity);
+        var met = new List<float[]>();
         foreach (var cell in floor)
         {
+            met.Clear();
+            foreach (var hit in hits)
+                if (hit[cell] is { } onTheWay) met.Add(onTheWay);
             var least = float.PositiveInfinity;
-            foreach (var (by, far) in ways) least = MathF.Min(least, next[cell + by] + far * AYalm);
+            for (var way = 0; way < ways.Length; way++)
+            {
+                var there = next[cell + ways[way].By] + ways[way].Far * AYalm;
+                foreach (var hit in met) there += hit[way];
+                if (there < least) least = there;
+            }
             here[cell] = least;
         }
         return here;
     }
 
-    private void Add(float[] here, Danger danger)
+    // Where a step has got to as the danger goes off is what counts for a hit.
+    private (float[] Near, float[]?[] Hits) Measure(Danger danger)
     {
-        if (danger.Measured is not { } measured || measured.Length != here.Length)
-            danger.Measured = measured = EachCell(spot => Costs(danger.Distance(spot)));
-        foreach (var cell in floor) here[cell] += measured[cell];
+        var into = (danger.At - start) / StepLasts;
+        into -= MathF.Floor(into);
+        if (danger.Measured is { } known && known.Side == side && MathF.Abs(known.Into - into) < 0.01f) return (known.Near, known.Hits);
+        var near = new float[side * side];
+        var hits = new float[side * side][];
+        foreach (var cell in floor)
+        {
+            var spot = Spot(cell);
+            var distance = danger.Distance(spot);
+            near[cell] = Near(distance);
+            if (distance < Hair + Stride * Cell) hits[cell] = ways.Select(way => Hits(danger.Distance(spot + into * (Spot(middle + way.By) - Spot(middle))))).ToArray();
+        }
+        danger.Measured = (side, into, near, hits);
+        return (near, hits);
     }
 
-    private static float Costs(float distance) => distance switch
+    private static float Hits(float distance) => distance < Hair ? Hit - Deeper * (distance - Hair) : 0f;
+
+    private static float Near(float distance) => distance switch
     {
-        < 0f => Inside - Deeper * distance,
+        < 0f => Inside - FurtherIn * distance,
         < CloseBy => Close * (1f - distance / CloseBy) * (1f - distance / CloseBy),
         _ => 0f,
     };
@@ -142,7 +176,7 @@ public sealed class WalkPlan
         var path = Path(from, now);
         for (var last = path.Count - 1; last > 0; last--)
             if (StraightTo(path, last, from, now)) return path[last].Spot;
-        return path.Count > 0 ? path[0].Spot : from;
+        return path.Count == 0 ? from : path[path.Count > 1 && path[0].At < now + AsksAgain ? 1 : 0].Spot;
     }
 
     private List<(float At, Vector2 Spot)> Path(Vector2 from, float now)
@@ -151,27 +185,39 @@ public sealed class WalkPlan
         var step = Math.Clamp((int)MathF.Floor((now - start) / StepLasts) + 1, 0, steps);
         var reach = now > At(steps) ? 1.5f * Cell : MathF.Max(Speed * (At(step) - now), Cell);
         var best = -1;
+        var least = float.PositiveInfinity;
         foreach (var cell in floor)
         {
             var far = Vector2.Distance(Spot(cell), from);
             if (far > reach) continue;
-            if (best < 0 || cost[step][cell] + far * AYalm < cost[step][best] + Vector2.Distance(Spot(best), from) * AYalm) best = cell;
+            var there = cost[step][cell] + far * AYalm + Met(from, now, Spot(cell), At(step));
+            if (best < 0 || there < least) (least, best) = (there, cell);
         }
         if (best < 0) return path;
         path.Add((At(step), Spot(best)));
         for (; step < steps; step++)
         {
             var next = best;
-            var least = float.PositiveInfinity;
+            least = float.PositiveInfinity;
             foreach (var (by, far) in ways)
             {
                 var there = cost[step + 1][best + by] + far * AYalm;
+                if (there < least) there += Met(Spot(best), At(step), Spot(best + by), At(step + 1));
                 if (there < least) (least, next) = (there, best + by);
             }
             best = next;
             path.Add((At(step + 1), Spot(best)));
         }
         return path;
+    }
+
+    // What goes off on the way from one spot to the next.
+    private float Met(Vector2 from, float since, Vector2 to, float until)
+    {
+        var met = 0f;
+        foreach (var danger in dangers)
+            if (danger.At >= since && danger.At < until) met += Hits(danger.Distance(Vector2.Lerp(from, to, (danger.At - since) / (until - since))));
+        return met;
     }
 
     // Running there at once and waiting is no worse than the path, whatever goes off meanwhile and wherever the path waits.
@@ -183,12 +229,24 @@ public sealed class WalkPlan
         if (rather is not null && path.Take(last).Sum(step => rather(GoneBy(step.At)) - rather(step.Spot)) * StepLasts * AYalm > AsGoodAPlace) return false;
         foreach (var danger in dangers)
         {
-            if (danger.At <= now || danger.At > path[last].At + StepLasts) continue;
-            var onThePath = path.Where(step => MathF.Abs(step.At - danger.At) < StepLasts).Select(step => Costs(danger.Distance(step.Spot))).DefaultIfEmpty(0f).Max();
-            if (Costs(danger.Distance(GoneBy(danger.At))) > onThePath + AsGoodAsThePath) return false;
+            if (danger.At < now || danger.At > path[last].At + StepLasts) continue;
+            var there = danger.Distance(GoneBy(danger.At));
+            var nearThePath = path.Where(step => MathF.Abs(step.At - danger.At) < StepLasts).Select(step => Near(danger.Distance(step.Spot))).DefaultIfEmpty(0f).Max();
+            if (Hits(there) + Near(there) > Hits(danger.Distance(OnThePath(danger.At))) + nearThePath + AsGoodAsThePath) return false;
         }
         return true;
 
         Vector2 GoneBy(float then) => far < 0.01f ? to : Vector2.Lerp(from, to, MathF.Min(1f, AiManager.RunSpeed * (then - now) / far));
+
+        Vector2 OnThePath(float then)
+        {
+            var (at, spot) = (now, from);
+            foreach (var step in path)
+            {
+                if (then < step.At) return Vector2.Lerp(spot, step.Spot, (then - at) / (step.At - at));
+                (at, spot) = step;
+            }
+            return spot;
+        }
     }
 }

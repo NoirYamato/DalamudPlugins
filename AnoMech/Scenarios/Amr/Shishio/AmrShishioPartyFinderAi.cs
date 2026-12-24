@@ -21,7 +21,7 @@ public abstract partial class AmrShishioPartyFinderAi : IScenarioAi<AmrShishioSt
     protected abstract float FixedSpread(PartyRole role);
     protected abstract float FixedStack(PartyRole role);
 
-    private const float LooksEvery = 0.25f;
+    private const float LooksEvery = 0.1f;
     private const float TakesNoticeAfter = 0.4f;
     private const float WaitsForLines = 10f, NearTheWall = 12f;
     private const float StacksOut = 10.7f;
@@ -52,7 +52,8 @@ public abstract partial class AmrShishioPartyFinderAi : IScenarioAi<AmrShishioSt
         SplittingCryAndSlither(43.2f, 55.9f);
         moves.Move(56.4f, InTheMiddle);
         moves.Move(64.1f, BesideNoblePursuit);
-        moves.Move(77.4f, RoundTheMiddle);
+        moves.Move(77.4f, BackToHim);
+        moves.Move(83.6f, RoundTheMiddle);
 
         moves.Move(97.2f, () => Wailing(State.Thralls[0], spread: State.FirstWail.Order == AmrWail.SpreadFirst));
         moves.Move(107.6f, () => Wailing(State.Thralls[1], spread: State.FirstWail.Order == AmrWail.StackFirst));
@@ -134,15 +135,20 @@ public abstract partial class AmrShishioPartyFinderAi : IScenarioAi<AmrShishioSt
 
     private void Lines(float from, float until)
     {
+        WalkPlan? plan = null;
         var aimsSeen = 0;
         var known = new List<Danger>();
         clock.Every(LooksEvery, from, until, () =>
         {
-            for (; aimsSeen < State.Aims.Count; aimsSeen++)
-                known.Add(Danger.Lane(State.Aims[aimsSeen].At, State.Aims[aimsSeen].From, State.Aims[aimsSeen].Wide));
-            known.RemoveAll(danger => danger.At < clock.Now);
-            EveryBotRuns(new WalkPlan(known, new CircleArena(Geometry.Wall), Geometry.Wall, clock.Now,
-                wish: spot => MathF.Abs(spot.Length() - WaitsForLines) * 0.3f, rather: spot => MathF.Max(0f, spot.Length() - NearTheWall)));
+            if (plan is null || aimsSeen < State.Aims.Count)
+            {
+                for (; aimsSeen < State.Aims.Count; aimsSeen++)
+                    known.Add(Danger.Lane(State.Aims[aimsSeen].At, State.Aims[aimsSeen].From, State.Aims[aimsSeen].Wide));
+                known.RemoveAll(danger => danger.At < clock.Now);
+                plan = new WalkPlan(known, new CircleArena(Geometry.Wall), Geometry.Wall, clock.Now,
+                    wish: spot => MathF.Abs(spot.Length() - WaitsForLines) * 0.3f, rather: spot => MathF.Max(0f, spot.Length() - NearTheWall));
+            }
+            EveryBotRuns(plan);
         });
     }
 
@@ -160,6 +166,12 @@ public abstract partial class AmrShishioPartyFinderAi : IScenarioAi<AmrShishioSt
         var side = MathF.Sign(turns.From.X);
         var goesUp = turns.To.X == turns.From.X;
         return Spots(role => new Vector2(-9f * side, goesUp ? -5f : 5f) + AStepApart(role));
+    }
+
+    private IAiMove BackToHim()
+    {
+        var there = State.NoblePursuit[^1].To;
+        return AiMove.Light(tank: there * 0.65f, healer: new(-3.5f, 5.5f), melee: there * 0.7f + new Vector2(MathF.Sign(there.X) * -3f, 1f), ranged: new(3.5f, 5.5f));
     }
 
     private IAiMove Wailing(AmrThrallSet set, bool spread) => Spots(role =>

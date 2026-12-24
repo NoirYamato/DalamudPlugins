@@ -1413,7 +1413,7 @@ enrage isn't played.
 - Stormcloud Summons: he eats clouds one to three times, and each breath makes what is left wider and adds a line. At the first
   and the third (`AmrRevel`) a line sets off the clouds within 7 y of it 1.07 s later, those set off whatever is in their reach,
   and so on. At the second and the fourth (`AmrCrossfire`) each cloud shoots a line at a spot it locks as its bar begins, some at
-  a player.
+  a player. How long he stands in the middle after either hangs on how many he ate (`FreeAfterRevel`, `FreeAfterCrossfire`).
 - Both, and nothing else yet, are walked by `Core/Game/Ai/WalkPlan.cs`: a way over the floor past areas that go off one after
   another, worked out backwards over a grid from the last, one plan for every bot. It is made anew as each bar shows, about 25 ms
   in a debug build.
@@ -1430,8 +1430,9 @@ enrage isn't played.
   ASS's bosses (`Scenarios/Mistakes.cs`).
 - The edge shows by a map effect (12.5), and two more make the floor round at a Summons and square again after it
   (UNVERIFIED, each), at once in a later start.
-- UNVERIFIED besides what the code marks: when the clouds and the thralls come and leave, that the two towers are never opposite
-  each other, what a stack taken alone does, what Splitting Cry asks of a tank, and that he says nothing (no line is known).
+- UNVERIFIED besides what the code marks: when the clouds and the thralls come and leave, that the thralls in the corners can leave
+  the south, what a stack taken alone, an empty tower, Rokujo Revel and Lightning Bolt do, that two hits at once kill a tank too,
+  and that he says nothing (no line is known).
 - Tests: `AmrShishioScenarioTests` (every cast and status at its time for both strats, each later start against the whole fight,
   one mistake at a time), `AmrShishioStateTests`, `WalkPlanTests` and the human suite `AmrShishioPartyFinderHumanTests` on
   `AmrShishioHuman` (both strats, every seat, walking or sprinting, up to half a second late, on its spots or a yalm off; every

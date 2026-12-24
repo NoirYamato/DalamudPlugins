@@ -66,7 +66,7 @@ public static class AmrShishioConstants
         public const uint Enkyo = 33857;
         public const uint SplittingCry = 33858;
         public const uint Slither = 33859;
-        // Unnamed: he is elsewhere at once.
+        // Unnamed: he runs off to where he is next needed.
         public const uint Warp = 33860;
         public const uint Attack = 34528;
     }
@@ -84,6 +84,7 @@ public static class AmrShishioConstants
 
     public static class LockonId
     {
+        public const uint SplittingCry = 471;
         public const uint StygianAura = 472;
     }
 

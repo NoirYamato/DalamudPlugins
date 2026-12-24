@@ -35,9 +35,10 @@ public sealed class AmrShishioScenario : IScenario, IStartsFromAPart
     private const float RunsAt = 8f;
     private const float FirstSwing = 3.87f;
 
-    private static readonly Placement InTheMiddle = new(Vector3.Zero, MathF.PI);
-    private static readonly Placement InTheNorth = new(new Vector3(0f, 0f, -Geometry.Wall), 0f);
+    private static readonly Placement InTheMiddle = new(Vector3.Zero, North);
+    private static readonly Vector3 AtTheNorthWall = new(0f, 0f, -Geometry.Wall);
     private static readonly Placement WaitsForThePull = new(new Vector3(0f, 0f, -10f), 0f);
+    private const float North = MathF.PI;
 
     private SimWorld world = null!;
     private PhaseClock clock = null!;
@@ -60,67 +61,81 @@ public sealed class AmrShishioScenario : IScenario, IStartsFromAPart
             firstSwingAfter: state.StartsWith == AmrShishioPart.Pull ? FirstSwing : BossAutoAttacks.Every);
 
         shishio = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.Shishio, NameId: BNpcNameId.Shishio, Level: Level, Targetable: true,
-            Placement: state.StartsWith == AmrShishioPart.Pull ? WaitsForThePull : InTheMiddle));
+            Placement: state.StartsWith switch
+            {
+                AmrShishioPart.Pull => WaitsForThePull,
+                AmrShishioPart.FirstThralls => Along(state.NoblePursuit[^1]) with { Position = state.NoblePursuit[^1].To.OnTheFloor() },
+                _ => InTheMiddle,
+            }));
         state.Shishio = shishio;
         if (selectedAi is { } strat) ((IScenarioAi<AmrShishioState>)AiStrats[strat]).Run(state, world);
 
-        world.Events.Add(0f, state.StartsWith is AmrShishioPart.Pull or AmrShishioPart.NoblePursuit or AmrShishioPart.Ghosts ? Follow : StandStill);
+        world.Events.Add(0f, state.StartsWith is AmrShishioPart.NoblePursuit or AmrShishioPart.Ghosts ? Follow : StandStill);
+        clock.Add(1.2f, Follow);
         Enkyo(7.00f);
         clock.Since(12.5f, () => world.Map.AddEffect(MapEffect.EdgeShows, MapEffect.Edge));
 
-        WarpTo(14.12f, InTheMiddle, swingsAgainAt: 40.6f);
+        WarpTo(14.12f, Vector3.Zero, swingsAgainAt: 16.47f + FreeAfterRevel[state.FirstClouds.Breaths]);
         Revel(16.47f, state.FirstClouds);
-        clock.Add(40.6f, Follow);
         SquareFloor(46.7f);
         SplittingCry(46.71f);
         Slither(53.90f);
-        WarpTo(61.10f, InTheNorth, swingsAgainAt: 96.5f);
+        WarpTo(61.10f, AtTheNorthWall, swingsAgainAt: 83.1f);
         NoblePursuit(63.46f);
         Enkyo(77.20f);
 
-        WarpTo(84.34f, InTheMiddle);
+        WarpTo(84.34f, Vector3.Zero, swingsAgainAt: 96.5f);
         Wail(86.44f, state.FirstWail, first: 17f, second: 24f);
         HauntingCry(91.57f);
-        clock.Add(95.0f, Follow);
+        clock.Add(96.7f, Follow);
         Swipes(96.59f, state.Thralls[0]);
         Swipes(103.48f, state.Thralls[1]);
 
-        WarpTo(118.76f, InTheMiddle, swingsAgainAt: 137f);
+        WarpTo(118.76f, Vector3.Zero, swingsAgainAt: 121.02f + FreeAfterCrossfire[state.FirstLines.Breaths]);
         Crossfire(121.02f, state.FirstLines);
-        clock.Add(136.0f, Follow);
         SquareFloor(156.2f);
 
-        WarpTo(156.24f, InTheMiddle, swingsAgainAt: 174.7f);
+        WarpTo(156.24f, Vector3.Zero, swingsAgainAt: 174.7f);
         Wail(158.35f, state.SecondWail, first: 7f, second: 11f);
         Vortex(163.40f, state.SecondVortex);
-        clock.Add(174.0f, Follow);
+        clock.Add(174.8f, Follow);
         Enkyo(176.76f);
 
         HauntingCry(186.96f);
         Ghosts(come: 190.0f, tethers: 190.8f, firstReisho: 195.89f);
-        WarpTo(195.12f, InTheMiddle, swingsAgainAt: 214.4f);
+        WarpTo(195.12f, Vector3.Zero, swingsAgainAt: 214.4f);
         VengefulSouls(197.35f);
         ThunderVortex(214.43f);
         clock.Add(221.5f, Follow);
         SplittingCry(221.55f);
         Slither(228.77f);
 
-        WarpTo(235.92f, InTheMiddle, swingsAgainAt: 288.8f);
+        WarpTo(235.92f, Vector3.Zero, swingsAgainAt: 238.10f + FreeAfterRevel[state.LastClouds.Breaths]);
         Revel(238.10f, state.LastClouds);
         SquareFloor(267.45f);
 
-        WarpTo(267.49f, InTheMiddle);
+        WarpTo(267.49f, Vector3.Zero, swingsAgainAt: 269.75f + FreeAfterCrossfire[state.LastLines.Breaths]);
         Crossfire(269.75f, state.LastLines);
-        clock.Add(287.0f, Follow);
         SquareFloor(307.8f);
 
-        WarpTo(307.83f, InTheMiddle, swingsAgainAt: float.PositiveInfinity);
+        WarpTo(307.83f, Vector3.Zero, swingsAgainAt: float.PositiveInfinity);
         Wail(309.94f, state.LastWail, first: 7f, second: 11f);
         Vortex(315.0f, state.LastVortex);
         clock.Add(TheEnd, () => { });
     }
 
     private const float TheEnd = 326.5f;
+
+    // By how many clouds he ate: when he is on the tank again, from Stormcloud Summons' bar on.
+    private static readonly IReadOnlyDictionary<AmrBreaths, float> FreeAfterRevel = new Dictionary<AmrBreaths, float>
+    {
+        [AmrBreaths.One] = 19.57f, [AmrBreaths.Two] = 23.95f, [AmrBreaths.Three] = 28.41f,
+    };
+
+    private static readonly IReadOnlyDictionary<AmrBreaths, float> FreeAfterCrossfire = new Dictionary<AmrBreaths, float>
+    {
+        [AmrBreaths.One] = 14.77f, [AmrBreaths.Two] = 16.82f, [AmrBreaths.Three] = 18.85f,
+    };
 
     private SimCharacter? Tank => world.Party.FirstLiving(TheTankFirst);
 
@@ -141,19 +156,29 @@ public sealed class AmrShishioScenario : IScenario, IStartsFromAPart
         shishio?.KeepFacing(null);
     }
 
-    private void WarpTo(float at, Placement there, float? swingsAgainAt = null) => clock.Add(at, () =>
+    private const float WarpSetsOffAfter = 0.4f, WarpTakes = 0.6f;
+
+    // He keeps the way he came till he turns to what is next.
+    private void WarpTo(float at, Vector3 there, float swingsAgainAt) => clock.Add(at, () =>
     {
         StandStill();
-        if (swingsAgainAt is { } again) swings.HoldUntil(clock.RunTime(again));
-        shishio?.Cast(ActionId.Warp, there.Position);
-        shishio?.SetPosition(there);
+        swings.HoldUntil(clock.RunTime(swingsAgainAt));
+        shishio?.Cast(ActionId.Warp, there, animationLock: WarpSetsOffAfter);
+        RunTo(there, WarpTakes);
     });
+
+    private void RunTo(Vector3 there, float takes)
+    {
+        if (shishio is { } him && him.Position.FlatDistance(there) is > 0.1f and var far) him.MoveTo(there, far / takes);
+    }
 
     private void Enkyo(float at) => clock.Add(at, () => shishio?.Cast(AmrShishioActions.Enkyo));
 
     private void SplittingCry(float at) => clock.Add(at, () =>
     {
-        if (Tank is { } tank) shishio?.Cast(AmrShishioActions.SplittingCry, tank);
+        if (Tank is not { } tank) return;
+        tank.AttachLockonVfx(LockonId.SplittingCry);
+        shishio?.Cast(AmrShishioActions.SplittingCry, tank);
     });
 
     private void Slither(float at) => clock.Add(at, () => shishio?.Cast(AmrShishioActions.Slither));
@@ -170,7 +195,11 @@ public sealed class AmrShishioScenario : IScenario, IStartsFromAPart
     private List<SimEnemy?> StormcloudSummons(float at, IReadOnlyList<AmrCloud> clouds, AmrBreaths breaths)
     {
         var up = clouds.Select(_ => (SimEnemy?)null).ToList();
-        clock.Add(at, () => shishio?.Cast(ActionId.StormcloudSummons, animationLock: 1.1f));
+        clock.Add(at, () =>
+        {
+            shishio?.TurnTo(North);
+            shishio?.Cast(ActionId.StormcloudSummons, animationLock: 1.1f);
+        });
         clock.Add(at + FloorIsRoundAfter, () =>
         {
             world.Map.AddEffect(MapEffect.Round, MapEffect.Floor);
@@ -217,7 +246,8 @@ public sealed class AmrShishioScenario : IScenario, IStartsFromAPart
         [AmrBreaths.One] = 17.69f, [AmrBreaths.Two] = 19.72f, [AmrBreaths.Three] = 21.80f,
     };
 
-    private const float RevelBarBeforeTheFirstLine = 7.98f, RevelGoesOutBeforeItsLine = 0.48f;
+    private const float RevelBarBeforeTheFirstLine = 7.98f;
+    private static readonly float[] RevelGoesOutBeforeItsLine = [0.49f, 0.67f, 0.77f];
 
     // Rokujo Revel's lines, and the clouds each sets off.
     private void Revel(float at, AmrRevel revel)
@@ -231,7 +261,7 @@ public sealed class AmrShishioScenario : IScenario, IStartsFromAPart
             var hits = firstLine + line * AmrRevel.LinesApart;
             var from = new Placement((-AmrRevel.Bearing(revel.Lines[line]) * LinesComeFrom).OnTheFloor(), 0f).Face(Vector3.Zero);
             clock.Add(hits - LineBarLasts, () => shishio?.CastFromHelper(AmrShishioActions.RokujoRevel, at: from));
-            if (line > 0) clock.Add(hits - RevelGoesOutBeforeItsLine, () => shishio?.Cast(ActionId.RokujoRevelAgain, animationLock: 1.1f));
+            if (line > 0) clock.Add(hits - RevelGoesOutBeforeItsLine[line], () => shishio?.Cast(ActionId.RokujoRevelAgain, animationLock: 1.1f));
         }
         foreach (var (stands, after) in revel.Blasts)
         {
@@ -239,6 +269,7 @@ public sealed class AmrShishioScenario : IScenario, IStartsFromAPart
             clock.Add(firstLine + after - LevinBarLasts, () => up[cloud]?.Cast(AmrShishioActions.LeapingLevin[revel.Breaths]));
             clock.Add(firstLine + after + CloudsFadeAfter, () => up[cloud]?.FadeOut());
         }
+        clock.Add(at + FreeAfterRevel[revel.Breaths], Follow);
     }
 
     private static readonly IReadOnlyDictionary<AmrBreaths, float> LightningBoltAfter = new Dictionary<AmrBreaths, float>
@@ -268,6 +299,7 @@ public sealed class AmrShishioScenario : IScenario, IStartsFromAPart
                 cloud.Cast(AmrShishioActions.CloudToCloud[crossfire.Breaths]);
                 state.Aims.Add(new AmrAim(clock.Now + crossfire.BarLasts - CastSpec.ActionEffectOffset, way, Geometry.CloudToCloudIsWide[crossfire.Breaths]));
             });
+        clock.Add(at + FreeAfterCrossfire[crossfire.Breaths], Follow);
         clock.Add(at + crossfire.Lines.Max(line => line.Casts) + CloudsLeaveAfterTheLastLine, () =>
         {
             foreach (var cloud in up) if (cloud is not null) cloud.FadeOut();
@@ -275,8 +307,7 @@ public sealed class AmrShishioScenario : IScenario, IStartsFromAPart
     }
 
     private const float PursuitBarLasts = 8f, DashesApart = 1.425f, RingsGoOffAfter = 0.81f;
-    // UNVERIFIED: how soon after a dash he stands at its end.
-    private const float LandsAfter = 0.5f;
+    private const float SetsOffAfter = 0.5f, DashTakes = 0.75f;
     private const float RingsLeaveAfter = 1f;
 
     // UNVERIFIED: that the rings come with the bar.
@@ -297,8 +328,7 @@ public sealed class AmrShishioScenario : IScenario, IStartsFromAPart
             if (dash > 0)
                 clock.Add(goes, () => shishio?.Cast(now == 1 ? AmrShishioActions.NoblePursuitAlongTheSouth : AmrShishioActions.NoblePursuitAgain,
                     state.NoblePursuit[now].To.OnTheFloor()));
-            clock.Add(goes + LandsAfter, () => shishio?.SetPosition(
-                Along(state.NoblePursuit[Math.Min(now + 1, state.NoblePursuit.Count - 1)]) with { Position = state.NoblePursuit[now].To.OnTheFloor() }));
+            clock.Add(goes + SetsOffAfter, () => RunTo(state.NoblePursuit[now].To.OnTheFloor(), DashTakes));
             clock.Add(goes + RingsGoOffAfter, () =>
             {
                 foreach (var (ring, _) in rings.Where(one => one.Dash == now)) ring?.Cast(AmrShishioActions.Levinburst);
@@ -386,9 +416,14 @@ public sealed class AmrShishioScenario : IScenario, IStartsFromAPart
         });
     }
 
-    // Straight at its player, right up to it.
+    // Straight at its player, right up to it, and gone with it.
     private void WalkTheGhosts()
     {
+        foreach (var (role, ghost) in state.Ghosts.Where(one => world.Party.Living(one.Key) is null).ToList())
+        {
+            ghost?.FadeOut();
+            state.Ghosts.Remove(role);
+        }
         if (!ghostsWalk) return;
         foreach (var (role, ghost) in state.Ghosts)
             if (world.Party.Living(role) is { } member) ghost?.MoveTo(member.Position, GhostsWalkAt);
@@ -397,6 +432,7 @@ public sealed class AmrShishioScenario : IScenario, IStartsFromAPart
     // Two towers for one player each, and two players who must be far from both and from each other.
     private void VengefulSouls(float at) => clock.Add(at, () =>
     {
+        shishio?.TurnTo(North);
         shishio?.Cast(ActionId.VengefulSouls, animationLock: 1.1f);
         foreach (var tower in state.Towers) shishio?.CastFromHelper(AmrShishioActions.VermilionAura, at: new Placement(tower.OnTheFloor(), 0f));
         foreach (var (role, soul) in state.Souls)

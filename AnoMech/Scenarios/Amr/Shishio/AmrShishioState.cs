@@ -137,6 +137,7 @@ public sealed class AmrShishioState
 
     private static List<AmrThrallSet> ThrallSets(Rng rng, AmrShishioStateOverrides overrides)
     {
+        // UNVERIFIED: that the ones in the corners can leave the south.
         var first = rng.NextValue(overrides.Thralls);
         var quarter = rng.Next(4);
         var turns = rng.Next(2) == 0 ? 135f : -135f;
@@ -172,12 +173,13 @@ public sealed class AmrShishioState
         });
     }
 
-    // UNVERIFIED: that the two are never opposite each other.
+    // One in a corner, and the other in the next corner or on a cardinal beyond it.
     private static Vector2[] TowersAt(Rng rng)
     {
         Vector2[] round = [new(0f, -8f), new(8f, -8f), new(8f, 0f), new(8f, 8f), new(0f, 8f), new(-8f, 8f), new(-8f, 0f), new(-8f, -8f)];
-        var one = rng.Next(round.Length);
-        return [round[one], round[(one + 2 + rng.Next(2)) % round.Length]];
+        var roll = rng.Next(12);
+        var (one, on) = roll < round.Length ? (roll, 3) : ((roll - round.Length) * 2 + 1, 2);
+        return [round[one], round[(one + on) % round.Length]];
     }
 }
 

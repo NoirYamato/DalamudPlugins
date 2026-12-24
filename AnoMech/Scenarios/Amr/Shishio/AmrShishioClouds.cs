@@ -181,10 +181,9 @@ public sealed class AmrCrossfire
             AmrBreaths.Two => inEach.Select(places => places.Take(3).ToList()).ToList(),
             _ => inEach.Select((places, turn) => places.Take(turn < 2 ? 2 : 1).ToList()).ToList(),
         };
-        var eaten = Shuffled(Enumerable.Range(0, Places).Except(stays.SelectMany(places => places)), rng);
-        var atEach = eaten.Count / ((int)breaths + 1);
-        Clouds = Enumerable.Range(0, Places)
-            .Select(place => new AmrCloud(Place(place), eaten.IndexOf(place) is >= 0 and var turn ? turn / atEach : null)).ToList();
+        var eaten = Enumerable.Range(0, Quarters).SelectMany(quarter => EatenIn(quarter, inEach[quarter].Skip(stays[quarter].Count)))
+            .ToDictionary(cloud => cloud.Place, cloud => cloud.Breath);
+        Clouds = Enumerable.Range(0, Places).Select(place => new AmrCloud(Place(place), eaten.TryGetValue(place, out var breath) ? breath : null)).ToList();
         var fire = breaths switch
         {
             AmrBreaths.One => Pairs(stays),
@@ -193,12 +192,20 @@ public sealed class AmrCrossfire
         };
         Lines = Enumerable.Range(0, Rounds[breaths]).SelectMany(round => fire.Select(one =>
         {
-            // The places off the opposite one, a third of a quarter more with every round of three.
-            var off = 2 * (round % 3) + rng.Next(2);
-            var toward = (one.From + Places / 2 + (rng.Next(2) == 0 ? off : -off) + Places) % Places;
+            // How many places off the opposite one: none or one, then two or three, then four or five, and again.
+            var (near, further, side) = (rng.Next(3) - 1, rng.Next(2), rng.Next(2) == 0 ? 1 : -1);
+            var off = round % 3 == 0 ? near : side * (2 * (round % 3) + further);
+            var toward = (one.From + Places / 2 + off + Places) % Places;
             var aimed = seats.Roles[rng.Next(seats.Roles.Count)];
             return new AmrLine(FirstCast[breaths] + round * RoundLasts[breaths] + one.After, one.From, toward, one.AtAPlayer ? aimed : null);
         })).ToList();
+    }
+
+    // Each of his breaths takes one or two clouds of every quarter, two where the one before took one.
+    private IEnumerable<(int Place, int Breath)> EatenIn(int quarter, IEnumerable<int> places)
+    {
+        var twoFirst = Breaths == AmrBreaths.Two ? quarter < 2 : Breaths == AmrBreaths.Three && quarter >= 2;
+        return places.Zip(Enumerable.Range(0, (int)Breaths + 1).SelectMany(breath => Enumerable.Repeat(breath, breath % 2 == 0 == twoFirst ? 2 : 1)));
     }
 
     private static readonly IReadOnlyDictionary<AmrBreaths, int> Rounds = new Dictionary<AmrBreaths, int>
@@ -226,10 +233,10 @@ public sealed class AmrCrossfire
 
     private static readonly float[] VolleysGo = [0f, 0.54f, 1.02f, 1.56f];
 
-    // One from each quarter but the volley's own; the first and the third send one at a player, the others two.
+    // One from each quarter but the volley's own; two of the quarters always go at players.
     private static List<Fires> Volleys(List<List<int>> quarters) => VolleysGo.SelectMany((after, volley) =>
-        Enumerable.Range(0, Quarters).Where(quarter => quarter != volley).Select((quarter, one) =>
-            new Fires(after, quarters[quarter][volley < quarter ? volley : volley - 1], one < 1 + volley % 2))).ToList();
+        Enumerable.Range(0, Quarters).Where(quarter => quarter != volley).Select(quarter =>
+            new Fires(after, quarters[quarter][volley < quarter ? volley : volley - 1], quarter % 2 == 0))).ToList();
 
     private const float OneAfterAnother = 1.008f;
 

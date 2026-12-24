@@ -52,7 +52,7 @@ public class AmrShishioScenarioTests
         (ActionId.SmokeaterAgain, false, [247.80f, 249.86f, 279.45f]),
         (ActionId.CloudEaten, false, [.. Times(4, 25.56f), .. Times(4, 130.11f), .. Times(5, 247.19f), .. Times(5, 249.28f), .. Times(5, 251.33f), .. Times(6, 278.84f), .. Times(6, 280.93f)]),
         (ActionId.RokujoRevel, true, [26.18f, 251.92f]),
-        (ActionId.RokujoRevelAgain, false, [261.96f, 264.50f]),
+        (ActionId.RokujoRevelAgain, false, [261.77f, 264.21f]),
         (ActionId.RokujoRevelHits, true, [26.16f, 251.90f, 254.44f, 256.98f]),
         (ActionId.LeapingLevinSmall, true, [.. Times(4, 34.23f), .. Times(4, 35.30f), .. Times(4, 36.37f), .. Times(2, 37.44f)]),
         (ActionId.LeapingLevinMedium, true, []),
@@ -132,9 +132,10 @@ public class AmrShishioScenarioTests
         });
     }
 
-    private static readonly (float From, float Until)[] SwingsWhile = [(3.8f, 14.1f), (40.5f, 61.1f), (96.4f, 118.8f), (136.9f, 156.3f), (174.6f, 195.2f), (214.3f, 236.0f), (288.7f, 307.9f)];
+    private static readonly (float From, float Until)[] SwingsWhile = [(3.8f, 14.1f), (36.0f, 61.1f), (83.0f, 84.3f), (96.4f, 118.8f), (135.7f, 156.3f), (174.6f, 195.2f), (214.3f, 236.0f), (266.4f, 267.5f), (286.5f, 307.9f)];
 
-    // On the tank, 3.02 s apart but for his bars, and none between a warp and the end of what he does in the middle.
+    // On the tank, 3.02 s apart but for his bars, and none between a warp and the end of what he does in the middle, which hangs
+    // on how many clouds he ate.
     [Test]
     public void HeSwingsAtTheTankOnlyWhileHeFollowsIt()
     {
@@ -143,7 +144,7 @@ public class AmrShishioScenarioTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(swings.Where(at => !SwingsWhile.Any(stretch => stretch.From <= at && at <= stretch.Until)), Is.Empty);
+            Assert.That(swings.Where(OutOfTurn), Is.Empty);
             foreach (var (from, until) in SwingsWhile)
             {
                 var these = swings.Where(at => from <= at && at <= until).ToList();
@@ -152,6 +153,17 @@ public class AmrShishioScenarioTests
             }
         });
     }
+
+    [Test]
+    public void SplittingCryMarksTheTankAsItsBarStarts()
+    {
+        var run = Play(null, Random.Shared.Next(), Rolled);
+        var marked = run.Rows.Where(r => r["kind"] == "ac" && r["id"] == "0x22" && r["p"].Split(',')[0] == $"0x{LockonId.SplittingCry:X}").ToList();
+        Assert.That(marked.Select(r => run.Seats[r["actor"]]), Is.EqualTo(new[] { MainTank, MainTank }));
+        Assert.That(marked.Select(Time), Is.EqualTo(new[] { 46.71f, 221.55f }).Within(0.08f));
+    }
+
+    private static bool OutOfTurn(float at) => !SwingsWhile.Any(stretch => stretch.From <= at && at <= stretch.Until);
 
     private static readonly (int Slot, uint Flags, float At)[] MapEffects =
     [
@@ -186,6 +198,7 @@ public class AmrShishioScenarioTests
             foreach (var (action, bar, at) in Casts)
                 Assert.That(Times(run, bar ? "cast" : "ability", action).Select(t => t + starts), Is.EqualTo(at.Where(t => t >= starts).Order()).Within(0.09f),
                     Natives.Data.ActionName(action) + $" {action}");
+            Assert.That(Times(run, "ability", ActionId.Attack).Select(t => t + starts).Where(OutOfTurn), Is.Empty, "swings");
         });
     }
 
@@ -198,7 +211,7 @@ public class AmrShishioScenarioTests
     }
 
     // Six seconds in, a later start stands as the whole fight does then: Shishio, whom he is on, the party and what it carries.
-    // Following the tank, he stands near it wherever he came from.
+    // Following the tank, he stands near it wherever he came from, and at the second Wail he keeps the way he came.
     [Test]
     public void ALaterStartStandsAsTheWholeFightDoes([ValueSource(nameof(LaterParts))] AmrShishioPart part)
     {
@@ -215,7 +228,8 @@ public class AmrShishioScenarioTests
             else
             {
                 Assert.That(Vector2.Distance(later!.Shishio, whole!.Shishio), Is.LessThan(0.1f), $"Shishio at {later.Shishio} for {whole.Shishio}");
-                Assert.That(MathF.Abs(MathF.IEEERemainder(later.Facing - whole.Facing, MathF.Tau)), Is.LessThan(0.1f), "his facing");
+                if (part != AmrShishioPart.SecondWail)
+                    Assert.That(MathF.Abs(MathF.IEEERemainder(later.Facing - whole.Facing, MathF.Tau)), Is.LessThan(0.1f), "his facing");
             }
             Assert.That(later!.Target, Is.EqualTo(whole!.Target));
             foreach (var role in All)
@@ -289,15 +303,15 @@ public class AmrShishioScenarioTests
         Lived("a line of Cloud to Cloud", AmrShishioPart.LastLines, 291.8f, OnTheFirstLine, 292.9f, AmrShishioActions.CloudToCloud[AmrBreaths.Three],
             o => (o.LastLines, o.LastClouds) = (AmrBreaths.Three, AmrBreaths.Two)),
         Lived("behind him at Slither", AmrShishioPart.NoblePursuit, 55.3f, state => (state.Shishio!.Placement() with { Rotation = state.Shishio.Rotation + MathF.PI }).MoveForward(6f).Position.Flat(),
-            56.8f, AmrShishioActions.Slither),
-        Lived("in the way of Noble Pursuit", AmrShishioPart.NoblePursuit, 70.9f, _ => Vector2.Zero, 72f, AmrShishioActions.NoblePursuit),
+            57.2f, AmrShishioActions.Slither),
+        Lived("in the way of Noble Pursuit", AmrShishioPart.NoblePursuit, 70.9f, _ => Vector2.Zero, 72.8f, AmrShishioActions.NoblePursuit),
         Lived("beside a ring he ran through", AmrShishioPart.NoblePursuit, 71.8f, _ => new(-12f, -13f), 72.8f, AmrShishioActions.Levinburst),
-        Lived("on a thrall's arm", AmrShishioPart.FirstThralls, 106.0f, state => AmrRevel.Bearing(state.Thralls[0].Safe) * 16f + AmrRevel.Bearing(state.Thralls[0].Safe + 90f) * 9f, 107.25f,
+        Lived("on a thrall's arm", AmrShishioPart.FirstThralls, 106.0f, state => AmrRevel.Bearing(state.Thralls[0].Safe) * 16f + AmrRevel.Bearing(state.Thralls[0].Safe + 90f) * 9f, 107.75f,
             AmrShishioActions.LeftSwipe),
-        Lived("near him at the Eye", AmrShishioPart.SecondWail, 167.9f, _ => new(0f, 11f), 169.6f, AmrShishioActions.Vortex[AmrVortex.OutThenIn].First),
-        Lived("far from him after it", AmrShishioPart.SecondWail, 172.2f, _ => new(13f, 0f), 173.22f, AmrShishioActions.Vortex[AmrVortex.OutThenIn].Then),
-        Lived("far from him at Thunder Vortex", AmrShishioPart.Ghosts, 218.8f, _ => new(0f, 12f), 220.4f, AmrShishioActions.ThunderVortex),
-        Lived("another's ghost", AmrShishioPart.Ghosts, 195.6f, state => state.Ghosts[MainTank]!.Position.Flat(), 196.4f, AmrShishioActions.Reisho),
+        Lived("near him at the Eye", AmrShishioPart.SecondWail, 167.9f, _ => new(0f, 11f), 169.9f, AmrShishioActions.Vortex[AmrVortex.OutThenIn].First),
+        Lived("far from him after it", AmrShishioPart.SecondWail, 172.2f, _ => new(13f, 0f), 173.6f, AmrShishioActions.Vortex[AmrVortex.OutThenIn].Then),
+        Lived("far from him at Thunder Vortex", AmrShishioPart.Ghosts, 218.8f, _ => new(0f, 12f), 220.6f, AmrShishioActions.ThunderVortex),
+        Lived("another's ghost", AmrShishioPart.Ghosts, 195.6f, state => state.Ghosts[MainTank]!.Position.Flat(), 196.7f, AmrShishioActions.Reisho),
     ];
 
     // Clear of the first line and within the reach of one of the clouds it sets off.
@@ -321,6 +335,8 @@ public class AmrShishioScenarioTests
         var given = run.Rows.Where(r => r["kind"] == "status_gain" && r["id"] == $"{StatusId.DamageDown}").ToList();
         Assert.That(given.Select(r => run.Seats[r["actor"]]).ToList(), Is.EqualTo(new[] { PhysRangedDps }), "who takes a Damage Down");
         Assert.That(given.Select(Lasts), Has.All.EqualTo(AmrShishioActions.DamageDownLasts).Within(0.1f));
+        var hits = run.Rows.Where(r => r["kind"] == "ability" && r["id"] == $"{action.ActionId}").Select(Time).ToList();
+        Assert.That(run.Rows.Where(r => r["kind"] == "status_gain" && r["id"] == $"{StatusId.MagicVulnerabilityUp}" && hits.Any(hit => MathF.Abs(hit - Time(r)) < 0.1f)), Is.Empty, "a vulnerability the Wail would kill on");
         Assert.That(run.Failures, Is.EqualTo(new[] { $"Ranged: {action.DeathExplanation}" }));
     }
 
