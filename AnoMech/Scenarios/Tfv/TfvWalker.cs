@@ -26,20 +26,20 @@ internal sealed class TfvWalker(TfvFight fight)
 
     private readonly List<Beat> beats = [];
     private readonly List<Errand> errands = [];
-    private readonly List<(PartyRole Role, float From, TfvColour Colour)> colours = [];
+    private readonly List<(PartyRole Role, float From, Func<TfvColour> Colour)> colours = [];
     private float looksAt = float.NegativeInfinity;
 
     // From `at` each seat stands where `spotOf` says, looked at again as long as no later beat names one for it.
     public void Go(float at, Func<PartyRole, Vector2?> spotOf, bool sprints = false) => beats.Add(new(at, spotOf, sprints));
 
     // The colour a seat keeps from `from` on: it walks round the other's pools.
-    public void Keeps(PartyRole role, float from, TfvColour colour) => colours.Add((role, from, colour));
+    public void Keeps(PartyRole role, float from, Func<TfvColour> colour) => colours.Add((role, from, colour));
 
     // Steps into a pool between the two times, once it is newly out of it, and goes on with its beats.
     public void Takes(PartyRole role, Func<TfvPuddle?> puddle, float from, float until) => errands.Add(new(role, puddle, from, until));
 
     public TfvColour? ColourOf(PartyRole role) =>
-        colours.Where(keeps => keeps.Role == role && keeps.From <= fight.Now).OrderBy(keeps => keeps.From).Select(keeps => (TfvColour?)keeps.Colour).LastOrDefault();
+        colours.Where(keeps => keeps.Role == role && keeps.From <= fight.Now).OrderBy(keeps => keeps.From).Select(keeps => (TfvColour?)keeps.Colour()).LastOrDefault();
 
     public Vector2? SpotOf(PartyRole role)
     {

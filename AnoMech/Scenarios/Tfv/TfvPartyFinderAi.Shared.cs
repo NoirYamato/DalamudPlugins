@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using static AnoMech.Scenarios.Tfv.TfvConstants;
 
@@ -10,16 +11,28 @@ namespace AnoMech.Scenarios.Tfv;
 public sealed partial class TfvPartyFinderAi
 {
     private const float InsideTheGap = 3.4f, PastTheGap = 11.3f;
-    private const float FreeToWalkAfter = 7.05f, OutThroughTheGapAfter = 7.6f;
+    private const float FreeToWalkAfter = 7.05f, OutThroughTheGapAfter = 7.6f, LeavesTogetherAfter = 7.3f, GoesRoundAfter = 9.2f;
 
     private void WaitsInTheMiddle(float at) => walker.Go(at, Together(Vector2.Zero));
 
-    private void OneExitForAll(int time, float bar)
+    private void OneExitForAll(int time, float bar, Vector2 then, float by)
     {
         var roll = state.Bounds[time];
-        if (!roll.GetOut) return;
-        walker.Go(bar + OutThroughTheGapAfter + 1f, Together(roll.LastGaps[0] * InsideTheGap));
-        walker.Go(bar + OutThroughTheGapAfter + 1.9f, Together(roll.LastGaps[0] * PastTheGap));
+        if (roll.GetOut)
+        {
+            var gap = roll.LastGaps[0] * PastTheGap;
+            walker.Go(bar + LeavesTogetherAfter, role => gap + Beside(role) * 0.5f, sprints: true);
+            if (TurnRoundTheMiddle(gap, then) is { } turn) walker.Go(bar + GoesRoundAfter, role => turn + Beside(role), sprints: true);
+            walker.Go(bar + GoesRoundAfter + Vector2.Distance(gap, TurnRoundTheMiddle(gap, then) ?? gap) / AiManager.SprintSpeed, Together(then), sprints: true);
+        }
+        else
+            walker.Go(by, Together(then));
+    }
+
+    private static Vector2? TurnRoundTheMiddle(Vector2 gap, Vector2 to)
+    {
+        if (MathF.Abs(gap.X) > 1f) return new(MathF.Sign(gap.X) * 9.5f, MathF.Sign(to.Y) * 11.5f);
+        return MathF.Sign(gap.Y) == MathF.Sign(to.Y) ? null : new(MathF.Sign(to.X) * 11.5f, MathF.Sign(gap.Y) * 6f);
     }
 
     private Vector2 ExitOf(TfvBoundsRoll roll, PartyRole role, Func<PartyRole, bool> firstToTheNorth, Func<PartyRole, bool> firstToTheWest)
@@ -53,7 +66,10 @@ public sealed partial class TfvPartyFinderAi
 
     private const float ClearOfAFire = 6.9f;
 
-    private Vector2 ClearOfTheFire(TfvComboRoll roll, Vector2 from) => NearestClear(from, fight.Combos.Puddles, spot => IsSafeFromTheBlade(roll, spot));
+    private Vector2 ClearOfTheFire(TfvComboRoll roll, Vector2 from) => NearestClear(from, fight.Combos.Puddles, spot => IsSafeFromTheBlade(roll, spot) && LeavesTheOtherColour(T, spot));
+
+    private bool LeavesTheOtherColour(PartyRole role, Vector2 spot) =>
+        walker.ColourOf(role) is not { } keeps || TfvPuddle.All.All(puddle => puddle.Colour == keeps || Vector2.Distance(puddle.At, spot) > puddle.Radius + 0.9f);
 
     private static Vector2 NearestClear(Vector2 from, IReadOnlyList<Vector2> fires, Func<Vector2, bool>? allowed = null)
     {

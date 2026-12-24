@@ -115,6 +115,7 @@ public static class TfvConstants
         public const uint MinionsSwing = 45197;
 
         public const uint Esuna = 7568;
+        public const uint WardensPaean = 3561;
     }
 
     public static class StatusId

@@ -37,6 +37,8 @@ internal sealed class TfvFight
     public TfvGaol Gaol { get; }
     public TfvLashings Lashings { get; }
     public TfvEruptions Eruptions { get; }
+    public TfvCrime Crime { get; }
+    public TfvDrain Drain { get; }
     public TfvPresses Presses { get; }
     // The strat's, when bots play.
     public TfvWalker? Walker { get; set; }
@@ -66,6 +68,8 @@ internal sealed class TfvFight
         Gaol = new TfvGaol(this);
         Lashings = new TfvLashings(this);
         Eruptions = new TfvEruptions(this);
+        Crime = new TfvCrime(this);
+        Drain = new TfvDrain(this);
         swings = new TfvSwings(this);
         health = new TfvHealth(this);
         swings.Play();
@@ -80,6 +84,7 @@ internal sealed class TfvFight
         Combos.Tick();
         Spinelash.Tick();
         Gaol.Tick(delta);
+        Crime.Tick();
         Binds.Tick();
         health.Tick();
         Walker?.Tick();
@@ -93,6 +98,7 @@ internal sealed class TfvFight
     {
         Spinelash.Hear(resolved);
         Lashings.Hear(resolved);
+        Crime.Hear(resolved);
         if (LeaveNoDamageDown.Contains(resolved.Action.ActionId) && resolved.Hits.Except(resolved.Killed).ToList() is { Count: > 0 } living)
             Mistakes.Tell(living, resolved.Action.DeathExplanation!);
     }
@@ -103,7 +109,11 @@ internal sealed class TfvFight
         Combos.Hear(added);
     }
 
-    public void Hear(StatusLost lost) => Vengeance.Hear(lost);
+    public void Hear(StatusLost lost)
+    {
+        Vengeance.Hear(lost);
+        TfvCrime.Hear(lost);
+    }
 
     public void Hear(TetherEnded ended) => Chains.Hear(ended);
 

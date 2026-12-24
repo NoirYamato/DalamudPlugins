@@ -26,7 +26,7 @@ public sealed partial class TfvPartyFinderAi
             M => sidesAreSwapped ? TfvPuddle.LightWest : TfvPuddle.LightNorth,
             _ => sidesAreSwapped ? TfvPuddle.DarkEast : TfvPuddle.DarkWest,
         }, 107f, 113.6f);
-        foreach (var (role, colour) in new[] { (T, TfvColour.Dark), (H, TfvColour.Light), (M, TfvColour.Light), (R, TfvColour.Dark) }) walker.Keeps(role, 106f, colour);
+        foreach (var (role, colour) in new[] { (T, TfvColour.Dark), (H, TfvColour.Light), (M, TfvColour.Light), (R, TfvColour.Dark) }) walker.Keeps(role, 106f, () => colour);
 
         walker.Go(107f, role => role switch
         {

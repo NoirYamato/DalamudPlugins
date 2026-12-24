@@ -28,6 +28,8 @@ public sealed partial class TfvPartyFinderAi : IScenarioAi<TfvState>
         walker = new TfvWalker(fight);
         Opener();
         Gaol();
+        Crime();
+        BoundsWithChains();
         walker.Begin();
         world.Events.Add(0f, walker.PutEveryoneOnTheirSpots);
         fight.Walker = walker;
@@ -54,7 +56,7 @@ public sealed partial class TfvPartyFinderAi : IScenarioAi<TfvState>
 
     private void EveryoneKeeps(float from, Func<PartyRole, TfvColour> colour)
     {
-        foreach (var role in PartySeats.Light.Roles) walker.Keeps(role, from, colour(role));
+        foreach (var role in PartySeats.Light.Roles) walker.Keeps(role, from, () => colour(role));
     }
 
     private void EveryoneTakes(Func<PartyRole, TfvPuddle?> puddle, float from, float until)
