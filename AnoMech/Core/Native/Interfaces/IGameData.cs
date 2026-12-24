@@ -46,4 +46,11 @@ public static class GameDataExtensions
            && data.ContentFinderCondition(territory.ContentFinderCondition) is { ClassJobLevelSync: not 0 } duty
             ? duty.ClassJobLevelSync
             : null;
+
+    // The icon of the duty's banner in the Duty Finder.
+    public static uint? DutyImage(this IGameData data, uint territoryId)
+        => data.TerritoryType(territoryId) is { ContentFinderCondition: not 0 } territory
+           && data.ContentFinderCondition(territory.ContentFinderCondition) is { Image: not 0 } duty
+            ? duty.Image
+            : null;
 }

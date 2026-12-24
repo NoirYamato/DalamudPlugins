@@ -1,5 +1,4 @@
 using System;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Umad.P4KefkaSays;
 
@@ -12,7 +11,7 @@ public sealed class UmadP4KefkaSaysSettingsWindow
 
     public void Draw()
     {
-        if (ImGui.Button("Auto")) ResetAll();
+        if (SettingsGrid.Reset()) ResetAll();
         if (SettingsGrid.Begin("##umadp4kefkasays"))
         {
             SettingsGrid.FightOnlyNote();
@@ -36,11 +35,9 @@ public sealed class UmadP4KefkaSaysSettingsWindow
     private static void RealFakeRow(string label, string id, bool? value, Action<bool?> set)
     {
         SettingsGrid.Row(label);
-        if (ImGui.RadioButton($"Auto##{id}", value == null))  set(null);
-        ImGui.SameLine();
-        if (ImGui.RadioButton($"Real##{id}", value == true))  set(true);
-        ImGui.SameLine();
-        if (ImGui.RadioButton($"Fake##{id}", value == false)) set(false);
+        if (SettingsGrid.Option($"Auto##{id}", value == null))  set(null);
+        if (SettingsGrid.Option($"Real##{id}", value == true))  set(true);
+        if (SettingsGrid.Option($"Fake##{id}", value == false)) set(false);
     }
 
     // Exdeath 2 gets a fourth choice: mirror cast 1's resolution (Wave2True = !Wave1True).
@@ -48,13 +45,10 @@ public sealed class UmadP4KefkaSaysSettingsWindow
     {
         var v = Overrides.ExdeathCast2;
         SettingsGrid.Row("Exdeath 2:");
-        if (ImGui.RadioButton("Auto##ex2", v == ExdeathCast2Mode.Auto)) Overrides.ExdeathCast2 = ExdeathCast2Mode.Auto;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Real##ex2", v == ExdeathCast2Mode.Real)) Overrides.ExdeathCast2 = ExdeathCast2Mode.Real;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Fake##ex2", v == ExdeathCast2Mode.Fake)) Overrides.ExdeathCast2 = ExdeathCast2Mode.Fake;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Opposite to 1##ex2", v == ExdeathCast2Mode.OppositeTo1)) Overrides.ExdeathCast2 = ExdeathCast2Mode.OppositeTo1;
+        if (SettingsGrid.Option("Auto##ex2", v == ExdeathCast2Mode.Auto)) Overrides.ExdeathCast2 = ExdeathCast2Mode.Auto;
+        if (SettingsGrid.Option("Real##ex2", v == ExdeathCast2Mode.Real)) Overrides.ExdeathCast2 = ExdeathCast2Mode.Real;
+        if (SettingsGrid.Option("Fake##ex2", v == ExdeathCast2Mode.Fake)) Overrides.ExdeathCast2 = ExdeathCast2Mode.Fake;
+        if (SettingsGrid.Option("Opposite to 1##ex2", v == ExdeathCast2Mode.OppositeTo1)) Overrides.ExdeathCast2 = ExdeathCast2Mode.OppositeTo1;
     }
 
 #if DEBUG
@@ -62,33 +56,27 @@ public sealed class UmadP4KefkaSaysSettingsWindow
     {
         var v = Overrides.BlizzardReal[0];
         SettingsGrid.Row("1st Blizzard:");
-        if (ImGui.RadioButton("Auto##firstblizz", v == null))  Overrides.BlizzardReal[0] = null;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Real##firstblizz", v == true))  Overrides.BlizzardReal[0] = true;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Fake##firstblizz", v == false)) Overrides.BlizzardReal[0] = false;
+        if (SettingsGrid.Option("Auto##firstblizz", v == null))  Overrides.BlizzardReal[0] = null;
+        if (SettingsGrid.Option("Real##firstblizz", v == true))  Overrides.BlizzardReal[0] = true;
+        if (SettingsGrid.Option("Fake##firstblizz", v == false)) Overrides.BlizzardReal[0] = false;
     }
 
     private void DrawFirstLightning()
     {
         var v = Overrides.LightningReal[0];
         SettingsGrid.Row("1st Lightning:");
-        if (ImGui.RadioButton("Auto##firstlight", v == null))  Overrides.LightningReal[0] = null;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Real##firstlight", v == true))  Overrides.LightningReal[0] = true;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Fake##firstlight", v == false)) Overrides.LightningReal[0] = false;
+        if (SettingsGrid.Option("Auto##firstlight", v == null))  Overrides.LightningReal[0] = null;
+        if (SettingsGrid.Option("Real##firstlight", v == true))  Overrides.LightningReal[0] = true;
+        if (SettingsGrid.Option("Fake##firstlight", v == false)) Overrides.LightningReal[0] = false;
     }
 
     private void DrawFirstBlizzardOffset()
     {
         var v = Overrides.BlizzardOffset[0];
         SettingsGrid.Row("1st Blizz Offset:");
-        if (ImGui.RadioButton("Auto##firstoffset", v == null)) Overrides.BlizzardOffset[0] = null;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("0##firstoffset", v == 0))       Overrides.BlizzardOffset[0] = 0;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("1##firstoffset", v == 1))       Overrides.BlizzardOffset[0] = 1;
+        if (SettingsGrid.Option("Auto##firstoffset", v == null)) Overrides.BlizzardOffset[0] = null;
+        if (SettingsGrid.Option("0##firstoffset", v == 0))       Overrides.BlizzardOffset[0] = 0;
+        if (SettingsGrid.Option("1##firstoffset", v == 1))       Overrides.BlizzardOffset[0] = 1;
     }
 #endif
 

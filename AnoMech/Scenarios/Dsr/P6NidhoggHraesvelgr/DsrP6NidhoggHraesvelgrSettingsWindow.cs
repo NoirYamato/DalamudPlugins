@@ -1,7 +1,6 @@
 using System;
 using AnoMech.Core.Game.Party;
 using AnoMech.Scenarios.Dsr.P6WrothFlames;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Dsr.P6NidhoggHraesvelgr;
 
@@ -14,8 +13,12 @@ public sealed class DsrP6NidhoggHraesvelgrSettingsWindow
 
     public DsrP6NidhoggHraesvelgrStateOverrides Overrides { get; } = new();
 
+    private const string StartFromTip =
+        "Wyrmsbreath 1 plays the whole phase, from the dragons' arrival to both falling. A later start has both in place at "
+        + "the health the fight has them at, and Mortal Vow and Mortal Atonement on whoever would carry them by then.";
+
     public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part,
-        DsrP6NidhoggHraesvelgrParts.All, PartLabels);
+        DsrP6NidhoggHraesvelgrParts.All, PartLabels, StartFromTip);
 
     // Which seat the per-player rows are showing. UI state only; never broadcast.
     private PartyRole editingSeat = PartyRole.MainTank;
@@ -23,15 +26,13 @@ public sealed class DsrP6NidhoggHraesvelgrSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             ResetFight();
             if (solo) ResetMine();
         }
         if (!SettingsGrid.Begin("##dsrp6dragons")) return;
-        Overrides.StartFrom = StartFromSetting.Row("##dsrp6start", Overrides.StartFrom, DsrP6NidhoggHraesvelgrParts.All, PartLabels,
-            "Wyrmsbreath 1 plays the whole phase, from the dragons' arrival to both falling. A later start has both in place at "
-            + "the health the fight has them at, and Mortal Vow and Mortal Atonement on whoever would carry them by then.");
+        Overrides.StartFrom = StartFromSetting.Row("##dsrp6start", Overrides.StartFrom, DsrP6NidhoggHraesvelgrParts.All, PartLabels, StartFromTip);
 
         SettingsGrid.Section("Wyrmsbreath 1");
         Overrides.FirstGlow = Glow("1", Overrides.FirstGlow);
@@ -78,7 +79,7 @@ public sealed class DsrP6NidhoggHraesvelgrSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.FirstTether.Clear();
             Overrides.SecondTether.Clear();

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Dsr.P1TheVault;
 
@@ -17,8 +16,11 @@ public sealed class DsrP1TheVaultSettingsWindow
 
     public DsrP1TheVaultStateOverrides Overrides { get; } = new();
 
+    private const string StartFromTip =
+        "The pull plays the whole phase. A later start puts the knights, the party, the Aetherial Tears and the Magic Vulnerability Up where they are by then; Pure of Heart starts as both knights have fallen.";
+
     public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part,
-        DsrP1TheVaultParts.All, PartLabels);
+        DsrP1TheVaultParts.All, PartLabels, StartFromTip);
 
     // Which seat the per-player rows are showing. UI state only; never broadcast.
     private PartyRole editingSeat = PartyRole.MainTank;
@@ -26,15 +28,14 @@ public sealed class DsrP1TheVaultSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             ResetFight();
             if (solo) ResetMine();
         }
         if (SettingsGrid.Begin("##dsrp1vault"))
         {
-            Overrides.StartFrom = StartFromSetting.Row("##dsrp1start", Overrides.StartFrom, DsrP1TheVaultParts.All, PartLabels,
-                "The pull plays the whole phase. A later start puts the knights, the party, the Aetherial Tears and the Magic Vulnerability Up where they are by then; Pure of Heart starts as both knights have fallen.");
+            Overrides.StartFrom = StartFromSetting.Row("##dsrp1start", Overrides.StartFrom, DsrP1TheVaultParts.All, PartLabels, StartFromTip);
             SettingsGrid.Section("Rolls");
             Overrides.TetherTarget = DsrSettings.Target("Shield Bash tether:", "##dsrp1tether", Overrides.TetherTarget,
                 "Whom Ser Adelphel's tether starts on, never a tank. A tank takes it from them.");
@@ -52,13 +53,13 @@ public sealed class DsrP1TheVaultSettingsWindow
                 "The knight who falls first; the other starts his Steel and falls before it ends.");
             SettingsGrid.End();
         }
-        ImGui.TextDisabled("Pure of Heart hits as it does with Ser Charibert under 30% of his health.");
+        SettingsGrid.Note("Pure of Heart hits as it does with Ser Charibert under 30% of his health.");
         if (solo) SettingsGrid.ConflictRows(Overrides.Validate());
     }
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.FirstBeams.Clear();
             Overrides.Marker.Clear();

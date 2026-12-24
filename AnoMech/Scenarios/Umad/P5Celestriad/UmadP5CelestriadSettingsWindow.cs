@@ -1,6 +1,5 @@
 using System;
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Umad.P5Celestriad;
 
@@ -30,7 +29,7 @@ public sealed class UmadP5CelestriadSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             ResetAll();
             if (solo) Overrides.Debuff.Mine = null;
@@ -48,8 +47,7 @@ public sealed class UmadP5CelestriadSettingsWindow
 
             SettingsGrid.Row("Lit towers:");
             var lit = Overrides.FixedLitTowers ? 1 : 0;
-            SettingsGrid.ItemWidth(200);
-            if (ImGui.Combo("##cellit", ref lit, LitTowerLabels, LitTowerLabels.Length))
+            if (SettingsGrid.Pick("##cellit", ref lit, LitTowerLabels))
                 Overrides.FixedLitTowers = lit == 1;
 
             SettingsGrid.Row("Set 1 variant:");
@@ -64,7 +62,7 @@ public sealed class UmadP5CelestriadSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto")) Overrides.Debuff.Clear();
+        if (SettingsGrid.Reset()) Overrides.Debuff.Clear();
         if (SettingsGrid.Begin("##p5celestriadplayers"))
         {
             editingSeat = SettingsGrid.SeatRow("##celseat", editingSeat);
@@ -79,24 +77,21 @@ public sealed class UmadP5CelestriadSettingsWindow
     {
         SettingsGrid.Row($"{(PerRole.SeatsActive ? "" : "Your ")}debuff:");
         var debuff = Overrides.Debuff.Effective(editingSeat) is { } d ? (int)d + 1 : 0;
-        SettingsGrid.ItemWidth(180);
-        if (ImGui.Combo("##celdebuff", ref debuff, DebuffLabels, DebuffLabels.Length))
+        if (SettingsGrid.Pick("##celdebuff", ref debuff, DebuffLabels))
             Overrides.Debuff.Set(editingSeat, debuff == 0 ? null : (CelestriadDebuff)(debuff - 1));
     }
 
     private static void DrawOrder(string id, CelestriadElementOrder? current, Action<CelestriadElementOrder?> set)
     {
         var index = current is { } o ? (int)o + 1 : 0;
-        SettingsGrid.ItemWidth(200);
-        if (ImGui.Combo(id, ref index, OrderLabels, OrderLabels.Length))
+        if (SettingsGrid.Pick(id, ref index, OrderLabels))
             set(index == 0 ? null : (CelestriadElementOrder)(index - 1));
     }
 
     private static void DrawVariant(string id, CatastrophicVariantOverride current, Action<CatastrophicVariantOverride> set)
     {
         var index = (int)current;
-        SettingsGrid.ItemWidth(200);
-        if (ImGui.Combo(id, ref index, VariantLabels, VariantLabels.Length))
+        if (SettingsGrid.Pick(id, ref index, VariantLabels))
             set((CatastrophicVariantOverride)index);
     }
 

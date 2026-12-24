@@ -1,5 +1,4 @@
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Dsr.P5WrathOfTheHeavens;
 
@@ -9,7 +8,7 @@ public sealed class DsrP5WrathOfTheHeavensSettingsWindow
 
     public void Draw()
     {
-        if (ImGui.Button("Auto")) ResetAll();
+        if (SettingsGrid.Reset()) ResetAll();
         if (SettingsGrid.Begin("##dsrp5woth"))
         {
             Overrides.Vedrfolnir = SettingsGrid.Directions("Vedrfolnir:", "##dsrp5wothvedrfolnir", Overrides.Vedrfolnir, Direction.Cardinal);

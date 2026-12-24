@@ -114,7 +114,7 @@ internal sealed class DataminingGameData(FakeRsvFunctions rsv) : IGameData
 
     public ContentFinderConditionRow? ContentFinderCondition(uint contentFinderConditionId)
         => ContentFinderConditions.Value.Row(contentFinderConditionId) is { } row
-            ? new ContentFinderConditionRow(contentFinderConditionId, row.Byte("ClassJobLevelSync"))
+            ? new ContentFinderConditionRow(contentFinderConditionId, row.Byte("ClassJobLevelSync"), row.UInt("Image"))
             : null;
 
     // A column per ClassJob, named by its Abbreviation.

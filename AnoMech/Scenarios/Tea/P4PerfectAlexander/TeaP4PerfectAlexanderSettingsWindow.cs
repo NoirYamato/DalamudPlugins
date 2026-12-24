@@ -1,6 +1,5 @@
 using System;
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Tea.P4PerfectAlexander;
 
@@ -22,7 +21,10 @@ public sealed class TeaP4PerfectAlexanderSettingsWindow
 
     public TeaP4PerfectAlexanderStateOverrides Overrides { get; } = new();
 
-    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, TeaP4PerfectAlexanderParts.All, PartLabels);
+    private const string StartFromTip =
+        "The Final Word plays the whole phase. A later start puts Perfect Alexander on the tank the last Provoke left him on and the party on its spots where that part begins, with what the phase so far leaves; Almighty Judgment starts at the busters before it.";
+
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, TeaP4PerfectAlexanderParts.All, PartLabels, StartFromTip);
 
     // Which seat the per-player rows are showing. UI state only; never broadcast.
     private PartyRole editingSeat = PartyRole.MainTank;
@@ -30,7 +32,7 @@ public sealed class TeaP4PerfectAlexanderSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.FirstOrder = null;
             Overrides.FirstOpticalSight = null;
@@ -75,7 +77,7 @@ public sealed class TeaP4PerfectAlexanderSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.FinalWord.Clear();
             Overrides.StackMarker.Clear();
@@ -106,10 +108,9 @@ public sealed class TeaP4PerfectAlexanderSettingsWindow
     {
         var marked = Overrides.StackMarker.Effective(editingSeat) switch { true => 1, false => 2, _ => 0 };
         SettingsGrid.Row(PerRole.SeatsActive ? "Stack marker:" : "Your stack marker:");
-        SettingsGrid.ItemWidth(100);
-        if (ImGui.Combo("##teap4stackmarker", ref marked, YesNoLabels, YesNoLabels.Length))
+        if (SettingsGrid.Pick("##teap4stackmarker", ref marked, YesNoLabels))
             Overrides.StackMarker.Set(editingSeat, marked switch { 1 => true, 2 => false, _ => null });
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Whether the stack's Optical Sight marks this seat.");
+        SettingsGrid.Tip("Whether the stack's Optical Sight marks this seat.");
     }
 
     private void DrawAlphaRole()
@@ -124,14 +125,12 @@ public sealed class TeaP4PerfectAlexanderSettingsWindow
     {
         SettingsGrid.Row(label);
         var index = current is { } forced ? Convert.ToInt32(forced) + 1 : 0;
-        SettingsGrid.ItemWidth(width);
-        var changed = ImGui.Combo(id, ref index, labels, labels.Length);
-        if (tooltip is not null && ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        var changed = SettingsGrid.Pick(id, ref index, labels);
+        if (tooltip is not null) SettingsGrid.Tip(tooltip);
         if (!changed) return current;
         return index == 0 ? null : (T)Enum.ToObject(typeof(T), index - 1);
     }
 
     private void DrawStartFrom()
-        => Overrides.StartFrom = StartFromSetting.Row("##teap4start", Overrides.StartFrom, TeaP4PerfectAlexanderParts.All, PartLabels,
-            "The Final Word plays the whole phase. A later start puts Perfect Alexander on the tank the last Provoke left him on and the party on its spots where that part begins, with what the phase so far leaves; Almighty Judgment starts at the busters before it.");
+        => Overrides.StartFrom = StartFromSetting.Row("##teap4start", Overrides.StartFrom, TeaP4PerfectAlexanderParts.All, PartLabels, StartFromTip);
 }

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios;
 
@@ -10,10 +9,13 @@ public interface IStartsFromAPart
     StartFromPick StartFrom { get; }
 }
 
-// Start from as its row shows it: the parts' labels in the fight's order and the index of the part picked, 0 the first.
-public sealed class StartFromPick(string[] labels, Func<int> picked, Action<int> pick)
+// Start from as its row shows it: the parts' labels in the fight's order, the index of the part picked, 0 the first, and
+// what a later start puts in place.
+public sealed class StartFromPick(string[] labels, Func<int> picked, Action<int> pick, string tip = "")
 {
     public string[] Labels => labels;
+
+    public string Tip => tip;
 
     public int Index
     {
@@ -31,9 +33,9 @@ internal static class StartFromSetting
     public static TPart Of<TPart>(TPart? picked, IReadOnlyList<TPart> parts) where TPart : struct, Enum
         => picked is { } part && IsOneOf(part, parts) ? part : parts[0];
 
-    public static StartFromPick Pick<TPart>(Func<TPart?> current, Action<TPart?> set, IReadOnlyList<TPart> parts, string[] labels)
+    public static StartFromPick Pick<TPart>(Func<TPart?> current, Action<TPart?> set, IReadOnlyList<TPart> parts, string[] labels, string tip)
         where TPart : struct, Enum
-        => new(labels, () => IndexOf(Of(current(), parts), parts), index => set(index <= 0 || index >= parts.Count ? null : parts[index]));
+        => new(labels, () => IndexOf(Of(current(), parts), parts), index => set(index <= 0 || index >= parts.Count ? null : parts[index]), tip);
 
     // Puts a run's serialized settings back on its scenario but for Start from, which keeps the pick as it stands, so that
     // a roll can be played again from another part.
@@ -48,16 +50,18 @@ internal static class StartFromSetting
     public static TPart? Row<TPart>(string id, TPart? current, IReadOnlyList<TPart> parts, IReadOnlyList<string> labels, string tooltip)
         where TPart : struct, Enum
     {
+        if (ShownWithTheSetup) return current;
         SettingsGrid.Row("Start from:");
         var index = IndexOf(Of(current, parts), parts);
-        SettingsGrid.ItemWidth(160);
         var names = new string[parts.Count];
         for (var i = 0; i < names.Length; i++) names[i] = labels[i];
-        if (ImGui.Combo(id, ref index, names, names.Length))
-            current = index <= 0 ? null : parts[index];
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        if (SettingsGrid.Pick(id, ref index, names)) current = index <= 0 ? null : parts[index];
+        SettingsGrid.Tip(tooltip);
         return current;
     }
+
+    // The main window shows the pick in its setup, so the settings leave its row out.
+    public static bool ShownWithTheSetup { get; set; }
 
     private static bool IsOneOf<TPart>(TPart part, IReadOnlyList<TPart> parts) where TPart : struct, Enum => IndexOf(part, parts) >= 0;
 

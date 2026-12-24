@@ -1,5 +1,4 @@
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Tea.P3Wormhole;
 
@@ -19,7 +18,7 @@ public sealed class TeaP3WormholeSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.BruteJusticeNorthWest = null;
             Overrides.PuddlesMirrored = null;
@@ -33,14 +32,12 @@ public sealed class TeaP3WormholeSettingsWindow
         if (!SettingsGrid.Begin("##teap3")) return;
         SettingsGrid.Row("Wormhole Brute Justice:");
         var side = Overrides.BruteJusticeNorthWest is { } northWest ? northWest ? 1 : 2 : 0;
-        SettingsGrid.ItemWidth(140);
-        if (ImGui.Combo("##teap3bj", ref side, BruteJusticeLabels, BruteJusticeLabels.Length))
+        if (SettingsGrid.Pick("##teap3bj", ref side, BruteJusticeLabels))
             Overrides.BruteJusticeNorthWest = side == 0 ? null : side == 1;
 
         SettingsGrid.Row("Wormholes:");
         var puddles = Overrides.PuddlesMirrored is { } mirrored ? mirrored ? 2 : 1 : 0;
-        SettingsGrid.ItemWidth(140);
-        if (ImGui.Combo("##teap3puddles", ref puddles, PuddleLabels, PuddleLabels.Length))
+        if (SettingsGrid.Pick("##teap3puddles", ref puddles, PuddleLabels))
             Overrides.PuddlesMirrored = puddles == 0 ? null : puddles == 2;
 
         if (solo) DrawPlayerRows();
@@ -49,7 +46,7 @@ public sealed class TeaP3WormholeSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.Number.Clear();
             Overrides.Enumeration.Clear();
@@ -70,14 +67,12 @@ public sealed class TeaP3WormholeSettingsWindow
 
         SettingsGrid.Row($"{you}Wormhole number:");
         var number = Overrides.Number.Effective(editingSeat) ?? 0;
-        SettingsGrid.ItemWidth(140);
-        if (ImGui.Combo("##teap3number", ref number, NumberLabels, NumberLabels.Length))
+        if (SettingsGrid.Pick("##teap3number", ref number, NumberLabels))
             Overrides.Number.Set(editingSeat, number == 0 ? null : number);
 
         SettingsGrid.Row($"{you}Enumeration (DPS):");
         var enumeration = Overrides.Enumeration.Effective(editingSeat) is { } yes ? yes ? 1 : 2 : 0;
-        SettingsGrid.ItemWidth(140);
-        if (ImGui.Combo("##teap3enumeration", ref enumeration, YesNoLabels, YesNoLabels.Length))
+        if (SettingsGrid.Pick("##teap3enumeration", ref enumeration, YesNoLabels))
             Overrides.Enumeration.Set(editingSeat, enumeration == 0 ? null : enumeration == 1);
     }
 }

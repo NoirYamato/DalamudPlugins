@@ -1,6 +1,5 @@
 using System;
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Top.P3Intermission;
 
@@ -14,7 +13,7 @@ public sealed class TopP3IntermissionSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.FirstArms = null;
             if (solo) Overrides.Debuff.Mine = null;
@@ -30,7 +29,7 @@ public sealed class TopP3IntermissionSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto")) Overrides.Debuff.Clear();
+        if (SettingsGrid.Reset()) Overrides.Debuff.Clear();
         if (SettingsGrid.Begin("##p3intermissionplayers"))
         {
             editingSeat = SettingsGrid.SeatRow("##p3intermissionseat", editingSeat);
@@ -45,22 +44,19 @@ public sealed class TopP3IntermissionSettingsWindow
     {
         var v = Overrides.FirstArms;
         SettingsGrid.Row("First arms:");
-        if (ImGui.RadioButton("Auto##firstarms", v == null)) Overrides.FirstArms = null;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("North triangle##firstarms", v == FirstArms.NorthTriangle)) Overrides.FirstArms = FirstArms.NorthTriangle;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("South triangle##firstarms", v == FirstArms.SouthTriangle)) Overrides.FirstArms = FirstArms.SouthTriangle;
+        if (SettingsGrid.Option("Auto##firstarms", v == null)) Overrides.FirstArms = null;
+        if (SettingsGrid.Option("North triangle##firstarms", v == FirstArms.NorthTriangle)) Overrides.FirstArms = FirstArms.NorthTriangle;
+        if (SettingsGrid.Option("South triangle##firstarms", v == FirstArms.SouthTriangle)) Overrides.FirstArms = FirstArms.SouthTriangle;
     }
 
     private void DrawDebuff()
     {
         var v = Overrides.Debuff.Effective(editingSeat);
         SettingsGrid.PlayerRow("debuff:");
-        if (ImGui.RadioButton("Auto##sniperdebuff", v == null)) Overrides.Debuff.Set(editingSeat, null);
+        if (SettingsGrid.Option("Auto##sniperdebuff", v == null)) Overrides.Debuff.Set(editingSeat, null);
         foreach (var debuff in Enum.GetValues<SniperDebuff>())
         {
-            ImGui.SameLine();
-            if (ImGui.RadioButton($"{debuff}##sniperdebuff", v == debuff)) Overrides.Debuff.Set(editingSeat, debuff);
+            if (SettingsGrid.Option($"{debuff}##sniperdebuff", v == debuff)) Overrides.Debuff.Set(editingSeat, debuff);
         }
     }
 }

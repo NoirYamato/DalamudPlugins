@@ -1,4 +1,3 @@
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Dsr.IntermissionRewind;
 
@@ -10,22 +9,24 @@ public sealed class DsrRewindSettingsWindow
 
     public DsrRewindStateOverrides Overrides { get; } = new();
 
+    private const string StartFromTip =
+        "Planar Prison plays the whole intermission. Haurchefant starts inside the prison as he runs in, Brightwings with the limit break already on him, and the spear at the end of Pure of Heart.";
+
     public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part,
-        DsrRewindParts.All, PartLabels);
+        DsrRewindParts.All, PartLabels, StartFromTip);
 
     public void Draw()
     {
         if (SettingsGrid.Begin("##dsrrewind"))
         {
-            Overrides.StartFrom = StartFromSetting.Row("##dsrrewindstart", Overrides.StartFrom, DsrRewindParts.All, PartLabels,
-                "Planar Prison plays the whole intermission. Haurchefant starts inside the prison as he runs in, Brightwings with the limit break already on him, and the spear at the end of Pure of Heart.");
+            Overrides.StartFrom = StartFromSetting.Row("##dsrrewindstart", Overrides.StartFrom, DsrRewindParts.All, PartLabels, StartFromTip);
             SettingsGrid.Section("The party");
             Overrides.LimitBreak = SettingsGrid.Combo("Tank limit break:", "##dsrrewindlimitbreak", Overrides.LimitBreak, TankLabels,
                 "Who presses the limit break 3 that holds Haurchefant up. LPDU's list goes by the two tanks' jobs: Warrior, Dark Knight, Paladin, Gunbreaker. A bot presses its own; you press yours, before the spear lands.");
             Overrides.GroupOneBaits = Side(Overrides.GroupOneBaits);
             SettingsGrid.End();
         }
-        ImGui.TextDisabled("Haurchefant's health and the spear's go down and up on their own, whatever the party does.");
+        SettingsGrid.Note("Haurchefant's health and the spear's go down and up on their own, whatever the party does.");
         SettingsGrid.ConflictRows(Overrides.Validate());
     }
 
@@ -33,9 +34,8 @@ public sealed class DsrRewindSettingsWindow
     {
         SettingsGrid.Row("Group one baits:");
         var index = (int)(current ?? DsrRewindSide.East);
-        SettingsGrid.ItemWidth(170);
-        var changed = ImGui.Combo("##dsrrewindside", ref index, SideLabels, SideLabels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Which side of Ser Charibert group one's player of each pair takes; group two takes the other.");
+        var changed = SettingsGrid.Pick("##dsrrewindside", ref index, SideLabels);
+        SettingsGrid.Tip("Which side of Ser Charibert group one's player of each pair takes; group two takes the other.");
         return !changed ? current : index == 0 ? null : (DsrRewindSide)index;
     }
 }

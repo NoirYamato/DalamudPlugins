@@ -1,4 +1,3 @@
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Fru.P5ParadiseRegained;
 
@@ -8,7 +7,7 @@ public sealed class FruP5ParadiseRegainedSettingsWindow
 
     public void Draw()
     {
-        if (ImGui.Button("Auto")) ResetAll();
+        if (SettingsGrid.Reset()) ResetAll();
         if (SettingsGrid.Begin("##frup5paradise"))
         {
             SettingsGrid.FightOnlyNote();
@@ -29,21 +28,17 @@ public sealed class FruP5ParadiseRegainedSettingsWindow
     {
         var v = Overrides.DarkFirst;
         SettingsGrid.Row("First wing:");
-        if (ImGui.RadioButton("Auto##prwing", v == null)) Overrides.DarkFirst = null;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Dark##prwing", v == true)) Overrides.DarkFirst = true;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Light##prwing", v == false)) Overrides.DarkFirst = false;
+        if (SettingsGrid.Option("Auto##prwing", v == null)) Overrides.DarkFirst = null;
+        if (SettingsGrid.Option("Dark##prwing", v == true)) Overrides.DarkFirst = true;
+        if (SettingsGrid.Option("Light##prwing", v == false)) Overrides.DarkFirst = false;
     }
 
     private void DrawSecondTower()
     {
         var v = Overrides.EastSecond;
         SettingsGrid.Row("Second tower:");
-        if (ImGui.RadioButton("Auto##prtower", v == null)) Overrides.EastSecond = null;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("East##prtower", v == true)) Overrides.EastSecond = true;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("West##prtower", v == false)) Overrides.EastSecond = false;
+        if (SettingsGrid.Option("Auto##prtower", v == null)) Overrides.EastSecond = null;
+        if (SettingsGrid.Option("East##prtower", v == true)) Overrides.EastSecond = true;
+        if (SettingsGrid.Option("West##prtower", v == false)) Overrides.EastSecond = false;
     }
 }

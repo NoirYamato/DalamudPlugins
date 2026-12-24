@@ -1,4 +1,3 @@
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Uwu.UltimatePredation;
 
@@ -8,7 +7,7 @@ public class UltimatePredationSettingsWindow
 
     public void Draw()
     {
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             ResetAll();
         }
@@ -25,9 +24,8 @@ public class UltimatePredationSettingsWindow
     {
         var v = Overrides.CenterDodge;
         SettingsGrid.Row("Boss Positions:");
-        if (ImGui.RadioButton("Random##centerdodge", v == null)) Overrides.CenterDodge = null;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Center Dodge##centerdodge", v == true)) Overrides.CenterDodge = true;
+        if (SettingsGrid.Option("Random##centerdodge", v == null)) Overrides.CenterDodge = null;
+        if (SettingsGrid.Option("Center Dodge##centerdodge", v == true)) Overrides.CenterDodge = true;
     }
 
     private void ResetAll()

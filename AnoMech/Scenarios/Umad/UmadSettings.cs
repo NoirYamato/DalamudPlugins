@@ -1,5 +1,4 @@
 using System;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Umad;
 
@@ -14,10 +13,9 @@ internal static class UmadSettings
     {
         SettingsGrid.Row(label);
         var index = current is { } picked ? Math.Clamp(picked - first + 1, 0, labels.Length) : 0;
-        SettingsGrid.ItemWidth(120);
         string[] choices = ["Auto", .. labels];
-        if (ImGui.Combo(id, ref index, choices, choices.Length)) current = index == 0 ? null : index - 1 + first;
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        if (SettingsGrid.Pick(id, ref index, choices)) current = index == 0 ? null : index - 1 + first;
+        SettingsGrid.Tip(tooltip);
         return current;
     }
 

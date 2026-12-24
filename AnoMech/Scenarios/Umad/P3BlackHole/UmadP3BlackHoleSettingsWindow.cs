@@ -22,11 +22,11 @@ public sealed class UmadP3BlackHoleSettingsWindow
 #if !DEBUG
         if (!solo)
         {
-            ImGui.TextDisabled("Everything here is per player -- use the button below.");
+            SettingsGrid.Note("Everything here is per player: pick a seat below.");
             return;
         }
 #endif
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
 #if DEBUG
             Overrides.SlapAttacks[0] = null;
@@ -50,7 +50,7 @@ public sealed class UmadP3BlackHoleSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto")) ResetPerPlayer();
+        if (SettingsGrid.Reset()) ResetPerPlayer();
         if (SettingsGrid.Begin("##umadp3blackholeplayers"))
         {
             editingSeat = SettingsGrid.SeatRow("##bhseat", editingSeat);
@@ -71,13 +71,10 @@ public sealed class UmadP3BlackHoleSettingsWindow
     {
         var v = Overrides.LineNumber.Effective(editingSeat);
         SettingsGrid.PlayerRow("line:");
-        if (ImGui.RadioButton("Auto##line",   v == null)) Overrides.LineNumber.Set(editingSeat, null);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("First##line",  v == 1))    Overrides.LineNumber.Set(editingSeat, 1);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Second##line", v == 2))    Overrides.LineNumber.Set(editingSeat, 2);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Third##line",  v == 3))    Overrides.LineNumber.Set(editingSeat, 3);
+        if (SettingsGrid.Option("Auto##line",   v == null)) Overrides.LineNumber.Set(editingSeat, null);
+        if (SettingsGrid.Option("First##line",  v == 1))    Overrides.LineNumber.Set(editingSeat, 1);
+        if (SettingsGrid.Option("Second##line", v == 2))    Overrides.LineNumber.Set(editingSeat, 2);
+        if (SettingsGrid.Option("Third##line",  v == 3))    Overrides.LineNumber.Set(editingSeat, 3);
     }
 
     // Yes is dropped for tanks and third-in-line, which never carry Accretion in the fight.
@@ -85,11 +82,9 @@ public sealed class UmadP3BlackHoleSettingsWindow
     {
         var v = Overrides.Accretion.Effective(editingSeat);
         SettingsGrid.PlayerRow("Accretion:");
-        if (ImGui.RadioButton("Auto##accretion", v == null))  Overrides.Accretion.Set(editingSeat, null);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Yes##accretion",  v == true))  Overrides.Accretion.Set(editingSeat, true);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("No##accretion",   v == false)) Overrides.Accretion.Set(editingSeat, false);
+        if (SettingsGrid.Option("Auto##accretion", v == null))  Overrides.Accretion.Set(editingSeat, null);
+        if (SettingsGrid.Option("Yes##accretion",  v == true))  Overrides.Accretion.Set(editingSeat, true);
+        if (SettingsGrid.Option("No##accretion",   v == false)) Overrides.Accretion.Set(editingSeat, false);
     }
 
 #if DEBUG
@@ -97,20 +92,17 @@ public sealed class UmadP3BlackHoleSettingsWindow
     {
         var v = Overrides.SlapAttacks[0];
         SettingsGrid.Row("1st Slap:");
-        if (ImGui.RadioButton("Auto##firstslap",  v == null))                     Overrides.SlapAttacks[0] = null;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Left##firstslap",  v == ActionId.SlapHappy_Left))  Overrides.SlapAttacks[0] = ActionId.SlapHappy_Left;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Right##firstslap", v == ActionId.SlapHappy_Right)) Overrides.SlapAttacks[0] = ActionId.SlapHappy_Right;
+        if (SettingsGrid.Option("Auto##firstslap",  v == null))                     Overrides.SlapAttacks[0] = null;
+        if (SettingsGrid.Option("Left##firstslap",  v == ActionId.SlapHappy_Left))  Overrides.SlapAttacks[0] = ActionId.SlapHappy_Left;
+        if (SettingsGrid.Option("Right##firstslap", v == ActionId.SlapHappy_Right)) Overrides.SlapAttacks[0] = ActionId.SlapHappy_Right;
     }
 
     private void DrawFirstSlapTarget()
     {
         var v = Overrides.FirstSlapAllOnMe.Effective(editingSeat);
         SettingsGrid.Row(PerRole.SeatsActive ? "1st Slap at:" : "1st Slap Target:");
-        if (ImGui.RadioButton("Auto##firstslaptarget", v != true)) Overrides.FirstSlapAllOnMe.Set(editingSeat, null);
-        ImGui.SameLine();
-        if (ImGui.RadioButton($"{(PerRole.SeatsActive ? "This seat" : "Player")}##firstslaptarget", v == true))
+        if (SettingsGrid.Option("Auto##firstslaptarget", v != true)) Overrides.FirstSlapAllOnMe.Set(editingSeat, null);
+        if (SettingsGrid.Option($"{(PerRole.SeatsActive ? "This seat" : "Player")}##firstslaptarget", v == true))
             Overrides.FirstSlapAllOnMe.Set(editingSeat, true);
     }
 #endif
@@ -119,28 +111,23 @@ public sealed class UmadP3BlackHoleSettingsWindow
     // Drawn from DrawMultiplayerSettings so it stays editable while Multiplayer is open.
     public void DrawThunderIIIPlan()
     {
-        ImGui.Separator();
         // Only the host's plan is read.
         var mpGuest = Plugin.Multiplayer is { IsConnected: true, IsHost: false };
-        ImGui.TextUnformatted("Thunder III plan (planning tank bots will follow):");
+        SettingsGrid.Begin("##bhthunderplan");
+        SettingsGrid.Section("Thunder III plan", mpGuest ? "Only the host's plan is used in multiplayer." : "Which tank takes each set, as the planning tank bots will follow.");
         ImGui.BeginDisabled(mpGuest);
         DrawThunderIIIRow("##thunder1", "Set 1 (~42.6s):", Overrides.ThunderSet1, Overrides.ThunderSet2, v => Overrides.ThunderSet1 = v);
         DrawThunderIIIRow("##thunder2", "Set 2 (~83.9s):", Overrides.ThunderSet2, Overrides.ThunderSet1, v => Overrides.ThunderSet2 = v);
         ImGui.EndDisabled();
-        if (mpGuest && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-            ImGui.SetTooltip("Only the host's plan is used in multiplayer.");
+        SettingsGrid.End();
     }
 
     private static void DrawThunderIIIRow(string idSuffix, string label, ThunderIIIAssignment current, ThunderIIIAssignment otherSet, Action<ThunderIIIAssignment> set)
     {
-        ImGui.TextUnformatted(label);
-        ImGui.SameLine();
+        SettingsGrid.Row(label);
         DrawThunderIIIOption("MT invulns both" + idSuffix, ThunderIIIAssignment.MtInvulnsBoth, current, otherSet, set);
-        ImGui.SameLine();
         DrawThunderIIIOption("OT invulns both" + idSuffix, ThunderIIIAssignment.OtInvulnsBoth, current, otherSet, set);
-        ImGui.SameLine();
         DrawThunderIIIOption("Share, MT first" + idSuffix, ThunderIIIAssignment.ShareMtFirst, current, otherSet, set);
-        ImGui.SameLine();
         DrawThunderIIIOption("Share, OT first" + idSuffix, ThunderIIIAssignment.ShareOtFirst, current, otherSet, set);
     }
 
@@ -152,12 +139,11 @@ public sealed class UmadP3BlackHoleSettingsWindow
         var otherIsShare = otherSet is ThunderIIIAssignment.ShareMtFirst or ThunderIIIAssignment.ShareOtFirst;
         var blocked = isShare ? otherIsShare : option == otherSet;
         if (blocked) ImGui.BeginDisabled();
-        if (ImGui.RadioButton(label, current == option) && !blocked) set(option);
+        if (SettingsGrid.Option(label, current == option) && !blocked) set(option);
         if (blocked)
         {
             ImGui.EndDisabled();
-            if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-                ImGui.SetTooltip(isShare
+            SettingsGrid.OptionTip(isShare
                     ? "Both tanks already shared the other set -- their own mitigation kit's big cooldowns (120s/90s) can't recover in ~41s, so neither can reach the required mitigation again."
                     : "That tank already invulns the other set -- no tank invuln recovers in ~41s, so they can't do both.");
         }

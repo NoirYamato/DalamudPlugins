@@ -1,6 +1,5 @@
 using System;
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Top.P3HelloWorld;
 
@@ -14,7 +13,7 @@ public sealed class TopP3HelloWorldSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             ResetFight();
             if (solo) Overrides.Kit.Mine = null;
@@ -31,7 +30,7 @@ public sealed class TopP3HelloWorldSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto")) Overrides.Kit.Clear();
+        if (SettingsGrid.Reset()) Overrides.Kit.Clear();
         if (SettingsGrid.Begin("##p3helloworldplayers"))
         {
             editingSeat = SettingsGrid.SeatRow("##p3helloworldseat", editingSeat);
@@ -53,11 +52,10 @@ public sealed class TopP3HelloWorldSettingsWindow
     {
         var v = Overrides.DefamationColour;
         SettingsGrid.Row("Defamation rot:");
-        if (ImGui.RadioButton("Auto##defamationrot", v == null)) Overrides.DefamationColour = null;
+        if (SettingsGrid.Option("Auto##defamationrot", v == null)) Overrides.DefamationColour = null;
         foreach (var colour in Enum.GetValues<RotColour>())
         {
-            ImGui.SameLine();
-            if (ImGui.RadioButton($"{colour}##defamationrot", v == colour)) Overrides.DefamationColour = colour;
+            if (SettingsGrid.Option($"{colour}##defamationrot", v == colour)) Overrides.DefamationColour = colour;
         }
     }
 
@@ -65,11 +63,10 @@ public sealed class TopP3HelloWorldSettingsWindow
     {
         var v = Overrides.Towers;
         SettingsGrid.Row("Towers:");
-        if (ImGui.RadioButton("Auto##towerspots", v == null)) Overrides.Towers = null;
+        if (SettingsGrid.Option("Auto##towerspots", v == null)) Overrides.Towers = null;
         foreach (var spots in Enum.GetValues<TowerSpots>())
         {
-            ImGui.SameLine();
-            if (ImGui.RadioButton($"{spots}##towerspots", v == spots)) Overrides.Towers = spots;
+            if (SettingsGrid.Option($"{spots}##towerspots", v == spots)) Overrides.Towers = spots;
         }
     }
 
@@ -77,21 +74,19 @@ public sealed class TopP3HelloWorldSettingsWindow
     {
         var same = Overrides.SameLayoutEverySet == true;
         SettingsGrid.Row("Tower layout:");
-        if (ImGui.RadioButton("Move every set##towers", !same)) Overrides.SameLayoutEverySet = null;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Same every set##towers", same)) Overrides.SameLayoutEverySet = true;
+        if (SettingsGrid.Option("Move every set##towers", !same)) Overrides.SameLayoutEverySet = null;
+        if (SettingsGrid.Option("Same every set##towers", same)) Overrides.SameLayoutEverySet = true;
     }
 
     private void DrawKit()
     {
         var v = Overrides.Kit.Effective(editingSeat);
         SettingsGrid.PlayerRow("kit:");
-        if (ImGui.RadioButton("Auto##kit", v == null)) Overrides.Kit.Set(editingSeat, null);
+        if (SettingsGrid.Option("Auto##kit", v == null)) Overrides.Kit.Set(editingSeat, null);
         foreach (var kit in Enum.GetValues<HelloWorldKit>())
         {
-            ImGui.SameLine();
             var label = char.ToUpperInvariant(TopP3HelloWorldStateOverrides.KitName(kit)[0]) + TopP3HelloWorldStateOverrides.KitName(kit)[1..];
-            if (ImGui.RadioButton($"{label}##kit", v == kit)) Overrides.Kit.Set(editingSeat, kit);
+            if (SettingsGrid.Option($"{label}##kit", v == kit)) Overrides.Kit.Set(editingSeat, kit);
         }
     }
 }

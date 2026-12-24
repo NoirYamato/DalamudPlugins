@@ -1,12 +1,11 @@
 using AnoMech.Scenarios.Umad.P4KefkaSays;
-using Dalamud.Bindings.ImGui;
 using static AnoMech.Scenarios.Umad.UmadSettings;
 
 namespace AnoMech.Scenarios.Umad.P4KefkaSaysPhase;
 
 public sealed class UmadP4KefkaSaysPhaseSettingsWindow
 {
-    private static readonly string[] PartLabels = ["Pull", "Flood of Naught"];
+    private static readonly string[] PartLabels = ["The pull", "Flood of Naught"];
     private static readonly string[] CrossesLabels =
     [
         "Auto", "Short bomb and shriek, lightning", "Short bomb and shriek, water", "Long bomb, lightning", "Long bomb, water",
@@ -18,17 +17,19 @@ public sealed class UmadP4KefkaSaysPhaseSettingsWindow
 
     public UmadP4KefkaSaysPhaseStateOverrides Overrides { get; } = new();
 
+    private const string StartFromTip =
+        "The pull plays the whole phase. Flood of Naught starts as the third Grand Cross gives its debuffs, with the others already "
+        + "on you and the party's calls in chat.";
+
     public StartFromPick StartFromPick
-        => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UmadP4KefkaSaysPhaseParts.All, PartLabels);
+        => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UmadP4KefkaSaysPhaseParts.All, PartLabels, StartFromTip);
 
     public void Draw()
     {
-        if (ImGui.Button("Auto")) Reset();
+        if (SettingsGrid.Reset()) Reset();
         if (!SettingsGrid.Begin("##umadp4kefkasays")) return;
 
-        Overrides.StartFrom = StartFromSetting.Row("##umadp4start", Overrides.StartFrom, UmadP4KefkaSaysPhaseParts.All, PartLabels,
-            "Pull plays the whole phase. Flood of Naught starts as the third Grand Cross gives its debuffs, with the others already "
-            + "on you and the party's calls in chat.");
+        Overrides.StartFrom = StartFromSetting.Row("##umadp4start", Overrides.StartFrom, UmadP4KefkaSaysPhaseParts.All, PartLabels, StartFromTip);
         SettingsGrid.FightOnlyNote();
         Overrides.Automarkers = AutomarkersRow.Draw(Overrides.Automarkers);
         DrawPartyCalls();
@@ -76,11 +77,9 @@ public sealed class UmadP4KefkaSaysPhaseSettingsWindow
     private void DrawPartyCalls()
     {
         SettingsGrid.Row("Party calls:");
-        if (ImGui.RadioButton("On##umadp4calls", Overrides.PartyCalls)) Overrides.PartyCalls = true;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Off##umadp4calls", !Overrides.PartyCalls)) Overrides.PartyCalls = false;
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("The LPDU macros in chat: the gazes, the fire and water, the lightning and ice, and your own bomb. A later start always shows them.");
+        if (SettingsGrid.Option("On##umadp4calls", Overrides.PartyCalls)) Overrides.PartyCalls = true;
+        if (SettingsGrid.Option("Off##umadp4calls", !Overrides.PartyCalls)) Overrides.PartyCalls = false;
+        SettingsGrid.Tip("The LPDU macros in chat: the gazes, the fire and water, the lightning and ice, and your own bomb. A later start always shows them.");
     }
 
     private void Reset()

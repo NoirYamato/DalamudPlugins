@@ -1,10 +1,8 @@
 using System;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Umad.P5Exaflares;
 
 // Settings panel for the P5 exaflares scenario: pick or randomize each side's column order.
-// Mirrors TopP5DeltaSettingsWindow (SettingsGrid two-column layout, "Auto" reset).
 public sealed class UmadP5ExaflaresSettingsWindow
 {
     public UmadP5ExaflaresStateOverrides Overrides { get; } = new();
@@ -23,7 +21,7 @@ public sealed class UmadP5ExaflaresSettingsWindow
 
     public void Draw()
     {
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.LeftOrder = ExaFlareOrder.Random;
             Overrides.RightOrder = ExaFlareOrder.Random;
@@ -42,8 +40,7 @@ public sealed class UmadP5ExaflaresSettingsWindow
     {
         SettingsGrid.Row(label);
         var idx = (int)current;
-        SettingsGrid.ItemWidth(180);
-        if (ImGui.Combo(id, ref idx, OrderLabels, OrderLabels.Length))
+        if (SettingsGrid.Pick(id, ref idx, OrderLabels))
             set((ExaFlareOrder)idx);
     }
 }

@@ -1,4 +1,3 @@
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Top.P6WaveCannon2;
 
@@ -11,7 +10,7 @@ public sealed class TopP6WaveCannon2SettingsWindow
 
     public void Draw()
     {
-        if (ImGui.Button("Auto")) ResetAll();
+        if (SettingsGrid.Reset()) ResetAll();
         if (SettingsGrid.Begin("##p6wavecannon2"))
         {
             SettingsGrid.FightOnlyNote();
@@ -29,10 +28,8 @@ public sealed class TopP6WaveCannon2SettingsWindow
     {
         var v = Overrides.InFirst;
         SettingsGrid.Row("Cosmo Arrow:");
-        if (ImGui.RadioButton("Auto##cosmo", v == null))  Overrides.InFirst = null;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("In##cosmo",   v == true))  Overrides.InFirst = true;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Out##cosmo",  v == false)) Overrides.InFirst = false;
+        if (SettingsGrid.Option("Auto##cosmo", v == null))  Overrides.InFirst = null;
+        if (SettingsGrid.Option("In##cosmo",   v == true))  Overrides.InFirst = true;
+        if (SettingsGrid.Option("Out##cosmo",  v == false)) Overrides.InFirst = false;
     }
 }

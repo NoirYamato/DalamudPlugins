@@ -1,6 +1,5 @@
 using System;
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Dsr.P4Eyes;
 
@@ -11,7 +10,13 @@ public sealed class DsrP4EyesSettingsWindow
 
     public DsrP4EyesStateOverrides Overrides { get; } = new();
 
-    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, DsrP4EyesParts.All, PartLabels);
+    private const string StartFromTip =
+        "The Eyes plays the whole phase, from Nidhogg's fall. Hatebound begins 2 s before its bar, with both eyes out, both "
+        + "Souls on everyone and the party on its opening spots. Mirage Dive begins 2 s before its bar, the orbs popped and the "
+        + "chains passed on: healers and ranged red on their spots, tanks and melee blue on the blue eye. Steep in Rage begins "
+        + "1 s before its bar, the red eye down and the chains where the dives' hand-overs left them.";
+
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, DsrP4EyesParts.All, PartLabels, StartFromTip);
 
     // Which seat the per-player rows are showing. UI state only; never broadcast.
     private PartyRole editingSeat = PartyRole.MainTank;
@@ -19,18 +24,14 @@ public sealed class DsrP4EyesSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             ResetAll();
             if (solo) Overrides.FirstChain.Mine = null;
         }
         if (SettingsGrid.Begin("##dsrp4eyes"))
         {
-            Overrides.StartFrom = StartFromSetting.Row("##dsrp4start", Overrides.StartFrom, DsrP4EyesParts.All, PartLabels,
-                "The Eyes plays the whole phase, from Nidhogg's fall. Hatebound begins 2 s before its bar, with both eyes out, both "
-                + "Souls on everyone and the party on its opening spots. Mirage Dive begins 2 s before its bar, the orbs popped and the "
-                + "chains passed on: healers and ranged red on their spots, tanks and melee blue on the blue eye. Steep in Rage begins "
-                + "1 s before its bar, the red eye down and the chains where the dives' hand-overs left them.");
+            Overrides.StartFrom = StartFromSetting.Row("##dsrp4start", Overrides.StartFrom, DsrP4EyesParts.All, PartLabels, StartFromTip);
             SettingsGrid.Section("The blessing");
             Overrides.MarkedForFriendship = SettingsGrid.Seat("Marked for Friendship:", "##dsrp4marked", Overrides.MarkedForFriendship, PerRole.All,
                 "Whom Haurchefant's circle lands round. Ysayle's always lands round Alphinaud.");
@@ -52,7 +53,7 @@ public sealed class DsrP4EyesSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto")) Overrides.FirstChain.Clear();
+        if (SettingsGrid.Reset()) Overrides.FirstChain.Clear();
         if (SettingsGrid.Begin("##dsrp4eyesplayers"))
         {
             editingSeat = SettingsGrid.SeatRow("##dsrp4eyesseat", editingSeat);
@@ -73,11 +74,10 @@ public sealed class DsrP4EyesSettingsWindow
         SettingsGrid.Row("Blue eye's bar:");
         const string tooltip = "Lands: the party takes one Steep in Rage from the blue eye, which falls a second later. Cut short: the blue eye falls "
                                + "during the bar.";
-        if (ImGui.RadioButton("Lands##steep", Overrides.SteepInRageLands != false)) Overrides.SteepInRageLands = null;
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Cut short##steep", Overrides.SteepInRageLands == false)) Overrides.SteepInRageLands = false;
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        if (SettingsGrid.Option("Lands##steep", Overrides.SteepInRageLands != false)) Overrides.SteepInRageLands = null;
+        SettingsGrid.Tip(tooltip);
+        if (SettingsGrid.Option("Cut short##steep", Overrides.SteepInRageLands == false)) Overrides.SteepInRageLands = false;
+        SettingsGrid.Tip(tooltip);
     }
 
     // Solo's own chain is reset by its button; a host's seats are kept apart.

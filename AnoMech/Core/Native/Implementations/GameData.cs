@@ -122,7 +122,7 @@ internal sealed class GameData : IGameData
 
     public ContentFinderConditionRow? ContentFinderCondition(uint contentFinderConditionId)
         => Plugin.DataManager.GetExcelSheet<LuminaContentFinderCondition>().TryGetRow(contentFinderConditionId, out var row)
-            ? new ContentFinderConditionRow(contentFinderConditionId, row.ClassJobLevelSync)
+            ? new ContentFinderConditionRow(contentFinderConditionId, row.ClassJobLevelSync, row.Image)
             : null;
 
     // A bool column per ClassJob row, in row order, after Name.

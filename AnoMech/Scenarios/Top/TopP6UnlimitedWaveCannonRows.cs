@@ -1,4 +1,3 @@
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Top;
 
@@ -12,8 +11,7 @@ internal static class TopP6UnlimitedWaveCannonRows
     {
         SettingsGrid.Row("First exaflare:");
         var point = (current ?? -1) + 1;
-        SettingsGrid.ItemWidth(100);
-        if (ImGui.Combo($"##p6firstexaflare{id}", ref point, FirstExaflareLabels, FirstExaflareLabels.Length))
+        if (SettingsGrid.Pick($"##p6firstexaflare{id}", ref point, FirstExaflareLabels))
             current = point == 0 ? null : point - 1;
         return current;
     }
@@ -21,11 +19,9 @@ internal static class TopP6UnlimitedWaveCannonRows
     public static bool? Rotation(bool? current, string id)
     {
         SettingsGrid.Row("Rotation:");
-        if (ImGui.RadioButton($"Auto##p6exaflareturn{id}", current == null)) current = null;
-        ImGui.SameLine();
-        if (ImGui.RadioButton($"Clockwise##p6exaflareturn{id}", current == true)) current = true;
-        ImGui.SameLine();
-        if (ImGui.RadioButton($"Counter-clockwise##p6exaflareturn{id}", current == false)) current = false;
+        if (SettingsGrid.Option($"Auto##p6exaflareturn{id}", current == null)) current = null;
+        if (SettingsGrid.Option($"Clockwise##p6exaflareturn{id}", current == true)) current = true;
+        if (SettingsGrid.Option($"Counter-clockwise##p6exaflareturn{id}", current == false)) current = false;
         return current;
     }
 }

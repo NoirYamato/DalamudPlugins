@@ -1,6 +1,5 @@
 using System;
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Dsr.P5KingThordan;
 
@@ -21,7 +20,12 @@ public sealed class DsrP5KingThordanSettingsWindow
 
     public DsrP5KingThordanStateOverrides Overrides { get; } = new();
 
-    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, DsrP5KingThordanParts.All, PartLabels);
+    private const string StartFromTip =
+        "His arrival plays the whole phase. A later start puts him, his knights and dragons, the party, the puddles, the Eye, the statuses and "
+        + "the limit break gauge where the fight has them by then. Quaga and busters begins as the first Ancient Quaga goes up, Doom and "
+        + "symbols just before the symbols, Meteors just before the Meteor Circles, and Second busters as he comes back from them.";
+
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, DsrP5KingThordanParts.All, PartLabels, StartFromTip);
 
     // Which seat the per-player rows are showing. UI state only; never broadcast.
     private PartyRole editingSeat = PartyRole.MainTank;
@@ -29,19 +33,15 @@ public sealed class DsrP5KingThordanSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             ResetAll();
             if (solo) ResetMine();
         }
         if (SettingsGrid.Begin("##dsrp5king"))
         {
-            Overrides.StartFrom = StartFromSetting.Row("##dsrp5start", Overrides.StartFrom, DsrP5KingThordanParts.All, PartLabels,
-                "His arrival plays the whole phase. A later start puts him, his knights and dragons, the party, the puddles, the Eye, the statuses and "
-                + "the limit break gauge where the fight has them by then. Quaga and busters begins as the first Ancient Quaga goes up, Doom and "
-                + "symbols just before the symbols, Meteors just before the Meteor Circles, and Second busters as he comes back from them.");
-            SettingsGrid.Section("Wrath of the Heavens");
-            HowToTellWhoHasNoMarker();
+            Overrides.StartFrom = StartFromSetting.Row("##dsrp5start", Overrides.StartFrom, DsrP5KingThordanParts.All, PartLabels, StartFromTip);
+            SettingsGrid.Section("Wrath of the Heavens", WithoutAMarker);
             Overrides.Vedrfolnir = SettingsGrid.Combo("Vedrfolnir lands:", "##dsrp5vedrfolnir", Overrides.Vedrfolnir, Cardinals,
                 "Where he dives from. The party calls that north for all of Wrath of the Heavens.");
             Overrides.GrinnauxNearVedrfolnir = SettingsGrid.Either("Ser Grinnaux:", "##dsrp5grinnaux", Overrides.GrinnauxNearVedrfolnir,
@@ -67,16 +67,12 @@ public sealed class DsrP5KingThordanSettingsWindow
         if (solo) SettingsGrid.ConflictRows(Overrides.Validate());
     }
 
-    private static void HowToTellWhoHasNoMarker()
-    {
-        SettingsGrid.Row("Without a marker:");
-        ImGui.TextDisabled("Altar Flare follows one of the four with a tether or\na marker: whoever its first circle comes up under.\n"
-            + "Liquid Heaven drops on one of the four without:\nwhoever its first puddle shows under. Both walk on.");
-    }
+    private const string WithoutAMarker = "Two mechanics come with no marker of their own. Altar Flare follows one of the four with a tether or a marker, whoever its first circle comes up under. "
+        + "Liquid Heaven drops on one of the four without, whoever its first puddle shows under. Both walk on.";
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto")) ResetPerPlayer();
+        if (SettingsGrid.Reset()) ResetPerPlayer();
         if (SettingsGrid.Begin("##dsrp5kingplayers"))
         {
             editingSeat = SettingsGrid.SeatRow("##dsrp5seat", editingSeat);
@@ -113,19 +109,17 @@ public sealed class DsrP5KingThordanSettingsWindow
     {
         SettingsGrid.PlayerRow(label);
         var index = setting.Effective(editingSeat) is { } picked ? Array.IndexOf(values, picked) + 1 : 0;
-        SettingsGrid.ItemWidth(160);
         string[] choices = ["Auto", .. labels];
-        if (ImGui.Combo(id, ref index, choices, choices.Length)) setting.Set(editingSeat, index <= 0 ? null : values[index - 1]);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        if (SettingsGrid.Pick(id, ref index, choices)) setting.Set(editingSeat, index <= 0 ? null : values[index - 1]);
+        SettingsGrid.Tip(tooltip);
     }
 
     private static T Pick<T>(string label, string id, T current, string[] labels, string tooltip) where T : struct, Enum
     {
         SettingsGrid.Row(label);
         var index = Convert.ToInt32(current);
-        SettingsGrid.ItemWidth(160);
-        var changed = ImGui.Combo(id, ref index, labels, labels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        var changed = SettingsGrid.Pick(id, ref index, labels);
+        SettingsGrid.Tip(tooltip);
         return changed ? (T)Enum.ToObject(typeof(T), index) : current;
     }
 

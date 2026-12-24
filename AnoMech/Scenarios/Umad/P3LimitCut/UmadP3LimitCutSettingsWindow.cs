@@ -31,7 +31,7 @@ public sealed class UmadP3LimitCutSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             ResetAll();
             if (solo) ResetMine();
@@ -41,26 +41,22 @@ public sealed class UmadP3LimitCutSettingsWindow
         {
             SettingsGrid.Row("First clone:");
             var spot = (Overrides.StartSpot ?? -1) + 1;
-            SettingsGrid.ItemWidth(140);
-            if (ImGui.Combo("##lcstartspot", ref spot, SpotLabels, SpotLabels.Length))
+            if (SettingsGrid.Pick("##lcstartspot", ref spot, SpotLabels))
                 Overrides.StartSpot = spot == 0 ? null : spot - 1;
 
             SettingsGrid.Row("Clone order:");
             var order = Overrides.Clockwise switch { true => 1, false => 2, null => 0 };
-            SettingsGrid.ItemWidth(160);
-            if (ImGui.Combo("##lcorder", ref order, OrderLabels, OrderLabels.Length))
+            if (SettingsGrid.Pick("##lcorder", ref order, OrderLabels))
                 Overrides.Clockwise = order switch { 1 => true, 2 => false, _ => null };
 
             SettingsGrid.Row("Bosses held at:");
             var boss = Overrides.BossSpot is { } b ? Array.IndexOf(BossSpotValues, b) + 1 : 0;
-            SettingsGrid.ItemWidth(140);
-            if (ImGui.Combo("##lcbossspot", ref boss, BossSpotLabels, BossSpotLabels.Length))
+            if (SettingsGrid.Pick("##lcbossspot", ref boss, BossSpotLabels))
                 Overrides.BossSpot = boss == 0 ? null : BossSpotValues[boss - 1];
 
             SettingsGrid.Row("Umbra Smash bait:");
             var bait = Overrides.BaitRole is { } r ? Array.IndexOf(BaitRoles, r) + 1 : 0;
-            SettingsGrid.ItemWidth(180);
-            if (ImGui.Combo("##lcbait", ref bait, BaitLabels, BaitLabels.Length))
+            if (SettingsGrid.Pick("##lcbait", ref bait, BaitLabels))
                 Overrides.BaitRole = bait == 0 ? null : BaitRoles[bait - 1];
 
             if (solo) DrawPlayerRows();
@@ -72,7 +68,7 @@ public sealed class UmadP3LimitCutSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto")) ResetPerPlayer();
+        if (SettingsGrid.Reset()) ResetPerPlayer();
         if (SettingsGrid.Begin("##p3limitcutplayers"))
         {
             editingSeat = SettingsGrid.SeatRow("##lcseat", editingSeat);
@@ -90,14 +86,12 @@ public sealed class UmadP3LimitCutSettingsWindow
 
         SettingsGrid.Row($"{whose}number:");
         var number = Overrides.Number.Effective(editingSeat) ?? 0;
-        SettingsGrid.ItemWidth(140);
-        if (ImGui.Combo("##lcnumber", ref number, NumberLabels, NumberLabels.Length))
+        if (SettingsGrid.Pick("##lcnumber", ref number, NumberLabels))
             Overrides.Number.Set(editingSeat, number == 0 ? null : number);
 
         SettingsGrid.Row($"{whose}wind:");
         var wind = Overrides.Wind.Effective(editingSeat) switch { Wind.Headwind => 1, Wind.Tailwind => 2, _ => 0 };
-        SettingsGrid.ItemWidth(140);
-        if (ImGui.Combo("##lcwind", ref wind, WindLabels, WindLabels.Length))
+        if (SettingsGrid.Pick("##lcwind", ref wind, WindLabels))
             Overrides.Wind.Set(editingSeat, wind switch { 1 => Wind.Headwind, 2 => Wind.Tailwind, _ => null });
     }
 
@@ -127,26 +121,21 @@ public sealed class UmadP3LimitCutSettingsWindow
     // which tank stands on Exdeath, with an invuln or a swap. Only the host's pick is read.
     public void DrawThunderIIIPlan()
     {
-        ImGui.Separator();
         var mpGuest = Plugin.Multiplayer is { IsConnected: true, IsHost: false };
-        ImGui.TextUnformatted("Thunder III plan (planning tank bots will follow):");
+        SettingsGrid.Begin("##lcthunderplan");
+        SettingsGrid.Section("Thunder III plan", mpGuest ? "Only the host's plan is used in multiplayer." : "Which tank takes the set, as the planning tank bots will follow.");
         ImGui.BeginDisabled(mpGuest);
-        ImGui.TextUnformatted("After the charges (~38.6s):");
-        ImGui.SameLine();
+        SettingsGrid.Row("After the charges (~38.6s):");
         DrawThunderIIIOption("MT invulns both##lcthunder", ThunderIIIAssignment.MtInvulnsBoth);
-        ImGui.SameLine();
         DrawThunderIIIOption("OT invulns both##lcthunder", ThunderIIIAssignment.OtInvulnsBoth);
-        ImGui.SameLine();
         DrawThunderIIIOption("Share, MT first##lcthunder", ThunderIIIAssignment.ShareMtFirst);
-        ImGui.SameLine();
         DrawThunderIIIOption("Share, OT first##lcthunder", ThunderIIIAssignment.ShareOtFirst);
         ImGui.EndDisabled();
-        if (mpGuest && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-            ImGui.SetTooltip("Only the host's plan is used in multiplayer.");
+        SettingsGrid.End();
     }
 
     private void DrawThunderIIIOption(string label, ThunderIIIAssignment option)
     {
-        if (ImGui.RadioButton(label, Overrides.ThunderPlan == option)) Overrides.ThunderPlan = option;
+        if (SettingsGrid.Option(label, Overrides.ThunderPlan == option)) Overrides.ThunderPlan = option;
     }
 }

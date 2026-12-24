@@ -14,7 +14,10 @@ public sealed class TeaP2BjccSettingsWindow
 
     public TeaP2BjccStateOverrides Overrides { get; } = new();
 
-    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, TeaP2BjccParts.All, PartLabels);
+    private const string StartFromTip =
+        "Chakrams plays the whole fight from J Kick. A later start puts both bosses, the party and what the fight so far leaves where that part begins (Missile Command: as the first water leaves them; Verdict: as the missiles leave them, with the gaol and the grown ice; Super Jump: the Gavel line-up).";
+
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, TeaP2BjccParts.All, PartLabels, StartFromTip);
 
     // Which seat the per-player rows are showing. UI state only; never broadcast.
     private PartyRole editingSeat = PartyRole.MainTank;
@@ -22,7 +25,7 @@ public sealed class TeaP2BjccSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.NisiStartOn = null;
             Overrides.Chakrams = null;
@@ -61,7 +64,7 @@ public sealed class TeaP2BjccSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.Nisi.Clear();
             Overrides.CompressedDebuff.Clear();
@@ -88,19 +91,16 @@ public sealed class TeaP2BjccSettingsWindow
     {
         SettingsGrid.Row("Nisi start on:");
         var group = Overrides.NisiStartOn is { } forced ? (int)forced + 1 : 0;
-        SettingsGrid.ItemWidth(140);
-        if (ImGui.Combo("##teabjccnisigroup", ref group, NisiStartOnLabels, NisiStartOnLabels.Length))
+        if (SettingsGrid.Pick("##teabjccnisigroup", ref group, NisiStartOnLabels))
             Overrides.NisiStartOn = group == 0 ? null : (TeaP2NisiStartsOn)(group - 1);
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Judgment Nisi puts the four colours on the four supports or on the four damage dealers.");
+        SettingsGrid.Tip("Judgment Nisi puts the four colours on the four supports or on the four damage dealers.");
     }
 
     private void DrawChakrams()
     {
         SettingsGrid.Row("Chakrams:");
         var axis = Overrides.Chakrams is { } forced ? (int)forced + 1 : 0;
-        SettingsGrid.ItemWidth(200);
-        if (ImGui.Combo("##teabjccchakrams", ref axis, ChakramLabels, ChakramLabels.Length))
+        if (SettingsGrid.Pick("##teabjccchakrams", ref axis, ChakramLabels))
             Overrides.Chakrams = axis == 0 ? null : (TeaP2ChakramAxis)(axis - 1);
     }
 
@@ -108,11 +108,9 @@ public sealed class TeaP2BjccSettingsWindow
     {
         var colour = Overrides.Nisi.Effective(editingSeat) is { } forced ? (int)forced + 1 : 0;
         SettingsGrid.Row(PerRole.SeatsActive ? "Nisi:" : "Your Nisi:");
-        SettingsGrid.ItemWidth(140);
-        if (ImGui.Combo("##teabjccnisi", ref colour, NisiLabels, NisiLabels.Length))
+        if (SettingsGrid.Pick("##teabjccnisi", ref colour, NisiLabels))
             Overrides.Nisi.Set(editingSeat, colour == 0 ? null : (TeaP2NisiColour)(colour - 1));
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("A colour puts the first Nisi on this seat's group, the supports or the damage dealers, and gives the seat that colour.");
+        SettingsGrid.Tip("A colour puts the first Nisi on this seat's group, the supports or the damage dealers, and gives the seat that colour.");
     }
 
     // A healer's seat is asked for the water and a damage dealer's for the lightning; a tank's has no choice.
@@ -124,25 +122,20 @@ public sealed class TeaP2BjccSettingsWindow
         SettingsGrid.Row(seats ? "Compressed debuff:" : "Your compressed debuff:");
         var tank = seats && editingSeat.IsTank();
         if (tank) ImGui.BeginDisabled();
-        if (ImGui.RadioButton("Auto##teabjcccompressed", debuff == null)) Overrides.CompressedDebuff.Set(editingSeat, null);
-        ImGui.SameLine();
-        if (ImGui.RadioButton($"{takes}##teabjcccompressed", debuff == true)) Overrides.CompressedDebuff.Set(editingSeat, true);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("None##teabjcccompressed", debuff == false)) Overrides.CompressedDebuff.Set(editingSeat, false);
+        if (SettingsGrid.Option("Auto##teabjcccompressed", debuff == null)) Overrides.CompressedDebuff.Set(editingSeat, null);
+        if (SettingsGrid.Option($"{takes}##teabjcccompressed", debuff == true)) Overrides.CompressedDebuff.Set(editingSeat, true);
+        if (SettingsGrid.Option("None##teabjcccompressed", debuff == false)) Overrides.CompressedDebuff.Set(editingSeat, false);
         if (tank) ImGui.EndDisabled();
-        if (ImGui.IsItemHovered() && !seats)
-            ImGui.SetTooltip("Yes: Compressed Water at Link-up in a healer's seat, Compressed Lightning in a damage dealer's. A tank takes neither.");
+        if (!seats) SettingsGrid.Tip("Yes: Compressed Water at Link-up in a healer's seat, Compressed Lightning in a damage dealer's. A tank takes neither.");
     }
 
     private void DrawIceOn()
     {
         SettingsGrid.Row("Ice on:");
         var tank = Overrides.IceOn is { } forced ? (int)forced + 1 : 0;
-        SettingsGrid.ItemWidth(140);
-        if (ImGui.Combo("##teabjccice", ref tank, IceOnLabels, IceOnLabels.Length))
+        if (SettingsGrid.Pick("##teabjccice", ref tank, IceOnLabels))
             Overrides.IceOn = tank == 0 ? null : (TeaP2BjccIceOn)(tank - 1);
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("The tank the ice marker goes on: it takes the Ice Missile beside the tornado, whose ice freezes it.");
+        SettingsGrid.Tip("The tank the ice marker goes on: it takes the Ice Missile beside the tornado, whose ice freezes it.");
     }
 
     // A damage dealer's seat is asked for an Enumeration marker; a tank's or a healer's has no choice.
@@ -153,28 +146,22 @@ public sealed class TeaP2BjccSettingsWindow
         SettingsGrid.Row(seats ? "Enumeration:" : "Your Enumeration:");
         var support = seats && !editingSeat.IsDps();
         if (support) ImGui.BeginDisabled();
-        if (ImGui.RadioButton("Auto##teabjccenumeration", marked == null)) Overrides.Enumeration.Set(editingSeat, null);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Yes##teabjccenumeration", marked == true)) Overrides.Enumeration.Set(editingSeat, true);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("No##teabjccenumeration", marked == false)) Overrides.Enumeration.Set(editingSeat, false);
+        if (SettingsGrid.Option("Auto##teabjccenumeration", marked == null)) Overrides.Enumeration.Set(editingSeat, null);
+        if (SettingsGrid.Option("Yes##teabjccenumeration", marked == true)) Overrides.Enumeration.Set(editingSeat, true);
+        if (SettingsGrid.Option("No##teabjccenumeration", marked == false)) Overrides.Enumeration.Set(editingSeat, false);
         if (support) ImGui.EndDisabled();
-        if (ImGui.IsItemHovered() && !seats)
-            ImGui.SetTooltip("Yes: an Enumeration marker on you in a damage dealer's seat; two of the four take one. A tank or a healer takes none.");
+        if (!seats) SettingsGrid.Tip("Yes: an Enumeration marker on you in a damage dealer's seat; two of the four take one. A tank or a healer takes none.");
     }
 
     private void DrawVerdict()
     {
         var colour = Overrides.Verdict.Effective(editingSeat) is { } forced ? (int)forced + 1 : 0;
         SettingsGrid.Row(PerRole.SeatsActive ? "Verdict:" : "Your Verdict:");
-        SettingsGrid.ItemWidth(140);
-        if (ImGui.Combo("##teabjccverdict", ref colour, NisiLabels, NisiLabels.Length))
+        if (SettingsGrid.Pick("##teabjccverdict", ref colour, NisiLabels))
             Overrides.Verdict.Set(editingSeat, colour == 0 ? null : (TeaP2NisiColour)(colour - 1));
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("The colour your Final Judgment names: Gavel needs you to carry that Nisi as its cast ends.");
+        SettingsGrid.Tip("The colour your Final Judgment names: Gavel needs you to carry that Nisi as its cast ends.");
     }
 
     private void DrawStartFrom()
-        => Overrides.StartFrom = StartFromSetting.Row("##teabjccstart", Overrides.StartFrom, TeaP2BjccParts.All, PartLabels,
-            "Chakrams plays the whole fight from J Kick. A later start puts both bosses, the party and what the fight so far leaves where that part begins (Missile Command: as the first water leaves them; Verdict: as the missiles leave them, with the gaol and the grown ice; Super Jump: the Gavel line-up).");
+        => Overrides.StartFrom = StartFromSetting.Row("##teabjccstart", Overrides.StartFrom, TeaP2BjccParts.All, PartLabels, StartFromTip);
 }

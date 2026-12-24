@@ -1,5 +1,4 @@
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Ucob.P3BahamutPrime;
 
@@ -17,7 +16,10 @@ public sealed class UcobP3BahamutPrimeSettingsWindow
 
     public UcobP3BahamutPrimeStateOverrides Overrides { get; } = new();
 
-    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UcobP3BahamutPrimeParts.All, PartLabels);
+    private const string StartFromTip =
+        "Seventh Umbral Era plays the whole phase. A later start begins 2 s before that trio's bar, Bahamut Prime in the middle (after Fellruin, where it left him) on the tank that holds him then, the party beside him.";
+
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UcobP3BahamutPrimeParts.All, PartLabels, StartFromTip);
 
     // Which seat the per-player rows are showing. UI state only; never broadcast.
     private PartyRole editingSeat = PartyRole.MainTank;
@@ -26,7 +28,7 @@ public sealed class UcobP3BahamutPrimeSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.QuickmarchSpot = null;
             Overrides.BlackfireNaelSpot = null;
@@ -44,8 +46,7 @@ public sealed class UcobP3BahamutPrimeSettingsWindow
 
         if (SettingsGrid.Begin("##ucobp3bahamut"))
         {
-            Overrides.StartFrom = StartFromSetting.Row("##ucobp3start", Overrides.StartFrom, UcobP3BahamutPrimeParts.All, PartLabels,
-                "Seventh Umbral Era plays the whole phase. A later start begins 2 s before that trio's bar, Bahamut Prime in the middle (after Fellruin, where it left him) on the tank that holds him then, the party beside him.");
+            Overrides.StartFrom = StartFromSetting.Row("##ucobp3start", Overrides.StartFrom, UcobP3BahamutPrimeParts.All, PartLabels, StartFromTip);
             SettingsGrid.FightOnlyNote();
             SettingsGrid.Section("Rolls");
             Overrides.QuickmarchSpot = CompassRow("Quickmarch, his spot:", "##ucobp3qmspot", Overrides.QuickmarchSpot,
@@ -68,7 +69,7 @@ public sealed class UcobP3BahamutPrimeSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             foreach (var setting in PlayerSettings) setting.Clear();
             Overrides.OctetDive.Clear();
@@ -102,9 +103,8 @@ public sealed class UcobP3BahamutPrimeSettingsWindow
     {
         SettingsGrid.Row(label);
         var index = spot is { } picked ? (int)picked + 1 : 0;
-        SettingsGrid.ItemWidth(80);
-        var changed = ImGui.Combo(id, ref index, CompassLabels, CompassLabels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        var changed = SettingsGrid.Pick(id, ref index, CompassLabels);
+        SettingsGrid.Tip(tooltip);
         return changed ? index == 0 ? null : (UcobP3Compass)(index - 1) : spot;
     }
 
@@ -112,9 +112,8 @@ public sealed class UcobP3BahamutPrimeSettingsWindow
     {
         SettingsGrid.Row("Fellruin, Nael's quote:");
         var index = quote is { } picked ? (int)picked + 1 : 0;
-        SettingsGrid.ItemWidth(190);
-        var changed = ImGui.Combo("##ucobp3felquote", ref index, QuoteLabels, QuoteLabels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("The order Nael's Fellruin quote names Raven Dive and Lunar Dynamo in.");
+        var changed = SettingsGrid.Pick("##ucobp3felquote", ref index, QuoteLabels);
+        SettingsGrid.Tip("The order Nael's Fellruin quote names Raven Dive and Lunar Dynamo in.");
         return changed ? index == 0 ? null : (UcobP3FellruinQuote)(index - 1) : quote;
     }
 
@@ -122,9 +121,8 @@ public sealed class UcobP3BahamutPrimeSettingsWindow
     {
         SettingsGrid.Row("Heavensfall, cones turn:");
         var index = turn is { } picked ? (int)picked + 1 : 0;
-        SettingsGrid.ItemWidth(150);
-        var changed = ImGui.Combo("##ucobp3hfturn", ref index, TurnLabels, TurnLabels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Which way each Thermionic Burst pair turns from the last, seen from above with north up.");
+        var changed = SettingsGrid.Pick("##ucobp3hfturn", ref index, TurnLabels);
+        SettingsGrid.Tip("Which way each Thermionic Burst pair turns from the last, seen from above with north up.");
         return changed ? index == 0 ? null : (UcobP3Turn)(index - 1) : turn;
     }
 
@@ -132,9 +130,8 @@ public sealed class UcobP3BahamutPrimeSettingsWindow
     {
         SettingsGrid.Row(label);
         var index = on is { } picked ? picked ? 1 : 2 : 0;
-        SettingsGrid.ItemWidth(80);
-        var changed = ImGui.Combo(id, ref index, OnOffLabels, OnOffLabels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        var changed = SettingsGrid.Pick(id, ref index, OnOffLabels);
+        SettingsGrid.Tip(tooltip);
         return changed ? index == 0 ? null : index == 1 : on;
     }
 
@@ -167,10 +164,8 @@ public sealed class UcobP3BahamutPrimeSettingsWindow
     {
         SettingsGrid.Row($"{Your}Grand Octet dive:");
         var index = Overrides.OctetDive.Effective(editingSeat) is { } forced ? (int)forced + 1 : 0;
-        SettingsGrid.ItemWidth(130);
-        var changed = ImGui.Combo("##ucobp3godive", ref index, OctetDiveLabels, OctetDiveLabels.Length);
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Which of Grand Octet's eight dive markers this seat takes. Every player takes one: Nael's, each dragon's in the order they dive, Bahamut's, then Twintania's.");
+        var changed = SettingsGrid.Pick("##ucobp3godive", ref index, OctetDiveLabels);
+        SettingsGrid.Tip("Which of Grand Octet's eight dive markers this seat takes. Every player takes one: Nael's, each dragon's in the order they dive, Bahamut's, then Twintania's.");
         if (changed) Overrides.OctetDive.Set(editingSeat, index == 0 ? null : (UcobP3OctetDive)(index - 1));
     }
 
@@ -178,9 +173,8 @@ public sealed class UcobP3BahamutPrimeSettingsWindow
     {
         SettingsGrid.Row(label);
         var index = setting.Effective(editingSeat) is { } forced ? (int)forced + 1 : 0;
-        SettingsGrid.ItemWidth(80);
-        var changed = ImGui.Combo(id, ref index, MarkLabels, MarkLabels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        var changed = SettingsGrid.Pick(id, ref index, MarkLabels);
+        SettingsGrid.Tip(tooltip);
         if (changed) setting.Set(editingSeat, index == 0 ? null : (UcobP3Mark)(index - 1));
     }
 }

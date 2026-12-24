@@ -1,6 +1,5 @@
 using System;
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Tea.P3AlexanderPrime;
 
@@ -18,7 +17,10 @@ public sealed class TeaP3AlexanderPrimeSettingsWindow
 
     public TeaP3AlexanderPrimeStateOverrides Overrides { get; } = new();
 
-    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, TeaP3AlexanderPrimeParts.All, PartLabels);
+    private const string StartFromTip =
+        "Temporal Stasis plays the whole phase. A later start puts Alexander Prime on the tank the last Provoke left him on and the party on its spots where that part begins; Divine Judgment starts at Mega Holy, before Summon Alexander.";
+
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, TeaP3AlexanderPrimeParts.All, PartLabels, StartFromTip);
 
     // Which seat the per-player rows are showing. UI state only; never broadcast.
     private PartyRole editingSeat = PartyRole.MainTank;
@@ -27,7 +29,7 @@ public sealed class TeaP3AlexanderPrimeSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.BruteJusticeOn = null;
             Overrides.AlexanderPrimeForInception = null;
@@ -73,7 +75,7 @@ public sealed class TeaP3AlexanderPrimeSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.StasisDebuff.Clear();
             Overrides.Plasmasphere.Clear();
@@ -118,8 +120,7 @@ public sealed class TeaP3AlexanderPrimeSettingsWindow
     {
         SettingsGrid.Row($"{Your}Wormhole number:");
         var number = Overrides.LimitCutNumber.Effective(editingSeat) ?? 0;
-        SettingsGrid.ItemWidth(140);
-        if (ImGui.Combo("##teap3apnumber", ref number, NumberLabels, NumberLabels.Length))
+        if (SettingsGrid.Pick("##teap3apnumber", ref number, NumberLabels))
             Overrides.LimitCutNumber.Set(editingSeat, number == 0 ? null : number);
     }
 
@@ -131,9 +132,8 @@ public sealed class TeaP3AlexanderPrimeSettingsWindow
     {
         SettingsGrid.Row(label);
         var index = current switch { true => 1, false => 2, _ => 0 };
-        SettingsGrid.ItemWidth(140);
-        var changed = ImGui.Combo(id, ref index, YesNoLabels, YesNoLabels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        var changed = SettingsGrid.Pick(id, ref index, YesNoLabels);
+        SettingsGrid.Tip(tooltip);
         if (!changed) return current;
         return index switch { 1 => true, 2 => false, _ => null };
     }
@@ -142,14 +142,12 @@ public sealed class TeaP3AlexanderPrimeSettingsWindow
     {
         SettingsGrid.Row(label);
         var index = current is { } forced ? Convert.ToInt32(forced) + 1 : 0;
-        SettingsGrid.ItemWidth(width);
-        var changed = ImGui.Combo(id, ref index, labels, labels.Length);
-        if (tooltip is not null && ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        var changed = SettingsGrid.Pick(id, ref index, labels);
+        if (tooltip is not null) SettingsGrid.Tip(tooltip);
         if (!changed) return current;
         return index == 0 ? null : (T)Enum.ToObject(typeof(T), index - 1);
     }
 
     private void DrawStartFrom()
-        => Overrides.StartFrom = StartFromSetting.Row("##teap3apstart", Overrides.StartFrom, TeaP3AlexanderPrimeParts.All, PartLabels,
-            "Temporal Stasis plays the whole phase. A later start puts Alexander Prime on the tank the last Provoke left him on and the party on its spots where that part begins; Divine Judgment starts at Mega Holy, before Summon Alexander.");
+        => Overrides.StartFrom = StartFromSetting.Row("##teap3apstart", Overrides.StartFrom, TeaP3AlexanderPrimeParts.All, PartLabels, StartFromTip);
 }

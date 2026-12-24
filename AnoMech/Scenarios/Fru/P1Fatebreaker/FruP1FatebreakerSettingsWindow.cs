@@ -1,4 +1,3 @@
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Fru.P1Fatebreaker;
 
@@ -11,11 +10,14 @@ public sealed class FruP1FatebreakerSettingsWindow
 
     public FruP1FatebreakerStateOverrides Overrides { get; } = new();
 
-    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, FruP1FatebreakerParts.All, PartLabels);
+    private const string StartFromTip =
+        "The pull plays the whole phase. A later start puts Fatebreaker on the tank he has by then, the party on its spots and the Powder Mark Trail or Burnished Glory bleed the phase so far leaves.";
+
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, FruP1FatebreakerParts.All, PartLabels, StartFromTip);
 
     public void Draw()
     {
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.FirstCyclonicBreak = null;
             Overrides.UtopianSky = null;
@@ -27,8 +29,7 @@ public sealed class FruP1FatebreakerSettingsWindow
             Overrides.Towers = null;
         }
         if (!SettingsGrid.Begin("##frup1fatebreaker")) return;
-        Overrides.StartFrom = StartFromSetting.Row("##frup1start", Overrides.StartFrom, FruP1FatebreakerParts.All, PartLabels,
-            "The pull plays the whole phase. A later start puts Fatebreaker on the tank he has by then, the party on its spots and the Powder Mark Trail or Burnished Glory bleed the phase so far leaves.");
+        Overrides.StartFrom = StartFromSetting.Row("##frup1start", Overrides.StartFrom, FruP1FatebreakerParts.All, PartLabels, StartFromTip);
         SettingsGrid.Section("Rolls");
         Overrides.FirstCyclonicBreak = SettingsGrid.Combo("Cyclonic Break:", "##frup1cyclone", Overrides.FirstCyclonicBreak, ElementLabels,
             "Fatebreaker's own Cyclonic Break: fire pairs, lightning spreads.");

@@ -1,41 +1,32 @@
 using System;
 using System.Numerics;
+using AnoMech.Look;
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface.GameFonts;
-using Dalamud.Interface.ManagedFontAtlas;
-using Dalamud.Interface.Windowing;
+using static AnoMech.Look.Theme;
 
 namespace AnoMech.Windows;
 
 // The failure mark's stand-in when marks are turned off: without either, a failed mechanic nobody
 // died to is easy to miss mid-fight.
-internal sealed class FailureBanner : Window, IDisposable
+internal sealed class FailureBanner : GlassWindow, IDisposable
 {
     private const float HoldSeconds = 3f;
     private const float FadeSeconds = 1f;
-    private static readonly Vector4 TitleColor = new(1f, 0.35f, 0.3f, 1f);
 
-    private readonly IFontHandle titleFont;
     private string reason = "";
     private DateTime shownAt;
 
     public FailureBanner()
-        : base("##AnoMechFailureBanner",
-            ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.NoBackground
-            | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.NoFocusOnAppearing
-            | ImGuiWindowFlags.NoNav | ImGuiWindowFlags.AlwaysAutoResize)
+        : base("##NoirMechFailureBanner", 24f, new Vector2(16f, 12f),
+            ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoSavedSettings
+            | ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoNav | ImGuiWindowFlags.AlwaysAutoResize)
     {
         RespectCloseHotkey = false;
         DisableWindowSounds = true;
-        titleFont = Plugin.PluginInterface.UiBuilder.FontAtlas.NewGameFontHandle(new GameFontStyle(GameFontFamilyAndSize.TrumpGothic68));
         Plugin.Game.MechanicFailed += OnMechanicFailed;
     }
 
-    public void Dispose()
-    {
-        Plugin.Game.MechanicFailed -= OnMechanicFailed;
-        titleFont.Dispose();
-    }
+    public void Dispose() => Plugin.Game.MechanicFailed -= OnMechanicFailed;
 
     private void OnMechanicFailed(string failure)
     {
@@ -47,28 +38,31 @@ internal sealed class FailureBanner : Window, IDisposable
 
     public override void PreDraw()
     {
+        base.PreDraw();
         var viewport = ImGui.GetMainViewport();
         ImGui.SetNextWindowPos(viewport.Pos + new Vector2(viewport.Size.X * 0.5f, viewport.Size.Y * 0.3f), ImGuiCond.Always, new Vector2(0.5f, 0.5f));
         var age = (float)(DateTime.UtcNow - shownAt).TotalSeconds;
         if (age > HoldSeconds + FadeSeconds) IsOpen = false;
-        ImGui.SetNextWindowBgAlpha(0f);
-        ImGui.PushStyleVar(ImGuiStyleVar.Alpha, Math.Clamp(1f - (age - HoldSeconds) / FadeSeconds, 0f, 1f));
+        ImGui.PushStyleVar(ImGuiStyleVar.Alpha, Math.Clamp(1f - (age - HoldSeconds) / FadeSeconds, 0.01f, 1f));
     }
 
-    public override void PostDraw() => ImGui.PopStyleVar();
-
-    public override void Draw()
+    public override void PostDraw()
     {
-        using (titleFont.Push())
-            CenteredText("MECHANIC FAILED", TitleColor);
-        CenteredText(reason, new Vector4(1f, 1f, 1f, 1f));
+        ImGui.PopStyleVar();
+        base.PostDraw();
     }
 
-    private static void CenteredText(string text, Vector4 color)
+    protected override void DrawContent()
     {
-        var width = ImGui.GetWindowContentRegionMax().X - ImGui.GetWindowContentRegionMin().X;
-        var offset = (width - ImGui.CalcTextSize(text).X) * 0.5f;
-        if (offset > 0f) ImGui.SetCursorPosX(ImGui.GetCursorPosX() + offset);
-        ImGui.TextColored(color, text);
+        const string title = "Mechanic failed";
+        var from = ImGui.GetCursorScreenPos();
+        var text = MathF.Max(Fonts.Strong.Measure(title).X, Fonts.Caption.Measure(reason).X);
+        var middle = from.Y + Px(18f);
+        Paint.Disc(new Vector2(from.X + Px(18f), middle), Px(17f), Red);
+        Paint.Glyph(Icon.Close, new Vector2(from.X + Px(18f), middle), 17f, new Vector4(1f));
+        var x = from.X + Px(48f);
+        Paint.TextOnLine(Fonts.Strong, x, middle - Px(9f), title, new Vector4(1f));
+        Paint.TextOnLine(Fonts.Caption, x, middle + Px(9f), reason, Text.Alpha(0.8f));
+        ImGui.Dummy(new Vector2(Px(48f + 8f) + text, Px(36f)));
     }
 }

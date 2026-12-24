@@ -1,4 +1,3 @@
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Fru.P5FulgentBlade;
 
@@ -10,7 +9,7 @@ public sealed class FruP5FulgentBladeSettingsWindow
 
     public void Draw()
     {
-        if (ImGui.Button("Auto")) ResetAll();
+        if (SettingsGrid.Reset()) ResetAll();
         if (SettingsGrid.Begin("##frup5fulgentblade"))
         {
             SettingsGrid.FightOnlyNote();
@@ -30,11 +29,10 @@ public sealed class FruP5FulgentBladeSettingsWindow
     private void DrawPocket()
     {
         SettingsGrid.Row("Starting pocket:");
-        if (ImGui.RadioButton("Auto##fbpocket", Overrides.PositionIndex == null)) Overrides.PositionIndex = null;
+        if (SettingsGrid.Option("Auto##fbpocket", Overrides.PositionIndex == null)) Overrides.PositionIndex = null;
         for (var i = 0; i < Pockets.Length; i++)
         {
-            ImGui.SameLine();
-            if (ImGui.RadioButton($"{Pockets[i]}##fbpocket", Overrides.PositionIndex == i)) Overrides.PositionIndex = i;
+            if (SettingsGrid.Option($"{Pockets[i]}##fbpocket", Overrides.PositionIndex == i)) Overrides.PositionIndex = i;
         }
     }
 
@@ -42,10 +40,8 @@ public sealed class FruP5FulgentBladeSettingsWindow
     {
         var v = Overrides.Mirrored;
         SettingsGrid.Row("Mirrored:");
-        if (ImGui.RadioButton("Auto##fbmirror", v == null)) Overrides.Mirrored = null;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("No##fbmirror", v == false)) Overrides.Mirrored = false;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Yes##fbmirror", v == true)) Overrides.Mirrored = true;
+        if (SettingsGrid.Option("Auto##fbmirror", v == null)) Overrides.Mirrored = null;
+        if (SettingsGrid.Option("No##fbmirror", v == false)) Overrides.Mirrored = false;
+        if (SettingsGrid.Option("Yes##fbmirror", v == true)) Overrides.Mirrored = true;
     }
 }

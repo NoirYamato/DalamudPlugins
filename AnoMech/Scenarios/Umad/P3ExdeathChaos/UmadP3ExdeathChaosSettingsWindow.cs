@@ -3,14 +3,13 @@ using System.Linq;
 using AnoMech.Core.Game.Party;
 using AnoMech.Scenarios.Umad.P3BlackHole;
 using AnoMech.Scenarios.Umad.P3LimitCut;
-using Dalamud.Bindings.ImGui;
 using static AnoMech.Scenarios.Umad.UmadSettings;
 
 namespace AnoMech.Scenarios.Umad.P3ExdeathChaos;
 
 public sealed class UmadP3ExdeathChaosSettingsWindow
 {
-    private static readonly string[] PartLabels = ["Pull", "Crystals", "Limit Cut", "Black Hole", "Stomp-a-Mole"];
+    private static readonly string[] PartLabels = ["The pull", "Crystals", "Limit Cut", "Black Hole", "Stomp-a-Mole"];
     private static readonly string[] TankLabels = ["Auto", "MT", "OT"];
     private static readonly string[] CornerLabels = ["Auto", "NE", "SE", "SW", "NW"];
     private static readonly string[] ElementLabels = ["Auto", "Fire", "Water"];
@@ -22,17 +21,19 @@ public sealed class UmadP3ExdeathChaosSettingsWindow
 
     public UmadP3ExdeathChaosStateOverrides Overrides { get; } = new();
 
+    private const string StartFromTip =
+        "The pull plays the whole phase. Crystals starts just before Bowels of Agony, Limit Cut with your wind on you and the bosses at "
+        + "the wind crystal, Black Hole just before the second Decisive Battle, and Stomp-a-Mole after the last black holes.";
+
     public StartFromPick StartFromPick
-        => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UmadP3ExdeathChaosParts.All, PartLabels);
+        => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UmadP3ExdeathChaosParts.All, PartLabels, StartFromTip);
 
     public void Draw()
     {
-        if (ImGui.Button("Auto")) Reset();
+        if (SettingsGrid.Reset()) Reset();
         if (!SettingsGrid.Begin("##umadp3exdeathchaos")) return;
 
-        Overrides.StartFrom = StartFromSetting.Row("##umadp3start", Overrides.StartFrom, UmadP3ExdeathChaosParts.All, PartLabels,
-            "Pull plays the whole phase. Crystals starts just before Bowels of Agony, Limit Cut with your wind on you and the bosses at "
-            + "the wind crystal, Black Hole just before the second Decisive Battle, and Stomp-a-Mole after the last black holes.");
+        Overrides.StartFrom = StartFromSetting.Row("##umadp3start", Overrides.StartFrom, UmadP3ExdeathChaosParts.All, PartLabels, StartFromTip);
         SettingsGrid.FightOnlyNote();
 
         SettingsGrid.Section("Crystals");

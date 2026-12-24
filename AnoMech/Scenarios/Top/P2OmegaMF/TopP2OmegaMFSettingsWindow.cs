@@ -1,7 +1,6 @@
 using System;
 using AnoMech.Core.Game.Party;
 using AnoMech.Scenarios.Top.P2PartySynergy;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Top.P2OmegaMF;
 
@@ -11,8 +10,11 @@ public sealed class TopP2OmegaMFSettingsWindow
 
     public TopP2OmegaMFStateOverrides Overrides { get; } = new();
 
+    private const string StartFromTip =
+        "Firewall plays the whole phase, from both Omegas' arrival through Party Synergy, Limitless Synergy and Cosmo Memory. Party Synergy starts with both Omegas up on their tanks, and Limitless Synergy with both in the middle, the one in Omega-M's form on the main tank and the one in Omega-F's on the off tank; both carry the Packet Filters, a light party each.";
+
     public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part,
-        TopP2OmegaMFParts.All, PartLabels);
+        TopP2OmegaMFParts.All, PartLabels, StartFromTip);
 
     // Which seat the per-player rows are showing. UI state only; never broadcast.
     private PartyRole editingSeat = PartyRole.MainTank;
@@ -20,7 +22,7 @@ public sealed class TopP2OmegaMFSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             ResetFight();
             if (solo) ResetMine();
@@ -41,7 +43,7 @@ public sealed class TopP2OmegaMFSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.Symbol.Clear();
             Overrides.Stack.Clear();
@@ -81,18 +83,16 @@ public sealed class TopP2OmegaMFSettingsWindow
     }
 
     private void DrawStartFrom()
-        => Overrides.StartFrom = StartFromSetting.Row("##p2omfstart", Overrides.StartFrom, TopP2OmegaMFParts.All, PartLabels,
-            "Firewall plays the whole phase, from both Omegas' arrival through Party Synergy, Limitless Synergy and Cosmo Memory. Party Synergy starts with both Omegas up on their tanks, and Limitless Synergy with both in the middle, the one in Omega-M's form on the main tank and the one in Omega-F's on the off tank; both carry the Packet Filters, a light party each.");
+        => Overrides.StartFrom = StartFromSetting.Row("##p2omfstart", Overrides.StartFrom, TopP2OmegaMFParts.All, PartLabels, StartFromTip);
 
     private static void DrawChoice<T>(string label, string id, Func<T?> current, Action<T?> set) where T : struct, Enum
     {
         var v = current();
         SettingsGrid.Row(label);
-        if (ImGui.RadioButton($"Auto##{id}", v == null)) set(null);
+        if (SettingsGrid.Option($"Auto##{id}", v == null)) set(null);
         foreach (var option in Enum.GetValues<T>())
         {
-            ImGui.SameLine();
-            if (ImGui.RadioButton($"{option}##{id}", v is { } picked && picked.Equals(option))) set(option);
+            if (SettingsGrid.Option($"{option}##{id}", v is { } picked && picked.Equals(option))) set(option);
         }
     }
 
@@ -100,11 +100,10 @@ public sealed class TopP2OmegaMFSettingsWindow
     {
         var symbol = Overrides.Symbol.Effective(editingSeat);
         SettingsGrid.PlayerRow("symbol:");
-        if (ImGui.RadioButton("Auto##p2omfsymbol", symbol == null)) Overrides.Symbol.Set(editingSeat, null);
+        if (SettingsGrid.Option("Auto##p2omfsymbol", symbol == null)) Overrides.Symbol.Set(editingSeat, null);
         foreach (var option in Enum.GetValues<PlaystationSymbol>())
         {
-            ImGui.SameLine();
-            if (ImGui.RadioButton($"{option}##p2omfsymbol", symbol == option)) Overrides.Symbol.Set(editingSeat, option);
+            if (SettingsGrid.Option($"{option}##p2omfsymbol", symbol == option)) Overrides.Symbol.Set(editingSeat, option);
         }
         DrawYesNo("stack:", "p2omfstack", Overrides.Stack);
     }
@@ -118,10 +117,8 @@ public sealed class TopP2OmegaMFSettingsWindow
     {
         var v = setting.Effective(editingSeat);
         SettingsGrid.PlayerRow(label);
-        if (ImGui.RadioButton($"Auto##{id}", v == null)) setting.Set(editingSeat, null);
-        ImGui.SameLine();
-        if (ImGui.RadioButton($"Yes##{id}", v == true)) setting.Set(editingSeat, true);
-        ImGui.SameLine();
-        if (ImGui.RadioButton($"No##{id}", v == false)) setting.Set(editingSeat, false);
+        if (SettingsGrid.Option($"Auto##{id}", v == null)) setting.Set(editingSeat, null);
+        if (SettingsGrid.Option($"Yes##{id}", v == true)) setting.Set(editingSeat, true);
+        if (SettingsGrid.Option($"No##{id}", v == false)) setting.Set(editingSeat, false);
     }
 }

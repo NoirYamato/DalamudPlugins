@@ -6,13 +6,13 @@ using AnoMech.Core;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
+using AnoMech.Look;
 using AnoMech.Scenarios;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Windows;
 
 // The seat the Role pick gives, and the setup SetupMemory keeps across game restarts.
-public unsafe partial class MainWindow
+internal partial class MainWindow
 {
     private const int RotateRoleLabel = 1;
     private const int FirstSeatRoleLabel = 2;
@@ -70,8 +70,26 @@ public unsafe partial class MainWindow
         return game?.ActiveScenario is not null && game.World.Party.Player is not null ? game.World.Party.PlayerRole : NextSeat();
     }
 
-    // During a run its seat, and with Rotate the next fresh roll's unless Drill will play this roll again.
-    private void DrawSeatLabel()
+    // The pick, and beside it the seat it gives: during a run its seat, and with Rotate the next fresh roll's unless Drill
+    // will play this roll again.
+    private void DrawRoleRow()
+    {
+        Rows.Row("Role");
+        if (SeatWords() is var (words, tip) && words.Length > 0)
+        {
+            Rows.Note(words);
+            Rows.Tip(tip);
+        }
+        if (LightSelected)
+        {
+            Rows.Pick("light-role", ref _lightRolePick, LightRoleLabels);
+            return;
+        }
+        var index = RolePick;
+        if (Rows.Pick("role", ref index, RoleLabels)) RolePick = index;
+    }
+
+    private (string Words, string Tip) SeatWords()
     {
         var game = Plugin.Game;
         if (game.ActiveScenario is not null && game.World.Party.Player is not null)
@@ -80,21 +98,15 @@ public unsafe partial class MainWindow
             var seat = party.PlayerRole;
             var rotates = _rotateSeats && party.Seats == PartySeats.Full && !LightSelected;
             var next = rotates && !Plugin.Practice.Rolls.DrillReplays ? NextSeat() : null;
-            ImGui.SameLine();
-            ImGui.TextDisabled(next is { } after && after != seat
-                ? $"You: {SettingsGrid.RoleLabel(seat)} (next {SettingsGrid.RoleLabel(after)})"
-                : $"You: {SettingsGrid.RoleLabel(seat, party.Seats)}");
-            if (ImGui.IsItemHovered())
-                ImGui.SetTooltip(rotates ? $"Your seat in this run, then in the next fresh roll.\n{RotateHelp}" : "Your seat in this run.");
-            return;
+            return (next is { } after && after != seat
+                    ? $"You: {SettingsGrid.RoleLabel(seat)} (next {SettingsGrid.RoleLabel(after)})"
+                    : $"You: {SettingsGrid.RoleLabel(seat, party.Seats)}",
+                rotates ? $"Your seat in this run, then in the next fresh roll.\n{RotateHelp}" : "Your seat in this run.");
         }
-        if (NextSeat() is not { } nextSeat) return;
-        ImGui.SameLine();
-        ImGui.TextDisabled($"You: {SettingsGrid.RoleLabel(nextSeat, SelectedSeats)}");
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip(_rotateSeats && !LightSelected
-                ? $"Your seat in the next Start. Retry plays the seat its run gave you.\n{RotateHelp}"
-                : "Your seat in the next Start. Retry plays the seat its run gave you.");
+        if (NextSeat() is not { } nextSeat) return ("", "");
+        return ($"You: {SettingsGrid.RoleLabel(nextSeat, SelectedSeats)}", _rotateSeats && !LightSelected
+            ? $"Your seat in the next Start. Retry plays the seat its run gave you.\n{RotateHelp}"
+            : "Your seat in the next Start. Retry plays the seat its run gave you.");
     }
 
     // At plugin load, before the last scenario is selected again.

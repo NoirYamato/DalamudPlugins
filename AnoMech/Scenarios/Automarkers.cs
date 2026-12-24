@@ -1,4 +1,3 @@
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios;
 
@@ -11,9 +10,8 @@ internal static class AutomarkersRow
     public static Automarkers Draw(Automarkers current)
     {
         SettingsGrid.Row("Automarkers:");
-        if (ImGui.RadioButton("On##automarkers", current == Automarkers.On)) current = Automarkers.On;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Off##automarkers", current == Automarkers.Off)) current = Automarkers.Off;
+        if (SettingsGrid.Option("On##automarkers", current == Automarkers.On)) current = Automarkers.On;
+        if (SettingsGrid.Option("Off##automarkers", current == Automarkers.Off)) current = Automarkers.Off;
         return current;
     }
 }

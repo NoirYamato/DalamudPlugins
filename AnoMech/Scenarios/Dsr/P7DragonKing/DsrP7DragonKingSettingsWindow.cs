@@ -1,5 +1,4 @@
 using AnoMech.Scenarios.Dsr.P7ExaflaresEdge;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Dsr.P7DragonKing;
 
@@ -14,15 +13,17 @@ public sealed class DsrP7DragonKingSettingsWindow
 
     public DsrP7DragonKingStateOverrides Overrides { get; } = new();
 
-    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, DsrP7DragonKingParts.All, PartLabels);
+    private const string StartFromTip =
+        "Exaflare's Edge 1 plays the whole phase from Thordan's arrival. A later start puts the party on its spots, the right tank "
+        + "first in his enmity, and the Trinities' debuffs on whoever has them by then.";
+
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, DsrP7DragonKingParts.All, PartLabels, StartFromTip);
 
     public void Draw()
     {
-        if (ImGui.Button("Auto")) ResetAll();
+        if (SettingsGrid.Reset()) ResetAll();
         if (!SettingsGrid.Begin("##dsrp7dragonking")) return;
-        Overrides.StartFrom = StartFromSetting.Row("##dsrp7start", Overrides.StartFrom, DsrP7DragonKingParts.All, PartLabels,
-            "Exaflare's Edge 1 plays the whole phase from Thordan's arrival. A later start puts the party on its spots, the right tank "
-            + "first in his enmity, and the Trinities' debuffs on whoever has them by then.");
+        Overrides.StartFrom = StartFromSetting.Row("##dsrp7start", Overrides.StartFrom, DsrP7DragonKingParts.All, PartLabels, StartFromTip);
         Overrides.Facing = SettingsGrid.Radios("Tanks face him:", "##dsrp7facing", Overrides.Facing,
             [DsrP7Facing.AlwaysNorth, DsrP7Facing.AlwaysSouth], ["Always north", "Always south"],
             "Auto: north, south from the first Akh Morn's Edge to the second, then north again.\nHe always faces north until the first.");

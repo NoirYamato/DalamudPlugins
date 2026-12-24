@@ -1,6 +1,5 @@
 using System;
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Uwu.P3Titan;
 
@@ -15,7 +14,10 @@ public sealed class UwuP3TitanSettingsWindow
 
     public UwuP3TitanStateOverrides Overrides { get; } = new();
 
-    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UwuP3TitanParts.All, PartLabels);
+    private const string StartFromTip =
+        "His landing plays the whole phase. A later start puts Titan, his shrunken floor, the party and Ifrit's light where the phase so far leaves them.";
+
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UwuP3TitanParts.All, PartLabels, StartFromTip);
 
     // Which seat the per-player rows are showing. UI state only; never broadcast.
     private PartyRole editingSeat = PartyRole.MeleeDpsA;
@@ -24,7 +26,7 @@ public sealed class UwuP3TitanSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.FirstJump = null;
             Overrides.SecondJump = null;
@@ -33,8 +35,7 @@ public sealed class UwuP3TitanSettingsWindow
         }
         if (SettingsGrid.Begin("##uwup3titan"))
         {
-            Overrides.StartFrom = StartFromSetting.Row("##uwup3start", Overrides.StartFrom, UwuP3TitanParts.All, PartLabels,
-                "His landing plays the whole phase. A later start puts Titan, his shrunken floor, the party and Ifrit's light where the phase so far leaves them.");
+            Overrides.StartFrom = StartFromSetting.Row("##uwup3start", Overrides.StartFrom, UwuP3TitanParts.All, PartLabels, StartFromTip);
             SettingsGrid.Section("Rolls");
             Overrides.FirstJump = Combo("First jump:", "##uwup3jump1", Overrides.FirstJump, CardinalLabels,
                 "The cardinal Titan jumps to after the first weights.");
@@ -56,7 +57,7 @@ public sealed class UwuP3TitanSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto")) Overrides.Gaol.Clear();
+        if (SettingsGrid.Reset()) Overrides.Gaol.Clear();
         if (SettingsGrid.Begin("##uwup3titanplayers"))
         {
             editingSeat = SettingsGrid.SeatRow("##uwup3seat", editingSeat);
@@ -74,9 +75,8 @@ public sealed class UwuP3TitanSettingsWindow
         SettingsGrid.Row($"{Your}gaol:");
         var current = Overrides.Gaol.Effective(editingSeat);
         var index = current switch { true => 1, false => 2, _ => 0 };
-        SettingsGrid.ItemWidth(140);
-        var changed = ImGui.Combo("##uwup3gaol", ref index, YesNoLabels, YesNoLabels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Whether one of the first three Granite Gaols takes this seat (never the main tank).");
+        var changed = SettingsGrid.Pick("##uwup3gaol", ref index, YesNoLabels);
+        SettingsGrid.Tip("Whether one of the first three Granite Gaols takes this seat (never the main tank).");
         if (changed) Overrides.Gaol.Set(editingSeat, index switch { 1 => true, 2 => false, _ => null });
     }
 
@@ -84,9 +84,8 @@ public sealed class UwuP3TitanSettingsWindow
     {
         SettingsGrid.Row(label);
         var index = Convert.ToInt32(current);
-        SettingsGrid.ItemWidth(140);
-        var changed = ImGui.Combo(id, ref index, labels, labels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        var changed = SettingsGrid.Pick(id, ref index, labels);
+        SettingsGrid.Tip(tooltip);
         return changed ? (T)Enum.ToObject(typeof(T), index) : current;
     }
 
@@ -94,9 +93,8 @@ public sealed class UwuP3TitanSettingsWindow
     {
         SettingsGrid.Row(label);
         var index = current is { } forced ? Convert.ToInt32(forced) + 1 : 0;
-        SettingsGrid.ItemWidth(140);
-        var changed = ImGui.Combo(id, ref index, labels, labels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        var changed = SettingsGrid.Pick(id, ref index, labels);
+        SettingsGrid.Tip(tooltip);
         if (!changed) return current;
         return index == 0 ? null : (T)Enum.ToObject(typeof(T), index - 1);
     }

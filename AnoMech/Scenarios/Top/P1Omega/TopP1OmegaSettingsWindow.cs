@@ -1,5 +1,4 @@
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Top.P1Omega;
 
@@ -11,7 +10,10 @@ public sealed class TopP1OmegaSettingsWindow
 
     public TopP1OmegaStateOverrides Overrides { get; } = new();
 
-    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, TopP1OmegaParts.All, PartLabels);
+    private const string StartFromTip =
+        "Program Loop plays the whole phase. Pantokrator starts as its bar is about to show, Omega on the main tank and the party on the clock; Wave Cannon starts after its last line, the party spread.";
+
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, TopP1OmegaParts.All, PartLabels, StartFromTip);
 
     // Which seat the per-player rows are showing. UI state only; never broadcast.
     private PartyRole editingSeat = PartyRole.MainTank;
@@ -20,7 +22,7 @@ public sealed class TopP1OmegaSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.FlameThrowerRotation = null;
             if (solo)
@@ -32,8 +34,7 @@ public sealed class TopP1OmegaSettingsWindow
 
         if (SettingsGrid.Begin("##topp1omega"))
         {
-            Overrides.StartFrom = StartFromSetting.Row("##topp1start", Overrides.StartFrom, TopP1OmegaParts.All, PartLabels,
-                "Program Loop plays the whole phase. Pantokrator starts as its bar is about to show, Omega on the main tank and the party on the clock; Wave Cannon starts after its last line, the party spread.");
+            Overrides.StartFrom = StartFromSetting.Row("##topp1start", Overrides.StartFrom, TopP1OmegaParts.All, PartLabels, StartFromTip);
             SettingsGrid.FightOnlyNote();
             SettingsGrid.Section("Rolls");
             Overrides.FlameThrowerRotation = RotationRow(Overrides.FlameThrowerRotation);
@@ -45,7 +46,7 @@ public sealed class TopP1OmegaSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.ProgramLoopNumber.Clear();
             Overrides.PantokratorNumber.Clear();
@@ -65,10 +66,8 @@ public sealed class TopP1OmegaSettingsWindow
     {
         SettingsGrid.Row("Flame Thrower:");
         var index = rotation is { } picked ? (int)picked + 1 : 0;
-        SettingsGrid.ItemWidth(140);
-        var changed = ImGui.Combo("##topp1flames", ref index, RotationLabels, RotationLabels.Length);
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Which way Pantokrator's flames turn after the first pair: each pair goes off 30 degrees on from the last.");
+        var changed = SettingsGrid.Pick("##topp1flames", ref index, RotationLabels);
+        SettingsGrid.Tip("Which way Pantokrator's flames turn after the first pair: each pair goes off 30 degrees on from the last.");
         return changed ? index == 0 ? null : (TopP1Rotation)(index - 1) : rotation;
     }
 
@@ -86,9 +85,8 @@ public sealed class TopP1OmegaSettingsWindow
     {
         SettingsGrid.Row(label);
         var index = setting.Effective(editingSeat) is { } forced ? (int)forced + 1 : 0;
-        SettingsGrid.ItemWidth(110);
-        var changed = ImGui.Combo(id, ref index, NumberLabels, NumberLabels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        var changed = SettingsGrid.Pick(id, ref index, NumberLabels);
+        SettingsGrid.Tip(tooltip);
         if (changed) setting.Set(editingSeat, index == 0 ? null : (TopP1Number)(index - 1));
     }
 }

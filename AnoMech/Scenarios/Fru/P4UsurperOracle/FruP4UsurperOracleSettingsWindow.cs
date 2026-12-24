@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using AnoMech.Core.Game.Party;
 using AnoMech.Scenarios.Fru.P4CrystallizeTime;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Fru.P4UsurperOracle;
 
@@ -21,15 +20,17 @@ public sealed class FruP4UsurperOracleSettingsWindow
 
     public FruP4UsurperOracleStateOverrides Overrides { get; } = new();
 
-    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, FruP4UsurperOracleParts.All, PartLabels);
+    private const string StartFromTip =
+        "The pull plays the whole phase from Materialization. A later start puts the Usurper, her wyrm, the Oracle and the "
+        + "Fragment of Fate where they stand and the party on its spots.";
+
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, FruP4UsurperOracleParts.All, PartLabels, StartFromTip);
 
     public void Draw()
     {
-        if (ImGui.Button("Auto")) ResetAll();
+        if (SettingsGrid.Reset()) ResetAll();
         if (!SettingsGrid.Begin("##frup4usurperoracle")) return;
-        Overrides.StartFrom = StartFromSetting.Row("##frup4start", Overrides.StartFrom, FruP4UsurperOracleParts.All, PartLabels,
-            "The pull plays the whole phase from Materialization. A later start puts the Usurper, her wyrm, the Oracle and the "
-            + "Fragment of Fate where they stand and the party on its spots.");
+        Overrides.StartFrom = StartFromSetting.Row("##frup4start", Overrides.StartFrom, FruP4UsurperOracleParts.All, PartLabels, StartFromTip);
         Overrides.OracleFellOnA = SettingsGrid.Either("Oracle fell on:", "##frup4fell", Overrides.OracleFellOnA, "A", "C",
             "Where the Oracle fell in P3. The Usurper comes on the other side: on C when she fell on A, and the party stacks "
             + "on 3; on A when she fell on C, and the party stacks on 1.");
@@ -79,24 +80,22 @@ public sealed class FruP4UsurperOracleSettingsWindow
     private void DrawDebuffs()
     {
         SettingsGrid.Row("Your debuffs:");
-        SettingsGrid.ItemWidth(300);
         var labels = Array.ConvertAll(DebuffChoices, c => c.Label);
         var selected = Array.FindIndex(DebuffChoices, c => c.Debuffs is null
             ? Overrides.PlayerDebuffs is null
             : Overrides.PlayerDebuffs?.SequenceEqual(c.Debuffs) == true);
-        if (ImGui.Combo("##frup4debuffs", ref selected, labels, labels.Length)) Overrides.PlayerDebuffs = DebuffChoices[selected].Debuffs;
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("The claw and the spell you get.");
+        if (SettingsGrid.Pick("##frup4debuffs", ref selected, labels)) Overrides.PlayerDebuffs = DebuffChoices[selected].Debuffs;
+        SettingsGrid.Tip("The claw and the spell you get.");
     }
 
     private void DrawCorner()
     {
         SettingsGrid.Row("Last safe corner:");
-        if (ImGui.RadioButton("Auto##frup4corner", Overrides.Corner == null)) Overrides.Corner = null;
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("The corner both Tidal Lights leave safe, where the party rewinds.");
+        if (SettingsGrid.Option("Auto##frup4corner", Overrides.Corner == null)) Overrides.Corner = null;
+        SettingsGrid.Tip("The corner both Tidal Lights leave safe, where the party rewinds.");
         foreach (var corner in Enum.GetValues<CrystallizeCorner>())
         {
-            ImGui.SameLine();
-            if (ImGui.RadioButton($"{corner}##frup4corner", Overrides.Corner == corner)) Overrides.Corner = corner;
+            if (SettingsGrid.Option($"{corner}##frup4corner", Overrides.Corner == corner)) Overrides.Corner = corner;
         }
     }
 }

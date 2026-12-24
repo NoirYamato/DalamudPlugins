@@ -8,6 +8,7 @@ using AnoMech.Core.Native.Implementations;
 using AnoMech.Core.Native.Implementations.Interop;
 using AnoMech.Core.Native.Implementations.Pointers;
 using AnoMech.Core.Native.Interfaces;
+using AnoMech.Look;
 using AnoMech.Multiplayer;
 using AnoMech.Windows;
 using Dalamud.Game.Command;
@@ -89,13 +90,13 @@ public sealed class Plugin : IAsyncDalamudPlugin
             Multiplayer = new MultiplayerManager();
             Runs = new RunController(Game, Multiplayer);
             if (Config.EnableUserActions) Natives.UserActions.Enable();
+            Fonts.Load(PluginInterface.UiBuilder.FontAtlas);
             ConfigWindow = new ConfigWindow(this);
             MainWindow = new MainWindow(this);
 
             windowSystem.AddWindow(ConfigWindow);
             windowSystem.AddWindow(MainWindow);
-            windowSystem.AddWindow(MainWindow.ScenarioPanel);
-            windowSystem.AddWindow(MainWindow.PartyPanel);
+            windowSystem.AddWindow(MainWindow.RunBar);
             FailureBanner = new FailureBanner();
             windowSystem.AddWindow(FailureBanner);
 #if DEBUG
@@ -242,6 +243,7 @@ public sealed class Plugin : IAsyncDalamudPlugin
         ConfigWindow?.Dispose();
         MainWindow?.Dispose();
         FailureBanner?.Dispose();
+        Fonts.Dispose();
 #if DEBUG
         DamageDebugWindow?.Dispose();
 #endif
@@ -362,6 +364,9 @@ public sealed class Plugin : IAsyncDalamudPlugin
 
     public void ToggleConfigUi() => ConfigWindow.Toggle();
     public void ToggleMainUi() => MainWindow.Toggle();
+
+    // The settings' switch for the run bar, which applies to a standing run at once.
+    internal void RunBarSettingChanged() => MainWindow?.OnAutoCollapseToggled();
 
     public void OpenSettings()
     {

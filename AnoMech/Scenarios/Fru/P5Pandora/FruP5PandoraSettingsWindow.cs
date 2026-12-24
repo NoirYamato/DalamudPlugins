@@ -1,5 +1,4 @@
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Fru.P5Pandora;
 
@@ -13,15 +12,17 @@ public sealed class FruP5PandoraSettingsWindow
 
     public FruP5PandoraStateOverrides Overrides { get; } = new();
 
-    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, FruP5PandoraParts.All, PartLabels);
+    private const string StartFromTip =
+        "The pull plays the whole phase from Pandora turning targetable. A later start puts Pandora in the middle, the "
+        + "party on its spots and the limit break gauge where the fight has it by then.";
+
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, FruP5PandoraParts.All, PartLabels, StartFromTip);
 
     public void Draw()
     {
-        if (ImGui.Button("Auto")) ResetAll();
+        if (SettingsGrid.Reset()) ResetAll();
         if (!SettingsGrid.Begin("##frup5pandora")) return;
-        Overrides.StartFrom = StartFromSetting.Row("##frup5start", Overrides.StartFrom, FruP5PandoraParts.All, PartLabels,
-            "The pull plays the whole phase from Pandora turning targetable. A later start puts Pandora in the middle, the "
-            + "party on its spots and the limit break gauge where the fight has it by then.");
+        Overrides.StartFrom = StartFromSetting.Row("##frup5start", Overrides.StartFrom, FruP5PandoraParts.All, PartLabels, StartFromTip);
         SettingsGrid.Section("Fulgent Blade");
         DrawPocket();
         Overrides.Mirrored = SettingsGrid.Either("Mirrored:", "##frup5mirror", Overrides.Mirrored, "Yes", "No",
@@ -52,12 +53,11 @@ public sealed class FruP5PandoraSettingsWindow
     private void DrawPocket()
     {
         SettingsGrid.Row("Starting pocket:");
-        if (ImGui.RadioButton("Auto##frup5pocket", Overrides.PocketIndex == null)) Overrides.PocketIndex = null;
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Where the exalines' safe path starts, in every cycle.");
+        if (SettingsGrid.Option("Auto##frup5pocket", Overrides.PocketIndex == null)) Overrides.PocketIndex = null;
+        SettingsGrid.Tip("Where the exalines' safe path starts, in every cycle.");
         for (var i = 0; i < Pockets.Length; i++)
         {
-            ImGui.SameLine();
-            if (ImGui.RadioButton($"{Pockets[i]}##frup5pocket", Overrides.PocketIndex == i)) Overrides.PocketIndex = i;
+            if (SettingsGrid.Option($"{Pockets[i]}##frup5pocket", Overrides.PocketIndex == i)) Overrides.PocketIndex = i;
         }
     }
 }

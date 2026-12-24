@@ -1,5 +1,4 @@
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Ucob.P4TwintaniaNael;
 
@@ -12,7 +11,10 @@ public sealed class UcobP4TwintaniaNaelSettingsWindow
 
     public UcobP4TwintaniaNaelStateOverrides Overrides { get; } = new();
 
-    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UcobP4TwintaniaNaelParts.All, PartLabels);
+    private const string StartFromTip =
+        "Bahamut Prime's favour plays the whole phase. The second round starts just before the tanks swap, both on their tanks with the first round's Death Sentence and Ravensbeak on them.";
+
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UcobP4TwintaniaNaelParts.All, PartLabels, StartFromTip);
 
     // Which seat the per-player rows are showing. UI state only; never broadcast.
     private PartyRole editingSeat = PartyRole.MainTank;
@@ -21,7 +23,7 @@ public sealed class UcobP4TwintaniaNaelSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.Quote1 = null;
             Overrides.Quote2 = null;
@@ -34,8 +36,7 @@ public sealed class UcobP4TwintaniaNaelSettingsWindow
 
         if (SettingsGrid.Begin("##ucobp4twinnael"))
         {
-            Overrides.StartFrom = StartFromSetting.Row("##ucobp4start", Overrides.StartFrom, UcobP4TwintaniaNaelParts.All, PartLabels,
-                "Bahamut Prime's favour plays the whole phase. The second round starts just before the tanks swap, both on their tanks with the first round's Death Sentence and Ravensbeak on them.");
+            Overrides.StartFrom = StartFromSetting.Row("##ucobp4start", Overrides.StartFrom, UcobP4TwintaniaNaelParts.All, PartLabels, StartFromTip);
             SettingsGrid.FightOnlyNote();
             SettingsGrid.Section("Rolls");
             Overrides.Quote1 = QuoteRow("Quote 1:", "##ucobp4quote1", Overrides.Quote1,
@@ -50,7 +51,7 @@ public sealed class UcobP4TwintaniaNaelSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.Hatch1.Clear();
             Overrides.Hatch2.Clear();
@@ -70,9 +71,8 @@ public sealed class UcobP4TwintaniaNaelSettingsWindow
     {
         SettingsGrid.Row(label);
         var index = quote is { } picked ? (int)picked + 1 : 0;
-        SettingsGrid.ItemWidth(170);
-        var changed = ImGui.Combo(id, ref index, QuoteLabels, QuoteLabels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        var changed = SettingsGrid.Pick(id, ref index, QuoteLabels);
+        SettingsGrid.Tip(tooltip);
         return changed ? index == 0 ? null : (UcobP4Quote)(index - 1) : quote;
     }
 
@@ -88,10 +88,8 @@ public sealed class UcobP4TwintaniaNaelSettingsWindow
     {
         SettingsGrid.Row(label);
         var index = setting.Effective(editingSeat) is { } forced ? (int)forced + 1 : 0;
-        SettingsGrid.ItemWidth(110);
-        var changed = ImGui.Combo(id, ref index, HatchLabels, HatchLabels.Length);
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Whether Generate marks this seat for a hatch. It marks three of the four DPS: a tank or healer is never marked.");
+        var changed = SettingsGrid.Pick(id, ref index, HatchLabels);
+        SettingsGrid.Tip("Whether Generate marks this seat for a hatch. It marks three of the four DPS: a tank or healer is never marked.");
         if (changed) setting.Set(editingSeat, index == 0 ? null : (UcobP4Hatch)(index - 1));
     }
 }

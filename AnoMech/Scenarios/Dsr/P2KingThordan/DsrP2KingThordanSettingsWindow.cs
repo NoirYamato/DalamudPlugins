@@ -1,5 +1,4 @@
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Dsr.P2KingThordan;
 
@@ -22,8 +21,11 @@ public sealed class DsrP2KingThordanSettingsWindow
 
     public DsrP2KingThordanStateOverrides Overrides { get; } = new();
 
+    private const string StartFromTip =
+        "The pull plays the whole phase. A later start puts King Thordan, his knights and the party where they are by then; Sanctity of the Ward starts with Heavenly Heel's Slashing Resistance Down still on the off tank.";
+
     public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part,
-        DsrP2KingThordanParts.All, PartLabels);
+        DsrP2KingThordanParts.All, PartLabels, StartFromTip);
 
     // Which seat the per-player rows are showing. UI state only; never broadcast.
     private PartyRole editingSeat = PartyRole.MainTank;
@@ -31,15 +33,14 @@ public sealed class DsrP2KingThordanSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             ResetFight();
             if (solo) ResetMine();
         }
         if (SettingsGrid.Begin("##dsrp2thordan"))
         {
-            Overrides.StartFrom = StartFromSetting.Row("##dsrp2start", Overrides.StartFrom, DsrP2KingThordanParts.All, PartLabels,
-                "The pull plays the whole phase. A later start puts King Thordan, his knights and the party where they are by then; Sanctity of the Ward starts with Heavenly Heel's Slashing Resistance Down still on the off tank.");
+            Overrides.StartFrom = StartFromSetting.Row("##dsrp2start", Overrides.StartFrom, DsrP2KingThordanParts.All, PartLabels, StartFromTip);
             SettingsGrid.Section("Strength of the Ward");
             Overrides.SafeLine = SettingsGrid.Combo("Safe line:", "##dsrp2line", Overrides.SafeLine, LineLabels,
                 "The line the three Spiral Thrusts leave clear. The first light party takes its number waymark, the second its letter.");
@@ -78,7 +79,7 @@ public sealed class DsrP2KingThordanSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.Leap.Clear();
             Overrides.Sword.Clear();

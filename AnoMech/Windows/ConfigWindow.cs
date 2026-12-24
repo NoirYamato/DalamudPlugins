@@ -1,30 +1,31 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using AnoMech.Core.Native.Interfaces;
+using AnoMech.Look;
 using AnoMech.Multiplayer;
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface.Utility;
 using Dalamud.Interface.Windowing;
-using AnoMech.Core.Native.Interfaces;
+using static AnoMech.Look.Theme;
 
 namespace AnoMech.Windows;
 
-public class ConfigWindow : Window, IDisposable
+internal sealed class ConfigWindow : GlassWindow, IDisposable
 {
+    private const float HeaderHeight = 58f;
+
+    private readonly Plugin plugin;
     private readonly Configuration configuration;
     private string customRelayUrl;
     private string relayPassword;
     private bool askedForLocations;
 
-    public ConfigWindow(Plugin plugin) : base($"{Plugin.DisplayName} Settings###AnoMechConfig")
+    public ConfigWindow(Plugin plugin) : base($"{Plugin.DisplayName} Settings###NoirMechSettings", 20f, Vector2.Zero)
     {
-        Flags = ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoScrollbar |
-                ImGuiWindowFlags.NoScrollWithMouse | ImGuiWindowFlags.AlwaysAutoResize;
-
-        // A fixed width; the height follows the multiplayer server section, which grows when
-        // the player picks their own server.
-        var width = 380 * ImGuiHelpers.GlobalScale;
-        SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(width, 0), MaximumSize = new Vector2(width, float.MaxValue) };
+        this.plugin = plugin;
+        Size = new Vector2(480f, 640f);
+        SizeCondition = ImGuiCond.FirstUseEver;
+        SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(440f, 320f), MaximumSize = new Vector2(620f, 1200f) };
 
         configuration = Plugin.Config;
         customRelayUrl = configuration.RelayServerUrl;
@@ -33,114 +34,113 @@ public class ConfigWindow : Window, IDisposable
 
     public void Dispose() { }
 
-    public override void Draw()
+    protected override void DrawContent()
     {
-        var onInn = configuration.OpenSimMenuOnInn;
-        if (ImGui.Checkbox("Open Sim Menu when entering Inn", ref onInn))
-        {
-            configuration.OpenSimMenuOnInn = onInn;
-            configuration.Save();
-        }
+        var size = ImGui.GetWindowSize();
+        var from = ImGui.GetWindowPos();
+        Paint.TextOnLine(Fonts.Title, from.X + Px(18f), from.Y + Px(28f), "Settings", new Vector4(1f));
+        ImGui.SetCursorPos(new Vector2(size.X - Px(14f + ControlHeight), Px(14f)));
+        if (Ui.Round("close", Icon.Close)) IsOpen = false;
+        Ui.Tooltip("Close");
 
-        var suppressBgm = configuration.SuppressBgm;
-        if (ImGui.Checkbox("Suppress scenario BGM", ref suppressBgm))
-        {
-            configuration.SuppressBgm = suppressBgm;
-            configuration.Save();
-        }
-
-        var autoDisable = configuration.AutoDisableAutoRestart;
-        if (ImGui.Checkbox("Disable auto-restart on failure", ref autoDisable))
-        {
-            configuration.AutoDisableAutoRestart = autoDisable;
-            configuration.Save();
-            Plugin.Practice.AutoDisableAutoRestart = autoDisable;
-        }
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("On: a failed run turns auto-restart off.\nOff: auto-restart stays on and restarts after a failed run too.");
-
-        var resultMarks = configuration.EnableMechanicResultMarks;
-        if (ImGui.Checkbox("Show mechanic success/failure marks", ref resultMarks))
-        {
-            configuration.EnableMechanicResultMarks = resultMarks;
-            configuration.Save();
-        }
-
-        var userActions = configuration.EnableUserActions;
-        if (ImGui.Checkbox("Resolve your own actions", ref userActions))
-        {
-            configuration.EnableUserActions = userActions;
-            configuration.Save();
-            if (userActions) Natives.UserActions.Enable();
-            else Natives.UserActions.Disable();
-        }
-
-        if (configuration.EnableUserActions)
-        {
-            var threshold = configuration.CastInterruptThreshold;
-            ImGui.SetNextItemWidth(90 * ImGuiHelpers.GlobalScale);
-            if (ImGui.InputFloat("Slidecast window (s)", ref threshold, 0.05f, 0.1f, "%.2f"))
-            {
-                configuration.CastInterruptThreshold = Math.Clamp(threshold, 0f, 5f);
-                configuration.Save();
-            }
-
-            var tankMitigation = configuration.EnableTankMitigation;
-            if (ImGui.Checkbox("Require tank mitigation", ref tankMitigation))
-            {
-                configuration.EnableTankMitigation = tankMitigation;
-                configuration.Save();
-            }
-            if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("Some tankbusters (depending on scenario support) will check your mitigation.");
-        }
-
-        ImGui.Separator();
-
-        var logging = configuration.EnableEventLogging;
-        if (ImGui.Checkbox("Enable event logging", ref logging))
-        {
-            configuration.EnableEventLogging = logging;
-            configuration.Save();
-            if (logging) Plugin.LogManager.Open();
-            else Plugin.LogManager.Close();
-        }
-        ImGui.SameLine();
-        if (ImGui.Button("Open logs folder"))
-            Plugin.LogManager.OpenLogsFolder();
-
-        ImGui.Separator();
-        DrawMultiplayerServer();
-
-#if DEBUG
-        ImGui.Separator();
-
-        var safeMode = configuration.SafeMode;
-        if (ImGui.Checkbox("Safe mode (debug)", ref safeMode))
-        {
-            configuration.SafeMode = safeMode;
-            configuration.Save();
-        }
-        if (safeMode)
-            ImGui.TextWrapped(
-                "Safe mode cuts you off from server traffic while in the sim zone. " +
-                "You won't see players joining or leaving the party, ready checks, " +
-                "or duty pops.");
-        else
-            ImGui.TextWrapped(
-                "Safe mode off — server packets reach the engine, so you'll see " +
-                "party updates, ready checks, and duty pops. It's easier to break " +
-                "the sim zone this way. You still can't send anything to the server " +
-                "while in the instance.");
-#endif
+        ImGui.SetCursorPos(new Vector2(0f, Px(HeaderHeight)));
+        using (new StyleScope().Var(ImGuiStyleVar.WindowPadding, Px(18f, 0f)))
+            ImGui.BeginChild("settings", new Vector2(size.X, size.Y - Px(HeaderHeight)), false,
+                ImGuiWindowFlags.AlwaysUseWindowPadding | ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoScrollbar);
+        DrawRuns();
+        DrawActions();
+        DrawServer();
+        DrawDiagnostics();
+        ImGui.Dummy(new Vector2(1f, Px(14f)));
+        Ui.ScrollThumb(bottom: 14f);
+        var scrolled = ImGui.GetScrollY() > 0f;
+        ImGui.EndChild();
+        if (scrolled) Paint.Line(from + new Vector2(0f, Px(HeaderHeight)), from + new Vector2(size.X, Px(HeaderHeight)), Hairline);
     }
 
-    private void DrawMultiplayerServer()
+    // A switch's row: `set` keeps the new value, which is then saved.
+    private void Setting(string label, string about, bool on, Action<bool> set)
     {
-        ImGui.TextUnformatted("Multiplayer server");
-        if (Plugin.Multiplayer.InSession)
-            ImGui.TextDisabled("Changes apply the next time you host or join.");
+        Rows.Row(label);
+        if (Rows.Switch(label, ref on))
+        {
+            set(on);
+            configuration.Save();
+        }
+        Rows.Tip(about);
+    }
 
+    private void DrawRuns()
+    {
+        Ui.Header("Runs");
+        Rows.Begin("runs");
+        Setting("Open when entering an inn", $"Bring up the {Plugin.DisplayName} window as you enter an inn room.",
+            configuration.OpenSimMenuOnInn, on => configuration.OpenSimMenuOnInn = on);
+        Setting("Shrink to the run bar during runs",
+            "While a run stands, only its buttons show, on a bar where you last left it. Stop or Leave brings the whole window back.",
+            configuration.AutoCollapseWhileRunning, on =>
+            {
+                configuration.AutoCollapseWhileRunning = on;
+                plugin.RunBarSettingChanged();
+            });
+        Setting("Fight music", "Play the fight's own music during a run.", !configuration.SuppressBgm, on => configuration.SuppressBgm = !on);
+        Setting("Turn off auto-restart after a failed run", "On: a failed run turns auto-restart off.\nOff: auto-restart stays on and restarts after a failed run too.",
+            configuration.AutoDisableAutoRestart, on => Plugin.Practice.AutoDisableAutoRestart = configuration.AutoDisableAutoRestart = on);
+        Setting("Success and failure marks", "Show the game's own mark over a mechanic that went right or wrong, in place of the failure banner.",
+            configuration.EnableMechanicResultMarks, on => configuration.EnableMechanicResultMarks = on);
+        Rows.End();
+        Ui.Gap(16f);
+    }
+
+    private void DrawActions()
+    {
+        Ui.Header("Your actions");
+        Rows.Begin("actions");
+        Setting("Resolve your own actions", "Your actions take effect in the sim: mitigation, statuses, cooldowns, limit breaks.", configuration.EnableUserActions, on =>
+        {
+            configuration.EnableUserActions = on;
+            if (on) Natives.UserActions.Enable();
+            else Natives.UserActions.Disable();
+        });
+        if (configuration.EnableUserActions)
+        {
+            Setting("Require tank mitigation", "Some tankbusters (depending on scenario support) will check your mitigation.",
+                configuration.EnableTankMitigation, on => configuration.EnableTankMitigation = on);
+            Rows.Row("Slidecast window");
+            if (Rows.Step("slidecast", $"{configuration.CastInterruptThreshold:0.00} s") is { } step)
+            {
+                configuration.CastInterruptThreshold = MathF.Round(Math.Clamp(configuration.CastInterruptThreshold + step * 0.05f, 0f, 5f), 2);
+                configuration.Save();
+            }
+            Rows.Tip("How long before a cast ends you can move without interrupting it.");
+        }
+        Rows.End();
+        Ui.Gap(16f);
+    }
+
+    private void DrawDiagnostics()
+    {
+        Ui.Header("Diagnostics");
+        Rows.Begin("diagnostics");
+        Rows.Row("Logs folder");
+        if (Rows.Button("Open", Weight.Glass, Icon.Folder)) Plugin.LogManager.OpenLogsFolder();
+        Setting("Event logging", "Write every run's events to a file in the logs folder.", configuration.EnableEventLogging, on =>
+        {
+            configuration.EnableEventLogging = on;
+            if (on) Plugin.LogManager.Open();
+            else Plugin.LogManager.Close();
+        });
+#if DEBUG
+        Setting("Safe mode (debug)",
+            "On: you're cut off from server traffic while in the sim zone, and won't see players joining or leaving the party, ready checks, or duty pops.\n"
+            + "Off: server packets reach the engine, so you'll see them. It's easier to break the sim zone this way. You still can't send anything to the server while in the instance.",
+            configuration.SafeMode, on => configuration.SafeMode = on);
+#endif
+        Rows.End();
+    }
+
+    private void DrawServer()
+    {
         var activeUrl = configuration.ActiveRelayUrl();
         var valid = MultiplayerUi.IsPlausibleRelayUrl(activeUrl);
         // Only a server the player typed in, or asked about, is contacted from here: opening Settings
@@ -149,47 +149,43 @@ public class ConfigWindow : Window, IDisposable
         var ask = configuration.UseCustomRelay || (askedForLocations && !RelayGroups.Known);
         (RelayServerStatus.Reachability State, bool RequiresPassword)? status =
             !valid ? null : ask ? RelayServerStatus.Of(activeUrl) : RelayServerStatus.Known(activeUrl);
-        var needsPassword = status?.RequiresPassword ?? false;
 
-        if (ImGui.RadioButton("Default server", !configuration.UseCustomRelay)) UseCustomRelay(false);
-        if (!configuration.UseCustomRelay)
+        Ui.Header("Multiplayer server");
+        Rows.Begin("server");
+        Rows.Row("Server");
+        if (status is { } known) MultiplayerUi.ServerStatus(known.State);
+        if (Rows.Option("Default", !configuration.UseCustomRelay)) UseCustomRelay(false);
+        if (Rows.Option("Custom", configuration.UseCustomRelay)) UseCustomRelay(true);
+        if (configuration.UseCustomRelay)
         {
-            if (status is { } defaultStatus)
+            Rows.Row("Address");
+            Rows.Custom(Px(240f), width =>
             {
-                ImGui.SameLine();
-                MultiplayerUi.DrawServerStatus(defaultStatus.State);
-            }
-            ImGui.Indent();
-            DrawLocations(DefaultRelay.Location);
-            if (needsPassword) DrawPassword();
-            DrawHostOn();
-            ImGui.Unindent();
+                if (!Ui.Field("##relayUrl", "relay.example.com:7890", ref customRelayUrl, 256, width)) return;
+                configuration.RelayServerUrl = customRelayUrl;
+                configuration.Save();
+                // Shows the password saved for this server, if any. Hidden rather than cleared while
+                // the address points elsewhere, so a typo doesn't lose it.
+                relayPassword = configuration.TokenForRelay(customRelayUrl);
+            });
         }
-
-        if (ImGui.RadioButton("Custom server", configuration.UseCustomRelay)) UseCustomRelay(true);
-        if (!configuration.UseCustomRelay) return;
-        if (status is { } customStatus)
-        {
-            ImGui.SameLine();
-            MultiplayerUi.DrawServerStatus(customStatus.State);
-        }
-        ImGui.Indent();
-        ImGui.SetNextItemWidth(240f * ImGuiHelpers.GlobalScale);
-        if (ImGui.InputTextWithHint("##relayUrl", "relay.example.com:7890", ref customRelayUrl, 256))
-        {
-            configuration.RelayServerUrl = customRelayUrl;
-            configuration.Save();
-            // Shows the password saved for this server, if any. Hidden rather than cleared while
-            // the address points elsewhere, so a typo doesn't lose it.
-            relayPassword = configuration.TokenForRelay(customRelayUrl);
-        }
-        if (!valid && !string.IsNullOrWhiteSpace(customRelayUrl))
-            ImGui.TextColored(MultiplayerUi.BadColor, "Doesn't look like a valid server address.");
-        DrawLocations(null);
-        if (needsPassword) DrawPassword();
+        DrawLocations(configuration.UseCustomRelay ? null : DefaultRelay.Location);
+        if (status?.RequiresPassword ?? false) DrawPassword();
         DrawHostOn();
-        MultiplayerUi.DrawLink("How to run your own server", MultiplayerUi.RelayReadmeUrl);
-        ImGui.Unindent();
+        if (configuration.UseCustomRelay)
+        {
+            Rows.Row("Run your own server");
+            if (Rows.Button("How to", Weight.Glass, Icon.External)) Dalamud.Utility.Util.OpenLink(MultiplayerUi.RelayReadmeUrl);
+            Rows.Tip(MultiplayerUi.RelayReadmeUrl);
+        }
+        Rows.End();
+        if (configuration.UseCustomRelay && !valid && !string.IsNullOrWhiteSpace(customRelayUrl))
+        {
+            Ui.Gap(8f);
+            Ui.Banner("Doesn't look like a valid server address.", Red);
+        }
+        if (Plugin.Multiplayer.InSession) Rows.Note("Changes apply the next time you host or join.");
+        Ui.Gap(16f);
     }
 
     // A default server may run in several locations, which only its list says: until that's
@@ -200,44 +196,29 @@ public class ConfigWindow : Window, IDisposable
         if (!RelayGroups.Known)
         {
             if (builtIn == null) return;
-            if (ImGui.Button("Connect to see available locations")) askedForLocations = true;
-            if (ImGui.IsItemHovered()) ImGui.SetTooltip("Asks the default server which locations it has.");
+            Rows.Row("Locations");
+            if (Rows.Button("See available")) askedForLocations = true;
+            Rows.Tip("Asks the default server which locations it has.");
             return;
         }
-        if (RelayGroups.Current is not { Members.Length: > 1 } group)
-        {
-            if ((RelayGroups.Current?.Members[0].Location ?? builtIn) is { } location) ImGui.TextDisabled($"Location: {location}");
-            return;
-        }
-        ImGui.TextDisabled("Locations:");
-        foreach (var member in group.Members) ImGui.BulletText($"{member.Location}{MultiplayerUi.PingSuffix(member.Url)}");
+        if (RelayGroups.Current is { Members.Length: > 1 }) return;
+        if ((RelayGroups.Current?.Members[0].Location ?? builtIn) is not { } location) return;
+        Rows.Row("Location");
+        Rows.Note(location);
     }
 
+    // The group's locations, one of which hosts.
     private void DrawHostOn()
     {
         if (RelayGroups.Current is not { Members.Length: > 1 } group) return;
-        const string closest = "Closest (automatic)";
-        var chosen = group.Members.FirstOrDefault(m => RelayGroups.SameServer(m.Url, configuration.HostRelayUrl));
-        ImGui.AlignTextToFramePadding();
-        ImGui.TextUnformatted("Host on");
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(240f * ImGuiHelpers.GlobalScale);
-        if (ImGui.BeginCombo("##hostOn", chosen?.Location ?? closest))
+        var index = Array.FindIndex(group.Members, m => RelayGroups.SameServer(m.Url, configuration.HostRelayUrl)) + 1;
+        Rows.Row("Host on");
+        if (Rows.Pick("hostOn", ref index, ["Closest (automatic)", .. group.Members.Select(m => $"{m.Location}{MultiplayerUi.PingSuffix(m.Url)}")]))
         {
-            if (ImGui.Selectable(closest, chosen is null)) SetHostOn("");
-            foreach (var member in group.Members)
-                if (ImGui.Selectable($"{member.Location}{MultiplayerUi.PingSuffix(member.Url)}###hostOn{member.Number}", member == chosen))
-                    SetHostOn(member.Url);
-            ImGui.EndCombo();
+            configuration.HostRelayUrl = index == 0 ? "" : group.Members[index - 1].Url;
+            configuration.Save();
         }
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Where sessions you host run. Players who join are connected there automatically.");
-    }
-
-    private void SetHostOn(string url)
-    {
-        configuration.HostRelayUrl = url;
-        configuration.Save();
+        Rows.Tip("Where sessions you host run. Players who join are connected there automatically.");
     }
 
     private void UseCustomRelay(bool custom)
@@ -249,10 +230,13 @@ public class ConfigWindow : Window, IDisposable
 
     private void DrawPassword()
     {
-        ImGui.SetNextItemWidth(240f * ImGuiHelpers.GlobalScale);
-        if (!ImGui.InputTextWithHint("##relayToken", "Server password", ref relayPassword, 128, ImGuiInputTextFlags.Password)) return;
-        configuration.RelayAccessToken = relayPassword;
-        configuration.RelayTokenOrigin = Configuration.OriginOf(configuration.ActiveRelayUrl());
-        configuration.Save();
+        Rows.Row("Password");
+        Rows.Custom(Px(240f), width =>
+        {
+            if (!Ui.Field("##relayToken", "Server password", ref relayPassword, 128, width, ImGuiInputTextFlags.Password)) return;
+            configuration.RelayAccessToken = relayPassword;
+            configuration.RelayTokenOrigin = Configuration.OriginOf(configuration.ActiveRelayUrl());
+            configuration.Save();
+        });
     }
 }

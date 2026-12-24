@@ -1,6 +1,5 @@
 using System;
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Umad.P5Flood;
 
@@ -30,7 +29,7 @@ public sealed class UmadP5FloodSettingsWindow
 
     public void Draw()
     {
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.LineNeSw = FloodDirection.Random;
             Overrides.LineNwSe = FloodDirection.Random;
@@ -48,26 +47,22 @@ public sealed class UmadP5FloodSettingsWindow
 
             SettingsGrid.Row("Leads first:");
             var idx = Overrides.NeSwFirst switch { true => 1, false => 2, null => 0 };
-            SettingsGrid.ItemWidth(140);
-            if (ImGui.Combo("##firstline", ref idx, FirstLabels, FirstLabels.Length))
+            if (SettingsGrid.Pick("##firstline", ref idx, FirstLabels))
                 Overrides.NeSwFirst = idx switch { 1 => true, 2 => false, _ => null };
 
             SettingsGrid.Row("Stack target:");
             var anchorIdx = Overrides.AnchorRole is { } r ? Array.IndexOf(AnchorRoles, r) + 1 : 0;
-            SettingsGrid.ItemWidth(140);
-            if (ImGui.Combo("##anchorrole", ref anchorIdx, AnchorLabels, AnchorLabels.Length))
+            if (SettingsGrid.Pick("##anchorrole", ref anchorIdx, AnchorLabels))
                 Overrides.AnchorRole = anchorIdx == 0 ? null : AnchorRoles[anchorIdx - 1];
 
             SettingsGrid.Row("Starting quadrant:");
             var quadIdx = (Overrides.StartQuadrant ?? -1) + 1;
-            SettingsGrid.ItemWidth(140);
-            if (ImGui.Combo("##startquadrant", ref quadIdx, QuadrantLabels, QuadrantLabels.Length))
+            if (SettingsGrid.Pick("##startquadrant", ref quadIdx, QuadrantLabels))
                 Overrides.StartQuadrant = quadIdx == 0 ? null : quadIdx - 1;
 
             SettingsGrid.Row("Rotation:");
             var rotIdx = Overrides.RotationClockwise switch { true => 1, false => 2, null => 0 };
-            SettingsGrid.ItemWidth(160);
-            if (ImGui.Combo("##rotationdir", ref rotIdx, RotationLabels, RotationLabels.Length))
+            if (SettingsGrid.Pick("##rotationdir", ref rotIdx, RotationLabels))
                 Overrides.RotationClockwise = rotIdx switch { 1 => true, 2 => false, _ => null };
 
 
@@ -79,8 +74,7 @@ public sealed class UmadP5FloodSettingsWindow
     {
         SettingsGrid.Row(label);
         var idx = (int)current;
-        SettingsGrid.ItemWidth(140);
-        if (ImGui.Combo(id, ref idx, DirectionLabels, DirectionLabels.Length))
+        if (SettingsGrid.Pick(id, ref idx, DirectionLabels))
             set((FloodDirection)idx);
     }
 }

@@ -1,6 +1,5 @@
 using AnoMech.Core.Game.Party;
 using AnoMech.Scenarios.Tea.P1LimitCut;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Tea.P1LivingLiquid;
 
@@ -15,7 +14,10 @@ public sealed class TeaP1LivingLiquidSettingsWindow
 
     public TeaP1LivingLiquidStateOverrides Overrides { get; } = new();
 
-    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, TeaP1LivingLiquidParts.All, PartLabels);
+    private const string StartFromTip =
+        "The pull plays the whole phase, on through Limit Cut to J Kick. A later start puts the bosses in the middle on the two tanks and the party on its spots for that second of the fight; Cascade 2 starts with no tornado up, and Limit Cut with no boss up and the party in the middle.";
+
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, TeaP1LivingLiquidParts.All, PartLabels, StartFromTip);
 
     // Which seat the per-player rows are showing. UI state only; never broadcast.
     private PartyRole editingSeat = PartyRole.MainTank;
@@ -23,7 +25,7 @@ public sealed class TeaP1LivingLiquidSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.Tornadoes1 = null;
             Overrides.Tornadoes2 = null;
@@ -54,7 +56,7 @@ public sealed class TeaP1LivingLiquidSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.Throttle.Clear();
             Overrides.LimitCutNumber.Clear();
@@ -75,8 +77,7 @@ public sealed class TeaP1LivingLiquidSettingsWindow
     {
         SettingsGrid.Row("Tornadoes:");
         var open = current is { } quarter ? (int)quarter + 1 : 0;
-        SettingsGrid.ItemWidth(140);
-        if (ImGui.Combo(id, ref open, TornadoLabels, TornadoLabels.Length))
+        if (SettingsGrid.Pick(id, ref open, TornadoLabels))
             current = open == 0 ? null : (TeaP1OpenQuarter)(open - 1);
         return current;
     }
@@ -85,30 +86,25 @@ public sealed class TeaP1LivingLiquidSettingsWindow
     {
         SettingsGrid.Row("Drainage tethers start on:");
         var startsOn = Overrides.DrainageStartsOn is { } forced ? (int)forced + 1 : 0;
-        SettingsGrid.ItemWidth(140);
-        if (ImGui.Combo("##teallldrainage", ref startsOn, DrainageLabels, DrainageLabels.Length))
+        if (SettingsGrid.Pick("##teallldrainage", ref startsOn, DrainageLabels))
             Overrides.DrainageStartsOn = startsOn == 0 ? null : (TeaP1DrainageStartsOn)(startsOn - 1);
-        if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("The tanks: each tank starts with one, its own or the other's. Two tanks that start with each other's keep them, each on its own spot: a tether's holder can't take the second.\nOthers: both start on the other six.");
+        SettingsGrid.Tip("The tanks: each tank starts with one, its own or the other's. Two tanks that start with each other's keep them, each on its own spot: a tether's holder can't take the second.\nOthers: both start on the other six.");
     }
 
     private void DrawThrottle()
     {
         var throttle = Overrides.Throttle.Effective(editingSeat);
         SettingsGrid.Row(PerRole.SeatsActive ? "Throttle:" : "Your Throttle:");
-        if (ImGui.RadioButton("Auto##tealllthrottle", throttle == null)) Overrides.Throttle.Set(editingSeat, null);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Yes##tealllthrottle", throttle == true)) Overrides.Throttle.Set(editingSeat, true);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("No##tealllthrottle", throttle == false)) Overrides.Throttle.Set(editingSeat, false);
+        if (SettingsGrid.Option("Auto##tealllthrottle", throttle == null)) Overrides.Throttle.Set(editingSeat, null);
+        if (SettingsGrid.Option("Yes##tealllthrottle", throttle == true)) Overrides.Throttle.Set(editingSeat, true);
+        if (SettingsGrid.Option("No##tealllthrottle", throttle == false)) Overrides.Throttle.Set(editingSeat, false);
     }
 
     private void DrawFirstBlasters()
     {
         SettingsGrid.Row("First blasters:");
         var first = Overrides.FirstBlasters is { } axis ? (int)axis + 1 : 0;
-        SettingsGrid.ItemWidth(140);
-        if (ImGui.Combo("##teallfirstblasters", ref first, FirstBlasterLabels, FirstBlasterLabels.Length))
+        if (SettingsGrid.Pick("##teallfirstblasters", ref first, FirstBlasterLabels))
             Overrides.FirstBlasters = first == 0 ? null : (TeaP1FirstBlasters)(first - 1);
     }
 
@@ -116,12 +112,10 @@ public sealed class TeaP1LivingLiquidSettingsWindow
     {
         SettingsGrid.Row(PerRole.SeatsActive ? "Limit Cut number:" : "Your number:");
         var number = Overrides.LimitCutNumber.Effective(editingSeat) ?? 0;
-        SettingsGrid.ItemWidth(140);
-        if (ImGui.Combo("##tealllnumber", ref number, NumberLabels, NumberLabels.Length))
+        if (SettingsGrid.Pick("##tealllnumber", ref number, NumberLabels))
             Overrides.LimitCutNumber.Set(editingSeat, number == 0 ? null : number);
     }
 
     private void DrawStartFrom()
-        => Overrides.StartFrom = StartFromSetting.Row("##tealllstart", Overrides.StartFrom, TeaP1LivingLiquidParts.All, PartLabels,
-            "The pull plays the whole phase, on through Limit Cut to J Kick. A later start puts the bosses in the middle on the two tanks and the party on its spots for that second of the fight; Cascade 2 starts with no tornado up, and Limit Cut with no boss up and the party in the middle.");
+        => Overrides.StartFrom = StartFromSetting.Row("##tealllstart", Overrides.StartFrom, TeaP1LivingLiquidParts.All, PartLabels, StartFromTip);
 }

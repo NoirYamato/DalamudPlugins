@@ -1,6 +1,5 @@
 using System;
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Uwu.P2Ifrit;
 
@@ -16,7 +15,10 @@ public sealed class UwuP2IfritSettingsWindow
 
     public UwuP2IfritStateOverrides Overrides { get; } = new();
 
-    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UwuP2IfritParts.All, PartLabels);
+    private const string StartFromTip =
+        "The opening dash plays the whole phase. A later start puts Ifrit, his arena, the party and the Searing Wind where the phase so far leaves them.";
+
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UwuP2IfritParts.All, PartLabels, StartFromTip);
 
     // Which seat the per-player rows are showing. UI state only; never broadcast.
     private PartyRole editingSeat = PartyRole.MeleeDpsA;
@@ -25,7 +27,7 @@ public sealed class UwuP2IfritSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.OpeningDash = null;
             Overrides.Nails = null;
@@ -35,8 +37,7 @@ public sealed class UwuP2IfritSettingsWindow
         }
         if (SettingsGrid.Begin("##uwup2ifrit"))
         {
-            Overrides.StartFrom = StartFromSetting.Row("##uwup2start", Overrides.StartFrom, UwuP2IfritParts.All, PartLabels,
-                "The opening dash plays the whole phase. A later start puts Ifrit, his arena, the party and the Searing Wind where the phase so far leaves them.");
+            Overrides.StartFrom = StartFromSetting.Row("##uwup2start", Overrides.StartFrom, UwuP2IfritParts.All, PartLabels, StartFromTip);
             SettingsGrid.Section("Rolls");
             Overrides.OpeningDash = Combo("Opening dash:", "##uwup2dash", Overrides.OpeningDash, CardinalLabels, 140,
                 "The cardinal Ifrit dashes from as the phase opens.");
@@ -56,7 +57,7 @@ public sealed class UwuP2IfritSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto")) Overrides.FlamingCrush.Clear();
+        if (SettingsGrid.Reset()) Overrides.FlamingCrush.Clear();
         if (SettingsGrid.Begin("##uwup2ifritplayers"))
         {
             editingSeat = SettingsGrid.SeatRow("##uwup2seat", editingSeat);
@@ -73,9 +74,8 @@ public sealed class UwuP2IfritSettingsWindow
     {
         SettingsGrid.Row("Blue Ifrit:");
         var index = Overrides.BlueDash is { } forced ? forced + 1 : 0;
-        SettingsGrid.ItemWidth(140);
-        var changed = ImGui.Combo("##uwup2blue", ref index, BlueLabels, BlueLabels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Which of the four woken dashes is the blue one that leaves a cross.");
+        var changed = SettingsGrid.Pick("##uwup2blue", ref index, BlueLabels);
+        SettingsGrid.Tip("Which of the four woken dashes is the blue one that leaves a cross.");
         if (!changed) return Overrides.BlueDash;
         return index == 0 ? null : index - 1;
     }
@@ -85,9 +85,8 @@ public sealed class UwuP2IfritSettingsWindow
         SettingsGrid.Row($"{Your}Flaming Crush:");
         var current = Overrides.FlamingCrush.Effective(editingSeat);
         var index = current switch { true => 1, false => 2, _ => 0 };
-        SettingsGrid.ItemWidth(140);
-        var changed = ImGui.Combo("##uwup2crush", ref index, YesNoLabels, YesNoLabels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Whether a Flaming Crush marks this seat (two non-healers, one each).");
+        var changed = SettingsGrid.Pick("##uwup2crush", ref index, YesNoLabels);
+        SettingsGrid.Tip("Whether a Flaming Crush marks this seat (two non-healers, one each).");
         if (changed) Overrides.FlamingCrush.Set(editingSeat, index switch { 1 => true, 2 => false, _ => null });
     }
 
@@ -95,9 +94,8 @@ public sealed class UwuP2IfritSettingsWindow
     {
         SettingsGrid.Row(label);
         var index = Convert.ToInt32(current);
-        SettingsGrid.ItemWidth(140);
-        var changed = ImGui.Combo(id, ref index, labels, labels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        var changed = SettingsGrid.Pick(id, ref index, labels);
+        SettingsGrid.Tip(tooltip);
         return changed ? (T)Enum.ToObject(typeof(T), index) : current;
     }
 
@@ -105,9 +103,8 @@ public sealed class UwuP2IfritSettingsWindow
     {
         SettingsGrid.Row(label);
         var index = current is { } forced ? Convert.ToInt32(forced) + 1 : 0;
-        SettingsGrid.ItemWidth(width);
-        var changed = ImGui.Combo(id, ref index, labels, labels.Length);
-        if (tooltip is not null && ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        var changed = SettingsGrid.Pick(id, ref index, labels);
+        if (tooltip is not null) SettingsGrid.Tip(tooltip);
         if (!changed) return current;
         return index == 0 ? null : (T)Enum.ToObject(typeof(T), index - 1);
     }

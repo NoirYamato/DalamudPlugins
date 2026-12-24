@@ -1,5 +1,4 @@
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Dsr.P6WrothFlames;
 
@@ -9,7 +8,7 @@ public sealed class DsrP6WrothFlamesSettingsWindow
 
     public void Draw()
     {
-        if (ImGui.Button("Auto")) ResetAll();
+        if (SettingsGrid.Reset()) ResetAll();
         if (SettingsGrid.Begin("##dsrp6wroth"))
         {
             Overrides.SecondWave = SettingsGrid.Directions("Second orbs:", "##dsrp6wrothorbs", Overrides.SecondWave, Direction.Intercardinal);

@@ -1,5 +1,4 @@
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Fru.P2LightRampant;
 
@@ -15,7 +14,7 @@ public sealed class FruP2LightRampantSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto")) ResetAll();
+        if (SettingsGrid.Reset()) ResetAll();
         if (SettingsGrid.Begin("##frup2lightrampant"))
         {
             if (solo) DrawDuty();
@@ -27,7 +26,7 @@ public sealed class FruP2LightRampantSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto")) Overrides.Duty.Clear();
+        if (SettingsGrid.Reset()) Overrides.Duty.Clear();
         if (SettingsGrid.Begin("##frup2lightrampantplayers"))
         {
             editingSeat = SettingsGrid.SeatRow("##lrseat", editingSeat);
@@ -50,32 +49,26 @@ public sealed class FruP2LightRampantSettingsWindow
     {
         var v = Overrides.Duty.Effective(editingSeat);
         SettingsGrid.PlayerRow("duty:");
-        if (ImGui.RadioButton("Auto##lrduty", v == null)) Overrides.Duty.Set(editingSeat, null);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Tether##lrduty", v == LightRampantDuty.Tether)) Overrides.Duty.Set(editingSeat, LightRampantDuty.Tether);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Bait##lrduty", v == LightRampantDuty.Bait)) Overrides.Duty.Set(editingSeat, LightRampantDuty.Bait);
+        if (SettingsGrid.Option("Auto##lrduty", v == null)) Overrides.Duty.Set(editingSeat, null);
+        if (SettingsGrid.Option("Tether##lrduty", v == LightRampantDuty.Tether)) Overrides.Duty.Set(editingSeat, LightRampantDuty.Tether);
+        if (SettingsGrid.Option("Bait##lrduty", v == LightRampantDuty.Bait)) Overrides.Duty.Set(editingSeat, LightRampantDuty.Bait);
     }
 
     private void DrawOrbs()
     {
         var v = Overrides.NorthOrbsFirst;
         SettingsGrid.Row("First orbs:");
-        if (ImGui.RadioButton("Auto##lrorbs", v == null)) Overrides.NorthOrbsFirst = null;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("North##lrorbs", v == true)) Overrides.NorthOrbsFirst = true;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("South##lrorbs", v == false)) Overrides.NorthOrbsFirst = false;
+        if (SettingsGrid.Option("Auto##lrorbs", v == null)) Overrides.NorthOrbsFirst = null;
+        if (SettingsGrid.Option("North##lrorbs", v == true)) Overrides.NorthOrbsFirst = true;
+        if (SettingsGrid.Option("South##lrorbs", v == false)) Overrides.NorthOrbsFirst = false;
     }
 
     private void DrawBanish()
     {
         var v = Overrides.Pairs;
         SettingsGrid.Row("Banish III:");
-        if (ImGui.RadioButton("Auto##lrbanish", v == null)) Overrides.Pairs = null;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Pairs##lrbanish", v == true)) Overrides.Pairs = true;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Spread##lrbanish", v == false)) Overrides.Pairs = false;
+        if (SettingsGrid.Option("Auto##lrbanish", v == null)) Overrides.Pairs = null;
+        if (SettingsGrid.Option("Pairs##lrbanish", v == true)) Overrides.Pairs = true;
+        if (SettingsGrid.Option("Spread##lrbanish", v == false)) Overrides.Pairs = false;
     }
 }

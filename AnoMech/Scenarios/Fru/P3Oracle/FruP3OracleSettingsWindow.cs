@@ -1,4 +1,3 @@
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Fru.P3Oracle;
 
@@ -9,14 +8,16 @@ public sealed class FruP3OracleSettingsWindow
 
     public FruP3OracleStateOverrides Overrides { get; } = new();
 
-    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, FruP3OracleParts.All, PartLabels);
+    private const string StartFromTip =
+        "Ultimate Relativity plays the whole phase from its cast. Apocalypse puts the Oracle in the middle on the main tank and the party on its spots.";
+
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, FruP3OracleParts.All, PartLabels, StartFromTip);
 
     public void Draw()
     {
-        if (ImGui.Button("Auto")) ResetAll();
+        if (SettingsGrid.Reset()) ResetAll();
         if (!SettingsGrid.Begin("##frup3oracle")) return;
-        Overrides.StartFrom = StartFromSetting.Row("##frup3start", Overrides.StartFrom, FruP3OracleParts.All, PartLabels,
-            "Ultimate Relativity plays the whole phase from its cast. Apocalypse puts the Oracle in the middle on the main tank and the party on its spots.");
+        Overrides.StartFrom = StartFromSetting.Row("##frup3start", Overrides.StartFrom, FruP3OracleParts.All, PartLabels, StartFromTip);
         SettingsGrid.Section("Ultimate Relativity");
         Overrides.DpsIce = SettingsGrid.Either("Dark Blizzard:", "##frup3ice", Overrides.DpsIce, "Long DPS", "Short support",
             "Who holds Dark Blizzard III in place of a fire.");
@@ -40,12 +41,11 @@ public sealed class FruP3OracleSettingsWindow
     private void DrawSpiritTaker()
     {
         SettingsGrid.Row("Spirit Taker:");
-        if (ImGui.RadioButton("Auto##frup3spirit", Overrides.SpiritTaker == null)) Overrides.SpiritTaker = null;
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Who the Oracle jumps on.");
+        if (SettingsGrid.Option("Auto##frup3spirit", Overrides.SpiritTaker == null)) Overrides.SpiritTaker = null;
+        SettingsGrid.Tip("Who the Oracle jumps on.");
         foreach (var role in PerRole.All)
         {
-            ImGui.SameLine();
-            if (ImGui.RadioButton($"{SettingsGrid.RoleLabel(role)}##frup3spirit", Overrides.SpiritTaker == role))
+            if (SettingsGrid.Option($"{SettingsGrid.RoleLabel(role)}##frup3spirit", Overrides.SpiritTaker == role))
                 Overrides.SpiritTaker = role;
         }
     }
@@ -54,9 +54,8 @@ public sealed class FruP3OracleSettingsWindow
     {
         SettingsGrid.Row(label);
         var selected = (current ?? -1) + 1;
-        SettingsGrid.ItemWidth(140);
-        var changed = ImGui.Combo(id, ref selected, labels, labels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        var changed = SettingsGrid.Pick(id, ref selected, labels);
+        SettingsGrid.Tip(tooltip);
         return changed ? (selected == 0 ? null : selected - 1) : current;
     }
 }

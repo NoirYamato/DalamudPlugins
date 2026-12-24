@@ -1,4 +1,3 @@
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Fru.P3Apocalypse;
 
@@ -10,7 +9,7 @@ public sealed class FruP3ApocalypseSettingsWindow
 
     public void Draw()
     {
-        if (ImGui.Button("Auto")) ResetAll();
+        if (SettingsGrid.Reset()) ResetAll();
         if (SettingsGrid.Begin("##frup3apocalypse"))
         {
             SettingsGrid.FightOnlyNote();
@@ -31,11 +30,10 @@ public sealed class FruP3ApocalypseSettingsWindow
     private void DrawStart()
     {
         SettingsGrid.Row("First lights:");
-        if (ImGui.RadioButton("Auto##apocstart", Overrides.Rotation == null)) Overrides.Rotation = null;
+        if (SettingsGrid.Option("Auto##apocstart", Overrides.Rotation == null)) Overrides.Rotation = null;
         for (var i = 0; i < Spokes.Length; i++)
         {
-            ImGui.SameLine();
-            if (ImGui.RadioButton($"{Spokes[i]}##apocstart", Overrides.Rotation == i)) Overrides.Rotation = i;
+            if (SettingsGrid.Option($"{Spokes[i]}##apocstart", Overrides.Rotation == i)) Overrides.Rotation = i;
         }
     }
 
@@ -43,21 +41,18 @@ public sealed class FruP3ApocalypseSettingsWindow
     {
         var v = Overrides.Clockwise;
         SettingsGrid.Row("Rotation:");
-        if (ImGui.RadioButton("Auto##apocrot", v == null)) Overrides.Clockwise = null;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("CW##apocrot", v == true)) Overrides.Clockwise = true;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("CCW##apocrot", v == false)) Overrides.Clockwise = false;
+        if (SettingsGrid.Option("Auto##apocrot", v == null)) Overrides.Clockwise = null;
+        if (SettingsGrid.Option("CW##apocrot", v == true)) Overrides.Clockwise = true;
+        if (SettingsGrid.Option("CCW##apocrot", v == false)) Overrides.Clockwise = false;
     }
 
     private void DrawSpiritTaker()
     {
         SettingsGrid.Row("Spirit Taker:");
-        if (ImGui.RadioButton("Auto##apocspirit", Overrides.SpiritTakerTarget == null)) Overrides.SpiritTakerTarget = null;
+        if (SettingsGrid.Option("Auto##apocspirit", Overrides.SpiritTakerTarget == null)) Overrides.SpiritTakerTarget = null;
         foreach (var role in PerRole.All)
         {
-            ImGui.SameLine();
-            if (ImGui.RadioButton($"{SettingsGrid.RoleLabel(role)}##apocspirit", Overrides.SpiritTakerTarget == role))
+            if (SettingsGrid.Option($"{SettingsGrid.RoleLabel(role)}##apocspirit", Overrides.SpiritTakerTarget == role))
                 Overrides.SpiritTakerTarget = role;
         }
     }

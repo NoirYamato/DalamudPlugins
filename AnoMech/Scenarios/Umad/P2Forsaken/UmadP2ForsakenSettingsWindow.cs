@@ -1,5 +1,4 @@
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 using static AnoMech.Scenarios.Umad.UmadConstants;
 
 namespace AnoMech.Scenarios.Umad.P2Forsaken;
@@ -25,7 +24,7 @@ public sealed class UmadP2ForsakenSettingsWindow
 
     public void Draw()
     {
-        if (ImGui.Button("Auto")) ResetAll();
+        if (SettingsGrid.Reset()) ResetAll();
         if (SettingsGrid.Begin("##umadp2forsaken"))
         {
             // The two Stack rows name a seat, but the fight picks one player out of a group --
@@ -47,22 +46,19 @@ public sealed class UmadP2ForsakenSettingsWindow
     {
         var v = Overrides.EndAttacks[0];
         SettingsGrid.Row("First End:");
-        if (ImGui.RadioButton("Auto##firstend",   v == null))                 Overrides.EndAttacks[0] = null;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Future##firstend", v == EndAttack.FuturesEnd)) Overrides.EndAttacks[0] = EndAttack.FuturesEnd;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Past##firstend",   v == EndAttack.PastsEnd))   Overrides.EndAttacks[0] = EndAttack.PastsEnd;
+        if (SettingsGrid.Option("Auto##firstend",   v == null))                 Overrides.EndAttacks[0] = null;
+        if (SettingsGrid.Option("Future##firstend", v == EndAttack.FuturesEnd)) Overrides.EndAttacks[0] = EndAttack.FuturesEnd;
+        if (SettingsGrid.Option("Past##firstend",   v == EndAttack.PastsEnd))   Overrides.EndAttacks[0] = EndAttack.PastsEnd;
     }
 
     private void DrawNewNorth()
     {
         var v = Overrides.NewNorth;
         SettingsGrid.Row("New North:");
-        if (ImGui.RadioButton("Auto##newnorth", v == null)) Overrides.NewNorth = null;
+        if (SettingsGrid.Option("Auto##newnorth", v == null)) Overrides.NewNorth = null;
         foreach (var d in Direction.All)
         {
-            ImGui.SameLine();
-            if (ImGui.RadioButton($"{d.Name()}##newnorth", v == d)) Overrides.NewNorth = d;
+            if (SettingsGrid.Option($"{d.Name()}##newnorth", v == d)) Overrides.NewNorth = d;
         }
     }
 #endif
@@ -71,22 +67,19 @@ public sealed class UmadP2ForsakenSettingsWindow
     {
         var v = Overrides.SupportLockon;
         SettingsGrid.Row("Supports:");
-        if (ImGui.RadioButton("Auto##supportlockon",    v == null))                   Overrides.SupportLockon = null;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Chariot##supportlockon", v == LockonId.ForsakenChariot)) Overrides.SupportLockon = LockonId.ForsakenChariot;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Cone##supportlockon",    v == LockonId.ForsakenCone))    Overrides.SupportLockon = LockonId.ForsakenCone;
+        if (SettingsGrid.Option("Auto##supportlockon",    v == null))                   Overrides.SupportLockon = null;
+        if (SettingsGrid.Option("Chariot##supportlockon", v == LockonId.ForsakenChariot)) Overrides.SupportLockon = LockonId.ForsakenChariot;
+        if (SettingsGrid.Option("Cone##supportlockon",    v == LockonId.ForsakenCone))    Overrides.SupportLockon = LockonId.ForsakenCone;
     }
 
     private void DrawSupportStack()
     {
         var v = Overrides.SupportStackRole;
         SettingsGrid.Row("Support Stack:");
-        if (ImGui.RadioButton("Auto##supportstack", v == null)) Overrides.SupportStackRole = null;
+        if (SettingsGrid.Option("Auto##supportstack", v == null)) Overrides.SupportStackRole = null;
         foreach (var (label, role) in SupportRoles)
         {
-            ImGui.SameLine();
-            if (ImGui.RadioButton($"{label}##supportstack", v == role)) Overrides.SupportStackRole = role;
+            if (SettingsGrid.Option($"{label}##supportstack", v == role)) Overrides.SupportStackRole = role;
         }
     }
 
@@ -94,11 +87,10 @@ public sealed class UmadP2ForsakenSettingsWindow
     {
         var v = Overrides.DpsStackRole;
         SettingsGrid.Row("Dps Stack:");
-        if (ImGui.RadioButton("Auto##dpsstack", v == null)) Overrides.DpsStackRole = null;
+        if (SettingsGrid.Option("Auto##dpsstack", v == null)) Overrides.DpsStackRole = null;
         foreach (var (label, role) in DpsRoles)
         {
-            ImGui.SameLine();
-            if (ImGui.RadioButton($"{label}##dpsstack", v == role)) Overrides.DpsStackRole = role;
+            if (SettingsGrid.Option($"{label}##dpsstack", v == role)) Overrides.DpsStackRole = role;
         }
     }
 

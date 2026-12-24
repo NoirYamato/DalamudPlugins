@@ -1,14 +1,13 @@
 using AnoMech.Core.Game.Party;
 using AnoMech.Scenarios.Umad.P5Celestriad;
 using AnoMech.Scenarios.Umad.P5Exaflares;
-using Dalamud.Bindings.ImGui;
 using static AnoMech.Scenarios.Umad.UmadSettings;
 
 namespace AnoMech.Scenarios.Umad.P5UltimaKefka;
 
 public sealed class UmadP5UltimaKefkaSettingsWindow
 {
-    private static readonly string[] PartLabels = ["Pull", "Orchestra 1", "Celestriad", "Exaflares", "Orchestra 2", "Forsaken"];
+    private static readonly string[] PartLabels = ["The pull", "Orchestra 1", "Celestriad", "Exaflares", "Orchestra 2", "Forsaken"];
     private static readonly string[] HolyLabels = ["Auto", "First Holy", "Second Holy"];
     private static readonly string[] DebuffLabels = ["Auto", "Fire", "Ice", "Lightning", "None"];
     private static readonly string[] ElementOrderLabels =
@@ -22,17 +21,19 @@ public sealed class UmadP5UltimaKefkaSettingsWindow
 
     public UmadP5UltimaKefkaStateOverrides Overrides { get; } = new();
 
+    private const string StartFromTip =
+        "The pull plays the whole phase. Orchestra 1 starts after Flood, Celestriad after Orchestra 1's Fell Forces, Exaflares after "
+        + "the second Ultima Repeater, Orchestra 2 after the exaflares, and Forsaken just before its cast.";
+
     public StartFromPick StartFromPick
-        => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UmadP5UltimaKefkaParts.All, PartLabels);
+        => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UmadP5UltimaKefkaParts.All, PartLabels, StartFromTip);
 
     public void Draw()
     {
-        if (ImGui.Button("Auto")) Reset();
+        if (SettingsGrid.Reset()) Reset();
         if (!SettingsGrid.Begin("##umadp5ultimakefka")) return;
 
-        Overrides.StartFrom = StartFromSetting.Row("##umadp5start", Overrides.StartFrom, UmadP5UltimaKefkaParts.All, PartLabels,
-            "Pull plays the whole phase. Orchestra 1 starts after Flood, Celestriad after Orchestra 1's Fell Forces, Exaflares after "
-            + "the second Ultima Repeater, Orchestra 2 after the exaflares, and Forsaken just before its cast.");
+        Overrides.StartFrom = StartFromSetting.Row("##umadp5start", Overrides.StartFrom, UmadP5UltimaKefkaParts.All, PartLabels, StartFromTip);
         SettingsGrid.FightOnlyNote();
 
         SettingsGrid.Section("Flood");

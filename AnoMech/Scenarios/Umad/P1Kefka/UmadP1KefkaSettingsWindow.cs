@@ -1,12 +1,11 @@
 using System;
-using Dalamud.Bindings.ImGui;
 using static AnoMech.Scenarios.Umad.UmadSettings;
 
 namespace AnoMech.Scenarios.Umad.P1Kefka;
 
 public sealed class UmadP1KefkaSettingsWindow
 {
-    private static readonly string[] PartLabels = ["Pull", "Graven Image 1", "Graven Image 2", "Tele-trouncing"];
+    private static readonly string[] PartLabels = ["The pull", "Graven Image 1", "Graven Image 2", "Tele-trouncing"];
     private static readonly string[] RoleLabels = ["Auto", "Supports", "DPS"];
     private static readonly string[] OrbLabels = ["Auto", "True", "Fake"];
     private static readonly string[] FireLabels = ["Auto", "Stack", "Spread"];
@@ -15,15 +14,17 @@ public sealed class UmadP1KefkaSettingsWindow
 
     public UmadP1KefkaStateOverrides Overrides { get; } = new();
 
-    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UmadP1KefkaParts.All, PartLabels);
+    private const string StartFromTip =
+        "The pull plays the whole phase. The others start just before Kefka casts that Graven Image, or Tele-trouncing, with him on the tank who has him by then and Double-Trouble Trap already on whoever carries it.";
+
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UmadP1KefkaParts.All, PartLabels, StartFromTip);
 
     public void Draw()
     {
-        if (ImGui.Button("Auto")) Reset();
+        if (SettingsGrid.Reset()) Reset();
         if (!SettingsGrid.Begin("##umadp1kefka")) return;
 
-        Overrides.StartFrom = StartFromSetting.Row("##umadp1start", Overrides.StartFrom, UmadP1KefkaParts.All, PartLabels,
-            "Pull plays the whole phase. The others start just before Kefka casts that Graven Image, or Tele-trouncing, with him on the tank who has him by then and Double-Trouble Trap already on whoever carries it.");
+        Overrides.StartFrom = StartFromSetting.Row("##umadp1start", Overrides.StartFrom, UmadP1KefkaParts.All, PartLabels, StartFromTip);
         SettingsGrid.FightOnlyNote();
 
         SettingsGrid.Section("Graven Image 1");

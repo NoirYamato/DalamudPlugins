@@ -116,6 +116,7 @@ public class StartFromTests
         {
             Assert.That(pick.Labels, Has.Length.EqualTo(parts.Length));
             Assert.That(pick.Index, Is.Zero);
+            Assert.That(pick.Tip, Is.Not.Empty, "what a later start puts in place");
             for (var i = parts.Length - 1; i >= 0; i--)
             {
                 pick.Index = i;

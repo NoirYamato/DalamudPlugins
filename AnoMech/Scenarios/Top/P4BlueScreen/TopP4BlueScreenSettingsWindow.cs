@@ -1,5 +1,4 @@
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Top.P4BlueScreen;
 
@@ -13,7 +12,7 @@ public sealed class TopP4BlueScreenSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             for (var set = 0; set < TopP4BlueScreenState.Sets; set++)
                 Overrides.SetOneLightPartyInSet(set, null);
@@ -32,7 +31,7 @@ public sealed class TopP4BlueScreenSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto")) ResetPerPlayer();
+        if (SettingsGrid.Reset()) ResetPerPlayer();
         if (SettingsGrid.Begin("##p4bluescreenplayers"))
         {
             editingSeat = SettingsGrid.SeatRow("##p4bluescreenseat", editingSeat);
@@ -69,11 +68,9 @@ public sealed class TopP4BlueScreenSettingsWindow
         var m = marker.Effective(editingSeat);
         var id = $"##p4marker{set}";
         SettingsGrid.PlayerRow($"marker in set {set + 1}:");
-        if (ImGui.RadioButton($"Auto{id}", m == null))  marker.Set(editingSeat, null);
-        ImGui.SameLine();
-        if (ImGui.RadioButton($"Yes{id}",  m == true))  marker.Set(editingSeat, true);
-        ImGui.SameLine();
-        if (ImGui.RadioButton($"No{id}",   m == false)) marker.Set(editingSeat, false);
+        if (SettingsGrid.Option($"Auto{id}", m == null))  marker.Set(editingSeat, null);
+        if (SettingsGrid.Option($"Yes{id}",  m == true))  marker.Set(editingSeat, true);
+        if (SettingsGrid.Option($"No{id}",   m == false)) marker.Set(editingSeat, false);
     }
 
     private void DrawOneLightParty(int set)
@@ -81,10 +78,8 @@ public sealed class TopP4BlueScreenSettingsWindow
         var v = Overrides.OneLightPartyInSet(set);
         var id = $"##p4lightparty{set}";
         SettingsGrid.Row($"Set {set + 1} markers in one light party:");
-        if (ImGui.RadioButton($"Auto{id}", v == null))  Overrides.SetOneLightPartyInSet(set, null);
-        ImGui.SameLine();
-        if (ImGui.RadioButton($"Yes{id}",  v == true))  Overrides.SetOneLightPartyInSet(set, true);
-        ImGui.SameLine();
-        if (ImGui.RadioButton($"No{id}",   v == false)) Overrides.SetOneLightPartyInSet(set, false);
+        if (SettingsGrid.Option($"Auto{id}", v == null))  Overrides.SetOneLightPartyInSet(set, null);
+        if (SettingsGrid.Option($"Yes{id}",  v == true))  Overrides.SetOneLightPartyInSet(set, true);
+        if (SettingsGrid.Option($"No{id}",   v == false)) Overrides.SetOneLightPartyInSet(set, false);
     }
 }

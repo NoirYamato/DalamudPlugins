@@ -1,4 +1,3 @@
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Dsr.P7ExaflaresEdge;
 
@@ -8,7 +7,7 @@ public sealed class DsrP7ExaflaresEdgeSettingsWindow
 
     public void Draw()
     {
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.FlamesOfAscalon = null;
             Overrides.SafeCorner = null;

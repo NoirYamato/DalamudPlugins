@@ -1,6 +1,5 @@
 using System;
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Ucob.P2Nael;
 
@@ -25,7 +24,10 @@ public sealed class UcobP2NaelSettingsWindow
 
     public UcobP2NaelStateOverrides Overrides { get; } = new();
 
-    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UcobP2NaelParts.All, PartLabels);
+    private const string StartFromTip =
+        "Heavensfall plays the whole phase. A later start puts Nael, her dragons, the party and their Fire and Ice where the phase so far leaves them.";
+
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UcobP2NaelParts.All, PartLabels, StartFromTip);
 
     // Which seat the per-player rows are showing. UI state only; never broadcast.
     private PartyRole editingSeat = PartyRole.MainTank;
@@ -34,7 +36,7 @@ public sealed class UcobP2NaelSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             for (var quote = 0; quote < UcobP2NaelState.Quotes; quote++) Overrides.SetQuote(quote, null);
             Overrides.Dragons = UcobP2RimSpots.Random;
@@ -43,8 +45,7 @@ public sealed class UcobP2NaelSettingsWindow
 
         if (SettingsGrid.Begin("##ucobp2nael"))
         {
-            Overrides.StartFrom = StartFromSetting.Row("##ucobp2start", Overrides.StartFrom, UcobP2NaelParts.All, PartLabels,
-                "Heavensfall plays the whole phase. A later start puts Nael, her dragons, the party and their Fire and Ice where the phase so far leaves them.");
+            Overrides.StartFrom = StartFromSetting.Row("##ucobp2start", Overrides.StartFrom, UcobP2NaelParts.All, PartLabels, StartFromTip);
             SettingsGrid.FightOnlyNote();
             SettingsGrid.Section("Rolls");
             for (var quote = 0; quote < UcobP2NaelState.Quotes; quote++)
@@ -52,10 +53,9 @@ public sealed class UcobP2NaelSettingsWindow
                 var (label, tooltip) = QuoteRows[quote];
                 SettingsGrid.Row(label);
                 var index = Overrides.Quote(quote) is { } line ? (int)line + 1 : 0;
-                SettingsGrid.ItemWidth(90);
-                if (ImGui.Combo($"##ucobp2quote{quote}", ref index, QuoteLabels, QuoteLabels.Length))
+                if (SettingsGrid.Pick($"##ucobp2quote{quote}", ref index, QuoteLabels))
                     Overrides.SetQuote(quote, index == 0 ? null : (UcobP2QuoteLine)(index - 1));
-                if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+                SettingsGrid.Tip(tooltip);
             }
             DrawDragons();
             if (solo) DrawPlayerRows();
@@ -66,7 +66,7 @@ public sealed class UcobP2NaelSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.Thunder.Clear();
             Overrides.Doom.Clear();
@@ -100,13 +100,11 @@ public sealed class UcobP2NaelSettingsWindow
         SettingsGrid.Row("Dragons:");
         for (var spot = 0; spot < UcobP2NaelState.RimSpots; spot++)
         {
-            if (spot > 0) ImGui.SameLine();
             var flag = (UcobP2RimSpots)(1 << spot);
             var ticked = Overrides.Dragons.HasFlag(flag);
-            if (ImGui.Checkbox($"{SpotLabels[spot]}##ucobp2dragon{spot}", ref ticked))
+            if (SettingsGrid.Toggle($"{SpotLabels[spot]}##ucobp2dragon{spot}", ref ticked))
                 Overrides.Dragons = ticked ? Overrides.Dragons | flag : Overrides.Dragons & ~flag;
-            if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("The rim spots the five dragons fly to: tick five, or none for a random pattern. Which dragon takes which spot stays random.");
+            SettingsGrid.Tip("The rim spots the five dragons fly to: tick five, or none for a random pattern. Which dragon takes which spot stays random.");
         }
     }
 
@@ -128,9 +126,8 @@ public sealed class UcobP2NaelSettingsWindow
     {
         SettingsGrid.Row(label);
         var index = setting.Effective(editingSeat) is { } forced ? Convert.ToInt32(forced) + 1 : 0;
-        SettingsGrid.ItemWidth(width);
-        var changed = ImGui.Combo(id, ref index, labels, labels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        var changed = SettingsGrid.Pick(id, ref index, labels);
+        SettingsGrid.Tip(tooltip);
         if (changed) setting.Set(editingSeat, index == 0 ? null : (T)Enum.ToObject(typeof(T), index - 1));
     }
 }

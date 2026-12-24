@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Dsr;
 
@@ -15,9 +14,8 @@ internal static class DsrSettings
     {
         SettingsGrid.Row(label);
         var index = Math.Max(0, Array.IndexOf(Targets, current));
-        SettingsGrid.ItemWidth(170);
-        var changed = ImGui.Combo(id, ref index, TargetLabels, TargetLabels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        var changed = SettingsGrid.Pick(id, ref index, TargetLabels);
+        SettingsGrid.Tip(tooltip);
         return changed ? Targets[index] : current;
     }
 
@@ -30,7 +28,7 @@ internal static class DsrSettings
             return;
         }
         SettingsGrid.PlayerRow(label);
-        ImGui.TextDisabled("Never on a tank");
+        SettingsGrid.Note("Never on a tank");
     }
 
     internal static bool DropsATanksPick<T>(PerRoleSetting<T> setting, PartyRole editingSeat) where T : struct

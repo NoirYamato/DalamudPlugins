@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 using static AnoMech.Scenarios.Umad.UmadConstants;
 using static AnoMech.Scenarios.Umad.UmadSettings;
 
@@ -9,7 +8,7 @@ namespace AnoMech.Scenarios.Umad.P2ForsakenKefka;
 
 public sealed class UmadP2ForsakenKefkaSettingsWindow
 {
-    private static readonly string[] PartLabels = ["Pull", "Forsaken", "Trines"];
+    private static readonly string[] PartLabels = ["The pull", "Forsaken", "Trines"];
     private static readonly (string Label, uint? Value)[] LockonLabels =
         [("Auto", null), ("Circle", LockonId.ForsakenChariot), ("Cone", LockonId.ForsakenCone)];
     private static readonly (string Label, PartyRole? Value)[] SupportLabels =
@@ -28,16 +27,18 @@ public sealed class UmadP2ForsakenKefkaSettingsWindow
 
     public UmadP2ForsakenKefkaStateOverrides Overrides { get; } = new();
 
+    private const string StartFromTip =
+        "The pull plays the whole phase. Forsaken starts just before he casts it, Trines after the Light of Judgment that ends it.";
+
     public StartFromPick StartFromPick
-        => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UmadP2ForsakenKefkaParts.All, PartLabels);
+        => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UmadP2ForsakenKefkaParts.All, PartLabels, StartFromTip);
 
     public void Draw()
     {
-        if (ImGui.Button("Auto")) Reset();
+        if (SettingsGrid.Reset()) Reset();
         if (!SettingsGrid.Begin("##umadp2kefka")) return;
 
-        Overrides.StartFrom = StartFromSetting.Row("##umadp2start", Overrides.StartFrom, UmadP2ForsakenKefkaParts.All, PartLabels,
-            "Pull plays the whole phase. Forsaken starts just before he casts it, Trines after the Light of Judgment that ends it.");
+        Overrides.StartFrom = StartFromSetting.Row("##umadp2start", Overrides.StartFrom, UmadP2ForsakenKefkaParts.All, PartLabels, StartFromTip);
         SettingsGrid.FightOnlyNote();
 
         SettingsGrid.Section("Forsaken");
@@ -71,9 +72,8 @@ public sealed class UmadP2ForsakenKefkaSettingsWindow
     {
         SettingsGrid.Row(label);
         var index = Math.Max(0, Array.FindIndex(choices, choice => Nullable.Equals(choice.Value, current)));
-        SettingsGrid.ItemWidth(120);
-        if (ImGui.Combo(id, ref index, choices.Select(choice => choice.Label).ToArray(), choices.Length)) current = choices[index].Value;
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        if (SettingsGrid.Pick(id, ref index, choices.Select(choice => choice.Label).ToArray())) current = choices[index].Value;
+        SettingsGrid.Tip(tooltip);
         return current;
     }
 }

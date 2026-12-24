@@ -1,7 +1,6 @@
 using System;
 using AnoMech.Core.Game.Party;
 using AnoMech.Scenarios.Fru.P2LightRampant;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Fru.P2Usurper;
 
@@ -16,17 +15,19 @@ public sealed class FruP2UsurperSettingsWindow
 
     public FruP2UsurperStateOverrides Overrides { get; } = new();
 
-    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, FruP2UsurperParts.All, PartLabels);
+    private const string StartFromTip =
+        "The pull plays the whole phase. A later start puts the Usurper on the main tank (turned to light from Mirror, Mirror on), the party on its spots, the slap's vulnerability on the main tank (Diamond Dust) or Light Rampant's four Lightsteeped stacks on everyone (Crystals).";
+
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, FruP2UsurperParts.All, PartLabels, StartFromTip);
 
     // Which seat the per-player rows are showing. UI state only; never broadcast.
     private PartyRole editingSeat = PartyRole.MainTank;
 
     public void Draw()
     {
-        if (ImGui.Button("Auto")) ResetAll();
+        if (SettingsGrid.Reset()) ResetAll();
         if (!SettingsGrid.Begin("##frup2usurper")) return;
-        Overrides.StartFrom = StartFromSetting.Row("##frup2start", Overrides.StartFrom, FruP2UsurperParts.All, PartLabels,
-            "The pull plays the whole phase. A later start puts the Usurper on the main tank (turned to light from Mirror, Mirror on), the party on its spots, the slap's vulnerability on the main tank (Diamond Dust) or Light Rampant's four Lightsteeped stacks on everyone (Crystals).");
+        Overrides.StartFrom = StartFromSetting.Row("##frup2start", Overrides.StartFrom, FruP2UsurperParts.All, PartLabels, StartFromTip);
         SettingsGrid.Section("Diamond Dust");
         Overrides.Axe = SettingsGrid.Either("Kick:", "##frup2kick", Overrides.Axe, "Axe (out)", "Scythe (in)",
             "The oracle's reflection's opening kick, which its voice line names.");
@@ -58,7 +59,7 @@ public sealed class FruP2UsurperSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto")) Overrides.Duty.Clear();
+        if (SettingsGrid.Reset()) Overrides.Duty.Clear();
         if (SettingsGrid.Begin("##frup2usurperplayers"))
         {
             editingSeat = SettingsGrid.SeatRow("##frup2seat", editingSeat);
@@ -90,20 +91,17 @@ public sealed class FruP2UsurperSettingsWindow
     {
         var v = Overrides.Duty.Effective(editingSeat);
         SettingsGrid.PlayerRow("Light Rampant:");
-        if (ImGui.RadioButton("Auto##frup2duty", v == null)) Overrides.Duty.Set(editingSeat, null);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Tether##frup2duty", v == LightRampantDuty.Tether)) Overrides.Duty.Set(editingSeat, LightRampantDuty.Tether);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Bait##frup2duty", v == LightRampantDuty.Bait)) Overrides.Duty.Set(editingSeat, LightRampantDuty.Bait);
+        if (SettingsGrid.Option("Auto##frup2duty", v == null)) Overrides.Duty.Set(editingSeat, null);
+        if (SettingsGrid.Option("Tether##frup2duty", v == LightRampantDuty.Tether)) Overrides.Duty.Set(editingSeat, LightRampantDuty.Tether);
+        if (SettingsGrid.Option("Bait##frup2duty", v == LightRampantDuty.Bait)) Overrides.Duty.Set(editingSeat, LightRampantDuty.Bait);
     }
 
     private static int? Index(string label, string id, int? current, string[] labels, string tooltip)
     {
         SettingsGrid.Row(label);
         var selected = (current ?? -1) + 1;
-        SettingsGrid.ItemWidth(140);
-        var changed = ImGui.Combo(id, ref selected, labels, labels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        var changed = SettingsGrid.Pick(id, ref selected, labels);
+        SettingsGrid.Tip(tooltip);
         return changed ? (selected == 0 ? null : selected - 1) : current;
     }
 
@@ -111,9 +109,8 @@ public sealed class FruP2UsurperSettingsWindow
     {
         SettingsGrid.Row(label);
         var index = current is { } forced ? Convert.ToInt32(forced) + 1 : 0;
-        SettingsGrid.ItemWidth(200);
-        var changed = ImGui.Combo(id, ref index, labels, labels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        var changed = SettingsGrid.Pick(id, ref index, labels);
+        SettingsGrid.Tip(tooltip);
         if (!changed) return current;
         return index == 0 ? null : (T)Enum.ToObject(typeof(T), index - 1);
     }

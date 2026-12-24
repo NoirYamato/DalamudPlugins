@@ -23,11 +23,11 @@ public sealed class TopP5DeltaSettingsWindow
                 DrawAutomarkers();
                 SettingsGrid.End();
             }
-            ImGui.TextDisabled("Everything else is per player -- use the button below.");
+            SettingsGrid.Note("Everything else is per player: pick a seat below.");
             return;
         }
 #endif
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             ResetFight();
             if (solo) ResetMine();
@@ -46,7 +46,7 @@ public sealed class TopP5DeltaSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto")) ResetPerPlayer();
+        if (SettingsGrid.Reset()) ResetPerPlayer();
         if (SettingsGrid.Begin("##p5deltaplayers"))
         {
             editingSeat = SettingsGrid.SeatRow("##deltaseat", editingSeat);
@@ -117,15 +117,11 @@ public sealed class TopP5DeltaSettingsWindow
         if (Overrides.EyeSpawn == NorthSouth.East) mode = 3;
         if (Overrides.EyeSpawn == NorthSouth.West) mode = 4;
         SettingsGrid.Row("Eye spawn:");
-        if (ImGui.RadioButton("Auto##eye",  mode == 0)) Overrides.EyeSpawn = null;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("North##eye", mode == 1)) Overrides.EyeSpawn = NorthSouth.North;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("East##eye",  mode == 3)) Overrides.EyeSpawn = NorthSouth.East;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("South##eye", mode == 2)) Overrides.EyeSpawn = NorthSouth.South;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("West##eye",  mode == 4)) Overrides.EyeSpawn = NorthSouth.West;
+        if (SettingsGrid.Option("Auto##eye",  mode == 0)) Overrides.EyeSpawn = null;
+        if (SettingsGrid.Option("North##eye", mode == 1)) Overrides.EyeSpawn = NorthSouth.North;
+        if (SettingsGrid.Option("East##eye",  mode == 3)) Overrides.EyeSpawn = NorthSouth.East;
+        if (SettingsGrid.Option("South##eye", mode == 2)) Overrides.EyeSpawn = NorthSouth.South;
+        if (SettingsGrid.Option("West##eye",  mode == 4)) Overrides.EyeSpawn = NorthSouth.West;
     }
 
     private void DrawSwivelCannon()
@@ -134,11 +130,9 @@ public sealed class TopP5DeltaSettingsWindow
             : Overrides.SwivelCannonSide == Side.Left ? 1
             : 2;
         SettingsGrid.Row("Swivel Cannon:");
-        if (ImGui.RadioButton("Auto##swivel",  mode == 0)) Overrides.SwivelCannonSide = null;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Left##swivel",  mode == 1)) Overrides.SwivelCannonSide = Side.Left;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Right##swivel", mode == 2)) Overrides.SwivelCannonSide = Side.Right;
+        if (SettingsGrid.Option("Auto##swivel",  mode == 0)) Overrides.SwivelCannonSide = null;
+        if (SettingsGrid.Option("Left##swivel",  mode == 1)) Overrides.SwivelCannonSide = Side.Left;
+        if (SettingsGrid.Option("Right##swivel", mode == 2)) Overrides.SwivelCannonSide = Side.Right;
     }
 #endif
 
@@ -146,19 +140,13 @@ public sealed class TopP5DeltaSettingsWindow
     {
         var t = Overrides.Tether.Effective(editingSeat);
         SettingsGrid.PlayerRow("tether:");
-        if (ImGui.RadioButton("Auto##tether",        t == null))                             SetTether(null);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Close any##tether",   t == PlayerTetherAssignment.CloseAny))   SetTether(PlayerTetherAssignment.CloseAny);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Close inner##tether", t == PlayerTetherAssignment.CloseInner)) SetTether(PlayerTetherAssignment.CloseInner);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Close outer##tether", t == PlayerTetherAssignment.CloseOuter)) SetTether(PlayerTetherAssignment.CloseOuter);
-        // Second row: drop the leading SameLine so the Far options wrap within the cell.
-        if (ImGui.RadioButton("Far any##tether",     t == PlayerTetherAssignment.FarAny))     SetTether(PlayerTetherAssignment.FarAny);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Far inner##tether",   t == PlayerTetherAssignment.FarInner))   SetTether(PlayerTetherAssignment.FarInner);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Far outer##tether",   t == PlayerTetherAssignment.FarOuter))   SetTether(PlayerTetherAssignment.FarOuter);
+        if (SettingsGrid.Option("Auto##tether",        t == null))                             SetTether(null);
+        if (SettingsGrid.Option("Close any##tether",   t == PlayerTetherAssignment.CloseAny))   SetTether(PlayerTetherAssignment.CloseAny);
+        if (SettingsGrid.Option("Close inner##tether", t == PlayerTetherAssignment.CloseInner)) SetTether(PlayerTetherAssignment.CloseInner);
+        if (SettingsGrid.Option("Close outer##tether", t == PlayerTetherAssignment.CloseOuter)) SetTether(PlayerTetherAssignment.CloseOuter);
+        if (SettingsGrid.Option("Far any##tether",     t == PlayerTetherAssignment.FarAny))     SetTether(PlayerTetherAssignment.FarAny);
+        if (SettingsGrid.Option("Far inner##tether",   t == PlayerTetherAssignment.FarInner))   SetTether(PlayerTetherAssignment.FarInner);
+        if (SettingsGrid.Option("Far outer##tether",   t == PlayerTetherAssignment.FarOuter))   SetTether(PlayerTetherAssignment.FarOuter);
     }
 
     private void SetTether(PlayerTetherAssignment? value) => Overrides.Tether.Set(editingSeat, value);
@@ -167,34 +155,27 @@ public sealed class TopP5DeltaSettingsWindow
     {
         var m = Overrides.Monitor.Effective(editingSeat);
         SettingsGrid.PlayerRow("monitor:");
-        if (ImGui.RadioButton("Auto##mon", m == null))  Overrides.Monitor.Set(editingSeat, null);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Yes##mon",  m == true))  Overrides.Monitor.Set(editingSeat, true);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("No##mon",   m == false)) Overrides.Monitor.Set(editingSeat, false);
+        if (SettingsGrid.Option("Auto##mon", m == null))  Overrides.Monitor.Set(editingSeat, null);
+        if (SettingsGrid.Option("Yes##mon",  m == true))  Overrides.Monitor.Set(editingSeat, true);
+        if (SettingsGrid.Option("No##mon",   m == false)) Overrides.Monitor.Set(editingSeat, false);
     }
 
     private void DrawHelloWorld()
     {
         var h = Overrides.HelloWorld.Effective(editingSeat);
         SettingsGrid.PlayerRow("Hello World:");
-        if (ImGui.RadioButton("Auto##hw", h == null))                  Overrides.HelloWorld.Set(editingSeat, null);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Near##hw", h == HelloWorldOption.Near)) Overrides.HelloWorld.Set(editingSeat, HelloWorldOption.Near);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Far##hw",  h == HelloWorldOption.Far))  Overrides.HelloWorld.Set(editingSeat, HelloWorldOption.Far);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("No##hw",   h == HelloWorldOption.No))   Overrides.HelloWorld.Set(editingSeat, HelloWorldOption.No);
+        if (SettingsGrid.Option("Auto##hw", h == null))                  Overrides.HelloWorld.Set(editingSeat, null);
+        if (SettingsGrid.Option("Near##hw", h == HelloWorldOption.Near)) Overrides.HelloWorld.Set(editingSeat, HelloWorldOption.Near);
+        if (SettingsGrid.Option("Far##hw",  h == HelloWorldOption.Far))  Overrides.HelloWorld.Set(editingSeat, HelloWorldOption.Far);
+        if (SettingsGrid.Option("No##hw",   h == HelloWorldOption.No))   Overrides.HelloWorld.Set(editingSeat, HelloWorldOption.No);
     }
 
     private void DrawBeyondDefence()
     {
         var b = Overrides.BeyondDefence.Effective(editingSeat);
         SettingsGrid.PlayerRow("Beyond Defence:");
-        if (ImGui.RadioButton("Auto##bd", b == null))  Overrides.BeyondDefence.Set(editingSeat, null);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Yes##bd",  b == true))  Overrides.BeyondDefence.Set(editingSeat, true);
-        ImGui.SameLine();
-        if (ImGui.RadioButton("No##bd",   b == false)) Overrides.BeyondDefence.Set(editingSeat, false);
+        if (SettingsGrid.Option("Auto##bd", b == null))  Overrides.BeyondDefence.Set(editingSeat, null);
+        if (SettingsGrid.Option("Yes##bd",  b == true))  Overrides.BeyondDefence.Set(editingSeat, true);
+        if (SettingsGrid.Option("No##bd",   b == false)) Overrides.BeyondDefence.Set(editingSeat, false);
     }
 }

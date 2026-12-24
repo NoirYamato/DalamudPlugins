@@ -12,7 +12,7 @@ public sealed class UmadP1TeleTrouncingSettingsWindow
     // the props can be exercised without waiting out the timeline each time.
     public void Draw(Action? fireAppear = null, Action? fireWindUp = null)
     {
-        if (ImGui.Button("Auto")) ResetAll();
+        if (SettingsGrid.Reset()) ResetAll();
         if (SettingsGrid.Begin("##p1teletrouncing"))
         {
             SettingsGrid.FightOnlyNote();
@@ -37,9 +37,8 @@ public sealed class UmadP1TeleTrouncingSettingsWindow
     {
         SettingsGrid.Row("Statue beats (debug):");
         ImGui.BeginDisabled(fireAppear == null);
-        if (ImGui.Button("Appear now##propappear")) fireAppear?.Invoke();
-        ImGui.SameLine();
-        if (ImGui.Button("Wind-up now##propwindup")) fireWindUp?.Invoke();
+        if (SettingsGrid.Button("Appear now##propappear")) fireAppear?.Invoke();
+        if (SettingsGrid.Button("Wind-up now##propwindup")) fireWindUp?.Invoke();
         ImGui.EndDisabled();
     }
 #endif
@@ -60,9 +59,9 @@ public sealed class UmadP1TeleTrouncingSettingsWindow
 #if DEBUG
     private void DrawPropKnobs()
     {
-        SettingsGrid.Row("Statue props (debug):");
+        SettingsGrid.Row("Bind the statues to the director (debug):");
         var bind = Overrides.PropsBindDirector;
-        if (ImGui.Checkbox("Bind to director##propbind", ref bind)) Overrides.PropsBindDirector = bind;
+        if (SettingsGrid.Switch("##propbind", ref bind)) Overrides.PropsBindDirector = bind;
     }
 #endif
 
@@ -70,11 +69,9 @@ public sealed class UmadP1TeleTrouncingSettingsWindow
     {
         var d = Overrides.DpsGetsDifferent;
         SettingsGrid.Row("Different arrows:");
-        if (ImGui.RadioButton("Auto##diffarrows", d == null)) Overrides.DpsGetsDifferent = null;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("DPS##diffarrows", d == true)) Overrides.DpsGetsDifferent = true;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Support##diffarrows", d == false)) Overrides.DpsGetsDifferent = false;
+        if (SettingsGrid.Option("Auto##diffarrows", d == null)) Overrides.DpsGetsDifferent = null;
+        if (SettingsGrid.Option("DPS##diffarrows", d == true)) Overrides.DpsGetsDifferent = true;
+        if (SettingsGrid.Option("Support##diffarrows", d == false)) Overrides.DpsGetsDifferent = false;
     }
 
     // Auto / <trueLabel> / <falseLabel> tri-state row over a nullable-bool override
@@ -82,21 +79,17 @@ public sealed class UmadP1TeleTrouncingSettingsWindow
     private static void TriStateRow(string label, string id, string trueLabel, string falseLabel, bool? value, Action<bool?> set)
     {
         SettingsGrid.Row(label);
-        if (ImGui.RadioButton($"Auto##{id}", value == null)) set(null);
-        ImGui.SameLine();
-        if (ImGui.RadioButton($"{trueLabel}##{id}", value == true)) set(true);
-        ImGui.SameLine();
-        if (ImGui.RadioButton($"{falseLabel}##{id}", value == false)) set(false);
+        if (SettingsGrid.Option($"Auto##{id}", value == null)) set(null);
+        if (SettingsGrid.Option($"{trueLabel}##{id}", value == true)) set(true);
+        if (SettingsGrid.Option($"{falseLabel}##{id}", value == false)) set(false);
     }
 
     private void DrawThunderOffset()
     {
         var v = Overrides.ThunderRealOffset;
         SettingsGrid.Row("Thunder reals:");
-        if (ImGui.RadioButton("Auto##thunoff", v == null)) Overrides.ThunderRealOffset = null;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Slots 0,2##thunoff", v == 0)) Overrides.ThunderRealOffset = 0;
-        ImGui.SameLine();
-        if (ImGui.RadioButton("Slots 1,3##thunoff", v == 1)) Overrides.ThunderRealOffset = 1;
+        if (SettingsGrid.Option("Auto##thunoff", v == null)) Overrides.ThunderRealOffset = null;
+        if (SettingsGrid.Option("Slots 0,2##thunoff", v == 0)) Overrides.ThunderRealOffset = 0;
+        if (SettingsGrid.Option("Slots 1,3##thunoff", v == 1)) Overrides.ThunderRealOffset = 1;
     }
 }

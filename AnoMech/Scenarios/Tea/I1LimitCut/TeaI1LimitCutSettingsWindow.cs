@@ -1,5 +1,4 @@
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Tea.I1LimitCut;
 
@@ -18,7 +17,7 @@ public sealed class TeaI1LimitCutSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.FirstBlasterAxis = null;
             if (solo) Overrides.Number.Mine = null;
@@ -28,8 +27,7 @@ public sealed class TeaI1LimitCutSettingsWindow
         {
             SettingsGrid.Row("First Hawk Blasters:");
             var axis = (Overrides.FirstBlasterAxis ?? -1) + 1;
-            SettingsGrid.ItemWidth(140);
-            if (ImGui.Combo("##tealcaxis", ref axis, AxisLabels, AxisLabels.Length))
+            if (SettingsGrid.Pick("##tealcaxis", ref axis, AxisLabels))
                 Overrides.FirstBlasterAxis = axis == 0 ? null : axis - 1;
 
             if (solo) DrawPlayerRows();
@@ -39,7 +37,7 @@ public sealed class TeaI1LimitCutSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Auto")) Overrides.Number.Clear();
+        if (SettingsGrid.Reset()) Overrides.Number.Clear();
         if (SettingsGrid.Begin("##tealimitcutplayers"))
         {
             editingSeat = SettingsGrid.SeatRow("##tealcseat", editingSeat);
@@ -54,8 +52,7 @@ public sealed class TeaI1LimitCutSettingsWindow
     {
         SettingsGrid.Row($"{(PerRole.SeatsActive ? "" : "Your ")}number:");
         var number = Overrides.Number.Effective(editingSeat) ?? 0;
-        SettingsGrid.ItemWidth(140);
-        if (ImGui.Combo("##tealcnumber", ref number, NumberLabels, NumberLabels.Length))
+        if (SettingsGrid.Pick("##tealcnumber", ref number, NumberLabels))
             Overrides.Number.Set(editingSeat, number == 0 ? null : number);
     }
 }

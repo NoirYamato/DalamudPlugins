@@ -1,5 +1,4 @@
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Dsr.P5DeathOfTheHeavens;
 
@@ -9,7 +8,7 @@ public sealed class DsrP5DeathOfTheHeavensSettingsWindow
 
     public void Draw()
     {
-        if (ImGui.Button("Auto")) ResetAll();
+        if (SettingsGrid.Reset()) ResetAll();
         if (SettingsGrid.Begin("##dsrp5doth"))
         {
             Overrides.Darkscale = SettingsGrid.Directions("Darkscale lands:", "##dsrp5dothdarkscale", Overrides.Darkscale, Direction.Cardinal);

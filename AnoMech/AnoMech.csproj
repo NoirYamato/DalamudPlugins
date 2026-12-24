@@ -17,6 +17,7 @@
     <ProjectReference Include="../AnoMech.Relay/AnoMech.Relay.csproj" />
     <InternalsVisibleTo Include="AnoMech.Tests" />
     <AdditionalFiles Include="BannedSymbols.txt" />
+    <EmbeddedResource Include="Look/Fonts/*" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

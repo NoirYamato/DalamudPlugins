@@ -1,6 +1,5 @@
 using System;
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Ass.Silkie;
 
@@ -20,17 +19,19 @@ public sealed class AssSilkieSettingsWindow
 
     public AssSilkieStateOverrides Overrides { get; } = new();
 
+    private const string StartFromTip =
+        "The pull plays the whole fight. A later start puts Silkie in the middle, or in the north for the last tethers, with the bleed "
+        + "she has left on the party by then.";
+
     public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part,
-        AssSilkieParts.All, PartLabels);
+        AssSilkieParts.All, PartLabels, StartFromTip);
 
     public void Draw()
     {
-        if (ImGui.Button("Auto")) Reset();
+        if (SettingsGrid.Reset()) Reset();
         if (SettingsGrid.Begin("##asssilkie"))
         {
-            Overrides.StartFrom = StartFromSetting.Row("##asssilkstart", Overrides.StartFrom, AssSilkieParts.All, PartLabels,
-                "The pull plays the whole fight. A later start puts Silkie in the middle, or in the north for the last tethers, with the bleed "
-                + "she has left on the party by then.");
+            Overrides.StartFrom = StartFromSetting.Row("##asssilkstart", Overrides.StartFrom, AssSilkieParts.All, PartLabels, StartFromTip);
             SettingsGrid.Section("Rolls");
             Overrides.NorthPuff = SettingsGrid.Radios("North puff:", "##asssilknorth", Overrides.NorthPuff, PuffColours, PuffLabels,
                 "The first Fresh Puff's north one.");

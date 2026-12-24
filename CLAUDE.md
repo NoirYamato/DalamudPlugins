@@ -262,12 +262,11 @@ change:
   so its files and tests stay, off the menu; and in upstream's `README.md`, their lines under UCoB in place of the
   drill's;
 - edits the merge of `bd24935` made in upstream's files (Merging): `ZoneControl.cs`'s unload safety stop,
-  `ScenarioSession.cs`'s two chat lines and `MainWindow.cs`'s title name `Plugin.DisplayName`, and the main window's
-  Pause, Retry and paused title re-ported onto upstream's rebuilt run controls. Its two others are upstream's own
+  `ScenarioSession.cs`'s two chat lines name `Plugin.DisplayName`. Its two others are upstream's own
   since v0.5.2.0: `SpawnNpcPacket` carries the spawn's `AnimationState`, and `ProtocolTests`' peer types drop
   `peerDispelled` (`RelayWire.PeerMessageTypes` still lists it, harmlessly);
-- Start from (below), every whole-phase scenario's first settings row: `Scenarios/StartFromSetting.cs` and
-  `tests/AnoMech.Tests/Scenarios/StartFromTests.cs`; for the compact run view's picker, each such scenario is an
+- Start from (below), every whole-phase scenario's first row: `Scenarios/StartFromSetting.cs` and
+  `tests/AnoMech.Tests/Scenarios/StartFromTests.cs`; for the setup's row and the run bar's picker, each such scenario is an
   `IStartsFromAPart` and its settings window hands out a `StartFromPick` on its own row's labels (a line each);
 - the Automarkers setting (`Scenarios/Automarkers.cs`, On/Off, default On): a party-setup option rather than a
   roll, which the P3 Intermission, P3 Monitors and both P5 Delta strats read to place signs;
@@ -286,22 +285,20 @@ change:
   each; and AnoMech's first check asks it too, after AnoMech, in the same line (`??`);
 - the setup kept across game restarts and the Role pick Rotate (below): `SetupMemory.cs`,
   `Core/Game/Party/SeatRotation.cs`, `ScenarioSelection.RotateSeats`, and `RunController.Rotate.cs`, whose `PartyFor`
-  upstream's `RunController.Start` takes its party from. In upstream's `MainWindow.cs`: "Rotate" is `RoleLabels[1]`,
-  which moves every seat's label up one (index 2 is MT; `RolePick` maps both ways), `DrawRoleSelector` goes through
-  `RolePick`, `ReconcileSetup` clears Rotate in a session, and `SelectScenario` and `Dispose` keep the setup;
+  upstream's `RunController.Start` takes its party from. In `MainWindow`: "Rotate" is `RoleLabels[1]`, which moves
+  every seat's label up one (index 2 is MT; `RolePick` maps both ways), `ReconcileSetup` clears Rotate in a session, and
+  `SelectScenario` and `Dispose` keep the setup;
 - the menu's renames (Setup memory and Rotate): `Scenarios/ScenarioRenames.cs`, which `SetupMemory.Load` and
   `Configuration.Upgrade` ask, so a setup kept under an entry's old name, and the last pick, follow it to its new one;
-- the main window is `partial`: what Retry, Drill, the start warnings (AnoMech's and a moved install's) and the kept
-  setup add sits in `MainWindow.RunControls.cs` and `MainWindow.Setup.cs`, with one-line hooks in upstream's
-  `MainWindow.cs` (the older pause button sits in `MainWindow.cs` itself);
-- the compact run view (below): `MainWindow.Compact.cs` (with `CompactRunView`), hooked into upstream's
-  `MainWindow.cs` (`TrackCompact` in place of the collapse on a run's start, the scenario panel's height skipped and the
-  run buttons alone drawn while compact, the chevron after the run buttons, the title-bar toggle's tooltip and its
-  applying at once, `DrawCompactRowEnd` after the run buttons for the Start from picker and the chevron,
-  `SeeCompactSpot` in `Draw` and `LetGoOfCompactMove` in `PostDraw`), `KeepCompactSpot` in `MainWindow.Setup.cs`'s
-  unload, a `!mainWindow.Compact` in upstream's `ScenarioPanelWindow` and `PartyPanelWindow`, upstream's
-  `AutoCollapseWhileRunning` on by default, `Configuration.CompactRunViewSpot`, and `Configuration.NoirMechVersion` with
-  its `Upgrade`, which `Plugin` runs as the config loads;
+- the interface (below), NoirMech's own from top to bottom since 2026-12-24: the kit in `Look/`, every file in `Windows/` but
+  the debug windows, `Scenarios/SettingsGrid.cs` on the kit's rows and every `*SettingsWindow.cs` drawn through it;
+  upstream's `ScenarioPanelWindow` and `PartyPanelWindow` are gone (`MainWindow.Sidebar.cs`, `PartyCard.cs`). A
+  release that changes upstream's windows is ported by hand: keep NoirMech's file and carry the behaviour over. In
+  `IGameData`, `ContentFinderConditionRow.Image` and `DutyImage`; in `Plugin`, `Fonts.Load` and `Dispose`; and in
+  the csproj, the fonts as resources;
+- the run bar (below), the compact run view of 2026-12-18: `MainWindow.Compact.cs` (with `CompactRunView` and
+  `RunBarWindow`), upstream's `AutoCollapseWhileRunning` on by default, `Configuration.CompactRunViewSpot`, and
+  `Configuration.NoirMechVersion` with its `Upgrade`, which `Plugin` runs as the config loads;
 - the fight's BGM on by default (the user's ask, 2026-12-18): upstream's `SuppressBgm` defaults to off, and
   `Configuration.Upgrade` turned it off once for every config saved before `NoirMechVersion` 2, a saved On included;
 - upstream's FRU P4 Crystallize Time settings window reads its "Your debuffs" pick back from the overrides every
@@ -984,7 +981,7 @@ Every phase speaks the lines its fight does, by the right speaker, for as long a
 - In-game checks owed: that the boxes, chat lines and barks come once each, the narrator's box, the barks' voices.
 
 ## Start from
-Every scenario that plays a whole phase offers "Start from" as the first row of its settings (the user's ask,
+Every scenario that plays a whole phase offers "Start from", the first row of the window's Setup, or of the settings in a session (the user's ask,
 2026-12-15): the phase's parts in the fight's order, each a named mechanic, the first playing the whole phase. A later
 start puts the bosses, the party (the player too, teleported as a bot is), the arena and what the phase so far carries
 (statuses, adds, puddles, the gauge) where that part begins, and plays on to the phase's end; each scenario's section
@@ -1009,23 +1006,21 @@ says what it puts in place.
   a carried buster vulnerability ran about 0.6 s long.
 - Upstream's TEA P3 Wormhole left the menu again for Alexander Prime's Start from at Wormhole (the user's ask), and
   NoirMech's P1 Limit Cut for Living Liquid's at Limit Cut, which plays it after the Living Liquid falls.
-- The compact run view offers the same pick beside its run buttons (Compact run view): each scenario that offers it
+- The run bar offers the same pick beside its run buttons (Run bar): each scenario that offers it
   is an `IStartsFromAPart`, whose `StartFrom` (a `StartFromPick`, `StartFromSetting.Pick`) reads and writes the
   overrides' `StartFrom` by the index into its settings row's labels.
 - `StartFromTests` lists the scenarios that offer it and plays every later part with the bots alone on
   `StartFromSeeds` seeds (2 by default; a run parameter as `SunnySeeds` is), each a sunny day of its own;
-  `EveryWholePhaseOffersItsStartFromToTheCompactRow` holds every one of them to the compact row's pick, and
+  `EveryWholePhaseOffersItsStartFromToTheCompactRow` holds every one of them to that pick, and
   `TheCompactRowsPickIsTheSettingsStartFrom` the pick to the overrides both ways.
 
 ## Pause
-`/noirmech pause|resume|toggle`, the main-window Pause/Resume button and the title-bar icon toggle
-`Game.UserPaused` through `Game.Pause`/`Resume`/`TogglePause` (all via `Framework.Run`). The button sits beside
-upstream's solo Stop and hides with it once the run is no longer live (frozen or ended), where upstream's Leave
-shows; while paused the title reads PAUSED (`PausedTitle`, over upstream's `Title(failed)`) and upstream's status
-line Paused.
+`/noirmech pause|resume|toggle` and the Pause/Resume button of the bar and the run bar toggle `Game.UserPaused` through
+`Game.Pause`/`Resume`/`TogglePause` (all via `Framework.Run`). The button shows while a run is live, and on one that has
+ended for as long as it can still be paused; the window's status reads Paused.
 - Refused with a chat line (`Game.PauseRefusal`) when there is no run, in a multiplayer session (only `Local`
   runs pause), or during the death freeze (`Paused`). Redundant requests do nothing. A run that has ended still
-  pauses, from the title-bar icon or the command, and Drill waits the pause out (Retry and Drill).
+  pauses, from the button or the command, and Drill waits the pause out (Retry and Drill).
 - While halted (`IsHalted` = user pause or death freeze) the scheduler, children and `IScenario.Tick` don't
   run. In Local runs `SimWorld.BeginHalt`/`HoldHalted`/`EndHalt` hold the scene: `SimCast` writes the native
   cast time back every frame (near the end it holds 0.45s short so the omen stays drawn), statuses are resent so
@@ -1055,7 +1050,7 @@ start to it, and its end while Drill is on. `MainWindow.RunControls.cs` draws bo
   same with the seed it played (`World.Rng.Seed` at `RunStarted`) and the player's seat pinned, Solo kept; `Settings`,
   its scenario's overrides as `ScenarioSettingsSync` serialized them as it started. `Replay()` puts those settings
   back on the scenario, where its panel shows them, but Start from, which keeps the part picked now
-  (`StartFromSetting.PutBackKeepingThePick`), so a roll can be played again from another part, which the compact row's
+  (`StartFromSetting.PutBackKeepingThePick`), so a roll can be played again from another part, which the run bar's
   picker is for (a reading of the user's ask for it, 2026-12-18); it returns a copy of `AsPlayed` that `RunStarted` hands back by
   reference, which makes the run a replay (`Replaying`). A fresh roll after a replay starts from its `Fresh`.
 - Retry: "Retry this roll" beside Start (or Stop and Pause during a run), `/noirmech retry` and `/noir retry`, in
@@ -1079,7 +1074,7 @@ start to it, and its end while Drill is on. `MainWindow.RunControls.cs` draws bo
   frame's own seconds, since the sim's clock stands still through the freeze. Drill ticked on during a freeze replays
   3 s after the tick. Whatever ends or replaces the frozen run within the 3 s drops the replay (Stop or Reset, Start,
   Retry, Leave, the zone going away), and so does ticking Drill off; Pause is refused through the freeze. A run that
-  ended failed still takes the user's pause (the title-bar icon or the command), which drops the count too: its roll
+  ended failed still takes the user's pause (the button or the command), which drops the count too: its roll
   plays again 3 s after the resume, so nothing restarts a paused run (a halted run raises no `RunFinished` either).
 - A replayed roll (Retry, or Drill's repeat) doesn't add to the streak; a death still resets it.
 - `PracticeLoopTests` and `RollReplayTests` play runs back to back on a `TimelineScenario`
@@ -1087,35 +1082,57 @@ start to it, and its end while Drill is on. `MainWindow.RunControls.cs` draws bo
   Retry's refusals and their chat lines. `ZoneControl.StartBlockedReason` can't pass headless (it reads "not logged
   in"), so no test reaches Retry's second ask, after the settings are back.
 
-## Compact run view
-Upstream's auto-collapse folded the main window to its title bar for a run; NoirMech's keeps the run buttons (the
-user's ask, 2026-12-18): while a run stands the window shows only upstream's primary row (Start or Restart, Retry this
-roll, Stop and Pause, or Leave once the run froze or ended), its scenario and party panels hidden, and the whole window
-comes back once no run stands (Stop, Leave, or a session's run ending). A frozen or cleared run still stands, so the row
-stays through the freeze and Drill's replay.
-- Each run that starts with auto-collapse on goes compact, a restart, Retry or Drill's replay of a standing run included
-  (`Game.LastRun` changing), even after the whole window was asked for in the run before. A chevron after the run
-  buttons switches it by hand during a run, and the title-bar toggle applies at once to a standing run.
-- Auto-collapse is on by default, and `Configuration.Upgrade` turned it on once for every config saved before
-  `NoirMechVersion` 1, a saved Off included (the user's ask); NoirMech keeps its own version beside upstream's `Version`.
-  Version 2 did the same for the fight's BGM (`SuppressBgm` off), each step only for configs older than it.
-- ImGui's own collapse arrow still folds the window to its title bar during a run, and upstream's un-collapse on a
-  freeze or the run's end brings back whichever view stands.
-- During a local run the compact row shows a "Start from" picker after the run buttons, for a scenario that offers
-  one (Start from): the same pick as its settings' row, which the next Start, Restart or Retry plays from (Retry
-  keeps the pick, Retry and Drill). It shows only in the compact view and outside a session, whose Start from is the
-  host's. The user's pick from the QoL ideas offered (2026-12-18), as is the row's own spot below.
-- The row keeps a spot on screen of its own (`CompactRunView.RowSpot`, saved in `Configuration.CompactRunViewSpot`
-  once the row is left and as the plugin unloads, not every frame of a drag), and the whole window one of its own,
-  in memory. As the view changes the window is sent, for one frame (`Position` with `ImGuiCond.Always`, let go in
-  `PostDraw`), to that view's spot once it has one; the first row ever stands where the whole window stood. Where
-  each view stands is read off the window as it is drawn (`Seen`), so a drag in either view is kept for it.
-- `CompactRunViewTests` (the views, the spots and the moves), `ConfigurationTests` (the row's spot through the
+## Interface
+Dark glass, white type, colour only for state (the user's ask, 2026-12-24: "ultra premium apple style UI overhaul, while
+keeping in mind simplicity of use"). The windows look the same whatever Dalamud style the player runs.
+- `Look/` is the kit, and the only place that names a colour, a size or a font: `Theme` (colours, sizes in points at 1x,
+  `Px` to scale them, the style pushed before `Begin` and inside), `Fonts` (Inter under the SIL Open Font License, cut
+  to Latin, and the icons: one not in `Icon.All` isn't in the font), `Motion` (values that ease, one for each ImGui
+  id), `Paint` (glass, shadow, rim, banner art, text), `Ui` (the controls), `Rows` (cards of rows), `DutyArt` (the Duty
+  Finder's banner of a duty) and `GlassWindow` (a window with no title bar, dragged by any part that isn't a control).
+- `Rows` draws a row as the next one starts, when all it holds is known, so labels and controls line up with no table.
+  A click is therefore handed to the call that made the control in the frame after. A row's choices are segments when
+  they fit beside its label and a menu when they don't; a menu of up to four short choices is drawn as segments too.
+- `SettingsGrid` is what a scenario's settings window draws with, never ImGui itself: `Reset`, `Begin`/`End`, `Section`,
+  `Row`/`PlayerRow`, then `Option`, `Pick`, `Toggle`, `Switch`, `Button`, `Note` and `Tip` (`OptionTip` for one choice
+  alone) in the row, or a whole row
+  (`Combo`, `Radios`, `PlayerRadios`, `Either`, `Seat`, `Directions`). Solo, a player's own row reads "Your ...".
+- The main window (`MainWindow.*.cs`): the duties in a sidebar (`ShortName` for what players call one), the duty's
+  banner behind the scenario's name, its phases, the run's switches, Setup (Start from first, with the scenario's own
+  `Tip`, which `StartFromSetting.Row` then leaves out of the settings; in a session it is there instead), the fight
+  settings folded away with how many are changed, and the run buttons on a bar that stays put. `RunButtons` is the one
+  list both bars draw. In a session its cards sit on the page, the party's (`PartyCard`) among them.
+- `tools/ui-preview.sh` draws the real windows to PNGs, headless on Linux, over a stand-in backdrop
+  (`tests/AnoMech.Tests/Windows/Preview/`, [Explicit], in no gate): Dalamud's own ImGui, fonts and window host, drawn by
+  a software rasterizer, failing on any ImGui assert or exception a window raises. Look at its pictures after any change here.
+- `DutySidebarTests` holds each duty's short name and that it has a banner.
+- In-game checks owed: the glass over the game (its blur, tint and shadow), the fonts at the player's scale, the banners,
+  dragging and resizing with no title bar, menus and tooltips, the run bar's place and its way back, the failure
+  banner, and the frame cost of the three blurs.
+
+## Run bar
+While a run stands the main window makes way for a small bar with its run buttons alone (the user's ask, 2026-12-18, as the
+compact run view): Start or Restart, Retry, Stop and Pause, or Leave once the run froze or ended. The whole window comes back
+once no run stands (Stop, Leave, or a session's run ending). A frozen or cleared run still stands, so the bar stays through
+the freeze and Drill's replay.
+- Each run that starts with the setting on brings the bar up, a restart, Retry or Drill's replay of a standing run
+  included (`Game.LastRun` changing), even after the whole window was asked for in the run before. A button at either
+  bar's end switches by hand during a run, and the setting applies at once to a standing run.
+- The setting is "Shrink to the run bar during runs" (`AutoCollapseWhileRunning`), on by default, and
+  `Configuration.Upgrade` turned it on once for every config saved before `NoirMechVersion` 1, a saved Off included (the
+  user's ask); NoirMech keeps its own version beside upstream's `Version`. Version 2 did the same for the fight's BGM
+  (`SuppressBgm` off), each step only for configs older than it.
+- During a local run the bar has a "From" picker for a scenario that offers Start from: the same pick as the setup's
+  row, which the next Start, Restart or Retry plays from (Retry keeps the pick, Retry and Drill). Not in a session, whose
+  Start from is the host's. The user's pick from the QoL ideas offered (2026-12-18), as is the bar's own spot; the
+  death reason, a run timer and a countdown on it were offered and turned down.
+- The dot at the bar's start is how the run stands, as the pill on the whole window has it, with what went wrong on hover.
+- The bar is a window of its own (`RunBarWindow`), so the main window never moves. Its spot is `CompactRunView.RowSpot`,
+  read off it as it is drawn (`Seen`) and saved in `Configuration.CompactRunViewSpot` once it is left and as the plugin
+  unloads, not every frame of a drag; the first ever comes up where the main window stands.
+- `CompactRunViewTests` (the views, the spots and the moves), `ConfigurationTests` (the bar's spot through the
   config's JSON as Dalamud saves it), `StartFromTests` and `RollReplayTests`
-  (`RetryPlaysTheRollFromThePartStartFromPicksNow`). In-game checks owed: the row's width and the chevron's place
-  beside the 32-high buttons, the picker's place and width there, the panels hiding and coming back, the row going to
-  its own spot and the whole window back to its own (across a game restart too), and a Retry from the part the row
-  picks.
+  (`RetryPlaysTheRollFromThePartStartFromPicksNow`).
 
 ## AnoMech alongside
 - `AnoMechPresence` decides from plain data (`InstalledPlugin(InternalName, IsLoaded)`) whether AnoMech is loaded.

@@ -1,5 +1,4 @@
 using System;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Uwu.P4Ultima;
 
@@ -20,11 +19,14 @@ public sealed class UwuP4UltimaSettingsWindow
 
     public UwuP4UltimaStateOverrides Overrides { get; } = new();
 
-    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UwuP4Parts.All, PartLabels);
+    private const string StartFromTip =
+        "Beyond Limits plays the whole phase. A later start puts Ultima, the party and their statuses where the phase so far leaves them.";
+
+    public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part, UwuP4Parts.All, PartLabels, StartFromTip);
 
     public void Draw()
     {
-        if (ImGui.Button("Auto"))
+        if (SettingsGrid.Reset())
         {
             Overrides.GarudaCorner = null;
             Overrides.UltimaCorner = null;
@@ -37,8 +39,7 @@ public sealed class UwuP4UltimaSettingsWindow
         }
         if (SettingsGrid.Begin("##uwup4ultima"))
         {
-            Overrides.StartFrom = StartFromSetting.Row("##uwup4start", Overrides.StartFrom, UwuP4Parts.All, PartLabels,
-                "Beyond Limits plays the whole phase. A later start puts Ultima, the party and their statuses where the phase so far leaves them.");
+            Overrides.StartFrom = StartFromSetting.Row("##uwup4start", Overrides.StartFrom, UwuP4Parts.All, PartLabels, StartFromTip);
             SettingsGrid.Section("Ultimate Predation");
             Overrides.GarudaCorner = Combo("Garuda:", "##uwup4garuda", Overrides.GarudaCorner, CornerLabels,
                 "The corner Garuda stands in, 3 y off the middle.");
@@ -80,9 +81,8 @@ public sealed class UwuP4UltimaSettingsWindow
     {
         SettingsGrid.Row(label);
         var index = Convert.ToInt32(current);
-        SettingsGrid.ItemWidth(160);
-        var changed = ImGui.Combo(id, ref index, labels, labels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        var changed = SettingsGrid.Pick(id, ref index, labels);
+        SettingsGrid.Tip(tooltip);
         return changed ? (T)Enum.ToObject(typeof(T), index) : current;
     }
 
@@ -90,9 +90,8 @@ public sealed class UwuP4UltimaSettingsWindow
     {
         SettingsGrid.Row(label);
         var index = current is { } forced ? Convert.ToInt32(forced) + 1 : 0;
-        SettingsGrid.ItemWidth(160);
-        var changed = ImGui.Combo(id, ref index, labels, labels.Length);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(tooltip);
+        var changed = SettingsGrid.Pick(id, ref index, labels);
+        SettingsGrid.Tip(tooltip);
         if (!changed) return current;
         return index == 0 ? null : (T)Enum.ToObject(typeof(T), index - 1);
     }

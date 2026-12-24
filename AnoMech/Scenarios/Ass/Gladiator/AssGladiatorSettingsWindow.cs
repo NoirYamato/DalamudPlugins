@@ -1,5 +1,4 @@
 using AnoMech.Core.Game.Party;
-using Dalamud.Bindings.ImGui;
 
 namespace AnoMech.Scenarios.Ass.Gladiator;
 
@@ -17,16 +16,18 @@ public sealed class AssGladiatorSettingsWindow
 
     public AssGladiatorStateOverrides Overrides { get; } = new();
 
+    private const string StartFromTip =
+        "The pull plays the whole fight. A later start puts the Gladiator in the middle and the party where they stand by then.";
+
     public StartFromPick StartFromPick => StartFromSetting.Pick(() => Overrides.StartFrom, part => Overrides.StartFrom = part,
-        AssGladiatorParts.All, PartLabels);
+        AssGladiatorParts.All, PartLabels, StartFromTip);
 
     public void Draw()
     {
-        if (ImGui.Button("Auto")) Reset();
+        if (SettingsGrid.Reset()) Reset();
         if (SettingsGrid.Begin("##assgladiator"))
         {
-            Overrides.StartFrom = StartFromSetting.Row("##assgladstart", Overrides.StartFrom, AssGladiatorParts.All, PartLabels,
-                "The pull plays the whole fight. A later start puts the Gladiator in the middle and the party where they stand by then.");
+            Overrides.StartFrom = StartFromSetting.Row("##assgladstart", Overrides.StartFrom, AssGladiatorParts.All, PartLabels, StartFromTip);
             SettingsGrid.Section("Rolls");
             Overrides.Specters1 = SettingsGrid.Combo("Specters 1 (north):", "##assgladspecters1", Overrides.Specters1, SpecterLabels, SpecterTip);
             Overrides.Specters2 = SettingsGrid.Combo("Specters 2 (south):", "##assgladspecters2", Overrides.Specters2, SpecterLabels, SpecterTip);
