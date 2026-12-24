@@ -81,6 +81,15 @@ internal sealed class NegativeRun<TScenario>(PartyRole role, int strat) where TS
     public NegativeRun<TScenario> ShouldKill(uint actionId, params PartyRole[] roles)
         => Judge(() => $"{string.Join(", ", roles)} to die to {NameOf(actionId)}", d => d.ActionId == actionId, roles, roles);
 
+    // After a ShouldKill: every death judged so far is put down to `why`.
+    public NegativeRun<TScenario> Because(string why)
+    {
+        EnsureRun();
+        var others = judged.Select(i => run!.Deaths[i]).Where(death => !death.Cause.Contains(why)).ToList();
+        Assert.That(others, Is.Empty, $"expected \"{why}\", but {Describe(others)}; replay: .Seed({runSeed})");
+        return this;
+    }
+
     // When the roll decides who is hit.
     public NegativeRun<TScenario> ShouldKillSomeone(uint actionId)
         => Judge(() => $"someone to die to {NameOf(actionId)}", d => d.ActionId == actionId, PerRole.All, []);

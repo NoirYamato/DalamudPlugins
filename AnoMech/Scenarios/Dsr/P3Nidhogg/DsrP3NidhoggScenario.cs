@@ -6,7 +6,6 @@ using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
-using AnoMech.Core.Map;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using AnoMech.Multiplayer;
@@ -70,8 +69,6 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
     // Where the last dive's towers stand, and its clones after them, when a run starts past it.
     private static readonly Vector3[] LastDiveTowers = [new(-7.5f, 0f, 0f), new(0f, 0f, 7.5f), new(7.5f, 0f, 0f)];
 
-    private const string ClippedByAJump = "clipped by someone else's jump and thrown into the wall; keep 5 y away from anyone jumping";
-
     private DsrP3NidhoggState state = null!;
     public DsrP3NidhoggState? LastState { get; private set; }
     // Edge-triggers BuildMidRunUpdateMessage.
@@ -100,8 +97,6 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
         jumpClones.Clear();
         diveClones.Clear();
         counterClones.Clear();
-        world.EnforceArenaBoundary(new SquareArena(DsrConstants.Geometry.ArenaHalfWidth),
-            who => who.HasStatus(StatusId.ThrownByAJump) ? ClippedByAJump : DsrZone.PastTheEdge);
         var strat = selectedAi is { } idx && idx < AiStrats.Count ? (DsrP3NidhoggAi)AiStrats[idx] : null;
         strat?.Run(state, world);
         if (state.StartsWith != DsrP3NidhoggPart.DiveFromGrace) world.Events.Add(0f, () => PickUpMidPhase(strat));

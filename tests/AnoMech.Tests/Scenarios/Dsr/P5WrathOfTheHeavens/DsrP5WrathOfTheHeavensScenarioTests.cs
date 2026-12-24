@@ -72,7 +72,7 @@ public class DsrP5WrathOfTheHeavensScenarioTests
         => Wrath(RegenHealer)
             .TeleportAt(21.0f, to: new(14, -4))
             .MoveBotAt(21.5f, MeleeDpsB, to: new(19.1f, -2.9f))
-            .ShouldKill(TheEnvironment, RegenHealer)
+            .ShouldKill(TheEnvironment, RegenHealer).Because("a twister someone else walked into")
             .ShouldKill(ActionId.Twister, MeleeDpsB);
 
     // Under 40y from the knight, and off the other knight's line.

@@ -47,6 +47,13 @@ public class DsrP5DeathOfTheHeavensScenarioTests
             .ShouldKill(ActionId.Twister, CasterDps);
 
     [Test]
+    public void StandingTooFarOutForTheKnockbackIsThrownOverTheEdge()
+        => DeathOfTheHeavens(CasterDps)
+            .TeleportAt(36f, to: new(6f, 0f))
+            .ShouldKill(TheEnvironment, CasterDps)
+            .Because("Faith Unmoving pushes 16y from Ser Grinnaux");
+
+    [Test]
     public void StandingInTheHeavyImpactFails()
         => DeathOfTheHeavens(MeleeDpsB)
             .TeleportAt(19.2f, to: new(3, -9))

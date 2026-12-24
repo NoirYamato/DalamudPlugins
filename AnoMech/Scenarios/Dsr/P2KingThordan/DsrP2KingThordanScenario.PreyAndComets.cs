@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game;
-using AnoMech.Core.Map;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Dsr.DsrConstants;
@@ -25,11 +24,6 @@ public sealed partial class DsrP2KingThordanScenario
     private const float PreysTooCloseUnder = 135f;
     private const float PreyRunsRound = 142f;
     private const float PreyRunsOut = 19.5f;
-    // The player's own client slides them from the ActionEffect on, a bot goes at the impact.
-    private const float PushStartsAt = 143.95f;
-    private const float PushIsOverAt = 146.0f;
-    private const string OverTheEdgeByThePush =
-        "Faith Unmoving pushes 16y; press Arm's Length or Surecast at the wall, or stand 2 to 3y from the middle.";
 
     private readonly List<Comet> comets = [];
     private bool preysBeganTooClose;
@@ -126,8 +120,6 @@ public sealed partial class DsrP2KingThordanScenario
                     at: new Placement(At(way * 45f, P2Geometry.SecondTowersOut), 0f));
         });
         clock.Add(140.05f, () => Here(DsrKnights.Grinnaux)?.Cast(DsrActions.FaithUnmoving));
-        clock.Add(PushStartsAt, () => world.EnforceArenaBoundary(new CircleArena(P2Geometry.Wall), OverTheEdgeByThePush));
-        clock.Add(PushIsOverAt, () => world.EnforceArenaBoundary(new CircleArena(P2Geometry.Wall), DsrZone.PastTheEdge));
         clock.Add(FireFadesAt, puddles.FireFades);
         clock.Add(IceFadesAt, puddles.IceFades);
         clock.Add(146.14f, () => Leaves(DsrKnights.Grinnaux));

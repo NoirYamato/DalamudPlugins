@@ -66,7 +66,7 @@ public static class DsrActions
             // amplitudes UNVERIFIED: the vuln assumed 3000 like FRU's same byte; the resistance down is retail's byte.
             ApplyStatus(StatusId.FireResistanceDownII, 12f, amplitude: 84),
             ApplyStatus(StatusId.PhysicalVulnerabilityUp, 3f, amplitude: 3000),
-            On(ExceptCastTarget, Knockback(KnockbackId.DiveFromGraceJump), ApplyStatus(StatusId.ThrownByAJump, 3f)),
+            On(ExceptCastTarget, DsrThrows.Throw(KnockbackId.DiveFromGraceJump, StatusId.ThrownByAJump)),
         ],
         Timing = new() { ImpactDelay = 0.58f },
         DeathExplanation = "hit by a jump while still burning from a jump or tower",
@@ -224,7 +224,7 @@ public static class DsrActions
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
         Area = new() { CastTypeOverride = CastType.Circle },
-        Effects = [On(OnlyCastTarget, Instakill()), On(ExceptCastTarget, Damage(), Knockback(KnockbackId.Twister))],
+        Effects = [On(OnlyCastTarget, Instakill()), On(ExceptCastTarget, Damage(), DsrThrows.Throw(KnockbackId.Twister, StatusId.ThrownByATwister))],
         Timing = new() { ImpactDelay = 0.49f },
         DeathExplanation = "walked into a twister",
     };
@@ -271,7 +271,7 @@ public static class DsrActions
     public static readonly EnemyAction FaithUnmoving = new(ActionId.FaithUnmoving)
     {
         Cast = new() { AnimationLock = 2.1f },
-        Effects = [Damage(), Knockback(KnockbackId.FaithUnmoving, ignoresKbi: false)],
+        Effects = [Damage(), DsrThrows.Throw(KnockbackId.FaithUnmoving, StatusId.PushedByFaithUnmoving, ignoresKbi: false)],
         Timing = new() { ImpactDelay = CastSpec.ActionEffectOffset + 0.76f },
     };
 

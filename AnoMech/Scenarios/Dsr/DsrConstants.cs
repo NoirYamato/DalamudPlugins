@@ -242,8 +242,12 @@ public static class DsrConstants
         public const ushort HeartOfMan = 2746;
         // Marks a tank one Soul Tether has gone off on: the fight's leaves nothing behind.
         public const ushort SoulTetherTaken = SimOnlyStatus.First + 0;
-        // Marks whoever another player's jump throws at the wall, until they reach it.
+        // What throws a player, until they have landed (DsrThrows).
         public const ushort ThrownByAJump = SimOnlyStatus.First + 1;
+        public const ushort ThrownByATwister = SimOnlyStatus.First + 2;
+        public const ushort ThrownByExecution = SimOnlyStatus.First + 3;
+        public const ushort ThrownByAMirageDive = SimOnlyStatus.First + 4;
+        public const ushort PushedByFaithUnmoving = SimOnlyStatus.First + 5;
         // Held between Holy Chain and Heavensflame, which together kill.
         public const ushort SearedByHolyChain = SimOnlyStatus.First + 10;
         // Held by whoever a hit has left too low for another like it.

@@ -127,7 +127,7 @@ public static class DsrP1Actions
         Effects =
         [
             On(OnlyCastTarget, Damage(TankBuster, DsrActions.Buster(P1Mitigation.Execution))),
-            On(ExceptCastTarget, Damage(TankBuster), Knockback(KnockbackId.Twister)),
+            On(ExceptCastTarget, Damage(TankBuster), DsrThrows.Throw(KnockbackId.Twister, StatusId.ThrownByExecution)),
         ],
         Timing = new() { ImpactDelay = 0.84f },
         DeathExplanation = "Execution lands on Ser Adelphel's target, who takes it alone",

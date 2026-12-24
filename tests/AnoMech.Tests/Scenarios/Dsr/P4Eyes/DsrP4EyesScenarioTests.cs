@@ -562,6 +562,7 @@ public class DsrP4EyesScenarioTests
         Assert.Multiple(() =>
         {
             Assert.That(run.Deaths.Select(death => (death.Role, death.ActionId)), Is.EqualTo(new[] { (MainTank, (uint?)TheEnvironment) }));
+            Assert.That(run.Deaths.Select(death => death.Cause), Is.All.Contains("thrown into the wall by a Mirage Dive on someone else"));
             Assert.That(reasons, Does.Contain("MT: took Mirage Dive on a blue chain, which heals the blue eye by 10%"));
         });
     }

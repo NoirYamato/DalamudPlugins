@@ -449,6 +449,10 @@ public class DsrP1TheVaultScenarioTests
         => Vault(RegenHealer).TeleportAt(68.3f, to: new(10f, 1f)).ShouldKill(P1ActionId.Execution, RegenHealer).ShouldKillNoOneElse();
 
     [Test]
+    public void ATankBesideExecutionsTankIsThrownIntoTheWall()
+        => Vault(MainTank).TeleportAt(68.3f, to: new(10f, 1f)).ShouldKill(TheEnvironment, MainTank).Because("thrown into the wall by Execution").ShouldKillNoOneElse();
+
+    [Test]
     public void ATankTakingExecutionWithNothingUpDies()
         => Vault(OffTank).TeleportAt(66.6f, to: new(11f, 0f)).WithMitigationChecks().ShouldKill(P1ActionId.Execution, OffTank).ShouldKillNoOneElse();
 
@@ -469,6 +473,10 @@ public class DsrP1TheVaultScenarioTests
             Assert.That(stood!.Value.Y, Is.EqualTo(ends).Within(0.3f));
         });
     }
+
+    [Test]
+    public void TheFirstKnockbackThrowsWhoeverStandsTooFarOutOverTheEdge()
+        => Vault(RegenHealer).TeleportAt(57f, to: new(0f, 7f)).ShouldKill(TheEnvironment, RegenHealer).Because("Faith Unmoving pushes 16y from Ser Grinnaux").ShouldKillNoOneElse();
 
     // Everyone stays on their spoke for the 0.76 s after the cast, and is down 16 y farther out before the flames. The
     // player's own client slides it, on the harness from the cast.

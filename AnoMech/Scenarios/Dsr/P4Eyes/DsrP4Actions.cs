@@ -89,7 +89,7 @@ public static class DsrP4Actions
         [
             Damage(VulnerableTo(P4StatusId.PiercingResistanceDown)),
             ApplyStatus(P4StatusId.PiercingResistanceDown, P4Duration.PiercingResistanceDown, amplitude: PiercingResistanceDownBy),
-            On(ExceptCastTarget, Knockback(KnockbackId.Twister)),
+            On(ExceptCastTarget, DsrThrows.Throw(KnockbackId.Twister, StatusId.ThrownByAMirageDive)),
         ],
         Timing = new() { ImpactDelay = 0.58f },
         DeathExplanation = "dived on again within 13 seconds",
