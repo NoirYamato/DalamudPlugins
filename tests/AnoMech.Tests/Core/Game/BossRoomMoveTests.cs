@@ -16,11 +16,11 @@ public class BossRoomMoveTests
 {
     private static readonly BossRoom Next = new()
     {
-        Name = AssZone.ZelessGah.Name, Room = "The next room", TerritoryId = AssZone.ZelessGah.TerritoryId, Origin = new(-335f, 471f, -155f),
-        Arena = new SquareArena(20f), Helpers = 15, MapEffectSlots = 5, WaymarkPresets = AssZone.ZelessGah.WaymarkPresets,
+        Name = AssZone.ZelessGahsRoom.Name, Room = "The next room", TerritoryId = AssZone.ZelessGahsRoom.TerritoryId, Origin = new(-335f, 471f, -155f),
+        Arena = new SquareArena(20f), Helpers = 15, MapEffectSlots = 5, WaymarkPresets = AssZone.ZelessGahsRoom.WaymarkPresets,
     };
 
-    private static readonly IPhase First = new Phase(AssZone.ZelessGah, "", 2, 0);
+    private static readonly IPhase First = new Phase(AssZone.ZelessGahsRoom, "", 2, 0);
 
     [TearDown]
     public void Restore() => DalamudServices.Install(nameof(Plugin.ClientState), null!);
@@ -34,13 +34,13 @@ public class BossRoomMoveTests
         var runs = new RunController(run.Game, new MultiplayerManager());
         Assert.That(runs.LeavesARoomFor(In(Next)), Is.False, "from the inn");
 
-        run.Game.ZoneIn(AssZone.ZelessGah, SessionMode.Local);
+        run.Game.ZoneIn(AssZone.ZelessGahsRoom, SessionMode.Local);
         run.Until(() => run.Game.Zone is not null);
 
         Assert.Multiple(() =>
         {
             Assert.That(runs.LeavesARoomFor(In(Next)), Is.True, "the dungeon's next room");
-            Assert.That(runs.LeavesARoomFor(In(AssZone.ZelessGah)), Is.False, "the same room");
+            Assert.That(runs.LeavesARoomFor(In(AssZone.ZelessGahsRoom)), Is.False, "the same room");
             Assert.That(runs.LeavesARoomFor(In(AaiZone.Lala)), Is.False, "another dungeon's room");
             Assert.That(runs.LeavesARoomFor(In(TopZone.Instance)), Is.False, "another duty");
         });

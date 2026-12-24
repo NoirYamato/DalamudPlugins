@@ -43,13 +43,14 @@ public static class AssZone
 
     public static readonly IPhase Gladiator = new Phase(GladiatorsRoom, "", 2, 936);
 
-    public static readonly BossRoom ZelessGah = new()
+    public static readonly BossRoom ZelessGahsRoom = new()
     {
         Name = Name,
         Room = "Zeless Gah",
         TerritoryId = SavageTerritory,
         Origin = new Vector3(289f, 533f, -105f),
         Arena = new RectangleArena(15f, 20f),
+        EdgeKills = false,
         Map = 806,
         Helpers = 32,
         MapEffectSlots = MapEffectSlots,
@@ -64,4 +65,6 @@ public static class AssZone
             ]),
         ],
     };
+
+    public static readonly IPhase ZelessGah = new Phase(ZelessGahsRoom, "", 2, 936);
 }

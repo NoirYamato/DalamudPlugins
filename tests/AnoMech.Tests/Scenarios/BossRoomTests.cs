@@ -12,7 +12,7 @@ namespace AnoMech.Tests;
 // What every boss room of a four-player duty sets up, on the real sim and a fake client.
 public class BossRoomTests
 {
-    private static readonly BossRoom[] Rooms = [AssZone.ZelessGah, AaiZone.Lala, TfvZone.Instance];
+    private static readonly BossRoom[] Rooms = [AssZone.ZelessGahsRoom, AaiZone.Lala, TfvZone.Instance];
 
     private static IEnumerable<TestCaseData> EachRoom() => Rooms.Select(room => new TestCaseData(room).SetArgDisplayNames(room.PlaceName()));
 
@@ -58,24 +58,16 @@ public class BossRoomTests
         Assert.That(room.Seats, Is.SameAs(PartySeats.Light));
     }
 
-    // Past the near pair of sides of a rectangle, where a square of the longer half would still hold him.
+    // Past the near pair of sides of a rectangle, where a square of the longer half would still hold him. A floor whose edge
+    // doesn't kill leaves what it does to its fight.
     [TestCaseSource(nameof(EachRoom))]
-    public void PastItsEdgeKills(BossRoom room)
+    public void PastItsEdgeKillsUnlessItsFightPlaysTheEdge(BossRoom room)
     {
         var past = new[] { new Vector2(20.5f, 0f), new Vector2(0f, 20.5f) }.Select(at => (at, near: Edge(room, at))).MinBy(side => side.near).at;
         var out1 = Vector2.Normalize(past) * (Edge(room, past) + 0.5f);
         var run = Play(room, world => world.Events.Add(0.5f, () => TimelineRun.Place(world, PartyRole.MeleeDpsA, out1.X, out1.Y)));
 
-        Assert.That(run.Deaths.Select(death => death.Role), Is.EqualTo(new[] { PartyRole.MeleeDpsA }), run.ToString);
-    }
-
-    // Its fight says what such an edge does.
-    [Test]
-    public void AFloorWhoseEdgeDoesntKillLeavesHimAlive()
-    {
-        var run = Play(AssZone.SilkiesRoom, world => world.Events.Add(0.5f, () => TimelineRun.Place(world, PartyRole.MeleeDpsA, 0f, 22f)));
-
-        Assert.That(run.Passed, run.ToString);
+        Assert.That(run.Deaths.Select(death => death.Role), Is.EqualTo(room.EdgeKills ? new[] { PartyRole.MeleeDpsA } : []), run.ToString);
     }
 
     private static float Edge(BossRoom room, Vector2 toward)
