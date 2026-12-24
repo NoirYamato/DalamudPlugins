@@ -43,7 +43,13 @@ public sealed class TfvScenario : IScenario, IStartsFromAPart
         fight.Combos.Play(0, bar: 56.98f);
         fight.Chains.Play(0, icons: 69.98f);
         fight.Spinelash.Play(0, mark: 82.80f);
-        clock.Add(104.5f, () => { });
+        fight.Shackles.Play(bar: 106.31f);
+        fight.Gaol.Play(bar: 114.33f);
+        fight.Lashings.Play(0, bar: 123.38f);
+        fight.Eruptions.Play(first: 124.44f, on: member => member != fight.Gaol.Taken);
+        fight.Unholy(bar: 139.41f, ActionId.UnholyDarkness, TfvActions.UnholyDarkness);
+        fight.Lashings.Play(1, bar: 148.49f);
+        fight.Eruptions.Play(first: 172.60f, on: member => member != fight.Gaol.Taken);
     }
 
     // Everyone's Vengeance as the part begins, and what the fight so far has left on the floor.
@@ -68,7 +74,7 @@ public sealed class TfvScenario : IScenario, IStartsFromAPart
     // The melee and the tank hit the Eater, the other two Grief.
     internal static TfvColour OwnColour(PartyRole role) => role is PartyRole.RegenHealer or PartyRole.PhysRangedDps ? TfvColour.Light : TfvColour.Dark;
 
-    public void Tick(float delta, float elapsed) => fight.Tick();
+    public void Tick(float delta, float elapsed) => fight.Tick(delta);
 
     public void OnActionResolved(ActionResolved resolved) => fight.Hear(resolved);
 

@@ -27,6 +27,7 @@ public sealed partial class TfvPartyFinderAi : IScenarioAi<TfvState>
         fight = s.Fight;
         walker = new TfvWalker(fight);
         Opener();
+        Gaol();
         walker.Begin();
         world.Events.Add(0f, walker.PutEveryoneOnTheirSpots);
         fight.Walker = walker;

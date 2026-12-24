@@ -209,7 +209,8 @@ public static class TfvActions
 
     private static EnemyAction HellishEarth(uint actionId, float delay) => new(actionId)
     {
-        Cast = new() { FaceTarget = false },
+        // Its bar is shown before anybody is known to be its target, by a cast of its own.
+        Cast = new() { FaceTarget = false, CastSecondsOverride = 0f },
         Area = new() { CastTypeOverride = CastType.SingleTarget },
         Effects = [Damage()],
         Timing = new() { ImpactDelay = AfterTheBar + delay },

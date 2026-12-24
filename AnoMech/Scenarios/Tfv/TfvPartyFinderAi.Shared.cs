@@ -53,9 +53,12 @@ public sealed partial class TfvPartyFinderAi
 
     private const float ClearOfAFire = 6.9f;
 
-    private Vector2 ClearOfTheFire(TfvComboRoll roll, Vector2 from)
+    private Vector2 ClearOfTheFire(TfvComboRoll roll, Vector2 from) => NearestClear(from, fight.Combos.Puddles, spot => IsSafeFromTheBlade(roll, spot));
+
+    private static Vector2 NearestClear(Vector2 from, IReadOnlyList<Vector2> fires, Func<Vector2, bool>? allowed = null)
     {
-        var fires = fight.Combos.Puddles;
+        bool Clear(Vector2 spot) => !fires.Any(fire => Vector2.Distance(fire, spot) < ClearOfAFire) && allowed?.Invoke(spot) != false;
+        if (Clear(from)) return from;
         var best = from;
         var nearest = float.PositiveInfinity;
         for (var x = -Geometry.EastWall + 1f; x <= Geometry.EastWall - 1f; x += 0.5f)
@@ -63,11 +66,22 @@ public sealed partial class TfvPartyFinderAi
         {
             var spot = new Vector2(x, z);
             var far = Vector2.Distance(spot, from);
-            if (far >= nearest || !IsSafeFromTheBlade(roll, spot) || fires.Any(fire => Vector2.Distance(fire, spot) < ClearOfAFire)) continue;
-            (best, nearest) = (spot, far);
+            if (far < nearest && Clear(spot)) (best, nearest) = (spot, far);
         }
         return best;
     }
+
+    private void Baits(float first, Func<PartyRole, IReadOnlyList<Vector2>?> spotsOf)
+    {
+        for (var time = 0; time <= TfvEruptions.Times; time++)
+        {
+            var which = time;
+            walker.Go(time == 0 ? first - 4f : first + (time - 1) * TfvEruptions.Every + 0.05f, role =>
+                spotsOf(role) is not { } spots ? null : NearestClear(spots[which % spots.Count], fight.Eruptions.Burning, spot => !fight.Gaol.IsShut || Vector2.Distance(spot, Geometry.Gaol) > PastTheGaol));
+        }
+    }
+
+    private const float PastTheGaol = 8.5f;
 
     private static readonly IReadOnlyDictionary<PartyRole, Vector2> UptimeChains = new Dictionary<PartyRole, Vector2>
         { [T] = new(-10f, -13.5f), [M] = new(17f, -6.3f), [H] = new(-17f, 6.3f), [R] = new(10f, 13.5f) };

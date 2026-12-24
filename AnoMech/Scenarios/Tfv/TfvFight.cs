@@ -33,6 +33,11 @@ internal sealed class TfvFight
     public TfvCombos Combos { get; }
     public TfvChains Chains { get; }
     public TfvSpinelash Spinelash { get; }
+    public TfvShackles Shackles { get; }
+    public TfvGaol Gaol { get; }
+    public TfvLashings Lashings { get; }
+    public TfvEruptions Eruptions { get; }
+    public TfvPresses Presses { get; }
     // The strat's, when bots play.
     public TfvWalker? Walker { get; set; }
     private readonly TfvSwings swings;
@@ -55,18 +60,26 @@ internal sealed class TfvFight
         Combos = new TfvCombos(this);
         Chains = new TfvChains(this);
         Spinelash = new TfvSpinelash(this);
+        Presses = new TfvPresses(world);
+        Presses.Pressed += TellAWrongColour;
+        Shackles = new TfvShackles(this);
+        Gaol = new TfvGaol(this);
+        Lashings = new TfvLashings(this);
+        Eruptions = new TfvEruptions(this);
         swings = new TfvSwings(this);
         health = new TfvHealth(this);
         swings.Play();
     }
 
-    public void Tick()
+    public void Tick(float delta)
     {
+        Presses.Tick();
         Vengeance.Tick();
         Bounds.Tick();
         Towers.Tick();
         Combos.Tick();
         Spinelash.Tick();
+        Gaol.Tick(delta);
         Binds.Tick();
         health.Tick();
         Walker?.Tick();
@@ -79,6 +92,7 @@ internal sealed class TfvFight
     public void Hear(ActionResolved resolved)
     {
         Spinelash.Hear(resolved);
+        Lashings.Hear(resolved);
         if (LeaveNoDamageDown.Contains(resolved.Action.ActionId) && resolved.Hits.Except(resolved.Killed).ToList() is { Count: > 0 } living)
             Mistakes.Tell(living, resolved.Action.DeathExplanation!);
     }
@@ -112,6 +126,26 @@ internal sealed class TfvFight
 
     // A seat, or whoever still stands in its place.
     public SimCharacter? OnOrInsteadOf(PartyRole role) => World.Party.Living(role) ?? Living.Select(seat => seat.Member).FirstOrDefault();
+
+    // Unholy Darkness, over the whole room.
+    public void Unholy(float bar, uint barId, EnemyAction hits)
+    {
+        Bar(bar, Eater, barId);
+        Clock.Add(bar, () => Eater?.CastFromHelper(hits, at: FacingSouth(Vector2.Zero)));
+    }
+
+    private const float TellsAgainAfter = 8f;
+    private float toldAt = float.NegativeInfinity;
+
+    // Each boss takes damage from one colour only, and nothing on the screen says so but the numbers.
+    private void TellAWrongColour(TfvPress press)
+    {
+        if (Now < toldAt + TellsAgainAfter || TfvVengeance.ColourOf(press.By) is not { } colour) return;
+        var (at, needs) = press.Hits(Grief) ? ("Eminent Grief", TfvColour.Light) : press.Hits(Eater) ? ("Devoured Eater", TfvColour.Dark) : (null, colour);
+        if (at is null || colour == needs) return;
+        toldAt = Now;
+        World.Announce($"{at} takes no damage from {colour} Vengeance; step into a pool of {needs.ToString().ToLowerInvariant()}.");
+    }
 
     public static bool IsSupport(PartyRole role) => role is PartyRole.MainTank or PartyRole.RegenHealer;
 
