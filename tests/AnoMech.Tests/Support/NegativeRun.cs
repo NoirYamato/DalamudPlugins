@@ -102,12 +102,13 @@ internal sealed class NegativeRun<TScenario>(PartyRole role, int strat) where TS
         return this;
     }
 
-    // A failed mechanic nobody dies to (world.Fail).
-    public NegativeRun<TScenario> ShouldFail()
+    // A failed mechanic nobody dies to (world.Fail), its reason with `why` in it.
+    public NegativeRun<TScenario> ShouldFail(string why = "")
     {
         EnsureRun();
-        if (run!.Failure is null && run.MechanicFailures.Count > 0) return this;
-        var problem = run.Failure is not null ? "expected a mechanic failure, but the run failed." : "expected a mechanic failure, but none was reported.";
+        if (run!.Failure is null && run.MechanicFailures.Any(failure => failure.Reason.Contains(why))) return this;
+        var expected = why.Length == 0 ? "a mechanic failure" : $"a mechanic failure saying \"{why}\"";
+        var problem = run.Failure is not null ? $"expected {expected}, but the run failed." : $"expected {expected}, but none was reported.";
         var detailed = ScenarioRun.Execute(typeof(TScenario), strat, runSeed, options with { AlwaysWriteArtifacts = true });
         Assert.Fail($"{problem}{Environment.NewLine}{detailed}{Environment.NewLine}  replay: .Seed({runSeed})");
         return this;

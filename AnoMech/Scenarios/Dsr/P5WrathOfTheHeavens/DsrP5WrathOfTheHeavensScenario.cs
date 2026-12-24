@@ -48,6 +48,8 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario
 
     // The whole phase's actors when it hosts this one (P5 King Thordan II), which has the Quaga and all after it.
     private DsrP5Court? court;
+    // Its own when no phase hosts it.
+    private DsrMistakes? mistakes;
     private static readonly IReadOnlyDictionary<DsrActor, Placement> LinedUp = RoundTheKing(DsrKnights.Ignasse, DsrKnights.Paulecrain, DsrKnights.Vellguine);
 
     public void Run(SimWorld worldParam, int? selectedAi)
@@ -60,6 +62,7 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario
     {
         world = worldParam;
         state = rolled;
+        mistakes = hosting is null ? new DsrMistakes(world) : null;
         var clock = new PhaseClock(world.Events, startsAt);
         burningPuddles.Clear();
         burning = [];
@@ -139,10 +142,13 @@ public sealed class DsrP5WrathOfTheHeavensScenario : IScenario
 
     public void OnActionResolved(ActionResolved resolved) => LeavePuddleWhereLiquidHeavenLanded(resolved);
 
+    public void OnStatusAdded(StatusAdded added) => mistakes?.Hear(added);
+
     public void Tick(float delta, float elapsed)
     {
         twisters.SetOffSteppedInto((stepper, spot) => vedrfolnir?.CastFromHelper(Actions.Twister, stepper, at: new Placement(spot, 0f)));
         BurnWhoeverStandsInAPuddle();
+        mistakes?.Tick();
     }
 
     private void DesignateThunderstruck()

@@ -45,4 +45,18 @@ public class DsrP5DeathOfTheHeavensScenarioTests
         => DeathOfTheHeavens(CasterDps)
             .TeleportAt(24.6f, to: new(-17.4f, 2.8f))
             .ShouldKill(ActionId.Twister, CasterDps);
+
+    [Test]
+    public void StandingInTheHeavyImpactFails()
+        => DeathOfTheHeavens(MeleeDpsB)
+            .TeleportAt(19.2f, to: new(3, -9))
+            .ShouldFail("M2: caught by a Heavy Impact ring");
+
+    // South towards Thordan, or north towards the Eye.
+    [TestCase(0f)]
+    [TestCase(MathF.PI)]
+    public void LookingAtEitherGazeFails(float facing)
+        => DeathOfTheHeavens(CasterDps)
+            .TeleportAt(34.9f, to: new(2.1f, 0f), facing)
+            .ShouldFail("R2: looked at");
 }

@@ -117,6 +117,12 @@ public class DsrP5WrathOfTheHeavensScenarioTests
             .ShouldKill(ActionId.AscalonsMercyRevealedHit, RegenHealer, ShieldHealer);
 
     [Test]
+    public void AltarFlareTargetStayingPutFails()
+        => Wrath(PhysRangedDps)
+            .TeleportAt(24.2f, to: new(-15.6f, -9f))
+            .ShouldFail("R1: in an Altar Flare circle");
+
+    [Test]
     public void LiquidHeavenTargetStayingPutBurns()
         => Wrath(MeleeDpsB)
             .FreezeAt(25.4f)
@@ -158,8 +164,9 @@ public class DsrP5WrathOfTheHeavensScenarioTests
             .ShouldKill(ActionId.ChainLightningHit, RegenHealer);
 
     [Test]
-    public void ThunderstruckInTheGroupKillsGroup()
+    public void ThunderstruckInTheGroupKillsAllButTheTanks()
         => Wrath(ShieldHealer)
             .TeleportAt(31.3f, to: new(2, -5))
-            .ShouldKill(ActionId.ChainLightningHit, AllBut(ShieldHealer, MeleeDpsA));
+            .ShouldKill(ActionId.ChainLightningHit, RegenHealer, MeleeDpsB, PhysRangedDps, CasterDps)
+            .ShouldFail("MT, OT: ");
 }

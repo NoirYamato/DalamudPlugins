@@ -44,6 +44,8 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
 
     // The whole phase's actors when it hosts this one (P5 King Thordan II), which has the Meteor Circles and all after.
     private DsrP5Court? court;
+    // Its own when no phase hosts it.
+    private DsrMistakes? mistakes;
     private static readonly IReadOnlyDictionary<DsrActor, Placement> LinedUp = RoundTheKing(DsrKnights.Noudenet, DsrKnights.Zephirin, DsrKnights.Guerrique);
 
     // Where Wings of Salvation's circles were put down, and each player's symbol once they are out.
@@ -60,6 +62,7 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
     {
         world = worldParam;
         state = rolled;
+        mistakes = hosting is null ? new DsrMistakes(world) : null;
         var clock = new PhaseClock(world.Events, startsAt);
         Wings.Clear();
         Symbols = new Dictionary<PartyRole, PlaystationMarker>();
@@ -137,12 +140,15 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
 
     public void OnActionResolved(ActionResolved resolved) => LeavePuddleWhereWingsLanded(resolved);
 
+    public void OnStatusAdded(StatusAdded added) => mistakes?.Hear(added);
+
     public void OnStatusLost(StatusLost lost) => KillUncleansedDoom(lost);
 
     public void Tick(float delta, float elapsed)
     {
         CleanseWhoeverStepsInAPuddle();
         twisters.SetOffSteppedInto((stepper, spot) => thordan?.CastFromHelper(Actions.Twister, stepper, at: new Placement(spot, 0f)));
+        mistakes?.Tick();
     }
 
     private void DesignateDoomed()
