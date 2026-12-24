@@ -216,36 +216,44 @@ internal sealed class AmrShishioHuman
 
     private const float FirstReisho = 195.89f, ReishosApart = 2.05f, LastReisho = FirstReisho + 7 * ReishosApart, SoulsGoOff = 211.7f;
 
-    private static readonly Vector2[] Waypoints =
+    private static readonly Vector2[] Rim =
     [
-        Vector2.Zero, .. Enumerable.Range(0, 12).Select(way => Bearing(way * 30f) * 16f), .. Enumerable.Range(0, 8).Select(way => Bearing(way * 45f) * 9f),
-        new(16f, 16f), new(16f, -16f), new(-16f, 16f), new(-16f, -16f),
+        .. Enumerable.Range(0, 24).Select(way => Bearing(way * 15f) * 16.5f), new(16.5f, 16.5f), new(16.5f, -16.5f), new(-16.5f, 16.5f), new(-16.5f, -16.5f),
     ];
+
+    private static readonly Vector2[] Steps = [.. Enumerable.Range(0, 8).SelectMany(way => new[] { Bearing(way * 45f) * 3.5f, Bearing(way * 45f) * 7f })];
 
     private sealed record Leg(Vector2 Me, Vector2 Ghost, float Costs, Vector2[] Way);
 
     private sealed record Another(Vector2 Player, Vector2 Ghost);
 
-    private const float LooksAgainAfter = 0.2f, WalksOnFor = 0.6f, WorthANewWay = 25f;
-    private float plannedAt = float.NegativeInfinity;
-    private Vector2 goes;
+    private const float LooksAgainAfter = 0.2f, WalksOnFor = 0.6f, WorthANewWay = 30f;
+    private const float ShowsItsEndFrom = 205.5f, StepsOutWithin = 7.2f, LessSureEachReisho = 0.4f;
+
+    // Round the wall and not across the middle, where the ghosts are; a step aside too when one is about to be on it.
+    private static IEnumerable<Vector2> Ways(Vector2 from, bool stepsOut) => Rim
+        .Where(to => from.Length() < 11f || Vector2.Dot(Vector2.Normalize(from), Vector2.Normalize(to)) > 0.3f)
+        .Concat(!stepsOut ? [] : Steps.Select(step => from + step).Where(to => MathF.Abs(to.X) < 17f && MathF.Abs(to.Y) < 17f))
+        .Append(from);
+
+    private float lookedAt = float.NegativeInfinity;
+    private Vector2[] legs = [];
+    private int thoughtOver = -1;
+    private float? inDangerSince;
     private Vector2? ends;
-    private readonly Dictionary<float, Vector2> legs = [];
     private readonly Dictionary<PartyRole, Vector2> stood = [];
 
-    // Where to walk between each two of the Reishos to come. It keeps to its way for as long as that stays clear, taking
-    // everyone else for walking on a little.
+    // Where it walks between each two Reishos to come. It thinks its way over after each of them and keeps to it unless another is
+    // clearly better or a ghost comes too close. Its own ghost it knows for good, everyone else's only for the next moment. From the
+    // sixth on it stands nearer its own tower or corner than any other.
     private Vector2 PastTheGhosts(ScenarioProbe p, Vector2 at)
     {
-        var lasted = clock.Now - plannedAt;
-        if (lasted < LooksAgainAfter) return goes;
-        plannedAt = clock.Now;
-        if (ends is null && clock.Now - play.Late > 197.4f)
-        {
-            ends = WhereItEnds(at);
-            legs.Clear();
-        }
-        if (state.Ghosts.GetValueOrDefault(play.Seat) is not { } mine || clock.Now > LastReisho) return goes = ends ?? at;
+        var lasted = clock.Now - lookedAt;
+        if (lasted < LooksAgainAfter) return GoesNow();
+        lookedAt = clock.Now;
+        var picksItsEnd = ends is null && clock.Now - play.Late > 197.4f;
+        if (picksItsEnd) ends = WhereItEnds(at);
+        if (state.Ghosts.GetValueOrDefault(play.Seat) is not { } mine || clock.Now > LastReisho) return ends ?? at;
         var others = new List<Another>();
         foreach (var role in PartySeats.Light.Roles.Where(role => role != play.Seat))
         {
@@ -257,20 +265,35 @@ internal sealed class AmrShishioHuman
         }
         var falls = Enumerable.Range(0, 8).Select(reisho => FirstReisho + reisho * ReishosApart).Where(time => time > clock.Now).ToList();
         var start = new Leg(at, mine.Position.Flat(), 0f, []);
-        if (falls.All(legs.ContainsKey) && falls.Aggregate((start, clock.Now), (gone, time) => (Next(gone.start, legs[time], gone.Now, time), time)).start.Costs < WorthANewWay) return goes = legs[falls[0]];
+        inDangerSince = legs.Length > 0 && InDanger(Next(start, GoesNow(), clock.Now, falls[0], 1f)) ? inDangerSince ?? clock.Now : null;
+        var stepsOut = clock.Now - inDangerSince >= play.Late + 0.1f;
+        if (!stepsOut && !picksItsEnd && legs.Length > 0 && (thoughtOver == falls.Count || clock.Now < falls[0] - ReishosApart + 0.1f + play.Late)) return GoesNow();
+        thoughtOver = falls.Count;
         List<Leg> ways = [start];
-        var now = clock.Now;
+        var (now, sure) = (clock.Now, 1f);
         foreach (var time in falls)
         {
-            var from = now;
-            ways = ways.SelectMany(way => Waypoints.Append(way.Me).Select(to => Next(way, to, from, time))).OrderBy(way => way.Costs)
+            var (from, weight) = (now, sure);
+            ways = ways.SelectMany(way => Ways(way.Me, stepsOut && time == falls[0]).Select(to => Next(way, to, from, time, weight))).OrderBy(way => way.Costs)
                 .DistinctBy(way => (MathF.Round(way.Me.X / 2f), MathF.Round(way.Me.Y / 2f), MathF.Round(way.Ghost.X / 2f), MathF.Round(way.Ghost.Y / 2f))).Take(30).ToList();
-            now = time;
+            (now, sure) = (time, sure * LessSureEachReisho);
         }
-        foreach (var (time, to) in falls.Zip(ways[0].Way)) legs[time] = to;
-        return goes = legs[falls[0]];
+        if (legs.Length == 0 || ways[0].Costs < Costs(legs[^falls.Count..]) - WorthANewWay) legs = ways[0].Way;
+        return GoesNow();
 
-        Leg Next(Leg leg, Vector2 to, float from, float until)
+        Vector2 GoesNow() => clock.Now > LastReisho ? ends ?? at : legs[^Math.Min(legs.Length, Math.Max(1, (int)MathF.Ceiling((LastReisho - clock.Now) / ReishosApart + 0.001f)))];
+
+        bool InDanger(Leg next) => TooClose(next.Me, next.Ghost)
+            || others.Any(other => TooClose(next.Me, Toward(other.Ghost, other.Player, 2f * MathF.Max(0f, falls[0] - MathF.Max(FirstReisho, clock.Now)))));
+
+        float Costs(Vector2[] way)
+        {
+            var (gone, now, sure) = (start, clock.Now, 1f);
+            foreach (var (time, to) in falls.Zip(way)) (gone, now, sure) = (Next(gone, to, now, time, sure), time, sure * LessSureEachReisho);
+            return gone.Costs;
+        }
+
+        Leg Next(Leg leg, Vector2 to, float from, float until, float sure)
         {
             var (me, ghost) = (leg.Me, leg.Ghost);
             for (var time = from; time < until - 0.001f; time += 0.41f)
@@ -280,16 +303,23 @@ internal sealed class AmrShishioHuman
                 if (time + lasts > FirstReisho) ghost = Toward(ghost, me, 2f * lasts);
             }
             var walked = 2f * MathF.Max(0f, until - MathF.Max(FirstReisho, clock.Now));
-            var costs = leg.Costs + Vector2.Distance(leg.Me, me) * 0.05f + Near(me, ghost);
-            foreach (var other in others) costs += Near(me, Toward(other.Ghost, other.Player, walked)) + Near(other.Player, ghost);
+            var costs = Vector2.Distance(leg.Me, me) * 0.5f + MathF.Max(0f, 15f - me.Length()) * 0.5f + 3f * Near(me, ghost);
+            foreach (var other in others)
+            {
+                var theirs = Toward(other.Ghost, other.Player, walked);
+                costs += sure * (Near(me, theirs) + (until == falls[0] ? 0.5f * Near(other.Player, ghost) : 0f));
+            }
             if (ends is { } end)
             {
-                if (until > LastReisho - 2.5f * ReishosApart) costs += 0.3f * Vector2.Distance(me, end);
-                if (Vector2.Distance(me, end) - (SoulsGoOff - until) * WalkSpeed is > -1.5f and var late) costs += 2000f + 100f * late;
+                costs += 0.3f * Vector2.Distance(me, end);
+                if (until > ShowsItsEndFrom) costs += 100f * Math.Clamp((Vector2.Distance(me, end) - Ends().Min(spot => Vector2.Distance(me, spot))) / 4f, 0f, 1f);
+                if (Vector2.Distance(me, end) - (SoulsGoOff - until) * WalkSpeed - (state.Souls[play.Seat] == AmrSouls.Tower ? 3f : -1f) is > 0f and var late) costs += 2000f + 100f * late;
             }
-            return new(me, ghost, costs, [.. leg.Way, to]);
+            return new(me, ghost, leg.Costs + costs, [.. leg.Way, to]);
         }
     }
+
+    private static bool TooClose(Vector2 player, Vector2 ghost) => Vector2.Distance(player, ghost) < StepsOutWithin;
 
     private static float Near(Vector2 player, Vector2 ghost) => Vector2.Distance(player, ghost) switch
     {
@@ -298,11 +328,12 @@ internal sealed class AmrShishioHuman
         _ => 0f,
     };
 
+    private IReadOnlyList<Vector2> Ends() => state.Souls[play.Seat] == AmrSouls.Tower ? state.Towers
+            : new Vector2[] { new(17.5f, 17.5f), new(17.5f, -17.5f), new(-17.5f, 17.5f), new(-17.5f, -17.5f) }.Where(corner => state.Towers.All(tower => Vector2.Distance(tower, corner) > 16.5f)).ToList();
+
     private Vector2 WhereItEnds(Vector2 at)
     {
-        IEnumerable<Vector2> spots = state.Souls[play.Seat] == AmrSouls.Tower ? state.Towers
-            : new Vector2[] { new(17.5f, 17.5f), new(17.5f, -17.5f), new(-17.5f, 17.5f), new(-17.5f, -17.5f) }.Where(corner => state.Towers.All(tower => Vector2.Distance(tower, corner) > 16.5f));
-        var nearest = spots.OrderBy(spot => Vector2.Distance(spot, at)).ToList();
+        var nearest = Ends().OrderBy(spot => Vector2.Distance(spot, at)).ToList();
         return play.TakesTheFarther ? nearest[1] : nearest[0];
     }
 
