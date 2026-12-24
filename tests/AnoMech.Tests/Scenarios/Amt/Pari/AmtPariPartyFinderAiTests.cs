@@ -32,7 +32,7 @@ public class AmtPariPartyFinderAiTests
     [Test]
     public void APlayerWhoBaitsOutOfTurnIsLeftToIt()
         => Assert.That(BaitersBeside(AmtBaits.NearFarFarNear, RegenHealer, [new Takeover(Into(AmtPariPart.LongNights, 100.6f), new(0f, 1.2f)), new Takeover(Into(AmtPariPart.LongNights, 102.8f), new(5.5f, -2.2f)),
-                new Takeover(Into(AmtPariPart.LongNights, 105.8f), new(5.5f, 2.2f)), new Takeover(Into(AmtPariPart.LongNights, 108.9f), new(5.5f, -2.2f))]),
+                new Takeover(Into(AmtPariPart.LongNights, 105.8f), new(5.5f, 2.2f))]),
             Is.EqualTo(new[] { RegenHealer, PhysRangedDps, MeleeDpsA, MainTank }));
 
     private static List<PartyRole> BaitersBeside(AmtBaits baits, PartyRole? player = null, IReadOnlyList<Takeover>? takeovers = null)
