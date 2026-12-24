@@ -240,8 +240,8 @@ change:
   (`Core/Game/Party/PartySeats.cs`) through upstream's roster, party, rolls and strat moves, `RectangleArena`,
   `Scenarios/BossRoom.cs`, the menu by kind and duty and the light Role pick in `MainWindow`, and the move between a
   dungeon's rooms in `RunController`; and their fights, so far Another Sil'dihn Subterrane's Silkie, Gladiator and
-  Zeless Gah (below), in `Scenarios/Ass/`, and Another Mount Rokkon's Shishio, Gorai and Moko
-  (below), in `Scenarios/Amr/`;
+  Zeless Gah (below), in `Scenarios/Ass/`, Another Mount Rokkon's Shishio, Gorai and Moko
+  (below), in `Scenarios/Amr/`, and Another Aloalo Island's Statice (below), in `Scenarios/Aai/`;
 - the spoken lines (below): in upstream's `IInstanceContentDirector` and what stands behind it (`InstanceContentDirector.cs`,
   `InstanceContentDirectorHelper.cs`, `PacketDispatcherPointers.cs`, `MapController.BattleTalk`), a battle talk's
   `BattleTalkStyle` and `NpcYell`, whose print is `NpcYellHelper.cs`; and in multiplayer `BattleTalkPacket`'s style and
@@ -548,14 +548,14 @@ detached worktree.
     17 minutes past the others at 0.5.2.17); keep `[Explicit]` tests out of every bucket, since a filter that selects
     one can run it.
   - The catalog's sunny days are split by family: `catalog-top`, `catalog-dmu`, `catalog-fru`, `catalog-tea`,
-    `catalog-uwu`, `catalog-ucob`, `catalog-dsr`, `catalog-ass` and `catalog-amr`. `catalog-other` is for a family
+    `catalog-uwu`, `catalog-ucob`, `catalog-dsr`, `catalog-ass`, `catalog-amr` and `catalog-aai`. `catalog-other` is for a family
     without one, the empty rooms now, so its 0 s leaves it to the rest. TOP's and TEA's phases have a bucket or more for
     each human suite, the Wormhole's included
     (`tea-p3-wormhole-human`), and most have one for their other classes. UWU's tests have `uwu-p4-human` (Ultima's
     human suite), `uwu-human` (the other primals') and `uwu` (every other `Uwu*` class), UCoB's `ucob`, FRU's `fru`
     (upstream's drills' and NoirMech's phases') and DMU's `dmu` (every `Umad*` class). DSR's have `dsr-p1-human` to
     `dsr-p7-human` and `dsr-rewind-human`, a phase's human suite each, and `dsr`, every other `Dsr*` class. ASS's have one for
-    each boss's human suite (`ass-silkie-human` and the like) and `ass`, every other `Ass*` class; AMR's go the same way.
+    each boss's human suite (`ass-silkie-human` and the like) and `ass`, every other `Ass*` class; AMR's and AAI's go the same way.
     The tests that play every fight's scenarios aren't split by fight: `pause`, `peer-parity`, `debug-bot-replay`, and in the
     rest `StratLintTests`, `StartFromTests`, `ShownEnemiesTests`, `FallingBehindTests` and `ResultMarkTests`.
     Upstream's ignored `LinkInterruptionTests` (Merging) fall to the rest too, skipped.
@@ -1004,8 +1004,8 @@ says what it puts in place.
   statuses and stacks, the enemies up, where they stand and what they carry, tethers, the floor).
 - They are TOP P1 Omega, P2 Omega-M and Omega-F, P3 Omega Reconfigured, P5 Run: Dynamis and P6 Alpha Omega (the
   Gauntlet), every DSR phase and its Rewind, every TEA phase (Living Liquid with Limit Cut, BJCC, Alexander Prime,
-  Perfect Alexander), every UWU, UCoB, DMU and FRU phase, ASS's Silkie, Gladiator and Zeless Gah, and AMR's Shishio,
-  Gorai and Moko.
+  Perfect Alexander), every UWU, UCoB, DMU and FRU phase, ASS's Silkie, Gladiator and Zeless Gah, AMR's Shishio,
+  Gorai and Moko, and AAI's Statice.
 - A status carried into a later start runs from when it shows: one an action puts on as its bar releases (a buster's
   vulnerability) from the release (`EnemyAction.ReleasesAfter`), one its hit's effect result shows
   (`atImpact`, UCoB P2's Fire and Ice) from the resolve plus the impact delay. Timed from the hit instead,
@@ -1522,6 +1522,54 @@ isn't played.
   `catalog-amr`.
 - In-game checks owed: the room and its music, his blades and his swords' colours, the shadows, the claws and the archers
   coming and leaving, the lines on the floor and which one glows, the tethers, the katanas of an edge, the jumps, and the
+  statuses' icons.
+
+## AAI Statice
+`Scenarios/Aai/Statice/`, "Statice", in `AaiZone.StaticesRoom` (territory 1180, map 877, BGM 991, a circle of 20 y; UNVERIFIED
+until seen in game): the whole fight from the pull to her last swing before the enrage in six parts (`AaiStaticeParts`, Start
+from), on the fight's clock from the pull. Savage's ids and timings, the medians of sixteen public clears, normal and Savage,
+which run on the same times. Two `Party finder` strats on one base (`AaiStaticePartyFinderAi`, with a file each for the spreads,
+the dartboards and the presents): EU, the default, and NA (https://pastebin.com/RRSG6YAK). They part at two places alone: where a
+march into a stack starts and ends, and which side of the arm each player goes to at the last dartboard. Party-only, no solo or
+multiplayer; the enrage isn't played.
+- The gun (`AaiGun`): of eight rounds one of the first and the last misloads, and one in between. A first that misloads makes
+  the next Trapshooting a stack and the one after it a spread, a last the other way round. The other one's number, less one, is
+  the slice Trigger Happy leaves blank. The two Trapshootings look the same, so the rounds are all there is to go by. A start
+  between a reload and what it was read for says the misloads in chat (`TellTheMisloads`).
+- Bombs (`AaiBombs`): one in the middle and five round it in two linked threes, one of which burns. At the first dartboard the
+  outer ones turn three or four places on. At the first presents the middle one always burns, and two of its ten pairs never do.
+- The dartboard (`AaiDartboard`): two rings of twelve cells in three colours, the inner one a cell on from the outer. Two darts on
+  one colour kill everyone on it, as does one on the colour the homing pattern is on. A dart that is right does nothing.
+- At the first presents a missile and a claw each go after their player at 2.1 y a second from 194.5 and kill on touch, 2 y off.
+  The two with a missile are chained, and a chain breaks once they are 34 y further apart than they were as it came on. The
+  chained ones' circles reach 20 y, and the stack beside them is the other two's.
+- The fire arms (`AaiArms`) turn ten degrees at a time from 8 y out to the wall. The bots go behind the arm between the two
+  allowed colours, and a chained one that has to pass an arm goes round inside it.
+- The needles and the balloons' bursts are harmless: everybody stands in the blank slice under its knockback immunity.
+- A forced march (`Core/Game/ForcedMarch.cs`) is 12 y in 2 s by the way the player faces. At the last presents two march at 306.53
+  and two at 317.55, each pair one way; the bots end theirs where the rings and the bombs leave room.
+- She stands for 1.1 s at the pull. For each run to the middle she stands 0.75 s after the cast, is there half a second later and
+  turns north once the next bar is up. Her swings (`Swings`) are one real chain, not medians over several: 213.1, 216.1, 219.1 and
+  225.2 go on to 231.2.
+- Trigger Happy and an arm lived through once give a Damage Down for 30 s and fail the run, a second in the same moment kills, as
+  at ASS's bosses (`Scenarios/Mistakes.cs`). Everything else that hits somebody it shouldn't kills, and is at least a player's whole
+  health in the fight: two trap hits at once, a pair stack taken alone, a bomb, a ring, a touch, a chain and a wrong dart. A trap
+  stack of three does too here, though the normal duty's is lived through by three (UNVERIFIED in Savage).
+- Shocking Abandon asks a tank for 37% mitigation (`AbandonMitigation`): it is about 210k bare on 132k.
+- The bots look where a player stands: they share out what is left of the floor at a spread, go with the player at a stack, take
+  the colour the player leaves, and at both chains take the end the player doesn't go to. One chained to the player waits in the
+  middle at the last dartboard until the player has gone 3 y out to one side, or till 236.8.
+- UNVERIFIED besides what the code marks: that the EU sheet's silence at the first dartboard means NA's colours, that the threes
+  of bombs seen at the presents are all there are, and that she says nothing (no line is known).
+- Tests: `AaiStaticeScenarioTests` (every cast and status at its time for both strats, each later start against the whole fight,
+  one mistake at a time, nothing left on a player God mode keeps up), `AaiStaticeStateTests`, `AaiDartboardTests`, `AaiStaticePartyFinderAiTests` (each strat's march and sides,
+  and the bots beside a player who picks its own) and the human suite `AaiStaticePartyFinderHumanTests` on `AaiStaticeHuman` (both
+  strats, every seat, walking or sprinting, up to half a second late, on its spots or a yalm off where there is room, and going
+  the other way where that is as good; every gun, dart, march, chaser, set of bombs and arm). It works out what is clear with
+  geometry of its own. `HumanSeeds` (6) asks for more. Gate buckets `aai-statice-human`, `aai` and `catalog-aai`.
+- In-game checks owed: the room and its music, the rounds and the misloads on her gun, the numbers over the slices, the bombs, their
+  links and which three burn, how they turn, the dartboard's colours, the homing pattern and the darts, the balloons and the
+  needles, the presents, who chases whom, the staffs, the chains, the ball of fire's arrow and the arms, the marches and the
   statuses' icons.
 
 ## The fight so far
