@@ -636,16 +636,4 @@ public static class DsrActions
         Timing = new() { ImpactDelay = 0.62f },
         DeathExplanation = "outside Ice of Ascalon; a blue sword means get inside Thordan's ring, though for a Gigaflare only just",
     };
-
-    private sealed class UpToTheTarget : ITargetAdjustment
-    {
-        private const float Past = 0.5f;
-
-        public IReadOnlyList<SimCharacter> Adjust(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
-        {
-            if (ctx.Target is not { } target) return hits;
-            var reach = ctx.Caster.Position.FlatDistance(target.Position) + Past;
-            return hits.Where(hit => hit == target || ctx.Caster.Position.FlatDistance(hit.Position) <= reach).ToList();
-        }
-    }
 }

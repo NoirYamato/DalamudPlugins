@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Scenarios.Ass.Gladiator;
+using AnoMech.Scenarios.Ass.Silkie;
 using AnoMech.Scenarios.Dsr.IntermissionRewind;
 using AnoMech.Scenarios.Dsr.P1TheVault;
 using AnoMech.Scenarios.Dsr.P2KingThordan;
@@ -134,6 +135,7 @@ public sealed class ScenarioCatalog
         new UcobP3BahamutPrimeScenario(),
         new UcobP4TwintaniaNaelScenario(),
         new UcobP5GoldenBahamutScenario(),
+        new AssSilkieScenario(),
         new AssGladiatorScenario(),
         new ZelessGahRoomScenario(),
         new LalaRoomScenario(),

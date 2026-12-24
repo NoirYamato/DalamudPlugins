@@ -43,7 +43,7 @@ public sealed class AssGladiatorState
         StartsWith = overrides.Part;
         StartsAt = AssGladiatorParts.FightClock(StartsWith);
         Specters = Enumerable.Range(0, Waves).Select(wave => Glows(overrides.Wave(wave), (AssSpecterGlows)rng.Next(SpecterGlows.Count))).ToList();
-        Curses = Deal(rng, party.Seats, CursesDealt, overrides.Curse.Resolve(party), CanHold);
+        Curses = SeatDeal.Of(rng, party.Seats, CursesDealt, overrides.Curse.Resolve(party), CanHold);
         var spreadsFirst = rng.Next(2) == 0;
         SpreadsFirst = overrides.SpreadsFirst ?? spreadsFirst;
         var ring = (AssGlows)rng.Next(3);
@@ -51,12 +51,12 @@ public sealed class AssGladiatorState
         var (hateful, accursed) = TwoOf(rng, overrides);
         Hateful = AssVisages.All[hateful];
         Accursed = AssVisages.All[accursed];
-        Fates = Deal(rng, party.Seats, FatesDealt, overrides.Fate.Resolve(party), (_, _) => true);
+        Fates = SeatDeal.Of(rng, party.Seats, FatesDealt, overrides.Fate.Resolve(party));
         var circles = (AssAxis)rng.Next(2);
         FirstCircles = overrides.FirstCircles ?? circles;
         var towers = (AssAxis)rng.Next(2);
         FirstTowers = overrides.FirstTowers ?? towers;
-        Lines = Deal(rng, party.Seats, LinesDealt, overrides.Line.Resolve(party), (_, _) => true);
+        Lines = SeatDeal.Of(rng, party.Seats, LinesDealt, overrides.Line.Resolve(party));
     }
 
     private static readonly IReadOnlyDictionary<AssSpecterGlows, AssSpecters> SpecterGlows = new Dictionary<AssSpecterGlows, AssSpecters>
@@ -97,29 +97,4 @@ public sealed class AssGladiatorState
     private static readonly AssCurse[] CursesDealt = [AssCurse.Stack, AssCurse.Puddle, AssCurse.SpreadAlone, AssCurse.SpreadAlone];
     private static readonly AssFate[] FatesDealt = [AssFate.GildedTwice, AssFate.SilveredTwice, AssFate.OneOfEach, AssFate.OneOfEach];
     private static readonly AssLine[] LinesDealt = [AssLine.First, AssLine.First, AssLine.Second, AssLine.Second];
-
-    // Every deal of the four cards the seats may hold is as likely as the next. A pick no deal can give along with the seats'
-    // before it is left out.
-    private static IReadOnlyDictionary<PartyRole, T> Deal<T>(Rng rng, PartySeats seats, T[] cards, IReadOnlyList<(PartyRole Role, T Card)> picks,
-        Func<PartyRole, T, bool> canHold) where T : struct, Enum
-    {
-        var deals = Orders(cards)
-            .Select(order => seats.Roles.Zip(order).ToDictionary(pair => pair.First, pair => pair.Second))
-            .Where(deal => deal.All(held => canHold(held.Key, held.Value)))
-            .ToList();
-        foreach (var (role, card) in picks)
-            if (deals.Where(deal => deal[role].Equals(card)).ToList() is { Count: > 0 } left) deals = left;
-        return deals[rng.Next(deals.Count)];
-    }
-
-    private static IEnumerable<IReadOnlyList<T>> Orders<T>(IReadOnlyList<T> cards)
-    {
-        if (cards.Count == 0) return [[]];
-        return cards.Distinct().SelectMany(first =>
-        {
-            var rest = cards.ToList();
-            rest.Remove(first);
-            return Orders(rest).Select(order => (IReadOnlyList<T>)[first, .. order]);
-        });
-    }
 }

@@ -69,6 +69,15 @@ public class BossRoomTests
         Assert.That(run.Deaths.Select(death => death.Role), Is.EqualTo(new[] { PartyRole.MeleeDpsA }), run.ToString);
     }
 
+    // Its fight says what such an edge does.
+    [Test]
+    public void AFloorWhoseEdgeDoesntKillLeavesHimAlive()
+    {
+        var run = Play(AssZone.SilkiesRoom, world => world.Events.Add(0.5f, () => TimelineRun.Place(world, PartyRole.MeleeDpsA, 0f, 22f)));
+
+        Assert.That(run.Passed, run.ToString);
+    }
+
     private static float Edge(BossRoom room, Vector2 toward)
     {
         var step = Vector2.Normalize(toward) * 0.1f;

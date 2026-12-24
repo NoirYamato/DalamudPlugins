@@ -28,6 +28,9 @@ public sealed class BossRoom : IZone
     public required Vector3 Origin { get; init; }
     public required IArenaShape Arena { get; init; }
 
+    // False for a floor whose edge does less than kill, which its fight then plays itself.
+    public bool EdgeKills { get; init; } = true;
+
     // The Map sheet's row for the room; null for a duty without maps.
     public uint? Map { get; init; }
 
@@ -51,7 +54,7 @@ public sealed class BossRoom : IZone
 
     public void Run(SimWorld world)
     {
-        world.EnforceArenaBoundary(Arena);
+        if (EdgeKills) world.EnforceArenaBoundary(Arena);
         if (Map is { } map) world.Map.DirectorUpdate(DirectorMap, map);
     }
 }

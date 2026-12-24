@@ -10,6 +10,23 @@ public static class AssZone
     private const uint SavageTerritory = 1076;
     private const int MapEffectSlots = 5;
 
+    public static readonly BossRoom SilkiesRoom = new()
+    {
+        Name = Name,
+        Room = "Silkie",
+        TerritoryId = SavageTerritory,
+        Origin = new Vector3(-335f, 471f, -155f),
+        Arena = new SquareArena(20f),
+        EdgeKills = false,
+        Map = 804,
+        Helpers = 15,
+        MapEffectSlots = MapEffectSlots,
+        // Party finder marks nothing here.
+        WaymarkPresets = [new WaymarkLayout("None", [])],
+    };
+
+    public static readonly IPhase Silkie = new Phase(SilkiesRoom, "", 2, 936);
+
     public static readonly BossRoom GladiatorsRoom = new()
     {
         Name = Name,

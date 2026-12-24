@@ -239,7 +239,8 @@ change:
 - the four-player duties (below): a zone's kind, room and seats on upstream's `IZone`, the party's seats
   (`Core/Game/Party/PartySeats.cs`) through upstream's roster, party, rolls and strat moves, `RectangleArena`,
   `Scenarios/BossRoom.cs`, the menu by kind and duty and the light Role pick in `MainWindow`, and the move between a
-  dungeon's rooms in `RunController`; and their fights, so far Another Sil'dihn Subterrane's Gladiator (below), in `Scenarios/Ass/`;
+  dungeon's rooms in `RunController`; and their fights, so far Another Sil'dihn Subterrane's Silkie and
+  Gladiator (below), in `Scenarios/Ass/`;
 - the spoken lines (below): in upstream's `IInstanceContentDirector` and what stands behind it (`InstanceContentDirector.cs`,
   `InstanceContentDirectorHelper.cs`, `PacketDispatcherPointers.cs`, `MapController.BattleTalk`), a battle talk's
   `BattleTalkStyle` and `NpcYell`, whose print is `NpcYellHelper.cs`; and in multiplayer `BattleTalkPacket`'s style and
@@ -1001,7 +1002,7 @@ says what it puts in place.
   statuses and stacks, the enemies up, where they stand and what they carry, tethers, the floor).
 - They are TOP P1 Omega, P2 Omega-M and Omega-F, P3 Omega Reconfigured, P5 Run: Dynamis and P6 Alpha Omega (the
   Gauntlet), every DSR phase and its Rewind, every TEA phase (Living Liquid with Limit Cut, BJCC, Alexander Prime,
-  Perfect Alexander), every UWU, UCoB, DMU and FRU phase, and ASS's Gladiator.
+  Perfect Alexander), every UWU, UCoB, DMU and FRU phase, and ASS's Silkie and Gladiator.
 - A status carried into a later start runs from when it shows: one an action puts on as its bar releases (a buster's
   vulnerability) from the release (`EnemyAction.ReleasesAfter`), one its hit's effect result shows
   (`atImpact`, UCoB P2's Fire and Ice) from the resolve plus the impact delay. Timed from the hit instead,
@@ -1247,12 +1248,56 @@ helper pool and an arena belong to one room.
 - They are other kinds of instance than every ultimate (InstanceContent type 20 for Criterion, 9 for The Final Verse, 1 for the
   ultimates). `ZoneControl.IsReady` logs what the zone still lacks each time that changes, and a stay's end drops an
   InDeepDungeon condition the reload left up, which would refuse the next start.
+- What their fights share beside upstream's pieces, for any fight: `Scenarios/SeatDeal.cs` (one card for each seat, every
+  deal as likely as the next, picks kept), `Core/Game/Ai/AiLooks.cs` (a strat that looks at its spots again and again sends
+  only the bots that have somewhere to go), `Core/Game/Ai/ClearFloor.cs` (the nearest spot clear of what is about to go off,
+  for safe spots that follow from where things stand) and `Core/EnemyActions/UpToTheTarget.cs` (a charge that stops at its
+  target, DSR's Holy Shield Bash too).
+- `BossRoom.EdgeKills` false is a floor whose edge does less than kill; its fight then plays the edge itself.
 - `Scenarios/EmptyRoom/` is a look at a room before its fight is built: its bosses, a raidwide, a tether, a circle, a cone, a
   shove and an event object at fixed spots, and the party of four. Each goes once its room has a fight.
-- `BossRoomTests`, `BossRoomMoveTests`, `PartySeatsTests`, `RoleListTests` and `EmptyRoomScenarioTests`; the fakes load any zone
+- `BossRoomTests`, `BossRoomMoveTests`, `PartySeatsTests`, `RoleListTests`, `SeatDealTests`, `AiLooksTests`,
+  `ClearFloorTests` and `EmptyRoomScenarioTests`; the fakes load any zone
   at once, so nothing headless shows that the client opens one.
 - In-game checks owed: that both kinds open and the room is loaded round the player, Leave and a start after it, the
   floor's height for casts, markers, bots and event objects, the arena's look, the party list with four, and the menu.
+
+## ASS Silkie
+`Scenarios/Ass/Silkie/`, "Silkie", in `AssZone`'s own room (territory 1076, floor height 471, map 804, BGM 936; each UNVERIFIED
+until seen in game): the whole fight from the pull to the last Total Wash in five parts (`AssSilkieParts`, Start from), on the
+fight's clock from the pull. Savage's ids and timings, the medians of ten public clears. One strat, EU/NA `Party finder`
+(`AssSilkiePartyFinderAi`, https://pastebin.com/htyvm36x). Party-only, no solo or multiplayer; the two soaps after the last
+Total Wash and the enrage aren't played, since no clear lives to see them.
+- Everything goes off by one of three colours (`AssSuds`): green all round but within 5 y, blue in a cross 10 y wide, yellow in
+  four cones on the diagonals of what it comes from. `AssSilkieActions.Soaped` and `Spree` hold each colour's action after a
+  soap and at Soaping Spree, `Places` where each comes from.
+- `AssSilkieState` holds the live fight for the strat: Silkie, her tail and each puff's place and colour. A sweep and a soap
+  give the puffs they go over her colour, the ewers' water takes any off, and a duster leaves its puff with none
+  (`OnActionResolved`), so what goes off at a Spree follows from where the party stood.
+- Her tail goes as its soap's duster goes off, and about 6 s after a Spree's bar starts; at the first Spree she has none, so only
+  the puffs go off there.
+- A soap goes at the marked player and stops there: all four share the line, the marked one at its far end. She lands where they
+  stand 0.9 s later (1.5 s behind a green one, which throws the line 15 y first), and her duster goes off from there. A blue one
+  freezes a player who stands still as it hits, a yellow one leaves Forked Lightning, whose end is a circle round each.
+- A tethered puff jumps 10 y toward its player and turns the way it went, so its cross or cones turn with it; two that land within
+  4 y of each other wipe the party (the distance UNVERIFIED).
+- A mistake that is lived through once gives a Damage Down for 30 s and fails the run, a second in the same moment kills, as at the
+  Gladiator. The purple border kills nobody: it bleeds while stood on and 15 s after, and fails the run too.
+- She follows the tank but for her warps to the middle (30.0, 113.6) and the north (243.0). Her swings (870) come every 3.02 s.
+- The strat gives fixed spots where the board does and otherwise reads the floor (`ClearFloor` over the puffs and her tail as they
+  are), every half second. In the soap's line the three in front stand between her and wherever a marked human stands, and the bots
+  step to and fro as a blue one comes. The last Spree's spots by the north wall have only about 1.4 y to spare, less when a
+  player drew its puff a yalm off.
+- UNVERIFIED besides: when the puffs and the ewers come and leave, what she shows as she warps, that a soap takes all four, that
+  the first two soaps never go at the tank, that the four row layouts seen are all there are, how fast the green soap throws, when
+  the water takes a colour, what Carpet Beater asks of a tank, and that she says nothing (no line is known).
+- Tests: `AssSilkieScenarioTests` (every cast, status and tail at its time, the puffs' colours before each Spree, each later start
+  against the whole fight, one mistake at a time), `AssSilkieStateTests` and the human suite `AssSilkiePartyFinderHumanTests` on
+  `AssSilkieHuman` (every seat, walking or sprinting, up to half a second late, on its spots or a yalm off; every puff it can draw,
+  either end of the rows). It reads the floor with geometry of its own. `HumanSeeds` (6) asks for more. Gate buckets `ass-human`,
+  `ass` and `catalog-ass`.
+- In-game checks owed: the room and its music, her tail's and the puffs' colours, the puffs coming and leaving, their arrows, tethers
+  and jumps, the ewers and their water, the soap's marker, her warps, the purple border, and the statuses' icons.
 
 ## ASS Gladiator
 `Scenarios/Ass/Gladiator/`, "Gladiator of Sil'dih", in `AssZone`'s own room (territory 1076, floor height 521, map 805, BGM 936;

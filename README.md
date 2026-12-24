@@ -79,6 +79,7 @@ All using default NA pf strats unless noted otherwise:
     - P4 Twintania and Nael _EU_ \[LPDU\] Light PF, from Bahamut Prime's favour to both falling (no health)
     - P5 Golden Bahamut _EU_ \[LPDU\] Light PF, from Phoenix's raise to the Morn Afah enrage (no health), the Exaflares among it
 - Another Sil'dihn Subterrane (Criterion), for a party of four
+    - Silkie _EU/NA_ [Party finder](https://pastebin.com/htyvm36x), from the pull to the last Total Wash, on Savage's timings, starting at any of its five parts (no health or enrage)
     - Gladiator of Sil'dih _EU/NA_ [Party finder](https://pastebin.com/htyvm36x), from the pull to his last Flash of Steel, on Savage's timings, starting at any of its six parts (no health or enrage)
 - Criterion and Quantum, for a party of four: being built. For now three empty boss rooms to look round in, Zeless Gah's (Another Sil'dihn Subterrane), Lala's (Another Aloalo Island) and The Final Verse's (Quantum)
 

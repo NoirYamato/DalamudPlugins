@@ -25,7 +25,6 @@ public sealed class AssGladiatorPartyFinderAi : IScenarioAi<AssGladiatorState>
     private const float AtTheWall = 18.75f;
     private const float StandsOnASide = 2f;
     private const float HeadsForASide = 1.5f;
-    private const float AMoveWorthMaking = 0.6f;
 
     private static readonly Vector2 NorthWest = new(-1f, -1f), NorthEast = new(1f, -1f), SouthWest = new(-1f, 1f), SouthEast = new(1f, 1f);
     private static readonly Vector2 PullsHimSouth = new(0f, 5f);
@@ -34,14 +33,14 @@ public sealed class AssGladiatorPartyFinderAi : IScenarioAi<AssGladiatorState>
     private SimWorld world = null!;
     private PhaseClock clock = null!;
     private PhaseMoves moves = null!;
-    private readonly Dictionary<PartyRole, Vector2> sentTo = [];
+    private AiLooks looks = null!;
     private Vector2 humanLeftFrom;
 
     public void Run(AssGladiatorState s, SimWorld w)
     {
         state = s;
         world = w;
-        sentTo.Clear();
+        looks = new AiLooks(world);
         clock = new PhaseClock(world.Events, state.StartsAt);
         moves = new PhaseMoves(new AiManager(world), clock);
 
@@ -92,7 +91,7 @@ public sealed class AssGladiatorPartyFinderAi : IScenarioAi<AssGladiatorState>
     private void SculptorsPassion(float linesUp, float hits)
     {
         moves.Move(linesUp, InALine);
-        for (var look = 1.9f; look < hits - linesUp - 1f; look += 0.5f) clock.Add(linesUp + look, () => Send(InALine()));
+        for (var look = 1.9f; look < hits - linesUp - 1f; look += 0.5f) clock.Add(linesUp + look, () => looks.Send(InALine()));
         moves.Move(hits, AroundHim);
     }
 
@@ -139,7 +138,7 @@ public sealed class AssGladiatorPartyFinderAi : IScenarioAi<AssGladiatorState>
     {
         moves.Move(173.8f, () => AiMove.BySeat(role => Quarter(role) * 5f));
         moves.Move(177.3f, () => AiMove.BySeat(role => CellOf(role) + ClearOfTheFirstLines));
-        for (var look = 178.3f; look < 185.5f; look += 0.6f) clock.Add(look, () => Send(AiMove.BySeat(role => CellOf(role) + ClearOfTheFirstLines)));
+        for (var look = 178.3f; look < 185.5f; look += 0.6f) clock.Add(look, () => looks.Send(AiMove.BySeat(role => CellOf(role) + ClearOfTheFirstLines)));
         moves.Move(186.7f, () => AiMove.BySeat(role => CellOf(role) - ClearOfTheFirstLines));
         moves.Move(189.0f, AroundHim);
     }
@@ -177,9 +176,9 @@ public sealed class AssGladiatorPartyFinderAi : IScenarioAi<AssGladiatorState>
         moves.Move(226.6f, () => AiMove.BySeat(role => Quarter(role)));
         clock.Add(228.2f, () => humanLeftFrom = HumansSpot());
         moves.Move(228.9f, () => OnTheLines(soak: AssLine.Second));
-        for (var look = 229.5f; look < 233f; look += 0.5f) clock.Add(look, () => Send(OnTheLines(soak: AssLine.Second)));
+        for (var look = 229.5f; look < 233f; look += 0.5f) clock.Add(look, () => looks.Send(OnTheLines(soak: AssLine.Second)));
         moves.Move(234.6f, () => OnTheLines(soak: AssLine.First));
-        for (var look = 235.2f; look < 237.2f; look += 0.5f) clock.Add(look, () => Send(OnTheLines(soak: AssLine.First)));
+        for (var look = 235.2f; look < 237.2f; look += 0.5f) clock.Add(look, () => looks.Send(OnTheLines(soak: AssLine.First)));
         moves.Move(238.7f, AroundHim);
     }
 
@@ -222,16 +221,5 @@ public sealed class AssGladiatorPartyFinderAi : IScenarioAi<AssGladiatorState>
         foreach (var place in places)
             if (where(place)) return place;
         return null;
-    }
-
-    private void Send(IAiMove spots)
-    {
-        foreach (var role in world.Party.Seats.Roles)
-        {
-            if (spots[(int)role] is not { } spot || !world.Party.IsBotDriven(role) || world.Party.Living(role) is not { } bot) continue;
-            if (Vector2.Distance(bot.Position.Flat(), spot) < AMoveWorthMaking || sentTo.TryGetValue(role, out var last) && last == spot) continue;
-            sentTo[role] = spot;
-            bot.MoveTo(spot.OnTheFloor(), AiManager.RunSpeed);
-        }
     }
 }
