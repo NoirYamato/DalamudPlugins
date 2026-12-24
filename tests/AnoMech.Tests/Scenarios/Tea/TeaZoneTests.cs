@@ -138,6 +138,7 @@ public class TeaZoneTests
             "Another Sil'dihn Subterrane",
             "Another Mount Rokkon",
             "Another Aloalo Island",
+            "Another Merchant's Tale",
             "The Final Verse (Quantum)",
         }));
     }
