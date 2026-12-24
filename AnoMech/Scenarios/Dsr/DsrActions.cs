@@ -123,14 +123,11 @@ public static class DsrActions
         DeathExplanation = "needs the five who aren't jumping, all in one stack",
     };
 
-    // Neither wheel kills: whoever it catches is pushed and takes a Damage Down.
-    private static readonly IEnemyActionEffect[] WheelEffects =
-        [Damage(), DsrMistakes.DamageDown, Knockback(KnockbackId.GnashAndLashWheel, ignoresKbi: false)];
-
+    // Neither wheel kills: whoever it catches is pushed and takes a Damage Down. Only Lashing Wheel's push reaches the wall.
     public static readonly EnemyAction GnashingWheel = new(ActionId.GnashingWheel)
     {
         Cast = new() { AnimationLock = 3.1f },
-        Effects = WheelEffects,
+        Effects = [Damage(), DsrMistakes.DamageDown, Knockback(KnockbackId.GnashAndLashWheel, ignoresKbi: false)],
         Timing = new() { ImpactDelay = 0.88f },
         DeathExplanation = "inside Gnashing Wheel; get out",
     };
@@ -139,7 +136,7 @@ public static class DsrActions
     {
         Cast = new() { AnimationLock = 3.1f },
         Area = new() { Size = 8f },
-        Effects = WheelEffects,
+        Effects = [Damage(), DsrMistakes.DamageDown, DsrThrows.Throw(KnockbackId.GnashAndLashWheel, StatusId.PushedByLashingWheel, ignoresKbi: false)],
         Timing = new() { ImpactDelay = 0.88f },
         DeathExplanation = "outside Lashing Wheel; get in",
     };
@@ -285,7 +282,7 @@ public static class DsrActions
         Area = new() { CastTypeOverride = CastType.Circle, AdjustTargets = HavingStatus(StatusId.BurningChains) },
         Effects = [Damage(), DsrMistakes.DamageDown, On(AllButTanks, ApplyStatus(StatusId.SearedByHolyChain, 1.5f))],
         Timing = new() { ImpactDelay = 0.87f },
-        DeathExplanation = "Burning Chains held; the knockback has to carry you 34y from your partner",
+        DeathExplanation = "Burning Chains held; they break once you are 30y farther from your partner than when they bound you",
     };
 
     public static readonly EnemyAction HeavensflameHit = new(ActionId.HeavensflameHit)

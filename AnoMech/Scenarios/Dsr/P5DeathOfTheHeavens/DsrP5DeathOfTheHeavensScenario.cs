@@ -260,9 +260,7 @@ public sealed class DsrP5DeathOfTheHeavensScenario : IScenario
         foreach (var pair in markers.GroupBy(e => e.Value))
         {
             var members = pair.Select(e => world.Party.Living(e.Key)).OfType<SimCharacter>().ToList();
-            if (members.Count != 2) continue;
-            world.Tether(members[0], members[1], TetherId.BurningChains, duration: 15f, debuffStatusId: StatusId.BurningChains)
-                .BreaksWhen(t => t.StretchGt(Geometry.ChainsBreakPast));
+            if (members.Count == 2) DsrBurningChains.Bind(world, members[0], members[1]);
         }
     }
 

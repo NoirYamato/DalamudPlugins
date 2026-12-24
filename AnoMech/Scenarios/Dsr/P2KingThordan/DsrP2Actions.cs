@@ -35,7 +35,7 @@ public static class DsrP2Actions
     public static readonly EnemyAction SpiralThrust = new(P2ActionId.SpiralThrust)
     {
         Cast = new() { AnimationLock = 4.1f },
-        Effects = [DsrActions.KillsTheMortal, DsrMistakes.DamageDown, Knockback(P2KnockbackId.SpiralThrust)],
+        Effects = [DsrActions.KillsTheMortal, DsrMistakes.DamageDown, DsrThrows.Throw(P2KnockbackId.SpiralThrust, StatusId.ThrownByASpiralThrust)],
         Timing = new() { ImpactDelay = CastSpec.ActionEffectOffset + 1.61f },
         DeathExplanation = "in a Spiral Thrust; one line through the middle stays clear of all three",
     };
@@ -221,7 +221,7 @@ public static class DsrP2Actions
     {
         Cast = new() { AnimationLock = 1.1f },
         Area = new() { Size = MathF.PI / 3f },
-        Effects = [Damage(), DsrMistakes.DamageDown, Knockback(P2KnockbackId.BroadSwing, ignoresKbi: false)],
+        Effects = [Damage(), DsrMistakes.DamageDown, DsrThrows.Throw(P2KnockbackId.BroadSwing, StatusId.ThrownByABroadSwing, ignoresKbi: false)],
         Timing = new() { ImpactDelay = 0.4f },
         DeathExplanation = "in a Broad Swing; wait behind him, then step to the side he swung first",
     };

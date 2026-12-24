@@ -160,7 +160,7 @@ public class DsrP1TheVaultScenarioTests
             // Planar Imprisonment has no countdown and goes as the prison does.
             Assert.That(gains.Where(r => r["id"] == "2662").Select(Time), Is.EqualTo(Enumerable.Repeat(109.99f, 8)).Within(0.07f));
             Assert.That(run.Rows.Where(r => r["kind"] == "status_lose" && r["id"] == "2662").Select(Time), Is.EqualTo(Enumerable.Repeat(142.50f, 8)).Within(0.07f));
-            // The second Faith Unmoving has everyone 36 y from their partner this late.
+            // The second Faith Unmoving has parted every pair by 30 y more than they were bound at this late.
             Assert.That(run.Rows.Where(r => r["kind"] == "status_lose" && r["id"] == $"{StatusId.BurningChains}").Select(Time),
                 Has.Exactly(8).Items.And.All.InRange(87.05f, 87.5f));
         });
@@ -516,6 +516,19 @@ public class DsrP1TheVaultScenarioTests
     public void AChainHeldThroughTheSecondKnockbackKillsThePair()
     {
         var run = Broken(MeleeDpsA, new Takeover(85f, null), 90f, at: [(85f, p => p.Member(MeleeDpsA)!.AddStatus(1209, 6f))]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.MechanicFailures.Select(f => f.Reason), Has.Some.Contains("Burning Chains"), run.ToString);
+            Assert.That(run.Deaths.Select(d => (d.Role, d.ActionId)), Is.EquivalentTo(new (PartyRole, uint?)[]
+                { (MeleeDpsA, ActionId.HeavensflameHit), (MeleeDpsB, ActionId.HeavensflameHit) }), run.ToString);
+        });
+    }
+
+    // Bound well apart, the pair is thrown the usual 36 y apart and the chain still holds.
+    [Test]
+    public void AChainBoundFartherApartHasToStretchFarther()
+    {
+        var run = Broken(MeleeDpsA, new Takeover(84f, new(-9f, 0f)), 90f, takeovers: [new Takeover(85.5f, new(-2.4f, 0f))]);
         Assert.Multiple(() =>
         {
             Assert.That(run.MechanicFailures.Select(f => f.Reason), Has.Some.Contains("Burning Chains"), run.ToString);

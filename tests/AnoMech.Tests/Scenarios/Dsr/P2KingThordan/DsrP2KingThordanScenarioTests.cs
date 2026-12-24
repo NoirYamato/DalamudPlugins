@@ -421,6 +421,15 @@ public class DsrP2KingThordanScenarioTests
     public void StandingInASpiralThrustKills()
         => Phase(MeleeDpsA).TeleportAt(41.8f, to: new(13f, -13f)).ShouldKill(P2ActionId.SpiralThrust, MeleeDpsA).ShouldKillNoOneElse();
 
+    // Hallowed Ground takes the hit and not the throw.
+    [Test]
+    public void AnInvulnerableTankInASpiralThrustIsThrownOverTheEdge()
+    {
+        var run = Broken(MainTank, new Takeover(41.8f, new(13f, -13f)), 45f, at: [(41.9f, p => p.Member(MainTank)!.AddStatus(82, 10f))]);
+        Assert.That(run.Deaths.Select(d => (d.Role, d.Cause)), Has.One.Items.And.All.Matches<(PartyRole Role, string Cause)>(
+            d => d.Role == MainTank && d.Cause.Contains("thrown into the wall by a Spiral Thrust")), run.ToString);
+    }
+
     // Out of Lightning Storm's way by then: only the ring reaches there. The first of them comes while the storm's hit still
     // tells, which only a tank lives through.
     [Test]
@@ -831,6 +840,7 @@ public class DsrP2KingThordanScenarioTests
             Assert.That(run.MechanicFailures.Select(f => f.Reason), Has.Some.Contains("Broad Swing"), run.ToString);
             Assert.That(run.Deaths.Select(d => d.Role), stays ? Is.Empty : Is.EqualTo(new[] { CasterDps }), run.ToString);
             if (stays) Assert.That(held, Has.Member(StatusId.DamageDown));
+            else Assert.That(run.Deaths.Select(d => d.Cause), Has.All.Contains("thrown into the wall by a Broad Swing"));
             Assert.That(Vector2.Distance(from, ends), Is.GreaterThan(10f));
         });
     }

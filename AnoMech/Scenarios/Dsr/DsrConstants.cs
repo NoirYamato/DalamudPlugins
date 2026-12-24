@@ -22,8 +22,6 @@ public static class DsrConstants
         public const float ArenaHalfWidth = 22f;
         public const float P5EyeRadius = 40f;
         public const float FaithUnmovingPush = 16f;
-        // UNVERIFIED: only bounded; a chain holds at 33.5y and is gone by 34.5y.
-        public const float ChainsBreakPast = 34f;
     }
 
     // The floor's Map row. UNVERIFIED: P7's.
@@ -259,6 +257,9 @@ public static class DsrConstants
         public const ushort ThrownByExecution = SimOnlyStatus.First + 3;
         public const ushort ThrownByAMirageDive = SimOnlyStatus.First + 4;
         public const ushort PushedByFaithUnmoving = SimOnlyStatus.First + 5;
+        public const ushort ThrownByASpiralThrust = SimOnlyStatus.First + 6;
+        public const ushort ThrownByABroadSwing = SimOnlyStatus.First + 7;
+        public const ushort PushedByLashingWheel = SimOnlyStatus.First + 8;
         // Held between Holy Chain and Heavensflame, which together kill.
         public const ushort SearedByHolyChain = SimOnlyStatus.First + 10;
         // Held by whoever a hit has left too low for another like it.

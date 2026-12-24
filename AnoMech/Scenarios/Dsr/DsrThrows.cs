@@ -21,6 +21,9 @@ internal static class DsrThrows
         [StatusId.ThrownByAMirageDive] = "thrown into the wall by a Mirage Dive on someone else; keep clear of whoever it goes at",
         [StatusId.PushedByFaithUnmoving] =
             "Faith Unmoving pushes 16y from Ser Grinnaux; stand close to him with that much floor behind you, or press Arm's Length or Surecast",
+        [StatusId.ThrownByASpiralThrust] = "thrown into the wall by a Spiral Thrust; one line through the middle stays clear of all three",
+        [StatusId.ThrownByABroadSwing] = "thrown into the wall by a Broad Swing; wait behind him, then step to the side he swung first",
+        [StatusId.PushedByLashingWheel] = "pushed into the wall by Lashing Wheel; stand close to Nidhogg for it",
     };
 
     // `ignoresKbi` as Knockback's.

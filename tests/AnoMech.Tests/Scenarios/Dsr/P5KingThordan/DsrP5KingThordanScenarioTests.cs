@@ -502,6 +502,19 @@ public class DsrP5KingThordanScenarioTests
         });
     }
 
+    // Bound well apart, the pair is thrown the usual 36 y apart and the chain still holds.
+    [Test]
+    public void AChainBoundFartherApartHasToStretchFarther()
+    {
+        var run = Broken(Part.Doom, MeleeDpsB, until: 122.6f, moves: [(118f, new(0f, -11f), null), (118.5f, new(0f, -2.1f), 1.5f)]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.MechanicFailures.Select(failure => failure.Reason), Has.Some.StartsWith("H2, M2: Burning Chains"), run.ToString);
+            Assert.That(run.Deaths.Select(death => (death.Role, death.ActionId)), Is.EquivalentTo(new (PartyRole, uint?)[]
+                { (MeleeDpsB, ActionId.HeavensflameHit), (ShieldHealer, ActionId.HeavensflameHit) }), run.ToString);
+        });
+    }
+
     // ---- mistakes that cost a Damage Down and no life
 
     [Test]

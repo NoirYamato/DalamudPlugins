@@ -1897,6 +1897,9 @@ that is multiplayer. The rest are party-only, no solo.
   (-11, 0), the slow, and `TheKnightsComeAndGo`), `DsrBrightwings` (one a run, handed `OnStatusLost`: Charibert's four
   cuts, the Skyblind puddles, a second cut within 17.96 s killing, and `CutAlready` for a later start),
   `DsrBrightwingsLpdu` (the pairs' baits) and `DsrHaurchefant` (Zephirin, the spear, and `heldUp`, asked as it lands).
+- P1's and P5's Burning Chains are one (`DsrBurningChains`). A chain has no one length: it breaks once its pair stands
+  30 y farther apart than when it bound them. Two pushed 16 y opposite ways gain 32, so the push alone does it; two
+  pushed askew, or bound far apart and then stepping in, have to walk on.
 - `DsrActions` holds what more than one phase casts: Thordan's swing, his Mights, Heavenly Heel, Ancient Quaga, the
   bash, the Bladedance, Faith Unmoving, `Buster` (the share "Require tank mitigation" asks, only of a tank's seat on a
   tank's job, a peer's too) and `SwingPastTheTanks` (why a boss's swing went at anyone else: both tanks are down).
@@ -1916,13 +1919,15 @@ that is multiplayer. The rest are party-only, no solo.
   at a time, each later start against the whole run of its seed), some with a `StateTests` for the rolls, and the
   human suite `Dsr<phase>LpduHumanTests`: a human in every seat, up to half a second late, on its spots or a yalm off,
   with the choices its section names. Change bot movement only with that one green. `HumanSeeds` asks for more seeds
-  than the 4 it plays (6 in P4 and P5). The shared pieces have `DsrBrightwingsTests`, `DsrKnightsTests`,
-  `DsrZoneTests`, `DsrActionsTests` and `DsrSettingsTests`; `SpokenLinesTests` holds every line.
+  than the 4 it plays (6 in P4 and P5). The shared pieces have `DsrBrightwingsTests`, `DsrBurningChainsTests`,
+  `DsrKnightsTests`, `DsrZoneTests`, `DsrActionsTests` and `DsrSettingsTests`; `SpokenLinesTests` holds every line.
 - Soak: `ScenarioCatalogTests` with `Name~Reprise` is the whole fight; one phase by `Name~Adelphel` (P1), `~Nidhogg`
   (P3 and P6), `~Eyes`, `~Rewind`, `~Thordan` (P2, P5 and P7), `~Hraesvelgr` (P6) or `~Dragon-king` (P7). Later
   starts: `StartFromTests` with the same words and `StartFromSeeds`.
 - UNVERIFIED in more than one phase, with what settles it:
-  - Burning Chains break past 34 y (P1, P5): a chain holds at 33.5 and is gone by 34.5. A try in game between them.
+  - Burning Chains' 30 y (P1, P5), good to about a yalm. The logs fit no fixed length: pairs bound 3 y apart were free
+    and at rest 36 y apart, pairs bound 6 y apart still chained at 37. In game: a pair bound close and one bound
+    10 y apart, each walked out slowly.
   - P7's minimap row, 765 as P2's and P5's: a log that reaches P7.
   - That the client's bars follow `ShowHealth`, and which lines are voiced (all are sent as chat lines and boxes; the
     voice ids of P5's two shouts, 8201185 and 8201187, are unheard): in game.
@@ -1952,8 +1957,8 @@ the off tank Ser Adelphel, as the Strats post has it (the older toolbox plan has
   the diagonal between his first dash's wall and the one opposite his own is safe throughout, 12.6 to 18.4 y out.
   Execution goes at his target and throws bystanders 50 y.
 - Heavensflame (77.6 to 97): one of 48 equal deals (circle two DPS, triangle a healer and a DPS, square a tank and a
-  DPS, cross a tank and a healer). The second Faith Unmoving moves everyone and breaks the chains; a pair still
-  chained at 87.83 takes Holy Chain, which with its Heavensflame kills both.
+  DPS, cross a tank and a healer). The chains bind each pair at 84.73 and the second Faith Unmoving moves everyone and
+  breaks them; a pair still chained at 87.83 takes Holy Chain, which with its Heavensflame kills both.
 - The last raidwide: with no health the knights fall at 104.7 and 105.9 in a rolled order.
 - Interrupts (`DsrP1Interrupts`): a human presses its own Interject or Head Graze, aimed at Adelphel; a bot, or a seat
   another player holds, is pressed for by the strat. A heal nobody stops only says so. `CastSpec.Interruptible` marks

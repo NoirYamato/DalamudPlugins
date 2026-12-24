@@ -182,6 +182,10 @@ public class DsrP3NidhoggScenarioTests
         => Assert.That(ToTheWall(RegenHealer, new Takeover(54.2f, new(-7.2f, -1.5f))), Does.Contain("clipped by someone else's jump"));
 
     [Test]
+    public void CaughtFarOutByLashingWheelIsPushedIntoTheWallAndToldOfIt()
+        => Assert.That(ToTheWall(ShieldHealer, new Takeover(36.6f, new(0f, -15f))), Does.Contain("pushed into the wall by Lashing Wheel"));
+
+    [Test]
     public void AWalkOverTheEdgeIsNotPutDownToAJump()
         => Assert.That(ToTheWall(RegenHealer, new Takeover(54.2f, new(-25f, 0f))), Does.Contain("Went past the arena's edge").And.Not.Contain("jump"));
 

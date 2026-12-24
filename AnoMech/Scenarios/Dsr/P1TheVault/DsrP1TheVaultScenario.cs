@@ -362,10 +362,9 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
         => clock.Add(at, () => adelphel?.Cast(DsrP1Actions.HoliestHallowing, grinnaux));
 
     private const float ChainsAfterMarkers = 4.01f;
-    private const float ChainsLast = 15f;
 
-    // Four pairs by marker, chained until 34 y part them: the knockback does it. A pair still chained takes Holy Chain
-    // right before everyone's Heavensflame.
+    // Four pairs by marker, chained until the knockback has parted them. A pair still chained takes Holy Chain right before
+    // everyone's Heavensflame.
     private void ChainsAndHeavensflame()
     {
         clock.Add(80.72f, () =>
@@ -378,9 +377,7 @@ public sealed partial class DsrP1TheVaultScenario : IScenario, IStartsFromAPart
         clock.Add(80.72f + ChainsAfterMarkers, () =>
         {
             foreach (var pair in world.Party.ActiveMembers().GroupBy(member => state.Markers[((ISimPartyMember)member).Role]).Select(pair => pair.ToList()))
-                if (pair.Count == 2)
-                    world.Tether(pair[0], pair[1], TetherId.BurningChains, ChainsLast, StatusId.BurningChains)
-                        .BreaksWhen(chain => chain.StretchGt(Geometry.ChainsBreakPast));
+                if (pair.Count == 2) DsrBurningChains.Bind(world, pair[0], pair[1]);
         });
         clock.Add(87.83f, () =>
         {
