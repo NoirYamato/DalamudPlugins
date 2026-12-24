@@ -128,8 +128,9 @@ public sealed class DsrP6NidhoggHraesvelgrSettingsWindow
             "Both: the tanks share an orb from each. One: that dragon breathes straight ahead and the other's tank takes a blast away from everyone.");
 
     private void Tether(string turn, PerRoleSetting<DsrP6Breath> setting)
-        => SettingsGrid.PlayerRadios("tether:", $"##dsrp6tether{turn}", setting, editingSeat, Enum.GetValues<DsrP6Breath>(), ["Fire", "Ice"],
-            "Fire from Nidhogg, ice from Hraesvelgr. Tanks get neither.");
+        => DsrSettings.NeverOnATank("tether:", setting, editingSeat,
+            () => SettingsGrid.PlayerRadios("tether:", $"##dsrp6tether{turn}", setting, editingSeat, Enum.GetValues<DsrP6Breath>(), ["Fire", "Ice"],
+                "Fire from Nidhogg, ice from Hraesvelgr."));
 
     private void Flame()
         => SettingsGrid.PlayerRadios("flames:", "##dsrp6flame", Overrides.Flame, editingSeat, Enum.GetValues<WrothFlame>(), ["Spreading", "Entangled", "None"]);

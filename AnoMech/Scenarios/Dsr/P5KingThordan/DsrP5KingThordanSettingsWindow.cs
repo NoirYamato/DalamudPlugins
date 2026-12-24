@@ -129,9 +129,8 @@ public sealed class DsrP5KingThordanSettingsWindow
         return changed ? (T)Enum.ToObject(typeof(T), index) : current;
     }
 
-    private void ResetAll()
+    internal void ResetAll()
     {
-        Overrides.StartFrom = null;
         Overrides.Vedrfolnir = null;
         Overrides.GrinnauxNearVedrfolnir = null;
         Overrides.Darkscale = null;

@@ -7,18 +7,18 @@ public sealed class DsrP2KingThordanSettingsWindow
 {
     private static readonly string[] PartLabels =
         ["The pull", "Strength of the Ward", "Skyward Leap", "Quaga and Heavenly Heel", "Sanctity of the Ward", "Prey and comets", "Ultimate End"];
-    private static readonly string[] LineLabels = ["Random", "North and south", "Northeast and southwest", "East and west", "Northwest and southeast"];
-    private static readonly string[] CardinalLabels = ["Random", "North", "East", "South", "West"];
+    private static readonly string[] LineLabels = ["Auto", "North and south", "Northeast and southwest", "East and west", "Northwest and southeast"];
+    private static readonly string[] CardinalLabels = ["Auto", "North", "East", "South", "West"];
     private static readonly string[] DirectionLabels =
-        ["Random", "North", "Northeast", "East", "Southeast", "South", "Southwest", "West", "Northwest"];
-    private static readonly string[] CornerLabels = ["Random", "Northeast", "Southeast", "Southwest", "Northwest"];
+        ["Auto", "North", "Northeast", "East", "Southeast", "South", "Southwest", "West", "Northwest"];
+    private static readonly string[] CornerLabels = ["Auto", "Northeast", "Southeast", "Southwest", "Northwest"];
     private static readonly string[] EyeLabels =
-        ["Random", "90° clockwise", "135° clockwise", "Opposite", "135° counter-clockwise", "90° counter-clockwise"];
-    private static readonly string[] TurnLabels = ["Random", "Clockwise", "Counter-clockwise"];
-    private static readonly string[] BladedanceLabels = ["Random", "Short: 3 and 4 hits", "Long: 6 and 6 hits"];
-    private static readonly string[] PreyLabels = ["Random", "Supports", "DPS"];
-    private static readonly string[] TowerLabels = ["Random", "6 outer, 2 inner", "5 outer, 3 inner"];
-    private static readonly string[] SwingLabels = ["Random", "His right first", "His left first"];
+        ["Auto", "90° clockwise", "135° clockwise", "Opposite", "135° counter-clockwise", "90° counter-clockwise"];
+    private static readonly string[] TurnLabels = ["Auto", "Clockwise", "Counter-clockwise"];
+    private static readonly string[] BladedanceLabels = ["Auto", "Short: 3 and 4 hits", "Long: 6 and 6 hits"];
+    private static readonly string[] PreyLabels = ["Auto", "Supports", "DPS"];
+    private static readonly string[] TowerLabels = ["Auto", "6 outer, 2 inner", "5 outer, 3 inner"];
+    private static readonly string[] SwingLabels = ["Auto", "His right first", "His left first"];
 
     public DsrP2KingThordanStateOverrides Overrides { get; } = new();
 
@@ -31,7 +31,7 @@ public sealed class DsrP2KingThordanSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Random"))
+        if (ImGui.Button("Auto"))
         {
             ResetFight();
             if (solo) ResetMine();
@@ -78,7 +78,7 @@ public sealed class DsrP2KingThordanSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Random"))
+        if (ImGui.Button("Auto"))
         {
             Overrides.Leap.Clear();
             Overrides.Sword.Clear();
@@ -129,26 +129,17 @@ public sealed class DsrP2KingThordanSettingsWindow
     }
 
     private void DrawLeap()
-    {
-        PartyRole? seat = PerRole.SeatsActive ? editingSeat : SettingsGrid.YourSeat();
-        if (seat is not { } tank || !tank.IsTank())
-        {
-            SettingsGrid.PlayerRadios("Skyward Leap:", "##dsrp2myleap", Overrides.Leap, editingSeat, [true, false], ["Marked", "Not marked"], unset: "Random");
-            return;
-        }
-        SettingsGrid.PlayerRow("Skyward Leap:");
-        if (Overrides.Leap.Effective(editingSeat) is not null) Overrides.Leap.Set(editingSeat, null);
-        ImGui.TextDisabled("Never on a tank");
-    }
+        => DsrSettings.NeverOnATank("Skyward Leap:", Overrides.Leap, editingSeat,
+            () => SettingsGrid.PlayerRadios("Skyward Leap:", "##dsrp2myleap", Overrides.Leap, editingSeat, [true, false], ["Marked", "Not marked"]));
 
     private void DrawSword()
         => SettingsGrid.PlayerRadios("sword:", "##dsrp2sword", Overrides.Sword, editingSeat,
-            [DsrP2Sword.None, DsrP2Sword.First, DsrP2Sword.Second], ["None", "First", "Second"], unset: "Random");
+            [DsrP2Sword.None, DsrP2Sword.First, DsrP2Sword.Second], ["None", "First", "Second"]);
 
     private void DrawPrey()
-        => SettingsGrid.PlayerRadios("Prey:", "##dsrp2myprey", Overrides.Prey, editingSeat, [true, false], ["Yes", "No"], unset: "Random");
+        => SettingsGrid.PlayerRadios("Prey:", "##dsrp2myprey", Overrides.Prey, editingSeat, [true, false], ["Yes", "No"]);
 
     private void DrawQuadrant()
         => SettingsGrid.PlayerRadios("quadrant's outer towers:", "##dsrp2quadrant", Overrides.Quadrant, editingSeat,
-            [DsrP2QuadrantTowers.One, DsrP2QuadrantTowers.Two], ["One", "Two"], unset: "Random");
+            [DsrP2QuadrantTowers.One, DsrP2QuadrantTowers.Two], ["One", "Two"]);
 }

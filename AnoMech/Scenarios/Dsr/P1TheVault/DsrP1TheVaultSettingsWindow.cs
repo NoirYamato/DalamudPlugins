@@ -10,10 +10,10 @@ public sealed class DsrP1TheVaultSettingsWindow
 {
     private static readonly string[] PartLabels =
         ["The pull", "Hyperdimensional Slash", "Knockback and Shining Blade", "Heavensflame", "The last raidwide", "Pure of Heart"];
-    private static readonly string[] WallLabels = ["Random", "North", "East", "South", "West"];
-    private static readonly string[] DashLabels = ["Random", "Clockwise", "Counter-clockwise"];
-    private static readonly string[] DimensionLabels = ["Random", "Empty Dimension", "Full Dimension"];
-    private static readonly string[] KnightLabels = ["Random", "Ser Adelphel", "Ser Grinnaux"];
+    private static readonly string[] WallLabels = ["Auto", "North", "East", "South", "West"];
+    private static readonly string[] DashLabels = ["Auto", "Clockwise", "Counter-clockwise"];
+    private static readonly string[] DimensionLabels = ["Auto", "Empty Dimension", "Full Dimension"];
+    private static readonly string[] KnightLabels = ["Auto", "Ser Adelphel", "Ser Grinnaux"];
 
     public DsrP1TheVaultStateOverrides Overrides { get; } = new();
 
@@ -26,7 +26,7 @@ public sealed class DsrP1TheVaultSettingsWindow
     public void Draw()
     {
         var solo = !PerRole.SeatsActive;
-        if (ImGui.Button("Random"))
+        if (ImGui.Button("Auto"))
         {
             ResetFight();
             if (solo) ResetMine();
@@ -58,7 +58,7 @@ public sealed class DsrP1TheVaultSettingsWindow
 
     public void DrawPerPlayer()
     {
-        if (ImGui.Button("Random"))
+        if (ImGui.Button("Auto"))
         {
             Overrides.FirstBeams.Clear();
             Overrides.Marker.Clear();
@@ -93,14 +93,14 @@ public sealed class DsrP1TheVaultSettingsWindow
     }
 
     private void DrawFirstBeams()
-        => SettingsGrid.PlayerRadios("slash line:", "##dsrp1beam", Overrides.FirstBeams, editingSeat, [true, false], ["First set", "Second set"], unset: "Random");
+        => SettingsGrid.PlayerRadios("slash line:", "##dsrp1beam", Overrides.FirstBeams, editingSeat, [true, false], ["First set", "Second set"]);
 
     // Only the markers the seat's role can be given.
     private void DrawMarker()
     {
         var offered = Offered(PerRole.SeatsActive ? editingSeat : SettingsGrid.YourSeat());
         SettingsGrid.PlayerRadios("marker:", "##dsrp1marker", Overrides.Marker, editingSeat, offered,
-            [.. offered.Select(marker => marker.ToString())], unset: "Random");
+            [.. offered.Select(marker => marker.ToString())]);
     }
 
     internal static IReadOnlyList<PlaystationMarker> Offered(PartyRole? seat)

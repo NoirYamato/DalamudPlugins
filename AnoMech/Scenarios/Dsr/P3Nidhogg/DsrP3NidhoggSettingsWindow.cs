@@ -62,9 +62,8 @@ public sealed class DsrP3NidhoggSettingsWindow
         SettingsGrid.PlayerRadios("jump:", "##dsrp3jump", Overrides.Jump, editingSeat, [JumpKind.High, JumpKind.Forward, JumpKind.Backward], ["High Jump", "Up arrow", "Down arrow"]);
     }
 
-    private void ResetAll()
+    internal void ResetAll()
     {
-        Overrides.StartFrom = null;
         Overrides.ArrowPattern = null;
         Overrides.FirstOutFirst = null;
         Overrides.SecondOutFirst = null;

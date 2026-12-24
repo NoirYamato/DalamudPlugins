@@ -81,9 +81,8 @@ public sealed class DsrP4EyesSettingsWindow
     }
 
     // Solo's own chain is reset by its button; a host's seats are kept apart.
-    private void ResetAll()
+    internal void ResetAll()
     {
-        Overrides.StartFrom = null;
         Overrides.MarkedForFriendship = null;
         Overrides.TradesBeforeTheOrbs = null;
         Overrides.FirstDive = null;
