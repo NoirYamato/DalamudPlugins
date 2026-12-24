@@ -23,6 +23,7 @@ using AnoMech.Scenarios.Tea.P1LivingLiquid;
 using AnoMech.Scenarios.Tea.P2Bjcc;
 using AnoMech.Scenarios.Tea.P3AlexanderPrime;
 using AnoMech.Scenarios.Tea.P4PerfectAlexander;
+using AnoMech.Scenarios.Tfv;
 using AnoMech.Scenarios.Top.P1Omega;
 using AnoMech.Scenarios.Top.P2OmegaMF;
 using AnoMech.Scenarios.Top.P3OmegaReconfigured;
@@ -93,6 +94,7 @@ public class StartFromTests
         typeof(AmrShishioScenario),
         typeof(AmrGoraiScenario),
         typeof(AmrMokoScenario),
+        typeof(TfvScenario),
     ];
 
     [Test]

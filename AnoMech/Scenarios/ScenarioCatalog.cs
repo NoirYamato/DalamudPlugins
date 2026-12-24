@@ -23,6 +23,7 @@ using AnoMech.Scenarios.Fru.P5Pandora;
 using AnoMech.Scenarios.Tea.P1LivingLiquid;
 using AnoMech.Scenarios.Tea.P2Bjcc;
 using AnoMech.Scenarios.Tea.P3AlexanderPrime;
+using AnoMech.Scenarios.Tfv;
 using AnoMech.Scenarios.Top.P1Omega;
 using AnoMech.Scenarios.Top.P2OmegaMF;
 using AnoMech.Scenarios.Top.P3OmegaReconfigured;
@@ -146,6 +147,6 @@ public sealed class ScenarioCatalog
         new AmrGoraiScenario(),
         new AmrMokoScenario(),
         new LalaRoomScenario(),
-        new FinalVerseRoomScenario(),
+        new TfvScenario(),
     ]);
 }

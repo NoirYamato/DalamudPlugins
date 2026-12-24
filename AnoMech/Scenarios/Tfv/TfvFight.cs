@@ -1,0 +1,121 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using AnoMech.Core.EnemyActions;
+using AnoMech.Core.Game;
+using AnoMech.Core.Game.Party;
+using AnoMech.Core.SimObjects;
+using static AnoMech.Scenarios.Tfv.TfvConstants;
+
+namespace AnoMech.Scenarios.Tfv;
+
+// What every piece of the fight plays on: the run's world and clock, both bosses, and what the pieces read of each other.
+internal sealed class TfvFight
+{
+    private const float BarsHoldHim = 1.1f;
+    // Forty offerings are five of these by eight, four on the one and one on the other.
+    private static readonly ushort[] GriefsOfferings = [StatusId.DarkDamageUp, StatusId.PhysicalDamageUp, StatusId.FireDamageUp, StatusId.HpBoost];
+    private static readonly ushort[] EatersOfferings = [StatusId.LightDamageUp];
+
+    public SimWorld World { get; }
+    public PhaseClock Clock { get; }
+    public TfvState State { get; }
+    public Mistakes Mistakes { get; }
+    public SimEnemy? Grief { get; }
+    public SimEnemy? Eater { get; }
+
+    public TfvVengeance Vengeance { get; }
+    public TfvBinds Binds { get; }
+    public TfvBlaze Blaze { get; }
+    public TfvBounds Bounds { get; }
+    public TfvRings Rings { get; }
+    public TfvTowers Towers { get; }
+    public TfvCombos Combos { get; }
+    public TfvChains Chains { get; }
+    public TfvSpinelash Spinelash { get; }
+    // The strat's, when bots play.
+    public TfvWalker? Walker { get; set; }
+    private readonly TfvSwings swings;
+    private readonly TfvHealth health;
+
+    public TfvFight(SimWorld world, PhaseClock clock, TfvState state)
+    {
+        World = world;
+        Clock = clock;
+        State = state;
+        Mistakes = new Mistakes(world, StatusId.DamageDown, TfvActions.DamageDownLasts);
+        Grief = Spawn(BNpcBaseId.EminentGrief, BNpcNameId.EminentGrief, Geometry.Grief, GriefsOfferings);
+        Eater = Spawn(BNpcBaseId.DevouredEater, BNpcNameId.DevouredEater, Geometry.Eater, EatersOfferings);
+        Vengeance = new TfvVengeance(world);
+        Binds = new TfvBinds(world);
+        Blaze = new TfvBlaze(this);
+        Bounds = new TfvBounds(this);
+        Rings = new TfvRings(this);
+        Towers = new TfvTowers(this);
+        Combos = new TfvCombos(this);
+        Chains = new TfvChains(this);
+        Spinelash = new TfvSpinelash(this);
+        swings = new TfvSwings(this);
+        health = new TfvHealth(this);
+        swings.Play();
+    }
+
+    public void Tick()
+    {
+        Vengeance.Tick();
+        Bounds.Tick();
+        Towers.Tick();
+        Combos.Tick();
+        Spinelash.Tick();
+        Binds.Tick();
+        health.Tick();
+        Walker?.Tick();
+        Mistakes.Tick();
+    }
+
+    // Hits that leave no Damage Down on whoever lives through them.
+    private static readonly HashSet<uint> LeaveNoDamageDown = [ActionId.FirePuddle, ActionId.BoundsIcicle];
+
+    public void Hear(ActionResolved resolved)
+    {
+        Spinelash.Hear(resolved);
+        if (LeaveNoDamageDown.Contains(resolved.Action.ActionId) && resolved.Hits.Except(resolved.Killed).ToList() is { Count: > 0 } living)
+            Mistakes.Tell(living, resolved.Action.DeathExplanation!);
+    }
+
+    public void Hear(StatusAdded added)
+    {
+        Mistakes.Hear(added);
+        Combos.Hear(added);
+    }
+
+    public void Hear(StatusLost lost) => Vengeance.Hear(lost);
+
+    public void Hear(TetherEnded ended) => Chains.Hear(ended);
+
+    // Whether a member can't, or must not, take a step.
+    public bool Holds(SimCharacter member) => Binds.Holds(member) || Combos.Condemns(member);
+
+    private SimEnemy? Spawn(uint baseId, uint nameId, Vector2 stands, ushort[] offerings) => World.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: baseId, NameId: nameId,
+        Level: Level, Targetable: true, Placement: FacingSouth(stands), Statuses: [.. offerings.Select(status => new SpawnStatus(status, StacksOfAnOffering))]));
+
+    public static Placement FacingSouth(Vector2 at) => new(at.OnTheFloor(), 0f);
+
+    public float Now => Clock.Now;
+
+    public IEnumerable<PartyRole> Seats => World.Party.Seats.Roles;
+
+    public IEnumerable<(PartyRole Role, SimCharacter Member)> Living =>
+        Seats.Select(role => (role, World.Party.Living(role))).Where(seat => seat.Item2 is not null).Select(seat => (seat.role, seat.Item2!));
+
+    public SimCharacter? Tank => World.Party.FirstLiving([PartyRole.MainTank, PartyRole.MeleeDpsA, PartyRole.PhysRangedDps, PartyRole.RegenHealer]);
+
+    // A seat, or whoever still stands in its place.
+    public SimCharacter? OnOrInsteadOf(PartyRole role) => World.Party.Living(role) ?? Living.Select(seat => seat.Member).FirstOrDefault();
+
+    public static bool IsSupport(PartyRole role) => role is PartyRole.MainTank or PartyRole.RegenHealer;
+
+    public void Bar(float at, SimEnemy? boss, uint actionId) => Clock.Add(at, () => boss?.Cast(actionId, animationLock: BarsHoldHim));
+
+    public void HitEveryone(EnemyAction action, Vector2 from) => Grief?.CastFromHelper(action, at: FacingSouth(from));
+}
