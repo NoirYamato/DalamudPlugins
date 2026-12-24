@@ -48,7 +48,10 @@ internal sealed class UmadPlayed
     public List<byte> MapEffects(uint flags) => rows.Where(r => r["kind"] == "map_effect" && r["detail"].EndsWith($"flags=0x{flags:X}", StringComparison.Ordinal))
         .Select(r => byte.Parse(r["id"], CultureInfo.InvariantCulture)).ToList();
 
-    private List<Dictionary<string, string>> Of(string kind, uint id) => rows.Where(r => r["kind"] == kind && r["id"] == $"{id}").ToList();
+    private List<Dictionary<string, string>> Of(string kind, uint id) => rows.Where(r => r["kind"] == kind && r["id"] == $"{id}" && !IsOfAPhaseBefore(r)).ToList();
+
+    // What FightSoFar's stand-ins do, 60 y beneath the floor.
+    private static bool IsOfAPhaseBefore(Dictionary<string, string> row) => row.TryGetValue("y", out var y) && float.Parse(y, CultureInfo.InvariantCulture) < -50f;
 
     public static float Time(Dictionary<string, string> row) => float.Parse(row["t"], CultureInfo.InvariantCulture);
 

@@ -67,7 +67,7 @@ public sealed partial class TopP2OmegaMFScenario : IScenario, IStartsFromAPart
         state.OmegaM = omegaM;
         state.OmegaF = omegaF;
         if (parts.First == TopP2OmegaMFPart.Firewall)
-            new FightSoFar(world, TopP1Constants.OmegaBase) { Throughout = BNpcBaseId.OpticalUnit }.Show([omegaM, omegaF]);
+            TopFightSoFar.After(world, TopFightSoFar.Omega).Show([omegaM, omegaF]);
         if (selectedAi is { } index) ((IScenarioAi<TopP2OmegaMFState>)AiStrats[index]).Run(state, world);
 
         switch (parts.First)

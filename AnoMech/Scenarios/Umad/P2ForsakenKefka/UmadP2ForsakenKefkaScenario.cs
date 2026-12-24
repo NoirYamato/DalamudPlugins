@@ -93,6 +93,8 @@ public sealed class UmadP2ForsakenKefkaScenario : IScenario, IStartsFromAPart
         Trines();
         Wings();
         Leaves();
+        if (state.StartsWith == UmadP2ForsakenKefkaPart.Pull)
+            world.Events.Add(0f, () => new FightSoFar(world, new PhaseBefore(BNpcBaseId.KefkaP3)).Show([kefka]));
     }
 
     public void Tick(float delta, float elapsed)

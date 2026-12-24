@@ -16,8 +16,8 @@ namespace AnoMech.Scenarios.Fru.P3Oracle;
 // The Oracle of Darkness's phase, from Ultimate Relativity to Memory's End: Ultimate Relativity with Shell Crusher,
 // Shockwave Pulsar and Black Halo, Apocalypse with Spirit Taker and Darkest Dance, the second Shockwave Pulsar, then
 // Memory's End, which every clear lives through, and she turns untargetable. Junction and Hell's Judgment before
-// Ultimate Relativity aren't played: a run starts as its cast does. She swings at the main tank between her casts from
-// Shell Crusher to Memory's End.
+// Ultimate Relativity aren't played: a run starts a moment before its cast does. She swings at the main tank between
+// her casts from Shell Crusher to Memory's End.
 public sealed partial class FruP3OracleScenario : IScenario, IStartsFromAPart
 {
     public string Name => "Oracle of Darkness";
@@ -70,6 +70,8 @@ public sealed partial class FruP3OracleScenario : IScenario, IStartsFromAPart
         world.Events.Add(0f, SpawnOracle);
         world.Events.Add(0f, () => autos.HoldUntil(clock.RunTime(FirstSwing)));
         world.Events.Add(0f, PickUpMidPhase);
+        if (state.StartsWith == FruP3OraclePart.UltimateRelativity)
+            world.Events.Add(0f, () => new FightSoFar(world, FruFightSoFar.ThroughTheUsurper).Show([oracle]));
 
         UltimateRelativity();
 

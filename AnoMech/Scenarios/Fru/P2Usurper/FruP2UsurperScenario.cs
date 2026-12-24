@@ -79,7 +79,8 @@ public sealed partial class FruP2UsurperScenario : IScenario, IStartsFromAPart
 
         clock = new PhaseClock(world.Events, state.StartsAt);
         world.Events.Add(0f, SpawnUsurper);
-        if (state.StartsWith != FruP2UsurperPart.Pull) world.Events.Add(0f, PickUpMidPhase);
+        if (state.StartsWith == FruP2UsurperPart.Pull) world.Events.Add(0f, () => new FightSoFar(world, FruFightSoFar.ThroughTheFatebreaker).Show([usurper]));
+        else world.Events.Add(0f, PickUpMidPhase);
 
         clock.Add(0.6f, () => usurper?.SetModelState(4));
         clock.Add(Targetable, () => usurper?.SetTargetable(true));

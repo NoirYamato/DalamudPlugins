@@ -101,6 +101,8 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario : IScenario, IStartsF
         ResetTheLastCauterizes();
 
         SpawnTheDragons();
+        if (state.StartsWith == DsrP6NidhoggHraesvelgrPart.Wyrmsbreath)
+            world.Events.Add(0f, () => new FightSoFar(world, DsrFightSoFar.ThroughTheKingsSecond).Show([nidhogg, hraesvelgr]));
         TheBattleToTheSouth();
         ai = selectedAi is { } index && index < AiStrats.Count ? (IScenarioAi<DsrP6NidhoggHraesvelgrState>)AiStrats[index] : null;
         ai?.Run(state, world);

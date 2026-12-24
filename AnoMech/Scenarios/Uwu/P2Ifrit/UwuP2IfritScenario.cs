@@ -86,6 +86,7 @@ public sealed class UwuP2IfritScenario : IScenario, IStartsFromAPart
         world.Events.Add(0f, () => utils.SpawnArenaFloor());
         world.Events.Add(0f, SpawnIfrit);
         if (state.StartsWith != UwuP2IfritPart.Pull) world.Events.Add(0f, PickUpMidPhase);
+        else world.Events.Add(0f, () => new FightSoFar(world, new PhaseBefore(BNpcBaseId.Garuda) { Leaving = Leaving.Stays }).Show([ifrit]));
         clock.Add(2.93f, () => ifrit?.PlayActionTimeline(ActionTimelineId.WarpEnd));
         clock.Add(5.12f, () => ifrit?.Cast(Actions.CrimsonCyclone));
         clock.Add(5.16f, RadiantPlumes);

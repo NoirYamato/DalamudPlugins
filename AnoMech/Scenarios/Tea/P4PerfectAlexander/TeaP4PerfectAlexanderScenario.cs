@@ -61,8 +61,7 @@ public sealed class TeaP4PerfectAlexanderScenario : IScenario, IStartsFromAPart
         // Before the strat's Run, which reads where he stands.
         fight.Spawn(targetable: parts.First != FinalWord);
         if (parts.First == FinalWord)
-            new FightSoFar(world, TeaP1Constants.P1BNpcBaseId.LivingLiquid) { Fallen = [TeaP3Constants.P3ActorId.AlexanderPrimeBase] }
-                .Show([fight.Alexander.Enemy]);
+            new FightSoFar(world, TeaFightSoFar.LivingLiquid, TeaFightSoFar.AlexanderPrime).Show([fight.Alexander.Enemy]);
         if (parts.First == Beta) fight.Clones.SpawnHidden(P4Geometry.AlphaCloneBearings);
         // Alpha's Calibration leaves slots 4 and 5 off the thaw's states.
         if (parts.First > Alpha) fight.SetsTheFloor(0f, P4MapEffect.AfterACalibration);

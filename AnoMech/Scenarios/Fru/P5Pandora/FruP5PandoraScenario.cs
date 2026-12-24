@@ -90,6 +90,7 @@ public sealed partial class FruP5PandoraScenario : IScenario, IStartsFromAPart
         ai?.Run(state, world);
 
         world.Events.Add(0f, SpawnPandora);
+        if (state.StartsWith == FruP5PandoraPart.Pull) world.Events.Add(0f, () => new FightSoFar(world, FruFightSoFar.ThroughTheOracle).Show([pandora]));
         world.Events.Add(0f, FillTheGaugeAsTheRunStarts);
         foreach (var at in SwingsAt)
         {

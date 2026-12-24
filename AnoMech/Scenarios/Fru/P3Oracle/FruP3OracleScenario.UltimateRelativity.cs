@@ -40,6 +40,10 @@ public sealed partial class FruP3OracleScenario
     {
         clock.Add(24.87f, StopTime);
         clock.Add(24.87f, () => OracleBattleTalk(0xC));
+        // A start here leaves out Hell's Judgment, the cast before it. Whatever follows the fight by her casts counts this one
+        // for that: the same bar, called off as the real one begins.
+        clock.Add(24.8f, () => oracle?.Cast(Actions.UltimateRelativity));
+        clock.Add(24.9f, () => oracle?.CancelCast(CastCancelReason.Silent));
         clock.Add(25.0f, () => oracle?.Cast(Actions.UltimateRelativity));
         clock.Add(29.9f, () => OracleBattleTalk(0xD));
         clock.Add(RelativityAt + AssignAt, AssignDebuffs);

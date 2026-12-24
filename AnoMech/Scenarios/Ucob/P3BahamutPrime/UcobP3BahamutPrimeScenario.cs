@@ -90,6 +90,7 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario, IStartsFromA
     private IScenarioAi<UcobP3BahamutPrimeState>? strat;
     private SimEnemy? bahamut;
     private SimEnemy? nael;
+    private FightSoFar? soFar;
     private SimEnemy? twintania;
     private SimEnemy? geminus;
     private SimEnemy? ragnarok;
@@ -125,7 +126,13 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario, IStartsFromA
         state.Hypernovas = new UcobPuddles(HypernovaPuddle);
         foreach (var slot in new[] { WaymarkSlot.A, WaymarkSlot.B, WaymarkSlot.C })
             state.Neurolinks.Spawn(world, NeurolinksAndDivesWaymarks.First(mark => mark.Slot == slot).Offset);
-        if (state.StartsWith == UcobP3BahamutPrimePart.SeventhUmbralEra) world.Party.LimitBreak.Set(TankPresses.LimitBreak3Bars);
+        soFar = null;
+        if (state.StartsWith == UcobP3BahamutPrimePart.SeventhUmbralEra)
+        {
+            world.Party.LimitBreak.Set(TankPresses.LimitBreak3Bars);
+            soFar = new FightSoFar(world, UcobFightSoFar.Twintania, UcobFightSoFar.Nael with { Beneath = () => nael });
+            world.Events.Add(0f, () => soFar.Show([bahamut]));
+        }
         else world.Events.Add(0f, PickUpMidPhase);
         strat = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<UcobP3BahamutPrimeState>)AiStrats[idx] : null;
         strat?.Run(state, world);
@@ -150,6 +157,7 @@ public sealed partial class UcobP3BahamutPrimeScenario : IScenario, IStartsFromA
         state.Neurolinks.Tick(world);
         state.LiquidHell.Tick(world);
         state.Hypernovas.Tick(world);
+        soFar?.Tick();
         twisters.Tick(world, twintania);
         hatches.Tick(world);
         Swing(delta);

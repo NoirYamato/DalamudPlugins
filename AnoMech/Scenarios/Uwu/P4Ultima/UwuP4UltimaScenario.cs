@@ -94,6 +94,9 @@ public sealed partial class UwuP4UltimaScenario : IScenario, IStartsFromAPart
 
         world.Events.Add(0f, () => arenaFloor = utils.SpawnArenaFloor());
         world.Events.Add(0f, () => SpawnTheBosses(parts.First));
+        if (parts.First is UwuP4Part.BeyondLimits or UwuP4Part.Suppression)
+            world.Events.Add(0f, () => new FightSoFar(world, new PhaseBefore(BNpcBaseId.Garuda) { Leaving = Leaving.Stays }, new PhaseBefore { Again = ifrit })
+                .Show([ultima, titan], spent: [titan]));
         world.Events.Add(0f, GiveThermalLow);
         if (parts.First != UwuP4Part.BeyondLimits) world.Events.Add(0f, () => world.SwitchBgm(UltimasTrack));
         if (selectedAi is { } idx && idx < AiStrats.Count)

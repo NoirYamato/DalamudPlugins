@@ -6,6 +6,8 @@ public static class FruP3Constants
 {
     public static class P3ActionId
     {
+        // The raidwide her phase opens on, without a cast.
+        public const uint Junction = 40226;
         public const uint AutoAttack = 40264;
         public const uint BlackHalo = 40290;
         public const uint MemorysEndCast = 40300;

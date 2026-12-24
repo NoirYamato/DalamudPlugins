@@ -48,10 +48,10 @@ public class FruLinesTests
 
     private static readonly Spoken[] P3 =
     [
-        new(0xC, Oracle, true, 0.87f),
-        new(0xD, Oracle, true, 5.9f),
-        new(0xB, Oracle, true, 96.07f),
-        new(HerAwakeningIsIncomplete, UsurperBattleTalk, false, FruP3OracleScenario.HerAwakeningIsIncompleteAt - 24f),
+        new(0xC, Oracle, true, 2.37f),
+        new(0xD, Oracle, true, 7.4f),
+        new(0xB, Oracle, true, 97.57f),
+        new(HerAwakeningIsIncomplete, UsurperBattleTalk, false, FruP3OracleScenario.HerAwakeningIsIncompleteAt - 22.5f),
     ];
 
     private static readonly Spoken[] P4 =

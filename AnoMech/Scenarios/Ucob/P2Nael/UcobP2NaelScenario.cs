@@ -137,6 +137,7 @@ public sealed class UcobP2NaelScenario : IScenario, IStartsFromAPart
         foreach (var slot in new[] { WaymarkSlot.A, WaymarkSlot.B, WaymarkSlot.C })
             state.Neurolinks.Spawn(world, NeurolinksAndDivesWaymarks.First(mark => mark.Slot == slot).Offset);
         if (state.StartsWith != UcobP2NaelPart.Heavensfall) world.Events.Add(0f, PickUpMidPhase);
+        else world.Events.Add(0f, () => new FightSoFar(world, UcobFightSoFar.Twintania).Show([nael]));
 
         TheOpener();
         Quotes();

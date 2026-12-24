@@ -311,7 +311,8 @@ change:
   memory and Rotate);
 - in upstream's `SimEnemy`, a target or a `SetTargetable` given before the client has the enemy, or the target, goes out
   once it does (Sent before a spawn lands, below);
-- `Core/Game/FightSoFar.cs` (The fight so far, below), what a later phase's start shows of the phases before it;
+- `Core/Game/FightSoFar.cs` and each family's `<Family>FightSoFar.cs` (The fight so far, below), what a later phase's start
+  shows of the phases before it;
 - test support for runs back to back: `FakeFramework` models `RunOnTick` on a clock `FakeGame.Frame` moves,
   `TimelineScenario` takes settings overrides and conflicts, and `tests/AnoMech.Tests/Support/PracticeRun.cs`;
 - `tools/upstream-check.ps1`, a preview of merging an AnoMech ref (below);
@@ -1401,17 +1402,33 @@ clears. One strat, EU/NA `Party finder` (`AssZelessGahPartyFinderAi`, https://pa
 ## The fight so far
 Whatever follows a fight by its actors, a plugin the player runs beside NoirMech, starts at the pull, so it saw nothing in a run
 that starts on a later phase. `Core/Game/FightSoFar.cs` shows it what the phases before would have left (the user's ask,
-2026-12-24): stand-ins for the enemy the pull is on, targetable for half a second and gone, for each boss that fell since, on its
-last point of health, and for one that is there throughout. It then takes up the phase the run starts in.
-- Played from the start of TEA P3 and P4 and of TOP P2, P3 and P4, tried on these two fights first. The phase's own bosses
-  that end the phase before (P3's robots, P2's two Omegas, P3's Omega) show their last point of health with it and are healed.
+2026-12-24, for TEA and TOP first and then for every fight), and it then takes up the phase the run starts in.
+- Each phase before is a `PhaseBefore`: its bosses' stand-ins turn targetable, the pull's for half a second and every later one's
+  for a tenth, do what the phase waits for (`Acts`: a bar called off, an action performed on nobody, a status, a change of
+  targetable), and leave as they did (`Leaving`: gone on the last point of health, dead, or there to the end). Each step sets the
+  next going, so no frame holds two. A fight's phases are its `<Family>FightSoFar.cs`, or in the scenario where there is little
+  to say (UWU, DMU).
+- Which phases wait for what follows from how the fight tells its phases apart: most by a boss gone, some by casts and hits
+  (TEA's Limit Cut, TOP's Blue Screen, DSR's dragons, UCoB's rebirth, FRU's Junction). An `Acts` list is as long as that takes,
+  about 3.5 s at most (DSR P7).
 - The stand-ins have no model, no name and no place on the enemy list, and stand 60 y beneath the floor. The sim reads nothing of
-  them. The one thing that waits for them is TOP P4's Omega, who turns targetable about 0.8 s into the run rather than at once.
-- Not played where it would mislead rather than help: a later part of a phase (Start from), since the follower would count from the
-  phase's start; TEA P2, whose phase opens with Limit Cut, which our P2 leaves out; TOP P5 and P6, which open on what P4 and P5 cast.
-- `FightSoFarTests` holds the order, the health, the leaving and which starts play it.
+  them. A performed action has a hit clip alone for its animation (`ShowsNothing`), so nothing of it is seen or heard. DSR P7 also
+  sends the director's step for the Dragon King, as the fight does.
+- `Again` is the scenario's own actor for a boss the fight sees again (Ifrit in UWU P4), out of reach until its turn; `Second`
+  spawns a boss's own actor only once the client has its stand-in, and `Beneath` keeps the stand-in under it (Kefka in DMU P3,
+  Nael in UCoB P3), since the first of a kind is taken for the boss. The phase's own bosses that end the phase before (TEA P3's
+  robots, TOP P3's two Omegas, TOP P4's Omega, UWU P4's Titan) show their last point of health with it and are healed.
+- Played from every whole phase's own start but the pull's, bar three, and at UWU P4's Suppression, where the fight turns a phase
+  too. The three: TOP P6 (what TOP P5 asks takes longer than Cosmo Memory's bar and a debuff on the party), and FRU P4 and UCoB
+  P4, which open in the middle of a longer phase. DSR P2 needs nothing. A later part of a phase (Start from) shows none of it:
+  the follower would count from the phase's start by the casts of the boss the player is looking at.
+- What it asks of the sim: TOP P4's Omega turns targetable about 1 s into the run rather than at once, and FRU P3 starts 2.5 s
+  before Ultimate Relativity's cast rather than 1, with that bar begun and called off once just before it, in place of Hell's
+  Judgment.
+- `FightSoFarTests` holds the order, the steps, the acts, the health, the leaving and which starts play it.
 - In-game checks owed: that nothing of the stand-ins shows and no key or click targets the one that stands for the half second,
-  that the client counts it as targetable by then, and that `ShowHealth` reaches the client.
+  that the client counts it as targetable by then, that `ShowHealth` reaches the client, that a performed action shows, sounds
+  and logs nothing (UNVERIFIED: the animation taken from the header's own field), and FRU P3's bar.
 
 ## Sent before a spawn lands
 The client has a spawned actor only 2 to 6 frames after its spawn packet, and drops every actor control and cast sent to
@@ -6301,9 +6318,9 @@ scenarios' timelines and rules shifted onto the phase's clock (Ultimate Relativi
 own) and upstream's `FruActions`; the rest, and her swings, are the medians of public FFLogs clears on a clock whose
 25.0 is Ultimate Relativity's cast (cactbot's time less 497.4).
 - Upstream's Ultimate Relativity and Apocalypse drills leave the menu; their files and tests stay.
-- A run starts at Ultimate Relativity's cast (24.0 on the phase's clock), since 0.5.2.20: Junction,
+- A run starts just before Ultimate Relativity's cast (22.5 on the phase's clock, its cast at 25.0), since 0.5.2.20: Junction,
   Hell's Judgment and her dash to the middle before it aren't played. Two parts (`FruP3OracleParts`, Start from,
-  numbered 1 and 2 as remembered settings hold them, 0 having been the pull): Ultimate Relativity (24.0) and
+  numbered 1 and 2 as remembered settings hold them, 0 having been the pull): Ultimate Relativity (22.5) and
   Apocalypse (101.0, after Black Halo). Either start puts her in the middle, targetable on the main tank, and the
   party where the strat's last beat before it sent them (a ring 2 y out on the spread clock for Ultimate
   Relativity); her swings come as they would (Apocalypse's first at 102.33).

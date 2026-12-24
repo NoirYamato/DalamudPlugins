@@ -176,6 +176,8 @@ public sealed partial class DsrP4EyesScenario : IScenario, IStartsFromAPart
     // Nidhogg falls where P3 left him as Estinien, bound between the eyes, and the others come in.
     private void TheCutscene()
     {
+        // Nidhogg's own fall is the cutscene's.
+        world.Events.Add(0f, () => new FightSoFar(world, DsrFightSoFar.ThroughTheKing).Show([]));
         SimEnemy? nidhogg = null;
         clock.Add(-12f, () => nidhogg = DsrActors.Nidhogg.Spawn(world, default));
         clock.Add(-11.6f, () => nidhogg?.Defeat(corpseFadeDelay: 2.2f));

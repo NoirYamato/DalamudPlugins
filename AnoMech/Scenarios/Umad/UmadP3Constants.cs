@@ -5,6 +5,8 @@ public static class UmadP3Constants
 {
     public static class P3ActionId
     {
+        // Kefka's, just before Chaos and Exdeath appear.
+        public const uint DefinitionOfInsanity = 0xBAE2;
         public const uint Max = 0xBAE5;
         public const uint BowelsOfAgony = 0xBAF2;
         // As an element runs out, on its holder.

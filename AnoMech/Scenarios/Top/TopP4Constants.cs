@@ -24,6 +24,8 @@ public static class TopP4Constants
         public const uint WaveCannonBeam = 31614;                   // helper->self, instant, rect 100 x 6; one per player
         public const uint WaveCannonRepeat = 31616;                 // helper->self, 5.3s, rect 100 x 6; down the aimed lines
         public const uint LineStack = 31615;                        // helper->self, instant, rect 100 x 6
+        public const uint BlueScreen = 31611;                       // boss->self, 8s; the end of the phase
+        public const uint BlueScreenHit = 31612;                    // helper->self, 1s, raidwide
     }
 
     // Omega's form: AtStart from his return, then two more, each a little after a line stack and before one of his
