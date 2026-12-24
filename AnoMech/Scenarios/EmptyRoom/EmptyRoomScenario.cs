@@ -53,7 +53,7 @@ public abstract class EmptyRoomScenario(string name, IPhase phase, byte level, u
         Placement: new Placement(boss.Position, 0f)));
 }
 
-public sealed class LalaRoomScenario() : EmptyRoomScenario("Lala", new Phase(AaiZone.Lala, "", 2, 991), 90,
+public sealed class LalaRoomScenario() : EmptyRoomScenario("Lala", AaiZone.Lala, 90,
     raidwide: 35845, new EmptyRoomBoss(0x40DC, 12639, Vector3.Zero));
 
 public sealed class FinalVerseRoomScenario() : EmptyRoomScenario("The Final Verse", new Phase(TfvZone.Instance, "", 171, 0), 100,

@@ -11,5 +11,9 @@ public static class SimOnlyStatus
     // Held by whoever an Enumeration area just counted (Targets.Enumeration).
     public const ushort InEnumeration = 0xFFFF;
 
+    // Held where it stands, beside a status whose sheet row says so in a column the sim doesn't read (AAI Ketuduke's
+    // Bubble Net). A forced move still takes its holder along.
+    public const ushort Held = 0xFFFE;
+
     public static bool Is(ushort statusId) => statusId >= First;
 }

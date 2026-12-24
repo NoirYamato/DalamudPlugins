@@ -101,9 +101,16 @@ public static class EnemyActionEffects
     public static IEnemyActionEffect PushAwayFromLine(float distance, float speed, float? pushDelay = null, bool ignoresKbi = true)
         => new KnockbackEffect((_, _) => (distance, speed), pushDelay, ignoresKbi, source: (ctx, target) => NearestOnLine(ctx.Origin, target.Position));
 
+    // A scripted push the way the action runs (its origin's facing), the same way for every target: a
+    // wind. Survivors only. `pushDelay` and `ignoresKbi` as Knockback's.
+    public static IEnemyActionEffect PushAlong(float distance, float speed, float? pushDelay = null, bool ignoresKbi = true)
+        => new KnockbackEffect((_, _) => (distance, speed), pushDelay, ignoresKbi, source: (ctx, target) => target.Position - Along(ctx.Origin));
+
+    private static Vector3 Along(Placement line) => new(MathF.Sin(line.Rotation), 0f, MathF.Cos(line.Rotation));
+
     private static Vector3 NearestOnLine(Placement line, Vector3 point)
     {
-        var along = new Vector3(MathF.Sin(line.Rotation), 0f, MathF.Cos(line.Rotation));
+        var along = Along(line);
         return line.Position + along * Vector3.Dot(point - line.Position, along);
     }
 
