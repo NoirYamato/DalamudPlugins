@@ -240,7 +240,8 @@ change:
   (`Core/Game/Party/PartySeats.cs`) through upstream's roster, party, rolls and strat moves, `RectangleArena`,
   `Scenarios/BossRoom.cs`, the menu by kind and duty and the light Role pick in `MainWindow`, and the move between a
   dungeon's rooms in `RunController`; and their fights, so far Another Sil'dihn Subterrane's Silkie, Gladiator and
-  Zeless Gah (below), in `Scenarios/Ass/`, and Another Mount Rokkon's Moko (below), in `Scenarios/Amr/`;
+  Zeless Gah (below), in `Scenarios/Ass/`, and Another Mount Rokkon's Shishio, Gorai and Moko
+  (below), in `Scenarios/Amr/`;
 - the spoken lines (below): in upstream's `IInstanceContentDirector` and what stands behind it (`InstanceContentDirector.cs`,
   `InstanceContentDirectorHelper.cs`, `PacketDispatcherPointers.cs`, `MapController.BattleTalk`), a battle talk's
   `BattleTalkStyle` and `NpcYell`, whose print is `NpcYellHelper.cs`; and in multiplayer `BattleTalkPacket`'s style and
@@ -1003,7 +1004,8 @@ says what it puts in place.
   statuses and stacks, the enemies up, where they stand and what they carry, tethers, the floor).
 - They are TOP P1 Omega, P2 Omega-M and Omega-F, P3 Omega Reconfigured, P5 Run: Dynamis and P6 Alpha Omega (the
   Gauntlet), every DSR phase and its Rewind, every TEA phase (Living Liquid with Limit Cut, BJCC, Alexander Prime,
-  Perfect Alexander), every UWU, UCoB, DMU and FRU phase, and ASS's Silkie, Gladiator and Zeless Gah, and AMR's Moko.
+  Perfect Alexander), every UWU, UCoB, DMU and FRU phase, ASS's Silkie, Gladiator and Zeless Gah, and AMR's Shishio,
+  Gorai and Moko.
 - A status carried into a later start runs from when it shows: one an action puts on as its bar releases (a buster's
   vulnerability) from the release (`EnemyAction.ReleasesAfter`), one its hit's effect result shows
   (`atImpact`, UCoB P2's Fire and Ice) from the resolve plus the impact delay. Timed from the hit instead,
@@ -1274,8 +1276,8 @@ helper pool and an arena belong to one room.
 - What their fights share beside upstream's pieces, for any fight: `Scenarios/SeatDeal.cs` (one card for each seat, every deal
   as likely as the next, picks kept), `Core/Game/Ai/AiLooks.cs` (a strat that looks at its spots again and again sends only the
   bots that have somewhere to go), `Core/Game/Ai/ClearFloor.cs` (the nearest spot clear of what is about to go off, for safe
-  spots that follow from where things stand), `Floor.ToTheWall` (how far a rectangle's wall is) and
-  `Core/EnemyActions/UpToTheTarget.cs` (a charge that stops at its target, DSR's Holy Shield Bash too).
+  spots that follow from where things stand), `WalkPlan.cs` beside it (a way past areas that go off one after another, AMR
+  Shishio), `Floor.ToTheWall` (how far a rectangle's wall is) and `Core/EnemyActions/UpToTheTarget.cs` (a charge that stops at its target, DSR's Holy Shield Bash too).
 - `BossRoom.EdgeKills` false is a floor whose edge does less than kill; its fight then plays the edge itself.
 - `Scenarios/EmptyRoom/` is a look at a room before its fight is built: its bosses, a raidwide, a tether, a circle, a cone, a
   shove and an event object at fixed spots, and the party of four. Each goes once its room has a fight.
@@ -1308,7 +1310,8 @@ Total Wash and the enrage aren't played, since no clear lives to see them.
 - A tethered puff jumps 10 y toward its player and turns the way it went, so its cross or cones turn with it; two that land within
   4 y of each other wipe the party (the distance UNVERIFIED).
 - A mistake that is lived through once gives a Damage Down for 30 s and fails the run, a second in the same moment kills, as at the
-  Gladiator. The purple border kills nobody: it bleeds while stood on and 15 s after, and fails the run too.
+  Gladiator. The purple border kills nobody: it bleeds while stood on and 15 s after, and fails the run too. It shows by a map
+  effect (15.5, UNVERIFIED), at once in a later start.
 - She follows the tank but for her warps to the middle (30.0, 113.6) and the north (243.0). Her swings (870) come every 3.02 s.
 - The strat gives fixed spots where the board does and otherwise reads the floor (`ClearFloor` over the puffs and her tail as they
   are), every half second. In the soap's line the three in front stand between her and wherever a marked human stands, and the bots
@@ -1385,7 +1388,7 @@ clears. One strat, EU/NA `Party finder` (`AssZelessGahPartyFinderAi`, https://pa
   with healer and melee with ranged. They line up on the human's bearing.
 - He does not swing while he stands in the middle in the second and the third Brand (99.4 to 109.6, 152.9 to 191).
 - The room's edge burns and doesn't kill (`BossRoom.EdgeKills` false, `TheEdge`). It fails the run, as does every mistake that is
-  lived through (`Scenarios/Mistakes.cs`).
+  lived through (`Scenarios/Mistakes.cs`). It lights by a map effect (16.4, UNVERIFIED), at once in a later start.
 - UNVERIFIED besides what the code marks: the portals' beats and when they come and go, that a wire does nothing until the
   Flames come, how near a touch is, how long a laser and a wire stun, Trespasser's Pyre, Brandfire, the wire failure and Big
   Burst as a whole (no log shows them), where he waits, that the four wire orders seen are all, that either axis can come first in
@@ -1399,6 +1402,83 @@ clears. One strat, EU/NA `Party finder` (`AssZelessGahPartyFinderAi`, https://pa
 - In-game checks owed: the portals and their arrows, the wires' and the rods' colours and numbers, the numbers and Flames over the
   players, the lasers before and after they light, the carries and the stun, the jumps, the cones' and the fonts' omens, the
   edge's Burns, his warps and the room's music.
+
+## AMR Shishio
+`Scenarios/Amr/Shishio/`, "Shishio", in `AmrZone.ShishiosRoom` (territory 1156; UNVERIFIED until seen in game): the whole fight
+from the pull to the last Unnatural Wail in nine parts (`AmrShishioParts`, Start from), on the fight's clock from the pull.
+Savage's ids and timings, the medians of eighteen public clears. Two `Party finder` strats on one base
+(`AmrShishioPartyFinderAi`, the ghosts in its `.Ghosts.cs`): EU (https://raidplan.io/plan/JskbCtbstgovJQu6), the default, and NA
+(https://pastebin.com/wZups8t2). They part at the Wails' spreads and stacks alone. Party-only, no solo or multiplayer; the
+enrage isn't played.
+- Stormcloud Summons: he eats clouds one to three times, and each breath makes what is left wider and adds a line. At the first
+  and the third (`AmrRevel`) a line sets off the clouds within 7 y of it 1.07 s later, those set off whatever is in their reach,
+  and so on. At the second and the fourth (`AmrCrossfire`) each cloud shoots a line at a spot it locks as its bar begins, some at
+  a player.
+- Both, and nothing else yet, are walked by `Core/Game/Ai/WalkPlan.cs`: a way over the floor past areas that go off one after
+  another, worked out backwards over a grid from the last, one plan for every bot. It is made anew as each bar shows, about 25 ms
+  in a debug build.
+- Haunting Cry's thralls leave one square (`AmrThrallSet`), the second always 135 degrees on from the first. A Wail's stack is
+  always on the healer and one of the DPS, never the tank.
+- The ghosts: four, each after its own player at 2 y a second, go off 6 y round themselves eight times, 2.05 s apart, and then
+  two players each need a tower and a corner of their own. The bots plan the whole of it together (`PlanTheRoutes`) and lose
+  nobody. Beside a human they plan again every 0.41 s from where it walks and where a sensible player would go on to, take what
+  tower or corner it leaves and change with each other when one can't be reached. Its ghost and theirs follow walks nobody knows
+  ahead, so about one run in thirty beside the suite's human still loses somebody to a ghost, and the suite lets one in six.
+- Where a player ends is guessed from where it will be as the souls go off, never past that moment: guessed any further ahead, a
+  player walking into its tower read as one on its way through it, and the bots left theirs.
+- A mistake that is lived through once gives a Damage Down for 30 s and fails the run, a second in the same moment kills, as at
+  ASS's bosses (`Scenarios/Mistakes.cs`).
+- The edge shows by a map effect (12.5), and two more make the floor round at a Summons and square again after it
+  (UNVERIFIED, each), at once in a later start.
+- UNVERIFIED besides what the code marks: when the clouds and the thralls come and leave, that the two towers are never opposite
+  each other, what a stack taken alone does, what Splitting Cry asks of a tank, and that he says nothing (no line is known).
+- Tests: `AmrShishioScenarioTests` (every cast and status at its time for both strats, each later start against the whole fight,
+  one mistake at a time), `AmrShishioStateTests`, `WalkPlanTests` and the human suite `AmrShishioPartyFinderHumanTests` on
+  `AmrShishioHuman` (both strats, every seat, walking or sprinting, up to half a second late, on its spots or a yalm off; every
+  order of the Wail, every number of breaths, either soul and either of two towers or corners). At the ghosts it keeps to the wall
+  and is by its own tower or corner as early as players are in the clears. `HumanSeeds` (6) asks for more. Gate buckets
+  `amr-shishio-human`, `amr` and `catalog-amr`.
+- In-game checks owed: the room, its floor's changes and its music, the clouds, the lines and the bolts, his dashes and the
+  rings, which arm a thrall raises, the ghosts and their tethers, the towers, the Wails' statuses' icons, and whether a plan is
+  felt as a hitch.
+
+## AMR Gorai
+`Scenarios/Amr/Gorai/`, "Gorai the Uncaged", in `AmrZone.GoraisRoom` (territory 1156, 40 by 40; UNVERIFIED until seen in game):
+the whole fight from the pull to the last Unenlightenment before the enrage in seven parts (`AmrGoraiParts`, Start from), on the
+fight's clock from the pull. Savage's ids and timings, the medians of ten public clears. Two `Party finder` strats on one base
+(`AmrGoraiPartyFinderAi`, both Reincarnations in its `.Reincarnations.cs`): EU (https://raidplan.io/plan/JskbCtbstgovJQu6), the
+default, and NA (https://pastebin.com/wZups8t2). They part at Fighting Spirits' numbers alone. Party-only, no solo or multiplayer;
+the enrage isn't played.
+- A seal (`AmrSeal`): six rocks in one of four layouts, a red ballad (big rocks, one wide line a flame) or a blue one (rings, two
+  narrow lines), and a stack on two of the four. The two seals never have the same rocks. Each leaves two open corners across from
+  each other, a pair and a stack in each.
+- The first towers (`AmrFirstHand`): a colour and a turn for each, a second tower two turns on in the other colour, and a tether
+  on the two who don't soak, which goes to whoever stands in its way. Its cone leaves the vulnerability a tower kills on, 0.1 s
+  before the towers go off, so a cone over a tower kills. An empty tower wipes, and so does one a hand not due stands in alone.
+- The last towers: half the room is one colour's. Each drops a tower of its first colour on the other half, and takes an inner, a
+  corner and a dropped one on its own, with the walls' lines right behind them (`AmrFlicker`). Two dropped towers within 8 y of
+  each other wipe the party (UNVERIFIED).
+- Fighting Spirits throws everyone 16 y, so EU's number one, by the middle, needs its knockback immunity. He jumps at one to four
+  and the middle, and his cross is turned the way he jumped. Out of one cross and clear of the next is 2.4 s of the 2.6 there are
+  on foot, so a player has to go at once.
+- The set towers and the floor are sent as map effects and the dropped towers as event objects, as the fight does it. The floor
+  changes once the first Unenlightenment's bar is over (14.78, UNVERIFIED), and at once in a later start.
+- The room's edge burns and doesn't kill, as at Zeless Gah's (`BossRoom.EdgeKills` false). It fails the run, as does every mistake
+  that is lived through (`Scenarios/Mistakes.cs`).
+- The bots look where a player goes. At a seal the pairs change corners with it, at Impure Purgation and the last towers they take
+  what it leaves, and at the first towers each takes the tether the player doesn't go to and passes the player's own outside its
+  holder, never between it and him.
+- UNVERIFIED besides what the code marks: when the rocks, flames, orbs and towers come and go, that the four rock layouts and the
+  two of the flickering lines are all there are, that Shock is lived through, and that he says nothing (no line is known).
+- Tests: `AmrGoraiScenarioTests` (every cast and status at its time for both strats, the map effects, each later start against the
+  whole fight, one mistake at a time), `AmrGoraiStateTests`, `AmrGoraiPartyFinderAiTests` (each strat's numbers, and the bots
+  beside a player who takes another's place) and the human suite `AmrGoraiPartyFinderHumanTests` on `AmrGoraiHuman` (every seat,
+  walking or sprinting, up to half a second late but a quarter at the crosses, on its spots or a yalm off where there is room;
+  every seal, lone ball, hand, set of lanes and number). It works out what is clear with geometry of its own. `HumanSeeds` (6)
+  asks for more. Gate buckets `amr-gorai-human`, `amr` and `catalog-amr`.
+- In-game checks owed: the room, its floor's change and its music, the rocks and the flames in either colour, the orbs and the
+  shrunk one, the hands over the players, the towers' looks and when they show, the tethers, the exaflares' arrows, the numbers
+  and his jumps, the lines from the walls, the edge's Burns and the statuses' icons.
 
 ## AMR Moko
 `Scenarios/Amr/Moko/`, "Moko the Restless", in `AmrZone.MokosRoom` (territory 1156, map 853, BGM 974; UNVERIFIED until seen in

@@ -122,8 +122,9 @@ $Buckets = @(
     @{ Name = 'ass-zeless-human'; Terms = @('FullyQualifiedName~AssZelessGahPartyFinderHumanTests'); Seconds = 700; Human = $true; Phase = 'Ass' }
     @{ Name = 'ass'; Terms = @('FullyQualifiedName~AnoMech.Tests.Ass&FullyQualifiedName!~HumanTests'); Seconds = 26; Phase = 'Ass' }
     @{ Name = 'amr-shishio-human'; Terms = @('FullyQualifiedName~AmrShishioPartyFinderHumanTests'); Seconds = 600; Human = $true; Phase = 'Amr' }
+    @{ Name = 'amr-gorai-human'; Terms = @('FullyQualifiedName~AmrGoraiPartyFinderHumanTests'); Seconds = 830; Human = $true; Phase = 'Amr' }
     @{ Name = 'amr-moko-human'; Terms = @('FullyQualifiedName~AmrMokoPartyFinderHumanTests'); Seconds = 760; Human = $true; Phase = 'Amr' }
-    @{ Name = 'amr'; Terms = @('FullyQualifiedName~AnoMech.Tests.Amr&FullyQualifiedName!~HumanTests'); Seconds = 15; Phase = 'Amr' }
+    @{ Name = 'amr'; Terms = @('FullyQualifiedName~AnoMech.Tests.Amr&FullyQualifiedName!~HumanTests'); Seconds = 40; Phase = 'Amr' }
     @{ Name = 'debug-bot-replay'; Terms = @('FullyQualifiedName~DebugBotReplayTests'); Seconds = 90 }
     @{ Name = 'peer-parity'; Terms = @('FullyQualifiedName~PeerParityTests'); Seconds = 49 }
     @{ Name = 'catalog-dmu'; Terms = @("$Catalog&Name~Dancing"); Seconds = 125; Seeds = 'SunnySeeds'; Phase = 'Dmu' }
