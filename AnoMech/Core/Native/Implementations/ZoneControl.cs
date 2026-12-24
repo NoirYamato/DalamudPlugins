@@ -77,9 +77,18 @@ public sealed unsafe partial class ZoneControl : IZoneControl
     public bool IsReady(bool mapEffects)
     {
         if (!IsActive) return false;
-        var director = InstanceContentDirectorHelper.ReadyContentDirector(EventFramework.Instance());
-        return director != null && (!mapEffects || director->MapEffects != null);
+        var director = InstanceContentDirectorHelper.ReadyContentDirector(EventFramework.Instance(), out var missing);
+        if (missing == null && mapEffects && director->MapEffects == null) missing = "no map effects";
+        if (missing != notReadyFor)
+        {
+            notReadyFor = missing;
+            AnoMech.Core.DiagnosticLog.Info($"[ZoneControl] The zone is {(missing == null ? "ready" : $"not ready: {missing}")}.");
+        }
+        return missing == null;
     }
+
+    // What IsReady last logged as missing.
+    private string? notReadyFor;
 
     private readonly SessionSave sessionSave = new();
     private readonly LevelSync levelSync = new();
@@ -238,6 +247,7 @@ public sealed unsafe partial class ZoneControl : IZoneControl
             return false;
         }
         IsActive = true;
+        notReadyFor = null;
         ArmGuard(territoryId);
         Plugin.Log.Information($"[ZoneControl] Entered territory {territoryId}.");
         return true;
@@ -485,6 +495,13 @@ public sealed unsafe partial class ZoneControl : IZoneControl
     {
         var condition = Conditions.Instance();
         condition->Occupied = false;
+        // No start is let in from a deep dungeon, so this one is the client's own for the zone just left, and would keep
+        // the next start out. UNVERIFIED: that a Quantum duty raises it.
+        if (condition->InDeepDungeon)
+        {
+            AnoMech.Core.DiagnosticLog.Info("[ZoneGuard] InDeepDungeon was still up after the reload; released.");
+            condition->InDeepDungeon = false;
+        }
 
         try
         {

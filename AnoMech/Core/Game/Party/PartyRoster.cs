@@ -18,8 +18,8 @@ public sealed record PuppetSlot(PartyMemberPreset Preset) : PartySlot;
 // The party one run plays with, asked when the run starts.
 public interface IPartyProvider
 {
-    // Indexed by PartyRole; null leaves the seat empty.
-    IReadOnlyList<PartySlot?> Roster(uint playerJob);
+    // Indexed by PartyRole; null leaves the seat empty, as it is for every seat outside `seats`.
+    IReadOnlyList<PartySlot?> Roster(uint playerJob, PartySeats seats);
 }
 
 // Single player: bots in every other seat, or nobody for Solo.
@@ -28,12 +28,12 @@ public sealed record LocalPartyProvider : IPartyProvider
     public PartyRole? RoleOverride { get; init; }
     public bool Solo { get; init; }
 
-    public IReadOnlyList<PartySlot?> Roster(uint playerJob)
+    public IReadOnlyList<PartySlot?> Roster(uint playerJob, PartySeats seats)
     {
-        var playerRole = RoleOverride ?? PartyPresets.SkipRoleForJob(playerJob);
+        var playerRole = seats.Fold(RoleOverride ?? PartyPresets.SkipRoleForJob(playerJob));
         return Enum.GetValues<PartyRole>()
             .Select(role => role == playerRole ? new PlayerSlot()
-                : Solo ? null
+                : Solo || !seats.Contains(role) ? null
                 : (PartySlot?)new BotSlot(PartyPresets.Standard[(int)role]))
             .ToList();
     }

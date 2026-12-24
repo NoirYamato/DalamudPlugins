@@ -60,8 +60,8 @@ $KeepRuns = 10
 # had finished ran about 1.5 times as fast, so it counts at its time in a cloud gate's busy stretch, scaled to the PC.
 # SunnySeeds and PauseSeeds buckets scale with those seeds, a Human bucket drops out of quick, and a bucket of one Phase out of another phase's run. When the
 # summary's shard times drift apart, refresh the times from the trx durations or split a bucket; give a new fight's
-# tests buckets of their own, or they pile into the rest's shard. catalog-other is for a family without a bucket: none
-# now, and its 0 s leaves it to the rest.
+# tests buckets of their own, or they pile into the rest's shard. catalog-other is for a family without a bucket: the
+# empty rooms' few seconds now, and its 0 s leaves it to the rest.
 $HelloWorldHumans = 'FullyQualifiedName~TopP3HelloWorldLpduHumanTests'
 $Catalog = 'FullyQualifiedName~ScenarioCatalogTests'
 $Buckets = @(

@@ -68,9 +68,9 @@ public class TeaZoneTests
         Assert.That(run.Passed, run.ToString);
         Assert.Multiple(() =>
         {
-            var entrance = objects.Single(row => row["id"] == $"{init.EntranceBarrier.EObjId}");
+            var entrance = objects.Single(row => row["id"] == $"{init.EntranceBarrier!.Value.EObjId}");
             Assert.That((Float(entrance["x"]), Float(entrance["z"])), Is.EqualTo((100f, 115f)), "the barrier");
-            Assert.That((Field(entrance, "layout"), Field(entrance, "gimmick")), Is.EqualTo((init.EntranceBarrier.EObjLayoutId, init.EntranceBarrier.WallLayoutId)));
+            Assert.That((Field(entrance, "layout"), Field(entrance, "gimmick")), Is.EqualTo((init.EntranceBarrier!.Value.EObjLayoutId, init.EntranceBarrier!.Value.WallLayoutId)));
             Assert.That(run.Spawned(init.HelperPool.BNpcBaseId), Has.Count.EqualTo(17), "the zone's helpers");
             Assert.That(run.Rows.Where(row => row["kind"] == "map_effect_snapshot").Select(row => row["detail"]),
                 Is.Not.Empty.And.All.EqualTo("states=0,1,4,1,4,4,4,4"), "the slots as the zone loads");
@@ -135,6 +135,9 @@ public class TeaZoneTests
             "The Epic of Alexander",
             "The Weapon's Refrain",
             "The Unending Coil of Bahamut",
+            "Another Sil'dihn Subterrane",
+            "Another Aloalo Island",
+            "The Final Verse (Quantum)",
         }));
     }
 

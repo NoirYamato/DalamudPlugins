@@ -1,0 +1,34 @@
+using System.Numerics;
+using AnoMech.Core.Game;
+using AnoMech.Core.Map;
+
+namespace AnoMech.Scenarios.Ass;
+
+public static class AssZone
+{
+    private const string Name = "Another Sil'dihn Subterrane";
+    private const uint SavageTerritory = 1076;
+    private const int MapEffectSlots = 5;
+
+    public static readonly BossRoom ZelessGah = new()
+    {
+        Name = Name,
+        Room = "Zeless Gah",
+        TerritoryId = SavageTerritory,
+        Origin = new Vector3(289f, 533f, -105f),
+        Arena = new RectangleArena(15f, 20f),
+        Map = 806,
+        Helpers = 32,
+        MapEffectSlots = MapEffectSlots,
+        WaymarkPresets =
+        [
+            new WaymarkLayout("Portals",
+            [
+                new(WaymarkSlot.A,     new Vector3(-7.20f, 0f,  -7.08f)),
+                new(WaymarkSlot.C,     new Vector3( 8.03f, 0f,   7.15f)),
+                new(WaymarkSlot.One,   new Vector3(-0.60f, 0f, -18.94f)),
+                new(WaymarkSlot.Three, new Vector3( 0.02f, 0f,  18.41f)),
+            ]),
+        ],
+    };
+}

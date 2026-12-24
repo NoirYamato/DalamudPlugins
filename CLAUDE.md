@@ -236,6 +236,10 @@ change:
   - in `PacketRules.DirectorCategories`, 0x8000001F, the minimap's row;
   - in the tests, `NegativeRun`'s `Because` and `ShouldFail(why)`, `TimelineRun`'s `Listener`, and the BNpcCustomize
     and NpcEquip sheets in `DataminingGameData`;
+- the four-player duties (below): a zone's kind, room and seats on upstream's `IZone`, the party's seats
+  (`Core/Game/Party/PartySeats.cs`) through upstream's roster, party, rolls and strat moves, `RectangleArena`,
+  `Scenarios/BossRoom.cs`, the menu by kind and duty and the light Role pick in `MainWindow`, and the move between a
+  dungeon's rooms in `RunController`;
 - the spoken lines (below): in upstream's `IInstanceContentDirector` and what stands behind it (`InstanceContentDirector.cs`,
   `InstanceContentDirectorHelper.cs`, `PacketDispatcherPointers.cs`, `MapController.BattleTalk`), a battle talk's
   `BattleTalkStyle` and `NpcYell`, whose print is `NpcYellHelper.cs`; and in multiplayer `BattleTalkPacket`'s style and
@@ -543,7 +547,7 @@ detached worktree.
     17 minutes past the others at 0.5.2.17); keep `[Explicit]` tests out of every bucket, since a filter that selects
     one can run it.
   - The catalog's sunny days are split by family: `catalog-top`, `catalog-dmu`, `catalog-fru`, `catalog-tea`,
-    `catalog-uwu`, `catalog-ucob` and `catalog-dsr`. `catalog-other` is for a family without one, none now, so its 0 s
+    `catalog-uwu`, `catalog-ucob` and `catalog-dsr`. `catalog-other` is for a family without one, the empty rooms now, so its 0 s
     leaves it to the rest. TOP's and TEA's phases have a bucket or more for each human suite, the Wormhole's included
     (`tea-p3-wormhole-human`), and most have one for their other classes. UWU's tests have `uwu-p4-human` (Ultima's
     human suite), `uwu-human` (the other primals') and `uwu` (every other `Uwu*` class), UCoB's `ucob`, FRU's `fru`
@@ -1222,6 +1226,33 @@ stays through the freeze and Drill's replay.
   type that names its own values, such as `Direction.N`, set to one of them; TEA P4's alpha
   and beta rows come back without its pins; what a session keeps; Rotate's seat across a restart; a setup kept under a
   renamed entry's old name) and `SeatRotationTests`.
+
+## Four-player duties
+The Criterion dungeons and Quantum fights. Each boss room is a `BossRoom`, an `IZone` of its own on the dungeon's name and
+territory, with its floor's middle as the origin (height included, 533 at Zeless Gah's and -300 at Lala's), so a stay, a
+helper pool and an arena belong to one room.
+- `IZone.Seats` is the party its fights are played with, `PartySeats.Full` unless a zone says otherwise. A light party is
+  MT, H1, M1 and R1; rosters stay eight long and indexed by `PartyRole`, the other four empty. The player's job or pick folds
+  into its pair's seat (`PartySeats.Fold`), and the start gate counts only the zone's seats as empty.
+- Rolls draw from the party's seats: use `RoleList`, `RoleListBuilder` and `SimParty.GetRandom`, never `Rng.NextRole` and its
+  like, which name all eight. A per-seat setting is read with `PerRoleSetting.Resolve(world.Party)`, and a strat places its
+  four with `AiMove.Light` (or `Create(four).Assignments(four roles)`).
+- The menu groups zones by `ZoneKind`, then by name (`ScenarioCatalog.Duties`). Picking a boss only selects it; Start in
+  another room of the same dungeon leaves the room and enters the next (`RunController.LeavesARoomFor`, Retry and Drill's
+  replays through it too). Another duty still asks for a Leave.
+- The Role pick for these fights is its own (`SetupMemory.LightRole`: Tank, Healer, Melee, Ranged), so it never changes the
+  eight-player one; Rotate has nothing to alternate there and is left out.
+- No replay of these duties exists yet, so `BossRoom` leaves out the spawn wall and guesses every map effect slot at rest at
+  4 (UNVERIFIED).
+- They are other kinds of instance than every ultimate (InstanceContent type 20 for Criterion, 9 for The Final Verse, 1 for the
+  ultimates). `ZoneControl.IsReady` logs what the zone still lacks each time that changes, and a stay's end drops an
+  InDeepDungeon condition the reload left up, which would refuse the next start.
+- `Scenarios/EmptyRoom/` is a look at a room before its fight is built: its bosses, a raidwide, a tether, a circle, a cone, a
+  shove and an event object at fixed spots, and the party of four. Each goes once its room has a fight.
+- `BossRoomTests`, `BossRoomMoveTests`, `PartySeatsTests`, `RoleListTests` and `EmptyRoomScenarioTests`; the fakes load any zone
+  at once, so nothing headless shows that the client opens one.
+- In-game checks owed: that both kinds open and the room is loaded round the player, Leave and a start after it, the
+  floor's height for casts, markers, bots and event objects, the arena's look, the party list with four, and the menu.
 
 ## Sent before a spawn lands
 The client has a spawned actor only 2 to 6 frames after its spawn packet, and drops every actor control and cast sent to

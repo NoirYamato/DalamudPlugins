@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Scenarios;
 
@@ -74,6 +75,10 @@ public sealed class PerRoleSetting<T> : IPerRoleSetting where T : struct
             if (Seats[i] is { } value) result.Add(((PartyRole)i, value));
         return result;
     }
+
+    // The same, of the seats `party` fills.
+    public IReadOnlyList<(PartyRole Role, T Value)> Resolve(SimParty party)
+        => Resolve(party.PlayerRole).Where(set => party.Seats.Contains(set.Role)).ToList();
 
     // The value for one seat as the run will see it, for a UI that wants to grey out a
     // dependent row.

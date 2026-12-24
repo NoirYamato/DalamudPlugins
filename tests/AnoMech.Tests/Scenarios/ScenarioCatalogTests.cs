@@ -1,5 +1,7 @@
 using AnoMech.Core.Game;
+using AnoMech.Core.Map;
 using AnoMech.Scenarios;
+using AnoMech.Scenarios.Ass;
 using AnoMech.Scenarios.Dsr;
 
 namespace AnoMech.Tests;
@@ -31,6 +33,43 @@ public class ScenarioCatalogTests
         var catalog = ScenarioCatalog.Create();
         var phases = catalog.PhasesOf(DsrZone.Instance).SelectMany(catalog.ScenariosOf).Select(scenario => scenario.Phase);
         Assert.That(phases, Is.EqualTo(new[] { DsrZone.P1, DsrZone.P2, DsrZone.P3, DsrZone.P4, DsrZone.Intermission, DsrZone.P5, DsrZone.P6, DsrZone.P7 }));
+    }
+
+    // The menu's headings: the ultimates, then the criterion dungeons, then the Quantum fights, each duty once.
+    [Test]
+    public void TheMenuGroupsEveryDutyUnderItsKind()
+    {
+        var catalog = ScenarioCatalog.Create();
+        Assert.Multiple(() =>
+        {
+            Assert.That(catalog.Duties.Select(duty => duty.Kind), Is.Ordered);
+            Assert.That(catalog.Duties.Where(duty => duty.Kind != ZoneKind.Ultimate).Select(duty => (duty.Kind, duty.Name)), Is.EqualTo(new[]
+            {
+                (ZoneKind.Criterion, "Another Sil'dihn Subterrane"),
+                (ZoneKind.Criterion, "Another Aloalo Island"),
+                (ZoneKind.Quantum, "The Final Verse (Quantum)"),
+            }));
+            Assert.That(catalog.Duties.SelectMany(catalog.ScenariosOf), Is.EqualTo(catalog.Scenarios.OrderBy(scenario => scenario.Phase.Zone.Kind)));
+            Assert.That(catalog.Scenarios.Select(scenario => scenario.FullName()), Is.Unique);
+        });
+    }
+
+    // Two rooms of one dungeon share its heading.
+    [Test]
+    public void ADungeonsRoomsShareItsHeading()
+    {
+        var other = new BossRoom
+        {
+            Name = AssZone.ZelessGah.Name, Room = "Another room", TerritoryId = 1, Origin = default, Arena = new CircleArena(20f), Helpers = 1,
+            MapEffectSlots = 0, WaymarkPresets = [new WaymarkLayout("None", [])],
+        };
+        IScenario first = new TimelineScenario(new Phase(AssZone.ZelessGah, "", null, 0), _ => { });
+        IScenario second = new TimelineScenario(new Phase(other, "", null, 0), _ => { });
+
+        var catalog = new ScenarioCatalog([first, second]);
+
+        Assert.That(catalog.Duties.Single().Rooms, Is.EqualTo(new[] { AssZone.ZelessGah, other }));
+        Assert.That(catalog.ScenariosOf(catalog.DutyOf(second)), Is.EqualTo(new[] { first, second }));
     }
 
     // Paste the replay line of a failing seed here to debug it.

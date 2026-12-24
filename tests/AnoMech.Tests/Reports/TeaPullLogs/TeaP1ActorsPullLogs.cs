@@ -349,7 +349,7 @@ internal sealed class TeaP1ActorsPullLogs : ITeaPullLogMeasures
             SimSource.Line(TeaSource.LimitCut, "private static readonly Vector3 BruteJusticeLandsAt ="), "Cruise Chaser hidden until he first lands; Brute Justice not drawn",
             parked.Count == 0 ? "neither stands in a pull" : Tally(parked), LogFinding.Unplayed(parked.Count));
 
-        var barrier = TeaReplayData.DutyInitData.EntranceBarrier;
+        var barrier = TeaReplayData.DutyInitData.EntranceBarrier!.Value;
         var barrierSpot = TeaPull.Spot(new Vector2(barrier.Position.X, barrier.Position.Z));
         yield return new LogFinding(Section, "The entrance barrier's object and spot",
             SimSource.Line(ReplayData, "new EntranceBarrier("), $"event object {barrier.EObjId} at {barrierSpot}",

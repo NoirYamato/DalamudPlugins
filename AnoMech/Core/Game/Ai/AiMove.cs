@@ -40,6 +40,10 @@ public sealed class AiMove : IAssignStep, ISwapStep, IAiRoles, IAiPositions
 
     public static IAssignStep Create(params Vector2?[] coords) => new AiMove(coords);
 
+    // A light party's four.
+    public static ISwapStep Light(Vector2? tank, Vector2? healer, Vector2? melee, Vector2? ranged)
+        => Create(tank, healer, melee, ranged).Assignments(PartySeats.Light.Roles);
+
     public static IPositionStep All(Vector2 position) =>
         new AiMove(Enumerable.Range(0, Size).Select(_ => new Vector2?(position)).ToArray());
 
@@ -73,7 +77,8 @@ public sealed class AiMove : IAssignStep, ISwapStep, IAiRoles, IAiPositions
     // --- IAssignStep (mandatory base ordering) ---
 
     // position i is taken by roles[i]. `null` keeps the identity ordering, which
-    // covers steps with no role randomization. `roles` must be a full 8-role permutation.
+    // covers steps with no role randomization. `roles` must be a full permutation of the
+    // party's seats: all 8, or a light party's 4.
     ISwapStep IAssignStep.Assignments(IReadOnlyList<PartyRole>? roles)
     {
         if (roles != null)

@@ -1,17 +1,36 @@
 using System.Collections.Generic;
 using System.Numerics;
 using AnoMech.Core.Game;
+using AnoMech.Core.Game.Party;
 using AnoMech.Core.Map;
 using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Scenarios;
 
+// The kind of duty a zone is, which the menu groups it by, in this order.
+public enum ZoneKind
+{
+    Ultimate,
+    Criterion,
+    Quantum,
+}
+
 // A raid territory: the identity every scenario inside it shares. Authored bottom-up —
 // scenarios point at their IPhase, phases point here — and ScenarioCatalog derives the downward
-// zone -> phase -> scenario view for the menu.
+// zone -> phase -> scenario view for the menu. A dungeon has one for each boss room, all of the
+// dungeon's name.
 public interface IZone
 {
     string Name { get; }
+
+    // The boss room this is of its dungeon; null when the duty has one arena.
+    string? Room => null;
+
+    ZoneKind Kind => ZoneKind.Ultimate;
+
+    // The seats its fights are played with.
+    PartySeats Seats => PartySeats.Full;
+
     uint TerritoryId { get; }
     Vector3 Origin { get; }
 
@@ -23,4 +42,10 @@ public interface IZone
 
     // Zone-wide setup, first in the cascade.
     void Run(SimWorld world) { }
+}
+
+public static class ZoneExtensions
+{
+    // What tells it from the dungeon's other rooms.
+    public static string PlaceName(this IZone zone) => zone.Room is { } room ? $"{zone.Name}, {room}" : zone.Name;
 }

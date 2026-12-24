@@ -29,6 +29,14 @@ internal static class SettingsGrid
 
     public static string RoleLabel(PartyRole role) => RoleLabels[(int)role];
 
+    // A light party has one of each role, so its seats go by that.
+    public static string RoleLabel(PartyRole role, PartySeats seats) =>
+        seats != PartySeats.Light ? RoleLabel(role)
+        : role.IsTank() ? "Tank"
+        : role.IsHealer() ? "Healer"
+        : role is PartyRole.MeleeDpsA or PartyRole.MeleeDpsB ? "Melee"
+        : "Ranged";
+
     // A divider inside the grid: the rows below it are a different kind of setting. Used to
     // split a panel's fight-wide rolls from its per-player ones.
     public static void Section(string label, string? tooltip = null)

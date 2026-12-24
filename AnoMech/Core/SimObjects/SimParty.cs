@@ -35,6 +35,9 @@ public sealed class SimParty : ISimObject
 
     public CharacterFind<SimCharacter> Find { get; }
 
+    // The seats the run's fight is played with, which its rolls draw from.
+    public PartySeats Seats { get; private set; } = PartySeats.Full;
+
     public LimitBreakGauge LimitBreak { get; }
 
     // An action that went off for a seat another client plays, whose own game played it: this one's IUserActions.Acted
@@ -86,9 +89,10 @@ public sealed class SimParty : ISimObject
     private SimPlayer? player;
 
     // A kept bot goes back to its spawn-ring spot; puppets stay where their owners stand.
-    internal void Apply(IReadOnlyList<PartySlot?> roster, SimWorld world)
+    internal void Apply(IReadOnlyList<PartySlot?> roster, PartySeats seats, SimWorld world)
     {
         this.world = world;
+        Seats = seats;
         for (int i = 0; i < slots.Length; i++)
         {
             var role = (PartyRole)i;
@@ -293,6 +297,6 @@ public sealed class SimParty : ISimObject
 
     public SimCharacter? GetRandom(Rng rng)
     {
-        return Get(rng.Next(8));
+        return Get(Seats.Roles[rng.Next(Seats.Count)]);
     }
 }

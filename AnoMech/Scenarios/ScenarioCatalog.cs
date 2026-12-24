@@ -8,6 +8,7 @@ using AnoMech.Scenarios.Dsr.P4Eyes;
 using AnoMech.Scenarios.Dsr.P5KingThordan;
 using AnoMech.Scenarios.Dsr.P6NidhoggHraesvelgr;
 using AnoMech.Scenarios.Dsr.P7DragonKing;
+using AnoMech.Scenarios.EmptyRoom;
 using AnoMech.Scenarios.Fru.P1Fatebreaker;
 using AnoMech.Scenarios.Fru.P2Usurper;
 using AnoMech.Scenarios.Fru.P3Oracle;
@@ -41,16 +42,21 @@ using AnoMech.Scenarios.Uwu.P4Ultima;
 
 namespace AnoMech.Scenarios;
 
+// One heading of the menu: a duty, with a zone for each of its boss rooms.
+public sealed record Duty(string Name, ZoneKind Kind, IReadOnlyList<IZone> Rooms);
+
 // Every runnable scenario, in menu order, plus the zone -> phase -> scenario tree derived from it in
 // first-appearance order. Fresh instances per Create: a scenario holds its run state.
 public sealed class ScenarioCatalog
 {
     public IReadOnlyList<IScenario> Scenarios { get; }
     public IReadOnlyList<IZone> Zones { get; }
+    // In first-appearance order within each kind, the kinds in ZoneKind's.
+    public IReadOnlyList<Duty> Duties { get; }
     private readonly Dictionary<IZone, IReadOnlyList<IPhase>> phasesByZone;
     private readonly Dictionary<IPhase, IReadOnlyList<IScenario>> scenariosByPhase;
 
-    private ScenarioCatalog(IReadOnlyList<IScenario> scenarios)
+    internal ScenarioCatalog(IReadOnlyList<IScenario> scenarios)
     {
         Scenarios = scenarios;
         var zones = new List<IZone>();
@@ -75,10 +81,16 @@ public sealed class ScenarioCatalog
             phaseScenarios.Add(scenario);
         }
         Zones = zones;
+        Duties = zones.GroupBy(zone => zone.Name)
+                      .Select(rooms => new Duty(rooms.Key, rooms.First().Kind, rooms.ToList()))
+                      .OrderBy(duty => duty.Kind)
+                      .ToList();
         phasesByZone = phases.ToDictionary(kv => kv.Key, IReadOnlyList<IPhase> (kv) => kv.Value);
         scenariosByPhase = byPhase.ToDictionary(kv => kv.Key, IReadOnlyList<IScenario> (kv) => kv.Value);
     }
 
+    public Duty DutyOf(IScenario scenario) => Duties.First(duty => duty.Rooms.Contains(scenario.Phase.Zone));
+    public IReadOnlyList<IScenario> ScenariosOf(Duty duty) => duty.Rooms.SelectMany(PhasesOf).SelectMany(ScenariosOf).ToList();
     public IReadOnlyList<IPhase> PhasesOf(IZone zone) => phasesByZone[zone];
     public IReadOnlyList<IScenario> ScenariosOf(IPhase phase) => scenariosByPhase[phase];
 
@@ -121,5 +133,8 @@ public sealed class ScenarioCatalog
         new UcobP3BahamutPrimeScenario(),
         new UcobP4TwintaniaNaelScenario(),
         new UcobP5GoldenBahamutScenario(),
+        new ZelessGahRoomScenario(),
+        new LalaRoomScenario(),
+        new FinalVerseRoomScenario(),
     ]);
 }

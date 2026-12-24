@@ -102,8 +102,8 @@ public sealed class Game : IDisposable
     public void PrepareRun(RunScenarioParams p, Action<string?>? resolved = null)
         => Deferred(() =>
         {
-            if (instance is null || instance.Zone != p.Scenario.Phase.Zone) return $"not in {p.Scenario.Phase.Zone.Name}";
-            if (zoneLoad is not null) return $"{p.Scenario.Phase.Zone.Name} is still loading";
+            if (instance is null || instance.Zone != p.Scenario.Phase.Zone) return $"not in {p.Scenario.Phase.Zone.PlaceName()}";
+            if (zoneLoad is not null) return $"{p.Scenario.Phase.Zone.PlaceName()} is still loading";
             PrepareRunNow(p);
             return null;
         }, resolved);
@@ -113,7 +113,8 @@ public sealed class Game : IDisposable
         instance?.ApplyPhase(p.Scenario.Phase);
         var player = Natives.BattleCharas.LocalPlayer;
         if (!player.Exists) return;
-        World.SeatParty(p.Party.Roster(player.ClassJob));
+        var seats = p.Scenario.Phase.Zone.Seats;
+        World.SeatParty(p.Party.Roster(player.ClassJob, seats), seats);
     }
 
     public void Reset() => Plugin.Framework.Run(() =>
@@ -123,11 +124,15 @@ public sealed class Game : IDisposable
         EndRun();
     });
 
-    public void Leave()
+    public void Leave(Action? left = null)
     {
         // Leaving always finalizes its own log segment.
         DiagnosticLog.RotateNow();
-        Plugin.Framework.Run(LeaveNow);
+        Plugin.Framework.Run(() =>
+        {
+            LeaveNow();
+            left?.Invoke();
+        });
     }
 
     // Framework thread only.
@@ -162,11 +167,11 @@ public sealed class Game : IDisposable
     {
         if (instance is not null)
         {
-            Plugin.Log.Warning($"Game: refusing to enter {zone.Name} -- already in {instance.Zone.Name}.");
-            return $"already in {instance.Zone.Name}";
+            Plugin.Log.Warning($"Game: refusing to enter {zone.PlaceName()} -- already in {instance.Zone.PlaceName()}.");
+            return $"already in {instance.Zone.PlaceName()}";
         }
         instance = InstanceSession.Enter(World, zone, mode, out var refusal);
-        if (refusal is not null) Plugin.Log.Warning($"InstanceSession: not entering {zone.Name} -- {refusal}.");
+        if (refusal is not null) Plugin.Log.Warning($"InstanceSession: not entering {zone.PlaceName()} -- {refusal}.");
         return refusal;
     }
 
@@ -178,7 +183,7 @@ public sealed class Game : IDisposable
             Plugin.Log.Warning($"Game: refusing to start {p.Scenario.Name} -- not in a zone.");
             return "not in a zone";
         }
-        if (zoneLoad is not null) return $"{instance.Zone.Name} is still loading";
+        if (zoneLoad is not null) return $"{instance.Zone.PlaceName()} is still loading";
         if (ScenarioSession.Create(World, instance, p, out var refusal) is not { } next) return refusal;
 
         EndRun();
@@ -225,7 +230,7 @@ public sealed class Game : IDisposable
         if (instance.IsReady)
         {
             zoneLoad = null;
-            Plugin.Log.Information($"Game: {instance.Zone.Name} finished loading after {load.Waited:F1}s.");
+            Plugin.Log.Information($"Game: {instance.Zone.PlaceName()} finished loading after {load.Waited:F1}s.");
             load.Resolved?.Invoke(null);
             return;
         }
@@ -235,7 +240,7 @@ public sealed class Game : IDisposable
             return;
         }
         zoneLoad = null;
-        Plugin.Log.Warning($"Game: {instance.Zone.Name} didn't finish loading within {ZoneLoadTimeoutSeconds:F0}s; leaving.");
+        Plugin.Log.Warning($"Game: {instance.Zone.PlaceName()} didn't finish loading within {ZoneLoadTimeoutSeconds:F0}s; leaving.");
         LeaveNow();
         load.Resolved?.Invoke("the zone didn't finish loading");
     }
@@ -245,7 +250,7 @@ public sealed class Game : IDisposable
         // The native zone can go away under a live stay.
         if (instance is { IsLoaded: false })
         {
-            Plugin.Log.Warning($"Game: {instance.Zone.Name} is no longer loaded; ending the stay.");
+            Plugin.Log.Warning($"Game: {instance.Zone.PlaceName()} is no longer loaded; ending the stay.");
             EndRun();
             ExitInstance();
         }

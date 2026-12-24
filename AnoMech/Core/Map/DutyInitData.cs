@@ -8,8 +8,9 @@ namespace AnoMech.Core.Map;
 // at the start of every run merged with IPhase.ArenaMapEffectOverrides; slots past its end are 0,
 // and empty = the zone has no MapEffect slots. PlayerSpawn is the centre retail scatters the party
 // around at zone-in, not the barrier's position (TOP's barrier EObj sits 5y off it).
+// EntranceBarrier is null for a boss room whose spawn wall isn't known, which leaves it out.
 public sealed record DutyInitData(
-    EntranceBarrier EntranceBarrier,
+    EntranceBarrier? EntranceBarrier,
     Vector3 PlayerSpawn,
     HelperPool HelperPool,
     IReadOnlyList<ushort> MapEffectSnapshot,

@@ -15,6 +15,7 @@ public class RoleListBuilder
     private static readonly Dictionary<PartyRole, bool> NoMembership = new();
     private static readonly Dictionary<PartyRole, int[]> NoSlots = new();
 
+    // At most the party's seats.
     public int Size { get; init; } = 8;
 
     // role -> must be in the list, or must be kept out of it. A role in Slots is implicitly in.
@@ -28,12 +29,13 @@ public class RoleListBuilder
     {
         var membership = Membership ?? NoMembership;
         var slots = Slots ?? NoSlots;
-        var pool = rng.Shuffle(Enum.GetValues<PartyRole>()).ToList();
+        var pool = rng.Shuffle(party.Seats.Roles).ToList();
+        var size = Math.Min(Size, pool.Count);
 
         // Seat order, so dropping the overflow is predictable rather than luck of the shuffle.
         var required = pool.Where(r => slots.ContainsKey(r) || membership.GetValueOrDefault(r))
                            .OrderBy(r => (int)r)
-                           .Take(Size)
+                           .Take(size)
                            .ToList();
         var requiredSet = required.ToHashSet();
         var excluded = pool.Where(r => membership.TryGetValue(r, out var wanted) && !wanted && !requiredSet.Contains(r))
@@ -43,23 +45,23 @@ public class RoleListBuilder
         var chosenSet = new HashSet<PartyRole>(required);
         foreach (var role in pool)
         {
-            if (chosen.Count >= Size) break;
+            if (chosen.Count >= size) break;
             if (chosenSet.Contains(role) || excluded.Contains(role)) continue;
             chosen.Add(role);
             chosenSet.Add(role);
         }
-        // More seats asked to stay out than the list can spare; it still has to be Size long.
+        // More seats asked to stay out than the list can spare; it still has to be `size` long.
         foreach (var role in pool)
         {
-            if (chosen.Count >= Size) break;
+            if (chosen.Count >= size) break;
             if (chosenSet.Add(role)) chosen.Add(role);
         }
 
-        var placed = new PartyRole?[Size];
+        var placed = new PartyRole?[size];
         var placedSet = new HashSet<PartyRole>();
         foreach (var role in chosen.Where(slots.ContainsKey).OrderBy(r => (int)r))
         {
-            var free = slots[role].Where(i => i >= 0 && i < Size && placed[i] == null).ToArray();
+            var free = slots[role].Where(i => i >= 0 && i < size && placed[i] == null).ToArray();
             if (free.Length == 0) continue;   // taken by an earlier seat; falls through to the fill
             placed[free[rng.Next(free.Length)]] = role;
             placedSet.Add(role);
@@ -67,7 +69,7 @@ public class RoleListBuilder
 
         var rest = chosen.Where(r => !placedSet.Contains(r)).ToList();
         var next = 0;
-        for (var i = 0; i < Size; i++)
+        for (var i = 0; i < size; i++)
             if (placed[i] == null) placed[i] = rest[next++];
         return new RoleList(party, placed.Select(r => r!.Value).ToList());
     }
@@ -91,23 +93,25 @@ public class RoleList
 
     public static RoleList Random(Rng rng, SimParty party, int count = 8)
     {
+        var seats = party.Seats;
+        count = Math.Min(count, seats.Count);
         HashSet<int> set = [];
         List<PartyRole> list = [];
         while (list.Count < count)
         {
-            var next = rng.Next(8);
+            var next = rng.Next(seats.Count);
             if (set.Add(next))
-                list.Add((PartyRole)next);
+                list.Add(seats.Roles[next]);
         }
 
         return new RoleList(party, list);
     }
     
-    // first 4 slots - random supports, last 4 slots - random dps
+    // first half - random supports, second half - random dps
     public static RoleList RandomRoleStable(Rng rng, SimParty party)
     {
-        var supports = rng.Shuffle(Enumerable.Range(0, 4).Select(i => (PartyRole)i));
-        var dps = rng.Shuffle(Enumerable.Range(4, 4).Select(i => (PartyRole)i));
+        var supports = rng.Shuffle(party.Seats.Roles.Where(role => !role.IsDps()));
+        var dps = rng.Shuffle(party.Seats.Roles.Where(role => role.IsDps()));
         var all = supports.Concat(dps).ToList();
         return new RoleList(party, all);
     }
@@ -115,7 +119,7 @@ public class RoleList
     public static RoleList AllExcept(Rng rng, SimParty party, params PartyRole[] roles)
     {
         var set = new HashSet<PartyRole>(roles);
-        var list = rng.Shuffle(Enum.GetValues<PartyRole>().Where(role => !set.Contains(role))).ToList();
+        var list = rng.Shuffle(party.Seats.Roles.Where(role => !set.Contains(role))).ToList();
         return new RoleList(party, list);
     }
 

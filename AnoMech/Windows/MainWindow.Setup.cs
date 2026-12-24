@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using AnoMech.Core;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
@@ -38,11 +39,25 @@ public unsafe partial class MainWindow
         }
     }
 
+    // The Role pick for a light party's fights, beside the eight-player one so that neither changes the other. Index 0 =
+    // Auto, then PartySeats.Light's seats.
+    private static readonly string[] LightRoleLabels =
+        [SetupMemory.AutoRole, .. PartySeats.Light.Roles.Select(role => SettingsGrid.RoleLabel(role, PartySeats.Light))];
+
+    private int _lightRolePick;
+
+    private PartyRole? LightRoleOverride => _lightRolePick > 0 ? PartySeats.Light.Roles[_lightRolePick - 1] : null;
+
+    private PartySeats SelectedSeats => _selectedScenario?.Phase.Zone.Seats ?? PartySeats.Full;
+
+    private bool LightSelected => SelectedSeats == PartySeats.Light;
+
     // The seat the next Start gives the player on their current job; null with no character.
     private PartyRole? NextSeat()
     {
         var player = Natives.BattleCharas.LocalPlayer;
         if (!player.Exists) return null;
+        if (LightSelected) return SelectedSeats.Fold(LightRoleOverride ?? PartyPresets.SkipRoleForJob(player.ClassJob));
         if (_rotateSeats) return plugin.Runs.Seats.Next(player.ClassJob);
         return _roleOverride ?? PartyPresets.SkipRoleForJob(player.ClassJob);
     }
@@ -61,21 +76,23 @@ public unsafe partial class MainWindow
         var game = Plugin.Game;
         if (game.ActiveScenario is not null && game.World.Party.Player is not null)
         {
-            var seat = game.World.Party.PlayerRole;
-            var next = _rotateSeats && !Plugin.Practice.Rolls.DrillReplays ? NextSeat() : null;
+            var party = game.World.Party;
+            var seat = party.PlayerRole;
+            var rotates = _rotateSeats && party.Seats == PartySeats.Full && !LightSelected;
+            var next = rotates && !Plugin.Practice.Rolls.DrillReplays ? NextSeat() : null;
             ImGui.SameLine();
             ImGui.TextDisabled(next is { } after && after != seat
                 ? $"You: {SettingsGrid.RoleLabel(seat)} (next {SettingsGrid.RoleLabel(after)})"
-                : $"You: {SettingsGrid.RoleLabel(seat)}");
+                : $"You: {SettingsGrid.RoleLabel(seat, party.Seats)}");
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip(_rotateSeats ? $"Your seat in this run, then in the next fresh roll.\n{RotateHelp}" : "Your seat in this run.");
+                ImGui.SetTooltip(rotates ? $"Your seat in this run, then in the next fresh roll.\n{RotateHelp}" : "Your seat in this run.");
             return;
         }
         if (NextSeat() is not { } nextSeat) return;
         ImGui.SameLine();
-        ImGui.TextDisabled($"You: {SettingsGrid.RoleLabel(nextSeat)}");
+        ImGui.TextDisabled($"You: {SettingsGrid.RoleLabel(nextSeat, SelectedSeats)}");
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip(_rotateSeats
+            ImGui.SetTooltip(_rotateSeats && !LightSelected
                 ? $"Your seat in the next Start. Retry plays the seat its run gave you.\n{RotateHelp}"
                 : "Your seat in the next Start. Retry plays the seat its run gave you.");
     }
@@ -102,7 +119,11 @@ public unsafe partial class MainWindow
         }
     }
 
-    private void RestoreRolePick() => RolePick = Math.Max(0, Array.IndexOf(RoleLabels, _setup.Role));
+    private void RestoreRolePick()
+    {
+        RolePick = Math.Max(0, Array.IndexOf(RoleLabels, _setup.Role));
+        _lightRolePick = Math.Max(0, Array.IndexOf(LightRoleLabels, _setup.LightRole));
+    }
 
     // A strat the scenario no longer has in the region leaves the region's first.
     private void RestoreStratPick(IScenario scenario)
@@ -123,6 +144,7 @@ public unsafe partial class MainWindow
         var checkSettings = checkSettingsNow || now >= _nextSettingsCheck;
         if (checkSettings) _nextSettingsCheck = now + SettingsCheckMs;
         var changed = _setup.Remember(RoleLabels[RolePick], _selectedScenario, _selectedStratGroup, SelectedStratName, checkSettings);
+        changed |= _setup.RememberLightRole(LightRoleLabels[_lightRolePick]);
         changed |= _setup.RememberRotation(plugin.Runs.Seats);
         if (changed) _setup.Save(_setupPath);
     }

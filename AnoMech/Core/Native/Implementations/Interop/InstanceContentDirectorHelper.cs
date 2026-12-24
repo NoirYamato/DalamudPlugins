@@ -14,12 +14,18 @@ internal static unsafe class InstanceContentDirectorHelper
 {
     // The map-effect handlers drop a packet silently while the active director's vfunc 3 returns
     // false; null until both directors are up and it returns true.
-    public static ContentDirector* ReadyContentDirector(EventFramework* framework)
+    public static ContentDirector* ReadyContentDirector(EventFramework* framework) => ReadyContentDirector(framework, out _);
+
+    // `missing` names what isn't up yet, for the log.
+    public static ContentDirector* ReadyContentDirector(EventFramework* framework, out string? missing)
     {
-        if (framework == null || framework->GetInstanceContentDirector() == null) return null;
-        var module = framework->DirectorModule.ActiveContentDirector;
-        if (module == null || ((delegate* unmanaged<ContentDirector*, byte>)(*(nint**)module)[3])(module) == 0) return null;
-        return module;
+        missing = null;
+        var instance = framework == null ? null : framework->GetInstanceContentDirector();
+        var module = framework == null ? null : framework->DirectorModule.ActiveContentDirector;
+        if (instance == null) missing = module == null ? "no director" : "a content director that is no instance's";
+        else if (module == null) missing = $"no active director beside the {instance->InstanceContentType} one";
+        else if (((delegate* unmanaged<ContentDirector*, byte>)(*(nint**)module)[3])(module) == 0) missing = $"the {instance->InstanceContentType} director isn't ready";
+        return missing == null ? module : null;
     }
 
     public static bool ProcessDirectorUpdate(uint category, uint arg1 = 0, uint arg2 = 0, uint arg3 = 0, uint arg4 = 0, uint arg5 = 0, uint arg6 = 0)

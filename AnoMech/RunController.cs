@@ -1,8 +1,10 @@
+using System;
 using AnoMech.Core;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Implementations;
 using AnoMech.Multiplayer;
+using AnoMech.Scenarios;
 
 namespace AnoMech;
 
@@ -55,15 +57,31 @@ internal sealed partial class RunController
         }
         var party = PartyFor(selection!.RoleOverride, selection.RotateSeats, solo);
         var p = new RunScenarioParams(selection.Scenario, party, solo ? null : selection.Strat, selection.Waymark, selection.Seed);
+        EnterAndStart(p);
+    }
+
+    private void EnterAndStart(RunScenarioParams p, Action<string?>? resolved = null)
+    {
+        if (LeavesARoomFor(p.Scenario))
+        {
+            DiagnosticLog.Info($"[RunController] Leaving {game.Zone!.PlaceName()} for {p.Scenario.Phase.Zone.PlaceName()}.");
+            game.Leave(() => startWait.Hold("the previous room", () => game.EnterAndStart(p, SessionMode.Local, resolved)));
+            return;
+        }
         ZoneControl.EndSpeedBuffs();
         if (ZoneControl.StartBlockedReason(out var settling) != null && settling != null)
         {
             DiagnosticLog.Info($"[RunController] Start waiting for {settling} to settle.");
-            startWait.Hold(settling, () => game.EnterAndStart(p, SessionMode.Local));
+            startWait.Hold(settling, () => game.EnterAndStart(p, SessionMode.Local, resolved));
             return;
         }
-        game.EnterAndStart(p, SessionMode.Local);
+        game.EnterAndStart(p, SessionMode.Local, resolved);
     }
+
+    // `scenario` plays in another boss room of the dungeon this stay is in. Each room is a stay of its own, so a start there
+    // goes out to the inn and in again.
+    public bool LeavesARoomFor(IScenario scenario)
+        => game.Zone is { } zone && zone != scenario.Phase.Zone && zone.Name == scenario.Phase.Zone.Name;
 
     public void Reset()
     {

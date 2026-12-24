@@ -46,7 +46,7 @@ public unsafe partial class MainWindow : Window, IDisposable
     private readonly TitleBarButton autoCollapseButton;
     // Reachable while the window is collapsed during a run.
     private readonly TitleBarButton pauseButton;
-    private IZone? _openZone;
+    private string? _openDuty;
     internal ScenarioPanelWindow ScenarioPanel { get; }
     internal PartyPanelWindow PartyPanel { get; }
     private readonly MultiplayerUi multiplayerUi;
@@ -59,7 +59,8 @@ public unsafe partial class MainWindow : Window, IDisposable
     private IScenario? _selectedScenario;
 
     internal ScenarioSelection? Selection => _selectedScenario is { } scenario
-        ? new ScenarioSelection(scenario, HasStartableStrat() ? _selectedStrat : null, _selectedWaymark, SelectedSeed, _roleOverride, _rotateSeats)
+        ? new ScenarioSelection(scenario, HasStartableStrat() ? _selectedStrat : null, _selectedWaymark, SelectedSeed,
+            LightSelected ? LightRoleOverride : _roleOverride, _rotateSeats && !LightSelected)
         : null;
 
     private PartyRole? _roleOverride;
@@ -344,12 +345,11 @@ public unsafe partial class MainWindow : Window, IDisposable
     {
         var style = ImGui.GetStyle();
         var widest = 0f;
-        foreach (var zone in Plugin.Game.Catalog.Zones)
+        foreach (var duty in Plugin.Game.Catalog.Duties)
         {
-            widest = Math.Max(widest, ImGui.CalcTextSize(zone.Name).X + style.IndentSpacing);
-            foreach (var phase in Plugin.Game.Catalog.PhasesOf(zone))
-                foreach (var scenario in Plugin.Game.Catalog.ScenariosOf(phase))
-                    widest = Math.Max(widest, ImGui.CalcTextSize(scenario.DisplayName()).X + style.IndentSpacing);
+            widest = Math.Max(widest, ImGui.CalcTextSize(duty.Name).X + style.IndentSpacing);
+            foreach (var scenario in Plugin.Game.Catalog.ScenariosOf(duty))
+                widest = Math.Max(widest, ImGui.CalcTextSize(scenario.DisplayName()).X + style.IndentSpacing);
         }
         var measured = widest
             + style.FramePadding.X * 2
@@ -362,23 +362,32 @@ public unsafe partial class MainWindow : Window, IDisposable
 
     internal void DrawScenariosPanel()
     {
-        // Switching scenarios inside a loaded zone skips the zone reload, so another zone's
+        var catalog = Plugin.Game.Catalog;
+        var selectedDuty = _selectedScenario is { } picked ? catalog.DutyOf(picked) : null;
+        // Switching scenarios inside a loaded zone skips the zone reload, so another duty's
         // scenario would run on the wrong territory.
-        var lockedZone = Plugin.Game.World.Map.IsInInstance ? _selectedScenario?.Phase.Zone : null;
-        ImGui.TextUnformatted(lockedZone?.Name ?? "Scenarios");
+        var lockedDuty = Plugin.Game.World.Map.IsInInstance ? selectedDuty : null;
+        ImGui.TextUnformatted(lockedDuty?.Name ?? "Scenarios");
         ImGui.Separator();
 
-        if (lockedZone != null)
+        if (lockedDuty != null)
         {
             var right = ImGui.GetCursorScreenPos().X + ImGui.GetContentRegionAvail().X;
-            DrawZoneScenarios(lockedZone, right);
+            DrawDutyScenarios(lockedDuty, right);
             return;
         }
-        foreach (var zone in Plugin.Game.Catalog.Zones)
+        ZoneKind? section = null;
+        foreach (var duty in catalog.Duties)
         {
-            var shouldOpen = _openZone == zone;
+            if (duty.Kind != section)
+            {
+                if (section != null) ImGui.Spacing();
+                section = duty.Kind;
+                ImGui.TextDisabled(KindLabel(duty.Kind));
+            }
+            var shouldOpen = _openDuty == duty.Name;
             ImGui.SetNextItemOpen(shouldOpen, ImGuiCond.Always);
-            var containsSelection = ZoneContains(zone, _selectedScenario);
+            var containsSelection = duty == selectedDuty;
             var headerColor = BlendColor(
                 StyleColor(ImGuiCol.WindowBg),
                 StyleColor(ImGuiCol.Header),
@@ -387,19 +396,26 @@ public unsafe partial class MainWindow : Window, IDisposable
                 containsSelection ? BlendColor(headerColor, SelectionColor, 0.58f) : headerColor);
             ImGui.PushStyleColor(ImGuiCol.HeaderHovered, containsSelection ? SelectionHoveredColor : HoverColor);
             ImGui.PushStyleColor(ImGuiCol.HeaderActive, SelectionActiveColor);
-            var open = ImGui.CollapsingHeader($"{zone.Name}###scenario-zone-{zone.GetType().FullName}");
+            var open = ImGui.CollapsingHeader($"{duty.Name}###scenario-duty-{duty.Name}");
             ImGui.PopStyleColor(3);
             if (containsSelection) DrawSelectionAccent();
             var sectionRight = ImGui.GetItemRectMax().X;
-            if (open != shouldOpen) _openZone = open ? zone : null;
+            if (open != shouldOpen) _openDuty = open ? duty.Name : null;
             if (!open) continue;
             ImGui.Indent();
-            DrawZoneScenarios(zone, sectionRight);
+            DrawDutyScenarios(duty, sectionRight);
             ImGui.Unindent();
         }
     }
 
-    private void DrawZoneScenarios(IZone zone, float sectionRight)
+    private static string KindLabel(ZoneKind kind) => kind switch
+    {
+        ZoneKind.Criterion => "Criterion",
+        ZoneKind.Quantum => "Quantum",
+        _ => "Ultimates",
+    };
+
+    private void DrawDutyScenarios(Duty duty, float sectionRight)
     {
         var inSession = InSession;
         var guest = IsGuest;
@@ -407,35 +423,34 @@ public unsafe partial class MainWindow : Window, IDisposable
         buttonPadding.X += ScenarioButtonExtraPadding * ImGuiHelpers.GlobalScale;
         ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, buttonPadding);
         ImGui.PushStyleVar(ImGuiStyleVar.ButtonTextAlign, new Vector2(0f, 0.5f));
-        foreach (var phase in Plugin.Game.Catalog.PhasesOf(zone))
-            foreach (var scenario in Plugin.Game.Catalog.ScenariosOf(phase))
+        foreach (var scenario in Plugin.Game.Catalog.ScenariosOf(duty))
+        {
+            var selected = _selectedScenario == scenario;
+            var mpUnsupported = inSession && !scenario.SupportsMultiplayer;
+            if (selected) PushSelectedScenarioStyle();
+            else PushScenarioHoverStyle();
+            // Zone-qualified: two zones can hold same-named scenarios (UMAD and UCOB
+            // both have a P5 "Exaflares"), and a shared ImGui id makes the second
+            // button unclickable.
+            ImGui.PushID(scenario.FullName());
+            var buttonWidth = sectionRight - ImGui.GetCursorScreenPos().X;
+            ImGui.BeginDisabled(mpUnsupported || guest);
+            var clicked = ImGui.Button(scenario.DisplayName(), new Vector2(buttonWidth, 0));
+            ImGui.EndDisabled();
+            if ((mpUnsupported || guest) && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+                ImGui.SetTooltip(guest ? "The host picks the scenario." : "This scenario doesn't support multiplayer.");
+            if (selected)
             {
-                var selected = _selectedScenario == scenario;
-                var mpUnsupported = inSession && !scenario.SupportsMultiplayer;
-                if (selected) PushSelectedScenarioStyle();
-                else PushScenarioHoverStyle();
-                // Zone-qualified: two zones can hold same-named scenarios (UMAD and UCOB
-                // both have a P5 "Exaflares"), and a shared ImGui id makes the second
-                // button unclickable.
-                ImGui.PushID(scenario.FullName());
-                var buttonWidth = sectionRight - ImGui.GetCursorScreenPos().X;
-                ImGui.BeginDisabled(mpUnsupported || guest);
-                var clicked = ImGui.Button(scenario.DisplayName(), new Vector2(buttonWidth, 0));
-                ImGui.EndDisabled();
-                if ((mpUnsupported || guest) && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-                    ImGui.SetTooltip(guest ? "The host picks the scenario." : "This scenario doesn't support multiplayer.");
-                if (selected)
-                {
-                    DrawSelectionAccent();
-                    ImGui.PopStyleColor(3);
-                }
-                else
-                {
-                    ImGui.PopStyleColor(2);
-                }
-                ImGui.PopID();
-                if (clicked) SelectScenario(scenario);
+                DrawSelectionAccent();
+                ImGui.PopStyleColor(3);
             }
+            else
+            {
+                ImGui.PopStyleColor(2);
+            }
+            ImGui.PopID();
+            if (clicked) SelectScenario(scenario);
+        }
         ImGui.PopStyleVar(2);
     }
 
@@ -462,7 +477,7 @@ public unsafe partial class MainWindow : Window, IDisposable
             _waymarkMemory[WaymarkKey(previousScenario)] = _selectedWaymark;
 
         _selectedScenario = scenario;
-        _openZone = scenario.Phase.Zone;
+        _openDuty = scenario.Phase.Zone.Name;
         _soloMode = false;
         _selectedStrat = 0;
         _selectedWaymark = _waymarkMemory.GetValueOrDefault(WaymarkKey(scenario), scenario.Phase.DefaultWaymarks);
@@ -873,8 +888,11 @@ public unsafe partial class MainWindow : Window, IDisposable
         if (DrawSemanticButton($"{label}###start", size, StartColor))
             plugin.Runs.Start(selection, solo);
         ImGui.EndDisabled();
-        if (refusal != null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+        if (!ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) return;
+        if (refusal != null)
             ImGui.SetTooltip(refusal);
+        else if (plugin.Runs.LeavesARoomFor(_selectedScenario!))
+            ImGui.SetTooltip($"Takes you to {_selectedScenario!.Phase.Zone.Room} first.");
     }
 
     private static bool DrawSemanticButton(string label, Vector2 size, Vector4 color)
@@ -917,9 +935,6 @@ public unsafe partial class MainWindow : Window, IDisposable
             new Vector2(min.X + accentWidth, max.Y),
             ImGui.GetColorU32(SelectionColor));
     }
-
-    private bool ZoneContains(IZone zone, IScenario? scenario) =>
-        scenario != null && Plugin.Game.Catalog.PhasesOf(zone).Any(p => Plugin.Game.Catalog.ScenariosOf(p).Contains(scenario));
 
     private static Vector4 StyleColor(ImGuiCol color) => *ImGui.GetStyleColorVec4(color);
 
@@ -993,18 +1008,25 @@ public unsafe partial class MainWindow : Window, IDisposable
         if (ImGui.Combo("##waymarks", ref _selectedWaymark, labels, labels.Length))
         {
             _waymarkMemory[WaymarkKey(_selectedScenario)] = _selectedWaymark;
-            if (Plugin.Game.World.Map.IsInInstance)
+            if (Plugin.Game.World.Map.IsInInstance && Plugin.Game.Zone == _selectedScenario.Phase.Zone)
                 Plugin.Game.World.PlaceWaymarks(presets[_selectedWaymark].Markers);
         }
     }
 
     private void DrawRoleSelector()
     {
-        var idx = RolePick;
         SettingsGrid.Row("Role:");
         ImGui.SetNextItemWidth(SetupDropdownWidth * ImGuiHelpers.GlobalScale);
-        if (ImGui.Combo("##role", ref idx, RoleLabels, RoleLabels.Length))
-            RolePick = idx;
+        if (LightSelected)
+        {
+            ImGui.Combo("##light-role", ref _lightRolePick, LightRoleLabels, LightRoleLabels.Length);
+        }
+        else
+        {
+            var idx = RolePick;
+            if (ImGui.Combo("##role", ref idx, RoleLabels, RoleLabels.Length))
+                RolePick = idx;
+        }
         DrawSeatLabel();
     }
 

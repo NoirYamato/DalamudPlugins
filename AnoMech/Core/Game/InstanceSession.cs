@@ -67,7 +67,7 @@ public sealed class InstanceSession
         // Before any action mutates it, so Exit can restore it.
         Natives.UserActions.OnSessionStart();
         world.ScenarioOrigin = zone.Origin;
-        session.OpenEntranceBarrier(init.EntranceBarrier);
+        if (init.EntranceBarrier is { } entrance) session.OpenEntranceBarrier(entrance);
         return session;
     }
 

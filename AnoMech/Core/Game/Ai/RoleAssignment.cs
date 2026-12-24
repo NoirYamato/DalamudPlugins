@@ -25,9 +25,13 @@ internal sealed class RoleAssignment
         new(Enumerable.Range(0, Size).Select(i => (PartyRole)i).ToArray());
 
     // Base assignment from a role order: position i is taken by roles[i].
-    // Throws unless `roles` is a full permutation of the 8 PartyRole values.
+    // Throws unless `roles` is a full permutation of the 8 PartyRole values, or of a light party's four, which take the
+    // first four positions with the unplayed roles behind them.
     public static RoleAssignment From(IReadOnlyList<PartyRole> roles)
     {
+        var light = PartySeats.Light;
+        if (roles.Count == light.Count && roles.All(light.Contains))
+            roles = roles.Concat(Enumerable.Range(0, Size).Select(i => (PartyRole)i).Where(role => !light.Contains(role))).ToArray();
         if (roles.Count != Size)
             throw new ArgumentException(
                 $"Assignment needs all {Size} roles, got {roles.Count}.", nameof(roles));

@@ -91,7 +91,7 @@ internal sealed record ScenarioRun(
         fake.Timeline.Clock = () => game?.World.Events.Elapsed ?? 0f;
         fake.Timeline.Source = () => log.LastFired;
         var role = options.PlayerRole ?? (PartyRole)new Rng(seed).Fork("player-seat").Next(8);
-        // A real player's job always fits their seat; job-keyed actions read it.
+        // A real player's job always fits their seat, or the seat a light party folds it into; job-keyed actions read it.
         fake.BattleCharas.Player.ClassJob = PartyPresets.Standard[(int)role].ClassJob;
         var deaths = new List<Death>();
         var mechanicFailures = new List<MechanicFailure>();
@@ -132,6 +132,7 @@ internal sealed record ScenarioRun(
         try
         {
             scenario = game.Catalog.Scenarios.SingleOrDefault(s => s.GetType() == scenarioType) ?? (IScenario)Activator.CreateInstance(scenarioType)!;
+            role = scenario.Phase.Zone.Seats.Fold(role);
             game.PartyMemberKilled += (r, cause, actionId, statusId) =>
             {
                 var snapshot = WorldSnapshot.Describe(game.World, RecentAoeChecks(), game.World.Party.Get(r), includeHidden: true);

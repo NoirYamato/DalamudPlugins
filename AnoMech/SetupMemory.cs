@@ -27,6 +27,9 @@ internal sealed class SetupMemory
     // One of the main window's Role labels.
     public string Role { get; set; } = AutoRole;
 
+    // The same for the fights of a light party, which have a pick of their own.
+    public string LightRole { get; set; } = AutoRole;
+
     // The label of SeatRotation.Last, the seat the rotation goes on from after a restart.
     public string? RotateSeat { get; set; }
 
@@ -41,6 +44,7 @@ internal sealed class SetupMemory
         {
             var loaded = JsonSerializer.Deserialize<SetupMemory>(File.ReadAllText(path), Options) ?? new SetupMemory();
             loaded.Role ??= AutoRole;
+            loaded.LightRole ??= AutoRole;
             loaded.Scenarios ??= [];
             ScenarioRenames.MoveKeptSetups(loaded.Scenarios);
             return loaded;
@@ -95,6 +99,14 @@ internal sealed class SetupMemory
         var settings = checkSettings ? ScenarioSettingsSync.Serialize(scenario.SettingsOverrides) : kept?.Settings;
         if (kept is not null && kept.Region == region && kept.Strat == strat && kept.Settings == settings) return changed;
         Scenarios[key] = new ScenarioSetup { Region = region, Strat = strat, Settings = settings };
+        return true;
+    }
+
+    // True when this changed what is kept. No session plays a light party's fight, so nothing overrides the pick.
+    public bool RememberLightRole(string role)
+    {
+        if (LightRole == role) return false;
+        LightRole = role;
         return true;
     }
 

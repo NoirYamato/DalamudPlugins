@@ -27,6 +27,22 @@ public class SetupMemoryTests
     [TearDown]
     public void RemoveTheFile() => File.Delete(path);
 
+    // A light party's Role pick and the eight-player one are kept apart; a file from before the first has it on Auto.
+    [Test]
+    public void ALightPartysRolePickIsKeptBesideTheEightPlayerOne()
+    {
+        var memory = new SetupMemory { Role = "M2" };
+        Assert.That(memory.RememberLightRole("Healer"), Is.True);
+        Assert.That(memory.RememberLightRole("Healer"), Is.False);
+        memory.Save(path);
+
+        var loaded = SetupMemory.Load(path);
+        Assert.That((loaded.Role, loaded.LightRole), Is.EqualTo(("M2", "Healer")));
+
+        File.WriteAllText(path, """{"Role":"M2"}""");
+        Assert.That(SetupMemory.Load(path).LightRole, Is.EqualTo(SetupMemory.AutoRole));
+    }
+
     // Start from, the limit break rows and a forced flare come back; the internal test pins don't.
     [Test]
     public void TheGauntletsSetupComesBackAfterARestart()

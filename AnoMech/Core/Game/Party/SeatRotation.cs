@@ -45,6 +45,6 @@ public sealed class SeatRotation
 // Single player in the rotation's next seat, asked again for every run started from it.
 public sealed record RotatingPartyProvider(SeatRotation Rotation, bool Solo) : IPartyProvider
 {
-    public IReadOnlyList<PartySlot?> Roster(uint playerJob)
-        => new LocalPartyProvider { RoleOverride = Rotation.Next(playerJob), Solo = Solo }.Roster(playerJob);
+    public IReadOnlyList<PartySlot?> Roster(uint playerJob, PartySeats seats)
+        => new LocalPartyProvider { RoleOverride = Rotation.Next(playerJob), Solo = Solo }.Roster(playerJob, seats);
 }

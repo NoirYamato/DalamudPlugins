@@ -123,7 +123,7 @@ public sealed class ScenarioSession
     {
         roster = null;
         var scenario = run.Scenario;
-        if (!instance.IsLoaded || instance.Zone != scenario.Phase.Zone) return $"not in {scenario.Phase.Zone.Name}";
+        if (!instance.IsLoaded || instance.Zone != scenario.Phase.Zone) return $"not in {scenario.Phase.Zone.PlaceName()}";
         // A deferred start may land in a state the click didn't see.
         if (Natives.Zone.StartBlockedReason(out _) is { } blocked) return blocked;
 
@@ -140,14 +140,17 @@ public sealed class ScenarioSession
         var player = Natives.BattleCharas.LocalPlayer;
         if (!player.Exists) return "no local player";
 
-        roster = run.Party.Roster(player.ClassJob);
-        if (instance.Mode != SessionMode.Peer && roster.Any(slot => slot is null))
+        roster = run.Party.Roster(player.ClassJob, scenario.Phase.Zone.Seats);
+        if (instance.Mode != SessionMode.Peer && HasEmptySeat(scenario, roster))
         {
             if (!scenario.SupportsSolo) return $"{scenario.Name} does not support Solo mode";
             if (run.SelectedAi is not null) return "a strat needs a full party";
         }
         return null;
     }
+
+    private static bool HasEmptySeat(IScenario scenario, IReadOnlyList<PartySlot?> roster)
+        => scenario.Phase.Zone.Seats.Roles.Any(role => roster[(int)role] is null);
 
     public void Start()
     {
@@ -165,7 +168,7 @@ public sealed class ScenarioSession
         world.Reseed(seed);
         world.Failed += OnMechanicFailed;
         Plugin.Log.Info($"Game: {Scenario.Name} seed {seed}");
-        world.ApplyParty(roster);
+        world.ApplyParty(roster, zone.Seats);
         instance.ApplyPhase(phase);
         Natives.Director.Commence();
         // zone.Run also creates the arena boundary PlacePlayer's out-of-arena check reads, so that
@@ -193,7 +196,7 @@ public sealed class ScenarioSession
         instance.PlacePlayer();
         Natives.UserActions.OnScenarioStart();
         StartMusic();
-        Plugin.ChatGui.Print(new XivChatEntry { Type = XivChatType.SystemMessage, Message = $"[{Plugin.DisplayName}] Starting: {Scenario.FullName()}{(Mode != SessionMode.Peer && roster.Any(slot => slot is null) ? " (Solo)" : "")}" });
+        Plugin.ChatGui.Print(new XivChatEntry { Type = XivChatType.SystemMessage, Message = $"[{Plugin.DisplayName}] Starting: {Scenario.FullName()}{(Mode != SessionMode.Peer && HasEmptySeat(Scenario, roster) ? " (Solo)" : "")}" });
     }
 
     public void Tick(float deltaSeconds)

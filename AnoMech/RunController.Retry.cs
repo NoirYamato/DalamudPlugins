@@ -1,6 +1,5 @@
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
-using AnoMech.Core.Native.Implementations;
 using AnoMech.Scenarios;
 
 namespace AnoMech;
@@ -21,8 +20,8 @@ internal sealed partial class RunController
             var last = rolls.Last!;
             var scenario = last.AsPlayed.Scenario;
             // EnterAndStart would refuse another zone's run only after the click.
-            if (game.Zone is { } zone && zone != scenario.Phase.Zone)
-                return $"Leave {zone.Name} first: the roll plays in {scenario.Phase.Zone.Name}.";
+            if (game.Zone is { } zone && zone != scenario.Phase.Zone && !LeavesARoomFor(scenario))
+                return $"Leave {zone.PlaceName()} first: the roll plays in {scenario.Phase.Zone.PlaceName()}.";
             var liveSettingsDecide = scenario.SettingsConflicts.Count == 0
                                      || ScenarioSettingsSync.Serialize(scenario.SettingsOverrides) == last.Settings;
             return StartRefusal(SelectionOf(last.AsPlayed), IsSolo(last.AsPlayed), liveSettingsDecide);
@@ -47,13 +46,7 @@ internal sealed partial class RunController
         {
             if (why != null) Game.Print($"Retry refused: {why}.");
         }
-        ZoneControl.EndSpeedBuffs();
-        if (ZoneControl.StartBlockedReason(out var settling) != null && settling != null)
-        {
-            startWait.Hold(settling, () => game.EnterAndStart(p, SessionMode.Local, Refused));
-            return;
-        }
-        game.EnterAndStart(p, SessionMode.Local, Refused);
+        EnterAndStart(p, Refused);
     }
 
     private static ScenarioSelection SelectionOf(RunScenarioParams p)

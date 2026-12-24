@@ -78,6 +78,7 @@ All using default NA pf strats unless noted otherwise:
     - P3 Bahamut Prime _EU_ \[LPDU\] Light PF, from Seventh Umbral Era to Grand Octet (no health)
     - P4 Twintania and Nael _EU_ \[LPDU\] Light PF, from Bahamut Prime's favour to both falling (no health)
     - P5 Golden Bahamut _EU_ \[LPDU\] Light PF, from Phoenix's raise to the Morn Afah enrage (no health), the Exaflares among it
+- Criterion and Quantum, for a party of four: being built. For now three empty boss rooms to look round in, Zeless Gah's (Another Sil'dihn Subterrane), Lala's (Another Aloalo Island) and The Final Verse's (Quantum)
 
 ## Details
 
