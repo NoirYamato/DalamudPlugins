@@ -60,15 +60,15 @@ public class ScenarioCatalogTests
     {
         var other = new BossRoom
         {
-            Name = AssZone.ZelessGah.Name, Room = "Another room", TerritoryId = 1, Origin = default, Arena = new CircleArena(20f), Helpers = 1,
+            Name = AssZone.ZelessGahsRoom.Name, Room = "Another room", TerritoryId = 1, Origin = default, Arena = new CircleArena(20f), Helpers = 1,
             MapEffectSlots = 0, WaymarkPresets = [new WaymarkLayout("None", [])],
         };
-        IScenario first = new TimelineScenario(new Phase(AssZone.ZelessGah, "", null, 0), _ => { });
+        IScenario first = new TimelineScenario(new Phase(AssZone.ZelessGahsRoom, "", null, 0), _ => { });
         IScenario second = new TimelineScenario(new Phase(other, "", null, 0), _ => { });
 
         var catalog = new ScenarioCatalog([first, second]);
 
-        Assert.That(catalog.Duties.Single().Rooms, Is.EqualTo(new[] { AssZone.ZelessGah, other }));
+        Assert.That(catalog.Duties.Single().Rooms, Is.EqualTo(new[] { AssZone.ZelessGahsRoom, other }));
         Assert.That(catalog.ScenariosOf(catalog.DutyOf(second)), Is.EqualTo(new[] { first, second }));
     }
 

@@ -11,20 +11,16 @@ using static AnoMech.Scenarios.Tea.TeaP1Constants;
 namespace AnoMech.Tests;
 
 // One Liquid Rage on its own, raised from an event at 1.0 on (0, 8), everyone far north unless a test puts them
-// elsewhere, its water looked at every frame as an owner looks at it. The waters are the tests' own, so every radius
-// and delay here is the record's.
+// elsewhere. The waters are the tests' own, so every radius and delay here is the record's.
 public class TeaLiquidRageTests
 {
-    private const string Reason = "Stood in the test's water";
-    private const string Died = " died: ";
     private static readonly Vector3 Centre = new(0f, 0f, 8f);
 
-    // It leaves at 3.0, and is told to again at 3.5, as M1 steps onto its centre; its water is still looked at every
-    // frame.
+    // It leaves at 3.0, and is told to again at 3.5.
     [Test]
     public void ItsTornadoItsWaterAndTheBotsWayRoundStandFromItsAppearingUntilItLeaves()
     {
-        var water = new TeaLiquidRageWater(Radius: 6.5f, KillsAfter: 1f, Reason);
+        var water = new TeaLiquidRageWater(Radius: 6.5f, HurtsAfter: 1f);
         var obstacles = new List<(int Count, float Radius, Vector2 Centre)>();
         var run = Raised(water, (world, rage) =>
         {
@@ -33,11 +29,7 @@ public class TeaLiquidRageTests
                     ? (1, circle.Radius, circle.Center)
                     : (world.Obstacles.All.Count, 0f, default(Vector2))));
             world.Events.Add(3f, () => rage()!.Leave());
-            world.Events.Add(3.5f, () =>
-            {
-                rage()!.Leave();
-                TimelineRun.Place(world, MeleeDpsA, Centre.X, Centre.Z);
-            });
+            world.Events.Add(3.5f, () => rage()!.Leave());
             world.Events.Add(5f, () => { });
         });
 
@@ -62,60 +54,37 @@ public class TeaLiquidRageTests
         });
     }
 
-    // Raised at 1.0. M1 stands in the water from before it appears and H1 just outside it, and R1 steps in a second after
-    // M1 has died.
+    // Raised at 1.0 and left at 6.0, asked just inside the water's edge and just outside it.
     [TestCase(5f, 1f)]
-    [TestCase(9f, 2f)]
-    public void ItsWaterKillsWhoeverEntersItFromKillsAfterOnAndNobodyBefore(float radius, float killsAfter)
+    [TestCase(9f, 2.5f)]
+    public void ItsWaterHoldsWhoeverStandsInItFromHurtsAfterOnUntilItLeaves(float radius, float hurtsAfter)
     {
-        var run = Raised(new TeaLiquidRageWater(radius, killsAfter, Reason), (world, _) =>
+        var held = new List<(float At, bool Inside, bool Outside)>();
+        var run = Raised(new TeaLiquidRageWater(radius, hurtsAfter), (world, rage) =>
         {
-            world.Events.Add(0.5f, () =>
-            {
-                TimelineRun.Place(world, MeleeDpsA, Centre.X + radius - 0.3f, Centre.Z);
-                TimelineRun.Place(world, RegenHealer, Centre.X - radius - 0.3f, Centre.Z);
-            });
-            world.Events.Add(2f + killsAfter, () => TimelineRun.Place(world, PhysRangedDps, Centre.X, Centre.Z - radius + 0.3f));
-            world.Events.Add(3f + killsAfter, () => { });
+            foreach (var at in new[] { 1.1f, 0.9f + hurtsAfter, 1.1f + hurtsAfter, 5.9f, 6.1f })
+                world.Events.Add(at, () => held.Add((at, rage()!.Wets(Centre + new Vector3(radius - 0.1f, 0f, 0f)), rage()!.Wets(Centre + new Vector3(0f, 0f, radius + 0.1f)))));
+            world.Events.Add(6f, () => rage()!.Leave());
         });
 
-        Assert.That(run.Failure, Is.Null, run.ToString);
-        Assert.That(run.Deaths.Select(death => (death.Role, death.ActionId)),
-            Is.EqualTo(new (PartyRole, uint?)[] { (MeleeDpsA, SimCharacterDeathExtensions.Environment), (PhysRangedDps, SimCharacterDeathExtensions.Environment) }),
-            run.ToString);
-        Assert.That(run.Deaths.Select(death => death.Cause), Has.All.Contains(Reason));
-        Assert.That(run.Deaths.Select(death => death.Time), Is.EqualTo(new[] { 1f + killsAfter, 2f + killsAfter }).Within(TimelineRun.FrameLate),
-            "whoever it holds as it starts to kill enters it then");
-    }
-
-    // M1 stands in the water from before it appears until 5.0, steps out, and back in at 6.0.
-    [Test]
-    public void GodmodeHearsOfEachEntryOnceHoweverLongItIsStoodIn()
-    {
-        var run = Raised(new TeaLiquidRageWater(7.6f, 1f, Reason), (world, _) =>
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(held, Is.EqualTo(new[]
         {
-            world.Events.Add(0.5f, () => TimelineRun.Place(world, MeleeDpsA, Centre.X, Centre.Z));
-            world.Events.Add(5f, () => TimelineRun.Place(world, MeleeDpsA, Centre.X, Centre.Z + 9f));
-            world.Events.Add(6f, () => TimelineRun.Place(world, MeleeDpsA, Centre.X, Centre.Z));
-            world.Events.Add(8f, () => { });
-        }, godMode: true);
-
-        Assert.That(run.Deaths, Is.Empty, run.ToString);
-        Assert.That(run.Chat.Where(line => line.Contains(Died)).ToList(), Has.Count.EqualTo(2).And.All.EndsWith(Died + Reason),
-            () => string.Join(Environment.NewLine, run.Chat));
+            (1.1f, false, false), (0.9f + hurtsAfter, false, false), (1.1f + hurtsAfter, true, false), (5.9f, true, false), (6.1f, false, false),
+        }));
     }
 
     // -- With no water --
-    // Raised with bots kept 7.6 y out. M1 stands on its centre from before it appears, as its owner looks at its water
-    // every frame all the same, and it leaves at 3.0.
+    // Raised with bots kept 7.6 y out, and it leaves at 3.0.
     [Test]
-    public void WithNoWaterItKillsNobodyAndKeepsTheBotsOutOfTheCircleGivenUntilItLeaves()
+    public void WithNoWaterItHoldsNobodyAndKeepsTheBotsOutOfTheCircleGivenUntilItLeaves()
     {
         const float keepOutOf = 7.6f;
+        bool? held = null;
         var obstacles = new List<(int Count, float Radius, Vector2 Centre)>();
         var run = Raised(world => new TeaLiquidRage(world, Centre, keepOutOf), (world, rage) =>
         {
-            world.Events.Add(0.5f, () => TimelineRun.Place(world, MeleeDpsA, Centre.X, Centre.Z));
+            world.Events.Add(2.9f, () => held = rage()!.Wets(Centre));
             foreach (var at in new[] { 0.9f, 1.5f, 3.1f })
                 world.Events.Add(at, () => obstacles.Add(world.Obstacles.All is [CircleObstacle circle]
                     ? (1, circle.Radius, circle.Center)
@@ -127,6 +96,7 @@ public class TeaLiquidRageTests
         Assert.That(run.Passed, run.ToString);
         Assert.That(obstacles, Is.EqualTo(new (int, float, Vector2)[] { (0, 0f, default), (1, keepOutOf + 0.2f, new Vector2(Centre.X, Centre.Z)), (0, 0f, default) }),
             "bots walk round the circle 0.2 y wider than it while it stands, as round a water");
+        Assert.That(held, Is.False, "nobody on its centre");
         Assert.That(run.Rows.Where(row => row["kind"] == "eobj_spawn" && row["id"] == P1EObjId.LiquidRagePuddle.ToString()), Is.Empty, "no water object");
         var tornado = run.Spawned(P1BNpcBaseId.LiquidRage).Single();
         var spawned = run.Rows.Single(row => row["kind"] == "spawn" && row["actor"] == tornado);
@@ -139,10 +109,10 @@ public class TeaLiquidRageTests
         });
     }
 
-    private static TimelineRunResult Raised(TeaLiquidRageWater water, Action<SimWorld, Func<TeaLiquidRage?>> schedule, bool godMode = false)
-        => Raised(world => new TeaLiquidRage(world, Centre, water), schedule, godMode);
+    private static TimelineRunResult Raised(TeaLiquidRageWater water, Action<SimWorld, Func<TeaLiquidRage?>> schedule)
+        => Raised(world => new TeaLiquidRage(world, Centre, water), schedule);
 
-    private static TimelineRunResult Raised(Func<SimWorld, TeaLiquidRage> raise, Action<SimWorld, Func<TeaLiquidRage?>> schedule, bool godMode = false)
+    private static TimelineRunResult Raised(Func<SimWorld, TeaLiquidRage> raise, Action<SimWorld, Func<TeaLiquidRage?>> schedule)
     {
         TeaLiquidRage? rage = null;
         return TimelineRun.Execute(world =>
@@ -150,7 +120,7 @@ public class TeaLiquidRageTests
             world.Events.Add(0.1f, () => TimelineRun.Place(world, PerRole.All.ToDictionary(role => role, _ => new Vector2(0f, -18f))));
             world.Events.Add(1f, () => rage = raise(world));
             schedule(world, () => rage);
-        }, new TimelineRunOptions { Phase = TeaZone.P1, GodMode = godMode, Tick = () => rage?.KillWhoeverEntersItsWater() });
+        }, new TimelineRunOptions { Phase = TeaZone.P1 });
     }
 
     // When each row of `kind` was sent for `actor`, of `id` if given.

@@ -5,7 +5,6 @@ using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios.Aai;
-using AnoMech.Scenarios.Ass;
 using AnoMech.Scenarios.Tfv;
 
 namespace AnoMech.Scenarios.EmptyRoom;
@@ -53,9 +52,6 @@ public abstract class EmptyRoomScenario(string name, IPhase phase, byte level, u
         Targetable: true,
         Placement: new Placement(boss.Position, 0f)));
 }
-
-public sealed class ZelessGahRoomScenario() : EmptyRoomScenario("Zeless Gah", new Phase(AssZone.ZelessGah, "", 2, 936), 90,
-    raidwide: 30405, new EmptyRoomBoss(0x39E1, 11393, Vector3.Zero));
 
 public sealed class LalaRoomScenario() : EmptyRoomScenario("Lala", new Phase(AaiZone.Lala, "", 2, 991), 90,
     raidwide: 35845, new EmptyRoomBoss(0x40DC, 12639, Vector3.Zero));

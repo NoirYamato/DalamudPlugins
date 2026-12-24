@@ -336,6 +336,25 @@ public class TeaP1LivingLiquidStateTests
         });
     }
 
+    [Test]
+    public void EachSeatsDropsyTicksOnItsOwnClockWithinThreeSecondsAndAPinHoldsForAll()
+    {
+        Assert.Multiple(() =>
+        {
+            foreach (var seed in Seeds)
+            {
+                var ticks = Roll(seed).DropsyTicks;
+                Assert.That(ticks.Keys, Is.EquivalentTo(PerRole.All), $"seed {seed}");
+                Assert.That(ticks.Values, Is.All.InRange(0f, 3f), $"seed {seed}");
+                Assert.That(ticks.Values, Is.Unique, $"seed {seed}");
+                Assert.That(Roll(seed).DropsyTicks, Is.EqualTo(ticks), $"seed {seed} again");
+            }
+            var first = Seeds.Select(seed => Roll(seed).DropsyTicks[MainTank]).ToList();
+            Assert.That((first.Min(), first.Max()), Is.EqualTo((0f, 3f)).Within(0.3f), "anywhere in the three seconds");
+            Assert.That(Roll(3, new TeaP1LivingLiquidStateOverrides { DropsyTicks = 1.5f }).DropsyTicks.Values, Is.All.EqualTo(1.5f));
+        });
+    }
+
     // -- The tornadoes' frame --
 
     // x east, z south: the open quarter, then the west, middle and east tornadoes.
@@ -502,6 +521,7 @@ public class TeaP1LivingLiquidStateTests
             FirstEmboli = [],
             Emboli = [],
             EmbolusSpeed = 3f,
+            DropsyTicks = 1f,
             PlayerPressesItsOwnActions = true,
         };
         host.Throttle.Mine = true;
@@ -524,6 +544,7 @@ public class TeaP1LivingLiquidStateTests
             Assert.That(peer.FirstEmboli, Is.Null);
             Assert.That(peer.Emboli, Is.Null);
             Assert.That(peer.EmbolusSpeed, Is.Null);
+            Assert.That(peer.DropsyTicks, Is.Null);
             Assert.That(peer.PlayerPressesItsOwnActions, Is.False);
             Assert.That(json, Does.Not.Contain("\"Parts\"").And.Not.Contain("\"Drainage\"").And.Not.Contain("Throttled").And.Not.Contain("Emboli").And.Not.Contain("PlayerPresses"));
         });

@@ -239,8 +239,8 @@ change:
 - the four-player duties (below): a zone's kind, room and seats on upstream's `IZone`, the party's seats
   (`Core/Game/Party/PartySeats.cs`) through upstream's roster, party, rolls and strat moves, `RectangleArena`,
   `Scenarios/BossRoom.cs`, the menu by kind and duty and the light Role pick in `MainWindow`, and the move between a
-  dungeon's rooms in `RunController`; and their fights, so far Another Sil'dihn Subterrane's Silkie and
-  Gladiator (below), in `Scenarios/Ass/`;
+  dungeon's rooms in `RunController`; and their fights, so far Another Sil'dihn Subterrane's Silkie, Gladiator and
+  Zeless Gah (below), in `Scenarios/Ass/`;
 - the spoken lines (below): in upstream's `IInstanceContentDirector` and what stands behind it (`InstanceContentDirector.cs`,
   `InstanceContentDirectorHelper.cs`, `PacketDispatcherPointers.cs`, `MapController.BattleTalk`), a battle talk's
   `BattleTalkStyle` and `NpcYell`, whose print is `NpcYellHelper.cs`; and in multiplayer `BattleTalkPacket`'s style and
@@ -318,7 +318,7 @@ change:
 - tests for all of these;
 - the test gate (below): `tools/test.ps1`, `tools/cloud-gate.sh` (the gate in a cloud container), `StratLintTests`,
   and a `PauseSeeds` run parameter in upstream's `test.runsettings` for `GamePauseTests`' sweep;
-- comment-only edits in six upstream files that dropped mentions of BossMod (expect comment conflicts when
+- comment-only edits in six upstream files that dropped mentions of another plugin (expect comment conflicts when
   merging upstream releases).
 
 Keep upstream files as close to upstream as possible so release merges stay easy.
@@ -1000,7 +1000,7 @@ says what it puts in place.
   statuses and stacks, the enemies up, where they stand and what they carry, tethers, the floor).
 - They are TOP P1 Omega, P2 Omega-M and Omega-F, P3 Omega Reconfigured, P5 Run: Dynamis and P6 Alpha Omega (the
   Gauntlet), every DSR phase and its Rewind, every TEA phase (Living Liquid with Limit Cut, BJCC, Alexander Prime,
-  Perfect Alexander), every UWU, UCoB, DMU and FRU phase, and ASS's Silkie and Gladiator.
+  Perfect Alexander), every UWU, UCoB, DMU and FRU phase, and ASS's Silkie, Gladiator and Zeless Gah.
 - A status carried into a later start runs from when it shows: one an action puts on as its bar releases (a buster's
   vulnerability) from the release (`EnemyAction.ReleasesAfter`), one its hit's effect result shows
   (`atImpact`, UCoB P2's Fire and Ice) from the resolve plus the impact delay. Timed from the hit instead,
@@ -1106,6 +1106,8 @@ keeping in mind simplicity of use"). The windows look the same whatever Dalamud 
 - `tools/ui-preview.sh` draws the real windows to PNGs, headless on Linux, over a stand-in backdrop
   (`tests/AnoMech.Tests/Windows/Preview/`, [Explicit], in no gate): Dalamud's own ImGui, fonts and window host, drawn by
   a software rasterizer, failing on any ImGui assert or exception a window raises. Look at its pictures after any change here.
+- `Paint.Frost`'s blur ignores clipping, so what it frosts has to lie within its window at every frame of an animation (the
+  sidebar closes into its button for that); the previews fail on a blur past its window.
 - `DutySidebarTests` holds each duty's short name and that it has a banner.
 - In-game checks owed: the glass over the game (its blur, tint and shadow), the fonts at the player's scale, the banners,
   dragging and resizing with no title bar, menus and tooltips, the run bar's place and its way back, the failure
@@ -1277,8 +1279,8 @@ helper pool and an arena belong to one room.
 - `BossRoomTests`, `BossRoomMoveTests`, `PartySeatsTests`, `RoleListTests`, `SeatDealTests`, `AiLooksTests`,
   `ClearFloorTests` and `EmptyRoomScenarioTests`; the fakes load any zone
   at once, so nothing headless shows that the client opens one.
-- In-game checks owed: that both kinds open and the room is loaded round the player, Leave and a start after it, the
-  floor's height for casts, markers, bots and event objects, the arena's look, the party list with four, and the menu.
+- Both kinds of duty open and load their room round the player (seen in game, 2026-12-24). In-game checks owed: Leave and a start
+  after it, the floor's height for casts, markers, bots and event objects, the arena's look, the party list with four, and the menu.
 
 ## ASS Silkie
 `Scenarios/Ass/Silkie/`, "Silkie", in `AssZone`'s own room (territory 1076, floor height 471, map 804, BGM 936; each UNVERIFIED
@@ -1350,6 +1352,39 @@ multiplayer; the enrage isn't played.
   `ass-human`, `ass` and `catalog-ass`.
 - In-game checks owed: the room and its music, the mirages' glows and their run, the ring's glows, the heads' colours and which
   way each burns, the lines from the walls, the markers, the chains, the towers and the statuses' icons.
+
+## ASS Zeless Gah
+`Scenarios/Ass/ZelessGah/`, "Shadowcaster Zeless Gah", in `AssZone.ZelessGahsRoom` (territory 1076, floor height 533, 30 by 40; seen to
+open in game, its music and look not): the whole fight from the pull in six parts, the pull and the five Infern Brands
+(`AssZelessGahParts`, Start from), on the fight's clock from the pull. Savage's ids and timings, the medians of ten public
+clears. One strat, EU/NA `Party finder` (`AssZelessGahPartyFinderAi`, https://pastebin.com/htyvm36x, the wires in its
+`.Wires.cs`). Party-only, no solo or multiplayer.
+- He falls at 295.6, after two of the fifth Brand's rods, as a party that ignores its wires brings him down. The "Last wires" row plays
+  them out instead, to 331.0: all eight cut, four rods, two sets of cones and a buster. The enrage isn't played.
+- Portals (`AssPortal`): a pair 10 y long that turns a quarter by its arrows, orange clockwise, and then carries what stands on
+  its pivot. They carry the balls of Brand 1 and the fonts of Brand 4 (the party has Forbidden Passage then), and the party itself
+  in Brand 3, where only one of a half's two ends on the floor. Each player's own portal then throws it 10 y back.
+- Wires (`AssWires`): orange north to south, blue west to east, cut in order, each by its number's holder. A wrong touch stuns and
+  wipes 5 s later; a Flame that runs out or a holder's death wipes too. A cut leaves 8 s of Magic Vulnerability Up, which the next
+  hit kills on. Which colour goes first follows from the wall the first fonts stand at.
+- Rods shoot a 90 degree cone at each of their two nearest, and leave 2 s of the same vulnerability. At Banishment the outer rods'
+  cones cross the whole floor, so whoever stands to the side has to stand wide: the bots leave a player a yalm of room there.
+- Firesteel Strike goes at two players and throws the rest within 10 y to the wall; Blessed Beacon goes at the same two in the same
+  order, and somebody else has to stand in front of each. The bots pair up by the guide's rule and line up on the human's bearing.
+- The room's edge burns and doesn't kill (`BossRoom.EdgeKills` false, `TheEdge`). It fails the run, as does every mistake that is
+  lived through (`Scenarios/Mistakes.cs`).
+- UNVERIFIED besides what the code marks: the portals' beats and when they come and go, that a wire does nothing until the
+  Flames come, how near a touch is, how long a laser and a wire stun, Trespasser's Pyre, Brandfire, the wire failure and Big
+  Burst as a whole (no log shows them), where he waits, that the four wire orders seen are all, that either axis can come first in
+  Brand 5, how a rod about to go off lights up, and that he says nothing (no line is known).
+- Tests: `AssZelessGahScenarioTests` (every cast and status at its time with both ends, each later start against the whole fight, one
+  mistake at a time), `AssZelessGahStateTests` and the human suite `AssZelessGahPartyFinderHumanTests` on `AssZelessGahHuman`
+  (every seat, walking or sprinting, up to half a second late, on its spots or a yalm off where there is room; every way the
+  balls go, every number at both sets of wires, every portal, every place at the strikes). It reads the arrows, the fonts and the
+  cones with geometry of its own. `HumanSeeds` (6) asks for more. Gate buckets `ass-*-human`, `ass` and `catalog-ass`.
+- In-game checks owed: the portals and their arrows, the wires' and the rods' colours and numbers, the numbers and Flames over the
+  players, the lasers before and after they light, the carries and the stun, the jumps, the cones' and the fonts' omens, the
+  edge's Burns, his warps and the room's music.
 
 ## The fight so far
 Whatever follows a fight by its actors, a plugin the player runs beside NoirMech, starts at the pull, so it saw nothing in a run
@@ -2761,10 +2796,19 @@ multiplayer. The pull has its own section below; this one is about the two later
     strat's first move reads where the Liquid stands, and events of one time fire in the order they were added.
 - The tornadoes (`TeaP1Tornadoes`, `TeaP1TornadoLayout`): three Liquid Rages 15 y out on three quarters, each with
   a puddle, and the quarter without one names the frame everything is written in (relative north; the tornadoes are
-  then West, Middle and East). A puddle (7.6 y, UNVERIFIED: at least about 7.4 and under 9.0) kills whoever enters
-  it, from 1 s after it appears, since Cascade 2's set can land under someone who had no way to know where; bots walk
-  round each as an obstacle. The first set leaves with Drainage and the second as the Liquid falls, water and all
-  (UNVERIFIED when the fight's second set goes).
+  then West, Middle and East). A puddle (7.6 y, UNVERIFIED: at least about 7.4 and under 9.0) holds Dropsy (289, which
+  shows no time and which no cleanse takes off) on whoever stands in it, and one tick of Dropsy kills, short of a
+  tank's invulnerability. Dropsy goes as they step out, so whoever is out before the tick is unhurt. Each seat ticks
+  every 3 s on a clock of its own, whenever it stepped in, so the first tick falls at once or up to 3 s later: the
+  State rolls the eight clocks from a fork (`"tea-p1-dropsy-ticks"`, `DropsyTicks`, which a headless run pins for all).
+  In 352 stays in public pulls (Dec 2026) the first tick came 0.0 to 2.98 s in and a second 3.0 s after it. The first
+  killed 93, for about a million each; the 67 it spared were all warriors and dark knights, taken to be under their
+  invulnerability; and the 192 stays that ended before a tick hurt nobody. New water gives nobody Dropsy for 2.8 s
+  after its tornadoes show, 4.2 s after the Cascade (no gain in 17 pulls came sooner than 4.22 s after it); a start at
+  Protean 1 counts the same 2.8 s from the run's start, though its water has long stood by then. Bots walk round each
+  puddle as an obstacle, from the moment it shows. The first set leaves with Drainage and the second as the
+  Liquid falls, water and all (UNVERIFIED when the fight's second set goes; the first set's water still gave one player
+  Dropsy 0.2 s after Drainage, and its tick killed them 0.9 s later, which isn't played).
 - Targets: the Living Liquid on the main tank's seat and the Liquid Hand on the off tank's, from 0.5. A boss stands
   still, turned to its target, while that target is within 3 y past their two hitboxes (7.0 y from the Liquid's
   centre, 5.1 y from the Hand's), and beyond that walks after it at 9 y/s until it is within 2 y past them (6.0 y,
@@ -2844,11 +2888,11 @@ multiplayer. The pull has its own section below; this one is about the two later
   Cascade 2 the Liquid falls 0.95 s after they set off, so they can hardly be touched: the rule tests pin faster
   ones. The pull's cross the arena for some 17 s.
 - Each death's reason states its rule: a second Protean Wave on a carrier of Water Resistance Down; an unseen set's
-  wave straight ahead; a Sluice going off; a Liquid Rage's water; a Drainage tether held by a non-tank, a Drainage
-  aimed at someone else, two Drainages, and Drainage without a tank's cooldown; Throttle running out; the palm's slam
+  wave straight ahead; a Sluice going off; Dropsy's tick in a Liquid Rage's water; a Drainage tether held by a
+  non-tank, a Drainage aimed at someone else, two Drainages, and Drainage without a tank's cooldown; Throttle running out; the palm's slam
   with the bosses apart and the fist's with them together; a touched Embolus; going past the rim. A wave's or a
-  Sluice's death shows a second after the hit, as its damage does; what the piece decides itself (a puddle, Drainage,
-  Throttle, the slam, an Embolus) kills at once. Nothing kills once the Liquid has fallen.
+  Sluice's death shows a second after the hit, as its damage does; what the piece decides itself (Dropsy's tick,
+  Drainage, Throttle, the slam, an Embolus) kills at once. Nothing kills once the Liquid has fallen.
 - Rolls, each drawn whether or not it is forced: both tornado layouts (8 each; the second may repeat the first), the
   tornado without a tether and the two seats the tethers start on, Throttle's six, the tornado without an Embolus
   and which orb heads for which boss. The pull's own roll, its Emboli, is drawn from a fork of the run's stream
@@ -3271,10 +3315,11 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
     can't be targeted, or has died, hears none. One that takes hold inside a cast changes the target at once and turns
     and walks the boss only once the cast lets it.
   - `TeaLiquidRage`: one tornado and the bots' way round it, from its appearing until it leaves. With its water (P1's,
-    `TeaLiquidRageWater`), the water kills whoever enters it from `KillsAfter` on, with the record's reason, the bots
-    walk round it 0.2 y wider, and leaving ends it, once. With none (P2's, which stands on no water object), it spawns
-    no water and kills nobody, and the bots walk round the circle its owner gives, 0.2 y wider. P1's tornadoes are
-    three with water; P2's are `TeaP2Tornado`s on none (the Chakrams part, below).
+    `TeaLiquidRageWater`), it says whom the water holds from `HurtsAfter` on (`Wets`; its owner, `TeaP1Tornadoes`, says
+    what that does), the bots walk round it 0.2 y wider, and leaving ends it, once. With none (P2's, which stands on no
+    water object and gave nobody Dropsy in 837 public pulls, Dec 2026), it spawns no water and holds nobody, and the bots
+    walk round the circle its owner gives, 0.2 y wider. P1's tornadoes are three with water; P2's are `TeaP2Tornado`s
+    on none (the Chakrams part, below).
   - `TeaParty`: `Apart` (on the floor), `OnATankSeat`, `Invulnerable` (a tank's four invulnerability statuses), the distribution `SparesTheInvulnerable`, `Thrown`,
     a `Push`'s distance, or a throw's a piece deals itself: the whole distance for a human, none for one whose own
     anti-knockback is up (`TeaPresses.AntiKnockbackUp`) and none for a bot, which is taken to have pressed its own,

@@ -197,6 +197,7 @@ internal sealed unsafe class PreviewStage : IDisposable
                 if (host.GetType().GetField("lastError", BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(host) is Exception error)
                     throw new InvalidOperationException("A window threw", error);
             if (Asserts.Count > 0) throw new InvalidOperationException($"ImGui asserted: {string.Join("; ", Asserts)}");
+            foreach (var spill in PreviewRasterizer.BlursPastTheirWindow(ImGui.GetDrawData())) throw new InvalidOperationException(spill);
             if (i == count - 1)
             {
                 last = backdrop with { Rgba = (byte[])backdrop.Rgba.Clone() };

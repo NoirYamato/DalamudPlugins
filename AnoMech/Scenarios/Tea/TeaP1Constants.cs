@@ -124,6 +124,7 @@ public static class TeaP1Constants
         public const ushort MagicVulnerabilityUp = 1138;
         public const ushort PhysicalVulnerabilityUp = 695;
         public const ushort Throttle = 700;
+        public const ushort Dropsy = 289;                           // no time of its own, and no cleanse takes it off
         public const ushort WaterResistanceDown = 1025;             // Water Resistance Down II
         public const ushort LuminousAetheroplasm = 706;             // an Exhaust leaves it
         public const ushort HallowedGround = 82;
@@ -231,8 +232,10 @@ public static class TeaP1Constants
         public const float Throttle = 10f;
         public const float ThrottleAfterLiquidGaol = 0.45f;
         public const float WardensPaeanBarrier = 30f;               // on a target it found nothing to take off
-        // UNVERIFIED: in the fight a puddle is a damage over time, so here its first second harms nobody.
-        public const float PuddleKillsAfter = 1f;
+        // The water gives nobody Dropsy before 4.2 s after the Cascade that brings it lands, with its tornadoes long
+        // shown; from then on it does as one steps in. Dropsy ticks at once or up to 3 s later, and one tick kills.
+        public const float PuddleHurtsAfter = 2.8f;
+        public const float DropsyTicksEvery = 3f;
         public const float LiquidHoldsItsFacingAfterTheLastWave = 3f;   // it turns back as its next auto-attack goes off
         // The client is shown a new set of Liquid Rages 1.2 to 1.6 s after the Cascade that brings it lands.
         public const float TornadoesAppearAfterCascade = 1.4f;

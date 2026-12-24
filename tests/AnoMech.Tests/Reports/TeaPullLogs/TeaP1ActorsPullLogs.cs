@@ -314,7 +314,7 @@ internal sealed class TeaP1ActorsPullLogs : ITeaPullLogMeasures
         var dropsy = new Spread(dropsyDistances);
         var nearest = closest.Count == 0 ? (double?)null : closest.Min(c => c.Distance);
         yield return new LogFinding(Section, "The water's radius",
-            SimSource.Line(TeaSource.Constants, "float PuddleRadius ="), $"{P1Geometry.PuddleRadius} y: kills whoever enters; in the fight it gives Dropsy",
+            SimSource.Line(TeaSource.Constants, "float PuddleRadius ="), $"{P1Geometry.PuddleRadius} y: gives whoever stands in it Dropsy, whose tick kills",
             dropsy.Count > 0 ? $"{dropsy.Count} gains of Dropsy, their holders {dropsy.Describe(" y")} from a tornado's centre as they gained it (client positions of a player on the move)"
                 : nearest is { } n ? $"nobody gained Dropsy; the closest a living player came to a tornado's centre was {Spread.F(n)} y (client positions, good to about a yalm)"
                 : "no Liquid Rages",

@@ -54,11 +54,31 @@ public sealed class WindowPreviews
         }
     }
 
+    // The duties going away and coming back, a picture every few frames.
+    [Test]
+    public void Sidebar()
+    {
+        var (stage, main) = Open(940, 770, "P1 Living Liquid");
+        using (stage)
+        {
+            stage.Frames(30);
+            foreach (var way in new[] { "away", "back" })
+            {
+                main.ShowSidebar = way == "back";
+                for (var frame = 0; frame < 24; frame += 2)
+                {
+                    stage.Frames(2);
+                    stage.Shot($"sidebar-{way}-{frame:00}");
+                }
+            }
+        }
+    }
+
     // As small as the window goes.
     [Test]
     public void Small()
     {
-        var (stage, main) = Open(800, 520, "P6 Nidhogg");
+        var (stage, main) = Open(800, 540, "P6 Nidhogg");
         using (stage)
         {
             main.Size = new System.Numerics.Vector2(1f, 1f);

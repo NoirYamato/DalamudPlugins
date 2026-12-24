@@ -113,9 +113,10 @@ internal static unsafe class Paint
         List.AddRectFilledMultiColor(min, max, above, above, below, below);
     }
 
-    // Glass over what this window has already drawn.
+    // Glass over what this window has already drawn. It has to lie within the window: the blur, unlike the rest, isn't clipped.
     public static void Frost(Vector2 min, Vector2 max, float radius, Vector4 tint, float shown = 1f)
     {
+        radius = MathF.Min(radius, MathF.Min(max.X - min.X, max.Y - min.Y) / 2f);
         if (shown > 0f && ImGuiHelpers.CheckIsWindowOnMainViewport())
             ImGuiHelpers.AddBlurBehind(List, min, max, 6f * shown, radius, new Vector4(0.05f, 0.05f, 0.06f, 0.30f * shown), new Vector4(0.12f, 0.12f, 0.13f, 0.40f * shown), 0.05f * shown);
         Box(min, max, tint, radius);

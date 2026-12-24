@@ -163,7 +163,7 @@ public partial class TeaP1LivingLiquidLpduMarginTests
                 foreach (var tornado in Enum.GetValues<TeaP1Tornado>())
                 foreach (var (seat, at) in Living(p))
                     margins.AtLeast(SplitWater, Vector2.Distance(at, Flat(frame.Centre(tornado))) - P1Geometry.PuddleRadius, $"{seat}, {where}");
-            if (p.Time >= 19.6f + P1Duration.PuddleKillsAfter && p.Time < roll.P1(0f))
+            if (p.Time >= 19.6f + P1Duration.PuddleHurtsAfter && p.Time < roll.P1(0f))
             {
                 Puddles(p, fight, PullPuddles);
                 foreach (var (seat, at) in Living(p)) margins.AtLeast(PullRim, P1Geometry.ArenaRadius - at.Length(), $"{seat} at {F(p.Time)}, {where}");

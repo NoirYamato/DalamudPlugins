@@ -81,7 +81,8 @@ All using default NA pf strats unless noted otherwise:
 - Another Sil'dihn Subterrane (Criterion), for a party of four
     - Silkie _EU/NA_ [Party finder](https://pastebin.com/htyvm36x), from the pull to the last Total Wash, on Savage's timings, starting at any of its five parts (no health or enrage)
     - Gladiator of Sil'dih _EU/NA_ [Party finder](https://pastebin.com/htyvm36x), from the pull to his last Flash of Steel, on Savage's timings, starting at any of its six parts (no health or enrage)
-- Criterion and Quantum, for a party of four: being built. For now three empty boss rooms to look round in, Zeless Gah's (Another Sil'dihn Subterrane), Lala's (Another Aloalo Island) and The Final Verse's (Quantum)
+    - Shadowcaster Zeless Gah _EU/NA_ [Party finder](https://pastebin.com/htyvm36x), from the pull to his fall in the fifth Infern Brand or on through its last wires, on Savage's timings, starting at any of its six parts (no health or enrage)
+- Criterion and Quantum, for a party of four: being built. For now two empty boss rooms to look round in, Lala's (Another Aloalo Island) and The Final Verse's (Quantum)
 
 ## Details
 

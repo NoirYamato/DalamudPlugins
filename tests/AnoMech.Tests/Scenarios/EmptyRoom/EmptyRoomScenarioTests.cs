@@ -9,7 +9,7 @@ namespace AnoMech.Tests;
 
 public class EmptyRoomScenarioTests
 {
-    private static readonly Type[] Rooms = [typeof(ZelessGahRoomScenario), typeof(LalaRoomScenario), typeof(FinalVerseRoomScenario)];
+    private static readonly Type[] Rooms = [typeof(LalaRoomScenario), typeof(FinalVerseRoomScenario)];
 
     // The strat clears with the player in each of the eight-player seats, folded into the four.
     [Test]

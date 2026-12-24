@@ -12,9 +12,9 @@ namespace AnoMech.Scenarios.Tea.P1LivingLiquid;
 public enum TeaP1DrainageStartsOn { TheTanks, Others }
 
 // One run's rolls, each drawn in the order the fight shows it and whether or not it is forced, so forcing one leaves
-// the others as the seed had them. The pull's Emboli and Limit Cut's rolls are drawn from forks of their own: a draw
-// added to the run's stream would shift every roll after it for a seed. UNVERIFIED: that the game draws each evenly,
-// and that Cascade 2's tornadoes can stand where the first did.
+// the others as the seed had them. The pull's Emboli, Dropsy's ticks and Limit Cut's rolls are drawn from forks of
+// their own: a draw added to the run's stream would shift every roll after it for a seed. UNVERIFIED: that the game
+// draws each evenly, and that Cascade 2's tornadoes can stand where the first did.
 public sealed class TeaP1LivingLiquidState
 {
     public const int DrainageTethers = 2;
@@ -37,6 +37,9 @@ public sealed class TeaP1LivingLiquidState
     // pair, and the pair before the last slam.
     public IReadOnlyList<TeaP1EmbolusRoll> FirstEmboli { get; }
     public IReadOnlyList<TeaP1EmbolusRoll> Emboli { get; }
+
+    // One of the ticks of each seat's Dropsy, on the run's clock; the rest fall every P1Duration.DropsyTicksEvery.
+    internal IReadOnlyDictionary<PartyRole, float> DropsyTicks { get; }
 
     // P1Rules.EmbolusSpeed; headless runs also play faster ones.
     internal float EmbolusSpeed { get; }
@@ -80,6 +83,9 @@ public sealed class TeaP1LivingLiquidState
         Emboli = overrides.Emboli ?? emboli;
         FirstEmboli = overrides.FirstEmboli ?? EmboliFrom(rng.Fork(ThePullsRolls));
 
+        var ticks = rng.Fork(TheWatersTicks);
+        DropsyTicks = PerRole.All.ToDictionary(role => role, _ => overrides.DropsyTicks ?? ticks.NextSingle() * P1Duration.DropsyTicksEvery);
+
         EmbolusSpeed = overrides.EmbolusSpeed ?? P1Rules.EmbolusSpeed;
         LimitCut = new TeaP1LimitCutState(rng.Fork(LimitCutsRolls), party, overrides.LimitCut);
         Plan = TeaP1LivingLiquidPlan.For(party);
@@ -87,6 +93,7 @@ public sealed class TeaP1LivingLiquidState
     }
 
     private const string ThePullsRolls = "tea-p1-the-pull";
+    private const string TheWatersTicks = "tea-p1-dropsy-ticks";
     private const string LimitCutsRolls = "tea-p1-limit-cut";
 
     private static IReadOnlyList<TeaP1EmbolusRoll> EmboliFrom(Rng rng)
