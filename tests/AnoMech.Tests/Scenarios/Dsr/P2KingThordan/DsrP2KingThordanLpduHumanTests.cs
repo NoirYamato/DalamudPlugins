@@ -1,4 +1,5 @@
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Dsr;
 using AnoMech.Scenarios.Dsr.P2KingThordan;
@@ -185,6 +186,14 @@ public class DsrP2KingThordanLpduHumanTests
                 o.Parts = DsrP2KingThordanPart.UltimateEnd;
             });
         runs.AssertNoneLostBut();
+    }
+
+    // It has no invulnerability, Provoke or cooldown to press, and is asked for none.
+    [Test]
+    public void ATanksSeatOnAnotherJobLivesThroughEveryBuster([Values(MainTank, OffTank)] PartyRole seat)
+    {
+        var (run, _) = Play(new DsrP2HumanPlay(seat, DsrP2HumanPace.Walking, 0.25f, Job: JobId.Dragoon), 7);
+        Assert.That(run.Passed, run.ToString);
     }
 
     private static void Add(TeaP1HumanRuns runs, DsrP2HumanPlay play, int seed, Action<DsrP2KingThordanStateOverrides>? pin = null)

@@ -1,7 +1,9 @@
 using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Dsr;
 using AnoMech.Scenarios.Dsr.P2KingThordan;
@@ -18,10 +20,10 @@ public enum DsrP2HumanPace { Walking, Sprinting }
 // Thordan), which tower under him it soaks (0, 45, -45), which end it takes a paladin's tether to (17 or -17 degrees) and
 // whether it crosses over with it, which inner tower and which corner of the last eight it takes. `TakesTheOther`: the
 // tower of its quadrant that was its partner's. `StaysHome`: on its own cardinal with Prey, without the swap.
-// `TankBearing`: which side of King Thordan it holds him on, degrees from north.
+// `TankBearing`: which side of King Thordan it holds him on, degrees from north. On a `Job` it presses nothing as a tank.
 internal sealed record DsrP2HumanPlay(PartyRole Seat, DsrP2HumanPace Pace, float Late, float Aside = 0f, float AsideBearing = 0f,
     float? Leaps = null, float? Shares = null, float? TankEnd = null, bool StaysUncrossed = false, float? Inner = null, int? Corner = null,
-    bool TakesTheOther = false, bool StaysHome = false, float TankBearing = 0f);
+    bool TakesTheOther = false, bool StaysHome = false, float TankBearing = 0f, JobId? Job = null);
 
 // The scripted human the suite seats from P2's first moment, or a later start's. It plays LPDU's steps from what a player
 // sees, on spots of its own, and presses its own Provoke, cooldowns, and Arm's Length or Surecast.
@@ -66,7 +68,11 @@ internal sealed class DsrP2KingThordanHuman
         {
             PlayerRole = play.Seat,
             UserActionsEnabled = true,
-            Overrides = o => pin?.Invoke((DsrP2KingThordanStateOverrides)o),
+            Overrides = o =>
+            {
+                if (play.Job is { } job) ((FakeBattleCharas)Natives.BattleCharas).Player.ClassJob = (byte)job;
+                pin?.Invoke((DsrP2KingThordanStateOverrides)o);
+            },
             Takeovers = [new Takeover(0f, null)],
             Probe = human.Tick,
         });
@@ -355,7 +361,7 @@ internal sealed class DsrP2KingThordanHuman
     {
         var seen = clock.Now - play.Late;
         if (seen is > 142.8f and < 144f && Flat(me.Position).Length() > 10f) Once("Arm's Length", () => me.AddStatus(1209, 6f));
-        if (!play.Seat.IsTank()) return;
+        if (!play.Seat.IsTank() || play.Job is not null) return;
         if (play.Seat == MainTank && seen is > 14.6f and < 18f) Once("the first Mights", () => me.AddStatus(82, 10f));
         if (seen is > 57.0f and < 58f) Once("the bash", () => Mitigates(me));
         if (play.Seat == OffTank && seen is > 75.0f and < 76f) Once("the Heel", () => Provokes(me));

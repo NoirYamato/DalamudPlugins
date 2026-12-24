@@ -166,10 +166,7 @@ public sealed partial class DsrP2KingThordanLpduAi : IScenarioAi<DsrP2KingThorda
 
     private bool HasAHumanMainTank => world.Party.FirstHuman == PartyRole.MainTank && state.Thordan is { Targetable: true };
 
-    private void Provoke(PartyRole role)
-    {
-        if (world.Party.Living(role) is { } tank && state.Thordan is { } thordan && thordan.Target != tank) ai.Provoke(0f, role, () => thordan);
-    }
+    private void Provoke(PartyRole role) => TankPresses.Provoke(world.Party.Get(role), state.Thordan);
 
     private void UltimateEnd()
     {
