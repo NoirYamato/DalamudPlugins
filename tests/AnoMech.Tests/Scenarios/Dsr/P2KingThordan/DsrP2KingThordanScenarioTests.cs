@@ -836,8 +836,9 @@ public class DsrP2KingThordanScenarioTests
     }
 
     // Its hit stays and its push goes.
-    [Test]
-    public void ArmsLengthHoldsAPlayerThroughABroadSwing()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ArmsLengthHoldsAPlayerThroughABroadSwing(bool pressed)
     {
         Vector2 from = default, ends = default;
         var run = Broken(MeleeDpsA, new Takeover(177.8f, null), 180f, at:
@@ -846,14 +847,14 @@ public class DsrP2KingThordanScenarioTests
             {
                 Put(p, MeleeDpsA, OffHisTank(p, -60f));
                 from = Flat(p.Member(MeleeDpsA)!.Position);
-                p.Member(MeleeDpsA)!.AddStatus(1209, 6f);
+                if (pressed) p.Member(MeleeDpsA)!.AddStatus(1209, 6f);
             }),
-            (179.1f, p => ends = Flat(p.Member(MeleeDpsA)!.Position)),
+            (179.95f, p => ends = Flat(p.Member(MeleeDpsA)!.Position)),
         ]);
         Assert.Multiple(() =>
         {
             Assert.That(run.MechanicFailures.Select(f => f.Reason), Has.Some.Contains("Broad Swing"), run.ToString);
-            Assert.That(Vector2.Distance(from, ends), Is.LessThan(0.1f));
+            Assert.That(Vector2.Distance(from, ends), pressed ? Is.LessThan(0.1f) : Is.GreaterThan(5f));
         });
     }
 

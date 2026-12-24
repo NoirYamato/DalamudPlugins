@@ -359,15 +359,17 @@ public class DsrP6NidhoggHraesvelgrScenarioTests
             .Run.WithMitigationChecks().ShouldKillNoOneElse();
     }
 
-    [Test]
-    public void ADragonsSwingPastTheTanksIsPutDownToTheirDeaths()
+    // Nidhogg swings first of the two together, and Hraesvelgr alone.
+    [TestCase(Part.AkhAfahAndHallowedWings, 56f, P6ActionId.NidhoggSwing, "Nidhogg's")]
+    [TestCase(Part.WrothFlames, 61.9f, P6ActionId.HraesvelgrSwing, "Hraesvelgr's")]
+    public void ADragonsSwingPastTheTanksIsPutDownToTheirDeaths(Part part, float tanksFall, uint swing, string whose)
     {
-        var run = Broken(CasterDps, Part.WrothFlames, 61.2f, null, stopAt: 68f, probe: p =>
+        var run = Broken(CasterDps, part, tanksFall, null, stopAt: tanksFall + 2f, probe: p =>
         {
-            if (p.Crossed(1f)) p.DownWithBothTanks();
+            if (p.Crossed(tanksFall - DsrP6NidhoggHraesvelgrParts.FightClock(part))) p.DownWithBothTanks();
         });
-        Assert.That(run.Deaths.Where(death => death.ActionId is P6ActionId.NidhoggSwing or P6ActionId.HraesvelgrSwing).Select(death => death.Cause),
-            Is.Not.Empty.And.All.Contains("swing goes at whoever is left once both tanks are down"), run.ToString);
+        Assert.That(run.Deaths.Where(death => death.ActionId == swing).Select(death => death.Cause),
+            Is.Not.Empty.And.All.Contains($"{whose} swing goes at whoever is left once both tanks are down"), run.ToString);
     }
 
     // Only a real one: with God Mode on nobody dies of it.
