@@ -59,6 +59,8 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario : IScenario, IStartsF
     // UNVERIFIED.
     private const float CorpsesFadeAfter = 3f;
 
+    private const float TheBattleToTheSouthComes = 1.96f;
+
     private static readonly Placement NidhoggsPlace = new(new Vector3(-P6Geometry.DragonsStand, 0f, 0f), MathF.PI / 2f);
     private static readonly Placement HraesvelgrsPlace = new(new Vector3(P6Geometry.DragonsStand, 0f, 0f), -MathF.PI / 2f);
 
@@ -99,6 +101,7 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario : IScenario, IStartsF
         ResetTheLastCauterizes();
 
         SpawnTheDragons();
+        TheBattleToTheSouth();
         ai = selectedAi is { } index && index < AiStrats.Count ? (IScenarioAi<DsrP6NidhoggHraesvelgrState>)AiStrats[index] : null;
         ai?.Run(state, world);
 
@@ -223,6 +226,13 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario : IScenario, IStartsF
         if (dragon is null || MainTarget(tank) is not { } target) return;
         if (dragon.Target != target) dragon.SetTarget(target, follow: false);
         dragon.Cast(swing, target);
+    }
+
+    private void TheBattleToTheSouth()
+    {
+        var battle = new DsrBackgroundBattle(world, clock, DsrBackgroundBattle.WhileHraesvelgrFights);
+        world.Events.Add(clock.RunTime(MathF.Max(state.StartsAt, TheBattleToTheSouthComes)), () => battle.Arrive());
+        battle.Swing(TheBattleToTheSouthComes, HraesvelgrFalls + CorpsesFadeAfter);
     }
 
     // Off to a dive's start or back, by the warp's own timelines. UNVERIFIED but for Hraesvelgr's in Wroth Flames.

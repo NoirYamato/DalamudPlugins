@@ -1892,7 +1892,8 @@ that is multiplayer. The rest are party-only, no solo.
   on the waymarks "LPDU P1", the others on "LPDU" (`Phase`'s `defaultWaymarks`).
 - The fight's people: `DsrActors` and `DsrKnights`, each a `DsrActor` (name, base, name row, layout) that spawns
   itself and says its lines, in what the game's sheets give its row (`BNpcBaseRow.Looks`: NpcEquip gear, BNpcCustomize
-  body). `DsrBackgroundBattle` is the fighting south of P3's and P4's floor.
+  body). `DsrBackgroundBattle` is the fighting south of the floor, out of reach, as data: one battle for P3 and P4,
+  with Hraesvelgr lying behind it, and another for P6.
 - P1's prison and the Rewind's are one: `DsrPlanarPrison` (the pull, the shackles, a ring that kills past 9 y from
   (-11, 0), the slow, and `TheKnightsComeAndGo`), `DsrBrightwings` (one a run, handed `OnStatusLost`: Charibert's four
   cuts, the Skyblind puddles, a second cut within 17.96 s killing, and `CutAlready` for a later start),
@@ -2293,6 +2294,9 @@ a fork of its own): the orbs, the Flame Blasts, Akh Morn's fires, the flames and
 pieces, attached to the phase's dragons.
 - Nidhogg stands at (-22, 0) and Hraesvelgr at (22, 0). They never turn or walk, only fly to a dive's start and back,
   and each swings at its own tank.
+- The battle to the south stands from 1.96 to the end, without Hraesvelgr's body, in a later start from its first
+  frame: a dragon each against Haurchefant, Ysayle and three soldiers, and one with nobody to fight. All swing every
+  3.03 s but Ysayle, who casts Blizzard every 3.08 s and swings between her bars.
 - The health is shown on a set course and never judged: round each Akh Afah it runs as far apart as the roll says, so
   the tether between the dragons comes, says whom to hit and goes.
 - What fails:
@@ -2356,11 +2360,13 @@ pieces, attached to the phase's dragons.
   - The model state at the second Akh Afah, and the warps' timelines on Nidhogg's flight and both last dives: a log
     past 98 s. Hraesvelgr as the speaker of his two lines, and that the first needs his oath: one past 28 s with it
     whole.
-- Not played: what follows both falls until P7; the enrage itself; the battle to the south (five pairs and one more,
-  40 to 80 y off); a tank limit break on a broken oath at the last dives.
+- Not played: what follows both falls until P7; the enrage itself; the last steps, up to 6 y, that the two far pairs and
+  Ysayle's dragon to the south walk in as they come, and her first Blizzard; a tank limit break on a broken oath at the
+  last dives.
 - Owed in game: the six tethers changing look at 23 y; the glowing mouths and the raised wing beside the head; the
   tether between the dragons; the flights and both landings at Touchdown; Akh Morn's fires' look (their EObj reads as
-  an electric effect) and reach; what moving under Pyretic does; the oath breaking; both falls.
+  an electric effect) and reach; what moving under Pyretic does; the oath breaking; both falls; the battle to the south
+  coming in, Ysayle's Blizzards, and none of it in the enemy list, the target cycle or a cast bar.
 
 ## DSR P7 Dragon-king Thordan
 `Scenarios/Dsr/P7DragonKing/`, from Alternative End to his fall under the enrage's bar at 214.6, in eight parts, one
@@ -2417,9 +2423,9 @@ script: nothing in the clears strays more than about 0.2 s.
   - What a thin or empty tower does, how a Gigaflare hurts within 19 y, that a tank's fifth stack kills whatever is up
     and that an exaflare leaves an invulnerable tank nothing: a log with each.
   - The weights of the exaflares' layouts, and where between 31.8 and 32.7 a line stops: more pulls.
-- Left out: the interlude before Alternative End (Resentment, Shockwave, the eyes, its lines); the enrage's towers
-  going off; his last line (32613) and the golden sky after his fall; the six-man Akh Morn other regions play; Shirk
-  and tank stance.
+- Left out: the interlude before Alternative End (Resentment, Shockwave, the eyes, its lines); P6's battle to the south,
+  which still fights through the first 2 to 4 s; the enrage's towers going off; his last line (32613) and the golden sky
+  after his fall; the six-man Akh Morn other regions play; Shirk and tank stance.
 - Owed in game: the storm and the change of arena; his turns after a swap; the sword's glow and colour; each omen and
   helper effect; his swings at the towers; his fall under the enrage's bar.
 

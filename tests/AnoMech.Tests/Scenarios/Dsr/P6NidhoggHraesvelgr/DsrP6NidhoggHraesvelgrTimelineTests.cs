@@ -85,15 +85,17 @@ public class DsrP6NidhoggHraesvelgrTimelineTests
         });
     }
 
-    // Nothing of the dragons' comes but what the two tables above and the swings name.
+    // Nothing comes but what the two tables above and the swings name, and what the battle to the south does.
     [Test]
     public void NothingElseIsCast()
     {
         var run = Clears(Pin);
         var known = Bars.Select(bar => bar.Id).Concat(Hits.Select(hit => hit.Id)).Append(P6ActionId.NidhoggSwing).Append(P6ActionId.HraesvelgrSwing)
             .Select(id => $"{id}").ToHashSet();
+        var south = run.SouthernFighters();
 
-        var others = run.Rows.Where(row => row["kind"] is "cast" or "ability" && !run.Seats.ContainsKey(row["actor"]) && !known.Contains(row["id"]));
+        var others = run.Rows.Where(row => row["kind"] is "cast" or "ability" && !run.Seats.ContainsKey(row["actor"]) && !south.Contains(row["actor"])
+            && !known.Contains(row["id"]));
 
         Assert.That(others.Select(row => $"{row["kind"]} {row["id"]} {row["name"]}").Distinct(), Is.Empty);
     }

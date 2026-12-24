@@ -34,4 +34,5 @@ public static class DsrActors
     public static readonly DsrActor Estinien = new("Estinien", 13119, 11312);
     public static readonly DsrActor Alphinaud = new("Alphinaud", 13769, 4130);
     public static readonly DsrActor Haurchefant = new("Haurchefant", 13117, 1455);
+    public static readonly DsrActor Ysayle = new("Ysayle", 13118, 11313);
 }

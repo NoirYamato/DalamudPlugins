@@ -30,7 +30,6 @@ public static class DsrP4Constants
         public const float DiveRadius = 4f;
     }
 
-    public static readonly DsrActor Ysayle = new("Ysayle", 13118, 11313);
     // Of the enrage.
     public static readonly DsrActor NidhoggRisen = DsrActors.Nidhogg with { BNpcBaseId = 12615, LayoutId = 0 };
 

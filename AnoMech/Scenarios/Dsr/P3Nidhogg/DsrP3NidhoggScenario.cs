@@ -92,7 +92,7 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
         heard?.Dispose();
         heard = new HeardInvulnerabilities(world);
         broadcastDiveTowerRounds = 0;
-        background = new DsrBackgroundBattle(world, clock);
+        background = new DsrBackgroundBattle(world, clock, DsrBackgroundBattle.WhileHraesvelgrLies);
         clones.Clear();
         jumpClones.Clear();
         diveClones.Clear();

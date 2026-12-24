@@ -3,6 +3,7 @@ using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Core.UserActions;
+using AnoMech.Scenarios.Dsr;
 using AnoMech.Scenarios.Dsr.P6NidhoggHraesvelgr;
 using AnoMech.Scenarios.Dsr.P6WrothFlames;
 using static AnoMech.Core.Game.Party.PartyRole;
@@ -412,6 +413,92 @@ public class DsrP6NidhoggHraesvelgrScenarioTests
     public void AHitAlreadyOnItsWayIsTheOneHeSworeToGive()
         => new Mistake(MeleeDpsB, Part.Wyrmsbreath, o => o.FirstGlow = DsrP6Glow.Nidhogg).When(18.4f, p => Joins(p, MeleeDpsB, ShieldHealer))
             .Run.ShouldKill(P6ActionId.IceBreath, RegenHealer, ShieldHealer, MeleeDpsB).ShouldKillNoOneElse();
+
+    // Each and the one it faces, and the dragon with nobody to fight.
+    private static readonly (uint Id, float X, float Z, int? Opposite)[] South =
+    [
+        (13563, 20.40f, 52.58f, 1), (13565, 17.20f, 47.39f, 0),
+        (13564, 4.02f, 50.28f, 3), (DsrActors.Haurchefant.BNpcBaseId, -3.47f, 49.78f, 2),
+        (13563, -12.05f, 51.37f, 5), (DsrActors.Ysayle.BNpcBaseId, -6.38f, 49.11f, 4),
+        (13564, 14.75f, 78.86f, 7), (13567, 11.12f, 85.40f, 6),
+        (13564, -10.25f, 94.12f, 9), (13566, -6.93f, 100.74f, 8),
+        (13563, 14.27f, 38.27f, null),
+    ];
+
+    private const string Attack = "870", CastersAttack = "872", Blizzard = "29751";
+
+    // From 1.96, or a later start's first frame, until both dragons are down, with Hraesvelgr not lying there.
+    [Test]
+    public void TheBattleToTheSouthIsFoughtTwoByTwoOutOfReachFromEveryStartToTheEnd([Values] Part part)
+    {
+        var (came, end) = (float.NaN, 0f);
+        SimEnemy?[] fighters = [];
+        string[] ids = [];
+        var strayed = new HashSet<string>();
+        var run = Clears(o =>
+        {
+            Pin(o);
+            o.StartFrom = part;
+        }, probe: p =>
+        {
+            end = p.Time + Scenario(p).State!.StartsAt;
+            for (var i = 0; i < ids.Length; i++)
+                if ((fighters[i]!.IsActive, fighters[i]!.Dead, fighters[i]!.Targetable, fighters[i]!.InEnemyList) != (true, false, false, false)
+                    || Vector2.Distance(Flat(fighters[i]!.Position), new Vector2(South[i].X, South[i].Z)) > 0.01f) strayed.Add(ids[i]);
+            if (ids.Length > 0) return;
+            var there = p.World.Children.OfType<SimEnemy>().Where(enemy => enemy.Position.Z > 35f).ToList();
+            if (there.Count == 0) return;
+            came = end;
+            fighters = South.Select(one => there.SingleOrDefault(enemy
+                => enemy.BNpcBaseId == one.Id && Vector2.Distance(Flat(enemy.Position), new Vector2(one.X, one.Z)) < 0.01f)).ToArray();
+            Assert.That(there, Has.Count.EqualTo(South.Length));
+            Assert.That(fighters, Has.All.Not.Null);
+            ids = fighters.Select(fighter => $"{(ulong)fighter!.GameObjectId:X8}").ToArray();
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.SouthernFighters(), Is.EquivalentTo(ids));
+            Assert.That(strayed, Is.Empty, "they stay up where they are, neither targetable nor in the enemy list");
+            Assert.That(came, Is.EqualTo(MathF.Max(1.96f, run.State.StartsAt)).Within(0.05f));
+            Assert.That(run.Of("map_effect", 8), Is.Empty);
+            for (var i = 0; i < South.Length; i++)
+            {
+                var one = South[i];
+                var does = run.Rows.Where(row => row["kind"] is "cast" or "ability" && row["actor"] == ids[i]).ToList();
+                if (one.Opposite is not { } opposite)
+                {
+                    Assert.That(does, Is.Empty);
+                    continue;
+                }
+                Assert.That(does.Select(row => row["kind"] == "cast" ? row["target"] : row["targets"]).Distinct(), Is.EqualTo(new[] { ids[opposite] }), $"{i}");
+                if (one.Id == DsrActors.Ysayle.BNpcBaseId)
+                {
+                    Assert.That(does.Select(row => row["id"]).Distinct(), Is.EquivalentTo(new[] { Blizzard, CastersAttack }));
+                    Goes("cast", Blizzard, 3.08f, 0.04f);
+                    Goes("ability", Blizzard, 3.08f, 0.04f);
+                    Goes("ability", CastersAttack, 4.62f, 0.65f);
+                    Assert.That(Bars().SelectMany(bar => At("ability", CastersAttack).Where(at => at > bar && at < bar + 1f)), Is.Empty, "no swing under a bar");
+                }
+                else
+                {
+                    Assert.That(does.Select(row => row["id"]).Distinct(), Is.EqualTo(new[] { Attack }), $"{i}");
+                    Goes("ability", Attack, 3.03f, 0.04f);
+                }
+
+                float[] Bars() => At("cast", Blizzard);
+                float[] At(string kind, string id) => does.Where(row => row["kind"] == kind && row["id"] == id).Select(run.At).ToArray();
+
+                void Goes(string kind, string id, float every, float within)
+                {
+                    var at = At(kind, id);
+                    Assert.That(at[0], Is.LessThan(came + every + 2f), $"{i}'s first {id}");
+                    Assert.That(at[^1], Is.GreaterThan(end - every - 3f), $"{i}'s last {id}");
+                    Assert.That(at.Zip(at.Skip(1), (from, to) => to - from), Is.All.EqualTo(every).Within(within), $"{i}'s {id}");
+                }
+            }
+        });
+    }
 
     private static void Joins(ScenarioProbe p, PartyRole role, PartyRole other)
         => p.Member(role)!.SetPosition(new Placement(p.Member(other)!.Position, 0f));

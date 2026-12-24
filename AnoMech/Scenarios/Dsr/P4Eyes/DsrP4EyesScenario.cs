@@ -101,7 +101,7 @@ public sealed partial class DsrP4EyesScenario : IScenario, IStartsFromAPart
         ai = strat;
         strat?.Run(state, world);
 
-        background = new DsrBackgroundBattle(world, clock, beatsFrom: clock.StartsAt);
+        background = new DsrBackgroundBattle(world, clock, DsrBackgroundBattle.WhileHraesvelgrLies, beatsFrom: clock.StartsAt);
         world.Events.Add(0f, () => background.Arrive(alreadyThere: true));
         background.Swing(clock.StartsAt, GaugeFills);
         world.Events.Add(0f, SpawnClones);
@@ -228,7 +228,7 @@ public sealed partial class DsrP4EyesScenario : IScenario, IStartsFromAPart
     private void SpawnSpirits()
     {
         haurchefant = SpawnAlly(DsrActors.Haurchefant, new Placement(P4Geometry.Haurchefant, 0f), SpawnVisibility.HiddenUntilShown, targetable: false);
-        ysayle = SpawnAlly(Ysayle, new Placement(P4Geometry.Ysayle, 0f), SpawnVisibility.HiddenUntilShown, targetable: false);
+        ysayle = SpawnAlly(DsrActors.Ysayle, new Placement(P4Geometry.Ysayle, 0f), SpawnVisibility.HiddenUntilShown, targetable: false);
     }
 
     private SimEnemy? SpawnAlly(DsrActor ally, Placement at, SpawnVisibility visibility, bool targetable)

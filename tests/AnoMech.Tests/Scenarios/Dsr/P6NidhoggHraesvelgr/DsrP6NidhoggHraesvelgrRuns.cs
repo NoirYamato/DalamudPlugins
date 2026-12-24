@@ -3,6 +3,7 @@ using System.Numerics;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
+using AnoMech.Scenarios.Dsr;
 using AnoMech.Scenarios.Dsr.P6NidhoggHraesvelgr;
 using AnoMech.Scenarios.Dsr.P6WrothFlames;
 using static AnoMech.Core.Game.Party.PartyRole;
@@ -68,6 +69,10 @@ internal static class DsrP6Runs
 
         public List<Dictionary<string, string>> Of(string kind, params uint[] ids)
             => Rows.Where(row => row["kind"] == kind && ids.Any(id => row["id"] == $"{id}")).ToList();
+
+        // Whoever fights in the battle to the south.
+        public HashSet<string> SouthernFighters()
+            => Of("spawn", 13563, 13564, 13565, 13566, 13567, DsrActors.Haurchefant.BNpcBaseId, DsrActors.Ysayle.BNpcBaseId).Select(row => row["actor"]).ToHashSet();
 
         public float[] Times(string kind, params uint[] ids) => Of(kind, ids).Select(At).ToArray();
 

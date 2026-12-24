@@ -210,7 +210,7 @@ public class DsrP4EyesScenarioTests
             Is_($"{DsrActors.Estinien.BNpcBaseId} first", 0f, 0f);
             Is_($"{DsrActors.Alphinaud.BNpcBaseId} first", 0f, 10f);
             Is_($"{DsrActors.Haurchefant.BNpcBaseId} spirits", -3f, 2f);
-            Is_($"{DsrP4Constants.Ysayle.BNpcBaseId} spirits", 3f, 2f);
+            Is_($"{DsrActors.Ysayle.BNpcBaseId} spirits", 3f, 2f);
             Is_($"{P4BNpcBaseId.LeftEye} out", 10f, 0f);
             Is_($"{P4BNpcBaseId.RightEye} out", -10f, 0f);
             Is_($"{DsrActors.Alphinaud.BNpcBaseId} out", 7f, 8f);
