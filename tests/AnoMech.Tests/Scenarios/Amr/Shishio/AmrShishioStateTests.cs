@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text.Json;
+using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;

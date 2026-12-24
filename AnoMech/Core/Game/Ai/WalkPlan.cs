@@ -39,11 +39,12 @@ public sealed class WalkPlan
     private const float OffTheEdge = 0.8f;
 
     private const float Inside = 1000f, Deeper = 100f, Close = 12f, CloseBy = 1.3f, AYalm = 0.12f;
-    private const float AsGoodAsThePath = 0.8f;
+    private const float AsGoodAsThePath = 0.8f, AsGoodAPlace = 0.2f;
     // The most cells a step crosses, and so how much of the grid's rim is kept off the floor.
     private const int Stride = 2;
 
     private readonly IReadOnlyList<Danger> dangers;
+    private readonly Func<Vector2, float>? rather;
     private readonly float start;
     private readonly int steps;
     private readonly int side;
@@ -56,6 +57,7 @@ public sealed class WalkPlan
     {
         this.dangers = dangers.Where(danger => danger.At >= start).ToList();
         this.start = start;
+        this.rather = rather;
         side = 2 * ((int)MathF.Ceiling(reach / Cell) + Stride) + 1;
         steps = this.dangers.Count == 0 ? 1 : (int)MathF.Ceiling((this.dangers.Max(danger => danger.At) - start) / StepLasts) + 1;
         cost = new float[steps + 1][];
@@ -68,7 +70,7 @@ public sealed class WalkPlan
                where far <= Speed * StepLasts
                select (z * side + x, far),
         ];
-        Work(wish, rather);
+        Work(wish);
     }
 
     private bool OnTheRim(int cell) => cell % side < Stride || cell % side >= side - Stride || cell / side < Stride || cell / side >= side - Stride;
@@ -83,7 +85,7 @@ public sealed class WalkPlan
 
     private float At(int step) => start + step * StepLasts;
 
-    private void Work(Func<Vector2, float> wish, Func<Vector2, float>? rather)
+    private void Work(Func<Vector2, float> wish)
     {
         var standing = rather is null ? null : EachCell(spot => rather(spot) * StepLasts * AYalm);
         var after = EachCell(spot => wish(spot) * AYalm);
@@ -147,7 +149,7 @@ public sealed class WalkPlan
     {
         var path = new List<(float, Vector2)>();
         var step = Math.Clamp((int)MathF.Floor((now - start) / StepLasts) + 1, 0, steps);
-        var reach = MathF.Max(Speed * (At(step) - now), Cell);
+        var reach = now > At(steps) ? 1.5f * Cell : MathF.Max(Speed * (At(step) - now), Cell);
         var best = -1;
         foreach (var cell in floor)
         {
@@ -172,19 +174,21 @@ public sealed class WalkPlan
         return path;
     }
 
-    // Running there at once and waiting is no worse than the path, whatever goes off meanwhile.
+    // Running there at once and waiting is no worse than the path, whatever goes off meanwhile and wherever the path waits.
     private bool StraightTo(List<(float At, Vector2 Spot)> path, int last, Vector2 from, float now)
     {
         var to = path[last].Spot;
         var far = Vector2.Distance(from, to);
         if (far > Speed * (path[last].At - now)) return false;
+        if (rather is not null && path.Take(last).Sum(step => rather(GoneBy(step.At)) - rather(step.Spot)) * StepLasts * AYalm > AsGoodAPlace) return false;
         foreach (var danger in dangers)
         {
             if (danger.At <= now || danger.At > path[last].At + StepLasts) continue;
-            var gone = far < 0.01f ? to : Vector2.Lerp(from, to, MathF.Min(1f, AiManager.RunSpeed * (danger.At - now) / far));
             var onThePath = path.Where(step => MathF.Abs(step.At - danger.At) < StepLasts).Select(step => Costs(danger.Distance(step.Spot))).DefaultIfEmpty(0f).Max();
-            if (Costs(danger.Distance(gone)) > onThePath + AsGoodAsThePath) return false;
+            if (Costs(danger.Distance(GoneBy(danger.At))) > onThePath + AsGoodAsThePath) return false;
         }
         return true;
+
+        Vector2 GoneBy(float then) => far < 0.01f ? to : Vector2.Lerp(from, to, MathF.Min(1f, AiManager.RunSpeed * (then - now) / far));
     }
 }

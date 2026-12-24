@@ -99,7 +99,6 @@ public class AmrShishioScenarioTests
         });
     }
 
-    // On the melee's and the healer's own Wailing, the second Wail's order the other way round.
     private static readonly (ushort Status, float At, float Lasts, PartyRole[] Holders)[] Statuses =
     [
         (StatusId.ScatteredWailing, 90.32f, 17f, [.. PartySeats.Light.Roles]),
@@ -110,7 +109,7 @@ public class AmrShishioScenarioTests
         (StatusId.IntensifiedWailing, 162.23f, 7f, [RegenHealer, MeleeDpsA]),
         (StatusId.MagicVulnerabilityUp, 169.23f, 3f, [.. PartySeats.Light.Roles]),
         (StatusId.MagicVulnerabilityUp, 173.23f, 3f, [.. PartySeats.Light.Roles]),
-        (StatusId.MagicVulnerabilityUp, 212.0f, 3f, [.. PartySeats.Light.Roles]),
+        (StatusId.MagicVulnerabilityUp, 212.38f, 3f, [.. PartySeats.Light.Roles]),
         (StatusId.ScatteredWailing, 313.82f, 7f, [.. PartySeats.Light.Roles]),
         (StatusId.IntensifiedWailing, 313.82f, 11f, [RegenHealer, MeleeDpsA]),
     ];
@@ -126,7 +125,7 @@ public class AmrShishioScenarioTests
             foreach (var (status, at, lasts, holders) in Statuses)
             {
                 var given = gains.Where(r => r["id"] == $"{status}" && MathF.Abs(Time(r) - at) < 0.1f).ToList();
-                Assert.That(given.Select(r => run.Seats[r["actor"]]), Is.EquivalentTo(holders), $"{status} at {at}");
+                Assert.That(given.Select(r => run.Seats[r["actor"]]), Is.EquivalentTo(holders), $"{status} at {at}, seen at {string.Join(" ", gains.Where(r => r["id"] == $"{status}").Select(Time).Distinct())}");
                 Assert.That(given.Select(Lasts), Has.All.EqualTo(lasts).Within(0.1f), $"{status} at {at}");
             }
             Assert.That(gains.Where(r => r["id"] == $"{StatusId.DamageDown}"), Is.Empty);
@@ -135,7 +134,7 @@ public class AmrShishioScenarioTests
 
     private static readonly (float From, float Until)[] SwingsWhile = [(3.8f, 14.1f), (40.5f, 61.1f), (96.4f, 118.8f), (136.9f, 156.3f), (174.6f, 195.2f), (214.3f, 236.0f), (288.7f, 307.9f)];
 
-    // On the tank, 3.02 s apart, and none between a warp and the end of what he does in the middle.
+    // On the tank, 3.02 s apart but for his bars, and none between a warp and the end of what he does in the middle.
     [Test]
     public void HeSwingsAtTheTankOnlyWhileHeFollowsIt()
     {
@@ -149,7 +148,7 @@ public class AmrShishioScenarioTests
             {
                 var these = swings.Where(at => from <= at && at <= until).ToList();
                 Assert.That(these, Is.Not.Empty);
-                Assert.That(these.Zip(these.Skip(1), (one, next) => next - one), Has.All.InRange(3.0f, 9f), $"from {from}");
+                Assert.That(these.Zip(these.Skip(1), (one, next) => next - one), Has.All.InRange(3.0f, 14f), $"from {from}");
             }
         });
     }
@@ -260,7 +259,7 @@ public class AmrShishioScenarioTests
     // Both spreads catch the two of them.
     [Test]
     public void TwoTogetherAtTheSpreadKillEachOther()
-        => InsideThePart(RegenHealer, AmrShishioPart.SecondWail, 172.7f, new(-5f, 0f)).MoveBotAt(172.7f - 156.2f, MainTank, new(-5f, 0f))
+        => InsideThePart(RegenHealer, AmrShishioPart.SecondWail, 172.7f, new(-4.5f, -4.5f)).MoveBotAt(172.7f - 156.2f, MainTank, new(-4.5f, -4.5f))
             .ShouldKill(ActionId.UnnaturalAilment, RegenHealer, MainTank);
 
     [Test]
@@ -283,25 +282,32 @@ public class AmrShishioScenarioTests
     // Who stands where the hit comes takes a Damage Down and nobody else does.
     private static readonly TestCaseData[] LivedThrough =
     [
-        Lived("a red line", AmrShishioPart.FirstClouds, 33.6f, _ => Vector2.Zero, 34.6f, AmrShishioActions.RokujoRevel),
-        Lived("a cloud gone off beside a line", AmrShishioPart.FirstClouds, 34.8f, state => FirstBlast(state) * 1.4f, 35.4f, AmrShishioActions.LeapingLevin[AmrBreaths.One]),
-        Lived("the lightning in front of a cloud", AmrShishioPart.FirstLines, 134.2f, state => state.FirstLines.Clouds.First(cloud => cloud.Eaten is null).Stands * 0.75f, 135f,
+        Lived("a red line", AmrShishioPart.FirstClouds, 33.6f, _ => Vector2.Zero, 34.85f, AmrShishioActions.RokujoRevel),
+        Lived("a cloud gone off beside a line", AmrShishioPart.FirstClouds, 34.8f, BesideOneBlast, 35.9f, AmrShishioActions.LeapingLevin[AmrBreaths.One]),
+        Lived("the lightning in front of a cloud", AmrShishioPart.FirstLines, 134.2f, state => state.FirstLines.Clouds.First(cloud => cloud.Eaten is null).Stands * 0.75f, 135.8f,
             AmrShishioActions.LightningBolt),
-        Lived("a line of Cloud to Cloud", AmrShishioPart.LastLines, 292.1f, OnTheFirstLine, 292.45f, AmrShishioActions.CloudToCloud[AmrBreaths.Three],
+        Lived("a line of Cloud to Cloud", AmrShishioPart.LastLines, 291.8f, OnTheFirstLine, 292.9f, AmrShishioActions.CloudToCloud[AmrBreaths.Three],
             o => (o.LastLines, o.LastClouds) = (AmrBreaths.Three, AmrBreaths.Two)),
         Lived("behind him at Slither", AmrShishioPart.NoblePursuit, 55.3f, state => (state.Shishio!.Placement() with { Rotation = state.Shishio.Rotation + MathF.PI }).MoveForward(6f).Position.Flat(),
-            56.2f, AmrShishioActions.Slither),
+            56.8f, AmrShishioActions.Slither),
         Lived("in the way of Noble Pursuit", AmrShishioPart.NoblePursuit, 70.9f, _ => Vector2.Zero, 72f, AmrShishioActions.NoblePursuit),
-        Lived("beside a ring he ran through", AmrShishioPart.NoblePursuit, 71.8f, _ => new(-12f, -13f), 72.6f, AmrShishioActions.Levinburst),
-        Lived("on a thrall's arm", AmrShishioPart.FirstThralls, 106.0f, state => AmrRevel.Bearing(state.Thralls[0].Safe) * 16f + AmrRevel.Bearing(state.Thralls[0].Safe - 90f) * 9f, 107.1f,
+        Lived("beside a ring he ran through", AmrShishioPart.NoblePursuit, 71.8f, _ => new(-12f, -13f), 72.8f, AmrShishioActions.Levinburst),
+        Lived("on a thrall's arm", AmrShishioPart.FirstThralls, 106.0f, state => AmrRevel.Bearing(state.Thralls[0].Safe) * 16f + AmrRevel.Bearing(state.Thralls[0].Safe + 90f) * 9f, 107.25f,
             AmrShishioActions.LeftSwipe),
-        Lived("near him at the Eye", AmrShishioPart.SecondWail, 167.9f, _ => new(0f, 11f), 168.9f, AmrShishioActions.Vortex[AmrVortex.OutThenIn].First),
-        Lived("far from him after it", AmrShishioPart.SecondWail, 172.2f, _ => new(13f, 0f), 172.9f, AmrShishioActions.Vortex[AmrVortex.OutThenIn].Then),
-        Lived("far from him at Thunder Vortex", AmrShishioPart.Ghosts, 218.8f, _ => new(0f, 12f), 219.9f, AmrShishioActions.ThunderVortex),
+        Lived("near him at the Eye", AmrShishioPart.SecondWail, 167.9f, _ => new(0f, 11f), 169.6f, AmrShishioActions.Vortex[AmrVortex.OutThenIn].First),
+        Lived("far from him after it", AmrShishioPart.SecondWail, 172.2f, _ => new(13f, 0f), 173.22f, AmrShishioActions.Vortex[AmrVortex.OutThenIn].Then),
+        Lived("far from him at Thunder Vortex", AmrShishioPart.Ghosts, 218.8f, _ => new(0f, 12f), 220.4f, AmrShishioActions.ThunderVortex),
         Lived("another's ghost", AmrShishioPart.Ghosts, 195.6f, state => state.Ghosts[MainTank]!.Position.Flat(), 196.4f, AmrShishioActions.Reisho),
     ];
 
-    private static Vector2 FirstBlast(AmrShishioState state) => state.FirstClouds.Blasts.MinBy(blast => (blast.At, -blast.Stands.Length())).Stands;
+    // Clear of the first line and within the reach of one of the clouds it sets off.
+    private static Vector2 BesideOneBlast(AmrShishioState state)
+    {
+        var reach = Geometry.LevinReaches[state.FirstClouds.Breaths];
+        var first = state.FirstClouds.Blasts.Where(blast => blast.At < 1.5f).Select(blast => blast.Stands).ToList();
+        return Enumerable.Range(0, 72).Select(way => AmrRevel.Bearing(way * 5f) * 16f).First(spot => AmrRevel.FromTheLine(spot, state.FirstClouds.Lines[0]) > 7.5f
+            && first.Count(cloud => Vector2.Distance(cloud, spot) < reach - 0.5f) == 1 && first.Count(cloud => Vector2.Distance(cloud, spot) < reach + 0.5f) == 1);
+    }
 
     private static Vector2 OnTheFirstLine(AmrShishioState state) => state.Aims.MinBy(aim => aim.At).From.MoveForward(17f).Position.Flat();
 

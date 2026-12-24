@@ -21,6 +21,7 @@ public abstract partial class AmrShishioPartyFinderAi
     private const float FarFromTheAura = Geometry.StygianAuraReaches + 1.5f;
 
     private const float StepLasts = ReishosApart / 5f;
+    private const float AHumanWalksOnFor = 0.6f, AHumanHeadsFor = 1.5f;
     private const float InsideAReisho = 1000f, CloseToAReisho = 60f, CloseBy = 2.2f;
     private const float TooLate = 2000f, AYalm = 0.05f;
 
@@ -42,14 +43,17 @@ public abstract partial class AmrShishioPartyFinderAi
 
     private readonly Dictionary<PartyRole, Leg[]> routes = [];
     private readonly Dictionary<PartyRole, Vector2> ends = [];
+    private readonly Dictionary<PartyRole, (float At, Vector2 Spot, Vector2 Pace)> humans = [];
 
     private void GhostsAndSouls()
     {
         routes.Clear();
         ends.Clear();
+        humans.Clear();
         clock.Add(191.3f, PlanTheRoutes);
         clock.Add(SoulsAreShown, PlanTheRoutes);
         for (var reisho = 0; reisho < Reishos; reisho++) clock.Add(FirstReisho + reisho * ReishosApart + RightAfterIt, PlanTheRoutes);
+        clock.Every(StepLasts, 191.35f, SoulsGoOff - 0.3f, PlanAroundAHuman);
         clock.Every(LooksEvery / 2f, 191.4f, SoulsGoOff + 0.4f, FollowTheRoutes);
     }
 
@@ -72,13 +76,28 @@ public abstract partial class AmrShishioPartyFinderAi
         return to;
     }
 
+    private void PlanAroundAHuman()
+    {
+        var anyone = false;
+        foreach (var role in world.Party.Seats.Roles.Where(role => !world.Party.IsBotDriven(role)))
+        {
+            if (world.Party.Living(role)?.Position.Flat() is not { } spot) continue;
+            var pace = humans.TryGetValue(role, out var before) && clock.Now > before.At ? (spot - before.Spot) / (clock.Now - before.At) : Vector2.Zero;
+            humans[role] = (clock.Now, spot, pace);
+            anyone = true;
+        }
+        if (anyone) PlanTheRoutes();
+    }
+
+    private Vector2 InAWhile(PartyRole role, Vector2 from, float seconds) => humans.TryGetValue(role, out var human) ? from + human.Pace * seconds : from;
+
     private void PlanTheRoutes()
     {
         var seen = world.Party.Seats.Roles.Where(role => world.Party.Living(role) is not null)
             .ToDictionary(role => role, role => new Seen(world.Party.Living(role)!.Position.Flat(), State.Ghosts.GetValueOrDefault(role)?.Position.Flat() ?? FarAway));
         if (clock.Now >= SoulsAreShown - 0.05f) WhereTheyEnd(seen);
         var bots = seen.Keys.Where(world.Party.IsBotDriven).ToList();
-        var walks = seen.ToDictionary(one => one.Key, one => Walk(one.Value, bots.Contains(one.Key) && routes.TryGetValue(one.Key, out var route) ? route : [new(clock.Now, one.Value.Player)]));
+        var walks = seen.ToDictionary(one => one.Key, one => Walk(one.Value, bots.Contains(one.Key) && routes.TryGetValue(one.Key, out var route) ? route : [new(clock.Now, InAWhile(one.Key, one.Value.Player, AHumanWalksOnFor))]));
         for (var round = 0; round < Rounds; round++)
         {
             var inTrouble = bots.Select(role => (Role: role, Costs: CostsNow(role))).Where(one => one.Costs >= GoodEnough).OrderByDescending(one => one.Costs).ToList();
@@ -201,7 +220,7 @@ public abstract partial class AmrShishioPartyFinderAi
     private void Deal(AmrSouls soul, IReadOnlyList<Vector2> spots, Dictionary<PartyRole, Seen> seen)
     {
         var roles = seen.Keys.Where(role => State.Souls[role] == soul).ToList();
-        foreach (var human in roles.Where(role => !world.Party.IsBotDriven(role))) ends[human] = spots.MinBy(spot => Vector2.Distance(spot, seen[human].Player));
+        foreach (var human in roles.Where(role => !world.Party.IsBotDriven(role))) ends[human] = spots.MinBy(spot => Vector2.Distance(spot, InAWhile(human, seen[human].Player, AHumanHeadsFor)));
         if (roles.All(ends.ContainsKey) && roles.Select(role => ends[role]).Distinct().Count() == roles.Count) return;
         var dealt =
             from one in spots

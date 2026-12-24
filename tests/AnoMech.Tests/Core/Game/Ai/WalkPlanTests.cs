@@ -1,4 +1,5 @@
 using System.Numerics;
+using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Map;
 using AnoMech.Core.SimObjects;
@@ -30,12 +31,21 @@ public class WalkPlanTests
                 Assert.That(left[0].Distance(at), Is.GreaterThan(0f), $"at {at} as the one at {left[0].At} goes off");
                 stood.Add(at);
             }
-            var to = plan.Toward(at, now);
-            var far = Vector2.Distance(at, to);
-            at = far <= AiManager.RunSpeed * Frame ? to : at + (to - at) * (AiManager.RunSpeed * Frame / far);
+            at = GoneOn(plan, at, now, now + Frame / 2f);
             Assert.That(at.Length(), Is.LessThan(Reach), $"over the edge at {now}");
         }
         return stood;
+    }
+
+    private static Vector2 GoneOn(WalkPlan plan, Vector2 at, float from, float until)
+    {
+        for (var now = from; now < until; now += Frame)
+        {
+            var to = plan.Toward(at, now);
+            var far = Vector2.Distance(at, to);
+            at = far <= AiManager.RunSpeed * Frame ? to : at + (to - at) * (AiManager.RunSpeed * Frame / far);
+        }
+        return at;
     }
 
     [Test]
@@ -46,11 +56,11 @@ public class WalkPlanTests
     public void ItLeavesACircleInTimeAndComesBackAfterIt()
     {
         var circle = Danger.Circle(3f, Vector2.Zero, 9f);
-        var plan = Plan([circle]);
+        var plan = Plan([circle], wish: spot => spot.Length() * 3f);
         var stood = Walked(plan, Vector2.Zero, [circle], 3.1f);
 
         Assert.That(stood[0].Length(), Is.InRange(9.3f, 11.5f));
-        Assert.That(plan.Toward(stood[0], 3.1f).Length(), Is.LessThan(1f));
+        Assert.That(GoneOn(plan, stood[0], 3.1f, 6f).Length(), Is.LessThan(1f));
     }
 
     // Outside the first is inside the second, so it waits at the line between them and steps over as the first goes off.
@@ -86,14 +96,10 @@ public class WalkPlanTests
         Danger[] late = [Danger.Circle(8f, Vector2.Zero, 14f)];
         float Rim(Vector2 spot) => MathF.Max(0f, spot.Length() - 12f) * 4f;
         var plan = Plan(late, wish: _ => 0f, rather: Rim);
-        Vector2 at = new(17f, 0f), inside = at;
-        for (var now = 0f; now < 4f; now += Frame) inside = MovedOn(inside, plan.Toward(inside, now));
+        var at = new Vector2(17f, 0f);
 
-        Assert.That(inside.Length(), Is.LessThan(13f));
+        Assert.That(GoneOn(plan, at, 0f, 4f).Length(), Is.LessThan(13f));
         Walked(plan, at, late, 8.1f);
-
-        static Vector2 MovedOn(Vector2 from, Vector2 to)
-            => Vector2.Distance(from, to) <= AiManager.RunSpeed * Frame ? to : from + Vector2.Normalize(to - from) * AiManager.RunSpeed * Frame;
     }
 
     // Two plans of different floors measure one danger each for itself.
