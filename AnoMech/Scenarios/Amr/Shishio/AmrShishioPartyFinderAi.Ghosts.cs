@@ -1,0 +1,216 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using AnoMech.Core.Game;
+using AnoMech.Core.Game.Ai;
+using AnoMech.Core.Game.Party;
+using AnoMech.Core.SimObjects;
+using static AnoMech.Scenarios.Amr.Shishio.AmrShishioConstants;
+
+namespace AnoMech.Scenarios.Amr.Shishio;
+
+public abstract partial class AmrShishioPartyFinderAi
+{
+    private const float FirstReisho = 195.89f, ReishosApart = 2.05f;
+    private const int Reishos = 8;
+    private const float LastReisho = FirstReisho + (Reishos - 1) * ReishosApart;
+    private const float SoulsAreShown = 197.8f, SoulsGoOff = 211.9f;
+    private const float RightAfterIt = 0.08f;
+    private const float InTheCorner = 18f;
+    private const float FarFromTheAura = Geometry.StygianAuraReaches + 1.5f;
+
+    private const float StepLasts = ReishosApart / 5f;
+    private const float InsideAReisho = 1000f, CloseToAReisho = 60f, CloseBy = 2.2f;
+    private const float TooLate = 2000f, AYalm = 0.05f;
+
+    private static readonly Vector2[] GhostSpots =
+    [
+        Vector2.Zero,
+        .. Enumerable.Range(0, 12).Select(way => Bearing(way * 30f) * 17f),
+        .. Enumerable.Range(0, 8).Select(way => Bearing(way * 45f) * 11f),
+        new(17f, 17f), new(17f, -17f), new(-17f, 17f), new(-17f, -17f),
+    ];
+
+    private const int Rounds = 4, WaysWorthALook = 40;
+    private const float GoodEnough = 25f, EarlyAtTheEnd = 2f;
+    private static readonly Vector2 FarAway = new(0f, 100f);
+
+    private readonly record struct Leg(float Leaves, Vector2 To);
+
+    private sealed record Seen(Vector2 Player, Vector2 Ghost);
+
+    internal static Action<string>? Say;
+    private readonly Dictionary<PartyRole, Leg[]> routes = [];
+    private readonly Dictionary<PartyRole, Vector2> ends = [];
+
+    private void GhostsAndSouls()
+    {
+        routes.Clear();
+        ends.Clear();
+        clock.Add(191.3f, PlanTheRoutes);
+        clock.Add(SoulsAreShown, PlanTheRoutes);
+        for (var reisho = 0; reisho < Reishos; reisho++) clock.Add(FirstReisho + reisho * ReishosApart + RightAfterIt, PlanTheRoutes);
+        clock.Every(LooksEvery / 2f, 191.4f, SoulsGoOff + 0.4f, FollowTheRoutes);
+    }
+
+    private void FollowTheRoutes()
+    {
+        foreach (var (role, route) in routes)
+        {
+            if (!world.Party.IsBotDriven(role) || world.Party.Living(role) is not { } bot) continue;
+            var to = GoesTo(route, clock.Now);
+            if (bot.MoveDestination is { } going && Vector2.Distance(going.Flat(), to) < 0.05f) continue;
+            if (Vector2.Distance(bot.Position.Flat(), to) > 0.1f) bot.MoveTo(to.OnTheFloor(), AiManager.RunSpeed);
+        }
+    }
+
+    private static Vector2 GoesTo(Leg[] route, float now)
+    {
+        var to = route[0].To;
+        foreach (var leg in route)
+            if (leg.Leaves <= now) to = leg.To;
+        return to;
+    }
+
+    private void PlanTheRoutes()
+    {
+        var seen = world.Party.Seats.Roles.Where(role => world.Party.Living(role) is not null)
+            .ToDictionary(role => role, role => new Seen(world.Party.Living(role)!.Position.Flat(), State.Ghosts.GetValueOrDefault(role)?.Position.Flat() ?? FarAway));
+        if (clock.Now >= SoulsAreShown - 0.05f) WhereTheyEnd(seen);
+        var bots = seen.Keys.Where(world.Party.IsBotDriven).ToList();
+        var walks = seen.ToDictionary(one => one.Key, one => Walk(one.Value, bots.Contains(one.Key) && routes.TryGetValue(one.Key, out var route) ? route : [new(clock.Now, one.Value.Player)]));
+        for (var round = 0; round < Rounds; round++)
+        {
+            var inTrouble = bots.Select(role => (Role: role, Costs: CostsNow(role))).Where(one => one.Costs >= GoodEnough).OrderByDescending(one => one.Costs).ToList();
+            if (inTrouble.Count == 0) break;
+            foreach (var (role, _) in inTrouble)
+            {
+                if (CostsNow(role) is var before && before < GoodEnough) continue;
+                var route = BestRoute(seen[role], OthersThan(role), EndOf(role));
+                var walk = Walk(seen[role], route);
+                if (Costs(walk, OthersThan(role), EndOf(role)) >= before) continue;
+                (routes[role], walks[role]) = (route, walk);
+            }
+        }
+        foreach (var role in bots) Say?.Invoke($"PLAN {clock.Now:F1} {role} at {seen[role].Player:F1} ghost {seen[role].Ghost:F1} cost {CostsNow(role):F0} end {EndOf(role):F1} walk {string.Join(" | ", walks[role].AtReishos.Where(r => r is not null).Select(r => $"{r!.Player:F1} {r.Ghost:F1}"))}");
+
+        float CostsNow(PartyRole role) => routes.ContainsKey(role) ? Costs(walks[role], OthersThan(role), EndOf(role)) : float.PositiveInfinity;
+        List<Walked> OthersThan(PartyRole role) => walks.Where(walk => walk.Key != role).Select(walk => walk.Value).ToList();
+        Vector2? EndOf(PartyRole role) => ends.TryGetValue(role, out var end) ? end : null;
+    }
+
+    private sealed record Way(Seen At, float Costs, Way? Before, Leg Leg);
+
+    private Leg[] BestRoute(Seen seen, List<Walked> others, Vector2? end)
+    {
+        List<Way> ways = [new(seen, 0f, null, new(clock.Now, seen.Player))];
+        var now = clock.Now;
+        for (var reisho = NextReisho(now); reisho < Reishos; reisho++)
+        {
+            var falls = FirstReisho + reisho * ReishosApart;
+            ways = ways.SelectMany(way => GhostSpots.Append(way.At.Player).Select(spot => Goes(way, now, falls, spot, reisho)))
+                .OrderBy(way => way.Costs).DistinctBy(way => Roughly(way.At)).Take(WaysWorthALook).ToList();
+            now = falls;
+        }
+        List<Leg> route = end is { } there ? [new(MathF.Max(now, clock.Now), there)] : [];
+        for (var way = ways[0]; way.Before is not null; way = way.Before) route.Insert(0, way.Leg);
+        return route.Count > 0 ? [.. route] : [new(clock.Now, seen.Player)];
+
+        Way Goes(Way way, float leaves, float falls, Vector2 spot, int reisho)
+        {
+            var leg = new Leg(leaves, spot);
+            var (at, far) = Chase(way.At, leaves, falls, [leg]);
+            var costs = way.Costs + far * AYalm + Dangers(at, reisho, others);
+            if (end is { } last && Vector2.Distance(at.Player, last) - (SoulsGoOff - falls) * AiManager.RunSpeed is > -EarlyAtTheEnd and var late) costs += TooLate + 100f * late;
+            return new(at, costs, way, leg);
+        }
+    }
+
+    private static (int, int, int, int) Roughly(Seen at) =>
+        ((int)MathF.Round(at.Player.X / 2f), (int)MathF.Round(at.Player.Y / 2f), (int)MathF.Round(at.Ghost.X / 2f), (int)MathF.Round(at.Ghost.Y / 2f));
+
+    private static int NextReisho(float now) => Math.Max(0, (int)MathF.Ceiling((now - FirstReisho) / ReishosApart));
+
+    private sealed record Walked(Seen?[] AtReishos, Seen Ends, float Far);
+
+    private Walked Walk(Seen from, Leg[] route)
+    {
+        var (at, now, walked) = (from, clock.Now, 0f);
+        var atReishos = new Seen?[Reishos];
+        for (var reisho = NextReisho(now); reisho < Reishos; reisho++)
+        {
+            var falls = FirstReisho + reisho * ReishosApart;
+            (at, var far) = Chase(at, now, falls, route);
+            (atReishos[reisho], now, walked) = (at, falls, walked + far);
+        }
+        var (last, further) = Chase(at, now, SoulsGoOff, route);
+        return new(atReishos, last, walked + further);
+    }
+
+    private static (Seen At, float Far) Chase(Seen from, float now, float until, Leg[] route)
+    {
+        var (player, ghost, far) = (from.Player, from.Ghost, 0f);
+        while (now < until - 0.001f)
+        {
+            var next = MathF.Min(until, now < FirstReisho - 0.001f ? FirstReisho : now + StepLasts);
+            var stepped = Step(player, GoesTo(route, now + 0.01f), AiManager.RunSpeed * (next - now));
+            far += Vector2.Distance(stepped, player);
+            player = stepped;
+            if (now >= FirstReisho - 0.001f) ghost = Step(ghost, player, AmrShishioScenario.GhostsWalkAt * (next - now));
+            now = next;
+        }
+        return (new(player, ghost), far);
+    }
+
+    private static Vector2 Step(Vector2 from, Vector2 to, float far)
+    {
+        var left = Vector2.Distance(from, to);
+        return left <= far ? to : from + (to - from) * (far / left);
+    }
+
+    private static float Costs(Walked mine, List<Walked> others, Vector2? end)
+    {
+        var cost = mine.Far * AYalm;
+        for (var reisho = 0; reisho < Reishos; reisho++)
+            if (mine.AtReishos[reisho] is { } me) cost += Dangers(me, reisho, others);
+        if (end is { } there && Vector2.Distance(mine.Ends.Player, there) is > 1.5f and var left) cost += TooLate + 100f * left;
+        return cost;
+    }
+
+    private static float Dangers(Seen me, int reisho, List<Walked> others)
+    {
+        var dangers = Near(me.Player, me.Ghost);
+        foreach (var other in others)
+            if (other.AtReishos[reisho] is { } they) dangers += Near(me.Player, they.Ghost) + Near(they.Player, me.Ghost);
+        return dangers;
+    }
+
+    private static float Near(Vector2 player, Vector2 ghost) => (Vector2.Distance(player, ghost) - Geometry.ReishoReaches) switch
+    {
+        < 0f and var inside => InsideAReisho - 50f * inside,
+        < CloseBy and var close => CloseToAReisho * (1f - close / CloseBy) * (1f - close / CloseBy),
+        _ => 0f,
+    };
+
+    private void WhereTheyEnd(Dictionary<PartyRole, Seen> seen)
+    {
+        Vector2[] corners = [new(InTheCorner, -InTheCorner), new(InTheCorner, InTheCorner), new(-InTheCorner, InTheCorner), new(-InTheCorner, -InTheCorner)];
+        Deal(AmrSouls.Tower, State.Towers, seen);
+        Deal(AmrSouls.Aura, corners.Where(corner => State.Towers.All(tower => Vector2.Distance(corner, tower) > FarFromTheAura)).ToList(), seen);
+    }
+
+    private void Deal(AmrSouls soul, IReadOnlyList<Vector2> spots, Dictionary<PartyRole, Seen> seen)
+    {
+        var roles = seen.Keys.Where(role => State.Souls[role] == soul).ToList();
+        foreach (var human in roles.Where(role => !world.Party.IsBotDriven(role))) ends[human] = spots.MinBy(spot => Vector2.Distance(spot, seen[human].Player));
+        if (roles.All(ends.ContainsKey) && roles.Select(role => ends[role]).Distinct().Count() == roles.Count) return;
+        var dealt =
+            from one in spots
+            from other in spots
+            where one != other && roles.Zip([one, other]).All(deal => world.Party.IsBotDriven(deal.First) || ends[deal.First] == deal.Second)
+            orderby roles.Zip([one, other]).Sum(deal => Vector2.Distance(seen[deal.First].Player, deal.Second))
+            select new[] { one, other };
+        foreach (var (role, spot) in roles.Zip(dealt.First())) ends[role] = spot;
+    }
+}

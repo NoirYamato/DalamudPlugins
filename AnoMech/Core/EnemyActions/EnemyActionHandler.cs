@@ -250,7 +250,7 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
 
     private static IReadOnlyList<SimCharacter> AreaHits(EnemyAction action, Placement origin, float casterHitboxRadius, SimParty party)
     {
-        var query = new AoeQuery(action.ActionId, origin, action.Cast.Rotation + action.Area.Rotation, action.Area.Size, action.Area.CastTypeOverride, casterHitboxRadius);
+        var query = new AoeQuery(action.ActionId, origin.MoveForward(-action.Area.StartsBehind), action.Cast.Rotation + action.Area.Rotation, action.Area.Size, action.Area.CastTypeOverride, casterHitboxRadius);
 #if DEBUG
         AnoMech.Windows.DamageDebugWindow.Instance?.Record(query);
 #endif
@@ -260,7 +260,7 @@ internal sealed class EnemyActionHandler(SimCharacter caster, SimCast cast, SimW
     // Unlike a player, whose center has to be inside, an NPC is hit anywhere on its hitbox.
     private IReadOnlyList<SimEnemy> NpcAreaHits(EnemyAction action, Placement origin, float casterHitboxRadius)
     {
-        var query = new AoeQuery(action.ActionId, origin, action.Cast.Rotation + action.Area.Rotation, action.Area.Size, action.Area.CastTypeOverride, casterHitboxRadius);
+        var query = new AoeQuery(action.ActionId, origin.MoveForward(-action.Area.StartsBehind), action.Cast.Rotation + action.Area.Rotation, action.Area.Size, action.Area.CastTypeOverride, casterHitboxRadius);
         return world.Children.OfType<SimEnemy>()
             .Where(e => e != caster && e.IsAlive() && query.SignedDistance(e.Position) <= e.HitboxRadius)
             .ToList();

@@ -59,6 +59,9 @@ public sealed record AreaSpec
     // where it faces and leaves the packet's rotation alone (FRU Twin Stillness' rear half).
     public float Rotation { get; init; }
 
+    // How far behind the caster the area starts, for a line that goes off to both sides of whoever casts it.
+    public float StartsBehind { get; init; }
+
     // Changes the area's shape; required when the sheet's CastType is Custom.
     public CastType? CastTypeOverride { get; init; }
 
