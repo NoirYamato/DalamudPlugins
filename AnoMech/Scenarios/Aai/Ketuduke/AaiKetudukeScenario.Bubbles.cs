@@ -80,7 +80,12 @@ public sealed partial class AaiKetudukeScenario
                     if (!member.IsAlive()) return;
                     Lift(bubble, ActionId.BlownBubbleLifts, member);
                     var left = Geometry.Wall + PastTheWall - Vector2.Dot(member.Position.Flat(), way);
-                    member.Push(Heading(way), left, left / AaiBlownBubbles.Speed);
+                    var carriesFor = left / AaiBlownBubbles.Speed;
+                    member.Push(Heading(way), left, carriesFor);
+                    world.Events.Add(carriesFor, () =>
+                    {
+                        if (member.IsAlive()) LetGo(member);
+                    });
                 });
             }
     }
@@ -91,7 +96,7 @@ public sealed partial class AaiKetudukeScenario
 
     // UNVERIFIED: when it comes.
     private const float TheFreeBubbleComes = 223.84f;
-    private const float ItTakesHoldFrom = 227.7f, ItTakesHoldUntil = 234.5f;
+    private const float ItTakesHoldFrom = 227.89f, ItTakesHoldUntil = 234.5f;
 
     private SimEnemy? freeBubble;
 
@@ -112,7 +117,7 @@ public sealed partial class AaiKetudukeScenario
 
     // -- What both do --
 
-    private const float HoldsFor = 2.96f, LiftsAfter = 1.07f;
+    private const float HoldsFor = 2.96f, LiftsAfter = 1.07f, TheLiftFreesAfter = 0.62f;
 
     private void TakeHold(SimEnemy bubble, uint actionId, SimCharacter member)
     {
@@ -121,10 +126,11 @@ public sealed partial class AaiKetudukeScenario
         member.AddStatus(SimOnlyStatus.Held);
     }
 
-    private static void Lift(SimEnemy bubble, uint actionId, SimCharacter member)
+    private void Lift(SimEnemy bubble, uint actionId, SimCharacter member)
     {
         bubble.Cast(actionId, member);
         PutInABubble(member);
+        world.Events.Add(TheLiftFreesAfter, () => member.RemoveStatus(StatusId.HeldInTheBubble));
     }
 
     // -- Strewn Bubbles and Twintides --

@@ -24,6 +24,7 @@ public abstract class AaiKetudukePartyFinderAi : IScenarioAi<AaiKetudukeState>
 
     private const float OutOfTheCircle = 15.6f, InsideTheDonut = 5.8f, ClearOfTheRows = 2.2f;
     private const float BehindASnake = 12f;
+    private const float LooksAgainFrom = 170f, LooksAgainUntil = 175f, LooksAgainEvery = 0.5f, IsOnItsWayOut = 9f;
     private const float BesideTheStrip = 6.3f, SpreadAtTheStrip = 8.5f;
 
     private static readonly PartyRole[] TheNorthernPair = [PartyRole.MainTank, PartyRole.PhysRangedDps];
@@ -107,12 +108,25 @@ public abstract class AaiKetudukePartyFinderAi : IScenarioAi<AaiKetudukeState>
     private void Snakes()
     {
         var theirs = AtTheSnakes(state.Snakes, state.SnakeNets);
-        moves.Move(168.2f, () => AiMove.BySeat(role => theirs.TryGetValue(role, out var cardinal) ? SpreadBeside(cardinal) : (Vector2?)null));
+        var clockwise = true;
+        IAiMove Spread() => AiMove.BySeat(role => theirs.TryGetValue(role, out var cardinal) ? SpreadBeside(cardinal, clockwise) : (Vector2?)null);
+        moves.Move(168.2f, Spread);
+        for (var at = LooksAgainFrom; at <= LooksAgainUntil; at += LooksAgainEvery)
+            moves.Move(at, () =>
+            {
+                if (clockwise == !AHumanWentCounterClockwise(theirs)) return AiMove.BySeat(_ => (Vector2?)null);
+                clockwise = !clockwise;
+                return Spread();
+            });
         moves.Move(177.75f, () => AiMove.BySeat(role => theirs.TryGetValue(role, out var cardinal) ? AaiSnakes.Way(cardinal) * BehindASnake : (Vector2?)null), jitter: 0.15f);
         moves.Move(187.3f, AroundHim);
     }
 
-    private Vector2 SpreadBeside(AaiCardinal cardinal)
+    private bool AHumanWentCounterClockwise(IReadOnlyDictionary<PartyRole, AaiCardinal> theirs) => theirs.Any(seat =>
+        world.Party.IsHuman(seat.Key) && world.Party.Living(seat.Key)!.Position.Flat() is var stands && stands.Length() > IsOnItsWayOut
+        && SpreadBeside(seat.Value, clockwise: false) is var corner && stands.X * corner.X > 0f && stands.Y * corner.Y > 0f);
+
+    private Vector2 SpreadBeside(AaiCardinal cardinal, bool clockwise)
     {
         var (x, z) = state.Snakes.Crystals switch
         {
@@ -120,13 +134,9 @@ public abstract class AaiKetudukePartyFinderAi : IScenarioAi<AaiKetudukeState>
             AaiSnakeCrystals.LeaveTheCorners => (11.7f, 11.7f),
             _ => (8.6f, 11.6f),
         };
-        return cardinal switch
-        {
-            AaiCardinal.North => new(x, -z),
-            AaiCardinal.East => new(x, z),
-            AaiCardinal.South => new(-x, z),
-            _ => new(-x, -z),
-        };
+        var way = AaiSnakes.Way(cardinal);
+        var beside = clockwise ? new Vector2(-way.Y, way.X) : new Vector2(way.Y, -way.X);
+        return (way + beside) * new Vector2(x, z);
     }
 
     protected static Dictionary<PartyRole, AaiCardinal> TakeTurns(AaiSnakes snakes, IReadOnlyDictionary<PartyRole, AaiNet> nets,

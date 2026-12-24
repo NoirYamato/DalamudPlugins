@@ -58,6 +58,7 @@ public class AaiKetudukeStateTests
             {
                 Assert.That(state.LastGale.Bubbled, Is.Not.EqualTo(state.FirstGale.Bubbled));
                 Assert.That(state.LastGale.Hydro, Is.Not.EqualTo(state.FirstGale.Hydro));
+                Assert.That(state.LastTides, Is.Not.EqualTo(state.FirstTides));
                 Assert.That((state.Snakes.Bubbled.Count, state.Snakes.Bubbled.Distinct().Count()), Is.EqualTo((2, 2)));
                 Assert.That(state.SnakeNets.Values.Order(), Is.EqualTo(new[] { AaiNet.Bubble, AaiNet.Bubble, AaiNet.Bind, AaiNet.Bind }));
             }
@@ -136,7 +137,7 @@ public class AaiKetudukeStateTests
         Even(rolled.Select(s => $"{s.FirstGale.Winds} {s.FirstGale.Blocks[0]} {s.FirstGale.Blocks[1]}"), 8);
         Even(rolled.Select(s => $"{s.FirstGale.Bubbled} {s.FirstGale.Hydro}"), 4);
         Even(rolled.Select(s => $"{s.BlowingBubblesFirst} {s.Blowers}"), 4);
-        Even(rolled.Select(s => $"{s.FirstTides} {s.LastTides} {s.AngrySeasFirst}"), 8);
+        Even(rolled.Select(s => $"{s.FirstTides} {s.AngrySeasFirst}"), 4);
         Even(rolled.Select(s => $"{s.Orbs}"), 4);
 
         void Even(IEnumerable<string> deals, int ways)
@@ -169,8 +170,18 @@ public class AaiKetudukeStateTests
             Assert.That(picked.LastGale.Blocks, Is.EqualTo(free.LastGale.Blocks));
             Assert.That((picked.BlowingBubblesFirst, picked.FirstRows, picked.AngrySeasFirst), Is.EqualTo((free.BlowingBubblesFirst, free.FirstRows, free.AngrySeasFirst)));
             Assert.That(picked.Snakes.Bubbled, Is.EqualTo(free.Snakes.Bubbled));
-            Assert.That((picked.Orbs.Mirrored, picked.LastTides, picked.LastRows), Is.EqualTo((free.Orbs.Mirrored, free.LastTides, free.LastRows)));
+            Assert.That((picked.Orbs.Mirrored, picked.LastRows), Is.EqualTo((free.Orbs.Mirrored, free.LastRows)));
         }
+    }
+
+    // The last tides go the other way round from the first, picked or rolled, unless they are picked themselves.
+    [Test]
+    public void TheLastTidesAreTheOtherOfTheFirstUnlessPicked([Values] AaiTides first, [Values] AaiTides last)
+    {
+        Assert.That(Roll(20, new AaiKetudukeStateOverrides { FirstTides = first }).Select(state => (state.FirstTides, state.LastTides)),
+            Has.All.EqualTo((first, first == AaiTides.OutThenIn ? AaiTides.InThenOut : AaiTides.OutThenIn)));
+        Assert.That(Roll(20, new AaiKetudukeStateOverrides { FirstTides = first, LastTides = last }).Select(state => (state.FirstTides, state.LastTides)), Has.All.EqualTo((first, last)));
+        Assert.That(Roll(60, new AaiKetudukeStateOverrides { LastTides = last }).Select(state => (state.FirstTides, state.LastTides)).Distinct().Count(), Is.EqualTo(2));
     }
 
     [Test]

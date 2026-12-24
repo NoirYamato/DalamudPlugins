@@ -65,7 +65,8 @@ public sealed class AaiKetudukeState
         // The second round always brings what the first did not.
         LastGale = Gale(rng, overrides.LastWinds, overrides.LastLayout, TheOther(bubbled), TheOther(hydro));
 
-        LastTides = rng.NextValue(overrides.LastTides);
+        // UNVERIFIED: that the tides always come the other way round at the last; seen so in the four that showed both.
+        LastTides = overrides.LastTides ?? TheOther(FirstTides);
         LastRows = new AaiStrewnBubbles(rng.NextValue<AaiRowWalls>(), Either(rng, null));
     }
 
@@ -83,6 +84,7 @@ public sealed class AaiKetudukeState
     }
 
     public static AaiPair TheOther(AaiPair pair) => pair == AaiPair.Supports ? AaiPair.Dps : AaiPair.Supports;
+    public static AaiTides TheOther(AaiTides tides) => tides == AaiTides.OutThenIn ? AaiTides.InThenOut : AaiTides.OutThenIn;
     public static AaiHydro TheOther(AaiHydro hydro) => hydro == AaiHydro.Stacks ? AaiHydro.Spreads : AaiHydro.Stacks;
 
     public static readonly PartyRole[] Supports = [PartyRole.MainTank, PartyRole.RegenHealer];

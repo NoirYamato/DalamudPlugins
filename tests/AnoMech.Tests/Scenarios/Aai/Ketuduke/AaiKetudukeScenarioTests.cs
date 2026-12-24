@@ -79,8 +79,8 @@ public class AaiKetudukeScenarioTests
         (ActionId.OrbLands, false, Times(4, 216.40f)),
         (ActionId.FlukeTyphoon, true, [225.48f]),
         (ActionId.FlukeTyphoonBlows, true, [229.59f]),
-        (ActionId.FreeBubbleTakesHold, false, [227.70f]),
-        (ActionId.FreeBubbleLifts, false, [228.77f]),
+        (ActionId.FreeBubbleTakesHold, false, [227.89f]),
+        (ActionId.FreeBubbleLifts, false, [228.96f]),
         (ActionId.OrbBursts, true, Times(4, 236.19f)),
         (ActionId.Burst, false, Times(4, 239.53f)),
         (ActionId.BigBurst, false, []),
@@ -143,7 +143,7 @@ public class AaiKetudukeScenarioTests
         (StatusId.HydrobulletTarget, 204.30f, 13.00f, 4),
         (StatusId.MagicVulnerabilityUp, 212.27f, 1.96f, 4),
         (StatusId.MagicVulnerabilityUp, 217.38f, 1.96f, 4),
-        (StatusId.HeldInTheBubble, 227.70f, 2.96f, 1),
+        (StatusId.HeldInTheBubble, 227.89f, 2.96f, 1),
         (StatusId.BubbleWeave, 255.85f, 23.97f, 2),
         (StatusId.FoamyFetters, 255.85f, 23.97f, 2),
         (StatusId.HydrobulletTarget, 262.90f, 23.10f, 4),
@@ -169,6 +169,29 @@ public class AaiKetudukeScenarioTests
         });
     }
 
+    // Whoever it hits takes its damage a while after it goes off.
+    [Test]
+    public void EveryHitOnThePartyIsFeltAtItsTime()
+    {
+        var run = Play(null, Random.Shared.Next(), Rolled);
+
+        Assert.Multiple(() =>
+        {
+            foreach (var (action, casts, hits, at) in new (uint, int, int, float[])[]
+                     {
+                         (ActionId.TidalRoarHit, 1, 4, [16.54f, 327.39f]), (ActionId.BubbleNetHit, 1, 4, [35.08f, 223.96f, 255.98f]),
+                         (ActionId.BubbleNetOverTheSnakesHit, 1, 4, [166.36f]), (ActionId.HydrofallStack, 2, 2, [65.55f, 103.10f, 134.69f, 212.77f, 315.75f]),
+                         (ActionId.HydrobulletSpread, 4, 1, [97.10f, 177.87f, 218.01f, 286.71f]), (ActionId.AngrySeasHit, 1, 4, [211.78f]), (ActionId.Burst, 4, 1, [240.13f]),
+                     })
+            {
+                Assert.That(run.Rows.Where(r => r["kind"] == "impact" && r["id"] == $"{action}").Select(Time).Order().ToList(),
+                    Is.EqualTo(at.SelectMany(felt => Times(casts, felt))).Within(0.1f), $"{Natives.Data.ActionName(action)} {action}");
+                Assert.That(run.Rows.Where(r => r["kind"] == "ability" && r["id"] == $"{action}").Select(r => r["effects"].Split(' ').Count(hit => hit.StartsWith("party:") && hit.Contains("03"))),
+                    Has.All.EqualTo(hits), $"whom {Natives.Data.ActionName(action)} {action} hurts");
+            }
+        });
+    }
+
     // Two in a bubble and two bound, from when the nets take hold until they let go, and the one the free bubble takes.
     [Test]
     public void TheNetsTakeHoldAndLetGo()
@@ -177,8 +200,9 @@ public class AaiKetudukeScenarioTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(Rows(run, "status_gain", StatusId.BubbleNet, players: true), Is.EqualTo([.. Times(2, 58.92f), .. Times(2, 180.22f), 228.77f, .. Times(2, 279.82f)]).Within(0.07f));
+            Assert.That(Rows(run, "status_gain", StatusId.BubbleNet, players: true), Is.EqualTo([.. Times(2, 58.92f), .. Times(2, 180.22f), 228.96f, .. Times(2, 279.82f)]).Within(0.07f));
             Assert.That(Rows(run, "status_lose", StatusId.BubbleNet, players: true), Is.EqualTo([.. Times(2, 65.14f), .. Times(2, 186.98f), 237.30f, .. Times(2, 286.04f)]).Within(0.07f));
+            Assert.That(Rows(run, "status_lose", StatusId.HeldInTheBubble, players: true), Is.EqualTo(new[] { 229.58f }).Within(0.07f));
             Assert.That(Rows(run, "status_gain", StatusId.Bind, players: true), Is.EqualTo([.. Times(2, 58.92f), .. Times(2, 180.22f), .. Times(2, 279.82f)]).Within(0.07f));
             Assert.That(Rows(run, "status_lose", StatusId.Bind, players: true), Is.EqualTo([.. Times(2, 65.14f), .. Times(2, 186.98f), .. Times(2, 286.04f)]).Within(0.07f));
             Assert.That(Rows(run, "status_gain", StatusId.InABubble, players: false), Is.EqualTo([.. Times(4, 34.95f), .. Times(2, 166.23f), .. Times(2, 223.84f), .. Times(4, 255.85f)]).Within(0.07f));
@@ -253,10 +277,41 @@ public class AaiKetudukeScenarioTests
 
         Assert.That(swings, Is.EqualTo(new[]
         {
-            3.76f, 6.79f, 9.81f, 17.87f, 20.90f, 23.93f, 29.19f, 36.35f, 43.37f, 46.40f, 52.47f, 55.50f, 66.75f, 69.73f, 80.15f, 87.40f,
-            103.07f, 106.1f, 109.1f, 115.1f, 124.5f, 135.69f, 138.72f, 145.77f, 151.83f, 157.09f, 160.13f, 167.27f, 170.30f, 189.03f, 192.06f, 195.09f,
-            202.13f, 205.16f, 212.41f, 223.8f, 229.9f, 234.4f, 237.5f, 243.5f, 249.2f, 256.3f, 262.4f, 265.4f, 271.6f, 290.0f, 295.4f,
-        }).Within(0.07f));
+            3.77f, 6.79f, 9.81f, 17.83f, 20.85f, 23.78f, 29.04f, 36.19f, 43.24f, 46.26f, 52.31f, 55.33f, 66.53f, 69.57f, 80.14f, 87.37f,
+            102.98f, 105.99f, 109.03f, 116.05f, 121.34f, 124.38f, 135.67f, 138.70f, 145.75f, 151.80f, 157.06f, 160.09f, 167.24f, 170.28f, 189.04f, 192.07f, 195.10f,
+            202.15f, 205.17f, 212.40f, 224.77f, 230.82f, 233.84f, 236.86f, 242.92f, 248.19f, 255.37f, 262.41f, 265.43f, 271.45f, 289.47f, 296.50f,
+        }).Within(0.07f), string.Join(", ", swings));
+    }
+
+    // With the tank out in the east he waits for the pull to reach him, runs after it, and glides from there to the middle, facing the way
+    // he goes, and only then turns back. Nothing puts him anywhere at once.
+    [Test]
+    public void HeRunsAndGlidesAndNeverSnaps()
+    {
+        List<(float At, Vector2 Spot, float Rotation)> stood = [];
+        Play(null, Random.Shared.Next(), Rolled, MainTank, [new Takeover(4f, new(14f, 6f))], 24f, p =>
+        {
+            if (State(p).Ketuduke is { } him && p.Time > 0.1f) stood.Add((p.Time, him.Position.Flat(), him.Rotation));
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stood.Where(one => one.At < 1.08f).Select(one => Vector2.Distance(one.Spot, new(0f, -10f))), Has.All.LessThan(0.01f));
+            Assert.That(Vector2.Distance(Stood(1.4f), new(0f, -10f)), Is.EqualTo(2.4f).Within(0.3f));
+            Assert.That(stood.Zip(stood.Skip(1), (one, next) => Vector2.Distance(one.Spot, next.Spot)).Max(), Is.LessThan(0.15f), "the furthest he goes in a frame");
+
+            var from = Stood(21.6f);
+            Assert.That(from.Length(), Is.GreaterThan(3f));
+            Assert.That(Vector2.Distance(Stood(22f), from), Is.LessThan(0.01f));
+            Assert.That(Vector2.Distance(Stood(22.5f), from / 2f), Is.LessThan(0.5f));
+            Assert.That(Stood(23f).Length(), Is.LessThan(0.01f));
+            Assert.That(Faces(22.5f, -from), Is.LessThan(0.02f), "the way he goes");
+            Assert.That(Faces(23.1f, new Vector2(14f, 6f)), Is.LessThan(0.02f), "back at the tank");
+        });
+
+        (float At, Vector2 Spot, float Rotation) Then(float at) => stood.First(one => one.At >= at);
+        Vector2 Stood(float at) => Then(at).Spot;
+        float Faces(float at, Vector2 way) => Vector2.Distance(new(MathF.Sin(Then(at).Rotation), MathF.Cos(Then(at).Rotation)), Vector2.Normalize(way));
     }
 
     private static readonly AaiKetudukePart[] LaterParts = [.. AaiKetudukeParts.All.Skip(1)];
@@ -465,6 +520,42 @@ public class AaiKetudukeScenarioTests
         Assert.That(MathF.Max(MathF.Abs(ended.X), MathF.Abs(ended.Y)), Is.GreaterThan(19f), $"{ended}");
     }
 
+    // God mode keeps up whoever it carried, who can walk again once it is over.
+    [Test]
+    public void WhoeverABlownBubbleCarriedIsLetGoAtTheWall()
+    {
+        var starts = AaiKetudukeParts.FightClock(AaiKetudukePart.BlowingBubbles);
+        List<float> held = [];
+        bool? heldAtTheEnd = null;
+        var run = Play(AaiKetudukePart.BlowingBubbles, Random.Shared.Next(), Rolled, PhysRangedDps, [new Takeover(93f - starts, new(0f, 7.5f))], 112.1f - starts,
+            probe: p =>
+            {
+                if (p.Member(PhysRangedDps)!.MovementLocked) held.Add(p.Time);
+                if (p.Crossed(112f - starts)) heldAtTheEnd = p.Member(PhysRangedDps)!.MovementLocked;
+            }, passes: false);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(held, Is.Not.Empty);
+            Assert.That(heldAtTheEnd, Is.False);
+            Assert.That(Rows(run, "status_lose", StatusId.BubbleNet, players: true), Is.EqualTo(new[] { held[^1] }).Within(0.05f));
+        });
+    }
+
+    // The free bubble goes with the nets when nobody steps into it.
+    [Test]
+    public void AFreeBubbleNobodyTookGoes()
+    {
+        var starts = AaiKetudukeParts.FightClock(AaiKetudukePart.FlukeTyphoon);
+        var stands = new Dictionary<float, bool>();
+        Play(AaiKetudukePart.FlukeTyphoon, Random.Shared.Next(), Rolled, PhysRangedDps, [new Takeover(224f - starts, new(5f, 1f))], 239.1f - starts, probe: p =>
+        {
+            foreach (var at in new[] { 230f, 237f, 239f })
+                if (p.Crossed(at - starts)) stands[at] = p.World.Children.OfType<SimEnemy>().Any(enemy => enemy.BNpcBaseId == BNpcBaseId.FreeBubble);
+        }, passes: false);
+        Assert.That(stands, Is.EqualTo(new Dictionary<float, bool> { [230f] = true, [237f] = true, [239f] = false }));
+    }
+
     // The spread has just left its vulnerability on everyone.
     [Test]
     public void ACrystalAmongTheSnakesKills()
@@ -475,10 +566,10 @@ public class AaiKetudukeScenarioTests
     [
         Lived("an orb", MainTank, AaiKetudukePart.FlukeTyphoon, 236.5f, new(16f, 6f), 238f, AaiKetudukeActions.OrbBursts),
         Lived("a row of bubbles", MainTank, AaiKetudukePart.FirstTwintides, 130.9f, new(5f, 15.5f), 131.9f, AaiKetudukeActions.SphereShatter),
-        Lived("the near tide", MainTank, AaiKetudukePart.FirstTwintides, 129.9f, new(2.2f, -13f), 131.4f, AaiKetudukeActions.RecedingTwintides),
+        Lived("the near tide", MainTank, AaiKetudukePart.FirstTwintides, 129.9f, new(2.2f, -13f), 131.8f, AaiKetudukeActions.RecedingTwintides),
         Lived("the far tide after it", MainTank, AaiKetudukePart.FirstTwintides, 132.9f, new(-2.2f, -9.5f), 134.5f, AaiKetudukeActions.FarTide),
         Lived("the far tide", MainTank, AaiKetudukePart.FirstTwintides, 129.9f, new(2.2f, -9.5f), 131.4f, AaiKetudukeActions.EncroachingTwintides, AaiTides.InThenOut),
-        Lived("the near tide after it", MainTank, AaiKetudukePart.FirstTwintides, 132.9f, new(-2.2f, -13f), 134.5f, AaiKetudukeActions.NearTide, AaiTides.InThenOut),
+        Lived("the near tide after it", MainTank, AaiKetudukePart.FirstTwintides, 132.9f, new(-2.2f, -13f), 134.9f, AaiKetudukeActions.NearTide, AaiTides.InThenOut),
     ];
 
     private static TestCaseData Lived(string name, PartyRole player, AaiKetudukePart part, float at, Vector2 to, float until, EnemyAction action, AaiTides tides = AaiTides.OutThenIn)

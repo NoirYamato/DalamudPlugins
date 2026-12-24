@@ -47,7 +47,7 @@ public sealed class AaiKetudukeSettingsWindow
             Overrides.Orbs = SettingsGrid.Radios("Orbs:", "##aaiketorbs", Overrides.Orbs, Enum.GetValues<AaiSide>(), ["West", "East"],
                 "Fluke Typhoon: the side the four orbs stand on.");
             Overrides.LastTides = SettingsGrid.Radios("Last Twintides:", "##aaikettides2", Overrides.LastTides, Tides, TideLabels,
-                "The same choice at the last one.");
+                "Unless picked, the last one goes the other way round from the first.");
             SettingsGrid.Section("Yours");
             SettingsGrid.PlayerRadios("debuff at the snakes:", "##aaiketnet", Overrides.SnakeNets, PartyRole.MainTank, Enum.GetValues<AaiNet>(), NetLabels,
                 "A bubble takes a snake on the floor, a bind one in a bubble.");
