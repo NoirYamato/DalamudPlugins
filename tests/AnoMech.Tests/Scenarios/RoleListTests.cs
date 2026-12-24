@@ -10,7 +10,7 @@ namespace AnoMech.Tests;
 // A light party's rolls name its four seats and no other, and a list asked for eight comes back with the four.
 public class RoleListTests
 {
-    private static readonly IPhase Light = new Phase(AaiZone.Lala, "", null, 0);
+    private static readonly IPhase Light = AaiZone.Lala;
 
     private static void WithParty(IPhase phase, Action<SimWorld> act)
     {

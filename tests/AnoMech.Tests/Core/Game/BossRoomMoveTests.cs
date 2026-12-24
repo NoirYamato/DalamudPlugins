@@ -41,7 +41,7 @@ public class BossRoomMoveTests
         {
             Assert.That(runs.LeavesARoomFor(In(Next)), Is.True, "the dungeon's next room");
             Assert.That(runs.LeavesARoomFor(In(AssZone.ZelessGahsRoom)), Is.False, "the same room");
-            Assert.That(runs.LeavesARoomFor(In(AaiZone.Lala)), Is.False, "another dungeon's room");
+            Assert.That(runs.LeavesARoomFor(In(AaiZone.LalasRoom)), Is.False, "another dungeon's room");
             Assert.That(runs.LeavesARoomFor(In(TopZone.Instance)), Is.False, "another duty");
         });
     }
@@ -103,7 +103,7 @@ public class BossRoomMoveTests
         MoveTo(Next);
         Assert.That(runs.RetryRefusal, Does.Contain("not logged in"));
 
-        MoveTo(AaiZone.Lala);
+        MoveTo(AaiZone.LalasRoom);
         Assert.That(runs.RetryRefusal, Is.EqualTo("Leave Another Aloalo Island, Lala first: the roll plays in Another Sil'dihn Subterrane, Zeless Gah."));
     }
 }
