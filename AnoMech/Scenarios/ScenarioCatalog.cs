@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Scenarios.Amr.Gorai;
 using AnoMech.Scenarios.Amr.Moko;
+using AnoMech.Scenarios.Amt.Swordmaster;
 using AnoMech.Scenarios.Amr.Shishio;
 using AnoMech.Scenarios.Ass.Gladiator;
 using AnoMech.Scenarios.Ass.Silkie;
@@ -146,6 +147,7 @@ public sealed class ScenarioCatalog
         new AmrGoraiScenario(),
         new AmrMokoScenario(),
         new LalaRoomScenario(),
+        new AmtSwordmasterScenario(),
         new FinalVerseRoomScenario(),
     ]);
 }
