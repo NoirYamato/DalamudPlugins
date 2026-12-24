@@ -257,6 +257,7 @@ public static class DsrConstants
         public const ushort HeavyParam = 75;
         public const ushort Hysteria = 296;
         public const ushort Stun = 2656;
+        public const ushort Paralysis = 216;
         public const ushort SlashingResistanceDown = 3130;
         public const ushort IceResistanceDownII = 2903;
         public const ushort Frostbite = 2946;

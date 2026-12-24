@@ -34,7 +34,7 @@ public static class DsrP2Actions
 
     public static readonly EnemyAction SpiralThrust = new(P2ActionId.SpiralThrust)
     {
-        Cast = new() { AnimationLock = 2.1f },
+        Cast = new() { AnimationLock = 4.1f },
         Effects = [DsrActions.KillsTheMortal, DsrMistakes.DamageDown, Knockback(P2KnockbackId.SpiralThrust)],
         Timing = new() { ImpactDelay = CastSpec.ActionEffectOffset + 1.61f },
         DeathExplanation = "in a Spiral Thrust; one line through the middle stays clear of all three",
@@ -88,7 +88,7 @@ public static class DsrP2Actions
     public static readonly EnemyAction EternalConviction = new(P2ActionId.EternalConviction)
     {
         Cast = new() { AnimationLock = 1.1f },
-        Effects = [Damage(TankBuster), DsrMistakes.DamageDown, ApplyStatus(P2StatusId.Paralysis, 30f, atImpact: true, amplitude: 75)],
+        Effects = [Damage(TankBuster), DsrMistakes.DamageDown, ApplyStatus(StatusId.Paralysis, 30f, atImpact: true, amplitude: DsrActions.ParalysisAmplitude)],
         Timing = new() { ImpactDelay = 0.36f },
         DeathExplanation = "a Conviction tower went unsoaked",
     };
@@ -122,7 +122,7 @@ public static class DsrP2Actions
     // One group's two hits are far enough apart for the first one's vulnerability to run out.
     public static readonly EnemyAction SacredSever = new(P2ActionId.SacredSever)
     {
-        Cast = new() { AnimationLock = 0.6f },
+        Cast = new() { AnimationLock = 1.6f },
         Effects =
         [
             Damage(VulnerableTo(StatusId.PhysicalVulnerabilityUp), split: Stack(SeverNeeds)),
@@ -135,7 +135,7 @@ public static class DsrP2Actions
     // A charge goes at a place, where its area then starts: it runs back the way the paladin came.
     private static EnemyAction Blade(float length) => new(P2ActionId.ShiningBlade)
     {
-        Cast = new() { AnimationLock = 0.8f },
+        Cast = new() { AnimationLock = 1.6f },
         Area = new() { Size = length, Rotation = MathF.PI },
         Effects = [DsrActions.KillsTheMortal, DsrMistakes.DamageDown],
         Timing = new() { ImpactDelay = 0.36f },
@@ -198,7 +198,7 @@ public static class DsrP2Actions
             On(DsrActions.Mortal, Damage(VulnerableTo(StatusId.BadlyHurt), TankBuster), ApplyStatus(StatusId.BadlyHurt, 3f)),
             DsrMistakes.DamageDown,
         ],
-        Timing = new() { ImpactDelay = 0.9f },
+        Timing = new() { ImpactDelay = 0.93f },
         DeathExplanation = "two Holy Comets landed within 5y of each other; keep running between drops",
     };
 
@@ -219,9 +219,9 @@ public static class DsrP2Actions
 
     public static readonly EnemyAction BroadSwing = new(P2ActionId.BroadSwingHit)
     {
-        Cast = new() { AnimationLock = 0.6f },
+        Cast = new() { AnimationLock = 1.1f },
         Area = new() { Size = MathF.PI / 3f },
-        Effects = [Damage(), DsrMistakes.DamageDown, Knockback(P2KnockbackId.BroadSwing)],
+        Effects = [Damage(), DsrMistakes.DamageDown, Knockback(P2KnockbackId.BroadSwing, ignoresKbi: false)],
         Timing = new() { ImpactDelay = 0.4f },
         DeathExplanation = "in a Broad Swing; wait behind him, then step to the side he swung first",
     };

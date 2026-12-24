@@ -104,6 +104,21 @@ public class DsrP3NidhoggScenarioTests
         });
     }
 
+    // Its hit and its Damage Down stay.
+    [TestCase(true, 0f, -2f)]
+    [TestCase(false, 0f, -10f)]
+    public void ArmsLengthHoldsAPlayerAgainstAWheel(bool gnashing, float x, float z)
+    {
+        var stand = new Vector2(x, z);
+        var pushed = 99f;
+        Nidhogg(ShieldHealer, WheelIs(0, gnashing))
+            .At(WheelAt[0] - 1f, p => p.Member(ShieldHealer)!.AddStatus(1209, 6f))
+            .TeleportAt(WheelAt[0] - 0.3f, to: stand)
+            .At(WheelAt[0] + 2f, p => pushed = Vector2.Distance(stand, At(p.Member(ShieldHealer)!)))
+            .ShouldFail();
+        Assert.That(pushed, Is.LessThan(0.1f));
+    }
+
     // Whoever Eye picks, the stack is one short: the four left in it die, or the player alone.
     [TestCase(33.40f)]
     [TestCase(54.90f)]

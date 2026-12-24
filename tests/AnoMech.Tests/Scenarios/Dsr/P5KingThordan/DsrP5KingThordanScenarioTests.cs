@@ -400,6 +400,16 @@ public class DsrP5KingThordanScenarioTests
             .ShouldKill(ActionId.ChainLightningHit, RegenHealer);
 
     [Test]
+    public void ATankBesideAThunderstruckPlayerIsParalysedAndWeakened()
+    {
+        List<ushort> held = [];
+        var run = Broken(Part.Wrath, OffTank, until: 55f, moves: [(53.2f, new(3.5f, 9.5f), null)],
+            probe: p => { if (p.Crossed(In(Part.Wrath, 54.9f))) held.AddRange(p.Member(OffTank)!.ActiveStatusSnapshot.Select(status => status.StatusId)); });
+        CostsADamageDown(run, "OT", "Thunderstruck");
+        Assert.That(held, Has.Member(StatusId.Paralysis).And.Member(StatusId.DamageDown));
+    }
+
+    [Test]
     public void AHumanTankWithoutACooldownDiesToHeavenlyHeel()
         => From(Part.Quaga, MainTank)
             .WithMitigationChecks()
@@ -443,10 +453,14 @@ public class DsrP5KingThordanScenarioTests
             .ShouldKill(ActionId.AscalonsMight, MeleeDpsA);
 
     [Test]
-    public void HisSwingHurtsWhoeverStandsInFrontButKillsNobody()
+    public void HisSwingAtAnyoneButATankFailsTheRunAndKillsNobody()
     {
         var run = Broken(Part.Quaga, MeleeDpsA, until: 67f, moves: [(64f, new(0f, 6f), null)]);
-        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Deaths, Is.Empty, run.ToString);
+            Assert.That(run.MechanicFailures.Select(failure => failure.Reason), Is.EqualTo(new[] { $"M1: {DsrActions.ThordanAttack.DeathExplanation}" }), run.ToString);
+        });
     }
 
     [TestCase(3f, 10f, ActionId.Cauterize)]
@@ -494,12 +508,24 @@ public class DsrP5KingThordanScenarioTests
     public void StayingInAltarFlareCostsADamageDown()
         => CostsADamageDown(Broken(Part.Wrath, PhysRangedDps, until: 53.6f, moves: [(46.5f, null, null), (52.6f, new(-3f, 6f), null)]), "R1", "Altar Flare");
 
-    [TestCase(0, 103.5f, 104.5f, 3f)]
-    [TestCase(2, 107.4f, 108.3f, -23.5f)]
-    public void AHeavyImpactRingCostsADamageDown(int ring, float from, float to, float outward)
-        => CostsADamageDown(Broken(Part.Death, MeleeDpsB, until: to + 0.6f, moves: ring == 0
-            ? [(from, new(outward, -9f), null), (to, new(12.6f, 15.6f), null)]
-            : [(106f, new(12.6f, 15.6f), null), (107f, new(6.5f, 11.7f), null), (107.7f, new(4f, 5f), null)]), "M2", "Heavy Impact");
+    // The first circle, and the third ring round it.
+    [TestCase(103.5f, 105.1f, 3f, -9f)]
+    [TestCase(109.4f, 110.7f, 4f, 10.5f)]
+    public void AHeavyImpactRingCostsADamageDown(float from, float to, float x, float z)
+        => CostsADamageDown(Broken(Part.Death, MeleeDpsB, until: to, moves: [(from, new(x, z), null)]), "M2", "Heavy Impact");
+
+    // The second ring comes while Lightning Storm's hit still tells.
+    [TestCase(MeleeDpsB, true)]
+    [TestCase(OffTank, false)]
+    public void TheRingBehindLightningStormKillsAllButATank(PartyRole seat, bool kills)
+    {
+        var run = Broken(Part.Death, seat, until: 109f, moves: [(107f, new(4f, 5f), null)]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Deaths.Select(death => (death.Role, death.ActionId)), kills ? Is.EqualTo(new[] { (seat, (uint?)ActionId.HeavyImpactRings[1]) }) : Is.Empty, run.ToString);
+            Assert.That(run.MechanicFailures.Any(failure => failure.Reason.Contains("Heavy Impact")), Is.EqualTo(!kills), run.ToString);
+        });
+    }
 
     // South towards Thordan, or north towards the Eye.
     [TestCase(0f)]
@@ -826,7 +852,8 @@ public class DsrP5KingThordanScenarioTests
         });
 
     // The player put wrong on purpose, on the phase's clock: a move without a place takes it off the strat where it stands.
-    private static ScenarioRun Broken(Part part, PartyRole seat, float until, (float At, Vector2? To, float? Facing)[] moves, bool godMode = false)
+    private static ScenarioRun Broken(Part part, PartyRole seat, float until, (float At, Vector2? To, float? Facing)[] moves, bool godMode = false,
+        Action<ScenarioProbe>? probe = null)
         => ScenarioRun.Execute(typeof(DsrP5KingThordanScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
         {
             PlayerRole = seat,
@@ -839,6 +866,7 @@ public class DsrP5KingThordanScenarioTests
                 ((Overrides)overrides).StartFrom = part;
             },
             Takeovers = [.. moves.Select(move => new Takeover(In(part, move.At), move.To, move.Facing))],
+            Probe = probe,
         });
 
     private static void CostsADamageDown(ScenarioRun run, string who, string why)

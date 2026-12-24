@@ -25,6 +25,14 @@ public sealed class DsrMistakes(SimWorld world)
         if (added is { StatusId: StatusId.DamageDown, Action: { } action, Holder: ISimPartyMember }) caught.Add((added.Holder, action));
     }
 
+    // King Thordan's swing takes most of what a non-tank has and costs no Damage Down.
+    public void HearThordansSwing(ActionResolved swing)
+    {
+        if (swing.Action.ActionId != ActionId.ThordanAttack) return;
+        var struck = swing.Hits.Except(swing.Killed).Where(hit => hit is ISimPartyMember member && !member.Role.IsTank()).ToList();
+        if (struck.Count > 0) world.Events.Add(swing.Action.Timing.ImpactDelay, () => Tell(struck, swing.Action.DeathExplanation!));
+    }
+
     // A mistake no action's effect decides: the Damage Down, and the run failed with `why`.
     public void Give(IReadOnlyList<SimCharacter> members, string why)
     {

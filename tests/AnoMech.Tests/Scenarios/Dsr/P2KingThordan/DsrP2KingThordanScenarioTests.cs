@@ -196,7 +196,7 @@ public class DsrP2KingThordanScenarioTests
                 Assert.That(given.Select(Lasts), Has.All.EqualTo(lasts).Within(0.1f), $"{status} at {at}");
             }
             Assert.That(gains.Where(r => r["id"] == $"{StatusId.DownForTheCount}").Select(r => r["detail"]), Has.All.Contains("param=3783"), "floored, not merely stunned");
-            foreach (var mistake in new[] { StatusId.DamageDown, StatusId.Hysteria, StatusId.Heavy, P2StatusId.Paralysis, StatusId.Stun, StatusId.Burns, StatusId.Frostbite })
+            foreach (var mistake in new[] { StatusId.DamageDown, StatusId.Hysteria, StatusId.Heavy, StatusId.Paralysis, StatusId.Stun, StatusId.Burns, StatusId.Frostbite })
                 Assert.That(gains.Where(r => r["id"] == $"{mistake}"), Is.Empty, $"{mistake}");
         });
     }
@@ -357,6 +357,22 @@ public class DsrP2KingThordanScenarioTests
     public void StandingBesideTheTankInAscalonsMightKills()
         => Kills(ActionId.AscalonsMight, CasterDps, Broken(CasterDps, new Takeover(14.9f, null), 17f, at: [(15.2f, p => Beside(p, CasterDps, MainTank))]), CasterDps);
 
+    // Both cones reach 45 degrees to either side of his tank.
+    [TestCase(40f, true)]
+    [TestCase(-40f, true)]
+    [TestCase(50f, false)]
+    public void AscalonsMightAndHisSwingReachFortyFiveDegreesToEitherSide(float off, bool reached)
+    {
+        void Aside(ScenarioProbe p) => Put(p, CasterDps, OffHisTank(p, off));
+        var might = Broken(CasterDps, new Takeover(14.9f, null), 16.5f, at: [(15.2f, Aside)]);
+        var swing = Broken(CasterDps, new Takeover(6.5f, null), 8.5f, at: [.. Pinned(7f, 7.2f, Aside)]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(might.Deaths.Select(d => (d.Role, d.ActionId)), reached ? Is.EqualTo(new[] { (CasterDps, (uint?)ActionId.AscalonsMight) }) : Is.Empty, might.ToString);
+            Assert.That(swing.MechanicFailures.Select(f => f.Reason), reached ? Has.Some.Contains("in front of King Thordan") : Is.Empty, swing.ToString);
+        });
+    }
+
     // One swing leaves a non-tank alive and fails the run; the next one kills.
     [TestCase(7.1f, false)]
     [TestCase(3.98f, true)]
@@ -403,13 +419,18 @@ public class DsrP2KingThordanScenarioTests
     public void StandingInASpiralThrustKills()
         => Phase(MeleeDpsA).TeleportAt(41.8f, to: new(13f, -13f)).ShouldKill(P2ActionId.SpiralThrust, MeleeDpsA).ShouldKillNoOneElse();
 
-    // Out of Lightning Storm's way by then: only the ring reaches there.
-    [TestCase(43.5f, 9f, -9f, 44.29f)]
-    [TestCase(45.5f, -7.5f, 0f, 46.16f)]
-    public void AHeavyImpactRingFloorsAndWeakensButKillsNobody(float moves, float x, float z, float hits)
+    // Out of Lightning Storm's way by then: only the ring reaches there. The first of them comes while the storm's hit still
+    // tells, which only a tank lives through.
+    [Test]
+    public void AHeavyImpactRingOnTopOfLightningStormKillsAllButATank()
+        => Phase(MeleeDpsA).TeleportAt(43.5f, to: new(9f, -9f)).ShouldKill(ActionId.HeavyImpactRings[0], MeleeDpsA).ShouldKillNoOneElse();
+
+    [TestCase(OffTank, 43.5f, 9f, -9f, 44.29f)]
+    [TestCase(MeleeDpsA, 45.5f, -7.5f, 0f, 46.16f)]
+    public void AHeavyImpactRingFloorsAndWeakens(PartyRole seat, float moves, float x, float z, float hits)
     {
         var held = new List<ushort>();
-        var run = Broken(MeleeDpsA, new Takeover(moves, new(x, z)), hits + 1.2f, at: [(hits + 1.1f, p => held.AddRange(p.Member(MeleeDpsA)!.ActiveStatusSnapshot.Select(s => s.StatusId)))]);
+        var run = Broken(seat, new Takeover(moves, new(x, z)), hits + 1.2f, at: [(hits + 1.1f, p => held.AddRange(p.Member(seat)!.ActiveStatusSnapshot.Select(s => s.StatusId)))]);
         Assert.Multiple(() =>
         {
             Assert.That(run.Deaths, Is.Empty, run.ToString);
@@ -498,7 +519,7 @@ public class DsrP2KingThordanScenarioTests
         [
             (64.8f, p =>
             {
-                held.AddRange(Holding(p, P2StatusId.Paralysis));
+                held.AddRange(Holding(p, StatusId.Paralysis));
                 weak.AddRange(Holding(p, StatusId.DamageDown));
             }),
         ]);
@@ -770,6 +791,28 @@ public class DsrP2KingThordanScenarioTests
         });
     }
 
+    // Its hit stays and its push goes.
+    [Test]
+    public void ArmsLengthHoldsAPlayerThroughABroadSwing()
+    {
+        Vector2 from = default, ends = default;
+        var run = Broken(MeleeDpsA, new Takeover(177.8f, null), 180f, at:
+        [
+            (177.85f, p =>
+            {
+                Put(p, MeleeDpsA, OffHisTank(p, -60f));
+                from = Flat(p.Member(MeleeDpsA)!.Position);
+                p.Member(MeleeDpsA)!.AddStatus(1209, 6f);
+            }),
+            (179.1f, p => ends = Flat(p.Member(MeleeDpsA)!.Position)),
+        ]);
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.MechanicFailures.Select(f => f.Reason), Has.Some.Contains("Broad Swing"), run.ToString);
+            Assert.That(Vector2.Distance(from, ends), Is.LessThan(0.1f));
+        });
+    }
+
     // ---- later starts
 
     private static readonly DsrP2KingThordanPart[] LaterParts = [.. DsrP2KingThordanParts.All.Skip(1)];
@@ -916,6 +959,13 @@ public class DsrP2KingThordanScenarioTests
     // `dead` and nobody else die, `by` this action.
     private static void Kills(uint by, PartyRole human, ScenarioRun run, params PartyRole[] dead)
         => Assert.That(run.Deaths.Select(d => (d.Role, d.ActionId)), Is.EquivalentTo(dead.Select(role => (role, (uint?)by))), $"{human} out of place: {run}");
+
+    // `degrees` round King Thordan from the way he faces, clockwise as seen from above.
+    private static Vector2 OffHisTank(ScenarioProbe p, float degrees)
+    {
+        var thordan = Scenario(p).LastState!.Thordan!;
+        return Flat(thordan.Position) + Bearing(180f - thordan.Rotation * 180f / MathF.PI + degrees) * 3f;
+    }
 
     private static void Beside(ScenarioProbe p, PartyRole mover, PartyRole other) => Put(p, mover, Flat(p.Member(other)!.Position) + new Vector2(0.3f, 0.2f));
 

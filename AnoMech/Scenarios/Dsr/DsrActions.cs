@@ -43,6 +43,7 @@ public static class DsrActions
     // A line at the main tank, which anyone lives through.
     public static readonly EnemyAction AutoAttack = new(ActionId.NidhoggAutoAttack)
     {
+        Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage()],
         Timing = new() { ImpactDelay = 0.8f },
     };
@@ -51,7 +52,7 @@ public static class DsrActions
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage()],
-        Timing = new() { ImpactDelay = 0.18f },
+        Timing = new() { ImpactDelay = 0.31f },
     };
 
     // The clone lands where the jumper stood, facing their way: the arrow towers follow that facing.
@@ -107,7 +108,7 @@ public static class DsrActions
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage(VulnerableTo(StatusId.FireResistanceDownII)), DsrMistakes.DamageDown],
-        Timing = new() { ImpactDelay = 0.63f },
+        Timing = new() { ImpactDelay = 0.76f },
         DeathExplanation = "hit by a tower that went short of players",
     };
 
@@ -121,7 +122,7 @@ public static class DsrActions
 
     // Neither wheel kills: whoever it catches is pushed and takes a Damage Down.
     private static readonly IEnemyActionEffect[] WheelEffects =
-        [Damage(), DsrMistakes.DamageDown, Knockback(KnockbackId.GnashAndLashWheel)];
+        [Damage(), DsrMistakes.DamageDown, Knockback(KnockbackId.GnashAndLashWheel, ignoresKbi: false)];
 
     public static readonly EnemyAction GnashingWheel = new(ActionId.GnashingWheel)
     {
@@ -177,14 +178,21 @@ public static class DsrActions
             AdjustTargets = Designated(Designations.Doomed),
         },
         Effects = [ApplyStatus(StatusId.Doom, DoomLasts, atImpact: true)],
-        Timing = new() { ImpactDelay = 1.08f },
+        Timing = new() { ImpactDelay = 1.01f },
     };
 
-    // UNVERIFIED: the first circle's delay; only a later ring was ever seen to hit.
+    // Lightning Storm leaves anyone but a tank too little for the ring behind it. UNVERIFIED: the first circle's delay; only a
+    // later ring was ever seen to hit.
     private static EnemyAction HeavyImpact(uint actionId, float impactDelay) => new(actionId)
     {
         Cast = new() { AnimationLock = 1.9f },
-        Effects = [Damage(), ApplyStatus(StatusId.Stun, 6f, atImpact: true), DsrMistakes.DamageDown],
+        Effects =
+        [
+            On(AllButTanks, Damage(VulnerableTo(StatusId.LightningResistanceDownII))),
+            On(Tanks, Damage()),
+            ApplyStatus(StatusId.Stun, 6f, atImpact: true),
+            DsrMistakes.DamageDown,
+        ],
         Timing = new() { ImpactDelay = impactDelay },
         DeathExplanation = "caught by a Heavy Impact ring; let each one pass and step in behind it",
     };
@@ -333,7 +341,9 @@ public static class DsrActions
         Timing = new() { ImpactDelay = 1.0f },
     };
 
-    // Goes off on its holder, who takes nothing; anyone else in it gets Damage Down.
+    internal const int ParalysisAmplitude = 75;
+
+    // Goes off on its holder, who takes nothing. Of anyone else in it only a tank lives.
     public static readonly EnemyAction ChainLightningHit = new(ActionId.ChainLightningHit)
     {
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
@@ -342,7 +352,11 @@ public static class DsrActions
             CastTypeOverride = CastType.Circle,
             AdjustTargets = ExceptOriginator,
         },
-        Effects = [Damage(Lethal)],
+        Effects =
+        [
+            On(AllButTanks, Damage(Lethal)),
+            On(Tanks, Damage(), DsrMistakes.DamageDown, ApplyStatus(StatusId.Paralysis, 45f, atImpact: true, amplitude: ParalysisAmplitude)),
+        ],
         Timing = new() { ImpactDelay = 0.31f },
         DeathExplanation = "within 5y of a Thunderstruck player as it ran out",
     };
@@ -431,11 +445,11 @@ public static class DsrActions
     // Longer than from one of his swings to the next.
     private const float HurtByASwingFor = 3.5f;
 
-    // UNVERIFIED: its cone, 30 degrees either side. One swing leaves anyone but a tank short of living through the next.
+    // One swing leaves anyone but a tank short of living through the next.
     public static readonly EnemyAction ThordanAttack = new(ActionId.ThordanAttack)
     {
         Cast = new() { AnimationLock = 1.1f },
-        Area = new() { Size = MathF.PI / 6f },
+        Area = new() { Size = MathF.PI / 4f },
         Effects = [Damage(VulnerableTo(StatusId.BadlyHurt)), On(AllButTanks, ApplyStatus(StatusId.BadlyHurt, HurtByASwingFor))],
         Timing = new() { ImpactDelay = 0.8f },
         DeathExplanation = "in front of King Thordan; his attacks sweep a cone at his target",
@@ -461,11 +475,10 @@ public static class DsrActions
         DeathExplanation = "Heavenly Heel kills a tank without a cooldown, and anyone else",
     };
 
-    // UNVERIFIED: its cone, 30 degrees either side; only the tank ever stands in front of him.
     public static readonly EnemyAction AscalonsMight = new(ActionId.AscalonsMight)
     {
         Cast = new() { AnimationLock = 1.7f },
-        Area = new() { Size = MathF.PI / 6f },
+        Area = new() { Size = MathF.PI / 4f },
         Effects = [Damage(ThroughAnInvulnerability.VulnerableTo(StatusId.SlashingResistanceDown), TankBuster, Buster(AscalonsMightMitigation))],
         Timing = new() { ImpactDelay = 0.8f },
         DeathExplanation = "Ascalon's Might needs an invulnerability on whoever took Heavenly Heel, or the other tank to provoke; it kills anyone else in front of him",
@@ -497,7 +510,7 @@ public static class DsrActions
     {
         Cast = new() { AnimationLock = 1.6f, FaceTarget = false },
         Effects = [Damage(split: Stack(8))],
-        Timing = new() { ImpactDelay = 1.17f },
+        Timing = new() { ImpactDelay = CastSpec.ActionEffectOffset + 1.05f },
         DeathExplanation = "Akh Morn is a party stack",
     };
 
@@ -505,7 +518,7 @@ public static class DsrActions
     {
         ActionId = ActionId.AkhMornFollowUp,
         Cast = new() { AnimationLock = 1.1f, FaceTarget = false },
-        Timing = new() { ImpactDelay = 0.89f },
+        Timing = new() { ImpactDelay = 1.03f },
     };
 
     // A hit is Damage Down.

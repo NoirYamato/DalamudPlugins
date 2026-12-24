@@ -287,7 +287,7 @@ public sealed partial class DsrP2KingThordanScenario : IScenario, IStartsFromAPa
             Towers.ResolveTower(world, resolved, tower, DsrP2Actions.EternalConviction, 1);
         Towers.ResolveTower(world, resolved, P2ActionId.SecondConvictionTower,
             preysBeganTooClose ? DsrP2Actions.EternalConvictionBetweenThePreys : DsrP2Actions.EternalConviction, 1);
-        if (resolved.Action.ActionId == ActionId.ThordanAttack) TellWhoStoodInHisSwing(resolved);
+        mistakes.HearThordansSwing(resolved);
     }
 
     public void OnStatusAdded(StatusAdded added) => mistakes.Hear(added);

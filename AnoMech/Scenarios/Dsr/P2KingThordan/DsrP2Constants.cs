@@ -59,7 +59,6 @@ public static class DsrP2Constants
 
     public static class P2StatusId
     {
-        public const ushort Paralysis = 216;
         public const ushort Prey = 562;
         public const ushort AreaOfInfluenceUp = 1749;
         public const ushort Discomposed = 2733;

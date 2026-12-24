@@ -32,13 +32,6 @@ public sealed partial class DsrP2KingThordanScenario
         if (thordan is { Targetable: true, IsCasting: false, Target: { } target } && target.IsAlive()) thordan.Cast(DsrActions.ThordanAttack, target);
     });
 
-    // It takes most of what a non-tank has and costs no Damage Down.
-    private void TellWhoStoodInHisSwing(ActionResolved swing)
-    {
-        var struck = swing.Hits.Except(swing.Killed).Where(hit => hit is ISimPartyMember member && !member.Role.IsTank()).ToList();
-        if (struck.Count > 0) world.Events.Add(swing.Action.Timing.ImpactDelay, () => mistakes.Tell(struck, swing.Action.DeathExplanation!));
-    }
-
     // Each cone goes where its player stood as the bar ended, not where they stand as it lands.
     private void Mercy(float at)
     {

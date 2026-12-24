@@ -122,6 +122,7 @@ public sealed partial class DsrP5KingThordanScenario : IScenario, IStartsFromAPa
     {
         if (hostsWrath) wrath.OnActionResolved(resolved);
         if (hostsDeath) death.OnActionResolved(resolved);
+        mistakes.HearThordansSwing(resolved);
     }
 
     public void OnStatusAdded(StatusAdded added)
