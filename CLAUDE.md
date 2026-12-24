@@ -1277,7 +1277,8 @@ helper pool and an arena belong to one room.
   as likely as the next, picks kept), `Core/Game/Ai/AiLooks.cs` (a strat that looks at its spots again and again sends only the
   bots that have somewhere to go), `Core/Game/Ai/ClearFloor.cs` (the nearest spot clear of what is about to go off, for safe
   spots that follow from where things stand), `WalkPlan.cs` beside it (a way past areas that go off one after another, AMR
-  Shishio), `Floor.ToTheWall` (how far a rectangle's wall is) and `Core/EnemyActions/UpToTheTarget.cs` (a charge that stops at its target, DSR's Holy Shield Bash too).
+  Shishio), `Core/Game/ForcedMarch.cs` (a march the fight makes a player walk; TEA P4's too), `Floor.ToTheWall` (how far a
+  rectangle's wall is) and `Core/EnemyActions/UpToTheTarget.cs` (a charge that stops at its target, DSR's Holy Shield Bash too).
 - `BossRoom.EdgeKills` false is a floor whose edge does less than kill; its fight then plays the edge itself.
 - `Scenarios/EmptyRoom/` is a look at a room before its fight is built: its bosses, a raidwide, a tether, a circle, a cone, a
   shove and an event object at fixed spots, and the party of four. Each goes once its room has a fight.
