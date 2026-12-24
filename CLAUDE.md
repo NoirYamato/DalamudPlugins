@@ -240,8 +240,8 @@ change:
   (`Core/Game/Party/PartySeats.cs`) through upstream's roster, party, rolls and strat moves, `RectangleArena`,
   `Scenarios/BossRoom.cs`, the menu by kind and duty and the light Role pick in `MainWindow`, and the move between a
   dungeon's rooms in `RunController`; and their fights, so far Another Sil'dihn Subterrane's Silkie, Gladiator and
-  Zeless Gah (below), in `Scenarios/Ass/`, and Another Mount Rokkon's Shishio, Gorai and Moko
-  (below), in `Scenarios/Amr/`;
+  Zeless Gah (below), in `Scenarios/Ass/`, Another Mount Rokkon's Shishio, Gorai and Moko
+  (below), in `Scenarios/Amr/`, and Another Aloalo Island's Ketuduke (below), in `Scenarios/Aai/`;
 - the spoken lines (below): in upstream's `IInstanceContentDirector` and what stands behind it (`InstanceContentDirector.cs`,
   `InstanceContentDirectorHelper.cs`, `PacketDispatcherPointers.cs`, `MapController.BattleTalk`), a battle talk's
   `BattleTalkStyle` and `NpcYell`, whose print is `NpcYellHelper.cs`; and in multiplayer `BattleTalkPacket`'s style and
@@ -548,14 +548,14 @@ detached worktree.
     17 minutes past the others at 0.5.2.17); keep `[Explicit]` tests out of every bucket, since a filter that selects
     one can run it.
   - The catalog's sunny days are split by family: `catalog-top`, `catalog-dmu`, `catalog-fru`, `catalog-tea`,
-    `catalog-uwu`, `catalog-ucob`, `catalog-dsr`, `catalog-ass` and `catalog-amr`. `catalog-other` is for a family
-    without one, the empty rooms now, so its 0 s leaves it to the rest. TOP's and TEA's phases have a bucket or more for
-    each human suite, the Wormhole's included
+    `catalog-uwu`, `catalog-ucob`, `catalog-dsr`, `catalog-ass`, `catalog-amr` and `catalog-aai` (Lala's empty room in it).
+    `catalog-other` is for a family without one, The Final Verse's empty room now, so its 0 s leaves it to the rest. TOP's
+    and TEA's phases have a bucket or more for each human suite, the Wormhole's included
     (`tea-p3-wormhole-human`), and most have one for their other classes. UWU's tests have `uwu-p4-human` (Ultima's
     human suite), `uwu-human` (the other primals') and `uwu` (every other `Uwu*` class), UCoB's `ucob`, FRU's `fru`
     (upstream's drills' and NoirMech's phases') and DMU's `dmu` (every `Umad*` class). DSR's have `dsr-p1-human` to
     `dsr-p7-human` and `dsr-rewind-human`, a phase's human suite each, and `dsr`, every other `Dsr*` class. ASS's have one for
-    each boss's human suite (`ass-silkie-human` and the like) and `ass`, every other `Ass*` class; AMR's go the same way.
+    each boss's human suite (`ass-silkie-human` and the like) and `ass`, every other `Ass*` class; AMR's and AAI's go the same way.
     The tests that play every fight's scenarios aren't split by fight: `pause`, `peer-parity`, `debug-bot-replay`, and in the
     rest `StratLintTests`, `StartFromTests`, `ShownEnemiesTests`, `FallingBehindTests` and `ResultMarkTests`.
     Upstream's ignored `LinkInterruptionTests` (Merging) fall to the rest too, skipped.
@@ -1004,8 +1004,8 @@ says what it puts in place.
   statuses and stacks, the enemies up, where they stand and what they carry, tethers, the floor).
 - They are TOP P1 Omega, P2 Omega-M and Omega-F, P3 Omega Reconfigured, P5 Run: Dynamis and P6 Alpha Omega (the
   Gauntlet), every DSR phase and its Rewind, every TEA phase (Living Liquid with Limit Cut, BJCC, Alexander Prime,
-  Perfect Alexander), every UWU, UCoB, DMU and FRU phase, ASS's Silkie, Gladiator and Zeless Gah, and AMR's Shishio,
-  Gorai and Moko.
+  Perfect Alexander), every UWU, UCoB, DMU and FRU phase, ASS's Silkie, Gladiator and Zeless Gah, AMR's Shishio,
+  Gorai and Moko, and AAI's Ketuduke.
 - A status carried into a later start runs from when it shows: one an action puts on as its bar releases (a buster's
   vulnerability) from the release (`EnemyAction.ReleasesAfter`), one its hit's effect result shows
   (`atImpact`, UCoB P2's Fire and Ice) from the resolve plus the impact delay. Timed from the hit instead,
@@ -1278,7 +1278,9 @@ helper pool and an arena belong to one room.
   bots that have somewhere to go), `Core/Game/Ai/ClearFloor.cs` (the nearest spot clear of what is about to go off, for safe
   spots that follow from where things stand), `WalkPlan.cs` beside it (a way past areas that go off one after another, AMR
   Shishio), `Core/Game/ForcedMarch.cs` (a march the fight makes a player walk; TEA P4's too), `Floor.ToTheWall` (how far a
-  rectangle's wall is) and `Core/EnemyActions/UpToTheTarget.cs` (a charge that stops at its target, DSR's Holy Shield Bash too).
+  rectangle's wall is), `Core/EnemyActions/UpToTheTarget.cs` (a charge that stops at its target, DSR's Holy Shield Bash too),
+  `EnemyActionEffects.PushAlong` (a push the way the action runs, the same for everyone: a wind) and `SimOnlyStatus.Held` (a
+  player or an enemy held where it stands beside a status whose sheet row the sim reads no hold from).
 - `BossRoom.EdgeKills` false is a floor whose edge does less than kill; its fight then plays the edge itself.
 - `Scenarios/EmptyRoom/` is a look at a room before its fight is built: its bosses, a raidwide, a tether, a circle, a cone, a
   shove and an event object at fixed spots, and the party of four. Each goes once its room has a fight.
@@ -1523,6 +1525,53 @@ isn't played.
 - In-game checks owed: the room and its music, his blades and his swords' colours, the shadows, the claws and the archers
   coming and leaving, the lines on the floor and which one glows, the tethers, the katanas of an edge, the jumps, and the
   statuses' icons.
+
+## AAI Ketuduke
+`Scenarios/Aai/Ketuduke/`, "Ketuduke", in `AaiZone.KetudukesRoom` (territory 1180, 40 by 40, map 875, BGM 991; UNVERIFIED until
+seen in game): the whole fight from the pull to his last Tidal Roar before the enrage in eight parts (`AaiKetudukeParts`, Start
+from), on the fight's clock from the pull. Savage's ids and timings, the medians of sixteen public clears, normal and Savage,
+which run on the same times. Two `Party finder` strats on one base (`AaiKetudukePartyFinderAi`): EU
+(https://materiaraiding.com/dungeon/aai), the default, and NA (https://pastebin.com/RRSG6YAK). They part at Blowing Bubbles and
+the snakes alone. Party-only, no solo or multiplayer; the enrage isn't played.
+- Fluke Gale, twice (`AaiGale`): the first wind blows east or west over two quarters across from each other, the second north or
+  south over the other two, 20 y each. Four crystals burn the row or column they lie along where the winds leave them, so what
+  lies in a wind has to be read a move ahead. Both supports are in bubbles and go with the winds and both DPS are bound, or the
+  other way round, and the last round is always the opposite of the first, its Hydro too. Four layouts of crystals for either pair
+  of quarters.
+- Blowing Bubbles (`AaiBlownBubbles`): sixteen bubbles cross the floor, four from each wall, in one of two patterns that mirror
+  each other, while six puddles go down where each stood and a stack and a spread go off among them, in either order. Each strat
+  walks steps worked out for the rows as measured. EU's is the "constant flex": the DPS alone change sides, whichever comes first,
+  and stack with the other support, tank with melee and healer with ranged. NA's tank and melee go round one way and its ranged
+  and healer the other, and tank stacks with ranged and healer with melee.
+- A bubble that touches a player holds it for a second and carries it past the wall, which kills. How near a touch is and what it
+  does are UNVERIFIED: no player in the clears came nearer to one than 3.2 y.
+- Strewn Bubbles and Twintides, twice: four rows go off and then the other four, under a near and a far tide in either order. The
+  bots stand north and south on the line down the middle, a step to its clear side.
+- The snakes (`AaiSnakes`): two of the four in bubbles and two players too. A snake lashes at the nearest: one in a bubble kills
+  who is in one too, one on the floor who isn't, so each player takes a snake of the other kind. EU's take their turns clockwise
+  from north in the order tank, healer, melee, ranged; NA's tank and ranged go clockwise from north, healer and melee the other
+  way round from the west, tank and melee changing when tank and ranged share a debuff. Before it they spread beside their snake.
+- Angry Seas: everyone within 5 y of the line down the middle dies and the rest are thrown 12 y off it. With the stack first the
+  pairs stay by the line on their knockback immunity, with the spread first they let it throw them.
+- Fluke Typhoon (`AaiOrbs`): two orbs of four cross the room on the wind, and so does whoever steps into the free bubble, to the
+  tower nobody walks to. The ranged rides from the east and the healer from the west.
+- He stands in the middle from the first crystals on (21.61, 191.17) and turns with the tank.
+- A mistake that is lived through (a crystal, an orb, a puddle, a row, a tide) leaves Magic Vulnerability Up, a Damage Down for 30 s
+  and fails the run (`Scenarios/Mistakes.cs`); the next magic hit under it kills, a stack or a spread's own 1.96 s of it too.
+- Whoever is bound or in a bubble also carries `SimOnlyStatus.Held`, since the sheet rows of both hold nobody in the sim.
+- UNVERIFIED besides what the code marks: that nobody else but the two bubbled gets Fluke Gale's stacks, that the layouts and
+  patterns seen are all there are, how the crystals, orbs and snakes ride a wind, the animations, where the EU board puts anyone
+  at the crystals beyond the halves (its sheet is a picture without an address), and that he says nothing (no line is known).
+- Tests: `AaiKetudukeScenarioTests` (every cast and status at its time for both strats, each later start against the whole
+  fight, one mistake at a time), `AaiKetudukeStateTests`, `AaiKetudukePartyFinderAiTests` (each strat's snakes, the pairs and
+  the spreads among the bubbles) and the human suite `AaiKetudukePartyFinderHumanTests` on `AaiKetudukeHuman` (both strats, every
+  seat, walking or sprinting, up to half a second late, on its spots or a yalm off where there is room; every gale, pattern,
+  tide, pair of snakes and side of the orbs). It works out what is clear with geometry of its own but for the walk among the
+  bubbles, which it takes from its strat, at most half a yalm off when it is half a second late. `HumanSeeds` (6) asks for more.
+  Gate buckets `aai-ketuduke-human`, `aai` and `catalog-aai`.
+- In-game checks owed: the room and its music, that a bound or bubbled player really can't move and can again after, the winds'
+  signs, the crystals and the orbs landing, riding and bursting, the blowers and their bubbles, the rows, the snakes and which are
+  in bubbles, the free bubble's ride, the towers' places and looks, his tides, and the statuses' icons.
 
 ## The fight so far
 Whatever follows a fight by its actors, a plugin the player runs beside NoirMech, starts at the pull, so it saw nothing in a run
