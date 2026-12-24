@@ -99,7 +99,8 @@ public sealed class DsrP3NidhoggScenario : IMultiplayerReplayable, IStartsFromAP
         counterClones.Clear();
         var strat = selectedAi is { } idx && idx < AiStrats.Count ? (DsrP3NidhoggAi)AiStrats[idx] : null;
         strat?.Run(state, world);
-        if (state.StartsWith != DsrP3NidhoggPart.DiveFromGrace) world.Events.Add(0f, () => PickUpMidPhase(strat));
+        if (state.StartsWith == DsrP3NidhoggPart.DiveFromGrace) world.Events.Add(0f, () => new FightSoFar(world, DsrFightSoFar.ThroughTheKing).Show([]));
+        else world.Events.Add(0f, () => PickUpMidPhase(strat));
 
         clock.Add(0.00f, () => world.Map.BattleTalk(BNpcNameId.WanderingMinstrel, BattleTalkId.MinstrelBeforeNidhogg, 5000, style: BattleTalkStyle.Dark));
         clock.Add(0.50f, SpawnNidhogg);

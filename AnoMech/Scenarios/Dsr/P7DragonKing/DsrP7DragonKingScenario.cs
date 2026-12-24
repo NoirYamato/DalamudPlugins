@@ -128,6 +128,7 @@ public sealed class DsrP7DragonKingScenario : IScenario, IStartsFromAPart
     private void Arrival()
     {
         SimEnemy? estinien = null, alphinaud = null;
+        world.Events.Add(0f, () => new FightSoFar(world, DsrFightSoFar.ThroughTheDragons(world)).Show([]));
         world.Events.Add(0f, () =>
         {
             world.Map.SetWeather(TheEndOfTheWorldsWeather, 0f);

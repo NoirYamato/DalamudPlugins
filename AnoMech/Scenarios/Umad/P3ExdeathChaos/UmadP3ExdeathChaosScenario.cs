@@ -12,6 +12,7 @@ using AnoMech.Scenarios.Umad.P3BlackHole;
 using AnoMech.Scenarios.Umad.P3LimitCut;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Umad.UmadConstants;
+using static AnoMech.Scenarios.Umad.UmadP2Constants;
 using static AnoMech.Scenarios.Umad.UmadP3Constants;
 
 namespace AnoMech.Scenarios.Umad.P3ExdeathChaos;
@@ -109,6 +110,7 @@ public sealed class UmadP3ExdeathChaosScenario : IScenario, IStartsFromAPart
     private PhaseClock clock = null!;
     private IScenarioAi<UmadP3ExdeathChaosState>? strat;
     private SimEnemy? kefka;
+    private FightSoFar? soFar;
     private UmadBoss exdeath = null!;
     private UmadBoss chaos = null!;
     private SimEventObject? fireCrystal;
@@ -132,6 +134,7 @@ public sealed class UmadP3ExdeathChaosScenario : IScenario, IStartsFromAPart
         state = new UmadP3ExdeathChaosState(world, settingsWindow.Overrides);
         clock = new PhaseClock(world.Events, state.StartsAt);
         limitCutPlays = blackHolePlays = false;
+        (kefka, soFar) = (null, null);
         knockedDownAt.Clear();
         Array.Clear(ranOut);
         fireCrystal = waterCrystal = windCrystal = null;
@@ -162,6 +165,7 @@ public sealed class UmadP3ExdeathChaosScenario : IScenario, IStartsFromAPart
         strat?.Tick(state, world, delta);
         exdeath.Tick();
         chaos.Tick();
+        soFar?.Tick();
     }
 
     public void OnActionResolved(ActionResolved resolved)
@@ -203,7 +207,9 @@ public sealed class UmadP3ExdeathChaosScenario : IScenario, IStartsFromAPart
         var statuses = new List<SpawnStatus>();
         if (tranced is { } trance) statuses.Add(trance);
         if (part == UmadP3ExdeathChaosPart.StompAMole) statuses.Add(new SpawnStatus(StatusId.Max, 506));
-        kefka = world.SpawnEnemy(new EnemySpawnConfig(
+        if (part == UmadP3ExdeathChaosPart.Pull) ShowTheFightSoFar(SpawnKefka);
+        else SpawnKefka();
+        void SpawnKefka() => state.Kefka = kefka = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.KefkaP3, NameId: BNpcNameId.Kefka, Level: 100, Targetable: false,
             EnemyList: EnemyListMode.Always, Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.KefkaP3,
             Placement: part == UmadP3ExdeathChaosPart.StompAMole
@@ -211,7 +217,6 @@ public sealed class UmadP3ExdeathChaosScenario : IScenario, IStartsFromAPart
             Statuses: statuses, ModelState: (byte)(part == UmadP3ExdeathChaosPart.StompAMole ? 7 : 0),
             // UNVERIFIED: the pose Trance leaves him in.
             AnimationState: (byte)(part == UmadP3ExdeathChaosPart.LimitCut ? 1 : 0)));
-        state.Kefka = kefka;
         castingHelper = world.SpawnEnemy(new EnemySpawnConfig(
             BNpcBaseId: BNpcBaseId.GravenImage, NameId: BNpcNameId.GravenImage, Level: 100, Targetable: false,
             EnemyList: EnemyListMode.Never, Visibility: SpawnVisibility.InvisibleHelper, Placement: CastingHelperSpot));
@@ -244,6 +249,15 @@ public sealed class UmadP3ExdeathChaosScenario : IScenario, IStartsFromAPart
                 EObjId.WindCrystalArg2, state.WindCrystal);
             GiveWinds(WindsAt + P3Duration.Wind - state.StartsAt);
         }
+    }
+
+    // The jester of the pull opens this phase too, with two bars before the bosses appear.
+    private void ShowTheFightSoFar(Action spawnKefka)
+    {
+        var jester = new PhaseBefore(BNpcBaseId.KefkaP3) { Leaving = Leaving.Stays };
+        soFar = new FightSoFar(world, jester, new PhaseBefore(BNpcBaseId.GodKefka),
+            jester with { Acts = [.. Acts.Bar(P2ActionId.AeroIIIAssault), .. Acts.Bar(P3ActionId.DefinitionOfInsanity)], Beneath = () => kefka }) { Second = spawnKefka };
+        world.Events.Add(0f, () => soFar.Show([exdeath.Enemy, chaos.Enemy]));
     }
 
     private SimEnemy? SpawnBoss(uint baseId, uint nameId, uint layoutId, Vector3 at, ushort? wall)

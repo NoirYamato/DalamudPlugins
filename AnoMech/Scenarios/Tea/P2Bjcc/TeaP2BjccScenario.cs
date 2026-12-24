@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Core;
+using AnoMech.Core.Game;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
@@ -66,6 +67,9 @@ public sealed class TeaP2BjccScenario : IScenario, IStartsFromAPart
         fight.Spawn(P2Geometry.BruteJusticeAtJKick, P2Geometry.CruiseChaserAtJKick, unseen: parts.First == Chakrams);
         ai = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<TeaP2BjccState>)AiStrats[idx] : null;
         ai?.Run(state, world);
+
+        if (parts.First == Chakrams)
+            new FightSoFar(world, TeaFightSoFar.LivingLiquid, TeaFightSoFar.LimitCut).Show([fight.BruteJustice.Enemy, fight.CruiseChaser.Enemy]);
 
         // A start after J Kick finds the arena as J Kick left it, over the zone's own, and each boss on the tank it took
         // as both turned targetable.

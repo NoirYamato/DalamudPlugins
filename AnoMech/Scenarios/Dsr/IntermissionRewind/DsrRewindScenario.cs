@@ -69,6 +69,7 @@ public sealed class DsrRewindScenario : IScenario, IStartsFromAPart
         (grinnaux, charibert, adelphel) = (null, null, null);
         limitBreakReachedHim = null;
 
+        if (state.StartsWith == DsrRewindPart.PlanarPrison) world.Events.Add(0f, () => new FightSoFar(world, DsrFightSoFar.ThroughTheEyes).Show([]));
         TheKnights();
         if (selectedAi is { } strat) ((IScenarioAi<DsrRewindState>)AiStrats[strat]).Run(state, world);
         DsrPlanarPrison.Play(world, clock, At.PlanarPrison, () => grinnaux);

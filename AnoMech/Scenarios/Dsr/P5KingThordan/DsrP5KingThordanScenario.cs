@@ -139,6 +139,7 @@ public sealed partial class DsrP5KingThordanScenario : IScenario, IStartsFromAPa
     // His dragons serve him till he puts the Eye's power on, and two of the three then make way for their other selves.
     private void Opening()
     {
+        world.Events.Add(0f, () => new FightSoFar(world, DsrFightSoFar.ThroughTheSpear).Show([king.Enemy]));
         SimEnemy?[] dragons =
         [
             HisOtherSelf(DsrKnights.Darkscale, P5BNpcBaseId.OpeningDarkscale, new Placement(new Vector3(-15f, 0f, 0f), MathF.PI / 2f)),

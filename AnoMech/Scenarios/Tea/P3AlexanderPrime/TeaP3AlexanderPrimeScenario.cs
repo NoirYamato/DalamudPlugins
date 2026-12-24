@@ -67,7 +67,7 @@ public sealed class TeaP3AlexanderPrimeScenario : IScenario, IStartsFromAPart
         if (parts.First == Stasis)
         {
             SimEnemy?[] robots = [fight.BruteJustice.Enemy, fight.CruiseChaser.Enemy];
-            new FightSoFar(world, TeaP1Constants.P1BNpcBaseId.LivingLiquid).Show([fight.Alexander.Enemy, .. robots], spent: robots);
+            new FightSoFar(world, TeaFightSoFar.LivingLiquid).Show([fight.Alexander.Enemy, .. robots], spent: robots);
         }
         fight.Wormhole.Deal(state.LimitCutNumbers, state.DeadNumbersHitsGoTo, state.WormholesMirrored);
         ai = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<TeaP3AlexanderPrimeState>)AiStrats[idx] : null;

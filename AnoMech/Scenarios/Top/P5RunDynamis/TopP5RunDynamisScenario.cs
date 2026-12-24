@@ -86,6 +86,7 @@ public sealed class TopP5RunDynamisScenario : IScenario, IStartsFromAPart
         switch (parts.First)
         {
             case TopP5RunDynamisPart.Delta:
+                world.Events.Add(0f, () => TopFightSoFar.After(world, TopFightSoFar.ThroughTheBlueScreen).Show([omega]));
                 clock.Add(OmegaShows, () => Warps.Play(world, omega, ActionTimelineId.WarpEnd));
                 clock.Add(OmegaTurnsTargetable, () =>
                 {

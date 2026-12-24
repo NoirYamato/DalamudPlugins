@@ -142,6 +142,7 @@ public sealed class UwuP3TitanScenario : IScenario, IStartsFromAPart
         world.Events.Add(0f, () => utils.SpawnArenaFloor());
         world.Events.Add(0f, SpawnTitan);
         if (state.StartsWith != UwuP3TitanPart.Landing) world.Events.Add(0f, PickUpMidPhase);
+        else world.Events.Add(0f, () => new FightSoFar(world, new PhaseBefore(BNpcBaseId.Garuda) { Leaving = Leaving.Stays }, new PhaseBefore(BNpcBaseId.Ifrit)).Show([titan]));
         clock.Add(2.56f, () => titan?.Cast(Actions.GeocrushLanding));
         clock.Add(5.15f, ShowsAsHeLands);
         if (clock.Plays(0f)) UwuLight.DropAt(world, 2.1f, Ground(state.IfritsLight), "Ifrit", state.TakesIfritsLight);

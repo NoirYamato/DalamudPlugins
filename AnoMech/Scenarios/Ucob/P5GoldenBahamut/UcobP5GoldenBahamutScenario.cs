@@ -69,6 +69,7 @@ public sealed class UcobP5GoldenBahamutScenario : IScenario, IStartsFromAPart
         SpawnBahamut();
         state.Bahamut = bahamut;
         if (state.StartsWith != UcobP5GoldenBahamutPart.Start) world.Events.Add(0f, PickUpMidPhase);
+        else world.Events.Add(0f, () => new FightSoFar(world, UcobFightSoFar.ThroughTheRebirth).Show([bahamut]));
         if (selectedAi is { } idx && idx < AiStrats.Count) ((IScenarioAi<UcobP5GoldenBahamutState>)AiStrats[idx]).Run(state, world);
 
         clock.Add(0f, ThePhoenixsBlessing);

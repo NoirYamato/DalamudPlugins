@@ -110,6 +110,9 @@ public sealed class UmadP5UltimaKefkaScenario : IScenario, IStartsFromAPart
             Visibility: SpawnVisibility.Visible, LayoutId: BNpcLayoutId.KefkaP5, Placement: new Placement(Vector3.Zero, MathF.PI))),
             onTheMainTank ? MainTank : OffTank);
         state.Kefka = kefka.Enemy;
+        if (state.StartsWith == UmadP5UltimaKefkaPart.Pull)
+            world.Events.Add(0f, () => new FightSoFar(world, new PhaseBefore(BNpcBaseId.KefkaP3), new PhaseBefore(BNpcBaseId.GodKefka),
+                new PhaseBefore(BNpcBaseId.ChaosP3, BNpcBaseId.Exdeath), new PhaseBefore(BNpcBaseId.Kefka)).Show([kefka.Enemy]));
 
         strat = selectedAi is { } idx && idx < AiStrats.Count ? (IScenarioAi<UmadP5UltimaKefkaState>)AiStrats[idx] : null;
         strat?.Run(state, world);
