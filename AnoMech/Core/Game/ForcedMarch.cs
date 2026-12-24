@@ -14,6 +14,7 @@ public sealed class ForcedMarch
     private const uint Unseen = 9020;
     private const float SetsOffWithin = 0.5f;
     private const float HasSetOff = 1.0f;
+    private const float PacesAhead = 0.75f, PacesEvery = 0.1f;
 
     private readonly SimWorld world;
     private readonly SimCharacter member;
@@ -29,8 +30,10 @@ public sealed class ForcedMarch
     // Some time before it sets off: the client drops what reaches an actor it does not yet have.
     public static ForcedMarch Ready(SimWorld world, SimCharacter member) => new(world, member);
 
+    // The human's client walks at its own 6y/s. With `atItsPace` the mark walks ahead at the march's own, so that it gets
+    // nowhere sooner than a bot does.
     public void SetOff(float heading, float distance, float seconds, Func<bool>? goesOn = null,
-        [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+        [CallerFilePath] string file = "", [CallerLineNumber] int line = 0, bool atItsPace = false)
     {
         if (member is not (SimPlayer or SimNetworkPuppet))
         {
@@ -41,8 +44,17 @@ public sealed class ForcedMarch
         {
             var way = new Vector3(MathF.Sin(heading), 0f, MathF.Cos(heading));
             var stopsShort = player.HitboxRadius + mark.HitboxRadius;
-            mark.SetPosition(new Placement(member.Position + way * (distance + stopsShort), heading));
+            var stands = member.Position;
+            Lead(atItsPace ? PacesAhead : distance);
             player.ForceFollow(mark);
+            if (atItsPace)
+                for (var step = PacesEvery; step < seconds; step += PacesEvery)
+                {
+                    var ahead = MathF.Min(distance, PacesAhead + distance / seconds * step);
+                    world.Events.Add(step, () => Lead(ahead), file, line);
+                }
+
+            void Lead(float ahead) => mark.SetPosition(new Placement(stands + way * (stopsShort + ahead), heading));
         }
         var from = member.Position.Flat();
         world.Events.Add(SetsOffWithin, () =>
