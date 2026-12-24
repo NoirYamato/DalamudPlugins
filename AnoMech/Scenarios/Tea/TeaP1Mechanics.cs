@@ -71,15 +71,23 @@ public sealed record TeaP1TornadoLayout(TeaP1OpenQuarter Open)
     }
 }
 
-// The Liquid Rages standing now and the water round each. A puddle kills whoever enters it, from
-// P1Duration.PuddleKillsAfter after it appeared: a set can appear under someone who had no way to know where.
+// The Liquid Rages standing now and the water round each. The water holds Dropsy on whoever stands in it, from
+// P1Duration.PuddleHurtsAfter after it appeared until they step out or it leaves, and one tick of Dropsy kills, short of
+// a tank's invulnerability. A seat's ticks fall every P1Duration.DropsyTicksEvery on a clock of its own, whenever it
+// stepped in: whoever is out again before the next one is unhurt.
 public sealed class TeaP1Tornadoes(SimWorld world)
 {
-    internal const string StoodInThePuddle = "Stood in a Liquid Rage's water: each of the three tornadoes keeps a puddle round it";
+    internal const string StoodInThePuddle = "stood in a Liquid Rage's water as it ticked; each of the three tornadoes keeps a puddle round it";
 
-    private static readonly TeaLiquidRageWater Puddle = new(P1Geometry.PuddleRadius, P1Duration.PuddleKillsAfter, StoodInThePuddle);
+    private static readonly TeaLiquidRageWater Puddle = new(P1Geometry.PuddleRadius, P1Duration.PuddleHurtsAfter);
 
     private readonly List<(TeaP1Tornado Which, TeaLiquidRage Rage)> tornadoes = [];
+    // Whoever stands in the water, each with when its next tick falls; one that has killed is a stay's last, which
+    // godmode hears of once.
+    private readonly Dictionary<SimCharacter, float> ticksNext = [];
+
+    // One of each seat's ticks, on the run's clock.
+    internal IReadOnlyDictionary<PartyRole, float> DropsyTicks { get; set; } = PerRole.All.ToDictionary(role => role, _ => 0f);
 
     public TeaP1TornadoLayout? Standing { get; private set; }
 
@@ -101,11 +109,43 @@ public sealed class TeaP1Tornadoes(SimWorld world)
         foreach (var (_, rage) in tornadoes) rage.Leave();
         tornadoes.Clear();
         Standing = null;
+        foreach (var member in ticksNext.Keys.ToList()) Dry(member);
     }
 
-    internal void KillWhoeverEntersAPuddle()
+    // From its owner's Tick, while the fight plays.
+    internal void Tick()
     {
-        foreach (var (_, rage) in tornadoes) rage.KillWhoeverEntersItsWater();
+        var now = world.Events.Elapsed;
+        var wet = world.Party.ActiveMembers().Where(member => tornadoes.Any(tornado => tornado.Rage.Wets(member.Position))).ToList();
+        foreach (var member in ticksNext.Keys.Except(wet).ToList()) Dry(member);
+        foreach (var member in wet)
+        {
+            if (!ticksNext.ContainsKey(member))
+            {
+                member.AddStatus(P1StatusId.Dropsy);
+                ticksNext[member] = NextTick(member, now);
+            }
+            if (now < ticksNext[member]) continue;
+            if (TeaParty.Invulnerable(member))
+            {
+                ticksNext[member] += P1Duration.DropsyTicksEvery;
+                continue;
+            }
+            ticksNext[member] = float.PositiveInfinity;
+            member.DieOfStatus(P1StatusId.Dropsy, StoodInThePuddle);
+        }
+    }
+
+    private float NextTick(SimCharacter member, float now)
+    {
+        var one = member is ISimPartyMember { Role: var role } ? DropsyTicks[role] : 0f;
+        return one + MathF.Ceiling((now - one) / P1Duration.DropsyTicksEvery) * P1Duration.DropsyTicksEvery;
+    }
+
+    private void Dry(SimCharacter member)
+    {
+        ticksNext.Remove(member);
+        member.RemoveStatus(P1StatusId.Dropsy);
     }
 }
 
@@ -661,7 +701,7 @@ public sealed class TeaP1LivingLiquid
         theHand.Tick();
         liquidSwings.Tick();
         handSwings.Tick();
-        Tornadoes.KillWhoeverEntersAPuddle();
+        Tornadoes.Tick();
         Dolls.Tick();
         BurstATouchedEmbolus();
     }

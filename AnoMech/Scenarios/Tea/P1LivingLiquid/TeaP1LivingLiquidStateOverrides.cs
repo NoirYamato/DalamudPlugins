@@ -34,6 +34,7 @@ public sealed class TeaP1LivingLiquidStateOverrides
     internal IReadOnlyList<TeaP1EmbolusRoll>? FirstEmboli { get; set; }
     internal IReadOnlyList<TeaP1EmbolusRoll>? Emboli { get; set; }
     internal float? EmbolusSpeed { get; set; }
+    internal float? DropsyTicks { get; set; }
     internal bool PlayerPressesItsOwnActions { get; set; }
     internal IReadOnlyList<PartyRole>? LimitCutNumbersPin { get; set; }
     internal float? CruiseChaserLandsBehind { get; set; }

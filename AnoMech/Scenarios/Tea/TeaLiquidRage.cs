@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Geometry;
@@ -8,12 +6,12 @@ using static AnoMech.Scenarios.Tea.TeaP1Constants;
 
 namespace AnoMech.Scenarios.Tea;
 
-// What a Liquid Rage's water does to whoever enters it: it kills, from KillsAfter after it appeared, with Reason.
-public sealed record TeaLiquidRageWater(float Radius, float KillsAfter, string Reason);
+// A Liquid Rage's water: it hurts whoever stands in it, from HurtsAfter after it appeared.
+public sealed record TeaLiquidRageWater(float Radius, float HurtsAfter);
 
-// One Liquid Rage, a tornado, from its appearing until it leaves: P1's with the water round it, which kills whoever
-// enters it, and P2's on none, killing nobody itself. Its ids are read where it first appears, in TeaP1Constants: the
-// tornado's are the same in every phase.
+// One Liquid Rage, a tornado, from its appearing until it leaves: P1's with the water round it, and P2's on none. It
+// says whom its water holds; what that does to them is its owner's to say. Its ids are read where it first appears, in
+// TeaP1Constants: the tornado's are the same in every phase.
 public sealed class TeaLiquidRage
 {
     // Bots walk round the water, or round the circle a tornado with none keeps them out of, this much wider than it.
@@ -25,7 +23,6 @@ public sealed class TeaLiquidRage
     private readonly SimEventObject? puddle;
     private readonly CircleObstacle obstacle;
     private readonly float appearedAt;
-    private HashSet<SimCharacter> inside = [];
     private bool left;
 
     // With its water, which bots walk round.
@@ -70,7 +67,7 @@ public sealed class TeaLiquidRage
     // How far from its centre the bots walk round it.
     public float BotsWalkRound => obstacle.Radius;
 
-    // The tornado and its water fade, the water kills nobody from then on, and bots no longer walk round it.
+    // The tornado and its water fade, the water hurts nobody from then on, and bots no longer walk round it.
     public void Leave()
     {
         if (left) return;
@@ -84,16 +81,7 @@ public sealed class TeaLiquidRage
         world.Obstacles.Remove(obstacle);
     }
 
-    // Whoever the water already holds as it starts to kill counts as entering it then, and godmode hears of an entry
-    // once however long it lasts. A tornado with no water kills nobody.
-    public void KillWhoeverEntersItsWater()
-    {
-        if (water is null || left || world.Events.Elapsed < appearedAt + water.KillsAfter) return;
-        var now = world.Party.ActiveMembers()
-            .Where(member => TeaParty.Apart(member.Position, Centre) <= water.Radius)
-            .ToHashSet();
-        foreach (var entered in now.Where(member => !inside.Contains(member)).ToList())
-            entered.Die(SimCharacterDeathExtensions.Environment, water.Reason);
-        inside = now;
-    }
+    // Whether its water hurts whoever stands at `position` now.
+    public bool Wets(Vector3 position)
+        => water is not null && !left && world.Events.Elapsed >= appearedAt + water.HurtsAfter && TeaParty.Apart(position, Centre) <= water.Radius;
 }

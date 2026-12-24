@@ -17,10 +17,23 @@ namespace AnoMech.Tests;
 // where the fight asks, and a test moves the player's seat into one mistake. Spots are relative to the tornadoes
 // standing then (x east, z south, the open quarter north), and both sets leave the north open unless a test says
 // otherwise, so a relative spot is also the arena's. A hit an action decides kills a second after it; one the fight
-// decides in code (a puddle, Drainage, Throttle, the slam, an Embolus) kills at once.
+// decides in code (Dropsy's tick, Drainage, Throttle, the slam, an Embolus) kills at once.
 public class TeaP1LivingLiquidScenarioTests
 {
     private const string Died = " died: ";
+
+    internal static void AssertDropsyKillsFirst(ScenarioRun run, PartyRole role, float at)
+    {
+        Assert.That(run.Failure, Is.Null, run.ToString);
+        Assert.That(run.Deaths, Is.Not.Empty, run.ToString);
+        var first = run.Deaths[0];
+        Assert.Multiple(() =>
+        {
+            Assert.That((first.Role, first.ActionId, first.StatusId), Is.EqualTo((role, (uint?)null, (ushort?)P1StatusId.Dropsy)), run.ToString);
+            Assert.That(first.Time, Is.EqualTo(at).Within(0.05f), run.ToString);
+            Assert.That(first.Cause, Does.Contain(TeaP1Tornadoes.StoodInThePuddle), run.ToString);
+        });
+    }
 
     private static readonly Stage ProteanOne = new() { Last = Protean1 };
     private static readonly Stage CascadeTwo = new() { First = Cascade2 };
@@ -74,52 +87,59 @@ public class TeaP1LivingLiquidScenarioTests
 
     // -- Puddles --
 
+    // Every seat's Dropsy ticks at 3.5 here, half a second after the player steps in.
     [TestCase(7.4f, true)]
     [TestCase(7.8f, false)]
     public void APuddleReachesSevenPointSixYalmsFromItsTornado(float fromItsCentre, bool kills)
     {
-        var run = ProteanOne.Run(CasterDps, stopAt: 4.5f, takeovers: new Takeover(3f, ProteanOne.Arena1(Stage.West.X + fromItsCentre, 0f)));
+        var run = new Stage { Last = Protean1, DropsyTicks = 0.5f }.Run(CasterDps, stopAt: 4.5f,
+            takeovers: new Takeover(3f, ProteanOne.Arena1(Stage.West.X + fromItsCentre, 0f)));
 
-        if (kills) TeaP1LimitCutScenarioTests.AssertFirstDeath(run, CasterDps, SimCharacterDeathExtensions.Environment, 3.0f, TeaP1Tornadoes.StoodInThePuddle);
+        if (kills) AssertDropsyKillsFirst(run, CasterDps, 3.5f);
         else Assert.That(run.Passed, run.ToString);
     }
 
     [Test]
     public void EachOfTheThreeTornadoesKeepsAPuddle([Values] TeaP1OpenQuarter open, [Values] TeaP1Tornado tornado)
     {
-        var stage = new Stage { Open1 = open, Last = Protean1 };
+        var stage = new Stage { Open1 = open, Last = Protean1, DropsyTicks = 0.5f };
         var centre = stage.Frame1.Centre(tornado);
         var run = stage.Run(MeleeDpsB, takeovers: new Takeover(3f, new Vector2(centre.X, centre.Z) * 0.8f));
 
-        TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MeleeDpsB, SimCharacterDeathExtensions.Environment, 3.0f, TeaP1Tornadoes.StoodInThePuddle);
+        AssertDropsyKillsFirst(run, MeleeDpsB, 3.5f);
     }
 
-    // The death is its own whole message: no action is named. It stands in the west puddle's inner edge, so the
-    // telegraphed wave at 7.8 throws it 10 y on through the same water and not past the rim.
+    // The death names Dropsy and its own reason, no action. It stands in the west puddle's inner edge, so the
+    // telegraphed wave at 7.8 throws it 10 y on through the same water and not past the rim. Ticks at 3.5, 6.5 and 9.5.
     [Test]
     public void GodmodeHearsOfAPuddleOnceHoweverLongItIsStoodIn()
     {
         IReadOnlyList<string> chat = [];
-        var run = new Stage { Last = Protean1, GodMode = true }.Run(CasterDps, stopAt: 9f,
+        var run = new Stage { Last = Protean1, GodMode = true, DropsyTicks = 0.5f }.Run(CasterDps, stopAt: 9.8f,
             probe: p => chat = p.Chat.ToList(), takeovers: new Takeover(3f, new Vector2(-8.5f, 0f)));
 
         Assert.That(run.Deaths, Is.Empty, run.ToString);
         Assert.That(chat.Where(line => line.Contains(Died)).ToList(),
-                    Has.Count.EqualTo(1).And.All.EndsWith(Died + TeaP1Tornadoes.StoodInThePuddle), () => string.Join(Environment.NewLine, chat));
+                    Has.Count.EqualTo(1).And.All.EndsWith($"{Died}Dropsy ({TeaP1Tornadoes.StoodInThePuddle})"), () => string.Join(Environment.NewLine, chat));
     }
 
-    // Cascade 2 lands at 5.9 and its tornadoes show at 7.3. They can stand anywhere, so their puddles harm nobody for
-    // a second.
-    [TestCase(null, 8.3f)]
-    [TestCase(7.9f, null)]
-    public void ANewPuddleKillsWhoeverIsStillInItASecondAfterItAppears(float? leavesAt, float? diesAt)
+    // Cascade 2 lands at 5.9 and its tornadoes show at 7.3. They can stand anywhere, and their water gives nobody Dropsy
+    // before 10.1: a tick at 8.5 kills nobody in it, and the next, at 11.5, does.
+    [TestCase(null, 11.5f)]
+    [TestCase(11.4f, null)]
+    public void ANewPuddleKillsWhoeverIsStillInItAtDropsysFirstTick(float? leavesAt, float? diesAt)
     {
         Takeover[] takeovers = leavesAt is { } at
             ? [new(1f, new Vector2(-12f, 0f)), new(at, new Vector2(0f, -3f))]
             : [new(1f, new Vector2(-12f, 0f))];
-        var run = CascadeTwo.Run(MeleeDpsB, stopAt: 10f, takeovers: takeovers);
+        var gained = new List<float>();
+        var run = new Stage { First = Cascade2, DropsyTicks = 2.5f }.Run(MeleeDpsB, stopAt: 13f, takeovers: takeovers, probe: p =>
+        {
+            if (gained.Count == 0 && p.Member(MeleeDpsB)!.HasStatus(P1StatusId.Dropsy)) gained.Add(p.Time);
+        });
 
-        if (diesAt is { } dies) TeaP1LimitCutScenarioTests.AssertFirstDeath(run, MeleeDpsB, SimCharacterDeathExtensions.Environment, dies, TeaP1Tornadoes.StoodInThePuddle);
+        Assert.That(gained, Is.EqualTo(new[] { 10.1f }).Within(0.05f), "Dropsy as the water starts to hurt");
+        if (diesAt is { } dies) AssertDropsyKillsFirst(run, MeleeDpsB, dies);
         else Assert.That(run.Passed, run.ToString);
     }
 
@@ -349,15 +369,15 @@ public class TeaP1LivingLiquidScenarioTests
         });
     }
 
-    // R2 walks into a puddle at 16.0; the west tornado's tether, rolled onto it, comes out at 17.5 on someone alive whom
-    // no roll names, so the east one's still starts on the main tank. The seed picks whom, of six.
+    // R2 walks into a puddle at 16.0 and dies of it at 16.5; the west tornado's tether, rolled onto it, comes out at 17.5
+    // on someone alive whom no roll names, so the east one's still starts on the main tank. The seed picks whom, of six.
     [Test]
     public void ATetherRolledOntoTheDeadStartsOnSomeoneNoRollNames()
     {
         var picked = new HashSet<PartyRole>();
         for (var seed = 1; seed <= 40; seed++)
         {
-            var stage = new Stage { Last = Protean1, Seed = seed, Drainage = [new(TeaP1Tornado.West, CasterDps), new(TeaP1Tornado.East, MainTank)] };
+            var stage = new Stage { Last = Protean1, Seed = seed, DropsyTicks = 1.5f, Drainage = [new(TeaP1Tornado.West, CasterDps), new(TeaP1Tornado.East, MainTank)] };
             PartyRole? west = null, east = null;
             var run = stage.Run(CasterDps, takeovers: new Takeover(16f, new Vector2(-12f, 0f)), probe: p =>
             {

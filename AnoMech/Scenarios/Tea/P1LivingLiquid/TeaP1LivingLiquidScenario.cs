@@ -53,6 +53,7 @@ public sealed class TeaP1LivingLiquidScenario : IScenario, IStartsFromAPart
         fight = new TeaP1LivingLiquid(world, presses);
         state = new TeaP1LivingLiquidState(world.Rng, world.Party, settingsWindow.Overrides) { Fight = fight, Presses = presses };
         fight.EmbolusSpeed = state.EmbolusSpeed;
+        fight.Tornadoes.DropsyTicks = state.DropsyTicks;
         DiagnosticLog.Info($"[TeaP1LivingLiquid] Roll: tornadoes open {state.Tornadoes1.Open}, then {state.Tornadoes2.Open}; Drainage "
                            + string.Join(", ", state.Drainage.Select(roll => $"{roll.From} on {roll.FirstTarget}"))
                            + $"; Throttle on {string.Join(" ", state.Throttled.List)}; Emboli "

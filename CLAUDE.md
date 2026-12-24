@@ -2780,10 +2780,19 @@ multiplayer. The pull has its own section below; this one is about the two later
     strat's first move reads where the Liquid stands, and events of one time fire in the order they were added.
 - The tornadoes (`TeaP1Tornadoes`, `TeaP1TornadoLayout`): three Liquid Rages 15 y out on three quarters, each with
   a puddle, and the quarter without one names the frame everything is written in (relative north; the tornadoes are
-  then West, Middle and East). A puddle (7.6 y, UNVERIFIED: at least about 7.4 and under 9.0) kills whoever enters
-  it, from 1 s after it appears, since Cascade 2's set can land under someone who had no way to know where; bots walk
-  round each as an obstacle. The first set leaves with Drainage and the second as the Liquid falls, water and all
-  (UNVERIFIED when the fight's second set goes).
+  then West, Middle and East). A puddle (7.6 y, UNVERIFIED: at least about 7.4 and under 9.0) holds Dropsy (289, which
+  shows no time and which no cleanse takes off) on whoever stands in it, and one tick of Dropsy kills, short of a
+  tank's invulnerability. Dropsy goes as they step out, so whoever is out before the tick is unhurt. Each seat ticks
+  every 3 s on a clock of its own, whenever it stepped in, so the first tick falls at once or up to 3 s later: the
+  State rolls the eight clocks from a fork (`"tea-p1-dropsy-ticks"`, `DropsyTicks`, which a headless run pins for all).
+  In 352 stays in public pulls (Dec 2026) the first tick came 0.0 to 2.98 s in and a second 3.0 s after it. The first
+  killed 93, for about a million each; the 67 it spared were all warriors and dark knights, taken to be under their
+  invulnerability; and the 192 stays that ended before a tick hurt nobody. New water gives nobody Dropsy for 2.8 s
+  after its tornadoes show, 4.2 s after the Cascade (no gain in 17 pulls came sooner than 4.22 s after it); a start at
+  Protean 1 counts the same 2.8 s from the run's start, though its water has long stood by then. Bots walk round each
+  puddle as an obstacle, from the moment it shows. The first set leaves with Drainage and the second as the
+  Liquid falls, water and all (UNVERIFIED when the fight's second set goes; the first set's water still gave one player
+  Dropsy 0.2 s after Drainage, and its tick killed them 0.9 s later, which isn't played).
 - Targets: the Living Liquid on the main tank's seat and the Liquid Hand on the off tank's, from 0.5. A boss stands
   still, turned to its target, while that target is within 3 y past their two hitboxes (7.0 y from the Liquid's
   centre, 5.1 y from the Hand's), and beyond that walks after it at 9 y/s until it is within 2 y past them (6.0 y,
@@ -2863,11 +2872,11 @@ multiplayer. The pull has its own section below; this one is about the two later
   Cascade 2 the Liquid falls 0.95 s after they set off, so they can hardly be touched: the rule tests pin faster
   ones. The pull's cross the arena for some 17 s.
 - Each death's reason states its rule: a second Protean Wave on a carrier of Water Resistance Down; an unseen set's
-  wave straight ahead; a Sluice going off; a Liquid Rage's water; a Drainage tether held by a non-tank, a Drainage
-  aimed at someone else, two Drainages, and Drainage without a tank's cooldown; Throttle running out; the palm's slam
+  wave straight ahead; a Sluice going off; Dropsy's tick in a Liquid Rage's water; a Drainage tether held by a
+  non-tank, a Drainage aimed at someone else, two Drainages, and Drainage without a tank's cooldown; Throttle running out; the palm's slam
   with the bosses apart and the fist's with them together; a touched Embolus; going past the rim. A wave's or a
-  Sluice's death shows a second after the hit, as its damage does; what the piece decides itself (a puddle, Drainage,
-  Throttle, the slam, an Embolus) kills at once. Nothing kills once the Liquid has fallen.
+  Sluice's death shows a second after the hit, as its damage does; what the piece decides itself (Dropsy's tick,
+  Drainage, Throttle, the slam, an Embolus) kills at once. Nothing kills once the Liquid has fallen.
 - Rolls, each drawn whether or not it is forced: both tornado layouts (8 each; the second may repeat the first), the
   tornado without a tether and the two seats the tethers start on, Throttle's six, the tornado without an Embolus
   and which orb heads for which boss. The pull's own roll, its Emboli, is drawn from a fork of the run's stream
@@ -3290,10 +3299,11 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
     can't be targeted, or has died, hears none. One that takes hold inside a cast changes the target at once and turns
     and walks the boss only once the cast lets it.
   - `TeaLiquidRage`: one tornado and the bots' way round it, from its appearing until it leaves. With its water (P1's,
-    `TeaLiquidRageWater`), the water kills whoever enters it from `KillsAfter` on, with the record's reason, the bots
-    walk round it 0.2 y wider, and leaving ends it, once. With none (P2's, which stands on no water object), it spawns
-    no water and kills nobody, and the bots walk round the circle its owner gives, 0.2 y wider. P1's tornadoes are
-    three with water; P2's are `TeaP2Tornado`s on none (the Chakrams part, below).
+    `TeaLiquidRageWater`), it says whom the water holds from `HurtsAfter` on (`Wets`; its owner, `TeaP1Tornadoes`, says
+    what that does), the bots walk round it 0.2 y wider, and leaving ends it, once. With none (P2's, which stands on no
+    water object and gave nobody Dropsy in 837 public pulls, Dec 2026), it spawns no water and holds nobody, and the bots
+    walk round the circle its owner gives, 0.2 y wider. P1's tornadoes are three with water; P2's are `TeaP2Tornado`s
+    on none (the Chakrams part, below).
   - `TeaParty`: `Apart` (on the floor), `OnATankSeat`, `Invulnerable` (a tank's four invulnerability statuses), the distribution `SparesTheInvulnerable`, `Thrown`,
     a `Push`'s distance, or a throw's a piece deals itself: the whole distance for a human, none for one whose own
     anti-knockback is up (`TeaPresses.AntiKnockbackUp`) and none for a bot, which is taken to have pressed its own,

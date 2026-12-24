@@ -93,6 +93,9 @@ internal sealed class TeaP1LivingLiquidStage
 
     public float? EmbolusSpeed { get; init; }
 
+    // One of every seat's Dropsy ticks, on the run's clock; null rolls each seat's own.
+    public float? DropsyTicks { get; init; }
+
     // What the stage leaves undone in the pull: the main tank's Provoke at 30.0 and invulnerability at 34.0, the off
     // tank's Provoke back at 38.0, these seats' hit on their doll at 34.3, and these seats' walk onto a boss to feed
     // theirs.
@@ -157,6 +160,7 @@ internal sealed class TeaP1LivingLiquidStage
         overrides.FirstEmboli = FirstEmboli;
         overrides.Emboli = Emboli;
         overrides.EmbolusSpeed = EmbolusSpeed;
+        overrides.DropsyTicks = DropsyTicks;
     }
 
     // Ends as a scenario run does: after the Liquid falls, at `stopAt`, or 5 s after the first death.
