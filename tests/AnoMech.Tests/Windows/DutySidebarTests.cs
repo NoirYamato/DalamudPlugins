@@ -21,6 +21,7 @@ public sealed class DutySidebarTests
             ["The Weapon's Refrain"] = "UWU",
             ["The Unending Coil of Bahamut"] = "UCoB",
             ["Another Sil'dihn Subterrane"] = "ASS",
+            ["Another Mount Rokkon"] = "AMR",
             ["Another Aloalo Island"] = "AAI",
             ["The Final Verse (Quantum)"] = "TFV",
         }));

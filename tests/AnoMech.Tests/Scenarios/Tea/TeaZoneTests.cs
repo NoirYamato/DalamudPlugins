@@ -136,6 +136,7 @@ public class TeaZoneTests
             "The Weapon's Refrain",
             "The Unending Coil of Bahamut",
             "Another Sil'dihn Subterrane",
+            "Another Mount Rokkon",
             "Another Aloalo Island",
             "The Final Verse (Quantum)",
         }));

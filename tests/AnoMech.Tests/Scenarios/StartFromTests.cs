@@ -1,5 +1,6 @@
 using System.Reflection;
 using AnoMech.Scenarios;
+using AnoMech.Scenarios.Amr.Moko;
 using AnoMech.Scenarios.Amr.Shishio;
 using AnoMech.Scenarios.Ass.Gladiator;
 using AnoMech.Scenarios.Ass.Silkie;
@@ -89,6 +90,7 @@ public class StartFromTests
         typeof(AssGladiatorScenario),
         typeof(AssZelessGahScenario),
         typeof(AmrShishioScenario),
+        typeof(AmrMokoScenario),
     ];
 
     [Test]

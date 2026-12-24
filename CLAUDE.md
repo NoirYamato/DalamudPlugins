@@ -240,7 +240,7 @@ change:
   (`Core/Game/Party/PartySeats.cs`) through upstream's roster, party, rolls and strat moves, `RectangleArena`,
   `Scenarios/BossRoom.cs`, the menu by kind and duty and the light Role pick in `MainWindow`, and the move between a
   dungeon's rooms in `RunController`; and their fights, so far Another Sil'dihn Subterrane's Silkie, Gladiator and
-  Zeless Gah (below), in `Scenarios/Ass/`;
+  Zeless Gah (below), in `Scenarios/Ass/`, and Another Mount Rokkon's Moko (below), in `Scenarios/Amr/`;
 - the spoken lines (below): in upstream's `IInstanceContentDirector` and what stands behind it (`InstanceContentDirector.cs`,
   `InstanceContentDirectorHelper.cs`, `PacketDispatcherPointers.cs`, `MapController.BattleTalk`), a battle talk's
   `BattleTalkStyle` and `NpcYell`, whose print is `NpcYellHelper.cs`; and in multiplayer `BattleTalkPacket`'s style and
@@ -547,14 +547,15 @@ detached worktree.
     17 minutes past the others at 0.5.2.17); keep `[Explicit]` tests out of every bucket, since a filter that selects
     one can run it.
   - The catalog's sunny days are split by family: `catalog-top`, `catalog-dmu`, `catalog-fru`, `catalog-tea`,
-    `catalog-uwu`, `catalog-ucob`, `catalog-dsr` and `catalog-ass`. `catalog-other` is for a family without one, the empty rooms now, so its 0 s
-    leaves it to the rest. TOP's and TEA's phases have a bucket or more for each human suite, the Wormhole's included
+    `catalog-uwu`, `catalog-ucob`, `catalog-dsr`, `catalog-ass` and `catalog-amr`. `catalog-other` is for a family
+    without one, the empty rooms now, so its 0 s leaves it to the rest. TOP's and TEA's phases have a bucket or more for
+    each human suite, the Wormhole's included
     (`tea-p3-wormhole-human`), and most have one for their other classes. UWU's tests have `uwu-p4-human` (Ultima's
     human suite), `uwu-human` (the other primals') and `uwu` (every other `Uwu*` class), UCoB's `ucob`, FRU's `fru`
     (upstream's drills' and NoirMech's phases') and DMU's `dmu` (every `Umad*` class). DSR's have `dsr-p1-human` to
     `dsr-p7-human` and `dsr-rewind-human`, a phase's human suite each, and `dsr`, every other `Dsr*` class. ASS's have one for
-    each boss's human suite (`ass-silkie-human` and the like) and `ass`, every other `Ass*` class. The tests
-    that play every fight's scenarios aren't split by fight: `pause`, `peer-parity`, `debug-bot-replay`, and in the
+    each boss's human suite (`ass-silkie-human` and the like) and `ass`, every other `Ass*` class; AMR's go the same way.
+    The tests that play every fight's scenarios aren't split by fight: `pause`, `peer-parity`, `debug-bot-replay`, and in the
     rest `StratLintTests`, `StartFromTests`, `ShownEnemiesTests`, `FallingBehindTests` and `ResultMarkTests`.
     Upstream's ignored `LinkInterruptionTests` (Merging) fall to the rest too, skipped.
   - A bucket that carries a phase stays out of any other phase's run (what that run wants of it, as a DSR phase does
@@ -1002,7 +1003,7 @@ says what it puts in place.
   statuses and stacks, the enemies up, where they stand and what they carry, tethers, the floor).
 - They are TOP P1 Omega, P2 Omega-M and Omega-F, P3 Omega Reconfigured, P5 Run: Dynamis and P6 Alpha Omega (the
   Gauntlet), every DSR phase and its Rewind, every TEA phase (Living Liquid with Limit Cut, BJCC, Alexander Prime,
-  Perfect Alexander), every UWU, UCoB, DMU and FRU phase, and ASS's Silkie, Gladiator and Zeless Gah.
+  Perfect Alexander), every UWU, UCoB, DMU and FRU phase, and ASS's Silkie, Gladiator and Zeless Gah, and AMR's Moko.
 - A status carried into a later start runs from when it shows: one an action puts on as its bar releases (a buster's
   vulnerability) from the release (`EnemyAction.ReleasesAfter`), one its hit's effect result shows
   (`atImpact`, UCoB P2's Fire and Ice) from the resolve plus the impact delay. Timed from the hit instead,
@@ -1398,6 +1399,49 @@ clears. One strat, EU/NA `Party finder` (`AssZelessGahPartyFinderAi`, https://pa
 - In-game checks owed: the portals and their arrows, the wires' and the rods' colours and numbers, the numbers and Flames over the
   players, the lasers before and after they light, the carries and the stun, the jumps, the cones' and the fonts' omens, the
   edge's Burns, his warps and the room's music.
+
+## AMR Moko
+`Scenarios/Amr/Moko/`, "Moko the Restless", in `AmrZone.MokosRoom` (territory 1156, map 853, BGM 974; UNVERIFIED until seen in
+game): the whole fight from the pull to the last Kenki Release before the enrage in five parts (`AmrMokoParts`, Start from),
+on the fight's clock from the pull. Savage's ids and timings, the medians of eighteen public clears, normal and Savage, which
+run on the same times. Two `Party finder` strats on one base (`AmrMokoPartyFinderAi`, a file a mechanic): EU
+(https://raidplan.io/plan/JskbCtbstgovJQu6), the default, and NA (https://pastebin.com/wZups8t2). They part at two places
+alone, which wall each player takes at the shadows and at Soldiers of Death. Party-only, no solo or multiplayer; the enrage
+isn't played.
+- A cut covers three quarters of the floor, to the side of his facing its blade is on, and he turns to that side for the next
+  (`AmrBlade.Turn`). An orange one goes off 6 y round his feet too, a blue one everywhere but there. Every cut of a Triple
+  Kasumi-giri rolls one of the eight; the first two Triples go on from the facing he has, the last two start facing north.
+- Fleeting and the shadows land behind their player, facing as it does at the jump, so the player's facing aims the cut.
+  Fleeting never has its blade behind and a shadow's first is always ahead.
+- The two pairs of Explosions leave one corner each, the second straight across north to south. One of the supports and one of
+  the DPS has a Pyre beside the Flame all four have, and either debuff goes first.
+- Clearout reaches 27 y, wider than its sheet row (22): what is left is a lens at each of the two walls between the claws. An
+  edge goes at the two nearest or the two farthest from the middle and binds them for 3 s, so they stand through a shadow's
+  first cut where they baited it.
+- Upwell's four lines come in any of 24 orders and send five waves 5 y wide out both ways. The bots know the order from the
+  start and walk a path worked out once (`BetweenTheWaves`); the human suite's player goes only by the lines that glow.
+- Soldiers of Death: an archer by the east or the west wall shoots the far corner of its row, one by the north or the south
+  wall the corner beside it, and one the middle; the one that is blue is never the middle's. The two walls away from the blue
+  circle's corner stay clear. Nobody takes a Damage Down on purpose in either strat.
+- A mistake that is lived through once gives a Damage Down for 30 s and fails the run, a second in the same moment kills, as
+  at ASS's bosses (`Scenarios/Mistakes.cs`).
+- EU's board gives a rule for the second set of the first Shadow-twin alone (supports west or north, DPS east or south, melees
+  adjust); the bots play it at both. The adjusting ones are the tank and the melee, when both supports or both DPS are
+  tethered.
+- The floor changes by a map effect as the first Kenki Release goes off (16.70, UNVERIFIED), at once in a later start.
+- UNVERIFIED besides what the code marks: which slot each blue line has, that nothing is sent as the lines leave, the
+  soldiers' marks on the floor (left out), what Lateral Slice asks of a tank, how soon he turns between two cuts, and that he
+  says nothing (no line is known). His Bind is another row of the same name (564), since the fight's own holds nobody in the
+  sim.
+- Tests: `AmrMokoScenarioTests` (every cast and status at its time for both strats, each later start against the whole fight,
+  one mistake at a time), `AmrMokoStateTests`, `AmrMokoPartyFinderAiTests` (each strat's walls) and the human suite
+  `AmrMokoPartyFinderHumanTests` on `AmrMokoHuman` (both strats, every seat, walking or sprinting, up to half a second late,
+  on its spots or a yalm off where there is room; every corner, blade, pair of shadows, order of lines and archer). It works
+  out what is clear with geometry of its own. `HumanSeeds` (6) asks for more. Gate buckets `amr-moko-human`, `amr` and
+  `catalog-amr`.
+- In-game checks owed: the room and its music, his blades and his swords' colours, the shadows, the claws and the archers
+  coming and leaving, the lines on the floor and which one glows, the tethers, the katanas of an edge, the jumps, and the
+  statuses' icons.
 
 ## The fight so far
 Whatever follows a fight by its actors, a plugin the player runs beside NoirMech, starts at the pull, so it saw nothing in a run
