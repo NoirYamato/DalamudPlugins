@@ -25,8 +25,12 @@ public sealed record AmrSeal(AmrRocks Rocks, AmrBallad Ballad, IReadOnlyList<Par
         new(new Vector3(Geometry.LinesStartAt, 0f, Geometry.FlameAxis), Geometry.West),
     ];
 
+    // Five from the north wall and three from the west, one of each laid twice. None comes from the east.
     private static readonly IReadOnlyList<Placement> SplitFlames =
-        Flames.SelectMany(flame => new[] { flame.MoveRight(Geometry.SplitFlamesGoAside), flame.MoveRight(-Geometry.SplitFlamesGoAside) }).ToList();
+    [
+        .. new[] { -12.5f, -2.5f, 2.5f, 12.5f, 12.5f }.Select(x => new Placement(new Vector3(x, 0f, -Geometry.LinesStartAt), Geometry.South)),
+        .. new[] { -12.5f, -12.5f, 2.5f }.Select(z => new Placement(new Vector3(-Geometry.LinesStartAt, 0f, z), Geometry.East)),
+    ];
 
     public IReadOnlyList<Vector2> RockSpots { get; } = Rocks switch
     {

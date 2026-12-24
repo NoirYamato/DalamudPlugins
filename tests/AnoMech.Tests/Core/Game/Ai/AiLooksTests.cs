@@ -40,6 +40,14 @@ public class AiLooksTests
         Assert.That(Going(world, RegenHealer), Is.EqualTo(new Vector2(5.7f, 5f)));
     }));
 
+    [Test]
+    public void AStratWithLittleRoomToSpareSendsItOnASmallerStep() => Play(world => world.Events.Add(0.5f, () =>
+    {
+        TimelineRun.Place(world, RegenHealer, 5f, 5f);
+        new AiLooks(world).Send(AiMove.Light(tank: null, healer: new(5.3f, 5f), melee: null, ranged: null), worthMaking: 0.2f);
+        Assert.That(Going(world, RegenHealer), Is.EqualTo(new Vector2(5.3f, 5f)));
+    }));
+
     // A walk already on its way there goes on, and one to another spot is turned to the new.
     [Test]
     public void ANewLookTurnsAWalk() => Play(world =>

@@ -3,6 +3,7 @@ using System.Numerics;
 using AnoMech.Core;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game;
+using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
@@ -43,7 +44,7 @@ public class AmrGoraiScenarioTests
         (ActionId.UnenlightenmentHit, false, [14.86f, 156.53f, 319.70f]),
         (ActionId.ToTheMiddle, false, [21.70f, 63.57f, 100.90f, 163.37f, 193.87f, 239.12f, 283.28f]),
         (ActionId.SealOfScurryingSparks, true, [24.05f, 165.59f, 285.51f]),
-        (ActionId.TheSealTakesHold, false, [28.61f, 170.16f, 290.07f]),
+        (ActionId.TheSealTakesHold, false, [.. Times(2, 28.61f), .. Times(4, 170.16f), .. Times(2, 290.07f)]),
         (ActionId.FlameAndSulphur, true, [30.38f, 291.85f]),
         (ActionId.BrazenBalladRed, true, [39.77f]),
         (ActionId.GrownRock, false, Times(6, 47.81f)),
@@ -63,7 +64,7 @@ public class AmrGoraiScenarioTests
         (ActionId.TorchingTorment, true, [89.49f, 227.70f]),
         (ActionId.TorchingTormentHit, false, [95.05f, 233.26f]),
         (ActionId.RousingReincarnation, true, [103.12f]),
-        (ActionId.TheHandsTakeHold, false, [108.68f]),
+        (ActionId.TheHandsTakeHold, false, Times(4, 108.68f)),
         (ActionId.MalformedPrayer, true, [110.46f, 248.68f]),
         (ActionId.PointedPurgation, true, [117.81f]),
         (ActionId.PointedPurgationAgain, false, [131.88f, 137.91f, 143.94f]),
@@ -79,7 +80,7 @@ public class AmrGoraiScenarioTests
         (ActionId.WorldlyPursuitJump, false, [205.07f, 208.19f, 211.31f, 214.44f, 217.56f]),
         (ActionId.WorldlyPursuitCross, true, [205.07f, 208.19f, 211.31f, 214.44f, 217.56f]),
         (ActionId.MalformedReincarnation, true, [241.34f]),
-        (ActionId.TheLastHandsTakeHold, false, [246.89f]),
+        (ActionId.TheLastHandsTakeHold, false, Times(4, 246.89f)),
         (ActionId.FlickeringFlame, true, [262.85f]),
         (ActionId.FlickeringLine, true, [.. Times(8, 269.44f), .. Times(8, 271.47f)]),
         (ActionId.BrazenBalladBlue, true, [301.13f]),
@@ -138,8 +139,7 @@ public class AmrGoraiScenarioTests
         (StatusId.LiveBrazier, 170.74f, 15f, 2),
         (StatusId.FireResistanceDown, 180.81f, 1.96f, 4),
         (StatusId.FireResistanceDown, 185.81f, 1.96f, 4),
-        (StatusId.DrunkWithPower, 202.37f, 18f, 4),
-        .. new[] { 205.66f, 208.77f, 211.89f, 215.02f }.Select(at => (StatusId.BluntResistanceDown, at, 13f, 1)),
+        .. new[] { 206.19f, 209.30f, 212.42f, 215.55f }.Select(at => (StatusId.BluntResistanceDown, at, 13f, 1)),
         (StatusId.Burns, 233.88f, 12f, 1),
         (StatusId.FirstOrangeHand, 247.03f, 23f, 2),
         (StatusId.FirstOrangeHand + 1, 247.03f, 25f, 2),
@@ -171,6 +171,48 @@ public class AmrGoraiScenarioTests
                 Assert.That(given, Has.Count.EqualTo(holders), $"{status} at {at} for {lasts}: " + string.Join(", ", gains.Where(r => r["id"] == $"{status}").Select(r => $"{Time(r)} for {Lasts(r)}")));
             }
         });
+    }
+
+    // What he drinks makes him strong, not the party.
+    [Test]
+    public void DrunkWithPowerIsHisOwn()
+    {
+        var run = Play(AmrGoraiPart.FightingSpirits, Random.Shared.Next(), stopAt: 12f);
+        var given = run.Rows.Where(r => r["kind"] == "status_gain" && r["id"] == $"{StatusId.DrunkWithPower}").ToList();
+
+        Assert.That(given, Has.Count.EqualTo(1));
+        Assert.That(run.Seats, Does.Not.ContainKey(given[0]["actor"]));
+        Assert.That((Time(given[0]) + AmrGoraiParts.FightClock(AmrGoraiPart.FightingSpirits), Lasts(given[0])), Is.EqualTo((202.37f, 18f)).Within(0.08f));
+    }
+
+    // Each player's own reaches him, so that each shows: a source shows only the last tether it is given.
+    [TestCase(AmrGoraiPart.FirstReincarnation, 104f)]
+    [TestCase(AmrGoraiPart.LastReincarnation, 242f)]
+    public void EveryPlayerIsTetheredToHim(AmrGoraiPart part, float at)
+    {
+        List<(PartyRole?, bool)> tethered = [];
+        Play(part, Random.Shared.Next(), stopAt: at + 0.5f - AmrGoraiParts.FightClock(part), probe: p =>
+        {
+            if (p.Crossed(at - AmrGoraiParts.FightClock(part)))
+                tethered = p.World.Children.OfType<SimTether>().Where(tether => tether.IsActive && tether.TetherId == TetherId.Reincarnation)
+                    .Select(tether => ((tether.A as ISimPartyMember)?.Role, ReferenceEquals(tether.B, State(p).Gorai))).ToList();
+        });
+
+        Assert.That(tethered, Is.EquivalentTo(All.Select(role => ((PartyRole?)role, true))));
+    }
+
+    [Test]
+    public void TheHammerSlowsTheHealersWalk()
+    {
+        var starts = AmrGoraiParts.FightClock(AmrGoraiPart.Thundercall);
+        Vector2 from = default, to = default;
+        Play(AmrGoraiPart.Thundercall, Random.Shared.Next(), Rolled, stopAt: 81f - starts, probe: p =>
+        {
+            if (p.Crossed(80.4f - starts)) from = At(p, RegenHealer);
+            if (p.Crossed(80.9f - starts)) to = At(p, RegenHealer);
+        });
+
+        Assert.That(Vector2.Distance(from, to) / 0.5f, Is.EqualTo(AiManager.RunSpeed * 0.75f).Within(0.35f));
     }
 
     // A hand goes as its own tower's burst shows.
@@ -234,7 +276,7 @@ public class AmrGoraiScenarioTests
 
     private static readonly Comparison<(float At, uint Flags)> SameBeat = (one, other) => one.Flags == other.Flags && MathF.Abs(one.At - other.At) < 0.07f ? 0 : 1;
 
-    // Only while he is up and the tank is in his reach.
+    // Only while he is up and the tank is in his reach, which the bot is not at 80.6.
     [Test]
     public void HeSwingsOnHisBeat()
     {
@@ -243,8 +285,59 @@ public class AmrGoraiScenarioTests
         Assert.That(swings, Is.EqualTo(new[]
         {
             4.18f, 7.21f, 16.55f, 19.57f, 22.60f, 29.65f, 35.70f, 38.73f, 60.47f, 63.49f, 69.55f, 72.56f, 84.6f, 87.7f, 96.7f, 99.7f, 148.8f, 158.2f, 161.2f,
-            188.6f, 191.6f, 222.5f, 225.5f, 234.8f, 237.9f, 278.0f, 281.0f, 284.0f, 291.1f, 297.2f, 300.2f, 321.3f, 324.3f,
+            188.6f, 191.75f, 222.5f, 225.65f, 234.96f, 237.9f, 278.13f, 281.15f, 284.18f, 291.1f, 297.2f, 300.2f, 321.3f, 324.3f,
         }).Within(0.07f));
+    }
+
+    [Test]
+    public void HeSwingsAtATankThatStaysByHimUnderTheHammer()
+    {
+        var starts = AmrGoraiParts.FightClock(AmrGoraiPart.Thundercall);
+        var run = Play(AmrGoraiPart.Thundercall, Random.Shared.Next(), Rolled, MainTank, [new Takeover(75f - starts, new(0f, -6f))], 82f - starts, passes: false);
+        Assert.That(Times(run, "ability", ActionId.Attack).Select(t => t + starts), Has.Some.EqualTo(80.6f).Within(0.07f));
+    }
+
+    // Before he goes after a tank that has walked away he only turns to it, and under the Humble Hammer he does neither.
+    [TestCase(AmrGoraiPart.Pull, 49f, 51.4f, true)]
+    [TestCase(AmrGoraiPart.Pull, 58.2f, 59.4f, true)]
+    [TestCase(AmrGoraiPart.Thundercall, 75.5f, 82.2f, false)]
+    [TestCase(AmrGoraiPart.Thundercall, 82.6f, 84.2f, true)]
+    [TestCase(AmrGoraiPart.LastSeal, 309.6f, 314f, true)]
+    public void HeTurnsToATankFarOffAndStaysWhereHeIs(AmrGoraiPart part, float from, float until, bool turns)
+    {
+        var starts = AmrGoraiParts.FightClock(part);
+        var off = 0f;
+        float? facing = null;
+        Play(part, Random.Shared.Next(), Rolled, MainTank, [new Takeover(from - 0.3f - starts, new(-14f, 13f))], until + 0.1f - starts, p =>
+        {
+            if (!(p.Time + starts > from && p.Time + starts < until)) return;
+            off = MathF.Max(off, State(p).Gorai!.Position.Flat().Length());
+            facing = State(p).Gorai!.Rotation;
+        }, passes: false);
+
+        Assert.That(off, Is.LessThan(0.6f));
+        Assert.That(facing!.Value, (turns ? Is.EqualTo(MathF.Atan2(-14f, 13f)) : Is.Not.EqualTo(MathF.Atan2(-14f, 13f))).Within(0.1f));
+    }
+
+    // He runs to the middle, facing the way he goes, and then turns back to the tank.
+    [Test]
+    public void HeDashesToTheMiddle()
+    {
+        var at = new Dictionary<float, (Vector2 Spot, float Facing)>();
+        Play(AmrGoraiPart.Pull, Random.Shared.Next(), Rolled, MainTank, [new Takeover(12f, new(18f, 0f))], 24f, p =>
+        {
+            foreach (var when in new[] { 21.6f, 22.0f, 22.6f, 23.8f })
+                if (p.Crossed(when)) at[when] = (State(p).Gorai!.Position.Flat(), State(p).Gorai!.Rotation);
+        }, passes: false);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(at[21.6f].Spot.X, Is.GreaterThan(6f));
+            Assert.That(at[22.0f].Spot.X, Is.InRange(1f, at[21.6f].Spot.X - 2f));
+            Assert.That(at[22.6f].Spot.Length(), Is.LessThan(0.1f));
+            Assert.That(MathF.Sin(at[22.6f].Facing), Is.EqualTo(-1f).Within(0.05f));
+            Assert.That(MathF.Sin(at[23.8f].Facing), Is.EqualTo(1f).Within(0.05f));
+        });
     }
 
     private static readonly AmrGoraiPart[] LaterParts = [.. AmrGoraiParts.All.Skip(1)];
@@ -367,6 +460,11 @@ public class AmrGoraiScenarioTests
     public void FlintlockKillsAHealerWithNoTankInFront()
         => InsideThePart(MainTank, AmrGoraiPart.Thundercall, 83.5f, new(-19f, 1f)).ShouldKill(ActionId.FlintlockLine, RegenHealer);
 
+    // Behind the tank and the healer.
+    [Test]
+    public void FlintlockKillsAnyoneElseInItsLine()
+        => InsideThePart(MeleeDpsA, AmrGoraiPart.Thundercall, 83.5f, new(-9.6f, -8.2f)).ShouldKill(ActionId.FlintlockLine, MeleeDpsA);
+
     [Test]
     public void TorchingTormentKillsWhoeverStandsByTheTank()
         => Beside(MainTank, MeleeDpsA, AmrGoraiPart.Thundercall, 94.9f).ShouldKill(ActionId.TorchingTormentHit, MeleeDpsA);
@@ -382,7 +480,18 @@ public class AmrGoraiScenarioTests
         => Fight(MainTank, AmrGoraiPart.FirstReincarnation).FreezeAt(126.1f - AmrGoraiParts.FightClock(AmrGoraiPart.FirstReincarnation))
             .At(126.2f - AmrGoraiParts.FightClock(AmrGoraiPart.FirstReincarnation), p => Stand(p, MainTank, At(p, MainTank) * 1.6f)).ShouldKill(ActionId.OrangeDramaticBurst, All);
 
-    // The melee stands in it with a hand that is due in the next.
+    [Test]
+    public void TheWipeComesAMomentAfterTheEmptyTower()
+    {
+        var starts = AmrGoraiParts.FightClock(AmrGoraiPart.FirstReincarnation);
+        var run = Play(AmrGoraiPart.FirstReincarnation, Random.Shared.Next(), Rolled, MainTank, [new Takeover(126.2f - starts, new(-18f, -18f))], 128f - starts, passes: false);
+        var bursts = Times(run, "ability", ActionId.OrangeBurst).Concat(Times(run, "ability", ActionId.BlueBurst)).ToList();
+        var wipes = Times(run, "ability", ActionId.OrangeDramaticBurst).Concat(Times(run, "ability", ActionId.BlueDramaticBurst)).ToList();
+        Assert.That(wipes, Has.Count.GreaterThan(0));
+        Assert.That(wipes, Has.All.EqualTo(bursts[0] + 0.62f).Within(0.05f));
+    }
+
+    // The melee stands in it with a hand that is due in the next, and with what its own cone has just left on it.
     [Test]
     public void AHandThatIsNotDueDoesNotTakeATower()
         => Fight(MainTank, AmrGoraiPart.FirstReincarnation).FreezeAt(126.1f - AmrGoraiParts.FightClock(AmrGoraiPart.FirstReincarnation))
@@ -391,7 +500,7 @@ public class AmrGoraiScenarioTests
                 var tower = At(p, MainTank);
                 Stand(p, MainTank, Vector2.Zero);
                 Stand(p, MeleeDpsA, tower);
-            }).ShouldKill(ActionId.OrangeDramaticBurst, RegenHealer, PhysRangedDps, MainTank, MeleeDpsA);
+            }).ShouldKill(ActionId.OrangeBurst, MeleeDpsA).ShouldKill(ActionId.OrangeDramaticBurst, RegenHealer, PhysRangedDps, MainTank);
 
     // Whoever holds a tether stands with the healer in its tower.
     [Test]
@@ -411,6 +520,54 @@ public class AmrGoraiScenarioTests
     [Test]
     public void TwoDroppedTowersThatOverlapWipeTheParty()
         => Beside(MainTank, RegenHealer, AmrGoraiPart.LastReincarnation, 262.8f).ShouldKill(ActionId.OrangeDramaticBurst, All);
+
+    // What a player still carries as it dies goes off at once on somebody else, and not again when it was due.
+    [TestCase(ActionId.StackOfFire, StatusId.LiveBrazier, 40f, 48.28f)]
+    [TestCase(ActionId.StackOfFire, StatusId.LiveBrazier, 176f, 185.81f)]
+    [TestCase(ActionId.SpreadOfFire, StatusId.LiveCandle, 176f, 180.81f)]
+    public void ADeadHoldersFireGoesOffOnAnother(uint fire, int carried, float dies, float due)
+    {
+        var part = dies < 63f ? AmrGoraiPart.Pull : AmrGoraiPart.CloudToGround;
+        var starts = AmrGoraiParts.FightClock(part);
+        PartyRole? holder = null;
+        var run = Play(part, Random.Shared.Next(), Rolled, stopAt: MathF.Min(dies + 4f, due + 0.5f) - starts, dies: p =>
+        {
+            if (!p.Crossed(dies - starts)) return;
+            holder = MeleeOr(p);
+            p.Member(holder.Value)!.Die(TheEnvironment, "the test");
+        });
+
+        var fires = run.Rows.Where(r => r["kind"] == "ability" && r["id"] == $"{fire}").ToList();
+        Assert.That(fires, Has.Count.EqualTo(1));
+        Assert.That(Time(fires[0]) + starts, Is.EqualTo(dies + 0.05f).Within(0.06f));
+        Assert.That(run.Seats[fires[0]["target"]], Is.Not.EqualTo(holder));
+
+        PartyRole MeleeOr(ScenarioProbe p) => All.Last(role => p.Member(role)!.HasStatus((ushort)carried));
+    }
+
+    // A cone needs somebody living: the tether of a player who dies goes on to one who holds none.
+    [Test]
+    public void ADeadHoldersTetherGoesOnToAnother()
+    {
+        var starts = AmrGoraiParts.FightClock(AmrGoraiPart.FirstReincarnation);
+        PartyRole? died = null;
+        List<PartyRole> holds = [];
+        Play(AmrGoraiPart.FirstReincarnation, Random.Shared.Next(), Rolled, stopAt: 128f - starts, dies: p =>
+        {
+            if (p.Crossed(127f - starts))
+            {
+                died = Holders(p)[0];
+                p.Member(died.Value)!.Die(TheEnvironment, "the test");
+            }
+            if (p.Crossed(127.3f - starts)) holds = Holders(p);
+        });
+
+        Assert.That(holds.Distinct().Count(), Is.EqualTo(2));
+        Assert.That(holds, Has.No.Member(died!.Value));
+
+        static List<PartyRole> Holders(ScenarioProbe p) =>
+            State(p).Purgations.Select(AmrGoraiScenario.HolderOf).OfType<ISimPartyMember>().Select(member => member.Role).ToList();
+    }
 
     private static void Stand(ScenarioProbe p, PartyRole role, Vector2 at) => p.Member(role)!.SetPosition(new Placement(at.OnTheFloor(), 0f));
 
@@ -498,7 +655,8 @@ public class AmrGoraiScenarioTests
     internal sealed record Played(IReadOnlyList<Dictionary<string, string>> Rows, Dictionary<string, PartyRole> Seats, IReadOnlyList<string> Failures);
 
     internal static Played Play(AmrGoraiPart? part, int seed, Action<AmrGoraiStateOverrides>? set = null, PartyRole? player = null,
-        IReadOnlyList<Takeover>? takeovers = null, float? stopAt = null, Action<ScenarioProbe>? probe = null, bool passes = true, int strat = 0)
+        IReadOnlyList<Takeover>? takeovers = null, float? stopAt = null, Action<ScenarioProbe>? probe = null, bool passes = true, int strat = 0,
+        Action<ScenarioProbe>? dies = null)
     {
         SimTimeline? timeline = null;
         var seats = new Dictionary<string, PartyRole>();
@@ -521,9 +679,11 @@ public class AmrGoraiScenarioTests
                 foreach (var role in All)
                     if (p.Member(role) is { } member) seats.TryAdd($"{(ulong)member.GameObjectId:X8}", role);
                 probe?.Invoke(p);
+                dies?.Invoke(p);
             },
         });
-        if (passes) Assert.That(run.Passed, run.ToString);
+        if (dies is not null) Assert.That(run.Passed, Is.False, "somebody dies");
+        else if (passes) Assert.That(run.Passed, run.ToString);
         else Assert.That(run.Failure, Is.Null, run.ToString);
         return new Played(timeline!.Rows, seats, [.. run.MechanicFailures.Select(failure => failure.Reason)]);
     }

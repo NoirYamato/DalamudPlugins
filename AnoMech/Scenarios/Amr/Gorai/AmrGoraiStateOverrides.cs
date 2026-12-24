@@ -63,6 +63,7 @@ public sealed class AmrGoraiStateOverrides
     public SettingsConflicts Validate()
     {
         var conflicts = new SettingsConflicts();
+        if (FirstBallad is { } ballad && LastBallad == ballad) conflicts.Add("The two ballads are never of one colour: pick one of them, and the other follows.");
         var lastHands = PerRole.SeatsActive ? PartySeats.Light.Roles.Select(role => LastHands[role]) : [LastHands.Mine];
         if (!AmrGoraiState.Deals(LastHandsMix, lastHands.OfType<AmrLastHand>().ToList()))
             conflicts.Add("No roll deals those last hands: full mixed has two players on each of its two, half mixed one player on each of all four.");

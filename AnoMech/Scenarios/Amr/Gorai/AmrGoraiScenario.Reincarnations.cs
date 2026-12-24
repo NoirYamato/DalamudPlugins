@@ -22,7 +22,7 @@ public sealed partial class AmrGoraiScenario
     {
         TetherEveryone(103.03f);
         Bar(103.12f, ActionId.RousingReincarnation);
-        clock.Add(108.68f, () => gorai?.Cast(ActionId.TheHandsTakeHold));
+        clock.Add(108.68f, () => CastAtEveryone(AmrGoraiActions.TheHandsTakeHold));
         clock.Add(108.81f, () =>
         {
             foreach (var (role, hands) in state.FirstHands)
@@ -32,7 +32,8 @@ public sealed partial class AmrGoraiScenario
         Bar(110.46f, ActionId.MalformedPrayer);
         clock.Add(117.72f, () =>
         {
-            foreach (var role in state.FirstTethers) state.Purgations.Add(world.Tether(End.Passable(world.Party.Get(role)), gorai, TetherId.Purgation));
+            foreach (var holder in state.FirstTethers.Select(world.Party.Living).OfType<SimCharacter>().Concat(TheLiving).Distinct().Take(2).ToList())
+                SendPurgationAt(holder);
         });
         Bar(117.81f, ActionId.PointedPurgation);
         foreach (var again in new[] { 131.88f, 137.91f, 143.94f }) clock.Add(again, () => gorai?.Cast(ActionId.PointedPurgationAgain));
@@ -54,8 +55,13 @@ public sealed partial class AmrGoraiScenario
 
     private void TetherEveryone(float at) => clock.Add(at, () =>
     {
-        foreach (var member in TheLiving) world.Tether(gorai, member, TetherId.Reincarnation, ReincarnationTethersLast);
+        foreach (var member in TheLiving) world.Tether(member, gorai, TetherId.Reincarnation, ReincarnationTethersLast);
     });
+
+    private void CastAtEveryone(EnemyAction action)
+    {
+        foreach (var member in TheLiving) gorai?.CastFromHelper(action, member);
+    }
 
     private static ushort StatusOf(AmrHand hand) =>
         (ushort)((hand.Colour == AmrColour.Orange ? StatusId.FirstOrangeHand : StatusId.FirstBlueHand) + hand.Wave);
@@ -65,7 +71,16 @@ public sealed partial class AmrGoraiScenario
         foreach (var holder in state.Purgations.Select(HolderOf).OfType<SimCharacter>().ToList()) gorai?.CastFromHelper(AmrGoraiActions.PurgationCone, holder);
     }
 
-    internal static SimCharacter? HolderOf(SimTether tether) => tether.A is ISimPartyMember ? tether.A : tether.B;
+    internal static SimCharacter? HolderOf(SimTether tether) => (tether.A is ISimPartyMember ? tether.A : tether.B) is { } holder && holder.IsAlive() ? holder : null;
+
+    private void SendPurgationAt(SimCharacter holder) => state.Purgations.Add(world.Tether(End.Passable(holder), gorai, TetherId.Purgation));
+
+    // With its holder down a tether goes on to a living player who holds none, and with none left it is gone. UNVERIFIED: which of two.
+    private void PassADeadHoldersTether(TetherEnded ended)
+    {
+        if (ended.Reason != TetherEndReason.EndDied || !state.Purgations.Remove(ended.Tether)) return;
+        if (TheLiving.FirstOrDefault(member => state.Purgations.All(tether => HolderOf(tether) != member)) is { } next) SendPurgationAt(next);
+    }
 
     // -- Towers --
 
@@ -99,6 +114,8 @@ public sealed partial class AmrGoraiScenario
                 at: new Placement(tower.Spot.OnTheFloor(), 0f));
     }
 
+    private const float DramaticBurstComesAfter = 0.62f;
+
     // Only a hand of the tower's own colour and wave takes it.
     private void PunishAnEmptyTower(ActionResolved resolved)
     {
@@ -109,7 +126,7 @@ public sealed partial class AmrGoraiScenario
         {
             var wave = Enumerable.Range(0, bursts.Count).FirstOrDefault(which => ReferenceEquals(bursts[which], resolved.Action), -1);
             if (wave < 0 || resolved.Hits.Any(hit => hit.HasStatus((ushort)(firstHand + wave)))) return;
-            gorai?.CastFromHelper(punishment, at: resolved.Origin);
+            world.Events.Add(DramaticBurstComesAfter, () => gorai?.CastFromHelper(punishment, at: resolved.Origin));
         }
     }
 
@@ -125,7 +142,7 @@ public sealed partial class AmrGoraiScenario
     {
         TetherEveryone(241.25f);
         Bar(241.34f, ActionId.MalformedReincarnation);
-        clock.Add(246.89f, () => gorai?.Cast(ActionId.TheLastHandsTakeHold));
+        clock.Add(246.89f, () => CastAtEveryone(AmrGoraiActions.TheLastHandsTakeHold));
         clock.Add(247.03f, () =>
         {
             foreach (var (role, hands) in state.LastHands)

@@ -39,8 +39,8 @@ public sealed partial class AmrGoraiScenario : IScenario, IStartsFromAPart
 
     private static readonly float[] Swings =
     [
-        4.18f, 7.21f, 16.55f, 19.57f, 22.60f, 29.65f, 35.70f, 38.73f, 60.47f, 63.49f, 69.55f, 72.56f, 84.6f, 87.7f, 96.7f, 99.7f,
-        148.8f, 158.2f, 161.2f, 188.6f, 191.6f, 222.5f, 225.5f, 234.8f, 237.9f, 278.0f, 281.0f, 284.0f, 291.1f, 297.2f, 300.2f, 321.3f, 324.3f,
+        4.18f, 7.21f, 16.55f, 19.57f, 22.60f, 29.65f, 35.70f, 38.73f, 60.47f, 63.49f, 69.55f, 72.56f, 80.6f, 84.6f, 87.7f, 96.7f, 99.7f,
+        148.8f, 158.2f, 161.2f, 188.6f, 191.75f, 222.5f, 225.65f, 234.96f, 237.9f, 278.13f, 281.15f, 284.18f, 291.1f, 297.2f, 300.2f, 321.3f, 324.3f,
     ];
 
     private SimWorld world = null!;
@@ -71,48 +71,52 @@ public sealed partial class AmrGoraiScenario : IScenario, IStartsFromAPart
 
         Unenlightenment(bar: 9.30f, hit: 14.86f);
         ChangeTheFloor(at: 14.78f);
-        ToTheMiddle(21.70f);
+        ToTheMiddle(21.70f, turnsTill: 24.05f);
         Bar(24.05f, ActionId.SealOfScurryingSparks);
-        clock.Add(28.61f, () => gorai?.Cast(ActionId.TheSealTakesHold));
+        clock.Add(28.61f, () => TheSealTakesHold(state.FirstSeal.Stacks));
         clock.Add(29.0f, Follow);
         clock.Add(29.20f, () => GiveStacks(state.FirstSeal, SealStacksLast));
         Bar(30.38f, ActionId.FlameAndSulphur);
         FlamesAndRocks(state.FirstSeal, come: 34.0f, ballad: 39.77f, goOff: 47.81f, stacks: 48.28f);
+        TurnToTheTank(47.9f, till: 51.59f);
         ImpurePurgation(bar: 51.59f, first: 55.75f);
+        TurnToTheTank(57.9f, till: 59.5f);
         clock.Add(59.5f, Follow);
 
-        ToTheMiddle(63.57f);
+        ToTheMiddle(63.57f, turnsTill: 65.79f);
         Bar(65.79f, ActionId.Thundercall);
         clock.Add(69.2f, Follow);
-        Thundercall(come: 69.4f, facesTheHealer: 74.4f, hammer: 74.66f, shock: 76.66f, flintlock: 83.14f, line: 83.72f, goOff: 83.86f);
+        Thundercall(come: 69.4f, hammer: 74.66f, shock: 76.66f, flintlock: 83.14f, line: 83.72f, goOff: 83.86f);
+        TurnToTheTank(82.3f, till: 84.3f);
         clock.Add(84.3f, Follow);
         TorchingTorment(bar: 89.49f, hit: 95.05f);
 
-        ToTheMiddle(100.90f);
+        ToTheMiddle(100.90f, turnsTill: 103.12f);
         FirstReincarnation();
         clock.Add(148.0f, Follow);
         Unenlightenment(bar: 150.99f, hit: 156.53f);
 
-        ToTheMiddle(163.37f);
+        ToTheMiddle(163.37f, turnsTill: 165.59f);
         CloudToGround(seal: 165.59f, sparks: 170.74f, bolts: 171.94f, first: 180.81f, second: 185.81f);
         clock.Add(188.0f, Follow);
 
-        ToTheMiddle(193.87f);
+        ToTheMiddle(193.87f, turnsTill: 196.09f);
         FightingSpirits(numbers: 196.01f, bar: 196.09f, drunk: 202.37f, [205.07f, 208.19f, 211.31f, 214.44f, 217.56f]);
         clock.Add(222.0f, Follow);
         TorchingTorment(bar: 227.70f, hit: 233.26f);
 
-        ToTheMiddle(239.12f);
+        ToTheMiddle(239.12f, turnsTill: 241.34f);
         LastReincarnation();
         clock.Add(277.5f, Follow);
 
-        ToTheMiddle(283.28f);
+        ToTheMiddle(283.28f, turnsTill: 285.51f);
         Bar(285.51f, ActionId.SealOfScurryingSparks);
-        clock.Add(290.07f, () => gorai?.Cast(ActionId.TheSealTakesHold));
+        clock.Add(290.07f, () => TheSealTakesHold(state.LastSeal.Stacks));
         clock.Add(290.65f, () => GiveStacks(state.LastSeal, SealStacksLast));
         clock.Add(290.7f, Follow);
         Bar(291.85f, ActionId.FlameAndSulphur);
         FlamesAndRocks(state.LastSeal, come: 295.4f, ballad: 301.13f, goOff: 309.20f, stacks: 309.65f);
+        TurnToTheTank(309.3f, till: 314.14f);
         Unenlightenment(bar: 314.14f, hit: 319.70f);
         clock.Add(320.5f, Follow);
     }
@@ -138,12 +142,26 @@ public sealed partial class AmrGoraiScenario : IScenario, IStartsFromAPart
         gorai?.KeepFacing(null);
     }
 
-    private void ToTheMiddle(float at) => clock.Add(at, () =>
+    // Turns on the spot, however far off the tank is.
+    private void TurnToTheTank(float from, float till)
     {
-        StandStill();
-        gorai?.Cast(ActionId.ToTheMiddle, InTheMiddle.Position);
-        gorai?.SetPosition(InTheMiddle);
-    });
+        clock.Add(from, () => gorai?.KeepFacing(Tank));
+        clock.Add(till, () => gorai?.KeepFacing(null));
+    }
+
+    private const float DashLasts = 0.65f, FacesHisWayFor = 1.2f;
+
+    private void ToTheMiddle(float at, float turnsTill)
+    {
+        clock.Add(at, () =>
+        {
+            StandStill();
+            if (gorai is null) return;
+            gorai.Cast(ActionId.ToTheMiddle, InTheMiddle.Position, animationLock: 0f);
+            if (gorai.Position.FlatDistance(InTheMiddle.Position) is > 0.1f and var far) gorai.MoveTo(InTheMiddle.Position, far / DashLasts);
+        });
+        TurnToTheTank(at + FacesHisWayFor, turnsTill);
+    }
 
     private void Bar(float at, uint actionId) => clock.Add(at, () => gorai?.Cast(actionId, animationLock: BarsHoldHim));
 
@@ -158,7 +176,7 @@ public sealed partial class AmrGoraiScenario : IScenario, IStartsFromAPart
     private void Unenlightenment(float bar, float hit)
     {
         Bar(bar, ActionId.Unenlightenment);
-        clock.Add(hit, () => gorai?.Cast(AmrGoraiActions.Unenlightenment));
+        clock.Add(hit, () => gorai?.CastFromHelper(AmrGoraiActions.Unenlightenment));
     }
 
     // It stays so to the end of the fight.
@@ -208,10 +226,29 @@ public sealed partial class AmrGoraiScenario : IScenario, IStartsFromAPart
         foreach (var role in seal.Stacks) world.Party.Living(role)?.AddStatus(StatusId.LiveBrazier, last);
     }
 
+    private void TheSealTakesHold(IEnumerable<PartyRole> on)
+    {
+        foreach (var role in on)
+            if (world.Party.Living(role) is { } member) gorai?.CastFromHelper(ActionId.TheSealTakesHold, member);
+    }
+
     private void GoOff(IEnumerable<PartyRole> holders, EnemyAction fire)
     {
         foreach (var role in holders)
             if (world.Party.Living(role) is { } holder) gorai?.CastFromHelper(fire, holder);
+    }
+
+    private const float ADeadHoldersFireGoesAfter = 0.05f;
+
+    // A holder's death sets its fire off at once, on somebody else. UNVERIFIED: on whom.
+    private void ADeadHoldersFire(StatusLost lost)
+    {
+        if (lost.Reason != StatusLossReason.Died || lost.StatusId is not (StatusId.LiveBrazier or StatusId.LiveCandle)) return;
+        world.Events.Add(ADeadHoldersFireGoesAfter, () =>
+        {
+            if (world.Party.FirstLiving(TheHealerFirst) is { } other)
+                gorai?.CastFromHelper(lost.StatusId == StatusId.LiveBrazier ? AmrGoraiActions.StackOfFire : AmrGoraiActions.SpreadOfFire, other);
+        });
     }
 
     // UNVERIFIED: how long after they burn.
@@ -262,23 +299,19 @@ public sealed partial class AmrGoraiScenario : IScenario, IStartsFromAPart
 
     // -- Thundercall --
 
-    private void Thundercall(float come, float facesTheHealer, float hammer, float shock, float flintlock, float line, float goOff)
+    private void Thundercall(float come, float hammer, float shock, float flintlock, float line, float goOff)
     {
         var balls = new List<SimEnemy?>();
         SimCharacter? healer = null;
         clock.Add(come, () => balls.AddRange(state.BallsOfLevin.Select(spot => world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.BallOfLevin,
             NameId: BNpcNameId.BallOfLevin, Level: Level, EnemyList: EnemyListMode.Never, Placement: new Placement(spot.OnTheFloor(), 0f))))));
-        clock.Add(facesTheHealer, () =>
-        {
-            healer = world.Party.FirstLiving(TheHealerFirst);
-            StandStill();
-            gorai?.KeepFacing(healer);
-        });
         clock.Add(hammer, () =>
         {
+            StandStill();
+            healer = world.Party.FirstLiving(TheHealerFirst);
             if (healer is null) return;
             healer.AttachLockonVfx(LockonId.HumbleHammer);
-            gorai?.Cast(ActionId.HumbleHammer, healer, animationLock: BarsHoldHim);
+            gorai?.Cast(ActionId.HumbleHammer, animationLock: BarsHoldHim);
             gorai?.CastFromHelper(AmrGoraiActions.HumbleHammer, healer);
         });
         clock.Add(shock, () => balls.ForEach(ball => ball?.Cast(ActionId.ShockBar)));
@@ -294,12 +327,11 @@ public sealed partial class AmrGoraiScenario : IScenario, IStartsFromAPart
     // -- Cloud to Ground --
 
     private const float FirstSparksLast = 10f, SecondSparksLast = 15f;
-    private const float FromTheFirstBoltToTheNext = 1.12f, BetweenBolts = 1.07f;
 
     private void CloudToGround(float seal, float sparks, float bolts, float first, float second)
     {
         Bar(seal, ActionId.SealOfScurryingSparks);
-        clock.Add(seal + 4.57f, () => gorai?.Cast(ActionId.TheSealTakesHold));
+        clock.Add(seal + 4.57f, () => TheSealTakesHold(world.Party.Seats.Roles));
         clock.Add(sparks, () =>
         {
             var (spreads, stacks) = state.SpreadsGoOffFirst ? (FirstSparksLast, SecondSparksLast) : (SecondSparksLast, FirstSparksLast);
@@ -310,7 +342,7 @@ public sealed partial class AmrGoraiScenario : IScenario, IStartsFromAPart
         if (clock.Plays(bolts))
             foreach (var lane in state.Bolts.Lanes)
                 new ExaflareLane(new Placement(lane.From.OnTheFloor(), MathF.Atan2(lane.Way.X, lane.Way.Y)), AmrBolts.Advance, lane.Bolts, clock.RunTime(bolts),
-                    BetweenBolts, AmrGoraiActions.FirstBolt, AmrGoraiActions.NextBolt, FromTheFirstBoltToTheNext).Schedule(world.Events, CastFromHelper);
+                    AmrBolts.BetweenTheRest, AmrGoraiActions.FirstBolt, AmrGoraiActions.NextBolt, AmrBolts.FromTheFirstToTheNext).Schedule(world.Events, CastFromHelper);
         clock.Add(first, () => Sparks(state.SpreadsGoOffFirst));
         clock.Add(second, () => Sparks(!state.SpreadsGoOffFirst));
     }
@@ -339,10 +371,7 @@ public sealed partial class AmrGoraiScenario : IScenario, IStartsFromAPart
             gorai?.Cast(ActionId.FightingSpirits, animationLock: BarsHoldHim);
             gorai?.CastFromHelper(AmrGoraiActions.FightingSpirits);
         });
-        clock.Add(drunk, () =>
-        {
-            foreach (var member in TheLiving) member.AddStatus(StatusId.DrunkWithPower, DrunkFor);
-        });
+        clock.Add(drunk, () => gorai?.AddStatus(StatusId.DrunkWithPower, DrunkFor));
         clock.Add(jumps[0] - GoesUpBeforeTheFirstJump, () => gorai?.SetTargetable(false));
         var stands = InTheMiddle;
         for (var jump = 0; jump < jumps.Count; jump++)
@@ -410,4 +439,8 @@ public sealed partial class AmrGoraiScenario : IScenario, IStartsFromAPart
     public void OnActionResolved(ActionResolved resolved) => PunishAnEmptyTower(resolved);
 
     public void OnStatusAdded(StatusAdded added) => mistakes.Hear(added);
+
+    public void OnStatusLost(StatusLost lost) => ADeadHoldersFire(lost);
+
+    public void OnTetherEnded(TetherEnded ended) => PassADeadHoldersTether(ended);
 }

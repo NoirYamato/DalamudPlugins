@@ -28,6 +28,13 @@ public abstract partial class AmrGoraiPartyFinderAi : IScenarioAi<AmrGoraiState>
     private const float StandsOnASide = 2.5f;
     private const float HasMadeForIt = 8f;
     private const float HammerIsDown = 79.9f;
+    private const float StillInOneStack = 4f, WithinTheSameCorner = 11f;
+    private const float StandsBesideBy = 0.8f;
+    private const float RoomBesideAHuman = 0.5f;
+    private const float FirstBoltsFall = 178.91f, ThirdBoltsAreDown = 181.2f, LastBoltsAreDown = 185.42f;
+    private const float HasPartedBy = 182.3f;
+    private const float EitherSideOfABolt = 0.15f;
+    private const float HasSetOff = 1.8f, IsOnItsWay = 0.5f;
 
     private static readonly float[] AheadOfTheHealer = [1.2f, 0.8f, 0.5f];
 
@@ -88,9 +95,36 @@ public abstract partial class AmrGoraiPartyFinderAi : IScenarioAi<AmrGoraiState>
     {
         var humanStood = Vector2.Zero;
         clock.Add(ballad, () => humanStood = HumansSpot ?? Vector2.Zero);
-        moves.Move(ballad + 0.5f, () => InTheOpenCorners(seal, humanStood));
-        clock.Every(0.5f, ballad + 1.5f, goesOff - 0.4f, () => looks.Send(InTheOpenCorners(seal, humanStood)));
+        moves.Move(ballad + 0.5f, () => InTheOpenCorners(seal, humanStood, goesOff));
+        clock.Every(0.5f, ballad + 1.5f, goesOff - 0.4f, () => looks.Send(InTheOpenCorners(seal, humanStood, goesOff)));
+        clock.Add(goesOff + 0.05f, () => JoinTheHuman(seal));
     }
+
+    private void JoinTheHuman(AmrSeal seal)
+    {
+        if (HumansPartner(PairWithTheTank(seal)) is { } partner && IsInItsCornerButAloneAt(SpotOf(partner))) looks.Send(AiMove.Single(partner, BesideTheHuman(partner, [])));
+    }
+
+    private PartyRole? HumansPartner(PartyRole[] pair)
+    {
+        if (world.Party.FirstHuman is not { } human) return null;
+        return world.Party.Seats.Roles.Where(role => role != human && pair.Contains(role) == pair.Contains(human)).Cast<PartyRole?>().FirstOrDefault();
+    }
+
+    private bool IsLeftAloneAt(Vector2 spot) => HumansSpot is { } human && Vector2.Distance(human, spot) > StillInOneStack;
+
+    private bool IsInItsCornerButAloneAt(Vector2 spot) => IsLeftAloneAt(spot) && Vector2.Distance(HumansSpot!.Value, spot) < WithinTheSameCorner;
+
+    private Vector2? BesideTheHuman(PartyRole bot, IReadOnlyList<AoeQuery> areas)
+    {
+        if (HumansSpot is not { } human) return null;
+        var wish = human + AwayFrom(human, SpotOf(bot), otherwise: Vector2.Zero, StandsBesideBy) * StandsBesideBy;
+        var spot = new ClearFloor(areas, AmrZone.GoraisRoom.Arena, around: human, reach: 2.5f, step: 0.25f, margin: 2f * RoomBesideAHuman).Nearest(wish);
+        return IsClear(spot, areas) && Vector2.Distance(spot, human) < StillInOneStack ? spot : null;
+    }
+
+    private static bool IsClear(Vector2 spot, IReadOnlyList<AoeQuery> areas) =>
+        areas.All(area => area.SignedDistance(spot.OnTheFloor()) is not < RoomBesideAHuman);
 
     private bool HumanGoesTo(Vector2 other, Vector2 ratherThan, Vector2 from)
     {
@@ -115,16 +149,35 @@ public abstract partial class AmrGoraiPartyFinderAi : IScenarioAi<AmrGoraiState>
         return mirrored ? spot with { X = -spot.X } : spot;
     }
 
-    private IAiMove InTheOpenCorners(AmrSeal seal, Vector2 humanStood)
+    private static IReadOnlyList<AoeQuery> WhatTheBalladBurns(AmrSeal seal)
+    {
+        var (rock, size, line) = seal.Ballad == AmrBallad.Red
+            ? (AmrGoraiActions.GrownRock, (float?)null, AmrGoraiActions.WideFireSpread)
+            : (AmrGoraiActions.SplitRock, AmrGoraiActions.SplitRock.Area.Size, AmrGoraiActions.SplitFireSpread);
+        return
+        [
+            .. seal.RockSpots.Select(spot => new AoeQuery(rock.ActionId, new Placement(spot.OnTheFloor(), 0f), size: size)),
+            .. seal.Lines.Select(from => new AoeQuery(line.ActionId, from)),
+        ];
+    }
+
+    private static PartyRole[] PairWithTheTank(AmrSeal seal) => StacksAreInOnePair(seal.Stacks, [PartyRole.MainTank, PartyRole.MeleeDpsA])
+        ? [PartyRole.MainTank, PartyRole.PhysRangedDps]
+        : [PartyRole.MainTank, PartyRole.MeleeDpsA];
+
+    private IAiMove InTheOpenCorners(AmrSeal seal, Vector2 humanStood, float goesOff)
     {
         var north = NorthernOpenCorner(seal);
-        PartyRole[] northern = StacksAreInOnePair(seal.Stacks, [PartyRole.MainTank, PartyRole.MeleeDpsA])
-            ? [PartyRole.MainTank, PartyRole.PhysRangedDps]
-            : [PartyRole.MainTank, PartyRole.MeleeDpsA];
+        var northern = PairWithTheTank(seal);
         if (world.Party.FirstHuman is { } human && HumanGoesTo(northern.Contains(human) ? -north : north, ratherThan: northern.Contains(human) ? north : -north, humanStood))
             north = -north;
-        return AiMove.BySeat(role => (northern.Contains(role) ? north : -north)
-            + (role is PartyRole.MainTank or PartyRole.RegenHealer ? West : East) * BesideEachOther);
+        var partner = HumansPartner(northern);
+        var beside = partner is { } bot && IsInItsCornerButAloneAt(Planned(bot)) ? BesideTheHuman(bot, WhatTheBalladBurns(seal)) : null;
+        return AiMove.BySeat(role => role != partner || beside is not { } spot ? Planned(role)
+            : Vector2.Distance(SpotOf(role), spot) < (goesOff - clock.Now) * AiManager.RunSpeed ? spot : null);
+
+        Vector2 Planned(PartyRole role) => (northern.Contains(role) ? north : -north)
+            + (role is PartyRole.MainTank or PartyRole.RegenHealer ? West : East) * BesideEachOther;
     }
 
     private static bool StacksAreInOnePair(IReadOnlyList<PartyRole> stacks, PartyRole[] pair) => stacks.All(pair.Contains) || !stacks.Any(pair.Contains);
@@ -167,7 +220,7 @@ public abstract partial class AmrGoraiPartyFinderAi : IScenarioAi<AmrGoraiState>
         moves.Move(70.0f, () => ByTheLoneBall(tank: null, healer: new(14f, 14f)));
         moves.Move(74.6f, () => AiMove.Single(PartyRole.MainTank, InFrontOf()));
         moves.Move(HammerIsDown, () => AiMove.Single(PartyRole.RegenHealer, Toward(new Vector2(9.3f, 8.4f))));
-        clock.Every(0.5f, 76f, 83.6f, () => looks.Send(AiMove.Single(PartyRole.MainTank, InFrontOf())));
+        clock.Every(0.5f, 76f, 83.6f, () => looks.Send(AiMove.Single(PartyRole.MainTank, InFrontOf()), worthMaking: 0.2f));
     }
 
     private Vector2 Toward(Vector2 spot) => spot * AmrGoraiState.Way(state.LoneBall);
@@ -205,28 +258,96 @@ public abstract partial class AmrGoraiPartyFinderAi : IScenarioAi<AmrGoraiState>
     private void CloudToGround()
     {
         moves.Move(145.2f, AroundHim);
-        if (state.SpreadsGoOffFirst)
-        {
-            AmongTheLanes(172.6f, inner: new(7.4f, -7.3f), outer: new(18.7f, -7.4f), jitter: 0.3f);
-            AmongTheLanes(180.9f, inner: new(8.5f, 2.2f), outer: null);
-            AmongTheLanes(181.15f, inner: null, outer: new(8.5f, 2.2f));
-        }
-        else
-        {
-            AmongTheLanes(172.6f, inner: new(7.2f, -7.4f), outer: new(8.9f, -7.2f), jitter: 0.3f);
-            AmongTheLanes(180.95f, inner: new(8.5f, 2.2f), outer: null);
-            AmongTheLanes(181.15f, inner: null, outer: new(18f, -15.8f));
-        }
+        if (state.SpreadsGoOffFirst) SpreadThenStack(inner: new(7.4f, -7.3f), outer: new(18.7f, -7.4f), together: new(8.5f, 2.2f));
+        else StackThenSpread(inner: new(7.2f, -7.4f), outer: new(8.9f, -7.2f), innerThen: new(8.5f, 2.2f), outerThen: new(18f, -15.8f));
         moves.Move(186.6f, AroundHim);
     }
 
-    private void AmongTheLanes(float at, Vector2? inner, Vector2? outer, float jitter = 0.1f) => moves.Move(at, () =>
+    private void SpreadThenStack(Vector2 inner, Vector2 outer, Vector2 together)
     {
-        var bothInOne = StacksAreInOnePair(state.LaterStacks, TankAndHealer);
-        return AiMove.Light(tank: At(inner, south: bothInOne), healer: At(outer, south: false), melee: At(inner, south: !bothInOne), ranged: At(outer, south: true));
-    }, jitter);
+        moves.Move(172.6f, () => AmongTheLanes(inner, outer));
+        moves.Move(ThirdBoltsAreDown, () => AmongTheLanes(together, together), jitter: 0.1f);
+        var humanWas = Vector2.Zero;
+        clock.Add(181.7f, () => humanWas = HumansSpot ?? Vector2.Zero);
+        clock.Every(0.3f, 182.0f, 185.3f, GoWhereTheHumanWaits);
+        clock.Add(LastBoltsAreDown, GoWhereTheHumanWaits);
+        clock.Add(185.6f, GoWhereTheHumanWaits);
 
-    private Vector2? At(Vector2? northern, bool south) => northern is { } spot ? state.Bolts.Turned(south ? -spot : spot) : null;
+        void GoWhereTheHumanWaits()
+        {
+            if (HumansPartner(NorthernAmongTheLanes) is not { } partner || HumansSpot is not { } human) return;
+            var planned = Among(partner, together, together);
+            var isComing = !IsLeftAloneAt(planned) || Vector2.Distance(human, planned) < Vector2.Distance(humanWas, planned) - IsOnItsWay;
+            humanWas = human;
+            SendThroughTheLanes(partner, isComing ? planned : BesideTheHuman(partner, StillToBurn(LastBoltsAreDown)), until: LastBoltsAreDown);
+        }
+    }
+
+    private void StackThenSpread(Vector2 inner, Vector2 outer, Vector2 innerThen, Vector2 outerThen)
+    {
+        moves.Move(172.6f, () => AmongTheLanes(inner, outer));
+        clock.Every(0.4f, 176.5f, 180.6f, () =>
+        {
+            if (HumansPartner(NorthernAmongTheLanes) is not { } partner) return;
+            var planned = Among(partner, inner, outer);
+            SendThroughTheLanes(partner, IsLeftAloneAt(planned) ? BesideTheHuman(partner, StillToBurn(HasPartedBy)) : planned, until: HasPartedBy);
+        });
+
+        PartyRole? strayed = null;
+        var humanStood = Vector2.Zero;
+        clock.Add(ThirdBoltsAreDown - 0.1f, () =>
+        {
+            strayed = HumansPartner(NorthernAmongTheLanes) is { } partner && IsLeftAloneAt(Among(partner, inner, outer)) ? partner : null;
+            humanStood = HumansSpot ?? Vector2.Zero;
+        });
+        moves.Move(ThirdBoltsAreDown, () =>
+        {
+            var spots = AmongTheLanes(innerThen, outerThen);
+            return AiMove.BySeat(role => role == strayed ? null : spots[(int)role]);
+        }, jitter: 0.1f);
+        clock.Every(0.2f, ThirdBoltsAreDown + 0.2f, HasPartedBy - 0.1f, () => PartFromTheHuman(isLast: false));
+        clock.Add(HasPartedBy, () => PartFromTheHuman(isLast: true));
+
+        void PartFromTheHuman(bool isLast)
+        {
+            if (strayed is not { } partner || HumansSpot is not { } human) return;
+            if (!isLast && Vector2.Distance(human, humanStood) < HasSetOff) return;
+            strayed = null;
+            var (own, others) = (Among(partner, innerThen, outerThen), Among(partner, outerThen, innerThen));
+            looks.Send(AiMove.Single(partner, Gained(own) > MathF.Max(0f, Gained(others)) ? others : own));
+
+            float Gained(Vector2 spot) => Vector2.Distance(humanStood, spot) - Vector2.Distance(human, spot);
+        }
+    }
+
+    private void SendThroughTheLanes(PartyRole role, Vector2? to, float until)
+    {
+        if (to is { } spot && GetsThroughTheLanes(role, spot, until)) looks.Send(AiMove.Single(role, spot));
+    }
+
+    private IReadOnlyList<AoeQuery> StillToBurn(float until) => StillToFall(until).Select(bolt => bolt.Area).ToList();
+
+    private IEnumerable<(float At, AoeQuery Area)> StillToFall(float until) => state.Bolts.Falls
+        .Select(bolt => (At: FirstBoltsFall + bolt.After, Area: new AoeQuery(AmrGoraiConstants.ActionId.NextBolt, new Placement(bolt.Spot.OnTheFloor(), 0f))))
+        .Where(bolt => bolt.At > clock.Now && bolt.At < until);
+
+    private bool GetsThroughTheLanes(PartyRole role, Vector2 to, float until)
+    {
+        var from = SpotOf(role);
+        var walk = MathF.Max(0.01f, Vector2.Distance(from, to) / AiManager.RunSpeed);
+        return StillToFall(until).All(bolt => new[] { -EitherSideOfABolt, EitherSideOfABolt }
+            .All(off => IsClear(Vector2.Lerp(from, to, Math.Clamp((bolt.At + off - clock.Now) / walk, 0f, 1f)), [bolt.Area])));
+    }
+
+    private PartyRole[] NorthernAmongTheLanes => [PartyRole.RegenHealer, StacksAreInOnePair(state.LaterStacks, TankAndHealer) ? PartyRole.MeleeDpsA : PartyRole.MainTank];
+
+    private IAiMove AmongTheLanes(Vector2 inner, Vector2 outer) => AiMove.BySeat(role => Among(role, inner, outer));
+
+    private Vector2 Among(PartyRole role, Vector2 inner, Vector2 outer)
+    {
+        var spot = role is PartyRole.MainTank or PartyRole.MeleeDpsA ? inner : outer;
+        return state.Bolts.Turned(NorthernAmongTheLanes.Contains(role) ? spot : -spot);
+    }
 
     private void FightingSpirits()
     {

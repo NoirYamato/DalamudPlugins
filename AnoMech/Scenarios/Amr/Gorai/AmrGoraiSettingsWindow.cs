@@ -46,7 +46,7 @@ public sealed class AmrGoraiSettingsWindow
             Overrides.LastHandsMix = SettingsGrid.Radios("Last hands:", "##amrgormix", Overrides.LastHandsMix, Enum.GetValues<AmrHandsMix>(),
                 ["Full mixed", "Half mixed"], "Malformed Reincarnation: everyone has both colours, or only two of you do.");
             Overrides.LastBallad = SettingsGrid.Radios("Last ballad:", "##amrgorballad2", Overrides.LastBallad, Ballads, BalladLabels,
-                "The same choice at the last seal.");
+                "The last seal's, always of the other colour than the first.");
             SettingsGrid.Section("Yours");
             SettingsGrid.PlayerRadios("first stack:", "##amrgorstack1", Overrides.FirstSparks, PartyRole.MainTank, Sparks, SparkLabels,
                 "First seal: whether you carry one of the two stacks.");
