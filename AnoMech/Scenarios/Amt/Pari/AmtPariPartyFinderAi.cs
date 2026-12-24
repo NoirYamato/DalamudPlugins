@@ -52,13 +52,13 @@ public abstract partial class AmtPariPartyFinderAi : IScenarioAi<AmtPariState>
         moves.Move(2.6f, () => AiMove.Light(tank: null, healer: new(-3.5f, -3.5f), melee: new(1.5f, -5f), ranged: new(3.5f, -3.5f)));
         Fireflight();
 
-        moves.Move(46.9f, AroundHer);
+        moves.Move(45.95f, AroundTheMiddle);
         Look(48.3f, 56.9f, AroundHer);
         Wheel();
         moves.Move(66.95f, AroundHer);
         Look(68.5f, 81.5f, AroundHer);
 
-        moves.Move(82.2f, AroundHer);
+        moves.Move(82.2f, AroundTheMiddle);
         Look(83.5f, 95.2f, AroundHer);
         FourLongNights();
         moves.Move(112.1f, AroundHer);
@@ -72,7 +72,7 @@ public abstract partial class AmtPariPartyFinderAi : IScenarioAi<AmtPariState>
         Look(225.5f, 230.5f, AroundHer);
 
         Doubling();
-        moves.Move(255.2f, AroundHer);
+        moves.Move(255.2f, AroundTheMiddle);
         KindledFlame();
         moves.Move(267.2f, AroundHer);
         Look(268.5f, 284.0f, AroundHer);
@@ -102,17 +102,21 @@ public abstract partial class AmtPariPartyFinderAi : IScenarioAi<AmtPariState>
     private void Look(float from, float until, Func<IAiMove> spots, float every = 0.25f, float worthMaking = 0.6f)
         => clock.Every(every, from, until, () => looks.Send(spots(), worthMaking));
 
-    private IAiMove AroundHer()
+    private IAiMove AroundHer() => Around(Her);
+
+    private IAiMove AroundTheMiddle() => Around(Vector2.Zero);
+
+    private IAiMove Around(Vector2 her)
     {
         var tank = World.Party.IsHuman(MainTank) ? Spot(MainTank) : new Vector2(0f, -InHerReach);
-        var way = Her - tank;
+        var way = her - tank;
         way = way.Length() < 1f ? new Vector2(0f, 1f) : Vector2.Normalize(way);
         return Gathered(role => role switch
         {
             MainTank => tank,
-            RegenHealer => Inside(Her + way * BehindHer + way.RightOf() * 3.5f),
-            MeleeDpsA => Inside(Her + way * InHerReach - way.RightOf()),
-            _ => Inside(Her + way * BehindHer - way.RightOf() * 4f),
+            RegenHealer => Inside(her + way * BehindHer + way.RightOf() * 3.5f),
+            MeleeDpsA => Inside(her + way * InHerReach - way.RightOf()),
+            _ => Inside(her + way * BehindHer - way.RightOf() * 4f),
         });
     }
 

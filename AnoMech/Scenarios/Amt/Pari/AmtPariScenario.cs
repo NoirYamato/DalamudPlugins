@@ -224,16 +224,20 @@ public sealed partial class AmtPariScenario : IScenario, IStartsFromAPart
 
     private void SheGlows(float from, float until, AmtArm arm) => GlowsWhileCutting(from, until, () => [(Pari, arm)]);
 
-    // Come together, light up set by set and burn in that order.
+    // Far enough apart that what goes off first is there first (UNVERIFIED: how far).
+    private const float SetsComeApart = 0.2f;
+
+    // Come and light up set by set and burn in that order.
     private void Baubles(float come, IReadOnlyList<(IReadOnlyList<Vector2> At, float Lit, float Bar)> sets)
     {
         var up = new Dictionary<Vector2, SimEnemy?>();
-        clock.Add(come, () =>
+        for (var set = 0; set < sets.Count; set++)
         {
-            foreach (var at in sets.SelectMany(set => set.At)) up[at] = SpawnProp(BNpcBaseId.FieryBauble, BNpcNameId.FieryBauble, new Placement(at.OnTheFloor(), 0f));
-        });
-        foreach (var (spots, lit, bar) in sets)
-        {
+            var (spots, lit, bar) = sets[set];
+            clock.Add(come + set * SetsComeApart, () =>
+            {
+                foreach (var at in spots) up[at] = SpawnProp(BNpcBaseId.FieryBauble, BNpcNameId.FieryBauble, new Placement(at.OnTheFloor(), 0f));
+            });
             clock.Add(lit, () => Each(spots, one => one.AddStatus(StatusId.Shows, statusParam: StatusParam.Lit)));
             clock.Add(bar, () => Each(spots, one => one.Cast(AmtPariActions.BurningGleam)));
             clock.Add(bar + AmtPariActions.BurningGleam.ReleasesAfter() + ABaubleGoesOutAfter, () => Each(spots, one =>

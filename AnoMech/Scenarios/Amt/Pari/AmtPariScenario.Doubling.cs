@@ -24,10 +24,14 @@ public sealed partial class AmtPariScenario
             Pari?.Cast(ActionId.Doubling);
         });
         var clones = new Dictionary<AmtDouble, SimEnemy?>();
-        clock.Add(236.9f, () =>
+        for (var set = 0; set < 2; set++)
         {
-            foreach (var clone in state.Clones) clones[clone] = SpawnClone(AmtPariPlaces.FacingTheMiddle(clone.Wall.Stands()));
-        });
+            var its = Set(set).ToList();
+            clock.Add(236.9f + set * SetsComeApart, () =>
+            {
+                foreach (var clone in its) clones[clone] = SpawnClone(AmtPariPlaces.FacingTheMiddle(clone.Wall.Stands()));
+            });
+        }
         clock.Add(SheLeaves, () =>
         {
             Pari?.SetTargetable(false);

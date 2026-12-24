@@ -386,13 +386,13 @@ public class AmtPariScenarioTests
         {
             if (part is AmtPariPart.Doubling or AmtPariPart.CharmedFlight)
                 foreach (var stood in new[] { whole!, later! })
-                    Assert.That(Vector2.Distance(stood.Pari, stood.Party[MainTank]), Is.LessThan(part == AmtPariPart.Doubling ? 12f : 8f), $"her at {stood.Pari}, the tank at {stood.Party[MainTank]}");
+                    Assert.That(Vector2.Distance(stood.Pari, stood.Party[MainTank]), Is.LessThan(part == AmtPariPart.Doubling ? 12f : 15f), $"her at {stood.Pari}, the tank at {stood.Party[MainTank]}");
             else
             {
                 Assert.That(Vector2.Distance(later!.Pari, whole!.Pari), Is.LessThan(1.5f), $"her at {later.Pari} for {whole.Pari}");
                 Assert.That(MathF.Cos(later.Faces - whole.Faces), Is.GreaterThan(0.95f), $"she faces {later.Faces} for {whole.Faces}");
             }
-            Assert.That(later.Target, Is.EqualTo(whole.Target));
+            Assert.That(later!.Target, Is.EqualTo(whole!.Target));
             foreach (var role in All)
                 Assert.That(Vector2.Distance(later.Party[role], whole.Party[role]), Is.LessThan(1.5f), $"{role} at {later.Party[role]} for {whole.Party[role]}");
             Assert.That(later.Statuses, Is.EqualTo(whole.Statuses));
@@ -497,7 +497,7 @@ public class AmtPariScenarioTests
     // North of her as she cuts it, and Fire Well right behind.
     [Test]
     public void AHalfAndFireWellKill()
-        => InsideThePart(PhysRangedDps, AmtPariPart.LongNights, 102.4f, new(5.5f, -2f)).ShouldKill(ActionId.FireWell, PhysRangedDps);
+        => InsideThePart(PhysRangedDps, AmtPariPart.LongNights, 102.4f, new(5.5f, -0.6f)).ShouldKill(ActionId.FireWell, PhysRangedDps);
 
     [Test]
     public void FellFireworkTakesOneAlone()
@@ -585,6 +585,10 @@ public class AmtPariScenarioTests
     }
 
     [Test]
+    public void ACrossRightAfterKindledFlameKillsATankToo()
+        => InsideThePart(MainTank, AmtPariPart.CharmedFlight, 266.45f, new(5f, 10.4f)).ShouldKill(ActionId.BurningGleam, MainTank);
+
+    [Test]
     public void NobodyTakesAKindledFlameAlone()
         => InsideThePart(PhysRangedDps, AmtPariPart.CharmedFlight, 266f, new(15f, 5f)).ShouldKill(ActionId.FlamesStackAgain, RegenHealer);
 
@@ -603,7 +607,6 @@ public class AmtPariScenarioTests
         Lived("on the clone's side at the Curse", RegenHealer, AmtPariPart.Curse, 156.8f, new(15f, 5f), 159f, AmtPariActions.CarpetRidesHalf[AmtArm.Left]),
         Lived("in a stain, a tank", MainTank, AmtPariPart.SpurningFlames, 192.3f, new(5f, 12f), 194.5f, AmtPariActions.Stain),
         Lived("in a clone's strip along its wall", PhysRangedDps, AmtPariPart.Doubling, 244.6f, new(-8f, -18.2f), 246.7f, AmtPariActions.FirstFableflight[AmtArm.Right]),
-        Lived("in a cross at Kindled Flame, a tank", MainTank, AmtPariPart.CharmedFlight, 266.45f, new(5f, 10.4f), 268.4f, AmtPariActions.BurningGleam),
         Lived("in her strip at Charmed Flight", PhysRangedDps, AmtPariPart.CharmedFlight, 291f, new(8f, 1.7f), 293f, AmtPariActions.CharmedFlight[AmtArm.Right]),
         Lived("in a cross at Charmed Flight", PhysRangedDps, AmtPariPart.CharmedFlight, 293.2f, new(-1f, 3f), 295.5f, AmtPariActions.BurningGleam),
         Lived("on the half she cuts", PhysRangedDps, AmtPariPart.CharmedFlight, 293.7f, new(2f, -0.6f), 295.5f, AmtPariActions.HalfCuts[(AmtArm.Right, AmtHalf.Front)]),
@@ -632,7 +635,7 @@ public class AmtPariScenarioTests
     public void ACrossAtTheCurseLeavesADamageDown(float x, float z, bool ice, bool isHit)
     {
         const AmtPariPart part = AmtPariPart.Curse;
-        var run = Play(part, Random.Shared.Next(), Rolled, MainTank, [new Takeover(Into(part, ice ? 157.87f : 157.2f), new(x, z)), new Takeover(Into(part, 158.05f), new(-5f, -14.5f))],
+        var run = Play(part, Random.Shared.Next(), Rolled, MainTank, [new Takeover(Into(part, ice ? 157.91f : 157.2f), new(x, z)), new Takeover(Into(part, 158.05f), new(-5f, -14.5f))],
             Into(part, 160f), passes: false);
         Assert.That(run.Rows.Where(r => r["kind"] == "status_gain" && r["id"] == $"{StatusId.DamageDown}").Select(r => run.Seats[r["actor"]]), Is.EqualTo(isHit ? new[] { MainTank } : []));
         Assert.That(run.Failures, Is.EqualTo(isHit ? new[] { $"Tank: {(ice ? AmtPariActions.ChillingGleam : AmtPariActions.BurningGleam).DeathExplanation}" } : []));

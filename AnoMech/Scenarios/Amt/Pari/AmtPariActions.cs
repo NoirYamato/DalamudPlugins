@@ -105,9 +105,11 @@ public static class AmtPariActions
 
     // -- Half the floor --
 
+    // The cast goes the way it burns, not the way she faces, which she keeps.
     private static EnemyAction HalfCut(uint actionId, AmtHalf half) => new(actionId)
     {
-        Area = new() { Size = MathF.PI / 2f, Rotation = half == AmtHalf.Front ? 0f : MathF.PI },
+        Cast = new() { Rotation = half == AmtHalf.Front ? 0f : MathF.PI },
+        Area = new() { Size = MathF.PI / 2f },
         Effects = [.. AMistake, LeavesVulnerable],
         Timing = new() { ImpactDelay = 0.49f },
         DeathExplanation = "the sign over whoever cuts shows which half burns, in front of it or behind it; she faces north, south, north and south for hers",

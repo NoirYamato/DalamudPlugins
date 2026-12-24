@@ -150,7 +150,7 @@ public sealed partial class AmtPariScenario
             Pari?.TurnTo(AmtPariPlaces.North);
             Pari?.Cast(AmtPariActions.CharmedFlight[state.CharmedArm]);
         });
-        Baubles(come: 275.7f, state.Baubles.Zip(CharmedLit, CharmedBars).Select(set => (set.First, set.Second, set.Third)).ToList());
+        Baubles(come: 275.5f, state.Baubles.Zip(CharmedLit, CharmedBars).Select(set => (set.First, set.Second, set.Third)).ToList());
         SheGlows(292.35f, 303.54f, state.CharmedArm);
         HerCuts(state.CharmedArm, state.CharmedNights, CharmedShow, CharmedCut);
     }
