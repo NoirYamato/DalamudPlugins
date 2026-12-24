@@ -73,6 +73,7 @@ public sealed class AssZelessGahScenario : IScenario, IStartsFromAPart
 
         world.Events.Add(0f, Follow);
         ShowOfStrength(10.90f);
+        clock.Since(TheEdgeBurnsAt, () => world.Map.AddEffect(MapEffect.EdgeBurns, MapEffect.Edge));
 
         Bar(24.10f, ActionId.InfernBrand);
         BallsOfFire(come: 28.4f, turn: 36.0f, carried: 47.4f, burst: 47.64f);
@@ -479,12 +480,13 @@ public sealed class AssZelessGahScenario : IScenario, IStartsFromAPart
     // -- The fire round the floor --
 
     private const float BurnsOutOfTheFireFor = 15f;
+    private const float TheEdgeBurnsAt = 16.4f;
 
     private void TheEdge()
     {
         foreach (var member in world.Party.ActiveMembers().ToList())
         {
-            var outside = AssZone.ZelessGahsRoom.Arena.IsOutside(member.Position);
+            var outside = clock.Now >= TheEdgeBurnsAt && AssZone.ZelessGahsRoom.Arena.IsOutside(member.Position);
             if (outside == member.HasStatus(StatusId.BurnsInTheFire)) continue;
             if (outside)
             {

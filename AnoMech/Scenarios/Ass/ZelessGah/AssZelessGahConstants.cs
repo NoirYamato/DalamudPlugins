@@ -113,6 +113,13 @@ public static class AssZelessGahConstants
         public const uint TankBuster = 230;
     }
 
+    // UNVERIFIED, as are when it is sent and that it rests at 1 before.
+    public static class MapEffect
+    {
+        public const byte Edge = 2;
+        public const uint EdgeBurns = 0x00080004;
+    }
+
     public static class Geometry
     {
         public const float WestWall = -15f, EastWall = 15f, NorthWall = -20f, SouthWall = 20f;

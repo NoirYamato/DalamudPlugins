@@ -102,6 +102,13 @@ public static class AssSilkieConstants
         public const ushort Puff = 216;
     }
 
+    // UNVERIFIED, as is when it is sent.
+    public static class MapEffect
+    {
+        public const byte Edge = 1;
+        public const uint EdgeShows = 0x00020001;
+    }
+
     public static class Geometry
     {
         public const float DonutReaches = 5f;

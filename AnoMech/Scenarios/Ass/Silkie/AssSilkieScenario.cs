@@ -71,6 +71,7 @@ public sealed class AssSilkieScenario : IScenario, IStartsFromAPart
 
         world.Events.Add(0f, state.StartsWith is AssSilkiePart.FirstPuffs or AssSilkiePart.LastTethers ? StandStill : Follow);
         Suds(9.00f, AssSuds.Yellow);
+        clock.Since(TheEdgeShowsAt, () => world.Map.AddEffect(MapEffect.EdgeShows, MapEffect.Edge));
         SoapsUp(14.12f);
         DustBluster(24.30f);
         StandAt(30.0f, InTheMiddle);
@@ -394,13 +395,14 @@ public sealed class AssSilkieScenario : IScenario, IStartsFromAPart
     }
 
     private const float BleedsOnOffTheEdgeFor = 15f;
+    private const float TheEdgeShowsAt = 15.5f;
 
     // The purple border bleeds whoever stands on it, and for a while after.
     private void TheEdge()
     {
         foreach (var member in world.Party.ActiveMembers().ToList())
         {
-            var outside = AssZone.SilkiesRoom.Arena.IsOutside(member.Position);
+            var outside = clock.Now >= TheEdgeShowsAt && AssZone.SilkiesRoom.Arena.IsOutside(member.Position);
             if (outside == member.HasStatus(StatusId.BleedingOnTheEdge)) continue;
             if (outside)
             {

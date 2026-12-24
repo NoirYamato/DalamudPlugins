@@ -49,8 +49,8 @@ public sealed class WalkPlan
     private readonly float[][] cost;
     private readonly List<(int X, int Z, float Far)> ways = [];
 
-    // `wish` is what a spot costs once all is over, in yalms walked.
-    public WalkPlan(IReadOnlyList<Danger> dangers, IArenaShape arena, float reach, float start, Func<Vector2, float> wish)
+    // `wish` is what a spot costs once all is over, and `rather` what each second on it costs meanwhile, both in yalms walked.
+    public WalkPlan(IReadOnlyList<Danger> dangers, IArenaShape arena, float reach, float start, Func<Vector2, float> wish, Func<Vector2, float>? rather = null)
     {
         this.dangers = dangers.Where(danger => danger.At >= start).ToList();
         this.start = start;
@@ -62,7 +62,7 @@ public sealed class WalkPlan
         for (var x = -2; x <= 2; x++)
             for (var z = -2; z <= 2; z++)
                 if (new Vector2(x, z).Length() * Cell <= Speed * StepLasts) ways.Add((x, z, new Vector2(x, z).Length() * Cell));
-        Work(wish);
+        Work(wish, rather);
     }
 
     private static bool OnTheFloor(IArenaShape arena, Vector2 spot)
@@ -75,8 +75,9 @@ public sealed class WalkPlan
 
     private float At(int step) => start + step * StepLasts;
 
-    private void Work(Func<Vector2, float> wish)
+    private void Work(Func<Vector2, float> wish, Func<Vector2, float>? rather)
     {
+        var standing = rather is null ? null : Enumerable.Range(0, floor.Length).Select(cell => rather(Spot(cell)) * StepLasts * AYalm).ToArray();
         var after = new float[floor.Length];
         for (var cell = 0; cell < after.Length; cell++) after[cell] = floor[cell] ? wish(Spot(cell)) * AYalm : float.PositiveInfinity;
         cost[steps] = after;
@@ -85,6 +86,8 @@ public sealed class WalkPlan
             var here = step == steps ? after : Walked(cost[step + 1]);
             foreach (var danger in dangers)
                 if (MathF.Abs(danger.At - At(step)) < StepLasts) Add(here, danger);
+            if (standing is not null)
+                for (var cell = 0; cell < here.Length; cell++) here[cell] += standing[cell];
             cost[step] = here;
         }
     }

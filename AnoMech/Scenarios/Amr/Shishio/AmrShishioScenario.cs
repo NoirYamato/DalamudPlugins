@@ -66,6 +66,7 @@ public sealed class AmrShishioScenario : IScenario, IStartsFromAPart
 
         world.Events.Add(0f, state.StartsWith is AmrShishioPart.Pull or AmrShishioPart.NoblePursuit or AmrShishioPart.Ghosts ? Follow : StandStill);
         Enkyo(7.00f);
+        clock.Since(12.5f, () => world.Map.AddEffect(MapEffect.EdgeShows, MapEffect.Edge));
 
         WarpTo(14.12f, InTheMiddle, swingsAgainAt: 40.6f);
         Revel(16.47f, state.FirstClouds);

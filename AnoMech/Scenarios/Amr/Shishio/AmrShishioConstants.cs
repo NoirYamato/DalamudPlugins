@@ -92,9 +92,11 @@ public static class AmrShishioConstants
         public const ushort HauntingThrall = 1;
     }
 
-    // The floor is round from Stormcloud Summons on, then square again.
+    // The floor is round from Stormcloud Summons on, then square again. UNVERIFIED: the edge, and when it is sent.
     public static class MapEffect
     {
+        public const byte Edge = 0x35;
+        public const uint EdgeShows = 0x00020001;
         public const byte Floor = 0x34;
         public const uint Round = 0x00020001;
         public const uint Square = 0x00080004;

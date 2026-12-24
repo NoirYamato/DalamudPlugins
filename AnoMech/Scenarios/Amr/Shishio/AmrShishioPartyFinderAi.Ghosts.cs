@@ -40,7 +40,6 @@ public abstract partial class AmrShishioPartyFinderAi
 
     private sealed record Seen(Vector2 Player, Vector2 Ghost);
 
-    internal static Action<string>? Say;
     private readonly Dictionary<PartyRole, Leg[]> routes = [];
     private readonly Dictionary<PartyRole, Vector2> ends = [];
 
@@ -93,7 +92,6 @@ public abstract partial class AmrShishioPartyFinderAi
                 (routes[role], walks[role]) = (route, walk);
             }
         }
-        foreach (var role in bots) Say?.Invoke($"PLAN {clock.Now:F1} {role} at {seen[role].Player:F1} ghost {seen[role].Ghost:F1} cost {CostsNow(role):F0} end {EndOf(role):F1} walk {string.Join(" | ", walks[role].AtReishos.Where(r => r is not null).Select(r => $"{r!.Player:F1} {r.Ghost:F1}"))}");
 
         float CostsNow(PartyRole role) => routes.ContainsKey(role) ? Costs(walks[role], OthersThan(role), EndOf(role)) : float.PositiveInfinity;
         List<Walked> OthersThan(PartyRole role) => walks.Where(walk => walk.Key != role).Select(walk => walk.Value).ToList();

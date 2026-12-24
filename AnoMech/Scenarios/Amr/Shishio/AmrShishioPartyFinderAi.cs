@@ -23,7 +23,7 @@ public abstract partial class AmrShishioPartyFinderAi : IScenarioAi<AmrShishioSt
 
     private const float LooksEvery = 0.25f;
     private const float TakesNoticeAfter = 0.4f;
-    private const float WaitsForLines = 11.5f;
+    private const float WaitsForLines = 10f, NearTheWall = 12f;
     private const float StacksOut = 10.7f;
     private const float In = 6.3f, Out = 17.5f;
     private const float CloseTogether = 0.5f;
@@ -142,7 +142,8 @@ public abstract partial class AmrShishioPartyFinderAi : IScenarioAi<AmrShishioSt
             for (; aimsSeen < State.Aims.Count; aimsSeen++)
                 known.Add(Danger.Lane(State.Aims[aimsSeen].At, State.Aims[aimsSeen].From, State.Aims[aimsSeen].Wide));
             if (known.RemoveAll(danger => danger.At < clock.Now) >= 0)
-                plan = new WalkPlan(known, new CircleArena(Geometry.Wall), Geometry.Wall, clock.Now, spot => MathF.Abs(spot.Length() - WaitsForLines) * 0.3f);
+                plan = new WalkPlan(known, new CircleArena(Geometry.Wall), Geometry.Wall, clock.Now,
+                    wish: spot => MathF.Abs(spot.Length() - WaitsForLines) * 0.3f, rather: spot => MathF.Max(0f, spot.Length() - NearTheWall));
             EveryBotRuns(plan!);
         });
     }

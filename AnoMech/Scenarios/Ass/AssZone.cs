@@ -1,6 +1,8 @@
+using System.Collections.Generic;
 using System.Numerics;
 using AnoMech.Core.Game;
 using AnoMech.Core.Map;
+using AnoMech.Scenarios.Ass.ZelessGah;
 
 namespace AnoMech.Scenarios.Ass;
 
@@ -66,5 +68,5 @@ public static class AssZone
         ],
     };
 
-    public static readonly IPhase ZelessGah = new Phase(ZelessGahsRoom, "", 2, 936);
+    public static readonly IPhase ZelessGah = new Phase(ZelessGahsRoom, "", 2, 936, arenaMapEffectOverrides: new Dictionary<byte, ushort> { [AssZelessGahConstants.MapEffect.Edge] = 1 });
 }

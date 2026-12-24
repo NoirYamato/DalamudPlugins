@@ -24,6 +24,12 @@ public sealed class PhaseClock(EventScheduler events, float startsAt = 0f, float
         if (Plays(time)) events.Add(time - Now, action, file, line);
     }
 
+    // What stays from `time` on: at once in a run that starts later.
+    public void Since(float time, Action action, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
+    {
+        if (time < endsAt) events.Add(MathF.Max(time, startsAt) - Now, action, file, line);
+    }
+
     // `action` again and again from one time to the other, `every` seconds apart.
     public void Every(float every, float from, float until, Action action, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
