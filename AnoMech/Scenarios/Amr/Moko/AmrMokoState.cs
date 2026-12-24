@@ -19,7 +19,7 @@ public sealed class AmrMokoState
     public static readonly IReadOnlyList<AmrBlade> TwinsSecondBlades = [AmrBlade.Right, AmrBlade.Back, AmrBlade.Left];
     public static readonly IReadOnlyList<AmrBlade> SoldiersBlades = [AmrBlade.Right, AmrBlade.Left];
 
-    private const int CutsATriple = 3, TriplesInTheFight = 4;
+    private const int CutsATriple = 3, TriplesInTheFight = 4, TriplesBeforeTheTwins = 2;
 
     public AmrMokoPart StartsWith { get; }
     public float StartsAt { get; }
@@ -46,14 +46,15 @@ public sealed class AmrMokoState
     // The run's own, for the strat to look at: him, and each tethered player's shadow while it is up.
     internal SimEnemy? Moko { get; set; }
     internal Dictionary<PartyRole, SimEnemy> Shadows { get; } = [];
+    // On the fight's clock, and known only as he or a set of shadows jumps: when the bar of their first cut runs out.
+    internal float FirstCutLandsAt { get; set; }
 
     public AmrMokoState(Rng rng, SimParty party, AmrMokoStateOverrides overrides)
     {
         StartsWith = overrides.Part;
         StartsAt = AmrMokoParts.FightClock(StartsWith);
 
-        Triples = Enumerable.Range(0, TriplesInTheFight)
-            .Select(_ => Enumerable.Range(0, CutsATriple).Select(_ => new AmrCut((AmrForm)rng.Next(2), (AmrBlade)rng.Next(4))).ToList())
+        Triples = Enumerable.Range(0, TriplesInTheFight).Select(triple => ATriple(everyBladeOnce: triple < TriplesBeforeTheTwins, rng))
             .Select(rolled => overrides.EveryTriple ?? rolled).ToList();
 
         var fleetingAt = party.Seats.Roles[rng.Next(party.Seats.Roles.Count)];
@@ -86,6 +87,16 @@ public sealed class AmrMokoState
         var stand = Shuffled<Vector2>([new(-Geometry.ShadowsStandOut, 0f), new(Geometry.ShadowsStandOut, 0f), new(0f, -Geometry.ShadowsStandOut), new(0f, Geometry.ShadowsStandOut)], rng);
         var second = OneOfEachHalf(SoldiersBlades, overrides.SoldierBlades, party, rng);
         Soldiers = second.OrderBy(held => held.Key).Select((held, at) => new AmrTwin(stand[at], held.Key, held.Value)).ToList();
+    }
+
+    // Never three of one form, nor the first cut's blade again in the second; the third repeats neither in the early ones alone.
+    private static List<AmrCut> ATriple(bool everyBladeOnce, Rng rng)
+    {
+        var blades = Shuffled(Enum.GetValues<AmrBlade>(), rng);
+        var anyBlade = (AmrBlade)rng.Next(4);
+        if (!everyBladeOnce) blades[CutsATriple - 1] = anyBlade;
+        var mixed = 1 + rng.Next((1 << CutsATriple) - 2);
+        return Enumerable.Range(0, CutsATriple).Select(cut => new AmrCut((AmrForm)(mixed >> cut & 1), blades[cut])).ToList();
     }
 
     private static T? Pick<T>(PerRoleSetting<T> setting, SimParty party, PartyRole role) where T : struct, Enum

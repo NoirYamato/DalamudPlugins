@@ -42,6 +42,7 @@ public static class AmrMokoConstants
         public const uint UnboundSpirit = 34284;
         public const uint AzureCoil = 34285;
         public const uint TwinsFirstCut = 34297;
+        public const uint TouchingShadowsRelease = 34301;
         public const uint IronRain = 34302;
         public const uint IronStorm = 34303;
         public const uint ScarletAuspice = 34304;
@@ -106,6 +107,7 @@ public static class AmrMokoConstants
 
     public static class TetherId
     {
+        public const ushort ShadowsTouch = 1;
         public const ushort RatAndMouse = 17;
     }
 
@@ -134,6 +136,8 @@ public static class AmrMokoConstants
         public const float ShadowsStandOut = 8f;
         public const float HeLandsBehind = 3f;
         public const float AShadowLandsBehind = 1f;
+        public const float ShadowsTouchWithin = 6f;
+        public const float WallsStandOut = 20f;
         public const float ArchersAimAt = 13f;
     }
 }

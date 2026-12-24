@@ -25,15 +25,14 @@ public static class AmrMokoActions
     private const float AfterTheBar = CastSpec.ActionEffectOffset;
     private const float CutsCover = MathF.PI * 3f / 4f;
 
-    // UNVERIFIED: that two of these at once kill in Savage.
     private static readonly VulnSpec OnTheStruck = VulnerableTo(StatusId.JustStruck).VulnerableTo(StatusId.MagicVulnerabilityUp);
 
     private static readonly IEnemyActionEffect Strikes = ApplyStatus(StatusId.JustStruck, 0.5f);
 
     private static readonly IEnemyActionEffect DamageDown = ApplyStatus(StatusId.DamageDown, DamageDownLasts, atImpact: true, amplitude: -10);
 
-    // One is lived through, a second in the same moment is not.
-    private static readonly IEnemyActionEffect[] AMistake = [Damage(OnTheStruck), Strikes, DamageDown];
+    // One is lived through, a second in the same moment only by a tank (UNVERIFIED in Savage).
+    private static readonly IEnemyActionEffect[] AMistake = [Damage(OnTheStruck), On(new WhoeverIsNoTank(), Strikes), DamageDown];
 
     public static readonly EnemyAction Attack = new(ActionId.Attack)
     {
@@ -43,15 +42,17 @@ public static class AmrMokoActions
         DeathExplanation = "Moko's swing goes at whoever he is on; the tank has to be up",
     };
 
-    private static EnemyAction Raidwide(uint actionId) => new(actionId)
+    private static EnemyAction Raidwide(uint actionId, float shows) => new(actionId)
     {
         Cast = new() { AnimationLock = 1.1f },
         Effects = [Damage()],
-        Timing = new() { ImpactDelay = AfterTheBar + 0.9f },
+        Timing = new() { ImpactDelay = AfterTheBar + shows },
     };
 
-    public static readonly EnemyAction KenkiRelease = Raidwide(ActionId.KenkiRelease);
-    public static readonly EnemyAction MoonlessNight = Raidwide(ActionId.MoonlessNight);
+    private const float KenkiReleaseShowsAfter = 2.2f;
+
+    public static readonly EnemyAction KenkiRelease = Raidwide(ActionId.KenkiRelease, KenkiReleaseShowsAfter);
+    public static readonly EnemyAction MoonlessNight = Raidwide(ActionId.MoonlessNight, 1.0f);
 
     public static readonly EnemyAction LateralSlice = new(ActionId.LateralSlice)
     {
@@ -128,6 +129,15 @@ public static class AmrMokoActions
         [AmrBlade.Left] = Cut(34510, AmrBlade.Left) with { DeathExplanation = TwinRule },
     };
 
+    // UNVERIFIED at Shadow-twin, where only the tether between the two was seen.
+    public static readonly EnemyAction TouchingShadowsRelease = new(ActionId.TouchingShadowsRelease)
+    {
+        Cast = new() { AnimationLock = 1.1f },
+        Effects = [Damage(InstantDeath)],
+        Timing = new() { ImpactDelay = AfterTheBar + KenkiReleaseShowsAfter },
+        DeathExplanation = "two shadows that land within 6y of each other release their Kenki once they have cut, which kills everyone; stand further apart",
+    };
+
     // -- The floor --
 
     public static readonly EnemyAction ScarletAuspice = new(ActionId.ScarletAuspice)
@@ -148,19 +158,19 @@ public static class AmrMokoActions
     };
 
     // A line runs both ways from its middle.
-    private static EnemyAction Line(uint actionId, float wide, string rule) => new(actionId)
+    private static EnemyAction Line(uint actionId, float wide, float shows, string rule) => new(actionId)
     {
         Area = new() { AdjustTargets = new WhoeverStands((_, right) => MathF.Abs(right) <= wide / 2f) },
         Effects = AMistake,
-        Timing = new() { ImpactDelay = AfterTheBar + 0.6f },
+        Timing = new() { ImpactDelay = AfterTheBar + shows },
         DeathExplanation = rule,
     };
 
-    public static readonly EnemyAction BoundlessScarlet = Line(ActionId.BoundlessScarlet, Geometry.LineIsWide, "in one of Boundless Scarlet's four lines");
-    public static readonly EnemyAction Explosion = Line(ActionId.Explosion, Geometry.ExplosionIsWide,
+    public static readonly EnemyAction BoundlessScarlet = Line(ActionId.BoundlessScarlet, Geometry.LineIsWide, 0.6f, "in one of Boundless Scarlet's four lines");
+    public static readonly EnemyAction Explosion = Line(ActionId.Explosion, Geometry.ExplosionIsWide, 0.2f,
         "an orange line that glows explodes 15y to either side; stand in the corner both of a pair leave");
-    public static readonly EnemyAction BoundlessAzure = Line(ActionId.BoundlessAzure, Geometry.LineIsWide, "in one of Boundless Azure's four lines");
-    public static readonly EnemyAction Upwell = Line(ActionId.Upwell, Geometry.LineIsWide, "in a blue line as it welled up");
+    public static readonly EnemyAction BoundlessAzure = Line(ActionId.BoundlessAzure, Geometry.LineIsWide, 0.6f, "in one of Boundless Azure's four lines");
+    public static readonly EnemyAction Upwell = Line(ActionId.Upwell, Geometry.LineIsWide, 0.2f, "in a blue line as it welled up");
 
     // Its caster stands on the wave's inner edge, facing along it with the outside to its right.
     public static readonly EnemyAction UpwellsWave = new(ActionId.UpwellsWave)
@@ -208,9 +218,9 @@ public static class AmrMokoActions
         DeathExplanation = "Clearout sweeps half a circle 27y round each claw three times; what is left is a lens at the two walls between them",
     };
 
-    public static readonly EnemyAction Clearout = ClawsReach(ActionId.Clearout, AfterTheBar + 0.6f);
-    public static readonly EnemyAction SecondClearout = ClawsReach(ActionId.SecondClearout, 0.6f);
-    public static readonly EnemyAction LastClearout = ClawsReach(ActionId.LastClearout, 0.6f);
+    public static readonly EnemyAction Clearout = ClawsReach(ActionId.Clearout, AfterTheBar + 1.15f);
+    public static readonly EnemyAction SecondClearout = ClawsReach(ActionId.SecondClearout, 1.15f);
+    public static readonly EnemyAction LastClearout = ClawsReach(ActionId.LastClearout, 1.15f);
 
     // -- Soldiers of Death --
 
@@ -232,6 +242,11 @@ public static class AmrMokoActions
         [AmrForm.Orange] = Shot(ActionId.IronRainAgain, AfterTheBar + 0.6f),
         [AmrForm.Blue] = Shot(ActionId.IronStormAgain, AfterTheBar + 0.6f),
     };
+}
+
+internal sealed class WhoeverIsNoTank : ITargetAdjustment
+{
+    public IReadOnlyList<SimCharacter> Adjust(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits) => hits.Where(hit => !DamageCheck.IsTank(hit)).ToList();
 }
 
 // Whom an area hits that its sheet row doesn't describe, by how far ahead of the caster and to its right each stands.

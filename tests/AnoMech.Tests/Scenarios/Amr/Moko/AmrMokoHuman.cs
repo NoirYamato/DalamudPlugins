@@ -80,8 +80,8 @@ internal sealed class AmrMokoHuman
             >= 78f and < 101f => EitherSide,
             >= 101f and < 113f => FirstCorner(at, seen),
             >= 113f and < 121f => Debuff(state.FirstDebuff == AmrDebuff.Flame ? AmrDebuff.Pyre : AmrDebuff.Flame, Across(state.FirstCorner)),
-            >= 147.6f and < 161.1f => AtTheShadows(state.Twins[0], at, seen, edgeShows: 149.6f, jump: 155.57f, cutsAgain: 157.95f),
-            >= 168.2f and < 181.7f => AtTheShadows(state.Twins[1], at, seen, edgeShows: 170.2f, jump: 176.40f, cutsAgain: 178.7f),
+            >= 147.6f and < 161.4f => AtTheShadows(state.Twins[0], at, seen, edgeShows: 149.4f, jump: 155.57f),
+            >= 168.2f and < 182.2f => AtTheShadows(state.Twins[1], at, seen, edgeShows: 170.05f, jump: 176.40f),
             >= 198.7f and < 204.2f => Aside(Vector2.Normalize(Quarter) * 3.4f),
             >= 204.2f and < 213.9f => EitherSide,
             >= 213.9f and < 239.5f => BetweenTheWaves(at, seen),
@@ -121,6 +121,9 @@ internal sealed class AmrMokoHuman
         var side = faces - (int)blade * MathF.PI / 2f;
         return MathF.Cos(MathF.Atan2(toIt.X, toIt.Y) - side) > -MathF.Sqrt(0.5f);
     }
+
+    // The first cut after a jump comes later the farther he or the shadows have to turn, so it goes by what it sees.
+    private bool SawTheFirstCut(float seen) => seen >= state.FirstCutLandsAt + 0.1f;
 
     private static bool Lands(Vector2 at, Vector2 from, float faces, AmrCut cut)
         => Cuts(at, from, faces, cut.Blade) || Vector2.Distance(at, from) <= 6f == (cut.Form == AmrForm.Orange);
@@ -203,7 +206,7 @@ internal sealed class AmrMokoHuman
             var looks = Rotation(way) + (int)state.FleetingBlade * MathF.PI / 2f;
             return new Aim(way * 24.3f, looks);
         }
-        if (seen < 111.3f)
+        if (!SawTheFirstCut(seen))
         {
             var (him, faces) = (Flat(Him.Position), Him.Rotation);
             if (Vector2.Dot(him, way) < 10f) return at;
@@ -262,7 +265,7 @@ internal sealed class AmrMokoHuman
         return Vector2.Distance(at, claw) <= 27f || Vector2.Distance(at, -claw) <= 27f;
     }
 
-    private Aim AtTheShadows(AmrTwins twins, Vector2 at, float seen, float edgeShows, float jump, float cutsAgain)
+    private Aim AtTheShadows(AmrTwins twins, Vector2 at, float seen, float edgeShows, float jump)
     {
         var wall = MyWall(twins);
         var tethered = IsTethered(twins, play.Seat);
@@ -280,11 +283,11 @@ internal sealed class AmrMokoHuman
         }
 
         var mine = twins.Shadows.Select(twin => (Twin: twin, Shadow: state.Shadows.GetValueOrDefault(twin.On)))
-            .Where(one => one.Shadow is not null).MaxBy(one => Vector2.Dot(Flat(one.Shadow!.Position), wall));
+            .Where(one => one.Shadow is not null).OrderByDescending(one => Vector2.Dot(Flat(one.Shadow!.Position), wall)).FirstOrDefault();
         if (mine.Shadow is not { } shadow || Vector2.Dot(Flat(shadow.Position), wall) < 9f) return at;
         var (from, faces) = (Flat(shadow.Position), shadow.Rotation);
         // Whoever is bound has seen the second blade long since, and walks the moment it can.
-        var first = tethered ? seen < cutsAgain : clock.Now < cutsAgain;
+        var first = !SawTheFirstCut(tethered ? seen : clock.Now);
         var blade = first ? AmrBlade.Front : mine.Twin.SecondBlade;
         var room = first ? 1.2f : 0.9f;
         return Once($"shadow {jump} {first}", () => Nearest(first ? at : from, from, 6f, room, spot => !Cuts(spot, from, faces, blade, 23f) && !ClawsReach(spot, twins.Claws)));
@@ -400,8 +403,8 @@ internal sealed class AmrMokoHuman
         if (seen < 282f) return Aside(wall * 16.5f, atMost: 0.5f);
         var toTheRight = new Vector2(-wall.Y, wall.X);
         var away = state.Soldiers.Single(twin => twin.On == play.Seat).SecondBlade == AmrBlade.Right ? -toTheRight : toTheRight;
-        if (seen < 288.03f) return new Aim(wall * 19.1f + away * 3.9f, Rotation(away));
-        return seen < 290.55f ? wall * 18.8f + away * 0.3f : wall * 12.6f + away * 0.4f;
+        if (seen < 288.03f) return new Aim(wall * 19.1f + away * 4.5f, Rotation(away));
+        return !SawTheFirstCut(seen) ? wall * 18.8f + away * 0.3f : wall * 12.6f + away * 0.4f;
     }
 
     // ---- walking

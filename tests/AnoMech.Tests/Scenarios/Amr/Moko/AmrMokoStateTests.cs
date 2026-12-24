@@ -107,6 +107,28 @@ public class AmrMokoStateTests
         });
     }
 
+    // Which three cuts a Triple Kasumi-giri can be made of.
+    [Test]
+    public void EveryTripleIsOneTheFightCanMake()
+    {
+        var rolled = Roll(3000);
+        var (early, late) = (rolled.SelectMany(s => s.Triples.Take(2)).ToList(), rolled.SelectMany(s => s.Triples.Skip(2)).ToList());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(early.Concat(late).Select(Forms).Distinct(), Is.EquivalentTo(new[] { "OOB", "OBO", "BOO", "OBB", "BOB", "BBO" }));
+            Assert.That(early.Concat(late).CountBy(Forms).Select(one => one.Value), Has.All.EqualTo(2000).Within(10).Percent);
+            Assert.That(early.Select(Blades).Distinct().Count(), Is.EqualTo(24), "three different blades, in any order");
+            Assert.That(early, Has.All.Matches<IReadOnlyList<AmrCut>>(triple => triple.DistinctBy(cut => cut.Blade).Count() == 3));
+            Assert.That(late.Select(Blades).Distinct().Count(), Is.EqualTo(48), "never the first one again, and then any");
+            Assert.That(late, Has.All.Matches<IReadOnlyList<AmrCut>>(triple => triple[0].Blade != triple[1].Blade));
+            Assert.That(late.CountBy(Blades).Select(one => one.Value), Has.All.EqualTo(125).Within(45).Percent);
+        });
+
+        static string Forms(IReadOnlyList<AmrCut> triple) => string.Concat(triple.Select(cut => $"{cut.Form}"[0]));
+        static string Blades(IReadOnlyList<AmrCut> triple) => string.Join(" ", triple.Select(cut => cut.Blade));
+    }
+
     // One in the middle, always orange, and one in each corner, the one blue: an archer by the east or the west wall shoots the far
     // corner on its own row, one by the north or the south wall the corner it stands beside.
     [Test]

@@ -20,15 +20,15 @@ public abstract partial class AmrMokoPartyFinderAi
 
     protected static bool IsTethered(AmrTwins twins, PartyRole role) => twins.Shadows.Any(twin => twin.On == role);
 
-    private void ShadowTwin(AmrTwins twins, float clawsShow, float edgeShows, float jump, float secondCut)
+    private void ShadowTwin(AmrTwins twins, float clawsShow, float edgeShows, float jump, float lastSweep)
     {
         moves.Move(clawsShow + 1.0f, () => Gathered(role => SafeWall(twins, role) * (IsTethered(twins, role) ? 16.5f : 14f)));
         moves.Move(edgeShows + 1.0f, () => Gathered(role => BeforeTheShadowsJump(twins, role)), jitter: 0f);
         TurnBots(jump - 2.4f, role => FacingForTheShadow(twins, role));
         TurnBots(jump - 0.5f, role => FacingForTheShadow(twins, role));
-        Look(jump + 0.45f, jump + 1.7f, () => Gathered(role => IsTethered(twins, role) ? BehindTheirShadow(twins, role) : null));
-        Look(jump + 2.45f, jump + 4.45f, () => Gathered(role => ClearOfTheSecondCut(twins, role, clawsReachIn: true)));
-        Look(jump + 4.7f, secondCut - 0.1f, () => Gathered(role => ClearOfTheSecondCut(twins, role, clawsReachIn: false)));
+        clock.Add(jump + AJumperHasLandedAfter, () => looks.Send(Gathered(role => IsTethered(twins, role) ? BehindTheirShadow(twins, role) : null)));
+        OnceTheFirstCutLands(jump, () => Look(clock.Now, lastSweep, () => Gathered(role => ClearOfTheSecondCut(twins, role, clawsReachIn: true))));
+        Look(lastSweep + 0.05f, lastSweep + 0.35f, () => Gathered(role => ClearOfTheSecondCut(twins, role, clawsReachIn: false)));
     }
 
     private Vector2 BeforeTheShadowsJump(AmrTwins twins, PartyRole role) => SafeWall(twins, role) * (twins.Edge, IsTethered(twins, role)) switch
