@@ -35,7 +35,7 @@ public static class DsrP4Actions
     {
         Effects = [Damage(TankBuster)],
         Timing = new() { ImpactDelay = 0.80f },
-        DeathExplanation = "an eye's swing at someone who is no tank",
+        DeathExplanation = DsrActions.SwingPastTheTanks("an eye's"),
     };
 
     public static readonly EnemyAction Resentment = new(P4ActionId.Resentment)
@@ -52,6 +52,7 @@ public static class DsrP4Actions
             ApplyStatus(StatusId.FireResistanceDownII, P4Duration.FireResistanceDown, amplitude: FireResistanceDownBy),
         ],
         Timing = new() { ImpactDelay = 0.84f },
+        DeathExplanation = "a yellow orb takes two red players without a burn; alone, only a tank lives through it",
     };
 
     public static readonly EnemyAction FlareStar = new(P4ActionId.FlareStar)

@@ -51,10 +51,12 @@ public static class SimCharacterDeathExtensions
         // Returns true only when the member actually went down (see Game.Kill):
         // false on a non-party character, an already-dead member, or one that
         // survived via godmode. Gate extra on-death logic on this.
-        // The message is the action's name, with `explanation` after it in parentheses.
+        // The message is the action's name, with `explanation` after it in parentheses; of an action the sheet gives no
+        // name, the explanation alone.
         public bool Die(uint actionId, string? explanation = null)
         {
-            var name = actionId == Environment ? null : Natives.Data.ActionName(actionId);
+            var nameless = Natives.Data.Action(actionId) is not { Name.Length: > 0 };
+            var name = actionId == Environment || (nameless && explanation is not null) ? null : Natives.Data.ActionName(actionId);
             return Kill(c, Message(name, explanation), actionId, statusId: null);
         }
 

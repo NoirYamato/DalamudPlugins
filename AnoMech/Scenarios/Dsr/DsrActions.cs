@@ -30,6 +30,9 @@ public static class DsrActions
 
     internal static readonly VulnSpec ThroughAnInvulnerability = VulnSpec.None with { Protections = TankPresses.InvulnerabilityStatuses };
 
+    // A boss turns on anyone else only once both tanks are down.
+    internal static string SwingPastTheTanks(string whose) => $"{whose} swing goes at whoever is left once both tanks are down, and only a tank lives through it";
+
     // A tank buster that asks `mitigation` only of a player on a tank's job: a human seated as a tank on another has none
     // of its cooldowns.
     internal static Distribution Buster(float mitigation) => new BusterDistribution(mitigation);

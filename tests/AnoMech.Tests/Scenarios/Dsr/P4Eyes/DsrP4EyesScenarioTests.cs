@@ -466,7 +466,7 @@ public class DsrP4EyesScenarioTests
     [Test]
     public void ALoneYellowOrbKillsAllButATank()
     {
-        P4(MeleeDpsA).TeleportAt(RunZero + 21f, new Vector2(-16.5f, 0f)).ShouldKill(P4ActionId.FlareNova, MeleeDpsA).ShouldKillNoOneElse();
+        P4(MeleeDpsA).TeleportAt(RunZero + 21f, new Vector2(-16.5f, 0f)).ShouldKill(P4ActionId.FlareNova, MeleeDpsA).Because("takes two red players").ShouldKillNoOneElse();
 
         float before = 0f, after = 0f;
         var (reasons, run) = Mistakes(MainTank, [new Takeover(RunZero + 21f, new Vector2(16.5f, 0f))], stopAt: 24f, each: (p, now) =>
@@ -480,6 +480,17 @@ public class DsrP4EyesScenarioTests
             Assert.That(reasons, Is.Empty);
             Assert.That(before - after, Is.EqualTo(4f).Within(1f));
         });
+    }
+
+    [Test]
+    public void AnEyesSwingPastTheTanksIsPutDownToTheirDeaths()
+    {
+        var (_, run) = Mistakes(CasterDps, [], stopAt: 14f, each: (p, now) =>
+        {
+            if (now > 10f && p.Member(MainTank)!.IsAlive()) p.DownWithBothTanks();
+        });
+        Assert.That(run.Deaths.Where(death => death.ActionId == P4ActionId.EyesAutoAttack).Select(death => death.Cause),
+            Is.Not.Empty.And.All.Contains("an eye's swing goes at whoever is left once both tanks are down"), run.ToString);
     }
 
     // M1 popped the western yellow orb at about 26.8 and burns until 38.8.

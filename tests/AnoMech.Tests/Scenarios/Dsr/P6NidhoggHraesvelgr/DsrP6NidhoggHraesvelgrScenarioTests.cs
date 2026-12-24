@@ -359,6 +359,17 @@ public class DsrP6NidhoggHraesvelgrScenarioTests
             .Run.WithMitigationChecks().ShouldKillNoOneElse();
     }
 
+    [Test]
+    public void ADragonsSwingPastTheTanksIsPutDownToTheirDeaths()
+    {
+        var run = Broken(CasterDps, Part.WrothFlames, 61.2f, null, stopAt: 68f, probe: p =>
+        {
+            if (p.Crossed(1f)) p.DownWithBothTanks();
+        });
+        Assert.That(run.Deaths.Where(death => death.ActionId is P6ActionId.NidhoggSwing or P6ActionId.HraesvelgrSwing).Select(death => death.Cause),
+            Is.Not.Empty.And.All.Contains("swing goes at whoever is left once both tanks are down"), run.ToString);
+    }
+
     // Only a real one: with God Mode on nobody dies of it.
     [TestCase(false)]
     [TestCase(true)]

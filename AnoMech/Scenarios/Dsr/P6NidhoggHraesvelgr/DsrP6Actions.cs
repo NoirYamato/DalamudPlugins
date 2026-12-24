@@ -25,9 +25,14 @@ public static class DsrP6Actions
         Cast = new() { AnimationLock = 2.1f, FaceTarget = false },
         Effects = [Damage(TankBuster)],
         Timing = new() { ImpactDelay = 0.80f },
+        DeathExplanation = DsrActions.SwingPastTheTanks("Nidhogg's"),
     };
 
-    public static readonly EnemyAction HraesvelgrSwing = NidhoggSwing with { ActionId = P6ActionId.HraesvelgrSwing };
+    public static readonly EnemyAction HraesvelgrSwing = NidhoggSwing with
+    {
+        ActionId = P6ActionId.HraesvelgrSwing,
+        DeathExplanation = DsrActions.SwingPastTheTanks("Hraesvelgr's"),
+    };
 
     public static readonly EnemyAction FlameBreath = new(P6ActionId.FlameBreath)
     {

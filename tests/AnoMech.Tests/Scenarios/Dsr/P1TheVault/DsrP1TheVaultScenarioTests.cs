@@ -448,6 +448,15 @@ public class DsrP1TheVaultScenarioTests
     public void AHealerBesideExecutionsTankDies()
         => Vault(RegenHealer).TeleportAt(68.3f, to: new(10f, 1f)).ShouldKill(P1ActionId.Execution, RegenHealer).ShouldKillNoOneElse();
 
+    // His swing has no name of its own on the sheet.
+    [Test]
+    public void ASwingPastTheTanksIsPutDownToTheirDeaths()
+    {
+        var run = Broken(CasterDps, new Takeover(9f, null), 14f, at: [(9.5f, p => p.DownWithBothTanks())]);
+        Assert.That(run.Deaths.Where(death => death.ActionId is P1ActionId.AdelphelAttack or P1ActionId.GrinnauxAttack).Select(death => death.Cause),
+            Is.Not.Empty.And.All.StartsWith("Ser ").And.All.Contains("swing goes at whoever is left once both tanks are down"), run.ToString);
+    }
+
     [Test]
     public void ATankBesideExecutionsTankIsThrownIntoTheWall()
         => Vault(MainTank).TeleportAt(68.3f, to: new(10f, 1f)).ShouldKill(TheEnvironment, MainTank).Because("thrown into the wall by Execution").ShouldKillNoOneElse();

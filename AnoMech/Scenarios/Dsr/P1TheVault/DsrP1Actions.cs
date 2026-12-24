@@ -19,15 +19,16 @@ public static class DsrP1Actions
     private static readonly float CornerDash = P1Geometry.Wall * MathF.Sqrt(2f);
     private const float DashAcross = P1Geometry.Wall * 2f;
 
-    private static EnemyAction Attack(uint actionId) => new(actionId)
+    private static EnemyAction Attack(uint actionId, string whose) => new(actionId)
     {
         Cast = new() { AnimationLock = 0.1f },
         Effects = [Damage(TankBuster)],
         Timing = new() { ImpactDelay = 0.54f },
+        DeathExplanation = DsrActions.SwingPastTheTanks(whose),
     };
 
-    public static readonly EnemyAction AdelphelAttack = Attack(P1ActionId.AdelphelAttack);
-    public static readonly EnemyAction GrinnauxAttack = Attack(P1ActionId.GrinnauxAttack);
+    public static readonly EnemyAction AdelphelAttack = Attack(P1ActionId.AdelphelAttack, "Ser Adelphel's");
+    public static readonly EnemyAction GrinnauxAttack = Attack(P1ActionId.GrinnauxAttack, "Ser Grinnaux's");
 
     public static readonly EnemyAction HoliestOfHoly = new(P1ActionId.HoliestOfHoly)
     {
