@@ -78,10 +78,10 @@ public sealed class DsrP5WrathOfTheHeavensAi : IScenarioAi<DsrP5WrathOfTheHeaven
 
     private Vector3 SecondPuddleLaneSpot() => RelTowardGrinnaux(SecondPuddleLanePoint());
 
-    private Vector2 SecondPuddleLanePoint() => Compass.Polar(ProteanBearing(state.LiquidHeaven) - 25f, PuddleLaneRadius);
+    private Vector2 SecondPuddleLanePoint() => Compass.Polar(ProteanBearing(state.LiquidHeaven) - 30f, PuddleLaneRadius);
 
     private Vector3 LastPuddleSpot() =>
-        RelTowardGrinnaux(EmptyDimensionGroup + Vector2.Normalize(SecondPuddleLanePoint() - EmptyDimensionGroup) * 11f);
+        RelTowardGrinnaux(EmptyDimensionGroup + Vector2.Normalize(SecondPuddleLanePoint() - EmptyDimensionGroup) * 13f);
 
     private Vector3? EmptyDimensionSpotUnlessBusy(PartyRole role) =>
         role == state.AltarFlare || role == state.LiquidHeaven ? null : EmptyDimensionSpot(role);

@@ -1,9 +1,12 @@
+using System.Numerics;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Dsr.P5WrathOfTheHeavens;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Tests.NegativeRun;
 using ActionId = AnoMech.Scenarios.Dsr.DsrConstants.ActionId;
+using EObjId = AnoMech.Scenarios.Dsr.DsrConstants.EObjId;
 using StatusId = AnoMech.Scenarios.Dsr.DsrConstants.StatusId;
 
 namespace AnoMech.Tests;
@@ -127,6 +130,37 @@ public class DsrP5WrathOfTheHeavensScenarioTests
         => Wrath(MeleeDpsB)
             .FreezeAt(25.4f)
             .ShouldDieOfStatus(StatusId.Burns, MeleeDpsB);
+
+    // From the northernmost cone, whose way back to Grinnaux passes nearest the first two. A puddle burns 6y round it.
+    [Test]
+    public void LiquidHeavensTargetComesBackClearOfItsPuddles()
+    {
+        var nearest = float.PositiveInfinity;
+        foreach (var seed in Enumerable.Range(0, 10))
+        {
+            List<Vector3> puddles = [];
+            ScenarioRun.Execute(typeof(DsrP5WrathOfTheHeavensScenario), 0, seed, new ScenarioRunOptions
+            {
+                PlayerRole = MainTank,
+                StopAt = 31.2f,
+                WriteArtifactsOnFailure = false,
+                Overrides = o =>
+                {
+                    var pins = (DsrP5WrathOfTheHeavensStateOverrides)o;
+                    Pin(pins);
+                    pins.Pick[RegenHealer] = WrathPick.LiquidHeaven;
+                    pins.Pick[MeleeDpsB] = WrathPick.Nothing;
+                },
+                Probe = p =>
+                {
+                    if (p.Crossed(28.5f)) puddles = p.World.Children.OfType<SimEventObject>().Where(o => o.EObjRowId == EObjId.LiquidHeavenPuddle).Select(o => o.Position).ToList();
+                    if (p.Time > 28.95f) nearest = MathF.Min(nearest, puddles.Min(at => Vector3.Distance(at, p.Member(RegenHealer)!.Position)));
+                },
+            });
+            Assert.That(puddles, Has.Count.EqualTo(3));
+        }
+        Assert.That(nearest, Is.GreaterThan(6.5f));
+    }
 
     [Test]
     public void CauterizeTargetStayingPutDies()
