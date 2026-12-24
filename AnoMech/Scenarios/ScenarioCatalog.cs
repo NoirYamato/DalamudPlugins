@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using AnoMech.Scenarios.Aai.Lala;
 using AnoMech.Scenarios.Amr.Gorai;
 using AnoMech.Scenarios.Amr.Moko;
 using AnoMech.Scenarios.Amr.Shishio;
@@ -145,7 +146,7 @@ public sealed class ScenarioCatalog
         new AmrShishioScenario(),
         new AmrGoraiScenario(),
         new AmrMokoScenario(),
-        new LalaRoomScenario(),
+        new AaiLalaScenario(),
         new FinalVerseRoomScenario(),
     ]);
 }

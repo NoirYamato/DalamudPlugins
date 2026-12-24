@@ -240,8 +240,8 @@ change:
   (`Core/Game/Party/PartySeats.cs`) through upstream's roster, party, rolls and strat moves, `RectangleArena`,
   `Scenarios/BossRoom.cs`, the menu by kind and duty and the light Role pick in `MainWindow`, and the move between a
   dungeon's rooms in `RunController`; and their fights, so far Another Sil'dihn Subterrane's Silkie, Gladiator and
-  Zeless Gah (below), in `Scenarios/Ass/`, and Another Mount Rokkon's Shishio, Gorai and Moko
-  (below), in `Scenarios/Amr/`;
+  Zeless Gah (below), in `Scenarios/Ass/`, Another Mount Rokkon's Shishio, Gorai and Moko
+  (below), in `Scenarios/Amr/`, and Another Aloalo Island's Lala (below), in `Scenarios/Aai/`;
 - the spoken lines (below): in upstream's `IInstanceContentDirector` and what stands behind it (`InstanceContentDirector.cs`,
   `InstanceContentDirectorHelper.cs`, `PacketDispatcherPointers.cs`, `MapController.BattleTalk`), a battle talk's
   `BattleTalkStyle` and `NpcYell`, whose print is `NpcYellHelper.cs`; and in multiplayer `BattleTalkPacket`'s style and
@@ -548,14 +548,14 @@ detached worktree.
     17 minutes past the others at 0.5.2.17); keep `[Explicit]` tests out of every bucket, since a filter that selects
     one can run it.
   - The catalog's sunny days are split by family: `catalog-top`, `catalog-dmu`, `catalog-fru`, `catalog-tea`,
-    `catalog-uwu`, `catalog-ucob`, `catalog-dsr`, `catalog-ass` and `catalog-amr`. `catalog-other` is for a family
-    without one, the empty rooms now, so its 0 s leaves it to the rest. TOP's and TEA's phases have a bucket or more for
+    `catalog-uwu`, `catalog-ucob`, `catalog-dsr`, `catalog-ass`, `catalog-amr` and `catalog-aai`. `catalog-other` is for a
+    family without one, the empty room now, so its 0 s leaves it to the rest. TOP's and TEA's phases have a bucket or more for
     each human suite, the Wormhole's included
     (`tea-p3-wormhole-human`), and most have one for their other classes. UWU's tests have `uwu-p4-human` (Ultima's
     human suite), `uwu-human` (the other primals') and `uwu` (every other `Uwu*` class), UCoB's `ucob`, FRU's `fru`
     (upstream's drills' and NoirMech's phases') and DMU's `dmu` (every `Umad*` class). DSR's have `dsr-p1-human` to
     `dsr-p7-human` and `dsr-rewind-human`, a phase's human suite each, and `dsr`, every other `Dsr*` class. ASS's have one for
-    each boss's human suite (`ass-silkie-human` and the like) and `ass`, every other `Ass*` class; AMR's go the same way.
+    each boss's human suite (`ass-silkie-human` and the like) and `ass`, every other `Ass*` class; AMR's and AAI's go the same way.
     The tests that play every fight's scenarios aren't split by fight: `pause`, `peer-parity`, `debug-bot-replay`, and in the
     rest `StratLintTests`, `StartFromTests`, `ShownEnemiesTests`, `FallingBehindTests` and `ResultMarkTests`.
     Upstream's ignored `LinkInterruptionTests` (Merging) fall to the rest too, skipped.
@@ -1004,8 +1004,8 @@ says what it puts in place.
   statuses and stacks, the enemies up, where they stand and what they carry, tethers, the floor).
 - They are TOP P1 Omega, P2 Omega-M and Omega-F, P3 Omega Reconfigured, P5 Run: Dynamis and P6 Alpha Omega (the
   Gauntlet), every DSR phase and its Rewind, every TEA phase (Living Liquid with Limit Cut, BJCC, Alexander Prime,
-  Perfect Alexander), every UWU, UCoB, DMU and FRU phase, ASS's Silkie, Gladiator and Zeless Gah, and AMR's Shishio,
-  Gorai and Moko.
+  Perfect Alexander), every UWU, UCoB, DMU and FRU phase, ASS's Silkie, Gladiator and Zeless Gah, AMR's Shishio,
+  Gorai and Moko, and AAI's Lala.
 - A status carried into a later start runs from when it shows: one an action puts on as its bar releases (a buster's
   vulnerability) from the release (`EnemyAction.ReleasesAfter`), one its hit's effect result shows
   (`atImpact`, UCoB P2's Fire and Ice) from the resolve plus the impact delay. Timed from the hit instead,
@@ -1277,7 +1277,8 @@ helper pool and an arena belong to one room.
   as likely as the next, picks kept), `Core/Game/Ai/AiLooks.cs` (a strat that looks at its spots again and again sends only the
   bots that have somewhere to go), `Core/Game/Ai/ClearFloor.cs` (the nearest spot clear of what is about to go off, for safe
   spots that follow from where things stand), `WalkPlan.cs` beside it (a way past areas that go off one after another, AMR
-  Shishio), `Core/Game/ForcedMarch.cs` (a march the fight makes a player walk; TEA P4's too), `Floor.ToTheWall` (how far a
+  Shishio), `Core/Game/ForcedMarch.cs` (a march the fight makes a player walk; TEA P4's too, and with `atItsPace` a human's
+  client gets nowhere sooner than a bot, AAI Lala), `Floor.ToTheWall` (how far a
   rectangle's wall is) and `Core/EnemyActions/UpToTheTarget.cs` (a charge that stops at its target, DSR's Holy Shield Bash too).
 - `BossRoom.EdgeKills` false is a floor whose edge does less than kill; its fight then plays the edge itself.
 - `Scenarios/EmptyRoom/` is a look at a room before its fight is built: its bosses, a raidwide, a tether, a circle, a cone, a
@@ -1523,6 +1524,45 @@ isn't played.
 - In-game checks owed: the room and its music, his blades and his swords' colours, the shadows, the claws and the archers
   coming and leaving, the lines on the floor and which one glows, the tethers, the katanas of an edge, the jumps, and the
   statuses' icons.
+
+## AAI Lala
+`Scenarios/Aai/Lala/`, "Lala", in `AaiZone.LalasRoom` (territory 1180, floor height -300, 40 by 40 in 25 tiles; seen to open in
+game, its music and look not): the whole fight from the pull to her last Inferno Theorem before the enrage in six parts
+(`AaiLalaParts`, Start from), on the fight's clock from the pull. Savage's ids and timings, the medians of nine public clears.
+Two `Party finder` strats on one base (`AaiLalaPartyFinderAi`, Planar Tactics and Symmetric Surge in its `.Surges.cs`): EU, the
+default, off the "Lumpen Cheat Sheet v1.2" (a picture, no public address known), and NA (https://pastebin.com/RRSG6YAK). They
+part at who stands by the golems at Symmetric Surge alone. Party-only, no solo or multiplayer; the enrage isn't played.
+- A turning sign (`AaiLalaSign`): five quarters end one on with its arrow, three end one against it. Hers turns the quarter
+  Arcane Blight leaves, a player's the side that is Unseen (before Targeted Light) or its march.
+- An Unseen side has to face the orb, or the middle at Targeted Light, within 45 degrees. The other three take a Damage Down.
+- Runs of pulses go tile by tile, two at a time (`AaiLalaRuns`): an Arcane Array's never touch the middle line, and the orbs and
+  cubes on their tiles go off 0.17 s after the pulse that reaches them.
+- Planar Tactics: mines on eight of the nine inner tiles, 1, 2, 2 and 3 to set off by the march, 24 y in 6 s. One too many or one
+  left wipes. Everyone marches at one speed, since the order the mines go in hangs on it: the human's client, which walks a
+  forced approach at 6 y/s, follows a mark that goes at the march's 4 (`atItsPace`). At 6 it reached a mine of the three's first.
+- Spatial Tactics: the orb hits everyone and each cube its cross, 1 to 4 hits to take. One too many is a Damage Down, one left
+  wipes (UNVERIFIED).
+- Symmetric Surge: the pulses and Powerful Light, under each player, leave their tiles blue, which kill 2 s on until 239.0. The
+  stacks are always on both DPS.
+- A mistake that is lived through once gives a Damage Down for 30 s and fails the run, a second in the same moment kills, as at
+  ASS's bosses (`Scenarios/Mistakes.cs`), and so does one with a stack's or Powerful Light's Magic Vulnerability Up still on.
+- The bots look where a player goes: which of the two that set off two mines goes beside the one, which of the four tiles it
+  takes at Symmetric Surge (its partner takes the other of that half), and where it stands for the last stack, where its
+  partner comes to it.
+- UNVERIFIED besides what the code marks: that the duty's track starts with the pull; the tiles' slots (13 to 37, row by row from
+  the north-west), the edge's (38, shown at 11.2, at once in a later start) and all their beats; when the arrows, orbs, cubes and
+  golems come and go; what Strategic Strike asks of a tank; which Massive Explosion is whose; how rarely the last orb goes off a
+  beat early (1 in 12) and that either run has it as often; that the layouts seen are all there are; how Explosive Theorem's
+  spread shows (its row has no omen); that the edge kills; and that she says nothing (no line is known).
+- Tests: `AaiLalaScenarioTests` (every cast and status at its time for both strats, each later start against the whole fight,
+  one mistake at a time), `AaiLalaStateTests`, `AaiLalaPartyFinderAiTests` (each strat's tiles, and the bots beside a player who
+  takes another's) and the human suite `AaiLalaPartyFinderHumanTests` on `AaiLalaHuman` (both strats, every seat, walking or
+  sprinting, up to half a second late, on its spots or a yalm off where there is room, its side up to 35 degrees off; every side,
+  sign, count of mines and hits, corner, row and tile). It works out what is clear with geometry of its own. `HumanSeeds` (6)
+  asks for more. Gate buckets `aai-lala-human`, `aai` and `catalog-aai`.
+- In-game checks owed: the room and its music, the tiles' looks (the mines, the blue ones, the edge), the signs over her and over
+  players, the Unseen statuses' icons, the arrows, orbs, cubes and golems, the omens, the spreads' markers, and the march:
+  whether the status makes the client walk by itself, and how the paced walk looks and feels.
 
 ## The fight so far
 Whatever follows a fight by its actors, a plugin the player runs beside NoirMech, starts at the pull, so it saw nothing in a run

@@ -86,7 +86,9 @@ All using default NA pf strats unless noted otherwise:
     - Shishio _EU_ [Party finder](https://raidplan.io/plan/JskbCtbstgovJQu6), _NA_ [Party finder](https://pastebin.com/wZups8t2), from the pull to the last Unnatural Wail, on Savage's timings, starting at any of its nine parts (no health or enrage)
     - Gorai the Uncaged _EU_ [Party finder](https://raidplan.io/plan/JskbCtbstgovJQu6) and _NA_ [Party finder](https://pastebin.com/wZups8t2), from the pull to his last swing before Living Hell, on Savage's timings, starting at any of its seven parts (no health or enrage)
     - Moko the Restless _EU_ [Party finder](https://raidplan.io/plan/JskbCtbstgovJQu6), _NA_ [Party finder](https://pastebin.com/wZups8t2), from the pull to the last Kenki Release, on Savage's timings, starting at any of its five parts (no health or enrage)
-- Criterion and Quantum, for a party of four: being built. For now two empty boss rooms to look round in, Lala's (Another Aloalo Island) and The Final Verse's (Quantum)
+- Another Aloalo Island (Criterion), for a party of four
+    - Lala _EU_ Party finder ("Lumpen Cheat Sheet"), _NA_ [Party finder](https://pastebin.com/RRSG6YAK), from the pull to her last Inferno Theorem, on Savage's timings, starting at any of its six parts (no health or enrage)
+- Quantum, for a party of four: being built. For now an empty boss room to look round in, The Final Verse's
 
 ## Details
 

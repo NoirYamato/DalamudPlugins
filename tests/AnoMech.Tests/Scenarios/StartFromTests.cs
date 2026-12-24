@@ -1,5 +1,6 @@
 using System.Reflection;
 using AnoMech.Scenarios;
+using AnoMech.Scenarios.Aai.Lala;
 using AnoMech.Scenarios.Amr.Gorai;
 using AnoMech.Scenarios.Amr.Moko;
 using AnoMech.Scenarios.Amr.Shishio;
@@ -93,6 +94,7 @@ public class StartFromTests
         typeof(AmrShishioScenario),
         typeof(AmrGoraiScenario),
         typeof(AmrMokoScenario),
+        typeof(AaiLalaScenario),
     ];
 
     [Test]
