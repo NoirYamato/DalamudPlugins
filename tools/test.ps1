@@ -121,6 +121,8 @@ $Buckets = @(
     @{ Name = 'ass-gladiator-human'; Terms = @('FullyQualifiedName~AssGladiatorPartyFinderHumanTests'); Seconds = 61; Human = $true; Phase = 'Ass' }
     @{ Name = 'ass-zeless-human'; Terms = @('FullyQualifiedName~AssZelessGahPartyFinderHumanTests'); Seconds = 700; Human = $true; Phase = 'Ass' }
     @{ Name = 'ass'; Terms = @('FullyQualifiedName~AnoMech.Tests.Ass&FullyQualifiedName!~HumanTests'); Seconds = 26; Phase = 'Ass' }
+    @{ Name = 'amr-moko-human'; Terms = @('FullyQualifiedName~AmrMokoPartyFinderHumanTests'); Seconds = 300; Human = $true; Phase = 'Amr' }
+    @{ Name = 'amr'; Terms = @('FullyQualifiedName~AnoMech.Tests.Amr&FullyQualifiedName!~HumanTests'); Seconds = 30; Phase = 'Amr' }
     @{ Name = 'debug-bot-replay'; Terms = @('FullyQualifiedName~DebugBotReplayTests'); Seconds = 90 }
     @{ Name = 'peer-parity'; Terms = @('FullyQualifiedName~PeerParityTests'); Seconds = 49 }
     @{ Name = 'catalog-dmu'; Terms = @("$Catalog&Name~Dancing"); Seconds = 125; Seeds = 'SunnySeeds'; Phase = 'Dmu' }
@@ -131,7 +133,8 @@ $Buckets = @(
     @{ Name = 'catalog-ucob'; Terms = @("$Catalog&Name~Unending&Name!~Replay"); Seconds = 80; Seeds = 'SunnySeeds'; Phase = 'Ucob' }
     @{ Name = 'catalog-dsr'; Terms = @("$Catalog&Name~Reprise&Name!~Replay"); Seconds = 95; Seeds = 'SunnySeeds' }
     @{ Name = 'catalog-ass'; Terms = @("$Catalog&Name~Subterrane&Name!~Replay"); Seconds = 33; Seeds = 'SunnySeeds'; Phase = 'Ass' }
-    @{ Name = 'catalog-other'; Terms = @("$Catalog&Name!~Dancing&Name!~Protocol&Name!~Futures&Name!~Alexander&Name!~Refrain&Name!~Unending&Name!~Reprise&Name!~Subterrane&Name!~Replay"); Seconds = 0; Seeds = 'SunnySeeds' }
+    @{ Name = 'catalog-amr'; Terms = @("$Catalog&Name~Rokkon&Name!~Replay"); Seconds = 30; Seeds = 'SunnySeeds'; Phase = 'Amr' }
+    @{ Name = 'catalog-other'; Terms = @("$Catalog&Name!~Dancing&Name!~Protocol&Name!~Futures&Name!~Alexander&Name!~Refrain&Name!~Unending&Name!~Reprise&Name!~Subterrane&Name!~Rokkon&Name!~Replay"); Seconds = 0; Seeds = 'SunnySeeds' }
     @{ Name = 'pause'; Terms = @('FullyQualifiedName~GamePauseTests'); Seconds = 91; Seeds = 'PauseSeeds' }
     @{ Name = 'rest'; Terms = @(); Seconds = 420; QuickSeconds = 396 }
 )
@@ -148,8 +151,8 @@ $LeftOut = @()
 # A phase's own classes, and the catalog-wide tests' cases for its scenarios ("The Omega Protocol - P3 ..."). TEA's P3 and
 # P4 have their own: their classes are TeaP3* (upstream Wormhole's, off the menu, and Alexander Prime's) and TeaP4*, the family pieces'
 # (TeaPlaintsTests and the like) left out, and each tea-p3-* and tea-p4-* bucket carries its phase as TOP's buckets carry
-# theirs. TEA's other buckets carry their phase too (TeaP1, TeaP2), as UCoB's, UWU's, FRU's, DMU's and ASS's carry theirs (Ucob,
-# Uwu, Fru, Dmu, Ass, their sunny days included), which no -Phase offers, so they drop out of every phase's run. DSR's phases are
+# theirs. TEA's other buckets carry their phase too (TeaP1, TeaP2), as UCoB's, UWU's, FRU's, DMU's, ASS's and AMR's carry theirs (Ucob,
+# Uwu, Fru, Dmu, Ass, Amr, their sunny days included), which no -Phase offers, so they drop out of every phase's run. DSR's phases are
 # all offered, each with its human suite's bucket; the 'dsr' bucket, every other Dsr class, carries Dsr, so a phase's
 # run takes that phase's classes with the rest.
 $PhaseTerms = @{

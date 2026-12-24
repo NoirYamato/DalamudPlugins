@@ -109,9 +109,12 @@ public static class AmrMokoConstants
         public const ushort RatAndMouse = 17;
     }
 
-    // The lines on the floor, in AmrLine's order.
     public static class MapEffect
     {
+        // UNVERIFIED: no log shows it.
+        public const byte Floor = 0x2B;
+        public const uint FloorChanges = 0x00020001;
+        // The lines on the floor, in AmrLine's order.
         public const byte FirstOrangeLine = 0x2C;
         // UNVERIFIED: that the blue ones come in the orange ones' order.
         public const byte FirstBlueLine = 0x30;

@@ -27,6 +27,7 @@ public sealed class AmrMokoStateOverrides
 
     // Headless runs pin these here. Internal, so settings sync, the summary and a kept setup skip them.
     internal AmrMokoPart? Parts { get; set; }
+    internal IReadOnlyList<AmrCut>? EveryTriple { get; set; }
     internal IReadOnlyList<AmrLine>? Upwells { get; set; }
     internal bool? ArchersMirrored { get; set; }
 

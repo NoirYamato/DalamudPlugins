@@ -65,6 +65,7 @@ public sealed class AmrMokoScenario : IScenario, IStartsFromAPart
 
         world.Events.Add(0f, Follow);
         KenkiRelease(11.40f);
+        world.Events.Add(MathF.Max(0f, 16.70f - state.StartsAt), () => world.Map.AddEffect(MapEffect.FloorChanges, MapEffect.Floor));
         clock.Add(23.55f, () =>
         {
             StandStill();

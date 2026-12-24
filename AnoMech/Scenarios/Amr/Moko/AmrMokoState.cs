@@ -53,7 +53,8 @@ public sealed class AmrMokoState
         StartsAt = AmrMokoParts.FightClock(StartsWith);
 
         Triples = Enumerable.Range(0, TriplesInTheFight)
-            .Select(_ => (IReadOnlyList<AmrCut>)Enumerable.Range(0, CutsATriple).Select(_ => new AmrCut((AmrForm)rng.Next(2), (AmrBlade)rng.Next(4))).ToList()).ToList();
+            .Select(_ => Enumerable.Range(0, CutsATriple).Select(_ => new AmrCut((AmrForm)rng.Next(2), (AmrBlade)rng.Next(4))).ToList())
+            .Select(rolled => overrides.EveryTriple ?? rolled).ToList();
 
         var fleetingAt = party.Seats.Roles[rng.Next(party.Seats.Roles.Count)];
         FleetingAt = overrides.FleetingAt is { } asked && party.Seats.Contains(asked) ? asked : fleetingAt;
