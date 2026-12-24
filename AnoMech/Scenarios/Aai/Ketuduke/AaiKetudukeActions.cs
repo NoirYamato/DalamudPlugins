@@ -39,7 +39,7 @@ public static class AaiKetudukeActions
     {
         Cast = new() { AnimationLock = 0.1f, FaceTarget = false },
         Effects = [Damage(TankBuster)],
-        Timing = new() { ImpactDelay = 0.57f },
+        Timing = new() { ImpactDelay = 0.53f },
         DeathExplanation = "Ketuduke's swing goes at whoever he is on; the tank has to be up",
     };
 
@@ -49,20 +49,29 @@ public static class AaiKetudukeActions
         Timing = new() { ImpactDelay = 0.69f },
     };
 
+    private static EnemyAction Net(uint actionId) => new(actionId)
+    {
+        Effects = [Damage()],
+        Timing = new() { ImpactDelay = AfterTheBar + 0.6f },
+    };
+
+    public static readonly EnemyAction BubbleNet = Net(ActionId.BubbleNetHit);
+    public static readonly EnemyAction BubbleNetOverTheSnakes = Net(ActionId.BubbleNetOverTheSnakesHit);
+
     // -- Hydrofall and Hydrobullet --
 
     // UNVERIFIED: that a tank who takes one alone always dies.
     public static readonly EnemyAction Hydrofall = new(ActionId.HydrofallStack)
     {
         Effects = [Damage(OnTheVulnerable, split: Stack(2)), ApplyStatus(StatusId.MagicVulnerabilityUp, VulnerableToWaterFor)],
-        Timing = new() { ImpactDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.5f },
         DeathExplanation = "Hydrofall is a stack of two; two of them on one player kill",
     };
 
     public static readonly EnemyAction Hydrobullet = new(ActionId.HydrobulletSpread)
     {
         Effects = [Damage(OnTheVulnerable), ApplyStatus(StatusId.MagicVulnerabilityUp, VulnerableToWaterFor)],
-        Timing = new() { ImpactDelay = 0.6f },
+        Timing = new() { ImpactDelay = 0.63f },
         DeathExplanation = "Hydrobullet goes 15y round each player; two of them on one player kill",
     };
 
@@ -117,11 +126,14 @@ public static class AaiKetudukeActions
         DeathExplanation = "Sphere Shatter; a row of bubbles goes off to the middle of the room, and the other four rows after it",
     };
 
+    // UNVERIFIED: that the first circle lands as late as the near tide, and when either donut does.
+    private const float TheCircleLandsAfter = 0.97f, TheDonutLandsAfter = 0.6f;
+
     private static EnemyAction Tide(uint actionId, float? inside, string why) => new(actionId)
     {
         Area = new() { Size = inside },
         Effects = AMistake(VulnerableAfterAPuddle),
-        Timing = new() { ImpactDelay = AfterTheBar + 0.6f },
+        Timing = new() { ImpactDelay = AfterTheBar + (inside is null ? TheCircleLandsAfter : TheDonutLandsAfter) },
         DeathExplanation = why,
     };
 
@@ -163,7 +175,7 @@ public static class AaiKetudukeActions
             On(new OnlyThose(hit => !IsInTheStrip(hit)), Damage()),
             PushAwayFromLine(Geometry.TheSeasPush, TheSeasPushAt, pushDelay: 0.45f, ignoresKbi: false),
         ],
-        Timing = new() { ImpactDelay = AfterTheBar + 0.55f },
+        Timing = new() { ImpactDelay = AfterTheBar + 0.7f },
         DeathExplanation = "Angry Seas kill within 5y of the line down the middle of the room",
     };
 

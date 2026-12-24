@@ -36,6 +36,37 @@ public class AaiKetudukePartyFinderAiTests
         Assert.That(took, Is.EqualTo(clockwise));
     }
 
+    // Each spreads clockwise of its snake, and counter-clockwise where the player does.
+    [Test]
+    public void TheySpreadOnTheSideOfTheSnakesThePlayerTakes([Values(Eu, Na)] int strat, [Values] AaiSnakeCrystals crystals, [Values(null, 169.5f, 172.5f)] float? wentCounterClockwiseAt)
+    {
+        var starts = AaiKetudukeParts.FightClock(AaiKetudukePart.Snakes);
+        Dictionary<PartyRole, Vector2> spread = [], took = [];
+        void Pin(AaiKetudukeStateOverrides o) => (o.SnakeCrystals, o.BubbledSnakes, o.SnakeNets[MainTank], o.SnakeNets[RegenHealer]) =
+            (crystals, [AaiCardinal.North, AaiCardinal.East], AaiNet.Bubble, AaiNet.Bubble);
+        AaiKetudukeScenarioTests.Play(AaiKetudukePart.Snakes, Random.Shared.Next(), Pin, strat: strat, stopAt: 182.6f - starts, probe: p =>
+        {
+            if (p.Crossed(182.5f - starts)) took = Where(p);
+        });
+        // The tank has the south snake under either plan.
+        AaiKetudukeScenarioTests.Play(AaiKetudukePart.Snakes, Random.Shared.Next(), Pin, MainTank,
+            wentCounterClockwiseAt is { } at ? [new Takeover(at - starts, new(12f, 12f))] : null, 177.5f - starts, p =>
+            {
+                if (p.Crossed(177.2f - starts)) spread = Where(p);
+            }, strat: strat);
+
+        Assert.Multiple(() =>
+        {
+            foreach (var (role, spot) in spread)
+            {
+                var snake = Vector2.Normalize(took[role]);
+                var clockwise = Vector2.Dot(spot, new Vector2(-snake.Y, snake.X));
+                Assert.That(wentCounterClockwiseAt is null ? clockwise : -clockwise, Is.GreaterThan(7.5f), $"{role} at {spot} for the snake at {took[role]}");
+                Assert.That(Vector2.Dot(spot, snake), Is.GreaterThan(7.5f), $"{role} at {spot} for the snake at {took[role]}");
+            }
+        });
+    }
+
     // A DPS and a support at each stack, and the four spreads clear of each other, whichever comes first.
     [Test]
     public void AmongTheBubblesTheStacksPairUpAndTheSpreadsPart([Values(Eu, Na)] int strat, [Values] AaiHydro first, [Values] AaiBlowers blowers)

@@ -9,8 +9,8 @@ using static AnoMech.Core.Game.Party.PartyRole;
 namespace AnoMech.Tests;
 
 // How a scripted human plays its seat against Ketuduke: the strat it plays, its pace, how late it reacts to what it sees and how far
-// off its spots it stands, toward `AsideBearing`, where there is room for it.
-internal sealed record AaiKetudukeHumanPlay(PartyRole Seat, int Strat, AssHumanPace Pace, float Late, float Aside = 0f, float AsideBearing = 0f)
+// off its spots it stands, toward `AsideBearing`, where there is room for it, and which side of its snake it spreads on.
+internal sealed record AaiKetudukeHumanPlay(PartyRole Seat, int Strat, AssHumanPace Pace, float Late, float Aside = 0f, float AsideBearing = 0f, bool CounterClockwise = false)
 {
     public bool IsEu => Strat == 0;
 }
@@ -181,8 +181,8 @@ internal sealed class AaiKetudukeHuman
             _ => new(-1f, 0f),
         };
         if (seen > 177.75f) return Aside(way * 12f, atMost: 0.8f);
-        var onItsRight = new Vector2(-way.Y, way.X);
-        var clear = Middles.Where(spot => RoomAmongTheSnakes(spot) > 2f && Vector2.Dot(spot, way) > 0f && Vector2.Dot(spot, onItsRight) > 0f).Single();
+        var beside = play.CounterClockwise ? new Vector2(way.Y, -way.X) : new Vector2(-way.Y, way.X);
+        var clear = Middles.Where(spot => RoomAmongTheSnakes(spot) > 2f && Vector2.Dot(spot, way) > 0f && Vector2.Dot(spot, beside) > 0f).Single();
         return Aside(new(TowardTheCorner(clear.X), TowardTheCorner(clear.Y)), atMost: 0.7f);
     }
 

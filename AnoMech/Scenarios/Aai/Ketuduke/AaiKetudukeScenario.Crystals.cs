@@ -49,7 +49,7 @@ public sealed partial class AaiKetudukeScenario
         Bar(24.33f + later, ActionId.SpringCrystals);
         var blocks = Land(BNpcBaseId.Block, ActionId.BlockLands, PlacementsOf(gale.Blocks), 27.50f + later, burst: 63.95f + later);
         Bar(29.48f + later, ActionId.BubbleNet);
-        clock.Add(29.48f + later, () => ketuduke?.CastFromHelper(ActionId.BubbleNetHit));
+        clock.Add(29.48f + later, () => ketuduke?.CastFromHelper(AaiKetudukeActions.BubbleNet));
         clock.Add(34.95f + later, () => blocks.ForEach(block => PutInABubble(block)));
         GiveNets(world.Party.Seats.Roles.ToDictionary(role => role, role => bubbled.Contains(role) ? AaiNet.Bubble : AaiNet.Bind),
             at: 34.95f + later, takeHold: 58.92f + later, letGo: 65.14f + later);
@@ -98,7 +98,7 @@ public sealed partial class AaiKetudukeScenario
         Bar(152.60f, ActionId.SpringCrystals);
         Land(BNpcBaseId.Block, ActionId.BlockLands, PlacementsOf(snakes.Blocks), 155.75f, burst: 176.93f);
         Bar(160.76f, ActionId.BubbleNetOverTheSnakes);
-        clock.Add(160.76f, () => ketuduke?.CastFromHelper(ActionId.BubbleNetOverTheSnakesHit));
+        clock.Add(160.76f, () => ketuduke?.CastFromHelper(AaiKetudukeActions.BubbleNetOverTheSnakes));
         clock.Add(166.23f, () =>
         {
             foreach (var cardinal in snakes.Bubbled) PutInABubble(standing.GetValueOrDefault(cardinal), StatusParam.SnakeAfloat);
@@ -143,7 +143,7 @@ public sealed partial class AaiKetudukeScenario
         var staying = Land(BNpcBaseId.Orb, ActionId.OrbLands, orbs.Stay.Select(Standing).ToList(), 216.40f, burst: 236.19f);
         var crossing = Land(BNpcBaseId.Orb, ActionId.OrbLands, orbs.Cross.Select(Standing).ToList(), 216.40f, burst: 236.19f);
         Bar(218.36f, ActionId.BubbleNet);
-        clock.Add(218.36f, () => ketuduke?.CastFromHelper(ActionId.BubbleNetHit));
+        clock.Add(218.36f, () => ketuduke?.CastFromHelper(AaiKetudukeActions.BubbleNet));
         clock.Add(223.84f, () => crossing.ForEach(orb => PutInABubble(orb)));
         Bar(225.48f, ActionId.FlukeTyphoon);
         clock.Add(TheFreeBubbleComes, () => freeBubble = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.FreeBubble, NameId: BNpcNameId.FreeBubble,
@@ -151,9 +151,11 @@ public sealed partial class AaiKetudukeScenario
         clock.Add(229.59f, () => ketuduke?.CastFromHelper(AaiKetudukeActions.FlukeTyphoon, at: orbs.Wind));
         clock.Add(TowersShow, () => ShowTowers(MapEffect.TowerAppears));
         Pop(236.10f, crossing);
+        // UNVERIFIED: when a bubble nobody took goes.
         clock.Add(237.3f, () =>
         {
             if (rider is not null) LetGo(rider);
+            else freeBubble?.FadeOut();
         });
         clock.Add(239.53f, () =>
         {

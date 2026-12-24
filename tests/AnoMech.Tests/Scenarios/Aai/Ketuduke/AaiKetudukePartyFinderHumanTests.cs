@@ -65,12 +65,13 @@ public class AaiKetudukePartyFinderHumanTests
     }
 
     [Test]
-    public void AHumanAtAnySnakeLosesNobody([ValueSource(nameof(Seats))] PartyRole seat, [Values(0, 1)] int strat, [Values] AaiNet net, [Values] AaiSnakeCrystals crystals)
+    public void AHumanAtAnySnakeLosesNobody([ValueSource(nameof(Seats))] PartyRole seat, [Values(0, 1)] int strat, [Values] AaiNet net, [Values] AaiSnakeCrystals crystals,
+        [Values] bool counterClockwise)
     {
         var runs = new TeaP1HumanRuns();
         foreach (var late in Lates)
         foreach (var k in Enumerable.Range(0, 2 * HumanSeeds))
-            Add(runs, new AaiKetudukeHumanPlay(seat, strat, (AssHumanPace)(k / 6 % 2), late, k % 2, 60f * k), 503 * k + (int)seat, AaiKetudukePart.Snakes,
+            Add(runs, new AaiKetudukeHumanPlay(seat, strat, (AssHumanPace)(k / 6 % 2), late, k % 2, 60f * k, counterClockwise), 503 * k + (int)seat, AaiKetudukePart.Snakes,
                 o => (o.SnakeCrystals, o.SnakeNets[seat], o.BubbledSnakes) = (crystals, net, AnyTwo[k % 6]));
         runs.AssertNoneLostBut();
     }

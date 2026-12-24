@@ -31,18 +31,19 @@ public sealed partial class AaiKetudukeScenario : IScenario, IStartsFromAPart
     private static readonly PartyRole[] TheTankFirst = [PartyRole.MainTank, PartyRole.MeleeDpsA, PartyRole.PhysRangedDps, PartyRole.RegenHealer];
     private static readonly PartyRole[] BothDps = AaiKetudukeState.Dps;
 
-    private const float RunsAt = 8f;
+    private const float SetsOffAt = 1.1f, RunsAt = 8f;
     private const float BarsHoldHim = 1.1f;
 
     private static readonly Placement WaitsForThePull = new(new Vector3(0f, 0f, -10f), Geometry.South);
     private static readonly Placement InTheMiddle = new(Vector3.Zero, Geometry.North);
 
+    // One fight's own chain from end to end: what holds one swing up moves every swing after it.
     private static readonly float[] Swings =
     [
-        3.76f, 6.79f, 9.81f, 17.87f, 20.90f, 23.93f, 29.19f, 36.35f, 43.37f, 46.40f, 52.47f, 55.50f, 66.75f, 69.73f, 80.15f, 87.40f,
-        92.67f, 95.72f, 103.07f, 106.1f, 109.1f, 115.1f, 124.5f, 135.69f, 138.72f, 145.77f, 151.83f, 157.09f, 160.13f, 167.27f, 170.30f, 173.34f,
-        189.03f, 192.06f, 195.09f, 202.13f, 205.16f, 212.41f, 217.65f, 223.8f, 229.9f, 234.4f, 237.5f, 240.5f, 243.5f, 249.2f, 256.3f, 262.4f, 265.4f,
-        271.6f, 274.6f, 277.5f, 280.5f, 283.5f, 286.5f, 290.0f, 295.4f, 302.2f, 305.2f, 316.64f, 319.64f,
+        3.77f, 6.79f, 9.81f, 17.83f, 20.85f, 23.78f, 29.04f, 36.19f, 43.24f, 46.26f, 52.31f, 55.33f, 66.53f, 69.57f, 80.14f, 87.37f,
+        92.65f, 99.96f, 102.98f, 105.99f, 109.03f, 116.05f, 121.34f, 124.38f, 135.67f, 138.70f, 145.75f, 151.80f, 157.06f, 160.09f, 167.24f, 170.28f, 173.30f,
+        189.04f, 192.07f, 195.10f, 202.15f, 205.17f, 212.40f, 217.65f, 224.77f, 230.82f, 233.84f, 236.86f, 239.89f, 242.92f, 248.19f, 255.37f, 262.41f, 265.43f,
+        271.45f, 274.46f, 277.46f, 280.46f, 283.46f, 286.47f, 289.47f, 296.50f, 301.77f, 304.80f, 316.64f, 319.64f,
     ];
 
     private SimWorld world = null!;
@@ -70,7 +71,8 @@ public sealed partial class AaiKetudukeScenario : IScenario, IStartsFromAPart
         state.Ketuduke = ketuduke;
         if (selectedAi is { } strat) ((IScenarioAi<AaiKetudukeState>)AiStrats[strat]).Run(state, world);
 
-        world.Events.Add(0f, state.StartsWith == AaiKetudukePart.Pull ? Follow : StandStill);
+        world.Events.Add(0f, StandStill);
+        clock.Add(SetsOffAt, Follow);
         CarryTheVulnerability();
         foreach (var swing in Swings) clock.Add(swing, Swing);
 
@@ -114,18 +116,32 @@ public sealed partial class AaiKetudukeScenario : IScenario, IStartsFromAPart
     private void StandStill()
     {
         follows = false;
-        ketuduke?.SetTarget(Tank, follow: false);
+        TurnOnTheTank();
         ketuduke?.Follow(null);
-        ketuduke?.StopMoving();
+    }
+
+    private void TurnOnTheTank()
+    {
+        ketuduke?.SetTarget(Tank, follow: false);
         ketuduke?.KeepFacing(Tank);
     }
 
-    private void ToTheMiddle(float at) => clock.Add(at, () =>
+    private const float GlidesAfter = 0.45f, IsThereAfter = 1.34f;
+
+    // He faces the way he goes and turns back to the tank once he is there.
+    private void ToTheMiddle(float at)
     {
-        StandStill();
-        ketuduke?.Cast(ActionId.ToTheMiddle, InTheMiddle.Position);
-        ketuduke?.SetPosition(InTheMiddle);
-    });
+        clock.Add(at, () =>
+        {
+            StandStill();
+            ketuduke?.Cast(ActionId.ToTheMiddle, InTheMiddle.Position, animationLock: GlidesAfter);
+        });
+        clock.Add(at + GlidesAfter, () =>
+        {
+            if (ketuduke is null || ketuduke.Position.FlatDistance(InTheMiddle.Position) is not (> 0.05f and var far)) return;
+            ketuduke.MoveTo(InTheMiddle.Position, far / (IsThereAfter - GlidesAfter));
+        });
+    }
 
     private void Bar(float at, uint actionId) => clock.Add(at, () => ketuduke?.Cast(actionId, animationLock: BarsHoldHim));
 
@@ -239,7 +255,7 @@ public sealed partial class AaiKetudukeScenario : IScenario, IStartsFromAPart
         if (ketuduke is { Target: { } target } && !target.IsAlive() && Tank is not null)
         {
             if (follows) Follow();
-            else StandStill();
+            else TurnOnTheTank();
         }
         BlownBubblesTake();
         TheFreeBubbleTakes();
