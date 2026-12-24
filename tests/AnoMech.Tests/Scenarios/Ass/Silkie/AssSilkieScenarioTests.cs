@@ -279,7 +279,6 @@ public class AssSilkieScenarioTests
         Lived("Squeaky Clean ahead of her", PhysRangedDps, AssSilkiePart.FirstPuffs, 46f, new(0f, -6f), 49.9f, AssSilkieActions.FirstSweep),
         Lived("Squeaky Clean round the east", PhysRangedDps, AssSilkiePart.FirstPuffs, 51f, new(6f, 0f), 53.5f, AssSilkieActions.LastSweepEast),
         Lived("the blue soap's cross", PhysRangedDps, AssSilkiePart.FirstPuffs, 69.9f, new(3f, 7f), 71f, AssSilkieActions.Soaped[AssSuds.Blue]),
-        Lived("a puff landing on its player", MeleeDpsA, AssSilkiePart.FirstTethers, 119f, new(19f, 9f), 122f, AssSilkieActions.PuffLands),
         Lived("an ewer brimming over", PhysRangedDps, AssSilkiePart.Ewers, 173f, new(-12f, -18f), 175f, AssSilkieActions.BrimOver),
         Lived("the ewers' water", PhysRangedDps, AssSilkiePart.Ewers, 179.5f, new(4f, 3f), 181.3f, AssSilkieActions.Rinse),
         Lived("her donut from outside it", PhysRangedDps, AssSilkiePart.LastTethers, 273f, new(9f, -14f), 275f, AssSilkieActions.Spree[AssSuds.Green]),
@@ -306,6 +305,21 @@ public class AssSilkieScenarioTests
             if (p.Crossed(17.1f)) p.Member(MeleeDpsA)!.SetPosition(new Placement(Her(p).Position, Her(p).Rotation + MathF.PI * 0.75f).MoveForward(6f));
         });
         Assert.That(run.Rows.Where(r => r["kind"] == "status_gain" && r["id"] == $"{StatusId.DamageDown}").Select(r => run.Seats[r["actor"]]), Is.EqualTo(new[] { MeleeDpsA }));
+    }
+
+    // Ten yalms from its puff, whichever of the two yellow ones that is.
+    [Test]
+    public void APuffLandingOnItsPlayerLeavesADamageDown()
+    {
+        var starts = AssSilkieParts.FightClock(AssSilkiePart.FirstTethers);
+        var run = Play(AssSilkiePart.FirstTethers, Random.Shared.Next(), Rolled, MeleeDpsA, [new Takeover(118.9f - starts, null)], 122f - starts, passes: false, probe: p =>
+        {
+            if (!p.Crossed(119f - starts)) return;
+            var puff = ((AssSilkieScenario)p.Game.ActiveScenario!).LastState!.TetheredPuffs.Single(one => one.TetheredTo == MeleeDpsA).Stands;
+            p.Member(MeleeDpsA)!.SetPosition(new Placement(new Vector3(puff.X + MathF.Sign(puff.X) * 5f, 0f, 8.7f), 0f));
+        });
+        Assert.That(run.Rows.Where(r => r["kind"] == "status_gain" && r["id"] == $"{StatusId.DamageDown}").Select(r => run.Seats[r["actor"]]), Is.EqualTo(new[] { MeleeDpsA }));
+        Assert.That(run.Failures, Is.EqualTo(new[] { $"Melee: {AssSilkieActions.PuffLands.DeathExplanation}" }));
     }
 
     // Each of the two stands in the other's.

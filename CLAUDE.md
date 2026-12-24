@@ -239,8 +239,8 @@ change:
 - the four-player duties (below): a zone's kind, room and seats on upstream's `IZone`, the party's seats
   (`Core/Game/Party/PartySeats.cs`) through upstream's roster, party, rolls and strat moves, `RectangleArena`,
   `Scenarios/BossRoom.cs`, the menu by kind and duty and the light Role pick in `MainWindow`, and the move between a
-  dungeon's rooms in `RunController`; and their fights, so far Another Sil'dihn Subterrane's Silkie and
-  Gladiator (below), in `Scenarios/Ass/`;
+  dungeon's rooms in `RunController`; and their fights, so far Another Sil'dihn Subterrane's Silkie, Gladiator and
+  Zeless Gah (below), in `Scenarios/Ass/`;
 - the spoken lines (below): in upstream's `IInstanceContentDirector` and what stands behind it (`InstanceContentDirector.cs`,
   `InstanceContentDirectorHelper.cs`, `PacketDispatcherPointers.cs`, `MapController.BattleTalk`), a battle talk's
   `BattleTalkStyle` and `NpcYell`, whose print is `NpcYellHelper.cs`; and in multiplayer `BattleTalkPacket`'s style and
@@ -317,7 +317,7 @@ change:
 - tests for all of these;
 - the test gate (below): `tools/test.ps1`, `tools/cloud-gate.sh` (the gate in a cloud container), `StratLintTests`,
   and a `PauseSeeds` run parameter in upstream's `test.runsettings` for `GamePauseTests`' sweep;
-- comment-only edits in six upstream files that dropped mentions of BossMod (expect comment conflicts when
+- comment-only edits in six upstream files that dropped mentions of another plugin (expect comment conflicts when
   merging upstream releases).
 
 Keep upstream files as close to upstream as possible so release merges stay easy.
@@ -999,7 +999,7 @@ says what it puts in place.
   statuses and stacks, the enemies up, where they stand and what they carry, tethers, the floor).
 - They are TOP P1 Omega, P2 Omega-M and Omega-F, P3 Omega Reconfigured, P5 Run: Dynamis and P6 Alpha Omega (the
   Gauntlet), every DSR phase and its Rewind, every TEA phase (Living Liquid with Limit Cut, BJCC, Alexander Prime,
-  Perfect Alexander), every UWU, UCoB, DMU and FRU phase, and ASS's Silkie and Gladiator.
+  Perfect Alexander), every UWU, UCoB, DMU and FRU phase, and ASS's Silkie, Gladiator and Zeless Gah.
 - A status carried into a later start runs from when it shows: one an action puts on as its bar releases (a buster's
   vulnerability) from the release (`EnemyAction.ReleasesAfter`), one its hit's effect result shows
   (`atImpact`, UCoB P2's Fire and Ice) from the resolve plus the impact delay. Timed from the hit instead,
@@ -1276,8 +1276,8 @@ helper pool and an arena belong to one room.
 - `BossRoomTests`, `BossRoomMoveTests`, `PartySeatsTests`, `RoleListTests`, `SeatDealTests`, `AiLooksTests`,
   `ClearFloorTests` and `EmptyRoomScenarioTests`; the fakes load any zone
   at once, so nothing headless shows that the client opens one.
-- In-game checks owed: that both kinds open and the room is loaded round the player, Leave and a start after it, the
-  floor's height for casts, markers, bots and event objects, the arena's look, the party list with four, and the menu.
+- Both kinds of duty open and load their room round the player (seen in game, 2026-12-24). In-game checks owed: Leave and a start
+  after it, the floor's height for casts, markers, bots and event objects, the arena's look, the party list with four, and the menu.
 
 ## ASS Silkie
 `Scenarios/Ass/Silkie/`, "Silkie", in `AssZone`'s own room (territory 1076, floor height 471, map 804, BGM 936; each UNVERIFIED
@@ -1349,6 +1349,39 @@ multiplayer; the enrage isn't played.
   `ass-human`, `ass` and `catalog-ass`.
 - In-game checks owed: the room and its music, the mirages' glows and their run, the ring's glows, the heads' colours and which
   way each burns, the lines from the walls, the markers, the chains, the towers and the statuses' icons.
+
+## ASS Zeless Gah
+`Scenarios/Ass/ZelessGah/`, "Shadowcaster Zeless Gah", in `AssZone.ZelessGahsRoom` (territory 1076, floor height 533, 30 by 40; seen to
+open in game, its music and look not): the whole fight from the pull in six parts, the pull and the five Infern Brands
+(`AssZelessGahParts`, Start from), on the fight's clock from the pull. Savage's ids and timings, the medians of ten public
+clears. One strat, EU/NA `Party finder` (`AssZelessGahPartyFinderAi`, https://pastebin.com/htyvm36x, the wires in its
+`.Wires.cs`). Party-only, no solo or multiplayer.
+- He falls at 295.6, after two of the fifth Brand's rods, as a party that ignores its wires brings him down. The "Last wires" row plays
+  them out instead, to 331.0: all eight cut, four rods, two sets of cones and a buster. The enrage isn't played.
+- Portals (`AssPortal`): a pair 10 y long that turns a quarter by its arrows, orange clockwise, and then carries what stands on
+  its pivot. They carry the balls of Brand 1 and the fonts of Brand 4 (the party has Forbidden Passage then), and the party itself
+  in Brand 3, where only one of a half's two ends on the floor. Each player's own portal then throws it 10 y back.
+- Wires (`AssWires`): orange north to south, blue west to east, cut in order, each by its number's holder. A wrong touch stuns and
+  wipes 5 s later; a Flame that runs out or a holder's death wipes too. A cut leaves 8 s of Magic Vulnerability Up, which the next
+  hit kills on. Which colour goes first follows from the wall the first fonts stand at.
+- Rods shoot a 90 degree cone at each of their two nearest, and leave 2 s of the same vulnerability. At Banishment the outer rods'
+  cones cross the whole floor, so whoever stands to the side has to stand wide: the bots leave a player a yalm of room there.
+- Firesteel Strike goes at two players and throws the rest within 10 y to the wall; Blessed Beacon goes at the same two in the same
+  order, and somebody else has to stand in front of each. The bots pair up by the guide's rule and line up on the human's bearing.
+- The room's edge burns and doesn't kill (`BossRoom.EdgeKills` false, `TheEdge`). It fails the run, as does every mistake that is
+  lived through (`Scenarios/Mistakes.cs`).
+- UNVERIFIED besides what the code marks: the portals' beats and when they come and go, that a wire does nothing until the
+  Flames come, how near a touch is, how long a laser and a wire stun, Trespasser's Pyre, Brandfire, the wire failure and Big
+  Burst as a whole (no log shows them), where he waits, that the four wire orders seen are all, that either axis can come first in
+  Brand 5, how a rod about to go off lights up, and that he says nothing (no line is known).
+- Tests: `AssZelessGahScenarioTests` (every cast and status at its time with both ends, each later start against the whole fight, one
+  mistake at a time), `AssZelessGahStateTests` and the human suite `AssZelessGahPartyFinderHumanTests` on `AssZelessGahHuman`
+  (every seat, walking or sprinting, up to half a second late, on its spots or a yalm off where there is room; every way the
+  balls go, every number at both sets of wires, every portal, every place at the strikes). It reads the arrows, the fonts and the
+  cones with geometry of its own. `HumanSeeds` (6) asks for more. Gate buckets `ass-*-human`, `ass` and `catalog-ass`.
+- In-game checks owed: the portals and their arrows, the wires' and the rods' colours and numbers, the numbers and Flames over the
+  players, the lasers before and after they light, the carries and the stun, the jumps, the cones' and the fonts' omens, the
+  edge's Burns, his warps and the room's music.
 
 ## Sent before a spawn lands
 The client has a spawned actor only 2 to 6 frames after its spawn packet, and drops every actor control and cast sent to
