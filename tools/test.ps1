@@ -6,6 +6,7 @@ Builds once, then runs the tests as parallel `dotnet test --no-build` processes 
   powershell -ExecutionPolicy Bypass -File tools\test.ps1 -Phase P3        # one TOP phase's tests
   powershell -ExecutionPolicy Bypass -File tools\test.ps1 -Phase TeaP3     # TEA P3's tests
   powershell -ExecutionPolicy Bypass -File tools\test.ps1 -Phase TeaP4     # TEA P4's tests
+  powershell -ExecutionPolicy Bypass -File tools\test.ps1 -Phase DsrP5     # DSR P5's tests (DsrP1 to DsrP7, DsrRewind)
   powershell -ExecutionPolicy Bypass -File tools\test.ps1 -Phase P3 -Preset quick
   powershell -ExecutionPolicy Bypass -File tools\test.ps1 -Phase P3 -SunnySeeds 2000   # with its soak
   powershell -ExecutionPolicy Bypass -File tools\test.ps1 -Plan            # print the shards, run nothing
@@ -30,7 +31,8 @@ removes it first, so one that fails or is stopped leaves none.
 [CmdletBinding()]
 param(
     [ValidateSet('full', 'quick', 'phase')][string]$Preset = 'full',
-    [ValidateSet('P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'TeaP3', 'TeaP4')][string]$Phase,
+    [ValidateSet('P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'TeaP3', 'TeaP4',
+        'DsrP1', 'DsrP2', 'DsrP3', 'DsrP4', 'DsrRewind', 'DsrP5', 'DsrP6', 'DsrP7')][string]$Phase,
     # A hex mask, 0x optional; a number typed in a PowerShell session arrives already parsed. Default: 0xF0 on
     # Windows, every CPU elsewhere (a cloud container has nothing else to keep responsive).
     [object]$Affinity,
@@ -58,7 +60,8 @@ $KeepRuns = 10
 # had finished ran about 1.5 times as fast, so it counts at its time in a cloud gate's busy stretch, scaled to the PC.
 # SunnySeeds and PauseSeeds buckets scale with those seeds, a Human bucket drops out of quick, and a bucket of one Phase out of another phase's run. When the
 # summary's shard times drift apart, refresh the times from the trx durations or split a bucket; give a new fight's
-# tests buckets of their own, or they pile into the rest's shard.
+# tests buckets of their own, or they pile into the rest's shard. catalog-other is for a family without a bucket: none
+# now, and its 0 s leaves it to the rest.
 $HelloWorldHumans = 'FullyQualifiedName~TopP3HelloWorldLpduHumanTests'
 $Catalog = 'FullyQualifiedName~ScenarioCatalogTests'
 $Buckets = @(
@@ -105,6 +108,15 @@ $Buckets = @(
     @{ Name = 'ucob'; Terms = @('FullyQualifiedName~AnoMech.Tests.Ucob'); Seconds = 218; Phase = 'Ucob' }
     @{ Name = 'fru'; Terms = @('FullyQualifiedName~AnoMech.Tests.Fru'); Seconds = 250; Phase = 'Fru' }
     @{ Name = 'dmu'; Terms = @('FullyQualifiedName~AnoMech.Tests.Umad'); Seconds = 135; Phase = 'Dmu' }
+    @{ Name = 'dsr-p1-human'; Terms = @('FullyQualifiedName~DsrP1TheVaultLpduHumanTests'); Seconds = 118; Human = $true; Phase = 'DsrP1' }
+    @{ Name = 'dsr-p2-human'; Terms = @('FullyQualifiedName~DsrP2KingThordanLpduHumanTests'); Seconds = 266; Human = $true; Phase = 'DsrP2' }
+    @{ Name = 'dsr-p3-human'; Terms = @('FullyQualifiedName~DsrP3NidhoggLpduHumanTests'); Seconds = 149; Human = $true; Phase = 'DsrP3' }
+    @{ Name = 'dsr-p4-human'; Terms = @('FullyQualifiedName~DsrP4EyesLpduHumanTests'); Seconds = 176; Human = $true; Phase = 'DsrP4' }
+    @{ Name = 'dsr-rewind-human'; Terms = @('FullyQualifiedName~DsrRewindLpduHumanTests'); Seconds = 64; Human = $true; Phase = 'DsrRewind' }
+    @{ Name = 'dsr-p5-human'; Terms = @('FullyQualifiedName~DsrP5KingThordanLpduHumanTests'); Seconds = 313; Human = $true; Phase = 'DsrP5' }
+    @{ Name = 'dsr-p6-human'; Terms = @('FullyQualifiedName~DsrP6NidhoggHraesvelgrLpduHumanTests'); Seconds = 172; Human = $true; Phase = 'DsrP6' }
+    @{ Name = 'dsr-p7-human'; Terms = @('FullyQualifiedName~DsrP7DragonKingLpduHumanTests'); Seconds = 195; Human = $true; Phase = 'DsrP7' }
+    @{ Name = 'dsr'; Terms = @('FullyQualifiedName~AnoMech.Tests.Dsr&FullyQualifiedName!~HumanTests'); Seconds = 129; Phase = 'Dsr' }
     @{ Name = 'debug-bot-replay'; Terms = @('FullyQualifiedName~DebugBotReplayTests'); Seconds = 90 }
     @{ Name = 'peer-parity'; Terms = @('FullyQualifiedName~PeerParityTests'); Seconds = 49 }
     @{ Name = 'catalog-dmu'; Terms = @("$Catalog&Name~Dancing"); Seconds = 125; Seeds = 'SunnySeeds'; Phase = 'Dmu' }
@@ -113,9 +125,10 @@ $Buckets = @(
     @{ Name = 'catalog-tea'; Terms = @("$Catalog&Name~Alexander&Name!~Replay"); Seconds = 52; Seeds = 'SunnySeeds' }
     @{ Name = 'catalog-uwu'; Terms = @("$Catalog&Name~Refrain&Name!~Replay"); Seconds = 129; Seeds = 'SunnySeeds'; Phase = 'Uwu' }
     @{ Name = 'catalog-ucob'; Terms = @("$Catalog&Name~Unending&Name!~Replay"); Seconds = 80; Seeds = 'SunnySeeds'; Phase = 'Ucob' }
-    @{ Name = 'catalog-other'; Terms = @("$Catalog&Name!~Dancing&Name!~Protocol&Name!~Futures&Name!~Alexander&Name!~Refrain&Name!~Unending&Name!~Replay"); Seconds = 9; Seeds = 'SunnySeeds' }
-    @{ Name = 'pause'; Terms = @('FullyQualifiedName~GamePauseTests'); Seconds = 79; Seeds = 'PauseSeeds' }
-    @{ Name = 'rest'; Terms = @(); Seconds = 405; QuickSeconds = 381 }
+    @{ Name = 'catalog-dsr'; Terms = @("$Catalog&Name~Reprise&Name!~Replay"); Seconds = 95; Seeds = 'SunnySeeds' }
+    @{ Name = 'catalog-other'; Terms = @("$Catalog&Name!~Dancing&Name!~Protocol&Name!~Futures&Name!~Alexander&Name!~Refrain&Name!~Unending&Name!~Reprise&Name!~Replay"); Seconds = 0; Seeds = 'SunnySeeds' }
+    @{ Name = 'pause'; Terms = @('FullyQualifiedName~GamePauseTests'); Seconds = 91; Seeds = 'PauseSeeds' }
+    @{ Name = 'rest'; Terms = @(); Seconds = 420; QuickSeconds = 396 }
 )
 
 # Heavy human suites: every seat scripted through every roll.
@@ -131,7 +144,9 @@ $LeftOut = @()
 # P4 have their own: their classes are TeaP3* (upstream Wormhole's, off the menu, and Alexander Prime's) and TeaP4*, the family pieces'
 # (TeaPlaintsTests and the like) left out, and each tea-p3-* and tea-p4-* bucket carries its phase as TOP's buckets carry
 # theirs. TEA's other buckets carry their phase too (TeaP1, TeaP2), as UCoB's, UWU's, FRU's and DMU's carry theirs (Ucob, Uwu,
-# Fru, Dmu, their sunny days included), which no -Phase offers, so they drop out of every phase's run.
+# Fru, Dmu, their sunny days included), which no -Phase offers, so they drop out of every phase's run. DSR's phases are
+# all offered, each with its human suite's bucket; the 'dsr' bucket, every other Dsr class, carries Dsr, so a phase's
+# run takes that phase's classes with the rest.
 $PhaseTerms = @{
     P1 = @('FullyQualifiedName~AnoMech.Tests.TopP1', 'Name~Protocol&Name~P1')
     P2 = @('FullyQualifiedName~AnoMech.Tests.TopP2', 'Name~Protocol&Name~P2')
@@ -141,6 +156,14 @@ $PhaseTerms = @{
     P6 = @('FullyQualifiedName~AnoMech.Tests.TopP6', 'Name~Protocol&Name~P6')
     TeaP3 = @('FullyQualifiedName~AnoMech.Tests.TeaP3', 'Name~Alexander&Name~Prime')
     TeaP4 = @('FullyQualifiedName~AnoMech.Tests.TeaP4', 'Name~Perfect&Name~Alexander')
+    DsrP1 = @('FullyQualifiedName~AnoMech.Tests.DsrP1', 'Name~Reprise&Name~P1')
+    DsrP2 = @('FullyQualifiedName~AnoMech.Tests.DsrP2', 'Name~Reprise&Name~P2')
+    DsrP3 = @('FullyQualifiedName~AnoMech.Tests.DsrP3', 'Name~Reprise&Name~P3')
+    DsrP4 = @('FullyQualifiedName~AnoMech.Tests.DsrP4', 'Name~Reprise&Name~P4')
+    DsrRewind = @('FullyQualifiedName~AnoMech.Tests.DsrRewind', 'Name~Reprise&Name~Rewind')
+    DsrP5 = @('FullyQualifiedName~AnoMech.Tests.DsrP5', 'Name~Reprise&Name~P5')
+    DsrP6 = @('FullyQualifiedName~AnoMech.Tests.DsrP6', 'Name~Reprise&Name~P6')
+    DsrP7 = @('FullyQualifiedName~AnoMech.Tests.DsrP7', 'Name~Reprise&Name~P7')
 }
 
 function Find-Tool([string]$name, [string]$fallback) {
@@ -267,7 +290,7 @@ function Get-Trouble($run, [bool]$mustRunTests) {
 
 function Format-Span([TimeSpan]$span) { '{0}:{1:00}' -f [int][Math]::Floor($span.TotalMinutes), $span.Seconds }
 
-if ($Preset -eq 'phase' -and -not $Phase) { throw '-Preset phase needs -Phase P1, P2, P3, P4, P5, P6, TeaP3 or TeaP4.' }
+if ($Preset -eq 'phase' -and -not $Phase) { throw '-Preset phase needs -Phase P1, P2, P3, P4, P5, P6, TeaP3, TeaP4, DsrP1 to DsrP7 or DsrRewind.' }
 if ($Phase -and $Preset -eq 'full') { $Preset = 'phase' }
 $quick = $Preset -eq 'quick'
 # Windows PowerShell 5.1 has no $IsWindows; pwsh has it on every platform.

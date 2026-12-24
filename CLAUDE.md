@@ -2,9 +2,10 @@
 
 # NoirMech
 
-NoirMech is a fork of [AnoMech](https://github.com/anomek/AnoMech). `AGENTS.md` above is upstream's guide and
-stays byte-identical to upstream; this file adds only what NoirMech changes. NoirMech stands on upstream's release
-v0.5.3.0 (`75bbf5e`), so `git diff v0.5.3.0` shows every NoirMech change:
+NoirMech is a fork of [AnoMech](https://github.com/anomek/AnoMech). `AGENTS.md` above is upstream's guide and stays
+byte-identical to upstream but for one bullet of NoirMech's, on cloud sessions; this file adds only what NoirMech
+changes. NoirMech stands on upstream's release v0.5.3.0 (`75bbf5e`), so `git diff v0.5.3.0` shows every NoirMech
+change:
 - the rename (below);
 - TOP P1 (below): the Omega scenario (`Scenarios/Top/P1Omega/`) with an `[LPDU] Light PF` strat and Start from, the
   `TopZone.P1` phase, `TopP1Constants.cs` and `TopP1Actions.cs` (P1 ids and actions, kept out of upstream's
@@ -73,9 +74,9 @@ v0.5.3.0 (`75bbf5e`), so `git diff v0.5.3.0` shows every NoirMech change:
   - new Core pieces: `SpawnedHelperPool`, `HelperCast`, `ExaflareLane`, `BaitedPuddles` and `Verdicts` in
     `Core/Game/`, `PartyLimitBreakCast` in `Core/Game/Party/`, and `EnemyActionTimes` in `Core/EnemyActions/`;
   - one check in upstream's `RunController.StartRefusal`: a local Start is refused, with the reason, while the
-    selected scenario reports `SettingsConflicts`, as the host's Start already is (a local run can report only the
-    Gauntlet's module check, TEA P2's Nisi start on beside Your Nisi and upstream's DSR P3 Nidhogg's number and jump
-    picks that no Dive from Grace roll can deal: every other check reads a host's seats);
+    selected scenario reports `SettingsConflicts`, as the host's Start already is (a local run can report the
+    Gauntlet's module check, TEA P2's Nisi start on beside Your Nisi and, in DSR, picks of the player's own that no
+    roll deals: the other checks read a host's seats);
   - `IBattleCharaProxy.CastTargetLocation`, the client's `CastInfo.TargetLocation`, for where the player's own caster
     LB3 goes down: one member there, a getter in `BattleCharaProxy` like its other cast getters, and one line each in
     `PacketRecorder`, `PeerNatives`, `FakeBattleChara` and `FakeCharacter`;
@@ -201,15 +202,40 @@ v0.5.3.0 (`75bbf5e`), so `git diff v0.5.3.0` shows every NoirMech change:
   `TopP6LimitBreaks` for the gauge and the limit breaks, its own ids and actions in `FruP5Constants.cs` and
   `FruP5Actions.cs`; in `ScenarioCatalog.cs` its entry in place of upstream's Fulgent Blade and Paradise Regained,
   whose files and tests stay, off the menu; in upstream's `README.md`, its line under FRU in place of those two;
-- DSR: upstream's four drills of v0.5.3.0 (P5 Wrath of the Heavens and Death of the Heavens, P6 Wroth Flames, P7
-  Exaflare's Edge) stand on the menu after P3 as upstream ships them, on its own strats with no `Group`;
-- DSR P3 Nidhogg: upstream's Easthogg (LPDU) strat listed first in its `AiStrats`, so EU and it are the default pick,
-  and upstream's Westhogg (NAUR) at index 1. Both are `DsrP3NidhoggAi`, which gains a `Group`: "EU" for Easthogg, "NA"
-  for Westhogg. Upstream's `DsrP3NidhoggScenarioTests` pass `NaStrat = 1`. And its Start from (below):
-  `DsrP3NidhoggParts.cs`, the part on its overrides, settings row and State (`FromNetworkReplay` takes it, defaulting
-  to the first), its scenario's and strat's times on the phase's clock, the scenario's later start (`PickUpMidPhase`)
-  and the strat's `StartSpots`; and in its scenario, Nidhogg's arena piece (map effect 8) turning on as the phase
-  starts, on at once on a later start, his yell before Dive from Grace, and the dark box of the narrator's line;
+- DSR (below), `Scenarios/Dsr/`: seven whole-phase scenarios of NoirMech's, each with an `[LPDU] Light PF` strat
+  (`P1TheVault/`, `P2KingThordan/`, `P4Eyes/`, `IntermissionRewind/`, `P5KingThordan/`, `P6NidhoggHraesvelgr/` and
+  `P7DragonKing/`), with the pieces they share beside upstream's files, and in upstream's:
+  - `P3Nidhogg/`: the phase carried on to his fall and Start from; its Easthogg, now the LPDU strat, listed first in
+    `AiStrats` so EU and it are the default pick, its Westhogg (NAUR) at index 1, both `DsrP3NidhoggAi`, which gains a
+    `Group`. Upstream's `DsrP3NidhoggScenarioTests` pass `NaStrat = 1`;
+  - the four drills of v0.5.3.0 (P5 Wrath of the Heavens and Death of the Heavens, P6 Wroth Flames, P7 Exaflare's
+    Edge), off the menu, files and tests kept: a `Play` or an `Attach` that takes up the phase's actors and rolls, and
+    what they had wrong put right;
+  - `DsrZone.cs`: the P1, P2, P4 and Intermission phases, the two LPDU waymark presets ahead of upstream's NAUR one,
+    each floor's map row and its reasons for a death past the edge; ids and actions in `DsrConstants.cs` and
+    `DsrActions.cs`; in `ScenarioCatalog.cs`, the eight entries in the fight's order; in `README.md`, their lines; and
+    in `tools/test.ps1`, `-Phase DsrP1` to `DsrP7` and `DsrRewind` with their buckets;
+- what DSR's phases brought to Core and the test support, for any fight:
+  - `Core/Game/Floor.cs` (a spot on the floor and back), `TimedLine.cs` (a value on straight lines between moments)
+    and `Core/UserActions/PressTarget.cs` (whom a press on "the current target" went at, which TEA and TOP P6 read
+    too);
+  - in upstream's actions: `CastSpec.Interruptible`, `SimEnemy.Cast`'s `secondsLeft` (a bar a later start finds part
+    gone), a cancelled bar's steps leaving the queue (`EventScheduler.Remove`), and `DamageCheck` naming a missing
+    invulnerability only to a tank whose job has it;
+  - in upstream's actors and party: `SimNpc.ShowHealth`, `BNpcBaseRow.Looks` and `IGameData.ModelScaleRow` (a row's
+    gear and body, a model's size), `End.Passable`'s `interceptForward`, a bot's status list sent again once the
+    client has it (`SimPartyNpc`), a reason of its own for each who leaves the arena (`EnforceArenaBoundary`), and
+    `SimParty`'s `Living`, `FirstLiving`, `IsHuman`, `FirstHuman`, `IsBotDriven` by seat and `ActedElsewhere`, a
+    peer's own press, which `MultiplayerManager.Acted.cs` feeds;
+  - for strats: `AiMove.BySeat` and `Stack`, `LastSpots.Put` and `PhaseMoves.PutEveryoneOnTheirStartSpots` (a later
+    start's spots; TOP P2, Run: Dynamis and UCoB P5 too), `Warps.OnceThere`, `PhaseClock`'s `endsAt` and `Every`, and
+    `TankPresses.Provoke` and `OnATankJob`, which TEA, TOP P6 and DMU P5 use;
+  - for settings: `SettingsGrid`'s rows for a roll (`Combo`, `Radios`, `PlayerRadios`, `Either`, `Seat`, `Directions`;
+    FRU's and DMU's windows use them), `Rng.NextValue`, and `IPhase.DefaultWaymarks`, the preset a phase opens on,
+    which `MainWindow` remembers apart from the zone's other phases';
+  - in `PacketRules.DirectorCategories`, 0x8000001F, the minimap's row;
+  - in the tests, `NegativeRun`'s `Because` and `ShouldFail(why)`, `TimelineRun`'s `Listener`, and the BNpcCustomize
+    and NpcEquip sheets in `DataminingGameData`;
 - the spoken lines (below): in upstream's `IInstanceContentDirector` and what stands behind it (`InstanceContentDirector.cs`,
   `InstanceContentDirectorHelper.cs`, `PacketDispatcherPointers.cs`, `MapController.BattleTalk`), a battle talk's
   `BattleTalkStyle` and `NpcYell`, whose print is `NpcYellHelper.cs`; and in multiplayer `BattleTalkPacket`'s style and
@@ -366,7 +392,8 @@ detached worktree.
     timers on upstream's `StatusSlots`;
   - `PracticeLoop.cs`: NoirMech's streak rule and Drill, with upstream's new `RunFailed` heard by `OnRunFailed`, which
     leaves the restart to Drill while Drill is on;
-  - `ScenarioCatalog.cs`: NoirMech's list, with upstream's four new DSR drills after its P3;
+  - `ScenarioCatalog.cs`: NoirMech's list, with upstream's four new DSR drills after its P3 (since folded into its own
+    phases);
   - `TopP2PartySynergyScenario.cs`: upstream's `Run_*(solo)` calls and its own solo Spotlight skip, NoirMech's `??=`
     spawns; `TopP5OmegaScenario.cs`: upstream's spawn when Omega isn't already up, NoirMech's fields and Dynamis pin;
     `TopP5SigmaScenario.cs`, `UmadP3LimitCutScenario.cs` and `DsrP3NidhoggScenario.cs`: NoirMech's, the last without
@@ -429,7 +456,7 @@ detached worktree.
   upstream's own actions' (`InfernoHowlUnwoken` for the 18 s before he is woken); Omega's changes of form in Sigma, now
   its own actions', and the pull-log reports' lines for them; and DMU P3's Kefka, who takes his resting pose from
   upstream's `KefkaRest`. In v0.5.2.0: the lint's `Known`, for the finding
-  both of upstream's DSR P3 Nidhogg strats have, and its read of `AiManager.RunSpeed`, which v0.5.2.0 makes public;
+  both of upstream's DSR P3 Nidhogg strats had, and its read of `AiManager.RunSpeed`, which v0.5.2.0 makes public;
   `PracticeLoopTests`' note on a Start from the inn, which draws no seed now; and README's list, which gains DSR P3
   Nidhogg after TOP. Checked and left as merged: Retry and Drill on upstream's `EnterAndStart` (Auto-restart rolls
   fresh, Retry and Drill replay the roll played, a seed the player asked for repeats); upstream's Provoke
@@ -477,6 +504,12 @@ detached worktree.
   is upstream's Wormhole scenario's timeline and rules on the run's own bosses, so a release that retimes upstream's
   Wormhole or changes those rows changes the part with it: `TeaP3AlexanderPrimeWormholeTests`, which play upstream's
   `TeaP3WormholeScenarioTests`' cases on the part at the same times, find it on the trial merge.
+- DSR edits upstream's whole `Scenarios/Dsr/`, so a release that touches its P3 or one of its four drills conflicts,
+  or merges clean into a phase that plays the drill: `DsrP3NidhoggScenarioTests`, the drills' own test classes and the
+  timeline tests of P5, P6 and P7 find a retimed hit or a changed rule on the trial merge. P5 plays
+  `P5WrathOfTheHeavens/` and `P5DeathOfTheHeavens/`, P6 `P6WrothFlames/` and P7 `P7ExaflaresEdge/`. An upstream P1, P2
+  or P4 of its own would take the same phase names in `DsrZone.cs`. `DsrZoneTests` holds each phase's map,
+  `ScenarioCatalogTests.TheMenuListsDragonsongsRepriseInTheFightsOrder` the menu.
 - `LinkInterruptionTests`: upstream's `d1554f5` marks the whole fixture `[Ignore("Too slow")]`. NoirMech keeps the
   skip, so no gate runs the dropped-link coverage of every multiplayer message, NoirMech's P5 Delta replay fields
   and the Wormhole strats' included; `[Explicit("Too slow")]` and a bucket of its own would bring it back.
@@ -506,40 +539,50 @@ detached worktree.
   - The shards are dealt from `$Buckets` by each bucket's time, heaviest onto the lightest shard. A shard takes what
     its buckets match that no earlier shard took and the shard holding the rest takes everything else, so every test
     runs once, a new one included. When the shards' times drift apart, refresh the bucket times or split a bucket, and
-    give a new fight's tests buckets of their own, or they pile into the rest's shard; keep `[Explicit]` tests out of
-    every bucket, since a filter that selects one can run it. The catalog's sunny days are split by family
-    (`catalog-top`, `catalog-dmu`, `catalog-fru`, `catalog-tea`, `catalog-uwu`,
-    `catalog-ucob`, `catalog-other`), and the Wormhole human suite has a bucket of its own (`tea-p3-wormhole-human`).
-    UWU's tests have `uwu-p4-human` (Ultima's human suite), `uwu-human` (the other primals' human suites) and `uwu`
-    (every other `Uwu*` class), UCoB's have `ucob` (every `Ucob*` class) and FRU's `fru` (every `Fru*` class,
-    upstream's drills' and NoirMech's phases') and DMU's `dmu` (every `Umad*` class); until UCoB and UWU had theirs, all of them fell to the rest, whose shard ran about 17 minutes past the others (the 0.5.2.17 gate: 46:25 against about 28:30). Every
-    bucket's time, and the rest's quick time (its part outside the human suites), is the sum of its tests' durations
-    with every shard busy in the PC's full gate at 3e601160 (0.5.2.17, `TestResults\gate\20261216-014019-full`), so
-    `-Plan`'s seconds are the PC gate's. A test that ran after the other shards had finished ran about 1.5 times as
-    fast there (likely as the mask's 4 CPUs are two cores' hyperthreads, so a shard left alone has a core to itself):
-    those (about 17 minutes of the rest's shard, UCoB's and UWU's tests among them) count at their time in a cloud
-    gate's busy stretch at b86ddacd, times 1.14, the PC's time over the cloud's for the tests both ran busy. To
-    refresh them, add up each bucket's `UnitTestResult` durations over a green full gate's `shard*.trx`, counting a
-    test that ran after the first shard finished as above. Every `tea-p*` bucket carries its phase (`TeaP1` to
-    `TeaP4`) as TOP's carry theirs (`catalog-tea` carries none), and UWU's, UCoB's, FRU's and DMU's carry `Uwu`, `Ucob`,
-    `Fru` and `Dmu`, their sunny days' buckets included; only `TeaP3` and `TeaP4` are a `-Phase`, so the others drop out of every
-    phase's run. `fru`'s 250 s is an estimate, from its 187 s in a cloud process of its own scaled as above, and the
-    rest's lost upstream's FRU tests' 20 s; `dmu`'s and `catalog-dmu`'s are their times beside `fru`'s in the cloud, scaled as it
-    was, and the rest's lost the DMU drills' 28 s and gained `ShownEnemiesTests`' 80 s: refresh all of them from a cloud gate's times scaled as above.
-    Upstream's ignored `LinkInterruptionTests` (Merging) have no bucket: they fall to the rest, skipped. Upstream's DSR
-    P3 Nidhogg, from v0.5.2.0, has none either: its sunny days fall to `catalog-other`, its pause sweep to `pause`,
-    its `PeerParityTests` cases to `peer-parity` and its `DebugBotReplayTests` cases to `debug-bot-replay`, and its
-    own tests and its `StratLintTests`, `FallingBehindTests` and `ResultMarkTests` cases to the rest. Its four drills of
-    v0.5.3.0 fall the same way, their own tests to the rest.
-  - `-Preset full` (the default) runs everything at the run settings' seeds: the tests' own times sum to about 141
-    minutes on the PC with every shard busy, which the buckets deal into its 4 default shards of about 35 minutes
+    give a new fight's tests buckets of their own, or they pile into the rest's shard (UCoB's and UWU's ran it about
+    17 minutes past the others at 0.5.2.17); keep `[Explicit]` tests out of every bucket, since a filter that selects
+    one can run it.
+  - The catalog's sunny days are split by family: `catalog-top`, `catalog-dmu`, `catalog-fru`, `catalog-tea`,
+    `catalog-uwu`, `catalog-ucob` and `catalog-dsr`. `catalog-other` is for a family without one, none now, so its 0 s
+    leaves it to the rest. TOP's and TEA's phases have a bucket or more for each human suite, the Wormhole's included
+    (`tea-p3-wormhole-human`), and most have one for their other classes. UWU's tests have `uwu-p4-human` (Ultima's
+    human suite), `uwu-human` (the other primals') and `uwu` (every other `Uwu*` class), UCoB's `ucob`, FRU's `fru`
+    (upstream's drills' and NoirMech's phases') and DMU's `dmu` (every `Umad*` class). DSR's have `dsr-p1-human` to
+    `dsr-p7-human` and `dsr-rewind-human`, a phase's human suite each, and `dsr`, every other `Dsr*` class. The tests
+    that play every fight's scenarios aren't split by fight: `pause`, `peer-parity`, `debug-bot-replay`, and in the
+    rest `StratLintTests`, `StartFromTests`, `ShownEnemiesTests`, `FallingBehindTests` and `ResultMarkTests`.
+    Upstream's ignored `LinkInterruptionTests` (Merging) fall to the rest too, skipped.
+  - A bucket that carries a phase stays out of any other phase's run (what that run wants of it, as a DSR phase does
+    of `dsr`, goes to the rest's shard). TOP's carry `P1` to `P6`, every `tea-p*` one `TeaP1` to `TeaP4`, DSR's human
+    suites `DsrP1` to `DsrP7` and `DsrRewind` and `dsr` `Dsr`, and UWU's, UCoB's, FRU's and DMU's `Uwu`, `Ucob`, `Fru`
+    and `Dmu`, their sunny days' buckets included (`catalog-top`, `catalog-tea` and `catalog-dsr` carry none).
+  - Every bucket's time, and the rest's quick time (its part outside the human suites), is the sum of its tests'
+    durations with every shard busy in the PC's full gate at 3e601160 (0.5.2.17,
+    `TestResults\gate\20261216-014019-full`), so `-Plan`'s seconds are the PC gate's. A test that ran after the other
+    shards had finished ran about 1.5 times as fast there (likely as the mask's 4 CPUs are two cores' hyperthreads, so
+    a shard left alone has a core to itself): those (about 17 minutes of the rest's shard, UCoB's and UWU's tests
+    among them) count at their time in a cloud gate's busy stretch at b86ddacd, times 1.14, the PC's time over the
+    cloud's for the tests both ran busy. To refresh them, add up each bucket's `UnitTestResult` durations over a green
+    full gate's `shard*.trx`, counting a test that ran after the first shard finished as above. Estimates, to refresh
+    from a cloud gate's times scaled as above:
+    - `fru`'s 250 s, from its 187 s in a cloud process of its own, and `dmu`'s and `catalog-dmu`'s, from theirs beside
+      it; the rest's lost upstream's FRU tests' 20 s and the DMU drills' 28 s and gained `ShownEnemiesTests`' 80 s;
+    - DSR's, from a cloud process each at 9816541c, times 0.64: the PC's time over that container's for
+      `tea-p3-human`, `tea-p2-whole-human` and `p4-human`, run between them, whose test files haven't changed since
+      the PC's gate. DSR's cases of the tests above, timed the same way, gave `pause` 12 s and the rest 25, less the
+      about 10 s of upstream's own DSR P3 tests; `peer-parity` and `debug-bot-replay` hold P3's alone, which the PC's
+      gate had.
+  - `-Preset full` (the default) runs everything at the run settings' seeds: the tests' own times sum to about 190
+    minutes on the PC with every shard busy, which the buckets deal into its 4 default shards of about 48 minutes
     each, the PC's CPU load staying under a quarter. `-Preset quick` drops the `*HumanTests` suites and runs 4
-    sunny-day seeds and 1 pause seed (the plan gives 4 shards about 6 minutes each); `-Phase P3` runs one TOP phase's
-    `TopP3*` classes and the catalog-wide tests' cases for its scenarios, `-Phase TeaP3` TEA P3's `TeaP3*` classes,
-    Wormhole's and Alexander Prime's, and the catalog-wide cases for Alexander Prime, and `-Phase TeaP4` TEA P4's
-    `TeaP4*` classes and the catalog-wide cases for "Perfect Alexander" (about 3 minutes each with `-Shards 2`; the
-    family pieces' own tests are not in them), with `-Preset quick` too if wanted; `-SunnySeeds 2000` makes any of
-    them a soak.
+    sunny-day seeds and 1 pause seed (the plan gives 4 shards about 9 minutes each).
+  - `-Phase P3` runs one TOP phase's `TopP3*` classes and the catalog-wide tests' cases for its scenarios, `-Phase
+    TeaP3` TEA P3's `TeaP3*` classes, Wormhole's and Alexander Prime's, and the catalog-wide cases for Alexander
+    Prime, `-Phase TeaP4` TEA P4's `TeaP4*` classes and the catalog-wide cases for "Perfect Alexander", and `-Phase
+    DsrP1` to `DsrP7` and `DsrRewind` a DSR phase's `DsrP1*` to `DsrP7*` or `DsrRewind*` classes and the catalog-wide
+    cases for its entry (about 3 minutes each with `-Shards 2`, DSR P2's and P5's about 5; a family's shared pieces'
+    tests, `TeaPlaintsTests` or `DsrZoneTests`, are in none of them). `-Preset quick` goes with any of them, and
+    `-SunnySeeds 2000` makes any of them a soak.
 - A green full run of a clean tree writes `green <HEAD> full` to `TestResults\green-stamp.txt` (gitignored), which
   `publish.ps1` requires. A full run deletes it first, and one with uncommitted changes, `-NoBuild` or
   `-SunnySeeds`, or one HEAD moved under, writes none.
@@ -571,12 +614,10 @@ detached worktree.
   each trace. A `Move` with an `arrivalTime` measures its bots' departures from where they stand as it fires, and
   the deferred `MoveTo` can't be cancelled, so the lint fails when a bot's deferred departure lands at or after
   that bot's next move, or when a deferred move is planned while its bot still walks from the one before (the 10s
-  Party Synergy flex), naming both sites. `Known` holds both of upstream's DSR P3 Nidhogg strats, left as they
-  are: their 75.6 deadline move is planned while the 73.8 walk to each bot's own counter tower still goes. It sends every bot to that tower but a tank or melee that flexes to
-  another, and a flexer still on its way (0.82s at most on the lint's seeds) sets off from its own tower at most that
-  late, inside its new tower's 5y about half a second before the towers go off at 80.1. An entry fails the test once
-  it's no longer found. Its FRU entries (upstream's P3 Apocalypse [NA] and P2 Light Rampant [JP · Mana]) went once
-  NoirMech's own FRU phases took those drills off the menu, since the lint reads only catalog strats.
+  Party Synergy flex), naming both sites. `Known` holds the findings let stand, none now: upstream's DSR P3 Nidhogg
+  strats left it once their walks were LPDU's, and its FRU entries (upstream's P3 Apocalypse [NA] and P2 Light Rampant
+  [JP · Mana]) once NoirMech's own FRU phases took those drills off the menu, since the lint reads only catalog
+  strats. An entry fails the test once it's no longer found.
 - `TimelineRun` fails a run on `HelperPoolExhausted` and on a mechanic upstream's `SimWorld.Fail` failed (its
   `MechanicFailures`), as `ScenarioRun` does, so a timeline test on a zone's pool can't drop a cast unseen and one on
   a piece that fails a mechanic without a death can't pass (`TimelineRunTests`).
@@ -925,15 +966,16 @@ Every phase speaks the lines its fight does, by the right speaker, for as long a
   (`NpcYells.Say`, `IInstanceContentDirector.NpcYell`). A bark without a box: the actor control `VoiceLine` (0x46).
   All three reach multiplayer peers (`BattleTalkPacket`, `NpcYellPacket`).
 - The older fights' boxes have no recording: none of about 600 voice files listened to, over ids 8201000 to 8203683, says a line
-  of TEA, TOP, UCoB or UWU. DSR's Nidhogg speaks dragonspeak, so which file goes with which line can't be told by ear.
+  of TEA, TOP, UCoB or UWU. DSR's Nidhogg speaks dragonspeak, so which file goes with which line can't be told by ear;
+  King Thordan's two shouts in P5 go out with 8201185 and 8201187, which nobody has listened to beside them.
 - `BattleTalkStyle.Dark` is the narrator's box (the Wandering Minstrel's in DSR): his packet is the one that differs in the
   logs. UNVERIFIED what it looks like.
 - `SpokenLinesTests` holds every phase's lines in order with their speaker, length and time; `FruLinesTests` FRU's. A line that moves
   or is added goes into its table.
 - Not played, since the fight says them outside what the sims play: TEA 24013 to 24015 (between P3 and P4), TOP 35810 and 35811
   (after P3), 35815 and 35816 (after P4), 35820 (after P5), 35821 (5 s before P6 opens), Kefka's 45520 (7 s before
-  DMU P3), 45534 to 45536 (between DMU P4 and P5), 45546 (after the end of our P3), 45545 (after the end of our P5), and what only an
-  enrage or a wipe draws.
+  DMU P3), 45534 to 45536 (between DMU P4 and P5), 45546 (after the end of our P3), 45545 (after the end of our P5), DSR
+  32615 (between P6 and P7) and 32613 (after P7's fall), and what only an enrage or a wipe draws.
 - In-game checks owed: that the boxes, chat lines and barks come once each, the narrator's box, the barks' voices.
 
 ## Start from
@@ -954,8 +996,8 @@ says what it puts in place.
   sent it (`Core/Game/Ai/LastSpots.cs`). Each part's setup was checked against a whole run at the same moment (party
   statuses and stacks, the enemies up, where they stand and what they carry, tethers, the floor).
 - They are TOP P1 Omega, P2 Omega-M and Omega-F, P3 Omega Reconfigured, P5 Run: Dynamis and P6 Alpha Omega (the
-  Gauntlet), DSR P3 Nidhogg, every TEA phase (Living Liquid with Limit Cut, BJCC, Alexander Prime, Perfect
-  Alexander), every UWU phase, every UCoB phase and every FRU phase.
+  Gauntlet), every DSR phase and its Rewind, every TEA phase (Living Liquid with Limit Cut, BJCC, Alexander Prime,
+  Perfect Alexander), every UWU, UCoB, DMU and FRU phase.
 - A status carried into a later start runs from when it shows: one an action puts on as its bar releases (a buster's
   vulnerability) from the release (`EnemyAction.ReleasesAfter`), one its hit's effect result shows
   (`atImpact`, UCoB P2's Fire and Ice) from the resolve plus the impact delay. Timed from the hit instead,
@@ -1174,7 +1216,7 @@ stays through the freeze and Drill's replay.
   on every load, whatever `NoirMechVersion` says. An entry folded into a whole phase (`FoldedInto`: TOP's Party Synergy
   into Omega-M and Omega-F, its three P3 entries into Omega Reconfigured, its three P5 into Run: Dynamis) hands on only
   the last pick: its settings are the part's, laid out apart, so they stay where they were and the whole phase opens on
-  its own. Add an entry's old name
+  its own. DMU's drills and DSR's four of v0.5.3.0 are folded the same way. Add an entry's old name
   whenever one is renamed or folded: `ScenarioRenamesTests` holds every old name off the menu and every new one on it.
 - `SetupMemoryTests` (every catalog scenario's settings, off their defaults, survive a save and a load, a row of a
   type that names its own values, such as `Direction.N`, set to one of them; TEA P4's alpha
@@ -1188,9 +1230,12 @@ it before (`SimNpc.PacketSpawnPending`; `FakeBattleCharas.PacketSpawnFrames` mod
   the spawn's own frame. `ShownEnemiesTests` plays every strat on the menu and every later start with spawns landing
   late, and holds what each enemy shows to what the sim has. The `OnceThere` calls and the looks for a landed boss that
   some phases still wrap a target in are no longer needed for it.
+- A bot's status list goes out again once the client has it (`SimPartyNpc`), so a later start may give statuses on its
+  first frame.
 - Anything else sent that early is still dropped, so wait for the spawn: a timeline through `Warps.Play` (a model spawned
   `HiddenUntilShown` stays unseen without its warp in, as Ifrit's dashing clones in UWU P2 and P4 did,
-  `UwuIfritsClonesTests`), a cast or a model state through an `OnceThere`, or give it in the spawn itself.
+  `UwuIfritsClonesTests`), a cast, a model state or an enemy's `ShowHealth` through
+  `Warps.OnceThere`, or give it in the spawn itself.
 - Left dropped: the warp in of TOP P5 Delta's arm units (upstream's; they are spawned visible) and timeline 449 on UWU
   P3's four helpers (0.09 s after their spawn, as the logs have it, UNVERIFIED that it draws anything).
 
@@ -1752,7 +1797,7 @@ multiplayer.
   Dive decides it in `LandCosmoDive` through `DamageCheck.LethalCause`, last of its `Verdicts`, so a tank in the wrong
   spot hears of its spot; Wild Charge through its front hit's `TankBuster.MinMit`, which the engine asks of the human
   whatever its job, so `TopP6Actions`' `MinMitOnTankJobsOnly` drops it for a player on another job. Both read the job
-  through `TopP6AlphaOmega.OnATankJob`. Limit breaks count whatever the setting says, as the settings' Limit breaks
+  through `TankPresses.OnATankJob`. Limit breaks count whatever the setting says, as the settings' Limit breaks
   tooltip tells.
 - Every other mistake also kills on the spot with a reason. Exaflares, puddles, the bait, exasquares, lasers and Wild
   Charge kill through their actions. The rest is decided in code from where everyone stands as the hits land, those
@@ -1830,22 +1875,548 @@ multiplayer.
   limit break casts, as the client greys the human's out. The soak filter is
   `FullyQualifiedName~ScenarioCatalogTests&Name~Alpha&Name~Omega`.
 
+## DSR: what its phases share
+`Scenarios/Dsr/`: Dragonsong's Reprise whole, in eight entries in the fight's order, the Intermission's Rewind between
+P4 and P5. All but P3 are the fork's; P5, P6 and P7 play upstream's four drills of v0.5.3.0 as parts of themselves,
+and the drills left the menu (`ScenarioRenames.FoldedInto`) with their files, strats and tests kept, so only tests
+reach them. Every phase has the EU strat `[LPDU] Light PF`, from LPDU's Strats post, then its toolbox plan where the
+post is silent, then where the public clears stand; P3 has upstream's NA Westhogg (NAUR) beside it and is the only one
+that is multiplayer. The rest are party-only, no solo.
+- Times, here and in the code, are the medians of the public clears' pulls, on each phase's own clock (`PhaseClock`,
+  whose zero its section names): a bar's start or a hit's ActionEffect. A barred action's `ImpactDelay` counts from
+  its bar's end, 0.3 s before its ActionEffect, so it is the lag seen after the ActionEffect plus 0.3. The strats'
+  groups are G1 MT, H1, M1, R1 and G2 OT, H2, M2, R2 (`DsrLpdu`).
+- `DsrZone`: every floor is in the one layout and the weather picks it. P1, P3, P4, the Rewind and P6 are on the
+  square (22 y to a wall), P2, P5 and P7 on the round one (21 y); each phase's start says which with the edge's rule
+  and the minimap's row (director update `DsrConstants.DirectorMap`, 758 or 765, a peer's too). P1 and the Rewind open
+  on the waymarks "LPDU P1", the others on "LPDU" (`Phase`'s `defaultWaymarks`).
+- The fight's people: `DsrActors` and `DsrKnights`, each a `DsrActor` (name, base, name row, layout) that spawns
+  itself and says its lines, in what the game's sheets give its row (`BNpcBaseRow.Looks`: NpcEquip gear, BNpcCustomize
+  body). `DsrBackgroundBattle` is the fighting south of P3's and P4's floor.
+- P1's prison and the Rewind's are one: `DsrPlanarPrison` (the pull, the shackles, a ring that kills past 9 y from
+  (-11, 0), the slow, and `TheKnightsComeAndGo`), `DsrBrightwings` (one a run, handed `OnStatusLost`: Charibert's four
+  cuts, the Skyblind puddles, a second cut within 17.96 s killing, and `CutAlready` for a later start),
+  `DsrBrightwingsLpdu` (the pairs' baits) and `DsrHaurchefant` (Zephirin, the spear, and `heldUp`, asked as it lands).
+- `DsrActions` holds what more than one phase casts: Thordan's swing, his Mights, Heavenly Heel, Ancient Quaga, the
+  bash, the Bladedance, Faith Unmoving, `Buster` (the share "Require tank mitigation" asks, only of a tank's seat on a
+  tank's job, a peer's too) and `SwingPastTheTanks` (why a boss's swing went at anyone else: both tanks are down).
+- A mistake that costs a Damage Down and not a life fails the run and lets it play on (`DsrMistakes`). A throw or push
+  marks whoever it moves (`DsrThrows`, sim-only statuses), so a death past the edge names it; who holds against it
+  isn't marked. A human's own presses count with "Resolve your own actions" on or off (`HeardInvulnerabilities`,
+  `IUserActions.Acted`).
+- The sim holds no boss health. Every bar that moves follows a set course through `SimNpc.ShowHealth`, which sends it
+  with the actor's statuses, and nothing hangs on it but in P4. What a boss does at a health threshold goes by the
+  clock, and so do the falls.
+- Settings: an unset roll reads "Auto". Except in P3 and P5, a roll is drawn whether or not it is picked, so a pick
+  moves no other. A mechanic that never picks a tank says so on a tank's seat and drops its pick (`DsrSettings`).
+  Picks no deal can give are `SettingsConflicts`. `Parts` on a phase's overrides (internal) pins where a headless run
+  starts.
+- `DsrMusic` brings a phase's track in on its clock, a later start as far into it.
+- Tests: for each phase `Dsr<phase>ScenarioTests` (every cast, hit, status, marker and tether at its time, one mistake
+  at a time, each later start against the whole run of its seed), some with a `StateTests` for the rolls, and the
+  human suite `Dsr<phase>LpduHumanTests`: a human in every seat, up to half a second late, on its spots or a yalm off,
+  with the choices its section names. Change bot movement only with that one green. `HumanSeeds` asks for more seeds
+  than the 4 it plays (6 in P4 and P5). The shared pieces have `DsrBrightwingsTests`, `DsrKnightsTests`,
+  `DsrZoneTests`, `DsrActionsTests` and `DsrSettingsTests`; `SpokenLinesTests` holds every line.
+- Soak: `ScenarioCatalogTests` with `Name~Reprise` is the whole fight; one phase by `Name~Adelphel` (P1), `~Nidhogg`
+  (P3 and P6), `~Eyes`, `~Rewind`, `~Thordan` (P2, P5 and P7), `~Hraesvelgr` (P6) or `~Dragon-king` (P7). Later
+  starts: `StartFromTests` with the same words and `StartFromSeeds`.
+- UNVERIFIED in more than one phase, with what settles it:
+  - Burning Chains break past 34 y (P1, P5): a chain holds at 33.5 and is gone by 34.5. A try in game between them.
+  - P7's minimap row, 765 as P2's and P5's: a log that reaches P7.
+  - That the client's bars follow `ShowHealth`, and which lines are voiced (all are sent as chat lines and boxes; the
+    voice ids of P5's two shouts, 8201185 and 8201187, are unheard): in game.
+  - The tank shares asked: worked out from the hits' size and what LPDU's tank sheet reaches.
+  - The layout instances of Adelphel, King Thordan, Janlenoux, Hermenost and Haumeric (left out): how they look in
+    game beside a recording.
+  - The 22.5 degree half-angle of Holy Shield Bash's second hit (P1, P2): the client's cones.
+- Owed in game for every phase: one run from its start and one from each later start, for the actors' looks, warps and
+  first frames, the minimap switching between square and round, the lines' speakers and boxes, the music's start and
+  the settings rows. Each section adds its own.
+
+## DSR P1 Adelphel, Grinnaux and Charibert
+`Scenarios/Dsr/P1TheVault/`, from the pull (the clock's zero) to the end of the first Haurchefant intermission, 148.5
+s, in six parts (`DsrP1TheVaultParts`): the pull (0), Hyperdimensional Slash (36.4), Knockback and Shining Blade
+(54.4), Heavensflame (77.6), the last raidwide (97.0) and Pure of Heart (106.1). The main tank holds Ser Grinnaux and
+the off tank Ser Adelphel, as the Strats post has it (the older toolbox plan has them the other way round).
+- The knights (0 to 38). Adelphel's tether starts on one of the stack and stays there until someone stands a yalm out
+  in front (`End.Passable`'s `interceptForward`); Holy Shield Bash then charges its holder and catches those in its
+  way. He lands 4.5 y short, or strikes from where he is when he is nearer, and 0.72 s later his landing hits a 6 y
+  cone beside them. Grinnaux's first Dimension is always Empty. Heavensblaze wants six in a 4 y stack.
+- Hyperdimensional Slash (36.4 to 52): twice, four lines through the marked and a cone at a rolled one of the
+  unmarked, which wants three. A tear opens where each line meets the wall and stays until 71.5 (`DsrP1Tears`): within
+  9 y of one is death, two within 10 y of each other kill everyone, and one within 9 y of a Brightsphere as it appears
+  gives all eight a Damage Down.
+- Knockback and Shining Blade (54.4 to 71.5): Faith Unmoving 16 y from Grinnaux at 59.65, which Arm's Length and
+  Surecast stop. Adelphel dashes from his wall to the next one round, across, to the wall opposite his own and back;
+  the diagonal between his first dash's wall and the one opposite his own is safe throughout, 12.6 to 18.4 y out.
+  Execution goes at his target and throws bystanders 50 y.
+- Heavensflame (77.6 to 97): one of 48 equal deals (circle two DPS, triangle a healer and a DPS, square a tank and a
+  DPS, cross a tank and a healer). The second Faith Unmoving moves everyone and breaks the chains; a pair still
+  chained at 87.83 takes Holy Chain, which with its Heavensflame kills both.
+- The last raidwide: with no health the knights fall at 104.7 and 105.9 in a rolled order.
+- Interrupts (`DsrP1Interrupts`): a human presses its own Interject or Head Graze, aimed at Adelphel; a bot, or a seat
+  another player holds, is pressed for by the strat. A heal nobody stops only says so. `CastSpec.Interruptible` marks
+  the bar.
+- What only a tank's invulnerability lives through (Dimension, dashes, Brightspheres, tears) leaves it a Damage Down.
+  A human tank's own mitigation: 70% for the bash, 40% for Execution.
+- Rolls (`DsrP1TheVaultState`): a settings row each but for whom a slash cone goes at.
+- A later start stands the knights, the eight tears (at the knockback) and what is left of the debuffs where a whole
+  run has them, and the party where the strat's last beat sent it.
+- The strat (`DsrP1TheVaultLpduAi`): tanks north and party south; the main tank takes the tether from 18.35 at (0,
+  -3), under its invulnerability, and the other seven share Heavensblaze. Slash spots go west to east in seat order,
+  four far north and then four far south, the unmarked opposite close in; a human past 6.2 y has the spot on its
+  bearing and the bots take the other three, a bot standing a little nearer its wall's middle where its line would
+  pass within 5 y of that human. The party stands across from Adelphel for the push (Arm's Length or Surecast at
+  57.5), then on the safe diagonal; his holder steps alone toward the first dash's wall and keeps him there until the
+  first interrupt. Interrupts: the off tank, then the physical ranged. Flames: everyone 2.5 y from Grinnaux on their
+  own spoke, tank cross N and square NE, healer cross S and triangle SE, DPS triangle NW and square SW, circles W (the
+  lower seat) and E; a bot circle takes the side a human leaves, and with Grinnaux off the middle the bots stand where
+  his push lands them right. Brightwings: healers, melee, ranged, tanks, group one east, puddles east, west, east,
+  west.
+- The human suite adds every slash spot (LPDU's and 7.6 y out), either circle side, either bait side, every wall, and
+  a main tank who leaves Grinnaux up to 6 y off the middle for the second push.
+- UNVERIFIED, with what settles each:
+  - The prison's edge, 9.0 y give or take 0.4: stand 8.9 and 9.3 y from (-11, 0). How long its pull takes (1.3 s).
+  - Pure of Heart's check: he is taken to be under 30% of his health, above which it wipes; the settings window says
+    so.
+  - A tear reaching for nobody in its first 1.1 s; a Brightwing's 15 degree half-angle.
+  - The Dimensions' ground markers 4.0 s into their bars (as P5's Empty Dimension) and their impact 0.6 s after.
+  - The target id a press on "the current target" arrives with (0xE0000000 is read as the client's target).
+  - The duty's own track (920) from the pull and weather 2, both read from the sheets. The ground looks of
+    Heavensblaze, the Skyblind puddles and the spear: none has a sheet omen, so none is shown.
+- Not played: the enrage and the third Holiest Hallowing, which only come with a knight still alive; the duty's
+  progress flags; the clears' other set of swing times; the few tears that outlive 71.5.
+- Owed in game: the interrupt on the player's own bar with both actions; Arm's Length and Surecast against the first
+  push and not pressed for the second; the ring of chains, the tears and the spheres; Haurchefant's kneel, pose and
+  fall.
+
+## DSR P2 King Thordan
+`Scenarios/Dsr/P2KingThordan/`, from the pull (the clock's zero) to past the second Broad Swing, 189.5 s, in seven
+parts (`DsrP2KingThordanParts`): the pull (0), Strength of the Ward (23.5), Skyward Leap (47.5), Quaga and Heavenly
+Heel (63.5), Sanctity of the Ward (89.5), Prey and comets (119.0) and Ultimate End (150.9). Scenario and strat are
+split into files by part. From Sanctity on the times stand 0.30 s earlier than the medians, which carry the wait of a
+boss still running after his tank.
+- The pull: his swing is a cone, one of which a non-tank lives through and not two (`StatusId.BadlyHurt`, sim-only,
+  P5's too); Ascalon's Mercy goes where each player stood as its bar ends; three Mights.
+- Strength of the Ward: Spiral Thrusts on three of the four lines through the middle, Ser Guerrique's rings from a
+  cardinal, Lightning Storm on everyone, a second Mercy.
+- Skyward Leap: he jumps to a rolled edge and everything is laid out from there. The paladins' tethers start on two
+  unmarked non-tanks, and whoever holds one is passed over by the other. A tether shorter than 24 y at the bash kills
+  its holder, a tank too unless invulnerable, so the tanks run them across. Six towers; an empty one's Eternal
+  Conviction kills everyone but the tanks. The Dragon's Rage wants four, none of them hit by a leap.
+- Quaga and busters: he keeps the facing he landed with until 73.2. Whoever Heavenly Heel hits needs an
+  invulnerability for the Mights after it.
+- Sanctity of the Ward: Ser Zephirin on an intercardinal, the eye at 90 to 270 degrees from Thordan, two swords whose
+  Severs alternate (three to a stack), and the paladins' charges, which leave nine Brightspheres.
+- Prey and comets: Prey on two of one role group, eight towers, Heavens' Stake (its fire stays), Hiemal Storm on all
+  four DPS or all four supports (its ice stays), seven Holy Comets at each Prey's feet, eight more towers and Faith
+  Unmoving. Comets within 5 y of each other link, those of one drop too, and each then casts Holy Impact on everyone:
+  two kill a tank too. `DsrP2Puddles` leave Burns or Frostbite and fail the run.
+- Ultimate End: twelve knights round the wall, his kneel, then two Broad Swings from the middle, each to one side, the
+  other and behind.
+- What costs a Damage Down and the run: Heavy Impact's rings (one within 3 s of Lightning Storm kills all but a tank),
+  a pool, a gaze, a Broad Swing. A swing of his on a non-tank costs the run alone. A human tank's own mitigation: 25%
+  for a Might or a Mercy's cone, 35% for a bash, 30% for Heavenly Heel.
+- Rolls (`DsrP2KingThordanState`): all with a row but which knight dives from where, whose feet Hiemal Storm goes to
+  and which spots the towers take.
+- A later start leaves out, at Skyward Leap, the Mercy and the last rings, and lays fourteen comets at Ultimate End.
+- The strat (`DsrP2KingThordanLpduAi`): main tank north under its invulnerability for the first Mights, the party in
+  one stack south.
+  - Strength: group one at the safe line's number end, group two at its letter end, walking in by where Ser Guerrique
+    stands. The marked go 97 degrees either side of Thordan and opposite him, each to the nearest and ahead of a
+    human's pick; each tank fetches the tether from the paladin across and runs it 17 degrees past Thordan.
+  - Busters: the off tank provokes for the Heel and the main tank takes him back; a tank's seat on a job without
+    Provoke is provoked for. The party stands across from a human main tank, wherever it holds him.
+  - Sanctity: group one away from Ser Zephirin, group two towards him, a sword on the wrong side changing places with
+    its role partner; 12 degrees off the axis at the wall, then 33 once the sphere in front has burst. A bot whose
+    human partner took its side takes the other.
+  - Prey: pairs on the cardinals, MT R1 north, H2 M2 east, OT R2 south, H1 M1 west; a Prey on the east or west changes
+    places with whoever of its group stands north or south, clockwise first. Prey's group takes the outer towers, the
+    others the second outer one or an inner one. Both Preys run clockwise along the wall to the cardinal across in
+    seven drops, over 5 y a step, and Sprint for the last stretch; the rest ride the push to the last towers,
+    cardinals for Prey's group and the next intercardinal clockwise for the others, and whoever is outside holds
+    against it.
+  - Broad Swings: behind him, then to the side he swung first.
+- The human suite adds every leap, tower, tether, sword, side, Prey pair, corner and swing, a main tank holding him on
+  all eight sides, and a tank's seat on another job.
+- UNVERIFIED, with what settles each:
+  - Weather 45, matched by eye to a clear's video; what 13078, who stands at (0, -19) from Prey to Ultimate End, looks
+    like: in game. That a knight nobody can target is in the enemy list: a video with the list in view.
+  - Whom The Dragon's Rage goes at: the nearest to him; one of the unmarked at random fits as well. More logs.
+  - The length a paladin's tether must have for a bare tank to live (24 y; some lived between 22 and 24) and that one
+    holder never takes both: more logs, or stepping into the second line in game.
+  - When a comet takes its spot (1.17 s before it lands) and the 5 y two link within; the puddles' 7 y, how soon they
+    hurt (fire 1.4 s, ice 2.3 s) and how long into their fading: a video.
+  - That Hiemal Storm never mixes the two groups: the logs can't tell the two of a pair apart.
+- Not played: Aetheric Burst, his enrage; his fall, which clears see from 170 to 197; running about under Hysteria.
+  The narrator's box comes on every start from the pull, the fight's on the first pull of a visit only.
+- Owed in game: the pools growing; both tethers passing as the tanks cross; the eye opening, glaring and closing; the
+  spheres and comets coming and going; both puddles' looks and edges; the push held and not held; his kneel, rise and
+  walk at Ultimate End; his bar going down.
+
 ## DSR P3 Nidhogg
-Upstream's `Scenarios/Dsr/P3Nidhogg/`, from Nidhogg's arrival to the auto-attack after the Soul Tethers, with
-NoirMech's strat order (above) and Start from, its one change to how the phase plays beside his yell and the narrator's box
-(Spoken lines).
-- Start from (`DsrP3NidhoggParts`): Dive from Grace (the whole phase) and Drachenlance (68.07, 2 s before his cast,
-  after the third round's Geirskogul lines). A later start spawns him in already, targetable and listed, on the main
-  tank and facing it, spawns his clones unseen for the counted towers, and teleports every seat where the strat's last
-  move before the start sent it (`DsrP3NidhoggAi.StartSpots`): the main tank on its north-east spot, the rest in the
-  north stack. Left out: the third round's soakers' spots south-west and south-east and their Fire Resistance Down II
-  (about 5 s left), which lapses before the counted towers, the next hit it would count for, and the spent clones'
-  spots, unseen.
-- The scenario is multiplayer. The host's scenario places the seats, a player through `TeleportTo` as upstream's opening
-  does; a debug-bot peer's strat reads the part from its own copy of the host's settings in `StartReplay`.
-  `DsrP3NidhoggStartFromTests` plays it with every seat but the host's a bot peer.
-- The strat's dodge of the Geirskogul lines starts at 40.0 or the run's start, and stops at 90 on the phase's clock.
-- In-game checks owed: from Drachenlance, Nidhogg drawn from the first frame and the party's teleport.
+Upstream's `Scenarios/Dsr/P3Nidhogg/`, corrected and carried on to his fall: from the narrator's line, 3 s before his
+Final Chorus, to 115.15, two seconds into his enrage's bar, in three parts (`DsrP3NidhoggParts`): Dive from Grace (0,
+the whole phase), Drachenlance (68.08) and Last stand (90.30, once the last clones have left). Multiplayer, as
+upstream made it. Both strats are `DsrP3NidhoggAi`: EU `[LPDU] Light PF`, first and the default pick, which is
+upstream's Easthogg on LPDU's spots, and NA Westhogg (NAUR).
+- Changed from upstream's: every time, the clones' last turn to whoever is closest 0.6 s before a Geirskogul line's
+  bar, the two Soul Tethers' first holders (two of the six non-tanks, drawn last so that no seed's other rolls moved),
+  what a mistake costs, the battle to the south, and everything after the tethers: five swings, a second Drachenlance
+  due south wherever the main tank stands, Revenge of the Horde and his fall.
+- What costs a Damage Down and the run: a wheel, which also pushes 10 y unless Arm's Length or Surecast is up; an
+  unsoaked tower on anybody not burning; a Geirskogul line on a tank. What kills: a jump or a tower on somebody still
+  burning from one; a line on anyone else; Drachenlance's cone; fewer than five in the Eye of the Tyrant; a Soul
+  Tether on a non-tank, and both on one tank without its invulnerability (`SoulTetherTaken`, sim-only, since the two
+  hits leave no vulnerability between them). Whoever a jump clips besides its jumper is thrown into the wall.
+- The invulnerability is a peer's too, on the host: `HeardInvulnerabilities` reads `SimParty.ActedElsewhere`, which
+  `MultiplayerManager` feeds with what a peer reports, and the host gives that report 0.3 s to arrive. A human tank's
+  own mitigation is 50% for one tether, asked of a peer by the job it plays (`TankPresses.OnATankJob`).
+- Rolls (`DsrP3NidhoggState`): a row each. Both tethers on one player, or either on a tank, is a conflict. The two
+  holders are the host's alone: a peer's strat reads the tethers off its world.
+- A later start puts the burns where a whole run has them: at Drachenlance on those who soaked the last dive's towers
+  (the strat's own soakers, since no jump was played), at Last stand on everybody.
+- The LPDU strat:
+  - Dive from Grace: he is held north at (0, -7.5). The numbers spread to show their sides, #1 6 y and #3 11 y out
+    west, south and east, #2 8 y out north-west and north-east. A bot leaves the side a human stands on (within 3.5 y
+    of its spot at 24.5) or, on arrows, goes by its jump: circle south, up arrow west or north-west, down arrow east
+    or north-east, arrows facing east. #3 soak and bait the first towers, the side #1s the second, the #2s and the
+    south #1 the third.
+  - Counted towers: main tank and R1 north-east, H2 and M2 south-east, off tank and R2 south-west, H1 and M1
+    north-west; a tank or melee whose tower wants one goes clockwise, else counter-clockwise, else across. Nobody
+    stands on a tower's middle, where the tethered clone's line would run through them; healers and ranged bait the
+    lines past their own towers, whoever stands nearest baiting a melee's.
+  - Soul Tethers: the holders walk out on the east or west cardinal; the main tank takes Nidhogg's under him and the
+    off tank the clone's under the clone. A bot tank adapts to a human one until 87.0: it takes the tether the human
+    left, keeps clear while the human holds both under its invulnerability, takes the nearer one off a human who holds
+    both without it, and presses its own when it holds both itself.
+  - Last stand: the main tank at (0, 5.4) with him facing south, stepping out east for the second cone, the rest from
+    north-east round to west.
+- `DsrP3NidhoggStartFromTests` plays the later starts in a host's session with every other seat a bot peer, and
+  `DsrP3NidhoggPeerTankTests` a human main tank's invulnerability as host and as peer. The human suite adds every
+  number and side, either tether first, arrows faced 5 degrees off, and a human tank taking either tether, up to 4 s
+  late or both in the middle.
+- UNVERIFIED, with what settles each:
+  - Drachenlance killing a tank (worked out, about 145,000): a log of a tank in it.
+  - The jumps' and towers' status amplitudes (84 and 3000): the client's own status text beside a log's bytes.
+  - How his fall looks (he is out of sight 6.3 s after it), and weather 66 through the phase: a clear's video.
+  - Whom the Eye of the Tyrant goes at among the five; rolled evenly, since the logs' hit list doesn't say.
+- Not played: his hurried second Drachenlance when he falls under about 5% before the last swings; King Thordan still
+  standing where P2 left him for the first half second; the 12 s between his fall and P4.
+- Owed in game: Hraesvelgr, the dragons and the soldiers to the south; the wheels' push and a jump's throw; both
+  tethers' lines and hand-over; the second cone's ground marker due south; the music stopping with his fall.
+
+## DSR P4 The Eyes
+`Scenarios/Dsr/P4Eyes/`, from Nidhogg's fall to the last eye down, in four parts (`DsrP4EyesParts`) on a clock whose
+zero is both eyes moving out from Estinien: The Eyes (-12, the whole phase), Hatebound (13.5), Mirage Dive (40.0) and
+Steep in Rage (63.5). The red eye is the left one, east at (10, 0), Clawbound; the blue one the right one, west at
+(-10, 0), Fangbound, and starts at half its health.
+- The opening: both Souls 3.03, 5 y round one rolled player and round Alphinaud; whoever misses one can hurt only one
+  eye, which is a failed run. Each eye swings at its own tank at any distance and can be provoked.
+- Hatebound: four red and four blue chains, any four of the eight. The trades are the world's (`DsrP4Chains`), not the
+  bots': a red and a blue player within 1.2 y of each other trade, whoever they are and wanted or not, unless either
+  is still held by the last trade (3.0 s); the closest pair first; nobody in the chains' first 1.9 s. Someone who dies
+  takes their chain with them.
+- The orbs (`DsrP4Orbs`): two yellow at (±17, 0), four blue at (±10, ±7). The first to touch one pops it, whatever
+  their chain, and it reaches as far as its own hitbox, which grows from 1 to 1.5 and 2 y. A yellow one is shared by
+  two (alone it is a tank buster), a blue one is for one, and both leave a burn for 12 s that makes a second orb
+  lethal. One left up goes off on everybody: a Damage Down, and death to anyone burning. Chat names the orb and who
+  should have taken it.
+- Mirage Dive: four pairs, each at two of the four red spots north to south (far north, near north, near south, far
+  south), 4 y, with Piercing Resistance Down for 13 s, so the first pair's is gone by the fourth. A second dive in
+  that time kills, and chat says nobody took their red. Whoever else stands in one is thrown.
+- Steep in Rage from each eye still up: one is healed through, two kill everybody.
+- Health (`DsrP4EyesHealth`): here it decides. The party wears both eyes down on the clears' medians, and the hits on
+  the chains do the rest as they land: on red an orb takes 4% off the red eye, a dive 5%, a raidwide 0.5%; on blue an
+  orb heals the blue eye 30%, a dive 10%, a raidwide 0.1%, and an orb or a dive on blue is a failed run. A clean run
+  drops the red eye with the last dives (61.46) and the blue one just after its Steep in Rage (71.80), or during the
+  bar (68.89, a settings row). An eye left with more falls that much later, and with either up as the gauge fills
+  (77.91) Nidhogg rises for Revenge of the Horde.
+- Rolls (`DsrP4EyesState`): who is dealt red, the marked player, each dive's pair of spots. The chains have two rows,
+  your own first chain and how many of the tanks and melee are dealt blue (as many pairs trade before the orbs); where
+  the two can't both hold, the number of trades gives way.
+- A later start deals the chains as the strat has passed them on (`DsrP4EyesState.AfterTheDives`), with the Souls and
+  burns still running. Chains, tethers and who gave a status wait until the client has the eyes.
+- The strat (`DsrP4EyesLpduAi`, Tenstrike Eyes): one goal a frame for each bot out of what everybody holds at that
+  moment, so a human's trade, wanted or not, changes what the bots do next. The walks are `ContactTraffic`'s, which
+  keeps two players who have nothing to trade apart, and everyone off an orb that isn't theirs.
+  - Everyone takes the blessing on Alphinaud's south stack. Then tanks and healers east, DPS west, the main tank on
+    the left eye and the off tank on the right.
+  - Tanks and melee want red: whoever holds the wrong colour trades in the middle from 20.9; the one bot left over
+    walks to a human who hasn't come, and at 25.6 everybody goes with what they hold.
+  - Yellow: the red tanks east, the red melee west, stepping in once the partner is by. A human who heads for the
+    other side is given it and one of that side's bots crosses over.
+  - Passing on: to the healer or ranged of the own corner, or to the nearest blue player without a burn; a blue bot
+    walks to a human who still burns with red.
+  - Blue: healers NE and SE, ranged NW and SW, from 32.55; a human takes the one it stands at and the bots what is
+    left.
+  - Dives: a column, far north the physical ranged, near north the regen healer, near south the shield healer, far
+    south the caster, the four blue ones on the blue eye. After each of the first three pairs the two hit step toward
+    the eye and their reliefs out: the tanks, the melee, then the first two hit, the more northern to the more
+    northern. A human relief is given whichever of the two they set off for, and a red human who takes another's spot
+    keeps it.
+- The human suite adds either chain with every number of trades, every pair of first and third dives, the other side's
+  yellow orb, waiting to be traded with, and relieving the other of the two hit; nobody may trade more often than the
+  deal asks for. `TradeSeeds` (48) widens the trades counted.
+- UNVERIFIED, with what settles each:
+  - How near two players must be to trade (1.2 y between their middles), and that an orb reaches just its own hitbox:
+    in game, two players closing in on each other and one walking up to an orb.
+  - When a yellow orb left up goes off (28.55) and what it does, what a blue player hit by one heals, and several blue
+    ones left up hitting everybody once each: a log of each. All are taken as one blue orb's.
+  - Which sheet the gauge's row 0x35 is of, and that the orbs' growth takes a ModelScale row
+    (`IGameData.ModelScaleRow`, which the tests' sheets don't have): how both look.
+  - The weather, 3 as in P6 against 170, and whether a fallen eye leaves the enemy list at once: a look in game.
+  - Whether both eyes cast Creeping Shadows at the enrage, the fallen one too, and when the spirits' tethers drop.
+- Not played: a red eye's Steep in Rage bringing a fallen blue one back by its 0.1% heals; what a player without a
+  Soul no longer deals.
+- Owed in game: the opening; the orbs growing and popping; the chains' lines through a trade; both bars, an eye
+  sitting at 1 health; the gauge; a dive's clone and its throw; the enrage.
+
+## DSR Rewind
+`Scenarios/Dsr/IntermissionRewind/`, the way back through P1's Vault after P4, from the end of the cutscene to
+Haurchefant's thanks, 57 s, in four parts (`DsrRewindParts`) on a clock whose zero is the fall of P4's eyes: the
+Planar Prison (13), Haurchefant (23.5), Brightwings (29) and the spear (53). It rolls nothing, and nobody swings.
+- The prison and the cuts are P1's, but the last pair drops its puddles where it stood, with nobody left to come in
+  after it.
+- The limit break: a tank's limit break 3 has to be on Haurchefant as the spear hits him at 27.62. It reaches him 1.2
+  s after its press and has to find him there, so the press is good from 23.6 to 26.7. The gauge comes full out of P4
+  (`TopP6LimitBreaks`) and one limit break of any kind spends it. Held up, he keeps the spear off until Charibert
+  leaves and the party breaks it at 67.0. Otherwise he falls, the run has failed, and chat says why: nobody pressed,
+  too late, before he had run in, or the gauge spent on another.
+- Settings: "Tank limit break" (by LPDU's list, you, the main tank, the off tank) and "Group one baits" (east or
+  west). "You" on a seat that is no tank, or with other players in the party, is a conflict and goes by the list.
+  `PlayerPressesItsOwnLimitBreak` (internal) is for headless runs whose player seat presses for itself.
+- A later start finds both long bars as far along as they would be, the limit break spent with what is left of it on
+  everyone, and the last pairs' debuffs and puddles still to come.
+- The strat (`DsrRewindLpduAi`): the limit break at 25.25 from the first tank on LPDU's list (WAR, DRK, PLD, GNB) by
+  the jobs the two play. A bot tank, or a human's seat on another job, is pressed for; a human tank who is due presses
+  its own, and nobody covers for it, but for a dead one the other presses. The pairs bait as in P1, group one east.
+- UNVERIFIED, with what settles each:
+  - The latest press that still saves him (on him by 27.94), and that one before he has run in doesn't find him: a log
+    of either. How long it takes to reach him, read from four pulls.
+  - That he falters as Pure of Heart lands: he does with the first hit that leaves him half his health or less, which
+    in most clears is that one.
+  - The ring of chains' look (event object 2012801 on Grinnaux, gone 3 s after the prison). P1's list for the prison,
+    the cuts and the ground looks holds here too.
+- Not played: the cutscenes before and after; Pierce landing at 69.3, since the spear always breaks first; the fight's
+  return to P2 once Haurchefant is lost; a healer's part in keeping him up.
+- Owed in game: a human tank's own limit break 3 on each tank job, with its status on Haurchefant; the gauge; both
+  health bars; his kneel, run, pose, falter and stand; the spear's fall.
+
+## DSR P5 King Thordan II
+`Scenarios/Dsr/P5KingThordan/`, from 2.5 s before Incarnation's bar (the clock's zero) to his yielding, about 189 s,
+in seven parts (`DsrP5KingThordanParts`): his arrival (-2.5), Wrath of the Heavens (19.5), Quaga and busters (54.9),
+Death of the Heavens (80), Doom and symbols (113), Meteors (122.5) and Second busters (135.85, his return).
+- How it hosts upstream's two drills: each scenario's `Run` is split into an internal `Play(world, rolled, ai, court,
+  startsAt)`, which takes its rolls and `DsrP5Court` (the king, eight knights and three dragons, spawned once a run)
+  from whoever hosts it and plays on its own clock from `WrathClock` (22.78) and `DeathClock` (83). Without a court it
+  spawns its own and plays by the same rules.
+- Wrath of the Heavens: two Spiral Pierce tethers and the blue marker, Thunderstruck on two, the charges, the
+  Cauterize marker, Twisters under everyone, eight cones at the players, four Altar Flares after one player and five
+  Liquid Heavens from another, both dragons' Cauterize, Empty Dimension round Grinnaux, Chain Lightning.
+- Busters: a tank Heel has hit dies to a Might after it without an invulnerability. Both, and his swing, are P2's.
+- Death of the Heavens: the Eye, Doom on four, Heavy Impact's rings, three dives, Lightning Storm, Wings of Salvation
+  whose puddles wash a Doom off, Twisters, the symbols, Faith Unmoving from the middle, both gazes, Holy Chain and
+  Heavensflame.
+- The Meteor Circles: the limit break takes what it reaches as it lands (a caster's 15 y round where it is put down, a
+  physical ranged's a line 30 y long and 8 y wide, a melee's its one target) and the party the rest on the clock,
+  clockwise from the east, so the north three come last (`MeteorsFallAt`). Each circle it should have taken costs 1.55
+  s more, and one still up at 139.0 wipes the party. The gauge (`TopP6LimitBreaks`) is full for them only when nobody
+  is missing.
+- His return hangs on the last circle, and everything after counts from the second Quaga (138.05). He breaks off his
+  enrage's bar and yields.
+- What costs a Damage Down and the run: Altar Flare, a Heavy Impact ring (one within 3 s of Lightning Storm kills all
+  but a tank), either gaze, Holy Chain, and Chain Lightning on a neighbour who is a tank. Everything else done wrong
+  kills.
+- Rolls (`DsrP5Deal`, from forks `"dsr-p5-wrath"` and `"dsr-p5-death"`, drawn again until every pick holds):
+  Thunderstruck can fall on any two of the eight and Altar Flare on any of the four marked, which upstream's drill
+  never dealt; the circles go to the two Dooms farthest apart in the line. The line's order is the bots', with a row
+  for a seat's place; a seat at an end of it that asks for a Doom with a triangle or a square and for no place stands
+  one in. "Heavenly Heel" (Invulnerability or Swap) and "Meteor limit break" (Caster or Physical ranged) pick how the
+  bots play. Internal pins: `Parts`, `WrathPin`, `DeathPin`.
+- A later start gives a cast found under way a bar as long as what is left of it, filling from empty, since a peer is
+  sent a bar's start and not how far along it is; each waits for the client to have its caster. Left out: the
+  washed-out Doom puddles still fading as Meteors begins.
+- The strat (`DsrP5KingThordanLpduAi`):
+  - Wrath, Vedrfolnir as north: Ignasse's tether south-west, Vellguine's south-east, blue north-west, the other five
+    east (MT, OT, M1, M2, H1, H2, R2, R1 north to south); nobody moves before 41.32. Cones at bearings 45, 74, 103 and
+    134 for the four in the east, 232, 269 and 313 for the west three and the rim across from Grinnaux for the
+    Cauterize player. The two baiters walk theirs off, Liquid Heaven along the east and Altar Flare round the west, on
+    ways a player who never sprints keeps ahead on; then all inside Grinnaux's ring, the two Thunderstruck behind him
+    left and right.
+  - Busters: the main tank takes Heel 1 and its Mights under an invulnerability and the off tank provokes at 79.6, or,
+    on Swap, at 73.0. At 73.6 the other tank provokes on either plan if whoever took Heel has no invulnerability up,
+    so a human tank may play either. The off tank takes Heel 2, and on either plan they swap for its Mights.
+  - Death, Guerrique as north: the line H1 R1 M1 MT OT M2 R2 H2 west to east, Dooms a step north and the others south;
+    Lightning Storm's eight spots in the line's order (Dooms west, north-west, north-east, east; the others west,
+    south-west, south-east, east); circles west and east, the inner Dooms south-west and south-east, their partners
+    across from them, crosses north and south, the one farther north, or west, going north.
+  - Meteors: the caster's limit break 3 on the north circle from 124.2, the party on the rest from the east round. The
+    physical ranged presses instead on that pick, along a line through the north three, or when the caster is dead.
+  - Around a human: bots give up the place a human stands nearest to in the east group, the cones and the symbols'
+    ways out, the lightning place it stands on or walks to, and the storm spot it is on its way to for as long as the
+    bots can still walk to theirs. A human tank, caster or ranged is waited for.
+- The human suite adds every job, side and place in the line, Wrath without a sprint, either lightning place, any
+  storm spot of its kind, either tank on either plan, a tank's seat on another job, and either ranged with its own
+  limit break. `DsrP5WrathOfTheHeavensScenarioTests` and `DsrP5DeathOfTheHeavensScenarioTests` hold the drills.
+- UNVERIFIED, with what settles each:
+  - Altar Flare taking no life and leaving a Damage Down (upstream's note; no clear shows anyone hit): a pull where
+    one is.
+  - Meteor Impact at 139.0: a log of a wipe to it.
+  - That the ring behind Lightning Storm kills whoever is no tank: one healer lived through it, on about a thousand
+    health.
+  - Liquid Heaven's puddles, 6 y and burning from 2.4 s after the drop: a log of someone burning. How near a Twister
+    (1 y) and a Doom puddle (1.5 y) must be: in game.
+  - His box at 65.32, played by the clock and not by his health: more pulls.
+  - Whether the enemy list has the opening's Darkscale and Vidofnir: in game beside a recording.
+  - With a Doom dead before the symbols the fight is said to give no crosses and one symbol twice; the sim deals as if
+    all four lived, since a death stops the run anyway.
+- Ours, where LPDU sets nothing: the line's order, the east group's order, the crosses' sides, and the gauge's
+  numbers, read off a few pulls.
+- Not played: the cutscene before he lands and the checkpoints with it; pushing him early or killing him outright.
+- Owed in game: the three dragons' tethers and leaving; the knights' and dragons' warps in both Heavens on one set of
+  actors; the puddles; the Eye; the circles' look and both limit breaks on them; the gauge filling; his return, kneel
+  and leaving; the shouts' voices.
+
+## DSR P6 Nidhogg and Hraesvelgr
+`Scenarios/Dsr/P6NidhoggHraesvelgr/`, from the narrator's box, 3.5 s before both dragons turn targetable (the clock's
+zero), to both of them down at 170.51, in five parts (`DsrP6NidhoggHraesvelgrParts`): Wyrmsbreath (-3.5, the whole
+phase), Akh Afah and Hallowed Wings (27.0), Wroth Flames (60.9), the second Akh Afah (96.2) and the second Wyrmsbreath
+(129.8). It plays upstream's Wroth Flames drill as a part of itself (`DsrP6WrothFlamesScenario.Attach`, its state from
+a fork of its own): the orbs, the Flame Blasts, Akh Morn's fires, the flames and Hot Wing or Hot Tail are the drill's
+pieces, attached to the phase's dragons.
+- Nidhogg stands at (-22, 0) and Hraesvelgr at (22, 0). They never turn or walk, only fly to a dive's start and back,
+  and each swings at its own tank.
+- The health is shown on a set course and never judged: round each Akh Afah it runs as far apart as the roll says, so
+  the tether between the dragons comes, says whom to hit and goes.
+- What fails:
+  - Wyrmsbreath: one breath alone boils or freezes, a mistake the first time and what each wants the second. Two of
+    the same breath kill; so does a tether under 21 y, Swirling Blizzard past 20 y, the glowing dragon's cone, or a
+    tank within 15 y of Staggering Breath's. Both orbs take both tanks and nobody else.
+  - Mortal Vow with nobody within 5 y goes back to Nidhogg and fails; with two, the second gets Suppuration and it
+    fails.
+  - Akh Afah: three live in a stack, two don't, and nobody lives in both. Hallowed Wings' half and Nidhogg's lane
+    kill; a plume kills a non-tank, and two at once a tank.
+  - Wroth Flames as the drill has it, but a Flame Blast, and an Entangled Pyre for those its flames had not just
+    burnt, is a Damage Down and a failed run. A fire burns 6 y from 2.2 s after it shows, the drill's from 1.8.
+  - The last Cauterizes: whoever is in a lane without the other element dies, and the front body has to be a tank.
+    Under Pyretic the first action or step fails and the second, a second or more later, kills; auto-attack left on
+    counts once, and only with a dragon in its reach. A Touchdown kills within 10 y.
+  - Hraesvelgr's oath: one of his own hits killing anyone takes Solemn Vow off him, and every hit of his but his swing
+    then kills short of an invulnerability or a tank's limit break 3. A death ends the run 5 s later and with God Mode
+    on nobody dies, so it shows only within those.
+- A human tank's own mitigation: 30% for Staggering Breath, 25% for a plume, 56% for the front of the last dives.
+- Rolls (`DsrP6NidhoggHraesvelgrState`): a row each but for Akh Morn's four targets. A tank's tether, a fourth of one
+  breath, a Vow on a non-DPS, a stack on a non-healer and too many of a flame are conflicts.
+- A later start has Mortal Vow on whoever LPDU's order has it with, everyone before still atoning; the breaths'
+  Physical Vulnerability Up, 2.2 s of it left at 27.0 with nothing to hit it, is left out. `Parts` plays a first to a
+  last part and stops (`PhaseClock`'s `endsAt`).
+- The strat (`DsrP6NidhoggHraesvelgrLpduAi`):
+  - Wyrmsbreath 1, triangle south: H1 and H2 west, R1 and R2 east, M1 and M2 toward the middle; where two pairs drew
+    the same breath twice, H2, R2 and M2 trade. Tanks north, or both at (0, -2.2) when both glow.
+  - The Vow: its first holder, then the tanks by job (WAR > GNB > PLD > DRK), the melee who hasn't had it, the caster,
+    all passed in the middle but the last, at the north wall. The taker goes to a human holder; a bot stays out when a
+    human without Atonement comes to take it instead.
+  - Akh Afah: G1 at (0, -4.8), G2 at (0, 6.1), both following a human healer who stands within 6 y of their own spot,
+    and from 2.7 s before the hits anywhere. Until then a healer who hasn't come moves nobody.
+  - Hallowed Wings: the middle plume by job (GNB > DRK > PLD > WAR), the other by the wall, the six 10 y from both.
+  - Wroth Flames: along the wall on wave 3's side, from the west, or from the east if Hraesvelgr takes the west lane,
+    a step after each of the second to fourth hits. Then one line from the west, the spreads by melee, ranged, healer,
+    tank and the two pairs at 7 and 18, in the middle strip or 14 y out on the side away from the fires. A human in
+    another's place in it moves the bots between up one.
+  - Wyrmsbreath 2, 5-1 north: H1 south, H2 north, or R2 or R1 there when the healers drew the same; the ice two
+    north-west, the fire two north-east, melee outer.
+  - The last dives: Freezing in Nidhogg's lane, Boiling in Hraesvelgr's, 11 y behind the tanks at (-9, -19.7) and (9,
+    -19.7); a bot tank takes the lane a human tank doesn't. A bot under Pyretic is sent nowhere.
+- `DsrP6NidhoggHraesvelgrTimelineTests` holds every bar, hit, swing, stand, flight and status against the clears'
+  times with nothing cast besides, and `DsrP6WrothFlamesScenarioTests` the drill. The human suite adds passing the Vow
+  off its spot or out of turn, a tank taking the other plume or lane, another's place in the line and in the second
+  Wyrmsbreath, a melee waiting in the middle under both glowing mouths, and a healer stacking elsewhere or late. Left
+  out: half a second late and walking, a player doesn't get out of Akh Morn's first fire.
+- UNVERIFIED, with what settles each:
+  - The orbs' arrival and when a fire ends (13.87 s after it shows), from upstream's replay. That a fire reaches 6 y
+    from 2.2 s: only one bleed speaks against a smaller fire that burns sooner. A log past 70 s with the fires' own
+    spawns.
+  - Too much health between the dragons at Akh Afah, said to wipe: not judged. A wipe with the tether still up; also
+    whether its line is exactly 3 points.
+  - Hits nobody took in a clear: a second breath of one element, Swirling Blizzard, the wings' halves, both
+    Cauterizes, a plume on a non-tank, one orb on one tank, Entangled Flames with one or three and what its Pyre
+    costs. Wipe logs.
+  - Touchdown's falloff (77,500 at 2.7 y, flat 14,300 from 15.9 y out; 10 y here). Which of his hits kill once the
+    oath is broken: only Touchdown has been seen, about six times as hard. Which of two in a Vow's circle takes it:
+    the nearest. Wipe logs.
+  - Whether a step alone sets Pyretic off, how soon after it comes and how often; how long the two bodies lie (3 s
+    here), and the locks of the orbs, the wings and the plumes: in game.
+  - The model state at the second Akh Afah, and the warps' timelines on Nidhogg's flight and both last dives: a log
+    past 98 s. Hraesvelgr as the speaker of his two lines, and that the first needs his oath: one past 28 s with it
+    whole.
+- Not played: what follows both falls until P7; the enrage itself; the battle to the south (five pairs and one more,
+  40 to 80 y off); a tank limit break on a broken oath at the last dives.
+- Owed in game: the six tethers changing look at 23 y; the glowing mouths and the raised wing beside the head; the
+  tether between the dragons; the flights and both landings at Touchdown; Akh Morn's fires' look (their EObj reads as
+  an electric effect) and reach; what moving under Pyretic does; the oath breaking; both falls.
+
+## DSR P7 Dragon-king Thordan
+`Scenarios/Dsr/P7DragonKing/`, from Alternative End to his fall under the enrage's bar at 214.6, in eight parts, one
+per Edge (`DsrP7DragonKingParts`), on a clock whose zero is 0.27 s after he can be targeted: the arrival and the first
+Exaflare (-11), then 23.7, 48.2, 81.4, 102.6, 128.2, 161.4 and 182.6, each about 1.5 s before its bar. One fixed
+script: nothing in the clears strays more than about 0.2 s.
+- He stands in the middle and only turns: after his first in enmity between casts, not at all from a bar's start or a
+  swing until its lock is over. The way he faces as an Edge's bar starts lays out the whole Edge: its three places are
+  180, 300 and 60 degrees clockwise from it (`DsrP7Corner`).
+- The eight Edges (`DsrP7Timeline.Edges`), each with a sword: red is Flames of Ascalon, deadly within 8 y, blue Ice,
+  deadly past 8 y. Exaflare's rolls three exaflares 7 y a wave forward and to both sides, Akh Morn's hits three towers
+  5, 6 and 7 times, Gigaflare's sets off three blasts 14 y out. The towers' and Gigaflares' helpers face south
+  whichever way he does, which turns their omens; an exaflare's face the way it heads.
+- Trinity, his only auto-attack, twice after each Edge: a 3 y circle on the first in enmity (dark), on the second
+  (light) and on whoever is nearest him (both, and Physical Vulnerability Up for 60 s), all picked as the hits land.
+  `DsrP7Enmity` is two places: a Provoke takes the first and leaves the second to whoever held it, and a dead one's
+  place goes to the next seat alive.
+- What kills: the sword, an exaflare; a front tower with fewer than three, a rear one with fewer than two tanks (four
+  others), and an empty one, which kills everyone; a Gigaflare within 19 y; Trinity's nearest hit a second time within
+  a minute; a tank's own element on five stacks (on four, a human tank needs 20% of its own), anyone else's on any. An
+  invulnerable tank lives through all of it, but a sword costs it a Damage Down and the run.
+- A Trinity taken by anyone but the one whose turn it was is told in chat at once, by name, and the death texts say
+  whose mistake it was where another pays for it.
+- Rolls (`DsrP7DragonKingState`): a sword per Edge, a layout per Exaflare, a first blast and a turn per Gigaflare. A
+  settings row holds for every Edge of its kind; another says which way the tanks have him face. Internal pins:
+  `FlamesPin`, `ExaflareLayoutPins`. A later start leaves the debuffs of the Trinities before it
+  (`LeftByTheTrinities`).
+- The strat (`DsrP7DragonKingLpduAi`, driven by `UmadBots` like DMU P5's):
+  - The main tank has him first through the first two Trinities; from then on the other tank Provokes 0.7 s after each
+    Edge's bar starts. He faces north, south from the first Akh Morn to the second, then north. First in front, second
+    on a front flank, the party behind, and whoever's turn it is 1.1 y from the middle: M1, M2, R1, R2, H1, H2, over
+    and over, the next in that round where one is dead or still vulnerable.
+  - Exaflare: beside the rear one, out for red, in for blue, onto its start as it goes off, back after the first wave.
+    Akh Morn: G1 left, G2 right, tanks rear, in the half the sword leaves. Gigaflare: across him from the first blast,
+    then on round him the way the blasts go.
+  - A human tank who turns him the other way takes the party with it, read from where that tank stands until 2.5 s
+    before the first Trinity hits and never after an Exaflare, which leaves no time for it. Around the hits the bots
+    keep 4.2 y from a human tank, and the bot tank takes the flank it leaves. An Edge a Provoke turned before its bar
+    is played as it falls. A seat whose job has no Provoke is Provoked for.
+- The Edge and the sword are upstream's drill's (`Scenarios/Dsr/P7ExaflaresEdge/`, `DsrP7ExaflaresEdgePlay`),
+  corrected: 212 layouts, where exactly one exaflare is reached by neither other's lines and never do all three head
+  square to him (upstream's 200 shut out some the clears have), drawn by weight, the lines stopping 32.3 y from the
+  middle. LPDU's dodge is its first strat, upstream's single move the other; both live through every layout
+  (`DsrP7ExaflaresEdgeScenarioTests`).
+- The human suite adds a human tank who turns him the other way, stands on either flank, holds him among the party
+  after an Exaflare or Provokes too early.
+- UNVERIFIED, with what settles each:
+  - The arrival, all of it a log or replay that reaches P7: the whirl round the king, both white flashes and the floor
+    breaking open are map effects whose slots are not known, so none is played and he is seen some 1.7 s early; that
+    the storm is weather 170 and his own comes in at the first flash's start; how Estinien and Alphinaud hold
+    themselves; that he stands there from -0.8 and which way he first faces; that P6's music still plays at -11 and
+    stops at -3.51.
+  - How long he holds still after a cast (4.1 s after most bars, 1.5 after a swing): the same.
+  - What a thin or empty tower does, how a Gigaflare hurts within 19 y, that a tank's fifth stack kills whatever is up
+    and that an exaflare leaves an invulnerable tank nothing: a log with each.
+  - The weights of the exaflares' layouts, and where between 31.8 and 32.7 a line stops: more pulls.
+- Left out: the interlude before Alternative End (Resentment, Shockwave, the eyes, its lines); the enrage's towers
+  going off; his last line (32613) and the golden sky after his fall; the six-man Akh Morn other regions play; Shirk
+  and tank stance.
+- Owed in game: the storm and the change of arena; his turns after a swap; the sword's glow and colour; each omen and
+  helper effect; his swings at the towers; his fall under the enrage's bar.
 
 ## TEA P1
 `Scenarios/Tea/`: upstream's `TeaZone` (The Epic of Alexander, territory 887) with NoirMech's `P1` phase beside
@@ -2550,8 +3121,7 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
     walk round it 0.2 y wider, and leaving ends it, once. With none (P2's, which stands on no water object), it spawns
     no water and kills nobody, and the bots walk round the circle its owner gives, 0.2 y wider. P1's tornadoes are
     three with water; P2's are `TeaP2Tornado`s on none (the Chakrams part, below).
-  - `TeaParty`: `Apart` (on the floor), `OnATankSeat`, `OnATankJob` (a bot's own job, the human's client's),
-    `Invulnerable` (a tank's four invulnerability statuses), the distribution `SparesTheInvulnerable`, `Thrown`,
+  - `TeaParty`: `Apart` (on the floor), `OnATankSeat`, `Invulnerable` (a tank's four invulnerability statuses), the distribution `SparesTheInvulnerable`, `Thrown`,
     a `Push`'s distance, or a throw's a piece deals itself: the whole distance for a human, none for one whose own
     anti-knockback is up (`TeaPresses.AntiKnockbackUp`) and none for a bot, which is taken to have pressed its own,
     and `ShortOfMitigation`, whether a human tank on a tank's job has less of its own mitigation up than a hit asks:

@@ -54,15 +54,14 @@ All using default NA pf strats unless noted otherwise:
     - P5 Run: Dynamis _EU_: Delta ([\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=955389449416761&preview=1)), Sigma ([\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=955389449416761&preview=1)) and Omega ([\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=955389449416761&preview=1), with the Hello World layout of [Tessan's visual guide](https://youtu.be/qNdjZOgCU1I?t=2310)), with Omega's Solar Rays between them and Quickening Dynamis carried on, starting at any of its three parts; automarkers on or off
     - P6 Alpha Omega _EU_ [\[LPDU\] Light PF](https://raidplan.io/plan/mh3bX4KJ9d8rT9nk), all of P6 through the enrage with every seat's limit breaks, yours as LPDU assigns them (tanks and melee by job priority, healers and ranged by seat); start from any part; needs Resolve your own actions on, and limit breaks count whatever Require tank mitigation says
 - Dragonsong's Reprise (Ultimate)
-    - P3 Nidhogg
-      - EU (default)
-        - Easthogg (LPDU)
-      - NA
-        - Westhogg (NAUR)
-    - P5 Wrath of the Heavens: stack on Vidofnir's side, blue NW, Altar Flare kited south
-    - P5 Death of the Heavens: NAUR, HRMTTMRH lineup, Dooms north
-    - P6 Wroth Flames: automarkers, Attack spreads, Bind and Ignore pairs
-    - P7 Exaflare's Edge: in or out beside the safe exaflare, then into it
+    - P1 Adelphel, Grinnaux and Charibert _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=802461081524561&preview=1), from the pull to the end of Pure of Heart, starting at any of its six parts (no health or enrage)
+    - P2 King Thordan _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=454690614288171&preview=1), from the pull past Ultimate End to his second Broad Swing, starting at any of its seven parts (no health or enrage)
+    - P3 Nidhogg _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=654993283339571&preview=1), from his arrival to his fall in the enrage's bar, starting at any of its three parts (no health); also as _NA_ Westhogg (NAUR)
+    - P4 The Eyes _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=934765675448561&preview=1), Tenstrike Eyes, from Nidhogg's fall to the last eye's, or to the enrage, starting at any of its four parts
+    - Intermission Rewind _EU_ \[LPDU\] Light PF, the Vault again after P4, from the Planar Prison to the spear's fall, with a tank's limit break 3 on Haurchefant, starting at any of its four parts
+    - P5 King Thordan II _EU_ \[LPDU\] Light PF: [Wrath of the Heavens](https://ff14.toolboxgaming.space/?id=143466228734561&preview=1) and [Death of the Heavens](https://ff14.toolboxgaming.space/?id=655564591965561&preview=1), from his arrival through the Meteor Circles, with the caster's or the ranged's limit break 3, to his yielding, starting at any of its seven parts (no health or enrage)
+    - P6 Nidhogg and Hraesvelgr _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=375681351422861&preview=1), from their arrival to both falling, starting at any of its five parts (no health or enrage)
+    - P7 Dragon-king Thordan _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=448767858029561&preview=1), from Alternative End to his fall in the enrage's bar, starting at any of his eight Edges (no health)
 - The Epic of Alexander (Ultimate)
     - P1 Living Liquid _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=898892004518371&preview=1), from the pull through Limit Cut ([\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=729899133478371&preview=1)) to J Kick
     - P2 BJCC _EU_ [\[LPDU\] Light PF](https://ff14.toolboxgaming.space/?id=329896150768371&preview=1), the split strat, from J Kick to both bosses' fall
