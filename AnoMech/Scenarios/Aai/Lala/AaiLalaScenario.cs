@@ -65,16 +65,17 @@ public sealed partial class AaiLalaScenario : IScenario, IStartsFromAPart
         state.Lala = lala;
         if (selectedAi is { } strat) ((IScenarioAi<AaiLalaState>)AiStrats[strat]).Run(state, world);
 
-        world.Events.Add(0f, Follow);
+        world.Events.Add(0f, TurnToTheTank);
+        clock.Since(1.1f, Follow);
         foreach (var swing in Swings) clock.Add(swing, Swing);
 
         InfernoTheorem(5.80f);
         // UNVERIFIED: when it shows.
         clock.Since(11.2f, () => world.Map.AddEffect(MapEffect.Appears, MapEffect.Edge));
         ToTheMiddle(12.93f);
-        AngularAddition(state.Blights[0], bar: 15.13f, shows: 18.93f, goes: 26.87f);
+        AngularAddition(state.Blights[0], bar: 15.13f, counts: 18.93f, arrow: 20.17f, goes: 26.87f);
         ArcaneBlight(state.Blights[0], bar: 20.25f);
-        clock.Add(27.0f, TurnToTheTank);
+        clock.Since(29.4f, TurnToTheTank);
 
         ToTheMiddle(29.46f);
         Bar(31.64f, ActionId.Analysis);
@@ -82,30 +83,30 @@ public sealed partial class AaiLalaScenario : IScenario, IStartsFromAPart
         Bar(36.78f, ActionId.ArcaneArray);
         Pulses(state.FirstAnalysis.Array, shows: 40.0f, bar: 40.58f);
         Orbs(state.FirstAnalysis, show: 40.0f, bar: 40.58f);
-        GiveSigns(state.FirstAnalysis, at: 45.66f);
-        AngularAddition(state.Blights[1], bar: 41.93f, shows: 45.71f, goes: 53.6f);
+        GiveSigns(state.FirstAnalysis, counts: 45.66f, arrows: 50.53f);
+        AngularAddition(state.Blights[1], bar: 41.93f, counts: 45.71f, arrow: 46.96f, goes: 53.6f);
         ArcaneBlight(state.Blights[1], bar: 47.05f);
-        TargetedLight(state.FirstAnalysis, bar: 56.21f, turns: 61.38f, goes: 62.75f);
-        clock.Add(62.8f, TurnToTheTank);
+        TargetedLight(state.FirstAnalysis, tethers: 56.12f, bar: 56.21f, turns: 61.38f, goes: 62.75f);
+        clock.Since(64.5f, TurnToTheTank);
         StrategicStrike(67.39f);
 
-        PlanarTactics(bar: 80.58f, statuses: 86.49f, mines: 87.65f, march: 102.48f, stacks: 108.56f);
-        clock.Add(103.5f, Follow);
+        PlanarTactics(bar: 80.58f, statuses: 86.49f, mines: 87.65f, arrows: 92.47f, march: 102.48f, markers: 103.46f, stacks: 108.56f);
+        clock.Since(103.5f, Follow);
         InfernoTheorem(107.90f);
         StrategicStrike(118.06f);
 
         ToTheMiddle(131.29f);
         SpatialTactics(bar: 133.58f, statuses: 139.55f, array: 140.70f, shows: 143.9f, pulses: 144.49f);
-        AngularAddition(state.Blights[2], bar: 154.87f, shows: 158.7f, goes: 166.6f);
+        AngularAddition(state.Blights[2], bar: 154.87f, counts: 158.7f, arrow: 159.91f, goes: 166.6f);
         ArcaneBlight(state.Blights[2], bar: 160.00f);
         InfernoTheorem(169.14f);
-        clock.Add(175.5f, TurnToTheTank);
+        clock.Since(175.5f, TurnToTheTank);
         InfernoTheorem(180.30f);
 
-        SymmetricSurge(bar: 192.49f, markers: 198.43f, figure: 199.62f, plot: 204.76f);
-        clock.Add(210.5f, Follow);
-        PowerfulLight(bar: 216.93f, hit: 222.71f);
-        Theorems(bar: 226.06f, circles: 231.68f, stacks: 235.47f);
+        SymmetricSurge(bar: 192.49f, vectors: 198.43f, figure: 199.62f, plot: 204.76f);
+        clock.Since(210.0f, Follow);
+        PowerfulLight(markers: 216.84f, bar: 216.93f, hit: 222.71f);
+        Theorems(bar: 226.06f, markers: 230.39f, circles: 231.68f, stacks: 235.47f);
         clock.Add(TheBlueTilesGoAt, ClearTheBlueTiles);
         StrategicStrike(244.20f);
         InfernoTheorem(252.34f);
@@ -116,11 +117,11 @@ public sealed partial class AaiLalaScenario : IScenario, IStartsFromAPart
         Bar(272.00f, ActionId.ArcaneArray);
         Pulses(state.SecondAnalysis.Array, shows: 275.2f, bar: 275.79f);
         Orbs(state.SecondAnalysis, show: 275.2f, bar: 275.79f);
-        GiveSigns(state.SecondAnalysis, at: 280.86f);
-        AngularAddition(state.Blights[3], bar: 277.0f, shows: 280.9f, goes: 288.85f);
+        GiveSigns(state.SecondAnalysis, counts: 280.86f, arrows: 285.76f);
+        AngularAddition(state.Blights[3], bar: 277.0f, counts: 280.9f, arrow: 282.17f, goes: 288.85f);
         ArcaneBlight(state.Blights[3], bar: 282.25f);
-        TargetedLight(state.SecondAnalysis, bar: 291.39f, turns: 296.55f, goes: 297.9f);
-        clock.Add(299.0f, Follow);
+        TargetedLight(state.SecondAnalysis, tethers: 291.30f, bar: 291.39f, turns: 296.55f, goes: 297.9f);
+        clock.Since(299.0f, Follow);
         StrategicStrike(302.56f);
         InfernoTheorem(312.73f);
     }
@@ -154,12 +155,19 @@ public sealed partial class AaiLalaScenario : IScenario, IStartsFromAPart
         lala?.KeepFacing(Tank);
     }
 
-    private void ToTheMiddle(float at) => clock.Add(at, () =>
+    private const float StandsBeforeTheDash = 0.4f, DashesFor = 0.55f, TurnsNorthAfter = 2.1f;
+
+    // She gets there facing the way she ran.
+    private void ToTheMiddle(float at)
     {
-        StandStill();
-        lala?.Cast(ActionId.ToTheMiddle, InTheMiddle.Position);
-        lala?.SetPosition(InTheMiddle);
-    });
+        clock.Add(at, () =>
+        {
+            StandStill();
+            lala?.Cast(ActionId.ToTheMiddle, InTheMiddle.Position, animationLock: StandsBeforeTheDash);
+            lala?.MoveTo(InTheMiddle.Position, lala.Position.FlatDistance(InTheMiddle.Position) / DashesFor);
+        });
+        clock.Add(at + TurnsNorthAfter, () => lala?.SetPosition(InTheMiddle));
+    }
 
     private void Bar(float at, uint actionId) => clock.Add(at, () => lala?.Cast(actionId, animationLock: BarsHoldHer));
 
@@ -171,19 +179,21 @@ public sealed partial class AaiLalaScenario : IScenario, IStartsFromAPart
 
     private void InfernoTheorem(float bar) => clock.Add(bar, () => lala?.Cast(AaiLalaActions.InfernoTheorem));
 
-    private void StrategicStrike(float bar) => clock.Add(bar, () => lala?.Cast(AaiLalaActions.StrategicStrike, Tank));
+    private void StrategicStrike(float bar) => clock.Add(bar, () =>
+    {
+        lala?.Cast(AaiLalaActions.StrategicStrike, Tank);
+        Tank?.AttachLockonVfx(LockonId.Buster);
+    });
 
     // -- The turning signs and Arcane Blight --
 
-    private void AngularAddition(AaiLalaBlight blight, float bar, float shows, float goes)
+    // Her status says how many quarters, and the arrow that comes with Arcane Blight's bar which way.
+    private void AngularAddition(AaiLalaBlight blight, float bar, float counts, float arrow, float goes)
     {
         var turns = blight.Sign.IsFive ? StatusId.HersTimesFive : StatusId.HersTimesThree;
         Bar(bar, blight.Sign.IsFive ? ActionId.AngularAdditionFive : ActionId.AngularAdditionThree);
-        clock.Add(shows, () =>
-        {
-            lala?.AddStatus(turns);
-            lala?.AttachLockonVfx(blight.Sign.Arrow == AaiLalaTurn.Clockwise ? LockonId.SheTurnsClockwise : LockonId.SheTurnsCounterClockwise);
-        });
+        clock.Add(counts, () => lala?.AddStatus(turns));
+        clock.Add(arrow, () => lala?.AttachLockonVfx(blight.Sign.Arrow == AaiLalaTurn.Clockwise ? LockonId.SheTurnsClockwise : LockonId.SheTurnsCounterClockwise));
         clock.Add(goes, () => lala?.RemoveStatus(turns));
     }
 
@@ -203,10 +213,12 @@ public sealed partial class AaiLalaScenario : IScenario, IStartsFromAPart
 
     private static ushort StatusOf(AaiLalaSign sign) => sign.IsFive ? StatusId.TimesFive : StatusId.TimesThree;
 
-    private static void Show(SimCharacter member, AaiLalaSign sign)
-    {
-        member.AddStatus(StatusOf(sign));
+    private static void ShowItsArrow(SimCharacter member, AaiLalaSign sign) =>
         member.AttachLockonVfx(sign.Arrow == AaiLalaTurn.Clockwise ? LockonId.TurnsClockwise : LockonId.TurnsCounterClockwise);
+
+    private void Mark(IEnumerable<SimCharacter?> members, uint lockonId)
+    {
+        foreach (var member in members) member?.AttachLockonVfx(lockonId);
     }
 
     // -- Analysis --
@@ -220,11 +232,19 @@ public sealed partial class AaiLalaScenario : IScenario, IStartsFromAPart
     private void GiveUnseens(AaiLalaAnalysis analysis, float at) =>
         clock.Add(at, () => EachLiving(analysis.Unseens, (member, unseen) => member.AddStatus(unseen.Side.Unseen())));
 
-    private void GiveSigns(AaiLalaAnalysis analysis, float at) =>
-        clock.Add(at, () => EachLiving(analysis.Unseens, (member, unseen) => Show(member, unseen.Sign)));
-
-    private void TargetedLight(AaiLalaAnalysis analysis, float bar, float turns, float goes)
+    private void GiveSigns(AaiLalaAnalysis analysis, float counts, float arrows)
     {
+        clock.Add(counts, () => EachLiving(analysis.Unseens, (member, unseen) => member.AddStatus(StatusOf(unseen.Sign))));
+        clock.Add(arrows, () => EachLiving(analysis.Unseens, (member, unseen) => ShowItsArrow(member, unseen.Sign)));
+    }
+
+    // UNVERIFIED: that the tethers end as it goes off.
+    private void TargetedLight(AaiLalaAnalysis analysis, float tethers, float bar, float turns, float goes)
+    {
+        clock.Add(tethers, () =>
+        {
+            foreach (var member in TheLiving) world.Tether(member, lala, TetherId.TargetedLight, turns - tethers);
+        });
         clock.Add(bar, () =>
         {
             lala?.Cast(ActionId.TargetedLightBar, animationLock: BarsHoldHer);
@@ -237,6 +257,22 @@ public sealed partial class AaiLalaScenario : IScenario, IStartsFromAPart
             member.AddStatus(unseen.Turned.Unseen());
         }));
         clock.Add(goes, () => EachLiving(analysis.Unseens, (member, unseen) => member.RemoveStatus(unseen.Turned.Unseen())));
+    }
+
+    private const float MarksComeAfter = 0.58f;
+
+    // Over each player, whether it took it on the side that is Unseen.
+    private void MarkHowItWasTaken(ActionResolved resolved)
+    {
+        if (resolved.Action != AaiLalaActions.Radiance && resolved.Action != AaiLalaActions.TargetedLight) return;
+        foreach (var hit in resolved.Hits)
+        {
+            var mark = AaiLalaSides.HidesFrom(hit, resolved.Caster.Position) ? LockonId.TookItOnTheUnseenSide : LockonId.TookItOnAnother;
+            world.Events.Add(resolved.ReleaseDelay + MarksComeAfter, () =>
+            {
+                if (hit.IsAlive()) hit.AttachLockonVfx(mark);
+            });
+        }
     }
 
     private void Orbs(AaiLalaAnalysis analysis, float show, float bar)
@@ -307,7 +343,11 @@ public sealed partial class AaiLalaScenario : IScenario, IStartsFromAPart
         mistakes.Tick();
     }
 
-    public void OnActionResolved(ActionResolved resolved) => TakeAStack(resolved);
+    public void OnActionResolved(ActionResolved resolved)
+    {
+        TakeAStack(resolved);
+        MarkHowItWasTaken(resolved);
+    }
 
     public void OnStatusAdded(StatusAdded added) => mistakes.Hear(added);
 

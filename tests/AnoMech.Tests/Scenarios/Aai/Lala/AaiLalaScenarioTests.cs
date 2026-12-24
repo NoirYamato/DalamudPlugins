@@ -176,6 +176,97 @@ public class AaiLalaScenarioTests
         });
     }
 
+    // The count comes with the status and the way it turns only later, with a head marker of its own. The two that carry a stack are
+    // marked 5.1 s ahead of it, and each buster's tank and each spread's and each Powerful Light's four as the bar starts.
+    [Test]
+    public void EveryHeadMarkerComesAtItsTime()
+    {
+        AaiLalaState? state = null;
+        var run = Play(null, Random.Shared.Next(), probe: p => state ??= State(p));
+        var marks = run.Rows.Where(r => r["kind"] is "ac" or "ac_self" && r["id"] == HeadMarker).ToList();
+        List<(float At, PartyRole? On)> Of(params uint[] either) =>
+            marks.Where(r => either.Contains(Lockon(r))).Select(r => (Time(r), run.Seats.TryGetValue(r["actor"], out var role) ? role : (PartyRole?)null)).ToList();
+        void Come(IEnumerable<(float At, PartyRole? On)> marked, params (float At, PartyRole?[] On)[] expected)
+        {
+            var given = marked.OrderBy(mark => mark.At).ThenBy(mark => mark.On).ToList();
+            var wanted = expected.SelectMany(one => one.On.Order().Select(role => (one.At, On: role))).ToList();
+            Assert.That(given.Select(mark => mark.On), Is.EqualTo(wanted.Select(mark => mark.On)), string.Join(", ", given));
+            Assert.That(given.Select(mark => mark.At), Is.EqualTo(wanted.Select(mark => mark.At)).Within(0.08f));
+        }
+        PartyRole?[] four = [.. All.Select(role => (PartyRole?)role)];
+        PartyRole?[] her = [null], tank = [MainTank], dps = [MeleeDpsA, PhysRangedDps];
+
+        Assert.Multiple(() =>
+        {
+            Come(Of(LockonId.SheTurnsClockwise, LockonId.SheTurnsCounterClockwise), (20.17f, her), (46.96f, her), (159.91f, her), (282.17f, her));
+            Come(Of(LockonId.TurnsClockwise, LockonId.TurnsCounterClockwise), (50.53f, four), (92.47f, four), (285.76f, four));
+            Come(Of(LockonId.Stack), (103.46f, [.. state!.MineMarkers.Select(role => (PartyRole?)role)]), (230.39f, dps));
+            Come(Of(LockonId.Buster), (67.39f, tank), (118.06f, tank), (244.20f, tank), (302.56f, tank));
+            Come(Of(LockonId.PowerfulLight), (216.84f, four));
+            Come(Of(LockonId.Spread), (226.06f, four));
+            var lastOrbs = new[] { state.FirstAnalysis, state.SecondAnalysis }.Select(analysis => (AaiLalaAnalysis.FirstOrbsBeat + 9 - analysis.LastOrbsBeat - 1) * 1.204f).ToList();
+            Come(Of(LockonId.TookItOnTheUnseenSide), (47.49f, four), (57.15f - lastOrbs[0], four), (62.26f, four), (282.76f, four), (292.33f - lastOrbs[1], four), (297.46f, four));
+            Come(Of(LockonId.TookItOnAnother));
+            Assert.That(marks.Where(r => Lockon(r) is LockonId.TurnsClockwise or LockonId.TurnsCounterClockwise && MathF.Abs(Time(r) - 92.47f) < 1f)
+                .Select(r => (run.Seats[r["actor"]], Lockon(r) == LockonId.TurnsClockwise ? AaiLalaTurn.Clockwise : AaiLalaTurn.CounterClockwise)),
+                Is.EquivalentTo(state.MarchSigns.Select(sign => (sign.Key, sign.Value.Arrow))));
+        });
+    }
+
+    private const string HeadMarker = "0x22";
+
+    private static uint Lockon(Dictionary<string, string> row) => Convert.ToUInt32(row["p"].Split(',')[0], 16);
+
+    [Test]
+    public void EachPlayerIsTetheredToHerWhileTargetedLightCharges()
+    {
+        Dictionary<float, int> seen = [];
+        Play(null, Random.Shared.Next(), probe: p =>
+        {
+            foreach (var at in new[] { 56.0f, 56.3f, 61.2f, 61.7f, 291.2f, 291.5f, 296.4f, 296.9f })
+                if (p.Crossed(at))
+                    seen[at] = p.World.Children.OfType<SimTether>().Count(tether => tether is { IsActive: true, TetherId: TetherId.TargetedLight } && tether.A is ISimPartyMember && tether.B == State(p).Lala);
+        });
+
+        Assert.That(seen.OrderBy(one => one.Key).Select(one => one.Value), Is.EqualTo(new[] { 0, 4, 4, 0, 0, 4, 4, 0 }));
+    }
+
+    // Seconds from what is decided to the number on a player.
+    [TestCase(ActionId.InfernoTheorem, 5.80f + 5f, 1.05f)]
+    [TestCase(ActionId.PowerfulLight, 222.71f, 0.18f)]
+    public void ItsDamageShowsLater(uint action, float hit, float later)
+    {
+        var shows = Play(null, Random.Shared.Next()).Rows.Where(r => r["kind"] == "impact" && r["id"] == $"{action}").Select(Time).ToList();
+
+        Assert.That(shows, Is.Not.Empty);
+        Assert.That(shows.Min(), Is.EqualTo(hit + later).Within(0.1f));
+    }
+
+    // She stands a moment, runs there in half a second, faces the way she ran and turns north ahead of her next bar.
+    [Test]
+    public void SheRunsToTheMiddle()
+    {
+        Dictionary<float, (Vector2 At, float Facing)> seen = [];
+        Vector2 stood = default;
+        Play(null, Random.Shared.Next(), Rolled, stopAt: 134f, probe: p =>
+        {
+            var her = State(p).Lala!;
+            if (p.Crossed(131.25f)) stood = her.Position.Flat();
+            foreach (var after in new[] { 0.35f, 0.7f, 1.1f, 1.8f, 2.2f })
+                if (p.Crossed(131.29f + after)) seen[after] = (her.Position.Flat(), her.Rotation);
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stood.Length(), Is.GreaterThan(0.5f), "she followed the tank");
+            Assert.That(Vector2.Distance(seen[0.35f].At, stood), Is.LessThan(0.05f));
+            Assert.That(seen[0.7f].At.Length(), Is.InRange(0.05f, stood.Length() - 0.05f));
+            foreach (var after in new[] { 1.1f, 1.8f, 2.2f }) Assert.That(seen[after].At.Length(), Is.LessThan(0.01f));
+            Assert.That(MathF.Cos(seen[1.8f].Facing - MathF.Atan2(-stood.X, -stood.Y)), Is.GreaterThan(0.99f));
+            Assert.That(MathF.Cos(seen[2.2f].Facing - Geometry.North), Is.GreaterThan(0.99f));
+        });
+    }
+
     [Test]
     public void TheArenaShowsItsEdgeOnce([Values] AaiLalaPart part)
     {
@@ -362,6 +453,24 @@ public class AaiLalaScenarioTests
     public void AMineTooManyWipesTheParty()
         => InsideThePart(MainTank, AaiLalaPart.PlanarTactics, 101.5f, Vector2.Zero).ShouldKill(ActionId.MassiveExplosion, All);
 
+    // It goes off as the explosion instead of its own hit, on its own tile.
+    [Test]
+    public void AMineTooManyGoesOffAsAMassiveExplosion()
+    {
+        var run = Broken(MainTank, AaiLalaPart.PlanarTactics, 101.5f, Vector2.Zero, 109f);
+        var first = run.Rows.First(r => r["kind"] == "ability" && r["id"] == $"{ActionId.MassiveExplosion}");
+        var tile = AaiLalaTile.Under(new(float.Parse(first["x"], CultureInfo.InvariantCulture) - 200f, float.Parse(first["z"], CultureInfo.InvariantCulture)));
+
+        Assert.That(AaiLalaTile.Inner, Does.Contain(tile));
+        Assert.That(Times(run, "ability", ActionId.ArcaneCombustion), Has.Count.LessThan(8));
+    }
+
+    // It leaves the floor with its mine still to go, and that sets its stack off.
+    [Test]
+    public void ADeathWithSuppressorAlphaLeftWipesTheParty()
+        => InsideThePart(MainTank, AaiLalaPart.PlanarTactics, 102.2f, new(-13.2f, 5.3f), Geometry.South)
+            .ShouldKill(TheEnvironment, MainTank).ShouldKill(ActionId.MassiveExplosion, RegenHealer, MeleeDpsA, PhysRangedDps);
+
     // It walks along the wall, past every mine.
     [Test]
     public void AMineTooFewWipesTheParty()
@@ -404,12 +513,21 @@ public class AaiLalaScenarioTests
         => Fight(MainTank, AaiLalaPart.Analysis).FreezeAt(67f - AaiLalaParts.FightClock(AaiLalaPart.Analysis)).WithMitigationChecks()
             .ShouldKill(ActionId.StrategicStrike, MainTank);
 
+    [Test]
+    public void ArcaneBlightKills()
+        => InsideThePart(PhysRangedDps, AaiLalaPart.Pull, 25.5f, new(0f, 6f)).ShouldKill(ActionId.BlightCone, PhysRangedDps).ShouldKillNoOneElse();
+
+    [Test]
+    public void ARunsFirstPulseKills()
+        => InsideThePart(PhysRangedDps, AaiLalaPart.Analysis, 44.8f, new(-16f, -16f)).ShouldKill(ActionId.FirstPulse, PhysRangedDps).ShouldKillNoOneElse();
+
+    [Test]
+    public void APulseFurtherOnKills()
+        => InsideThePart(PhysRangedDps, AaiLalaPart.Analysis, 48.7f, new(8f, -16f)).ShouldKill(ActionId.NextPulse, PhysRangedDps).ShouldKillNoOneElse();
+
     // Who stands where the hit comes takes a Damage Down and nobody else does.
     private static readonly TestCaseData[] LivedThrough =
     [
-        Lived("Arcane Blight", PhysRangedDps, AaiLalaPart.Pull, 25.5f, new(0f, 6f), 27.4f, AaiLalaActions.ArcaneBlight),
-        Lived("a run's first pulse", PhysRangedDps, AaiLalaPart.SpatialTactics, 148.8f, new(-16f, -16f), 150.6f, AaiLalaActions.FirstPulse),
-        Lived("a pulse further on", PhysRangedDps, AaiLalaPart.Analysis, 48.7f, new(8f, -16f), 50.2f, AaiLalaActions.NextPulse),
         Lived("a mine going down", MainTank, AaiLalaPart.PlanarTactics, 100.2f, Vector2.Zero, 101.8f, AaiLalaActions.ArcaneMine),
         Lived("a golem's line", PhysRangedDps, AaiLalaPart.SymmetricSurge, 222f, new(8f, -8f), 223.6f, AaiLalaActions.AeroII),
         Lived("a circle left behind", RegenHealer, AaiLalaPart.SymmetricSurge, 235.4f, new(-3f, -10.9f), 237.4f, AaiLalaActions.TelluricTheorem),
@@ -454,6 +572,8 @@ public class AaiLalaScenarioTests
         var run = Play(AaiLalaPart.Analysis, Random.Shared.Next(), Rolled, MainTank, [new Takeover(at - starts, stands, facing)], until - starts, passes: passes);
         if (passes) Assert.That(run.Failures, Is.Empty);
         else TakesADamageDown(run, MainTank, action.DeathExplanation!);
+        var mark = run.Rows.Last(r => r["kind"] is "ac" or "ac_self" && r["id"] == HeadMarker && run.Seats.GetValueOrDefault(r["actor"], RegenHealer) == MainTank);
+        Assert.That(Lockon(mark), Is.EqualTo(passes ? LockonId.TookItOnTheUnseenSide : LockonId.TookItOnAnother));
     }
 
     private static void TakesADamageDown(Played run, PartyRole player, string why)

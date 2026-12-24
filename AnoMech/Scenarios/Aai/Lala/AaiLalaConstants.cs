@@ -100,13 +100,23 @@ public static class AaiLalaConstants
         public const ushort MarchesRight = 8;
     }
 
-    // UNVERIFIED: which of each two turns which way.
+    public static class TetherId
+    {
+        public const ushort TargetedLight = 17;
+    }
+
     public static class LockonId
     {
+        public const uint PowerfulLight = 23;
+        public const uint Stack = 62;
+        public const uint Spread = 229;
+        public const uint Buster = 243;
         public const uint SheTurnsClockwise = 484;
         public const uint SheTurnsCounterClockwise = 485;
         public const uint TurnsClockwise = 493;
         public const uint TurnsCounterClockwise = 494;
+        public const uint TookItOnTheUnseenSide = 503;
+        public const uint TookItOnAnother = 504;
     }
 
     // UNVERIFIED: every slot and beat.

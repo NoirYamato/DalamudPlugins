@@ -17,6 +17,7 @@ public abstract partial class AaiLalaPartyFinderAi : IScenarioAi<AaiLalaState>
     public abstract string? Group { get; }
 
     protected abstract PartyRole[] NearTheGolems { get; }
+    protected abstract bool FirstPairSpreadsByItsBlueTiles { get; }
 
     private const float CloseTogether = 0.15f;
 

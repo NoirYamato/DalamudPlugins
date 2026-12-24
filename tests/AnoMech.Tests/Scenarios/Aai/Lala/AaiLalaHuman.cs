@@ -12,9 +12,12 @@ namespace AnoMech.Tests;
 public enum AaiLalaTaken { Own, Partners, OtherHalf, AcrossFromOwn }
 
 // How a scripted human plays its seat against Lala: the strat it plays, its pace, how late it reacts to what it sees, how far off its
-// spots it stands, toward `AsideBearing`, where there is room for it, and how many degrees off it turns its unseen side.
+// spots it stands, toward `AsideBearing`, where there is room for it, and how many degrees off it turns its unseen side. At Planar
+// Tactics it may play the routes mirrored over the gap's diagonal; at Symmetric Surge it stands so far off its tile's middle toward
+// its strat's spot (none, or the other way), and may drop its circle on the other side of the next one.
 internal sealed record AaiLalaHumanPlay(PartyRole Seat, int Strat, AssHumanPace Pace, float Late, float Aside = 0f, float AsideBearing = 0f,
-    float TurnsOff = 0f, bool TakesTheOtherTwo = false, AaiLalaTaken Tile = AaiLalaTaken.Own)
+    float TurnsOff = 0f, bool TakesTheOtherTwo = false, AaiLalaTaken Tile = AaiLalaTaken.Own, bool Mirrored = false, float OffItsTilesMiddle = 1.6f,
+    bool SpreadsOnTheOtherSide = false)
 {
     public bool IsEu => Strat == 0;
 }
@@ -89,8 +92,8 @@ internal sealed class AaiLalaHuman
             < 160.6f when Takes == 4 => at,
             < 166.1f => InTheOpenQuarter(state.Blights[2]),
             < 208.0f => Aside(Loose),
-            < PowerfulLight + 0.05f => InTile(MyTile, new(-1.6f * AwayFromPartner, NextRowIsNorth ? -1.6f : 1.6f)),
-            < CirclesDrop + 0.05f => InTile(MyTile with { Row = NextRow }, new(-3f * AwayFromPartner, FarEdge * 3f)),
+            < PowerfulLight + 0.05f => InTile(MyTile, new(play.OffItsTilesMiddle * AwayFromPartner, play.OffItsTilesMiddle * (NextRowIsNorth ? -1f : 1f))),
+            < CirclesDrop + 0.05f => InTile(MyTile with { Row = NextRow }, new(3f * AwayFromPartner, SpreadsToward * 3f)),
             < 239.1f => ClearOfTheCircles(at),
             < 270.9f => Aside(Loose),
             < 282.3f => InTheMiddleTile,
@@ -109,7 +112,7 @@ internal sealed class AaiLalaHuman
         {
             > 40f and < 58f when seen > 36f => UnseenTo(state.FirstAnalysis, clock.Now < 47f ? state.FirstAnalysis.FirstOrb : state.FirstAnalysis.LastOrb, at),
             > 58f and < 62.6f => TurnedTo(state.FirstAnalysis, at),
-            > 86.5f and < MarchEnds => SetsOffFacing,
+            > 92.47f and < MarchEnds when seen > 92.47f => SetsOffFacing,
             > 275f and < 293f when seen > 271f => UnseenTo(state.SecondAnalysis, clock.Now < 282.2f ? state.SecondAnalysis.FirstOrb : state.SecondAnalysis.LastOrb, at),
             > 293f and < 298f => TurnedTo(state.SecondAnalysis, at),
             _ => null,
@@ -156,7 +159,11 @@ internal sealed class AaiLalaHuman
     // ---- Planar Tactics
 
     // With the gap in the south-west.
-    private (Vector2 From, float Heading) MyMarch => state.Mines[play.Seat] switch
+    private (Vector2 From, float Heading) MyMarch => play.Mirrored
+        ? (new(-MyUnmirroredMarch.From.Y, -MyUnmirroredMarch.From.X), MyUnmirroredMarch.Heading == Quarter ? MathF.PI : Quarter)
+        : MyUnmirroredMarch;
+
+    private (Vector2 From, float Heading) MyUnmirroredMarch => state.Mines[play.Seat] switch
     {
         AaiLalaMines.One => (new(-13.6f, 6f), Quarter),
         AaiLalaMines.Three => (new(7.8f, 13.4f), MathF.PI),
@@ -220,8 +227,10 @@ internal sealed class AaiLalaHuman
     private int NextRow => (IsUpper, GolemsBurnTheFirstRow) switch { (true, true) => -1, (true, false) => 0, (false, true) => 1, _ => 2 };
 
     private bool NextRowIsNorth => NextRow < MyTile.Row;
-    private float AwayFromPartner => MyTile.Column == 0 ? 1f : -1f;
-    private float FarEdge => IsUpper ? -1f : 1f;
+    private float AwayFromPartner => MyTile.Column == 0 ? -1f : 1f;
+
+    // NA's tank and melee drop their circles by the tiles they lit, which are the row on the bright corner's side in the other layout.
+    private float SpreadsToward => (!IsUpper || !play.IsEu && GolemsBurnTheFirstRow ? 1f : -1f) * (play.SpreadsOnTheOtherSide ? -1f : 1f);
 
     private Vector2 InTile(Tile tile, Vector2 off) =>
         Clockwise(new Vector2(tile.Column, tile.Row) * 8f + Vector2.Clamp(Aside(off), new(-3.5f), new(3.5f)), state.Plot.Quarters);
@@ -231,7 +240,7 @@ internal sealed class AaiLalaHuman
     {
         if (circles is not { } dropped) return at;
         var row = NextRow * 8f;
-        var between = Clockwise(new(4f, row - FarEdge * 2.5f), state.Plot.Quarters);
+        var between = Clockwise(new(4f, row - SpreadsToward * 2.5f), state.Plot.Quarters);
         var clear = new List<(Vector2 Spot, float Room)>();
         for (var x = -4f; x <= 12f; x += 0.5f)
             for (var z = row - 3.5f; z <= row + 3.5f; z += 0.5f)

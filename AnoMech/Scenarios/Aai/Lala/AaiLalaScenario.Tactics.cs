@@ -19,14 +19,14 @@ public sealed partial class AaiLalaScenario
     private const float AMineGoesOffAfter = 0.25f;
     private const float FromTheMinesBarToTheMines = 13.1f;
 
-    private void PlanarTactics(float bar, float statuses, float mines, float march, float stacks)
+    private void PlanarTactics(float bar, float statuses, float mines, float arrows, float march, float markers, float stacks)
     {
         clock.Add(bar, StandStill);
         Bar(bar, ActionId.PlanarTactics);
         clock.Add(statuses, () =>
         {
             EachLiving(state.Mines, (member, count) => member.AddStatus(StatusId.SuppressorAlpha, AlphaLasts, statusParam: (ushort)(count + 1)));
-            EachLiving(state.MarchSigns, Show);
+            EachLiving(state.MarchSigns, (member, sign) => member.AddStatus(StatusOf(sign)));
             foreach (var member in TheLiving) member.AddStatus(StatusId.ForwardMarch, ForwardMarchLasts);
             foreach (var role in state.MineMarkers) world.Party.Living(role)?.AddStatus(StatusId.SurgeVector, MineVectorsLast);
         });
@@ -40,7 +40,9 @@ public sealed partial class AaiLalaScenario
             state.MinesLeft.AddRange(state.MinesLaid);
             foreach (var tile in state.MinesLaid) world.Map.AddEffect(MapEffect.MineAppears, tile.MapSlot);
         });
+        clock.Add(arrows, () => EachLiving(state.MarchSigns, ShowItsArrow));
         March(march);
+        clock.Add(markers, () => Mark(state.MineMarkers.Select(world.Party.Living), LockonId.Stack));
         clock.Add(stacks, () => GoOffOn(state.MineMarkers));
         // UNVERIFIED: that a mine nobody has set off leaves with the stacks.
         clock.Add(stacks + PropsLeaveAfter, () =>
@@ -67,14 +69,19 @@ public sealed partial class AaiLalaScenario
         clock.Add(at + MarchesFor, () => marches.ForEach(one => one.March.End()));
     }
 
-    // A mine waits for somebody's middle, and is gone with the first.
+    // A mine waits for somebody's middle, and is gone with the first. Under one with no stack left it goes off as a Massive
+    // Explosion.
     private void SetOffMines()
     {
         foreach (var tile in state.MinesLeft.Where(tile => TheLiving.Any(member => tile.Holds(member.Position.Flat()))).ToList())
         {
             state.MinesLeft.Remove(tile);
             world.Map.AddEffect(MapEffect.Goes, tile.MapSlot);
-            world.Events.Add(AMineGoesOffAfter, () => lala?.CastFromHelper(AaiLalaActions.ArcaneCombustion, at: tile.Placement));
+            world.Events.Add(AMineGoesOffAfter, () =>
+            {
+                var isTooMany = TheLiving.Any(member => tile.Holds(member.Position.Flat()) && !member.HasStatus(StatusId.SuppressorAlpha));
+                lala?.CastFromHelper(isTooMany ? AaiLalaActions.MassiveExplosionAlpha : AaiLalaActions.ArcaneCombustion, at: tile.Placement);
+            });
         }
     }
 
@@ -97,8 +104,8 @@ public sealed partial class AaiLalaScenario
 
     private void TakeAStack(ActionResolved resolved)
     {
-        if (resolved.Action == AaiLalaActions.ArcaneCombustion && WithoutAStack(resolved, StatusId.SuppressorAlpha).Count > 0)
-            Explode(AaiLalaActions.MassiveExplosionAlpha);
+        if (resolved.Action == AaiLalaActions.ArcaneCombustion) WithoutAStack(resolved, StatusId.SuppressorAlpha);
+        // UNVERIFIED: that a hit too many is lived through.
         if (resolved.Action == AaiLalaActions.SpatialRadiance || resolved.Action == AaiLalaActions.InfernoDivide)
             mistakes.Give(WithoutAStack(resolved, StatusId.SuppressorBeta), "was hit once more than Subtractive Suppressor Beta had stacks");
     }
@@ -111,14 +118,14 @@ public sealed partial class AaiLalaScenario
         return without;
     }
 
+    // Alpha's goes off with its holder's death. UNVERIFIED: that it does as it runs out too.
     private void PunishAStackLeft(StatusLost lost)
     {
-        if (lost.Reason != StatusLossReason.Expired) return;
-        if (lost.StatusId == StatusId.SuppressorAlpha) Explode(AaiLalaActions.MassiveExplosionAlpha);
-        if (lost.StatusId == StatusId.SuppressorBeta) Explode(AaiLalaActions.MassiveExplosionBeta);
+        if (lost is { StatusId: StatusId.SuppressorAlpha, Reason: StatusLossReason.Died or StatusLossReason.Expired })
+            lala?.CastFromHelper(AaiLalaActions.MassiveExplosionAlpha, at: lost.Holder.Placement());
+        if (lost is { StatusId: StatusId.SuppressorBeta, Reason: StatusLossReason.Expired })
+            lala?.CastFromHelper(AaiLalaActions.MassiveExplosionBeta);
     }
-
-    private void Explode(EnemyAction explosion) => lala?.CastFromHelper(explosion);
 
     // -- Symmetric Surge --
 
@@ -130,11 +137,11 @@ public sealed partial class AaiLalaScenario
     // UNVERIFIED: when the golems come and go.
     private const float FromTheFigureToTheGolems = 3.2f, FromTheGolemsBarToTheirLines = 14f;
 
-    private void SymmetricSurge(float bar, float markers, float figure, float plot)
+    private void SymmetricSurge(float bar, float vectors, float figure, float plot)
     {
         clock.Add(bar, StandStill);
         Bar(bar, ActionId.SymmetricSurgeBar);
-        clock.Add(markers, () =>
+        clock.Add(vectors, () =>
         {
             foreach (var role in BothDps) world.Party.Living(role)?.AddStatus(StatusId.SurgeVector, SurgeVectorsLast);
         });
@@ -147,8 +154,9 @@ public sealed partial class AaiLalaScenario
         clock.Add(plot + 3.71f + FromTheGolemsBarToTheirLines + PropsLeaveAfter, () => golems.ForEach(golem => golem?.FadeOut()));
     }
 
-    private void PowerfulLight(float bar, float hit)
+    private void PowerfulLight(float markers, float bar, float hit)
     {
+        clock.Add(markers, () => Mark(TheLiving, LockonId.PowerfulLight));
         Bar(bar, ActionId.ArcanePoint);
         clock.Add(hit, () =>
         {
@@ -181,13 +189,15 @@ public sealed partial class AaiLalaScenario
                 member.DieOfStatus(StatusId.Bleeding, "stood on a tile lit blue");
     }
 
-    private void Theorems(float bar, float circles, float stacks)
+    private void Theorems(float bar, float markers, float circles, float stacks)
     {
         clock.Add(bar, () =>
         {
             lala?.Cast(ActionId.ExplosiveTheoremBar, animationLock: BarsHoldHer);
             foreach (var member in TheLiving) lala?.CastFromHelper(AaiLalaActions.ExplosiveTheorem, member);
+            Mark(TheLiving, LockonId.Spread);
         });
+        clock.Add(markers, () => Mark(BothDps.Select(world.Party.Living), LockonId.Stack));
         clock.Add(circles, () =>
         {
             foreach (var member in TheLiving) lala?.CastFromHelper(AaiLalaActions.TelluricTheorem, member.Position);
