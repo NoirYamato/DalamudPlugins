@@ -13,6 +13,8 @@ public static class DsrConstants
     // UNVERIFIED what reads it. Retail sends (half, step) as each mechanic starts: 0 before the door
     // boss, 1 after, the step climbing through the fight (P5 start 0x1, Wrath of the Heavens 0xF).
     public const uint DirectorCheckpoint = 0x80000016;
+    // Shows its Map row on the minimap.
+    public const uint DirectorMap = 0x8000001F;
 
     public static class Geometry
     {
@@ -22,6 +24,13 @@ public static class DsrConstants
         public const float FaithUnmovingPush = 16f;
         // UNVERIFIED: only bounded; a chain holds at 33.5y and is gone by 34.5y.
         public const float ChainsBreakPast = 34f;
+    }
+
+    // The floor's Map row. UNVERIFIED: P7's.
+    public static class MapId
+    {
+        public const uint Square = 758;
+        public const uint Round = 765;
     }
 
     // The twisters Twisting Dive leaves where each player stood.

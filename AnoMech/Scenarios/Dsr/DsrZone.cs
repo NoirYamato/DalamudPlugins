@@ -46,13 +46,15 @@ public sealed class DsrZone : IZone
 
     public DutyInitData DutyInitData => DsrReplayData.DutyInitData;
 
-    private static void OnTheSquare(SimWorld world) => Floor(world, new SquareArena(DsrConstants.Geometry.ArenaHalfWidth));
+    private static void OnTheSquare(SimWorld world) => Floor(world, new SquareArena(DsrConstants.Geometry.ArenaHalfWidth), DsrConstants.MapId.Square);
 
-    private static void OnTheRound(SimWorld world) => Floor(world, new CircleArena(DsrConstants.Geometry.ArenaRadius));
+    private static void OnTheRound(SimWorld world) => Floor(world, new CircleArena(DsrConstants.Geometry.ArenaRadius), DsrConstants.MapId.Round);
 
-    private static void Floor(SimWorld world, IArenaShape shape)
+    // Every phase says which map it is on: a stay in the zone keeps the last one's.
+    private static void Floor(SimWorld world, IArenaShape shape, uint map)
     {
         world.EnforceArenaBoundary(shape, DsrThrows.OverTheEdge);
+        world.Map.DirectorUpdate(DsrConstants.DirectorMap, map);
     }
 
     // P5 lays the eight spots its Meteor Circles will drop on, 14y out, as it starts.

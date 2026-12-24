@@ -4,6 +4,7 @@ using AnoMech.Core.Game;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Dsr;
+using AnoMech.Scenarios.Dsr.P3Nidhogg;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Dsr.DsrConstants;
 
@@ -31,6 +32,27 @@ public class DsrZoneTests
                 Assert.That(presets[phase.DefaultWaymarks].Name, Is.EqualTo("LPDU"), phase.Name);
         });
     }
+
+    [Test]
+    public void EveryPhaseShowsTheMapOfItsFloor()
+        => Assert.Multiple(() =>
+        {
+            foreach (var phase in new[] { DsrZone.P1, DsrZone.P2, DsrZone.P3, DsrZone.P4, DsrZone.Intermission, DsrZone.P5, DsrZone.P6, DsrZone.P7 })
+                Assert.That(MapsShown(TimelineRun.Execute(_ => { }, new TimelineRunOptions { Phase = phase }).Rows),
+                    Is.EqualTo(new[] { phase == DsrZone.P2 || phase == DsrZone.P5 || phase == DsrZone.P7 ? MapId.Round : MapId.Square }), phase.Name);
+        });
+
+    [Test]
+    public void APeerSeesTheMapToo()
+    {
+        List<uint> shown = [];
+        var run = MultiplayerRun.Play(typeof(DsrP3NidhoggScenario), 0, 1, new PlayerSeat(MeleeDpsA), [new PlayerSeat(CasterDps)],
+            inputs: [(3, 1, client => shown.AddRange(MapsShown(client.Fake.Timeline.Rows)))], timeout: 5);
+        Assert.That(shown, Is.EqualTo(new[] { MapId.Square }), () => run.Failure ?? "");
+    }
+
+    private static IEnumerable<uint> MapsShown(IEnumerable<IReadOnlyDictionary<string, string>> rows)
+        => rows.Where(row => row["kind"] == "director" && row["id"] == $"0x{DirectorMap:X}").Select(row => Convert.ToUInt32(row["p"].Split(',')[1], 16));
 
     [Test]
     public void ADamageDownFailsTheRunOnceNamingEveryoneItCaughtAndKillsNobody()
