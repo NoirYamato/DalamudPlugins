@@ -76,13 +76,14 @@ public sealed partial class DsrP6NidhoggHraesvelgrScenario
             world.Fail($"Mortal Vow caught {DsrMistakes.Names(resolved.Hits)}; all but the one it was for got Suppuration");
     }
 
-    // As the killing hit's damage lands, and not before: what else goes out with it is still his oath's.
+    // As the killing hit's damage lands, and not before: what else goes out with it is still his oath's. With God Mode on
+    // nobody dies and he keeps it.
     private void BreakTheOath(ActionResolved resolved)
     {
         if (OathBroken || resolved.Killed.Count == 0 || !Actions.Hraesvelgrs.Contains(resolved.Action)) return;
         world.Events.Add(resolved.Action.Timing.ImpactDelay, () =>
         {
-            if (OathBroken || hraesvelgr is not { Dead: false } him) return;
+            if (OathBroken || resolved.Killed.All(member => member.IsAlive()) || hraesvelgr is not { Dead: false } him) return;
             him.CastFromHelper(ActionId.EmpowerOnFailure, animationLock: 1.1f);
             him.RemoveStatus(P6StatusId.SolemnVow);
             him.AddStatus(StatusId.DamageUp);

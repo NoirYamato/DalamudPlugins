@@ -359,14 +359,14 @@ public class DsrP6NidhoggHraesvelgrScenarioTests
             .Run.WithMitigationChecks().ShouldKillNoOneElse();
     }
 
-    // A kill of Hraesvelgr's own breaks his oath, and his Akh Afah then kills its whole light party. In god mode, since a
-    // real death ends the run before that.
-    [Test]
-    public void AKillOfHraesvelgrsBreaksHisOath()
+    // Only a real one: with God Mode on nobody dies of it.
+    [TestCase(false)]
+    [TestCase(true)]
+    public void AKillOfHraesvelgrsBreaksHisOath(bool godMode)
     {
         var before = new List<ushort>();
         var after = new List<ushort>();
-        var run = Broken(OffTank, Part.Wyrmsbreath, 18.4f, new Vector2(0f, 0f), stopAt: 38.5f, godMode: true, probe: p =>
+        Broken(OffTank, Part.Wyrmsbreath, 18.4f, new Vector2(0f, 0f), stopAt: 20.5f, godMode: godMode, probe: p =>
         {
             var worn = Scenario(p).State!.Hraesvelgr!.ActiveStatuses.Select(status => status.StatusId);
             if (p.Crossed(18.0f + 3.5f)) before.AddRange(worn);
@@ -375,9 +375,22 @@ public class DsrP6NidhoggHraesvelgrScenarioTests
         Assert.Multiple(() =>
         {
             Assert.That(before, Does.Contain(P6StatusId.SolemnVow).And.Not.Contain(StatusId.DamageUp));
-            Assert.That(after, Is.SupersetOf(new[] { StatusId.DamageUp, StatusId.VulnerabilityDown }).And.Not.Contain(P6StatusId.SolemnVow));
-            Assert.That(run.Warnings.Where(warning => warning.Contains("broke his oath")).Select(warning => warning.Split("Kill: ")[1].Split(' ')[0]),
-                Is.EquivalentTo(new[] { $"{ShieldHealer}", $"{MeleeDpsB}", $"{CasterDps}" }));
+            if (godMode) Assert.That(after, Does.Contain(P6StatusId.SolemnVow).And.Not.Contain(StatusId.DamageUp));
+            else Assert.That(after, Is.SupersetOf(new[] { StatusId.DamageUp, StatusId.VulnerabilityDown }).And.Not.Contain(P6StatusId.SolemnVow));
+        });
+    }
+
+    [Test]
+    public void OnceItIsBrokenHisAkhAfahKillsItsWholeLightParty()
+    {
+        var run = Broken(MainTank, Part.AkhAfahAndHallowedWings, 38.4f, null, stopAt: 38.5f, probe: p =>
+        {
+            if (p.Crossed(1f)) Scenario(p).State!.Hraesvelgr!.AddStatus(StatusId.DamageUp);
+        });
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Deaths.Select(death => death.Role), Is.EquivalentTo(new[] { OffTank, ShieldHealer, MeleeDpsB, CasterDps }), run.ToString);
+            Assert.That(run.Deaths.Select(death => death.Cause), Is.All.Contains("broke his oath"));
         });
     }
 
