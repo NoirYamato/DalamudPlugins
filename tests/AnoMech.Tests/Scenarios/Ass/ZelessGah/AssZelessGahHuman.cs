@@ -189,10 +189,11 @@ internal sealed class AssZelessGahHuman
     {
         var supports = new[] { MainTank, RegenHealer };
         var dps = new[] { MeleeDpsA, PhysRangedDps };
-        var oneOfEach = supports.Intersect(struck).Count() == 1;
         var mine = supports.Contains(play.Seat) ? supports : dps;
         var others = supports.Contains(play.Seat) ? dps : supports;
-        var partner = oneOfEach ? mine.Single(role => role != play.Seat) : others[Array.IndexOf(mine, play.Seat)];
+        // Tank with melee and healer with ranged, but where he jumped on both of a pair.
+        var bothOfAPair = supports.Zip(dps).Any(pair => struck.Contains(pair.First) && struck.Contains(pair.Second));
+        var partner = bothOfAPair ? mine.Single(role => role != play.Seat) : others[Array.IndexOf(mine, play.Seat)];
         var way = Toward(Him, Where(partner));
         return OnTheFloor(Him + way * (struck.Contains(play.Seat) ? 11.5f : 8f), by: 14.5f, along: 19.5f);
     }

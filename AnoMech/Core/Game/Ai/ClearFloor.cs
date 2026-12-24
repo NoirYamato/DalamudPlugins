@@ -12,6 +12,8 @@ public sealed class ClearFloor
 {
     private const float OffTheEdge = 0.7f;
     private const float NearlyTheBest = 0.9f;
+    // With every spot inside an area the best is below nothing, so it is a distance under it instead of a share of it.
+    private const float ShortOfTheBest = 0.1f;
 
     private readonly IReadOnlyList<AoeQuery> areas;
     private readonly IArenaShape arena;
@@ -38,8 +40,9 @@ public sealed class ClearFloor
         var nearest = spots.OrderBy(spot => Vector2.DistanceSquared(spot, wish)).ToList();
         foreach (var spot in nearest)
             if (Clear(spot) >= margin) return spot;
-        var enough = nearest.Max(Clear) * NearlyTheBest;
-        return stands && Clear(wish) >= enough ? wish : nearest.Where(spot => Clear(spot) >= enough).DefaultIfEmpty(nearest[0]).First();
+        var best = nearest.Max(Clear);
+        var enough = best > 0f ? best * NearlyTheBest : best - ShortOfTheBest;
+        return stands && Clear(wish) >= enough ? wish : nearest.First(spot => Clear(spot) >= enough);
     }
 
     private bool OnTheFloor(Vector2 spot) => !arena.IsOutside((spot + new Vector2(MathF.Sign(spot.X), MathF.Sign(spot.Y)) * OffTheEdge).OnTheFloor());

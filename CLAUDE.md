@@ -552,7 +552,8 @@ detached worktree.
     (`tea-p3-wormhole-human`), and most have one for their other classes. UWU's tests have `uwu-p4-human` (Ultima's
     human suite), `uwu-human` (the other primals') and `uwu` (every other `Uwu*` class), UCoB's `ucob`, FRU's `fru`
     (upstream's drills' and NoirMech's phases') and DMU's `dmu` (every `Umad*` class). DSR's have `dsr-p1-human` to
-    `dsr-p7-human` and `dsr-rewind-human`, a phase's human suite each, and `dsr`, every other `Dsr*` class. The tests
+    `dsr-p7-human` and `dsr-rewind-human`, a phase's human suite each, and `dsr`, every other `Dsr*` class. ASS's have one for
+    each boss's human suite (`ass-silkie-human` and the like) and `ass`, every other `Ass*` class. The tests
     that play every fight's scenarios aren't split by fight: `pause`, `peer-parity`, `debug-bot-replay`, and in the
     rest `StratLintTests`, `StartFromTests`, `ShownEnemiesTests`, `FallingBehindTests` and `ResultMarkTests`.
     Upstream's ignored `LinkInterruptionTests` (Merging) fall to the rest too, skipped.
@@ -1269,11 +1270,11 @@ helper pool and an arena belong to one room.
 - They are other kinds of instance than every ultimate (InstanceContent type 20 for Criterion, 9 for The Final Verse, 1 for the
   ultimates). `ZoneControl.IsReady` logs what the zone still lacks each time that changes, and a stay's end drops an
   InDeepDungeon condition the reload left up, which would refuse the next start.
-- What their fights share beside upstream's pieces, for any fight: `Scenarios/SeatDeal.cs` (one card for each seat, every
-  deal as likely as the next, picks kept), `Core/Game/Ai/AiLooks.cs` (a strat that looks at its spots again and again sends
-  only the bots that have somewhere to go), `Core/Game/Ai/ClearFloor.cs` (the nearest spot clear of what is about to go off,
-  for safe spots that follow from where things stand) and `Core/EnemyActions/UpToTheTarget.cs` (a charge that stops at its
-  target, DSR's Holy Shield Bash too).
+- What their fights share beside upstream's pieces, for any fight: `Scenarios/SeatDeal.cs` (one card for each seat, every deal
+  as likely as the next, picks kept), `Core/Game/Ai/AiLooks.cs` (a strat that looks at its spots again and again sends only the
+  bots that have somewhere to go), `Core/Game/Ai/ClearFloor.cs` (the nearest spot clear of what is about to go off, for safe
+  spots that follow from where things stand), `Floor.ToTheWall` (how far a rectangle's wall is) and
+  `Core/EnemyActions/UpToTheTarget.cs` (a charge that stops at its target, DSR's Holy Shield Bash too).
 - `BossRoom.EdgeKills` false is a floor whose edge does less than kill; its fight then plays the edge itself.
 - `Scenarios/EmptyRoom/` is a look at a room before its fight is built: its bosses, a raidwide, a tether, a circle, a cone, a
   shove and an event object at fixed spots, and the party of four. Each goes once its room has a fight.
@@ -1297,9 +1298,12 @@ Total Wash and the enrage aren't played, since no clear lives to see them.
   (`OnActionResolved`), so what goes off at a Spree follows from where the party stood.
 - Her tail goes as its soap's duster goes off, and about 6 s after a Spree's bar starts; at the first Spree she has none, so only
   the puffs go off there.
-- A soap goes at the marked player and stops there: all four share the line, the marked one at its far end. She lands where they
-  stand 0.9 s later (1.5 s behind a green one, which throws the line 15 y first), and her duster goes off from there. A blue one
-  freezes a player who stands still as it hits, a yellow one leaves Forked Lightning, whose end is a circle round each.
+- A soap goes at the marked player and stops there: all four share the line, the marked one at its far end. She lands where the
+  marked one has got to 1.6 s later (UNVERIFIED to a few tenths), so it can still draw her, and her duster goes off from there. A
+  blue one freezes a player who stands still as it hits, a green one throws the line 15 y, a yellow one leaves Forked Lightning,
+  whose end is a circle round each.
+- A puff changes colour with the hit: a sweep's as its hit shows, a soap's and the ewers' water's at once. A player one sweep has
+  hit dies to the next.
 - A tethered puff jumps 10 y toward its player and turns the way it went, so its cross or cones turn with it; two that land within
   4 y of each other wipe the party (the distance UNVERIFIED).
 - A mistake that is lived through once gives a Damage Down for 30 s and fails the run, a second in the same moment kills, as at the
@@ -1307,16 +1311,19 @@ Total Wash and the enrage aren't played, since no clear lives to see them.
 - She follows the tank but for her warps to the middle (30.0, 113.6) and the north (243.0). Her swings (870) come every 3.02 s.
 - The strat gives fixed spots where the board does and otherwise reads the floor (`ClearFloor` over the puffs and her tail as they
   are), every half second. In the soap's line the three in front stand between her and wherever a marked human stands, and the bots
-  step to and fro as a blue one comes. The last Spree's spots by the north wall have only about 1.4 y to spare, less when a
-  player drew its puff a yalm off.
+  step to and fro as a blue one comes. The others take their spots off a marked human till she lands, and go round her only then.
+  Under a blue tail they finish on the board's two marked squares. From 215.5 they go with a human tank wherever it takes her. The
+  last Spree's spots by the north wall have only about 1.4 y to spare, less when a player drew its puff a yalm off.
 - UNVERIFIED besides: when the puffs and the ewers come and leave, what she shows as she warps, that a soap takes all four, that
-  the first two soaps never go at the tank, that the four row layouts seen are all there are, how fast the green soap throws, when
-  the water takes a colour, what Carpet Beater asks of a tank, and that she says nothing (no line is known).
-- Tests: `AssSilkieScenarioTests` (every cast, status and tail at its time, the puffs' colours before each Spree, each later start
-  against the whole fight, one mistake at a time), `AssSilkieStateTests` and the human suite `AssSilkiePartyFinderHumanTests` on
-  `AssSilkieHuman` (every seat, walking or sprinting, up to half a second late, on its spots or a yalm off; every puff it can draw,
-  either end of the rows). It reads the floor with geometry of its own. `HumanSeeds` (6) asks for more. Gate buckets `ass-human`,
-  `ass` and `catalog-ass`.
+  the first two soaps never go at the tank, that the four row layouts seen are all there are, how fast the green soap throws and
+  from when, how wide the first two sweeps are, that a second sweep kills, what Carpet Beater asks of a tank, and that she says
+  nothing (no line is known).
+- Tests: `AssSilkieScenarioTests` (every cast, status and tail at its time, the puffs' colours before each Spree, each later
+  start against the whole fight, one mistake at a time), `AssSilkieStateTests`, `AssSilkiePartyFinderAiTests` (the marked
+  squares, and the bots beside a player who takes her somewhere odd) and the human suite `AssSilkiePartyFinderHumanTests` on
+  `AssSilkieHuman` (every seat, walking or sprinting, up to half a second late, on its spots or a yalm off; every puff it can
+  draw, either end of the rows). It reads the floor with geometry of its own. `HumanSeeds` (6) asks for more. Gate buckets
+  `ass-silkie-human`, `ass` and `catalog-ass`.
 - In-game checks owed: the room and its music, her tail's and the puffs' colours, the puffs coming and leaving, their arrows, tethers
   and jumps, the ewers and their water, the soap's marker, her warps, the purple border, and the statuses' icons.
 
@@ -1350,7 +1357,7 @@ multiplayer; the enrage isn't played.
   at a time), `AssGladiatorStateTests`, `AssVisagesTests` and the human suite `AssGladiatorPartyFinderHumanTests` on
   `AssGladiatorHuman` (every seat, walking or sprinting, up to half a second late, on its spots or a yalm off; the step in
   between two circles goes by the beat, a quarter second late at most). `HumanSeeds` (6) asks for more. Gate buckets
-  `ass-human`, `ass` and `catalog-ass`.
+  `ass-gladiator-human`, `ass` and `catalog-ass`.
 - In-game checks owed: the room and its music, the mirages' glows and their run, the ring's glows, the heads' colours and which
   way each burns, the lines from the walls, the markers, the chains, the towers and the statuses' icons.
 
@@ -1370,19 +1377,24 @@ clears. One strat, EU/NA `Party finder` (`AssZelessGahPartyFinderAi`, https://pa
   hit kills on. Which colour goes first follows from the wall the first fonts stand at.
 - Rods shoot a 90 degree cone at each of their two nearest, and leave 2 s of the same vulnerability. At Banishment the outer rods'
   cones cross the whole floor, so whoever stands to the side has to stand wide: the bots leave a player a yalm of room there.
-- Firesteel Strike goes at two players and throws the rest within 10 y to the wall; Blessed Beacon goes at the same two in the same
-  order, and somebody else has to stand in front of each. The bots pair up by the guide's rule and line up on the human's bearing.
+- Firesteel Strike goes at two players and throws the rest within 10 y into the fire past the wall; everyone it hits is left
+  vulnerable for 12 s. Blessed Beacon goes at the same two in the same order, and somebody else who is not vulnerable has to stand
+  in front of each, or a tank under its invulnerability, which lives through both.
+- The bots' pairs for it are tank with melee and healer with ranged, unless the two struck are such a pair themselves: then tank
+  with healer and melee with ranged. They line up on the human's bearing.
+- He does not swing while he stands in the middle in the second and the third Brand (99.4 to 109.6, 152.9 to 191).
 - The room's edge burns and doesn't kill (`BossRoom.EdgeKills` false, `TheEdge`). It fails the run, as does every mistake that is
   lived through (`Scenarios/Mistakes.cs`).
 - UNVERIFIED besides what the code marks: the portals' beats and when they come and go, that a wire does nothing until the
   Flames come, how near a touch is, how long a laser and a wire stun, Trespasser's Pyre, Brandfire, the wire failure and Big
   Burst as a whole (no log shows them), where he waits, that the four wire orders seen are all, that either axis can come first in
   Brand 5, how a rod about to go off lights up, and that he says nothing (no line is known).
-- Tests: `AssZelessGahScenarioTests` (every cast and status at its time with both ends, each later start against the whole fight, one
-  mistake at a time), `AssZelessGahStateTests` and the human suite `AssZelessGahPartyFinderHumanTests` on `AssZelessGahHuman`
-  (every seat, walking or sprinting, up to half a second late, on its spots or a yalm off where there is room; every way the
-  balls go, every number at both sets of wires, every portal, every place at the strikes). It reads the arrows, the fonts and the
-  cones with geometry of its own. `HumanSeeds` (6) asks for more. Gate buckets `ass-*-human`, `ass` and `catalog-ass`.
+- Tests: `AssZelessGahScenarioTests` (every cast and status at its time with both ends, each later start against the whole
+  fight, one mistake at a time), `AssZelessGahStateTests`, `AssZelessGahPartyFinderAiTests` (the pairs, and the bots beside a
+  player at the wall) and the human suite `AssZelessGahPartyFinderHumanTests` on `AssZelessGahHuman` (every seat, walking or
+  sprinting, up to half a second late, on its spots or a yalm off where there is room; every way the balls go, every number at
+  both sets of wires, every portal, every place at the strikes). It reads the arrows, the fonts and the cones with geometry of
+  its own. `HumanSeeds` (6) asks for more. Gate buckets `ass-zeless-human`, `ass` and `catalog-ass`.
 - In-game checks owed: the portals and their arrows, the wires' and the rods' colours and numbers, the numbers and Flames over the
   players, the lasers before and after they light, the carries and the stun, the jumps, the cones' and the fonts' omens, the
   edge's Burns, his warps and the room's music.
