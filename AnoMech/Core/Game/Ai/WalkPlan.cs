@@ -40,30 +40,38 @@ public sealed class WalkPlan
 
     private const float Inside = 1000f, Deeper = 100f, Close = 12f, CloseBy = 1.3f, AYalm = 0.12f;
     private const float AsGoodAsThePath = 0.8f;
+    // The most cells a step crosses, and so how much of the grid's rim is kept off the floor.
+    private const int Stride = 2;
 
     private readonly IReadOnlyList<Danger> dangers;
     private readonly float start;
     private readonly int steps;
     private readonly int side;
-    private readonly bool[] floor;
+    private readonly int[] floor;
     private readonly float[][] cost;
-    private readonly List<(int X, int Z, float Far)> ways = [];
+    private readonly (int By, float Far)[] ways;
 
     // `wish` is what a spot costs once all is over, and `rather` what each second on it costs meanwhile, both in yalms walked.
     public WalkPlan(IReadOnlyList<Danger> dangers, IArenaShape arena, float reach, float start, Func<Vector2, float> wish, Func<Vector2, float>? rather = null)
     {
         this.dangers = dangers.Where(danger => danger.At >= start).ToList();
         this.start = start;
-        side = 2 * (int)MathF.Ceiling(reach / Cell) + 1;
+        side = 2 * ((int)MathF.Ceiling(reach / Cell) + Stride) + 1;
         steps = this.dangers.Count == 0 ? 1 : (int)MathF.Ceiling((this.dangers.Max(danger => danger.At) - start) / StepLasts) + 1;
-        floor = new bool[side * side];
         cost = new float[steps + 1][];
-        for (var cell = 0; cell < floor.Length; cell++) floor[cell] = OnTheFloor(arena, Spot(cell));
-        for (var x = -2; x <= 2; x++)
-            for (var z = -2; z <= 2; z++)
-                if (new Vector2(x, z).Length() * Cell <= Speed * StepLasts) ways.Add((x, z, new Vector2(x, z).Length() * Cell));
+        floor = Enumerable.Range(0, side * side).Where(cell => !OnTheRim(cell) && OnTheFloor(arena, Spot(cell))).ToArray();
+        ways =
+        [
+            .. from x in Enumerable.Range(-Stride, 2 * Stride + 1)
+               from z in Enumerable.Range(-Stride, 2 * Stride + 1)
+               let far = new Vector2(x, z).Length() * Cell
+               where far <= Speed * StepLasts
+               select (z * side + x, far),
+        ];
         Work(wish, rather);
     }
+
+    private bool OnTheRim(int cell) => cell % side < Stride || cell % side >= side - Stride || cell / side < Stride || cell / side >= side - Stride;
 
     private static bool OnTheFloor(IArenaShape arena, Vector2 spot)
     {
@@ -77,9 +85,8 @@ public sealed class WalkPlan
 
     private void Work(Func<Vector2, float> wish, Func<Vector2, float>? rather)
     {
-        var standing = rather is null ? null : Enumerable.Range(0, floor.Length).Select(cell => rather(Spot(cell)) * StepLasts * AYalm).ToArray();
-        var after = new float[floor.Length];
-        for (var cell = 0; cell < after.Length; cell++) after[cell] = floor[cell] ? wish(Spot(cell)) * AYalm : float.PositiveInfinity;
+        var standing = rather is null ? null : EachCell(spot => rather(spot) * StepLasts * AYalm);
+        var after = EachCell(spot => wish(spot) * AYalm);
         cost[steps] = after;
         for (var step = steps; step >= 0; step--)
         {
@@ -87,35 +94,37 @@ public sealed class WalkPlan
             foreach (var danger in dangers)
                 if (MathF.Abs(danger.At - At(step)) < StepLasts) Add(here, danger);
             if (standing is not null)
-                for (var cell = 0; cell < here.Length; cell++) here[cell] += standing[cell];
+                foreach (var cell in floor) here[cell] += standing[cell];
             cost[step] = here;
         }
+    }
+
+    private float[] EachCell(Func<Vector2, float> value)
+    {
+        var each = new float[side * side];
+        Array.Fill(each, float.PositiveInfinity);
+        foreach (var cell in floor) each[cell] = value(Spot(cell));
+        return each;
     }
 
     private float[] Walked(float[] next)
     {
         var here = new float[next.Length];
-        for (var z = 0; z < side; z++)
-            for (var x = 0; x < side; x++)
-            {
-                var cell = z * side + x;
-                here[cell] = float.PositiveInfinity;
-                if (!floor[cell]) continue;
-                foreach (var (dx, dz, far) in ways)
-                {
-                    int toX = x + dx, toZ = z + dz;
-                    if (toX < 0 || toZ < 0 || toX >= side || toZ >= side) continue;
-                    here[cell] = MathF.Min(here[cell], next[toZ * side + toX] + far * AYalm);
-                }
-            }
+        Array.Fill(here, float.PositiveInfinity);
+        foreach (var cell in floor)
+        {
+            var least = float.PositiveInfinity;
+            foreach (var (by, far) in ways) least = MathF.Min(least, next[cell + by] + far * AYalm);
+            here[cell] = least;
+        }
         return here;
     }
 
     private void Add(float[] here, Danger danger)
     {
-        if (danger.Measured is not { } measured || measured.Length != floor.Length)
-            danger.Measured = measured = Enumerable.Range(0, floor.Length).Select(cell => Costs(danger.Distance(Spot(cell)))).ToArray();
-        for (var cell = 0; cell < here.Length; cell++) here[cell] += measured[cell];
+        if (danger.Measured is not { } measured || measured.Length != here.Length)
+            danger.Measured = measured = EachCell(spot => Costs(danger.Distance(spot)));
+        foreach (var cell in floor) here[cell] += measured[cell];
     }
 
     private static float Costs(float distance) => distance switch
@@ -140,9 +149,8 @@ public sealed class WalkPlan
         var step = Math.Clamp((int)MathF.Floor((now - start) / StepLasts) + 1, 0, steps);
         var reach = MathF.Max(Speed * (At(step) - now), Cell);
         var best = -1;
-        for (var cell = 0; cell < floor.Length; cell++)
+        foreach (var cell in floor)
         {
-            if (!floor[cell]) continue;
             var far = Vector2.Distance(Spot(cell), from);
             if (far > reach) continue;
             if (best < 0 || cost[step][cell] + far * AYalm < cost[step][best] + Vector2.Distance(Spot(best), from) * AYalm) best = cell;
@@ -153,12 +161,10 @@ public sealed class WalkPlan
         {
             var next = best;
             var least = float.PositiveInfinity;
-            foreach (var (dx, dz, far) in ways)
+            foreach (var (by, far) in ways)
             {
-                int toX = best % side + dx, toZ = best / side + dz;
-                if (toX < 0 || toZ < 0 || toX >= side || toZ >= side) continue;
-                var there = cost[step + 1][toZ * side + toX] + far * AYalm;
-                if (there < least) (least, next) = (there, toZ * side + toX);
+                var there = cost[step + 1][best + by] + far * AYalm;
+                if (there < least) (least, next) = (there, best + by);
             }
             best = next;
             path.Add((At(step + 1), Spot(best)));

@@ -134,17 +134,15 @@ public abstract partial class AmrShishioPartyFinderAi : IScenarioAi<AmrShishioSt
 
     private void Lines(float from, float until)
     {
-        WalkPlan? plan = null;
         var aimsSeen = 0;
         var known = new List<Danger>();
         clock.Every(LooksEvery, from, until, () =>
         {
             for (; aimsSeen < State.Aims.Count; aimsSeen++)
                 known.Add(Danger.Lane(State.Aims[aimsSeen].At, State.Aims[aimsSeen].From, State.Aims[aimsSeen].Wide));
-            if (known.RemoveAll(danger => danger.At < clock.Now) >= 0)
-                plan = new WalkPlan(known, new CircleArena(Geometry.Wall), Geometry.Wall, clock.Now,
-                    wish: spot => MathF.Abs(spot.Length() - WaitsForLines) * 0.3f, rather: spot => MathF.Max(0f, spot.Length() - NearTheWall));
-            EveryBotRuns(plan!);
+            known.RemoveAll(danger => danger.At < clock.Now);
+            EveryBotRuns(new WalkPlan(known, new CircleArena(Geometry.Wall), Geometry.Wall, clock.Now,
+                wish: spot => MathF.Abs(spot.Length() - WaitsForLines) * 0.3f, rather: spot => MathF.Max(0f, spot.Length() - NearTheWall)));
         });
     }
 

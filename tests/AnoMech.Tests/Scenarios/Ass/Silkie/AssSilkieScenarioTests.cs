@@ -388,17 +388,31 @@ public class AssSilkieScenarioTests
         Assert.That(run.Rows.Count(r => r["kind"] == "status_gain" && r["id"] == $"{StatusId.DeepFreeze}"), Is.EqualTo(moves ? 0 : 1));
     }
 
+    // From its map effect on, which a later start finds sent.
+    [TestCase(AssSilkiePart.Pull, 15.5f)]
+    [TestCase(AssSilkiePart.Ewers, 0f)]
+    public void ThePurpleBorderShowsOnce(AssSilkiePart part, float at)
+    {
+        var run = Play(part, Random.Shared.Next(), Rolled, stopAt: 17f);
+        Assert.That(run.Rows.Where(r => r["kind"] == "map_effect" && r["id"] == $"{MapEffect.Edge}" && r["detail"].EndsWith($"flags=0x{MapEffect.EdgeShows:X}")).Select(Time),
+            Is.EqualTo(new[] { at }).Within(0.05f));
+    }
+
+    [Test]
+    public void TheBorderDoesNothingBeforeItShows()
+        => Assert.That(Broken(PhysRangedDps, AssSilkiePart.Pull, 6f, new(21f, 0f), 10f, back: 8f).Failures, Is.Empty);
+
     // The purple floor past the edge kills nobody: it bleeds while there and for a while after, and the run is failed.
     [Test]
     public void ThePurpleBorderBleedsWhoeverStandsOnIt()
     {
-        var run = Broken(PhysRangedDps, AssSilkiePart.Pull, 6f, new(21f, 0f), 10f, back: 8f);
+        var run = Broken(PhysRangedDps, AssSilkiePart.Pull, 21f, new(21f, 0f), 25f, back: 23f);
         List<float> Rows(string kind, ushort status) => run.Rows.Where(r => r["kind"] == kind && r["id"] == $"{status}").Select(Time).ToList();
         Assert.Multiple(() =>
         {
-            Assert.That(Rows("status_gain", StatusId.BleedingOnTheEdge), Is.EqualTo(new[] { 6f }).Within(0.1f));
-            Assert.That(Rows("status_lose", StatusId.BleedingOnTheEdge), Is.EqualTo(new[] { 8f }).Within(0.1f));
-            Assert.That(Rows("status_gain", StatusId.BleedingOffTheEdge), Is.EqualTo(new[] { 8f }).Within(0.1f));
+            Assert.That(Rows("status_gain", StatusId.BleedingOnTheEdge), Is.EqualTo(new[] { 21f }).Within(0.1f));
+            Assert.That(Rows("status_lose", StatusId.BleedingOnTheEdge), Is.EqualTo(new[] { 23f }).Within(0.1f));
+            Assert.That(Rows("status_gain", StatusId.BleedingOffTheEdge), Is.EqualTo(new[] { 23f }).Within(0.1f));
             Assert.That(run.Failures, Is.EqualTo(new[] { "Ranged: bled on the purple border" }));
         });
     }

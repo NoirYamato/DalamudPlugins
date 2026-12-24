@@ -386,17 +386,31 @@ public class AssZelessGahScenarioTests
         Assert.That(run.Failures, Is.EqualTo(new[] { "Ranged: touched a red laser" }));
     }
 
+    // From its map effect on, which a later start finds sent.
+    [TestCase(AssZelessGahPart.Pull, 16.4f)]
+    [TestCase(AssZelessGahPart.ThirdBrand, 0f)]
+    public void TheFireShowsOnce(AssZelessGahPart part, float at)
+    {
+        var run = Play(part, Random.Shared.Next(), Rolled, stopAt: 18f);
+        Assert.That(run.Rows.Where(r => r["kind"] == "map_effect" && r["id"] == $"{MapEffect.Edge}" && r["detail"].EndsWith($"flags=0x{MapEffect.EdgeBurns:X}")).Select(Time),
+            Is.EqualTo(new[] { at }).Within(0.05f));
+    }
+
+    [Test]
+    public void TheEdgeDoesNothingBeforeItBurns()
+        => Assert.That(Broken(PhysRangedDps, AssZelessGahPart.Pull, 6f, new(16f, 0f), 10f, back: 8f).Failures, Is.Empty);
+
     // The fire round the floor kills nobody: it burns while stood in and for a while after, and the run is failed.
     [Test]
     public void TheFireRoundTheFloorBurnsWhoeverStandsInIt()
     {
-        var run = Broken(PhysRangedDps, AssZelessGahPart.Pull, 6f, new(16f, 0f), 10f, back: 8f);
+        var run = Broken(PhysRangedDps, AssZelessGahPart.Pull, 18f, new(16f, 0f), 22f, back: 20f);
         List<float> Rows(string kind, ushort status) => run.Rows.Where(r => r["kind"] == kind && r["id"] == $"{status}").Select(Time).ToList();
         Assert.Multiple(() =>
         {
-            Assert.That(Rows("status_gain", StatusId.BurnsInTheFire), Is.EqualTo(new[] { 6f }).Within(0.1f));
-            Assert.That(Rows("status_lose", StatusId.BurnsInTheFire), Is.EqualTo(new[] { 8f }).Within(0.1f));
-            Assert.That(Rows("status_gain", StatusId.BurnsOutOfTheFire), Is.EqualTo(new[] { 8f }).Within(0.1f));
+            Assert.That(Rows("status_gain", StatusId.BurnsInTheFire), Is.EqualTo(new[] { 18f }).Within(0.1f));
+            Assert.That(Rows("status_lose", StatusId.BurnsInTheFire), Is.EqualTo(new[] { 20f }).Within(0.1f));
+            Assert.That(Rows("status_gain", StatusId.BurnsOutOfTheFire), Is.EqualTo(new[] { 20f }).Within(0.1f));
             Assert.That(run.Failures, Is.EqualTo(new[] { "Ranged: burned in the fire round the floor" }));
         });
     }
