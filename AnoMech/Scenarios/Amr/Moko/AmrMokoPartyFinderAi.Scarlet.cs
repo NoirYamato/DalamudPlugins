@@ -21,8 +21,8 @@ public abstract partial class AmrMokoPartyFinderAi
             : InTheCorner(state.FirstCorner, 17f, 0f) + Quarter(role) * 0.7f));
         TurnBots(107.5f, FacingForFleeting);
         TurnBots(108.8f, FacingForFleeting);
-        Look(109.6f, 110.7f, () => Together(OutOfFleeting()));
-        moves.Move(111.05f, () => Gathered(role => DebuffSpot(state.FirstDebuff, state.FirstCorner, role)), jitter: 0f);
+        clock.Add(109.13f + AJumperHasLandedAfter, () => looks.Send(Together(OutOfFleeting())));
+        OnceTheFirstCutLands(109.13f, () => looks.Send(Gathered(role => DebuffSpot(state.FirstDebuff, state.FirstCorner, role))));
         moves.Move(112.95f, () => Gathered(role => DebuffSpot(Other(state.FirstDebuff), state.FirstCorner.Across(), role)));
     }
 

@@ -22,6 +22,7 @@ public abstract partial class AmrMokoPartyFinderAi : IScenarioAi<AmrMokoState>
     private const float UnderHim = 3.5f;
     private const float InHisReach = 6.4f;
     private const float BetweenTheLines = 11.5f;
+    private const float AJumperHasLandedAfter = 0.65f;
 
     private AmrMokoState state = null!;
     private PhaseClock clock = null!;
@@ -53,9 +54,9 @@ public abstract partial class AmrMokoPartyFinderAi : IScenarioAi<AmrMokoState>
         moves.Move(121.6f, AroundHim);
 
         moves.Move(136.3f, AroundHim);
-        ShadowTwin(state.Twins[0], clawsShow: 147.22f, edgeShows: 149.6f, jump: 155.57f, secondCut: 160.72f);
+        ShadowTwin(state.Twins[0], clawsShow: 147.22f, edgeShows: 149.38f, jump: 155.57f, lastSweep: 160.17f);
         moves.Move(161.4f, AroundHim);
-        ShadowTwin(state.Twins[1], clawsShow: 167.88f, edgeShows: 170.15f, jump: 176.40f, secondCut: 181.25f);
+        ShadowTwin(state.Twins[1], clawsShow: 167.88f, edgeShows: 170.02f, jump: 176.40f, lastSweep: 180.80f);
         moves.Move(182.2f, AroundHim);
 
         moves.Move(198.4f, () => Gathered(role => Vector2.Normalize(Quarter(role)) * UnderHim));
@@ -134,6 +135,8 @@ public abstract partial class AmrMokoPartyFinderAi : IScenarioAi<AmrMokoState>
     }
 
     private void Look(float from, float until, Func<IAiMove> spots) => clock.Every(0.25f, from, until, () => looks.Send(spots()));
+
+    private void OnceTheFirstCutLands(float jump, Action then) => clock.Add(jump + AJumperHasLandedAfter, () => clock.Add(state.FirstCutLandsAt + 0.08f, then));
 
     private void TurnBots(float at, Func<PartyRole, float?> facing) => clock.Add(at, () =>
     {

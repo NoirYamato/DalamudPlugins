@@ -8,7 +8,7 @@ namespace AnoMech.Scenarios.Amr.Moko;
 public abstract partial class AmrMokoPartyFinderAi
 {
     private const float AtTheWall = 19.3f;
-    private const float ApartAtTheWall = 4f;
+    private const float ApartAtTheWall = 4.6f;
 
     protected abstract Vector2 SupportsWall(AmrArcher blue);
 
@@ -23,18 +23,23 @@ public abstract partial class AmrMokoPartyFinderAi
 
     private void SoldiersOfDeath()
     {
-        moves.Move(269.6f, () => Gathered(role => WallAtTheSoldiers(role) * 17f + AlongTheWall(role) * 1.5f));
+        moves.Move(269.6f, () => Gathered(role => WallAtTheSoldiers(role) * 17f + ToTheLeftAtTheWall(role) * (role is PartyRole.MainTank or PartyRole.MeleeDpsA ? 1.5f : -1.5f)));
         moves.Move(283.0f, () => Gathered(role => WallAtTheSoldiers(role) * AtTheWall + AlongTheWall(role) * ApartAtTheWall), jitter: 0f);
         TurnBots(285.5f, role => Facing(AlongTheWall(role)));
         TurnBots(287.6f, role => Facing(AlongTheWall(role)));
         moves.Move(288.45f, () => Gathered(role => WallAtTheSoldiers(role) * 18.9f + AlongTheWall(role) * 0.3f), jitter: 0f);
-        moves.Move(290.7f, () => Gathered(role => WallAtTheSoldiers(role) * 12.7f + AlongTheWall(role) * 0.5f), jitter: 0f);
+        OnceTheFirstCutLands(288.03f, () => looks.Send(Gathered(role => WallAtTheSoldiers(role) * 12.7f + AlongTheWall(role) * 0.5f)));
+    }
+
+    private Vector2 ToTheLeftAtTheWall(PartyRole role)
+    {
+        var outward = WallAtTheSoldiers(role);
+        return new Vector2(outward.Y, -outward.X);
     }
 
     private Vector2 AlongTheWall(PartyRole role)
     {
-        var outward = WallAtTheSoldiers(role);
-        var left = new Vector2(outward.Y, -outward.X);
+        var left = ToTheLeftAtTheWall(role);
         return state.Soldiers.Single(twin => twin.On == role).SecondBlade == AmrBlade.Right ? left : -left;
     }
 }

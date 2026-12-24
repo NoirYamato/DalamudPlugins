@@ -44,13 +44,13 @@ public class AmrMokoScenarioTests
 
     private static readonly (string What, uint[] Actions, bool Bar, float[] At)[] Casts =
     [
-        ("Kenki Release", [ActionId.KenkiRelease], true, [11.40f, 123.65f, 184.19f, 248.89f, 316.40f, 334.66f]),
+        ("Kenki Release", [ActionId.KenkiRelease], true, [11.40f, 123.65f, 184.19f, 248.89f, 316.40f, 334.95f]),
         ("a Triple's first cut", [.. Ids(AmrMokoActions.FirstCuts.Values)], true, [23.60f, 43.92f, 228.59f, 296.05f]),
         ("its later cuts", [.. Ids(AmrMokoActions.LaterCuts.Values)], true, [37.69f, 40.74f, 57.98f, 61.06f, 242.66f, 245.75f, 310.13f, 313.25f]),
         ("round his feet", [ActionId.UnboundSpirit, ActionId.AzureCoil], false,
             [35.69f, 38.78f, 41.83f, 56.01f, 59.07f, 62.15f, 240.68f, 243.75f, 246.84f, 308.14f, 311.22f, 314.34f]),
-        ("he sheathes", [ActionId.SheathesAfterOrange, ActionId.SheathesAfterBlue], false, [64.20f, 256.80f, 324.40f]),
-        ("Lateral Slice", [ActionId.LateralSlice], true, [66.31f, 326.30f]),
+        ("he sheathes", [ActionId.SheathesAfterOrange, ActionId.SheathesAfterBlue], false, [64.20f, 257.03f, 324.54f]),
+        ("Lateral Slice", [ActionId.LateralSlice], true, [66.31f, 326.64f]),
         ("he warps to the middle", [ActionId.WarpToTheMiddle], false, [77.78f, 135.86f, 197.44f, 227.34f, 262.22f, 294.72f]),
         ("Scarlet Auspice", [ActionId.ScarletAuspice], true, [79.10f]),
         ("Boundless Scarlet's lines", [ActionId.BoundlessScarlet], true, Times(4, 87.28f)),
@@ -58,25 +58,27 @@ public class AmrMokoScenarioTests
         ("Invocation of Vengeance", [ActionId.InvocationOfVengeance], true, [93.77f]),
         ("Fleeting Iai-giri", [ActionId.Fleeting], true, [99.91f]),
         ("his jump", [ActionId.FleetingJump], false, [109.13f]),
-        ("its cut", [.. Ids(AmrMokoActions.FleetingCuts.Values)], true, [110.26f]),
         ("Vengeful Flame", [ActionId.VengefulFlame], false, Times(4, 112.65f)),
         ("Vengeful Pyre", [ActionId.VengefulPyre], false, Times(2, 120.68f)),
         ("Shadow-twin", [ActionId.ShadowTwin], true, [137.06f, 269.58f]),
         ("Moonless Night", [ActionId.MoonlessNight], true, [143.21f, 163.87f]),
         ("the shadows' Double Iai-giri", [ActionId.TwinsDoubleIai], true, [.. Times(2, 143.38f, 164.18f), .. Times(4, 275.85f)]),
         ("their jumps", [ActionId.TwinsJump], false, [.. Times(2, 155.57f, 176.40f), .. Times(4, 288.03f)]),
-        ("their first cuts", [ActionId.TwinsFirstCut], true, [.. Times(2, 156.92f, 177.65f), .. Times(4, 289.53f)]),
-        ("their second cuts", [.. Ids(AmrMokoActions.TwinsSecondCuts.Values)], true, [.. Times(2, 160.05f, 180.55f), .. Times(4, 292.6f)]),
-        ("Near or Far Edge", [ActionId.NearEdge, ActionId.FarEdge], true, [149.57f, 170.15f]),
-        ("Accursed Edge", [ActionId.AccursedEdge], false, Times(2, 155.55f, 176.09f)),
+        ("Near or Far Edge", [ActionId.NearEdge, ActionId.FarEdge], true, [149.38f, 170.02f]),
+        ("Accursed Edge", [ActionId.AccursedEdge], false, Times(2, 155.45f, 176.09f)),
         ("Clearout", [ActionId.Clearout], true, Times(2, 149.50f, 170.15f)),
         ("its second sweep", [ActionId.SecondClearout], false, Times(2, 158.11f, 178.75f)),
         ("its last sweep", [ActionId.LastClearout], false, Times(2, 160.17f, 180.80f)),
         ("Azure Auspice", [ActionId.AzureAuspice], true, [198.64f]),
         ("Boundless Azure's lines", [ActionId.BoundlessAzure], true, Times(4, 206.85f)),
         ("Upwell", [ActionId.Upwell], true, [213.90f, 216.92f, 219.89f, 222.93f]),
-        ("Upwell's waves", [ActionId.UpwellsWave], false,
-            [.. new[] { 220.88f, 223.91f, 226.85f, 229.92f }.SelectMany(off => new[] { 1.43f, 3.47f, 5.48f, 7.49f, 9.49f }.SelectMany(after => Times(2, off + after))).Order()]),
+        ("Upwell's waves, one way alone past the first by the rows", [ActionId.UpwellsWave], false, [.. new[]
+        {
+            Times(2, 222.31f), [224.35f, 226.36f, 228.37f, 230.37f],
+            Times(2, 225.34f, 227.38f, 229.39f, 231.40f, 233.40f),
+            Times(2, 228.28f, 230.32f, 232.33f, 234.34f, 236.34f),
+            Times(2, 231.35f), [233.39f, 235.40f, 237.41f, 239.41f],
+        }.SelectMany(line => line).Order()]),
         ("Soldiers of Death", [ActionId.SoldiersOfDeath], true, [263.43f]),
         ("Iron Rain", [ActionId.IronRain], true, Times(4, 273.41f)),
         ("Iron Storm", [ActionId.IronStorm], true, [273.41f]),
@@ -98,7 +100,52 @@ public class AmrMokoScenarioTests
         });
     }
 
-    private static void FlamesFirst(AmrMokoStateOverrides o) => o.FirstDebuff = AmrDebuff.Flame;
+    private static void FlamesFirst(AmrMokoStateOverrides o)
+        => (o.FirstDebuff, o.Upwells) = (AmrDebuff.Flame, [AmrLine.NorthRow, AmrLine.Falling, AmrLine.Rising, AmrLine.SouthRow]);
+
+    // Turned from the way he jumped, which is north, to the way his player faces.
+    [TestCase(180f, 110.24f, TestName = "He cuts soonest with no way to turn")]
+    [TestCase(90f, 110.66f, TestName = "and later with a quarter and a little")]
+    [TestCase(0f, 110.98f, TestName = "and last with half a turn")]
+    public void HisCutWaitsForHimToTurn(float facing, float cuts)
+    {
+        var starts = AmrMokoParts.FightClock(AmrMokoPart.Scarlet);
+        var run = Play(AmrMokoPart.Scarlet, 1, Rolled, PhysRangedDps, [new Takeover(108.9f - starts, new Vector2(0f, -15f), facing * MathF.PI / 180f)], 111.2f - starts, passes: false);
+        Assert.That(Times(run, "cast", [.. Ids(AmrMokoActions.FleetingCuts.Values)]).Select(at => at + starts), Is.EqualTo(new[] { cuts }).Within(0.05f));
+    }
+
+    // The set together, and the second cuts as far behind the first in each.
+    [Test]
+    public void ASetOfShadowsWaitsForTheOneThatTurnsMost([Values(0, 1)] int strat)
+    {
+        var starts = AmrMokoParts.FightClock(AmrMokoPart.FirstTwins);
+        float[] jumps = [155.57f, 176.40f, 288.03f];
+        Dictionary<float, List<Placement>> from = [], landed = [];
+        var run = Play(AmrMokoPart.FirstTwins, Random.Shared.Next(), strat: strat, probe: p =>
+        {
+            foreach (var jump in jumps)
+            {
+                if (p.Crossed(jump - 0.1f - starts)) from[jump] = Shadows(p);
+                if (p.Crossed(jump + 0.8f - starts)) landed[jump] = Shadows(p);
+            }
+        });
+
+        var firsts = jumps.SelectMany(jump => Times(from[jump].Count, jump + 1.11f + 0.0041f * from[jump].Zip(landed[jump]).Max(one => Turns(one.First, one.Second)) - starts)).ToList();
+        Assert.That(Times(run, "cast", ActionId.TwinsFirstCut), Is.EqualTo(firsts).Within(0.05f));
+        Assert.That(Times(run, "cast", [.. Ids(AmrMokoActions.TwinsSecondCuts.Values)]), Is.EqualTo(firsts.Select(at => at + 3.12f)).Within(0.08f));
+
+        static List<Placement> Shadows(ScenarioProbe p) => [.. State(p).Shadows.OrderBy(one => one.Key).Select(one => one.Value.Placement())];
+
+        static float Turns(Placement from, Placement landed)
+        {
+            var (way, faces) = (Vector2.Normalize(Flat(landed.Position) - Flat(from.Position)), new Vector2(MathF.Sin(landed.Rotation), MathF.Cos(landed.Rotation)));
+            return MathF.Acos(Math.Clamp(Vector2.Dot(way, faces), -1f, 1f)) * 180f / MathF.PI;
+        }
+    }
+
+    [Test]
+    public void NoWaveOfAnUpwellStartsBeyondTheWall()
+        => Assert.That(Times(Play(AmrMokoPart.Azure, Random.Shared.Next(), stopAt: 50f), "ability", ActionId.UpwellsWave), Has.Count.EqualTo(32));
 
     private static readonly (ushort Status, float At, float Lasts, int Holders)[] Statuses =
     [
@@ -108,8 +155,8 @@ public class AmrMokoScenarioTests
         (StatusId.MagicVulnerabilityUp, 112.65f, 1.96f, 4),
         (StatusId.MagicVulnerabilityUp, 120.68f, 1.96f, 4),
         (StatusId.RatAndMouse, 143.38f, 11.99f, 2),
-        (StatusId.MagicVulnerabilityUp, 155.55f, 1.96f, 2),
-        (StatusId.Bind, 156.05f, 3f, 2),
+        (StatusId.MagicVulnerabilityUp, 155.45f, 1.96f, 2),
+        (StatusId.Bind, 155.95f, 3f, 2),
         (StatusId.RatAndMouse, 164.18f, 12.02f, 2),
         (StatusId.MagicVulnerabilityUp, 176.09f, 1.96f, 2),
         (StatusId.Bind, 176.59f, 3f, 2),
@@ -174,8 +221,19 @@ public class AmrMokoScenarioTests
     {
         var swings = Times(Play(null, Random.Shared.Next()), "ability", ActionId.Attack);
 
-        Assert.That(swings.Where(at => at is > 23.6f and < 66.1f or > 99.7f and < 113.4f or > 228.6f and < 256.4f or > 294.8f), Is.Empty);
+        Assert.That(swings.Where(at => at is > 23.6f and < 66.1f or > 99.7f and < 113.4f or > 228.6f and < 256.9f or > 294.8f), Is.Empty);
         Assert.That(swings, Has.Some.InRange(4f, 5f).And.Some.InRange(71f, 77f).And.Some.InRange(116f, 123f).And.Some.InRange(189f, 197f).And.Some.InRange(275f, 294f));
+        Assert.That(swings, Has.Some.EqualTo(256.96f).Within(0.05f));
+        Assert.That(swings, Has.Some.InRange(184.09f, 184.18f).Or.Some.InRange(190.1f, 190.5f), "at once as he comes back, or after the bar that follows");
+    }
+
+    // At a tank that stays in his reach between the lines.
+    [Test]
+    public void HeSwingsRightAfterInvocationOfVengeance()
+    {
+        var starts = AmrMokoParts.FightClock(AmrMokoPart.Scarlet);
+        var run = Play(AmrMokoPart.Scarlet, Random.Shared.Next(), Rolled, MainTank, [new Takeover(94f - starts, new Vector2(-8.5f, 0f))], 98f - starts);
+        Assert.That(Times(run, "ability", ActionId.Attack).Select(at => at + starts), Has.Some.EqualTo(96.87f).Within(0.1f));
     }
 
     // As the first Kenki Release goes off, and as a later start begins.
@@ -320,7 +378,41 @@ public class AmrMokoScenarioTests
     public void BothClawsAtOnceKill()
         => InsideThePart(MeleeDpsA, AmrMokoPart.FirstTwins, 175.5f, Vector2.Zero).ShouldKill(ActionId.Clearout, MeleeDpsA);
 
-    private static void Stand(ScenarioProbe p, PartyRole role, Vector2 at) => p.Member(role)!.SetPosition(new Placement(new Vector3(at.X, 0f, at.Y), 0f));
+    [Test]
+    public void ATankLivesThroughBothClaws()
+    {
+        var starts = AmrMokoParts.FightClock(AmrMokoPart.FirstTwins);
+        bool? lives = null;
+        var run = Play(AmrMokoPart.FirstTwins, Random.Shared.Next(), Rolled, MainTank, [new Takeover(175.5f - starts, Vector2.Zero)], 177.8f - starts,
+            p => { if (p.Crossed(177.7f - starts)) lives = p.Member(MainTank)!.IsAlive(); }, passes: false, godMode: false);
+        Assert.That(lives, Is.True);
+        Assert.That(run.Failures, Is.EqualTo(new[] { $"Tank: {AmrMokoActions.Clearout.DeathExplanation}" }));
+    }
+
+    // The tank and the healer back to back at the northern wall, so far from its middle each. Their shadows land a yalm behind them.
+    private static void BackToBack(ScenarioProbe p, float fromTheMiddle)
+    {
+        Stand(p, MainTank, new(-fromTheMiddle, -19.3f), MathF.PI * 3f / 2f);
+        Stand(p, RegenHealer, new(fromTheMiddle, -19.3f), MathF.PI / 2f);
+    }
+
+    [Test]
+    public void TwoShadowsThatLandTooNearEachOtherKillEveryone()
+        => Fight(MeleeDpsA, AmrMokoPart.Soldiers).At(287.95f - 260.8f, p => BackToBack(p, 3.95f)).ShouldKill(ActionId.TouchingShadowsRelease, All);
+
+    // The bar comes as the others leave.
+    [TestCase(3.95f, 2, TestName = "Shadows 5.9 y apart release their Kenki")]
+    [TestCase(4.05f, 0, TestName = "Shadows 6.1 y apart leave")]
+    public void OnlyShadowsWithinSixYalmsTouch(float fromTheMiddle, int release)
+    {
+        var starts = AmrMokoParts.FightClock(AmrMokoPart.Soldiers);
+        var run = Play(AmrMokoPart.Soldiers, Random.Shared.Next(), Rolled, stopAt: 300f - starts, probe: p => { if (p.Crossed(287.95f - starts)) BackToBack(p, fromTheMiddle); },
+            passes: release == 0);
+        var secondCuts = Times(run, "cast", [.. Ids(AmrMokoActions.TwinsSecondCuts.Values)]);
+        Assert.That(Times(run, "cast", ActionId.TouchingShadowsRelease), Is.EqualTo(Times(release, secondCuts[0] + 3.1f)).Within(0.05f));
+    }
+
+    private static void Stand(ScenarioProbe p, PartyRole role, Vector2 at, float facing = 0f) => p.Member(role)!.SetPosition(new Placement(new Vector3(at.X, 0f, at.Y), facing));
 
     // Who stands where the hit comes takes a Damage Down and nobody else does. A blank spot is wherever the strat had it stand.
     private static readonly TestCaseData[] LivedThrough =
@@ -334,8 +426,8 @@ public class AmrMokoScenarioTests
         Lived("in one of the orange lines", PhysRangedDps, AmrMokoPart.Scarlet, 89.6f, new(0f, 10f), 91.3f, AmrMokoActions.BoundlessScarlet),
         Lived("where Fleeting found it", PhysRangedDps, AmrMokoPart.Scarlet, 109.2f, null, 112f, AmrMokoActions.FleetingCuts[AmrBlade.Front]),
         Lived("ahead of its shadow", MainTank, AmrMokoPart.FirstTwins, 155.7f, null, 158.9f, AmrMokoActions.TwinsFirstCut),
-        Lived("behind its shadow again", MainTank, AmrMokoPart.FirstTwins, 158f, null, 162f, AmrMokoActions.TwinsSecondCuts[AmrBlade.Back]),
-        Lived("in one claw's reach", MeleeDpsA, AmrMokoPart.FirstTwins, 154.9f, new(10f, -15f), 156.6f, AmrMokoActions.Clearout),
+        Lived("behind its shadow again", MainTank, AmrMokoPart.FirstTwins, 157.4f, null, 162f, AmrMokoActions.TwinsSecondCuts[AmrBlade.Back]),
+        Lived("in one claw's reach", MeleeDpsA, AmrMokoPart.FirstTwins, 154.9f, new(10f, -15f), 157.2f, AmrMokoActions.Clearout),
         Lived("outside Azure Auspice", PhysRangedDps, AmrMokoPart.Azure, 203f, new(0f, 10f), 204.6f, AmrMokoActions.AzureAuspice),
         Lived("in one of the blue lines", PhysRangedDps, AmrMokoPart.Azure, 209.2f, new(0f, 10f), 210.8f, AmrMokoActions.BoundlessAzure),
         Lived("in the line that wells up", PhysRangedDps, AmrMokoPart.Azure, 220.2f, new(3f, -10f), 221.9f, AmrMokoActions.Upwell),
@@ -364,7 +456,7 @@ public class AmrMokoScenarioTests
     internal sealed record Played(IReadOnlyList<Dictionary<string, string>> Rows, Dictionary<string, PartyRole> Seats, IReadOnlyList<string> Failures);
 
     internal static Played Play(AmrMokoPart? part, int seed, Action<AmrMokoStateOverrides>? set = null, PartyRole? player = null,
-        IReadOnlyList<Takeover>? takeovers = null, float? stopAt = null, Action<ScenarioProbe>? probe = null, bool passes = true, int strat = 0)
+        IReadOnlyList<Takeover>? takeovers = null, float? stopAt = null, Action<ScenarioProbe>? probe = null, bool passes = true, int strat = 0, bool? godMode = null)
     {
         SimTimeline? timeline = null;
         var seats = new Dictionary<string, PartyRole>();
@@ -374,7 +466,7 @@ public class AmrMokoScenarioTests
             PlayerRole = player,
             Takeovers = takeovers ?? [],
             StopAt = stopAt,
-            GodMode = !passes,
+            GodMode = godMode ?? !passes,
             Overrides = overrides =>
             {
                 var o = (AmrMokoStateOverrides)overrides;

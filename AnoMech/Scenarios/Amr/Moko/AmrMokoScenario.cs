@@ -85,7 +85,7 @@ public sealed class AmrMokoScenario : IScenario, IStartsFromAPart
         Swords(91.62f, StatusParam.SwordsAtRest);
         InvocationOfVengeance(bar: 93.77f, debuffs: 97.59f, first: 112.65f, second: 120.68f);
         clock.Add(99.6f, () => HoldHisSwings(until: 113.5f));
-        FleetingIaiGiri(99.91f, jump: 109.13f, cut: 110.26f);
+        FleetingIaiGiri(99.91f, jump: 109.13f);
         Explosions(state.Explosions[0], 100.52f);
         Explosions(state.Explosions[1], 107.54f);
         clock.Add(113.9f, Follow);
@@ -94,17 +94,21 @@ public sealed class AmrMokoScenario : IScenario, IStartsFromAPart
         WarpToTheMiddle(135.86f, 136.89f);
         Bar(137.06f, ActionId.ShadowTwin);
         clock.Add(143.21f, () => moko?.Cast(AmrMokoActions.MoonlessNight));
-        Shadows(state.Twins[0].Shadows, come: 140.93f, iai: 143.38f, secondBlades: 149.36f, jump: 155.57f, firstCut: 156.92f, secondCut: 160.05f, leave: 163.4f);
+        Shadows(state.Twins[0].Shadows, come: 140.93f, iai: 143.38f, secondBlades: 149.36f, jump: 155.57f);
         clock.Add(149.28f, () => moko?.SetTargetable(false));
-        Edge(state.Twins[0].Edge, shows: 149.36f, bar: 149.57f, falls: 155.55f);
+        Edge(state.Twins[0].Edge, bar: 149.38f, falls: 155.45f);
         Clearout(state.Twins[0].Claws, come: 147.22f, bar: 149.50f, second: 158.11f, last: 160.17f, leave: 163.2f);
         clock.Add(163.87f, () => moko?.Cast(AmrMokoActions.MoonlessNight));
-        Shadows(state.Twins[1].Shadows, come: 161.68f, iai: 164.18f, secondBlades: 170.15f, jump: 176.40f, firstCut: 177.65f, secondCut: 180.55f, leave: 183.8f);
-        Edge(state.Twins[1].Edge, shows: 170.02f, bar: 170.15f, falls: 176.09f);
+        Shadows(state.Twins[1].Shadows, come: 161.68f, iai: 164.18f, secondBlades: 170.15f, jump: 176.40f);
+        Edge(state.Twins[1].Edge, bar: 170.02f, falls: 176.09f);
         Clearout(state.Twins[1].Claws, come: 167.88f, bar: 170.15f, second: 178.75f, last: 180.80f, leave: 183.8f);
-        clock.Add(184.10f, () => moko?.SetTargetable(true));
+        clock.Add(184.10f, () =>
+        {
+            moko?.SetTargetable(true);
+            swings.SwingAsSoonAsHeCan();
+        });
         KenkiRelease(184.19f);
-        clock.Add(189.9f, Follow);
+        clock.Add(192.7f, Follow);
 
         WarpToTheMiddle(197.44f, 198.46f);
         Auspice(AmrMokoActions.AzureAuspice, StatusParam.SwordsBlue, 198.64f);
@@ -118,25 +122,25 @@ public sealed class AmrMokoScenario : IScenario, IStartsFromAPart
         Upwell(state.Upwells[2], 219.89f);
         Upwell(state.Upwells[3], 222.93f);
         WarpToTheMiddle(227.34f, 228.37f);
-        clock.Add(228.5f, () => HoldHisSwings(until: 256.5f));
+        clock.Add(228.5f, () => HoldHisSwings(until: 256.94f));
         TripleKasumiGiri(state.Triples[2], bar: 228.59f, blades: [228.59f, 232.11f, 235.63f], second: 242.66f, third: 245.75f);
         KenkiRelease(248.89f);
-        Sheathe(state.Triples[2], 256.80f, 257.78f);
-        clock.Add(259.0f, Follow);
+        Sheathe(state.Triples[2], 257.03f, 257.78f);
+        clock.Add(259.25f, Follow);
 
         WarpToTheMiddle(262.22f, 263.25f);
         Bar(263.43f, ActionId.SoldiersOfDeath);
-        Archers(come: 267.3f, coloured: 268.24f, first: 273.41f, second: 293.56f, leave: 297.2f);
+        Archers(come: 267.3f, coloured: 268.24f, first: 273.41f, second: 293.56f, leave: 297.65f);
         Bar(269.58f, ActionId.ShadowTwin);
-        Shadows(state.Soldiers, come: 273.41f, iai: 275.85f, secondBlades: 281.82f, jump: 288.03f, firstCut: 289.53f, secondCut: 292.6f, leave: 295.74f);
-        clock.Add(275.4f, Follow);
+        Shadows(state.Soldiers, come: 273.41f, iai: 275.85f, secondBlades: 281.82f, jump: 288.03f);
+        clock.Add(275.65f, Follow);
         WarpToTheMiddle(294.72f, 295.74f);
         clock.Add(294.75f, () => HoldHisSwings(until: float.PositiveInfinity));
         TripleKasumiGiri(state.Triples[3], bar: 296.05f, blades: [296.05f, 299.58f, 303.10f], second: 310.13f, third: 313.25f);
         KenkiRelease(316.40f);
-        Sheathe(state.Triples[3], 324.40f, 325.20f);
-        LateralSlice(326.30f);
-        KenkiRelease(334.66f);
+        Sheathe(state.Triples[3], 324.54f, 325.30f);
+        LateralSlice(326.64f);
+        KenkiRelease(334.95f);
     }
 
     private SimCharacter? Tank => world.Party.FirstLiving(TheTankFirst);
@@ -160,7 +164,7 @@ public sealed class AmrMokoScenario : IScenario, IStartsFromAPart
 
     private void HoldHisSwings(float until) => swings.HoldUntil(clock.RunTime(until));
 
-    private void Bar(float at, uint actionId) => clock.Add(at, () => moko?.Cast(actionId, animationLock: BarsHoldHim));
+    private void Bar(float at, uint actionId, float holdsHim = BarsHoldHim) => clock.Add(at, () => moko?.Cast(actionId, animationLock: holdsHim));
 
     private void KenkiRelease(float at) => clock.Add(at, () => moko?.Cast(AmrMokoActions.KenkiRelease));
 
@@ -171,8 +175,8 @@ public sealed class AmrMokoScenario : IScenario, IStartsFromAPart
             StandStill();
             Swords(null);
             moko?.Cast(ActionId.WarpToTheMiddle, InTheMiddle.Position);
-            moko?.SetPosition(InTheMiddle);
         });
+        clock.Add(at + LandsAfterAJump, () => moko?.SetPosition(InTheMiddle));
         Swords(swordsBack, StatusParam.SwordsAtRest);
     }
 
@@ -219,8 +223,7 @@ public sealed class AmrMokoScenario : IScenario, IStartsFromAPart
     private const float RoundHisFeetAfter = 0.09f;
     private const float SwordsShowTheCutFor = 2.05f;
 
-    // UNVERIFIED: when he turns. He has turned as the next cut's bar starts and hasn't yet as this one goes off.
-    private const float TurnsAfterACut = 1.6f;
+    private const float TurnsAfterACut = 0.4f;
 
     private void TripleKasumiGiri(IReadOnlyList<AmrCut> cuts, float bar, float[] blades, float second, float third)
     {
@@ -272,7 +275,7 @@ public sealed class AmrMokoScenario : IScenario, IStartsFromAPart
 
     private void InvocationOfVengeance(float bar, float debuffs, float first, float second)
     {
-        Bar(bar, ActionId.InvocationOfVengeance);
+        Bar(bar, ActionId.InvocationOfVengeance, holdsHim: 0.1f);
         var (flames, pyres) = state.FirstDebuff == AmrDebuff.Flame ? (first, second) : (second, first);
         clock.Add(debuffs, () =>
         {
@@ -293,10 +296,16 @@ public sealed class AmrMokoScenario : IScenario, IStartsFromAPart
             if (world.Party.Living(role) is { } member) moko?.CastFromHelper(action, member);
     }
 
-    private const float LandsAfterAJump = 0.4f;
+    // -- Fleeting Iai-giri --
+
+    // UNVERIFIED for the shadows.
+    private const float LandsAfterAJump = 0.6f;
+    // A jumper lands facing the way it jumped and turns to its player's facing before it cuts, and a set of shadows cuts together
+    // once the last of them has turned.
+    private const float CutsAfterAJump = 1.11f, LaterForEachDegree = 0.0041f;
     private const float FleetingsBladeShowsFor = 10f;
 
-    private void FleetingIaiGiri(float bar, float jump, float cut)
+    private void FleetingIaiGiri(float bar, float jump)
     {
         SimCharacter? tethered = null;
         clock.Add(bar, () =>
@@ -307,9 +316,19 @@ public sealed class AmrMokoScenario : IScenario, IStartsFromAPart
             Tether(moko, tethered, jump - bar - 0.2f);
             moko?.Cast(ActionId.Fleeting, animationLock: 0.1f);
         });
-        clock.Add(jump, () => JumpBehind(moko, tethered, ActionId.FleetingJump, Geometry.HeLandsBehind));
-        clock.Add(cut, () => moko?.Cast(AmrMokoActions.FleetingCuts[state.FleetingBlade]));
-        Swords(cut + 1.3f, StatusParam.SwordsAtRest);
+        clock.Add(jump, () =>
+        {
+            var cut = FirstCutAfter(jump, JumpBehind(moko, tethered, ActionId.FleetingJump, Geometry.HeLandsBehind));
+            clock.Add(cut, () => moko?.Cast(AmrMokoActions.FleetingCuts[state.FleetingBlade]));
+            Swords(cut + 1.3f, StatusParam.SwordsAtRest);
+        });
+    }
+
+    private float FirstCutAfter(float jump, float degreesToTurn)
+    {
+        var cut = jump + CutsAfterAJump + degreesToTurn * LaterForEachDegree;
+        state.FirstCutLandsAt = cut + AmrMokoActions.TwinsFirstCut.ResolvesAfter();
+        return cut;
     }
 
     private void Tether(SimEnemy? from, SimCharacter? to, float lasts)
@@ -319,22 +338,27 @@ public sealed class AmrMokoScenario : IScenario, IStartsFromAPart
         to.AddStatus(StatusId.RatAndMouse, lasts);
     }
 
-    private void JumpBehind(SimEnemy? one, SimCharacter? player, uint jump, float behind)
+    // How many degrees it has to turn once it lands.
+    private float JumpBehind(SimEnemy? one, SimCharacter? player, uint jump, float behind)
     {
-        if (one is null || player is null) return;
+        if (one is null || player is null) return 0f;
         var lands = player.Placement().MoveForward(-behind);
+        var way = lands.Position - one.Position;
         one.Cast(jump, lands.Position, animationLock: 0.1f);
         world.Events.Add(LandsAfterAJump, () => one.SetPosition(lands));
+        return MathF.Abs(MathF.IEEERemainder(lands.Rotation - MathF.Atan2(way.X, way.Z), MathF.Tau)) * 180f / MathF.PI;
     }
 
     // -- Shadow-twin --
 
     private const float ShadowsBladesShowFor = 5f;
+    private const float ASecondCutComesAfter = 3.12f;
+    private const float ShadowsLeaveAfter = 2.05f, TouchingOnesReleaseAfter = 2.1f;
 
     private SimEnemy? SpawnProp(uint baseId, uint nameId, Placement stands, params SpawnStatus[] statuses) => world.SpawnEnemy(new EnemySpawnConfig(
         BNpcBaseId: baseId, NameId: nameId, Level: Level, EnemyList: EnemyListMode.Never, Placement: stands, Statuses: statuses));
 
-    private void Shadows(IReadOnlyList<AmrTwin> twins, float come, float iai, float secondBlades, float jump, float firstCut, float secondCut, float leave)
+    private void Shadows(IReadOnlyList<AmrTwin> twins, float come, float iai, float secondBlades, float jump)
     {
         var shadows = new List<(SimEnemy? Shadow, AmrTwin Twin)>();
         clock.Add(come, () =>
@@ -358,21 +382,53 @@ public sealed class AmrMokoScenario : IScenario, IStartsFromAPart
             }
         });
         clock.Add(secondBlades, () => shadows.ForEach(one => Blade(one.Shadow, StatusParamOf(one.Twin.SecondBlade), ShadowsBladesShowFor)));
-        clock.Add(jump, () => shadows.ForEach(one => JumpBehind(one.Shadow, world.Party.Living(one.Twin.On), ActionId.TwinsJump, Geometry.AShadowLandsBehind)));
-        clock.Add(firstCut, () => shadows.ForEach(one => one.Shadow?.Cast(AmrMokoActions.TwinsFirstCut)));
-        clock.Add(secondCut, () => shadows.ForEach(one => one.Shadow?.Cast(AmrMokoActions.TwinsSecondCuts[one.Twin.SecondBlade])));
-        clock.Add(leave, () => shadows.ForEach(one => one.Shadow?.FadeOut()));
+        clock.Add(jump, () =>
+        {
+            var turns = shadows.Select(one => JumpBehind(one.Shadow, world.Party.Living(one.Twin.On), ActionId.TwinsJump, Geometry.AShadowLandsBehind)).ToList();
+            TheirCuts(shadows, FirstCutAfter(jump, turns.Max()));
+        });
+    }
+
+    private void TheirCuts(IReadOnlyList<(SimEnemy? Shadow, AmrTwin Twin)> shadows, float firstCut)
+    {
+        HashSet<SimEnemy> touching = [];
+        clock.Add(firstCut, () =>
+        {
+            for (var i = 0; i < shadows.Count; i++)
+            for (var j = i + 1; j < shadows.Count; j++)
+            {
+                if (shadows[i].Shadow is not { } one || shadows[j].Shadow is not { } other) continue;
+                if (one.Position.FlatDistance(other.Position) >= Geometry.ShadowsTouchWithin) continue;
+                world.Tether(one, other, TetherId.ShadowsTouch);
+                touching.UnionWith([one, other]);
+            }
+            foreach (var (shadow, _) in shadows) shadow?.Cast(AmrMokoActions.TwinsFirstCut);
+        });
+        clock.Add(firstCut + ASecondCutComesAfter, () =>
+        {
+            foreach (var (shadow, twin) in shadows) shadow?.Cast(AmrMokoActions.TwinsSecondCuts[twin.SecondBlade]);
+        });
+        var done = firstCut + ASecondCutComesAfter + AmrMokoActions.TwinsFirstCut.ReleasesAfter();
+        clock.Add(done + ShadowsLeaveAfter, () =>
+        {
+            foreach (var (shadow, _) in shadows)
+                if (shadow is not null && !touching.Contains(shadow)) shadow.FadeOut();
+        });
+        clock.Add(done + TouchingOnesReleaseAfter, () =>
+        {
+            foreach (var shadow in touching) shadow.Cast(AmrMokoActions.TouchingShadowsRelease);
+        });
     }
 
     private const int Baits = 2;
     private const float KatanasStayFor = 2f;
 
-    private void Edge(AmrEdge edge, float shows, float bar, float falls)
+    private void Edge(AmrEdge edge, float bar, float falls)
     {
         var katanas = new List<SimEnemy?>();
-        clock.Add(shows, () => moko?.AddStatus(StatusId.Shows, statusParam: edge == AmrEdge.Near ? StatusParam.NearEdge : StatusParam.FarEdge));
         clock.Add(bar, () =>
         {
+            moko?.AddStatus(StatusId.Shows, statusParam: edge == AmrEdge.Near ? StatusParam.NearEdge : StatusParam.FarEdge);
             moko?.Cast(edge == AmrEdge.Near ? ActionId.NearEdge : ActionId.FarEdge, animationLock: BarsHoldHim);
             // UNVERIFIED: what they show before they fall.
             for (var i = 0; i < Baits; i++)
@@ -393,7 +449,7 @@ public sealed class AmrMokoScenario : IScenario, IStartsFromAPart
         clock.Add(falls + KatanasStayFor, () => katanas.ForEach(katana => katana?.FadeOut()));
     }
 
-    // UNVERIFIED: when the claws, the shadows and the archers come and leave, to a few tenths.
+    // UNVERIFIED: when the claws, the shadows and the archers come, to a few tenths.
     private void Clearout(AmrClaws at, float come, float bar, float second, float last, float leave)
     {
         const float west = MathF.PI / 2f, north = 0f;
@@ -428,9 +484,14 @@ public sealed class AmrMokoScenario : IScenario, IStartsFromAPart
             var outward = wave * Geometry.WaveIsWide;
             clock.Add(at + AnUpwellTakes + ItsWavesAfter[wave - 1], () =>
             {
-                moko?.CastFromHelper(AmrMokoActions.UpwellsWave, at: line.Along().MoveRight(outward));
-                moko?.CastFromHelper(AmrMokoActions.UpwellsWave, at: line.Along().AddToRotation(MathF.PI).MoveRight(outward));
+                Roll(line.Along().MoveRight(outward));
+                Roll(line.Along().AddToRotation(MathF.PI).MoveRight(outward));
             });
+        }
+
+        void Roll(Placement from)
+        {
+            if (MathF.Max(MathF.Abs(from.Position.X), MathF.Abs(from.Position.Z)) < Geometry.WallsStandOut - 0.1f) moko?.CastFromHelper(AmrMokoActions.UpwellsWave, at: from);
         }
     }
 

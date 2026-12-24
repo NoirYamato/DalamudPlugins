@@ -30,6 +30,13 @@ public sealed class BossAutoAttacks(SimWorld world, Func<SimEnemy?> boss, EnemyA
 
     public void HoldWhile(Func<bool> stance) => heldWhile = stance;
 
+    // For a boss that comes back with its next swing due rather than a whole beat away: call it as it turns targetable.
+    public void SwingAsSoonAsHeCan()
+    {
+        wasTargetable = true;
+        left = 0f;
+    }
+
     public void Tick()
     {
         var now = world.Events.Elapsed;

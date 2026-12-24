@@ -58,11 +58,41 @@ public class AmrMokoPartyFinderAiTests
         });
     }
 
-    private static Dictionary<PartyRole, Vector2> Stood(int strat, AmrMokoPart part, float at, Action<AmrMokoStateOverrides> pin, Action<AmrMokoState>? look = null)
+    // Two within 6 y of each other wipe the party.
+    [Test]
+    public void TheBotsKeepTheirShadowsApart([Values(Eu, Na)] int strat)
+    {
+        var starts = AmrMokoParts.FightClock(AmrMokoPart.FirstTwins);
+        for (var run = 0; run < 5; run++)
+            AmrMokoScenarioTests.Play(AmrMokoPart.FirstTwins, Random.Shared.Next(), stopAt: 289.1f - starts, strat: strat, probe: p =>
+            {
+                foreach (var jump in new[] { 155.57f, 176.40f, 288.03f })
+                {
+                    if (!p.Crossed(jump + 0.8f - starts)) continue;
+                    var landed = AmrMokoScenarioTests.State(p).Shadows.Values.Select(shadow => shadow.Position.Flat()).ToList();
+                    foreach (var (one, at) in landed.Select((one, at) => (one, at)))
+                        Assert.That(landed.Skip(at + 1).Select(other => Vector2.Distance(one, other)), Has.All.GreaterThan(6.5f), $"at {jump}");
+                }
+            });
+    }
+
+    // Which side of their partner each goes shows on their own shadow alone, and not before its blade does.
+    [Test]
+    public void NoBotGivesAwayASideAtSoldiersOfDeath([Values(Eu, Na)] int strat)
+    {
+        var seed = Random.Shared.Next();
+        var (left, right) = (Waits(AmrBlade.Left), Waits(AmrBlade.Right));
+        foreach (var role in AmrMokoScenarioTests.All) Assert.That(Vector2.Distance(left[role], right[role]), Is.LessThan(0.05f), $"{role}");
+
+        Dictionary<PartyRole, Vector2> Waits(AmrBlade tanks)
+            => Stood(strat, AmrMokoPart.Soldiers, 281.8f, o => o.SoldierBlades[MainTank] = o.SoldierBlades[MeleeDpsA] = tanks, seed: seed);
+    }
+
+    private static Dictionary<PartyRole, Vector2> Stood(int strat, AmrMokoPart part, float at, Action<AmrMokoStateOverrides> pin, Action<AmrMokoState>? look = null, int? seed = null)
     {
         Dictionary<PartyRole, Vector2> stood = [];
         var starts = AmrMokoParts.FightClock(part);
-        AmrMokoScenarioTests.Play(part, Random.Shared.Next(), pin, stopAt: at + 0.1f - starts, strat: strat, probe: p =>
+        AmrMokoScenarioTests.Play(part, seed ?? Random.Shared.Next(), pin, stopAt: at + 0.1f - starts, strat: strat, probe: p =>
         {
             if (!p.Crossed(at - starts)) return;
             look?.Invoke(AmrMokoScenarioTests.State(p));
