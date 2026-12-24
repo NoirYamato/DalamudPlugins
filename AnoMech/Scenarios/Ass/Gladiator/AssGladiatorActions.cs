@@ -52,7 +52,8 @@ public static class AssGladiatorActions
 
     private static EnemyAction Rush(uint actionId, float turned) => new(actionId)
     {
-        Area = new() { Size = MathF.PI / 2f, Rotation = turned },
+        Cast = new() { Rotation = turned },
+        Area = new() { Size = MathF.PI / 2f },
         Effects = KillsAllButATank,
         Timing = new() { ImpactDelay = AfterTheBar + 0.53f },
         DeathExplanation = "Rush of Might cleaves the half of the floor ahead of where a mirage stops, then the half behind it",
@@ -128,7 +129,7 @@ public static class AssGladiatorActions
 
     private static EnemyAction Flame(uint actionId, float rotation, ushort ends) => new(actionId)
     {
-        Area = new() { Rotation = rotation },
+        Cast = new() { Rotation = rotation },
         Effects = [new EndsAFate(ends, otherwise: AMistake)],
         Timing = new() { ImpactDelay = AfterTheBar },
         DeathExplanation = "a flame burns whoever it has no curse to lift from: gold lifts Silvered Fate, silver Gilded Fate",

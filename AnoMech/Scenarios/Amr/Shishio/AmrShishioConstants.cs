@@ -107,6 +107,7 @@ public static class AmrShishioConstants
     {
         public const float Wall = 20f;
         public const float RevelIsWide = 14f;
+        public const float RevelIsLong = 60f;
         public const float BoltReaches = 6f;
         public const float ReishoReaches = 6f;
         public const float StygianAuraReaches = 15f;

@@ -70,7 +70,9 @@ public class AmrShishioPartyFinderHumanTests
     private static void Add(TeaP1HumanRuns runs, AmrShishioHumanPlay play, int seed, Action<AmrShishioStateOverrides>? pin = null, float? stopAt = null)
     {
         var run = AmrShishioHuman.Play(play, seed, pin, stopAt);
-        var toAGhost = run.Deaths.Count == 0 && run.MechanicFailures.All(failure => failure.Reason.Contains("each ghost goes off"));
+        // A ghost that catches two together can kill one, whose tower then stands empty: all of it is lost to that ghost.
+        var toAGhost = run.MechanicFailures.MinBy(failure => failure.Time) is { } first && first.Reason.Contains("each ghost goes off")
+            && run.Deaths.All(death => death.Time > first.Time);
         runs.Add($"seed {seed}, {play}", run, [], mayLose: toAGhost);
     }
 }

@@ -47,6 +47,7 @@ public sealed partial class TopP2OmegaMFScenario : IScenario, IStartsFromAPart
     private float endsAt;
     private SimEnemy? omegaM;
     private SimEnemy? omegaF;
+    private FightSoFar? soFar;
     private TopP2OmegaMFState? lastState;
 
     internal TopP2OmegaMFState? LastState => lastState;
@@ -66,8 +67,8 @@ public sealed partial class TopP2OmegaMFScenario : IScenario, IStartsFromAPart
         (omegaM, omegaF) = SpawnTheOmegas(parts.First);
         state.OmegaM = omegaM;
         state.OmegaF = omegaF;
-        if (parts.First == TopP2OmegaMFPart.Firewall)
-            TopFightSoFar.After(world, TopFightSoFar.Omega).Show([omegaM, omegaF]);
+        soFar = parts.First == TopP2OmegaMFPart.Firewall ? TopFightSoFar.After(world, TopFightSoFar.Omega) : null;
+        soFar?.Show([omegaM, omegaF]);
         if (selectedAi is { } index) ((IScenarioAi<TopP2OmegaMFState>)AiStrats[index]).Run(state, world);
 
         switch (parts.First)
@@ -226,6 +227,7 @@ public sealed partial class TopP2OmegaMFScenario : IScenario, IStartsFromAPart
             if (omega is { Targetable: true, Target: { } target }) omega.KeepFacing(target);
             else omega?.KeepFacing(null);
         }
+        soFar?.Tick();
     }
 
     public void OnActionResolved(ActionResolved resolved) { }

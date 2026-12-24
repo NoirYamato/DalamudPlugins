@@ -31,9 +31,10 @@ public static class AmrShishioActions
     private static readonly IEnemyActionEffect[] AMistake =
         [Damage(Weakened), ApplyStatus(StatusId.JustStruck, AMoment), ApplyStatus(StatusId.DamageDown, DamageDownLasts, atImpact: true, amplitude: -10)];
 
-    private static EnemyAction Mistaken(uint actionId, string rule, float impactDelay, AreaSpec? area = null, float locks = 0.6f) => new(actionId)
+    // `turned` is the way its cast goes from his facing, which he keeps.
+    private static EnemyAction Mistaken(uint actionId, string rule, float impactDelay, AreaSpec? area = null, float locks = 0.6f, float turned = 0f) => new(actionId)
     {
-        Cast = new() { AnimationLock = locks },
+        Cast = new() { AnimationLock = locks, Rotation = turned },
         Area = area ?? new AreaSpec(),
         Effects = AMistake,
         Timing = new() { ImpactDelay = impactDelay },
@@ -57,7 +58,7 @@ public static class AmrShishioActions
 
     // UNVERIFIED: its hit, and Lightning Bolt's, which nobody has been seen to take.
     public static readonly EnemyAction RokujoRevel = Mistaken(ActionId.RokujoRevelHits, "Rokujo Revel cuts 14y wide across the whole floor along each red line",
-        AfterTheBar + 0.5f);
+        AfterTheBar + 0.5f, area: new() { StartsBehind = Geometry.RevelIsLong / 2f });
 
     private const string LevinRule = "a cloud goes off a second after a red line or another cloud's blast reaches it, 8, 12 or 23y wide by how many clouds he ate";
 
@@ -91,7 +92,7 @@ public static class AmrShishioActions
 
     // UNVERIFIED: the Damage Down of Slither and of Thunder Vortex, whose hits were only seen to kill the badly hurt.
     public static readonly EnemyAction Slither = Mistaken(ActionId.Slither, "Slither sweeps the quarter behind him", AfterTheBar + 0.93f, locks: 1.6f,
-        area: new() { Rotation = MathF.PI, Size = MathF.PI / 4f });
+        area: new() { Size = MathF.PI / 4f }, turned: MathF.PI);
 
     private const string PursuitRule = "Noble Pursuit runs over whoever stands in his way, 6y to either side";
     private const float AsFarAsTheSouthWall = 20f;
@@ -111,10 +112,10 @@ public static class AmrShishioActions
     private const string SwipeRule = "a thrall swipes the half of the room on the side of the arm it raises";
 
     public static readonly EnemyAction RightSwipe = Mistaken(ActionId.RightSwipe, SwipeRule, AfterTheBar + 0.89f, locks: 1.1f,
-        area: new() { Rotation = -MathF.PI / 2f, Size = MathF.PI / 2f });
+        area: new() { Size = MathF.PI / 2f }, turned: -MathF.PI / 2f);
 
     public static readonly EnemyAction LeftSwipe = Mistaken(ActionId.LeftSwipe, SwipeRule, AfterTheBar + 0.89f, locks: 1.1f,
-        area: new() { Rotation = MathF.PI / 2f, Size = MathF.PI / 2f });
+        area: new() { Size = MathF.PI / 2f }, turned: MathF.PI / 2f);
 
     public static readonly EnemyAction UnnaturalAilment = new(ActionId.UnnaturalAilment)
     {

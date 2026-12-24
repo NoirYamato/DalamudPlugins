@@ -240,6 +240,18 @@ public class AmrGoraiScenarioTests
         Assert.That(MapEffects(run, MapEffect.Floor), Is.EqualTo(new[] { (part == AmrGoraiPart.Pull ? 14.78f : 0f, MapEffect.FloorChanges) }).Using(SameBeat));
     }
 
+    [Test]
+    public void TheFirstSealsFlamesAndRocksAreGoneByTheLast()
+    {
+        var up = new List<int>();
+        Play(null, Random.Shared.Next(), probe: p =>
+        {
+            if (p.Crossed(36f) || p.Crossed(294f) || p.Crossed(297f))
+                up.Add(p.World.Children.OfType<SimEventObject>().Count(prop => prop is { IsAlive: true, EObjRowId: EObjId.Flame or EObjId.Rock }));
+        });
+        Assert.That(up, Is.EqualTo(new[] { up[0], 0, up[0] }).And.Not.EqualTo(new[] { 0, 0, 0 }));
+    }
+
     // Each set tower comes up at its own place, and goes with its burst.
     [Test]
     public void TheArenaShowsEverySetTower()

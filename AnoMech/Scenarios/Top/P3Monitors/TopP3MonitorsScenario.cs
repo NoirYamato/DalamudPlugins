@@ -64,7 +64,9 @@ public sealed class TopP3MonitorsScenario : IScenario
         if (!state.ComesOnFromHelloWorld)
             world.Events.Add(0.1f, () => omega?.Cast(TopP3Actions.CriticalError));
         world.Events.Add(TopP3Constants.P3AutoAttack.NoneInMonitorsFrom, () => autos.HoldUntil(float.PositiveInfinity));
-        // Omega's teleport just before the cast (31558) would only move him onto the spot he already holds.
+        // Hello World leaves him facing south; his teleport (31558) turns him, and the halves his arms take with him.
+        if (state.ComesOnFromHelloWorld)
+            world.Events.Add(18.1f, () => omega?.TeleportTo(OmegaSpot));
         world.Events.Add(19.4f, StartMonitors);
         world.Events.Add(29.5f, FireMonitors);
     }

@@ -276,7 +276,7 @@ public sealed partial class AmrGoraiScenario : IScenario, IStartsFromAPart
             foreach (var from in seal.Lines) gorai?.CastFromHelper(line, at: from);
         });
         clock.Add(stacks, () => GoOff(seal.Stacks, AmrGoraiActions.StackOfFire));
-        clock.Add(goOff + PropsLeaveAfter, () => props.ForEach(prop => prop?.FadeOut()));
+        clock.Add(goOff + PropsLeaveAfter, () => props.ForEach(prop => prop?.FadeAway()));
     }
 
     private SimEventObject? SpawnProp(uint baseId, Placement stands) =>

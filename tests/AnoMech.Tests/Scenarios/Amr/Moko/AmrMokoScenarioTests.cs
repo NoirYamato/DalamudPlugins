@@ -147,6 +147,20 @@ public class AmrMokoScenarioTests
     public void NoWaveOfAnUpwellStartsBeyondTheWall()
         => Assert.That(Times(Play(AmrMokoPart.Azure, Random.Shared.Next(), stopAt: 50f), "ability", ActionId.UpwellsWave), Has.Count.EqualTo(32));
 
+    // What shows where a cut lands goes by the cast, not by the facing.
+    [Test]
+    public void EveryCutsCastGoesTheWayOfItsBlade()
+    {
+        var rows = Play(null, Random.Shared.Next()).Rows;
+        var turned = Enum.GetValues<AmrBlade>().SelectMany(blade => rows.TurnedFromTheFacing([.. Ids(
+                AmrMokoActions.FirstCuts.Concat(AmrMokoActions.LaterCuts).Where(cut => cut.Key.Blade == blade).Select(cut => cut.Value)
+                    .Concat(AmrMokoActions.TwinsSecondCuts.Where(cut => cut.Key == blade).Select(cut => cut.Value)))])
+            .Select(by => MathF.Cos(by - blade.Turn()))).ToList();
+
+        Assert.That(turned, Has.Count.EqualTo(20), "four Triples and eight shadows");
+        Assert.That(turned, Has.All.GreaterThan(0.999f));
+    }
+
     private static readonly (ushort Status, float At, float Lasts, int Holders)[] Statuses =
     [
         (StatusId.VengefulFlame, 97.59f, 15.06f, 4),

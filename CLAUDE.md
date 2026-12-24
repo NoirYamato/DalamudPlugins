@@ -310,6 +310,7 @@ change:
   Run: Dynamis) kept in a setup or sent to peers failed the whole scenario's settings as they were read;
 - upstream's `ScenarioSettingsSync` leaves out only the rows it can't read, not the whole scenario's settings (Setup
   memory and Rotate);
+- in upstream's `SimEventObject`, `FadeAway`, a fade that also takes the object off (What a hit shows before it lands);
 - in upstream's `SimEnemy`, a target or a `SetTargetable` given before the client has the enemy, or the target, goes out
   once it does (Sent before a spawn lands, below);
 - `Core/Game/FightSoFar.cs` and each family's `<Family>FightSoFar.cs` (The fight so far, below), what a later phase's start
@@ -1347,7 +1348,8 @@ multiplayer; the enrage isn't played.
   `DsrMistakes` stands on too); a second hit in the same moment kills (`JustStruck`, a status of the sim's own). Only a tank
   lives through a rush or a ring.
 - Specters of Might, four times, two from the north corners and two from the south: a mirage runs past the middle by its glows
-  (`RunsPast`), and its halves come from the unseen caster at its end. The two glow counts are never the same.
+  (`RunsPast`), and its halves come from the unseen caster at its end, the back one's cast turned round. The two glow counts are
+  never the same.
 - Curse of the Fallen: an Echo on all four, the stack on one who is never the tank (UNVERIFIED) and the puddle on another. The
   stack is lived through alone and five puddle hits in a row too, so neither asks for anything.
 - Hateful and Accursed Visage bring eight heads in one of four ways (`AssVisages.All`), the two casts never the same way. A gold
@@ -1419,8 +1421,11 @@ enrage isn't played.
   and so on. At the second and the fourth (`AmrCrossfire`) each cloud shoots a line at a spot it locks as its bar begins, some at
   a player. How long he stands in the middle after either hangs on how many he ate (`FreeAfterRevel`, `FreeAfterCrossfire`).
 - Both, and nothing else yet, are walked by `Core/Game/Ai/WalkPlan.cs`: a way over the floor past areas that go off one after
-  another, worked out backwards over a grid from the last, one plan for every bot. It is made anew as each bar shows, about 25 ms
-  in a debug build.
+  another, worked out backwards over a grid from the last, one plan for every bot. It is made anew as another bar shows its
+  area, about 12 ms in a release build and 70 the first time, and each bot asks it where to run ten times a second. Being
+  inside at the very moment one goes off costs far more than being inside just before or after it, since a sweep of lanes may
+  leave no other way.
+- Noble Pursuit's rings show 0.2 s apart, in the order of his dashes (the gap UNVERIFIED), so that the order can be read.
 - Haunting Cry's thralls leave one square (`AmrThrallSet`), the second always 135 degrees on from the first. A Wail's stack is
   always on the healer and one of the DPS, never the tank.
 - The ghosts: four, each after its own player at 2 y a second, go off 6 y round themselves eight times, 2.05 s apart, and then
@@ -1457,7 +1462,7 @@ the enrage isn't played.
 - A seal (`AmrSeal`): six rocks in one of four layouts, a red ballad (big rocks, one wide line a flame) or a blue one (rings,
   and eight narrow lines, five from the north and three from the west, two of them laid twice), and a stack on two of the four.
   The two ballads are never of one colour, and the two seals never have the same rocks (UNVERIFIED). Each leaves two open
-  corners across from each other, a pair and a stack in each.
+  corners across from each other, a pair and a stack in each. Its rocks and flames are gone before the next.
 - A player who dies with a stack or a spread on sets it off at once on somebody else (UNVERIFIED: on whom), and the tether of
   one who dies at the first Reincarnation goes on to a living player who holds none.
 - At Flintlock only the healer behind the tank is spared the whole of the line: a third player in it dies (UNVERIFIED).
@@ -1503,10 +1508,11 @@ run on the same times. Two `Party finder` strats on one base (`AmrMokoPartyFinde
 (https://raidplan.io/plan/JskbCtbstgovJQu6), the default, and NA (https://pastebin.com/wZups8t2). They part at two places
 alone, which wall each player takes at the shadows and at Soldiers of Death. Party-only, no solo or multiplayer; the enrage
 isn't played.
-- A cut covers three quarters of the floor, to the side of his facing its blade is on, and he turns to that side for the next
-  (`AmrBlade.Turn`). An orange one goes off 6 y round his feet too, a blue one everywhere but there. A Triple Kasumi-giri never
-  has three cuts of one colour. The first two Triples take three different blades; in the last two the second is never the first
-  again and the third is any. The first two go on from the facing he has, the last two start facing north.
+- A cut covers three quarters of the floor, to the side of his facing its blade is on, its cast goes that way too, and he turns
+  to that side for the next (`AmrBlade.Turn`). An orange one goes off 6 y round his feet too, a blue one everywhere but there. A
+  Triple Kasumi-giri never has three cuts of one colour. The first two Triples take three different blades; in the last two the
+  second is never the first again and the third is any. The first two go on from the facing he has, the last two start facing
+  north.
 - Fleeting and the shadows land behind their player, facing as it does at the jump, so the player's facing aims the cut.
   Fleeting never has its blade behind and a shadow's first is always ahead. The first cut waits for the turn from the way it
   jumped to that facing (1.11 s and 0.0041 s a degree), a set of shadows together for the one that turns most, and the
@@ -1665,6 +1671,8 @@ that starts on a later phase. `Core/Game/FightSoFar.cs` shows it what the phases
   too. The three: TOP P6 (what TOP P5 asks takes longer than Cosmo Memory's bar and a debuff on the party), and FRU P4 and UCoB
   P4, which open in the middle of a longer phase. DSR P2 needs nothing. A later part of a phase (Start from) shows none of it:
   the follower would count from the phase's start by the casts of the boss the player is looking at.
+- `Throughout`, one there from the pull to the end (TOP's eye), keeps beneath the scenario's own of its kind, so a scenario that
+  spawns one ticks its `FightSoFar`: the eye's laser in TOP P2 and P5 is otherwise read from the middle of the arena.
 - What it asks of the sim: TOP P4's Omega turns targetable about 1 s into the run rather than at once, and FRU P3 starts 2.5 s
   before Ultimate Relativity's cast rather than 1, with that bar begun and called off once just before it, in place of Hell's
   Judgment.
@@ -1672,6 +1680,18 @@ that starts on a later phase. `Core/Game/FightSoFar.cs` shows it what the phases
 - In-game checks owed: that nothing of the stand-ins shows and no key or click targets the one that stands for the half second,
   that the client counts it as targetable by then, that `ShowHealth` reaches the client, that a performed action shows, sounds
   and logs nothing (UNVERIFIED: the animation taken from the header's own field), and FRU P3's bar.
+
+## What a hit shows before it lands
+Whoever follows the fight by its packets works out where a hit lands from the cast, not from our areas. So what we send has to
+agree with where we hit (every fight checked on 2026-12-24).
+- A swipe or a cut that lands to a side of the caster's facing carries that turn in its cast (`CastSpec.Rotation`: Moko's cuts,
+  Gladiator's halves, DMU P2's wings). `AreaSpec.Rotation` turns the area alone, for the few whose cast keeps the facing
+  (FRU Twin Stillness' rear half, the line a dash leaves behind it).
+- A line through its caster is cast from there with `AreaSpec.StartsBehind`, not from its far end.
+- An event object that has gone off goes with `SimEventObject.FadeAway`: `FadeOut` alone leaves it standing unseen, and the next
+  set is read with it. A `SimEnemy` leaves by itself.
+- What goes off one after another is spawned in that order. Two that spawn on one frame reach the client in either.
+- `CastRows.TurnedFromTheFacing` gives a test how far each cast went out from its caster's facing.
 
 ## Sent before a spawn lands
 The client has a spawned actor only 2 to 6 frames after its spawn packet, and drops every actor control and cast sent to
@@ -1885,11 +1905,12 @@ radius, the void zone's radius and spawn args) are marked UNVERIFIED there; tune
   seat, walking style and reaction delay, on layouts from all eight directions. Like a player, it walks round a
   soaker holding its tower spot in its way, unless it takes the guides' lanes.
 - Monitors: Omega's monitor hits every player on its half of the arena, however many (nobody when the half is
-  empty, UNVERIFIED). Each player's monitor hits 2 random players on its side (`CharacterFind.OnSideN`, as P5
-  does), filling up with random others when fewer stand there. Bots aim theirs by turning after they arrive.
-  The run starts at Critical Error's cast, as the fight's lead-in does: bots stack west of Omega, line up on the
-  west arc once it resolves, and hold the line until the monitors appear at 19.4s. With Automarkers On its strat
-  marks at 19.5s: Bind 1-3 on the monitor players and Attack 1-5 on the rest, each in line-up order.
+  empty, UNVERIFIED). He faces north for it (six public clears), so east is his right. Each player's monitor
+  hits 2 random players on its side (`CharacterFind.OnSideN`, as P5 does), filling up with random others when
+  fewer stand there. Bots aim theirs by turning after they arrive. The run starts at Critical Error's cast, as
+  the fight's lead-in does: bots stack west of Omega, line up on the west arc once it resolves, and hold the
+  line until the monitors appear at 19.4s. With Automarkers On its strat marks at 19.5s: Bind 1-3 on the monitor
+  players and Attack 1-5 on the rest, each in line-up order.
 
 ## TOP P3 Omega Reconfigured
 `Scenarios/Top/P3OmegaReconfigured/`, "Omega Reconfigured" (the fight's name for the phase), in the `TopZone.P3`
@@ -1902,9 +1923,10 @@ party-only, no solo or multiplayer.
 - Each part is its own scenario's `Play`, on that scenario's own clock, with its only strat and its own settings rows
   (drawn under the part's name), rolled from a fork of the run's stream (`"top-p3-intermission"`,
   `"top-p3-hello-world"`, `"top-p3-monitors"`), so a later start rolls its part as a whole run does.
-- In a whole run Hello World takes up the intermission's Omega and the Monitors Hello World's, whose Critical Error they
-  open with; the intermission's helpers leave as Hello World begins, which spawns its own, and Hello World's swings
-  stop as the Monitors begin. A later start spawns its own Omega, as the part's own scenario does.
+- In a whole run Hello World takes up the intermission's Omega and the Monitors Hello World's, whose Critical Error
+  they open with, facing south until his teleport 1.3 s before the monitors' bar turns him north; the
+  intermission's helpers leave as Hello World begins, which spawns its own, and Hello World's swings stop as the
+  Monitors begin. A later start spawns its own Omega, as the part's own scenario does.
 - The intermission's arm sets warp out a second after their blows (UNVERIFIED), so they don't stand on into Hello
   World.
 - UNVERIFIED: that the phase's track starts with the intermission (a later start plays it from its part's place on the
@@ -6252,7 +6274,8 @@ its "[LPDU] Buddies" or "[Old] p3Z Buddy Meow" bots); its own tests still run it
 - Trine: seven triangles (`UmadP2TrineLattice`), six on a ring and one under him, each bursting at its three corners: three
   of the ring, then one, then the last two with the middle one. A burst leaves a Damage Down and kills no one. The
   north-west one is laid as if it pointed the other way, as in the game.
-- Wings of Destruction: the half under the glowing wing (152), then a buster each on the nearest and the furthest (162.34).
+- Wings of Destruction: the half under the glowing wing (152), its cast turned that way, then a buster each on the
+  nearest and the furthest (162.34).
 - Bots: everyone waits in the middle for the first burst; the party takes the first burst Trine clockwise from A, the far tank the
   wall at the first counterclockwise from 1, and the near tank the closest spot to the middle Trine clear of every burst and of the others.
 - Settings: Start from, Forsaken's three rows, the first Trines' pattern, the glowing wing, the close tank; internal pins for tests.

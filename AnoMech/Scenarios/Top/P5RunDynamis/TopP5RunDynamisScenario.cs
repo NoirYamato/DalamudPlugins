@@ -58,6 +58,7 @@ public sealed class TopP5RunDynamisScenario : IScenario, IStartsFromAPart
 
     private SimWorld world = null!;
     private SimEnemy? omega;
+    private FightSoFar? soFar;
     private IWorldEventListener? playing;
     private HeardInvulnerabilities? heard;
     private TopP5RunDynamisState? lastState;
@@ -74,7 +75,7 @@ public sealed class TopP5RunDynamisScenario : IScenario, IStartsFromAPart
         var clock = new PhaseClock(world.Events, state.StartsAt);
         // Each part's own strat is its scenario's first.
         int? strat = selectedAi is null ? null : 0;
-        playing = null;
+        (playing, soFar) = (null, null);
         heard?.Dispose();
         heard = new HeardInvulnerabilities(world);
 
@@ -86,7 +87,8 @@ public sealed class TopP5RunDynamisScenario : IScenario, IStartsFromAPart
         switch (parts.First)
         {
             case TopP5RunDynamisPart.Delta:
-                world.Events.Add(0f, () => TopFightSoFar.After(world, TopFightSoFar.ThroughTheBlueScreen).Show([omega]));
+                soFar = TopFightSoFar.After(world, TopFightSoFar.ThroughTheBlueScreen);
+                world.Events.Add(0f, () => soFar.Show([omega]));
                 clock.Add(OmegaShows, () => Warps.Play(world, omega, ActionTimelineId.WarpEnd));
                 clock.Add(OmegaTurnsTargetable, () =>
                 {
@@ -181,6 +183,7 @@ public sealed class TopP5RunDynamisScenario : IScenario, IStartsFromAPart
     {
         if (omega is { Targetable: true, Target: { } target }) omega.KeepFacing(target);
         else omega?.KeepFacing(null);
+        soFar?.Tick();
     }
 
     public void OnActionResolved(ActionResolved resolved) => playing?.OnActionResolved(resolved);
