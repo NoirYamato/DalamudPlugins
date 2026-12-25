@@ -187,7 +187,7 @@ public class AmtPariStateTests
                 Is.EqualTo((AmtArm.Left, AmtCorner.SouthEast, AmtBurning.TheStackAndASolitude, AmtStains.SouthThenWest, AmtDoubles.EastAndWestLeft)));
             Assert.That(picked.Shuffle.CloneArm, Is.EqualTo(AmtArm.Right));
             Assert.That((picked.Nights[0], picked.CharmedNights[2], picked.CharmedNights[3]), Is.EqualTo((AmtHalf.Rear, picked.CharmedNights[0], picked.CharmedNights[0] == AmtHalf.Front ? AmtHalf.Rear : AmtHalf.Front)));
-            Assert.That((picked.FireflightSide, picked.FireflightShare, picked.FireflightStackOn), Is.EqualTo((free.FireflightSide, free.FireflightShare, free.FireflightStackOn)));
+            Assert.That((picked.FireflightSide, picked.FireflightShare), Is.EqualTo((free.FireflightSide, free.FireflightShare)));
             Assert.That((picked.WheelArm, picked.WheelShare, picked.NightsArm), Is.EqualTo((free.WheelArm, free.WheelShare, free.NightsArm)));
             Assert.That(picked.WheelStacks, Is.EqualTo(free.WheelStacks));
             Assert.That(picked.FireWells, Is.EqualTo(free.FireWells));

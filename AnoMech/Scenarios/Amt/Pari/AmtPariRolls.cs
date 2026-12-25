@@ -193,12 +193,12 @@ internal static class AmtPariPlaces
 
     public static Vector2 Tower(Vector2 quarter, bool byTheSideWall) => quarter * (byTheSideWall ? new Vector2(15f, 6f) : new Vector2(6f, 15f));
 
-    // Whether a ride from one spot to another burns that spot, by the arm that glows; `spare` widens what it burns.
-    public static bool Burns(Vector2 from, Vector2 to, AmtArm arm, Vector2 spot, float spare = 0f)
+    // Whether a ride from one spot to another burns that spot, by the arm that glows. One that `runsOn` burns past where it stops too.
+    public static bool Burns(Vector2 from, Vector2 to, AmtArm arm, Vector2 spot, bool runsOn = false)
     {
         var way = Vector2.Normalize(to - from);
         var along = Vector2.Dot(spot - from, way);
-        return along >= -spare && along <= Vector2.Distance(from, to) + spare && Vector2.Dot(spot - from, arm.Of(way)) > -spare;
+        return along >= 0f && (runsOn || along <= Vector2.Distance(from, to)) && Vector2.Dot(spot - from, arm.Of(way)) > 0f;
     }
 
     // -- Tiles and crosses --

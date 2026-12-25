@@ -57,6 +57,7 @@ public abstract partial class AmtPariPartyFinderAi
 
     private IAiMove InTheTowers(int set)
     {
+        if (state.CloneIsOn.Count == 0) return Gathered(_ => null);
         var towers = Towers(set);
         var cutters = state.ClonesOn(set).ToDictionary(clone => clone.On, clone => clone.Clone);
         return Gathered(role =>
@@ -92,7 +93,6 @@ public abstract partial class AmtPariPartyFinderAi
     private static float RoomBeside(Vector2 from, Vector2 to, AmtArm arm, Vector2 spot)
     {
         var way = Vector2.Normalize(to - from);
-        var along = Vector2.Dot(spot - from, way);
-        return MathF.Max(-Vector2.Dot(spot - from, arm.Of(way)), MathF.Max(-along, along - Vector2.Distance(from, to)));
+        return -MathF.Min(Vector2.Dot(spot - from, arm.Of(way)), Vector2.Dot(spot - from, way));
     }
 }

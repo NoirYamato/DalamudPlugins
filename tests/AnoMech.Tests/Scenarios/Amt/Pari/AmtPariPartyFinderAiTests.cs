@@ -143,6 +143,29 @@ public class AmtPariPartyFinderAiTests
         Assert.That(stood[MeleeDpsA].X, Is.LessThan(-9f));
     }
 
+    // Whichever clones move first and wherever the towers are, the bots' own spots hold every tower clear of both halves.
+    [Test]
+    public void EveryTowerHasRoomBesideTheCuts([Values] AmtDoubles doubles)
+    {
+        foreach (var towers in Enumerable.Range(0, 16))
+            AmtPariScenarioTests.Play(AmtPariPart.Doubling, Random.Shared.Next(), o => (o.Doubles, o.TowersBySideWalls) = (doubles, towers), stopAt: Into(AmtPariPart.Doubling, 255.5f), strat: towers % 2);
+    }
+
+    // ---- the Wheel
+
+    // Looking in from the corner the healer has the left and the melee the right, whichever corner it is.
+    [Test]
+    public void TheWheelsSpreadTurnsWithItsCorner([Values(Braindead, CornerPuddles)] int strat, [Values] AmtCorner corner)
+    {
+        var stood = Stood(strat, AmtPariPart.Wheel, 66.4f, o => (o.WheelCorner, o.WheelShare) = (corner, AmtShare.Spread));
+        var toTheRight = Vector2.Normalize((-corner.Way()).RightOf());
+        var out_ = Vector2.Normalize(corner.Way());
+        Assert.That(Vector2.Dot(stood[RegenHealer], toTheRight), Is.LessThan(-4f));
+        Assert.That(Vector2.Dot(stood[MeleeDpsA], toTheRight), Is.GreaterThan(4f));
+        Assert.That(stood.Keys.MinBy(role => Vector2.Dot(stood[role], out_)), Is.EqualTo(MainTank));
+        Assert.That(stood.Keys.MaxBy(role => Vector2.Dot(stood[role], out_)), Is.EqualTo(PhysRangedDps));
+    }
+
     // ---- Kindled Flame
 
     [Test]
@@ -154,6 +177,32 @@ public class AmtPariPartyFinderAiTests
         var beside = new[] { one, other }.Select(role => stood.Where(at => at.Key != role).MinBy(at => Vector2.Distance(at.Value, stood[role])).Key).ToList();
         Assert.That(beside.Concat([one, other]).Distinct().Count(), Is.EqualTo(4));
         Assert.That(Vector2.Distance(stood[one], stood[other]), Is.GreaterThan(8f));
+    }
+
+    // A player who stands where the strats' document has them, the supports left and the DPS right, finds the party there: each side has
+    // one flame, the tank and the melee trading for it, and nobody is in both.
+    [Test]
+    public void BesideAPlayerToTheLeftOrRightTheyShareLeftAndRight([ValueSource(typeof(AmtPariScenarioTests), nameof(AmtPariScenarioTests.All))] PartyRole seat, [Range(0, 3)] int kindled)
+    {
+        foreach (var one in AmtPariScenarioTests.All)
+        foreach (var other in AmtPariScenarioTests.All.Where(role => role > one))
+        {
+            AmtPariState state = null!;
+            Dictionary<PartyRole, Vector2> stood = [];
+            var run = AmtPariHuman.Play(new AmtPariHumanPlay(kindled % 2, seat, AssHumanPace.Walking, 0.25f, LeftAndRight: true), 13 * kindled + (int)one, o =>
+            {
+                (o.Parts, o.Kindled, o.Flames[one], o.Flames[other]) = (AmtPariPart.CharmedFlight, kindled, AmtFlame.Marked, AmtFlame.Marked);
+            }, until: Into(AmtPariPart.CharmedFlight, 268.5f), look: p =>
+            {
+                if (!p.Crossed(Into(AmtPariPart.CharmedFlight, 266.3f))) return;
+                state = AmtPariScenarioTests.State(p);
+                stood = AmtPariScenarioTests.All.ToDictionary(role => role, role => p.Member(role)!.Position.Flat());
+            });
+            Assert.That(run.Passed, run.ToString);
+            var toTheRight = (-state.Kindled.Clear).RightOf();
+            var right = AmtPariScenarioTests.All.Where(role => Vector2.Dot(stood[role], toTheRight) > 0f).ToList();
+            Assert.That(right, Is.EquivalentTo(state.Flames.Contains(MainTank) == state.Flames.Contains(RegenHealer) ? new[] { MainTank, PhysRangedDps } : [MeleeDpsA, PhysRangedDps]), $"{one} and {other}");
+        }
     }
 
     // ---- helpers

@@ -118,8 +118,9 @@ public static class AmtPariConstants
         public const ushort ChainsOfPassionBeta = 4845;
         public const ushort BurningChains = 769;
 
-        // The sim's own: just struck by an attack two of which at once kill whoever isn't a tank.
+        // The sim's own: just struck by an attack two of which at once kill whoever isn't a tank, and for longer by one nobody was to be in.
         public const ushort JustStruck = SimOnlyStatus.First + 0;
+        public const ushort StruckHard = SimOnlyStatus.First + 1;
     }
 
     public static class StatusParam
