@@ -5,7 +5,10 @@ public static class TopP3Constants
 {
     public const uint OmegaP3 = 15717;                              // BNpcBase, ModelChara 3775, hitbox 12.5
     public const uint OmegaHelper = 9020;                           // BNpcBase, the invisible helper the casts come from
-    public const byte Weather = 79;                                 // UNVERIFIED
+    // UNVERIFIED: that these two ids are what the server sends. 79 is the dark floor of the opening and the Monitors, 176
+    // the purple beams that stand through Hello World.
+    public const byte Weather = 79;
+    public const byte HelloWorldWeather = 176;
     public const ushort Bgm = 950;                                  // From the Heavens (Orchestral Version)
 
     public static class P3ActionId

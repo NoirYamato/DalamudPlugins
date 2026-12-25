@@ -185,9 +185,22 @@ public class TopP3MonitorsLpduAiTests
             foreach (var (role, sign) in signs)
             {
                 Assert.That(marks[role].Sign, Is.EqualTo(sign), $"{role}'s sign");
-                Assert.That(marks[role].At, Is.EqualTo(19.5f).Within(0.05f), $"{role}'s mark time");
+                Assert.That(marks[role].At, Is.InRange(19.85f, 22.7f), $"{role}'s mark time");
             }
+            Assert.That(marks.OrderBy(m => m.Value.At).Select(m => m.Value.Sign), Is.EqualTo(new[]
+            {
+                Sign.Bind1, Sign.Bind2, Sign.Bind3, Sign.Attack1, Sign.Attack2, Sign.Attack3, Sign.Attack4, Sign.Attack5,
+            }), "one at a time, the monitors first");
         });
+    }
+
+    [Test]
+    public void EverySignComesOffOnceTheMonitorsHaveFired()
+    {
+        var signs = Signs(SlideshowMonitors, MainTank, Automarkers.On);
+
+        Assert.That(signs.Up(29.5f), Has.Count.EqualTo(8));
+        Assert.That(signs.Up(29.9f), Is.Empty);
     }
 
     [Test]
@@ -207,14 +220,17 @@ public class TopP3MonitorsLpduAiTests
         }
     }
 
-    // The sign each member was marked with, and when; rows with no target are the clears.
+    // The sign each member was marked with, and when.
     private static Dictionary<PartyRole, (Sign Sign, float At)> Marks(PartyRole[] monitors, PartyRole player, Automarkers markers)
+        => Signs(monitors, player, markers).Placements().ToDictionary(p => p.Seat, p => (p.Sign, p.At));
+
+    private static SignLog Signs(PartyRole[] monitors, PartyRole player, Automarkers markers)
     {
-        var marks = new Dictionary<PartyRole, (Sign, float)>();
+        SignLog? signs = null;
         var run = ScenarioRun.Execute(typeof(TopP3MonitorsScenario), LpduStrat, Random.Shared.Next(), new ScenarioRunOptions
         {
             PlayerRole = player,
-            StopAt = 20.5f,
+            StopAt = 30.2f,
             Overrides = o =>
             {
                 var overrides = (TopP3MonitorsStateOverrides)o;
@@ -223,16 +239,12 @@ public class TopP3MonitorsLpduAiTests
             },
             Probe = p =>
             {
-                if (!p.Crossed(20.4f)) return;
-                var roleById = PerRole.All.ToDictionary(r => p.Member(r)!.GameObjectId.ObjectId.ToString("X8"), r => r);
-                foreach (var row in p.Fake.Timeline.Rows.Where(r => r["kind"] == "ac_target" && r["id"] == "0x1F6" && r["target"] != ""))
-                    marks[roleById[row["target"]]] = ((Sign)Convert.ToUInt32(row["p"].Split(',')[0], 16),
-                                                     float.Parse(row["t"], CultureInfo.InvariantCulture));
+                if (p.Crossed(30f)) signs = SignLog.Read(p.Fake.Timeline.Rows, SignLog.SeatsOf(p.World));
             },
         });
 
         Assert.That(run.Passed, run.ToString);
-        return marks;
+        return signs!;
     }
 
     private static Dictionary<PartyRole, Vector2> SpotsBeforeTheMonitorsFire(int seed, Automarkers markers)

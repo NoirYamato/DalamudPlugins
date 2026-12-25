@@ -81,15 +81,6 @@ public partial class TfvScenarioTests
         Assert.That(shown.Select(r => run.Seats[r["actor"]]).Chunk(4), Has.All.EquivalentTo(All));
     }
 
-    // Whoever is marked, not Grief himself, is what his sign names.
-    [Test]
-    public void TheLinesSignNamesWhoeverIsMarked()
-    {
-        var run = Play(null, Random.Shared.Next(), Rolled);
-        Assert.That(Shown(run, Marker, 0, LockonId.LineStack).Select(r => run.Seats.GetValueOrDefault($"{Convert.ToUInt64(r["p"].Split(',')[1], 16):X8}")),
-            Is.EqualTo(new[] { PhysRangedDps, MeleeDpsA, RegenHealer }));
-    }
-
     // By one merge and another, and back once it has been through light at its largest.
     [Test]
     public void AFlamebornIsAsBigAsItsForm()

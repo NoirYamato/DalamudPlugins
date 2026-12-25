@@ -155,25 +155,35 @@ internal static class Ui
     }
 
     // The segment clicked, or null. `hovered` is the one the mouse is over.
-    // One with a refusal is dimmed and can't be clicked.
+    // One with a refusal is dimmed and can't be clicked. Each is an item of its own, for a controller to step through, and
+    // the row is the last item after them.
     public static int? Segments(string id, IReadOnlyList<string> labels, int current, float[] widths, out int hovered, float height = ControlHeight,
         IReadOnlyList<string?>? refusals = null)
     {
         var inset = Px(2f);
         var size = new Vector2(widths.Sum() + inset * 2f, Px(height));
-        var clicked = ImGui.InvisibleButton(id, size);
-        var item = Ui.LastId;
-        Vector2 min = ImGui.GetItemRectMin(), max = ImGui.GetItemRectMax();
-        var mouse = ImGui.GetIO().MousePos.X;
+        var item = ImGui.GetID(id);
+        var min = ImGui.GetCursorScreenPos();
+        var max = min + size;
+        int? clicked = null;
         hovered = -1;
+        var lights = -1;
         float edge = min.X + inset, left = edge;
-        var over = ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled);
+        ImGui.BeginGroup();
+        ImGui.PushID(id);
         for (var i = 0; i < widths.Length; i++)
         {
-            if (over && (mouse >= edge || i == 0) && (mouse < edge + widths[i] || i == widths.Length - 1)) hovered = i;
+            float from = i == 0 ? min.X : edge, to = i == widths.Length - 1 ? max.X : edge + widths[i];
+            ImGui.SetCursorScreenPos(new Vector2(from, min.Y));
+            if (ImGui.InvisibleButton($"{i}", new Vector2(to - from, size.Y))) clicked = i;
+            if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) hovered = i;
+            if (ImGui.IsItemHovered()) lights = i;
             if (i == current) left = edge;
             edge += widths[i];
         }
+        ImGui.PopID();
+        ImGui.EndGroup();
+        ImGuiP.SetLastItemData(item, ImGuiP.GetItemFlags(), ImGuiP.GetItemStatusFlags(), new ImRect(min, max));
         Paint.Box(min, max, Fill.Alpha(0.75f), Px(8f));
         Paint.Rim(min, max, Px(8f), 0.3f);
         if (current >= 0 && current < widths.Length)
@@ -189,7 +199,7 @@ internal static class Ui
         for (var i = 0; i < widths.Length; i++)
         {
             var picked = i == current;
-            var lit = Motion.Ease(item + (uint)i + 1u, picked || (i == hovered && ImGui.IsItemHovered()));
+            var lit = Motion.Ease(item + (uint)i + 1u, picked || i == lights);
             var center = new Vector2(edge + widths[i] / 2f, (min.Y + max.Y) / 2f);
             Paint.TextCentered(picked ? Fonts.StrongCaption : Fonts.Caption, center, Words(labels[i]),
                 refusals?[i] is not null && !picked ? Tertiary : Mix(Secondary, Text, lit));
@@ -197,7 +207,7 @@ internal static class Ui
                 Paint.Line(new Vector2(edge, min.Y + Px(8f)), new Vector2(edge, max.Y - Px(8f)), Hairline);
             edge += widths[i];
         }
-        return clicked && hovered >= 0 && refusals?[hovered] is null ? hovered : null;
+        return clicked is { } one && refusals?[one] is null ? one : null;
     }
 
     // ---- Pick -----------------------------------------------------------------------------------------------------

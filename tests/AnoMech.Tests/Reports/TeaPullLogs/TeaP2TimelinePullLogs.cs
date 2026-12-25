@@ -14,6 +14,9 @@ internal sealed class TeaP2TimelinePullLogs : ITeaPullLogMeasures
     // A spawn reaches the client 0.1 to 0.45 s after the server makes it, and its add line is the client's.
     private const double AppearsUpTo = 0.55, AppearsFrom = -0.15;
 
+    // What fades is off the client this long after its fade begins.
+    internal const double GoneAfterItsFade = 0.5;
+
     // A row: the event's key in Events, the part and call of the line that plays it, the occurrence of that call in the
     // scenario, what comes after the line's literal and where that is kept, and whether the pulls show it as an actor or
     // an object appearing. A row timed From another event is held to its time after that event in each pull; a Pick is
@@ -106,7 +109,13 @@ internal sealed class TeaP2TimelinePullLogs : ITeaPullLogMeasures
         new("Propeller Wind ability 1", "Propeller Wind goes off", Parts.Verdict, "PropellerWind", Plus: 6, Note: ", the sheet's 6 s after the cast"),
         new("Gavel cast 1", "Gavel, cast", Parts.Verdict, "Gavel"),
         new("Gavel ability 1", "Gavel goes out", Parts.Verdict, "Gavel", Plus: 5, Note: ", the sheet's 5 s after the cast"),
-        new("Gavel clears 1", "Gavel's clearing: the gaol and the tornado standing leave", Parts.Verdict, "Gavel", Plus: 5 + P2Duration.GavelClearsAfter,
+        new("gaol leaves 1", "The gaol and the tornado standing leave after Propeller Wind", Parts.Verdict, "PropellerWind",
+            Plus: 6 + P2Duration.GelidGaolFadesAfterTheWind + GoneAfterItsFade,
+            Note: $", {P2Duration.GelidGaolFadesAfterTheWind} s after it goes off and a fade of {GoneAfterItsFade} s", Constant: "float GelidGaolFadesAfterTheWind =")
+        {
+            From = "Propeller Wind ability 1", FromPlus = 6,
+        },
+        new("Gavel clears 1", "Gavel's clearing: every Final Judgment comes off", Parts.Verdict, "Gavel", Plus: 5 + P2Duration.GavelClearsAfter,
             Note: $", {P2Duration.GavelClearsAfter} s after it goes out", Constant: "float GavelClearsAfter =")
         {
             From = "Gavel ability 1", FromPlus = 5,
@@ -230,13 +239,18 @@ internal sealed class TeaP2TimelinePullLogs : ITeaPullLogMeasures
         Number("shield appears", fight.Appearing(P2BNpcBaseId.PlasmaShield).Select(c => c.Time).Take(1));
         Number("Propeller Wind cast", Starts(P2ActionId.PropellerWind));
         Number("Propeller Wind ability", Hits(P2ActionId.PropellerWind));
+        if (Hits(P2ActionId.PropellerWind).Cast<DateTimeOffset?>().FirstOrDefault() is { } wind)
+        {
+            var left = fight.Appearing(P2BNpcBaseId.GelidGaol).Select(c => c.Actor).Concat(fight.Tornadoes.Select(t => t.Actor))
+                            .Select(actor => fight.LeftAt(actor, wind)).OfType<DateTimeOffset>().Where(t => PullLog.Seconds(wind, t) < 8).ToList();
+            if (left.Count > 0) Number("gaol leaves", [left.Min()]);
+        }
         Number("Gavel cast", Starts(P2ActionId.Gavel));
         Number("Gavel ability", Hits(P2ActionId.Gavel));
         if (Hits(P2ActionId.Gavel).Cast<DateTimeOffset?>().FirstOrDefault() is { } gavel)
         {
-            var cleared = fight.Appearing(P2BNpcBaseId.GelidGaol).Select(c => c.Actor).Concat(fight.Tornadoes.Select(t => t.Actor))
-                               .Select(actor => fight.LeftAt(actor, gavel)).OfType<DateTimeOffset>().Where(t => PullLog.Seconds(gavel, t) < 6).ToList();
-            if (cleared.Count > 0) Number("Gavel clears", [cleared.Min()]);
+            Number("Gavel clears", fight.Losses(TeaP2LogIds.Judgments).Where(s => PullLog.Seconds(gavel, s.Time) is > 0 and < 6 && pull.IsAlive(s.Target, s.Time))
+                                        .Select(s => s.Time).Order().Take(1));
         }
         Number("Double Rocket Punch cast", Starts(P2ActionId.DoubleRocketPunch));
         Number("Double Rocket Punch lands", Hits(P2ActionId.DoubleRocketPunch));

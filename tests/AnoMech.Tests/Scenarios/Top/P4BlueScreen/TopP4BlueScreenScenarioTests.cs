@@ -17,13 +17,14 @@ namespace AnoMech.Tests;
 // rows stand on their 13.5 y quickmarch spots at each aim, and the west light party (MT R1 H1 M1) stacks at
 // (-4.97, 12.01) in sets 1 and 3, the east one mirrored (x east, z south).
 //
-//   3.0   Omega's Wave Cannon cast (5 s). 5.6 / 15.7 / 25.94: the markers.
-//   8.0 / 18.28 / 28.53   aims: a repeat line starts down every player's line (snapshot 5 s later); its orange
-//                         line only flashes, 4.4-4.8 s in. Aims 2 and 3 land with Omega's 32534 and 31619.
-//   8.6 / 18.82 / 29.06   the beams, each toward where its player stands as it fires; the repeats keep the aim's
-//                         lines. 13.6 / 23.71 / 33.96: the line stacks.
-//   11.0  Wave Repeater (hits at 15.7, r < 6); rings 18.1 (6-12), 20.1 (12-18), 22.1 (18-24).
-//   28.53 Wave Repeater (hits at 33.23); rings 35.65, 37.7, 39.75. The run ends after the last ring.
+//   3.0   Omega shuts down; 10.1 he is back. TopP4BlueScreenRebootTests has both, the melee limit break and the end.
+//   19.5  Omega's Wave Cannon cast (5 s). 22.1 / 32.2 / 42.44: the markers.
+//   24.5 / 34.78 / 45.03   aims: a repeat line starts down every player's line (snapshot 5 s later); its orange
+//                          line only flashes, 4.4-4.8 s in. Aims 2 and 3 land with Omega's 32534 and 31619.
+//   25.1 / 35.32 / 45.56   the beams, each toward where its player stands as it fires; the repeats keep the aim's
+//                          lines. 30.1 / 40.21 / 50.46: the line stacks.
+//   27.5  Wave Repeater (hits at 32.2, r < 6); rings 34.6 (6-12), 36.6 (12-18), 38.6 (18-24).
+//   45.03 Wave Repeater (hits at 49.73); rings 52.15, 54.2, 56.25. 57.1 Blue Screen.
 public class TopP4BlueScreenScenarioTests
 {
     private static NegativeRun<TopP4BlueScreenScenario> BlueScreen(PartyRole player, PartyRole[][]? markers = null)
@@ -36,7 +37,7 @@ public class TopP4BlueScreenScenarioTests
     [Test]
     public void TwoPlayersOnOneLineBothDieToTheBeams()
         => BlueScreen(MainTank)
-            .TeleportAt(7.5f, to: new(-13.5f, -1f))
+            .TeleportAt(24f, to: new(-13.5f, -1f))
             .ShouldKill(P4ActionId.WaveCannonBeam, MainTank, PhysRangedDps);
 
     // MT leaves its line between the aim and the beams for a spot 1 y from R1: MT's beam follows MT, so each is in
@@ -44,7 +45,7 @@ public class TopP4BlueScreenScenarioTests
     [Test]
     public void ABeamFollowsItsPlayerIntoAnotherPlayersLine()
         => BlueScreen(MainTank)
-            .TeleportAt(8.2f, to: new(-13.5f, -1f))
+            .TeleportAt(24.7f, to: new(-13.5f, -1f))
             .ShouldKill(P4ActionId.WaveCannonBeam, MainTank, PhysRangedDps);
 
     // MT stands 1 y from R1 at the aim, then leaves for a spot no line covers before the beams, and joins its stack:
@@ -53,19 +54,19 @@ public class TopP4BlueScreenScenarioTests
     [Test]
     public void ABeamFollowsItsPlayerOutOfAnotherPlayersLine()
     {
-        var run = Run(MainTank, SplitMarkers, stopAt: 14.5f,
-                      new Takeover(7.5f, new Vector2(-13.5f, -1f)),
-                      new Takeover(8.2f, OutOfEveryLineNorth),
-                      new Takeover(9f, OuterStackWest));
+        var run = Run(MainTank, SplitMarkers, stopAt: 31f,
+                      new Takeover(24f, new Vector2(-13.5f, -1f)),
+                      new Takeover(24.7f, OutOfEveryLineNorth),
+                      new Takeover(25.5f, OuterStackWest));
 
         Assert.That(run.Passed, run.ToString);
     }
 
     // M1's line and the west line stack overlap near Omega: MT waits there, in M1's repeat line but still in its
     // own stack. A repeat kills at its snapshot but shows the death a second later, after the stack.
-    [TestCase(12.5f)]
-    [TestCase(22.5f)]
-    [TestCase(32.5f)]
+    [TestCase(29f)]
+    [TestCase(39f)]
+    [TestCase(49f)]
     public void StandingInARepeatLineKills(float at)
         => BlueScreen(MainTank)
             .TeleportAt(at, to: InMeleesRepeatLineAndTheWestStack)
@@ -78,26 +79,26 @@ public class TopP4BlueScreenScenarioTests
     [Test]
     public void StandingInBothLineStacksKills()
         => BlueScreen(MeleeDpsA)
-            .TeleportAt(13.2f, to: new(0, 3))
+            .TeleportAt(29.7f, to: new(0, 3))
             .ShouldKill(P4ActionId.LineStack, MeleeDpsA);
 
     [Test]
     public void ALineStackOfThreeKillsAllThree()
         => BlueScreen(MeleeDpsA)
-            .TeleportAt(13.2f, to: new(0, -8))
+            .TeleportAt(29.7f, to: new(0, -8))
             .ShouldKill(P4ActionId.LineStack, MainTank, PhysRangedDps, RegenHealer);
 
     [Test]
     public void AMarkedPlayerAloneDies()
         => BlueScreen(PhysRangedDps)
-            .TeleportAt(13.2f, to: new(-13.5f, 0))
+            .TeleportAt(29.7f, to: new(-13.5f, 0))
             .ShouldKill(P4ActionId.LineStack, PhysRangedDps);
 
     [Test]
     public void ATankMayTakeALineStackAlone()
     {
-        var run = Run(MainTank, [[MainTank, CasterDps], [RegenHealer, ShieldHealer], [MeleeDpsA, MeleeDpsB]], stopAt: 14.5f,
-                      new Takeover(13.2f, OutOfEveryLineNorth));
+        var run = Run(MainTank, [[MainTank, CasterDps], [RegenHealer, ShieldHealer], [MeleeDpsA, MeleeDpsB]], stopAt: 31f,
+                      new Takeover(29.7f, OutOfEveryLineNorth));
 
         Assert.That(run.Passed, run.ToString);
     }
@@ -106,32 +107,32 @@ public class TopP4BlueScreenScenarioTests
     [Test]
     public void BothTanksMayShareALineStack()
         => BlueScreen(MainTank, [[MainTank, CasterDps], [RegenHealer, ShieldHealer], [MeleeDpsA, MeleeDpsB]])
-            .TeleportAt(13.2f, to: OutOfEveryLineNorth)
-            .MoveBotAt(13.2f, OffTank, to: OutOfEveryLineNorth + new Vector2(0.6f, 0))
+            .TeleportAt(29.7f, to: OutOfEveryLineNorth)
+            .MoveBotAt(29.7f, OffTank, to: OutOfEveryLineNorth + new Vector2(0.6f, 0))
             .ShouldKill(P4ActionId.LineStack, CasterDps, ShieldHealer, MeleeDpsB);
 
     // H2 joins the west line, which then holds five; R2 and M2 step out of the east one, leaving OT alone in it.
     [Test]
     public void FiveInALineStackAndATankAloneSurvive()
     {
-        var run = Run(ShieldHealer, [[PhysRangedDps, OffTank], [RegenHealer, ShieldHealer], [MeleeDpsA, MeleeDpsB]], stopAt: 14.5f,
-                      new Takeover(13.2f, OuterStackWest),
-                      new Takeover(13.2f, OutOfEveryLineNorth, Bot: CasterDps),
-                      new Takeover(13.2f, OutOfEveryLineNorth + new Vector2(1f, 0), Bot: MeleeDpsB));
+        var run = Run(ShieldHealer, [[PhysRangedDps, OffTank], [RegenHealer, ShieldHealer], [MeleeDpsA, MeleeDpsB]], stopAt: 31f,
+                      new Takeover(29.7f, OuterStackWest),
+                      new Takeover(29.7f, OutOfEveryLineNorth, Bot: CasterDps),
+                      new Takeover(29.7f, OutOfEveryLineNorth + new Vector2(1f, 0), Bot: MeleeDpsB));
 
         Assert.That(run.Passed, run.ToString);
     }
 
     // Ring 1's spot is north of Omega, clear of every line. The third line stack lands before ring 5's death shows,
     // so MT holds a set 3 marker there and takes its stack alone, as a tank may.
-    [TestCase(15.0f, -5.5f, P3ActionId.WaveRepeater)]
-    [TestCase(17.5f, 9f, P3ActionId.WaveRepeaterRing2)]
-    [TestCase(19.5f, 15f, P3ActionId.WaveRepeaterRing3)]
-    [TestCase(21.5f, 19f, P3ActionId.WaveRepeaterRing4)]
-    [TestCase(32.0f, -5.5f, P3ActionId.WaveRepeater)]
-    [TestCase(34.5f, 9f, P3ActionId.WaveRepeaterRing2)]
-    [TestCase(36.5f, 15f, P3ActionId.WaveRepeaterRing3)]
-    [TestCase(38.5f, 19f, P3ActionId.WaveRepeaterRing4)]
+    [TestCase(31.5f, -5.5f, P3ActionId.WaveRepeater)]
+    [TestCase(34f, 9f, P3ActionId.WaveRepeaterRing2)]
+    [TestCase(36f, 15f, P3ActionId.WaveRepeaterRing3)]
+    [TestCase(38f, 19f, P3ActionId.WaveRepeaterRing4)]
+    [TestCase(48.5f, -5.5f, P3ActionId.WaveRepeater)]
+    [TestCase(51f, 9f, P3ActionId.WaveRepeaterRing2)]
+    [TestCase(53f, 15f, P3ActionId.WaveRepeaterRing3)]
+    [TestCase(55f, 19f, P3ActionId.WaveRepeaterRing4)]
     public void StandingInARingsBandAsItLandsKills(float at, float z, uint ring)
         => BlueScreen(MainTank, [[PhysRangedDps, CasterDps], [RegenHealer, ShieldHealer], [MainTank, CasterDps]])
             .TeleportAt(at, to: new(0, z))
@@ -140,7 +141,7 @@ public class TopP4BlueScreenScenarioTests
     [Test]
     public void LeavingTheArenaKills()
         => BlueScreen(MainTank)
-            .TeleportAt(2f, to: new(0, 21))
+            .TeleportAt(18.5f, to: new(0, 21))
             .ShouldKill(TheEnvironment, MainTank);
 
     // MT stands 1 y from R1 at the aim, then leaves the arena behind R1 before the beams. A beam down the line
@@ -149,9 +150,9 @@ public class TopP4BlueScreenScenarioTests
     [Test]
     public void APlayerWhoDiedSinceTheAimFiresNoBeam()
     {
-        var run = Run(MainTank, SplitMarkers, stopAt: 10f,
-                      new Takeover(7.5f, new Vector2(-13.5f, -1f)),
-                      new Takeover(8.2f, new Vector2(-21f, 0f)));
+        var run = Run(MainTank, SplitMarkers, stopAt: 26.5f,
+                      new Takeover(24f, new Vector2(-13.5f, -1f)),
+                      new Takeover(24.7f, new Vector2(-21f, 0f)));
 
         Assert.That(run.Failure, Is.Null, run.ToString);
         Assert.That(run.Deaths.Select(d => (d.Role, d.ActionId)),
@@ -163,19 +164,19 @@ public class TopP4BlueScreenScenarioTests
     [Test]
     public void AMarkedPlayerWhoDiedFiresNoLineStack()
     {
-        var run = Run(PhysRangedDps, SplitMarkers, stopAt: 15f, new Takeover(12.5f, new Vector2(-5f, 21f)));
+        var run = Run(PhysRangedDps, SplitMarkers, stopAt: 31.5f, new Takeover(29f, new Vector2(-5f, 21f)));
 
         Assert.That(run.Failure, Is.Null, run.ToString);
         Assert.That(run.Deaths.Select(d => (d.Role, d.ActionId)),
                     Is.EqualTo(new[] { (PhysRangedDps, (uint?)TheEnvironment) }), run.ToString);
     }
 
-    [TestCase(7.5f, -13.5f, -1f, MainTank, "two Wave Cannon beams")]
-    [TestCase(12.5f, -3.89f, 5.82f, MainTank, "repeated Wave Cannon")]
-    [TestCase(13.2f, 0f, 3f, MainTank, "both line stacks")]
-    [TestCase(13.2f, 0f, -8f, MeleeDpsA, "only 3 players")]
-    [TestCase(13.2f, -13.5f, 0f, PhysRangedDps, "only 1 player")]
-    [TestCase(17.5f, 0f, 9f, MainTank, "stay outside 12 y")]
+    [TestCase(24f, -13.5f, -1f, MainTank, "two Wave Cannon beams")]
+    [TestCase(29f, -3.89f, 5.82f, MainTank, "repeated Wave Cannon")]
+    [TestCase(29.7f, 0f, 3f, MainTank, "both line stacks")]
+    [TestCase(29.7f, 0f, -8f, MeleeDpsA, "only 3 players")]
+    [TestCase(29.7f, -13.5f, 0f, PhysRangedDps, "only 1 player")]
+    [TestCase(34f, 0f, 9f, MainTank, "stay outside 12 y")]
     public void EveryDeathSaysWhy(float at, float x, float z, PartyRole player, string because)
     {
         var run = Run(player, SplitMarkers, stopAt: null, new Takeover(at, new Vector2(x, z)));
@@ -190,7 +191,7 @@ public class TopP4BlueScreenScenarioTests
         PartyRole[][] sets = [[MainTank, PhysRangedDps], [CasterDps, MeleeDpsB], [RegenHealer, OffTank]];
         var markers = Markers(MainTank, o => Pin(o, sets));
 
-        Assert.That(markers.Keys, Is.EqualTo(new[] { 5.6f, 15.7f, 25.94f }).Within(0.1f));
+        Assert.That(markers.Keys, Is.EqualTo(new[] { 22.1f, 32.2f, 42.44f }).Within(0.1f));
         Assert.Multiple(() =>
         {
             for (var set = 0; set < 3; set++)
@@ -261,26 +262,25 @@ public class TopP4BlueScreenScenarioTests
         var rows = timeline!.Rows;
         Assert.Multiple(() =>
         {
-            Assert.That(Times(rows, "cast", P4ActionId.WaveCannonCast, actor: omega), Is.EqualTo(new[] { 3.0f }).Within(0.05f), "Omega's cast");
-            Assert.That(Times(rows, "cast", P4ActionId.WaveCannonRepeat), Is.EqualTo(Eight(8.0f, 18.28f, 28.53f)).Within(0.05f), "aims");
-            Assert.That(Times(rows, "ability", P4ActionId.WaveCannonBeam), Is.EqualTo(Eight(8.6f, 18.82f, 29.06f)).Within(0.05f), "beams");
-            Assert.That(Times(rows, "ability", P4ActionId.WaveCannonRepeat), Is.EqualTo(Eight(13.3f, 23.58f, 33.83f)).Within(0.05f), "repeats");
-            Assert.That(Times(rows, "ability", P4ActionId.LineStack), Is.EqualTo(new[] { 13.6f, 13.6f, 23.71f, 23.71f, 33.96f, 33.96f }).Within(0.05f), "line stacks");
-            Assert.That(Times(rows, "cast", P3ActionId.WaveRepeater), Is.EqualTo(new[] { 11.0f, 28.53f }).Within(0.05f), "Wave Repeater casts");
-            Assert.That(Times(rows, "ability", P3ActionId.WaveRepeater), Is.EqualTo(new[] { 16.0f, 33.53f }).Within(0.05f), "ring 1");
-            Assert.That(Times(rows, "ability", P3ActionId.WaveRepeaterRing2), Is.EqualTo(new[] { 18.1f, 35.65f }).Within(0.05f), "ring 2");
-            Assert.That(Times(rows, "ability", P3ActionId.WaveRepeaterRing3), Is.EqualTo(new[] { 20.1f, 37.7f }).Within(0.05f), "ring 3");
-            Assert.That(Times(rows, "ability", P3ActionId.WaveRepeaterRing4), Is.EqualTo(new[] { 22.1f, 39.75f }).Within(0.05f), "ring 4");
-            var visuals = rows.Where(r => r["kind"] == "ability" && r["actor"] == omega && r["id"] != $"{P4ActionId.WaveCannonCast}").ToList();
+            Assert.That(Times(rows, "cast", P4ActionId.WaveCannonCast, actor: omega), Is.EqualTo(new[] { 19.5f }).Within(0.05f), "Omega's cast");
+            Assert.That(Times(rows, "cast", P4ActionId.WaveCannonRepeat), Is.EqualTo(Eight(24.5f, 34.78f, 45.03f)).Within(0.05f), "aims");
+            Assert.That(Times(rows, "ability", P4ActionId.WaveCannonBeam), Is.EqualTo(Eight(25.1f, 35.32f, 45.56f)).Within(0.05f), "beams");
+            Assert.That(Times(rows, "ability", P4ActionId.WaveCannonRepeat), Is.EqualTo(Eight(29.8f, 40.08f, 50.33f)).Within(0.05f), "repeats");
+            Assert.That(Times(rows, "ability", P4ActionId.LineStack), Is.EqualTo(new[] { 30.1f, 30.1f, 40.21f, 40.21f, 50.46f, 50.46f }).Within(0.05f), "line stacks");
+            Assert.That(Times(rows, "cast", P3ActionId.WaveRepeater), Is.EqualTo(new[] { 27.5f, 45.03f }).Within(0.05f), "Wave Repeater casts");
+            Assert.That(Times(rows, "ability", P3ActionId.WaveRepeater), Is.EqualTo(new[] { 32.5f, 50.03f }).Within(0.05f), "ring 1");
+            Assert.That(Times(rows, "ability", P3ActionId.WaveRepeaterRing2), Is.EqualTo(new[] { 34.6f, 52.15f }).Within(0.05f), "ring 2");
+            Assert.That(Times(rows, "ability", P3ActionId.WaveRepeaterRing3), Is.EqualTo(new[] { 36.6f, 54.2f }).Within(0.05f), "ring 3");
+            Assert.That(Times(rows, "ability", P3ActionId.WaveRepeaterRing4), Is.EqualTo(new[] { 38.6f, 56.25f }).Within(0.05f), "ring 4");
+            var visuals = rows.Where(r => r["kind"] == "ability" && r["actor"] == omega && r["id"] != $"{P4ActionId.WaveCannonCast}"
+                                              && Time(r) is > 19.5f and < 57f).ToList();
             Assert.That(visuals.Select(r => r["id"]), Is.EqualTo(new[]
             {
                 $"{P4ActionId.WaveCannonVisual}", $"{P4ActionId.WaveCannonVisual}", $"{P4ActionId.WaveCannonVisual2}",
                 $"{P4ActionId.WaveCannonVisual3}", $"{P4ActionId.WaveCannonVisual4}",
             }), "Omega's visuals");
-            Assert.That(visuals.Select(Time), Is.EqualTo(new[] { 13.3f, 18.28f, 23.4f, 28.53f, 33.65f }).Within(0.05f),
+            Assert.That(visuals.Select(Time), Is.EqualTo(new[] { 29.8f, 34.78f, 39.9f, 45.03f, 50.15f }).Within(0.05f),
                         "Omega's visuals, aims 2 and 3 with theirs");
-            Assert.That(rows.Where(r => r["kind"] is "ability" or "cast").Select(Time).Max(), Is.EqualTo(39.75f).Within(0.05f),
-                        "nothing is cast after the last ring");
         });
     }
 
@@ -293,11 +293,11 @@ public class TopP4BlueScreenScenarioTests
         var run = ScenarioRun.Execute(typeof(TopP4BlueScreenScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
         {
             PlayerRole = MainTank,
-            StopAt = 8.2f,
+            StopAt = 24.7f,
             Overrides = o => Pin((TopP4BlueScreenStateOverrides)o, SplitMarkers),
             Probe = p =>
             {
-                if (!p.Crossed(8.05f)) return;
+                if (!p.Crossed(24.55f)) return;
                 players.AddRange(PerRole.All.Select(r => Bearing(Flat(p.Member(r)!.Position))).Order());
                 bearings.AddRange(p.Fake.Timeline.Rows
                                    .Where(r => r["kind"] == "cast" && r["id"] == $"{P4ActionId.WaveCannonRepeat}")
@@ -327,7 +327,7 @@ public class TopP4BlueScreenScenarioTests
         var rows = timeline!.Rows;
         Assert.Multiple(() =>
         {
-            foreach (var aim in new[] { 8.0f, 18.28f, 28.53f })
+            foreach (var aim in new[] { 24.5f, 34.78f, 45.03f })
             {
                 var casts = rows.Where(r => r["kind"] == "cast" && r["id"] == $"{P4ActionId.WaveCannonRepeat}" && MathF.Abs(Time(r) - aim) < 0.5f).ToList();
                 Assert.That(casts, Has.Count.EqualTo(8), $"repeat casts at {aim}");
@@ -380,11 +380,11 @@ public class TopP4BlueScreenScenarioTests
         var run = ScenarioRun.Execute(typeof(TopP4BlueScreenScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
         {
             PlayerRole = player,
-            StopAt = 26.3f,
+            StopAt = 42.8f,
             Overrides = o => overrides((TopP4BlueScreenStateOverrides)o),
             Probe = p =>
             {
-                if (!p.Crossed(26.2f)) return;
+                if (!p.Crossed(42.7f)) return;
                 foreach (var role in PerRole.All)
                     roleById[p.Member(role)!.GameObjectId.ObjectId.ToString("X8")] = role;
                 rows.AddRange(p.Fake.Timeline.Rows.Where(r => r["kind"] == "ability" && r["id"] == $"{P4ActionId.StackMarker}"));

@@ -92,7 +92,6 @@ public sealed class TopP3IntermissionScenario : IScenario
         // Omega shows as P2's two Omegas finish merging into him.
         world.Events.Add(15.35f, () => omega?.PlayActionTimeline(P3TimelineId.OmegaShow));
         world.Events.Add(15.4f, () => WarpIn(state.SecondSetBearings));
-        // UNVERIFIED: whether the instant rings show anything when an invisible helper casts them.
         world.Events.Add(16.4f, () => firstWaveHelper?.Cast(Actions.WaveRepeaterRing2));
         world.Events.Add(17.4f, () => secondWaveHelper?.Cast(Actions.WaveRepeater, Vector3.Zero));
         world.Events.Add(18.3f, () => world.Map.BattleTalk(BNpcNameId.OmegaMerging, P3BattleTalkId.Blips, P3BattleTalkId.FirstThreeDurationMs));

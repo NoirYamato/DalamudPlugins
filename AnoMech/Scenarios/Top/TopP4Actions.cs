@@ -11,15 +11,26 @@ namespace AnoMech.Scenarios.Top;
 // ring kill on their own.
 public static class TopP4Actions
 {
+    private const float ShotLock = 1.1f;
+    private const float RingLock = 2.1f;
+
     // The scenario decides who the beams and the line stacks kill. A beam's Magic Vulnerability Up is left out:
     // its id and duration are unknown.
-    public static readonly EnemyAction WaveCannonBeam = new(P4ActionId.WaveCannonBeam) { Effects = [Damage()] };
+    public static readonly EnemyAction WaveCannonBeam = new(P4ActionId.WaveCannonBeam)
+    {
+        Cast = new() { AnimationLock = ShotLock },
+        Effects = [Damage()],
+    };
 
-    public static readonly EnemyAction LineStack = new(P4ActionId.LineStack) { Effects = [Damage()] };
+    public static readonly EnemyAction LineStack = new(P4ActionId.LineStack)
+    {
+        Cast = new() { AnimationLock = ShotLock },
+        Effects = [Damage()],
+    };
 
     public static readonly EnemyAction WaveCannonRepeat = new(P4ActionId.WaveCannonRepeat)
     {
-        Cast = new() { OmenDelay = P4Duration.RepeatOmenDelay },
+        Cast = new() { OmenDelay = P4Duration.RepeatOmenDelay, AnimationLock = ShotLock },
         Effects = [Damage(Lethal)],
         DeathExplanation = "Hit by the repeated Wave Cannon: it fires again down the lines aimed at everyone just before the beams",
     };
@@ -27,6 +38,7 @@ public static class TopP4Actions
     // The same rings as the P3 intermission, but P4 dodges them by stepping in, not out to the wall.
     public static readonly EnemyAction WaveRepeater = new(P3ActionId.WaveRepeater)
     {
+        Cast = new() { AnimationLock = RingLock },
         Effects = [Damage(Lethal)],
         DeathExplanation = "Hit by Wave Repeater in the middle",
     };
@@ -40,8 +52,14 @@ public static class TopP4Actions
     public static readonly EnemyAction WaveRepeaterRing4 = WaveRepeaterRing(P3ActionId.WaveRepeaterRing4, P3Geometry.WaveRepeaterInner4,
         "Hit by Wave Repeater's fourth ring (18-24 y): stay inside 18 y");
 
+    public static readonly EnemyAction BlueScreen = new(P4ActionId.BlueScreen) { Cast = new() { AnimationLock = 2.1f } };
+
+    // The scenario decides whom it kills.
+    public static readonly EnemyAction BlueScreenHit = new(P4ActionId.BlueScreenHit) { Effects = [Damage()] };
+
     private static EnemyAction WaveRepeaterRing(uint actionId, float innerRadius, string deathExplanation) => new(actionId)
     {
+        Cast = new() { AnimationLock = RingLock },
         Area = new() { Size = innerRadius },
         Effects = [Damage(Lethal)],
         DeathExplanation = deathExplanation,

@@ -106,6 +106,7 @@ public sealed class TopP3HelloWorldScenario : IScenario
         world.Events.Add(8f, () => TurnSmellsIntoBugs(firstResolve: 29.1f));
         // Each set's tethers show once its pairs' code smells have 20s left.
         world.Events.Add(8f, () => ShowTethers(1));
+        world.Events.Add(8.7f, () => world.Map.SetWeather(HelloWorldWeather));
         world.Events.Add(19.1f, () => StartSet(1));
         world.Events.Add(28f, () => StartRegressions(1));
         world.Events.Add(29f, () => ShowTethers(2));
@@ -125,6 +126,7 @@ public sealed class TopP3HelloWorldScenario : IScenario
         world.Events.Add(92.5f, () => ResolveSet(nextResolve: 113.55f));
         world.Events.Add(105.55f, () => omega?.Cast(Actions.CriticalError));
         world.Events.Add(113.55f, ResolveCriticalError);
+        world.Events.Add(115.3f, () => world.Map.SetWeather(Weather));
     }
 
     public void Tick(float delta, float elapsed)

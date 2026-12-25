@@ -16,8 +16,8 @@ namespace AnoMech.Scenarios.Top.P5RunDynamis;
 
 // The whole phase on the phase's clock, from Omega-M's arrival: Delta, Sigma and Omega, each played by its own scenario
 // on the run's one Omega and rolled from a fork of its own, so a later start rolls as a whole run does. Between them
-// come what the three leave out, Omega's Solar Rays and its swings; each part carries on the Quickening Dynamis the
-// part before left.
+// come what the three leave out, Omega's Solar Rays, its swings and its warps to the middle; each part carries on the
+// Quickening Dynamis the part before left.
 public sealed class TopP5RunDynamisScenario : IScenario, IStartsFromAPart
 {
     public string Name => "Run: Dynamis";
@@ -41,6 +41,13 @@ public sealed class TopP5RunDynamisScenario : IScenario, IStartsFromAPart
     internal static readonly float[] SolarRays = [19.59f, 101.48f, 190.85f, 274.07f];
     internal const float SecondRayAfter = 8.14f;
 
+    // Omega takes Omega-F's form in Sigma, and its last two rays with it.
+    private static readonly (EnemyAction First, EnemyAction Second)[] RaysOfItsForm =
+    [
+        (TopP5Actions.SolarRayOfM, TopP5Actions.SolarRayAgainOfM), (TopP5Actions.SolarRayOfM, TopP5Actions.SolarRayAgainOfM),
+        (TopP5Actions.SolarRayOfF, TopP5Actions.SolarRayAgainOfF), (TopP5Actions.SolarRayOfF, TopP5Actions.SolarRayAgainOfF),
+    ];
+
     // Omega's swings after each pair of rays: Omega-M's after the first two, Omega-F's after the last two.
     private static readonly (float At, uint ActionId)[] Swings =
     [
@@ -49,6 +56,10 @@ public sealed class TopP5RunDynamisScenario : IScenario, IStartsFromAPart
         (202.02f, ActionId.Unknown7c02), (205.06f, ActionId.Unknown7c02),
         (285.25f, ActionId.Unknown7c02), (288.28f, ActionId.Unknown7c02),
     ];
+
+    // Omega warps back to the middle right before each Run: ****mi* cast; Sigma's own timeline has its warp.
+    private static readonly (float At, uint ActionId)[] WarpsToTheMiddle =
+        [(34.93f, ActionId.Teleport7b42), (206.27f, ActionId.Teleport7b43)];
 
     // Omega-M shows, and turns targetable on the main tank, in a whole run.
     private const float OmegaShows = 15.38f;
@@ -104,13 +115,15 @@ public sealed class TopP5RunDynamisScenario : IScenario, IStartsFromAPart
                 break;
         }
 
-        foreach (var ray in SolarRays)
+        foreach (var (at, (first, second)) in SolarRays.Zip(RaysOfItsForm))
         {
-            clock.Add(ray, () => omega?.Cast(TopP5Actions.SolarRay, omega.Target));
-            clock.Add(ray + SecondRayAfter - CastSpec.ActionEffectOffset, () => omega?.Cast(TopP5Actions.SolarRaySecond, omega.Target));
+            clock.Add(at, () => omega?.Cast(first, omega.Target));
+            clock.Add(at + SecondRayAfter, () => omega?.Cast(second, omega.Target));
         }
         foreach (var (at, actionId) in Swings)
             clock.Add(at, () => omega?.Cast(actionId, omega.Target, animationLock: 0.1f));
+        foreach (var (at, actionId) in WarpsToTheMiddle)
+            clock.Add(at, () => omega?.Cast(actionId, Vector3.Zero, animationLock: 1.1f));
 
         if (parts.Plays(TopP5RunDynamisPart.Delta))
             clock.Add(TopP5RunDynamisParts.PieceStarts(TopP5RunDynamisPart.Delta), () =>

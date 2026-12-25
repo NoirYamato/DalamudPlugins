@@ -130,6 +130,40 @@ public sealed class WindowPreviews
         }
     }
 
+    // The row of phases: a click picks the one under the mouse, and a controller steps on from there.
+    [Test]
+    public void Phases()
+    {
+        var (stage, main) = Open(940, 770, "P3 Nidhogg");
+        using (stage)
+        {
+            void Press(params ImGuiKey[] keys)
+            {
+                foreach (var key in keys)
+                {
+                    ImGui.GetIO().AddKeyEvent(key, true);
+                    stage.Frames(2);
+                    ImGui.GetIO().AddKeyEvent(key, false);
+                    stage.Frames(2);
+                }
+            }
+            string Phase() => main.Selection!.Scenario.FullName();
+            stage.Frames(40);
+            stage.Click(558f, 250f);
+            Assert.That(Phase(), Does.Contain("P4"), "a click");
+
+            ImGui.GetIO().ConfigFlags |= ImGuiConfigFlags.NavEnableGamepad;
+            ImGui.GetIO().BackendFlags |= ImGuiBackendFlags.HasGamepad;
+            Press(ImGuiKey.GamepadDpadRight);
+            stage.Frames(20);
+            stage.Shot("phases-stepped");
+            Press(ImGuiKey.GamepadFaceDown);
+            Assert.That(Phase(), Does.Contain("Rewind"), "one to the right");
+            Press(ImGuiKey.GamepadDpadLeft, ImGuiKey.GamepadDpadLeft, ImGuiKey.GamepadFaceDown);
+            Assert.That(Phase(), Does.Contain("P3"), "two to the left");
+        }
+    }
+
     // A page scrolled to its settings, with a menu open, then a tooltip.
     [Test]
     public void Menu()

@@ -35,7 +35,7 @@ public partial class TeaP2BjccLpduAi
     private const float TheShieldIsJudgedAt = 19.66f;
     private const float TheThirdStacksGoOffAt = 34.26f;
     private const float PropellerWindIsDecidedAt = 52.39f;
-    private const float GavelClearsEverythingAt = 57.01f;
+    private const float GavelClearsEverythingAt = 56.86f;
     private const float AHoldReachesBackBy = 1.4f;
 
     private const float TheOffTankDragsCruiseChaserAt = 0.1f;
