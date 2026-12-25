@@ -23,6 +23,7 @@ public abstract partial class AaiStaticePartyFinderAi : IScenarioAi<AaiStaticeSt
     private const float LooksEvery = 0.5f;
     private const float WatchesEvery = 0.25f;
     private const float StandsStillWithin = 0.4f;
+    private const float ShufflesWithin = 1f;
     private const float InTheSlice = 6f;
 
     protected static readonly IReadOnlyDictionary<PartyRole, float> Cardinals = new Dictionary<PartyRole, float>
@@ -36,6 +37,8 @@ public abstract partial class AaiStaticePartyFinderAi : IScenarioAi<AaiStaticeSt
     private PhaseMoves moves = null!;
     private AiLooks looks = null!;
     private Vector2? humanWas;
+    private Vector2? humanCameTo;
+    private int seenThere;
     private Vector2? humanStandsAt;
 
     public void Run(AaiStaticeState s, SimWorld w)
@@ -89,9 +92,13 @@ public abstract partial class AaiStaticePartyFinderAi : IScenarioAi<AaiStaticeSt
     private void WatchTheHuman()
     {
         var at = HumansSpot;
-        humanStandsAt = at is { } now && humanWas is { } was && Vector2.Distance(now, was) < StandsStillWithin ? now : null;
+        if (AreWithin(ShufflesWithin, at, humanCameTo)) seenThere++;
+        else (humanCameTo, seenThere) = (at, 0);
+        humanStandsAt = seenThere >= 2 || AreWithin(StandsStillWithin, at, humanWas) ? at : null;
         humanWas = at;
     }
+
+    private static bool AreWithin(float reach, Vector2? one, Vector2? other) => one is { } a && other is { } b && Vector2.Distance(a, b) < reach;
 
     private Vector2? HumansSpot => world.Party.FirstHuman is { } role ? world.Party.Get(role)!.Position.Flat() : null;
 

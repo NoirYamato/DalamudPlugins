@@ -70,6 +70,12 @@ public class AaiStaticePartyFinderAiTests
     public void TheBotsStackWhereAPlayerWaits()
         => Beside(PhysRangedDps, AaiStaticePart.Pull, 43.2f, o => o.FirstGunFirst = AaiTrap.Stack, [(37f, _ => new(9f, -9f))]);
 
+    // A step to and fro is still one place to stand.
+    [Test]
+    public void TheBotsStackWithAPlayerWhoShuffles([Values(MainTank, RegenHealer, MeleeDpsA, PhysRangedDps)] PartyRole player, [Values(0.25f, 0.4f)] float every)
+        => Beside(player, AaiStaticePart.Pull, 43.2f, o => o.FirstGunFirst = AaiTrap.Stack,
+            [.. Enumerable.Range(0, (int)(6.2f / every)).Select(step => (37f + step * every, (Func<ScenarioProbe, Vector2>)(_ => new(9f + step % 2 * 0.6f, -9f))))]);
+
     [Test]
     public void TheBotsStackWithAPlayerAmongTheBombs()
         => Beside(PhysRangedDps, AaiStaticePart.Pull, 75.4f, o => (o.FirstGunFirst, o.FirstLit) = (AaiTrap.Spread, [1, 2, 3]), [(64f, _ => new(-12f, 6f))]);

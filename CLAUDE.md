@@ -1722,9 +1722,9 @@ arm each player goes to at the last dartboard. Party-only, no solo or multiplaye
   through by three (UNVERIFIED in Savage).
 - Shocking Abandon asks a tank for 37% mitigation (`AbandonMitigation`): it is about 210k bare on 132k.
 - The bots look where a player stands: they share out what is left of the floor at a spread, go with the player at a stack that no
-  march of the player's leads into, take the colour the player leaves, and at both chains take the end the player doesn't go to.
-  One chained to the player waits in the middle at the last dartboard until the player has gone 3 y out to one side, or till
-  236.8.
+  march of the player's leads into, take the colour the player leaves, and at both chains take the end the player doesn't go to. A
+  player who steps to and fro within a yalm stands there too (`WatchTheHuman`). One chained to the player waits in the middle at the
+  last dartboard until the player has gone 3 y out to one side, or till 236.8.
 - A stack on the first dartboard gathers in the middle, where three slices beside each other are three colours, unless the middle
   bomb goes off, and then on a line between two bombs. Once the bombs are spent each dart takes the nearest cell of its colour to
   where the player stands.
