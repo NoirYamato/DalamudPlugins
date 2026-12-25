@@ -2,14 +2,16 @@ using System.Globalization;
 using AnoMech.Scenarios.Top.P3OmegaReconfigured;
 using AnoMech.Scenarios.Top.P4BlueScreen;
 using AnoMech.Scenarios.Top.P5RunDynamis;
+using AnoMech.Scenarios.Top.P6Gauntlet;
 
 namespace AnoMech.Tests;
 
 // The phases' tracks against the fight's: P3's comes in over P2's as Omega-M goes, and plays on through P4; P5's comes in out
-// of silence as Omega-M turns targetable. A start past that has the track where the fight has it by then.
+// of silence as Omega-M turns targetable, and P6's before the run's first frame. A start past that has the track where the
+// fight has it by then.
 public class TopMusicTests
 {
-    private const int P2sTrack = 963, P3sTrack = 950, P5sTrack = 964, Silence = 1;
+    private const int P2sTrack = 963, P3sTrack = 950, P5sTrack = 964, P6sTrack = 951, Silence = 1;
 
     [Test]
     public void P3sTrackComesInOverP2s()
@@ -32,6 +34,12 @@ public class TopMusicTests
     [TestCase(TopP5RunDynamisPart.Omega, 170.94f, 114.56f)]
     public void ALaterStartInP5HasItsTrackWhereTheFightHasIt(TopP5RunDynamisPart part, float secondsIn, float stops)
         => Plays(typeof(TopP5RunDynamisScenario), o => ((TopP5RunDynamisStateOverrides)o).StartFrom = part, (P5sTrack, 0f, secondsIn), (Silence, stops, 0f));
+
+    [TestCase(TopP6GauntletPart.CosmoMemory, 13.59f)]
+    [TestCase(TopP6GauntletPart.Exaflares1, 62.09f)]
+    [TestCase(TopP6GauntletPart.MagicNumber, 214.59f)]
+    public void P6HasItsTrackWhereTheFightHasIt(TopP6GauntletPart part, float secondsIn)
+        => Plays(typeof(TopP6GauntletScenario), o => ((TopP6GauntletStateOverrides)o).StartFrom = part, (P6sTrack, 0f, secondsIn));
 
     private static void Plays(Type scenario, Action<object>? set, params (int Track, float At, float SecondsIn)[] expected)
     {
