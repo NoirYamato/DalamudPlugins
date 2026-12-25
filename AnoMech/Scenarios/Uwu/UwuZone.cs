@@ -18,6 +18,11 @@ public sealed class UwuZone : IZone
     public const ushort GarudasTrack = 544;
     public const ushort IfritsTrack = 545;
     public const ushort TitansTrack = 546;
+    // The ring of fire round the arena after Titan's fall, and the sky behind the gold `UwuUtils.UpdateArena` brings.
+    public const byte RingOfFireWeather = 25;
+    public const byte UltimasWeather = 95;
+    public const ushort LahabreasTrack = 569;
+    public const ushort UltimasTrack = 547;
     // Ifrit's and Titan's phases open in the arena and track the primal before left, which turn to their own as their
     // first raidwide ends (`TurnTo`).
     public static readonly Phase Garuda = new(Instance, "P1", GarudasWeather, GarudasTrack, init: SpawnTitanArenas);
@@ -26,8 +31,8 @@ public sealed class UwuZone : IZone
     // Upstream's Titan Gaols (off the menu) opens mid-phase, in his own arena.
     public static readonly Phase TitanGaols = new(Instance, "P3", TitansWeather, TitansTrack, init: SpawnTitanArenas);
     public static readonly Phase Ultima = new(Instance, "", 95, 547, init: SpawnUltimaArenas);
-    // Titan's track plays on until Lahabrea leaves.
-    public static readonly Phase UltimaWeapon = new(Instance, "P4", 95, TitansTrack, init: SpawnUltimaArenas);
+    // Retail turns to these 3 s into the phase, just before Freefire.
+    public static readonly Phase UltimaWeapon = new(Instance, "P4", RingOfFireWeather, LahabreasTrack, init: SpawnUltimaArenas);
 
     // The arena and the track turn together to a primal's own. The track's time is the logs'; ACT logs no weather, so
     // that the arena turns with it is from the fight as played (UNVERIFIED to the frame), with the default fade.
@@ -58,6 +63,14 @@ public sealed class UwuZone : IZone
     {
         world.EnforceArenaBoundary(new CircleArena(UwuConstants.Geometry.ArenaRadius));
         world.StopNpcKnockbacksAt(UwuConstants.Geometry.NpcKnockbackStopRadius);
+        TakeOffWhatUltimaLeft(world);
+    }
+
+    // The zone outlives a run, and retail's reset takes the gauge off. UNVERIFIED: that 0 hides the gold again.
+    private static void TakeOffWhatUltimaLeft(SimWorld world)
+    {
+        new UwuUtils(world).UpdateArena(0);
+        world.Map.DirectorUpdate(UwuConstants.UltimaAether.Category, UwuConstants.UltimaAether.Row, UwuConstants.UltimaAether.Gone);
     }
 
     // Also the primals' before Titan's: the states the arena has from zone-in until his phase ends.

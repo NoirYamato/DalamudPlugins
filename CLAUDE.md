@@ -165,7 +165,8 @@ change:
 - UWU P4 Ultima (below), in NoirMech's `UltimaWeapon` phase of upstream's `UwuZone.cs` ("P4", after Titan's): one
   scenario, `P4Ultima/`, "Ultima Weapon", with an `[LPDU] Light PF` strat, from Titan's fall to Ultima's in five parts
   and a "Start from" row; in upstream's `UwuConstants.cs` Lahabrea's and the bits' rows, his lines, P4's action and
-  status ids; in `UwuActions.cs` P4's attacks and limit breaks; in `ScenarioCatalog.cs` its entry in place of
+  status ids and the Ultima Aether gauge's; in `UwuZone.cs`'s `Run`, what takes P4's gold and gauge off before every UWU
+  run; in `UwuActions.cs` P4's attacks and limit breaks; in `ScenarioCatalog.cs` its entry in place of
   upstream's Ultimate Predation, Annihilation and Suppression, whose files and tests stay, off the menu (upstream's
   `UltimatePredationScenarioTests` reads `ActiveScenario` for it); in upstream's `README.md`, its line under UWU in
   place of those three;
@@ -6511,10 +6512,24 @@ strat, EU `[LPDU] Light PF`, from the same sources as P1's. Party-only. Built an
   the merry-go-round's bombs, the light, the fall's arena switch and helpers, and the menu's order.
 
 ## UWU P4 Ultima
-`Scenarios/Uwu/P4Ultima/`, "Ultima Weapon", in NoirMech's `UwuZone.UltimaWeapon` phase ("P4", weather 95 UNVERIFIED,
-Titan's track 546 until Lahabrea leaves, then 547), fourth under UWU, in place of upstream's Ultimate Predation,
-Annihilation and Suppression, whose files and tests stay, off the menu. One strat, EU `[LPDU] Light PF`, from the same
-sources as P1's. Party-only. Built and tested in the cloud only.
+`Scenarios/Uwu/P4Ultima/`, "Ultima Weapon", in NoirMech's `UwuZone.UltimaWeapon` phase ("P4"), fourth under UWU, in
+place of upstream's Ultimate Predation, Annihilation and Suppression, whose files and tests stay, off the menu. One
+strat, EU `[LPDU] Light PF`, from the same sources as P1's. Party-only. Built and tested in the cloud only.
+- Tracks: 569 until Lahabrea falls, then 547. Retail turns from Titan's 546 to 569 0.09 s before Freefire, 2.9 s into our
+  run, and to the ring of fire with it (from a recorded clear, to half a second); the phase opens on both, as the user
+  wants none of Titan's track here.
+- Looks (`UwuP4UltimaScenario.Arena.cs`): the ring of fire (weather 25, as the user saw it in game) stands until Ultima
+  wakes, 25.93 s after the absorb, not until his Ultima hits: two recorded clears show it standing after that hit and
+  gone when his second white-out clears. Then weather 95, which alone is a dark blue void, behind the stone floor and
+  its gold, which are one SharedGroup (0x708890) that starts hidden. Upstream's `UwuUtils.UpdateArena` (the director's
+  data packet) shows it: 1 as he wakes, 2 at 69.07 s after Predation's cast and 4 at 22.2 s after Suppression's, both
+  upstream's times; a recorded clear shows the floor change within a few seconds of each. UNVERIFIED in game: that it
+  shows the gold here, whether a value 8 follows, and that 0 hides it again.
+- The Ultima Aether gauge (DirectorUpdate 0x8000000C, row 0x13) appears at 0 as Ultima turns targetable and fills by 4%
+  as a clean pull does, then by 2% a second in his last cast (84% as he falls). A mistake's extra 4% and a full gauge's
+  wipe are not played.
+- Every UWU run starts by sending `UpdateArena(0)` and the gauge's removal (`UwuZone.Run`), as the zone outlives a run.
+  A later Start from opens on weather 95, track 547, the gauge so far and, 1 s in, the gold so far.
 - Five parts (`UwuP4Part`), each starting 3 s before its first cast and played First to Last (`UwuP4Parts`): Beyond
   Limits (Freefire, the magitek bits, Lahabrea, Ultima's first Ultima, the absorbs, Tank Purge, the Viscous and Homing
   Lasers), Ultimate Predation with its active phase, Ultimate Annihilation, Ultimate Suppression and Aetheric Boom with
@@ -6565,12 +6580,14 @@ sources as P1's. Party-only. Built and tested in the cloud only.
 - The strat (`UwuP4UltimaLpduAi`, one partial per part) is beats as P3's, read by the human suite (`SpotsOf`), with the
   same planner (`Plans`, `Until`, `ThenAt`, `NearestClear`, `Roomiest`). The main tank's Suppression Mesohigh walk is
   three beats so it plans round each set of Titan's landslides.
-- Tests: `UwuP4UltimaBeyondLimitsTests` (each limit break's rule) and `UwuP4UltimaLpduHumanTests` (`UwuP4UltimaHuman`
+- Tests: `UwuP4UltimaBeyondLimitsTests` (each limit break's rule), `UwuP4UltimaArenaTests` (the looks, the tracks and the
+  gauge, whole and from each later start) and `UwuP4UltimaLpduHumanTests` (`UwuP4UltimaHuman`
   in every seat, walking or sprinting, 0 to 0.5 s late: Beyond Limits and Predation, Annihilation, Suppression, the
   roulette in each order). Soaks clear: Suppression alone 500 seeds, the Boom alone 300, the whole phase 200.
   Upstream's `UltimatePredationScenarioTests` reads `ActiveScenario`, as it is off the menu. Gate buckets:
   `uwu-p4-human` (the human suite), `uwu`, `catalog-uwu`.
-- In-game checks owed: weather and tracks, Lahabrea and the bits, the limit break presses, every primal's spots and
+- In-game checks owed: the gold after Ultima's white-out and at each later start, its going at a restart from Freefire
+  and in P1 to P3 after a P4 run, the gauge, Lahabrea and the bits, the limit break presses, every primal's spots and
   turns, the plumes' loop and fly-in, the Light Pillar's chase, the orbs' look and pairing, the knockback, the
   roulette's visuals, Ultima's swings and fall, the arena's end beats, and the menu's order.
 
