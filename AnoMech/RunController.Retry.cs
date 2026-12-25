@@ -42,11 +42,7 @@ internal sealed partial class RunController
             Game.Print(conflict);
             return;
         }
-        void Refused(string? why)
-        {
-            if (why != null) Game.Print($"Retry refused: {why}.");
-        }
-        EnterAndStart(p, Refused);
+        EnterAndStart(p, why => SayRefused("Retry", why));
     }
 
     private static ScenarioSelection SelectionOf(RunScenarioParams p)
