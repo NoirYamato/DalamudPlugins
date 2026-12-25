@@ -42,26 +42,31 @@ public class FruP2UsurperScenarioTests
         => Negative<FruP2UsurperScenario>(player)
             .Overrides<FruP2UsurperStateOverrides>(o =>
             {
-                o.Axe = true;
-                o.Stillness = true;
-                o.FirstIcicle = 0;
-                o.SupportsMarked = true;
-                o.ReflectionOctant = 0;
-                o.GazeOctant = 2;
-                o.BlueMirror = 0;
-                o.RedMirrors = FruP2RedMirrors.EitherSideOfBlue;
-                o.FirstBanish = FruP2Banish.Pairs;
-                o.FirstBanishOnSupportsPin = true;
-                o.NorthOrbsFirst = true;
-                o.SecondBanish = FruP2Banish.Pairs;
-                o.SecondBanishOnSupportsPin = true;
-                foreach (var role in PerRole.All)
-                    o.Duty[role] = role is PhysRangedDps or RegenHealer ? LightRampantDuty.Bait : LightRampantDuty.Tether;
-                o.WeightSlotPin = 0;
-                o.InitiallySteepedPin = [MainTank, OffTank, ShieldHealer, CasterDps];
-                o.LightCrystalsFallPin = [0, 2, 4, 6];
+                Pinned(o);
                 tweak?.Invoke(o);
             });
+
+    private static void Pinned(FruP2UsurperStateOverrides o)
+    {
+        o.Axe = true;
+        o.Stillness = true;
+        o.FirstIcicle = 0;
+        o.SupportsMarked = true;
+        o.ReflectionOctant = 0;
+        o.GazeOctant = 2;
+        o.BlueMirror = 0;
+        o.RedMirrors = FruP2RedMirrors.EitherSideOfBlue;
+        o.FirstBanish = FruP2Banish.Pairs;
+        o.FirstBanishOnSupportsPin = true;
+        o.NorthOrbsFirst = true;
+        o.SecondBanish = FruP2Banish.Pairs;
+        o.SecondBanishOnSupportsPin = true;
+        foreach (var role in PerRole.All)
+            o.Duty[role] = role is PhysRangedDps or RegenHealer ? LightRampantDuty.Bait : LightRampantDuty.Tether;
+        o.WeightSlotPin = 0;
+        o.InitiallySteepedPin = [MainTank, OffTank, ShieldHealer, CasterDps];
+        o.LightCrystalsFallPin = [0, 2, 4, 6];
+    }
 
     [Test]
     public void StayingInForAxeKickDies()
@@ -128,51 +133,86 @@ public class FruP2UsurperScenarioTests
             .TeleportAt(at, to: new(x, z))
             .ShouldKill(cleave, MainTank);
 
-    // The line goes at whoever stands nearest her, so one who steps in ahead of the stack takes it alone.
+    // The line goes at the one her sign names, so when that one leaves the stack it leaves the stack too.
     [Test]
-    public void SteppingInAheadOfTheHallowedRayStackDies()
-        => Usurper(MainTank)
+    public void TheOneHallowedRayNamesTakesItAloneAwayFromTheStack()
+        => Usurper(MainTank, o => o.HallowedRayPin = MainTank)
             .TeleportAt(83.5f, to: new(0, -3))
             .ShouldKill(P2ActionId.HallowedRay, MainTank);
 
-    // She fires it herself, her beam along her own facing (the game plays a helper's beam on a model no one sees), and
-    // it runs down the whole stack.
+    // Someone else nearer to her than the stack doesn't draw it off.
     [Test]
-    public void HallowedRayIsHerOwnBeamDownTheStack()
+    public void HallowedRayStaysOnTheOneItNamesWhoeverStandsNearer()
     {
-        string? caster = null;
-        string? usurper = null;
-        var targets = Array.Empty<string>();
-        var aim = float.NaN;
+        var hit = TheRay(ShieldHealer, new Takeover(83.5f, new(0, -3))).Hit;
+
+        Assert.That(hit, Is.EquivalentTo(AllBut(MainTank)));
+    }
+
+    // Her sign stands over her and names the one the line goes at (without a name it runs from her to herself, under her
+    // feet). She fires it herself, her beam along her own facing (the game plays a helper's beam on a model no one sees),
+    // and it runs down the whole stack.
+    [Test]
+    public void HallowedRayIsHerOwnBeamAtTheOneItsSignNames([Values] PartyRole named)
+    {
+        var ray = TheRay(named);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ray.SignOver, Is.EqualTo(ray.Her), "the sign is over her");
+            Assert.That(ray.SignNames, Is.EqualTo(named), "whom it names");
+            Assert.That(ray.Caster, Is.EqualTo(ray.Her), "she fires it herself");
+            Assert.That(ray.Hit, Is.EquivalentTo(PerRole.All), "the whole party in it");
+            Assert.That(ray.OffTheNamed, Is.LessThan(0.01f), "her model faces the one it names as it goes out");
+        });
+    }
+
+    [Test]
+    public void HallowedRayCanGoAtAnyone()
+        => Assert.That(Enumerable.Range(0, 200).Select(seed => new FruP2UsurperState(new Rng(seed), MainTank, new(), null).HallowedRay).Distinct(),
+            Is.EquivalentTo(PerRole.All));
+
+    private sealed record Ray(string Her, string? SignOver, PartyRole? SignNames, string? Caster, IReadOnlyList<PartyRole> Hit, float OffTheNamed);
+
+    // The Hallowed Ray of a pinned run on `named`; `player` moves the main tank, the player's seat.
+    private static Ray TheRay(PartyRole named, Takeover? player = null)
+    {
+        Ray? ray = null;
+        string? signOver = null;
+        PartyRole? signNames = null;
         var seen = 0;
         var run = ScenarioRun.Execute(typeof(FruP2UsurperScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
         {
             StopAt = 85.5f,
+            PlayerRole = MainTank,
+            Takeovers = player is null ? [] : [player],
+            Overrides = o =>
+            {
+                Pinned((FruP2UsurperStateOverrides)o);
+                ((FruP2UsurperStateOverrides)o).HallowedRayPin = named;
+            },
             Probe = p =>
             {
+                PartyRole? Seat(string id) => PerRole.All.Where(seat => p.Member(seat)?.EntityId.ToString("X8") == id).Cast<PartyRole?>().FirstOrDefault();
                 var rows = p.Fake.Timeline.Rows;
                 for (; seen < rows.Count; seen++)
                 {
                     var row = rows[seen];
+                    if (row["kind"].StartsWith("ac") && row["id"] == "0x22" && row["p"].Split(',') is [var icon, var at, ..]
+                        && Convert.ToUInt32(icon, 16) == P2LockonId.HallowedRay)
+                        (signOver, signNames) = (row["actor"], Seat($"{Convert.ToUInt64(at, 16):X8}"));
                     if (row["kind"] != "ability" || row["id"] != P2ActionId.HallowedRay.ToString()) continue;
                     var her = p.World.Children.OfType<SimEnemy>().Single(e => e.BNpcBaseId == BNpcBaseId.UsurperP2);
-                    usurper = her.EntityId.ToString("X8");
-                    caster = row["actor"];
-                    targets = row["targets"].Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                    var hit = p.World.Party.ActiveMembers().Where(m => targets.Contains(m.EntityId.ToString("X8"))).ToList();
-                    var middle = hit.Aggregate(Vector3.Zero, (sum, m) => sum + m.Position) / Math.Max(1, hit.Count);
-                    var bearing = MathF.Atan2(middle.X - her.Position.X, middle.Z - her.Position.Z);
-                    aim = MathF.Abs(MathF.IEEERemainder(her.Proxy!.Rotation - bearing, MathF.Tau));
+                    var way = p.Member(named)!.Position - her.Position;
+                    ray = new(her.EntityId.ToString("X8"), signOver, signNames, row["actor"],
+                        row["targets"].Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(Seat).OfType<PartyRole>().ToList(),
+                        MathF.Abs(MathF.IEEERemainder(her.Proxy!.Rotation - MathF.Atan2(way.X, way.Z), MathF.Tau)));
                 }
             },
         });
         Assert.That(run.Passed, run.ToString);
-        Assert.Multiple(() =>
-        {
-            Assert.That(caster, Is.EqualTo(usurper).And.Not.Null, "the Usurper herself fires it");
-            Assert.That(targets, Has.Length.EqualTo(8), "the whole party in it");
-            Assert.That(aim, Is.LessThan(0.15f), "her model faces down the stack as it goes out");
-        });
+        Assert.That(ray, Is.Not.Null, "Hallowed Ray went off");
+        return ray!;
     }
 
     [Test]

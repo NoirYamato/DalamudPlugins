@@ -57,6 +57,7 @@ public sealed partial class FruP2UsurperScenario : IScenario, IStartsFromAPart
     private PhaseClock clock = null!;
     private BossAutoAttacks autos = null!;
     private SimEnemy? usurper;
+    private SimCharacter? rayGoesAt;
 
     internal FruP2UsurperState? State => state;
 
@@ -68,6 +69,7 @@ public sealed partial class FruP2UsurperScenario : IScenario, IStartsFromAPart
             ? ring.ClockwiseRing : null;
         state = new FruP2UsurperState(world.Rng, party.PlayerRole, settingsWindow.Overrides, chainRing);
         usurper = null;
+        rayGoesAt = null;
         ResetDiamondDust();
         ResetMirrorMirror();
         ResetLightRampant();
@@ -92,10 +94,10 @@ public sealed partial class FruP2UsurperScenario : IScenario, IStartsFromAPart
 
         DiamondDust();
 
-        clock.Add(78.26f, () => usurper?.AttachLockonVfx(P2LockonId.HallowedRay));
+        clock.Add(78.26f, SignForTheRay);
         clock.Add(78.35f, () => usurper?.Cast(P2Actions.HallowedRayCast));
         clock.Add(78.35f, () => autos.HoldUntil(clock.RunTime(86.32f)));
-        clock.Add(HallowedRayAt - TurnBeforeTheRay, TurnToTheNearest);
+        clock.Add(HallowedRayAt - TurnBeforeTheRay, TurnForTheRay);
         clock.Add(HallowedRayAt, () => usurper?.Cast(P2Actions.HallowedRay));
         clock.Add(HallowedRayAt + 1.6f, () => TakesHerTarget(follow: false));
 
@@ -191,18 +193,23 @@ public sealed partial class FruP2UsurperScenario : IScenario, IStartsFromAPart
         usurper.Cast(P2Actions.QuadrupleSlap, tank);
     }
 
-    // Hallowed Ray is her own beam, a line from her along her facing at whoever stands nearest her as it goes off: the
-    // whole party shares it. The client plays it along her model's facing, which takes a turn some frames to reach.
+    // Hallowed Ray is her own beam, a line from her along her facing at one player, whom the sign over her names from the
+    // start of its bar: the whole party shares it. The client draws the sign from her to that player, and plays the beam
+    // along her model's facing, which takes a turn some frames to reach.
     private const float HallowedRayAt = 83.89f;
     private const float TurnBeforeTheRay = 0.1f;
 
-    private void TurnToTheNearest()
+    private void SignForTheRay()
     {
-        if (usurper is null) return;
-        var from = usurper.Position;
-        if (LivingMembers().MinBy(member => Vector3.DistanceSquared(member.Position, from)) is not { } nearest) return;
+        rayGoesAt = Living(state.HallowedRay) ?? LivingMembers().FirstOrDefault();
+        usurper?.AttachLockonVfx(P2LockonId.HallowedRay, rayGoesAt);
+    }
+
+    private void TurnForTheRay()
+    {
+        if (usurper is null || rayGoesAt is null) return;
         usurper.KeepFacing(null);
-        usurper.Face(nearest.Position);
+        usurper.Face(rayGoesAt.Position);
     }
 
     // Retail's move to a spot: the actor turns to it and plays the unnamed action aimed there, the server puts it on
