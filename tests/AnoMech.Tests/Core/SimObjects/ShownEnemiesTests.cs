@@ -9,8 +9,9 @@ namespace AnoMech.Tests;
 
 // The client has an actor only some frames after its spawn packet and drops what is sent to it before. Every enemy of
 // every fight on the menu still shows the target the sim has it on, and whether it can be targeted, whenever either was
-// given. A human or a demihuman also spawns with the gear and body it is built from. Played from the pull with each
-// strat, and from each later start.
+// given. A human or a demihuman also spawns with the gear and body it is built from. It also makes only so many a frame,
+// and none that a fight spawns is given up on before the client has made it, however many spawn at once. Played from the
+// pull with each strat, and from each later start.
 public class ShownEnemiesTests
 {
     private const string SetTarget = "0x32";
@@ -111,13 +112,19 @@ public class ShownEnemiesTests
         var off = new Dictionary<(SimEnemy Enemy, string What), int>();
         var never = new List<string>();
         var undressed = new HashSet<SimEnemy>();
+        var waitedFor = new HashSet<SimEnemy>();
         var read = 0;
         var run = ScenarioRun.Execute(scenarioType, strat, 1, options with
         {
             SpawnFrames = (2, 6),
+            SpawnsPerFrame = FakeBattleCharas.GameSpawnsPerFrame,
             WriteArtifactsOnFailure = false,
             Probe = p =>
             {
+                waitedFor.UnionWith(p.World.Children.OfType<SimEnemy>().Where(enemy => enemy.PacketSpawnPending));
+                foreach (var enemy in waitedFor.Where(enemy => enemy.PacketSpawnFailed))
+                    never.Add(string.Create(CultureInfo.InvariantCulture, $"{enemy.SpawnConfig.BNpcBaseId} at {p.Time:F2}: given up on before the client had it"));
+                waitedFor.RemoveWhere(enemy => !enemy.PacketSpawnPending);
                 for (var rows = p.Fake.Timeline.Rows; read < rows.Count; read++)
                 {
                     var row = rows[read];

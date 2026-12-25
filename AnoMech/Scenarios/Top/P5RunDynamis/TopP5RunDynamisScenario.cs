@@ -11,6 +11,7 @@ using AnoMech.Scenarios.Top.P5Delta;
 using AnoMech.Scenarios.Top.P5Omega;
 using AnoMech.Scenarios.Top.P5Sigma;
 using static AnoMech.Scenarios.Top.TopConstants;
+using static AnoMech.Scenarios.Top.TopP5Constants;
 
 namespace AnoMech.Scenarios.Top.P5RunDynamis;
 
@@ -23,8 +24,12 @@ public sealed class TopP5RunDynamisScenario : IScenario, IStartsFromAPart
     public string Name => "Run: Dynamis";
     public IPhase Phase => TopZone.P5;
 
-    // UNVERIFIED: that the phase's track starts with Omega-M's arrival.
-    public float BgmSecondsAtStart => TopP5RunDynamisParts.FightClock(TopP5RunDynamisParts.From(settingsWindow.Overrides).First);
+    // P4 ends in silence, and the phase's track comes in as Omega-M turns targetable.
+    private static readonly PhaseMusic Music = new(BgmId.TopP5, OmegaTurnsTargetable, PhaseMusic.ClientsDelay);
+
+    public float BgmSecondsAtStart => Music.SecondsIn(StartsAt);
+
+    private float StartsAt => TopP5RunDynamisParts.FightClock(TopP5RunDynamisParts.From(settingsWindow.Overrides).First);
 
     public void DrawSettings() => settingsWindow.Draw();
     public bool HasPerPlayerSettings => true;
@@ -64,6 +69,16 @@ public sealed class TopP5RunDynamisScenario : IScenario, IStartsFromAPart
     // Omega-M shows, and turns targetable on the main tank, in a whole run.
     private const float OmegaShows = 15.38f;
     private const float OmegaTurnsTargetable = 16.46f;
+
+    // Omega's Blind Faith, which ends the phase: the arena's deadly edge goes as it warps to the middle, and once its bar is
+    // through a helper throws the party due south, against the wall.
+    private const float TheEdgeGoes = 289.31f;
+    private const float BlindFaithsWarp = 289.45f;
+    private const float BlindFaithsLine = 290.59f;
+    private const float BlindFaithsBar = 290.68f;
+    private const float OmegaTurnsUntargetable = 300.64f;
+    private const float BlindFaithsHitsBar = 300.73f;
+    private const float TheMusicStops = 303.41f;
 
     private const float LookAgainIn = 0.02f;
 
@@ -117,13 +132,14 @@ public sealed class TopP5RunDynamisScenario : IScenario, IStartsFromAPart
 
         foreach (var (at, (first, second)) in SolarRays.Zip(RaysOfItsForm))
         {
-            clock.Add(at, () => omega?.Cast(first, omega.Target));
+            clock.Add(at, () => FirstHitOfTheRay(first));
             clock.Add(at + SecondRayAfter, () => omega?.Cast(second, omega.Target));
         }
         foreach (var (at, actionId) in Swings)
             clock.Add(at, () => omega?.Cast(actionId, omega.Target, animationLock: 0.1f));
         foreach (var (at, actionId) in WarpsToTheMiddle)
             clock.Add(at, () => omega?.Cast(actionId, Vector3.Zero, animationLock: 1.1f));
+        BlindFaith(clock);
 
         if (parts.Plays(TopP5RunDynamisPart.Delta))
             clock.Add(TopP5RunDynamisParts.PieceStarts(TopP5RunDynamisPart.Delta), () =>
@@ -152,6 +168,39 @@ public sealed class TopP5RunDynamisScenario : IScenario, IStartsFromAPart
                 playing = omegaPart;
                 omegaPart.Play(world, strat, omegaOverrides, world.Rng.Fork("top-p5-omega"), omega);
             });
+    }
+
+    // Omega fights nobody from the warp on: it faces the way it goes, then due south for the whole of the bar.
+    private void BlindFaith(PhaseClock clock)
+    {
+        clock.Add(TheEdgeGoes, () =>
+        {
+            world.Map.AddEffect(P5MapEffect.EdgeGoes, P5MapEffect.Edge);
+            world.LiftArenaBoundary();
+            world.StopBotKnockbacksAt(P5Geometry.WallRadius);
+        });
+        clock.Add(BlindFaithsWarp, () =>
+        {
+            omega?.SetProvokable(false);
+            omega?.SetTarget(null, follow: false);
+            omega?.Face(Vector3.Zero);
+            omega?.Cast(ActionId.Teleport7b43, Vector3.Zero, animationLock: 1.1f);
+        });
+        clock.Add(BlindFaithsLine, () => omega?.BattleTalk(P5BattleTalkId.EvaluationFailed, 6000));
+        clock.Add(BlindFaithsBar, () =>
+        {
+            omega?.TurnTo(0f);
+            omega?.Cast(TopP5Actions.BlindFaith);
+        });
+        clock.Add(OmegaTurnsUntargetable, () => omega?.SetTargetable(false));
+        clock.Add(BlindFaithsHitsBar, () => omega?.CastFromHelper(TopP5Actions.BlindFaithHit, at: new Placement(Vector3.Zero, 0f)));
+    }
+
+    private void FirstHitOfTheRay(EnemyAction ray)
+    {
+        if (omega?.Target is not { } target) return;
+        target.AttachLockonVfx(LockonId.X_157);
+        omega.Cast(ray, target);
     }
 
     // The seats carrying the stacks the part before left, when as many carry them as the next part deals; otherwise the
@@ -190,6 +239,12 @@ public sealed class TopP5RunDynamisScenario : IScenario, IStartsFromAPart
         if (enemy is null || enemy.PacketSpawnFailed || !enemy.IsActive) return;
         if (enemy.PacketSpawnPending) world.Events.Add(LookAgainIn, () => OnceThere(enemy, act));
         else act(enemy);
+    }
+
+    public void RunInstanceEvents(SimWorld instanceWorld)
+    {
+        Music.Play(instanceWorld, StartsAt);
+        instanceWorld.Events.Add(TheMusicStops - StartsAt, () => instanceWorld.SwitchBgm(PhaseMusic.Silence));
     }
 
     public void Tick(float delta, float elapsed)

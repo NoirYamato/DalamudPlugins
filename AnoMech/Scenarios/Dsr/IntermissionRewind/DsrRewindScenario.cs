@@ -23,7 +23,7 @@ public sealed class DsrRewindScenario : IScenario, IStartsFromAPart
     public string Name => "Rewind";
     public IPhase Phase => DsrZone.Intermission;
 
-    private static readonly DsrMusic Music = new(BgmId.Rewind, 17.10f);
+    private static readonly PhaseMusic Music = new(BgmId.Rewind, 17.10f);
     public float BgmSecondsAtStart => Music.SecondsIn(StartsAt);
 
     public void DrawSettings() => settingsWindow.Draw();

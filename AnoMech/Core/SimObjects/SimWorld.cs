@@ -159,6 +159,10 @@ public sealed class SimWorld : ISimObject, IDisposable
     public void EnforceArenaBoundary(IArenaShape shape, Func<SimCharacter, string> cause)
         => children.SetSingleton(new SimArenaBoundary(Party, shape, cause));
 
+    // The fight takes its deadly edge down: nobody dies past it any more. A player out there is still put back before the
+    // next run (IsOutsideArena).
+    public void LiftArenaBoundary() => children.Singleton<SimArenaBoundary>()?.Lift();
+
     // Where the server stops an NPC a knockback pushes: a circle this far from ScenarioOrigin. Set by
     // the zone for the run; without it a push goes its full distance.
     public float? NpcKnockbackStopRadius { get; private set; }
@@ -167,8 +171,19 @@ public sealed class SimWorld : ISimObject, IDisposable
 
     // How far an NPC at `position` (scenario-local) pushed away from `from` goes, at most `distance`.
     public float NpcPushDistance(Vector3 position, Vector3 from, float distance)
+        => PushDistance(position, from, distance, NpcKnockbackStopRadius);
+
+    // The wall round ScenarioOrigin that stops a thrown bot. The player's own client stops them at the map's.
+    public float? BotKnockbackStopRadius { get; private set; }
+
+    public void StopBotKnockbacksAt(float radius) => BotKnockbackStopRadius = radius;
+
+    public float BotPushDistance(Vector3 position, Vector3 from, float distance)
+        => PushDistance(position, from, distance, BotKnockbackStopRadius);
+
+    private static float PushDistance(Vector3 position, Vector3 from, float distance, float? stopRadius)
     {
-        if (NpcKnockbackStopRadius is not { } radius) return distance;
+        if (stopRadius is not { } radius) return distance;
         var start = new Vector2(position.X, position.Z);
         var away = start - new Vector2(from.X, from.Z);
         if (away == Vector2.Zero) return distance;
@@ -185,7 +200,7 @@ public sealed class SimWorld : ISimObject, IDisposable
 
     // The fight's own change of track (IBgm.Switch); nothing while music is suppressed. Each client
     // plays its own music, so it belongs in RunInstanceEvents.
-    public void SwitchBgm(ushort bgmId) => children.Singleton<SimBgm>()?.Switch(bgmId);
+    public void SwitchBgm(ushort bgmId, float secondsIn = 0f) => children.Singleton<SimBgm>()?.Switch(bgmId, secondsIn);
 
     // True when `local` (scenario-local) is outside the active arena fence; false
     // when the current scenario enforces no boundary.
@@ -274,6 +289,7 @@ public sealed class SimWorld : ISimObject, IDisposable
         enemyList.Clear();
         Obstacles.Clear();
         NpcKnockbackStopRadius = null;
+        BotKnockbackStopRadius = null;
         Party.EndRun();
     }
 

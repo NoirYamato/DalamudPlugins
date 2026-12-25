@@ -8,6 +8,7 @@ public class SpawnedLooksTests
     private const uint Lahabrea = 8732;
     private const uint Nael = 8161;
     private const uint Garuda = 8722;
+    private const int AnothersModel = 480;
 
     [Test]
     public void AHumanSpawnsInItsOwnGearAndBody()
@@ -40,7 +41,7 @@ public class SpawnedLooksTests
 
     [Test]
     public void AnotherModelDoesntWearTheRowsLooks()
-        => Assert.That(Spawned(new EnemySpawnConfig(Lahabrea, ModelCharaId: EnemySpawnConfig.UnseenBody)), Is.Null);
+        => Assert.That(Spawned(new EnemySpawnConfig(Lahabrea, ModelCharaId: AnothersModel)), Is.Null);
 
     private static NpcAppearance? Spawned(EnemySpawnConfig config)
     {

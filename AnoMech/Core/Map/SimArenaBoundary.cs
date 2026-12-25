@@ -16,6 +16,7 @@ internal sealed class SimArenaBoundary : ISimObject
     private readonly Func<SimCharacter, string> cause;
     // Whom god mode keeps up past the edge is reported once each time they leave, not on every frame out there.
     private readonly HashSet<SimCharacter> outside = [];
+    private bool lifted;
 
     public bool IsAlive => true;
     public bool IsActive => true;
@@ -29,8 +30,11 @@ internal sealed class SimArenaBoundary : ISimObject
 
     internal IArenaShape Shape => shape;
 
+    internal void Lift() => lifted = true;
+
     public void Tick(float deltaSeconds)
     {
+        if (lifted) return;
         // Member positions are scenario-local; the shape is centered on local zero.
         foreach (var member in party.ActiveMembers())
         {

@@ -29,7 +29,7 @@ public sealed partial class DsrP5KingThordanScenario : IScenario, IStartsFromAPa
     public const float DeathClock = 83f;
 
     // His music comes in as he lands.
-    private static readonly DsrMusic Music = new(BgmId.AlternativeEnd, -1.27f);
+    private static readonly PhaseMusic Music = new(BgmId.AlternativeEnd, -1.27f);
 
     public string Name => "King Thordan II";
     public IPhase Phase => DsrZone.P5;
