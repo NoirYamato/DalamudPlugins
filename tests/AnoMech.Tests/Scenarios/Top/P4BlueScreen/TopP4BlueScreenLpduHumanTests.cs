@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Numerics;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Top.P4BlueScreen;
 using static AnoMech.Core.Game.Party.PartyRole;
@@ -15,6 +16,7 @@ namespace AnoMech.Tests;
 // raidplan from what a player can see: Omega's cast bar, the markers over everyone's heads, the beams, the
 // line stacks and the rings. From each set's two markers it works out its own side, then at each cue walks
 // straight to the next spot a fixed reaction time late, never stepping round anyone:
+//   Omega back on his feet, for the first melee: limit break 3 on him;
 //   the cast bar: to its quickmarch spot;
 //   the beams of sets 1 and 3: to its side's stack spot; the line stacks of sets 1 and 2: back out;
 //   set 2: straight in on ring 2 (the raidplan's cue) or on the beams, then on to the stack spot;
@@ -24,6 +26,7 @@ namespace AnoMech.Tests;
 public class TopP4BlueScreenLpduHumanTests
 {
     private const int LpduStrat = 0;
+    private const float OmegaIsBack = 10.1f;
 
     // Ten fixed rolls per seat; HumanSeeds asks for more, as SunnySeeds does for the soak.
     private static IEnumerable<int> Seeds => Enumerable.Range(1, TestContext.Parameters.Get("HumanSeeds", 10)).Select(i => 17 * i);
@@ -60,6 +63,10 @@ public class TopP4BlueScreenLpduHumanTests
         Assert.That(problems, Is.Empty, () => string.Join(Environment.NewLine, problems));
     }
 
+    private static void PressLimitBreak3OnOmega(ScenarioProbe p)
+        => TopP6HumanLimitBreak.Press(p.World, 0f, LimitBreakHandler.ActionId(PartyPresets.Standard[(int)MeleeDpsA].ClassJob, 3),
+            () => p.World.Children.OfType<SimEnemy>().Single(e => e.BNpcBaseId == OmegaP3 && e.Targetable));
+
     private static List<string> Play(PartyRole seat, Part part, StepInCue cue, float delay, int seed, Clearances tightest)
     {
         var rng = new Random(seed * 8 + (int)seat);
@@ -76,6 +83,7 @@ public class TopP4BlueScreenLpduHumanTests
                 tightest.Measure(p, seat, sets);
                 problems.AddRange(BotsOffTheirStackSpots(p, seat, sets));
                 guide.Tick(p);
+                if (seat == MeleeDpsA && p.Crossed(OmegaIsBack + delay)) PressLimitBreak3OnOmega(p);
             },
         });
 

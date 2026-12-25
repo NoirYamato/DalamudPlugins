@@ -2321,7 +2321,7 @@ and Wave Repeater ids); unmeasured values and rules are marked UNVERIFIED there 
   with `SimCharacter.ShowVfx`.
 - The melee limit break 3: the gauge is full as he shuts down, and one has to land on him from his return (10.1s) until
   the Blue Screen's bar ends (57.1 to 65.1s), or the Blue Screen wipes the party at 66.2s (UNVERIFIED, since no clear shows
-  him left with health). The first melee's bot presses it at 10.5s; the settings give it to any seat, and a human on it
+  him left with health). The first melee's bot presses it at 10.5s, or the second's by the settings; a human on it
   presses their own, with a reason if they don't. A seat on a job with no melee limit break has the run press it.
   `TopP6LimitBreaks` holds the gauge, which fills again over 409s from his return, and hears the presses.
 - Every mistake kills on the spot with a reason: two beams or a repeat line, both line stacks, a line stack with
