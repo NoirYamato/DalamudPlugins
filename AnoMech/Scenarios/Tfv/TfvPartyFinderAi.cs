@@ -26,8 +26,6 @@ public sealed partial class TfvPartyFinderAi : IScenarioAi<TfvState>
         state = s;
         fight = s.Fight;
         walker = new TfvWalker(fight);
-        theHumanGoesTheOtherWay = false;
-        humanSeen = (float.NegativeInfinity, default, null);
         Opener();
         Gaol();
         Crime();
@@ -70,11 +68,27 @@ public sealed partial class TfvPartyFinderAi : IScenarioAi<TfvState>
 
     private static TfvPuddle OwnPoolInTheMiddle(PartyRole role) => TfvScenario.OwnColour(role) == TfvColour.Light ? TfvPuddle.LightMiddle : TfvPuddle.DarkMiddle;
 
-    private Vector2 Swapped(PartyRole role, IReadOnlyDictionary<PartyRole, Vector2> spots, Vector2? taken, float within)
+    private Vector2 Swapped(PartyRole role, IReadOnlyDictionary<PartyRole, Vector2> spots, float within)
     {
-        if (Human is not { } human || taken is not { } at) return spots[role];
-        var nearest = spots.MinBy(spot => Vector2.Distance(spot.Value, at));
-        if (nearest.Key == human || Vector2.Distance(nearest.Value, at) > within) return spots[role];
-        return role == nearest.Key ? spots[human] : spots[role];
+        if (Human is not { } human) return spots[role];
+        var taken = spots.MinBy(spot => OffTheHumansWay(spot.Value) - (spot.Key == human ? 1f : 0f)).Key;
+        return role == taken && OffTheHumansWay(spots[taken]) <= within ? spots[human] : spots[role];
+    }
+
+    private (float Time, Vector2 At, Vector2? Way) humanSeen = (float.NegativeInfinity, default, null);
+
+    private Vector2? HumansHeading()
+    {
+        if (WhereTheHumanIs is not { } at || fight.Now <= humanSeen.Time) return humanSeen.Way;
+        var went = at - humanSeen.At;
+        return (humanSeen = (fight.Now, at, went.Length() > (fight.Now - humanSeen.Time) * 2f ? Vector2.Normalize(went) : null)).Way;
+    }
+
+    private float OffTheHumansWay(Vector2 spot)
+    {
+        if (WhereTheHumanIs is not { } at) return float.PositiveInfinity;
+        if (HumansHeading() is not { } way) return Vector2.Distance(spot, at);
+        var along = MathF.Max(0f, Vector2.Dot(spot - at, way));
+        return Vector2.Distance(at + way * along, spot) + 0.05f * along;
     }
 }

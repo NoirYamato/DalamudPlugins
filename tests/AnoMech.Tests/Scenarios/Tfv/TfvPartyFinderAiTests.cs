@@ -34,7 +34,11 @@ public class TfvPartyFinderAiTests
     public void ABotTakesTheTowerAHumanLeaves([ValueSource(nameof(Seats))] PartyRole human, [Values(0, 1, 2, 3)] int tower)
     {
         var towers = new[] { TfvTowers.NorthWest, TfvTowers.NorthEast, TfvTowers.SouthWest, TfvTowers.SouthEast };
-        Beside(human, TfvPart.Pull, 42.2f, 47.5f, _ => towers[tower]);
+        Beside(human, TfvPart.Pull, 42.2f, 47.5f, _ => towers[tower], look: p =>
+        {
+            // Straight there is through a pool of dark for some.
+            if (p.Crossed(45.8f)) State(p).Fight.Vengeance.Give(p.Member(human)!, TfvColour.Light);
+        });
     }
 
     private static readonly Vector2[] Uptime = [new(-10f, -13.5f), new(17f, -6.3f), new(-17f, 6.3f), new(10f, 13.5f)];
@@ -96,7 +100,7 @@ public class TfvPartyFinderAiTests
         foreach (var _ in Enumerable.Range(0, 2))
         {
             Vector2? own = null;
-            Beside(human, TfvPart.Pull, 37.4f, 43f, p =>
+            Beside(human, TfvPart.Pull, 37.07f, 43f, p =>
             {
                 var gap = State(p).Bounds[0].LastGaps[0];
                 var northAndSouth = MathF.Abs(gap.Y) > 0.5f;

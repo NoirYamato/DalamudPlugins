@@ -20,7 +20,7 @@ public sealed partial class TfvPartyFinderAi
     {
         EveryoneKeeps(395f, _ => TfvColour.Light);
         Combo(2, bar: 397f, from: 398.4f, new(8f, 0.6f));
-        walker.Go(407.4f, role => Swapped(role, TowerOf, WhereTheHumanIs, within: 5.5f));
+        walker.Go(407.4f, role => Swapped(role, TowerOf, within: 5.5f));
         WaitsInTheMiddle(412.25f);
         Leaves(3, bar: 410.07f);
         SharesTheLashInPairs(2, mark: 421.83f, from: 421.9f);

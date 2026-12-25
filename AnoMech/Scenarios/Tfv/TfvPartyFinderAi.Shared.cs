@@ -10,8 +10,8 @@ namespace AnoMech.Scenarios.Tfv;
 
 public sealed partial class TfvPartyFinderAi
 {
-    private const float InsideTheGap = 3.4f, PastTheGap = 11.3f;
-    private const float FreeToWalkAfter = 7.05f, OutThroughTheGapAfter = 7.6f, LeavesTogetherAfter = 7.3f, GoesRoundAfter = 9.2f, SettledAfter = 8.1f;
+    private const float InsideTheGap = 1.4f, PastTheGap = 11.3f;
+    private const float FreeToWalkAfter = 7.05f, OutThroughTheGapAfter = 7.6f, LeavesTogetherAfter = 7.3f, GoesRoundAfter = 9.2f, SettledAfter = 7.65f;
 
     private void WaitsInTheMiddle(float at) => walker.Go(at, Together(Vector2.Zero));
 
@@ -35,22 +35,25 @@ public sealed partial class TfvPartyFinderAi
         return MathF.Sign(gap.Y) == MathF.Sign(to.Y) ? null : new(MathF.Sign(to.X) * 11.5f, MathF.Sign(gap.Y) * 6f);
     }
 
-    private Vector2 ExitOf(TfvBoundsRoll roll, float bar, PartyRole role, Func<PartyRole, bool> firstToTheNorth, Func<PartyRole, bool> firstToTheWest)
+    private static bool GapsAreNorthAndSouth(TfvBoundsRoll roll) => MathF.Abs(roll.LastGaps[0].Y) > 0.5f;
+
+    private Vector2 ExitOf(TfvBoundsRoll roll, float bar, PartyRole role, Func<PartyRole, bool> firstToTheNorth, Func<PartyRole, bool> firstToTheWest) =>
+        SideOf(role, one => GapsAreNorthAndSouth(roll)
+            ? firstToTheNorth(one) ? -Vector2.UnitY : Vector2.UnitY
+            : firstToTheWest(one) ? -Vector2.UnitX : Vector2.UnitX, settles: bar + SettledAfter);
+
+    private PartyRole? makesRoom;
+
+    private Vector2 SideOf(PartyRole role, Func<PartyRole, Vector2> planned, float settles)
     {
-        var northAndSouth = MathF.Abs(roll.LastGaps[0].Y) > 0.5f;
-        var way = northAndSouth
-            ? firstToTheNorth(role) ? -Vector2.UnitY : Vector2.UnitY
-            : firstToTheWest(role) ? -Vector2.UnitX : Vector2.UnitX;
-        if (fight.Now < bar + SettledAfter) theHumanGoesTheOtherWay = GoesTheOtherWay(role_ => northAndSouth
-            ? firstToTheNorth(role_) ? -Vector2.UnitY : Vector2.UnitY
-            : firstToTheWest(role_) ? -Vector2.UnitX : Vector2.UnitX);
-        return theHumanGoesTheOtherWay ? -way : way;
+        if (fight.Now < settles) makesRoom = MakesRoom(planned);
+        return makesRoom is not null && (role == Human || role == makesRoom) ? -planned(role) : planned(role);
     }
 
-    private bool theHumanGoesTheOtherWay;
-
-    private bool GoesTheOtherWay(Func<PartyRole, Vector2> wayOf) =>
-        Human is { } human && WhereTheHumanIs is { } at && Vector2.Dot(at, wayOf(human)) < -1.2f;
+    private PartyRole? MakesRoom(Func<PartyRole, Vector2> planned) =>
+        Human is { } human && WhereTheHumanIs is { } at && Vector2.Dot(at, planned(human)) < -1.2f
+            ? PartySeats.Light.Roles.Where(role => planned(role) != planned(human)).OrderBy(role => TfvFight.IsSupport(role) != TfvFight.IsSupport(human)).First()
+            : null;
 
     private static float SafeColumn(TfvComboRoll roll) => roll.HitsTheMiddle ? 8.7f : 3.9f;
 
@@ -118,35 +121,27 @@ public sealed partial class TfvPartyFinderAi
     {
         var planned = state.ChainSpots == TfvChainSpots.Uptime ? UptimeChains : SafetyChains;
         if (Human is not { } human || WhereTheHumanIs is not { } at || at.Length() < OutOfTheMiddle) return planned[role];
-        var heads = HumansHeading();
-        var (layout, taken, _) = ((IReadOnlyDictionary<PartyRole, Vector2>[])[planned, state.ChainSpots == TfvChainSpots.Uptime ? SafetyChains : UptimeChains, MirroredUptimeChains, MirroredSafetyChains])
-            .SelectMany(layout => layout.Select(spot => (layout, spot.Key, OffTo(spot.Value) - (layout == planned ? 1f : 0f) - (layout == planned && spot.Key == human ? 1f : 0f))))
-            .MinBy(one => one.Item3);
-        return Dealt(layout, human, taken, time)[role];
+        if (fight.Now > dealt.Time)
+            dealt = (fight.Now, ((IReadOnlyDictionary<PartyRole, Vector2>[])[UptimeChains, SafetyChains, MirroredUptimeChains, MirroredSafetyChains])
+                .SelectMany(layout => layout.SelectMany(taken => Dealt(layout, human, taken.Key).Select(spots => (Spots: spots, Cost: CostOf(spots, layout, taken.Key)))))
+                .MinBy(one => one.Cost).Spots);
+        return dealt.Spots[role];
 
-        float OffTo(Vector2 spot)
-        {
-            if (heads is not { } way) return Vector2.Distance(spot, at);
-            var along = MathF.Max(0f, Vector2.Dot(spot - at, way));
-            return Vector2.Distance(at + way * along, spot) + 0.15f * along;
-        }
+        float CostOf(IReadOnlyDictionary<PartyRole, Vector2> spots, IReadOnlyDictionary<PartyRole, Vector2> layout, PartyRole taken) =>
+            OffTheHumansWay(spots[human]) - (layout == planned ? taken == human ? 1.2f : 0.6f : 0f) - (Same(spots, dealt.Spots) ? 0.6f : 0f)
+            + 100f * new[] { T, H }.Count(support => Vector2.Distance(spots[support], spots[fight.Chains.ChainedTo(time, support)]) < ChainsBreakFor)
+            + 0.1f * spots.Where(spot => spot.Key != human).Max(spot => Vector2.Distance(spot.Value, At(spot.Key)));
+
+        static bool Same(IReadOnlyDictionary<PartyRole, Vector2> one, IReadOnlyDictionary<PartyRole, Vector2> other) =>
+            other.Count > 0 && one.All(spot => other[spot.Key] == spot.Value);
     }
 
-    private (float Time, Vector2 At, Vector2? Way) humanSeen = (float.NegativeInfinity, default, null);
+    private (float Time, IReadOnlyDictionary<PartyRole, Vector2> Spots) dealt = (float.NegativeInfinity, new Dictionary<PartyRole, Vector2>());
 
-    private Vector2? HumansHeading()
-    {
-        if (WhereTheHumanIs is not { } at || fight.Now <= humanSeen.Time) return humanSeen.Way;
-        var went = at - humanSeen.At;
-        return (humanSeen = (fight.Now, at, went.Length() > (fight.Now - humanSeen.Time) * 2f ? Vector2.Normalize(went) : null)).Way;
-    }
-
-    private IReadOnlyDictionary<PartyRole, Vector2> Dealt(IReadOnlyDictionary<PartyRole, Vector2> layout, PartyRole human, PartyRole taken, int time)
+    private static IEnumerable<IReadOnlyDictionary<PartyRole, Vector2>> Dealt(IReadOnlyDictionary<PartyRole, Vector2> layout, PartyRole human, PartyRole taken)
     {
         PartyRole[] seats = [.. layout.Keys.Where(seat => seat != human)], spots = [.. layout.Keys.Where(spot => spot != taken)];
-        return Orders(spots).Select(order => seats.Zip(order).Append((human, taken)).ToDictionary(one => one.Item1, one => layout[one.Item2]))
-            .OrderBy(dealt => new[] { T, H }.Count(support => Vector2.Distance(dealt[support], dealt[fight.Chains.ChainedTo(time, support)]) < ChainsBreakFor))
-            .ThenBy(dealt => seats.Sum(seat => Vector2.Distance(dealt[seat], layout[seat]))).First();
+        return Orders(spots).Select(order => seats.Zip(order).Append((human, taken)).ToDictionary(one => one.Item1, one => layout[one.Item2]));
     }
 
     private static IEnumerable<PartyRole[]> Orders(PartyRole[] of) =>
@@ -156,12 +151,16 @@ public sealed partial class TfvPartyFinderAi
 
     private float Lane(int time, float mark, int window)
     {
-        var planned = (window - 1) * LaneOfTheSideWindows;
-        if (fight.Now < mark + 2f || Human is not { } human || WhereTheHumanIs is not { } at) return planned;
+        var planned = LaneOf(window);
+        if (fight.Now < mark + 0.3f || Human is not { } human || WhereTheHumanIs is not { } at) return planned;
         if (state.SpinelashOn[time] == human) return at.X;
-        for (var other = 0; other < 3; other++)
-            if (!fight.Spinelash.IsBroken(other) && MathF.Abs(at.X - TfvSpinelash.WindowAt(other)) < 4f) return (other - 1) * LaneOfTheSideWindows;
-        return planned;
+        var goes = fight.Now < mark + 2f ? HumansHeading()?.X : null;
+        var taken = Enumerable.Range(0, 3).Where(other => other != window && !fight.Spinelash.IsBroken(other) && (goes is { } way
+            ? (at.X - planned) * way > 4f && (LaneOf(other) - at.X) * way > -2f
+            : MathF.Abs(at.X - LaneOf(other)) < 4f)).OrderBy(other => MathF.Abs(at.X - LaneOf(other))).Select(other => (int?)other).FirstOrDefault();
+        return taken is { } other ? LaneOf(other) : planned;
+
+        static float LaneOf(int window) => (window - 1) * LaneOfTheSideWindows;
     }
 
     private void SharesTheLash(int time, float mark, int window, float from)

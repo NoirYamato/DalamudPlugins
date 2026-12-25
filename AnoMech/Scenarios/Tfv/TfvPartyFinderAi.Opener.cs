@@ -18,7 +18,7 @@ public sealed partial class TfvPartyFinderAi
         EveryoneTakes(_ => TfvPuddle.LightMiddle, 27.6f, 33.4f);
         WaitsInTheMiddle(27.6f);
         FirstBounds(bar: 30.02f);
-        walker.Go(42.15f, role => Swapped(role, TowerOf, WhereTheHumanIs, within: 4.5f));
+        walker.Go(42.15f, role => Swapped(role, TowerOf, within: 4.5f));
 
         var safe = state.Blazes[0].Safe;
         walker.Go(46.3f, Together(safe));
@@ -38,29 +38,22 @@ public sealed partial class TfvPartyFinderAi
         var rings = 36.95f + TfvRings.GoOffAfter;
         if (roll.GetOut)
         {
-            walker.Go(bar + FreeToWalkAfter, role => ExitOf(roll, bar, role, Northern, Western) * InsideTheGap + Beside(role) * 0.7f);
-            walker.Go(bar + OutThroughTheGapAfter, role => ExitOf(roll, bar, role, Northern, Western) * PastTheGap + Beside(role) * 0.7f);
+            walker.Go(bar + FreeToWalkAfter, role => Side(role) * InsideTheGap + Beside(role) * 0.7f);
+            walker.Go(bar + OutThroughTheGapAfter, role => Side(role) * PastTheGap + Beside(role) * 0.7f, sprints: true);
         }
         else
-            walker.Go(bar + FreeToWalkAfter, role => (Western(role) != GoesTheOtherWay(WestOrEast) ? -Vector2.UnitX : Vector2.UnitX) * 2f + Beside(role));
+            walker.Go(bar + FreeToWalkAfter, role => Side(role) * 2f + Beside(role));
         walker.Go(rings - 1.2f, BesideTheHumansRing);
 
-        static bool Northern(PartyRole role) => role is T or M;
-        static bool Western(PartyRole role) => role is T or R;
-        static Vector2 WestOrEast(PartyRole role) => Western(role) ? -Vector2.UnitX : Vector2.UnitX;
+        Vector2 Side(PartyRole role) => roll.GetOut
+            ? ExitOf(roll, bar, role, firstToTheNorth: one => one is T or M, firstToTheWest: one => one is T or R)
+            : SideOf(role, one => one is T or R ? -Vector2.UnitX : Vector2.UnitX, settles: rings - 1.5f);
+
         Vector2? BesideTheHumansRing(PartyRole role)
         {
-            if (Human is not { } human || WhereTheHumanIs is not { } at || PartnerIn(roll, human) != role) return null;
-            if (roll.GetOut && at.Length() < 9f || !roll.GetOut && at.Length() > 5f) return null;
-            return at + Beside(role);
+            if (Human is not { } human || WhereTheHumanIs is not { } at || role == human) return null;
+            if (TfvFight.IsSupport(role) == TfvFight.IsSupport(human) || Side(role) != Side(human)) return null;
+            return roll.GetOut == at.Length() > 9f && (roll.GetOut || at.Length() < 5f) ? at + Beside(role) : null;
         }
-    }
-
-    private static PartyRole PartnerIn(TfvBoundsRoll roll, PartyRole role)
-    {
-        var northAndSouth = roll.GetOut && System.MathF.Abs(roll.LastGaps[0].Y) > 0.5f;
-        return northAndSouth
-            ? role switch { T => M, M => T, H => R, _ => H }
-            : role switch { T => R, R => T, H => M, _ => H };
     }
 }
