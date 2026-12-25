@@ -27,7 +27,7 @@ change:
   "Omega Reconfigured" (`Scenarios/Top/P3OmegaReconfigured/`), the three off the menu, the `TopZone.P3` phase,
   `TopP3Constants.cs` and `TopP3Actions.cs` (P3 ids and actions, kept out of upstream's `TopConstants.cs` and
   `TopActions.cs`);
-- TOP P4 (below): the Blue Screen scenario with an `[LPDU] Light PF` strat, the `TopZone.P4` phase,
+- TOP P4 (below): the whole phase as one scenario, Blue Screen, with an `[LPDU] Light PF` strat, the `TopZone.P4` phase,
   `TopP4Constants.cs` and `TopP4Actions.cs` (P4 ids and actions, kept out of upstream's `TopConstants.cs` and
   `TopActions.cs`);
 - TOP P5 Delta (below):
@@ -50,7 +50,8 @@ change:
 - TOP P5 Run: Dynamis (below): upstream's Delta, Sigma and Omega played as one, "Run: Dynamis"
   (`Scenarios/Top/P5RunDynamis/`), with Omega's Solar Rays and swings between them (`TopP5Actions.cs`, kept out of
   upstream's `TopActions.cs`); in upstream's three scenarios a `Play` that takes up the Omega the part before left and
-  rolls from a fork of the run's stream, and in Sigma's and Omega's overrides and States a pin of the seats the part
+  rolls from a fork of the run's stream, in Omega's the second Hello World's order dealt as the first goes off, a hook in
+  Sigma's strat for its signs (`PlaceSigns`), and in Sigma's and Omega's overrides and States a pin of the seats the part
   before left Quickening Dynamis on (`TopDynamis.cs`); upstream's three entries off the menu, their files and tests
   kept; in Core, `Core/Game/Party/HeardInvulnerabilities.cs` (a human tank's own invulnerability heard with "Resolve
   your own actions" off) and, in `TankPresses`, a debug-driven player's invulnerability status put on as a bot's is,
@@ -271,7 +272,8 @@ change:
 - Start from (below), every whole-phase scenario's first row: `Scenarios/StartFromSetting.cs` and
   `tests/AnoMech.Tests/Scenarios/StartFromTests.cs`; for the setup's row and the run bar's picker, each such scenario is an
   `IStartsFromAPart` and its settings window hands out a `StartFromPick` on its own row's labels (a line each);
-- the Automarkers setting (`Scenarios/Automarkers.cs`, On/Off, default On): a party-setup option rather than a
+- the signs of a raid's automarker (`Core/Game/Ai/Automarks.cs`, below), and
+  the Automarkers setting (`Scenarios/Automarkers.cs`, On/Off, default On): a party-setup option rather than a
   roll, which the P3 Intermission, P3 Monitors and both P5 Delta strats read to place signs;
 - the pull-log reports (below): three [Explicit] tests in `tests/AnoMech.Tests/Reports/`, one each for TOP, TEA and
   UCoB, that check their values, UNVERIFIED or settled, against the user's ACT logs, and the ACT log parser they read
@@ -983,8 +985,8 @@ Every phase speaks the lines its fight does, by the right speaker, for as long a
   logs. UNVERIFIED what it looks like.
 - `SpokenLinesTests` holds every phase's lines in order with their speaker, length and time; `FruLinesTests` FRU's. A line that moves
   or is added goes into its table.
-- Not played, since the fight says them outside what the sims play: TEA 24013 to 24015 (between P3 and P4), TOP 35810 and 35811
-  (after P3), 35815 and 35816 (after P4), 35820 (after P5), 35821 (5 s before P6 opens), Kefka's 45520 (7 s before
+- Not played, since the fight says them outside what the sims play: TEA 24013 to 24015 (between P3 and P4), TOP 35816
+  (after P4), 35820 (after P5), 35821 (5 s before P6 opens), Kefka's 45520 (7 s before
   DMU P3), 45534 to 45536 (between DMU P4 and P5), 45546 (after the end of our P3), 45545 (after the end of our P5), DSR
   32615 (between P6 and P7) and 32613 (after P7's fall), and what only an enrage or a wipe draws.
 - In-game checks owed: that the boxes, chat lines and barks come once each, the narrator's box, the barks' voices.
@@ -2007,7 +2009,8 @@ that starts on a later phase. `Core/Game/FightSoFar.cs` shows it what the phases
   the follower would count from the phase's start by the casts of the boss the player is looking at.
 - `Throughout`, one there from the pull to the end (TOP's eye), keeps beneath the scenario's own of its kind, so a scenario that
   spawns one ticks its `FightSoFar`: the eye's laser in TOP P2 and P5 is otherwise read from the middle of the arena.
-- What it asks of the sim: TOP P4's Omega turns targetable about 1 s into the run rather than at once, and FRU P3 starts 2.5 s
+- What it asks of the sim: TOP P4's Omega turns targetable about 1 s into the run rather than at once, 2 s before he shuts
+  down, and FRU P3 starts 2.5 s
   before Ultimate Relativity's cast rather than 1, with that bar begun and called off once just before it, in place of Hell's
   Judgment.
 - `FightSoFarTests` holds the order, the steps, the acts, the health, the leaving and which starts play it.
@@ -2210,6 +2213,9 @@ NA strat and tests kept. One strat, EU `[LPDU] Light PF`; party-only, no solo or
 `Scenarios/Top/P3Intermission/`, `Scenarios/Top/P3HelloWorld/` and `Scenarios/Top/P3Monitors/` in the
 `TopZone.P3` phase. Their ids are in `TopP3Constants.cs`. Values nobody has measured (weather, rot contact
 radius, the void zone's radius and spawn args) are marked UNVERIFIED there; tune them in that one place.
+- The arena is the dark floor (79) but for Hello World, which plays under purple beams (176): it turns about 3.7 s after
+  Hello World hits and back about 1.8 s after Critical Error does, both read off videos to about a second, so a start from
+  the Monitors never turns.
 - Intermission runs from the end of P2 until Omega turns targetable: Wave Repeater rings, Colossal Blow arms
   (the set that warps in first goes off first; the State rolls three left and three right arms onto random
   spots, so a set can be all one kind, which changes only how an arm looks and warps in), Sniper Cannon spreads
@@ -2220,7 +2226,8 @@ radius, the void zone's radius and spawn args) are marked UNVERIFIED there; tune
   play the merge from that cast: Omega-M's and Omega-F's at it, Omega-M's hide 3.03s after it. Every
   mistake kills on the spot with a reason; the first ring's deaths show 0.6s after its bar (UNVERIFIED), ahead of
   the void zone in the same circle. Its one strat has an Automarkers On/Off setting (default On); it lives in the
-  overrides and the State, and only `TopP3IntermissionLpduAi` reads it, to add signs: both settings put everyone
+  overrides and the State, and only `TopP3IntermissionLpduAi` reads it, to add signs (up from 9.65s, as the debuffs
+  land, off at 28.35s, as the cannons go off; Automarks, below): both settings put everyone
   on the same spots. Change bot movement only with `TopP3IntermissionLpduHumanTests` and
   `TopP3IntermissionLpduMarginTests` green.
 - Hello World tracks each player's debuffs itself (pairs rotating through defamation, remote tether, stack and
@@ -2256,8 +2263,13 @@ radius, the void zone's radius and spawn args) are marked UNVERIFIED there; tune
   hits 2 random players on its side (`CharacterFind.OnSideN`, as P5 does), filling up with random others when
   fewer stand there. Bots aim theirs by turning after they arrive. The run starts at Critical Error's cast, as
   the fight's lead-in does: bots stack west of Omega, line up on the west arc once it resolves, and hold the
-  line until the monitors appear at 19.4s. With Automarkers On its strat marks at 19.5s: Bind 1-3 on the monitor
-  players and Attack 1-5 on the rest, each in line-up order.
+  line until the monitors appear at 19.4s. With Automarkers On its strat marks from 19.85s: Bind 1-3 on the monitor
+  players and Attack 1-5 on the rest, each in line-up order; the signs come off at 29.7s, as the monitors fire.
+- Automarks (`Core/Game/Ai/Automarks.cs`) plays a strat's signs as a raid's automarker does (the user's ask, 2026-12-25,
+  after Lemegeton's TOP automarkers): they go up one at a time, the first within 0.35s of the debuffs it reads landing and
+  each next 0.1 to 0.35s after, in the order the strat hands them, and all come off as those debuffs go. Its delays come
+  from a stream of their own, so signs move no roll. The LPDU strats of P3 and P5 use it; `AiManager.Automarker`, which
+  puts them all up at once and leaves them, stays for the others. A test reads the signs a run sent with `SignLog`.
 
 ## TOP P3 Omega Reconfigured
 `Scenarios/Top/P3OmegaReconfigured/`, "Omega Reconfigured" (the fight's name for the phase), in the `TopZone.P3`
@@ -2286,28 +2298,45 @@ party-only, no solo or multiplayer.
   each part.
 
 ## TOP P4
-`Scenarios/Top/P4BlueScreen/` in the `TopZone.P4` phase, which keeps P3's weather and BGM 950. Its ids are in
-`TopP4Constants.cs` (it reuses P3's Omega and Wave Repeater ids); unmeasured values and rules are marked
-UNVERIFIED there and in the scenario.
-- The run starts 3s before Omega's Wave Cannon cast and ends after the last Wave Repeater ring; the Blue Screen
-  enrage isn't played. Three rounds: each aims a line from the centre at every player; just after, each player's
-  beam fires from the centre toward where that player stands then, so it can leave the aimed line; the repeats
+`Scenarios/Top/P4BlueScreen/` in the `TopZone.P4` phase: the whole phase, from Omega as P3 leaves him, shutting down, to
+the Blue Screen, with no Start from (the user's ask, 2026-12-25). Its ids are in `TopP4Constants.cs` (it reuses P3's Omega
+and Wave Repeater ids); unmeasured values and rules are marked UNVERIFIED there and in the scenario.
+- Before the Wave Cannons: Omega faces the main tank, targetable, until he shuts down at 3s on his last point of health
+  (his line, 31559, model state 4). He is back at 10.1s in full health, targetable and with Infinite Limit (his line,
+  31610, model state 0x0B), and takes the middle facing north at 18.3s.
+- The arena opens on P3's floor (79) and turns at 7.5s to the phase's own (89: a pale purple floor lit with circuits,
+  static outside), seen in game to match a clear. The shell round the arena (map effect slot 0x14) fades in at 5s and out
+  at 67.1s. BGM 950 carries on from P3 and stops at 65.1s.
+- The Wave Cannon cast is at 19.5s. Three rounds: each aims a line from the centre at every player; just after, each
+  player's beam fires from the centre toward where that player stands then, so it can leave the aimed line; the repeats
   resolve down the aimed lines 5.3s after the aim, then the two line stacks toward their marked players; Wave
   Repeater rings run through rounds 2 and 3. In the fight the beams fire 0.53-0.54s after the aim in every round;
-  the sim aims round 1 at 8.0s, 0.08s early, and fires its beams at 8.6s. Rounds 2 and 3 are timed from one pull:
-  aims at 18.28 and 28.53s, each landing with one of Omega's visuals (32534, then 31619 with the second Wave
-  Repeater's cast), beams at 18.82 and 29.06s, line stacks at 23.71 and 33.96s, the second Wave Repeater's rings at
-  35.65, 37.7 and 39.75s. The repeats cast from the aim, but their orange lines only flash, 4.4-4.8s into the cast
+  the sim aims round 1 at 24.5s, 0.08s early, and fires its beams at 25.1s. Rounds 2 and 3 are timed from one pull:
+  aims at 34.78 and 45.03s, each landing with one of Omega's visuals (32534, then 31619 with the second Wave
+  Repeater's cast), beams at 35.32 and 45.56s, line stacks at 40.21 and 50.46s, the second Wave Repeater's rings at
+  52.15, 54.2 and 56.25s. The repeats cast from the aim, but their orange lines only flash, 4.4-4.8s into the cast
   (`P4Duration.RepeatOmenDelay`, UNVERIFIED; past 4.55s a pause would hide them).
+- The stack marker is the animation of an instant action (22393) on its target. It goes out with the fight's own animation
+  lock, 8.1s, which lasts to the line stack; with 0.6s nobody saw it. UNVERIFIED in game; if it still doesn't show, draw it
+  with `SimCharacter.ShowVfx`.
+- The melee limit break 3: the gauge is full as he shuts down, and one has to land on him from his return (10.1s) until
+  the Blue Screen's bar ends (57.1 to 65.1s), or the Blue Screen wipes the party at 66.2s (UNVERIFIED, since no clear shows
+  him left with health). The first melee's bot presses it at 10.5s; the settings give it to any seat, and a human on it
+  presses their own, with a reason if they don't. A seat on a job with no melee limit break has the run press it.
+  `TopP6LimitBreaks` holds the gauge, which fills again over 409s from his return, and hears the presses.
 - Every mistake kills on the spot with a reason: two beams or a repeat line, both line stacks, a line stack with
   fewer than 4 unless only tanks are in it (UNVERIFIED), a ring band, or the arena edge. A player dead since the
   aim fires no beam, and a dead marker fires no line stack.
 - The markers are rolled per set. The settings force or forbid a marker per seat per set (at most 2 Yes and 6 No
   in a set), and a row per set puts both markers in one light party (forcing the strat's flex) or one in each. A
   row on Auto rolls like the seat rows alone, and no row changes another set's roll.
-- One strat, EU `[LPDU] Light PF`; no solo or multiplayer. The bots' spot radii (13.5 / 11 / 13 / 11 / 10.5)
+- One strat, EU `[LPDU] Light PF`; no solo or multiplayer. The bots hit Omega 6y out on the bearings of their first spots
+  until 19s. Their spot radii (13.5 / 11 / 13 / 11 / 10.5)
   and the 20° stack-2 bearing in `TopP4BlueScreenLpduAi` are UNVERIFIED. Change bot movement only with
-  `TopP4BlueScreenLpduHumanTests` and `TopP4BlueScreenLpduMarginTests` green.
+  `TopP4BlueScreenLpduHumanTests` and `TopP4BlueScreenLpduMarginTests` green. `TopP4BlueScreenRebootTests` holds what comes
+  before and after the Wave Cannons, and the limit break.
+- In-game checks owed: the stack markers, Omega's shutdown and return, the shell's fade, the limit break by hand and the
+  Blue Screen.
 
 ## TOP P5 Delta
 Upstream's `Scenarios/Top/P5Delta/` with NoirMech's EU strat in front; tests pass upstream's as `NaStrat = 1`.
@@ -2342,8 +2371,9 @@ group, the automarkers and the eye's turn; `TopP5DeltaLpduAiTests` holds the ord
     spawns, hit areas and replay.
 - The moves follow the fight's cues rather than upstream's timings. The line-up goes at 11s, about a second after
   the tethers appear, so a human in a healer tie sees the bots' pick long before the fists (18.25s).
-- With Automarkers On both strats mark at 10.5s, just after the Hello World debuffs land: a Triangle on Near
-  World and a Cross (the + marker) on Distant World.
+- With Automarkers On both strats mark just after the Hello World debuffs land (LPDU's from 10.65s, one after the other, as
+  TOP P3's Automarks does): a Triangle on Near World and a Cross (the + marker) on Distant World. They come off at 54.5s,
+  once those debuffs have gone off.
 - The forced-band flags, Automarkers and the eye's `EffectIndex` travel in `TopP5DeltaAiReplayStateMessage`, so
   a peer's replay decides the same way. Upstream's `4bb8b6c`, on its `mp-host-driven-bots` branch and not on
   `master`, removes that replay layer: if a release brings it, drop those fields with it, and rework the tests that
@@ -2362,8 +2392,13 @@ group, the automarkers and the eye's turn; `TopP5DeltaLpduAiTests` holds the ord
 Upstream's `Scenarios/Top/P5Omega/` with NoirMech's EU strat in front; tests pass upstream's as `NaStrat = 1`.
 - `TopP5OmegaLpduAi` is upstream's strat written out again with its two Hello World layouts moved onto the user's
   strategy board (its OMEGA pt 1 and pt 2 panels), and with the tether takers fetching the Blaster tethers (below).
-  Everything else is upstream's: the moves and their times, arrival times and jitters, the assignment lists, the marks
-  and their times, the opening clump and both Omega dodges.
+  Everything else is upstream's: the moves and their times, arrival times and jitters, the assignment lists, the marks,
+  the opening clump and both Omega dodges.
+- Its marks go up as soon as they are known and come off once they are spent (Automarks, TOP P3): the first set at 9.8s,
+  as Run: ****mi*'s bar ends and Omega swings at the tank (the user's ask, 2026-12-25), the second at 42.1s, as the first
+  Hello World goes off, and none after 59.6s. So the second Hello World's order is dealt at 41.9s from the stacks as they
+  will be; when a monitor or a Hello World goes to somebody else, it is dealt again at 46s from the stacks as they are,
+  and the marks with it at 47s.
 - First Hello World: Distant World stands south, (0.2, 10) for the monitors firing west and mirrored for east,
   where upstream's stands north. That reflects upstream's layout north to south, with monitors 1 and 2, jumps 1
   and 4 and jumps 2 and 3 trading places, so it resolves the same: the far jumps now go to jump 1 and then jump 4
@@ -2418,6 +2453,8 @@ plays Sigma as NA does (the user's word, 2026-12-19).
   seats are upstream's.
 - Upstream's strat is index 1 and gains `Group => "NA"`, which its Tuufless strat, a subclass at index 2, inherits;
   upstream's tests play the first strat, which plays as upstream's does. `TopP5SigmaLpduAiTests` holds the order.
+- LPDU's marks go up within 4s of 39.8s, once the glitch tethers are done, and come off at 68.2s (Automarks, TOP P3);
+  upstream's strat puts them all up at 43.5s.
 
 ## TOP P5 Run: Dynamis
 `Scenarios/Top/P5RunDynamis/`, "Run: Dynamis" (the fight's name for the phase), in the `TopZone.P5` phase: the whole
@@ -2436,7 +2473,9 @@ or multiplayer.
 - Between the parts, what upstream's three leave out: Omega-M shows at 15.38 and turns targetable on the main tank at
   16.46; four Solar Rays (19.59, 101.48, 190.85, 274.07), each a tank buster on Omega's target with Magic Vulnerability
   Up for 4 s, and its second hit 8.14 s on, with no bar, on whoever Omega targets then, which kills a carrier of the
-  first's vulnerability short of a tank's invulnerability (`TopP5Actions`); and two swings after each pair of rays,
+  first's vulnerability short of a tank's invulnerability (`TopP5Actions`; each form has a pair of its own, since on
+  Omega-M's body Omega-F's ray plays a warp and not a ray); Omega's warp back to the middle right before each Run:
+  ****mi* cast (34.93, 206.27; Sigma's is in its own timeline); and two swings after each pair of rays,
   Omega-M's (7C01) after the first two and Omega-F's (7C02) after the last two, 30.77 and 33.81, 112.66 and 115.70,
   202.02 and 205.06, 285.25 and 288.28.
 - The tanks: LPDU's TOP mitigation sheet by the two tanks' jobs (the user's source, 2026-12-19;

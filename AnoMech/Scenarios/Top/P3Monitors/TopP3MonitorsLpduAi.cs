@@ -37,7 +37,7 @@ public class TopP3MonitorsLpduAi : IScenarioAi<TopP3MonitorsState>
             ai.Move(0.3f, LooseStackWestOfOmega);
         ai.Move(8.6f, WestArcLineUp);
         if (state.Automarkers == Automarkers.On)
-            ai.Automarker(19.5f, MarkTheMonitorsBindAndTheOthersAttackInLineUpOrder);
+            SignEveryoneUntilTheMonitorsFire(world);
         ai.Move(20.4f, MonitorAndNonMonitorSpots);
         world.Events.Add(27.4f, () => TurnMonitorsToAimTheirBeams(world));
     }
@@ -79,8 +79,12 @@ public class TopP3MonitorsLpduAi : IScenarioAi<TopP3MonitorsState>
                      .ApplyPositions(MirrorWhenOmegaBeamsEast);
     }
 
-    private Dictionary<PartyRole, Sign> MarkTheMonitorsBindAndTheOthersAttackInLineUpOrder()
-        => MonitorsThenOthersInLineUpOrder().Zip(SignsForMonitorsThenOthers).ToDictionary(t => t.First, t => t.Second);
+    private void SignEveryoneUntilTheMonitorsFire(SimWorld world)
+    {
+        var signs = new Automarks(world);
+        signs.GoUp(19.85f, () => MonitorsThenOthersInLineUpOrder().Zip(SignsForMonitorsThenOthers).ToList());
+        signs.ComeOff(29.7f);
+    }
 
     private void TurnMonitorsToAimTheirBeams(SimWorld world)
     {

@@ -3,7 +3,9 @@ using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
 using static AnoMech.Core.Game.Party.PartyRole;
 
 namespace AnoMech.Scenarios.Top.P4BlueScreen;
@@ -27,21 +29,28 @@ public class TopP4BlueScreenLpduAi : IScenarioAi<TopP4BlueScreenState>
     private static readonly PartyRole[] WestNorthToSouth = [MainTank, PhysRangedDps, RegenHealer, MeleeDpsA];
     private static readonly PartyRole[] EastNorthToSouth = [OffTank, CasterDps, ShieldHealer, MeleeDpsB];
 
-    private TopP4BlueScreenState state = null!;
+    private const float LimitBreakPressAt = 10.5f;
+    private const float LimitBreakGivesUpAt = 60.4f;
 
-    public void Run(TopP4BlueScreenState s, SimWorld world)
+    private TopP4BlueScreenState state = null!;
+    private SimWorld world = null!;
+
+    public void Run(TopP4BlueScreenState s, SimWorld w)
     {
         state = s;
+        world = w;
         var ai = new AiManager(world);
-        ai.Move(0.5f, () => EveryoneOnTheirRow(QuickmarchRadius));
-        ai.Move(8.7f, () => LightPartiesOnTheirStackSpot(0, OuterStackRadius, OuterStackDegreesFromSouth));
-        ai.Move(13.7f, () => EveryoneOnTheirRow(QuickmarchRadius));
-        ai.Move(18.92f, () => EveryoneOnTheirRow(StepInRadius));
-        ai.Move(19.52f, () => LightPartiesOnTheirStackSpot(1, InnerStackRadius, InnerStackDegreesFromSouth));
-        ai.Move(23.81f, () => EveryoneOnTheirRow(QuickmarchRadius));
-        ai.Move(29.16f, () => LightPartiesOnTheirStackSpot(2, OuterStackRadius, OuterStackDegreesFromSouth));
-        ai.Move(35.75f, () => LightPartiesOnTheirStackSpot(2, FinalStepInRadius, OuterStackDegreesFromSouth));
-        ai.Move(39.85f, () => EveryoneOnTheirRow(UptimeRadius));
+        ai.Move(0.1f, () => EveryoneOnTheirRow(UptimeRadius));
+        world.Events.Add(LimitBreakPressAt, TheMeleePressesLimitBreak3OnOmega);
+        ai.Move(19f, () => EveryoneOnTheirRow(QuickmarchRadius));
+        ai.Move(25.2f, () => LightPartiesOnTheirStackSpot(0, OuterStackRadius, OuterStackDegreesFromSouth));
+        ai.Move(30.2f, () => EveryoneOnTheirRow(QuickmarchRadius));
+        ai.Move(35.42f, () => EveryoneOnTheirRow(StepInRadius));
+        ai.Move(36.02f, () => LightPartiesOnTheirStackSpot(1, InnerStackRadius, InnerStackDegreesFromSouth));
+        ai.Move(40.31f, () => EveryoneOnTheirRow(QuickmarchRadius));
+        ai.Move(45.66f, () => LightPartiesOnTheirStackSpot(2, OuterStackRadius, OuterStackDegreesFromSouth));
+        ai.Move(52.25f, () => LightPartiesOnTheirStackSpot(2, FinalStepInRadius, OuterStackDegreesFromSouth));
+        ai.Move(56.35f, () => EveryoneOnTheirRow(UptimeRadius));
     }
 
     private static IAiMove EveryoneOnTheirRow(float radius)
@@ -67,6 +76,28 @@ public class TopP4BlueScreenLpduAi : IScenarioAi<TopP4BlueScreenState>
         var otherSide = markedWest == 2 ? EastNorthToSouth : WestNorthToSouth;
         return (markers.MaxBy(r => Array.IndexOf(markedSide, r)), otherSide[^1]);
     }
+
+    private void TheMeleePressesLimitBreak3OnOmega()
+    {
+        var seat = state.LimitBreakSeat;
+        if (state.LimitBreaks is not { } limitBreaks || world.Party.Get(seat) is not { } member || !member.IsAlive()) return;
+        var job = JobOf(member, seat);
+        var fits = PressesAMeleeLimitBreak3(job);
+        if (fits && member is SimPlayer && (state.PlayerPressesItsOwnLimitBreaks || !world.Party.IsBotDriven(member))) return;
+        limitBreaks.Press(seat, fits ? job : BotJob(seat), state.Omega, LimitBreakGivesUpAt);
+    }
+
+    private static uint JobOf(SimCharacter member, PartyRole seat) => member switch
+    {
+        SimPartyNpc bot => bot.ClassJob,
+        SimPlayer => Natives.BattleCharas.LocalPlayer.ClassJob,
+        _ => BotJob(seat),
+    };
+
+    private static uint BotJob(PartyRole seat) => PartyPresets.Standard[(int)seat].ClassJob;
+
+    private static bool PressesAMeleeLimitBreak3(uint job)
+        => TopP6LimitBreaks.KindOf(job) == TopP6LimitBreakKind.Melee && LimitBreakHandler.ActionId(job, TopP6LimitBreaks.Bars) != 0;
 
     private static float RowBearing(PartyRole role)
     {

@@ -115,24 +115,42 @@ public sealed class TopP5OmegaScenario : IMultiplayerReplayable
         // Host-only, resolved here (not in TopP5OmegaAi, which also runs for a peer's own
         // replay) and broadcast via BuildMidRunUpdateMessage below -- a live status read +
         // shuffle run independently on both sides could disagree on who stands where.
-        world.Events.Add(46f, () => state.HelloWorld2 ??= ResolveHelloWorld2());
+        if (state.HelloWorld2 is not null) return;
+        // Known as the first Hello World goes off, as a raid's automarker reckons it from the stacks it saw dealt.
+        world.Events.Add(41.9f, () => state.HelloWorld2 = ResolveHelloWorld2(WillHoldThreeStacks));
+        world.Events.Add(46f, () =>
+        {
+            if (!SomebodyElseTookATetherTakersStack()) return;
+            state.HelloWorld2 = ResolveHelloWorld2(HoldsThreeStacks);
+            helloWorld2Broadcast = false;
+        });
     }
 
-    private PartyRole[] ResolveHelloWorld2()
+    // The first Hello World hits everyone but the two monitors' holders.
+    private bool WillHoldThreeStacks(PartyRole role) => state.DoubleDynamicTargets.Contains(role) && !state.MonitorTargets.Contains(role);
+
+    private bool HoldsThreeStacks(PartyRole role) => party.Get(role)?.FindStatus(StatusId.QuickeningDynamis) is { Stacks: 3 };
+
+    private bool SomebodyElseTookATetherTakersStack()
+        => state.HelloWorld2 is [_, _, var taker1, var taker2, .. var freeAgents]
+           && !(HoldsThreeStacks(taker1) && HoldsThreeStacks(taker2))
+           && freeAgents.Any(HoldsThreeStacks);
+
+    private PartyRole[] ResolveHelloWorld2(Func<PartyRole, bool> holdsThreeStacks)
     {
         List<PartyRole> freeAgents = [];
         List<PartyRole> tethers = [];
         foreach (var role in Enum.GetValues<PartyRole>())
         {
             if (role == state.HelloWorldTargets[2] || role == state.HelloWorldTargets[3]) continue;
-            if (party.Get(role)?.FindStatus(StatusId.QuickeningDynamis) is { Stacks: 3 })
+            if (holdsThreeStacks(role))
                 tethers.Add(role);
             else
                 freeAgents.Add(role);
         }
         freeAgents = rng.Shuffle(freeAgents).ToList();
         tethers = rng.Shuffle(tethers).ToList();
-        // Live soak count can land short of (or over) 2 by t=46s -- borrow from the other
+        // The count can land short of (or over) 2 -- borrow from the other
         // pool instead of assuming an exact 2/4 split.
         while (tethers.Count < 2) tethers.Add(Pop(freeAgents));
         while (freeAgents.Count < 4) freeAgents.Add(Pop(tethers));

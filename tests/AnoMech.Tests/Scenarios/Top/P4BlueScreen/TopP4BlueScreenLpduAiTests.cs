@@ -12,8 +12,8 @@ namespace AnoMech.Tests;
 // its beams, set 3 to 10.5 y after ring 6. When both markers of a set are on one side, the southernmost of
 // them swaps sides with the other side's melee for that set only.
 //
-//   8.0 / 18.28 / 28.53  aims; beams 0.53-0.6 s later. 13.0 / 23.28 / 33.53 repeat snapshots; 13.6 / 23.71 / 33.96 stacks.
-//   Rings: 15.7 (r < 6), 18.1 (6-12), 20.1 (12-18), 22.1 (18-24); 33.23, 35.65, 37.7, 39.75.
+//   24.5 / 34.78 / 45.03  aims; beams 0.53-0.6 s later. 29.5 / 39.78 / 50.03 repeat snapshots; 30.1 / 40.21 / 50.46 stacks.
+//   Rings: 32.2 (r < 6), 34.6 (6-12), 36.6 (12-18), 38.6 (18-24); 49.73, 52.15, 54.2, 56.25.
 public class TopP4BlueScreenLpduAiTests
 {
     private const int LpduStrat = 0;
@@ -46,26 +46,26 @@ public class TopP4BlueScreenLpduAiTests
 
     public enum Spot { Quickmarch, StepIn, OuterStack, InnerStack, FinalStepIn }
 
-    [TestCase(7.7f, Spot.Quickmarch, 0, Description = "before aim 1")]
-    [TestCase(8.6f, Spot.Quickmarch, 0, Description = "beams 1")]
-    [TestCase(12.7f, Spot.OuterStack, 0)]
-    [TestCase(13.0f, Spot.OuterStack, 0, Description = "repeats 1")]
-    [TestCase(13.6f, Spot.OuterStack, 0, Description = "stacks 1")]
-    [TestCase(18.0f, Spot.Quickmarch, 0, Description = "before aim 2")]
-    [TestCase(18.1f, Spot.Quickmarch, 0, Description = "ring 2")]
-    [TestCase(18.82f, Spot.Quickmarch, 0, Description = "beams 2")]
-    [TestCase(19.42f, Spot.StepIn, 1)]
-    [TestCase(22.1f, Spot.InnerStack, 1, Description = "ring 4")]
-    [TestCase(23.28f, Spot.InnerStack, 1, Description = "repeats 2")]
-    [TestCase(23.71f, Spot.InnerStack, 1, Description = "stacks 2")]
-    [TestCase(28.2f, Spot.Quickmarch, 2, Description = "before aim 3")]
-    [TestCase(29.06f, Spot.Quickmarch, 2, Description = "beams 3")]
-    [TestCase(33.0f, Spot.OuterStack, 2)]
-    [TestCase(33.53f, Spot.OuterStack, 2, Description = "repeats 3")]
-    [TestCase(33.96f, Spot.OuterStack, 2, Description = "stacks 3")]
-    [TestCase(35.65f, Spot.OuterStack, 2, Description = "ring 6")]
-    [TestCase(37.7f, Spot.FinalStepIn, 2, Description = "ring 7")]
-    [TestCase(39.75f, Spot.FinalStepIn, 2, Description = "ring 8")]
+    [TestCase(24.2f, Spot.Quickmarch, 0, Description = "before aim 1")]
+    [TestCase(25.1f, Spot.Quickmarch, 0, Description = "beams 1")]
+    [TestCase(29.2f, Spot.OuterStack, 0)]
+    [TestCase(29.5f, Spot.OuterStack, 0, Description = "repeats 1")]
+    [TestCase(30.1f, Spot.OuterStack, 0, Description = "stacks 1")]
+    [TestCase(34.5f, Spot.Quickmarch, 0, Description = "before aim 2")]
+    [TestCase(34.6f, Spot.Quickmarch, 0, Description = "ring 2")]
+    [TestCase(35.32f, Spot.Quickmarch, 0, Description = "beams 2")]
+    [TestCase(35.92f, Spot.StepIn, 1)]
+    [TestCase(38.6f, Spot.InnerStack, 1, Description = "ring 4")]
+    [TestCase(39.78f, Spot.InnerStack, 1, Description = "repeats 2")]
+    [TestCase(40.21f, Spot.InnerStack, 1, Description = "stacks 2")]
+    [TestCase(44.7f, Spot.Quickmarch, 2, Description = "before aim 3")]
+    [TestCase(45.56f, Spot.Quickmarch, 2, Description = "beams 3")]
+    [TestCase(49.5f, Spot.OuterStack, 2)]
+    [TestCase(50.03f, Spot.OuterStack, 2, Description = "repeats 3")]
+    [TestCase(50.46f, Spot.OuterStack, 2, Description = "stacks 3")]
+    [TestCase(52.15f, Spot.OuterStack, 2, Description = "ring 6")]
+    [TestCase(54.2f, Spot.FinalStepIn, 2, Description = "ring 7")]
+    [TestCase(56.25f, Spot.FinalStepIn, 2, Description = "ring 8")]
     public void StandsOnTheRaidplansSpots(float at, Spot spot, int set)
         => AssertSpots(SplitMarkers, at, ExpectedSpots(spot, SplitMarkers[set]));
 
@@ -81,27 +81,27 @@ public class TopP4BlueScreenLpduAiTests
     public void TheRaidplansExampleSwapsTheMeleeForSetTwoOnly()
     {
         PartyRole[][] sets = [[PhysRangedDps, CasterDps], [OffTank, MeleeDpsB], [RegenHealer, ShieldHealer]];
-        AssertSpots(sets, 23.0f, Clumps(west: [MainTank, PhysRangedDps, RegenHealer, MeleeDpsB], InnerStackWest));
-        AssertSpots(sets, 33.0f, Clumps(west: West, OuterStackWest));
+        AssertSpots(sets, 39.5f, Clumps(west: [MainTank, PhysRangedDps, RegenHealer, MeleeDpsB], InnerStackWest));
+        AssertSpots(sets, 49.5f, Clumps(west: West, OuterStackWest));
     }
 
     [Test]
     public void AMarkedMeleeSwapsWithTheOtherMelee()
-        => AssertSpots([[RegenHealer, MeleeDpsA], [RegenHealer, ShieldHealer], [MeleeDpsA, MeleeDpsB]], 12.7f,
+        => AssertSpots([[RegenHealer, MeleeDpsA], [RegenHealer, ShieldHealer], [MeleeDpsA, MeleeDpsB]], 29.2f,
                        Clumps(west: [MainTank, PhysRangedDps, RegenHealer, MeleeDpsB], OuterStackWest));
 
     [Test]
     public void ATankNeverFlexes()
-        => AssertSpots([[CasterDps, OffTank], [RegenHealer, ShieldHealer], [MeleeDpsA, MeleeDpsB]], 12.7f,
+        => AssertSpots([[CasterDps, OffTank], [RegenHealer, ShieldHealer], [MeleeDpsA, MeleeDpsB]], 29.2f,
                        Clumps(west: [MainTank, PhysRangedDps, RegenHealer, CasterDps], OuterStackWest));
 
     [Test]
     public void BothMarkersOnTheSameSideAgainFlexAgain()
     {
         PartyRole[][] sets = [[MainTank, PhysRangedDps], [MainTank, PhysRangedDps], [OffTank, ShieldHealer]];
-        AssertSpots(sets, 12.7f, Clumps(west: [MainTank, MeleeDpsB, RegenHealer, MeleeDpsA], OuterStackWest));
-        AssertSpots(sets, 23.0f, Clumps(west: [MainTank, MeleeDpsB, RegenHealer, MeleeDpsA], InnerStackWest));
-        AssertSpots(sets, 33.0f, Clumps(west: [MainTank, PhysRangedDps, RegenHealer, ShieldHealer], OuterStackWest));
+        AssertSpots(sets, 29.2f, Clumps(west: [MainTank, MeleeDpsB, RegenHealer, MeleeDpsA], OuterStackWest));
+        AssertSpots(sets, 39.5f, Clumps(west: [MainTank, MeleeDpsB, RegenHealer, MeleeDpsA], InnerStackWest));
+        AssertSpots(sets, 49.5f, Clumps(west: [MainTank, PhysRangedDps, RegenHealer, ShieldHealer], OuterStackWest));
     }
 
     private static readonly PartyRole[][] Pairs =
@@ -113,10 +113,10 @@ public class TopP4BlueScreenLpduAiTests
     {
         var expected = new Dictionary<float, Dictionary<PartyRole, Vector2>>
         {
-            [12.7f] = Clumps(WestAfterFlex(sets[0]), OuterStackWest),
-            [23.0f] = Clumps(WestAfterFlex(sets[1]), InnerStackWest),
-            [33.0f] = Clumps(WestAfterFlex(sets[2]), OuterStackWest),
-            [37.0f] = Clumps(WestAfterFlex(sets[2]), FinalStepInWest),
+            [29.2f] = Clumps(WestAfterFlex(sets[0]), OuterStackWest),
+            [39.5f] = Clumps(WestAfterFlex(sets[1]), InnerStackWest),
+            [49.5f] = Clumps(WestAfterFlex(sets[2]), OuterStackWest),
+            [53.5f] = Clumps(WestAfterFlex(sets[2]), FinalStepInWest),
         };
         var seen = Probe(sets, expected.Keys.ToArray(), out var run);
         Assert.That(run.Passed, run.ToString);
