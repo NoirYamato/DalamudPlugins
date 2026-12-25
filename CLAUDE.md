@@ -1103,6 +1103,7 @@ keeping in mind simplicity of use"). The windows look the same whatever Dalamud 
 - `Rows` draws a row as the next one starts, when all it holds is known, so labels and controls line up with no table.
   A click is therefore handed to the call that made the control in the frame after. A row's choices are segments when
   they fit beside its label and a menu when they don't; a menu of up to four short choices is drawn as segments too.
+  Each segment is an item of its own, for a controller to step through.
 - `SettingsGrid` is what a scenario's settings window draws with, never ImGui itself: `Reset`, `Begin`/`End`, `Section`,
   `Row`/`PlayerRow`, then `Option`, `Pick`, `Toggle`, `Switch`, `Button`, `Note` and `Tip` (`OptionTip` for one choice
   alone) in the row, or a whole row
@@ -1269,7 +1270,8 @@ helper pool and an arena belong to one room.
   four with `AiMove.Light` (or `Create(four).Assignments(four roles)`).
 - The menu groups zones by `ZoneKind`, then by name (`ScenarioCatalog.Duties`). Picking a boss only selects it; Start in
   another room of the same dungeon leaves the room and enters the next (`RunController.LeavesARoomFor`, Retry and Drill's
-  replays through it too). Another duty still asks for a Leave.
+  replays through it too). The settle in the inn between them waits out up to 5 s of what would refuse a start, a jump or
+  a cast (`SettleWait`'s `patience`), and what refuses it after that is said in chat. Another duty still asks for a Leave.
 - The Role pick for these fights is its own (`SetupMemory.LightRole`: Tank, Healer, Melee, Ranged), so it never changes the
   eight-player one; Rotate has nothing to alternate there and is left out.
 - No replay of these duties exists yet, so `BossRoom` leaves out the spawn wall and guesses every map effect slot at rest at
@@ -1999,7 +2001,8 @@ that starts on a later phase. `Core/Game/FightSoFar.cs` shows it what the phases
   sends the director's step for the Dragon King, as the fight does.
 - `Again` is the scenario's own actor for a boss the fight sees again (Ifrit in UWU P4), out of reach until its turn; `Second`
   spawns a boss's own actor only once the client has its stand-in, and `Beneath` keeps the stand-in under it (Kefka in DMU P3,
-  Nael in UCoB P3), since the first of a kind is taken for the boss. The phase's own bosses that end the phase before (TEA P3's
+  Nael in UCoB P3), since the first of a kind is taken for the boss. He comes 0.1 s or more into the run then, so what is due
+  of him before that has to wait for him (`unsaid` in DMU P3). The phase's own bosses that end the phase before (TEA P3's
   robots, TOP P3's two Omegas, TOP P4's Omega, UWU P4's Titan) show their last point of health with it and are healed.
 - Played from every whole phase's own start but the pull's, bar three, and at UWU P4's Suppression, where the fight turns a phase
   too. The three: TOP P6 (what TOP P5 asks takes longer than Cosmo Memory's bar and a debuff on the party), and FRU P4 and UCoB
