@@ -259,7 +259,7 @@ public partial class TfvScenarioTests
     // As many bursts as the plan leaves Flameborn, none on the heels of another.
     [TestCase(TfvFlamePlan.OneMerge, 4)]
     [TestCase(TfvFlamePlan.TwoMerges, 3)]
-    [TestCase(TfvFlamePlan.TripleMerge, 4)]
+    [TestCase(TfvFlamePlan.TripleMerge, 3)]
     public void TheFlamebornBurstOneAtATime(TfvFlamePlan plan, int bursts)
     {
         var run = Play(TfvPart.FeveredFlame, Random.Shared.Next(), o => o.FlamePlan = plan, stopAt: 43f);

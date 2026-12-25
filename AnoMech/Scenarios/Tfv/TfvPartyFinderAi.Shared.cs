@@ -11,7 +11,7 @@ namespace AnoMech.Scenarios.Tfv;
 public sealed partial class TfvPartyFinderAi
 {
     private const float InsideTheGap = 3.4f, PastTheGap = 11.3f;
-    private const float FreeToWalkAfter = 7.05f, OutThroughTheGapAfter = 7.6f, LeavesTogetherAfter = 7.3f, GoesRoundAfter = 9.2f;
+    private const float FreeToWalkAfter = 7.05f, OutThroughTheGapAfter = 7.6f, LeavesTogetherAfter = 7.3f, GoesRoundAfter = 9.2f, SettledAfter = 8.1f;
 
     private void WaitsInTheMiddle(float at) => walker.Go(at, Together(Vector2.Zero));
 
@@ -35,16 +35,19 @@ public sealed partial class TfvPartyFinderAi
         return MathF.Sign(gap.Y) == MathF.Sign(to.Y) ? null : new(MathF.Sign(to.X) * 11.5f, MathF.Sign(gap.Y) * 6f);
     }
 
-    private Vector2 ExitOf(TfvBoundsRoll roll, PartyRole role, Func<PartyRole, bool> firstToTheNorth, Func<PartyRole, bool> firstToTheWest)
+    private Vector2 ExitOf(TfvBoundsRoll roll, float bar, PartyRole role, Func<PartyRole, bool> firstToTheNorth, Func<PartyRole, bool> firstToTheWest)
     {
         var northAndSouth = MathF.Abs(roll.LastGaps[0].Y) > 0.5f;
         var way = northAndSouth
             ? firstToTheNorth(role) ? -Vector2.UnitY : Vector2.UnitY
             : firstToTheWest(role) ? -Vector2.UnitX : Vector2.UnitX;
-        return GoesTheOtherWay(role_ => northAndSouth
+        if (fight.Now < bar + SettledAfter) theHumanGoesTheOtherWay = GoesTheOtherWay(role_ => northAndSouth
             ? firstToTheNorth(role_) ? -Vector2.UnitY : Vector2.UnitY
-            : firstToTheWest(role_) ? -Vector2.UnitX : Vector2.UnitX) ? -way : way;
+            : firstToTheWest(role_) ? -Vector2.UnitX : Vector2.UnitX);
+        return theHumanGoesTheOtherWay ? -way : way;
     }
+
+    private bool theHumanGoesTheOtherWay;
 
     private bool GoesTheOtherWay(Func<PartyRole, Vector2> wayOf) =>
         Human is { } human && WhereTheHumanIs is { } at && Vector2.Dot(at, wayOf(human)) < -1.2f;

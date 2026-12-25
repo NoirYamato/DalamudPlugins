@@ -26,6 +26,8 @@ public sealed partial class TfvPartyFinderAi : IScenarioAi<TfvState>
         state = s;
         fight = s.Fight;
         walker = new TfvWalker(fight);
+        theHumanGoesTheOtherWay = false;
+        humanSeen = (float.NegativeInfinity, default, null);
         Opener();
         Gaol();
         Crime();

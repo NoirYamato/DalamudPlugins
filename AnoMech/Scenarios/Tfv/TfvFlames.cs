@@ -54,6 +54,8 @@ internal sealed class TfvFlames
     // UNVERIFIED: how often a ring touches whoever stays in it.
     private const float TouchesEvery = 2f;
     private const float Reach = 20f, RangedReach = 25f;
+    // UNVERIFIED: what becomes of one nobody leads into a pool of light. It goes as the fight's last hit lands.
+    private const float LeaveAt = 543.3f;
 
     public static readonly IReadOnlyList<Vector2> Homes = [new(-17f, -12f), new(-17f, 12f), new(17f, -12f), new(17f, 12f), Vector2.Zero];
 
@@ -114,6 +116,11 @@ internal sealed class TfvFlames
         {
             for (var i = 0; i < all.Count; i++)
                 if (all[i] is { IsUp: true, Owner: null } alone && fight.OnOrInsteadOf(fight.State.FlamesLeftAloneGoTo[i]) is { } member) GoesAfter(alone, member);
+        });
+        fight.Clock.Add(LeaveAt, () =>
+        {
+            canBeHit = false;
+            foreach (var flame in Up) flame.Enemy.FadeOut();
         });
     }
 

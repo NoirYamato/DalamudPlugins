@@ -48,8 +48,8 @@ public sealed partial class TfvPartyFinderAi
         var roll = state.Bounds[2];
         WaitsInTheMiddle(283.2f);
         walker.Go(283.3f, PassesTheSin);
-        walker.Go(bar + FreeToWalkAfter, role => ExitOf(roll, role, Northern, Western) * InsideTheGap + Beside(role) * 0.7f);
-        walker.Go(bar + OutThroughTheGapAfter, role => ExitOf(roll, role, Northern, Western) * PastTheGap + Beside(role) * 0.7f, sprints: true);
+        walker.Go(bar + FreeToWalkAfter, role => ExitOf(roll, bar, role, Northern, Western) * InsideTheGap + Beside(role) * 0.7f);
+        walker.Go(bar + OutThroughTheGapAfter, role => ExitOf(roll, bar, role, Northern, Western) * PastTheGap + Beside(role) * 0.7f, sprints: true);
         walker.Go(bar + 8.6f, role => FromTheExit(roll, role, ChainSpot(role, 1)), sprints: true);
         walker.Go(297.4f, InPairs);
         walker.Go(299f, PassesTheSin);

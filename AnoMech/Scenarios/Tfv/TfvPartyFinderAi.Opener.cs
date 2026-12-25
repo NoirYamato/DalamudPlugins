@@ -38,8 +38,8 @@ public sealed partial class TfvPartyFinderAi
         var rings = 36.95f + TfvRings.GoOffAfter;
         if (roll.GetOut)
         {
-            walker.Go(bar + FreeToWalkAfter, role => ExitOf(roll, role, Northern, Western) * InsideTheGap + Beside(role) * 0.7f);
-            walker.Go(bar + OutThroughTheGapAfter, role => ExitOf(roll, role, Northern, Western) * PastTheGap + Beside(role) * 0.7f);
+            walker.Go(bar + FreeToWalkAfter, role => ExitOf(roll, bar, role, Northern, Western) * InsideTheGap + Beside(role) * 0.7f);
+            walker.Go(bar + OutThroughTheGapAfter, role => ExitOf(roll, bar, role, Northern, Western) * PastTheGap + Beside(role) * 0.7f);
         }
         else
             walker.Go(bar + FreeToWalkAfter, role => (Western(role) != GoesTheOtherWay(WestOrEast) ? -Vector2.UnitX : Vector2.UnitX) * 2f + Beside(role));

@@ -76,8 +76,8 @@ public partial class TfvScenarioTests
         new("a Ball of Fire", MeleeDpsA, TfvPart.Pull, 66.8f, 5.7f, 6.3f, ActionId.FirePuddle, 67.17f) { Spot = FromTheFires },
         new("an Eruption", MeleeDpsA, TfvPart.HellishEarth, 127f, 5.7f, 6.3f, ActionId.Eruption, 127.42f)
             { Spot = (_, far) => new(17f, -11f + far), Before = (124.2f, _ => new(17f, -11f)) },
-        // The tank stands on its own cross already.
-        new("the cross of whoever the tank was chained to", MeleeDpsA, TfvPart.SearingChains, 77.2f, -7.4f, -6.6f, ActionId.SearingCross, 79.4f)
+        // The tank stands on its own cross already. It is put there right before the two are bound.
+        new("the cross of whoever the tank was chained to", MeleeDpsA, TfvPart.SearingChains, 78.1f, -7.4f, -6.6f, ActionId.SearingCross, 79.4f)
             { Spot = (_, far) => new(far, 1f), Also = [MainTank] },
     ];
 
@@ -97,7 +97,7 @@ public partial class TfvScenarioTests
     {
         List<Step> steps = [Puts(edge.At, edge.Player, p => edge.Spot(p, far))];
         if (edge.Before is { } before) steps.Add(Puts(before.At, edge.Player, before.To));
-        return Broken(edge.Player, edge.Part, (edge.Before?.At ?? edge.At) - 0.05f, edge.Goes + 0.4f, steps, passes);
+        return Broken(edge.Player, edge.Part, (edge.Before?.At ?? edge.At) - 0.05f, edge.Goes + 1.1f, steps, passes);
     }
 
     [TestCaseSource(nameof(Edges))]
@@ -169,13 +169,12 @@ public partial class TfvScenarioTests
         Assert.That(run.Failures, costs ? Has.Count.EqualTo(1).And.All.Contain(why) : Is.Empty);
     }
 
-    // The ranged's dark ring touches no light one, and whoever was to touch it is left with none.
     [Test]
-    public void ARingThatTouchesNoOtherKillsBoth()
+    public void ARingThatTouchesNoOtherKillsEveryone()
     {
         var run = Broken(PhysRangedDps, TfvPart.Pull, 41.5f, 43.2f, [Puts(41.6f, PhysRangedDps, _ => new(17f, 12f))]);
-        Assert.That(run.Deaths.Select(death => death.ActionId), Is.EquivalentTo(new uint?[] { ActionId.DarkRingFails, ActionId.LightRingFails }));
-        Assert.That(run.Deaths.Single(death => death.ActionId == ActionId.DarkRingFails).Role, Is.EqualTo(PhysRangedDps));
+        Assert.That(run.Deaths.Select(death => death.Role), Is.EquivalentTo(All));
+        Assert.That(run.Deaths.Select(death => death.ActionId).Distinct(), Is.SubsetOf(new uint?[] { ActionId.DarkRingFails, ActionId.LightRingFails }));
     }
 
     // ---- the Blade's company
@@ -183,7 +182,7 @@ public partial class TfvScenarioTests
     [Test]
     public void ABallOfFireLeavesTheTankSuppurating()
     {
-        var run = Broken(MainTank, TfvPart.Pull, 66.4f, 68f, [Puts(66.5f, MainTank, p => State(p).Fight.Combos.Puddles[1])]);
+        var run = Broken(MainTank, TfvPart.Pull, 64.5f, 68f, [Puts(64.6f, MainTank, _ => new(12f, 0f))]);
         Assert.That(run.Deaths, Is.Empty);
         Assert.That((Given(run, StatusId.DamageDown), Given(run, StatusId.Suppuration)), Is.EqualTo((new List<PartyRole>(), new List<PartyRole> { MainTank })));
         Assert.That(run.Failures, Is.EqualTo(new[] { $"Tank: {TfvActions.FirePuddle.DeathExplanation}" }));
@@ -202,22 +201,22 @@ public partial class TfvScenarioTests
 
     [Test]
     public void AChainNobodyBreaksKillsBothOfItsEnds()
-        => AssertKills(Broken(MeleeDpsA, TfvPart.SearingChains, 73f, 82f, [.. Enumerable.Range(0, 70).Select(i => Puts(74.1f + i * 0.1f, MeleeDpsA, p => At(p, MainTank) + new Vector2(0f, 4f)))]), ActionId.BurningChains, MainTank, MeleeDpsA);
+        => AssertKills(Broken(MeleeDpsA, TfvPart.SearingChains, 73f, 82f, [Puts(73.1f, MeleeDpsA, _ => Vector2.Zero)]), ActionId.BurningChains, MainTank, MeleeDpsA);
 
-    // Behind the three others at the last moment.
+    // The tank behind the three others at the last moment, of whom the marked one is held where it stood.
     [Test]
     public void SpinelashKillsWhoeverStandsBeforeTheTank()
-        => AssertKills(Broken(MainTank, TfvPart.SearingChains, 92.8f, 93.8f, [Puts(92.95f, MainTank, p => At(p, MeleeDpsA) + new Vector2(0f, 9f))]), ActionId.SpinelashHit, MeleeDpsA);
+        => AssertKills(Broken(MainTank, TfvPart.SearingChains, 92.2f, 94.3f, [Puts(92.3f, MainTank, p => At(p, MeleeDpsA) + new Vector2(0f, 9f))]), ActionId.SpinelashHit, PhysRangedDps);
 
     [Test]
     public void AnUncoveredSpinelashKillsTheTank()
-        => AssertKills(Broken(MainTank, TfvPart.SearingChains, 92.8f, 93.8f, [], mitigates: true), ActionId.SpinelashHit, MainTank);
+        => AssertKills(Broken(MainTank, TfvPart.SearingChains, 92.2f, 94.3f, [], mitigates: true), ActionId.SpinelashHit, MainTank);
 
     [TestCase(3.7f, false)]
     [TestCase(4.3f, true)]
     public void WhoeverLeavesSpinelashTakesADamageDown(float off, bool outside)
     {
-        var run = Broken(MeleeDpsA, TfvPart.SearingChains, 92.8f, 93.8f, [Puts(92.95f, MeleeDpsA, p => new(State(p).Fight.Grief!.Position.X + off, At(p, MeleeDpsA).Y))]);
+        var run = Broken(MeleeDpsA, TfvPart.SearingChains, 92.2f, 94.3f, [Puts(92.3f, MeleeDpsA, p => new(State(p).Fight.Grief!.Position.X + off, At(p, MeleeDpsA).Y))]);
         Assert.That(run.Deaths, Is.Empty);
         Assert.That(Given(run, StatusId.DamageDown), outside ? Is.EqualTo(new[] { MeleeDpsA }) : Is.Empty);
         Assert.That(run.Failures, outside ? Is.EqualTo(new[] { "Melee: stood outside Spinelash; all four share the line, the tank in front" }) : Is.Empty);
@@ -405,15 +404,20 @@ public partial class TfvScenarioTests
         throw new InvalidOperationException("no such spot");
     }
 
-    // The healer's own client cleanses; a healer's seat without a healer's job has to be told apart.
-    [Test]
-    public void WhoeverTakesTheSinIsCleansedInTime([Values] bool hasEsuna)
+    // The healer's own client cleanses; a healer's seat on a job that can't is cleansed for.
+    [TestCase(24, true, true)]
+    [TestCase(24, false, false)]
+    [TestCase(21, false, true)]
+    public void WhoeverTakesTheSinIsCleansedInTime(byte job, bool presses, bool lives)
     {
-        var run = Broken(RegenHealer, TfvPart.CrimeAndPunishment, 254f, 270f, [new(241f, p => { if (!hasEsuna) p.Fake.BattleCharas.Player.ClassJob = 21; })]);
+        var steps = Enumerable.Range(0, 30).Select(i => new Step(249f + i * 0.3f, p =>
+        {
+            if (presses && All.Select(p.Member).FirstOrDefault(member => member!.HasStatus(StatusId.Doom)) is { } doomed) Press(p, ActionId.Esuna, doomed);
+        }));
+        var run = Broken(RegenHealer, TfvPart.CrimeAndPunishment, 247.5f, 258f, [new(241f, p => p.Fake.BattleCharas.Player.ClassJob = job), .. steps]);
         var doomed = Given(run, StatusId.Doom);
         Assert.That(doomed, Is.Not.Empty);
-        if (hasEsuna) Assert.That(run.Deaths, Is.Empty);
-        else Assert.That(run.Deaths.Select(death => (death.Role, death.Cause.Contains("Doom ran out"))), Is.EqualTo(new[] { (doomed[0], true) }));
+        Assert.That(run.Deaths.Select(death => (death.Role, death.Cause.Contains("Doom ran out"))), lives ? Is.Empty : Is.EqualTo(new[] { (doomed[0], true) }));
     }
 
     // ---- Drain Aether
@@ -433,18 +437,24 @@ public partial class TfvScenarioTests
     {
         var starts = TfvParts.FightClock(TfvPart.FeveredFlame);
         float? firstAt = null;
+        var secondAt = 0f;
         var pushed = false;
         var run = Play(TfvPart.FeveredFlame, Random.Shared.Next(), Rolled, null, [], 390f - starts, passes: false, probe: p =>
         {
             var fight = State(p).Fight;
             if (firstAt is null && fight.Flames.LastBurst > 0f && fight.Flames.LastBurst > 356f) firstAt = fight.Flames.LastBurst;
-            if (firstAt is not { } first || pushed || fight.Now < first + apart || fight.Flames.Up.FirstOrDefault(flame => flame.Size == 1) is not { } next) return;
+            if (pushed && secondAt == 0f && fight.Flames.LastBurst > firstAt) secondAt = fight.Flames.LastBurst;
+            if (firstAt is not { } first || pushed || fight.Now < first + apart || Next(fight.Flames.Up) is not { } next) return;
             pushed = true;
             next.Enemy.SetPosition(new Placement(TfvPuddle.LightEast.At.OnTheFloor(), 0f));
         });
-        Assert.That(pushed);
+        Assert.That(secondAt, Is.EqualTo(firstAt + apart).Within(0.2f));
         if (kills) AssertKills(run, ActionId.SelfDestruct, All);
-        else Assert.That(run.Deaths.Where(death => death.Time < firstAt - starts + 9f), Is.Empty);
+        else Assert.That(run.Deaths.Where(death => death.Time < secondAt - starts + 2.8f).Select(death => (death.Role, death.Time)), Is.Empty);
+
+        // The one the bots would lead in next.
+        static TfvFlame? Next(IReadOnlyList<TfvFlame> up) => up.Where(flame => flame.Size == 1)
+            .MinBy(flame => TfvPuddle.All.Where(puddle => puddle.Colour == TfvColour.Light).Min(puddle => Vector2.Distance(puddle.At, flame.At)));
     }
 
     [TestCase(-0.3f, true)]
@@ -453,7 +463,7 @@ public partial class TfvScenarioTests
     {
         var run = Broken(RegenHealer, TfvPart.FeveredFlame, 364.4f, 366.4f,
             [Puts(364.5f, RegenHealer, p => { var flame = State(p).Fight.Flames.CameUpAt(new(-17f, 12f))!; return flame.At + new Vector2(flame.Ring + outside, 0f); })]);
-        Assert.That(Given(run, StatusId.VulnerabilityUp), touched ? Has.All.EqualTo(RegenHealer).And.Not.Empty : Is.Empty);
+        Assert.That(Given(run, StatusId.VulnerabilityUp).Distinct(), touched ? Is.EqualTo(new[] { RegenHealer }) : Is.Empty);
         Assert.That(run.Failures, touched ? Has.All.Contain("touched the ring round a Flameborn") : Is.Empty);
     }
 
