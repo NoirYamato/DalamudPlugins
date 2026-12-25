@@ -5570,9 +5570,11 @@ comes at the pull): from the pull to her third neurolink, where she turns untarg
   each of four rolled players, armed 0.75 s later, gone after 6.85 s untouched (P4's twisters showed 6.8 to 7.2 s); the
   first player within 1.5 y (UNVERIFIED) sets one off: Twister set-off from a helper at it, lethal to the toucher 2.4
   s later, damage to others in it); Liquid Hell (instant on its target, a puddle EObj 0x1E88FE where they stood 1.0 s
-  later, 2.5 y (UNVERIFIED) and 15 s (P4's puddles showed 14.8 to 15.3 s); inside one a player gets Burns (250, 15 s)
-  and dies of it if still inside
-  1.0 s later (UNVERIFIED)); Generate (an oviform per marked player spawns at her, the marker 0x76 at +0.19, her
+  later, 6 y and 15 s (P4's puddles showed 14.8 to 15.3 s). It burns only from 3.1 s after the drop: whoever is in one
+  by then, or walks in later, gets Burns (250, 15 s) and dies of its next tick wherever they go, 1.7 s later (0 to 3 s
+  in the logs, the server's tick). From 110 Burns in 602 public pulls: none before 3.07 s after a drop, living players
+  anywhere in a fresh puddle until then and next to none within 6 y after, the size on the action's sheet row, the
+  farthest burn on someone standing still 5.99 y out; all 96 whose Burns ticked died, out of the puddle or not); Generate (an oviform per marked player spawns at her, the marker 0x76 at +0.19, her
   Generate bar on herself at +0.28, the oviform homing from 1.1 s after the bar at 4.1 y/s and setting off on the
   first player within 2.7 y: in a neurolink the oviform's Hatch (8 y) kills anyone it catches outside a neurolink and
   puts Mana Hypersensitivity (1434, 16 s) on the rest, a second hatch on it killing; outside every neurolink a helper
@@ -5582,22 +5584,27 @@ comes at the pull): from the pull to her third neurolink, where she turns untarg
   0x75).
 - The strat: tanked at neurolink A facing north, B facing east, C facing south, each drag walked 4.46 y past the
   waymark and the tanks set 4.2 y from her once she has stopped (spots follow her, not the waymark); the off tank 65
-  to 90 degrees off her cleave, east at C (west once the chased Liquid Hell has puddled its spot). The others ring her
+  to 90 degrees off her cleave, east at C (west once the chased Liquid Hell has puddled its side). The others ring her
   6.5 y out by seat; at each drop of twisters they step off theirs (in at A for the Fireball south of her, out at B
   and C) and the tanks step under her. The physical ranged walks the rim (19 y) for each farthest Liquid Hell, the
-  caster the second set at B when the ranged holds the first hatch. Marked players wait in a neurolink, A for a lone
-  hatch or the first of two, B for the second, stepping 2.2 y toward the middle (still inside) if twisters drop while
-  they wait; the rest wait in the middle, then stack north of her for the late Fireball while the chased player loops
-  west (the off tank east), and ring her west and east for the third Generate, out of the oviforms' ways and their
-  hatches' reach. The first Fireball's out healer is a setting (H1 by default).
+  caster the second set at B when the ranged holds the first hatch. Each walk goes clockwise, as the clears on these
+  neurolinks do, and the second starts 24 degrees past the first's last puddle, still there. Marked players wait in a
+  neurolink, A for a lone hatch or the first of two, B for the second, stepping 2.2 y toward the middle (still inside)
+  if twisters drop while they wait; the rest wait 8 y off her to the west, a step further back once the oviforms are
+  past, and the off tank 8 y off her to the east, so the chased Liquid Hell's first puddle falls away from the stack
+  and from the main tank. They stack north of her for the late Fireball while the chased player loops round the
+  outside, west, clear of neurolink A, and is back in the stack about 0.8 s before it, as the guides teach (in six
+  public clears he made it in two, and five together lived through it in four, where here it takes six); a chased off
+  tank loops east and goes back to her side. Then they ring her west and east for the third Generate, out of the
+  oviforms' ways and their hatches' reach. The first Fireball's out healer is a setting (H1 by default).
 - Settings: First Fireball out (H1 or H2). Internal pins for tests: each twister set, each Fireball's target, each
   Generate's marked players, the chased Liquid Hell's player.
-- `UcobP1TwintaniaScenarioTests`: staying on a twister, standing in a puddle, one short of the first Fireball, an
+- `UcobP1TwintaniaScenarioTests`: staying on a twister, a puddle's reach and first second of burning, whoever is chased
+  back for the late Fireball, one short of the first Fireball, an
   oviform met outside a neurolink, a bystander caught by a hatch, Plummet on the Death-Sentenced tank, either healer
   out of the first Fireball, and the whole phase in every seat. 1,200 random seeded runs, all seats, passed.
-- UNVERIFIED for the user (no log line shows them): the EObjs' Arg2, the twister's touch reach, the puddle's reach,
-  that it burns for as long as it shows and when it starts to burn (Burns comes about 2 s after a puddle shows, sometimes about 5 y
-  from its centre, and old puddles burn nobody), Plummet's angle, the oviforms' targetability and enemy-list entry,
+- UNVERIFIED for the user (no log line shows them): the EObjs' Arg2, the twister's touch reach, that a puddle burns
+  to its last second (the oldest seen to burn anyone was 12.6 s from its drop), Plummet's angle, the oviforms' targetability and enemy-list entry,
   the autos' damage delay, the weather.
 - Start from (`UcobP1TwintaniaParts`): the pull, First neurolink (24.1) and Second neurolink (77.25). A later start
   gives her her Neurolink and the main tank, the last Death Sentence's Slashing Resistance Down II on the tank it hit,

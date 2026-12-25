@@ -15,13 +15,13 @@ namespace AnoMech.Tests;
 //
 //    0     the pull; she is dragged to A          12.56 twisters drop (armed 0.75 s later)
 //   15.81 the first Fireball, five-man           26.93 neurolink 1; she is dragged to B
-//   N1+8.57 Liquid Hell x5 on the rim (the first puddle at (-6.5, 17.85), the rim 20 degrees west of south)
+//   N1+8.57 Liquid Hell x5 on the rim (the first puddle at (0, 19), the rim due south)
 //   N1+14.14 the first oviform (homes 1.1 s after Generate's bar, hatches on the first melee in neurolink A ~N1+21.5)
 //   N2+36.84 Death Sentence on the main tank    N2+37.3 the off tank's Provoke    N2+40.01 Plummet
 public class UcobP1TwintaniaScenarioTests
 {
     private static readonly IReadOnlyList<PartyRole> TwisterFour = [MeleeDpsA, MeleeDpsB, CasterDps, ShieldHealer];
-    private static readonly Vector2 FirstPuddle = new(-6.5f, 17.85f);
+    private static readonly Vector2 FirstPuddle = new(0f, 19f);
 
     private static void Pin(UcobP1TwintaniaStateOverrides o)
     {
@@ -47,11 +47,38 @@ public class UcobP1TwintaniaScenarioTests
 
     // ---- Liquid Hell
 
-    [Test]
-    public void StandingInALiquidHellPuddleBurnsToDeath()
-        => Twintania(RegenHealer)
-            .TeleportAt(Neurolink1 + 10.2f, to: FirstPuddle)
-            .ShouldDieOfStatus(StatusId.Burns, RegenHealer);
+    [TestCase(0f, true)]
+    [TestCase(5.9f, true)]
+    [TestCase(6.1f, false)]
+    public void ALiquidHellPuddleBurnsWhoeverStandsWithinSixYalms(float yalms, bool burns)
+        => AssertTheFirstPuddle(burns, new Takeover(FirstPuddleBurnsAt - 0.5f, FromTheFirstPuddle(yalms)));
+
+    // It lies there for two seconds before it burns, but Burns can't be walked off.
+    [TestCase(-0.1f, false)]
+    [TestCase(0.1f, true)]
+    public void AWalkOutOfALiquidHellPuddleOnlySavesBeforeItBurns(float outAt, bool burns)
+        => AssertTheFirstPuddle(burns,
+            new Takeover(FirstPuddleBurnsAt - 0.5f, FromTheFirstPuddle(4f)), new Takeover(FirstPuddleBurnsAt + outAt, FromTheFirstPuddle(8f)));
+
+    private const float FirstPuddleBurnsAt = Neurolink1 + 8.57f + UcobLiquidHell.BurnsFrom;
+
+    // Towards the middle, where no drop still to come finds the healer farthest from her.
+    private static Vector2 FromTheFirstPuddle(float yalms) => FirstPuddle - yalms * Vector2.Normalize(FirstPuddle);
+
+    // Until after its burn kills. The next drops' puddles burn by then too, out of the healer's reach.
+    private static void AssertTheFirstPuddle(bool burnsTheHealer, params Takeover[] takeovers)
+    {
+        var run = ScenarioRun.Execute(typeof(UcobP1TwintaniaScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            PlayerRole = RegenHealer,
+            WriteArtifactsOnFailure = false,
+            StopAt = FirstPuddleBurnsAt + 2.5f,
+            Overrides = o => Pin((UcobP1TwintaniaStateOverrides)o),
+            Takeovers = takeovers,
+        });
+        Assert.That(run.Deaths.Select(death => (death.Role, death.StatusId)),
+            burnsTheHealer ? Is.EqualTo(new[] { (RegenHealer, (ushort?)StatusId.Burns) }) : Is.Empty, run.ToString());
+    }
 
     // ---- Fireball
 
@@ -111,6 +138,32 @@ public class UcobP1TwintaniaScenarioTests
             Assert.That(run.Passed, $"seed {seed}: {run}");
             Assert.That(run.Elapsed, Is.GreaterThan(SheLeaves), $"seed {seed}: {run}");
         }
+    }
+
+    // The late Fireball wants whoever the Liquid Hell chased back in the stack, past its own puddles. The off tank only has to live.
+    [TestCase(OffTank)]
+    [TestCase(RegenHealer)]
+    [TestCase(ShieldHealer)]
+    [TestCase(MeleeDpsA)]
+    [TestCase(MeleeDpsB)]
+    [TestCase(PhysRangedDps)]
+    [TestCase(CasterDps)]
+    public void WhoeverTheLiquidHellChasesGetsBackForTheLateFireball(PartyRole chased)
+    {
+        var holders = chased is MeleeDpsB or CasterDps ? new[] { MeleeDpsA, PhysRangedDps } : [MeleeDpsB, CasterDps];
+        var run = ScenarioRun.Execute(typeof(UcobP1TwintaniaScenario), 0, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            WriteArtifactsOnFailure = false,
+            Overrides = o =>
+            {
+                var overrides = (UcobP1TwintaniaStateOverrides)o;
+                Pin(overrides);
+                overrides.StartFrom = UcobP1TwintaniaPart.SecondNeurolink;
+                overrides.TargetedLiquidHell = chased;
+                overrides.Hatches = [[MeleeDpsA], [PhysRangedDps], holders, holders, holders];
+            },
+        });
+        Assert.That(run.Passed, run.ToString());
     }
 
     // The healer the settings send out of the first Fireball stands clear of it, the other in it.
