@@ -311,7 +311,7 @@ public sealed partial class AaiLalaScenario : IScenario, IStartsFromAPart
                 var tiles = runs.At(beat);
                 clock.Add(PulseAt(bar, beat), () => TurnBlue(tiles));
             }
-        clock.Add(PulseAt(bar, runs.Beats - 1) + PropsLeaveAfter, () => arrows.ForEach(arrow => arrow?.FadeOut()));
+        clock.Add(PulseAt(bar, runs.Beats - 1) + PropsLeaveAfter, () => arrows.ForEach(arrow => arrow?.FadeAway()));
     }
 
     private void Pulse(IEnumerable<AaiLalaTile> tiles, EnemyAction pulse)

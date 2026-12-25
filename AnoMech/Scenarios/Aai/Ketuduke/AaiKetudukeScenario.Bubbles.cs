@@ -30,7 +30,7 @@ public sealed partial class AaiKetudukeScenario
         {
             EObjId = EObjId.BubbleBlower, Placement = Facing(row),
         }))));
-        clock.Add(BlowersGo, () => blowers.ForEach(blower => blower?.FadeOut()));
+        clock.Add(BlowersGo, () => blowers.ForEach(blower => blower?.FadeAway()));
         clock.Add(AaiBlownBubbles.SetOff, () =>
         {
             foreach (var row in rows)
@@ -157,7 +157,7 @@ public sealed partial class AaiKetudukeScenario
         clock.Add(goesOff, () =>
         {
             foreach (var row in rows) ketuduke?.CastFromHelper(AaiKetudukeActions.SphereShatter, at: row);
-            bubbles.ForEach(bubble => bubble?.FadeOut());
+            bubbles.ForEach(bubble => bubble?.FadeAway());
         });
     }
 }
