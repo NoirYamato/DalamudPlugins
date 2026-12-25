@@ -12,8 +12,8 @@ namespace AnoMech.Scenarios.Tfv;
 internal sealed class TfvTowers(TfvFight fight)
 {
     private const float FromTheMiddle = 7.78f;
-    // UNVERIFIED: how long before they go off they show.
-    private const float ShownFor = 7.5f;
+    // UNVERIFIED: for the first four.
+    private const float ShownFor = 12.1f;
 
     public static readonly Vector2 NorthWest = new(-FromTheMiddle, -FromTheMiddle), NorthEast = new(FromTheMiddle, -FromTheMiddle),
         SouthWest = new(-FromTheMiddle, FromTheMiddle), SouthEast = new(FromTheMiddle, FromTheMiddle);
@@ -54,7 +54,6 @@ internal sealed class TfvTowers(TfvFight fight)
         foreach (var (_, member) in fight.Living)
         {
             var stands = standing.Count > 0 && All.Any(tower => IsIn(member, tower.At));
-            // UNVERIFIED: that it stops as soon as one steps out.
             if (stands && bleeding.Add(member)) member.AddStatus(StatusId.InATower);
             else if (!stands && bleeding.Remove(member)) member.RemoveStatus(StatusId.InATower);
         }

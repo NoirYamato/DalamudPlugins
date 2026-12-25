@@ -49,7 +49,7 @@ public sealed class TfvState
 
         Bounds = [.. Enumerable.Range(0, TimesOfBounds).Select(time => ABounds(rng, time, overrides.Bounds[time]))];
 
-        var blades = overrides.Blades.Select(rng.NextValue).ToList();
+        var blades = overrides.Blades.Select((pick, time) => OneOf(rng, BladesAt(time), pick)).ToList();
         var firstAdds = rng.NextValue(overrides.FirstAdds);
         var thirdAdds = rng.NextValue(overrides.ThirdAdds);
         Combos = [new(blades[0], firstAdds), new(blades[1], TheOther(firstAdds)), new(blades[2], thirdAdds), new(blades[3], TheOther(thirdAdds))];
@@ -71,6 +71,9 @@ public sealed class TfvState
         return (new(alongTheRoom, Mirrored: rng.NextBool()), new(!alongTheRoom, Mirrored: rng.NextBool()));
     }
 
+    // The third time Grief's part always comes first.
+    internal static IReadOnlyList<TfvBlade> BladesAt(int time) => time == 2 ? [TfvBlade.MiddleSecond, TfvBlade.SidesSecond] : Enum.GetValues<TfvBlade>();
+
     // By twos the last pair is on the north and south or on the west and east; one by one the last is on any of the four.
     private static TfvBoundsRoll ABounds(Rng rng, int time, TfvWallArrows? pick)
     {
@@ -82,9 +85,9 @@ public sealed class TfvState
 
     private static TfvGriefsPart TheOther(TfvGriefsPart adds) => adds == TfvGriefsPart.Fire ? TfvGriefsPart.Chains : TfvGriefsPart.Fire;
 
-    private static PartyRole OneOf(Rng rng, IReadOnlyList<PartyRole> seats, PartyRole? pick)
+    private static T OneOf<T>(Rng rng, IReadOnlyList<T> choices, T? pick) where T : struct
     {
-        var rolled = seats[rng.Next(seats.Count)];
-        return pick is { } picked && seats.Contains(picked) ? picked : rolled;
+        var rolled = choices[rng.Next(choices.Count)];
+        return pick is { } picked && choices.Contains(picked) ? picked : rolled;
     }
 }

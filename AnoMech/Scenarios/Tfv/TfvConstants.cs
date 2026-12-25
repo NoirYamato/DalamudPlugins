@@ -67,9 +67,7 @@ public static class TfvConstants
         public const uint EatersSwing = 44136;
         public const uint EatersSwingHit = 44137;
         public const uint AbyssalSun = 44139;
-        public const uint LightRing = 44140;
         public const uint LightRingFails = 44141;
-        public const uint DarkRing = 44142;
         public const uint DarkRingFails = 44143;
         public const uint SearingCross = 44144;
         public const uint BurningChains = 44145;

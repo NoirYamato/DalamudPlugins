@@ -27,6 +27,8 @@ public static class TfvActions
     private static readonly IEnemyActionEffect[] KillsAllButATank =
         [Damage(VulnerableTo(StatusId.JustStruck), TankBuster), ApplyStatus(StatusId.JustStruck, 0.25f), DamageDown];
 
+    private static readonly VulnSpec ThroughAnInvulnerability = VulnSpec.None with { Protections = TankPresses.InvulnerabilityStatuses };
+
     // UNVERIFIED: the delay between most areas that never caught anybody and what they do.
     private const float Unseen = 0.5f;
 
@@ -95,9 +97,10 @@ public static class TfvActions
 
     private static EnemyAction Blade(uint actionId) => new(actionId)
     {
+        Area = new() { StartsBehind = 15f },
         Effects = KillsAllButATank,
         Timing = new() { ImpactDelay = AfterTheBar + 0.17f },
-        DeathExplanation = "Blade of First Light takes the middle when Devoured Eater holds two swords, and both sides when it holds one",
+        DeathExplanation = "Blade of First Light takes both sides when Devoured Eater holds two swords, and the middle when it holds one",
     };
 
     public static readonly EnemyAction BladeShort = Blade(ActionId.BladeShortHit);
@@ -132,10 +135,7 @@ public static class TfvActions
         Timing = new() { ImpactDelay = 0.62f },
     };
 
-    public static readonly EnemyAction LightRingMeets = new(ActionId.LightRing) { Area = new() { AdjustTargets = Targets.Nobody } };
-    public static readonly EnemyAction DarkRingMeets = new(ActionId.DarkRing) { Area = new() { AdjustTargets = Targets.Nobody } };
-
-    // UNVERIFIED: what a ring that no other touches does; no clear has one.
+    // UNVERIFIED: which two of the four explosions there are belong to rings that no other touches, and that they kill.
     private static EnemyAction RingFails(uint actionId) => new(actionId)
     {
         Effects = [Damage(Lethal)],
@@ -173,9 +173,10 @@ public static class TfvActions
 
     public static readonly EnemyAction Spinelash = new(ActionId.SpinelashHit)
     {
-        Effects = [Damage(split: WildCharge(1, frontHit: TankBuster.MinMit(SpinelashMitigation)))],
+        // UNVERIFIED: what fewer than four in it cost the tank; on its own it lives only through an invulnerability.
+        Effects = [Damage(ThroughAnInvulnerability, split: WildCharge(1, min: 2, frontHit: TankBuster.MinMit(SpinelashMitigation)))],
         Timing = new() { ImpactDelay = AfterTheBar + 0.23f },
-        DeathExplanation = "Spinelash hits whoever is in front hardest; the tank has to stand before the others in the line",
+        DeathExplanation = "Spinelash hits whoever is in front hardest; the tank stands before the others in the line, or takes it alone under an invulnerability",
     };
 
     public static readonly EnemyAction MinionsSwing = new(ActionId.MinionsSwing)
@@ -222,7 +223,7 @@ public static class TfvActions
     public static readonly EnemyAction HellishTorment = new(ActionId.HellishTorment)
     {
         Effects = [Damage(), DamageDown],
-        Timing = new() { ImpactDelay = 0.7f },
+        Timing = new() { ImpactDelay = 0.63f },
         DeathExplanation = "an arcane font was still up; everyone brings down the ones on their own side",
     };
 
@@ -283,9 +284,8 @@ public static class TfvActions
 
     public static readonly EnemyAction SinExplosion = new(ActionId.SinExplosion)
     {
-        Area = new() { AdjustTargets = Targets.ExceptOriginator },
         Effects = [Damage()],
-        Timing = new() { ImpactDelay = 0.66f },
+        Timing = new() { ImpactDelay = 0.65f },
     };
 
     // UNVERIFIED: that it kills everyone; no clear has one.
@@ -331,7 +331,7 @@ public static class TfvActions
     public static readonly EnemyAction FlameTouch = new(ActionId.FlameTouch)
     {
         Area = new() { CastTypeOverride = CastType.SingleTarget },
-        Effects = [Damage(VulnerableTo(StatusId.VulnerabilityUp, minStacks: 2)), ApplyStatus(StatusId.VulnerabilityUp, VulnerableAfterAFlame, atImpact: true)],
+        Effects = [Damage(), ApplyStatus(StatusId.VulnerabilityUp, VulnerableAfterAFlame, atImpact: true)],
         Timing = new() { ImpactDelay = 0.18f },
         DeathExplanation = "touched the ring round a Flameborn; keep ahead of the one tethered to you and out of the others'",
     };

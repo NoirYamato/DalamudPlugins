@@ -51,8 +51,9 @@ internal sealed class TfvFlames
     private const float FuseWithin = 3f, GrowsAfter = 1.9f, SwallowedAfter = 2.1f, StandsAfterAFuse = 2.3f;
     public const int Largest = 3;
     private const float BarAfterThePool = 0.08f, GoneAfterItsBar = 5f;
-    // UNVERIFIED: how often a ring touches whoever stays in it.
-    private const float TouchesEvery = 2f;
+    // UNVERIFIED: to a tenth.
+    private const float TouchesEvery = 0.6f;
+    private const float GoesOnInto = 0.8f, GoesOnFor = 0.5f;
     private const float Reach = 20f, RangedReach = 25f;
     // UNVERIFIED: what becomes of one nobody leads into a pool of light. It goes as the fight's last hit lands.
     private const float LeaveAt = 543.3f;
@@ -61,7 +62,7 @@ internal sealed class TfvFlames
 
     private readonly TfvFight fight;
     private readonly List<TfvFlame> all = [];
-    private readonly Dictionary<SimCharacter, float> touched = [];
+    private readonly Dictionary<(TfvFlame Flame, SimCharacter Member), float> touched = [];
     private int fuses;
     private float looksAt = float.NegativeInfinity;
     private bool canBeHit;
@@ -211,7 +212,7 @@ internal sealed class TfvFlames
     {
         flame.Bursts = true;
         LastBurst = fight.Now;
-        flame.Enemy.StopMoving();
+        flame.Enemy.Push(flame.Enemy.Rotation, GoesOnInto, GoesOnFor);
         flame.Enemy.SetTargetable(false);
         flame.Enemy.RemoveStatus(StatusId.Form);
         flame.Tether?.Despawn();
@@ -256,12 +257,13 @@ internal sealed class TfvFlames
     private void TouchWhoeverIsNear()
     {
         foreach (var (_, member) in fight.Living.ToList())
+        foreach (var near in Up.Where(flame => Vector2.Distance(member.Position.Flat(), flame.At) <= flame.Ring))
         {
-            if (touched.TryGetValue(member, out var at) && fight.Now < at + TouchesEvery) continue;
-            if (Up.FirstOrDefault(flame => Vector2.Distance(member.Position.Flat(), flame.At) <= flame.Ring) is not { } near) continue;
-            touched[member] = fight.Now;
+            var again = touched.TryGetValue((near, member), out var at);
+            if (again && fight.Now < at + TouchesEvery) continue;
+            touched[(near, member)] = fight.Now;
             near.Enemy.CastFromHelper(TfvActions.FlameTouch, member, at: near.Enemy.Placement());
-            fight.Mistakes.Tell([member], TfvActions.FlameTouch.DeathExplanation!);
+            if (!again) fight.Mistakes.Tell([member], TfvActions.FlameTouch.DeathExplanation!);
         }
     }
 }

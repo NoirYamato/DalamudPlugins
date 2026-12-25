@@ -10,8 +10,8 @@ using static AnoMech.Scenarios.Tfv.TfvConstants;
 
 namespace AnoMech.Tests;
 
-// The whole fight from the pull, whose clock every time below is on. `Rolled` pins what a player can pick: each of the four
-// ways a Blade and what Grief adds to it can go, once.
+// The whole fight from the pull, whose clock every time below is on. `Rolled` pins what a player can pick: each of the three
+// ways a Blade and what Grief adds to it go, one of them twice.
 public partial class TfvScenarioTests
 {
     internal static readonly PartyRole[] All = [.. PartySeats.Light.Roles];
@@ -20,7 +20,7 @@ public partial class TfvScenarioTests
     {
         (o.FirstSafeWall, o.ThirdSafeWall) = (TfvWall.North, TfvWall.South);
         (o.FirstBounds, o.SecondBounds, o.FourthBounds, o.FifthBounds) = (TfvWallArrows.Inward, TfvWallArrows.Outward, TfvWallArrows.Inward, TfvWallArrows.Outward);
-        (o.FirstBlade, o.SecondBlade, o.ThirdBlade, o.FourthBlade) = (TfvBlade.MiddleFirst, TfvBlade.SidesSecond, TfvBlade.SidesFirst, TfvBlade.MiddleSecond);
+        (o.FirstBlade, o.SecondBlade, o.ThirdBlade, o.FourthBlade) = (TfvBlade.MiddleFirst, TfvBlade.SidesSecond, TfvBlade.SidesSecond, TfvBlade.MiddleSecond);
         (o.FirstAdds, o.ThirdAdds) = (TfvGriefsPart.Fire, TfvGriefsPart.Chains);
         (o.FirstRings, o.SecondRings, o.ThirdRings, o.FourthRings) = (TfvRing.Light, TfvRing.Dark, TfvRing.Light, TfvRing.Dark);
         (o.FirstChains, o.SecondChains, o.ThirdChains) = (MeleeDpsA, PhysRangedDps, MeleeDpsA);
@@ -45,31 +45,26 @@ public partial class TfvScenarioTests
         (ActionId.BoundsPull, false, [34.05f, 194.68f, 286.89f, 414.09f, 509.49f]),
         (ActionId.BoundsCircle, false, [40.8f, 293.66f, 421.79f]),
         (ActionId.BoundsDonut, false, [202.38f, 517.2f]),
-        (ActionId.LightRing, false, Times(2, 42.07f, 214.61f, 310.85f, 433.06f)),
-        (ActionId.DarkRing, false, Times(2, 42.07f, 214.61f, 310.85f, 433.06f)),
         (ActionId.AbyssalSun, false, [46.09f, 412.08f]),
         (ActionId.BladeMiddleShort, true, [56.98f]),
         (ActionId.FireLong, true, [56.98f]),
-        (ActionId.BladeSidesLong, true, [237.53f]),
-        (ActionId.ChainsShort, true, [237.53f]),
-        (ActionId.BladeSidesShort, true, [397f]),
-        (ActionId.ChainsLong, true, [397f]),
+        (ActionId.BladeSidesLong, true, [237.53f, 397f]),
+        (ActionId.ChainsShort, true, [237.53f, 397f]),
         (ActionId.BladeMiddleLong, true, [516.43f]),
         (ActionId.FireShort, true, [516.43f]),
-        (ActionId.BladeShortHit, false, [62f, 402.03f, 402.03f]),
-        (ActionId.BladeLongHit, false, [245.55f, 245.55f, 524.45f]),
-        (ActionId.ChainsShortHit, false, [242.55f]),
-        (ActionId.ChainsLongHit, false, [405.03f]),
+        (ActionId.BladeShortHit, false, [62f]),
+        (ActionId.BladeLongHit, false, [245.55f, 245.55f, 405.02f, 405.02f, 524.45f]),
+        (ActionId.ChainsShortHit, false, [242.55f, 402.02f]),
         (ActionId.FirePuddle, false, Times(4, 67.17f, 523.6f)),
         (ActionId.SpinelashMark, true, [80.06f, 256.69f, 419.1f]),
         (ActionId.Spinelash, true, [90.19f, 266.8f, 429.22f]),
         (ActionId.SpinelashHit, false, [93.17f, 269.81f, 432.22f]),
-        (ActionId.SpinelashPose, false, [95.07f, 271.69f, 434.11f]),
+        (ActionId.SpinelashPose, false, [95f, 271.61f, 433.29f]),
         (ActionId.ShacklesOfGreaterSanctity, true, [106.31f]),
         (ActionId.ShackleHealing, false, [110.1f]),
         (ActionId.ShackleAbilities, false, [110.1f, 110.1f]),
         (ActionId.HellishEarth, true, [114.33f]),
-        (ActionId.Eruption, true, [.. Times(3, 124.44f, 126.44f, 128.45f, 172.6f, 174.6f, 176.61f), .. Times(4, 474.48f, 476.48f, 478.49f, 499.56f, 501.57f, 503.57f)]),
+        (ActionId.Eruption, true, [.. Times(3, 124.44f, 126.44f, 128.45f, 172.6f, 174.6f, 176.61f), .. Times(4, 474.33f, 476.33f, 478.34f, 499.45f, 501.46f, 503.46f)]),
         (ActionId.LashingsTailWest, true, [123.38f, 459.25f]),
         (ActionId.LashingsTailEast, true, [148.49f]),
         (ActionId.LashingsFirst, false, [129.69f, 154.8f, 465.56f]),
@@ -119,7 +114,7 @@ public partial class TfvScenarioTests
         (StatusId.Bind, 88.09f, 6f, 1), (StatusId.Bind, 264.7f, 6f, 1), (StatusId.Bind, 427.12f, 6f, 1),
         (StatusId.TowerBleeding, 46.71f, 12f, 4), (StatusId.TowerBleeding, 412.7f, 12f, 4),
         (StatusId.UnholyBleeding, 147.14f, 15f, 4), (StatusId.UnholyBleeding, 342.69f, 15f, 4), (StatusId.UnholyBleeding, 544.25f, 15f, 4),
-        (StatusId.ChainsOfCondemnation, 242.8f, 2f, 4), (StatusId.ChainsOfCondemnation, 405.28f, 2f, 4),
+        (StatusId.ChainsOfCondemnation, 242.8f, 2f, 4), (StatusId.ChainsOfCondemnation, 402.27f, 2f, 4),
         (StatusId.SearingChains, 74f, 12f, 4), (StatusId.SearingChains, 289.82f, 12f, 4), (StatusId.SearingChains, 450.23f, 12f, 4),
         (StatusId.ShackledHealing, 110.71f, 65f, 1), (StatusId.ShackledAbilities, 110.71f, 65f, 2),
         (StatusId.HellishEarth, 120.83f, 0f, 1),
@@ -224,17 +219,20 @@ public partial class TfvScenarioTests
             Assert.That(later.Statuses, Is.EqualTo(whole.Statuses));
             Assert.That(later.Windows, Is.EqualTo(whole.Windows));
             Assert.That(later.Passes, Is.EqualTo(whole.Passes));
+            Assert.That(later.Minions, Has.Count.EqualTo(whole.Minions.Count));
+            foreach (var (one, other) in later.Minions.Zip(whole.Minions)) Assert.That(Vector2.Distance(one, other), Is.LessThan(5f), "the minion, beside the tank");
         });
     }
 
-    private sealed record Stood(List<Vector2> Bosses, Dictionary<PartyRole, Vector2> Party, List<string> Statuses, List<int> Windows, int Passes);
+    private sealed record Stood(List<Vector2> Bosses, Dictionary<PartyRole, Vector2> Party, List<string> Statuses, List<int> Windows, int Passes, List<Vector2> Minions);
 
     private static Stood Look(ScenarioProbe p)
     {
         var fight = State(p).Fight;
         return new Stood([fight.Grief!.Position.Flat(), fight.Eater!.Position.Flat()], All.ToDictionary(role => role, role => Flat(p.Member(role)!.Position)),
             All.SelectMany(role => p.Member(role)!.ActiveStatusSnapshot.Select(s => $"{role} {s.StatusId}")).Order().ToList(),
-            [.. Enumerable.Range(0, 3).Where(fight.Spinelash.IsBroken)], fight.Crime.Passes);
+            [.. Enumerable.Range(0, 3).Where(fight.Spinelash.IsBroken)], fight.Crime.Passes,
+            [.. p.World.Children.OfType<SimEnemy>().Where(enemy => enemy.BNpcBaseId == BNpcBaseId.VodorigaMinion && enemy.IsActive).Select(enemy => enemy.Position.Flat())]);
     }
 
     internal static TfvState State(ScenarioProbe p) => ((TfvScenario)p.Game.ActiveScenario!).LastState!;

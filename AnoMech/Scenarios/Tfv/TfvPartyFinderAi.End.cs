@@ -19,7 +19,7 @@ public sealed partial class TfvPartyFinderAi
     private void SecondTowers()
     {
         EveryoneKeeps(395f, _ => TfvColour.Light);
-        Combo(2, bar: 397f, from: 398.4f, new(8f, 0.6f));
+        Combo(2, bar: 397f, from: 398.4f, new(8f, 0.6f), role => state.Combos[2].HitsTheMiddle && TowerOf[role].X < 0f);
         walker.Go(407.4f, role => Swapped(role, TowerOf, within: 5.5f));
         WaitsInTheMiddle(412.25f);
         Leaves(3, bar: 410.07f);
@@ -33,11 +33,11 @@ public sealed partial class TfvPartyFinderAi
 
         walker.Go(457.9f, Spots(tank: new(0f, -5f), healer: new(-0.2f, 2.9f), melee: new(0.3f, 0.9f), ranged: new(0.2f, 2.2f)));
         Lashes(2, bar: 459.25f);
-        ToTheCorners(first: 474.48f);
+        ToTheCorners(first: 474.33f);
         walker.Go(479.6f, Together(new(1f, -2f)));
         DrainsTheFirst(bar: 478.32f, 1, from: 481.65f);
         walker.Go(490.6f, Together(new(0f, -0.6f)));
-        ToTheCorners(first: 499.56f);
+        ToTheCorners(first: 499.45f);
 
         WaitsInTheMiddle(506.6f);
         Leaves(4, bar: 505.47f);
@@ -68,18 +68,19 @@ public sealed partial class TfvPartyFinderAi
 
     private void SharesTheLashInPairs(int time, float mark, float from)
     {
-        const float tank = -5f, melee = -3f, healer = 1.2f, ranged = 1.6f;
+        const float tank = -3.3f, apart = 1.1f, healer = 1.2f;
         walker.Go(from, role =>
         {
-            var stands = WhereTheHumanIs?.Y;
-            var front = Human switch { T => stands!.Value, null => tank, _ => MathF.Max(-13.5f, MathF.Min(tank, stands!.Value - 2f)) };
+            var stands = WhereTheHumanIs?.Y ?? 0f;
+            var front = Human switch { T => stands, null => tank, M => MathF.Max(-13.5f, stands - apart), _ => MathF.Max(-13.5f, MathF.Min(tank, stands - apart)) };
+            var behind = MathF.Max(healer, front + 2f * apart);
             var x = Lane(time, mark, window: 1);
             return role switch
             {
                 T => new(x, front),
-                M => new(x, Human is H or R ? MathF.Min(melee, front + 2f) : front + 2f),
-                H => new(x + 0.3f, Human == R ? stands!.Value - 0.4f : healer),
-                _ => new(x - 0.3f, Human == H ? stands!.Value + 0.4f : ranged),
+                M => new(x, front + apart),
+                H => new(x + 0.3f, Human == R ? stands - 0.4f : behind),
+                _ => new(x - 0.3f, Human == H ? stands + 0.4f : behind + 0.4f),
             };
         });
     }

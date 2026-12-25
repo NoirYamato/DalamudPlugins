@@ -201,7 +201,25 @@ public partial class TfvScenarioTests
 
     [Test]
     public void AChainNobodyBreaksKillsBothOfItsEnds()
-        => AssertKills(Broken(MeleeDpsA, TfvPart.SearingChains, 73f, 82f, [Puts(73.1f, MeleeDpsA, _ => Vector2.Zero)]), ActionId.BurningChains, MainTank, MeleeDpsA);
+    {
+        var run = Broken(MeleeDpsA, TfvPart.SearingChains, 73f, 79f, [.. Enumerable.Range(0, 60).Select(i => Puts(73.1f + i * 0.1f, MeleeDpsA, p => At(p, MainTank)))]);
+        AssertKills(run, ActionId.BurningChains, MainTank, MeleeDpsA);
+        Assert.That(Times(run, "ability", ActionId.BurningChains).Select(at => at + TfvParts.FightClock(TfvPart.SearingChains)), Is.EqualTo(new[] { 77.6f, 77.6f }).Within(0.08f));
+    }
+
+    [TestCase(19.5f, true)]
+    [TestCase(20.5f, false)]
+    public void AChainBreaksPastTwentyYalms(float apart, bool holds)
+    {
+        var held = false;
+        // Off the way of the healer and the ranged, whose own chain breaks by itself.
+        Broken(MeleeDpsA, TfvPart.SearingChains, 73f, 74.7f, [.. Enumerable.Range(0, 5).Select(i => new Step(74.1f + i * 0.1f, p =>
+        {
+            Stand(p, MainTank, new(-apart / 2f, 0f));
+            Stand(p, MeleeDpsA, new(apart / 2f, 0f));
+        })), new(74.6f, p => held = State(p).Fight.Chains.Hold(p.Member(MeleeDpsA)))]);
+        Assert.That(held, Is.EqualTo(holds));
+    }
 
     // The tank behind the three others at the last moment, of whom the marked one is held where it stood.
     [Test]
@@ -212,15 +230,36 @@ public partial class TfvScenarioTests
     public void AnUncoveredSpinelashKillsTheTank()
         => AssertKills(Broken(MainTank, TfvPart.SearingChains, 92.2f, 94.3f, [], mitigates: true), ActionId.SpinelashHit, MainTank);
 
-    [TestCase(3.7f, false)]
-    [TestCase(4.3f, true)]
-    public void WhoeverLeavesSpinelashTakesADamageDown(float off, bool outside)
+    [TestCase(3.7f, true)]
+    [TestCase(4.3f, false)]
+    public void StandingOutsideSpinelashCostsNothing(float off, bool inside)
     {
-        var run = Broken(MeleeDpsA, TfvPart.SearingChains, 92.2f, 94.3f, [Puts(92.3f, MeleeDpsA, p => new(State(p).Fight.Grief!.Position.X + off, At(p, MeleeDpsA).Y))]);
-        Assert.That(run.Deaths, Is.Empty);
-        Assert.That(Given(run, StatusId.DamageDown), outside ? Is.EqualTo(new[] { MeleeDpsA }) : Is.Empty);
-        Assert.That(run.Failures, outside ? Is.EqualTo(new[] { "Melee: stood outside Spinelash; all four share the line, the tank in front" }) : Is.Empty);
+        var run = Broken(MeleeDpsA, TfvPart.SearingChains, 92.2f, 94.3f, [Puts(92.3f, MeleeDpsA, p => new(State(p).Fight.Grief!.Position.X + off, At(p, MeleeDpsA).Y))], passes: true);
+        Assert.That(HitBy(run, ActionId.SpinelashHit).Contains(MeleeDpsA), Is.EqualTo(inside));
     }
+
+    // The tank walks off with the line to itself, the ranged being held where it was marked.
+    [TestCase(true)]
+    [TestCase(false)]
+    public void ATankAloneInSpinelashLivesOnlyThroughAnInvulnerability(bool invulnerable)
+    {
+        const uint holmgang = 43;
+        var run = Broken(MainTank, TfvPart.SearingChains, 91.2f, 94.3f,
+        [
+            .. invulnerable ? [new(91.5f, p => Press(p, holmgang))] : Array.Empty<Step>(),
+            new(92.3f, p =>
+            {
+                var line = State(p).Fight.Grief!.Position.X;
+                foreach (var role in All.Skip(1)) Stand(p, role, new(line - MathF.CopySign(6f, line), At(p, role).Y));
+            }),
+        ]);
+        if (invulnerable) Assert.That(run.Deaths, Is.Empty);
+        else AssertKills(run, ActionId.SpinelashHit, MainTank);
+        Assert.That(HitBy(run, ActionId.SpinelashHit), Is.EqualTo(new[] { MainTank }));
+    }
+
+    private static List<PartyRole> HitBy(Played run, uint action) =>
+        run.Rows.Where(r => r["kind"] == "impact" && r["id"] == $"{action}" && run.Seats.ContainsKey(r["target"])).Select(r => run.Seats[r["target"]]).ToList();
 
     // The melee is marked the second time, with the western window gone and the middle and the eastern still there.
     [TestCase(-13.4f, "already broken", true)]
@@ -239,9 +278,17 @@ public partial class TfvScenarioTests
     public void BothBossesStandWhereTheMarkedOneDoesAndGoBack()
     {
         Dictionary<float, Vector2[]> stood = [];
+        List<(float At, float Grief, float Eater)> back = [];
+        List<float> facing = [];
         Broken(MeleeDpsA, TfvPart.CrimeAndPunishment, 259.5f, 275f,
         [
             Puts(262f, MeleeDpsA, _ => new(12f, 0f)),
+            .. Enumerable.Range(0, 150).Select(i => new Step(259.6f + i * 0.1f, p =>
+            {
+                var (grief, eater) = (State(p).Fight.Grief!, State(p).Fight.Eater!);
+                facing.AddRange([grief.Rotation, eater.Rotation]);
+                if (State(p).Fight.Now > 269.9f) back.Add((State(p).Fight.Now, grief.Position.X, eater.Position.X));
+            })),
             .. new[] { 259.4f, 268f, 274.5f }.Select(at => new Step(at, p => stood[at] = [Flat(State(p).Fight.Grief!.Position), Flat(State(p).Fight.Eater!.Position)])),
         ]);
         Assert.Multiple(() =>
@@ -250,6 +297,9 @@ public partial class TfvScenarioTests
             Assert.That(stood[268f].Select(at => at.X), Has.All.EqualTo(12f).Within(0.1f));
             Assert.That(stood[268f].Select(at => at.Y), Is.EqualTo(new[] { -30f, -15f }).Within(0.01f), "along their wall");
             Assert.That(stood[274.5f].Select(at => at.X), Has.All.EqualTo(0f).Within(0.1f), "back in the middle");
+            Assert.That(facing, Has.All.EqualTo(0f).Within(0.01f), "south all the while");
+            Assert.That(back, Has.All.Matches<(float, float Grief, float Eater)>(at => MathF.Abs(at.Grief - at.Eater) < 0.05f), "side by side");
+            Assert.That(back.First(at => at.Grief < 0.5f).At, Is.EqualTo(272.15f).Within(0.25f), "home");
         });
     }
 
@@ -290,6 +340,22 @@ public partial class TfvScenarioTests
     public void WithoutTheShacklesAHealIsAHeal(TfvPart part, float at)
         => Broken(RegenHealer, part, at - 0.5f, at + 1f, [new(at, p => Press(p, CureIi, p.Member(RegenHealer)))], passes: true);
 
+    // It holds the one it was made for: whoever was drawn in as well walks out again, and nobody walks in.
+    [TestCase(5f, 7f, false)]
+    [TestCase(7f, 5f, true)]
+    public void TheGaolLetsOutButNotIn(float asItShuts, float then, bool kills)
+    {
+        var run = Broken(MeleeDpsA, TfvPart.HellishEarth, 121.4f, 126f,
+            [Puts(121.5f, MeleeDpsA, _ => Geometry.Gaol + new Vector2(asItShuts, 0f)), Puts(125f, MeleeDpsA, _ => Geometry.Gaol + new Vector2(then, 0f))]);
+        if (kills) AssertKills(run, ActionId.LeavesTheGaol, MeleeDpsA);
+        else Assert.That((run.Deaths.Count, run.Failures.Count), Is.EqualTo((0, 0)));
+    }
+
+    // However near or far they stand as it takes hold.
+    [Test]
+    public void TheDrawKillsNobodyItCarries([Values(3f, 6f, 8f, 12f, 15f, 17f)] float from)
+        => Broken(MeleeDpsA, TfvPart.HellishEarth, 119.8f, 122.5f, [Puts(119.9f, MeleeDpsA, _ => Geometry.Gaol + new Vector2(0f, from))], passes: true);
+
     [TestCase(5.7f, false)]
     [TestCase(6.3f, true)]
     public void WhoeverWalksOutOfTheGaolDies(float far, bool leaves)
@@ -324,7 +390,7 @@ public partial class TfvScenarioTests
             Stand(p, MeleeDpsA, new(18.4f, 14.4f));
         })).ToList();
         var run = Broken(MeleeDpsA, TfvPart.HellishEarth, 121.9f, 175.5f, steps, god: true);
-        Assert.That(Times(run, "ability", ActionId.HellishTorment).Select(at => at + TfvParts.FightClock(TfvPart.HellishEarth)), Is.EqualTo(new[] { 174.05f }).Within(0.1f));
+        Assert.That(Times(run, "ability", ActionId.HellishTorment).Select(at => at + TfvParts.FightClock(TfvPart.HellishEarth)), Is.EqualTo(new[] { 173.53f }).Within(0.05f));
         Assert.That(run.Failures, Has.Some.EqualTo($"Tank, Healer, Melee, Ranged: {TfvActions.HellishTorment.DeathExplanation}"));
     }
 
@@ -393,6 +459,14 @@ public partial class TfvScenarioTests
         });
         if (passes) Assert.That((passed, run.Deaths.Count), Is.EqualTo((1, 0)));
         else AssertKills(run, ActionId.SinBigBurst, All);
+    }
+
+    // The one it leaves and the one it goes to.
+    [Test]
+    public void TheSinGoingOffHitsBothOfThem()
+    {
+        var run = Play(TfvPart.CrimeAndPunishment, Random.Shared.Next(), Rolled, stopAt: 264f - TfvParts.FightClock(TfvPart.CrimeAndPunishment));
+        Assert.That(HitBy(run, ActionId.SinExplosion), Has.Count.EqualTo(2 * Times(run, "ability", ActionId.SinExplosion).Count).And.Not.Empty);
     }
 
     private static Vector2 AsFarFromTheOthers(ScenarioProbe p, float far)
@@ -465,6 +539,19 @@ public partial class TfvScenarioTests
             [Puts(364.5f, RegenHealer, p => { var flame = State(p).Fight.Flames.CameUpAt(new(-17f, 12f))!; return flame.At + new Vector2(flame.Ring + outside, 0f); })]);
         Assert.That(Given(run, StatusId.VulnerabilityUp).Distinct(), touched ? Is.EqualTo(new[] { RegenHealer }) : Is.Empty);
         Assert.That(run.Failures, touched ? Has.All.Contain("touched the ring round a Flameborn") : Is.Empty);
+    }
+
+    // It goes on touching whoever stays in it, and leaves it at more and more Vulnerability Up.
+    [Test]
+    public void ARingGoesOnTouchingAndKillsNobody()
+    {
+        var run = Broken(RegenHealer, TfvPart.FeveredFlame, 364.4f, 367f,
+            [.. Enumerable.Range(0, 25).Select(i => Puts(364.5f + i * 0.1f, RegenHealer, p => State(p).Fight.Flames.CameUpAt(new(-17f, 12f))!.At))]);
+        var touches = Times(run, "ability", ActionId.FlameTouch);
+        Assert.That(run.Deaths, Is.Empty);
+        Assert.That(touches, Has.Count.EqualTo(5));
+        Assert.That(touches.Zip(touches.Skip(1), (one, next) => next - one), Has.All.EqualTo(0.6f).Within(0.05f));
+        Assert.That(run.Failures, Has.Count.EqualTo(1).And.All.Contain("touched the ring round a Flameborn"));
     }
 
     // ---- what isn't a mistake, and what is left behind

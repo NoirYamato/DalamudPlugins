@@ -19,7 +19,7 @@ internal sealed class TfvGaol(TfvFight fight)
     private const float DrawsAfter = 5.97f, HeldAfter = 6.5f, FliesAt = 26f, DrawnBy = 10f, DrawnAt = 15f;
     // UNVERIFIED: to a few tenths.
     private const float FontsComeAfter = 7.6f;
-    private const float TormentAfter = 59.67f;
+    private const float ShutsAfter = 7.3f, OpensAfter = 59.11f, TormentAfter = 59.2f;
     // How long one player takes over a font; the healer has a party to keep up.
     private const float FontLasts = 15f, HealersShare = 0.5f;
     private const float MeleeReach = 5.5f, RangedReach = 27f;
@@ -74,15 +74,16 @@ internal sealed class TfvGaol(TfvFight fight)
         {
             foreach (var at in FontSpots)
                 if (fight.World.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.ArcaneFont, NameId: BNpcNameId.ArcaneFont, Level: Level, Targetable: true,
-                        Placement: TfvFight.FacingSouth(at))) is { } font) fonts.Add(new Font(font, at));
+                        Placement: TfvFight.FacingSouth(at), Statuses: [new SpawnStatus(StatusId.HpBoost, StacksOfAnOffering)])) is { } font) fonts.Add(new Font(font, at));
         });
+        fight.Clock.Add(bar + ShutsAfter, Shut);
+        fight.Clock.Add(bar + OpensAfter, Open);
         fight.Clock.Add(bar + TormentAfter, () =>
         {
             if (fonts.Count == 0) return;
-            fight.HitEveryone(TfvActions.HellishTorment, Vector2.Zero);
+            fight.HitEveryone(TfvActions.HellishTorment, Geometry.Gaol);
             foreach (var font in fonts) font.Enemy.FadeOut();
             fonts.Clear();
-            Open();
         });
     }
 
@@ -95,11 +96,8 @@ internal sealed class TfvGaol(TfvFight fight)
             var taken = member == Taken;
             if (way.Length() < 0.05f || !taken && EnemyActionContext.KnockbackImmunityStatuses.Any(member.HasStatus)) continue;
             var far = taken ? way.Length() : MathF.Min(DrawnBy, way.Length());
-            var takes = far / (taken ? FliesAt : DrawnAt);
-            member.Push(MathF.Atan2(way.X, way.Y), far, takes);
-            if (!taken) continue;
-            fight.Binds.HoldAt(member, Geometry.Gaol);
-            fight.Clock.Add(fight.Now + takes, Shut);
+            member.Push(MathF.Atan2(way.X, way.Y), far, far / (taken ? FliesAt : DrawnAt));
+            if (taken) fight.Binds.HoldAt(member, Geometry.Gaol);
         }
     }
 
@@ -107,8 +105,7 @@ internal sealed class TfvGaol(TfvFight fight)
     {
         if (!Taken.IsAlive()) return;
         shut = true;
-        inside.Clear();
-        foreach (var (_, member) in fight.Living.Where(seat => IsInside(seat.Member))) inside.Add(member);
+        inside.UnionWith(fight.Living.Select(seat => seat.Member).Where(IsInside));
     }
 
     private void Open()
@@ -119,14 +116,18 @@ internal sealed class TfvGaol(TfvFight fight)
 
     private static bool IsInside(SimCharacter member) => Vector2.Distance(member.Position.Flat(), Geometry.Gaol) <= Geometry.GaolRadius;
 
-    // UNVERIFIED: that the wall kills whoever goes in through it, as it does whoever goes out.
+    // It lets out whoever was drawn in along with the one it holds. UNVERIFIED: that it kills whoever goes in, as it does the
+    // one it holds going out.
     public void Tick(float delta)
     {
         if (!shut) return;
         foreach (var (_, member) in fight.Living.ToList())
         {
-            if (member.ConfusedChaseHeld || IsInside(member) == inside.Contains(member)) continue;
-            if (!inside.Remove(member)) inside.Add(member);
+            var (isIn, wasIn) = (IsInside(member), inside.Contains(member));
+            if (isIn == wasIn) continue;
+            if (isIn) inside.Add(member);
+            else inside.Remove(member);
+            if (member.ConfusedChaseHeld || wasIn && member != Taken) continue;
             fight.Grief?.CastFromHelper(TfvActions.LeavesTheGaol, member, at: TfvFight.FacingSouth(Geometry.Gaol));
         }
         Fight(delta);

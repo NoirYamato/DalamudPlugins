@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using AnoMech.Core.Game.Party;
 
 namespace AnoMech.Scenarios.Tfv;
@@ -7,7 +8,6 @@ public sealed class TfvSettingsWindow
 {
     private static readonly string[] PartLabels =
         ["The pull", "First chains", "Shackles and Hellish Earth", "Crime and Punishment", "Bounds with chains", "Fevered Flame", "Second towers"];
-    private static readonly string[] BladeLabels = ["Middle first", "Sides first", "Middle second", "Sides second"];
 
     private static readonly TfvWall[] Walls = Enum.GetValues<TfvWall>();
     private static readonly TfvWallArrows[] Arrows = Enum.GetValues<TfvWallArrows>();
@@ -42,10 +42,10 @@ public sealed class TfvSettingsWindow
             Overrides.SecondBounds = BoundsRow("Bounds 2:", "##tfvbounds2", Overrides.SecondBounds);
             Overrides.FourthBounds = BoundsRow("Bounds 4:", "##tfvbounds4", Overrides.FourthBounds);
             Overrides.FifthBounds = BoundsRow("Bounds 5:", "##tfvbounds5", Overrides.FifthBounds);
-            Overrides.FirstBlade = BladeRow("Blade 1:", "##tfvblade1", Overrides.FirstBlade);
-            Overrides.SecondBlade = BladeRow("Blade 2:", "##tfvblade2", Overrides.SecondBlade);
-            Overrides.ThirdBlade = BladeRow("Blade 3:", "##tfvblade3", Overrides.ThirdBlade);
-            Overrides.FourthBlade = BladeRow("Blade 4:", "##tfvblade4", Overrides.FourthBlade);
+            Overrides.FirstBlade = BladeRow(0, Overrides.FirstBlade);
+            Overrides.SecondBlade = BladeRow(1, Overrides.SecondBlade);
+            Overrides.ThirdBlade = BladeRow(2, Overrides.ThirdBlade);
+            Overrides.FourthBlade = BladeRow(3, Overrides.FourthBlade);
             Overrides.FirstAdds = SettingsGrid.Radios("With Blade 1:", "##tfvadds1", Overrides.FirstAdds, Adds, ["Fire", "Chains"],
                 "What Eminent Grief casts with the first Blade of First Light. With the second one he always casts the other.");
             Overrides.ThirdAdds = SettingsGrid.Radios("With Blade 3:", "##tfvadds3", Overrides.ThirdAdds, Adds, ["Fire", "Chains"],
@@ -92,8 +92,20 @@ public sealed class TfvSettingsWindow
     private static TfvWallArrows? BoundsRow(string label, string id, TfvWallArrows? pick) =>
         SettingsGrid.Radios(label, id, pick, Arrows, ["Get out", "Stay in"], "Whether the walls of Bounds of Sin point inward or outward. The third time is always get out.");
 
-    private static TfvBlade? BladeRow(string label, string id, TfvBlade? pick) =>
-        SettingsGrid.Radios(label, id, pick, Enum.GetValues<TfvBlade>(), BladeLabels, "Where Blade of First Light hits, and whether it is the shorter or the longer bar.");
+    private static TfvBlade? BladeRow(int time, TfvBlade? pick)
+    {
+        var blades = TfvState.BladesAt(time);
+        return SettingsGrid.Radios($"Blade {time + 1}:", $"##tfvblade{time + 1}", pick, [.. blades], [.. blades.Select(BladeLabel)],
+            "Where Blade of First Light hits, and whether it is the shorter or the longer bar.");
+    }
+
+    private static string BladeLabel(TfvBlade blade) => blade switch
+    {
+        TfvBlade.MiddleFirst => "Middle first",
+        TfvBlade.SidesFirst => "Sides first",
+        TfvBlade.MiddleSecond => "Middle second",
+        _ => "Sides second",
+    };
 
     private static TfvSide? TailRow(string label, string id, TfvSide? pick) =>
         SettingsGrid.Radios(label, id, pick, Sides, ["West", "East"], "The side the tail sweeps to after Manifold Lashings.");

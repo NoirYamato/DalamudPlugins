@@ -16,9 +16,10 @@ public sealed partial class TfvPartyFinderAi
     private sealed record FlameTask(IReadOnlyList<Hit> Hits, Vector2 MeetsAt, params TfvPuddle[] BurstsIn)
     {
         public IReadOnlyList<Vector2> By { get; init; } = [];
+        public bool ShrinksInTheFirst { get; init; }
     }
 
-    private const float FlamesFrom = 355f, FlamesUntil = 396.5f;
+    private const float FlamesFrom = 355f, FlamesUntil = 395f;
     private const float BetweenBursts = 5.25f, LooksAtTheFlamesEvery = 0.2f, FlamesWalkAt = 2f;
     private const float KeepsApartFromTheRest = 5f, ReachesATurnWithin = 0.8f, MeetsHalfwayWithin = 12f, TurnsBackToAnUnhitOneWithin = 3f;
     private const float KeepsOutOfTheWayBy = 9f, TurnsRoundARingBy = 1.9f, PassesARingBy = 0.7f, KeepsClearOfARing = 1.3f, StandsClearOfARing = 2.5f, LooksAhead = 3f;
@@ -45,7 +46,7 @@ public sealed partial class TfvPartyFinderAi
         new([new(SouthEast, H, 365.4f, new(19f, 0f))], default, TfvPuddle.LightEast),
         new([new(NorthEast, H, 369f, new(17.7f, 13.6f))], default, TfvPuddle.LightEast),
         new([new(SouthWest, M, 365.4f, new(-9f, -7f)), new(Centre, T, 365.7f, new(-18.5f, 0.5f)), new(NorthWest, R, 367.6f, new(-7f, 10f))], new(-12.6f, 0f),
-            TfvPuddle.LightWest, TfvPuddle.LightMiddle, TfvPuddle.LightNorth),
+            TfvPuddle.LightMiddle, TfvPuddle.LightNorth) { ShrinksInTheFirst = true },
     ];
 
     private IReadOnlyList<FlameTask> Tasks => state.FlamePlan switch
@@ -70,7 +71,7 @@ public sealed partial class TfvPartyFinderAi
         walker.Rings = () => fight.Flames.CanBeHit ? fight.Flames.Up.Select(flame => (flame.At, flame.RingToCome)) : [];
         fight.Flames.BotsHit = HitsNow;
         walker.Go(FlamesUntil, role => fight.Flames.Up.Count == 0 ? Together(new(0f, 0.5f))(role) : null);
-        EveryoneTakes(_ => fight.Flames.Up.Count == 0 ? TfvPuddle.LightMiddle : null, 392.8f, 397f);
+        EveryoneTakes(_ => fight.Flames.Up.Count == 0 && fight.Now is < 401f or > 405.6f ? TfvPuddle.LightMiddle : null, 392.8f, 407.3f);
     }
 
     private IEnumerable<Hit> PlannedHits(PartyRole role) => Tasks.SelectMany(task => task.Hits).Where(hit => hit.By == role).OrderBy(hit => hit.At);
@@ -227,7 +228,7 @@ public sealed partial class TfvPartyFinderAi
         if (goesTo.TryGetValue(flame, out var going) && flame.StandsIn.Contains(going)) goesTo.Remove(flame);
         if (!goesTo.TryGetValue(flame, out var pool))
         {
-            pool = Quickest(task, flame, _ => true) ?? TfvPuddle.LightMiddle;
+            pool = InItsOrder(task, flame) ?? Quickest(task, flame, _ => true) ?? TfvPuddle.LightMiddle;
             if (flame.Owner is not null) goesTo[flame] = pool;
         }
         if (role is not { } leader) return leads.Into(pool, flame.At, flame.RingToCome, _ => true);
@@ -235,6 +236,9 @@ public sealed partial class TfvPartyFinderAi
         var lead = leads.Into(pool, flame.At, flame.RingToCome, clear);
         return lead.Stand is not null || Quickest(task, flame, clear) is not { } other ? lead : leads.Into(other, flame.At, flame.RingToCome, clear);
     }
+
+    private static TfvPuddle? InItsOrder(FlameTask task, TfvFlame flame) =>
+        !task.ShrinksInTheFirst ? null : flame.Becomes switch { TfvFlames.Largest => task.BurstsIn[0], 1 => task.BurstsIn[1], _ => null };
 
     private TfvPuddle? Quickest(FlameTask task, TfvFlame flame, Func<Vector2, bool> clear)
     {

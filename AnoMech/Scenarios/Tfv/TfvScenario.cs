@@ -71,9 +71,9 @@ public sealed class TfvScenario : IScenario, IStartsFromAPart
         fight.Rings.Play(3, icons: 427.95f);
         fight.Chains.Play(2, icons: 446.21f);
         fight.Lashings.Play(2, bar: 459.25f);
-        fight.Eruptions.Play(first: 474.48f, on: _ => true);
+        fight.Eruptions.Play(first: 474.33f, on: _ => true);
         fight.Drain.Play(1, bar: 478.32f);
-        fight.Eruptions.Play(first: 499.56f, on: _ => true);
+        fight.Eruptions.Play(first: 499.45f, on: _ => true);
         fight.Bounds.Play(4, bar: 505.47f);
         fight.Combos.Play(3, bar: 516.43f);
         fight.Unholy(bar: 533.52f, ActionId.LastUnholyDarkness, TfvActions.LastUnholyDarkness);
@@ -85,8 +85,8 @@ public sealed class TfvScenario : IScenario, IStartsFromAPart
         foreach (var (role, member) in fight.Living) fight.Vengeance.Give(member, HeldAt(part, role));
         fight.Spinelash.BrokenAlready(part switch
         {
-            >= TfvPart.BoundsWithChains => [0, 2],
-            >= TfvPart.HellishEarth => [0],
+            >= TfvPart.BoundsWithChains => [(0, 93.17f), (2, 269.78f)],
+            >= TfvPart.HellishEarth => [(0, 93.17f)],
             _ => [],
         });
         if (part >= TfvPart.BoundsWithChains) HandDownTheSin(part);

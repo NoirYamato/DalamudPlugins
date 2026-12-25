@@ -13,7 +13,6 @@ internal sealed class TfvCombos(TfvFight fight)
 {
     private const float PuddlesAfterShort = 5.06f, PuddlesAfterLong = 8.07f;
     private const float SideAt = 12.5f;
-    private static readonly Vector2 NorthWall = new(0f, -Geometry.SouthWall);
     // How long one may still be coming to a stop, and how far is a step.
     private const float ComesToAStop = 0.1f, AStep = 0.3f;
 
@@ -41,7 +40,7 @@ internal sealed class TfvCombos(TfvFight fight)
         {
             var blade = roll.BladeFirst ? TfvActions.BladeShort : TfvActions.BladeLong;
             foreach (var x in roll.HitsTheMiddle ? (float[])[0f] : [-SideAt, SideAt])
-                fight.Eater?.CastFromHelper(blade, at: TfvFight.FacingSouth(NorthWall with { X = x }));
+                fight.Eater?.CastFromHelper(blade, at: TfvFight.FacingSouth(new(x, 0f)));
         });
         if (roll.Adds == TfvGriefsPart.Fire)
         {

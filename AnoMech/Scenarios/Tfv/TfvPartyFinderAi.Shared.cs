@@ -59,15 +59,21 @@ public sealed partial class TfvPartyFinderAi
 
     private static bool IsSafeFromTheBlade(TfvComboRoll roll, Vector2 spot) => roll.HitsTheMiddle ? MathF.Abs(spot.X) > 8.2f : MathF.Abs(spot.X) < 4.4f;
 
-    private void Combo(int time, float bar, float from, Vector2 at)
+    private void Combo(int time, float bar, float from, Vector2 at, Func<PartyRole, bool>? goesWest = null)
     {
         var roll = state.Combos[time];
-        var stands = new Vector2(at.X < 0f ? -SafeColumn(roll) : SafeColumn(roll), at.Y);
-        walker.Go(from, Together(stands));
+        Vector2 Stands(bool west) => new(west ? -SafeColumn(roll) : SafeColumn(roll), at.Y);
+        bool IsWest(PartyRole role) => goesWest?.Invoke(role) ?? at.X < 0f;
+        walker.Go(from, role => Stands(IsWest(role)) + Beside(role));
         if (roll.Adds != TfvGriefsPart.Fire) return;
         var drops = bar + TfvCombos.PuddlesAfter(roll);
-        Vector2? clear = null;
-        walker.Go(drops + 0.05f, role => (clear ??= ClearOfTheFire(roll, stands)) + Beside(role));
+        Dictionary<bool, Vector2> clear = [];
+        walker.Go(drops + 0.05f, role =>
+        {
+            var west = IsWest(role);
+            if (!clear.ContainsKey(west)) clear[west] = ClearOfTheFire(roll, Stands(west));
+            return clear[west] + Beside(role);
+        });
     }
 
     private const float ClearOfAFire = 6.9f;
@@ -115,11 +121,24 @@ public sealed partial class TfvPartyFinderAi
 
     private static readonly IReadOnlyDictionary<PartyRole, Vector2> MirroredUptimeChains = Mirrored(UptimeChains), MirroredSafetyChains = Mirrored(SafetyChains);
 
-    private const float ChainsBreakFor = TfvChains.BreaksPast + 1f, OutOfTheMiddle = 3.5f;
+    private const float RunsPastItsSpot = 6f, ChainsBreakFor = TfvChains.BreaksPast + 1f - RunsPastItsSpot, OutOfTheMiddle = 3.5f;
 
     private const float CrossesReach = 3.4f, KeepsOffTheMiddle = 8.6f, WalksAt = 6f;
 
     private Vector2 ChainSpot(PartyRole role, int time, Func<PartyRole, Vector2, Vector2>? firstTo = null)
+    {
+        var spot = WhereToTakeTheCross(role, time, firstTo);
+        return fight.Chains.Hold(fight.World.Party.Get(role)) ? PastIt(spot, At(fight.Chains.ChainedTo(time, role))) : spot;
+    }
+
+    private static Vector2 PastIt(Vector2 spot, Vector2 partner)
+    {
+        if (Vector2.Distance(spot, partner) < 1f) return spot;
+        var past = spot + Vector2.Normalize(spot - partner) * RunsPastItsSpot;
+        return new(Math.Clamp(past.X, -Geometry.EastWall + 1.2f, Geometry.EastWall - 1.2f), Math.Clamp(past.Y, -Geometry.SouthWall + 1.2f, Geometry.SouthWall - 1.2f));
+    }
+
+    private Vector2 WhereToTakeTheCross(PartyRole role, int time, Func<PartyRole, Vector2, Vector2>? firstTo)
     {
         var planned = state.ChainSpots == TfvChainSpots.Uptime ? UptimeChains : SafetyChains;
         if (Human is not { } human || WhereTheHumanIs is not { } at || at.Length() < OutOfTheMiddle) return planned[role];
@@ -185,12 +204,15 @@ public sealed partial class TfvPartyFinderAi
 
     private float Lane(int time, float mark, int window)
     {
-        if (lane.Time != time) lane = (time, window);
+        if (lane.Time != time) lane = (time, StillWhole(window));
         if (fight.Now < mark + 0.3f || Human is not { } human || WhereTheHumanIs is not { } at) return LaneOf(lane.Window);
         if (state.SpinelashOn[time] == human) return at.X;
-        lane = (time, GoesToward(at, window) ?? lane.Window);
+        if (fight.Now < mark + TfvSpinelash.HitsAfter) lane = (time, GoesToward(at, StillWhole(window)) ?? lane.Window);
         return LaneOf(lane.Window);
     }
+
+    private int StillWhole(int planned) =>
+        fight.Spinelash.IsBroken(planned) ? ((int[])[1, 2, 0]).Where(window => !fight.Spinelash.IsBroken(window)).DefaultIfEmpty(planned).First() : planned;
 
     private int? GoesToward(Vector2 at, int planned)
     {

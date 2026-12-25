@@ -13,9 +13,9 @@ namespace AnoMech.Scenarios.Tfv;
 internal sealed class TfvFight
 {
     private const float BarsHoldHim = 1.1f;
-    // Forty offerings are five of these by eight, four on the one and one on the other.
+    // Forty offerings are eight stacks of each.
     private static readonly ushort[] GriefsOfferings = [StatusId.DarkDamageUp, StatusId.PhysicalDamageUp, StatusId.FireDamageUp, StatusId.HpBoost];
-    private static readonly ushort[] EatersOfferings = [StatusId.LightDamageUp];
+    private static readonly ushort[] EatersOfferings = [StatusId.HpBoost, StatusId.LightDamageUp];
 
     public SimWorld World { get; }
     public PhaseClock Clock { get; }
@@ -63,6 +63,7 @@ internal sealed class TfvFight
         Combos = new TfvCombos(this);
         Chains = new TfvChains(this);
         Spinelash = new TfvSpinelash(this);
+        _ = new HeardInvulnerabilities(world);
         Presses = new TfvPresses(world);
         Presses.Pressed += TellAWrongColour;
         Shackles = new TfvShackles(this);
@@ -99,7 +100,6 @@ internal sealed class TfvFight
 
     public void Hear(ActionResolved resolved)
     {
-        Spinelash.Hear(resolved);
         Lashings.Hear(resolved);
         Crime.Hear(resolved);
         if (LeaveNoDamageDown.Contains(resolved.Action.ActionId) && resolved.Hits.Except(resolved.Killed).ToList() is { Count: > 0 } living)

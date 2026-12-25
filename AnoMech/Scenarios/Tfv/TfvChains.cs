@@ -13,9 +13,9 @@ namespace AnoMech.Scenarios.Tfv;
 internal sealed class TfvChains(TfvFight fight)
 {
     private const float TethersAfterIcons = 4.02f, StatusLasts = 12f;
-    // UNVERIFIED: both; a chain breaks from about 18 to 21 yalms in the clears, and none there holds longer than five seconds.
-    public const float BreaksPast = 18f;
-    private const float KillsAfter = 7f;
+    public const float BreaksPast = 20f;
+    // The status says twelve seconds, but this is all the time there is. UNVERIFIED: that it kills.
+    private const float KillsAfter = 3.6f;
     private const float BindsAfterBreaking = 2.23f, BoundFor = 2f, CrossesAfterBreaking = 3.35f;
 
     private readonly List<SimTether> chains = [];
@@ -33,6 +33,8 @@ internal sealed class TfvChains(TfvFight fight)
     }
 
     public bool AreUp => chains.Any(chain => chain.IsActive);
+
+    public bool Hold(SimCharacter? member) => chains.Any(chain => chain.IsActive && (chain.A == member || chain.B == member));
 
     // When the ends of the first chain to break are bound where they stand.
     public float BindsAt { get; private set; } = float.PositiveInfinity;

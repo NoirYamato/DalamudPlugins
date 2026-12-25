@@ -15,19 +15,22 @@ namespace AnoMech.Scenarios.Tfv;
 internal sealed class TfvSpinelash(TfvFight fight)
 {
     private const float FirstBarBeforeTheMark = 2.74f;
-    private const float SetsOffAfter = 0.35f, SlidesAt = 7.7f, LooksEvery = 0.1f;
+    private const float SetsOffAfter = 0.35f, SlidesAt = 7.7f;
     private const float BindsAfter = 5.28f, BoundFor = 6f;
     private const float LineShowsAfter = 7.39f;
     public const float HitsAfter = 10.37f;
-    private const float SlidesBackAfterTheHit = 1.2f, SlidesBackAt = 10f, PoseAfterTheHit = 1.9f;
+    private const float SlidesBackAfterTheHit = 1.3f, SlidesBackAt = 14f;
+    private const float PosesInTheMiddleAfterTheHit = 1.09f, PosesOnTheWayBackAfterTheHit = 1.83f;
+    // How long one push takes, whatever its length.
+    private const float APushTakes = 0.5f;
     private const float WindowsApart = 14f;
     // UNVERIFIED: how near the pillar between two windows breaks both.
     private const float PillarHalfWidth = 1f;
 
     private readonly HashSet<int> broken = [];
     private readonly List<TfvMinion> minions = [];
-    private SimCharacter? followed;
-    private float looksAt;
+    private (Func<float> To, float Speed)? slides;
+    private float slidesOnAt;
 
     // Which windows are gone, counted from the west.
     public bool IsBroken(int window) => broken.Contains(window);
@@ -44,7 +47,10 @@ internal sealed class TfvSpinelash(TfvFight fight)
             marked?.AttachLockonVfx(LockonId.SpinelashTarget);
             fight.Grief?.AddStatus(StatusId.Form, statusParam: Forms.GriefSpinelash);
         });
-        fight.Clock.Add(mark + SetsOffAfter, () => followed = marked);
+        fight.Clock.Add(mark + SetsOffAfter, () =>
+        {
+            if (marked is not null) slides = (() => marked.Position.X, SlidesAt);
+        });
         var line = 0f;
         fight.Clock.Add(mark + BindsAfter, () =>
         {
@@ -53,8 +59,7 @@ internal sealed class TfvSpinelash(TfvFight fight)
         });
         fight.Clock.Add(mark + LineShowsAfter, () =>
         {
-            followed = null;
-            foreach (var boss in Bosses) boss.StopMoving();
+            slides = null;
             fight.Grief?.AttachLockonVfx(LockonId.LineStack);
             fight.Grief?.Cast(ActionId.Spinelash);
         });
@@ -64,26 +69,33 @@ internal sealed class TfvSpinelash(TfvFight fight)
             fight.Grief?.RemoveStatus(StatusId.Form);
             Break(line);
         });
-        fight.Clock.Add(mark + HitsAfter + SlidesBackAfterTheHit, () =>
-        {
-            foreach (var boss in Bosses) SlideTo(boss, 0f, SlidesBackAt);
-        });
-        fight.Clock.Add(mark + HitsAfter + PoseAfterTheHit, () => fight.Grief?.Cast(ActionId.SpinelashPose));
+        fight.Clock.Add(mark + HitsAfter + SlidesBackAfterTheHit, () => slides = (() => 0f, SlidesBackAt));
+        foreach (var (after, inTheMiddle) in ((float, bool)[])[(PosesInTheMiddleAfterTheHit, true), (PosesOnTheWayBackAfterTheHit, false)])
+            fight.Clock.Add(mark + HitsAfter + after, () =>
+            {
+                if (MathF.Abs(line) < WindowsApart / 2f == inTheMiddle) fight.Grief?.Cast(ActionId.SpinelashPose, animationLock: 0f);
+            });
     }
 
-    // Windows broken before a run's later start.
-    public void BrokenAlready(IEnumerable<int> windows)
+    // Windows broken before a run's later start, each with when; the minion the last of them let in may still be up.
+    public void BrokenAlready(IEnumerable<(int Window, float At)> windows)
     {
-        foreach (var window in windows)
+        foreach (var (window, at) in windows)
         {
             broken.Add(window);
             fight.World.Map.AddEffect(MapEffect.WindowBreaks, (byte)(MapEffect.FirstWindow + window));
+            if (TfvMinion.IsUpAt(fight.Now, at)) fight.Clock.Add(fight.Now, () => minions.Add(new TfvMinion(fight, WindowAt(window), at)));
         }
     }
 
     private IEnumerable<SimEnemy> Bosses => new[] { fight.Grief, fight.Eater }.OfType<SimEnemy>();
 
-    private static void SlideTo(SimEnemy boss, float x, float speed) => boss.MoveTo(boss.Position with { X = x }, speed, finalRotation: 0f);
+    // Pushed along rather than walked, since they face south all the while.
+    private static void SlideOn(SimEnemy boss, float to, float speed)
+    {
+        var way = to - boss.Position.X;
+        if (MathF.Abs(way) > 0.05f) boss.Push(MathF.CopySign(MathF.PI / 2f, way), MathF.Min(MathF.Abs(way), speed * APushTakes), APushTakes);
+    }
 
     // The windows a line at `x` breaks, one or the two beside a pillar.
     private static List<int> WindowsAt(float x)
@@ -101,26 +113,18 @@ internal sealed class TfvSpinelash(TfvFight fight)
         foreach (var window in windows.Where(broken.Add))
         {
             fight.World.Map.AddEffect(MapEffect.WindowBreaks, (byte)(MapEffect.FirstWindow + window));
-            minions.Add(new TfvMinion(fight, WindowAt(window)));
+            minions.Add(new TfvMinion(fight, WindowAt(window), fight.Now));
         }
         // UNVERIFIED: what it does at a window that is already gone.
         if (gone.Count > 0) fight.Mistakes.Give([.. fight.Living.Select(seat => seat.Member)], "Spinelash went through a window that was already broken; take each one to a window of its own");
         else if (windows.Count > 1) fight.Mistakes.Tell([.. fight.Living.Select(seat => seat.Member)], "Spinelash hit the pillar between two windows and broke both");
     }
 
-    public void Hear(ActionResolved resolved)
-    {
-        if (resolved.Action != TfvActions.Spinelash) return;
-        var out_ = fight.Living.Select(seat => seat.Member).Except(resolved.Hits).ToList();
-        // UNVERIFIED: what a share that is not taken costs.
-        if (out_.Count > 0) fight.Mistakes.Give(out_, "stood outside Spinelash; all four share the line, the tank in front");
-    }
-
     public void Tick()
     {
         foreach (var minion in minions) minion.Tick();
-        if (followed is not { } marked || !marked.IsAlive() || fight.Now < looksAt) return;
-        looksAt = fight.Now + LooksEvery;
-        foreach (var boss in Bosses) SlideTo(boss, marked.Position.X, SlidesAt);
+        if (slides is not { } slide || fight.Now < slidesOnAt) return;
+        slidesOnAt = fight.Now + APushTakes;
+        foreach (var boss in Bosses) SlideOn(boss, slide.To(), slide.Speed);
     }
 }

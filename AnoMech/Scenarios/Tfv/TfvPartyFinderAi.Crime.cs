@@ -22,7 +22,8 @@ public sealed partial class TfvPartyFinderAi
         WaitsInTheMiddle(190.7f);
         var safe = state.Blazes[1].Safe;
         OneExitForAll(1, bar: 190.65f, then: safe, by: 202.45f);
-        walker.Go(211.4f, role => FollowsTheHumansRing(role, safe));
+        walker.Go(211.3f, role => InPairsBeside(safe, role));
+        walker.Go(211.4f, role => FollowsTheHumansRing(role, InPairsBeside(safe, role)));
 
         walker.Go(214.8f, Spots(tank: new(0f, -2.6f), healer: new(0.4f, 1.6f), melee: new(-0.4f, -1.9f), ranged: new(-0.3f, 2.2f)));
         EveryoneKeeps(224.4f, _ => TfvColour.Dark);
@@ -86,6 +87,13 @@ public sealed partial class TfvPartyFinderAi
         var withTheTank = role == T || role == TheOtherOf(T, passes);
         return (withTheTank ? InFront : Behind) + Beside(role);
     }
+
+    private static Vector2 InPairsBeside(Vector2 safe, PartyRole role) => Beside(role) + (role is T or M, safe.Y > 0f) switch
+    {
+        (true, true) => new(MathF.Sign(safe.X) * 3.8f, -1.3f),
+        (false, false) => safe with { Y = -10f },
+        _ => safe,
+    };
 
     private static PartyRole TheOtherOf(PartyRole role, int passes) => passes == 1
         ? role switch { T => H, H => T, M => R, _ => M }

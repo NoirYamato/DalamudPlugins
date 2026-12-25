@@ -65,6 +65,7 @@ public class TfvStateTests
                 Assert.That(state.Blazes[2].SafeWall, Is.Not.EqualTo(state.Blazes[3].SafeWall), "the fourth too");
                 Assert.That(state.Combos[0].Adds, Is.Not.EqualTo(state.Combos[1].Adds));
                 Assert.That(state.Combos[2].Adds, Is.Not.EqualTo(state.Combos[3].Adds));
+                Assert.That(state.Combos[2].Blade, Is.EqualTo(TfvBlade.MiddleSecond).Or.EqualTo(TfvBlade.SidesSecond), "the third Blade is always the longer");
                 Assert.That(state.ChainedToTheTank, Has.All.EqualTo(MeleeDpsA).Or.EqualTo(PhysRangedDps));
                 Assert.That(state.Bounds.Select(bounds => bounds.ByTwos), Is.EqualTo(new[] { true, false, true, false, false }));
                 Assert.That(state.Bounds[2].GetOut, "nobody can stay in the middle under chains");
@@ -90,7 +91,7 @@ public class TfvStateTests
         {
             var which = time;
             Even(rolled.Select(s => $"{s.Blazes[which]}"), 4);
-            Even(rolled.Select(s => $"{s.Combos[which]}"), 8);
+            Even(rolled.Select(s => $"{s.Combos[which]}"), which == 2 ? 4 : 8);
             Even(rolled.Select(s => $"{s.SupportRings[which]}"), 2);
         }
         foreach (var time in (int[])[0, 1, 3, 4]) Even(rolled.Select(s => $"{s.Bounds[time]}"), 16);
@@ -167,17 +168,20 @@ public class TfvStateTests
     public void NothingPickedPlaysTheUsualPlans()
         => Assert.That(Roll(1).Select(s => (s.FlamePlan, s.ChainSpots, s.StartsAt)).Single(), Is.EqualTo((TfvFlamePlan.OneMerge, TfvChainSpots.Uptime, 0f)));
 
-    // Five offerings by eight stacks: what another plugin reads the fight's strength from.
+    // Eight stacks of each: what another plugin reads the fight's strength from.
     [Test]
     public void TheBossesCarryFortyOfferings()
     {
         List<(uint Boss, ushort Status, ushort Stacks)> carried = [];
         var run = ScenarioRun.Execute(typeof(TfvScenario), 0, 1, new ScenarioRunOptions
         {
-            StopAt = 0.3f,
+            StopAt = 20f,
+            Overrides = overrides => ((TfvStateOverrides)overrides).Parts = TfvPart.HellishEarth,
             Probe = p =>
             {
-                if (!p.Crossed(0.2f)) return;
+                if (!p.Crossed(19.5f)) return;
+                carried.AddRange(p.World.Children.OfType<SimEnemy>().Where(enemy => enemy.BNpcBaseId == BNpcBaseId.ArcaneFont)
+                    .SelectMany(font => font.ActiveStatusSnapshot.Select(status => (font.BNpcBaseId, status.StatusId, status.Stacks))));
                 var fight = ((TfvScenario)p.Game.ActiveScenario!).LastState!.Fight;
                 foreach (var (boss, id) in new[] { (fight.Grief!, BNpcBaseId.EminentGrief), (fight.Eater!, BNpcBaseId.DevouredEater) })
                     carried.AddRange(boss.ActiveStatusSnapshot.Select(status => (id, status.StatusId, status.Stacks)));
@@ -187,8 +191,8 @@ public class TfvStateTests
         Assert.That(carried, Is.EquivalentTo(new (uint, ushort, ushort)[]
         {
             (BNpcBaseId.EminentGrief, 4571, 8), (BNpcBaseId.EminentGrief, 1018, 8), (BNpcBaseId.EminentGrief, 4570, 8), (BNpcBaseId.EminentGrief, 586, 8),
-            (BNpcBaseId.DevouredEater, 4572, 8),
-        }));
+            (BNpcBaseId.DevouredEater, 4572, 8), (BNpcBaseId.DevouredEater, 586, 8),
+        }.Concat(Enumerable.Repeat((BNpcBaseId.ArcaneFont, (ushort)586, (ushort)8), 5))));
     }
 
     [Test]

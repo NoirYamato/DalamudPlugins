@@ -51,7 +51,7 @@ internal sealed class TfvCrime
         });
         fight.Clock.Add(bar + ShowsOnTheFirstAfter, () =>
         {
-            if (first is not null) Takes(first, since: fight.Now - (ShowsOnTheFirstAfter - ReachesTheFirstAfter));
+            if (first is not null) Takes(first, since: fight.Now - (ShowsOnTheFirstAfter - ReachesTheFirstAfter), doomed: false);
         });
     }
 
@@ -61,13 +61,16 @@ internal sealed class TfvCrime
         Passes = passed.Count;
         foreach (var (role, at) in passed)
             if (WithoutSinLasts - (fight.Now - at) is > 0f and var left) fight.World.Party.Living(role)?.AddStatus(StatusId.WithoutSin, left);
-        if (bearer is { } lastOf && fight.World.Party.Living(lastOf) is { } last) Takes(last, passed[^1].At);
+        if (bearer is { } lastOf && fight.World.Party.Living(lastOf) is { } last) Takes(last, passed[^1].At, doomed: true);
     }
 
-    private void Takes(SimCharacter member, float since)
+    private void Takes(SimCharacter member, float since, bool doomed)
     {
         (Bearer, stacks, grewAt) = (member, 1, since);
         member.AddStatus(StatusId.SinBearer, BearerLasts, 1);
+        if (!doomed || fight.Now >= since + DoomLasts) return;
+        member.AddStatus(StatusId.Doom, since + DoomLasts - fight.Now);
+        fight.Clock.Add(since + CleansedAfter, () => CleanseFor(member));
     }
 
     private void Grows(SimCharacter bearer)
@@ -98,8 +101,8 @@ internal sealed class TfvCrime
     {
         Bearer = null;
         bearer.RemoveStatus(StatusId.SinBearer);
-        fight.Eater?.CastFromHelper(TfvActions.SinExplosion, at: bearer.Placement(), originator: bearer);
         bearer.AddStatus(StatusId.WithoutSin, WithoutSinLasts);
+        fight.Eater?.CastFromHelper(TfvActions.SinExplosion, at: bearer.Placement(), originator: bearer);
     }
 
     public void Hear(ActionResolved resolved)
@@ -112,9 +115,7 @@ internal sealed class TfvCrime
             return;
         }
         Passes++;
-        Takes(next, fight.Now);
-        next.AddStatus(StatusId.Doom, DoomLasts);
-        fight.Clock.Add(fight.Now + CleansedAfter, () => CleanseFor(next));
+        Takes(next, fight.Now, doomed: true);
     }
 
     // Grief's Drain Aether takes the last one's.
