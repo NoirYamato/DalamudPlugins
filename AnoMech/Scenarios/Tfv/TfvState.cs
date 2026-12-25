@@ -24,6 +24,10 @@ public sealed class TfvState
     public IReadOnlyList<TfvSide> Tails { get; }
     public PartyRole FirstSinBearer { get; }
     public IReadOnlyList<bool> GriefDrainsFirst { get; }
+    // Of two Flameborn that meet, whether the one first in their order keeps on.
+    public IReadOnlyList<bool> FirstFlameKeeps { get; }
+    // Whom each Flameborn nobody hits goes for.
+    public IReadOnlyList<PartyRole> FlamesLeftAloneGoTo { get; }
 
     // The run's own, for the strat to look at.
     internal TfvFight Fight { get; set; } = null!;
@@ -57,6 +61,8 @@ public sealed class TfvState
         Tails = [.. overrides.Tails.Select(rng.NextValue)];
         FirstSinBearer = OneOf(rng, party.Seats.Roles, overrides.FirstSinBearer);
         GriefDrainsFirst = [.. overrides.Drains.Select(rng.NextValue).Select(boss => boss == TfvBoss.EminentGrief)];
+        FirstFlameKeeps = [.. Enumerable.Range(0, TfvFlames.Homes.Count - 1).Select(_ => rng.NextBool())];
+        FlamesLeftAloneGoTo = [.. TfvFlames.Homes.Select(_ => OneOf(rng, party.Seats.Roles, null))];
     }
 
     private static (TfvBlazeRoll First, TfvBlazeRoll Second) TwoBlazes(Rng rng, TfvWall? safe)

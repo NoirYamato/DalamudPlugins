@@ -39,6 +39,7 @@ internal sealed class TfvFight
     public TfvEruptions Eruptions { get; }
     public TfvCrime Crime { get; }
     public TfvDrain Drain { get; }
+    public TfvFlames Flames { get; }
     public TfvPresses Presses { get; }
     // The strat's, when bots play.
     public TfvWalker? Walker { get; set; }
@@ -70,6 +71,7 @@ internal sealed class TfvFight
         Eruptions = new TfvEruptions(this);
         Crime = new TfvCrime(this);
         Drain = new TfvDrain(this);
+        Flames = new TfvFlames(this);
         swings = new TfvSwings(this);
         health = new TfvHealth(this);
         swings.Play();
@@ -85,6 +87,7 @@ internal sealed class TfvFight
         Spinelash.Tick();
         Gaol.Tick(delta);
         Crime.Tick();
+        Flames.Tick();
         Binds.Tick();
         health.Tick();
         Walker?.Tick();

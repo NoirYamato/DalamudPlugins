@@ -159,7 +159,9 @@ public static class TfvConstants
     public static class Forms
     {
         public const ushort GriefSpinelash = 966;
-        public const ushort FlamebornSmall = 921;
+        private const ushort FlamebornSmall = 921;
+
+        public static ushort Flameborn(int size) => (ushort)(FlamebornSmall + size - 1);
     }
 
     // Each offering's status and its stacks, forty in all.

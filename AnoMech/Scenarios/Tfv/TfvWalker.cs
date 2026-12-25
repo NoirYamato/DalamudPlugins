@@ -19,6 +19,10 @@ internal sealed class TfvWalker(TfvFight fight)
     // How wide of a pool's rim a way round it keeps, and how far out it turns.
     private const float ClearOfAPool = 0.35f, TurnsAt = 0.75f;
     private const int TurnsRoundAPool = 10;
+    private const float ClearOfARing = 1f, TurnsRoundARingAt = 1.4f;
+
+    // What it walks round: what it may not come nearer than, and how far out it turns.
+    private readonly record struct Round(Vector2 At, float Within, float Turns);
 
     private readonly record struct Beat(float At, Func<PartyRole, Vector2?> SpotOf, bool Sprints);
 
@@ -47,6 +51,9 @@ internal sealed class TfvWalker(TfvFight fight)
             if (beats[i].At <= fight.Now && beats[i].SpotOf(role) is { } spot) return spot;
         return null;
     }
+
+    // The rings that touch whoever walks through them.
+    public Func<IEnumerable<(Vector2 At, float Radius)>> Rings { get; set; } = () => [];
 
     // Beats may be written in any order.
     public void Begin()
@@ -106,29 +113,33 @@ internal sealed class TfvWalker(TfvFight fight)
         return null;
     }
 
-    private static bool Crosses(Vector2 from, Vector2 to, TfvPuddle puddle, float clear)
+    private static bool Crosses(Vector2 from, Vector2 to, Round round)
     {
         var way = to - from;
-        var along = way.LengthSquared() < 1e-4f ? 0f : Math.Clamp(Vector2.Dot(puddle.At - from, way) / way.LengthSquared(), 0f, 1f);
-        return Vector2.Distance(from + way * along, puddle.At) < puddle.Radius + clear;
+        var along = way.LengthSquared() < 1e-4f ? 0f : Math.Clamp(Vector2.Dot(round.At - from, way) / way.LengthSquared(), 0f, 1f);
+        return Vector2.Distance(from + way * along, round.At) < round.Within;
     }
 
-    // The next turn of the shortest way round the pools of the other colour.
-    private static Vector2 NextTurn(Vector2 from, Vector2 to, TfvColour? keeps)
+    // The next turn of the shortest way round the rings and the pools of the other colour.
+    private Vector2 NextTurn(Vector2 from, Vector2 to, TfvColour? keeps)
     {
-        if (keeps is not { } colour) return to;
         // A pool one stands in or goes to can't be walked round.
-        var pools = TfvPuddle.All.Where(puddle => puddle.Colour != colour
-            && Vector2.Distance(puddle.At, to) > puddle.Radius + ClearOfAPool && Vector2.Distance(puddle.At, from) > puddle.Radius + ClearOfAPool).ToList();
-        bool Free(Vector2 one, Vector2 other) => !pools.Any(pool => Crosses(one, other, pool, ClearOfAPool));
+        var rounds = TfvPuddle.All.Where(puddle => keeps is { } colour && puddle.Colour != colour
+                && Vector2.Distance(puddle.At, to) > puddle.Radius + ClearOfAPool && Vector2.Distance(puddle.At, from) > puddle.Radius + ClearOfAPool)
+            .Select(puddle => new Round(puddle.At, puddle.Radius + ClearOfAPool, puddle.Radius + TurnsAt))
+            // Nearer than it would like to a ring it still goes no nearer.
+            .Concat(Rings().Select(ring => new Round(ring.At,
+                MathF.Min(ring.Radius + ClearOfARing, MathF.Min(Vector2.Distance(ring.At, from), Vector2.Distance(ring.At, to)) - 0.05f), ring.Radius + TurnsRoundARingAt)))
+            .ToList();
+        bool Free(Vector2 one, Vector2 other) => !rounds.Any(round => Crosses(one, other, round));
         if (Free(from, to)) return to;
 
         var turns = new List<Vector2> { from, to };
-        foreach (var pool in pools)
+        foreach (var round in rounds)
             for (var i = 0; i < TurnsRoundAPool; i++)
             {
                 var angle = i * MathF.Tau / TurnsRoundAPool;
-                var turn = pool.At + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * (pool.Radius + TurnsAt);
+                var turn = round.At + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * round.Turns;
                 if (InTheRoom(turn) == turn && Vector2.Distance(turn, from) > AMoveWorthMaking && Free(turn, turn)) turns.Add(turn);
             }
         var far = Enumerable.Repeat(float.PositiveInfinity, turns.Count).ToArray();

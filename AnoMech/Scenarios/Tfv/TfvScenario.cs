@@ -62,6 +62,8 @@ public sealed class TfvScenario : IScenario, IStartsFromAPart
         fight.Rings.Play(2, icons: 305.75f);
         fight.Drain.Play(0, bar: 313.97f);
         fight.Unholy(bar: 334.96f, ActionId.UnholyDarkness, TfvActions.UnholyDarkness);
+        fight.Flames.Play(bar: 356.92f);
+        fight.Blaze.Play(3, bar: 369.99f, crystals: 379.71f, secondCast: 380.98f, secondCrystals: 387.73f, bars: 433.07f);
     }
 
     // Everyone's Vengeance as the part begins, and what the fight so far has left on the floor.
