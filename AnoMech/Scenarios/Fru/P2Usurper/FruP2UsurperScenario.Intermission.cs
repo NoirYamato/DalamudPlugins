@@ -10,12 +10,12 @@ using P2Actions = AnoMech.Scenarios.Fru.P2Usurper.FruP2Actions;
 
 namespace AnoMech.Scenarios.Fru.P2Usurper;
 
-// The crystals' intermission: Absolute Zero, Swelling Frost throwing everyone out and freezing them where they land,
-// then the ice veil over the Usurper with four crystals of light on the cardinals and four of darkness on the
-// intercardinals. Each crystal of light drops Hiemal Storm where its nearest player stands, then tethers its nearest
-// and rays them; each crystal of darkness aims Sinbound Blizzard III's cone at its nearest as the bar starts, and the
-// cone stays aimed there. The crystals of light fall
-// one after another, the veil turns vulnerable with the last, and it falls as Gaia's Icecrusher lands.
+// The crystals' intermission: Absolute Zero, the ice that grows from the Usurper, Swelling Frost throwing everyone out
+// and freezing them where they land, that ice breaking to leave a smaller mountain of it, then the ice veil over her
+// with four crystals of light on the cardinals and four of darkness on the intercardinals. Each crystal of light drops
+// Hiemal Storm where its nearest player stands, then tethers its nearest and rays them; each crystal of darkness aims
+// Sinbound Blizzard III's cone at its nearest as the bar starts, and the cone stays aimed there. The crystals of light
+// fall one after another, the veil turns vulnerable with the last, and it falls as Gaia's Icecrusher lands.
 public sealed partial class FruP2UsurperScenario
 {
     public const float LightCrystalsRing = 15f;
@@ -56,10 +56,13 @@ public sealed partial class FruP2UsurperScenario
         clock.Add(179.27f, () => usurper?.Cast(P2Actions.AbsoluteZeroCast));
         clock.Add(189.25f, () => usurper?.SetTargetable(false));
         clock.Add(189.25f, () => usurper?.KeepFacing(null));
-        clock.Add(190.14f, () => usurper?.Cast(P2Actions.AbsoluteZero));
-        clock.Add(190.14f, () => world.Map.AddEffect(P2MapEffect.IntermissionIceShow, P2MapEffect.IntermissionIce));
-        clock.Add(192.46f, () => usurper?.Cast(P2Actions.SwellingFrost));
-        clock.Add(205.24f, () => usurper?.AddStatus(P2StatusId.Encased, EncasedSeconds));
+        // After the bar's own closing animation, which would replace it. Helpers deal the hits meanwhile, so that no
+        // action of hers cuts it short.
+        clock.Add(189.34f, () => usurper?.PlayActionTimeline(P2TimelineId.IceGrowsAndBreaks));
+        clock.Add(190.14f, () => usurper?.CastFromHelper(P2Actions.AbsoluteZero, at: new Placement(Vector3.Zero, 0f)));
+        clock.Add(192.46f, () => usurper?.CastFromHelper(P2Actions.SwellingFrost, at: new Placement(Vector3.Zero, 0f)));
+        clock.Add(205.24f, () => usurper?.AddStatus(P2StatusId.Encased, EncasedSeconds, P2StatusId.EncasedParam));
+        clock.Add(205.24f, () => world.Map.AddEffect(P2MapEffect.IntermissionIceShow, P2MapEffect.IntermissionIce));
         clock.Add(CrystalsShow, SpawnCrystals);
         clock.Add(212.78f, () => TetherToTheVeil(gaia, P2TetherId.GaiaToVeil));
         clock.Add(214.88f, VeilTurnsTargetable);
