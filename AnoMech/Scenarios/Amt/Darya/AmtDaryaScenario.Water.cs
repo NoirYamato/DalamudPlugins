@@ -222,30 +222,32 @@ public sealed partial class AmtDaryaScenario
     private const float NearShoreAtLeast = 10f;
     // UNVERIFIED: how far from each other Far Shore's two may be.
     private const float FarShoreAtMost = 5f;
-    private const float LooksAtTheShacklesEvery = 0.2f, TheyHurtEvery = 1.25f;
+    private const float LooksAtTheShacklesEvery = 0.2f, TheyHurtEvery = 1.2f;
     private const float HydrobulletTargetLasts = 22f;
 
-    // One's fall frees the other too.
+    // One's fall frees the other, and hurts it once as it does, however well the two stood.
     private void SeaShackles(float bar, float ties, float judges, float hurts, float until, float hydrobullet)
     {
         Bar(bar, ActionId.SeaShackles);
         foreach (var pair in state.Shackles)
         {
             SimTether? tether = null;
-            var shownInOrder = false;
+            var (areTied, shownInOrder) = (false, false);
             var status = pair.Shackle == AmtDaryaShackle.NearShore ? StatusId.NearShoreShackles : StatusId.FarShoreShackles;
             clock.Add(ties, () =>
             {
                 if (!StandTogether()) return;
                 foreach (var role in pair.Both) world.Party.Living(role)?.AddStatus(status, until - ties);
-                tether = Tie(inOrder: false);
+                (areTied, tether) = (true, Tie(inOrder: false));
             });
             clock.Add(ties, () => world.Party.Living(pair.Marked)?.AddStatus(StatusId.HydrobulletTarget, HydrobulletTargetLasts));
             clock.Every(LooksAtTheShacklesEvery, ties, until, () =>
             {
-                if (tether is not { IsActive: true } || StandTogether()) return;
-                tether.Despawn();
+                if (!areTied || StandTogether()) return;
+                areTied = false;
+                tether?.Despawn();
                 foreach (var role in pair.Both) world.Party.Living(role)?.RemoveStatus(status);
+                AtThose(AmtDaryaActions.Explosion, pair.Both);
             });
             clock.Every(LooksAtTheShacklesEvery, judges, until, () =>
             {

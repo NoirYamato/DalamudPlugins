@@ -20,9 +20,11 @@ public static class AmtDaryaActions
 
     private static readonly IEnemyActionEffect DamageDown = ApplyStatus(StatusId.DamageDown, DamageDownLasts, atImpact: true, amplitude: -10);
 
-    // One is lived through, a second in the same moment or one with Magic Vulnerability Up on is not.
-    private static readonly IEnemyActionEffect[] AMistake =
-        [Damage(OnTheVulnerable.VulnerableTo(StatusId.JustStruck)), ApplyStatus(StatusId.JustStruck, 0.25f), DamageDown];
+    // One is lived through, a second in the same moment is not, nor is one with any of what `vulnerable` names on.
+    private static IEnemyActionEffect[] LivedThroughOnce(VulnSpec vulnerable, Severity? severity = null) =>
+        [Damage(vulnerable.VulnerableTo(StatusId.JustStruck), severity), ApplyStatus(StatusId.JustStruck, 0.25f), DamageDown];
+
+    private static readonly IEnemyActionEffect[] AMistake = LivedThroughOnce(OnTheVulnerable);
 
     private static IEnemyActionEffect[] LeavesThemVulnerable(float afterItsBar = 0f, Distribution? split = null) =>
         [Damage(OnTheVulnerable, split: split), ApplyStatus(StatusId.MagicVulnerabilityUp, VulnerableFor + afterItsBar)];
@@ -84,6 +86,9 @@ public static class AmtDaryaActions
         DeathExplanation = "Surging Current; two quarters across from each other, and then the other two",
     };
 
+    // Cross Current has left everyone but a tank too little to live through it.
+    public static readonly EnemyAction SurgingCurrentAfterACross = SurgingCurrent with { Effects = LivedThroughOnce(OnTheVulnerable, TankBuster) };
+
     // -- Swimming in the Air and the marches --
 
     public static readonly EnemyAction Hydrofall = new(ActionId.Hydrofall)
@@ -95,9 +100,10 @@ public static class AmtDaryaActions
 
     public static readonly EnemyAction Tidalspout = new(ActionId.Tidalspout)
     {
-        Effects = LeavesThemVulnerable(split: Stack(2)),
+        // A tank lives through it alone too, and with too many.
+        Effects = LeavesThemVulnerable(split: Exactly(2, wrongCount: TankBuster)),
         Timing = new() { ImpactDelay = 0.5f },
-        DeathExplanation = "Tidalspout is a stack of two; two of them on one player kill",
+        DeathExplanation = "Tidalspout takes exactly two, no fewer and no more; two of them on one player kill",
     };
 
     // -- Ceaseless Current --
@@ -142,7 +148,7 @@ public static class AmtDaryaActions
     public static readonly EnemyAction RingBursts = new(ActionId.RingBursts)
     {
         Area = new() { Size = Geometry.RingsHole },
-        Effects = [Damage(Lethal)],
+        Effects = AMistake,
         Timing = new() { ImpactDelay = 0.18f },
         DeathExplanation = "a ring bursts 20y round itself and spares only its inside",
     };
@@ -163,7 +169,8 @@ public static class AmtDaryaActions
 
     public static readonly EnemyAction Explosion = new(ActionId.Explosion)
     {
-        Effects = AMistake,
+        // Magic Vulnerability Up does nothing to it.
+        Effects = LivedThroughOnce(VulnSpec.None),
         Timing = new() { ImpactDelay = 0.63f },
         DeathExplanation = "Sea Shackles hurt; Near Shore's two have to stand 10y apart, Far Shore's two within 5y",
     };

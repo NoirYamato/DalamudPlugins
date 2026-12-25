@@ -45,8 +45,8 @@ public class AmtDaryaScenarioTests
     // Each action, whether it is its bar or what it does, and when.
     private static readonly (uint Action, bool Bar, float[] At)[] Casts =
     [
-        (ActionId.PiercingPlunge, true, [7.90f, 128.94f, 316.71f]),
-        (ActionId.PiercingPlunge, false, [12.89f, 133.93f, 321.69f]),
+        (ActionId.PiercingPlunge, true, [7.90f, 128.94f, 316.52f]),
+        (ActionId.PiercingPlunge, false, [12.89f, 133.93f, 321.50f]),
         (ActionId.ToTheMiddle, false, [20.11f]),
         (ActionId.FamiliarCall, true, [23.32f, 197.31f, 240.78f]),
         (ActionId.EchoedSerenade, true, [31.48f, 205.47f]),
@@ -68,17 +68,17 @@ public class AmtDaryaScenarioTests
         (ActionId.CrossCurrentBar, true, [.. Times(4, 111.80f), .. Times(4, 226.68f)]),
         (ActionId.CrossCurrent, false, [.. Times(4, 117.89f), .. Times(4, 232.75f)]),
         (ActionId.SunkenTreasure, true, [150.29f, 285.12f]),
-        (ActionId.RingBursts, false, [.. Times(4, 170.46f), .. Times(4, 305.45f)]),
-        (ActionId.BubbleBursts, false, [170.46f, 176.98f, .. Times(2, 305.45f), .. Times(2, 311.95f)]),
+        (ActionId.RingBursts, false, [.. Times(4, 170.46f), .. Times(4, 305.26f)]),
+        (ActionId.BubbleBursts, false, [170.46f, 176.98f, .. Times(2, 305.26f), .. Times(2, 311.76f)]),
         (ActionId.AquaSpearBar, true, [182.97f]),
         (ActionId.AquaSpearOnATile, true, Times(9, 186.71f)),
         (ActionId.AquaSpearOnAPlayer, true, Times(4, 186.71f)),
         (ActionId.AquaSpear, false, Times(13, 192.82f)),
-        (ActionId.AquaBallBar, true, [223.65f, 296.51f]),
-        (ActionId.AquaBall, true, [.. new[] { 226.68f, 228.68f, 230.70f, 299.53f, 301.53f, 303.54f }.SelectMany(at => Times(4, at))]),
-        (ActionId.AquaBall, false, [.. new[] { 229.65f, 231.66f, 233.69f, 302.51f, 304.52f, 306.52f }.SelectMany(at => Times(4, at))]),
+        (ActionId.AquaBallBar, true, [223.65f, 296.32f]),
+        (ActionId.AquaBall, true, [.. new[] { 226.68f, 228.68f, 230.70f, 299.34f, 301.34f, 303.35f }.SelectMany(at => Times(4, at))]),
+        (ActionId.AquaBall, false, [.. new[] { 229.65f, 231.66f, 233.69f, 302.32f, 304.33f, 306.33f }.SelectMany(at => Times(4, at))]),
         (ActionId.SeaShackles, true, [277.95f]),
-        (ActionId.LastHydrobullet, false, Times(2, 305.32f)),
+        (ActionId.LastHydrobullet, false, Times(2, 305.13f)),
         (ActionId.Explosion, false, []),
     ];
 
@@ -169,7 +169,7 @@ public class AmtDaryaScenarioTests
     {
         var gained = Play(null, Random.Shared.Next(), Rolled).Rows.Where(r => r["kind"] == "status_gain" && r["id"] == $"{StatusId.MagicVulnerabilityUp}").Select(Time).ToList();
 
-        foreach (var at in new[] { 94.45f, 117.89f, 170.33f, 192.82f, 232.75f, 305.32f })
+        foreach (var at in new[] { 94.45f, 117.89f, 170.33f, 192.82f, 232.75f, 305.13f })
             Assert.That(gained.Count(t => MathF.Abs(t - at) < 0.08f), Is.EqualTo(4), $"at {at}");
     }
 
@@ -297,7 +297,7 @@ public class AmtDaryaScenarioTests
         Assert.That(south[4.8f], Is.InRange(-15f, -9f));
     }
 
-    // She stands a moment as she goes, glides there, and turns back to the tank only after.
+    // She stands a moment as she goes, glides there, and turns north only after, wherever the tank is.
     [Test]
     public void SheGlidesToTheMiddle()
     {
@@ -314,7 +314,66 @@ public class AmtDaryaScenarioTests
         Assert.That(there, Is.EqualTo(0f).Within(0.05f));
         Assert.That(MathF.Sin(her[21.1f].Facing), Is.GreaterThan(0.95f), "she looks the way she went");
         Assert.That(MathF.Sin(her[21.9f].Facing), Is.GreaterThan(0.95f));
-        Assert.That(MathF.Sin(her[23.1f].Facing), Is.LessThan(-0.95f), "and then at the tank");
+        Assert.That(MathF.Cos(her[23.1f].Facing), Is.LessThan(-0.99f), "and then north");
+    }
+
+    private static readonly Vector2 OffToTheWest = new(-11f, 2f), OffToTheEast = new(11f, 2f);
+
+    // Each time she does until a swing takes her back to the tank, the last of a later start's first look.
+    [TestCase(AmtDaryaPart.Pull, 22.4f, 63.16f)]
+    [TestCase(AmtDaryaPart.CeaselessCurrent, 101.1f, 121.85f)]
+    [TestCase(AmtDaryaPart.SunkenTreasure, 164.1f, 175.70f)]
+    [TestCase(AmtDaryaPart.AquaSpear, 182.4f, 189.64f)]
+    [TestCase(AmtDaryaPart.AquaSpear, 195.8f, 217.55f)]
+    [TestCase(AmtDaryaPart.EchoedReprise, 263.2f, 273.78f)]
+    [TestCase(AmtDaryaPart.AlluringOrder, 62.1f, 63.16f)]
+    public void SheLooksNorthWhereverTheTankIs(AmtDaryaPart part, float from, float until)
+    {
+        var facings = HerFacings(part, [from, (from + until) / 2f, until - 0.1f, until + 0.3f], p => Stand(p, MainTank, OffToTheWest));
+
+        Assert.That(facings.Take(3).Select(facing => MathF.Cos(facing - Geometry.North)), Has.All.EqualTo(1f).Within(0.001f));
+        Assert.That(MathF.Sin(facings[3]), Is.LessThan(-0.95f), "and then at the tank");
+    }
+
+    // She stays as she was, though the tank goes over to the other side of her.
+    [TestCase(AmtDaryaPart.SunkenTreasure, 150.29f, 164.0f)]
+    [TestCase(AmtDaryaPart.SeaShackles, 285.12f, 291.19f)]
+    public void SheDoesNotTurnWithTheTankWhileSheHoldsHerBar(AmtDaryaPart part, float from, float until)
+    {
+        var starts = AmtDaryaParts.FightClock(part);
+        var facings = HerFacings(part, [from - 0.2f, from + 2f, until - 0.1f],
+            p => Stand(p, MainTank, p.World.Events.Elapsed + starts < from + 0.2f ? OffToTheWest : OffToTheEast));
+
+        Assert.That(facings.Select(MathF.Sin), Has.All.LessThan(-0.95f));
+    }
+
+    private static List<float> HerFacings(AmtDaryaPart part, float[] at, Action<ScenarioProbe> standsTheTank)
+    {
+        var starts = AmtDaryaParts.FightClock(part);
+        List<float> facings = [];
+        Play(part, Random.Shared.Next(), Rolled, MainTank, [new Takeover(MathF.Max(at[0] - 1f - starts, 0.02f), null)], at[^1] + 0.1f - starts, p =>
+        {
+            if (p.World.Events.Elapsed + starts > at[0] - 1f) standsTheTank(p);
+            foreach (var time in at)
+                if (p.Crossed(time - starts)) facings.Add(State(p).Darya!.Rotation);
+        }, passes: false);
+        return facings;
+    }
+
+    [Test]
+    public void SheTurnsToTheNextWithHerTankDown()
+    {
+        var starts = AmtDaryaParts.FightClock(AmtDaryaPart.SunkenTreasure);
+        List<float> off = [];
+        Play(AmtDaryaPart.SunkenTreasure, Random.Shared.Next(), Rolled, stopAt: 138.6f - starts, dies: p =>
+        {
+            if (p.Crossed(136.5f - starts)) p.Member(MainTank)!.Die(TheEnvironment, "the test");
+            foreach (var at in new[] { 137.0f, 138.5f })
+                if (p.Crossed(at - starts))
+                    off.Add(MathF.Cos(State(p).Darya!.Rotation - MathF.Atan2(At(p, MeleeDpsA).X, At(p, MeleeDpsA).Y)));
+        });
+
+        Assert.That(off, Has.Count.EqualTo(2).And.All.EqualTo(1f).Within(0.01f));
     }
 
     // The way she looks from before Swimming in the Air to the marches is the strat's new north.
@@ -340,7 +399,7 @@ public class AmtDaryaScenarioTests
         {
             0.74f, 3.76f, 6.79f, 14.86f, 17.89f, 63.16f, 66.19f, 73.23f, 91.96f, 97.33f, 100.35f, 121.85f, 124.88f, 127.92f, 135.97f, 139.00f, 146.04f, 149.06f, 156.36f,
             159.38f, 162.41f, 175.70f, 178.74f, 189.64f, 217.55f, 220.57f, 236.72f, 239.75f, 245.76f, 248.79f, 255.82f, 258.85f, 261.88f, 273.78f, 276.81f, 291.19f,
-            294.41f, 299.44f, 302.46f, 308.57f, 311.61f, 314.65f,
+            294.22f, 299.25f, 302.27f, 308.38f, 311.42f, 314.46f,
         }).Within(0.07f));
     }
 
@@ -500,13 +559,13 @@ public class AmtDaryaScenarioTests
         Way("18y off that one", RegenHealer, AmtDaryaPart.SunkenTreasure, 176.3f, (_, _) => new(0f, -6.4f), ActionId.BubbleBursts, 176.98f, 0),
         Way("inside a ring", RegenHealer, AmtDaryaPart.SunkenTreasure, 169.8f, (_, _) => new(12f, 15.6f), ActionId.RingBursts, 170.46f, 0),
         Way("past its inside", RegenHealer, AmtDaryaPart.SunkenTreasure, 169.8f, (_, _) => new(12f, 16.4f), ActionId.RingBursts, 170.46f, 1),
-        Way("inside a corner's ring", RegenHealer, AmtDaryaPart.SeaShackles, 304.8f, (_, _) => new(-16f, 12.4f), ActionId.RingBursts, 305.45f, 0),
-        Way("past the inside of that", RegenHealer, AmtDaryaPart.SeaShackles, 304.8f, (_, _) => new(-16f, 11.6f), ActionId.RingBursts, 305.45f, 1),
-        Way("the north's two bubbles", RegenHealer, AmtDaryaPart.SeaShackles, 304.8f, (_, _) => new(0f, 7.8f), ActionId.BubbleBursts, 305.45f, 2),
-        Way("18y off them", RegenHealer, AmtDaryaPart.SeaShackles, 304.8f, (_, _) => new(0f, 8.6f), ActionId.BubbleBursts, 305.45f, 0),
-        Way("the south's two", RegenHealer, AmtDaryaPart.SeaShackles, 311.3f, (_, _) => new(0f, -7.8f), ActionId.BubbleBursts, 311.95f, 2),
-        Way("the last Hydrobullet round the tank", RegenHealer, AmtDaryaPart.SeaShackles, 305.1f, (p, _) => AwayFrom(At(p, MeleeDpsA), At(p, MainTank), 14.6f), ActionId.LastHydrobullet, 305.32f, 1),
-        Way("the last Hydrobullet past that", RegenHealer, AmtDaryaPart.SeaShackles, 305.1f, (p, _) => AwayFrom(At(p, MeleeDpsA), At(p, MainTank), 15.4f), ActionId.LastHydrobullet, 305.32f, 0),
+        Way("inside a corner's ring", RegenHealer, AmtDaryaPart.SeaShackles, 304.6f, (_, _) => new(-16f, 12.4f), ActionId.RingBursts, 305.26f, 0),
+        Way("past the inside of that", RegenHealer, AmtDaryaPart.SeaShackles, 304.6f, (_, _) => new(-16f, 11.6f), ActionId.RingBursts, 305.26f, 1),
+        Way("the north's two bubbles", RegenHealer, AmtDaryaPart.SeaShackles, 304.6f, (_, _) => new(0f, 7.8f), ActionId.BubbleBursts, 305.26f, 2),
+        Way("18y off them", RegenHealer, AmtDaryaPart.SeaShackles, 304.6f, (_, _) => new(0f, 8.6f), ActionId.BubbleBursts, 305.26f, 0),
+        Way("the south's two", RegenHealer, AmtDaryaPart.SeaShackles, 311.1f, (_, _) => new(0f, -7.8f), ActionId.BubbleBursts, 311.76f, 2),
+        Way("the last Hydrobullet round the tank", RegenHealer, AmtDaryaPart.SeaShackles, 304.9f, (p, _) => AwayFrom(At(p, MeleeDpsA), At(p, MainTank), 14.6f), ActionId.LastHydrobullet, 305.13f, 1),
+        Way("the last Hydrobullet past that", RegenHealer, AmtDaryaPart.SeaShackles, 304.9f, (p, _) => AwayFrom(At(p, MeleeDpsA), At(p, MainTank), 15.4f), ActionId.LastHydrobullet, 305.13f, 0),
         Way("a tile Aqua Spear goes at", PhysRangedDps, AmtDaryaPart.AquaSpear, 192.2f, (_, _) => new(8f + 3.6f, 8f - 3.6f), ActionId.AquaSpear, 192.82f, 2),
         Way("the healer's tile", PhysRangedDps, AmtDaryaPart.AquaSpear, 192.2f, (p, _) => AmtDaryaTile.Under(At(p, RegenHealer)).Middle + new Vector2(3.6f, 3.6f), ActionId.AquaSpear, 192.82f, 2),
         Way("a tile of its own", PhysRangedDps, AmtDaryaPart.AquaSpear, 192.2f, (_, _) => new(3.6f, 11.6f), ActionId.AquaSpear, 192.82f, 1),
@@ -558,7 +617,7 @@ public class AmtDaryaScenarioTests
 
     // It goes off where the healer stood as its bar came, not where the healer has gone.
     [Test]
-    public void AquaBallStaysWhereItWasBaited([Values(226.68f, 228.68f, 230.70f, 299.53f, 301.53f, 303.54f)] float baited, [Values(4.6f, 5.4f)] float off)
+    public void AquaBallStaysWhereItWasBaited([Values(226.68f, 228.68f, 230.70f, 299.34f, 301.34f, 303.35f)] float baited, [Values(4.6f, 5.4f)] float off)
     {
         var part = baited < 240f ? AmtDaryaPart.AquaSpear : AmtDaryaPart.SeaShackles;
         var starts = AmtDaryaParts.FightClock(part);
@@ -605,15 +664,38 @@ public class AmtDaryaScenarioTests
 
     [Test]
     public void ATidalspoutTakenAloneKills()
-        => InsideThePart(MeleeDpsA, AmtDaryaPart.AlluringOrder, 93.6f, new(-12f, -12f)).ShouldKill(ActionId.Tidalspout, RegenHealer).ShouldKillNoOneElse();
+        => InsideThePart(MeleeDpsA, AmtDaryaPart.AlluringOrder, 93.6f, new(-19.5f, -9.6f)).ShouldKill(ActionId.Tidalspout, RegenHealer).ShouldKillNoOneElse();
+
+    // The tank's, whose partner has gone to the healer's.
+    [Test]
+    public void ThreeInATidalspoutKillAndATankLivesThroughItAlone()
+        => Beside(RegenHealer, PhysRangedDps, AmtDaryaPart.AlluringOrder, 94.2f).ShouldKill(ActionId.Tidalspout, RegenHealer, MeleeDpsA, PhysRangedDps).ShouldKillNoOneElse();
+
+    [Test]
+    public void ATankLivesThroughATidalspoutOfThree()
+        => Beside(MainTank, MeleeDpsA, AmtDaryaPart.AlluringOrder, 94.2f).ShouldKill(ActionId.Tidalspout, RegenHealer, MeleeDpsA, PhysRangedDps).ShouldKillNoOneElse();
 
     [Test]
     public void TwoCrossCurrentsOnOnePlayerKill()
         => Beside(RegenHealer, PhysRangedDps, AmtDaryaPart.CeaselessCurrent, 117.6f).ShouldKill(ActionId.CrossCurrent, RegenHealer, PhysRangedDps);
 
     [Test]
-    public void ARingKillsWhoeverIsOutOfIt()
-        => InsideThePart(MainTank, AmtDaryaPart.SeaShackles, 304.7f, new(0f, 15f)).ShouldKill(ActionId.RingBursts, MainTank);
+    public void TwoRingsAtOnceKill()
+        => InsideThePart(RegenHealer, AmtDaryaPart.SeaShackles, 304.6f, new(0f, 15f)).ShouldKill(ActionId.RingBursts, RegenHealer);
+
+    // Alone in one, where a player nothing has hit lives through it.
+    [Test]
+    public void ARingKillsWhomATidalspoutHasHit()
+        => InsideThePart(MainTank, AmtDaryaPart.SunkenTreasure, 169.8f, OutOfOneRing).ShouldKill(ActionId.RingBursts, MainTank);
+
+    private static readonly Vector2 OutOfOneRing = new(-19.5f, 18f);
+
+    // Cross Current has just hit everyone.
+    [Test]
+    public void TheSecondConesAfterACrossCurrentKill()
+        => InsideThePart(PhysRangedDps, AmtDaryaPart.CeaselessCurrent, 120.5f, InTheSecondCones).ShouldKill(ActionId.SurgingCurrent, PhysRangedDps).ShouldKillNoOneElse();
+
+    private static readonly Vector2 InTheSecondCones = new(-14f, -3f);
 
     [Test]
     public void TwoAquaSpearsOnOneTileKill()
@@ -622,10 +704,6 @@ public class AmtDaryaScenarioTests
     [Test]
     public void ATileAquaSpearHitKillsWhoeverStepsOnIt([Values(196f, 214f, 246f, 272f)] float at)
         => InsideThePart(PhysRangedDps, AmtDaryaPart.AquaSpear, at, new(8f, 8f)).ShouldKill(ActionId.AquaSpear, PhysRangedDps).Because("stepped on a tile it had hit").ShouldKillNoOneElse();
-
-    [Test]
-    public void BothHydrobulletsAtTheEndKill()
-        => InsideThePart(RegenHealer, AmtDaryaPart.SeaShackles, 304.7f, new(0f, 16f)).ShouldKill(ActionId.RingBursts, RegenHealer);
 
     [Test]
     public void TheEdgeKillsOnceItIsUp()
@@ -640,6 +718,8 @@ public class AmtDaryaScenarioTests
         Lived("the first cones", PhysRangedDps, AmtDaryaPart.Pull, 57.4f, new(8f, -8f), 59.6f, AmtDaryaActions.SurgingCurrent),
         Lived("the first wall", PhysRangedDps, AmtDaryaPart.CeaselessCurrent, 113.1f, new(18f, -15f), 115.2f, AmtDaryaActions.FirstWall),
         Lived("the second wall", PhysRangedDps, AmtDaryaPart.CeaselessCurrent, 115.3f, new(18f, -8f), 117.0f, AmtDaryaActions.NextWall),
+        Lived("the second cones after a Cross Current", MainTank, AmtDaryaPart.CeaselessCurrent, 120.5f, InTheSecondCones, 121.8f, AmtDaryaActions.SurgingCurrentAfterACross),
+        Lived("one ring", PhysRangedDps, AmtDaryaPart.SunkenTreasure, 169.8f, OutOfOneRing, 171.6f, AmtDaryaActions.RingBursts),
         Lived("the second bubble", MainTank, AmtDaryaPart.SunkenTreasure, 176.3f, new(0f, 6f), 177.8f, AmtDaryaActions.BubbleBursts),
     ];
 
@@ -672,10 +752,10 @@ public class AmtDaryaScenarioTests
     public void AShackleHurtsBothWhoStandWrong(PartyRole player, float apart, bool hurts)
     {
         var partner = player == RegenHealer ? MainTank : MeleeDpsA;
-        var run = Standing(player, AmtDaryaPart.SeaShackles, 287.3f, (p, _) => At(p, partner) + apart * Vector2.Normalize(-At(p, partner)), 288.4f);
+        var run = Standing(player, AmtDaryaPart.SeaShackles, 287.1f, (p, _) => At(p, partner) + apart * Vector2.Normalize(-At(p, partner)), 288.4f);
 
         foreach (var role in new[] { player, partner })
-            Assert.That(HitsOn(run, role, ActionId.Explosion, 287.72f), Is.EqualTo(hurts ? 1 : 0), $"{role}");
+            Assert.That(HitsOn(run, role, ActionId.Explosion, 287.51f), Is.EqualTo(hurts ? 1 : 0), $"{role}");
     }
 
     // Every beat hurts again until they stand right.
@@ -684,7 +764,39 @@ public class AmtDaryaScenarioTests
     {
         var run = Play(AmtDaryaPart.SeaShackles, Random.Shared.Next(), Rolled, RegenHealer, [new Takeover(13.0f, new(-9f, 1f))], 18f, passes: false);
 
-        Assert.That(new[] { 286.47f, 287.72f, 288.97f, 290.22f, 291.47f, 292.72f }.Select(at => HitsOn(run, RegenHealer, ActionId.Explosion, at)), Is.EqualTo(new[] { 0, 0, 1, 1, 1, 1 }));
+        Assert.That(new[] { 286.31f, 287.51f, 288.71f, 289.91f, 291.11f, 292.31f }.Select(at => HitsOn(run, RegenHealer, ActionId.Explosion, at)), Is.EqualTo(new[] { 0, 0, 1, 1, 1, 1 }));
+    }
+
+    // The last Hydrobullet has just hit the tank.
+    [Test]
+    public void AShackleHurtsTheVulnerableNoMore()
+    {
+        var starts = AmtDaryaParts.FightClock(AmtDaryaPart.SeaShackles);
+        var isVulnerable = false;
+        var run = Play(AmtDaryaPart.SeaShackles, Random.Shared.Next(), Rolled, RegenHealer, [new Takeover(305.2f - starts, null)], 306.4f - starts, dies: p =>
+        {
+            if (p.Crossed(305.34f - starts)) Stand(p, RegenHealer, At(p, MainTank));
+            if (p.Crossed(305.5f - starts)) isVulnerable = p.Member(MainTank)!.HasStatus((ushort)StatusId.MagicVulnerabilityUp);
+        });
+
+        Assert.That(isVulnerable);
+        Assert.That(new[] { RegenHealer, MainTank }.Select(role => HitsOn(run, role, ActionId.Explosion, 305.51f)), Is.EqualTo(new[] { 1, 1 }));
+        Assert.That(run.Deaths, Is.Empty);
+    }
+
+    [Test]
+    public void AShackledPlayersFallHurtsTheOther([Values(MainTank, PhysRangedDps)] PartyRole falls)
+    {
+        var starts = AmtDaryaParts.FightClock(AmtDaryaPart.SeaShackles);
+        var run = Play(AmtDaryaPart.SeaShackles, Random.Shared.Next(), Rolled, stopAt: 290.8f - starts, dies: p =>
+        {
+            if (p.Crossed(289f - starts)) p.Member(falls)!.Die(TheEnvironment, "the test");
+        });
+        var hurt = run.Rows.Where(r => r["kind"] == "ability" && r["id"] == $"{ActionId.Explosion}").ToList();
+
+        Assert.That(hurt, Has.Count.EqualTo(1));
+        Assert.That(run.Seats[hurt[0]["target"]], Is.EqualTo(falls == MainTank ? RegenHealer : MeleeDpsA));
+        Assert.That(Time(hurt[0]) + starts, Is.EqualTo(289.1f).Within(0.2f));
     }
 
     // ---- what a player whom God mode keeps up is left with
@@ -734,10 +846,11 @@ public class AmtDaryaScenarioTests
         return run.Rows.Count(r => r["kind"] == "ability" && r["id"] == $"{action}" && MathF.Abs(Time(r) + run.Starts - hit) < 0.15f && r["targets"].Split(' ').Contains(id));
     }
 
-    internal sealed record Played(IReadOnlyList<Dictionary<string, string>> Rows, Dictionary<string, PartyRole> Seats, IReadOnlyList<string> Failures, float Starts);
+    internal sealed record Played(IReadOnlyList<Dictionary<string, string>> Rows, Dictionary<string, PartyRole> Seats, IReadOnlyList<string> Failures, float Starts, IReadOnlyList<Death> Deaths);
 
+    // `dies` looks on as `probe` does, at a run that goes on past a death.
     internal static Played Play(AmtDaryaPart? part, int seed, Action<AmtDaryaStateOverrides>? set = null, PartyRole? player = null,
-        IReadOnlyList<Takeover>? takeovers = null, float? stopAt = null, Action<ScenarioProbe>? probe = null, bool passes = true)
+        IReadOnlyList<Takeover>? takeovers = null, float? stopAt = null, Action<ScenarioProbe>? probe = null, bool passes = true, Action<ScenarioProbe>? dies = null)
     {
         SimTimeline? timeline = null;
         var seats = new Dictionary<string, PartyRole>();
@@ -760,11 +873,12 @@ public class AmtDaryaScenarioTests
                 foreach (var role in All)
                     if (p.Member(role) is { } member) seats.TryAdd($"{(ulong)member.GameObjectId:X8}", role);
                 probe?.Invoke(p);
+                dies?.Invoke(p);
             },
         });
-        if (passes) Assert.That(run.Passed, run.ToString);
+        if (passes && dies is null) Assert.That(run.Passed, run.ToString);
         else Assert.That(run.Failure, Is.Null, run.ToString);
-        return new Played(timeline!.Rows, seats, [.. run.MechanicFailures.Select(failure => failure.Reason)], AmtDaryaParts.FightClock(part ?? AmtDaryaPart.Pull));
+        return new Played(timeline!.Rows, seats, [.. run.MechanicFailures.Select(failure => failure.Reason)], AmtDaryaParts.FightClock(part ?? AmtDaryaPart.Pull), run.Deaths);
     }
 
     internal static List<float> Times(Played run, string kind, uint actionId)

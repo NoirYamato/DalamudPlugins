@@ -94,14 +94,15 @@ public sealed partial class AmtDaryaScenario
     private const float BetweenTheCones = 3.02f;
 
     // Two cones across from each other out of the middle, and then the other two.
-    private void SurgingCurrent(float facing, float bar)
+    private void SurgingCurrent(float facing, float bar, EnemyAction? last = null)
     {
         Bar(bar, ActionId.SurgingCurrentBar);
-        foreach (var (at, first) in new[] { (bar, facing), (bar + BetweenTheCones, facing + Geometry.Quarter) })
+        foreach (var (at, first, cone) in new[]
+                 { (bar, facing, AmtDaryaActions.SurgingCurrent), (bar + BetweenTheCones, facing + Geometry.Quarter, last ?? AmtDaryaActions.SurgingCurrent) })
             clock.Add(at, () =>
             {
-                FromHelper(AmtDaryaActions.SurgingCurrent, new Placement(Vector3.Zero, first));
-                FromHelper(AmtDaryaActions.SurgingCurrent, new Placement(Vector3.Zero, first + MathF.PI));
+                FromHelper(cone, new Placement(Vector3.Zero, first));
+                FromHelper(cone, new Placement(Vector3.Zero, first + MathF.PI));
             });
     }
 }

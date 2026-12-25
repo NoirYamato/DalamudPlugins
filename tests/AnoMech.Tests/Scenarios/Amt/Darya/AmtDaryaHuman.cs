@@ -260,18 +260,18 @@ internal sealed class AmtDaryaHuman
     private Vector2 WithMyShackle()
     {
         var side = play.EndsInTheEast ? 1f : -1f;
-        if (Seen < 295.75f) return Aside(new(side * 8.5f, 0f), 0.6f);
+        if (Seen < 295.55f) return Aside(new(side * 8.5f, 0f), 0.6f);
         var last = -Way(state.FirstBubbles);
         var goesRound = last.X != 0f;
         var mine = goesRound ? new Vector2(0f, side) : new Vector2(side, 0f);
         Vector2 At(float toMySide, float towardTheLast) => Aside(mine * toMySide + last * towardTheLast, 0.4f);
-        if (goesRound && Seen < 297.75f) return At(9.5f, 0f);
+        if (goesRound && Seen < 297.55f) return At(9.5f, 0f);
         return Seen switch
         {
-            < 299.62f => At(6.5f, -4f),
-            < 301.62f => At(7.5f, 2.6f),
-            < 303.62f => At(10f, 9.6f),
-            < 306.35f => At(15.7f, 15.7f),
+            < 299.43f => At(6.5f, -4f),
+            < 301.43f => At(7.5f, 2.6f),
+            < 303.43f => At(10f, 9.6f),
+            < 306.16f => At(15.7f, 15.7f),
             _ => At(15.2f, -11.4f),
         };
     }

@@ -41,7 +41,18 @@ public sealed partial class AmtDaryaScenario : IScenario, IStartsFromAPart
     [
         0.74f, 3.76f, 6.79f, 14.86f, 17.89f, 63.16f, 66.19f, 73.23f, 91.96f, 97.33f, 100.35f, 121.85f, 124.88f, 127.92f, 135.97f, 139.00f,
         146.04f, 149.06f, 156.36f, 159.38f, 162.41f, 175.70f, 178.74f, 189.64f, 217.55f, 220.57f, 236.72f, 239.75f, 245.76f, 248.79f, 255.82f,
-        258.85f, 261.88f, 273.78f, 276.81f, 291.19f, 294.41f, 299.44f, 302.46f, 308.57f, 311.61f, 314.65f,
+        258.85f, 261.88f, 273.78f, 276.81f, 291.19f, 294.22f, 299.25f, 302.27f, 308.38f, 311.42f, 314.46f,
+    ];
+
+    private enum Looks { North, AtTheTank, AsSheDid }
+
+    // Once she is in the middle, but for the wall she turns to at Swimming in the Air. She turns north for a mechanic, whoever has her,
+    // and back to the tank with a swing.
+    private static readonly (float From, Looks Way)[] SheLooks =
+    [
+        (22.31f, Looks.North), (63.16f, Looks.AtTheTank), (92.0f, Looks.AtTheTank), (101.0f, Looks.North), (121.85f, Looks.AtTheTank), (150.29f, Looks.AsSheDid),
+        (164.0f, Looks.North), (175.70f, Looks.AtTheTank), (182.3f, Looks.North), (189.64f, Looks.AtTheTank), (195.7f, Looks.North), (217.55f, Looks.AtTheTank),
+        (263.1f, Looks.North), (273.78f, Looks.AtTheTank), (285.12f, Looks.AsSheDid), (291.19f, Looks.AtTheTank),
     ];
 
     private SimWorld world = null!;
@@ -49,7 +60,7 @@ public sealed partial class AmtDaryaScenario : IScenario, IStartsFromAPart
     private AmtDaryaState state = null!;
     private Mistakes mistakes = null!;
     private SimEnemy? darya;
-    private bool follows;
+    private bool follows, turnsWithTheTank;
 
     internal AmtDaryaState? LastState { get; private set; }
 
@@ -67,9 +78,10 @@ public sealed partial class AmtDaryaScenario : IScenario, IStartsFromAPart
         state.Darya = darya;
         if (selectedAi is { } strat) ((IScenarioAi<AmtDaryaState>)AiStrats[strat]).Run(state, world);
 
-        if (!isAtThePull) world.Events.Add(0f, TurnToTheTank);
+        if (!isAtThePull) world.Events.Add(0f, () => Look(SheLooks.Last(one => one.From <= state.StartsAt).Way));
         clock.Add(0f, () => darya?.SetTarget(Tank, follow: false));
         clock.Add(SetsOffAfterThePull, Follow);
+        foreach (var (from, way) in SheLooks) clock.Add(from, () => Look(way));
         foreach (var swing in Swings) clock.Add(swing, Swing);
 
         PiercingPlunge(7.90f);
@@ -85,10 +97,9 @@ public sealed partial class AmtDaryaScenario : IScenario, IStartsFromAPart
 
         AlluringOrder(state.FirstOrder, bar: 67.31f, statuses: 72.45f, marchesAfter: 18f, marksLast: 22f, tidalspout: 94.45f);
         SwimmingInTheAir(looks: 75.6f, bar: 76.68f, puddles: 80.7f, hydrofall: 93.31f);
-        clock.Add(92.0f, TurnToTheTank);
 
         CeaselessCurrent(bar: 101.61f, first: 108.77f, next: [115.88f, 117.93f, 119.97f, 122.04f]);
-        SurgingCurrent(state.WallsCones.Facing(), bar: 111.80f);
+        SurgingCurrent(state.WallsCones.Facing(), bar: 111.80f, last: AmtDaryaActions.SurgingCurrentAfterACross);
         CrossCurrent(marks: 111.80f, hit: 117.89f);
         PiercingPlunge(128.94f);
 
@@ -108,11 +119,11 @@ public sealed partial class AmtDaryaScenario : IScenario, IStartsFromAPart
         Bar(249.94f, ActionId.EchoedReprise);
         SurgingCurrent(state.LastCones.Facing(), bar: 263.71f);
 
-        SeaShackles(bar: 277.95f, ties: 283.1f, judges: 286.2f, hurts: 286.47f, until: 311.1f, hydrobullet: 305.32f);
+        SeaShackles(bar: 277.95f, ties: 283.1f, judges: 286.2f, hurts: 286.31f, until: 311.1f, hydrobullet: 305.13f);
         SunkenTreasure(bar: 285.12f, shows: 288.1f, rings: RingsAt(16f), first: BubblesOnThatSide(state.FirstBubbles, 1f), last: BubblesOnThatSide(state.FirstBubbles, -1f),
-            bursts: 305.45f, lastBursts: 311.95f);
-        AquaBall(bar: 296.51f, drops: [299.53f, 301.53f, 303.54f]);
-        PiercingPlunge(316.71f);
+            bursts: 305.26f, lastBursts: 311.76f);
+        AquaBall(bar: 296.32f, drops: [299.34f, 301.34f, 303.35f]);
+        PiercingPlunge(316.52f);
     }
 
     // -- Herself --
@@ -123,7 +134,7 @@ public sealed partial class AmtDaryaScenario : IScenario, IStartsFromAPart
 
     private void Follow()
     {
-        follows = true;
+        follows = turnsWithTheTank = true;
         darya?.SetTarget(Tank, follow: true, RunsAt);
         darya?.KeepFacing(Tank);
     }
@@ -131,32 +142,31 @@ public sealed partial class AmtDaryaScenario : IScenario, IStartsFromAPart
     // Keeps her target, and stops walking after it and turning to it.
     private void StandStill()
     {
-        follows = false;
+        follows = turnsWithTheTank = false;
         darya?.SetTarget(Tank, follow: false);
         darya?.Follow(null);
         darya?.StopMoving();
         darya?.KeepFacing(null);
     }
 
-    private void TurnToTheTank()
+    private void Look(Looks way)
     {
         StandStill();
+        if (way == Looks.North) darya?.TurnTo(Geometry.North);
+        if (way != Looks.AtTheTank) return;
+        turnsWithTheTank = true;
         darya?.KeepFacing(Tank);
     }
 
-    private const float StandsBeforeTheDash = 0.42f, DashesFor = 0.35f, TurnsBackAfter = 2.2f;
+    private const float StandsBeforeTheDash = 0.42f, DashesFor = 0.35f;
 
     // She gets there facing the way she went.
-    private void ToTheMiddle(float at)
+    private void ToTheMiddle(float at) => clock.Add(at, () =>
     {
-        clock.Add(at, () =>
-        {
-            StandStill();
-            darya?.Cast(ActionId.ToTheMiddle, InTheMiddle.Position, animationLock: StandsBeforeTheDash);
-            if (darya is { } her && her.Position.FlatDistance(InTheMiddle.Position) is > 0.05f and var far) her.MoveTo(InTheMiddle.Position, far / DashesFor);
-        });
-        clock.Add(at + TurnsBackAfter, TurnToTheTank);
-    }
+        StandStill();
+        darya?.Cast(ActionId.ToTheMiddle, InTheMiddle.Position, animationLock: StandsBeforeTheDash);
+        if (darya is { } her && her.Position.FlatDistance(InTheMiddle.Position) is > 0.05f and var far) her.MoveTo(InTheMiddle.Position, far / DashesFor);
+    });
 
     private void Bar(float at, uint actionId) => clock.Add(at, () => darya?.Cast(actionId, animationLock: BarsHoldHer));
 
@@ -182,11 +192,12 @@ public sealed partial class AmtDaryaScenario : IScenario, IStartsFromAPart
 
     public void Tick(float delta, float elapsed)
     {
-        // With her target down she turns on the next.
+        // With her target down she goes on to the next.
         if (darya is { Target: { } target } && !target.IsAlive() && Tank is not null)
         {
             if (follows) Follow();
             else darya.SetTarget(Tank, follow: false);
+            if (turnsWithTheTank) darya.KeepFacing(Tank);
         }
         KillOnTheDeadlyTiles();
         mistakes.Tick();

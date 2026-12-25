@@ -36,13 +36,13 @@ public sealed partial class AmtDaryaPartyFinderAi
         });
 
         moves.Move(290.0f, () => InTheirCamps(new(-9f, 0f), new(9f, 0f)), CloseTogether);
-        if (HasToGoRound) GoOn(295.8f, () => InTheirCamps(new(0f, -9.5f), new(0f, 9.5f)));
-        GoOn(HasToGoRound ? 297.8f : 295.8f, () => TowardTheRings(new(-6.5f, -4f)));
-        GoOn(299.65f, () => TowardTheRings(new(-7.5f, 2.5f)));
-        GoOn(301.65f, () => TowardTheRings(new(-10f, 9.5f)));
-        GoOn(303.65f, () => TowardTheRings(new(-15.6f, 15.8f)));
-        GoOn(306.4f, () => TowardTheRings(new(-15.2f, -11f)));
-        clock.Every(0.2f, 295.9f, 311.0f, KeepUpWithAHuman);
+        if (HasToGoRound) GoOn(295.6f, () => InTheirCamps(new(0f, -9.5f), new(0f, 9.5f)));
+        GoOn(HasToGoRound ? 297.6f : 295.6f, () => TowardTheRings(new(-6.5f, -4f)));
+        GoOn(299.46f, () => TowardTheRings(new(-7.5f, 2.5f)));
+        GoOn(301.46f, () => TowardTheRings(new(-10f, 9.5f)));
+        GoOn(303.46f, () => TowardTheRings(new(-15.6f, 15.8f)));
+        GoOn(306.21f, () => TowardTheRings(new(-15.2f, -11f)));
+        clock.Every(0.2f, 295.7f, 311.0f, KeepUpWithAHuman);
     }
 
     private void GoOn(float at, Func<IAiMove> spots)

@@ -56,7 +56,7 @@ public sealed partial class AmtDaryaPartyFinderAi : IScenarioAi<AmtDaryaState>
         moves.Move(273.3f, AroundHer);
 
         SeaShackles();
-        moves.Move(312.2f, AroundHer);
+        moves.Move(312.0f, AroundHer);
     }
 
     private static IAiMove AroundHer() => AiMove.Light(tank: new(0f, -6f), healer: new(-3f, 6.5f), melee: new(1.8f, 4.5f), ranged: new(3.2f, 7f));
