@@ -7,8 +7,8 @@ using static AnoMech.Scenarios.Tea.TeaP2Constants;
 namespace AnoMech.Scenarios.Tea;
 
 // The Gelid Gaol the ice leaves round a tornado it froze, on the tornado's own centre: seen, untargetable and off the
-// enemy list, from its standing until Gavel clears it. One a run. While it stands it hides players from Cruise Chaser
-// as Propeller Wind goes off.
+// enemy list, from its standing until it fades after Propeller Wind (P2Duration.GelidGaolFadesAfterTheWind). One a run.
+// While it stands it hides players from Cruise Chaser as Propeller Wind goes off.
 public sealed class TeaP2GelidGaol(SimWorld world)
 {
     internal const string SeenByCruiseChaser = "Seen by Cruise Chaser as Propeller Wind went off: only the Gelid Gaol hides you from it";
@@ -18,7 +18,7 @@ public sealed class TeaP2GelidGaol(SimWorld world)
     // Its centre, from its standing on.
     public Vector3? StandsOn { get; private set; }
 
-    // From Gavel's clearing on.
+    // From its fade after Propeller Wind on.
     public bool Left { get; private set; }
 
     public bool Stands => StandsOn is not null && !Left;

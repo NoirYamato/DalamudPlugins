@@ -101,6 +101,31 @@ public class TeaP2BjccPropellerWindTests
         });
     }
 
+    // Both stand while the wind blows, and go together before the clearing, 56.86; the gaol's body goes 1.3 s after its
+    // fade starts.
+    [Test]
+    public void TheGaolAndTheThirdTornadoLeaveThreePointOneSecondsAfterTheWind()
+    {
+        var (gaolLeft, tornadoLeft) = (float.NaN, float.NaN);
+        var gaolGone = false;
+        var run = TheStage.Run(MainTank, probe: p =>
+        {
+            if (p.Time < 46.69f) return;
+            var fight = Stage.Fight(p);
+            if (float.IsNaN(gaolLeft) && !fight.Gaol.Stands) gaolLeft = p.Time;
+            if (float.IsNaN(tornadoLeft) && fight.Tornadoes[^1].Gone) tornadoLeft = p.Time;
+            if (p.Crossed(57.2f)) gaolGone = fight.Gaol.Enemy is { IsActive: false };
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.Multiple(() =>
+        {
+            Assert.That(gaolLeft, Is.EqualTo(55.79f).Within(0.05f));
+            Assert.That(tornadoLeft, Is.EqualTo(55.79f).Within(0.05f));
+            Assert.That(gaolGone, Is.True);
+        });
+    }
+
     private static void StandHimBeyondTheGaol(ScenarioProbe p)
     {
         if (p.Crossed(46.75f))

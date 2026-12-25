@@ -13,8 +13,9 @@ namespace AnoMech.Tests;
 
 // Gavel and its clearing on the stage (TeaP2BjccStage): the damage dealers carry their colours from the third pass at
 // 19.9 and stand on their places from 34.4, the supports joining them at 36.0 and the off tank at 46.8. Gavel's bar ends
-// at 54.51, when every living player must carry the Nisi its Final Judgment names; it goes out at 54.81, and at 57.01
-// every Nisi goes.
+// at 54.51, when every living player must carry the Nisi its Final Judgment names; it goes out at 54.81, and at 56.86
+// every Nisi goes, a player without its colour or not. The gaol and the third tornado go before it, at 55.79, on
+// Propeller Wind's clock.
 public class TeaP2BjccGavelTests
 {
     private static readonly Stage TheStage = TeaP2BjccVerdictTests.TheStage;
@@ -27,23 +28,19 @@ public class TeaP2BjccGavelTests
     ];
 
     // The carriers' copies from the third pass run out at 55.9, as their partners touch them: each takes its colour back.
-    // The gaol fades with the clearing and is gone 1.3 s later.
     [Test]
-    public void WithEveryLivingPlayerOnItsColourNobodyDiesAndTheClearingTakesEveryDebuffTheTornadoAndTheGaol()
+    public void WithEveryLivingPlayerOnItsColourNobodyDiesAndTheClearingTakesEveryDebuff()
     {
         var before = new Dictionary<PartyRole, TeaP2NisiColour?>();
         var after = new Dictionary<PartyRole, (TeaP2NisiColour? Held, TeaP2NisiColour? Judged, int Statuses)>();
-        var (carriedAt56, tornadoStands, tornadoGone) = (0, false, false);
-        var (gaolStands, gaolLeft, gaolGone) = (false, false, false);
+        var (carriedAt56, carriedAt56p8) = (0, 0);
         var run = TheStage.Run(MainTank, probe: p =>
         {
             var fight = Stage.Fight(p);
             if (p.Crossed(54.4f)) foreach (var seat in PerRole.All) before[seat] = fight.Nisi.Held(p.Member(seat)!);
             if (p.Crossed(56f)) carriedAt56 = PerRole.All.Count(seat => fight.Nisi.Held(p.Member(seat)!) == TheStage.JudgedOf(seat));
-            if (p.Crossed(56.9f)) (tornadoStands, gaolStands) = (!fight.Tornadoes[^1].Gone, fight.Gaol.Stands && fight.Gaol.Enemy is { IsActive: true });
-            if (p.Crossed(58.5f)) gaolGone = fight.Gaol.Enemy is { IsActive: false };
-            if (!p.Crossed(57.1f)) return;
-            (tornadoGone, gaolLeft) = (fight.Tornadoes.All(tornado => tornado.Gone), !fight.Gaol.Stands);
+            if (p.Crossed(56.8f)) carriedAt56p8 = PerRole.All.Count(seat => fight.Nisi.Held(p.Member(seat)!) == TheStage.JudgedOf(seat));
+            if (!p.Crossed(56.95f)) return;
             foreach (var seat in PerRole.All)
                 after[seat] = (fight.Nisi.Held(p.Member(seat)!), fight.Nisi.Judgment(p.Member(seat)!), TheStatusesItClears.Count(p.Member(seat)!.HasStatus));
         });
@@ -52,10 +49,8 @@ public class TeaP2BjccGavelTests
         Assert.Multiple(() =>
         {
             foreach (var seat in PerRole.All) Assert.That(before[seat], Is.EqualTo(TheStage.JudgedOf(seat)), $"{seat} carries its colour");
-            Assert.That(carriedAt56, Is.EqualTo(8), "every colour carried on past the copies' run-out");
-            Assert.That((tornadoStands, gaolStands), Is.EqualTo((true, true)), "the tornado and the gaol stand until the clearing");
+            Assert.That((carriedAt56, carriedAt56p8), Is.EqualTo((8, 8)), "every colour carried on past the copies' run-out, until the clearing");
             Assert.That(after.Values, Is.All.EqualTo(((TeaP2NisiColour?)null, (TeaP2NisiColour?)null, 0)), "nothing carried, judged or shown from the clearing on");
-            Assert.That((tornadoGone, gaolLeft, gaolGone), Is.EqualTo((true, true, true)));
         });
     }
 
@@ -89,22 +84,35 @@ public class TeaP2BjccGavelTests
         });
     }
 
-    // The same as H1's first case, under godmode: each player is reported once, and nothing is cleared. A run with a
-    // mistake in it never reports itself ended, so it is stopped at 58.
+    // The same as H1's first case, under godmode: each player is reported once, and the run goes on with everything
+    // cleared. A run with a mistake in it never reports itself ended, so it is stopped at 58.
     [Test]
-    public void UnderGodmodeGavelsWipeIsReportedOnceAndNothingIsCleared()
+    public void UnderGodmodeGavelsWipeIsReportedOnceAndTheClearingStillTakesEveryDebuffTheTornadoAndTheGaol()
     {
         IReadOnlyList<string> chat = [];
-        var stillCarried = 0;
+        var carriedBefore = 0;
+        var after = new Dictionary<PartyRole, (TeaP2NisiColour? Held, TeaP2NisiColour? Judged, int Statuses)>();
+        var (tornadoesGone, gaolGone) = (false, false);
         var run = new Stage { First = TeaP2BjccPart.Verdict, Last = TeaP2BjccPart.Verdict, NoJoinBy = [RegenHealer], GodMode = true }.Run(MainTank, stopAt: 58f, probe: p =>
         {
             chat = p.Chat.ToList();
-            if (p.Crossed(57.5f)) stillCarried = PerRole.All.Count(seat => Stage.Fight(p).Nisi.Held(p.Member(seat)!) is not null);
+            var fight = Stage.Fight(p);
+            if (p.Crossed(56.8f)) carriedBefore = PerRole.All.Count(seat => fight.Nisi.Held(p.Member(seat)!) is not null);
+            if (!p.Crossed(57.5f)) return;
+            (tornadoesGone, gaolGone) = (fight.Tornadoes.All(tornado => tornado.Gone), fight.Gaol.Enemy is { IsActive: false });
+            foreach (var seat in PerRole.All)
+                after[seat] = (fight.Nisi.Held(p.Member(seat)!), fight.Nisi.Judgment(p.Member(seat)!), TheStatusesItClears.Count(p.Member(seat)!.HasStatus));
         });
 
         Assert.That(run.Failure, Is.Null, run.ToString);
         Assert.That(chat.Count(line => line.Contains(TeaP2Nisi.NotHeldAsJudged)), Is.EqualTo(8), () => string.Join(Environment.NewLine, chat));
-        Assert.That(stillCarried, Is.EqualTo(6), "every pair but H1 and R1, whose copy ran out at 55.9, still carries its colour");
+        Assert.Multiple(() =>
+        {
+            Assert.That(carriedBefore, Is.EqualTo(6), "every pair but H1 and R1, whose copy ran out at 55.9, carries its colour until the clearing");
+            Assert.That(after, Has.Count.EqualTo(8));
+            Assert.That(after.Values, Is.All.EqualTo(((TeaP2NisiColour?)null, (TeaP2NisiColour?)null, 0)), "nothing carried, judged or shown from the clearing on");
+            Assert.That((tornadoesGone, gaolGone), Is.EqualTo((true, true)));
+        });
     }
 
     // The main tank and R2, both judged blue, die at 50.0: nobody carries blue, and Gavel, reading the living, kills

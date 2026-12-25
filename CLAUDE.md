@@ -785,10 +785,10 @@ anywhere, since they hold other players' names.
     it: the tail after a pull can carry the next phase's before the reset sets the first's again.
   - A part's literal is read from its `fight.X(start + 4.8f)` line and put on K by where its part starts
     (`TeaP2Source.Part`, through `TeaP2BjccParts.FightClock`), so each timeline row is held against K itself. A row
-    timed from another event says so (Gavel's clearing, from Gavel's own release), and one whose time is the party's
-    doing (the shield's break, the bosses' leaving) is a pick and reads inconclusive. An actor appears on the client's
-    add line 0.1 to 0.45 s after the server made it, so an appearing matches from 0.15 s before the sim's time to
-    0.55 s after it.
+    timed from another event says so (Gavel's clearing, from Gavel's own release, and the gaol's leaving, from Propeller
+    Wind's), and one whose time is the party's doing (the shield's break, the bosses' leaving) is a pick and reads
+    inconclusive. An actor appears on the client's add line 0.1 to 0.45 s after the server made it, so an appearing
+    matches from 0.15 s before the sim's time to 0.55 s after it.
   - A rule's distances are read off players standing still around the moment (`StillAround`: still half a second either
     side, since another player's drawn track trails the server's); the Nisi's touch also off the logging player walking
     in on one standing still while their distance falls: its own spot runs ahead of the server's, so its reading bounds
@@ -4163,7 +4163,7 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   did not burn it) checks on and floods the arena 25.73 s after its wave (`P2Duration.TornadoFloodsAfterItsWave`,
   `FloodsAt`) unless it is frozen or gone by then: Severe Contamination from it, which kills everyone, once (`Flooded`),
   the deaths given the reason it was left standing with. The second tornado so flooded the arena 16.7 s after the cone
-  missed it; UNVERIFIED for the first, never seen left standing, and the third leaves with Gavel's clearing before it
+  missed it; UNVERIFIED for the first, never seen left standing, and the third leaves with the gaol before it
   would. The sim's wipe stands in for the party falling, as the one flood seen took it down with the Punishings it set
   off. It schedules nothing, so neither its checks nor its flood keep a run going. The Chakrams part's tornado checks
   first 2.39 s after the part's end, in Missile Command, which freezes it.
@@ -4247,7 +4247,8 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   (`TheTornadoWasNotFrozen`) and floods the arena 25.73 s after its wave, if it still stands and the fight still plays
   (`TeaP2Tornado`). A dead ice tank leaves no ice, so no freeze. `LayTheGrown(at, secondsLeft)` is a later start's.
 - `TeaP2GelidGaol`: BNpc 11393 (name 9219) on the frozen tornado's exact centre, seen, untargetable and never on the
-  enemy list, once a run (`StandsOn`, `Enemy`); it decides nothing, and stands until Gavel clears it in the Verdict part.
+  enemy list, once a run (`StandsOn`, `Enemy`); it decides nothing, and stands until it fades after Propeller Wind in
+  the Verdict part.
 - `TeaP2Enumerations`: `Mark` puts the markers on the living of the State's two damage dealers; `Resolve`, 5.1 s later,
   casts Enumeration from a helper on each living marked player where it stands then (a row with no effect, so a right
   count shows no hit, on upstream's lock for the same row) and takes in everyone within 5 y of it, the marked one among
@@ -4322,11 +4323,11 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
     (25.24), no invulnerability sparing them; his slot 1 goes off 0.8 s after it goes out (26.34);
   - 34.26 the third water (on its carrier just west of B, four in it) and lightning (on the first water's healer, with
     the off tank) go off; neither debuff they move on goes off again before Gavel's clearing; tornado 3 rises at 35.26
-    and checks from 38.95 until the clearing;
+    and checks from 38.95 until it leaves with the gaol;
   - 46.69 Propeller Wind, Cruise Chaser's 6 s bar from where he stands, cast at nobody (held to 55.79): as it ends
-    (52.39) everyone he sees dies (below);
+    (52.39) everyone he sees dies (below), and 3.1 s after it goes off (55.79) the gaol and tornado 3 fade;
   - 49.81 Gavel, Brute Justice's 5 s bar, a raidwide that hurts nobody: as it ends (54.51) the Final Judgments are read
-    (below), and 2.2 s after it goes out (57.01) the clearing;
+    (below), and 2.05 s after it goes out (56.86) the clearing, whatever was read;
   - 60.1 (K 136.5) the Super Jump part begins, or in a run pinned to end with the part the timeline ends (`EndsHere`).
 - `TeaP2PlasmaShield`: 3.2 s after Limit Cut goes out the shield (BNpc 11343, named 8658) stands 4.25 y ahead of Cruise
   Chaser's centre along his Limit Cut facing and 0.3 y to its right, turned as he was, targetable, listed and carrying
@@ -4356,17 +4357,21 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   invulnerability, the presses heard just before caught up first. Only the Gelid Gaol hides anyone
   (`TeaP2GelidGaol.HiddenFrom`): everyone while his centre stands within its 2.88 y hitbox of its centre, since every
   sight line from there starts inside it; beyond that, whoever stands farther from him than its centre and within
-  asin(2.88 / d) of its bearing, d his distance from it; nobody once it has left. UNVERIFIED: the model of his sight
-  past the gaol and that the wind kills whom he sees (the guides'; the one pull seen had its one living player hidden).
+  asin(2.88 / d) of its bearing, d his distance from it; nobody once it has left. 3.1 s after it goes off the gaol
+  fades, and every tornado still standing with it (`GelidGaolFadesAfterTheWind`): the client drops both on one tick 3.3
+  to 3.8 s after the wind, once half a second's fade is over. The wind's own schedule, so Gavel's reading can't leave
+  the gaol standing. In the fight that is about 1.6 s after Gavel goes out, so which of the two takes them can't be
+  told. UNVERIFIED: the model of his sight past the gaol and that the wind kills whom he sees (the guides'; the one pull
+  seen had its one living player hidden).
 - Gavel: as its bar ends, a living player that does not carry the Final Decree Nisi its Final Judgment names kills
   everyone (`TeaP2Nisi.NotHeldAsJudged`, each death as Final Sentence, 18493, through `WipeAllPlayers`, so no
   invulnerability spares it), unless every seat judged that colour has died too: Gavel reads the living. Nothing is cast
   for it (18493 is a single-target row, and cast at nobody would show nothing). So every colour lost anywhere in the
-  fight is paid for here, and nowhere before. Otherwise, 2.2 s after it goes out, the clearing takes off every Nisi,
-  Final Judgment, Penalty III, compressed debuff and Resistance Down, and the gaol and every tornado still standing
-  leave; until then the Nisi still pass and clash. From the clearing nothing is carried, so a death sets nothing off.
-  UNVERIFIED: that a miss wipes (the guides', never seen) and that the statuses go with the clearing (the one player
-  seen died 1.92 s after the ability, still carrying them).
+  fight is paid for here, and nowhere before. Either way, 2.05 s after it goes out, the clearing takes off every Nisi,
+  Final Judgment, Penalty III, compressed debuff and Resistance Down (in the fight the first four go in one instant);
+  until then the Nisi still pass and clash. From the clearing nothing is carried, so a death sets nothing off. It is scheduled as the bar
+  starts, never from the reading: a miss under godmode is reported and the run plays on, and a clearing skipped there
+  left the Nisi on to clash in the Super Jump part. UNVERIFIED: that a miss wipes (the guides', never seen).
 - The third pass and the line-up are the Nisi's own rule (above), nothing added: each of group A holds its own colour
   from the second pass until that copy runs out (26.75 s into the part with the bots' timing, and later for the tanks'
   pairs); in the third pass each of group B takes its Final Judgment's colour from the seat of A that holds it (the Nisi
@@ -4501,9 +4506,9 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   0.62 s after it and the shield 3.2 s after it on his centre + 4.25 y ahead + 0.3 y right, only the shield's front
   taking damage, seen from its centre, the cone 0.36 s after its bar along the pick, Fire Resistance Down II's 5.96 s,
   the tornado's 4 y hitbox and its leaving 1.24 s after the cone, the gaol's 2.88 y hitbox, Propeller Wind hitting
-  nobody hidden, Gavel's clearing 2.2 s after it, that Gavel reads the living and that no cone goes out with nobody
-  alive. UNVERIFIED, besides those above: Brute Justice's hold after Flarethrower's and Gavel's bars (2.1 s, his other
-  bars').
+  nobody hidden, the gaol and tornado 3 gone 3.6 s after it, Gavel's clearing 2.05 s after Gavel, that Gavel reads the
+  living and that no cone goes out with nobody alive. UNVERIFIED, besides those above: Brute Justice's hold after
+  Flarethrower's and Gavel's bars (2.1 s, his other bars').
 - For the Super Jump part the fight settles, in `TeaP2Constants` without a mark, Photon's hits 0.36 s after its release;
   the landing 0.4 s after Super Jump goes out (4.31 s after its cast, n=23); the ray's five hits, the first 0.62 s after
   it starts and the rest 1.07 s apart; that Super Jump lands on the farthest player and the ray goes at the farthest as
@@ -5260,7 +5265,8 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   (its casts, a start here with the gaol and the grown ice, the Final Judgments, the second and third stacks and their
   tornadoes, a lone lightning carrier paid at the next go-off), `TeaP2BjccShieldTests`, `TeaP2BjccFlarethrowerTests`
   (the pick, the cone's hold, the burn by the hitbox and the flood), `TeaP2BjccPropellerWindTests`,
-  `TeaP2BjccGavelTests` (the living read, the clearing, a colour lost earlier paid here), `TeaP2BjccThirdPassTests`,
+  `TeaP2BjccGavelTests` (the living read, the clearing after a pass and after a miss under godmode, a colour lost
+  earlier paid here), `TeaP2BjccThirdPassTests`,
   `TeaP2BjccVerdictTankTests` (both bosses' holds, the drags and the park), `TeaP2BjccVerdictStateTests` (the fork and
   Your Verdict) and `TeaP2BjccVerdictPlanTests`; for the punch also `TeaTankShareTests`. A change to a shared piece also
   needs `TeaPressesTests`, `TeaBossTests`, `TeaBossConeTests`, `TeaLiquidRageTests`, `TeaPartyTests`
@@ -5302,8 +5308,9 @@ One strat, EU `[LPDU] Light PF`, LPDU's split strat; party-only, no solo or mult
   him when it stands; Flarethrower's bar, Brute Justice's turn and the cone from his own spot toward the main
   tank, his stillness after it, Fire Resistance Down II on whom it covers and tornado 2 leaving 1.24 s after it;
   tornadoes 2 and 3 tethering and draining a seat too near; Cruise Chaser's walk behind the gaol and how his
-  model overlapping it looks; Propeller Wind's bar and its release with nobody hit; Gavel's bar and hit, and the
-  clearing (every status gone, the gaol and tornado 3 fading); the Your Verdict row; the bots' break-up after the
+  model overlapping it looks; Propeller Wind's bar and its release with nobody hit, and the gaol and tornado 3
+  fading about 3 s after it; Gavel's bar and hit, and the clearing (every status gone, in godmode with a colour missing
+  too); the Your Verdict row; the bots' break-up after the
   second stacks, the main tank's drag on the rolls that need it, the third pass in the line, the splits, the main tank
   leading Brute Justice beside the line-up and the line-up from both sides, and beside a player: a partner bot joining a
   player carrier only once its own old colour has run out, the bot waiting on the off tank's place going to a player off
