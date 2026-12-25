@@ -32,7 +32,7 @@ public sealed partial class AmtPariScenario : IScenario, IStartsFromAPart
 
     private const float RunsAt = 8f;
     private const float FirstSwing = 0.75f;
-    private const float TheEdgeKillsFrom = 17.7f;
+    private const float TheEdgeKillsFrom = 17.5f;
 
     private static readonly Placement InTheMiddle = new(Vector3.Zero, AmtPariPlaces.North);
 
@@ -41,7 +41,7 @@ public sealed partial class AmtPariScenario : IScenario, IStartsFromAPart
     private AmtPariState state = null!;
     private Mistakes mistakes = null!;
     private BossAutoAttacks swings = null!;
-    private bool follows;
+    private bool follows, looksAtTheTank;
 
     internal AmtPariState? LastState { get; private set; }
 
@@ -59,7 +59,7 @@ public sealed partial class AmtPariScenario : IScenario, IStartsFromAPart
         state.Pari = SpawnHer(state.StartsWith == AmtPariPart.Pull ? InTheMiddle with { Rotation = AmtPariPlaces.South } : InTheMiddle);
         if (selectedAi is { } strat) ((IScenarioAi<AmtPariState>)AiStrats[strat]).Run(state, world);
 
-        world.Events.Add(0f, state.StartsWith is AmtPariPart.LongNights or AmtPariPart.SpurningFlames ? StandStill : FaceTheTank);
+        world.Events.Add(0f, state.StartsWith is AmtPariPart.LongNights or AmtPariPart.SpurningFlames or AmtPariPart.CharmedFlight ? StandStill : FaceTheTank);
         clock.Add(1.2f, Follow);
         Raidwide(8.90f, AmtPariActions.HeatBurst);
         clock.Since(TheEdgeKillsFrom, () => world.EnforceArenaBoundary(AmtZone.ParisRoom.Arena, "past the edge of the floor"));
@@ -72,13 +72,13 @@ public sealed partial class AmtPariScenario : IScenario, IStartsFromAPart
         Wheel();
         NoSwings(58.3f, 78.55f);
         Kindling(58.36f);
-        clock.Add(67.0f, Follow);
+        clock.Add(68.75f, Follow);
         FireOfVictory(71.51f);
 
         WarpAway(81.71f, Vector2.Zero);
         NoSwings(82.0f, 117.87f);
         FourLongNights();
-        clock.Add(113.0f, FaceTheTank);
+        clock.Add(115.2f, FaceTheTank);
 
         NoSwings(119.0f, 120.88f);
         Raidwide(121.02f, AmtPariActions.ParisCurse);
@@ -91,18 +91,19 @@ public sealed partial class AmtPariScenario : IScenario, IStartsFromAPart
         Raidwide(165.43f, AmtPariActions.SpurningFlames);
         SpurningFlames();
         Raidwide(216.96f, AmtPariActions.ScouringScorn);
-        clock.Add(224.5f, Follow);
+        clock.Add(226.43f, Follow);
 
         NoSwings(229.2f, 259.20f);
         Doubling();
-        clock.Add(255.7f, Follow);
+        clock.Add(259.79f, Follow);
         NoSwings(259.5f, 270.36f);
         KindledFlame();
+        clock.Add(268.75f, Follow);
 
         NoSwings(271.0f, 306.11f);
         WarpAway(271.52f, Vector2.Zero);
         CharmedFlight();
-        clock.Add(304.2f, Follow);
+        clock.Add(306.7f, Follow);
         Raidwide(310.20f, AmtPariActions.HeatBurst);
         NoSwings(321.0f, float.PositiveInfinity);
         WarpAway(321.90f, Vector2.Zero);
@@ -119,13 +120,12 @@ public sealed partial class AmtPariScenario : IScenario, IStartsFromAPart
     // -- How she moves --
 
     // A warp turns her toward where it takes her and then slides her there.
-    private const float SlidesAfterAWarp = 1.1f, AWarpHoldsHer = 0.9f;
-    private const float SlidesAfterSettingOff = 0.85f, SettingOffHolds = 0.7f;
-    private const float ASlideTakes = 0.4f;
+    private const float SlidesAfterAWarp = 1.1f, AWarpHoldsHer = 0.9f, AWarpsSlideTakes = 0.4f;
+    private const float SlidesAfterSettingOff = 0.76f, SettingOffHolds = 0.7f, ARidesSlideTakes = 0.28f;
 
     private void Follow()
     {
-        follows = true;
+        follows = looksAtTheTank = true;
         Pari?.SetTarget(Tank, follow: true, RunsAt);
         Pari?.KeepFacing(Tank);
     }
@@ -133,13 +133,14 @@ public sealed partial class AmtPariScenario : IScenario, IStartsFromAPart
     private void FaceTheTank()
     {
         StandStill();
+        looksAtTheTank = true;
         Pari?.KeepFacing(Tank);
     }
 
     // Keeps her target and her facing, and stops walking after it.
     private void StandStill()
     {
-        follows = false;
+        follows = looksAtTheTank = false;
         Pari?.SetTarget(Tank, follow: false);
         Pari?.Follow(null);
         Pari?.StopMoving();
@@ -157,14 +158,14 @@ public sealed partial class AmtPariScenario : IScenario, IStartsFromAPart
             TurnToward(she, to);
             she.Cast(ActionId.WarpAway, to.OnTheFloor(), animationLock: AWarpHoldsHer);
         });
-        clock.Add(at + SlidesAfterAWarp, () => Slide(Pari, to));
+        clock.Add(at + SlidesAfterAWarp, () => Slide(Pari, to, AWarpsSlideTakes));
     }
 
     // Off she goes on her carpet, or one of her clones on its own.
     private void Rides(float at, Func<SimEnemy?> rider, AmtArm arm, Func<Vector2> to)
     {
         clock.Add(at, () => rider()?.Cast(ActionId.CarpetRide + (uint)arm, to().OnTheFloor(), animationLock: SettingOffHolds));
-        clock.Add(at + SlidesAfterSettingOff, () => Slide(rider(), to()));
+        clock.Add(at + SlidesAfterSettingOff, () => Slide(rider(), to(), ARidesSlideTakes));
     }
 
     private static void TurnToward(SimEnemy one, Vector2 to)
@@ -173,10 +174,10 @@ public sealed partial class AmtPariScenario : IScenario, IStartsFromAPart
         if (way.Length() > 0.1f) one.TurnTo(way.Facing());
     }
 
-    private static void Slide(SimEnemy? one, Vector2 to)
+    private static void Slide(SimEnemy? one, Vector2 to, float takes)
     {
         var way = one is null ? 0f : Vector2.Distance(one.Position.Flat(), to);
-        if (way > 0.1f) one!.MoveTo(to.OnTheFloor(), way / ASlideTakes);
+        if (way > 0.1f) one!.MoveTo(to.OnTheFloor(), way / takes);
     }
 
     private void NoSwings(float from, float until)
@@ -186,8 +187,7 @@ public sealed partial class AmtPariScenario : IScenario, IStartsFromAPart
 
     private void Raidwide(float at, EnemyAction action) => clock.Add(at, () =>
     {
-        // Away from the middle's own facings she keeps the tank ahead of her.
-        if (!follows) Pari?.TurnTo(AmtPariPlaces.North);
+        if (!looksAtTheTank) Pari?.TurnTo(AmtPariPlaces.North);
         Pari?.Cast(action);
     });
 
@@ -276,6 +276,7 @@ public sealed partial class AmtPariScenario : IScenario, IStartsFromAPart
         if (Pari is { Target: { } target } && !target.IsAlive() && Tank is not null)
         {
             if (follows) Follow();
+            else if (looksAtTheTank) FaceTheTank();
             else Pari.SetTarget(Tank, follow: false);
         }
         swings.Tick();

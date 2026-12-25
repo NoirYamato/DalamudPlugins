@@ -27,15 +27,17 @@ public static class AmtPariActions
     private const float AfterTheBar = CastSpec.ActionEffectOffset;
 
     private static readonly VulnSpec OnTheStruck = VulnerableTo(StatusId.JustStruck).VulnerableTo(StatusId.FireResistanceDown).VulnerableTo(StatusId.MagicVulnerabilityUp);
+    private static readonly VulnSpec OnTheHardStruck = OnTheStruck.VulnerableTo(StatusId.StruckHard);
 
-    // Two hits within a second or so are lived through by a tank alone.
+    // Two hits within a second or so are lived through by a tank alone, and what nobody was to be in leaves too little health for longer.
     private static readonly IEnemyActionEffect StrikesAllButATank = On(new WhoeverIsNoTank(), ApplyStatus(StatusId.JustStruck, 1.0f));
+    private static readonly IEnemyActionEffect StrikesHardAllButATank = On(new WhoeverIsNoTank(), ApplyStatus(StatusId.StruckHard, AfterTheBar + 3.2f));
 
     private static readonly IEnemyActionEffect DamageDown = ApplyStatus(StatusId.DamageDown, DamageDownLasts, atImpact: true, amplitude: -10);
     private static readonly IEnemyActionEffect LeavesFireResistanceDown = ApplyStatus(StatusId.FireResistanceDown, VulnerabilityLasts);
     private static readonly IEnemyActionEffect LeavesVulnerable = ApplyStatus(StatusId.MagicVulnerabilityUp, VulnerabilityLasts);
 
-    private static readonly IEnemyActionEffect[] AMistake = [Damage(OnTheStruck), StrikesAllButATank, DamageDown];
+    private static readonly IEnemyActionEffect[] AMistake = [Damage(OnTheHardStruck), StrikesAllButATank, StrikesHardAllButATank, DamageDown];
 
     public static readonly EnemyAction Attack = new(ActionId.Attack)
     {
@@ -76,9 +78,9 @@ public static class AmtPariActions
         DeathExplanation = rule,
     });
 
-    private static IReadOnlyDictionary<AmtArm, EnemyAction> RidesHalf(uint rightArms, string rule) => ByArm(rightArms, (actionId, arm) => new(actionId)
+    private static IReadOnlyDictionary<AmtArm, EnemyAction> RidesHalf(uint rightArms, string rule, bool runsOn = false) => ByArm(rightArms, (actionId, arm) => new(actionId)
     {
-        Area = new() { CastTypeOverride = CastType.Circle, AdjustTargets = new WhoeverIsBesideTheWay(arm) },
+        Area = new() { CastTypeOverride = CastType.Circle, AdjustTargets = new WhoeverIsBesideTheWay(arm, runsOn) },
         Effects = AMistake,
         Timing = new() { ImpactDelay = AfterTheBar + 0.18f },
         DeathExplanation = rule,
@@ -97,11 +99,11 @@ public static class AmtPariActions
     public static readonly IReadOnlyDictionary<AmtArm, EnemyAction> ClonesLongFableflight = Strip(ActionId.ClonesLongFableflight,
         "a strip of fire runs from the clone's glowing arm at Pari's Curse");
 
-    private const string DoublingRule = "at Doubling a clone burns a strip along its own wall, then rides at its player and burns everything on the side of its glowing arm";
+    private const string DoublingRule = "at Doubling a clone burns a strip along its own wall, then rides at its player and burns everything on the side of its glowing arm, past that player too";
 
     public static readonly IReadOnlyDictionary<AmtArm, EnemyAction> FirstFableflight = Strip(ActionId.FirstFableflight, DoublingRule);
     public static readonly IReadOnlyDictionary<AmtArm, EnemyAction> SecondFableflight = Strip(ActionId.SecondFableflight, DoublingRule);
-    public static readonly IReadOnlyDictionary<AmtArm, EnemyAction> DoublingsHalf = RidesHalf(ActionId.DoublingsHalf, DoublingRule);
+    public static readonly IReadOnlyDictionary<AmtArm, EnemyAction> DoublingsHalf = RidesHalf(ActionId.DoublingsHalf, DoublingRule, runsOn: true);
 
     // -- Half the floor --
 
@@ -110,7 +112,7 @@ public static class AmtPariActions
     {
         Cast = new() { Rotation = half == AmtHalf.Front ? 0f : MathF.PI },
         Area = new() { Size = MathF.PI / 2f },
-        Effects = [.. AMistake, LeavesVulnerable],
+        Effects = AMistake,
         Timing = new() { ImpactDelay = 0.49f },
         DeathExplanation = "the sign over whoever cuts shows which half burns, in front of it or behind it; she faces north, south, north and south for hers",
     };
@@ -125,19 +127,19 @@ public static class AmtPariActions
 
     // -- Round the players --
 
-    private const int AStackNeeds = 2, AFireWellNeeds = 3;
+    private const int AStackNeeds = 2, FireflightsStackNeeds = 3, AFireWellNeeds = 3;
 
-    private static EnemyAction RoundAPlayer(uint actionId, float shows, Distribution? split, IEnemyActionEffect leaves, string rule, VulnSpec? vulns = null) => new(actionId)
+    private static EnemyAction RoundAPlayer(uint actionId, float shows, Distribution? split, IEnemyActionEffect? leaves, string rule, VulnSpec? vulns = null) => new(actionId)
     {
-        Effects = [Damage(vulns ?? OnTheStruck, split: split), StrikesAllButATank, leaves],
+        Effects = [Damage(vulns ?? OnTheHardStruck, split: split), StrikesAllButATank, .. leaves is null ? [] : new[] { leaves }],
         Timing = new() { ImpactDelay = shows },
         DeathExplanation = rule,
     };
 
     public static readonly EnemyAction FireflightsCircle = RoundAPlayer(ActionId.FireflightsCircle, 0.63f, null, LeavesFireResistanceDown,
         "Fireflight ends in a fire 3y round each player, and nobody lives through two; spread");
-    public static readonly EnemyAction FireflightsStack = RoundAPlayer(ActionId.FireflightsStack, 0.67f, Stack(AStackNeeds), LeavesFireResistanceDown,
-        "Fireflight ends in a stack of fire; share it");
+    public static readonly EnemyAction FireflightsStack = RoundAPlayer(ActionId.FireflightsStack, 0.67f, Stack(FireflightsStackNeeds), null,
+        "Fireflight ends in a stack of fire at the healer that takes three to live through; share it");
     public static readonly EnemyAction KindlingsCircle = RoundAPlayer(ActionId.KindlingsCircle, 0.63f, null, LeavesFireResistanceDown,
         "Scattered Kindling goes off 6y round each player, and nobody lives through two; spread");
 
@@ -150,15 +152,15 @@ public static class AmtPariActions
     {
         Effects =
         [
-            Damage(OnTheStruck.VulnerableTo(StatusId.DarkResistanceDown), split: Exactly(1)), StrikesAllButATank, LeavesVulnerable,
+            Damage(OnTheStruck.VulnerableTo(StatusId.DarkResistanceDown)), StrikesAllButATank,
             ApplyStatus(StatusId.DarkResistanceDown, DarkResistanceDownLasts),
         ],
         Timing = new() { ImpactDelay = 0.63f },
-        DeathExplanation = "Fell Firework goes at the nearest or the farthest player as the sign over her head said, takes one alone, and nobody can take a second within 10s",
+        DeathExplanation = "Fell Firework goes at the nearest or the farthest player as the sign over her head said; nobody lives through it with Fire Well, or a second within 10s",
     };
 
     public static readonly EnemyAction FireWell = RoundAPlayer(ActionId.FireWell, 0.67f, Stack(AFireWellNeeds), LeavesVulnerable,
-        "Fire Well takes the three who don't bait Fell Firework");
+        "Fire Well takes the three who don't bait Fell Firework", OnTheStruck);
 
     public static readonly EnemyAction SunCirclet = new(ActionId.SunCirclet)
     {
@@ -179,7 +181,7 @@ public static class AmtPariActions
 
     public static readonly EnemyAction BurningGleam = Gleam(ActionId.BurningGleam, AMistake, "a lit fiery bauble burns a cross from wall to wall, one tile wide");
     public static readonly EnemyAction ChillingGleam = Gleam(ActionId.ChillingGleam,
-        [On(NotHavingStatus(StatusId.CurseOfImmolation), AMistake), RemoveStatus(StatusId.CurseOfImmolation)],
+        [On(NotHavingStatus(StatusId.CurseOfImmolation), AMistake), RemoveStatus(StatusId.CurseOfImmolation, atImpact: true)],
         "the icy bauble's cross puts out the Curse of Immolation and hurts whoever doesn't burn");
 
     // -- Pari's Curse --
@@ -207,14 +209,14 @@ public static class AmtPariActions
 
     public static readonly EnemyAction BurningPillar = new(ActionId.BurningPillar)
     {
-        Effects = AMistake,
+        Effects = [Damage(OnTheStruck), StrikesAllButATank, DamageDown],
         Timing = new() { ImpactDelay = AfterTheBar + 0.6f },
         DeathExplanation = "a pillar rises where a player stood as it was drawn, 10y round, and goes on burning; walk away from it",
     };
 
     public static readonly EnemyAction HotFoot = new(ActionId.HotFoot)
     {
-        Effects = [Damage(OnTheStruck), LeavesFireResistanceDown],
+        Effects = [Damage(OnTheHardStruck), LeavesFireResistanceDown],
         Timing = new() { ImpactDelay = 0.63f },
         DeathExplanation = "Hot Foot goes off 10y round each player, and nobody lives through two; spread",
     };
@@ -243,9 +245,11 @@ public static class AmtPariActions
     };
 }
 
-// A ride burns that side of the way from where the rider set off to where it stops, no further along than either end.
-internal sealed class WhoeverIsBesideTheWay(AmtArm arm) : ITargetAdjustment
+// A ride burns that side of the way from where the rider set off to where it stops, no further along than either end, or across the
+// whole floor where it `runsOn`.
+internal sealed class WhoeverIsBesideTheWay(AmtArm arm, bool runsOn) : ITargetAdjustment
 {
     public IReadOnlyList<SimCharacter> Adjust(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
-        => ctx.Party.ActiveMembers().Where(member => member.IsAlive() && AmtPariPlaces.Burns(ctx.Caster.Position.Flat(), ctx.Origin.Position.Flat(), arm, member.Position.Flat())).ToList();
+        => ctx.Party.ActiveMembers().Where(member => member.IsAlive()
+            && AmtPariPlaces.Burns(ctx.Caster.Position.Flat(), ctx.Origin.Position.Flat(), arm, member.Position.Flat(), runsOn)).ToList();
 }

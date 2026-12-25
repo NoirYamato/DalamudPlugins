@@ -10,7 +10,7 @@ namespace AnoMech.Scenarios.Amt.Pari;
 
 public abstract partial class AmtPariPartyFinderAi
 {
-    private const float ChainsAreUp = 211.42f, HotFoot = 215.63f, ThePillarsAreGone = 223.9f;
+    private const float ChainsAreUp = 211.42f, HotFoot = 215.63f, BackToHer = 218.6f, ThePillarsAreGone = 223.9f;
     private const float ClearOfAPillar = Geometry.PillarReaches + 0.3f;
 
     private static readonly IReadOnlyList<Vector2> Turns =
@@ -29,8 +29,23 @@ public abstract partial class AmtPariPartyFinderAi
             Look(walk.At + 0.5f, until - 0.05f, () => Gathered(role => ClearOfThePillars(walk.To(role) + Quarter(role) * 0.15f)), worthMaking: 0.4f);
         }
         SetOff(ChainsAreUp, () => RoundThePillars(ApartWithTheChains()));
-        Look(211.7f, ThePillarsAreGone, () => RoundThePillars(ApartWithTheChains()), every: 0.2f);
+        Look(211.7f, BackToHer - 0.05f, () => RoundThePillars(ApartWithTheChains()), every: 0.2f);
+        moves.Move(BackToHer, BetweenThePillars);
+        Look(BackToHer + 0.6f, ThePillarsAreGone, BetweenThePillars, every: 0.2f);
     }
+
+    private IAiMove BetweenThePillars()
+    {
+        var tank = Enumerable.Range(0, 16).Select(turn => AmtPariPlaces.Way(AmtPariPlaces.North + turn * MathF.Tau / 16f) * InHerReach)
+            .OrderBy(spot => IsOffThePillars(spot) ? 0 : 1).ThenBy(spot => Vector2.Distance(spot, new Vector2(0f, -InHerReach))).First();
+        var spots = Around(Vector2.Zero, tank);
+        return RoundThePillars(Gathered(role => spots[(int)role] is { } spot ? NearestOffThePillars(spot) : null));
+    }
+
+    private Vector2 NearestOffThePillars(Vector2 wish)
+        => IsOffThePillars(wish) ? wish : Turns.Where(IsOffThePillars).OrderBy(turn => Vector2.Distance(turn, wish)).FirstOrDefault(wish);
+
+    private bool IsOffThePillars(Vector2 spot) => state.PillarsBurn.All(pillar => Vector2.Distance(pillar, spot) > ClearOfAPillar);
 
     private IAiMove RoundThePillars(IAiMove spots)
         => Gathered(role => spots[(int)role] is { } spot ? FirstLegRoundThePillars(Spot(role), spot) : null);

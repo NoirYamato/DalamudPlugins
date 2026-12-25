@@ -110,9 +110,9 @@ public abstract partial class AmtPariPartyFinderAi : IScenarioAi<AmtPariState>
 
     private IAiMove AroundTheMiddle() => Around(Vector2.Zero);
 
-    private IAiMove Around(Vector2 her)
+    private IAiMove Around(Vector2 her, Vector2? botTank = null)
     {
-        var tank = World.Party.IsHuman(MainTank) ? Spot(MainTank) : new Vector2(0f, -InHerReach);
+        var tank = World.Party.IsHuman(MainTank) ? Spot(MainTank) : botTank ?? new Vector2(0f, -InHerReach);
         var way = her - tank;
         way = way.Length() < 1f ? new Vector2(0f, 1f) : Vector2.Normalize(way);
         return Gathered(role => role switch

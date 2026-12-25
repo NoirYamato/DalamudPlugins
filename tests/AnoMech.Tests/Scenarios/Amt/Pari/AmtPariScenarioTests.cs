@@ -118,13 +118,27 @@ public class AmtPariScenarioTests
         Assert.That(Times(run, "cast", ActionId.KindledFlame), Is.EqualTo(new[] { 58.36f }).Within(0.07f));
         Assert.That(Times(run, "ability", ActionId.FlamesStack), Is.EqualTo(Times(2, 66.43f)).Within(0.07f));
         Assert.That(Times(run, "ability", ActionId.FireflightsCircle, ActionId.KindlingsCircle), Is.Empty);
+        Assert.That(run.Rows.Where(r => r["kind"] == "status_gain" && r["id"] == $"{StatusId.FireResistanceDown}").Select(Time), Is.EqualTo(Times(4, 66.43f)).Within(0.07f),
+            "Fireflight's stack leaves none");
+    }
+
+    [TestCase(false, TestName = "Fireflight's stack goes at the healer")]
+    [TestCase(true, TestName = "With the healer down Fireflight's stack goes at one of the others")]
+    public void FireflightsStackGoesAtTheHealer(bool healerDown)
+    {
+        var run = Play(AmtPariPart.Pull, Random.Shared.Next(), o => o.FireflightShare = AmtShare.Stack, stopAt: 46f, dies: p =>
+        {
+            if (healerDown && p.Crossed(43f)) p.Member(RegenHealer)!.Die(TheEnvironment, "the test");
+        });
+        var stack = run.Rows.Single(r => r["kind"] == "ability" && r["id"] == $"{ActionId.FireflightsStack}");
+        Assert.That(run.Seats[stack["target"]] == RegenHealer, Is.EqualTo(!healerDown));
     }
 
     // The tank never leaves her reach but as she leaves it.
     [Test]
-    public void SheSwingsAtHerTimes()
+    public void SheSwingsAtHerTimes([Values(0, 1)] int strat)
     {
-        var swings = Times(Play(null, Random.Shared.Next()), "ability", ActionId.Attack);
+        var swings = Times(Play(null, Random.Shared.Next(), strat: strat), "ability", ActionId.Attack);
 
         Assert.That(swings, Is.EqualTo(new[]
         {
@@ -188,13 +202,13 @@ public class AmtPariScenarioTests
     [
         (StatusId.FireResistanceDown, 45.63f, 1.96f, 4),
         (StatusId.FireResistanceDown, 66.43f, 1.96f, 4),
-        (StatusId.MagicVulnerabilityUp, 102.62f, 1.96f, 4),
+        (StatusId.MagicVulnerabilityUp, 102.62f, 1.96f, 3),
         (StatusId.DarkResistanceDown, 102.62f, 9.96f, 1),
-        (StatusId.MagicVulnerabilityUp, 105.69f, 1.96f, 4),
+        (StatusId.MagicVulnerabilityUp, 105.69f, 1.96f, 3),
         (StatusId.DarkResistanceDown, 105.69f, 9.96f, 1),
-        (StatusId.MagicVulnerabilityUp, 108.78f, 1.96f, 4),
+        (StatusId.MagicVulnerabilityUp, 108.78f, 1.96f, 3),
         (StatusId.DarkResistanceDown, 108.78f, 9.96f, 1),
-        (StatusId.MagicVulnerabilityUp, 111.85f, 1.96f, 4),
+        (StatusId.MagicVulnerabilityUp, 111.85f, 1.96f, 3),
         (StatusId.DarkResistanceDown, 111.85f, 9.96f, 1),
         (StatusId.CurseOfSolitude, 126.59f, 32f, 2),
         (StatusId.CurseOfCompanionship, 126.59f, 32f, 1),
@@ -285,9 +299,9 @@ public class AmtPariScenarioTests
 
     private static readonly (float At, Vector2 Stands, float Faces)[] SheStands =
     [
-        (24.5f, new(0f, -20f), South), (36.9f, new(0f, -20f), South), (37.6f, new(0f, 20f), South), (39.6f, new(-20f, 0f), -2.356f), (41.8f, new(20f, 0f), East),
+        (24.5f, new(0f, -20f), South), (36.8f, new(0f, -20f), South), (37.6f, new(0f, 20f), South), (39.6f, new(-20f, 0f), -2.356f), (41.8f, new(20f, 0f), East),
         (44f, new(20f, 0f), West), (86f, Vector2.Zero, North), (102.5f, Vector2.Zero, North), (104.5f, Vector2.Zero, South), (107.6f, Vector2.Zero, North),
-        (110.7f, Vector2.Zero, South), (168f, Vector2.Zero, North), (200f, Vector2.Zero, North), (277f, Vector2.Zero, North), (295.4f, Vector2.Zero, South),
+        (110.7f, Vector2.Zero, South), (168f, Vector2.Zero, North), (200f, Vector2.Zero, North), (218f, Vector2.Zero, North), (277f, Vector2.Zero, North), (295.4f, Vector2.Zero, South),
         (298.5f, Vector2.Zero, North), (301.6f, Vector2.Zero, South), (326f, Vector2.Zero, North),
     ];
 
@@ -311,10 +325,10 @@ public class AmtPariScenarioTests
         });
     }
 
-    // She stands a while, then slides across in four tenths.
-    [TestCase(22.11f, 1.10f, TestName = "She glides to the wall as she warps")]
-    [TestCase(36.12f, 0.85f, TestName = "She glides on her carpet from wall to wall")]
-    public void SheNeverSnapsFromOnePlaceToAnother(float setsOff, float standsFor)
+    // She stands a while, then slides across.
+    [TestCase(22.11f, 1.10f, 0.4f, TestName = "She glides to the wall as she warps")]
+    [TestCase(36.12f, 0.76f, 0.28f, TestName = "She glides on her carpet from wall to wall")]
+    public void SheNeverSnapsFromOnePlaceToAnother(float setsOff, float standsFor, float takes)
     {
         List<(float At, Vector2 Spot)> walk = [];
         Play(null, Random.Shared.Next(), Rolled, stopAt: setsOff + 2f, probe: p =>
@@ -324,7 +338,71 @@ public class AmtPariScenarioTests
 
         var moving = walk.Zip(walk.Skip(1)).Where(step => Vector2.Distance(step.First.Spot, step.Second.Spot) > 0.05f && step.First.At > setsOff + 0.1f).ToList();
         Assert.That(moving[0].First.At, Is.EqualTo(setsOff + standsFor).Within(0.07f), "when she sets off");
-        Assert.That(moving[^1].Second.At - moving[0].First.At, Is.EqualTo(0.4f).Within(0.07f), "how long she takes");
+        Assert.That(moving[^1].Second.At - moving[0].First.At, Is.EqualTo(takes).Within(0.04f), "how long she takes");
+    }
+
+    // A tank who walks off to her side is what she turns to, but not before she is done with where she stood.
+    [TestCase(AmtPariPart.Wheel, 68.75f, TestName = "She turns to the tank after the Wheel")]
+    [TestCase(AmtPariPart.LongNights, 115.20f, TestName = "She turns to the tank after Four Long Nights")]
+    [TestCase(AmtPariPart.SpurningFlames, 226.43f, TestName = "She turns to the tank after Scouring Scorn")]
+    [TestCase(AmtPariPart.CharmedFlight, 259.79f, TestName = "She turns to the tank after she comes back")]
+    [TestCase(AmtPariPart.CharmedFlight, 268.75f, TestName = "She turns to the tank after Kindled Flame")]
+    [TestCase(AmtPariPart.CharmedFlight, 306.70f, TestName = "She turns to the tank after Charmed Flight")]
+    public void SheTurnsToTheTankAtItsTimes(AmtPariPart part, float at)
+    {
+        var turned = 0f;
+        Vector2 stood = default, before = default;
+        Play(part, Random.Shared.Next(), player: MainTank, stopAt: Into(part, at + 0.5f), passes: false, takeovers: [new Takeover(Into(part, at - 1f), null)], probe: p =>
+        {
+            var she = State(p).Pari!;
+            if (p.Crossed(Into(part, at - 0.9f)))
+            {
+                stood = she.Position.Flat();
+                Stand(p, MainTank, stood + AmtPariPlaces.Way(she.Rotation).RightOf() * 6f);
+            }
+            if (p.Time <= Into(part, at - 0.8f) || turned > 0f) return;
+            if (OffTheTank(p) < 0.05f) turned = p.Time + AmtPariParts.FightClock(part);
+            else before = she.Position.Flat();
+        });
+        Assert.That(turned, Is.EqualTo(at).Within(0.07f));
+        Assert.That(before, Is.EqualTo(stood), "and she stands still until then");
+    }
+
+    // In radians, how far off the tank she looks.
+    private static float OffTheTank(ScenarioProbe p)
+    {
+        var she = State(p).Pari!;
+        return MathF.Acos(Math.Clamp(MathF.Cos(she.Rotation - (p.Member(MainTank)!.Position.Flat() - she.Position.Flat()).Facing()), -1f, 1f));
+    }
+
+    // Through Pari's Curse she goes on facing the tank wherever that is.
+    [Test]
+    public void SheFacesTheTankThroughParisCurse()
+    {
+        const AmtPariPart part = AmtPariPart.LongNights;
+        List<float> off = [];
+        Play(part, Random.Shared.Next(), player: MainTank, stopAt: Into(part, 126.1f), takeovers: [new Takeover(Into(part, 117f), new(5f, 3f))], probe: p =>
+        {
+            foreach (var at in new[] { 120f, 121.6f, 123f, 126f })
+                if (p.Crossed(Into(part, at))) off.Add(OffTheTank(p));
+        });
+        Assert.That(off, Has.Count.EqualTo(4).And.All.LessThan(0.05f));
+    }
+
+    [Test]
+    public void SheTurnsHalfASecondAfterEachOfHerCuts()
+    {
+        const AmtPariPart part = AmtPariPart.LongNights;
+        List<float> turns = [];
+        float? faced = null;
+        Play(part, Random.Shared.Next(), stopAt: Into(part, 113f), probe: p =>
+        {
+            if (p.Time < Into(part, 102f)) return;
+            var faces = State(p).Pari!.Rotation;
+            if (faced is { } last && MathF.Cos(last - faces) < 0f) turns.Add(p.Time + AmtPariParts.FightClock(part));
+            faced = faces;
+        });
+        Assert.That(turns, Is.EqualTo(new[] { 103.07f, 106.15f, 109.22f, 112.30f }).Within(0.05f));
     }
 
     // ---- the carpets
@@ -367,6 +445,7 @@ public class AmtPariScenarioTests
         {
             foreach (var (what, actions, bar, at) in Casts)
                 Assert.That(Times(run, bar ? "cast" : "ability", actions).Select(t => t + starts), Is.EqualTo(at.Where(t => t >= starts)).Within(0.13f), what);
+            Assert.That(run.Warnings, Is.Empty, "nothing left over from before it");
         });
     }
 
@@ -439,26 +518,34 @@ public class AmtPariScenarioTests
 
     [Test]
     public void PastTheEdgeOfTheFloorIsDeath()
-        => InsideThePart(PhysRangedDps, AmtPariPart.Pull, 19f, new(20.6f, 0f)).ShouldKill(TheEnvironment, PhysRangedDps);
+        => InsideThePart(PhysRangedDps, AmtPariPart.Pull, 17.55f, new(20.6f, 0f)).ShouldKill(TheEnvironment, PhysRangedDps);
 
     [Test]
     public void BeforeTheEdgeLightsNobodyDiesThere()
-        => Play(AmtPariPart.Pull, 1, Rolled, PhysRangedDps, [new Takeover(5f, new(20.6f, 0f)), new Takeover(15f, new(10f, 0f))], 21f);
+        => Play(AmtPariPart.Pull, 1, Rolled, PhysRangedDps, [new Takeover(5f, new(20.6f, 0f)), new Takeover(17.4f, new(10f, 0f))], 21f);
 
     [Test]
     public void TwoOfFireflightsCirclesKillBoth()
         => Beside(MeleeDpsA, PhysRangedDps, AmtPariPart.Pull, 45.5f).ShouldKill(ActionId.FireflightsCircle, MeleeDpsA, PhysRangedDps);
 
+    // Whoever is left out of it stands across the floor, where nothing comes any more.
     [Test]
-    public void AtFireflightsStackNobodyLivesAlone()
-    {
-        var holder = MeleeDpsA;
-        Play(AmtPariPart.Pull, 5, Stack, stopAt: 1f, probe: p => holder = State(p).FireflightStackOn);
-        Fight(holder, AmtPariPart.Pull, Stack).Seed(5).FreezeAt(45.3f).At(45.4f, p => Stand(p, holder, new(12.2f, 5f)))
-            .At(45.45f, p => { foreach (var role in All.Where(role => role != holder)) Stand(p, role, new(14f, -6f)); })
-            .ShouldKill(ActionId.FireflightsStack, holder);
+    public void ThreeLiveThroughFireflightsStack()
+        => Play(AmtPariPart.Pull, Random.Shared.Next(), Stacked, PhysRangedDps, [new Takeover(45.3f, new(-10f, -10f))], 47.5f);
 
-        static void Stack(AmtPariStateOverrides o) => o.FireflightShare = AmtShare.Stack;
+    [TestCase(MainTank)]
+    [TestCase(MeleeDpsA)]
+    public void TwoDoNotLiveThroughFireflightsStack(PartyRole other)
+    {
+        var out_ = All.Where(role => role != RegenHealer && role != other).ToArray();
+        Fight(out_[0], AmtPariPart.Pull, Stacked).FreezeAt(45.3f).At(45.5f, p => { foreach (var role in out_) Stand(p, role, new(-10f, -10f)); })
+            .ShouldKill(ActionId.FireflightsStack, RegenHealer, other).ShouldKillNoOneElse();
+    }
+
+    private static void Stacked(AmtPariStateOverrides o)
+    {
+        Rolled(o);
+        o.FireflightShare = AmtShare.Stack;
     }
 
     [Test]
@@ -500,9 +587,54 @@ public class AmtPariScenarioTests
     public void AHalfAndFireWellKill()
         => InsideThePart(PhysRangedDps, AmtPariPart.LongNights, 102.4f, new(5.5f, -0.6f)).ShouldKill(ActionId.FireWell, PhysRangedDps);
 
+    // A cut leaves a tank no weaker for the well.
     [Test]
-    public void FellFireworkTakesOneAlone()
-        => Beside(MeleeDpsA, MainTank, AmtPariPart.LongNights, 102.55f, apart: -1.5f).ShouldKill(ActionId.FellFirework, MainTank, MeleeDpsA);
+    public void ATankLivesThroughAHalfAndFireWell()
+    {
+        const AmtPariPart part = AmtPariPart.LongNights;
+        var run = Play(part, Random.Shared.Next(), o =>
+        {
+            Rolled(o);
+            o.NightsBaits = AmtBaits.FarFarNearNear;
+        }, MainTank, [new Takeover(Into(part, 102f), null)], Into(part, 104f), passes: false, probe: p =>
+        {
+            if (p.Crossed(Into(part, 102.4f))) Stand(p, MainTank, new(5.5f, -0.4f));
+        });
+        Assert.That(run.Failures, Is.EqualTo(new[] { $"Tank: {AmtPariActions.HalfCuts[(AmtArm.Right, AmtHalf.Front)].DeathExplanation}" }));
+        Assert.That(run.WouldHaveDied, Is.Empty);
+        Assert.That(run.Rows.Count(r => r["kind"] == "status_gain" && r["id"] == $"{StatusId.MagicVulnerabilityUp}"), Is.EqualTo(3), "and it shared the well");
+    }
+
+    // The healer has the far bait, and `inBoth` stands where the well reaches too.
+    [Test]
+    public void WhoeverStandsInTheWellAndTheBaitDiesOfTheBaitAndTheBaiterLives([Values(MainTank, MeleeDpsA)] PartyRole inBoth)
+        => Assert.That(DiedAtTheFirstBait(role => new(role == RegenHealer ? 8f : role == inBoth ? 5.5f : 3f, 2f), wellGoesAt: role => role != inBoth), Is.EqualTo(new[] { (inBoth, ActionId.FellFirework) }));
+
+    // Two stand in the bait alone, and the well is short of one.
+    [Test]
+    public void ASecondPlayerInTheBaitAloneLives([Values(MainTank, MeleeDpsA)] PartyRole other)
+        => Assert.That(DiedAtTheFirstBait(role => new(role == RegenHealer ? 9f : role == other ? 8f : 2f, 2f), wellGoesAt: role => role != other),
+            Is.EquivalentTo(All.Where(role => role != RegenHealer && role != other).Select(role => (role, ActionId.FireWell))));
+
+    private static List<(PartyRole, uint)> DiedAtTheFirstBait(Func<PartyRole, Vector2> stands, Func<PartyRole, bool> wellGoesAt)
+    {
+        const AmtPariPart part = AmtPariPart.LongNights;
+        var others = All.Where(role => role != RegenHealer).ToList();
+        return ScenarioRun.Execute(typeof(AmtPariScenario), 0, SeedWhoseFirstWell(at => wellGoesAt(others[at])), new ScenarioRunOptions
+        {
+            WriteArtifactsOnFailure = false, StopAt = Into(part, 104f), Overrides = o =>
+            {
+                var overrides = (AmtPariStateOverrides)o;
+                Rolled(overrides);
+                (overrides.Parts, overrides.NightsBaits) = (part, AmtBaits.FarFarNearNear);
+            },
+            Probe = p =>
+            {
+                if (!p.Crossed(Into(part, 102.54f))) return;
+                foreach (var role in All) Stand(p, role, stands(role));
+            },
+        }).Deaths.Select(death => (death.Role, death.ActionId ?? 0)).ToList();
+    }
 
     // The tank stays by her after it took the first, and the melee whose turn it is isn't there.
     [Test]
@@ -511,15 +643,21 @@ public class AmtPariScenarioTests
             .At(Into(AmtPariPart.LongNights, 105.62f), p => Stand(p, MeleeDpsA, p.Member(RegenHealer)!.Position.Flat()))
             .ShouldKill(ActionId.FellFirework, MainTank);
 
+    // By its place among the three who don't bait.
+    private static int SeedWhoseFirstWell(Func<int, bool> goesAt)
+    {
+        var at = -1;
+        return Enumerable.Range(Random.Shared.Next(1 << 20), 60).First(tried =>
+        {
+            Play(AmtPariPart.LongNights, tried, Rolled, stopAt: 0.1f, probe: p => at = State(p).FireWells[0]);
+            return goesAt(at);
+        });
+    }
+
     [Test]
     public void FireWellTakesThree()
     {
-        var goesAt = -1;
-        var seed = Enumerable.Range(1, 40).First(tried =>
-        {
-            Play(AmtPariPart.LongNights, tried, Rolled, stopAt: 0.2f, probe: p => goesAt = State(p).FireWells[0]);
-            return goesAt != 2;
-        });
+        var seed = SeedWhoseFirstWell(goesAt => goesAt != 2);
         InsideThePart(PhysRangedDps, AmtPariPart.LongNights, 102.4f, new(-8f, 6f)).Seed(seed).ShouldKill(ActionId.FireWell, RegenHealer, MeleeDpsA);
     }
 
@@ -563,6 +701,24 @@ public class AmtPariScenarioTests
     public void ATowerLeftEmptyKillsEveryone()
         => InsideThePart(PhysRangedDps, AmtPariPart.Doubling, 246.5f, Vector2.Zero).ShouldKill(ActionId.TowerLeftEmpty, All);
 
+    [Test]
+    public void AnEmptyTowerBurstsRightAfterTheOthersTakeTheirs()
+    {
+        var run = Play(AmtPariPart.Doubling, Random.Shared.Next(), Rolled, PhysRangedDps, [new Takeover(Into(AmtPariPart.Doubling, 239f), Vector2.Zero)], Into(AmtPariPart.Doubling, 249f), passes: false);
+        var bursts = Times(run, "ability", ActionId.TowerLeftEmpty);
+        Assert.That(bursts, Is.Not.Empty);
+        Assert.That(bursts[0] - Times(run, "ability", ActionId.Tower)[0], Is.EqualTo(1.11f).Within(0.05f));
+    }
+
+    // The northern clone rides at the tank in the north-western tower, and the healer has left its own once that has taken it.
+    [Test]
+    public void AClonesHalfBurnsOnPastItsTarget()
+        => InsideThePart(RegenHealer, AmtPariPart.Doubling, 247.3f, new(-15.5f, -16f)).ShouldKill(AmtPariActions.DoublingsHalf[AmtArm.Right].ActionId, RegenHealer);
+
+    [Test]
+    public void PastItsTargetOnItsOtherSideNothingBurns()
+        => Play(AmtPariPart.Doubling, Random.Shared.Next(), Rolled, RegenHealer, [new Takeover(Into(AmtPariPart.Doubling, 247.3f), new(-15.5f, -8.5f))], Into(AmtPariPart.Doubling, 248.6f));
+
     // Its clone's target steps the wrong way in its tower.
     [Test]
     public void AClonesRideKillsWhoeverItsTowerHasJustHit()
@@ -583,6 +739,40 @@ public class AmtPariScenarioTests
         Assert.That(Vector2.Distance(burnt, tower), Is.LessThan(4f), "still in it");
         Fight(on, AmtPariPart.Doubling).Seed(11).FreezeAt(Into(AmtPariPart.Doubling, 246.1f)).At(Into(AmtPariPart.Doubling, 246.15f), p => Stand(p, on, burnt))
             .ShouldKill(AmtPariActions.DoublingsHalf[arm].ActionId, on);
+    }
+
+    // A second hit nobody was to be in kills whoever isn't a tank for three seconds or so after the first.
+    private static readonly TestCaseData[] TwoMistakes =
+    [
+        new TestCaseData(AmtPariPart.Pull, 35.6f, new Vector2(-5f, 5f), 35.7f, new Vector2(-5f, 5f), 38.9f, AmtPariActions.CarpetRidesHalf[AmtArm.Right]).SetArgDisplayNames("two rides in a row"),
+        new TestCaseData(AmtPariPart.CharmedFlight, 293.7f, new Vector2(2f, -0.6f), 296.5f, new Vector2(-3f, 0.6f), 298.5f, AmtPariActions.HalfCuts[(AmtArm.Right, AmtHalf.Front)])
+            .SetArgDisplayNames("two cuts in a row"),
+    ];
+
+    [TestCaseSource(nameof(TwoMistakes))]
+    public void ATankAloneLivesThroughTwoMistakesInARow(AmtPariPart part, float at, Vector2 first, float then, Vector2 second, float until, EnemyAction action)
+    {
+        InsideThePart(PhysRangedDps, part, at, first).TeleportAt(Into(part, then), second).ShouldKill(action.ActionId, PhysRangedDps);
+
+        var run = Play(part, Random.Shared.Next(), Rolled, MainTank, [new Takeover(Into(part, at), first), new Takeover(Into(part, then), second)], Into(part, until), passes: false);
+        Assert.That(run.WouldHaveDied, Is.Empty);
+        Assert.That(run.Failures, Is.EqualTo(Enumerable.Repeat($"Tank: {action.DeathExplanation}", 2)));
+    }
+
+    // On its own spot for the spread two seconds after the clone's strip had it.
+    [Test]
+    public void AStripAndThenItsOwnKindlingKill()
+        => InsideThePart(PhysRangedDps, AmtPariPart.Wheel, 63.5f, new(-15f, -11.5f)).TeleportAt(Into(AmtPariPart.Wheel, 65.2f), new(-18.9f, -18.9f)).ShouldKill(ActionId.KindlingsCircle, PhysRangedDps);
+
+    // The ranged is out of the well as the first cut has it, which costs the other two theirs, and shares the next one.
+    [Test]
+    public void ACutAndThenASharedFireWellAreLivedThrough()
+    {
+        const AmtPariPart part = AmtPariPart.LongNights;
+        var run = Play(part, SeedWhoseFirstWell(goesAt => goesAt != 2), Rolled, PhysRangedDps, [new Takeover(Into(part, 102.4f), new(-10f, -0.6f)), new Takeover(Into(part, 103.6f), new(5.5f, -2f))], Into(part, 107f), passes: false);
+        Assert.That(run.Failures, Is.EqualTo(new[] { $"Ranged: {AmtPariActions.HalfCuts[(AmtArm.Right, AmtHalf.Front)].DeathExplanation}" }));
+        Assert.That(run.WouldHaveDied, Has.No.Member(PhysRangedDps));
+        Assert.That(run.Rows.Count(r => r["kind"] == "status_gain" && r["id"] == $"{StatusId.MagicVulnerabilityUp}" && run.Seats.GetValueOrDefault(r["actor"]) == PhysRangedDps), Is.EqualTo(1), "it shared the second well");
     }
 
     [Test]
@@ -626,6 +816,7 @@ public class AmtPariScenarioTests
         Assert.That(given.Select(r => run.Seats[r["actor"]]).ToList(), Is.EqualTo(new[] { player }), "who takes a Damage Down");
         Assert.That(given.Select(Lasts), Has.All.EqualTo(AmtPariActions.DamageDownLasts).Within(0.1f));
         Assert.That(run.Failures, Is.EqualTo(new[] { $"{SettingsGrid.RoleLabel(player, PartySeats.Light)}: {action.DeathExplanation}" }));
+        Assert.That(run.WouldHaveDied, Is.Empty);
     }
 
     // Both baubles go off half a second ahead of the curses, whose circles reach nearly everywhere.
@@ -700,7 +891,8 @@ public class AmtPariScenarioTests
         Play(AmtPariPart.Curse, Random.Shared.Next(), Rolled, stopAt: 164f - starts, probe: p =>
         {
             if (p.Crossed(157.5f - starts)) before = Burning();
-            if (p.Crossed(158.6f - starts)) after = Burning();
+            if (p.Crossed(158.6f - starts)) before = before.Intersect(Burning()).ToList();
+            if (p.Crossed(158.85f - starts)) after = Burning();
 
             List<PartyRole> Burning() => All.Where(role => p.Member(role)!.HasStatus(StatusId.CurseOfImmolation)).ToList();
         });
@@ -733,10 +925,14 @@ public class AmtPariScenarioTests
 
     // ---- helpers
 
-    internal sealed record Played(IReadOnlyList<Dictionary<string, string>> Rows, Dictionary<string, PartyRole> Seats, IReadOnlyList<string> Failures);
+    internal sealed record Played(IReadOnlyList<Dictionary<string, string>> Rows, Dictionary<string, PartyRole> Seats, IReadOnlyList<string> Failures, IReadOnlyList<string> Warnings)
+    {
+        // Whom God mode kept up.
+        public IReadOnlyList<PartyRole> WouldHaveDied => [.. All.Where(role => Warnings.Any(line => line.Contains($"Kill: {role} died")))];
+    }
 
     internal static Played Play(AmtPariPart? part, int seed, Action<AmtPariStateOverrides>? set = null, PartyRole? player = null,
-        IReadOnlyList<Takeover>? takeovers = null, float? stopAt = null, Action<ScenarioProbe>? probe = null, bool passes = true, int strat = 0)
+        IReadOnlyList<Takeover>? takeovers = null, float? stopAt = null, Action<ScenarioProbe>? probe = null, bool passes = true, int strat = 0, Action<ScenarioProbe>? dies = null)
     {
         SimTimeline? timeline = null;
         var seats = new Dictionary<string, PartyRole>();
@@ -759,11 +955,13 @@ public class AmtPariScenarioTests
                 foreach (var role in All)
                     if (p.Member(role) is { } member) seats.TryAdd($"{(ulong)member.GameObjectId:X8}", role);
                 probe?.Invoke(p);
+                dies?.Invoke(p);
             },
         });
-        if (passes) Assert.That(run.Passed, run.ToString);
+        if (dies is not null) Assert.That(run.Failure, Is.Null, run.ToString);
+        else if (passes) Assert.That(run.Passed, run.ToString);
         else Assert.That(run.Failure, Is.Null, run.ToString);
-        return new Played(timeline!.Rows, seats, [.. run.MechanicFailures.Select(failure => failure.Reason)]);
+        return new Played(timeline!.Rows, seats, [.. run.MechanicFailures.Select(failure => failure.Reason)], run.Warnings);
     }
 
     private static List<float> Times(Played run, string kind, params uint[] actionIds)

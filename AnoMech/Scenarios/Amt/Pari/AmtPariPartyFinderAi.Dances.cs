@@ -70,12 +70,14 @@ public abstract partial class AmtPariPartyFinderAi
         const float outer = 18.9f;
         if (state.WheelShare == AmtShare.Stack)
             return InPairs(role => role is MainTank or MeleeDpsA, corner * MathF.Max(inner + 0.6f, 12f), corner * 18.4f);
-        return AroundTheHuman(role => corner * role switch
+        var between = corner * (inner + outer) / 2f;
+        var toTheRight = (-corner).RightOf() * (outer - inner) / 2f;
+        return AroundTheHuman(role => role switch
         {
-            MainTank => new Vector2(inner, inner),
-            RegenHealer => new Vector2(outer, inner),
-            MeleeDpsA => new Vector2(inner, outer),
-            _ => new Vector2(outer, outer),
+            MainTank => corner * inner,
+            RegenHealer => between - toTheRight,
+            MeleeDpsA => between + toTheRight,
+            _ => corner * outer,
         });
     }
 
@@ -131,11 +133,23 @@ public abstract partial class AmtPariPartyFinderAi
         Look(262.6f, 266.7f, OneFlameToAPair);
     }
 
+    private const float PlainlyThere = 1.5f;
+
     private IAiMove OneFlameToAPair()
     {
         var corner = state.Kindled.Clear / 5f;
+        var (near, far) = (corner * 1.6f, corner * 8.5f);
+        var toTheRight = (-corner).RightOf() * 3.45f;
+        var (left, right) = (state.Kindled.Clear - toTheRight, state.Kindled.Clear + toTheRight);
+        if (Human is { } human && ToTheNearer(left, right) + PlainlyThere < ToTheNearer(near, far))
+        {
+            var tradePlaces = state.Flames.Contains(MainTank) == state.Flames.Contains(RegenHealer);
+            return InPairs(role => role is RegenHealer || role == (tradePlaces ? MeleeDpsA : MainTank), left, right);
+        }
         var asEver = state.Flames.Contains(MainTank) != state.Flames.Contains(MeleeDpsA);
-        return InPairs(role => role is MeleeDpsA || role == (asEver ? MainTank : RegenHealer), corner * 1.6f, corner * 8.5f);
+        return InPairs(role => role is MeleeDpsA || role == (asEver ? MainTank : RegenHealer), near, far);
+
+        float ToTheNearer(Vector2 one, Vector2 other) => MathF.Min(Vector2.Distance(human, one), Vector2.Distance(human, other));
     }
 
     private static readonly float[] CharmedCut = [293.87f, 296.93f, 300.02f, 303.09f];

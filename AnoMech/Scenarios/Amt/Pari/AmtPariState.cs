@@ -22,19 +22,18 @@ public sealed class AmtPariState
     // The wall she rides to second; her last ride goes straight across from it.
     public AmtSide FireflightSide { get; }
     public AmtShare FireflightShare { get; }
-    public PartyRole FireflightStackOn { get; }
 
     public AmtArm WheelArm { get; }
     public AmtCorner WheelCorner { get; }
     public AmtShare WheelShare { get; }
     public IReadOnlyList<AmtClone> Wheel { get; }
-    // UNVERIFIED: whom Kindled Flame's two stacks go at.
+    // Kindled Flame's two stacks go at both supports or at both DPS.
     public IReadOnlyList<PartyRole> WheelStacks { get; }
 
     public AmtArm NightsArm { get; }
     public IReadOnlyList<AmtHalf> Nights { get; }
     public IReadOnlyList<AmtBait> Baits { get; }
-    // Which of the three who don't bait each Fire Well goes at, by their seats' order (UNVERIFIED: whom it picks).
+    // Which of the three who don't bait each Fire Well goes at, by their seats' order.
     public IReadOnlyList<int> FireWells { get; }
 
     public IReadOnlyDictionary<PartyRole, AmtCurse> Curses { get; }
@@ -79,7 +78,6 @@ public sealed class AmtPariState
         FireflightArm = Picked(overrides.FireflightArm, rng);
         FireflightSide = Picked(overrides.FireflightSide, rng);
         FireflightShare = Picked(overrides.FireflightShare, rng);
-        FireflightStackOn = seats[rng.Next(seats.Count)];
 
         WheelArm = Picked(overrides.WheelArm, rng);
         WheelCorner = Picked(overrides.WheelCorner, rng);

@@ -11,8 +11,10 @@ namespace AnoMech.Tests;
 
 // How a scripted human plays its seat against Pari: by which of the two strats, its pace, how late it reacts to what it sees and
 // how far off its spots it stands, toward `AsideBearing`, where a mechanic leaves room for it. `TheOtherWay` has it play what other
-// parties do as readily: the sides, the walls, the tiles and the turns of the strat's spots the other way round.
-internal sealed record AmtPariHumanPlay(int Strat, PartyRole Seat, AssHumanPace Pace, float Late, bool TheOtherWay = false, float Aside = 0f, float AsideBearing = 0f);
+// parties do as readily: the sides, the walls, the tiles and the turns of the strat's spots the other way round. `LeftAndRight` has it
+// share the last Kindled Flame as the strats' own document lays it out, the supports to the left and the DPS to the right.
+internal sealed record AmtPariHumanPlay(int Strat, PartyRole Seat, AssHumanPace Pace, float Late, bool TheOtherWay = false, float Aside = 0f, float AsideBearing = 0f,
+    bool LeftAndRight = false);
 
 // It plays its party finder strat from what a player sees: the rugs, the glowing arms and the signs over them, the carpet the ice
 // went under, the circles on the floor, the letters and the tethers. What is safe it works out for itself, from the shapes as the
@@ -32,14 +34,14 @@ internal sealed class AmtPariHuman
     private AmtPariHuman(AmtPariHumanPlay play) => this.play = play;
 
     // `until` stops the run there, on its own clock.
-    public static ScenarioRun Play(AmtPariHumanPlay play, int seed, Action<AmtPariStateOverrides>? pin = null, float? until = null)
+    public static ScenarioRun Play(AmtPariHumanPlay play, int seed, Action<AmtPariStateOverrides>? pin = null, float? until = null, Action<ScenarioProbe>? look = null)
         => ScenarioRun.Execute(typeof(AmtPariScenario), play.Strat, seed, new ScenarioRunOptions
         {
             StopAt = until,
             PlayerRole = play.Seat,
             Overrides = o => pin?.Invoke((AmtPariStateOverrides)o),
             Takeovers = [new Takeover(0f, null)],
-            Probe = new AmtPariHuman(play).Tick,
+            Probe = new AmtPariHuman(play).Tick + look,
         });
 
     private void Tick(ScenarioProbe p)
@@ -145,12 +147,12 @@ internal sealed class AmtPariHuman
     // On the side of her glowing arm as she looks along the rug, between its two ends.
     private bool ARideBurns(int leg, Vector2 spot) => SideBurns(Rug[leg], Rug[leg + 1], state.FireflightArm, spot);
 
-    private static bool SideBurns(Vector2 from, Vector2 to, AmtArm arm, Vector2 spot)
+    private static bool SideBurns(Vector2 from, Vector2 to, AmtArm arm, Vector2 spot, bool toTheFarWall = false)
     {
         var way = Vector2.Normalize(to - from);
         var along = Vector2.Dot(spot - from, way);
         var toTheRight = Vector2.Dot(spot - from, RightOf(way));
-        return along >= 0f && along <= Vector2.Distance(from, to) && (arm == AmtArm.Right ? toTheRight > 0f : toTheRight < 0f);
+        return along >= 0f && (toTheFarWall || along <= Vector2.Distance(from, to)) && (arm == AmtArm.Right ? toTheRight > 0f : toTheRight < 0f);
     }
 
     // Where none of the three burns, if there is such a spot. Else by the wall her first ride spares, behind her as she sets off on
@@ -201,13 +203,14 @@ internal sealed class AmtPariHuman
             var isNear = play.Seat is MainTank or MeleeDpsA != play.TheOtherWay;
             return corner * (isNear ? 12.9f : 18.3f);
         }
+        // Looking in from the corner the healer has the left and the melee the right.
         const float outer = 18.8f;
-        return corner * play.Seat switch
+        var toItsOwnSide = RightOf(-corner) * WhicheverSide * (play.Seat == MeleeDpsA ? 1f : -1f);
+        return play.Seat switch
         {
-            MainTank => new Vector2(inner, inner),
-            PhysRangedDps => new Vector2(outer, outer),
-            RegenHealer => play.TheOtherWay ? new Vector2(inner, outer) : new Vector2(outer, inner),
-            _ => play.TheOtherWay ? new Vector2(outer, inner) : new Vector2(inner, outer),
+            MainTank => corner * inner,
+            PhysRangedDps => corner * outer,
+            _ => corner * (inner + outer) / 2f + toItsOwnSide * (outer - inner) / 2f,
         };
     }
 
@@ -378,7 +381,7 @@ internal sealed class AmtPariHuman
         }
         var cuts = moving.Where(state.CloneGoesTo.ContainsKey).Select(clone => (From: Out(clone.Wall) * 19.9f, To: state.CloneGoesTo[clone], clone.Arm)).ToList();
         return Once($"off the cuts {set}", () => NearestInTheTower(tower, cutsMe ? tower - ToTheHandOf(mine, tower - from) * 2f : tower,
-            spot => !cuts.Any(cut => SideBurns(cut.From, cut.To, cut.Arm, spot))));
+            spot => !cuts.Any(cut => SideBurns(cut.From, cut.To, cut.Arm, spot, toTheFarWall: true))));
 
         Vector2 TowerOnItsHand(AmtDouble clone) => state.Towers[set].Single(one => Vector2.Dot(one, Out(clone.Wall)) > 0f && Vector2.Dot(one, ItsHand(clone)) > 0f);
     }
@@ -396,10 +399,26 @@ internal sealed class AmtPariHuman
         get
         {
             var clear = Tiles.Single(tile => MathF.Max(MathF.Abs(tile.X), MathF.Abs(tile.Y)) < 6f && !state.Kindled.Fires.Any(fire => SameLane(fire, tile)));
+            if (play.LeftAndRight) return LeftOrRight(clear / 5f);
             var asEver = state.Flames.Contains(MainTank) != state.Flames.Contains(MeleeDpsA);
             var isNear = play.Seat switch { MeleeDpsA => true, PhysRangedDps => false, MainTank => asEver, _ => !asEver };
             return clear / 5f * (isNear != play.TheOtherWay ? 1.6f : 8.4f);
         }
+    }
+
+    // As the document's plan draws it: how far out toward the tile's corner, and how far to the right of that way as they look back in.
+    // The tank and the melee trade when both flames are on one side.
+    private Vector2 LeftOrRight(Vector2 way)
+    {
+        var bothOnOneSide = state.Flames.Contains(MainTank) == state.Flames.Contains(RegenHealer);
+        var (deep, right) = play.Seat switch
+        {
+            RegenHealer => (4.2f, -2.2f),
+            PhysRangedDps => (4.55f, 2.95f),
+            MainTank => bothOnOneSide ? (4.5f, 1.7f) : (4.75f, -3.15f),
+            _ => bothOnOneSide ? (4.75f, -3.15f) : (4.5f, 1.7f),
+        };
+        return way * deep + RightOf(-way) * right;
     }
 
     private static readonly float[] CharmedCut = [293.87f, 296.93f, 300.02f, 303.09f];

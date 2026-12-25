@@ -37,7 +37,7 @@ public sealed partial class AmtPariScenario
         clock.Add(45.63f, () =>
         {
             if (state.FireflightShare == AmtShare.Spread) GoOffOn(AmtPariActions.FireflightsCircle, world.Party.Seats.Roles);
-            else GoOffOn(AmtPariActions.FireflightsStack, [StillUp(state.FireflightStackOn)]);
+            else GoOffOn(AmtPariActions.FireflightsStack, [StillUp(RegenHealer)]);
         });
 
         void RidesOn(int leg, float bar, float setsOff, float turns)
@@ -101,7 +101,7 @@ public sealed partial class AmtPariScenario
     private static readonly float[] NightsShow = [85.43f, 89.45f, 93.46f, 97.47f], NightsCut = [102.58f, 105.66f, 108.73f, 111.81f];
     private static readonly float[] CharmedShow = [276.20f, 280.20f, 284.20f, 288.30f], CharmedCut = [293.87f, 296.93f, 300.02f, 303.09f];
     private const float BaitShowsFor = 3f;
-    private const float SheTurnsAfterACut = 0.75f;
+    private const float SheTurnsAfterACut = 0.49f;
     private const float BaitsComeAfterACut = 0.04f;
 
     private void HerCuts(AmtArm arm, IReadOnlyList<AmtHalf> halves, float[] show, float[] cuts)
@@ -139,8 +139,9 @@ public sealed partial class AmtPariScenario
         if (nearestFirst.Count == 0) return;
         var baiter = bait == AmtBait.Near ? nearestFirst[0] : nearestFirst[^1];
         var others = Living.Where(member => member != baiter).ToList();
-        she.CastFromHelper(AmtPariActions.FellFirework, baiter);
+        // The well first: whoever stands in both dies of the second.
         if (others.Count > 0) she.CastFromHelper(AmtPariActions.FireWell, others[well % others.Count]);
+        she.CastFromHelper(AmtPariActions.FellFirework, baiter);
     }
 
     private void CharmedFlight()

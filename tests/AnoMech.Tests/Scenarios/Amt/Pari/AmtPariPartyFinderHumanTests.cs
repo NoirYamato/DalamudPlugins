@@ -133,6 +133,14 @@ public class AmtPariPartyFinderHumanTests
                 o.Parts = AmtPariPart.CharmedFlight;
                 (o.Kindled, o.Flames[seat], o.Flames[other]) = (kindled, flame, flame);
             }, until: 268.5f);
+        foreach (var other in Seats.Where(role => role != seat))
+        foreach (var kindled in Enumerable.Range(0, AmtKindled.All.Count))
+        foreach (var late in Lates)
+            Add(runs, new AmtPariHumanPlay(kindled % 2, seat, AssHumanPace.Walking, late, LeftAndRight: true), 823 * (int)seat + kindled, o =>
+            {
+                o.Parts = AmtPariPart.CharmedFlight;
+                (o.Kindled, o.Flames[seat], o.Flames[other]) = (kindled, flame, flame);
+            }, until: 268.5f);
         runs.AssertNoneLostBut();
     }
 

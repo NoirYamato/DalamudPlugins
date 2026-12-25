@@ -13,7 +13,7 @@ public sealed partial class AmtPariScenario
 {
     private const float SheLeaves = 237.26f, SheComesBack = 255.43f;
     // From the moment a tower takes whoever is in it.
-    private const float ATowerLeftEmptyBurstsAfter = 1.6f;
+    private const float ATowerLeftEmptyBurstsAfter = 1.41f;
     private static readonly float[] TargetsAreClearedAfter = [6f, 13f];
 
     private void Doubling()
@@ -55,6 +55,7 @@ public sealed partial class AmtPariScenario
         clock.Add(SheComesBack, () =>
         {
             state.Pari = SpawnHer(InTheMiddle, SpawnVisibility.HiddenUntilShown);
+            StandStill();
             Warps.Play(world, state.Pari, ActionTimelineId.WarpEnd);
         });
 
@@ -74,7 +75,7 @@ public sealed partial class AmtPariScenario
             }
             clock.Add(leaves, () =>
             {
-                foreach (var clone in Set(set)) clones[clone]?.FadeOut();
+                foreach (var clone in Set(set)) clones.GetValueOrDefault(clone)?.FadeOut();
             });
         }
 
@@ -121,7 +122,11 @@ public sealed partial class AmtPariScenario
         {
             foreach (var role in state.Flames) world.Party.Living(role)?.AttachLockonVfx(LockonId.FlamesStack);
         });
-        Bar(261.31f, ActionId.KindledFlameAgain);
+        clock.Add(261.31f, () =>
+        {
+            StandStill();
+            Pari?.Cast(ActionId.KindledFlameAgain);
+        });
         clock.Add(266.39f, () => GoOffOn(AmtPariActions.FlamesStackAgain, state.Flames));
     }
 }
