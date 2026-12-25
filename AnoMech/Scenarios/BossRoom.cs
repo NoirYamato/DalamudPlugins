@@ -13,7 +13,7 @@ namespace AnoMech.Scenarios;
 // party's spawn.
 public sealed class BossRoom : IZone
 {
-    private const uint HelperBase = 9020;
+    public const uint HelperBase = 9020;
     private const ushort RestingSlot = 4;
     private const uint DirectorMap = 0x8000001F;
 

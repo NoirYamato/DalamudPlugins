@@ -1365,6 +1365,9 @@ multiplayer; the enrage isn't played.
 - Curse of the Monument: the chains always bind tank with healer and melee with ranged and break past 25 y (UNVERIFIED); nine
   circles, the middle first, then pairs turning clockwise; the towers wipe when left empty, and Scream's vulnerability kills
   whoever soaks with it on.
+- The sign of Sculptor's Passion (26708), like that of Silkie's Slippery Soap (31227), is an instant action at the player it
+  goes at, taken for one that runs from its caster's body: `AssLineSign` casts it from a helper with an unseen body where the
+  boss stands. UNVERIFIED in game.
 - UNVERIFIED besides: when the mirages, heads and Regrets come and go, that Sculptor's Passion takes all four, what Mighty Smite
   asks of a tank, and that he says nothing (no line is known).
 - The strat keeps each seat in its own quarter (tank north-west, melee north-east, healer south-west, ranged south-east). Where
@@ -2034,7 +2037,7 @@ agree with where we hit (every fight checked on 2026-12-24).
   on the floor (heat, a pillar, the fire under a rock) goes with `SimEventObject.BurnOut` instead, by its state.
 - What goes off one after another is spawned in that order. Two that spawn on one frame reach the client in either.
 - The sign over a boss for a line at one player names that player (`AttachLockonVfx(lockon, at)`: AMT Lone Swordmaster's Fangs, FRU P2's
-  Hallowed Ray).
+  Hallowed Ray, TFV's Spinelash).
   Without it the line runs from the boss to himself.
 - An icon over an actor that isn't a head marker is a VFX on that actor (`SimCharacter.ShowVfx`), not one placed on the ground
   where it stands, which nobody can tell whose it is.
@@ -2042,7 +2045,7 @@ agree with where we hit (every fight checked on 2026-12-24).
   fight is over for whoever follows it once its boss is gone.
 - What can be hit in the fight is targetable, its rocks too (AMT Lone Swordmaster), and a prop that lights up plays its timeline
   as well as its status.
-- An action whose animation runs from its caster to its target (TOP P4's stack marker, 22393) shows nothing from
+- An action whose animation runs from its caster to its target (TOP P4's stack marker, 22393; ASS's `AssLineSign`) shows nothing from
   `SpawnVisibility.InvisibleHelper`, which the client never draws: no ring on the target either. Its caster is a helper spawned
   `Visible` with `ModelCharaId: EnemySpawnConfig.UnseenBody`. The fight's own caster is the plain helper; why it shows there
   and not from ours is unknown. A hit that hangs on its caster's spot alone shows from an invisible helper.

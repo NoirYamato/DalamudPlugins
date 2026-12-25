@@ -44,6 +44,7 @@ public sealed class AssSilkieScenario : IScenario, IStartsFromAPart
     private AssSilkieState state = null!;
     private Mistakes mistakes = null!;
     private BossAutoAttacks swings = null!;
+    private AssLineSign sign = null!;
     private SimEnemy? silkie;
     private bool follows;
 
@@ -67,6 +68,8 @@ public sealed class AssSilkieScenario : IScenario, IStartsFromAPart
                 _ => InTheMiddle,
             }));
         state.Silkie = silkie;
+        sign = new AssLineSign(world);
+        sign.Come();
         if (selectedAi is { } strat) ((IScenarioAi<AssSilkieState>)AiStrats[strat]).Run(state, world);
 
         world.Events.Add(0f, state.StartsWith is AssSilkiePart.FirstPuffs or AssSilkiePart.LastTethers ? StandStill : Follow);
@@ -255,7 +258,7 @@ public sealed class AssSilkieScenario : IScenario, IStartsFromAPart
         {
             StandStill();
             marked = world.Party.Living(state.SoapsOn[soap]);
-            if (Marked() is { } target) silkie?.CastFromHelper(ActionId.SoapGoesAt, target);
+            if (Marked() is { } target) sign.Show(ActionId.SoapGoesAt, silkie, target);
             silkie?.Cast(ActionId.SlipperySoapBar, animationLock: 0.2f);
         });
         clock.Add(charge, () =>

@@ -39,6 +39,7 @@ public sealed class AssGladiatorScenario : IScenario, IStartsFromAPart
     private AssGladiatorState state = null!;
     private Mistakes mistakes = null!;
     private BossAutoAttacks swings = null!;
+    private AssLineSign sign = null!;
     private SimEnemy? gladiator;
     private bool follows;
 
@@ -57,6 +58,8 @@ public sealed class AssGladiatorScenario : IScenario, IStartsFromAPart
         gladiator = world.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: BNpcBaseId.Gladiator, NameId: BNpcNameId.Gladiator, Level: Level, Targetable: true,
             Placement: state.StartsWith == AssGladiatorPart.Pull ? new Placement(Geometry.WaitsForThePull, 0f) : InTheMiddle));
         state.Gladiator = gladiator;
+        sign = new AssLineSign(world);
+        sign.Come();
         if (selectedAi is { } strat) ((IScenarioAi<AssGladiatorState>)AiStrats[strat]).Run(state, world);
 
         world.Events.Add(0f, Follow);
@@ -164,7 +167,7 @@ public sealed class AssGladiatorScenario : IScenario, IStartsFromAPart
             healer = world.Party.FirstLiving(TheHealerFirst);
             StandStill();
             gladiator?.KeepFacing(healer);
-            if (healer is not null) gladiator?.CastFromHelper(ActionId.PassionGoesAt, healer);
+            if (healer is not null) sign.Show(ActionId.PassionGoesAt, gladiator, healer);
         });
         clock.Add(at + 0.06f, () => gladiator?.Cast(ActionId.SculptorsPassionBar, animationLock: 0.2f));
         clock.Add(at + 5.32f, () =>
