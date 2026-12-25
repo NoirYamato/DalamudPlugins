@@ -42,6 +42,7 @@ public sealed class FruP2UsurperStateOverrides
     public PerRoleSetting<LightRampantDuty> Duty { get; set; } = new();
 
     // Tests pin these. Internal, so settings sync, the summary and a kept setup skip them.
+    internal PartyRole? HallowedRayPin { get; set; }
     internal bool? FirstBanishOnSupportsPin { get; set; }
     internal bool? SecondBanishOnSupportsPin { get; set; }
     internal IReadOnlyList<PartyRole>? InitiallySteepedPin { get; set; }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Core.Map;
@@ -13,6 +14,8 @@ internal sealed class SimArenaBoundary : ISimObject
     private readonly SimParty party;
     private readonly IArenaShape shape;
     private readonly Func<SimCharacter, string> cause;
+    // Whom god mode keeps up past the edge is reported once each time they leave, not on every frame out there.
+    private readonly HashSet<SimCharacter> outside = [];
 
     public bool IsAlive => true;
     public bool IsActive => true;
@@ -31,7 +34,12 @@ internal sealed class SimArenaBoundary : ISimObject
         // Member positions are scenario-local; the shape is centered on local zero.
         foreach (var member in party.ActiveMembers())
         {
-            if (!shape.IsOutside(member.Position)) continue;
+            if (!shape.IsOutside(member.Position))
+            {
+                outside.Remove(member);
+                continue;
+            }
+            if (!outside.Add(member) && Plugin.Game.GodMode) continue;
             member.Die(SimCharacterDeathExtensions.Environment, cause(member));
         }
     }

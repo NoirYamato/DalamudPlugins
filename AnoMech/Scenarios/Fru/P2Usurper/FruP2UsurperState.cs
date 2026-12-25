@@ -26,6 +26,8 @@ public sealed class FruP2UsurperState
     };
 
     public FruP2DiamondDustState DiamondDust { get; }
+    // Whom Hallowed Ray goes at. UNVERIFIED: that it can be any of the eight, a tank too.
+    public PartyRole HallowedRay { get; }
     public int BlueMirror { get; }
     public FruP2RedMirrors RedMirrors { get; }
     public FruP2Banish FirstBanish { get; }
@@ -54,6 +56,7 @@ public sealed class FruP2UsurperState
             MirrorOctant = overrides.ReflectionOctant,
             GazeOctant = overrides.GazeOctant,
         });
+        HallowedRay = overrides.HallowedRayPin ?? rng.Fork("fru-p2-hallowed-ray").NextRole();
         BlueMirror = overrides.BlueMirror ?? blue;
         RedMirrors = overrides.RedMirrors ?? reds;
         FirstBanish = overrides.FirstBanish ?? firstBanish;

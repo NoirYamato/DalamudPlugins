@@ -32,8 +32,10 @@ namespace AnoMech.Tests;
 public class TopP5RunDynamisTests
 {
     private const float WholeRunStarts = 13.38f;
-    private const uint SolarRayFirst = ActionId.SolarRay;
-    private const uint SolarRaySecond = ActionId.SolarRay_81AD;
+    private const uint SolarRayFirstOfM = ActionId.SolarRay, SolarRayFirstOfF = ActionId.SolarRay_81AD;
+    private const uint SolarRaySecondOfM = ActionId.SolarRay_7B01, SolarRaySecondOfF = ActionId.SolarRay_7B02;
+    private static readonly uint[] FirstHits = [SolarRayFirstOfM, SolarRayFirstOfF];
+    private static readonly uint[] SecondHits = [SolarRaySecondOfM, SolarRaySecondOfF];
     private const uint HallowedGround = 30;
     private const uint Holmgang = 43;
     private const uint Superbolide = 16152;
@@ -77,16 +79,90 @@ public class TopP5RunDynamisTests
     public void EachSolarRayGoesAtTheTanksTheSheetGivesTheirJobs(PartyRole? player, JobId? job, string tanks)
     {
         var run = Play(null, Random.Shared.Next(), player: player, job: job);
-        var hits = run.Rows.Where(r => r["kind"] == "ability" && (r["id"] == $"{SolarRayFirst}" || r["id"] == $"{SolarRaySecond}"))
-            .OrderBy(Time).ToList();
+        var hits = Of(run, "ability", [.. FirstHits, .. SecondHits]);
         var shown = string.Join(", ", hits.Select(h => $"{h["id"]}@{Time(h):F2} -> {Seat(run, h["target"])} {h["detail"]}"));
 
         Assert.Multiple(() =>
         {
             Assert.That(string.Join(" ", hits.Select(h => Short(Seat(run, h["target"])))), Is.EqualTo(tanks), shown);
-            Assert.That(hits.Where(h => h["id"] == $"{SolarRaySecond}").Select(Time),
+            Assert.That(Of(run, "ability", SecondHits).Select(Time),
                 Is.EqualTo(TopP5RunDynamisScenario.SolarRays.Select(r => Run(r + TopP5RunDynamisScenario.SecondRayAfter))).Within(0.05f), shown);
             Assert.That(hits.Select(h => h["detail"]), Has.All.StartWith("hits=1 "), shown);
+        });
+    }
+
+    // Omega-M's ray played on Omega-F's body, or the other way round, is another animation, a warp among them.
+    [Test]
+    public void EachRayIsTheOneOfTheFormOmegaWears()
+    {
+        var run = Play(null, Random.Shared.Next());
+
+        Assert.That(Of(run, "ability", [.. FirstHits, .. SecondHits]).Select(h => uint.Parse(h["id"])), Is.EqualTo(new[]
+        {
+            SolarRayFirstOfM, SolarRaySecondOfM, SolarRayFirstOfM, SolarRaySecondOfM,
+            SolarRayFirstOfF, SolarRaySecondOfF, SolarRayFirstOfF, SolarRaySecondOfF,
+        }));
+    }
+
+    // And no other warp of Omega's own between the parts.
+    [Test]
+    public void OmegaWarpsToTheMiddleRightBeforeEachRunDynamisCast()
+    {
+        var run = Play(null, Random.Shared.Next());
+        var casts = Of(run, "cast", [ActionId.RunMiDeltaVersion, ActionId.RunMiSigmaVersion, ActionId.RunMiOmegaVersion]).Select(Time).ToList();
+        var warps = Of(run, "ability", [ActionId.Teleport7b42, ActionId.Teleport7b43]).Select(Time).ToList();
+
+        Assert.That(casts, Has.Count.EqualTo(3));
+        Assert.That(warps.Count(w => casts.Any(c => w < c && w > c - 5f)), Is.EqualTo(3), string.Join(", ", warps));
+        Assert.That(casts.Select(c => c - warps.Last(w => w < c)), Has.All.InRange(1.1f, 1.4f));
+    }
+
+    // ---- the signs
+
+    // The debuffs land at 9.21 on the Omega part's clock, just after its cast, with Omega still swinging, and the first
+    // two run out at 41.21, the others at 59.21.
+    [Test]
+    public void OmegasSignsGoUpAsItsDebuffsLandAndAgainAsTheFirstHelloWorldGoesOff()
+    {
+        var run = Play(null, Random.Shared.Next());
+        float Omega(float t) => Run(206.32f + t);
+        var signs = SignLog.Read(run.Rows, run.Seats);
+        var first = signs.Placements(Omega(0f), Omega(30f));
+        var second = signs.Placements(Omega(30f), Omega(70f));
+        Sign[] inOrder = [Sign.Bind1, Sign.Bind2, Sign.Cross, Sign.Triangle, Sign.Attack1, Sign.Attack2, Sign.Attack3, Sign.Attack4];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Select(p => p.Sign), Is.EqualTo(inOrder));
+            Assert.That(first[0].At, Is.InRange(Omega(9.75f), Omega(10.25f)));
+            Assert.That(first[^1].At, Is.LessThan(Omega(12.8f)));
+            Assert.That(second.Select(p => p.Sign), Is.EqualTo(inOrder));
+            Assert.That(second[0].At, Is.InRange(Omega(42.05f), Omega(42.6f)));
+            Assert.That(second[^1].At, Is.LessThan(Omega(45.1f)));
+            Assert.That(signs.Up(Omega(59.1f)), Has.Count.EqualTo(8));
+            Assert.That(signs.Up(Omega(59.8f)), Is.Empty);
+        });
+    }
+
+    [Test]
+    public void DeltasAndSigmasSignsComeOffWithTheirDebuffs()
+    {
+        var run = Play(null, Random.Shared.Next());
+        var signs = SignLog.Read(run.Rows, run.Seats);
+        var delta = signs.Placements(until: Run(114.28f));
+        var sigma = signs.Placements(Run(114.28f), Run(206.32f));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(delta.Select(p => p.Sign), Is.EqualTo(new[] { Sign.Cross, Sign.Triangle }));
+            Assert.That(delta[0].At, Is.InRange(Run(34.18f + 10.6f), Run(34.18f + 11.1f)));
+            Assert.That(signs.Up(Run(34.18f + 54.0f)), Has.Count.EqualTo(2), signs.ToString);
+            Assert.That(signs.Up(Run(34.18f + 54.7f)), Is.Empty);
+            Assert.That(sigma.Select(p => p.Sign), Is.EqualTo(new[]
+                { Sign.Cross, Sign.Triangle, Sign.Bind1, Sign.Bind2, Sign.Attack1, Sign.Attack2, Sign.Attack3, Sign.Attack4 }));
+            Assert.That(sigma[0].At, Is.InRange(Run(114.28f + 39.8f), Run(114.28f + 43.9f)));
+            Assert.That(signs.Up(Run(114.28f + 67.7f)), Has.Count.EqualTo(8));
+            Assert.That(signs.Up(Run(114.28f + 68.4f)), Is.Empty);
         });
     }
 
@@ -140,7 +216,7 @@ public class TopP5RunDynamisTests
     public void ALaterStartsFirstRayGoesAtTheTankTheSheetGivesIt(TopP5RunDynamisPart part, PartyRole? player, JobId? job, PartyRole tank)
     {
         var run = Play(part, Random.Shared.Next(), player: player, job: job);
-        var rays = run.Rows.Where(r => r["kind"] == "cast" && r["id"] == $"{SolarRayFirst}").ToList();
+        var rays = Of(run, "cast", FirstHits);
 
         Assert.Multiple(() =>
         {
@@ -156,14 +232,14 @@ public class TopP5RunDynamisTests
     public void APaladinOffTankWithoutItsHallowedGroundDiesToTheFirstRaysSecondHit()
         => NegativeRun.Negative<TopP5RunDynamisScenario>(OffTank)
             .TeleportAt(Run(18.0f), to: UnderTheRay)
-            .ShouldKill(SolarRaySecond, OffTank);
+            .ShouldKill(SolarRaySecondOfM, OffTank);
 
     // A main tank that holds its spot but never Provokes leaves the second hit on the off tank, still vulnerable.
     [Test]
     public void AMainTankThatNeverProvokesLeavesTheSecondRaysSecondHitOnTheVulnerableOffTank()
         => NegativeRun.Negative<TopP5RunDynamisScenario>(MainTank)
             .TeleportAt(Run(100.0f), to: MainTankForASwap)
-            .ShouldKill(SolarRaySecond, OffTank);
+            .ShouldKill(SolarRaySecondOfM, OffTank);
 
     // Beside a warrior main tank a dark knight off tank swaps at the first ray, so one that never Provokes leaves the
     // second hit on the main tank.
@@ -172,20 +248,20 @@ public class TopP5RunDynamisTests
         => NegativeRun.Negative<TopP5RunDynamisScenario>(OffTank)
             .Overrides<TopP5RunDynamisStateOverrides>(_ => ((FakeBattleCharas)Natives.BattleCharas).Player.ClassJob = (byte)JobId.DarkKnight)
             .TeleportAt(Run(15.0f), to: OffTankForASwap)
-            .ShouldKill(SolarRaySecond, MainTank);
+            .ShouldKill(SolarRaySecondOfM, MainTank);
 
     [Test]
     public void AMainTankWithoutItsInvulnerabilityDiesToTheThirdRaysSecondHit()
         => NegativeRun.Negative<TopP5RunDynamisScenario>(MainTank)
             .Overrides<TopP5RunDynamisStateOverrides>(o => o.StartFrom = TopP5RunDynamisPart.Omega)
             .TeleportAt(1.0f, to: UnderTheRay)
-            .ShouldKill(SolarRaySecond, MainTank);
+            .ShouldKill(SolarRaySecondOfF, MainTank);
 
     [Test]
     public void ANonTankInASolarRayDies()
         => NegativeRun.Negative<TopP5RunDynamisScenario>(RegenHealer)
             .TeleportAt(Run(100.0f), to: OffTankForASwap + new Vector2(0f, 0.8f))
-            .ShouldKill(SolarRayFirst, RegenHealer);
+            .ShouldKill(SolarRayFirstOfM, RegenHealer);
 
     // ---- a human tank's own presses
 
@@ -302,6 +378,9 @@ public class TopP5RunDynamisTests
     private static float Time(Dictionary<string, string> row) => float.Parse(row["t"], CultureInfo.InvariantCulture);
 
     private static PartyRole? Seat(Played run, string target) => run.Seats.TryGetValue(target, out var role) ? role : null;
+
+    private static List<Dictionary<string, string>> Of(Played run, string kind, uint[] actionIds)
+        => run.Rows.Where(r => r["kind"] == kind && actionIds.Any(id => r["id"] == $"{id}")).OrderBy(Time).ToList();
 
     private static string Short(PartyRole? seat) => seat switch { MainTank => "MT", OffTank => "OT", _ => $"{seat}" };
 

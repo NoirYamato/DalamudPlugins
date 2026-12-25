@@ -15,10 +15,13 @@ internal sealed class FakeZoneControl(FakeCharacter player, SimTimeline timeline
 
     public bool IsInInn() => !IsActive;
 
+    // What the start gate says in the inn: why not, and whether that settles by itself.
+    public (string? Blocked, bool Settles) StartGate { get; set; }
+
     public string? StartBlockedReason(out string? settling)
     {
-        settling = null;
-        return null;
+        settling = StartGate.Settles ? StartGate.Blocked : null;
+        return StartGate.Blocked;
     }
 
     public void EndSpeedBuffs() { }

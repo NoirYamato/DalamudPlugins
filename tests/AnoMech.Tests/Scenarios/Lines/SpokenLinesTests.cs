@@ -165,7 +165,10 @@ public class SpokenLinesTests
             Box(26.4f, 35808, OmegaFinal, 6000), Box(36.46f, 35809, OmegaFinal, 6000),
         ]);
         yield return Phase<TopP4BlueScreenScenario>("TOP P4",
-            [Box(2.9f, 35812, OmegaFinal, 6000), Box(28.4f, 35813, OmegaFinal, 4000), Box(40.6f, 35814, OmegaFinal, 6000)]);
+        [
+            Box(3f, 35810, OmegaFinal, 5000), Box(10.1f, 35811, OmegaFinal, 6000), Box(19.4f, 35812, OmegaFinal, 6000),
+            Box(44.9f, 35813, OmegaFinal, 4000), Box(57f, 35814, OmegaFinal, 6000), Box(67.1f, 35815, OmegaFinal, 5000),
+        ]);
         yield return Phase<TopP5RunDynamisScenario>("TOP P5",
             [Box(22.72f, 35817, OmegaMDynamis, 6000), Box(104.55f, 35818, OmegaMDynamis, 6000), Box(194.0f, 35819, OmegaFDynamis, 6000)]);
         yield return Phase<TopP6GauntletScenario>("TOP P6",

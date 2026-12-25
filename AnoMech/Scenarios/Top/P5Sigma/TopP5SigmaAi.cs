@@ -34,13 +34,15 @@ public class TopP5SigmaAi : IScenarioAi<TopP5SigmaState>
         ai.Move(32f, KnockbackPrePosition);
         ai.Move(36f, KnockbackPosition, jitter: 0.1f, arrivalTime: 39.5f);
         ai.Move(41.5f, TowerPositions, jitter: 0.1f);
-        ai.Automarker(43.5f, MarkerMapping);
+        PlaceSigns(ai, world);
         ai.Move(44f, InitialPositions, jitter: 3f);
         ai.Move(50f, RearLasersPrePosition, arrivalTime: 56.5f);
         ai.Move(58f, AdjustForLegs, arrivalTime: 60.5f);
         ai.Move(62f, HelloWorldPositions, arrivalTime: 67f);
         ai.Move(73f, InitialPositions);
     }
+
+    protected virtual void PlaceSigns(AiManager ai, SimWorld world) => ai.Automarker(43.5f, MarkerMapping);
 
     protected virtual RoleList BuildMarkingsOrder(SimParty party)
     {

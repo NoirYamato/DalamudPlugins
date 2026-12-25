@@ -123,9 +123,23 @@ public class TopP3IntermissionLpduAiTests
             foreach (var (role, sign) in PinnedSigns)
             {
                 Assert.That(marks[role].Sign, Is.EqualTo(sign), $"{role}'s sign");
-                Assert.That(marks[role].At, Is.EqualTo(9.7f).Within(0.05f), $"{role}'s mark time");
+                Assert.That(marks[role].At, Is.InRange(9.65f, 12.5f), $"{role}'s mark time");
             }
+            Assert.That(marks.OrderBy(m => m.Value.At).Select(m => m.Value.Sign), Is.EqualTo(new[]
+            {
+                Sign.Bind1, Sign.Ignore1, Sign.Bind2, Sign.Ignore2, Sign.Attack1, Sign.Attack2, Sign.Attack3, Sign.Attack4,
+            }), "one at a time, the pairs first");
         });
+    }
+
+    // The debuffs run out at 28.2.
+    [Test]
+    public void EverySignComesOffOnceTheCannonsHaveGoneOff()
+    {
+        var signs = Signs(PinnedDebuffOrder, Automarkers.On, MainTank, Random.Shared.Next());
+
+        Assert.That(signs.Up(28.2f), Has.Count.EqualTo(8));
+        Assert.That(signs.Up(28.5f), Is.Empty);
     }
 
     [Test]
@@ -195,28 +209,25 @@ public class TopP3IntermissionLpduAiTests
         });
     }
 
-    // The sign each member was marked with, and when; rows with no target are the clears.
+    // The sign each member was marked with, and when.
     private static Dictionary<PartyRole, (Sign Sign, float At)> Marks(PartyRole[] debuffOrder, Automarkers markers, PartyRole player, int seed)
+        => Signs(debuffOrder, markers, player, seed).Placements().ToDictionary(p => p.Seat, p => (p.Sign, p.At));
+
+    private static SignLog Signs(PartyRole[] debuffOrder, Automarkers markers, PartyRole player, int seed)
     {
-        var marks = new Dictionary<PartyRole, (Sign, float)>();
+        SignLog? signs = null;
         var run = ScenarioRun.Execute(typeof(TopP3IntermissionScenario), LpduStrat, seed, new ScenarioRunOptions
         {
             PlayerRole = player,
             Overrides = o => Pin((TopP3IntermissionStateOverrides)o, FirstArms.NorthTriangle, markers, debuffOrder),
             Probe = p =>
             {
-                if (!p.Crossed(30f)) return;
-                var roleById = PerRole.All.ToDictionary(r => p.Member(r)!.GameObjectId.ObjectId.ToString("X8"), r => r);
-                foreach (var row in p.Fake.Timeline.Rows.Where(r => r["kind"] == "ac_target" && r["id"] == "0x1F6" && r["target"] != ""))
-                {
-                    var sign = (Sign)Convert.ToUInt32(row["p"].Split(',')[0], 16);
-                    marks[roleById[row["target"]]] = (sign, float.Parse(row["t"], System.Globalization.CultureInfo.InvariantCulture));
-                }
+                if (p.Crossed(30f)) signs = SignLog.Read(p.Fake.Timeline.Rows, SignLog.SeatsOf(p.World));
             },
         });
 
         Assert.That(run.Passed, run.ToString);
-        return marks;
+        return signs!;
     }
 
     private static Dictionary<PartyRole, Vector2> FinalSpots(int seed, Automarkers markers)

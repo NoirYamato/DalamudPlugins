@@ -18,6 +18,7 @@ internal sealed partial class RunController
     // Solo Start only: a restart inside a loaded zone never settles, and the multiplayer host
     // holds its own.
     private readonly SettleWait startWait = new();
+    private const double RoomChangePatience = 5;
 
     public RunController(Game game, MultiplayerManager multiplayer)
     {
@@ -65,7 +66,9 @@ internal sealed partial class RunController
         if (LeavesARoomFor(p.Scenario))
         {
             DiagnosticLog.Info($"[RunController] Leaving {game.Zone!.PlaceName()} for {p.Scenario.Phase.Zone.PlaceName()}.");
-            game.Leave(() => startWait.Hold("the previous room", () => game.EnterAndStart(p, SessionMode.Local, resolved)));
+            // The stay is given up by then, so a jump in the inn doesn't lose the start, and what does is said.
+            game.Leave(() => startWait.Hold("the previous room",
+                () => game.EnterAndStart(p, SessionMode.Local, resolved ?? (why => SayRefused("Start", why))), RoomChangePatience));
             return;
         }
         ZoneControl.EndSpeedBuffs();
@@ -76,6 +79,11 @@ internal sealed partial class RunController
             return;
         }
         game.EnterAndStart(p, SessionMode.Local, resolved);
+    }
+
+    private static void SayRefused(string what, string? why)
+    {
+        if (why != null) Game.Print($"{what} refused: {why}.");
     }
 
     // `scenario` plays in another boss room of the dungeon this stay is in. Each room is a stay of its own, so a start there

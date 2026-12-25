@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Numerics;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Top.P4BlueScreen;
 using static AnoMech.Core.Game.Party.PartyRole;
@@ -15,6 +16,7 @@ namespace AnoMech.Tests;
 // raidplan from what a player can see: Omega's cast bar, the markers over everyone's heads, the beams, the
 // line stacks and the rings. From each set's two markers it works out its own side, then at each cue walks
 // straight to the next spot a fixed reaction time late, never stepping round anyone:
+//   Omega back on his feet, for the first melee: limit break 3 on him;
 //   the cast bar: to its quickmarch spot;
 //   the beams of sets 1 and 3: to its side's stack spot; the line stacks of sets 1 and 2: back out;
 //   set 2: straight in on ring 2 (the raidplan's cue) or on the beams, then on to the stack spot;
@@ -24,6 +26,7 @@ namespace AnoMech.Tests;
 public class TopP4BlueScreenLpduHumanTests
 {
     private const int LpduStrat = 0;
+    private const float OmegaIsBack = 10.1f;
 
     // Ten fixed rolls per seat; HumanSeeds asks for more, as SunnySeeds does for the soak.
     private static IEnumerable<int> Seeds => Enumerable.Range(1, TestContext.Parameters.Get("HumanSeeds", 10)).Select(i => 17 * i);
@@ -60,6 +63,10 @@ public class TopP4BlueScreenLpduHumanTests
         Assert.That(problems, Is.Empty, () => string.Join(Environment.NewLine, problems));
     }
 
+    private static void PressLimitBreak3OnOmega(ScenarioProbe p)
+        => TopP6HumanLimitBreak.Press(p.World, 0f, LimitBreakHandler.ActionId(PartyPresets.Standard[(int)MeleeDpsA].ClassJob, 3),
+            () => p.World.Children.OfType<SimEnemy>().Single(e => e.BNpcBaseId == OmegaP3 && e.Targetable));
+
     private static List<string> Play(PartyRole seat, Part part, StepInCue cue, float delay, int seed, Clearances tightest)
     {
         var rng = new Random(seed * 8 + (int)seat);
@@ -69,13 +76,18 @@ public class TopP4BlueScreenLpduHumanTests
         var run = ScenarioRun.Execute(typeof(TopP4BlueScreenScenario), LpduStrat, seed, new ScenarioRunOptions
         {
             PlayerRole = seat,
-            Overrides = o => Pin((TopP4BlueScreenStateOverrides)o, sets),
+            Overrides = o =>
+            {
+                Pin((TopP4BlueScreenStateOverrides)o, sets);
+                ((TopP4BlueScreenStateOverrides)o).PlayerPressesItsOwnLimitBreaks = true;
+            },
             Takeovers = [new Takeover(0f, null)],
             Probe = p =>
             {
                 tightest.Measure(p, seat, sets);
                 problems.AddRange(BotsOffTheirStackSpots(p, seat, sets));
                 guide.Tick(p);
+                if (seat == MeleeDpsA && p.Crossed(OmegaIsBack + delay)) PressLimitBreak3OnOmega(p);
             },
         });
 
@@ -261,7 +273,7 @@ public class TopP4BlueScreenLpduHumanTests
     }
 
     // However the human walked, every bot stands in its clump just before each line stack.
-    private static readonly float[] StacksAt = [13.6f, 23.71f, 33.96f];
+    private static readonly float[] StacksAt = [30.1f, 40.21f, 50.46f];
     private const float JustBefore = 0.1f, OffSpotTolerance = 0.75f;
 
     private static IEnumerable<string> BotsOffTheirStackSpots(ScenarioProbe p, PartyRole seat, PartyRole[][] sets)
@@ -284,15 +296,15 @@ public class TopP4BlueScreenLpduHumanTests
         private readonly List<(float At, Vector2 Direction)> aimed = [];
         private int rowsRead;
 
-        private static readonly float[] AimsAt = [8.0f, 18.28f, 28.53f];
-        private static readonly float[] BeamsAt = [8.6f, 18.82f, 29.06f];
-        private static readonly float[] RepeatsAt = [13.0f, 23.28f, 33.53f];
+        private static readonly float[] AimsAt = [24.5f, 34.78f, 45.03f];
+        private static readonly float[] BeamsAt = [25.1f, 35.32f, 45.56f];
+        private static readonly float[] RepeatsAt = [29.5f, 39.78f, 50.03f];
 
         private static readonly (float Time, string Name, float Inner, float Outer)[] Rings =
         [
-            (15.7f, "ring 1", float.NegativeInfinity, 6f), (18.1f, "ring 2", 6f, 12f), (20.1f, "ring 3", 12f, 18f),
-            (22.1f, "ring 4", 18f, 24f), (33.23f, "ring 5", float.NegativeInfinity, 6f), (35.65f, "ring 6", 6f, 12f),
-            (37.7f, "ring 7", 12f, 18f), (39.75f, "ring 8", 18f, 24f),
+            (32.2f, "ring 1", float.NegativeInfinity, 6f), (34.6f, "ring 2", 6f, 12f), (36.6f, "ring 3", 12f, 18f),
+            (38.6f, "ring 4", 18f, 24f), (49.73f, "ring 5", float.NegativeInfinity, 6f), (52.15f, "ring 6", 6f, 12f),
+            (54.2f, "ring 7", 12f, 18f), (56.25f, "ring 8", 18f, 24f),
         ];
 
         public void Measure(ScenarioProbe p, PartyRole seat, PartyRole[][] sets)

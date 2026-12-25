@@ -22,7 +22,8 @@ namespace AnoMech.Tests;
 //   showing by then): the first pair's stack;
 //   the first set's telegraphs vanishing (the cannons' casts end last): the second pair's stack;
 //   the Final's Oversampled Wave Cannon cast, which shows the monitors' half: its first Hello World spot, by its mark;
-//   its second mark: the middle, or 3 y toward the beetle with a Bind;
+//   the first Hello World over, with its second mark up since its first jump: the middle, or 3 y toward the beetle with
+//   a Bind;
 //   the strat's call at 53 (nothing on screen marks it): its second Hello World spot, turned with the beetle it can see;
 //   the second Hello World's last jumps: the opening clump again.
 // Whatever its seat, its job in each Hello World, the Omega pairs, the cannons, the monitors' half, the beetle, its walk
@@ -54,6 +55,7 @@ public class TopP5OmegaLpduHumanTests
     private const float LatestWalker = 0.9f;
     private const float JitterSlack = 0.5f;
 
+    private const float SecondMarksFrom = 42f, LeavesItsFirstSpot = 47f;
     private const float SecondHelloWorldFrom = 45f, GatherCall = 48f, SecondHelloWorldCall = 53f;
     private const float FirstPairHits = 24.15f, SecondPairHits = 28.15f, StackTolerance = 0.75f;
     private const float TethersChecked = 57.5f;
@@ -701,7 +703,7 @@ public class TopP5OmegaLpduHumanTests
         private void ReadMyMark(ScenarioProbe p, Sign sign)
         {
             var job = Array.IndexOf(HelloWorldSigns, sign);
-            if (p.Time < SecondHelloWorldFrom)
+            if (p.Time < SecondMarksFrom)
             {
                 firstJob = job;
                 if (job != roll.FirstJob) Problems.Add($"the human was marked {sign} for the first Hello World");
@@ -709,7 +711,7 @@ public class TopP5OmegaLpduHumanTests
             }
             secondJob = job;
             if (job != roll.SecondJob) Problems.Add($"the human was marked {sign} for the second Hello World");
-            Queue(p.Time, gather switch
+            Queue(MathF.Max(p.Time, LeavesItsFirstSpot), gather switch
             {
                 Gather.Lpdu => LpduGatherSpot,
                 Gather.LooseMiddle => _ => looseMiddle,
