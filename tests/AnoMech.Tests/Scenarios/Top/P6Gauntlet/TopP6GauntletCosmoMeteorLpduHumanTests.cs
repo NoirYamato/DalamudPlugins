@@ -24,7 +24,8 @@ namespace AnoMech.Tests;
 //   the flare markers: R1 holds A; the rest to the stack (north on R1, south when R1 has a flare) or, with a flare, to
 //   the cardinal the clock-order rule gives it.
 // R2 presses its caster limit break 3 on Alpha Omega as the adds show, on its clock spot; R1 its physical ranged one from
-// A once the caster's has landed. Each stands still through its 4.5 s cast, and a walk cued meanwhile sets off as it ends.
+// A once the caster's has landed. Each stands still through its cast and the lock after it, and a walk cued meanwhile sets
+// off as the lock ends.
 // Its part is pinned (no flare with the stack north or south, a flare with R1 free or marked too); the other flares, the
 // stack target and the spread waves come from the seed. Whatever its seat, part, walk and reaction time, nobody may die,
 // and the human keeps the slack the margin tests ask of the bots from every hit.
@@ -143,7 +144,6 @@ public class TopP6GauntletCosmoMeteorLpduHumanTests
     // Each cue queues a walk that sets off a reaction time later and is aimed as it sets off.
     private sealed class Guide(Roll roll, float late)
     {
-        private const float LimitBreak3Cast = 4.5f;
 
         public readonly List<string> Problems = [];
         public int Legs { get; private set; }
@@ -159,8 +159,6 @@ public class TopP6GauntletCosmoMeteorLpduHumanTests
         private int rowsRead, spreadsSeen;
         private bool castSeen, baitsSeen;
         private float? addsShown, casterLanded;
-
-        private bool Casting(float now) => PressedAt is { } pressed && now < pressed + LimitBreak3Cast;
 
         public void Tick(ScenarioProbe p)
         {
@@ -234,7 +232,7 @@ public class TopP6GauntletCosmoMeteorLpduHumanTests
 
         private void Advance(ScenarioProbe p, SimCharacter me)
         {
-            if (legs.TryPeek(out var next) && p.Time >= next.Depart && !Casting(p.Time))
+            if (legs.TryPeek(out var next) && p.Time >= next.Depart && !TopP6HumanLimitBreak.Holds(p.World))
             {
                 legs.Dequeue();
                 Walks++;

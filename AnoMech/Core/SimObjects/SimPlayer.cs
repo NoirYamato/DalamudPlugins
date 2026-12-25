@@ -29,7 +29,9 @@ public sealed class SimPlayer : SimCharacter, ISimPartyMember
 
     public void UseAction(uint actionId, SimCharacter? target = null)
     {
-        if (DebugBotControl.Enabled && !Dead && !ActionsLocked) JobActions.ApplyEffects(this, actionId, (ulong)(target ?? this).GameObjectId, Random.Shared);
+        if (!DebugBotControl.Enabled || Dead || ActionsLocked) return;
+        if (LimitBreakLock.Seconds(actionId) is { } seconds) HoldForLimitBreak(seconds);
+        JobActions.ApplyEffects(this, actionId, (ulong)(target ?? this).GameObjectId, Random.Shared);
     }
 
     public override void Tick(float deltaSeconds)
@@ -40,10 +42,11 @@ public sealed class SimPlayer : SimCharacter, ISimPartyMember
     }
 
     // Compared against the client every tick, so a PlayerStateFlags from the real server that
-    // clears it is undone on the next one.
+    // clears it is undone on the next one. UNVERIFIED whether the client holds its player through a
+    // limit break's lock by itself, so the same condition does.
     private void SyncStatusAffliction()
     {
-        var status = HasStatus(SimOnlyStatus.Held) || AnyActiveStatusRow(row => row.LockMovement || row.LockActions);
+        var status = HeldByLimitBreak || HasStatus(SimOnlyStatus.Held) || AnyActiveStatusRow(row => row.LockMovement || row.LockActions);
         var control = AnyActiveStatusRow(row => row.LockControl);
         var conditions = Natives.PlayerConditions;
         if (conditions.StatusAffliction != status || conditions.ControlAffliction != control)
@@ -61,7 +64,7 @@ public sealed class SimPlayer : SimCharacter, ISimPartyMember
             IsActing = false;
             return;
         }
-        IsMoving = hooks.MovementInputActive || actedThisFrame || hooks.IsJumping || motion.IsMoving || motion.IsHeld;
+        IsMoving = hooks.MovementInputActive || actedThisFrame || hooks.IsJumping || (motion.IsMoving && !HeldByLimitBreak) || motion.IsHeld;
         // The press is one frame, but the whole cast bar counts: an Acceleration Bomb landing
         // mid-cast catches the player acting, exactly as it would in the fight.
         IsActing = IsMoving || hooks.IsAutoAttacking || Proxy.IsCasting;

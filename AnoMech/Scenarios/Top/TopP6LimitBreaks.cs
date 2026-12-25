@@ -95,9 +95,6 @@ public sealed class TopP6LimitBreaks : IDisposable
     // The HUD gauge is resent once the gauge has moved this far, so a rebuild doesn't send one every frame.
     private const int HudStepUnits = 100;
 
-    // A bot held still by its cast walks on to where it was sent at AiManager's run speed.
-    private const float RunSpeed = 6.5f;
-
     // How long before a melee window opens a press still counts toward explaining a miss.
     private const float EarlyPressLookback = 10f;
 
@@ -259,7 +256,6 @@ public sealed class TopP6LimitBreaks : IDisposable
     {
         CatchUp();
         DropTheDeadsCasts();
-        HoldCastersStill();
         requests.RemoveAll(request => Now > request.Until);
         StartWaitingPresses();
         foreach (var held in windows.Where(w => !w.Decided))
@@ -461,16 +457,14 @@ public sealed class TopP6LimitBreaks : IDisposable
             ResolveRunsPress(press, user, target);
             return;
         }
-        var cast = new Cast(press, user, user.MoveDestination);
+        var cast = new Cast(press, user);
         casts.Add(cast);
-        user.StopMoving();
         PartyLimitBreakCast.Start(Party, user, actionId, target, castSeconds);
         world.Events.Add(castSeconds, () =>
         {
             if (!press.IsCasting) return;
             casts.Remove(cast);
             ResolveRunsPress(press, user, target);
-            if (cast.HeldDestination is { } destination && user.IsAlive()) user.MoveTo(destination, RunSpeed);
         });
     }
 
@@ -493,19 +487,6 @@ public sealed class TopP6LimitBreaks : IDisposable
             casts.Remove(cast);
             cast.Press.InterruptedAt = Now;
             PartyLimitBreakCast.Interrupt(cast.User);
-        }
-    }
-
-    // A bot keeps still through its cast: a walk it is sent on meanwhile waits for the cast to end, and the step it took
-    // on that walk before this tick is undone.
-    private void HoldCastersStill()
-    {
-        foreach (var cast in casts)
-        {
-            if (cast.User.MoveDestination is not { } destination) continue;
-            cast.HeldDestination = destination;
-            cast.User.StopMoving();
-            cast.User.SetPosition(cast.PinnedAt);
         }
     }
 
@@ -581,13 +562,7 @@ public sealed class TopP6LimitBreaks : IDisposable
 
     private sealed record Request(PartyRole Seat, uint Job, SimCharacter? Target, float Until);
 
-    private sealed class Cast(TopP6LimitBreakPress press, SimCharacter user, Vector3? heldDestination)
-    {
-        public TopP6LimitBreakPress Press => press;
-        public SimCharacter User => user;
-        public Vector3? HeldDestination { get; set; } = heldDestination;
-        public Placement PinnedAt { get; } = user.Placement();
-    }
+    private sealed record Cast(TopP6LimitBreakPress Press, SimCharacter User);
 
     private sealed class HeldWindow(TopP6MeleeWindow window, Func<SimCharacter?> target)
     {

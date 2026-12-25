@@ -16,9 +16,9 @@ namespace AnoMech.Tests;
 //    2.0  out of the hitbox to read the arrows (shown from 6.4 and 7.4): MT north (0, -14), the rest south (0, 14);
 //         the OT is out already.
 //    8.0  everyone in the middle for the first puddle set (11.9).
-//   12.4  r 8 at θ0 - 90s, away from the exaflares, for the second puddle set (13.9); 14.1 r 14 at θ0 - 45s, beside
-//         the first exaflare and away from the second; 16.2 on to θ0, 18.1 θ0 + 45s, 20.1 θ0 + 90s: a compass point
-//         per puddle, behind the exaflares.
+//   12.9  straight out to r 15.5 at θ0 - 45s, beside the first exaflare and away from the second, past where the second
+//         puddle set drops on the way (13.9); once that has gone off, 16.7 on to r 14 at θ0, 18.5 θ0 + 45s, 20.3
+//         θ0 + 90s: a compass point per puddle, behind the exaflares.
 //   22.1  in to r 4 on each player's waymark bearing, clear of the last two puddles; 25.2, after the last one has
 //         gone off, out to r 10.5 on it: MT A, R2 1, OT B, M2 2, H2 C, M1 3, H1 D, R1 4.
 //   30.6  after the second lasers, the Wild Charge line in front of C: tanks (0, 6.5), the rest (0, 10.5).
@@ -59,15 +59,15 @@ public class TopP6GauntletExaflares1LpduAiTests
     // Waymark bearing, r 4: the wait clear of the last two puddles.
     internal static Vector2 InsideTheLastPuddles(PartyRole role) => SpreadSpots[role] * (4f / 10.5f);
 
-    // r 14 at θ0 + 45s × points, θ0 = 45 × first; -1 is the start, beside the first exaflare away from the second.
-    internal static Vector2 OnThePath(int first, bool clockwise, int points, float radius = 14f)
+    internal const float StartRadius = 15.5f;
+
+    // r 14 at θ0 + 45s × points, θ0 = 45 × first; -1 is the start, beside the first exaflare away from the second, at r 15.5.
+    internal static Vector2 OnThePath(int first, bool clockwise, int points)
     {
+        var radius = points == -1 ? StartRadius : 14f;
         var radians = (45f * first + (clockwise ? 45f : -45f) * points) * MathF.PI / 180f;
         return new Vector2(radius * MathF.Sin(radians), -radius * MathF.Cos(radians));
     }
-
-    // r 8 at θ0 - 90s: out of the middle, away from the exaflares, where the second puddles drop.
-    internal static Vector2 HalfwayOut(int first, bool clockwise) => OnThePath(first, clockwise, -2, 8f);
 
     [Test]
     public void TheSpotsAreTheStratsAsWritten()
@@ -86,7 +86,7 @@ public class TopP6GauntletExaflares1LpduAiTests
     }
 
     // The start is the compass point beside the first exaflare on the side away from the second; the next three are
-    // where the first three started. The way out of the middle stops halfway to the point beyond the start.
+    // where the first three started.
     [Test]
     public void ThePathStartsBesideTheFirstExaflareAndFollowsTheirStarts([Range(0, 7)] int first, [Values] bool clockwise)
     {
@@ -98,14 +98,9 @@ public class TopP6GauntletExaflares1LpduAiTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(start.Length(), Is.EqualTo(14f).Within(1e-3f));
+            Assert.That(start.Length(), Is.EqualTo(StartRadius).Within(1e-3f));
             Assert.That(Degrees(start, firstStart), Is.EqualTo(45f).Within(1e-2f), "beside the first exaflare");
             Assert.That(Degrees(start, secondStart), Is.EqualTo(90f).Within(1e-2f), "away from the second");
-            var halfway = TopP6LpduAi.HalfwayOutWhereTheSecondPuddlesDrop(first, clockwise);
-            Assert.That(halfway, Is.EqualTo(HalfwayOut(first, clockwise)).Using<Vector2>(Near), "halfway out");
-            Assert.That(halfway.Length(), Is.EqualTo(8f).Within(1e-3f), "halfway out's radius");
-            Assert.That(Degrees(halfway, firstStart), Is.EqualTo(90f).Within(1e-2f), "halfway out, a quarter turn from the first");
-            Assert.That(Degrees(halfway, secondStart), Is.EqualTo(135f).Within(1e-2f), "halfway out, away from the second");
             for (var k = 0; k < 3; k++)
                 Assert.That(TopP6LpduAi.OnTheExaflarePath(first, clockwise, k), Is.EqualTo(Flat(wave.Lane(k).Start.Position) * (14f / 24f)).Using<Vector2>(Near),
                             $"exaflare {k + 1}'s point");
@@ -126,12 +121,11 @@ public class TopP6GauntletExaflares1LpduAiTests
         var stages = new (float From, float Until, Func<PartyRole, Vector2> Spot, string Name)[]
         {
             (2f, 8f, r => OutsideTheHitbox[r], "out of the hitbox"),
-            (8f, 12.4f, _ => Vector2.Zero, "the middle"),
-            (12.4f, 14.1f, _ => HalfwayOut(first, clockwise), "halfway out"),
-            (14.1f, 16.2f, _ => OnThePath(first, clockwise, -1), "the start"),
-            (16.2f, 18.1f, _ => OnThePath(first, clockwise, 0), "the first exaflare's point"),
-            (18.1f, 20.1f, _ => OnThePath(first, clockwise, 1), "the second exaflare's point"),
-            (20.1f, 22.1f, _ => OnThePath(first, clockwise, 2), "the third exaflare's point"),
+            (8f, 12.9f, _ => Vector2.Zero, "the middle"),
+            (12.9f, 16.7f, _ => OnThePath(first, clockwise, -1), "the start"),
+            (16.7f, 18.5f, _ => OnThePath(first, clockwise, 0), "the first exaflare's point"),
+            (18.5f, 20.3f, _ => OnThePath(first, clockwise, 1), "the second exaflare's point"),
+            (20.3f, 22.1f, _ => OnThePath(first, clockwise, 2), "the third exaflare's point"),
             (22.1f, 25.2f, InsideTheLastPuddles, "inside the last puddles"),
             (25.2f, 30.6f, r => SpreadSpots[r], "the Wave Cannon spread"),
             (30.6f, 37.1f, r => WildChargeLine[r], "the Wild Charge line"),
@@ -161,12 +155,38 @@ public class TopP6GauntletExaflares1LpduAiTests
         });
     }
 
+    // From the middle to the point beside the first exaflare in one straight walk: nobody steps toward another waymark on
+    // the way, and the second puddles drop on that line.
+    [Test]
+    public void LeavesTheMiddleStraightForThePointBesideTheFirstExaflare([Range(0, 7)] int first, [Values] bool clockwise)
+    {
+        var start = OnThePath(first, clockwise, -1);
+        var way = Vector2.Normalize(start);
+        var widest = 0f;
+        var run = ScenarioRun.Execute(typeof(TopP6GauntletScenario), LpduStrat, Random.Shared.Next(), new ScenarioRunOptions
+        {
+            StopAt = 16.7f,
+            Overrides = o => Pin((TopP6GauntletStateOverrides)o, first, clockwise),
+            Probe = p =>
+            {
+                if (p.Time is < 12.8f or > 16.6f) return;
+                foreach (var role in PerRole.All)
+                {
+                    var at = Flat(p.Member(role)!.Position);
+                    widest = MathF.Max(widest, Vector2.Distance(at, way * Math.Clamp(Vector2.Dot(at, way), 0f, StartRadius)));
+                }
+            },
+        });
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(widest, Is.LessThan(Tolerance), $"off the line out (seed {run.Seed})");
+    }
+
     // Held on each spot from the time it arrives to the next move.
     [TestCase(7.9f, "out of the hitbox")]
-    [TestCase(12.3f, "the middle")]
-    [TestCase(14.0f, "halfway out")]
+    [TestCase(12.8f, "the middle")]
     [TestCase(16.1f, "the start")]
-    [TestCase(20.05f, "the second exaflare's point")]
+    [TestCase(20.25f, "the second exaflare's point")]
     [TestCase(25.15f, "inside the last puddles")]
     [TestCase(28.1f, "the first lasers")]
     [TestCase(30.1f, "the second lasers")]
@@ -180,11 +200,10 @@ public class TopP6GauntletExaflares1LpduAiTests
         var expected = at switch
         {
             < 8f => OutsideTheHitbox,
-            < 12.4f => PerRole.All.ToDictionary(r => r, _ => Vector2.Zero),
-            < 14.1f => PerRole.All.ToDictionary(r => r, _ => HalfwayOut(first, clockwise)),
-            < 16.2f => PerRole.All.ToDictionary(r => r, _ => OnThePath(first, clockwise, -1)),
-            < 18.1f => PerRole.All.ToDictionary(r => r, _ => OnThePath(first, clockwise, 0)),
-            < 20.1f => PerRole.All.ToDictionary(r => r, _ => OnThePath(first, clockwise, 1)),
+            < 12.9f => PerRole.All.ToDictionary(r => r, _ => Vector2.Zero),
+            < 16.7f => PerRole.All.ToDictionary(r => r, _ => OnThePath(first, clockwise, -1)),
+            < 18.5f => PerRole.All.ToDictionary(r => r, _ => OnThePath(first, clockwise, 0)),
+            < 20.3f => PerRole.All.ToDictionary(r => r, _ => OnThePath(first, clockwise, 1)),
             < 22.1f => PerRole.All.ToDictionary(r => r, _ => OnThePath(first, clockwise, 2)),
             < 25.2f => PerRole.All.ToDictionary(r => r, InsideTheLastPuddles),
             < 30.6f => SpreadSpots,
@@ -212,7 +231,7 @@ public class TopP6GauntletExaflares1LpduAiTests
         });
     }
 
-    // The arrows show from 6.4 and 7.4; nothing the bots do before they leave the middle at 12.4 tells the exaflares
+    // The arrows show from 6.4 and 7.4; nothing the bots do before they leave the middle at 12.9 tells the exaflares
     // apart.
     [Test]
     public void NoMoveBeforeTheStartGivesTheExaflaresAway()
@@ -224,11 +243,11 @@ public class TopP6GauntletExaflares1LpduAiTests
             var run = ScenarioRun.Execute(typeof(TopP6GauntletScenario), LpduStrat, seed, new ScenarioRunOptions
             {
                 PlayerRole = MainTank,
-                StopAt = 12.45f,
+                StopAt = 12.95f,
                 Overrides = o => Pin((TopP6GauntletStateOverrides)o, pattern.Item1, pattern.Item2),
                 Probe = p =>
                 {
-                    if (p.Time < 12.4f) seen.AddRange(PerRole.All.Select(r => Flat(p.Member(r)!.Position)));
+                    if (p.Time < 12.9f) seen.AddRange(PerRole.All.Select(r => Flat(p.Member(r)!.Position)));
                 },
             });
             Assert.That(run.Passed, run.ToString);

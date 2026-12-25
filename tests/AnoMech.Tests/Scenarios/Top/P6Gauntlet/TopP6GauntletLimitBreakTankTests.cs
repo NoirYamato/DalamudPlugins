@@ -106,7 +106,7 @@ public class TopP6GauntletLimitBreakTankTests
     [Test]
     public void PressingMagicNumber1TwiceLeavesItsHealerWithoutAGauge()
         => new TopP6GauntletHumanSeat(MainTank, JobId.Warrior).From(TopP6GauntletPart.MagicNumber)
-            .Play(For(MagicNumber1Tank), For(MagicNumber1Tank, 204.6f))
+            .Play(For(MagicNumber1Tank), For(MagicNumber1Tank, 207.6f))
             .AssertEveryoneDied(216.0f, P6ActionId.MagicNumber, TheMarkKills(TopP6LimitBreaks.GaugeWasShort));
 
     // The paladin off-tank by the sheet, or the warrior main tank by its row.
@@ -114,7 +114,7 @@ public class TopP6GauntletLimitBreakTankTests
     [TestCase(MainTank, JobId.Warrior, TopP6TankLimitBreaks.MagicNumber2)]
     public void PressingMagicNumber2TwiceLeavesItsHealerWithoutAGauge(PartyRole seat, JobId job, TopP6TankLimitBreaks? row)
         => new TopP6GauntletHumanSeat(seat, job) { Tank = row }.From(TopP6GauntletPart.MagicNumber)
-            .Play(For(MagicNumber2Tank), For(MagicNumber2Tank, 220.7f))
+            .Play(For(MagicNumber2Tank), For(MagicNumber2Tank, 223.7f))
             .AssertEveryoneDied(232.1f, P6ActionId.MagicNumber, TheMarkKills(TopP6LimitBreaks.GaugeWasShort));
 
     // The dark knight main tank also takes the off-tank's Magic Number 2: its own limit break 3 covers the hit, but with

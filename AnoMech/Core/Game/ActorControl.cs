@@ -207,8 +207,8 @@ public sealed class ActorControl
 
     public void LimitBreakCast(uint actionId, bool isUser) => Send(LimitBreakCastCategory, actionId, isUser ? 0u : 1u);
 
-    public void LimitBreakResolve(uint actionId, bool isUser, uint group)
-        => Send(LimitBreakResolveCategory, actionId, isUser ? 0u : 1u, group);
+    public void LimitBreakResolve(uint actionId, bool isUser, uint animationLock)
+        => Send(LimitBreakResolveCategory, actionId, isUser ? 0u : 1u, animationLock);
 
     // ActorControlSelf. p4 is the gain's reason; 0 = passive tick or resync.
     public void SetLimitBreakGauge(uint bars, uint units, uint unitsPerBar) => Send(LimitBreakGaugeCategory, bars, units, unitsPerBar);

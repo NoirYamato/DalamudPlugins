@@ -566,6 +566,32 @@ public class UcobP3BahamutPrimeScenarioTests
         }
     }
 
+    // Rooted by its own limit break 3 from before Twintania's marker until her dive has gone, he baits her from where he
+    // presses it, so he presses it only where her line misses every tower.
+    [Test]
+    public void AMainTankWhoBaitsTwintaniaAndPressesTheLimitBreakKeepsHerLineOffTheTowers()
+    {
+        Assert.Multiple(() =>
+        {
+            for (var i = 0; i < 40; i++)
+            {
+                var seed = Random.Shared.Next();
+                var run = ScenarioRun.Execute(typeof(UcobP3BahamutPrimeScenario), 0, seed, new ScenarioRunOptions
+                {
+                    PlayerRole = MeleeDpsB,
+                    WriteArtifactsOnFailure = false,
+                    Overrides = o =>
+                    {
+                        var overrides = (UcobP3BahamutPrimeStateOverrides)o;
+                        overrides.StartFrom = UcobP3BahamutPrimePart.GrandOctet;
+                        overrides.OctetDivesPin = [OffTank, RegenHealer, ShieldHealer, MeleeDpsA, MeleeDpsB, PhysRangedDps, CasterDps, MainTank];
+                    },
+                });
+                Assert.That(run.Passed, $"seed {seed}: {run}");
+            }
+        });
+    }
+
     [Test]
     public void ThePinnedRollsPlayOutWithTheBots()
     {

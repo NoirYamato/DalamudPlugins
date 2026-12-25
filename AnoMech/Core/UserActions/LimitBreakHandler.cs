@@ -37,20 +37,10 @@ internal sealed class LimitBreakHandler : IUserActionHandler
     // The client's handler empties the HUD gauge; Spend only keeps FilledBars in step.
     internal static void Resolve(SimParty party, SimCharacter user, uint actionId)
     {
-        var group = Group((user as ISimPartyMember)?.Role, party.LimitBreak.FilledBars);
-        foreach (var member in party.AllMembers()) member.ActorControl.LimitBreakResolve(actionId, member == user, group);
+        foreach (var member in party.AllMembers()) member.ActorControl.LimitBreakResolve(actionId, member == user, LimitBreakLock.InTheResolve(actionId));
         party.LimitBreak.Spend();
         DiagnosticLog.Info($"[LimitBreak] {(user as ISimPartyMember)?.Role} used {Natives.Data.ActionName(actionId)} ({actionId}) -- the gauge is spent.");
     }
-
-    // The server's 0x48 p3. Only tank LB1-3, physical-DPS LB3 and magic LB3 were observed; the
-    // non-tank LB1/LB2 values are UNVERIFIED.
-    private static uint Group(PartyRole? role, int level) => role switch
-    {
-        PartyRole.MainTank or PartyRole.OffTank => level == 1 ? 18u : 37u,
-        PartyRole.RegenHealer or PartyRole.ShieldHealer or PartyRole.CasterDps => 80u,
-        _ => 36u,
-    };
 
     public void OnCastStart(ActionType actionType, uint actionId)
     {

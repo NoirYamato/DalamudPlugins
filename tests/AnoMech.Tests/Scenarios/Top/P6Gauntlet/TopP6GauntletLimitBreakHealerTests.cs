@@ -35,7 +35,6 @@ public class TopP6GauntletLimitBreakHealerTests
     public void PutBackWhatWasInstalled() => DalamudServices.Install(nameof(Plugin.Multiplayer), leftInstalled!);
 
     private static string TheMarkKills(string why = "") => $"Magic Number ({TopP6AlphaOmega.MagicNumberMarkRanOut}{why})";
-    private static string MagicNumberKills(string why = "") => $"Magic Number ({TopP6AlphaOmega.MagicNumberNeedsATankLimitBreak3}{why})";
     private static string RunMiKills(string why = "") => $"Run: ****mi* ({TopP6AlphaOmega.RunMiLanded}{why})";
 
     private static float MarkRunsOut(TopP6LimitBreakDuty duty) => duty == MagicNumber1Healer ? 216.0f : 232.1f;
@@ -98,20 +97,13 @@ public class TopP6GauntletLimitBreakHealerTests
             .Play(For(MagicNumber2Healer, interruptedAfter: 1f), For(MagicNumber2Healer, 228.4f))
             .AssertClears();
 
-    // The second press, with Spark of Dynamis, empties the gauge: Magic Number 2's tank waits for it, and the hit kills
-    // everyone.
+    // The second press, as soon as the first's lock is over and with Spark of Dynamis, empties the gauge: Magic Number 2's
+    // healer waits for it, and the mark kills everyone.
     [Test]
-    public void PressingMagicNumber1TwiceLeavesTheNextTankWithoutAGauge()
+    public void PressingMagicNumber1TwiceLeavesTheNextHealerWithoutAGauge()
         => FromMagicNumber(RegenHealer, JobId.WhiteMage)
-            .Play(For(MagicNumber1Healer), For(MagicNumber1Healer, 212.9f))
-            .AssertEveryoneDied(223.7f, P6ActionId.MagicNumber, MagicNumberKills(TopP6LimitBreaks.GaugeWasShort));
-
-    // Pressing Magic Number 2 twice leaves the enrage holder's waiting: Run: ****mi* lands and kills everyone.
-    [Test]
-    public void PressingMagicNumber2TwiceLeavesTheEnrageWithoutAGauge()
-        => FromMagicNumber(ShieldHealer, JobId.Scholar)
-            .Play(For(MagicNumber2Healer), For(MagicNumber2Healer, 228.9f))
-            .AssertEveryoneDied(263.1f, P6ActionId.RunMi, RunMiKills(TopP6LimitBreaks.GaugeWasShort));
+            .Play(For(MagicNumber1Healer), For(MagicNumber1Healer, 220.9f))
+            .AssertEveryoneDied(MarkRunsOut(MagicNumber2Healer), P6ActionId.MagicNumber, TheMarkKills(TopP6LimitBreaks.GaugeWasShort));
 
     // The astrologian H2 lifts Magic Number 1's mark ahead of H1's, spending its Brilliant Dynamis there; its own Magic
     // Number 2 then empties the gauge, and the enrage holder's waits.

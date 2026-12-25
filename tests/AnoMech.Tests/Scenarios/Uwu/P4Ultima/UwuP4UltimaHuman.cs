@@ -78,7 +78,7 @@ internal sealed class UwuP4UltimaHuman
             speed = play.Pace == UwuP4HumanPace.Sprint && Vector2.Distance(at, spot) >= SprintsWalksOf ? SprintSpeed : WalkSpeed;
         }
         if (me.MovementLocked) goal = null;
-        if (!Carried(me, at)) Walk(me, at, delta);
+        if (!Carried(p.World, me, at)) Walk(me, at, delta);
     }
 
     private void Script(ScenarioProbe p)
@@ -99,9 +99,9 @@ internal sealed class UwuP4UltimaHuman
     // The beats whose time the run never reached.
     public IEnumerable<string> StepsNeverTaken => steps.Select(step => F(step.Beat.At));
 
-    private bool Carried(SimCharacter me, Vector2 at)
+    private bool Carried(SimWorld world, SimCharacter me, Vector2 at)
     {
-        var carried = me.MovementLocked || (put is { } last && Vector2.Distance(at, last) > 0.02f);
+        var carried = me.MovementLocked || TopP6HumanLimitBreak.Holds(world) || (put is { } last && Vector2.Distance(at, last) > 0.02f);
         put = at;
         return carried;
     }

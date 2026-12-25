@@ -14,7 +14,7 @@ namespace AnoMech.Tests;
 
 // Cosmo Meteor's limit breaks 3 with the human in R2, playing each caster job, or in R1, each physical ranged job. On the
 // Gauntlet's clock (G), the adds show at 175.6: six Cosmo Comets and two Cosmo Meteors, north and south.
-//   179.0 / 187.7  R2's caster limit break 3, put down on Alpha Omega, kills every comet its circle holds; the comets
+//   176.0 / 187.7  R2's caster limit break 3, put down on Alpha Omega, kills every comet its circle holds; the comets
 //                  enrage at 187.7 and kill everyone if one lives;
 //   189.5 / 197.8  R1's physical ranged limit break 3 from A, aimed at Alpha Omega, kills each meteor its line holds; the
 //                  meteors enrage at 197.8.
@@ -87,7 +87,7 @@ public class TopP6GauntletLimitBreakRangedTests
 
     [Test]
     public void ACasterLimitBreak2KillsNoComet()
-        => FromCosmoMeteor(CasterDps, JobId.RedMage).Play(new TopP6GauntletHumanPress(179.0f, Level: 2, OnAlphaOmega: true))
+        => FromCosmoMeteor(CasterDps, JobId.RedMage).Play(new TopP6GauntletHumanPress(176.0f, Level: 2, OnAlphaOmega: true))
             .AssertEveryoneDied(187.7f, P6ActionId.CosmoMeteorEnrage, CometsEnraged());
 
     // From its clock spot, R2 puts its circle 8 y north of Alpha Omega: the comets at 135 and 225 live and enrage.
@@ -103,46 +103,42 @@ public class TopP6GauntletLimitBreakRangedTests
 
     // ---- A wasted press leaves the next one without a gauge
 
-    // The black mage presses before the comets show, spending its Brilliant Dynamis, then again on them: the comets die,
-    // but the gauge is empty for R1's.
-    [Test]
-    public void ACasterPressingTwiceLeavesThePhysRangedWithoutAGauge()
-        => FromCosmoMeteor(CasterDps, JobId.BlackMage).Play(For(Comets, 170.7f), For(Comets))
-            .AssertEveryoneDied(197.8f, P6ActionId.CosmoMeteorEnrage, MeteorsEnraged(TopP6LimitBreaks.GaugeWasShort));
-
     // A limit break 1 the red mage wastes as the adds show spends its Brilliant Dynamis: its limit break 3 on the comets
-    // then empties the gauge.
+    // then empties the gauge. Its two locks also keep it from the stack, so the run is under godmode.
     [Test]
     public void AWastedLimitBreak1LeavesThePhysRangedWithoutAGauge()
-        => FromCosmoMeteor(CasterDps, JobId.RedMage).Play(new TopP6GauntletHumanPress(175.7f, Level: 1, OnAlphaOmega: true), For(Comets))
-            .AssertEveryoneDied(197.8f, P6ActionId.CosmoMeteorEnrage, MeteorsEnraged(TopP6LimitBreaks.GaugeWasShort));
+    {
+        var run = (FromCosmoMeteor(CasterDps, JobId.RedMage) with { GodMode = true })
+            .Play(new TopP6GauntletHumanPress(175.7f, Level: 1, OnAlphaOmega: true), For(Comets, 181f));
 
-    // The summoner presses again as R1's turn comes, ahead of it: a caster's limit break kills no meteor, and R1's waits.
-    [Test]
-    public void ACasterPressingThePhysRangedsTurnLeavesItWithoutAGauge()
-        => FromCosmoMeteor(CasterDps, JobId.Summoner).Play(For(Comets), For(Comets, 188.7f))
-            .AssertEveryoneDied(197.8f, P6ActionId.CosmoMeteorEnrage, MeteorsEnraged(TopP6LimitBreaks.GaugeWasShort));
+        Assert.That(run.Reported.Select(death => death.Cause), Has.Some.EqualTo(MeteorsEnraged(TopP6LimitBreaks.GaugeWasShort)).And.None.Contains(TopP6CosmoMeteor.CometsEnraged));
+    }
 
-    // The bard presses as R2's turn comes (179.0), just ahead of it: its line kills the meteors, but R2's waits for it to
-    // land and then lands itself after the comets have enraged.
+    // The bard presses as the adds show, just ahead of R2's turn (176.0): its line kills the meteors, and R2's waits for it
+    // to land and still lands on the comets in time.
     [Test]
-    public void APhysRangedPressingTheCastersTurnMakesItLandTooLate()
-        => FromCosmoMeteor(PhysRangedDps, JobId.Bard).Play(For(Meteors, 178.9f))
-            .AssertEveryoneDied(187.7f, P6ActionId.CosmoMeteorEnrage, CometsEnraged());
+    public void APhysRangedPressingAheadOfTheCasterStillLeavesTimeForTheComets()
+    {
+        var run = (FromCosmoMeteor(PhysRangedDps, JobId.Bard) with { GodMode = true }).Play(For(Meteors, 175.9f));
+
+        Assert.That(run.Presses.Select(press => press.Seat), Is.EqualTo(new[] { PhysRangedDps, CasterDps }));
+        Assert.That(run.Presses[1].CastStartedAt, Is.EqualTo(run.Presses[0].ResolvedAt).Within(0.05f), "R2's waits for the bard's to land");
+        Assert.That(run.Reported.Select(death => death.Cause), Has.None.Contains(TopP6CosmoMeteor.CometsEnraged).And.None.Contains(TopP6CosmoMeteor.MeteorsEnraged));
+    }
 
     // The bard presses through the meteors twice: Magic Number 1's tank finds the gauge empty, and the hit kills everyone.
     [Test]
     public void APhysRangedPressingTwiceLeavesMagicNumber1WithoutAGauge()
         => new TopP6GauntletHumanSeat(PhysRangedDps, JobId.Bard).From(TopP6GauntletPart.CosmoMeteor, TopP6GauntletPart.MagicNumber)
-            .Play(For(Meteors), For(Meteors, 194.2f))
+            .Play(For(Meteors), For(Meteors, 197.8f))
             .AssertEveryoneDied(207.6f, P6ActionId.MagicNumber,
                 $"Magic Number ({TopP6AlphaOmega.MagicNumberNeedsATankLimitBreak3}{TopP6LimitBreaks.GaugeWasShort})");
 
-    // A machinist pressing as soon as the adds show, from its clock spot north, already lines up both meteors through Alpha
-    // Omega: they die early, and the run plays on.
+    // A machinist pressing as soon as R2's has landed, from its clock spot north, already lines up both meteors through
+    // Alpha Omega: they die early, and the run plays on.
     [Test]
-    public void APhysRangedLimitBreak3AsTheAddsShowKillsTheMeteorsEarly()
-        => FromCosmoMeteor(PhysRangedDps, JobId.Machinist).Play(For(Meteors, 176.2f)).AssertClears();
+    public void APhysRangedLimitBreak3AsTheCastersHasLandedKillsTheMeteorsEarly()
+        => FromCosmoMeteor(PhysRangedDps, JobId.Machinist).Play(For(Meteors, 180.6f)).AssertClears();
 
     // ---- A job that can't press the seat's
 

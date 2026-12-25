@@ -216,7 +216,7 @@ public class TopP6GauntletCosmoMeteorLpduAiTests
                         && fired.All(f => f.Role != role))
                         fired.Add((p.Time, role, p.Member(role)!.Rotation));
                 }
-                foreach (var at in new[] { 17.9f, 18.1f, 28.4f, 28.6f })
+                foreach (var at in new[] { 14.9f, 15.1f, 28.4f, 28.6f })
                     if (p.Crossed(at))
                     {
                         var adds = p.World.Children.OfType<SimEnemy>().Where(e => e.IsAlive()).ToList();
@@ -227,12 +227,12 @@ public class TopP6GauntletCosmoMeteorLpduAiTests
 
         Assert.That(run.Passed, run.ToString);
         Assert.That(casts.Select(c => c.Role), Is.EqualTo(new[] { CasterDps, PhysRangedDps }));
-        Assert.That(casts.Select(c => c.At), Is.EqualTo(new[] { 13.5f, 24.0f }).Within(0.05f), "the casts start");
+        Assert.That(casts.Select(c => c.At), Is.EqualTo(new[] { 10.5f, 24.0f }).Within(0.05f), "the casts start");
         Assert.That(fired.Select(f => f.Role), Is.EqualTo(new[] { CasterDps, PhysRangedDps }));
-        Assert.That(fired.Select(f => f.At), Is.EqualTo(new[] { 18.0f, 28.5f }).Within(0.05f), "they land");
+        Assert.That(fired.Select(f => f.At), Is.EqualTo(new[] { 15.0f, 28.5f }).Within(0.05f), "they land");
         Assert.That(fired[1].Rotation, Is.EqualTo(0f).Within(0.05f), "R1 faces south, through Alpha Omega and both meteors");
-        Assert.That(alive[17.9f], Is.EqualTo((2, 6)), "before the caster's lands");
-        Assert.That(alive[18.1f], Is.EqualTo((2, 0)), "the comets die as it lands");
+        Assert.That(alive[14.9f], Is.EqualTo((2, 6)), "before the caster's lands");
+        Assert.That(alive[15.1f], Is.EqualTo((2, 0)), "the comets die as it lands");
         Assert.That(alive[28.4f], Is.EqualTo((2, 0)), "before the physical ranged's lands");
         Assert.That(alive[28.6f], Is.EqualTo((0, 0)), "the meteors die as it lands");
     }

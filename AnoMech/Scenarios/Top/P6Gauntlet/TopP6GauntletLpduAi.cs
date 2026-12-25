@@ -51,7 +51,7 @@ public sealed class TopP6GauntletLpduAi : IScenarioAi<TopP6GauntletState>
     internal const float OffTankDegreesPastTheParty = 225f;
     internal static readonly Vector2 MainTankMakingRoomForTheSecondMelee = new(0f, -7f);
     internal static readonly Vector2 Middle = Vector2.Zero;
-    internal static readonly Vector2 OffTankOutsideEastFarthestBeyondTheMeleeCastingOnTheDiveHold = new(16f, 0f);
+    internal static readonly Vector2 OffTankOutsideEastFarthestBeyondTheMeleeCastingOnTheDiveHold = new(18f, 0f);
     internal const float FlashGaleReachAndAStepFromTheMeleeCastingAtTheDiveHold = 5.5f;
     internal const float TheCosmoDiveBarEnds = 25.4f;
     internal const float RightAfterTheCosmoDiveBar = 25.8f;
@@ -74,7 +74,7 @@ public sealed class TopP6GauntletLpduAi : IScenarioAi<TopP6GauntletState>
 
     internal static readonly float[] CardinalsClockwiseFromNorth = [0f, 90f, 180f, 270f];
     internal const float CosmoMeteorCast = 1.9f;
-    internal const float OnArrivingAtTheMeteorClock = 13.5f;
+    internal const float AsTheMeteorsAddsShow = 10.5f;
     internal const float TheCometsEnrage = CosmoMeteorCast + P6Duration.CometsEnrage;
     internal const float OnceTheCasterHasRefilledTheGauge = 24f;
     internal const float TheMeteorsEnrage = CosmoMeteorCast + P6Duration.MeteorsEnrage;
@@ -144,7 +144,7 @@ public sealed class TopP6GauntletLpduAi : IScenarioAi<TopP6GauntletState>
     {
         var unlimitedWaveCannon = TopP6GauntletScenario.UnlimitedWaveCannon1(state);
         TopP6LpduAi.StepOutOfTheHitboxToReadTheArrowsThenStackInTheMiddle(ai, unlimitedWaveCannon);
-        TopP6LpduAi.FollowTheExaflaresRoundFromBesideTheFirst(ai, unlimitedWaveCannon);
+        TopP6LpduAi.StraightOutBesideTheFirstExaflareThenFollowThemRound(ai, unlimitedWaveCannon);
         ai.Move(start + 22.1f, InTowardTheirWaymarkClearOfTheLastPuddles);
         ai.Move(start + 25.2f, OutToTheirWaveCannonSpreadOnceTheLastPuddleIsGone);
         ai.Move(start + 30.6f, TopP6LpduAi.LineUpInFrontOfCWithTheTanksFirst);
@@ -177,10 +177,10 @@ public sealed class TopP6GauntletLpduAi : IScenarioAi<TopP6GauntletState>
     {
         var unlimitedWaveCannon = TopP6GauntletScenario.UnlimitedWaveCannon2(state);
         TopP6LpduAi.StepOutOfTheHitboxToReadTheArrowsThenStackInTheMiddle(ai, unlimitedWaveCannon);
-        TopP6LpduAi.FollowTheExaflaresRoundFromBesideTheFirst(ai, unlimitedWaveCannon);
+        TopP6LpduAi.StraightOutBesideTheFirstExaflareThenFollowThemRound(ai, unlimitedWaveCannon);
         ai.Move(start + 22.0f, PartyHoldsOnTheLastExaflaresPointTanksCrossTheBossIntoAY);
         PressOnceTheGaugeAllows(TopP6LimitBreakDuty.FirstDiveMelee, start + RightAfterTheCosmoDiveBar, start + TheFirstMeleeWindowCloses);
-        ai.Move(start + 28.5f, BackForTheAutosTheSecondMeleeInTheMiddleTheMainTankMakingRoom);
+        ai.Move(start + 28.5f, BackForTheAutosTheFirstMeleeStayingTheSecondInTheMiddleTheMainTankMakingRoom);
         TheSecondMeleePressesFromTheMiddleOnceTheFirstHasLandedOrItsWindowHasClosed(start);
     }
 
@@ -219,7 +219,7 @@ public sealed class TopP6GauntletLpduAi : IScenarioAi<TopP6GauntletState>
         ai.Move(start + 2.6f, EveryoneUnderAlphaOmegaToBaitTheMeteorsInTheMiddle);
         ai.Move(start + 7f, EveryoneOutToTheirMeteorClockSpotOnceTheBaitsDrop);
         ai.Move(start + 13.3f, ShieldHealerIntoTheMiddleAfterTheFirstEightSpreads);
-        PressOnceTheGaugeAllows(TopP6LimitBreakDuty.Comets, start + OnArrivingAtTheMeteorClock, start + TheCometsEnrage);
+        PressOnceTheGaugeAllows(TopP6LimitBreakDuty.Comets, start + AsTheMeteorsAddsShow, start + TheCometsEnrage);
         ai.Move(start + 22.4f, FlaresToTheFreeCardinalsTheRestStackWhileThePhysRangedHoldsNorth);
         world.Events.Add(start + 23.5f, PhysRangedTurnsSouthToLineUpBothMeteorsThroughAlphaOmega);
         PressOnceTheGaugeAllows(TopP6LimitBreakDuty.Meteors, start + OnceTheCasterHasRefilledTheGauge, start + TheMeteorsEnrage);
@@ -327,6 +327,7 @@ public sealed class TopP6GauntletLpduAi : IScenarioAi<TopP6GauntletState>
     {
         MainTank => MainTankMakingRoomForTheSecondMelee,
         OffTank => OffTankAutoSpotClearOfThePartysDiveHold(PartyDiveHold(state)),
+        _ when role == state.LimitBreakPlan.SeatOf(TopP6LimitBreakDuty.FirstDiveMelee) => PartyDiveHold(state),
         _ when role == state.LimitBreakPlan.SeatOf(TopP6LimitBreakDuty.SecondDiveMelee) => Middle,
         _ => TopP6LpduAi.AutoSpot(role),
     };
@@ -342,8 +343,8 @@ public sealed class TopP6GauntletLpduAi : IScenarioAi<TopP6GauntletState>
             _ => PartyDiveHold(state),
         });
 
-    private IAiMove BackForTheAutosTheSecondMeleeInTheMiddleTheMainTankMakingRoom()
-        => TopP6LpduAi.ByRole(role => AutoSpotAfterTheDive(role, state));
+    private IAiMove BackForTheAutosTheFirstMeleeStayingTheSecondInTheMiddleTheMainTankMakingRoom()
+        => TopP6LpduAi.ByRole(role => role == state.LimitBreakPlan.SeatOf(TopP6LimitBreakDuty.FirstDiveMelee) ? null : AutoSpotAfterTheDive(role, state));
 
     internal static Vector2 ClockSpot(PartyRole role) => TopP6LpduAi.OnRing(ClockBearings[role], ClockRadius);
 

@@ -13,14 +13,14 @@ namespace AnoMech.Core.Game.Party;
 // statuses); with it off ApplyEffects plays nothing, so the resolve goes out alone and the effects are the caller's.
 // The local player's seat is sent nothing and takes nothing, its effects being the caller's too: its client plays its
 // own actions, an effect it sees itself cast would end its cast bar mid-cast, and ApplyEffects can't play the effects
-// without sending that client the resolve.
+// without sending that client the resolve. The user stands still from the start until the lock after the resolve is over
+// (LimitBreakLock), a walk it was sent on waiting; a human's seat only from a press of its own.
 public static class PartyLimitBreakCast
 {
-    private const float AnimationLock = 0.6f;
-
     // A ground-targeted limit break goes down where `target` stands; any other is aimed at it.
     public static void Start(SimParty party, SimCharacter user, uint actionId, SimCharacter target, float castSeconds)
     {
+        Hold(user, castSeconds + LockOf(actionId));
         if (user is SimPlayer) return;
         foreach (var member in party.AllMembers()) member.ActorControl.LimitBreakCast(actionId, member == user);
         var ground = Natives.Data.Action(actionId)?.TargetArea == true;
@@ -32,9 +32,10 @@ public static class PartyLimitBreakCast
 
     public static void Resolve(SimParty party, SimCharacter user, uint actionId, SimCharacter target)
     {
+        Hold(user, LockOf(actionId));
         if (user is SimPlayer) return;
         if (target != user) user.Face(target.Position);
-        user.Casting.NativeActionEffect(actionId, AnimationLock, (ushort)actionId, 0, ActionType.Action, 0,
+        user.Casting.NativeActionEffect(actionId, LockOf(actionId), (ushort)actionId, 0, ActionType.Action, 0,
             position: target.Position, animationTargetId: target.GameObjectId, targets: [new ActionEffectTarget(target.GameObjectId)]);
         if (Natives.UserActions.Enabled) JobActions.ApplyEffects(user, actionId, (ulong)target.GameObjectId, Random.Shared);
         else LimitBreakHandler.Resolve(party, user, actionId);
@@ -42,6 +43,14 @@ public static class PartyLimitBreakCast
 
     public static void Interrupt(SimCharacter user)
     {
+        Hold(user, 0f);
         if (user is not SimPlayer) user.Casting.Cancel(CastCancelReason.Interrupted);
+    }
+
+    private static float LockOf(uint actionId) => LimitBreakLock.Seconds(actionId) ?? 0f;
+
+    private static void Hold(SimCharacter user, float seconds)
+    {
+        if (user is not SimPlayer || DebugBotControl.Enabled) user.HoldForLimitBreak(seconds);
     }
 }

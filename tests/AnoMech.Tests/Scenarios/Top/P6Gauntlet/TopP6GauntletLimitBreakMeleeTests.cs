@@ -181,9 +181,9 @@ public class TopP6GauntletLimitBreakMeleeTests
         => FromTheDive(MeleeDpsA, JobId.Reaper).Play(For(SecondDiveMelee, 150.7f))
             .AssertOnlyTheHumanDied(166.2f, Second + TopP6LimitBreaks.YoursStartedTooEarly);
 
-    // Started at 231.1, before Run: ****mi*'s cast, it lands in the cast at 235.6: Alpha Omega falls, and the press fills the
-    // window, which counts what defeats Alpha Omega. Started at 228.9, as soon as the second healer's limit break 3 has
-    // given the gauge back, it lands 0.3 s into the cast, and Alpha Omega's body is gone by the time the window closes. No
+    // Started at 231.1, before Run: ****mi*'s cast, it lands in the cast at 235.6 and fills the
+    // window, and Alpha Omega falls at 260.1, 3 s before the damage. Started at 228.9, as soon as the second healer's limit break 3 has
+    // given the gauge back, it lands 0.3 s into the cast. No
     // press in the Gauntlet can land before the cast (TopP6RunMiTests covers one that does).
     [TestCase(231.1f)]
     [TestCase(228.9f)]
@@ -192,7 +192,7 @@ public class TopP6GauntletLimitBreakMeleeTests
         var run = FromMagicNumber(MeleeDpsA, JobId.Dragoon).Play(For(Enrage, pressAt));
 
         run.AssertClears();
-        Assert.That(run.G(run.Run.Elapsed), Is.LessThan(251.1f), "the run ends with Alpha Omega fallen, before Run: ****mi* lands");
+        Assert.That(run.G(run.Run.Elapsed), Is.InRange(270f, 272f), "the run ends once Alpha Omega's body has gone");
     }
 
     // Started at 244.5, it lands at 249.0, after Run: ****mi*'s bar has gone at 248.8; at 258.5, it lands at 263.0, just
@@ -222,21 +222,15 @@ public class TopP6GauntletLimitBreakMeleeTests
 
     // ---- A wasted press leaves the gauge empty for the caster
 
-    // The enrage holder presses the first twice, the second with Spark of Dynamis.
+    // The enrage holder presses again once the second melee's has landed (162.1), with Spark of Dynamis.
     [Test]
     public void PressingTheFirstTwiceLeavesTheCasterWithoutAGauge()
-        => IntoCosmoMeteor(MeleeDpsA, JobId.Dragoon).Play(For(FirstDiveMelee), For(FirstDiveMelee, 155.7f))
-            .AssertEveryoneDied(187.7f, P6ActionId.CosmoMeteorEnrage, CometsEnraged);
-
-    // The enrage holder also presses the second melee's, ahead of it (157.6), its own Brilliant Dynamis spent on the first.
-    [Test]
-    public void PressingTheSecondMeleesTooLeavesTheCasterWithoutAGauge()
-        => IntoCosmoMeteor(MeleeDpsA, JobId.Dragoon).Play(For(FirstDiveMelee), For(SecondDiveMelee, 156.7f))
+        => IntoCosmoMeteor(MeleeDpsA, JobId.Dragoon).Play(For(FirstDiveMelee), For(FirstDiveMelee, 162.3f))
             .AssertEveryoneDied(187.7f, P6ActionId.CosmoMeteorEnrage, CometsEnraged);
 
     [Test]
     public void PressingTheSecondTwiceLeavesTheCasterWithoutAGauge()
-        => IntoCosmoMeteor(MeleeDpsB, JobId.Monk).Play(For(SecondDiveMelee), For(SecondDiveMelee, 162.2f))
+        => IntoCosmoMeteor(MeleeDpsB, JobId.Monk).Play(For(SecondDiveMelee), For(SecondDiveMelee, 166.0f))
             .AssertEveryoneDied(187.7f, P6ActionId.CosmoMeteorEnrage, CometsEnraged);
 
     // ---- A job that can't press the seat's

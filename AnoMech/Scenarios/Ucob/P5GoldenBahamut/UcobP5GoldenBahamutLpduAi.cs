@@ -43,8 +43,9 @@ public sealed class UcobP5GoldenBahamutLpduAi : IScenarioAi<UcobP5GoldenBahamutS
         moves.Move(45.1f, MainTankNorthEveryoneElseUnderHim, arrivalTime: 47.9f);
         clock.Add(46.0f, () => InvulnerabilityFor(PartyRole.MainTank));
         moves.Move(53.5f, EveryoneUnderHim);
-        moves.Move(94.0f, EveryoneUnderHim, arrivalTime: 98.5f);
-        if (state.TankLimitBreak3ForMornAfah3) clock.Add(96.5f, MainTankLimitBreak3);
+        moves.Move(94.0f, MainTankUnderHimAheadOfTheParty, arrivalTime: 96.7f);
+        moves.Move(94.0f, TheRestUnderHim, arrivalTime: 98.5f);
+        if (state.TankLimitBreak3ForMornAfah3) clock.Add(96.9f, MainTankLimitBreak3);
         moves.Move(100.0f, OffTankNorthEveryoneElseUnderHim);
         moves.Provoke(SwapsAt, PartyRole.OffTank, () => state.Bahamut);
         clock.Add(108.5f, () => InvulnerabilityFor(PartyRole.OffTank));
@@ -84,6 +85,10 @@ public sealed class UcobP5GoldenBahamutLpduAi : IScenarioAi<UcobP5GoldenBahamutS
     }
 
     private static IAiMove EveryoneUnderHim() => Spots(_ => false);
+
+    private static IAiMove MainTankUnderHimAheadOfTheParty() => AiMove.BySeat(seat => seat == PartyRole.MainTank ? UnderHim(seat) : (Vector2?)null);
+
+    private static IAiMove TheRestUnderHim() => AiMove.BySeat(seat => seat == PartyRole.MainTank ? (Vector2?)null : UnderHim(seat));
 
     private static IAiMove BothTanksNorthEveryoneElseUnderHim() => Spots(seat => seat.IsTank());
 

@@ -92,11 +92,11 @@ public class TopP6GauntletExaflares2ScenarioTests
     [Test]
     public void ANonTankFarthestFromAlphaOmegaTakesFlashGaleAndDies()
         => ExaflaresDive(RegenHealer)
-            .TeleportAt(33f, to: new(0, 17.5f))
+            .TeleportAt(33f, to: new(0, 19f))
             .ShouldKill(ActionId.Unknown7ddf, RegenHealer);
 
     [TestCase(MeleeDpsA, 2f, -5f)]
-    [TestCase(PhysRangedDps, 12f, 0f)]
+    [TestCase(PhysRangedDps, 14f, 0f)]
     public void StandingInATanksFlashGaleKills(PartyRole player, float x, float z)
         => ExaflaresDive(player)
             .TeleportAt(33f, to: new(x, z))
@@ -176,7 +176,7 @@ public class TopP6GauntletExaflares2ScenarioTests
     [TestCase(26f, -10.5f, 0f, MeleeDpsA, "Cosmo Dive buster aimed at someone else")]
     [TestCase(26f, 7.78f, 7.78f, OffTank, "Cosmo Dive buster and its stack")]
     [TestCase(26f, 0f, 10f, CasterDps, "had 5 in it")]
-    [TestCase(33f, 0f, 17.5f, RegenHealer, "Flash Gale as a non-tank")]
+    [TestCase(33f, 0f, 19f, RegenHealer, "Flash Gale as a non-tank")]
     [TestCase(33f, 2f, -5f, MeleeDpsA, "Flash Gale aimed at someone else")]
     public void EveryDeathSaysWhy(float at, float x, float z, PartyRole player, string because)
     {

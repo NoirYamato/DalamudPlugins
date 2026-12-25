@@ -289,7 +289,7 @@ public class TopP6GauntletCosmoMeteorScenarioTests
                             .Where(e => e.BNpcBaseId is P6BNpcBaseId.CosmoMeteor or P6BNpcBaseId.CosmoComet).ToList();
                 if (p.Crossed(9.5f))
                     spots.AddRange(adds.Select(a => (a.BNpcBaseId, Flat(a.Position), a.Rotation)));
-                foreach (var at in new[] { 10.0f, 10.2f, 17.9f, 18.1f, 28.4f, 28.6f })
+                foreach (var at in new[] { 10.0f, 10.2f, 14.9f, 15.1f, 28.4f, 28.6f })
                     if (p.Crossed(at))
                         alive[at] = (adds.Count(a => a.BNpcBaseId == P6BNpcBaseId.CosmoMeteor && a.IsAlive()),
                                      adds.Count(a => a.BNpcBaseId == P6BNpcBaseId.CosmoComet && a.IsAlive()),
@@ -312,8 +312,8 @@ public class TopP6GauntletCosmoMeteorScenarioTests
                             $"the add at {at} faces Alpha Omega");
             Assert.That(alive[10.0f], Is.EqualTo((2, 6, 0)), "hidden until 10.1");
             Assert.That(alive[10.2f], Is.EqualTo((2, 6, 8)), "shown and targetable");
-            Assert.That(alive[17.9f], Is.EqualTo((2, 6, 8)), "before the caster's limit break lands");
-            Assert.That(alive[18.1f], Is.EqualTo((2, 0, 2)), "the comets die as the caster's limit break lands");
+            Assert.That(alive[14.9f], Is.EqualTo((2, 6, 8)), "before the caster's limit break lands");
+            Assert.That(alive[15.1f], Is.EqualTo((2, 0, 2)), "the comets die as the caster's limit break lands");
             Assert.That(alive[28.4f], Is.EqualTo((2, 0, 2)), "before the physical ranged's limit break lands");
             Assert.That(alive[28.6f], Is.EqualTo((0, 0, 0)), "the meteors die as the physical ranged's limit break lands");
         });

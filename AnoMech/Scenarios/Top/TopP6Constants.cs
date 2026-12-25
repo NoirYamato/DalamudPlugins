@@ -193,6 +193,9 @@ public static class TopP6Constants
         // limit break 3 must land before it.
         public const float RunMiLands = 30.0f;
 
+        // No health is played, so once that limit break has landed Alpha Omega stands until this long before the damage.
+        public const float FallsBeforeRunMiLands = 3.0f;
+
         // UNVERIFIED: the party's own limit break generation refills the gauge evenly from Cosmo Memory's hit (its bar
         // end) to Cosmo Dive 2's bar end; nothing else adds to it but Brilliant Dynamis.
         public const float GaugeRebuild = 142.9f;

@@ -15,7 +15,7 @@ namespace AnoMech.Tests;
 // clock, each with its job's real cast and once the gauge is full and nothing else is casting:
 //    4.9   the Cosmo Memory tank, halfway through Cosmo Memory;
 //   150.9 / 157.6   the first melee right after Cosmo Dive 2's bar, the second from the middle once the gauge refills;
-//   179.0 / 189.5   the caster on the comets, the physical ranged through both meteors;
+//   176.0 / 189.5   the caster on the comets, the physical ranged through both meteors;
 //   203.6 / 210.7   Magic Number 1's tank early in the cast and its healer a second after the mark;
 //   219.7 / 226.8   Magic Number 2's;
 //   234.1   the enrage holder, early in Run: ****mi*.
@@ -64,7 +64,7 @@ public class TopP6GauntletLpduAiTests
             (MainTank, 4.9f, 4.9f),
             (MeleeDpsA, 150.9f, 155.4f),
             (MeleeDpsB, 157.6f, 162.1f),
-            (CasterDps, 179.0f, 183.5f),
+            (CasterDps, 176.0f, 180.5f),
             (PhysRangedDps, 189.5f, 194.0f),
             (MainTank, 203.6f, 203.6f),
             (RegenHealer, 210.7f, 212.7f),
@@ -212,12 +212,12 @@ public class TopP6GauntletLpduAiTests
         Assert.That(inTheMiddle, Is.EqualTo(new[] { MeleeDpsA }));
     }
 
-    // After Cosmo Dive 2 the off-tank tanks the autos from r 16, 2 y past the party's hold. The last exaflare east puts the
-    // hold (14, 0) 2 y from its east spot: it stands west instead, so a first melee still casting on the hold is clear of
+    // After Cosmo Dive 2 the off-tank tanks the autos from r 18, 4 y past the party's hold. The last exaflare east puts the
+    // hold (14, 0) 4 y from its east spot: it stands west instead, so a first melee still casting on the hold is clear of
     // its Flash Gale; on the other rolls it stays east.
-    [TestCase(5, false, -16f)]
-    [TestCase(7, true, -16f)]
-    [TestCase(4, true, 16f)]
+    [TestCase(5, false, -18f)]
+    [TestCase(7, true, -18f)]
+    [TestCase(4, true, 18f)]
     public void TheOffTankTanksTheAutosAfterCosmoDive2ClearOfTheHold(int first, bool clockwise, float x)
     {
         var seen = Vector2.Zero;
