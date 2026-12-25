@@ -43,7 +43,7 @@ public sealed class AaiStaticeSettingsWindow
             Overrides.Forbidden = SettingsGrid.Radios("Forbidden colour:", "##aaistacolour", Overrides.Forbidden, Enum.GetValues<AaiColour>(),
                 ["Yellow", "Blue", "Red"], "Second dartboard: the colour the homing pattern is on.");
             Overrides.ArmsTurn = SettingsGrid.Radios("Fire arms:", "##aaistaturn", Overrides.ArmsTurn, Enum.GetValues<AaiTurn>(),
-                ["Clockwise", "Counterclockwise"], "Second dartboard: the way they turn.");
+                ["Clockwise", "Counter-clockwise"], "Second dartboard: the way they turn.");
             Overrides.LastGunFirst = SettingsGrid.Radios("Last trap order:", "##aaistatrap3", Overrides.LastGunFirst, Traps, TrapLabels, TrapTip);
             Overrides.LastGunBlank = SettingsGrid.Combo("Last safe slice:", "##aaistaslice3", Overrides.LastGunBlank, SliceLabels, SliceTip);
             Overrides.ShortMarch = SettingsGrid.Radios("40s march:", "##aaistashort", Overrides.ShortMarch, Marches, MarchLabels,
