@@ -45,6 +45,8 @@ public sealed partial class TfvPartyFinderAi
 
     private bool CameFromTheEastWindow => lane is not { Time: 1, Window: 0 or 1 };
 
+    private readonly Dictionary<PartyRole, Vector2> turnedTo = [];
+
     private void BoundsWithChains()
     {
         const float bar = 282.87f;
@@ -56,7 +58,9 @@ public sealed partial class TfvPartyFinderAi
         walker.Go(bar + 8.3f, role =>
         {
             var next = FromTheExit(roll, role, ChainSpot(role, 1, (one, spot) => FromTheExit(roll, one, spot)));
-            return fight.Now > bar + IciclesAreDownAfter || OutrunsTheIcicles(roll, bar, At(role), next) ? next : null;
+            if (fight.Now > bar + IciclesAreDownAfter) return next;
+            if (OutrunsTheIcicles(roll, bar, At(role), next)) turnedTo[role] = next;
+            return turnedTo.TryGetValue(role, out var going) ? going : null;
         }, sprints: true);
         walker.Go(297.4f, InPairs);
         walker.Go(299f, PassesTheSin);

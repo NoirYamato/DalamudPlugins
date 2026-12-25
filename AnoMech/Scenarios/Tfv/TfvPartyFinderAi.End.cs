@@ -54,14 +54,18 @@ public sealed partial class TfvPartyFinderAi
         walker.Go(bar + LeavesTogetherAfter, role => gap + Beside(role) * 0.5f, sprints: true);
     }
 
-    private const float SetsOffPast = 2.2f;
+    private const float SetsOffPast = 2.2f, CornersHeldAfter = 2.5f;
+    private PartyRole? humansCorner;
 
     private void ToTheCorners(float first)
     {
-        PartyRole CornerOf(PartyRole role) =>
-            Human is { } human && WhereTheHumanIs is { } at && at.Length() > SetsOffPast && Nearest(at + (HumansHeading() ?? Vector2.Zero) * 6f) is var taken && taken != human
-                ? role == taken ? human : role
-                : role;
+        PartyRole CornerOf(PartyRole role)
+        {
+            if (Human is not { } human || WhereTheHumanIs is not { } at) return role;
+            if (fight.Now < first + CornersHeldAfter || humansCorner is null)
+                humansCorner = at.Length() > SetsOffPast ? Nearest(at + (HumansHeading() ?? Vector2.Zero) * 6f) : null;
+            return humansCorner is { } taken && role == taken ? human : role;
+        }
         PartyRole Nearest(Vector2 way) => BaitsToItsCorner.MinBy(corner => Vector2.Distance(Vector2.Normalize(corner.Value[2]), Vector2.Normalize(way))).Key;
         Baits(first, role => BaitsToItsCorner[CornerOf(role)]);
     }

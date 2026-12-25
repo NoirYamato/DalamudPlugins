@@ -116,12 +116,8 @@ public sealed partial class TfvPartyFinderAi
     {
         var bursts = fight.Flames.LastBurst;
         var leading = new HashSet<PartyRole>();
-        foreach (var task in Tasks)
+        foreach (var (task, up, arrives) in InTheOrderTheyBurst())
         {
-            var up = task.Hits.Select(hit => fight.Flames.From(hit.Home)).OfType<TfvFlame>().Where(flame => flame.IsUp).Distinct().ToList();
-            if (up.Count == 0) continue;
-            var arrives = up.Count > 1 ? fight.Now + Vector2.Distance(up[0].At, up[1].At) / FlamesWalkAt / 2f + AMergedOneTakesAfter
-                : up[0].Becomes < TfvFlames.Largest ? fight.Now + WayLeft(task, up[0]) / FlamesWalkAt : float.PositiveInfinity;
             var early = bursts + BetweenBursts - arrives;
             if (arrives < float.PositiveInfinity) bursts = MathF.Max(arrives, bursts + BetweenBursts);
             foreach (var (role, member) in fight.Living.ToList())
@@ -140,6 +136,29 @@ public sealed partial class TfvPartyFinderAi
         foreach (var role in PartySeats.Light.Roles)
             if (!leading.Contains(role)) stands[role] = OutOfTheWay(NextHit(role) is { } hit ? WithinReach(role, hit) : At(role), role);
     }
+
+    private readonly HashSet<FlameTask> goesFirst = [];
+
+    private IEnumerable<(FlameTask Task, List<TfvFlame> Up, float Arrives)> InTheOrderTheyBurst()
+    {
+        var left = Tasks.Select(task => (Task: task, Up: UpOf(task))).Where(one => one.Up.Count > 0).Select(one => (one.Task, one.Up, Arrives: ArrivesAt(one.Task, one.Up))).ToList();
+        for (var i = 1; i < left.Count; i++)
+        {
+            var before = left.Take(i).Max(one => one.Arrives);
+            var inOrder = MathF.Max(before + BetweenBursts, left[i].Arrives);
+            var ahead = MathF.Max(left[i].Arrives + BetweenBursts, before);
+            if (left[i].Up.All(flame => flame.Owner is not null) && inOrder < float.PositiveInfinity && inOrder > BurstsAreDoneBy && ahead + 1f < inOrder) goesFirst.Add(left[i].Task);
+        }
+        return left.OrderBy(one => goesFirst.Contains(one.Task) ? 0 : 1);
+    }
+
+    private List<TfvFlame> UpOf(FlameTask task) =>
+        task.Hits.Select(hit => fight.Flames.From(hit.Home)).OfType<TfvFlame>().Where(flame => flame.IsUp).Distinct().ToList();
+
+    private float ArrivesAt(FlameTask task, IReadOnlyList<TfvFlame> up) =>
+        up.Count > 1 ? fight.Now + Vector2.Distance(up[0].At, up[1].At) / FlamesWalkAt * (up[0].Owner == up[1].Owner ? 1.5f : 0.5f) + AMergedOneTakesAfter
+        : up[0].Becomes < TfvFlames.Largest ? fight.Now + WayLeft(task, up[0]) / FlamesWalkAt
+        : float.PositiveInfinity;
 
     private Vector2 WithinReach(PartyRole role, Hit hit)
     {
@@ -257,10 +276,15 @@ public sealed partial class TfvPartyFinderAi
             if ((PlannedTurn(task, pool!, flame, early * FlamesWalkAt) ?? LongWay(role, pool!, flame, early * FlamesWalkAt)) is not { } longWay) return null;
             goesRoundBy[flame] = turn = longWay;
         }
-        return leads.To(turn, flame.At, flame.RingToCome, ClearFor(role, flame)).Stand;
+        return LeadRoundBy(turn, flame, ClearFor(role, flame));
     }
 
-    private const float LateByATurnAtMost = 4f, AMergedOneTakesAfter = 5f;
+    private Vector2? LeadRoundBy(Vector2 turn, TfvFlame flame, Func<Vector2, bool> clear) =>
+        leads.To(turn, flame.At, flame.RingToCome, spot => Vector2.Distance(spot, turn) > flame.RingToCome + KeepsClearOfARing && !IsInACorner(spot) && clear(spot)).Stand;
+
+    private static bool IsInACorner(Vector2 spot) => Geometry.EastWall - MathF.Abs(spot.X) < 4f && Geometry.SouthWall - MathF.Abs(spot.Y) < 4f;
+
+    private const float LateByATurnAtMost = 4f, AMergedOneTakesAfter = 5f, BurstsAreDoneBy = 394.5f;
 
     private Vector2? PlannedTurn(FlameTask task, TfvPuddle pool, TfvFlame flame, float longer)
     {
@@ -283,6 +307,7 @@ public sealed partial class TfvPartyFinderAi
     private Vector2? LongWay(PartyRole role, TfvPuddle pool, TfvFlame flame, float longer)
     {
         var straight = leads.Into(pool, flame.At, flame.RingToCome, _ => true).Way;
+        var clear = ClearFor(role, flame);
         var best = (Vector2?)null;
         var least = float.PositiveInfinity;
         for (var x = -18f; x <= 18f; x += 3f)
@@ -292,7 +317,7 @@ public sealed partial class TfvPartyFinderAi
             var there = Vector2.Distance(turn, flame.At);
             if (there < 1.5f || !TfvFlameLeads.IsFree(flame.At, turn, null) || MeetsAnother(flame, turn)) continue;
             var over = there + leads.Into(pool, turn, flame.RingToCome, _ => true).Way - straight - longer;
-            if (leads.To(turn, flame.At, flame.RingToCome, ClearFor(role, flame)).Stand is not { } stand) continue;
+            if (LeadRoundBy(turn, flame, clear) is not { } stand) continue;
             var costs = (over < 0f ? -2f * over : over) + 0.4f * Vector2.Distance(stand, At(role)) + (IsInTheWay(flame, turn) ? 12f : 0f);
             if (costs < least) (best, least) = (turn, costs);
         }
