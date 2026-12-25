@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Core.Game;
@@ -33,10 +34,14 @@ internal sealed class TfvChains(TfvFight fight)
 
     public bool AreUp => chains.Any(chain => chain.IsActive);
 
+    // When the ends of the first chain to break are bound where they stand.
+    public float BindsAt { get; private set; } = float.PositiveInfinity;
+
     public void Play(int time, float icons)
     {
         fight.Clock.Add(icons, () =>
         {
+            BindsAt = float.PositiveInfinity;
             foreach (var (_, member) in fight.Living) member.AttachLockonVfx(LockonId.SearingChains);
         });
         foreach (var support in (PartyRole[])[PartyRole.MainTank, PartyRole.RegenHealer])
@@ -59,6 +64,7 @@ internal sealed class TfvChains(TfvFight fight)
     public void Hear(TetherEnded ended)
     {
         if (!chains.Remove(ended.Tether) || ended.Reason != TetherEndReason.Stretched) return;
+        BindsAt = MathF.Min(BindsAt, fight.Now + BindsAfterBreaking);
         foreach (var end in (SimCharacter?[])[ended.Tether.A, ended.Tether.B])
         {
             if (end is not { } member) continue;

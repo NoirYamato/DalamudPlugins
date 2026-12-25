@@ -258,7 +258,7 @@ internal sealed class TfvHuman
         if (roll.Adds != TfvGriefsPart.Fire) return spot;
         var fires = fight.Combos.Puddles;
         if (Seen < bar + (roll.BladeFirst ? 8.07f : 5.06f) || fires.Count == 0) return ranFrom is null || Seen < bar + 5f ? spot : ranFrom.Value;
-        ranFrom ??= Enumerable.Range(0, 48).Select(i => fires[0] + new Vector2(MathF.Cos(i * MathF.Tau / 48f), MathF.Sin(i * MathF.Tau / 48f)) * 7.2f)
+        ranFrom ??= fires.SelectMany(from => Enumerable.Range(0, 48).Select(i => from + new Vector2(MathF.Cos(i * MathF.Tau / 48f), MathF.Sin(i * MathF.Tau / 48f)) * 7.2f))
             .Where(to => MathF.Abs(to.X) < 19f && MathF.Abs(to.Y) < 14f && fires.All(fire => Vector2.Distance(fire, to) > 6.6f)
                 && (roll.HitsTheMiddle ? MathF.Abs(to.X) > 8.2f : MathF.Abs(to.X) < 4.4f) && TfvPuddle.All.All(pool => Vector2.Distance(pool.At, to) > pool.Radius + 0.5f))
             .Cast<Vector2?>().MinBy(to => Vector2.Distance(to!.Value, Me));

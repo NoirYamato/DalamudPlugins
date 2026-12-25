@@ -10,7 +10,7 @@ namespace AnoMech.Scenarios.Tfv;
 
 public sealed partial class TfvPartyFinderAi
 {
-    private const float ComesUpWithin = 4.5f, KeepsClearOfASin = 6.5f;
+    private const float ComesUpWithin = 4.5f, KeepsClearOfASin = 6.5f, BesideAPool = 0.6f;
     private const float FirstPassIsForcedFrom = 248.2f, SecondPassIsForcedFrom = 271.2f, NaturalPassIsLateAfter = 283f;
     private static readonly Vector2 BesideTheLight = new(3.2f, -6.1f), InFront = new(0f, -5.6f), Behind = new(0f, 2.6f);
 
@@ -52,7 +52,11 @@ public sealed partial class TfvPartyFinderAi
         walker.Go(283.3f, PassesTheSin);
         walker.Go(bar + FreeToWalkAfter, role => ExitOf(roll, bar, role, Northern, Western) * InsideTheGap + Beside(role) * 0.7f);
         walker.Go(bar + OutThroughTheGapAfter, role => ExitOf(roll, bar, role, Northern, Western) * PastTheGap + Beside(role) * 0.7f, sprints: true);
-        walker.Go(bar + 8.6f, role => OnceOutOfTheRing(role, bar, () => FromTheExit(roll, role, ChainSpot(role, 1))), sprints: true);
+        walker.Go(bar + 8.6f, role =>
+        {
+            var next = FromTheExit(roll, role, ChainSpot(role, 1, (one, spot) => FromTheExit(roll, one, spot)));
+            return fight.Now > bar + IciclesAreDownAfter || Passes(At(role), next) > OutOfTheirReach ? next : null;
+        }, sprints: true);
         walker.Go(297.4f, InPairs);
         walker.Go(299f, PassesTheSin);
         walker.Go(305.9f, role => FollowsTheHumansRing(role, role is T or M ? InFront : Behind));
@@ -112,9 +116,16 @@ public sealed partial class TfvPartyFinderAi
         var forced = ForcesThePass(bearer);
         if (!forced && fight.Crime.GoesOff > fight.Now + ComesUpWithin) return null;
         var there = Human == bearer || Human == taker ? At(Human!.Value) : PlaceToPass(bearer, taker, forced);
-        if (role == bearer) return Human == taker ? there + new Vector2(0f, 0.7f) : there + new Vector2(0f, -0.4f);
-        if (role == taker) return Human == bearer ? there + new Vector2(0f, 0.7f) : there + new Vector2(0f, 0.4f);
+        if (role == bearer) return Human == taker ? BesideThePools(role, there + new Vector2(0f, 0.7f)) : there + new Vector2(0f, -0.4f);
+        if (role == taker) return Human == bearer ? BesideThePools(role, there + new Vector2(0f, 0.7f)) : there + new Vector2(0f, 0.4f);
         return ClearOf(there, (there.Y < -1.5f ? Behind : InFront) + Beside(role), role);
+    }
+
+    private Vector2 BesideThePools(PartyRole role, Vector2 spot)
+    {
+        foreach (var pool in TfvPuddle.All.Where(pool => pool.Colour != walker.ColourOf(role) && Vector2.Distance(pool.At, spot) < pool.Radius + BesideAPool))
+            return pool.At + (spot == pool.At ? Vector2.UnitY : Vector2.Normalize(spot - pool.At)) * (pool.Radius + BesideAPool);
+        return spot;
     }
 
     private Vector2 PlaceToPass(PartyRole bearer, PartyRole taker, bool forced)

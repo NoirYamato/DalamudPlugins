@@ -10,7 +10,7 @@ namespace AnoMech.Scenarios.Tfv;
 
 public sealed partial class TfvPartyFinderAi
 {
-    private const float InsideTheGap = 0.4f, PastTheGap = 11.3f, ClearOfTheIcicles = 10.3f, IciclesAreDownAfter = 9.4f;
+    private const float InsideTheGap = 0.4f, PastTheGap = 11.3f, IciclesAreDownAfter = 9.15f, OutOfTheirReach = 10.1f;
     private const float FreeToWalkAfter = 7.05f, OutThroughTheGapAfter = 7.72f, LeavesTogetherAfter = 7.3f, GoesRoundAfter = 9.2f, SettledAfter = 7.72f;
 
     private void WaitsInTheMiddle(float at) => walker.Go(at, Together(Vector2.Zero));
@@ -41,9 +41,6 @@ public sealed partial class TfvPartyFinderAi
         SideOf(role, one => GapsAreNorthAndSouth(roll)
             ? firstToTheNorth(one) ? -Vector2.UnitY : Vector2.UnitY
             : firstToTheWest(one) ? -Vector2.UnitX : Vector2.UnitX, settles: bar + SettledAfter);
-
-    private Vector2? OnceOutOfTheRing(PartyRole role, float bar, Func<Vector2> then) =>
-        fight.Now > bar + IciclesAreDownAfter || At(role).Length() > ClearOfTheIcicles ? then() : null;
 
     private PartyRole? makesRoom;
 
@@ -120,10 +117,13 @@ public sealed partial class TfvPartyFinderAi
 
     private const float ChainsBreakFor = TfvChains.BreaksPast + 1f, OutOfTheMiddle = 3.5f;
 
-    private Vector2 ChainSpot(PartyRole role, int time)
+    private const float CrossesReach = 3.4f, KeepsOffTheMiddle = 8.6f;
+
+    private Vector2 ChainSpot(PartyRole role, int time, Func<PartyRole, Vector2, Vector2>? firstTo = null)
     {
         var planned = state.ChainSpots == TfvChainSpots.Uptime ? UptimeChains : SafetyChains;
         if (Human is not { } human || WhereTheHumanIs is not { } at || at.Length() < OutOfTheMiddle) return planned[role];
+        if (fight.Now >= fight.Chains.BindsAt) return At(role);
         if (fight.Now > dealt.Time)
             dealt = (fight.Now, ((IReadOnlyDictionary<PartyRole, Vector2>[])[UptimeChains, SafetyChains, MirroredUptimeChains, MirroredSafetyChains])
                 .SelectMany(layout => layout.SelectMany(taken => Dealt(layout, human, taken.Key).Select(spots => (Spots: spots, Cost: CostOf(spots, layout, taken.Key)))))
@@ -133,10 +133,25 @@ public sealed partial class TfvPartyFinderAi
         float CostOf(IReadOnlyDictionary<PartyRole, Vector2> spots, IReadOnlyDictionary<PartyRole, Vector2> layout, PartyRole taken) =>
             OffTheHumansWay(spots[human]) - (layout == planned ? taken == human ? 1.2f : 0.6f : 0f) - (Same(spots, dealt.Spots) ? 0.6f : 0f)
             + 100f * new[] { T, H }.Count(support => Vector2.Distance(spots[support], spots[fight.Chains.ChainedTo(time, support)]) < ChainsBreakFor)
-            + 0.1f * spots.Where(spot => spot.Key != human).Max(spot => Vector2.Distance(spot.Value, At(spot.Key)));
+            + 0.1f * spots.Where(spot => spot.Key != human).Max(spot => Vector2.Distance(spot.Value, At(spot.Key)))
+            + 20f * CrossedAsTheyAreBound(spots, human) + (firstTo is null ? 0f : 50f * spots.Count(spot => spot.Key != human && Passes(At(spot.Key), firstTo(spot.Key, spot.Value)) < KeepsOffTheMiddle));
 
         static bool Same(IReadOnlyDictionary<PartyRole, Vector2> one, IReadOnlyDictionary<PartyRole, Vector2> other) =>
             other.Count > 0 && one.All(spot => other[spot.Key] == spot.Value);
+    }
+
+    private int CrossedAsTheyAreBound(IReadOnlyDictionary<PartyRole, Vector2> spots, PartyRole human)
+    {
+        var far = MathF.Max(0f, fight.Chains.BindsAt - fight.Now) * AiManager.SprintSpeed;
+        if (far > 100f) return 0;
+        var bound = spots.Select(spot => spot.Key == human || Vector2.Distance(At(spot.Key), spot.Value) <= far ? spot.Value : At(spot.Key) + Vector2.Normalize(spot.Value - At(spot.Key)) * far).ToList();
+        return bound.SelectMany((one, i) => bound.Skip(i + 1).Where(other => MathF.Abs(one.X - other.X) < CrossesReach || MathF.Abs(one.Y - other.Y) < CrossesReach)).Count();
+    }
+
+    private static float Passes(Vector2 from, Vector2 to)
+    {
+        var way = to - from;
+        return way.LengthSquared() < 0.01f ? from.Length() : (from + way * Math.Clamp(-Vector2.Dot(from, way) / way.LengthSquared(), 0f, 1f)).Length();
     }
 
     private (float Time, IReadOnlyDictionary<PartyRole, Vector2> Spots) dealt = (float.NegativeInfinity, new Dictionary<PartyRole, Vector2>());
