@@ -98,7 +98,7 @@ public sealed partial class UwuP4UltimaScenario : IScenario, IStartsFromAPart
             world.Events.Add(0f, () => new FightSoFar(world, new PhaseBefore(BNpcBaseId.Garuda) { Leaving = Leaving.Stays }, new PhaseBefore { Again = ifrit })
                 .Show([ultima, titan], spent: [titan]));
         world.Events.Add(0f, GiveThermalLow);
-        if (parts.First != UwuP4Part.BeyondLimits) world.Events.Add(0f, () => world.SwitchBgm(UltimasTrack));
+        TheArena();
         if (selectedAi is { } idx && idx < AiStrats.Count)
             ((IScenarioAi<UwuP4UltimaState>)AiStrats[idx]).Run(state, world);
 
@@ -108,8 +108,6 @@ public sealed partial class UwuP4UltimaScenario : IScenario, IStartsFromAPart
         if (parts.Plays(UwuP4Part.Suppression)) Suppression(parts.Start(UwuP4Part.Suppression));
         if (parts.Plays(UwuP4Part.AethericBoom)) AethericBoom(parts.Start(UwuP4Part.AethericBoom));
     }
-
-    public const ushort UltimasTrack = 547;
 
     public void OnStatusLost(StatusLost lost)
     {
