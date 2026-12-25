@@ -1567,20 +1567,25 @@ the snakes alone. Party-only, no solo or multiplayer; the enrage isn't played.
   south over the other two, 20 y each. Four crystals burn the row or column they lie along where the winds leave them, so what
   lies in a wind has to be read a move ahead. Both supports are in bubbles and go with the winds and both DPS are bound, or the
   other way round, and the last round is always the opposite of the first, its Hydro too. Four layouts of crystals for either pair
-  of quarters.
+  of quarters. Every crystal lying across faces west but one, at (-5, 15) in the last layout with the north-west's wind first, which
+  faces east in every clear that had it.
 - Blowing Bubbles (`AaiBlownBubbles`): sixteen bubbles cross the floor, four from each wall, in one of two patterns that mirror
   each other, while six puddles go down where each stood and a stack and a spread go off among them, in either order. Each strat
   walks steps worked out for the rows as measured. EU's is the "constant flex": the DPS alone change sides, whichever comes first,
   and stack with the other support, tank with melee and healer with ranged. NA's tank and melee go round one way and its ranged
   and healer the other, and tank stacks with ranged and healer with melee.
-- A bubble that touches a player holds it for a second and carries it past the wall, which kills. How near a touch is and what it
-  does are UNVERIFIED: no player in the clears came nearer to one than 3.2 y. Its hold ends with the carry, so with God mode on
-  whoever it took can walk back in.
-- Strewn Bubbles and Twintides, twice: four rows go off and then the other four, under a near and a far tide in either order. The
-  bots stand north and south on the line down the middle, a step to its clear side. The last tides come the other way round from
-  the first unless picked: UNVERIFIED, seen so in the four clears that showed both.
-- The snakes (`AaiSnakes`): two of the four in bubbles and two players too. A snake lashes at the nearest: one in a bubble kills
-  who is in one too, one on the floor who isn't, so each player takes a snake of the other kind. EU's take their turns clockwise
+- A bubble that touches a player holds it for a second and carries it past the wall, which kills. What it does is UNVERIFIED, and
+  so is how near a touch is, 3.5 y here: in sixteen clears players stood that far off a blown bubble and further without being
+  taken and none nearer, and the free bubble took its rider from 3.47 y. Its hold ends with the carry, so with God mode on whoever
+  it took can walk back in.
+- Strewn Bubbles and Twintides, twice: four rows go off and then the other four, under a near and a far tide in either order, and
+  every row lies there for 10.7 s first, so all eight are down before any goes off. The bots stand north and south on the line down
+  the middle, a step to its clear side. The last tides come the other way round from the first unless picked: UNVERIFIED, seen so
+  in the four clears that showed both.
+- The snakes (`AaiSnakes`): two of the four in bubbles and two players too. A snake turns to the nearest as its bar starts and
+  lashes that way, its bar on itself: one in a bubble kills who is in one too, one on the floor who isn't, so each player takes a
+  snake of the other kind. The logs name a player as the target of these bars, as they do for others whose packet names the caster.
+  EU's take their turns clockwise
   from north in the order tank, healer, melee, ranged; NA's tank and ranged go clockwise from north, healer and melee the other
   way round from the west, tank and melee changing when tank and ranged share a debuff. Before it they spread clockwise of their
   snake, and look at the player from 170 to 175: one who goes counter-clockwise of its own, as a quarter of the parties did, takes
@@ -1588,7 +1593,8 @@ the snakes alone. Party-only, no solo or multiplayer; the enrage isn't played.
 - Angry Seas: everyone within 5 y of the line down the middle dies and the rest are thrown 12 y off it. With the stack first the
   pairs stay by the line on their knockback immunity, with the spread first they let it throw them.
 - Fluke Typhoon (`AaiOrbs`): two orbs of four cross the room on the wind, and so does whoever steps into the free bubble, to the
-  tower nobody walks to. The ranged rides from the east and the healer from the west. A bubble nobody took goes as the nets do
+  tower nobody walks to. The towers show with the bubbles on the orbs (UNVERIFIED). The ranged rides from the east and the healer
+  from the west. A bubble nobody took goes as the nets do
   (UNVERIFIED when: it was ridden in every clear).
 - He waits 1.1 s before he runs at the tank, glides to the middle at 21.61 facing the way he goes, and stands there from then on,
   turning with the tank. His swings are one clear's whole chain, on the fight's clock by the casts around each: medians over
@@ -1611,7 +1617,7 @@ the snakes alone. Party-only, no solo or multiplayer; the enrage isn't played.
   half a second late. `HumanSeeds` (6) asks for more. Gate buckets `aai-ketuduke-human`, `aai` and `catalog-aai`.
 - In-game checks owed: the room and its music, that a bound or bubbled player really can't move and can again after, the winds'
   signs, the crystals and the orbs landing, riding and bursting, the blowers and their bubbles, the rows, the snakes and which are
-  in bubbles, the free bubble's ride, the towers' places and looks, his tides, and the statuses' icons.
+  in bubbles, the free bubble's ride, the towers' looks, his tides, and the statuses' icons.
 
 ## AAI Lala
 `Scenarios/Aai/Lala/`, "Lala", in `AaiZone.LalasRoom` (territory 1180, floor height -300, 40 by 40 in 25 tiles; seen to open in
@@ -1627,10 +1633,13 @@ turned blue where the golems burn the first row. Party-only, no solo or multipla
 - The signs besides: a stack marker on both 5.1 s ahead of each pair of stacks, one on all at Arcane Point and at Explosive
   Theorem, one on the tank at Strategic Strike, tethers to her through Targeted Light, and a mark over each player after each
   Radiance and Targeted Light for whether its Unseen side took it.
-- An Unseen side has to face the orb, or the middle at Targeted Light, within 45 degrees. The other three take a Damage Down.
+- An Unseen side has to face the orb, or the middle at Targeted Light, within 45 degrees. The other three take a Damage Down. The
+  status's param (663 to 666) draws the side on the player.
 - To the middle she stands 0.4 s, runs there in 0.55 s facing the way she runs, and turns north 2.1 s on.
 - Runs of pulses go tile by tile, two at a time (`AaiLalaRuns`): an Arcane Array's never touch the middle line, and the orbs
-  and cubes on their tiles go off 0.17 s after the pulse that reaches them.
+  and cubes on their tiles go off 0.17 s after the pulse that reaches them. A bright arrow lies where a run starts and a dim one
+  wherever it turns, each the way of the next tile: two and four at an array, two and one at Arcane Plot (the dim ones at Spatial
+  Tactics are UNVERIFIED).
 - Planar Tactics: mines on eight of the nine inner tiles, 1, 2, 2 and 3 to set off by the march, 24 y in 6 s. One too many goes
   off as a Massive Explosion on its tile and wipes, and so does a stack left when its holder goes down. Everyone marches at one
   speed, since the order the mines go in hangs on it: the human's client, which walks a forced approach at 6 y/s, follows a
@@ -1648,11 +1657,12 @@ turned blue where the golems burn the first row. Party-only, no solo or multipla
   tiles it stands on at Symmetric Surge (its partner takes the other of that half); which side of the tile it drops its circle
   on, which its partner copies; and where it stands for the last stack, where its partner comes to it.
 - UNVERIFIED besides what the code marks: that the duty's track starts with the pull; the tiles' slots (13 to 37, row by row
-  from the north-west), the edge's (38, shown at 11.2, at once in a later start) and all their beats; when the arrows, orbs,
-  cubes and golems come and go; when the tethers go; how rarely the last orb goes off a beat early (1 in 12) and that either
-  run has it as often; that the layouts seen are all there are; that a mine going down, Aero II, Telluric Theorem and a Spatial
-  hit too many are lived through; that Alpha running out with a stack left wipes, and which explosion a stack of Beta left
-  brings; that the edge kills; and that she says nothing (no line is known).
+  from the north-west), the edge's (38, shown at 11.2, at once in a later start) and all their beats; when the orbs, cubes and
+  golems come (the arrows' time is known, and the first two are taken to come with them) and when any of the four goes; when the
+  tethers go; how rarely the last orb goes off a beat early (1 in 12) and that either run has it as often; that the layouts seen
+  are all there are; that a mine going down, Aero II, Telluric Theorem and a Spatial hit too many are lived through; that Alpha
+  running out with a stack left wipes, and which explosion a stack of Beta left brings; that the edge kills; and that she says
+  nothing (no line is known).
 - Tests: `AaiLalaScenarioTests` (every cast, status and head marker at its time, each later start against the whole fight, one
   mistake at a time), `AaiLalaStateTests`, `AaiLalaPartyFinderAiTests` (each strat's tiles, and the bots beside a player who
   takes another's, its circle's other side or the mirrored routes) and the human suite `AaiLalaPartyFinderHumanTests` on
@@ -1677,20 +1687,26 @@ arm each player goes to at the last dartboard. Party-only, no solo or multiplaye
   next Trapshooting a stack and the one after it a spread, a last the other way round. The other one's number, less one, is the
   slice Trigger Happy leaves blank. The two Trapshootings look the same, so the rounds are all there is to go by. A start between
   a reload and what it was read for says the misloads in chat (`TellTheMisloads`).
-- Bombs (`AaiBombs`): one in the middle and five round it in two linked threes, one of which burns. At the first dartboard the
-  outer ones turn three or four places on. At the first presents the middle one always burns, and two of its ten pairs never do.
+- Bombs (`AaiBombs`): one in the middle and five round it in two linked threes, one of which goes off. A single bomb of that three
+  glows, 17.4 s before they go off at every set, and the links, up from 3.8 s after the bar, tell the other two; both threes' links
+  look alike. At the first dartboard the outer ones turn three or four places on, each drawn by a helper of its own that stands
+  where it goes, five helpers a step, and slide there facing south all along. At the first presents the middle one always goes off,
+  and two of its ten pairs never do.
 - The dartboard (`AaiDartboard`): two rings of twelve cells in three colours, the inner one a cell on from the outer. Two darts on
-  one colour kill everyone on it, as does one on the colour the homing pattern is on. A dart that is right is a small hit on
-  whoever stands on its colour. One whose holder went down lands where it lies and counts with the others.
+  one colour kill everyone on it, as does one on the colour the homing pattern is on (that it takes those on the colour alone is
+  UNVERIFIED). Two casts from the middle land them all: 35185, a small hit on everybody, and 36035, which goes out every time and
+  hits nobody where no dart is wrong. A dart whose holder went down lands where it lies and counts with the others.
 - At the first presents a missile and a claw each go after their player at 2.1 y a second from 194.65 and kill that player alone
   on touch, 2 y off, until a second after the rings. The two with a missile are chained, and a chain breaks once they are 34 y
-  further apart than they were as it came on. One still whole as the fireworks go off, 5.1 s after it came on, kills both; its
-  icon counts down from 15 s and says nothing of that. The chained ones' circles reach 20 y, and the stack beside them is the
-  other two's. A bot with a claw goes 17 degrees along the wall away from it once the rings are over.
+  further apart than they were as it came on. One still whole as the fireworks go off, 5.1 s after it came on, kills both with a
+  hit of its own (36033); its icon counts down from 15 s and says nothing of that. The chained ones' circles reach 20 y, and the
+  stack beside them is the other two's. A bot with a claw goes 17 degrees along the wall away from it once the rings are over.
 - The fire arms (`AaiArms`) turn ten degrees at a time from 8 y out to the wall. The bots go behind the arm between the two
   allowed colours, the pair by the wall close to its line, and a chained one that has to pass an arm goes round inside it. The
   first and the fourth slice either way are of one colour, so a dart on the chain and one on the pair have to go to different
   sides.
+- The staffs turn to one and the same player as their bars start (the healer here, UNVERIFIED), and the ball of fire the way she
+  faces.
 - The needles and the balloons' bursts are harmless: everybody stands in the blank slice under its knockback immunity.
 - A forced march (`Core/Game/ForcedMarch.cs`) is 12 y in 2 s by the way the player faces. At the last presents two march at 306.53
   and two at 317.55, each pair one way; the bots end theirs where the rings and the bombs leave room.
@@ -1710,13 +1726,14 @@ arm each player goes to at the last dartboard. Party-only, no solo or multiplaye
   One chained to the player waits in the middle at the last dartboard until the player has gone 3 y out to one side, or till
   236.8.
 - A stack on the first dartboard gathers in the middle, where three slices beside each other are three colours, unless the middle
-  bomb burns, and then on a line between two bombs. Once the bombs are spent each dart takes the nearest cell of its colour to
+  bomb goes off, and then on a line between two bombs. Once the bombs are spent each dart takes the nearest cell of its colour to
   where the player stands.
 - At both fireworks the bot that shares the pair's stack with the player comes within its reach: along the wall at the presents,
   and as far out and as near the arm's line as the player at the last dartboard. Its own dart keeps it on the colour the other
   dart leaves. With the player more than 1.6 y over on the other side it goes there too, and the chained dart lands nine degrees
   short of its end instead, on the next colour. A chained bot with the other dart does the same whichever colour the player's is
   on.
+- Nothing says what shows the two balloons: the sim lays out her cushion from the island's story route in their place.
 - UNVERIFIED besides what the code marks: that the EU sheet's silence at the first dartboard means NA's colours, that the threes
   of bombs seen at the presents are all there are, and that she says nothing (no line is known).
 - Tests: `AaiStaticeScenarioTests` (every cast and status at its time for both strats, each later start against the whole fight,
@@ -1728,7 +1745,7 @@ arm each player goes to at the last dartboard. Party-only, no solo or multiplaye
   and arm). It works out what is clear with geometry of its own. `HumanSeeds` (6) asks for more. Gate buckets `aai-statice-human`,
   `aai` and `catalog-aai`.
 - In-game checks owed: the room and its music, the rounds and the misloads on her gun, the numbers over the slices, the bombs,
-  their links and which three burn, how they turn, the dartboard's colours, the homing pattern and the darts, the balloons and the
+  their links and the one that glows, how they turn, the dartboard's colours, the homing pattern and the darts, the balloons and the
   needles, the presents, who chases whom, the staffs, the chains, the ball of fire's arrow and the arms, the marches and the
   statuses' icons.
 
@@ -1962,6 +1979,9 @@ it before (`SimNpc.PacketSpawnPending`; `FakeBattleCharas.PacketSpawnFrames` mod
   `Warps.OnceThere`, or give it in the spawn itself.
 - Left dropped: the warp in of TOP P5 Delta's arm units (upstream's; they are spawned visible) and timeline 449 on UWU
   P3's four helpers (0.09 s after their spawn, as the logs have it, UNVERIFIED that it draws anything).
+- `SentBeforeItLandsTests` plays every four-player fight, from the pull and from each later start, with spawns landing late and
+  fails on anything sent to an actor too early, a cast's bar too. It doesn't see an instant cast, or a tether sent to an actor that
+  is there and ends on one that isn't.
 
 ## TOP P1
 `Scenarios/Top/P1Omega/`, "Omega", in NoirMech's `TopZone.P1` phase (weather 77 UNVERIFIED, BGM 962), first under TOP:

@@ -29,6 +29,7 @@ public sealed partial class AaiStaticeScenario : IScenario, IStartsFromAPart
     public IReadOnlyList<IScenarioAi> AiStrats => [new AaiStaticePartyFinderEuAi(), new AaiStaticePartyFinderNaAi()];
 
     private static readonly PartyRole[] TheTankFirst = [PartyRole.MainTank, PartyRole.MeleeDpsA, PartyRole.PhysRangedDps, PartyRole.RegenHealer];
+    private static readonly PartyRole[] TheHealerFirst = [PartyRole.RegenHealer, PartyRole.PhysRangedDps, PartyRole.MeleeDpsA, PartyRole.MainTank];
 
     private const float RunsAt = 8f;
     private const float BarsHoldHer = 1.1f;
@@ -258,10 +259,12 @@ public sealed partial class AaiStaticeScenario : IScenario, IStartsFromAPart
 
     // -- Ring a Ring o' Explosions --
 
-    // UNVERIFIED: every one of them, and that the links stay until the bombs go off or first turn.
-    private const float FromTheRingToItsBombs = 3.4f, FromTheRingToItsLinks = 4.6f;
+    // Its links are up well before one bomb of the two middle rings glows. UNVERIFIED: when the bombs and the links come, and that the
+    // links stay until the bombs go off or first turn.
+    private const float FromTheRingToItsBombs = 3.4f, FromTheRingToItsLinks = 3.8f;
+    private const float TheFuseBurnsFor = 17.4f;
     private const byte FuseSlot = 0, FuseBurns = 1;
-    private const float BombsMoveAt = 20f;
+    private const float ABombSlidesFor = 0.9f;
     private const float FromTheBarToTheBurst = 1.5f;
 
     private void RingARingOExplosions(AaiBombs lit, float bar, float burst, IReadOnlyList<float>? turns = null)
@@ -273,10 +276,10 @@ public sealed partial class AaiStaticeScenario : IScenario, IStartsFromAPart
             Bring(BNpcBaseId.Bomb, BNpcNameId.Bomb, new Placement(AaiBombs.Spot(bomb).OnTheFloor(), Geometry.South)))));
         clock.Add(bar + FromTheRingToItsLinks, () =>
         {
-            links.AddRange(Link(lit.Lit, TetherId.LitBombs));
-            links.AddRange(Link(lit.Unlit, TetherId.Bombs));
-            foreach (var bomb in lit.Lit) bombs[bomb]?.SetAnimationState(FuseSlot, FuseBurns);
+            links.AddRange(Link(lit.Lit));
+            links.AddRange(Link(lit.Unlit));
         });
+        clock.Add(burst + FromTheBarToTheBurst - TheFuseBurnsFor, () => bombs[lit.Glows]?.SetAnimationState(FuseSlot, FuseBurns));
         var steps = turns is null ? 0 : state.RingSteps;
         for (var step = 1; step <= steps; step++)
         {
@@ -286,8 +289,12 @@ public sealed partial class AaiStaticeScenario : IScenario, IStartsFromAPart
                 Unlink();
                 for (var bomb = AaiBombs.North; bomb < bombs.Count; bomb++)
                 {
-                    bombs[bomb]?.Cast(ActionId.BombMovesOn, animationLock: 0f);
-                    bombs[bomb]?.MoveTo(AaiBombs.Spot(bomb, on).OnTheFloor(), BombsMoveAt);
+                    if (bombs[bomb] is not { } slides) continue;
+                    var next = AaiBombs.Spot(bomb, on);
+                    statice?.CastFromHelper(ActionId.BombMovesOn, slides, at: new Placement(next.OnTheFloor(), Geometry.South));
+                    // A push, since a bomb keeps facing south.
+                    var way = next - slides.Position.Flat();
+                    slides.Push(MathF.Atan2(way.X, way.Y), way.Length(), ABombSlidesFor);
                 }
             });
         }
@@ -298,8 +305,8 @@ public sealed partial class AaiStaticeScenario : IScenario, IStartsFromAPart
         clock.Add(burst + FromTheBarToTheBurst, Unlink);
         clock.Add(burst + FromTheBarToTheBurst + GoesAfter, () => bombs.ForEach(bomb => bomb?.FadeOut()));
 
-        IEnumerable<SimTether> Link(IReadOnlyList<int> three, ushort tether) =>
-            three.Select((bomb, which) => world.Tether(bombs[bomb], bombs[three[(which + 1) % three.Count]], tether)).ToList();
+        IEnumerable<SimTether> Link(IReadOnlyList<int> three) =>
+            three.Select((bomb, which) => world.Tether(bombs[bomb], bombs[three[(which + 1) % three.Count]], TetherId.Bombs)).ToList();
 
         void Unlink()
         {

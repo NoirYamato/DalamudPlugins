@@ -5,9 +5,12 @@ using static AnoMech.Scenarios.Aai.Statice.AaiStaticeConstants;
 
 namespace AnoMech.Scenarios.Aai.Statice;
 
-// One Ring a Ring o' Explosions: a bomb in the middle and five round it, linked in two threes of which one burns.
+// One Ring a Ring o' Explosions: a bomb in the middle and five round it, linked in two threes, of which the three `Lit` go off.
 public sealed record AaiBombs(IReadOnlyList<int> Lit)
 {
+    // The only one of the three that shows it. The links tell the other two.
+    public int Glows { get; init; } = Lit[0];
+
     public const int Middle = 0, North = 1;
     public const int Outer = 5;
 
@@ -25,6 +28,6 @@ public sealed record AaiBombs(IReadOnlyList<int> Lit)
 
     public IReadOnlyList<Vector2> LitSpots(int steps = 0) => Lit.Select(bomb => Spot(bomb, steps)).ToList();
 
-    // Whether the two of the ring that burn stand beside each other.
+    // Whether the two of the ring that go off stand beside each other.
     public bool OuterTwoAreNeighbours => Lit.Where(bomb => bomb != Middle).ToList() is [var one, var other] && (other - one) is 1 or Outer - 1;
 }

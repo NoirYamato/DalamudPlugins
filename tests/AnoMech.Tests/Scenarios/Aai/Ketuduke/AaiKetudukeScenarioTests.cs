@@ -238,17 +238,20 @@ public class AaiKetudukeScenarioTests
         });
     }
 
-    // Each tower comes up at its own place and goes with its burst.
-    [Test]
-    public void TheArenaShowsTheFourTowers()
+    // The orbs leave a tower between them and three on the other side. Each comes up at its own place and goes with its burst. The west's
+    // are 0 to 2 and the east's 3 to 5, either from the north.
+    [TestCase(AaiSide.East, "0", "1", "2", "4")]
+    [TestCase(AaiSide.West, "1", "3", "4", "5")]
+    public void TheArenaShowsTheFourTowers(AaiSide side, params string[] slots)
     {
-        var run = Play(null, Random.Shared.Next(), Rolled);
-        var shown = run.Rows.Where(r => r["kind"] == "map_effect" && Time(r) > 1f).Select(r => (Slot: r["id"], At: Time(r), Flags: Convert.ToUInt32(r["detail"].Split("flags=0x")[1], 16))).ToList();
-        var slots = new Vector2[] { new(14f, 0f), new(-14f, 0f), new(-10f, 15f), new(-10f, -15f) }.Select(tower => $"{Array.IndexOf(Geometry.Towers, tower)}").Order().ToList();
+        var starts = AaiKetudukeParts.FightClock(AaiKetudukePart.FlukeTyphoon);
+        var run = Play(AaiKetudukePart.FlukeTyphoon, Random.Shared.Next(), o => o.Orbs = side, stopAt: 241f - starts);
+        var shown = run.Rows.Where(r => r["kind"] == "map_effect" && Time(r) > 1f)
+            .Select(r => (Slot: r["id"], At: Time(r) + starts, Flags: Convert.ToUInt32(r["detail"].Split("flags=0x")[1], 16))).ToList();
 
         Assert.Multiple(() =>
         {
-            foreach (var (flags, at) in new[] { (MapEffect.TowerAppears, 229.5f), (MapEffect.TowerGoes, 239.53f) })
+            foreach (var (flags, at) in new[] { (MapEffect.TowerAppears, 223.84f), (MapEffect.TowerGoes, 239.53f) })
             {
                 var these = shown.Where(row => row.Flags == flags).ToList();
                 Assert.That(these.Select(row => row.Slot).Order(), Is.EqualTo(slots));
@@ -257,7 +260,55 @@ public class AaiKetudukeScenarioTests
         });
     }
 
-    // Sixteen blowers, and eight rows of bubbles, four at a time.
+    // Over each quarter a wind blows from, whether it is the first or the second. The client drops a marker sent before it has the actor.
+    [Test]
+    public void EachWindShowsItsNumber()
+    {
+        AaiKetudukeState? state = null;
+        Dictionary<string, Vector2> stands = [];
+        var run = Play(null, Random.Shared.Next(), stopAt: 53f, spawnFrames: (2, 6), probe: p =>
+        {
+            state ??= State(p);
+            foreach (var sign in p.World.Children.OfType<SimEnemy>().Where(enemy => enemy.BNpcBaseId == BNpcBaseId.WindsNumber)) stands[$"{(ulong)sign.GameObjectId:X8}"] = sign.Position.Flat();
+        });
+        var shown = run.Rows.Where(r => r["kind"] == "ac" && r["id"] == "0x22" && stands.ContainsKey(r["actor"])).ToList();
+        List<Vector2> Under(uint number) => shown.Where(r => Convert.ToUInt32(r["p"].Split(',')[0], 16) == number).Select(r => stands[r["actor"]]).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(shown.Select(Time), Has.All.EqualTo(51.80f).Within(0.07f));
+            Assert.That(Under(LockonId.FirstWind), Is.EquivalentTo(state!.FirstGale.MiddlesOf(state.FirstGale.FirstWind)));
+            Assert.That(Under(LockonId.SecondWind), Is.EquivalentTo(state.FirstGale.MiddlesOf(state.FirstGale.SecondWind)));
+        });
+    }
+
+    // The four snakes come after his roar. Each bar is on the snake itself, turned to whoever is nearest it, and so is what comes out of a
+    // bubble, from a helper where the snake stands.
+    [Test]
+    public void TheSnakesLashTheWayOfWhoeverIsNearest()
+    {
+        List<string> wrong = [];
+        var run = Play(AaiKetudukePart.Snakes, Random.Shared.Next(), stopAt: 186.2f - AaiKetudukeParts.FightClock(AaiKetudukePart.Snakes), probe: p =>
+        {
+            if (!p.Crossed(182.55f - AaiKetudukeParts.FightClock(AaiKetudukePart.Snakes))) return;
+            foreach (var snake in p.World.Children.OfType<SimEnemy>().Where(enemy => enemy.BNpcBaseId == BNpcBaseId.Snake))
+            {
+                var nearest = All.Select(role => At(p, role)).MinBy(at => Vector2.Distance(at, snake.Position.Flat())) - snake.Position.Flat();
+                if (Vector2.Dot(Vector2.Normalize(nearest), new(MathF.Sin(snake.Rotation), MathF.Cos(snake.Rotation))) < 0.99f) wrong.Add($"{snake.Position.Flat()} faces {snake.Rotation}");
+            }
+        });
+        var lashes = run.Rows.Where(r => r["kind"] == "cast" && r["id"] is var id && new[] { ActionId.SnakesOwnBar, ActionId.LashingsInTheAir, ActionId.LashingsOnTheFloor }.Any(lash => id == $"{lash}")).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(wrong, Is.Empty);
+            Assert.That(Times(run, "spawn", BNpcBaseId.Snake).Select(at => at + AaiKetudukeParts.FightClock(AaiKetudukePart.Snakes)), Is.EqualTo(Times(4, 151.15f)).Within(0.07f));
+            Assert.That(lashes, Has.Count.EqualTo(6));
+            Assert.That(lashes.Select(r => r["target"]), Is.EqualTo(lashes.Select(r => r["actor"])));
+        });
+    }
+
+    // Sixteen blowers, and eight rows of bubbles: all eight lie there before the first four go off.
     [Test]
     public void TheBubblesOnTheFloorShow()
     {
@@ -266,7 +317,7 @@ public class AaiKetudukeScenarioTests
 
         Assert.That(shown.Where(row => row.Item1 == $"{EObjId.BubbleBlower}").Select(row => row.Item2), Is.EqualTo(Times(16, 84.9f)).Within(0.07f));
         Assert.That(shown.Where(row => row.Item1 == $"{EObjId.StrewnBubbles}").Select(row => row.Item2),
-            Is.EqualTo([.. Times(4, 119.05f), .. Times(4, 131.06f), .. Times(4, 300.11f), .. Times(4, 312.12f)]).Within(0.07f));
+            Is.EqualTo([.. Times(4, 120.36f), .. Times(4, 123.40f), .. Times(4, 301.42f), .. Times(4, 304.46f)]).Within(0.07f));
     }
 
     // Only while the tank is in his reach.
@@ -611,7 +662,8 @@ public class AaiKetudukeScenarioTests
     internal sealed record Played(IReadOnlyList<Dictionary<string, string>> Rows, Dictionary<string, PartyRole> Seats, IReadOnlyList<string> Failures);
 
     internal static Played Play(AaiKetudukePart? part, int seed, Action<AaiKetudukeStateOverrides>? set = null, PartyRole? player = null,
-        IReadOnlyList<Takeover>? takeovers = null, float? stopAt = null, Action<ScenarioProbe>? probe = null, bool passes = true, int strat = 0)
+        IReadOnlyList<Takeover>? takeovers = null, float? stopAt = null, Action<ScenarioProbe>? probe = null, bool passes = true, int strat = 0,
+        (int Min, int Max) spawnFrames = default)
     {
         SimTimeline? timeline = null;
         var seats = new Dictionary<string, PartyRole>();
@@ -621,6 +673,7 @@ public class AaiKetudukeScenarioTests
             PlayerRole = player,
             Takeovers = takeovers ?? [],
             StopAt = stopAt,
+            SpawnFrames = spawnFrames,
             GodMode = !passes,
             Overrides = overrides =>
             {

@@ -88,7 +88,7 @@ public sealed partial class AaiStaticeScenario
     private static readonly Vector2[] StaffSpots = [Geometry.At(0f, Geometry.StaffsStandOut), Geometry.At(90f, Geometry.StaffsStandOut),
         Geometry.At(180f, Geometry.StaffsStandOut), Geometry.At(270f, Geometry.StaffsStandOut)];
 
-    private const float FromTheBarToThePresents = 3.1f;
+    private const float FromTheBarToThePresents = 3.95f;
     private const float FromTheBarToTheRings = 11f;
     private const float ChasesAt = 2.1f, Touches = 2f, LooksAtItsPlayerEvery = 0.1f;
     // UNVERIFIED: how long after the rings a missile and a claw still go after their players.
@@ -99,7 +99,16 @@ public sealed partial class AaiStaticeScenario
         var staffs = new List<SimEnemy?>();
         Bar(bar, ActionId.PresentBox);
         clock.Add(bar + FromTheBarToThePresents, () => staffs.AddRange(StaffSpots.Select(spot => Bring(BNpcBaseId.Staff, BNpcNameId.Staff, new Placement(spot.OnTheFloor(), Geometry.South)))));
-        clock.Add(rings, () => staffs.ForEach(staff => staff?.Cast(AaiStaticeActions.FaerieRing)));
+        clock.Add(rings, () =>
+        {
+            // UNVERIFIED: that it is the healer all four turn to.
+            var facing = world.Party.FirstLiving(TheHealerFirst);
+            foreach (var staff in staffs)
+            {
+                staff?.Face(facing);
+                staff?.Cast(AaiStaticeActions.FaerieRing);
+            }
+        });
         clock.Add(rings + FromTheBarToTheRings + GoesAfter, () => staffs.ForEach(staff => staff?.FadeOut()));
         if (!chasers) return;
         foreach (var chase in state.Chases) ChaseAPlayer(chase, bar + FromTheBarToThePresents, tethers, setOff, until: rings + FromTheBarToTheRings + ChasesOnAfterTheRings);
@@ -170,20 +179,14 @@ public sealed partial class AaiStaticeScenario
             if (world.Party.Living(pairOn) is { } marked) statice?.CastFromHelper(AaiStaticeActions.FireworksPair, marked);
             foreach (var role in chained)
                 if (world.Party.Living(role) is { } holder) statice?.CastFromHelper(AaiStaticeActions.FireworksSpread, holder);
-            if (chain is { IsActive: true }) PunishAnUnbrokenChain(chain);
+            if (chain is not { IsActive: true }) return;
+            statice?.CastFromHelper(AaiStaticeActions.BurningChains);
+            world.Events.Add(AaiStaticeActions.BurningChains.Timing.ImpactDelay, chain.Despawn);
         });
 
         void MarkThem(uint lockon)
         {
             foreach (var role in chained) world.Party.Living(role)?.AttachLockonVfx(lockon);
         }
-    }
-
-    private static void PunishAnUnbrokenChain(SimTether chain)
-    {
-        SimCharacter?[] holders = [chain.A, chain.B];
-        chain.Despawn();
-        foreach (var holder in holders)
-            holder?.DieOfStatus(StatusId.BurningChains, "Burning Chains have to be broken before the fireworks go off; the two start together and run apart to opposite walls");
     }
 }

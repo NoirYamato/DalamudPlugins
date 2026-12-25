@@ -75,7 +75,11 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
 
     public void ReceiveActorCast(ActorCastData cast)
     {
-        if (Actor is not { } a) return;
+        if (Actor is not { } a)
+        {
+            owner.Drop(slot, $"cast {cast.ActionId}");
+            return;
+        }
         Record("cast", cast.ActionId.ToString(), ActionName(cast.ActionId), Id(cast.Target), cast.Position, cast.Rotation,
             $"cast={SimTimeline.F(cast.CastTime)}s interruptible={(cast.Interruptible ? 1 : 0)} rel_rot={SimTimeline.F(float.Ieee754Remainder(cast.Rotation - a.Rotation, MathF.Tau))}",
             extra: new Dictionary<string, string>
@@ -250,7 +254,11 @@ internal sealed class FakeBattleChara(FakeBattleCharas owner, int slot) : IBattl
     private void Record(string kind, string id = "", string name = "", uint target = 0, Vector3? position = null, float? rotation = null,
         string detail = "", string p = "", IReadOnlyDictionary<string, string>? extra = null)
     {
-        if (Actor is not { } a) return;
+        if (Actor is not { } a)
+        {
+            owner.Drop(slot, $"{kind} {id} {p}".TrimEnd());
+            return;
+        }
         owner.Timeline.Add(kind, a.EntityId, a.Name, id, name, target, target == 0 ? "" : owner.Find(target)?.Name ?? "",
             position, rotation, detail, p, extra);
     }

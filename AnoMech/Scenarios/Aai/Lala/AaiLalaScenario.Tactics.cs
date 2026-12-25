@@ -91,15 +91,15 @@ public sealed partial class AaiLalaScenario
             if (world.Party.Living(role) is { } member) lala?.CastFromHelper(AaiLalaActions.SymmetricSurge, member);
     }
 
-    private void SpatialTactics(float bar, float statuses, float array, float shows, float pulses)
+    private void SpatialTactics(float bar, float statuses, float array, float pulses)
     {
         Bar(bar, ActionId.SpatialTactics);
         clock.Add(statuses, () => EachLiving(state.Hits, (member, hits) => member.AddStatus(StatusId.SuppressorBeta, BetaLasts, statusParam: (ushort)(hits + 1))));
         Bar(array, ActionId.SpatialArray);
-        Pulses(state.SpatialArray, shows, pulses);
-        GoesOffWithItsTile(BNpcBaseId.ArcaneGlobe, BNpcNameId.ArcaneGlobe, state.SpatialOrb, shows, PulseAt(pulses, AaiLalaAnalysis.FirstOrbsBeat), AaiLalaActions.SpatialRadiance);
+        Pulses(state.SpatialArray, pulses);
+        GoesOffWithItsTile(BNpcBaseId.ArcaneGlobe, BNpcNameId.ArcaneGlobe, state.SpatialOrb, pulses, PulseAt(pulses, AaiLalaAnalysis.FirstOrbsBeat), AaiLalaActions.SpatialRadiance);
         foreach (var (tile, beat) in state.Cubes)
-            GoesOffWithItsTile(BNpcBaseId.ArcaneFont, BNpcNameId.ArcaneFont, tile, shows, PulseAt(pulses, beat), AaiLalaActions.InfernoDivide);
+            GoesOffWithItsTile(BNpcBaseId.ArcaneFont, BNpcNameId.ArcaneFont, tile, pulses, PulseAt(pulses, beat), AaiLalaActions.InfernoDivide);
     }
 
     private void TakeAStack(ActionResolved resolved)
@@ -149,7 +149,7 @@ public sealed partial class AaiLalaScenario
         var golems = new List<SimEnemy?>();
         clock.Add(figure + FromTheFigureToTheGolems, () => golems.AddRange(state.Golems.Select(stands => SpawnProp(BNpcBaseId.AloaloGolem, BNpcNameId.AloaloGolem, stands))));
         Bar(plot, ActionId.ArcanePlot);
-        Pulses(state.Plot, shows: plot + 3.2f, bar: plot + 3.8f, leavesThemBlue: true);
+        Pulses(state.Plot, bar: plot + 3.8f, leavesThemBlue: true);
         clock.Add(plot + 3.71f, () => golems.ForEach(golem => golem?.Cast(AaiLalaActions.AeroII)));
         clock.Add(plot + 3.71f + FromTheGolemsBarToTheirLines + PropsLeaveAfter, () => golems.ForEach(golem => golem?.FadeOut()));
     }

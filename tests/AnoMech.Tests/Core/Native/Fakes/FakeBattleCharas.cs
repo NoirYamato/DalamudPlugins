@@ -36,6 +36,22 @@ internal sealed class FakeBattleCharas : IBattleCharas
     // by default.
     public (int Min, int Max) PacketSpawnFrames { get; set; }
 
+    // What was sent to a spawn packet's actor before it arrived, which the client drops.
+    private readonly List<string> dropped = [];
+
+    internal void Drop(int slot, string what)
+    {
+        if (reserved.Contains(slot) && arriving.First(one => one.Slot == slot).Actor is { EntityId: >= PacketSpawnEntityIdBase } actor)
+            dropped.Add($"{what} to {actor.Name}");
+    }
+
+    internal List<string> TakeDropped()
+    {
+        List<string> taken = [.. dropped];
+        dropped.Clear();
+        return taken;
+    }
+
     public FakeCharacter Player { get; } = new(0x10000001u, "Player")
     {
         MaxHealth = 100_000, Health = 100_000, HitboxRadius = 0.5f, HasDrawObject = true, IsDrawObjectVisible = true,

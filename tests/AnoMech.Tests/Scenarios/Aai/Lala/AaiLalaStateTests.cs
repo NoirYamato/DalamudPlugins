@@ -107,7 +107,7 @@ public class AaiLalaStateTests
         Assert.That(MathF.Cos(facing - MathF.PI), Is.EqualTo(1f).Within(0.001f));
     }
 
-    // Ten tiles each, all of the floor's but the five in its middle line.
+    // Ten tiles each, all of the floor's but the five in its middle line, with an arrow wherever a run starts or turns.
     [Test]
     public void AnArrayLeavesTheMiddleLine([Range(0, 3)] int quarters)
     {
@@ -118,7 +118,11 @@ public class AaiLalaStateTests
         {
             Assert.That((hit.Count, hit.Distinct().Count(), array.Beats), Is.EqualTo((20, 20, 10)));
             Assert.That(left.All(tile => quarters % 2 == 0 ? tile.South == 0 : tile.East == 0), Is.True);
-            foreach (var run in new[] { array.Run(0), array.Run(1) }) EachIsNextToTheOneBefore(run);
+            foreach (var run in new[] { array.Run(0), array.Run(1) })
+            {
+                EachIsNextToTheOneBefore(run);
+                TheArrowsShowTheWay(array, run);
+            }
         });
     }
 
@@ -136,13 +140,18 @@ public class AaiLalaStateTests
             foreach (var run in new[] { plot.Run(0), plot.Run(1) })
             {
                 EachIsNextToTheOneBefore(run);
-                foreach (var arrow in plot.Arrows.Where(arrow => run.Contains(arrow.Stands)))
-                {
-                    var next = run[run.ToList().IndexOf(arrow.Stands) + 1];
-                    Assert.That((next.East - arrow.Stands.East, next.South - arrow.Stands.South), Is.EqualTo(((int)MathF.Round(MathF.Sin(arrow.Points)), (int)MathF.Round(MathF.Cos(arrow.Points)))));
-                }
+                TheArrowsShowTheWay(plot, run);
             }
         });
+    }
+
+    // A bright one where the run starts and a dim one where it turns, each the way of the next tile.
+    private static void TheArrowsShowTheWay(AaiLalaRuns runs, IReadOnlyList<AaiLalaTile> run)
+    {
+        var ways = run.Zip(run.Skip(1), (tile, next) => (next.East - tile.East, next.South - tile.South)).ToList();
+        var turns = Enumerable.Range(0, ways.Count).Where(beat => beat == 0 || ways[beat] != ways[beat - 1]).Select(beat => (run[beat], ways[beat], beat == 0));
+        Assert.That(runs.Arrows.Where(arrow => run.Contains(arrow.Stands)).Select(arrow =>
+            (arrow.Stands, ((int)MathF.Round(MathF.Sin(arrow.Points)), (int)MathF.Round(MathF.Cos(arrow.Points))), arrow.Bright)), Is.EquivalentTo(turns));
     }
 
     private static void EachIsNextToTheOneBefore(IReadOnlyList<AaiLalaTile> run)

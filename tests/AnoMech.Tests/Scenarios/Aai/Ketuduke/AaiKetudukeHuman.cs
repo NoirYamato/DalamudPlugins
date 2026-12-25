@@ -82,9 +82,9 @@ internal sealed class AaiKetudukeHuman
             < 52.3f => Aside(Loose),
             < 65.3f => Aside(BeforeTheWinds(state.FirstGale)),
             < 85.5f => Aside(Loose),
-            // The ways between the bubbles have half a yalm to spare for a player half a second behind.
-            < 108.4f => Aside(amongTheBubbles.Last(step => step.At <= seen).Spot, atMost: play.Late > 0.25f ? 0.5f : 1f),
-            < 120f => Aside(Loose),
+            // The ways between the bubbles have half a yalm to spare, and half of that for a player half a second behind.
+            < 108.4f => Aside(amongTheBubbles.Last(step => step.At <= seen).Spot, atMost: play.Late > 0.25f ? 0.25f : 0.5f),
+            < 120.4f => Aside(Loose),
             < 135.2f => BetweenTheTides(seen, state.FirstRows, state.FirstTides),
             < 167.5f => Aside(Loose),
             < 187.2f => AtMySnake(seen),
@@ -93,7 +93,7 @@ internal sealed class AaiKetudukeHuman
             < 240.6f => RoundTheOrbs(seen),
             < 52.3f + LastGaleLater => Aside(Loose),
             < 65.3f + LastGaleLater => Aside(BeforeTheWinds(state.LastGale)),
-            < 120f + LastTidesLater => Aside(Loose),
+            < 120.4f + LastTidesLater => Aside(Loose),
             < 135.2f + LastTidesLater => BetweenTheTides(seen - LastTidesLater, state.LastRows, state.LastTides),
             _ => Aside(Loose),
         };

@@ -140,9 +140,8 @@ public sealed partial class AaiKetudukeScenario
     {
         Hydro(AaiHydro.Stacks, bar: 109.75f + later, marks: 114.50f + later, debuffs: 115.13f + later, goesOff: 134.19f + later);
         Bar(116.86f + later, ActionId.StrewnBubbles);
-        // UNVERIFIED: when each four show, and that the second do only as the first go off.
-        Row(rows.First, shows: 119.05f + later, goesOff: 131.06f + later);
-        Row(rows.Second, shows: 131.06f + later, goesOff: 134.10f + later);
+        Row(rows.First, goesOff: 131.06f + later);
+        Row(rows.Second, goesOff: 134.10f + later);
         var (first, second) = tides == AaiTides.OutThenIn
             ? (AaiKetudukeActions.RecedingTwintides, AaiKetudukeActions.FarTide)
             : (AaiKetudukeActions.EncroachingTwintides, AaiKetudukeActions.NearTide);
@@ -150,10 +149,13 @@ public sealed partial class AaiKetudukeScenario
         clock.Add(132.60f + later, () => ketuduke?.Cast(second));
     }
 
-    private void Row(IReadOnlyList<Placement> rows, float shows, float goesOff)
+    // Each four before they go off, so that all eight lie there well before the first do.
+    private const float ARowShowsBefore = 10.7f;
+
+    private void Row(IReadOnlyList<Placement> rows, float goesOff)
     {
         var bubbles = new List<SimEventObject?>();
-        clock.Add(shows, () => bubbles.AddRange(rows.Select(row => world.SpawnEventObject(new EventObjectSpawnConfig { EObjId = EObjId.StrewnBubbles, Placement = row }))));
+        clock.Add(goesOff - ARowShowsBefore, () => bubbles.AddRange(rows.Select(row => world.SpawnEventObject(new EventObjectSpawnConfig { EObjId = EObjId.StrewnBubbles, Placement = row }))));
         clock.Add(goesOff, () =>
         {
             foreach (var row in rows) ketuduke?.CastFromHelper(AaiKetudukeActions.SphereShatter, at: row);

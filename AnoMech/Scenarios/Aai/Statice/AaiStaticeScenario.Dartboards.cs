@@ -47,13 +47,13 @@ public sealed partial class AaiStaticeScenario
             // One that went down with it has its dart land where it lies.
             var darts = marked.Select(holder => holder.Position).ToList();
             foreach (var dart in darts)
-            {
-                var stands = new Placement(dart, Geometry.South);
-                statice?.CastFromHelper(AaiStaticeActions.DartLands, at: stands);
-                if (SpawnProp(EObjId.Dart, stands) is { } prop) world.Events.Add(DartsStayFor, prop.FadeAway);
-            }
-            foreach (var colour in AaiDartboard.Faults(darts.Select(dart => dart.Flat()), forbidden))
-                statice?.CastFromHelper(AaiStaticeActions.DartsMissTheirMark, at: new Placement(darts.First(dart => AaiDartboard.ColourAt(dart.Flat()) == colour), Geometry.South));
+                if (SpawnProp(EObjId.Dart, new Placement(dart, Geometry.South)) is { } prop) world.Events.Add(DartsStayFor, prop.FadeAway);
+            // UNVERIFIED: that a fault takes only those on its colour.
+            var faults = AaiDartboard.Faults(darts.Select(dart => dart.Flat()), forbidden).ToHashSet();
+            foreach (var member in TheLiving.Where(member => faults.Contains(AaiDartboard.ColourAt(member.Position.Flat())))) member.AddStatus(StatusId.OnAFault, 0.25f);
+            statice?.CastFromHelper(AaiStaticeActions.DartsLand, at: InTheMiddle);
+            // Always sent, with nobody hit where there is no fault.
+            statice?.CastFromHelper(AaiStaticeActions.DartsMissTheirMark, at: InTheMiddle);
         });
     }
 
@@ -76,6 +76,7 @@ public sealed partial class AaiStaticeScenario
         clock.Add(armsMark, () => ball?.AttachLockonVfx(state.Arms.Turn == AaiTurn.Clockwise ? LockonId.ArmsTurnClockwise : LockonId.ArmsTurnCounterclockwise));
         clock.Add(arms, () =>
         {
+            ball?.TurnTo(statice?.Rotation ?? Geometry.South);
             ball?.Cast(ActionId.FireSpread);
             Arms(AaiStaticeActions.FirstArm, step: 0);
         });

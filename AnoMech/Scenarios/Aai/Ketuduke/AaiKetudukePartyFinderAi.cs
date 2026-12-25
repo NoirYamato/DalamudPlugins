@@ -93,7 +93,7 @@ public abstract class AaiKetudukePartyFinderAi : IScenarioAi<AaiKetudukeState>
     private void Twintides(AaiStrewnBubbles rows, AaiTides tides, float later)
     {
         var outFirst = tides == AaiTides.OutThenIn;
-        moves.Move(120.4f + later, () => OnTheLine(rows.First, InsideTheDonut));
+        moves.Move(121.1f + later, () => OnTheLine(rows.First, InsideTheDonut));
         moves.Move(126.6f + later, () => OnTheLine(rows.First, outFirst ? OutOfTheCircle : InsideTheDonut));
         moves.Move(131.2f + later, () => OnTheLine(rows.Second, outFirst ? InsideTheDonut : OutOfTheCircle), jitter: 0.15f);
         moves.Move(135.2f + later, AroundHim);

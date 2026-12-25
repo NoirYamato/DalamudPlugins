@@ -6,6 +6,7 @@ using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
 using AnoMech.Scenarios.Aai.Ketuduke;
 using static AnoMech.Core.Game.Party.PartyRole;
+using static AnoMech.Scenarios.Aai.Ketuduke.AaiKetudukeConstants;
 
 namespace AnoMech.Tests;
 
@@ -87,6 +88,22 @@ public class AaiKetudukeStateTests
 
         Assert.That(clear.Select(spot => (spot.Y > 0f, spot.X * spot.Y < 0f)).Order(), Is.EqualTo(new[] { (false, false), (false, true), (true, false), (true, true) }));
         Assert.That(gale.SafeTiles, Is.EquivalentTo(clear));
+    }
+
+    // Those that lie from north to south face south and the others west, but for one alone.
+    [Test]
+    public void OneCrystalLyingAcrossFacesEast()
+    {
+        var blocks = new[] { AaiWinds.FirstNorthEastAndSouthWest, AaiWinds.FirstNorthWestAndSouthEast }
+            .SelectMany(winds => Enumerable.Range(0, 4).SelectMany(layout => new AaiGale(winds, layout, AaiPair.Supports, AaiHydro.Stacks).Blocks))
+            .Concat(new[] { AaiSnakeCrystals.LeaveEastAndWest, AaiSnakeCrystals.LeaveTheCorners }.SelectMany(crystals => new AaiSnakes(crystals, []).Blocks)).ToList();
+        bool Faces(AaiBlock block, float way) => MathF.Cos(block.Placement.Rotation - way) > 0.999f;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(blocks.Where(block => block.LiesNorthToSouth), Has.All.Matches<AaiBlock>(block => Faces(block, Geometry.South)));
+            Assert.That(blocks.Where(block => !block.LiesNorthToSouth && !Faces(block, Geometry.West)).Select(block => (block.Spot, Faces(block, Geometry.East))), Is.EqualTo(new[] { (new Vector2(-5f, 15f), true) }));
+        });
     }
 
     private static IEnumerable<Vector2> Middles() => new[] { -15f, -5f, 5f, 15f }.SelectMany(x => new[] { -15f, -5f, 5f, 15f }.Select(z => new Vector2(x, z)));

@@ -161,6 +161,37 @@ public class AaiLalaScenarioTests
         });
     }
 
+    // The param is what draws the side on the player.
+    [Test]
+    public void EachUnseenSideShows()
+    {
+        var gains = Play(null, Random.Shared.Next()).Rows.Where(r => r["kind"] == "status_gain").ToList();
+
+        Assert.Multiple(() =>
+        {
+            foreach (var (status, param) in new[] { (StatusId.FrontUnseen, 663), (StatusId.BackUnseen, 664), (StatusId.RightUnseen, 665), (StatusId.LeftUnseen, 666) })
+                Assert.That(gains.Where(r => r["id"] == $"{status}").Select(r => r["detail"].Split("param=")[1]), Has.All.EqualTo($"{param}"), $"{status}");
+            Assert.That(gains.Count(r => ushort.Parse(r["id"]) is >= StatusId.FrontUnseen and <= StatusId.LeftUnseen), Is.EqualTo(16));
+        });
+    }
+
+    // Two bright arrows an array and as many dim ones as its pulses turn, 4.6 s before the first pulse goes off, and the orbs and the cubes
+    // with them.
+    [Test]
+    public void TheArrowsShow()
+    {
+        var rows = Play(null, Random.Shared.Next()).Rows;
+        var shown = rows.Where(r => r["kind"] == "eobj_spawn").Select(r => (Arrow: r["id"], At: Time(r))).ToList();
+        List<float> Come(uint baseId) => rows.Where(r => r["kind"] == "spawn" && r["id"] == $"{baseId}").Select(Time).Order().ToList();
+
+        Assert.That(shown.Where(row => row.Arrow == $"{EObjId.BrightArrow}").Select(row => row.At),
+            Is.EqualTo([.. Times(2, 40.98f), .. Times(2, 144.89f), .. Times(2, 208.96f), .. Times(2, 276.19f)]).Within(0.07f));
+        Assert.That(shown.Where(row => row.Arrow == $"{EObjId.DimArrow}").Select(row => row.At),
+            Is.EqualTo([.. Times(4, 40.98f), .. Times(4, 144.89f), .. Times(1, 208.96f), .. Times(4, 276.19f)]).Within(0.07f));
+        Assert.That(Come(BNpcBaseId.ArcaneGlobe), Is.EqualTo([.. Times(2, 40.98f), .. Times(1, 144.89f), .. Times(2, 276.19f)]).Within(0.07f));
+        Assert.That(Come(BNpcBaseId.ArcaneFont), Is.Not.Empty.And.All.EqualTo(144.89f).Within(0.07f));
+    }
+
     // A sign on each of the four with the array's first pulses and with the mines, and one on her ahead of each Arcane Blight.
     [Test]
     public void EverySignShowsAtItsTime()

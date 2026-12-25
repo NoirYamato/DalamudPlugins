@@ -8,6 +8,7 @@ using AnoMech.Core.SimObjects;
 using static AnoMech.Core.EnemyActions.Distribution;
 using static AnoMech.Core.EnemyActions.EnemyActionEffects;
 using static AnoMech.Core.EnemyActions.Severity;
+using static AnoMech.Core.EnemyActions.Targets;
 using static AnoMech.Scenarios.Aai.Statice.AaiStaticeConstants;
 
 namespace AnoMech.Scenarios.Aai.Statice;
@@ -87,7 +88,7 @@ public static class AaiStaticeActions
     {
         Effects = [Damage(Lethal)],
         Timing = new() { ImpactDelay = AfterTheBar + 0.49f },
-        DeathExplanation = "Burst goes 12y round each of the three bombs whose link burns",
+        DeathExplanation = "Burst goes 12y round the bomb that glows and the two linked to it",
     };
 
     // It leaves nobody anything but the hit: none of the four asks to be dodged.
@@ -139,28 +140,34 @@ public static class AaiStaticeActions
         DeathExplanation = "Fireworks goes 20y round each chained player; it must reach nobody else",
     };
 
+    // It takes the two an unbroken chain still holds, wherever they are.
+    public static readonly EnemyAction BurningChains = new(ActionId.BurningChains)
+    {
+        Area = new() { CastTypeOverride = CastType.Circle, AdjustTargets = HavingStatus(StatusId.BurningChains) },
+        Effects = [Damage(Lethal)],
+        Timing = new() { ImpactDelay = 0.8f },
+        DeathExplanation = "Burning Chains have to be broken before the fireworks go off; the two start together and run apart to opposite walls",
+    };
+
     // -- The dartboard --
 
-    private sealed class OnItsColour : ITargetAdjustment
+    // The sheet gives neither action a reach.
+    private sealed class OnTheBoard(Func<SimCharacter, bool> keep) : ITargetAdjustment
     {
         public IReadOnlyList<SimCharacter> Adjust(EnemyActionContext ctx, IReadOnlyList<SimCharacter> hits)
-        {
-            var colour = AaiDartboard.ColourAt(ctx.Origin.Position.Flat());
-            return ctx.Party.ActiveMembers().Where(member => member.IsAlive() && AaiDartboard.ColourAt(member.Position.Flat()) == colour)
-                .OrderBy(member => member.Position.FlatDistance(ctx.Origin.Position)).ToList();
-        }
+            => ctx.Party.ActiveMembers().Where(member => member.IsAlive() && keep(member)).ToList();
     }
 
-    private static EnemyAction OnTheBoard(uint actionId, float impactDelay, IReadOnlyList<IEnemyActionEffect> effects) => new(actionId)
+    private static EnemyAction OverTheBoard(uint actionId, float impactDelay, Severity severity, Func<SimCharacter, bool> hits) => new(actionId)
     {
-        Area = new() { CastTypeOverride = CastType.Circle, AdjustTargets = new OnItsColour() },
-        Effects = effects,
+        Area = new() { CastTypeOverride = CastType.Circle, AdjustTargets = new OnTheBoard(hits) },
+        Effects = [Damage(severity)],
         Timing = new() { ImpactDelay = impactDelay },
         DeathExplanation = "one dart to a colour, and none on the colour the homing pattern is on",
     };
 
-    public static readonly EnemyAction DartLands = OnTheBoard(ActionId.DartLands, 0.25f, [Damage(Harmless)]);
-    public static readonly EnemyAction DartsMissTheirMark = OnTheBoard(ActionId.DartsMissTheirMark, 0.22f, [Damage(Lethal)]);
+    public static readonly EnemyAction DartsLand = OverTheBoard(ActionId.DartsLand, 0.25f, Harmless, _ => true);
+    public static readonly EnemyAction DartsMissTheirMark = OverTheBoard(ActionId.DartsMissTheirMark, 0.22f, Lethal, member => member.HasStatus(StatusId.OnAFault));
 
     // Marked for longer than a step takes. Fire, so it kills whoever the fireworks have just burnt.
     private static readonly IEnemyActionEffect[] AnArm = [.. TwiceKillsAllButATank(OnTheBurnt, StatusId.JustBurnt, 1.3f), DamageDown];

@@ -9,7 +9,7 @@ public enum AaiPop { West, East }
 
 public enum AaiMarch { Forward, Back, Left, Right }
 
-// How the two bombs of the ring that burn at the first Present Box stand.
+// How the two bombs of the ring that go off at the first Present Box stand.
 public enum AaiPattern { Neighbours, Apart }
 
 public enum AaiChaser { Missile, Claw }

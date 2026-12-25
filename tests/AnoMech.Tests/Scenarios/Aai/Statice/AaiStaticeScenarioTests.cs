@@ -7,6 +7,7 @@ using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using AnoMech.Scenarios;
+using AnoMech.Scenarios.Aai;
 using AnoMech.Scenarios.Aai.Statice;
 using static AnoMech.Core.Game.Party.PartyRole;
 using static AnoMech.Scenarios.Aai.Statice.AaiStaticeConstants;
@@ -14,7 +15,7 @@ using static AnoMech.Tests.NegativeRun;
 
 namespace AnoMech.Tests;
 
-// The whole fight from the pull, whose clock every time below is on. `Rolled` pins what a player can pick and which bombs burn:
+// The whole fight from the pull, whose clock every time below is on. `Rolled` pins what a player can pick and which bombs go off:
 // a gun that stacks first and leaves the south-east slice blank, one that spreads first and leaves the south-west one, one that
 // stacks first and leaves the north-east one; darts on all but the ranged, then on the tank and the ranged; the marches forward,
 // back, left and right by seat; the missiles and the second chains on the tank and the melee; yellow forbidden and the arms
@@ -59,8 +60,8 @@ public class AaiStaticeScenarioTests
         (ActionId.BombMovesOn, false, [.. Times(5, 107.17f), .. Times(5, 108.27f), .. Times(5, 109.39f)]),
         (ActionId.Burst, true, [.. Times(3, 73.13f), .. Times(3, 120.24f), .. Times(3, 202.48f), .. Times(3, 318.38f)]),
         (ActionId.DartboardOfDancingExplosives, true, [103.16f]),
-        (ActionId.DartLands, false, [.. Times(3, 124.96f), .. Times(2, 241.30f)]),
-        (ActionId.DartsMissTheirMark, false, []),
+        (ActionId.DartsLand, false, [124.96f, 241.30f]),
+        (ActionId.DartsMissTheirMark, false, [124.96f, 241.30f]),
         (ActionId.SurpriseBalloon, true, [133.54f]),
         (ActionId.SurpriseNeedle, true, [148.18f, 149.75f, 151.35f, 152.96f]),
         (ActionId.Pop, true, [148.18f, 152.96f]),
@@ -72,6 +73,7 @@ public class AaiStaticeScenarioTests
         (ActionId.Fireworks, true, [191.07f, 228.13f]),
         (ActionId.FireworksPair, false, [203.73f, 240.80f]),
         (ActionId.FireworksSpread, false, [.. Times(2, 203.73f), .. Times(2, 240.80f)]),
+        (ActionId.BurningChains, false, []),
         (ActionId.ShockingAbandon, true, [207.26f]),
         (ActionId.PinwheelingDartboard, true, [219.44f]),
         (ActionId.FireSpread, true, [224.97f]),
@@ -275,15 +277,17 @@ public class AaiStaticeScenarioTests
             Is.EqualTo(Enumerable.Range(0, 6).Select(slice => ((uint)slice, 60f * slice))));
     }
 
-    // Its links show the three that burn before the ring turns, and those three burst where it has taken them.
+    // One bomb glows and the links, up since before, tell the two that go off with it. The three burst where the ring's turns have
+    // taken them.
     [TestCase(58.5f, 74.7f)]
-    [TestCase(103f, 121.8f)]
-    [TestCase(186f, 204.0f)]
+    [TestCase(105.5f, 121.8f)]
+    [TestCase(187.5f, 204.0f)]
     [TestCase(304f, 319.9f)]
-    public void TheBombsWhoseLinkBurnsAreTheOnesThatBurst(float seenAt, float burstAt)
+    public void TheBombThatGlowsAndTheTwoLinkedToItBurst(float seenAt, float burstAt)
     {
-        List<SimEnemy> burns = [], links = [];
+        List<SimEnemy> goOff = [];
         List<string> lit = [];
+        var links = 0;
         List<Vector2> burst = [];
         AaiStaticeState? state = null;
         var part = AaiStaticeParts.All.Last(one => AaiStaticeParts.FightClock(one) < seenAt - 6f);
@@ -293,25 +297,103 @@ public class AaiStaticeScenarioTests
             state ??= State(p);
             if (p.Crossed(seenAt - starts))
             {
-                links = Linked(p, TetherId.Bombs);
-                burns = Linked(p, TetherId.LitBombs);
-                lit = burns.Select(Id).ToList();
+                var next = p.World.Children.OfType<SimTether>().Where(link => link.TetherId == TetherId.Bombs).ToDictionary(link => Id(link.A!), link => (SimEnemy)link.B!);
+                links = next.Count;
+                var glow = p.Fake.Timeline.Rows.Where(r => r["kind"] == "ac" && r["id"] == "0x3E" && r["p"] == "0x0,0x1").Select(r => r["actor"]).Where(next.ContainsKey).Distinct().Single();
+                for (var bomb = next[glow]; !goOff.Contains(bomb); bomb = next[Id(bomb)]) goOff.Add(bomb);
+                lit = goOff.Select(Id).ToList();
             }
-            if (p.Crossed(burstAt - 0.3f - starts)) burst = burns.Select(bomb => bomb.Position.Flat()).ToList();
+            if (p.Crossed(burstAt - 0.3f - starts)) burst = goOff.Select(bomb => bomb.Position.Flat()).ToList();
         });
         var hits = run.Rows.Where(r => r["kind"] == "ability" && r["id"] == $"{ActionId.Burst}").Select(r => r["actor"]).ToList();
         var (bombs, steps) = seenAt switch { < 60f => (state!.FirstBombs, 0), < 110f => (state!.TurningBombs, state.RingSteps), < 190f => (state!.PresentsBombs, 0), _ => (state!.LastBombs, 0) };
 
         Assert.Multiple(() =>
         {
-            Assert.That((burns.Count, links.Count, burns.Intersect(links).Count()), Is.EqualTo((3, 3, 0)));
+            Assert.That((goOff.Count, links), Is.EqualTo((3, 6)));
             Assert.That(hits, Is.EquivalentTo(lit));
             foreach (var spot in bombs.LitSpots(steps)) Assert.That(burst.Min(bomb => Vector2.Distance(bomb, spot)), Is.LessThan(0.2f), $"{spot}");
         });
     }
 
-    private static List<SimEnemy> Linked(ScenarioProbe p, ushort tether) =>
-        p.World.Children.OfType<SimTether>().Where(link => link.TetherId == tether).SelectMany(link => new[] { link.A, link.B }).OfType<SimEnemy>().Distinct().ToList();
+    // As long before each set goes off, and no sooner after its bar when its ring turns first.
+    [Test]
+    public void OneBombASetGlowsAsLongBeforeTheyGoOff()
+    {
+        var run = Play(null, Random.Shared.Next());
+
+        Assert.That(run.Rows.Where(r => r["kind"] == "ac" && r["id"] == "0x3E").Select(Time), Is.EqualTo(new[] { 57.23f, 104.34f, 186.58f, 302.48f }).Within(0.07f));
+    }
+
+    // A helper of its own on its next place draws each bomb of the ring there, which slides and never turns.
+    [Test]
+    public void EachBombIsDrawnToItsNextPlace([Values(3, 4)] int steps)
+    {
+        Dictionary<string, List<Vector2>> stood = [];
+        var turned = 0;
+        var starts = AaiStaticeParts.FightClock(AaiStaticePart.FirstDartboard);
+        var run = Play(AaiStaticePart.FirstDartboard, Random.Shared.Next(), o => o.RingSteps = steps, stopAt: 112f - starts, probe: p =>
+        {
+            turned += Enemies(p, BNpcBaseId.Bomb).Count(bomb => MathF.Cos(bomb.Rotation) < 0.999f);
+            foreach (var at in new[] { 107.1f, 108.2f, 109.3f, 110.4f, 111.9f })
+                if (p.Crossed(at - starts))
+                    foreach (var bomb in Enemies(p, BNpcBaseId.Bomb))
+                    {
+                        if (!stood.TryGetValue(Id(bomb), out var spots)) stood[Id(bomb)] = spots = [];
+                        spots.Add(bomb.Position.Flat());
+                    }
+        });
+        var draws = run.Rows.Where(r => r["kind"] == "ability" && r["id"] == $"{ActionId.BombMovesOn}").GroupBy(r => r["target"]).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(draws.Select(bomb => bomb.Count()), Is.EqualTo(Enumerable.Repeat(steps, 5)));
+            Assert.That(draws.SelectMany(bomb => bomb).GroupBy(draw => MathF.Round(Time(draw), 1)).Select(step => step.Select(draw => draw["actor"]).Distinct().Count()),
+                Is.EqualTo(Enumerable.Repeat(5, steps)), "helpers a step");
+            Assert.That(turned, Is.Zero, "bombs facing anywhere but south");
+            foreach (var bomb in draws)
+                foreach (var (draw, step) in bomb.Select((draw, step) => (draw, step)))
+                {
+                    var from = new Vector2(float.Parse(draw["x"], CultureInfo.InvariantCulture), float.Parse(draw["z"], CultureInfo.InvariantCulture)) - AaiZone.StaticesRoom.Origin.Flat();
+                    Assert.That(Vector2.Distance(from, stood[bomb.Key][step + 1]), Is.LessThan(0.1f), $"step {step + 1}");
+                }
+        });
+    }
+
+    // The staffs, missiles and claws come 0.9 s after the first box and the staffs a second after the last.
+    [Test]
+    public void ThePresentsComeAfterTheirBox()
+    {
+        var run = Play(null, Random.Shared.Next());
+        List<float> Come(uint baseId) => Times(run, "spawn", baseId);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Come(BNpcBaseId.Staff), Is.EqualTo([.. Times(4, 189.83f), .. Times(4, 296.04f)]).Within(0.07f));
+            Assert.That(Come(BNpcBaseId.Missile).Concat(Come(BNpcBaseId.Claw)), Is.EqualTo(Times(4, 189.83f)).Within(0.07f));
+        });
+    }
+
+    // All four at one and the same player, and the ball of fire the way she does.
+    [Test]
+    public void TheStaffsAndTheBallTurnAsTheirBarsStart()
+    {
+        List<string> wrong = [];
+        Play(null, Random.Shared.Next(), Rolled, probe: p =>
+        {
+            foreach (var bar in new[] { 193.16f, 298.73f })
+            {
+                if (!p.Crossed(bar + 0.1f)) continue;
+                var staffs = Enemies(p, BNpcBaseId.Staff).ToList();
+                if (staffs.Count != 4 || !All.Any(role => staffs.All(staff => Faces(staff, At(p, role))))) wrong.Add($"the staffs at {bar}");
+            }
+            if (p.Crossed(225.1f) && Enemies(p, BNpcBaseId.BallOfFire).Any(ball => MathF.Abs(ball.Rotation - State(p).Statice!.Rotation) > 0.01f)) wrong.Add("the ball");
+        });
+        Assert.That(wrong, Is.Empty);
+
+        static bool Faces(SimCharacter one, Vector2 at)
+            => Vector2.Dot(Vector2.Normalize(at - one.Position.Flat()), new(MathF.Sin(one.Rotation), MathF.Cos(one.Rotation))) > 0.99f;
+    }
 
     [Test]
     public void TheDartboardsComeAndGo()
@@ -553,7 +635,7 @@ public class AaiStaticeScenarioTests
         var starts = AaiStaticeParts.FightClock(AaiStaticePart.FirstPresents);
         Fight(MainTank, AaiStaticePart.FirstPresents).FreezeAt(200.4f - starts)
             .At(200.5f - starts, p => Stand(p, MainTank, Geometry.At(At(p, MainTank).X > 0f ? 210f : 240f, 19f)))
-            .ShouldDieOfStatus(StatusId.BurningChains, MainTank, MeleeDpsA).ShouldKill(ActionId.FireworksSpread, RegenHealer, PhysRangedDps);
+            .ShouldKill(ActionId.FireworksSpread, RegenHealer, PhysRangedDps).ShouldKill(ActionId.BurningChains, MainTank, MeleeDpsA);
     }
 
     // Where the rings are to go off, so that the other one doesn't come.

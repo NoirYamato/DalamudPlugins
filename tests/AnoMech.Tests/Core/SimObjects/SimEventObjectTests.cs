@@ -28,7 +28,7 @@ public class SimEventObjectTests
         });
     }
 
-    private static IEnumerable<TestCaseData> FourPlayerFights()
+    internal static IEnumerable<TestCaseData> FourPlayerFights()
         => ScenarioCatalog.Create().Scenarios.Where(scenario => scenario.Phase.Zone is BossRoom)
             .Select(scenario => new TestCaseData(scenario.GetType()).SetName($"{{m}}({scenario.FullName()})"));
 

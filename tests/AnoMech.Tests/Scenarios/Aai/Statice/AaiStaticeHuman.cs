@@ -176,10 +176,10 @@ internal sealed class AaiStaticeHuman
         if (state.Trap(2) == AaiTrap.Spread)
             return Dodge(at, Aside(Way(OwnBearing) * 15.5f), reach: 38f, spot => MathF.Min(FromTheBombs(spot, lit), InsideTheColour(spot, MyColour)), clear: 1.1f);
 
-        var burnsInTheMiddle = lit.Contains(Vector2.Zero);
-        if (!burnsInTheMiddle && !play.IsContrary) return InTheMiddleOfTheBoard(at, seen, lit);
+        var goesOffInTheMiddle = lit.Contains(Vector2.Zero);
+        if (!goesOffInTheMiddle && !play.IsContrary) return InTheMiddleOfTheBoard(at, seen, lit);
         // A contrary one goes out between two bombs whether or not the middle is clear.
-        var waits = burnsInTheMiddle ? 14.5f : 12f;
+        var waits = goesOffInTheMiddle ? 14.5f : 12f;
         var open = Numerals.Where(line => FromTheBombs(Way(line) * waits, lit) > 0.6f).OrderByDescending(line => FromTheBombs(Way(line) * waits, lit.Where(bomb => bomb != Vector2.Zero).ToList())).ToList();
         myLine ??= open[play.IsContrary && open.Count > 1 ? 1 : 0];
         var wait = Way(myLine.Value) * waits;
@@ -215,7 +215,7 @@ internal sealed class AaiStaticeHuman
 
     // ---- the first presents
 
-    // Where the board sends the two ends of the chain and the pair, by the two bombs of the ring that burn.
+    // Where the board sends the two ends of the chain and the pair, by the two bombs of the ring that go off.
     private static readonly Dictionary<(int, int), (float One, float Other, float Pair)> TheBoard = new()
     {
         [(1, 2)] = (315f, 135f, 225f), [(1, 3)] = (45f, 225f, 315f), [(1, 4)] = (315f, 135f, 45f), [(1, 5)] = (225f, 45f, 135f),
