@@ -125,8 +125,8 @@ $Buckets = @(
     @{ Name = 'amr-gorai-human'; Terms = @('FullyQualifiedName~AmrGoraiPartyFinderHumanTests'); Seconds = 830; Human = $true; Phase = 'Amr' }
     @{ Name = 'amr-moko-human'; Terms = @('FullyQualifiedName~AmrMokoPartyFinderHumanTests'); Seconds = 760; Human = $true; Phase = 'Amr' }
     @{ Name = 'amr'; Terms = @('FullyQualifiedName~AnoMech.Tests.Amr&FullyQualifiedName!~HumanTests'); Seconds = 40; Phase = 'Amr' }
-    @{ Name = 'amt-pari-human'; Terms = @('FullyQualifiedName~AmtPariPartyFinderHumanTests'); Seconds = 900; Human = $true; Phase = 'Amt' }
-    @{ Name = 'amt'; Terms = @('FullyQualifiedName~AnoMech.Tests.Amt&FullyQualifiedName!~HumanTests'); Seconds = 40; Phase = 'Amt' }
+    @{ Name = 'amt-pari-human'; Terms = @('FullyQualifiedName~AmtPariPartyFinderHumanTests'); Seconds = 700; Human = $true; Phase = 'Amt' }
+    @{ Name = 'amt'; Terms = @('FullyQualifiedName~AnoMech.Tests.Amt&FullyQualifiedName!~HumanTests'); Seconds = 60; Phase = 'Amt' }
     @{ Name = 'debug-bot-replay'; Terms = @('FullyQualifiedName~DebugBotReplayTests'); Seconds = 90 }
     @{ Name = 'peer-parity'; Terms = @('FullyQualifiedName~PeerParityTests'); Seconds = 49 }
     @{ Name = 'catalog-dmu'; Terms = @("$Catalog&Name~Dancing"); Seconds = 125; Seeds = 'SunnySeeds'; Phase = 'Dmu' }
@@ -138,7 +138,7 @@ $Buckets = @(
     @{ Name = 'catalog-dsr'; Terms = @("$Catalog&Name~Reprise&Name!~Replay"); Seconds = 95; Seeds = 'SunnySeeds' }
     @{ Name = 'catalog-ass'; Terms = @("$Catalog&Name~Subterrane&Name!~Replay"); Seconds = 33; Seeds = 'SunnySeeds'; Phase = 'Ass' }
     @{ Name = 'catalog-amr'; Terms = @("$Catalog&Name~Rokkon&Name!~Replay"); Seconds = 25; Seeds = 'SunnySeeds'; Phase = 'Amr' }
-    @{ Name = 'catalog-amt'; Terms = @("$Catalog&Name~Merchant&Name!~Replay"); Seconds = 20; Seeds = 'SunnySeeds'; Phase = 'Amt' }
+    @{ Name = 'catalog-amt'; Terms = @("$Catalog&Name~Merchant&Name!~Replay"); Seconds = 30; Seeds = 'SunnySeeds'; Phase = 'Amt' }
     @{ Name = 'catalog-other'; Terms = @("$Catalog&Name!~Dancing&Name!~Protocol&Name!~Futures&Name!~Alexander&Name!~Refrain&Name!~Unending&Name!~Reprise&Name!~Subterrane&Name!~Rokkon&Name!~Merchant&Name!~Replay"); Seconds = 0; Seeds = 'SunnySeeds' }
     @{ Name = 'pause'; Terms = @('FullyQualifiedName~GamePauseTests'); Seconds = 91; Seeds = 'PauseSeeds' }
     @{ Name = 'rest'; Terms = @(); Seconds = 420; QuickSeconds = 396 }

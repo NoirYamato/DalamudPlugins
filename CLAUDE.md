@@ -1576,9 +1576,9 @@ the ends of the chains), each with a waymark preset of its own. Party-only, no s
 - What goes off in order comes in order: the baubles of Charmed Flight set by set and Doubling's two clones that move first
   ahead of the others, 0.2 s apart (UNVERIFIED).
 - The bots look where a player goes: which of four spots it takes, which side of her it stands on for the cuts, which iced
-  tile, which tower and which end of a chain, as long as the rest can still be played from there. One on its way somewhere counts
-  by the spot it has come nearer to since it set off, not by the one it passes (`SpotItGoesTo`). Bots with chains walk round the
-  pillars that still burn (`RoundThePillars`).
+  tile, which tower and which end of a chain, as long as the rest can still be played from there. One on its way somewhere
+  counts by the spot it has come nearer to since it set off, not by the one it passes (`SpotItGoesTo`). Bots with chains walk
+  round the pillars that still burn (`RoundThePillars`).
 - UNVERIFIED besides what the code marks: that the duty's track starts with the pull, that the edge shows by no map effect,
   that the layouts and shuffles seen are all there are, what Fire of Victory and her swings ask of a tank, and that she says
   nothing (no line is known).
