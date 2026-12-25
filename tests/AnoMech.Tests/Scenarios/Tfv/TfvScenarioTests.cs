@@ -33,7 +33,60 @@ public partial class TfvScenarioTests
 
     private static float[] Times(int count, params float[] at) => [.. at.SelectMany(time => Enumerable.Repeat(time, count))];
 
-    private static readonly (uint Action, bool Bar, float[] At)[] Casts = [];
+    private static readonly (uint Action, bool Bar, float[] At)[] Casts =
+    [
+        (ActionId.BlazeRows, true, [10f, 369.99f]),
+        (ActionId.BlazeColumns, true, [167.55f, 291.86f]),
+        (ActionId.BlazeColumnsSecond, false, [20.98f, 380.98f]),
+        (ActionId.BlazeRowsSecond, false, [178.56f, 302.84f]),
+        (ActionId.CrystalComes, false, Times(6, 19.73f, 27.73f, 177.28f, 185.3f, 301.57f, 309.57f, 379.71f, 387.73f)),
+        (ActionId.BlazeFirst, true, Times(12, 46.03f, 198.67f, 325.91f, 433.07f)),
+        (ActionId.BoundsOfSin, true, [30.02f, 190.65f, 282.87f, 410.07f, 505.47f]),
+        (ActionId.BoundsPull, false, [34.05f, 194.68f, 286.89f, 414.09f, 509.49f]),
+        (ActionId.BoundsCircle, false, [40.8f, 293.66f, 421.79f]),
+        (ActionId.BoundsDonut, false, [202.38f, 517.2f]),
+        (ActionId.LightRing, false, Times(2, 42.07f, 214.61f, 310.85f, 433.06f)),
+        (ActionId.DarkRing, false, Times(2, 42.07f, 214.61f, 310.85f, 433.06f)),
+        (ActionId.AbyssalSun, false, [46.09f, 412.08f]),
+        (ActionId.BladeMiddleShort, true, [56.98f]),
+        (ActionId.FireLong, true, [56.98f]),
+        (ActionId.BladeSidesLong, true, [237.53f]),
+        (ActionId.ChainsShort, true, [237.53f]),
+        (ActionId.BladeSidesShort, true, [397f]),
+        (ActionId.ChainsLong, true, [397f]),
+        (ActionId.BladeMiddleLong, true, [516.43f]),
+        (ActionId.FireShort, true, [516.43f]),
+        (ActionId.BladeShortHit, false, [62f, 402.03f, 402.03f]),
+        (ActionId.BladeLongHit, false, [245.55f, 245.55f, 524.45f]),
+        (ActionId.ChainsShortHit, false, [242.55f]),
+        (ActionId.ChainsLongHit, false, [405.03f]),
+        (ActionId.FirePuddle, false, Times(4, 67.17f, 523.6f)),
+        (ActionId.SpinelashMark, true, [80.06f, 256.69f, 419.1f]),
+        (ActionId.Spinelash, true, [90.19f, 266.8f, 429.22f]),
+        (ActionId.SpinelashHit, false, [93.17f, 269.81f, 432.22f]),
+        (ActionId.SpinelashPose, false, [95.07f, 271.69f, 434.11f]),
+        (ActionId.ShacklesOfGreaterSanctity, true, [106.31f]),
+        (ActionId.ShackleHealing, false, [110.1f]),
+        (ActionId.ShackleAbilities, false, [110.1f, 110.1f]),
+        (ActionId.HellishEarth, true, [114.33f]),
+        (ActionId.Eruption, true, [.. Times(3, 124.44f, 126.44f, 128.45f, 172.6f, 174.6f, 176.61f), .. Times(4, 474.48f, 476.48f, 478.49f, 499.56f, 501.57f, 503.57f)]),
+        (ActionId.LashingsTailWest, true, [123.38f, 459.25f]),
+        (ActionId.LashingsTailEast, true, [148.49f]),
+        (ActionId.LashingsFirst, false, [129.69f, 154.8f, 465.56f]),
+        (ActionId.LashingsRest, false, [130.4f, 131.04f, 155.51f, 156.16f, 466.26f, 466.91f]),
+        (ActionId.LashingsTail, true, [131.71f, 156.82f, 467.6f]),
+        (ActionId.LashingsTail, false, [134.03f, 159.14f, 469.91f]),
+        (ActionId.UnholyDarkness, true, [139.41f, 334.96f]),
+        (ActionId.LastUnholyDarkness, true, [533.52f]),
+        (ActionId.LastUnholyDarknessHit, false, [543.3f]),
+        (ActionId.CrimeAndPunishment, true, [226.54f]),
+        (ActionId.SinBearer, false, [233.32f]),
+        (ActionId.FeveredFlame, true, [356.92f]),
+        (ActionId.DrainGriefFirst, true, [313.97f]),
+        (ActionId.DrainEaterSecond, true, [313.97f]),
+        (ActionId.DrainEaterFirst, true, [478.32f]),
+        (ActionId.DrainGriefSecond, true, [478.32f]),
+    ];
 
     [Test]
     public void EveryCastComesAtItsTime()
@@ -60,7 +113,18 @@ public partial class TfvScenarioTests
         });
     }
 
-    private static readonly (ushort Status, float At, float Lasts, int Holders)[] Statuses = [];
+    private static readonly (ushort Status, float At, float Lasts, int Holders)[] Statuses =
+    [
+        (StatusId.Bind, 34.07f, 3f, 4), (StatusId.Bind, 194.7f, 3f, 4), (StatusId.Bind, 286.91f, 3f, 4), (StatusId.Bind, 414.11f, 3f, 4), (StatusId.Bind, 509.5f, 3f, 4),
+        (StatusId.Bind, 88.09f, 6f, 1), (StatusId.Bind, 264.7f, 6f, 1), (StatusId.Bind, 427.12f, 6f, 1),
+        (StatusId.TowerBleeding, 46.71f, 12f, 4), (StatusId.TowerBleeding, 412.7f, 12f, 4),
+        (StatusId.UnholyBleeding, 147.14f, 15f, 4), (StatusId.UnholyBleeding, 342.69f, 15f, 4), (StatusId.UnholyBleeding, 544.25f, 15f, 4),
+        (StatusId.ChainsOfCondemnation, 242.8f, 2f, 4), (StatusId.ChainsOfCondemnation, 405.28f, 2f, 4),
+        (StatusId.SearingChains, 74f, 12f, 4), (StatusId.SearingChains, 289.82f, 12f, 4), (StatusId.SearingChains, 450.23f, 12f, 4),
+        (StatusId.ShackledHealing, 110.71f, 65f, 1), (StatusId.ShackledAbilities, 110.71f, 65f, 2),
+        (StatusId.HellishEarth, 120.83f, 0f, 1),
+        (StatusId.SinBearer, 233.9f, 60f, 1),
+    ];
 
     [Test]
     public void EveryStatusComesAtItsTimeForAsLong()
@@ -117,7 +181,8 @@ public partial class TfvScenarioTests
         {
             Assert.That(Drawn(TetherId.SearingChains).Distinct(), Is.EqualTo(new[] { 74f, 289.82f, 450.23f }).Within(0.05f), "between two players each");
             Assert.That(Drawn(TetherId.HellishEarth).First(), Is.EqualTo(114.33f).Within(0.06f), "Grief's to the farthest");
-            Assert.That(Drawn(TetherId.Flameborn), Has.All.InRange(364.1f, 382f).And.Count.GreaterThanOrEqualTo(5), "the Flameborn's to whoever hit them");
+            Assert.That(Drawn(TetherId.Flameborn), Has.Count.GreaterThanOrEqualTo(5), "the Flameborn's to whoever hit them");
+            Assert.That(Drawn(TetherId.Flameborn), Has.All.InRange(364.1f, 382f));
         });
     }
 
