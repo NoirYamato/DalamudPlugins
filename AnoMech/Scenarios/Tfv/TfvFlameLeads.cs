@@ -14,7 +14,7 @@ internal sealed class TfvFlameLeads
     private const float ClearOfAPool = 0.45f, TurnsAt = 0.8f;
     public const float ClearOfARing = 1.2f;
     private const float ApproachesFrom = 4f;
-    private const float Beyond = 7f, FromTheWall = 0.7f;
+    private const float NearlyThere = 5f, Beyond = 7f, FromTheWall = 0.7f;
     private const int Turns = 8, Approaches = 24;
 
     // Nowhere to stand is null.
@@ -49,6 +49,21 @@ internal sealed class TfvFlameLeads
         IsFree(flame, spot, null)
             ? new(Toward(flame, spot, ring, clear), Vector2.Distance(flame, spot))
             : Along(WaysTo([spot], 0f, null), flame, ring, null, clear) ?? new(Toward(flame, spot, ring, clear), Vector2.Distance(flame, spot));
+
+    public static bool LeadsStraight(TfvPuddle pool, Vector2 flame, float ring) => Straight(pool, flame, ring, _ => true) is not null;
+
+    // About to walk into it before its ring gets to whoever stands there.
+    public static bool EntersOnItsWayTo(TfvPuddle pool, Vector2 flame, Vector2 leader, float ring)
+    {
+        var to = leader - flame;
+        if (to.Length() < ring || pool.Holds(flame)) return false;
+        var way = Vector2.Normalize(to);
+        var along = Vector2.Dot(pool.At - flame, way);
+        var off = Vector2.Distance(flame + way * along, pool.At);
+        if (along < 0f || off > pool.Radius * 0.85f) return false;
+        var enters = MathF.Max(0f, along - MathF.Sqrt(pool.Radius * pool.Radius - off * off));
+        return enters < NearlyThere && to.Length() - enters > ring + 0.6f && IsFree(flame, flame + way * enters, pool);
+    }
 
     private static Lead? Straight(TfvPuddle pool, Vector2 flame, float ring, Func<Vector2, bool> clear)
     {

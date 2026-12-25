@@ -304,11 +304,12 @@ internal sealed class TfvHuman
         get
         {
             var spot = DoesAsOthers
-                ? Spot(new(-10.5f, -13.9f), new(-17.5f, -6.8f), new(17.5f, 6.8f), new(10.5f, 13.9f))
+                ? Spot(new(-10.5f, -13.9f), new(-17.5f, -6.8f), new(17.2f, 6f), new(10.5f, 13.9f))
                 : state.ChainSpots == TfvChainSpots.Uptime
                     ? Spot(new(-10.3f, -13.6f), new(-17.4f, 6.5f), new(17.4f, -6.5f), new(10.3f, 13.6f))
                     : Spot(new(-10.2f, 0.2f), new(-18f, 13f), new(8.2f, -6.6f), new(18f, -13f));
-            return Aside(spot, atMost: 0.4f);
+            var aside = Aside(spot, atMost: 0.4f);
+            return TfvPuddle.Of(TfvColour.Light).Any(pool => pool.Holds(aside)) ? spot : aside;
         }
     }
 
@@ -448,11 +449,15 @@ internal sealed class TfvHuman
 
     private IReadOnlyList<Lead> MyLeads => Seat switch
     {
-        T => [new(DoesAsOthers ? NorthEast : NorthWest, 366.4f, new(DoesAsOthers ? -4f : 4f, -8f), DoesAsOthers ? FromTheNorthEast : [new(0f, -7.6f)], DoesAsOthers ? TfvPuddle.LightWest : TfvPuddle.LightMiddle)],
-        M => [new(DoesAsOthers ? NorthWest : NorthEast, 366.4f, new(DoesAsOthers ? 4f : -4f, -8f), DoesAsOthers ? [new(0f, -7.6f)] : FromTheNorthEast, DoesAsOthers ? TfvPuddle.LightMiddle : TfvPuddle.LightWest)],
+        // One of the two in the north, or the other once that one is taken.
+        T or M => DoesAsOthers == (Seat == T) ? [TheNorthEastern(366.4f), TheNorthWestern(367.4f)] : [TheNorthWestern(366.4f), TheNorthEastern(367.4f)],
         H => [new(SouthWest, 367.3f, new(0f, 13f), [], TfvPuddle.LightSouth)],
         _ => [new(SouthEast, 365.1f, new(19f, 0f), [], TfvPuddle.LightEast), new(Vector2.Zero, 368.3f, new(18.6f, 0f), [new(13f, 0.2f), new(14.4f, 7.6f), new(10f, 11.6f)], TfvPuddle.LightSouth)],
     };
+
+    private static Lead TheNorthWestern(float at) => new(NorthWest, at, new(4f, -8f), [new(0f, -7.6f)], TfvPuddle.LightMiddle);
+
+    private static Lead TheNorthEastern(float at) => new(NorthEast, at, new(-4f, -8f), FromTheNorthEast, TfvPuddle.LightWest);
 
     private readonly Dictionary<Vector2, int> turned = [];
 

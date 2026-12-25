@@ -29,7 +29,7 @@ public sealed partial class TfvPartyFinderAi
         EveryoneTakes(OwnPoolInTheMiddle, 433.2f, 437.6f);
         walker.Go(433.2f, Together(state.Blazes[3].Safe));
         walker.Go(447.9f, Together(new(0f, -0.6f)));
-        walker.Go(450.35f, role => ChainSpot(role, 2));
+        walker.Go(450.35f, role => ChainSpot(role, 2), sprints: true);
 
         walker.Go(457.9f, Spots(tank: new(0f, -5f), healer: new(-0.2f, 2.9f), melee: new(0.3f, 0.9f), ranged: new(0.2f, 2.2f)));
         Lashes(2, bar: 459.25f);

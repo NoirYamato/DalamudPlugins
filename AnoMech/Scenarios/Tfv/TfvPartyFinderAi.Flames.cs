@@ -22,7 +22,7 @@ public sealed partial class TfvPartyFinderAi
     private const float FlamesFrom = 355f, FlamesUntil = 395f;
     private const float BetweenBursts = 5.25f, LooksAtTheFlamesEvery = 0.2f, FlamesWalkAt = 2f;
     private const float KeepsApartFromTheRest = 5f, ReachesATurnWithin = 0.8f, MeetsHalfwayWithin = 12f, TurnsBackToAnUnhitOneWithin = 3f;
-    private const float KeepsOutOfTheWayBy = 9f, TurnsRoundARingBy = 1.9f, PassesARingBy = 0.7f, KeepsClearOfARing = 1.3f, StandsClearOfARing = 2.5f, LooksAhead = 3f;
+    private const float KeepsOutOfTheWayBy = 9f, CostsAnother = 12f, IntoAPool = 40f, TurnsRoundARingBy = 1.9f, PassesARingBy = 0.7f, KeepsClearOfARing = 1.3f, StandsClearOfARing = 2.5f, LooksAhead = 3f;
 
     private static readonly Vector2 NorthWest = new(-17f, -12f), SouthWest = new(-17f, 12f), NorthEast = new(17f, -12f), SouthEast = new(17f, 12f), Centre = Vector2.Zero;
 
@@ -186,6 +186,35 @@ public sealed partial class TfvPartyFinderAi
             .OrderBy(turn => Vector2.Distance(at, turn)).Select(turn => (Vector2?)turn).FirstOrDefault();
     }
 
+    private Func<Vector2, bool> DragsNoneInto(PartyRole role, TfvFlame own, IEnumerable<TfvPuddle> pools, Func<Vector2, bool> clear)
+    {
+        var its = fight.Flames.Up.Where(one => one == own || one.Owner == fight.World.Party.Get(role)).ToList();
+        var none = pools.ToList();
+        return spot => clear(spot) && !its.Any(one => DragsInto(none, role, spot, one));
+    }
+
+    private bool DragsInto(IReadOnlyList<TfvPuddle> pools, PartyRole role, Vector2 spot, TfvFlame flame)
+    {
+        const float step = 0.2f, looksOnFor = 2.4f;
+        if (TurnsAt(role, spot, flame) is not { } turn) return false;
+        var (at, follows, now) = (At(role), flame.At, fight.Now);
+        foreach (var next in turn == spot ? (Vector2[])[spot] : [turn, spot])
+            for (; Vector2.Distance(at, next) > AiManager.RunSpeed * step; now += step)
+            {
+                at += Vector2.Normalize(next - at) * (AiManager.RunSpeed * step);
+                if (Drags()) return true;
+            }
+        for (var until = now + looksOnFor; now < until; now += step)
+            if (Drags()) return true;
+        return false;
+
+        bool Drags()
+        {
+            if (now >= flame.StandsUntil && Vector2.Distance(at, follows) > 0.5f) follows += Vector2.Normalize(at - follows) * (FlamesWalkAt * step);
+            return pools.Any(pool => pool.Holds(follows) && !flame.StandsIn.Contains(pool));
+        }
+    }
+
     private bool Passes(TfvFlame flame, Vector2 at, IReadOnlyList<Vector2> by)
     {
         const float step = 0.1f;
@@ -251,9 +280,14 @@ public sealed partial class TfvPartyFinderAi
             if (flame.Owner is not null) goesTo[flame] = pool;
         }
         if (role is not { } leader) return leads.Into(pool, flame.At, flame.RingToCome, _ => true);
+        if (TfvFlameLeads.EntersOnItsWayTo(pool, flame.At, At(leader), flame.RingToCome)) return new(At(leader), Vector2.Distance(flame.At, pool.At));
         var clear = ClearFor(leader, flame);
-        var lead = leads.Into(pool, flame.At, flame.RingToCome, clear);
-        return lead.Stand is not null || Quickest(task, flame, clear) is not { } other ? lead : leads.Into(other, flame.At, flame.RingToCome, clear);
+        var dragsNone = DragsNoneInto(leader, flame, TfvPuddle.Of(TfvColour.Dark), clear);
+        var lead = leads.Into(pool, flame.At, flame.RingToCome, dragsNone);
+        if (lead.Stand is not null) return lead;
+        if (Quickest(task, flame, dragsNone) is { } other) return leads.Into(other, flame.At, flame.RingToCome, dragsNone);
+        lead = leads.Into(pool, flame.At, flame.RingToCome, clear);
+        return lead.Stand is not null || Quickest(task, flame, clear) is not { } any ? lead : leads.Into(any, flame.At, flame.RingToCome, clear);
     }
 
     private static TfvPuddle? InItsOrder(FlameTask task, TfvFlame flame) =>
@@ -262,10 +296,15 @@ public sealed partial class TfvPartyFinderAi
     private TfvPuddle? Quickest(FlameTask task, TfvFlame flame, Func<Vector2, bool> clear)
     {
         var from = flame.Owner?.Position.Flat() ?? flame.At;
-        return task.BurstsIn.Where(one => !flame.StandsIn.Contains(one)).Select(one => (Pool: one, Lead: leads.Into(one, flame.At, flame.RingToCome, clear)))
+        return PoolsFor(task, flame).Where(one => !flame.StandsIn.Contains(one)).Select(one => (Pool: one, Lead: leads.Into(one, flame.At, flame.RingToCome, clear)))
             .Where(one => one.Lead.Stand is not null).Select(one => (one.Pool, one.Lead.Way, Walks: Vector2.Distance(from, one.Lead.Stand!.Value) / AiManager.RunSpeed))
             .OrderBy(one => MathF.Max(one.Way / FlamesWalkAt, one.Walks) + one.Walks * 2f).Select(one => one.Pool).FirstOrDefault();
     }
+
+    private IEnumerable<TfvPuddle> PoolsFor(FlameTask task, TfvFlame flame) =>
+        task.Hits.Count < 2 || Vector2.Distance(flame.At, task.MeetsAt) < MetWhereItWasMeantTo ? task.BurstsIn
+        : [.. task.BurstsIn, .. TfvPuddle.Of(TfvColour.Light).Except(task.BurstsIn).Where(pool =>
+            TfvFlameLeads.LeadsStraight(pool, flame.At, flame.RingToCome) && !goesTo.Any(other => other.Key != flame && other.Key.IsUp && other.Value == pool))];
 
     private Vector2? GoesTheLongWay(PartyRole role, FlameTask task, TfvFlame flame, float early)
     {
@@ -276,15 +315,15 @@ public sealed partial class TfvPartyFinderAi
             if ((PlannedTurn(task, pool!, flame, early * FlamesWalkAt) ?? LongWay(role, pool!, flame, early * FlamesWalkAt)) is not { } longWay) return null;
             goesRoundBy[flame] = turn = longWay;
         }
-        return LeadRoundBy(turn, flame, ClearFor(role, flame));
+        return LeadRoundBy(turn, flame, DragsNoneInto(role, flame, TfvPuddle.Of(TfvColour.Dark), ClearFor(role, flame)));
     }
 
     private Vector2? LeadRoundBy(Vector2 turn, TfvFlame flame, Func<Vector2, bool> clear) =>
-        leads.To(turn, flame.At, flame.RingToCome, spot => Vector2.Distance(spot, turn) > flame.RingToCome + KeepsClearOfARing && !IsInACorner(spot) && clear(spot)).Stand;
+        leads.To(turn, flame.At, flame.RingToCome, spot => Vector2.Distance(spot, turn) > flame.RingToCome + KeepsClearOfARing && !IsInACorner(spot, 4f) && clear(spot)).Stand;
 
-    private static bool IsInACorner(Vector2 spot) => Geometry.EastWall - MathF.Abs(spot.X) < 4f && Geometry.SouthWall - MathF.Abs(spot.Y) < 4f;
+    private static bool IsInACorner(Vector2 spot, float within) => Geometry.EastWall - MathF.Abs(spot.X) < within && Geometry.SouthWall - MathF.Abs(spot.Y) < within;
 
-    private const float LateByATurnAtMost = 4f, AMergedOneTakesAfter = 5f, BurstsAreDoneBy = 394.5f;
+    private const float LateByATurnAtMost = 4f, AMergedOneTakesAfter = 5f, BurstsAreDoneBy = 394.5f, MetWhereItWasMeantTo = 8f;
 
     private Vector2? PlannedTurn(FlameTask task, TfvPuddle pool, TfvFlame flame, float longer)
     {
@@ -307,7 +346,7 @@ public sealed partial class TfvPartyFinderAi
     private Vector2? LongWay(PartyRole role, TfvPuddle pool, TfvFlame flame, float longer)
     {
         var straight = leads.Into(pool, flame.At, flame.RingToCome, _ => true).Way;
-        var clear = ClearFor(role, flame);
+        var clear = DragsNoneInto(role, flame, TfvPuddle.Of(TfvColour.Dark), ClearFor(role, flame));
         var best = (Vector2?)null;
         var least = float.PositiveInfinity;
         for (var x = -18f; x <= 18f; x += 3f)
@@ -318,14 +357,14 @@ public sealed partial class TfvPartyFinderAi
             if (there < 1.5f || !TfvFlameLeads.IsFree(flame.At, turn, null) || MeetsAnother(flame, turn)) continue;
             var over = there + leads.Into(pool, turn, flame.RingToCome, _ => true).Way - straight - longer;
             if (LeadRoundBy(turn, flame, clear) is not { } stand) continue;
-            var costs = (over < 0f ? -2f * over : over) + 0.4f * Vector2.Distance(stand, At(role)) + (IsInTheWay(flame, turn) ? 12f : 0f);
+            var costs = (over < 0f ? -2f * over : over) + 0.4f * Vector2.Distance(stand, At(role)) + (IsInTheWay(turn, flame) ? CostsAnother : 0f);
             if (costs < least) (best, least) = (turn, costs);
         }
         return best;
     }
 
-    private bool IsInTheWay(TfvFlame flame, Vector2 turn) =>
-        fight.Flames.Up.Any(other => other != flame && goesTo.TryGetValue(other, out var pool) && TfvFlameLeads.Off(turn, other.At, pool.At) < KeepsOutOfTheWayBy);
+    private bool IsInTheWay(Vector2 turn, params TfvFlame[] own) =>
+        fight.Flames.Up.Any(other => !own.Contains(other) && goesTo.TryGetValue(other, out var pool) && TfvFlameLeads.Off(turn, other.At, pool.At) < KeepsOutOfTheWayBy);
 
     private bool MeetsAnother(TfvFlame flame, Vector2 turn) =>
         fight.Flames.Up.Any(other => other != flame && TfvFlameLeads.Off(other.At, flame.At, turn) < KeepsApartFromTheRest);
@@ -370,16 +409,18 @@ public sealed partial class TfvPartyFinderAi
         for (var z = -13.5f; z <= 13.5f; z += 1.8f)
         {
             var spot = new Vector2(x, z);
-            if (!LeavesTheOtherColour(role, spot) || !ClearOfTheRest(spot, role, [one, other]) || !GetsThere(role, spot, one) || !GetsThere(role, spot, other)) continue;
-            var takes = MeetsAfter(one.At, other.At, spot, ring) + 0.25f * Vector2.Distance(spot, at);
+            if (IsInACorner(spot, 4f) || !LeavesTheOtherColour(role, spot) || !ClearOfTheRest(spot, role, [one, other]) || !GetsThere(role, spot, one) || !GetsThere(role, spot, other)) continue;
+            var (after, meets) = MeetsAfter(one.At, other.At, spot, ring);
+            var takes = after + 0.25f * Vector2.Distance(spot, at) + (IsInTheWay(meets, one, other) ? CostsAnother : 0f) + (IsInACorner(spot, 6f) ? CostsAnother : 0f);
+            if (takes < least && (DragsInto(TfvPuddle.All, role, spot, one) || DragsInto(TfvPuddle.All, role, spot, other))) takes += IntoAPool;
             if (takes < least) (best, least) = (spot, takes);
         }
         return best;
     }
 
-    private static float MeetsAfter(Vector2 one, Vector2 other, Vector2 stands, float ring)
+    private static (float After, Vector2 At) MeetsAfter(Vector2 one, Vector2 other, Vector2 stands, float ring)
     {
-        const float step = 0.5f, intoAPool = 40f;
+        const float step = 0.5f;
         var (from, second) = (one, other);
         var after = 0f;
         var tooNear = false;
@@ -389,7 +430,7 @@ public sealed partial class TfvPartyFinderAi
             one += Vector2.Normalize(stands - one) * (FlamesWalkAt * step);
             other += Vector2.Normalize(stands - other) * (FlamesWalkAt * step);
         }
-        var past = TfvFlameLeads.IsFree(from, one, null) && TfvFlameLeads.IsFree(second, other, null) ? 0f : intoAPool;
-        return past + (tooNear ? 30f - after + Vector2.Distance(one, other) : Vector2.Distance(one, other) < 2.6f ? after : 20f + Vector2.Distance(one, other));
+        var past = TfvFlameLeads.IsFree(from, one, null) && TfvFlameLeads.IsFree(second, other, null) ? 0f : IntoAPool;
+        return (past + (tooNear ? 30f - after + Vector2.Distance(one, other) : Vector2.Distance(one, other) < 2.6f ? after : 20f + Vector2.Distance(one, other)), (one + other) / 2f);
     }
 }
