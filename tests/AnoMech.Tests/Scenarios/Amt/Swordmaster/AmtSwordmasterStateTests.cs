@@ -58,7 +58,7 @@ public class AmtSwordmasterStateTests
                 Assert.That(state.LargeWaves, Is.EquivalentTo(AmtWave.All));
                 Assert.That(state.Rocks[0], Is.EqualTo(-state.Rocks[1]));
                 Assert.That(state.Bonds.SelectMany(bond => new[] { bond.One, bond.Other }), Is.EquivalentTo(Seats));
-                Assert.That(state.FangsAt.Select(at => at.Count), Is.EqualTo(new[] { 3, 3, 3 }));
+                Assert.That((state.MawsAt.Count, state.MawsAt.Except(Seats).Count()), Is.EqualTo((2, 0)));
             }
         });
     }
@@ -102,6 +102,7 @@ public class AmtSwordmasterStateTests
         Even(rolled.Select(s => Dealt(s.LastHole)), 24);
         Even(rolled.Select(s => string.Join(" ", s.SmallWaves)), 24);
         Even(rolled.Select(s => string.Join(" ", s.LargeWaves)), 24);
+        Even(rolled.Select(s => string.Join(" ", s.MawsAt)), 16);
 
         static string Dealt<T>(IReadOnlyDictionary<PartyRole, T> held) => string.Join(" ", held.OrderBy(one => one.Key).Select(one => one.Value));
 
@@ -123,6 +124,7 @@ public class AmtSwordmasterStateTests
             overrides.FirstHole[seat] = overrides.SecondLine[seat] = overrides.KeptHole[seat] = overrides.LastHole[seat] = side;
             overrides.FirstTask[seat] = task;
             overrides.ThirdMarks[seat] = (AmtMark)side;
+            overrides.SecondMawAt = seat;
             foreach (var state in Roll(12, overrides))
                 Assert.Multiple(() =>
                 {
@@ -130,6 +132,7 @@ public class AmtSwordmasterStateTests
                     Assert.That(state.FirstLineOn(seat) is not null, Is.EqualTo(task == AmtFirstTask.Line));
                     Assert.That(state.SecondLines.Single(line => line.On == seat).From, Is.EqualTo(side));
                     Assert.That(state.Heavens[2].Marks[seat], Is.EqualTo((AmtMark)side));
+                    Assert.That(state.MawsAt[1], Is.EqualTo(seat));
                 });
         }
     }
@@ -142,6 +145,7 @@ public class AmtSwordmasterStateTests
         {
             FirstHeavenIsNear = true, SecondHeavenIsShared = false, FirstEcho = AmtEcho.Eight, LastWounds = AmtSide.North, SecondCones = AmtAxis.EastAndWest,
             ThirdCones = AmtAxis.NorthAndSouth, PlummetAt = AmtCorner.SouthWest, RocksRunNorthWestToSouthEast = true, Bonds = AmtBonds.TankWithRanged,
+            FirstMawAt = MeleeDpsA,
         };
         foreach (var (free, picked) in Roll(60).Zip(Roll(60, overrides)))
             Assert.Multiple(() =>
@@ -161,7 +165,7 @@ public class AmtSwordmasterStateTests
                 Assert.That(picked.LastHole, Is.EqualTo(free.LastHole));
                 Assert.That(picked.SmallWaves, Is.EqualTo(free.SmallWaves));
                 Assert.That(picked.LargeWaves, Is.EqualTo(free.LargeWaves));
-                Assert.That(picked.FangsAt, Is.EqualTo(free.FangsAt));
+                Assert.That(picked.MawsAt, Is.EqualTo(new[] { MeleeDpsA, free.MawsAt[1] }));
             });
     }
 
@@ -221,5 +225,22 @@ public class AmtSwordmasterStateTests
         overrides.FirstHole[RegenHealer] = AmtSide.East;
         overrides.ThirdHoles[MainTank] = overrides.ThirdHoles[MeleeDpsA] = AmtCorner.NorthEast;
         Assert.That(overrides.Validate().Problems, Has.Count.EqualTo(2));
+    }
+
+    // The side the third Quartering leaves open is one of the two it had open: a seat's picks and, with no seats, a lone player's own.
+    [TestCase(AmtSide.North, true)]
+    [TestCase(AmtSide.West, true)]
+    [TestCase(AmtSide.East, false)]
+    [TestCase(AmtSide.South, false)]
+    public void TheSideLeftOpenIsOneOfTheTwo(AmtSide kept, bool isOne)
+    {
+        var seats = new AmtSwordmasterStateOverrides();
+        (seats.ThirdHoles[MeleeDpsA], seats.KeptHole[MeleeDpsA], seats.KeptHole[MainTank]) = (AmtCorner.NorthWest, kept, AmtSide.South);
+        Assert.That(seats.Validate().Problems, Has.Count.EqualTo(isOne ? 0 : 1));
+
+        PerRole.ForceSeats = false;
+        var mine = new AmtSwordmasterStateOverrides();
+        (mine.ThirdHoles.Mine, mine.KeptHole.Mine) = (AmtCorner.NorthWest, kept);
+        Assert.That(mine.Validate().Problems, Has.Count.EqualTo(isOne ? 0 : 1));
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using AnoMech.Core.Game.Party;
 
 namespace AnoMech.Scenarios.Amt.Swordmaster;
@@ -15,6 +16,8 @@ public sealed class AmtSwordmasterSettingsWindow
     private static readonly string[] AnySideLabels = ["Auto", .. SideLabels];
     private static readonly string[] BondLabels = ["With the healer", "With the melee", "With the ranged"];
 
+    private static readonly PartyRole[] Seats = [.. PartySeats.Light.Roles];
+    private static readonly string[] SeatLabels = [.. Seats.Select(role => SettingsGrid.RoleLabel(role, PartySeats.Light))];
     private static readonly AmtSide[] Sides = Enum.GetValues<AmtSide>();
     private static readonly AmtAxis[] Axes = Enum.GetValues<AmtAxis>();
 
@@ -57,6 +60,10 @@ public sealed class AmtSwordmasterSettingsWindow
             Overrides.LastWounds = SettingsGrid.Combo("Last wounds:", "##amtswordwounds", Overrides.LastWounds, AnySideLabels,
                 "The side the last three Waiting Wounds go off on. The first three run across the middle and the next lie on the other side.");
 
+            SettingsGrid.Section("Maw of the Wolf");
+            Overrides.FirstMawAt = Maw("First at:", "##amtswordmaw1", Overrides.FirstMawAt);
+            Overrides.SecondMawAt = Maw("Second at:", "##amtswordmaw2", Overrides.SecondMawAt);
+
             SettingsGrid.Section("Second Malefic Quartering");
             SettingsGrid.PlayerRadios("open sides:", "##amtswordhole2", Overrides.SecondHoles, PartyRole.MainTank, Axes, AxisLabels, "Two of you have each two sides.");
             SettingsGrid.PlayerRadios("line from:", "##amtswordline2", Overrides.SecondLine, PartyRole.MainTank, Sides, SideLabels, "One line comes from each wall.");
@@ -94,6 +101,9 @@ public sealed class AmtSwordmasterSettingsWindow
     private static void Marks(string label, string id, PerRoleSetting<AmtMark> setting) => SettingsGrid.PlayerRadios(label, id, setting, PartyRole.MainTank,
         Enum.GetValues<AmtMark>(), MarkLabels, "The number over your head, or the Prey he jumps on.");
 
+    private static PartyRole? Maw(string label, string id, PartyRole? now) => SettingsGrid.Radios(label, id, now, Seats, SeatLabels,
+        "Whom he turns to as its bar begins. He bites everywhere in front of him.");
+
     private static AmtAxis? Cones(string id, AmtAxis? now) => SettingsGrid.Radios("First cones:", id, now, Axes, AxisLabels, "The way his first two cones go. The next two go the other way.");
 
     private void Reset()
@@ -105,6 +115,7 @@ public sealed class AmtSwordmasterSettingsWindow
         Overrides.FirstTask.Mine = null;
         Overrides.FirstEcho = null;
         Overrides.LastWounds = null;
+        Overrides.FirstMawAt = Overrides.SecondMawAt = null;
         Overrides.SecondHoles.Mine = null;
         Overrides.SecondCones = Overrides.ThirdCones = Overrides.LastCones = null;
         Overrides.ThirdHoles.Mine = null;

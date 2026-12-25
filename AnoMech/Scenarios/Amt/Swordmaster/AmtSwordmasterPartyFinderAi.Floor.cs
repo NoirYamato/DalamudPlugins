@@ -99,8 +99,8 @@ public sealed partial class AmtSwordmasterPartyFinderAi
     {
         [PartyRole.MainTank] = new(-7f, -15f),
         [PartyRole.MeleeDpsA] = new(7f, -15f),
-        [PartyRole.RegenHealer] = new(-7f, 15f),
-        [PartyRole.PhysRangedDps] = new(7f, 15f),
+        [PartyRole.RegenHealer] = new(-7f, 17f),
+        [PartyRole.PhysRangedDps] = new(7f, 17f),
     };
 
     private const float TheHumanHasPickedATile = 88.5f;
@@ -108,7 +108,7 @@ public sealed partial class AmtSwordmasterPartyFinderAi
     private void SilentEight()
     {
         From(86.0f, role => TileOf(role));
-        From(94.27f, role => ClearOf(94.27f, new Vector2(0f, 0.4f) + Quarter(role) * Shoulder, ActionId.EchoingEight));
+        From(94.27f, role => ClearOf(94.27f, new Vector2(0f, 1f) + Quarter(role) * new Vector2(Shoulder, 1.5f), ActionId.EchoingEight));
     }
 
     private Vector2 TileOf(PartyRole role)

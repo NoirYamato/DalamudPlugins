@@ -36,6 +36,7 @@ public class AmtSwordmasterScenarioTests
         o.SmallWaves = o.LargeWaves = AmtWave.All;
         (o.PlummetAt, o.RocksRunNorthWestToSouthEast, o.Bonds) = (AmtCorner.NorthWest, true, AmtBonds.TankWithHealer);
         Deal(o.LastHole, AmtSide.North, AmtSide.West, AmtSide.East, AmtSide.South);
+        (o.FirstMawAt, o.SecondMawAt) = (RegenHealer, PhysRangedDps);
     }
 
     private static void Deal<T>(PerRoleSetting<T> seats, T tank, T healer, T melee, T ranged) where T : struct =>
@@ -244,7 +245,7 @@ public class AmtSwordmasterScenarioTests
         ("", TetherId.Portent(AmtSide.South), [44.90f, 190.06f]),
         ("the second Portents alone", TetherId.Portent(AmtSide.East), [190.06f]),
         ("", TetherId.Portent(AmtSide.West), [190.06f]),
-        ("a line to its joint and from there to its player", TetherId.UnyieldingWill, [.. Times(4, 45.35f), .. Times(8, 140.93f)]),
+        ("a line to its joint", TetherId.UnyieldingWill, [.. Times(2, 45.35f), .. Times(4, 140.93f)]),
         ("the bonds", TetherId.Bonds, Times(2, 241.81f)),
     ];
 
@@ -259,11 +260,45 @@ public class AmtSwordmasterScenarioTests
         {
             foreach (var (what, tether, at) in Tethers)
             {
-                var starts = given.Where(r => Convert.ToUInt32(r["p"].Split(',')[1], 16) == tether).Select(Time).Order().ToList();
+                var starts = given.Where(r => Tether(r) == tether && (tether != TetherId.UnyieldingWill || Bound(run, r) is null)).Select(Time).Order().ToList();
                 if (tether is 357 or 360) Assert.That(starts.RemoveAll(time => time is > 45f and < 51f), Is.EqualTo(1), "it is taken once");
                 Assert.That(starts, Is.EqualTo(at).Within(0.07f), what);
             }
         });
+    }
+
+    private static ushort Tether(Dictionary<string, string> row) => Convert.ToUInt16(row["p"].Split(',')[1], 16);
+
+    private static PartyRole? Bound(Played run, Dictionary<string, string> row) =>
+        run.Seats.TryGetValue($"{Convert.ToUInt64(row["p"].Split(',')[2], 16):X8}", out var role) ? role : null;
+
+    // From the joint to its player, who first is off its lane, then on it and then off it again.
+    [Test]
+    public void ALineShowsWhetherItWillTurn()
+    {
+        var run = Play(AmtSwordmasterPart.Pull, Random.Shared.Next(), Rolled, MainTank, [new Takeover(45f, null)], 56f, p =>
+        {
+            var lane = State(p).FirstLineOn(MainTank)!.Lane;
+            foreach (var (at, off) in ((float, float)[])[(45.1f, 4f), (47f, 1.5f), (48.5f, 1.9f)])
+                if (p.Crossed(at)) Stand(p, MainTank, new(5f, lane - MathF.Sign(lane) * off));
+        }, passes: false, godMode: true);
+        var toTheTank = run.Rows.Where(r => r["id"] == "0x23" && Tether(r) == TetherId.UnyieldingWill && Bound(run, r) == MainTank).ToList();
+        var gone = run.Rows.Where(r => r["id"] == "0x2F" && r["actor"] == toTheTank[0]["actor"]).ToList();
+
+        Assert.That(toTheTank.Select(Time), Is.EqualTo(new[] { 45.57f, 48.57f }).Within(0.07f));
+        Assert.That(gone.Select(Time), Is.EqualTo(new[] { 47.07f, 53.77f }).Within(0.07f));
+        Assert.That(Times(run, "ability", ActionId.UnyieldingWillLastLeg), Has.Count.EqualTo(2));
+    }
+
+    // As with every other line, for as long as the fight goes on.
+    [Test]
+    public void TheLastQuarteringsSidesNeverOpen()
+    {
+        var starts = AmtSwordmasterParts.FightClock(AmtSwordmasterPart.LargeSwords);
+        var run = Play(AmtSwordmasterPart.LargeSwords, Random.Shared.Next());
+        var shut = run.Rows.Where(r => r["kind"] == "status_gain" && run.Seats.ContainsKey(r["actor"]) && Time(r) > 320f - starts && int.Parse(r["id"]) is >= 4773 and <= 4787).ToList();
+
+        Assert.That(shut.Select(Lasts), Is.EqualTo(Times(4, 600f, 598.98f, 598f, 596.97f)).Within(0.2f));
     }
 
     [Test]
@@ -290,7 +325,7 @@ public class AmtSwordmasterScenarioTests
         var swings = Times(run, "ability", ActionId.Attack);
 
         Assert.That(swings, Has.Count.GreaterThan(35));
-        Assert.That(swings.Where(at => at is > 21.0f and < 36f or > 57f and < 63f or > 67f and < 103f or > 148f and < 167f or > 297f and < 313f or > 317f), Is.Empty);
+        Assert.That(swings.Where(at => at is > 21.0f and < 36f or > 57f and < 65f or > 66f and < 112f or > 148f and < 167f or > 221f and < 227f or > 297f and < 313f or > 317f), Is.Empty);
     }
 
     // ---- how he moves
@@ -336,12 +371,9 @@ public class AmtSwordmasterScenarioTests
         Assert.That(at.First(one => one.Time > 31.4f).OffTheTank, Is.LessThan(5f), "he faces the tank by the next bar");
     }
 
-    [TestCase(AmtSwordmasterPart.Pull, 38.3f)]
     [TestCase(AmtSwordmasterPart.Pull, 45.0f)]
     [TestCase(AmtSwordmasterPart.Echoes, 64.0f)]
-    [TestCase(AmtSwordmasterPart.Echoes, 95.5f)]
     [TestCase(AmtSwordmasterPart.Lava, 140.6f)]
-    [TestCase(AmtSwordmasterPart.ThirdQuartering, 175.6f)]
     [TestCase(AmtSwordmasterPart.ThirdQuartering, 190.2f)]
     [TestCase(AmtSwordmasterPart.Plummets, 243.5f)]
     [TestCase(AmtSwordmasterPart.LargeSwords, 296.3f)]
@@ -351,6 +383,46 @@ public class AmtSwordmasterScenarioTests
         var seen = Watched(part, at - starts - 0.1f, at - starts + 0.05f, Rolled, MeleeDpsA);
         Assert.That(seen[^1].OffTheTank, Is.LessThan(20f));
     }
+
+    // What he casts from the middle: the tank's bearing off north, as far as he turns.
+    [Test]
+    public void FromTheMiddleHeTurnsLittleOffNorth([Values(37.85f, 69.67f, 131.41f, 168.76f, 201.64f, 265.1f, 320.17f)] float bar, [Values(-100f, -20f, 120f)] float tank)
+    {
+        var part = AmtSwordmasterParts.All.Last(part => AmtSwordmasterParts.FightClock(part) < bar - 5f);
+        var starts = AmtSwordmasterParts.FightClock(part);
+        var at = Watched(part, bar - starts + 0.1f, bar - starts + 1.5f, Rolled, MainTank, [new Takeover(bar - starts - 0.4f, OffNorth(tank) * 8f)]);
+
+        var faces = bar == 320.17f ? 0f : Math.Clamp(tank, -32f, 32f);
+        Assert.That(at.Select(one => Off(one.Him, OffNorth(faces) * 8f)), Is.Not.Empty.And.All.LessThan(1f));
+
+        static Vector2 OffNorth(float degrees) => new(MathF.Sin(degrees * MathF.PI / 180f), -MathF.Cos(degrees * MathF.PI / 180f));
+    }
+
+    // At whomever he turns to as his bar begins, or the tank with that one down.
+    [Test]
+    public void HeBitesTheWayOneOfThemStands([ValueSource(nameof(All))] PartyRole at, [Values(95.37f, 175.47f)] float bar, [Values] bool isDown)
+    {
+        var part = bar < 100f ? AmtSwordmasterPart.Echoes : AmtSwordmasterPart.ThirdQuartering;
+        var starts = AmtSwordmasterParts.FightClock(part);
+        var off = new List<float>();
+        Play(part, Random.Shared.Next(), o =>
+        {
+            Rolled(o);
+            (o.FirstMawAt, o.SecondMawAt) = (at, at);
+        }, stopAt: bar - starts + 1f, probe: p =>
+        {
+            if (isDown && p.Crossed(bar - starts - 0.3f)) Falls(p, at);
+            if (State(p).BitesToward is not { } bites || off.Count > 0) return;
+            var him = State(p).Boss!.Placement();
+            Assert.That(him.Rotation, Is.EqualTo(bites).Within(0.01f));
+            Assert.That(p.Time, Is.EqualTo(bar - starts).Within(0.05f));
+            off.Add(Off(him, p.Member(!isDown ? at : at == MainTank ? MeleeDpsA : MainTank)!.Position.Flat()));
+        }, passes: !isDown, godMode: false);
+
+        Assert.That(off, Has.Count.EqualTo(1).And.All.LessThan(6f));
+    }
+
+    private static void Falls(ScenarioProbe p, PartyRole role) => p.Member(role)!.Die(SimCharacterDeathExtensions.Environment, "the test has it down");
 
     private sealed record Seen(float Time, Placement Him, float OffTheTank);
 
@@ -449,7 +521,8 @@ public class AmtSwordmasterScenarioTests
         Struck("Malefic Alignment", PhysRangedDps, AmtSwordmasterPart.ThirdQuartering, 204.9f, _ => new(4f, -3f), _ => new(3f, -4f), 206.2f, ActionId.MaleficAlignment, Kills),
         Struck("a small rock", PhysRangedDps, AmtSwordmasterPart.Plummets, 228.3f, s => Rock(s, 1), s => Rock(s, 1) * 1.87f, 229.9f, ActionId.SmallPlummet, LeavesADamageDown),
         Struck("a large rock", PhysRangedDps, AmtSwordmasterPart.Plummets, 230.3f, s => Rock(s, 7), s => Rock(s, 7) + AcrossFrom(Rock(s, 7)) * 10.6f, 231.9f, ActionId.LargePlummet, LeavesADamageDown),
-        Struck("the largest rock", PhysRangedDps, AmtSwordmasterPart.Plummets, 235.7f, _ => new(-3f, -3f), _ => new(0f, 0f), 237.2f, ActionId.Plummet, Kills),
+        Struck("the largest rock", PhysRangedDps, AmtSwordmasterPart.Plummets, 235.7f, _ => new(4f, 4f), _ => new(5.5f, 5.5f), 237.2f, ActionId.Plummet, Kills),
+        Struck("the largest rock, near a tank", MainTank, AmtSwordmasterPart.Plummets, 235.7f, _ => new(-3f, -3f), _ => new(0f, 0f), 237.2f, ActionId.Plummet, Kills),
         Struck("a rock that stays", PhysRangedDps, AmtSwordmasterPart.Plummets, 237.2f, _ => new(8.3f, 5.5f), _ => new(8.9f, 5.5f), 239f, ActionId.FallingRock, LeavesADamageDown),
         Struck("the fire under it", PhysRangedDps, AmtSwordmasterPart.Plummets, 239.2f, _ => new(7.7f, 5.5f), _ => new(8.3f, 5.5f), 240f, TheEnvironment, Kills),
         Struck("a large sword, beside the rock's shadow", PhysRangedDps, AmtSwordmasterPart.LargeSwords, 278.2f, _ => new(1.4f, 7.6f), _ => new(1.4f, 7.1f), 280f, ActionId.LargeWillOfTheUnderworld, Kills),
@@ -520,17 +593,17 @@ public class AmtSwordmasterScenarioTests
         Assert.That(run.Deaths[0].Time, Is.EqualTo(19.1f).Within(0.05f));
     }
 
-    [Test]
-    public void TwoUnderOneSwordTakeADamageDownEach()
-        => TakesADamageDown(Mistaken(PhysRangedDps, AmtSwordmasterPart.Pull, 26.9f, new(0.5f, -6.9f), 29.2f), ActionId.JumpNearAlone, MeleeDpsA, PhysRangedDps);
-
-    [Test]
-    public void TwoSwordsKillWhoeverTakesThemAlone()
-        => Fight(PhysRangedDps, AmtSwordmasterPart.Lava).TeleportAt(156.5f - 113f, new(6.5f, -3.4f)).ShouldKill(ActionId.JumpNearShared, MeleeDpsA).ShouldKillNoOneElse();
-
-    [Test]
-    public void ButATankLivesThroughThem()
-        => TakesADamageDown(Mistaken(RegenHealer, AmtSwordmasterPart.Echoes, 81.5f, new(6.5f, -3.4f), 83.9f), ActionId.JumpFarShared, MainTank);
+    // Struck down with a Damage Down on them: whoever stands in the one sword that is the Prey's alone, who takes nothing for it,
+    // and whoever is alone under two, a tank as well.
+    [TestCase(PhysRangedDps, AmtSwordmasterPart.Pull, 26.9f, 0.5f, -6.9f, 29.2f, ActionId.JumpNearAlone, PhysRangedDps)]
+    [TestCase(PhysRangedDps, AmtSwordmasterPart.Lava, 156.5f, 6.5f, -3.4f, 159.2f, ActionId.JumpNearShared, MeleeDpsA)]
+    [TestCase(RegenHealer, AmtSwordmasterPart.Echoes, 81.5f, 6.5f, -3.4f, 83.9f, ActionId.JumpFarShared, MainTank)]
+    public void ASwordTooManyOrTooFewThrowsOneOff(PartyRole player, AmtSwordmasterPart part, float at, float x, float z, float until, uint jump, PartyRole dies)
+    {
+        var run = Mistaken(player, part, at, new(x, z), until);
+        Assert.That(run.Deaths.Select(death => (death.Role, death.ActionId)), Is.EqualTo(new[] { (dies, (uint?)jump) }));
+        Assert.That(run.Rows.Where(r => r["kind"] == "status_gain" && r["id"] == $"{StatusId.DamageDown}").Select(r => run.Seats[r["actor"]]), Is.EqualTo(new[] { dies }));
+    }
 
     // The tank's Portent comes from the north, the ranged has the south open. It steps in between him and whoever has it.
     [Test]
@@ -539,10 +612,30 @@ public class AmtSwordmasterScenarioTests
             .At(50.5f, p => Stand(p, PhysRangedDps, State(p).Boss!.Position.Flat() + new Vector2(0f, 2f)))
             .At(51f, p =>
             {
-                var tether = State(p).Portents[State(p).FirstLines.ToList().FindIndex(line => line.On == MainTank)];
+                var tether = State(p).Portents.Single(portent => portent.Line.On == MainTank).Tether;
                 Stand(p, PhysRangedDps, Vector2.Lerp(State(p).Boss!.Position.Flat(), tether.A!.Position.Flat(), 0.5f));
             })
             .ShouldKill(ActionId.MaleficPortent, PhysRangedDps);
+
+    // With the holder of a line down before the tethers come, the other line's is still its own, and goes to the one it is meant for.
+    [Test]
+    public void TheOtherPortentKeepsToItsLineWithOneHolderDown([Values(0, 1)] int nth)
+    {
+        var checks = 0;
+        Play(AmtSwordmasterPart.Pull, Random.Shared.Next(), stopAt: 49.3f, probe: p =>
+        {
+            var state = State(p);
+            if (p.Crossed(44.7f)) Falls(p, state.FirstLines[nth].On);
+            if (!p.Crossed(49.2f)) return;
+            checks++;
+            var (line, tether) = state.Portents.Single();
+            var taker = ((ISimPartyMember)tether.A!).Role;
+            Assert.That(line, Is.EqualTo(state.FirstLines[1 - nth]));
+            Assert.That(taker, Is.Not.EqualTo(line.On));
+            Assert.That(tether.TetherId, Is.EqualTo(TetherId.Portent(state.FirstHole[taker])).And.EqualTo(TetherId.Portent(state.FirstHole[line.On])));
+        }, passes: false, godMode: false);
+        Assert.That(checks, Is.EqualTo(1));
+    }
 
     // Whoever has a line needs its side open for it, and the Portent it kept has shut that by then.
     [Test]
@@ -562,7 +655,7 @@ public class AmtSwordmasterScenarioTests
             if (p.Crossed(51.7f)) OnTheWrongSideOfItsLane(p);
             if (p.Crossed(52.5f)) p.Member(MainTank)!.AddStatus(TankPresses.InvulnerabilityStatuses.First(), 10f);
         }, passes: false, godMode: false);
-        Assert.That(run.Deaths, Is.Empty);
+        TakesADamageDown(run, ActionId.UnyieldingWillLastLeg, MainTank);
         Assert.That(Marked(run, LockonId.BadSide), Is.EqualTo(new[] { 54.08f }).Within(0.05f), "and is shown the side was shut");
     }
 
@@ -576,24 +669,17 @@ public class AmtSwordmasterScenarioTests
     public void TwoCirclesOfSilentEightKillBoth()
         => Fight(PhysRangedDps, AmtSwordmasterPart.Echoes).TeleportAt(94.0f - 56f, new(7f, -11f)).ShouldKill(ActionId.ResoundingSilence, MeleeDpsA, PhysRangedDps);
 
-    // Each in a line of its own. A tank is hurt no more than that.
+    // They go at the healer, or at the tank with the healer down, who is hurt no more than that. Each stands in a line of its own.
     [Test]
-    public void HisFangsKillWhoeverTakesThemAlone()
+    public void HisFangsKillTheHealerAlone([Values] bool isDown)
     {
-        var struck = new HashSet<PartyRole>();
-        for (var seed = 1; seed <= 12; seed++)
+        var run = Play(AmtSwordmasterPart.Echoes, Random.Shared.Next(), Rolled, PhysRangedDps, [new Takeover(107f - 56f, null)], 109.2f - 56f, p =>
         {
-            PartyRole target = default;
-            var run = Play(AmtSwordmasterPart.Echoes, seed, Rolled, PhysRangedDps, [new Takeover(108f - 56f, null)], 109.2f - 56f, p =>
-            {
-                if (!p.Crossed(108.5f - 56f)) return;
-                target = State(p).FangsAt[0][0];
-                foreach (var (role, nth) in All.Select((role, nth) => (role, nth))) Stand(p, role, State(p).Boss!.Position.Flat() + AmtSideExtensions.All[nth].Way() * 9f);
-            }, passes: false, godMode: false);
-            struck.Add(target);
-            Assert.That(run.Deaths.Select(death => (death.Role, death.ActionId)), Is.EqualTo(target == MainTank ? [] : new[] { (target, (uint?)ActionId.Fangs) }), $"seed {seed}");
-        }
-        Assert.That(struck, Is.EquivalentTo(All), "he goes at anybody");
+            if (isDown && p.Crossed(107.5f - 56f)) Falls(p, RegenHealer);
+            if (!p.Crossed(108.5f - 56f)) return;
+            foreach (var (role, nth) in All.Select((role, nth) => (role, nth))) Stand(p, role, State(p).Boss!.Position.Flat() + AmtSideExtensions.All[nth].Way() * 9f);
+        }, passes: false, godMode: false);
+        Assert.That(run.Deaths.Select(death => (death.Role, death.ActionId)), Is.EqualTo(new[] { (RegenHealer, (uint?)(isDown ? TheEnvironment : ActionId.Fangs)) }));
     }
 
     [Test]
@@ -619,6 +705,21 @@ public class AmtSwordmasterScenarioTests
     [Test]
     public void ABondThatHoldsScreams()
         => TakesADamageDown(Mistaken(RegenHealer, AmtSwordmasterPart.Plummets, 241.9f, new(0f, 0f), 250.6f), ActionId.SteelScream, MainTank, RegenHealer);
+
+    // At once if its other end falls while they are bound, or as the bonds take if it fell before.
+    [TestCase(240f, 241.81f)]
+    [TestCase(245f, 245f)]
+    public void WhoeverIsLeftOfABondIsScreamedAt(float falls, float screams)
+    {
+        const float starts = 217f;
+        var run = Play(AmtSwordmasterPart.Plummets, Random.Shared.Next(), Rolled, RegenHealer, [new Takeover(239.5f - starts, new(0f, 0f))], 247.4f - starts, p =>
+        {
+            if (p.Crossed(falls - starts)) Falls(p, RegenHealer);
+        }, passes: false, godMode: false);
+        Assert.That(run.Deaths.Select(death => death.Role), Is.EqualTo(new[] { RegenHealer }));
+        Assert.That(Times(run, "ability", ActionId.SteelScream), Is.EqualTo(new[] { screams - starts }).Within(0.05f));
+        Assert.That(run.Rows.Where(r => r["kind"] == "status_gain" && r["id"] == $"{StatusId.DamageDown}").Select(r => run.Seats[r["actor"]]), Is.EqualTo(new[] { MainTank }));
+    }
 
     // Its star runs along the row the rock stands in.
     [Test]

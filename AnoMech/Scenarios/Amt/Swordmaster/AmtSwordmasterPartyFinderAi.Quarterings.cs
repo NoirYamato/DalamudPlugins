@@ -21,8 +21,10 @@ public sealed partial class AmtSwordmasterPartyFinderAi
     }
 
     private const float APairStandsApart = 1.2f;
-    private const float TheTetherIsTakenAt = 4.6f, TheLineWaitsAt = 8.5f, ItWaitsNoLongerThan = 49.7f;
-    private const float FarAlongTheRow = 9f, BeyondTheRow = 13.6f, ShortOfTheRow = 3.2f;
+    private const float TheTetherIsTakenWithin = 3.6f, TheLineWaitsAt = 8.5f, ItWaitsNoLongerThan = 49.7f;
+    private const float FarAlongTheRow = 9f, NearHisAxis = 1.5f, BeyondTheRow = 13.6f, ShortOfTheRow = 3.2f;
+    private const float NextToHim = 1.5f, OnHisShoulder = 4f;
+    private const float AHumansLineIsNear = 5f, AHumansLineIsOnThatSide = 0.5f;
 
     private void TheFirstQuartering()
     {
@@ -39,18 +41,23 @@ public sealed partial class AmtSwordmasterPartyFinderAi
     private Vector2? PassesTheTether(PartyRole role)
     {
         var line = LineOfTheTwo(role);
-        var tether = state.FirstLines.Zip(state.Portents).Where(one => one.First == line).Select(one => one.Second).FirstOrDefault();
+        var tether = state.Portents.FirstOrDefault(portent => portent.Line == line).Tether;
         var isPassed = tether?.A is not ISimPartyMember holder || holder.Role != line.On;
         if (role == line.On) return isPassed || clock.Now >= ItWaitsNoLongerThan ? WhereTheLineBendsRight(line) : FromTheOpenSide(role, TheLineWaitsAt, 2f * APairStandsApart);
-        if (isPassed || world.Party.Living(line.On) is null) return FromTheOpenSide(role, InHisReach, 0f);
-        return Him + Vector2.Normalize(Spot(line.On) - Him) * TheTetherIsTakenAt;
+        if (isPassed || world.Party.Living(line.On) is null)
+            return FromTheOpenSide(role, NextToHim, TheHumansLineIsToward(OnItsShoulder(role)) > AHumansLineIsOnThatSide ? -OnHisShoulder : OnHisShoulder);
+        var toItsHolder = Spot(line.On) - Him;
+        return Him + Vector2.Normalize(toItsHolder) * MathF.Min(TheTetherIsTakenWithin, toItsHolder.Length() / 2f);
     }
+
+    private float TheHumansLineIsToward(Vector2 shoulder) => Human is { } human && state.FirstLineOn(human) is not null ? Vector2.Dot(goesTo, shoulder) : 0f;
 
     private Vector2 WhereTheLineBendsRight(AmtBentLine line)
     {
         var half = -state.FirstHole[line.On].Way();
         var isOnItsOwnHalf = Vector2.Dot(half, line.From.IsEastOrWest() ? new Vector2(0f, line.Lane) : new Vector2(line.Lane, 0f)) > 0f;
-        return half * (isOnItsOwnHalf ? BeyondTheRow : ShortOfTheRow) + line.From.Way() * FarAlongTheRow;
+        var wall = line.From.Way();
+        return half * (isOnItsOwnHalf ? BeyondTheRow : ShortOfTheRow) + wall * (TheHumansLineIsToward(wall) > AHumansLineIsNear ? NearHisAxis : FarAlongTheRow);
     }
 
     private const float ByHim = 5.5f, DeepInACubby = 18.4f;
@@ -106,18 +113,17 @@ public sealed partial class AmtSwordmasterPartyFinderAi
         return isTheLeftOneBarred ? left.Across() : left;
     }
 
-    private const float InAQuarter = 3.2f, AtTheCubbysMouth = 9.1f, InTheCubby = 14f;
+    private const float InAQuarter = 3.2f, InTheCubby = 14f;
 
     private void TheThirdQuartering()
     {
         TwoSetsOfCones(169.1f, 172.55f, state.ThirdCones, Quarter);
         From(174.85f, AroundTheMiddle);
-        Behind(175.7f);
+        Behind(176.3f);
         From(180.3f, role => InTheQuarterOf(role, state.SmallWaves[0]));
-        From(182.0f, role => InTheQuarterOf(role, state.SmallWaves[1]));
-        From(187.6f, role => InTheQuarterOf(role, state.SmallWaves[2]));
-        From(193.2f, role => TheCubbyThatIsLeft(role).InTheCubby(AtTheCubbysMouth));
-        From(195.3f, role => TheCubbyThatIsLeft(role).InTheCubby(InTheCubby));
+        From(184.3f, role => InTheQuarterOf(role, state.SmallWaves[1]));
+        From(189.9f, role => InTheQuarterOf(role, state.SmallWaves[2]));
+        From(195.4f, role => TheCubbyThatIsLeft(role).InTheCubby(InTheCubby));
         From(199.1f, role => Him - state.KeptHole[role].Way() * InHisReach);
     }
 
@@ -146,9 +152,9 @@ public sealed partial class AmtSwordmasterPartyFinderAi
         TwoSetsOfCones(265.6f, 268.95f, state.LastCones, Quarter);
         From(271.0f, OffTheRocks);
         From(275.3f, role => BehindARock(role, state.LargeWaves[0]));
-        From(278.85f, role => BehindARock(role, state.LargeWaves[1]));
-        From(284.45f, role => BehindARock(role, state.LargeWaves[2]));
-        From(290.0f, role => BehindARock(role, state.LargeWaves[3]));
+        From(280.7f, role => BehindARock(role, state.LargeWaves[1]));
+        From(286.2f, role => BehindARock(role, state.LargeWaves[2]));
+        From(291.8f, role => BehindARock(role, state.LargeWaves[3]));
         From(295.6f, OffTheRocks);
     }
 

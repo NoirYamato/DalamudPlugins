@@ -11,7 +11,8 @@ namespace AnoMech.Tests;
 
 // How a scripted human plays its seat against the Lone Swordmaster: its pace, how late it reacts to what it sees and how far off its
 // spots it stands, toward `AsideBearing`, where there is room for it. A contrary one takes the other of two places as good wherever
-// there are two, and one that goes right at the second Quartering the cubby the party finder strat gives its partner.
+// there are two, and one that goes right at the second Quartering the cubby the party finder strat gives its partner. The bearing
+// also picks among the many places a line can be bent from and how deep in a cubby the heat is dropped.
 internal sealed record AmtSwordmasterHumanPlay(PartyRole Seat, AssHumanPace Pace, float Late, float Aside = 0f, float AsideBearing = 0f,
     bool IsContrary = false, bool GoesRight = false);
 
@@ -90,24 +91,23 @@ internal sealed class AmtSwordmasterHuman
             < 84.2f => AtHeaven(state.Heavens[1]),
             < 85.6f => at,
             _ when clock.Now - BeatsLate < 94.25f => Aside(MyTile, atMost: 0.3f),
-            < 97.4f => Vector2.Zero,
+            < 97.4f => new Vector2(0f, MyTile.Y > 0f ? 2.6f : -0.6f),
             < 100.5f => Aside(Him - HisFacing * 4f),
             < 111f => WithThePartyForTheFangs(play.IsContrary ? new Vector2(1f, 0f) : new Vector2(0f, 1f)),
             < 131.6f => Aside(Loose),
             < 135.5f => OutOfTheCones(state.SecondCones),
             < 137.5f => OutOfTheCones(state.SecondCones.Other()),
             < 142f => Aside(Him + MyBin.Way() * 5.5f),
-            < 150.7f => Aside(Cubby(MyCubby, 18f), atMost: 0.8f),
+            < 150.7f => Aside(Cubby(MyCubby, 14.4f + play.AsideBearing / 90f), atMost: 0.8f),
             < 152.3f => Aside(Loose),
             < 159.4f => AtHeaven(state.Heavens[2]),
             < 168.9f => Aside(Loose),
             < 172.8f => OutOfTheCones(state.ThirdCones),
             < 174.8f => OutOfTheCones(state.ThirdCones.Other()),
             < 180.5f => BehindHimAndNearTo(MyQuarter(state.SmallWaves[0])),
-            < 182.3f => Aside(MyQuarter(state.SmallWaves[0]), atMost: 0.8f),
-            < 187.9f => Aside(MyQuarter(state.SmallWaves[1]), atMost: 0.8f),
-            < 193.4f => Aside(MyQuarter(state.SmallWaves[2]), atMost: 0.8f),
-            < 195.2f => Aside(Cubby(CubbyForMyLastSide, 9f), atMost: 0.8f),
+            < 183.9f => Aside(MyQuarter(state.SmallWaves[0]), atMost: 0.8f),
+            < 189.4f => Aside(MyQuarter(state.SmallWaves[1]), atMost: 0.8f),
+            < 195.2f => Aside(MyQuarter(state.SmallWaves[2]), atMost: 0.8f),
             < 199f => Aside(Cubby(CubbyForMyLastSide, 13.5f)),
             < 205.8f => Aside(Him - state.KeptHole[play.Seat].Way() * 5.5f),
             < 215.1f => WithThePartyForTheFangs(play.IsContrary ? new Vector2(-1f, 0f) : new Vector2(0f, 1f)),
@@ -121,9 +121,9 @@ internal sealed class AmtSwordmasterHuman
             < 269.2f => OutOfTheCones(state.LastCones),
             < 271.2f => OutOfTheCones(state.LastCones.Other()),
             < 275.2f => OffTheRocks,
-            < 279.2f => BehindARock(state.LargeWaves[0]),
-            < 284.8f => BehindARock(state.LargeWaves[1]),
-            < 290.3f => BehindARock(state.LargeWaves[2]),
+            < 280.2f => BehindARock(state.LargeWaves[0]),
+            < 285.8f => BehindARock(state.LargeWaves[1]),
+            < 291.3f => BehindARock(state.LargeWaves[2]),
             < 295.9f => BehindARock(state.LargeWaves[3]),
             < 303f => OffTheRocks,
             < 311.8f => WithThePartyForTheFangs(play.IsContrary ? new Vector2(0f, -1f) : new Vector2(0f, 1f)),
@@ -182,7 +182,14 @@ internal sealed class AmtSwordmasterHuman
     // time there is, so it goes by the beat.
     private float BeatsLate => MathF.Min(play.Late, play.Pace == AssHumanPace.Sprinting ? 0.25f : 0.1f);
 
-    private Vector2 MyTile => Quadrant(play.Seat) * new Vector2(7f, 15f) * (play.IsContrary ? -1f : 1f);
+    private Vector2 MyTile
+    {
+        get
+        {
+            var corner = Quadrant(play.Seat) * (play.IsContrary ? -1f : 1f);
+            return corner * new Vector2(7f, corner.Y > 0f ? 17f : 15f);
+        }
+    }
 
     private Vector2 HisFacing => Turned(new Vector2(0f, 1f), -state.Boss!.Rotation);
 
@@ -207,16 +214,25 @@ internal sealed class AmtSwordmasterHuman
     private Vector2 WithTheFirstLines()
     {
         var line = state.FirstLines.Single(line => state.FirstHole[line.On] == MyFirstHole);
-        var tether = state.FirstLines.Zip(state.Portents).Single(one => one.First == line).Second;
+        var tether = state.Portents.FirstOrDefault(portent => portent.Line == line).Tether;
         var isPassed = tether?.A is not ISimPartyMember holder || holder.Role != line.On;
         if (play.Seat != line.On) return isPassed ? FromTheOpenSide(5.5f) : Him + Vector2.Normalize(Where(line.On) - Him) * 4f;
-        if (!isPassed && Seen < 49.2f) return FromTheOpenSide(8f);
+        if (!isPassed && Seen < 49.2f) return FromTheOpenSide(play.IsContrary ? 4f : 8f);
 
-        // The last leg has to come from its open side: past the lane, or short of it on the other half, by the wall the line comes from.
+        // The last leg has to come from its open side: past the lane, or short of it on the other half. How far along the row is its own.
         var toward = -MyFirstHole.Way();
         var lane = (line.From.IsEastOrWest() ? new Vector2(0f, 1f) : new Vector2(1f, 0f)) * line.Lane;
-        return Aside(toward * (Vector2.Dot(lane, toward) > 0f ? 14f : 4f) + line.From.Way() * (play.IsContrary ? 5f : 10f));
+        return Aside(toward * (Vector2.Dot(lane, toward) > 0f ? 14f : 4f) + line.From.Way() * AlongTheRow);
     }
+
+    // From his axis or from the way to either wall, of which the line comes from one.
+    private float AlongTheRow => ((int)play.AsideBearing / 60 % 6, play.IsContrary) switch
+    {
+        (var nth, true) => nth % 3,
+        (0 or 3, _) => 10f,
+        (1 or 4, _) => 5f,
+        _ => -7f,
+    };
 
     // ---- the second Quartering
 

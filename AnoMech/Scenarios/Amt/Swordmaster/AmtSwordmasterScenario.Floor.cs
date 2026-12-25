@@ -241,14 +241,19 @@ public sealed partial class AmtSwordmasterScenario
         clock.Add(take, () =>
         {
             foreach (var (one, other) in state.Bonds)
-                if (world.Party.Living(one) is { } first && world.Party.Living(other) is { } second)
+            {
+                var (first, second) = (world.Party.Living(one), world.Party.Living(other));
+                if (first is not null && second is not null)
                     world.Tether(first, second, TetherId.Bonds, Geometry.BondsHoldFor).BreaksWhen(bond => bond.StretchGt(Geometry.BondsSnapPast));
+                else Scream(first, second);
+            }
         });
     }
 
-    private void Scream(SimTether bond)
+    // At whoever of the two is left.
+    private void Scream(params SimCharacter?[] bound)
     {
-        foreach (var end in (SimCharacter?[])[bond.A, bond.B])
+        foreach (var end in bound)
             if (end is not null && end.IsAlive()) boss?.CastFromHelper(AmtSwordmasterActions.SteelScream, end);
     }
 }
