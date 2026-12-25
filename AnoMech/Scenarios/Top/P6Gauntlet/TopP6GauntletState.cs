@@ -25,6 +25,13 @@ public sealed record TopP6GauntletParts(TopP6GauntletPart First, TopP6GauntletPa
 
     public static readonly TopP6GauntletParts Whole = new(TopP6GauntletPart.CosmoMemory, TopP6GauntletPart.MagicNumber);
 
+    public static TopP6GauntletParts From(TopP6GauntletStateOverrides overrides)
+    {
+        var first = overrides.Parts?.First ?? overrides.StartFrom ?? Whole.First;
+        var last = overrides.Parts?.Last ?? Whole.Last;
+        return new TopP6GauntletParts(first, last < first ? first : last);
+    }
+
     public bool Plays(TopP6GauntletPart part) => part >= First && part <= Last;
 
     public float Start(TopP6GauntletPart part) => GauntletStart(part) - GauntletStart(First);
@@ -88,9 +95,7 @@ public sealed class TopP6GauntletState
 
     public TopP6GauntletState(Rng rng, SimParty party, TopP6GauntletStateOverrides overrides)
     {
-        var first = overrides.Parts?.First ?? overrides.StartFrom ?? TopP6GauntletParts.Whole.First;
-        var last = overrides.Parts?.Last ?? TopP6GauntletParts.Whole.Last;
-        Parts = new TopP6GauntletParts(first, last < first ? first : last);
+        Parts = TopP6GauntletParts.From(overrides);
 
         var arrow1InFirst = rng.NextBool();
         Arrow1InFirst = overrides.Arrow1InFirst ?? arrow1InFirst;

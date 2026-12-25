@@ -2592,6 +2592,9 @@ multiplayer.
     the comets' enrage 187.7, flares and stack 195.5, the meteors' enrage 197.8;
   - Magic Number 202.9 (decides 207.6, its mark 210.0 to 216.0) and 219.0 (223.7, 226.1 to 232.1); Run: ****mi*
     233.1, its bar ending 248.8 (a hit that harms nobody) and its damage at 263.1.
+- Music: P6's track (951) comes in at G -15.04, 16.94s before Cosmo Memory's bar, so every start opens as far into it as
+  the fight is by then, less the 1.45 s the client takes to bring a track up (`PhaseMusic.ClientsDelay`): 13.59 s in for a
+  whole run.
 - `TopP6AlphaOmega` (`TopP6Mechanics.cs`) is the phase's one Alpha Omega and plays every attack; Cosmo Memory's
   statuses and the gauge come once. The Cosmo Arrow 2 part is upstream's Exasquares/WC2 rebuilt from its
   `CosmoArrow` and `WaveCannon` steps.

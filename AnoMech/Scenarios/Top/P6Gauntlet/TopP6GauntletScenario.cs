@@ -25,6 +25,11 @@ public sealed class TopP6GauntletScenario : IScenario, IStartsFromAPart
     public string Name => "Alpha Omega";
     public IPhase Phase => TopZone.P6;
 
+    // The fight turns to the phase's track before the run's first frame.
+    private static readonly PhaseMusic Music = new(TopConstants.BgmId.TopP6, -15.04f, PhaseMusic.ClientsDelay);
+
+    public float BgmSecondsAtStart => Music.SecondsIn(TopP6GauntletParts.GauntletStart(TopP6GauntletParts.From(settingsWindow.Overrides).First));
+
     public void DrawSettings() => settingsWindow.Draw();
     public bool HasPerPlayerSettings => true;
     public void DrawPerPlayerSettings() => settingsWindow.DrawPerPlayer();
