@@ -1,0 +1,83 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using AnoMech.Core.Game.Party;
+
+namespace AnoMech.Scenarios.Tfv;
+
+public sealed partial class TfvPartyFinderAi
+{
+    private static readonly IReadOnlyDictionary<PartyRole, IReadOnlyList<Vector2>> BaitsToItsCorner = new Dictionary<PartyRole, IReadOnlyList<Vector2>>
+    {
+        [T] = [new(0f, -1.6f), new(-5f, -6.6f), new(-11.4f, -10.4f), new(-13f, -2.8f)],
+        [M] = [new(0f, -0.6f), new(6.4f, -4.6f), new(13f, -7.4f), new(13.8f, 0f)],
+        [H] = [new(0f, 1.6f), new(6.6f, 5f), new(13f, 9f), new(15.5f, 1.8f)],
+        [R] = [new(0f, 0.8f), new(-6.8f, 4.4f), new(-13.4f, 7.4f), new(-13f, 0f)],
+    };
+
+    private void SecondTowers()
+    {
+        EveryoneKeeps(395f, _ => TfvColour.Light);
+        Combo(2, bar: 397f, from: 398.4f, new(8f, 0.6f));
+        walker.Go(407.4f, role => Swapped(role, TowerOf, WhereTheHumanIs, within: 5.5f));
+        WaitsInTheMiddle(411.35f);
+        Leaves(3, bar: 410.07f);
+        SharesTheLashInPairs(2, mark: 421.83f, from: 421.9f);
+
+        EveryoneKeeps(433.15f, TfvScenario.OwnColour);
+        EveryoneTakes(OwnPoolInTheMiddle, 433.2f, 437.6f);
+        walker.Go(433.2f, Together(state.Blazes[3].Safe));
+        walker.Go(447.9f, Together(new(0f, -0.6f)));
+        walker.Go(450.35f, role => ChainSpot(role));
+
+        walker.Go(457.9f, Spots(tank: new(0f, -5f), healer: new(-0.2f, 2.9f), melee: new(0.3f, 0.9f), ranged: new(0.2f, 2.2f)));
+        Lashes(2, bar: 459.25f);
+        ToTheCorners(first: 474.48f);
+        walker.Go(479.6f, Together(new(1f, -2f)));
+        DrainsTheFirst(bar: 478.32f, 1, from: 481.65f);
+        walker.Go(490.6f, Together(new(0f, -0.6f)));
+        ToTheCorners(first: 499.56f);
+
+        WaitsInTheMiddle(506.6f);
+        Leaves(4, bar: 505.47f);
+        Combo(3, bar: 516.43f, from: 517.25f, new(8f, 0.6f));
+        walker.Go(526.9f, Together(new(0f, -1f)));
+        EveryoneTakes(OwnPoolInTheMiddle, 527f, 533.4f);
+    }
+
+    private void Leaves(int time, float bar)
+    {
+        var roll = state.Bounds[time];
+        if (!roll.GetOut) return;
+        var gap = roll.LastGaps[0] * PastTheGap;
+        walker.Go(bar + LeavesTogetherAfter, role => gap + Beside(role) * 0.5f, sprints: true);
+    }
+
+    private void ToTheCorners(float first)
+    {
+        PartyRole CornerOf(PartyRole role) =>
+            Human is { } human && WhereTheHumanIs is { } at && at.Length() > 4.5f && BaitsToItsCorner.MinBy(way => Vector2.Distance(Vector2.Normalize(way.Value[2]), Vector2.Normalize(at))).Key is var taken && taken != human
+                ? role == taken ? human : role
+                : role;
+        Baits(first, role => BaitsToItsCorner[CornerOf(role)]);
+    }
+
+    private void SharesTheLashInPairs(int time, float mark, float from)
+    {
+        const float tank = -5f, melee = -3f, healer = 1.2f, ranged = 1.6f;
+        walker.Go(from, role =>
+        {
+            var stands = WhereTheHumanIs?.Y;
+            var front = Human switch { T => stands!.Value, null => tank, _ => MathF.Max(-13.5f, MathF.Min(tank, stands!.Value - 2f)) };
+            var x = Lane(time, mark, window: 1);
+            return role switch
+            {
+                T => new(x, front),
+                M => new(x, Human is H or R ? MathF.Min(melee, front + 2f) : front + 2f),
+                H => new(x + 0.3f, Human == R ? stands!.Value - 0.4f : healer),
+                _ => new(x - 0.3f, Human == H ? stands!.Value + 0.4f : ranged),
+            };
+        });
+    }
+}

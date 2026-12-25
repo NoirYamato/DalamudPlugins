@@ -31,6 +31,7 @@ public sealed partial class TfvPartyFinderAi : IScenarioAi<TfvState>
         Crime();
         BoundsWithChains();
         Flames();
+        SecondTowers();
         walker.Begin();
         world.Events.Add(0f, walker.PutEveryoneOnTheirSpots);
         fight.Walker = walker;

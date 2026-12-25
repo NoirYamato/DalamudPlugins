@@ -55,7 +55,7 @@ public sealed partial class TfvPartyFinderAi
         walker.Go(299f, PassesTheSin);
         walker.Go(305.9f, role => FollowsTheHumansRing(role, role is T or M ? InFront : Behind));
 
-        DrainsTheFirst(bar: 313.97f, 0);
+        DrainsTheFirst(bar: 313.97f, 0, from: 314.47f);
         walker.Go(326.5f, Together(state.Blazes[2].Safe));
         walker.Go(340.9f, Together(new(0f, -1.4f)));
         EveryoneKeeps(341f, _ => TfvColour.Light);
@@ -138,7 +138,7 @@ public sealed partial class TfvPartyFinderAi
         return Vector2.Distance(at, planned) < 1.6f ? null : at + Beside(role);
     }
 
-    private void DrainsTheFirst(float bar, int time)
+    private void DrainsTheFirst(float bar, int time, float from)
     {
         var griefFirst = state.GriefDrainsFirst[time];
         TfvColour ForTheFirst(PartyRole role) => BearsTheSin == role ? TfvColour.Dark : griefFirst ? TfvColour.Light : TfvColour.Dark;
@@ -147,9 +147,9 @@ public sealed partial class TfvPartyFinderAi
         TfvPuddle ForThe(TfvColour colour) => colour == TfvColour.Light ? TfvPuddle.LightMiddle : TfvPuddle.DarkNorth;
         var (first, second) = (bar + TfvDrain.FirstGoesOffAfter, bar + TfvDrain.SecondGoesOffAfter);
 
-        EveryoneKeeps(bar + 0.4f, role => Bears(role) ? TfvColour.Dark : ForTheFirst(role));
-        EveryoneTakes(role => ForThe(Bears(role) ? TfvColour.Dark : ForTheFirst(role)), bar + 0.5f, first - 0.5f);
-        walker.Go(bar + 0.5f, Together(griefFirst ? new(4.2f, -9.8f) : new(3.5f, -5.8f)));
+        EveryoneKeeps(from - 0.1f, role => Bears(role) ? TfvColour.Dark : ForTheFirst(role));
+        EveryoneTakes(role => ForThe(Bears(role) ? TfvColour.Dark : ForTheFirst(role)), from, first - 0.5f);
+        walker.Go(from, Together(griefFirst ? new(4.2f, -9.8f) : new(3.5f, -5.8f)));
         EveryoneKeeps(first + 0.25f, role => Bears(role) || griefFirst ? TfvColour.Dark : TfvColour.Light);
         EveryoneTakes(role => Bears(role) ? null : ForThe(griefFirst ? TfvColour.Dark : TfvColour.Light), first + 0.25f, second - 0.3f);
     }

@@ -64,6 +64,19 @@ public sealed class TfvScenario : IScenario, IStartsFromAPart
         fight.Unholy(bar: 334.96f, ActionId.UnholyDarkness, TfvActions.UnholyDarkness);
         fight.Flames.Play(bar: 356.92f);
         fight.Blaze.Play(3, bar: 369.99f, crystals: 379.71f, secondCast: 380.98f, secondCrystals: 387.73f, bars: 433.07f);
+        fight.Combos.Play(2, bar: 397.00f);
+        fight.Towers.Play(goOff: 411.2f);
+        fight.Bounds.Play(3, bar: 410.07f);
+        fight.Spinelash.Play(2, mark: 421.83f);
+        fight.Rings.Play(3, icons: 427.95f);
+        fight.Chains.Play(2, icons: 446.21f);
+        fight.Lashings.Play(2, bar: 459.25f);
+        fight.Eruptions.Play(first: 474.48f, on: _ => true);
+        fight.Drain.Play(1, bar: 478.32f);
+        fight.Eruptions.Play(first: 499.56f, on: _ => true);
+        fight.Bounds.Play(4, bar: 505.47f);
+        fight.Combos.Play(3, bar: 516.43f);
+        fight.Unholy(bar: 533.52f, ActionId.LastUnholyDarkness, TfvActions.LastUnholyDarkness);
     }
 
     // Everyone's Vengeance as the part begins, and what the fight so far has left on the floor.
