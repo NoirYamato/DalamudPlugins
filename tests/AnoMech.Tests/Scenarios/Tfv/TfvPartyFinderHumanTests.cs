@@ -51,6 +51,15 @@ public class TfvPartyFinderHumanTests
         runs.AssertNoneLostBut();
     }
 
+    // Out of Bounds of Sin toward a spot the bots had left for themselves, so that two of them turn on their way.
+    [Test]
+    public void AHumanTheBotsHaveToTurnForLosesNobody([Values] TfvHumanPace pace)
+    {
+        var runs = new TeaP1HumanRuns();
+        Add(runs, new TfvHumanPlay(PartyRole.RegenHealer, pace, 0f, 1f, 690f, TfvHumanSpots.AsOthersDo), 1130, TfvPart.Pull, stopAt: 300f);
+        runs.AssertNoneLostBut();
+    }
+
     private static void Add(TeaP1HumanRuns runs, TfvHumanPlay play, int seed, TfvPart part, Action<TfvStateOverrides>? pin = null, float? stopAt = null)
         => runs.Add($"seed {seed} from {part}, {play}", TfvHuman.Play(play, seed, part, pin, stopAt), []);
 }

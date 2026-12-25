@@ -26,9 +26,10 @@ internal sealed class TfvRings(TfvFight fight)
         });
         fight.Clock.Add(icons + GoOffAfter, () =>
         {
-            var rings = fight.Living.Select(seat => (Colour: RingOf(fight.State, time, seat.Role), At: seat.Member.Position.Flat())).ToList();
-            foreach (var ring in rings.Where(ring => !rings.Any(other => other.Colour != ring.Colour && Vector2.Distance(other.At, ring.At) <= TouchWithin)))
-                fight.Grief?.CastFromHelper(ring.Colour == TfvColour.Light ? TfvActions.LightRingFails : TfvActions.DarkRingFails, at: TfvFight.FacingSouth(ring.At));
+            var rings = fight.Living.Select(seat => (Colour: RingOf(fight.State, time, seat.Role), At: seat.Member.Position.Flat(), seat.Member)).ToList();
+            foreach (var ring in rings)
+                if (rings.Any(other => other.Colour != ring.Colour && Vector2.Distance(other.At, ring.At) <= TouchWithin)) ring.Member.ShowVfx(VfxId.RingsMet);
+                else fight.Grief?.CastFromHelper(ring.Colour == TfvColour.Light ? TfvActions.LightRingFails : TfvActions.DarkRingFails, at: TfvFight.FacingSouth(ring.At));
         });
     }
 }

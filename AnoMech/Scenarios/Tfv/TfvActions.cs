@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game.Party;
@@ -98,7 +99,6 @@ public static class TfvActions
 
     private static EnemyAction Blade(uint actionId) => new(actionId)
     {
-        Area = new() { StartsBehind = 15f },
         Effects = KillsAllButATank,
         Timing = new() { ImpactDelay = AfterTheBar + 0.17f },
         DeathExplanation = "Blade of First Light takes both sides when Devoured Eater holds two swords, and the middle when it holds one",
@@ -209,17 +209,22 @@ public static class TfvActions
     public static readonly EnemyAction PenitenceOfAbilities = Penitence(ActionId.PenitenceAbilities,
         "under Shackled Abilities every ability goes off 8y round whoever uses it; use them out of everybody's reach");
 
-    private static EnemyAction HellishEarth(uint actionId, float delay) => new(actionId)
+    private static EnemyAction HellishEarth(uint actionId, float delay, bool taken) => new(actionId)
     {
-        // Its bar is shown before anybody is known to be its target, by a cast of its own.
-        Cast = new() { FaceTarget = false, CastSecondsOverride = 0f },
-        Area = new() { CastTypeOverride = CastType.SingleTarget },
+        Area = new() { AdjustTargets = new WhoIs(taken) },
         Effects = [Damage()],
         Timing = new() { ImpactDelay = AfterTheBar + delay },
     };
 
-    public static readonly EnemyAction HellishEarthPulls = HellishEarth(ActionId.HellishEarthPulls, 0.22f);
-    public static readonly EnemyAction HellishEarthTakes = HellishEarth(ActionId.HellishEarthTakes, 0.18f);
+    public static readonly EnemyAction HellishEarthPulls = HellishEarth(ActionId.HellishEarthPulls, 0.22f, taken: false);
+    public static readonly EnemyAction HellishEarthTakes = HellishEarth(ActionId.HellishEarthTakes, 0.18f, taken: true);
+
+    // The one it takes, or all others, wherever they stand: the action's own range is nothing.
+    private sealed class WhoIs(bool taken) : ITargetAdjustment
+    {
+        public IReadOnlyList<SimCharacter> Adjust(EnemyActionContext ctx, IReadOnlyList<SimCharacter> inRange) =>
+            [.. PartySeats.Light.Roles.Select(ctx.Party.Living).OfType<SimCharacter>().Where(member => member.IsDesignated(Designations.TakenByTheGaol) == taken)];
+    }
 
     public static readonly EnemyAction HellishTorment = new(ActionId.HellishTorment)
     {

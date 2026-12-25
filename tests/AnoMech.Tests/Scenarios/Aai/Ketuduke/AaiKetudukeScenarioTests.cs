@@ -527,6 +527,16 @@ public class AaiKetudukeScenarioTests
     public void AngrySeasKillDownTheMiddle()
         => InsideThePart(PhysRangedDps, AaiKetudukePart.AngrySeas, 210.5f, new(4f, 6f)).ShouldKill(ActionId.AngrySeasHit, PhysRangedDps);
 
+    // Its line runs forward from where it is cast, so it starts beyond the wall.
+    [Test]
+    public void AngrySeasRunFromTheNorthWall()
+    {
+        var run = Play(AaiKetudukePart.AngrySeas, Random.Shared.Next());
+        var cast = run.Rows.Single(r => r["kind"] == "cast" && r["id"] == $"{ActionId.AngrySeasHit}");
+        float Number(string column) => float.Parse(cast[column], CultureInfo.InvariantCulture);
+        Assert.That((Number("x"), Number("z"), Number("rot")), Is.EqualTo((0f, -23f, 0f)));
+    }
+
     [Test]
     public void AngrySeasThrowTwelveYalms([Values(-6f, 6f)] float x, [Values(-12f, 12f)] float z)
     {

@@ -26,13 +26,14 @@ internal readonly record struct TfvPress(SimCharacter By, uint ActionId, ActionR
 // on the run's next tick. The next run disposes of the last one's, as TEA's.
 internal sealed class TfvPresses : IDisposable
 {
-    // Every healer's buttons that give health back at once or from then on.
+    // Every healer's buttons that give health back at once and by the healer's own hand: no regens, no pets, nothing laid on
+    // the floor or kept for later.
     internal static readonly HashSet<uint> Heals =
     [
-        120, 124, 131, 133, 135, 137, 140, 3569, 3570, 3571, 16531, 16534, 25862, 37010,
-        185, 186, 188, 189, 190, 3583, 7434, 16537, 16543, 16546, 37013, 37014, 37015, 37016,
-        3594, 3595, 3600, 3601, 3610, 3613, 3614, 7439, 8324, 16553, 16556, 16557, 25873, 25874, 25875, 37030,
-        24284, 24286, 24291, 24292, 24296, 24298, 24299, 24302, 24303, 24310, 24318, 37034,
+        120, 124, 131, 133, 135, 140, 3570, 3571, 16531, 16534, 37010,
+        185, 186, 189, 190, 3583, 25867, 37013, 37015, 37016,
+        3594, 3595, 3600, 3601, 3610, 3614, 7445, 16553, 16556, 25875, 37030,
+        24284, 24286, 24291, 24292, 24296, 24299, 24303, 24310, 24318, 37034,
     ];
 
     private readonly SimWorld world;

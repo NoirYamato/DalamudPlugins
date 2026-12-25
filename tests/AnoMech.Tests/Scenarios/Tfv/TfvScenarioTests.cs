@@ -185,7 +185,7 @@ public partial class TfvScenarioTests
 
     private static readonly TfvPart[] LaterParts = [.. TfvParts.All.Skip(1)];
 
-    // Every cast of a later start comes at the whole fight's time for it.
+    // Every cast of a later start comes at the whole fight's time for it, but for what `ACrystalsWayIsToldBeforeItComes` is about.
     [Test]
     public void ALaterStartPlaysOnTheWholeFightsTimes([ValueSource(nameof(LaterParts))] TfvPart part)
     {
@@ -195,7 +195,7 @@ public partial class TfvScenarioTests
         Assert.Multiple(() =>
         {
             foreach (var (action, bar, at) in Casts)
-                Assert.That(Times(run, bar ? "cast" : "ability", action).Select(t => t + starts), Is.EqualTo(at.Where(t => t >= starts)).Within(0.08f), Natives.Data.ActionName(action) + $" {action}");
+                Assert.That(Times(run, bar ? "cast" : "ability", action).Where(t => t > 1.5f || action != ActionId.BlazeColumnsSecond).Select(t => t + starts), Is.EqualTo(at.Where(t => t >= starts)).Within(0.08f), Natives.Data.ActionName(action) + $" {action}");
         });
     }
 
@@ -272,7 +272,8 @@ public partial class TfvScenarioTests
         IReadOnlyList<Death> Deaths, IReadOnlyList<string> Chat);
 
     internal static Played Play(TfvPart? part, int seed, Action<TfvStateOverrides>? set = null, PartyRole? player = null,
-        IReadOnlyList<Takeover>? takeovers = null, float? stopAt = null, Action<ScenarioProbe>? probe = null, bool passes = true, bool mitigates = false, bool god = false)
+        IReadOnlyList<Takeover>? takeovers = null, float? stopAt = null, Action<ScenarioProbe>? probe = null, bool passes = true, bool mitigates = false, bool god = false,
+        (int, int) spawnFrames = default)
     {
         SimTimeline? timeline = null;
         IReadOnlyList<string> chat = [];
@@ -284,6 +285,7 @@ public partial class TfvScenarioTests
             Takeovers = takeovers ?? [],
             StopAt = stopAt,
             GodMode = god,
+            SpawnFrames = spawnFrames,
             UserActionsEnabled = mitigates,
             Overrides = overrides =>
             {

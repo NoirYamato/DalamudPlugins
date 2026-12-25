@@ -33,11 +33,12 @@ public sealed partial class TfvPartyFinderAi
     {
         if (Passes(from, to) < TfvBoundsRoll.Ring + 0.5f) return false;
         var far = Vector2.Distance(from, to);
-        return Enumerable.Range(0, roll.Landings.Count).Select(i => (Walls: roll.Landings[i], In: bar + TfvBounds.LandsAfter(roll, i) - IciclesHitBeforeTheyLand - fight.Now))
-            .Where(landing => landing.In > 0f).All(landing =>
+        return Enumerable.Range(0, roll.Landings.Count).Select(i => (Walls: roll.Landings[i], In: MathF.Max(0f, bar + TfvBounds.LandsAfter(roll, i) - IciclesHitBeforeTheyLand - fight.Now)))
+            .All(landing =>
             {
                 var then = far < 0.01f ? from : Vector2.Lerp(from, to, MathF.Min(1f, landing.In * SlowestSprint / far));
-                return landing.Walls.All(wall => Vector2.Distance(then, TfvBoundsRoll.WayOf(wall) * TfvBoundsRoll.Ring) > TfvBoundsRoll.IcicleRadius + 0.6f);
+                return landing.Walls.Select(wall => TfvBoundsRoll.WayOf(wall) * TfvBoundsRoll.Ring).All(wall =>
+                    (landing.In <= 0f || Vector2.Distance(then, wall) > TfvBoundsRoll.IcicleRadius + 0.6f) && TfvFlameLeads.Off(wall, then, to) > TfvBounds.WallHolds + 0.3f);
             });
     }
 

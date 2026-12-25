@@ -29,15 +29,15 @@ public readonly record struct TfvBlazeRoll(bool FirstRunsAlongTheRoom, bool Mirr
 
     public static bool IsInTheRoom(Vector2 spot) => spot.X is > -Geometry.EastWall and < Geometry.EastWall && spot.Y is > -Geometry.SouthWall and < Geometry.SouthWall;
 
-    // Where each blast after the crystals' own goes off, by how many steps out it is, from one.
-    public IEnumerable<(Vector2 Spot, int Step)> Blasts()
+    // Where each blast after the crystals' own goes off, by how many steps out it is, from one, and which way its row runs.
+    public IEnumerable<(Vector2 Spot, int Step, Vector2 Way)> Blasts()
     {
         foreach (var first in (bool[])[true, false])
         {
             var way = Way(first) * StepEvery;
             foreach (var crystal in Crystals(first))
             foreach (var step in (Vector2[])[way, -way])
-                for (var i = 1; IsInTheRoom(crystal + step * i); i++) yield return (crystal + step * i, i);
+                for (var i = 1; IsInTheRoom(crystal + step * i); i++) yield return (crystal + step * i, i, step);
         }
     }
 }

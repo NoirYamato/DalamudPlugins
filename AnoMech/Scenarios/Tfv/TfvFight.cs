@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -16,6 +17,7 @@ internal sealed class TfvFight
     // Forty offerings are eight stacks of each.
     private static readonly ushort[] GriefsOfferings = [StatusId.DarkDamageUp, StatusId.PhysicalDamageUp, StatusId.FireDamageUp, StatusId.HpBoost];
     private static readonly ushort[] EatersOfferings = [StatusId.HpBoost, StatusId.LightDamageUp];
+    private const float TakenUpAfter = 0.3f;
 
     public SimWorld World { get; }
     public PhaseClock Clock { get; }
@@ -52,8 +54,10 @@ internal sealed class TfvFight
         Clock = clock;
         State = state;
         Mistakes = new Mistakes(world, StatusId.DamageDown, TfvActions.DamageDownLasts);
-        Grief = Spawn(BNpcBaseId.EminentGrief, BNpcNameId.EminentGrief, Geometry.Grief, GriefsOfferings);
-        Eater = Spawn(BNpcBaseId.DevouredEater, BNpcNameId.DevouredEater, Geometry.Eater, EatersOfferings);
+        Eater = Spawn(BNpcBaseId.DevouredEater, BNpcNameId.DevouredEater, Geometry.Eater, targetable: true, EatersOfferings);
+        Grief = Spawn(BNpcBaseId.EminentGrief, BNpcNameId.EminentGrief, Geometry.Grief, targetable: false, GriefsOfferings);
+        // The fight begins, for whoever follows it, as Grief can be targeted, and the Eater has to be there by then.
+        Warps.OnceThere(world, Eater, () => Grief?.SetTargetable(true));
         Vengeance = new TfvVengeance(world);
         Binds = new TfvBinds(world);
         Blaze = new TfvBlaze(this);
@@ -87,6 +91,7 @@ internal sealed class TfvFight
         Combos.Tick();
         Spinelash.Tick();
         Gaol.Tick(delta);
+        Shackles.Tick();
         Crime.Tick();
         Flames.Tick();
         Binds.Tick();
@@ -123,8 +128,13 @@ internal sealed class TfvFight
     // Whether a member can't, or must not, take a step.
     public bool Holds(SimCharacter member) => Binds.Holds(member) || Combos.Condemns(member);
 
-    private SimEnemy? Spawn(uint baseId, uint nameId, Vector2 stands, ushort[] offerings) => World.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: baseId, NameId: nameId,
-        Level: Level, Targetable: true, Placement: FacingSouth(stands), Statuses: [.. offerings.Select(status => new SpawnStatus(status, StacksOfAnOffering))]));
+    private SimEnemy? Spawn(uint baseId, uint nameId, Vector2 stands, bool targetable, ushort[] offerings) => World.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: baseId, NameId: nameId,
+        Level: Level, Targetable: targetable, Placement: FacingSouth(stands),
+        Statuses: [.. offerings.Select(status => new SpawnStatus(status, StacksOfAnOffering)), new SpawnStatus(StatusId.Nameless)]));
+
+    // `act` in a run's later start, for what the fight so far has left: once it has begun for whoever follows it, who hears
+    // nothing that was sent before.
+    public void OnceTakenUp(Action act) => Warps.OnceThere(World, Eater, () => Warps.OnceThere(World, Grief, () => World.Events.Add(TakenUpAfter, act)));
 
     public static Placement FacingSouth(Vector2 at) => new(at.OnTheFloor(), 0f);
 

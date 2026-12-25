@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Numerics;
+using AnoMech.Core.Game;
 using AnoMech.Core.SimObjects;
 
 namespace AnoMech.Scenarios.Tfv;
@@ -29,6 +30,7 @@ public static class TfvConstants
     public static class EObjId
     {
         public const uint Crystal = 0x1EBE70;
+        public const uint Gaol = 0x1EBEC0;
     }
 
     public static class ActionId
@@ -152,6 +154,8 @@ public static class TfvConstants
         public const ushort DarkDamageUp = 4571;
         public const ushort LightDamageUp = 4572;
         public const ushort Doom = 4594;
+        // Neither name nor icon; both bosses hold it from the start.
+        public const ushort Nameless = 4684;
     }
 
     // Status 3913's param: a form its holder is in.
@@ -161,6 +165,12 @@ public static class TfvConstants
         private const ushort FlamebornSmall = 921;
 
         public static ushort Flameborn(int size) => (ushort)(FlamebornSmall + size - 1);
+    }
+
+    // Whom Hellish Earth takes once it has settled, before the Bind tells.
+    public static class Designations
+    {
+        public static readonly Designation TakenByTheGaol = new(nameof(TakenByTheGaol));
     }
 
     // Each offering's status and its stacks, forty in all.
@@ -173,6 +183,12 @@ public static class TfvConstants
         public const uint DarkRing = 78;
         public const uint SearingChains = 97;
         public const uint LineStack = 527;
+    }
+
+    public static class VfxId
+    {
+        // UNVERIFIED: on whom it shows; here on everybody whose ring touched one of the other colour.
+        public const uint RingsMet = 40;
     }
 
     public static class TetherId
@@ -204,7 +220,6 @@ public static class TfvConstants
         public static readonly Vector2 Eater = new(0f, -15f);
         public static readonly Vector2 Gaol = new(0f, -8f);
         public const float TowerRadius = 2f;
-        // UNVERIFIED.
         public const float GaolRadius = 6f;
     }
 

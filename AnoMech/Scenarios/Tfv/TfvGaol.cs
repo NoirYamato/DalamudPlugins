@@ -16,7 +16,7 @@ internal sealed class TfvGaol(TfvFight fight)
 {
     public const float SettlesAfter = 4.27f;
     private const float BindsAfter = 4.97f, BindsTheTaken = 3f, BindsTheRest = 1f;
-    private const float DrawsAfter = 5.97f, HeldAfter = 6.5f, FliesAt = 26f, DrawnBy = 10f, DrawnAt = 15f;
+    private const float DrawsAfter = 5.97f, HeldAfter = 6.5f, LetsGoAfter = 0.4f, FliesAt = 26f, DrawnBy = 10f, DrawnAt = 15f;
     // UNVERIFIED: to a few tenths.
     private const float FontsComeAfter = 7.6f;
     private const float ShutsAfter = 7.3f, OpensAfter = 59.11f, TormentAfter = 59.2f;
@@ -37,6 +37,7 @@ internal sealed class TfvGaol(TfvFight fight)
     private readonly List<Font> fonts = [];
     private readonly HashSet<SimCharacter> inside = [];
     private SimTether? tether;
+    private SimEventObject? fire;
     private bool shut;
 
     public SimCharacter? Taken { get; private set; }
@@ -51,24 +52,28 @@ internal sealed class TfvGaol(TfvFight fight)
         fight.Clock.Add(bar, () =>
         {
             if (fight.Grief is { } grief) tether = fight.World.TetherFarestPlayer(grief, TetherId.HellishEarth);
-            foreach (var actionId in (uint[])[ActionId.HellishEarthPulls, ActionId.HellishEarthTakes])
-                fight.Grief?.CastFromHelper(actionId, at: TfvFight.FacingSouth(Geometry.Gaol));
+            foreach (var action in (EnemyAction[])[TfvActions.HellishEarthPulls, TfvActions.HellishEarthTakes])
+                fight.Grief?.CastFromHelper(action, at: TfvFight.FacingSouth(Geometry.Gaol));
         });
-        fight.Clock.Add(bar + SettlesAfter, () => Taken = tether?.B ?? fight.Tank);
+        fight.Clock.Add(bar + SettlesAfter, () =>
+        {
+            Taken = tether?.B ?? fight.Tank;
+            Taken?.Designate(Designations.TakenByTheGaol);
+        });
         fight.Clock.Add(bar + BindsAfter, () =>
         {
             tether?.Despawn();
             foreach (var (_, member) in fight.Living) fight.Binds.Hold(member, member == Taken ? BindsTheTaken : BindsTheRest);
         });
-        fight.Clock.Add(bar + DrawsAfter - TfvActions.HellishEarthPulls.ReleasesAfter(), () =>
-        {
-            foreach (var (_, member) in fight.Living)
-                fight.Grief?.CastFromHelper(member == Taken ? TfvActions.HellishEarthTakes : TfvActions.HellishEarthPulls, member, at: TfvFight.FacingSouth(Geometry.Gaol));
-        });
         fight.Clock.Add(bar + DrawsAfter, DrawEveryone);
+        // It holds whoever stands inside, and lets all but the one it took go at once.
         fight.Clock.Add(bar + HeldAfter, () =>
         {
-            if (Taken.IsAlive()) Taken!.AddStatus(StatusId.HellishEarth);
+            foreach (var member in LivingAnd(member => member == Taken || IsInside(member))) member.AddStatus(StatusId.HellishEarth);
+        });
+        fight.Clock.Add(bar + HeldAfter + LetsGoAfter, () =>
+        {
+            foreach (var member in LivingAnd(member => member != Taken)) member.RemoveStatus(StatusId.HellishEarth);
         });
         fight.Clock.Add(bar + FontsComeAfter, () =>
         {
@@ -86,6 +91,8 @@ internal sealed class TfvGaol(TfvFight fight)
             fonts.Clear();
         });
     }
+
+    private List<SimCharacter> LivingAnd(Func<SimCharacter, bool> also) => [.. fight.Living.Select(seat => seat.Member).Where(also)];
 
     private void DrawEveryone()
     {
@@ -105,12 +112,16 @@ internal sealed class TfvGaol(TfvFight fight)
     {
         if (!Taken.IsAlive()) return;
         shut = true;
+        // UNVERIFIED: that it is this that shows the gaol, and when it comes and goes.
+        fire = fight.World.SpawnEventObject(new EventObjectSpawnConfig { EObjId = EObjId.Gaol, Placement = TfvFight.FacingSouth(Geometry.Gaol) });
         inside.UnionWith(fight.Living.Select(seat => seat.Member).Where(IsInside));
     }
 
     private void Open()
     {
         shut = false;
+        fire?.FadeAway();
+        fire = null;
         Taken?.RemoveStatus(StatusId.HellishEarth);
     }
 

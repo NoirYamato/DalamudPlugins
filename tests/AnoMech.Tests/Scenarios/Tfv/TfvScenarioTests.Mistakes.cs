@@ -56,7 +56,7 @@ public partial class TfvScenarioTests
     public sealed record Edge(string Name, PartyRole Player, TfvPart Part, float At, float In, float Out, uint Action, float Goes)
     {
         internal Func<ScenarioProbe, float, Vector2> Spot { get; init; } = (_, far) => new Vector2(far, 8f);
-        internal (float At, Func<ScenarioProbe, Vector2> To)? Before { get; init; }
+        internal (float At, Func<ScenarioProbe, float, Vector2> To)? Before { get; init; }
         internal PartyRole[] Also { get; init; } = [];
         internal string? Rule { get; init; }
 
@@ -67,15 +67,16 @@ public partial class TfvScenarioTests
     [
         new("Scourging Blaze beside the safe spot", MeleeDpsA, TfvPart.Pull, 52.7f, 10.4f, 11.6f, 0, 58f)
             { Spot = (p, far) => new(State(p).Blazes[0].Safe.X, MathF.Sign(State(p).Blazes[0].Safe.Y) * far), Rule = "Scourging Blaze runs out" },
-        new("the middle after Bounds of Sin", MeleeDpsA, TfvPart.Pull, 40.4f, 7.7f, 8.3f, ActionId.BoundsCircle, 40.79f)
-            { Spot = (p, far) => LastGap(p, 0) * far, Before = (38.6f, p => LastGap(p, 0) * 11.3f) },
-        new("all but the middle after Bounds of Sin", RegenHealer, TfvPart.HellishEarth, 202f, 8.3f, 7.7f, ActionId.BoundsDonut, 202.37f)
-            { Spot = (p, far) => LastGap(p, 1) * far, Before = (200.2f, p => LastGap(p, 1) * 11.3f) },
+        // As near the edge as the walls let anybody.
+        new("the middle after Bounds of Sin", MeleeDpsA, TfvPart.Pull, 40.4f, 4.4f, 9.6f, ActionId.BoundsCircle, 40.79f)
+            { Spot = (p, far) => LastGap(p, 0) * far, Before = (38.6f, (p, far) => LastGap(p, 0) * (far > TfvBoundsRoll.Ring ? 11.3f : 0f)) },
+        new("all but the middle after Bounds of Sin", RegenHealer, TfvPart.HellishEarth, 202f, 9.6f, 4.4f, ActionId.BoundsDonut, 202.37f)
+            { Spot = (p, far) => LastGap(p, 1) * far, Before = (200.2f, (p, far) => LastGap(p, 1) * (far > TfvBoundsRoll.Ring ? 11.3f : 0f)) },
         new("the Blade through the middle", PhysRangedDps, TfvPart.Pull, 61.6f, 7.2f, 7.8f, ActionId.BladeShortHit, 61.95f),
         new("the Blades on both sides", PhysRangedDps, TfvPart.CrimeAndPunishment, 245.2f, 5.3f, 4.7f, ActionId.BladeLongHit, 245.51f),
         new("a Ball of Fire", MeleeDpsA, TfvPart.Pull, 66.8f, 5.7f, 6.3f, ActionId.FirePuddle, 67.17f) { Spot = FromTheFires },
         new("an Eruption", MeleeDpsA, TfvPart.HellishEarth, 127f, 5.7f, 6.3f, ActionId.Eruption, 127.42f)
-            { Spot = (_, far) => new(17f, -11f + far), Before = (124.2f, _ => new(17f, -11f)) },
+            { Spot = (_, far) => new(17f, -11f + far), Before = (124.2f, (_, _) => new(17f, -11f)) },
         // The tank stands on its own cross already. The melee is put there bound, as the bots step off anybody who still walks.
         new("the cross of whoever the tank was chained to", MeleeDpsA, TfvPart.SearingChains, 78.5f, -7.4f, -6.6f, ActionId.SearingCross, 79.6f)
             { Spot = (p, far) => BoundAt(p, MeleeDpsA, new(far, 1f)), Also = [MainTank] },
@@ -102,7 +103,7 @@ public partial class TfvScenarioTests
     private static Played AtTheEdge(Edge edge, float far, bool passes)
     {
         List<Step> steps = [Puts(edge.At, edge.Player, p => edge.Spot(p, far))];
-        if (edge.Before is { } before) steps.Add(Puts(before.At, edge.Player, before.To));
+        if (edge.Before is { } before) steps.Add(Puts(before.At, edge.Player, p => before.To(p, far)));
         return Broken(edge.Player, edge.Part, (edge.Before?.At ?? edge.At) - 0.05f, edge.Goes + 1.1f, steps, passes);
     }
 
@@ -141,17 +142,45 @@ public partial class TfvScenarioTests
     }
 
     [Test]
-    public void AWallThatStandsLetsNobodyThrough([Values] bool stands)
+    public void AWallThatStandsLetsNobodyThrough([Values] bool stands, [Values] bool fromOutside, [Values] bool justPastItsMiddle)
     {
         var far = 0f;
-        Broken(MeleeDpsA, TfvPart.Pull, 37.9f, 38.9f,
+        var (from, to) = (fromOutside, justPastItsMiddle) switch { (true, false) => (9.7f, 3f), (true, true) => (9.7f, 6.7f), (false, false) => (4.3f, 11f), _ => (4.3f, 7.3f) };
+        Broken(MeleeDpsA, TfvPart.Pull, 37.5f, 38.9f,
         [
+            Puts(37.6f, MeleeDpsA, p => TfvBoundsRoll.WayOf(State(p).Bounds[0].Landings[stands ? 1 : 3][0]) * (fromOutside ? 11.3f : 0f)),
             // The second pair has landed by now and the fourth hasn't.
-            Puts(38.4f, MeleeDpsA, p => TfvBoundsRoll.WayOf(State(p).Bounds[0].Landings[stands ? 1 : 3][0]) * 6.5f),
-            Puts(38.5f, MeleeDpsA, p => TfvBoundsRoll.WayOf(State(p).Bounds[0].Landings[stands ? 1 : 3][0]) * 7.6f),
+            Puts(38.4f, MeleeDpsA, p => TfvBoundsRoll.WayOf(State(p).Bounds[0].Landings[stands ? 1 : 3][0]) * from),
+            Puts(38.5f, MeleeDpsA, p => TfvBoundsRoll.WayOf(State(p).Bounds[0].Landings[stands ? 1 : 3][0]) * to),
             new(38.6f, p => far = At(p, MeleeDpsA).Length()),
         ]);
-        Assert.That(far, stands ? Is.LessThan(TfvBoundsRoll.Ring) : Is.EqualTo(7.6f).Within(0.01f));
+        Assert.That(far, Is.EqualTo(stands ? TfvBoundsRoll.Ring + (fromOutside ? 2.5f : -2.5f) : to).Within(0.05f));
+    }
+
+    // Into a wall from all round its near side, and away again.
+    [Test]
+    public void AWallLetsGoOfWhoeverTurnsBack([Values] bool fromOutside, [Range(0, 5)] int angle)
+    {
+        const float every = 0.02f, takes = 0.4f, stride = 0.15f;
+        // There before the first wall is.
+        List<Step> steps = [Puts(37.6f, MeleeDpsA, p => TfvBoundsRoll.WayOf(State(p).Bounds[0].Landings[0][0]) * (fromOutside ? 11.3f : 0f))];
+        List<float> gotAwayTo = [];
+        for (var i = 0; i < 5; i++)
+        {
+            var starts = 38.45f + i * (takes + every);
+            var bearing = (5 * angle + i - 14.5f) / 14.5f * (fromOutside ? 50f : 25f) * MathF.PI / 180f;
+            Vector2 Wall(ScenarioProbe p) => TfvBoundsRoll.WayOf(State(p).Bounds[0].Landings[0][0]) * TfvBoundsRoll.Ring;
+            Vector2 Away(ScenarioProbe p) => Vector2.Transform(Vector2.Normalize(Wall(p)) * (fromOutside ? 1f : -1f), Matrix3x2.CreateRotation(bearing));
+            steps.Add(Puts(starts, MeleeDpsA, p => Wall(p) + Away(p) * 3.2f));
+            for (var t = every; t < takes; t += every)
+            {
+                var way = t < takes / 2f ? -stride : stride;
+                steps.Add(new(starts + t, p => Stand(p, MeleeDpsA, At(p, MeleeDpsA) + Away(p) * way)));
+            }
+            steps.Add(new(starts + takes, p => gotAwayTo.Add(Vector2.Distance(At(p, MeleeDpsA), Wall(p)))));
+        }
+        Broken(MeleeDpsA, TfvPart.Pull, 37.5f, 40.7f, steps, god: true);
+        Assert.That(gotAwayTo, Has.Count.EqualTo(5).And.All.GreaterThan(3.6f));
     }
 
     // ---- towers and rings
@@ -181,6 +210,7 @@ public partial class TfvScenarioTests
         var run = Broken(PhysRangedDps, TfvPart.Pull, 41.5f, 43.2f, [Puts(41.6f, PhysRangedDps, _ => new(17f, 12f))]);
         Assert.That(run.Deaths.Select(death => death.Role), Is.EquivalentTo(All));
         Assert.That(run.Deaths.Select(death => death.ActionId).Distinct(), Is.SubsetOf(new uint?[] { ActionId.DarkRingFails, ActionId.LightRingFails }));
+        Assert.That(Shown(run, OnAnActor, 0, VfxId.RingsMet).Select(r => run.Seats[r["actor"]]), Is.Not.Empty.And.None.EqualTo(PhysRangedDps));
     }
 
     // ---- the Blade's company
@@ -338,6 +368,28 @@ public partial class TfvScenarioTests
         Assert.That(Times(run, "ability", action.ActionId), Has.Count.EqualTo(1));
         Assert.That(Given(run, StatusId.DamageDown), reaches ? Is.EqualTo(new[] { MainTank }) : Is.Empty);
         Assert.That(run.Failures, reaches ? Is.EqualTo(new[] { $"Tank: {action.DeathExplanation}" }) : Is.Empty);
+    }
+
+    private const uint Regen = 137, PhysisIi = 24302, Asylum = 3569, Bloodbath = 7542;
+
+    // What heals later, or from the floor, doesn't.
+    [Test]
+    public void ARegenUnderTheShacklesSetsNothingOff()
+    {
+        var run = Broken(RegenHealer, TfvPart.HellishEarth, 112f, 114.5f,
+            [new(112.4f, p => Press(p, Regen, p.Member(RegenHealer))), new(112.8f, p => Press(p, Asylum)), new(113.2f, p => Press(p, PhysisIi, p.Member(RegenHealer)))], passes: true);
+        Assert.That(Times(run, "ability", ActionId.PenitenceHealing), Is.Empty);
+    }
+
+    // Two abilities in one weave are one to the Shackles.
+    [TestCase(0.7f, 1)]
+    [TestCase(2.3f, 2)]
+    public void TheShacklesGoOffOnceInTwoSeconds(float apart, int times)
+    {
+        var run = Broken(MeleeDpsA, TfvPart.HellishEarth, 112f, 116f,
+            [Puts(112.2f, MeleeDpsA, _ => new(16f, 10f)), new(112.4f, p => Press(p, SecondWind)), new(112.4f + apart, p => Press(p, Bloodbath))], passes: true);
+        Assert.That(Times(run, "ability", ActionId.PenitenceAbilities).Select(at => at + TfvParts.FightClock(TfvPart.HellishEarth)),
+            Is.EqualTo(new[] { 113f, 113f + apart }.Take(times)).Within(0.05f));
     }
 
     // Before the Shackles are up and after they are gone.

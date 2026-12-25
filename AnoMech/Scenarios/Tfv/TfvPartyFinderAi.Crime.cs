@@ -82,7 +82,7 @@ public sealed partial class TfvPartyFinderAi
         if (MathF.Abs(roll.LastGaps[0].Y) < 0.5f) return spot;
         var at = At(role);
         if (MathF.Abs(spot.X) > 16f && MathF.Abs(spot.Y) < 7f)
-            return MathF.Abs(at.X) < 5f ? new(MathF.Sign(spot.X) * 7f, MathF.Sign(at.Y) * 12f) : new(MathF.Sign(spot.X) * 14.5f, MathF.Sign(spot.Y) * 8.5f);
+            return MathF.Abs(at.X) < 5f ? new(MathF.Sign(spot.X) * 7f, MathF.Sign(at.Y) * 12f) : MathF.Abs(at.X) < 14f ? new(MathF.Sign(spot.X) * 14.5f, MathF.Sign(spot.Y) * 8.5f) : spot;
         if (MathF.Abs(spot.Y) > 3f || MathF.Abs(at.X) > 7.9f) return spot;
         return new(MathF.Sign(spot.X) * 8.6f, MathF.Sign(at.Y) * 8.6f);
     }
@@ -133,13 +133,13 @@ public sealed partial class TfvPartyFinderAi
         var there = withTheHuman ? At(Human!.Value) : PlaceToPass(bearer, taker, forced);
         if (role == bearer || role == taker)
             return !withTheHuman ? there + new Vector2(0f, role == bearer ? -0.4f : 0.4f)
-                : Vector2.Distance(At(role), there) < CloseEnoughToPass ? At(role) : BesideThePools(role, there + new Vector2(0f, 0.7f));
+                : Vector2.Distance(At(role), there) < CloseEnoughToPass && BesideThePools(At(role)) == At(role) ? At(role) : BesideThePools(there + new Vector2(0f, 0.7f));
         return ClearOf(there, (there.Y < -1.5f ? Behind : InFront) + Beside(role), role);
     }
 
-    private Vector2 BesideThePools(PartyRole role, Vector2 spot)
+    private static Vector2 BesideThePools(Vector2 spot)
     {
-        foreach (var pool in TfvPuddle.All.Where(pool => pool.Colour != walker.ColourOf(role) && Vector2.Distance(pool.At, spot) < pool.Radius + BesideAPool))
+        foreach (var pool in TfvPuddle.All.Where(pool => Vector2.Distance(pool.At, spot) < pool.Radius + BesideAPool))
             return pool.At + (spot == pool.At ? Vector2.UnitY : Vector2.Normalize(spot - pool.At)) * (pool.Radius + BesideAPool);
         return spot;
     }

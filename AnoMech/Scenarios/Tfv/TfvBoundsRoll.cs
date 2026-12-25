@@ -36,7 +36,4 @@ public readonly record struct TfvBoundsRoll(bool ByTwos, int LastWall, bool Cloc
         var angle = wall * MathF.Tau / Walls;
         return new(MathF.Sin(angle), -MathF.Cos(angle));
     }
-
-    // The wall that stands, or will, between the middle and `spot`.
-    public static int WallToward(Vector2 spot) => Wall((int)MathF.Round(MathF.Atan2(spot.X, -spot.Y) / MathF.Tau * Walls));
 }

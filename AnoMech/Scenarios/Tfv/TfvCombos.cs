@@ -39,8 +39,9 @@ internal sealed class TfvCombos(TfvFight fight)
         fight.Clock.Add(bar, () =>
         {
             var blade = roll.BladeFirst ? TfvActions.BladeShort : TfvActions.BladeLong;
+            // From the north wall, since the client draws its omen forward from there.
             foreach (var x in roll.HitsTheMiddle ? (float[])[0f] : [-SideAt, SideAt])
-                fight.Eater?.CastFromHelper(blade, at: TfvFight.FacingSouth(new(x, 0f)));
+                fight.Eater?.CastFromHelper(blade, at: TfvFight.FacingSouth(new(x, -Geometry.SouthWall)));
         });
         if (roll.Adds == TfvGriefsPart.Fire)
         {

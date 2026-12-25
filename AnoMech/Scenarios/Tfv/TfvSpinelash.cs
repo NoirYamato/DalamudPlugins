@@ -60,7 +60,8 @@ internal sealed class TfvSpinelash(TfvFight fight)
         fight.Clock.Add(mark + LineShowsAfter, () =>
         {
             slides = null;
-            fight.Grief?.AttachLockonVfx(LockonId.LineStack);
+            // UNVERIFIED: that it names the marked player and not another.
+            fight.Grief?.AttachLockonVfx(LockonId.LineStack, marked);
             fight.Grief?.Cast(ActionId.Spinelash);
         });
         fight.Clock.Add(mark + HitsAfter - TfvActions.Spinelash.ReleasesAfter(), () => fight.Grief?.CastFromHelper(TfvActions.Spinelash, at: TfvFight.FacingSouth(Geometry.Grief with { X = line })));
@@ -83,7 +84,7 @@ internal sealed class TfvSpinelash(TfvFight fight)
         foreach (var (window, at) in windows)
         {
             broken.Add(window);
-            fight.World.Map.AddEffect(MapEffect.WindowBreaks, (byte)(MapEffect.FirstWindow + window));
+            fight.OnceTakenUp(() => fight.World.Map.AddEffect(MapEffect.WindowBreaks, (byte)(MapEffect.FirstWindow + window)));
             if (TfvMinion.IsUpAt(fight.Now, at)) fight.Clock.Add(fight.Now, () => minions.Add(new TfvMinion(fight, WindowAt(window), at)));
         }
     }

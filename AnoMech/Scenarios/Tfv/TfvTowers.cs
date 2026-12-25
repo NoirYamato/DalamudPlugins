@@ -12,8 +12,8 @@ namespace AnoMech.Scenarios.Tfv;
 internal sealed class TfvTowers(TfvFight fight)
 {
     private const float FromTheMiddle = 7.78f;
-    // UNVERIFIED: for the first four.
-    private const float ShownFor = 12.1f;
+    // UNVERIFIED: that they come so early; at least two seconds later they are there.
+    private const float ShownFor = 14.2f;
 
     public static readonly Vector2 NorthWest = new(-FromTheMiddle, -FromTheMiddle), NorthEast = new(FromTheMiddle, -FromTheMiddle),
         SouthWest = new(-FromTheMiddle, FromTheMiddle), SouthEast = new(FromTheMiddle, FromTheMiddle);

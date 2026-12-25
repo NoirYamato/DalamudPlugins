@@ -165,10 +165,8 @@ public static class AaiKetudukeActions
 
     private static bool IsInTheStrip(SimCharacter member) => MathF.Abs(member.Position.X) < TheStripIsHalfAsWideAs;
 
-    // Cast from the middle, it goes over the whole room.
     public static readonly EnemyAction AngrySeas = new(ActionId.AngrySeasHit)
     {
-        Area = new() { StartsBehind = 23f },
         Effects =
         [
             On(new OnlyThose(IsInTheStrip), Damage(Lethal)),

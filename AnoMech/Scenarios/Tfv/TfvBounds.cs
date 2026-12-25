@@ -10,7 +10,7 @@ using static AnoMech.Scenarios.Tfv.TfvConstants;
 namespace AnoMech.Scenarios.Tfv;
 
 // Bounds of Sin: everyone is drawn to the middle and bound there while icicles come down on a ring round them, each leaving a
-// wall whose arrow tells whether the middle or all else goes off once the last has landed.
+// wall whose arrow tells whether the middle or all else goes off once the last has landed. An icicle faces as its arrow will.
 internal sealed class TfvBounds(TfvFight fight)
 {
     private const float DrawnAfter = 0f, DrawnToTheMiddleIn = 0.3f;
@@ -18,8 +18,8 @@ internal sealed class TfvBounds(TfvFight fight)
     private static readonly float[] TwosLandAfter = [7.87f, 8.18f, 8.50f, 8.81f, 9.07f, 9.39f];
     private const float FirstLandsAfter = 8.09f, LongGap = 0.22f, ShortGap = 0.18f;
     private const float EndsAfterTwos = 10.77f, EndsAfterOnes = 11.72f;
-    // UNVERIFIED: when the walls go.
-    private const float WallsGoAfterTheEnd = 0.3f;
+    // How near its middle a wall lets anybody.
+    public const float WallHolds = 2.5f;
 
     private readonly HashSet<int> standing = [];
     private readonly Dictionary<SimCharacter, Vector2> last = [];
@@ -27,9 +27,9 @@ internal sealed class TfvBounds(TfvFight fight)
     public static float LandsAfter(TfvBoundsRoll roll, int landing) =>
         roll.ByTwos ? TwosLandAfter[landing] : FirstLandsAfter + landing / 2 * (LongGap + ShortGap) + landing % 2 * LongGap;
 
-    public static float EndsAfter(TfvBoundsRoll roll) => roll.ByTwos ? EndsAfterTwos : EndsAfterOnes;
+    public bool AnyStands => standing.Count > 0;
 
-    public bool Blocks(int wall) => standing.Contains(wall);
+    public static float EndsAfter(TfvBoundsRoll roll) => roll.ByTwos ? EndsAfterTwos : EndsAfterOnes;
 
     public void Play(int time, float bar)
     {
@@ -43,14 +43,15 @@ internal sealed class TfvBounds(TfvFight fight)
         {
             var lands = bar + LandsAfter(roll, i);
             var at = TfvBoundsRoll.WayOf(wall) * TfvBoundsRoll.Ring;
-            fight.Clock.Add(lands - IcicleFalls, () => fight.Eater?.CastFromHelper(TfvActions.BoundsIcicle, at: TfvFight.FacingSouth(at)));
+            var facing = TfvFight.FacingSouth(at).Face((roll.GetOut ? Vector2.Zero : at * 2f).OnTheFloor());
+            fight.Clock.Add(lands - IcicleFalls, () => fight.Eater?.CastFromHelper(TfvActions.BoundsIcicle, at: facing));
             var slot = (byte)((roll.GetOut ? MapEffect.FirstWallInward : MapEffect.FirstWallOutward) + wall);
             fight.Clock.Add(lands, () =>
             {
                 fight.World.Map.AddEffect(MapEffect.WallComes, slot);
                 standing.Add(wall);
             });
-            fight.Clock.Add(bar + EndsAfter(roll) + WallsGoAfterTheEnd, () =>
+            fight.Clock.Add(bar + EndsAfter(roll), () =>
             {
                 fight.World.Map.AddEffect(MapEffect.WallGoes, slot);
                 standing.Remove(wall);
@@ -70,20 +71,36 @@ internal sealed class TfvBounds(TfvFight fight)
         }
     }
 
-    // UNVERIFIED: that the client doesn't stop a player at a wall by itself, and what crossing one does.
+    // UNVERIFIED: that the client doesn't stop a player at a wall by itself.
     public void Tick()
     {
         foreach (var (_, member) in fight.Living)
         {
             var now = member.Position.Flat();
-            if (standing.Count > 0 && last.TryGetValue(member, out var before) && before.Length() < TfvBoundsRoll.Ring != now.Length() < TfvBoundsRoll.Ring
-                && !member.ConfusedChaseHeld && standing.Contains(TfvBoundsRoll.WallToward(now)))
-            {
-                var side = before.Length() < TfvBoundsRoll.Ring ? TfvBoundsRoll.Ring - 0.6f : TfvBoundsRoll.Ring + 0.6f;
-                now = Vector2.Normalize(now) * side;
-                member.TeleportTo(new Placement(now.OnTheFloor(), member.Rotation));
-            }
+            if (standing.Count > 0 && !member.ConfusedChaseHeld && last.TryGetValue(member, out var before) && StoppedAt(before, now) is var stopped && stopped != now)
+                member.TeleportTo(new Placement((now = stopped).OnTheFloor(), member.Rotation));
             last[member] = now;
         }
+    }
+
+    // Where a step ends that the walls let go no farther: beside the one it ran into, or where it began between two of them.
+    // Whoever stood there as a wall came walks out freely.
+    private Vector2 StoppedAt(Vector2 before, Vector2 now)
+    {
+        var inTheWay = standing.Select(wall => TfvBoundsRoll.WayOf(wall) * TfvBoundsRoll.Ring).Where(wall => Vector2.Distance(before, wall) >= WallHolds - 0.01f).ToList();
+        foreach (var wall in inTheWay)
+        {
+            if (Vector2.Distance(OnTheWay(before, now, wall), wall) >= WallHolds - 0.005f) continue;
+            var side = Vector2.Distance(now, wall) < WallHolds && Vector2.Dot(now - wall, before - wall) > 0f ? now - wall : before - wall;
+            now = wall + Vector2.Normalize(side) * WallHolds;
+        }
+        return inTheWay.Any(wall => Vector2.Distance(now, wall) < WallHolds - 0.01f) ? before : now;
+    }
+
+    // The point of a step nearest to `wall`.
+    private static Vector2 OnTheWay(Vector2 before, Vector2 now, Vector2 wall)
+    {
+        var step = now - before;
+        return step.LengthSquared() < 1e-6f ? now : before + step * Math.Clamp(Vector2.Dot(wall - before, step) / step.LengthSquared(), 0f, 1f);
     }
 }

@@ -11,7 +11,7 @@ using static AnoMech.Scenarios.Tfv.TfvConstants;
 namespace AnoMech.Scenarios.Tfv;
 
 // Walks a strat's bots: each to where its last beat sends it, by way of the errands that renew its Vengeance, round the pools of
-// the colour it is not to take, and not at all while it is bound or condemned.
+// the colour it is not to take and the walls of Bounds of Sin, and not at all while it is bound or condemned.
 internal sealed class TfvWalker(TfvFight fight)
 {
     private const float LooksEvery = 0.1f;
@@ -20,6 +20,8 @@ internal sealed class TfvWalker(TfvFight fight)
     private const float ClearOfAPool = 0.35f, TurnsAt = 0.75f;
     private const int TurnsRoundAPool = 10;
     private const float ClearOfARing = 1f, TurnsRoundARingAt = 1.4f;
+    // The walls of Bounds of Sin, all of them as one, for whoever is out of them already.
+    private const float ClearOfTheWalls = TfvBoundsRoll.Ring + TfvBounds.WallHolds + 0.2f, TurnsRoundTheWallsAt = ClearOfTheWalls + 0.6f;
 
     // What it walks round: what it may not come nearer than, and how far out it turns.
     private readonly record struct Round(Vector2 At, float Within, float Turns);
@@ -120,7 +122,7 @@ internal sealed class TfvWalker(TfvFight fight)
         return Vector2.Distance(from + way * along, round.At) < round.Within;
     }
 
-    // The next turn of the shortest way round the rings and the pools of the other colour.
+    // The next turn of the shortest way round the rings, the walls and the pools of the other colour.
     private Vector2 NextTurn(Vector2 from, Vector2 to, TfvColour? keeps)
     {
         // Nearer than it would like to a pool or a ring it still goes no nearer.
@@ -129,6 +131,7 @@ internal sealed class TfvWalker(TfvFight fight)
         var rounds = TfvPuddle.All.Where(puddle => keeps is { } colour && puddle.Colour != colour && !puddle.Holds(to) && !puddle.Holds(from))
             .Select(puddle => new Round(puddle.At, Within(puddle.At, puddle.Radius + ClearOfAPool), puddle.Radius + TurnsAt))
             .Concat(Rings().Select(ring => new Round(ring.At, Within(ring.At, ring.Radius + ClearOfARing), ring.Radius + TurnsRoundARingAt)))
+            .Concat(fight.Bounds.AnyStands && from.Length() > TfvBoundsRoll.Ring ? [new Round(Vector2.Zero, Within(Vector2.Zero, ClearOfTheWalls), TurnsRoundTheWallsAt)] : (Round[])[])
             .ToList();
         bool Free(Vector2 one, Vector2 other) => !rounds.Any(round => Crosses(one, other, round));
         if (Free(from, to)) return to;

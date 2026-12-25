@@ -190,8 +190,8 @@ public class TfvStateTests
         Assert.That(run.Passed, run.ToString);
         Assert.That(carried, Is.EquivalentTo(new (uint, ushort, ushort)[]
         {
-            (BNpcBaseId.EminentGrief, 4571, 8), (BNpcBaseId.EminentGrief, 1018, 8), (BNpcBaseId.EminentGrief, 4570, 8), (BNpcBaseId.EminentGrief, 586, 8),
-            (BNpcBaseId.DevouredEater, 4572, 8), (BNpcBaseId.DevouredEater, 586, 8),
+            (BNpcBaseId.EminentGrief, 4571, 8), (BNpcBaseId.EminentGrief, 1018, 8), (BNpcBaseId.EminentGrief, 4570, 8), (BNpcBaseId.EminentGrief, 586, 8), (BNpcBaseId.EminentGrief, StatusId.Nameless, 1),
+            (BNpcBaseId.DevouredEater, 4572, 8), (BNpcBaseId.DevouredEater, 586, 8), (BNpcBaseId.DevouredEater, StatusId.Nameless, 1),
         }.Concat(Enumerable.Repeat((BNpcBaseId.ArcaneFont, (ushort)586, (ushort)8), 5))));
     }
 

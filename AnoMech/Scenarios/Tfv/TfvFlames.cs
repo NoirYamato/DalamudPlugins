@@ -5,6 +5,7 @@ using System.Numerics;
 using AnoMech.Core.EnemyActions;
 using AnoMech.Core.Game;
 using AnoMech.Core.Game.Party;
+using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Tfv.TfvConstants;
 
@@ -34,8 +35,11 @@ internal sealed class TfvFlame(SimEnemy enemy, Vector2 home)
     public float Ring => RingOf(Size);
     public float RingToCome => RingOf(Math.Max(Size, Becomes));
 
-    // UNVERIFIED: to a yalm; nobody comes nearer in the clears without being touched.
-    public static float RingOf(int size) => 2f + 2f * size;
+    // UNVERIFIED: the largest's.
+    public static float ScaleOf(int size) => (size + 1) / 2f;
+
+    // UNVERIFIED: the largest's.
+    public static float RingOf(int size) => size switch { 1 => 4f, 2 => 6.5f, _ => 8f };
 }
 
 // Fevered Flame: five Flameborn, each after whoever hits it first. One bursts in a pool of light, over the whole room, and two
@@ -206,6 +210,7 @@ internal sealed class TfvFlames
         flame.Size = size;
         flame.Enemy.RemoveStatus(StatusId.Form);
         flame.Enemy.AddStatus(StatusId.Form, statusParam: Forms.Flameborn(size));
+        if (Natives.Data.ModelScaleRow(TfvFlame.ScaleOf(size)) is { } row) flame.Enemy.Activate(row);
     }
 
     private void Burst(TfvFlame flame)

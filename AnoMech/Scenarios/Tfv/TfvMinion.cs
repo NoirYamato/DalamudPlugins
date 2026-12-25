@@ -11,7 +11,7 @@ internal sealed class TfvMinion
 {
     private const float ComesAt = 14f;
     private const float TargetableAfter = 6.17f, SetsOffAfter = 7.5f, FirstReachesFrom = 7.25f, SwingsEvery = 3.03f;
-    private const float ClawAfter = 14.4f, FallsAfter = 18.5f;
+    private const float ClawAfter = 14.4f, FallsAfter = 16.8f;
     private const float RunsAt = 8.5f, StandsOff = 3.7f;
 
     private readonly TfvFight fight;

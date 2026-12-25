@@ -15,12 +15,12 @@ internal sealed class TfvSwings(TfvFight fight)
             fight.Clock.Add(at, () => Swing(fight.Eater, ActionId.EatersSwing, ActionId.EatersSwingShows, TfvActions.EatersSwing));
     }
 
-    // Each hit comes from where Grief stands, the Eater's too.
+    // Each hit comes from where Grief stands, the Eater's too, and a helper of Grief's name shows both.
     private void Swing(SimEnemy? boss, uint itself, uint shows, EnemyAction hit)
     {
         if (fight.Tank is not { } tank) return;
         boss?.Cast(itself);
-        boss?.CastFromHelper(shows, tank, TfvFight.FacingSouth(Geometry.Eater));
+        fight.Grief?.CastFromHelper(shows, tank, TfvFight.FacingSouth(Geometry.Eater));
         boss?.CastFromHelper(hit, tank, TfvFight.FacingSouth(Geometry.Grief));
     }
 }

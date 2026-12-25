@@ -93,7 +93,9 @@ public sealed partial class AaiKetudukeScenario : IScenario, IStartsFromAPart
         Hydro(state.AngrySeasFirst, bar: 195.85f, marks: 200.6f, debuffs: 201.2f, goesOff: 212.27f);
         HydroWithoutABar(AaiKetudukeState.TheOther(state.AngrySeasFirst), at: 202.95f, marks: 203.75f, debuffs: 204.3f, goesOff: 217.38f);
         Bar(206.10f, ActionId.AngrySeas);
-        clock.Add(206.10f, () => ketuduke?.CastFromHelper(AaiKetudukeActions.AngrySeas, at: InTheMiddle with { Rotation = Geometry.South }));
+        // From beyond the north wall, since its line runs forward from there over the whole room. UNVERIFIED: that its omen
+        // does too.
+        clock.Add(206.10f, () => ketuduke?.CastFromHelper(AaiKetudukeActions.AngrySeas, at: InTheMiddle with { Rotation = Geometry.South, Position = new(0f, 0f, -23f) }));
         FlukeTyphoon();
 
         FlukeGale(state.LastGale, later: 220.9f);
