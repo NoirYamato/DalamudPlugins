@@ -130,7 +130,7 @@ internal sealed class TeaP3AlexanderPrimeHuman
             taken.Add($"{step.Name} at {F(p.Time)}");
             step.Does(p, at);
         }
-        if (!Carried(me, at)) Walk(me, at, delta);
+        if (!Carried(p.World, me, at)) Walk(me, at, delta);
     }
 
     // -- The script --
@@ -244,9 +244,9 @@ internal sealed class TeaP3AlexanderPrimeHuman
     }
 
     // A lock holds it, or something it did not do moved it: either way it takes no step.
-    private bool Carried(SimCharacter me, Vector2 at)
+    private bool Carried(SimWorld world, SimCharacter me, Vector2 at)
     {
-        var carried = me.MovementLocked || (put is { } last && Vector2.Distance(at, last) > 0.02f);
+        var carried = me.MovementLocked || TopP6HumanLimitBreak.Holds(world) || (put is { } last && Vector2.Distance(at, last) > 0.02f);
         put = at;
         return carried;
     }

@@ -31,22 +31,22 @@ public class TopP6GauntletExaflares2LpduMarginTests
 
     // The design's clearances, unjittered on the strat's timing as the sim plays it, less the jitter each check can lose:
     // the measured bot's own, and that of the bot a hit is centred on or dropped under. Up to the hold the bots dodge as
-    // in Exaflares 1, so the exaflare row is its; the puddle row is a tank's walk from the third exaflare's point into its
-    // arm of the Y as the fifth puddles go off. Each sixth puddle drops under a bot on the third exaflare's point. After
-    // the dive the second melee, M2, waits in the middle, 2 y outside the Flash Gale on the main tank stepped back to
-    // (0, -7); the first, held on the hold by its limit break 3 until 30.3, is back on its spot by the autos; the off-tank,
-    // out at r 16, leads the main tank by 9 y.
+    // in Exaflares 1, so the exaflare row is its, and the puddle row: the second puddles, dropped on the way out, go off as
+    // the bots stand at r 15.5. Each sixth puddle drops under a bot on the third exaflare's point. After the dive the
+    // second melee, M2, waits in the middle, 2 y outside the Flash Gale on the main tank stepped back to (0, -7); the
+    // first walks back as its lock ends, the farthest in at (-9, -5) from a hold right behind the main tank, and the
+    // off-tank, out at r 18, leads it by 7.7 y there.
     private static readonly (string Check, float Design, float Jitters)[] Table =
     [
-        ("an exaflare", 2.08f, 1.5f),
-        ("a puddle", 2.28f, 3f),
+        ("an exaflare", 3.35f, 1.5f),
+        ("a puddle", 2.67f, 3f),
         ("the hold outside the sixth puddles", 4.71f, 2.5f),
         ("the tanks closer to Alpha Omega than any non-tank bot at the dive", 7.5f, 2f),
         ("the tanks more than 8 y apart at the dive", 1.19f, 2f),
         ("the six outside both busters", 11.15f, 2f),
         ("the six inside the stack", 6f, 2f),
         ("another player's Flash Gale", 2f, 2f),
-        ("the off tank's lead as the farthest from Alpha Omega", 9f, 2f),
+        ("the off tank's lead as the farthest from Alpha Omega", 7.7f, 2f),
     ];
 
     // Off the table, with the slack the P3, P4 and P5 margin tests ask for. The player holds a buster and a Flash Gale

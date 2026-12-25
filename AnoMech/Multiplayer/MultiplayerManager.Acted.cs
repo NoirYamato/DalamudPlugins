@@ -15,7 +15,7 @@ public sealed partial class MultiplayerManager
 {
     // ---- A player's own actions ---------------------------------------------
 
-    // Retail's lock for most actions. The seat's character moves by its player's poses, which
+    // Retail's lock for most actions but limit breaks (LimitBreakLock). The seat's character moves by its player's poses, which
     // that player's own lock already holds back.
     private const float ActionAnimationLock = 0.6f;
     private const uint NoTargetId = 0xE0000000;
@@ -69,7 +69,8 @@ public sealed partial class MultiplayerManager
                     break;
                 case PlayerActionStep.Resolved:
                     var at = target ?? member.GameObjectId;
-                    var animationLock = AutoAttackHandler.IsAutoAttack(actionId) ? AutoAttackHandler.SwingLock : ActionAnimationLock;
+                    var animationLock = AutoAttackHandler.IsAutoAttack(actionId) ? AutoAttackHandler.SwingLock
+                        : LimitBreakLock.Seconds(actionId) ?? ActionAnimationLock;
                     member.Casting.NativeActionEffect(actionId, animationLock, (ushort)actionId, 0, ActionType.Action, 0,
                         animationTargetId: at, targets: [new ActionEffectTarget(at)]);
                     break;

@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
 using AnoMech.Core.UserActions;
@@ -16,6 +17,13 @@ namespace AnoMech.Tests;
 // without one on its target, as a <t> macro puts it.
 internal static class TopP6HumanLimitBreak
 {
+    private static readonly ConditionalWeakTable<SimWorld, object> CastingUntil = new();
+
+    // The player's client holds them from the press through the lock after the resolve: a guide that walks its human itself
+    // waits for this.
+    internal static bool Holds(SimWorld world)
+        => world.Party.Player is { HeldByLimitBreak: true } || (CastingUntil.TryGetValue(world, out var until) && world.Events.Elapsed < (float)until);
+
     public static void Press(SimWorld world, float at, uint actionId, Func<SimCharacter?>? target = null, float? interruptedAfter = null,
         Vector3? groundPoint = null)
         => world.Events.Add(at, () =>
@@ -37,6 +45,7 @@ internal static class TopP6HumanLimitBreak
                 return;
             }
             userActions.Act(new PlayerAction(PlayerActionStep.CastStarted, ActionType.Action, actionId, targetId, castSeconds));
+            CastingUntil.AddOrUpdate(world, world.Events.Elapsed + MathF.Min(interruptedAfter ?? castSeconds, castSeconds));
             if (interruptedAfter is { } cut && cut < castSeconds)
                 world.Events.Add(cut, () => userActions.Act(new PlayerAction(PlayerActionStep.Interrupted, ActionType.Action, actionId, targetId)));
             else

@@ -169,9 +169,9 @@ public class TopP6BotLimitBreakTests
         Assert.That(ActorControls(run, "0x48"), Is.Empty);
     }
 
-    // Sent on at 2.0 mid-cast, M1 stays put until its cast ends at 5.5, then walks on.
+    // Sent on at 2.0 mid-cast, M1 stays put until the lock after its cast ends at 9.2, then walks on.
     [Test]
-    public void ItKeepsStillThroughItsCast()
+    public void ItKeepsStillThroughItsCastAndItsLock()
     {
         var spots = new Dictionary<float, Vector2>();
         var run = TopP6LimitBreakRun.Execute((world, alphaOmega, limitBreaks) =>
@@ -183,13 +183,14 @@ public class TopP6BotLimitBreakTests
             });
             world.Events.Add(1f, () => limitBreaks.Press(MeleeDpsA, Job(MeleeDpsA), alphaOmega.Enemy));
             world.Events.Add(2f, () => world.Party.Get(MeleeDpsA)!.MoveTo(new Vector3(0f, 0f, 16f)));
-            foreach (var at in new[] { 5.4f, 9f })
+            foreach (var at in new[] { 5.4f, 9.1f, 11.5f })
                 world.Events.Add(at, () => spots[at] = Flat(world.Party.Get(MeleeDpsA)!.Position));
         }, Options);
 
         Assert.That(run.Passed, run.ToString);
         Assert.That(Vector2.Distance(spots[5.4f], new Vector2(0f, 6f)), Is.LessThan(0.01f), "still casting");
-        Assert.That(Vector2.Distance(spots[9f], new Vector2(0f, 16f)), Is.LessThan(0.5f), "walked on after");
+        Assert.That(Vector2.Distance(spots[9.1f], new Vector2(0f, 6f)), Is.LessThan(0.01f), "still locked");
+        Assert.That(Vector2.Distance(spots[11.5f], new Vector2(0f, 16f)), Is.LessThan(0.5f), "walked on after");
     }
 
     // M1 dies at 2.0, mid-cast: its limit break never resolves and the gauge stays full.

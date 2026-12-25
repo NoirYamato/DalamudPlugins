@@ -15,16 +15,16 @@ using static AnoMech.Tests.TopP6HumanWalk;
 namespace AnoMech.Tests;
 
 // The sunny-day soak drives the player's seat with the bots' own AI. Here the seat is a human who plays LPDU from what a
-// player can see: Alpha Omega's cast bars, the exaflares' arrows, the puddles as they drop and go off, the exaflares'
-// explosions, the lasers and the Wild Charge. It reads the first exaflare's point and the way the others turn from the
+// player can see: Alpha Omega's cast bars, the exaflares' arrows, the puddles as they drop and go off, the lasers and
+// the Wild Charge. It reads the first exaflare's point and the way the others turn from the
 // first two arrows, and at each cue walks to its next LPDU spot a fixed reaction time late, straight, curving (never
 // toward a puddle's circle it can see) or sprinting, never stepping round anyone:
 //   Unlimited Wave Cannon's cast: out of the hitbox (the MT north, the rest south; the OT is out); the second arrow:
 //   the middle;
-//   half a second after the first puddles drop: r 8 two points back from the first exaflare, away from the second; the
-//   second puddles: the start, beside the first exaflare away from the second;
-//   the first exaflare's explosion 8 y out: on to its point; the fourth and the fifth puddles: on to the next point,
-//   once at the last one; the sixth puddles: in to r 4 on its waymark; their blast: out to its Wave Cannon spot;
+//   a second after the first puddles drop: straight out to the start, beside the first exaflare away from the second;
+//   the second puddles' blast, which it has watched coming and so leaves at most 0.3 s late: on to the first
+//   exaflare's point; the fourth and the fifth puddles' drop: on to the next
+//   point, once at the last one; the sixth puddles: in to r 4 on its waymark; their blast: out to its Wave Cannon spot;
 //   the second lasers: its place in the Wild Charge's line; the Wild Charge: its spot for the autos.
 // A human tank also presses its own LPDU set for the front of the line on the second lasers, as late (the warrior main
 // tank Holmgang, the paladin off-tank Sentinel and Holy Sheltron), with "Resolve your own actions" on, so its mitigation
@@ -125,7 +125,8 @@ public class TopP6GauntletExaflares1LpduHumanTests
     // a walk that waits for the last one sets off no sooner than that one arrives.
     private sealed class Guide(Roll roll, float late)
     {
-        private const float HoldOnTheFirstPuddles = 0.5f;
+        private const float HoldOnTheFirstPuddles = 1f;
+        private const float LatestOnTheSecondPuddlesBlast = 0.3f;
 
         public readonly List<string> Problems = [];
         public int Legs { get; private set; }
@@ -140,14 +141,15 @@ public class TopP6GauntletExaflares1LpduHumanTests
         private int rowsRead, puddleSets, puddleBlasts, laserSets;
         private float lastPuddleSet = float.NegativeInfinity, lastPuddleBlast = float.NegativeInfinity, lastLasers = float.NegativeInfinity;
         private float? mitigateAt;
-        private bool started, inTheMiddle, followedTheFirst;
+        private bool started, inTheMiddle;
 
         private float ArrowTurn => MathF.Sign(Cross(arrows[0].At, arrows[1].At));
 
-        // r 14 (or `radius`) at the first arrow's bearing turned 45° the way the arrows turn, `points` times.
-        private Vector2 OnThePath(int points, float radius = 14f)
+        // r 14 at the first arrow's bearing turned 45° the way the arrows turn, `points` times; the start (-1) at r 15.5.
+        private Vector2 OnThePath(int points)
         {
             var first = MathF.Atan2(arrows[0].At.X, -arrows[0].At.Y) + ArrowTurn * points * MathF.PI / 4f;
+            var radius = points == -1 ? StartRadius : 14f;
             return new Vector2(radius * MathF.Sin(first), -radius * MathF.Cos(first));
         }
 
@@ -195,12 +197,10 @@ public class TopP6GauntletExaflares1LpduHumanTests
                         puddles.Add((t, Local(row)));
                         if (FirstOfARound(ref lastPuddleSet, t)) OnAPuddleSet(t, ++puddleSets);
                         break;
-                    case ("ability", ActionId.WaveCannon_7BAF) when FirstOfARound(ref lastPuddleBlast, t) && ++puddleBlasts == 6:
-                        Queue(t, () => SpreadSpots[roll.Seat]);
-                        break;
-                    case ("ability", ActionId.WaveCannon_7BAE) when !followedTheFirst && IsTheFirstExaflareEightOut(row):
-                        followedTheFirst = true;
-                        Queue(t, () => OnThePath(0), afterTheLast: true);
+                    case ("ability", ActionId.WaveCannon_7BAF) when FirstOfARound(ref lastPuddleBlast, t):
+                        puddleBlasts++;
+                        if (puddleBlasts == 2) Queue(t + MathF.Min(late, LatestOnTheSecondPuddlesBlast) - late, () => OnThePath(0), afterTheLast: true);
+                        if (puddleBlasts == 6) Queue(t, () => SpreadSpots[roll.Seat]);
                         break;
                     case ("ability", ActionId.WaveCannonProtean) when FirstOfARound(ref lastLasers, t) && ++laserSets == 2:
                         Queue(t, () => WildChargeLine[roll.Seat]);
@@ -218,10 +218,7 @@ public class TopP6GauntletExaflares1LpduHumanTests
             switch (set)
             {
                 case 1:
-                    Queue(t + HoldOnTheFirstPuddles, () => OnThePath(-2, 8f));
-                    break;
-                case 2:
-                    Queue(t, () => OnThePath(-1));
+                    Queue(t + HoldOnTheFirstPuddles, () => OnThePath(-1));
                     break;
                 case 4:
                     Queue(t, () => OnThePath(1), afterTheLast: true);
@@ -234,9 +231,6 @@ public class TopP6GauntletExaflares1LpduHumanTests
                     break;
             }
         }
-
-        private bool IsTheFirstExaflareEightOut(Dictionary<string, string> row)
-            => arrows.Count > 0 && Vector2.Distance(Local(row), Vector2.Normalize(arrows[0].At) * 8f) < 0.5f;
 
         private static bool FirstOfARound(ref float last, float now)
         {

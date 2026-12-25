@@ -720,7 +720,8 @@ public class DsrP5KingThordanScenarioTests
     private static readonly string[] Dragons = [$"{DsrKnights.Vedrfolnir.BNpcBaseId}", $"{DsrKnights.Vidofnir.BNpcBaseId}", $"{DsrKnights.Darkscale.BNpcBaseId}"];
 
     // Compared 0.4 s in: who can be targeted and where they stand, whom he is on, the statuses, the gauge, the puddles, the
-    // enemy list, his music and the Eye, with the party within a few steps of where the whole run has it then.
+    // enemy list, his music and the Eye, with the party within a few steps of where the whole run has it then, but for a
+    // seat its limit break still holds where it pressed it: a later start has it walked on.
     [Test]
     public void ALaterStartIsSetUpAsTheWholeRunIsByThen([ValueSource(nameof(LaterParts))] Part part, [Values] DsrP5TankPlan plan)
     {
@@ -745,7 +746,7 @@ public class DsrP5KingThordanScenarioTests
             Assert.That(later.Music, Is.EqualTo(whole.Music), "his music");
             foreach (var (who, spot) in whole.Shown.Where(entry => part != Part.Quaga || !Dragons.Contains(entry.Key)))
                 Assert.That(later.Shown.TryGetValue(who, out var at) ? Vector2.Distance(at, spot) : 99f, Is.LessThan(1f), $"{who} for {spot}");
-            foreach (var role in PerRole.All)
+            foreach (var role in PerRole.All.Except(whole.Held))
                 Assert.That(Vector2.Distance(later.Party[role], whole.Party[role]), Is.LessThan(4f), $"{role} at {later.Party[role]} for {whole.Party[role]}");
         });
     }
@@ -785,7 +786,7 @@ public class DsrP5KingThordanScenarioTests
     }
 
     private sealed record Stood(List<string> Targetable, List<string> Listed, PartyRole? Holder, float Gauge, List<string> Statuses, List<string> HisStatuses,
-        List<float> Left, Vector2 Faces, string Puddles, List<string> Bars, string Music, Dictionary<string, Vector2> Shown, Dictionary<PartyRole, Vector2> Party);
+        List<float> Left, Vector2 Faces, string Puddles, List<string> Bars, string Music, Dictionary<string, Vector2> Shown, Dictionary<PartyRole, Vector2> Party, List<PartyRole> Held);
 
     private static Stood Look(ScenarioProbe p, Part part)
     {
@@ -806,7 +807,8 @@ public class DsrP5KingThordanScenarioTests
             enemies.Where(e => e.IsCasting).Select(Named).Order().ToList(),
             p.Fake.Timeline.Rows.Last(r => r["kind"] == "bgm")["id"],
             seen.GroupBy(Named).ToDictionary(g => g.Key, g => Flat(g.First().Position)),
-            Party(p));
+            Party(p),
+            PerRole.All.Where(role => p.Member(role)!.HeldByLimitBreak).ToList());
     }
 
     // Doom's puddles, washed in and fading as the meteors come, are left out of a start there.

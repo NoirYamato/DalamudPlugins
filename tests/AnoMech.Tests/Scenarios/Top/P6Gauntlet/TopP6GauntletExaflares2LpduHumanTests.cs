@@ -15,21 +15,21 @@ namespace AnoMech.Tests;
 
 // The sunny-day soak drives the player's seat with the bots' own AI. Here the seat is a human who plays the Gauntlet's
 // Exaflares 2 part by LPDU from what a player can see: Unlimited Wave Cannon's cast bar, the first two arrows (each shows
-// 4.5 s into its exaflare's cast), the puddles dropping under everyone, the first exaflare going off, Cosmo Dive's bar
+// 4.5 s into its exaflare's cast), the puddles dropping under everyone and going off, Cosmo Dive's bar
 // ending, the dive's hits and the other melee's limit break 3 landing. At each cue it walks to its next spot a fixed
 // reaction time late, straight, curving (never toward a puddle's circle it can see) or sprinting, and never steps round
 // anyone:
 //   the run's start: to its auto spot, where it already stands; the cast bar: out of the hitbox (the MT north, the rest
-//   south; the OT is out); the second arrow: into the middle; the first puddles, then a beat: r 8 two points back from
-//   the first exaflare, away from the second; the second puddles: beside the first exaflare, away from the second; the
-//   first exaflare going off at r 8: onto its point; puddles 4 and 5: on round to the second and the third exaflare's
-//   points; puddle 6: the six onto the last exaflare's point, a tank from there through the boss into its arm of the Y;
-//   the dive's hits: back to its auto spot (the OT out at r 16, west when the hold is east), the second melee to the
-//   middle and the MT back a step to make room for it.
+//   south; the OT is out); the second arrow: into the middle; a second after the first puddles: straight out beside the
+//   first exaflare, away from the second; the second puddles going off, which it has watched coming and so leaves at most
+//   0.3 s late: onto the first exaflare's point; puddles 4 and 5
+//   dropping: on round to the second and the third exaflare's points; puddle 6: the six onto the last exaflare's point, a tank from there
+//   through the boss into its arm of the Y; the dive's hits: back to its auto spot (the OT out at r 18, west when the
+//   hold is east), the second melee to the middle, the MT back a step to make room for it, and the first melee nowhere.
 // A melee presses its own limit break 3 on Alpha Omega as its client does: the first melee as Cosmo Dive's bar ends, on
-// the hold; the second once in the middle and the first's has landed. It stands still through the 4.5 s cast; a walk
-// cued meanwhile sets off as the cast ends. A tank presses its own LPDU set for its buster as Cosmo Dive's bar ends, as
-// late (the warrior main tank Rampart, Thrill of Battle and Bloodwhetting, the paladin off-tank Rampart, Bulwark and Holy
+// the hold; the second once in the middle and the first's has landed. It stands still through the 4.5 s cast and the lock
+// after it; a walk cued meanwhile sets off as the lock ends. A tank presses its own LPDU set for its buster as Cosmo Dive's
+// bar ends, as late (the warrior main tank Rampart, Thrill of Battle and Bloodwhetting, the paladin off-tank Rampart, Bulwark and Holy
 // Sheltron), with "Resolve your own actions" on, so its mitigation is checked. Whatever its seat, the roll, the
 // exaflares' step, its reaction time and its walk, nobody may die, the bots hold their spots at the dive, and the human
 // keeps the slack the margin tests ask of the bots from every hit it dodges.
@@ -127,9 +127,8 @@ public class TopP6GauntletExaflares2LpduHumanTests
     // new walk replaces the one before.
     private sealed class Guide(PartyRole seat, float late, Walk walk, int seed)
     {
-        private const float CentreBeat = 0.5f;
-        private const float HalfwayOutRadius = 8f;
-        private const float MeleeLimitBreak3Cast = 4.5f;
+        private const float CentreBeat = 1f;
+        private const float LatestOnTheSecondPuddlesBlast = 0.3f;
         private static readonly Vector3 Origin = new(100f, 0f, 100f);
 
         public int? FirstRead { get; private set; }
@@ -147,14 +146,12 @@ public class TopP6GauntletExaflares2LpduHumanTests
         private readonly List<(float At, Vector2 Spot)> arrows = [];
         private readonly List<float> puddleDrops = [];
         private readonly List<(float Dropped, Vector2 At)> puddles = [];
-        private float? waveCannonCast, firstExaflarePast, diveBarEnded, diveHits, firstMeleeLanded;
+        private float? waveCannonCast, secondPuddlesGoOff, diveBarEnded, diveHits, firstMeleeLanded;
         private int rowsRead;
-        private bool secondMelee, planRead;
+        private bool firstMelee, secondMelee, planRead;
         private uint otherMeleesLimitBreak3;
 
         private (Func<float?> Cue, Func<Vector2> To)[] Route => route ??= Plan().ToArray();
-
-        private bool Casting(float now) => PressedAt is { } pressed && now < pressed + MeleeLimitBreak3Cast;
 
         public void Tick(ScenarioProbe p)
         {
@@ -180,6 +177,7 @@ public class TopP6GauntletExaflares2LpduHumanTests
             if (planRead) return;
             planRead = true;
             var plan = TopP6GauntletRun.State(p).LimitBreakPlan;
+            firstMelee = plan.SeatOf(TopP6LimitBreakDuty.FirstDiveMelee) == seat;
             secondMelee = plan.SeatOf(TopP6LimitBreakDuty.SecondDiveMelee) == seat;
             otherMeleesLimitBreak3 = TopP6GauntletRun.LimitBreak3(seat == MeleeDpsA ? MeleeDpsB : MeleeDpsA);
             if (plan.HumanPresses(TopP6LimitBreakDuty.FirstDiveMelee)) Duty = TopP6LimitBreakDuty.FirstDiveMelee;
@@ -215,9 +213,8 @@ public class TopP6GauntletExaflares2LpduHumanTests
                         puddles.Add((t, Local(row)));
                         if (puddleDrops.Count == 0 || t - puddleDrops[^1] > 0.5f) puddleDrops.Add(t);
                         break;
-                    case ("ability", ActionId.WaveCannon_7BAE) when FirstRead is { } firstPoint
-                                                                    && Vector2.Distance(Local(row), OnRing(45f * firstPoint, 8f)) < 1f:
-                        firstExaflarePast ??= t;
+                    case ("ability", ActionId.WaveCannon_7BAF) when PuddleDrop(1) is { } second && t > second + 2f:
+                        secondPuddlesGoOff ??= t;
                         break;
                     case ("ability", ActionId.CosmoDive):
                         diveBarEnded ??= t;
@@ -249,9 +246,8 @@ public class TopP6GauntletExaflares2LpduHumanTests
             yield return (() => 0f, () => AutoSpots[seat]);
             yield return (() => waveCannonCast, () => SteppedOut[seat]);
             yield return (() => arrows.Count >= 2 ? arrows[1].At : null, () => Vector2.Zero);
-            yield return (() => PuddleDrop(0) + CentreBeat, () => OnRing(Bearing(-2), HalfwayOutRadius));
-            yield return (() => PuddleDrop(1), () => OnRing(Bearing(-1), FollowRadius));
-            yield return (() => firstExaflarePast, () => OnRing(Bearing(0), FollowRadius));
+            yield return (() => PuddleDrop(0) + CentreBeat, () => OnRing(Bearing(-1), StartRadius));
+            yield return (() => secondPuddlesGoOff + MathF.Min(late, LatestOnTheSecondPuddlesBlast) - late, () => OnRing(Bearing(0), FollowRadius));
             yield return (() => PuddleDrop(3), () => OnRing(Bearing(1), FollowRadius));
             yield return (() => PuddleDrop(4), () => OnRing(Bearing(2), FollowRadius));
             yield return (() => PuddleDrop(5), DiveSpot);
@@ -262,7 +258,7 @@ public class TopP6GauntletExaflares2LpduHumanTests
         {
             MainTank => new Vector2(0f, -7f),
             OffTank => (Bearing(3) % 360f + 360f) % 360f == 90f ? OffTankWestAfterTheDive : OffTankEastAfterTheDive,
-            _ => secondMelee ? Vector2.Zero : AutoSpots[seat],
+            _ => firstMelee ? DiveSpot() : secondMelee ? Vector2.Zero : AutoSpots[seat],
         };
 
         private float? PuddleDrop(int set) => puddleDrops.Count > set ? puddleDrops[set] : null;
@@ -280,7 +276,7 @@ public class TopP6GauntletExaflares2LpduHumanTests
 
         private void Advance(ScenarioProbe p, SimCharacter me)
         {
-            if (next < Route.Length && Route[next].Cue() is { } cue && p.Time >= cue + late && !Casting(p.Time))
+            if (next < Route.Length && Route[next].Cue() is { } cue && p.Time >= cue + late && !TopP6HumanLimitBreak.Holds(p.World))
             {
                 var to = Route[next++].To();
                 Walks++;

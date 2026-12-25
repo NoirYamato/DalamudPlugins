@@ -40,7 +40,15 @@ public abstract class SimCharacter : ISimObject, IPositioned
     // True while the character is rooted by an in-progress action (cast bar up or
     // release animation still playing): an ordered walk holds in place until it ends.
     // Types that simulate casts (SimEnemy) override it.
-    public virtual bool AnimationLock => false;
+    public virtual bool AnimationLock => HeldByLimitBreak;
+
+    // A limit break of its own holds it, through the cast bar and the lock after it: it neither walks nor acts. A forced
+    // move still takes it along.
+    public bool HeldByLimitBreak => limitBreakHold > 0f;
+    private float limitBreakHold;
+
+    // In place of whatever is left of an earlier hold; 0 lets go.
+    internal void HoldForLimitBreak(float seconds) => limitBreakHold = seconds;
 
     public GameObjectId GameObjectId => Proxy?.GameObjectId ?? default;
     public float HitboxRadius => Proxy?.HitboxRadius ?? 0f;
@@ -55,6 +63,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
         FlushStatusList();
         Casting.Tick(deltaSeconds);
         Motion.Tick(deltaSeconds, new MotionGates(this.IsAlive(), MovementLocked, AnimationLock, SpeedFactor()));
+        limitBreakHold = MathF.Max(0f, limitBreakHold - deltaSeconds);
         confusedChaseHold = MathF.Max(0f, confusedChaseHold - deltaSeconds);
     }
 
@@ -380,7 +389,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
     // A status's Lock* flags don't stop anyone client-side: the local player only through the
     // server's conditions (SimPlayer), doppels not at all, so the sheet is read here.
     public bool MovementLocked => HasStatus(SimOnlyStatus.Held) || AnyActiveStatusRow(row => row.LockMovement || row.LockControl);
-    public bool ActionsLocked => AnyActiveStatusRow(row => row.LockActions || row.LockControl);
+    public bool ActionsLocked => HeldByLimitBreak || AnyActiveStatusRow(row => row.LockActions || row.LockControl);
 
     private protected bool AnyActiveStatusRow(Func<StatusRow, bool> predicate)
     {
@@ -419,6 +428,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
     {
         if (Dead) return false;
         Dead = true;
+        limitBreakHold = 0f;
         StopMoving();
         if (Proxy is { Exists: true } chara && chara.GetTetherId(0) != 0) ActorControl.ClearTether();
         return true;
@@ -445,6 +455,7 @@ public abstract class SimCharacter : ISimObject, IPositioned
     {
         EndStatuses(null);
         designations.Clear();
+        limitBreakHold = 0f;
         if (ActorControl.Confused) ActorControl.SetConfused(false);
         confusedChaseHold = 0f;
         Motion.Clear();

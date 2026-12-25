@@ -92,7 +92,7 @@ internal sealed class DsrP5KingThordanHuman
         if (strat.PressesTheLimitBreak(play.Seat, now - play.Late) && pressed.Add("limit break"))
             TopP6HumanLimitBreak.Press(p.World, 0f, LimitBreakHandler.ActionId(PartyPresets.Standard[(int)play.Seat].ClassJob, 3),
                 () => strat.LimitBreakTarget(play.Seat));
-        if (delta <= 0f || me.MovementLocked || LimitBreakCasts()) return;
+        if (delta <= 0f || me.MovementLocked || TopP6HumanLimitBreak.Holds(p.World)) return;
         if (now is >= LooksAway and < Lands)
         {
             if (now >= LooksAway + MathF.Min(play.Late, 0.4f)) me.SetRotation(AwayFromBoth(me.Position));
@@ -113,8 +113,6 @@ internal sealed class DsrP5KingThordanHuman
 
     // Never as far as the wall, which kills at 21.
     private static Vector2 OnTheFloor(Vector2 spot) => spot.Length() > FarthestOut ? Vector2.Normalize(spot) * FarthestOut : spot;
-
-    private bool LimitBreakCasts() => state!.LimitBreaks!.Presses.Any(press => press.ByHuman && press.IsCasting);
 
     private void TankPresses(ScenarioProbe p, SimCharacter me, float seen)
     {

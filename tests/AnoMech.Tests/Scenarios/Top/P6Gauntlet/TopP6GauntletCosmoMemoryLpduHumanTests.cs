@@ -208,7 +208,7 @@ public class TopP6GauntletCosmoMemoryLpduHumanTests
 
         private void Advance(ScenarioProbe p, SimCharacter me)
         {
-            if (legs.TryPeek(out var next) && p.Time >= next.Depart)
+            if (legs.TryPeek(out var next) && p.Time >= next.Depart && !TopP6HumanLimitBreak.Holds(p.World))
             {
                 legs.Dequeue();
                 Walks++;

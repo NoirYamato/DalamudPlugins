@@ -268,7 +268,8 @@ public sealed partial class MultiplayerManager
             else
             {
                 // Reset/Leave's deferred work is done by now, so IsInInstance is safe to read
-                // here (see BroadcastRunEnded).
+                // here (see BroadcastRunEnded). The run's end let every seat go, which no later tick would tell them.
+                recorder?.RecordAfflictions(Plugin.Game.World.Party);
                 BroadcastRunEnded(!Plugin.Game.World.Map.IsInInstance);
                 return;
             }

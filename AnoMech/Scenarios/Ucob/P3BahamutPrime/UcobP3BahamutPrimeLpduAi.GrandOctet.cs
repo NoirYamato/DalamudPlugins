@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game;
+using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Ucob.P3BahamutPrime.UcobP3BahamutPrimeScenario;
@@ -22,8 +23,15 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
     private const float BreaksForTheTowers = 31.6f;
     private const float TakesTheOctetTowers = 33.7f;
     private const float PressesOctetLimitBreak3 = 35.5f;
+    private const float WaitsToPressItFromTheBaitUntil = 36.5f;
+    private const float OnTheBaitWithin = 0.2f;
     private const float BaitsTwintania = 36f;
     private const float BackFromTheBait = 39.7f;
+    private const float SetsOffForTheBaiterStillHeldByHisLimitBreak = 38.7f;
+    private const float HisLimitBreakLetsGoByNow = 40.4f;
+    private const float StandsStillForTheStack = 0.1f;
+    private const float HurriesFrom = 4f;
+    private const float HurriesOffTheStack = 0.05f;
     private const float StacksBeside = 1f;
     private const float StepsOffOctetTwisters = 43.6f;
     private const float StandsBesideTheirPartner = 0.8f;
@@ -38,18 +46,30 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
     {
         if (now < GO + LeavesTheMiddleForTheRun) return Middle + Stacked(seat);
         if (now < GO + BreaksForTheTowers) return OnTheRun(now) + Stacked(seat);
-        if (now < GO + TakesTheOctetTowers) return OffBahamutsLine(OctetTowerSpot(seat));
+        if (now < GO + TakesTheOctetTowers)
+            return PressesFromTwintaniasBait(seat) ? StraightOutOfBahamutsLineThenTowards(TwintaniaBait(seat), seat) : OffBahamutsLine(OctetTowerSpot(seat));
         if (now >= GO + StepsOffOctetTwisters)
         {
             var spot = OctetTowerSpot(seat);
             return Clear(spot + StepsOutOffTheTwisters * Vector2.Normalize(spot), now);
         }
-        if (seat == state.OctetDiveOf(UcobP3OctetDive.Twintania) && now >= GO + BaitsTwintania && now < GO + BackFromTheBait)
+        if (seat == state.OctetDiveOf(UcobP3OctetDive.Twintania) && now < GO + BackFromTheBait
+            && (now >= GO + BaitsTwintania || PressesFromTwintaniasBait(seat)))
             return TwintaniaBait(seat);
-        if (now >= GO + BackFromTheBait && now < OctetStackAt + LeavesTheFireball && MeetsForTheStack(seat) is { } meet)
+        if (now >= GO + MeetsForTheStackFrom && now < OctetStackAt + (HurriesBackFromTheBait(seat, now) ? HurriesOffTheStack : LeavesTheFireball) && MeetsForTheStack(seat) is { } meet)
             return meet;
         return OctetTowerSpot(seat);
     }
+
+    private float MeetsForTheStackFrom
+        => PressesFromTwintaniasBait(PartyRole.MainTank) ? SetsOffForTheBaiterStillHeldByHisLimitBreak : BackFromTheBait;
+
+    private bool HurriesBackFromTheBait(PartyRole seat, float now)
+        => now >= GO + SetsOffForTheBaiterStillHeldByHisLimitBreak && PressesFromTwintaniasBait(PartyRole.MainTank)
+           && (seat == PartyRole.MainTank || seat == OctetPartner(PartyRole.MainTank));
+
+    private bool PressesFromTwintaniasBait(PartyRole seat)
+        => seat == PartyRole.MainTank && state.OctetTankLimitBreak3 && seat == state.OctetDiveOf(UcobP3OctetDive.Twintania);
 
     private Vector2 Stacked(PartyRole seat) => StackedAround * Dir(PerRole.All.ToList().IndexOf(seat) * 45f);
 
@@ -78,6 +98,24 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
         return best ?? want;
     }
 
+    private Vector2 StraightOutOfBahamutsLineThenTowards(Vector2 want, PartyRole seat)
+    {
+        if (state.Bahamut is not { } him || Member(seat) is not { } member) return want;
+        var here = Flat(member.Position);
+        var along = Dir(BearingOf(him.Rotation));
+        var across = new Vector2(along.Y, -along.X);
+        var offHere = Vector2.Dot(here - Flat(him.Position), across);
+        var offWant = Vector2.Dot(want - Flat(him.Position), across);
+        var clear = MegaflareDiveHalfWidth + StaysOffBahamutsLine + 2f * StackedAround;
+        var isOut = MathF.Abs(offHere) >= MegaflareDiveHalfWidth + StaysOffBahamutsLine;
+        var side = (isOut ? offHere : offWant) < 0f ? -1f : 1f;
+        Vector2 Out(float side) => here + (side * clear - offHere) * across;
+        if (!isOut) return Out(side).Length() <= WallKeepsOff ? Out(side) : Out(-side);
+        if (offWant * side >= clear) return want;
+        var beside = want + (side * clear - offWant) * across;
+        return beside.Length() <= WallKeepsOff ? beside : here;
+    }
+
     private Vector2 OctetTowerSpot(PartyRole seat)
     {
         var spot = UcobSeats.SpotOf(seat);
@@ -93,8 +131,20 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
         if (Member(seat) is not { } me || Member(partner) is not { } them || !them.IsAlive()) return null;
         var baiter = state.OctetDiveOf(UcobP3OctetDive.Twintania);
         if (seat != baiter && partner != baiter) return null;
+        if (PressesFromTwintaniasBait(baiter)) return MeetsHimAsFarBackAsHeGetsBeforeTheStack(seat, baiter);
         var between = (Flat(me.Position) + Flat(them.Position)) / 2f;
         return between + StacksBeside / 2f * Vector2.Normalize(Flat(me.Position) - between + new Vector2(0.01f, 0f));
+    }
+
+    private Vector2? MeetsHimAsFarBackAsHeGetsBeforeTheStack(PartyRole seat, PartyRole baiter)
+    {
+        if (Member(baiter) is not { } him) return null;
+        var from = Flat(him.Position);
+        var back = OctetTowerSpot(baiter) - from;
+        if (back.Length() < StacksBeside) return OctetTowerSpot(seat);
+        var walksFor = OctetStackAt - StandsStillForTheStack - MathF.Max(clock.Now, GO + HisLimitBreakLetsGoByNow);
+        var meet = from + MathF.Min(back.Length(), MathF.Max(0f, walksFor) * AiManager.SprintSpeed) * Vector2.Normalize(back);
+        return seat == baiter ? meet : meet + StacksBeside * Vector2.Normalize(back);
     }
 
     private static PartyRole OctetPartner(PartyRole seat)
@@ -125,6 +175,13 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
 
     private void OctetLimitBreak3()
     {
-        if (state.OctetTankLimitBreak3 && world.Party.Get(PartyRole.MainTank) is { } tank) TankPresses.LimitBreak3(world.Party, tank);
+        if (!state.OctetTankLimitBreak3 || Member(PartyRole.MainTank) is not { } tank) return;
+        if (PressesFromTwintaniasBait(PartyRole.MainTank) && clock.Now < GO + WaitsToPressItFromTheBaitUntil
+            && Vector2.Distance(Flat(tank.Position), TwintaniaBait(PartyRole.MainTank)) > OnTheBaitWithin)
+        {
+            world.Events.Add(0.1f, OctetLimitBreak3);
+            return;
+        }
+        TankPresses.LimitBreak3(world.Party, tank);
     }
 }

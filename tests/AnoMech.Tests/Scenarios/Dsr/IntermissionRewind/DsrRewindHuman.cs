@@ -71,7 +71,7 @@ internal sealed class DsrRewindHuman
             pressed = true;
             TopP6HumanLimitBreak.Press(p.World, 0f, LimitBreakHandler.ActionId(((ISimPartyMember)me).ClassJob, 3));
         }
-        if (!me.MovementLocked) Walk(me, Goal(me), delta);
+        if (!me.MovementLocked && !TopP6HumanLimitBreak.Holds(p.World)) Walk(me, Goal(me), delta);
     }
 
     private Vector2 Goal(SimCharacter me)

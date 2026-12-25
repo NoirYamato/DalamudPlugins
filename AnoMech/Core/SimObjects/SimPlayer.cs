@@ -29,21 +29,24 @@ public sealed class SimPlayer : SimCharacter, ISimPartyMember
 
     public void UseAction(uint actionId, SimCharacter? target = null)
     {
-        if (DebugBotControl.Enabled && !Dead && !ActionsLocked) JobActions.ApplyEffects(this, actionId, (ulong)(target ?? this).GameObjectId, Random.Shared);
+        if (!DebugBotControl.Enabled || Dead || ActionsLocked) return;
+        if (LimitBreakLock.Seconds(actionId) is { } seconds) HoldForLimitBreak(seconds);
+        JobActions.ApplyEffects(this, actionId, (ulong)(target ?? this).GameObjectId, Random.Shared);
     }
 
     public override void Tick(float deltaSeconds)
     {
         base.Tick(deltaSeconds);
-        SyncStatusAffliction();
+        SyncStatusAffliction(HeldByLimitBreak);
         SampleActivity();
     }
 
     // Compared against the client every tick, so a PlayerStateFlags from the real server that
-    // clears it is undone on the next one.
-    private void SyncStatusAffliction()
+    // clears it is undone on the next one. UNVERIFIED whether the client holds its player through a
+    // limit break's lock by itself, so the same condition does.
+    private void SyncStatusAffliction(bool byLimitBreak)
     {
-        var status = HasStatus(SimOnlyStatus.Held) || AnyActiveStatusRow(row => row.LockMovement || row.LockActions);
+        var status = byLimitBreak || HasStatus(SimOnlyStatus.Held) || AnyActiveStatusRow(row => row.LockMovement || row.LockActions);
         var control = AnyActiveStatusRow(row => row.LockControl);
         var conditions = Natives.PlayerConditions;
         if (conditions.StatusAffliction != status || conditions.ControlAffliction != control)
@@ -61,14 +64,19 @@ public sealed class SimPlayer : SimCharacter, ISimPartyMember
             IsActing = false;
             return;
         }
-        IsMoving = hooks.MovementInputActive || actedThisFrame || hooks.IsJumping || motion.IsMoving || motion.IsHeld;
+        IsMoving = hooks.MovementInputActive || actedThisFrame || hooks.IsJumping || (motion.IsMoving && !HeldByLimitBreak) || motion.IsHeld;
         // The press is one frame, but the whole cast bar counts: an Acceleration Bomb landing
         // mid-cast catches the player acting, exactly as it would in the fight.
         IsActing = IsMoving || hooks.IsAutoAttacking || Proxy.IsCasting;
     }
 
-    // The player's cast bar is the client's own: a halt lets it finish and resolve.
-    internal override void BeginHalt() => Motion.Settle();
+    // The player's cast bar is the client's own: a halt lets it finish and resolve. What is left of a limit break's lock
+    // waits for the resume, and the player can walk meanwhile.
+    internal override void BeginHalt()
+    {
+        Motion.Settle();
+        SyncStatusAffliction(byLimitBreak: false);
+    }
 
     // The user's pause: the player can walk around to look, but can't start anything new. A press
     // from before the pause mustn't count as acting once it ends.

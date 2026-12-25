@@ -22,10 +22,10 @@ internal sealed unsafe class ActionEffectHandler : IUserActionHandler
         if (!player.Exists) return;
         var am = ActionManager.Instance();
         if (am == null) return;
-        // SourceSequence makes the client treat it as that action resolving.
+        // SourceSequence makes the client treat it as that action resolving, and take its animation lock.
         var target = DeliveryTarget(player);
         player.ReceiveActionEffect(new ActionEffectData(
-            actionId, ActionType.Action, 0f, (ushort)actionId, 0, 0, player.Rotation, player.Position,
+            actionId, ActionType.Action, LimitBreakLock.Seconds(actionId) ?? 0f, (ushort)actionId, 0, 0, player.Rotation, player.Position,
             AnimationTarget: target,
             // Every action lands so its hit plays on the target; a combo step also carries its marker.
             Targets: [role == ComboRole.None

@@ -73,7 +73,7 @@ public class TopP6GauntletScenarioTests
                 rows = p.Fake.Timeline.Rows;
                 foreach (var at in new[] { 209.9f, 210.1f, 212.6f, 212.9f, 226.0f, 226.2f, 228.7f, 229.0f })
                     if (p.Crossed(at)) marked[at] = PerRole.All.Count(r => p.Member(r)!.HasStatus(P6StatusId.MagicNumber));
-                foreach (var at in new[] { 238.5f, 238.8f })
+                foreach (var at in new[] { 238.8f, 260.0f, 260.3f })
                     if (p.Crossed(at)) alphaOmegaAlive[at] = TopP6GauntletRun.Scenario(p).AlphaOmega!.Enemy.IsAlive();
             },
         });
@@ -110,29 +110,29 @@ public class TopP6GauntletScenarioTests
             Expect(rows, "cast", P6ActionId.MagicNumber, [202.9f, 219.0f], "Magic Number");
             Expect(rows, "ability", P6ActionId.MagicNumber, [207.9f, 224.0f], "Magic Number's hits");
             Expect(rows, "cast", P6ActionId.RunMi, [233.1f], "Run: ****mi*");
-            Expect(rows, "ability", P6ActionId.RunMi, [], "Alpha Omega falls before Run: ****mi* lands");
+            Expect(rows, "ability", P6ActionId.RunMi, [249.1f], "Run: ****mi*'s bar ends, its damage still to come");
             Assert.That(marked, Is.EqualTo(new Dictionary<float, int>
             {
                 [209.9f] = 0, [210.1f] = 8, [212.6f] = 8, [212.9f] = 0,
                 [226.0f] = 0, [226.2f] = 8, [228.7f] = 8, [229.0f] = 0,
             }), "each Magic Number's mark lands on everyone 2.1 s after the hit and the healer's limit break 3 lifts it");
-            Assert.That(alphaOmegaAlive, Is.EqualTo(new Dictionary<float, bool> { [238.5f] = true, [238.8f] = false }),
-                        "the enrage holder's melee limit break 3 defeats Alpha Omega as it lands");
-            Assert.That(run.Elapsed, Is.InRange(249f, 251f), "the run ends a second after Run: ****mi*'s cast would have gone off");
+            Assert.That(alphaOmegaAlive, Is.EqualTo(new Dictionary<float, bool> { [238.8f] = true, [260.0f] = true, [260.3f] = false }),
+                        "the enrage holder's melee limit break 3 has landed at 238.6, and Alpha Omega falls 3 s before Run: ****mi*'s damage");
+            Assert.That(run.Elapsed, Is.InRange(270f, 272f), "the run ends once Alpha Omega's body has gone");
             Assert.That(run.Warnings, Has.None.Contains("dropped"), "every helper cast found a free helper");
         });
     }
 
     // The last Flash Gale of each part lands on the autos' spots, before the next part's first move: 0.1 s before the next
     // cast, or 3.3 s before Cosmo Meteor's. After Cosmo Dive 2 the second melee waits in the middle, the main tank steps
-    // back to (0, -7) and, the hold being east, the off-tank stands west, out at r 16.
+    // back to (0, -7) and, the hold being east, the off-tank stands west, out at r 18.
     [Test]
     public void EverySeamHoldsTheAutosSpotsThroughItsLastFlashGale()
     {
         Dictionary<PartyRole, Vector2> AutoSpots(bool afterTheDive) => PerRole.All.ToDictionary(r => r, r => r switch
         {
             MainTank => afterTheDive ? new Vector2(0f, -7f) : new Vector2(0f, -5f),
-            OffTank => afterTheDive ? new Vector2(-16f, 0f) : new Vector2(14.5f, 0f),
+            OffTank => afterTheDive ? new Vector2(-18f, 0f) : new Vector2(14.5f, 0f),
             MeleeDpsB when afterTheDive => Vector2.Zero,
             _ => new Vector2(0f, 6f),
         });
@@ -312,7 +312,7 @@ public class TopP6GauntletScenarioTests
             p => TopP6HumanLimitBreak.Press(p.World, 33f, TopP6GauntletRun.LimitBreak3(MeleeDpsA), () => TopP6GauntletRun.Scenario(p).AlphaOmega?.Enemy));
 
         Assert.That(run.Passed, run.ToString);
-        Assert.That(run.Elapsed, Is.LessThan(50f), "the run ends once Alpha Omega has fallen");
+        Assert.That(run.Elapsed, Is.InRange(69f, 71f), "the run ends once Alpha Omega's body has gone");
     }
 
     // The human in `seat` on the AI, pressing only what `press` schedules as the run starts; the run starts from `part`.

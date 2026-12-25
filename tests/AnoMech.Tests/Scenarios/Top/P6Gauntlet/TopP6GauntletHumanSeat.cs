@@ -21,7 +21,7 @@ internal sealed record TopP6GauntletHumanPress(float At, int Level = 3, bool OnA
         CosmoMemory => 4.9f,
         FirstDiveMelee => 150.9f,
         SecondDiveMelee => 157.6f,
-        Comets => 179.0f,
+        Comets => 176.0f,
         Meteors => 189.5f,
         MagicNumber1Tank => 203.6f,
         MagicNumber1Healer => 210.7f,
@@ -91,7 +91,18 @@ internal sealed record TopP6GauntletHumanSeat(PartyRole Seat, JobId Job)
                 for (; seen < p.Chat.Count; seen++) chat.Add((p.Time + start, p.Chat[seen]));
             },
         });
+        AssertNoPressFellInTheLockOfTheOneBefore(log.Where(p => p.ByHuman).ToList());
         return new TopP6GauntletHumanSeatRun(this, run, plan!, log, chat);
+    }
+
+    // The client refuses an action while a limit break still locks its player, so a test that presses one then plays
+    // nothing the game allows.
+    private static void AssertNoPressFellInTheLockOfTheOneBefore(IReadOnlyList<TopP6LimitBreakPress> presses)
+    {
+        foreach (var (before, next) in presses.Zip(presses.Skip(1)))
+            if (before.ResolvedAt is { } resolved)
+                Assert.That(next.CastStartedAt, Is.GreaterThanOrEqualTo(resolved + LimitBreakLock.Seconds(before.ActionId)),
+                            "the human pressed a limit break while the lock of its last still held it");
     }
 
     private void Schedule(ScenarioProbe p, TopP6GauntletHumanPress press, float start)

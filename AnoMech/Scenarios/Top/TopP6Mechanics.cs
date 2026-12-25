@@ -147,24 +147,27 @@ public sealed class TopP6AlphaOmega(SimWorld world)
     }
 
     // Run: ****mi*, the enrage. A melee limit break 3 on Alpha Omega whose own cast bar ends from castAt until before the
-    // damage (RunMiLandsAt) defeats Alpha Omega once it resolves, so one started before the cast can count; otherwise the
-    // damage kills everyone. The Gauntlet's enrage window counts the same presses (TopP6MeleeWindow.LandsBy). The human's
+    // damage (RunMiLandsAt) finishes Alpha Omega, so one started before the cast can count: it falls
+    // P6Duration.FallsBeforeRunMiLands before the damage, or as a later one resolves. Otherwise the damage kills everyone. The Gauntlet's enrage window counts the same presses (TopP6MeleeWindow.LandsBy). The human's
     // resolve is heard a frame or two after it lands, so the damage waits a moment for one that landed before it. The
-    // damage is queued only if Alpha Omega still stands as the cast bar ends, so a run that finishes it in the cast ends
-    // without waiting it out. Whether the gauge was short is read as the damage lands, while a press that gives up then is
+    // damage is queued only once Alpha Omega should have fallen and has not, so a run that finished it ends without waiting
+    // it out. Whether the gauge was short is read as the damage lands, while a press that gives up then is
     // still waiting.
     public void RunMi(float castAt, TopP6LimitBreaks limitBreaks, [CallerFilePath] string file = "", [CallerLineNumber] int line = 0)
     {
         var landsAt = RunMiLandsAt(castAt);
+        var fallsAt = landsAt - P6Duration.FallsBeforeRunMiLands;
         string? why = null;
+        var finished = false;
+        var mayFall = false;
 
         bool Finishes(TopP6LimitBreakPress press)
             => Enemy is { } enemy && press.LandsAMeleeLimitBreak3On((ulong)enemy.GameObjectId, castAt, landsAt);
 
         void Finish(TopP6LimitBreakPress press)
         {
-            if (press.ResolvedAt is not null && Enemy is { } enemy && enemy.IsAlive() && Finishes(press))
-                enemy.Defeat();
+            finished |= press.ResolvedAt is not null && Finishes(press);
+            if (finished && mayFall) Enemy?.Defeat();
         }
 
         void Land(bool waited)
@@ -188,8 +191,11 @@ public sealed class TopP6AlphaOmega(SimWorld world)
             foreach (var press in limitBreaks.Presses.ToList()) Finish(press);
             limitBreaks.Resolved += Finish;
         }, file, line);
-        At(castAt + Actions.RunMi.ResolvesAfter(), () =>
+        At(fallsAt, () =>
         {
+            limitBreaks.CatchUp();
+            mayFall = true;
+            if (finished) Enemy?.Defeat();
             if (Enemy.IsAlive()) At(landsAt, () => Land(waited: false), file, line);
             else limitBreaks.Resolved -= Finish;
         }, file, line);

@@ -5,7 +5,9 @@ using Dalamud.Game.Text;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.Native.Interfaces;
 using AnoMech.Core.SimObjects;
+using AnoMech.Core.UserActions;
 using AnoMech.Scenarios;
+using FFXIVClientStructs.FFXIV.Client.Game;
 
 namespace AnoMech.Core.Game;
 
@@ -60,6 +62,7 @@ public sealed class ScenarioSession
     private bool mechanicFailed;
     private readonly List<RunIssue> issues = [];
     private SimEnemy? markHelper;
+    private IUserActions? humansActions;
 
     public IScenario Scenario => run.Scenario;
     public SessionMode Mode { get; }
@@ -175,6 +178,7 @@ public sealed class ScenarioSession
         // check no-ops for a peer.
         if (Mode != SessionMode.Peer)
         {
+            HearTheHumansLimitBreaks();
             // Log-and-rethrow, so the exception reaches our own log too.
             world.SimEvents.Listener = Scenario;
             world.SpawnHelperPool(zone.DutyInitData.HelperPool);
@@ -290,13 +294,36 @@ public sealed class ScenarioSession
         world.Events.Add(FreezeDelaySeconds, () =>
         {
             Paused = true;
+            // The clock that would let them go stops here.
+            foreach (var human in PerRole.All.Where(world.Party.IsHuman)) world.Party.Get(human)?.HoldForLimitBreak(0f);
             SettleFailure();
         });
+    }
+
+    // A human's limit break holds them as a bot's holds it, from its resolve on: their client plays the cast bar.
+    private void HearTheHumansLimitBreaks()
+    {
+        humansActions = Natives.UserActions;
+        humansActions.Acted += HoldThePlayer;
+        world.Party.ActedElsewhere += HoldForALimitBreak;
+    }
+
+    private void HoldThePlayer(PlayerAction action)
+    {
+        if (action is { Step: PlayerActionStep.Resolved, ActionType: ActionType.Action } && world.Party.Player is { } player)
+            HoldForALimitBreak(player, action.ActionId);
+    }
+
+    private static void HoldForALimitBreak(SimCharacter human, uint actionId)
+    {
+        if (human.IsAlive() && LimitBreakLock.Seconds(actionId) is { } seconds) human.HoldForLimitBreak(seconds);
     }
 
     public void End()
     {
         Ended = true;
+        if (humansActions is not null) humansActions.Acted -= HoldThePlayer;
+        world.Party.ActedElsewhere -= HoldForALimitBreak;
         world.Failed -= OnMechanicFailed;
         world.Events.Clear();
         world.Despawn();

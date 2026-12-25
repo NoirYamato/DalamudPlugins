@@ -99,13 +99,13 @@ internal sealed class PacketRecorder
     }
 
     // The PlayerStateFlags each remote seat's own client would get: the same rule SimPlayer applies
-    // for the local player, from the statuses the host holds on that seat.
+    // for the local player, from the statuses the host holds on that seat and the limit breaks it heard from it.
     public void RecordAfflictions(SimParty party)
     {
         foreach (var (proxy, seat) in seats)
         {
             if (seat.Kind != SeatKind.Remote || party.Get(seat.Role) is not { } member) continue;
-            var now = (Status: false, Control: false);
+            var now = (Status: member.HeldByLimitBreak || member.HasStatus(SimOnlyStatus.Held), Control: false);
             foreach (var status in member.ActiveStatuses)
             {
                 if (Natives.Data.Status(status.StatusId) is not { } row) continue;
