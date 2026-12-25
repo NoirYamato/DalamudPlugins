@@ -48,6 +48,7 @@ public class ScenarioCatalogTests
                 (ZoneKind.Criterion, "Another Sil'dihn Subterrane"),
                 (ZoneKind.Criterion, "Another Mount Rokkon"),
                 (ZoneKind.Criterion, "Another Aloalo Island"),
+                (ZoneKind.Criterion, "Another Merchant's Tale"),
                 (ZoneKind.Quantum, "The Final Verse (Quantum)"),
             }));
             Assert.That(catalog.Duties.SelectMany(catalog.ScenariosOf), Is.EqualTo(catalog.Scenarios.OrderBy(scenario => scenario.Phase.Zone.Kind)));

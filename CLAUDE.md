@@ -240,8 +240,8 @@ change:
   (`Core/Game/Party/PartySeats.cs`) through upstream's roster, party, rolls and strat moves, `RectangleArena`,
   `Scenarios/BossRoom.cs`, the menu by kind and duty and the light Role pick in `MainWindow`, and the move between a
   dungeon's rooms in `RunController`; and their fights, so far Another Sil'dihn Subterrane's Silkie, Gladiator and
-  Zeless Gah (below), in `Scenarios/Ass/`, and Another Mount Rokkon's Shishio, Gorai and Moko
-  (below), in `Scenarios/Amr/`;
+  Zeless Gah (below), in `Scenarios/Ass/`, Another Mount Rokkon's Shishio, Gorai and Moko
+  (below), in `Scenarios/Amr/`, and Another Merchant's Tale's Darya (below), in `Scenarios/Amt/`;
 - the spoken lines (below): in upstream's `IInstanceContentDirector` and what stands behind it (`InstanceContentDirector.cs`,
   `InstanceContentDirectorHelper.cs`, `PacketDispatcherPointers.cs`, `MapController.BattleTalk`), a battle talk's
   `BattleTalkStyle` and `NpcYell`, whose print is `NpcYellHelper.cs`; and in multiplayer `BattleTalkPacket`'s style and
@@ -548,14 +548,14 @@ detached worktree.
     17 minutes past the others at 0.5.2.17); keep `[Explicit]` tests out of every bucket, since a filter that selects
     one can run it.
   - The catalog's sunny days are split by family: `catalog-top`, `catalog-dmu`, `catalog-fru`, `catalog-tea`,
-    `catalog-uwu`, `catalog-ucob`, `catalog-dsr`, `catalog-ass` and `catalog-amr`. `catalog-other` is for a family
+    `catalog-uwu`, `catalog-ucob`, `catalog-dsr`, `catalog-ass`, `catalog-amr` and `catalog-amt`. `catalog-other` is for a family
     without one, the empty rooms now, so its 0 s leaves it to the rest. TOP's and TEA's phases have a bucket or more for
     each human suite, the Wormhole's included
     (`tea-p3-wormhole-human`), and most have one for their other classes. UWU's tests have `uwu-p4-human` (Ultima's
     human suite), `uwu-human` (the other primals') and `uwu` (every other `Uwu*` class), UCoB's `ucob`, FRU's `fru`
     (upstream's drills' and NoirMech's phases') and DMU's `dmu` (every `Umad*` class). DSR's have `dsr-p1-human` to
     `dsr-p7-human` and `dsr-rewind-human`, a phase's human suite each, and `dsr`, every other `Dsr*` class. ASS's have one for
-    each boss's human suite (`ass-silkie-human` and the like) and `ass`, every other `Ass*` class; AMR's go the same way.
+    each boss's human suite (`ass-silkie-human` and the like) and `ass`, every other `Ass*` class; AMR's and AMT's go the same way.
     The tests that play every fight's scenarios aren't split by fight: `pause`, `peer-parity`, `debug-bot-replay`, and in the
     rest `StratLintTests`, `StartFromTests`, `ShownEnemiesTests`, `FallingBehindTests` and `ResultMarkTests`.
     Upstream's ignored `LinkInterruptionTests` (Merging) fall to the rest too, skipped.
@@ -1004,8 +1004,8 @@ says what it puts in place.
   statuses and stacks, the enemies up, where they stand and what they carry, tethers, the floor).
 - They are TOP P1 Omega, P2 Omega-M and Omega-F, P3 Omega Reconfigured, P5 Run: Dynamis and P6 Alpha Omega (the
   Gauntlet), every DSR phase and its Rewind, every TEA phase (Living Liquid with Limit Cut, BJCC, Alexander Prime,
-  Perfect Alexander), every UWU, UCoB, DMU and FRU phase, ASS's Silkie, Gladiator and Zeless Gah, and AMR's Shishio,
-  Gorai and Moko.
+  Perfect Alexander), every UWU, UCoB, DMU and FRU phase, ASS's Silkie, Gladiator and Zeless Gah, AMR's Shishio,
+  Gorai and Moko, and AMT's Darya.
 - A status carried into a later start runs from when it shows: one an action puts on as its bar releases (a buster's
   vulnerability) from the release (`EnemyAction.ReleasesAfter`), one its hit's effect result shows
   (`atImpact`, UCoB P2's Fire and Ice) from the resolve plus the impact delay. Timed from the hit instead,
@@ -1542,6 +1542,49 @@ isn't played.
 - In-game checks owed: the room and its music, his blades and his swords' colours, the shadows, the claws and the archers
   coming and leaving, the lines on the floor and which one glows, the tethers, the katanas of an edge, the jumps, and the
   statuses' icons.
+
+## AMT Darya
+`Scenarios/Amt/Darya/`, "Darya the Sea-maid", in `AmtZone.DaryasRoom` (territory 1317, floor height -29.5, 40 by 40 in 25
+tiles; UNVERIFIED until seen in game): the whole fight from the pull to the last Piercing Plunge before the enrage in seven
+parts (`AmtDaryaParts`, Start from), on the fight's clock from the pull. Savage's ids and timings, the medians of 44 public
+pulls, ten of them read whole. One strat, EU/NA `Party finder` (`AmtDaryaPartyFinderAi`, https://pastebin.com/DpQmtAJC, a part
+to a file). Party-only, no solo or multiplayer; the enrage isn't played.
+- Familiar Call (`AmtDaryaWave`): two rows and two columns of animals for each lane wave, three bombs or chickens on one axis
+  for each cone wave. Echoed Serenade shows the order by one icon over her each, and Echoed Reprise plays the same animals
+  again with no icon, on other lanes. After Aqua Spear the lanes go round in one cycle, outer, inner, middle, and the fourth
+  wave is the first again; the Reprise never starts where the Serenade did.
+- Alluring Order: a march by each player's own arrow, 18 y in 3 s, and a Tidalspout on two of the four, which kills with one
+  player in it and with three hits two of them. The first ends in the two corners Swimming in the Air left dry, clear of its
+  puddles by under a yalm; the second in the rings of Sunken Treasure, whose cracked bubble goes off with them and the whole
+  one 6.5 s later. She turns to a random wall before the first, from which the strat counts the corners.
+- Ceaseless Current: a row and a column of water from one corner, five times a tile on, with Cross Current on the marked
+  player's row and column and Surging Current's two pairs of quarters between them.
+- Aqua Spear: nine tiles of hers, both diagonals, and one of each player's stay deadly until the last Surging Current. Whoever
+  steps on one dies (UNVERIFIED: from when, and when they go). Eight tiles are left to put the four on, so that each keeps
+  three clear in a corner.
+- Sea Shackles: Near Shore's two have to stand 10 y apart, Far Shore's two within 5 (UNVERIFIED: 3.8 y was in order and nobody
+  was seen farther off). The game's names read the other way round from what they ask. Out of order it hurts both every 1.25 s
+  from 286.47 and leaves Damage Down.
+- A mistake that is lived through once gives a Damage Down for 30 s and fails the run, a second in the same moment kills, as
+  at ASS's bosses (`Scenarios/Mistakes.cs`), and so does a hit within the 2 s of vulnerability most hits leave.
+- The marches go at 6 y/s, the pace a forced approach has by itself (`ForcedMarch`), so a human's client gets there as a bot
+  does.
+- The bots look where a player goes: which quarter it takes at the first call, which way its arrow points at both marches,
+  which of the eight tiles it puts its own on (the other three lay theirs out round it), and which side it sets off to with
+  its shackle. From there to the rings and out again, Far Shore's other one keeps by a player.
+- UNVERIFIED besides what the code marks: the icons over her (from the notes alone), that the duty's track starts with the
+  pull, that the edge shows by no map effect, that the layouts and orders seen are all there are, what Piercing Plunge and her
+  swings ask of a tank, and that she says nothing (no line is known).
+- Tests: `AmtDaryaScenarioTests` (every cast, hit, status, marker, tether and move at its time, each later start against the
+  whole fight, every area from just inside and just outside, one mistake at a time, and what a player God mode keeps up is
+  left with), `AmtDaryaStateTests`, `AmtDaryaPartyFinderAiTests` (the bots beside a player who takes another's place) and the
+  human suite `AmtDaryaPartyFinderHumanTests` on `AmtDaryaHuman` (every seat, walking or sprinting, up to half a second late,
+  on its spots or a yalm off where there is room; every quarter, arrow, mark, corner, ring, tile, lane and shackle). It works
+  out what is clear with geometry of its own. `HumanSeeds` (6) asks for more. Gate buckets `amt-darya-human`, `amt` and
+  `catalog-amt`.
+- In-game checks owed: the room and its music, the icons over her, the animals' looks and their coming and going, the arrows'
+  statuses and whether the march's status makes the client walk by itself, the puddles, rings and bubbles and which one is
+  cracked, the deadly tiles' look, the walls' omens, the tethers and the statuses' icons.
 
 ## The fight so far
 Whatever follows a fight by its actors, a plugin the player runs beside NoirMech, starts at the pull, so it saw nothing in a run

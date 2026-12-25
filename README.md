@@ -86,6 +86,8 @@ All using default NA pf strats unless noted otherwise:
     - Shishio _EU_ [Party finder](https://raidplan.io/plan/JskbCtbstgovJQu6), _NA_ [Party finder](https://pastebin.com/wZups8t2), from the pull to the last Unnatural Wail, on Savage's timings, starting at any of its nine parts (no health or enrage)
     - Gorai the Uncaged _EU_ [Party finder](https://raidplan.io/plan/JskbCtbstgovJQu6) and _NA_ [Party finder](https://pastebin.com/wZups8t2), from the pull to his last swing before Living Hell, on Savage's timings, starting at any of its seven parts (no health or enrage)
     - Moko the Restless _EU_ [Party finder](https://raidplan.io/plan/JskbCtbstgovJQu6), _NA_ [Party finder](https://pastebin.com/wZups8t2), from the pull to the last Kenki Release, on Savage's timings, starting at any of its five parts (no health or enrage)
+- Another Merchant's Tale (Criterion), for a party of four
+    - Darya the Sea-maid _EU/NA_ [Party finder](https://pastebin.com/DpQmtAJC), from the pull to the last Piercing Plunge, on Savage's timings, starting at any of its seven parts (no health or enrage)
 - Criterion and Quantum, for a party of four: being built. For now two empty boss rooms to look round in, Lala's (Another Aloalo Island) and The Final Verse's (Quantum)
 
 ## Details
