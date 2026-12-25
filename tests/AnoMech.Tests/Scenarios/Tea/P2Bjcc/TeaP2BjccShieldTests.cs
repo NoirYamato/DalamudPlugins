@@ -82,9 +82,20 @@ public class TeaP2BjccShieldTests
         });
     }
 
-    // The shield's own actor has no model and stands on the floor: what shows it raised is Cruise Chaser's own model, which
-    // is sent the states that light it as the shield stands and those that put it out as his Invincibility ends, whether
-    // the shield breaks or not.
+    // The game raises a boss's part and its name in front of the boss by itself, but only one spawned as a part of it: an
+    // enemy of its own is left on the floor.
+    [Test]
+    public void TheShieldIsSpawnedAsAPartOfCruiseChaser()
+    {
+        var watch = new Scenario.Watch();
+        var run = TheStage.Run(MainTank, stopAt: 15f, probe: p => watch.See(p));
+
+        Assert.That(run.Passed, run.ToString);
+        Assert.That(watch.PartOf(P2BNpcBaseId.PlasmaShield), Is.EqualTo((watch.Spawned(P2BNpcBaseId.CruiseChaser).Single(), 0)));
+    }
+
+    // The shield's own actor has no model: what draws it is Cruise Chaser's, which is sent the states that light it as the
+    // shield stands and those that put it out as his Invincibility ends, whether the shield breaks or not.
     [TestCase(true)]
     [TestCase(false)]
     public void CruiseChasersOwnModelShowsTheShieldFromItsStandingUntilHisInvincibilityEnds(bool breaks)

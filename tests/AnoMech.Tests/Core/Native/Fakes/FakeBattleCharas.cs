@@ -152,14 +152,15 @@ internal sealed class FakeBattleCharas : IBattleCharas
             Appearance = config.Appearance,
         };
         Place(slot, actor);
-        Timeline.Add("spawn", entityId, name, config.BNpcBaseId.ToString(), "BNpcBase", position: placement.Position,
-            rotation: placement.Rotation,
+        Timeline.Add("spawn", entityId, name, config.BNpcBaseId.ToString(), "BNpcBase", target: config.PartOf,
+            position: placement.Position, rotation: placement.Rotation,
             detail: $"bnpcname={config.NameId} visibility={config.Visibility} display_flags=0x{config.DisplayFlags ?? (uint)config.Visibility:X} layout=0x{config.LayoutId:X} model={config.ModelCharaId} sheet_model={bnpc.ModelChara} "
                     + $"level={config.Level} battalion={(config.IsHostile ? 4 : 0)} targetable={(config.Targetable ? 1 : 0)} enemy_list={config.EnemyList}"
                     + (config.InitialModeAttributeFlags is { } flags ? $" mode_attr=0x{flags:X}" : "")
                     + (config.ModelState != 0 ? $" model_state=0x{config.ModelState:X}" : "")
                     + (config.AnimationState != 0 ? $" animation_state=0x{config.AnimationState:X}" : "")
                     + (config.ModelScale != 0 ? $" model_scale={config.ModelScale}" : "")
+                    + (config.PartOf != 0 ? $" part_slot={config.PartSlot}" : "")
                     + (AppearanceText(config.Appearance) is { Length: > 0 } appearance ? $" appearance={appearance}" : ""));
         var statusSlot = 0;
         foreach (var status in config.Statuses ?? [])

@@ -79,7 +79,12 @@ public record struct EnemySpawnConfig(
     // ModelScale row; retail sends 0 for most BNpcs.
     byte ModelScale = 0,
     // What SetAnimationState sets, already in place at spawn: 4 bits per slot.
-    byte AnimationState = 0)
+    byte AnimationState = 0,
+    // The entity id of the boss this is a part of (Cruise Chaser's Plasma Shield), and which of its parts, from 0. The
+    // client then places it itself every frame, from the boss's BNpcParts row: ahead of the boss and turned as it is, its
+    // name raised, its model on the boss's and its hitbox the row's. 0 for an actor of its own.
+    uint PartOf = 0,
+    byte PartSlot = 0)
 {
     // ModelChara of the body the game gives its own unseen objects (FRU's hourglasses and mirrors): a skeleton with
     // nothing on it, so a Visible helper wearing it is drawn and still unseen. UNVERIFIED in game on our helpers.

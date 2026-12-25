@@ -696,6 +696,14 @@ public class TeaP2BjccScenarioTests
         public IReadOnlyList<string> Spawned(uint bnpcBaseId)
             => fake!.Timeline.Rows.Where(row => row["kind"] == "spawn" && row["id"] == bnpcBaseId.ToString()).Select(row => row["actor"]).ToList();
 
+        // The boss the one actor of `bnpcBaseId` was spawned as a part of, and as which of its parts.
+        public (string Boss, int Slot) PartOf(uint bnpcBaseId)
+        {
+            var spawn = fake!.Timeline.Rows.Single(row => row["kind"] == "spawn" && row["id"] == bnpcBaseId.ToString());
+            var slot = spawn["detail"].Split(' ').SingleOrDefault(field => field.StartsWith("part_slot=", StringComparison.Ordinal))?["part_slot=".Length..];
+            return (spawn.GetValueOrDefault("target", ""), slot is null ? -1 : int.Parse(slot));
+        }
+
         // Each arena slot set one by one, in order.
         public IReadOnlyList<(float At, byte Slot, uint Flags)> MapEffects()
             => fake!.Timeline.Rows.Where(row => row["kind"] == "map_effect")

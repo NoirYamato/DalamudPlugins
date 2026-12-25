@@ -10,12 +10,12 @@ namespace AnoMech.Scenarios.Tea;
 
 // Cruise Chaser's Plasma Shield from Limit Cut: it stands P2Geometry.ShieldAhead ahead of his centre along the facing he
 // had as Limit Cut's cast began and P2Geometry.ShieldRight to its right, turned as he was, and only its front takes
-// damage, seen from its own centre. Its actor is only the target on the floor: what shows it raised in front of him is
-// his own model (P2ModelState), lit as it stands and out as his Invincibility ends. No damage is played, so it is judged
-// at one moment: with P2Rules.ShieldBreaksWith or more living players in front of it it breaks and he loses his
-// Invincibility; with fewer it stands, and he loses his Invincibility and gains Damage Up, as the fight leaves him once an
-// unbroken shield's time is up, and Whirlwind then kills everyone. UNVERIFIED: the count, which stands in for the party's
-// damage, and what Whirlwind does with the shield standing.
+// damage, seen from its own centre. Its actor is a part of him, which the game keeps there itself, its name raised onto
+// the shield; his own model (P2ModelState) lights it as it stands and until his Invincibility ends. No damage is played,
+// so it is judged at one moment: with P2Rules.ShieldBreaksWith or more living players in front of it it breaks and he
+// loses his Invincibility; with fewer it stands, and he loses his Invincibility and gains Damage Up, as the fight leaves
+// him once an unbroken shield's time is up, and Whirlwind then kills everyone. UNVERIFIED: the count, which stands in for
+// the party's damage, and what Whirlwind does with the shield standing.
 public sealed class TeaP2PlasmaShield(SimWorld world)
 {
     internal const string ThePlasmaShieldStood =
@@ -44,7 +44,8 @@ public sealed class TeaP2PlasmaShield(SimWorld world)
             EnemyList: EnemyListMode.Manual,
             Visibility: SpawnVisibility.Visible,
             Placement: facing.MoveForward(P2Geometry.ShieldAhead).MoveRight(P2Geometry.ShieldRight),
-            Statuses: [new SpawnStatus(P2StatusId.DirectionalInvincibility)]));
+            Statuses: [new SpawnStatus(P2StatusId.DirectionalInvincibility)],
+            PartOf: cruiseChaser?.EntityId ?? 0));
         Shield?.SetVisibleInEnemyList(true);
         ShowOn(cruiseChaser, raised: true);
     }
