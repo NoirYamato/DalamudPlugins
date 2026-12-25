@@ -18,7 +18,7 @@ public abstract partial class AmtPariPartyFinderAi
 
     private void Doubling()
     {
-        moves.Move(230.9f, OneToAWall);
+        SetOff(230.9f, OneToAWall);
         Look(232.5f, 239.2f, OneToAWall);
         TowersAndCuts(0, from: 239.75f, locks: 246.06f, cuts: 247.83f);
         TowersAndCuts(1, from: 247.95f, locks: 252.97f, cuts: 254.79f);
@@ -34,7 +34,7 @@ public abstract partial class AmtPariPartyFinderAi
 
     private void TowersAndCuts(int set, float from, float locks, float cuts)
     {
-        moves.Move(from, () => InTheTowers(set), jitter: 0.1f);
+        SetOff(from, () => InTheTowers(set), jitter: 0.1f);
         Look(from + 1.2f, locks, () => InTheTowers(set), worthMaking: 0.4f);
         Look(locks + 0.05f, cuts, () => OutOfTheCuts(set), every: 0.1f, worthMaking: 0.25f);
     }

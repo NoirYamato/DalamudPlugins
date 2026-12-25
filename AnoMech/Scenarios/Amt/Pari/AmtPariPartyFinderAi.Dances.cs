@@ -16,7 +16,7 @@ public abstract partial class AmtPariPartyFinderAi
         moves.Move(22.6f, () => Together(new(0f, 1f)));
         moves.Move(28.6f, WhereHerFirstRidesLeaveRoom, jitter: 0.15f);
         moves.Move(38.6f, AlongTheSideHerLastRideSpares, jitter: 0.15f);
-        moves.Move(40.65f, InFrontOfHerAtTheEndWall);
+        SetOff(40.65f, InFrontOfHerAtTheEndWall);
         Look(42.0f, 45.4f, InFrontOfHerAtTheEndWall);
     }
 
@@ -59,7 +59,7 @@ public abstract partial class AmtPariPartyFinderAi
 
     private void Wheel()
     {
-        moves.Move(57.6f, () => InTheClearCorner(ClearOfItsStrip));
+        SetOff(57.6f, () => InTheClearCorner(ClearOfItsStrip));
         Look(60.5f, 64.15f, () => InTheClearCorner(ClearOfItsStrip));
         Look(64.3f, 66.55f, () => InTheClearCorner(11.2f), worthMaking: 0.4f);
     }
@@ -81,6 +81,7 @@ public abstract partial class AmtPariPartyFinderAi
 
     private static readonly float[] NightsCut = [102.58f, 105.66f, 108.73f, 111.81f];
     private const float HerStripIsGone = 100.3f;
+    private const float AsideOfHer = 2.6f;
 
     private float besideHer = 1f;
 
@@ -100,12 +101,13 @@ public abstract partial class AmtPariPartyFinderAi
 
     private IAiMove ForHerCut(int cut, float? depth = null)
     {
-        if (Human is { } human && MathF.Abs(human.X) > 2.6f) besideHer = MathF.Sign(human.X);
+        if (Human is { } human && MathF.Abs(human.X) > AsideOfHer) besideHer = MathF.Sign(human.X);
         var side = SparedSide(cut, state.Nights[cut]);
         var near = new Vector2(0f, side * (depth ?? 1.5f));
-        var far = new Vector2(besideHer * 11.6f, side * (depth ?? 1.8f));
         var party = new Vector2(besideHer * 5.5f, side * (depth ?? 2f));
         var baits = WhoBaits(state.Baits[cut], NightsCut[cut]);
+        var outThere = Spot(baits).X;
+        var far = new Vector2((MathF.Abs(outThere) > AsideOfHer ? MathF.Sign(outThere) : besideHer) * 11.6f, side * (depth ?? 1.8f));
         return Gathered(role => role == baits ? state.Baits[cut] == AmtBait.Near ? near : far : party + Quarter(role) * ShoulderToShoulder);
     }
 

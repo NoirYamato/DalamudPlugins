@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AnoMech.Core.Game.Ai;
@@ -9,7 +10,11 @@ namespace AnoMech.Scenarios.Amt.Pari;
 
 public abstract partial class AmtPariPartyFinderAi
 {
-    private const float ChainsAreUp = 211.42f, HotFoot = 215.63f;
+    private const float ChainsAreUp = 211.42f, HotFoot = 215.63f, ThePillarsAreGone = 223.9f;
+    private const float ClearOfAPillar = Geometry.PillarReaches + 0.3f;
+
+    private static readonly IReadOnlyList<Vector2> Turns =
+        [.. Enumerable.Range(-9, 19).SelectMany(x => Enumerable.Range(-9, 19).Select(z => new Vector2(x, z) * 2f))];
 
     protected bool HotFootIsOver => clock.Now > HotFoot + 0.05f;
 
@@ -23,8 +28,30 @@ public abstract partial class AmtPariPartyFinderAi
             moves.Move(walk.At, () => Gathered(role => ClearOfThePillars(walk.To(role) + Quarter(role) * 0.15f)), jitter: 0.1f);
             Look(walk.At + 0.5f, until - 0.05f, () => Gathered(role => ClearOfThePillars(walk.To(role) + Quarter(role) * 0.15f)), worthMaking: 0.4f);
         }
-        moves.Move(ChainsAreUp, ApartWithTheChains);
-        Look(212.7f, 221.5f, ApartWithTheChains);
+        SetOff(ChainsAreUp, () => RoundThePillars(ApartWithTheChains()));
+        Look(211.7f, ThePillarsAreGone, () => RoundThePillars(ApartWithTheChains()), every: 0.2f);
+    }
+
+    private IAiMove RoundThePillars(IAiMove spots)
+        => Gathered(role => spots[(int)role] is { } spot ? FirstLegRoundThePillars(Spot(role), spot) : null);
+
+    private Vector2 FirstLegRoundThePillars(Vector2 at, Vector2 to)
+    {
+        var pillars = state.PillarsBurn.Where(pillar => Vector2.Distance(pillar, at) > ClearOfAPillar && Vector2.Distance(pillar, to) > ClearOfAPillar).ToList();
+        if (IsClear(at, to)) return to;
+        return Turns.Where(turn => IsClear(at, turn))
+            .OrderBy(turn => IsClear(turn, to) ? 0 : 1)
+            .ThenBy(turn => Vector2.Distance(at, turn) + Vector2.Distance(turn, to))
+            .FirstOrDefault(to);
+
+        bool IsClear(Vector2 from, Vector2 end) => pillars.All(pillar => FromTheWay(from, end, pillar) > ClearOfAPillar);
+    }
+
+    private static float FromTheWay(Vector2 from, Vector2 to, Vector2 spot)
+    {
+        var way = to - from;
+        var along = way == Vector2.Zero ? 0f : Math.Clamp(Vector2.Dot(spot - from, way) / way.LengthSquared(), 0f, 1f);
+        return Vector2.Distance(from + way * along, spot);
     }
 
     private Vector2 ClearOfThePillars(Vector2 wish)

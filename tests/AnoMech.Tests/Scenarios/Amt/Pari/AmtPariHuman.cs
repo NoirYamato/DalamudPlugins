@@ -79,7 +79,7 @@ internal sealed class AmtPariHuman
             >= 149.7f and < 158.8f => OnMyTile,
             >= 164f and < 187.6f => Aside(new Vector2(0f, -3f)),
             >= 187.6f and < 211.42f => PastTheStains(at, seen),
-            >= 211.42f and < 218.6f => ApartFromMyPartner(seen),
+            >= 211.42f and < 223.95f => ApartFromMyPartner(seen),
             >= 230.5f and < 239.5f => Aside(MyWall * 11f),
             >= 239.5f and < 247.95f => AtTheTowers(0, seen, locks: 246.06f),
             >= 247.95f and < 254.9f => AtTheTowers(1, seen, locks: 252.97f),
@@ -138,7 +138,7 @@ internal sealed class AmtPariHuman
 
     // ---- Fireflight
 
-    private static readonly float[] RidesBurn = [36.42f, 38.47f, 40.53f];
+    private const float SecondRideBurns = 38.47f;
 
     private Vector2[] Rug => [new(0f, -20f), new(0f, 20f), new(state.FireflightSide == AmtSide.West ? -20f : 20f, 0f), new(state.FireflightSide == AmtSide.West ? 20f : -20f, 0f)];
 
@@ -153,12 +153,19 @@ internal sealed class AmtPariHuman
         return along >= 0f && along <= Vector2.Distance(from, to) && (arm == AmtArm.Right ? toTheRight > 0f : toTheRight < 0f);
     }
 
-    // Two rides ahead, as far as one spot is clear of both, and the strip along the northern wall besides.
+    // Where none of the three burns, if there is such a spot. Else by the wall her first ride spares, behind her as she sets off on
+    // the second, and over the middle once that has gone by.
     private Vector2 OffHerRides(Vector2 at, float seen)
     {
-        var leg = seen < RidesBurn[0] + 0.05f ? 0 : seen < RidesBurn[1] + 0.05f ? 1 : 2;
-        return Once($"ride {leg}", () => Nearest(leg == 0 ? new Vector2(0f, 1f) : at, 1.5f,
-            spot => !ARideBurns(leg, spot) && (leg == 2 || !ARideBurns(leg + 1, spot)) && spot.Y > -16f));
+        if (seen >= SecondRideBurns + 0.05f) return Once("the last ride", () => Nearest(at, 1.5f, spot => !ARideBurns(2, spot)));
+        return Once("the first two rides", () =>
+        {
+            var clearOfAll = Nearest(new Vector2(0f, 1f), 1.5f, ClearOfAll);
+            return ClearOfAll(clearOfAll) ? clearOfAll
+                : Nearest(new Vector2(state.FireflightArm == AmtArm.Right ? 18.5f : -18.5f, 3f), 1.2f, spot => !ARideBurns(0, spot) && !ARideBurns(1, spot));
+        });
+
+        bool ClearOfAll(Vector2 spot) => Enumerable.Range(0, 3).All(leg => !ARideBurns(leg, spot));
     }
 
     private Vector2 AtTheEndWall

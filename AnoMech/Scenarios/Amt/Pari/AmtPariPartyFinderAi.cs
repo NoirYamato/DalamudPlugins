@@ -20,6 +20,8 @@ public abstract partial class AmtPariPartyFinderAi : IScenarioAi<AmtPariState>
     private const float InHerReach = 6.4f;
     private const float BehindHer = 7.5f;
     private const float ClearlyNearer = 3f;
+    private const float OnTheSpot = 1.5f;
+    private const float BesideTheSpot = 4f;
     private const float ShoulderToShoulder = 0.35f;
 
     private static readonly IReadOnlyList<IReadOnlyList<PartyRole>> EveryOrder = Orders(PartySeats.Light.Roles).ToList();
@@ -28,6 +30,8 @@ public abstract partial class AmtPariPartyFinderAi : IScenarioAi<AmtPariState>
     private PhaseClock clock = null!;
     private PhaseMoves moves = null!;
     private AiLooks looks = null!;
+
+    private Vector2 humanSetOffFrom;
 
     protected SimWorld World { get; private set; } = null!;
     protected AmtPariState State => state;
@@ -130,11 +134,8 @@ public abstract partial class AmtPariPartyFinderAi : IScenarioAi<AmtPariState>
 
     protected Func<PartyRole, Vector2> BesideTheHuman(Func<PartyRole, Vector2> spots, Func<Func<PartyRole, Vector2>, bool>? works = null)
     {
-        if (World.Party.FirstHuman is not { } human) return spots;
-        var stands = Spot(human);
+        if (World.Party.FirstHuman is not { } human || SpotItGoesTo(human, spots) is not { } taken) return spots;
         var seats = PartySeats.Light.Roles.ToList();
-        var taken = seats.MinBy(role => Vector2.Distance(spots(role), stands));
-        if (Vector2.Distance(spots(human), stands) < Vector2.Distance(spots(taken), stands) + ClearlyNearer) return spots;
         var best = EveryOrder
             .Select(order => (Func<PartyRole, Vector2>)(role => spots(order[seats.IndexOf(role)])))
             .Where(order => order(human) == spots(taken) && (works is null || works(order)))
@@ -142,6 +143,26 @@ public abstract partial class AmtPariPartyFinderAi : IScenarioAi<AmtPariState>
             .ThenBy(order => seats.Sum(role => Vector2.Distance(order(role), Spot(role))))
             .FirstOrDefault();
         return best ?? spots;
+    }
+
+    private void SetOff(float at, Func<IAiMove> spots, float jitter = 0.3f)
+    {
+        clock.Add(at, () => humanSetOffFrom = Human ?? Vector2.Zero);
+        moves.Move(at, spots, jitter);
+    }
+
+    private PartyRole? SpotItGoesTo(PartyRole human, Func<PartyRole, Vector2> spots)
+    {
+        var stands = Spot(human);
+        var nearest = PartySeats.Light.Roles.MinBy(Off);
+        if (Off(human) < Off(nearest) + ClearlyNearer) return null;
+        if (Off(nearest) < OnTheSpot) return nearest;
+        if (Vector2.Distance(stands, humanSetOffFrom) < OnTheSpot) return Off(nearest) < BesideTheSpot ? nearest : null;
+        var ahead = PartySeats.Light.Roles.MinBy(StillToGo);
+        return StillToGo(human) < StillToGo(ahead) + ClearlyNearer ? null : ahead;
+
+        float Off(PartyRole role) => Vector2.Distance(spots(role), stands);
+        float StillToGo(PartyRole role) => Off(role) - Vector2.Distance(spots(role), humanSetOffFrom);
     }
 
     private IAiMove InPairs(Func<PartyRole, bool> near, Vector2 nearSpot, Vector2 farSpot)
