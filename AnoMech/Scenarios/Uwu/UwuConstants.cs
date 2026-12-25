@@ -293,6 +293,14 @@ public class UwuConstants
 
     public const uint DirectorEventId = 0x80037573;
 
+    // The "Ultima Aether" duty gauge, in ten thousandths.
+    public static class UltimaAether
+    {
+        public const uint Category = 0x8000000C;
+        public const uint Row = 0x13;
+        public const uint Gone = 0xFFFFFFFF;
+    }
+
     // The arena's SharedGroups, bound to EObjs the server spawns at zone-in: (LayoutId, GimmickId).
     public class ArenaLayout
     {

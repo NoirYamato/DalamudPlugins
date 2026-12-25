@@ -271,7 +271,7 @@ public sealed partial class UwuP4UltimaScenario
         boss.SetTargetable(false);
         boss.CancelCast(CastCancelReason.Cancelled);
         boss.BattleTalk(BattleTalkId.LahabreaFalls, 4000);
-        world.SwitchBgm(UltimasTrack);
+        world.SwitchBgm(UwuZone.UltimasTrack);
         When(LahabreaDropsAfterHisFall, () => boss.PlayActionTimeline(KnockoutLoop));
         When(LahabreaRisesAfterHisFall, () => boss.PlayActionTimeline(LahabreaRises));
         When(LahabreaTakesHisFormAfterHisFall, () => boss.SetModelState(LahabreasRisenForm));
