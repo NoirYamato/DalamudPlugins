@@ -6148,13 +6148,16 @@ six trios, Quickmarch (Q = T + 28.45), Blackfire (B = Q + 41.14), Fellruin (F = 
   from Nael, the towers by role (tank 45, healer 135 off Nael, DPS 225 and 315); after the towers the off tank holds him
   with the party at least 75 degrees away (the guides' tank right, party left, else the most room), everyone walking
   round the Hypernova puddles on a 1 y grid (`UcobP3PuddleMap`, a breadth-first search a walker in a blocked cell joins
-  at its nearest open neighbour, its paths there as far off a puddle as the bots' steering keeps (Heavensfall's seconds are too few for the longer way
-  round, so its map keeps closer); a bot a hair over an edge walks on, one deeper in leaves first; a bot keeps to the
-  side of a puddle it set off round, and to the way out of one until that closes or another gets a yalm nearer, as
-  picking afresh every frame left bots turning on the spot where two were as near,
+  at its nearest open neighbour, its paths there as far off a puddle as the bots' steering keeps (Heavensfall's seconds
+  are too few for the longer way round, so its map keeps closer); a bot a hair over an edge walks on, one deeper in
+  leaves first; a bot keeps to the side of a puddle it set off round, and to the way out of one until that closes or
+  another gets a yalm nearer, as picking afresh every frame left bots turning on the spot where two were as near,
   `BotsAmongBlackfiresPuddlesKeepWalking` and `BotsLeaveAPuddleByAWayNoOtherBars`), and from B + 33 to the last breath
-  the party neither stands nor walks within 60 degrees of the tank. Fellruin by the guides' spots round Nael and the
-  neurolinks.
+  the party neither stands nor walks within 60 degrees of the tank. Where the nearest way out of a puddle that is still
+  to land ends in a pocket the puddles shut, a bot sprints on across it to the open side if it can be there in time
+  (`WayOn`, `BotsWalkOnRatherThanIntoAPocket`): a healer let out of one together with the off tank is still beside it at
+  the first breath. The off tank holds him from beside him as soon as a spot there is open, not from where it stood.
+  Fellruin by the guides' spots round Nael and the neurolinks.
   Heavensfall: the party in the middle until the markers, then 19 y out (16 y if crowded) by seat, clear of both dive
   lines; twisters step 3.5 y in; each seat rides the knockback from 7.5 y out on its tower's line (left seats take the
   towers left of Nael from L1 down, right seats the right ones from R1 up) and stands 20.5 y out in it. The cone dance

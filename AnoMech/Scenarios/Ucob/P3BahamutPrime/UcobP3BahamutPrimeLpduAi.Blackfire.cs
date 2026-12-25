@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using AnoMech.Core.Game.Ai;
 using AnoMech.Core.Game.Party;
 using AnoMech.Core.SimObjects;
 using static AnoMech.Scenarios.Ucob.UcobConstants;
@@ -28,6 +29,7 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
     private const float PathsGraze = 0.2f;
     private const float CaughtPast = 0.2f;
     private const float WayOutNearerBy = 1f;
+    private const float WayOnInHand = 0.1f;
     private const float StepReached = 0.5f;
     private static readonly Vector2 HoldsHimAfterBlackfire = new(3.5f, 1f);
     private static readonly Vector2 PartyAfterBlackfire = new(-5f, 1f);
@@ -51,6 +53,7 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
     private readonly Dictionary<PartyRole, Vector2> goals = [];
     private readonly Dictionary<PartyRole, Vector2> settledGoals = [];
     private readonly Dictionary<PartyRole, Vector2> waysOut = [];
+    private readonly Dictionary<PartyRole, Vector2> waysOn = [];
     private readonly Dictionary<PartyRole, (UcobP3PuddleMap Map, Vector2 Goal, Vector2 Step)> steps = [];
     private Vector2? heldFrom;
     private Stretch? stretch;
@@ -84,6 +87,7 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
             goals.Clear();
             settledGoals.Clear();
             waysOut.Clear();
+            waysOn.Clear();
             steps.Clear();
             heldFrom = null;
         }
@@ -92,6 +96,7 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
         var from = Flat(me.Position);
         if (IsCaught(from, Hazards(now))) return WayOut(seat, from, now);
         waysOut.Remove(seat);
+        waysOn.Remove(seat);
         if (seat == holder) return StepToward(seat, from, TankGoal(holder, now), now);
         var step = StepToward(seat, from, PartyGoal(seat, now), now);
         if (now < along.BreathsFrom || now >= along.BreathsUntil || Member(holder) is not { } tank) return step;
@@ -110,12 +115,27 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
 
     private Vector2 WayOut(PartyRole seat, Vector2 from, float now)
     {
+        if (waysOn.TryGetValue(seat, out var on) && IsClear(on, Hazards(now))) return on;
         var map = WalkMap(now);
         var nearest = TryClear(from, now, spot => map.InSight(from, spot)) ?? Clear(from, now);
+        if (WayOn(from, nearest, now) is { } open) return waysOn[seat] = open;
         if (waysOut.TryGetValue(seat, out var picked) && IsClear(picked, Hazards(now))
             && Vector2.Distance(from, picked) < Vector2.Distance(from, nearest) + WayOutNearerBy)
             return picked;
         return waysOut[seat] = nearest;
+    }
+
+    private Vector2? WayOn(Vector2 from, Vector2 nearest, float now)
+    {
+        var landing = state.HypernovaAims.Where(aim => now < aim.Since + HypernovaPuddleAfter).ToList();
+        if (landing.Count == 0 || TryClear(stretch!.Value.Frame.At(PartyAfterBlackfire), now) is not { } party) return null;
+        var open = WalkMap(now).From(party);
+        if (UcobP3PuddleMap.Reaches(open, nearest)) return null;
+        var lies = Hazards(now).Where(hazard => landing.All(aim => Flat(aim.At) != hazard.At)).ToList();
+        bool WalksClear(Vector2 spot) => lies.All(hazard =>
+            UcobP3PuddleMap.DistanceToSegment(hazard.At, from, spot) >= MathF.Min(hazard.Keep, Vector2.Distance(from, hazard.At)) - PathsGraze);
+        var inTime = AiManager.SprintSpeed * (landing.Min(aim => aim.Since) + HypernovaPuddleAfter - now - WayOnInHand);
+        return TryClear(from, now, spot => Vector2.Distance(from, spot) <= inTime && UcobP3PuddleMap.Reaches(open, spot) && WalksClear(spot));
     }
 
     private Vector2 StepToward(PartyRole seat, Vector2 from, Vector2 goal, float now)
@@ -160,7 +180,8 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
                 : new[] { Flat(Member(seat)!.Position) }).ToList();
         float Clearance(Vector2 spot) => others.Count == 0 ? 180f : others.Min(other => AngleBetween(spot, other));
         var reached = WalkMap(now).From(from);
-        if (heldFrom is { } kept && IsClear(kept, hazards) && UcobP3PuddleMap.Reaches(reached, kept) && Clearance(kept) >= KeepsHisSpotWhile)
+        if (heldFrom is { } kept && (now >= breathsFrom || kept.Length() <= HoldsHimAt[^1] + SearchStep)
+            && IsClear(kept, hazards) && UcobP3PuddleMap.Reaches(reached, kept) && Clearance(kept) >= KeepsHisSpotWhile)
             return kept;
         if (TryClear(frame.At(HoldsHimAfterBlackfire), now, spot => frame.X(spot) >= SidesApart && Clearance(spot) >= TurnsHimFrom, from) is { } preferred)
             return (heldFrom = preferred).Value;
@@ -170,7 +191,7 @@ public sealed partial class UcobP3BahamutPrimeLpduAi
             .Append(from);
         foreach (var spot in spots)
         {
-            if (!IsClear(spot, hazards) || !UcobP3PuddleMap.Reaches(reached, spot)) continue;
+            if (!IsClear(spot, hazards) || !UcobP3PuddleMap.Reaches(reached, spot) || (spot == from && bestClearance >= KeepsHisSpotWhile)) continue;
             var clearance = Clearance(spot);
             if (clearance <= bestClearance) continue;
             best = spot;

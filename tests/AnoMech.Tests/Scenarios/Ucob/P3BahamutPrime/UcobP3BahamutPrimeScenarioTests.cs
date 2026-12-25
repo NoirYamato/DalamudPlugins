@@ -566,19 +566,58 @@ public class UcobP3BahamutPrimeScenarioTests
             Probe = p =>
             {
                 if (!p.Crossed(landsAt - startsAt)) return;
-                var state = State(p);
-                foreach (var at in down)
-                {
-                    state.HypernovaAims.Add((at, landsAt - HypernovaPuddleAfter));
-                    state.Hypernovas.Show(p.World, at);
-                }
-                state.HypernovaAims.Add((lands, landsAt));
-                p.World.Events.Add(HypernovaPuddleAfter, () => state.Hypernovas.Show(p.World, lands));
+                ThreeDownAndOneLanding(p, down, lands, landsAt);
                 foreach (var role in PerRole.All) Stand(p, role, new(-0.37f, 0f, 3.69f));
             },
         });
 
         Assert.That(run.Passed, run.ToString);
+    }
+
+    // Three puddles down and a fourth landing on two bots on their way round them: back lies a pocket at the wall, on the way
+    // to the others.
+    [Test]
+    public void BotsWalkOnRatherThanIntoAPocket()
+    {
+        const float landsAt = F - 1.5f, theyAreThereBy = landsAt + 5.5f;
+        Vector3[] down = [new(8f, 0f, 0f), new(3.9f, 0f, -13.5f), new(9.6f, 0f, -5.8f)];
+        Vector3 lands = new(15.4f, 0f, -6.8f);
+        var startsAt = UcobP3BahamutPrimeParts.FightClock(UcobP3BahamutPrimePart.Fellruin);
+        Dictionary<PartyRole, float> fromHim = [];
+        var run = ScenarioRun.Execute(typeof(UcobP3BahamutPrimeScenario), 0, 1, new ScenarioRunOptions
+        {
+            WriteArtifactsOnFailure = false,
+            StopAt = theyAreThereBy + 0.1f - startsAt,
+            Overrides = o => ((UcobP3BahamutPrimeStateOverrides)o).StartFrom = UcobP3BahamutPrimePart.Fellruin,
+            Probe = p =>
+            {
+                if (p.Crossed(theyAreThereBy - startsAt))
+                    foreach (var role in new[] { OffTank, ShieldHealer }) fromHim[role] = p.Member(role)!.Position.Length();
+                if (!p.Crossed(landsAt - startsAt)) return;
+                ThreeDownAndOneLanding(p, down, lands, landsAt);
+                Stand(p, OffTank, new(15.3f, 0f, -7.1f));
+                Stand(p, ShieldHealer, new(15.1f, 0f, -8.0f));
+            },
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(run.Passed, run.ToString);
+            Assert.That(fromHim[OffTank], Is.LessThan(9f));
+            Assert.That(fromHim[ShieldHealer], Is.LessThan(9f));
+        });
+    }
+
+    private static void ThreeDownAndOneLanding(ScenarioProbe p, Vector3[] down, Vector3 lands, float landsAt)
+    {
+        var state = State(p);
+        foreach (var at in down)
+        {
+            state.HypernovaAims.Add((at, landsAt - HypernovaPuddleAfter));
+            state.Hypernovas.Show(p.World, at);
+        }
+        state.HypernovaAims.Add((lands, landsAt));
+        p.World.Events.Add(HypernovaPuddleAfter, () => state.Hypernovas.Show(p.World, lands));
     }
 
     // ---- The whole phase
