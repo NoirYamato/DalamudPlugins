@@ -2027,7 +2027,8 @@ agree with where we hit (every fight checked on 2026-12-24).
   deadly tiles, rings and bubbles) gets that beat first, since it is by the beat that others know it is gone. What burns
   on the floor (heat, a pillar, the fire under a rock) goes with `SimEventObject.BurnOut` instead, by its state.
 - What goes off one after another is spawned in that order. Two that spawn on one frame reach the client in either.
-- The sign over a boss for a line at one player names that player (`AttachLockonVfx(lockon, at)`: AMT Lone Swordmaster's Fangs).
+- The sign over a boss for a line at one player names that player (`AttachLockonVfx(lockon, at)`: AMT Lone Swordmaster's Fangs, FRU P2's
+  Hallowed Ray).
   Without it the line runs from the boss to himself.
 - An icon over an actor that isn't a head marker is a VFX on that actor (`SimCharacter.ShowVfx`), not one placed on the ground
   where it stands, which nobody can tell whose it is.
@@ -6850,9 +6851,11 @@ FFLogs clears on a clock whose 10.30 is the first Quadruple Slap's cast (cactbot
   Diamond Dust: Mirror Image 25.95, Diamond Dust 31.05 with her voice line, the oracle's reflection's Axe or Scythe Kick
   38.90 with its voice line and its line in chat (`FruP2Quotes` through `NpcYells`), Frigid Stone 47.27, Heavenly Strike
   51.57, Sinbound Holy x4 from 55.67, Shining Armor 64.02, Twin Stillness or Silence 66.95 with its voice and chat lines
-  (cleaves 70.17, 72.60). Hallowed Ray 78.35 (its marker, lockon 525, on her), then her own beam (83.89; every clear
+  (cleaves 70.17, 72.60). Hallowed Ray 78.35, its sign (lockon 525, 78.26) over her in every clear and naming the one
+  player it goes at, any of the eight (`FruP2UsurperState.HallowedRay`), as the client draws it from her to whom it names:
+  naming nobody it lies under her feet. Then her own beam (83.89; every clear
   has her, not a helper, fire it: its sheet row plays her firing animation, which a helper's unseen model would not
-  show), a line 65 y long and 6 wide along her facing at whoever stands nearest her as it goes off, which the party
+  show), a line 65 y long and 6 wide along her facing at that player, which the party
   shares: she turns to them 0.1 s before (the client plays it along her model's facing, a turn reaching the model a
   frame or more later) and back to the main tank at 85.49. Mirror, Mirror 90.05: a blue mirror on a random eighth 20 y out and two red ones a quarter apart (five
   layouts, `FruP2RedMirrors`); she dashes 8 y out opposite the blue one, her Scythe Kick 101.22 (106.93), the blue
@@ -6908,18 +6911,19 @@ FFLogs clears on a clock whose 10.30 is the first Quadruple Slap's cast (cactbot
   to the veil after the crystals fall.
 - UNVERIFIED: the NpcYell rows as the voice lines' text; each intermission line within half a second of the clears;
   her "Reap!" voiced as the reflection's is; when a Holy puddle arms (1.5 s after showing; no clear has
-  anyone in a live one); Hallowed Ray's count, how it picks its line (the clears all stack, so nearest and her target
-  look alike) and whether she faces it through her bar; Swelling Frost's throw speed; what Hiemal Storm and Sinbound Blizzard III
+  anyone in a live one); Hallowed Ray's count (two public pulls live with six in it), whom it goes at
+  (FFLogs keeps the sign but not whom it names, and in 111 pulls everybody alive stands in one line; a public wiki says a
+  random player) and whether she faces it through her bar; Swelling Frost's throw speed; what Hiemal Storm and Sinbound Blizzard III
   do on a hit (nobody stands in one); the curse chain's limit (between 23 and 25.7); when the mirrors light up and go,
   when the crystals show and how the veil is drawn; how often each mirror layout comes up; the centre tower's look as
   players leave it; and every strat spot the raidplans do not draw.
-- Tests: `FruP2UsurperScenarioTests` (each rule; Hallowed Ray her own beam down the whole stack) and
+- Tests: `FruP2UsurperScenarioTests` (each rule; Hallowed Ray her own beam at the one its sign names, for all eight) and
   `FruP2UsurperLpduAiTests` (every first icicle and both kicks with either role marked, every reflection eighth with
   both Twin cleaves and the Hallowed Ray stack on the waymark the party ends by, every mirror layout with both Banishes on either
   role, all 28 hammer baiter pairs with either orb order, every weight slot, every crystal fall order). Soaks clear: 500
   seeds from the pull, 100 from each later part. Gate bucket `fru` (phase `Fru`).
-- In-game checks owed: the voice lines with their chat lines (and whether a bubble shows), Hallowed Ray's beam from
-  her down the stack, the mirrors' and crystals' looks and the veil, her dashes and turns, the light form, the Swelling Frost throw, her swings, and the menu's order.
+- In-game checks owed: the voice lines with their chat lines (and whether a bubble shows), Hallowed Ray's sign from her to a player
+  and its beam down the stack, the mirrors' and crystals' looks and the veil, her dashes and turns, the light form, the Swelling Frost throw, her swings, and the menu's order.
 
 ## FRU P3 Oracle
 `Scenarios/Fru/P3Oracle/`, "Oracle of Darkness", in upstream's `FruZone.P3` phase (its weather and BGM), after the
