@@ -14,7 +14,7 @@ internal sealed class TfvFlameLeads
     private const float ClearOfAPool = 0.45f, TurnsAt = 0.8f;
     public const float ClearOfARing = 1.2f;
     private const float ApproachesFrom = 4f;
-    private const float FromTheWall = 0.7f;
+    private const float Beyond = 7f, FromTheWall = 0.7f;
     private const int Turns = 8, Approaches = 24;
 
     // Nowhere to stand is null.
@@ -84,7 +84,7 @@ internal sealed class TfvFlameLeads
         var to = spot - flame;
         if (to.LengthSquared() < 0.01f) to = Vector2.UnitY;
         var angle = MathF.Atan2(to.Y, to.X);
-        for (var off = 0; off <= 12; off++)
+        for (var off = 0; off <= 26; off++)
             foreach (var side in off == 0 ? (int[])[1] : [1, -1])
             {
                 var way = Heading(angle + side * off * 0.12f);
@@ -96,7 +96,7 @@ internal sealed class TfvFlameLeads
 
     private static Vector2? Along(Vector2 flame, Vector2 way, float turnsAfter, float ring, Func<Vector2, bool> clear)
     {
-        for (var far = turnsAfter + ring + 3f; far >= ring + ClearOfARing + 0.5f; far -= 0.5f)
+        for (var far = turnsAfter + ring + Beyond; far >= ring + ClearOfARing + 0.5f; far -= 0.5f)
             if (flame + way * far is var stand && CanStand(stand) && clear(stand)) return stand;
         return null;
     }

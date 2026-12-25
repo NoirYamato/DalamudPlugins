@@ -28,8 +28,14 @@ internal sealed class TfvFlame(SimEnemy enemy, Vector2 home)
 
     public bool IsUp => !Bursts && !IsSwallowed;
 
+    // What it is about to be, once whatever it has swallowed has gone.
+    public int Becomes { get; set; } = 1;
+
+    public float Ring => RingOf(Size);
+    public float RingToCome => RingOf(Math.Max(Size, Becomes));
+
     // UNVERIFIED: to a yalm; nobody comes nearer in the clears without being touched.
-    public float Ring => 2f + 2f * Size;
+    public static float RingOf(int size) => 2f + 2f * size;
 }
 
 // Fevered Flame: five Flameborn, each after whoever hits it first. One bursts in a pool of light, over the whole room, and two
@@ -43,7 +49,7 @@ internal sealed class TfvFlames
     // UNVERIFIED: who it goes for when nobody hits it, and after how long.
     private const float GoesForSomebodyAfter = 10f;
     private const float FuseWithin = 3f, GrowsAfter = 1.9f, SwallowedAfter = 2.1f, StandsAfterAFuse = 2.3f;
-    private const int Largest = 3;
+    public const int Largest = 3;
     private const float BarAfterThePool = 0.08f, GoneAfterItsBar = 5f;
     // UNVERIFIED: how often a ring touches whoever stays in it.
     private const float TouchesEvery = 2f;
@@ -188,6 +194,7 @@ internal sealed class TfvFlames
 
     private static void Takes(TfvFlame flame, int size)
     {
+        if (size < flame.Size) flame.Becomes = size;
         flame.Size = size;
         flame.Enemy.RemoveStatus(StatusId.Form);
         flame.Enemy.AddStatus(StatusId.Form, statusParam: Forms.Flameborn(size));
@@ -227,6 +234,7 @@ internal sealed class TfvFlames
         goes.Enemy.SetTargetable(false);
         goes.Tether?.Despawn();
         goes.Enemy.Cast(ActionId.Fuse, keeps.Enemy);
+        keeps.Becomes = Math.Min(Largest, keeps.Becomes + goes.Becomes);
         keeps.StandsUntil = fight.Now + StandsAfterAFuse;
         keeps.Enemy.StopMoving();
         fight.Clock.Add(fight.Now + GrowsAfter, () =>
