@@ -7,7 +7,7 @@
 #
 # Run it from the root of a checkout of the commit to test. It installs whatever tools/test.ps1 needs that the
 # container lacks (the .NET 10 SDK from Ubuntu's apt, pwsh as a .NET tool, Dalamud's dev files as DALAMUD_HOME), then
-# runs the gate on every CPU, which takes about 35 to 55 minutes on 4 CPUs. A green full run of a clean tree writes
+# runs the gate on every CPU, which takes about an hour on 4 CPUs. A green full run of a clean tree writes
 # "green <commit> full" to TestResults/green-stamp.txt, as on the PC: copied into the PC checkout's TestResults
 # folder, it is the gate publish.ps1 asks for. A cloud session reaps a background process when its turn ends, so start
 # this in the background and wait for it in the same turn. Exits with test.ps1's code.

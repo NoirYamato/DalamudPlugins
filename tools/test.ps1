@@ -408,7 +408,9 @@ try {
 
     if (-not $NoBuild) {
         Write-Host "Building $(Split-Path -Leaf $Root) @ $($commit.Substring(0, 7))$(if ($dirty) { ' (uncommitted changes)' }) $where"
-        & $dotnet build (Join-Path $Root 'AnoMech.sln') -nologo -v:minimal "-m:$($cpus.Count)" --disable-build-servers
+        # Optimized, as publish.ps1's Release build is, still in Debug so the DEBUG-only code is tested: the tests run
+        # more than twice as fast. An incremental build wouldn't notice the switch in a tree built without it.
+        & $dotnet build (Join-Path $Root 'AnoMech.sln') -nologo -v:minimal "-m:$($cpus.Count)" --disable-build-servers --no-incremental -p:Optimize=true
         if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
     }
 

@@ -554,6 +554,12 @@ detached worktree.
     The NUnit adapter only logs it when it can't load the test assembly (a dependency missing, say), and every
     shard then exits 0 with a trx of no tests, so a count over all processes isn't enough: the relay's tests alone
     would pass it.
+  - The build is optimized (`-p:Optimize=true`, the user's ask, 2026-12-25), which plays the tests about 2.2 times as
+    fast. It is still a Debug build, so `DEBUG` code is compiled and tested, and what ships is optimized too
+    (`publish.ps1` builds Release). An incremental build doesn't notice `Optimize` change and would leave the old
+    assemblies in place, so it passes `--no-incremental` and builds from scratch each time, about a minute in the
+    cloud. A `NoirMech.dll` of about 8.5 MB is optimized, one of 9 MB isn't. A plain `dotnet test` is still
+    unoptimized: pass `-p:Optimize=true` to a build of a clean checkout for a soak.
   - Gentle by default: before it starts any process, git included, it drops itself to Idle priority on the
     `-Affinity` CPUs (`0xF0`, 4 of the 16), so the build, every test process and the test hosts those start are
     born there, and `-Shards` defaults to one per CPU in the mask (4); it restores its own priority on its way
