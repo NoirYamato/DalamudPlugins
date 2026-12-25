@@ -338,6 +338,9 @@ change:
 - tests for all of these;
 - the test gate (below): `tools/test.ps1`, `tools/cloud-gate.sh` (the gate in a cloud container), `StratLintTests`,
   and a `PauseSeeds` run parameter in upstream's `test.runsettings` for `GamePauseTests`' sweep;
+- in upstream's test support, what every run spends its time on: `FakeCharacter` counts its timeline slots' time
+  several at once, `DataminingGameData` builds a status row once, and `SimTimeline` sizes a row's dictionary for its
+  columns;
 - comment-only edits in six upstream files that dropped mentions of another plugin (expect comment conflicts when
   merging upstream releases).
 

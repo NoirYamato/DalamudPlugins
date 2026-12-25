@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
 using AnoMech.Core.SimObjects;
 using FFXIVClientStructs.FFXIV.Client.Game.Object;
 
@@ -155,7 +156,10 @@ internal sealed class FakeCharacter(uint entityId, string name)
             if (CurrentCastTime >= TotalCastTime) IsCasting = false;
         }
 
-        for (var slot = 0; slot < sinceSlotWritten.Length; slot++) sinceSlotWritten[slot] += deltaSeconds;
+        // Several slots at a time: this runs for every actor on every frame.
+        var wide = MemoryMarshal.Cast<float, Vector<float>>(sinceSlotWritten.AsSpan());
+        foreach (ref var since in wide) since += new Vector<float>(deltaSeconds);
+        for (var slot = wide.Length * Vector<float>.Count; slot < sinceSlotWritten.Length; slot++) sinceSlotWritten[slot] += deltaSeconds;
 
         if (pushDuration > 0f)
         {

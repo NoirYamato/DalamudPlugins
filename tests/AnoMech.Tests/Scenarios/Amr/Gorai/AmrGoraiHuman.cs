@@ -145,14 +145,21 @@ internal sealed class AmrGoraiHuman
 
     private readonly Dictionary<AmrSeal, Vector2> farOff = [];
 
+    // The floor doesn't change while a seal stands, so its open places are looked for once.
+    private readonly Dictionary<AmrSeal, (List<Vector2> Open, Vector2 Own)> corners = [];
+
     // Beside its partner once that one stands somewhere open, on the tank's half in the north or the healer's in the south.
     private Vector2 InTheOpenCorner(Vector2 at, AmrSeal seal)
     {
         var partner = Partner(seal.Stacks);
         var half = (play.Seat == MainTank || partner == MainTank ? -1f : 1f) * (play.IsContrary ? -1f : 1f);
         var others = Where(partner);
-        var open = Floor().Where(spot => spot.Y * half > 5f && RoomFrom(seal, spot) >= Clear).ToList();
-        var own = open.MaxBy(spot => MathF.Min(1.9f, RoomFrom(seal, spot)) - spot.Length() * 0.01f);
+        if (!corners.TryGetValue(seal, out var corner))
+        {
+            var places = Floor().Where(spot => spot.Y * half > 5f && RoomFrom(seal, spot) >= Clear).ToList();
+            corners[seal] = corner = (places, places.MaxBy(spot => MathF.Min(1.9f, RoomFrom(seal, spot)) - spot.Length() * 0.01f));
+        }
+        var (open, own) = corner;
         if (play.ByTheWall)
         {
             if (!farOff.TryGetValue(seal, out var far)) farOff[seal] = far = open.Where(spot => Vector2.Distance(spot, own) < 8.5f).MaxBy(spot => spot.Length());

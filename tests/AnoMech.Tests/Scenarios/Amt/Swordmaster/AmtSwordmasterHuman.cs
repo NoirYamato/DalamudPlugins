@@ -157,9 +157,10 @@ internal sealed class AmtSwordmasterHuman
 
     // ---- Echoes and wounds
 
-    private static float FromAnArm(Vector2 spot, Vector2 star) => Enumerable.Range(0, 8).Min(nth =>
+    private static readonly Vector2[] Arms = [.. Enumerable.Range(0, 8).Select(nth => Turned(new Vector2(0f, -1f), nth * MathF.PI / 4f))];
+
+    private static float FromAnArm(Vector2 spot, Vector2 star) => Arms.Min(arm =>
     {
-        var arm = Turned(new Vector2(0f, -1f), nth * MathF.PI / 4f);
         var off = spot - star;
         return Vector2.Dot(off, arm) > 0f ? MathF.Abs(off.X * arm.Y - off.Y * arm.X) : off.Length();
     });
