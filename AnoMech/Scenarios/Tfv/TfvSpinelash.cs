@@ -60,7 +60,7 @@ internal sealed class TfvSpinelash(TfvFight fight)
         fight.Clock.Add(mark + LineShowsAfter, () =>
         {
             slides = null;
-            fight.Grief?.AttachLockonVfx(LockonId.LineStack);
+            fight.Grief?.AttachLockonVfx(LockonId.LineStack, marked);
             fight.Grief?.Cast(ActionId.Spinelash);
         });
         fight.Clock.Add(mark + HitsAfter - TfvActions.Spinelash.ReleasesAfter(), () => fight.Grief?.CastFromHelper(TfvActions.Spinelash, at: TfvFight.FacingSouth(Geometry.Grief with { X = line })));
