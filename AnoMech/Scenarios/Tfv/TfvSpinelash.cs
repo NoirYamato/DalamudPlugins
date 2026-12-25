@@ -89,6 +89,7 @@ internal sealed class TfvSpinelash(TfvFight fight)
         }
     }
 
+    // The client keeps the Eater on Grief by itself; the push moves the sim's own the same way.
     private IEnumerable<SimEnemy> Bosses => new[] { fight.Grief, fight.Eater }.OfType<SimEnemy>();
 
     // Pushed along rather than walked, since they face south all the while.

@@ -54,8 +54,8 @@ internal sealed class TfvFight
         Clock = clock;
         State = state;
         Mistakes = new Mistakes(world, StatusId.DamageDown, TfvActions.DamageDownLasts);
-        Eater = Spawn(BNpcBaseId.DevouredEater, BNpcNameId.DevouredEater, Geometry.Eater, targetable: true, EatersOfferings);
         Grief = Spawn(BNpcBaseId.EminentGrief, BNpcNameId.EminentGrief, Geometry.Grief, targetable: false, GriefsOfferings);
+        Eater = Spawn(BNpcBaseId.DevouredEater, BNpcNameId.DevouredEater, Geometry.Eater, targetable: true, EatersOfferings, partOf: Grief);
         // The fight begins, for whoever follows it, as Grief can be targeted, and the Eater has to be there by then.
         Warps.OnceThere(world, Eater, () => Grief?.SetTargetable(true));
         Vengeance = new TfvVengeance(world);
@@ -128,9 +128,10 @@ internal sealed class TfvFight
     // Whether a member can't, or must not, take a step.
     public bool Holds(SimCharacter member) => Binds.Holds(member) || Combos.Condemns(member);
 
-    private SimEnemy? Spawn(uint baseId, uint nameId, Vector2 stands, bool targetable, ushort[] offerings) => World.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: baseId, NameId: nameId,
+    private SimEnemy? Spawn(uint baseId, uint nameId, Vector2 stands, bool targetable, ushort[] offerings, SimEnemy? partOf = null) => World.SpawnEnemy(new EnemySpawnConfig(BNpcBaseId: baseId, NameId: nameId,
         Level: Level, Targetable: targetable, Placement: FacingSouth(stands),
-        Statuses: [.. offerings.Select(status => new SpawnStatus(status, StacksOfAnOffering)), new SpawnStatus(StatusId.Nameless)]));
+        Statuses: [.. offerings.Select(status => new SpawnStatus(status, StacksOfAnOffering)), new SpawnStatus(StatusId.Nameless)],
+        PartOf: partOf?.EntityId ?? 0));
 
     // `act` in a run's later start, for what the fight so far has left: once it has begun for whoever follows it, who hears
     // nothing that was sent before.
