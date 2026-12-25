@@ -328,9 +328,6 @@ internal sealed class TopP3IntermissionPullLogs : ITopPullLogMeasures
             Verdict.NotInTheseLogs);
         yield return new LogFinding(Section, "P3's weather", SimSource.Line(Constants, "byte Weather ="), $"{Weather}",
             "ACT logs no weather", Verdict.NotInTheseLogs);
-        yield return new LogFinding(Section, "Whether the instant rings show anything from an invisible helper",
-            SimSource.Line(Scenario, "UNVERIFIED: whether the instant rings show anything"), "the sim casts them from invisible helpers",
-            "what the client draws is not logged", Verdict.NotInTheseLogs);
     }
 
     // The sim rolls which three of the six spots get the left arms, so each pull with all six placed should show three of
