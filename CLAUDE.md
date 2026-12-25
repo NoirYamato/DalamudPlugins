@@ -1578,7 +1578,8 @@ Bearer with the chains after it, the Flameborn and the end). Party-only, no solo
   touch, Sin Bearer's place, and the Flameborn it took or left.
 - The bots' own ways, where the deck leaves them open: rings in two pairs each time, the third combo left toward the towers when
   the middle is unsafe, sprints out of Bounds of Sin and to the third chains, and a window that is still whole for every
-  Spinelash. A Flameborn that comes late is burst in the order that ends soonest (`InTheOrderTheyBurst`).
+  Spinelash. A Flameborn that comes late is burst in the order that ends soonest (`InTheOrderTheyBurst`), and whoever it leaves
+  too far from its side of the third combo takes the nearer side, and light from the pool by it.
 - The tail's caster stands turned itself; every other line's turn is in the cast, as the clears show them.
 - UNVERIFIED besides what the code marks: the gaol's look (no map effect of it is known), what the Eater and Grief say (no line
   is known), whether the client holds a player under this fight's Bind by itself, the towers' and the walls' leaving, the size
@@ -1590,6 +1591,8 @@ Bearer with the chains after it, the Flameborn and the end). Party-only, no solo
   `TfvHuman` (every seat, walking or sprinting, up to half a second late, on its spots or a yalm off, on the plan's spots or on
   the others that are as common). It reads the fight with geometry of its own, and a tank or melee whose Flameborn was taken
   hits the one that is left. `HumanSeeds` (4) asks for more. Gate buckets `tfv-human`, `tfv` and `catalog-tfv`.
+- Known and left: at the second Bounds of Sin's chains, beside a human who is half a second late, a yalm off and on another
+  seat's spot of the other set, a bot's cross can still catch it, once in the 640 runs that part was played with (20 seeds).
 - In-game checks owed: the offerings and what another plugin makes of them, where the Blade's omens lie, the walls, their arrows
   and whether they stop one, the windows, the towers, the crystals, the Bind, the bosses' slides, the swords and tails that tell
   each roll, the gaol and the fonts, the Flameborn's sizes, rings and tethers, and the room's look and music.

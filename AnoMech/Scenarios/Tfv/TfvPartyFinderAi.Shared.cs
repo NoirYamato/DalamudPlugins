@@ -166,12 +166,13 @@ public sealed partial class TfvPartyFinderAi
             dealt = (fight.Now, layouts
                 .SelectMany(layout => layout.SelectMany(taken => Dealt(layout, human, taken.Key).Select(spots => (Spots: spots, Cost: CostOf(spots, layout, taken.Key)))))
                 .MinBy(one => one.Cost).Spots);
-        return ClearOfTheHumansCross(dealt.Spots[role], dealt.Spots[human]);
+        return ClearOfTheLate(role, dealt.Spots, human);
 
         float CostOf(IReadOnlyDictionary<PartyRole, Vector2> spots, IReadOnlyDictionary<PartyRole, Vector2> layout, PartyRole taken) =>
-            OffTheHumansWay(spots[human]) - (layout == planned ? taken == human ? 1.2f : 0.6f : 0f) - (Same(spots, dealt.Spots) ? 0.6f : 0f)
+            MathF.Min(OffTheHumansWay(spots[human]), layout == planned && taken == human && firstTo is not null ? OffTheHumansWay(firstTo(human, spots[human])) : float.PositiveInfinity) - (layout == planned ? taken == human ? 1.2f : 0.6f : 0f) - (Same(spots, dealt.Spots) ? 0.6f : 0f)
             + 100f * new[] { T, H }.Count(support => Vector2.Distance(spots[support], spots[fight.Chains.ChainedTo(time, support)]) < ChainsBreakFor)
-            + 0.1f * spots.Where(spot => spot.Key != human).Max(spot => Vector2.Distance(spot.Value, At(spot.Key)))
+            + 0.05f * spots.Where(spot => spot.Key != human).Max(spot => Vector2.Distance(spot.Value, At(spot.Key)))
+            + 0.02f * spots.Where(spot => spot.Key != human).Sum(spot => Vector2.Distance(spot.Value, At(spot.Key)))
             + 20f * CrossedAsTheyAreBound(spots, human) + (firstTo is null ? 0f : 50f * spots.Count(spot => spot.Key != human && Passes(At(spot.Key), firstTo(spot.Key, spot.Value)) < KeepsOffTheMiddle));
 
         static bool Same(IReadOnlyDictionary<PartyRole, Vector2> one, IReadOnlyDictionary<PartyRole, Vector2> other) =>
@@ -184,7 +185,7 @@ public sealed partial class TfvPartyFinderAi
     private int CrossedAsTheyAreBound(IReadOnlyDictionary<PartyRole, Vector2> spots, PartyRole human)
     {
         if (float.IsPositiveInfinity(fight.Chains.BindsAt)) return 0;
-        var bound = spots.Select(spot => spot.Key == human ? AsItIsBound(human, spot.Value, WalksAt) : AsItIsBound(spot.Key, ClearOfTheHumansCross(spot.Value, spots[human]), AiManager.SprintSpeed)).ToList();
+        var bound = spots.Select(spot => spot.Key == human ? AsItIsBound(human, spot.Value, WalksAt) : AsItIsBound(spot.Key, ClearOfTheLate(spot.Key, spots, human), AiManager.SprintSpeed)).ToList();
         return bound.SelectMany((one, i) => bound.Skip(i + 1).Where(other => MathF.Abs(one.X - other.X) < CrossesReach || MathF.Abs(one.Y - other.Y) < CrossesReach)).Count();
     }
 
@@ -194,14 +195,29 @@ public sealed partial class TfvPartyFinderAi
         return way.Length() <= far ? spot : At(role) + Vector2.Normalize(way) * far;
     }
 
+    private Vector2 ClearOfTheLate(PartyRole role, IReadOnlyDictionary<PartyRole, Vector2> spots, PartyRole human)
+    {
+        var spot = ClearOfTheHumansCross(spots[role], spots[human]);
+        if (float.IsPositiveInfinity(fight.Chains.BindsAt) || AsItIsBound(role, spot, AiManager.SprintSpeed) != spot) return spot;
+        foreach (var (other, its) in spots)
+        {
+            if (other == role || other == human) continue;
+            var going = ClearOfTheHumansCross(its, spots[human]);
+            var bound = AsItIsBound(other, going, AiManager.SprintSpeed);
+            if (bound != going) spot = new(OffIt(spot.X, bound.X), OffIt(spot.Y, bound.Y));
+        }
+        return spot;
+    }
+
+    private static float OffIt(float one, float other) => MathF.Abs(one - other) >= CrossesReach + 0.2f ? one : other + (one < other ? -1f : 1f) * (CrossesReach + 0.6f);
+
     private Vector2 ClearOfTheHumansCross(Vector2 spot, Vector2 humansSpot)
     {
         if (Human is not { } human || float.IsPositiveInfinity(fight.Chains.BindsAt)) return spot;
         var its = HumansHeading() is null && Vector2.Distance(At(human), humansSpot) < NearASpot ? At(human) : AsItIsBound(human, humansSpot, WalksAt);
         return new(OffIt(spot.X, its.X), OffIt(spot.Y, its.Y));
-
-        static float OffIt(float one, float other) => MathF.Abs(one - other) >= CrossesReach + 0.2f ? one : other + (one < other ? -1f : 1f) * (CrossesReach + 0.6f);
     }
+
 
     private static float Passes(Vector2 from, Vector2 to)
     {

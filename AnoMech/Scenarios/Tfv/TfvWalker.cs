@@ -123,13 +123,12 @@ internal sealed class TfvWalker(TfvFight fight)
     // The next turn of the shortest way round the rings and the pools of the other colour.
     private Vector2 NextTurn(Vector2 from, Vector2 to, TfvColour? keeps)
     {
+        // Nearer than it would like to a pool or a ring it still goes no nearer.
+        float Within(Vector2 at, float likes) => MathF.Min(likes, MathF.Min(Vector2.Distance(at, from), Vector2.Distance(at, to)) - 0.05f);
         // A pool one stands in or goes to can't be walked round.
-        var rounds = TfvPuddle.All.Where(puddle => keeps is { } colour && puddle.Colour != colour
-                && Vector2.Distance(puddle.At, to) > puddle.Radius + ClearOfAPool && Vector2.Distance(puddle.At, from) > puddle.Radius + ClearOfAPool)
-            .Select(puddle => new Round(puddle.At, puddle.Radius + ClearOfAPool, puddle.Radius + TurnsAt))
-            // Nearer than it would like to a ring it still goes no nearer.
-            .Concat(Rings().Select(ring => new Round(ring.At,
-                MathF.Min(ring.Radius + ClearOfARing, MathF.Min(Vector2.Distance(ring.At, from), Vector2.Distance(ring.At, to)) - 0.05f), ring.Radius + TurnsRoundARingAt)))
+        var rounds = TfvPuddle.All.Where(puddle => keeps is { } colour && puddle.Colour != colour && !puddle.Holds(to) && !puddle.Holds(from))
+            .Select(puddle => new Round(puddle.At, Within(puddle.At, puddle.Radius + ClearOfAPool), puddle.Radius + TurnsAt))
+            .Concat(Rings().Select(ring => new Round(ring.At, Within(ring.At, ring.Radius + ClearOfARing), ring.Radius + TurnsRoundARingAt)))
             .ToList();
         bool Free(Vector2 one, Vector2 other) => !rounds.Any(round => Crosses(one, other, round));
         if (Free(from, to)) return to;
